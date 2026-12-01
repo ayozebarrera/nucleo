@@ -1,0 +1,84 @@
+# Núcleo — concepto (borrador para revisión)
+
+> Nombre en clave: **nucleo**. El nombre final saldrá del propio mundo (planeta, pueblo o nombre del gigante) y se
+> comprobará en Steam, itch y registros de marcas antes de usarlo.
+> Fuente: notas del desarrollador de 2018 + conversación del 2026-12-01. Nada inventado más allá de ordenar las notas;
+> lo que es propuesta va marcado con **(propuesta)**.
+
+## La idea en una frase
+
+Un gigante de piedra, encerrado y estudiado por un pueblo que le teme, es liberado por el único que lo trató bien, y
+baja con él al centro de un planeta precioso que se muere para devolverle la vida, aunque le cueste la suya.
+
+## Pilares
+
+1. **Un mundo precioso que merece salvarse.** Verde de césped y bosque, turquesa de lago, luz cálida, un lugar pacífico
+   e idílico. Lo contrario de Pilgrim's Penance. La corrupción es lo que le quita el color; purificar es devolvérselo.
+   Cada avance se ve: el mundo se vuelve bonito otra vez por donde pasas.
+2. **El peso del gigante.** Te abres paso con tu tamaño y tu fuerza: saltos, golpes, empujar, romper. Moverte tiene
+   que sentirse pesado y poderoso.
+3. **Dos que se necesitan.** El amigo científico es jugable a ratos **(propuesta)**: él cabe por grietas, maneja
+   mecanismos y lee inscripciones; tú rompes, cargas y purificas. De ahí salen los puzzles.
+4. **Bajar es descubrir.** Cada sector, más hondo, más fantasioso y único. Restos de tu pueblo, que murió antes por
+   estar más cerca del núcleo, te devuelven la memoria y más razones para seguir.
+
+## Cómo se juega
+
+- **Género:** metroidvania de perfil, en 2.5D: mundo en 3D renderizado como pixel art (estilo t3ssel8r / Dead Cells),
+  juego en 2D.
+- **Mecánica central — purificar:** concentrarte para cargar y golpear para liberar. Sirve de arma (contra lo
+  corrompido) y de llave (caminos bloqueados por la corrupción). Nuevas formas de purificar abren zonas antiguas: la
+  vuelta atrás del metroidvania.
+- **Progresión:** el gigante crece según juegas, con más complejidad que solo números (equipo encontrado, poderes
+  recuperados con la memoria). Por definir.
+- **Peligro:** enemigos corrompidos cada vez más peligrosos según la profundidad, pero el peso está en explorar y en
+  los puzzles **(propuesta)**: a muchos enemigos se les purifica más que se les mata.
+- **Puzzles:** de fuerza (gigante), de precisión y mecanismos (amigo) y de purificación (abrir, reordenar, iluminar).
+
+## Historia
+
+- **Intro:** imágenes del planeta y del pueblo; científicos en el laboratorio; exploradores en una cueva ven las primeras
+  trazas de corrupción y recogen muestras. Un explorador encuentra a un ser enorme inconsciente. Lo encadenan en el
+  laboratorio por miedo y lo estudian.
+- **El amigo:** el explorador que te encontró no está de acuerdo con cómo te tratan; te lleva comida, te entretiene, te
+  intenta conocer. Ve que nunca te resistes.
+- **El giro:** descubren que tu sangre purifica la corrupción y quieren usarte para salvarse ellos. La corrupción
+  crece; temen el fin del mundo.
+- **La huida:** una noche tu amigo te libera ("Te llevaré a donde te encontré, tal vez encuentres el camino a tu
+  hogar"). *Logro LIBRE.* Te guía fuera del pueblo; los guardias despiertan y os alcanzan; él se queda para que huyas,
+  pero tú lo coges y huis juntos.
+- **La cueva:** la grieta donde te encontraron está bloqueada por la corrupción, peor que antes. Se desbloquea la
+  mecánica de purificar y abres el camino. *Logro PURIFICADOR.* Empieza la bajada.
+- **La bajada:** sectores cada vez más profundos; restos de tu pueblo; recuperas la memoria. Pregunta abierta: ¿subiste
+  huyendo del peligro a pedir ayuda y caíste inconsciente? ¿Pasó tanto tiempo que todos los tuyos murieron?
+- **El núcleo:** un ser oscuro absorbe la vida del planeta. Al derrotarlo o purificar el núcleo, este queda débil.
+- **El final:** solo fundiéndote con el núcleo (convertirte en parte de él, una piedra mística, un ser antiguo)
+  salvarías a gente como tu amigo. **Final con elección:** sacrificarte y salvarlos, o sobrevivir y que mueran. Tu amigo
+  es testigo y vuelve para contar la leyenda.
+
+## Estilo visual
+
+- 3D low-poly (modelos CC0 adaptados + piezas hechas por código) renderizado a pixel art en tiempo real: resolución baja
+  real, cámara anclada a la rejilla de píxeles, luz por bandas, contornos calculados, paleta limitada, hierba y follaje
+  al viento, agua clara.
+- Paleta sana: verdes vivos, turquesas, cielo limpio, luz cálida. Bajo tierra sigue habiendo color: bosques
+  subterráneos, lagos turquesa, hongos y cristales que brillan, ruinas con musgo. Solo lo más corrupto y el núcleo se
+  acercan a la oscuridad.
+- Corrupción = gris, apagado, quieto. Purificación = el color y el movimiento vuelven extendiéndose desde el golpe.
+- El gigante de piedra: rocoso, sin cara expresiva, movimiento pesado (la rigidez de la piedra juega a favor).
+
+## Primer paso propuesto
+
+1. Revisar este concepto (desarrollador).
+2. **Prueba visual:** el gigante en una cueva con el shader de pixel art y un trozo de corrupción purificándose con
+   color. Decisión con capturas.
+3. **Prototipo de movimiento:** peso, salto, golpe, concentración.
+4. **Primer trozo jugable:** la huida del pueblo con el amigo hasta el logro PURIFICADOR.
+
+## Preguntas abiertas
+
+- ¿Cuánto combate frente a exploración y puzzles?
+- ¿Cómo progresa el gigante (equipo, poderes, memoria)?
+- ¿Cuántos sectores y qué tiene de único cada uno?
+- ¿Cómo llegó el gigante a la superficie?
+- Nombre final.

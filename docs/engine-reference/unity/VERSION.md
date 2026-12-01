@@ -2,17 +2,15 @@
 
 | Field | Value |
 |-------|-------|
-| **Engine Version** | Unity 6.3 LTS |
-| **Installed at pin time** | NOT DETERMINED — `/setup-engine` §3 probes the installed editor and records the result here. |
-| **Release Date** | December 2025 |
-| **Latest editor on the pinned line** | 6000.3.26f1 (Oct 8, 2026) |
-| **Project Pinned** | 2026-02-13 |
-| **Last Docs Verified** | 2026-10-17 (release timeline, newer releases, latest 6.3 LTS editor); 2026-02-13 (rest of directory) |
+| **Engine Version** | Unity 6.6 (6000.6.8f1) — a Supported Update release, NOT an LTS; supported until 6.7 LTS ships |
+| **Installed at pin time** | 6000.6.8f1 — matches the pin (probed at /Applications/Unity/Hub/Editor/6000.6.8f1, 2026-11-09) |
+| **Release Date** | September 2026 (editor 6000.6.0f1 Aug 31, announced Sep 1, 2026) |
+| **Latest editor on the pinned line** | at least 6000.6.8f1 (installed here); not re-checked against the release API on 2026-11-09 |
+| **Project Pinned** | 2026-11-09 (re-pinned from 6.3 LTS to the installed 6.6 by developer decision) |
+| **Last Docs Verified** | 2026-11-09 (6.3 → 6.6 changes, see the `## 6.3 → 6.6` sections); 2026-10-17 (release timeline, newer releases); 2026-02-13 (rest of directory, written against 6.3 LTS) |
 | **LLM Knowledge Cutoff** | May 2025 |
 
 ## Knowledge Gap Warning
-
-May 2025 is a floor for every model the studio runs on: a newer model may know more, but check this folder first.
 
 The LLM's training data likely covers Unity up to ~2022 LTS (2022.3). The entire
 Unity 6 release series (formerly Unity 2023 Tech Stream) introduced significant
@@ -37,10 +35,11 @@ version-qualified claim** — `NOT DETERMINED` means the gap is unknown, not abs
 
 ## Newer Releases After the Pin (6.4 to 6.7)
 
-**The pin does not change: it stays Unity 6.3 LTS, the newest LTS.** These are
-Supported Update releases that shipped after it. Nothing else in this directory
-covers their APIs, so treat any 6.4+ API as unconfirmed until checked against
-Unity's docs for that release. 6.0 LTS support ended in October 2026.
+**Re-pinned 2026-11-09 to Unity 6.6 (6000.6.8f1), the installed editor.** The
+6.3 → 6.6 changes are summarised in `breaking-changes.md`, `deprecated-apis.md`
+and `current-best-practices.md` under `## 6.3 → 6.6`; the rest of this directory
+was written against 6.3 LTS. 6.7 APIs remain unconfirmed. Plan to move to 6.7 LTS
+when it ships, since 6.6 support ends then. 6.0 LTS support ends in October 2026.
 
 | Version | Release | Status (2026-10-17) | Key Theme |
 |---------|---------|---------------------|-----------|
@@ -121,5 +120,8 @@ October 2026, 6.3 LTS until December 2027).
 - Unity 6.4 announcement: https://discussions.unity.com/t/unity-6-4-is-now-available/1713245
 - Unity 6.5 announcement: https://discussions.unity.com/t/unity-6-5-is-now-available/1723176
 - Unity 6.6 announcement: https://discussions.unity.com/t/unity-6-6-is-now-available/1735357
+- Unity 6.4 What's New: https://docs.unity.com/en-us/engine/6000.6/manual/whats-new/unity64
+- Unity 6.5 What's New: https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65
+- Unity 6.6 upgrade guide: https://docs.unity.com/en-us/engine/6000.6/manual/upgrade-guides/upgrade-guide-unity66
 - Editor release API: https://services.api.unity.com/unity/editor/release/v1/releases
 - C# API reference: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/index.html

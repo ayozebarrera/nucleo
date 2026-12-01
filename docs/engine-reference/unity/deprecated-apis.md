@@ -154,3 +154,41 @@ rootVisualElement.Q<Label>("score-label").text = "Score: 100";
 **Sources:**
 - https://docs.unity3d.com/6000.0/Documentation/Manual/deprecated-features.html
 - https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/Migration.html
+
+
+---
+
+## 6.3 → 6.6
+
+**Last verified:** 2026-11-09
+
+> **Coverage gap (2026-11-09):** sourced from the 6.4 and 6.5 *What's New* pages and
+> the 6.6 announcement + 6.6 upgrade guide only. The 6.4 and 6.5 **upgrade guides were
+> not fetched**, and the last ~3,000 characters of the 6.5 What's New page were not read.
+> Treat any 6.4/6.5 change not listed here as NOT SOURCEABLE, not as absent.
+
+| Don't use | Use instead | Since | Source |
+|---|---|---|---|
+| `InstanceID` / `Object.GetInstanceID` / `Resources.InstanceIDToObject` | `EntityId` | deprecated 6.4, compile error 6.5 | https://docs.unity.com/en-us/engine/6000.6/manual/whats-new/unity64, https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65 |
+| URP Compatibility Mode / `URP_COMPATIBILITY_MODE` | Render Graph custom passes | removed 6.4 | https://docs.unity.com/en-us/engine/6000.6/manual/whats-new/unity64 |
+| Built-In Render Pipeline | URP (supported through 6.7 LTS) | deprecated 6.5 | https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65 |
+| Dynamic batching | SRP Batcher / GPU Resident Drawer / GPU instancing ("Choose a method for optimizing draw calls") | deprecated 6.5, removed 6.6 | https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65, https://docs.unity.com/en-us/engine/6000.6/manual/upgrade-guides/upgrade-guide-unity66 |
+| `GameObject.rigidbody`, `.camera`, `Component.renderer`, `AddComponent(string)` | `GetComponent<T>`, `AddComponent<T>` | removed 6.5 | https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65 |
+| `InitializeOnLoad`, `InitializeOnLoadMethod`, `RuntimeInitializeOnLoad` (still supported) | `OnCodeInitializing` and related attributes (`Unity.Scripting.LifecycleManagement`) | recommended 6.5 | https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65 |
+| `EditorApplication.playModeStateChanged` (still supported) | `OnEnteringPlayModeAttribute` / `OnExitingPlayModeAttribute` | recommended 6.5 | https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65 |
+| `UNITY_64`, `DEVELOPMENT_BUILD` (warnings UAC0008/UAC0009; errors in 6.8) | `UNITY_ENABLE_CHECKS`, `UNITY_INCLUDE_INSTRUMENTATION`, `Debug.isDebugBuild`; Managed Code Variant | deprecated 6.6 | https://docs.unity.com/en-us/engine/6000.6/manual/upgrade-guides/upgrade-guide-unity66 |
+| `BuildOptions.ForceEnableAssertions` | `PlayerSettings.SetManagedCodeVariant(namedBuildTarget, ManagedCodeVariant.Checked)` | 6.6 | https://docs.unity.com/en-us/engine/6000.6/manual/upgrade-guides/upgrade-guide-unity66 |
+| `CoreBuildData.developmentBuild` (always `false`) | `CoreBuildData.useDiagnosticChecks` | 6.6 | https://docs.unity.com/en-us/engine/6000.6/manual/upgrade-guides/upgrade-guide-unity66 |
+| `DebugState*`, legacy `DebugUIDrawer`, `DebugStateAttribute`, `LegacyStyles` | `ISerializedDebugDisplaySettings`; `DebugUI.Widget.Create()` | removed 6.6 | https://docs.unity.com/en-us/engine/6000.6/manual/upgrade-guides/upgrade-guide-unity66 |
+| UXML Factory/Traits | `UxmlElement` + `UxmlAttribute` | removed 6.6 | https://docs.unity.com/en-us/engine/6000.6/manual/upgrade-guides/upgrade-guide-unity66 |
+| Progressive CPU Lightmapper | Unity Compute Light Baker or Progressive GPU Lightmapper | deprecated 6.6 | https://docs.unity.com/en-us/engine/6000.6/manual/upgrade-guides/upgrade-guide-unity66 |
+| OptiX denoiser | OIDN | deprecated 6.5, removed 6.7 | https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65 |
+| `LowLevelPhysics2D` (`UnityEngine.LowLevelPhysics2D`) | `PhysicsCore2D` (`Unity.U2D.Physics`) | renamed 6.5 | https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65 |
+
+**Attribute namespaces (primary evidence, 2026-11-09).** Verified in the installed 6000.6.8f1 XML docs (`Unity.app/Contents/Resources/Scripting/Managed/UnityEngine/UnityEngine.CoreModule.xml` and `Managed/UnityEngine.xml`), not in the What's New pages. They qualify the `OnEnteringPlayModeAttribute` / `OnExitingPlayModeAttribute` and `OnCodeInitializing` rows above:
+- `UnityEngine.OnEnteringPlayModeAttribute` (CoreModule): "Marks a static method as a callback to be invoked when entering Play mode."
+- `UnityEngine.OnExitingPlayModeAttribute` (CoreModule): "Marks a static method as a callback to be invoked when exiting Play mode."
+- `Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanupAttribute`: "Prevents static variables from being automatically reset on entering or exiting Play mode with domain reload disabled."
+- `Unity.Scripting.LifecycleManagement.OnCodeLoadedAttribute`: "Marks a static method as a callback that Unity invokes after it loads code at startup or after a code reload."
+
+The two Play Mode attributes live in `UnityEngine`, **not** in `Unity.Scripting.LifecycleManagement` (which holds the `OnCode*` and `*AutoStaticsCleanup` attributes). Their callback timing relative to scene load and `Awake` is not documented (NOT SOURCEABLE).

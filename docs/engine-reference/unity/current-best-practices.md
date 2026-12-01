@@ -373,3 +373,33 @@ Debug.Log($"Player {playerName} scored {score} points");
 - https://docs.unity3d.com/6000.0/Documentation/Manual/BestPracticeGuides.html
 - https://docs.unity3d.com/Packages/com.unity.entities@1.3/manual/index.html
 - https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/index.html
+
+
+---
+
+## 6.3 → 6.6
+
+**Last verified:** 2026-11-09
+
+> **Coverage gap (2026-11-09):** sourced from the 6.4 and 6.5 *What's New* pages and
+> the 6.6 announcement + 6.6 upgrade guide only. The 6.4 and 6.5 **upgrade guides were
+> not fetched**, and the last ~3,000 characters of the 6.5 What's New page were not read.
+> Treat any 6.4/6.5 change not listed here as NOT SOURCEABLE, not as absent.
+
+- **Custom rendering (URP):** write custom passes with **Render Graph** only — Compatibility Mode no longer exists (6.4). The Render Graph samples were updated with the latest APIs (6.4). (https://docs.unity.com/en-us/engine/6000.6/manual/whats-new/unity64)
+- **URP can read the current pixel's depth from GPU memory** on supported graphics APIs (6.6). (https://discussions.unity.com/t/unity-6-6-is-now-available/1735357)
+- **Rendering Statistics window** reports draw calls optimised by SRP Batcher, GPU Resident Drawer, `BatchRendererGroup` and GPU instancing (6.4); the Profiler reports GPU Resident Drawer activity (6.6). (https://docs.unity.com/en-us/engine/6000.6/manual/whats-new/unity64, https://discussions.unity.com/t/unity-6-6-is-now-available/1735357)
+- **Point/spot light shadow resolution tiers** can change at runtime via `UniversalAdditionalLightData.additionalLightsShadowResolutionTier` (6.5). (https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65)
+- **Full Screen Pass Renderer Feature** can create its material from a Shader Graph template (6.5). (https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65)
+- **Object identity:** use `EntityId`, never `int` instance IDs; never persist IDs in save files as `int` (6.4/6.5). (https://docs.unity.com/en-us/engine/6000.6/manual/whats-new/unity64, https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65)
+- **Static state with Play Mode Options:** new projects skip domain reload (6.6), so reset static fields explicitly — `AutoStaticsCleanup` generates reset code, and a code analyzer is configured via `.globalconfig` (6.5). (https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65, https://discussions.unity.com/t/unity-6-6-is-now-available/1735357)
+- **Code lifecycle hooks:** prefer `OnCodeInitializing` / `OnEnteringPlayModeAttribute` family over `InitializeOnLoad` / `playModeStateChanged` (6.5). (https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65)
+- **Serialization:** native `Dictionary` serialization with `[SerializeField]` (6.6); the serialization rules Roslyn analyzer flags missing `[Serializable]` / `[SerializeReference]` misuse (6.5). (https://docs.unity.com/en-us/engine/6000.6/manual/upgrade-guides/upgrade-guide-unity66, https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65)
+- **Math:** `Unity.Mathematics` is a built-in module with implicit `Vector3`↔`float3`, `Matrix4x4`↔`float4x4` conversions (6.5). (https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65)
+- **DOTS:** Entities, Collections, Mathematics, Entities Graphics ship as Core packages (6.4); Unity Physics is a core package with a Direct Solver (6.5). (https://docs.unity.com/en-us/engine/6000.6/manual/whats-new/unity64, https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65)
+- **Diagnostics in builds:** choose the **Managed Code Variant** (Release / Checked / Debug) instead of relying on Development Build symbols (6.6). (https://docs.unity.com/en-us/engine/6000.6/manual/upgrade-guides/upgrade-guide-unity66)
+- **Performance testing:** `com.unity.test-framework.performance` ships with the Editor (6.6). (https://docs.unity.com/en-us/engine/6000.6/manual/upgrade-guides/upgrade-guide-unity66)
+- **Project Auditor** is built into the Editor (6.4) and has a URP Settings Analyzer (6.6). (https://docs.unity.com/en-us/engine/6000.6/manual/whats-new/unity64, https://discussions.unity.com/t/unity-6-6-is-now-available/1735357)
+
+### Lifecycle attributes require `partial` classes (verified 2026-11-09, 6000.6.8f1)
+Methods marked `[UnityEngine.OnEnteringPlayMode]` / `[UnityEngine.OnExitingPlayMode]` are rejected by analyzer **UAC0031** unless the declaring class is `partial` (e.g. `static partial class PlaySessionLedger`). Both attributes fired 3/3 on Play enter/exit with domain reload off; `Application.exitCancellationToken` was cancelled on every exit. Source: core-plumbing story 007 batch PlayMode runs.
