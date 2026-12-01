@@ -1,0 +1,31 @@
+# Preferencias del desarrollador (solo este proyecto)
+
+Traídas de The Pilgrim's Penance (proyecto hermano) el 2026-12-01. Aplican a todo el trabajo en Nucleo.
+
+## Comunicación
+- Responder siempre en **español**. El código, los commits y la documentación técnica pueden ir en inglés.
+- Si algo no se ha podido comprobar (por ejemplo, audio que no se ha escuchado), decirlo claramente.
+
+## Autonomía
+- Trabajar de forma autónoma: cuando haya una opción recomendada, tomarla, anotarla y seguir. Parar solo en puertas
+  de fase o para decisiones que solo puede tomar el desarrollador; juntar esas preguntas en vez de interrumpir una a una.
+- Esta preferencia prevalece sobre el protocolo de la plantilla que pide permiso antes de cada escritura: escribir
+  documentos y código del proyecto no necesita preguntar; mostrar después un resumen de lo hecho.
+- Máximo **2 agentes** a la vez (ahorro de tokens).
+- Si un comando es denegado, no buscar formas de saltárselo: cambiar de enfoque o preguntar.
+
+## Git
+- Commit en cada hito; push a origin periódicamente.
+- `rm` sobre variables siempre con la forma `"${VAR:?}"`.
+
+## Ejecutar el juego
+- Lanzarlo siempre oculto y sin sonido (`open -g -j`, y el flag de mute del juego cuando exista). Nunca abrir Finder ni
+  imágenes en pantalla: las capturas se leen con la herramienta de lectura.
+- Antes de decir que una build está lista: abrirla oculta, sacar una captura y mirarla.
+- Las capturas y comparaciones, siempre al zoom real del juego, no de cerca.
+
+## Estilo
+- Lo nuevo tiene que encajar con el estilo elegido; mejorar el estilo, no cambiarlo. Una vez elegido un aspecto, borrar
+  las variantes y no mantener estilos paralelos.
+- Arte: modelos y sonidos CC0/CC-BY con créditos, adaptados; sin imagen ni audio de IA generativa (la música y los
+  efectos se sintetizan por código).
