@@ -1,0 +1,9 @@
+{
+    "name": "Nucleo.Runtime",
+    "rootNamespace": "Nucleo",
+    "references": [
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "autoReferenced": true
+}

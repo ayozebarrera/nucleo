@@ -1,0 +1,81 @@
+// Shared code for every Nucleo pixel-art shader: the normal/depth pass switch, corruption and purification, wind, dither.
+#ifndef NUCLEO_COMMON_INCLUDED
+#define NUCLEO_COMMON_INCLUDED
+
+// The pixel rig renders the scene twice at low resolution: once in colour and once into a normal+depth target used by
+// the composite for outlines. The two cameras differ only in their near plane, which is how a shader knows which pass it
+// is in without a renderer feature (PixelCameraRig.NormalPassNear must match).
+#define NUCLEO_NORMAL_NEAR 0.31
+#define NUCLEO_FAR 200.0
+bool NucleoIsNormalPass() { return abs(_ProjectionParams.y - NUCLEO_NORMAL_NEAR) < 0.0015; }
+
+// rgb = world normal * 0.5 + 0.5, a = view depth / far. Negative depth = "no outline" (grass, foliage edges).
+float4 NucleoNormalOutput(float3 normalWS, float3 positionWS, bool outline)
+{
+    float viewZ = -TransformWorldToView(positionWS).z;
+    float d = saturate(viewZ / NUCLEO_FAR);
+    return float4(normalize(normalWS) * 0.5 + 0.5, outline ? d : -max(d, 1e-4));
+}
+
+// ---- Corruption / purification (globals set by CorruptionField) ----
+float4 _NucleoCorruptCenter;   // xyz centre, w radius
+float4 _NucleoCorruptShape;    // xyz axis scale, w edge softness
+float4 _NucleoPurify;          // xyz origin of the strike, w wave radius
+float4 _NucleoPurifyParams;    // x rim width, y rim strength, z active (0/1)
+float _NucleoWaterLevel;       // world y of the water surface (front-face depth tint)
+
+float Bayer4(float2 pixel)
+{
+    uint2 p = uint2(pixel) & 3u;
+    const float m[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+    return (m[p.y * 4 + p.x] + 0.5) / 16.0;
+}
+
+// Raw corruption in [0,1] before dithering.
+float NucleoCorruptionRaw(float3 p)
+{
+    float3 d = (p - _NucleoCorruptCenter.xyz) * _NucleoCorruptShape.xyz;
+    float zone = 1.0 - smoothstep(_NucleoCorruptCenter.w - _NucleoCorruptShape.w, _NucleoCorruptCenter.w, length(d));
+    float purified = 0;
+    if (_NucleoPurifyParams.z > 0.5)
+        purified = 1.0 - smoothstep(_NucleoPurify.w - 0.6, _NucleoPurify.w, distance(p, _NucleoPurify.xyz));
+    return zone * (1.0 - purified);
+}
+
+// Corruption as a hard 0/1 per low-res pixel, ordered-dithered across the soft edges.
+float NucleoCorruption(float3 p, float2 pixel)
+{
+    return step(Bayer4(pixel), NucleoCorruptionRaw(p));
+}
+
+// Bright band riding the purification wave front, only where the world was corrupted.
+float NucleoPurifyRim(float3 p)
+{
+    if (_NucleoPurifyParams.z < 0.5) return 0;
+    float3 d = (p - _NucleoCorruptCenter.xyz) * _NucleoCorruptShape.xyz;
+    float zone = 1.0 - smoothstep(_NucleoCorruptCenter.w - _NucleoCorruptShape.w, _NucleoCorruptCenter.w, length(d));
+    float k = abs(distance(p, _NucleoPurify.xyz) - _NucleoPurify.w);
+    return zone * saturate(1.0 - k / _NucleoPurifyParams.x) * _NucleoPurifyParams.y;
+}
+
+// Corrupted colour: drained of hue, darker and slightly cold.
+float3 NucleoCorruptColor(float3 c)
+{
+    float l = dot(c, float3(0.299, 0.587, 0.114));
+    return l * float3(0.78, 0.80, 0.86);
+}
+
+// ---- Wind (globals set by WindField) ----
+float4 _NucleoWind; // x strength, y speed, z frequency, w gust
+
+float NucleoWindAt(float3 root)
+{
+    float t = _Time.y * _NucleoWind.y;
+    float wave = sin(t + root.x * _NucleoWind.z) * 0.6 + sin(t * 1.7 + root.x * _NucleoWind.z * 2.3 + root.z * 1.3) * 0.4;
+    float gust = saturate(sin(t * 0.23 + root.x * 0.11) * 0.5 + 0.5);
+    return (wave * 0.5 + 0.5 + gust * _NucleoWind.w) * _NucleoWind.x;
+}
+
+float3 NucleoSRGBToLinear(float3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
+
+#endif

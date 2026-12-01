@@ -1,0 +1,158 @@
+// Nucleo — banded toon lit shader for every opaque surface (rock, ground, giant, trees, crystals).
+// Purpose: light quantised into a 4-colour ramp (shadow / mid / light / highlight), moss on up-facing faces,
+// corruption drains colour, purification rim glows. Writes normal+depth in the rig's normal pass (see NucleoCommon.hlsl).
+// Target: URP 17 (Unity 6.6), Forward. Desktop. Budget: tiny — rendered at ~480x270.
+// Variants: only URP's main-light shadow keywords.
+Shader "Nucleo/Toon"
+{
+    Properties
+    {
+        [Header(Ramp)]
+        _ColShadow ("Shadow", Color) = (0.2,0.2,0.25,1)
+        _ColMid ("Mid", Color) = (0.4,0.4,0.4,1)
+        _ColLight ("Light", Color) = (0.6,0.6,0.55,1)
+        _ColHigh ("Highlight", Color) = (0.8,0.8,0.7,1)
+        _BandMid ("Lit amount for Mid band", Range(0,1)) = 0.08
+        _BandLight ("Lit amount for Light band", Range(0,1)) = 0.45
+        _BandHigh ("Lit amount for Highlight band", Range(0,1)) = 0.85
+        [Header(Moss)]
+        _MossAmount ("Moss amount (0 none)", Range(0,1)) = 0
+        _MossShadow ("Moss shadow", Color) = (0.12,0.3,0.17,1)
+        _MossMid ("Moss mid", Color) = (0.17,0.43,0.2,1)
+        _MossLight ("Moss light", Color) = (0.37,0.68,0.24,1)
+        [Header(Extras)]
+        [HDR] _Emission ("Emission", Color) = (0,0,0,0)
+        _FogAmount ("Distance haze", Range(0,1)) = 0
+        _FogColor ("Haze colour", Color) = (0.58,0.82,0.94,1)
+        _Sway ("Wind sway (foliage)", Range(0,1)) = 0
+        _NoOutline ("Skip outlines", Float) = 0
+        _CorruptImmune ("Ignore corruption", Float) = 0
+    }
+
+    HLSLINCLUDE
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+    #include "NucleoCommon.hlsl"
+
+    CBUFFER_START(UnityPerMaterial)
+        float4 _ColShadow, _ColMid, _ColLight, _ColHigh;
+        float _BandMid, _BandLight, _BandHigh;
+        float _MossAmount;
+        float4 _MossShadow, _MossMid, _MossLight;
+        float4 _Emission;
+        float _FogAmount;
+        float4 _FogColor;
+        float _Sway, _NoOutline, _CorruptImmune;
+    CBUFFER_END
+
+    // Foliage sway: displaces vertices above the object's origin, scaled by height. Still when corrupted.
+    float3 ApplySway(float3 posWS)
+    {
+        if (_Sway <= 0) return posWS;
+        float3 origin = TransformObjectToWorld(float3(0,0,0));
+        float h = max(0, posWS.y - origin.y);
+        float calm = 1.0 - NucleoCorruptionRaw(origin) * (1.0 - _CorruptImmune);
+        float w = NucleoWindAt(origin) * _Sway * calm;
+        posWS.x += w * h * 0.08;
+        return posWS;
+    }
+    ENDHLSL
+
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
+
+        Pass
+        {
+            Name "Forward"
+            Tags { "LightMode"="UniversalForward" }
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; };
+
+            Varyings vert(Attributes v)
+            {
+                Varyings o;
+                float3 p = ApplySway(TransformObjectToWorld(v.positionOS.xyz));
+                o.positionWS = p;
+                o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+                o.positionCS = TransformWorldToHClip(p);
+                return o;
+            }
+
+            float Hash(float3 p) { return frac(sin(dot(floor(p), float3(12.9898, 78.233, 37.719))) * 43758.5453); }
+
+            float4 frag(Varyings i) : SV_Target
+            {
+                float3 n = normalize(i.normalWS);
+                if (NucleoIsNormalPass())
+                    return NucleoNormalOutput(n, i.positionWS, _NoOutline < 0.5);
+
+                Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                float lit = saturate(dot(n, light.direction)) * light.shadowAttenuation;
+
+                // Moss: up-facing faces, broken up by a coarse world-space hash so the edge is not a straight line.
+                float mossNoise = Hash(i.positionWS * 3.0) * 0.25;
+                bool moss = _MossAmount > 0 && n.y + mossNoise > 1.0 - _MossAmount;
+
+                float3 c;
+                if (moss) c = lit < _BandMid ? _MossShadow.rgb : (lit < _BandLight ? _MossMid.rgb : _MossLight.rgb);
+                else c = lit < _BandMid ? _ColShadow.rgb : (lit < _BandLight ? _ColMid.rgb : (lit < _BandHigh ? _ColLight.rgb : _ColHigh.rgb));
+                c *= lerp(float3(1,1,1), light.color, 0.35);
+                c += _Emission.rgb;
+
+                float corrupt = NucleoCorruption(i.positionWS, i.positionCS.xy) * (1.0 - _CorruptImmune);
+                c = lerp(c, NucleoCorruptColor(c), corrupt);
+                c += NucleoPurifyRim(i.positionWS) * float3(0.9, 1.0, 0.85) * (1.0 - _CorruptImmune);
+                c = lerp(c, _FogColor.rgb, _FogAmount);
+                return float4(c, 1);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
+            float4 vert(Attributes v) : SV_POSITION
+            {
+                float3 p = ApplySway(TransformObjectToWorld(v.positionOS.xyz));
+                float3 n = TransformObjectToWorldNormal(v.normalOS);
+                float4 cs = TransformWorldToHClip(ApplyShadowBias(p, n, _LightDirection));
+                #if UNITY_REVERSED_Z
+                cs.z = min(cs.z, UNITY_NEAR_CLIP_VALUE);
+                #else
+                cs.z = max(cs.z, UNITY_NEAR_CLIP_VALUE);
+                #endif
+                return cs;
+            }
+            half4 frag() : SV_Target { return 0; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On ColorMask R
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            struct Attributes { float4 positionOS : POSITION; };
+            float4 vert(Attributes v) : SV_POSITION { return TransformWorldToHClip(ApplySway(TransformObjectToWorld(v.positionOS.xyz))); }
+            half4 frag() : SV_Target { return 0; }
+            ENDHLSL
+        }
+    }
+}

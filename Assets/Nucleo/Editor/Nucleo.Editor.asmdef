@@ -1,0 +1,11 @@
+{
+    "name": "Nucleo.Editor",
+    "rootNamespace": "Nucleo.EditorTools",
+    "references": [
+        "Nucleo.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true
+}

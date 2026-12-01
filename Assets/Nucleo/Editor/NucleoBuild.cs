@@ -1,0 +1,91 @@
+using System;
+using System.IO;
+using System.Linq;
+using Nucleo.VisualTest;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Nucleo.EditorTools
+{
+    /// <summary>
+    /// Batch entry points: regenerates the VisualTest scene (one object, everything else is built at runtime) and
+    /// builds the macOS player. Adapted from The Pilgrim's Penance BuildMacOS.
+    /// </summary>
+    /// <example><code>Unity -batchmode -nographics -projectPath . -executeMethod Nucleo.EditorTools.NucleoBuild.BuildMacOS -quit -logFile build.log</code></example>
+    public static class NucleoBuild
+    {
+        /// <summary>Output bundle, relative to the project root.</summary>
+        public const string OutputPath = "Builds/macOS/Nucleo.app";
+        /// <summary>The visual-test scene.</summary>
+        public const string ScenePath = "Assets/Scenes/VisualTest.unity";
+
+        /// <summary>Creates (or overwrites) the visual-test scene with its single bootstrap object.</summary>
+        [MenuItem("Nucleo/Rebuild VisualTest scene")]
+        public static void MakeScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var go = new GameObject("VisualTest");
+            var comp = go.AddComponent<VisualTestScene>();
+            var so = new SerializedObject(comp);
+            so.FindProperty("toonShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoToon.shader");
+            so.FindProperty("grassShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoGrass.shader");
+            so.FindProperty("waterShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoWater.shader");
+            so.FindProperty("compositeShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoComposite.shader");
+            so.ApplyModifiedPropertiesWithoutUndo();
+            foreach (var n in new[] { "toonShader", "grassShader", "waterShader", "compositeShader" })
+                if (so.FindProperty(n).objectReferenceValue == null) throw new Exception("[NucleoBuild] missing shader " + n);
+            Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            Debug.Log("[NucleoBuild] scene written " + ScenePath);
+        }
+
+        /// <summary>Player identity and window settings. Idempotent.</summary>
+        public static void ApplyPlayerSettings()
+        {
+            PlayerSettings.productName = "Nucleo";
+            PlayerSettings.companyName = "Capua Studios";
+            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.capuastudios.nucleo");
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultScreenWidth = 1920;
+            PlayerSettings.defaultScreenHeight = 1080;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.runInBackground = true;
+            PlayerSettings.usePlayerLog = true;
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Entry point for <c>-executeMethod</c>: scene, settings, build. Exits 0 on success, 1 on failure.</summary>
+        public static void BuildMacOS()
+        {
+            try
+            {
+                MakeScene();
+                ApplyPlayerSettings();
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);
+                var opts = new BuildPlayerOptions
+                {
+                    scenes = new[] { ScenePath },
+                    locationPathName = OutputPath,
+                    target = BuildTarget.StandaloneOSX,
+                    targetGroup = BuildTargetGroup.Standalone,
+                    options = BuildOptions.StrictMode,
+                };
+                BuildReport report = BuildPipeline.BuildPlayer(opts);
+                var sum = report.summary;
+                Debug.Log($"[NucleoBuild] result {sum.result}, errors {sum.totalErrors}, warnings {sum.totalWarnings}, time {sum.totalTime.TotalSeconds:F0} s -> {OutputPath}");
+                if (sum.result != BuildResult.Succeeded) { Fail("build " + sum.result); return; }
+                if (Application.isBatchMode) EditorApplication.Exit(0);
+            }
+            catch (Exception e) { Fail(e.ToString()); }
+        }
+
+        static void Fail(string why)
+        {
+            Debug.LogError("[NucleoBuild] FAILED: " + why);
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+        }
+    }
+}

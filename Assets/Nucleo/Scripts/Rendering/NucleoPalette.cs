@@ -1,0 +1,81 @@
+using UnityEngine;
+
+namespace Nucleo.Rendering
+{
+    /// <summary>
+    /// The limited palette of the pixel-art look (sRGB hex). Material ramps are picked from it and the composite snaps
+    /// every final pixel to its nearest entry in OKLab. Grouped by use so a ramp reads as one family.
+    /// </summary>
+    public static class NucleoPalette
+    {
+        /// <summary>Sky bands, zenith to horizon, then cloud.</summary>
+        public static readonly string[] Sky = { "3f8fd0", "5aa9de", "7dc0e8", "a2d4ef", "c9e8f4", "f4faf4" };
+        /// <summary>Living grass, deep shadow to sunlit tip.</summary>
+        public static readonly string[] Grass = { "1d4a2c", "2b6b35", "3e8c3a", "5ea83f", "8ac74b", "b7df72" };
+        /// <summary>Foliage and distant blue-greens.</summary>
+        public static readonly string[] Foliage = { "2a5a58", "3c7a6c", "5b9b85", "84b9a0", "aacfc0" };
+        /// <summary>Water, deep to foam.</summary>
+        public static readonly string[] Water = { "0e4f5c", "168089", "22a6a6", "4fd0c4", "a6eedf", "e8fff8" };
+        /// <summary>Stone, dark to sunlit.</summary>
+        public static readonly string[] Stone = { "26232c", "3f3b45", "5f5a5c", "837b75", "a99f8f", "cfc5ae" };
+        /// <summary>Earth and soil.</summary>
+        public static readonly string[] Earth = { "3a2921", "5a3d2b", "7f5738", "a6784b", "c99e68" };
+        /// <summary>Cave darkness.</summary>
+        public static readonly string[] Cave = { "110e17", "1c1924" };
+        /// <summary>Warm light accents and flowers.</summary>
+        public static readonly string[] Warm = { "f2d27a", "f5b45c", "d97a3e", "e89ab0" };
+        /// <summary>Corruption: cold greys and a bruised violet.</summary>
+        public static readonly string[] Corrupt = { "18191d", "2b2d32", "41444a", "5b5e65", "777a81", "96989e", "b8b9bd", "3b3545", "554c63" };
+        /// <summary>Purification sparkle.</summary>
+        public static readonly string[] Sparkle = { "fffbe3", "c9fff0" };
+
+        /// <summary>Every entry, in a stable order.</summary>
+        public static string[] All()
+        {
+            var groups = new[] { Sky, Grass, Foliage, Water, Stone, Earth, Cave, Warm, Corrupt, Sparkle };
+            int n = 0; foreach (var g in groups) n += g.Length;
+            var all = new string[n]; int k = 0;
+            foreach (var g in groups) foreach (var h in g) all[k++] = h;
+            return all;
+        }
+
+        /// <summary>sRGB colour from a 6-digit hex string.</summary>
+        public static Color Hex(string hex)
+        {
+            ColorUtility.TryParseHtmlString("#" + hex, out Color c);
+            return c;
+        }
+
+        /// <summary>OKLab of a linear-RGB colour (Björn Ottosson's matrices).</summary>
+        public static Vector3 LinearToOklab(Color c)
+        {
+            float l = 0.4122214708f * c.r + 0.5363325363f * c.g + 0.0514459929f * c.b;
+            float m = 0.2119034982f * c.r + 0.6806995451f * c.g + 0.1073969566f * c.b;
+            float s = 0.0883024619f * c.r + 0.2817188376f * c.g + 0.6299787005f * c.b;
+            l = Mathf.Pow(l, 1f / 3f); m = Mathf.Pow(m, 1f / 3f); s = Mathf.Pow(s, 1f / 3f);
+            return new Vector3(0.2104542553f * l + 0.7936177850f * m - 0.0040720468f * s,
+                               1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s,
+                               0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s);
+        }
+
+        /// <summary>Uploads the palette (OKLab + linear) and the sky bands as shader globals.</summary>
+        public static void PushGlobals()
+        {
+            string[] all = All();
+            var lab = new Vector4[64];
+            var lin = new Vector4[64];
+            for (int i = 0; i < all.Length && i < 64; i++)
+            {
+                Color c = Hex(all[i]).linear;
+                lin[i] = c;
+                lab[i] = LinearToOklab(c);
+            }
+            Shader.SetGlobalVectorArray("_NucleoPalLab", lab);
+            Shader.SetGlobalVectorArray("_NucleoPalLin", lin);
+            Shader.SetGlobalInt("_NucleoPalCount", Mathf.Min(all.Length, 64));
+            var sky = new Vector4[6];
+            for (int i = 0; i < 6; i++) sky[i] = Hex(Sky[i]).linear;
+            Shader.SetGlobalVectorArray("_NucleoSky", sky);
+        }
+    }
+}

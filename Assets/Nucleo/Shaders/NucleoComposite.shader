@@ -1,0 +1,144 @@
+// Nucleo — final composite of the pixel rig, drawn on a screen-sized quad.
+// Upscales the low-res colour target by an integer factor (nearest), applies the sub-texel camera offset so scrolling is
+// smooth while the world stays on the pixel grid, computes outlines from the normal+depth target (t3ssel8r style:
+// depth edges darken the near side, convex normal creases lighten), paints the banded sky behind everything and snaps
+// every pixel to the limited palette (nearest in OKLab).
+// Target: URP 17 (Unity 6.6), any. Cost: one quad, 5 point loads + a palette loop per screen pixel. No variants.
+Shader "Nucleo/Composite"
+{
+    Properties
+    {
+        _DepthEdge ("Depth jump for an outline (fraction of far)", Float) = 0.004
+        _NormalEdge ("Normal crease threshold (dot)", Range(0,1)) = 0.75
+        _OutlineDark ("Outline darkening", Range(0,1)) = 0.55
+        _CreaseLight ("Crease lightening", Range(1,2)) = 1.3
+        _PaletteOn ("Palette snap", Float) = 1
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Overlay" }
+        ZWrite Off ZTest Always Cull Off
+        Pass
+        {
+            Name "Composite"
+            Tags { "LightMode"="UniversalForward" }
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "NucleoCommon.hlsl"
+
+            #define MAX_PALETTE 64
+            TEXTURE2D(_NucleoColorTex);
+            TEXTURE2D(_NucleoNormalTex);
+            float4 _NucleoLowSize;      // xy low-res target size (incl. 1px margin), zw 1/size
+            float4 _NucleoScreenMap;    // x scale (screen px per low px), y unused, zw origin in screen px
+            float4 _NucleoSubOffset;    // xy sub-texel camera offset in low px, zw camera texel position (for sky drift)
+            float4 _NucleoPalLab[MAX_PALETTE];
+            float4 _NucleoPalLin[MAX_PALETTE];
+            int _NucleoPalCount;
+            float4 _NucleoSky[6];       // linear sky bands, top to horizon
+
+            CBUFFER_START(UnityPerMaterial)
+                float _DepthEdge, _NormalEdge, _OutlineDark, _CreaseLight, _PaletteOn;
+            CBUFFER_END
+
+            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+
+            Varyings vert(Attributes v) { Varyings o; o.positionCS = TransformObjectToHClip(v.positionOS.xyz); o.uv = v.uv; return o; }
+
+            float3 LinearToOklab(float3 c)
+            {
+                float l = 0.4122214708 * c.r + 0.5363325363 * c.g + 0.0514459929 * c.b;
+                float m = 0.2119034982 * c.r + 0.6806995451 * c.g + 0.1073969566 * c.b;
+                float s = 0.0883024619 * c.r + 0.2817188376 * c.g + 0.6299787005 * c.b;
+                l = pow(max(l, 0), 1.0 / 3.0); m = pow(max(m, 0), 1.0 / 3.0); s = pow(max(s, 0), 1.0 / 3.0);
+                return float3(0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+                              1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+                              0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s);
+            }
+
+            float3 SnapToPalette(float3 lin)
+            {
+                float3 lab = LinearToOklab(lin);
+                float best = 1e9; float3 res = lin;
+                for (int k = 0; k < _NucleoPalCount; k++)
+                {
+                    float3 d = lab - _NucleoPalLab[k].xyz;
+                    d.x *= 1.4; // lightness matters more than chroma for reading shapes
+                    float e = dot(d, d);
+                    if (e < best) { best = e; res = _NucleoPalLin[k].rgb; }
+                }
+                return res;
+            }
+
+            float4 LoadN(int2 p) { return LOAD_TEXTURE2D(_NucleoNormalTex, clamp(p, int2(0,0), int2(_NucleoLowSize.xy) - 1)); }
+
+            // Banded sky with a little ordered dither between bands, plus a few drifting pixel clouds.
+            float3 Sky(int2 p)
+            {
+                float v = saturate((float)p.y / _NucleoLowSize.y); // 0 bottom, 1 top
+                float f = (1.0 - v) * 5.0 + 0.15;
+                float b = floor(f); float fr = f - b;
+                if (fr > 0.75 && Bayer4(float2(p)) < (fr - 0.75) * 4.0) b += 1;
+                float3 c = _NucleoSky[(int)clamp(b, 0, 5)].rgb;
+                // Clouds: union of flattened circles in sky space (moves at a fraction of camera speed).
+                float2 q = float2(p) + float2(_NucleoSubOffset.z * 0.2 + _Time.y * 2.0, 0);
+                float cloud = 0;
+                [unroll] for (int k = 0; k < 4; k++)
+                {
+                    float2 cc = float2(fmod(70.0 + k * 157.0, 640.0), _NucleoLowSize.y * (0.72 + 0.07 * ((k * 5) % 3)));
+                    float2 d = q - cc; d.x = fmod(d.x + 3200.0, 640.0) - 320.0;
+                    float2 e = d / float2(34.0 + k * 6.0, 7.0 + (k % 2) * 3.0);
+                    cloud = max(cloud, 1.0 - dot(e, e));
+                    float2 e2 = (d - float2(14.0, 5.0)) / float2(18.0, 7.0);
+                    cloud = max(cloud, 1.0 - dot(e2, e2));
+                }
+                if (cloud > 0.25) c = _NucleoSky[5].rgb * 1.08;
+                else if (cloud > 0.0) c = lerp(c, _NucleoSky[5].rgb, 0.55);
+                return c;
+            }
+
+            float4 frag(Varyings i) : SV_Target
+            {
+                float2 screenPx = i.uv * _ScreenParams.xy;
+                float2 lowF = (screenPx - _NucleoScreenMap.zw) / _NucleoScreenMap.x + 1.0 + _NucleoSubOffset.xy;
+                int2 p = int2(floor(lowF));
+                if (any(p < 0) || any(p >= int2(_NucleoLowSize.xy))) return float4(0,0,0,1);
+
+                float3 col = LOAD_TEXTURE2D(_NucleoColorTex, p).rgb;
+                float4 nd = LoadN(p);
+                float dMe = abs(nd.a);
+                bool outline = nd.a >= 0;
+                float3 nMe = nd.rgb * 2 - 1;
+
+                if (dMe >= 0.999)
+                {
+                    col = Sky(p);
+                }
+                else
+                {
+                    const int2 offs[4] = { int2(1,0), int2(-1,0), int2(0,1), int2(0,-1) };
+                    float depthEdge = 0, crease = 0;
+                    [unroll] for (int k = 0; k < 4; k++)
+                    {
+                        float4 o = LoadN(p + offs[k]);
+                        float dN = abs(o.a);
+                        // Depth edge: the neighbour is clearly behind me -> I am the silhouette pixel of the nearer object.
+                        if (outline && dN - dMe > _DepthEdge) depthEdge = 1;
+                        // Crease: normals disagree and the neighbour is not in front -> convex edge, lighten.
+                        float3 nN = o.rgb * 2 - 1;
+                        if (outline && o.a >= 0 && abs(dN - dMe) < _DepthEdge && dot(nMe, nN) < _NormalEdge
+                            && dot(nN - nMe, float3(offs[k], 0)) < 0) crease = 1;
+                    }
+                    if (depthEdge > 0) col *= _OutlineDark;
+                    else if (crease > 0) col *= _CreaseLight;
+                }
+                if (_PaletteOn > 0.5) col = SnapToPalette(col);
+                return float4(col, 1);
+            }
+            ENDHLSL
+        }
+    }
+}
