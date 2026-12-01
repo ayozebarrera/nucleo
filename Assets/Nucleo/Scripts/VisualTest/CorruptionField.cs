@@ -11,9 +11,9 @@ namespace Nucleo.VisualTest
     public sealed class CorruptionField : MonoBehaviour
     {
         /// <summary>Zone centre (world).</summary>
-        public Vector3 Center = new(6.5f, 0f, 2f);
+        public Vector3 Center = new(7.5f, 0f, 2f);
         /// <summary>Zone radius after axis scaling.</summary>
-        public float Radius = 10f;
+        public float Radius = 10.8f;
         /// <summary>Per-axis scale applied before measuring distance (smaller = zone stretches further on that axis).</summary>
         public Vector3 AxisScale = new(1f, 0.7f, 0.6f);
         /// <summary>Width of the soft (dithered) border.</summary>

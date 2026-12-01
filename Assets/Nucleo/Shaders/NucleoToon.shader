@@ -96,7 +96,7 @@ Shader "Nucleo/Toon"
                 float lit = saturate(dot(n, light.direction)) * light.shadowAttenuation;
 
                 // Moss: up-facing faces, broken up by a coarse world-space hash so the edge is not a straight line.
-                float mossNoise = Hash(i.positionWS * 3.0) * 0.25;
+                float mossNoise = Hash(i.positionWS * 5.0) * 0.25;
                 bool moss = _MossAmount > 0 && n.y + mossNoise > 1.0 - _MossAmount;
 
                 float3 c;

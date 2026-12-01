@@ -114,7 +114,7 @@ namespace Nucleo.VisualTest
             if (Environment.GetCommandLineArgs().Contains("-nucleoNoPalette")) rig.Composite.SetFloat("_PaletteOn", 0);
             if (Environment.GetCommandLineArgs().Contains("-nucleoNoOutline")) { rig.Composite.SetFloat("_OutlineDark", 1); rig.Composite.SetFloat("_CreaseLight", 1); }
             rig.Rotation = Quaternion.Euler(12f, 0f, 0f);
-            Vector3 look = new(5.2f, 4.4f, 1f);
+            Vector3 look = new(5.8f, 4.4f, 1f);
             cameraHome = look - rig.Rotation * Vector3.forward * 40f;
             rig.Position = cameraHome;
         }
@@ -129,7 +129,7 @@ namespace Nucleo.VisualTest
             var soil = Toon("3a2921", "5a3d2b", "7f5738", "a6784b");
             var ground = Toon("1d4a2c", "2b6b35", "3e8c3a", "5ea83f");
             var caveDark = Toon("110e17", "110e17", "1c1924", "1c1924");
-            var crystal = Toon("18191d", "3b3545", "554c63", "777a81");
+            var crystal = Toon("3b3545", "554c63", "777a81", "b8b9bd");
             crystal.SetFloat("_CorruptImmune", 1f);
             var trunk = Toon("3a2921", "5a3d2b", "7f5738", "7f5738");
             var leaves = Toon("1d4a2c", "2b6b35", "3e8c3a", "8ac74b");
@@ -207,18 +207,18 @@ namespace Nucleo.VisualTest
             int seed = 800;
             void R(float x, float y, float z, float sx, float sy, float sz, Material m) =>
                 Put("CliffRock", ProcMesh.Rock(seed++, new Vector3(sx, sy, sz), 1, 0.22f, 0.2f), m, new Vector3(x, y, z));
-            // Mountain mass behind and around the mouth.
-            R(18f, 4.5f, 5f, 9f, 10f, 7f, dark);
-            R(23f, 6f, 4f, 9f, 12f, 8f, cliff);
-            R(13.0f, 7.2f, 3.5f, 7f, 5f, 6f, cliff);
-            R(19.5f, 9.5f, 2.5f, 8f, 5f, 5f, cliff);
-            // Jambs and lintel framing the opening (x 13.6..16.4, height ~3.4).
-            R(12.6f, 1.6f, 1.2f, 2.4f, 3.6f, 2.6f, cliff);
-            R(12.2f, 4.0f, 1.6f, 2.8f, 2.4f, 2.8f, cliff);
-            R(17.4f, 1.8f, 1.0f, 2.6f, 4.0f, 2.6f, cliff);
-            R(17.8f, 4.6f, 1.4f, 3.0f, 2.8f, 3.0f, cliff);
-            R(15.0f, 4.4f, 1.5f, 4.4f, 2.2f, 3.0f, cliff);
-            R(15.2f, 5.9f, 2.2f, 3.6f, 1.8f, 3.0f, cliff);
+            // Layered slabs (strata) around the mouth (x 13.8..16.2, height ~3.4), mass behind.
+            R(19.5f, 3.0f, 5.5f, 13f, 8f, 5f, dark);
+            R(12.4f, 0.9f, 0.8f, 2.6f, 1.9f, 2.6f, cliff);
+            R(12.1f, 2.6f, 1.0f, 2.4f, 1.6f, 2.6f, cliff);
+            R(17.6f, 1.0f, 0.8f, 2.8f, 2.1f, 2.8f, cliff);
+            R(17.9f, 2.8f, 1.0f, 2.8f, 1.6f, 2.8f, cliff);
+            R(15.0f, 4.1f, 1.0f, 6.6f, 1.5f, 3.0f, cliff);
+            R(16.4f, 5.4f, 1.8f, 8.0f, 1.5f, 3.4f, cliff);
+            R(21.0f, 3.6f, 1.4f, 5.0f, 3.2f, 3.6f, cliff);
+            R(21.5f, 6.6f, 2.4f, 7.0f, 1.8f, 3.6f, cliff);
+            R(18.2f, 6.8f, 2.8f, 6.0f, 1.3f, 3.0f, cliff);
+            R(24.5f, 1.6f, 1.2f, 5.0f, 3.4f, 4.0f, cliff);
             // The dark inside.
             var hole = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Destroy(hole.GetComponent<Collider>());
@@ -232,7 +232,7 @@ namespace Nucleo.VisualTest
             {
                 float x = 13.4f + k * 0.42f + ProcMesh.Hash(k, 1, 0, 4) * 0.2f;
                 float len = 1.6f + 1.8f * (ProcMesh.Hash(k, 2, 0, 4) * 0.5f + 0.5f);
-                var go = Put("Crystal", ProcMesh.Spike(k + 40, len, 0.55f), crystal, new Vector3(x, HeightXZ(x, 1f) - 0.1f, 0.6f + ProcMesh.Hash(k, 3, 0, 4) * 0.5f));
+                var go = Put("Crystal", ProcMesh.Spike(k + 40, len, 0.55f), crystal, new Vector3(x, HeightXZ(x, -0.6f) - 0.1f, -0.9f + ProcMesh.Hash(k, 3, 0, 4) * 0.6f));
                 go.transform.rotation = Quaternion.Euler(ProcMesh.Hash(k, 4, 0, 4) * 18f, k * 40f, ProcMesh.Hash(k, 5, 0, 4) * 28f);
             }
             // A few stray crystals in the meadow and the pool shore.
