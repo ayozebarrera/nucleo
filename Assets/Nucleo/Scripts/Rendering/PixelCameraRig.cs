@@ -37,6 +37,8 @@ namespace Nucleo.Rendering
         public int Scale { get; private set; }
         /// <summary>World units per low-res pixel.</summary>
         public float TexelWorld => texelWorld;
+        /// <summary>World height covered by the view.</summary>
+        public float ViewHeight => targetLowHeight * texelWorld;
 
         Camera colorCam, normalCam, screenCam;
         RenderTexture colorRT, normalRT;
@@ -44,8 +46,9 @@ namespace Nucleo.Rendering
         int lastW, lastH;
 
         /// <summary>Builds the cameras and the composite quad.</summary>
-        public void Init(Shader compositeShader, Color clear)
+        public void Init(Shader compositeShader, Color clear, float texel, int lowHeight)
         {
+            texelWorld = texel; targetLowHeight = lowHeight;
             Composite = new Material(compositeShader) { name = "Composite" };
             colorCam = MakeCam("PixelColorCam", ColorNear, -2, clear);
             normalCam = MakeCam("PixelNormalCam", NormalPassNear, -1, new Color(0, 0, 0, 1));

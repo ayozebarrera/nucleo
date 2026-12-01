@@ -1,0 +1,13 @@
+# Créditos de arte de terceros
+
+Los modelos se guardan como OBJ con extensión `.obj.txt` (Unity los trata como TextAsset y `ObjLoader` los carga en
+ejecución; así controlamos ejes, sombreado plano y materiales). Todos se recolorean con los shaders y la paleta de Nucleo.
+
+| Carpeta | Autor | Licencia | Origen | Cambios |
+|---|---|---|---|---|
+| `Models/KenneyNature/` | Kenney (www.kenney.nl) | CC0 1.0 | Nature Kit 2.1, https://opengameart.org/content/nature-kit | Selección de árboles, arbustos y rocas; materiales sustituidos |
+| `Models/KenneyCave/` | Kenney (www.kenney.nl) | CC0 1.0 | Modular Cave Kit 1.0, https://opengameart.org/content/modular-cave-kit | Arco, muros y agujas de roca; materiales sustituidos |
+| `Models/Golem/` | Darwin Yamamoto | CC-BY 3.0 (atribución obligatoria) | "Golem", https://poly.pizza/m/1JrbPYnWdeA | Convertido de GLB a OBJ por piezas; sin dientes ni maza; brazo libre duplicado para el otro lado; animado por código |
+
+Texto para los créditos del juego: *"Golem" by Darwin Yamamoto (CC-BY 3.0), via Poly Pizza. Nature Kit and Modular Cave
+Kit by Kenney (CC0).*
