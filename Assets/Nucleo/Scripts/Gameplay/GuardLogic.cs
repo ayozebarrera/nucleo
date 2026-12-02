@@ -25,6 +25,8 @@ namespace Nucleo.Gameplay
         public readonly float MinX, MaxX;
         readonly PrologueConfig.GuardTuning tuning;
         float timer;
+        /// <summary>Slack for summed frame times (0.05 s x 40 is a hair under 2 s in floats).</summary>
+        const float TimeEpsilon = 1e-4f;
 
         /// <summary>Where the guard stands (feet x).</summary>
         public float X { get; private set; }
@@ -57,11 +59,11 @@ namespace Nucleo.Gameplay
                     break;
                 case State.Look:
                     timer += dt;
-                    if (timer >= tuning.pauseSeconds) { Current = State.Turn; timer = 0f; }
+                    if (timer >= tuning.pauseSeconds - TimeEpsilon) { Current = State.Turn; timer = 0f; }
                     break;
                 case State.Turn:
                     timer += dt;
-                    if (timer >= tuning.turnSeconds)
+                    if (timer >= tuning.turnSeconds - TimeEpsilon)
                     {
                         Facing = -Facing; timer = 0f;
                         Current = MaxX - MinX < 0.05f ? State.Look : State.Walk;
