@@ -341,8 +341,10 @@ namespace Nucleo.Tests
             var c = FileCatalog();
             foreach (var style in new[] { "movimiento", "purificacion", "combate", "defensa", "exploracion" })
                 Assert.That(c.vetas.Any(v => v.style == style), Is.True, style);
-            Assert.That(c.vetas.Count(v => v.where != null && v.where.StartsWith("G")), Is.EqualTo(3));
-            Assert.That(c.vetas.Where(v => v.where.StartsWith("G")).Sum(v => v.cost), Is.GreaterThan(c.rules.baseSlots),
+            // First pass of La Grieta (la-grieta.md GD5): G5, G8 and the guardian; G12's niche is a later return (EMBESTIDA).
+            var firstPass = new[] { "G5", "G8", "G11" };
+            Assert.That(c.vetas.Count(v => System.Array.IndexOf(firstPass, v.where) >= 0), Is.EqualTo(3));
+            Assert.That(c.vetas.Where(v => System.Array.IndexOf(firstPass, v.where) >= 0).Sum(v => v.cost), Is.GreaterThan(c.rules.baseSlots),
                 "La Grieta should already force a choice");
         }
 

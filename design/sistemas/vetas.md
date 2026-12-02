@@ -69,17 +69,17 @@ Dos tipos, y una veta puede tener varios efectos:
 | Id | Nombre | Estilo | Coste | Efecto | A cambio | Dónde |
 |---|---|---|---|---|---|---|
 | `latido_breve` | Latido breve | purificación | 2 | Carga en el 60 % del tiempo | — | **G4** Galería de cristales, tras la pared agrietada |
-| `enjambre` | Enjambre | exploración | 1 | Las luciérnagas se juntan a menos de 8 m de lo escondido | — | **G8** Grieta estrecha, bajo la losa |
+| `enjambre` | Enjambre | exploración | 1 | Las luciérnagas se juntan a menos de 8 m de lo escondido | — | **G8** Grieta estrecha, junto a la losa (GD5) |
 | `corteza` | Corteza | defensa | 2 | +1 corazón máximo | — | **G11** Guardián de la grieta (recompensa, junto a FUERZA) |
 | `manos_de_musgo` | Manos de musgo | movimiento | 1 | Trepar ×1,5; salto al final de la liana ×1,15 | — | B3 Bóveda de raíces |
 | `quietud` | Quietud | defensa | 3 | Quieto, 1 corazón cada 4 s | Cara y lenta: no sirve en mitad de una pelea | B4 Árbol hueco |
 | `peso_de_piedra` | Peso de piedra | combate | 2 | Más caídas cuentan como pesadas (umbral ×0,7) y sueltan una onda de 2,5 m que daña | Bloqueo al caer ×1,5 | B5 Nido corrompido |
 | `savia` | Savia | purificación | 2 | Purificar a carga completa algo cura 1 corazón | — | B6 Corazón del bosque |
-| `raiz_tensa` | Raíz tensa | movimiento | 2 | Recarga de embestida ×0,4; velocidad ×1,1 | — | B10 Guardiana del bosque |
-| `zancada` | Zancada | movimiento | 1 | Velocidad ×1,15; aceleración ×1,3 | Frenada ×0,75 (patina) | L1 Orilla |
+| `raiz_tensa` | Raíz tensa | movimiento | 2 | Recarga de embestida ×0,4; velocidad ×1,1 | — | L8 Serpiente de cristal (D8) |
+| `zancada` | Zancada | movimiento | 1 | Velocidad ×1,15; aceleración ×1,3 | Frenada ×0,75 (patina) | B10 Guardiana del bosque (D8) |
 | `onda_ancha` | Onda ancha | purificación | 2 | Radio de purificación ×1,35 | La onda se extiende más despacio (×1,4) | L3 Lago turquesa |
 | `piel_de_roca` | Piel de roca | defensa | 2 | Las espinas no hacen daño | Velocidad ×0,9 | L7 Islotes |
-| `eco_del_puno` | Eco del puño | combate | 2 | Hasta 2 golpes más encadenados; recuperación ×0,7 | Cadena larga = más tiempo comprometido | L8 Guardián del lago |
+| `eco_del_puno` | Eco del puño | combate | 2 | Hasta 2 golpes más encadenados; recuperación ×0,7 | Cadena larga = más tiempo comprometido | G12 Mirador, nicho tras la pared reforzada (EMBESTIDA, vuelta; D9) |
 | `eco_hondo` | Eco hondo | exploración | 1 | El mapa marca las salas donde aún queda algo | — | R2 Calle de estatuas |
 | `brasa` | Brasa | purificación | 2 | Aura de 3 m: cada 2 s se deshace la costra pequeña más cercana | −1 corazón máximo | R3 Templo |
 | `corazon_de_vidrio` | Corazón de vidrio | combate | 1 | Puño ×2 de daño | Recibes ×2 de daño | R5 Forja |
