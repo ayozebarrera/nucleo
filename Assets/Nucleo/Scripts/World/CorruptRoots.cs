@@ -207,14 +207,18 @@ namespace Nucleo.World
         static float H(int a, int b, int c, int s) => ProcMesh.Hash(a, b, c, s);
         static float U(int a, int b, int c, int s) => Mathf.Abs(ProcMesh.Hash(a, b, c, s));
 
-        // Keeps a point inside the cells on free sides (inset by the root's radius), free to enter rock on anchored ones.
+        // Keeps a point within the cells plus a ragged margin: on free sides the roots may spill a little past the cell
+        // border (more on sides and undersides than on top, where the golem walks); on anchored ones they enter the rock.
         static Vector3 Clamp(Vector3 p, float hw, float hh, bool[] anc, float r)
         {
-            p.x = Mathf.Clamp(p.x, anc[0] ? -hw - IntoRock : -hw + r, anc[1] ? hw + IntoRock : hw - r);
-            p.y = Mathf.Clamp(p.y, anc[2] ? -hh - IntoRock : -hh + r, anc[3] ? hh + IntoRock : hh - r);
+            p.x = Mathf.Clamp(p.x, anc[0] ? -hw - IntoRock : -hw - SideSpill + r, anc[1] ? hw + IntoRock : hw + SideSpill - r);
+            p.y = Mathf.Clamp(p.y, anc[2] ? -hh - IntoRock : -hh - SideSpill + r, anc[3] ? hh + IntoRock : hh + TopSpill - r);
             p.z = Mathf.Clamp(p.z, ZMin, ZMax);
             return p;
         }
+
+        /// <summary>How far (m) roots may spill past a free side / a free top (the top stays nearly flush: it is walked on).</summary>
+        const float SideSpill = 0.3f, TopSpill = 0.07f;
 
         static Vector3 Inward(int side) => side switch { 0 => Vector3.right, 1 => Vector3.left, 2 => Vector3.up, _ => Vector3.down };
         static Vector3 Along(int side) => side < 2 ? Vector3.up : Vector3.right;
@@ -271,40 +275,134 @@ namespace Nucleo.World
                     {
                         int fs = (side + 1 + Mathf.FloorToInt(U(k, 11, 0, seed) * 3f)) % 4;
                         for (int tries = 0; tries < 4 && anc[fs]; tries++) fs = (fs + 1) % 4;
-                        b = EdgePoint(fs, 0.1f + 0.8f * U(k, 12, 0, seed), hw, hh) + Inward(fs) * r;
+                        b = EdgePoint(fs, 0.1f + 0.8f * U(k, 12, 0, seed), hw, hh) + Inward(fs) * (r - (fs == 3 ? 0.05f : 0.3f) * U(k, 13, 0, seed)); // ends poke out a little, raggedly
                     }
                     b.z = Mathf.Lerp(ZMin, ZMax, U(k, 6, 0, seed));
                     var bend = Along(side) * H(k, 7, 0, seed) * reach * st.wobble;
-                    int id = tg.AddTube(Curve(a, b, bend, hw, hh, anc, r, seed + k, 0.35f), r, r * 0.6f, 0, seed + k);
+                    int id = tg.AddTube(Curve(a, b, bend, hw, hh, anc, r, seed + k, 0.35f), r, r * (anc[opp] ? 0.6f : 0.3f), 0, seed + k);
                     mains.Add(id);
-                    // creeper on the rock face: the crack it comes out of, reaching back over the stone
-                    var e = EdgePoint(side, Mathf.Clamp01(u), hw, hh); e.z = CreeperZ;
-                    var far = e - Inward(side) * (0.4f + 0.5f * U(k, 8, 0, seed)) + Along(side) * H(k, 9, 0, seed) * 0.4f; far.z = CreeperZ;
-                    tg.AddTube(new List<Vector3> { far, Vector3.Lerp(far, e, 0.5f) + Along(side) * H(k, 10, 0, seed) * 0.12f, e + Inward(side) * 0.05f }, 0.03f, r * 0.55f, 0, seed + 500 + k);
                 }
             }
-            // Free edges: roots laid along them, flush, at several depths, so the blocked shape is drawn exactly.
+            // Free edges: no straight outline. Overlapping roots of random length lie along each free edge at several
+            // depths, wandering in and out of the border and tapering at their ends; on the top (walked on) they stay
+            // within a few centimetres of the floor line.
             for (int side = 0; side < 4; side++)
             {
                 if (anc[side]) continue;
-                int endA = side < 2 ? 2 : 0, endB = endA + 1; // the sides at either end of this edge
-                bool fromB = !anc[endA] && anc[endB];
-                for (int j = 0; j < st.edgeRoots; j++, k++)
+                bool top = side == 3;
+                float edgeLen = side < 2 ? cells.height : cells.width;
+                for (int j = 0; j < st.edgeRoots; j++)
                 {
-                    float r = st.mainRadius * (0.85f + 0.3f * U(k, 1, 1, seed));
                     float z = Mathf.Lerp(ZMin, ZMax, (j + 0.5f) / st.edgeRoots) + H(k, 2, 1, seed) * 0.15f;
-                    Vector3 p0 = EdgePoint(side, 0f, hw, hh) - Inward(side) * 0f, p1 = EdgePoint(side, 1f, hw, hh);
-                    p0 -= Along(side) * (anc[endA] ? IntoRock : -r); p1 += Along(side) * (anc[endB] ? IntoRock : -r);
-                    if (fromB) (p0, p1) = (p1, p0);
-                    var pts = new List<Vector3>();
-                    int n = Mathf.Max(3, Mathf.CeilToInt(Vector3.Distance(p0, p1) / 0.22f));
-                    for (int i = 0; i <= n; i++)
+                    float u = -0.1f - 0.25f * U(j, side, 7, seed);
+                    while (u < 1.05f)
                     {
-                        var p = Vector3.Lerp(p0, p1, i / (float)n) + Inward(side) * (r + 0.05f * U(i, k, 3, seed) + (j > 0 ? 0.3f * Mathf.Abs(Mathf.Sin(i * 0.45f + k * 1.3f)) : 0f)); // sunk a hair, never proud
-                        p.z = z + Mathf.Sin(i * 0.9f + k) * 0.12f;
-                        pts.Add(Clamp(p, hw, hh, anc, r));
+                        float len = Mathf.Max(0.6f, edgeLen * (0.35f + 0.45f * U(k, 4, 1, seed)));
+                        float u1 = u + len / edgeLen;
+                        float r = st.mainRadius * (0.7f + 0.4f * U(k, 1, 1, seed));
+                        float depth0 = top ? r * 0.9f : r * 0.4f, wave = top ? 0.08f : 0.28f;
+                        var pts = new List<Vector3>();
+                        int n = Mathf.Max(3, Mathf.CeilToInt(len / 0.2f));
+                        bool rev = ((k + j) & 1) == 1;
+                        for (int i = 0; i <= n; i++)
+                        {
+                            float t = rev ? 1f - i / (float)n : i / (float)n;
+                            var p = EdgePoint(side, Mathf.Lerp(u, u1, t), hw, hh);
+                            // in and out of the border: positive = inside the cells
+                            float inset = depth0 + wave * Mathf.Sin(t * Mathf.PI * (1.3f + U(k, 5, 1, seed)) + k * 1.7f) + (j > 0 ? 0.25f * j * U(i, k, 3, seed) : 0f);
+                            p += Inward(side) * inset;
+                            p.z = z + Mathf.Sin(i * 0.9f + k) * 0.14f;
+                            pts.Add(Clamp(p, hw, hh, anc, r * 0.5f));
+                        }
+                        mains.Add(tg.AddTube(pts, r, r * 0.2f, 0, seed + 900 + k));
+                        u = u1 - (u1 - u) * (0.15f + 0.25f * U(k, 6, 1, seed)); k++; // the next one overlaps this one's tail
                     }
-                    mains.Add(tg.AddTube(pts, r, r * 0.9f, 0, seed + 900 + k));
+                }
+                // Tendrils past the free border: thin tapering roots that leave the cells (hanging down from an underside,
+                // reaching out sideways from a side; on the top only short low curls), so the edge thins out raggedly.
+                int tn = Mathf.Max(2, Mathf.RoundToInt(edgeLen * (top ? 1.2f : 2.2f)));
+                for (int i = 0; i < tn; i++, k++)
+                {
+                    float uu = (i + 0.5f + 0.8f * H(k, 1, 8, seed)) / tn;
+                    var start = EdgePoint(side, Mathf.Clamp01(uu), hw, hh) + Inward(side) * (0.25f + 0.3f * U(k, 2, 8, seed));
+                    start.z = Mathf.Lerp(ZMin, 0.6f, U(k, 3, 8, seed));
+                    float reach = top ? 0.15f + 0.25f * U(k, 4, 8, seed) : 0.35f + 0.8f * U(k, 4, 8, seed);
+                    Vector3 outward = -Inward(side);
+                    var pts = new List<Vector3>();
+                    int n = 5;
+                    float drift = H(k, 5, 8, seed) * (top ? 0.5f : 0.35f);
+                    for (int q = 0; q <= n; q++)
+                    {
+                        float t = q / (float)n;
+                        Vector3 p = start + outward * (reach * t + (top ? 0f : 0.25f) * t) + Along(side) * drift * t * t;
+                        if (top) p.y = Mathf.Min(p.y, hh + TopSpill - 0.03f) - (t > 0.5f ? (t - 0.5f) * 0.12f : 0f); // curls over the lip, stays low
+                        else if (side < 2) p.y -= 0.35f * t * t * U(k, 6, 8, seed); // sideways ones droop
+                        p.z += Mathf.Sin(t * 3f + k) * 0.1f;
+                        pts.Add(p);
+                    }
+                    tg.AddTube(pts, 0.05f + 0.04f * U(k, 7, 8, seed), 0.012f, 0, seed + 1500 + k);
+                }
+            }
+            // Anchored sides: the tangle overgrows the rock around it. Roots leave the cells in front of the rock face and
+            // crawl over it for 0.5-1.5 m, tapering, past the corners too, so the hole in the rock has no clean border.
+            for (int side = 0; side < 4; side++)
+            {
+                if (!anc[side]) continue;
+                float edgeLen = side < 2 ? cells.height : cells.width;
+                int on = Mathf.Max(2, Mathf.RoundToInt(edgeLen * 1.8f));
+                for (int i = 0; i < on; i++, k++)
+                {
+                    float uu = -0.12f + 1.24f * (i + 0.5f + 0.7f * H(k, 1, 9, seed)) / on;
+                    var e = EdgePoint(side, uu, hw, hh);
+                    var start = e + Inward(side) * (0.3f + 0.5f * U(k, 2, 9, seed)); start.z = -1.2f;
+                    float len = 0.5f + 1.0f * U(k, 3, 9, seed), drift = H(k, 4, 9, seed) * 0.6f;
+                    float r = st.mainRadius * (0.5f + 0.4f * U(k, 5, 9, seed));
+                    var mid = Vector3.Lerp(start, e, 0.6f); mid.z = -1.55f;
+                    var pts = new List<Vector3> { start, mid };
+                    int n = Mathf.Max(3, Mathf.CeilToInt(len / 0.2f));
+                    for (int q = 0; q <= n; q++)
+                    {
+                        float t = q / (float)n;
+                        var p = e - Inward(side) * (len * t) + Along(side) * (drift * t * t + Mathf.Sin(t * 5f + k) * 0.07f);
+                        p.z = CreeperZ - 0.05f - 0.06f * (1f - t);
+                        pts.Add(p);
+                    }
+                    int id = tg.AddTube(pts, r, 0.014f, 0, seed + 500 + k);
+                    // a side shoot or two on the longer ones: the overgrowth forks over the stone
+                    if (len > 0.9f)
+                    {
+                        int at = 2 + Mathf.FloorToInt(n * (0.3f + 0.3f * U(k, 6, 9, seed)));
+                        at = Mathf.Min(at, tg.Count(id) - 2);
+                        var p0 = tg.Point(id, at);
+                        var dir = (tg.Point(id, at + 1) - tg.Point(id, at - 1)).normalized;
+                        dir = Quaternion.Euler(0f, 0f, (H(k, 7, 9, seed) > 0f ? 1f : -1f) * 40f) * dir;
+                        var sp = new List<Vector3>();
+                        for (int q = 0; q <= 3; q++) { var p = p0 + dir * (0.45f * len * q / 3f); p.z = CreeperZ - 0.06f; sp.Add(p); }
+                        tg.AddTube(sp, r * 0.5f, 0.01f, 0, seed + 600 + k, id, at);
+                    }
+                }
+            }
+            // Where the top is open and the neighbouring floor runs level with it, roots spill out over that floor too.
+            if (!anc[3])
+            {
+                int x0 = Mathf.RoundToInt(cells.xMin), x1 = Mathf.RoundToInt(cells.xMax), yTop = Mathf.RoundToInt(cells.yMax);
+                for (int side = 0; side < 2; side++)
+                {
+                    int nx = side == 0 ? x0 - 1 : x1;
+                    if (g.At(nx, yTop - 1) != '#' || g.At(nx, yTop) == '#') continue;
+                    float dir = side == 0 ? -1f : 1f, ex = side == 0 ? -hw : hw;
+                    for (int i = 0; i < 3; i++, k++)
+                    {
+                        float len = 0.4f + 0.8f * U(k, 1, 10, seed), z = Mathf.Lerp(-1.4f, 0.9f, (i + U(k, 2, 10, seed)) / 3f);
+                        float r = st.mainRadius * (0.45f + 0.3f * U(k, 3, 10, seed));
+                        var pts = new List<Vector3>();
+                        for (int q = 0; q <= 5; q++)
+                        {
+                            float t = q / 5f;
+                            pts.Add(new Vector3(ex - dir * 0.4f + dir * (0.4f + len) * t, hh + r * 0.35f * (1f - t), z + Mathf.Sin(t * 4f + k) * 0.15f));
+                        }
+                        tg.AddTube(pts, r, 0.012f, 0, seed + 1800 + k);
+                    }
                 }
             }
             // Branches and bark plates.
