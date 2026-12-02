@@ -102,6 +102,13 @@ Shader "Nucleo/Light"
                 return o;
             }
 
+            // t (0-1) cut into n + 1 flat levels; each seam is an ordered dither 0.24 of a step wide
+            float SkyStep(float t, float n, float dz)
+            {
+                float u = t * n, f = frac(u);
+                return (floor(u) + step(lerp(0.38, 0.62, dz), f)) / n;
+            }
+
             float4 frag(Varyings i) : SV_Target
             {
                 if (NucleoIsNormalPass()) discard;
@@ -115,9 +122,14 @@ Shader "Nucleo/Light"
                     float rag = (NucleoValueNoise(float3(x * 0.08, 3.0, 7.0)) - 0.5) * _SkySteps.w;
                     float yy = y + rag;
                     float h0 = _SkySteps.x - 2.0;
-                    float3 c = yy < _SkySteps.x ? lerp(_SkyHorizon.rgb, _SkyLow.rgb, saturate((yy - h0) / 2.0))
-                             : (yy < _SkySteps.y ? lerp(_SkyLow.rgb, _SkyHigh.rgb, (yy - _SkySteps.x) / (_SkySteps.y - _SkySteps.x))
-                                                 : lerp(_SkyHigh.rgb, _SkyTop.rgb, saturate((yy - _SkySteps.y) / (_SkySteps.z - _SkySteps.y))));
+                    // above the horizon the ramp is cut here into a few wide flat steps (4 from low to high, 3 from
+                    // high to top) whose seams are a narrow ordered dither: left continuous, the background palette
+                    // cut it into many thin stripes high up
+                    float dz = Bayer4(i.positionCS.xy);
+                    float3 c;
+                    if (yy < _SkySteps.x) c = lerp(_SkyHorizon.rgb, _SkyLow.rgb, saturate((yy - h0) / 2.0));
+                    else if (yy < _SkySteps.y) c = lerp(_SkyLow.rgb, _SkyHigh.rgb, SkyStep(saturate((yy - _SkySteps.x) / (_SkySteps.y - _SkySteps.x)), 3.0, dz));
+                    else c = lerp(_SkyHigh.rgb, _SkyTop.rgb, SkyStep(saturate((yy - _SkySteps.y) / (_SkySteps.z - _SkySteps.y)), 2.0, dz));
                     // clouds: low-frequency noise stretched along x, kept to a band above the hills
                     float2 q = float2(x * 0.045, y * 0.2);
                     float n = NucleoValueNoise(float3(q, 11.0)) * 0.7 + NucleoValueNoise(float3(q * 2.7, 13.0)) * 0.3;
