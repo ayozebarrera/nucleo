@@ -221,3 +221,18 @@ El desarrollador nota que se desbloquea demasiado y demasiado rápido (5 poderes
 - **Prólogo jugable y corto** (recomendación aceptada como punto de partida): 3 salas, ~5 min, sin combate. Celda del
   laboratorio (el amigo te suelta) → calles de noche con sigilo sencillo (conos de visión, empujar carros) → borde de
   la grieta, donde el amigo se queda y monta su campamento.
+
+## Puzzle del mundo aprobado (2026-12-02, tarde; decide el líder por delegación del desarrollador)
+
+Se aprueban las opciones recomendadas de design/mapa/puzzle-del-mundo.md (D1–D10), design/zonas/la-grieta.md (GD1–GD6)
+y design/zonas/bosque-hundido-m3.md (BD1–BD8). Lo esencial:
+
+- **LEER es obligatorio:** puerta de glifos entre G7 y el guardián; primer puzzle del juego (G9 inscripción → el amigo
+  la lee en su campamento). Sin texto de ayuda: el campamento muestra cuadernos con glifos copiados.
+- **Cerrojo nuevo "tapón de raíz":** se ve en un lado y se abre purificando su fuente desde el otro (atajo G7 ↔ B12).
+- **Corazón del bosque (B6):** no da poder; tres raíces alimentadoras en cualquier orden. Curarlo cambia el bosque
+  (estado CORAZÓN: luz, raíces dormidas que abren B4 → B9, el nido de B5 se calma) y da la veta Savia.
+- **B11 pasa a ser la Sima de las setas**, examen de rebotes entre la jefa y los Lagos. Setas de juego (grandes) siempre
+  rebotan; las de fondo nunca.
+- **G12 es mirador y respiro** tras el jefe; vetas recolocadas (Zancada para la jefa del bosque, Enjambre en G8).
+- **Ruinas de 9 salas** (51 en total). El cuarto recuerdo lo da el Último Centinela.
