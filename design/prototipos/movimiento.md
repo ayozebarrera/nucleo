@@ -32,7 +32,7 @@ responde siempre en el mismo fotograma: el peso es de presentación, no de retra
 | `jumpCutMult` | 0.45 | Al soltar el salto subiendo, la velocidad vertical se multiplica por esto |
 | `coyoteTime` / `jumpBuffer` | 0.1 / 0.12 s | Tolerancias estándar |
 | `heavyLandingSpeed` | 12 m/s | A partir de aquí, aterrizaje pesado: 0,16 s sin control y temblor. Con 9 m/s saltaba en cada salto normal (~10,6 m/s al caer); 12 m/s equivale a caer desde más de ~2,2 m |
-| `punchWindup` / `punchActive` / `punchRecover` | 0.12 / 0.1 / 0.22 s | |
+| `punchWindup` / `punchActive` / `punchRecover` | 0.16 / 0.12 / 0.28 s | Con 0,12 / 0,1 / 0,22 el golpe se veía cortado (feedback 2026-12-02) |
 | `hitstop` | 0.07 s | |
 | `chargeTime` | 1.0 s | Carga completa |
 | `purifyRadiusMin` / `Max` | 2.5 / 8 m | Radio de la onda según la carga |
@@ -42,6 +42,11 @@ responde siempre en el mismo fotograma: el peso es de presentación, no de retra
 - Gravedad de subida `g = 2·jumpHeight / timeToApex²`; velocidad inicial `v0 = g·timeToApex`.
 - Bajando (o tras cortar el salto) la gravedad es `g·fallGravityMult`, limitada por `maxFallSpeed`.
 - Radio de purificación `r = purifyRadiusMin + (purifyRadiusMax − purifyRadiusMin)·carga`, con carga ∈ [0,1].
+
+## Caídas
+
+Caer al hoyo (por debajo de `KillY` = −2,5 m) devuelve al gigante al último suelo seguro (de pie con los dos lados del
+cuerpo sobre suelo). **R** vuelve al inicio de la pista. (Feedback 2026-12-02: caer al hueco dejaba el juego bloqueado.)
 
 ## Pista de pruebas
 

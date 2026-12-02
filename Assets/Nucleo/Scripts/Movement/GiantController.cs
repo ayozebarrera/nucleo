@@ -41,6 +41,22 @@ namespace Nucleo.Movement
         float walkPhase, clock, lastCharge;
         float visualScale;
         GiantMotorConfig config;
+        StoneGiant.GiantPose shown; bool hasPose;
+        const float PoseSharpness = 25f, PunchSharpness = 90f;
+        static readonly Vector2 PunchBack = new(-0.35f, 0.7f);
+        Vector3 lastSafe; bool hasSafe;
+
+        /// <summary>Falling below this height (m) respawns the giant on the last safe ground.</summary>
+        public float KillY = -2.5f;
+        /// <summary>Raised when the giant falls out and is put back on safe ground.</summary>
+        public event Action Respawned;
+
+        /// <summary>Puts the giant at <paramref name="position"/> at rest.</summary>
+        public void Teleport(Vector3 position)
+        {
+            transform.position = position;
+            Motor.Velocity = Vector2.zero;
+        }
 
         /// <summary>Wires the controller. <paramref name="giantVisual"/> is a child built at <paramref name="visualScale"/>.</summary>
         public void Init(GiantMotorConfig config, IGiantInputSource source, StoneGiant giantVisual, float scale, LayerMask solidMask)
@@ -59,6 +75,10 @@ namespace Nucleo.Movement
             var ev = Motor.Step(input.Read(Clock != null ? Clock() : clock), IsGrounded(), dt);
             if (!wasInHitstop || Motor.Hitstop <= 0f) MoveBody(Motor.Velocity * dt);
 
+            // Safe ground: grounded with both sides of the body over ground (not hanging off an edge).
+            if (Motor.Grounded && OverGround(-BodySize.x * 0.5f) && OverGround(BodySize.x * 0.5f)) { lastSafe = transform.position; hasSafe = true; }
+            if (transform.position.y < KillY && hasSafe) { Teleport(lastSafe + Vector3.up * 0.05f); Respawned?.Invoke(); }
+
             if (ev.HasFlag(GiantEvents.Landed)) Landed?.Invoke(Motor.LastLandingSpeed, ev.HasFlag(GiantEvents.HeavyLanded));
             if (ev.HasFlag(GiantEvents.PunchHitFrame)) DoPunch();
             if (ev.HasFlag(GiantEvents.Purify))
@@ -74,6 +94,9 @@ namespace Nucleo.Movement
 
         bool IsGrounded() =>
             Motor.Velocity.y <= 0.01f && Physics.BoxCast(Center, Half, Vector3.down, out _, Quaternion.identity, 2f * Skin + 0.03f, solid);
+
+        bool OverGround(float dx) =>
+            Physics.Raycast(transform.position + new Vector3(dx, 0.3f, 0f), Vector3.down, 0.5f, solid);
 
         void MoveBody(Vector2 d)
         {
@@ -140,15 +163,35 @@ namespace Nucleo.Movement
             switch (Motor.Action)
             {
                 case GiantAction.PunchWindup:
-                    p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(-0.4f, 0.6f), Mathf.Clamp01(at / 0.12f));
-                    p.lean = 4f;
+                {
+                    // First 65 %: pull the fist back and up, lean back. Last 35 %: throw it, accelerating, so the fist
+                    // arrives exactly on the hit frame (end of the windup).
+                    float k = Mathf.Clamp01(at / config.punchWindup);
+                    if (k < 0.65f)
+                    {
+                        float a = Mathf.SmoothStep(0f, 1f, k / 0.65f);
+                        p.frontHand = Vector2.Lerp(p.frontHand, PunchBack, a);
+                        p.lean = Mathf.Lerp(p.lean, 8f, a); p.legSwing = -10f * a;
+                    }
+                    else
+                    {
+                        float a = (k - 0.65f) / 0.35f; a *= a;
+                        p.frontHand = Vector2.Lerp(PunchBack, StoneGiant.PunchHand, a);
+                        p.lean = Mathf.Lerp(8f, -20f, a); p.legSwing = Mathf.Lerp(-10f, 16f, a); p.crouch = -0.06f * a;
+                    }
                     break;
+                }
                 case GiantAction.PunchActive:
-                    p.frontHand = StoneGiant.PunchHand; p.lean = -18f; p.legSwing = 14f;
+                    // Fist out, body lunged: holds while the hit lands.
+                    p.frontHand = StoneGiant.PunchHand; p.lean = -20f; p.legSwing = 16f; p.crouch = -0.06f;
                     break;
                 case GiantAction.PunchRecover:
-                    p.frontHand = Vector2.Lerp(StoneGiant.PunchHand, p.frontHand, Mathf.Clamp01(at / 0.22f)); p.lean = Mathf.Lerp(-18f, p.lean, at / 0.22f);
+                {
+                    float k = Mathf.SmoothStep(0f, 1f, at / config.punchRecover);
+                    p.frontHand = Vector2.Lerp(StoneGiant.PunchHand, p.frontHand, k);
+                    p.lean = Mathf.Lerp(-20f, p.lean, k); p.legSwing = Mathf.Lerp(16f, p.legSwing, k); p.crouch = Mathf.Lerp(-0.06f, p.crouch, k);
                     break;
+                }
                 case GiantAction.Charging:
                 {
                     // Concentrating: arms rise over the head, the core brightens (shake grows with the charge).
@@ -177,7 +220,16 @@ namespace Nucleo.Movement
                     break;
                 }
             }
-            giant.Apply(p);
+            // Critically damped blend towards the wanted pose: no snaps between states, still fast (~40 ms).
+            bool punching = Motor.Action == GiantAction.PunchWindup || Motor.Action == GiantAction.PunchActive;
+            float b = 1f - Mathf.Exp(-dt * (punching ? PunchSharpness : PoseSharpness));
+            if (!hasPose) { shown = p; hasPose = true; }
+            shown.lean = Mathf.Lerp(shown.lean, p.lean, b);
+            shown.crouch = Mathf.Lerp(shown.crouch, p.crouch, b);
+            shown.legSwing = Mathf.Lerp(shown.legSwing, p.legSwing, b);
+            shown.frontHand = Vector2.Lerp(shown.frontHand, p.frontHand, b);
+            shown.backHand = Vector2.Lerp(shown.backHand, p.backHand, b);
+            giant.Apply(shown);
         }
     }
 }

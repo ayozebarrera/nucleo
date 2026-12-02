@@ -20,3 +20,12 @@ Tests de lógica: `tools/qa/run-tests.sh`, 12/12 en verde (`Assets/Tests/EditMod
 **No comprobado:** la sensación al mando (la tiene que juzgar el desarrollador jugando); el mando de consola (solo teclado
 en el guion; los bindings de mando están puestos pero no probados); que el pilar de 2,4 m no se pueda subir (cubierto por
 el test de altura del salto, 1,7 m, no por la demo).
+
+## Cambios tras jugar (2026-12-02)
+
+- **Golpe (J) "raro, se corta"**: el impacto se registraba antes de que el brazo se extendiera y las poses saltaban de golpe.
+  Ahora el brazo se recoge en el 65 % de la preparación y se lanza en el 35 % final, de modo que el puño llega en el
+  fotograma del impacto; todas las poses se suavizan (más rápido durante el golpe) y las fases son algo más largas
+  (0,16 / 0,12 / 0,28 s). `11-golpe-secuencia.png`: 16 fotogramas cada 35 ms.
+- **Atascado en el hueco**: caer por debajo de −2,5 m devuelve al último suelo seguro; R vuelve al inicio.
+  Registro de `-nucleoDemoFall`: cae en x=21,05 → `respawn` → x=19,61 sobre el suelo, y sigue. `12-reaparece-tras-caer.png`.

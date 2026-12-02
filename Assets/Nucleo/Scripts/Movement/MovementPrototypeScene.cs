@@ -73,7 +73,7 @@ namespace Nucleo.Movement
             if (ArgValue("-nucleoScene", "") == "visual") { SceneManager.LoadScene(1); return; }
             ParseShots();
             // The demo runs on a fixed 1/60 s step so captures (slow PNG writes) never shift the scripted timeline.
-            if (Arg("-nucleoDemo")) Time.captureDeltaTime = 1f / 60f;
+            if (Arg("-nucleoDemo") || Arg("-nucleoDemoFall")) Time.captureDeltaTime = 1f / 60f;
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 1;
 
@@ -104,7 +104,9 @@ namespace Nucleo.Movement
             visual.Build(golemModel, gStone, gDark, core);
 
             IGiantInputSource src;
-            if (Arg("-nucleoDemo")) src = new ScriptedGiantInput(DemoScript());
+            if (Arg("-nucleoDemoFall")) src = new ScriptedGiantInput(new List<ScriptedGiantInput.Segment>
+                { new(0f, 8f, move: 1f), new(2.0f, 2.35f, jump: true), new(3.45f, 3.85f, jump: true), new(9f, 10f, move: 1f) }); // climbs the steps, then walks into the gap
+            else if (Arg("-nucleoDemo")) src = new ScriptedGiantInput(DemoScript());
             else src = device = new DeviceGiantInput();
             controller = body.AddComponent<GiantController>();
             controller.Init(config, src, visual, scale, 1 << SolidLayer);
@@ -112,6 +114,7 @@ namespace Nucleo.Movement
             controller.Landed += (speed, heavy) => { if (heavy) Shake(0.12f + 0.01f * speed); };
             controller.PunchConnected += _ => Shake(0.1f);
             controller.Purified += OnPurified;
+            controller.Respawned += () => { camVel = Vector3.zero; Shake(0.06f); Debug.Log("[Movement] respawn"); };
 
             rig = new GameObject("PixelCameraRig").AddComponent<PixelCameraRig>();
             rig.Init(compositeShader, Hex("a9c47a"), ViewHeight, 360, PlaneDistance);
@@ -212,6 +215,8 @@ namespace Nucleo.Movement
         {
             frames++;
             if (frames == 30) t0 = Time.time;
+            if (device != null && UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.rKey.wasPressedThisFrame)
+                controller.Teleport(new Vector3(-4f, 0f, 0f));
             if (t0 < 0 || shots.Count == 0) return;
             float t = Time.time - t0;
             if (t >= shots[0].t)
@@ -219,7 +224,7 @@ namespace Nucleo.Movement
                 var s = shots[0]; shots.RemoveAt(0);
                 StartCoroutine(Capture(Path.Combine(outDir, s.name + ".png"), shots.Count == 0));
             }
-            if (frames % 30 == 0 && Arg("-nucleoDemo"))
+            if (frames % 30 == 0 && (Arg("-nucleoDemo") || Arg("-nucleoDemoFall")))
                 Debug.Log($"[Movement] t={t:F2} x={controller.transform.position.x:F2} y={controller.transform.position.y:F2} {controller.Motor.Action} charge={controller.Motor.Charge:F2} v={controller.Motor.Velocity} g={controller.Motor.Grounded}");
         }
 
@@ -227,7 +232,7 @@ namespace Nucleo.Movement
         {
             if (controller == null || Arg("-nucleoDemo")) return;
             var m = controller.Motor;
-            GUI.Label(new Rect(16, 12, 900, 22), "A/D o stick: andar · Espacio/A: saltar · J/X: golpe · K/B mantener: concentrar y purificar");
+            GUI.Label(new Rect(16, 12, 900, 22), "A/D o stick: andar · Espacio/A: saltar · J/X: golpe · K/B mantener: concentrar y purificar · R: volver al inicio");
             GUI.Label(new Rect(16, 32, 900, 22), $"vel {m.Velocity.x:F1} m/s · suelo {(m.Grounded ? "sí" : "no")} · {m.Action} · carga {m.Charge * 100f:F0}%");
         }
 

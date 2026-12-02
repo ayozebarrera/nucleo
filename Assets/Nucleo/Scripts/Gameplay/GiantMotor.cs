@@ -35,7 +35,7 @@ namespace Nucleo.Gameplay
         /// <summary>Control lock after a heavy landing (s).</summary>
         public float heavyLandingLock = 0.16f;
         /// <summary>Punch phases (s).</summary>
-        public float punchWindup = 0.12f, punchActive = 0.1f, punchRecover = 0.22f;
+        public float punchWindup = 0.16f, punchActive = 0.12f, punchRecover = 0.28f;
         /// <summary>Freeze on a punch hit (s).</summary>
         public float hitstop = 0.07f;
         /// <summary>Time to a full charge (s).</summary>
