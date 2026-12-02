@@ -357,7 +357,9 @@ namespace Nucleo.World
             kit.grass.SetColor("_ColDeep", Hex("1b2a24")); kit.grass.SetColor("_ColDark", Hex("1d4a2c"));
             kit.grass.SetColor("_ColMid", Hex("2b6b35")); kit.grass.SetColor("_ColLight", Hex("3e8c3a")); kit.grass.SetColor("_ColTip", Hex("5ea83f"));
             kit.shaft = new Material(lightShader);
-            kit.shaft.SetColor("_Color", Hex("d4e3a0").linear); kit.shaft.SetFloat("_Intensity", 0.06f);
+            kit.shaft.SetColor("_Color", Hex("d4e3a0").linear); kit.shaft.SetFloat("_Intensity", 0.07f);
+            // rooms without the light flag still get a couple of faint shafts from their opening
+            kit.shaftDim = new Material(kit.shaft); kit.shaftDim.SetFloat("_Intensity", 0.035f);
             kit.mote = new Material(lightShader);
             kit.mote.SetColor("_Color", Hex("d4e3a0").linear); kit.mote.SetFloat("_Intensity", 0.9f);
             kit.mote.SetColor("_Color", Hex("c8f07a").linear); kit.mote.SetFloat("_Intensity", 1.2f);
@@ -397,6 +399,7 @@ namespace Nucleo.World
                     if (!string.IsNullOrEmpty(bm.emission)) m.SetColor("_Emission", Hex(bm.emission) * bm.emissionK);
                     if (bm.sway > 0f) m.SetFloat("_Sway", bm.sway);
                     if (bm.noOutline) m.SetFloat("_NoOutline", 1f);
+                    if (bm.rim > 0f) m.SetFloat("_Rim", bm.rim);
                     mats[bm.name] = m;
                 }
                 b = (def, mats);
@@ -405,6 +408,7 @@ namespace Nucleo.World
             kit.biome = b.def; kit.mats = b.mats;
             Shader.SetGlobalVector("_NucleoFogColor", Hex(b.def.fog).linear);
             kit.opening.SetColor("_Color", Hex(b.def.opening).linear); kit.opening.SetFloat("_Intensity", b.def.openingIntensity);
+            Shader.SetGlobalVector("_NucleoOpeningColor", Hex(b.def.opening).linear); // haze and rim light toward the opening
             kit.leafFall.SetColor("_Color", Hex(b.def.leaf).linear);
             kit.waterfall.SetColor("_Color", Hex(b.def.water).linear);
         }

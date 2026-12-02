@@ -26,6 +26,14 @@ float _NucleoPurifyCount;
 float4 _NucleoPurifyParams;    // x front width, y rim strength, z active (0/1), w trail length behind the front
 float _NucleoWaterLevel;       // world y of the water surface (front-face depth tint)
 
+// ---- Atmosphere globals (set by the scene / the room) ----
+float4 _NucleoFogColor;     // far haze colour
+float4 _NucleoFogParams;    // x start view depth (just behind the play plane), y full view depth, z max amount, w height glow
+float4 _NucleoNearColor;    // foreground silhouette colour
+float4 _NucleoNearParams;   // x depth where silhouettes start (closer than this), y depth where they are full, z max
+float4 _NucleoOpening;      // xy world centre of the room's light opening, z radius (m), w strength (0 = no opening)
+float4 _NucleoOpeningColor; // its light colour (linear)
+
 float Bayer4(float2 pixel)
 {
     uint2 p = uint2(pixel) & 3u;
@@ -114,6 +122,25 @@ float3 NucleoCorruptApply(float3 c, float3 p, float a, float2 pixel)
 }
 float3 NucleoCorruptApply(float3 c, float3 p, float a) { return NucleoCorruptApply(c, p, a, float2(0, 0)); }
 
+// How far behind the play plane a point is: 0 on the plane, 1 from NUCLEO_BACK_RANGE metres behind the haze start.
+#define NUCLEO_BACK_RANGE 3.0
+float NucleoBehindPlane(float3 positionWS)
+{
+    float d = -TransformWorldToView(positionWS).z;
+    return saturate((d - (_NucleoFogParams.x - 1.0)) / NUCLEO_BACK_RANGE);
+}
+
+// Corruption by depth: on the play plane the full infection (drain, veins, glowing core); behind it only a softer,
+// desaturated drain with no veins, so background corruption reads as a quiet stain and the play plane stays the
+// readable one.
+float3 NucleoCorruptApplyDepth(float3 c, float3 p, float a, float2 pixel, float back)
+{
+    if (a <= 0.002) return c;
+    float3 full = NucleoCorruptApply(c, p, a, pixel);
+    float3 soft = lerp(c, NucleoCorruptColor(c), smoothstep(0.2, 0.9, a) * 0.55);
+    return lerp(full, soft, back);
+}
+
 // ---- Wind (globals set by WindField) ----
 float4 _NucleoWind; // x strength, y speed, z frequency, w gust
 
@@ -126,18 +153,45 @@ float NucleoWindAt(float3 root)
 }
 
 // ---- Atmosphere (globals set by the scene): depth layers like a painted 2D backdrop ----
-float4 _NucleoFogColor;    // far haze colour
-float4 _NucleoFogParams;   // x start view depth, y full view depth, z max amount, w height glow (extra haze up high)
-float4 _NucleoNearColor;   // foreground silhouette colour
-float4 _NucleoNearParams;  // x depth where silhouettes start (closer than this), y depth where they are full, z max
+// How much a point sits in the opening's light: 1 at its centre, 0 beyond reach * radius.
+float NucleoOpeningLight(float3 positionWS, float reach)
+{
+    float2 od = (positionWS.xy - _NucleoOpening.xy) / max(0.001, _NucleoOpening.z * reach);
+    return saturate(1.0 - dot(od, od)) * _NucleoOpening.w;
+}
+
+// The haze colour at a point: lit toward the opening and dimmer away from it, so the depth layers dissolve into a
+// bright centre and darker sides (the reference's value structure) instead of one flat haze everywhere.
+float3 NucleoHazeColor(float3 positionWS)
+{
+    float wide = NucleoOpeningLight(positionWS, 2.4);
+    float core = NucleoOpeningLight(positionWS, 1.0);
+    float3 fog = _NucleoFogColor.rgb * lerp(0.7, 1.0, saturate(wide + 1.0 - _NucleoOpening.w));
+    return lerp(fog, _NucleoOpeningColor.rgb, core * 0.5);
+}
+
+// Rim light toward the opening on background shapes: silhouette edges whose normal faces the opening take a light,
+// opening-tinted band. Returns 0 or k * proximity (stepped, so it stays one clean band at low res).
+float NucleoOpeningRim(float3 n, float3 positionWS, float k)
+{
+    if (k <= 0.001 || _NucleoOpening.w <= 0.001) return 0;
+    float2 dir = normalize(_NucleoOpening.xy - positionWS.xy + float2(0, 0.001));
+    float edge = 1.0 - abs(n.z);                                 // across the view = near the silhouette
+    float facing = dot(normalize(n.xy + float2(0, 0.0001)), dir);
+    float nearO = saturate(NucleoOpeningLight(positionWS, 3.0) * 2.0);
+    return step(0.55, facing * edge) * nearO * k;
+}
 
 // Far things fade into the haze, near things (in front of the play plane) sink into dark silhouettes.
+// Layered depth: the haze curve is an S (smoothstep blended with linear), so the mid layer stays fairly clear while
+// far trees and the far wall jump to separate, lighter and bluer value steps.
 float3 NucleoAtmosphere(float3 c, float3 positionWS)
 {
     float d = -TransformWorldToView(positionWS).z;
     float far = saturate((d - _NucleoFogParams.x) / max(0.001, _NucleoFogParams.y - _NucleoFogParams.x));
+    far = smoothstep(0.0, 1.0, far) * 0.6 + far * 0.4;
     far = saturate(far * (1.0 + _NucleoFogParams.w * saturate(positionWS.y / 12.0))) * _NucleoFogParams.z;
-    c = lerp(c, _NucleoFogColor.rgb, far);
+    c = lerp(c, NucleoHazeColor(positionWS), far);
     float nearK = saturate((_NucleoNearParams.x - d) / max(0.001, _NucleoNearParams.x - _NucleoNearParams.y)) * _NucleoNearParams.z;
     return lerp(c, _NucleoNearColor.rgb, nearK);
 }

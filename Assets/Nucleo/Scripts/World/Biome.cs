@@ -22,6 +22,8 @@ namespace Nucleo.World
         public float moss;
         /// <summary>No outline (soft foliage).</summary>
         public bool noOutline;
+        /// <summary>Rim light toward the room's opening (0 none; background silhouettes use 0.6-1).</summary>
+        public float rim;
     }
 
     /// <summary>One slot of the layer contract (design/arte/capas-de-vida.md): which models, which material, how many.</summary>

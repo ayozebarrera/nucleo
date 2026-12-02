@@ -85,13 +85,17 @@ namespace Nucleo.VisualTest
         /// A background tree, base at the origin, <paramref name="height"/> tall. <paramref name="kind"/>: "round"
         /// (broad crown), "tall" (narrow, high crown) or "lean" (leaning trunk, crown off to one side).
         /// </summary>
-        public static SoftTree Tree(int seed, float height, string kind)
+        /// <param name="crownSize">If &gt; 0, the crown, branches and trunk girth are sized as for a tree this tall while
+        /// the trunk still reaches <paramref name="height"/> (tall rooms: long trunks, crowns up in the ceiling).</param>
+        public static SoftTree Tree(int seed, float height, string kind, float crownSize = 0f)
         {
             float H(int a) => Hash(a, seed, 71, 5);                  // [-1, 1]
-            float h = height;
+            float full = height;
+            float h = crownSize > 0f ? Mathf.Min(crownSize, height) : height; // crown / branch / girth scale
             float crownW = kind == "tall" ? 0.17f : 0.24f, crownH = kind == "tall" ? 0.26f : 0.21f;
             float lean = (kind == "lean" ? 0.22f : 0.07f) * h * (H(1) >= 0 ? 1f : -1f);
-            float topY = h * (kind == "tall" ? 0.66f : 0.6f);
+            // the crown sits where it would on an h-tall tree, raised by the extra trunk length
+            float topY = h * (kind == "tall" ? 0.66f : 0.6f) + (full - h);
             // trunk spine: gentle S curve, ending inside the crown
             var spine = new List<Vector3>();
             for (int j = 0; j <= 6; j++)
@@ -134,7 +138,7 @@ namespace Nucleo.VisualTest
                 var p = crown + new Vector3(Mathf.Sin(a) * rc.x * 0.75f, Mathf.Cos(a) * rc.y * 0.7f, 0.25f * rc.z * H(14 + k));
                 leaves.Blob(p, rc * (0.5f + 0.12f * H(17 + k)), seed + 7 + k, crown, 0.55f, 0.3f);
             }
-            return new SoftTree { Trunk = bark.ToMesh("SoftTrunk" + seed), Canopy = leaves.ToMesh("SoftCanopy" + seed), Height = h };
+            return new SoftTree { Trunk = bark.ToMesh("SoftTrunk" + seed), Canopy = leaves.ToMesh("SoftCanopy" + seed), Height = full };
         }
 
         /// <summary>A low bush: 3-4 soft blobs sitting on the ground (base at the origin), <paramref name="height"/> tall.</summary>
@@ -155,16 +159,36 @@ namespace Nucleo.VisualTest
             return b.ToMesh("SoftBush" + seed);
         }
 
-        /// <summary>A smooth boulder (base around the origin, full extents <paramref name="size"/>), soft normals.</summary>
-        public static Mesh SmoothRock(int seed, Vector3 size, float flattenBottom = 0.3f)
+        /// <summary>
+        /// A smooth boulder (base around the origin, full extents <paramref name="size"/>), soft normals.
+        /// <paramref name="chisel"/> big cutting planes (mostly on the top and the sides) flatten it into a few broad
+        /// faces with soft edges: with the toon ramp each face is one value, so it reads as rock, not a balloon.
+        /// </summary>
+        public static Mesh SmoothRock(int seed, Vector3 size, float flattenBottom = 0.3f, int chisel = 0)
         {
             var verts = new List<Vector3>(); var tris = new List<int>();
             Icosphere(3, verts, tris);
+            var planes = new Vector4[chisel];
+            for (int k = 0; k < chisel; k++)
+            {
+                // around the body in azimuth, tilted up (tops and shoulders catch the light), cutting 10-25% deep
+                float az = (k + 0.5f * Hash(k, seed, 81, 1)) / chisel * Mathf.PI * 2f;
+                float up = k == 0 ? 1.4f : 0.25f + 0.55f * Mathf.Abs(Hash(k, seed, 82, 1));
+                var n = new Vector3(Mathf.Cos(az), up, Mathf.Sin(az)).normalized;
+                planes[k] = new Vector4(n.x, n.y, n.z, 0.75f + 0.15f * Mathf.Abs(Hash(k, seed, 83, 1)));
+            }
             for (int i = 0; i < verts.Count; i++)
             {
                 Vector3 d = verts[i];
                 float r = 1f + 0.16f * Noise3(d * 1.2f + Vector3.one * seed * 0.37f, seed) + 0.05f * Noise3(d * 2.6f, seed + 11);
-                Vector3 p = Vector3.Scale(d * r, size * 0.5f);
+                Vector3 u = d * r;
+                foreach (var pl in planes)
+                {
+                    var n = new Vector3(pl.x, pl.y, pl.z);
+                    float over = Vector3.Dot(u, n) - pl.w;
+                    if (over > 0f) u -= n * over;
+                }
+                Vector3 p = Vector3.Scale(u, size * 0.5f);
                 if (p.y < -size.y * 0.5f * (1f - flattenBottom)) p.y = -size.y * 0.5f * (1f - flattenBottom);
                 verts[i] = p;
             }
