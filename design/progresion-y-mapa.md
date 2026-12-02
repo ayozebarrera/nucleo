@@ -6,6 +6,12 @@
 > está en `design/concepto.md` § Decisiones. Datos: `design/mapa/grafo.json`. Análisis: `python3 tools/design/grafo.py`
 > (el último resultado está en `design/mapa/analisis.txt`).
 
+## Estado de construcción
+
+- **La Grieta: jugable** (2026-12-02). 11 salas (G10, el Lago oscuro, necesita AGUA y queda para cuando existan los
+  Lagos). Salas en `tools/design/salas_grieta.py` → `Assets/Nucleo/Data/Zones/grieta.json`. Pruebas en
+  `production/qa/evidence/grieta/`.
+
 ## La idea
 
 El mundo se recorre **hacia abajo**: cada zona es un piso más hondo. La progresión tiene dos tipos de llave:

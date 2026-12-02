@@ -182,7 +182,8 @@ namespace Nucleo.World
             kit = new RoomKit
             {
                 rock = Toon("0b1a12", "1b2a24", "2f4438", "4f6b52", 0.32f),
-                rockBack = Toon("0b1a12", "1b2a24", "1b2a24", "2f4438", 0.3f),
+                rockFront = Toon("0b1a12", "0b1a12", "0b1a12", "1b2a24"),
+                rockBack = Toon("0b1a12", "1b2a24", "1b2a24", "2f4438", 0.1f),
                 rockDark = Toon("0b1a12", "0b1a12", "1b2a24", "2f4438", 0.35f),
                 moss = Toon("1b2a24", "2b6b35", "3e8c3a", "5ea83f"),
                 plants = Toon("1d4a2c", "2b6b35", "3e8c3a", "8ac74b"),
@@ -209,7 +210,7 @@ namespace Nucleo.World
             kit.grass.SetColor("_ColDeep", Hex("1b2a24")); kit.grass.SetColor("_ColDark", Hex("1d4a2c"));
             kit.grass.SetColor("_ColMid", Hex("2b6b35")); kit.grass.SetColor("_ColLight", Hex("3e8c3a")); kit.grass.SetColor("_ColTip", Hex("5ea83f"));
             kit.shaft = new Material(lightShader);
-            kit.shaft.SetColor("_Color", Hex("d4e3a0").linear); kit.shaft.SetFloat("_Intensity", 0.1f);
+            kit.shaft.SetColor("_Color", Hex("d4e3a0").linear); kit.shaft.SetFloat("_Intensity", 0.06f);
             kit.mote = new Material(lightShader);
             kit.mote.SetColor("_Color", Hex("d4e3a0").linear); kit.mote.SetFloat("_Intensity", 0.9f);
             kit.mote.SetFloat("_Mote", 1f); kit.mote.SetFloat("_MoteSize", 0.07f); kit.mote.SetFloat("_Drift", 0.5f);
@@ -365,6 +366,7 @@ namespace Nucleo.World
 
         void Save()
         {
+            if (Arg("-nucleoShots") || Arg("-nucleoPilot")) return; // unattended runs never touch the player's save
             try { File.WriteAllText(savePath, state.ToJson()); }
             catch (Exception e) { Debug.LogWarning("[Zone] save failed: " + e.Message); }
         }

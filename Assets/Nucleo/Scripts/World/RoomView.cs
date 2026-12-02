@@ -10,7 +10,7 @@ namespace Nucleo.World
     public sealed class RoomKit
     {
         /// <summary>Materials.</summary>
-        public Material rock, rockBack, rockDark, moss, plants, cap, stem, crust, deep, reinforced, cracked, water, glyph, altar, save, thorn, dark;
+        public Material rock, rockFront, rockBack, rockDark, moss, plants, cap, stem, crust, deep, reinforced, cracked, water, glyph, altar, save, thorn, dark;
         /// <summary>Grass, light and spores.</summary>
         public Material grass, shaft, mote;
         /// <summary>Third-party models by name.</summary>
@@ -78,12 +78,17 @@ namespace Nucleo.World
         void BuildRock()
         {
             var g = Grid;
-            var verts = new List<Vector3>();
-            var tris = new List<int>();
+            var verts = new List<Vector3>(); var tris = new List<int>();
+            var fverts = new List<Vector3>(); var ftris = new List<int>();
             void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
             {
                 int i = verts.Count; verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
                 tris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+            }
+            void Front(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int i = fverts.Count; fverts.Add(a); fverts.Add(b); fverts.Add(c); fverts.Add(d);
+                ftris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
             }
             for (int y = -2; y < g.H + 2; y++)
                 for (int x = -6; x < g.W + 6; x++)
@@ -91,8 +96,8 @@ namespace Nucleo.World
                     bool solid = RockAt(x, y);
                     if (!solid) continue;
                     bool Air(int ax, int ay) => !RockAt(ax, ay);
-                    // front face
-                    Quad(Corner(x, y, ZFront, 0), Corner(x, y + 1, ZFront, 0), Corner(x + 1, y + 1, ZFront, 0), Corner(x + 1, y, ZFront, 0));
+                    // front face: the dark frame (its own, nearly flat material)
+                    Front(Corner(x, y, ZFront, 0), Corner(x, y + 1, ZFront, 0), Corner(x + 1, y + 1, ZFront, 0), Corner(x + 1, y, ZFront, 0));
                     // side faces towards air (front ring -> middle ring -> back ring)
                     void Side(int ax, int ay, int x0, int y0, int x1, int y1)
                     {
@@ -107,9 +112,8 @@ namespace Nucleo.World
                     Side(x - 1, y, x, y, x, y + 1);               // left
                     Side(x + 1, y, x + 1, y + 1, x + 1, y);       // right
                 }
-            var mesh = ProcMesh.Flat(verts, tris, "Rock_" + Def.id);
-            var go = Put("Rock", mesh, kit.rock);
-            go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            Put("Rock", ProcMesh.Flat(verts, tris, "Rock_" + Def.id), kit.rock);
+            Put("RockFront", ProcMesh.Flat(fverts, ftris, "RockFront_" + Def.id), kit.rockFront);
 
             // Colliders: one box per horizontal run of rock (good enough; rows merge vertically when identical).
             var runs = new List<RectInt>();
@@ -254,7 +258,7 @@ namespace Nucleo.World
             float cx = Grid.W * 0.45f;
             for (int k = 0; k < 3; k++)
             {
-                float width = 1.2f + 1.4f * k, len = Grid.H + 4f;
+                float width = 3.5f + 2.5f * k, len = Grid.H + 4f;
                 var m = new Mesh { name = "Ray" };
                 m.vertices = new[] { new Vector3(-width / 2, 0, 0), new Vector3(width / 2, 0, 0), new Vector3(-width * 0.9f, -len, 0), new Vector3(width * 0.9f, -len, 0) };
                 m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
