@@ -17,6 +17,7 @@ responde siempre en el mismo fotograma: el peso es de presentación, no de retra
 | Saltar | Espacio | A / Cruz | Salto alto de lo que mide el gigante; soltar antes corta el salto; tiempo de coyote y búfer |
 | Golpe | J | X / Cuadrado | Puñetazo al frente: rompe bloques agrietados, parada breve al acertar |
 | Concentrar y purificar | K (mantener y soltar) | B / Círculo o gatillo derecho | Mientras se mantiene no se anda y la carga sube; al soltar golpea el suelo y una onda purifica con radio según la carga |
+| Interactuar | E | Y / Triángulo (botón norte) | Hablar con el amigo, descansar en un altar (y, ya descansando, abrir las vetas), leer puertas antiguas. Aparece "Pulsa E para …" abajo en el centro cuando se puede. Arriba ya no interactúa: solo trepa. En un diálogo, E, Espacio, J o Intro (A, X o Y en mando) avanzan; al cerrar hay 0,4 s antes de poder volver a hablar |
 
 ## Valores ajustables (`Assets/Nucleo/Data/giant-motor.json`)
 

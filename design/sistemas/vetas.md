@@ -104,7 +104,7 @@ Detalle de las vetas que necesitan reglas de juego:
 
 ### 3.6 Pantalla del altar (boceto)
 
-Al descansar en el altar y pulsar **arriba** otra vez (o el botón de menú) se abre la pantalla. El gigante colapsado
+Al descansar en el altar y pulsar **E** (Y en mando) otra vez (o el botón de menú) se abre la pantalla. El gigante colapsado
 ocupa la izquierda; sus grietas brillan: llenas (ámbar, con el color de la veta) o vacías (oscuras, apagadas). Las
 grietas que aún no están abiertas no se dibujan: solo se ve roca.
 

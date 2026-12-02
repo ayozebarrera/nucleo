@@ -87,14 +87,14 @@ actual se saldría de la pantalla con estas filas).
 
 - **Celda:** bloque sólido de `L` (en B1: 2×3, x 3–4, filas 18–20). Entidad nueva: `AncientDoorEntity`
   (parecida a `BreakEntity`, pero se abre, no se rompe).
-- **Sin LEER:** piedra lisa con glifos apagados. Pulsar arriba a su lado no hace nada. Sin pista.
-- **Con LEER:** los glifos brillan **suavemente** (ámbar) cuando el gigante está a ≤ 1,5 m. **Pulsar arriba** (en el
+- **Sin LEER:** piedra lisa con glifos apagados. Pulsar interactuar (**E**, Y en mando) a su lado no hace nada. Sin pista.
+- **Con LEER:** los glifos brillan **suavemente** (ámbar) cuando el gigante está a ≤ 1,5 m. **Pulsar E** (Y en mando; en el
   suelo, libre, como hablar o descansar) → los glifos se encienden uno a uno (≈0,6 s) y la puerta **baja hundiéndose
   en el suelo** (≈0,8 s, temblor de cámara pequeño). Queda abierta para siempre (bandera `B1:L:3,18` con el mismo
   formato de id que el resto de entidades).
 - Se abre desde cualquiera de los dos lados (en B1 solo se llega por la derecha; desde B12 se llega por la izquierda,
   pero para estar en B12 ya se ha abierto).
-- Prioridad de "pulsar arriba": hablar > descansar > puerta antigua (no coinciden en la misma sala, pero por si acaso).
+- Prioridad de "pulsar E": hablar > descansar > puerta antigua (no coinciden en la misma sala, pero por si acaso).
 
 ### Nodo alto — `n`
 
@@ -194,7 +194,7 @@ contrario que el guardián de la Grieta (enraizado, lento, en el sitio), **ella 
    - `RoomView.IsSolidish`: añadir `'L'` y `'n'`.
    - `ZoneGame` línea ~296 (`anyLeft`, corrupción restante) y `ConsiderCorruption`: incluir `'n'`.
 5. **Movimiento:** rebote en `GiantMotor` (un método tipo `Bounce(height)` que pone la velocidad vertical sin
-   `jumpCut`), con `bounceHeight`/`bounceCooldown` en `giant-motor.json`. "Pulsar arriba" junto a la puerta antigua
+   `jumpCut`), con `bounceHeight`/`bounceCooldown` en `giant-motor.json`. "Pulsar E" (interactuar) junto a la puerta antigua
    (como `TryTalk`/`TryRest`).
 6. **Textos** (`KeyNames`): `SETAS` ("Las setas han vuelto: písalas para saltar muy alto"), `CARGA` ("Carga profunda:
    carga del todo para limpiar las venas gruesas"), `MEMORIA_2` (el recuerdo del bosque).

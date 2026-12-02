@@ -10,8 +10,8 @@ Tu app (`Builds/macOS/Nucleo.app`) está actualizada. Arranca en el título; tu 
    fondo, cascadas finas, hojas que caen, setas que brillan, primer plano oscuro. Todo sale de un contrato de capas
    (`design/arte/capas-de-vida.md`) que cada bioma rellena (`Assets/Nucleo/Data/Biomes/`).
 3. **Bosque Hundido jugable** (B1–B12): se baja desde G12 (o por el agujero de G7 hacia B12). Setas que rebotan (con
-   SETAS, que se consigue en B6), puertas antiguas (con LEER, pulsar arriba), la jefa cierva en B10.
-4. **Vetas:** descansa en un altar y vuelve a pulsar **arriba**. Tres vetas en La Grieta (G5, G9, jefe de G11).
+   SETAS, que se consigue en B6), puertas antiguas (con LEER, pulsar E), la jefa cierva en B10.
+4. **Vetas:** descansa en un altar y vuelve a pulsar **E**. Tres vetas en La Grieta (G5, G9, jefe de G11).
    Funcionan: los números del motor, vida, daño, espinas, regeneración, curarse al purificar, enjambre de luciérnagas
    sobre altares escondidos, secretos en el mapa, onda al caer, aura. Falta: combos del puño (Eco del puño).
 5. **Mapa** (M/Tab) con las formas reales de las salas, salas vistas, pasos y bloqueos por color; Q/E para la página
