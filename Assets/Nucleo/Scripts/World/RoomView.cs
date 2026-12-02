@@ -93,6 +93,7 @@ namespace Nucleo.World
                 if (Slot("far.rays").density > 0f && openingW > 0f) BuildLight(def.light || (!string.IsNullOrEmpty(k.biome?.litByKey) && state.Has(k.biome.litByKey)));
                 BuildAir();
                 BuildChimneySmoke();
+                BuildCrackMist(); // the cave breathing out of the crack's mouth (PrologueSets.cs)
                 HouseIvy(); // ivy and bushes on the village's street fronts (PrologueSets.cs)
                 EdgeWalls(); // the rock over the side doors of the village dressed as its mossy stone wall (PrologueSets.cs)
             }

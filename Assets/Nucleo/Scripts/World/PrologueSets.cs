@@ -198,23 +198,58 @@ namespace Nucleo.World
                 if (R01(c, 5, 71) < 0.75f) mouths.Add(local); // not every hearth is lit
             }
             if (mouths.Count == 0) return;
-            const int Puffs = 7;
-            var v = new Vector3[mouths.Count * Puffs * 4]; var uv = new Vector2[v.Length]; var cen = new List<Vector4>(v.Length); var tri = new int[mouths.Count * Puffs * 6];
-            for (int m = 0; m < mouths.Count; m++)
-                for (int k = 0; k < Puffs; k++)
+            Put("ChimneySmoke", PuffMesh(mouths, 7, 72, "Smoke"), smokeMat, default, false);
+        }
+
+        /// <summary>Slow puffs for NucleoLight mode 5 (smoke): <paramref name="puffs"/> camera-facing quads per source,
+        /// all four corners at the source with their centre in uv1.xyz and a staggered life phase in uv1.w; the shader
+        /// lifts, leans and fades each one.</summary>
+        Mesh PuffMesh(List<Vector3> sources, int puffs, int salt, string name)
+        {
+            var v = new Vector3[sources.Count * puffs * 4]; var uv = new Vector2[v.Length]; var cen = new List<Vector4>(v.Length); var tri = new int[sources.Count * puffs * 6];
+            for (int m = 0; m < sources.Count; m++)
+                for (int k = 0; k < puffs; k++)
                 {
-                    int i = m * Puffs + k;
-                    var c4 = new Vector4(mouths[m].x, mouths[m].y, mouths[m].z, (k + R01(m, k, 72) * 0.5f) / Puffs);
-                    for (int q = 0; q < 4; q++) { v[i * 4 + q] = mouths[m]; cen.Add(c4); }
+                    int i = m * puffs + k;
+                    var c4 = new Vector4(sources[m].x, sources[m].y, sources[m].z, (k + R01(m, k, salt) * 0.5f) / puffs);
+                    for (int q = 0; q < 4; q++) { v[i * 4 + q] = sources[m]; cen.Add(c4); }
                     uv[i * 4] = new Vector2(0, 0); uv[i * 4 + 1] = new Vector2(1, 0); uv[i * 4 + 2] = new Vector2(0, 1); uv[i * 4 + 3] = new Vector2(1, 1);
                     int b = i * 4;
                     tri[i * 6] = b; tri[i * 6 + 1] = b + 1; tri[i * 6 + 2] = b + 2; tri[i * 6 + 3] = b + 1; tri[i * 6 + 4] = b + 3; tri[i * 6 + 5] = b + 2;
                 }
-            var mesh = new Mesh { name = "Smoke" };
+            var mesh = new Mesh { name = name };
             mesh.vertices = v; mesh.uv = uv; mesh.SetUVs(1, cen); mesh.triangles = tri;
             mesh.bounds = new Bounds(new Vector3(Grid.W / 2f, Grid.H, 8f), new Vector3(Grid.W + 20f, Grid.H * 2f + 10f, 20f));
-            Put("ChimneySmoke", mesh, smokeMat, default, false);
+            return mesh;
         }
+
+        static Material crackMistMat;
+
+        /// <summary>The cave breathing out of the crack's mouth (design/arte/pueblo.md, P3): slow turquoise puffs (the
+        /// colour of La Grieta) rise from the exit cells at the bottom of the room ('9') and lean downwind over the lip.</summary>
+        void BuildCrackMist()
+        {
+            if (!Def.sky) return;
+            var mouth = new List<int>();
+            for (int x = 0; x < Grid.W; x++) if (Grid.At(x, 0) == '9') mouth.Add(x);
+            if (mouth.Count == 0) return;
+            if (crackMistMat == null)
+            {
+                crackMistMat = new Material(kit.fog);
+                crackMistMat.SetFloat("_Mote", 5f); crackMistMat.SetFloat("_MoteSize", CrackMistSize); crackMistMat.SetFloat("_Drift", CrackMistDrift);
+            }
+            crackMistMat.SetColor("_Color", HexC(CrackMistColor).linear); crackMistMat.SetFloat("_Intensity", CrackMistIntensity);
+            // sources spread across the mouth and its depth, low in the shaft so the puffs come out over the lip
+            var src = new List<Vector3>();
+            float x0 = mouth[0], x1 = mouth[mouth.Count - 1] + 1f;
+            for (int k = 0; k < CrackMistSources; k++)
+                src.Add(new Vector3(Mathf.Lerp(x0 + 0.4f, x1 - 0.9f, (k + 0.5f * R01(k, 1, 73)) / CrackMistSources), 2.4f + 0.9f * R01(k, 2, 73), -0.4f + 1.6f * R01(k, 3, 73)));
+            Put("CrackMist", PuffMesh(src, CrackMistPuffs, 74, "CrackMist"), crackMistMat, default, false);
+        }
+
+        const string CrackMistColor = "5fb3a3";
+        const float CrackMistSize = 1.1f, CrackMistDrift = 3.5f, CrackMistIntensity = 0.15f;
+        const int CrackMistSources = 7, CrackMistPuffs = 6;
 
         /// <summary>The rock over a side door of an open-sky village room (a column at the room's edge, which read as a
         /// cut dark trunk) dressed as the town's mossy stone wall: coursed blocks of the houses' three stones over its
