@@ -71,6 +71,10 @@ namespace Nucleo.World
         StoneGiant giantVisual;
         DialogueDef dialogue;
         DialogueEntry talking; int talkLine; float talkInputBlock;
+        // Typewriter: characters shown of the current line; a syllable of the speaker's voice every few characters.
+        float talkChars; int talkVoiced;
+        const float TalkCharsPerSecond = 38f;
+        const int TalkCharsPerSyllable = 3;
         IZoneBoss guardian;
         PixelCameraRig rig;
         CorruptionField field;
@@ -544,19 +548,35 @@ namespace Nucleo.World
             if (giant.LastInput.vertical < 0.5f || !giant.Motor.Grounded || giant.Motor.Action != GiantAction.Free) return false;
             var e = dialogue.Pick(state);
             if (e == null || e.lines.Length == 0) return false;
-            talking = e; talkLine = 0; talkInputBlock = 0.35f;
+            talking = e; talkLine = 0; talkInputBlock = 0.35f; talkChars = 0f; talkVoiced = 0;
             giant.InputLocked = true;
             return true;
+        }
+
+        string VisibleLine()
+        {
+            string line = talking.lines[Mathf.Min(talkLine, talking.lines.Length - 1)];
+            return line.Substring(0, Mathf.Clamp((int)talkChars, 0, line.Length));
         }
 
         void UpdateDialogue()
         {
             if (talking == null) return;
             talkInputBlock -= Time.deltaTime;
+            string line = talking.lines[Mathf.Min(talkLine, talking.lines.Length - 1)];
+            bool typing = talkChars < line.Length;
+            if (typing)
+            {
+                talkChars += TalkCharsPerSecond * Time.deltaTime;
+                int c = Mathf.Min(line.Length, (int)talkChars);
+                if (c / TalkCharsPerSyllable > talkVoiced && c < line.Length && line[c - 1] != ' ')
+                { talkVoiced = c / TalkCharsPerSyllable; Nucleo.Audio.NucleoAudio.Current?.Voice("friend"); }
+            }
             var i = giant.LastInput;
             if (talkInputBlock > 0f || !(i.jumpPressed || i.punchPressed || (i.vertical > 0.5f && talkInputBlock < -0.25f))) return;
             talkInputBlock = 0.25f;
-            talkLine++;
+            if (typing) { talkChars = line.Length; return; } // first press completes the line
+            talkLine++; talkChars = 0f; talkVoiced = 0;
             if (talkLine < talking.lines.Length) return;
             var said = talking; talking = null; giant.InputLocked = false;
             if (DialogueDef.Said(said, state))
@@ -851,7 +871,7 @@ namespace Nucleo.World
                 GUI.color = NucleoPalette.Hex("f5b45c"); GUI.Label(new Rect(x + 24, y + 12, w, 30), dialogue.speaker, small);
                 GUI.color = Color.white;
                 var body = new GUIStyle(big) { alignment = TextAnchor.UpperLeft, fontSize = 22 };
-                GUI.Label(new Rect(x + 24, y + 44, w - 48, h - 60), talking.lines[Mathf.Min(talkLine, talking.lines.Length - 1)], body);
+                GUI.Label(new Rect(x + 24, y + 44, w - 48, h - 60), VisibleLine(), body);
                 GUI.Label(new Rect(x + w - 180, y + h - 30, 170, 26), "Espacio: seguir", small);
             }
             if (paused) DrawMenu();
