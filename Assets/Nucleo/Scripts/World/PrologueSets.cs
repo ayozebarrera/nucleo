@@ -216,6 +216,64 @@ namespace Nucleo.World
             Put("ChimneySmoke", mesh, smokeMat, default, false);
         }
 
+        /// <summary>The rock over a side door of an open-sky village room (a column at the room's edge, which read as a
+        /// cut dark trunk) dressed as the town's mossy stone wall: coursed blocks of the houses' three stones over its
+        /// front, a cap of moss on its top and ivy hanging from it. The level grid is untouched.</summary>
+        void EdgeWalls()
+        {
+            if (!Def.sky || kit.biome == null || string.IsNullOrEmpty(kit.biome.ivy)) return;
+            if (!kit.mats.ContainsKey("house.town_stone")) return;
+            var stones = new[] { M("house.town_stone"), M("house.town_stoneLight"), M("house.town_stoneDark") };
+            foreach (int side in new[] { 0, Grid.W - 1 })
+            {
+                int doorTop = -1;
+                for (int y = 0; y < Grid.H; y++) if (char.IsDigit(Grid.At(side, y))) doorTop = y;
+                if (doorTop < 0 || !IsSolidish(Grid.At(side, doorTop + 1))) continue;
+                int top = doorTop + 1;
+                while (top < Grid.H && IsSolidish(Grid.At(side, top))) top++;
+                float from = doorTop + 1, inner = side == 0 ? 1.15f : Grid.W - 1.15f;
+                bool In(float x, float y) => y >= from && y < top && (side == 0 ? x < inner && x > -6f : x > inner && x < Grid.W + 6f);
+                int x0 = side == 0 ? -6 : Grid.W - 2, x1 = side == 0 ? 2 : Grid.W + 6;
+                Put("EdgeWall", Masonry(In, x0, (int)from, x1, top + 1, -2.05f, 0.42f, 303 + side, stones.Length), stones[0], default, false)
+                    .GetComponent<MeshRenderer>().sharedMaterials = stones;
+                // the column's open side (seen in perspective, the dark "trunk"): courses along its depth, turned onto it
+                float sgn = side == 0 ? 1f : -1f, face = side == 0 ? 1.03f : Grid.W - 1.03f;
+                bool InSide(float u, float y) => y >= from && y < top && u > -2.2f && u < 0.9f;
+                var sideWall = Put("EdgeWallSide", Masonry(InSide, -3, (int)from, 2, top + 1, -0.3f, 0.42f, 307 + side, stones.Length), stones[0], new Vector3(face, 0f, 0f), false);
+                sideWall.GetComponent<MeshRenderer>().sharedMaterials = stones;
+                sideWall.transform.localRotation = Quaternion.Euler(0f, -90f * sgn, 0f);
+                if (side != 0) sideWall.transform.localScale = new Vector3(1f, 1f, -1f);
+                // moss on the top course and ivy hanging down the open face, thinning as it falls
+                var v = new List<Vector3>(); var moss = new List<int>(); var leaf = new List<int>();
+                void Leaf(List<int> sub, float x, float y, float r, float z)
+                {
+                    int b = v.Count;
+                    v.Add(new Vector3(x, y - r, z)); v.Add(new Vector3(x + r, y, z)); v.Add(new Vector3(x, y + r, z)); v.Add(new Vector3(x - r, y, z));
+                    sub.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3, b, b + 2, b + 1, b, b + 3, b + 2 });
+                }
+                float edge = side == 0 ? 1.4f : Grid.W - 1.4f, dir = side == 0 ? -1f : 1f;
+                if (top < Grid.H)
+                    for (int k = 0; k < 40; k++)
+                        Leaf(moss, edge + dir * 6f * R01(k, side, 311), top + 0.05f + 0.15f * R01(k, side, 312), 0.12f + 0.1f * R01(k, side, 313), -2.12f);
+                for (int st = 0; st < 7; st++)
+                {
+                    float x = edge + dir * (0.9f * R01(st, side, 314)), y = top - 0.05f;
+                    float zs = -2.1f + 2.6f * R01(st, side, 321);
+                    float len = (top - from) * (0.35f + 0.55f * R01(st, side, 315));
+                    for (float d = 0f; d < len; d += 0.11f)
+                    {
+                        float k = 1f - 0.6f * d / len;
+                        for (int j = 0; j < 2; j++)
+                            Leaf(R01(st * 97 + (int)(d * 50f), j, 316) < 0.5f ? moss : leaf, x + (R01(st, (int)(d * 50f) + j, 317) - 0.5f) * 0.35f * k, y - d, (0.07f + 0.06f * R01(st, (int)(d * 50f), 318 + j)) * k, zs - 0.05f * j);
+                        x += (R01(st, (int)(d * 50f), 320) - 0.5f) * 0.08f;
+                    }
+                }
+                var mesh = new Mesh { name = "EdgeIvy_" + Def.id };
+                mesh.SetVertices(v); mesh.subMeshCount = 2; mesh.SetTriangles(moss, 0); mesh.SetTriangles(leaf, 1); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+                Put("EdgeIvy", mesh, M("house.town_moss"), default, false).GetComponent<MeshRenderer>().sharedMaterials = new[] { M("house.town_moss"), M("house.town_ivy") };
+            }
+        }
+
         // ------------------------------------------------------------------ skyline (design/arte/pueblo.md, block B)
 
         IEnumerable<BiomeLandmark> Landmarks()

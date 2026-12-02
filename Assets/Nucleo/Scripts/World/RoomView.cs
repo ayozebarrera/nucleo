@@ -94,6 +94,7 @@ namespace Nucleo.World
                 BuildAir();
                 BuildChimneySmoke();
                 HouseIvy(); // ivy and bushes on the village's street fronts (PrologueSets.cs)
+                EdgeWalls(); // the rock over the side doors of the village dressed as its mossy stone wall (PrologueSets.cs)
             }
             BuildEntities(state);
             BuildDecor(state);
