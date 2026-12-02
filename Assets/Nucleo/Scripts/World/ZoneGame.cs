@@ -997,6 +997,8 @@ namespace Nucleo.World
         /// <summary>Vetas (Eco del puño): damage multiplier of the punch being resolved (rules.comboFinisherDamage on a
         /// finisher, otherwise 1).</summary>
         public float PunchFinisherMult => PunchCombo.DamageMult(punchFinisher, vetaCatalog?.rules.comboFinisherDamage ?? 1f);
+        /// <summary>Punch damage on a small enemy, in hits (fractional): finisher × the damage vetas (Nudo, Vidrio).</summary>
+        public float PunchEnemyDamage => PunchFinisherMult * PunchDamageMult;
         /// <summary>Vetas (Eco del puño): whole hits a small enemy loses to the punch being resolved.</summary>
         public int PunchEnemyHits => PunchCombo.EnemyHits(punchFinisher, vetaCatalog?.rules.comboFinisherDamage ?? 1f);
         /// <summary>Vetas (Eco del puño): extra knockback (m/s) of the punch being resolved on a small enemy (0 if not a finisher).</summary>

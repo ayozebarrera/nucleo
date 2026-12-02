@@ -44,6 +44,7 @@ namespace Nucleo.World.Enemies
         protected EnemyTuning T;
         /// <summary>Hits left.</summary>
         protected EnemyHealth health;
+        float punchCarry; // fractional punch damage carried to the next punch (damage vetas)
         /// <summary>Animation player.</summary>
         protected BakedPlayer anim;
         /// <summary>Pose root (position and surface tilt), its facing child and the scaled model under it.</summary>
@@ -345,8 +346,12 @@ namespace Nucleo.World.Enemies
             if (!Alive || !Exposed) return false;
             var origin = from - new Vector3(punchFacing, 0f, 0f);
             if (Deflects(origin)) { OnDeflect(origin); return true; } // a deflected punch does not land: the chain breaks
-            // Eco del puño (design/sistemas/vetas.md § 3.5): a finisher takes more hits and pushes harder.
-            if (!TakeHit(origin, game.PunchEnemyHits, game.FinisherKnockback)) return false;
+            // Damage vetas (Nudo de raíz, Corazón de vidrio) and Eco del puño's finisher: the punch's damage in "hits" is
+            // fractional (e.g. ×1.5); the remainder carries over to this enemy's next punch, so a 3-hit enemy falls in 2.
+            punchCarry += game.PunchEnemyDamage;
+            int hits = Mathf.Max(1, Mathf.FloorToInt(punchCarry + 1e-4f));
+            punchCarry = Mathf.Max(0f, punchCarry - hits);
+            if (!TakeHit(origin, hits, game.FinisherKnockback)) return false;
             game.NotePunchLanded();
             return true;
         }
