@@ -57,6 +57,7 @@ namespace Nucleo.EditorTools
             for (int i = 0; i < zoneFiles.Length; i++) ez.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(zoneFiles[i]);
             Debug.Log($"[NucleoBuild] extra zones {zoneFiles.Length}");
             so.FindProperty("prologueData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/prologo.json");
+            so.FindProperty("storyData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/prologo-escena.json");
             const string Knight = "Assets/Art/Models/QuaterniusKnight/KnightCharacter.fbx";
             so.FindProperty("guardModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(Knight);
             var kclips = AssetDatabase.LoadAllAssetsAtPath(Knight).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")).ToArray();

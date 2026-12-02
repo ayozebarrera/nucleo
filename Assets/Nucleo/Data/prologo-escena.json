@@ -1,0 +1,864 @@
+{
+ "speaker": "Tu amigo",
+ "lineBase": 1.2,
+ "linePerChar": 0.07,
+ "skipHold": 1,
+ "skipLock": 1,
+ "skipHide": 2,
+ "skipFade": 0.6,
+ "endBlack": 0.5,
+ "arrivalFade": 1.2,
+ "music": "prologue_theme",
+ "shots": [
+  {
+   "id": "0-negro",
+   "room": "",
+   "seconds": 3,
+   "camera": {
+    "mode": "fixed",
+    "x": 0
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "music",
+     "what": "set",
+     "value": 3,
+     "text": "prologue_theme"
+    }
+   ]
+  },
+  {
+   "id": "1-encadenado",
+   "room": "P1",
+   "seconds": 5,
+   "fadeIn": 2,
+   "light": "noche",
+   "camera": {
+    "mode": "fixed",
+    "x": 6,
+    "push": 5
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "giant",
+     "what": "place",
+     "x": 3.5,
+     "value": 1
+    },
+    {
+     "at": 0,
+     "who": "giant",
+     "what": "rest"
+    },
+    {
+     "at": 0,
+     "who": "moon",
+     "what": "place",
+     "x": -0.4
+    }
+   ]
+  },
+  {
+   "id": "2-piedra",
+   "room": "P1",
+   "seconds": 11,
+   "fadeOut": 0.8,
+   "light": "noche",
+   "camera": {
+    "mode": "pan",
+    "x": 30,
+    "x2": 12,
+    "panSeconds": 5,
+    "push": 3
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "friend",
+     "what": "place",
+     "x": 29.5
+    },
+    {
+     "at": 0,
+     "who": "friend",
+     "what": "lantern",
+     "value": 1
+    },
+    {
+     "at": 0,
+     "who": "sound",
+     "what": "play",
+     "x": 31,
+     "value": 0.5,
+     "text": "gate_open"
+    },
+    {
+     "at": 0.4,
+     "who": "friend",
+     "what": "walk",
+     "x": 12.8
+    },
+    {
+     "at": 7.0,
+     "who": "friend",
+     "what": "sit"
+    },
+    {
+     "at": 7.3,
+     "who": "stones",
+     "what": "roll",
+     "x": 11.8
+    },
+    {
+     "at": 8.7,
+     "who": "giant",
+     "what": "glow",
+     "value": 1
+    },
+    {
+     "at": 9.3,
+     "who": "giant",
+     "what": "glow"
+    },
+    {
+     "at": 7.4,
+     "who": "line",
+     "text": "Hola. Te he traído esto."
+    }
+   ]
+  },
+  {
+   "id": "3-segunda",
+   "room": "P1",
+   "seconds": 10,
+   "fadeIn": 0.8,
+   "fadeOut": 0.8,
+   "light": "noche",
+   "camera": {
+    "mode": "fixed",
+    "x": 8,
+    "push": 4
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "giant",
+     "what": "rest"
+    },
+    {
+     "at": 0,
+     "who": "moon",
+     "what": "place",
+     "x": 0.2
+    },
+    {
+     "at": 0,
+     "who": "stones",
+     "what": "count",
+     "value": 2
+    },
+    {
+     "at": 0,
+     "who": "friend",
+     "what": "place",
+     "x": 12.4
+    },
+    {
+     "at": 0,
+     "who": "friend",
+     "what": "lantern",
+     "value": 1
+    },
+    {
+     "at": 0,
+     "who": "friend",
+     "what": "sit"
+    },
+    {
+     "at": 1.5,
+     "who": "giant",
+     "what": "situp",
+     "value": 0.5
+    },
+    {
+     "at": 1.5,
+     "who": "giant",
+     "what": "face",
+     "value": 1
+    },
+    {
+     "at": 2.0,
+     "who": "line",
+     "text": "Dicen que eres peligroso."
+    },
+    {
+     "at": 5.6,
+     "who": "line",
+     "text": "Nunca te has resistido."
+    }
+   ]
+  },
+  {
+   "id": "4-giro",
+   "room": "P1",
+   "seconds": 12,
+   "fadeIn": 0.8,
+   "fadeOut": 1,
+   "light": "noche",
+   "camera": {
+    "mode": "fixed",
+    "x": 9,
+    "push": 7,
+    "pushSeconds": 12
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "moon",
+     "what": "place",
+     "x": 0.7
+    },
+    {
+     "at": 0,
+     "who": "stones",
+     "what": "count",
+     "value": 3
+    },
+    {
+     "at": 0,
+     "who": "stones",
+     "what": "sync",
+     "value": 1
+    },
+    {
+     "at": 0,
+     "who": "friend",
+     "what": "place",
+     "x": 12.4
+    },
+    {
+     "at": 0,
+     "who": "friend",
+     "what": "lantern",
+     "value": 1
+    },
+    {
+     "at": 0,
+     "who": "friend",
+     "what": "sit"
+    },
+    {
+     "at": 0,
+     "who": "giant",
+     "what": "situp",
+     "value": 0.5
+    },
+    {
+     "at": 0,
+     "who": "giant",
+     "what": "face",
+     "value": 1
+    },
+    {
+     "at": 1.0,
+     "who": "line",
+     "text": "Brillan como tú."
+    },
+    {
+     "at": 4.0,
+     "who": "line",
+     "text": "Tu sangre cura la corrupción."
+    },
+    {
+     "at": 6.6,
+     "who": "friend",
+     "what": "face",
+     "value": 1
+    },
+    {
+     "at": 7.4,
+     "who": "friend",
+     "what": "stand"
+    },
+    {
+     "at": 7.6,
+     "who": "friend",
+     "what": "face",
+     "value": -1
+    },
+    {
+     "at": 8.0,
+     "who": "line",
+     "text": "Mañana vienen a por ti."
+    },
+    {
+     "at": 11,
+     "who": "stones",
+     "what": "sync"
+    }
+   ]
+  },
+  {
+   "id": "5-libre",
+   "room": "P1",
+   "seconds": 13,
+   "fadeIn": 1,
+   "fadeOut": 1,
+   "light": "atardecer",
+   "camera": {
+    "mode": "pan",
+    "x": 17,
+    "x2": 29,
+    "panStart": 9.5,
+    "panSeconds": 3.5
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "stones",
+     "what": "count",
+     "value": 3
+    },
+    {
+     "at": 0,
+     "who": "giant",
+     "what": "situp",
+     "value": 0.5
+    },
+    {
+     "at": 0,
+     "who": "giant",
+     "what": "face",
+     "value": 1
+    },
+    {
+     "at": 0,
+     "who": "friend",
+     "what": "place",
+     "x": 30
+    },
+    {
+     "at": 0.3,
+     "who": "friend",
+     "what": "walk",
+     "x": 12.6,
+     "value": 3.8
+    },
+    {
+     "at": 4.9,
+     "who": "bars",
+     "what": "open"
+    },
+    {
+     "at": 5.2,
+     "who": "friend",
+     "what": "walk",
+     "x": 5.0,
+     "value": 3.0
+    },
+    {
+     "at": 7.8,
+     "who": "friend",
+     "what": "crouch"
+    },
+    {
+     "at": 8.6,
+     "who": "chains",
+     "what": "drop"
+    },
+    {
+     "at": 9.0,
+     "who": "giant",
+     "what": "wake"
+    },
+    {
+     "at": 9.0,
+     "who": "toast",
+     "text": "Libre"
+    },
+    {
+     "at": 9.2,
+     "who": "friend",
+     "what": "stand"
+    },
+    {
+     "at": 9.3,
+     "who": "line",
+     "text": "Te llevaré a donde te encontré."
+    },
+    {
+     "at": 10.0,
+     "who": "friend",
+     "what": "walk",
+     "x": 34.5
+    },
+    {
+     "at": 10.6,
+     "who": "giant",
+     "what": "walk",
+     "x": 27,
+     "value": 0.4
+    }
+   ]
+  },
+  {
+   "id": "6-calle",
+   "room": "P2",
+   "seconds": 12,
+   "fadeIn": 1,
+   "camera": {
+    "mode": "follow"
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "friend",
+     "what": "place",
+     "x": 5.5
+    },
+    {
+     "at": 0,
+     "who": "giant",
+     "what": "place",
+     "x": 1.2,
+     "value": 1
+    },
+    {
+     "at": 0.2,
+     "who": "friend",
+     "what": "walk",
+     "x": 34
+    },
+    {
+     "at": 0.4,
+     "who": "giant",
+     "what": "walk",
+     "x": 29.5,
+     "value": 0.36
+    },
+    {
+     "at": 5.5,
+     "who": "guard",
+     "id": "1",
+     "what": "face",
+     "value": -1
+    },
+    {
+     "at": 5.6,
+     "who": "guard",
+     "id": "1",
+     "what": "lantern",
+     "value": 1
+    },
+    {
+     "at": 5.9,
+     "who": "guard",
+     "id": "1",
+     "what": "shout",
+     "value": 0.6
+    },
+    {
+     "at": 7.2,
+     "who": "guard",
+     "id": "1",
+     "what": "back",
+     "x": 27.2,
+     "value": 0.9
+    },
+    {
+     "at": 6.0,
+     "who": "villagers",
+     "what": "startle",
+     "value": 7
+    }
+   ]
+  },
+  {
+   "id": "7-terraza",
+   "room": "P2",
+   "seconds": 10,
+   "camera": {
+    "mode": "follow"
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "giant",
+     "what": "walk",
+     "x": 52,
+     "value": 0.36
+    },
+    {
+     "at": 0,
+     "who": "friend",
+     "what": "walk",
+     "x": 56
+    },
+    {
+     "at": 3.0,
+     "who": "line",
+     "text": "¡No pares!"
+    },
+    {
+     "at": 3.5,
+     "who": "villagers",
+     "what": "startle",
+     "value": 9
+    },
+    {
+     "at": 4.6,
+     "who": "guard",
+     "id": "2",
+     "what": "face",
+     "value": -1
+    },
+    {
+     "at": 4.7,
+     "who": "guard",
+     "id": "2",
+     "what": "lantern",
+     "value": 1
+    },
+    {
+     "at": 4.9,
+     "who": "guard",
+     "id": "2",
+     "what": "shout"
+    },
+    {
+     "at": 6.5,
+     "who": "guard",
+     "id": "2",
+     "what": "back",
+     "x": 48.5,
+     "value": 0.9
+    }
+   ]
+  },
+  {
+   "id": "8-puerta",
+   "room": "P2",
+   "seconds": 13,
+   "fadeOut": 1,
+   "camera": {
+    "mode": "fixed",
+    "x": 66
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "friend",
+     "what": "walk",
+     "x": 72
+    },
+    {
+     "at": 0,
+     "who": "giant",
+     "what": "walk",
+     "x": 63.5,
+     "value": 0.36
+    },
+    {
+     "at": 0,
+     "who": "guard",
+     "id": "1",
+     "what": "walk",
+     "x": 55.5,
+     "value": 4.2
+    },
+    {
+     "at": 0.4,
+     "who": "guard",
+     "id": "2",
+     "what": "walk",
+     "x": 58,
+     "value": 2.2
+    },
+    {
+     "at": 2.5,
+     "who": "guard",
+     "id": "3",
+     "what": "face",
+     "value": -1
+    },
+    {
+     "at": 2.8,
+     "who": "guard",
+     "id": "3",
+     "what": "lantern",
+     "text": "dim"
+    },
+    {
+     "at": 5.6,
+     "who": "giant",
+     "what": "face",
+     "value": -1
+    },
+    {
+     "at": 5.6,
+     "who": "music",
+     "what": "duck",
+     "value": 4
+    },
+    {
+     "at": 5.9,
+     "who": "giant",
+     "what": "glow",
+     "value": 1
+    },
+    {
+     "at": 6.0,
+     "who": "friend",
+     "what": "face",
+     "value": -1
+    },
+    {
+     "at": 7.0,
+     "who": "guard",
+     "id": "1",
+     "what": "lantern",
+     "text": "dim"
+    },
+    {
+     "at": 7.1,
+     "who": "guard",
+     "id": "2",
+     "what": "lantern",
+     "text": "dim"
+    },
+    {
+     "at": 7.5,
+     "who": "guard",
+     "id": "1",
+     "what": "back",
+     "x": 54.5
+    },
+    {
+     "at": 7.6,
+     "who": "guard",
+     "id": "2",
+     "what": "back",
+     "x": 57
+    },
+    {
+     "at": 9.0,
+     "who": "giant",
+     "what": "glow"
+    },
+    {
+     "at": 9.3,
+     "who": "line",
+     "text": "Vamos."
+    },
+    {
+     "at": 10.0,
+     "who": "friend",
+     "what": "walk",
+     "x": 77.6
+    },
+    {
+     "at": 10.3,
+     "who": "giant",
+     "what": "walk",
+     "x": 76.8,
+     "value": 0.36
+    }
+   ]
+  },
+  {
+   "id": "9-fuera",
+   "room": "P3",
+   "seconds": 10,
+   "fadeIn": 1,
+   "light": "hora-azul",
+   "camera": {
+    "mode": "pan",
+    "x": 6,
+    "x2": 18,
+    "panSeconds": 10
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "giant",
+     "what": "place",
+     "x": 1.2,
+     "value": 1
+    },
+    {
+     "at": 0,
+     "who": "friend",
+     "what": "place",
+     "x": 3.2
+    },
+    {
+     "at": 0,
+     "who": "music",
+     "what": "ambience",
+     "value": 0.5,
+     "text": "title_night"
+    },
+    {
+     "at": 0.2,
+     "who": "friend",
+     "what": "walk",
+     "x": 21
+    },
+    {
+     "at": 0.5,
+     "who": "giant",
+     "what": "walk",
+     "x": 19,
+     "value": 0.36
+    },
+    {
+     "at": 7.5,
+     "who": "line",
+     "text": "Aquí te encontré."
+    }
+   ]
+  },
+  {
+   "id": "10-despedida",
+   "room": "P3",
+   "seconds": 14,
+   "light": "hora-azul",
+   "camera": {
+    "mode": "fixed",
+    "x": 20,
+    "push": 7
+   },
+   "cues": [
+    {
+     "at": 0.5,
+     "who": "friend",
+     "what": "face",
+     "value": 1
+    },
+    {
+     "at": 2.0,
+     "who": "friend",
+     "what": "face",
+     "value": -1
+    },
+    {
+     "at": 2.4,
+     "who": "line",
+     "text": "Yo no puedo bajar contigo."
+    },
+    {
+     "at": 5.8,
+     "who": "line",
+     "text": "Me quedo aquí, a la entrada."
+    },
+    {
+     "at": 9.0,
+     "who": "friend",
+     "what": "reach",
+     "value": 1
+    },
+    {
+     "at": 9.4,
+     "who": "giant",
+     "what": "glow",
+     "value": 1
+    },
+    {
+     "at": 10.3,
+     "who": "giant",
+     "what": "glow"
+    },
+    {
+     "at": 10.6,
+     "who": "friend",
+     "what": "reach"
+    },
+    {
+     "at": 10.2,
+     "who": "line",
+     "text": "Vuelve y cuéntame lo que encuentres."
+    },
+    {
+     "at": 13.95,
+     "who": "voice",
+     "text": "giant"
+    }
+   ]
+  },
+  {
+   "id": "11-bajada",
+   "room": "P3",
+   "seconds": 8,
+   "fadeOut": 1.5,
+   "light": "hora-azul",
+   "camera": {
+    "mode": "fixed",
+    "x": 24
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "giant",
+     "what": "walk",
+     "x": 25.2,
+     "value": 0.3
+    },
+    {
+     "at": 3.4,
+     "who": "giant",
+     "what": "face",
+     "value": -1
+    },
+    {
+     "at": 4.4,
+     "who": "giant",
+     "what": "face",
+     "value": 1
+    },
+    {
+     "at": 4.6,
+     "who": "giant",
+     "what": "walk",
+     "x": 29,
+     "value": 0.36
+    },
+    {
+     "at": 5.0,
+     "who": "friend",
+     "what": "crouch"
+    },
+    {
+     "at": 5.6,
+     "who": "friend",
+     "what": "droplantern",
+     "x": 0.6
+    },
+    {
+     "at": 6.2,
+     "who": "sound",
+     "what": "play",
+     "x": 28,
+     "value": 0.4,
+     "text": "land_heavy"
+    },
+    {
+     "at": 6.6,
+     "who": "friend",
+     "what": "stand"
+    }
+   ]
+  },
+  {
+   "id": "12-negro",
+   "room": "",
+   "seconds": 2,
+   "camera": {
+    "mode": "fixed",
+    "x": 0
+   },
+   "cues": []
+  }
+ ]
+}

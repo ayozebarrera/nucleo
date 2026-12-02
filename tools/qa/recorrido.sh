@@ -5,7 +5,8 @@
 # (stuck, dead, no way forward, or the player ended/timed out without a verdict).
 #
 # Usage: tools/qa/recorrido.sh [--app <Nucleo.app>] [--out <dir>] [--timeout <s>] [--prologo]
-#   --prologo  the prologue instead: P1 -> P2 (stealth) -> P3 -> G1 with the autopilot "prologo" ("PROLOGO OK")
+#   --prologo  the told prologue instead (PrologueStory, ~2 min): P1 -> P2 -> P3 -> G1, watched from start to finish
+#              with -nucleoPilot prologo ("PROLOGO OK" when it arrives in G1)
 #   --app      default Builds/macOS-test/Nucleo.app of this worktree
 #   --out      where player.log and resumen.txt go (default Builds/recorrido)
 #   --timeout  hard limit for the whole run (default 720 s: the friend loop of GD1/GD2 doubles the route)

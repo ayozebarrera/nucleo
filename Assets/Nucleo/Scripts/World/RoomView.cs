@@ -317,7 +317,6 @@ namespace Nucleo.World
                         'a' => go.AddComponent<SourceKnotEntity>(),
                         'f' => go.AddComponent<SourceKnotEntity>(),
                         'G' => go.AddComponent<GuardEntity>(),
-                        'C' => go.AddComponent<CartEntity>(),
                         'R' => go.AddComponent<CellBarsEntity>(),
                         _ => go.AddComponent<BossSpawnEntity>(),
                     };
