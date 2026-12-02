@@ -65,5 +65,14 @@ shader (`NucleoToon`, `_Detail`): losas oscuras con grietas, bisel claro arriba 
   línea del suelo o en los bordes.
 - Nada flota: los árboles y rocas de Medio y Lejos se apoyan en `back.floor` con la base enterrada.
 - Las siluetas lejanas son formas sólidas (sin recorte de hojas): con niebla, el recorte se rompe en fragmentos.
+- **Fondo suave (2026-12-02).** Las tarjetas de hoja de los árboles de fondo se leían como cristal roto. `far.trees`,
+  `mid.trees`, `mid.bushes` y `mid.boulders` usan ahora formas procedurales suaves (`ProcMesh.Soft.cs`), pedidas en el
+  JSON con nombres `proc:`: `proc:round` (copa ancha), `proc:tall` (copa alta y estrecha), `proc:lean` (tronco inclinado),
+  `proc:bush` (matorral de 3–4 bultos) y `proc:boulder` (roca lisa). Un árbol es tronco con dos ramas (`material`) y una
+  copa de 5–6 bultos redondos (`leaves`) que comparten una normal de cúpula: 2–3 bandas de valor, luz arriba-izquierda.
+  Lejos usa `farLeaves` (claro, poco contraste, hacia la niebla); Medio usa `midLeaves` (más oscuro, ya sin máscara).
+  `back.wall` y la pared del fondo tienen normales suaves y `back.wall` va sin contorno. Pocas formas grandes y
+  tranquilas: el matorral de Medio es la mitad de denso que antes. Las lianas con hojas (juego y `ceil.lianas`) no
+  cambian. Evidencia: `production/qa/evidence/fondo-suave/` (antes/después).
 - Los colores salen de la paleta global (`NucleoPalette`); un bioma nuevo añade su grupo de colores ahí.
 - Comprobar cada bioma con capturas a tamaño real en `production/qa/evidence/` frente a la imagen de referencia.

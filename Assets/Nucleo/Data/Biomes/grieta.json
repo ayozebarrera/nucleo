@@ -45,10 +45,10 @@
     "1f5f63",
     "2f7f7a"
    ],
-   "mask": "bush",
+   "mask": "",
    "emission": "",
    "emissionK": 0,
-   "sway": 0.25,
+   "sway": 0.1,
    "moss": 0,
    "noOutline": true
   },
@@ -290,25 +290,39 @@
    "emissionK": 0,
    "sway": 0.0,
    "moss": 0.45,
-   "noOutline": false
+   "noOutline": true
+  },
+  {
+   "name": "farLeaves",
+   "colors": [
+    "17434a",
+    "1f5f63",
+    "2f7f7a",
+    "5fb3a3"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.06,
+   "moss": 0,
+   "noOutline": true
   }
  ],
  "slots": [
   {
    "slot": "far.trees",
    "models": [
-    "TwistedTree_1",
-    "TwistedTree_2",
-    "TwistedTree_3",
-    "TwistedTree_4",
-    "TwistedTree_5"
+    "proc:round",
+    "proc:lean",
+    "proc:round",
+    "proc:tall"
    ],
    "material": "treeSil",
-   "leaves": "",
+   "leaves": "farLeaves",
    "density": 1.0,
    "minH": 9,
    "maxH": 15,
-   "note": "solid silhouettes standing on the back floor; no dead trees (thin branches broke up into fragments in the haze)"
+   "note": "soft procedural trees: rounded blob canopy (farLeaves, light, low contrast) over a dark trunk"
   },
   {
    "slot": "far.opening",
@@ -353,50 +367,40 @@
   {
    "slot": "mid.trees",
    "models": [
-    "TwistedTree_1",
-    "TwistedTree_2",
-    "TwistedTree_3",
-    "TwistedTree_4",
-    "TwistedTree_5"
+    "proc:lean",
+    "proc:round",
+    "proc:lean"
    ],
    "material": "midBark",
    "leaves": "midLeaves",
    "density": 0.8,
    "minH": 7,
    "maxH": 11,
-   "note": "trunk base buried 0.7 m in the back floor"
+   "note": "soft procedural trees, trunk + 2 branches, rounded canopy; base buried 0.7 m in the back floor"
   },
   {
    "slot": "mid.bushes",
    "models": [
-    "Bush_Common",
-    "Plant_1_Big",
-    "Fern_1",
-    "Bush_Common"
+    "proc:bush"
    ],
    "material": "midLeaves",
    "leaves": "midLeaves",
    "density": 1.0,
    "minH": 1.6,
    "maxH": 3.2,
-   "note": "undergrowth on the back floor, around tree bases"
+   "note": "soft blob clumps on the back floor, around tree bases"
   },
   {
    "slot": "mid.boulders",
    "models": [
-    "rock_largeA",
-    "rock_largeB",
-    "rock_largeC",
-    "rock_largeD",
-    "stone_largeA",
-    "stone_largeB"
+    "proc:boulder"
    ],
    "material": "boulder",
    "leaves": "",
    "density": 1.0,
    "minH": 1.2,
    "maxH": 2.6,
-   "note": ""
+   "note": "smooth mossy boulders (faceted models read as noise behind the play plane)"
   },
   {
    "slot": "mid.falls",

@@ -9,7 +9,7 @@ namespace Nucleo.VisualTest
     /// Procedural low-poly meshes for the visual test: noisy flat-shaded rocks, the terrain strip, water and grass.
     /// Everything is built in code (no imported models) so the look can be iterated from one place.
     /// </summary>
-    public static class ProcMesh
+    public static partial class ProcMesh
     {
         /// <summary>Deterministic 3D value noise in [-1, 1].</summary>
         public static float Noise3(Vector3 p, int seed)

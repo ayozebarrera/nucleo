@@ -159,7 +159,10 @@ namespace Nucleo.World
                     int a0 = j * cols + i, b0 = a0 + 1, c0 = a0 + cols, d0 = c0 + 1;
                     t.AddRange(new[] { a0, c0, b0, b0, c0, d0 });
                 }
-            Put("FarWall", ProcMesh.Flat(v, t, "Far_" + Def.id), kit.rockBack, default, false);
+            // smooth normals: the far wall is a calm field of soft value, not facets
+            var far = new Mesh { name = "Far_" + Def.id };
+            far.SetVertices(v); far.SetTriangles(t, 0); far.RecalculateNormals(); far.RecalculateBounds();
+            Put("FarWall", far, kit.rockBack, default, false);
 
             // far.opening: a soft glow deep behind, slightly above the middle.
             if (Slot("far.opening").density > 0f)
@@ -179,8 +182,9 @@ namespace Nucleo.World
                 // keep the opening clear: the masses frame it from the sides
                 if (Mathf.Abs(x - openingX) < openingW * 0.45f) x = openingX + Mathf.Sign(x - openingX + 0.01f) * openingW * 0.5f;
                 float z = 9.5f + 3f * H01(k, 2, 70);
-                float h = Size(bw, H01(k, 3, 70)), w = h * (0.7f + 0.5f * H01(k, 4, 70));
-                var rock = ProcMesh.Rock(seed + k * 13, new Vector3(w, h, w * 0.7f), 2, 0.26f, 0.3f);
+                float h = Size(bw, H01(k, 3, 70)), w = h * (1.1f + 0.6f * H01(k, 4, 70));
+                // smooth-shaded: faceted masses broke into a mosaic of small value shapes behind the play plane
+                var rock = ProcMesh.SmoothRock(seed + k * 13, new Vector3(w, h, w * 0.7f), 0.3f);
                 Put("BackWall", rock, M(bw.material), new Vector3(x, BackFloorAt(x, z) + h * 0.2f, z), false);
             }
 
@@ -191,7 +195,7 @@ namespace Nucleo.World
             {
                 float x = Grid.W * (k + 0.5f) / n + ProcMesh.Hash(k, 1, 9, seed) * 2.5f;
                 float z = 8.5f + 4.5f * H01(k, 2, 9);
-                PutModelMapped(Pick(ft, k), new Vector3(x, BackFloorAt(x, z) - 0.8f, z), Size(ft, H01(k, 3, 9)), k * 61f, MapFor(ft));
+                PutSlot(ft, Pick(ft, k), new Vector3(x, BackFloorAt(x, z) - 0.8f, z), Size(ft, H01(k, 3, 9)), k * 61f, k * 31 + 900);
             }
 
             // mid.trees: closer, with real colour, standing on the lowest ground of their column.
@@ -203,19 +207,20 @@ namespace Nucleo.World
                 float x = Grid.W * (k + 0.3f + 0.4f * H01(k, 1, 11)) / Mathf.Max(1, n);
                 float z = 4.2f + 2.5f * H01(k, 2, 11);
                 // trunk base buried in the back floor, never standing on air
-                PutModelMapped(Pick(mt, k + 3), new Vector3(x, BackFloorAt(x, z) - 0.7f, z), Size(mt, H01(k, 3, 11)), k * 83f, MapFor(mt));
+                PutSlot(mt, Pick(mt, k + 3), new Vector3(x, BackFloorAt(x, z) - 0.7f, z), Size(mt, H01(k, 3, 11)), k * 83f, k * 37 + 400);
                 treeXs.Add(new Vector2(x, z));
             }
 
             // mid.bushes: undergrowth masses on the back floor, around tree bases and scattered between
             var mbu = Slot("mid.bushes");
-            n = Mathf.RoundToInt(mbu.density * Mathf.Max(3, Grid.W / 4));
+            // fewer, larger masses: a crowd of small clumps read as noise behind the play plane
+            n = Mathf.RoundToInt(mbu.density * Mathf.Max(3, Grid.W / 6));
             for (int k = 0; k < n; k++)
             {
                 float x, z;
                 if (k < treeXs.Count * 2) { var tr = treeXs[k / 2]; x = tr.x + (k % 2 == 0 ? -1f : 1f) * (0.6f + 1.2f * H01(k, 1, 14)); z = tr.y - 0.4f; }
                 else { x = -3f + (Grid.W + 6f) * H01(k, 2, 14); z = 2.4f + 6f * H01(k, 3, 14); }
-                PutModelMapped(Pick(mbu, k), new Vector3(x, BackFloorAt(x, z) - 0.25f, z), Size(mbu, H01(k, 4, 14)), k * 37f, MapFor(mbu));
+                PutSlot(mbu, Pick(mbu, k), new Vector3(x, BackFloorAt(x, z) - 0.25f, z), Size(mbu, H01(k, 4, 14)), k * 37f, k * 41 + 200);
             }
 
             // mid.boulders: big mossy rocks behind the play plane.
@@ -225,7 +230,7 @@ namespace Nucleo.World
             {
                 float x = Grid.W * (k + H01(k, 1, 12)) / Mathf.Max(1, n);
                 float z = 5.5f + 2.5f * H01(k, 2, 12), h = Size(mb, H01(k, 3, 12));
-                PutModelMapped(Pick(mb, k), new Vector3(x, BackFloorAt(x, z) - h * 0.3f, z), h, k * 47f, MapFor(mb));
+                PutSlot(mb, Pick(mb, k), new Vector3(x, BackFloorAt(x, z) - h * 0.3f, z), h, k * 47f, k * 43 + 600);
             }
 
             // mid.falls: thin threads of water from cracks in the ceiling, down behind the room.
@@ -371,6 +376,39 @@ namespace Nucleo.World
 
         /// <summary>Places a third-party model (cached parse) standing on <paramref name="local"/>, scaled to
         /// <paramref name="height"/>; <paramref name="map"/> chooses a material per source material name.</summary>
+        /// <summary>
+        /// Places one item of a background slot. Model names starting with "proc:" are soft procedural shapes
+        /// (proc:round, proc:tall, proc:lean trees; proc:bush; proc:boulder) using the slot's material (bark, rock) and
+        /// leaves (canopy); anything else is a model from kit.models.
+        /// </summary>
+        GameObject PutSlot(BiomeSlot s, string name, Vector3 local, float height, float yaw, int k)
+        {
+            if (string.IsNullOrEmpty(name) || !name.StartsWith("proc:")) return PutModelMapped(name, local, height, yaw, MapFor(s));
+            string kind = name.Substring(5);
+            Material leaves = M(string.IsNullOrEmpty(s.leaves) ? s.material : s.leaves);
+            int sd = seed * 7 + k;
+            // side view: only a small yaw so a crown keeps its broad silhouette to the camera
+            var rot = Quaternion.Euler(0f, (H01(k, 5, 77) - 0.5f) * 40f, 0f);
+            GameObject go;
+            switch (kind)
+            {
+                case "bush":
+                    go = Put("SoftBush", ProcMesh.Bush(sd, height), leaves, local, false);
+                    break;
+                case "boulder":
+                    float w = height * (1.1f + 0.5f * H01(k, 6, 77));
+                    go = Put("SoftBoulder", ProcMesh.SmoothRock(sd, new Vector3(w, height, w * 0.8f), 0.3f), M(s.material), local + Vector3.up * height * 0.35f, false);
+                    break;
+                default:
+                    var t = ProcMesh.Tree(sd, height, kind);
+                    go = Put("SoftTree", t.Trunk, M(s.material), local, false);
+                    Put("Canopy", t.Canopy, leaves, default, false).transform.SetParent(go.transform, false);
+                    break;
+            }
+            go.transform.localRotation = rot;
+            return go;
+        }
+
         GameObject PutModelMapped(string name, Vector3 local, float height, float yaw, System.Func<string, Material> map)
         {
             if (string.IsNullOrEmpty(name) || !kit.models.TryGetValue(name, out TextAsset asset)) return null;
