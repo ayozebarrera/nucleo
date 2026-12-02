@@ -187,6 +187,102 @@
    "rim": 0.0
   },
   {
+   "name": "farHouse.town_roofDark",
+   "colors": [
+    "17141c",
+    "2e1a2a",
+    "3a1f2c",
+    "4a2430"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "farHouse.town_soffit",
+   "colors": [
+    "0a1f22",
+    "0f2b2e",
+    "17434a",
+    "1f3f44"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "farHouse.town_beam",
+   "colors": [
+    "0a1f22",
+    "17434a",
+    "1f3f44",
+    "2a4a44"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "farHouse.town_moss",
+   "colors": [
+    "17434a",
+    "1f5f50",
+    "2a6a58",
+    "3e7a55"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "farHouse.town_ivy",
+   "colors": [
+    "17434a",
+    "1f5f50",
+    "2a6a58",
+    "3e7a55"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "farHouse.town_leaf",
+   "colors": [
+    "17434a",
+    "1f5f50",
+    "2a6a58",
+    "3e7a55"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
    "name": "house",
    "colors": [
     "2a2620",
@@ -2022,9 +2118,9 @@
    "material": "farHouse",
    "leaves": "",
    "density": 2.0,
-   "minH": 3.6,
-   "maxH": 5.2,
-   "note": "P2: roofs stepped up the slope toward the bell tower (BiomeDef.rises), more of them than elsewhere",
+   "minH": 3.0,
+   "maxH": 4.6,
+   "note": "P2: roofs stepped up the slope toward the bell tower (BiomeDef.rises), smaller than the street's so they read as further up, with trees between (groves)",
    "yawJitter": 14,
    "skyOnly": true,
    "keepHeight": true
@@ -2162,6 +2258,22 @@
     "round",
     "lean",
     "round"
+   ]
+  },
+  {
+   "scene": "calles",
+   "band": 1,
+   "count": 9,
+   "xFrom": 0.03,
+   "xTo": 0.97,
+   "minH": 3.2,
+   "maxH": 4.6,
+   "material": "midBark",
+   "leaves": "groveLeaves",
+   "kinds": [
+    "round",
+    "round",
+    "lean"
    ]
   },
   {
