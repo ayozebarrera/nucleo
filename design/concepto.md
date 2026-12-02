@@ -178,3 +178,13 @@ Cómo quedó (2026-12-02; números en `Assets/Nucleo/Data/giant-motor.json`, `gu
 El combate ágil funciona ("lo he disfrutado", el desarrollador). **Antes de añadir más contenido (Lagos, nuevas zonas)
 se pule lo que hay:** acabado visual (fondos, efectos), poderes que se recogen y se explican con una pausa, rutas de
 vuelta claras entre zonas, y que todo elemento a purificar se entienda y esté anclado en el escenario.
+
+## La corrupción son raíces (2026-12-02, tarde)
+
+La corrupción hecha de "piedras pegadas" (bultos de costra, cristales) no funciona: parece un pegote ajeno al mapa.
+Nuevo concepto, decidido por el desarrollador: **la corrupción es un sistema de raíces** (tentáculos/raíces
+magenta oscuro que invaden la roca, se enredan, tapan pasos y laten). **Al purificar, las raíces se contraen**: se
+retraen hacia la grieta de la que salen, se secan y desaparecen, dejando la roca limpia. Aplica a la costra (`c`), la
+corrupción profunda (`D`, raíces más gruesas y viejas que resisten), las espinas (`X`, raíces con púas) y a todo lo
+corrupto que tape el paso. Lo que se dibuja ocupa exactamente las casillas sólidas: nunca huecos a los lados ni el gólem
+apoyado en el aire.
