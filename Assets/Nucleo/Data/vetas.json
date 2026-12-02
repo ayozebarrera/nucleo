@@ -1,0 +1,193 @@
+{
+  "rules": {
+    "baseSlots": 3,
+    "fragmentsPerSlot": 2,
+    "maxSlots": 7,
+    "minCost": 1,
+    "maxCost": 3,
+    "minMaxHealth": 1,
+    "purifyHealMinCharge": 1.0,
+    "regenHurtDelay": 3.0,
+    "regenStillDelay": 1.0,
+    "auraInterval": 2.0,
+    "landingShockDamage": 0.5
+  },
+  "vetas": [
+    {
+      "id": "latido_breve",
+      "name": "Latido breve",
+      "desc": "El núcleo late más deprisa: la carga se llena antes.",
+      "style": "purificacion",
+      "cost": 2,
+      "where": "G4",
+      "effects": [
+        { "stat": "chargeTime", "op": "mul", "value": 0.6 }
+      ]
+    },
+    {
+      "id": "enjambre",
+      "name": "Enjambre",
+      "desc": "Las luciérnagas se juntan donde la roca esconde algo.",
+      "style": "exploracion",
+      "cost": 1,
+      "where": "G8",
+      "effects": [
+        { "stat": "secretHints", "op": "add", "value": 8 }
+      ]
+    },
+    {
+      "id": "corteza",
+      "name": "Corteza",
+      "desc": "Una capa de roca nueva cubre el pecho: un corazón más.",
+      "style": "defensa",
+      "cost": 2,
+      "where": "G11",
+      "effects": [
+        { "stat": "maxHealth", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "manos_de_musgo",
+      "name": "Manos de musgo",
+      "desc": "El musgo agarra por ti: trepas más rápido y saltas más alto al final de la liana.",
+      "style": "movimiento",
+      "cost": 1,
+      "where": "B3",
+      "effects": [
+        { "stat": "climbSpeed", "op": "mul", "value": 1.5 },
+        { "stat": "climbTopHop", "op": "mul", "value": 1.15 }
+      ]
+    },
+    {
+      "id": "quietud",
+      "name": "Quietud",
+      "desc": "Quieto como una piedra, el cuerpo se cierra solo: recuperas corazones sin moverte.",
+      "style": "defensa",
+      "cost": 3,
+      "where": "B4",
+      "effects": [
+        { "stat": "regenPerSecond", "op": "add", "value": 0.25 }
+      ]
+    },
+    {
+      "id": "peso_de_piedra",
+      "name": "Peso de piedra",
+      "desc": "Caes como una montaña: la tierra tiembla y daña alrededor, pero tardas más en levantarte.",
+      "style": "combate",
+      "cost": 2,
+      "where": "B5",
+      "effects": [
+        { "stat": "heavyLandingSpeed", "op": "mul", "value": 0.7 },
+        { "stat": "landingShock", "op": "add", "value": 2.5 },
+        { "stat": "heavyLandingLock", "op": "mul", "value": 1.5 }
+      ]
+    },
+    {
+      "id": "savia",
+      "name": "Savia",
+      "desc": "Lo que limpias te devuelve algo: una purificación a carga completa cura un corazón.",
+      "style": "purificacion",
+      "cost": 2,
+      "where": "B6",
+      "effects": [
+        { "stat": "purifyHeal", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "raiz_tensa",
+      "name": "Raíz tensa",
+      "desc": "Las piernas se recogen como raíces: embistes antes y un poco más rápido.",
+      "style": "movimiento",
+      "cost": 2,
+      "where": "B10",
+      "effects": [
+        { "stat": "ramCooldown", "op": "mul", "value": 0.4 },
+        { "stat": "ramSpeed", "op": "mul", "value": 1.1 }
+      ]
+    },
+    {
+      "id": "zancada",
+      "name": "Zancada",
+      "desc": "Pasos largos: corres más y arrancas antes, pero te cuesta frenar.",
+      "style": "movimiento",
+      "cost": 1,
+      "where": "L1",
+      "effects": [
+        { "stat": "maxSpeed", "op": "mul", "value": 1.15 },
+        { "stat": "accel", "op": "mul", "value": 1.3 },
+        { "stat": "decel", "op": "mul", "value": 0.75 }
+      ]
+    },
+    {
+      "id": "onda_ancha",
+      "name": "Onda ancha",
+      "desc": "La luz llega más lejos, pero se extiende más despacio.",
+      "style": "purificacion",
+      "cost": 2,
+      "where": "L3",
+      "effects": [
+        { "stat": "purifyRadius", "op": "mul", "value": 1.35 },
+        { "stat": "waveTau", "op": "mul", "value": 1.4 }
+      ]
+    },
+    {
+      "id": "piel_de_roca",
+      "name": "Piel de roca",
+      "desc": "Las espinas no atraviesan la piedra, pero la piedra pesa: andas más despacio.",
+      "style": "defensa",
+      "cost": 2,
+      "where": "L7",
+      "effects": [
+        { "stat": "thornsImmune", "op": "add", "value": 1 },
+        { "stat": "maxSpeed", "op": "mul", "value": 0.9 }
+      ]
+    },
+    {
+      "id": "eco_del_puno",
+      "name": "Eco del puño",
+      "desc": "Cada golpe que acierta deja otro listo: encadenas hasta tres, y el último empuja.",
+      "style": "combate",
+      "cost": 2,
+      "where": "L8",
+      "effects": [
+        { "stat": "punchCombo", "op": "add", "value": 2 },
+        { "stat": "punchRecover", "op": "mul", "value": 0.7 }
+      ]
+    },
+    {
+      "id": "eco_hondo",
+      "name": "Eco hondo",
+      "desc": "El mapa recuerda lo que dejaste atrás: marca las salas donde aún queda algo.",
+      "style": "exploracion",
+      "cost": 1,
+      "where": "R2",
+      "effects": [
+        { "stat": "mapSecrets", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "brasa",
+      "name": "Brasa",
+      "desc": "El núcleo arde fuera del pecho: la corrupción pequeña se deshace a tu alrededor, pero pierdes un corazón.",
+      "style": "purificacion",
+      "cost": 2,
+      "where": "R3",
+      "effects": [
+        { "stat": "corruptionAura", "op": "add", "value": 3 },
+        { "stat": "maxHealth", "op": "add", "value": -1 }
+      ]
+    },
+    {
+      "id": "corazon_de_vidrio",
+      "name": "Corazón de vidrio",
+      "desc": "Golpeas el doble de fuerte. Cada golpe que recibes te quita el doble.",
+      "style": "combate",
+      "cost": 1,
+      "where": "R5",
+      "effects": [
+        { "stat": "punchDamage", "op": "mul", "value": 2 },
+        { "stat": "damageTaken", "op": "mul", "value": 2 }
+      ]
+    }
+  ]
+}
