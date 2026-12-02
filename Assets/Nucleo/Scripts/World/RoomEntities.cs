@@ -307,47 +307,151 @@ namespace Nucleo.World
         }
     }
 
-    /// <summary>'N' a big corruption node: purifying it (a slam with some charge) gives the room's keys. A tall group of
-    /// cells (G6) is the Mother Root: an ancient root of the planet coming down out of the ceiling into the floor,
+    /// <summary>'N' a big corruption node: purifying it (a slam with some charge) gives the room's keys. A tall, thin group
+    /// of cells (G6) is the Mother Root: an ancient root of the planet coming down out of the ceiling into the floor,
     /// strangled by a crust of corruption with a magenta core pulsing through its cracks and dead grey vines around it.
-    /// The crust is solid (the giant bumps into it) until purified; then the crust crumbles into motes of light, a pulse
-    /// of the planet's light runs up the root, and the root stays healthy (warm wood, moss, living vines) as scenery the
-    /// giant walks in front of. A small group (the forest heart, B6) keeps the old knot.</summary>
+    /// Any other group (B6) is the Mycelium Heart: a colony of giant ancient mushrooms rising out of the floor on a mat of
+    /// mycelium, grey and drooping, strangled by the same crust. Either is solid (the giant bumps into it) until
+    /// purified; then the crust crumbles into motes of light, a pulse of light runs up it, and it stays healthy as scenery
+    /// the giant walks in front of (the root: warm wood, moss, living vines; the heart: glowing caps, drifting spores).</summary>
     public sealed class NodeEntity : RoomEntity
     {
         GameObject crust, solid;
         Material coreMat, crustMat;
         readonly System.Collections.Generic.List<(Renderer r, float y)> trunk = new();
         MaterialPropertyBlock block;
-        float healT = -1f, dyingT;
+        float healT = -1f, dyingT, sporeT;
         GameObject dying;
+        bool healedNow;
 
-        bool Root => Cells.height >= 4f;
+        bool Root => Cells.height >= 4f && Cells.height >= Cells.width * 2f;
         // Healed if its flag is set, or (an older save) the keys it gives are already owned.
         bool Healed => state.Flag(Id) || (room.Def.gives is { Length: > 0 } g && System.Array.TrueForAll(g, state.Has));
+
+        /// <summary>Spores drifting up from the healed heart: pale teal bioluminescence and a little pollen gold.</summary>
+        static readonly Color[] Spores =
+        {
+            NucleoPalette.Hex("e8fff8"), NucleoPalette.Hex("9fe0cf"), NucleoPalette.Hex("4fd0c4"), NucleoPalette.Hex("a6eedf"), NucleoPalette.Hex("f2d27a"),
+        };
 
         /// <inheritdoc/>
         protected override void Build()
         {
-            if (!Root) { BuildKnot(); return; }
-            BuildRoot(Healed);
+            if (Root) BuildRoot(Healed);
+            else BuildHeart(Healed);
         }
 
-        void BuildKnot()
+        // The Mycelium Heart, sized to its cells (designed on 5 x 5): one great mushroom and four smaller ones around it,
+        // all standing on the floor (the bottom of the cells) and tied into it by mycelium threads.
+        void BuildHeart(bool healed)
         {
-            Mesh("Root", ProcMesh.Rock(Id.GetHashCode(), new Vector3(3.2f, 2.6f, 2.4f), 2, 0.3f), kit.stem, new Vector3(0, 0.8f, 0.6f));
-            if (state.Flag(Id)) return;
+            foreach (Transform c in transform) Destroy(c.gameObject);
+            trunk.Clear(); crust = null; solid = null; healedNow = healed;
+            int s = Id.GetHashCode();
+            float w = Cells.width, h = Cells.height, bottom = -h * 0.5f, k = Mathf.Min(w / 5f, h / 5f);
+            Material stemMat, capMat;
+            if (healed) { stemMat = kit.glowMushroom; capMat = kit.mushroomCap; }
+            else
+            {
+                stemMat = new Material(kit.cracked); stemMat.SetFloat("_CrackGlow", 0f);  // dead grey flesh
+                capMat = stemMat;
+            }
+            // (x, stalk height, stalk radius, cap width, cap height, z, droop when dead in degrees)
+            var shrooms = new (float x, float sh, float r, float cw, float ch, float z, float droop)[]
+            {
+                (0.2f, 3.4f, 0.42f, 3.6f, 1.15f, 0.6f, 14f),
+                (-1.45f, 2.1f, 0.28f, 1.9f, 0.75f, 0.1f, -22f),
+                (1.75f, 1.5f, 0.24f, 1.5f, 0.6f, 0.2f, 26f),
+                (-2.2f, 0.7f, 0.16f, 0.8f, 0.35f, -0.5f, -30f),
+                (2.45f, 0.55f, 0.14f, 0.7f, 0.3f, -0.3f, 34f),
+            };
+            for (int i = 0; i < shrooms.Length; i++)
+            {
+                var m = shrooms[i];
+                float x = m.x * k, sh = m.sh * k, r = m.r * k, lean = (healed ? 0.08f : 0.35f) * Mathf.Sign(m.droop) * k;
+                var stalk = Mesh("Stalk", Stalk(sh, r, lean, s + i), stemMat, new Vector3(x, bottom - 0.1f, m.z));
+                trunk.Add((stalk.GetComponent<Renderer>(), bottom + sh * 0.5f));
+                // The cap: domed and level when alive; when dead it hangs limp off the side of the stalk.
+                var capPos = new Vector3(x + lean, bottom + sh - 0.05f, m.z);
+                var rot = healed ? Quaternion.Euler(0, 0, ProcMesh.Hash(i, 4, 0, s) * 5f) : Quaternion.Euler(0, 0, m.droop);
+                var cap = Mesh("Cap", ProcMesh.Rock(s + 10 + i, new Vector3(m.cw * k, m.ch * k, m.cw * k * 0.75f), 1, 0.12f, 0.85f), capMat, capPos, rot);
+                trunk.Add((cap.GetComponent<Renderer>(), capPos.y));
+                if (healed && m.cw > 1f)
+                    for (int j = 0; j < 4; j++) // pale glowing spots on the bigger caps
+                        Mesh("Spot", ProcMesh.Rock(s + 30 + i * 4 + j, new Vector3(0.2f, 0.09f, 0.2f) * k, 0, 0.05f), kit.altar,
+                            capPos + new Vector3((j - 1.5f) * m.cw * k * 0.2f, m.ch * k * 0.42f - Mathf.Abs(j - 1.5f) * 0.08f * k, (j % 2 == 0 ? -0.25f : 0.25f) * m.cw * k));
+            }
+            // Mycelium: threads spreading over the floor away from the colony, and a soft mound it all grows out of.
+            Mesh("Mound", ProcMesh.Rock(s + 50, new Vector3(w * 1.05f, 0.6f * k, 2.2f), 1, 0.2f, 0.9f), healed ? kit.moss : stemMat, new Vector3(0f, bottom + 0.05f, 0.5f));
+            var threadMat = healed ? kit.glowMushroom : stemMat;
+            for (int i = 0; i < 8; i++)
+            {
+                float side = i % 2 == 0 ? -1f : 1f, len = (1.8f + 1.6f * Mathf.Abs(ProcMesh.Hash(i, 3, 0, s))) * k;
+                var t = Mesh("Thread", ProcMesh.Strand(s + 60 + i, len, 0.05f), threadMat,
+                    new Vector3(side * w * (0.25f + 0.08f * (i / 2)), bottom + 0.06f, -0.6f + 0.45f * (i / 2)),
+                    Quaternion.Euler(ProcMesh.Hash(i, 5, 0, s) * 20f, 0f, -side * (84f + 4f * ProcMesh.Hash(i, 6, 0, s))));
+                trunk.Add((t.GetComponent<Renderer>(), bottom));
+            }
+            if (healed) return;
+            // The strangling crust: lumps gripping the stalks and smothering the mound, a magenta seam pulsing up the
+            // great stalk between them, shards jutting out.
+            solid = RoomView.SolidBox(transform, Cells);
             crust = new GameObject("Corruption");
             crust.transform.SetParent(transform, false);
-            for (int i = 0; i < 9; i++)
+            crustMat = new Material(kit.crust);
+            crustMat.SetColor("_CrackColor", NucleoPalette.Hex("9c3c9e")); crustMat.SetFloat("_MossAmount", 0.04f);
+            coreMat = new Material(kit.crustGem);
+            float seamTop = bottom + shrooms[0].sh * k * 0.9f, sx = shrooms[0].x * k;
+            var seam = new System.Collections.Generic.List<Vector3>(); var seamT = new System.Collections.Generic.List<int>();
+            int sn = Mathf.CeilToInt((seamTop - bottom) / 0.3f);
+            for (int i = 0; i <= sn; i++)
             {
-                var go = new GameObject("Crystal");
-                go.transform.SetParent(crust.transform, false);
-                go.transform.localPosition = new Vector3(ProcMesh.Hash(i, 1, 0, 5) * 1.4f, 0.4f + Mathf.Abs(ProcMesh.Hash(i, 2, 0, 5)) * 1.6f, ProcMesh.Hash(i, 3, 0, 5) * 0.6f - 0.6f);
-                go.transform.localRotation = Quaternion.Euler(ProcMesh.Hash(i, 4, 0, 5) * 60f, i * 40f, ProcMesh.Hash(i, 5, 0, 5) * 60f);
-                go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(i + 90, 1.3f, 0.35f);
-                go.AddComponent<MeshRenderer>().sharedMaterial = kit.crust;
+                float y = bottom + (seamTop - bottom) * i / sn, x = sx + ProcMesh.Hash(i, 9, 0, s) * 0.18f, hw = 0.07f + 0.05f * Mathf.Abs(ProcMesh.Hash(i, 10, 0, s));
+                seam.Add(new Vector3(x - hw, y, 0f)); seam.Add(new Vector3(x + hw, y, 0f));
+                if (i > 0) { int q = i * 2; seamT.AddRange(new[] { q - 2, q, q - 1, q - 1, q, q + 1 }); }
             }
+            var core = Mesh("Core", ProcMesh.Flat(seam, seamT, "Seam"), coreMat, new Vector3(0f, 0f, 0.05f));
+            core.transform.SetParent(crust.transform, true);
+            const int clumps = 10;
+            for (int j = 0; j < clumps; j++)
+            {
+                var m = shrooms[j % 3];
+                float x = m.x * k, sh = m.sh * k;
+                float y = bottom + 0.3f + sh * 0.75f * Mathf.Abs(ProcMesh.Hash(j, 11, 0, s)) * (j < 3 ? 0.3f : 1f), side = j % 2 == 0 ? -1f : 1f;
+                float big = Mathf.Lerp(1.2f, 0.7f, (y - bottom) / (3.4f * k));
+                var size = new Vector3((0.9f + 0.5f * Mathf.Abs(ProcMesh.Hash(j, 12, 0, s))) * big * k, (0.7f + 0.4f * Mathf.Abs(ProcMesh.Hash(j, 13, 0, s))) * big * k, 1.3f * big);
+                var go = Mesh("Crust", ProcMesh.Rock(s + 70 + j, size, 1, 0.3f), crustMat, new Vector3(x + side * m.r * k * 1.1f, y, m.z - 0.35f - 0.1f * (j % 3)));
+                go.transform.SetParent(crust.transform, true);
+                var spike = Mesh("Shard", ProcMesh.Spike(s + 130 + j, (0.5f + 0.4f * Mathf.Abs(ProcMesh.Hash(j, 5, 0, s))) * big * k, 0.11f), kit.crustGem,
+                    new Vector3(x + side * (size.x * 0.5f + m.r * k), y + 0.1f, m.z - 0.6f), Quaternion.Euler(0, j * 40f, -side * (40f + 25f * Mathf.Abs(ProcMesh.Hash(j, 15, 0, s)))));
+                spike.transform.SetParent(crust.transform, true);
+            }
+        }
+
+        // A mushroom stalk standing on y = 0: flared foot, slowly tapering, leaning `lean` sideways at the top.
+        static Mesh Stalk(float height, float radius, float lean, int s)
+        {
+            const int sides = 8;
+            int rings = Mathf.Max(3, Mathf.CeilToInt(height / 0.3f));
+            var v = new System.Collections.Generic.List<Vector3>(); var t = new System.Collections.Generic.List<int>();
+            for (int i = 0; i <= rings; i++)
+            {
+                float k = i / (float)rings, y = height * k;
+                float r = radius * (1f + 0.9f * Mathf.Pow(1f - k, 4f) - 0.15f * k) * (1f + 0.05f * ProcMesh.Hash(i, 1, 0, s));
+                float cx = lean * k * k;
+                for (int j = 0; j < sides; j++)
+                {
+                    float a = j / (float)sides * Mathf.PI * 2f;
+                    v.Add(new Vector3(cx + Mathf.Cos(a) * r, y, Mathf.Sin(a) * r));
+                }
+                if (i == 0) continue;
+                for (int j = 0; j < sides; j++)
+                {
+                    int a0 = (i - 1) * sides + j, a1 = (i - 1) * sides + (j + 1) % sides, b0 = a0 + sides, b1 = a1 + sides;
+                    t.AddRange(new[] { a0, b0, a1, a1, b0, b1 });
+                }
+            }
+            return ProcMesh.Flat(v, t, "Stalk");
         }
 
         // x offset of the trunk's axis at height y (room-local to the entity): a slow S-curve, not a pillar.
@@ -356,7 +460,7 @@ namespace Nucleo.World
         void BuildRoot(bool healed)
         {
             foreach (Transform c in transform) Destroy(c.gameObject);
-            trunk.Clear(); crust = null; solid = null;
+            trunk.Clear(); crust = null; solid = null; healedNow = healed;
             int s = Id.GetHashCode();
             float h = Cells.height, bottom = -h * 0.5f, top = h * 0.5f, w = Cells.width;
             Material wood;
@@ -484,6 +588,14 @@ namespace Nucleo.World
                 foreach (Transform c in dying.transform) c.localScale = Vector3.one * (1f - k * k);
                 if (k >= 1f) { Destroy(dying); dying = null; }
             }
+            // The healed heart breathes spores: a few soft motes drifting up off the caps every so often.
+            if (healedNow && !Root && ZoneGame.Current != null && (sporeT -= Time.deltaTime) <= 0f)
+            {
+                sporeT = 0.9f;
+                var b = WorldBounds;
+                ZoneGame.Current.Fx.Motes(new Bounds(new Vector3(b.center.x, b.center.y + b.extents.y * 0.3f, 0f), new Vector3(b.size.x * 1.2f, b.size.y * 0.6f, 1f)),
+                    5, Spores, -0.8f, Id.GetHashCode() + Mathf.FloorToInt(Time.time * 10f));
+            }
             if (healT < 0f) return;
             // A pulse of the planet's light runs up the healed root from the floor, then fades.
             healT += Time.deltaTime;
@@ -493,7 +605,7 @@ namespace Nucleo.World
             {
                 if (r == null) continue;
                 float d = Mathf.Abs(y - front), g = Mathf.Clamp01(1f - d / 1.6f) + 0.25f * Mathf.Clamp01(1f - healT / 2f);
-                block.SetColor("_Emission", NucleoPalette.Hex("f5b45c") * (g * 0.6f));
+                block.SetColor("_Emission", NucleoPalette.Hex(Root ? "f5b45c" : "9fe0cf") * (g * (Root ? 0.6f : 0.9f)));
                 r.SetPropertyBlock(block);
             }
             if (healT > 2.2f) { foreach (var (r, _) in trunk) if (r != null) r.SetPropertyBlock(null); healT = -1f; }
@@ -506,15 +618,14 @@ namespace Nucleo.World
             if (Vector3.Distance(WorldBounds.ClosestPoint(at), at) > radius) return;
             if (charge < 0.4f) { Resist(); return; }
             state.SetFlag(Id);
-            if (!Root) { Destroy(crust, 0.6f); game.GiveRoomKeys(room.Def); return; }
-            // The crust lets go: motes of light out of it, the root comes back to life, the pulse runs up it.
+            // The crust lets go: motes of light out of it, the root (or heart) comes back to life, the pulse runs up it.
             var b = WorldBounds;
             var cb = new Bounds(new Vector3(b.center.x, b.min.y + b.size.y * 0.36f, 0f), new Vector3(b.size.x * 1.1f, b.size.y * 0.72f, 1f));
             game.Fx.Motes(cb, 80, CrustEntity.CleanseMotes, -1.2f, Id.GetHashCode());
             Nucleo.Audio.NucleoAudio.Current?.Play("crust_dissolve", b.center, 0.9f);
-            dying = crust; dyingT = 0f; // keep the old crust a moment, crumbling (BuildRoot clears the children)
+            dying = crust; dyingT = 0f; // keep the old crust a moment, crumbling (the rebuild clears the children)
             dying.transform.SetParent(transform.parent, true);
-            BuildRoot(true);
+            if (Root) BuildRoot(true); else BuildHeart(true);
             healT = 0f;
             // The veins it fed (ceiling and floor around it) clear too, not only what the golem's wave reached.
             game.Cleanse(new Vector3(b.center.x, b.max.y, 0f), b.size.y + 6f);

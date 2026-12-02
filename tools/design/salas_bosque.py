@@ -109,7 +109,7 @@ r.save({"1": "B4.2", "2": "B6.1"}, mapxy=(8, 9),
 r = Room("B6", "Corazón del bosque", 48, 24)
 r.carve(1, 2, 46, 19)
 r.fill(1, 2, 10, 6).fill(1, 10, 10, 10).door_side("L", 7, 9, "1")   # entry ledge, 10 m over the floor
-r.put(29, 19, "N")                                      # the heart: purifying it revives every mushroom
+r.fill(27, 15, 31, 19, "N")                             # the mycelium heart, 5 m tall on the floor: purifying it revives every mushroom
 r.fill(14, 15, 19, 15).put(14, 14, "m").put(15, 14, "m")   # left: the way back up (needs SETAS)
 r.put(20, 19, "m").put(21, 19, "m")
 r.fill(44, 15, 46, 15).put(45, 14, "m").put(46, 14, "m")   # right: up to the high node
