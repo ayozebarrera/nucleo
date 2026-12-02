@@ -374,14 +374,14 @@ namespace Nucleo.World
                 m.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
                 float s = tune.height / 0.86f; // uniform: the wheels stay round and in proportion (a stretched cart made one big oval wheel)
                 m.transform.localScale = new Vector3(s, s, s);
-                // the kit's wheels are octagons: a round iron tyre over each (24 sides) hides their corners
+                // the kit's wheels are octagons: a round iron tyre over each (24 sides) hides their corners; z negated (the OBJ loader flips z)
                 var tyre = PrologueArt.PropMap(kit, wood)("town_stone");
                 var ring = Tyre(0.234f, 0.19f, 24);
                 foreach (float side in new[] { 1f }) // the side toward the camera only (+x turns to -z)
                 {
                     var t = new GameObject("Tyre");
                     t.transform.SetParent(m.transform, false);
-                    t.transform.localPosition = new Vector3(side * 0.47f, 0.236f, 0.145f);
+                    t.transform.localPosition = new Vector3(side * 0.47f, 0.236f, -0.145f);
                     t.transform.localRotation = Quaternion.Euler(0f, side * 90f, 0f);
                     t.AddComponent<MeshFilter>().sharedMesh = ring;
                     t.AddComponent<MeshRenderer>().sharedMaterial = tyre;
