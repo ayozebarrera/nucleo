@@ -48,6 +48,8 @@ namespace Nucleo.World
         /// <summary>Only in rooms open to the sky (RoomDef.sky): the village's houses and street clutter are not dressed
         /// inside the laboratory cell.</summary>
         public bool skyOnly;
+        /// <summary>Never stretched to fill a tall room (trees may grow a tall trunk; houses keep their proportions).</summary>
+        public bool keepHeight;
     }
 
     /// <summary>A biome file (Assets/Nucleo/Data/Biomes/*.json): atmosphere, materials and every slot of the contract.</summary>

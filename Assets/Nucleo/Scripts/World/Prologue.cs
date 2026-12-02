@@ -108,6 +108,15 @@ namespace Nucleo.World
         PlayableGraph graph; AnimationMixerPlayable mixer; AnimationClipPlayable idle, walk; float walkW;
         static readonly Color ConeWarm = NucleoPalette.Hex("f5b45c"), ConeAlarm = NucleoPalette.Hex("e86f7c");
 
+        /// <summary>Where he stands (room x), which way he faces (+1 right), his floor (room y) and how far he sees.</summary>
+        public float X => patrol != null ? patrol.X : Cells.center.x;
+        /// <inheritdoc cref="X"/>
+        public float Facing => patrol != null ? patrol.Facing : -1f;
+        /// <inheritdoc cref="X"/>
+        public float FloorY => floorY;
+        /// <inheritdoc cref="X"/>
+        public float Range => tune != null ? tune.range : 7.5f;
+
         /// <summary>True once he has seen the giant.</summary>
         public bool Alarmed => patrol != null && patrol.Current == GuardPatrol.State.Alarm;
 
@@ -174,13 +183,14 @@ namespace Nucleo.World
             var head = FindBone(model, "head");
             if (head != null)
             {
-                var helmet = PrologueArt.Model(room.Kit, "knight-helmet", head, q => q == "DarkGrey" ? leather : steel, 0f);
+                // sized and set in world terms (the bone's own scale and axes are the rig's business): 0.36 m tall on a
+                // 1.8 m guard, upright like the body, its rim a little below the skull's base so it sits over the head
+                float L = Mathf.Max(0.0001f, head.lossyScale.y), k = tune.height / 1.8f;
+                var helmet = PrologueArt.Model(room.Kit, "knight-helmet", head, q => q == "DarkGrey" ? leather : steel, 0.36f * k / L);
                 if (helmet != null)
                 {
-                    helmet.transform.localPosition = new Vector3(0f, 0.25f, 0.05f) / Mathf.Max(0.0001f, head.lossyScale.y) * (tune.height / 1.8f) * 0f + Vector3.zero;
-                    float s = 0.34f * tune.height / 1.8f / Mathf.Max(0.0001f, head.lossyScale.y) / 1.68f;
-                    helmet.transform.localScale = Vector3.one * s;
-                    helmet.transform.localPosition = new Vector3(0f, 0.08f, 0f) / Mathf.Max(0.0001f, head.lossyScale.y);
+                    helmet.transform.rotation = model.rotation;
+                    helmet.transform.position = head.position + Vector3.down * 0.07f * k;
                 }
             }
             var clips = game.GuardClips ?? new AnimationClip[0];
@@ -358,7 +368,7 @@ namespace Nucleo.World
             {
                 // its length (z in the model) along the street: turned a quarter, stretched to the tuned size
                 m.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-                m.transform.localScale = new Vector3(tune.width / 1.39f, tune.height / 0.86f, 1.2f);
+                m.transform.localScale = new Vector3(1.5f, tune.height / 0.86f, tune.width / 1.39f); // (x: depth, z: length)
             }
             Place();
         }
@@ -723,9 +733,17 @@ namespace Nucleo.World
 
         void UpdateEdge()
         {
-            if (goodbye || State.Flag(CampFlag) || friend == null || stop < stops.Count - 1 || !float.IsNaN(targetX)) return;
-            waitingForGiant = false; // he goes no further
-            if (!GiantNear(cfg.friend.reach + 0.5f) || game.Talking) return;
+            if (goodbye || State.Flag(CampFlag) || friend == null || game.Talking) return;
+            // he says goodbye at the edge; a giant who runs ahead toward the crack is called back where the friend is
+            var gp = Local(game.PlayerPosition);
+            bool ranAhead = gp.x > friendT.localPosition.x + 2f && gp.x > stops[stops.Count - 1].x - 3f;
+            if (!ranAhead)
+            {
+                if (stop < stops.Count - 1 || !float.IsNaN(targetX)) return;
+                waitingForGiant = false; // he goes no further
+                if (!GiantNear(cfg.friend.reach + 0.5f)) return;
+            }
+            waitingForGiant = false; targetX = float.NaN; friend.WalkSpeed = 0f;
             goodbye = true;
             game.ScriptedTalk(cfg.Find("borde").lines, () => game.FadeSwap(() =>
             {

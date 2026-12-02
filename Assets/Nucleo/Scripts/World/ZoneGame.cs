@@ -224,7 +224,7 @@ namespace Nucleo.World
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 1;
             // Fixed 1/60 s steps for captures and the route run: the same frames every run, whatever the machine's load.
-            if (Arg("-nucleoShots") || Arg("-nucleoTour") || ArgValue("-nucleoPilot", "") == "recorrido") Time.captureDeltaTime = 1f / 60f;
+            if (Arg("-nucleoShots") || Arg("-nucleoTour") || ArgValue("-nucleoPilot", "") is "recorrido" or "prologo") Time.captureDeltaTime = 1f / 60f;
 
             zone = JsonUtility.FromJson<ZoneDef>(zoneFile.text);
             zones.Add(zone);
@@ -294,6 +294,12 @@ namespace Nucleo.World
             if (pilotName == "recorrido")
                 src = route = new RoutePilot(RouteSegments(), () => room != null ? room.Def.id : null, () => giant.transform.position,
                     config.maxSpeed * config.maxSpeed / (2f * config.decel), () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
+            else if (pilotName == "prologo")
+            {
+                routeGoal = "G1"; routeLabel = "PROLOGO";
+                src = route = new RoutePilot(PrologueSegments(), () => room != null ? room.Def.id : null, () => giant.transform.position,
+                    config.maxSpeed * config.maxSpeed / (2f * config.decel), GuardAheadX) { Safe = GuardsSafe, Passed = GuardPassed };
+            }
             else if (pilotName != "" && !pilotName.StartsWith("-")) src = new PilotGiantInput(PilotScript(pilotName), () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel),
                 () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
             else if (Arg("-nucleoPilot"))
@@ -1153,6 +1159,7 @@ namespace Nucleo.World
             for (float t = 0; t < prologue.caughtFadeSeconds; t += Time.deltaTime) { fade = t / prologue.caughtFadeSeconds; yield return null; }
             fade = 1f;
             LoadRoom(room.Def.id, enteredBy, null);
+            route?.Restart(); // the prologue pilot plays the room again from its first step
             for (float t = 0; t < prologue.caughtFadeSeconds; t += Time.deltaTime) { fade = 1f - t / prologue.caughtFadeSeconds; yield return null; }
             fade = 0f;
             giant.InputLocked = sceneLock || talking != null;
@@ -1559,7 +1566,7 @@ namespace Nucleo.World
         // The watchdog fails the run (log "RECORRIDO FALLO: <motivo>", then quit) when the giant does not move for
         // RouteStillSeconds, stays in one room longer than RouteRoomSeconds, dies, or runs out of steps outside the goal.
         RoutePilot route;
-        const string RouteGoal = "B1";
+        string routeGoal = "B1", routeLabel = "RECORRIDO";
         const float RouteStillSeconds = 20f, RouteRoomSeconds = 150f, RouteDoneSeconds = 8f;
         string routeRoom; float routeRoomT, routeStillT, routeDoneT = -1f; Vector3 routeAnchor; bool routeOver;
 
@@ -1589,11 +1596,71 @@ namespace Nucleo.World
             };
         }
 
+        // -nucleoPilot prologo: P1 -> P2 -> P3 -> G1 (tools/qa/recorrido.sh --prologo). The stealth beats of P2 wait for
+        // the guards (GuardsSafe / GuardPassed), hide behind the carts and push them along behind a guard (Trail).
+        static Dictionary<string, List<PilotGiantInput.Step>> PrologueSegments()
+        {
+            PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
+            var W = PilotGiantInput.Kind.Wait; var Wk = PilotGiantInput.Kind.WalkTo; var J = PilotGiantInput.Kind.JumpAt;
+            var X = PilotGiantInput.Kind.ExitRight; var E = PilotGiantInput.Kind.Talk; var Go = PilotGiantInput.Kind.GoTo;
+            var Safe = PilotGiantInput.Kind.WaitSafe; var Passed = PilotGiantInput.Kind.WaitPassed; var Tr = PilotGiantInput.Kind.Trail;
+            return new()
+            {
+                // P1: the scene holds him (scene lock, chained) until the friend frees him; then up the dais and out.
+                ["P1"] = new() { S(W, 0.5f), S(Wk, 17f), S(J, 19.4f), S(X) },
+                // P2 beat 1: behind the first cart until the guard turns away; grab it and push it behind him to his far end.
+                ["P2"] = new() { S(Go, 12f), S(Safe, 40f), S(E, 0.15f), S(Tr, 28.7f), S(Passed, 40f),
+                    // beat 2: wait under the raised street's step until its guard walks away, up, to the cart, the same again
+                    S(Safe, 40f), S(J, 30.2f), S(Tr, 41.6f), S(Go, 41.6f), S(E, 0.15f), S(Tr, 50.6f), S(Passed, 40f),
+                    // beat 3: down to the last cart, hide until the sentry on the arch looks the other way, under the arch
+                    S(Safe, 40f), S(Wk, 57.8f), S(Safe, 40f), S(X) },
+                // P3: walk with him to the edge, the farewell, then into the crack (down to G1).
+                ["P3"] = new() { S(Wk, 19f), S(W, 3f), S(Wk, 29f), S(W, 4f) },
+            };
+        }
+
+        IEnumerable<GuardEntity> RoomGuards()
+        {
+            if (room == null) yield break;
+            foreach (var e in room.Entities) if (e is GuardEntity g) yield return g;
+        }
+
+        Vector3 GiantLocal => room != null ? room.transform.InverseTransformPoint(giant.transform.position) : giant.transform.position;
+
+        // the guard on the giant's level nearest ahead of him (Trail follows him); +inf when none
+        float GuardAheadX()
+        {
+            var gp = GiantLocal; float best = float.PositiveInfinity;
+            foreach (var g in RoomGuards()) if (Mathf.Abs(g.FloorY - gp.y) < 1.5f && g.X > gp.x - 0.5f && g.X < best) best = g.X;
+            return room != null && !float.IsInfinity(best) ? room.transform.TransformPoint(new Vector3(best, 0f, 0f)).x : best;
+        }
+
+        // no guard within 25 m faces the giant (one walking away leaves time to cross his stretch behind him)
+        bool GuardsSafe()
+        {
+            var gp = GiantLocal;
+            foreach (var g in RoomGuards())
+            {
+                float dx = gp.x - g.X;
+                if (Mathf.Abs(dx) < 25f && Mathf.Sign(dx) == Mathf.Sign(g.Facing)) return false;
+            }
+            return true;
+        }
+
+        // the nearest guard on his level has walked past him to the left and faces away
+        bool GuardPassed()
+        {
+            var gp = GiantLocal; GuardEntity near = null;
+            foreach (var g in RoomGuards())
+                if (Mathf.Abs(g.FloorY - gp.y) < 1.5f && (near == null || Mathf.Abs(g.X - gp.x) < Mathf.Abs(near.X - gp.x))) near = g;
+            return near == null || (near.X < gp.x - 2.5f && near.Facing < 0f);
+        }
+
         void RouteFail(string why)
         {
             if (routeOver) return;
             routeOver = true;
-            Debug.Log($"RECORRIDO FALLO: {why} (t={Time.time - t0:F1} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} paso={route.Current})");
+            Debug.Log($"{routeLabel} FALLO: {why} (t={Time.time - t0:F1} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} paso={route.Current})");
             Application.Quit(1);
         }
 
@@ -1606,13 +1673,14 @@ namespace Nucleo.World
             {
                 Debug.Log($"[Recorrido] sala {id} t={now - t0:F2}");
                 routeRoom = id; routeRoomT = now; routeStillT = now; routeAnchor = giant.transform.position; routeDoneT = -1f;
-                if (id == RouteGoal) { routeOver = true; Debug.Log($"RECORRIDO OK: llegada a {id} t={now - t0:F1}"); StartCoroutine(QuitSoon(2f)); }
+                if (id == routeGoal) { routeOver = true; Debug.Log($"{routeLabel} OK: llegada a {id} t={now - t0:F1}"); StartCoroutine(QuitSoon(2f)); }
                 return;
             }
             if ((giant.transform.position - routeAnchor).sqrMagnitude > 1f) { routeAnchor = giant.transform.position; routeStillT = now; }
             if (talking != null || vetaScreen.Open) routeStillT = now; // reading is progress
             if (now - routeStillT > RouteStillSeconds) RouteFail($"atascado en {id}: sin moverse {RouteStillSeconds:F0} s");
             else if (now - routeRoomT > RouteRoomSeconds) RouteFail($"atascado en {id}: {RouteRoomSeconds:F0} s en la sala");
+            else if (!route.Done) routeDoneT = -1f;
             else if (route.Done)
             {
                 if (routeDoneT < 0f) routeDoneT = now;

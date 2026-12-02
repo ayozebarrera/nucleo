@@ -226,7 +226,7 @@ namespace Nucleo.World
                 float x = Grid.W * (k + 0.5f) / n + ProcMesh.Hash(k, 1, 9, seed) * 2.5f;
                 float z = 8.5f + 4.5f * H01(k, 2, 9);
                 float baseY = BackFloorAt(x, z) - 0.8f, h = Size(ft, H01(k, 3, 9));
-                var (th, crown) = TallInTallRoom(h, baseY, 0.95f, k % 2 == 0);
+                var (th, crown) = TallInTallRoom(h, baseY, 0.95f, k % 2 == 0 && !ft.keepHeight);
                 PutSlot(ft, Pick(ft, k), new Vector3(x, baseY, z), th, k * 61f, k * 31 + 900, crown);
             }
 
@@ -240,7 +240,7 @@ namespace Nucleo.World
                 float z = 4.2f + 2.5f * H01(k, 2, 11);
                 // trunk base buried in the back floor, never standing on air
                 float baseY = BackFloorAt(x, z) - 0.7f;
-                var (th, crown) = TallInTallRoom(Size(mt, H01(k, 3, 11)), baseY, 0.88f, k % 2 == 1);
+                var (th, crown) = TallInTallRoom(Size(mt, H01(k, 3, 11)), baseY, 0.88f, k % 2 == 1 && !mt.keepHeight);
                 PutSlot(mt, Pick(mt, k + 3), new Vector3(x, baseY, z), th, k * 83f, k * 37 + 400, crown);
                 treeXs.Add(new Vector2(x, z));
             }

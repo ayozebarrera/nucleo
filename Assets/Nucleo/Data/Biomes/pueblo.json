@@ -748,11 +748,12 @@
    "material": "farHouse",
    "leaves": "",
    "density": 0.9,
-   "minH": 5,
-   "maxH": 7.5,
+   "minH": 3.6,
+   "maxH": 5.2,
    "note": "far houses: night silhouettes with a few warm windows",
    "yawJitter": 14,
-   "skyOnly": true
+   "skyOnly": true,
+   "keepHeight": true
   },
   {
    "slot": "far.opening",
@@ -815,7 +816,8 @@
    "maxH": 7.2,
    "note": "the houses of the street, timber and stone, lit windows",
    "yawJitter": 10,
-   "skyOnly": true
+   "skyOnly": true,
+   "keepHeight": true
   },
   {
    "slot": "mid.bushes",
