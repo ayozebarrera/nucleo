@@ -160,14 +160,13 @@ float NucleoOpeningLight(float3 positionWS, float reach)
     return saturate(1.0 - dot(od, od)) * _NucleoOpening.w;
 }
 
-// The haze colour at a point: lit toward the opening and dimmer away from it, so the depth layers dissolve into a
-// bright centre and darker sides (the reference's value structure) instead of one flat haze everywhere.
+// The haze colour at a point: full toward the opening and dimmer away from it, so the depth layers dissolve into a
+// bright centre and darker sides (the reference's value structure) instead of one flat haze everywhere. The centre is
+// not tinted further: the opening quad already lights it, and a second lift there snapped into a cyan ring.
 float3 NucleoHazeColor(float3 positionWS)
 {
     float wide = NucleoOpeningLight(positionWS, 2.4);
-    float core = NucleoOpeningLight(positionWS, 1.0);
-    float3 fog = _NucleoFogColor.rgb * lerp(0.7, 1.0, saturate(wide + 1.0 - _NucleoOpening.w));
-    return lerp(fog, _NucleoOpeningColor.rgb, core * 0.5);
+    return _NucleoFogColor.rgb * lerp(0.7, 1.0, saturate(wide + 1.0 - _NucleoOpening.w));
 }
 
 // Rim light toward the opening on background shapes: silhouette edges whose normal faces the opening take a light,

@@ -74,5 +74,21 @@ shader (`NucleoToon`, `_Detail`): losas oscuras con grietas, bisel claro arriba 
   `back.wall` y la pared del fondo tienen normales suaves y `back.wall` va sin contorno. Pocas formas grandes y
   tranquilas: el matorral de Medio es la mitad de denso que antes. Las lianas con hojas (juego y `ceil.lianas`) no
   cambian. Evidencia: `production/qa/evidence/fondo-suave/` (antes/después).
+- **Pase de fondo 3 (2026-12-02).** Profundidad y luz en vez de más ruido:
+  - La niebla sigue una curva en S (`NucleoAtmosphere`): Medio queda bastante limpio; los árboles lejanos y la pared
+    del fondo saltan a escalones de valor separados, más claros y más azules.
+  - La niebla es más oscura lejos de la abertura (`_NucleoOpening`, que pone cada sala): centro claro y lados oscuros.
+  - Un material de bioma puede llevar `rim` (0–1): un borde claro, teñido del color de la abertura, en el lado de la
+    silueta que mira hacia ella. Lo llevan `farLeaves`, `midLeaves`, `treeSil`, `midBark`, `boulder` y `backWall`.
+  - La corrupción detrás del plano de juego es solo un tinte apagado, sin venas ni brillo, y queda bajo la niebla
+    (`NucleoCorruptApplyDepth`). En el plano de juego no cambia.
+  - `far.rays` sale de la abertura y se coloca entre Medio y Lejos (z 7–11), así los árboles de Medio cortan los rayos:
+    4 rayos en salas con luz y 2 tenues en el resto.
+  - `mid.boulders` y `back.wall` tienen 5–6 caras grandes talladas, nunca planas arriba para que el musgo no se
+    convierta en una mancha. Por eso el musgo de esas rocas baja a 0.22 y 0.28.
+  - En salas más altas que los árboles, uno de cada dos árboles de Lejos y de Medio tiene un tronco largo, y su copa,
+    del tamaño normal, llena la mitad de arriba hasta el techo.
+
+  Evidencia: `production/qa/evidence/fondo-pase-3/` (antes/después: G1, G4, G6, G7, G11, B1, B4, B6).
 - Los colores salen de la paleta global (`NucleoPalette`); un bioma nuevo añade su grupo de colores ahí.
 - Comprobar cada bioma con capturas a tamaño real en `production/qa/evidence/` frente a la imagen de referencia.
