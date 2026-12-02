@@ -70,7 +70,7 @@ namespace Nucleo.World
                 go.transform.localPosition = new Vector3(s.x + (float)rng.NextDouble() * 0.6f - 0.3f, s.y, (float)rng.NextDouble() * 2f - 1f);
                 go.AddComponent<MeshFilter>().sharedMesh = drop;
                 go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-                float floor = Physics.Raycast(go.transform.position, Vector3.down, out RaycastHit hit, 40f, 1) ? hit.point.y : go.transform.position.y - 20f;
+                float floor = Physics.Raycast(go.transform.position, Vector3.down, out RaycastHit hit, 40f, 1, QueryTriggerInteraction.Ignore) ? hit.point.y : go.transform.position.y - 20f;
                 live.Add((go.transform, 0f, floor));
             }
             for (int i = live.Count - 1; i >= 0; i--)

@@ -442,7 +442,8 @@ namespace Nucleo.World
         void LoadRoom(string id, string door, Vector2? feet)
         {
             var def = FindRoom(id) ?? zone.rooms[0];
-            if (room != null) Destroy(room.gameObject);
+            // Off at once (Destroy waits for the end of the frame): the old room's colliders must not catch anything of the new one.
+            if (room != null) { room.gameObject.SetActive(false); Destroy(room.gameObject); }
             bossGates.Clear();
             relics.Clear(); // children of the old room
             if (guardian != null) Destroy(guardian.gameObject);
