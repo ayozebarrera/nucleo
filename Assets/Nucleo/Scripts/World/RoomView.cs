@@ -91,7 +91,25 @@ namespace Nucleo.World
             float nx = ProcMesh.Hash(cx, cy, layer, seed) * 0.22f;
             float ny = ProcMesh.Hash(cx, cy, layer + 7, seed) * 0.12f;
             float nz = ProcMesh.Hash(cx, cy, layer + 13, seed) * 0.35f;
-            return new Vector3(cx + nx, cy + ny, z + nz);
+            var round = CornerRounding(cx, cy);
+            return new Vector3(cx + nx + round.x, cy + ny + round.y, z + nz);
+        }
+
+        // Rounded silhouettes where the rock meets the air: an outer corner (one rock cell of the four around it) is
+        // pulled into the rock, an inner corner (three) is pushed into the air, so ledges and overhangs read as worn
+        // rock instead of grid steps. Same offset for every ring, so the mesh stays watertight; colliders are unchanged.
+        const float OuterRound = 0.32f, InnerRound = 0.22f;
+        Vector2 CornerRounding(int cx, int cy)
+        {
+            bool a = RockAt(cx - 1, cy - 1), b = RockAt(cx, cy - 1), c = RockAt(cx - 1, cy), d = RockAt(cx, cy);
+            int n = (a ? 1 : 0) + (b ? 1 : 0) + (c ? 1 : 0) + (d ? 1 : 0);
+            if (n != 1 && n != 3) return Vector2.zero;
+            // direction from the corner toward the odd cell out (the lone rock, or the lone air)
+            bool odd = n == 1;
+            float dx = (a == odd || c == odd) ? -1f : 1f;
+            float dy = (a == odd || b == odd) ? -1f : 1f;
+            float k = (n == 1 ? OuterRound : InnerRound) * (0.8f + 0.4f * Mathf.Abs(ProcMesh.Hash(cx, cy, 91, seed)));
+            return new Vector2(dx, dy) * k;
         }
 
         void BuildRock()
@@ -192,10 +210,12 @@ namespace Nucleo.World
                 {
                     if (!IsRock(Grid.At(x, y)) || IsSolidish(Grid.At(x, y + 1))) continue;
                     if (char.IsDigit(Grid.At(x, y + 1)) || Grid.At(x, y + 1) == 'X') continue; // no grass hiding the thorns
+                    // a ledge end is rounded off (CornerRounding): no blades over the air past the curve
+                    float x0 = RockAt(x - 1, y) ? 0f : OuterRound * 0.8f, x1 = RockAt(x + 1, y) ? 1f : 1f - OuterRound * 0.8f;
                     for (int k = 0; k < 70; k++)
                     {
                         i++;
-                        float px = x + Mathf.Abs(ProcMesh.Hash(i, 1, x, seed));
+                        float px = x + Mathf.Lerp(x0, x1, Mathf.Abs(ProcMesh.Hash(i, 1, x, seed)));
                         float pz = Mathf.Lerp(ZFront + 0.15f, ZBack - 0.1f, Mathf.Abs(ProcMesh.Hash(i, 2, y, seed)));
                         float patch = ProcMesh.Noise3(new Vector3(px * 0.7f, y, pz), 31) * 0.5f + 0.5f;
                         if (patch < 0.25f) continue;

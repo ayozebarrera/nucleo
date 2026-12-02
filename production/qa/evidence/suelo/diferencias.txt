@@ -1,0 +1,9 @@
+c1-G1-suelo-x2                     diferencia 2.73% · 20.3% píxeles
+c2-G1-techo-x2                     diferencia 2.69% · 18.6% píxeles
+c3-G4-suelo-x2                     diferencia 1.54% · 11.4% píxeles
+c4-B1-suelo-x2                     diferencia 3.69% · 27.3% píxeles
+s01-G1                             diferencia 1.30% · 7.4% píxeles
+s04-G4                             diferencia 1.10% · 6.2% píxeles
+s12-B1                             diferencia 0.95% · 4.9% píxeles
+s13-B12                            diferencia 0.93% · 4.4% píxeles
+s18-B6                             diferencia 1.07% · 6.6% píxeles

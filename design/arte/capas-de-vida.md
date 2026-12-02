@@ -54,7 +54,7 @@ material de la paleta del bioma y una densidad (0 = vacío a propósito).
 | Aire | `air.fog` | bancos de niebla | bancos de niebla |
 
 El labio de hierba y la pared del fondo existen siempre: son la sala misma. La cara frontal de la roca la pinta el
-shader (`NucleoToon`, `_Detail`): losas oscuras con grietas, bisel claro arriba y musgo cerca del aire; los huecos
+shader (`NucleoToon`, `_Detail`): masas de roca tranquilas (bloques grandes redondeados con sombreado suave en 2-3 valores, pocas grietas, repisas anchas, musgo en algunos lomos, más oscuras hacia dentro), y bajo cada suelo una franja de tierra de terrones suaves con pocas vetas cortas y onduladas, piedras todas distintas, raíces y hierba que cuelga del borde; las esquinas de la roca contra el aire se redondean en la malla (`RoomView.CornerRounding`); los huecos
 `ground.*` y `ceil.moss` le dan colores y cantidades.
 
 ## Reglas
