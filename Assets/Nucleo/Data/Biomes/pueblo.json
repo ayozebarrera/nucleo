@@ -64,14 +64,14 @@
   {
    "name": "farHouse.town_glass",
    "colors": [
-    "a65a2e",
-    "d97a3e",
-    "f5b45c",
-    "f2d27a"
+    "0e1428",
+    "131c36",
+    "1a2747",
+    "22325a"
    ],
    "mask": "",
-   "emission": "d97a3e",
-   "emissionK": 0.6,
+   "emission": "",
+   "emissionK": 0,
    "sway": 0,
    "moss": 0,
    "noOutline": true,
@@ -417,9 +417,9 @@
    "name": "house.town_wood",
    "colors": [
     "1a1218",
-    "2b1d22",
-    "3f2b2c",
-    "5a3d36"
+    "2e1a2a",
+    "452f36",
+    "6a4a48"
    ],
    "mask": "",
    "emission": "",
@@ -544,14 +544,14 @@
   {
    "name": "house.town_glass",
    "colors": [
-    "d97a3e",
-    "f5b45c",
-    "f2d27a",
-    "fffbe3"
+    "0b0b12",
+    "111a33",
+    "1a2747",
+    "24365c"
    ],
    "mask": "",
-   "emission": "f5b45c",
-   "emissionK": 0.9,
+   "emission": "",
+   "emissionK": 0,
    "sway": 0,
    "moss": 0,
    "noOutline": false,
@@ -1059,6 +1059,7 @@
    "slot": "far.trees",
    "models": [
     "house-a",
+    "church",
     "house-b",
     "house-c",
     "house-d",
@@ -1067,7 +1068,7 @@
    ],
    "material": "farHouse",
    "leaves": "",
-   "density": 0.9,
+   "density": 1.3,
    "minH": 3.6,
    "maxH": 5.2,
    "note": "far houses: night silhouettes with a few warm windows",
@@ -1102,10 +1103,10 @@
    "models": [],
    "material": "backWall",
    "leaves": "",
-   "density": 0.35,
+   "density": 0.0,
    "minH": 2.4,
    "maxH": 3.8,
-   "note": "low hills and the old town wall behind the houses (never taller than the roofs)",
+   "note": "0 on purpose: the rock masses read as a giant flat grey shape behind the houses; the far band is rooftops, the church and the hills (their band ground)",
    "yawJitter": -1
   },
   {
@@ -1135,7 +1136,7 @@
    "minH": 4.6,
    "maxH": 7.2,
    "note": "the houses of the street, timber and stone, lit windows",
-   "yawJitter": 10,
+   "yawJitter": 24,
    "skyOnly": true,
    "keepHeight": true
   },
@@ -1171,7 +1172,8 @@
    "minH": 3.2,
    "maxH": 3.8,
    "note": "street lanterns: the warm lights of the night",
-   "yawJitter": 360
+   "yawJitter": 360,
+   "skyOnly": true
   },
   {
    "slot": "mid.falls",
@@ -1442,5 +1444,27 @@
   "15302c",
   "1f4038",
   "2b5545"
+ ],
+ "backPalette": [
+  "0b1024",
+  "111a33",
+  "1a2747",
+  "24365c",
+  "2e4270",
+  "3f5a8c",
+  "6a84b8",
+  "9fb4e8",
+  "c9d8ff",
+  "15151f",
+  "1a1218",
+  "2e1a2a",
+  "452436",
+  "3f2b2c",
+  "5a3d36",
+  "1f4240",
+  "d97a3e",
+  "f5b45c",
+  "f2d27a",
+  "fffbe3"
  ]
 }

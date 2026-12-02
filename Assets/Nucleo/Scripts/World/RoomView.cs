@@ -91,6 +91,7 @@ namespace Nucleo.World
                 BuildForeground();
                 if (Slot("far.rays").density > 0f && openingW > 0f) BuildLight(def.light || (!string.IsNullOrEmpty(k.biome?.litByKey) && state.Has(k.biome.litByKey)));
                 BuildAir();
+                BuildChimneySmoke();
             }
             BuildEntities(state);
         }

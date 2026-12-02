@@ -247,8 +247,9 @@ namespace Nucleo.World
                 if (Def.sky) { gw = 11f; gh = 11f; }
                 openingX = Grid.W * (0.35f + 0.3f * H01(1, 2, 3)); openingW = gw;
                 float oy = Def.sky ? Grid.H * 0.92f : Grid.H * 0.55f; // in the open the glow is the moon, high in the sky
-                Put("Opening", Quad(gw, gh), kit.opening, new Vector3(openingX, oy, 15f), false);
-                if (Def.sky && kit.moon != null) Put("Moon", Disc(1.6f, 20), kit.moon, new Vector3(openingX, oy, 14.8f), false);
+                // under the sky the opening is the moon: a full disc and a soft round halo (PrologueSets.MoonMaterial)
+                if (Def.sky) Put("Moon", Quad(gw, gw), MoonMaterial(), new Vector3(openingX, oy, 15f), false);
+                else Put("Opening", Quad(gw, gh), kit.opening, new Vector3(openingX, oy, 15f), false);
                 // the haze brightens toward the opening and background silhouettes catch a rim from it (NucleoCommon)
                 var wp = transform.TransformPoint(new Vector3(openingX, oy, 15f));
                 Shader.SetGlobalVector("_NucleoOpening", new Vector4(wp.x, wp.y, Mathf.Max(gw, gh) * 0.5f, 1f));

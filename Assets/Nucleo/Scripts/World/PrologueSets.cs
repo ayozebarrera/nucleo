@@ -79,6 +79,64 @@ namespace Nucleo.World
             Glow(new Vector3(17.6f, tt + 0.5f, LabTableZ - 0.2f), 3f, 0.08f);
         }
 
+        // ------------------------------------------------------------------ the village at night (P2, P3)
+
+        static Material moonMat, smokeMat;
+
+        /// <summary>The moon of open-sky rooms (NucleoLight mode 6): disc in the biome's opening colour, halo in two
+        /// flat steps.</summary>
+        Material MoonMaterial()
+        {
+            if (moonMat == null) { moonMat = new Material(kit.opening); moonMat.SetFloat("_Mote", 6f); }
+            moonMat.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex(kit.biome != null ? kit.biome.opening : "c9d8ff").linear);
+            moonMat.SetFloat("_Intensity", 1f);
+            return moonMat;
+        }
+
+        /// <summary>Smoke wisps from the chimneys of the village's houses: each house model notes its chimney mouth
+        /// ("# chimney x y z", tools/art/kenney_town.py); a few puffs rise from it, drifting and fading.</summary>
+        void BuildChimneySmoke()
+        {
+            if (!Def.sky) return;
+            if (smokeMat == null)
+            {
+                smokeMat = new Material(kit.fog);
+                smokeMat.SetFloat("_Mote", 5f); smokeMat.SetFloat("_MoteSize", 0.9f); smokeMat.SetFloat("_Drift", 3.2f);
+            }
+            smokeMat.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("6a84b8").linear); smokeMat.SetFloat("_Intensity", 0.16f);
+            var mouths = new List<Vector3>();
+            for (int c = 0; c < transform.childCount; c++)
+            {
+                var root = transform.GetChild(c);
+                if (!root.name.StartsWith("house-") || root.childCount == 0 || !kit.models.TryGetValue(root.name, out var asset)) continue;
+                int at = asset.text.IndexOf("# chimney ", System.StringComparison.Ordinal);
+                if (at < 0) continue;
+                var parts = asset.text.Substring(at + 10, asset.text.IndexOf('\n', at) - at - 10).Split(' ');
+                var ci = System.Globalization.CultureInfo.InvariantCulture;
+                // the loader flips z (OBJ is right-handed)
+                var p = new Vector3(float.Parse(parts[0], ci), float.Parse(parts[1], ci), -float.Parse(parts[2], ci)) + root.GetChild(0).localPosition;
+                var local = transform.InverseTransformPoint(root.TransformPoint(p));
+                if (R01(c, 5, 71) < 0.75f) mouths.Add(local); // not every hearth is lit
+            }
+            if (mouths.Count == 0) return;
+            const int Puffs = 6;
+            var v = new Vector3[mouths.Count * Puffs * 4]; var uv = new Vector2[v.Length]; var cen = new List<Vector4>(v.Length); var tri = new int[mouths.Count * Puffs * 6];
+            for (int m = 0; m < mouths.Count; m++)
+                for (int k = 0; k < Puffs; k++)
+                {
+                    int i = m * Puffs + k;
+                    var c4 = new Vector4(mouths[m].x, mouths[m].y, mouths[m].z, (k + R01(m, k, 72) * 0.5f) / Puffs);
+                    for (int q = 0; q < 4; q++) { v[i * 4 + q] = mouths[m]; cen.Add(c4); }
+                    uv[i * 4] = new Vector2(0, 0); uv[i * 4 + 1] = new Vector2(1, 0); uv[i * 4 + 2] = new Vector2(0, 1); uv[i * 4 + 3] = new Vector2(1, 1);
+                    int b = i * 4;
+                    tri[i * 6] = b; tri[i * 6 + 1] = b + 1; tri[i * 6 + 2] = b + 2; tri[i * 6 + 3] = b + 1; tri[i * 6 + 4] = b + 3; tri[i * 6 + 5] = b + 2;
+                }
+            var mesh = new Mesh { name = "Smoke" };
+            mesh.vertices = v; mesh.uv = uv; mesh.SetUVs(1, cen); mesh.triangles = tri;
+            mesh.bounds = new Bounds(new Vector3(Grid.W / 2f, Grid.H, 8f), new Vector3(Grid.W + 20f, Grid.H * 2f + 10f, 20f));
+            Put("ChimneySmoke", mesh, smokeMat, default, false);
+        }
+
         // Material per group of a lab model: the biome's "lab.<group>", else dark wood.
         System.Func<string, Material> LabMap() => q => kit.mats.TryGetValue("lab." + q, out var m) ? m : M("lab.lab_wood");
 

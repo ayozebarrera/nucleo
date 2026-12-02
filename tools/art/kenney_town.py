@@ -69,23 +69,29 @@ class Mesh:
     """Triangles grouped by material, in OBJ space (right-handed, y up, the camera-facing side is +z)."""
     def __init__(self):
         self.groups = {}
+        self.notes = []
 
-    def add(self, src, atlas, rot=0.0, offset=(0, 0, 0), scale=(1, 1, 1)):
+    def add(self, src, atlas, rot=0.0, offset=(0, 0, 0), scale=(1, 1, 1), remap=None):
         v, vt, faces = src
+        added = []
         c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
         for f in faces:
             uvs = [vt[t] for _, t in f if t >= 0] or [(0.5, 0.5)]
             m = atlas.material(uvs)
+            if remap:
+                m = remap.get(m, m)
             pts = []
             for i, _ in f:
                 x, y, z = v[i]
                 x, y, z = x * scale[0], y * scale[1], z * scale[2]
                 pts.append((x * c + z * s + offset[0], y + offset[1], -x * s + z * c + offset[2]))
             self.groups.setdefault(m, []).append(pts)
+            added += pts
+        return added
 
     def write(self, path, name):
         out, verts = [f"# {name}: Kenney Fantasy Town Kit 2.0 (CC0, www.kenney.nl), regrouped by colour for Nucleo",
-                      f"o {name}"], []
+                      f"o {name}"] + self.notes, []
         body = []
         for m in sorted(self.groups):
             body.append(f"usemtl {m}")
@@ -99,6 +105,58 @@ class Mesh:
         open(path, "w").write("\n".join(out) + "\n")
 
 
+def opening(src, n=40):
+    """The hole of a window or door module (module space: the wall stands in the y-z plane). Faces facing +-x are
+    rasterised on an n x n grid; the empty cells connected to the middle column make the hole. (z0, z1, y0, y1, x)
+    or None."""
+    v, _, faces = src
+    xs = [p[0] for p in v]; ys = [p[1] for p in v]; zs = [p[2] for p in v]
+    z0, z1, y0, y1 = min(zs), max(zs), min(ys), max(ys)
+    cov = [[False] * n for _ in range(n)]
+    for f in faces:
+        pts = [v[i] for i, _ in f]
+        a, b, c = pts[0], pts[1], pts[2]
+        ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+        wx, wy, wz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+        nx, ny, nz = uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx
+        ln = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+        if abs(nx) / ln < 0.9:
+            continue
+        poly = [(p[2], p[1]) for p in pts]
+        for j in range(n):
+            py = y0 + (j + 0.5) / n * (y1 - y0)
+            for i in range(n):
+                pz = z0 + (i + 0.5) / n * (z1 - z0)
+                inside = False
+                for k in range(len(poly)):
+                    (az, ay), (bz, by) = poly[k], poly[(k + 1) % len(poly)]
+                    if (ay > py) != (by > py) and pz < (bz - az) * (py - ay) / (by - ay) + az:
+                        inside = not inside
+                if inside:
+                    cov[j][i] = True
+    # the hole: the box of every empty cell away from the module's rim (mullions and bars inside it stay in front)
+    seen = [(j, i) for j in range(2, n - 2) for i in range(2, n - 2) if not cov[j][i]]
+    if len(seen) < 6:
+        return None
+    js = [j for j, _ in seen]; is_ = [i for _, i in seen]
+    # just inside the wall's back face, so frames, mullions and shutters stay in front of the pane
+    return (z0 + min(is_) / n * (z1 - z0), z0 + (max(is_) + 1) / n * (z1 - z0),
+            y0 + min(js) / n * (y1 - y0), y0 + (max(js) + 1) / n * (y1 - y0), min(xs) + 0.02)
+
+
+def pane(m, src, group, rot, offset):
+    """Fills a module's hole with a two-sided flat pane of `group`."""
+    h = opening(src)
+    if h is None:
+        return
+    z0, z1, y0, y1, x = h
+    quad = [(x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1)]
+    c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    pts = [(px * c + pz * s + offset[0], py + offset[1], -px * s + pz * c + offset[2]) for px, py, pz in quad]
+    m.groups.setdefault(group, []).append(pts)
+    m.groups[group].append(list(reversed(pts)))
+
+
 def house(lib, atlas, width, floors, stone_ground, front, roof_high, chimney_at, seed):
     """A house `width` m wide, 2 m deep, `floors` storeys. `front` = list of front module names per floor (bottom first).
     Walls stand on the cell edges: the kit's wall module sits on the +x edge of its cell, so it is rotated per side."""
@@ -109,7 +167,13 @@ def house(lib, atlas, width, floors, stone_ground, front, roof_high, chimney_at,
         for i in range(width):
             cx = i - (width - 1) / 2.0
             # front (+z): rotate the +x edge onto +z
-            m.add(lib(front[f][i]), atlas, rot=-90, offset=(cx, f, depth / 2.0 - 0.5))
+            # the kit's windows and doors are holes: each gets a pane, lit or dark on its own; a door's is dark
+            mod = front[f][i]
+            m.add(lib(mod), atlas, rot=-90, offset=(cx, f, depth / 2.0 - 0.5))
+            if "window" in mod or "door" in mod:
+                lit = "window" in mod and (seed * 7 + f * 13 + i * 5) % 9 < 5
+                pane(m, lib(mod), "town_glow" if lit else ("town_glass" if "window" in mod else "town_dark"), -90,
+                     (cx, f, depth / 2.0 - 0.5))
             # back (-z)
             m.add(lib(mat), atlas, rot=90, offset=(cx, f, -depth / 2.0 + 0.5))
         for j in range(depth):
@@ -123,7 +187,33 @@ def house(lib, atlas, width, floors, stone_ground, front, roof_high, chimney_at,
         m.add(lib(piece), atlas, rot=-90, offset=(cx, floors, 0.5))
         m.add(lib(piece), atlas, rot=90, offset=(cx, floors, -0.5))
     if chimney_at is not None:
-        m.add(lib("chimney"), atlas, rot=0, offset=(chimney_at - (width - 1) / 2.0 - 0.3, floors + (0.6 if roof_high else 0.25), -0.3))
+        pts = m.add(lib("chimney"), atlas, rot=0, offset=(chimney_at - (width - 1) / 2.0 - 0.3, floors + (0.6 if roof_high else 0.25), -0.3))
+        top = max(p[1] for p in pts)
+        xs = [p[0] for p in pts if p[1] > top - 0.05]
+        zs = [p[2] for p in pts if p[1] > top - 0.05]
+        # read by the game (PrologueSets.cs) to start a smoke wisp at the chimney's mouth
+        m.notes.append("# chimney %.3f %.3f %.3f" % (sum(xs) / len(xs), top, sum(zs) / len(zs)))
+    return m
+
+
+def church(lib, atlas):
+    """The village church, seen far off: a nave (stone, two floors, steep roof) and a tower of five storeys at its
+    left end, crowned by a pointed roof."""
+    m = Mesh()
+    nave = house(lib, atlas, 4, 2, True, [["wall", "wall-window-round", "wall-door", "wall-window-round"],
+                                             ["wall", "wall-window-round", "wall", "wall-window-round"]], True, None, 0)
+    for g, faces in nave.groups.items():
+        m.groups.setdefault(g, []).extend([[(x + 0.5, y, z) for x, y, z in f] for f in faces])
+    tx = -2.0
+    for f in range(5):
+        mod = "wall-window-round" if f in (2, 4) else "wall"
+        m.add(lib(mod), atlas, rot=-90, offset=(tx, f, 0.0))
+        if mod != "wall":
+            pane(m, lib(mod), "town_glow" if f == 2 else "town_glass", -90, (tx, f, 0.0))
+        m.add(lib("wall"), atlas, rot=90, offset=(tx, f, 0.0))
+        m.add(lib("wall"), atlas, rot=0, offset=(tx, f, 0.0))
+        m.add(lib("wall"), atlas, rot=180, offset=(tx, f, 0.0))
+    m.add(lib("roof-high-point"), atlas, rot=0, offset=(tx, 5, 0.0), scale=(1.15, 1.8, 1.15))
     return m
 
 
@@ -154,8 +244,9 @@ def main():
         ("house-e", 2, 1, False, [[D, W]], True, 1),
         ("house-f", 4, 2, False, [[W, D, "wall-wood", "wall-wood-window-small"], [R, "wall-wood", W, "wall-wood-window-glass"]], False, None),
     ]
-    for name, w, f, stone, front, high, chim in specs:
-        house(lib, atlas, w, f, stone, front, high, chim, 0).write(os.path.join(out, name + ".obj.txt"), name)
+    for k, (name, w, f, stone, front, high, chim) in enumerate(specs):
+        house(lib, atlas, w, f, stone, front, high, chim, k + 1).write(os.path.join(out, name + ".obj.txt"), name)
+    church(lib, atlas).write(os.path.join(out, "church.obj.txt"), "church")
     print(f"written {len(PROPS) + len(specs)} models to {out}")
 
 
