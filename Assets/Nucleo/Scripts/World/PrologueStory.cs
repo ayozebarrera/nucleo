@@ -48,7 +48,7 @@ namespace Nucleo.World
         readonly List<Transform> links = new(); Vector3 chainA, chainB, chainEnd, chainLying; float chainDropT = -1f;
         readonly List<Transform> stones = new(); readonly List<Material> stoneMats = new();
         float rollT = -1f; Vector3 rollFrom, rollTo; bool stonesSync; float glow, glowWant;
-        Transform moon; Vector3 moonHome; Renderer moonShaft;
+        Transform moon; Vector3 moonHome; Renderer moonShaft; GameObject moonBeam;
 
         /// <summary>Starts the scene. <paramref name="skipAtOnce"/>: skip it from the first frame (-nucleoStorySkip).</summary>
         public void Init(ZoneGame g, StoryScript s, PrologueConfig c, bool skipAtOnce)
@@ -129,6 +129,7 @@ namespace Nucleo.World
             if (!string.IsNullOrEmpty(id) && id != loadedRoom) LoadRoom(id);
             game.StoryLight(s.light);
             if (moon != null) moon.gameObject.SetActive(s.light != "atardecer");
+            if (moonBeam != null) moonBeam.SetActive(s.light == "noche");
             if (moonShaft != null)
             {
                 var m = moonShaft.sharedMaterial;
@@ -146,7 +147,7 @@ namespace Nucleo.World
             Debug.Log($"[Recorrido] sala {id} t={t:F2}");
             friend = null; friendT = null; friendLantern = null; groundLantern = null; friendTarget = float.NaN;
             links.Clear(); stones.Clear(); stoneMats.Clear(); chainDropT = -1f; rollT = -1f; stonesSync = false;
-            guards.Clear(); bars = null; moon = null; moonShaft = null;
+            guards.Clear(); bars = null; moon = null; moonShaft = null; moonBeam = null;
             foreach (var e in room.Entities)
             {
                 if (e is GuardEntity g) guards.Add(g);
@@ -214,6 +215,7 @@ namespace Nucleo.World
                         case "situp": giant.Rest(); giant.SceneCurl = c.value > 0f ? c.value : 0.45f; break;
                         case "wake": giant.Wake(); giant.SceneCurl = -1f; break;
                         case "glow": glowWant = c.value; break;
+                        case "bow": giant.SceneCurl = c.value > 0f ? c.value : -1f; break;
                         case "jump": drive.jump = true; break;
                     }
                     break;
@@ -250,6 +252,7 @@ namespace Nucleo.World
                     }
                     break;
                 case "moon":
+                    if (c.what == "beam") { MoonBeam(c.x); break; }
                     if (moon != null) moon.localPosition = moonHome + new Vector3(c.x, -Mathf.Abs(c.x) * 0.3f, 0f);
                     break;
                 case "sound":
@@ -304,6 +307,48 @@ namespace Nucleo.World
             friendLantern = Lantern(friendT, 1f);
             friendLantern.SetActive(false);
             friendTarget = float.NaN; friendSit = false;
+        }
+
+        /// <summary>A cold moonbeam falling slantwise from the cell's high window onto x (the chained giant), with dust
+        /// turning in it (NucleoLight mode 0 shaft, mode 1 motes). Shown in the night shots only.</summary>
+        void MoonBeam(float x)
+        {
+            if (moonBeam != null) { moonBeam.SetActive(true); return; }
+            const float Len = 4.8f, W = 1.0f, Tilt = 18f;
+            float dx = Len * Mathf.Sin(Tilt * Mathf.Deg2Rad), dy = Len * Mathf.Cos(Tilt * Mathf.Deg2Rad);
+            var top = new Vector3(x + dx, FloorTop(x) + dy, -0.35f);
+            moonBeam = new GameObject("StoryMoonBeam");
+            moonBeam.transform.SetParent(room.transform, false);
+            moonBeam.transform.localPosition = top;
+            var shaftMat = new Material(room.Kit.shaft);
+            shaftMat.SetColor("_Color", NucleoPalette.Hex("9fb4e8").linear); shaftMat.SetFloat("_Intensity", 0.13f); shaftMat.SetFloat("_Mote", 0f);
+            var sm = new Mesh { name = "MoonBeam" };
+            sm.vertices = new[] { new Vector3(-W / 2, 0, 0), new Vector3(W / 2, 0, 0), new Vector3(-W * 0.85f, -Len, 0), new Vector3(W * 0.85f, -Len, 0) };
+            sm.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+            sm.triangles = new[] { 0, 1, 2, 1, 3, 2 }; sm.RecalculateBounds();
+            var shaft = new GameObject("Shaft"); shaft.transform.SetParent(moonBeam.transform, false);
+            shaft.transform.localRotation = Quaternion.Euler(0f, 0f, -Tilt);
+            Part(shaft.transform, sm, shaftMat, Vector3.zero);
+            // dust: camera-facing motes (centre in uv1.xyz, seed in uv1.w) scattered inside the beam
+            const int N = 46;
+            var v = new Vector3[N * 4]; var uv = new Vector2[N * 4]; var cen = new List<Vector4>(N * 4); var tri = new int[N * 6];
+            static float H(int i, int k) { float f = Mathf.Sin(i * 127.1f + k * 311.7f) * 43758.5453f; return f - Mathf.Floor(f); }
+            for (int i = 0; i < N; i++)
+            {
+                float t = 0.12f + 0.85f * H(i, 1), half = W * (0.5f + 0.35f * t) * 0.8f;
+                var p = new Vector4(-dx * t + (H(i, 2) - 0.5f) * 2f * half, -dy * t, (H(i, 3) - 0.5f) * 0.5f, H(i, 4));
+                for (int k = 0; k < 4; k++) { v[i * 4 + k] = p; cen.Add(p); }
+                uv[i * 4] = new Vector2(0, 0); uv[i * 4 + 1] = new Vector2(1, 0); uv[i * 4 + 2] = new Vector2(0, 1); uv[i * 4 + 3] = new Vector2(1, 1);
+                int b = i * 4;
+                tri[i * 6] = b; tri[i * 6 + 1] = b + 1; tri[i * 6 + 2] = b + 2; tri[i * 6 + 3] = b + 1; tri[i * 6 + 4] = b + 3; tri[i * 6 + 5] = b + 2;
+            }
+            var dm = new Mesh { name = "MoonDust" };
+            dm.vertices = v; dm.uv = uv; dm.SetUVs(1, cen); dm.triangles = tri;
+            dm.bounds = new Bounds(new Vector3(-dx / 2f, -dy / 2f, 0f), new Vector3(dx + 4f, dy + 4f, 4f));
+            var dustMat = new Material(room.Kit.shaft);
+            dustMat.SetColor("_Color", NucleoPalette.Hex("c8d6f0").linear); dustMat.SetFloat("_Intensity", 0.9f);
+            dustMat.SetFloat("_Mote", 1f); dustMat.SetFloat("_MoteSize", 0.05f); dustMat.SetFloat("_Drift", 0.35f);
+            Part(moonBeam.transform, dm, dustMat, Vector3.zero);
         }
 
         // A small brass lantern with a warm flame and halo (no model: a few parts, by code).
