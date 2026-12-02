@@ -42,7 +42,7 @@ namespace Nucleo.World
         };
 
         /// <summary>Draws the overlay.</summary>
-        public void Draw(ZoneDef zone, GameState state, string currentRoom, Vector2 giantLocal)
+        public void Draw(ZoneDef zone, GameState state, string currentRoom, Vector2 giantLocal, bool secrets = false)
         {
             big ??= new GUIStyle(GUI.skin.label) { fontSize = 26, alignment = TextAnchor.MiddleCenter };
             small ??= new GUIStyle(GUI.skin.label) { fontSize = 17 };
@@ -60,10 +60,10 @@ namespace Nucleo.World
             GUI.color = new Color(1, 1, 1, 0.5f);
             GUI.Label(new Rect(0, Screen.height - 44, Screen.width, 30), "Q / E cambiar   ·   M / Tab cerrar", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
             GUI.color = Color.white;
-            if (Page == 0) DrawMap(zone, state, currentRoom, giantLocal); else DrawProgress(state);
+            if (Page == 0) DrawMap(zone, state, currentRoom, giantLocal, secrets); else DrawProgress(state);
         }
 
-        void DrawMap(ZoneDef zone, GameState state, string currentRoom, Vector2 giantLocal)
+        void DrawMap(ZoneDef zone, GameState state, string currentRoom, Vector2 giantLocal, bool secrets)
         {
             var byId = new Dictionary<string, RoomDef>();
             foreach (var r in zone.rooms) byId[r.id] = r;
@@ -138,6 +138,10 @@ namespace Nucleo.World
                     var c = Cell(RoomGrid.Bounds(cells)).center;
                     Diamond(c, 6f, NucleoPalette.Hex("f5b45c"));
                 }
+                // Veta Eco hondo: altars not yet taken show as small amber points.
+                if (secrets)
+                    foreach (var cells in grid.Groups('K'))
+                        if (!state.Flag($"{r.id}:K:{cells[0].x},{cells[0].y}")) Diamond(Cell(RoomGrid.Bounds(cells)).center, 4f, NucleoPalette.Hex("f2d27a"));
                 // Boss still there.
                 if (r.boss && !state.Flag(r.id + ":boss"))
                     foreach (var cells in grid.Groups('B')) Diamond(Cell(RoomGrid.Bounds(cells)).center, 8f, NucleoPalette.Hex("d055c9"));

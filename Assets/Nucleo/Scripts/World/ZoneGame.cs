@@ -240,7 +240,12 @@ namespace Nucleo.World
             giant.VineQuery = b => room != null && room.TouchesVine(b);
             giant.Landed += (speed, heavy) =>
             {
-                if (heavy) { Shake(0.12f + 0.01f * speed); Fx.Play("heavy-landing", giant.transform.position); Sfx("land_heavy", giant.transform.position); }
+                if (heavy)
+                {
+                    Shake(0.12f + 0.01f * speed); Fx.Play("heavy-landing", giant.transform.position); Sfx("land_heavy", giant.transform.position);
+                    float shock = loadout?.Modifiers().landingShockRadius ?? 0f; // veta: Peso de piedra
+                    if (shock > 0f) foreach (var e in room.Entities) if (e.gameObject.activeInHierarchy) e.OnPurify(this, giant.transform.position, shock, 0.2f);
+                }
                 else { if (speed > 7f) Fx.Play("dust-poof", giant.transform.position, 0.5f); Sfx("land", giant.transform.position, Mathf.Clamp01(0.4f + speed / 14f)); }
             };
             giant.PunchConnected += p => { Shake(0.1f); Sfx("punch_hit", p); Fx.Play("punch-hit", p, 1f, giant.Motor.Facing < 0, -1.2f); Fx.Play("hit-spark", p, 1f, false, -1.25f); };
@@ -406,6 +411,11 @@ namespace Nucleo.World
             room.Build(def, kit, state);
             state.Visit(def.id);
             RoomAudio(def);
+            var hints = loadout?.Modifiers().secretHintRadius ?? 0f;
+            if (hints > 0f)
+                foreach (var e in room.Entities)
+                    if (e is AltarEntity && !state.Flag(e.Id) && e.gameObject.activeSelf)
+                        room.AddFireflyCluster(new Vector3(e.Cells.center.x, e.Cells.center.y + 1.5f, 0f), Mathf.RoundToInt(hints * 3f), 2.2f);
             roomTitleT = 2.5f;
             Debug.Log($"[Zone] room {def.id} keys={string.Join(",", state.keys)} t={Time.time - t0:F2}");
 
@@ -615,10 +625,17 @@ namespace Nucleo.World
         float lastHurt = -99f, stillSince, regenAcc;
 
         // Vetas that act over time: slow regeneration while standing still.
+        float auraT;
         void VetaTick()
         {
             if (loadout == null) return;
             var mods = loadout.Modifiers();
+            if (mods.corruptionAuraRadius > 0f && (auraT -= Time.deltaTime) <= 0f) // veta: Brasa, small crusts only
+            {
+                auraT = vetaCatalog.rules.auraInterval;
+                foreach (var e in room.Entities)
+                    if (e is CrustEntity && e.Kind == 'c' && e.gameObject.activeInHierarchy) e.OnPurify(this, giant.BodyBounds.center, mods.corruptionAuraRadius, 0.2f);
+            }
             if (mods.regenPerSecond <= 0f) return;
             bool still = giant.Motor.Grounded && giant.Motor.Velocity.sqrMagnitude < 0.01f && giant.Motor.Action == GiantAction.Free;
             if (!still) { stillSince = Time.time; regenAcc = 0f; return; }
@@ -888,7 +905,7 @@ namespace Nucleo.World
                 GUI.matrix = m; GUI.color = Color.white;
             }
             if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, room.Def.name);
-            if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position));
+            if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets);
             if (talking != null)
             {
                 float w = Screen.width * 0.6f, h = 150f, x = (Screen.width - w) / 2f, y = Screen.height - h - 40f;

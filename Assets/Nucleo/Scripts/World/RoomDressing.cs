@@ -226,20 +226,21 @@ namespace Nucleo.World
 
             // near: dark shapes well in front, below the floor line so they never hide the giant.
             var nb = Slot("near.big"); var np = Slot("near.plants"); var ns = Slot("near.stones");
-            void Near(BiomeSlot s, int count, int salt, float zMin, float zMax)
+            void Near(BiomeSlot s, int count, int salt, float zMin, float zMax, float sink)
             {
                 for (int k = 0; k < count; k++)
                 {
                     float x = Grid.W * (k + 0.2f + 0.6f * H01(k, 4, salt)) / Mathf.Max(1, count);
                     float ground = GroundAt(x), h = Size(s, H01(k, 7, salt));
                     // only the top of it rises above the floor line, so it never hides the giant
-                    PutModelMapped(Pick(s, k), new Vector3(x, ground - h * (0.7f + 0.15f * H01(k, 5, salt)), -Mathf.Lerp(zMin, zMax, H01(k, 6, salt))),
+                    PutModelMapped(Pick(s, k), new Vector3(x, ground - h * (sink + 0.1f * H01(k, 5, salt)), -Mathf.Lerp(zMin, zMax, H01(k, 6, salt))),
                         h, k * 47f + salt, MapFor(s));
                 }
             }
-            Near(np, Mathf.RoundToInt(np.density * Mathf.Max(3, Grid.W / 9)), 50, 5f, 6.5f);
-            Near(nb, Mathf.RoundToInt(nb.density * Mathf.Max(1, Grid.W / 16)), 51, 4f, 5.5f);
-            Near(ns, Mathf.RoundToInt(ns.density * Mathf.Max(1, Grid.W / 14)), 52, 4.5f, 6f);
+            // leaves may rise a little over the floor line; caps and stones stay below it (the floor must read)
+            Near(np, Mathf.RoundToInt(np.density * Mathf.Max(3, Grid.W / 9)), 50, 5f, 6.5f, 0.75f);
+            Near(nb, Mathf.RoundToInt(nb.density * Mathf.Max(1, Grid.W / 16)), 51, 4f, 5.5f, 0.85f);
+            Near(ns, Mathf.RoundToInt(ns.density * Mathf.Max(1, Grid.W / 14)), 52, 4.5f, 6f, 1.0f);
         }
 
         /// <summary>Places a third-party model (cached parse) standing on <paramref name="local"/>, scaled to
@@ -303,6 +304,21 @@ namespace Nucleo.World
                     if (IsRock(Grid.At(x, y + 1)) && !IsRock(Grid.At(x, y)) && !IsRock(Grid.At(x, y - 1)) && !IsRock(Grid.At(x, y - 2)))
                     { if (ProcMesh.Hash(x, y, 5, seed) > 1f - 0.45f * dd) sources.Add(new Vector2(x + 0.5f, y + 0.9f)); break; }
             drips.Init(sources, kit.drip, seed);
+        }
+
+        /// <summary>A small swarm of fireflies around <paramref name="local"/> (room space), e.g. over a hidden altar.</summary>
+        public void AddFireflyCluster(Vector3 local, int n, float spread)
+        {
+            var m = MoteMesh(n, 91, 0f, 1f);
+            var v = m.vertices; var c = new List<Vector4>(); m.GetUVs(1, c);
+            for (int i = 0; i < v.Length; i++)
+            {
+                int k = i / 4;
+                var p = local + new Vector3(ProcMesh.Hash(k, 1, 92, seed) * spread, ProcMesh.Hash(k, 2, 92, seed) * spread * 0.6f, ProcMesh.Hash(k, 3, 92, seed));
+                v[i] = p; c[i] = new Vector4(p.x, p.y, p.z, c[i].w);
+            }
+            m.vertices = v; m.SetUVs(1, c);
+            Put("Swarm", m, kit.mote, default, false);
         }
 
         // Camera-facing motes: four corners share a centre (uv1.xyz) and a seed (uv1.w) for the light shader.
