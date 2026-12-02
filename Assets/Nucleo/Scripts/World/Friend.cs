@@ -31,6 +31,13 @@ namespace Nucleo.World
         public bool Talking;
         /// <summary>Index of the line being said (a new line starts a gesture).</summary>
         public int TalkLine = -1;
+        /// <summary>Walking speed (m/s, for the gait; the owner moves the transform) and direction (+1 right, -1 left).
+        /// Used in the prologue, where he walks ahead of the giant (Prologue.cs).</summary>
+        public float WalkSpeed, WalkDir = 1f;
+        /// <summary>Crouched (working at the giant's shackles); only without a camp.</summary>
+        public bool Crouch;
+        bool hasCamp = true;
+        float walkPhase, walkK;
 
         sealed class Limb { public Transform upper, lower; public float side; }
 
@@ -53,8 +60,13 @@ namespace Nucleo.World
         /// <summary>Builds the friend and his camp. <paramref name="template"/> is any toon material (its shader and settings are
         /// cloned and recoloured from the palette); <paramref name="glow"/> is an additive light material for the fire's halo
         /// (may be null).</summary>
-        public void Build(Material template, Material glow)
+        public void Build(Material template, Material glow) => Build(template, glow, true);
+
+        /// <summary>Builds the friend, with his camp or without it (the prologue: he is on the move, standing).</summary>
+        public void Build(Material template, Material glow, bool camp)
         {
+            hasCamp = camp;
+            if (!camp) { sitting = false; sitK = 0f; }
             // Palette ramps (shadow, mid, light, high), all from NucleoPalette.
             var coat = Toon(template, "3a2921", "5a3d2b", "7f5738", "d97a3e");
             var coatDark = Toon(template, "1c1924", "3a2921", "5a3d2b", "7f5738");
@@ -77,7 +89,7 @@ namespace Nucleo.World
             var lamp = Toon(template, "f5b45c", "f2d27a", "fffbe3", "fffbe3", "f5b45c", 1.0f);
             foreach (var m in new[] { fireOut, fireIn, lamp, jar }) m.SetFloat("_CorruptImmune", 1f);
 
-            BuildCamp(wood, woodLight, stone, blanket, blanketStripe, fireOut, fireIn, lamp, jar, leather, brass, glow);
+            if (camp) BuildCamp(wood, woodLight, stone, blanket, blanketStripe, fireOut, fireIn, lamp, jar, leather, brass, glow);
 
             body = Pivot("Body", transform, Vector3.zero);
             hips = Pivot("Hips", body, new Vector3(0, HipY, 0));
@@ -241,12 +253,17 @@ namespace Nucleo.World
             float dx = LookAt.x - me.x, dist = Mathf.Abs(dx);
 
             // Sit by the fire while the giant is away, stand when it comes close or talks to him.
-            if (Talking || dist < StandNear) sitting = false;
+            if (!hasCamp) sitting = Crouch && !Talking && WalkSpeed < 0.05f;
+            else if (Talking || dist < StandNear) sitting = false;
             else if (dist > SitFar) sitting = true;
+            walkK = Mathf.MoveTowards(walkK, WalkSpeed > 0.05f ? 1f : 0f, dt * 5f);
+            walkPhase += dt * WalkSpeed * 2.4f * Mathf.PI / 1.0f;
             sitK = Mathf.MoveTowards(sitK, sitting ? 1f : 0f, dt / SitBlendTime);
 
             // Facing: towards the giant when standing (with a dead zone), towards the fire when seated.
-            if (!sitting && sitK < 0.5f) { if (Mathf.Abs(dx) > 0.35f) facing = Mathf.Sign(dx); }
+            if (WalkSpeed > 0.05f) facing = WalkDir >= 0f ? 1f : -1f;
+            else if (!hasCamp) { if (Mathf.Abs(dx) > 0.35f) facing = Mathf.Sign(dx); }
+            else if (!sitting && sitK < 0.5f) { if (Mathf.Abs(dx) > 0.35f) facing = Mathf.Sign(dx); }
             else if (sitK > 0.5f) facing = -1f;
             yaw = Mathf.MoveTowardsAngle(yaw, YawFor(facing), dt * 240f);
 
@@ -309,6 +326,15 @@ namespace Nucleo.World
             hips.localRotation = Quaternion.Euler(Mathf.Lerp(hipRoll, 0f, k), 0, 0);
             spine.localRotation = Quaternion.Euler(Mathf.Lerp(-hipRoll * 0.6f, 0f, k), 0, lean);
             spine.localScale = new Vector3(1f, 1f + 0.012f * breath, 1f + 0.015f * breath);
+            // --- Walking (prologue): legs swing from the hip, the knee bends on the swing, arms counter-swing ---
+            float sw = Mathf.Sin(walkPhase), w = Smooth(walkK);
+            float wThighA = 26f * sw, wThighB = -26f * sw;
+            float wKneeA = -8f - 46f * Mathf.Max(0f, Mathf.Sin(walkPhase - 0.9f)), wKneeB = -8f - 46f * Mathf.Max(0f, -Mathf.Sin(walkPhase - 0.9f));
+            thighA = Mathf.Lerp(thighA, wThighA, w); thighB = Mathf.Lerp(thighB, wThighB, w);
+            kneeA = Mathf.Lerp(kneeA, wKneeA, w); kneeB = Mathf.Lerp(kneeB, wKneeB, w);
+            hips.localPosition += new Vector3(0f, -0.03f * w * Mathf.Abs(Mathf.Cos(walkPhase)), 0f);
+            armUpA = Mathf.Lerp(armUpA, -22f * sw, w); armUpB = Mathf.Lerp(armUpB, 22f * sw, w);
+            elbowA = Mathf.Lerp(elbowA, 24f, w); elbowB = Mathf.Lerp(elbowB, 24f, w);
             SetLimb(legA, Mathf.Lerp(thighA, cThighA, k), Mathf.Lerp(kneeA, cKneeA, k), 2f);
             SetLimb(legB, Mathf.Lerp(thighB, cThighB, k), Mathf.Lerp(kneeB, cKneeB, k), 2f);
 

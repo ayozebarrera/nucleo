@@ -66,6 +66,9 @@ namespace Nucleo.World
         }
         static bool IsSolidish(char c) => c == '#' || c == 'c' || c == 'D' || c == 'F' || c == 'k' || c == 'w' || c == 'M' || c == 'L' || c == 'n';
 
+        /// <summary>The zone's shared materials and models.</summary>
+        public RoomKit Kit => kit;
+
         /// <summary>Builds the room under this object.</summary>
         public void Build(RoomDef def, RoomKit k, GameState state)
         {
@@ -239,7 +242,7 @@ namespace Nucleo.World
                 float rad = Mathf.Max(r.width, r.height) * 0.5f + extra;
                 if (rad > bestCorrupt) { bestCorrupt = rad; CorruptCenter = new Vector3(r.center.x, r.center.y, 0.5f); CorruptRadius = rad; }
             }
-            foreach (char ch in "cDFkwMKNSXBAmLn")
+            foreach (char ch in "cDFkwMKNSXBAmLngCR")
                 foreach (var cells in g.Groups(ch))
                 {
                     var r = RoomGrid.Bounds(cells);
@@ -264,6 +267,9 @@ namespace Nucleo.World
                         'm' => go.AddComponent<MushroomEntity>(),
                         'L' => go.AddComponent<AncientDoorEntity>(),
                         'n' => go.AddComponent<CrustEntity>(),
+                        'g' => go.AddComponent<GuardEntity>(),
+                        'C' => go.AddComponent<CartEntity>(),
+                        'R' => go.AddComponent<CellBarsEntity>(),
                         _ => go.AddComponent<BossSpawnEntity>(),
                     };
                     e.Init(this, kit, id, ch, r, state);

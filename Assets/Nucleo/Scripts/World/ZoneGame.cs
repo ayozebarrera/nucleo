@@ -35,6 +35,14 @@ namespace Nucleo.World
         [SerializeField] TextAsset abilitiesData;
         // The playable prologue, El Pueblo (Assets/Nucleo/Data/prologo.json; rooms in tools/design/salas_pueblo.py).
         [SerializeField] TextAsset prologueData;
+        // The village guards: Quaternius' Knight (CC0), rigged, with its clips (Idle, Walking...).
+        [SerializeField] GameObject guardModel;
+        [SerializeField] AnimationClip[] guardClips;
+
+        /// <summary>The guard model (rigged) and its animation clips.</summary>
+        public GameObject GuardModel => guardModel;
+        /// <summary>The guard's clips.</summary>
+        public AnimationClip[] GuardClips => guardClips;
         PrologueConfig prologue = new();
 
         /// <summary>Tuning and lines of the prologue.</summary>
@@ -93,6 +101,8 @@ namespace Nucleo.World
         ZoneDef zone;
         GameState state;
         Light sun;
+        // The door the current room was entered by (null: its start cell or a save point); a caught giant restarts there.
+        string enteredBy;
         RoomKit kit;
         RoomView room;
         GiantController giant;
@@ -521,6 +531,7 @@ namespace Nucleo.World
         void LoadRoom(string id, string door, Vector2? feet)
         {
             var def = FindRoom(id) ?? zone.rooms[0];
+            enteredBy = door;
             // Off at once (Destroy waits for the end of the frame): the old room's colliders must not catch anything of the new one.
             if (room != null) { room.gameObject.SetActive(false); Destroy(room.gameObject); }
             bossGates.Clear();
@@ -617,6 +628,10 @@ namespace Nucleo.World
                     guardian = golem;
                 }
             }
+            // The prologue's scripted scenes (the cell, the streets, the edge of the crack).
+            sceneLock = false;
+            if (!string.IsNullOrEmpty(def.scene)) room.gameObject.AddComponent<PrologueScene>().Init(this, room, def.scene, prologue);
+            else giant.InputLocked = talking != null;
             camPos = CameraTarget(); camVel = Vector3.zero;
             rig.Position = camPos;
             Save();
@@ -812,13 +827,24 @@ namespace Nucleo.World
             var i = giant.LastInput;
             var kb = Keyboard.current;
             bool enter = kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame);
-            if (talkInputBlock > 0f || !(i.interactPressed || i.jumpPressed || i.punchPressed || enter)) return;
+            // unattended runs: a scripted line stays 1.2 s once typed, then the next one comes
+            bool auto = false;
+            if (Unattended && string.IsNullOrEmpty(talking.id)) { if (!typing) talkAutoT += Time.deltaTime; auto = talkAutoT > 1.2f; }
+            if (talkInputBlock > 0f || !(i.interactPressed || i.jumpPressed || i.punchPressed || enter || auto)) return;
+            talkAutoT = 0f;
             talkInputBlock = 0.25f;
             if (typing) { talkChars = line.Length; return; } // first press completes the line
             talkLine++; talkChars = 0f;
             if (talkLine < talking.lines.Length) { SpeakLine(); return; }
-            var said = talking; talking = null; giant.InputLocked = false;
+            var said = talking; talking = null; giant.InputLocked = sceneLock;
             Debug.Log($"[Zone] talk end t={Time.time - t0:F2}");
+            if (string.IsNullOrEmpty(said.id))
+            {
+                // a scripted line of the prologue: nothing to record, the scene goes on
+                interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
+                var done = talkDone; talkDone = null; done?.Invoke();
+                return;
+            }
             // The press that closed the last line is spent here; a short cooldown keeps it from reopening the talk.
             interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
             if (DialogueDef.Said(said, state))
@@ -1055,7 +1081,7 @@ namespace Nucleo.World
         /// Marks something the giant can interact with: a small crystal over it and, at the bottom centre, "Pulsa E para
         /// <paramref name="verb"/>" (the pad button when the pad was used last). Call every frame while it applies.
         /// </summary>
-        public void Prompt(Vector3 world, string verb) { promptAt = world; promptT = 0.15f; promptVerb = verb; }
+        public void Prompt(Vector3 world, string verb) { promptAt = world; promptT = 0.15f; promptVerb = verb; promptKey = null; }
 
         /// <summary>Sends a purification wave through the room's corruption from <paramref name="point"/> (a healed root,
         /// a broken node), reaching <paramref name="radius"/> metres.</summary>
@@ -1067,6 +1093,82 @@ namespace Nucleo.World
 
         /// <summary>A small confirmation in the bottom-left corner ("Guardado") that fades after a moment.</summary>
         public void Toast(string text) { toast = text; toastT = ToastSeconds; }
+
+        // ------------------------------------------------------------------ prologue hooks (Prologue.cs)
+        /// <summary>The giant (the prologue's scenes chain it, lock it, read where it is).</summary>
+        public GiantController Giant => giant;
+        /// <summary>True while the title screen is up (scenes wait).</summary>
+        public bool TitleOpen => title.Open;
+        /// <summary>True while the game is paused or a screen is over it.</summary>
+        public bool Busy => paused || showMap || vetaScreen.Open || abilityPanel.Open || title.Open;
+        /// <summary>The room being played.</summary>
+        public RoomView Room => room;
+        /// <summary>The saved progress.</summary>
+        public GameState State => state;
+        /// <summary>True for unattended runs (pilots, captures): scripted lines advance by themselves.</summary>
+        public static bool Unattended => Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour");
+        // A scene holding the giant (chained in the cell, a cut): kept across the pause.
+        bool sceneLock;
+        /// <summary>Locks or frees the giant for a scripted moment.</summary>
+        public void SceneLock(bool on) { sceneLock = on; giant.InputLocked = on || talking != null; }
+        /// <summary>A toon material from four palette colours (shadow, mid, light, high).</summary>
+        public Material MakeToon(string shadow, string mid, string light, string high, float moss = 0f) => Toon(shadow, mid, light, high, moss);
+
+        Action talkDone; float talkAutoT;
+        /// <summary>The friend says <paramref name="lines"/> (his voice, the dialogue box); <paramref name="done"/> runs
+        /// after the last one. Not recorded as a dialogue entry.</summary>
+        public bool ScriptedTalk(string[] lines, Action done)
+        {
+            if (lines == null || lines.Length == 0) { done?.Invoke(); return true; }
+            if (talking != null) return false;
+            talking = new DialogueEntry { id = "", lines = lines }; talkLine = 0; talkInputBlock = 0.35f; talkChars = 0f; talkAutoT = 0f;
+            talkDone = done;
+            SpeakLine();
+            giant.InputLocked = true;
+            Debug.Log($"[Zone] scripted talk t={Time.time - t0:F2} lines={lines.Length}");
+            return true;
+        }
+
+        /// <summary>A prompt for a key other than interact ("Pulsa Espacio para saltar").</summary>
+        public void PromptKey(Vector3 world, string key, string verb) { Prompt(world, verb); promptKey = key; }
+        string promptKey;
+
+        bool caught;
+        /// <summary>A guard saw the giant: a beat in the light, the line, a fade, and the room again from where he came in
+        /// (no damage; design/concepto.md, prologue: sigilo sencillo).</summary>
+        public void CatchPlayer(string line)
+        {
+            if (caught) return;
+            caught = true;
+            StartCoroutine(Caught(line));
+        }
+
+        IEnumerator Caught(string line)
+        {
+            Debug.Log($"[Zone] caught room={room.Def.id} x={giant.transform.position.x:F1} t={Time.time - t0:F2}");
+            giant.InputLocked = true; giant.Motor.Velocity = Vector2.zero;
+            if (!string.IsNullOrEmpty(line)) Say(line, prologue.caughtHoldSeconds + prologue.caughtFadeSeconds * 2f);
+            Shake(0.06f);
+            for (float t = 0; t < prologue.caughtHoldSeconds; t += Time.deltaTime) yield return null;
+            for (float t = 0; t < prologue.caughtFadeSeconds; t += Time.deltaTime) { fade = t / prologue.caughtFadeSeconds; yield return null; }
+            fade = 1f;
+            LoadRoom(room.Def.id, enteredBy, null);
+            for (float t = 0; t < prologue.caughtFadeSeconds; t += Time.deltaTime) { fade = 1f - t / prologue.caughtFadeSeconds; yield return null; }
+            fade = 0f;
+            giant.InputLocked = sceneLock || talking != null;
+            caught = false;
+        }
+
+        /// <summary>Fades to black, runs <paramref name="mid"/> (the friend sets up his camp), fades back.</summary>
+        public void FadeSwap(Action mid, float seconds = 0.5f) => StartCoroutine(FadeSwapRoutine(mid, seconds));
+        IEnumerator FadeSwapRoutine(Action mid, float seconds)
+        {
+            for (float t = 0; t < seconds; t += Time.deltaTime) { fade = t / seconds; yield return null; }
+            fade = 1f; mid?.Invoke();
+            for (float t = 0; t < 0.15f; t += Time.deltaTime) yield return null;
+            for (float t = 0; t < seconds; t += Time.deltaTime) { fade = 1f - t / seconds; yield return null; }
+            fade = 0f;
+        }
 
         /// <summary>The name of the interact button for prompts: E, or Y when the last input came from a gamepad.</summary>
         public static string InteractKey => DeviceGiantInput.UsingGamepad ? "Y" : "E";
@@ -1106,7 +1208,7 @@ namespace Nucleo.World
                 mapScreen.Page = 1 - mapScreen.Page;
             // After the pause the golem is locked only if something that locks it is still open (Esc used to close the
             // vetas screen AND open the pause in the same frame; the pause then restored a stale lock: stuck golem).
-            if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || talking != null || abilityPanel.Open || title.Open); pauseUnlockFrame = -1; }
+            if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock || caught); pauseUnlockFrame = -1; }
             bool escUsedByScreen = vetaScreen.Open && !paused; // Esc closes the vetas screen; it does not also open the pause
             if (!escUsedByScreen && ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame))) SetPaused(!paused);
             else if (paused) PauseChoose(pauseMenu.HandleInput());
@@ -1289,7 +1391,7 @@ namespace Nucleo.World
         // "Pulsa E para hablar": a small stone plaque at the bottom centre, the button in amber.
         void DrawPrompt(float W, float H, string verb)
         {
-            string head = "Pulsa", key = InteractKey, tail = "para " + verb;
+            string head = "Pulsa", key = promptKey ?? InteractKey, tail = "para " + verb;
             int sp = PixelUi.Measure("a a") - PixelUi.Measure("aa"); // the width of a space in the bitmap font
             int wHead = PixelUi.Measure(head) + sp, wKey = PixelUi.Measure(key) + sp, wTail = PixelUi.Measure(tail);
             float bw = wHead + wKey + wTail + 20, bh = 17;
