@@ -358,6 +358,39 @@ namespace Nucleo.World
         }
     }
 
+    /// <summary>'p' dry-root floor (design/sistemas/pisoton.md § 3.8): a mat of dead roots, grey-ochre (never lilac or
+    /// magenta: it is not corruption). Solid to walking, falling and ramming; only the Pisotón from above breaks it, and it
+    /// stays broken (a room flag, like the hatch). Colours: pisoton.json dryRootColor/dryRootDark.</summary>
+    public sealed class DryRootEntity : RoomEntity
+    {
+        /// <summary>True once stomped through.</summary>
+        public bool Broken => state.Flag(Id);
+
+        /// <inheritdoc/>
+        protected override void Build()
+        {
+            if (Broken) { gameObject.SetActive(false); return; }
+            RoomView.SolidBox(transform, Cells);
+            var g = ZoneGame.Current;
+            var cfg = g != null ? g.StompCfg : new Nucleo.Gameplay.StompConfig();
+            var mat = g != null ? g.MakeToon(cfg.dryRootDark, cfg.dryRootColor, cfg.dryRootColor, "b8a27a") : kit.deadRoot;
+            var dark = g != null ? g.MakeToon("1c1712", cfg.dryRootDark, cfg.dryRootDark, cfg.dryRootColor) : kit.rockDark;
+            // a sagging mat: a dark gap layer behind, then thin twisted strands across the span (no single box)
+            Mesh("Gap", ProcMesh.Rock(Id.GetHashCode(), new Vector3(Cells.width, Cells.height * 0.7f, 1.6f), 0, 0.04f), dark, new Vector3(0, -0.1f, 0.4f));
+            int n = Mathf.Max(3, Mathf.RoundToInt(Cells.width * 1.6f));
+            for (int i = 0; i < n; i++)
+            {
+                float u = (i + 0.5f) / n - 0.5f, sag = -0.18f * (1f - 4f * u * u);
+                float y = (i % 3 - 1) * Cells.height * 0.22f + sag;
+                var size = new Vector3(Cells.width / n * 2.2f, 0.16f + 0.06f * (i % 2), 1.9f + 0.3f * (i % 3));
+                Mesh("Strand" + i, ProcMesh.Rock(Id.GetHashCode() + 31 * i, size, 0, 0.12f), mat, new Vector3(u * Cells.width, y, 0f));
+            }
+        }
+
+        /// <summary>The Pisotón broke it: the span is gone for good.</summary>
+        public void Break() { state.SetFlag(Id); gameObject.SetActive(false); }
+    }
+
     /// <summary>'A' the friend's camp: he waits here; press interact (E) nearby to talk. Right after the told prologue
     /// he is still up at the edge (design/narrativa/prologo-escena.md, "Decisiones tomadas"): the first time G1 shows only
     /// the lantern he left; from the next visit he is here with his camp.</summary>

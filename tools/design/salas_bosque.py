@@ -98,6 +98,7 @@ r.put(35, 7, "K")                                       # veta Manos de musgo
 r.fill(31, 5, 32, 7, "L")                               # glyph door in its wall...
 r.carve(29, 0, 30, 7).door_side("T", 29, 30, "3").fill(29, 1, 30, 7, "v")   # ...to a shaft up to the shrine (B8)
 r.carve(38, 19, 41, 21).door_side("B", 38, 41, "2").fill(39, 2, 40, 21, "v")   # hole down to the hollow tree; vines up to the high ledge
+r.fill(38, 19, 41, 19, "p")                             # pisoton.md 3.8: dry-root floor plugs the hole (PISOTON from B8)
 r.put(8, 18, "q").put(36, 18, "q")                     # two beetles, one at a time
 r.save({"1": "B2.2", "2": "B4.1", "3": "B8.2"}, mapxy=(7, 8),
        gifts={(35, 7): ["VETA:manos_de_musgo"], (1, 14): ["VETA:alud"]},   # niche behind the reinforced root (EMBESTIDA)
@@ -112,7 +113,7 @@ r.fill(1, 3, 6, 5).fill(30, 3, 38, 5).fill(14, 3, 24, 3)
 r.fill(1, 9, 4, 9).door_side("L", 6, 8, "1")           # the canopy door, on a sill out of reach: B7 only from its side
 r.carve(30, 12, 33, 15).door_side("B", 30, 33, "2").fill(31, 6, 32, 15, "v")   # the way up from B3's glyph door
 r.put(24, 11, "K").put(12, 11, "S")
-r.save({"1": "B7.2", "2": "B3.3"}, gives=["MEMORIA_2"], light=True, mapxy=(7, 7),
+r.save({"1": "B7.2", "2": "B3.3"}, gives=["MEMORIA_2", "PISOTON"], light=True, mapxy=(7, 7),
        note="Calma. Segundo recuerdo y descanso. Se llega desde la puerta de glifos de B3; la puerta de las copas (B7) "
             "queda en alto: solo se usa viniendo de B7 con SETAS.")
 

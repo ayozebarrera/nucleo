@@ -72,7 +72,7 @@ namespace Nucleo.World
             if (y < 0 && x >= 0 && x < g.W) return !Open(g.At(x, 0));
             return true;
         }
-        static bool IsSolidish(char c) => c == '#' || c == 'c' || c == 'D' || c == 'F' || c == 'k' || c == 'w' || c == 'M' || c == 'L' || c == 'n' || c == 'r' || c == 't';
+        static bool IsSolidish(char c) => c == '#' || c == 'c' || c == 'D' || c == 'F' || c == 'k' || c == 'w' || c == 'M' || c == 'L' || c == 'n' || c == 'r' || c == 't' || c == 'p';
 
         /// <summary>The zone's shared materials and models.</summary>
         public RoomKit Kit => kit;
@@ -281,7 +281,7 @@ namespace Nucleo.World
                 float rad = Mathf.Max(r.width, r.height) * 0.5f + extra;
                 if (rad > bestCorrupt) { bestCorrupt = rad; CorruptCenter = new Vector3(r.center.x, r.center.y, 0.5f); CorruptRadius = rad; }
             }
-            foreach (char ch in "cDFkwMKNSXBAmLneobqgjrtafGCR")
+            foreach (char ch in "cDFkwMKNSXBAmLneobqgjrtafGCRp")
                 foreach (var cells in g.Groups(ch))
                 {
                     var r = RoomGrid.Bounds(cells);
@@ -298,6 +298,7 @@ namespace Nucleo.World
                         'k' => go.AddComponent<BreakEntity>(),
                         'w' => go.AddComponent<WaterEntity>(),
                         'M' => go.AddComponent<MechanismEntity>(),
+                        'p' => go.AddComponent<DryRootEntity>(),
                         'K' => go.AddComponent<AltarEntity>(),
                         'N' => go.AddComponent<NodeEntity>(),
                         'S' => go.AddComponent<SaveEntity>(),

@@ -1,8 +1,8 @@
 Llaves de zona (desde la caída de G12)
-  [LEER,LIANAS,PURIFICAR] salas: ['B1', 'B12', 'B2', 'B3', 'B4', 'B5', 'B6', 'B8']
-  B6: alimentadores alcanzables 3/3; corazón True
-  [+CORAZON] salas: ['B1', 'B10', 'B12', 'B2', 'B3', 'B4', 'B5', 'B6', 'B8', 'B9']
-  [+SETAS] salas: ['B1', 'B10', 'B11', 'B12', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9']
+  [LEER,LIANAS,PURIFICAR] salas: ['B1', 'B12', 'B2', 'B3', 'B8']
+  B6: alimentadores alcanzables 3/3; corazón False
+  [+CORAZON] salas: ['B1', 'B12', 'B2', 'B3', 'B8']
+  [+SETAS] salas: ['B1', 'B12', 'B2', 'B3', 'B7', 'B8']
 Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   B1   [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '2', '9']  especiales []
   B1   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas ['1', '2', '9']  especiales []
@@ -21,12 +21,12 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   B2   [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '2']  especiales []
   B2   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas ['1', '2']  especiales []
   B2   [LEER,LIANAS,PURIFICAR                 ] desde 3: puertas ['1', '2', '3']  especiales []
-  B3   [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '2', '3']  especiales ['K']
-  B3   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas ['1', '2', '3']  especiales ['K']
-  B3   [LEER,LIANAS,PURIFICAR                 ] desde 3: puertas ['1', '2', '3']  especiales ['K']
-  B3   [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '2', '3']  especiales ['K']  (sin tocar X)
-  B3   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas ['1', '2', '3']  especiales ['K']  (sin tocar X)
-  B3   [LEER,LIANAS,PURIFICAR                 ] desde 3: puertas ['1', '2', '3']  especiales ['K']  (sin tocar X)
+  B3   [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '3']  especiales ['K']
+  B3   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas []  especiales []
+  B3   [LEER,LIANAS,PURIFICAR                 ] desde 3: puertas ['1', '3']  especiales ['K']
+  B3   [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '3']  especiales ['K']  (sin tocar X)
+  B3   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas []  especiales []  (sin tocar X)
+  B3   [LEER,LIANAS,PURIFICAR                 ] desde 3: puertas ['1', '3']  especiales ['K']  (sin tocar X)
   B8   [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '2']  especiales ['K', 'S']
   B8   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas ['2']  especiales ['K', 'S']
   B4   [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '2']  especiales ['K', 'S']
@@ -59,9 +59,9 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   B4   [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 1: puertas ['1', '2', '3']  especiales ['K', 'S']
   B4   [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 2: puertas ['1', '2', '3']  especiales ['K', 'S']
   B4   [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 3: puertas ['1', '2', '3']  especiales ['K', 'S']
-  B3   [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 1: puertas ['1', '2', '3']  especiales ['K']
-  B3   [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 2: puertas ['1', '2', '3']  especiales ['K']
-  B3   [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 3: puertas ['1', '2', '3']  especiales ['K']
+  B3   [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 1: puertas ['1', '3']  especiales ['K']
+  B3   [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 2: puertas []  especiales []
+  B3   [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 3: puertas ['1', '3']  especiales ['K']
   B2   [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 1: puertas ['1', '2', '3']  especiales []
   B2   [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 2: puertas ['1', '2', '3']  especiales []
   B2   [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 3: puertas ['1', '2', '3']  especiales []
@@ -76,9 +76,9 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   B12  [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 1: puertas ['1', '3']  especiales ['K', 'f']
   B12  [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 2: puertas ['2']  especiales []
   B12  [CORAZON,LEER,LIANAS,PURIFICAR,SETAS   ] desde 3: puertas ['1', '3']  especiales ['K', 'f']
-  B3   [AGUA,CARGA,CORAZON,FUERZA,LANZAR,LEER,LIANAS,PURIFICAR,SETAS] desde 1: puertas ['1', '2', '3']  especiales ['K']
-  B3   [AGUA,CARGA,CORAZON,FUERZA,LANZAR,LEER,LIANAS,PURIFICAR,SETAS] desde 2: puertas ['1', '2', '3']  especiales ['K']
-  B3   [AGUA,CARGA,CORAZON,FUERZA,LANZAR,LEER,LIANAS,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3']  especiales ['K']
+  B3   [AGUA,CARGA,CORAZON,FUERZA,LANZAR,LEER,LIANAS,PURIFICAR,SETAS] desde 1: puertas ['1', '3']  especiales ['K']
+  B3   [AGUA,CARGA,CORAZON,FUERZA,LANZAR,LEER,LIANAS,PURIFICAR,SETAS] desde 2: puertas []  especiales []
+  B3   [AGUA,CARGA,CORAZON,FUERZA,LANZAR,LEER,LIANAS,PURIFICAR,SETAS] desde 3: puertas ['1', '3']  especiales ['K']
   B5   [AGUA,CARGA,CORAZON,FUERZA,LANZAR,LEER,LIANAS,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['K']
   B5   [AGUA,CARGA,CORAZON,FUERZA,LANZAR,LEER,LIANAS,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['K']
   B6   [AGUA,CARGA,CORAZON,FUERZA,LANZAR,LEER,LIANAS,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales ['K', 'N', 'a']
@@ -89,4 +89,15 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
 Escrito Assets/Nucleo/Data/Zones/bosque.json: 12 salas
 
 Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
-  Sin PROBLEMAS (lianas al aire, bloqueos sin anclar, daño forzado, repisas en lianas).
+
+PROBLEMAS: 10
+  B4   llaves-de-zona: B4 no se alcanza con PURIFICAR, LIANAS y LEER
+  B5   llaves-de-zona: B5 no se alcanza con PURIFICAR, LIANAS y LEER
+  B6   llaves-de-zona: B6 no se alcanza con PURIFICAR, LIANAS y LEER
+  B6   llaves-de-zona: el corazón no se alcanza
+  B10  llaves-de-zona: la jefa no se alcanza con CORAZON
+  B10  llaves-de-zona: el altar de la jefa no se alcanza
+  B11  llaves-de-zona: B11 no se alcanza con SETAS
+  B11  llaves-de-zona: la salida a L1 no se alcanza con SETAS
+  B10  llaves-de-zona: desde la jefa no se vuelve a G12
+  B6   llaves-de-zona: algún nicho (B3, B5, B6) no se alcanza con todos los poderes

@@ -101,7 +101,7 @@ class Room:
 # ---------------------------------------------------------------- validation
 SOLID_ALWAYS = set("#")
 NEEDS = {"c": "PURIFICAR", "D": "CARGA", "F": "FUERZA", "k": None, "w": "AGUA", "M": "LOSA", "L": "LEER", "n": "LANZAR",
-         "r": "CORAZON"}
+         "r": "CORAZON", "p": "PISOTON"}   # p: dry-root floor, stomped through from above (pisoton.md 3.8)
 SPECIALS = "KNSBaf"     # points the reach report lists (altars, nodes, rest, boss, feeders, plug sources)
 
 
