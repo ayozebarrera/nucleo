@@ -209,3 +209,15 @@ El desarrollador nota que se desbloquea demasiado y demasiado rápido (5 poderes
 - **Orden de trabajo:** primero las pruebas (como en Pilgrim), luego enemigos de La Grieta, luego rediseño del bosque.
 - **Antes de construir más:** una visión del juego entero (mapa del mundo, poderes, enemigos, jefes y roadmap) que el
   desarrollador revisa y aprueba (design/vision.md y su página).
+
+## Decisiones sobre la visión (2026-12-02, noche)
+
+- **El amigo no es jugable y no baja:** se queda siempre arriba, en su campamento junto al pueblo, a la entrada de
+  La Grieta. Allí se vuelve a hablar con él (enseña a leer). Se descarta el "amigo jugable a ratos".
+- **Dos poderes en Lagos y en Ruinas** (uno a mitad y otro del jefe); se revisa si no funciona.
+- **Jefes:** Guardián de la grieta, Guardiana del bosque (cierva), **la Serpiente de cristal** (Lagos: la guardiana del
+  manantial, cristalizada por dentro), **el Último Centinela** (Ruinas: un gigante de piedra del pueblo del gólem que
+  se quedó vigilando la ciudad muerta; al purificarlo devuelve el último recuerdo), **la Sombra del núcleo** (final).
+- **Prólogo jugable y corto** (recomendación aceptada como punto de partida): 3 salas, ~5 min, sin combate. Celda del
+  laboratorio (el amigo te suelta) → calles de noche con sigilo sencillo (conos de visión, empujar carros) → borde de
+  la grieta, donde el amigo se queda y monta su campamento.
