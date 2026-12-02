@@ -92,6 +92,7 @@ namespace Nucleo.World
 
         ZoneDef zone;
         GameState state;
+        Light sun;
         RoomKit kit;
         RoomView room;
         GiantController giant;
@@ -244,7 +245,7 @@ namespace Nucleo.World
             config = loadout.ApplyTo(baseConfig);
             if (int.TryParse(ArgValue("-nucleoHealth", ""), out int hp)) state.health = Mathf.Clamp(hp, 1, state.maxHealth);
 
-            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional; sun.color = Hex("fff1d6"); sun.intensity = 1.2f;
             sun.shadows = LightShadows.Hard; sun.shadowBias = 0.03f; sun.shadowNormalBias = 0.3f;
             sun.transform.rotation = Quaternion.Euler(58f, 28f, 0f);
@@ -350,6 +351,7 @@ namespace Nucleo.World
                 rock = Toon("0b1a12", "1b2a24", "2f4438", "4f6b52", 0.32f),
                 rockFront = Toon("0b1a12", "1b2a24", "2f4438", "4f6b52", 0.45f), // slabs; soil and fringe come from the biome (RoomView.ApplyRockFaceDetail)
                 rockBack = Toon("0a1f22", "0f2b2e", "17434a", "1f5f63", 0.05f),
+                sky = Toon("0a1f22", "0f2b2e", "17434a", "1f5f63", 0f),
                 rockDark = Toon("0b1a12", "0b1a12", "1b2a24", "2f4438", 0.35f),
                 moss = Toon("1b2a24", "2b6b35", "3e8c3a", "5ea83f"),
                 plants = Toon("1d4a2c", "2b6b35", "3e8c3a", "8ac74b"),
@@ -464,11 +466,33 @@ namespace Nucleo.World
                 biomes[id] = b;
             }
             kit.biome = b.def; kit.mats = b.mats;
+            // Rock, grass, key light and sky of the biome; a biome that does not set them gets the cave's.
+            var bd = b.def;
+            Ramp(kit.rock, bd.rock, CaveRock, bd.rockMoss >= 0f ? bd.rockMoss : 0.32f);
+            Ramp(kit.rockFront, bd.rockFront.Length >= 4 ? bd.rockFront : bd.rock, CaveRock, bd.rockMoss >= 0f ? bd.rockMoss : 0.45f);
+            Ramp(kit.rockBack, bd.rockBack, CaveBack, bd.rockMoss >= 0f ? Mathf.Min(0.05f, bd.rockMoss) : 0.05f);
+            Ramp(kit.sky, bd.sky, bd.rockBack.Length >= 4 ? bd.rockBack : CaveBack, 0f);
+            var gc = bd.grass.Length >= 5 ? bd.grass : CaveGrass;
+            kit.grass.SetColor("_ColDeep", Hex(gc[0])); kit.grass.SetColor("_ColDark", Hex(gc[1]));
+            kit.grass.SetColor("_ColMid", Hex(gc[2])); kit.grass.SetColor("_ColLight", Hex(gc[3])); kit.grass.SetColor("_ColTip", Hex(gc[4]));
+            if (sun != null) { sun.color = Hex(bd.sun); sun.intensity = bd.sunIntensity; }
             Shader.SetGlobalVector("_NucleoFogColor", Hex(b.def.fog).linear);
             kit.opening.SetColor("_Color", Hex(b.def.opening).linear); kit.opening.SetFloat("_Intensity", b.def.openingIntensity);
             Shader.SetGlobalVector("_NucleoOpeningColor", Hex(b.def.opening).linear); // haze and rim light toward the opening
             kit.leafFall.SetColor("_Color", Hex(b.def.leaf).linear);
             kit.waterfall.SetColor("_Color", Hex(b.def.water).linear);
+        }
+
+        static readonly string[] CaveRock = { "0b1a12", "1b2a24", "2f4438", "4f6b52" }, CaveBack = { "0a1f22", "0f2b2e", "17434a", "1f5f63" },
+            CaveGrass = { "1b2a24", "1d4a2c", "2b6b35", "3e8c3a", "5ea83f" };
+
+        // Recolours a toon material in place from a biome ramp (or the fallback when the biome sets none).
+        static void Ramp(Material m, string[] ramp, string[] fallback, float moss)
+        {
+            if (m == null) return;
+            var c = ramp != null && ramp.Length >= 4 ? ramp : fallback;
+            m.SetColor("_ColShadow", Hex(c[0])); m.SetColor("_ColMid", Hex(c[1])); m.SetColor("_ColLight", Hex(c[2])); m.SetColor("_ColHigh", Hex(c[3]));
+            m.SetFloat("_MossAmount", moss);
         }
 
         // ------------------------------------------------------------------ rooms
@@ -478,13 +502,15 @@ namespace Nucleo.World
         {
             var a = Nucleo.Audio.NucleoAudio.Current;
             if (a == null) return;
-            a.SetAmbience("cave_drone", 0.8f, 2f);
+            var bio = kit.biome;
+            bool village = bio != null && !string.IsNullOrEmpty(bio.ambience);
+            a.SetAmbience(village ? bio.ambience : "cave_drone", village ? 0.5f : 0.8f, 2f);
             bool water = System.Array.Exists(def.grid, r => r.IndexOf('w') >= 0);
             bool corrupt = System.Array.Exists(def.grid, r => r.IndexOfAny(new[] { 'c', 'D', 'N', 'n' }) >= 0);
             if (water) a.SetAmbience2("water_flow", 0.7f, 1.5f);
             else if (corrupt) a.SetAmbience2("corruption_hum", 0.35f, 1.5f);
             else a.SetAmbience2(null, 0f, 1.5f);
-            if (!(def.boss && !state.Flag(def.id + ":boss"))) a.SetMusic("theme_grieta", 2.5f);
+            if (!(def.boss && !state.Flag(def.id + ":boss"))) a.SetMusic(bio != null && !string.IsNullOrEmpty(bio.music) ? bio.music : "theme_grieta", 2.5f);
         }
 
         void LoadRoom(string id, string door, Vector2? feet)

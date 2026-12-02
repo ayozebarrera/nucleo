@@ -12,7 +12,7 @@ namespace Nucleo.World
         /// <summary>Materials.</summary>
         public Material coat, skin, scarf;
         /// <summary>Rock and world materials.</summary>
-        public Material rock, rockFront, rockBack, rockDark, moss, plants, cap, stem, crust, deep, reinforced, cracked, water, glyph, altar, save, thorn, dark;
+        public Material rock, rockFront, rockBack, sky, rockDark, moss, plants, cap, stem, crust, deep, reinforced, cracked, water, glyph, altar, save, thorn, dark;
         /// <summary>Grass, light and spores.</summary>
         public Material grass, shaft, shaftDim, mote, fog, drip;
         /// <summary>Vegetation and depth materials.</summary>
@@ -59,7 +59,8 @@ namespace Nucleo.World
             if (x >= 0 && y >= 0 && x < g.W && y < g.H) return IsRock(g.At(x, y));
             if (x < 0 && y >= 0 && y < g.H) return !Open(g.At(0, y));
             if (x >= g.W && y >= 0 && y < g.H) return !Open(g.At(g.W - 1, y));
-            if (y >= g.H && x >= 0 && x < g.W) return !Open(g.At(x, g.H - 1));
+            if (y >= g.H && x >= 0 && x < g.W) return !Def.sky && !Open(g.At(x, g.H - 1));
+            if (y >= g.H) return !Def.sky;
             if (y < 0 && x >= 0 && x < g.W) return !Open(g.At(x, 0));
             return true;
         }
@@ -196,6 +197,7 @@ namespace Nucleo.World
                         float pz = Mathf.Lerp(ZFront + 0.15f, ZBack - 0.1f, Mathf.Abs(ProcMesh.Hash(i, 2, y, seed)));
                         float patch = ProcMesh.Noise3(new Vector3(px * 0.7f, y, pz), 31) * 0.5f + 0.5f;
                         if (patch < 0.25f) continue;
+                        if (kit.biome != null && kit.biome.grassDensity < 1f && Mathf.Abs(ProcMesh.Hash(i, 9, y, seed)) > kit.biome.grassDensity) continue;
                         roots.Add(new Vector3(px, y + 1.02f, pz));
                         heights.Add((0.08f + 0.24f * patch) * (0.7f + 0.3f * Mathf.Abs(ProcMesh.Hash(i, 3, 0, seed))));
                         flowers.Add(new Color(0, 0, 0, 0));

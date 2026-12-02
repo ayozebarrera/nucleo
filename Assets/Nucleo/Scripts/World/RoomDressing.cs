@@ -17,8 +17,11 @@ namespace Nucleo.World
         Material M(string name) => !string.IsNullOrEmpty(name) && kit.mats.TryGetValue(name, out var m) ? m : kit.rock;
 
         // Quaternius models have bark/leaf/grass submeshes; anything leafy takes the slot's leaf material.
+        // A biome can colour each material group of a model per slot: "<slot material>.<model material>" (the village
+        // houses: walls, roof, lit windows), before the generic rule.
         System.Func<string, Material> MapFor(BiomeSlot s) => q =>
         {
+            if (kit.mats.TryGetValue(s.material + "." + q, out var own)) return own;
             bool leafy = q.StartsWith("Leaves") || q == "Grass" || q == "Flowers";
             return leafy && !string.IsNullOrEmpty(s.leaves) ? M(s.leaves) : M(s.material);
         };
@@ -162,16 +165,32 @@ namespace Nucleo.World
             // smooth normals: the far wall is a calm field of soft value, not facets
             var far = new Mesh { name = "Far_" + Def.id };
             far.SetVertices(v); far.SetTriangles(t, 0); far.RecalculateNormals(); far.RecalculateBounds();
-            Put("FarWall", far, kit.rockBack, default, false);
+            Put("FarWall", far, Def.sky && kit.sky != null ? kit.sky : kit.rockBack, default, false);
+            if (Def.sky && kit.biome != null && kit.biome.stars > 0)
+            {
+                // stars: tiny still motes high on the far sky
+                var stars = MoteMesh(kit.biome.stars, 57, Grid.H * 0.45f, Grid.H * 0.9f);
+                var sv = stars.vertices; var sc = new List<Vector4>(); stars.GetUVs(1, sc);
+                for (int i = 0; i < sv.Length; i++)
+                {
+                    int k = i / 4;
+                    var p = new Vector3(-12f + (Grid.W + 24f) * H01(k, 1, 58), Grid.H * 0.4f + Grid.H * 0.9f * H01(k, 2, 58), 15f);
+                    sv[i] = p; sc[i] = new Vector4(p.x, p.y, p.z, sc[i].w);
+                }
+                stars.vertices = sv; stars.SetUVs(1, sc);
+                stars.bounds = new Bounds(new Vector3(Grid.W / 2f, Grid.H, 15f), new Vector3(Grid.W + 40f, Grid.H * 3f, 4f));
+                Put("Stars", stars, kit.drip, default, false);
+            }
 
             // far.opening: a soft glow deep behind, slightly above the middle.
             if (Slot("far.opening").density > 0f)
             {
                 float gw = Mathf.Max(13f, Grid.W * 0.42f), gh = Mathf.Max(12f, Grid.H * 0.8f);
                 openingX = Grid.W * (0.35f + 0.3f * H01(1, 2, 3)); openingW = gw;
-                Put("Opening", Quad(gw, gh), kit.opening, new Vector3(openingX, Grid.H * 0.55f, 15f), false);
+                float oy = Def.sky ? Grid.H * 0.95f : Grid.H * 0.55f; // in the open the glow is the moon, high in the sky
+                Put("Opening", Quad(gw, gh), kit.opening, new Vector3(openingX, oy, 15f), false);
                 // the haze brightens toward the opening and background silhouettes catch a rim from it (NucleoCommon)
-                var wp = transform.TransformPoint(new Vector3(openingX, Grid.H * 0.55f, 15f));
+                var wp = transform.TransformPoint(new Vector3(openingX, oy, 15f));
                 Shader.SetGlobalVector("_NucleoOpening", new Vector4(wp.x, wp.y, Mathf.Max(gw, gh) * 0.5f, 1f));
             }
             else { openingX = -100f; openingW = 0f; Shader.SetGlobalVector("_NucleoOpening", Vector4.zero); }
@@ -399,7 +418,13 @@ namespace Nucleo.World
         /// </summary>
         GameObject PutSlot(BiomeSlot s, string name, Vector3 local, float height, float yaw, int k, float crown = 0f)
         {
-            if (string.IsNullOrEmpty(name) || !name.StartsWith("proc:")) return PutModelMapped(name, local, height, yaw, MapFor(s));
+            if (string.IsNullOrEmpty(name) || !name.StartsWith("proc:"))
+            {
+                // a model keeps its slot size (a tall room stretches trunks, not houses) and the slot's turn range
+                if (crown > 0f) height = crown;
+                if (s.yawJitter >= 0f) yaw = (H01(k, 7, 79) - 0.5f) * 2f * s.yawJitter;
+                return PutModelMapped(name, local, height, yaw, MapFor(s));
+            }
             string kind = name.Substring(5);
             Material leaves = M(string.IsNullOrEmpty(s.leaves) ? s.material : s.leaves);
             int sd = seed * 7 + k;

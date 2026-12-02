@@ -42,6 +42,9 @@ namespace Nucleo.World
         public float minH = 1f, maxH = 2f;
         /// <summary>Why it is the way it is (designer note).</summary>
         public string note = "";
+        /// <summary>Random turn of each model (degrees either way); -1 = the legacy spread (any angle). Buildings use a
+        /// few degrees so their fronts face the camera.</summary>
+        public float yawJitter = -1f;
     }
 
     /// <summary>A biome file (Assets/Nucleo/Data/Biomes/*.json): atmosphere, materials and every slot of the contract.</summary>
@@ -54,6 +57,21 @@ namespace Nucleo.World
         public string fog = "5fb3a3", opening = "c9fff0", water = "a6eedf", leaf = "3e8c3a";
         /// <summary>Opening glow strength.</summary>
         public float openingIntensity = 0.32f;
+        /// <summary>Optional 4-band ramps (shadow, mid, light, high) of the room rock, its front faces and the far wall;
+        /// empty keeps the cave's (La Grieta). <c>rockMoss</c> &lt; 0 keeps the default moss.</summary>
+        public string[] rock = Array.Empty<string>(), rockFront = Array.Empty<string>(), rockBack = Array.Empty<string>();
+        /// <summary>Moss on the rock (-1 = default).</summary>
+        public float rockMoss = -1f;
+        /// <summary>Optional grass colours (deep, dark, mid, light, tip); empty keeps the cave's.</summary>
+        public string[] grass = Array.Empty<string>();
+        /// <summary>Grass amount (1 = the cave's carpet; 0.2 = tufts between cobbles).</summary>
+        public float grassDensity = 1f;
+        /// <summary>Key light (sun or moon) colour and strength.</summary>
+        public string sun = "fff1d6"; public float sunIntensity = 1.2f;
+        /// <summary>Night sky ramp for rooms open to the sky (RoomDef.sky), and how many stars.</summary>
+        public string[] sky = Array.Empty<string>(); public int stars;
+        /// <summary>Music and ambience clip names ("" = the cave's).</summary>
+        public string music = "", ambience = "";
         /// <summary>Materials.</summary>
         public BiomeMaterial[] materials = Array.Empty<BiomeMaterial>();
         /// <summary>Slots.</summary>
