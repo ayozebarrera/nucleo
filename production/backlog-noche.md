@@ -11,7 +11,7 @@ Pedido por el desarrollador. Orden de trabajo; se marca al hacerse. Decisiones e
 5. [ ] Mejoras equipables (como amuletos/rosarios): diseño + implementación básica; solo se cambian en altares.
 6. [ ] Pantalla de progreso (habilidades, recuerdos, mejoras, mapa).
 7. [ ] Sonido (sintetizador de Pilgrim): ambiente por sala (agua fluyendo donde hay agua, goteo), música de jefe, sonido para cada ataque y acción, conversaciones estilo Hollow Knight (sílabas sintetizadas por personaje, sin voces); flag de silencio.
-6b. [ ] Mapa: visitadas, vistas sin visitar (tenues), pasos bloqueados con lo que los bloquea, posición actual.
+6b. [x] Mapa: visitadas, vistas sin visitar (tenues), pasos bloqueados con lo que los bloquea, posición actual.
 8. [ ] Más zonas: Bosque Hundido (diseño, validación, construcción), luego las siguientes.
 2b. [x] Efectos de ataques e impactos con pixelfx (MIT, github.com/patch-gg/pixelfx): exportar hojas de sprites de
        golpe al suelo, aterrizaje pesado, impacto, polvo, ondas, roturas; reproducirlos como láminas en el mundo a la

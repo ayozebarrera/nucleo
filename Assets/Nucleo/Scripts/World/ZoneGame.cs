@@ -66,6 +66,7 @@ namespace Nucleo.World
         float shake, shakeT, exitCooldown, fade, roomTitleT;
         string message; float messageT;
         bool showMap, paused, finished;
+        readonly MapScreen mapScreen = new();
         Material stoneMat, stoneDarkMat, coreMat;
         string savePath;
         readonly List<(float t, string name)> shots = new();
@@ -113,6 +114,8 @@ namespace Nucleo.World
             state = !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
             foreach (var k in ArgValue("-nucleoKeys", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Give(k.Trim());
             foreach (var f in ArgValue("-nucleoFlags", "").Split(";", StringSplitOptions.RemoveEmptyEntries)) state.SetFlag(f.Trim()); // ids contain commas
+            foreach (var v in ArgValue("-nucleoVisited", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Visit(v.Trim());
+            if (int.TryParse(ArgValue("-nucleoMap", ""), out int page)) { showMap = true; mapScreen.Page = page; }
             if (int.TryParse(ArgValue("-nucleoHealth", ""), out int hp)) state.health = Mathf.Clamp(hp, 1, state.maxHealth);
 
             var sun = new GameObject("Sun").AddComponent<Light>();
@@ -528,6 +531,8 @@ namespace Nucleo.World
             exitCooldown -= Time.deltaTime; messageT -= Time.deltaTime; roomTitleT -= Time.deltaTime;
             var kb = Keyboard.current; var pad = Gamepad.current;
             if ((kb != null && (kb.tabKey.wasPressedThisFrame || kb.mKey.wasPressedThisFrame)) || (pad != null && pad.selectButton.wasPressedThisFrame)) showMap = !showMap;
+            if (showMap && ((kb != null && (kb.qKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) || (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))))
+                mapScreen.Page = 1 - mapScreen.Page;
             if ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame)) paused = !paused;
             Time.timeScale = paused ? 0f : 1f;
             if (room == null) return;
@@ -623,7 +628,7 @@ namespace Nucleo.World
                 GUI.DrawTexture(new Rect(sp.x - 7 * pulse, sp.y - 7 * pulse, 14 * pulse, 14 * pulse), Texture2D.whiteTexture);
                 GUI.matrix = m; GUI.color = Color.white;
             }
-            if (showMap) DrawMap();
+            if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position));
             if (talking != null)
             {
                 float w = Screen.width * 0.6f, h = 150f, x = (Screen.width - w) / 2f, y = Screen.height - h - 40f;
@@ -644,25 +649,6 @@ namespace Nucleo.World
             var cam = rig.ColorCamera;
             Vector3 v = cam.WorldToViewportPoint(w);
             return new Vector2(v.x * Screen.width, (1f - v.y) * Screen.height);
-        }
-
-        void DrawMap()
-        {
-            GUI.color = new Color(0, 0, 0, 0.75f);
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-            const float sx = 190f, sy = 120f, s = 2.6f;
-            float ox = Screen.width * 0.5f - 3f * sx, oy = Screen.height * 0.5f - 4f * sy;
-            foreach (var r in zone.rooms)
-            {
-                if (!state.visited.Contains(r.id)) continue;
-                var g = r.grid;
-                var rect = new Rect(ox + r.mapX * sx, oy + r.mapY * sy, g[0].Length * s, g.Length * s);
-                GUI.color = r.id == room.Def.id ? NucleoPalette.Hex("f5b45c") : NucleoPalette.Hex("4f6b52");
-                GUI.DrawTexture(rect, Texture2D.whiteTexture);
-                GUI.color = Color.white;
-                GUI.Label(new Rect(rect.x + 4, rect.y + 2, 260, 24), r.name, small);
-            }
-            GUI.Label(new Rect(0, Screen.height - 60, Screen.width, 40), $"{zone.name}  ·  M / Tab para cerrar", big);
         }
 
         void DrawMenu()
