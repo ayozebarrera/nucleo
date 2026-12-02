@@ -1,0 +1,4 @@
+Primera ejecución de pase.sh (14:43, antes de fijar el paso a 1/60 s en el recorrido):
+RECORRIDO FALLO: atascado en G4: sin moverse 20 s (t=54.2 x=34.3 y=2.0 paso=JumpAt 36.0)
+G4: 21 golpes, todos en x=34.3 y=2.0 desde x=33.0 (dentro del foso de espinas, sin poder salir).
+La ejecución anterior y las dos siguientes (paso fijo) pasaron G4 sin golpes: el salto de 29.4 -> 36.0 cae o no en el foso según el ritmo de frames.

@@ -1,0 +1,4 @@
+Galería 2026-12-02 14:48 (worktree ee56c09)
+App: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/agent-a8b218bbb709b847a/Builds/macOS-test/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/agent-a8b218bbb709b847a/tools/qa/galeria-todas.txt
+Lanzamientos: 15; capturas correctas: 36; fallidas: 0; tiempo: 50 s
