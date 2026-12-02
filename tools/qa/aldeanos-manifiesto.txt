@@ -1,0 +1,4 @@
+p2|P2|||
+p3|P3|||
+pil|P1||36,40,44,48,52,56,60,64,70,76,82,92,104|-nucleoPilot prologo
+cerca|P1||36,40,44,48,52,56,60,64,70,76,82,92,104|-nucleoPilot prologo -nucleoViewHeight 7

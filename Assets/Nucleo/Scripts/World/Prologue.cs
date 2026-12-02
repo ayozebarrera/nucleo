@@ -552,6 +552,8 @@ namespace Nucleo.World
         readonly List<Transform> links = new(); Vector3 chainA, chainB, chainEnd; float chainDropT = -1f;
         bool movedOnce, jumpedOnce;
         Vector2 startGiant;
+        /// <summary>The villagers of this room (null when it has none); a story scene can startle them itself.</summary>
+        public VillagerCrowd Crowd { get; private set; }
 
         /// <summary>Starts the scene of <paramref name="id"/> in <paramref name="r"/>.</summary>
         public void Init(ZoneGame g, RoomView r, string id, PrologueConfig c)
@@ -567,6 +569,8 @@ namespace Nucleo.World
                 case "calles": StartStreets(); break;
                 case "borde": StartEdge(); break;
             }
+            // ordinary people of the village (they never raise the alarm; they hurry home when the giant comes close)
+            Crowd = VillagerCrowd.Spawn(r, c.villagers, () => game.PlayerPosition, () => game.Busy || game.TitleOpen);
         }
 
         GameState State => game.State;

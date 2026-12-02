@@ -1,0 +1,4 @@
+Galería 2026-12-02 20:12 (worktree 9be3cae)
+App: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/agent-a964cd73cbd55a5db/Builds/macOS-test/Nucleo.app
+Manifiesto: /private/tmp/claude-501/-Users-abarrera-Developer-projects-personal-nucleo/7a71f033-01bb-4af8-80cb-4b7c3c9e65c9/scratchpad/aldeanos.txt
+Lanzamientos: 3; capturas correctas: 28; fallidas: 0; tiempo: 71 s
