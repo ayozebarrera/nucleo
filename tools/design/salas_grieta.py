@@ -45,7 +45,7 @@ r = Room("G2", "Sala del musgo", 42, 18)
 r.carve(1, 2, 40, 13)
 r.fill(1, 2, 8, 4).fill(12, 2, 18, 3)
 r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
-r.fill(26, 12, 30, 12)  # a bump; the way up to the shortcut is by vine
+r.fill(26, 12, 30, 13)  # a bump on the floor; the way up to the shortcut is by vine
 r.fill(38, 3, 38, 13, "v").fill(39, 3, 39, 13, "v")
 r.carve(37, 0, 40, 2).fill(37, 1, 40, 2, "M").door_side("T", 37, 40, "4")
 r.carve(10, 14, 18, 16, "w").carve(12, 17, 15, 17).door_side("B", 12, 15, "3")
@@ -56,12 +56,12 @@ r.save({"1": "G1.1", "2": "G3.1", "3": "G10.1", "4": "G8.2"}, mapxy=(1, 6),
 r = Room("G3", "Pozo vertical", 30, 26)
 r.carve(1, 1, 28, 23)
 r.door_side("L", 21, 23, "1")
-r.fill(15, 22, 18, 22).fill(19, 20, 21, 20)
+r.fill(15, 22, 18, 23).fill(19, 20, 21, 23)   # steps that stand on the floor (no crawl gaps under them)
 r.fill(22, 18, 28, 18)                          # floor of the corridor to the right exit
 r.carve(22, 15, 29, 17).fill(22, 14, 29, 14)
 r.fill(24, 15, 26, 17, "c")
 r.door_side("R", 15, 17, "2")
-r.fill(3, 8, 8, 10).fill(1, 1, 8, 4).fill(17, 1, 28, 6)
+r.fill(1, 8, 8, 10).fill(1, 1, 8, 4).fill(17, 1, 28, 6)
 r.fill(12, 2, 12, 22, "v").fill(13, 2, 13, 22, "v")   # vines up to the top exit
 r.carve(10, 0, 13, 1).door_side("T", 10, 13, "3")
 r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1"}, mapxy=(2, 4),
@@ -103,7 +103,7 @@ r.save({"1": "G4.2", "2": "G7.1"}, gives=["LIANAS"], light=True, mapxy=(4, 5),
 r = Room("G7", "Cámara del eco", 44, 18)
 r.carve(1, 2, 42, 14).fill(1, 2, 7, 4).fill(36, 2, 42, 5)
 r.carve(17, 15, 20, 17).door_side("B", 17, 20, "1").fill(18, 12, 18, 17, "v").fill(19, 12, 19, 17, "v")
-r.fill(12, 13, 16, 13).fill(7, 11, 11, 11).fill(1, 9, 6, 9)
+r.fill(12, 13, 16, 14).fill(7, 11, 11, 11).fill(1, 9, 6, 9)
 r.door_side("L", 6, 8, "2")
 r.door_side("R", 12, 14, "3")
 r.fill(32, 1, 32, 14, "v").fill(33, 1, 33, 14, "v")

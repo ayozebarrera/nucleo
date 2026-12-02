@@ -68,6 +68,7 @@ namespace Nucleo.World
             Def = def; kit = k; Grid = new RoomGrid(def.grid);
             seed = def.id.GetHashCode() & 0x7fff;
             BuildRock();
+            BuildSupports();
             BuildBackdrop();
             BuildGrass();
             BuildCeiling();
