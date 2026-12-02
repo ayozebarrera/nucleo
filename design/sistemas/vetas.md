@@ -73,9 +73,9 @@ Dos tipos, y una veta puede tener varios efectos:
 | `enjambre` | Enjambre | exploración | 1 | Las luciérnagas se juntan a menos de 8 m de lo escondido | — | **G8** Grieta estrecha, junto a la losa (GD5) |
 | `corteza` | Corteza | defensa | 2 | +1 corazón máximo | — | **G11** Guardián de la grieta (recompensa, junto a FUERZA) |
 | `manos_de_musgo` | Manos de musgo | movimiento | 1 | Trepar ×1,5; salto al final de la liana ×1,15 | — | B3 Bóveda de raíces |
-| `quietud` | Quietud | defensa | 2 | Quieto, 1 corazón cada 4 s | Cara y lenta: no sirve en mitad de una pelea | B4 Árbol hueco |
+| `quietud` | Quietud | defensa | 2 | Recogerse dura ×0,6 (1,0 → 0,6 s; `recogerseTime` mul 0,6) | Reubicada por Recogerse (`recogerse.md` § 3.7): ahora sirve en combate | B1 (bajo el suelo de raíz seca; vuelta con el pisotón) |
 | `peso_de_piedra` | Peso de piedra | combate | 2 | Más caídas cuentan como pesadas (umbral ×0,7) y sueltan una onda de 2,5 m que daña | Bloqueo al caer ×1,5 | B5 Nido corrompido |
-| `savia` | Savia | purificación | 2 | Purificar a carga completa algo cura 1 corazón | — | B6 Corazón del bosque |
+| `savia` | Savia | purificación | 1 | Purificar a carga completa algo llena medio núcleo (`purifyCoreGain` +0,5); no cura directamente | Reubicada por Recogerse (`recogerse.md` § 3.7) | B6 Corazón del bosque |
 | `raiz_tensa` | Raíz tensa | movimiento | 2 | Recarga de embestida ×0,4; velocidad ×1,1 | — | L8 Serpiente de cristal (D8) |
 | `zancada` | Zancada | movimiento | 1 | Velocidad ×1,15; aceleración ×1,3 | Frenada ×0,75 (patina) | B10 Guardiana del bosque (D8) |
 | `onda_ancha` | Onda ancha | purificación | 2 | Radio de purificación ×1,35 | La onda se extiende más despacio (×1,4) | L3 Lago turquesa |
@@ -365,8 +365,7 @@ En `Assets/Nucleo/Data/vetas.json`:
 - `rules.baseSlots` (3), `rules.fragmentsPerSlot` (2), `rules.maxSlots` (7): ritmo de grietas.
 - `rules.minCost` / `rules.maxCost` (1–3): costes permitidos.
 - `rules.minMaxHealth` (1): suelo de la vida máxima.
-- `rules.purifyHealMinCharge` (1,0): carga mínima para que Savia cure.
-- `rules.regenStillDelay` (1 s) y `rules.regenHurtDelay` (3 s): cuándo empieza Quietud.
+- `rules.purifyCoreMinCharge` (1,0): carga mínima para que Savia llene el núcleo.
 - `rules.auraInterval` (2 s): pulso de Brasa.
 - `rules.landingShockDamage` (0,5): daño de la onda de Peso de piedra, en puñetazos.
 - Por veta: `cost`, `where` y cada efecto (`stat`, `op`, `value`), dentro de los rangos de § 4.
@@ -407,3 +406,12 @@ Quietud bajan de coste (tabla de § 3.5).
 2. ¿La grieta extra en el último recuerdo, o prefieres que la den los jefes?
 3. ¿Sin sobrecarga (como aquí) o con una sobrecarga al estilo Hollow Knight (pasar de las grietas a cambio de recibir
    el doble de daño)?
+
+
+## Reubicación por Recogerse (2026-12-02)
+
+*Savia* y *Quietud* ya no curan por su cuenta: alimentan Recogerse (`design/sistemas/recogerse.md` § 3.7).
+Efectos nuevos y rangos: `purifyCoreGain` add 0,25–1 (*Savia*, coste 2 → 1) y `recogerseTime` mul 0,4–1 (*Quietud*,
+de B4 a B1). Salen los efectos `purifyHeal` y `regenPerSecond` y las reglas `purifyHealMinCharge` (ahora
+`purifyCoreMinCharge`), `regenStillDelay` y `regenHurtDelay`. Las reglas de § 3.5 y las fórmulas de Quietud y Savia
+de más arriba quedan como registro de la versión anterior.

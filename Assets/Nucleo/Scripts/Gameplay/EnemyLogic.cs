@@ -32,6 +32,8 @@ namespace Nucleo.Gameplay
         /// <summary>Hit box (m): width, height and the height of its centre above the enemy's feet (its root). Matched to
         /// the visual size; contact uses it scaled down (Enemy.ContactScale).</summary>
         public float bodyWidth = 1f, bodyHeight = 1f, bodyY = 0.5f;
+        /// <summary>Light it gives the chest core when defeated (design/sistemas/recogerse.md § 3.2; 0.05–0.5).</summary>
+        public float coreGain = 0.25f;
     }
 
     /// <summary>Larva de costra: crawls along floors, walls and ceilings; turns back at edges. No attack: only its body hurts.</summary>
