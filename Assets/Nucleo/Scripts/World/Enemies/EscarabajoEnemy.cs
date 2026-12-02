@@ -26,7 +26,7 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override string ModelName => "escarabajo";
         /// <inheritdoc/>
-        protected override float Size => 1.9f; // head to the end of the wing case, legs included (m)
+        protected override float Size => 2.4f; // head to the end of the wing case, legs included (m)
         /// <inheritdoc/>
         protected override float Measure(Bounds rest) => rest.size.z;
         /// <inheritdoc/>
@@ -61,7 +61,7 @@ namespace Nucleo.World.Enemies
             pose.position = room.transform.TransformPoint(new Vector3(Cells.center.x, floorRow, 0f));
             cycle = new AttackCycle(E.telegraph, E.chargeTime, E.recover, E.cooldown, 1f);
             anim.Play("walk", true, true, Mathf.Abs(Nucleo.VisualTest.ProcMesh.Hash(seed, 5, 5, 5)));
-            Face((seed & 1) == 0 ? 1 : -1);
+            Face(Cells.center.x > room.Grid.W * 0.5f ? -1 : 1); // toward the middle of the room
         }
 
         /// <inheritdoc/>
@@ -156,9 +156,8 @@ namespace Nucleo.World.Enemies
         protected override void OnHit(Vector3 from)
         {
             cycle.Cancel();
-            // it turns to face whoever hit it: the next hit has to find its back again
-            int toward = from.x >= HurtBounds.center.x ? 1 : -1;
-            Face(toward);
+            // a hit from behind turns it to face the golem: the next hit has to find its back again (a landing does not)
+            if (from.y <= HurtBounds.max.y + 0.5f) Face(from.x >= HurtBounds.center.x ? 1 : -1);
             knockT = 0f;
         }
     }
