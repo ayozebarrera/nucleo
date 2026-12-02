@@ -455,8 +455,10 @@
       "B12",
       "G7",
       [
-        "LIANAS"
-      ]
+        "LIANAS",
+        "FUERZA"
+      ],
+      "pared reforzada en B12: no se baja al bosque desde G7 antes de vencer al guardián (G11)"
     ],
     [
       "B10",

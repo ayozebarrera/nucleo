@@ -3,7 +3,7 @@ Grafo: 50 salas, 53 conexiones, inicio P1
 Orden de llaves (cada esfera = lo que se puede conseguir con lo anterior):
   esfera 0:  6 salas alcanzables -> PURIFICAR (G1 Entrada bloqueada)
   esfera 1: 13 salas alcanzables -> LIANAS (G6 Raíz madre), MEMORIA_1 (G9 Santuario de la grieta), INSCRIPCION (G9 Santuario de la grieta)
-  esfera 2: 17 salas alcanzables -> LEER (C1 Campamento del amigo (en G1)), FUERZA (G11 Guardián de la grieta (jefe))
+  esfera 2: 16 salas alcanzables -> LEER (C1 Campamento del amigo (en G1)), FUERZA (G11 Guardián de la grieta (jefe))
   esfera 3: 24 salas alcanzables -> SETAS (B6 Corazón del bosque)
   esfera 4: 26 salas alcanzables -> MEMORIA_2 (B8 Santuario del bosque), CARGA (B8 Santuario del bosque)
   esfera 5: 33 salas alcanzables -> AGUA (L4 Manantial)
