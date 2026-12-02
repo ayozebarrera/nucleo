@@ -63,8 +63,10 @@ namespace Nucleo.World
             var g = Grid;
             static bool Open(char c) => char.IsDigit(c) || c == 'v';
             if (x >= 0 && y >= 0 && x < g.W && y < g.H) return IsRock(g.At(x, y));
-            if (x < 0 && y >= 0 && y < g.H) return !Open(g.At(0, y));
-            if (x >= g.W && y >= 0 && y < g.H) return !Open(g.At(g.W - 1, y));
+            // under the open sky the world beyond a side edge is rock only where the edge cell is: above a village
+            // wall it is air (the old rule raised a dark rock column over the wall, read as a cut trunk)
+            if (x < 0 && y >= 0 && y < g.H) return Def.sky ? IsRock(g.At(0, y)) : !Open(g.At(0, y));
+            if (x >= g.W && y >= 0 && y < g.H) return Def.sky ? IsRock(g.At(g.W - 1, y)) : !Open(g.At(g.W - 1, y));
             if (y >= g.H && x >= 0 && x < g.W) return !Def.sky && !Open(g.At(x, g.H - 1));
             if (y >= g.H) return !Def.sky;
             if (y < 0 && x >= 0 && x < g.W) return !Open(g.At(x, 0));
@@ -86,12 +88,17 @@ namespace Nucleo.World
             else
             {
                 BuildBackdrop();
+                BuildSkyline(); // mountains and the village's landmarks (PrologueSets.cs), rooms open to the sky only
                 BuildGrass();
                 BuildCeiling();
                 BuildForeground();
                 if (Slot("far.rays").density > 0f && openingW > 0f) BuildLight(def.light || (!string.IsNullOrEmpty(k.biome?.litByKey) && state.Has(k.biome.litByKey)));
                 BuildAir();
                 BuildChimneySmoke();
+                BuildCrackMist(); // the cave breathing out of the crack's mouth (PrologueSets.cs)
+                HouseIvy(); // ivy and bushes on the village's street fronts (PrologueSets.cs)
+                EdgeWalls(); // the rock over the side doors of the village dressed as its mossy stone wall (PrologueSets.cs)
+                TownLife(); // laundry, well, cat, charms, chalk, poster, the crack's barrier (TownLife.cs)
             }
             BuildEntities(state);
             BuildDecor(state);

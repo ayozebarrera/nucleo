@@ -9,11 +9,18 @@ Shader "Nucleo/Light"
     {
         [HDR] _Color ("Colour", Color) = (1,0.95,0.7,1)
         _Intensity ("Intensity", Range(0,2)) = 0.35
-        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob, 3 falling leaves, 4 light opening, 5 chimney smoke, 6 moon)", Float) = 0
+        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob, 3 falling leaves, 4 light opening, 5 chimney smoke, 6 moon, 7 stepped lamp glow, 8 sky gradient)", Float) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 1
         _MoteSize ("Mote size (m)", Float) = 0.05
+        [Header(Moon (mode 6))] _HaloInner ("Moon halo, inner step", Color) = (0.25,0.35,0.55,1)
+        _HaloOuter ("Moon halo, outer step", Color) = (0.18,0.26,0.44,1)
         _Drift ("Mote drift (m)", Float) = 0.6
+        [Header(Sky (mode 8))] _SkyTop ("Sky, top", Color) = (0.12,0.31,0.39,1)
+        _SkyHigh ("Sky, high", Color) = (0.18,0.44,0.48,1)
+        _SkyLow ("Sky, low", Color) = (0.62,0.75,0.66,1)
+        _SkyHorizon ("Sky, horizon", Color) = (0.95,0.77,0.54,1)
+        _SkySteps ("Sky steps (room y: horizon|low, low|high, high|top; w ragged edge m)", Vector) = (6,9,13,0.6)
     }
     SubShader
     {
@@ -31,7 +38,7 @@ Shader "Nucleo/Light"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "NucleoCommon.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _Color;
+                float4 _Color, _HaloInner, _HaloOuter, _SkyTop, _SkyHigh, _SkyLow, _SkyHorizon, _SkySteps;
                 float _Intensity, _Mote, _MoteSize, _Drift;
             CBUFFER_END
 
@@ -68,7 +75,7 @@ Shader "Nucleo/Light"
                     float life = frac(_Time.y * 0.07 * (0.7 + 0.6 * frac(s * 7.3)) + s);
                     float3 c = TransformObjectToWorld(v.center.xyz);
                     c.y += life * _Drift;
-                    c.x += life * life * _Drift * 0.45 + sin(_Time.y * 0.4 + s * 10.0) * 0.12 * life;
+                    c.x += life * life * _Drift * 0.9 + sin(_Time.y * 0.4 + s * 10.0) * 0.12 * life;
                     float size = _MoteSize * (0.45 + 1.6 * life);
                     float3 right = UNITY_MATRIX_V[0].xyz, up = UNITY_MATRIX_V[1].xyz;
                     p = c + (right * (v.uv.x - 0.5) + up * (v.uv.y - 0.5) * 0.8) * size;
@@ -95,10 +102,62 @@ Shader "Nucleo/Light"
                 return o;
             }
 
+            // t (0-1) cut into n + 1 flat levels; each seam is an ordered dither 0.24 of a step wide
+            float SkyStep(float t, float n, float dz)
+            {
+                float u = t * n, f = frac(u);
+                return (floor(u) + step(lerp(0.38, 0.62, dz), f)) / n;
+            }
+
             float4 frag(Varyings i) : SV_Target
             {
                 if (NucleoIsNormalPass()) discard;
                 float a;
+                if (_Mote > 7.5)
+                {
+                    // dusk sky (uv carries room-space x, y): a continuous ramp horizon -> low -> high -> top that the
+                    // background palette cuts into many small steps (tighter near the horizon, where the palette has more
+                    // warm-to-teal shades), edges barely wavy; and a few long soft clouds, lit from below by the horizon
+                    float x = i.uv.x, y = i.uv.y;
+                    float rag = (NucleoValueNoise(float3(x * 0.08, 3.0, 7.0)) - 0.5) * _SkySteps.w;
+                    float yy = y + rag;
+                    float h0 = _SkySteps.x - 2.0;
+                    // above the horizon the ramp is cut here into a few wide flat steps (4 from low to high, 3 from
+                    // high to top) whose seams are a narrow ordered dither: left continuous, the background palette
+                    // cut it into many thin stripes high up
+                    float dz = Bayer4(i.positionCS.xy);
+                    float3 c;
+                    if (yy < _SkySteps.x) c = lerp(_SkyHorizon.rgb, _SkyLow.rgb, saturate((yy - h0) / 2.0));
+                    else if (yy < _SkySteps.y) c = lerp(_SkyLow.rgb, _SkyHigh.rgb, SkyStep(saturate((yy - _SkySteps.x) / (_SkySteps.y - _SkySteps.x)), 3.0, dz));
+                    else c = lerp(_SkyHigh.rgb, _SkyTop.rgb, SkyStep(saturate((yy - _SkySteps.y) / (_SkySteps.z - _SkySteps.y)), 2.0, dz));
+                    // clouds: low-frequency noise stretched along x, kept to a band above the hills
+                    float2 q = float2(x * 0.045, y * 0.2);
+                    float n = NucleoValueNoise(float3(q, 11.0)) * 0.7 + NucleoValueNoise(float3(q * 2.7, 13.0)) * 0.3;
+                    float band = saturate(1.0 - abs(y - (_SkySteps.y + 1.0)) / 3.2);
+                    float cl = n * band;
+                    if (cl > 0.5)
+                    {
+                        float below = NucleoValueNoise(float3(x * 0.045, (y - 0.5) * 0.2, 11.0)) * 0.7 + NucleoValueNoise(float3(float2(x * 0.045, (y - 0.5) * 0.2) * 2.7, 13.0)) * 0.3;
+                        bool rim = below * saturate(1.0 - abs(y - 0.5 - (_SkySteps.y + 1.0)) / 3.2) <= 0.5;
+                        c = rim ? lerp(c, _SkyHorizon.rgb, 0.6) : lerp(c, _SkyLow.rgb, cl > 0.58 ? 0.75 : 0.45);
+                    }
+                    return float4(c, 1);
+                }
+                if (_Mote > 6.5)
+                {
+                    // lamp glow: a round (or, on a wide quad, flat elliptical) light in three flat steps that falls to
+                    // nothing, flickering 0.85-1.0 out of step with other lamps (phase from the object's position)
+                    float2 d = (i.uv - 0.5) * 2.0;
+                    float r = length(d);
+                    // the outer step thins out in an ordered dither toward its edge: a flat outer ring snapped by the
+                    // background palette read as an opaque brown disc
+                    float fade = step(Bayer4(i.positionCS.xy), saturate((1.0 - r) / 0.4));
+                    float lit = 0.5 * step(r, 0.3) + 0.28 * step(r, 0.6) + 0.22 * step(r, 1.0) * fade;
+                    float3 o = TransformObjectToWorld(float3(0, 0, 0));
+                    float ph = o.x * 1.7 + o.y * 3.1;
+                    float flick = 0.85 + 0.15 * saturate(0.5 + 0.5 * sin(_Time.y * 7.3 + ph) * sin(_Time.y * 2.9 + ph * 1.3));
+                    return float4(_Color.rgb * _Intensity * lit * flick, 1);
+                }
                 if (_Mote > 5.5)
                 {
                     // the moon: a full disc with two faint darker seas, then a soft halo in two flat steps that the
@@ -111,8 +170,9 @@ Shader "Nucleo/Light"
                         float k = sea > 0.62 ? 0.82 : 1.0;
                         return float4(_Color.rgb * k, 1);
                     }
-                    a = r < 0.34 ? 0.2 : (r < 0.62 ? 0.08 : 0.0);
-                    return float4(_Color.rgb * _Intensity * a, 1);
+                    // one small soft step of glow around the disc, thinning out in an ordered dither (no hard rings)
+                    float fade = step(Bayer4(i.positionCS.xy), saturate((0.42 - r) / 0.16));
+                    return float4(_HaloInner.rgb, r < 0.3 ? 1.0 : fade);
                 }
                 if (_Mote > 4.5)
                 {
@@ -121,7 +181,7 @@ Shader "Nucleo/Light"
                     float q = 1.0 - dot(d, d);
                     if (q <= 0.0) discard;
                     float fade = (1.0 - i.seed) * saturate(i.seed * 8.0);
-                    a = (q > 0.45 ? 1.0 : 0.55) * fade;
+                    a = (0.3 + 0.3 * step(0.25, q) + 0.4 * step(0.6, q)) * fade; // three steps of alpha
                     return float4(_Color.rgb * _Intensity * a, 1);
                 }
                 if (_Mote > 3.5)

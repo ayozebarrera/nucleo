@@ -81,13 +81,91 @@ namespace Nucleo.World
 
         // ------------------------------------------------------------------ the village at night (P2, P3)
 
-        static Material moonMat, smokeMat;
+        static Material moonMat, smokeMat, nightFogMat, mothMat, skyMat;
+
+        static Color HexC(string hex) => Nucleo.Rendering.NucleoPalette.Hex(hex);
+        string BiomeOr(string v, string fallback) => !string.IsNullOrEmpty(v) ? v : fallback;
+
+        /// <summary>The dusk sky of open-sky rooms (NucleoLight mode 8): four flat bands by room height, ragged edges,
+        /// drawn opaque just in front of the far wall so the ridges, moon and stars stand over it.</summary>
+        void BuildSkyGradient(float x0, float y0, float x1, float y1)
+        {
+            var b = kit.biome;
+            if (skyMat == null) { skyMat = new Material(kit.fog); skyMat.SetFloat("_Mote", 8f); skyMat.SetFloat("_SrcBlend", 1f); skyMat.SetFloat("_DstBlend", 0f); skyMat.renderQueue = 2990; }
+            skyMat.SetColor("_SkyTop", HexC(b.sky[0])); skyMat.SetColor("_SkyHigh", HexC(b.sky[1]));
+            skyMat.SetColor("_SkyLow", HexC(b.sky[2])); skyMat.SetColor("_SkyHorizon", HexC(b.sky[3]));
+            skyMat.SetVector("_SkySteps", new Vector4(b.skySteps[0], b.skySteps[1], b.skySteps[2], b.skySteps[3]));
+            const float z = 16.6f; // in front of the far wall (17.5 ± 0.8), behind the ridges (15.5-16.3)
+            var m = new Mesh { name = "Sky_" + Def.id };
+            m.vertices = new[] { new Vector3(x0, y0, z), new Vector3(x1, y0, z), new Vector3(x0, y1, z), new Vector3(x1, y1, z) };
+            m.uv = new[] { new Vector2(x0, y0), new Vector2(x1, y0), new Vector2(x0, y1), new Vector2(x1, y1) };
+            m.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+            m.RecalculateBounds();
+            Put("SkyGradient", m, skyMat, default, false);
+        }
+
+        // Tuning of the village lights (design/arte/pueblo.md, section 5): street lanterns give a round, dimmer pool and
+        // a halo on the wall in flat steps, never a cone (the guards' cones must stay the clearest light of the street).
+        const float LampHaloSize = 1.9f, LampHaloIntensity = 0.3f, LampPoolW = 2.4f, LampPoolH = 0.5f, LampPoolIntensity = 0.12f;
+        const int LampMoths = 3;
+
+        /// <summary>Low mist of the night village: the haze's cold blue, not the cave's green.</summary>
+        Material NightFog()
+        {
+            if (nightFogMat == null) nightFogMat = new Material(kit.fog);
+            nightFogMat.SetColor("_Color", HexC(BiomeOr(kit.biome?.mist, "3f5a8c")).linear); nightFogMat.SetFloat("_Intensity", 0.08f);
+            return nightFogMat;
+        }
+
+        /// <summary>The light of a street lantern standing at <paramref name="foot"/> (<paramref name="h"/> tall): a stepped
+        /// warm halo on the wall around its head that flickers, a flat round pool on the ground at its foot and a few
+        /// moths circling the flame.</summary>
+        void StreetLamp(Vector3 foot, float h, int k)
+        {
+            var head = foot + Vector3.up * (h * 0.86f);
+            Put("LampHalo", Quad(LampHaloSize, LampHaloSize), StepGlow(LampHaloIntensity), head + new Vector3(0f, 0f, 0.35f), false);
+            Put("LampPool", Quad(LampPoolW, LampPoolH), StepGlow(LampPoolIntensity), foot + new Vector3(0f, 0.12f, -0.2f), false);
+            if (mothMat == null)
+            {
+                mothMat = new Material(kit.mote);
+                mothMat.SetColor("_Color", HexC(BiomeOr(kit.biome?.moth, "c9d8ff")).linear); mothMat.SetFloat("_Intensity", 0.9f);
+                mothMat.SetFloat("_MoteSize", 0.06f); mothMat.SetFloat("_Drift", 0.32f);
+            }
+            var m = MoteMesh(LampMoths, 140 + k, 0f, 1f);
+            var v = m.vertices; var c = new List<Vector4>(); m.GetUVs(1, c);
+            for (int i = 0; i < v.Length; i++)
+            {
+                int q = i / 4;
+                var p = head + new Vector3(ProcMesh.Hash(q, k, 141, seed) * 0.3f, ProcMesh.Hash(q, k, 142, seed) * 0.25f, -0.2f);
+                v[i] = p; c[i] = new Vector4(p.x, p.y, p.z, c[i].w);
+            }
+            m.vertices = v; m.SetUVs(1, c);
+            Put("Moths", m, mothMat, default, false);
+        }
+
+        // Warm light in three flat steps that flickers (NucleoLight mode 7), additive.
+        Material StepGlow(float intensity)
+        {
+            var m = new Material(kit.fog);
+            m.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("f5b45c").linear); m.SetFloat("_Intensity", intensity); m.SetFloat("_Mote", 7f);
+            return m;
+        }
 
         /// <summary>The moon of open-sky rooms (NucleoLight mode 6): disc in the biome's opening colour, halo in two
         /// flat steps.</summary>
         Material MoonMaterial()
         {
-            if (moonMat == null) { moonMat = new Material(kit.opening); moonMat.SetFloat("_Mote", 6f); }
+            if (moonMat == null)
+            {
+                // drawn over the sky (alpha, not added): the sky's own toon steps used to show through the halo as a
+                // grey and teal band across the moon
+                moonMat = new Material(kit.opening); moonMat.SetFloat("_Mote", 6f);
+                moonMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                moonMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            }
+            var halo = kit.biome != null && kit.biome.moonHalo.Length >= 2 ? kit.biome.moonHalo : new[] { "3f5a8c", "2e4270" };
+            moonMat.SetColor("_HaloInner", HexC(halo[0])); // colour properties are converted to linear by Unity
+            moonMat.SetColor("_HaloOuter", HexC(halo[1]));
             moonMat.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex(kit.biome != null ? kit.biome.opening : "c9d8ff").linear);
             moonMat.SetFloat("_Intensity", 1f);
             return moonMat;
@@ -101,9 +179,10 @@ namespace Nucleo.World
             if (smokeMat == null)
             {
                 smokeMat = new Material(kit.fog);
-                smokeMat.SetFloat("_Mote", 5f); smokeMat.SetFloat("_MoteSize", 0.9f); smokeMat.SetFloat("_Drift", 3.2f);
+                // thin wisps leaning downwind (design/arte/pueblo.md, section 6): half the old puff size
+                smokeMat.SetFloat("_Mote", 5f); smokeMat.SetFloat("_MoteSize", 0.45f); smokeMat.SetFloat("_Drift", 2.6f);
             }
-            smokeMat.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("6a84b8").linear); smokeMat.SetFloat("_Intensity", 0.16f);
+            smokeMat.SetColor("_Color", HexC(BiomeOr(kit.biome?.smoke, "6a84b8")).linear); smokeMat.SetFloat("_Intensity", 0.16f);
             var mouths = new List<Vector3>();
             for (int c = 0; c < transform.childCount; c++)
             {
@@ -119,22 +198,287 @@ namespace Nucleo.World
                 if (R01(c, 5, 71) < 0.75f) mouths.Add(local); // not every hearth is lit
             }
             if (mouths.Count == 0) return;
-            const int Puffs = 6;
-            var v = new Vector3[mouths.Count * Puffs * 4]; var uv = new Vector2[v.Length]; var cen = new List<Vector4>(v.Length); var tri = new int[mouths.Count * Puffs * 6];
-            for (int m = 0; m < mouths.Count; m++)
-                for (int k = 0; k < Puffs; k++)
+            Put("ChimneySmoke", PuffMesh(mouths, 7, 72, "Smoke"), smokeMat, default, false);
+        }
+
+        /// <summary>Slow puffs for NucleoLight mode 5 (smoke): <paramref name="puffs"/> camera-facing quads per source,
+        /// all four corners at the source with their centre in uv1.xyz and a staggered life phase in uv1.w; the shader
+        /// lifts, leans and fades each one.</summary>
+        Mesh PuffMesh(List<Vector3> sources, int puffs, int salt, string name)
+        {
+            var v = new Vector3[sources.Count * puffs * 4]; var uv = new Vector2[v.Length]; var cen = new List<Vector4>(v.Length); var tri = new int[sources.Count * puffs * 6];
+            for (int m = 0; m < sources.Count; m++)
+                for (int k = 0; k < puffs; k++)
                 {
-                    int i = m * Puffs + k;
-                    var c4 = new Vector4(mouths[m].x, mouths[m].y, mouths[m].z, (k + R01(m, k, 72) * 0.5f) / Puffs);
-                    for (int q = 0; q < 4; q++) { v[i * 4 + q] = mouths[m]; cen.Add(c4); }
+                    int i = m * puffs + k;
+                    var c4 = new Vector4(sources[m].x, sources[m].y, sources[m].z, (k + R01(m, k, salt) * 0.5f) / puffs);
+                    for (int q = 0; q < 4; q++) { v[i * 4 + q] = sources[m]; cen.Add(c4); }
                     uv[i * 4] = new Vector2(0, 0); uv[i * 4 + 1] = new Vector2(1, 0); uv[i * 4 + 2] = new Vector2(0, 1); uv[i * 4 + 3] = new Vector2(1, 1);
                     int b = i * 4;
                     tri[i * 6] = b; tri[i * 6 + 1] = b + 1; tri[i * 6 + 2] = b + 2; tri[i * 6 + 3] = b + 1; tri[i * 6 + 4] = b + 3; tri[i * 6 + 5] = b + 2;
                 }
-            var mesh = new Mesh { name = "Smoke" };
+            var mesh = new Mesh { name = name };
             mesh.vertices = v; mesh.uv = uv; mesh.SetUVs(1, cen); mesh.triangles = tri;
             mesh.bounds = new Bounds(new Vector3(Grid.W / 2f, Grid.H, 8f), new Vector3(Grid.W + 20f, Grid.H * 2f + 10f, 20f));
-            Put("ChimneySmoke", mesh, smokeMat, default, false);
+            return mesh;
+        }
+
+        static Material crackMistMat;
+
+        /// <summary>The cave breathing out of the crack's mouth (design/arte/pueblo.md, P3): slow turquoise puffs (the
+        /// colour of La Grieta) rise from the exit cells at the bottom of the room ('9') and lean downwind over the lip.</summary>
+        void BuildCrackMist()
+        {
+            if (!Def.sky) return;
+            var mouth = new List<int>();
+            for (int x = 0; x < Grid.W; x++) if (Grid.At(x, 0) == '9') mouth.Add(x);
+            if (mouth.Count == 0) return;
+            if (crackMistMat == null)
+            {
+                crackMistMat = new Material(kit.fog);
+                crackMistMat.SetFloat("_Mote", 5f); crackMistMat.SetFloat("_MoteSize", CrackMistSize); crackMistMat.SetFloat("_Drift", CrackMistDrift);
+            }
+            crackMistMat.SetColor("_Color", HexC(CrackMistColor).linear); crackMistMat.SetFloat("_Intensity", CrackMistIntensity);
+            // sources spread across the mouth and its depth, low in the shaft so the puffs come out over the lip
+            var src = new List<Vector3>();
+            float x0 = mouth[0], x1 = mouth[mouth.Count - 1] + 1f;
+            for (int k = 0; k < CrackMistSources; k++)
+                src.Add(new Vector3(Mathf.Lerp(x0 + 0.4f, x1 - 0.9f, (k + 0.5f * R01(k, 1, 73)) / CrackMistSources), 2.4f + 0.9f * R01(k, 2, 73), -0.4f + 1.6f * R01(k, 3, 73)));
+            Put("CrackMist", PuffMesh(src, CrackMistPuffs, 74, "CrackMist"), crackMistMat, default, false);
+        }
+
+        const string CrackMistColor = "5fb3a3";
+        const float CrackMistSize = 1.1f, CrackMistDrift = 3.5f, CrackMistIntensity = 0.15f;
+        const int CrackMistSources = 7, CrackMistPuffs = 6;
+
+        /// <summary>The rock over a side door of an open-sky village room (a column at the room's edge, which read as a
+        /// cut dark trunk) dressed as the town's mossy stone wall: coursed blocks of the houses' three stones over its
+        /// front, a cap of moss on its top and ivy hanging from it. The level grid is untouched.</summary>
+        void EdgeWalls()
+        {
+            if (!Def.sky || kit.biome == null || string.IsNullOrEmpty(kit.biome.ivy)) return;
+            if (!kit.mats.ContainsKey("house.town_stone")) return;
+            var stones = new[] { M("house.town_stone"), M("house.town_stoneLight"), M("house.town_stoneDark") };
+            foreach (int side in new[] { 0, Grid.W - 1 })
+            {
+                int doorTop = -1;
+                for (int y = 0; y < Grid.H; y++) if (char.IsDigit(Grid.At(side, y))) doorTop = y;
+                if (doorTop < 0 || !IsSolidish(Grid.At(side, doorTop + 1))) continue;
+                int top = doorTop + 1;
+                while (top < Grid.H && IsSolidish(Grid.At(side, top))) top++;
+                float from = doorTop + 1, inner = side == 0 ? 1.15f : Grid.W - 1.15f;
+                bool In(float x, float y) => y >= from && y < top && (side == 0 ? x < inner && x > -6f : x > inner && x < Grid.W + 6f);
+                int x0 = side == 0 ? -6 : Grid.W - 2, x1 = side == 0 ? 2 : Grid.W + 6;
+                Put("EdgeWall", Masonry(In, x0, (int)from, x1, top + 1, -2.05f, 0.42f, 303 + side, stones.Length), stones[0], default, false)
+                    .GetComponent<MeshRenderer>().sharedMaterials = stones;
+                // the column's open side (seen in perspective, the dark "trunk"): courses along its depth, turned onto it
+                float sgn = side == 0 ? 1f : -1f, face = side == 0 ? 1.03f : Grid.W - 1.03f;
+                bool InSide(float u, float y) => y >= from && y < top && u > -2.2f && u < 0.9f;
+                var sideWall = Put("EdgeWallSide", Masonry(InSide, -3, (int)from, 2, top + 1, -0.3f, 0.42f, 307 + side, stones.Length), stones[0], new Vector3(face, 0f, 0f), false);
+                sideWall.GetComponent<MeshRenderer>().sharedMaterials = stones;
+                sideWall.transform.localRotation = Quaternion.Euler(0f, -90f * sgn, 0f);
+                if (side != 0) sideWall.transform.localScale = new Vector3(1f, 1f, -1f);
+                // moss on the top course and ivy hanging down the open face, thinning as it falls
+                var v = new List<Vector3>(); var moss = new List<int>(); var leaf = new List<int>();
+                void Leaf(List<int> sub, float x, float y, float r, float z)
+                {
+                    int b = v.Count;
+                    v.Add(new Vector3(x, y - r, z)); v.Add(new Vector3(x + r, y, z)); v.Add(new Vector3(x, y + r, z)); v.Add(new Vector3(x - r, y, z));
+                    sub.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3, b, b + 2, b + 1, b, b + 3, b + 2 });
+                }
+                float edge = side == 0 ? 1.4f : Grid.W - 1.4f, dir = side == 0 ? -1f : 1f;
+                if (top < Grid.H)
+                    for (int k = 0; k < 40; k++)
+                        Leaf(moss, edge + dir * 6f * R01(k, side, 311), top + 0.05f + 0.15f * R01(k, side, 312), 0.12f + 0.1f * R01(k, side, 313), -2.12f);
+                for (int st = 0; st < 7; st++)
+                {
+                    float x = edge + dir * (0.9f * R01(st, side, 314)), y = top - 0.05f;
+                    float zs = -2.1f + 2.6f * R01(st, side, 321);
+                    float len = (top - from) * (0.35f + 0.55f * R01(st, side, 315));
+                    for (float d = 0f; d < len; d += 0.11f)
+                    {
+                        float k = 1f - 0.6f * d / len;
+                        for (int j = 0; j < 2; j++)
+                            Leaf(R01(st * 97 + (int)(d * 50f), j, 316) < 0.5f ? moss : leaf, x + (R01(st, (int)(d * 50f) + j, 317) - 0.5f) * 0.35f * k, y - d, (0.07f + 0.06f * R01(st, (int)(d * 50f), 318 + j)) * k, zs - 0.05f * j);
+                        x += (R01(st, (int)(d * 50f), 320) - 0.5f) * 0.08f;
+                    }
+                }
+                var mesh = new Mesh { name = "EdgeIvy_" + Def.id };
+                mesh.SetVertices(v); mesh.subMeshCount = 2; mesh.SetTriangles(moss, 0); mesh.SetTriangles(leaf, 1); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+                Put("EdgeIvy", mesh, M("house.town_moss"), default, false).GetComponent<MeshRenderer>().sharedMaterials = new[] { M("house.town_moss"), M("house.town_ivy") };
+            }
+        }
+
+        // ------------------------------------------------------------------ skyline (design/arte/pueblo.md, block B)
+
+        IEnumerable<BiomeLandmark> Landmarks()
+        {
+            if (kit.biome?.landmarks == null || !Def.sky) yield break;
+            foreach (var l in kit.biome.landmarks) if (string.IsNullOrEmpty(l.scene) || l.scene == Def.scene) yield return l;
+        }
+
+        /// <summary>True near a hand-set landmark: the generic far houses keep off it.</summary>
+        bool NearLandmark(float x)
+        {
+            foreach (var l in Landmarks()) if (Mathf.Abs(x - l.x) < 1.2f + l.height * 0.22f) return true;
+            return false;
+        }
+
+        /// <summary>Rooms open to the sky: the Lejos mountain crests with snow, and the landmarks of the Fondo band (the
+        /// bell tower with its bell and lantern, the laboratory's tower with its pulley and chain).</summary>
+        void BuildSkyline()
+        {
+            if (!Def.sky || kit.biome == null) return;
+            if (kit.biome.ridges != null)
+                for (int r = 0; r < kit.biome.ridges.Length; r++) Ridge(kit.biome.ridges[r], r);
+            if (kit.biome.groves != null)
+                for (int g = 0; g < kit.biome.groves.Length; g++) Grove(kit.biome.groves[g], g);
+            foreach (var l in Landmarks())
+            {
+                var map = (System.Func<string, Material>)(q => kit.mats.TryGetValue(l.material + "." + q, out var m) ? m : M(l.material));
+                var at = new Vector3(l.x, BandTop(1, l.x) - 0.5f, l.z);
+                var go = PutModelMapped(l.model, at, l.height, l.yaw, map);
+                if (go == null) continue;
+                if (NotePoint(go, l.model, "bell", out var bell))
+                {
+                    float k = go.transform.localScale.x;
+                    Put("Bell", Lathe(new[] { new Vector2(0.04f, 0f), new Vector2(0.1f, -0.06f), new Vector2(0.14f, -0.3f), new Vector2(0.24f, -0.46f), new Vector2(0.001f, -0.46f) }, 10, k),
+                        M("lab.lab_brass"), bell, false);
+                    Put("BellLantern", Quad(1.6f, 1.6f), StepGlow(0.22f), bell + new Vector3(0.25f * k, -0.2f * k, -0.3f), false);
+                }
+                if (NotePoint(go, l.model, "pulley", out var pulley))
+                {
+                    // the hoist: an iron arm out of the top storey and a chain hanging from it
+                    var iron = M("lab.lab_iron"); float k = go.transform.localScale.x;
+                    var arm = Put("PulleyArm", PrologueArt.Bar(0.9f * k, 0.04f * k, 77, flat: true), iron, pulley, false);
+                    arm.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
+                    int n = 9;
+                    for (int i = 0; i < n; i++)
+                    {
+                        var link = Put("PulleyLink", PrologueArt.Link(0.16f * k, 0.025f * k), iron, pulley + new Vector3(0.85f * k, -0.12f * k * (i + 1), 0f), false);
+                        link.transform.localRotation = Quaternion.Euler(0f, i % 2 == 0 ? 0f : 90f, 90f);
+                    }
+                }
+            }
+        }
+
+        // A point noted in a model file ("# <tag> x y z", tools/art/kenney_town.py), in room space.
+        bool NotePoint(GameObject root, string model, string tag, out Vector3 local)
+        {
+            local = default;
+            if (!kit.models.TryGetValue(model, out var asset) || root.transform.childCount == 0) return false;
+            int at = asset.text.IndexOf("# " + tag + " ", System.StringComparison.Ordinal);
+            if (at < 0) return false;
+            int from = at + tag.Length + 3;
+            var parts = asset.text.Substring(from, asset.text.IndexOf('\n', at) - from).Split(' ');
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            // the loader flips z (OBJ is right-handed)
+            var p = new Vector3(float.Parse(parts[0], ci), float.Parse(parts[1], ci), -float.Parse(parts[2], ci)) + root.transform.GetChild(0).localPosition;
+            local = transform.InverseTransformPoint(root.transform.TransformPoint(p));
+            return true;
+        }
+
+        // A turned shape (the bell): profile (radius, y) from the top down, n sides, scaled by k.
+        static Mesh Lathe(Vector2[] profile, int n, float k)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int j = 0; j < profile.Length - 1; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n;
+                    Vector3 P(Vector2 q, float a) => new Vector3(Mathf.Cos(a) * q.x, q.y, Mathf.Sin(a) * q.x) * k;
+                    int b = v.Count;
+                    v.Add(P(profile[j], a0)); v.Add(P(profile[j], a1)); v.Add(P(profile[j + 1], a1)); v.Add(P(profile[j + 1], a0));
+                    t.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
+                }
+            return ProcMesh.Flat(v, t, "Bell");
+        }
+
+        // One mountain crest: a body from below the room up to a ridged noise line, and a snow cap over its peaks.
+        // The valley's woods: soft round-canopy trees (the cave's) standing on a background band's ground.
+        void Grove(BiomeGrove g, int salt)
+        {
+            if (!string.IsNullOrEmpty(g.scene) && g.scene != Def.scene) return;
+            var slot = new BiomeSlot { slot = "grove", material = g.material, leaves = g.leaves, yawJitter = -1f, density = 1f };
+            for (int k = 0; k < g.count; k++)
+            {
+                float x = Grid.W * Mathf.Lerp(g.xFrom, g.xTo, (k + 0.2f + 0.6f * R01(k, salt, 91)) / g.count);
+                if (NearLandmark(x)) x += 2.5f;
+                float z = BandDepth(g.band, 0.2f + 0.7f * R01(k, salt, 92));
+                float h = Mathf.Lerp(g.minH, g.maxH, R01(k, salt, 93));
+                string kind = g.kinds.Length > 0 ? g.kinds[k % g.kinds.Length] : "round";
+                PutSlot(slot, "proc:" + kind, new Vector3(x, BandTop(g.band, x) - 0.6f, z), h, 0f, 700 + salt * 31 + k);
+            }
+        }
+
+        /// <summary>A leafy bush at the foot of each street house (the Medio band). The climbing ivy, moss and window boxes
+        /// are part of the house models themselves (tools/art/kenney_town.py, dress_front), so they follow the front.</summary>
+        void HouseIvy()
+        {
+            if (!Def.sky || kit.biome == null || string.IsNullOrEmpty(kit.biome.ivy)) return;
+            var ivy = M(kit.biome.ivy);
+            var houses = new List<Transform>();
+            int named = 0;
+            for (int c = 0; c < transform.childCount; c++)
+            {
+                var t = transform.GetChild(c);
+                if (!t.name.StartsWith("house-")) continue;
+                named++;
+                if (t.localPosition.z < BandZ1[0] + 0.5f) houses.Add(t);
+            }
+            Debug.Log($"[HouseIvy] {Def.id}: {named} house-* children, {houses.Count} on the street (z < {BandZ1[0] + 0.5f})");
+            for (int h = 0; h < houses.Count; h++)
+            {
+                Bounds b = default; bool any = false;
+                foreach (var r in houses[h].GetComponentsInChildren<Renderer>()) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
+                if (!any) continue;
+                var lo = transform.InverseTransformPoint(b.min); var hi = transform.InverseTransformPoint(b.max);
+                float x0 = Mathf.Min(lo.x, hi.x), x1 = Mathf.Max(lo.x, hi.x), y0 = Mathf.Min(lo.y, hi.y), y1 = Mathf.Max(lo.y, hi.y), zf = Mathf.Min(lo.z, hi.z);
+                bool left = R01(h, 1, 95) < 0.5f;
+                // a bush at the foot of the front, the other side
+                var foot = Put("IvyFoot", ProcMesh.Bush(seed * 13 + h, 0.9f + 0.4f * R01(h, 3, 95)), ivy, new Vector3(left ? x1 - 0.5f : x0 + 0.5f, y0 + 0.05f, zf - 0.2f), false);
+                foot.transform.localScale = new Vector3(1f, 1f, 0.6f);
+            }
+        }
+
+        void Ridge(BiomeRidge r, int salt)
+        {
+            float x0 = BackX0 - 10f, x1 = Grid.W - BackX0 + 10f, step = r.crowns > 0f ? 0.25f : 0.8f;
+            int cols = Mathf.CeilToInt((x1 - x0) / step) + 1;
+            var body = new List<Vector3>(); var snow = new List<Vector3>();
+            for (int i = 0; i < cols; i++)
+            {
+                float x = x0 + i * step;
+                float n1 = 1f - Mathf.Abs(ProcMesh.Noise3(new Vector3(x * r.freq, salt * 3.1f, 41f), seed));
+                float n2 = 1f - Mathf.Abs(ProcMesh.Noise3(new Vector3(x * r.freq * 2.7f, salt * 1.7f, 43f), seed));
+                float ground = BackBase(Mathf.Clamp(x, BackX0, Grid.W - BackX0));
+                float top = ground + r.baseY + r.amp * Mathf.Pow(0.7f * n1 + 0.3f * n2, 1.6f);
+                if (r.crowns > 0f)
+                {
+                    // a wooded crest: round crowns of uneven size side by side (the forest of the valley)
+                    float cell = x / (r.crowns * 1.6f) + salt * 0.37f; int ci = Mathf.FloorToInt(cell);
+                    float u = (cell - ci) * 2f - 1f, size = 0.6f + 0.6f * R01(ci, salt, 83);
+                    top += r.crowns * size * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u));
+                }
+                body.Add(new Vector3(x, ground - 12f, r.z)); body.Add(new Vector3(x, top, r.z));
+                float line = ground + r.snowLine;
+                float cap = top > line ? Mathf.Max(line, top - (top - line) * (0.55f + 0.3f * n2) - 0.15f) : top;
+                snow.Add(new Vector3(x, cap, r.z - 0.06f)); snow.Add(new Vector3(x, top, r.z - 0.06f));
+            }
+            Mesh Strip(List<Vector3> v, string name)
+            {
+                var t = new List<int>();
+                for (int i = 0; i < cols - 1; i++)
+                {
+                    int a = i * 2, b = a + 2, c = a + 1, d = a + 3;
+                    t.AddRange(new[] { a, c, b, b, c, d });
+                }
+                var m = new Mesh { name = name + "_" + Def.id };
+                m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
+                return m;
+            }
+            Put("Ridge" + salt, Strip(body, "Ridge"), M(r.material), default, false);
+            if (!string.IsNullOrEmpty(r.snow)) Put("RidgeSnow" + salt, Strip(snow, "RidgeSnow"), M(r.snow), default, false);
         }
 
         // Material per group of a lab model: the biome's "lab.<group>", else dark wood.
@@ -193,13 +537,9 @@ namespace Nucleo.World
             Glow(at + new Vector3(0f, -0.3f, 0.15f), 4f, 0.07f);
         }
 
-        // Warm lamplight: a soft additive blob on whatever is behind it.
-        void Glow(Vector3 at, float size, float intensity)
-        {
-            var m = new Material(kit.fog);
-            m.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("f5b45c").linear); m.SetFloat("_Intensity", intensity); m.SetFloat("_Mote", 2f);
-            Put("LampGlow", Quad(size, size), m, at, false);
-        }
+        // Warm lamplight: an additive halo in three flat amber steps falling to nothing on whatever is behind it (a smooth
+        // blob snapped by the palette read as an opaque brown disc).
+        void Glow(Vector3 at, float size, float intensity) => Put("LampGlow", Quad(size * 0.55f, size * 0.55f), StepGlow(intensity * 3f), at, false);
 
         // A ring set in the wall and a chain hanging from it, its last links lying on the floor.
         void WallChain(Vector3 ring, float len, int k)

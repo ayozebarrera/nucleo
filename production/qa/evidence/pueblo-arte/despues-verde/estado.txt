@@ -1,0 +1,4 @@
+Galería 2026-12-02 20:12 (worktree d539351)
+App: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/agent-a653f25aa2c9d9d03/Builds/macOS-test/Nucleo.app
+Manifiesto: /private/tmp/claude-501/-Users-abarrera-Developer-projects-personal-nucleo/7a71f033-01bb-4af8-80cb-4b7c3c9e65c9/scratchpad/rapido.txt
+Lanzamientos: 2; capturas correctas: 5; fallidas: 0; tiempo: 13 s

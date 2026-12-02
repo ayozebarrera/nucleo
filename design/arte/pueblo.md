@@ -104,9 +104,9 @@ Una despedida: el pueblo queda atrás a la izquierda, delante la grieta y la noc
 - **La barrera:** el pueblo marca la grieta como prohibida: estacas torcidas con una cuerda de la que cuelgan piedras
   pálidas y manojos de hierbas, y un cartel de aviso inclinado (x 24–26). Es lo más específico de la sala: cuenta el miedo
   en un solo objeto.
-- **La boca:** oscura, no negra plana: borde de roca con hierba que cae dentro, un vaho **turquesa** muy tenue que sale
-  de abajo (el primer color de La Grieta, `1f5f63`–`2f7f7a`) y, en el labio, dos o tres raíces finas de corrupción
-  (violeta apagado) que anuncian lo que espera abajo. Luciérnagas solo aquí, alrededor de la boca.
+- **La boca:** oscura, no negra plana: borde de roca con musgo y helechos que caen dentro, y un vaho **turquesa** que
+  sube de abajo (el color de La Grieta, `2f7f7a`–`5fb3a3`): el hilo que une el pueblo con la cueva. Nada violeta.
+  Luciérnagas alrededor de la boca.
 - **Detrás (Fondo/Lejos, izquierda):** el pueblo pequeño en la ladera, con **la torre del laboratorio y el campanario**
   reconocibles en silueta y cuatro o cinco ventanas encendidas. La última mirada atrás.
 - **Luna:** arriba a la derecha, sobre el risco (donde está), sin la banda gris/turquesa que la cruza; si se quiere
@@ -116,39 +116,47 @@ Una despedida: el pueblo queda atrás a la izquierda, delante la grieta y la noc
 
 ## 4. Capas: valor y color por banda
 
-La noche se construye con valor, no con negro: cada banda un escalón más clara hacia el fondo (niebla nocturna
-`2c3a5e`), todo frío salvo las luces y los tejados. Hex de la paleta del bioma (`pueblo.json`), con los añadidos marcados.
+> **Dirección revisada (desarrollador, 2026-12-02): atardecer verde, el mismo mundo que La Grieta.** La primera
+> versión (noche azul marino) se leía como "otra región del mundo". El pueblo está justo encima de La Grieta, que es
+> verde y bonita: el pueblo tiene que ser igual de bonito y de la misma familia. Hora: **final del atardecer**, la hora
+> dorada-azul: cielo cálido en el horizonte (ámbar suave/melocotón) que sube a turquesa-azul arriba; faroles y ventanas
+> ya encendidos. Valle de montaña frondoso: los materiales y la paleta de `grieta.json` (hierba, musgo, helechos, lianas
+> de hoja, vaho turquesa, la misma roca). Se quedan los tejados vino, las casas de piedra y madera y los objetos de
+> identidad (amuletos, tiza, estacas, torre del laboratorio, campanario). **Nada violeta en ningún sitio** (tampoco las
+> raíces del labio de la grieta en P3: la corrupción se anuncia con el vaho, no con color).
+
+Cada banda un escalón más clara y más turquesa hacia el fondo (niebla `5f9f94`, la de La Grieta un poco más
+apagada); verdes de la familia de La Grieta delante, cálidos solo en luces, tejados y el horizonte.
 
 | Banda | z | Qué hay | Colores | Valor |
 |---|---|---|---|---|
-| **Cielo** | — | degradado, estrellas (más arriba), luna y halo | `0b1024` arriba → `24365c` en el horizonte; halo `3f5a8c` en 2 escalones; luna `c9d8ff` | el más oscuro arriba, se aclara hacia los montes |
-| **Lejos** | 16–19 | dos crestas de montes (la cercana más oscura), nieve en las cimas, en P3 el pueblo pequeño | montes `1a2747`/`22325a`, borde de luna `6a84b8`; nieve `3f5a8c`–`6a84b8` (nunca blanca) | claro, cerca del color de la niebla |
-| **Fondo** | 8,8–13,2 | tejados escalonados por la ladera, campanario, torre del laboratorio, humo | `131c36`–`22325a` (`farHouse`), ventanas solo `d97a3e` con poca emisión, la torre turquesa `2f7f7a`; humo `2e4270` | medio, siluetas con borde de luna |
-| **Medio** | 4–7,6 | fachadas de la calle, ropa tendida alta, faroles de calle, pozo | piedra `2a2c3b`–`3d4052`; enlucido iluminado por la luna `3f4862`–`58637e`; vigas `1a1218`–`2b1d22`; tejados `2e1a2a`–`452436` con borde de luna `6a84b8` en la cumbrera; ventanas `d97a3e`–`f2d27a` | oscuro, contraste alto dentro de la fachada (vigas oscuras sobre enlucido claro) |
-| **Juego** | -1,5–1,5 | adoquines, bordillo, puestos, barriles, carro, guardias, gigante | adoquines `22263a`–`3d4052` con el canto superior `565a6e`; charcos de farol `d97a3e`→`f5b45c` | todo el rango; lo más contrastado |
-| **Cerca** | -4–-7 | aleros y postes en primer plano, un letrero colgado, cuerdas con ropa, valla rota, matas | `05060b`–`171b29` (silueta) | casi negro, sin borde |
-| **Aire** | toda | polillas, luciérnagas (P3), humo, niebla baja | polillas `c9d8ff`/`f2d27a` de 1 px; luciérnagas `9fe0cf` (añadido, de La Grieta) | puntos |
+| **Cielo** | — | degradado vertical en 4 escalones planos, luna pálida saliendo, pocas estrellas arriba | arriba `1f4f63` → `2f6f7a` → `9fc0a8` → horizonte `f2c48a` (melocotón); luna `c9fff0` (el blanco de La Grieta) con halo `3f8a86`/`2f727a` | turquesa oscuro arriba, el horizonte lo más claro del fondo |
+| **Lejos** | 15–19 | dos lomas verdes suaves (la lejana más clara y turquesa), bosque en silueta sobre ellas; en P3 el pueblo pequeño | loma lejana `3c7a6c`–`5b9b85`, loma cercana `1f5f50`–`3e7a55`, árboles `17434a`–`2a5a48` | claro, cerca del color de la niebla |
+| **Fondo** | 8,8–13,2 | tejados escalonados por la ladera, campanario, torre del laboratorio, humo, árboles | casas `1f3f44`–`4f7a6c` (piedra en la bruma), tejados vino apagados, ventanas `d97a3e`, torre turquesa `2f7f7a`; humo `9fc0a8` | medio |
+| **Medio** | 4–7,6 | fachadas, hiedra y musgo, ropa tendida, faroles, pozo, árboles | piedra cálida `26232c`–`837b75` con musgo `2b6b35`–`5ea83f` en lo alto; enlucido `5f5a5c`–`a99f8f`; madera `3a2921`–`7f5738`; tejados vino `2e1a2a`–`8a3a3e` con musgo; ventanas `d97a3e`–`f2d27a` | contraste alto dentro de la fachada |
+| **Juego** | -1,5–1,5 | calle de tierra y piedra, bordillo, puestos, carro, guardias, gigante | hierba de La Grieta `1b2a24`–`5ea83f` en los bordes (no en la calle pisable), tierra `3a2921`–`7f5738`, roca `0b1a12`–`4f6b52`; charcos de farol `d97a3e`→`f5b45c` | todo el rango |
+| **Cerca** | -4–-7 | matas, helechos, aleros, postes | `050c0b`–`17302c` (las siluetas de La Grieta) | casi negro |
+| **Aire** | toda | polillas, luciérnagas, humo, vaho turquesa de la grieta (P3) | polillas `f2d27a`; luciérnagas `9fe0cf`; vaho `5fb3a3` | puntos |
 
-**Jerarquía de brillos (lo más claro de la pantalla, en orden):** el núcleo del gigante → la luna → las llamas de los
-faroles y el brasero (`fffbe3`) → ventanas (`f2d27a` como máximo, nunca blanco) → bordes de luna. Ninguna ventana
-puede brillar más que el núcleo del gigante.
+**Jerarquía de brillos:** el núcleo del gigante → los conos de los guardias (lo más fuerte de la calle) → llamas de
+faroles y brasero → ventanas (`f2d27a` como máximo) → el horizonte. Los charcos de farol son redondos y más apagados
+que los conos.
 
-**Cambios de paleta en `pueblo.json`:** `town_cloth` (casas y props) de violeta a vino/ocre (`2e1a2a` `452436`
-`7a3a2e` `a65a2e`); `flowers` de lila a cálido (`2b1d22` `7a3a2e` `a65a2e` `d97a3e`); añadir `9fe0cf` a `backPalette`
-solo si las luciérnagas de P3 lo necesitan.
+**Paleta de fondo (`backPalette`, máx. 32):** cielo (4), verdes y turquesas de La Grieta, piedra cálida, vino, ámbares
+de luz y el turquesa del laboratorio. Nada de azul marino ni violeta.
 
 ## 5. Luz
 
 | Fuente | Color | Dónde | Cómo |
 |---|---|---|---|
-| **Luna (luz principal)** | `9fb4e8` | P2 y P3, de arriba a la derecha | Borde claro (`rim` del material) en el lado de cada silueta que mira a la luna: cumbreras, aristas de torres, hombros de los guardias y del gigante. Es lo que separa las capas de noche. |
-| **Ambiente del cielo** | `1a2747` | todo | Relleno; las sombras nunca son negras salvo en Cerca. |
+| **Sol poniente (luz principal)** | `f2c48a` | P2 y P3, baja, desde el horizonte | Luz cálida y baja; el borde (`rim`) de las siluetas de fondo toma el color del horizonte. Es lo que separa las capas. |
+| **Ambiente del cielo** | `2f6f7a` | todo | Relleno turquesa (el de La Grieta); las sombras nunca son negras salvo en Cerca. |
 | **Ventanas** | `d97a3e`–`f2d27a` | 30–40 % de las ventanas de Medio, 15 % en Fondo | Cristal ámbar con marco y cruz oscuros; un brillo pequeño en el alféizar y en la pared debajo; 1 de cada 6 con una silueta (cortina a medio correr, una cabeza, una vela). |
 | **Faroles de calle** | `f5b45c`, llama `fffbe3` | 1 por tramo de calle, nunca alineados a la misma distancia | Charco **redondo** en los adoquines (2–3 escalones), halo aditivo en la pared, polillas. |
 | **Brasero del puesto de guardia** | `d97a3e`–`f5b45c` | sobre el arco (P2 tramo 3) | La luz cálida más grande de la sala; parpadea; chispas que suben. |
 | **Torre del laboratorio** | `2f7f7a`–`5fb3a3` | ventana alta de la torre | La única luz turquesa del pueblo. Señal: ahí se estudia. |
 | **Farol del guardia (cono)** | ámbar más saturado | guardias | Ver el conflicto abajo. |
-| **Vaho de la grieta** | `1f5f63`–`2f7f7a` | boca de la grieta, P3 | Muy tenue, de abajo arriba, con niebla. |
+| **Vaho de la grieta** | `2f7f7a`–`5fb3a3` | boca de la grieta, P3 | Sube de la boca: el hilo que une el pueblo con la cueva. |
 
 **Conflicto a decidir (juego frente a arte, para el diseñador y el desarrollador):** el cono de visión del guardia es
 información de juego y tiene que ser lo más claro de la calle. Hoy es un triángulo plano. Propuesta de arte: mantener
@@ -232,6 +240,12 @@ fichero hay que comprobarlo al descargar. Si una pieza no está, se hace por có
 
 ## 9. Lista de trabajo (por vida/esfuerzo, de más a menos)
 
+> **Progreso (artista técnico, 2026-12-02):** Bloques A y B hechos (evidencia `antes/`, `despues-A/`, `despues-B/`,
+> manifiesto `tools/qa/pueblo-arte-manifiesto.txt`, que también captura G1 y G2 para comparar). Después, por dirección
+> del desarrollador, **paso a atardecer verde** (sección 4): evidencia `despues-verde/`. Notas: las salas pueden
+> sobrescribir una ranura del bioma con `"<ranura>@<escena>"` y limitarla con `xFrom`/`xTo`; los kits Kenney se bajan de
+> kenney.nl (no se guardan en el repo).
+
 Cada paso termina con captura a tamaño real en `production/qa/evidence/pueblo-arte/` (antes/después) y
 `tools/qa/pase.sh`. No se pasa al siguiente bloque si el anterior empeora la lectura del gigante o de los conos.
 
@@ -268,7 +282,7 @@ Cada paso termina con captura a tamaño real en `production/qa/evidence/pueblo-a
 13. **Tramo 2**: puestos tapados, barriles, el pozo, jardineras, ropa tendida entre fachadas.
 14. **Tramo 1**: tablón con el cartel del gigante, contraventanas cerradas.
 15. **P3**: barrera de estacas con amuletos y cartel de aviso; campamento del amigo (Survival Kit); boca de la grieta
-    con vaho turquesa y raíces violetas finas en el labio.
+    con vaho turquesa.
 
 ### Bloque E: vida pequeña
 
@@ -292,4 +306,4 @@ Cada paso termina con captura a tamaño real en `production/qa/evidence/pueblo-a
 - Ninguna casa ni pieza grande repetida en la misma pantalla; nada flota; nada violeta salvo las raíces de la grieta.
 - El gigante y los conos de los guardias se leen antes que cualquier luz del decorado.
 - Capturas antes/después en `production/qa/evidence/pueblo-arte/` y comparación con `docs/referencias/idea-grieta-final.png`
-  (la densidad de capas, no el color: el pueblo es noche fría, la grieta es turquesa).
+  (la densidad de capas y la familia de color: P1–P3 y G1–G2 seguidas se leen como un solo mundo).

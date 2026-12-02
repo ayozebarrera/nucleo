@@ -1,57 +1,70 @@
 {
  "id": "pueblo",
  "name": "El Pueblo",
- "fog": "2c3a5e",
- "opening": "c9d8ff",
+ "fog": "5f9f94",
+ "opening": "e8f4e8",
  "openingIntensity": 0.34,
- "water": "a6c8ee",
- "leaf": "4a6a58",
+ "water": "a6eedf",
+ "leaf": "3e8c3a",
  "rock": [
-  "15151f",
-  "262633",
-  "3b3d4f",
-  "5a5d70"
+  "0b1a12",
+  "1b2a24",
+  "2f4438",
+  "4f6b52"
  ],
  "rockFront": [
-  "15151f",
-  "262633",
-  "3b3d4f",
-  "5a5d70"
+  "0b1a12",
+  "1b2a24",
+  "2f4438",
+  "4f6b52"
  ],
  "rockBack": [
-  "121320",
-  "1c1e2e",
-  "2a2d42",
-  "3f435c"
+  "0a1f22",
+  "0f2b2e",
+  "17434a",
+  "1f5f63"
  ],
- "rockMoss": 0.04,
+ "rockMoss": 0.32,
  "grass": [
-  "0e1a1c",
-  "15302c",
-  "1f4038",
-  "2a4a48",
-  "3a5f5a"
+  "1b2a24",
+  "1d4a2c",
+  "2b6b35",
+  "3e8c3a",
+  "5ea83f"
  ],
- "grassDensity": 0.2,
- "sun": "9fb4e8",
- "sunIntensity": 0.8,
+ "grassDensity": 0.55,
+ "sun": "f2c48a",
+ "sunIntensity": 1.0,
  "sky": [
-  "0b1024",
-  "111a33",
-  "1a2747",
-  "24365c"
+  "1f4f63",
+  "2f6f7a",
+  "8fb8a2",
+  "e8c49c"
  ],
- "stars": 150,
+ "stars": 40,
+ "skySteps": [
+  9.0,
+  13.0,
+  19.0,
+  0.35
+ ],
+ "moonHalo": [
+  "5b9b85",
+  "3c7a6c"
+ ],
+ "mist": "5fb3a3",
+ "smoke": "8fb8a2",
+ "moth": "f2d27a",
  "music": "prologue_theme",
  "ambience": "night_village",
  "materials": [
   {
    "name": "farHouse",
    "colors": [
-    "0e1428",
-    "131c36",
-    "1a2747",
-    "22325a"
+    "1f3f44",
+    "2a4a44",
+    "3c625c",
+    "4f7a6c"
    ],
    "mask": "",
    "emission": "",
@@ -62,12 +75,60 @@
    "rim": 0.5
   },
   {
+   "name": "farHouse.town_roof",
+   "colors": [
+    "2e1a2a",
+    "4a2430",
+    "4a2430",
+    "6a2e36"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.3
+  },
+  {
+   "name": "farHouse.town_wood",
+   "colors": [
+    "17434a",
+    "1f4f63",
+    "2a4a44",
+    "3a5a50"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.0
+  },
+  {
+   "name": "farHouse.town_plaster",
+   "colors": [
+    "2a4a44",
+    "3c625c",
+    "4f7a6c",
+    "5b9b85"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.0
+  },
+  {
    "name": "farHouse.town_glass",
    "colors": [
-    "0e1428",
-    "131c36",
-    "1a2747",
-    "22325a"
+    "1f3f44",
+    "2a4a44",
+    "3c625c",
+    "4f7a6c"
    ],
    "mask": "",
    "emission": "",
@@ -94,28 +155,156 @@
    "rim": 0
   },
   {
-   "name": "house",
+   "name": "farHouse.town_sill",
    "colors": [
-    "1a1b27",
-    "2a2c3b",
-    "3d4052",
-    "565a6e"
+    "1f3f44",
+    "2a4a44",
+    "3c625c",
+    "4f7a6c"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0.0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "farHouse.town_lab",
+   "colors": [
+    "17434a",
+    "2f7f7a",
+    "5fb3a3",
+    "5fb3a3"
+   ],
+   "mask": "",
+   "emission": "2f7f7a",
+   "emissionK": 0.6,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.0
+  },
+  {
+   "name": "farHouse.town_roofDark",
+   "colors": [
+    "17141c",
+    "2e1a2a",
+    "3a1f2c",
+    "4a2430"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "farHouse.town_soffit",
+   "colors": [
+    "0a1f22",
+    "0f2b2e",
+    "17434a",
+    "1f3f44"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "farHouse.town_beam",
+   "colors": [
+    "0a1f22",
+    "17434a",
+    "1f3f44",
+    "2a4a44"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "farHouse.town_moss",
+   "colors": [
+    "17434a",
+    "1f5f50",
+    "2a6a58",
+    "3e7a55"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "farHouse.town_ivy",
+   "colors": [
+    "17434a",
+    "1f5f50",
+    "2a6a58",
+    "3e7a55"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "farHouse.town_leaf",
+   "colors": [
+    "17434a",
+    "1f5f50",
+    "2a6a58",
+    "3e7a55"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "house",
+   "colors": [
+    "2a2620",
+    "4a443c",
+    "6e665a",
+    "8f8676"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.3,
    "noOutline": false,
    "rim": 0
   },
   {
    "name": "prop",
    "colors": [
-    "1a1218",
-    "2b1d22",
-    "3f2b2c",
-    "5a3d36"
+    "1b120e",
+    "3a2921",
+    "5a3d2b",
+    "7f5738"
    ],
    "mask": "",
    "emission": "",
@@ -128,10 +317,10 @@
   {
    "name": "backFloor",
    "colors": [
-    "10121c",
-    "181b29",
-    "22263a",
-    "30354d"
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "3e7a55"
    ],
    "mask": "",
    "emission": "",
@@ -144,10 +333,10 @@
   {
    "name": "backWall",
    "colors": [
-    "10121c",
-    "181b29",
-    "22263a",
-    "2e3349"
+    "17434a",
+    "2a4a44",
+    "3a5a50",
+    "3c7a6c"
    ],
    "mask": "",
    "emission": "",
@@ -160,10 +349,10 @@
   {
    "name": "soil",
    "colors": [
-    "15151f",
-    "22222e",
-    "303142",
-    "45475a"
+    "1b120e",
+    "3a2921",
+    "5a3d2b",
+    "7f5738"
    ],
    "mask": "",
    "emission": "",
@@ -176,26 +365,26 @@
   {
    "name": "stone",
    "colors": [
-    "1a1b27",
-    "2a2c3b",
-    "3d4052",
-    "565a6e"
+    "2a2620",
+    "4a443c",
+    "6e665a",
+    "8f8676"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0,
+   "moss": 0.4,
    "noOutline": false,
    "rim": 0
   },
   {
    "name": "root",
    "colors": [
-    "1a1218",
-    "2b1d22",
-    "3f2b2c",
-    "5a3d36"
+    "1b120e",
+    "2b1d16",
+    "3a2921",
+    "5a3d2b"
    ],
    "mask": "",
    "emission": "",
@@ -208,10 +397,10 @@
   {
    "name": "hangGrass",
    "colors": [
-    "0e1a1c",
-    "15302c",
-    "1f4038",
-    "2b5545"
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "3e8c3a"
    ],
    "mask": "grass",
    "emission": "",
@@ -224,10 +413,10 @@
   {
    "name": "fern",
    "colors": [
-    "0e1a1c",
-    "15302c",
-    "1f4038",
-    "2f5a48"
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "5ea83f"
    ],
    "mask": "leaf",
    "emission": "",
@@ -240,10 +429,10 @@
   {
    "name": "bush",
    "colors": [
-    "0e1a1c",
-    "15302c",
-    "1f4038",
-    "2b5545"
+    "0f2b2e",
+    "17434a",
+    "2b6b35",
+    "3e8c3a"
    ],
    "mask": "bush",
    "emission": "",
@@ -256,10 +445,10 @@
   {
    "name": "flowers",
    "colors": [
-    "2b1d22",
-    "6b4a7a",
-    "9a7ab8",
-    "c9b8e8"
+    "5a3d2b",
+    "e86f7c",
+    "f2a65a",
+    "f2d27a"
    ],
    "mask": "flower",
    "emission": "",
@@ -288,10 +477,10 @@
   {
    "name": "nearDark",
    "colors": [
-    "05060b",
-    "0a0c14",
-    "0f121c",
-    "171b29"
+    "050c0b",
+    "0a1612",
+    "0f1f19",
+    "17302c"
    ],
    "mask": "leaf",
    "emission": "",
@@ -304,10 +493,10 @@
   {
    "name": "nearStone",
    "colors": [
-    "05060b",
-    "0a0c14",
-    "0f121c",
-    "171b29"
+    "050c0b",
+    "0a1612",
+    "0f1f19",
+    "17302c"
    ],
    "mask": "",
    "emission": "",
@@ -320,10 +509,10 @@
   {
    "name": "nearCap",
    "colors": [
-    "0a0c14",
-    "121626",
-    "1c2236",
-    "2a3149"
+    "0a1612",
+    "17302c",
+    "2f5145",
+    "5e7f6a"
    ],
    "mask": "",
    "emission": "",
@@ -336,10 +525,10 @@
   {
    "name": "treeSil",
    "colors": [
-    "0e1428",
-    "131c36",
-    "1a2747",
-    "22325a"
+    "0e3033",
+    "10363a",
+    "133c3f",
+    "174446"
    ],
    "mask": "",
    "emission": "",
@@ -352,10 +541,10 @@
   {
    "name": "farLeaves",
    "colors": [
-    "131c36",
-    "1a2747",
-    "22325a",
-    "2e4270"
+    "17434a",
+    "1f5f50",
+    "2a6a58",
+    "3c7a6c"
    ],
    "mask": "",
    "emission": "",
@@ -368,10 +557,10 @@
   {
    "name": "midBark",
    "colors": [
-    "120e16",
-    "1f171e",
-    "2e2128",
-    "3f2e30"
+    "1b120e",
+    "2b1d16",
+    "3a2921",
+    "5a3d2b"
    ],
    "mask": "",
    "emission": "",
@@ -384,10 +573,10 @@
   {
    "name": "midLeaves",
    "colors": [
-    "0e1a1c",
-    "15302c",
-    "1f4038",
-    "2b5545"
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "3e7a55"
    ],
    "mask": "",
    "emission": "",
@@ -400,10 +589,10 @@
   {
    "name": "stalactite",
    "colors": [
-    "15151f",
-    "22222e",
-    "303142",
-    "45475a"
+    "0b1a12",
+    "1b2a24",
+    "2f4438",
+    "4f6b52"
    ],
    "mask": "",
    "emission": "",
@@ -416,10 +605,10 @@
   {
    "name": "house.town_wood",
    "colors": [
-    "1a1218",
-    "2e1a2a",
-    "452f36",
-    "6a4a48"
+    "1b120e",
+    "3a2921",
+    "5a3d2b",
+    "7f5738"
    ],
    "mask": "",
    "emission": "",
@@ -432,10 +621,10 @@
   {
    "name": "house.town_woodLight",
    "colors": [
-    "2b1d22",
-    "3f2b2c",
-    "5a3d36",
-    "7a5545"
+    "3a2921",
+    "5a3d2b",
+    "7f5738",
+    "a6784b"
    ],
    "mask": "",
    "emission": "",
@@ -448,58 +637,58 @@
   {
    "name": "house.town_plaster",
    "colors": [
-    "1d2233",
-    "2c3348",
-    "3f4862",
-    "58637e"
+    "4a443c",
+    "6e665a",
+    "b09a78",
+    "d2c19c"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0,
+   "moss": 0.0,
    "noOutline": false,
    "rim": 0
   },
   {
    "name": "house.town_stone",
    "colors": [
-    "1a1b27",
-    "2a2c3b",
-    "3d4052",
-    "565a6e"
+    "2a2620",
+    "4a443c",
+    "6e665a",
+    "8f8676"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0,
+   "moss": 0.35,
    "noOutline": false,
    "rim": 0
   },
   {
    "name": "house.town_roof",
    "colors": [
-    "1c1220",
     "2e1a2a",
-    "452436",
-    "5e3040"
+    "4a2430",
+    "6a2e36",
+    "8a3a3e"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0,
+   "moss": 0.3,
    "noOutline": false,
    "rim": 0
   },
   {
    "name": "house.town_dark",
    "colors": [
-    "0b0b12",
-    "121220",
-    "1a1a2a",
-    "26263a"
+    "0b1a12",
+    "1b120e",
+    "2a1d17",
+    "3a2921"
    ],
    "mask": "",
    "emission": "",
@@ -512,10 +701,10 @@
   {
    "name": "house.town_green",
    "colors": [
-    "0f1f22",
-    "17302f",
-    "1f4240",
-    "2b5752"
+    "1d4a2c",
+    "2b6b35",
+    "3e8c3a",
+    "5ea83f"
    ],
    "mask": "",
    "emission": "",
@@ -528,10 +717,10 @@
   {
    "name": "house.town_cloth",
    "colors": [
-    "1f1530",
-    "2e1f45",
-    "42305e",
-    "5a4378"
+    "2e1a2a",
+    "452436",
+    "7a3a2e",
+    "a65a2e"
    ],
    "mask": "",
    "emission": "",
@@ -544,10 +733,10 @@
   {
    "name": "house.town_glass",
    "colors": [
-    "0b0b12",
-    "111a33",
-    "1a2747",
-    "24365c"
+    "0f2b2e",
+    "17434a",
+    "1f5f63",
+    "2f7f7a"
    ],
    "mask": "",
    "emission": "",
@@ -560,26 +749,250 @@
   {
    "name": "house.town_glow",
    "colors": [
+    "7a3a2e",
     "d97a3e",
     "f5b45c",
-    "f2d27a",
-    "fffbe3"
+    "f2d27a"
    ],
    "mask": "",
-   "emission": "f5b45c",
-   "emissionK": 0.9,
+   "emission": "d97a3e",
+   "emissionK": 0.55,
    "sway": 0,
    "moss": 0,
    "noOutline": false,
    "rim": 0
   },
   {
+   "name": "house.town_sill",
+   "colors": [
+    "3f2b2c",
+    "7a3a2e",
+    "a65a2e",
+    "d97a3e"
+   ],
+   "mask": "",
+   "emission": "a65a2e",
+   "emissionK": 0.35,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "house.town_beam",
+   "colors": [
+    "1b120e",
+    "2a1d17",
+    "3a2921",
+    "5a3d2b"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "house.town_mortar",
+   "colors": [
+    "17140f",
+    "26232c",
+    "3a352e",
+    "4a443c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "house.town_stoneLight",
+   "colors": [
+    "4a443c",
+    "6e665a",
+    "8f8676",
+    "a99f8f"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.25,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "house.town_stoneDark",
+   "colors": [
+    "1f1c18",
+    "2a2620",
+    "4a443c",
+    "5f5a5c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.45,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "house.town_moss",
+   "colors": [
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "5ea83f"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "house.town_box",
+   "colors": [
+    "1b120e",
+    "3a2921",
+    "5a3d2b",
+    "7f5738"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "house.town_flowerA",
+   "colors": [
+    "7a3a2e",
+    "c0563a",
+    "e86f4c",
+    "f2a65a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "house.town_flowerB",
+   "colors": [
+    "a6784b",
+    "d9a33e",
+    "f2c45a",
+    "f2d27a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "house.town_leaf",
+   "colors": [
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "3e8c3a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "house.town_doorLit",
+   "colors": [
+    "a65a2e",
+    "d97a3e",
+    "f5b45c",
+    "f2d27a"
+   ],
+   "mask": "",
+   "emission": "d97a3e",
+   "emissionK": 0.6,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "house.town_soffit",
+   "colors": [
+    "0b1a12",
+    "1b120e",
+    "2a1d17",
+    "3a2921"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "house.town_ivy",
+   "colors": [
+    "0a1f22",
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "house.town_roofDark",
+   "colors": [
+    "1b0f14",
+    "2e1a2a",
+    "4a2430",
+    "5a2a32"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
    "name": "prop.town_wood",
    "colors": [
-    "1a1218",
-    "2b1d22",
-    "3f2b2c",
-    "5a3d36"
+    "1b120e",
+    "3a2921",
+    "5a3d2b",
+    "7f5738"
    ],
    "mask": "",
    "emission": "",
@@ -592,10 +1005,10 @@
   {
    "name": "prop.town_woodLight",
    "colors": [
-    "2b1d22",
-    "3f2b2c",
-    "5a3d36",
-    "7a5545"
+    "3a2921",
+    "5a3d2b",
+    "7f5738",
+    "a6784b"
    ],
    "mask": "",
    "emission": "",
@@ -608,10 +1021,10 @@
   {
    "name": "prop.town_plaster",
    "colors": [
-    "1d2233",
-    "2c3348",
-    "3f4862",
-    "58637e"
+    "4a443c",
+    "6e665a",
+    "a6987c",
+    "c9bc9c"
    ],
    "mask": "",
    "emission": "",
@@ -624,26 +1037,26 @@
   {
    "name": "prop.town_stone",
    "colors": [
-    "1a1b27",
-    "2a2c3b",
-    "3d4052",
-    "565a6e"
+    "2a2620",
+    "4a443c",
+    "6e665a",
+    "8f8676"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0,
+   "moss": 0.3,
    "noOutline": false,
    "rim": 0
   },
   {
    "name": "prop.town_roof",
    "colors": [
-    "1c1220",
     "2e1a2a",
-    "452436",
-    "5e3040"
+    "4a2430",
+    "6a2e36",
+    "8a3a3e"
    ],
    "mask": "",
    "emission": "",
@@ -656,10 +1069,10 @@
   {
    "name": "prop.town_dark",
    "colors": [
-    "0b0b12",
-    "121220",
-    "1a1a2a",
-    "26263a"
+    "0b1a12",
+    "1b120e",
+    "2a1d17",
+    "3a2921"
    ],
    "mask": "",
    "emission": "",
@@ -672,10 +1085,10 @@
   {
    "name": "prop.town_green",
    "colors": [
-    "0f1f22",
-    "17302f",
-    "1f4240",
-    "2b5752"
+    "1d4a2c",
+    "2b6b35",
+    "3e8c3a",
+    "5ea83f"
    ],
    "mask": "",
    "emission": "",
@@ -688,10 +1101,10 @@
   {
    "name": "prop.town_cloth",
    "colors": [
-    "1f1530",
-    "2e1f45",
-    "42305e",
-    "5a4378"
+    "2e1a2a",
+    "452436",
+    "7a3a2e",
+    "a65a2e"
    ],
    "mask": "",
    "emission": "",
@@ -864,14 +1277,14 @@
   {
    "name": "labNight",
    "colors": [
-    "111a33",
-    "1a2747",
-    "24365c",
-    "2e4270"
+    "1f4f63",
+    "2f6f7a",
+    "3c7a6c",
+    "8fb8a2"
    ],
    "mask": "",
-   "emission": "1a2747",
-   "emissionK": 1.2,
+   "emission": "2f6f7a",
+   "emissionK": 0.8,
    "sway": 0,
    "moss": 0,
    "noOutline": true,
@@ -1052,6 +1465,232 @@
    "moss": 0,
    "noOutline": false,
    "rim": 0
+  },
+  {
+   "name": "farHill",
+   "colors": [
+    "4a8a88",
+    "6f9f94",
+    "8fb8a2",
+    "8fb8a2"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.3
+  },
+  {
+   "name": "farHillNear",
+   "colors": [
+    "2a5f6e",
+    "3c7a6c",
+    "5b9b85",
+    "5b9b85"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.3
+  },
+  {
+   "name": "farSnow",
+   "colors": [
+    "1f4f63",
+    "2a4a44",
+    "3e7a55",
+    "3e7a55"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.3
+  },
+  {
+   "name": "ivy",
+   "colors": [
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "3e8c3a"
+   ],
+   "mask": "bush",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.15,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "groveLeaves",
+   "colors": [
+    "17434a",
+    "2a4a44",
+    "3e7a55",
+    "5b9b85"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.1,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "back"
+  },
+  {
+   "name": "groveLeavesNear",
+   "colors": [
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "3e7a55"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.1,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "mid"
+  },
+  {
+   "name": "laundryLinen",
+   "colors": [
+    "4a443c",
+    "6e665a",
+    "cfc8a0",
+    "e8c49c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "laundryWine",
+   "colors": [
+    "2e1a2a",
+    "4a2430",
+    "6a2e36",
+    "8a6a4a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "laundryOchre",
+   "colors": [
+    "4a443c",
+    "5a3d2b",
+    "8a6a4a",
+    "cfc8a0"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "laundryTeal",
+   "colors": [
+    "2a4a44",
+    "3a5a50",
+    "3c7a6c",
+    "5b9b85"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "charmStone",
+   "colors": [
+    "6f9f94",
+    "a8c4a4",
+    "cfc8a0",
+    "e8f4e8"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "charmHerb",
+   "colors": [
+    "3a5a50",
+    "3e7a55",
+    "6e665a",
+    "8a6a4a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "chalk",
+   "colors": [
+    "6f9f94",
+    "a8c4a4",
+    "cfc8a0",
+    "cfc8a0"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "cat",
+   "colors": [
+    "0a1f22",
+    "1b120e",
+    "2a2620",
+    "4a443c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
   }
  ],
  "slots": [
@@ -1095,7 +1734,7 @@
    "density": 0.0,
    "minH": 1,
    "maxH": 2,
-   "note": "no shafts at night",
+   "note": "no shafts at dusk",
    "yawJitter": -1
   },
   {
@@ -1436,35 +2075,380 @@
    "density": 0.6,
    "minH": 1,
    "maxH": 2,
-   "note": "cool night mist low over the street",
+   "note": "turquoise mist low over the street (the cave's)",
    "yawJitter": -1
+  },
+  {
+   "slot": "play.plants@calles",
+   "models": [
+    "grass_leafs"
+   ],
+   "material": "fern",
+   "leaves": "",
+   "density": 0.25,
+   "minH": 0.2,
+   "maxH": 0.4,
+   "note": "P2: small tufts between the cobbles, no ferns in the street (design/arte/pueblo.md, section 8)",
+   "yawJitter": -1
+  },
+  {
+   "slot": "near.plants@calles",
+   "models": [
+    "Plant_1_Big",
+    "Fern_1"
+   ],
+   "material": "nearDark",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1.6,
+   "maxH": 3.0,
+   "note": "P2: no big ferns in front of the street",
+   "yawJitter": -1
+  },
+  {
+   "slot": "near.plants@borde",
+   "models": [
+    "Fern_1"
+   ],
+   "material": "nearDark",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1.6,
+   "maxH": 3.0,
+   "note": "P3: nothing big in front of the edge (Fern_1 and Plant_1_Big read as a green slab)",
+   "yawJitter": -1
+  },
+  {
+   "slot": "mid.trees@borde",
+   "models": [
+    "house-f",
+    "house-e",
+    "house-d",
+    "house-c",
+    "house-b",
+    "house-a"
+   ],
+   "material": "house",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 4.6,
+   "maxH": 7.2,
+   "note": "P3: no houses outside the town wall",
+   "yawJitter": 24,
+   "skyOnly": true,
+   "keepHeight": true
+  },
+  {
+   "slot": "far.trees@borde",
+   "models": [
+    "house-a",
+    "church",
+    "house-b",
+    "house-c",
+    "house-d",
+    "house-e",
+    "house-f"
+   ],
+   "material": "farHouse",
+   "leaves": "",
+   "density": 1.3,
+   "minH": 2.4,
+   "maxH": 3.4,
+   "note": "P3: the village small on the slope behind, to the left",
+   "yawJitter": 14,
+   "skyOnly": true,
+   "keepHeight": true,
+   "xFrom": 0.0,
+   "xTo": 0.3
+  },
+  {
+   "slot": "mid.boulders@calles",
+   "models": [
+    "lantern"
+   ],
+   "material": "prop",
+   "leaves": "",
+   "density": 0.45,
+   "minH": 2.5,
+   "maxH": 2.9,
+   "note": "P2: about one lantern per stretch of street, never evenly spaced",
+   "yawJitter": 360,
+   "skyOnly": true
+  },
+  {
+   "slot": "mid.boulders@borde",
+   "models": [
+    "lantern"
+   ],
+   "material": "prop",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 3.2,
+   "maxH": 3.8,
+   "note": "P3: no lamp posts in the field",
+   "yawJitter": 360,
+   "skyOnly": true
+  },
+  {
+   "slot": "mid.bushes@borde",
+   "models": [
+    "fence-broken",
+    "fence",
+    "wheel"
+   ],
+   "material": "prop",
+   "leaves": "",
+   "density": 0.3,
+   "minH": 0.9,
+   "maxH": 1.7,
+   "note": "P3: outside the wall, only fences and an old wheel",
+   "yawJitter": 30,
+   "skyOnly": true
+  },
+  {
+   "slot": "near.big@borde",
+   "models": [
+    "fence-broken"
+   ],
+   "material": "nearStone",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1.2,
+   "maxH": 1.6,
+   "note": "P3: nothing in front of the edge (the near timber and stones read as flat green slabs under it)",
+   "yawJitter": 40
+  },
+  {
+   "slot": "near.stones@borde",
+   "models": [
+    "rock_largeA",
+    "rock_largeC",
+    "stone_largeA"
+   ],
+   "material": "nearStone",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1.2,
+   "maxH": 2.4,
+   "note": "P3: no near stones: one read as a big green slab under the crack",
+   "yawJitter": -1
+  },
+  {
+   "slot": "far.trees@calles",
+   "models": [
+    "house-a",
+    "house-b",
+    "house-c",
+    "house-d",
+    "house-e",
+    "house-f"
+   ],
+   "material": "farHouse",
+   "leaves": "",
+   "density": 2.0,
+   "minH": 3.0,
+   "maxH": 4.6,
+   "note": "P2: roofs stepped up the slope toward the bell tower (BiomeDef.rises), smaller than the street's so they read as further up, with trees between (groves)",
+   "yawJitter": 14,
+   "skyOnly": true,
+   "keepHeight": true
   }
  ],
  "moss": [
-  "15302c",
-  "1f4038",
-  "2b5545"
+  "1d4a2c",
+  "2b6b35",
+  "3e8c3a"
  ],
  "backPalette": [
-  "0b1024",
-  "111a33",
-  "1a2747",
-  "24365c",
-  "2e4270",
-  "3f5a8c",
-  "6a84b8",
-  "9fb4e8",
-  "c9d8ff",
-  "15151f",
-  "1a1218",
+  "a89878",
+  "0f2b2e",
+  "17434a",
+  "1f4f63",
+  "2a5f6e",
+  "2f6f7a",
+  "4a8a88",
+  "6f9f94",
+  "8fb8a2",
+  "a8c4a4",
+  "cfc8a0",
+  "e8c49c",
+  "e8f4e8",
+  "1d4a2c",
+  "2b6b35",
+  "3e7a55",
+  "2a4a44",
+  "3a5a50",
+  "3c7a6c",
+  "5b9b85",
   "2e1a2a",
-  "452436",
-  "3f2b2c",
-  "5a3d36",
-  "1f4240",
+  "4a2430",
+  "6a2e36",
+  "4a443c",
+  "6e665a",
+  "5a3d2b",
+  "8a6a4a",
   "d97a3e",
   "f5b45c",
   "f2d27a",
-  "fffbe3"
+  "fffbe3",
+  "5fb3a3"
+ ],
+ "landmarks": [
+  {
+   "model": "lab-tower",
+   "scene": "calles",
+   "material": "farHouse",
+   "x": 5.5,
+   "z": 10.0,
+   "height": 8.5,
+   "yaw": 25
+  },
+  {
+   "model": "belltower",
+   "scene": "calles",
+   "material": "farHouse",
+   "x": 43.0,
+   "z": 11.5,
+   "height": 8.0,
+   "yaw": 28
+  },
+  {
+   "model": "lab-tower",
+   "scene": "borde",
+   "material": "farHouse",
+   "x": 4.0,
+   "z": 12.0,
+   "height": 5.5,
+   "yaw": 25
+  },
+  {
+   "model": "belltower",
+   "scene": "borde",
+   "material": "farHouse",
+   "x": 10.0,
+   "z": 12.5,
+   "height": 7.0,
+   "yaw": 25
+  }
+ ],
+ "ridges": [
+  {
+   "material": "farHill",
+   "snow": "",
+   "z": 16.3,
+   "baseY": 2.8,
+   "amp": 4.5,
+   "freq": 0.035,
+   "snowLine": 99.0,
+   "crowns": 0.7
+  },
+  {
+   "material": "farHillNear",
+   "snow": "",
+   "z": 15.5,
+   "baseY": 1.4000000000000001,
+   "amp": 3.0,
+   "freq": 0.05,
+   "snowLine": 99.0,
+   "crowns": 0.9
+  }
+ ],
+ "rises": [
+  {
+   "scene": "calles",
+   "band": 1,
+   "x": 43.0,
+   "width": 26.0,
+   "height": 1.6
+  },
+  {
+   "scene": "borde",
+   "band": 1,
+   "x": 6.0,
+   "width": 9.0,
+   "height": 2.0
+  }
+ ],
+ "backVignetteCut": 0.85,
+ "ivy": "ivy",
+ "groves": [
+  {
+   "scene": "calles",
+   "band": 1,
+   "count": 6,
+   "xFrom": 0.0,
+   "xTo": 1.0,
+   "minH": 4.5,
+   "maxH": 7.0,
+   "material": "midBark",
+   "leaves": "groveLeaves",
+   "kinds": [
+    "round",
+    "lean",
+    "round"
+   ]
+  },
+  {
+   "scene": "calles",
+   "band": 1,
+   "count": 9,
+   "xFrom": 0.03,
+   "xTo": 0.97,
+   "minH": 3.2,
+   "maxH": 4.6,
+   "material": "midBark",
+   "leaves": "groveLeaves",
+   "kinds": [
+    "round",
+    "round",
+    "lean"
+   ]
+  },
+  {
+   "scene": "calles",
+   "band": 0,
+   "count": 3,
+   "xFrom": 0.1,
+   "xTo": 0.9,
+   "minH": 4.0,
+   "maxH": 5.5,
+   "material": "midBark",
+   "leaves": "groveLeavesNear",
+   "kinds": [
+    "round",
+    "lean"
+   ]
+  },
+  {
+   "scene": "borde",
+   "band": 1,
+   "count": 4,
+   "xFrom": 0.3,
+   "xTo": 1.0,
+   "minH": 5.0,
+   "maxH": 7.5,
+   "material": "midBark",
+   "leaves": "groveLeaves",
+   "kinds": [
+    "round",
+    "lean",
+    "tall"
+   ]
+  },
+  {
+   "scene": "borde",
+   "band": 0,
+   "count": 3,
+   "xFrom": 0.25,
+   "xTo": 0.95,
+   "minH": 4.0,
+   "maxH": 6.0,
+   "material": "midBark",
+   "leaves": "groveLeavesNear",
+   "kinds": [
+    "lean",
+    "round"
+   ]
+  }
  ]
 }

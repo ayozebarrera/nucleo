@@ -563,7 +563,7 @@ namespace Nucleo.World
             { m.SetColor("_MossShadow", Hex(mc[0])); m.SetColor("_MossMid", Hex(mc[1])); m.SetColor("_MossLight", Hex(mc[2])); }
             Shader.SetGlobalVector("_NucleoFogColor", Hex(b.def.fog).linear);
             // behind the play plane (from the start of the haze) every pixel takes the biome's band family
-            Nucleo.Rendering.NucleoPalette.PushBackPalette(b.def.backPalette, PlaneDistance + BackPaletteFrom);
+            Nucleo.Rendering.NucleoPalette.PushBackPalette(b.def.backPalette, PlaneDistance + BackPaletteFrom, 0.004f, b.def.backVignetteCut);
             kit.opening.SetColor("_Color", Hex(b.def.opening).linear); kit.opening.SetFloat("_Intensity", b.def.openingIntensity);
             Shader.SetGlobalVector("_NucleoOpeningColor", Hex(b.def.opening).linear); // haze and rim light toward the opening
             kit.leafFall.SetColor("_Color", Hex(b.def.leaf).linear);
