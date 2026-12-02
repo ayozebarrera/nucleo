@@ -199,3 +199,13 @@ El desarrollador nota que se desbloquea demasiado y demasiado rápido (5 poderes
 - **Bosque Hundido:** se juega con Purificar + Lianas. El Corazón del bosque (B6) da la **Carga** (corrupción profunda).
   La **Embestida** es la recompensa de la jefa del bosque (B10).
 - **Setas** pasan a los Lagos: en el bosque las setas mustias quedan como promesa para volver.
+
+## Decisiones sobre el plan v2 (2026-12-02, noche)
+
+- **Bosque Hundido: un único poder, las Setas, como recompensa de la jefa (B10).** El Corazón del bosque ya no da
+  poderes.
+- **La Embestida pasa al jefe de la siguiente zona (Lagos).** La purificación profunda (Carga) va más adelante todavía.
+- **Los enemigos se destruyen al derrotarlos** (se deshacen en corrupción) y reaparecen al volver a la sala.
+- **Orden de trabajo:** primero las pruebas (como en Pilgrim), luego enemigos de La Grieta, luego rediseño del bosque.
+- **Antes de construir más:** una visión del juego entero (mapa del mundo, poderes, enemigos, jefes y roadmap) que el
+  desarrollador revisa y aprueba (design/vision.md y su página).

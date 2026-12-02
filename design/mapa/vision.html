@@ -1,0 +1,264 @@
+<title>Mapa de Núcleo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a vertical cross-section of the planet, surface on top and the core at the bottom; each zone is a stratum. */
+:root {
+  color-scheme: dark;
+  --bg: #0b100f;          /* cave dark, slightly teal */
+  --panel: #131b19;
+  --line: #24312d;
+  --fg: #e6dfcb;          /* bone */
+  --dim: #8f8a78;
+  --amber: #f5b45c;       /* the golem's core */
+  --teal: #4fd0c4;        /* the planet's light */
+  --corrupt: #c457b8;     /* corruption magenta */
+  --deep: #a8262c;        /* deep corruption */
+  --done: #6fbf73;
+  --wip: #f5b45c;
+  --todo: #6c7a75;
+  --f-display: "Pixelify Sans", "Courier New", monospace;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  /* zone strata */
+  --z0: #2f3a2c; --z1: #1d3a33; --z2: #18332a; --z3: #123a40; --z4: #3a3324; --z5: #2a1430;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 44px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 700; text-wrap: balance; margin: 0; letter-spacing: .01em; }
+h1 { font-size: clamp(30px, 5vw, 46px); color: var(--amber); }
+h2 { font-size: 24px; color: var(--fg); }
+h3 { font-size: 19px; }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--dim); }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+header { display: grid; gap: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--dim); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.pill { font-family: var(--f-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+.s-done { color: var(--done); } .s-wip { color: var(--wip); } .s-todo { color: var(--todo); }
+
+/* The cross-section */
+.section-cut { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.stratum { display: grid; grid-template-columns: 92px minmax(0, 1fr); border-top: 1px solid rgba(0,0,0,.35); }
+.stratum:first-child { border-top: 0; }
+.depth { font-family: var(--f-mono); font-size: 12px; color: var(--dim); padding: 18px 10px; border-right: 1px dashed rgba(230,223,203,.15); display: grid; align-content: start; gap: 4px; background: rgba(0,0,0,.18); }
+.depth b { font-family: var(--f-display); font-size: 22px; color: var(--fg); font-weight: 700; }
+.zbody { padding: 18px 20px; display: grid; gap: 10px; min-width: 0; }
+.ztitle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.ztitle .rooms { font-family: var(--f-mono); font-size: 12px; color: var(--dim); }
+.zdesc { color: #cfc8b4; }
+.rows { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 12px; font-size: 14px; }
+.rows dt { color: var(--dim); font-family: var(--f-mono); font-size: 12px; padding-top: 2px; }
+.rows dd { margin: 0; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 13px; padding: 2px 9px; border-radius: 3px; background: rgba(0,0,0,.28); border: 1px solid rgba(230,223,203,.14); }
+.chip.power { color: var(--amber); border-color: rgba(245,180,92,.45); }
+.chip.gate { color: var(--teal); border-color: rgba(79,208,196,.35); }
+.chip.foe { color: #e8b9e2; border-color: rgba(196,87,184,.4); }
+.chip.boss { color: var(--fg); border-color: rgba(230,223,203,.45); font-weight: 600; }
+.chip.new::after { content: " · propuesta"; color: var(--dim); font-size: 11px; }
+.z0 { background: var(--z0); } .z1 { background: var(--z1); } .z2 { background: var(--z2); } .z3 { background: var(--z3); } .z4 { background: var(--z4); } .z5 { background: var(--z5); }
+
+/* Power timeline */
+.timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.step { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 12px; display: grid; gap: 4px; align-content: start; }
+.step .n { font-family: var(--f-mono); font-size: 11px; color: var(--dim); }
+.step .p { font-family: var(--f-display); font-size: 18px; color: var(--amber); }
+.step .w { font-size: 13px; color: var(--dim); }
+.step .o { font-size: 13px; }
+
+/* Backtracking table */
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--f-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 500; background: var(--panel); }
+tr:last-child td { border-bottom: 0; }
+td.k { color: var(--amber); font-weight: 600; white-space: nowrap; }
+
+/* Roadmap */
+.road { display: grid; gap: 10px; }
+.mile { display: grid; grid-template-columns: 54px minmax(0,1fr) auto; gap: 12px; align-items: start; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--todo); border-radius: 4px; padding: 12px 14px; }
+.mile.done { border-left-color: var(--done); } .mile.wip { border-left-color: var(--wip); }
+.mile .id { font-family: var(--f-display); font-size: 20px; color: var(--dim); }
+.mile h3 { font-size: 16px; font-family: var(--f-body); font-weight: 600; }
+.mile p { font-size: 14px; color: #cfc8b4; }
+.opinion { display: grid; gap: 12px; }
+.opinion ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 74ch; }
+.qs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.q { background: var(--panel); border: 1px dashed rgba(245,180,92,.4); border-radius: 4px; padding: 12px; font-size: 14px; }
+.q b { color: var(--amber); font-weight: 600; display: block; margin-bottom: 4px; }
+@media (max-width: 640px) {
+  .stratum { grid-template-columns: 1fr; }
+  .depth { border-right: 0; border-bottom: 1px dashed rgba(230,223,203,.15); grid-auto-flow: column; justify-content: start; gap: 10px; align-items: baseline; padding: 10px 14px; }
+  .rows { grid-template-columns: 1fr; gap: 2px; }
+  .rows dd { margin-bottom: 8px; }
+  .mile { grid-template-columns: 40px minmax(0,1fr); }
+  .mile .pill { grid-column: 2; justify-self: start; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Núcleo · visión del juego · propuesta 2026-12-02</div>
+    <h1>Mapa de Núcleo</h1>
+    <p class="lede">Corte del planeta de la superficie al núcleo: seis zonas y 49 salas, unas 4–6 horas. El gigante baja con su amigo, purificando a su paso. Aquí se ve qué hay construido, qué se está rehaciendo y qué falta, con un poder grande por zona y enemigos propios en cada una.</p>
+    <div class="legend">
+      <span><span class="pill s-done">construido</span></span>
+      <span><span class="pill s-wip">en rediseño</span></span>
+      <span><span class="pill s-todo">por hacer</span></span>
+      <span><span class="chip power">poder</span></span>
+      <span><span class="chip foe">enemigo</span></span>
+      <span><span class="chip gate">se abre al volver</span></span>
+    </div>
+  </header>
+
+  <section class="section-cut" aria-label="Corte del planeta, zona a zona">
+    <div class="stratum z0">
+      <div class="depth"><b>0</b><span>superficie</span></div>
+      <div class="zbody">
+        <div class="ztitle"><h3>El Pueblo · prólogo</h3><span class="pill s-todo">por hacer</span><span class="rooms">5 salas</span></div>
+        <p class="zdesc">Laboratorio y calles de noche. La huida con el amigo: sigilo, los guardias, él se queda atrás y el gigante lo coge. No se vuelve.</p>
+        <dl class="rows">
+          <dt>Poder</dt><dd>Ninguno: el gigante aún está débil (empujar, cargar al amigo).</dd>
+          <dt>Peligro</dt><dd><div class="chips"><span class="chip foe new">guardias (evitar, no luchar)</span></div></dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="stratum z1">
+      <div class="depth"><b>1</b><span>−40 m</span></div>
+      <div class="zbody">
+        <div class="ztitle"><h3>La Grieta</h3><span class="pill s-done">construida · pulido</span><span class="rooms">12 salas · G1–G12</span></div>
+        <p class="zdesc">Cueva de musgo donde encontraron al gigante. Aprendes a purificar, a trepar y a luchar. Primer jefe: otro gólem corrompido.</p>
+        <dl class="rows">
+          <dt>Poderes</dt><dd><div class="chips"><span class="chip power">Purificar · G1</span><span class="chip power">Lianas · G6 Raíz madre</span><span class="chip power">Leer · el amigo, G9</span></div></dd>
+          <dt>Enemigos</dt><dd><div class="chips"><span class="chip foe new">larva de costra</span><span class="chip foe new">polilla de esporas</span><span class="chip foe new">brote espinoso</span></div></dd>
+          <dt>Jefe</dt><dd><div class="chips"><span class="chip boss">Guardián de la grieta → veta Corteza, abre el descenso</span></div></dd>
+          <dt>Promesas</dt><dd><div class="chips"><span class="chip gate">paredes reforzadas (Embestida)</span><span class="chip gate">raíces oscuras del techo (Carga)</span><span class="chip gate">agua turbia → Lago oscuro (Agua)</span><span class="chip gate">seta secreta G4 (Setas)</span></div></dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="stratum z2">
+      <div class="depth"><b>2</b><span>−120 m</span></div>
+      <div class="zbody">
+        <div class="ztitle"><h3>Bosque Hundido</h3><span class="pill s-wip">construido · en rediseño</span><span class="rooms">12 salas · B1–B12</span></div>
+        <p class="zdesc">Bosque subterráneo de raíces y setas gigantes. Se juega solo con lo de la Grieta y enemigos nuevos; las setas grises están por todas partes y solo despiertan al vencer a la jefa.</p>
+        <dl class="rows">
+          <dt>Poder</dt><dd><div class="chips"><span class="chip power">Setas · jefa B10</span></div></dd>
+          <dt>Enemigos</dt><dd><div class="chips"><span class="chip foe new">escarabajo acorazado</span><span class="chip foe new">raíz acechante</span><span class="chip foe new">enjambre corrupto</span></div></dd>
+          <dt>Jefe</dt><dd><div class="chips"><span class="chip boss">Guardiana del bosque (cierva) → Setas</span></div></dd>
+          <dt>Memoria</dt><dd>Recuerdo 2 en el Santuario del bosque (B8).</dd>
+          <dt>Promesas</dt><dd><div class="chips"><span class="chip gate">raíces reforzadas (Embestida)</span><span class="chip gate">venas oscuras del suelo B4 (Carga)</span><span class="chip gate">pozas turbias (Agua)</span></div></dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="stratum z3">
+      <div class="depth"><b>3</b><span>−260 m</span></div>
+      <div class="zbody">
+        <div class="ztitle"><h3>Lagos Turquesa</h3><span class="pill s-todo">por hacer</span><span class="rooms">10 salas · L1–L10</span></div>
+        <p class="zdesc">Lagos y corrientes bajo una bóveda de cristal. Al principio solo bordeas el agua con las setas; el Manantial te deja entrar en ella.</p>
+        <dl class="rows">
+          <dt>Poderes</dt><dd><div class="chips"><span class="chip power">Agua · L4 Manantial</span><span class="chip power">Embestida · jefe de los lagos</span></div></dd>
+          <dt>Enemigos</dt><dd><div class="chips"><span class="chip foe new">anguila de las pozas</span><span class="chip foe new">medusa de luz</span><span class="chip foe new">cangrejo de cristal</span></div></dd>
+          <dt>Jefe</dt><dd><div class="chips"><span class="chip boss new">Serpiente del lago → Embestida</span></div></dd>
+          <dt>Memoria</dt><dd>Recuerdo 3 en el Santuario del lago (L6).</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="stratum z4">
+      <div class="depth"><b>4</b><span>−420 m</span></div>
+      <div class="zbody">
+        <div class="ztitle"><h3>Las Ruinas</h3><span class="pill s-todo">por hacer</span><span class="rooms">7 salas · R1–R7</span></div>
+        <p class="zdesc">El pueblo de piedra del gigante, muerto por estar más cerca del núcleo. Aquí se cierra la memoria: por qué subió y qué perdió.</p>
+        <dl class="rows">
+          <dt>Poderes</dt><dd><div class="chips"><span class="chip power">Purificación profunda (Carga) · R3</span><span class="chip power">Lanzar · jefe de las ruinas</span></div></dd>
+          <dt>Enemigos</dt><dd><div class="chips"><span class="chip foe new">estatua dormida</span><span class="chip foe new">centinela de escudo</span><span class="chip foe new">eco de sombra</span></div></dd>
+          <dt>Jefe</dt><dd><div class="chips"><span class="chip boss new">Eco del gigante → Lanzar</span></div></dd>
+          <dt>Memoria</dt><dd>Recuerdo 4 (R4). Con los cuatro se abre el descenso final.</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="stratum z5">
+      <div class="depth"><b>5</b><span>núcleo</span></div>
+      <div class="zbody">
+        <div class="ztitle"><h3>El Núcleo</h3><span class="pill s-todo">por hacer</span><span class="rooms">3 salas · N1–N3</span></div>
+        <p class="zdesc">El ser oscuro que absorbe la vida del planeta. Final con elección: fundirte con el núcleo y salvarlos, o sobrevivir. El amigo lo cuenta.</p>
+        <dl class="rows">
+          <dt>Requisito</dt><dd>Los 4 recuerdos (G9, B8, L6, R4).</dd>
+          <dt>Jefe final</dt><dd><div class="chips"><span class="chip boss">El ser oscuro</span></div></dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:grid;gap:14px">
+    <div class="eyebrow">orden en que llegan los poderes</div>
+    <h2>Un poder grande por zona</h2>
+    <div class="timeline">
+      <div class="step"><span class="n">1 · La Grieta</span><span class="p">Purificar</span><span class="w">G1, despertar</span><span class="o">Costras, combate</span></div>
+      <div class="step"><span class="n">2 · La Grieta</span><span class="p">Lianas</span><span class="w">G6, Raíz madre</span><span class="o">Paredes con lianas</span></div>
+      <div class="step"><span class="n">— · La Grieta</span><span class="p">Leer</span><span class="w">G9, el amigo</span><span class="o">Puertas antiguas</span></div>
+      <div class="step"><span class="n">3 · Bosque</span><span class="p">Setas</span><span class="w">B10, jefa</span><span class="o">Rebotes, alturas</span></div>
+      <div class="step"><span class="n">4 · Lagos</span><span class="p">Agua</span><span class="w">L4, Manantial</span><span class="o">Bucear, corrientes</span></div>
+      <div class="step"><span class="n">5 · Lagos</span><span class="p">Embestida</span><span class="w">Jefe de los lagos</span><span class="o">Paredes reforzadas</span></div>
+      <div class="step"><span class="n">6 · Ruinas</span><span class="p">Carga</span><span class="w">R3</span><span class="o">Raíces oscuras</span></div>
+      <div class="step"><span class="n">7 · Ruinas</span><span class="p">Lanzar</span><span class="w">Jefe de las ruinas</span><span class="o">Nodos lejanos</span></div>
+    </div>
+  </section>
+
+  <section style="display:grid;gap:14px">
+    <div class="eyebrow">la vuelta atrás</div>
+    <h2>Qué abre cada poder en zonas anteriores</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Poder</th><th>La Grieta</th><th>Bosque Hundido</th><th>Lagos / Ruinas</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Setas</td><td>Seta secreta de G4 → fragmento</td><td>Setas grises de todo el bosque: copas, atajos</td><td>Bordear los lagos antes del Agua</td></tr>
+          <tr><td class="k">Agua</td><td>Lago oscuro bajo la Sala del musgo (G10)</td><td>Pozas turbias → Corriente</td><td>Toda la zona de lagos</td></tr>
+          <tr><td class="k">Embestida</td><td>Paredes reforzadas: secretos y atajos</td><td>Raíces reforzadas</td><td>Puertas de las ruinas</td></tr>
+          <tr><td class="k">Carga</td><td>Raíces oscuras del techo de G1</td><td>Venas oscuras de B4 y B5 → raíces profundas</td><td>El corazón de las ruinas</td></tr>
+          <tr><td class="k">Lanzar</td><td>Nodos altos</td><td>Nodo alto (B11)</td><td>Camino al núcleo</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section style="display:grid;gap:14px">
+    <div class="eyebrow">hacia dónde vamos</div>
+    <h2>Roadmap</h2>
+    <div class="road">
+      <div class="mile done"><span class="id">M0</span><div><h3>Base jugable</h3><p>Motor del gólem, combate ágil, purificar, lianas, La Grieta y el Bosque jugables, interfaz con marca, sonido, vetas, mapa.</p></div><span class="pill s-done">hecho</span></div>
+      <div class="mile wip"><span class="id">M1</span><div><h3>Probar como en Pilgrim</h3><p>Galería de todas las salas antes y después de cada pase, recorrido automático de la ruta principal, lint de salas (lianas, bloques flotantes, daño forzado) y pruebas de pantallas con Esc.</p></div><span class="pill s-wip">ahora</span></div>
+      <div class="mile"><span class="id">M2</span><div><h3>La Grieta terminada</h3><p>Los tres enemigos colocados y enseñados de uno en uno, salas revisadas con el plan, jefe ajustado. Primera "porción vertical" de verdad.</p></div><span class="pill s-todo">siguiente</span></div>
+      <div class="mile"><span class="id">M3</span><div><h3>Bosque Hundido rehecho</h3><p>Rediseño con un solo poder (Setas de la jefa), enemigos nuevos, nada de peligros que obliguen a recibir daño.</p></div><span class="pill s-todo">por hacer</span></div>
+      <div class="mile"><span class="id">M4</span><div><h3>Lagos Turquesa</h3><p>10 salas, Agua y Embestida, tres enemigos, jefe. Vuelta atrás a la Grieta y el bosque.</p></div><span class="pill s-todo">por hacer</span></div>
+      <div class="mile"><span class="id">M5</span><div><h3>Ruinas y Núcleo</h3><p>Memoria del gigante, Carga y Lanzar, jefe de las ruinas, ser oscuro y final con elección.</p></div><span class="pill s-todo">por hacer</span></div>
+      <div class="mile"><span class="id">M6</span><div><h3>Prólogo y demo</h3><p>El Pueblo jugable, intro, logros, pulido general y una demo con La Grieta completa.</p></div><span class="pill s-todo">por hacer</span></div>
+    </div>
+  </section>
+
+  <section class="opinion">
+    <div class="eyebrow">qué me parece</div>
+    <h2>Opinión y lo que falta decidir</h2>
+    <ul>
+      <li>La forma de bajada funciona: cada zona más honda y más rara, y cada poder nuevo abre algo que ya viste arriba. Es la columna del metroidvania.</li>
+      <li>Lo que más le falta hoy al juego no es más zonas sino que La Grieta sea una experiencia completa: enemigos, ritmo y secretos. Por eso propongo M2 antes de tocar el bosque.</li>
+      <li>Lagos y Ruinas reciben dos poderes cada una (uno a mitad y otro del jefe). Si quieres un poder estricto por zona, la Carga podría ser la recompensa del ser oscuro… pero entonces no habría vuelta atrás con ella.</li>
+      <li>El amigo jugable a ratos (cabe por grietas, maneja mecanismos) está en el concepto pero en ningún sitio del mapa. Le daría su momento en el Pueblo y en las Ruinas.</li>
+    </ul>
+    <div class="qs">
+      <div class="q"><b>¿Dos poderes en Lagos y Ruinas?</b>O llevar uno de ellos a otra zona.</div>
+      <div class="q"><b>¿El amigo jugable?</b>Dónde y cuánto: prólogo, ruinas, nunca.</div>
+      <div class="q"><b>Jefes de Lagos y Ruinas</b>Serpiente del lago y Eco del gigante son nombres provisionales.</div>
+      <div class="q"><b>¿Prólogo jugable o cinemática?</b>5 salas de huida o una intro corta.</div>
+    </div>
+  </section>
+</div>
