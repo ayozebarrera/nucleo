@@ -777,7 +777,13 @@ namespace Nucleo.World
         {
             // Only the sheet's flash and sparks, played fast: the wave itself is the shader's thin ring.
             Fx.Play("purify-slam", at, charge > 0.6f ? 1f : 0.5f, false, -1.0f, 2f, 10);
-            Sfx("purify_slam", at, 0.55f + 0.45f * charge);
+            // The purify sound only when the wave reaches something corrupted (crust, node, thorns, deep corruption, murky
+            // water); slamming clean ground stays silent.
+            bool reachesCorruption = false;
+            foreach (var e in room.Entities)
+                if (e.gameObject.activeInHierarchy && "cNXDw".IndexOf(e.Kind) >= 0 && !state.Flag(e.Id)
+                    && Vector3.Distance(e.WorldBounds.ClosestPoint(at), at) <= radius) { reachesCorruption = true; break; }
+            if (reachesCorruption) Sfx("purify_slam", at, 0.55f + 0.45f * charge);
             var vm = loadout?.Modifiers();
             if (vm is { purifyHealHearts: > 0 } && charge >= vetaCatalog.rules.purifyHealMinCharge && room.CorruptRadius > 0f
                 && Vector3.Distance(at, room.transform.TransformPoint(room.CorruptCenter)) < radius + room.CorruptRadius)
