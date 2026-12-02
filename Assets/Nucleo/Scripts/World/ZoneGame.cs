@@ -927,7 +927,7 @@ namespace Nucleo.World
         {
             string line = talking.lines[Mathf.Min(talkLine, talking.lines.Length - 1)];
             int shown = Mathf.Clamp((int)talkChars, 0, line.Length);
-            float w = Mathf.Round(Mathf.Min(W - 40f, 440f)), h = 74f, x = Mathf.Round((W - w) / 2f), y = Mathf.Round(H - h - 10f);
+            float w = Mathf.Round(Mathf.Min(W - 40f, 440f)), h = 64f, x = Mathf.Round((W - w) / 2f), y = Mathf.Round(H - h - 10f);
             PixelUi.DrawFrame(new Rect(x, y, w, h), PixelUi.Frame.Panel, 5);
             // The speaker's name on a lit slab over the top edge.
             int nw = PixelUi.Measure(dialogue.speaker) + 16;

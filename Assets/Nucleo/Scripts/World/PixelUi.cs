@@ -85,7 +85,7 @@ namespace Nucleo.World
         /// <summary>Fills a rectangle with a flat colour.</summary>
         public static void Fill(Rect r, Color c)
         {
-            GUI.color = c;
+            Tint(c);
             GUI.DrawTexture(Snap(r), Texture2D.whiteTexture);
             GUI.color = Color.white;
         }
@@ -93,7 +93,7 @@ namespace Nucleo.World
         static Rect Snap(Rect r) => new(Mathf.Round(r.x), Mathf.Round(r.y), Mathf.Round(r.width), Mathf.Round(r.height));
 
         // ------------------------------------------------------------------ frames
-        static readonly Dictionary<long, Texture2D> frames = new();
+        static readonly Dictionary<long, Art> frames = new();
 
         /// <summary>Draws a stone frame filling <paramref name="r"/> (game pixels). <paramref name="seed"/> varies the cracks.</summary>
         public static void DrawFrame(Rect r, Frame style, int seed = 0, float alpha = 1f)
@@ -102,9 +102,7 @@ namespace Nucleo.World
             int w = Mathf.Max(8, (int)r.width), h = Mathf.Max(8, (int)r.height);
             long key = ((long)w << 40) | ((long)h << 24) | ((long)(int)style << 16) | (uint)(seed & 0xffff);
             if (!frames.TryGetValue(key, out var tex) || tex == null) frames[key] = tex = MakeFrame(w, h, style, seed);
-            GUI.color = new Color(1f, 1f, 1f, alpha);
-            GUI.DrawTexture(new Rect(r.x, r.y, w, h), tex);
-            GUI.color = Color.white;
+            tex.Draw(new Rect(r.x, r.y, w, h), alpha);
         }
 
         static uint Hash(int x, int y, int s)
@@ -121,19 +119,67 @@ namespace Nucleo.World
 
         static Texture2D NewTex(int w, int h)
         {
-            return new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            return new Texture2D(w, h, UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm, UnityEngine.Experimental.Rendering.TextureCreationFlags.None) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
         }
 
-        // Pixels are authored top-down; textures are bottom-up.
-        static void Put(Color32[] px, int w, int h, int x, int y, Color c)
+        // Pixels are authored top-down; textures are bottom-up. Colours are authored in sRGB. Measured in the built player
+        // (2026-12-02): a GUI.color tint gets one extra linear->sRGB encode (#f5b45c came out #fbdba2), so tints go
+        // through Out() first (Tint).
+        static void Put(Color[] px, int w, int h, int x, int y, Color c)
         {
             if (x < 0 || y < 0 || x >= w || y >= h) return;
             px[(h - 1 - y) * w + x] = c;
         }
 
-        static Color Get(Color32[] px, int w, int h, int x, int y) => px[(h - 1 - y) * w + x];
+        /// <summary>The colour to hand IMGUI so that <paramref name="c"/> (sRGB) is what appears on screen.</summary>
+        public static Color Out(Color c) { var l = c.linear; l.a = c.a; return l; }
 
-        static Texture2D MakeFrame(int w, int h, Frame style, int seed)
+        static void Tint(Color c) => GUI.color = Out(c);
+
+        static Color Get(Color[] px, int w, int h, int x, int y) => px[(h - 1 - y) * w + x];
+
+        // A picture kept as one white mask per colour, each drawn tinted. Measured in the built player: IMGUI shows a
+        // texture's colours with an extra sRGB encode whatever its format or data, while white masks tinted through
+        // GUI.color come out exact (the font proves it), so every picture goes through the tint path.
+        sealed class Art
+        {
+            public int W, H;
+            public readonly List<(Texture2D mask, Color c)> Layers = new();
+
+            public void Draw(Rect r, float alpha = 1f, float brightness = 1f)
+            {
+                foreach (var (mask, c) in Layers)
+                {
+                    Tint(new Color(c.r * brightness, c.g * brightness, c.b * brightness, c.a * alpha));
+                    GUI.DrawTexture(r, mask);
+                }
+                GUI.color = Color.white;
+            }
+        }
+
+        static Art Upload(Color[] px, int w, int h)
+        {
+            var art = new Art { W = w, H = h };
+            var groups = new Dictionary<Color32, Color32[]>();
+            for (int i = 0; i < px.Length; i++)
+            {
+                Color32 k = px[i];
+                if (k.a == 0) continue;
+                k.a = 255;
+                if (!groups.TryGetValue(k, out var m)) groups[k] = m = new Color32[px.Length];
+                m[i] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(px[i].a * 255f));
+            }
+            foreach (var kv in groups)
+            {
+                var tex = NewTex(w, h);
+                tex.SetPixels32(kv.Value);
+                tex.Apply(false, true);
+                art.Layers.Add((tex, kv.Key));
+            }
+            return art;
+        }
+
+        static Art MakeFrame(int w, int h, Frame style, int seed)
         {
             bool panel = style == Frame.Panel, lit = style == Frame.SlabLit;
             int chamfer = panel ? 3 : 2;
@@ -146,7 +192,7 @@ namespace Nucleo.World
             if (lit) { fillA = Hex("1d2a25"); fillB = Hex("213029"); fillC = Hex("18231f"); }
             Color grooveC = lit ? AmberDeep : Hex("0d1210");
 
-            var px = new Color32[w * h];
+            var px = new Color[w * h];
             for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
             {
@@ -215,7 +261,7 @@ namespace Nucleo.World
                                 int nx = x + ox, ny = y + oy;
                                 if (nx < inner || ny < inner || nx > w - 1 - inner || ny > h - 1 - inner) continue;
                                 var cur = Get(px, w, h, nx, ny);
-                                if (cur == (Color)(Color32)core) continue;
+                                if (cur == core) continue;
                                 Put(px, w, h, nx, ny, Color.Lerp(cur, edge, 0.35f));
                             }
                         }
@@ -238,10 +284,7 @@ namespace Nucleo.World
                 }
             }
 
-            var tex = NewTex(w, h);
-            tex.SetPixels32(px);
-            tex.Apply(false, true);
-            return tex;
+            return Upload(px, w, h);
         }
 
         // ------------------------------------------------------------------ sprites
@@ -285,12 +328,12 @@ namespace Nucleo.World
         // The crack across an empty heart's core.
         static readonly HashSet<(int, int)> EmptyCrack = new() { (8, 2), (7, 3), (6, 4), (6, 5), (5, 6), (6, 7) };
 
-        static Texture2D heartFull, heartEmpty, crystal, crystalDim, arrowDown;
+        static Art heartFull, heartEmpty, crystal, crystalDim, arrowDown;
 
-        static Texture2D Sprite(string[] rows, bool empty = false, bool dim = false)
+        static Art Sprite(string[] rows, bool empty = false, bool dim = false)
         {
             int h = rows.Length, w = rows[0].Length;
-            var px = new Color32[w * h];
+            var px = new Color[w * h];
             for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
             {
@@ -314,17 +357,12 @@ namespace Nucleo.World
                 if (dim && c.a > 0f && ch != 'o') c = Color.Lerp(c, Hex("3d3a33"), 0.6f);
                 Put(px, w, h, x, y, c);
             }
-            var tex = NewTex(w, h);
-            tex.SetPixels32(px);
-            tex.Apply(false, true);
-            return tex;
+            return Upload(px, w, h);
         }
 
-        static void DrawSprite(Texture2D t, float x, float y, float alpha = 1f)
+        static void DrawSprite(Art t, float x, float y, float alpha = 1f)
         {
-            GUI.color = new Color(1f, 1f, 1f, alpha);
-            GUI.DrawTexture(new Rect(Mathf.Round(x), Mathf.Round(y), t.width, t.height), t);
-            GUI.color = Color.white;
+            t.Draw(new Rect(Mathf.Round(x), Mathf.Round(y), t.W, t.H), alpha);
         }
 
         /// <summary>Size of a heart in game pixels.</summary>
@@ -478,8 +516,7 @@ namespace Nucleo.World
             int aw = 1;
             foreach (var g in glyphs.Values) aw += g.W + 1;
             int ah = LineHeight + 2;
-            atlas = NewTex(aw, ah);
-            var px = new Color32[aw * ah];
+            var px = new Color[aw * ah];
             int ax = 1;
             foreach (var g in glyphs.Values)
             {
@@ -490,8 +527,7 @@ namespace Nucleo.World
                 g.Uv = new Rect(ax / (float)aw, (ah - 1 - LineHeight) / (float)ah, g.W / (float)aw, LineHeight / (float)ah);
                 ax += g.W + 1;
             }
-            atlas.SetPixels32(px);
-            atlas.Apply(false, true);
+            atlas = Upload(px, aw, ah).Layers[0].mask; // white glyphs: a single mask
         }
 
         // Cell rows: 0..1 room for accents on capitals, 2..8 cap height, 9..10 descender.
@@ -573,7 +609,7 @@ namespace Nucleo.World
 
         static void DrawRun(float x, float y, string s, Color c, int scale, int maxChars)
         {
-            GUI.color = c;
+            Tint(c);
             int n = 0;
             foreach (char ch in s)
             {
@@ -633,7 +669,7 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ baked titles
-        static readonly Dictionary<string, Texture2D> titles = new();
+        static readonly Dictionary<string, Art> titles = new();
 
         /// <summary>
         /// Draws a big title: the letters at scale 1 with an amber gradient, a stone-dark outline and a crack of light,
@@ -642,13 +678,11 @@ namespace Nucleo.World
         public static void Title(float cx, float y, string s, int scale, float brightness = 1f)
         {
             if (!titles.TryGetValue(s, out var tex) || tex == null) titles[s] = tex = BakeTitle(s);
-            float w = tex.width * scale, h = tex.height * scale;
-            GUI.color = new Color(brightness, brightness, brightness, 1f);
-            GUI.DrawTexture(new Rect(Mathf.Round(cx - w / 2f), Mathf.Round(y), w, h), tex);
-            GUI.color = Color.white;
+            float w = tex.W * scale, h = tex.H * scale;
+            tex.Draw(new Rect(Mathf.Round(cx - w / 2f), Mathf.Round(y), w, h), 1f, brightness);
         }
 
-        static Texture2D BakeTitle(string s)
+        static Art BakeTitle(string s)
         {
             int tw = Measure(s) + 4, th = LineHeight + 3;
             var on = new bool[tw, th];
@@ -662,7 +696,7 @@ namespace Nucleo.World
                 x0 += g.W + 1;
             }
             Color[] grad = { Hex("fff1c4"), AmberLight, AmberLight, Amber, Amber, Amber, AmberDeep, AmberDeep, Hex("a8552a") };
-            var px = new Color32[tw * th];
+            var px = new Color[tw * th];
             for (int y = 0; y < th; y++)
             for (int x = 0; x < tw; x++)
             {
@@ -687,10 +721,7 @@ namespace Nucleo.World
                 }
                 Put(px, tw, th, x, y, c);
             }
-            var tex = NewTex(tw, th);
-            tex.SetPixels32(px);
-            tex.Apply(false, true);
-            return tex;
+            return Upload(px, tw, th);
         }
     }
 }
