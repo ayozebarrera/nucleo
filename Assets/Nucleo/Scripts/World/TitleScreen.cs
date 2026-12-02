@@ -31,6 +31,82 @@ namespace Nucleo.World
         readonly SlotInfo[] info = new SlotInfo[Slots];
         int sel, eraseArmed = -1, clicked = -1;
         Vector2 lastMouse = new(-1f, -1f);
+        // Seconds since the title was shown; the slot being left for (fading to black) and for how long.
+        float shownT; int leaving = -1; float leaveT;
+
+        /// <summary>Seconds the title takes to come out of black, and to go to black once a slot is chosen.</summary>
+        public const float FadeInSeconds = 1.4f, FadeOutSeconds = 0.8f;
+        /// <summary>Period (s) of the amber core's pulse in the logo (the resting golem's breath).</summary>
+        public const float CorePulsePeriod = 3.6f;
+        /// <summary>The line under the name.</summary>
+        public const string Subtitle = "Bajar al corazón del mundo";
+
+        /// <summary>Starts the title afresh (fade in from black, nothing being chosen). Call when it opens.</summary>
+        public void Reset() { shownT = 0f; leaving = -1; leaveT = 0f; eraseArmed = -1; clicked = -1; lastMouse = new Vector2(-1f, -1f); }
+
+        /// <summary>Highlights slot <paramref name="i"/> (0-based), as W/S would.</summary>
+        public void Select(int i) { sel = Mathf.Clamp(i, 0, Slots - 1); eraseArmed = -1; }
+
+        /// <summary>Chooses slot <paramref name="i"/>: the title fades to black and HandleInput then returns it.</summary>
+        public void Choose(int i) { if (leaving < 0) { Select(i); leaving = sel; leaveT = 0f; } }
+
+        /// <summary>The highlighted slot (0-based).</summary>
+        public int Selected => sel;
+
+        /// <summary>True while fading to black towards a chosen slot.</summary>
+        public bool Leaving => leaving >= 0;
+
+        static float Smooth(float k) { k = Mathf.Clamp01(k); return k * k * (3f - 2f * k); }
+
+        /// <summary>Black over the whole title (0..1): the fade in, then the fade out once a slot is chosen.</summary>
+        public float Black => Mathf.Max(1f - Smooth(shownT / FadeInSeconds), leaving >= 0 ? Smooth(leaveT / FadeOutSeconds) : 0f);
+
+        // ------------------------------------------------------------------ the set behind the title
+        /// <summary>Room id of the title's own set (never part of a zone, the map or a save).</summary>
+        public const string SetId = "TITULO";
+
+        /// <summary>
+        /// The set behind the title, built for the title only (independent of where a new game starts): the friend's camp
+        /// on the lip of La Grieta, the chasm opening on the right, a rock overhang framing the left. 1 char = 1 m.
+        /// </summary>
+        public static RoomDef SetRoom() => new()
+        {
+            id = SetId, name = "", light = true, exits = new ExitDef[0], gives = new string[0], note = "Title set",
+            grid = new[]
+            {
+                "###########88888888888888888888888888888",
+                "########................................",
+                "#####...................................",
+                "##......................................",
+                "##......................................",
+                "##......................................",
+                "##......................................",
+                "#.......................................",
+                "#.......................................",
+                "#.......................................",
+                "#................................#######",
+                "#...............................########",
+                "#...............................########",
+                "#...................A...........########",
+                "##########################......########",
+                "##########################......########",
+                "##########################999999########",
+            },
+        };
+
+        /// <summary>Where the golem rests in the set (room metres, feet): a few steps left of the camp fire, facing it.</summary>
+        public static readonly Vector2 GolemSpot = new(16.4f, 3f);
+        /// <summary>Centre of the set's framing (room metres) and how far the camera drifts each way (m) over its period (s).</summary>
+        public static readonly Vector2 FrameCenter = new(19.2f, 8.6f);
+        /// <summary>Camera drift amplitude (m) and period (s): a slow breath sideways, enough for the layers to slide.</summary>
+        public const float DriftAmplitude = 1.3f, DriftPeriod = 28f;
+
+        /// <summary>The camera's target on the play plane at time <paramref name="t"/> (s since the set was built).</summary>
+        public static Vector2 FrameAt(float t)
+        {
+            float a = t * Mathf.PI * 2f / DriftPeriod;
+            return FrameCenter + new Vector2(Mathf.Sin(a) * DriftAmplitude, Mathf.Sin(a * 0.5f + 1f) * 0.25f);
+        }
 
         /// <summary>File of slot <paramref name="i"/> (0-based).</summary>
         public static string SlotPath(int i) => Path.Combine(Application.persistentDataPath, $"nucleo-save-{i + 1}.json");
@@ -66,9 +142,18 @@ namespace Nucleo.World
             }
         }
 
-        /// <summary>Reads input; returns the chosen slot (0-based) or -1.</summary>
+        /// <summary>Reads input and advances the fades; returns the chosen slot (0-based) once the screen is black, or -1.</summary>
         public int HandleInput()
         {
+            float dt = Time.deltaTime;
+            shownT += dt;
+            if (leaving >= 0)
+            {
+                leaveT += dt;
+                if (leaveT < FadeOutSeconds) return -1;
+                int chosen = leaving; leaving = -1;
+                return chosen;
+            }
             var kb = Keyboard.current; var pad = Gamepad.current;
             bool up = (kb != null && (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)) || (pad != null && pad.dpad.up.wasPressedThisFrame);
             bool down = (kb != null && (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)) || (pad != null && pad.dpad.down.wasPressedThisFrame);
@@ -86,21 +171,37 @@ namespace Nucleo.World
                 else eraseArmed = sel;
             }
             if (clicked >= 0) { sel = clicked; clicked = -1; go = true; }
-            if (go) { eraseArmed = -1; return sel; }
+            if (go) Choose(sel); // no hard cut: the slot starts once the screen has faded to black
             return -1;
         }
 
         /// <summary>Draws the title on the game's pixel grid; a click on a slot is returned by the next HandleInput.</summary>
         public void Draw()
         {
-            PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.45f));
             PixelUi.Begin();
             float W = PixelUi.Width, H = PixelUi.Height;
-            float t = Mathf.Sin(Time.unscaledTime * 1.3f) * 0.5f + 0.5f;
-            PixelUi.Title(W / 2f, 26, "NÚCLEO", 5, Mathf.Lerp(0.82f, 1f, t));
+            // Dusk over the set: the sky darkest at the top (under the logo), clearing towards the camp at the bottom.
+            Color night = PixelUi.Hex("0a1f22");
+            const int Bands = 24;
+            for (int b = 0; b < Bands; b++)
+            {
+                float k = b / (Bands - 1f);
+                night.a = Mathf.Lerp(0.66f, 0.26f, Smooth(k * 1.1f));
+                float y0 = Mathf.Floor(b * H / Bands), y1 = b == Bands - 1 ? H : Mathf.Floor((b + 1) * H / Bands);
+                PixelUi.Fill(new Rect(0, y0, W, y1 - y0), night); // bands meet edge to edge: no doubled seams
+            }
+            float core = 0.5f + 0.5f * Mathf.Sin(shownT * Mathf.PI * 2f / CorePulsePeriod);
+            const int LogoScale = 1; // the carving is baked at 5 texels per font pixel: one texel, one game pixel
+            var logo = PixelUi.CarvedTitleSize("NÚCLEO", LogoScale);
+            PixelUi.CarvedTitle(W / 2f, 22, "NÚCLEO", LogoScale, core);
+            float sy = 22 + logo.y + 2;
+            PixelUi.TextCentered(W / 2f, sy, Subtitle, PixelUi.Dim);
+            float lw = PixelUi.Measure(Subtitle) + 24;
+            PixelUi.CarvedLine(Mathf.Round(W / 2f - lw / 2f), sy + 14, lw);
+            PixelUi.Crystal(Mathf.Round(W / 2f) - 3, sy + 11);
 
-            const int w = 300, h = 40, gap = 8;
-            float x = Mathf.Round((W - w) / 2f), y = 132;
+            const int w = 300, h = 36, gap = 6;
+            float x = Mathf.Round((W - w) / 2f), y = Mathf.Round(sy + 26);
             var e = Event.current;
             bool moved = lastMouse.x >= 0f && e.mousePosition != lastMouse;
             for (int i = 0; i < Slots; i++)
@@ -110,7 +211,7 @@ namespace Nucleo.World
                 if (r.Contains(e.mousePosition))
                 {
                     if (moved && e.type == EventType.Repaint && sel != i) { sel = i; eraseArmed = -1; }
-                    if (e.type == EventType.MouseDown && e.button == 0) { clicked = i; e.Use(); }
+                    if (e.type == EventType.MouseDown && e.button == 0 && leaving < 0) { clicked = i; e.Use(); }
                 }
                 bool on = i == sel;
                 PixelUi.DrawFrame(r, on ? PixelUi.Frame.SlabLit : PixelUi.Frame.Slab, 40 + i);
@@ -125,14 +226,16 @@ namespace Nucleo.World
                     continue;
                 }
                 var s = si.State;
-                PixelUi.Text(r.x + 30, r.y + 6, si.Zone ?? "—", name);
-                PixelUi.TextRight(r.xMax - 10, r.y + 6, $"{si.Percent} %", PixelUi.Amber);
-                if (eraseArmed == i) PixelUi.Text(r.x + 30, r.y + 21, "Borrar: pulsa otra vez", PixelUi.Danger);
-                else PixelUi.Text(r.x + 30, r.y + 21, $"{Completion.Time(s.playTime)} · fragmentos {s.fragments}/{Completion.Fragments} · vetas {s.ownedVetas?.Count ?? 0}", PixelUi.Dim);
+                PixelUi.Text(r.x + 30, r.y + 5, si.Zone ?? "—", name);
+                PixelUi.TextRight(r.xMax - 10, r.y + 5, $"{si.Percent} %", PixelUi.Amber);
+                if (eraseArmed == i) PixelUi.Text(r.x + 30, r.y + 19, "Borrar: pulsa otra vez", PixelUi.Danger);
+                else PixelUi.Text(r.x + 30, r.y + 19, $"{Completion.Time(s.playTime)} · fragmentos {s.fragments}/{Completion.Fragments} · vetas {s.ownedVetas?.Count ?? 0}", PixelUi.Dim);
             }
             if (e.type == EventType.Repaint) lastMouse = e.mousePosition;
-            PixelUi.TextCentered(W / 2f, H - 22, "W/S elegir · J / Intro empezar · Retroceso dos veces: borrar", PixelUi.Dim);
+            PixelUi.TextCentered(W / 2f, H - 16, "W/S elegir · J / Intro empezar · Retroceso dos veces: borrar", PixelUi.Dim);
             PixelUi.End();
+            float black = Black;
+            if (black > 0f) PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, black));
         }
     }
 }

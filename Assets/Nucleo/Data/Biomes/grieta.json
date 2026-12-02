@@ -4,16 +4,31 @@
  "fog": "5fb3a3",
  "opening": "c9fff0",
  "openingIntensity": 0.3,
+ "backPalette": [
+  "0a1f22",
+  "0f2b2e",
+  "17434a",
+  "1f5f63",
+  "2a5a58",
+  "2f7f7a",
+  "3c7a6c",
+  "5b9b85",
+  "5fb3a3",
+  "84b9a0",
+  "9fe0cf",
+  "aacfc0",
+  "c9fff0"
+ ],
  "water": "a6eedf",
  "leaf": "3e8c3a",
  "materials": [
   {
    "name": "treeSil",
    "colors": [
-    "0a1f22",
-    "0f2b2e",
-    "17434a",
-    "1f5f63"
+    "0e3033",
+    "10363a",
+    "133c3f",
+    "174446"
    ],
    "mask": "",
    "emission": "",
@@ -21,31 +36,33 @@
    "sway": 0.15,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.5
+   "rim": 0.5,
+   "band": "back"
   },
   {
    "name": "midBark",
    "colors": [
+    "081a1c",
+    "0b2225",
     "0f2b2e",
-    "1f3a35",
-    "2f5145",
-    "3f6650"
+    "153a3c"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
    "moss": 0.4,
-   "noOutline": false,
-   "rim": 0.5
+   "noOutline": true,
+   "rim": 0.5,
+   "band": "mid"
   },
   {
    "name": "midLeaves",
    "colors": [
+    "0b2225",
     "0f2b2e",
-    "17434a",
-    "1f5f63",
-    "2f7f7a"
+    "153a3c",
+    "1d4a48"
    ],
    "mask": "",
    "emission": "",
@@ -53,15 +70,16 @@
    "sway": 0.1,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.7
+   "rim": 0.7,
+   "band": "mid"
   },
   {
    "name": "boulder",
    "colors": [
+    "0b2225",
     "0f2b2e",
-    "17302c",
-    "26453c",
-    "3d6650"
+    "153a3c",
+    "1d4a48"
    ],
    "mask": "",
    "emission": "",
@@ -69,7 +87,8 @@
    "sway": 0,
    "moss": 0.22,
    "noOutline": true,
-   "rim": 0.6
+   "rim": 0.6,
+   "band": "mid"
   },
   {
    "name": "stalactite",
@@ -282,26 +301,27 @@
   {
    "name": "backFloor",
    "colors": [
-    "0a1f22",
-    "0f2b2e",
-    "17434a",
-    "1f5f63"
+    "0a2023",
+    "102d30",
+    "183f3e",
+    "23524e"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0.0,
    "moss": 0.6,
-   "noOutline": false,
-   "rim": 0
+   "noOutline": true,
+   "rim": 0,
+   "band": "mid"
   },
   {
    "name": "backWall",
    "colors": [
-    "0a1f22",
-    "0f2b2e",
-    "17434a",
-    "2a5a58"
+    "0e3033",
+    "10363a",
+    "133c3f",
+    "174446"
    ],
    "mask": "",
    "emission": "",
@@ -309,15 +329,16 @@
    "sway": 0.0,
    "moss": 0.28,
    "noOutline": true,
-   "rim": 0.6
+   "rim": 0.6,
+   "band": "back"
   },
   {
    "name": "farLeaves",
    "colors": [
-    "17434a",
-    "1f5f63",
-    "2f7f7a",
-    "5fb3a3"
+    "10363a",
+    "133c3f",
+    "174446",
+    "174446"
    ],
    "mask": "",
    "emission": "",
@@ -325,7 +346,25 @@
    "sway": 0.06,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.8
+   "rim": 0.8,
+   "band": "back"
+  },
+  {
+   "name": "farWall",
+   "colors": [
+    "2b6c69",
+    "347874",
+    "3e847e",
+    "4a9088"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "band": "far"
   }
  ],
  "slots": [

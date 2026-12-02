@@ -64,6 +64,8 @@ namespace Nucleo.Movement
 
         /// <summary>Curls up into a stone and rests until the player moves.</summary>
         public void Rest() { Resting = true; restT = 0f; Motor.Velocity = Vector2.zero; }
+        /// <summary>Ends a rest at once (the title's resting golem when a game starts).</summary>
+        public void Wake() { Resting = false; restT = 0f; }
 
         /// <summary>Invulnerability after a hit (s).</summary>
         public float Invulnerable { get; private set; }

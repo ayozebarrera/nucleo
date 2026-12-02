@@ -158,6 +158,8 @@ namespace Nucleo.Gameplay
         public bool Grounded { get; private set; }
         /// <summary>Facing: +1 right, -1 left.</summary>
         public int Facing { get; private set; } = 1;
+        /// <summary>Turns the giant to face right (<paramref name="dir"/> &gt;= 0) or left, e.g. when it is placed in a scene.</summary>
+        public void Face(int dir) => Facing = dir >= 0 ? 1 : -1;
         /// <summary>Current action.</summary>
         public GiantAction Action { get; private set; }
         /// <summary>Time spent in the current action (s).</summary>

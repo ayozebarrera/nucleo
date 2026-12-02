@@ -84,6 +84,8 @@ def launch(app, job, out, log):
         args += ["-nucleoShots", ",".join(f"{t}:{n}" for t, n in job["shots"])]
         limit = 30 + max(float(t) for t, _ in job["shots"]) * 2
     args += job["extra"].split()
+    # Own bundle id per build: otherwise `open -n` may launch another worktree's copy (they all share one id).
+    subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "identidad-unica.sh"), app], check=True)
     subprocess.run(["open", "-g", "-j", "-n", app, "--args"] + args, check=True)
     return time.time(), limit
 
