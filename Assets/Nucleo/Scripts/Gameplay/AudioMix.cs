@@ -20,6 +20,18 @@ namespace Nucleo.Gameplay
         /// <summary>corruption_hum (second bed): volume when the nearest live corruption is at or within
         /// <see cref="corruptionNear"/> m, and at or beyond <see cref="corruptionFar"/> m.</summary>
         public float corruptionNearVolume = 0.6f, corruptionFarVolume = 0.35f, corruptionNear = 3f, corruptionFar = 14f;
+        /// <summary>Second bed in the friend's room (his camp fire) and its volume.</summary>
+        public string campBed = "camp_fire";
+        /// <summary>Volume of <see cref="campBed"/>.</summary>
+        public float campBedVolume = 0.6f;
+        /// <summary>The title screen's music and main bed (the camp on the lip of La Grieta at blue hour).</summary>
+        public string titleMusic = "prologue_theme", titleBed = "title_night";
+        /// <summary>Volume of <see cref="titleBed"/>.</summary>
+        public float titleBedVolume = 0.8f;
+        /// <summary>Short cue per heart regained by the regeneration veta, and its volume.</summary>
+        public string regenSound = "regen_tick";
+        /// <summary>Volume of <see cref="regenSound"/>.</summary>
+        public float regenVolume = 0.6f;
         /// <summary>Parses the JSON (fields left out keep their defaults).</summary>
         public static AudioMix FromJson(string json)
         {

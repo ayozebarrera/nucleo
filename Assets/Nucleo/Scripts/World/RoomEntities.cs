@@ -990,7 +990,10 @@ namespace Nucleo.World
                 glyphMat.SetColor("_Emission", NucleoPalette.Hex("fffbe3"));
                 Destroy(solid);
                 game.Shake(0.08f);
-                Nucleo.Audio.NucleoAudio.Current?.Play("gate_open", b.center);
+                // The glyphs wake (a stone chime), then the slab grinds aside, softer than the boss room's gate.
+                Nucleo.Audio.NucleoAudio.Current?.Play("glyph_wake", b.center);
+                Nucleo.Audio.NucleoAudio.Current?.PlayAfter(0.35f, "gate_open", b.center, 0.8f);
+
             }
         }
     }

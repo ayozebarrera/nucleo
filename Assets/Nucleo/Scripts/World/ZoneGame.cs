@@ -593,9 +593,11 @@ namespace Nucleo.World
             a.SetAmbience(village ? bio.ambience : "cave_drone", village ? 0.5f : 0.8f, 2f);
             bool water = System.Array.Exists(def.grid, r => r.IndexOf('w') >= 0);
             bool corrupt = System.Array.Exists(def.grid, r => r.IndexOfAny(new[] { 'c', 'D', 'N', 'n' }) >= 0);
-            corruptBed = !water && corrupt;
+            bool camp = System.Array.Exists(def.grid, r => r.IndexOf('A') >= 0); // the friend's camp fire
+            corruptBed = !camp && !water && corrupt;
             corruptBedAt = 0f;
-            if (water) a.SetAmbience2("water_flow", 0.5f, 1.5f); // mezcla.md 5.2: 0.7 -> 0.5 (second bed <= -35)
+            if (camp) a.SetAmbience2(a.Mix.campBed, a.Mix.campBedVolume, 1.5f);
+            else if (water) a.SetAmbience2("water_flow", 0.5f, 1.5f); // mezcla.md 5.2: 0.7 -> 0.5 (second bed <= -35)
             else if (corrupt) a.SetAmbience2("corruption_hum", a.Mix.CorruptionVolume(NearestCorruption()), 1.5f);
             else a.SetAmbience2(null, 0f, 1.5f);
             if (!(def.boss && !state.Flag(def.id + ":boss"))) a.SetMusic(bio != null && !string.IsNullOrEmpty(bio.music) ? bio.music : "theme_grieta", 2.5f);
@@ -1010,7 +1012,7 @@ namespace Nucleo.World
             if (Time.time - stillSince < r.regenStillDelay || Time.time - lastHurt < r.regenHurtDelay) return;
             regenAcc += mods.regenPerSecond * Time.deltaTime;
             // A short tick per heart (mezcla.md 5.2): the 6 s 'rest' overlapped itself when regen is fast.
-            if (regenAcc >= 1f && state.health < loadout.MaxHealth) { regenAcc = 0f; state.health++; Sfx("ui_confirm", giant.transform.position, 0.5f); }
+            if (regenAcc >= 1f && state.health < loadout.MaxHealth) { regenAcc = 0f; state.health++; var am = Nucleo.Audio.NucleoAudio.Current; am?.Play(am.Mix.regenSound, giant.transform.position, am.Mix.regenVolume); }
         }
 
         /// <summary>The boss fell: purify its body, show the altar, save.</summary>
@@ -1395,7 +1397,10 @@ namespace Nucleo.World
             room.AddFireflyCluster(new Vector3(TitleScreen.GolemSpot.x + 1f, TitleScreen.GolemSpot.y + 1.2f, 0.4f), 26, 6f);
             room.AddFireflyCluster(new Vector3(26f, 4.5f, 1.2f), 18, 5f);
             RoomAudio(def);
+            var ta = Nucleo.Audio.NucleoAudio.Current;
+            if (ta != null) { ta.SetMusic(ta.Mix.titleMusic, 2.5f); ta.SetAmbience(ta.Mix.titleBed, ta.Mix.titleBedVolume, 2f); }
             roomTitleT = 0f;
+
             giant.transform.position = new Vector3(TitleScreen.GolemSpot.x, TitleScreen.GolemSpot.y, 0f);
             giant.Motor.Velocity = Vector2.zero;
             giant.Motor.Face(1); // towards the fire

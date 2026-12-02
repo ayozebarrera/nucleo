@@ -31,6 +31,14 @@ namespace Nucleo.Gameplay
             public float noticeSeconds = 0.3f;
             /// <summary>Guard height (m).</summary>
             public float height = 1.8f;
+            /// <summary>Footstep clip, its volume and the metres walked between two steps (mezcla.md section 4).</summary>
+            public string stepSound = "guard_step";
+            /// <summary>Volume of <see cref="stepSound"/> and metres between steps.</summary>
+            public float stepVolume = 0.6f, stepEvery = 0.8f;
+            /// <summary>Clip and volume when the guard spots the giant.</summary>
+            public string alertSound = "guard_alert";
+            /// <summary>Volume of <see cref="alertSound"/>.</summary>
+            public float alertVolume = 0.8f;
         }
 
         /// <summary>Cart tuning (metres).</summary>
@@ -43,6 +51,11 @@ namespace Nucleo.Gameplay
             public float coverMargin = 0.35f;
             /// <summary>Reach (m beyond the cart's ends) to grab it with E.</summary>
             public float grabReach = 0.9f;
+            /// <summary>Wheels rolling: clip, volume and the metres the cart moves between two plays.</summary>
+            public string rollSound = "cart_roll";
+            /// <summary>Volume of <see cref="rollSound"/> and metres between plays.</summary>
+            public float rollVolume = 0.8f, rollEvery = 1.2f;
+
         }
 
         /// <summary>The friend in the prologue.</summary>
