@@ -80,7 +80,7 @@ Dos tipos, y una veta puede tener varios efectos:
 | `zancada` | Zancada | movimiento | 1 | Velocidad ×1,15; aceleración ×1,3 | Frenada ×0,75 (patina) | B10 Guardiana del bosque (D8) |
 | `onda_ancha` | Onda ancha | purificación | 2 | Radio de purificación ×1,35 | La onda se extiende más despacio (×1,4) | L3 Lago turquesa |
 | `piel_de_roca` | Piel de roca | defensa | 2 | Las espinas no hacen daño | Velocidad ×0,9 | L7 Islotes |
-| `eco_del_puno` | Eco del puño | combate | 1 | El 3.er golpe seguido que acierta es un remate: ×2 de daño y empuja (*requiere código*, § 3.7) | Hay que acertar tres seguidos | G12 Mirador, nicho tras la pared reforzada (EMBESTIDA, vuelta; D9) |
+| `eco_del_puno` | Eco del puño | combate | 1 | El 3.er golpe seguido que acierta es un remate: ×2 de daño y empuja (§ 3.5, "Eco del puño, especificación") | Hay que acertar tres seguidos | G12 Mirador, nicho tras la pared reforzada (EMBESTIDA, vuelta; D9) |
 | `eco_hondo` | Eco hondo | exploración | 1 | El mapa marca las salas donde aún queda algo | — | R2 Calle de estatuas |
 | `brasa` | Brasa | purificación | 2 | Aura de 3 m: cada 2 s se deshace la costra pequeña más cercana | −1 corazón máximo | R3 Templo |
 | `corazon_de_vidrio` | Corazón de vidrio | combate | 1 | Puño ×2 de daño | Recibes ×2 de daño | R5 Forja |
@@ -127,7 +127,7 @@ en `vetas.json`:
 
 | Veta | Problema | Arreglo |
 |---|---|---|
-| *Eco del puño* | **Muerta:** encadenar golpes ya lo hace el motor; `punchRecover` ×0,7 apenas se nota porque la recuperación se cancela. | Coste 2 → 1; se quita `punchRecover`; `punchCombo` pasa a significar **remate** (abajo). *Requiere código.* |
+| *Eco del puño* | **Muerta:** encadenar golpes ya lo hace el motor; `punchRecover` ×0,7 apenas se nota porque la recuperación se cancela. | Coste 2 → 1; se quita `punchRecover`; `punchCombo` pasa a significar **remate** (abajo). Hecho (`PunchCombo`). |
 | *Latido breve* | **Casi muerta:** purificar es fuera del combate y la carga base ya es de 0,6 s; ahorrar 0,24 s no valía 2 de 3 grietas frente a *Corteza*. | Coste 2 → 1 y `slamRecover` ×0,6 (0,25 → 0,15 s): purificar es más ágil en general. |
 | *Quietud* | **Casi muerta:** estar 1 s quieto y 3 s sin daño casi no pasa en un combate rápido; quedaba como curación de paseo, y a 3 grietas no compensaba frente a los altares. | Coste 3 → 2. |
 | *Peso de piedra* | A cambio casi simbólico: el bloqueo al caer es 0,06 s y se cancela (×1,5 = 0,09 s). Con el umbral ×0,7 (17 → 11,9 m/s) **cada salto completo** suelta onda. | Se deja: ~0,5 golpes extra por salto no domina (§ 4). Vigilar al jugar. |
@@ -138,13 +138,29 @@ Ninguna domina: no hay veta que convenga en todas las configuraciones (combate, 
 más cerca es *Corteza* (vida sin contrapartida), aceptable a 2 grietas. *Exploración* queda con solo 2 vetas; es
 aceptable (son baratas y de primera mitad), y la veta de la Torre (por decidir) es buena candidata.
 
-**Eco del puño, especificación (requiere código en `GiantMotor` / `ZoneGame`).** Un contador de cadena sube con cada
-golpe que **acierta** a un enemigo o jefe; vuelve a 0 si pasan más de `punchBuffer` + `punchRecover` s (0,27 s) sin
-otro golpe, al recibir daño o al hacer otra acción (saltar no la corta). Cuando el contador llega a
-`1 + punchComboExtra` (3 con el valor 2), ese golpe es un **remate**: daño × `comboFinisherDamage` (2,0), empuje
-horizontal `comboKnockback` (4 m/s) al enemigo pequeño (no al jefe) y el contador vuelve a 0. Reglas nuevas para
-`vetas.json → rules` cuando exista el código (no antes, para no dejar datos huérfanos): `comboFinisherDamage` = 2,0,
-`comboKnockback` = 4. Daño medio de una cadena: (1 + 1 + 2) / 3 = ×1,33.
+**Eco del puño, especificación (hecho: `Gameplay/PunchCombo.cs`, conectado en `ZoneGame`).** Un contador de cadena
+sube con cada golpe que **acierta** a un enemigo o jefe (le quita vida). Vuelve a 0: si un golpe no acierta a ningún
+enemigo (al aire, a una pared, a una semilla, o desviado por la coraza del escarabajo); si pasan más de `comboWindow`
+s (0,4) entre dos golpes que aciertan, medido de fotograma de impacto a fotograma de impacto; al recibir daño; al
+hacer otra acción (embestir, cargar, purificar, trepar; saltar no la corta); y al cambiar de sala. El reloj se para
+durante el hitstop. Cuando el contador llega a `1 + punchComboExtra` (3 con el valor 2), ese golpe es un **remate** y
+el contador vuelve a 0:
+
+- **Jefes:** daño = `punchDamage` × `punchDamageMult` (Nudo, Vidrio) × `comboFinisherDamage` (2,0).
+- **Enemigos pequeños** (cuentan golpes enteros): quitan `round(comboFinisherDamage)` = 2 golpes, y el empuje sube en
+  `comboKnockback` (4 m/s) sobre su `knockbackSpeed`; los enraizados (`knockbackSpeed` 0) no se mueven.
+- **Sensación:** hitstop `comboHitstop` (0,09 s, frente a 0,04 del golpe normal), temblor `comboShake` (0,2), la
+  chispa grande (`hit-spark` a escala `comboSparkScale` = 2) y el sonido `comboSound` (`land_heavy`) sobre el
+  `punch_hit` normal.
+
+Todo en `vetas.json → rules`. Daño medio de una cadena: (1 + 1 + 2) / 3 = ×1,33. La ventana de 0,4 s sustituye a la
+propuesta inicial (`punchBuffer` + `punchRecover` = 0,27 s contados desde el final del golpe): medida de impacto a
+impacto equivale a `punchWindup` + `punchActive` + `punchRecover` + `punchBuffer` ≈ 0,38 s, redondeado a 0,4.
+
+**Nota de equilibrio (para revisar al jugar).** Contra enemigos pequeños de 1–2 golpes el remate casi nunca llega
+(mueren antes del tercero) y contra el brote (3 golpes) el tercero ya lo mataba: en la práctica el ×2 solo cuenta en
+los jefes y cuando se encadenan varios enemigos seguidos. Es coherente con "hay que acertar tres seguidos", pero hace
+de Eco del puño una veta casi solo de jefes.
 
 Detalle de las vetas que necesitan reglas de juego:
 
@@ -157,8 +173,8 @@ Detalle de las vetas que necesitan reglas de juego:
   G8 (que pide un golpe purificador).
 - **Savia:** la purificación debe tener carga ≥ `purifyHealMinCharge` y limpiar al menos una cosa.
 - **Brasa:** solo costra y cristales pequeños; nunca corrupción profunda (CARGA) ni los nodos de un jefe.
-- **Eco del puño:** el tercer golpe seguido que acierta es un remate (×2 de daño, empuja). *Requiere código*;
-  especificación abajo ("Vetas de vuelta y revisión del catálogo"). Hasta entonces la veta no hace nada.
+- **Eco del puño:** el tercer golpe seguido que acierta es un remate (×2 de daño, empuja); especificación arriba
+  ("Eco del puño, especificación").
 - **Alud:** la embestida ya es horizontal y sin gravedad; solo dura más. Rompe lo mismo que la embestida normal.
 - **Corazón de vidrio:** daño recibido = techo(daño × 2); un golpe de 1 corazón quita 2.
 
@@ -325,7 +341,8 @@ Rango sano de cada efecto (lo comprueba `VetaCatalog.Validate` y las pruebas):
   Comprobar con `tools/design/grafo.py` al construir las Ruinas.
 - **Alud contra una pared o un enemigo:** la embestida termina igual que hoy al chocar; contra un enemigo, el
   contacto hace daño como siempre (por eso el tramo largo es el riesgo).
-- **Eco del puño sin código:** se puede encontrar y poner, pero no hace nada hasta que exista el remate.
+- **Eco del puño, golpe que alcanza a varios:** cuenta como un solo golpe acertado; si es remate, todos los alcanzados
+  reciben el ×2. Un golpe que solo da a una pared o a una semilla corta la cadena.
 
 ## 6. Dependencies
 

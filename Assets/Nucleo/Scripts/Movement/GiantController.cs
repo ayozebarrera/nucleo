@@ -41,6 +41,8 @@ namespace Nucleo.Movement
         public event Action<Vector3, float, float> Purified;
         /// <summary>Raised when the punch connects with something.</summary>
         public event Action<Vector3> PunchConnected;
+        /// <summary>Raised after every punch's hit frame, once all targets reacted: world point and whether anything did.</summary>
+        public event Action<Vector3, bool> PunchResolved;
         /// <summary>Raised when a ram starts, and when it breaks something.</summary>
         public event Action RamStarted, RamBroke;
         /// <summary>Raw motor events of each step (jump, landing, punch frame...), for sound.</summary>
@@ -233,6 +235,7 @@ namespace Nucleo.Movement
             foreach (var h in hits)
                 if (h.GetComponentInParent<IPunchable>() is IPunchable target && target.OnPunched(p, Motor.Facing)) any = true;
             if (any) { Motor.RegisterHit(); PunchConnected?.Invoke(p); }
+            PunchResolved?.Invoke(p, any);
         }
 
         // ---------- procedural animation ----------
