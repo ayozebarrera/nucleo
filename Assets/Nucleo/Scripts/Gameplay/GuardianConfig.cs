@@ -1,0 +1,93 @@
+using System;
+using UnityEngine;
+
+// Tuning of the G11 boss, "Guardián de la grieta" (design/progresion-y-mapa.md, "El guardián de la grieta").
+// Values: Assets/Nucleo/Data/guardian-grieta.json. Pure data and rules, no scene access (unit-tested).
+
+namespace Nucleo.Gameplay
+{
+    /// <summary>
+    /// Every number of the G11 guardian fight. Times in seconds, distances in metres (1 cell = 1 m), x positions in
+    /// room-local metres. Defaults match the shipped JSON so a missing file still gives a playable fight.
+    /// </summary>
+    [Serializable]
+    public sealed class GuardianConfig
+    {
+        /// <summary>Smallest telegraph allowed for any attack, after the phase-2 speed-up (fairness rule).</summary>
+        public const float MinTelegraph = 0.4f;
+
+        [Header("Health")]
+        /// <summary>Health lost per punch (of 100).</summary>
+        public float punchDamage = 9f;
+        /// <summary>Charge a slam needs to break an exposed node.</summary>
+        public float nodeCharge = 0.4f;
+        /// <summary>Health thresholds that stun the guardian and expose a node (descending; the last one is 0).</summary>
+        public float[] nodeThresholds = { 66f, 33f, 0f };
+        /// <summary>Kneeling time after a threshold (the node stays exposed until purified).</summary>
+        public float stunTime = 4.5f;
+        /// <summary>Hearts every attack takes.</summary>
+        public int damage = 1;
+
+        [Header("Movement")]
+        /// <summary>Arena range of the guardian's feet (room x).</summary>
+        public float arenaMinX = 20f, arenaMaxX = 43.5f;
+        /// <summary>Walking speed (the hero runs at 5.2).</summary>
+        public float walkSpeed = 1.6f;
+        /// <summary>He likes to stand this far from the hero, give or take the tolerance.</summary>
+        public float keepDistance = 5.5f, keepTolerance = 1.5f;
+
+        [Header("Rhythm")]
+        /// <summary>Wait before the first attack, between attacks, and between attacks while a node is exposed.</summary>
+        public float firstAttackDelay = 2.5f, attackGap = 2.0f, attackGapExposed = 3.0f;
+
+        [Header("Phase 2")]
+        /// <summary>Health at or below which phase 2 starts (a roar, then faster and combined attacks).</summary>
+        public float phase2Health = 50f;
+        /// <summary>Length of the roar that announces phase 2 (harmless).</summary>
+        public float phase2RoarTime = 1.6f;
+        /// <summary>Phase 2 multiplies every telegraph by this (never below <see cref="MinTelegraph"/>).</summary>
+        public float phase2TelegraphMult = 0.8f;
+        /// <summary>Phase 2 multiplies the attack gaps by this, and the walk speed by <c>phase2WalkMult</c>.</summary>
+        public float phase2GapMult = 0.65f, phase2WalkMult = 1.5f;
+        /// <summary>Chance in phase 2 that an attack chains straight into a second one.</summary>
+        public float phase2ComboChance = 0.6f;
+
+        [Header("Slam (shockwave along the floor; jump it)")]
+        public float slamWindup = 1.3f, slamRecover = 1.4f, slamRange = 9f;
+        public float shockSpeed = 6.5f, shockLife = 3.5f, shockSize = 0.8f;
+
+        [Header("Crystal rain (marked spots around the hero; walk out)")]
+        public float rainWindup = 1.3f, rainRecover = 0.8f, rainSpacing = 3f, rainHeight = 9f;
+        public int rainCount = 3;
+
+        [Header("Sweep (close range, low arm swing; jump or back off)")]
+        public float sweepRange = 4.5f, sweepWindup = 0.7f, sweepActive = 0.25f, sweepRecover = 1.0f;
+        public float sweepReach = 4.2f, sweepHeight = 1.3f;
+
+        [Header("Charge (shoulder-down run across the floor; get on a ledge or jump it)")]
+        public float chargeWindup = 1.1f, chargeSpeed = 9f, chargeRecover = 1.4f, chargeOvershoot = 4f, chargeMinRun = 6f;
+        public float chargeHurtHeight = 1.5f;
+
+        [Header("Leap (jumps over the hero to the other side, lands on a marked spot; short waves)")]
+        public float leapWindup = 0.9f, leapTime = 1.0f, leapArc = 4.5f, leapLandRadius = 2.0f, leapMinDistance = 6f, leapRecover = 1.0f;
+        public float landWaveLife = 0.9f;
+
+        [Header("Cave-in (phase 2: rocks from the ceiling in a sweep across the arena, gaps between them)")]
+        public float caveWindup = 1.0f, caveStagger = 0.3f, caveSpacing = 4.5f, caveWidth = 1.4f, caveRecover = 1.2f;
+        public int caveCount = 5;
+
+        /// <summary>A telegraph scaled for the phase (phase 2 is faster), never below <see cref="MinTelegraph"/>.</summary>
+        public float Telegraph(float baseTime, bool phase2) => Mathf.Max(MinTelegraph, phase2 ? baseTime * phase2TelegraphMult : baseTime);
+
+        /// <summary>Every telegraph of the fight (base values), for checks.</summary>
+        public float[] Telegraphs => new[] { slamWindup, rainWindup, sweepWindup, chargeWindup, leapWindup, caveWindup };
+
+        /// <summary>Parses the JSON (fields left out keep their defaults).</summary>
+        public static GuardianConfig FromJson(string json)
+        {
+            var c = new GuardianConfig();
+            if (!string.IsNullOrEmpty(json)) JsonUtility.FromJsonOverwrite(json, c);
+            return c;
+        }
+    }
+}
