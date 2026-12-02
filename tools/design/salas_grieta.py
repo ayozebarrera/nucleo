@@ -138,7 +138,7 @@ r.carve(1, 2, 48, 13).fill(1, 2, 6, 4).fill(42, 2, 48, 5)
 r.carve(3, 14, 6, 16).door_side("B", 3, 6, "1").fill(4, 11, 4, 16, "v").fill(5, 11, 5, 16, "v")
 r.fill(8, 10, 12, 10)                           # left ledge (top 4 m above the floor, 3 m of clearance under it)
 r.fill(15, 12, 16, 13)                          # the step: 2 m, one jump; from it, up-left onto the ledge
-r.fill(18, 8, 23, 8)                            # high ledge (top 6 m up, the guardian fits under it): safe ground
+r.fill(14, 8, 19, 8)                            # high ledge over the step (top 6 m up), out of the guardian's range
 r.fill(46, 10, 47, 13, "F")
 r.carve(48, 11, 49, 13).door_side("R", 11, 13, "2")
 r.fill(48, 10, 49, 10)

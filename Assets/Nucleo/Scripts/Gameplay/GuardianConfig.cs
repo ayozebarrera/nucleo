@@ -30,7 +30,7 @@ namespace Nucleo.Gameplay
 
         [Header("Movement")]
         /// <summary>Arena range of the guardian's feet (room x).</summary>
-        public float arenaMinX = 20f, arenaMaxX = 43.5f;
+        public float arenaMinX = 22f, arenaMaxX = 43.5f;
         /// <summary>Walking speed (the hero runs at 5.2).</summary>
         public float walkSpeed = 1.6f;
         /// <summary>He likes to stand this far from the hero, give or take the tolerance.</summary>

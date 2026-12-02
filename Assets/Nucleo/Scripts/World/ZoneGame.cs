@@ -1068,6 +1068,9 @@ namespace Nucleo.World
                                   S(PilotGiantInput.Kind.WalkTo, 25.6f), S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.WalkTo, 23f), S(PilotGiantInput.Kind.Wait, 2f) },
                 // G7 -> G11: climb to the guardian, fight it with three charged slams from in front of it.
                 "jefe" => JefeScript(),
+                // G11 from its bottom door: walk into the arena and stand on the floor (with -nucleoInvulnerable, to watch the moves).
+                "jefe-ataques" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.ClimbTo, 3.4f), S(PilotGiantInput.Kind.GoTo, 12f), S(PilotGiantInput.Kind.JumpAt, 13.9f),
+                                          S(PilotGiantInput.Kind.GoTo, 29f), S(PilotGiantInput.Kind.Wait, 60f) },
                 // G11 after the guardian (FUERZA): ram the reinforced wall, cross G12 and drop out of the zone.
                 "embestida" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 31f), S(PilotGiantInput.Kind.Ram, 1f), S(PilotGiantInput.Kind.WalkTo, 50f),
                                        S(PilotGiantInput.Kind.WalkTo, 14.5f), S(PilotGiantInput.Kind.Wait, 3f) },

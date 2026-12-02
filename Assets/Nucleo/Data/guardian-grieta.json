@@ -5,7 +5,7 @@
   "stunTime": 4.5,
   "damage": 1,
 
-  "arenaMinX": 20,
+  "arenaMinX": 22,
   "arenaMaxX": 43.5,
   "walkSpeed": 1.6,
   "keepDistance": 5.5,

@@ -533,7 +533,7 @@ namespace Nucleo.World
             mark.name = "BossMark";
             mark.GetComponent<MeshRenderer>().sharedMaterial = warn;
             mark.transform.position = new Vector3((x0 + x1) * 0.5f, y + 0.03f, 0f);
-            mark.transform.localScale = new Vector3(Mathf.Max(0.4f, Mathf.Abs(x1 - x0)), 0.06f, 2.5f);
+            mark.transform.localScale = new Vector3(Mathf.Max(0.4f, Mathf.Abs(x1 - x0)), 0.12f, 2.5f);
             Destroy(mark, Mathf.Max(0.1f, life));
             live.Add(mark);
         }
