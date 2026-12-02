@@ -1563,6 +1563,134 @@
    "noOutline": true,
    "rim": 0.6,
    "band": "mid"
+  },
+  {
+   "name": "laundryLinen",
+   "colors": [
+    "4a443c",
+    "6e665a",
+    "cfc8a0",
+    "e8c49c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "laundryWine",
+   "colors": [
+    "2e1a2a",
+    "4a2430",
+    "6a2e36",
+    "8a6a4a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "laundryOchre",
+   "colors": [
+    "4a443c",
+    "5a3d2b",
+    "8a6a4a",
+    "cfc8a0"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "laundryTeal",
+   "colors": [
+    "2a4a44",
+    "3a5a50",
+    "3c7a6c",
+    "5b9b85"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "charmStone",
+   "colors": [
+    "6f9f94",
+    "a8c4a4",
+    "cfc8a0",
+    "e8f4e8"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "charmHerb",
+   "colors": [
+    "3a5a50",
+    "3e7a55",
+    "6e665a",
+    "8a6a4a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "chalk",
+   "colors": [
+    "a8c4a4",
+    "cfc8a0",
+    "e8f4e8",
+    "e8f4e8"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "cat",
+   "colors": [
+    "0a1f22",
+    "1b120e",
+    "2a2620",
+    "4a443c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
   }
  ],
  "slots": [
