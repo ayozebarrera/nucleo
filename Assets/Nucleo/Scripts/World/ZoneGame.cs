@@ -149,7 +149,7 @@ namespace Nucleo.World
             savePath = TitleScreen.SlotPath(slot);
             // An empty slot is a new game: it starts with the prologue (old saves keep their own save room).
             bool fresh = !File.Exists(savePath);
-            state = fresh ? new GameState { saveRoom = prologue.startRoom } : GameState.FromJson(File.ReadAllText(savePath));
+            state = fresh ? new GameState { saveRoom = "P1" } : GameState.FromJson(File.ReadAllText(savePath));
             loadout = new VetaLoadout(state, vetaCatalog);
             loadout.Sanitize();
             config = loadout.ApplyTo(baseConfig);
@@ -321,12 +321,7 @@ namespace Nucleo.World
                 src = route = new RoutePilot(RouteSegments(), () => room != null ? room.Def.id : null, () => giant.transform.position,
                     config.maxSpeed * config.maxSpeed / (2f * config.decel), () => guardian != null ? guardian.transform.position.x : giant.transform.position.x)
                 { Threat = RouteThreat, Facing = () => giant.Motor.Facing, Has = k => state.Has(k), Talking = () => talking != null };
-            else if (pilotName == "prologo")
-            {
-                routeGoal = "G1"; routeLabel = "PROLOGO";
-                src = route = new RoutePilot(PrologueSegments(), () => room != null ? room.Def.id : null, () => giant.transform.position,
-                    config.maxSpeed * config.maxSpeed / (2f * config.decel), GuardAheadX) { Safe = GuardsSafe, Passed = GuardPassed };
-            }
+            else if (pilotName == "prologo") { } // the told prologue plays by itself (PrologueStory); the device stays as skip input
             else if (pilotName == "enemigos")
             {
                 // Evidence of the small enemies (production/qa/evidence/enemigos-grieta, run with -nucleoRoom G9): walk in
@@ -707,8 +702,7 @@ namespace Nucleo.World
             }
             // The prologue's scripted scenes (the cell, the streets, the edge of the crack).
             sceneLock = false;
-            if (!string.IsNullOrEmpty(def.scene)) room.gameObject.AddComponent<PrologueScene>().Init(this, room, def.scene, prologue);
-            else giant.InputLocked = talking != null;
+            giant.InputLocked = talking != null;
             camPos = CameraTarget(); camVel = Vector3.zero;
             rig.Position = camPos;
             Save();
@@ -1267,33 +1261,6 @@ namespace Nucleo.World
         public void PromptKey(Vector3 world, string key, string verb) { Prompt(world, verb); promptKey = key; }
         string promptKey;
 
-        bool caught;
-        /// <summary>A guard saw the giant: a beat in the light, the line, a fade, and the room again from where he came in
-        /// (no damage; design/concepto.md, prologue: sigilo sencillo).</summary>
-        public void CatchPlayer(string line)
-        {
-            if (caught) return;
-            caught = true;
-            StartCoroutine(Caught(line));
-        }
-
-        IEnumerator Caught(string line)
-        {
-            Debug.Log($"[Zone] caught room={room.Def.id} x={giant.transform.position.x:F1} t={Time.time - t0:F2}");
-            giant.InputLocked = true; giant.Motor.Velocity = Vector2.zero;
-            if (!string.IsNullOrEmpty(line)) Say(line, prologue.caughtHoldSeconds + prologue.caughtFadeSeconds * 2f);
-            Shake(0.06f);
-            for (float t = 0; t < prologue.caughtHoldSeconds; t += Time.deltaTime) yield return null;
-            for (float t = 0; t < prologue.caughtFadeSeconds; t += Time.deltaTime) { fade = t / prologue.caughtFadeSeconds; yield return null; }
-            fade = 1f;
-            LoadRoom(room.Def.id, enteredBy, null);
-            route?.Restart(); // the prologue pilot plays the room again from its first step
-            for (float t = 0; t < prologue.caughtFadeSeconds; t += Time.deltaTime) { fade = 1f - t / prologue.caughtFadeSeconds; yield return null; }
-            fade = 0f;
-            giant.InputLocked = sceneLock || talking != null;
-            caught = false;
-        }
-
         /// <summary>Fades to black, runs <paramref name="mid"/> (the friend sets up his camp), fades back.</summary>
         public void FadeSwap(Action mid, float seconds = 0.5f) => StartCoroutine(FadeSwapRoutine(mid, seconds));
         IEnumerator FadeSwapRoutine(Action mid, float seconds)
@@ -1352,7 +1319,7 @@ namespace Nucleo.World
             { mapScreen.Page = 1 - mapScreen.Page; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
             // After the pause the golem is locked only if something that locks it is still open (Esc used to close the
             // vetas screen AND open the pause in the same frame; the pause then restored a stale lock: stuck golem).
-            if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock || caught); pauseUnlockFrame = -1; }
+            if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock); pauseUnlockFrame = -1; }
             bool escUsedByScreen = vetaScreen.Open && !paused; // Esc closes the vetas screen; it does not also open the pause
             if (!escUsedByScreen && ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame))) SetPaused(!paused);
             else if (paused) PauseChoose(pauseMenu.HandleInput());
@@ -1882,66 +1849,6 @@ namespace Nucleo.World
                 // G12: walk into the drop down to B1.
                 ["G12"] = new() { S(W, 0.6f), S(Wk, 14.5f), S(W, 3f) },
             };
-        }
-
-        // -nucleoPilot prologo: P1 -> P2 -> P3 -> G1 (tools/qa/recorrido.sh --prologo). The stealth beats of P2 wait for
-        // the guards (GuardsSafe / GuardPassed), hide behind the carts and push them along behind a guard (Trail).
-        static Dictionary<string, List<PilotGiantInput.Step>> PrologueSegments()
-        {
-            PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
-            var W = PilotGiantInput.Kind.Wait; var Wk = PilotGiantInput.Kind.WalkTo; var J = PilotGiantInput.Kind.JumpAt;
-            var X = PilotGiantInput.Kind.ExitRight; var E = PilotGiantInput.Kind.Talk; var Go = PilotGiantInput.Kind.GoTo;
-            var Safe = PilotGiantInput.Kind.WaitSafe; var Passed = PilotGiantInput.Kind.WaitPassed; var Tr = PilotGiantInput.Kind.Trail;
-            return new()
-            {
-                // P1: the scene holds him (scene lock, chained) until the friend frees him; then up the dais and out.
-                ["P1"] = new() { S(W, 0.5f), S(Wk, 17f), S(J, 19.4f), S(X) },
-                // P2 beat 1: behind the first cart until the guard turns away; grab it and push it behind him to his far end.
-                ["P2"] = new() { S(Go, 12f), S(Safe, 40f), S(E, 0.15f), S(Tr, 28.7f), S(Passed, 40f),
-                    // beat 2: wait under the raised street's step until its guard walks away, up, to the cart, the same again
-                    S(Safe, 40f), S(J, 30.2f), S(Tr, 41.6f), S(Go, 41.6f), S(E, 0.15f), S(Tr, 50.6f), S(Passed, 40f),
-                    // beat 3: down to the last cart, hide until the sentry on the arch looks the other way, under the arch
-                    S(Safe, 40f), S(Wk, 57.8f), S(Safe, 40f), S(X) },
-                // P3: walk with him to the edge, the farewell, then into the crack (down to G1).
-                ["P3"] = new() { S(Wk, 19f), S(W, 3f), S(Wk, 29f), S(W, 4f) },
-            };
-        }
-
-        IEnumerable<GuardEntity> RoomGuards()
-        {
-            if (room == null) yield break;
-            foreach (var e in room.Entities) if (e is GuardEntity g) yield return g;
-        }
-
-        Vector3 GiantLocal => room != null ? room.transform.InverseTransformPoint(giant.transform.position) : giant.transform.position;
-
-        // the guard on the giant's level nearest ahead of him (Trail follows him); +inf when none
-        float GuardAheadX()
-        {
-            var gp = GiantLocal; float best = float.PositiveInfinity;
-            foreach (var g in RoomGuards()) if (Mathf.Abs(g.FloorY - gp.y) < 1.5f && g.X > gp.x - 0.5f && g.X < best) best = g.X;
-            return room != null && !float.IsInfinity(best) ? room.transform.TransformPoint(new Vector3(best, 0f, 0f)).x : best;
-        }
-
-        // no guard within 25 m faces the giant (one walking away leaves time to cross his stretch behind him)
-        bool GuardsSafe()
-        {
-            var gp = GiantLocal;
-            foreach (var g in RoomGuards())
-            {
-                float dx = gp.x - g.X;
-                if (Mathf.Abs(dx) < 25f && Mathf.Sign(dx) == Mathf.Sign(g.Facing)) return false;
-            }
-            return true;
-        }
-
-        // the nearest guard on his level has walked past him to the left and faces away
-        bool GuardPassed()
-        {
-            var gp = GiantLocal; GuardEntity near = null;
-            foreach (var g in RoomGuards())
-                if (Mathf.Abs(g.FloorY - gp.y) < 1.5f && (near == null || Mathf.Abs(g.X - gp.x) < Mathf.Abs(near.X - gp.x))) near = g;
-            return near == null || (near.X < gp.x - 2.5f && near.Facing < 0f);
         }
 
         // The route pilot fights the small enemies it meets: an enemy within a punch of the body (either side, about the

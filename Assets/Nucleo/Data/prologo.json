@@ -1,681 +1,633 @@
 {
- "startRoom": "P1",
- "guard": {
-  "walkSpeed": 1.25,
-  "pauseSeconds": 1.8,
-  "turnSeconds": 0.45,
-  "range": 7.5,
-  "halfAngle": 22,
-  "eyeHeight": 1.55,
-  "noticeSeconds": 0.3,
-  "height": 1.8
- },
- "cart": {
-  "width": 2.9,
-  "height": 2.4,
-  "coverMargin": 0.25,
-  "grabReach": 0.9
- },
- "caughtHoldSeconds": 0.9,
- "caughtFadeSeconds": 0.45,
- "friend": {
-  "walkSpeed": 2.4,
-  "reach": 3.2
- },
- "villagers": {
-  "tuning": {
-   "startleRadius": 4.0,
-   "sightHalfAngle": 80,
-   "feelRadius": 1.6,
-   "eyeShare": 0.93,
-   "giantChest": 1.6,
-   "startleSeconds": 0.65,
-   "startleHop": 0.16,
-   "pauseSeconds": 2.2,
-   "enterSeconds": 0.8,
-   "doorCloseSeconds": 0.4,
-   "doorMaxDistance": 14,
-   "doorGiantGap": 1.5,
-   "holdOffset": 0.45,
-   "doorColor": {
-    "colors": [
-     "1b120e",
-     "2a1d17",
-     "3a2921",
-     "5a3d2b"
+  "guard": {
+    "walkSpeed": 1.25,
+    "height": 1.8
+  },
+  "friend": {
+    "walkSpeed": 2.4
+  },
+  "villagers": {
+    "tuning": {
+      "startleRadius": 4.0,
+      "sightHalfAngle": 80,
+      "feelRadius": 1.6,
+      "eyeShare": 0.93,
+      "giantChest": 1.6,
+      "startleSeconds": 0.65,
+      "startleHop": 0.16,
+      "pauseSeconds": 2.2,
+      "enterSeconds": 0.8,
+      "doorCloseSeconds": 0.4,
+      "doorMaxDistance": 14,
+      "doorGiantGap": 1.5,
+      "holdOffset": 0.45,
+      "doorColor": {
+        "colors": [
+          "1b120e",
+          "2a1d17",
+          "3a2921",
+          "5a3d2b"
+        ]
+      }
+    },
+    "profiles": [
+      {
+        "id": "barrendera",
+        "height": 1.58,
+        "build": 1.32,
+        "shoulders": 1.1,
+        "head": 1.0,
+        "legs": 0.49,
+        "hair": "bun",
+        "clothes": "apron-skirt",
+        "prop": "broom",
+        "skin": {
+          "colors": [
+            "7f5738",
+            "c99e68",
+            "d9b07a",
+            "f2d27a"
+          ]
+        },
+        "hairColor": {
+          "colors": [
+            "2a2420",
+            "4a443c",
+            "6e665a",
+            "8f8676"
+          ]
+        },
+        "main": {
+          "colors": [
+            "2e1a22",
+            "4a2430",
+            "6a2e36",
+            "8a3a3e"
+          ]
+        },
+        "accent": {
+          "colors": [
+            "5a5246",
+            "8a7f6a",
+            "b0a486",
+            "d8ccaa"
+          ]
+        },
+        "lower": {
+          "colors": [
+            "1c2430",
+            "2f3f52",
+            "4a5e74",
+            "6e8296"
+          ]
+        },
+        "propColor": {
+          "colors": [
+            "5a3d2b",
+            "a6784b",
+            "c99e68",
+            "e0c080"
+          ]
+        },
+        "gait": {
+          "walkSpeed": 0.9,
+          "fleeSpeed": 2.2,
+          "stride": 18,
+          "kneeLift": 30,
+          "armSwing": 12,
+          "elbow": 22,
+          "bob": 0.05,
+          "bounce": 0,
+          "cadence": 2.8,
+          "lean": -2,
+          "stoop": 0,
+          "breathSeconds": 3.2,
+          "shiftSeconds": 7.5
+        }
+      },
+      {
+        "id": "anciano",
+        "height": 1.64,
+        "build": 0.85,
+        "shoulders": 0.92,
+        "head": 1.02,
+        "legs": 0.5,
+        "hair": "bald-beard",
+        "clothes": "long-tunic",
+        "prop": "cane",
+        "skin": {
+          "colors": [
+            "7f5738",
+            "b88a5e",
+            "d0a070",
+            "e8c08a"
+          ]
+        },
+        "hairColor": {
+          "colors": [
+            "6e665a",
+            "a99f8f",
+            "d8cfb8",
+            "f0ead8"
+          ]
+        },
+        "main": {
+          "colors": [
+            "1a2616",
+            "2b3f25",
+            "3e5a32",
+            "5a7a45"
+          ]
+        },
+        "accent": {
+          "colors": [
+            "4a3020",
+            "7a5228",
+            "a87232",
+            "d09a48"
+          ]
+        },
+        "lower": {
+          "colors": [
+            "2a1d17",
+            "4a3324",
+            "6e4c32",
+            "8f6a48"
+          ]
+        },
+        "propColor": {
+          "colors": [
+            "3a2921",
+            "5a3d2b",
+            "7f5738",
+            "a6784b"
+          ]
+        },
+        "gait": {
+          "walkSpeed": 0.45,
+          "fleeSpeed": 1.1,
+          "stride": 12,
+          "kneeLift": 20,
+          "armSwing": 5,
+          "elbow": 26,
+          "bob": 0.012,
+          "bounce": 0,
+          "cadence": 3.6,
+          "lean": -4,
+          "stoop": 24,
+          "breathSeconds": 4.4,
+          "shiftSeconds": 9
+        }
+      },
+      {
+        "id": "madre",
+        "height": 1.68,
+        "build": 1.0,
+        "shoulders": 0.98,
+        "head": 1.0,
+        "legs": 0.52,
+        "hair": "braids",
+        "clothes": "shawl",
+        "prop": "basket",
+        "skin": {
+          "colors": [
+            "5a3d2b",
+            "a6784b",
+            "c08a58",
+            "d9a878"
+          ]
+        },
+        "hairColor": {
+          "colors": [
+            "2a140e",
+            "4a2416",
+            "6e3a22",
+            "8f5230"
+          ]
+        },
+        "main": {
+          "colors": [
+            "4a3020",
+            "7a5228",
+            "a87232",
+            "d09a48"
+          ]
+        },
+        "accent": {
+          "colors": [
+            "2e1a22",
+            "4a2430",
+            "6a2e36",
+            "8a3a3e"
+          ]
+        },
+        "lower": {
+          "colors": [
+            "2a1d17",
+            "4a3324",
+            "6e4c32",
+            "8f6a48"
+          ]
+        },
+        "propColor": {
+          "colors": [
+            "3a2921",
+            "5a3d2b",
+            "7f5738",
+            "a6784b"
+          ]
+        },
+        "gait": {
+          "walkSpeed": 1.45,
+          "fleeSpeed": 2.8,
+          "stride": 28,
+          "kneeLift": 44,
+          "armSwing": 22,
+          "elbow": 22,
+          "bob": 0.03,
+          "bounce": 0,
+          "cadence": 2.5,
+          "lean": -5,
+          "stoop": 0,
+          "breathSeconds": 3.6,
+          "shiftSeconds": 7.5
+        }
+      },
+      {
+        "id": "nino",
+        "height": 1.1,
+        "build": 0.9,
+        "shoulders": 0.92,
+        "head": 1.38,
+        "legs": 0.45,
+        "hair": "short",
+        "clothes": "vest-shirt",
+        "prop": "",
+        "skin": {
+          "colors": [
+            "7f5738",
+            "c99e68",
+            "d9b07a",
+            "f2d27a"
+          ]
+        },
+        "hairColor": {
+          "colors": [
+            "3a1d14",
+            "5a2e1e",
+            "7f4428",
+            "a65a2e"
+          ]
+        },
+        "main": {
+          "colors": [
+            "5a5246",
+            "8a7f6a",
+            "b0a486",
+            "d8ccaa"
+          ]
+        },
+        "accent": {
+          "colors": [
+            "1a2616",
+            "2b3f25",
+            "3e5a32",
+            "5a7a45"
+          ]
+        },
+        "lower": {
+          "colors": [
+            "1c2430",
+            "2f3f52",
+            "4a5e74",
+            "6e8296"
+          ]
+        },
+        "propColor": {
+          "colors": [
+            "3a2921",
+            "5a3d2b",
+            "7f5738",
+            "a6784b"
+          ]
+        },
+        "gait": {
+          "walkSpeed": 1.7,
+          "fleeSpeed": 3.4,
+          "stride": 34,
+          "kneeLift": 62,
+          "armSwing": 34,
+          "elbow": 30,
+          "bob": 0.02,
+          "bounce": 0.07,
+          "cadence": 3.0,
+          "lean": -1,
+          "stoop": 0,
+          "breathSeconds": 2.6,
+          "shiftSeconds": 4
+        }
+      },
+      {
+        "id": "mozo",
+        "height": 1.86,
+        "build": 0.95,
+        "shoulders": 1.18,
+        "head": 0.96,
+        "legs": 0.53,
+        "hair": "cap",
+        "clothes": "vest-shirt",
+        "prop": "sack",
+        "skin": {
+          "colors": [
+            "7f5738",
+            "b88a5e",
+            "d0a070",
+            "e8c08a"
+          ]
+        },
+        "hairColor": {
+          "colors": [
+            "4a3020",
+            "7a5228",
+            "a87232",
+            "d09a48"
+          ]
+        },
+        "main": {
+          "colors": [
+            "1c2430",
+            "2f3f52",
+            "4a5e74",
+            "6e8296"
+          ]
+        },
+        "accent": {
+          "colors": [
+            "2a1d17",
+            "4a3324",
+            "6e4c32",
+            "8f6a48"
+          ]
+        },
+        "lower": {
+          "colors": [
+            "1c1810",
+            "2e2a22",
+            "4a443c",
+            "6e665a"
+          ]
+        },
+        "propColor": {
+          "colors": [
+            "5a3d2b",
+            "a6784b",
+            "c99e68",
+            "e0c080"
+          ]
+        },
+        "gait": {
+          "walkSpeed": 1.6,
+          "fleeSpeed": 3.2,
+          "stride": 30,
+          "kneeLift": 48,
+          "armSwing": 26,
+          "elbow": 22,
+          "bob": 0.03,
+          "bounce": 0,
+          "cadence": 2.3,
+          "lean": -7,
+          "stoop": 0,
+          "breathSeconds": 3.6,
+          "shiftSeconds": 7.5
+        }
+      },
+      {
+        "id": "vecina",
+        "height": 1.63,
+        "build": 1.08,
+        "shoulders": 1.0,
+        "head": 1.0,
+        "legs": 0.5,
+        "hair": "hood",
+        "clothes": "long-tunic",
+        "prop": "",
+        "skin": {
+          "colors": [
+            "5a3d2b",
+            "a6784b",
+            "c08a58",
+            "d9a878"
+          ]
+        },
+        "hairColor": {
+          "colors": [
+            "1a2616",
+            "2b3f25",
+            "3e5a32",
+            "5a7a45"
+          ]
+        },
+        "main": {
+          "colors": [
+            "1c2430",
+            "2f3f52",
+            "4a5e74",
+            "6e8296"
+          ]
+        },
+        "accent": {
+          "colors": [
+            "4a3020",
+            "7a5228",
+            "a87232",
+            "d09a48"
+          ]
+        },
+        "lower": {
+          "colors": [
+            "2a1d17",
+            "4a3324",
+            "6e4c32",
+            "8f6a48"
+          ]
+        },
+        "propColor": {
+          "colors": [
+            "3a2921",
+            "5a3d2b",
+            "7f5738",
+            "a6784b"
+          ]
+        },
+        "gait": {
+          "walkSpeed": 1.1,
+          "fleeSpeed": 2.6,
+          "stride": 22,
+          "kneeLift": 38,
+          "armSwing": 16,
+          "elbow": 22,
+          "bob": 0.03,
+          "bounce": 0,
+          "cadence": 2.6,
+          "lean": -2,
+          "stoop": 0,
+          "breathSeconds": 3.6,
+          "shiftSeconds": 7.5
+        }
+      },
+      {
+        "id": "vigia",
+        "height": 1.78,
+        "build": 1.18,
+        "shoulders": 1.12,
+        "head": 1.0,
+        "legs": 0.52,
+        "hair": "cap",
+        "clothes": "long-tunic",
+        "prop": "lantern",
+        "skin": {
+          "colors": [
+            "7f5738",
+            "c99e68",
+            "d9b07a",
+            "f2d27a"
+          ]
+        },
+        "hairColor": {
+          "colors": [
+            "2a1d17",
+            "4a3324",
+            "6e4c32",
+            "8f6a48"
+          ]
+        },
+        "main": {
+          "colors": [
+            "2e1a22",
+            "4a2430",
+            "6a2e36",
+            "8a3a3e"
+          ]
+        },
+        "accent": {
+          "colors": [
+            "5a5246",
+            "8a7f6a",
+            "b0a486",
+            "d8ccaa"
+          ]
+        },
+        "lower": {
+          "colors": [
+            "1c1810",
+            "2e2a22",
+            "4a443c",
+            "6e665a"
+          ]
+        },
+        "propColor": {
+          "colors": [
+            "3a2921",
+            "5a3d2b",
+            "7f5738",
+            "a6784b"
+          ]
+        },
+        "gait": {
+          "walkSpeed": 1.0,
+          "fleeSpeed": 2.6,
+          "stride": 24,
+          "kneeLift": 40,
+          "armSwing": 10,
+          "elbow": 22,
+          "bob": 0.03,
+          "bounce": 0,
+          "cadence": 2.4,
+          "lean": -2,
+          "stoop": 0,
+          "breathSeconds": 3.6,
+          "shiftSeconds": 7.5
+        }
+      }
+    ],
+    "placements": [
+      {
+        "id": "barre",
+        "profile": "barrendera",
+        "room": "P2",
+        "x": 11.0,
+        "x2": 11.0,
+        "z": 1.3,
+        "facing": -1,
+        "chore": "sweep",
+        "parent": ""
+      },
+      {
+        "id": "viejo",
+        "profile": "anciano",
+        "room": "P2",
+        "x": 19.0,
+        "x2": 24.0,
+        "z": 1.5,
+        "facing": 1,
+        "chore": "",
+        "parent": ""
+      },
+      {
+        "id": "madre",
+        "profile": "madre",
+        "room": "P2",
+        "x": 33.5,
+        "x2": 37.5,
+        "z": 1.2,
+        "facing": 1,
+        "chore": "",
+        "parent": ""
+      },
+      {
+        "id": "nino",
+        "profile": "nino",
+        "room": "P2",
+        "x": 35.0,
+        "x2": 37.0,
+        "z": 0.9,
+        "facing": 1,
+        "chore": "",
+        "parent": "madre"
+      },
+      {
+        "id": "mozo",
+        "profile": "mozo",
+        "room": "P2",
+        "x": 53.5,
+        "x2": 59.5,
+        "z": 1.4,
+        "facing": 1,
+        "chore": "",
+        "parent": ""
+      },
+      {
+        "id": "vecina",
+        "profile": "vecina",
+        "room": "P2",
+        "x": 61.0,
+        "x2": 61.0,
+        "z": 1.8,
+        "facing": -1,
+        "chore": "shutters",
+        "parent": ""
+      },
+      {
+        "id": "vigia",
+        "profile": "vigia",
+        "room": "P3",
+        "x": 23.5,
+        "x2": 23.5,
+        "z": 1.2,
+        "facing": 1,
+        "chore": "watch",
+        "parent": ""
+      }
     ]
-   }
-  },
-  "profiles": [
-   {
-    "id": "barrendera",
-    "height": 1.58,
-    "build": 1.32,
-    "shoulders": 1.1,
-    "head": 1.0,
-    "legs": 0.49,
-    "hair": "bun",
-    "clothes": "apron-skirt",
-    "prop": "broom",
-    "skin": {
-     "colors": [
-      "7f5738",
-      "c99e68",
-      "d9b07a",
-      "f2d27a"
-     ]
-    },
-    "hairColor": {
-     "colors": [
-      "2a2420",
-      "4a443c",
-      "6e665a",
-      "8f8676"
-     ]
-    },
-    "main": {
-     "colors": [
-      "2e1a22",
-      "4a2430",
-      "6a2e36",
-      "8a3a3e"
-     ]
-    },
-    "accent": {
-     "colors": [
-      "5a5246",
-      "8a7f6a",
-      "b0a486",
-      "d8ccaa"
-     ]
-    },
-    "lower": {
-     "colors": [
-      "1c2430",
-      "2f3f52",
-      "4a5e74",
-      "6e8296"
-     ]
-    },
-    "propColor": {
-     "colors": [
-      "5a3d2b",
-      "a6784b",
-      "c99e68",
-      "e0c080"
-     ]
-    },
-    "gait": {
-     "walkSpeed": 0.9,
-     "fleeSpeed": 2.2,
-     "stride": 18,
-     "kneeLift": 30,
-     "armSwing": 12,
-     "elbow": 22,
-     "bob": 0.05,
-     "bounce": 0,
-     "cadence": 2.8,
-     "lean": -2,
-     "stoop": 0,
-     "breathSeconds": 3.2,
-     "shiftSeconds": 7.5
-    }
-   },
-   {
-    "id": "anciano",
-    "height": 1.64,
-    "build": 0.85,
-    "shoulders": 0.92,
-    "head": 1.02,
-    "legs": 0.5,
-    "hair": "bald-beard",
-    "clothes": "long-tunic",
-    "prop": "cane",
-    "skin": {
-     "colors": [
-      "7f5738",
-      "b88a5e",
-      "d0a070",
-      "e8c08a"
-     ]
-    },
-    "hairColor": {
-     "colors": [
-      "6e665a",
-      "a99f8f",
-      "d8cfb8",
-      "f0ead8"
-     ]
-    },
-    "main": {
-     "colors": [
-      "1a2616",
-      "2b3f25",
-      "3e5a32",
-      "5a7a45"
-     ]
-    },
-    "accent": {
-     "colors": [
-      "4a3020",
-      "7a5228",
-      "a87232",
-      "d09a48"
-     ]
-    },
-    "lower": {
-     "colors": [
-      "2a1d17",
-      "4a3324",
-      "6e4c32",
-      "8f6a48"
-     ]
-    },
-    "propColor": {
-     "colors": [
-      "3a2921",
-      "5a3d2b",
-      "7f5738",
-      "a6784b"
-     ]
-    },
-    "gait": {
-     "walkSpeed": 0.45,
-     "fleeSpeed": 1.1,
-     "stride": 12,
-     "kneeLift": 20,
-     "armSwing": 5,
-     "elbow": 26,
-     "bob": 0.012,
-     "bounce": 0,
-     "cadence": 3.6,
-     "lean": -4,
-     "stoop": 24,
-     "breathSeconds": 4.4,
-     "shiftSeconds": 9
-    }
-   },
-   {
-    "id": "madre",
-    "height": 1.68,
-    "build": 1.0,
-    "shoulders": 0.98,
-    "head": 1.0,
-    "legs": 0.52,
-    "hair": "braids",
-    "clothes": "shawl",
-    "prop": "basket",
-    "skin": {
-     "colors": [
-      "5a3d2b",
-      "a6784b",
-      "c08a58",
-      "d9a878"
-     ]
-    },
-    "hairColor": {
-     "colors": [
-      "2a140e",
-      "4a2416",
-      "6e3a22",
-      "8f5230"
-     ]
-    },
-    "main": {
-     "colors": [
-      "4a3020",
-      "7a5228",
-      "a87232",
-      "d09a48"
-     ]
-    },
-    "accent": {
-     "colors": [
-      "2e1a22",
-      "4a2430",
-      "6a2e36",
-      "8a3a3e"
-     ]
-    },
-    "lower": {
-     "colors": [
-      "2a1d17",
-      "4a3324",
-      "6e4c32",
-      "8f6a48"
-     ]
-    },
-    "propColor": {
-     "colors": [
-      "3a2921",
-      "5a3d2b",
-      "7f5738",
-      "a6784b"
-     ]
-    },
-    "gait": {
-     "walkSpeed": 1.45,
-     "fleeSpeed": 2.8,
-     "stride": 28,
-     "kneeLift": 44,
-     "armSwing": 22,
-     "elbow": 22,
-     "bob": 0.03,
-     "bounce": 0,
-     "cadence": 2.5,
-     "lean": -5,
-     "stoop": 0,
-     "breathSeconds": 3.6,
-     "shiftSeconds": 7.5
-    }
-   },
-   {
-    "id": "nino",
-    "height": 1.1,
-    "build": 0.9,
-    "shoulders": 0.92,
-    "head": 1.38,
-    "legs": 0.45,
-    "hair": "short",
-    "clothes": "vest-shirt",
-    "prop": "",
-    "skin": {
-     "colors": [
-      "7f5738",
-      "c99e68",
-      "d9b07a",
-      "f2d27a"
-     ]
-    },
-    "hairColor": {
-     "colors": [
-      "3a1d14",
-      "5a2e1e",
-      "7f4428",
-      "a65a2e"
-     ]
-    },
-    "main": {
-     "colors": [
-      "5a5246",
-      "8a7f6a",
-      "b0a486",
-      "d8ccaa"
-     ]
-    },
-    "accent": {
-     "colors": [
-      "1a2616",
-      "2b3f25",
-      "3e5a32",
-      "5a7a45"
-     ]
-    },
-    "lower": {
-     "colors": [
-      "1c2430",
-      "2f3f52",
-      "4a5e74",
-      "6e8296"
-     ]
-    },
-    "propColor": {
-     "colors": [
-      "3a2921",
-      "5a3d2b",
-      "7f5738",
-      "a6784b"
-     ]
-    },
-    "gait": {
-     "walkSpeed": 1.7,
-     "fleeSpeed": 3.4,
-     "stride": 34,
-     "kneeLift": 62,
-     "armSwing": 34,
-     "elbow": 30,
-     "bob": 0.02,
-     "bounce": 0.07,
-     "cadence": 3.0,
-     "lean": -1,
-     "stoop": 0,
-     "breathSeconds": 2.6,
-     "shiftSeconds": 4
-    }
-   },
-   {
-    "id": "mozo",
-    "height": 1.86,
-    "build": 0.95,
-    "shoulders": 1.18,
-    "head": 0.96,
-    "legs": 0.53,
-    "hair": "cap",
-    "clothes": "vest-shirt",
-    "prop": "sack",
-    "skin": {
-     "colors": [
-      "7f5738",
-      "b88a5e",
-      "d0a070",
-      "e8c08a"
-     ]
-    },
-    "hairColor": {
-     "colors": [
-      "4a3020",
-      "7a5228",
-      "a87232",
-      "d09a48"
-     ]
-    },
-    "main": {
-     "colors": [
-      "1c2430",
-      "2f3f52",
-      "4a5e74",
-      "6e8296"
-     ]
-    },
-    "accent": {
-     "colors": [
-      "2a1d17",
-      "4a3324",
-      "6e4c32",
-      "8f6a48"
-     ]
-    },
-    "lower": {
-     "colors": [
-      "1c1810",
-      "2e2a22",
-      "4a443c",
-      "6e665a"
-     ]
-    },
-    "propColor": {
-     "colors": [
-      "5a3d2b",
-      "a6784b",
-      "c99e68",
-      "e0c080"
-     ]
-    },
-    "gait": {
-     "walkSpeed": 1.6,
-     "fleeSpeed": 3.2,
-     "stride": 30,
-     "kneeLift": 48,
-     "armSwing": 26,
-     "elbow": 22,
-     "bob": 0.03,
-     "bounce": 0,
-     "cadence": 2.3,
-     "lean": -7,
-     "stoop": 0,
-     "breathSeconds": 3.6,
-     "shiftSeconds": 7.5
-    }
-   },
-   {
-    "id": "vecina",
-    "height": 1.63,
-    "build": 1.08,
-    "shoulders": 1.0,
-    "head": 1.0,
-    "legs": 0.5,
-    "hair": "hood",
-    "clothes": "long-tunic",
-    "prop": "",
-    "skin": {
-     "colors": [
-      "5a3d2b",
-      "a6784b",
-      "c08a58",
-      "d9a878"
-     ]
-    },
-    "hairColor": {
-     "colors": [
-      "1a2616",
-      "2b3f25",
-      "3e5a32",
-      "5a7a45"
-     ]
-    },
-    "main": {
-     "colors": [
-      "1c2430",
-      "2f3f52",
-      "4a5e74",
-      "6e8296"
-     ]
-    },
-    "accent": {
-     "colors": [
-      "4a3020",
-      "7a5228",
-      "a87232",
-      "d09a48"
-     ]
-    },
-    "lower": {
-     "colors": [
-      "2a1d17",
-      "4a3324",
-      "6e4c32",
-      "8f6a48"
-     ]
-    },
-    "propColor": {
-     "colors": [
-      "3a2921",
-      "5a3d2b",
-      "7f5738",
-      "a6784b"
-     ]
-    },
-    "gait": {
-     "walkSpeed": 1.1,
-     "fleeSpeed": 2.6,
-     "stride": 22,
-     "kneeLift": 38,
-     "armSwing": 16,
-     "elbow": 22,
-     "bob": 0.03,
-     "bounce": 0,
-     "cadence": 2.6,
-     "lean": -2,
-     "stoop": 0,
-     "breathSeconds": 3.6,
-     "shiftSeconds": 7.5
-    }
-   },
-   {
-    "id": "vigia",
-    "height": 1.78,
-    "build": 1.18,
-    "shoulders": 1.12,
-    "head": 1.0,
-    "legs": 0.52,
-    "hair": "cap",
-    "clothes": "long-tunic",
-    "prop": "lantern",
-    "skin": {
-     "colors": [
-      "7f5738",
-      "c99e68",
-      "d9b07a",
-      "f2d27a"
-     ]
-    },
-    "hairColor": {
-     "colors": [
-      "2a1d17",
-      "4a3324",
-      "6e4c32",
-      "8f6a48"
-     ]
-    },
-    "main": {
-     "colors": [
-      "2e1a22",
-      "4a2430",
-      "6a2e36",
-      "8a3a3e"
-     ]
-    },
-    "accent": {
-     "colors": [
-      "5a5246",
-      "8a7f6a",
-      "b0a486",
-      "d8ccaa"
-     ]
-    },
-    "lower": {
-     "colors": [
-      "1c1810",
-      "2e2a22",
-      "4a443c",
-      "6e665a"
-     ]
-    },
-    "propColor": {
-     "colors": [
-      "3a2921",
-      "5a3d2b",
-      "7f5738",
-      "a6784b"
-     ]
-    },
-    "gait": {
-     "walkSpeed": 1.0,
-     "fleeSpeed": 2.6,
-     "stride": 24,
-     "kneeLift": 40,
-     "armSwing": 10,
-     "elbow": 22,
-     "bob": 0.03,
-     "bounce": 0,
-     "cadence": 2.4,
-     "lean": -2,
-     "stoop": 0,
-     "breathSeconds": 3.6,
-     "shiftSeconds": 7.5
-    }
-   }
-  ],
-  "placements": [
-   {
-    "id": "barre",
-    "profile": "barrendera",
-    "room": "P2",
-    "x": 11.0,
-    "x2": 11.0,
-    "z": 1.3,
-    "facing": -1,
-    "chore": "sweep",
-    "parent": ""
-   },
-   {
-    "id": "viejo",
-    "profile": "anciano",
-    "room": "P2",
-    "x": 19.0,
-    "x2": 24.0,
-    "z": 1.5,
-    "facing": 1,
-    "chore": "",
-    "parent": ""
-   },
-   {
-    "id": "madre",
-    "profile": "madre",
-    "room": "P2",
-    "x": 33.5,
-    "x2": 37.5,
-    "z": 1.2,
-    "facing": 1,
-    "chore": "",
-    "parent": ""
-   },
-   {
-    "id": "nino",
-    "profile": "nino",
-    "room": "P2",
-    "x": 35.0,
-    "x2": 37.0,
-    "z": 0.9,
-    "facing": 1,
-    "chore": "",
-    "parent": "madre"
-   },
-   {
-    "id": "mozo",
-    "profile": "mozo",
-    "room": "P2",
-    "x": 53.5,
-    "x2": 59.5,
-    "z": 1.4,
-    "facing": 1,
-    "chore": "",
-    "parent": ""
-   },
-   {
-    "id": "vecina",
-    "profile": "vecina",
-    "room": "P2",
-    "x": 61.0,
-    "x2": 61.0,
-    "z": 1.8,
-    "facing": -1,
-    "chore": "shutters",
-    "parent": ""
-   },
-   {
-    "id": "vigia",
-    "profile": "vigia",
-    "room": "P3",
-    "x": 23.5,
-    "x2": 23.5,
-    "z": 1.2,
-    "facing": 1,
-    "chore": "watch",
-    "parent": ""
-   }
-  ]
- },
- "scenes": [
-  {
-   "id": "celda",
-   "lines": [
-    "Eh... despierta. Soy yo.",
-    "Esta noche han decidido usarte. Tu sangre limpia la corrupción y la quieren para ellos.",
-    "No voy a dejar que lo hagan. Te llevaré a donde te encontré; tal vez encuentres el camino a tu hogar."
-   ],
-   "after": [
-    "Sígueme. Despacio, sin hacer ruido."
-   ]
-  },
-  {
-   "id": "calles",
-   "lines": [
-    "Los guardias llevan farol: no entres en su luz.",
-    "Escóndete detrás de los carros cuando se acerquen. Puedes empujarlos."
-   ],
-   "after": [
-    "¡Te han visto! Atrás, otra vez..."
-   ]
-  },
-  {
-   "id": "borde",
-   "lines": [
-    "Aquí te encontré. Entonces la grieta respiraba; ahora huele a podrido.",
-    "Yo no puedo bajar contigo. Montaré mi campamento aquí, a la entrada.",
-    "Ve. Y vuelve a contarme lo que encuentres ahí abajo."
-   ],
-   "after": []
   }
- ]
 }

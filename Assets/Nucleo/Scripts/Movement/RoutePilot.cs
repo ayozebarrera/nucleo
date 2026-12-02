@@ -22,8 +22,6 @@ namespace Nucleo.Movement
         readonly Func<float> target;
         readonly HashSet<string> started = new();
         PilotGiantInput current;
-        /// <summary>Forwarded to each segment (prologue stealth steps).</summary>
-        public Func<bool> Safe, Passed;
         string currentRoom, currentKey;
         float lastPunch = -9f;
 
@@ -100,7 +98,7 @@ namespace Nucleo.Movement
                 {
                     var s = segments[key];
                     currentKey = key;
-                    current = new PilotGiantInput(s, position, brakeDistance, target) { Safe = Safe, Passed = Passed };
+                    current = new PilotGiantInput(s, position, brakeDistance, target);
                     Debug.Log($"[Recorrido] tramo {key} ({s.Count} pasos)");
                 }
             }

@@ -134,13 +134,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop,
-            /// <summary>Prologue stealth: wait (value = timeout s) until <see cref="Safe"/> holds (no guard faces the giant).</summary>
-            WaitSafe,
-            /// <summary>Prologue stealth: wait (value = timeout s) until <see cref="Passed"/> holds (the guard went by, his back to the giant).</summary>
-            WaitPassed,
-            /// <summary>Prologue stealth: walk right toward x = value, never closer than 2.2 m behind the target (the guard).</summary>
-            Trail }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -160,10 +154,6 @@ namespace Nucleo.Movement
         int index;
         float stepStart = -1f;
         bool prevJump, prevPunch, prevInteract;
-        /// <summary>For <see cref="Kind.WaitSafe"/>: true when no guard is looking toward the giant.</summary>
-        public System.Func<bool> Safe;
-        /// <summary>For <see cref="Kind.WaitPassed"/>: true when the guard has walked past the giant and faces away.</summary>
-        public System.Func<bool> Passed;
 
         /// <summary>The step being executed, for logs.</summary>
         public string Current => index < steps.Count ? $"{steps[index].kind} {steps[index].value:F1}" : "done";
@@ -239,19 +229,6 @@ namespace Nucleo.Movement
                     float tx = targetX != null ? targetX() : x, d = tx - x;
                     if (Mathf.Abs(d) > s.value + brakeDistance && el < 4f) i.move = Mathf.Sign(d);
                     else { i.move = Mathf.Sign(d) * 0.3f; done = true; }
-                    break;
-                }
-                case Kind.WaitSafe:
-                    done = el >= s.value || (Safe != null && Safe());
-                    break;
-                case Kind.WaitPassed:
-                    done = el >= s.value || (Passed != null && Passed());
-                    break;
-                case Kind.Trail:
-                {
-                    float tx = targetX != null ? targetX() : float.PositiveInfinity;
-                    if (x >= s.value - brakeDistance) done = true;
-                    else if (x < tx - 2.2f) i.move = x < tx - 3.2f ? 1f : 0.5f;
                     break;
                 }
                 case Kind.ClimbDown:
