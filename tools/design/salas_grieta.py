@@ -85,7 +85,7 @@ r = Room("G5", "Repisa alta", 28, 10)
 r.carve(2, 2, 25, 6).fill(2, 2, 6, 3).fill(20, 2, 25, 3)
 r.put(18, 6, "K")
 r.carve(11, 7, 14, 9).door_side("B", 11, 14, "1").fill(12, 5, 12, 9, "v").fill(13, 5, 13, 9, "v")
-r.save({"1": "G3.3"}, gives=["FRAGMENTO"], mapxy=(2, 2), note="Recompensa opcional por volver con las lianas.")
+r.save({"1": "G3.3"}, gives=["FRAGMENTO", "VETA:latido_breve"], mapxy=(2, 2), note="Recompensa opcional por volver con las lianas.")
 
 # ---------------------------------------------------------------- G6: the mother root
 r = Room("G6", "Raíz madre", 36, 15)
@@ -106,7 +106,8 @@ r.door_side("L", 6, 8, "2")
 r.door_side("R", 12, 14, "3")
 r.fill(32, 1, 32, 14, "v").fill(33, 1, 33, 14, "v")
 r.carve(31, 0, 34, 1).fill(32, 0, 33, 1, "v").door_side("T", 31, 34, "4")
-r.save({"1": "G6.2", "2": "G8.1", "3": "G9.1", "4": "G11.1"}, mapxy=(4, 3),
+r.carve(25, 15, 28, 17).door_side("B", 25, 28, "5").fill(26, 12, 26, 17, "v").fill(27, 12, 27, 17, "v")
+r.save({"1": "G6.2", "2": "G8.1", "3": "G9.1", "4": "G11.1", "5": "B12.2"}, mapxy=(4, 3),
        note="Cruce: al amigo (izquierda), al santuario (derecha) y, trepando, al guardián (arriba).")
 
 # ---------------------------------------------------------------- G8: the narrow crack
@@ -123,7 +124,7 @@ r = Room("G9", "Santuario de la grieta", 34, 11)
 r.carve(1, 2, 30, 8).fill(1, 2, 6, 3).fill(24, 2, 30, 4)
 r.door_side("L", 6, 8, "1")
 r.put(18, 8, "K").put(8, 8, "S")
-r.save({"1": "G7.3"}, gives=["MEMORIA_1", "INSCRIPCION"], light=True, mapxy=(5, 3),
+r.save({"1": "G7.3"}, gives=["MEMORIA_1", "INSCRIPCION", "VETA:enjambre"], light=True, mapxy=(5, 3),
        note="Primer recuerdo y una inscripción que solo el amigo sabrá descifrar (da LEER al hablar con él).")
 
 # ---------------------------------------------------------------- G11: the guardian
@@ -135,7 +136,7 @@ r.fill(34, 7, 35, 10, "F")
 r.carve(36, 8, 37, 10).door_side("R", 8, 10, "2")
 r.fill(36, 7, 37, 7)
 r.put(29, 10, "B").put(20, 10, "K")
-r.save({"1": "G7.4", "2": "G12.1"}, gives=["FUERZA"], boss=True, mapxy=(4, 1),
+r.save({"1": "G7.4", "2": "G12.1"}, gives=["FUERZA", "VETA:corteza"], boss=True, mapxy=(4, 1),
        note="Jefe. Al vencerlo aparece el altar de la fuerza; la embestida rompe la pared reforzada.")
 
 # ---------------------------------------------------------------- G12: the drop
@@ -143,7 +144,7 @@ r = Room("G12", "Descenso", 32, 12)
 r.carve(1, 2, 30, 8).fill(1, 2, 5, 3).fill(25, 2, 30, 4)
 r.door_side("L", 6, 8, "1")
 r.carve(13, 9, 16, 11).door_side("B", 13, 16, "9")
-r.save({"1": "G11.2", "9": "FIN.1"}, mapxy=(5, 1), note="Caída al Bosque Hundido: fin de la zona por ahora.")
+r.save({"1": "G11.2", "9": "B1.9"}, mapxy=(5, 1), note="Caída al Bosque Hundido.")
 
 
 def main():

@@ -117,7 +117,7 @@ namespace Nucleo.World
     public sealed class CrustEntity : RoomEntity
     {
         float dissolveAt = -1f;
-        bool Deep => Kind == 'D';
+        bool Deep => Kind == 'D' || Kind == 'n';
 
         /// <inheritdoc/>
         protected override void Build()
@@ -147,7 +147,8 @@ namespace Nucleo.World
             var b = WorldBounds;
             float d = Vector3.Distance(b.ClosestPoint(at), at);
             if (d > radius) return;
-            if (Deep && !state.Has("CARGA")) { Resist(); return; } // no words: it just shudders
+            if (Kind == 'n' && !state.Has("LANZAR")) { Resist(); return; } // only the thrown stone reaches it
+            if (Kind == 'D' && !state.Has("CARGA")) { Resist(); return; } // no words: it just shudders
             dissolveAt = Time.time - game.WaveTau * Mathf.Log(Mathf.Max(0.001f, 1f - d / radius));
             fxDone = false;
         }
@@ -429,5 +430,112 @@ namespace Nucleo.World
     {
         /// <inheritdoc/>
         protected override void Build() { }
+    }
+}
+
+namespace Nucleo.World
+{
+    /// <summary>'m' bounce mushroom (design/zonas/bosque-hundido.md): grey and limp until SETAS, then a living cap that
+    /// launches the giant when its feet land on it. Never solid.</summary>
+    public sealed class MushroomEntity : RoomEntity
+    {
+        float cooldown, squashT = -1f;
+        Transform cap;
+
+        /// <inheritdoc/>
+        protected override void Build() => Refresh();
+
+        /// <summary>Rebuilds the look for the current SETAS state.</summary>
+        public void Refresh()
+        {
+            foreach (Transform c in transform) Destroy(c.gameObject);
+            bool alive = state.Has("SETAS");
+            int s = Id.GetHashCode();
+            float w = Cells.width, bottom = -Cells.height / 2f;
+            var stemMat = alive ? kit.glowMushroom : kit.rock;
+            Mesh("Stem", ProcMesh.Rock(s, new Vector3(0.45f, 0.9f, 0.45f), 1, 0.1f), stemMat, new Vector3(0, bottom + 0.4f, 0.2f));
+            var capGo = Mesh("Cap", ProcMesh.Rock(s + 1, new Vector3(w + 0.5f, 0.55f, 1.6f), 1, 0.12f, 0.6f), alive ? kit.mushroomCap : kit.cracked,
+                new Vector3(0, bottom + 0.85f, 0.2f), alive ? Quaternion.identity : Quaternion.Euler(0, 0, 25f));
+            cap = capGo.transform;
+            if (alive)
+                for (int i = 0; i < 4; i++)
+                    Mesh("Spot", ProcMesh.Rock(s + 5 + i, new Vector3(0.18f, 0.08f, 0.18f), 0, 0.05f), kit.altar,
+                        new Vector3((i - 1.5f) * w * 0.25f, bottom + 1.1f, 0.2f + (i % 2 == 0 ? -0.4f : 0.4f)));
+        }
+
+        void Update()
+        {
+            cooldown -= Time.deltaTime;
+            if (squashT >= 0f && cap != null)
+            {
+                squashT += Time.deltaTime;
+                float k = squashT < 0.08f ? Mathf.Lerp(1f, 0.6f, squashT / 0.08f) : Mathf.Lerp(1.15f, 1f, Mathf.Clamp01((squashT - 0.08f) / 0.25f));
+                cap.localScale = new Vector3(1f / Mathf.Sqrt(k), k, 1f);
+                if (squashT > 0.35f) squashT = -1f;
+            }
+        }
+
+        /// <inheritdoc/>
+        public override void OnPlayerOverlap(ZoneGame game)
+        {
+            if (!state.Has("SETAS") || cooldown > 0f) return;
+            var feet = game.PlayerPosition;
+            var b = WorldBounds;
+            if (feet.y > b.max.y + 0.3f || feet.y < b.min.y - 0.3f) return;
+            if (!game.TryBounce()) return;
+            cooldown = game.BounceCooldown; squashT = 0f;
+            game.Fx.Play("dust-poof", new Vector3(b.center.x, b.min.y + 0.9f, 0f), 0.5f);
+            Nucleo.Audio.NucleoAudio.Current?.Play("land", b.center, 0.8f, 0.2f);
+        }
+    }
+
+    /// <summary>'L' ancient door: smooth stone with glyphs. With LEER the glyphs glow when the giant is close; pressing
+    /// up sinks it into the ground for good. Without LEER nothing happens and nothing says why.</summary>
+    public sealed class AncientDoorEntity : RoomEntity
+    {
+        Material glyphMat;
+        float openT = -1f;
+        GameObject solid;
+
+        /// <inheritdoc/>
+        protected override void Build()
+        {
+            if (state.Flag(Id)) { gameObject.SetActive(false); return; }
+            solid = RoomView.SolidBox(transform, Cells);
+            int s = Id.GetHashCode();
+            Mesh("Slab", ProcMesh.Rock(s, new Vector3(Cells.width + 0.2f, Cells.height + 0.1f, 2.6f), 1, 0.04f, 0.3f), kit.rock, Vector3.zero);
+            glyphMat = new Material(kit.glyph);
+            for (int i = 0; i < 3; i++)
+                Mesh("Glyph", ProcMesh.Rock(s + 3 + i, new Vector3(0.35f, 0.35f, 0.15f), 0, 0.05f), glyphMat,
+                    new Vector3(0, (i - 1) * Cells.height * 0.28f, -1.35f));
+        }
+
+        void Update()
+        {
+            var game = ZoneGame.Current;
+            if (game == null) return;
+            if (openT >= 0f)
+            {
+                openT += Time.deltaTime;
+                float k = Mathf.Clamp01((openT - 0.6f) / 0.8f);
+                foreach (Transform c in transform) if (c.gameObject != solid) c.localPosition = new Vector3(c.localPosition.x, c.localPosition.y - k * Time.deltaTime * Cells.height * 1.4f, c.localPosition.z);
+                if (openT > 1.5f) gameObject.SetActive(false);
+                return;
+            }
+            if (!state.Has("LEER")) return;
+            var feet = game.PlayerPosition;
+            var b = WorldBounds;
+            float dx = Mathf.Max(0f, Mathf.Abs(feet.x - b.center.x) - b.extents.x - 0.65f);
+            bool near = dx <= 1.5f && feet.y >= b.min.y - 0.5f && feet.y <= b.max.y;
+            glyphMat.SetColor("_Emission", near ? NucleoPalette.Hex("f5b45c") * 0.6f : Color.black);
+            if (near && game.UpPressed())
+            {
+                state.SetFlag(Id); openT = 0f;
+                glyphMat.SetColor("_Emission", NucleoPalette.Hex("fffbe3"));
+                Destroy(solid);
+                game.Shake(0.08f);
+                Nucleo.Audio.NucleoAudio.Current?.Play("gate_open", b.center);
+            }
+        }
     }
 }

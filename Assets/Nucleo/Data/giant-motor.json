@@ -25,5 +25,7 @@
   "climbTopHop": 6.5,
   "ramSpeed": 13,
   "ramTime": 0.3,
-  "ramCooldown": 0.45
+  "ramCooldown": 0.45,
+  "bounceHeight": 5.75,
+  "bounceCooldown": 0.25
 }

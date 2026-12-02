@@ -46,6 +46,12 @@ namespace Nucleo.EditorTools
             var ap = so.FindProperty("audioClips"); ap.arraySize = wavs.Length;
             for (int i = 0; i < wavs.Length; i++) ap.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(wavs[i]);
             Debug.Log($"[NucleoBuild] audio clips {wavs.Length}");
+            var bios = AssetDatabase.FindAssets("t:TextAsset", new[] { "Assets/Nucleo/Data/Biomes" }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p).ToArray();
+            var bp = so.FindProperty("biomeFiles"); bp.arraySize = bios.Length;
+            for (int i = 0; i < bios.Length; i++) bp.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(bios[i]);
+            Debug.Log($"[NucleoBuild] biomes {bios.Length}");
+            var ez = so.FindProperty("extraZones"); ez.arraySize = 1;
+            ez.GetArrayElementAtIndex(0).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/Zones/bosque.json");
             so.FindProperty("vetasData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/vetas.json");
             so.FindProperty("spriteShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoSprite.shader");
             const string Q = "Assets/Art/Models/QuaterniusNature/Textures/";

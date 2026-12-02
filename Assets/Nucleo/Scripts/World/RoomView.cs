@@ -16,9 +16,15 @@ namespace Nucleo.World
         /// <summary>Grass, light and spores.</summary>
         public Material grass, shaft, mote, fog, drip;
         /// <summary>Vegetation and depth materials.</summary>
-        public Material crustGem, soil, fern, bushLeaves, hangingGrass, flowers, glowMushroom, treeSil, opening;
+        public Material crustGem, mushroomCap, soil, fern, bushLeaves, hangingGrass, flowers, glowMushroom, treeSil, opening;
         /// <summary>Third-party models by name.</summary>
         public Dictionary<string, TextAsset> models = new();
+        /// <summary>Parsed models, cached (parsing an OBJ per instance is slow).</summary>
+        public Dictionary<string, List<ObjLoader.Part>> parsed = new();
+        /// <summary>The zone's biome and its materials by name.</summary>
+        public BiomeDef biome; public Dictionary<string, Material> mats = new();
+        /// <summary>Falling leaves, waterfalls.</summary>
+        public Material leafFall, waterfall;
     }
 
     /// <summary>
@@ -26,7 +32,7 @@ namespace Nucleo.World
     /// silhouettes, light, and the gameplay objects of each cell type (see tools/design/salas_grieta.py legend).
     /// Room space: x right, y up, origin at the room's bottom-left; the play plane is z = 0.
     /// </summary>
-    public sealed class RoomView : MonoBehaviour
+    public sealed partial class RoomView : MonoBehaviour
     {
         /// <summary>The room's definition.</summary>
         public RoomDef Def { get; private set; }
@@ -54,7 +60,7 @@ namespace Nucleo.World
             if (y < 0 && x >= 0 && x < g.W) return !char.IsDigit(g.At(x, 0));
             return true;
         }
-        static bool IsSolidish(char c) => c == '#' || c == 'c' || c == 'D' || c == 'F' || c == 'k' || c == 'w' || c == 'M';
+        static bool IsSolidish(char c) => c == '#' || c == 'c' || c == 'D' || c == 'F' || c == 'k' || c == 'w' || c == 'M' || c == 'L' || c == 'n';
 
         /// <summary>Builds the room under this object.</summary>
         public void Build(RoomDef def, RoomKit k, GameState state)
@@ -64,9 +70,10 @@ namespace Nucleo.World
             BuildRock();
             BuildBackdrop();
             BuildGrass();
+            BuildCeiling();
             BuildForeground();
-            if (def.light) BuildLight();
-            BuildParticles();
+            if (def.light && Slot("far.rays").density > 0f) BuildLight();
+            BuildAir();
             BuildEntities(state);
         }
 
@@ -169,54 +176,6 @@ namespace Nucleo.World
             return go;
         }
 
-        // ------------------------------------------------------------------ backdrop
-        // Depth layers (docs/referencias/idea-grieta-final.png): a far dark wall, twisted trees and hanging roots as
-        // silhouettes in the teal haze, and a luminous opening deep behind the middle of the room.
-        void BuildBackdrop()
-        {
-            int W = Grid.W + 40, H = Grid.H + 24;
-            var v = new List<Vector3>(); var t = new List<int>();
-            float x0 = -20f, y0 = -12f;
-            for (int j = 0; j <= H; j += 2)
-                for (int i = 0; i <= W; i += 2)
-                {
-                    float x = x0 + i, y = y0 + j;
-                    v.Add(new Vector3(x, y, 16f + ProcMesh.Noise3(new Vector3(x * 0.15f, y * 0.15f, seed), seed) * 3f));
-                }
-            int cols = W / 2 + 1, rows = H / 2 + 1;
-            for (int j = 0; j < rows - 1; j++)
-                for (int i = 0; i < cols - 1; i++)
-                {
-                    int a0 = j * cols + i, b0 = a0 + 1, c0 = a0 + cols, d0 = c0 + 1;
-                    t.AddRange(new[] { a0, c0, b0, b0, c0, d0 });
-                }
-            Put("FarWall", ProcMesh.Flat(v, t, "Far_" + Def.id), kit.rockBack, default, false);
-
-            // The luminous opening: a big soft glow far behind, slightly above the middle.
-            var glow = new Mesh { name = "Opening" };
-            float gw = Mathf.Max(12f, Grid.W * 0.4f), gh = Mathf.Max(9f, Grid.H * 0.55f);
-            glow.vertices = new[] { new Vector3(-gw / 2, -gh / 2, 0), new Vector3(gw / 2, -gh / 2, 0), new Vector3(-gw / 2, gh / 2, 0), new Vector3(gw / 2, gh / 2, 0) };
-            glow.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
-            glow.triangles = new[] { 0, 2, 1, 1, 2, 3 };
-            Put("Opening", glow, kit.opening, new Vector3(Grid.W * (0.35f + 0.3f * Mathf.Abs(ProcMesh.Hash(1, 2, 3, seed))), Grid.H * 0.55f, 14f), false);
-
-            // Silhouette trees rooted below the floor line, and roots hanging from above, between the room and the far wall.
-            string[] trees = { "TwistedTree_1", "TwistedTree_2", "TwistedTree_3", "TwistedTree_4", "TwistedTree_5", "DeadTree_1", "DeadTree_2", "DeadTree_3" };
-            int n = Mathf.Max(3, Grid.W / 7);
-            for (int k = 0; k < n; k++)
-            {
-                float x = Grid.W * (k + 0.5f) / n + ProcMesh.Hash(k, 1, 9, seed) * 2.5f;
-                float z = 6f + 5f * Mathf.Abs(ProcMesh.Hash(k, 2, 9, seed));
-                float h = 9f + 6f * Mathf.Abs(ProcMesh.Hash(k, 3, 9, seed));
-                PutModelMapped(trees[(k * 3 + seed) % trees.Length], new Vector3(x, -1.5f, z), h, k * 61f, _ => kit.treeSil);
-                if (k % 2 == 1)
-                {
-                    var root = PutModelMapped(trees[5 + (k + seed) % 3], new Vector3(x + 3f, Grid.H + 1.5f, z + 2f), 6f + 3f * Mathf.Abs(ProcMesh.Hash(k, 4, 9, seed)), k * 37f, _ => kit.treeSil);
-                    if (root != null) root.transform.localRotation = Quaternion.Euler(180f, k * 37f, 0f);
-                }
-            }
-        }
-
         // ------------------------------------------------------------------ grass
         void BuildGrass()
         {
@@ -242,84 +201,6 @@ namespace Nucleo.World
             if (roots.Count > 0) Put("Grass", ProcMesh.Grass(roots, heights, flowers, seed), kit.grass, default, false);
         }
 
-        // ------------------------------------------------------------------ vegetation and foreground
-        void BuildForeground()
-        {
-            // Walkable surfaces: rock with air above (not doors). Ferns on the front edge, bushes, tall grass and warm
-            // flowers on the back edge, glowing mushrooms here and there.
-            string[] front = { "Fern_1", "Plant_7_Big", "Plant_1_Big", "Fern_1", "Plant_7" };
-            string[] back = { "Bush_Common", "Grass_Common_Tall", "Fern_1", "Grass_Wispy_Tall" };
-            int i = 0;
-            for (int y = 0; y < Grid.H - 1; y++)
-                for (int x = 0; x < Grid.W; x++)
-                {
-                    if (!IsRock(Grid.At(x, y)) || IsSolidish(Grid.At(x, y + 1)) || char.IsDigit(Grid.At(x, y + 1)) || Grid.At(x, y + 1) == 'S' || Grid.At(x, y + 1) == 'A') continue;
-                    i++;
-                    float r = Mathf.Abs(ProcMesh.Hash(x, y, 21, seed));
-                    var top = new Vector3(x + 0.5f, y + 1f, 0f);
-                    if (r < 0.3f)
-                        PutModelMapped(front[(x + y) % front.Length], top + new Vector3(0, -0.05f, -1.5f - 0.4f * r), 0.55f + 0.6f * r, x * 53f, FoliageMap);
-                    else if (r < 0.62f)
-                        PutModelMapped(back[(x * 7 + y) % back.Length], top + new Vector3(0, -0.05f, 1.2f + 0.3f * r), 1.0f + 1.4f * r, x * 41f, FoliageMap);
-                    else if (r < 0.68f)
-                        PutModelMapped(r < 0.65f ? "Flower_3_Group" : "Flower_4_Group", top + new Vector3(0, -0.05f, 1.0f), 0.5f, x * 13f, _ => kit.flowers);
-                    else if (r < 0.715f)
-                        for (int m = 0; m < 3; m++)
-                            PutModelMapped("Mushroom_Common", top + new Vector3(m * 0.35f - 0.35f, -0.05f, (m % 2 == 0 ? -1.3f : 1.3f)), 0.35f + 0.25f * m, x * 29f + m * 90f, _ => kit.glowMushroom);
-                    else if (r < 0.74f)
-                        PutModelMapped("Rock_Medium_" + (1 + x % 3), top + new Vector3(0, -0.15f, -1.3f), 0.6f, x * 17f, _ => kit.rock);
-                }
-            // Ceilings: tall grass and roots hanging from rock with air below.
-            for (int y = 2; y < Grid.H; y++)
-                for (int x = 0; x < Grid.W; x++)
-                {
-                    if (!IsRock(Grid.At(x, y)) || IsSolidish(Grid.At(x, y - 1)) || char.IsDigit(Grid.At(x, y - 1))) continue;
-                    float r = Mathf.Abs(ProcMesh.Hash(x, y, 33, seed));
-                    if (r > 0.45f) continue;
-                    var go = PutModelMapped(r < 0.25f ? "Grass_Wispy_Tall" : "Grass_Common_Tall", new Vector3(x + 0.5f, y + 0.05f, r < 0.2f ? -1.45f : 1.3f), 1.0f + 2.2f * r, x * 23f, FoliageMap);
-                    if (go != null) go.transform.localRotation = Quaternion.Euler(180f, x * 23f, 0f);
-                }
-            // Foreground silhouettes, well in front of the play plane (they sink into the near darkness).
-            for (int k = 0; k < Mathf.Max(3, Grid.W / 9); k++)
-            {
-                float x = Grid.W * (k + 0.3f + 0.4f * Mathf.Abs(ProcMesh.Hash(k, 4, 0, seed))) / Mathf.Max(3, Grid.W / 9);
-                PutModelMapped(k % 2 == 0 ? "Plant_1_Big" : "Fern_1", new Vector3(x, -0.6f, -5.0f - Mathf.Abs(ProcMesh.Hash(k, 5, 0, seed)) * 1.5f), 2.5f + 2.5f * Mathf.Abs(ProcMesh.Hash(k, 6, 0, seed)), k * 47f, FoliageMap);
-            }
-        }
-
-        Material FoliageMap(string quaterniusMaterial) => quaterniusMaterial switch
-        {
-            "Grass" => kit.hangingGrass,
-            "Leaves_TwistedTree" => kit.bushLeaves,
-            _ => kit.fern,
-        };
-
-        GameObject PutModelMapped(string name, Vector3 local, float height, float yaw, System.Func<string, Material> map)
-        {
-            if (!kit.models.TryGetValue(name, out TextAsset asset)) return null;
-            var root = new GameObject(name);
-            root.transform.SetParent(transform, false);
-            var parts = ObjLoader.Load(asset.text, name);
-            Bounds b = parts[0].Mesh.bounds;
-            foreach (var p in parts) b.Encapsulate(p.Mesh.bounds);
-            foreach (var p in parts)
-            {
-                var go = new GameObject(p.Name);
-                go.transform.SetParent(root.transform, false);
-                go.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
-                go.AddComponent<MeshFilter>().sharedMesh = p.Mesh;
-                var mats = new Material[p.Materials.Count];
-                for (int k = 0; k < mats.Length; k++) mats[k] = map(p.Materials[k]);
-                var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterials = mats;
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
-            root.transform.localPosition = local;
-            root.transform.localRotation = Quaternion.Euler(0, yaw, 0);
-            root.transform.localScale = Vector3.one * (height / Mathf.Max(0.01f, b.size.y));
-            return root;
-        }
-
         // ------------------------------------------------------------------ light
         void BuildLight()
         {
@@ -337,51 +218,6 @@ namespace Nucleo.World
             }
         }
 
-        // ------------------------------------------------------------------ particles
-        void BuildParticles()
-        {
-            // Fireflies everywhere (more where there is light), soft fog banks near the floor, drips from the ceiling.
-            int n = Def.light ? 120 : 70;
-            var v = new Vector3[n * 4]; var uv = new Vector2[n * 4]; var c = new List<Vector4>(n * 4); var tri = new int[n * 6];
-            for (int i = 0; i < n; i++)
-            {
-                var p = new Vector4(Mathf.Abs(ProcMesh.Hash(i, 1, 0, seed)) * Grid.W, 1f + Mathf.Abs(ProcMesh.Hash(i, 2, 0, seed)) * (Grid.H - 2f), ProcMesh.Hash(i, 3, 0, seed) * 2.5f, Mathf.Abs(ProcMesh.Hash(i, 4, 0, seed)));
-                for (int k = 0; k < 4; k++) { v[i * 4 + k] = p; c.Add(p); }
-                uv[i * 4] = new Vector2(0, 0); uv[i * 4 + 1] = new Vector2(1, 0); uv[i * 4 + 2] = new Vector2(0, 1); uv[i * 4 + 3] = new Vector2(1, 1);
-                int b = i * 4;
-                tri[i * 6] = b; tri[i * 6 + 1] = b + 1; tri[i * 6 + 2] = b + 2; tri[i * 6 + 3] = b + 1; tri[i * 6 + 4] = b + 3; tri[i * 6 + 5] = b + 2;
-            }
-            var mm = new Mesh { name = "Fireflies" };
-            mm.vertices = v; mm.uv = uv; mm.SetUVs(1, c); mm.triangles = tri;
-            mm.bounds = new Bounds(new Vector3(Grid.W / 2f, Grid.H / 2f, 0), new Vector3(Grid.W + 10, Grid.H + 10, 10));
-            Put("Fireflies", mm, kit.mote, default, false);
-
-            // Fog banks: wide soft blobs drifting slowly along the floor (behind and in front of the play plane).
-            var fogHolder = new GameObject("Fog").AddComponent<FogDrift>();
-            fogHolder.transform.SetParent(transform, false);
-            for (int k = 0; k < 7; k++)
-            {
-                var m = new Mesh { name = "FogBank" };
-                float w = 8f + 6f * Mathf.Abs(ProcMesh.Hash(k, 1, 3, seed)), h = 2.2f + 1.5f * Mathf.Abs(ProcMesh.Hash(k, 2, 3, seed));
-                m.vertices = new[] { new Vector3(-w / 2, -h / 2, 0), new Vector3(w / 2, -h / 2, 0), new Vector3(-w / 2, h / 2, 0), new Vector3(w / 2, h / 2, 0) };
-                m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
-                m.triangles = new[] { 0, 2, 1, 1, 2, 3 };
-                var go = Put("FogBank", m, kit.fog, new Vector3(Mathf.Abs(ProcMesh.Hash(k, 3, 3, seed)) * Grid.W, 1.2f + Mathf.Abs(ProcMesh.Hash(k, 4, 3, seed)) * 3f, k % 2 == 0 ? 2.4f : -1.2f), false);
-                go.transform.SetParent(fogHolder.transform, true);
-            }
-            fogHolder.Init(Grid.W);
-
-            // Drips: ceiling cells over a long fall.
-            var drips = new GameObject("Drips").AddComponent<Drips>();
-            drips.transform.SetParent(transform, false);
-            var sources = new List<Vector2>();
-            for (int x = 1; x < Grid.W - 1; x++)
-                for (int y = Grid.H - 2; y > 4; y--)
-                    if (IsRock(Grid.At(x, y + 1)) && !IsRock(Grid.At(x, y)) && !IsRock(Grid.At(x, y - 1)) && !IsRock(Grid.At(x, y - 2)))
-                    { if (ProcMesh.Hash(x, y, 5, seed) > 0.55f) sources.Add(new Vector2(x + 0.5f, y + 0.9f)); break; }
-            drips.Init(sources, kit.drip, seed);
-        }
-
         // ------------------------------------------------------------------ gameplay objects
         void BuildEntities(GameState state)
         {
@@ -392,7 +228,7 @@ namespace Nucleo.World
                 float rad = Mathf.Max(r.width, r.height) * 0.5f + extra;
                 if (rad > bestCorrupt) { bestCorrupt = rad; CorruptCenter = new Vector3(r.center.x, r.center.y, 0.5f); CorruptRadius = rad; }
             }
-            foreach (char ch in "cDFkwMKNSXBA")
+            foreach (char ch in "cDFkwMKNSXBAmLn")
                 foreach (var cells in g.Groups(ch))
                 {
                     var r = RoomGrid.Bounds(cells);
@@ -414,11 +250,14 @@ namespace Nucleo.World
                         'S' => go.AddComponent<SaveEntity>(),
                         'X' => go.AddComponent<ThornEntity>(),
                         'A' => go.AddComponent<FriendEntity>(),
+                        'm' => go.AddComponent<MushroomEntity>(),
+                        'L' => go.AddComponent<AncientDoorEntity>(),
+                        'n' => go.AddComponent<CrustEntity>(),
                         _ => go.AddComponent<BossSpawnEntity>(),
                     };
                     e.Init(this, kit, id, ch, r, state);
                     Entities.Add(e);
-                    if (ch == 'c' || ch == 'D' || ch == 'N' || ch == 'X' || ch == 'w') ConsiderCorruption(r, ch == 'N' ? 4f : 2.5f);
+                    if (ch == 'c' || ch == 'D' || ch == 'N' || ch == 'X' || ch == 'w' || ch == 'n') ConsiderCorruption(r, ch == 'N' ? 4f : 2.5f);
                     if (ch == 'B' && !state.Flag(Def.id + ":boss")) ConsiderCorruption(new Rect(r.center.x - 4, 0, 8, g.H), 4f);
                 }
             BuildVines(state.Has("LIANAS"));
@@ -444,6 +283,7 @@ namespace Nucleo.World
                     go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(seed + (int)(x * 10), r.height + 0.3f, alive ? 0.09f : 0.06f);
                     go.AddComponent<MeshRenderer>().sharedMaterial = mat;
                     if (!alive) continue;
+                    System.Func<string, Material> FoliageMap = _ => M("fern");
                     // Leaves along the strand, alternating sides; denser near the top where it hangs from.
                     int i = 0;
                     for (float y = r.yMax - 0.3f; y > r.yMin + 0.2f; y -= 0.45f + 0.25f * Mathf.Abs(ProcMesh.Hash((int)(x * 10), (int)(y * 10), 5, seed)), i++)

@@ -1,0 +1,536 @@
+{
+ "id": "grieta",
+ "name": "La Grieta",
+ "fog": "5fb3a3",
+ "opening": "c9fff0",
+ "openingIntensity": 0.3,
+ "water": "a6eedf",
+ "leaf": "3e8c3a",
+ "materials": [
+  {
+   "name": "treeSil",
+   "colors": [
+    "0a1f22",
+    "0f2b2e",
+    "17434a",
+    "1f5f63"
+   ],
+   "mask": "bush",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.15,
+   "moss": 0,
+   "noOutline": true
+  },
+  {
+   "name": "midBark",
+   "colors": [
+    "0f2b2e",
+    "1f3a35",
+    "2f5145",
+    "3f6650"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.4,
+   "noOutline": false
+  },
+  {
+   "name": "midLeaves",
+   "colors": [
+    "0f2b2e",
+    "17434a",
+    "1f5f63",
+    "2f7f7a"
+   ],
+   "mask": "bush",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.25,
+   "moss": 0,
+   "noOutline": true
+  },
+  {
+   "name": "boulder",
+   "colors": [
+    "0f2b2e",
+    "17302c",
+    "26453c",
+    "3d6650"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.3,
+   "noOutline": false
+  },
+  {
+   "name": "stalactite",
+   "colors": [
+    "0b1a12",
+    "1b2a24",
+    "2f4438",
+    "4f6b52"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.5,
+   "noOutline": false
+  },
+  {
+   "name": "fern",
+   "colors": [
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "5ea83f"
+   ],
+   "mask": "leaf",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.5,
+   "moss": 0,
+   "noOutline": true
+  },
+  {
+   "name": "bush",
+   "colors": [
+    "0f2b2e",
+    "17434a",
+    "2b6b35",
+    "3e8c3a"
+   ],
+   "mask": "bush",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.3,
+   "moss": 0,
+   "noOutline": true
+  },
+  {
+   "name": "hangGrass",
+   "colors": [
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "3e8c3a"
+   ],
+   "mask": "grass",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.4,
+   "moss": 0,
+   "noOutline": true
+  },
+  {
+   "name": "flowers",
+   "colors": [
+    "5a3d2b",
+    "e86f7c",
+    "f2a65a",
+    "f2d27a"
+   ],
+   "mask": "flower",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.4,
+   "moss": 0,
+   "noOutline": false
+  },
+  {
+   "name": "glow",
+   "colors": [
+    "17434a",
+    "2f7f7a",
+    "5fb3a3",
+    "9fe0cf"
+   ],
+   "mask": "",
+   "emission": "4fd0c4",
+   "emissionK": 0.7,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false
+  },
+  {
+   "name": "glowWarm",
+   "colors": [
+    "3a2921",
+    "d97a3e",
+    "f5b45c",
+    "f2d27a"
+   ],
+   "mask": "",
+   "emission": "f5b45c",
+   "emissionK": 0.5,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false
+  },
+  {
+   "name": "stone",
+   "colors": [
+    "26232c",
+    "3f3b45",
+    "5f5a5c",
+    "837b75"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.6,
+   "noOutline": false
+  },
+  {
+   "name": "nearDark",
+   "colors": [
+    "050c0b",
+    "0a1612",
+    "0f1f19",
+    "17302c"
+   ],
+   "mask": "leaf",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.3,
+   "moss": 0,
+   "noOutline": true
+  },
+  {
+   "name": "nearStone",
+   "colors": [
+    "050c0b",
+    "0a1612",
+    "0f1f19",
+    "17302c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false
+  },
+  {
+   "name": "nearCap",
+   "colors": [
+    "0a1612",
+    "17302c",
+    "2f5145",
+    "5e7f6a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.3,
+   "noOutline": false
+  },
+  {
+   "name": "root",
+   "colors": [
+    "1b120e",
+    "2b1d16",
+    "3a2921",
+    "5a3d2b"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.5,
+   "noOutline": false
+  }
+ ],
+ "slots": [
+  {
+   "slot": "far.trees",
+   "models": [
+    "TwistedTree_1",
+    "TwistedTree_2",
+    "TwistedTree_3",
+    "TwistedTree_4",
+    "TwistedTree_5",
+    "DeadTree_1",
+    "DeadTree_2",
+    "DeadTree_3"
+   ],
+   "material": "treeSil",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 9,
+   "maxH": 15,
+   "note": ""
+  },
+  {
+   "slot": "far.opening",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": ""
+  },
+  {
+   "slot": "far.rays",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "solo en salas con luz"
+  },
+  {
+   "slot": "mid.trees",
+   "models": [
+    "TwistedTree_1",
+    "TwistedTree_2",
+    "TwistedTree_3",
+    "TwistedTree_4",
+    "TwistedTree_5"
+   ],
+   "material": "midBark",
+   "leaves": "midLeaves",
+   "density": 0.8,
+   "minH": 7,
+   "maxH": 11,
+   "note": ""
+  },
+  {
+   "slot": "mid.boulders",
+   "models": [
+    "rock_largeA",
+    "rock_largeB",
+    "rock_largeC",
+    "rock_largeD",
+    "stone_largeA",
+    "stone_largeB"
+   ],
+   "material": "boulder",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1.2,
+   "maxH": 2.6,
+   "note": ""
+  },
+  {
+   "slot": "mid.falls",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.6,
+   "minH": 1,
+   "maxH": 2,
+   "note": "hilos de agua desde grietas del techo"
+  },
+  {
+   "slot": "ceil.stalactites",
+   "models": [],
+   "material": "stalactite",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.6,
+   "maxH": 2.0,
+   "note": ""
+  },
+  {
+   "slot": "ceil.lianas",
+   "models": [
+    "Plant_7",
+    "Clover_1"
+   ],
+   "material": "midBark",
+   "leaves": "fern",
+   "density": 1.0,
+   "minH": 2,
+   "maxH": 5,
+   "note": ""
+  },
+  {
+   "slot": "ceil.grass",
+   "models": [
+    "Grass_Wispy_Tall",
+    "Grass_Common_Tall"
+   ],
+   "material": "hangGrass",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 3,
+   "note": ""
+  },
+  {
+   "slot": "ceil.roots",
+   "models": [
+    "DeadTree_1",
+    "DeadTree_2",
+    "DeadTree_3"
+   ],
+   "material": "root",
+   "leaves": "",
+   "density": 0.4,
+   "minH": 5,
+   "maxH": 8,
+   "note": ""
+  },
+  {
+   "slot": "play.plants",
+   "models": [
+    "Fern_1",
+    "Plant_7_Big",
+    "Plant_1_Big",
+    "Fern_1",
+    "Plant_7"
+   ],
+   "material": "fern",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.55,
+   "maxH": 1.15,
+   "note": ""
+  },
+  {
+   "slot": "play.back",
+   "models": [
+    "Bush_Common",
+    "Grass_Common_Tall",
+    "Fern_1",
+    "Grass_Wispy_Tall"
+   ],
+   "material": "fern",
+   "leaves": "bush",
+   "density": 1.0,
+   "minH": 1.0,
+   "maxH": 2.4,
+   "note": ""
+  },
+  {
+   "slot": "play.accents",
+   "models": [
+    "Flower_3_Group",
+    "Flower_4_Group"
+   ],
+   "material": "flowers",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.4,
+   "maxH": 0.6,
+   "note": ""
+  },
+  {
+   "slot": "play.glow",
+   "models": [
+    "Mushroom_Common"
+   ],
+   "material": "glow",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.35,
+   "maxH": 0.85,
+   "note": ""
+  },
+  {
+   "slot": "play.stones",
+   "models": [
+    "Rock_Medium_1",
+    "Rock_Medium_2",
+    "Rock_Medium_3"
+   ],
+   "material": "stone",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.5,
+   "maxH": 0.8,
+   "note": ""
+  },
+  {
+   "slot": "near.big",
+   "models": [
+    "mushroom_tanTall",
+    "mushroom_tan",
+    "Mushroom_Laetiporus"
+   ],
+   "material": "nearCap",
+   "leaves": "",
+   "density": 0.8,
+   "minH": 2.5,
+   "maxH": 4.0,
+   "note": ""
+  },
+  {
+   "slot": "near.plants",
+   "models": [
+    "Plant_1_Big",
+    "Fern_1"
+   ],
+   "material": "nearDark",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 2.0,
+   "maxH": 4.0,
+   "note": ""
+  },
+  {
+   "slot": "near.stones",
+   "models": [
+    "rock_largeA",
+    "rock_largeC",
+    "stone_largeA"
+   ],
+   "material": "nearStone",
+   "leaves": "",
+   "density": 0.8,
+   "minH": 1.5,
+   "maxH": 3.0,
+   "note": ""
+  },
+  {
+   "slot": "air.fireflies",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": ""
+  },
+  {
+   "slot": "air.leaves",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": ""
+  },
+  {
+   "slot": "air.drips",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": ""
+  },
+  {
+   "slot": "air.fog",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": ""
+  }
+ ]
+}

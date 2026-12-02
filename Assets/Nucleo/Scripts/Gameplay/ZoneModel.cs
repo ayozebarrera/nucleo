@@ -48,6 +48,8 @@ namespace Nucleo.Gameplay
         public string zone;
         /// <summary>Display name.</summary>
         public string name;
+        /// <summary>Biome id (Assets/Nucleo/Data/Biomes/&lt;biome&gt;.json): the look of every room.</summary>
+        public string biome;
         /// <summary>Rooms.</summary>
         public RoomDef[] rooms;
 

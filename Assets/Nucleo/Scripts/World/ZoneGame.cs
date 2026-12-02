@@ -24,6 +24,9 @@ namespace Nucleo.World
     public sealed class ZoneGame : MonoBehaviour
     {
         [SerializeField] Shader toonShader, grassShader, compositeShader, lightShader;
+        [SerializeField] TextAsset[] extraZones, biomeFiles;
+        readonly Dictionary<string, (BiomeDef def, Dictionary<string, Material> mats)> biomes = new();
+        readonly List<ZoneDef> zones = new();
         [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue, vetasData;
         VetaCatalog vetaCatalog;
         VetaLoadout loadout;
@@ -53,6 +56,9 @@ namespace Nucleo.World
             ["LEER"] = "Ahora sabes leer los glifos antiguos",
             ["INSCRIPCION"] = "Una inscripción antigua. Tu amigo sabrá qué dice.",
             ["FUERZA"] = "Embestida: L o Mayús (RB) rompe paredes reforzadas",
+            ["SETAS"] = "Las setas del bosque respiran otra vez: pisarlas te lanza hacia arriba",
+            ["CARGA"] = "Purificación profunda: una carga completa deshace la corrupción más antigua",
+            ["MEMORIA_2"] = "Un recuerdo: el amigo, pequeño, dormido sobre tu brazo de piedra…",
             ["MEMORIA_1"] = "Un recuerdo: una ciudad de piedra, muy abajo…",
             ["FRAGMENTO"] = "Fragmento de núcleo",
         };
@@ -89,6 +95,23 @@ namespace Nucleo.World
             return i >= 0 && i + 1 < v.Length ? v[i + 1] : fallback;
         }
 
+        /// <summary>A living mushroom under the giant's feet launches it (only when grounded and not rising).</summary>
+        public bool TryBounce()
+        {
+            var m = giant.Motor;
+            if (m.Velocity.y > 0.5f || giant.Resting || m.Action == GiantAction.Climbing) return false;
+            if (!m.Grounded && m.Velocity.y > -0.5f) return false;
+            m.Bounce();
+            return true;
+        }
+
+        /// <summary>Seconds before a mushroom can launch again.</summary>
+        public float BounceCooldown => giant.Motor.BounceCooldown;
+
+        /// <summary>True on the frame the player pressed up (grounded and free): talk, rest, open.</summary>
+        public bool UpPressed() => Time.frameCount - upEdgeFrame <= 1 && giant.Motor.Grounded && giant.Motor.Action == GiantAction.Free && talking == null && !giant.Resting;
+        int upEdgeFrame = -10;
+
         /// <summary>World position of the giant's feet.</summary>
         public Vector3 PlayerPosition => giant.transform.position;
         /// <summary>World bounds of the giant's body.</summary>
@@ -117,6 +140,8 @@ namespace Nucleo.World
             if (Arg("-nucleoShots")) Time.captureDeltaTime = 1f / 60f;
 
             zone = JsonUtility.FromJson<ZoneDef>(zoneFile.text);
+            zones.Add(zone);
+            if (extraZones != null) foreach (var z in extraZones) if (z != null) zones.Add(JsonUtility.FromJson<ZoneDef>(z.text));
             config = JsonUtility.FromJson<GiantMotorConfig>(motorConfig.text);
             baseConfig = config;
             vetaCatalog = vetasData != null ? VetaCatalog.FromJson(vetasData.text) : new VetaCatalog();
@@ -258,6 +283,7 @@ namespace Nucleo.World
             kit.flowers.SetFloat("_NoOutline", 0f);
             kit.glowMushroom = Toon("17434a", "2f7f7a", "5fb3a3", "9fe0cf");
             kit.glowMushroom.SetColor("_Emission", Hex("4fd0c4") * 0.7f);
+            kit.mushroomCap = Toon("17434a", "2f7f7a", "4fd0c4", "a6eedf"); kit.mushroomCap.SetColor("_Emission", Hex("168089") * 0.5f);
             kit.treeSil = Leafy(Toon("0a1f22", "0f2b2e", "17434a", "1f5f63"), bushMask, 0.15f);
             kit.opening = new Material(lightShader);
             kit.opening.SetColor("_Color", Hex("c9fff0").linear); kit.opening.SetFloat("_Intensity", 0.32f); kit.opening.SetFloat("_Mote", 2f);
@@ -282,6 +308,46 @@ namespace Nucleo.World
             kit.drip = new Material(lightShader);
             kit.drip.SetColor("_Color", Hex("c9fff0").linear); kit.drip.SetFloat("_Intensity", 0.8f); kit.drip.SetFloat("_Mote", 2f);
             foreach (var m in models) if (m != null) kit.models[m.name.Replace(".obj", "")] = m;
+            kit.leafFall = new Material(lightShader);
+            kit.leafFall.SetFloat("_Mote", 3f); kit.leafFall.SetFloat("_MoteSize", 0.16f);
+            kit.leafFall.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); kit.leafFall.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            kit.leafFall.renderQueue = 3000;
+            kit.waterfall = new Material(lightShader);
+            kit.waterfall.SetFloat("_Intensity", 0.22f);
+        }
+
+        // The look of a zone: its biome's materials (built once), haze, opening and falling leaves.
+        void ApplyBiome(string id)
+        {
+            if (string.IsNullOrEmpty(id)) id = "grieta";
+            if (kit.biome != null && kit.biome.id == id) return;
+            if (!biomes.TryGetValue(id, out var b))
+            {
+                var file = biomeFiles == null ? null : Array.Find(biomeFiles, f => f != null && f.name == id);
+                if (file == null) { Debug.LogWarning("[Zone] no biome " + id); return; }
+                var def = JsonUtility.FromJson<BiomeDef>(file.text);
+                var missing = def.MissingSlots();
+                if (missing.Count > 0) Debug.LogWarning($"[Zone] biome {id} lacks slots: {string.Join(",", missing)}");
+                var mats = new Dictionary<string, Material>();
+                foreach (var bm in def.materials)
+                {
+                    var c = bm.colors.Length >= 4 ? bm.colors : new[] { "26232c", "3f3b45", "5f5a5c", "837b75" };
+                    var m = Toon(c[0], c[1], c[2], c[3], bm.moss);
+                    var mask = bm.mask switch { "leaf" => leafMask, "bush" => bushMask, "grass" => grassMask, "flower" => flowerMask, _ => null };
+                    if (mask != null) { m.SetTexture("_MainTex", mask); m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cull", 0f); }
+                    if (!string.IsNullOrEmpty(bm.emission)) m.SetColor("_Emission", Hex(bm.emission) * bm.emissionK);
+                    if (bm.sway > 0f) m.SetFloat("_Sway", bm.sway);
+                    if (bm.noOutline) m.SetFloat("_NoOutline", 1f);
+                    mats[bm.name] = m;
+                }
+                b = (def, mats);
+                biomes[id] = b;
+            }
+            kit.biome = b.def; kit.mats = b.mats;
+            Shader.SetGlobalVector("_NucleoFogColor", Hex(b.def.fog).linear);
+            kit.opening.SetColor("_Color", Hex(b.def.opening).linear); kit.opening.SetFloat("_Intensity", b.def.openingIntensity);
+            kit.leafFall.SetColor("_Color", Hex(b.def.leaf).linear);
+            kit.waterfall.SetColor("_Color", Hex(b.def.water).linear);
         }
 
         // ------------------------------------------------------------------ rooms
@@ -302,11 +368,12 @@ namespace Nucleo.World
 
         void LoadRoom(string id, string door, Vector2? feet)
         {
-            var def = zone.Find(id) ?? zone.rooms[0];
+            var def = FindRoom(id) ?? zone.rooms[0];
             if (room != null) Destroy(room.gameObject);
             bossGates.Clear();
             if (guardian != null) Destroy(guardian.gameObject);
             guardian = null;
+            ApplyBiome(zone.biome);
             room = new GameObject("Room_" + def.id).AddComponent<RoomView>();
             room.Build(def, kit, state);
             state.Visit(def.id);
@@ -376,9 +443,21 @@ namespace Nucleo.World
             }
             if (best == null) return;
             var exit = Array.Find(room.Def.exits, x => x.door == best);
-            if (exit.to == "FIN") { finished = true; Say("Fin de La Grieta. Continuará en el Bosque Hundido…", 99f); Save(); return; }
-            if (zone.Find(exit.to) == null) return;
+            if (exit.to == "FIN" || FindRoom(exit.to, false) == null) { if (!finished) { finished = true; Say("Continuará…", 99f); Save(); } return; }
             StartCoroutine(Transition(exit.to, exit.toDoor));
+        }
+
+        /// <summary>Finds a room in any loaded zone; by default the zone that holds it becomes the current one.</summary>
+        RoomDef FindRoom(string id, bool select = true)
+        {
+            foreach (var z in zones)
+            {
+                var r = z.Find(id);
+                if (r == null) continue;
+                if (select) zone = z;
+                return r;
+            }
+            return null;
         }
 
         IEnumerator Transition(string to, string door)
@@ -405,6 +484,7 @@ namespace Nucleo.World
                 }
             giant.Motor.Abilities = state.Abilities;
             if (state.Has("LIANAS")) room.BuildVines(true);
+            foreach (var e in room.Entities) if (e is MushroomEntity mu) mu.Refresh();
             if (lines.Count > 0) { Say(string.Join("\n", lines), 5f); Sfx("altar_pickup", giant.transform.position); }
             Debug.Log("[Zone] keys " + string.Join(",", state.keys));
             Save();
@@ -607,6 +687,7 @@ namespace Nucleo.World
             // Pressing up again while resting opens the altar screen (vetas).
             if (restingAt != null && giant.Resting && !vetaScreen.Open && Time.time - restStartedAt > 0.6f && giant.LastInput.vertical > 0.5f && !upHeld)
             { vetaScreen.Show(); giant.InputLocked = true; }
+            if (giant.LastInput.vertical > 0.5f && !upHeld) upEdgeFrame = Time.frameCount;
             upHeld = giant.LastInput.vertical > 0.5f;
             if (vetaScreen.Open && vetaScreen.HandleInput(loadout, state))
             {

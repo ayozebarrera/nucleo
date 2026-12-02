@@ -18,3 +18,5 @@ Pedido por el desarrollador. Orden de trabajo; se marca al hacerse. Decisiones e
        escala de la resolución baja (la paleta los ajusta). Crédito MIT en Assets/Art/CREDITS.md.
 9. [x] Guion gráfico del prólogo para revisar: `design/narrativa/prologo-guion-grafico.md`.
 10. [x] Quitar pistas cuando algo bloquea (como Hollow Knight).
+9. [ ] Menú de inicio con 3 ranuras de guardado (cada una con su % completado, zona, tiempo y progresión propia).
+10. [ ] Capas de vida por bioma (design/arte/capas-de-vida.md): contrato de huecos, Biomes/grieta.json y bosque.json.

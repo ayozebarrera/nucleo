@@ -260,5 +260,23 @@ namespace Nucleo.Tests
             Assert.That(m.Action, Is.EqualTo(GiantAction.Free));
             Assert.That(m.Velocity.y, Is.EqualTo(6f));
         }
+
+        /// <summary>Bounce off a living mushroom: reaches bounceHeight even with the jump button released.</summary>
+        [Test]
+        public void Bounce_WithoutHoldingJump_ReachesBounceHeight()
+        {
+            var c = Config();
+            var m = new GiantMotor(c);
+            m.Step(default, true, Dt);
+            m.Bounce();
+            float y = 0f, maxY = 0f;
+            for (float t = 0; t < 2f; t += Dt)
+            {
+                m.Step(default, y <= 0f && m.Velocity.y <= 0f, Dt);
+                y = System.Math.Max(0f, y + m.Velocity.y * Dt);
+                if (y > maxY) maxY = y;
+            }
+            Assert.That(maxY, Is.EqualTo(c.bounceHeight).Within(0.15f));
+        }
     }
 }

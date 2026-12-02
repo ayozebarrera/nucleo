@@ -26,6 +26,10 @@ namespace Nucleo.Gameplay
         public float maxFallSpeed = 20f;
         /// <summary>Vertical speed multiplier when jump is released while rising.</summary>
         public float jumpCutMult = 0.45f;
+        /// <summary>Height of a bounce off a living mushroom (m); the jump button cannot cut it short.</summary>
+        public float bounceHeight = 5.75f;
+        /// <summary>Seconds before the same mushroom can launch again.</summary>
+        public float bounceCooldown = 0.25f;
         /// <summary>Grace time after leaving a ledge in which a jump still works (s).</summary>
         public float coyoteTime = 0.1f;
         /// <summary>How early a jump press before landing is remembered (s).</summary>
@@ -283,6 +287,16 @@ namespace Nucleo.Gameplay
             if (Mathf.Abs(input.move) > 0.2f) Facing = input.move > 0 ? 1 : -1;
             return ev;
         }
+
+        /// <summary>A living mushroom launches the giant: rises to <see cref="GiantMotorConfig.bounceHeight"/>, no jump cut.</summary>
+        public void Bounce()
+        {
+            Velocity.y = Mathf.Sqrt(2f * c.Gravity * c.bounceHeight);
+            Grounded = false; rising = false; jumpCut = false; coyote = 0f; buffer = 0f;
+        }
+
+        /// <summary>Cooldown of a mushroom launch (s), from the config.</summary>
+        public float BounceCooldown => c.bounceCooldown;
 
         /// <summary>Damage knockback: interrupts any action and throws the giant (m/s).</summary>
         public void Knockback(Vector2 velocity)

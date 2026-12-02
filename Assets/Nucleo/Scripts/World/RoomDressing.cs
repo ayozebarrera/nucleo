@@ -1,0 +1,326 @@
+using System.Collections.Generic;
+using Nucleo.Gameplay;
+using Nucleo.VisualTest;
+using UnityEngine;
+
+namespace Nucleo.World
+{
+    /// <summary>
+    /// The non-playable life of a room, built from the zone's biome following the layer contract
+    /// (design/arte/capas-de-vida.md): far, mid, ceiling, play edge, near and air. Every slot reads its models,
+    /// material, density and size from <see cref="BiomeDef"/>; a density of 0 leaves it empty on purpose.
+    /// </summary>
+    public sealed partial class RoomView
+    {
+        BiomeSlot Slot(string id) => kit.biome != null ? kit.biome.Slot(id) : new BiomeSlot { slot = id, density = 0f };
+
+        Material M(string name) => !string.IsNullOrEmpty(name) && kit.mats.TryGetValue(name, out var m) ? m : kit.rock;
+
+        // Quaternius models have bark/leaf/grass submeshes; anything leafy takes the slot's leaf material.
+        System.Func<string, Material> MapFor(BiomeSlot s) => q =>
+        {
+            bool leafy = q.StartsWith("Leaves") || q == "Grass" || q == "Flowers";
+            return leafy && !string.IsNullOrEmpty(s.leaves) ? M(s.leaves) : M(s.material);
+        };
+
+        float H01(int a, int b, int c) => Mathf.Abs(ProcMesh.Hash(a, b, c, seed));
+
+        string Pick(BiomeSlot s, int i) => s.models.Length == 0 ? null : s.models[Mathf.Abs(i * 7 + seed) % s.models.Length];
+
+        float Size(BiomeSlot s, float r) => Mathf.Lerp(s.minH, s.maxH, r);
+
+        // Walkable surfaces (rock with air above, not a door, not an entity cell) and ceilings (rock with air below).
+        List<Vector2Int> floors, ceilings;
+        void FindSurfaces()
+        {
+            floors = new List<Vector2Int>(); ceilings = new List<Vector2Int>();
+            for (int y = 0; y < Grid.H; y++)
+                for (int x = 0; x < Grid.W; x++)
+                {
+                    if (!IsRock(Grid.At(x, y))) continue;
+                    char up = y + 1 < Grid.H ? Grid.At(x, y + 1) : '#';
+                    char down = y > 0 ? Grid.At(x, y - 1) : '#';
+                    if (y + 1 < Grid.H && !IsSolidish(up) && !char.IsDigit(up)) floors.Add(new Vector2Int(x, y));
+                    if (y > 0 && !IsSolidish(down) && !char.IsDigit(down)) ceilings.Add(new Vector2Int(x, y));
+                }
+        }
+
+        // The lowest walkable surface of a column (where things behind the room stand), or 0.
+        float GroundAt(float fx)
+        {
+            int x = Mathf.Clamp(Mathf.FloorToInt(fx), 0, Grid.W - 1);
+            for (int y = 0; y < Grid.H - 1; y++) if (IsRock(Grid.At(x, y)) && !IsRock(Grid.At(x, y + 1))) return y + 1f;
+            return 0f;
+        }
+
+        // ------------------------------------------------------------------ far and mid
+        void BuildBackdrop()
+        {
+            FindSurfaces();
+            int W = Grid.W + 40, H = Grid.H + 24;
+            var v = new List<Vector3>(); var t = new List<int>();
+            float x0 = -20f, y0 = -12f;
+            for (int j = 0; j <= H; j += 2)
+                for (int i = 0; i <= W; i += 2)
+                {
+                    float x = x0 + i, y = y0 + j;
+                    v.Add(new Vector3(x, y, 16f + ProcMesh.Noise3(new Vector3(x * 0.15f, y * 0.15f, seed), seed) * 3f));
+                }
+            int cols = W / 2 + 1, rows = H / 2 + 1;
+            for (int j = 0; j < rows - 1; j++)
+                for (int i = 0; i < cols - 1; i++)
+                {
+                    int a0 = j * cols + i, b0 = a0 + 1, c0 = a0 + cols, d0 = c0 + 1;
+                    t.AddRange(new[] { a0, c0, b0, b0, c0, d0 });
+                }
+            Put("FarWall", ProcMesh.Flat(v, t, "Far_" + Def.id), kit.rockBack, default, false);
+
+            // far.opening: a soft glow deep behind, slightly above the middle.
+            if (Slot("far.opening").density > 0f)
+            {
+                float gw = Mathf.Max(12f, Grid.W * 0.4f), gh = Mathf.Max(9f, Grid.H * 0.55f);
+                Put("Opening", Quad(gw, gh), kit.opening, new Vector3(Grid.W * (0.35f + 0.3f * H01(1, 2, 3)), Grid.H * 0.55f, 14f), false);
+            }
+
+            // far.trees: silhouettes in the haze.
+            var ft = Slot("far.trees");
+            int n = Mathf.RoundToInt(ft.density * Mathf.Max(3, Grid.W / 7));
+            for (int k = 0; k < n; k++)
+            {
+                float x = Grid.W * (k + 0.5f) / n + ProcMesh.Hash(k, 1, 9, seed) * 2.5f;
+                PutModelMapped(Pick(ft, k), new Vector3(x, -1.5f, 9f + 4f * H01(k, 2, 9)), Size(ft, H01(k, 3, 9)), k * 61f, MapFor(ft));
+            }
+
+            // mid.trees: closer, with real colour, standing on the lowest ground of their column.
+            var mt = Slot("mid.trees");
+            n = Mathf.RoundToInt(mt.density * Mathf.Max(2, Grid.W / 11));
+            for (int k = 0; k < n; k++)
+            {
+                float x = Grid.W * (k + 0.3f + 0.4f * H01(k, 1, 11)) / Mathf.Max(1, n);
+                PutModelMapped(Pick(mt, k + 3), new Vector3(x, GroundAt(x) - 0.4f, 4.2f + 2.5f * H01(k, 2, 11)), Size(mt, H01(k, 3, 11)), k * 83f, MapFor(mt));
+            }
+
+            // mid.boulders: big mossy rocks behind the play plane.
+            var mb = Slot("mid.boulders");
+            n = Mathf.RoundToInt(mb.density * Mathf.Max(2, Grid.W / 9));
+            for (int k = 0; k < n; k++)
+            {
+                float x = Grid.W * (k + H01(k, 1, 12)) / Mathf.Max(1, n);
+                PutModelMapped(Pick(mb, k), new Vector3(x, GroundAt(x) - 1.6f, 5.5f + 2.5f * H01(k, 2, 12)), Size(mb, H01(k, 3, 12)), k * 47f, MapFor(mb));
+            }
+
+            // mid.falls: thin threads of water from cracks in the ceiling, down behind the room.
+            var mf = Slot("mid.falls");
+            n = Mathf.RoundToInt(mf.density * Mathf.Max(1, Grid.W / 20) * (H01(4, 4, 13) > 0.3f ? 1 : 0));
+            for (int k = 0; k < n; k++)
+            {
+                float x = Grid.W * (k + 0.25f + 0.5f * H01(k, 1, 13)) / Mathf.Max(1, n);
+                float top = Grid.H + 1f, bottom = GroundAt(x);
+                var m = new Mesh { name = "Fall" };
+                float w = 0.35f + 0.3f * H01(k, 2, 13), len = top - bottom;
+                m.vertices = new[] { new Vector3(-w / 2, 0, 0), new Vector3(w / 2, 0, 0), new Vector3(-w / 2, -len, 0), new Vector3(w / 2, -len, 0) };
+                m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0.9f), new Vector2(1, 0.9f) };
+                m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
+                m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(w, len, 1));
+                Put("Fall", m, kit.waterfall, new Vector3(x, top, 5.5f + 2f * H01(k, 3, 13)), false);
+            }
+        }
+
+        static Mesh Quad(float w, float h)
+        {
+            var m = new Mesh { name = "Quad" };
+            m.vertices = new[] { new Vector3(-w / 2, -h / 2, 0), new Vector3(w / 2, -h / 2, 0), new Vector3(-w / 2, h / 2, 0), new Vector3(w / 2, h / 2, 0) };
+            m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+            m.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+            return m;
+        }
+
+        // ------------------------------------------------------------------ ceiling
+        void BuildCeiling()
+        {
+            var st = Slot("ceil.stalactites");
+            var gr = Slot("ceil.grass");
+            var li = Slot("ceil.lianas");
+            foreach (var c in ceilings)
+            {
+                int x = c.x, y = c.y;
+                if (y < 2) continue;
+                float r = H01(x, y, 33);
+                // stalactites: spikes with a mossy root
+                if (H01(x, y, 34) < 0.22f * st.density)
+                {
+                    float len = Size(st, H01(x, y, 35));
+                    var go = Put("Stalactite", ProcMesh.Spike(seed + x * 31 + y, len, 0.18f + 0.1f * len), M(st.material),
+                        new Vector3(x + 0.5f, y + 0.1f, ProcMesh.Hash(x, y, 36, seed) * 1.3f), true);
+                    go.transform.localRotation = Quaternion.Euler(180f, x * 40f, 0f);
+                }
+                // hanging grass
+                if (r < 0.45f * gr.density)
+                {
+                    var g = PutModelMapped(Pick(gr, x + y), new Vector3(x + 0.5f, y + 0.05f, r < 0.2f ? -1.45f : 1.3f), Size(gr, r / 0.45f), x * 23f, MapFor(gr));
+                    if (g != null) g.transform.localRotation = Quaternion.Euler(180f, x * 23f, 0f);
+                }
+                // lianas: long strands with leaves, mostly behind the play plane
+                if (H01(x, y, 37) < 0.07f * li.density)
+                {
+                    float len = Mathf.Min(Size(li, H01(x, y, 38)), y - GroundBelow(x, y) - 2.5f);
+                    if (len > 1f) Liana(new Vector3(x + 0.5f, y + 0.1f, H01(x, y, 39) < 0.7f ? 1.25f : -1.5f), len, li, x * 13 + y);
+                }
+            }
+            // ceil.roots: a few huge roots coming out of the ceiling.
+            var ro = Slot("ceil.roots");
+            int n = Mathf.RoundToInt(ro.density * Mathf.Max(1, Grid.W / 22));
+            for (int k = 0; k < n && ceilings.Count > 0; k++)
+            {
+                var c = ceilings[(int)(H01(k, 1, 40) * ceilings.Count) % ceilings.Count];
+                if (c.y < Grid.H * 0.5f) continue;
+                var g = PutModelMapped(Pick(ro, k), new Vector3(c.x + 0.5f, c.y + 1.2f, 2.4f + 1.5f * H01(k, 2, 40)), Size(ro, H01(k, 3, 40)), k * 71f, MapFor(ro));
+                if (g != null) g.transform.localRotation = Quaternion.Euler(180f, k * 71f, 0f);
+            }
+        }
+
+        float GroundBelow(int x, int y)
+        {
+            for (int yy = y - 1; yy >= 0; yy--) if (IsRock(Grid.At(x, yy))) return yy + 1f;
+            return 0f;
+        }
+
+        void Liana(Vector3 top, float len, BiomeSlot s, int i)
+        {
+            var go = Put("Liana", ProcMesh.Spike(seed + i, len, 0.07f), M(s.material), top, false);
+            go.transform.localRotation = Quaternion.Euler(180f, i * 40f, 0f);
+            int k = 0;
+            for (float d = 0.3f; d < len - 0.2f; d += 0.5f + 0.3f * H01(i, k, 41), k++)
+            {
+                float side = k % 2 == 0 ? 1f : -1f;
+                var leaf = PutModelMapped(Pick(s, k), top + new Vector3(side * 0.08f, -d, side * 0.1f), 0.3f + 0.15f * H01(i, k, 42), 0f, _ => M(s.leaves));
+                if (leaf != null) leaf.transform.localRotation = Quaternion.Euler(0f, i * 70f + k * 50f, side * 60f);
+            }
+        }
+
+        // ------------------------------------------------------------------ play edge and near
+        void BuildForeground()
+        {
+            var pl = Slot("play.plants"); var bk = Slot("play.back"); var ac = Slot("play.accents"); var gl = Slot("play.glow"); var stn = Slot("play.stones");
+            foreach (var f in floors)
+            {
+                int x = f.x, y = f.y;
+                char above = Grid.At(x, y + 1);
+                if (above == 'S' || above == 'A') continue;
+                var top = new Vector3(x + 0.5f, y + 1f, 0f);
+                float r = H01(x, y, 21);
+                // Each cell rolls once; each slot owns a band of the roll scaled by its density.
+                float a = 0.30f * pl.density, b = a + 0.20f * bk.density, c = b + 0.06f * ac.density, d = c + 0.035f * gl.density, e = d + 0.025f * stn.density;
+                if (r < a)
+                    PutModelMapped(Pick(pl, x + y), top + new Vector3(0, -0.05f, -1.5f - 0.4f * H01(x, y, 22)), Size(pl, H01(x, y, 23)), x * 53f, MapFor(pl));
+                else if (r < b)
+                    PutModelMapped(Pick(bk, x * 7 + y), top + new Vector3(0, -0.05f, 1.2f + 0.3f * H01(x, y, 22)), Size(bk, H01(x, y, 23)), x * 41f, MapFor(bk));
+                else if (r < c)
+                    PutModelMapped(Pick(ac, x), top + new Vector3(0, -0.05f, 1.0f), Size(ac, H01(x, y, 23)), x * 13f, MapFor(ac));
+                else if (r < d)
+                    for (int m = 0; m < 3; m++)
+                        PutModelMapped(Pick(gl, x + m), top + new Vector3(m * 0.35f - 0.35f, -0.05f, m % 2 == 0 ? -1.3f : 1.3f), Size(gl, m / 2f), x * 29f + m * 90f, MapFor(gl));
+                else if (r < e)
+                    PutModelMapped(Pick(stn, x), top + new Vector3(0, -0.15f, -1.3f), Size(stn, H01(x, y, 23)), x * 17f, MapFor(stn));
+            }
+
+            // near: dark shapes well in front, below the floor line so they never hide the giant.
+            var nb = Slot("near.big"); var np = Slot("near.plants"); var ns = Slot("near.stones");
+            void Near(BiomeSlot s, int count, int salt, float zMin, float zMax)
+            {
+                for (int k = 0; k < count; k++)
+                {
+                    float x = Grid.W * (k + 0.2f + 0.6f * H01(k, 4, salt)) / Mathf.Max(1, count);
+                    float ground = GroundAt(x), h = Size(s, H01(k, 7, salt));
+                    // only the top of it rises above the floor line, so it never hides the giant
+                    PutModelMapped(Pick(s, k), new Vector3(x, ground - h * (0.7f + 0.15f * H01(k, 5, salt)), -Mathf.Lerp(zMin, zMax, H01(k, 6, salt))),
+                        h, k * 47f + salt, MapFor(s));
+                }
+            }
+            Near(np, Mathf.RoundToInt(np.density * Mathf.Max(3, Grid.W / 9)), 50, 5f, 6.5f);
+            Near(nb, Mathf.RoundToInt(nb.density * Mathf.Max(1, Grid.W / 16)), 51, 4f, 5.5f);
+            Near(ns, Mathf.RoundToInt(ns.density * Mathf.Max(1, Grid.W / 14)), 52, 4.5f, 6f);
+        }
+
+        /// <summary>Places a third-party model (cached parse) standing on <paramref name="local"/>, scaled to
+        /// <paramref name="height"/>; <paramref name="map"/> chooses a material per source material name.</summary>
+        GameObject PutModelMapped(string name, Vector3 local, float height, float yaw, System.Func<string, Material> map)
+        {
+            if (string.IsNullOrEmpty(name) || !kit.models.TryGetValue(name, out TextAsset asset)) return null;
+            if (!kit.parsed.TryGetValue(name, out var parts)) { parts = ObjLoader.Load(asset.text, name); kit.parsed[name] = parts; }
+            var root = new GameObject(name);
+            root.transform.SetParent(transform, false);
+            Bounds b = parts[0].Mesh.bounds;
+            foreach (var p in parts) b.Encapsulate(p.Mesh.bounds);
+            foreach (var p in parts)
+            {
+                var go = new GameObject(p.Name);
+                go.transform.SetParent(root.transform, false);
+                go.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
+                go.AddComponent<MeshFilter>().sharedMesh = p.Mesh;
+                var mats = new Material[p.Materials.Count];
+                for (int k = 0; k < mats.Length; k++) mats[k] = map(p.Materials[k]);
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterials = mats;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            root.transform.localPosition = local;
+            root.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            root.transform.localScale = Vector3.one * (height / Mathf.Max(0.01f, b.size.y));
+            return root;
+        }
+
+        // ------------------------------------------------------------------ air
+        void BuildAir()
+        {
+            // air.fireflies (more where there is light)
+            int n = Mathf.RoundToInt(Slot("air.fireflies").density * (Def.light ? 120 : 70));
+            if (n > 0) Put("Fireflies", MoteMesh(n, 0, 1f, Grid.H - 2f), kit.mote, default, false);
+
+            // air.leaves: leaves (and spores) falling slowly in front and behind
+            n = Mathf.RoundToInt(Slot("air.leaves").density * Grid.W * 0.9f);
+            if (n > 0 && kit.leafFall != null) Put("Leaves", MoteMesh(n, 17, Grid.H * 0.5f, Grid.H * 0.5f), kit.leafFall, default, false);
+
+            // air.fog: wide soft banks drifting along the floor
+            int fogN = Mathf.RoundToInt(Slot("air.fog").density * 7);
+            var fogHolder = new GameObject("Fog").AddComponent<FogDrift>();
+            fogHolder.transform.SetParent(transform, false);
+            for (int k = 0; k < fogN; k++)
+            {
+                float w = 8f + 6f * H01(k, 1, 3), h = 2.2f + 1.5f * H01(k, 2, 3);
+                var go = Put("FogBank", Quad(w, h), kit.fog, new Vector3(H01(k, 3, 3) * Grid.W, 1.2f + H01(k, 4, 3) * 3f, k % 2 == 0 ? 2.4f : -1.2f), false);
+                go.transform.SetParent(fogHolder.transform, true);
+            }
+            fogHolder.Init(Grid.W);
+
+            // air.drips: ceiling cells over a long fall
+            var drips = new GameObject("Drips").AddComponent<Drips>();
+            drips.transform.SetParent(transform, false);
+            var sources = new List<Vector2>();
+            float dd = Slot("air.drips").density;
+            for (int x = 1; x < Grid.W - 1; x++)
+                for (int y = Grid.H - 2; y > 4; y--)
+                    if (IsRock(Grid.At(x, y + 1)) && !IsRock(Grid.At(x, y)) && !IsRock(Grid.At(x, y - 1)) && !IsRock(Grid.At(x, y - 2)))
+                    { if (ProcMesh.Hash(x, y, 5, seed) > 1f - 0.45f * dd) sources.Add(new Vector2(x + 0.5f, y + 0.9f)); break; }
+            drips.Init(sources, kit.drip, seed);
+        }
+
+        // Camera-facing motes: four corners share a centre (uv1.xyz) and a seed (uv1.w) for the light shader.
+        Mesh MoteMesh(int n, int salt, float yMin, float ySpan)
+        {
+            var v = new Vector3[n * 4]; var uv = new Vector2[n * 4]; var c = new List<Vector4>(n * 4); var tri = new int[n * 6];
+            for (int i = 0; i < n; i++)
+            {
+                var p = new Vector4(H01(i, 1, salt) * Grid.W, yMin + H01(i, 2, salt) * ySpan, ProcMesh.Hash(i, 3, salt, seed) * 2.5f, H01(i, 4, salt));
+                for (int k = 0; k < 4; k++) { v[i * 4 + k] = p; c.Add(p); }
+                uv[i * 4] = new Vector2(0, 0); uv[i * 4 + 1] = new Vector2(1, 0); uv[i * 4 + 2] = new Vector2(0, 1); uv[i * 4 + 3] = new Vector2(1, 1);
+                int b = i * 4;
+                tri[i * 6] = b; tri[i * 6 + 1] = b + 1; tri[i * 6 + 2] = b + 2; tri[i * 6 + 3] = b + 1; tri[i * 6 + 4] = b + 3; tri[i * 6 + 5] = b + 2;
+            }
+            var mm = new Mesh { name = "Motes" };
+            mm.vertices = v; mm.uv = uv; mm.SetUVs(1, c); mm.triangles = tri;
+            mm.bounds = new Bounds(new Vector3(Grid.W / 2f, Grid.H / 2f, 0), new Vector3(Grid.W + 10, Grid.H * 2 + 10, 10));
+            return mm;
+        }
+    }
+}

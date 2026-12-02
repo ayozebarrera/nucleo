@@ -9,7 +9,9 @@ Shader "Nucleo/Light"
     {
         [HDR] _Color ("Colour", Color) = (1,0.95,0.7,1)
         _Intensity ("Intensity", Range(0,2)) = 0.35
-        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob)", Float) = 0
+        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob, 3 falling leaves)", Float) = 0
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 1
         _MoteSize ("Mote size (m)", Float) = 0.05
         _Drift ("Mote drift (m)", Float) = 0.6
     }
@@ -20,7 +22,7 @@ Shader "Nucleo/Light"
         {
             Name "Forward"
             Tags { "LightMode"="UniversalForward" }
-            Blend One One
+            Blend [_SrcBlend] [_DstBlend]
             ZWrite Off
             Cull Off
             HLSLPROGRAM
@@ -35,12 +37,30 @@ Shader "Nucleo/Light"
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 center : TEXCOORD1; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 positionWS : TEXCOORD1; float seed : TEXCOORD2; };
+            // Falling leaves: each quad falls through _Drift metres on its own loop, swaying, turning slowly.
+            static const float LeafFallSpeed = 0.35; // m/s at seed 0
+            static const float LeafSway = 0.6;       // m
 
             Varyings vert(Attributes v)
             {
                 Varyings o;
                 float3 p;
-                if (_Mote > 0.5 && _Mote < 1.5)
+                if (_Mote > 2.5)
+                {
+                    float s = v.center.w;
+                    float3 c = TransformObjectToWorld(v.center.xyz);
+                    float speed = LeafFallSpeed * (0.6 + 0.8 * frac(s * 5.3));
+                    float fall = frac(_Time.y * speed / max(_Drift, 0.01) + s);
+                    c.y += _Drift * 0.5 - fall * _Drift;
+                    c.x += sin(_Time.y * (0.8 + frac(s * 3.7)) + s * 20.0) * LeafSway;
+                    float ang = _Time.y * (1.0 + 2.0 * frac(s * 9.1)) + s * 30.0;
+                    float2 q = float2(v.uv.x - 0.5, (v.uv.y - 0.5) * 0.55);
+                    float2 r = float2(q.x * cos(ang) - q.y * sin(ang), q.x * sin(ang) + q.y * cos(ang)) * _MoteSize;
+                    float3 right = UNITY_MATRIX_V[0].xyz, up = UNITY_MATRIX_V[1].xyz;
+                    p = c + right * r.x + up * r.y;
+                    o.seed = s;
+                }
+                else if (_Mote > 0.5 && _Mote < 1.5)
                 {
                     float s = v.center.w;
                     float t = _Time.y * (0.15 + 0.1 * frac(s * 7.1));
@@ -65,6 +85,14 @@ Shader "Nucleo/Light"
             {
                 if (NucleoIsNormalPass()) discard;
                 float a;
+                if (_Mote > 2.5)
+                {
+                    // a leaf: an opaque little ellipse with a darker half (no light, it is painted by the palette)
+                    float2 d = (i.uv - 0.5) * 2.0;
+                    if (dot(d, d) > 1.0) discard;
+                    float shade = i.uv.y > 0.5 ? 1.0 : 0.7;
+                    return float4(_Color.rgb * shade, 1);
+                }
                 if (_Mote > 1.5)
                 {
                     // soft fog bank: wide radial falloff

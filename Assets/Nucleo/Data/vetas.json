@@ -19,7 +19,7 @@
       "desc": "El núcleo late más deprisa: la carga se llena antes.",
       "style": "purificacion",
       "cost": 2,
-      "where": "G4",
+      "where": "G5",
       "effects": [
         { "stat": "chargeTime", "op": "mul", "value": 0.6 }
       ]
@@ -30,7 +30,7 @@
       "desc": "Las luciérnagas se juntan donde la roca esconde algo.",
       "style": "exploracion",
       "cost": 1,
-      "where": "G8",
+      "where": "G9",
       "effects": [
         { "stat": "secretHints", "op": "add", "value": 8 }
       ]

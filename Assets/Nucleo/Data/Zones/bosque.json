@@ -1,6 +1,7 @@
 {
  "zone": "B",
  "name": "Bosque Hundido",
+ "biome": "bosque",
  "rooms": [
   {
    "id": "B1",
