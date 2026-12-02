@@ -66,6 +66,9 @@ namespace Nucleo.Rendering
             nd.renderShadows = false; nd.requiresDepthTexture = false; nd.requiresColorTexture = false;
             var cd = colorCam.GetUniversalAdditionalCameraData();
             cd.requiresDepthTexture = true; cd.requiresColorTexture = true;
+            // The cameras are built in code, so nothing else gives the scene its ear: without a listener Unity plays
+            // no audio at all. It rides on the world camera so spatial sounds pan around what the player sees.
+            if (FindAnyObjectByType<AudioListener>() == null) colorCam.gameObject.AddComponent<AudioListener>();
 
             var sgo = new GameObject("PixelScreenCam");
             sgo.transform.SetParent(transform, false);

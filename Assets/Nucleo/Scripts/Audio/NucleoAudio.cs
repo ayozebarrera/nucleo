@@ -171,6 +171,9 @@ namespace Nucleo.Audio
 
         void Awake() => EnsureSources();
 
+        // One line in Player.log so an unattended (muted) run can still tell whether the game can be heard at all.
+        void Start() => Debug.Log($"[NucleoAudio] clips {clips.Count}, listeners {FindObjectsByType<AudioListener>().Length}, muted {Muted}");
+
         void OnDestroy()
         {
             if (Current == this) Current = null;
