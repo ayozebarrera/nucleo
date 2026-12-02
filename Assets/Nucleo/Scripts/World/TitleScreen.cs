@@ -29,8 +29,8 @@ namespace Nucleo.World
         public bool Open;
 
         readonly SlotInfo[] info = new SlotInfo[Slots];
-        int sel, eraseArmed = -1;
-        GUIStyle titleStyle, nameStyle, body, small;
+        int sel, eraseArmed = -1, clicked = -1;
+        Vector2 lastMouse = new(-1f, -1f);
 
         /// <summary>File of slot <paramref name="i"/> (0-based).</summary>
         public static string SlotPath(int i) => Path.Combine(Application.persistentDataPath, $"nucleo-save-{i + 1}.json");
@@ -85,54 +85,54 @@ namespace Nucleo.World
                 }
                 else eraseArmed = sel;
             }
+            if (clicked >= 0) { sel = clicked; clicked = -1; go = true; }
             if (go) { eraseArmed = -1; return sel; }
             return -1;
         }
 
-        /// <summary>Draws the title.</summary>
+        /// <summary>Draws the title on the game's pixel grid; a click on a slot is returned by the next HandleInput.</summary>
         public void Draw()
         {
-            titleStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 92, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-            nameStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 26 };
-            body ??= new GUIStyle(GUI.skin.label) { fontSize = 19 };
-            small ??= new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.MiddleCenter };
-            float W = Screen.width, H = Screen.height;
-            GUI.color = new Color(0f, 0f, 0f, 0.45f);
-            GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture);
+            PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.45f));
+            PixelUi.Begin();
+            float W = PixelUi.Width, H = PixelUi.Height;
             float t = Mathf.Sin(Time.unscaledTime * 1.3f) * 0.5f + 0.5f;
-            GUI.color = Color.Lerp(NucleoPalette.Hex("d97a3e"), NucleoPalette.Hex("f5b45c"), t);
-            GUI.Label(new Rect(0, H * 0.1f, W, 120), "NÚCLEO", titleStyle);
+            PixelUi.Title(W / 2f, 26, "NÚCLEO", 5, Mathf.Lerp(0.82f, 1f, t));
 
-            float w = Mathf.Min(620f, W * 0.5f), x = (W - w) / 2f, y = H * 0.36f, h = 96f;
+            const int w = 300, h = 40, gap = 8;
+            float x = Mathf.Round((W - w) / 2f), y = 132;
+            var e = Event.current;
+            bool moved = lastMouse.x >= 0f && e.mousePosition != lastMouse;
             for (int i = 0; i < Slots; i++)
             {
                 var si = info[i];
-                var r = new Rect(x, y + i * (h + 16), w, h);
+                var r = new Rect(x, y + i * (h + gap), w, h);
+                if (r.Contains(e.mousePosition))
+                {
+                    if (moved && e.type == EventType.Repaint && sel != i) { sel = i; eraseArmed = -1; }
+                    if (e.type == EventType.MouseDown && e.button == 0) { clicked = i; e.Use(); }
+                }
                 bool on = i == sel;
-                GUI.color = on ? new Color(0.05f, 0.12f, 0.11f, 0.92f) : new Color(0.02f, 0.05f, 0.05f, 0.75f);
-                GUI.DrawTexture(r, Texture2D.whiteTexture);
-                if (on) { GUI.color = NucleoPalette.Hex("f5b45c"); GUI.DrawTexture(new Rect(r.x, r.y, 4, r.height), Texture2D.whiteTexture); }
-                GUI.color = on ? Color.white : new Color(1, 1, 1, 0.7f);
+                PixelUi.DrawFrame(r, on ? PixelUi.Frame.SlabLit : PixelUi.Frame.Slab, 40 + i);
+                if (on) PixelUi.Cursor(r.x - 3, r.center.y);
+                // The slot number, engraved in a little socket on the left.
+                PixelUi.Fill(new Rect(r.x + 6, r.y + 6, 16, h - 12), new Color(0f, 0f, 0f, 0.35f));
+                PixelUi.TextCentered(r.x + 14, r.y + h / 2f - 7, (i + 1).ToString(), on ? PixelUi.Amber : PixelUi.Dim);
+                Color name = on ? PixelUi.AmberLight : PixelUi.Bone;
                 if (si?.State == null)
                 {
-                    GUI.Label(new Rect(r.x + 28, r.y + 30, w, 36), $"{i + 1}    Nueva partida", nameStyle);
+                    PixelUi.Text(r.x + 30, r.y + h / 2f - 7, "Nueva partida", on ? name : PixelUi.Dim);
                     continue;
                 }
                 var s = si.State;
-                GUI.Label(new Rect(r.x + 28, r.y + 14, w, 36), $"{i + 1}    {si.Zone ?? "—"}", nameStyle);
-                GUI.color = NucleoPalette.Hex("f5b45c");
-                GUI.Label(new Rect(r.x + w - 130, r.y + 14, 110, 36), $"{si.Percent} %", new GUIStyle(nameStyle) { alignment = TextAnchor.UpperRight });
-                GUI.color = new Color(1, 1, 1, 0.65f);
-                GUI.Label(new Rect(r.x + 62, r.y + 54, w, 28), $"{Completion.Time(s.playTime)}   ·   fragmentos {s.fragments}/{Completion.Fragments}   ·   vetas {s.ownedVetas?.Count ?? 0}", body);
-                if (eraseArmed == i)
-                {
-                    GUI.color = NucleoPalette.Hex("e86f7c");
-                    GUI.Label(new Rect(r.x, r.y + 54, w - 20, 28), "Borrar: pulsa otra vez", new GUIStyle(body) { alignment = TextAnchor.UpperRight });
-                }
+                PixelUi.Text(r.x + 30, r.y + 6, si.Zone ?? "—", name);
+                PixelUi.TextRight(r.xMax - 10, r.y + 6, $"{si.Percent} %", PixelUi.Amber);
+                if (eraseArmed == i) PixelUi.Text(r.x + 30, r.y + 21, "Borrar: pulsa otra vez", PixelUi.Danger);
+                else PixelUi.Text(r.x + 30, r.y + 21, $"{Completion.Time(s.playTime)} · fragmentos {s.fragments}/{Completion.Fragments} · vetas {s.ownedVetas?.Count ?? 0}", PixelUi.Dim);
             }
-            GUI.color = new Color(1, 1, 1, 0.5f);
-            GUI.Label(new Rect(0, H - 60, W, 30), "W/S elegir   ·   J / Intro empezar   ·   Retroceso dos veces: borrar", small);
-            GUI.color = Color.white;
+            if (e.type == EventType.Repaint) lastMouse = e.mousePosition;
+            PixelUi.TextCentered(W / 2f, H - 22, "W/S elegir · J / Intro empezar · Retroceso dos veces: borrar", PixelUi.Dim);
+            PixelUi.End();
         }
     }
 }

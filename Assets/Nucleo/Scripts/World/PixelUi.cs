@@ -1,0 +1,696 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Nucleo.World
+{
+    /// <summary>
+    /// Pixel-art IMGUI kit shared by the HUD and the menus. Everything is drawn on the game's own 640x360 grid:
+    /// <see cref="Begin"/> scales the GUI matrix by the same integer factor the pixel camera upscales with, so one UI
+    /// pixel is exactly one game pixel. Frames (chiselled stone with amber cracks), icons (stone hearts with an amber
+    /// core, crystals, arrows) and a proportional 5x7 bitmap font with the Spanish letters are generated in code at
+    /// first use (point filtered, no mipmaps); no image files.
+    /// </summary>
+    public static class PixelUi
+    {
+        /// <summary>Height of the game's low-res grid; the UI scale is the screen height over this, rounded.</summary>
+        public const int LowHeight = 360;
+        /// <summary>Line advance of the font at scale 1, in game pixels (7 cap rows, 2 descender rows, 2 for accents).</summary>
+        public const int LineHeight = 11;
+
+        /// <summary>Kinds of stone frame.</summary>
+        public enum Frame
+        {
+            /// <summary>Large panel: thick bevel, groove, corner gems, glowing cracks.</summary>
+            Panel,
+            /// <summary>Button / slot slab, dormant cracks.</summary>
+            Slab,
+            /// <summary>Selected slab: amber groove, lit cracks.</summary>
+            SlabLit,
+            /// <summary>Small HUD plaque, no cracks.</summary>
+            Plaque,
+        }
+
+        // ------------------------------------------------------------------ palette
+        /// <summary>Warm bone white for body text.</summary>
+        public static readonly Color Bone = Hex("ece3cc");
+        /// <summary>Dimmed text.</summary>
+        public static readonly Color Dim = Hex("8f8a78");
+        /// <summary>The amber of the giant's cracks.</summary>
+        public static readonly Color Amber = Hex("f5b45c");
+        /// <summary>Pale amber highlight.</summary>
+        public static readonly Color AmberLight = Hex("f2d27a");
+        /// <summary>Deep amber.</summary>
+        public static readonly Color AmberDeep = Hex("d97a3e");
+        /// <summary>Warning red.</summary>
+        public static readonly Color Danger = Hex("e86f7c");
+        /// <summary>Teal used for "on" states.</summary>
+        public static readonly Color Teal = Hex("4fd0c4");
+        /// <summary>Near-black outline.</summary>
+        public static readonly Color Ink = Hex("0b0e0d");
+
+        static readonly Color Shadow = new(0.03f, 0.04f, 0.04f, 0.85f);
+
+        /// <summary>Parses an "rrggbb" colour.</summary>
+        public static Color Hex(string h)
+        {
+            ColorUtility.TryParseHtmlString("#" + h, out var c);
+            return c;
+        }
+
+        // ------------------------------------------------------------------ grid
+        /// <summary>Integer upscale of the game grid on this screen (same rule as the pixel camera).</summary>
+        public static int Scale => Mathf.Max(1, Mathf.RoundToInt(Screen.height / (float)LowHeight));
+        /// <summary>Screen width in game pixels.</summary>
+        public static float Width => Screen.width / (float)Scale;
+        /// <summary>Screen height in game pixels.</summary>
+        public static float Height => Screen.height / (float)Scale;
+
+        static readonly Stack<Matrix4x4> matrices = new();
+
+        /// <summary>Starts drawing in game pixels (scales the GUI matrix). Pair with <see cref="End"/>.</summary>
+        public static void Begin()
+        {
+            matrices.Push(GUI.matrix);
+            int s = Scale;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
+        }
+
+        /// <summary>Restores the GUI matrix and colour.</summary>
+        public static void End()
+        {
+            GUI.matrix = matrices.Count > 0 ? matrices.Pop() : Matrix4x4.identity;
+            GUI.color = Color.white;
+        }
+
+        /// <summary>Fills a rectangle with a flat colour.</summary>
+        public static void Fill(Rect r, Color c)
+        {
+            GUI.color = c;
+            GUI.DrawTexture(Snap(r), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
+
+        static Rect Snap(Rect r) => new(Mathf.Round(r.x), Mathf.Round(r.y), Mathf.Round(r.width), Mathf.Round(r.height));
+
+        // ------------------------------------------------------------------ frames
+        static readonly Dictionary<long, Texture2D> frames = new();
+
+        /// <summary>Draws a stone frame filling <paramref name="r"/> (game pixels). <paramref name="seed"/> varies the cracks.</summary>
+        public static void DrawFrame(Rect r, Frame style, int seed = 0, float alpha = 1f)
+        {
+            r = Snap(r);
+            int w = Mathf.Max(8, (int)r.width), h = Mathf.Max(8, (int)r.height);
+            long key = ((long)w << 40) | ((long)h << 24) | ((long)(int)style << 16) | (uint)(seed & 0xffff);
+            if (!frames.TryGetValue(key, out var tex) || tex == null) frames[key] = tex = MakeFrame(w, h, style, seed);
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.DrawTexture(new Rect(r.x, r.y, w, h), tex);
+            GUI.color = Color.white;
+        }
+
+        static uint Hash(int x, int y, int s)
+        {
+            unchecked
+            {
+                uint h = (uint)(x * 374761393 + y * 668265263 + s * 1442695041);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                return h ^ (h >> 16);
+            }
+        }
+
+        static float Rand(int x, int y, int s) => (Hash(x, y, s) & 0xffff) / 65535f;
+
+        static Texture2D NewTex(int w, int h)
+        {
+            return new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+        }
+
+        // Pixels are authored top-down; textures are bottom-up.
+        static void Put(Color32[] px, int w, int h, int x, int y, Color c)
+        {
+            if (x < 0 || y < 0 || x >= w || y >= h) return;
+            px[(h - 1 - y) * w + x] = c;
+        }
+
+        static Color Get(Color32[] px, int w, int h, int x, int y) => px[(h - 1 - y) * w + x];
+
+        static Texture2D MakeFrame(int w, int h, Frame style, int seed)
+        {
+            bool panel = style == Frame.Panel, lit = style == Frame.SlabLit;
+            int chamfer = panel ? 3 : 2;
+            int bevel = panel ? 2 : 1;          // stone band width inside the outline
+            int groove = panel || lit ? 1 : 0;   // dark (or amber) line between bevel and fill
+            int inner = 1 + bevel + groove;      // first fill row
+
+            Color light = Hex("9a9480"), mid = Hex("6e6a5a"), dark = Hex("45423a"), darker = Hex("2f2d28");
+            Color fillA = Hex("16201d"), fillB = Hex("1a2622"), fillC = Hex("121a17"), speck = Hex("24332d");
+            if (lit) { fillA = Hex("1d2a25"); fillB = Hex("213029"); fillC = Hex("18231f"); }
+            Color grooveC = lit ? AmberDeep : Hex("0d1210");
+
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int dl = x, dr = w - 1 - x, dt = y, db = h - 1 - y;
+                int dx = Mathf.Min(dl, dr), dy = Mathf.Min(dt, db);
+                if (dx + dy < chamfer) { Put(px, w, h, x, y, Color.clear); continue; }
+                int d = Mathf.Min(dx, Mathf.Min(dy, dx + dy - chamfer));
+                Color c;
+                if (d == 0) c = Ink;
+                else if (d <= bevel)
+                {
+                    // Lit from the top-left: top and left faces light, bottom and right in shadow, mixed corners mid.
+                    int m = Mathf.Min(Mathf.Min(dl, dr), Mathf.Min(dt, db));
+                    int tone; // 1 light, 0 mid, -1 dark
+                    if (d == dx + dy - chamfer && d < Mathf.Min(dx, dy))
+                        tone = dt <= db && dl <= dr ? 1 : db < dt && dr < dl ? -1 : 0;
+                    else if ((dt == m && dr == m) || (db == m && dl == m)) tone = 0;
+                    else tone = dt == m || dl == m ? 1 : -1;
+                    bool topLeft = tone > 0;
+                    c = tone > 0 ? (d == 1 ? light : mid) : tone < 0 ? (d == 1 ? darker : dark) : mid;
+                    float n = Rand(x, y, seed + 7);
+                    if (n < 0.12f) c = Color.Lerp(c, darker, 0.45f);        // pits in the stone
+                    else if (n > 0.93f) c = Color.Lerp(c, light, 0.35f);    // grains
+                    if (lit && topLeft) c = Color.Lerp(c, AmberLight, 0.18f);
+                }
+                else if (d <= bevel + groove) c = grooveC;
+                else
+                {
+                    float n = Rand(x / 2, y, seed + 11);
+                    c = n < 0.33f ? fillA : n < 0.66f ? fillB : fillC;
+                    if (Rand(x, y, seed + 13) > 0.985f) c = speck;
+                    if (d == inner) c = Color.Lerp(c, Ink, 0.45f); // inner shadow under the bevel
+                }
+                Put(px, w, h, x, y, c);
+            }
+
+            // Amber cracks: short random walks that start in the bevel and bite into the fill.
+            if (style != Frame.Plaque)
+            {
+                Color core = panel || lit ? Amber : Hex("7a4a2a"), edge = panel || lit ? AmberDeep : Hex("4a3020");
+                int cracks = panel ? 2 + (w + h) / 140 : 1 + (w > 120 ? 1 : 0);
+                for (int k = 0; k < cracks; k++)
+                {
+                    uint hsh = Hash(k, w * 31 + h, seed + 101);
+                    int side = (int)(hsh % 4);
+                    int along = (int)((hsh >> 4) % 1000);
+                    int x, y, sx, sy;
+                    float t = 0.15f + along / 1000f * 0.7f;
+                    switch (side)
+                    {
+                        case 0: x = (int)(w * t); y = 1; sx = 0; sy = 1; break;
+                        case 1: x = (int)(w * t); y = h - 2; sx = 0; sy = -1; break;
+                        case 2: x = 1; y = (int)(h * t); sx = 1; sy = 0; break;
+                        default: x = w - 2; y = (int)(h * t); sx = -1; sy = 0; break;
+                    }
+                    int len = inner + 2 + (int)((hsh >> 14) % (uint)(panel ? 7 : 4));
+                    for (int s = 0; s < len; s++)
+                    {
+                        if (x < 1 || y < 1 || x > w - 2 || y > h - 2) break;
+                        Put(px, w, h, x, y, s == len - 1 ? edge : core);
+                        // Glow: darken-warm the fill around the crack.
+                        if (s >= inner - 1)
+                        {
+                            foreach (var (ox, oy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                            {
+                                int nx = x + ox, ny = y + oy;
+                                if (nx < inner || ny < inner || nx > w - 1 - inner || ny > h - 1 - inner) continue;
+                                var cur = Get(px, w, h, nx, ny);
+                                if (cur == (Color)(Color32)core) continue;
+                                Put(px, w, h, nx, ny, Color.Lerp(cur, edge, 0.35f));
+                            }
+                        }
+                        uint step = Hash(s, k, seed + 202 + w);
+                        int wob = (int)(step % 3) - 1; // -1, 0, 1 sideways
+                        if (sx == 0) x += wob; else y += wob;
+                        x += sx; y += sy;
+                    }
+                }
+            }
+
+            // Corner gems on big panels: small amber crystals set in the bevel.
+            if (panel)
+            {
+                foreach (var (cx, cy) in new[] { (3, 3), (w - 4, 3), (3, h - 4), (w - 4, h - 4) })
+                {
+                    Put(px, w, h, cx, cy - 1, AmberDeep); Put(px, w, h, cx - 1, cy, AmberDeep);
+                    Put(px, w, h, cx + 1, cy, AmberDeep); Put(px, w, h, cx, cy + 1, Hex("8a4a26"));
+                    Put(px, w, h, cx, cy, AmberLight);
+                }
+            }
+
+            var tex = NewTex(w, h);
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
+        }
+
+        // ------------------------------------------------------------------ sprites
+        // Legend: o outline, s stone light, t stone, d stone dark, h pale amber, a amber, r deep amber, k empty core,
+        // c crack in an empty core, w glint, m magenta.
+        static readonly string[] HeartRows =
+        {
+            "..ooo...ooo..",
+            ".ossso.ottdo.",
+            "oshhasotaardo",
+            "oshwaaaaarrdo",
+            "osaaaaaaarrdo",
+            ".otaaaaarrdo.",
+            "..otaaarrdo..",
+            "...otarrdo...",
+            "....otrdo....",
+            ".....odo.....",
+            "......o......",
+        };
+
+        static readonly string[] CrystalRows =
+        {
+            "...o...",
+            "..owo..",
+            ".ohaao.",
+            "ohaaaro",
+            ".oarro.",
+            "..oro..",
+            "...o...",
+        };
+
+        static readonly string[] ArrowDownRows =
+        {
+            "ooooooo",
+            "ohaaaro",
+            ".oaaro.",
+            "..oro..",
+            "...o...",
+        };
+
+        // The crack across an empty heart's core.
+        static readonly HashSet<(int, int)> EmptyCrack = new() { (8, 2), (7, 3), (6, 4), (6, 5), (5, 6), (6, 7) };
+
+        static Texture2D heartFull, heartEmpty, crystal, crystalDim, arrowDown;
+
+        static Texture2D Sprite(string[] rows, bool empty = false, bool dim = false)
+        {
+            int h = rows.Length, w = rows[0].Length;
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                char ch = rows[y][x];
+                if (empty && "hawr".IndexOf(ch) >= 0)
+                    ch = EmptyCrack.Contains((x, y)) ? 'c' : 'k';
+                Color c = ch switch
+                {
+                    'o' => Ink,
+                    's' => Hex("a39d88"),
+                    't' => Hex("6e6a5a"),
+                    'd' => Hex("3d3a33"),
+                    'h' => AmberLight,
+                    'a' => Amber,
+                    'r' => AmberDeep,
+                    'w' => Hex("fffbe3"),
+                    'k' => Hex("241c18"),
+                    'c' => Hex("4a3020"),
+                    _ => Color.clear,
+                };
+                if (dim && c.a > 0f && ch != 'o') c = Color.Lerp(c, Hex("3d3a33"), 0.6f);
+                Put(px, w, h, x, y, c);
+            }
+            var tex = NewTex(w, h);
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
+        }
+
+        static void DrawSprite(Texture2D t, float x, float y, float alpha = 1f)
+        {
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.DrawTexture(new Rect(Mathf.Round(x), Mathf.Round(y), t.width, t.height), t);
+            GUI.color = Color.white;
+        }
+
+        /// <summary>Size of a heart in game pixels.</summary>
+        public static Vector2Int HeartSize => new(HeartRows[0].Length, HeartRows.Length);
+        /// <summary>Size of a crystal in game pixels.</summary>
+        public const int CrystalSize = 7;
+
+        /// <summary>A stone heart, amber-cored when <paramref name="full"/>, dark and cracked when empty.</summary>
+        public static void Heart(float x, float y, bool full)
+        {
+            heartFull ??= Sprite(HeartRows);
+            heartEmpty ??= Sprite(HeartRows, empty: true);
+            DrawSprite(full ? heartFull : heartEmpty, x, y);
+        }
+
+        /// <summary>A 7x7 amber crystal (cursor, prompts, fragments). <paramref name="dim"/> greys it.</summary>
+        public static void Crystal(float x, float y, bool dim = false, float alpha = 1f)
+        {
+            crystal ??= Sprite(CrystalRows);
+            crystalDim ??= Sprite(CrystalRows, dim: true);
+            DrawSprite(dim ? crystalDim : crystal, x, y, alpha);
+        }
+
+        /// <summary>The selection cursor: a crystal that bobs sideways, its right tip at <paramref name="x"/>.</summary>
+        public static void Cursor(float x, float centerY)
+        {
+            float bob = Mathf.Round(Mathf.Sin(Time.unscaledTime * 6f) * 0.9f);
+            Crystal(x - CrystalSize + bob, Mathf.Round(centerY - CrystalSize / 2f));
+        }
+
+        /// <summary>A small down arrow (the dialogue's "continue").</summary>
+        public static void ArrowDown(float x, float y)
+        {
+            arrowDown ??= Sprite(ArrowDownRows);
+            DrawSprite(arrowDown, x, y);
+        }
+
+        // ------------------------------------------------------------------ font
+        sealed class Glyph { public int W; public bool[,] Px; public Rect Uv; }
+
+        static Dictionary<char, Glyph> glyphs;
+        static Texture2D atlas;
+
+        // Rows 0..6 are the cap height (row 6 is the baseline row), 7..8 the descender. Rows are separated by '/'.
+        static readonly (char c, string rows)[] Source =
+        {
+            ('A', ".###./#...#/#...#/#####/#...#/#...#/#...#"),
+            ('B', "####./#...#/#...#/####./#...#/#...#/####."),
+            ('C', ".###./#...#/#..../#..../#..../#...#/.###."),
+            ('D', "####./#...#/#...#/#...#/#...#/#...#/####."),
+            ('E', "#####/#..../#..../####./#..../#..../#####"),
+            ('F', "#####/#..../#..../####./#..../#..../#...."),
+            ('G', ".###./#...#/#..../#.###/#...#/#...#/.####"),
+            ('H', "#...#/#...#/#...#/#####/#...#/#...#/#...#"),
+            ('I', "###/.#./.#./.#./.#./.#./###"),
+            ('J', "..##/...#/...#/...#/#..#/#..#/.##."),
+            ('K', "#...#/#..#./#.#../##.../#.#../#..#./#...#"),
+            ('L', "#..../#..../#..../#..../#..../#..../#####"),
+            ('M', "#...#/##.##/#.#.#/#.#.#/#...#/#...#/#...#"),
+            ('N', "#...#/##..#/##..#/#.#.#/#..##/#..##/#...#"),
+            ('O', ".###./#...#/#...#/#...#/#...#/#...#/.###."),
+            ('P', "####./#...#/#...#/####./#..../#..../#...."),
+            ('Q', ".###./#...#/#...#/#...#/#.#.#/#..#./.##.#"),
+            ('R', "####./#...#/#...#/####./#.#../#..#./#...#"),
+            ('S', ".####/#..../#..../.###./....#/....#/####."),
+            ('T', "#####/..#../..#../..#../..#../..#../..#.."),
+            ('U', "#...#/#...#/#...#/#...#/#...#/#...#/.###."),
+            ('V', "#...#/#...#/#...#/#...#/#...#/.#.#./..#.."),
+            ('W', "#...#/#...#/#...#/#.#.#/#.#.#/##.##/#...#"),
+            ('X', "#...#/#...#/.#.#./..#../.#.#./#...#/#...#"),
+            ('Y', "#...#/#...#/.#.#./..#../..#../..#../..#.."),
+            ('Z', "#####/....#/...#./..#../.#.../#..../#####"),
+            ('a', "..../..../.##./...#/.###/#..#/.###"),
+            ('b', "#.../#.../###./#..#/#..#/#..#/###."),
+            ('c', "..../..../.###/#.../#.../#.../.###"),
+            ('d', "...#/...#/.###/#..#/#..#/#..#/.###"),
+            ('e', "..../..../.##./#..#/####/#.../.###"),
+            ('f', ".##/#../###/#../#../#../#.."),
+            ('g', "..../..../.###/#..#/#..#/#..#/.###/...#/.##."),
+            ('h', "#.../#.../###./#..#/#..#/#..#/#..#"),
+            ('i', "#/./#/#/#/#/#"),
+            ('j', "..#/.../..#/..#/..#/..#/..#/..#/##."),
+            ('k', "#.../#.../#..#/#.#./##../#.#./#..#"),
+            ('l', "#./#./#./#./#./#./.#"),
+            ('m', "...../...../##.#./#.#.#/#.#.#/#.#.#/#.#.#"),
+            ('n', "..../..../###./#..#/#..#/#..#/#..#"),
+            ('o', "..../..../.##./#..#/#..#/#..#/.##."),
+            ('p', "..../..../###./#..#/#..#/#..#/###./#.../#..."),
+            ('q', "..../..../.###/#..#/#..#/#..#/.###/...#/...#"),
+            ('r', "..../..../#.##/##../#.../#.../#..."),
+            ('s', "..../..../.###/#.../.##./...#/###."),
+            ('t', ".#./.#./###/.#./.#./.#./..#"),
+            ('u', "..../..../#..#/#..#/#..#/#..#/.###"),
+            ('v', "...../...../#...#/#...#/#...#/.#.#./..#.."),
+            ('w', "...../...../#...#/#...#/#.#.#/#.#.#/.#.#."),
+            ('x', "..../..../#..#/#..#/.##./#..#/#..#"),
+            ('y', "..../..../#..#/#..#/#..#/#..#/.###/...#/.##."),
+            ('z', "..../..../####/...#/.##./#.../####"),
+            ('0', ".###./#...#/#..##/#.#.#/##..#/#...#/.###."),
+            ('1', ".#./##./.#./.#./.#./.#./###"),
+            ('2', ".###./#...#/....#/...#./..#../.#.../#####"),
+            ('3', "####./....#/....#/.###./....#/....#/####."),
+            ('4', "...#./..##./.#.#./#..#./#####/...#./...#."),
+            ('5', "#####/#..../####./....#/....#/#...#/.###."),
+            ('6', ".###./#..../#..../####./#...#/#...#/.###."),
+            ('7', "#####/....#/...#./..#../.#.../.#.../.#..."),
+            ('8', ".###./#...#/#...#/.###./#...#/#...#/.###."),
+            ('9', ".###./#...#/#...#/.####/....#/....#/.###."),
+            (' ', ".../.../.../.../.../.../..."),
+            ('.', "././././././#"),
+            (',', "../../../../../../.#/#."),
+            (':', "./././#/././#"),
+            (';', "../../../.#/../../.#/#."),
+            ('!', "#/#/#/#/#/./#"),
+            ('¡', "./././#/./#/#/#/#"),
+            ('?', ".###./#...#/....#/...#./..#../...../..#.."),
+            ('¿', "...../...../..#../...../..#../.#.../#..../#...#/.###."),
+            ('-', ".../.../.../###/.../.../..."),
+            ('–', "..../..../..../####/..../..../...."),
+            ('—', "....../....../....../######/....../....../......"),
+            ('_', "...../...../...../...../...../...../#####"),
+            ('·', "./././#/././."),
+            ('…', "...../...../...../...../...../...../#.#.#"),
+            ('(', ".#/#./#./#./#./#./.#"),
+            (')', "#./.#/.#/.#/.#/.#/#."),
+            ('/', "....#/...#./...#./..#../.#.../.#.../#...."),
+            ('\'', "#/#/././././."),
+            ('"', "#.#/#.#/.../.../.../.../..."),
+            ('%', "##..#/##..#/...#./..#../.#.../#..##/#..##"),
+            ('+', ".../.../.#./###/.#./.../..."),
+            ('=', ".../.../###/.../###/.../..."),
+            ('›', ".../#../.#./..#/.#./#../..."),
+            ('<', "..../...#/..#./.#../..#./...#/...."),
+            ('>', "..../#.../.#../..#./.#../#.../...."),
+            ('→', "...../..#../...#./#####/...#./..#../....."),
+            ('×', ".../.../#.#/.#./#.#/.../..."),
+            ('*', ".../#.#/.#./#.#/.../.../..."),
+        };
+
+        static void BuildFont()
+        {
+            glyphs = new Dictionary<char, Glyph>();
+            foreach (var (c, rows) in Source) glyphs[c] = Parse(rows);
+            // Accented letters: the base glyph plus a mark in the rows above it.
+            Accent('á', 'a', Acute); Accent('é', 'e', Acute); Accent('ó', 'o', Acute); Accent('ú', 'u', Acute);
+            Accent('Á', 'A', Acute); Accent('É', 'E', Acute); Accent('Í', 'I', Acute); Accent('Ó', 'O', Acute); Accent('Ú', 'U', Acute);
+            Accent('ñ', 'n', Tilde); Accent('Ñ', 'N', Tilde); Accent('ü', 'u', Dots); Accent('ö', 'o', Dots); Accent('Ü', 'U', Dots);
+            glyphs['í'] = Shift(Parse(".#/#./../#./#./#./#./#."), -1); // í: the dot becomes the accent
+
+            // Atlas: one row, a column of padding between glyphs.
+            int aw = 1;
+            foreach (var g in glyphs.Values) aw += g.W + 1;
+            int ah = LineHeight + 2;
+            atlas = NewTex(aw, ah);
+            var px = new Color32[aw * ah];
+            int ax = 1;
+            foreach (var g in glyphs.Values)
+            {
+                for (int y = 0; y < LineHeight; y++)
+                for (int x = 0; x < g.W; x++)
+                    if (g.Px[x, y]) Put(px, aw, ah, ax + x, y + 1, Color.white);
+                // UVs are bottom-up.
+                g.Uv = new Rect(ax / (float)aw, (ah - 1 - LineHeight) / (float)ah, g.W / (float)aw, LineHeight / (float)ah);
+                ax += g.W + 1;
+            }
+            atlas.SetPixels32(px);
+            atlas.Apply(false, true);
+        }
+
+        // Cell rows: 0..1 room for accents on capitals, 2..8 cap height, 9..10 descender.
+        const int Top = 2;
+
+        static Glyph Parse(string rows)
+        {
+            string[] r = rows.Split('/');
+            int w = 0;
+            foreach (var s in r) w = Mathf.Max(w, s.Length);
+            var g = new Glyph { W = w, Px = new bool[w, LineHeight] };
+            for (int y = 0; y < r.Length && y + Top < LineHeight; y++)
+                for (int x = 0; x < r[y].Length; x++)
+                    g.Px[x, y + Top] = r[y][x] == '#';
+            return g;
+        }
+
+        static Glyph Shift(Glyph g, int dy)
+        {
+            var n = new Glyph { W = g.W, Px = new bool[g.W, LineHeight] };
+            for (int y = 0; y < LineHeight; y++)
+                for (int x = 0; x < g.W; x++)
+                    if (g.Px[x, y] && y + dy >= 0 && y + dy < LineHeight) n.Px[x, y + dy] = true;
+            return n;
+        }
+
+        delegate void Mark(Glyph g, int baseRow);
+        static void Acute(Glyph g, int row) { int c = g.W / 2; Set(g, c + 1, row); Set(g, c, row + 1); }
+        static void Tilde(Glyph g, int row)
+        {
+            for (int x = 0; x < g.W; x++)
+            {
+                if (x % 2 == 1) Set(g, x, row);
+                else if (x < g.W - 1) Set(g, x, row + 1);
+            }
+        }
+        static void Dots(Glyph g, int row) { Set(g, 0, row + 1); Set(g, g.W - 1, row + 1); }
+        static void Set(Glyph g, int x, int y) { if (x >= 0 && x < g.W && y >= 0 && y < LineHeight) g.Px[x, y] = true; }
+
+        static void Accent(char c, char b, Mark mark)
+        {
+            var src = glyphs[b];
+            var g = new Glyph { W = src.W, Px = (bool[,])src.Px.Clone() };
+            bool upper = char.IsUpper(b);
+            mark(g, upper ? 0 : Top - 1); // capitals: rows 0..1; lowercase: rows 1..2 (the x-height starts at row 4)
+            glyphs[c] = g;
+        }
+
+        static Glyph G(char c)
+        {
+            if (glyphs == null) BuildFont();
+            return glyphs.TryGetValue(c, out var g) ? g : glyphs['?'];
+        }
+
+        /// <summary>True when the font has a glyph for <paramref name="c"/> (otherwise it draws '?').</summary>
+        public static bool HasGlyph(char c)
+        {
+            if (glyphs == null) BuildFont();
+            return glyphs.ContainsKey(c);
+        }
+
+        /// <summary>Width of <paramref name="s"/> in game pixels at <paramref name="scale"/>.</summary>
+        public static int Measure(string s, int scale = 1)
+        {
+            if (string.IsNullOrEmpty(s)) return 0;
+            int w = 0;
+            foreach (char c in s) w += G(c).W + 1;
+            return (w - 1) * scale;
+        }
+
+        /// <summary>Draws <paramref name="s"/> with its top-left (accent rows included) at x, y.</summary>
+        public static void Text(float x, float y, string s, Color c, int scale = 1, bool shadow = true, int maxChars = int.MaxValue)
+        {
+            if (string.IsNullOrEmpty(s)) return;
+            x = Mathf.Round(x); y = Mathf.Round(y);
+            if (shadow) DrawRun(x + scale, y + scale, s, new Color(Shadow.r, Shadow.g, Shadow.b, Shadow.a * c.a), scale, maxChars);
+            DrawRun(x, y, s, c, scale, maxChars);
+        }
+
+        static void DrawRun(float x, float y, string s, Color c, int scale, int maxChars)
+        {
+            GUI.color = c;
+            int n = 0;
+            foreach (char ch in s)
+            {
+                if (n++ >= maxChars) break;
+                var g = G(ch);
+                if (ch != ' ') GUI.DrawTextureWithTexCoords(new Rect(x, y, g.W * scale, LineHeight * scale), atlas, g.Uv);
+                x += (g.W + 1) * scale;
+            }
+            GUI.color = Color.white;
+        }
+
+        /// <summary>Draws <paramref name="s"/> centred on <paramref name="cx"/>.</summary>
+        public static void TextCentered(float cx, float y, string s, Color c, int scale = 1, bool shadow = true)
+            => Text(Mathf.Round(cx - Measure(s, scale) / 2f), y, s, c, scale, shadow);
+
+        /// <summary>Draws <paramref name="s"/> ending at <paramref name="right"/>.</summary>
+        public static void TextRight(float right, float y, string s, Color c, int scale = 1, bool shadow = true)
+            => Text(right - Measure(s, scale), y, s, c, scale, shadow);
+
+        /// <summary>Splits <paramref name="s"/> into lines no wider than <paramref name="maxWidth"/> game pixels.</summary>
+        public static List<string> Wrap(string s, int maxWidth, int scale = 1)
+        {
+            var lines = new List<string>();
+            if (string.IsNullOrEmpty(s)) return lines;
+            foreach (string para in s.Split('\n'))
+            {
+                string cur = "";
+                foreach (string word in para.Split(' '))
+                {
+                    string next = cur.Length == 0 ? word : cur + " " + word;
+                    if (cur.Length > 0 && Measure(next, scale) > maxWidth) { lines.Add(cur); cur = word; }
+                    else cur = next;
+                }
+                lines.Add(cur);
+            }
+            return lines;
+        }
+
+        /// <summary>
+        /// Draws word-wrapped text; only the first <paramref name="maxChars"/> characters show (the typewriter), but the
+        /// wrap is computed on the whole text so words never jump lines while they appear. Returns the height used.
+        /// </summary>
+        public static float TextWrapped(Rect r, string s, Color c, int scale = 1, int maxChars = int.MaxValue, bool center = false, int lineGap = 1)
+        {
+            var lines = Wrap(s, (int)r.width, scale);
+            float y = r.y;
+            int left = maxChars;
+            foreach (var line in lines)
+            {
+                if (left <= 0) break;
+                float x = center ? r.x + Mathf.Round((r.width - Measure(line, scale)) / 2f) : r.x;
+                Text(x, y, line, c, scale, true, left);
+                left -= line.Length + 1; // the space (or newline) the wrap consumed
+                y += (LineHeight + lineGap) * scale;
+            }
+            return lines.Count * (LineHeight + lineGap) * scale;
+        }
+
+        // ------------------------------------------------------------------ baked titles
+        static readonly Dictionary<string, Texture2D> titles = new();
+
+        /// <summary>
+        /// Draws a big title: the letters at scale 1 with an amber gradient, a stone-dark outline and a crack of light,
+        /// baked once into a texture and drawn at <paramref name="scale"/>, centred on <paramref name="cx"/>.
+        /// </summary>
+        public static void Title(float cx, float y, string s, int scale, float brightness = 1f)
+        {
+            if (!titles.TryGetValue(s, out var tex) || tex == null) titles[s] = tex = BakeTitle(s);
+            float w = tex.width * scale, h = tex.height * scale;
+            GUI.color = new Color(brightness, brightness, brightness, 1f);
+            GUI.DrawTexture(new Rect(Mathf.Round(cx - w / 2f), Mathf.Round(y), w, h), tex);
+            GUI.color = Color.white;
+        }
+
+        static Texture2D BakeTitle(string s)
+        {
+            int tw = Measure(s) + 4, th = LineHeight + 3;
+            var on = new bool[tw, th];
+            int x0 = 2;
+            foreach (char ch in s)
+            {
+                var g = G(ch);
+                for (int y = 0; y < LineHeight; y++)
+                    for (int x = 0; x < g.W; x++)
+                        if (g.Px[x, y]) on[x0 + x, y + 1] = true;
+                x0 += g.W + 1;
+            }
+            Color[] grad = { Hex("fff1c4"), AmberLight, AmberLight, Amber, Amber, Amber, AmberDeep, AmberDeep, Hex("a8552a") };
+            var px = new Color32[tw * th];
+            for (int y = 0; y < th; y++)
+            for (int x = 0; x < tw; x++)
+            {
+                Color c = Color.clear;
+                if (on[x, y])
+                {
+                    int row = y - 1 - Top; // 0 at the cap top
+                    c = row < 0 ? AmberLight : grad[Mathf.Clamp(row, 0, grad.Length - 1)];
+                }
+                else
+                {
+                    bool edge = false, below = false;
+                    for (int oy = -1; oy <= 1; oy++)
+                        for (int ox = -1; ox <= 1; ox++)
+                        {
+                            int nx = x + ox, ny = y + oy;
+                            if (nx >= 0 && ny >= 0 && nx < tw && ny < th && on[nx, ny]) edge = true;
+                        }
+                    if (y > 0 && x > 0 && on[x - 1, y - 1]) below = true;
+                    if (edge) c = Ink;
+                    else if (below) c = Hex("3a2418");
+                }
+                Put(px, tw, th, x, y, c);
+            }
+            var tex = NewTex(tw, th);
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
+        }
+    }
+}
