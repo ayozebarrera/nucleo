@@ -1439,9 +1439,10 @@ namespace Nucleo.World
             Vector3 p = giant.transform.position;
             float look = giant.Motor.Facing * 2.0f;
             float halfW = ViewHeight * 16f / 9f * 0.5f, halfH = ViewHeight * 0.5f;
+            // the framing is shared with the near layer's placement rule (CameraFraming, NearPlacement)
             float x = g.W <= halfW * 2f ? g.W * 0.5f : Mathf.Clamp(p.x + look, halfW, g.W - halfW);
-            float y = g.H <= halfH * 2f ? g.H * 0.5f : Mathf.Clamp(p.y + 3.2f, halfH, g.H - halfH);
-            return new Vector3(x, y, 0f) - Quaternion.Euler(4f, 0f, 0f) * Vector3.forward * PlaneDistance;
+            float y = g.H <= halfH * 2f ? g.H * 0.5f : Mathf.Clamp(p.y + CameraFraming.Lift, halfH, g.H - halfH);
+            return new Vector3(x, y, 0f) - Quaternion.Euler(CameraFraming.PitchDegrees, 0f, 0f) * Vector3.forward * PlaneDistance;
         }
 
         void LateUpdate()
