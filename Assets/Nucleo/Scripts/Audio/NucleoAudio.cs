@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Nucleo.Gameplay;
 using UnityEngine;
 
 namespace Nucleo.Audio
@@ -14,11 +15,14 @@ namespace Nucleo.Audio
     {
         /// <summary>Command-line flag that mutes all audio (hidden test runs).</summary>
         public const string MuteArg = "-nucleoMute";
+        /// <summary>Command-line flag that logs every sound started (name, volume, time) to Player.log, so a muted pilot
+        /// run can prove each cue fires at the right moment.</summary>
+        public const string LogArg = "-nucleoAudioLog";
 
         /// <summary>The most recently initialised instance (null when none is alive).</summary>
         public static NucleoAudio Current { get; private set; }
 
-        static bool muted;
+        static bool muted, logPlays;
 
         /// <summary>Global mute. Setting it drives <see cref="AudioListener.volume"/>; it starts true when the game was
         /// launched with <see cref="MuteArg"/>.</summary>
@@ -31,7 +35,7 @@ namespace Nucleo.Audio
         [Tooltip("Gain applied to every one-shot.")] public float sfxVolume = 1f;
         [Tooltip("Gain applied to the music deck.")] public float musicVolume = 0.55f;
         [Tooltip("Gain applied to both ambience layers.")] public float ambienceVolume = 0.8f;
-        [Tooltip("Gain applied to dialogue phrases.")] public float voiceVolume = 0.7f;
+        [Tooltip("Gain applied to dialogue phrases.")] public float voiceVolume = 1f;
         [Tooltip("Spatial blend of one-shots (0 = pure 2D).")] [Range(0f, 1f)] public float spatialBlend = 0.1f;
         [Tooltip("Random pitch variation of a dialogue phrase (± fraction); small, so the voice keeps its formants.")]
         public float voicePitchJitter = 0.03f;
@@ -47,6 +51,10 @@ namespace Nucleo.Audio
 
         AudioSource[] pool;
         int poolNext;
+        readonly List<Pending> pending = new();
+        AudioMix mix = new();
+        float duckLevel = 1f, duckUntil = -1f;
+        bool duckLogged;
         Deck music, ambience, ambience2;
         FadingSource[] voice;
         int voiceNext;
@@ -59,24 +67,50 @@ namespace Nucleo.Audio
             // Play Mode can skip the domain reload (Unity 6.6 default), so statics are reset by hand.
             Current = null;
             muted = false;
+            logPlays = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void ReadCommandLine()
         {
             foreach (var a in Environment.GetCommandLineArgs())
-                if (string.Equals(a, MuteArg, StringComparison.OrdinalIgnoreCase)) { Muted = true; return; }
+            {
+                if (string.Equals(a, MuteArg, StringComparison.OrdinalIgnoreCase)) Muted = true;
+                if (string.Equals(a, LogArg, StringComparison.OrdinalIgnoreCase)) logPlays = true;
+            }
         }
 
         /// <summary>Creates a GameObject with a <see cref="NucleoAudio"/> under <paramref name="parent"/> (or at the
         /// scene root) and initialises it with <paramref name="clipSet"/>.</summary>
-        public static NucleoAudio Create(AudioClip[] clipSet, Transform parent = null)
+        public static NucleoAudio Create(AudioClip[] clipSet, Transform parent = null, AudioMix mixSettings = null)
         {
             var go = new GameObject("NucleoAudio");
             if (parent != null) go.transform.SetParent(parent, false);
             var a = go.AddComponent<NucleoAudio>();
+            if (mixSettings != null) a.Configure(mixSettings);
             a.Init(clipSet);
             return a;
+        }
+
+        /// <summary>The mix settings in use (Assets/Nucleo/Data/audio-mix.json, design/audio/mezcla.md section 5).</summary>
+        public AudioMix Mix => mix;
+
+        /// <summary>True when the game was started with <see cref="LogArg"/> (every sound started is logged).</summary>
+        public static bool Logging => logPlays;
+
+        /// <summary>Applies the mix settings: bus gains and the music ducking.</summary>
+        public void Configure(AudioMix settings)
+        {
+            mix = settings ?? new AudioMix();
+            sfxVolume = mix.sfxVolume; musicVolume = mix.musicVolume; ambienceVolume = mix.ambienceVolume; voiceVolume = mix.voiceVolume;
+        }
+
+        /// <summary>Ducks the music to <see cref="AudioMix.duckGain"/> for <paramref name="seconds"/> (unscaled), e.g.
+        /// under altar_pickup so its motif does not clash with the theme. A voice phrase ducks on its own.</summary>
+        public void Duck(float seconds)
+        {
+            duckUntil = Mathf.Max(duckUntil, Time.unscaledTime + Mathf.Max(0f, seconds));
+            duckLogged = false;
         }
 
         /// <summary>Registers the clips by name. Names ending in _N (step_stone_1, voice_friend_03) also form a variant
@@ -111,7 +145,15 @@ namespace Nucleo.Audio
         {
             var clip = Pick(name);
             if (clip == null) return;
-            PlayClip(clip, at, volume * sfxVolume, pitchJitter, spatialBlend);
+            PlayClip(name, clip, at, volume * sfxVolume, pitchJitter, spatialBlend);
+        }
+
+        /// <summary>Plays a one-shot after <paramref name="delay"/> seconds (unscaled), e.g. a second layer that should not
+        /// mask the first one's attack.</summary>
+        public void PlayAfter(float delay, string name, Vector3 at, float volume = 1f, float pitchJitter = 0.05f)
+        {
+            if (delay <= 0f) { Play(name, at, volume, pitchJitter); return; }
+            pending.Add(new Pending { at = Time.unscaledTime + delay, name = name, pos = at, volume = volume, jitter = pitchJitter });
         }
 
         /// <summary>Crossfades the music deck to the looping clip <paramref name="name"/> over <paramref name="fade"/>
@@ -119,6 +161,7 @@ namespace Nucleo.Audio
         public void SetMusic(string name, float fade = 1.5f)
         {
             EnsureSources();
+            LogBed("music", name, 1f);
             music.Set(string.IsNullOrEmpty(name) ? null : Find(name), 1f, fade);
         }
 
@@ -127,6 +170,7 @@ namespace Nucleo.Audio
         public void SetAmbience(string name, float volume, float fade = 1f)
         {
             EnsureSources();
+            LogBed("ambience", name, volume);
             ambience.Set(string.IsNullOrEmpty(name) ? null : Find(name), volume, fade);
         }
 
@@ -135,6 +179,7 @@ namespace Nucleo.Audio
         public void SetAmbience2(string name, float volume, float fade = 1f)
         {
             EnsureSources();
+            LogBed("ambience2", name, volume);
             ambience2.Set(string.IsNullOrEmpty(name) ? null : Find(name), volume, fade);
         }
 
@@ -151,6 +196,18 @@ namespace Nucleo.Audio
             }
             l.Start(clip, 0f);
             l.FadeTo(volume * sfxVolume, 0.05f);
+        }
+
+        readonly Dictionary<string, string> loggedBed = new(StringComparer.Ordinal);
+
+        // With -nucleoAudioLog: one line when a bed or the music changes clip (not on every volume ramp).
+        void LogBed(string deck, string name, float volume)
+        {
+            if (!logPlays) return;
+            string key = string.IsNullOrEmpty(name) || volume <= 0f ? "(off)" : name;
+            if (loggedBed.TryGetValue(deck, out var was) && was == key) return;
+            loggedBed[deck] = key;
+            Debug.Log($"[NucleoAudio] {deck} {key} vol={volume:F2} t={Time.time:F2}");
         }
 
         /// <summary>Stops the loop <paramref name="name"/> with a short fade.</summary>
@@ -170,6 +227,7 @@ namespace Nucleo.Audio
             string group = Nucleo.Gameplay.DialogueVoice.GroupFor(voiceId, q);
             if (group != null && q && !variants.ContainsKey(group)) group = Nucleo.Gameplay.DialogueVoice.GroupFor(voiceId, false);
             if (group == null || !variants.TryGetValue(group, out var list) || list.Count == 0) return;
+            duckLogged = false;
             phraseLengths.Clear();
             foreach (var c in list) phraseLengths.Add(c.length);
             int last = lastPhrase.TryGetValue(group, out var l) ? l : -1;
@@ -203,7 +261,19 @@ namespace Nucleo.Audio
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
-            music?.Tick(dt, musicVolume);
+            for (int i = pending.Count - 1; i >= 0; i--)
+            {
+                if (Time.unscaledTime < pending[i].at) continue;
+                var p = pending[i];
+                pending.RemoveAt(i);
+                Play(p.name, p.pos, p.volume, p.jitter);
+            }
+            // Ducking (mezcla.md 5.2): the music drops -6 dB while a phrase sounds or a big cue asked for it (Duck).
+            bool talking = voice != null && (voice[0].Source.isPlaying || voice[1].Source.isPlaying);
+            bool ducked = talking || Time.unscaledTime < duckUntil;
+            duckLevel = mix.DuckStep(duckLevel, ducked, dt);
+            if (ducked && !duckLogged && logPlays) { duckLogged = true; Debug.Log($"[NucleoAudio] duck music x{mix.duckGain:F2} ({(talking ? "voice" : "cue")}) t={Time.time:F2}"); }
+            music?.Tick(dt, musicVolume * duckLevel);
             ambience?.Tick(dt, ambienceVolume);
             ambience2?.Tick(dt, ambienceVolume);
             foreach (var l in loops.Values) l.Tick(dt, 1f);
@@ -236,9 +306,10 @@ namespace Nucleo.Audio
             return s;
         }
 
-        void PlayClip(AudioClip clip, Vector3 at, float volume, float pitchJitter, float blend)
+        void PlayClip(string group, AudioClip clip, Vector3 at, float volume, float pitchJitter, float blend)
         {
             EnsureSources();
+            if (logPlays) Debug.Log($"[NucleoAudio] play {clip.name} ({group}) vol={volume:F2} t={Time.time:F2}");
             // Prefer a free source; otherwise steal the next one round-robin.
             AudioSource s = null;
             for (int i = 0; i < PoolSize; i++)
@@ -276,6 +347,8 @@ namespace Nucleo.Audio
             if (warned.Add(name)) Debug.LogWarning($"NucleoAudio: no clip named '{name}'.");
             return null;
         }
+
+        struct Pending { public float at, volume, jitter; public string name; public Vector3 pos; }
 
         /// <summary>One AudioSource with a linear volume ramp (unscaled time).</summary>
         sealed class FadingSource

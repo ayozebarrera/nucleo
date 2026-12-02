@@ -48,7 +48,7 @@ namespace Nucleo.World
         /// <summary>Tuning and lines of the prologue.</summary>
         public PrologueConfig Prologue => prologue;
         // Small enemies (design/mapa/plan-v2.md, "Enemigos"): tuning and the baked CC0 creatures (Assets/Art/Models/Creatures).
-        [SerializeField] TextAsset enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel;
+        [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel;
         EnemyCatalog enemyCatalog = new();
 
         /// <summary>Tuning of the small enemies (Assets/Nucleo/Data/enemigos.json).</summary>
@@ -291,7 +291,7 @@ namespace Nucleo.World
             Shader.SetGlobalVector("_NucleoNearParams", new Vector4(PlaneDistance - 1.8f, PlaneDistance - 5f, 0.93f, 0f));
 
             BuildKit();
-            if (audioClips != null && audioClips.Length > 0) Nucleo.Audio.NucleoAudio.Create(audioClips, transform);
+            if (audioClips != null && audioClips.Length > 0) Nucleo.Audio.NucleoAudio.Create(audioClips, transform, AudioMix.FromJson(audioMixData != null ? audioMixData.text : null));
             Fx = gameObject.AddComponent<Fx>();
             Fx.Init(spriteShader, fxSheets ?? new Texture2D[0], fxMeta ?? new TextAsset[0], ViewHeight / 360f);
             Drips.Landed += p => { if (this != null) { Fx.Play("drip-splash", p, 0.5f, false, p.z); if (UnityEngine.Random.value < 0.35f) Sfx("drip", p, 0.35f); } };

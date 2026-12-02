@@ -1,0 +1,6 @@
+{
+  "_spec": "design/audio/mezcla.md section 5 (bus gains, ducking, corruption bed by distance); fields: Assets/Nucleo/Scripts/Gameplay/AudioMix.cs",
+  "sfxVolume": 1.0, "musicVolume": 0.55, "ambienceVolume": 0.8, "voiceVolume": 1.0,
+  "duckGain": 0.5, "duckAttack": 0.1, "duckRelease": 0.4,
+  "corruptionNearVolume": 0.6, "corruptionFarVolume": 0.35, "corruptionNear": 3, "corruptionFar": 14
+}
