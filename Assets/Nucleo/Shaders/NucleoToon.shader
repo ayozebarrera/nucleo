@@ -28,6 +28,8 @@ Shader "Nucleo/Toon"
         _NoOutline ("Skip outlines", Float) = 0
         _CorruptImmune ("Ignore corruption", Float) = 0
         _Rim ("Rim light toward the room's opening (background shapes, 0 off)", Range(0,1)) = 0
+        [Header(Outline hull (small enemies))]
+        _HullWidth ("Push vertices out along the smooth normal in uv2, metres (0 off; use with Cull Front)", Float) = 0
         [Header(Cutout foliage)]
         _MainTex ("Alpha mask (leaf cards)", 2D) = "white" {}
         _AlphaClip ("Clip by the mask's alpha (0 off)", Float) = 0
@@ -66,7 +68,7 @@ Shader "Nucleo/Toon"
         float4 _Emission;
         float _FogAmount;
         float4 _FogColor;
-        float _Sway, _NoOutline, _CorruptImmune, _Rim;
+        float _Sway, _NoOutline, _CorruptImmune, _Rim, _HullWidth;
         float _CrackGlow;
         float4 _CrackColor;
         float4 _CrackPulse;
@@ -261,7 +263,7 @@ Shader "Nucleo/Toon"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float3 smoothN : TEXCOORD2; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float3 positionOS : TEXCOORD2; float2 uv : TEXCOORD3; };
 
             Varyings vert(Attributes v)
@@ -270,6 +272,10 @@ Shader "Nucleo/Toon"
                 o.positionOS = v.positionOS.xyz;
                 o.uv = v.uv;
                 float3 p = ApplySway(TransformObjectToWorld(v.positionOS.xyz));
+                // Outline hull: a back-face copy pushed out by a fixed world width along the welded (smooth) normal, so
+                // split hard-edge vertices move together and the shell has no cracks. Width in metres: ~1 game pixel.
+                float3 sn = TransformObjectToWorldDir(v.smoothN, false);
+                p += _HullWidth * sn * rsqrt(max(dot(sn, sn), 1e-8));
                 o.positionWS = p;
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.positionCS = TransformWorldToHClip(p);

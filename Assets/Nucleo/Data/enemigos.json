@@ -5,6 +5,7 @@
     "hits": 2, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 5, "knockbackTime": 0.18, "hitFlash": 0.1, "hitCooldown": 0.12, "defeatSeconds": 0.45,
     "speed": 1.1, "stunTime": 0.35,
+    "bodyWidth": 1.4, "bodyHeight": 1.2, "bodyY": 0.6,
     "telegraphSound": "", "attackSound": "", "defeatSound": "crust_dissolve",
     "telegraphVolume": 0.5, "attackVolume": 0.5, "defeatVolume": 0.6
   },
@@ -12,6 +13,7 @@
   "polilla": {
     "hits": 1, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 6, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.12, "defeatSeconds": 0.5,
+    "bodyWidth": 1.3, "bodyHeight": 1.3, "bodyY": 0.85,
     "driftX": 1.6, "driftY": 0.5, "driftPeriod": 3.2,
     "triggerRange": 6.5, "telegraph": 0.6, "diveSpeed": 8.5, "diveTime": 1.0,
     "recover": 1.3, "returnSpeed": 2.8, "cooldown": 1.8,
@@ -22,6 +24,7 @@
   "brote": {
     "hits": 3, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 0, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.12, "defeatSeconds": 0.5,
+    "bodyWidth": 1.3, "bodyHeight": 1.75, "bodyY": 0.88,
     "range": 9, "telegraph": 0.7, "interval": 2.6, "firstDelay": 1.2, "spit": 0.15, "recover": 0.45,
     "seedFlight": 1.1, "seedGravity": 14, "seedRadius": 0.22, "seedLife": 3,
     "telegraphSound": "deep_reject", "attackSound": "drip", "defeatSound": "crust_dissolve",

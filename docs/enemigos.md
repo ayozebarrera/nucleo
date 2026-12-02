@@ -19,6 +19,7 @@ Comunes a `larva`, `polilla` y `brote` (`EnemyTuning`):
 | `hitFlash` | Duración del destello al recibir un golpe. |
 | `hitCooldown` | Tras un golpe no se le puede volver a golpear durante esto (un puñetazo nunca cuenta dos veces). |
 | `defeatSeconds` | Lo que tarda en deshacerse en corrupción al ser derrotado. |
+| `bodyWidth`, `bodyHeight`, `bodyY` | Caja de golpe (m): ancho, alto y altura de su centro sobre los pies; igualada al tamaño visual (el contacto usa la misma caja al 70 %). |
 | `telegraphSound`, `attackSound`, `defeatSound` | Ganchos de sonido: nombres de clip de `NucleoAudio` (vacío = silencio). |
 | `telegraphVolume`, `attackVolume`, `defeatVolume` | Volumen de cada gancho. |
 
@@ -37,5 +38,6 @@ estaba el gólem), `seedGravity`, `seedRadius`, `seedLife`.
 Regla comprobada por tests (`Assets/Tests/EditMode/EnemyLogicTests.cs`): ningún aviso por debajo de
 `EnemyCatalog.MinTelegraph` (0,4 s), daño 1 corazón.
 
-Modelos: Quaternius (CC0) horneados con `tools/art/bake_creature.py` a `Assets/Art/Models/Creatures/*.bytes`
+Modelos: Quaternius (CC0) horneados con `tools/art/bake_creature.py` y adaptados con `tools/art/reshape_creature.py`
+(polilla: alas agrandadas a alas de polilla; brote: sin el sombrero; larva: más ancha y baja) a `Assets/Art/Models/Creatures/*.bytes`
 (créditos en `Assets/Art/CREDITS.md`). Leyenda de salas: `e` larva, `o` polilla, `b` brote (tools/design/salas_lib.py).

@@ -23,11 +23,13 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override string ModelName => "polilla";
         /// <inheritdoc/>
-        protected override float Size => 1.6f;
+        protected override float Size => 2.0f; // wingspan (m) at rest, wings half open
         /// <inheritdoc/>
-        protected override (int count, float length) Growths => (2, 0.22f);
+        protected override float Measure(Bounds rest) => rest.size.z; // the moth's wings span its z
         /// <inheritdoc/>
-        protected override (Vector2 size, Vector2 centre) Body => (new Vector2(0.9f, 0.8f), new Vector2(0f, 0.55f));
+        protected override float FacingYaw => 80f; // nearly head-on: the wings (model z) open across the screen
+        /// <inheritdoc/>
+        protected override (int count, float length) Growths => (3, 0.3f);
 
         /// <summary>Phase name (logs and captures).</summary>
         public AttackPhase Phase => cycle != null ? cycle.Phase : AttackPhase.Ready;
@@ -35,11 +37,12 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override (string s, string m, string l, string h, float emission, bool corrupt) Paint(string src) => src switch
         {
-            // living base: dusty brown-grey moth; wings a dull lilac dust; the stripes turned into glowing spore spots
-            "Black" => ("1c1924", "2e2630", "4a3d48", "6b5a62", 0f, false),
-            "Orange" => ("4a3d38", "6b5a4e", "8f7a66", "b09a80", 0f, false),
-            "Yellow" => ("6b2d78", "9c3c9e", "d055c9", "f29be6", 0.35f, true),
-            "LightBlue" => ("3a3045", "5a4a66", "7f6d8c", "a693b0", 0.05f, false),
+            // living base: a furry dark-brown moth with broad tawny wings (warm against the cave's teal); its stripes
+            // are the corruption: dark violet bands whose spore spots pulse magenta
+            "Black" => ("1c1924", "3a2921", "5a3d2b", "7f5738", 0f, false),
+            "Orange" => ("5a3d2b", "7f5738", "a6784b", "c99e68", 0f, false),
+            "Yellow" => ("1a0d1f", "2e1636", "4a2156", "9c3c9e", 0.3f, true),
+            "LightBlue" => ("5a3d2b", "a6784b", "c99e68", "f2d27a", 0f, false),
             _ => ("2e1636", "4a2156", "6b2d78", "9c3c9e", 0f, false),
         };
 
