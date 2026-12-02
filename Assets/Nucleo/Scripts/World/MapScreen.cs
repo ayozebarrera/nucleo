@@ -129,13 +129,15 @@ namespace Nucleo.World
                 maxX = Mathf.Max(maxX, p.x + r.grid[0].Length); maxY = Mathf.Max(maxY, p.y + r.grid.Length);
             }
             if (minX > maxX) return;
-            // Game pixels per tile: whole pixels when the map fits, so room shapes stay crisp; never above 3.
-            float fit = Mathf.Min((well.width - 24f) / (maxX - minX), (well.height - 28f) / (maxY - minY));
-            float s = fit >= 1f ? Mathf.Min(3f, Mathf.Floor(fit)) : fit;
-            float ox = Mathf.Round(well.center.x - (maxX - minX) * s / 2f - minX * s);
-            float oy = Mathf.Round(well.center.y - (maxY - minY) * s / 2f - minY * s + 5f);
-            Rect RoomRect(RoomDef r) => new(Mathf.Round(ox + pos[r.id].x * s), Mathf.Round(oy + pos[r.id].y * s),
-                Mathf.Round(r.grid[0].Length * s), Mathf.Round(r.grid.Length * s));
+            // The zone fills the well: tile size in whole screen pixels (a game pixel is PixelUi.Scale of them), so room
+            // shapes stay crisp at the largest step that fits; never above 4 game pixels a tile.
+            int k = PixelUi.Scale;
+            float P(float v) => Mathf.Round(v * k) / k; // snap to the screen-pixel grid
+            float fit = Mathf.Min((well.width - 12f) / (maxX - minX), (well.height - 12f) / (maxY - minY));
+            float s = fit * k >= 1f ? Mathf.Min(4f, Mathf.Floor(fit * k) / k) : fit;
+            float ox = P(well.center.x - (maxX - minX) * s / 2f - minX * s);
+            float oy = P(well.center.y - (maxY - minY) * s / 2f - minY * s);
+            Rect RoomRect(RoomDef r) => new(P(ox + pos[r.id].x * s), P(oy + pos[r.id].y * s), P(r.grid[0].Length * s), P(r.grid.Length * s));
             // Doors of visited rooms into this zone: a tab one tile out over the gap, so facing doors meet.
             foreach (var r in zone.rooms)
                 if (state.visited.Contains(r.id) && r.exits != null)
@@ -153,10 +155,10 @@ namespace Nucleo.World
                             MapLayout.Edge.Bottom => new Rect(rr.x + a0, rr.yMax, len, g),
                             _ => new Rect(rr.x + a0, rr.y - g, len, g),
                         };
-                        PixelUi.Fill(new Rect(Mathf.Round(tab.x), Mathf.Round(tab.y), Mathf.Max(1f, Mathf.Round(tab.width)), Mathf.Max(1f, Mathf.Round(tab.height))), muted);
+                        PixelUi.Fill(new Rect(P(tab.x), P(tab.y), Mathf.Max(1f / k, P(tab.width)), Mathf.Max(1f / k, P(tab.height))), muted);
                     }
 
-            var labels = new List<(Rect rect, string name, bool here)>();
+            string hereName = null;
             foreach (var r in zone.rooms)
             {
                 bool visited = state.visited.Contains(r.id);
@@ -180,7 +182,7 @@ namespace Nucleo.World
                     PixelUi.Fill(new Rect(rect.xMax - 7, rect.y + 1, 6, 6), PixelUi.Ink);
                     PixelUi.Fill(new Rect(rect.xMax - 6, rect.y + 2, 4, 4), corrupt);
                 }
-                labels.Add((rect, r.name, here));
+                if (here) hereName = r.name;
 
                 var grid = new RoomGrid(r.grid);
                 Rect Cell(Rect cells) => new(rect.x + cells.xMin * s, rect.y + (grid.H - cells.yMax) * s, Mathf.Max(1f, cells.width * s), Mathf.Max(1f, cells.height * s));
@@ -221,26 +223,8 @@ namespace Nucleo.World
                     PixelUi.Fill(new Rect(gx - 1, gy - 1, 3, 3), PixelUi.AmberLight);
                 }
             }
-            // Room names: the current room first, each above its room, or below when that would overlap a name already
-            // placed; a name that fits neither way is left out (the room shape still shows).
-            labels.Sort((a, b) => b.here.CompareTo(a.here));
-            var placed = new List<Rect>();
-            foreach (var (rect, name, here) in labels)
-            {
-                float lw = PixelUi.Measure(name);
-                float nx = Mathf.Clamp(rect.x, well.x + 3, well.xMax - 3 - lw);
-                Rect? spot = null;
-                foreach (float ny in new[] { rect.y - 11, rect.yMax + 2 })
-                {
-                    var cand = new Rect(nx - 2, ny, lw + 4, 11);
-                    if (ny < well.y + 2 || ny + 11 > well.yMax - 1) continue;
-                    if (!placed.Exists(p => p.Overlaps(cand))) { spot = cand; break; }
-                }
-                if (spot == null && !here) continue;
-                var at = spot ?? new Rect(nx - 2, rect.y - 11, lw + 4, 11);
-                placed.Add(at);
-                PixelUi.Text(at.x + 2, at.y, name, here ? PixelUi.Teal : PixelUi.Bone);
-            }
+            // As in Hollow Knight, no names over the rooms: only the current room's, at the right of the legend bar.
+            if (hereName != null) PixelUi.Text(well.xMax - PixelUi.Measure(hereName), panel.yMax - 20, hereName, PixelUi.Teal);
             // Legend: only the blockers the player has met somewhere on a visited room.
             float lx = well.x, ly = panel.yMax - 21;
             foreach (var b in Blockers)

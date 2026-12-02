@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Nucleo.Gameplay
 {
     /// <summary>
-    /// Where each room sits on the map, from the real room geometry (as Hollow Knight draws it): a breadth-first walk from
-    /// the zone's first room places each neighbour right past the edge of the door that leads to it (<see cref="Gap"/>
+    /// Where each room sits on the map, from the real room geometry (as Hollow Knight draws it): a greedy walk from the zone's
+    /// first room (doors in breadth-first order, the first landing on free space wins) places each neighbour right past the edge of the door that leads to it (<see cref="Gap"/>
     /// tiles away), its own door at the same height (or column). Exits to another zone are skipped; rooms the walk never
     /// reaches keep their authored mapX/mapY. Positions are in tiles, top-left of the room, y down. Mirrored by
     /// tools/design/mapa_layout.py, which the room lint (tools/design/check_rooms.sh) runs to show overlaps.
@@ -62,26 +62,40 @@ namespace Nucleo.Gameplay
             if (zone?.rooms == null || zone.rooms.Length == 0) return pos;
             var byId = new Dictionary<string, RoomDef>();
             foreach (var r in zone.rooms) byId[r.id] = r;
+            // Greedy walk: of the doors from placed rooms to unplaced ones (breadth-first order), take the first whose room
+            // lands on free space; only when all would overlap take the first anyway. A loop that does not close (a
+            // shortcut whose doors disagree with the main route) then yields to the route that fits.
             pos[zone.rooms[0].id] = Vector2Int.zero;
-            var queue = new Queue<string>();
-            queue.Enqueue(zone.rooms[0].id);
-            while (queue.Count > 0)
+            var order = new List<string> { zone.rooms[0].id };
+            while (true)
             {
-                var a = byId[queue.Dequeue()];
-                if (a.exits == null) continue;
-                foreach (var e in a.exits)
+                string pickId = null; Vector2Int pick = default; bool pickFree = false;
+                foreach (var id in order)
                 {
-                    if (!byId.TryGetValue(e.to, out var b) || pos.ContainsKey(b.id)) continue; // other zone, or placed
-                    var p = Place(pos[a.id], a, b, e);
-                    if (p == null) continue;
-                    pos[b.id] = p.Value;
-                    queue.Enqueue(b.id);
+                    var a = byId[id];
+                    if (a.exits == null) continue;
+                    foreach (var e in a.exits)
+                    {
+                        if (!byId.TryGetValue(e.to, out var b) || pos.ContainsKey(b.id)) continue; // other zone, or placed
+                        var p = Place(pos[a.id], a, b, e);
+                        if (p == null) continue;
+                        bool free = true;
+                        foreach (var kv in pos) if (Rect(b, p.Value).Overlaps(Rect(byId[kv.Key], kv.Value))) { free = false; break; }
+                        if (pickId == null || (free && !pickFree)) { pickId = b.id; pick = p.Value; pickFree = free; }
+                        if (pickFree) break;
+                    }
+                    if (pickFree) break;
                 }
+                if (pickId == null) break;
+                pos[pickId] = pick;
+                order.Add(pickId);
             }
             foreach (var r in zone.rooms)
                 if (!pos.ContainsKey(r.id)) pos[r.id] = new Vector2Int(Mathf.RoundToInt(r.mapX * UnitX), Mathf.RoundToInt(r.mapY * UnitY));
             return pos;
         }
+
+        static RectInt Rect(RoomDef r, Vector2Int at) => new(at, new Vector2Int(r.grid[0].Length, r.grid.Length));
 
         /// <summary>Pairs of rooms whose rectangles overlap on the map (a room design to fix, never hidden).</summary>
         public static List<(string a, string b)> Overlaps(ZoneDef zone, Dictionary<string, Vector2Int> pos)

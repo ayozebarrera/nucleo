@@ -70,5 +70,30 @@ namespace Nucleo.Tests
             Assert.That(found.Contains(("A", "Z")), Is.True);
             Assert.That(found.Contains(("A", "B")), Is.False);
         }
+
+        [Test]
+        public void ALoopThatDoesNotClose_YieldsToTheRouteThatFits()
+        {
+            // A -> D (floor), A -> B (right). C is reached from D (would land on B: the loop does not close) and from B
+            // (free space to B's right): the free placement wins and nothing overlaps.
+            string[] a = { "######", "#....1", "#....1", "##33##" };
+            string[] d = { "##11##", "#....2", "######" };
+            string[] b = { "######", "1....2", "1....2", "######" };
+            string[] c = { "######", "1....#", "1....#", "#....#", "3....#", "######" };
+            var zone = new ZoneDef
+            {
+                zone = "T",
+                rooms = new[]
+                {
+                    Room("A", a, ("3", "D", "1"), ("1", "B", "1")),
+                    Room("D", d, ("2", "C", "3")),
+                    Room("B", b, ("2", "C", "1")),
+                    Room("C", c),
+                },
+            };
+            var pos = MapLayout.Positions(zone);
+            Assert.That(MapLayout.Overlaps(zone, pos), Is.Empty);
+            Assert.That(pos["C"], Is.EqualTo(new Vector2Int(14, 0)));
+        }
     }
 }

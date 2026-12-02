@@ -1,6 +1,7 @@
 """Map layout from the real room geometry (mirror of Assets/Nucleo/Scripts/Gameplay/MapLayout.cs).
 
-Each room is placed by a breadth-first walk from the zone's first room: a neighbour sits right after the edge of the door
+Each room is placed by a greedy walk from the zone's first room (doors in breadth-first order, the first that lands on
+free space wins): a neighbour sits right after the edge of the door
 that leads to it (GAP tiles away), its own door at the same height (or column). Exits to another zone are skipped; rooms
 the walk never reaches keep mapX/mapY (scaled). Prints observations only: "solape en el mapa: G5 y G9" for rooms whose
 rectangles overlap, and "puerta desalineada: G2.4 -> G8.2" for a door the walk placed elsewhere (a loop that does not
@@ -52,19 +53,37 @@ def place(a_pos, a, b, exit_):
     return (x, ay + ha + GAP) if edge == "B" else (x, ay - GAP - hb)
 
 
+def size(r):
+    return len(r["grid"][0]), len(r["grid"])
+
+
+def overlaps(pa, ra, pb, rb):
+    (ax, ay), (aw, ah) = pa, size(ra)
+    (bx, by), (bw, bh) = pb, size(rb)
+    return ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah
+
+
 def layout(zone):
+    """Greedy walk: at each step, of the doors from placed rooms to unplaced ones (in breadth-first order), take the
+    first whose room lands on free space; only when every one would overlap take the first anyway. A loop whose doors
+    do not close (a shortcut drawn elsewhere) then yields to the route that fits."""
     rooms = {r["id"]: r for r in zone["rooms"]}
     first = zone["rooms"][0]["id"]
     pos = {first: (0, 0)}
-    q = deque([first])
-    while q:
-        rid = q.popleft()
-        for e in rooms[rid].get("exits") or []:
-            if e["to"] in rooms and e["to"] not in pos:
-                p = place(pos[rid], rooms[rid], rooms[e["to"]], e)
-                if p is not None:
-                    pos[e["to"]] = p
-                    q.append(e["to"])
+    order = [first]
+    while True:
+        cands = []
+        for rid in order:
+            for e in rooms[rid].get("exits") or []:
+                if e["to"] in rooms and e["to"] not in pos:
+                    p = place(pos[rid], rooms[rid], rooms[e["to"]], e)
+                    if p is not None:
+                        cands.append((e["to"], p))
+        if not cands:
+            break
+        pick = next((c for c in cands if not any(overlaps(c[1], rooms[c[0]], pos[o], rooms[o]) for o in pos)), cands[0])
+        pos[pick[0]] = pick[1]
+        order.append(pick[0])
     for rid, r in rooms.items():
         if rid not in pos:
             pos[rid] = (round(r["mapX"] * UNIT_X), round(r["mapY"] * UNIT_Y))

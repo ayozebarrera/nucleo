@@ -221,13 +221,16 @@ Al cargar partida, lo ya purificado sale coloreado sin efecto. No hay ajuste de 
 cuando exista, el efecto debe saltarse con `fadeSeconds` 0.
 
 **Dónde va cada sala** (`Gameplay/MapLayout.cs`, espejo en `tools/design/mapa_layout.py`). Las posiciones salen de la
-geometría real, como en Hollow Knight: recorrido en anchura desde la primera sala de la zona; la vecina se coloca justo
-después del borde de la puerta que lleva a ella (un tile de hueco) y con su puerta a la misma altura (o columna). Sin
-líneas entre salas: cada puerta es una pestaña de un tile sobre el hueco, y las puertas enfrentadas se tocan. Las
-salidas a otra zona (G7→B12, G12→B1) no se dibujan; una sala a la que no llega ninguna puerta usa `mapX`/`mapY`.
-Si dos salas se pisan, se ven pisadas: `tools/design/check_rooms.sh` imprime `solape en el mapa: G3 y G7` y
-`puerta desalineada: G6.2 -> G7.1` (un bucle que no cierra) como observación, para arreglarlo en `salas_*.py`. Hoy hay
-6 solapes en La Grieta y 2 en el Bosque; aún no hacen fallar el lint.
+geometría real, como en Hollow Knight: se recorre la zona desde su primera sala y cada vecina se coloca justo después
+del borde de la puerta que lleva a ella (un tile de hueco), con su puerta a la misma altura (o columna). De las puertas
+pendientes (en orden de anchura) gana la primera que deja la sala en sitio libre: así un atajo cuyo bucle no cierra
+(G2↔G8, la trampilla) cede ante la ruta que encaja. Sin líneas entre salas: cada puerta es una pestaña de un tile sobre
+el hueco. Sin nombres encima de las salas: solo el de la sala actual, en turquesa, a la derecha de la barra de leyenda.
+La zona llena el marco (tile en píxeles enteros de pantalla, máximo 4 px de juego). Las salidas a otra zona (G7→B12,
+G12→B1) no se dibujan; una sala a la que no llega ninguna puerta usa `mapX`/`mapY`.
+Si dos salas se pisan, se ven pisadas: `tools/design/check_rooms.sh` imprime `solape en el mapa: B6 y B10` y
+`puerta desalineada: G2.4 -> G8.2` (un bucle que no cierra) como observación, para decidir en `salas_*.py`; aún no
+hacen fallar el lint.
 
 **Capturas.** `-nucleoPurified G1,G3` pone las banderas que curan toda la corrupción de esas salas (`G11` cura además
 La Grieta entera); lo forzado colorea con el efecto la primera vez que se abre el mapa.
