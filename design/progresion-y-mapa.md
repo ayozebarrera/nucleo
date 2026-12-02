@@ -91,7 +91,7 @@ flowchart TB
     G8["G8 Grieta estrecha"]
     G9["G9 Santuario de la grieta ⟶ MEMORIA_1, LEER"]
     G10["G10 Lago oscuro ⟶ FRAGMENTO"]
-    G11["G11 Guardián de la grieta (jefe) ⟶ FUERZA"]
+    G11["G11 Guardián de la grieta (jefe) ⟶ veta corteza"]
     G12["G12 Descenso"]
   end
   subgraph B["Bosque Hundido (bosque subterráneo, setas y raíces)"]
@@ -100,17 +100,17 @@ flowchart TB
     B3["B3 Bóveda de raíces"]
     B4["B4 Árbol hueco"]
     B5["B5 Nido corrompido"]
-    B6["B6 Corazón del bosque ⟶ SETAS"]
+    B6["B6 Corazón del bosque ⟶ CARGA"]
     B7["B7 Copas"]
-    B8["B8 Santuario del bosque ⟶ MEMORIA_2, CARGA"]
+    B8["B8 Santuario del bosque ⟶ MEMORIA_2, fragmento"]
     B9["B9 Raíces profundas"]
-    B10["B10 Guardiana del bosque (jefa)"]
+    B10["B10 Guardiana del bosque (jefa) ⟶ FUERZA"]
     B11["B11 Nodo alto ⟶ FRAGMENTO"]
     B12["B12 Puerta antigua ⟶ FRAGMENTO"]
   end
   subgraph L["Lagos Turquesa (agua, corrientes)"]
     L1["L1 Orilla"]
-    L2["L2 Cascada muerta"]
+    L2["L2 Cascada muerta ⟶ SETAS"]
     L3["L3 Lago turquesa"]
     L4["L4 Manantial ⟶ AGUA"]
     L5["L5 Fondo del lago"]
@@ -149,16 +149,16 @@ flowchart TB
   G8 --- G2
   G7 --- G9
   G7 ---|LIANAS| G11
-  G11 ---|FUERZA| G12
+  G11 --- G12
   G2 ---|AGUA| G10
   G10 ---|AGUA| L3
   G12 --> B1
   B1 --- B2
-  B2 ---|FUERZA| B3
+  B2 --- B3
   B3 --- B4
   B4 ---|PURIFICAR| B5
   B5 --- B6
-  B2 ---|SETAS| B7
+  B2 ---|LIANAS| B7
   B7 --- B8
   B4 ---|CARGA| B9
   B9 --- B10

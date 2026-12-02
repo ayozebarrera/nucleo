@@ -68,7 +68,7 @@
         "LIANAS"
       ],
       "lackKeys": [
-        "FUERZA"
+        "flag:G11:boss"
       ],
       "lines": [
         "He oído algo enorme moverse por encima de la Cámara del eco.",
@@ -78,11 +78,24 @@
     {
       "id": "tras-guardian",
       "needKeys": [
-        "FUERZA"
+        "flag:G11:boss"
       ],
       "lines": [
         "Ese guardián... era como tú, ¿verdad?",
-        "Quizá ahí abajo queden más de los tuyos. O lo que queda de ellos."
+        "Ha dejado abierto el descenso. Quizá ahí abajo queden más de los tuyos. O lo que queda de ellos."
+      ],
+      "lackKeys": [
+        "FUERZA"
+      ]
+    },
+    {
+      "id": "tras-bosque",
+      "needKeys": [
+        "FUERZA"
+      ],
+      "lines": [
+        "Has vuelto más fuerte. ¿Te acuerdas de esas paredes con vetas ámbar de la grieta?",
+        "Ahora quizá puedas abrirte paso por ellas."
       ]
     },
     {

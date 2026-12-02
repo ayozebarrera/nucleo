@@ -1279,7 +1279,7 @@ namespace Nucleo.World
                 // G11 from its bottom door: walk into the arena and stand on the floor (with -nucleoInvulnerable, to watch the moves).
                 "jefe-ataques" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.ClimbTo, 3.4f), S(PilotGiantInput.Kind.GoTo, 12f), S(PilotGiantInput.Kind.JumpAt, 13.9f),
                                           S(PilotGiantInput.Kind.GoTo, 29f), S(PilotGiantInput.Kind.Wait, 60f) },
-                // G11 after the guardian (FUERZA): ram the reinforced wall, cross G12 and drop out of the zone.
+                // G11 after the guardian, with FUERZA (from B10; the ram also breaks the cracked exit wall): ram it, cross G12 and drop.
                 "embestida" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 31f), S(PilotGiantInput.Kind.Ram, 1f), S(PilotGiantInput.Kind.WalkTo, 50f),
                                        S(PilotGiantInput.Kind.WalkTo, 14.5f), S(PilotGiantInput.Kind.Wait, 3f) },
                 // G8: the friend opens the shortcut; climb up to G2.
@@ -1320,8 +1320,9 @@ namespace Nucleo.World
 
         // G11 from its bottom door (run with -nucleoRoom G11 -nucleoInvulnerable): climb in, chase the moving guardian,
         // punch him down in bursts of three (blocks repeat: extra punches after his defeat do nothing).
-        // After the fight: take FUERZA at the altar, walk left and drop down the vines to G7, climb back (the room
-        // reloads with the guardian beaten), walk past the corpse, ram the reinforced wall and leave right to G12.
+        // After the fight: take the veta at the altar, walk left and drop down the vines to G7, climb back (the room
+        // reloads with the guardian beaten), walk past the corpse, punch the cracked exit wall (no FUERZA: design/concepto.md,
+        // "Ritmo de poderes") and leave right to G12.
         static List<PilotGiantInput.Step> JefeScript()
         {
             PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
@@ -1333,8 +1334,8 @@ namespace Nucleo.World
             }
             l.Add(S(PilotGiantInput.Kind.Wait, 2f)); l.Add(S(PilotGiantInput.Kind.GoTo, 31.5f)); l.Add(S(PilotGiantInput.Kind.Wait, 2f));
             l.Add(S(PilotGiantInput.Kind.GoTo, 18.5f)); l.Add(S(PilotGiantInput.Kind.JumpLeft, 1f)); l.Add(S(PilotGiantInput.Kind.GoTo, 5f)); l.Add(S(PilotGiantInput.Kind.ClimbDown, 4f)); l.Add(S(PilotGiantInput.Kind.Wait, 1f));
-            l.Add(S(PilotGiantInput.Kind.ClimbTo, 30f)); l.Add(S(PilotGiantInput.Kind.ClimbTo, 3.4f)); l.Add(S(PilotGiantInput.Kind.GoTo, 12f)); l.Add(S(PilotGiantInput.Kind.JumpAt, 13.9f)); l.Add(S(PilotGiantInput.Kind.GoTo, 43.5f));
-            l.Add(S(PilotGiantInput.Kind.Ram, 1f)); l.Add(S(PilotGiantInput.Kind.ExitRight)); l.Add(S(PilotGiantInput.Kind.Wait, 2f));
+            l.Add(S(PilotGiantInput.Kind.ClimbTo, 30f)); l.Add(S(PilotGiantInput.Kind.ClimbTo, 3.4f)); l.Add(S(PilotGiantInput.Kind.GoTo, 12f)); l.Add(S(PilotGiantInput.Kind.JumpAt, 13.9f)); l.Add(S(PilotGiantInput.Kind.GoTo, 44.4f));
+            l.Add(S(PilotGiantInput.Kind.Punch)); l.Add(S(PilotGiantInput.Kind.Wait, 0.6f)); l.Add(S(PilotGiantInput.Kind.ExitRight)); l.Add(S(PilotGiantInput.Kind.Wait, 2f));
             return l;
         }
 

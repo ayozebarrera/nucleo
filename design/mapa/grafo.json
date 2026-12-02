@@ -12,10 +12,10 @@
   "keys": {
     "PURIFICAR": "Golpe purificador: limpia corrupción leve (costras, cristales pequeños)",
     "LIANAS": "Purificar la Raíz Madre devuelve las lianas: paredes con lianas se pueden trepar (estado del mundo)",
-    "FUERZA": "Embestida: rompe paredes reforzadas y empuja bloques grandes",
+    "FUERZA": "Embestida (jefa del bosque, B10): rompe paredes reforzadas y empuja bloques grandes",
     "LEER": "Leer los glifos: abre puertas antiguas y mecanismos (lo enseña el amigo al llevarle la inscripción)",
-    "SETAS": "Purificar el Corazón del Bosque revive las setas: rebotan muy alto (estado del mundo)",
-    "CARGA": "Carga profunda: purifica la corrupción profunda (venas gruesas que se ven desde el principio)",
+    "SETAS": "Las setas reviven (Lagos): rebotan muy alto (estado del mundo). En el bosque quedan mustias como promesa",
+    "CARGA": "Carga profunda (Corazón del bosque, B6): purifica la corrupción profunda (venas gruesas que se ven desde el principio)",
     "AGUA": "Purificar el Manantial limpia el agua: se puede bucear y las corrientes empujan (estado del mundo)",
     "LANZAR": "Purificar a distancia: lanza una piedra cargada contra nodos lejanos o altos",
     "MEMORIA_1": "Recuerdo 1",
@@ -104,10 +104,7 @@
     },
     "G11": {
       "name": "Guardián de la grieta (jefe)",
-      "zone": "G",
-      "gives": [
-        "FUERZA"
-      ]
+      "zone": "G"
     },
     "G12": {
       "name": "Descenso",
@@ -137,7 +134,7 @@
       "name": "Corazón del bosque",
       "zone": "B",
       "gives": [
-        "SETAS"
+        "CARGA"
       ]
     },
     "B7": {
@@ -149,7 +146,7 @@
       "zone": "B",
       "gives": [
         "MEMORIA_2",
-        "CARGA"
+        "FRAGMENTO"
       ]
     },
     "B9": {
@@ -158,7 +155,10 @@
     },
     "B10": {
       "name": "Guardiana del bosque (jefa)",
-      "zone": "B"
+      "zone": "B",
+      "gives": [
+        "FUERZA"
+      ]
     },
     "B11": {
       "name": "Nodo alto",
@@ -180,7 +180,10 @@
     },
     "L2": {
       "name": "Cascada muerta",
-      "zone": "L"
+      "zone": "L",
+      "gives": [
+        "SETAS"
+      ]
     },
     "L3": {
       "name": "Lago turquesa",
@@ -365,9 +368,7 @@
     [
       "G11",
       "G12",
-      [
-        "FUERZA"
-      ]
+      []
     ],
     [
       "G2",
@@ -396,9 +397,7 @@
     [
       "B2",
       "B3",
-      [
-        "FUERZA"
-      ]
+      []
     ],
     [
       "B3",
@@ -419,7 +418,7 @@
       "B2",
       "B7",
       [
-        "SETAS"
+        "LIANAS"
       ]
     ],
     [
@@ -458,7 +457,7 @@
         "LIANAS",
         "FUERZA"
       ],
-      "pared reforzada en B12: no se baja al bosque desde G7 antes de vencer al guardián (G11)"
+      "pared reforzada en B12: no se baja al bosque desde G7 antes de vencer a la guardiana del bosque (B10)"
     ],
     [
       "B10",
