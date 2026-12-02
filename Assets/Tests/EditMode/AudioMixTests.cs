@@ -77,6 +77,17 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void LimitFor_PrologueDoors_KeepAFlurryOfClosingDoorsFromSaturating()
+        {
+            var m = AudioMix.FromJson("{\"defaultMaxInstances\":4,\"limits\":[{\"clip\":\"door_close\",\"max\":2},{\"clip\":\"door_slam\",\"max\":1}]}");
+            Assert.That(m.LimitFor("door_close"), Is.EqualTo(2));
+            Assert.That(m.LimitFor("door_slam"), Is.EqualTo(1));
+            var pool = new[] { V(true, "door_close", 2f), V(true, "door_close", 1f), V(false, null, 0f) };
+            Assert.That(m.ChooseSlot(pool, "door_close", out bool limited), Is.EqualTo(1), "a third door steals the oldest door, not the free voice");
+            Assert.That(limited, Is.True);
+        }
+
+        [Test]
         public void CorruptionVolume_FollowsDistance_AndIsSilentWithoutCorruption()
         {
             var m = Mix();

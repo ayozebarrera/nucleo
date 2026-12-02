@@ -371,7 +371,7 @@ namespace Nucleo.World
             var s = stones[stones.Count - 1];
             rollTo = s.localPosition; rollFrom = new Vector3(fromX, rollTo.y, rollTo.z);
             s.localPosition = rollFrom; rollT = 0f;
-            Nucleo.Audio.NucleoAudio.Current?.Play("step_stone", room.transform.TransformPoint(rollFrom), 0.35f, 0.3f);
+            Nucleo.Audio.NucleoAudio.Current?.Play("stone_roll", room.transform.TransformPoint(rollFrom), 0.45f, 0.04f);
         }
 
         // ------------------------------------------------------------------ the chain (P1)
