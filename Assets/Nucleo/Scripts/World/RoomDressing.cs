@@ -186,9 +186,11 @@ namespace Nucleo.World
             if (Slot("far.opening").density > 0f)
             {
                 float gw = Mathf.Max(13f, Grid.W * 0.42f), gh = Mathf.Max(12f, Grid.H * 0.8f);
+                if (Def.sky) { gw = 11f; gh = 11f; }
                 openingX = Grid.W * (0.35f + 0.3f * H01(1, 2, 3)); openingW = gw;
-                float oy = Def.sky ? Grid.H * 0.95f : Grid.H * 0.55f; // in the open the glow is the moon, high in the sky
+                float oy = Def.sky ? Grid.H * 0.92f : Grid.H * 0.55f; // in the open the glow is the moon, high in the sky
                 Put("Opening", Quad(gw, gh), kit.opening, new Vector3(openingX, oy, 15f), false);
+                if (Def.sky && kit.moon != null) Put("Moon", Disc(1.6f, 20), kit.moon, new Vector3(openingX, oy, 14.8f), false);
                 // the haze brightens toward the opening and background silhouettes catch a rim from it (NucleoCommon)
                 var wp = transform.TransformPoint(new Vector3(openingX, oy, 15f));
                 Shader.SetGlobalVector("_NucleoOpening", new Vector4(wp.x, wp.y, Mathf.Max(gw, gh) * 0.5f, 1f));
@@ -286,6 +288,17 @@ namespace Nucleo.World
         {
             float reach = Grid.H * topK - baseY;
             return pick && reach > h * 1.3f ? (reach, h) : (h, 0f);
+        }
+
+        // A flat disc facing the camera (the moon).
+        static Mesh Disc(float r, int n)
+        {
+            var v = new List<Vector3> { Vector3.zero }; var t = new List<int>();
+            for (int i = 0; i <= n; i++) { float a = i * Mathf.PI * 2f / n; v.Add(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0f)); }
+            for (int i = 1; i <= n; i++) t.AddRange(new[] { 0, i + 1, i });
+            var m = new Mesh { name = "Disc" }; m.SetVertices(v); m.SetTriangles(t, 0);
+            m.normals = v.ConvertAll(_ => Vector3.back).ToArray(); m.RecalculateBounds();
+            return m;
         }
 
         static Mesh Quad(float w, float h)

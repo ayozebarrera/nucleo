@@ -12,7 +12,7 @@ namespace Nucleo.World
         /// <summary>Materials.</summary>
         public Material coat, skin, scarf;
         /// <summary>Rock and world materials.</summary>
-        public Material rock, rockFront, rockBack, sky, rockDark, moss, plants, cap, stem, crust, deep, reinforced, cracked, water, glyph, altar, save, thorn, dark;
+        public Material rock, rockFront, rockBack, sky, moon, rockDark, moss, plants, cap, stem, crust, deep, reinforced, cracked, water, glyph, altar, save, thorn, dark;
         /// <summary>Grass, light and spores.</summary>
         public Material grass, shaft, shaftDim, mote, fog, drip;
         /// <summary>Vegetation and depth materials.</summary>

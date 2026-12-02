@@ -352,6 +352,7 @@ namespace Nucleo.World
                 rockFront = Toon("0b1a12", "1b2a24", "2f4438", "4f6b52", 0.45f), // slabs; soil and fringe come from the biome (RoomView.ApplyRockFaceDetail)
                 rockBack = Toon("0a1f22", "0f2b2e", "17434a", "1f5f63", 0.05f),
                 sky = Toon("0a1f22", "0f2b2e", "17434a", "1f5f63", 0f),
+                moon = Toon("6a84b8", "9fb4e8", "c9d8ff", "e8f4ff"),
                 rockDark = Toon("0b1a12", "0b1a12", "1b2a24", "2f4438", 0.35f),
                 moss = Toon("1b2a24", "2b6b35", "3e8c3a", "5ea83f"),
                 plants = Toon("1d4a2c", "2b6b35", "3e8c3a", "8ac74b"),
@@ -409,6 +410,7 @@ namespace Nucleo.World
             kit.rootMass = Toon("0b1a12", "0b1a12", "1c1924", "1c1924"); kit.rootMass.SetFloat("_CrackGlow", 0.3f); kit.rootMass.SetColor("_CrackColor", Hex("4a2156"));
             foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.rootDeepKnot, kit.rootBark, kit.water }) m.SetFloat("_CorruptImmune", 1);
             kit.altar.SetColor("_Emission", Hex("f5b45c") * 0.8f);
+            kit.moon.SetColor("_Emission", Hex("9fb4e8") * 0.9f); kit.moon.SetFloat("_NoOutline", 1f); kit.moon.SetFloat("_CorruptImmune", 1f);
             kit.save.SetColor("_Emission", Hex("22a6a6") * 0.5f);
             foreach (var m in new[] { kit.crust, kit.deep, kit.thorn, kit.altar, kit.save }) m.SetFloat("_CorruptImmune", 1);
             kit.grass = new Material(grassShader);
@@ -476,6 +478,9 @@ namespace Nucleo.World
             kit.grass.SetColor("_ColDeep", Hex(gc[0])); kit.grass.SetColor("_ColDark", Hex(gc[1]));
             kit.grass.SetColor("_ColMid", Hex(gc[2])); kit.grass.SetColor("_ColLight", Hex(gc[3])); kit.grass.SetColor("_ColTip", Hex(gc[4]));
             if (sun != null) { sun.color = Hex(bd.sun); sun.intensity = bd.sunIntensity; }
+            var mc = bd.moss.Length >= 3 ? bd.moss : CaveMoss;
+            foreach (var m in new List<Material>(b.mats.Values) { kit.rock, kit.rockFront, kit.rockBack })
+            { m.SetColor("_MossShadow", Hex(mc[0])); m.SetColor("_MossMid", Hex(mc[1])); m.SetColor("_MossLight", Hex(mc[2])); }
             Shader.SetGlobalVector("_NucleoFogColor", Hex(b.def.fog).linear);
             kit.opening.SetColor("_Color", Hex(b.def.opening).linear); kit.opening.SetFloat("_Intensity", b.def.openingIntensity);
             Shader.SetGlobalVector("_NucleoOpeningColor", Hex(b.def.opening).linear); // haze and rim light toward the opening
@@ -484,7 +489,7 @@ namespace Nucleo.World
         }
 
         static readonly string[] CaveRock = { "0b1a12", "1b2a24", "2f4438", "4f6b52" }, CaveBack = { "0a1f22", "0f2b2e", "17434a", "1f5f63" },
-            CaveGrass = { "1b2a24", "1d4a2c", "2b6b35", "3e8c3a", "5ea83f" };
+            CaveGrass = { "1b2a24", "1d4a2c", "2b6b35", "3e8c3a", "5ea83f" }, CaveMoss = { "1d4a2c", "2b6b35", "3e8c3a" };
 
         // Recolours a toon material in place from a biome ramp (or the fallback when the biome sets none).
         static void Ramp(Material m, string[] ramp, string[] fallback, float moss)

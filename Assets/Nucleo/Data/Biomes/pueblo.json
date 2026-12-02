@@ -24,15 +24,15 @@
   "2a2d42",
   "3f435c"
  ],
- "rockMoss": 0.06,
+ "rockMoss": 0.04,
  "grass": [
   "0e1a1c",
   "15302c",
   "1f4038",
-  "2b5545",
-  "3b6b52"
+  "2a4a48",
+  "3a5f5a"
  ],
- "grassDensity": 0.25,
+ "grassDensity": 0.2,
  "sun": "9fb4e8",
  "sunIntensity": 0.8,
  "sky": [
@@ -105,7 +105,7 @@
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0.05,
+   "moss": 0.0,
    "noOutline": false,
    "rim": 0
   },
@@ -137,7 +137,7 @@
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0.05,
+   "moss": 0.0,
    "noOutline": false,
    "rim": 0
   },
@@ -748,8 +748,8 @@
    "material": "farHouse",
    "leaves": "",
    "density": 0.9,
-   "minH": 6,
-   "maxH": 9.5,
+   "minH": 5,
+   "maxH": 7.5,
    "note": "far houses: night silhouettes with a few warm windows",
    "yawJitter": 14
   },
@@ -1112,5 +1112,10 @@
    "note": "cool night mist low over the street",
    "yawJitter": -1
   }
+ ],
+ "moss": [
+  "15302c",
+  "1f4038",
+  "2b5545"
  ]
 }
