@@ -282,16 +282,23 @@ namespace Nucleo.World
         }
     }
 
-    /// <summary>'K' altar: gives the room's keys once. In a boss room it appears after the boss falls.</summary>
+    /// <summary>'K' altar: gives the room's keys once. In a boss room it appears after the boss falls. An ability it gives
+    /// is not an orb but a relic resting over it (<see cref="AbilityRelic"/>, spawned by <see cref="ZoneGame"/>), granted only
+    /// when the golem touches the relic; the rest (fragments, vetas, memories) is given on touching the altar.</summary>
     public sealed class AltarEntity : RoomEntity
     {
         GameObject orb;
+
+        /// <summary>World point where an ability's relic rests, over the pedestal.</summary>
+        public Vector3 RelicPoint => WorldBounds.center + new Vector3(0f, 1.1f, -0.2f);
 
         /// <inheritdoc/>
         protected override void Build()
         {
             Mesh("Pedestal", ProcMesh.Rock(Id.GetHashCode(), new Vector3(1.4f, 1.0f, 1.2f), 1, 0.1f), kit.rock, new Vector3(0, -0.1f, 0.4f));
-            if (!state.Flag(Id)) orb = Mesh("Orb", ProcMesh.Rock(Id.GetHashCode() + 1, new Vector3(0.5f, 0.6f, 0.5f), 1, 0.05f), kit.altar, new Vector3(0, 0.8f, 0.4f));
+            var abilities = ZoneGame.Current != null ? ZoneGame.Current.Abilities : null;
+            bool givesAbility = abilities != null && room.Def.gives != null && System.Array.Exists(room.Def.gives, abilities.IsAbility);
+            if (!state.Flag(Id) && !givesAbility) orb = Mesh("Orb", ProcMesh.Rock(Id.GetHashCode() + 1, new Vector3(0.5f, 0.6f, 0.5f), 1, 0.05f), kit.altar, new Vector3(0, 0.8f, 0.4f));
             if (room.Def.boss && !state.Flag(room.Def.id + ":boss")) gameObject.SetActive(false);
         }
 
@@ -323,6 +330,16 @@ namespace Nucleo.World
         GameObject dying;
 
         bool Root => Cells.height >= 4f;
+
+        /// <summary>True once purified (or, in an older save, when its keys are already held).</summary>
+        public bool IsHealed => Healed;
+
+        /// <summary>World point where the ability's relic rests once it has come out of the healed node: in front of it,
+        /// at the golem's chest height.</summary>
+        public Vector3 RelicPoint => new(WorldBounds.center.x, WorldBounds.min.y + 1.5f, -0.6f);
+
+        // Where the relic comes out of: inside the node, low on the trunk.
+        Vector3 RelicSource => new(WorldBounds.center.x, WorldBounds.min.y + (Root ? 2.6f : 0.6f), 0.2f);
         // Healed if its flag is set, or (an older save) the keys it gives are already owned.
         bool Healed => state.Flag(Id) || (room.Def.gives is { Length: > 0 } g && System.Array.TrueForAll(g, state.Has));
 
@@ -506,7 +523,7 @@ namespace Nucleo.World
             if (Vector3.Distance(WorldBounds.ClosestPoint(at), at) > radius) return;
             if (charge < 0.4f) { Resist(); return; }
             state.SetFlag(Id);
-            if (!Root) { Destroy(crust, 0.6f); game.GiveRoomKeys(room.Def); return; }
+            if (!Root) { Destroy(crust, 0.6f); game.GiveRoomKeys(room.Def, RelicPoint, RelicSource); return; }
             // The crust lets go: motes of light out of it, the root comes back to life, the pulse runs up it.
             var b = WorldBounds;
             var cb = new Bounds(new Vector3(b.center.x, b.min.y + b.size.y * 0.36f, 0f), new Vector3(b.size.x * 1.1f, b.size.y * 0.72f, 1f));
@@ -520,7 +537,7 @@ namespace Nucleo.World
             game.Cleanse(new Vector3(b.center.x, b.max.y, 0f), b.size.y + 6f);
             game.Cleanse(new Vector3(b.center.x, b.min.y, 0f), b.size.y + 6f);
             game.Shake(0.12f);
-            game.GiveRoomKeys(room.Def);
+            game.GiveRoomKeys(room.Def, RelicPoint, RelicSource);
         }
     }
 

@@ -32,6 +32,16 @@ namespace Nucleo.World
         ForestGuardianConfig forestGuardianTuning;
         VetaCatalog vetaCatalog;
         VetaLoadout loadout;
+        [SerializeField] TextAsset abilitiesData;
+        AbilityCatalog abilityCatalog = new();
+        readonly AbilityPanel abilityPanel = new();
+        readonly List<AbilityRelic> relics = new();
+        Material relicHalo;
+        // Seconds the world spent frozen under the ability panel (the capture timeline keeps running through it).
+        float modalClock; int panelUnlockFrame = -1;
+
+        /// <summary>The abilities earned as relics (Assets/Nucleo/Data/abilities.json).</summary>
+        public AbilityCatalog Abilities => abilityCatalog;
         readonly VetaScreen vetaScreen = new();
         GiantMotorConfig baseConfig;
         float restStartedAt;
@@ -53,13 +63,7 @@ namespace Nucleo.World
         const float PlaneDistance = 30f, ViewHeight = 15f, GiantHeight = 2.4f;
         static readonly Dictionary<string, string> KeyNames = new()
         {
-            ["PURIFICAR"] = "Purificar: mantén K (B) y suelta para golpear el suelo",
-            ["LIANAS"] = "Las lianas han vuelto: trepa con W/S (arriba/abajo)",
-            ["LEER"] = "Ahora sabes leer los glifos antiguos",
             ["INSCRIPCION"] = "Una inscripción antigua. Tu amigo sabrá qué dice.",
-            ["FUERZA"] = "Embestida: L o Mayús (RB) rompe paredes reforzadas",
-            ["SETAS"] = "Las setas del bosque respiran otra vez: pisarlas te lanza hacia arriba",
-            ["CARGA"] = "Purificación profunda: una carga completa deshace la corrupción más antigua",
             ["MEMORIA_2"] = "Un recuerdo: el amigo, pequeño, dormido sobre tu brazo de piedra…",
             ["MEMORIA_1"] = "Un recuerdo: una ciudad de piedra, muy abajo…",
             ["FRAGMENTO"] = "Fragmento de núcleo",
@@ -188,6 +192,10 @@ namespace Nucleo.World
             config = JsonUtility.FromJson<GiantMotorConfig>(motorConfig.text);
             baseConfig = config;
             vetaCatalog = vetasData != null ? VetaCatalog.FromJson(vetasData.text) : new VetaCatalog();
+            abilityCatalog = AbilityCatalog.FromJson(abilitiesData != null ? abilitiesData.text : null);
+            // Unattended runs (pilots, captures) cannot press a button: the panel closes by itself.
+            if (Arg("-nucleoPilot") || Arg("-nucleoShots"))
+                abilityPanel.AutoClose = float.Parse(ArgValue("-nucleoPanelSeconds", "3"), CultureInfo.InvariantCulture);
             guardianTuning = GuardianConfig.FromJson(guardianConfig != null ? guardianConfig.text : null);
             forestGuardianTuning = ForestGuardianConfig.FromJson(forestGuardianConfig != null ? forestGuardianConfig.text : null);
             TitleScreen.MigrateLegacy();
@@ -362,6 +370,8 @@ namespace Nucleo.World
             kit.mote.SetColor("_Color", Hex("d4e3a0").linear); kit.mote.SetFloat("_Intensity", 0.9f);
             kit.mote.SetColor("_Color", Hex("c8f07a").linear); kit.mote.SetFloat("_Intensity", 1.2f);
             kit.mote.SetFloat("_Mote", 1f); kit.mote.SetFloat("_MoteSize", 0.13f); kit.mote.SetFloat("_Drift", 0.9f);
+            relicHalo = new Material(lightShader);
+            relicHalo.SetColor("_Color", Hex("f5b45c").linear); relicHalo.SetFloat("_Intensity", 0.45f); relicHalo.SetFloat("_Mote", 2f);
             kit.fog = new Material(lightShader);
             kit.fog.SetColor("_Color", Hex("9fd8c8").linear); kit.fog.SetFloat("_Intensity", 0.09f); kit.fog.SetFloat("_Mote", 2f);
             kit.drip = new Material(lightShader);
@@ -430,6 +440,7 @@ namespace Nucleo.World
             var def = FindRoom(id) ?? zone.rooms[0];
             if (room != null) Destroy(room.gameObject);
             bossGates.Clear();
+            relics.Clear(); // children of the old room
             if (guardian != null) Destroy(guardian.gameObject);
             guardian = null;
             ApplyBiome(zone.biome);
@@ -442,6 +453,13 @@ namespace Nucleo.World
                 foreach (var e in room.Entities)
                     if (e is AltarEntity && !state.Flag(e.Id) && e.gameObject.activeSelf)
                         room.AddFireflyCluster(new Vector3(e.Cells.center.x, e.Cells.center.y + 1.5f, 0f), Mathf.RoundToInt(hints * 3f), 2.2f);
+            // Relics not taken yet stay where they appeared: on an altar that shows, in front of a healed node.
+            foreach (var e in room.Entities)
+            {
+                if (!e.gameObject.activeSelf) continue;
+                if (e is AltarEntity al) SpawnRelics(def, al.RelicPoint, al.RelicPoint, false);
+                else if (e is NodeEntity nd && nd.IsHealed) SpawnRelics(def, nd.RelicPoint, nd.RelicPoint, false);
+            }
             roomTitleT = 2.5f;
             Debug.Log($"[Zone] room {def.id} keys={string.Join(",", state.keys)} t={Time.time - t0:F2}");
 
@@ -595,22 +613,78 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ gameplay hooks
-        /// <summary>Gives the keys of a room's altar or node (once each) with a message, and saves.</summary>
-        public void GiveRoomKeys(RoomDef def)
+        /// <summary>
+        /// Gives the keys of a room's altar or node (once each) with a message, and saves. Abilities are not given here:
+        /// their relic appears at <paramref name="relicAt"/> (world), rising from <paramref name="relicFrom"/>, and the
+        /// ability is granted only when the golem touches it (<see cref="TakeRelic"/>).
+        /// </summary>
+        public void GiveRoomKeys(RoomDef def, Vector3? relicAt = null, Vector3? relicFrom = null)
         {
             var lines = new List<string>();
             foreach (var k in def.gives)
+            {
+                if (abilityCatalog.IsAbility(k)) continue;
                 if (loadout.Give(k))
                 {
                     if (VetaLoadout.IsVetaKey(k, out var vid)) lines.Add($"Una veta: {vetaCatalog.Find(vid)?.name ?? vid}. Se pone en un altar, descansando.");
                     else lines.Add(KeyNames.TryGetValue(k, out var n) ? n : k);
                 }
-            giant.Motor.Abilities = state.Abilities;
-            if (state.Has("LIANAS")) room.BuildVines(true);
-            foreach (var e in room.Entities) if (e is MushroomEntity mu) mu.Refresh();
+            }
+            if (relicAt.HasValue) SpawnRelics(def, relicAt.Value, relicFrom ?? relicAt.Value, true);
             if (lines.Count > 0) { Say(string.Join("\n", lines), 5f); Sfx("altar_pickup", giant.transform.position); }
             Debug.Log("[Zone] keys " + string.Join(",", state.keys));
             Save();
+        }
+
+        /// <summary>Puts the relics of <paramref name="def"/>'s abilities that are not held yet at <paramref name="at"/>
+        /// (world); with <paramref name="rise"/> they travel there from <paramref name="from"/> first.</summary>
+        public void SpawnRelics(RoomDef def, Vector3 at, Vector3 from, bool rise)
+        {
+            var pending = abilityCatalog.Pending(def.gives, state);
+            for (int i = 0; i < pending.Count; i++)
+            {
+                if (relics.Exists(r => r != null && r.Key == pending[i])) continue;
+                var go = new GameObject("Relic_" + pending[i]);
+                go.transform.SetParent(room.transform, true);
+                var relic = go.AddComponent<AbilityRelic>();
+                var off = new Vector3(i * 1.2f, 0f, 0f);
+                relic.Init(pending[i], at + off, from + off, rise, kit, relicHalo, Fx);
+                relics.Add(relic);
+                Debug.Log($"[Zone] relic {pending[i]} at x={at.x:F1} y={at.y:F1} rise={rise}");
+            }
+        }
+
+        // The golem touched a relic: grant the ability, freeze the world and explain it.
+        void TakeRelic(AbilityRelic relic)
+        {
+            relics.Remove(relic);
+            var at = relic.transform.position;
+            Destroy(relic.gameObject);
+            if (!loadout.Give(relic.Key)) return;
+            ApplyKeys();
+            Save();
+            Debug.Log($"[Zone] relic taken {relic.Key} t={ShotClock:F2}");
+            OpenAbilityPanel(relic.Key, at);
+        }
+
+        // Keys that change the world right away: the golem's moves, the vines, the mushrooms.
+        void ApplyKeys()
+        {
+            giant.Motor.Abilities = state.Abilities;
+            if (state.Has("LIANAS")) room.BuildVines(true);
+            foreach (var e in room.Entities) if (e is MushroomEntity mu) mu.Refresh();
+        }
+
+        // Pause, flourish and the "new power" panel (closed in Update).
+        void OpenAbilityPanel(string key, Vector3? world)
+        {
+            var def = abilityCatalog.Find(key);
+            if (def == null) return;
+            Sfx("altar_pickup", world ?? giant.transform.position);
+            Fx.Play("rest-glow", (world ?? giant.transform.position) + Vector3.down * 0.6f, 1f, false, -1.3f);
+            Shake(0.08f);
+            giant.InputLocked = true; panelUnlockFrame = -1;
+            abilityPanel.Show(def, world.HasValue ? WorldToScreen(world.Value) / PixelUi.Scale : null);
         }
 
         /// <summary>Next to the friend: pressing interact starts the conversation that fits the current state.</summary>
@@ -661,7 +735,8 @@ namespace Nucleo.World
             if (DialogueDef.Said(said, state))
             {
                 giant.Motor.Abilities = state.Abilities;
-                Say(KeyNames.TryGetValue(said.giveKey, out var n) ? n : said.giveKey, 4f);
+                if (abilityCatalog.IsAbility(said.giveKey)) OpenAbilityPanel(said.giveKey, null); // LEER: learned from the friend, no relic
+                else Say(KeyNames.TryGetValue(said.giveKey, out var n) ? n : said.giveKey, 4f);
             }
             Save();
         }
@@ -768,6 +843,9 @@ namespace Nucleo.World
                     m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
                     var ray = new GameObject("RewardRay"); ray.transform.SetParent(e.transform, false); ray.transform.localPosition = new Vector3(0, 13f, 0.3f);
                     ray.AddComponent<MeshFilter>().sharedMesh = m; ray.AddComponent<MeshRenderer>().sharedMaterial = kit.shaft;
+                    // the power comes down the ray onto the altar; it is taken by touching it
+                    var al = (AltarEntity)e;
+                    SpawnRelics(room.Def, al.RelicPoint, al.RelicPoint + Vector3.up * 5f, true);
                 }
             Say(guardian is ForestGuardian ? "La guardiana se tumba. La cornamenta florece." : "El guardián se derrumba. La corrupción lo abandona.", 4f);
             Save();
@@ -910,6 +988,18 @@ namespace Nucleo.World
                 return;
             }
             if (!paused && state != null) state.playTime += Time.unscaledDeltaTime;
+            if (abilityPanel.Open)
+            {
+                // The world is frozen under the panel; it runs on its own clock.
+                float dt = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;
+                modalClock += dt;
+                Time.timeScale = 0f;
+                if (abilityPanel.Tick(dt)) { Time.timeScale = 1f; panelUnlockFrame = frames + 1; Debug.Log($"[Zone] ability panel closed t={ShotClock:F2}"); }
+                CaptureIfDue();
+                return;
+            }
+            // The button that closed the panel never leaks into the game: the golem is freed a frame later.
+            if (panelUnlockFrame >= 0 && frames >= panelUnlockFrame) { giant.InputLocked = false; panelUnlockFrame = -1; interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown; }
             if ((kb != null && (kb.tabKey.wasPressedThisFrame || kb.mKey.wasPressedThisFrame)) || (pad != null && pad.selectButton.wasPressedThisFrame)) showMap = !showMap;
             if (showMap && ((kb != null && (kb.qKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) || (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))))
                 mapScreen.Page = 1 - mapScreen.Page;
@@ -938,6 +1028,12 @@ namespace Nucleo.World
                 if (!e.gameObject.activeInHierarchy) continue;
                 var b = e.WorldBounds; b.Expand(new Vector3(0.2f, 0.2f, 0f));
                 if (b.Intersects(pb)) e.OnPlayerOverlap(this);
+            }
+            for (int i = relics.Count - 1; i >= 0; i--)
+            {
+                var r = relics[i];
+                if (r == null) { relics.RemoveAt(i); continue; }
+                if (r.Ready && talking == null && !paused && r.Bounds.Intersects(pb)) { TakeRelic(r); break; }
             }
             if (restingAt != null && !giant.Resting) { restingAt.SetResting(false); restingAt = null; }
             // Pressing interact again while resting opens the altar screen (vetas).
@@ -1014,6 +1110,7 @@ namespace Nucleo.World
             if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, room.Def.name);
             if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets, vetaCatalog);
             if (talking != null) { PixelUi.Begin(); DrawDialogue(PixelUi.Width, PixelUi.Height); PixelUi.End(); }
+            if (abilityPanel.Open) abilityPanel.Draw();
             if (paused || Arg("-nucleoPause")) pauseMenu.Draw(); // -nucleoPause: the menu over the running game, for screenshots
             if (fade > 0f) PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0, 0, 0, fade));
         }
@@ -1050,7 +1147,7 @@ namespace Nucleo.World
             }
             if (messageT > 0f && !string.IsNullOrEmpty(message)) DrawMessage(W, H);
             promptT -= Time.deltaTime;
-            bool free = talking == null && !vetaScreen.Open && !showMap && !paused && InteractReady;
+            bool free = talking == null && !vetaScreen.Open && !showMap && !paused && !abilityPanel.Open && InteractReady;
             if (promptT > 0f && free && !giant.Resting)
             {
                 // A small amber crystal over the thing (follows the pixel camera), bobbing a pixel.
@@ -1234,6 +1331,9 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ capture
+        // Capture timeline: game seconds since start plus the seconds frozen under the ability panel.
+        float ShotClock => t0 < 0f ? 0f : Time.time - t0 + modalClock;
+
         void ParseShots()
         {
             string[] a = Environment.GetCommandLineArgs();
@@ -1262,7 +1362,7 @@ namespace Nucleo.World
         void CaptureIfDue()
         {
             if (t0 < 0 || shots.Count == 0) return;
-            float t = Time.time - t0;
+            float t = ShotClock;
             if (t < shots[0].t) return;
             var s = shots[0]; shots.RemoveAt(0);
             StartCoroutine(Capture(Path.Combine(outDir, s.name + ".png"), shots.Count == 0));
