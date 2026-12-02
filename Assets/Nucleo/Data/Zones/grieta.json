@@ -37,7 +37,9 @@
    "boss": false,
    "mapX": 0,
    "mapY": 6,
-   "note": "Tutorial: el altar enseña a purificar; la costra tapa la salida."
+   "note": "Tutorial: el altar enseña a purificar; la costra tapa la salida.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "G2",
@@ -89,7 +91,9 @@
    "boss": false,
    "mapX": 1,
    "mapY": 6,
-   "note": "Cruce. Agua turbia abajo (Lago oscuro, con AGUA); arriba a la derecha, el mecanismo que el amigo abre desde G8."
+   "note": "Cruce. Agua turbia abajo (Lago oscuro, con AGUA); arriba a la derecha, el mecanismo que el amigo abre desde G8.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "G3",
@@ -144,7 +148,9 @@
    "boss": false,
    "mapX": 2,
    "mapY": 4,
-   "note": "Las lianas llevan arriba (G5, opcional). La costra tapa la galería de la derecha."
+   "note": "Las lianas llevan arriba (G5, opcional). La costra tapa la galería de la derecha.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "G4",
@@ -185,7 +191,9 @@
    "boss": false,
    "mapX": 3,
    "mapY": 5,
-   "note": "Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento."
+   "note": "Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "G5",
@@ -217,7 +225,9 @@
    "boss": false,
    "mapX": 2,
    "mapY": 2,
-   "note": "Recompensa opcional por volver con las lianas."
+   "note": "Recompensa opcional por volver con las lianas.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "G6",
@@ -258,7 +268,9 @@
    "boss": false,
    "mapX": 4,
    "mapY": 5,
-   "note": "Purificar la Raíz madre devuelve las lianas: la de la derecha sube a G7."
+   "note": "Purificar la Raíz madre devuelve las lianas: la de la derecha sube a G7.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "G7",
@@ -315,7 +327,9 @@
    "boss": false,
    "mapX": 4,
    "mapY": 3,
-   "note": "Cruce: al amigo (izquierda), al santuario (derecha) y, trepando, al guardián (arriba)."
+   "note": "Cruce: al amigo (izquierda), al santuario (derecha) y, trepando, al guardián (arriba).",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "G8",
@@ -352,7 +366,9 @@
    "boss": false,
    "mapX": 2,
    "mapY": 3,
-   "note": "Una losa tapa un agujero en el suelo: cede con un golpe purificador encima y es un atajo hacia abajo, a G2."
+   "note": "Una losa tapa un agujero en el suelo: cede con un golpe purificador encima y es un atajo hacia abajo, a G2.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "G9",
@@ -386,7 +402,9 @@
    "boss": false,
    "mapX": 5,
    "mapY": 3,
-   "note": "Primer recuerdo y una inscripción que solo el amigo sabrá descifrar (da LEER al hablar con él)."
+   "note": "Primer recuerdo y una inscripción que solo el amigo sabrá descifrar (da LEER al hablar con él).",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "G11",
@@ -429,7 +447,9 @@
    "boss": true,
    "mapX": 4,
    "mapY": 1,
-   "note": "Jefe. Al vencerlo aparece el altar con su veta; la pared agrietada de la salida se rompe a golpes y da al descenso."
+   "note": "Jefe. Al vencerlo aparece el altar con su veta; la pared agrietada de la salida se rompe a golpes y da al descenso.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "G12",
@@ -465,7 +485,9 @@
    "boss": false,
    "mapX": 5,
    "mapY": 1,
-   "note": "Caída al Bosque Hundido; las lianas del pozo suben de vuelta."
+   "note": "Caída al Bosque Hundido; las lianas del pozo suben de vuelta.",
+   "sky": false,
+   "scene": ""
   }
  ]
 }

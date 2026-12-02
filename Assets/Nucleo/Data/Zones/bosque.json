@@ -54,7 +54,9 @@
    "boss": false,
    "mapX": 5,
    "mapY": 7,
-   "note": "Llegada. Se cae desde G12; las lianas que cuelgan del pozo (LIANAS) suben de vuelta a G12. A la izquierda, la puerta antigua (LEER); a la derecha, el bosque."
+   "note": "Llegada. Se cae desde G12; las lianas que cuelgan del pozo (LIANAS) suben de vuelta a G12. A la izquierda, la puerta antigua (LEER); a la derecha, el bosque.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "B12",
@@ -114,7 +116,9 @@
    "boss": false,
    "mapX": 4,
    "mapY": 7,
-   "note": "Tras la puerta antigua: lianas hasta G7 (atajo al campamento) y un fragmento en las repisas. La pared reforzada impide bajar desde G7 sin haber vencido al guardián."
+   "note": "Tras la puerta antigua: lianas hasta G7 (atajo al campamento) y un fragmento en las repisas. La pared reforzada impide bajar desde G7 sin haber vencido al guardián.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "B2",
@@ -169,7 +173,9 @@
    "boss": false,
    "mapX": 6,
    "mapY": 8,
-   "note": "Cruce. Setas muertas por todas partes (una promesa: SETAS las despierta la jefa del bosque). Una liana sube a la repisa; de ella, las lianas que cuelgan del hueco de las copas llevan a B7. A la derecha, raíces agrietadas (golpe)."
+   "note": "Cruce. Setas muertas por todas partes (una promesa: SETAS las despierta la jefa del bosque). Una liana sube a la repisa; de ella, las lianas que cuelgan del hueco de las copas llevan a B7. A la derecha, raíces agrietadas (golpe).",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "B3",
@@ -215,7 +221,9 @@
    "boss": false,
    "mapX": 7,
    "mapY": 8,
-   "note": "Raíces y espinas: saltos limpios y un puente de raíz sobre un lecho más ancho. El agujero baja al árbol hueco."
+   "note": "Raíces y espinas: saltos limpios y un puente de raíz sobre un lecho más ancho. El agujero baja al árbol hueco.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "B4",
@@ -278,7 +286,9 @@
    "boss": false,
    "mapX": 7,
    "mapY": 9,
-   "note": "Dentro del tronco. Descanso. La costra (PURIFICAR) da al nido; las raíces del suelo (PURIFICAR) se ven desde la primera visita y bajan a las raíces profundas."
+   "note": "Dentro del tronco. Descanso. La costra (PURIFICAR) da al nido; las raíces del suelo (PURIFICAR) se ven desde la primera visita y bajan a las raíces profundas.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "B5",
@@ -320,7 +330,9 @@
    "boss": false,
    "mapX": 8,
    "mapY": 9,
-   "note": "Corrupción por todas partes: costra, espinas, pared agrietada. Venas profundas en el techo."
+   "note": "Corrupción por todas partes: costra, espinas, pared agrietada. Venas profundas en el techo.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "B6",
@@ -368,7 +380,9 @@
    "boss": false,
    "mapX": 9,
    "mapY": 9,
-   "note": "Se entra cayendo. Purificar el corazón lo cura (no da poder: las setas despiertan al vencer a la jefa); las lianas de la izquierda suben de vuelta a la repisa. Las setas siguen mustias. Arriba a la derecha, un nodo alto tapa un hueco (LANZAR)."
+   "note": "Se entra cayendo. Purificar el corazón lo cura (no da poder: las setas despiertan al vencer a la jefa); las lianas de la izquierda suben de vuelta a la repisa. Las setas siguen mustias. Arriba a la derecha, un nodo alto tapa un hueco (LANZAR).",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "B11",
@@ -403,7 +417,9 @@
    "boss": false,
    "mapX": 9,
    "mapY": 8,
-   "note": "Vuelta atrás desde los Lagos: tras el nodo alto, un fragmento en una repisa a la que solo llega una seta."
+   "note": "Vuelta atrás desde los Lagos: tras el nodo alto, un fragmento en una repisa a la que solo llega una seta.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "B7",
@@ -449,7 +465,9 @@
    "boss": false,
    "mapX": 6,
    "mapY": 7,
-   "note": "Saltos de copa en copa sobre el suelo del bosque; un rebote cruza el hueco grande. Caer solo cuesta volver a trepar."
+   "note": "Saltos de copa en copa sobre el suelo del bosque; un rebote cruza el hueco grande. Caer solo cuesta volver a trepar.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "B8",
@@ -487,7 +505,9 @@
    "boss": false,
    "mapX": 7,
    "mapY": 7,
-   "note": "Calma. Segundo recuerdo y un fragmento. Descanso."
+   "note": "Calma. Segundo recuerdo y un fragmento. Descanso.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "B9",
@@ -542,7 +562,9 @@
    "boss": false,
    "mapX": 7,
    "mapY": 10,
-   "note": "Raíces que bajan; un muro de venas profundas para usar la carga otra vez antes de la jefa. Una poza de agua turbia baja a la Corriente (L9) con AGUA."
+   "note": "Raíces que bajan; un muro de venas profundas para usar la carga otra vez antes de la jefa. Una poza de agua turbia baja a la Corriente (L9) con AGUA.",
+   "sky": false,
+   "scene": ""
   },
   {
    "id": "B10",
@@ -592,7 +614,9 @@
    "boss": true,
    "mapX": 8,
    "mapY": 10,
-   "note": "Jefa. Arena ancha y plana: dos tocones y dos repisas (con setas, más adelante). Al vencerla baja el altar de las setas (SETAS) y se abre el camino a los Lagos."
+   "note": "Jefa. Arena ancha y plana: dos tocones y dos repisas (con setas, más adelante). Al vencerla baja el altar de las setas (SETAS) y se abre el camino a los Lagos.",
+   "sky": false,
+   "scene": ""
   }
  ]
 }

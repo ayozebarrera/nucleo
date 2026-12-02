@@ -18,13 +18,18 @@ Added for the Bosque Hundido (design/zonas/bosque-hundido.md):
      the giant ~2.5x a normal jump (5 rows instead of 2)
   L  ancient door with glyphs (solid until LEER; the giant opens it by pressing up next to it, it stays open)
   n  high corruption node plugging a passage out of reach (solid until LANZAR purifies it from afar)
+Added for the prologue, El Pueblo (tools/design/salas_pueblo.py; all air for the validator, the game gives them life):
+  a  the friend in the prologue: his first 'a' is where he starts, the next ones where he waits (walks ahead)
+  g  a guard (patrols between the nearest 'h' on each side of its row; vision cone)
+  h  a guard's patrol turn point          C  a cart to hide behind (push it with E)
+  R  the bars of the giant's cell (solid until the friend opens them)
 
 The validator moves a 2x3 body cell by cell: walk, fall, jump up to 2 rows (5 from a live mushroom) and up to 5
 cells across, climb vines. It emits observations (what each entrance reaches with the keys held), never verdicts.
 
 The lint (lint(), end of file) lists the level bugs that kept coming back under "PROBLEMAS:" (vines ending in the air,
 floating blockers, forced damage, ledges inside vine shafts; purposeless corruption is printed but never counted).
-Gate: tools/design/check_rooms.sh runs the self-test (test_salas_lib.py) and both zone scripts, and exits 1 on PROBLEMAS.
+Gate: tools/design/check_rooms.sh runs the self-test (test_salas_lib.py) and the zone scripts (grieta, bosque, pueblo), and exits 1 on PROBLEMAS.
 """
 import json
 
@@ -59,11 +64,14 @@ class Room:
             if side == "B": self.g[self.h - 1][i] = digit
         return self
 
-    def save(self, exits, gives=(), light=False, boss=False, mapxy=(0, 0), note="", accept=None):
-        """`accept` = {check name: reason}: a lint observation the room keeps on purpose (printed, not counted)."""
+    def save(self, exits, gives=(), light=False, boss=False, mapxy=(0, 0), note="", accept=None, sky=False, scene=""):
+        """`accept` = {check name: reason}: a lint observation the room keeps on purpose (printed, not counted).
+        `sky`: open to the night sky (no rock above the top row; outdoor rooms of the prologue). `scene`: the scripted
+        scene the game runs in the room (prologue: "celda", "calles", "borde"; see Assets/Nucleo/Data/prologo.json)."""
         ROOMS[self.rid] = dict(id=self.rid, name=self.name, grid=["".join(r) for r in self.g],
                                exits=[dict(door=d, to=t.split(".")[0], toDoor=t.split(".")[1]) for d, t in exits.items()],
-                               gives=list(gives), light=light, boss=boss, mapX=mapxy[0], mapY=mapxy[1], note=note)
+                               gives=list(gives), light=light, boss=boss, mapX=mapxy[0], mapY=mapxy[1], note=note,
+                               sky=sky, scene=scene)
         ACCEPT[self.rid] = dict(accept or {})
 
 
@@ -194,7 +202,7 @@ def report(plan, zone_id, zone_name, out_path):
         tail = f"  (sin tocar {avoid})" if avoid else ""
         for d, (doors, specials) in sorted(res.items()):
             print(f"  {rid:4s} [{ks:38s}] desde {d}: puertas {doors}  especiales {specials}{tail}")
-    biome = {"G": "grieta", "B": "bosque"}.get(zone_id, zone_id.lower())
+    biome = {"G": "grieta", "B": "bosque", "P": "pueblo"}.get(zone_id, zone_id.lower())
     zone = dict(zone=zone_id, name=zone_name, biome=biome, rooms=list(ROOMS.values()))
     json.dump(zone, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"\nEscrito {out_path}: {len(ROOMS)} salas")
@@ -219,7 +227,7 @@ def report(plan, zone_id, zone_name, out_path):
 # Observations, not verdicts: each one names a room, a check and the cells. The zone scripts list them under
 # "PROBLEMAS:" and exit 1, so tools/design/check_rooms.sh fails; a room keeps one on purpose with save(accept={...}).
 BLOCKERS = "cDFkwM"                 # solid until a power or a punch opens them
-AIRLIKE = set(".PvKSXBAm")          # cells the body moves through (doors are digits)
+AIRLIKE = set(".PvKSXBAmagChR")          # cells the body moves through (doors are digits)
 INFO_ONLY = {"corrupción-sin-propósito"}   # printed, never counted as a problem
 
 
