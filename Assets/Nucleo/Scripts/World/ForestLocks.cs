@@ -15,19 +15,60 @@ namespace Nucleo.World
         /// <summary>Thick old roots, few branches, a few dim knots (the amber veins).</summary>
         static readonly RootStyle Style = new() { mainRadius = 0.22f, mainRadiusJitter = 0.06f, mainsPerMetre = 1.6f, branchesPerMain = 1, branchRadius = 0.08f, edgeRoots = 3, knotsPerSquareMetre = 0.15f, knotSize = 0.35f, wobble = 0.35f };
 
+        // Seen risen: once the golem has watched them rise (or entered with them already up), they are simply up.
+        string RisenFlag => Id + ":risen";
+        Transform sleeping, arch;
+        float riseT = -1f;
+        const float RiseDelay = 0.9f, Shudder = 0.5f, RiseTime = 1.8f;
+
         /// <inheritdoc/>
         protected override void Build()
         {
             int s = Id.GetHashCode() & 0x7fffff;
-            if (WorldLocks.RootAwake(state)) { BuildArch(s); return; }
-            RoomView.SolidBox(transform, Cells);
+            bool awake = WorldLocks.RootAwake(state);
+            if (awake && state.Flag(RisenFlag)) { BuildArch(s); return; }
+            if (!awake) RoomView.SolidBox(transform, Cells);
             var roots = CorruptRoots.Blocker(room.Grid, Cells, Style, s, out _);
-            Mesh("Roots", roots.Mesh, kit.dormant, Vector3.zero).GetComponent<MeshRenderer>().sharedMaterials = new[] { kit.dormant, kit.dormantVein };
+            var go = Mesh("Roots", roots.Mesh, kit.dormant, Vector3.zero);
+            go.GetComponent<MeshRenderer>().sharedMaterials = new[] { kit.dormant, kit.dormantVein };
+            if (!awake) return;
+            // the Heart was healed since they were last seen: they rise now, in front of the golem (no collision already)
+            sleeping = go.transform;
+            arch = BuildArch(s).transform;
+            arch.localPosition = new Vector3(0f, -Cells.height - 2.5f, 0f);
+            arch.localScale = new Vector3(1f, 0.35f, 1f);
+            riseT = 0f;
+        }
+
+        void Update()
+        {
+            if (riseT < 0f) return;
+            riseT += Time.deltaTime;
+            float t = riseT - RiseDelay;
+            if (t < 0f) return;
+            if (t < Shudder)
+            {
+                // they wake: a slow shiver through the tangle
+                sleeping.localPosition = new Vector3(Mathf.Sin(t * 47f) * 0.05f, Mathf.Sin(t * 31f) * 0.03f, 0f);
+                return;
+            }
+            float k = Mathf.Clamp01((t - Shudder) / RiseTime), e = 1f - (1f - k) * (1f - k) * (1f - k);
+            // the tangle draws down into the ground while the roots lift out of it into their arch at the sides
+            sleeping.localPosition = new Vector3(0f, -e * (Cells.height + 1.2f), 0f);
+            sleeping.localScale = new Vector3(1f, Mathf.Lerp(1f, 0.3f, e), 1f);
+            arch.localPosition = new Vector3(0f, Mathf.Lerp(-Cells.height - 2.5f, 0f, e), 0f);
+            arch.localScale = new Vector3(1f, Mathf.Lerp(0.35f, 1f, e), 1f);
+            if (k >= 1f)
+            {
+                sleeping.gameObject.SetActive(false);
+                state.SetFlag(RisenFlag);
+                riseT = -1f;
+            }
         }
 
         // Awake: the roots have lifted out of the opening and stand in an arch at each side of it, curling back into the
         // floor beyond the edge. No collision.
-        void BuildArch(int s)
+        GameObject BuildArch(int s)
         {
             float hw = Cells.width * 0.5f, hh = Cells.height * 0.5f;
             var tg = new RootTangle(1);
@@ -46,7 +87,7 @@ namespace Nucleo.World
                     }
                     tg.AddTube(pts, 0.26f - 0.04f * i, 0.1f, 0, s + i * 7 + side);
                 }
-            Mesh("RisenRoots", tg.Finish("RisenRoots"), kit.awake, Vector3.zero);
+            return Mesh("RisenRoots", tg.Finish("RisenRoots"), kit.awake, Vector3.zero);
         }
     }
 

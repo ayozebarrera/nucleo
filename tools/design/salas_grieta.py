@@ -186,7 +186,7 @@ r.door_side("L", 6, 8, "1")
 r.carve(13, 9, 16, 11).door_side("B", 13, 16, "9").fill(14, 2, 15, 11, "v")   # vines hang from the ceiling down into the shaft (LIANAS): climbable all the way, no vine top to stand on mid-room
 r.fill(29, 5, 30, 8, "F")                       # the reinforced wall, floor to the ledge above
 r.carve(31, 5, 35, 8).put(33, 8, "K")           # the niche
-r.save({"1": "G11.2", "9": "B1.9"}, gives=["VETA:eco_del_puno"], mapxy=(5, 1), decor=[dict(kind="vista", x=15, row=11)],
+r.save({"1": "G11.2", "9": "B1.9"}, gives=["VETA:eco_del_puno"], mapxy=(5, 1), decor=[dict(kind="vista", x=18, row=8)],
        note="Mirador tras el jefe: abajo se ve el bosque gris. Una pared reforzada guarda un nicho (Embestida). Las lianas del pozo suben de vuelta.")
 
 

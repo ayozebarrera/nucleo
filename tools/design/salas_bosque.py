@@ -145,7 +145,7 @@ r.fill(20, 6, 21, 15, "c")                              # crust column, floor to
 r.fill(25, 14, 27, 15).fill(28, 12, 31, 15).fill(32, 14, 33, 15)             # the nest mound, 2 m at a time
 r.put(29, 9, "j").put(31, 11, "K")                      # the swarm sleeps on the mound; veta Peso de piedra at its top
 r.fill(35, 6, 46, 10).fill(40, 11, 41, 15, "k")          # low tunnel, a cracked wall at its end
-r.save({"1": "B4.2", "2": "B6.1"}, gives=["VETA:peso_de_piedra"], mapxy=(8, 9),
+r.save({"1": "B4.2", "2": "B6.1"}, gives=["VETA:peso_de_piedra"], mapxy=(8, 9), decor=[dict(kind="nido", x=29, row=11)],
        gifts={(31, 11): ["VETA:peso_de_piedra"], (2, 10): []},
        note="El enjambre duerme en el montículo y despierta pasada la columna de costra. Con CORAZON el nido se apaga y "
             "florece y el enjambre no vuelve. Raíces profundas en el techo de la izquierda: nicho (CARGA; veta D9 por "
@@ -166,7 +166,7 @@ r.fill(36, 10, 43, 10).put(37, 9, "m").put(38, 9, "m")  # ...-> under the node (
 r.fill(22, 2, 35, 5).fill(40, 2, 46, 5)                 # the ceiling around the node
 r.fill(36, 5, 39, 5, "n").carve(32, 2, 35, 4).put(33, 4, "K")   # high node (LANZAR) plugging a niche carved in the ceiling
 r.put(35, 19, "g")                                      # the lurking root between the heart and A3
-r.save({"1": "B5.2"}, gives=["CORAZON", "VETA:savia"], light=True, mapxy=(9, 9),
+r.save({"1": "B5.2"}, gives=["CORAZON", "VETA:savia"], light=True, mapxy=(9, 9), decor=[dict(kind="flores", x=29, row=19)],
        gifts={(33, 4): ["FRAGMENTO"]},
        note="Tres raíces alimentadoras (en cualquier orden) sueltan el corazón; curarlo da CORAZON y la veta Savia. "
             "Las lianas de la izquierda suben de vuelta. Arriba a la derecha, el nodo alto (LANZAR, por la cadena de "
