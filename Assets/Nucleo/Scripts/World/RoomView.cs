@@ -49,15 +49,18 @@ namespace Nucleo.World
 
         static bool IsRock(char c) => c == '#';
 
-        // Rock inside the room, and outside it everywhere except where a door's tunnel continues.
+        // Rock inside the room, and outside it everywhere except where a door's tunnel continues. A vine on the edge is
+        // a door too (the zone scripts paint vines over the door cells of a shaft): before, the rock past it drew a
+        // grassy block in the middle of the vines, the "platform" seen under G12's vines.
         bool RockAt(int x, int y)
         {
             var g = Grid;
+            static bool Open(char c) => char.IsDigit(c) || c == 'v';
             if (x >= 0 && y >= 0 && x < g.W && y < g.H) return IsRock(g.At(x, y));
-            if (x < 0 && y >= 0 && y < g.H) return !char.IsDigit(g.At(0, y));
-            if (x >= g.W && y >= 0 && y < g.H) return !char.IsDigit(g.At(g.W - 1, y));
-            if (y >= g.H && x >= 0 && x < g.W) return !char.IsDigit(g.At(x, g.H - 1));
-            if (y < 0 && x >= 0 && x < g.W) return !char.IsDigit(g.At(x, 0));
+            if (x < 0 && y >= 0 && y < g.H) return !Open(g.At(0, y));
+            if (x >= g.W && y >= 0 && y < g.H) return !Open(g.At(g.W - 1, y));
+            if (y >= g.H && x >= 0 && x < g.W) return !Open(g.At(x, g.H - 1));
+            if (y < 0 && x >= 0 && x < g.W) return !Open(g.At(x, 0));
             return true;
         }
         static bool IsSolidish(char c) => c == '#' || c == 'c' || c == 'D' || c == 'F' || c == 'k' || c == 'w' || c == 'M' || c == 'L' || c == 'n';
