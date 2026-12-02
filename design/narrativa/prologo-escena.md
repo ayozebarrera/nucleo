@@ -180,3 +180,16 @@ Sin conos ni carros que empujar. Los vecinos y los guardias reaccionan al paso d
   en el pueblo.
 - **Vecinos:** se construyen a partir del amigo (perfiles de altura, pelo, ropa y modo de andar), no con un modelo CC0.
 - **Sigilo:** la lógica de sigilo, los carros y la lista `scenes` de `prologo.json` se retiran al implementar la escena.
+
+## Estado de la implementación (2026-12-02, rama retoques-pueblo)
+
+**Implementado:** el prólogo contado (`Assets/Nucleo/Scripts/World/PrologueStory.cs`) con los 13 planos de
+`Assets/Nucleo/Data/prologo-escena.json`: celda, salida, terraza, despedida, bajada a la grieta (P3) y fundido a negro.
+Gigante, amigo, guardias y aldeanos actúan por cues; luces por plano (hora azul en la bajada); música `prologue_theme`.
+Los aldeanos asustados solo huyen por la calle que pisan: nunca cruzan la grieta por el aire (plano 11; el vigía de P3
+vuelve hacia P2 o se queda quieto si no tiene salida andando).
+
+**Falta:**
+- Sonidos de cadenas (barrotes de la celda), de la puerta y de la campana.
+- El rayo de luna sobre el gigante.
+- El gigante agachado (la pose de crouch del gigante; hoy solo se agacha el amigo).
