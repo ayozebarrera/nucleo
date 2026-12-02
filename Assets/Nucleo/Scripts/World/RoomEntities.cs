@@ -359,10 +359,20 @@ namespace Nucleo.World
             friend = new GameObject("Friend").AddComponent<Friend>();
             friend.transform.SetParent(transform, false);
             friend.transform.localPosition = new Vector3(0, -Cells.height * 0.5f, 0.6f);
-            friend.Build(kit.coat, kit.skin, kit.scarf);
+            // Warm halo over his camp fire (same additive light shader as the shafts).
+            var glow = new Material(kit.shaft);
+            glow.SetColor("_Color", NucleoPalette.Hex("f5b45c").linear); glow.SetFloat("_Intensity", 0.35f); glow.SetFloat("_Mote", 2f);
+            friend.Build(kit.coat, glow);
         }
 
-        void Update() { if (ZoneGame.Current != null) friend.LookAt = ZoneGame.Current.PlayerPosition; }
+        void Update()
+        {
+            var g = ZoneGame.Current;
+            if (g == null) return;
+            friend.LookAt = g.PlayerPosition;
+            friend.Talking = g.Talking;
+            friend.TalkLine = g.TalkLine;
+        }
 
         /// <inheritdoc/>
         public override void OnPlayerOverlap(ZoneGame game)

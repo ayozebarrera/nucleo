@@ -705,6 +705,11 @@ namespace Nucleo.World
             abilityPanel.Show(def, world.HasValue ? WorldToScreen(world.Value) / PixelUi.Scale : null);
         }
 
+        /// <summary>True while a conversation with the friend is open.</summary>
+        public bool Talking => talking != null;
+        /// <summary>Index of the line of the open conversation (-1 when none).</summary>
+        public int TalkLine => talking != null ? talkLine : -1;
+
         /// <summary>Next to the friend: pressing interact starts the conversation that fits the current state.</summary>
         public bool TryTalk()
         {
@@ -1312,6 +1317,8 @@ namespace Nucleo.World
                 // G8: the friend opens the shortcut; climb up to G2.
                 "atajo" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkLeftTo, 4.2f), S(PilotGiantInput.Kind.Charge, 0.5f), S(PilotGiantInput.Kind.Wait, 3f) },
                 // G1 camp: talk to the friend (greeting), and again with the inscription (LEER).
+                // G1 camp: walk away from the friend so he sits by his fire, then come back so he stands up.
+                "campamento" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 15f), S(PilotGiantInput.Kind.Wait, 4f), S(PilotGiantInput.Kind.WalkLeftTo, 4.5f), S(PilotGiantInput.Kind.Wait, 3f) },
                 "amigo" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 7.2f), S(PilotGiantInput.Kind.Talk, 6f), S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.Talk, 6f), S(PilotGiantInput.Kind.Wait, 2f) },
                 // G3 ledges and crust -> G4: crust, cracked wall, thorn pit, save stone, out to G6.
                 "galeria" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 12.6f), S(PilotGiantInput.Kind.JumpAt, 17.2f), S(PilotGiantInput.Kind.JumpAt, 20.2f),
