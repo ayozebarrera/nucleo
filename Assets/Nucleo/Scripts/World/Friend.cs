@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using Nucleo.Gameplay;
 using Nucleo.Rendering;
 using Nucleo.VisualTest;
 using UnityEngine;
+using static Nucleo.World.HumanKit;
 
 namespace Nucleo.World
 {
@@ -40,8 +42,8 @@ namespace Nucleo.World
         float walkPhase, walkK;
         /// <summary>Stays seated by the fire whatever the giant does (the title's set), and the fire's halo breathes.</summary>
         public bool Camped;
-
-        sealed class Limb { public Transform upper, lower; public float side; }
+        /// <summary>How he walks and stands (the defaults are his; shared with the villagers through HumanKit).</summary>
+        public HumanGait Gait = HumanGait.Friend;
 
         Transform body, hips, spine, neck, head, eyes, scarfTail, flameA, flameB;
         Limb armA, armB, legA, legB; // A: the -z side (camera side when facing +x), B: the +z side
@@ -49,16 +51,6 @@ namespace Nucleo.World
         int lastLine = -1, gestureKind;
         Material glowMat; float glowBase;
         bool sitting = true, wasTalking;
-
-        static Material Toon(Material template, string shadow, string mid, string light, string high, string emission = null, float emissionK = 0f)
-        {
-            var m = new Material(template);
-            m.SetColor("_ColShadow", NucleoPalette.Hex(shadow)); m.SetColor("_ColMid", NucleoPalette.Hex(mid));
-            m.SetColor("_ColLight", NucleoPalette.Hex(light)); m.SetColor("_ColHigh", NucleoPalette.Hex(high));
-            m.SetFloat("_MossAmount", 0f);
-            m.SetColor("_Emission", emission != null ? NucleoPalette.Hex(emission) * emissionK : Color.black);
-            return m;
-        }
 
         /// <summary>Builds the friend and his camp. <paramref name="template"/> is any toon material (its shader and settings are
         /// cloned and recoloured from the palette); <paramref name="glow"/> is an additive light material for the fire's halo
@@ -317,7 +309,7 @@ namespace Nucleo.World
             else if (Talking || dist < StandNear) sitting = false;
             else if (dist > SitFar) sitting = true;
             walkK = Mathf.MoveTowards(walkK, WalkSpeed > 0.05f ? 1f : 0f, dt * 5f);
-            walkPhase += dt * WalkSpeed * 2.4f * Mathf.PI / 1.0f;
+            walkPhase += dt * WalkSpeed * Gait.cadence * Mathf.PI / 1.0f;
             sitK = Mathf.MoveTowards(sitK, sitting ? 1f : 0f, dt / SitBlendTime);
 
             // Facing: towards the giant when standing (with a dead zone), towards the fire when seated.
@@ -358,19 +350,17 @@ namespace Nucleo.World
             Pose(dt);
         }
 
-        static float Smooth(float k) => k * k * (3f - 2f * k);
-
         void Pose(float dt)
         {
             float k = Smooth(sitK);
-            float breath = Mathf.Sin(t * Mathf.PI * 2f / 3.6f);
-            float shift = Mathf.Sin(t * Mathf.PI * 2f / 7.5f); // weight from one leg to the other
+            float breath = Mathf.Sin(t * Mathf.PI * 2f / Gait.breathSeconds);
+            float shift = Mathf.Sin(t * Mathf.PI * 2f / Gait.shiftSeconds); // weight from one leg to the other
             float rise = Mathf.Sin(sitK * Mathf.PI);           // mid-way through standing up / sitting down
 
             body.localRotation = Quaternion.Euler(0, yaw, 0);
             // --- Standing ---
             float sHipY = HipY - 0.012f * Mathf.Abs(shift) - 0.004f * breath;
-            float sLean = -2f + breath * 0.8f;
+            float sLean = Gait.lean - Gait.stoop + breath * 0.8f;
             float thighA = 3f + 7f * Mathf.Max(0f, shift), kneeA = -12f * Mathf.Max(0f, shift);
             float thighB = -2f + 7f * Mathf.Max(0f, -shift), kneeB = -12f * Mathf.Max(0f, -shift);
             float armUpA = 6f + breath * 1.5f, elbowA = 14f, armUpB = -4f + breath * 1.5f, elbowB = 18f;
@@ -389,14 +379,13 @@ namespace Nucleo.World
             spine.localRotation = Quaternion.Euler(Mathf.Lerp(-hipRoll * 0.6f, 0f, k), 0, lean);
             spine.localScale = new Vector3(1f, 1f + 0.012f * breath, 1f + 0.015f * breath);
             // --- Walking (prologue): legs swing from the hip, the knee bends on the swing, arms counter-swing ---
-            float sw = Mathf.Sin(walkPhase), w = Smooth(walkK);
-            float wThighA = 26f * sw, wThighB = -26f * sw;
-            float wKneeA = -8f - 46f * Mathf.Max(0f, Mathf.Sin(walkPhase - 0.9f)), wKneeB = -8f - 46f * Mathf.Max(0f, -Mathf.Sin(walkPhase - 0.9f));
+            float w = Smooth(walkK);
+            HumanKit.Walk(Gait, walkPhase, out float wThighA, out float wThighB, out float wKneeA, out float wKneeB, out float wArmA, out float wArmB, out float dip);
             thighA = Mathf.Lerp(thighA, wThighA, w); thighB = Mathf.Lerp(thighB, wThighB, w);
             kneeA = Mathf.Lerp(kneeA, wKneeA, w); kneeB = Mathf.Lerp(kneeB, wKneeB, w);
-            hips.localPosition += new Vector3(0f, -0.03f * w * Mathf.Abs(Mathf.Cos(walkPhase)), 0f);
-            armUpA = Mathf.Lerp(armUpA, -22f * sw, w); armUpB = Mathf.Lerp(armUpB, 22f * sw, w);
-            elbowA = Mathf.Lerp(elbowA, 24f, w); elbowB = Mathf.Lerp(elbowB, 24f, w);
+            hips.localPosition += new Vector3(0f, dip * w, 0f);
+            armUpA = Mathf.Lerp(armUpA, wArmA, w); armUpB = Mathf.Lerp(armUpB, wArmB, w);
+            elbowA = Mathf.Lerp(elbowA, Gait.elbow, w); elbowB = Mathf.Lerp(elbowB, Gait.elbow, w);
             SetLimb(legA, Mathf.Lerp(thighA, cThighA, k), Mathf.Lerp(kneeA, cKneeA, k), 2f);
             SetLimb(legB, Mathf.Lerp(thighB, cThighB, k), Mathf.Lerp(kneeB, cKneeB, k), 2f);
 
@@ -423,87 +412,6 @@ namespace Nucleo.World
             // Scarf tail lags and sways.
             if (scarfTail != null)
                 scarfTail.localRotation = Quaternion.Euler(Mathf.Sin(t * 1.7f) * 4f, 0, -lean * 0.6f - 8f + Mathf.Sin(t * 2.3f) * 5f);
-        }
-
-        static void SetLimb(Limb l, float upper, float lower, float spread)
-        {
-            // Swing about z (positive = forward for a hanging limb); roll about x away from the body on each side.
-            l.upper.localRotation = Quaternion.Euler(-l.side * spread, 0, upper);
-            l.lower.localRotation = Quaternion.Euler(0, 0, lower);
-        }
-
-        // ---- Mesh building ----
-
-        static Vector4 R(float y, float rx, float rz, float cx = 0f) => new(y, rx, rz, cx);
-
-        static Transform Pivot(string name, Transform parent, Vector3 at)
-        {
-            var p = new GameObject(name).transform;
-            p.SetParent(parent, false);
-            p.localPosition = at;
-            return p;
-        }
-
-        static Transform Part(Transform parent, string name, Mesh mesh, Material m)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = m;
-            return go.transform;
-        }
-
-        /// <summary>An axis-aligned box (flat shaded) centred on <paramref name="c"/>.</summary>
-        static Mesh Box(Vector3 c, Vector3 size)
-        {
-            float k = Mathf.Sqrt(2f) * 0.5f;
-            var m = Loft(4, 45f, new Vector4(c.y - size.y * 0.5f, size.x * k, size.z * k, c.x), new Vector4(c.y + size.y * 0.5f, size.x * k, size.z * k, c.x));
-            if (Mathf.Abs(c.z) > 1e-5f)
-            {
-                var v = m.vertices;
-                for (int i = 0; i < v.Length; i++) v[i].z += c.z;
-                m.vertices = v; m.RecalculateBounds();
-            }
-            return m;
-        }
-
-        /// <summary>
-        /// A closed, flat-shaded loft along +y: each ring is (y, radius along x, radius along z, centre x), with
-        /// <paramref name="sides"/> corners starting at <paramref name="phase"/> degrees. Faces are oriented outwards.
-        /// </summary>
-        static Mesh Loft(int sides, float phase, params Vector4[] rings)
-        {
-            var v = new List<Vector3>();
-            var tris = new List<int>();
-            foreach (var r in rings)
-                for (int s = 0; s < sides; s++)
-                {
-                    float a = (phase + 360f * s / sides) * Mathf.Deg2Rad;
-                    v.Add(new Vector3(r.w + Mathf.Max(0.004f, r.y) * Mathf.Cos(a), r.x, Mathf.Max(0.004f, r.z) * Mathf.Sin(a)));
-                }
-            void Tri(int a, int b, int c, Vector3 outward)
-            {
-                Vector3 n = Vector3.Cross(v[b] - v[a], v[c] - v[a]);
-                if (Vector3.Dot(n, outward) < 0f) tris.AddRange(new[] { a, c, b }); else tris.AddRange(new[] { a, b, c });
-            }
-            for (int i = 0; i + 1 < rings.Length; i++)
-                for (int s = 0; s < sides; s++)
-                {
-                    int a = i * sides + s, b = i * sides + (s + 1) % sides, c = a + sides, d = b + sides;
-                    float my = (rings[i].x + rings[i + 1].x) * 0.5f, mcx = (rings[i].w + rings[i + 1].w) * 0.5f;
-                    Vector3 mid = (v[a] + v[b] + v[c] + v[d]) * 0.25f;
-                    Vector3 o = mid - new Vector3(mcx, my, 0f);
-                    Tri(a, c, d, o); Tri(a, d, b, o);
-                }
-            int bot = v.Count; v.Add(new Vector3(rings[0].w, rings[0].x, 0f));
-            int top = v.Count; var last = rings[rings.Length - 1]; v.Add(new Vector3(last.w, last.x, 0f));
-            int lo = (rings.Length - 1) * sides;
-            for (int s = 0; s < sides; s++)
-            {
-                Tri(bot, s, (s + 1) % sides, Vector3.down);
-                Tri(top, lo + s, lo + (s + 1) % sides, Vector3.up);
-            }
-            return ProcMesh.Flat(v, tris, "FriendLoft");
         }
     }
 }
