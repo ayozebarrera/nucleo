@@ -131,7 +131,11 @@ namespace Nucleo.World
         public bool OnPunched(Vector3 from, int punchFacing)
         {
             if (Defeated) return false;
-            Health = Mathf.Max(0f, Health - cfg.punchDamage * (ZoneGame.Current != null ? ZoneGame.Current.PunchDamageMult : 1f));
+            var zg = ZoneGame.Current;
+            float dmg = cfg.punchDamage * (zg != null ? zg.PunchDamageMult * zg.PunchFinisherMult : 1f); // vetas: Nudo, Vidrio, Eco del puño
+            Health = Mathf.Max(0f, Health - dmg);
+            zg?.NotePunchLanded();
+            Debug.Log($"[Guardian] punched -{dmg:F2} health={Health:F2}");
             flash = 0.12f;
             if (Health <= 0f) { Fall(); return true; }
             if (!phase2 && !phase2Pending && Health <= cfg.phase2Health) phase2Pending = true;

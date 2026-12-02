@@ -373,12 +373,13 @@ namespace Nucleo.World
             giant.Stepped += ev =>
             {
                 if (ev.HasFlag(GiantEvents.Jumped)) Sfx("jump", giant.transform.position, 0.8f);
-                if (ev.HasFlag(GiantEvents.PunchHitFrame)) Sfx("punch_swing", giant.transform.position, 0.8f);
+                if (ev.HasFlag(GiantEvents.PunchHitFrame)) { Sfx("punch_swing", giant.transform.position, 0.8f); BeginPunch(); }
             };
+            giant.PunchResolved += (p, _) => EndPunch(p);
             giant.Purified += OnPurified;
             giant.GlowMaterials = new[] { stoneMat, stoneDarkMat };
             stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
-            giant.Hurt += amount => { lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); HurtFlash(); if (state.Damage(loadout.Modifiers().ScaleDamage(amount))) StartCoroutine(Die()); };
+            giant.Hurt += amount => { combo.Reset(); lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); HurtFlash(); if (state.Damage(loadout.Modifiers().ScaleDamage(amount))) StartCoroutine(Die()); };
 
             dialogue = friendDialogue != null ? JsonUtility.FromJson<DialogueDef>(friendDialogue.text) : new DialogueDef();
 
@@ -610,6 +611,7 @@ namespace Nucleo.World
             // Off at once (Destroy waits for the end of the frame): the old room's colliders must not catch anything of the new one.
             if (room != null) { room.gameObject.SetActive(false); Destroy(room.gameObject); }
             bossGates.Clear();
+            combo.Reset();
             relics.Clear(); // children of the old room
             if (guardian != null) Destroy(guardian.gameObject);
             guardian = null;
@@ -993,6 +995,56 @@ namespace Nucleo.World
         public float PunchDamageMult => loadout != null ? Mathf.Max(0.1f, loadout.Modifiers().punchDamageMult) : 1f;
         float lastHurt = -99f, stillSince, regenAcc;
 
+        // ------------------------------------------------------------------ Eco del puño (design/sistemas/vetas.md § 3.5)
+        // The chain of landed punches (PunchCombo). On each punch's hit frame BeginPunch decides whether this punch is a
+        // finisher; enemies and bosses read PunchFinisherMult / PunchEnemyHits / FinisherKnockback while they react and
+        // call NotePunchLanded when they took damage; EndPunch then counts the punch (or breaks the chain on a miss) and
+        // plays the finisher's heavier hit (longer hitstop, big spark, heavy sound).
+        readonly PunchCombo combo = new();
+        bool punchFinisher, punchLanded;
+
+        /// <summary>Vetas (Eco del puño): damage multiplier of the punch being resolved (rules.comboFinisherDamage on a
+        /// finisher, otherwise 1).</summary>
+        public float PunchFinisherMult => PunchCombo.DamageMult(punchFinisher, vetaCatalog?.rules.comboFinisherDamage ?? 1f);
+        /// <summary>Vetas (Eco del puño): whole hits a small enemy loses to the punch being resolved.</summary>
+        public int PunchEnemyHits => PunchCombo.EnemyHits(punchFinisher, vetaCatalog?.rules.comboFinisherDamage ?? 1f);
+        /// <summary>Vetas (Eco del puño): extra knockback (m/s) of the punch being resolved on a small enemy (0 if not a finisher).</summary>
+        public float FinisherKnockback => punchFinisher ? vetaCatalog?.rules.comboKnockback ?? 0f : 0f;
+        /// <summary>An enemy or a boss took damage from the punch being resolved (counts for the chain).</summary>
+        public void NotePunchLanded() => punchLanded = true;
+
+        void BeginPunch()
+        {
+            var rules = vetaCatalog?.rules ?? new VetaRules();
+            combo.Configure(loadout?.Modifiers().punchComboExtra ?? 0, rules.comboWindow);
+            punchFinisher = combo.NextIsFinisher;
+            punchLanded = false;
+        }
+
+        void EndPunch(Vector3 at)
+        {
+            bool wasFinisher = punchFinisher;
+            punchFinisher = false;
+            if (!combo.Enabled) return;
+            if (!punchLanded) { if (combo.Count > 0) Debug.Log("[Combo] miss, chain broken"); combo.Reset(); return; }
+            bool finisher = combo.Land();
+            Debug.Log(finisher ? $"[Combo] REMATE t={ShotClock:F2}" : $"[Combo] hit {combo.Count}/{combo.HitsToFinish} t={ShotClock:F2}");
+            if (!finisher || !wasFinisher) return;
+            var r = vetaCatalog.rules;
+            HitStop(r.comboHitstop);
+            Shake(r.comboShake);
+            Sfx(r.comboSound, at);
+            Fx.Play("hit-spark", at, r.comboSparkScale, giant.Motor.Facing < 0, -1.3f);
+        }
+
+        // The chain only lives while punching: ram, charge, slam and climb break it; a jump does not. Frozen in hitstop.
+        void ComboTick()
+        {
+            if (giant == null || giant.Motor == null || giant.Motor.Hitstop > 0f) return;
+            var a = giant.Motor.Action;
+            combo.Tick(Time.deltaTime, a == GiantAction.Ram || a == GiantAction.Charging || a == GiantAction.Slam || a == GiantAction.Climbing);
+        }
+
         // Vetas that act over time: slow regeneration while standing still.
         float auraT;
         void VetaTick()
@@ -1307,6 +1359,7 @@ namespace Nucleo.World
             if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : "")}" : ""));
 
             if (route != null) RouteWatch();
+            ComboTick();
 
             // On a vine the body centres itself on the vine column (like a ladder), so shafts never catch a shoulder.
             if (giant.Motor.Action == GiantAction.Climbing && room.VineCenterX(giant.BodyBounds) is float vx)

@@ -65,6 +65,20 @@ namespace Nucleo.Gameplay
         public float auraInterval = 2f;
         /// <summary>Damage of a landing shock, as a fraction of one punch.</summary>
         public float landingShockDamage = 0.5f;
+        /// <summary>Eco del puño: longest gap (s) between two landed punches of a chain (hit frame to hit frame).</summary>
+        public float comboWindow = 0.4f;
+        /// <summary>Eco del puño: damage multiplier of the finisher (bosses: punchDamage × this; small enemies: whole hits, rounded).</summary>
+        public float comboFinisherDamage = 2f;
+        /// <summary>Eco del puño: extra horizontal knockback (m/s) of the finisher on a small enemy that can be pushed (not bosses).</summary>
+        public float comboKnockback = 4f;
+        /// <summary>Eco del puño: hitstop of the finisher (s), longer than the motor's normal hitstop.</summary>
+        public float comboHitstop = 0.09f;
+        /// <summary>Eco del puño: camera shake of the finisher.</summary>
+        public float comboShake = 0.2f;
+        /// <summary>Eco del puño: pixel scale of the finisher's spark (keep 1, 2 for the pixel grid).</summary>
+        public float comboSparkScale = 2f;
+        /// <summary>Eco del puño: extra sound of the finisher (an Assets/Audio/Sfx clip name).</summary>
+        public string comboSound = "land_heavy";
     }
 
     /// <summary>The catalogue file: rules plus every veta.</summary>
@@ -97,6 +111,10 @@ namespace Nucleo.Gameplay
             if (rules.baseSlots < 1) errors.Add("rules.baseSlots < 1");
             if (rules.maxSlots < rules.baseSlots) errors.Add("rules.maxSlots < baseSlots");
             if (rules.minCost < 1 || rules.maxCost < rules.minCost) errors.Add("rules cost bounds");
+            if (rules.comboWindow <= 0f) errors.Add("rules.comboWindow <= 0");
+            if (rules.comboFinisherDamage < 1f) errors.Add("rules.comboFinisherDamage < 1");
+            if (rules.comboKnockback < 0f) errors.Add("rules.comboKnockback < 0");
+            if (rules.comboHitstop < 0f) errors.Add("rules.comboHitstop < 0");
             foreach (var v in vetas)
             {
                 if (v == null) { errors.Add("null veta"); continue; }
@@ -255,7 +273,8 @@ namespace Nucleo.Gameplay
         public float corruptionAuraRadius;
         /// <summary>Radius (m) of the shock of a heavy landing (0 = off).</summary>
         public float landingShockRadius;
-        /// <summary>Extra punches that can chain after a hit (0 = single punch).</summary>
+        /// <summary>Eco del puño: landed punches before the finisher; the (1 + this)th consecutive landed punch is a
+        /// finisher (0 = off). See <see cref="PunchCombo"/>.</summary>
         public int punchComboExtra;
 
         /// <summary>Neutral modifiers (no veta).</summary>
