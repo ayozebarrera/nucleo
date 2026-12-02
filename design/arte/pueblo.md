@@ -142,7 +142,7 @@ apagada); verdes de la familia de La Grieta delante, cálidos solo en luces, tej
 faroles y brasero → ventanas (`f2d27a` como máximo) → el horizonte. Los charcos de farol son redondos y más apagados
 que los conos.
 
-**Paleta de fondo (`backPalette`, máx. 24):** cielo (4), verdes y turquesas de La Grieta, piedra cálida, vino, ámbares
+**Paleta de fondo (`backPalette`, máx. 32):** cielo (4), verdes y turquesas de La Grieta, piedra cálida, vino, ámbares
 de luz y el turquesa del laboratorio. Nada de azul marino ni violeta.
 
 ## 5. Luz

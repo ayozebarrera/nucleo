@@ -43,14 +43,14 @@
  ],
  "stars": 40,
  "skySteps": [
-  7.5,
-  11.5,
-  15.5,
-  0.8
+  10.0,
+  13.5,
+  17.0,
+  0.9
  ],
  "moonHalo": [
-  "3c7a6c",
-  "2f6f7a"
+  "5b9b85",
+  "3c7a6c"
  ],
  "mist": "5fb3a3",
  "smoke": "8fb8a2",
@@ -73,6 +73,54 @@
    "moss": 0,
    "noOutline": true,
    "rim": 0.5
+  },
+  {
+   "name": "farHouse.town_roof",
+   "colors": [
+    "2e1a2a",
+    "4a2430",
+    "4a2430",
+    "6a2e36"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.3
+  },
+  {
+   "name": "farHouse.town_wood",
+   "colors": [
+    "17434a",
+    "1f4f63",
+    "2a4a44",
+    "3a5a50"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.0
+  },
+  {
+   "name": "farHouse.town_plaster",
+   "colors": [
+    "2a4a44",
+    "3c625c",
+    "4f7a6c",
+    "5b9b85"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.0
   },
   {
    "name": "farHouse.town_glass",
@@ -141,10 +189,10 @@
   {
    "name": "house",
    "colors": [
-    "26232c",
-    "3f3b45",
-    "5f5a5c",
-    "837b75"
+    "2a2620",
+    "4a443c",
+    "6e665a",
+    "8f8676"
    ],
    "mask": "",
    "emission": "",
@@ -221,10 +269,10 @@
   {
    "name": "stone",
    "colors": [
-    "26232c",
-    "3f3b45",
-    "5f5a5c",
-    "837b75"
+    "2a2620",
+    "4a443c",
+    "6e665a",
+    "8f8676"
    ],
    "mask": "",
    "emission": "",
@@ -493,10 +541,10 @@
   {
    "name": "house.town_plaster",
    "colors": [
-    "3f3b45",
-    "5f5a5c",
-    "8a8070",
-    "a99f8f"
+    "4a443c",
+    "6e665a",
+    "a6987c",
+    "c9bc9c"
    ],
    "mask": "",
    "emission": "",
@@ -509,10 +557,10 @@
   {
    "name": "house.town_stone",
    "colors": [
-    "26232c",
-    "3f3b45",
-    "5f5a5c",
-    "837b75"
+    "2a2620",
+    "4a443c",
+    "6e665a",
+    "8f8676"
    ],
    "mask": "",
    "emission": "",
@@ -669,10 +717,10 @@
   {
    "name": "prop.town_plaster",
    "colors": [
-    "3f3b45",
-    "5f5a5c",
-    "8a8070",
-    "a99f8f"
+    "4a443c",
+    "6e665a",
+    "a6987c",
+    "c9bc9c"
    ],
    "mask": "",
    "emission": "",
@@ -685,10 +733,10 @@
   {
    "name": "prop.town_stone",
    "colors": [
-    "26232c",
-    "3f3b45",
-    "5f5a5c",
-    "837b75"
+    "2a2620",
+    "4a443c",
+    "6e665a",
+    "8f8676"
    ],
    "mask": "",
    "emission": "",
@@ -1622,8 +1670,8 @@
    "material": "farHouse",
    "leaves": "",
    "density": 1.3,
-   "minH": 3.6,
-   "maxH": 5.2,
+   "minH": 2.4,
+   "maxH": 3.4,
    "note": "P3: the village small on the slope behind, to the left",
    "yawJitter": 14,
    "skyOnly": true,
@@ -1747,13 +1795,19 @@
   "2e1a2a",
   "4a2430",
   "6a2e36",
-  "3f3b45",
-  "5f5a5c",
+  "4a443c",
+  "6e665a",
   "d97a3e",
   "f5b45c",
   "f2d27a",
   "fffbe3",
-  "5fb3a3"
+  "5fb3a3",
+  "5a3d2b",
+  "8a6a4a",
+  "2a2620",
+  "3a5a50",
+  "1b120e",
+  "a6987c"
  ],
  "landmarks": [
   {
@@ -1798,7 +1852,7 @@
    "material": "farHill",
    "snow": "",
    "z": 16.3,
-   "baseY": 4.0,
+   "baseY": 2.8,
    "amp": 4.5,
    "freq": 0.035,
    "snowLine": 99.0,
@@ -1808,7 +1862,7 @@
    "material": "farHillNear",
    "snow": "",
    "z": 15.5,
-   "baseY": 2.6,
+   "baseY": 1.4000000000000001,
    "amp": 3.0,
    "freq": 0.05,
    "snowLine": 99.0,
@@ -1830,5 +1884,6 @@
    "width": 9.0,
    "height": 2.0
   }
- ]
+ ],
+ "backVignetteCut": 0.85
 }

@@ -123,7 +123,10 @@ Shader "Nucleo/Light"
                     // nothing, flickering 0.85-1.0 out of step with other lamps (phase from the object's position)
                     float2 d = (i.uv - 0.5) * 2.0;
                     float r = length(d);
-                    float lit = 0.5 * step(r, 0.3) + 0.28 * step(r, 0.6) + 0.22 * step(r, 1.0);
+                    // the outer step thins out in an ordered dither toward its edge: a flat outer ring snapped by the
+                    // background palette read as an opaque brown disc
+                    float fade = step(Bayer4(i.positionCS.xy), saturate((1.0 - r) / 0.4));
+                    float lit = 0.5 * step(r, 0.3) + 0.28 * step(r, 0.6) + 0.22 * step(r, 1.0) * fade;
                     float3 o = TransformObjectToWorld(float3(0, 0, 0));
                     float ph = o.x * 1.7 + o.y * 3.1;
                     float flick = 0.85 + 0.15 * saturate(0.5 + 0.5 * sin(_Time.y * 7.3 + ph) * sin(_Time.y * 2.9 + ph * 1.3));

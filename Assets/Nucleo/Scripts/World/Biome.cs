@@ -129,6 +129,9 @@ namespace Nucleo.World
         /// <summary>Moon halo colours (inner, outer step), the low mist, chimney smoke and moth colours of open-sky
         /// rooms; empty keeps the night village's.</summary>
         public string[] moonHalo = Array.Empty<string>(); public string mist = "", smoke = "", moth = "";
+        /// <summary>How much of the screen-edge darkening the background is spared (0 = all of it, 1 = none): a wide
+        /// flat sky snapped to the palette after the vignette shows its rings.</summary>
+        public float backVignetteCut;
         /// <summary>Music and ambience clip names ("" = the cave's).</summary>
         public string music = "", ambience = "";
         /// <summary>A world state (a key) that lights every room of the biome, as if it had the light flag: shafts and

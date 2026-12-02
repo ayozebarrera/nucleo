@@ -95,7 +95,7 @@ namespace Nucleo.World
             skyMat.SetColor("_SkyTop", HexC(b.sky[0])); skyMat.SetColor("_SkyHigh", HexC(b.sky[1]));
             skyMat.SetColor("_SkyLow", HexC(b.sky[2])); skyMat.SetColor("_SkyHorizon", HexC(b.sky[3]));
             skyMat.SetVector("_SkySteps", new Vector4(b.skySteps[0], b.skySteps[1], b.skySteps[2], b.skySteps[3]));
-            const float z = 17f; // the far wall's front is at 17.1 or more; ridges stand at 15.5-16.3
+            const float z = 16.6f; // in front of the far wall (17.5 ± 0.8), behind the ridges (15.5-16.3)
             var m = new Mesh { name = "Sky_" + Def.id };
             m.vertices = new[] { new Vector3(x0, y0, z), new Vector3(x1, y0, z), new Vector3(x0, y1, z), new Vector3(x1, y1, z) };
             m.uv = new[] { new Vector2(x0, y0), new Vector2(x1, y0), new Vector2(x0, y1), new Vector2(x1, y1) };

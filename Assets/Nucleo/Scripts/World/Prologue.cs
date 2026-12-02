@@ -107,6 +107,8 @@ namespace Nucleo.World
         Mesh cone; Material coneMat;
         PlayableGraph graph; AnimationMixerPlayable mixer; AnimationClipPlayable idle, walk; float walkW;
         static readonly Color ConeWarm = NucleoPalette.Hex("f5b45c"), ConeAlarm = NucleoPalette.Hex("e86f7c");
+        // the cone is the strongest light of the street (design/arte/pueblo.md, section 5): brighter than the lamps at dusk
+        const float ConeIdle = 0.6f;
 
         /// <summary>Where he stands (room x), which way he faces (+1 right), his floor (room y) and how far he sees.</summary>
         public float X => patrol != null ? patrol.X : Cells.center.x;
@@ -144,7 +146,7 @@ namespace Nucleo.World
             go.transform.localPosition = new Vector3(0f, 0f, 0.9f);
             go.AddComponent<MeshFilter>().sharedMesh = cone;
             coneMat = new Material(room.Kit.shaft);
-            coneMat.SetFloat("_Mote", 0f); coneMat.SetFloat("_Intensity", 0.42f);
+            coneMat.SetFloat("_Mote", 0f); coneMat.SetFloat("_Intensity", ConeIdle);
             go.AddComponent<MeshRenderer>().sharedMaterial = coneMat;
             Place();
         }
@@ -187,11 +189,11 @@ namespace Nucleo.World
                 // 1.8 m guard, upright like the body, its rim a little below the skull's base so it sits over the head
                 float L = Mathf.Max(0.0001f, head.lossyScale.y), k = tune.height / 1.8f;
                 var helm = game.MakeToon("0b0b12", "15151f", "262633", "3b3d4f"); // darker than the plates: a pale helmet read as a bald dome
-                var helmet = PrologueArt.Model(room.Kit, "knight-helmet", head, q => q == "DarkGrey" ? leather : helm, 0.3f * k / L);
+                var helmet = PrologueArt.Model(room.Kit, "knight-helmet", head, q => q == "DarkGrey" ? leather : helm, 0.34f * k / L);
                 if (helmet != null)
                 {
                     helmet.transform.rotation = model.rotation;
-                    helmet.transform.position = head.position + Vector3.down * 0.13f * k;
+                    helmet.transform.position = head.position + Vector3.down * 0.03f * k; // the rim at the skull base: lower and the bare skull showed above it
                 }
             }
             var clips = game.GuardClips ?? new AnimationClip[0];
@@ -338,7 +340,7 @@ namespace Nucleo.World
             cone.bounds = new Bounds(new Vector3(eye.x, eye.y, 0f), Vector3.one * tune.range * 2.2f);
             float k = Alarmed ? 1f : Mathf.Clamp01(noticeT / Mathf.Max(0.01f, tune.noticeSeconds));
             coneMat.SetColor("_Color", Color.Lerp(ConeWarm, ConeAlarm, k).linear);
-            coneMat.SetFloat("_Intensity", Mathf.Lerp(0.42f, 0.8f, k));
+            coneMat.SetFloat("_Intensity", Mathf.Lerp(ConeIdle, 0.9f, k));
         }
     }
 
