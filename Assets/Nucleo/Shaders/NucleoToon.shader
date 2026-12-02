@@ -121,8 +121,110 @@ Shader "Nucleo/Toon"
         return float4(sqrt(f1), sqrt(f2) - sqrt(f1), id);
     }
 
-    static const float DetailStoneScale = 2.6;   // embedded pebbles per metre (cells)
-    static const float2 DetailSlabScale = float2(0.62, 0.85); // rock slabs per metre (wider than tall)
+    static const float2 DetailSlabScale = float2(0.42, 0.56); // rock boulders per metre (wider than tall)
+    static const float DetailPixel = 0.0625;      // ~1 low-res pixel at the game zoom (m); features stay >= 2 of these
+    static const float DetailStoneCells = 1.7;    // stone cells per metre (one candidate stone per cell)
+
+    // Signed distance-like value of the embedded stone at q (< 0 inside), the pixel's offset from its centre in stone
+    // radii (for the shading) and a per-stone hash. Each stone gets its own size, squash, tilt and lumpy outline, so no
+    // two are alike; most are pebbles, a few are big.
+    float SoilStone(float2 q, out float2 local, out float3 h)
+    {
+        float2 tc; float4 v = DetailVoronoi(q * DetailStoneCells + 17.0, tc);
+        h = float3(DetailHash2(v.zw), DetailHash2(v.zw + 3.3).x);
+        float ang = (h.z - 0.5) * 1.2;                                 // tilt, radians
+        float2 r = -tc / DetailStoneCells;                             // metres from the stone's centre
+        float cs = cos(ang), sn = sin(ang);
+        float2 rr = float2(r.x * cs - r.y * sn, r.x * sn + r.y * cs);
+        float size = 0.11 + 0.17 * h.y * h.y;
+        rr.y /= 0.5 + 0.4 * h.x;                                       // settled stones are wider than tall
+        float lump = (NucleoValueNoise(float3(q * 8.0, h.x * 17.0)) - 0.5) * 0.05;
+        local = r / size;
+        bool pick = h.x * 0.8 + h.z * 0.2 < _StoneAmount * 0.75;
+        return pick ? length(rr) - size + lump : 1.0;
+    }
+
+    // The soil band under a walkable top. top = metres below the top, soilEdge = depth of the band here.
+    // Grass and moss drip over the lip, then soft clods (no ruled strata), a few short broken seams that wave, roots,
+    // varied stones, all darkening with depth. No per-pixel grain: every feature spans >= 2 low-res pixels.
+    float3 SoilBand(float2 q, float top, float soilEdge)
+    {
+        float t = saturate(top / max(soilEdge, 0.01));                 // 0 under the grass, 1 at the band's bottom
+        // turf hanging over the lip: 2-px columns of different lengths with a darker tip, then the turf's shadow
+        float col = floor(q.x / (DetailPixel * 2.0));
+        float dh = DetailHash2(float2(col, 41.0)).x;
+        float drip = 0.05 + 0.26 * dh * dh * dh * dh + 0.12 * NucleoValueNoise(float3(q.x * 3.1, 2.0, 4.0));
+        if (top < drip) return top < drip - DetailPixel * 1.5 ? _MossMid.rgb : _MossShadow.rgb;
+        if (top < drip + DetailPixel * 1.2) return _SoilShadow.rgb;
+
+        // warped depth, so nothing runs ruler-straight
+        float w1 = NucleoValueNoise(float3(q.x * 0.8, 1.0, 21.0)) - 0.5;
+        float w2 = NucleoValueNoise(float3(q.x * 2.4, q.y * 1.1, 23.0)) - 0.5;
+        float s = top + w1 * 0.24 + w2 * 0.1;
+        // clods: soft lumps, wider than tall; depth pulls everything darker (light clods high, dark ones low)
+        float clod = NucleoValueNoise(float3(q.x * 2.2, q.y * 4.2 + w1 * 2.0, 27.0));
+        float clod2 = NucleoValueNoise(float3(q.x * 4.1 + 5.0, q.y * 6.5, 29.0));
+        float k = clod * 0.7 + clod2 * 0.3 - t * 0.4;
+        float3 c = k > 0.4 ? _SoilLight.rgb : (k > -0.08 ? _SoilMid.rgb : _SoilShadow.rgb);
+        // a few short broken seams following the warped depth
+        float seamRow = s * 2.1 + 0.3;
+        float seamMask = NucleoValueNoise(float3(q.x * 0.9, floor(seamRow), 31.0));
+        if (seamMask > 0.64 && abs(frac(seamRow) - 0.5) < DetailPixel * 1.05 && t > 0.2 && t < 0.9) c = _SoilShadow.rgb;
+
+        // roots hanging from the turf: wiggling, tapering, few
+        float rx = q.x * 1.1 + 0.6 * (NucleoValueNoise(float3(q.y * 1.4, q.x * 0.2, 11.0)) - 0.5);
+        float rootLen = soilEdge * (0.35 + 0.6 * DetailHash2(float2(floor(rx), 8.0)).y);
+        float rootW = max(0.07 * (1.0 - saturate(top / max(rootLen, 0.01))), 0.035);
+        if (DetailHash2(float2(floor(rx), 7.0)).x < _RootAmount * 0.8 && abs(frac(rx) - 0.5) < rootW && top < rootLen)
+            c = frac(rx) - 0.5 < -rootW * 0.2 ? _RootLight.rgb : _RootColor.rgb;
+
+        // stones: dark rim, lit upper-left, shaded underside, moss on the top of some where the biome is mossy
+        float2 local; float3 h;
+        float d = SoilStone(q, local, h);
+        if (d < 0.0 && top > drip + 0.1)
+        {
+            float shade = local.y * 0.8 - local.x * 0.35 + (h.x - 0.5) * 0.4;
+            float3 sc = shade > 0.35 ? _StoneLight.rgb : (shade < -0.3 ? _StoneShadow.rgb : _StoneMid.rgb);
+            if (_MossAmount > 0.4 && h.y > 0.55 && local.y > 0.45) sc = _MossShadow.rgb;
+            c = d > -DetailPixel * 0.9 ? _SoilShadow.rgb : sc;
+        }
+        // the lower edge: a dark seam into the rock
+        if (soilEdge - top < DetailPixel * 1.4) c = _SoilShadow.rgb;
+        return c;
+    }
+
+    // The rock under the soil (and around every ceiling): calm, solid masses, not plates. Large boulders from a
+    // domain-warped Voronoi, each shaded as a soft dome lit from the upper left in at most three value bands (shadow,
+    // mid, a little light); the mass darkens with distance from the air (its bottom and inside sink into the shadow).
+    // Only some boulder seams show, as a dark crack with a lit ledge on its upper side; moss clings to a few boulder
+    // tops near the air. below = metres below the soil band, under = metres above the underside below.
+    float3 RockMass(float2 q, float below, float under, float wobble)
+    {
+        float edgeDist = min(below, under);
+        float near = 1.0 - saturate((edgeDist - 0.6) / 3.2);          // 1 near the air, 0 deep in the mass
+        if (near <= 0.0) return _ColShadow.rgb;
+        // warp: boulder outlines bend and wander instead of running straight between cell centres
+        float2 warp = float2(NucleoValueNoise(float3(q * 0.45, 41.0)), NucleoValueNoise(float3(q * 0.45, 43.0))) - 0.5;
+        float2 wq = q + warp * 1.4;
+        float2 rc; float4 bv = DetailVoronoi(wq * DetailSlabScale + 3.0, rc);
+        float3 bh = float3(DetailHash2(bv.zw + 5.0), DetailHash2(bv.zw + 9.0).x);
+        // rc points from the pixel to the boulder's centre (cell units): the dome's lit side is up and to the left
+        float2 off = -rc / 0.55;
+        float dome = dot(off, float2(-0.45, 0.89)) - dot(off, off) * 0.35;
+        float v = dome * 0.55 + (bh.x - 0.5) * 0.35 + (near - 0.75) * 1.1
+                + (NucleoValueNoise(float3(q * 0.9, 47.0)) - 0.5) * 0.3;
+        float3 c = v > 0.42 ? _ColLight.rgb : (v > -0.05 ? _ColMid.rgb : _ColShadow.rgb);
+        // seams: only where a slow mask lets them through, so most boulders merge into one mass
+        float seam = bv.y / DetailSlabScale.y;
+        float seamOn = step(0.5, NucleoValueNoise(float3(q * 0.55, 53.0))) * step(0.3, near);
+        if (seamOn > 0.5 && seam < DetailPixel * 1.1) return _ColShadow.rgb;
+        // ledge: the upper lip of a boulder under a seam catches the light
+        if (seamOn > 0.5 && seam < DetailPixel * 2.6 && off.y > 0.25) c = near > 0.6 ? _ColLight.rgb : _ColMid.rgb;
+        // moss on a few boulder tops near the air, ragged edge
+        if (_MossAmount > 0 && bh.y < _MossAmount * near * 0.8 && off.y > 0.35 + 0.25 * wobble && seam < 0.22 + 0.12 * wobble)
+            c = off.x < 0.1 ? _MossMid.rgb : _MossShadow.rgb;
+        return c;
+    }
 
     float3 RockFaceDetail(float3 baseLitless, float3 p, float2 uv, float lit)
     {
@@ -139,58 +241,9 @@ Shader "Nucleo/Toon"
 
         // --- soil band under every walkable top
         float soilEdge = lerp(_SoilDepth.x, _SoilDepth.y, saturate(0.5 + wob * 1.4)) + wob2 * 0.12;
-        if (top < soilEdge)
-        {
-            // dark shadow right under the grass lip, ragged
-            if (top < 0.1 + 0.06 * wob2) return _SoilShadow.rgb;
-            // strata: thin wavy bands
-            float s = top * 3.4 + 0.25 * NucleoValueNoise(float3(q.x * 1.9, q.y * 0.5, 5.0));
-            float band = frac(s);
-            float3 c = band < 0.16 ? _SoilShadow.rgb : (frac(s * 0.5) < 0.5 ? _SoilMid.rgb : lerp(_SoilMid.rgb, _SoilLight.rgb, step(0.62, NucleoValueNoise(float3(q * 3.1, 2.0)))));
-            // speckle: grains of light and dark
-            float g = DetailHash2(floor(q * 14.0)).x;
-            c = g > 0.93 ? _SoilLight.rgb : (g < 0.06 ? _SoilShadow.rgb : c);
-            // roots: wiggly mostly-vertical threads hanging from the grass, thinning as they go down
-            float rx = q.x * 1.25 + 0.45 * (NucleoValueNoise(float3(q.y * 1.6, q.x * 0.2, 11.0)) - 0.5);
-            float rootCell = DetailHash2(float2(floor(rx), 7.0)).x;
-            float rootLen = soilEdge * (0.5 + 0.7 * DetailHash2(float2(floor(rx), 8.0)).y);
-            float rootW = 0.05 * (1.0 - saturate(top / max(rootLen, 0.01)));
-            if (rootCell < _RootAmount && abs(frac(rx) - 0.5) < rootW * 1.25 && top < rootLen)
-                c = frac(rx) - 0.5 < 0 ? _RootLight.rgb : _RootColor.rgb;
-            // embedded stones
-            float2 tc; float4 v = DetailVoronoi(q * DetailStoneScale + 17.0, tc);
-            float pick = DetailHash2(v.zw).x;
-            float radius = 0.22 + 0.16 * DetailHash2(v.zw).y;
-            if (pick < _StoneAmount * 0.55 && v.x < radius && top > 0.18)
-            {
-                float edge = radius - v.x;
-                c = edge < 0.06 ? _SoilShadow.rgb : (tc.y < -0.05 && tc.x > -0.08 ? _StoneLight.rgb : (tc.y > 0.08 ? _StoneShadow.rgb : _StoneMid.rgb));
-            }
-            // ragged lower edge: a dark seam with hanging root tips
-            if (soilEdge - top < 0.07) c = _SoilShadow.rgb;
-            return c;
-        }
+        if (top < soilEdge) return SoilBand(q, top, soilEdge);
 
-        // --- rock below: big dark slabs; their cracks, lit upper bevels and moss show near the air (the mass's
-        // edges), deep inside the rock fades to the plain shadow so the frame stays dark like a painted foreground
-        float edgeDist = min(top - soilEdge, under);
-        float near = 1.0 - saturate((edgeDist - 1.2) / 2.5);
-        float2 rc; float4 sv = DetailVoronoi(q * DetailSlabScale + 3.0, rc);
-        float tone = DetailHash2(sv.zw + 5.0).x;
-        float3 slab = tone < 0.6 ? _ColShadow.rgb : _ColMid.rgb;
-        float crack = sv.y / DetailSlabScale.y;
-        float3 c = slab;
-        if (near < 0.05) return _ColShadow.rgb;
-        if (crack < 0.03 && tone >= 0.6) return _ColShadow.rgb;            // gap between a mid slab and the next
-        // bevel: the upper side of a slab catches light, the lower side is in shadow
-        bool upperRim = crack < 0.09 * near && rc.y < -0.08;
-        if (upperRim) c = tone < 0.6 ? _ColMid.rgb : _ColLight.rgb;
-        if (crack < 0.03) c = _ColShadow.rgb;
-        // moss caps on a few slabs' tops, ragged
-        float mossy = DetailHash2(sv.zw + 9.0).y;
-        if (_MossAmount > 0 && mossy < _MossAmount * near && rc.y < -0.22 - 0.1 * wob2 && crack < 0.16 + 0.1 * wob)
-            c = rc.x < 0 ? _MossMid.rgb : _MossShadow.rgb;
-        return c;
+        return RockMass(q, top - soilEdge, under, wob2);
     }
     ENDHLSL
 
