@@ -264,9 +264,15 @@ namespace Nucleo.World
                     // Reach across into the far rock when it is anchored too; otherwise stop somewhere inside.
                     float reach = anc[opp] ? across + IntoRock * 2f : across * (0.55f + 0.4f * U(k, 4, 0, seed));
                     var b = a + Inward(side) * reach + Along(side) * H(k, 5, 0, seed) * sideLen * 0.6f;
+                    if (!anc[opp]) // no rock across: cross the cells and end on a free edge, so the weave is a net, not a frame
+                    {
+                        int fs = (side + 1 + Mathf.FloorToInt(U(k, 11, 0, seed) * 3f)) % 4;
+                        for (int tries = 0; tries < 4 && anc[fs]; tries++) fs = (fs + 1) % 4;
+                        b = EdgePoint(fs, 0.1f + 0.8f * U(k, 12, 0, seed), hw, hh) + Inward(fs) * r;
+                    }
                     b.z = Mathf.Lerp(ZMin, ZMax, U(k, 6, 0, seed));
                     var bend = Along(side) * H(k, 7, 0, seed) * reach * st.wobble;
-                    int id = tg.AddTube(Curve(a, b, bend, hw, hh, anc, r, seed + k, 0.35f), r, anc[opp] ? r * 0.8f : 0.03f, 0, seed + k);
+                    int id = tg.AddTube(Curve(a, b, bend, hw, hh, anc, r, seed + k, 0.35f), r, r * 0.6f, 0, seed + k);
                     mains.Add(id);
                     // creeper on the rock face: the crack it comes out of, reaching back over the stone
                     var e = EdgePoint(side, Mathf.Clamp01(u), hw, hh); e.z = CreeperZ;
@@ -291,7 +297,7 @@ namespace Nucleo.World
                     int n = Mathf.Max(3, Mathf.CeilToInt(Vector3.Distance(p0, p1) / 0.22f));
                     for (int i = 0; i <= n; i++)
                     {
-                        var p = Vector3.Lerp(p0, p1, i / (float)n) + Inward(side) * (r + 0.05f * U(i, k, 3, seed)); // sunk a hair, never proud
+                        var p = Vector3.Lerp(p0, p1, i / (float)n) + Inward(side) * (r + 0.05f * U(i, k, 3, seed) + (j > 0 ? 0.3f * Mathf.Abs(Mathf.Sin(i * 0.45f + k * 1.3f)) : 0f)); // sunk a hair, never proud
                         p.z = z + Mathf.Sin(i * 0.9f + k) * 0.12f;
                         pts.Add(Clamp(p, hw, hh, anc, r));
                     }
