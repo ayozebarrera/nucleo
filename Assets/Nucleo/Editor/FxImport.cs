@@ -21,3 +21,20 @@ namespace Nucleo.EditorTools
         }
     }
 }
+
+namespace Nucleo.EditorTools
+{
+    /// <summary>Leaf masks (Quaternius CC0 textures) are only used for their alpha silhouette: small, no compression artefacts.</summary>
+    public sealed class LeafMaskImport : UnityEditor.AssetPostprocessor
+    {
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith("Assets/Art/Models/QuaterniusNature/Textures/")) return;
+            var ti = (UnityEditor.TextureImporter)assetImporter;
+            ti.alphaIsTransparency = true;
+            ti.maxTextureSize = 512;
+            ti.textureCompression = UnityEditor.TextureImporterCompression.Uncompressed;
+            ti.filterMode = UnityEngine.FilterMode.Bilinear;
+        }
+    }
+}

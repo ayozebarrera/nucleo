@@ -29,7 +29,7 @@ Shader "Nucleo/Composite"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "NucleoCommon.hlsl"
 
-            #define MAX_PALETTE 64
+            #define MAX_PALETTE 96
             TEXTURE2D(_NucleoColorTex);
             TEXTURE2D(_NucleoNormalTex);
             float4 _NucleoLowSize;      // xy low-res target size (incl. 1px margin), zw 1/size

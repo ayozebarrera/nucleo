@@ -28,13 +28,17 @@ namespace Nucleo.Rendering
         public static readonly string[] Corrupt = { "1a0d1f", "2e1636", "4a2156", "6b2d78", "9c3c9e", "d055c9", "f29be6", "ffd6f7" };
         /// <summary>Mossy cave: deep green-black rock up to the lit yellow-green haze.</summary>
         public static readonly string[] MossCave = { "0b1a12", "1b2a24", "2f4438", "4f6b52", "7d9a6e", "a9c47a", "d4e3a0" };
+        /// <summary>Teal haze and bioluminescence (docs/referencias/idea-grieta-final.png).</summary>
+        public static readonly string[] Teal = { "0a1f22", "0f2b2e", "17434a", "1f5f63", "2f7f7a", "5fb3a3", "9fe0cf", "7ff5e1", "c8f07a" };
+        /// <summary>Warm accents (flowers, sparks).</summary>
+        public static readonly string[] WarmAccent = { "f2a65a", "e86f7c", "b45ad2" };
         /// <summary>Purification sparkle.</summary>
         public static readonly string[] Sparkle = { "fffbe3", "c9fff0" };
 
         /// <summary>Every entry, in a stable order.</summary>
         public static string[] All()
         {
-            var groups = new[] { Sky, Grass, Foliage, Water, Stone, Earth, Cave, Warm, Corrupt, Sparkle, MossCave };
+            var groups = new[] { Sky, Grass, Foliage, Water, Stone, Earth, Cave, Warm, Corrupt, Sparkle, MossCave, Teal, WarmAccent };
             int n = 0; foreach (var g in groups) n += g.Length;
             var all = new string[n]; int k = 0;
             foreach (var g in groups) foreach (var h in g) all[k++] = h;
@@ -64,9 +68,9 @@ namespace Nucleo.Rendering
         public static void PushGlobals()
         {
             string[] all = All();
-            var lab = new Vector4[64];
-            var lin = new Vector4[64];
-            for (int i = 0; i < all.Length && i < 64; i++)
+            var lab = new Vector4[96];
+            var lin = new Vector4[96];
+            for (int i = 0; i < all.Length && i < 96; i++)
             {
                 Color c = Hex(all[i]).linear;
                 lin[i] = c;
@@ -74,7 +78,7 @@ namespace Nucleo.Rendering
             }
             Shader.SetGlobalVectorArray("_NucleoPalLab", lab);
             Shader.SetGlobalVectorArray("_NucleoPalLin", lin);
-            Shader.SetGlobalInt("_NucleoPalCount", Mathf.Min(all.Length, 64));
+            Shader.SetGlobalInt("_NucleoPalCount", Mathf.Min(all.Length, 96));
             var sky = new Vector4[6];
             for (int i = 0; i < 6; i++) sky[i] = Hex(Sky[i]).linear;
             Shader.SetGlobalVectorArray("_NucleoSky", sky);

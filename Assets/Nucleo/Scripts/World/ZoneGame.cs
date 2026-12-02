@@ -27,6 +27,7 @@ namespace Nucleo.World
         [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue;
         [SerializeField] TextAsset[] models;
         [SerializeField] Shader spriteShader;
+        [SerializeField] Texture2D leafMask, bushMask, grassMask, flowerMask;
         [SerializeField] Texture2D[] fxSheets;
         [SerializeField] TextAsset[] fxMeta;
 
@@ -118,7 +119,7 @@ namespace Nucleo.World
             sun.type = LightType.Directional; sun.color = Hex("fff1d6"); sun.intensity = 1.2f;
             sun.shadows = LightShadows.Hard; sun.shadowBias = 0.03f; sun.shadowNormalBias = 0.3f;
             sun.transform.rotation = Quaternion.Euler(58f, 28f, 0f);
-            Shader.SetGlobalVector("_NucleoFogColor", Hex("a9c47a").linear);
+            Shader.SetGlobalVector("_NucleoFogColor", Hex("5fb3a3").linear);
             Shader.SetGlobalVector("_NucleoFogParams", new Vector4(PlaneDistance + 2f, PlaneDistance + 18f, 0.85f, 0.4f));
             Shader.SetGlobalVector("_NucleoNearColor", Hex("0b1a12").linear);
             Shader.SetGlobalVector("_NucleoNearParams", new Vector4(PlaneDistance - 1.8f, PlaneDistance - 5f, 0.93f, 0f));
@@ -182,7 +183,7 @@ namespace Nucleo.World
             dialogue = friendDialogue != null ? JsonUtility.FromJson<DialogueDef>(friendDialogue.text) : new DialogueDef();
 
             rig = new GameObject("PixelCameraRig").AddComponent<PixelCameraRig>();
-            rig.Init(compositeShader, Hex("a9c47a"), ViewHeight, 360, PlaneDistance);
+            rig.Init(compositeShader, Hex("5fb3a3"), ViewHeight, 360, PlaneDistance);
             rig.Rotation = Quaternion.Euler(4f, 0f, 0f);
             rig.Composite.SetFloat("_Vignette", 0.35f);
 
@@ -199,7 +200,7 @@ namespace Nucleo.World
             {
                 rock = Toon("0b1a12", "1b2a24", "2f4438", "4f6b52", 0.32f),
                 rockFront = Toon("0b1a12", "0b1a12", "0b1a12", "1b2a24"),
-                rockBack = Toon("0b1a12", "1b2a24", "1b2a24", "2f4438", 0.1f),
+                rockBack = Toon("0a1f22", "0f2b2e", "17434a", "1f5f63", 0.05f),
                 rockDark = Toon("0b1a12", "0b1a12", "1b2a24", "2f4438", 0.35f),
                 moss = Toon("1b2a24", "2b6b35", "3e8c3a", "5ea83f"),
                 plants = Toon("1d4a2c", "2b6b35", "3e8c3a", "8ac74b"),
@@ -220,6 +221,22 @@ namespace Nucleo.World
                 scarf = Toon("5a3d2b", "d97a3e", "f5b45c", "f5b45c"),
             };
             kit.plants.SetFloat("_Sway", 0.6f);
+            Material Leafy(Material m, Texture2D mask, float sway)
+            {
+                m.SetTexture("_MainTex", mask); m.SetFloat("_AlphaClip", mask != null ? 1f : 0f); m.SetFloat("_Cull", 0f); m.SetFloat("_Sway", sway); m.SetFloat("_NoOutline", 1f);
+                return m;
+            }
+            kit.soil = Toon("1b120e", "3a2921", "5a3d2b", "7f5738");
+            kit.fern = Leafy(Toon("0f2b2e", "1d4a2c", "2b6b35", "5ea83f"), leafMask, 0.5f);
+            kit.bushLeaves = Leafy(Toon("0f2b2e", "17434a", "2b6b35", "3e8c3a"), bushMask, 0.3f);
+            kit.hangingGrass = Leafy(Toon("0f2b2e", "1d4a2c", "2b6b35", "3e8c3a"), grassMask, 0.4f);
+            kit.flowers = Leafy(Toon("5a3d2b", "e86f7c", "f2a65a", "f2d27a"), flowerMask, 0.4f);
+            kit.flowers.SetFloat("_NoOutline", 0f);
+            kit.glowMushroom = Toon("17434a", "2f7f7a", "5fb3a3", "9fe0cf");
+            kit.glowMushroom.SetColor("_Emission", Hex("4fd0c4") * 0.7f);
+            kit.treeSil = Leafy(Toon("0a1f22", "0f2b2e", "17434a", "1f5f63"), bushMask, 0.15f);
+            kit.opening = new Material(lightShader);
+            kit.opening.SetColor("_Color", Hex("c9fff0").linear); kit.opening.SetFloat("_Intensity", 0.55f); kit.opening.SetFloat("_Mote", 2f);
             kit.crust.SetColor("_Emission", Hex("6b2d78") * 0.5f);
             kit.thorn.SetColor("_Emission", Hex("6b2d78") * 0.4f);
             kit.altar.SetColor("_Emission", Hex("f5b45c") * 0.8f);
@@ -233,7 +250,7 @@ namespace Nucleo.World
             kit.mote = new Material(lightShader);
             kit.mote.SetColor("_Color", Hex("d4e3a0").linear); kit.mote.SetFloat("_Intensity", 0.9f);
             kit.mote.SetColor("_Color", Hex("c8f07a").linear); kit.mote.SetFloat("_Intensity", 1.2f);
-            kit.mote.SetFloat("_Mote", 1f); kit.mote.SetFloat("_MoteSize", 0.09f); kit.mote.SetFloat("_Drift", 0.9f);
+            kit.mote.SetFloat("_Mote", 1f); kit.mote.SetFloat("_MoteSize", 0.13f); kit.mote.SetFloat("_Drift", 0.9f);
             kit.fog = new Material(lightShader);
             kit.fog.SetColor("_Color", Hex("9fd8c8").linear); kit.fog.SetFloat("_Intensity", 0.09f); kit.fog.SetFloat("_Mote", 2f);
             kit.drip = new Material(lightShader);

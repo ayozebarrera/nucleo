@@ -27,6 +27,10 @@ Shader "Nucleo/Toon"
         _Sway ("Wind sway (foliage)", Range(0,1)) = 0
         _NoOutline ("Skip outlines", Float) = 0
         _CorruptImmune ("Ignore corruption", Float) = 0
+        [Header(Cutout foliage)]
+        _MainTex ("Alpha mask (leaf cards)", 2D) = "white" {}
+        _AlphaClip ("Clip by the mask's alpha (0 off)", Float) = 0
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         [Header(Inner light)]
         _CrackGlow ("Light through the cracks (0 off)", Range(0,1)) = 0
         _CrackColor ("Crack light colour", Color) = (1,0.75,0.35,1)
@@ -48,7 +52,12 @@ Shader "Nucleo/Toon"
         float _Sway, _NoOutline, _CorruptImmune;
         float _CrackGlow;
         float4 _CrackColor;
+        float4 _MainTex_ST;
+        float _AlphaClip;
     CBUFFER_END
+    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+    // Leaf cards: the texture is only a silhouette; colour comes from the ramp (palette).
+    void ClipLeaf(float2 uv) { if (_AlphaClip > 0.5 && SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).a < 0.5) discard; }
 
     // Foliage sway: displaces vertices above the object's origin, scaled by height. Still when corrupted.
     float3 ApplySway(float3 posWS)
@@ -66,6 +75,7 @@ Shader "Nucleo/Toon"
     SubShader
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
+        Cull [_Cull]
 
         Pass
         {
@@ -76,13 +86,14 @@ Shader "Nucleo/Toon"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float3 positionOS : TEXCOORD2; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float3 positionOS : TEXCOORD2; float2 uv : TEXCOORD3; };
 
             Varyings vert(Attributes v)
             {
                 Varyings o;
                 o.positionOS = v.positionOS.xyz;
+                o.uv = v.uv;
                 float3 p = ApplySway(TransformObjectToWorld(v.positionOS.xyz));
                 o.positionWS = p;
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
@@ -92,9 +103,11 @@ Shader "Nucleo/Toon"
 
             float Hash(float3 p) { return frac(sin(dot(floor(p), float3(12.9898, 78.233, 37.719))) * 43758.5453); }
 
-            float4 frag(Varyings i) : SV_Target
+            float4 frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
+                ClipLeaf(i.uv);
                 float3 n = normalize(i.normalWS);
+                if (_AlphaClip > 0.5 && !front) n = -n; // two-sided leaves
                 if (NucleoIsNormalPass())
                     return NucleoNormalOutput(n, i.positionWS, _NoOutline < 0.5);
 
@@ -140,9 +153,11 @@ Shader "Nucleo/Toon"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
-            float4 vert(Attributes v) : SV_POSITION
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
+            struct V2F { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
+            V2F vert(Attributes v)
             {
+                V2F o;
                 float3 p = ApplySway(TransformObjectToWorld(v.positionOS.xyz));
                 float3 n = TransformObjectToWorldNormal(v.normalOS);
                 float4 cs = TransformWorldToHClip(ApplyShadowBias(p, n, _LightDirection));
@@ -151,9 +166,10 @@ Shader "Nucleo/Toon"
                 #else
                 cs.z = max(cs.z, UNITY_NEAR_CLIP_VALUE);
                 #endif
-                return cs;
+                o.pos = cs; o.uv = v.uv;
+                return o;
             }
-            half4 frag() : SV_Target { return 0; }
+            half4 frag(V2F i) : SV_Target { ClipLeaf(i.uv); return 0; }
             ENDHLSL
         }
 
@@ -165,9 +181,10 @@ Shader "Nucleo/Toon"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            struct Attributes { float4 positionOS : POSITION; };
-            float4 vert(Attributes v) : SV_POSITION { return TransformWorldToHClip(ApplySway(TransformObjectToWorld(v.positionOS.xyz))); }
-            half4 frag() : SV_Target { return 0; }
+            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
+            struct V2F { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
+            V2F vert(Attributes v) { V2F o; o.pos = TransformWorldToHClip(ApplySway(TransformObjectToWorld(v.positionOS.xyz))); o.uv = v.uv; return o; }
+            half4 frag(V2F i) : SV_Target { ClipLeaf(i.uv); return 0; }
             ENDHLSL
         }
     }

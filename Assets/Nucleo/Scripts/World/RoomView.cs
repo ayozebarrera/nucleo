@@ -15,6 +15,8 @@ namespace Nucleo.World
         public Material rock, rockFront, rockBack, rockDark, moss, plants, cap, stem, crust, deep, reinforced, cracked, water, glyph, altar, save, thorn, dark;
         /// <summary>Grass, light and spores.</summary>
         public Material grass, shaft, mote, fog, drip;
+        /// <summary>Vegetation and depth materials.</summary>
+        public Material soil, fern, bushLeaves, hangingGrass, flowers, glowMushroom, treeSil, opening;
         /// <summary>Third-party models by name.</summary>
         public Dictionary<string, TextAsset> models = new();
     }
@@ -88,6 +90,12 @@ namespace Nucleo.World
                 int i = verts.Count; verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
                 tris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
             }
+            var sverts = new List<Vector3>(); var stris = new List<int>();
+            void Soil(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int i = sverts.Count; sverts.Add(a); sverts.Add(b); sverts.Add(c); sverts.Add(d);
+                stris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+            }
             void Front(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
             {
                 int i = fverts.Count; fverts.Add(a); fverts.Add(b); fverts.Add(c); fverts.Add(d);
@@ -99,8 +107,12 @@ namespace Nucleo.World
                     bool solid = RockAt(x, y);
                     if (!solid) continue;
                     bool Air(int ax, int ay) => !RockAt(ax, ay);
-                    // front face: the dark frame (its own, nearly flat material)
-                    Front(Corner(x, y, ZFront, 0), Corner(x, y + 1, ZFront, 0), Corner(x + 1, y + 1, ZFront, 0), Corner(x + 1, y, ZFront, 0));
+                    // front face: the dark frame (its own, nearly flat material); the top row under a walkable
+                    // surface is a band of earth below the grass
+                    if (!RockAt(x, y + 1) && y >= 0 && y < g.H && x >= 0 && x < g.W)
+                        Soil(Corner(x, y, ZFront, 0), Corner(x, y + 1, ZFront, 0), Corner(x + 1, y + 1, ZFront, 0), Corner(x + 1, y, ZFront, 0));
+                    else
+                        Front(Corner(x, y, ZFront, 0), Corner(x, y + 1, ZFront, 0), Corner(x + 1, y + 1, ZFront, 0), Corner(x + 1, y, ZFront, 0));
                     // side faces towards air (front ring -> middle ring -> back ring)
                     void Side(int ax, int ay, int x0, int y0, int x1, int y1)
                     {
@@ -117,6 +129,7 @@ namespace Nucleo.World
                 }
             Put("Rock", ProcMesh.Flat(verts, tris, "Rock_" + Def.id), kit.rock);
             Put("RockFront", ProcMesh.Flat(fverts, ftris, "RockFront_" + Def.id), kit.rockFront);
+            if (sverts.Count > 0) Put("Soil", ProcMesh.Flat(sverts, stris, "Soil_" + Def.id), kit.soil);
 
             // Colliders: one box per horizontal run of rock (good enough; rows merge vertically when identical).
             var runs = new List<RectInt>();
@@ -157,33 +170,50 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ backdrop
+        // Depth layers (docs/referencias/idea-grieta-final.png): a far dark wall, twisted trees and hanging roots as
+        // silhouettes in the teal haze, and a luminous opening deep behind the middle of the room.
         void BuildBackdrop()
         {
-            // A rocky back wall: a displaced grid a little behind the play plane, then hazy boulders further back.
-            int W = Grid.W + 30, H = Grid.H + 20;
+            int W = Grid.W + 40, H = Grid.H + 24;
             var v = new List<Vector3>(); var t = new List<int>();
-            float x0 = -15f, y0 = -10f;
-            for (int j = 0; j <= H; j++)
-                for (int i = 0; i <= W; i++)
+            float x0 = -20f, y0 = -12f;
+            for (int j = 0; j <= H; j += 2)
+                for (int i = 0; i <= W; i += 2)
                 {
                     float x = x0 + i, y = y0 + j;
-                    float n = ProcMesh.Noise3(new Vector3(x * 0.35f, y * 0.35f, seed), seed) * 1.4f + ProcMesh.Noise3(new Vector3(x * 1.1f, y * 1.1f, 3), seed + 1) * 0.4f;
-                    v.Add(new Vector3(x, y, 4.5f + n));
+                    v.Add(new Vector3(x, y, 16f + ProcMesh.Noise3(new Vector3(x * 0.15f, y * 0.15f, seed), seed) * 3f));
                 }
-            for (int j = 0; j < H; j++)
-                for (int i = 0; i < W; i++)
+            int cols = W / 2 + 1, rows = H / 2 + 1;
+            for (int j = 0; j < rows - 1; j++)
+                for (int i = 0; i < cols - 1; i++)
                 {
-                    int a = j * (W + 1) + i, b = a + 1, c = a + W + 1, d = c + 1;
-                    t.AddRange(new[] { a, c, b, b, c, d });
+                    int a0 = j * cols + i, b0 = a0 + 1, c0 = a0 + cols, d0 = c0 + 1;
+                    t.AddRange(new[] { a0, c0, b0, b0, c0, d0 });
                 }
-            Put("BackWall", ProcMesh.Flat(v, t, "Back_" + Def.id), kit.rockBack, default, false);
-            // Hazy columns far behind, floor to ceiling (nothing floats).
-            for (int k = 0; k < 6; k++)
+            Put("FarWall", ProcMesh.Flat(v, t, "Far_" + Def.id), kit.rockBack, default, false);
+
+            // The luminous opening: a big soft glow far behind, slightly above the middle.
+            var glow = new Mesh { name = "Opening" };
+            float gw = Mathf.Max(18f, Grid.W * 0.6f), gh = Grid.H * 0.9f;
+            glow.vertices = new[] { new Vector3(-gw / 2, -gh / 2, 0), new Vector3(gw / 2, -gh / 2, 0), new Vector3(-gw / 2, gh / 2, 0), new Vector3(gw / 2, gh / 2, 0) };
+            glow.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+            glow.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+            Put("Opening", glow, kit.opening, new Vector3(Grid.W * (0.35f + 0.3f * Mathf.Abs(ProcMesh.Hash(1, 2, 3, seed))), Grid.H * 0.55f, 14f), false);
+
+            // Silhouette trees rooted below the floor line, and roots hanging from above, between the room and the far wall.
+            string[] trees = { "TwistedTree_1", "TwistedTree_2", "TwistedTree_3", "TwistedTree_4", "TwistedTree_5", "DeadTree_1", "DeadTree_2", "DeadTree_3" };
+            int n = Mathf.Max(3, Grid.W / 7);
+            for (int k = 0; k < n; k++)
             {
-                float x = -4f + (Grid.W + 8f) * (k + 0.5f) / 6f + ProcMesh.Hash(k, 1, 0, seed) * 2f;
-                float w = 2.5f + 2f * Mathf.Abs(ProcMesh.Hash(k, 2, 0, seed));
-                Put("BackColumn", ProcMesh.Rock(seed + k, new Vector3(w, Grid.H + 14f, w), 1, 0.12f, 0f), kit.rockBack,
-                    new Vector3(x, Grid.H * 0.5f, 9f + 4f * Mathf.Abs(ProcMesh.Hash(k, 3, 0, seed))), false);
+                float x = Grid.W * (k + 0.5f) / n + ProcMesh.Hash(k, 1, 9, seed) * 2.5f;
+                float z = 6f + 5f * Mathf.Abs(ProcMesh.Hash(k, 2, 9, seed));
+                float h = 9f + 6f * Mathf.Abs(ProcMesh.Hash(k, 3, 9, seed));
+                PutModelMapped(trees[(k * 3 + seed) % trees.Length], new Vector3(x, -1.5f, z), h, k * 61f, _ => kit.treeSil);
+                if (k % 2 == 1)
+                {
+                    var root = PutModelMapped(trees[5 + (k + seed) % 3], new Vector3(x + 3f, Grid.H + 1.5f, z + 2f), 6f + 3f * Mathf.Abs(ProcMesh.Hash(k, 4, 9, seed)), k * 37f, _ => kit.treeSil);
+                    if (root != null) root.transform.localRotation = Quaternion.Euler(180f, k * 37f, 0f);
+                }
             }
         }
 
@@ -212,25 +242,59 @@ namespace Nucleo.World
             if (roots.Count > 0) Put("Grass", ProcMesh.Grass(roots, heights, flowers, seed), kit.grass, default, false);
         }
 
-        // ------------------------------------------------------------------ foreground silhouettes
+        // ------------------------------------------------------------------ vegetation and foreground
         void BuildForeground()
         {
-            string[] props = { "mushroom_tanTall", "mushroom_redTall", "plant_flatTall", "mushroom_tanGroup", "plant_flatTall" };
-            for (int k = 0; k < 5; k++)
+            // Walkable surfaces: rock with air above (not doors). Ferns on the front edge, bushes, tall grass and warm
+            // flowers on the back edge, glowing mushrooms here and there.
+            string[] front = { "Fern_1", "Plant_7_Big", "Plant_1_Big", "Fern_1", "Plant_7" };
+            string[] back = { "Bush_Common", "Grass_Common_Tall", "Fern_1", "Grass_Wispy_Tall" };
+            int i = 0;
+            for (int y = 0; y < Grid.H - 1; y++)
+                for (int x = 0; x < Grid.W; x++)
+                {
+                    if (!IsRock(Grid.At(x, y)) || IsSolidish(Grid.At(x, y + 1)) || char.IsDigit(Grid.At(x, y + 1)) || Grid.At(x, y + 1) == 'S' || Grid.At(x, y + 1) == 'A') continue;
+                    i++;
+                    float r = Mathf.Abs(ProcMesh.Hash(x, y, 21, seed));
+                    var top = new Vector3(x + 0.5f, y + 1f, 0f);
+                    if (r < 0.42f)
+                        PutModelMapped(front[(x + y) % front.Length], top + new Vector3(0, -0.05f, -1.5f - 0.4f * r), 0.9f + 0.9f * r, x * 53f, FoliageMap);
+                    else if (r < 0.62f)
+                        PutModelMapped(back[(x * 7 + y) % back.Length], top + new Vector3(0, -0.05f, 1.2f + 0.3f * r), 1.0f + 1.4f * r, x * 41f, FoliageMap);
+                    else if (r < 0.68f)
+                        PutModelMapped(r < 0.65f ? "Flower_3_Group" : "Flower_4_Group", top + new Vector3(0, -0.05f, 1.0f), 0.5f, x * 13f, _ => kit.flowers);
+                    else if (r < 0.715f)
+                        for (int m = 0; m < 3; m++)
+                            PutModelMapped("Mushroom_Common", top + new Vector3(m * 0.35f - 0.35f, -0.05f, (m % 2 == 0 ? -1.3f : 1.3f)), 0.35f + 0.25f * m, x * 29f + m * 90f, _ => kit.glowMushroom);
+                    else if (r < 0.74f)
+                        PutModelMapped("Rock_Medium_" + (1 + x % 3), top + new Vector3(0, -0.15f, -1.3f), 0.6f, x * 17f, _ => kit.rock);
+                }
+            // Ceilings: tall grass and roots hanging from rock with air below.
+            for (int y = 2; y < Grid.H; y++)
+                for (int x = 0; x < Grid.W; x++)
+                {
+                    if (!IsRock(Grid.At(x, y)) || IsSolidish(Grid.At(x, y - 1)) || char.IsDigit(Grid.At(x, y - 1))) continue;
+                    float r = Mathf.Abs(ProcMesh.Hash(x, y, 33, seed));
+                    if (r > 0.45f) continue;
+                    var go = PutModelMapped(r < 0.25f ? "Grass_Wispy_Tall" : "Grass_Common_Tall", new Vector3(x + 0.5f, y + 0.05f, r < 0.2f ? -1.45f : 1.3f), 1.0f + 2.2f * r, x * 23f, FoliageMap);
+                    if (go != null) go.transform.localRotation = Quaternion.Euler(180f, x * 23f, 0f);
+                }
+            // Foreground silhouettes, well in front of the play plane (they sink into the near darkness).
+            for (int k = 0; k < Mathf.Max(3, Grid.W / 9); k++)
             {
-                float x = Grid.W * (k + 0.3f + 0.4f * Mathf.Abs(ProcMesh.Hash(k, 4, 0, seed))) / 5f;
-                PutModel(props[(k + seed) % props.Length], new Vector3(x, -0.4f, -5.2f - Mathf.Abs(ProcMesh.Hash(k, 5, 0, seed)) * 1.5f), 2.5f + 2.5f * Mathf.Abs(ProcMesh.Hash(k, 6, 0, seed)), k * 47f);
-            }
-            for (int k = 0; k < 6; k++)
-            {
-                float x = Grid.W * (k + 0.5f) / 6f + ProcMesh.Hash(k, 7, 0, seed) * 2f;
-                float len = 2.5f + 3f * Mathf.Abs(ProcMesh.Hash(k, 8, 0, seed));
-                var vine = Put("VineNear", ProcMesh.Spike(seed + k, len, 0.14f), kit.plants, new Vector3(x, Grid.H + 0.5f, -4.8f), false);
-                vine.transform.localRotation = Quaternion.Euler(180f, k * 30f, 0f);
+                float x = Grid.W * (k + 0.3f + 0.4f * Mathf.Abs(ProcMesh.Hash(k, 4, 0, seed))) / Mathf.Max(3, Grid.W / 9);
+                PutModelMapped(k % 2 == 0 ? "Plant_1_Big" : "Fern_1", new Vector3(x, -0.6f, -5.0f - Mathf.Abs(ProcMesh.Hash(k, 5, 0, seed)) * 1.5f), 2.5f + 2.5f * Mathf.Abs(ProcMesh.Hash(k, 6, 0, seed)), k * 47f, FoliageMap);
             }
         }
 
-        GameObject PutModel(string name, Vector3 local, float height, float yaw)
+        Material FoliageMap(string quaterniusMaterial) => quaterniusMaterial switch
+        {
+            "Grass" => kit.hangingGrass,
+            "Leaves_TwistedTree" => kit.bushLeaves,
+            _ => kit.fern,
+        };
+
+        GameObject PutModelMapped(string name, Vector3 local, float height, float yaw, System.Func<string, Material> map)
         {
             if (!kit.models.TryGetValue(name, out TextAsset asset)) return null;
             var root = new GameObject(name);
@@ -245,9 +309,10 @@ namespace Nucleo.World
                 go.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
                 go.AddComponent<MeshFilter>().sharedMesh = p.Mesh;
                 var mats = new Material[p.Materials.Count];
-                for (int i = 0; i < mats.Length; i++)
-                    mats[i] = p.Materials[i] switch { "colorTan" or "colorRed" => kit.cap, "_defaultMat" => kit.stem, _ => kit.plants };
-                go.AddComponent<MeshRenderer>().sharedMaterials = mats;
+                for (int k = 0; k < mats.Length; k++) mats[k] = map(p.Materials[k]);
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterials = mats;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             root.transform.localPosition = local;
             root.transform.localRotation = Quaternion.Euler(0, yaw, 0);

@@ -43,6 +43,11 @@ namespace Nucleo.EditorTools
             so.FindProperty("motorConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/giant-motor.json");
             so.FindProperty("friendDialogue").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/Dialogue/amigo.json");
             so.FindProperty("spriteShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoSprite.shader");
+            const string Q = "Assets/Art/Models/QuaterniusNature/Textures/";
+            so.FindProperty("leafMask").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(Q + "Leaves.png");
+            so.FindProperty("bushMask").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(Q + "Leaves_TwistedTree.png");
+            so.FindProperty("grassMask").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(Q + "Grass.png");
+            so.FindProperty("flowerMask").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(Q + "Flowers.png");
             var fxPngs = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Art/FX" }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p).ToArray();
             var fxJson = AssetDatabase.FindAssets("t:TextAsset", new[] { "Assets/Art/FX" }).Select(AssetDatabase.GUIDToAssetPath).Where(p => p.EndsWith(".fx.json")).OrderBy(p => p).ToArray();
             var sp = so.FindProperty("fxSheets"); sp.arraySize = fxPngs.Length;

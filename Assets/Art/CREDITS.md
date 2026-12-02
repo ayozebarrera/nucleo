@@ -8,8 +8,8 @@ ejecución; así controlamos ejes, sombreado plano y materiales). Todos se recol
 | `Models/KenneyNature/` | Kenney (www.kenney.nl) | CC0 1.0 | Nature Kit 2.1, https://opengameart.org/content/nature-kit | Selección de árboles, arbustos y rocas; materiales sustituidos |
 | `Models/KenneyCave/` | Kenney (www.kenney.nl) | CC0 1.0 | Modular Cave Kit 1.0, https://opengameart.org/content/modular-cave-kit | Arco, muros y agujas de roca; materiales sustituidos |
 | `Models/Golem/` | Darwin Yamamoto | CC-BY 3.0 (atribución obligatoria) | "Golem", https://poly.pizza/m/1JrbPYnWdeA | Convertido de GLB a OBJ por piezas; sin dientes ni maza; brazo libre duplicado para el otro lado; animado por código |
-
+| `Models/QuaterniusNature/` | Quaternius | CC0 1.0 | Stylized Nature MegaKit (Standard), https://opengameart.org/content/stylized-nature-megakit | Árboles retorcidos y secos, helechos, plantas, setas, hierba, flores y rocas; las texturas de hojas solo se usan como silueta (el color sale de la paleta) |
 | `FX/` | patch-gg (pixelfx), método de Hugo Duprez | MIT (`FX/LICENSE-pixelfx.txt`) | https://github.com/patch-gg/pixelfx | Hojas de sprites exportadas con la paleta de Nucleo, a 15 fps, con `tools/art/fx_sheets.py` |
 
 Texto para los créditos del juego: *"Golem" by Darwin Yamamoto (CC-BY 3.0), via Poly Pizza. Nature Kit and Modular Cave
-Kit by Kenney (CC0). Pixel effects from pixelfx by patch-gg (MIT).*
+Kit by Kenney (CC0). Stylized Nature MegaKit by Quaternius (CC0). Pixel effects from pixelfx by patch-gg (MIT).*

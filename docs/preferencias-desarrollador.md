@@ -11,7 +11,7 @@ Traídas de The Pilgrim's Penance (proyecto hermano) el 2026-12-01. Aplican a to
   de fase o para decisiones que solo puede tomar el desarrollador; juntar esas preguntas en vez de interrumpir una a una.
 - Esta preferencia prevalece sobre el protocolo de la plantilla que pide permiso antes de cada escritura: escribir
   documentos y código del proyecto no necesita preguntar; mostrar después un resumen de lo hecho.
-- Máximo **2 agentes** a la vez (ahorro de tokens).
+- Se pueden usar varios agentes a la vez cuando el trabajo sea independiente (el desarrollador lo autorizó el 2026-12-02; antes eran 2 como máximo).
 - Si un comando es denegado, no buscar formas de saltárselo: cambiar de enfoque o preguntar.
 
 ## Git
