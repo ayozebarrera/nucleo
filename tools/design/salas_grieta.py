@@ -145,7 +145,7 @@ r.save({"1": "G6.2", "2": "G8.1", "3": "G9.1", "4": "G11.1"}, mapxy=(4, 3),
 r = Room("G8", "Grieta estrecha", 36, 13)
 r.carve(1, 3, 34, 9).fill(12, 3, 24, 4)
 r.door_side("R", 7, 9, "1")
-r.fill(8, 8, 11, 8).fill(2, 6, 6, 6)
+r.fill(8, 8, 11, 8).fill(2, 7, 6, 7)
 r.carve(2, 0, 5, 5).fill(2, 1, 5, 2, "M").door_side("T", 2, 5, "2").fill(3, 0, 3, 5, "v").fill(4, 0, 4, 5, "v")
 r.save({"1": "G7.2", "2": "G2.4"}, mapxy=(2, 3),
        note="El amigo se cuela y abre el mecanismo: atajo de vuelta a G2.")

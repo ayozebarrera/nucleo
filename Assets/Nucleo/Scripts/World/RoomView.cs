@@ -353,6 +353,20 @@ namespace Nucleo.World
             return false;
         }
 
+        /// <summary>World x of the centre of the vine column the box touches, or null.</summary>
+        public float? VineCenterX(Bounds world)
+        {
+            foreach (var col in Grid.Groups('v'))
+            {
+                var r = RoomGrid.Bounds(col);
+                var wmin = transform.TransformPoint(new Vector3(r.xMin, r.yMin, 0f));
+                var wmax = transform.TransformPoint(new Vector3(r.xMax, r.yMax, 0f));
+                if (world.max.x > wmin.x && world.min.x < wmax.x && world.max.y > wmin.y && world.min.y < wmax.y)
+                    return (wmin.x + wmax.x) * 0.5f;
+            }
+            return null;
+        }
+
         /// <summary>Adds a solid box collider over a rect of cells (used by gate entities).</summary>
         public static GameObject SolidBox(Transform parent, Rect cells)
         {

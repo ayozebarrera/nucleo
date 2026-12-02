@@ -25,13 +25,15 @@ namespace Nucleo.World
         float floorY, leftX, rightX;
         readonly List<GameObject> live = new();
         float scale;
+        Material clean;
 
         /// <summary>True once beaten.</summary>
         public bool Defeated => st == State.Defeated;
 
         /// <summary>Builds the guardian at the spawn point (feet), facing left.</summary>
-        public void Build(ZoneGame g, TextAsset golem, Material stone, Material stoneDark, Material crystalMat, Material warnMat, float floor, float roomLeft, float roomRight)
+        public void Build(ZoneGame g, TextAsset golem, Material stone, Material stoneDark, Material crystalMat, Material warnMat, float floor, float roomLeft, float roomRight, Material cleanStone = null)
         {
+            clean = cleanStone;
             game = g; crystal = crystalMat; warn = warnMat; floorY = floor; leftX = roomLeft; rightX = roomRight;
             body = new GameObject("GuardianBody").AddComponent<StoneGiant>();
             body.transform.SetParent(transform, false);
@@ -66,10 +68,13 @@ namespace Nucleo.World
         public void OnPurify(Vector3 at, float radius, float charge)
         {
             if (Defeated) return;
+            // One node per slam: the nearest one inside the wave.
+            int best = -1; float bestD = float.MaxValue;
+            for (int j = 0; j < nodes.Count; j++) { float d = Vector3.Distance(nodes[j].position, at); if (d <= radius && d < bestD) { bestD = d; best = j; } }
             for (int i = nodes.Count - 1; i >= 0; i--)
             {
+                if (i != best) continue;
                 var n = nodes[i];
-                if (Vector3.Distance(n.position, at) > radius) continue;
                 if (charge < NodeCharge) { game.Say("El nodo resiste. Hace falta más carga."); continue; }
                 foreach (Transform c in n) c.gameObject.AddComponent<Nucleo.Movement.Chunk>().velocity = new Vector3(Random.Range(-4f, 4f), Random.Range(3f, 7f), 0f);
                 n.DetachChildren();
@@ -86,6 +91,8 @@ namespace Nucleo.World
             st = State.Defeated; stateT = 0f;
             foreach (var g in live) if (g != null) Destroy(g);
             live.Clear();
+            // The corruption leaves it: plain stone again.
+            if (clean != null) foreach (var r in body.GetComponentsInChildren<MeshRenderer>()) { var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = clean; r.sharedMaterials = ms; }
             game.OnBossDefeated();
         }
 

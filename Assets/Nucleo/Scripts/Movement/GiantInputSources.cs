@@ -108,7 +108,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -163,12 +163,32 @@ namespace Nucleo.Movement
                 case Kind.Wait:
                     done = el >= s.value;
                     break;
+                case Kind.ClimbTo:
+                    // hold up (and keep walking right onto the vine) until the feet are above value or 6 s pass
+                    i.vertical = 1f; i.move = el < 0.3f ? 0.4f : 0f;
+                    done = position().y >= s.value || el > 6f;
+                    break;
+                case Kind.Ram:
+                    i.ramPressed = el < 0.05f; i.move = s.value; done = el > 0.6f;
+                    break;
+                case Kind.ExitRight:
+                    // walk right until the room changes (x jumps back) — then stop for a moment
+                    i.move = 1f;
+                    if (lastX > -1e8f && x < lastX - 5f) done = true;
+                    break;
+                case Kind.JumpLeft:
+                    i.move = -1f; i.jumpHeld = el < 0.4f; done = el > Mathf.Max(0.9f, s.value);
+                    break;
+                case Kind.WalkLeftTo:
+                    if (x > s.value + brakeDistance) i.move = -1f; else done = true;
+                    break;
             }
-            if (done) { index++; stepStart = -1f; jumpTime = -1f; }
+            lastX = x;
+            if (done) { index++; stepStart = -1f; jumpTime = -1f; lastX = -1e9f; }
             return Edges(i);
         }
 
-        float jumpTime = -1f;
+        float jumpTime = -1f, lastX = -1e9f;
 
         Nucleo.Gameplay.GiantInput Edges(Nucleo.Gameplay.GiantInput i)
         {

@@ -103,6 +103,8 @@ namespace Nucleo.World
             savePath = Path.Combine(Application.persistentDataPath, "nucleo-save.json");
             state = !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
             foreach (var k in ArgValue("-nucleoKeys", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Give(k.Trim());
+            foreach (var f in ArgValue("-nucleoFlags", "").Split(";", StringSplitOptions.RemoveEmptyEntries)) state.SetFlag(f.Trim()); // ids contain commas
+            if (int.TryParse(ArgValue("-nucleoHealth", ""), out int hp)) state.health = Mathf.Clamp(hp, 1, state.maxHealth);
 
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional; sun.color = Hex("fff1d6"); sun.intensity = 1.2f;
@@ -135,7 +137,9 @@ namespace Nucleo.World
             device = new DeviceGiantInput();
             giant = body.AddComponent<GiantController>();
             IGiantInputSource src = device;
-            if (Arg("-nucleoPilot"))
+            string pilotName = ArgValue("-nucleoPilot", "");
+            if (pilotName != "" && !pilotName.StartsWith("-")) src = new PilotGiantInput(PilotScript(pilotName), () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel));
+            else if (Arg("-nucleoPilot"))
             {
                 // Unattended run of the first rooms (evidence): take the altar, purify the crust, cross to G2 and G3.
                 src = new PilotGiantInput(new List<PilotGiantInput.Step>
@@ -263,7 +267,7 @@ namespace Nucleo.World
                     var gs = Toon("1a0d1f", "2e1636", "4a2156", "6b2d78", 0.1f);
                     var gd = Toon("1a0d1f", "1a0d1f", "2e1636", "4a2156", 0.1f);
                     var warn = Toon("9c3c9e", "d055c9", "f29be6", "ffd6f7"); warn.SetFloat("_CorruptImmune", 1); warn.SetColor("_Emission", Hex("d055c9") * 0.6f);
-                    guardian.Build(this, golemModel, gs, gd, kit.crust, warn, 1f, 1f, room.Grid.W - 1f);
+                    guardian.Build(this, golemModel, gs, gd, kit.crust, warn, 1f, 1f, room.Grid.W - 1f, Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.4f));
                 }
             }
             camPos = CameraTarget(); camVel = Vector3.zero;
@@ -351,6 +355,7 @@ namespace Nucleo.World
         IEnumerator Die()
         {
             Say("…", 1.5f);
+            Debug.Log("[Zone] died; back to " + state.saveRoom);
             for (float t = 0; t < 0.6f; t += Time.deltaTime) { fade = t / 0.6f; yield return null; }
             state.Heal();
             LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
@@ -381,8 +386,16 @@ namespace Nucleo.World
             if ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame)) paused = !paused;
             Time.timeScale = paused ? 0f : 1f;
             if (room == null) return;
-            if (Arg("-nucleoPilot") && frames % 30 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action}");
+            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action}");
 
+            // On a vine the body centres itself on the vine column (like a ladder), so shafts never catch a shoulder.
+            if (giant.Motor.Action == GiantAction.Climbing && room.VineCenterX(giant.BodyBounds) is float vx)
+            {
+                var gp = giant.transform.position;
+                float nx = Mathf.MoveTowards(gp.x, vx, 5f * Time.deltaTime);
+                if (!Physics.CheckBox(new Vector3(nx, gp.y + giant.BodySize.y * 0.5f, 0f), new Vector3(giant.BodySize.x * 0.5f - 0.03f, giant.BodySize.y * 0.5f - 0.03f, 1f), Quaternion.identity, 1))
+                    giant.transform.position = new Vector3(nx, gp.y, gp.z);
+            }
             friend.Record(giant.transform.position);
             var pb = giant.BodyBounds;
             foreach (var e in room.Entities)
@@ -391,7 +404,7 @@ namespace Nucleo.World
                 var b = e.WorldBounds; b.Expand(new Vector3(0.2f, 0.2f, 0f));
                 if (b.Intersects(pb)) e.OnPlayerOverlap(this);
                 // The friend opens the shortcut mechanism from G8's side when the giant comes close.
-                if (e is MechanismEntity m && room.Def.id == "G8" && !m.Open && !friend.Busy && Vector3.Distance(b.center, pb.center) < 7f)
+                if (e is MechanismEntity m && room.Def.id == "G8" && !m.Open && !friend.Busy && Mathf.Abs(b.center.x - pb.center.x) < 6f)
                 {
                     Say("Tu amigo se cuela por la grieta…");
                     friend.DoTask(new Vector3(b.center.x, b.min.y, 0.7f), m.OpenByFriend);
@@ -484,6 +497,39 @@ namespace Nucleo.World
             if (GUI.Button(new Rect(x, y + 180, w, 48), "Prototipo de movimiento")) { paused = false; SceneManager.LoadScene("MovementPrototype"); }
             if (GUI.Button(new Rect(x, y + 240, w, 48), "Salir")) Application.Quit();
             GUI.Label(new Rect(0, y + 310, Screen.width, 80), "A/D andar · Espacio saltar · J golpe · K purificar · W/S trepar · L embestida · M mapa", small);
+        }
+
+        // Segment scripts for unattended checks (positions are room-local x / y of the room the giant is in).
+        static List<PilotGiantInput.Step> PilotScript(string name)
+        {
+            var K = typeof(PilotGiantInput.Kind);
+            PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
+            return name switch
+            {
+                // G6: purify the root (LIANAS), climb the vine to G7, walk to its save stone.
+                "raiz" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 13f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.5f),
+                                  S(PilotGiantInput.Kind.WalkTo, 25.6f), S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.WalkTo, 23f), S(PilotGiantInput.Kind.Wait, 2f) },
+                // G7 -> G11: climb to the guardian, fight it with three charged slams from in front of it.
+                "jefe" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 31.4f), S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1.2f),
+                                  S(PilotGiantInput.Kind.WalkTo, 24.5f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.2f),
+                                  S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.2f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 2.5f),
+                                  S(PilotGiantInput.Kind.WalkLeftTo, 20.5f), S(PilotGiantInput.Kind.Wait, 2f) },
+                // G11 after the guardian (FUERZA): ram the reinforced wall, cross G12 and drop out of the zone.
+                "embestida" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 31f), S(PilotGiantInput.Kind.Ram, 1f), S(PilotGiantInput.Kind.WalkTo, 50f),
+                                       S(PilotGiantInput.Kind.WalkTo, 14.5f), S(PilotGiantInput.Kind.Wait, 3f) },
+                // G8: the friend opens the shortcut; climb up to G2.
+                "atajo" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkLeftTo, 13.2f), S(PilotGiantInput.Kind.JumpLeft), S(PilotGiantInput.Kind.Wait, 3f), S(PilotGiantInput.Kind.JumpLeft), S(PilotGiantInput.Kind.WalkLeftTo, 3.6f),
+                                   S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 3f) },
+                // G3 ledges and crust -> G4: crust, cracked wall, thorn pit, save stone, out to G6.
+                "galeria" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 12.6f), S(PilotGiantInput.Kind.JumpAt, 17.2f), S(PilotGiantInput.Kind.JumpAt, 20.2f),
+                                     S(PilotGiantInput.Kind.WalkTo, 22.6f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.4f), S(PilotGiantInput.Kind.ExitRight),
+                                     S(PilotGiantInput.Kind.WalkTo, 8.4f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.4f),
+                                     S(PilotGiantInput.Kind.WalkTo, 19.4f), S(PilotGiantInput.Kind.Punch), S(PilotGiantInput.Kind.JumpAt, 29.4f), S(PilotGiantInput.Kind.JumpAt, 36.0f),
+                                     S(PilotGiantInput.Kind.ExitRight), S(PilotGiantInput.Kind.Wait, 2f) },
+                // G4 with one heart: touch the save stone, walk into the thorn pit, die, come back at the stone.
+                "espinas" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 28.5f), S(PilotGiantInput.Kind.Wait, 0.5f), S(PilotGiantInput.Kind.WalkTo, 32.6f), S(PilotGiantInput.Kind.Wait, 4f) },
+                _ => new(),
+            };
         }
 
         // ------------------------------------------------------------------ capture
