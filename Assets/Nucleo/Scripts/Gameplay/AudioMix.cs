@@ -105,6 +105,69 @@ namespace Nucleo.Gameplay
 
         /// <summary>Parses the JSON (fields left out keep their defaults).</summary>
 
+        // ------------------------------------------------------------------ music per zone and per boss
+        /// <summary>Theme when no zone entry and no biome music apply.</summary>
+        public string defaultZoneMusic = "theme_grieta";
+        /// <summary>Zone (biome id: pueblo, grieta, bosque) to its looping theme.</summary>
+        public ZoneMusic[] zoneMusic = Array.Empty<ZoneMusic>();
+        /// <summary>Per-room overrides (room id to theme); an entry with an empty music means silence in that room.</summary>
+        public RoomMusic[] roomMusic = Array.Empty<RoomMusic>();
+        /// <summary>Boss room to its two themes: phase 1 when the fight starts, phase 2 from boss phase <c>phase2At</c>.</summary>
+        public BossMusic[] bossMusic = Array.Empty<BossMusic>();
+        /// <summary>Crossfades (s): entering a zone, the fight starting, the phase change (played at the same position,
+        /// so the switch lands on the beat), and the theme coming back after a won fight.</summary>
+        public float zoneMusicFade = 2.5f, bossMusicFade = 0.5f, bossPhaseFade = 0.3f, victoryFade = 3f;
+        /// <summary>Seconds of silence after a won fight before the zone theme returns.</summary>
+        public float victorySilence = 4f;
+
+        [Serializable]
+        public sealed class ZoneMusic
+        {
+            public string zone = "", music = "";
+        }
+
+        [Serializable]
+        public sealed class RoomMusic
+        {
+            public string room = "", music = "";
+        }
+
+        [Serializable]
+        public sealed class BossMusic
+        {
+            public string room = "", phase1 = "", phase2 = "";
+            /// <summary>Boss phase index (0 = start) from which phase2 plays.</summary>
+            public int phase2At = 1;
+        }
+
+        /// <summary>The theme for <paramref name="room"/> of <paramref name="zone"/>: a room override first (empty =
+        /// silence), then the zone entry, then <paramref name="biomeMusic"/> (the biome JSON's own field), then
+        /// <see cref="defaultZoneMusic"/>.</summary>
+        public string ZoneMusicFor(string zone, string room, string biomeMusic = null)
+        {
+            if (roomMusic != null && !string.IsNullOrEmpty(room))
+                foreach (var e in roomMusic)
+                    if (e != null && string.Equals(e.room, room, StringComparison.Ordinal)) return e.music ?? "";
+            if (zoneMusic != null && !string.IsNullOrEmpty(zone))
+                foreach (var e in zoneMusic)
+                    if (e != null && string.Equals(e.zone, zone, StringComparison.Ordinal) && !string.IsNullOrEmpty(e.music)) return e.music;
+            return !string.IsNullOrEmpty(biomeMusic) ? biomeMusic : defaultZoneMusic;
+        }
+
+        /// <summary>The boss theme for <paramref name="room"/> at boss phase <paramref name="phase"/>, or null when the
+        /// room has no entry. Phase 2 falls back to phase 1 when it is not set.</summary>
+        public string BossMusicFor(string room, int phase)
+        {
+            if (bossMusic == null || string.IsNullOrEmpty(room)) return null;
+            foreach (var b in bossMusic)
+            {
+                if (b == null || !string.Equals(b.room, room, StringComparison.Ordinal)) continue;
+                return phase >= Math.Max(1, b.phase2At) && !string.IsNullOrEmpty(b.phase2) ? b.phase2 : b.phase1;
+            }
+            return null;
+        }
+
+
         public static AudioMix FromJson(string json)
         {
             var m = new AudioMix();

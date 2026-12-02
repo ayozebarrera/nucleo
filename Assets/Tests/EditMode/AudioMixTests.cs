@@ -98,5 +98,30 @@ namespace Nucleo.Tests
             Assert.That(m.CorruptionVolume(8.5f), Is.EqualTo(0.475f).Within(1e-4f));
             Assert.That(m.CorruptionVolume(-1f), Is.EqualTo(0f));
         }
+
+        const string MusicJson = "{\"defaultZoneMusic\":\"dflt\",\"zoneMusic\":[{\"zone\":\"bosque\",\"music\":\"theme_b\"}]," +
+            "\"roomMusic\":[{\"room\":\"B5\",\"music\":\"\"}]," +
+            "\"bossMusic\":[{\"room\":\"B10\",\"phase1\":\"boss_1\",\"phase2\":\"boss_2\",\"phase2At\":2},{\"room\":\"G11\",\"phase1\":\"g_1\"}]}";
+
+        [Test]
+        public void ZoneMusicFor_ZoneEntry_RoomOverrideIsSilence_FallsBackToBiomeThenDefault()
+        {
+            var m = AudioMix.FromJson(MusicJson);
+            Assert.That(m.ZoneMusicFor("bosque", "B1", "biome_b"), Is.EqualTo("theme_b"));
+            Assert.That(m.ZoneMusicFor("bosque", "B5", "biome_b"), Is.EqualTo(""));
+            Assert.That(m.ZoneMusicFor("grieta", "G1", "biome_g"), Is.EqualTo("biome_g"));
+            Assert.That(m.ZoneMusicFor("grieta", "G1", null), Is.EqualTo("dflt"));
+        }
+
+        [Test]
+        public void BossMusicFor_SwitchesAtPhase2At_FallsBackToPhase1_NullWithoutEntry()
+        {
+            var m = AudioMix.FromJson(MusicJson);
+            Assert.That(m.BossMusicFor("B10", 0), Is.EqualTo("boss_1"));
+            Assert.That(m.BossMusicFor("B10", 1), Is.EqualTo("boss_1"));
+            Assert.That(m.BossMusicFor("B10", 2), Is.EqualTo("boss_2"));
+            Assert.That(m.BossMusicFor("G11", 3), Is.EqualTo("g_1"));
+            Assert.That(m.BossMusicFor("G1", 0), Is.Null);
+        }
     }
 }

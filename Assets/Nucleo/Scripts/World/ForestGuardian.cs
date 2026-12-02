@@ -88,6 +88,8 @@ namespace Nucleo.World
         State st = State.Idle, leapNext;
         float stateT, nextAttack, flash, groundOffset, gaitPhase, dustT, fanClock, leapExtra;
         int facing = -1, phase, fans, chargeDir;
+        /// <summary>Current fight phase (0 at the start; rises at each health threshold of the config).</summary>
+        public int Phase => phase;
         bool colliderOn = true, sporesOut;
         float chargeEndX;
         Vector3 leapFrom, leapTo;
