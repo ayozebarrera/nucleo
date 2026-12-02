@@ -78,7 +78,7 @@ r.put(27, 11, "S")
 r.carve(31, 12, 34, 12, "X")                    # thorn pit, 1 m deep
 r.fill(38, 10, 42, 11)
 r.fill(40, 9, 41, 9, "m")                         # secret: a dead mushroom on the block (SETAS, from the forest)
-r.fill(44, 7, 48, 7).put(46, 6, "K")               # ...launches to a high ledge with a core fragment
+r.fill(44, 5, 48, 5).put(46, 4, "K")               # ...launches to a high ledge with a core fragment
 r.save({"1": "G3.2", "2": "G6.1"}, gives=["FRAGMENTO"], light=True, mapxy=(3, 5),
        note="Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento.")
 
