@@ -72,10 +72,10 @@ namespace Nucleo.World
         StoneGiant giantVisual;
         DialogueDef dialogue;
         DialogueEntry talking; int talkLine; float talkInputBlock;
-        // Typewriter: characters shown of the current line; a syllable of the speaker's voice every few characters.
-        float talkChars; int talkVoiced;
+        // Typewriter: characters shown of the current line. The speaker's voice says ONE short phrase when each line
+        // starts (Hollow Knight style), then stays silent while the text types (DialogueVoice, NucleoAudio.Utter).
+        float talkChars;
         const float TalkCharsPerSecond = 38f;
-        const int TalkCharsPerSyllable = 3;
         IZoneBoss guardian;
         PixelCameraRig rig;
         CorruptionField field;
@@ -617,11 +617,15 @@ namespace Nucleo.World
             if (!InteractPressed()) return false;
             var e = dialogue.Pick(state);
             if (e == null || e.lines.Length == 0) return false;
-            talking = e; talkLine = 0; talkInputBlock = 0.35f; talkChars = 0f; talkVoiced = 0;
+            talking = e; talkLine = 0; talkInputBlock = 0.35f; talkChars = 0f;
+            SpeakLine();
             Debug.Log($"[Zone] talk start t={Time.time - t0:F2} lines={e.lines.Length}");
             giant.InputLocked = true;
             return true;
         }
+
+        // One spoken phrase of the speaker for the line that just started.
+        void SpeakLine() => Nucleo.Audio.NucleoAudio.Current?.Utter(dialogue.voice, talking.lines[talkLine]);
 
         string VisibleLine()
         {
@@ -638,9 +642,6 @@ namespace Nucleo.World
             if (typing)
             {
                 talkChars += TalkCharsPerSecond * Time.deltaTime;
-                int c = Mathf.Min(line.Length, (int)talkChars);
-                if (c / TalkCharsPerSyllable > talkVoiced && c < line.Length && line[c - 1] != ' ')
-                { talkVoiced = c / TalkCharsPerSyllable; Nucleo.Audio.NucleoAudio.Current?.Voice("friend"); }
             }
             var i = giant.LastInput;
             var kb = Keyboard.current;
@@ -648,8 +649,8 @@ namespace Nucleo.World
             if (talkInputBlock > 0f || !(i.interactPressed || i.jumpPressed || i.punchPressed || enter)) return;
             talkInputBlock = 0.25f;
             if (typing) { talkChars = line.Length; return; } // first press completes the line
-            talkLine++; talkChars = 0f; talkVoiced = 0;
-            if (talkLine < talking.lines.Length) return;
+            talkLine++; talkChars = 0f;
+            if (talkLine < talking.lines.Length) { SpeakLine(); return; }
             var said = talking; talking = null; giant.InputLocked = false;
             Debug.Log($"[Zone] talk end t={Time.time - t0:F2}");
             // The press that closed the last line is spent here; a short cooldown keeps it from reopening the talk.
