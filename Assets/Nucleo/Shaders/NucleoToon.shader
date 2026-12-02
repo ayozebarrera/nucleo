@@ -168,15 +168,15 @@ Shader "Nucleo/Toon"
         float3 c = k > 0.4 ? _SoilLight.rgb : (k > -0.08 ? _SoilMid.rgb : _SoilShadow.rgb);
         // a few short broken seams following the warped depth
         float seamRow = s * 2.1 + 0.3;
-        float seamMask = NucleoValueNoise(float3(q.x * 0.9, floor(seamRow), 31.0));
-        if (seamMask > 0.64 && abs(frac(seamRow) - 0.5) < DetailPixel * 1.05 && t > 0.2 && t < 0.9) c = _SoilShadow.rgb;
+        float seamMask = NucleoValueNoise(float3(q.x * 1.6, floor(seamRow), 31.0));
+        if (seamMask > 0.7 && abs(frac(seamRow) - 0.5) < DetailPixel * 1.05 && t > 0.2 && t < 0.9) c = _SoilShadow.rgb;
 
         // roots hanging from the turf: wiggling, tapering, few
-        float rx = q.x * 1.1 + 0.6 * (NucleoValueNoise(float3(q.y * 1.4, q.x * 0.2, 11.0)) - 0.5);
+        float rx = q.x * 1.1 + 1.1 * (NucleoValueNoise(float3(q.y * 2.2, q.x * 0.3, 11.0)) - 0.5);
         float rootLen = soilEdge * (0.35 + 0.6 * DetailHash2(float2(floor(rx), 8.0)).y);
         float rootW = max(0.07 * (1.0 - saturate(top / max(rootLen, 0.01))), 0.035);
         if (DetailHash2(float2(floor(rx), 7.0)).x < _RootAmount * 0.8 && abs(frac(rx) - 0.5) < rootW && top < rootLen)
-            c = frac(rx) - 0.5 < -rootW * 0.2 ? _RootLight.rgb : _RootColor.rgb;
+            c = frac(rx) - 0.5 < rootW * 0.3 ? _RootLight.rgb : _RootColor.rgb;
 
         // stones: dark rim, lit upper-left, shaded underside, moss on the top of some where the biome is mossy
         float2 local; float3 h;
@@ -185,7 +185,7 @@ Shader "Nucleo/Toon"
         {
             float shade = local.y * 0.8 - local.x * 0.35 + (h.x - 0.5) * 0.4;
             float3 sc = shade > 0.35 ? _StoneLight.rgb : (shade < -0.3 ? _StoneShadow.rgb : _StoneMid.rgb);
-            if (_MossAmount > 0.4 && h.y > 0.55 && local.y > 0.45) sc = _MossShadow.rgb;
+            if (_MossAmount > 0.5 && h.y > 0.55 && local.y > 0.45) sc = _MossShadow.rgb;
             c = d > -DetailPixel * 0.9 ? _SoilShadow.rgb : sc;
         }
         // the lower edge: a dark seam into the rock
@@ -221,7 +221,7 @@ Shader "Nucleo/Toon"
         float3 c = v > 0.45 ? _ColLight.rgb : (v > -0.05 ? _ColMid.rgb : _ColShadow.rgb);
         if (seamOn > 0.5 && seam < DetailPixel * 1.6 && off.y < 0.6) return _ColShadow.rgb;  // the crack itself
         // moss on a few boulder tops near the air, ragged edge
-        if (_MossAmount > 0 && bh.y < _MossAmount * near * 0.8 && off.y > 0.35 + 0.25 * wobble && seam < 0.22 + 0.12 * wobble)
+        if (_MossAmount > 0 && bh.y < _MossAmount * near * 0.9 && off.y > 0.3 + 0.25 * wobble && seam < 0.45 + 0.15 * wobble)
             c = off.x < 0.1 ? _MossMid.rgb : _MossShadow.rgb;
         return c;
     }
