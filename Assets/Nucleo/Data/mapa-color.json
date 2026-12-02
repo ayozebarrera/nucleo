@@ -1,0 +1,11 @@
+{
+  "muted": "8a8474",
+  "corrupt": "d055c9",
+  "fadeDelay": 0.35,
+  "fadeSeconds": 1.2,
+  "zones": [
+    { "zone": "G", "purified": "8fd06a", "cureFlag": "G11:boss", "cureKey": "" },
+    { "zone": "B", "purified": "5fd6c0", "cureFlag": "", "cureKey": "CORAZON" },
+    { "zone": "P", "purified": "e0b86a", "cureFlag": "", "cureKey": "" }
+  ]
+}

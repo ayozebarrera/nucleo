@@ -33,6 +33,8 @@ namespace Nucleo.World
         VetaCatalog vetaCatalog;
         VetaLoadout loadout;
         [SerializeField] TextAsset abilitiesData;
+        /// <summary>Map colours of purified rooms and the colouring effect (Assets/Nucleo/Data/mapa-color.json).</summary>
+        [SerializeField] TextAsset mapColorsData;
         // The playable prologue, El Pueblo (Assets/Nucleo/Data/prologo.json; rooms in tools/design/salas_pueblo.py).
         [SerializeField] TextAsset prologueData;
         // The told prologue's shots (Assets/Nucleo/Data/prologo-escena.json; design/narrativa/prologo-escena.md).
@@ -158,6 +160,7 @@ namespace Nucleo.World
             // An empty slot is a new game: it starts with the prologue (old saves keep their own save room).
             bool fresh = !File.Exists(savePath);
             state = fresh ? new GameState { saveRoom = "P1" } : GameState.FromJson(File.ReadAllText(savePath));
+            mapScreen.Remember(state);
             loadout = new VetaLoadout(state, vetaCatalog);
             loadout.Sanitize();
             config = loadout.ApplyTo(baseConfig);
@@ -286,7 +289,12 @@ namespace Nucleo.World
             bool unattended = Arg("-nucleoNewGame") || Arg("-nucleoRoom") || Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour");
             title.Open = !unattended || Arg("-nucleoTitle");
             state = !title.Open && !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
+            mapScreen.Colors = MapColorsDef.FromJson(mapColorsData != null ? mapColorsData.text : null);
+            mapScreen.Remember(state); // what the save already shows; anything forced below colours in on the map
             foreach (var k in ArgValue("-nucleoKeys", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Give(k.Trim());
+            // -nucleoPurified G1,G3: every corruption of those rooms cleared (map captures before | after).
+            foreach (var id in ArgValue("-nucleoPurified", "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+                foreach (var z in zones) { var rd = z.Find(id.Trim()); if (rd != null) foreach (var f in MapRooms.CureFlags(rd)) state.SetFlag(f); }
             foreach (var f in ArgValue("-nucleoFlags", "").Split(";", StringSplitOptions.RemoveEmptyEntries)) state.SetFlag(f.Trim()); // ids contain commas
             foreach (var v in ArgValue("-nucleoVisited", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Visit(v.Trim());
             if (int.TryParse(ArgValue("-nucleoMap", ""), out int page)) { showMap = true; mapScreen.Page = page; }

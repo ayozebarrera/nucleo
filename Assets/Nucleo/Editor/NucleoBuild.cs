@@ -66,6 +66,7 @@ namespace Nucleo.EditorTools
             Debug.Log($"[NucleoBuild] guard clips {kclips.Length}: {string.Join(",", kclips.Select(c => c.name))}");
             so.FindProperty("vetasData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/vetas.json");
             so.FindProperty("abilitiesData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/abilities.json");
+            so.FindProperty("mapColorsData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/mapa-color.json");
             so.FindProperty("enemiesData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/enemigos.json");
             so.FindProperty("audioMixData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/audio-mix.json");
             foreach (var c in new[] { "larva", "polilla", "brote", "escarabajo" })

@@ -17,6 +17,37 @@ namespace Nucleo.World
 
         readonly Dictionary<string, Texture2D> shapes = new();
 
+        /// <summary>Map colours and the colouring effect (Assets/Nucleo/Data/mapa-color.json).</summary>
+        public MapColorsDef Colors = new();
+        // The state as last shown: a room purified since then colours in once (grey to its zone's colour) when the map opens.
+        GameState shownState;
+        readonly HashSet<string> shownPurified = new();
+        readonly Dictionary<string, float> fadeStart = new();
+        float lastDraw = -10f;
+
+        /// <summary>Remembers <paramref name="state"/> as already shown (on load): only what is purified after this
+        /// colours in with the effect.</summary>
+        public void Remember(GameState state)
+        {
+            shownState = state == null ? null : GameState.FromJson(state.ToJson());
+            shownPurified.Clear(); fadeStart.Clear();
+        }
+
+        // 0..1 colour of a purified room: 1 once shown; the first time, a delay then a smooth fade from grey. Closing the
+        // map mid-fade restarts it on the next open, so the change is always seen once whole.
+        float Colouring(ZoneDef zone, RoomDef r, MapZoneColors zc, bool reopened)
+        {
+            if (shownPurified.Contains(r.id)) return 1f;
+            if (shownState != null && shownState.visited.Contains(r.id)
+                && MapRooms.State(r, shownState, false, MapRooms.ZoneCured(zc, shownState)) == MapRoomState.Purified)
+            { shownPurified.Add(r.id); return 1f; }
+            float now = Time.unscaledTime;
+            if (reopened || !fadeStart.TryGetValue(r.id, out float t0)) { t0 = now + Colors.fadeDelay; fadeStart[r.id] = t0; }
+            float k = Colors.fadeSeconds <= 0f ? 1f : Mathf.Clamp01((now - t0) / Colors.fadeSeconds);
+            if (k >= 1f) { shownPurified.Add(r.id); fadeStart.Remove(r.id); }
+            return k * k * (3f - 2f * k);
+        }
+
         static readonly (char ch, string color, string label)[] Blockers =
         {
             ('c', "d055c9", "Costra"), ('D', "a8262c", "Corrupción profunda"), ('F', "a99f8f", "Muro reforzado"),
@@ -80,11 +111,13 @@ namespace Nucleo.World
 
             var byId = new Dictionary<string, RoomDef>();
             foreach (var r in zone.rooms) byId[r.id] = r;
-            // Seen: any room behind a door of a visited room.
-            var seen = new HashSet<string>();
-            foreach (var r in zone.rooms)
-                if (state.visited.Contains(r.id) && r.exits != null)
-                    foreach (var e in r.exits) if (byId.ContainsKey(e.to)) seen.Add(e.to);
+            // Seen: any room behind a door of a visited room. Purity: design/progresion-y-mapa.md § El mapa cuenta lo purificado.
+            var seen = MapRooms.SeenRooms(zone, state);
+            var zc = Colors.Find(zone.zone);
+            bool zoneCured = MapRooms.ZoneCured(zc, state);
+            Color muted = PixelUi.Hex(Colors.muted), corrupt = PixelUi.Hex(Colors.corrupt), pure = zc != null ? PixelUi.Hex(zc.purified) : StoneLight;
+            bool reopened = Time.unscaledTime - lastDraw > 0.25f;
+            lastDraw = Time.unscaledTime;
 
             // Fit the map in the well: bounds of everything visible, in tiles.
             float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
@@ -131,7 +164,17 @@ namespace Nucleo.World
                     continue;
                 }
                 bool here = r.id == currentRoom;
-                PixelUi.Mask(rect, Shape(r), here ? PixelUi.Teal : StoneLight);
+                var look = MapRooms.State(r, state, true, zoneCured);
+                // Muted stone when visited; the zone's colour once cured (colouring in once); the giant's blinking point
+                // and the teal name say where he is.
+                var tone = look == MapRoomState.Purified ? Color.Lerp(muted, pure, Colouring(zone, r, zc, reopened)) : muted;
+                PixelUi.Mask(rect, Shape(r), tone);
+                if (look == MapRoomState.Corrupt)
+                {
+                    // Something still corrupt in here: a magenta corner mark with an ink rim (top right, inside the room).
+                    PixelUi.Fill(new Rect(rect.xMax - 7, rect.y + 1, 6, 6), PixelUi.Ink);
+                    PixelUi.Fill(new Rect(rect.xMax - 6, rect.y + 2, 4, 4), corrupt);
+                }
                 labels.Add((rect, r.name, here));
 
                 var grid = new RoomGrid(r.grid);
