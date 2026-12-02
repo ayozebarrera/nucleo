@@ -20,7 +20,12 @@
     { "clip": "step_stone", "max": 3 },
     { "clip": "guard_step", "max": 2 },
     { "clip": "drip", "max": 2 },
-    { "clip": "ui_move", "max": 2 }
+    { "clip": "ui_move", "max": 2 },
+    { "clip": "door_close", "max": 2 },
+    { "clip": "door_slam", "max": 1 },
+    { "clip": "chain_rattle", "max": 1 },
+    { "clip": "bell_toll", "max": 1 },
+    { "clip": "stone_roll", "max": 1 }
   ],
   "protectedClips": [ "hurt", "death", "boss_defeat" ]
 }

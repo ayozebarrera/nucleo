@@ -115,6 +115,19 @@ add("Ambience", "camp_fire", N.camp_fire, T_CAMP, "integrated", True)
 add("Ambience", "title_night", N.title_night, T_AMB, "integrated", True)
 add("Music", "theme_bosque", N.theme_bosque, T_MUSIC, "integrated", True)
 
+# The told prologue's own sounds (design/narrativa/prologo-escena.md, "Falta"): chain_rattle and stone_roll soft (they sit
+# under the friend's voice), chain_drop / bars_lift / door_slam as action cues, door_close as a step-level detail played
+# in flurries (limited in audio-mix.json), bell_toll -22 (far off, low-passed), village_dusk as the other beds.
+add("Sfx", "chain_rattle", N.chain_rattle, T_SOFT)
+add("Sfx", "chain_drop", N.chain_drop, T_ACT)
+add("Sfx", "bars_lift", N.bars_lift, T_ACT)
+for v in range(3):
+    add("Sfx", f"door_close_{v+1}", lambda v=v: N.door_close(v), T_STEP)
+add("Sfx", "door_slam", N.door_slam, T_TELL)
+add("Sfx", "bell_toll", N.bell_toll, -22.0)
+add("Sfx", "stone_roll", N.stone_roll, T_STEP)
+add("Ambience", "village_dusk", N.village_dusk, T_AMB, "integrated", True)
+
 
 LOOP_SR = SR_HALF = dsp.SR // 2   # Music and Ambience are stored at 22.05 kHz to keep Assets/Audio under ~25 MB
 

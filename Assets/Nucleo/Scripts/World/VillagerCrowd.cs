@@ -228,9 +228,17 @@ namespace Nucleo.World
                 }
         }
 
+        /// <summary>Share of closing doors that are slammed rather than pulled shut (a sound choice, prologo-escena.md plano 6).</summary>
+        const float DoorSlamChance = 0.35f;
+
         void CloseDoor(Door d)
         {
             d.closeT = 0f;
+            // the door shuts: mostly pulled closed, now and then slammed in fear. A flurry of doors is kept from
+            // saturating by the door_close / door_slam instance limits in audio-mix.json.
+            bool slam = UnityEngine.Random.value < DoorSlamChance;
+            Nucleo.Audio.NucleoAudio.Current?.Play(slam ? "door_slam" : "door_close", room.transform.TransformPoint(d.foot),
+                slam ? 0.55f : 0.5f, 0.06f);
             if (d.leaf != null) return;
             if (leafMat == null)
             {

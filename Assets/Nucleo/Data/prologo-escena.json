@@ -25,6 +25,13 @@
      "what": "set",
      "value": 3,
      "text": "prologue_theme"
+    },
+    {
+     "at": 1,
+     "who": "music",
+     "what": "ambience",
+     "value": 0.35,
+     "text": "village_dusk"
     }
    ]
   },
@@ -187,6 +194,14 @@
      "who": "giant",
      "what": "face",
      "value": 1
+    },
+    {
+     "at": 1.6,
+     "who": "sound",
+     "what": "play",
+     "x": 3.5,
+     "value": 0.35,
+     "text": "chain_rattle"
     },
     {
      "at": 2.0,
@@ -352,6 +367,30 @@
      "what": "open"
     },
     {
+     "at": 4.9,
+     "who": "sound",
+     "what": "play",
+     "x": 11,
+     "value": 0.6,
+     "text": "bars_lift"
+    },
+    {
+     "at": 7.9,
+     "who": "sound",
+     "what": "play",
+     "x": 3.5,
+     "value": 0.4,
+     "text": "chain_rattle"
+    },
+    {
+     "at": 8.6,
+     "who": "sound",
+     "what": "play",
+     "x": 3.5,
+     "value": 0.7,
+     "text": "chain_drop"
+    },
+    {
      "at": 5.2,
      "who": "friend",
      "what": "walk",
@@ -506,6 +545,20 @@
      "who": "villagers",
      "what": "startle",
      "value": 9
+    },
+    {
+     "at": 4.0,
+     "who": "music",
+     "what": "duck",
+     "value": 3
+    },
+    {
+     "at": 4.0,
+     "who": "sound",
+     "what": "play",
+     "x": 50,
+     "value": 0.5,
+     "text": "bell_toll"
     },
     {
      "at": 4.6,
