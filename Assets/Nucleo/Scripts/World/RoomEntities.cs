@@ -423,7 +423,7 @@ namespace Nucleo.World
             if (state.Flag(Id)) return;
             state.SetFlag(Id);
             if (orb != null) Destroy(orb);
-            game.GiveRoomKeys(room.Def);
+            game.GiveRoomKeys(room.Def, gives: WorldLocks.GivesAt(room.Def, Cells));
         }
     }
 
@@ -746,6 +746,10 @@ namespace Nucleo.World
         {
             if (crust == null) return;
             if (Vector3.Distance(WorldBounds.ClosestPoint(at), at) > radius) return;
+            // Fed by feeder knots (B6): it resists until every one of them is purified (bosque-hundido-m3.md, BD2).
+            var feeders = new System.Collections.Generic.List<string>();
+            foreach (var e in room.Entities) if (e.Kind == 'a') feeders.Add(e.Id);
+            if (!WorldLocks.HeartExposed(feeders, state)) { Resist(); return; }
             if (charge < 0.4f) { Resist(); return; }
             state.SetFlag(Id);
             // The crust lets go: motes of light out of it, the root (or heart) comes back to life, the pulse runs up it.
