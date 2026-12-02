@@ -328,7 +328,7 @@ namespace Nucleo.World
             {
                 int x = f.x, y = f.y;
                 char above = Grid.At(x, y + 1);
-                if (above == 'S' || above == 'A') continue;
+                if (above == 'S' || above == 'A' || above == 'X' || Grid.At(x - 1, y + 1) == 'X' || Grid.At(x + 1, y + 1) == 'X') continue; // keep the thorn pits readable
                 var top = new Vector3(x + 0.5f, y + 1f, 0f);
                 float r = H01(x, y, 21);
                 // Each cell rolls once; each slot owns a band of the roll scaled by its density.

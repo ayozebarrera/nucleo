@@ -625,7 +625,7 @@ namespace Nucleo.World
             for (int r = 0; r < rows.Length; r++)
             {
                 bool front = r == rows.Length - 1;
-                float step = front ? 0.3f : 0.2f;
+                float step = front ? 0.34f : 0.26f;
                 int n = Mathf.Max(2, Mathf.RoundToInt((w - 0.1f) / step));
                 for (int i = 0; i < n; i++)
                 {
@@ -633,8 +633,8 @@ namespace Nucleo.World
                     float x = -w * 0.5f + 0.05f + (i + 0.5f) * (w - 0.1f) / n + h1 * step * 0.3f;
                     // Back rows tallest so they show over the front ones; the front row short (it sits at the pit's lip).
                     float len = (Cells.height + TipOver) * (front ? 0.45f + 0.25f * h0 : 0.7f + 0.3f * h0);
-                    float rad = 0.07f + 0.04f * Mathf.Abs(h2);
-                    var rot = Quaternion.Euler(h2 * 10f, i * 53f, h1 * 18f);
+                    float rad = 0.11f + 0.05f * Mathf.Abs(h2); // broad base, sharp tip: a thorn, not a stalk
+                    var rot = Quaternion.Euler(h2 * 8f, i * 53f, h1 * 14f);
                     var at = new Vector3(x, bottom + 0.05f, rows[r] + h2 * 0.15f);
                     thorns.Add(new CombineInstance { mesh = ProcMesh.Spike(s + i * 7 + r, len, rad), transform = Matrix4x4.TRS(at, rot, Vector3.one) });
                     if (h0 > 0.35f && !front) // a tiny lit shard at the tip of the taller ones: the corruption's light, faint
