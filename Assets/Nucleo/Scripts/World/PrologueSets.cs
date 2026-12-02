@@ -318,18 +318,22 @@ namespace Nucleo.World
             }
         }
 
-        /// <summary>Ivy on the street's houses (the Medio band): leafy masses climbing a corner of each front and a bush at
-        /// its foot, so the village wears the valley's green like La Grieta's rocks wear their moss.</summary>
+        /// <summary>A leafy bush at the foot of each street house (the Medio band). The climbing ivy, moss and window boxes
+        /// are part of the house models themselves (tools/art/kenney_town.py, dress_front), so they follow the front.</summary>
         void HouseIvy()
         {
             if (!Def.sky || kit.biome == null || string.IsNullOrEmpty(kit.biome.ivy)) return;
             var ivy = M(kit.biome.ivy);
             var houses = new List<Transform>();
+            int named = 0;
             for (int c = 0; c < transform.childCount; c++)
             {
                 var t = transform.GetChild(c);
-                if (t.name.StartsWith("house-") && t.localPosition.z < BandZ1[0] + 0.5f) houses.Add(t);
+                if (!t.name.StartsWith("house-")) continue;
+                named++;
+                if (t.localPosition.z < BandZ1[0] + 0.5f) houses.Add(t);
             }
+            Debug.Log($"[HouseIvy] {Def.id}: {named} house-* children, {houses.Count} on the street (z < {BandZ1[0] + 0.5f})");
             for (int h = 0; h < houses.Count; h++)
             {
                 Bounds b = default; bool any = false;
@@ -337,17 +341,7 @@ namespace Nucleo.World
                 if (!any) continue;
                 var lo = transform.InverseTransformPoint(b.min); var hi = transform.InverseTransformPoint(b.max);
                 float x0 = Mathf.Min(lo.x, hi.x), x1 = Mathf.Max(lo.x, hi.x), y0 = Mathf.Min(lo.y, hi.y), y1 = Mathf.Max(lo.y, hi.y), zf = Mathf.Min(lo.z, hi.z);
-                float wall = (y1 - y0) * 0.62f; // roughly the eaves
                 bool left = R01(h, 1, 95) < 0.5f;
-                float cx = left ? x0 + 0.25f : x1 - 0.25f;
-                // climbing mass: two or three flattened soft clumps up one corner, the highest reaching the eaves
-                int n = 2 + (R01(h, 2, 95) < 0.5f ? 1 : 0);
-                for (int i = 0; i < n; i++)
-                {
-                    float t = (i + 0.3f) / n, sz = Mathf.Lerp(1.5f, 0.9f, t);
-                    var go = Put("Ivy", ProcMesh.Bush(seed * 11 + h * 7 + i, sz), ivy, new Vector3(cx + (R01(h, i, 96) - 0.5f) * 0.6f, y0 + wall * t * 0.9f, zf - 0.08f), false);
-                    go.transform.localScale = new Vector3(1f, 1f, 0.35f);
-                }
                 // a bush at the foot of the front, the other side
                 var foot = Put("IvyFoot", ProcMesh.Bush(seed * 13 + h, 0.9f + 0.4f * R01(h, 3, 95)), ivy, new Vector3(left ? x1 - 0.5f : x0 + 0.5f, y0 + 0.05f, zf - 0.2f), false);
                 foot.transform.localScale = new Vector3(1f, 1f, 0.6f);
