@@ -170,8 +170,11 @@ namespace Nucleo.World
                 float gw = Mathf.Max(13f, Grid.W * 0.42f), gh = Mathf.Max(12f, Grid.H * 0.8f);
                 openingX = Grid.W * (0.35f + 0.3f * H01(1, 2, 3)); openingW = gw;
                 Put("Opening", Quad(gw, gh), kit.opening, new Vector3(openingX, Grid.H * 0.55f, 15f), false);
+                // the haze brightens toward the opening and background silhouettes catch a rim from it (NucleoCommon)
+                var wp = transform.TransformPoint(new Vector3(openingX, Grid.H * 0.55f, 15f));
+                Shader.SetGlobalVector("_NucleoOpening", new Vector4(wp.x, wp.y, Mathf.Max(gw, gh) * 0.5f, 1f));
             }
-            else { openingX = -100f; openingW = 0f; }
+            else { openingX = -100f; openingW = 0f; Shader.SetGlobalVector("_NucleoOpening", Vector4.zero); }
 
             // back.wall: tall mossy rock masses between the far wall and the mid layer, framing the opening
             var bw = Slot("back.wall");
@@ -183,8 +186,9 @@ namespace Nucleo.World
                 if (Mathf.Abs(x - openingX) < openingW * 0.45f) x = openingX + Mathf.Sign(x - openingX + 0.01f) * openingW * 0.5f;
                 float z = 9.5f + 3f * H01(k, 2, 70);
                 float h = Size(bw, H01(k, 3, 70)), w = h * (1.1f + 0.6f * H01(k, 4, 70));
-                // smooth-shaded: faceted masses broke into a mosaic of small value shapes behind the play plane
-                var rock = ProcMesh.SmoothRock(seed + k * 13, new Vector3(w, h, w * 0.7f), 0.3f);
+                // a few big chiseled planes over a smooth body: reads as rock (not a balloon) without the mosaic of
+                // small facets that the old faceted masses made behind the play plane
+                var rock = ProcMesh.SmoothRock(seed + k * 13, new Vector3(w, h, w * 0.7f), 0.3f, 6);
                 Put("BackWall", rock, M(bw.material), new Vector3(x, BackFloorAt(x, z) + h * 0.2f, z), false);
             }
 
@@ -195,7 +199,9 @@ namespace Nucleo.World
             {
                 float x = Grid.W * (k + 0.5f) / n + ProcMesh.Hash(k, 1, 9, seed) * 2.5f;
                 float z = 8.5f + 4.5f * H01(k, 2, 9);
-                PutSlot(ft, Pick(ft, k), new Vector3(x, BackFloorAt(x, z) - 0.8f, z), Size(ft, H01(k, 3, 9)), k * 61f, k * 31 + 900);
+                float baseY = BackFloorAt(x, z) - 0.8f, h = Size(ft, H01(k, 3, 9));
+                var (th, crown) = TallInTallRoom(h, baseY, 0.95f, k % 2 == 0);
+                PutSlot(ft, Pick(ft, k), new Vector3(x, baseY, z), th, k * 61f, k * 31 + 900, crown);
             }
 
             // mid.trees: closer, with real colour, standing on the lowest ground of their column.
@@ -207,7 +213,9 @@ namespace Nucleo.World
                 float x = Grid.W * (k + 0.3f + 0.4f * H01(k, 1, 11)) / Mathf.Max(1, n);
                 float z = 4.2f + 2.5f * H01(k, 2, 11);
                 // trunk base buried in the back floor, never standing on air
-                PutSlot(mt, Pick(mt, k + 3), new Vector3(x, BackFloorAt(x, z) - 0.7f, z), Size(mt, H01(k, 3, 11)), k * 83f, k * 37 + 400);
+                float baseY = BackFloorAt(x, z) - 0.7f;
+                var (th, crown) = TallInTallRoom(Size(mt, H01(k, 3, 11)), baseY, 0.88f, k % 2 == 1);
+                PutSlot(mt, Pick(mt, k + 3), new Vector3(x, baseY, z), th, k * 83f, k * 37 + 400, crown);
                 treeXs.Add(new Vector2(x, z));
             }
 
@@ -252,6 +260,14 @@ namespace Nucleo.World
         }
 
         float openingX = -100f, openingW;
+
+        // In rooms taller than the slot's trees, every other tree grows a long trunk so its crown (kept at the slot's
+        // size) fills the upper half up into the ceiling, like the reference's canopy, instead of leaving it empty.
+        (float height, float crown) TallInTallRoom(float h, float baseY, float topK, bool pick)
+        {
+            float reach = Grid.H * topK - baseY;
+            return pick && reach > h * 1.3f ? (reach, h) : (h, 0f);
+        }
 
         static Mesh Quad(float w, float h)
         {
@@ -381,7 +397,7 @@ namespace Nucleo.World
         /// (proc:round, proc:tall, proc:lean trees; proc:bush; proc:boulder) using the slot's material (bark, rock) and
         /// leaves (canopy); anything else is a model from kit.models.
         /// </summary>
-        GameObject PutSlot(BiomeSlot s, string name, Vector3 local, float height, float yaw, int k)
+        GameObject PutSlot(BiomeSlot s, string name, Vector3 local, float height, float yaw, int k, float crown = 0f)
         {
             if (string.IsNullOrEmpty(name) || !name.StartsWith("proc:")) return PutModelMapped(name, local, height, yaw, MapFor(s));
             string kind = name.Substring(5);
@@ -397,10 +413,10 @@ namespace Nucleo.World
                     break;
                 case "boulder":
                     float w = height * (1.1f + 0.5f * H01(k, 6, 77));
-                    go = Put("SoftBoulder", ProcMesh.SmoothRock(sd, new Vector3(w, height, w * 0.8f), 0.3f), M(s.material), local + Vector3.up * height * 0.35f, false);
+                    go = Put("SoftBoulder", ProcMesh.SmoothRock(sd, new Vector3(w, height, w * 0.8f), 0.3f, 5), M(s.material), local + Vector3.up * height * 0.35f, false);
                     break;
                 default:
-                    var t = ProcMesh.Tree(sd, height, kind);
+                    var t = ProcMesh.Tree(sd, height, kind, crown);
                     go = Put("SoftTree", t.Trunk, M(s.material), local, false);
                     Put("Canopy", t.Canopy, leaves, default, false).transform.SetParent(go.transform, false);
                     break;

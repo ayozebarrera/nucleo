@@ -14,7 +14,7 @@ namespace Nucleo.World
         /// <summary>Rock and world materials.</summary>
         public Material rock, rockFront, rockBack, rockDark, moss, plants, cap, stem, crust, deep, reinforced, cracked, water, glyph, altar, save, thorn, dark;
         /// <summary>Grass, light and spores.</summary>
-        public Material grass, shaft, mote, fog, drip;
+        public Material grass, shaft, shaftDim, mote, fog, drip;
         /// <summary>Vegetation and depth materials.</summary>
         public Material crustGem, mushroomCap, soil, fern, bushLeaves, hangingGrass, flowers, glowMushroom, treeSil, opening;
         /// <summary>Third-party models by name.</summary>
@@ -73,7 +73,7 @@ namespace Nucleo.World
             BuildGrass();
             BuildCeiling();
             BuildForeground();
-            if (def.light && Slot("far.rays").density > 0f) BuildLight();
+            if (Slot("far.rays").density > 0f && openingW > 0f) BuildLight(def.light);
             BuildAir();
             BuildEntities(state);
         }
@@ -202,19 +202,25 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ light
-        void BuildLight()
+        // far.rays: soft shafts falling from the opening, set between the mid trees and the far trees (z 7-11) so the
+        // mid layer cuts them; rooms with the light flag get four brighter ones, the rest two faint ones.
+        void BuildLight(bool lit)
         {
-            float cx = Grid.W * 0.45f;
-            for (int k = 0; k < 3; k++)
+            int count = lit ? 4 : 2;
+            var mat = lit ? kit.shaft : (kit.shaftDim != null ? kit.shaftDim : kit.shaft);
+            for (int k = 0; k < count; k++)
             {
-                float width = 3.5f + 2.5f * k, len = Grid.H + 4f;
+                float u = count == 1 ? 0f : k / (count - 1f) - 0.5f;
+                float width = 1.4f + 2.6f * H01(k, 1, 88), len = Grid.H + 6f;
+                float x = openingX + u * openingW * 0.55f + (H01(k, 2, 88) - 0.5f) * 2f + 3f;
+                float z = 7f + 4f * H01(k, 3, 88);
                 var m = new Mesh { name = "Ray" };
                 m.vertices = new[] { new Vector3(-width / 2, 0, 0), new Vector3(width / 2, 0, 0), new Vector3(-width * 0.9f, -len, 0), new Vector3(width * 0.9f, -len, 0) };
                 m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
                 m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
                 m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(width * 2, len, 1));
-                var go = Put("LightShaft", m, kit.shaft, new Vector3(cx + k * 1.3f, Grid.H + 1f, 2.2f + k), false);
-                go.transform.localRotation = Quaternion.Euler(0, 0, -14f - k * 3f);
+                var go = Put("LightShaft", m, mat, new Vector3(x, Grid.H + 2f, z), false);
+                go.transform.localRotation = Quaternion.Euler(0, 0, -12f - 5f * H01(k, 4, 88));
             }
         }
 

@@ -27,6 +27,7 @@ Shader "Nucleo/Toon"
         _Sway ("Wind sway (foliage)", Range(0,1)) = 0
         _NoOutline ("Skip outlines", Float) = 0
         _CorruptImmune ("Ignore corruption", Float) = 0
+        _Rim ("Rim light toward the room's opening (background shapes, 0 off)", Range(0,1)) = 0
         [Header(Cutout foliage)]
         _MainTex ("Alpha mask (leaf cards)", 2D) = "white" {}
         _AlphaClip ("Clip by the mask's alpha (0 off)", Float) = 0
@@ -64,7 +65,7 @@ Shader "Nucleo/Toon"
         float4 _Emission;
         float _FogAmount;
         float4 _FogColor;
-        float _Sway, _NoOutline, _CorruptImmune;
+        float _Sway, _NoOutline, _CorruptImmune, _Rim;
         float _CrackGlow;
         float4 _CrackColor;
         float4 _MainTex_ST;
@@ -254,9 +255,13 @@ Shader "Nucleo/Toon"
                     c += _CrackColor.rgb * crack * _CrackGlow * pulse * 1.6;
                 }
                 c = lerp(c, _FogColor.rgb, _FogAmount);
-                c = NucleoAtmosphere(c, i.positionWS);
+                // rim light toward the opening: one lighter band on the lit edge of background silhouettes
+                float rim = NucleoOpeningRim(n, i.positionWS, _Rim);
+                c = lerp(c, lerp(_ColHigh.rgb, _NucleoOpeningColor.rgb, 0.5), rim);
+                // corruption first, then the haze over it: behind the play plane it is a quiet stain in the fog
                 float corrupt = NucleoCorruption(i.positionWS, i.positionCS.xy) * (1.0 - _CorruptImmune);
-                c = NucleoCorruptApply(c, i.positionWS, corrupt, i.positionCS.xy);
+                c = NucleoCorruptApplyDepth(c, i.positionWS, corrupt, i.positionCS.xy, NucleoBehindPlane(i.positionWS));
+                c = NucleoAtmosphere(c, i.positionWS);
                 c += NucleoPurifyRim(i.positionWS, i.positionCS.xy) * float3(0.9, 1.0, 0.85) * (1.0 - _CorruptImmune);
                 return float4(c, 1);
             }
