@@ -140,7 +140,7 @@ Shader "Nucleo/Toon"
         rr.y /= 0.5 + 0.4 * h.x;                                       // settled stones are wider than tall
         float lump = (NucleoValueNoise(float3(q * 8.0, h.x * 17.0)) - 0.5) * 0.05;
         local = r / size;
-        bool pick = h.x * 0.8 + h.z * 0.2 < _StoneAmount * 0.75;
+        bool pick = h.x * 0.8 + h.z * 0.2 < _StoneAmount;
         return pick ? length(rr) - size + lump : 1.0;
     }
 
@@ -213,13 +213,13 @@ Shader "Nucleo/Toon"
         float dome = dot(off, float2(-0.45, 0.89)) - dot(off, off) * 0.35;
         float v = dome * 0.55 + (bh.x - 0.5) * 0.35 + (near - 0.75) * 1.1
                 + (NucleoValueNoise(float3(q * 0.9, 47.0)) - 0.5) * 0.3;
-        float3 c = v > 0.42 ? _ColLight.rgb : (v > -0.05 ? _ColMid.rgb : _ColShadow.rgb);
         // seams: only where a slow mask lets them through, so most boulders merge into one mass
         float seam = bv.y / DetailSlabScale.y;
-        float seamOn = step(0.5, NucleoValueNoise(float3(q * 0.55, 53.0))) * step(0.3, near);
-        if (seamOn > 0.5 && seam < DetailPixel * 1.1) return _ColShadow.rgb;
-        // ledge: the upper lip of a boulder under a seam catches the light
-        if (seamOn > 0.5 && seam < DetailPixel * 2.6 && off.y > 0.25) c = near > 0.6 ? _ColLight.rgb : _ColMid.rgb;
+        float seamOn = step(0.55, NucleoValueNoise(float3(q * 0.55, 53.0))) * step(0.3, near);
+        // ledge: the upper lip of a boulder under an open seam is a broad lit shelf (a band, never a 1-px outline)
+        v += seamOn * step(seam, 0.35) * step(0.3, off.y) * 0.3;
+        float3 c = v > 0.45 ? _ColLight.rgb : (v > -0.05 ? _ColMid.rgb : _ColShadow.rgb);
+        if (seamOn > 0.5 && seam < DetailPixel * 1.6 && off.y < 0.6) return _ColShadow.rgb;  // the crack itself
         // moss on a few boulder tops near the air, ragged edge
         if (_MossAmount > 0 && bh.y < _MossAmount * near * 0.8 && off.y > 0.35 + 0.25 * wobble && seam < 0.22 + 0.12 * wobble)
             c = off.x < 0.1 ? _MossMid.rgb : _MossShadow.rgb;
