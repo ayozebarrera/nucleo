@@ -22,8 +22,8 @@ responde siempre en el mismo fotograma: el peso es de presentación, no de retra
 
 | Valor | Inicial | Por qué |
 |---|---|---|
-| `maxSpeed` | 3.4 m/s | Algo más que una persona andando deprisa; el gigante no corre |
-| `accel` / `decel` | 12 / 18 m/s² | ~0,28 s hasta velocidad máxima, ~0,19 s para frenar: se nota el peso sin perder control |
+| `maxSpeed` | 5.2 m/s | Era 3,4 m/s: "imagínate caminar a ese ritmo durante 6 horas" (feedback 2026-12-02). El peso lo da la inercia y la caída, no la lentitud |
+| `accel` / `decel` | 18 / 26 m/s² | ~0,29 s hasta velocidad máxima, ~0,2 s para frenar: se nota el peso sin perder control |
 | `airControl` | 0.65 | Fracción de la aceleración en el aire |
 | `jumpHeight` | 1.7 m | Sube algo más de lo que mide una persona; no más de 2/3 de su altura |
 | `timeToApex` | 0.42 s | Gravedad = 2·altura/tiempo² ≈ 19,3 m/s² |
@@ -34,8 +34,10 @@ responde siempre en el mismo fotograma: el peso es de presentación, no de retra
 | `heavyLandingSpeed` | 12 m/s | A partir de aquí, aterrizaje pesado: 0,16 s sin control y temblor. Con 9 m/s saltaba en cada salto normal (~10,6 m/s al caer); 12 m/s equivale a caer desde más de ~2,2 m |
 | `punchWindup` / `punchActive` / `punchRecover` | 0.16 / 0.12 / 0.28 s | Con 0,12 / 0,1 / 0,22 el golpe se veía cortado (feedback 2026-12-02) |
 | `hitstop` | 0.07 s | |
-| `chargeTime` | 1.0 s | Carga completa |
+| `chargeTime` | 0.6 s | Carga completa (era 1,0 s: demasiado lenta) |
 | `purifyRadiusMin` / `Max` | 2.5 / 8 m | Radio de la onda según la carga |
+| `slamRecover` | 0.25 s | Recuperación tras el golpe purificador (era 0,35 s) |
+| `waveTau` | 1.1 s | Rapidez de la onda: radio `R·(1 − e^(−t/τ))`; era 2,8 s (lenta) |
 
 ## Fórmulas
 

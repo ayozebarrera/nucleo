@@ -1,7 +1,7 @@
 {
-  "maxSpeed": 3.4,
-  "accel": 12,
-  "decel": 18,
+  "maxSpeed": 5.2,
+  "accel": 18,
+  "decel": 26,
   "airControl": 0.65,
   "jumpHeight": 1.7,
   "timeToApex": 0.42,
@@ -16,8 +16,9 @@
   "punchActive": 0.12,
   "punchRecover": 0.28,
   "hitstop": 0.07,
-  "chargeTime": 1.0,
+  "chargeTime": 0.6,
   "purifyRadiusMin": 2.5,
   "purifyRadiusMax": 8,
-  "slamRecover": 0.35
+  "slamRecover": 0.25,
+  "waveTau": 1.1
 }

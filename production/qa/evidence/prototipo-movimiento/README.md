@@ -29,3 +29,11 @@ el test de altura del salto, 1,7 m, no por la demo).
   (0,16 / 0,12 / 0,28 s). `11-golpe-secuencia.png`: 16 fotogramas cada 35 ms.
 - **Atascado en el hueco**: caer por debajo de −2,5 m devuelve al último suelo seguro; R vuelve al inicio.
   Registro de `-nucleoDemoFall`: cae en x=21,05 → `respawn` → x=19,61 sobre el suelo, y sigue. `12-reaparece-tras-caer.png`.
+
+## Ritmo (2026-12-02, segunda ronda)
+
+"La purificación demasiado lenta… y el movimiento al caminar, ¿imagínate a ese ritmo 6 horas?": andar 3,4 → 5,2 m/s
+(accel/decel 18/26), carga completa 1,0 → 0,6 s, recuperación del golpe 0,35 → 0,25 s, onda τ 2,8 → 1,1 s. La demo ahora
+la guía la posición del gigante (`PilotGiantInput`), no el reloj, así que sobrevive a estos ajustes.
+Registro: recorrido completo en ~12 s (antes ~18 s). `13-purificacion-rapida-secuencia.png`: 16 fotogramas cada 0,1 s;
+la barrera desaparece ~0,7 s después del golpe.

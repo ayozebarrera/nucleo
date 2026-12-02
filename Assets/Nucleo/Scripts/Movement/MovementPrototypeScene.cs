@@ -36,6 +36,7 @@ namespace Nucleo.Movement
         string outDir;
         float t0 = -1f; int frames;
         Material crackedMat, chunkMat;
+        PilotGiantInput pilot;
 
         static Color Hex(string h) => NucleoPalette.Hex(h);
         static bool Arg(string a) => Array.IndexOf(Environment.GetCommandLineArgs(), a) >= 0;
@@ -104,16 +105,19 @@ namespace Nucleo.Movement
             visual.Build(golemModel, gStone, gDark, core);
 
             IGiantInputSource src;
-            if (Arg("-nucleoDemoFall")) src = new ScriptedGiantInput(new List<ScriptedGiantInput.Segment>
-                { new(0f, 8f, move: 1f), new(2.0f, 2.35f, jump: true), new(3.45f, 3.85f, jump: true), new(9f, 10f, move: 1f) }); // climbs the steps, then walks into the gap
-            else if (Arg("-nucleoDemo")) src = new ScriptedGiantInput(DemoScript());
+            PilotGiantInput pilot = null;
+            float brake = config.maxSpeed * config.maxSpeed / (2f * config.decel);
+            if (Arg("-nucleoDemoFall")) src = pilot = new PilotGiantInput(FallScript(), () => body.transform.position, brake);
+            else if (Arg("-nucleoDemo")) src = pilot = new PilotGiantInput(DemoScript(), () => body.transform.position, brake);
             else src = device = new DeviceGiantInput();
             controller = body.AddComponent<GiantController>();
             controller.Init(config, src, visual, scale, 1 << SolidLayer);
             controller.Clock = () => t0 < 0f ? -1f : Time.time - t0; // same timeline as the captures
+            this.pilot = pilot;
             controller.Landed += (speed, heavy) => { if (heavy) Shake(0.12f + 0.01f * speed); };
             controller.PunchConnected += _ => Shake(0.1f);
             controller.Purified += OnPurified;
+            field.WaveTau = config.waveTau;
             controller.Respawned += () => { camVel = Vector3.zero; Shake(0.06f); Debug.Log("[Movement] respawn"); };
 
             rig = new GameObject("PixelCameraRig").AddComponent<PixelCameraRig>();
@@ -225,7 +229,7 @@ namespace Nucleo.Movement
                 StartCoroutine(Capture(Path.Combine(outDir, s.name + ".png"), shots.Count == 0));
             }
             if (frames % 30 == 0 && (Arg("-nucleoDemo") || Arg("-nucleoDemoFall")))
-                Debug.Log($"[Movement] t={t:F2} x={controller.transform.position.x:F2} y={controller.transform.position.y:F2} {controller.Motor.Action} charge={controller.Motor.Charge:F2} v={controller.Motor.Velocity} g={controller.Motor.Grounded}");
+                Debug.Log($"[Movement] t={t:F2} x={controller.transform.position.x:F2} y={controller.transform.position.y:F2} {controller.Motor.Action} charge={controller.Motor.Charge:F2} step={pilot?.Current}");
         }
 
         void OnGUI()
@@ -237,17 +241,29 @@ namespace Nucleo.Movement
         }
 
         // ---------- demo & capture ----------
-        static List<ScriptedGiantInput.Segment> DemoScript() => new()
+        static List<PilotGiantInput.Step> DemoScript() => new()
         {
-            new(0.0f, 8.8f, move: 1f),           // walk right through the course
-            new(2.0f, 2.35f, jump: true),        // onto the 1 m step
-            new(3.45f, 3.85f, jump: true),       // onto the 1.6 m step (the jump limit)
-            new(7.05f, 7.45f, jump: true),       // over the 2.6 m gap
-            new(9.0f, 9.1f, punch: true),        // break the cracked wall
-            new(9.6f, 11.9f, move: 1f),          // up to the corruption barrier
-            new(12.1f, 12.4f, charge: true),     // weak charge: the barrier resists
-            new(13.3f, 14.6f, charge: true),     // full charge: it dissolves
-            new(15.6f, 19.0f, move: 1f),         // walk through
+            new(PilotGiantInput.Kind.Wait, 0.5f),
+            new(PilotGiantInput.Kind.JumpAt, 2.2f),     // onto the 1 m step
+            new(PilotGiantInput.Kind.JumpAt, 7.2f),     // onto the 1.6 m step (the jump limit)
+            new(PilotGiantInput.Kind.JumpAt, 19.4f),    // over the 2.6 m gap
+            new(PilotGiantInput.Kind.WalkTo, 26.2f),    // up to the cracked wall
+            new(PilotGiantInput.Kind.Punch),
+            new(PilotGiantInput.Kind.WalkTo, 33.4f),    // up to the corruption barrier
+            new(PilotGiantInput.Kind.Charge, 0.15f),    // weak charge: the barrier resists
+            new(PilotGiantInput.Kind.Wait, 0.8f),
+            new(PilotGiantInput.Kind.Charge, 0.7f),     // full charge: it dissolves
+            new(PilotGiantInput.Kind.Wait, 0.8f),
+            new(PilotGiantInput.Kind.WalkTo, 40f),      // walk through
+        };
+
+        static List<PilotGiantInput.Step> FallScript() => new()
+        {
+            new(PilotGiantInput.Kind.JumpAt, 2.2f),
+            new(PilotGiantInput.Kind.JumpAt, 7.2f),
+            new(PilotGiantInput.Kind.WalkTo, 24f),      // straight into the gap
+            new(PilotGiantInput.Kind.Wait, 1f),
+            new(PilotGiantInput.Kind.WalkTo, 24f),
         };
 
         void ParseShots()

@@ -9,11 +9,11 @@ namespace Nucleo.Gameplay
     public sealed class GiantMotorConfig
     {
         /// <summary>Top walking speed (m/s).</summary>
-        public float maxSpeed = 3.4f;
+        public float maxSpeed = 5.2f;
         /// <summary>Ground acceleration towards the wanted speed (m/s²).</summary>
-        public float accel = 12f;
+        public float accel = 18f;
         /// <summary>Ground deceleration when there is no input or the input points the other way (m/s²).</summary>
-        public float decel = 18f;
+        public float decel = 26f;
         /// <summary>Fraction of accel/decel available in the air.</summary>
         public float airControl = 0.65f;
         /// <summary>Apex height of a full jump (m).</summary>
@@ -39,11 +39,13 @@ namespace Nucleo.Gameplay
         /// <summary>Freeze on a punch hit (s).</summary>
         public float hitstop = 0.07f;
         /// <summary>Time to a full charge (s).</summary>
-        public float chargeTime = 1.0f;
+        public float chargeTime = 0.6f;
         /// <summary>Purification radius at zero and at full charge (m).</summary>
         public float purifyRadiusMin = 2.5f, purifyRadiusMax = 8f;
         /// <summary>Recovery after the purifying slam (s).</summary>
-        public float slamRecover = 0.35f;
+        public float slamRecover = 0.25f;
+        /// <summary>Time constant of the purification wave's ease-out (s): smaller = faster spread.</summary>
+        public float waveTau = 1.1f;
 
         /// <summary>Gravity while rising (m/s²): 2h/t².</summary>
         public float Gravity => 2f * jumpHeight / (timeToApex * timeToApex);

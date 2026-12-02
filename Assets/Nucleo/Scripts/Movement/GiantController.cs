@@ -141,7 +141,7 @@ namespace Nucleo.Movement
             float speed01 = Mathf.Clamp01(Mathf.Abs(Motor.Velocity.x) / config.maxSpeed);
             if (Motor.Grounded)
             {
-                walkPhase += dt * (2.2f + 5.5f * speed01);
+                walkPhase += dt * (2.2f + 8.5f * speed01); // cadence follows speed so the feet do not skate
                 float sw = Mathf.Sin(walkPhase);
                 p.legSwing = sw * 24f * speed01;
                 p.crouch = -Mathf.Abs(Mathf.Cos(walkPhase)) * 0.05f * speed01 + Mathf.Sin(clock * 1.6f) * 0.012f;

@@ -89,3 +89,85 @@ namespace Nucleo.Movement
         }
     }
 }
+
+namespace Nucleo.Movement
+{
+    /// <summary>
+    /// A position-driven autopilot for the unattended demo: a list of steps executed in order (walk to x, jump when
+    /// reaching x, punch, charge, wait). Unlike a timed script it survives tuning changes to speed and timings.
+    /// </summary>
+    public sealed class PilotGiantInput : IGiantInputSource
+    {
+        /// <summary>Kinds of step.</summary>
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait }
+
+        /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
+        public readonly struct Step
+        {
+            /// <summary>What to do.</summary>
+            public readonly Kind kind;
+            /// <summary>Target x (m) or duration (s).</summary>
+            public readonly float value;
+            /// <summary>Creates a step.</summary>
+            public Step(Kind kind, float value = 0f) { this.kind = kind; this.value = value; }
+        }
+
+        readonly System.Collections.Generic.List<Step> steps;
+        readonly System.Func<UnityEngine.Vector3> position;
+        readonly float brakeDistance;
+        int index;
+        float stepStart = -1f;
+        bool prevJump, prevPunch;
+
+        /// <summary>The step being executed, for logs.</summary>
+        public string Current => index < steps.Count ? $"{steps[index].kind} {steps[index].value:F1}" : "done";
+
+        /// <summary>Creates the pilot. <paramref name="brakeDistance"/> is how far before a WalkTo target to let go.</summary>
+        public PilotGiantInput(System.Collections.Generic.List<Step> steps, System.Func<UnityEngine.Vector3> position, float brakeDistance)
+        { this.steps = steps; this.position = position; this.brakeDistance = brakeDistance; }
+
+        /// <inheritdoc/>
+        public Nucleo.Gameplay.GiantInput Read(float time)
+        {
+            var i = new Nucleo.Gameplay.GiantInput();
+            if (time < 0f || index >= steps.Count) return Edges(i);
+            if (stepStart < 0f) stepStart = time;
+            var s = steps[index];
+            float x = position().x, el = time - stepStart;
+            bool done = false;
+            switch (s.kind)
+            {
+                case Kind.WalkTo:
+                    if (x < s.value - brakeDistance) i.move = 1f; else done = true;
+                    break;
+                case Kind.JumpAt:
+                    i.move = 1f;
+                    if (x >= s.value && jumpTime < 0f) jumpTime = time;
+                    if (jumpTime >= 0f) { i.jumpHeld = time - jumpTime < 0.4f; done = time - jumpTime > 0.9f; }
+                    break;
+                case Kind.Punch:
+                    i.punchPressed = el < 0.05f; done = el > 0.6f;
+                    break;
+                case Kind.Charge:
+                    i.chargeHeld = el < s.value; done = el > s.value + 0.05f;
+                    break;
+                case Kind.Wait:
+                    done = el >= s.value;
+                    break;
+            }
+            if (done) { index++; stepStart = -1f; jumpTime = -1f; }
+            return Edges(i);
+        }
+
+        float jumpTime = -1f;
+
+        Nucleo.Gameplay.GiantInput Edges(Nucleo.Gameplay.GiantInput i)
+        {
+            bool punchHeld = i.punchPressed;
+            i.jumpPressed = i.jumpHeld && !prevJump;
+            i.punchPressed = punchHeld && !prevPunch;
+            prevJump = i.jumpHeld; prevPunch = punchHeld;
+            return i;
+        }
+    }
+}
