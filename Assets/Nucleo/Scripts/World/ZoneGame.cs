@@ -984,7 +984,7 @@ namespace Nucleo.World
             DrawHud(PixelUi.Width, PixelUi.Height);
             PixelUi.End();
             if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, room.Def.name);
-            if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets);
+            if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets, vetaCatalog);
             if (talking != null) { PixelUi.Begin(); DrawDialogue(PixelUi.Width, PixelUi.Height); PixelUi.End(); }
             if (paused || Arg("-nucleoPause")) pauseMenu.Draw(); // -nucleoPause: the menu over the running game, for screenshots
             if (fade > 0f) PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0, 0, 0, fade));
