@@ -33,7 +33,7 @@ namespace Nucleo.World
         /// <summary>'D'/'n' deep corruption: older, thicker, fewer branches, bark plates.</summary>
         public static readonly RootStyle Deep = new() { mainRadius = 0.22f, mainRadiusJitter = 0.07f, mainsPerMetre = 1.2f, branchesPerMain = 1, branchRadius = 0.085f, knotsPerSquareMetre = 0.12f, knotSize = 0.5f, plates = 5, wobble = 0.2f };
         /// <summary>'w' murky pool: a mat of roots sealing the surface, a few dipping into the water.</summary>
-        public static readonly RootStyle Water = new() { mainRadius = 0.13f, mainsPerMetre = 0.9f, branchesPerMain = 2, knotsPerSquareMetre = 0.12f, edgeRoots = 6, backingFront = -1.05f };
+        public static readonly RootStyle Water = new() { mainRadius = 0.14f, mainsPerMetre = 1.4f, branchesPerMain = 2, knotsPerSquareMetre = 0.15f, edgeRoots = 6, backingFront = 0.2f };
     }
 
     /// <summary>A procedural tangle of tapered tubes (roots) plus attached blobs (knots, plates, barbs) in one mesh with

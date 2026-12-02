@@ -325,7 +325,7 @@ namespace Nucleo.World
                 deep = Toon("0b1a12", "1c1924", "2e1636", "3f3b45", 0.12f),
                 reinforced = Toon("26232c", "5f5a5c", "a99f8f", "cfc5ae"),
                 cracked = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.3f),
-                water = Toon("1a0d1f", "2e1636", "4a2156", "6b2d78"),
+                water = Toon("0b1a12", "1a0d1f", "2e1636", "4a2156"), // murky corrupted pool, dark under its root mat
                 glyph = Toon("26232c", "3f3b45", "837b75", "f2d27a"),
                 altar = Toon("d97a3e", "f5b45c", "f2d27a", "fffbe3"),
                 save = Toon("168089", "22a6a6", "4fd0c4", "e8fff8"),
@@ -364,7 +364,7 @@ namespace Nucleo.World
             kit.rootDeep = Toon("0b1a12", "0b1a12", "1c1924", "2e1636"); kit.rootDeep.SetFloat("_CrackGlow", 0.2f); kit.rootDeep.SetColor("_CrackColor", Hex("4a2156"));
             kit.rootKnot = Toon("2e1636", "4a2156", "6b2d78", "9c3c9e"); kit.rootKnot.SetFloat("_CrackGlow", 0.8f); kit.rootKnot.SetColor("_CrackColor", Hex("9c3c9e")); kit.rootKnot.SetColor("_Emission", Hex("4a2156") * 0.35f);
             kit.rootMass = Toon("0b1a12", "0b1a12", "1c1924", "1c1924"); kit.rootMass.SetFloat("_CrackGlow", 0.3f); kit.rootMass.SetColor("_CrackColor", Hex("4a2156"));
-            foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass }) m.SetFloat("_CorruptImmune", 1);
+            foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.water }) m.SetFloat("_CorruptImmune", 1);
             kit.altar.SetColor("_Emission", Hex("f5b45c") * 0.8f);
             kit.save.SetColor("_Emission", Hex("22a6a6") * 0.5f);
             foreach (var m in new[] { kit.crust, kit.deep, kit.thorn, kit.altar, kit.save }) m.SetFloat("_CorruptImmune", 1);
