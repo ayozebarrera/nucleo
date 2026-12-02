@@ -29,3 +29,7 @@ Traídas de The Pilgrim's Penance (proyecto hermano) el 2026-12-01. Aplican a to
   las variantes y no mantener estilos paralelos.
 - Arte: modelos y sonidos CC0/CC-BY con créditos, adaptados; sin imagen ni audio de IA generativa (la música y los
   efectos se sintetizan por código).
+
+## Marca y consistencia
+- El juego tiene una marca: toda la interfaz (HUD, menús, avisos, diálogos, vetas, mapa, título) usa el mismo kit de
+  pixel art (`PixelUi`). Las reglas están en `design/arte/ui-estilo.md`. Nada con la fuente o las cajas por defecto de Unity.
