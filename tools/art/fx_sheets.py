@@ -6,7 +6,7 @@ import json, math, os, subprocess, sys
 
 SPEC = {  # name: (start frame, step)
     "purify-slam": (0, 2), "heavy-landing": (0, 2), "punch-hit": (0, 1), "hit-spark": (0, 1), "wall-break": (0, 2),
-    "crust-dissolve": (30, 2), "node-break": (0, 1), "dust-poof": (0, 2), "boss-quake": (0, 2), "drip-splash": (0, 2),
+    "node-break": (0, 1), "dust-poof": (0, 2), "boss-quake": (0, 2), "drip-splash": (0, 2),
     "rest-glow": (0, 2), "player-hurt": (0, 1),
 }
 src, dst = sys.argv[1], "Assets/Art/FX"

@@ -44,8 +44,13 @@ namespace Nucleo.World
                 quad.vertices = new[] { new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(1, 1, 0) };
                 quad.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
                 quad.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+                quad.colors = new[] { Color.white, Color.white, Color.white, Color.white };
             }
         }
+
+        /// <summary>Planet-light motes rising out of <paramref name="area"/> (world): cleansing, sized to the area.</summary>
+        public void Motes(Bounds area, int count, Color[] palette, float z = -1.2f, int seed = 0) =>
+            FxMotes.Spawn(area, count, palette, z, texel, shader, seed);
 
         /// <summary>Plays an effect anchored at <paramref name="at"/> (world). <paramref name="scale"/> multiplies the
         /// pixel size (1 = pixel exact; keep 0.5/1/2 to stay on the grid); <paramref name="flip"/> mirrors it.
@@ -57,6 +62,93 @@ namespace Nucleo.World
             var go = new GameObject("Fx_" + name);
             var p = go.AddComponent<FxPlayback>();
             p.Begin(s.tex, s.meta, shader, quad, new Vector3(at.x, at.y, z), texel * scale, flip, speed, frames);
+        }
+    }
+
+    /// <summary>Small motes of the planet's light rising out of a cleansed area: one mesh of pixel-sized quads, each
+    /// one born somewhere inside the area with a short random delay, drifting up and blinking out. Sized to the area
+    /// (count grows with it), never a cloud. Budget: at most <see cref="MaxMotes"/> quads, one draw call, ~1.3 s.</summary>
+    public sealed class FxMotes : MonoBehaviour
+    {
+        /// <summary>Upper bound on motes per burst.</summary>
+        public const int MaxMotes = 90;
+        struct Mote { public Vector3 p, v; public float delay, life; public Color c; public int size; }
+        Mote[] motes; Mesh mesh; Material mat; float t, texel, end;
+        Vector3[] verts; Color[] cols;
+
+        /// <summary>Starts a burst of <paramref name="count"/> motes inside <paramref name="area"/> (world, xy) at depth
+        /// <paramref name="z"/>; <paramref name="pixel"/> is one low-res pixel in world units.</summary>
+        public static void Spawn(Bounds area, int count, Color[] palette, float z, float pixel, Shader shader, int seed)
+        {
+            var go = new GameObject("Fx_motes");
+            go.AddComponent<FxMotes>().Begin(area, Mathf.Clamp(count, 1, MaxMotes), palette, z, pixel, shader, seed);
+        }
+
+        static float H(int i, int k, int s) => Mathf.Abs(Nucleo.VisualTest.ProcMesh.Hash(i, k, 0, s));
+
+        void Begin(Bounds area, int count, Color[] palette, float z, float pixel, Shader shader, int seed)
+        {
+            texel = pixel;
+            motes = new Mote[count];
+            for (int i = 0; i < count; i++)
+            {
+                motes[i] = new Mote
+                {
+                    p = new Vector3(area.min.x + H(i, 1, seed) * area.size.x, area.min.y + H(i, 2, seed) * area.size.y, z - 0.05f * H(i, 3, seed)),
+                    v = new Vector3((H(i, 4, seed) - 0.5f) * 0.6f, 0.7f + 1.1f * H(i, 5, seed), 0f),
+                    delay = 0.45f * H(i, 6, seed),
+                    life = 0.5f + 0.6f * H(i, 7, seed),
+                    c = palette[i % palette.Length].linear, // vertex colours are not converted: give them linear
+                    size = H(i, 8, seed) < 0.3f ? 2 : 1,
+                };
+                end = Mathf.Max(end, motes[i].delay + motes[i].life);
+            }
+            verts = new Vector3[count * 4]; cols = new Color[count * 4];
+            var uv = new Vector2[count * 4]; var tris = new int[count * 6];
+            for (int i = 0; i < count; i++)
+            {
+                uv[i * 4] = new Vector2(0, 0); uv[i * 4 + 1] = new Vector2(1, 0); uv[i * 4 + 2] = new Vector2(0, 1); uv[i * 4 + 3] = new Vector2(1, 1);
+                int b = i * 4, k = i * 6;
+                tris[k] = b; tris[k + 1] = b + 2; tris[k + 2] = b + 1; tris[k + 3] = b + 1; tris[k + 4] = b + 2; tris[k + 5] = b + 3;
+            }
+            mesh = new Mesh { name = "Motes" };
+            mesh.MarkDynamic();
+            mesh.vertices = verts; mesh.uv = uv; mesh.colors = cols; mesh.triangles = tris;
+            // The quads move every frame; fixed generous bounds around the area so the burst is never culled.
+            mesh.bounds = new Bounds(new Vector3(area.center.x, area.center.y + 1.5f, z), area.size + new Vector3(4f, 6f, 1f));
+            mat = new Material(shader) { mainTexture = Texture2D.whiteTexture };
+            mat.SetVector("_Rect", new Vector4(0, 0, 1, 1));
+            gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = gameObject.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Refresh();
+        }
+
+        void Refresh()
+        {
+            for (int i = 0; i < motes.Length; i++)
+            {
+                ref var m = ref motes[i];
+                float a = t - m.delay, k = a / m.life;
+                bool on = a >= 0f && k < 1f;
+                // Rises and slows; blinks (alpha steps) in the last third so it twinkles out instead of fading flat.
+                var p = m.p + m.v * Mathf.Max(0f, a) * (1f - 0.35f * Mathf.Clamp01(k));
+                p.x = Mathf.Round(p.x / texel) * texel; p.y = Mathf.Round(p.y / texel) * texel;
+                float s = m.size * texel, alpha = !on ? 0f : k < 0.66f ? 1f : ((int)(a * 20f + i) % 2 == 0 ? 1f : 0.35f);
+                int b = i * 4;
+                verts[b] = p; verts[b + 1] = p + new Vector3(s, 0, 0); verts[b + 2] = p + new Vector3(0, s, 0); verts[b + 3] = p + new Vector3(s, s, 0);
+                var c = m.c; c.a = alpha;
+                cols[b] = cols[b + 1] = cols[b + 2] = cols[b + 3] = c;
+            }
+            mesh.vertices = verts; mesh.colors = cols;
+        }
+
+        void Update()
+        {
+            t += Time.deltaTime;
+            if (t >= end) { Destroy(mesh); Destroy(mat); Destroy(gameObject); return; }
+            Refresh();
         }
     }
 

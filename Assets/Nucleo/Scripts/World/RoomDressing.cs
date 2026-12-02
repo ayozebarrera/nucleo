@@ -309,7 +309,7 @@ namespace Nucleo.World
 
         void Liana(Vector3 top, float len, BiomeSlot s, int i)
         {
-            var go = Put("Liana", ProcMesh.Spike(seed + i, len, 0.07f), M(s.material), top, false);
+            var go = Put("Liana", ProcMesh.Strand(seed + i, len, 0.045f), M(s.material), top, false);
             go.transform.localRotation = Quaternion.Euler(180f, i * 40f, 0f);
             int k = 0;
             for (float d = 0.3f; d < len - 0.2f; d += 0.5f + 0.3f * H01(i, k, 41), k++)

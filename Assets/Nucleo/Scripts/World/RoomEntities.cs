@@ -154,13 +154,32 @@ namespace Nucleo.World
         }
 
         bool fxDone = true;
+        MaterialPropertyBlock block;
+
+        /// <summary>Colours of the planet's light freed by purification (pale cyan mostly, a little amber).</summary>
+        public static readonly Color[] CleanseMotes =
+        {
+            NucleoPalette.Hex("e8fff8"), NucleoPalette.Hex("9fe0cf"), NucleoPalette.Hex("4fd0c4"), NucleoPalette.Hex("9fe0cf"), NucleoPalette.Hex("f2d27a"),
+        };
 
         void Update()
         {
             if (dissolveAt < 0f || Time.time < dissolveAt) return;
-            if (!fxDone) { fxDone = true; var b = WorldBounds; Nucleo.Audio.NucleoAudio.Current?.Play("crust_dissolve", b.center, 0.8f); ZoneGame.Current?.Fx.Play("crust-dissolve", new Vector3(b.center.x, b.min.y, 0f), Mathf.Max(1f, Mathf.Round(Cells.width / 4f))); }
-            float k = Mathf.Clamp01((Time.time - dissolveAt) / 0.5f);
-            foreach (Transform c in transform) c.localScale = Vector3.one * (1f - k * k);
+            if (!fxDone)
+            {
+                // Cleansing, not an explosion: the planet's light shows through the cracks, the growth crumbles away
+                // and small motes of light rise from where it was (as many as the crust is big).
+                fxDone = true; var b = WorldBounds;
+                Nucleo.Audio.NucleoAudio.Current?.Play("crust_dissolve", b.center, 0.8f);
+                ZoneGame.Current?.Fx.Motes(b, Mathf.RoundToInt(Cells.width * Cells.height * 4f), CleanseMotes, -1.2f, Id.GetHashCode());
+                block ??= new MaterialPropertyBlock();
+            }
+            float k = Mathf.Clamp01((Time.time - dissolveAt) / 0.6f);
+            block.SetFloat("_CrackGlow", 1f);
+            block.SetColor("_CrackColor", Color.Lerp(NucleoPalette.Hex("9fe0cf"), NucleoPalette.Hex("e8fff8"), k));
+            foreach (var r in GetComponentsInChildren<MeshRenderer>()) r.SetPropertyBlock(block);
+            float shrink = Mathf.Clamp01((k - 0.25f) / 0.75f); // the cracks light up first, then it crumbles
+            foreach (Transform c in transform) c.localScale = Vector3.one * (1f - shrink * shrink);
             if (k >= 1f) { state.SetFlag(Id); gameObject.SetActive(false); }
         }
     }

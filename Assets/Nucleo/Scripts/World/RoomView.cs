@@ -280,7 +280,7 @@ namespace Nucleo.World
                     go.transform.SetParent(holder, false);
                     go.transform.localPosition = new Vector3(x, r.yMax, 1.3f);
                     go.transform.localRotation = Quaternion.Euler(180f, x * 40f, 0f);
-                    go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(seed + (int)(x * 10), r.height + 0.3f, alive ? 0.09f : 0.06f);
+                    go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Strand(seed + (int)(x * 10), r.height + 0.3f, alive ? 0.06f : 0.05f);
                     go.AddComponent<MeshRenderer>().sharedMaterial = mat;
                     if (!alive) continue;
                     System.Func<string, Material> FoliageMap = _ => M("fern");
