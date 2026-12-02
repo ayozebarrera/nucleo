@@ -25,6 +25,7 @@ while [[ $# -gt 0 ]]; do case "$1" in
   --antes) ANTES="$2"; shift;; --app-antes) APP_ANTES="$2"; shift;; --out) OUT="$2"; shift;;
   --sin-build) BUILD=0;; --sin-tests) TESTS=0;; *) echo "unknown arg $1"; exit 2;;
 esac; shift; done
+"$ROOT/tools/qa/espacio.sh" || { echo "pase.sh: not enough disk space, aborting before Unity fills it"; exit 1; }
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 APP="$ROOT/Builds/macOS-test/Nucleo.app"
 SUMMARY=(); FAILED=0; T0=$(date +%s)
