@@ -343,3 +343,27 @@ baja   |##  ##  ##    ##    ##    ##  ##  ##    ##    ##    ##    ##   ##
 10. **B7:** quitar la liana 26–27; copa alta con el fragmento 4. **B8:** `gives` = MEMORIA_2; puerta nueva desde B3.
 11. Enemigos según la tabla, en `Assets/Nucleo/Data/enemigos.json`.
 12. Cerrojos nuevos (tapón, raíz dormida, alimentador): `design/mapa/puzzle-del-mundo.md` § 3 y § 13.
+
+## Estado de la implementación (2026-12-02, rama bosque-m3)
+
+Hecho: salas B1–B12 en `tools/design/salas_bosque.py` (lint sin PROBLEMAS, comprobaciones de llaves de zona), estado
+CORAZON, raíces dormidas `r`, alimentadores `a`, tapón `t` + fuente `f` (G7 ↔ B12), regalos por altar (`gifts`),
+bosque encendido con CORAZON (`litByKey` del bioma), B11 Sima de las setas, B10 con repisas a 4 m y salida alta.
+
+Desviaciones (por el modelo de movimiento del validador o la geometría):
+- B6: sin lianas bajo el nodo alto; la seta de la repisa lanza directamente al hueco (con LANZAR) y el nicho está al
+  lado, sobre roca (el nodo era su suelo).
+- B11: los huecos son de 4 m (el validador no modela deriva en caída); el tramo 3 lleva una aguja de raíz entre las dos
+  setas para que el salto normal no baste. La salida a L1 es una puerta a la derecha (el túnel bajará en L1).
+- B5: el nicho de raíces profundas (CARGA) se sube con una seta del suelo (necesita también SETAS).
+- B8: la puerta a B7 queda en un alféizar alto: de B8 no se baja a B7 (así sin SETAS no se llega a B7).
+- Nichos D9 de B3 (EMBESTIDA) y B5 (CARGA): altares sin veta (`gifts` vacío) hasta decidir las vetas nuevas.
+
+TODO enemigos (los pone el marco de enemigos; letras ya en las salas, aire para el validador):
+- `q` escarabajo acorazado: B2 (34,22); B3 (8,18) y (36,18); B9 (36,23) y (44,23).
+- `g` raíz acechante: B4 (22,30); B6 (35,19); B9 (11,23).
+- `j` enjambre corrupto: B5 (29,9) — despierta pasada x 22, y con CORAZON no reaparece (BD4: comprobar
+  `WorldLocks.Heart`); B7 (36,3); B9 (45,18); B11 (49,10).
+- `o` polilla (ya existe): B12 (16,27); B11 (25,9) y (40,8).
+TODO arte: el nido de B5 apagado y florecido con CORAZON; flores en las raíces de B6 con CORAZON; animación de las raíces
+dormidas al levantarse (hoy aparecen ya levantadas al entrar).

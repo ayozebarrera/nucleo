@@ -117,7 +117,8 @@ r.put(9, 10, "b")                               # a thorn sprout on the left led
 r.door_side("R", 12, 14, "3")
 r.fill(32, 1, 32, 14, "v").fill(33, 1, 33, 14, "v")
 r.carve(31, 0, 34, 1).fill(32, 0, 33, 1, "v").door_side("T", 31, 34, "4")
-r.carve(25, 15, 28, 17).door_side("B", 25, 28, "5").fill(26, 2, 27, 17, "v")
+r.carve(25, 15, 28, 17).door_side("B", 25, 28, "5").fill(26, 2, 27, 14, "v")
+r.fill(25, 15, 28, 16, "t")     # root plug in the floor hole (bosque-hundido-m3.md): its source is in B12, below
 r.save({"1": "G6.2", "2": "G8.1", "3": "G9.1", "4": "G11.1", "5": "B12.2"}, mapxy=(4, 3),
        note="Cruce: al amigo (izquierda), al santuario (derecha) y, trepando, al guardián (arriba).")
 

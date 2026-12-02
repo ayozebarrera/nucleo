@@ -94,6 +94,7 @@ namespace Nucleo.World
             ["MEMORIA_2"] = "Un recuerdo: el amigo, pequeño, dormido sobre tu brazo de piedra…",
             ["MEMORIA_1"] = "Un recuerdo: una ciudad de piedra, muy abajo…",
             ["FRAGMENTO"] = "Fragmento de núcleo",
+            [WorldLocks.Heart] = "El corazón del bosque late otra vez. La luz vuelve al bosque.",
         };
 
         ZoneDef zone;
@@ -425,7 +426,14 @@ namespace Nucleo.World
             kit.rootBark = Toon("110e17", "1c1924", "26232c", "3f3b45"); kit.rootBark.SetFloat("_CrackGlow", 0.3f); kit.rootBark.SetColor("_CrackColor", Hex("7a1a22")); kit.rootBark.SetVector("_CrackPulse", heavy);
             kit.rootKnot = Toon("2e1636", "4a2156", "6b2d78", "9c3c9e"); kit.rootKnot.SetFloat("_CrackGlow", 0.8f); kit.rootKnot.SetColor("_CrackColor", Hex("9c3c9e")); kit.rootKnot.SetColor("_Emission", Hex("4a2156") * 0.35f);
             kit.rootMass = Toon("0b1a12", "0b1a12", "1c1924", "1c1924"); kit.rootMass.SetFloat("_CrackGlow", 0.3f); kit.rootMass.SetColor("_CrackColor", Hex("4a2156"));
-            foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.rootDeepKnot, kit.rootBark, kit.water, kit.waterSheen, kit.deadRoot, kit.crackSeam, kit.band }) m.SetFloat("_CorruptImmune", 1);
+            // Bosque Hundido M3 (design/zonas/bosque-hundido-m3.md): dormant roots are not corruption — grey bark, amber
+            // veins barely alight, a slow breath; awake they warm up and glow. The root plug is old dark wood.
+            var breath = new Vector4(0.6f, 0.7f, 6f, 0f);
+            kit.dormant = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.15f); kit.dormant.SetFloat("_CrackGlow", 0.22f); kit.dormant.SetColor("_CrackColor", Hex("d97a3e")); kit.dormant.SetVector("_CrackPulse", breath);
+            kit.dormantVein = Toon("3f3b45", "5a3d2b", "8a4a2a", "d97a3e"); kit.dormantVein.SetFloat("_CrackGlow", 0.3f); kit.dormantVein.SetColor("_CrackColor", Hex("d97a3e")); kit.dormantVein.SetVector("_CrackPulse", breath);
+            kit.awake = Toon("3a2921", "5a3d2b", "8a6a4a", "c9a36a", 0.35f); kit.awake.SetFloat("_CrackGlow", 0.7f); kit.awake.SetColor("_CrackColor", Hex("f5b45c")); kit.awake.SetColor("_Emission", Hex("8a4a2a") * 0.25f);
+            kit.plugWood = Toon("1b120e", "2a1d16", "3a2921", "5a3d2b"); kit.plugWood.SetFloat("_CrackGlow", 0.18f); kit.plugWood.SetColor("_CrackColor", Hex("4a2156")); kit.plugWood.SetVector("_CrackPulse", breath);
+            foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.rootDeepKnot, kit.rootBark, kit.water, kit.waterSheen, kit.deadRoot, kit.crackSeam, kit.band, kit.dormant, kit.dormantVein, kit.awake, kit.plugWood }) m.SetFloat("_CorruptImmune", 1);
             kit.altar.SetColor("_Emission", Hex("f5b45c") * 0.8f);
             kit.save.SetColor("_Emission", Hex("22a6a6") * 0.5f);
             foreach (var m in new[] { kit.crust, kit.deep, kit.thorn, kit.altar, kit.save }) m.SetFloat("_CorruptImmune", 1);
@@ -556,7 +564,7 @@ namespace Nucleo.World
             field.ResetField();
             bool anyLeft = false;
             foreach (var e in room.Entities)
-                if ("cDNXwn".IndexOf(e.Kind) >= 0 && e.gameObject.activeSelf && !state.Flag(e.Id)) anyLeft = true;
+                if ("cDNXwnaf".IndexOf(e.Kind) >= 0 && e.gameObject.activeSelf && !state.Flag(e.Id)) anyLeft = true;
             if (def.boss && !state.Flag(def.id + ":boss")) anyLeft = true;
             field.Center = room.CorruptCenter;
             field.Radius = anyLeft ? room.CorruptRadius : 0.001f;
@@ -621,7 +629,7 @@ namespace Nucleo.World
             return golem;
         }
 
-        static bool SolidCell(char c) => c == '#' || "FcDkwMLn".IndexOf(c) >= 0;
+        static bool SolidCell(char c) => c == '#' || "FcDkwMLnrt".IndexOf(c) >= 0;
 
         /// <summary>Top of the first solid cell at or below <paramref name="y"/> in the column of <paramref name="x"/> (room metres).</summary>
         float SurfaceBelow(float x, float y)
@@ -691,10 +699,10 @@ namespace Nucleo.World
         /// their relic appears at <paramref name="relicAt"/> (world), rising from <paramref name="relicFrom"/>, and the
         /// ability is granted only when the golem touches it (<see cref="TakeRelic"/>).
         /// </summary>
-        public void GiveRoomKeys(RoomDef def, Vector3? relicAt = null, Vector3? relicFrom = null)
+        public void GiveRoomKeys(RoomDef def, Vector3? relicAt = null, Vector3? relicFrom = null, string[] gives = null)
         {
             var lines = new List<string>();
-            foreach (var k in def.gives)
+            foreach (var k in gives ?? def.gives)
             {
                 if (abilityCatalog.IsAbility(k)) continue;
                 if (loadout.Give(k))
@@ -937,7 +945,7 @@ namespace Nucleo.World
             // water); slamming clean ground stays silent.
             bool reachesCorruption = false;
             foreach (var e in room.Entities)
-                if (e.gameObject.activeInHierarchy && "cNXDnw".IndexOf(e.Kind) >= 0 && !state.Flag(e.Id) && CanCleanse(e.Kind, charge)
+                if (e.gameObject.activeInHierarchy && "cNXDnwaf".IndexOf(e.Kind) >= 0 && !state.Flag(e.Id) && CanCleanse(e.Kind, charge)
                     && Vector3.Distance(e.WorldBounds.ClosestPoint(at), at) <= radius) { reachesCorruption = true; break; }
             if (reachesCorruption) Sfx("purify_slam", at, 0.55f + 0.45f * charge);
             var vm = loadout?.Modifiers();
