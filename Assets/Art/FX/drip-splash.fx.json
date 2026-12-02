@@ -1,0 +1,11 @@
+{
+ "name": "drip-splash",
+ "frameW": 176,
+ "frameH": 100,
+ "columns": 6,
+ "count": 35,
+ "fps": 15.0,
+ "pivotX": 88,
+ "pivotY": 78,
+ "source": "water/splash"
+}

@@ -97,6 +97,7 @@ namespace Nucleo.World
         protected void Shatter(Material m, int facing)
         {
             var b = WorldBounds;
+            ZoneGame.Current?.Fx.Play("wall-break", new Vector3(b.center.x, b.min.y, 0f), 1f, facing < 0);
             for (int i = 0; i < 12; i++)
             {
                 var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -134,11 +135,15 @@ namespace Nucleo.World
             if (d > radius) return;
             if (Deep && !state.Has("CARGA")) { Resist(); return; } // no words: it just shudders
             dissolveAt = Time.time - game.WaveTau * Mathf.Log(Mathf.Max(0.001f, 1f - d / radius));
+            fxDone = false;
         }
+
+        bool fxDone = true;
 
         void Update()
         {
             if (dissolveAt < 0f || Time.time < dissolveAt) return;
+            if (!fxDone) { fxDone = true; var b = WorldBounds; ZoneGame.Current?.Fx.Play("crust-dissolve", new Vector3(b.center.x, b.min.y, 0f), Mathf.Max(1f, Mathf.Round(Cells.width / 4f))); }
             float k = Mathf.Clamp01((Time.time - dissolveAt) / 0.5f);
             foreach (Transform c in transform) c.localScale = Vector3.one * (1f - k * k);
             if (k >= 1f) { state.SetFlag(Id); gameObject.SetActive(false); }

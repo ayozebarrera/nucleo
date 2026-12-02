@@ -1,0 +1,11 @@
+{
+ "name": "rest-glow",
+ "frameW": 256,
+ "frameH": 136,
+ "columns": 6,
+ "count": 35,
+ "fps": 15.0,
+ "pivotX": 128,
+ "pivotY": 104,
+ "source": "holy/heal-aoe"
+}

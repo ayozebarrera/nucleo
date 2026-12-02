@@ -1,0 +1,11 @@
+{
+ "name": "purify-slam",
+ "frameW": 288,
+ "frameH": 208,
+ "columns": 7,
+ "count": 44,
+ "fps": 15.0,
+ "pivotX": 144,
+ "pivotY": 164,
+ "source": "impacts/ground-slam"
+}

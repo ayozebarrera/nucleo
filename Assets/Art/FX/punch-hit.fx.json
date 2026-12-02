@@ -1,0 +1,11 @@
+{
+ "name": "punch-hit",
+ "frameW": 128,
+ "frameH": 88,
+ "columns": 6,
+ "count": 26,
+ "fps": 30.0,
+ "pivotX": 64,
+ "pivotY": 72,
+ "source": "impacts/blunt-hit"
+}

@@ -4,16 +4,16 @@ Pedido por el desarrollador. Orden de trabajo; se marca al hacerse. Decisiones e
 
 1. [ ] Aspecto hacia `docs/referencias/idea-grieta-final.png`: fondo por capas, tierra bajo la hierba, vegetación en primer
        plano (CC0: Quaternius Stylized Nature MegaKit), paleta turquesa con acentos cálidos.
-2. [ ] Partículas por sala: luciérnagas, niebla, gotas que caen del techo.
-3. [ ] Altares de descanso: el gigante se encaja en el altar, se colapsa y se ilumina conectando con la energía del
+2. [x] Partículas por sala: luciérnagas, niebla, gotas que caen del techo.
+3. [x] Altares de descanso: el gigante se encaja en el altar, se colapsa y se ilumina conectando con la energía del
        planeta (vetas del suelo que se encienden). Único sitio donde se cambian las mejoras.
-4. [ ] Jefes y minijefes cierran la sala hasta vencerlos; recompensa presentada.
+4. [x] Jefes y minijefes cierran la sala hasta vencerlos; recompensa presentada.
 5. [ ] Mejoras equipables (como amuletos/rosarios): diseño + implementación básica; solo se cambian en altares.
 6. [ ] Pantalla de progreso (habilidades, recuerdos, mejoras, mapa).
 7. [ ] Sonido (sintetizador de Pilgrim): ambiente por sala (agua fluyendo donde hay agua, goteo), música de jefe, sonido para cada ataque y acción, conversaciones estilo Hollow Knight (sílabas sintetizadas por personaje, sin voces); flag de silencio.
 6b. [ ] Mapa: visitadas, vistas sin visitar (tenues), pasos bloqueados con lo que los bloquea, posición actual.
 8. [ ] Más zonas: Bosque Hundido (diseño, validación, construcción), luego las siguientes.
-2b. [ ] Efectos de ataques e impactos con pixelfx (MIT, github.com/patch-gg/pixelfx): exportar hojas de sprites de
+2b. [x] Efectos de ataques e impactos con pixelfx (MIT, github.com/patch-gg/pixelfx): exportar hojas de sprites de
        golpe al suelo, aterrizaje pesado, impacto, polvo, ondas, roturas; reproducirlos como láminas en el mundo a la
        escala de la resolución baja (la paleta los ajusta). Crédito MIT en Assets/Art/CREDITS.md.
 9. [x] Guion gráfico del prólogo para revisar: `design/narrativa/prologo-guion-grafico.md`.

@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &604037558
+--- !u!1 &1850665089
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 604037560}
-  - component: {fileID: 604037559}
+  - component: {fileID: 1850665091}
+  - component: {fileID: 1850665090}
   m_Layer: 0
   m_Name: ZoneGame
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &604037559
+--- !u!114 &1850665090
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 604037558}
+  m_GameObject: {fileID: 1850665089}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e83a69cc8eda44fbf8a3bfdf471abc09, type: 3}
@@ -190,13 +190,40 @@ MonoBehaviour:
   - {fileID: 4900000, guid: 4b3d468da255f41ab8e0b753690685c3, type: 3}
   - {fileID: 4900000, guid: 942522cbff3e044a1960a0a819250cd9, type: 3}
   - {fileID: 4900000, guid: 8d837a5fa98ac4cafaebd498f0a02161, type: 3}
---- !u!4 &604037560
+  spriteShader: {fileID: 4800000, guid: 9920d04d08a314a6fb1b376d9277b126, type: 3}
+  fxSheets:
+  - {fileID: 2800000, guid: e36d36e23dde7479f9f3b04b6112fd5f, type: 3}
+  - {fileID: 2800000, guid: d9b4b9dde17bd4d34bf344aa3bf2da38, type: 3}
+  - {fileID: 2800000, guid: fba39e95fb8c74f718b919b8a4db8312, type: 3}
+  - {fileID: 2800000, guid: e9f79e61bf1644cedad781b7aa344d03, type: 3}
+  - {fileID: 2800000, guid: a9baf596426814f4f90f90e98c5eca65, type: 3}
+  - {fileID: 2800000, guid: 29e12ce6cea77474eba67b2710d29f01, type: 3}
+  - {fileID: 2800000, guid: 35b3a575b6b5a4652bcb03da060edc75, type: 3}
+  - {fileID: 2800000, guid: 0f1e17100044b41bfa5402e54e2f5a96, type: 3}
+  - {fileID: 2800000, guid: 09cbaf58840ad40cd85fd39d1aef4d7f, type: 3}
+  - {fileID: 2800000, guid: 548db033f186d428ebfd02e46aa033f9, type: 3}
+  - {fileID: 2800000, guid: 080f98c6bd33c46ee8486c44ff36f3c5, type: 3}
+  - {fileID: 2800000, guid: 2bf38d170223d43f399892bcec07164a, type: 3}
+  fxMeta:
+  - {fileID: 4900000, guid: 6caa8539ea5af4f038f851340dfb74fc, type: 3}
+  - {fileID: 4900000, guid: 5c7d5639fd2434a18b9896cc505faa6e, type: 3}
+  - {fileID: 4900000, guid: d7aa3495f13e54938b4b24a8f937f8bc, type: 3}
+  - {fileID: 4900000, guid: 388b914075e2c47f1817f30c29ad5d0b, type: 3}
+  - {fileID: 4900000, guid: 30dfcb09c59a54f32ac4d571c27e7d6b, type: 3}
+  - {fileID: 4900000, guid: efc936898a66645a79b19c9a291754d8, type: 3}
+  - {fileID: 4900000, guid: 20a9ee8ef7e3541fc9a68d7bbf821de8, type: 3}
+  - {fileID: 4900000, guid: d435018642b31417180314f4876fe343, type: 3}
+  - {fileID: 4900000, guid: d60577c28005c4899b0bfee80c9e341e, type: 3}
+  - {fileID: 4900000, guid: 023595ef1961040bf83810060873f5e3, type: 3}
+  - {fileID: 4900000, guid: dcfe82d38a2204f55b5e456261e90594, type: 3}
+  - {fileID: 4900000, guid: b232d279e042f4132ba65c9f2e6f055f, type: 3}
+--- !u!4 &1850665091
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 604037558}
+  m_GameObject: {fileID: 1850665089}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -209,4 +236,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 604037560}
+  - {fileID: 1850665091}

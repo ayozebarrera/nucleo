@@ -1,0 +1,11 @@
+{
+ "name": "heavy-landing",
+ "frameW": 176,
+ "frameH": 80,
+ "columns": 5,
+ "count": 22,
+ "fps": 15.0,
+ "pivotX": 88,
+ "pivotY": 60,
+ "source": "impacts/heavy-landing"
+}

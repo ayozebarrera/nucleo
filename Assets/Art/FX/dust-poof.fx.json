@@ -1,0 +1,11 @@
+{
+ "name": "dust-poof",
+ "frameW": 112,
+ "frameH": 92,
+ "columns": 5,
+ "count": 19,
+ "fps": 15.0,
+ "pivotX": 56,
+ "pivotY": 80,
+ "source": "spawn/poof"
+}

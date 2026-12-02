@@ -1,0 +1,11 @@
+{
+ "name": "hit-spark",
+ "frameW": 136,
+ "frameH": 80,
+ "columns": 4,
+ "count": 13,
+ "fps": 30.0,
+ "pivotX": 44,
+ "pivotY": 64,
+ "source": "impacts/hit-spark"
+}

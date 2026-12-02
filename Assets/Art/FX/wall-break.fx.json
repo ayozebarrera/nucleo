@@ -1,0 +1,11 @@
+{
+ "name": "wall-break",
+ "frameW": 260,
+ "frameH": 240,
+ "columns": 8,
+ "count": 51,
+ "fps": 15.0,
+ "pivotX": 130,
+ "pivotY": 206,
+ "source": "explosions/dirt-explosion"
+}

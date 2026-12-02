@@ -1,0 +1,11 @@
+{
+ "name": "player-hurt",
+ "frameW": 80,
+ "frameH": 64,
+ "columns": 4,
+ "count": 11,
+ "fps": 30.0,
+ "pivotX": 40,
+ "pivotY": 54,
+ "source": "impacts/hit-flash"
+}

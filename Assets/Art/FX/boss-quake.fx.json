@@ -1,0 +1,11 @@
+{
+ "name": "boss-quake",
+ "frameW": 288,
+ "frameH": 104,
+ "columns": 7,
+ "count": 43,
+ "fps": 15.0,
+ "pivotX": 144,
+ "pivotY": 88,
+ "source": "nature/quake"
+}

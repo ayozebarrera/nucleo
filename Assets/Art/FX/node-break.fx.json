@@ -1,0 +1,11 @@
+{
+ "name": "node-break",
+ "frameW": 208,
+ "frameH": 184,
+ "columns": 7,
+ "count": 46,
+ "fps": 30.0,
+ "pivotX": 104,
+ "pivotY": 92,
+ "source": "explosions/implosion"
+}

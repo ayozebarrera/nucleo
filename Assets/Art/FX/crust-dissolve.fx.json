@@ -1,0 +1,11 @@
+{
+ "name": "crust-dissolve",
+ "frameW": 260,
+ "frameH": 176,
+ "columns": 8,
+ "count": 58,
+ "fps": 15.0,
+ "pivotX": 130,
+ "pivotY": 156,
+ "source": "explosions/smoke-bomb"
+}

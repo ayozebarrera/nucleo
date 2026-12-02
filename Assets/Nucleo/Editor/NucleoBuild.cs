@@ -42,6 +42,14 @@ namespace Nucleo.EditorTools
             so.FindProperty("golemModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Art/Models/Golem/Golem.obj.txt");
             so.FindProperty("motorConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/giant-motor.json");
             so.FindProperty("friendDialogue").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/Dialogue/amigo.json");
+            so.FindProperty("spriteShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoSprite.shader");
+            var fxPngs = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Art/FX" }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p).ToArray();
+            var fxJson = AssetDatabase.FindAssets("t:TextAsset", new[] { "Assets/Art/FX" }).Select(AssetDatabase.GUIDToAssetPath).Where(p => p.EndsWith(".fx.json")).OrderBy(p => p).ToArray();
+            var sp = so.FindProperty("fxSheets"); sp.arraySize = fxPngs.Length;
+            for (int i = 0; i < fxPngs.Length; i++) sp.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(fxPngs[i]);
+            var mp = so.FindProperty("fxMeta"); mp.arraySize = fxJson.Length;
+            for (int i = 0; i < fxJson.Length; i++) mp.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(fxJson[i]);
+            Debug.Log($"[NucleoBuild] fx sheets {fxPngs.Length}, metas {fxJson.Length}");
             var paths = AssetDatabase.FindAssets("t:TextAsset", new[] { "Assets/Art/Models" })
                 .Select(AssetDatabase.GUIDToAssetPath).Where(p => p.EndsWith(".obj.txt") && !p.Contains("/Golem/")).OrderBy(p => p).ToArray();
             var arr = so.FindProperty("models");

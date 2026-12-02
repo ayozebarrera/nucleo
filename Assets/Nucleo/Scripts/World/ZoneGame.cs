@@ -26,6 +26,12 @@ namespace Nucleo.World
         [SerializeField] Shader toonShader, grassShader, compositeShader, lightShader;
         [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue;
         [SerializeField] TextAsset[] models;
+        [SerializeField] Shader spriteShader;
+        [SerializeField] Texture2D[] fxSheets;
+        [SerializeField] TextAsset[] fxMeta;
+
+        /// <summary>Pixel effects (pixelfx sheets).</summary>
+        public Fx Fx { get; private set; }
 
         /// <summary>The running zone (for entities that need to talk back).</summary>
         public static ZoneGame Current { get; private set; }
@@ -118,6 +124,9 @@ namespace Nucleo.World
             Shader.SetGlobalVector("_NucleoNearParams", new Vector4(PlaneDistance - 1.8f, PlaneDistance - 5f, 0.93f, 0f));
 
             BuildKit();
+            Fx = gameObject.AddComponent<Fx>();
+            Fx.Init(spriteShader, fxSheets ?? new Texture2D[0], fxMeta ?? new TextAsset[0], ViewHeight / 360f);
+            Drips.Landed += p => { if (this != null) Fx.Play("drip-splash", p, 0.5f, false, p.z); };
             field = gameObject.AddComponent<CorruptionField>();
             field.WaveTau = config.waveTau;
             field.AxisScale = new Vector3(1f, 1f, 0.5f);
@@ -157,14 +166,18 @@ namespace Nucleo.World
             giant.Motor.Abilities = state.Abilities;
             giant.KillY = -50f; // rooms handle falling out through their doors
             giant.VineQuery = b => room != null && room.TouchesVine(b);
-            giant.Landed += (speed, heavy) => { if (heavy) Shake(0.12f + 0.01f * speed); };
-            giant.PunchConnected += _ => Shake(0.1f);
-            giant.RamStarted += () => Shake(0.05f);
+            giant.Landed += (speed, heavy) =>
+            {
+                if (heavy) { Shake(0.12f + 0.01f * speed); Fx.Play("heavy-landing", giant.transform.position); }
+                else if (speed > 7f) Fx.Play("dust-poof", giant.transform.position, 0.5f);
+            };
+            giant.PunchConnected += p => { Shake(0.1f); Fx.Play("punch-hit", p, 1f, giant.Motor.Facing < 0, -1.2f); Fx.Play("hit-spark", p, 1f, false, -1.25f); };
+            giant.RamStarted += () => { Shake(0.05f); Fx.Play("dust-poof", giant.transform.position, 0.5f, giant.Motor.Facing > 0); };
             giant.RamBroke += () => Shake(0.2f);
             giant.Purified += OnPurified;
             giant.GlowMaterials = new[] { stoneMat, stoneDarkMat };
             stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
-            giant.Hurt += amount => { Shake(0.15f); if (state.Damage(amount)) StartCoroutine(Die()); };
+            giant.Hurt += amount => { Shake(0.15f); Fx.Play("player-hurt", giant.BodyBounds.center, 1f, false, -1.3f); if (state.Damage(amount)) StartCoroutine(Die()); };
 
             dialogue = friendDialogue != null ? JsonUtility.FromJson<DialogueDef>(friendDialogue.text) : new DialogueDef();
 
@@ -373,6 +386,7 @@ namespace Nucleo.World
             giant.transform.position = new Vector3(altar.SeatX, giant.transform.position.y, giant.transform.position.z);
             giant.Rest();
             restingAt = altar; altar.SetResting(true);
+            Fx.Play("rest-glow", new Vector3(altar.SeatX, giant.transform.position.y, 0f), 1f, false, -0.9f);
             state.saveRoom = roomId; state.saveX = giant.transform.position.x; state.saveY = feet.y;
             state.Heal();
             Save();
@@ -407,6 +421,7 @@ namespace Nucleo.World
 
         void OnPurified(Vector3 at, float radius, float charge)
         {
+            Fx.Play("purify-slam", at, charge > 0.6f ? 1f : 0.5f);
             field.Strike(at, Time.time, radius);
             Shake(0.08f + 0.18f * charge);
             foreach (var e in room.Entities) if (e.gameObject.activeInHierarchy) e.OnPurify(this, at, radius, charge);
