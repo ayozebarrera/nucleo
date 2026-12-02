@@ -3,19 +3,19 @@ Grafo: 50 salas, 53 conexiones, inicio P1
 Orden de llaves (cada esfera = lo que se puede conseguir con lo anterior):
   esfera 0:  6 salas alcanzables -> PURIFICAR (G1 Entrada bloqueada)
   esfera 1: 13 salas alcanzables -> LIANAS (G6 Raíz madre), MEMORIA_1 (G9 Santuario de la grieta), INSCRIPCION (G9 Santuario de la grieta)
-  esfera 2: 16 salas alcanzables -> LEER (C1 Campamento del amigo (en G1)), FUERZA (G11 Guardián de la grieta (jefe))
-  esfera 3: 24 salas alcanzables -> SETAS (B6 Corazón del bosque)
-  esfera 4: 26 salas alcanzables -> MEMORIA_2 (B8 Santuario del bosque), CARGA (B8 Santuario del bosque)
-  esfera 5: 33 salas alcanzables -> AGUA (L4 Manantial)
-  esfera 6: 37 salas alcanzables -> MEMORIA_3 (L6 Santuario del lago), LANZAR (L6 Santuario del lago)
-  esfera 7: 47 salas alcanzables -> MEMORIA_4 (R4 Archivo)
-  final: 50 salas alcanzables con todas las llaves; fragmentos opcionales: 7
+  esfera 2: 25 salas alcanzables -> LEER (C1 Campamento del amigo (en G1)), CARGA (B6 Corazón del bosque), MEMORIA_2 (B8 Santuario del bosque)
+  esfera 3: 32 salas alcanzables -> FUERZA (B10 Guardiana del bosque (jefa)), SETAS (L2 Cascada muerta)
+  esfera 4: 33 salas alcanzables -> AGUA (L4 Manantial)
+  esfera 5: 37 salas alcanzables -> MEMORIA_3 (L6 Santuario del lago), LANZAR (L6 Santuario del lago)
+  esfera 6: 47 salas alcanzables -> MEMORIA_4 (R4 Archivo)
+  final: 50 salas alcanzables con todas las llaves; fragmentos opcionales: 8
 
 Salas que no se alcanzan nunca: ninguna
 Final alcanzable: N3 sí
 
 Vueltas atrás (puertas de una zona que se abren con una llave de una zona posterior):
   G2 Sala del musgo <-> G10 Lago oscuro: necesita AGUA (de L)
+  G7 Cámara del eco <-> B12 Puerta antigua: necesita FUERZA (de B)
   G10 Lago oscuro <-> L3 Lago turquesa: necesita AGUA (de L)
   B6 Corazón del bosque <-> B11 Nodo alto: necesita LANZAR (de L)
   B9 Raíces profundas <-> L9 Corriente: necesita AGUA (de L)
@@ -24,5 +24,3 @@ Trampas (salas alcanzables desde las que ya no se puede terminar el juego):
   ninguna: desde cualquier sala alcanzable, en cualquier momento, se puede llegar al final
 
 Salas por zona: P 5, G 13, B 12, L 10, R 7, N 3
-
-Mermaid escrito en design/mapa/grafo.mmd

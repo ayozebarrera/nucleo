@@ -139,12 +139,12 @@ r.carve(3, 14, 6, 16).door_side("B", 3, 6, "1").fill(4, 11, 4, 16, "v").fill(5, 
 r.fill(8, 10, 12, 10)                           # left ledge (top 4 m above the floor, 3 m of clearance under it)
 r.fill(15, 12, 16, 13)                          # the step: 2 m, one jump; from it, up-left onto the ledge
 r.fill(14, 8, 19, 8)                            # high ledge over the step (top 6 m up), out of the guardian's range
-r.fill(46, 10, 47, 13, "F")
+r.fill(46, 10, 47, 13, "k")                     # cracked wall: punched open after the fight (no ram needed)
 r.carve(48, 11, 49, 13).door_side("R", 11, 13, "2")
 r.fill(48, 10, 49, 10)
 r.put(40, 13, "B").put(31, 13, "K")
-r.save({"1": "G7.4", "2": "G12.1"}, gives=["FUERZA", "VETA:corteza"], boss=True, mapxy=(4, 1),
-       note="Jefe. Al vencerlo aparece el altar de la fuerza; la embestida rompe la pared reforzada.")
+r.save({"1": "G7.4", "2": "G12.1"}, gives=["VETA:corteza"], boss=True, mapxy=(4, 1),
+       note="Jefe. Al vencerlo aparece el altar con su veta; la pared agrietada de la salida se rompe a golpes y da al descenso.")
 
 # ---------------------------------------------------------------- G12: the drop
 r = Room("G12", "Descenso", 32, 12)
@@ -160,10 +160,12 @@ def main():
             ("G6", {"PURIFICAR"}), ("G6", {"PURIFICAR", "LIANAS"}), ("G7", {"PURIFICAR", "LIANAS"}),
             ("G3", {"PURIFICAR", "LIANAS"}), ("G5", {"PURIFICAR", "LIANAS"}), ("G8", {"PURIFICAR", "LIANAS"}),
             ("G8", {"PURIFICAR", "LIANAS", "LOSA"}), ("G2", {"PURIFICAR", "LIANAS", "LOSA"}),
-            ("G9", {"PURIFICAR", "LIANAS"}), ("G11", {"PURIFICAR", "LIANAS", "LEER"}),
-            ("G11", {"PURIFICAR", "LIANAS", "LEER", "FUERZA"}), ("G12", {"PURIFICAR", "LIANAS", "LEER", "FUERZA"}),
-            # Back up from the Bosque Hundido without LEER (B1 -> G12 -> G11 -> G7).
-            ("G12", {"PURIFICAR", "LIANAS", "FUERZA"}), ("G11", {"PURIFICAR", "LIANAS", "FUERZA"})]
+            ("G9", {"PURIFICAR", "LIANAS"}),
+            # Main path to the forest (design/concepto.md, "Ritmo de poderes"): no FUERZA; G11's exit wall is cracked.
+            ("G11", {"PURIFICAR", "LIANAS"}), ("G11", {"PURIFICAR", "LIANAS", "LEER"}),
+            ("G12", {"PURIFICAR", "LIANAS", "LEER"}),
+            # Back up from the Bosque Hundido without LEER (B1 -> G12 -> G11 -> G7), before and after FUERZA (B10).
+            ("G12", {"PURIFICAR", "LIANAS"}), ("G11", {"PURIFICAR", "LIANAS", "FUERZA"})]
     report(plan, "G", "La Grieta", "Assets/Nucleo/Data/Zones/grieta.json")
 
 
