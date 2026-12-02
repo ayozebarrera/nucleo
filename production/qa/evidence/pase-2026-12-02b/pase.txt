@@ -1,0 +1,36 @@
+PASE 2026-12-02 15:45 (b360df5), 211 s en total
+OK     8s  lint de salas
+OK     6s  tests EditMode
+OK     7s  build de prueba
+OK     49s  galeria despues
+OK     49s  galeria antes
+OK     1s  comparar
+OK     91s  recorrido
+
+--- recorrido
+RECORRIDO OK: llegada a B1 t=131.3
+Tiempo real: 90 s
+
+Sala   entra(s)  dura(s)  golpes
+G1          0.0     11.4  0
+G2         11.4      6.6  0
+G3         18.0      8.6  0
+G4         26.6     10.4  0
+G6         37.0     10.0  0
+G7         47.0      6.9  0
+G11        53.9     50.2  6
+G7        104.2      7.8  0
+G11       112.0     16.2  0
+G12       128.2      3.1  0
+B1        131.2      1.9  0
+
+Golpes recibidos en total: 6
+  G11: 6
+    - x=39.1 y=3.0 (golpe desde x=41.5)
+    - x=38.2 y=3.0 (golpe desde x=37.1)
+    - x=30.8 y=3.0 (golpe desde x=28.0)
+    - x=30.4 y=3.0 (golpe desde x=30.4)
+    - x=27.9 y=3.0 (golpe desde x=25.6)
+    - x=28.7 y=3.0 (golpe desde x=27.9)
+
+Mira la comparación: /var/folders/wz/x7fkbx11011cxtlzm5wts73m0000gn/T/pase2/comparacion/index.html

@@ -23,6 +23,9 @@ namespace Nucleo.World
         /// <summary>The zone game state.</summary>
         protected GameState state;
 
+        /// <summary>Extra horizontal reach (m, each side) at which the player overlaps it (talk, rest…).</summary>
+        public virtual float Reach => 0.1f;
+
         /// <summary>World-space bounds of the cells.</summary>
         public Bounds WorldBounds
         {
@@ -381,6 +384,9 @@ namespace Nucleo.World
             friend.Talking = g.Talking;
             friend.TalkLine = g.TalkLine;
         }
+
+        /// <inheritdoc/>
+        public override float Reach => 1.8f; // talk from in front of him, not only standing on top of him
 
         /// <inheritdoc/>
         public override void OnPlayerOverlap(ZoneGame game)
