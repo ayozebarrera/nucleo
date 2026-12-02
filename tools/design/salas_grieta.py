@@ -123,7 +123,8 @@ r.carve(1, 2, 42, 14).fill(1, 2, 7, 4)
 r.carve(17, 15, 20, 17).door_side("B", 17, 20, "1").fill(18, 2, 19, 17, "v")
 r.fill(12, 13, 14, 14).fill(15, 14, 16, 14).fill(7, 11, 11, 11).fill(1, 9, 6, 9)   # a stair by the vine hole (1 m, then 2 m), the ledges
 r.door_side("L", 6, 8, "2")
-r.put(14, 12, "e").put(9, 10, "e")              # two larvae on the low ledges...
+r.put(5, 14, "e").put(9, 10, "e")               # two larvae low on the left: one in the hollow under the ledges (off the
+                                                # stair, where the golem climbs in from G6), one on the low ledge...
 r.put(23, 8, "o")                               # ...and a moth in the middle, away from the vine bases
 r.door_side("R", 12, 14, "3")
 r.fill(30, 2, 42, 7)                            # the rock over the right side: ledge, glyph door and the shaft above
