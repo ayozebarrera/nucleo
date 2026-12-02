@@ -1118,7 +1118,7 @@ namespace Nucleo.World
                 "jefa" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 16f), S(PilotGiantInput.Kind.Wait, 20f) },
                 // E prompt, dialogue, its close (no restart) and the save toast, in G1 (friend x=6, altar x=9)
                 "controles" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 6.4f), S(PilotGiantInput.Kind.Wait, 1.5f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 1.6f),
-                                       S(PilotGiantInput.Kind.Talk, 12f), S(PilotGiantInput.Kind.Wait, 2f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 4f) },
+                                       S(PilotGiantInput.Kind.Talk, 3.7f), S(PilotGiantInput.Kind.Wait, 2f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 4f) },
                 "descanso" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 6f) },
                 _ => new(),
             };
