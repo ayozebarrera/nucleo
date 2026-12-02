@@ -222,6 +222,15 @@ El desarrollador nota que se desbloquea demasiado y demasiado rápido (5 poderes
   laboratorio (el amigo te suelta) → calles de noche con sigilo sencillo (conos de visión, empujar carros) → borde de
   la grieta, donde el amigo se queda y monta su campamento.
 
+## Prólogo contado, no jugado (2026-12-02, noche; decide el desarrollador)
+
+- **Sustituye al "prólogo jugable y corto".** La intro se cuenta y el juego empieza a jugarse dentro de La Grieta.
+- Forma (recomendación del líder): escena animada con el propio motor, reutilizando las salas del pueblo ya
+  construidas (laboratorio → calles al atardecer → borde de la grieta). Cámara guiada, el amigo y el gigante se mueven
+  solos, frases cortas en pantalla con la caja de diálogo de PixelUi. Se puede saltar (mantener una tecla), dura ~2 min.
+- Sin sigilo ni conos jugables: los guardias y los vecinos que huyen son parte de la escena.
+- Al terminar, el gigante baja a la grieta y la partida empieza en G1.
+
 ## Puzzle del mundo aprobado (2026-12-02, tarde; decide el líder por delegación del desarrollador)
 
 Se aprueban las opciones recomendadas de design/mapa/puzzle-del-mundo.md (D1–D10), design/zonas/la-grieta.md (GD1–GD6)
