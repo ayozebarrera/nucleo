@@ -1,0 +1,177 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Nucleo.VisualTest
+{
+    /// <summary>
+    /// Soft, smooth-shaded shapes for the background layers (design/arte/capas-de-vida.md): rounded tree canopies made
+    /// of a few overlapping blobs, trunks with a couple of branches, bush clusters and smooth boulders. With the toon
+    /// ramp they read as 2-3 calm value bands instead of the noise that faceted shapes and leaf cards make at low res.
+    /// </summary>
+    public static partial class ProcMesh
+    {
+        /// <summary>A built background tree: trunk + branches (bark material) and the canopy (leaf material).</summary>
+        public struct SoftTree { public Mesh Trunk, Canopy; public float Height; }
+
+        sealed class Builder
+        {
+            public readonly List<Vector3> V = new(), N = new();
+            public readonly List<int> T = new();
+            /// <summary>Half extents (x, y) of the cluster the blobs belong to, for the shared dome normal.</summary>
+            public Vector2 GroupR = Vector2.one;
+
+            public Mesh ToMesh(string name)
+            {
+                var m = new Mesh { name = name, indexFormat = V.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                m.SetVertices(V); m.SetNormals(N); m.SetTriangles(T, 0);
+                m.RecalculateBounds();
+                return m;
+            }
+
+            /// <summary>
+            /// A smooth blob (icosphere, low-frequency radius wobble). Normals blend the blob's own with the direction
+            /// from <paramref name="group"/>, so a cluster of blobs shades as one soft mass with gentle lobes.
+            /// </summary>
+            public void Blob(Vector3 c, Vector3 r, int seed, Vector3 group, float unify, float flatBottom, int subdiv = 2)
+            {
+                var sv = new List<Vector3>(); var st = new List<int>();
+                Icosphere(subdiv, sv, st);
+                int b = V.Count;
+                foreach (var d in sv)
+                {
+                    float k = 1f + 0.12f * Noise3(d * 1.3f + Vector3.one * (seed * 0.31f), seed);
+                    var p = c + Vector3.Scale(d * k, r);
+                    if (flatBottom > 0f && d.y < -(1f - flatBottom)) p.y = c.y - r.y * (1f - flatBottom);
+                    V.Add(p);
+                    var own = new Vector3(d.x / r.x, d.y / r.y, d.z / r.z).normalized;
+                    // the whole cluster shades as one dome facing the camera (no bullseye on lobes that face it)
+                    float qx = (p.x - group.x) / GroupR.x, qy = (p.y - group.y) / GroupR.y;
+                    var whole = new Vector3(qx, qy, -Mathf.Sqrt(Mathf.Max(0.08f, 1f - qx * qx - qy * qy))).normalized;
+                    N.Add(Vector3.Lerp(own, whole, unify).normalized);
+                }
+                foreach (int i in st) T.Add(b + i);
+            }
+
+            /// <summary>A tapered tube along <paramref name="spine"/> with radial (smooth) normals; closed at the tip.</summary>
+            public void Tube(IReadOnlyList<Vector3> spine, float r0, float r1, int sides = 7)
+            {
+                int b = V.Count, rings = spine.Count;
+                for (int j = 0; j < rings; j++)
+                {
+                    Vector3 dir = (spine[Mathf.Min(j + 1, rings - 1)] - spine[Mathf.Max(j - 1, 0)]).normalized;
+                    Vector3 side = Vector3.Cross(dir, Vector3.forward).normalized;
+                    if (side.sqrMagnitude < 0.01f) side = Vector3.right;
+                    Vector3 up = Vector3.Cross(side, dir).normalized;
+                    float t = j / (float)(rings - 1);
+                    float r = Mathf.Lerp(r0, r1, t) * (j == 0 ? 1.5f : 1f); // root flare
+                    for (int s = 0; s < sides; s++)
+                    {
+                        float a = s / (float)sides * Mathf.PI * 2f;
+                        Vector3 n = side * Mathf.Cos(a) + up * Mathf.Sin(a);
+                        V.Add(spine[j] + n * r); N.Add(n);
+                    }
+                }
+                for (int j = 0; j < rings - 1; j++)
+                    for (int s = 0; s < sides; s++)
+                    {
+                        int a = b + j * sides + s, bb = b + j * sides + (s + 1) % sides, c = a + sides, d = bb + sides;
+                        T.AddRange(new[] { a, c, bb, bb, c, d });
+                    }
+            }
+        }
+
+        /// <summary>
+        /// A background tree, base at the origin, <paramref name="height"/> tall. <paramref name="kind"/>: "round"
+        /// (broad crown), "tall" (narrow, high crown) or "lean" (leaning trunk, crown off to one side).
+        /// </summary>
+        public static SoftTree Tree(int seed, float height, string kind)
+        {
+            float H(int a) => Hash(a, seed, 71, 5);                  // [-1, 1]
+            float h = height;
+            float crownW = kind == "tall" ? 0.17f : 0.24f, crownH = kind == "tall" ? 0.26f : 0.21f;
+            float lean = (kind == "lean" ? 0.22f : 0.07f) * h * (H(1) >= 0 ? 1f : -1f);
+            float topY = h * (kind == "tall" ? 0.66f : 0.6f);
+            // trunk spine: gentle S curve, ending inside the crown
+            var spine = new List<Vector3>();
+            for (int j = 0; j <= 6; j++)
+            {
+                float t = j / 6f;
+                float x = lean * t * t + 0.04f * h * Mathf.Sin(t * 3.1f + seed) * t;
+                spine.Add(new Vector3(x, -0.6f + (topY + 0.6f) * t, 0.03f * h * H(2) * t));
+            }
+            Vector3 crown = spine[6] + new Vector3(0, h * crownH * 0.35f, 0);
+            float r0 = h * 0.035f;
+            var bark = new Builder();
+            bark.Tube(spine, r0, r0 * 0.4f);
+            // two branches from the upper trunk, out and up into the side lobes
+            var lobes = new List<Vector3>();
+            for (int s = 0; s < 2; s++)
+            {
+                float side = s == 0 ? -1f : 1f;
+                Vector3 from = spine[4];
+                Vector3 to = crown + new Vector3(side * h * crownW * (0.75f + 0.2f * H(3 + s)), -h * crownH * 0.25f, 0.1f * h * H(5 + s));
+                var br = new List<Vector3>();
+                for (int j = 0; j <= 4; j++)
+                {
+                    float t = j / 4f;
+                    var p = Vector3.Lerp(from, to, t); p.y += Mathf.Sin(t * Mathf.PI) * h * 0.03f;
+                    br.Add(p);
+                }
+                bark.Tube(br, r0 * 0.5f, r0 * 0.22f, 5);
+                lobes.Add(to);
+            }
+            // canopy: one big central mass, the two branch lobes, and 2-3 lobes on top
+            var leaves = new Builder();
+            leaves.GroupR = new Vector2(h * crownW * 1.7f, h * crownH * 1.5f);
+            Vector3 rc = new Vector3(h * crownW, h * crownH, h * crownW * 0.75f);
+            leaves.Blob(crown, rc, seed, crown, 0.6f, 0.15f);
+            foreach (var l in lobes) leaves.Blob(l, rc * (0.62f + 0.08f * H(9)), seed + 3, crown, 0.55f, 0.4f);
+            int tops = 2 + (H(10) > 0.2f ? 1 : 0);
+            for (int k = 0; k < tops; k++)
+            {
+                float a = Mathf.Lerp(-0.8f, 0.8f, (k + 0.5f) / tops) + 0.2f * H(11 + k);
+                var p = crown + new Vector3(Mathf.Sin(a) * rc.x * 0.75f, Mathf.Cos(a) * rc.y * 0.7f, 0.25f * rc.z * H(14 + k));
+                leaves.Blob(p, rc * (0.5f + 0.12f * H(17 + k)), seed + 7 + k, crown, 0.55f, 0.3f);
+            }
+            return new SoftTree { Trunk = bark.ToMesh("SoftTrunk" + seed), Canopy = leaves.ToMesh("SoftCanopy" + seed), Height = h };
+        }
+
+        /// <summary>A low bush: 3-4 soft blobs sitting on the ground (base at the origin), <paramref name="height"/> tall.</summary>
+        public static Mesh Bush(int seed, float height)
+        {
+            var b = new Builder();
+            b.GroupR = new Vector2(height * 1.2f, height * 0.8f);
+            float r = height * 0.55f;
+            Vector3 c = new Vector3(0, r * 0.75f, 0);
+            b.Blob(c, new Vector3(r * 1.3f, r, r), seed, c, 0.5f, 0.45f);
+            int n = 2 + (Hash(seed, 1, 2, 3) > 0f ? 1 : 0);
+            for (int k = 0; k < n; k++)
+            {
+                float side = k % 2 == 0 ? -1f : 1f;
+                var p = new Vector3(side * r * (0.9f + 0.3f * Hash(k, seed, 3, 3)), r * 0.5f, r * 0.3f * Hash(k, seed, 4, 3));
+                b.Blob(p, Vector3.one * r * (0.6f + 0.15f * Hash(k, seed, 5, 3)), seed + k, c, 0.5f, 0.5f);
+            }
+            return b.ToMesh("SoftBush" + seed);
+        }
+
+        /// <summary>A smooth boulder (base around the origin, full extents <paramref name="size"/>), soft normals.</summary>
+        public static Mesh SmoothRock(int seed, Vector3 size, float flattenBottom = 0.3f)
+        {
+            var verts = new List<Vector3>(); var tris = new List<int>();
+            Icosphere(3, verts, tris);
+            for (int i = 0; i < verts.Count; i++)
+            {
+                Vector3 d = verts[i];
+                float r = 1f + 0.16f * Noise3(d * 1.2f + Vector3.one * seed * 0.37f, seed) + 0.05f * Noise3(d * 2.6f, seed + 11);
+                Vector3 p = Vector3.Scale(d * r, size * 0.5f);
+                if (p.y < -size.y * 0.5f * (1f - flattenBottom)) p.y = -size.y * 0.5f * (1f - flattenBottom);
+                verts[i] = p;
+            }
+            var m = new Mesh { name = "SmoothRock" + seed };
+            m.SetVertices(verts); m.SetTriangles(tris, 0);
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+    }
+}
