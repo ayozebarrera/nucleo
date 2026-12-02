@@ -65,7 +65,7 @@
    "emissionK": 0,
    "sway": 0,
    "moss": 0.3,
-   "noOutline": false
+   "noOutline": true
   },
   {
    "name": "stalactite",
@@ -318,7 +318,7 @@
    ],
    "material": "treeSil",
    "leaves": "farLeaves",
-   "density": 1.5,
+   "density": 1.15,
    "minH": 9,
    "maxH": 15,
    "note": "soft procedural trees: rounded blob canopy (farLeaves, light, low contrast) over a dark trunk"
