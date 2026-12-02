@@ -9,13 +9,18 @@ Shader "Nucleo/Light"
     {
         [HDR] _Color ("Colour", Color) = (1,0.95,0.7,1)
         _Intensity ("Intensity", Range(0,2)) = 0.35
-        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob, 3 falling leaves, 4 light opening, 5 chimney smoke, 6 moon, 7 stepped lamp glow)", Float) = 0
+        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob, 3 falling leaves, 4 light opening, 5 chimney smoke, 6 moon, 7 stepped lamp glow, 8 sky gradient)", Float) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 1
         _MoteSize ("Mote size (m)", Float) = 0.05
         [Header(Moon (mode 6))] _HaloInner ("Moon halo, inner step", Color) = (0.25,0.35,0.55,1)
         _HaloOuter ("Moon halo, outer step", Color) = (0.18,0.26,0.44,1)
         _Drift ("Mote drift (m)", Float) = 0.6
+        [Header(Sky (mode 8))] _SkyTop ("Sky, top", Color) = (0.12,0.31,0.39,1)
+        _SkyHigh ("Sky, high", Color) = (0.18,0.44,0.48,1)
+        _SkyLow ("Sky, low", Color) = (0.62,0.75,0.66,1)
+        _SkyHorizon ("Sky, horizon", Color) = (0.95,0.77,0.54,1)
+        _SkySteps ("Sky steps (room y: horizon|low, low|high, high|top; w ragged edge m)", Vector) = (6,9,13,0.6)
     }
     SubShader
     {
@@ -33,7 +38,7 @@ Shader "Nucleo/Light"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "NucleoCommon.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _Color, _HaloInner, _HaloOuter;
+                float4 _Color, _HaloInner, _HaloOuter, _SkyTop, _SkyHigh, _SkyLow, _SkyHorizon, _SkySteps;
                 float _Intensity, _Mote, _MoteSize, _Drift;
             CBUFFER_END
 
@@ -101,6 +106,17 @@ Shader "Nucleo/Light"
             {
                 if (NucleoIsNormalPass()) discard;
                 float a;
+                if (_Mote > 7.5)
+                {
+                    // sky gradient: four flat bands by room height (uv carries room-space x, y), their edges ragged like
+                    // long thin clouds so the palette steps read as painted dusk, not as stripes
+                    float x = i.uv.x, y = i.uv.y;
+                    float rag = (NucleoValueNoise(float3(x * 0.11, 3.0, 7.0)) - 0.5) * 2.0 * _SkySteps.w
+                              + (NucleoValueNoise(float3(x * 0.5, 9.0, 2.0)) - 0.5) * 0.5 * _SkySteps.w;
+                    float yy = y + rag;
+                    float3 c = yy < _SkySteps.x ? _SkyHorizon.rgb : (yy < _SkySteps.y ? _SkyLow.rgb : (yy < _SkySteps.z ? _SkyHigh.rgb : _SkyTop.rgb));
+                    return float4(c, 1);
+                }
                 if (_Mote > 6.5)
                 {
                     // lamp glow: a round (or, on a wide quad, flat elliptical) light in three flat steps that falls to

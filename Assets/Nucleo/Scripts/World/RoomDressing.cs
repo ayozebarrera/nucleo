@@ -239,6 +239,7 @@ namespace Nucleo.World
             far.SetVertices(v); far.SetTriangles(t, 0); far.RecalculateNormals(); far.RecalculateBounds();
             // the far wall: the night sky in rooms open to it, else the biome's Lejos band material when it has one (one hue with the haze)
             Put("FarWall", far, Def.sky && kit.sky != null ? kit.sky : kit.mats != null && kit.mats.ContainsKey("farWall") ? kit.mats["farWall"] : kit.rockBack, default, false);
+            if (Def.sky && kit.biome != null && kit.biome.sky.Length >= 4 && kit.biome.skySteps.Length >= 4) BuildSkyGradient(x0, y0, x0 + W, y0 + H);
             if (Def.sky && kit.biome != null && kit.biome.stars > 0)
             {
                 // stars: tiny still motes high on the far sky

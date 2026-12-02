@@ -81,7 +81,28 @@ namespace Nucleo.World
 
         // ------------------------------------------------------------------ the village at night (P2, P3)
 
-        static Material moonMat, smokeMat, nightFogMat, mothMat;
+        static Material moonMat, smokeMat, nightFogMat, mothMat, skyMat;
+
+        static Color HexC(string hex) => Nucleo.Rendering.NucleoPalette.Hex(hex);
+        string BiomeOr(string v, string fallback) => !string.IsNullOrEmpty(v) ? v : fallback;
+
+        /// <summary>The dusk sky of open-sky rooms (NucleoLight mode 8): four flat bands by room height, ragged edges,
+        /// drawn opaque just in front of the far wall so the ridges, moon and stars stand over it.</summary>
+        void BuildSkyGradient(float x0, float y0, float x1, float y1)
+        {
+            var b = kit.biome;
+            if (skyMat == null) { skyMat = new Material(kit.fog); skyMat.SetFloat("_Mote", 8f); skyMat.SetFloat("_SrcBlend", 1f); skyMat.SetFloat("_DstBlend", 0f); skyMat.renderQueue = 2990; }
+            skyMat.SetColor("_SkyTop", HexC(b.sky[0])); skyMat.SetColor("_SkyHigh", HexC(b.sky[1]));
+            skyMat.SetColor("_SkyLow", HexC(b.sky[2])); skyMat.SetColor("_SkyHorizon", HexC(b.sky[3]));
+            skyMat.SetVector("_SkySteps", new Vector4(b.skySteps[0], b.skySteps[1], b.skySteps[2], b.skySteps[3]));
+            const float z = 17f; // the far wall's front is at 17.1 or more; ridges stand at 15.5-16.3
+            var m = new Mesh { name = "Sky_" + Def.id };
+            m.vertices = new[] { new Vector3(x0, y0, z), new Vector3(x1, y0, z), new Vector3(x0, y1, z), new Vector3(x1, y1, z) };
+            m.uv = new[] { new Vector2(x0, y0), new Vector2(x1, y0), new Vector2(x0, y1), new Vector2(x1, y1) };
+            m.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+            m.RecalculateBounds();
+            Put("SkyGradient", m, skyMat, default, false);
+        }
 
         // Tuning of the village lights (design/arte/pueblo.md, section 5): street lanterns give a round, dimmer pool and
         // a halo on the wall in flat steps, never a cone (the guards' cones must stay the clearest light of the street).
@@ -92,7 +113,7 @@ namespace Nucleo.World
         Material NightFog()
         {
             if (nightFogMat == null) nightFogMat = new Material(kit.fog);
-            nightFogMat.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("3f5a8c").linear); nightFogMat.SetFloat("_Intensity", 0.08f);
+            nightFogMat.SetColor("_Color", HexC(BiomeOr(kit.biome?.mist, "3f5a8c")).linear); nightFogMat.SetFloat("_Intensity", 0.08f);
             return nightFogMat;
         }
 
@@ -107,7 +128,7 @@ namespace Nucleo.World
             if (mothMat == null)
             {
                 mothMat = new Material(kit.mote);
-                mothMat.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("c9d8ff").linear); mothMat.SetFloat("_Intensity", 0.9f);
+                mothMat.SetColor("_Color", HexC(BiomeOr(kit.biome?.moth, "c9d8ff")).linear); mothMat.SetFloat("_Intensity", 0.9f);
                 mothMat.SetFloat("_MoteSize", 0.06f); mothMat.SetFloat("_Drift", 0.32f);
             }
             var m = MoteMesh(LampMoths, 140 + k, 0f, 1f);
@@ -141,9 +162,10 @@ namespace Nucleo.World
                 moonMat = new Material(kit.opening); moonMat.SetFloat("_Mote", 6f);
                 moonMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
                 moonMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                moonMat.SetColor("_HaloInner", Nucleo.Rendering.NucleoPalette.Hex("3f5a8c")); // colour properties are converted to linear by Unity
-                moonMat.SetColor("_HaloOuter", Nucleo.Rendering.NucleoPalette.Hex("2e4270"));
             }
+            var halo = kit.biome != null && kit.biome.moonHalo.Length >= 2 ? kit.biome.moonHalo : new[] { "3f5a8c", "2e4270" };
+            moonMat.SetColor("_HaloInner", HexC(halo[0])); // colour properties are converted to linear by Unity
+            moonMat.SetColor("_HaloOuter", HexC(halo[1]));
             moonMat.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex(kit.biome != null ? kit.biome.opening : "c9d8ff").linear);
             moonMat.SetFloat("_Intensity", 1f);
             return moonMat;
@@ -160,7 +182,7 @@ namespace Nucleo.World
                 // thin wisps leaning downwind (design/arte/pueblo.md, section 6): half the old puff size
                 smokeMat.SetFloat("_Mote", 5f); smokeMat.SetFloat("_MoteSize", 0.45f); smokeMat.SetFloat("_Drift", 2.6f);
             }
-            smokeMat.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("6a84b8").linear); smokeMat.SetFloat("_Intensity", 0.16f);
+            smokeMat.SetColor("_Color", HexC(BiomeOr(kit.biome?.smoke, "6a84b8")).linear); smokeMat.SetFloat("_Intensity", 0.16f);
             var mouths = new List<Vector3>();
             for (int c = 0; c < transform.childCount; c++)
             {
@@ -280,7 +302,7 @@ namespace Nucleo.World
         // One mountain crest: a body from below the room up to a ridged noise line, and a snow cap over its peaks.
         void Ridge(BiomeRidge r, int salt)
         {
-            float x0 = BackX0 - 10f, x1 = Grid.W - BackX0 + 10f, step = 0.8f;
+            float x0 = BackX0 - 10f, x1 = Grid.W - BackX0 + 10f, step = r.crowns > 0f ? 0.25f : 0.8f;
             int cols = Mathf.CeilToInt((x1 - x0) / step) + 1;
             var body = new List<Vector3>(); var snow = new List<Vector3>();
             for (int i = 0; i < cols; i++)
@@ -290,6 +312,13 @@ namespace Nucleo.World
                 float n2 = 1f - Mathf.Abs(ProcMesh.Noise3(new Vector3(x * r.freq * 2.7f, salt * 1.7f, 43f), seed));
                 float ground = BackBase(Mathf.Clamp(x, BackX0, Grid.W - BackX0));
                 float top = ground + r.baseY + r.amp * Mathf.Pow(0.7f * n1 + 0.3f * n2, 1.6f);
+                if (r.crowns > 0f)
+                {
+                    // a wooded crest: round crowns of uneven size side by side (the forest of the valley)
+                    float cell = x / (r.crowns * 1.6f) + salt * 0.37f; int ci = Mathf.FloorToInt(cell);
+                    float u = (cell - ci) * 2f - 1f, size = 0.6f + 0.6f * R01(ci, salt, 83);
+                    top += r.crowns * size * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u));
+                }
                 body.Add(new Vector3(x, ground - 12f, r.z)); body.Add(new Vector3(x, top, r.z));
                 float line = ground + r.snowLine;
                 float cap = top > line ? Mathf.Max(line, top - (top - line) * (0.55f + 0.3f * n2) - 0.15f) : top;

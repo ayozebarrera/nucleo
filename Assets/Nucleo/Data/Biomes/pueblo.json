@@ -1,57 +1,70 @@
 {
  "id": "pueblo",
  "name": "El Pueblo",
- "fog": "2c3a5e",
- "opening": "c9d8ff",
+ "fog": "5f9f94",
+ "opening": "e8f4e8",
  "openingIntensity": 0.34,
- "water": "a6c8ee",
- "leaf": "4a6a58",
+ "water": "a6eedf",
+ "leaf": "3e8c3a",
  "rock": [
-  "15151f",
-  "262633",
-  "3b3d4f",
-  "5a5d70"
+  "0b1a12",
+  "1b2a24",
+  "2f4438",
+  "4f6b52"
  ],
  "rockFront": [
-  "15151f",
-  "262633",
-  "3b3d4f",
-  "5a5d70"
+  "0b1a12",
+  "1b2a24",
+  "2f4438",
+  "4f6b52"
  ],
  "rockBack": [
-  "121320",
-  "1c1e2e",
-  "2a2d42",
-  "3f435c"
+  "0a1f22",
+  "0f2b2e",
+  "17434a",
+  "1f5f63"
  ],
- "rockMoss": 0.04,
+ "rockMoss": 0.32,
  "grass": [
-  "0e1a1c",
-  "15302c",
-  "1f4038",
-  "2a4a48",
-  "3a5f5a"
+  "1b2a24",
+  "1d4a2c",
+  "2b6b35",
+  "3e8c3a",
+  "5ea83f"
  ],
- "grassDensity": 0.2,
- "sun": "9fb4e8",
- "sunIntensity": 0.8,
+ "grassDensity": 0.55,
+ "sun": "f2c48a",
+ "sunIntensity": 1.0,
  "sky": [
-  "0b1024",
-  "111a33",
-  "1a2747",
-  "24365c"
+  "1f4f63",
+  "2f6f7a",
+  "8fb8a2",
+  "f2c48a"
  ],
- "stars": 150,
+ "stars": 40,
+ "skySteps": [
+  7.5,
+  11.5,
+  15.5,
+  0.8
+ ],
+ "moonHalo": [
+  "3c7a6c",
+  "2f6f7a"
+ ],
+ "mist": "5fb3a3",
+ "smoke": "8fb8a2",
+ "moth": "f2d27a",
  "music": "prologue_theme",
  "ambience": "night_village",
  "materials": [
   {
    "name": "farHouse",
    "colors": [
-    "0e1428",
-    "131c36",
-    "1a2747",
-    "22325a"
+    "1f3f44",
+    "2a4a44",
+    "3c625c",
+    "4f7a6c"
    ],
    "mask": "",
    "emission": "",
@@ -64,10 +77,10 @@
   {
    "name": "farHouse.town_glass",
    "colors": [
-    "0e1428",
-    "131c36",
-    "1a2747",
-    "22325a"
+    "1f3f44",
+    "2a4a44",
+    "3c625c",
+    "4f7a6c"
    ],
    "mask": "",
    "emission": "",
@@ -96,10 +109,10 @@
   {
    "name": "farHouse.town_sill",
    "colors": [
-    "0e1428",
-    "131c36",
-    "1a2747",
-    "22325a"
+    "1f3f44",
+    "2a4a44",
+    "3c625c",
+    "4f7a6c"
    ],
    "mask": "",
    "emission": "",
@@ -128,26 +141,26 @@
   {
    "name": "house",
    "colors": [
-    "1a1b27",
-    "2a2c3b",
-    "3d4052",
-    "565a6e"
+    "26232c",
+    "3f3b45",
+    "5f5a5c",
+    "837b75"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0.0,
+   "moss": 0.3,
    "noOutline": false,
    "rim": 0
   },
   {
    "name": "prop",
    "colors": [
-    "1a1218",
-    "2b1d22",
-    "3f2b2c",
-    "5a3d36"
+    "1b120e",
+    "3a2921",
+    "5a3d2b",
+    "7f5738"
    ],
    "mask": "",
    "emission": "",
@@ -160,10 +173,10 @@
   {
    "name": "backFloor",
    "colors": [
-    "10121c",
-    "181b29",
-    "22263a",
-    "30354d"
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "3e7a55"
    ],
    "mask": "",
    "emission": "",
@@ -176,10 +189,10 @@
   {
    "name": "backWall",
    "colors": [
-    "10121c",
-    "181b29",
-    "22263a",
-    "2e3349"
+    "17434a",
+    "1f5f50",
+    "2a6a58",
+    "3c7a6c"
    ],
    "mask": "",
    "emission": "",
@@ -192,10 +205,10 @@
   {
    "name": "soil",
    "colors": [
-    "15151f",
-    "22222e",
-    "303142",
-    "45475a"
+    "1b120e",
+    "3a2921",
+    "5a3d2b",
+    "7f5738"
    ],
    "mask": "",
    "emission": "",
@@ -208,26 +221,26 @@
   {
    "name": "stone",
    "colors": [
-    "1a1b27",
-    "2a2c3b",
-    "3d4052",
-    "565a6e"
+    "26232c",
+    "3f3b45",
+    "5f5a5c",
+    "837b75"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0,
+   "moss": 0.4,
    "noOutline": false,
    "rim": 0
   },
   {
    "name": "root",
    "colors": [
-    "1a1218",
-    "2b1d22",
-    "3f2b2c",
-    "5a3d36"
+    "1b120e",
+    "2b1d16",
+    "3a2921",
+    "5a3d2b"
    ],
    "mask": "",
    "emission": "",
@@ -240,10 +253,10 @@
   {
    "name": "hangGrass",
    "colors": [
-    "0e1a1c",
-    "15302c",
-    "1f4038",
-    "2b5545"
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "3e8c3a"
    ],
    "mask": "grass",
    "emission": "",
@@ -256,10 +269,10 @@
   {
    "name": "fern",
    "colors": [
-    "0e1a1c",
-    "15302c",
-    "1f4038",
-    "2f5a48"
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "5ea83f"
    ],
    "mask": "leaf",
    "emission": "",
@@ -272,10 +285,10 @@
   {
    "name": "bush",
    "colors": [
-    "0e1a1c",
-    "15302c",
-    "1f4038",
-    "2b5545"
+    "0f2b2e",
+    "17434a",
+    "2b6b35",
+    "3e8c3a"
    ],
    "mask": "bush",
    "emission": "",
@@ -288,10 +301,10 @@
   {
    "name": "flowers",
    "colors": [
-    "2b1d22",
-    "7a3a2e",
-    "a65a2e",
-    "d97a3e"
+    "5a3d2b",
+    "e86f7c",
+    "f2a65a",
+    "f2d27a"
    ],
    "mask": "flower",
    "emission": "",
@@ -320,10 +333,10 @@
   {
    "name": "nearDark",
    "colors": [
-    "05060b",
-    "0a0c14",
-    "0f121c",
-    "171b29"
+    "050c0b",
+    "0a1612",
+    "0f1f19",
+    "17302c"
    ],
    "mask": "leaf",
    "emission": "",
@@ -336,10 +349,10 @@
   {
    "name": "nearStone",
    "colors": [
-    "05060b",
-    "0a0c14",
-    "0f121c",
-    "171b29"
+    "050c0b",
+    "0a1612",
+    "0f1f19",
+    "17302c"
    ],
    "mask": "",
    "emission": "",
@@ -352,10 +365,10 @@
   {
    "name": "nearCap",
    "colors": [
-    "0a0c14",
-    "121626",
-    "1c2236",
-    "2a3149"
+    "0a1612",
+    "17302c",
+    "2f5145",
+    "5e7f6a"
    ],
    "mask": "",
    "emission": "",
@@ -368,10 +381,10 @@
   {
    "name": "treeSil",
    "colors": [
-    "0e1428",
-    "131c36",
-    "1a2747",
-    "22325a"
+    "0e3033",
+    "10363a",
+    "133c3f",
+    "174446"
    ],
    "mask": "",
    "emission": "",
@@ -384,10 +397,10 @@
   {
    "name": "farLeaves",
    "colors": [
-    "131c36",
-    "1a2747",
-    "22325a",
-    "2e4270"
+    "17434a",
+    "1f5f50",
+    "2a6a58",
+    "3c7a6c"
    ],
    "mask": "",
    "emission": "",
@@ -400,10 +413,10 @@
   {
    "name": "midBark",
    "colors": [
-    "120e16",
-    "1f171e",
-    "2e2128",
-    "3f2e30"
+    "1b120e",
+    "2b1d16",
+    "3a2921",
+    "5a3d2b"
    ],
    "mask": "",
    "emission": "",
@@ -416,10 +429,10 @@
   {
    "name": "midLeaves",
    "colors": [
-    "0e1a1c",
-    "15302c",
-    "1f4038",
-    "2b5545"
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "3e7a55"
    ],
    "mask": "",
    "emission": "",
@@ -432,10 +445,10 @@
   {
    "name": "stalactite",
    "colors": [
-    "15151f",
-    "22222e",
-    "303142",
-    "45475a"
+    "0b1a12",
+    "1b2a24",
+    "2f4438",
+    "4f6b52"
    ],
    "mask": "",
    "emission": "",
@@ -448,10 +461,10 @@
   {
    "name": "house.town_wood",
    "colors": [
-    "1a1218",
-    "2e1a2a",
-    "452f36",
-    "6a4a48"
+    "1b120e",
+    "3a2921",
+    "5a3d2b",
+    "7f5738"
    ],
    "mask": "",
    "emission": "",
@@ -464,10 +477,10 @@
   {
    "name": "house.town_woodLight",
    "colors": [
-    "2b1d22",
-    "3f2b2c",
-    "5a3d36",
-    "7a5545"
+    "3a2921",
+    "5a3d2b",
+    "7f5738",
+    "a6784b"
    ],
    "mask": "",
    "emission": "",
@@ -480,58 +493,58 @@
   {
    "name": "house.town_plaster",
    "colors": [
-    "1d2233",
-    "2c3348",
-    "3f4862",
-    "58637e"
+    "3f3b45",
+    "5f5a5c",
+    "8a8070",
+    "a99f8f"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0,
+   "moss": 0.0,
    "noOutline": false,
    "rim": 0
   },
   {
    "name": "house.town_stone",
    "colors": [
-    "1a1b27",
-    "2a2c3b",
-    "3d4052",
-    "565a6e"
+    "26232c",
+    "3f3b45",
+    "5f5a5c",
+    "837b75"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0,
+   "moss": 0.35,
    "noOutline": false,
    "rim": 0
   },
   {
    "name": "house.town_roof",
    "colors": [
-    "1c1220",
     "2e1a2a",
-    "452436",
-    "5e3040"
+    "4a2430",
+    "6a2e36",
+    "8a3a3e"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0,
+   "moss": 0.3,
    "noOutline": false,
    "rim": 0
   },
   {
    "name": "house.town_dark",
    "colors": [
-    "0b0b12",
-    "121220",
-    "1a1a2a",
-    "26263a"
+    "0b1a12",
+    "1b120e",
+    "2a1d17",
+    "3a2921"
    ],
    "mask": "",
    "emission": "",
@@ -544,10 +557,10 @@
   {
    "name": "house.town_green",
    "colors": [
-    "0f1f22",
-    "17302f",
-    "1f4240",
-    "2b5752"
+    "1d4a2c",
+    "2b6b35",
+    "3e8c3a",
+    "5ea83f"
    ],
    "mask": "",
    "emission": "",
@@ -576,10 +589,10 @@
   {
    "name": "house.town_glass",
    "colors": [
-    "0b0b12",
-    "111a33",
-    "1a2747",
-    "24365c"
+    "0f2b2e",
+    "17434a",
+    "1f5f63",
+    "2f7f7a"
    ],
    "mask": "",
    "emission": "",
@@ -624,10 +637,10 @@
   {
    "name": "prop.town_wood",
    "colors": [
-    "1a1218",
-    "2b1d22",
-    "3f2b2c",
-    "5a3d36"
+    "1b120e",
+    "3a2921",
+    "5a3d2b",
+    "7f5738"
    ],
    "mask": "",
    "emission": "",
@@ -640,10 +653,10 @@
   {
    "name": "prop.town_woodLight",
    "colors": [
-    "2b1d22",
-    "3f2b2c",
-    "5a3d36",
-    "7a5545"
+    "3a2921",
+    "5a3d2b",
+    "7f5738",
+    "a6784b"
    ],
    "mask": "",
    "emission": "",
@@ -656,10 +669,10 @@
   {
    "name": "prop.town_plaster",
    "colors": [
-    "1d2233",
-    "2c3348",
-    "3f4862",
-    "58637e"
+    "3f3b45",
+    "5f5a5c",
+    "8a8070",
+    "a99f8f"
    ],
    "mask": "",
    "emission": "",
@@ -672,26 +685,26 @@
   {
    "name": "prop.town_stone",
    "colors": [
-    "1a1b27",
-    "2a2c3b",
-    "3d4052",
-    "565a6e"
+    "26232c",
+    "3f3b45",
+    "5f5a5c",
+    "837b75"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0,
+   "moss": 0.3,
    "noOutline": false,
    "rim": 0
   },
   {
    "name": "prop.town_roof",
    "colors": [
-    "1c1220",
     "2e1a2a",
-    "452436",
-    "5e3040"
+    "4a2430",
+    "6a2e36",
+    "8a3a3e"
    ],
    "mask": "",
    "emission": "",
@@ -704,10 +717,10 @@
   {
    "name": "prop.town_dark",
    "colors": [
-    "0b0b12",
-    "121220",
-    "1a1a2a",
-    "26263a"
+    "0b1a12",
+    "1b120e",
+    "2a1d17",
+    "3a2921"
    ],
    "mask": "",
    "emission": "",
@@ -720,10 +733,10 @@
   {
    "name": "prop.town_green",
    "colors": [
-    "0f1f22",
-    "17302f",
-    "1f4240",
-    "2b5752"
+    "1d4a2c",
+    "2b6b35",
+    "3e8c3a",
+    "5ea83f"
    ],
    "mask": "",
    "emission": "",
@@ -912,14 +925,14 @@
   {
    "name": "labNight",
    "colors": [
-    "111a33",
-    "1a2747",
-    "24365c",
-    "2e4270"
+    "1f4f63",
+    "2f6f7a",
+    "3c7a6c",
+    "8fb8a2"
    ],
    "mask": "",
-   "emission": "1a2747",
-   "emissionK": 1.2,
+   "emission": "2f6f7a",
+   "emissionK": 0.8,
    "sway": 0,
    "moss": 0,
    "noOutline": true,
@@ -1104,10 +1117,10 @@
   {
    "name": "farHill",
    "colors": [
-    "131c36",
-    "1a2747",
-    "22325a",
-    "22325a"
+    "2f6f7a",
+    "3c7a6c",
+    "5b9b85",
+    "5b9b85"
    ],
    "mask": "",
    "emission": "",
@@ -1115,15 +1128,15 @@
    "sway": 0,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.6
+   "rim": 0.3
   },
   {
    "name": "farHillNear",
    "colors": [
-    "0e1428",
-    "131c36",
-    "1a2747",
-    "1a2747"
+    "1f4f63",
+    "2a4a44",
+    "3e7a55",
+    "3e7a55"
    ],
    "mask": "",
    "emission": "",
@@ -1131,15 +1144,15 @@
    "sway": 0,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.6
+   "rim": 0.3
   },
   {
    "name": "farSnow",
    "colors": [
-    "2e4270",
-    "3f5a8c",
-    "6a84b8",
-    "6a84b8"
+    "1f4f63",
+    "2a4a44",
+    "3e7a55",
+    "3e7a55"
    ],
    "mask": "",
    "emission": "",
@@ -1147,7 +1160,7 @@
    "sway": 0,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.4
+   "rim": 0.3
   }
  ],
  "slots": [
@@ -1191,7 +1204,7 @@
    "density": 0.0,
    "minH": 1,
    "maxH": 2,
-   "note": "no shafts at night",
+   "note": "no shafts at dusk",
    "yawJitter": -1
   },
   {
@@ -1532,7 +1545,7 @@
    "density": 0.6,
    "minH": 1,
    "maxH": 2,
-   "note": "cool night mist low over the street",
+   "note": "turquoise mist low over the street (the cave's)",
    "yawJitter": -1
   },
   {
@@ -1712,32 +1725,34 @@
   }
  ],
  "moss": [
-  "15302c",
-  "1f4038",
-  "2b5545"
+  "1d4a2c",
+  "2b6b35",
+  "3e8c3a"
  ],
  "backPalette": [
-  "0b1024",
-  "111a33",
-  "1a2747",
-  "24365c",
-  "2e4270",
-  "3f5a8c",
-  "6a84b8",
-  "9fb4e8",
-  "c9d8ff",
-  "15151f",
-  "1a1218",
+  "0a1f22",
+  "0f2b2e",
+  "17434a",
+  "1f4f63",
+  "2f6f7a",
+  "3c7a6c",
+  "5b9b85",
+  "8fb8a2",
+  "f2c48a",
+  "e8f4e8",
+  "1d4a2c",
+  "2b6b35",
+  "3e7a55",
+  "2a4a44",
   "2e1a2a",
-  "452436",
-  "3f2b2c",
-  "5a3d36",
-  "1f4240",
+  "4a2430",
+  "6a2e36",
+  "3f3b45",
+  "5f5a5c",
   "d97a3e",
   "f5b45c",
   "f2d27a",
   "fffbe3",
-  "2f7f7a",
   "5fb3a3"
  ],
  "landmarks": [
@@ -1781,21 +1796,23 @@
  "ridges": [
   {
    "material": "farHill",
-   "snow": "farSnow",
+   "snow": "",
    "z": 16.3,
-   "baseY": 5.0,
-   "amp": 8.0,
-   "freq": 0.045,
-   "snowLine": 10.0
+   "baseY": 4.0,
+   "amp": 4.5,
+   "freq": 0.035,
+   "snowLine": 99.0,
+   "crowns": 0.7
   },
   {
    "material": "farHillNear",
-   "snow": "farSnow",
+   "snow": "",
    "z": 15.5,
-   "baseY": 3.5,
-   "amp": 5.5,
-   "freq": 0.07,
-   "snowLine": 7.5
+   "baseY": 2.6,
+   "amp": 3.0,
+   "freq": 0.05,
+   "snowLine": 99.0,
+   "crowns": 0.9
   }
  ],
  "rises": [

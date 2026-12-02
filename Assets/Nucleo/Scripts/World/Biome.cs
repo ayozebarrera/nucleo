@@ -80,6 +80,8 @@ namespace Nucleo.World
         /// <summary>Depth, lowest crest height over the room's ground, peak amplitude, noise frequency along x, height
         /// over the ground above which the crest carries snow.</summary>
         public float z = 16f, baseY = 4f, amp = 6f, freq = 0.06f, snowLine = 8f;
+        /// <summary>Tree crowns along the crest (a wooded hill): crown radius in metres, 0 = a bare crest.</summary>
+        public float crowns;
     }
 
     /// <summary>A rise of a background band's ground in one room scene (the village climbing its slope toward the bell
@@ -119,8 +121,14 @@ namespace Nucleo.World
         public float grassDensity = 1f;
         /// <summary>Key light (sun or moon) colour and strength.</summary>
         public string sun = "fff1d6"; public float sunIntensity = 1.2f;
-        /// <summary>Night sky ramp for rooms open to the sky (RoomDef.sky), and how many stars.</summary>
+        /// <summary>Sky of rooms open to the sky (RoomDef.sky): four colours, top to horizon, and how many stars.</summary>
         public string[] sky = Array.Empty<string>(); public int stars;
+        /// <summary>Sky gradient (NucleoLight mode 8): room heights of the horizon|low, low|high and high|top band
+        /// edges, then how ragged the edges are (m). Empty = no gradient (the far wall in the sky ramp).</summary>
+        public float[] skySteps = Array.Empty<float>();
+        /// <summary>Moon halo colours (inner, outer step), the low mist, chimney smoke and moth colours of open-sky
+        /// rooms; empty keeps the night village's.</summary>
+        public string[] moonHalo = Array.Empty<string>(); public string mist = "", smoke = "", moth = "";
         /// <summary>Music and ambience clip names ("" = the cave's).</summary>
         public string music = "", ambience = "";
         /// <summary>A world state (a key) that lights every room of the biome, as if it had the light flag: shafts and
