@@ -7,6 +7,7 @@
 #   bloqueo-sin-anclar     a c/D/F/k/w/M group touching neither floor+ceiling nor both walls (a floating square)
 #   daño-forzado           with a plan's key set, a door/special reachable only by touching thorns X
 #   repisa-en-liana        a thin rock ledge with vines above and below (a platform in the middle of the vines)
+#   solape en el mapa     two rooms overlap once laid out from their doors (tools/design/mapa_layout.py; printed, never fails)
 #   corrupción-sin-propósito  crust whose purifying opens nothing / thorns no path passes (printed, never fails)
 # A room keeps a finding on purpose with save(..., accept={"check": "reason"}): printed as "aceptado", not counted.
 #
@@ -30,4 +31,8 @@ for zone in grieta bosque pueblo; do
   fi
   grep -E "^  (aceptado|observación)" "$out" || true
 done
+# Map layout from the real door geometry (MapLayout / mapa_layout.py): overlapping rooms and doors a loop puts elsewhere
+# are printed as observations to fix in salas_*.py; they do not fail the gate yet (the current rooms have several).
+echo "== mapa (geometría real)"
+python3 -I tools/design/mapa_layout.py Assets/Nucleo/Data/Zones/grieta.json Assets/Nucleo/Data/Zones/bosque.json Assets/Nucleo/Data/Zones/pueblo.json | sed 's/^  /  observación /'
 exit $fail

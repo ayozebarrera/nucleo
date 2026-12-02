@@ -49,5 +49,6 @@ m04-G6-panel-lianas|G6|PURIFICAR|6.5|-nucleoPilot raiz
 m05-G11-jefe-en-combate|G11|PURIFICAR,LIANAS|12.5,16.0|-nucleoPilot jefe-ataques -nucleoInvulnerable
 m06-B10-jefa-en-combate|B10|PURIFICAR,LIANAS,CARGA|6.0,10.0|-nucleoPilot jefa -nucleoInvulnerable
 m07-mapa-grieta|G7|PURIFICAR,LIANAS|1.5|-nucleoMap 0 -nucleoVisited G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12
+m07b-mapa-grieta-purificada|G7|PURIFICAR,LIANAS|2.5|-nucleoMap 0 -nucleoVisited G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12 -nucleoPurified G1,G3,G4
 m08-menu-pausa|G2|PURIFICAR|1.5|-nucleoPause
 m09-titulo|G1||1.5|-nucleoTitle

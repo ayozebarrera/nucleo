@@ -188,6 +188,53 @@ flowchart TB
   N2 --- N3
 ```
 
+## El mapa cuenta lo purificado
+
+Pilar 1, "cada avance se ve" (`design/referencias/hollow-knight-silksong.md` § 1.3, fila *Adaptación: el mapa*).
+Código: `Assets/Nucleo/Scripts/Gameplay/MapRooms.cs` (reglas puras, tests en `Assets/Tests/EditMode/MapRoomsTests.cs`);
+dibujo en `World/MapScreen.cs`; colores y efecto en `Assets/Nucleo/Data/mapa-color.json`.
+
+**Qué es corrupción en una sala** (cada cosa tiene su bandera de mundo, la misma que pone la entidad al curarse):
+costras `c`, corrupción profunda `D`, costra de piedra lanzada `n`, el nodo de raíz o corazón `N` (también cuenta curado
+si se tienen sus llaves, como en partidas viejas), nudos que alimentan el corazón `a`, fuentes de tapón `f`
+(`TAPON:<sala>`) y el jefe de una sala `boss` (`<sala>:boss`). **No** son corrupción: agua turbia `w`, raíces dormidas `r`,
+muros agrietados o reforzados (son cerrojos, no algo que curar).
+
+**Lo grande de la zona**: La Grieta se cura al vencer al guardián (`G11:boss`); el Bosque Hundido, al curar el corazón
+(llave `CORAZON`). El Pueblo no tiene cura (no hay corrupción ahí).
+
+**Estado de cada sala**
+
+| Estado | Cuándo | Cómo se dibuja |
+|---|---|---|
+| Sin ver | ni visitada ni detrás de una puerta visitada | no se dibuja |
+| Vista | detrás de una puerta de una sala visitada | contorno tenue |
+| Visitada | visitada, sin nada pendiente, zona sin curar | piedra apagada (`muted`) |
+| Corrupta | visitada y con algo pendiente | piedra apagada + marca magenta en la esquina (`corrupt`) |
+| Purificada | visitada y toda su corrupción curada, **o** visitada sin corrupción en una zona curada | color de la zona (Grieta verde, Bosque turquesa) |
+
+Lo pendiente manda: en una zona curada, una sala con una costra sin curar sigue corrupta.
+
+**Efecto de coloreado.** Una sala que pasa a purificada desde la última vez que se vio colorea una vez de gris a su color
+al abrir el mapa (`fadeDelay` y `fadeSeconds` del JSON). Si se cierra el mapa a medias, la próxima vez empieza de nuevo.
+Al cargar partida, lo ya purificado sale coloreado sin efecto. No hay ajuste de "reducir movimiento" en el juego todavía:
+cuando exista, el efecto debe saltarse con `fadeSeconds` 0.
+
+**Dónde va cada sala** (`Gameplay/MapLayout.cs`, espejo en `tools/design/mapa_layout.py`). Las posiciones salen de la
+geometría real, como en Hollow Knight: se recorre la zona desde su primera sala y cada vecina se coloca justo después
+del borde de la puerta que lleva a ella (un tile de hueco), con su puerta a la misma altura (o columna). De las puertas
+pendientes (en orden de anchura) gana la primera que deja la sala en sitio libre: así un atajo cuyo bucle no cierra
+(G2↔G8, la trampilla) cede ante la ruta que encaja. Sin líneas entre salas: cada puerta es una pestaña de un tile sobre
+el hueco. Sin nombres encima de las salas: solo el de la sala actual, en turquesa, a la derecha de la barra de leyenda.
+La zona llena el marco (tile en píxeles enteros de pantalla, máximo 4 px de juego). Las salidas a otra zona (G7→B12,
+G12→B1) no se dibujan; una sala a la que no llega ninguna puerta usa `mapX`/`mapY`.
+Si dos salas se pisan, se ven pisadas: `tools/design/check_rooms.sh` imprime `solape en el mapa: B6 y B10` y
+`puerta desalineada: G2.4 -> G8.2` (un bucle que no cierra) como observación, para decidir en `salas_*.py`; aún no
+hacen fallar el lint.
+
+**Capturas.** `-nucleoPurified G1,G3` pone las banderas que curan toda la corrupción de esas salas (`G11` cura además
+La Grieta entera); lo forzado colorea con el efecto la primera vez que se abre el mapa.
+
 ## El guardián de la grieta (G11)
 
 Código: `Assets/Nucleo/Scripts/World/Guardian.cs`. Números: `Assets/Nucleo/Data/guardian-grieta.json` (esquema y

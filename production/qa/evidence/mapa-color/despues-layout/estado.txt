@@ -1,0 +1,4 @@
+Galería 2026-12-02 23:25 (worktree 05aa5ef)
+App: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/mapa-color/Builds/macOS-test/Nucleo.app
+Manifiesto: /private/tmp/claude-501/-Users-abarrera-Developer-projects-personal-nucleo/7a71f033-01bb-4af8-80cb-4b7c3c9e65c9/scratchpad/ml.txt
+Lanzamientos: 2; capturas correctas: 2; fallidas: 0; tiempo: 7 s
