@@ -10,7 +10,14 @@
     "regenHurtDelay": 3.0,
     "regenStillDelay": 1.0,
     "auraInterval": 2.0,
-    "landingShockDamage": 0.5
+    "landingShockDamage": 0.5,
+    "comboWindow": 0.4,
+    "comboFinisherDamage": 2.0,
+    "comboKnockback": 4,
+    "comboHitstop": 0.09,
+    "comboShake": 0.2,
+    "comboSparkScale": 2,
+    "comboSound": "land_heavy"
   },
   "vetas": [
     {
