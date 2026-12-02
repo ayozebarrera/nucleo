@@ -50,7 +50,9 @@ namespace Nucleo.Audio
         readonly HashSet<string> warned = new(StringComparer.Ordinal);
 
         AudioSource[] pool;
-        int poolNext;
+        string[] poolGroup;
+        float[] poolStarted;
+        readonly List<AudioMix.Voice> poolState = new();
         readonly List<Pending> pending = new();
         AudioMix mix = new();
         float duckLevel = 1f, duckUntil = -1f;
@@ -295,6 +297,8 @@ namespace Nucleo.Audio
         {
             if (pool != null) return;
             pool = new AudioSource[PoolSize];
+            poolGroup = new string[PoolSize];
+            poolStarted = new float[PoolSize];
             for (int i = 0; i < PoolSize; i++) pool[i] = NewSource("OneShot " + i, false);
             music = new Deck(NewSource("Music A", true), NewSource("Music B", true));
             ambience = new Deck(NewSource("Ambience A", true), NewSource("Ambience B", true));
@@ -321,15 +325,18 @@ namespace Nucleo.Audio
         {
             EnsureSources();
             if (logPlays) Debug.Log($"[NucleoAudio] play {clip.name} ({group}) vol={volume:F2} t={Time.time:F2}");
-            // Prefer a free source; otherwise steal the next one round-robin.
-            AudioSource s = null;
+            // AudioMix.ChooseSlot (mezcla.md 5.3): the clip's own oldest instance once it has its limit sounding, else a
+            // free voice, else the oldest voice that is not protected (hurt, death, boss_defeat).
+            poolState.Clear();
             for (int i = 0; i < PoolSize; i++)
-            {
-                var c = pool[(poolNext + i) % PoolSize];
-                if (!c.isPlaying) { s = c; poolNext = (poolNext + i + 1) % PoolSize; break; }
-            }
-            if (s == null) { s = pool[poolNext]; poolNext = (poolNext + 1) % PoolSize; }
+                poolState.Add(new AudioMix.Voice { playing = pool[i].isPlaying, group = poolGroup[i], started = poolStarted[i] });
+            int slot = mix.ChooseSlot(poolState, group, out bool limited);
+            if (limited && logPlays) Debug.Log($"[NucleoAudio] limit {group} (max {mix.LimitFor(group)}): reusing its oldest instance");
+            var s = pool[slot];
+            poolGroup[slot] = group;
+            poolStarted[slot] = Time.unscaledTime;
             s.Stop();
+
             s.transform.position = at;
             s.spatialBlend = blend;
             s.clip = clip;

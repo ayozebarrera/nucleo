@@ -39,6 +39,43 @@ namespace Nucleo.Tests
             Assert.That(level, Is.EqualTo(1f).Within(1e-4f));
         }
 
+        static AudioMix.Voice V(bool playing, string group, float started) => new() { playing = playing, group = group, started = started };
+
+        [Test]
+        public void ChooseSlot_AtTheLimit_ReusesTheClipsOldestInstance()
+        {
+            var m = AudioMix.FromJson("{\"limits\":[{\"clip\":\"boss_slam\",\"max\":2}]}");
+            var pool = new[] { V(true, "boss_slam", 2f), V(false, null, 0f), V(true, "boss_slam", 1f), V(true, "hurt", 0.5f) };
+            int slot = m.ChooseSlot(pool, "boss_slam", out bool limited);
+            Assert.That(limited, Is.True);
+            Assert.That(slot, Is.EqualTo(2), "the older boss_slam, not the free voice");
+        }
+
+        [Test]
+        public void ChooseSlot_UnderTheLimit_TakesAFreeVoice()
+        {
+            var m = AudioMix.FromJson("{\"limits\":[{\"clip\":\"boss_slam\",\"max\":2}]}");
+            var pool = new[] { V(true, "boss_slam", 2f), V(false, null, 0f) };
+            Assert.That(m.ChooseSlot(pool, "boss_slam", out bool limited), Is.EqualTo(1));
+            Assert.That(limited, Is.False);
+        }
+
+        [Test]
+        public void ChooseSlot_PoolFull_NeverStealsAProtectedClip()
+        {
+            var m = AudioMix.FromJson("{\"protectedClips\":[\"hurt\"]}");
+            var pool = new[] { V(true, "hurt", 0f), V(true, "jump", 3f), V(true, "land", 1f) };
+            Assert.That(m.ChooseSlot(pool, "ram", out _), Is.EqualTo(2), "oldest unprotected voice");
+        }
+
+        [Test]
+        public void LimitFor_UsesTheDefaultForUnlistedClips()
+        {
+            var m = AudioMix.FromJson("{\"defaultMaxInstances\":4,\"limits\":[{\"clip\":\"rest\",\"max\":1}]}");
+            Assert.That(m.LimitFor("rest"), Is.EqualTo(1));
+            Assert.That(m.LimitFor("jump"), Is.EqualTo(4));
+        }
+
         [Test]
         public void CorruptionVolume_FollowsDistance_AndIsSilentWithoutCorruption()
         {
