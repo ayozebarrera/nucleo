@@ -4,8 +4,9 @@
 > Parte de: `design/concepto.md` (decisiones del 2026-12-02, sobre todo "plan v2" y "visión"), `design/mapa/vision.html`,
 > `design/mapa/plan-v2.md`, `design/progresion-y-mapa.md`, `design/zonas/bosque-hundido.md`, `design/arte/nivel-de-estilo.md`,
 > `tools/design/salas_grieta.py`, `tools/design/salas_bosque.py` y los informes `design/mapa/*-validacion.txt`.
-> Detalle por zona: `design/zonas/la-grieta.md` (G1–G12) y `design/zonas/bosque-hundido-m3.md` (B1–B12, rediseño M3).
-> Lagos, Ruinas y Núcleo están aquí a nivel de **intención** (qué cerrojos y llaves tienen), no de sala construida.
+> Detalle por zona: `design/zonas/la-grieta.md` (G1–G12), `design/zonas/bosque-hundido-m3.md` (B1–B12, rediseño M3) y
+> `design/zonas/lagos-turquesa.md` (L1–L10 y G10, hito M4; propuesta con LD1–LD11).
+> Ruinas y Núcleo están aquí a nivel de **intención** (qué cerrojos y llaves tienen), no de sala construida.
 
 ## Decisiones pendientes (con la opción recomendada)
 
@@ -59,7 +60,7 @@ Reglas del puzzle (de `plan-v2.md` y del nivel de estilo):
 | CORAZÓN | estado de zona | B6, al curar el Corazón del bosque | Bosque | raíces dormidas del bosque (B4, B5) |
 | MEMORIA_2 | recuerdo | B8 Santuario del bosque (tras puerta de glifos) | Bosque | sello final (2/4) |
 | SETAS | poder | B10, la Guardiana del bosque (cierva) | Bosque | toda seta gris de todas las zonas rebota |
-| AGUA | poder | L4 Manantial (mitad de los Lagos) | Lagos | agua turbia: bucear y corrientes |
+| AGUA | poder | L4 Manantial (mitad de los Lagos) | Lagos | agua honda (entrar, bucear, corrientes, setas sumergidas); la estera del agua turbia se purifica con ella, desde arriba o desde abajo |
 | MEMORIA_3 | recuerdo | L6 Santuario del lago | Lagos | sello final (3/4) |
 | EMBESTIDA | poder | L8, la Serpiente de cristal | Lagos | paredes y raíces reforzadas, compuertas de las Ruinas |
 | CARGA | poder | R4 Templo (mitad de las Ruinas; R3 si D7 = 7 salas) | Ruinas | raíces profundas (rojo oscuro) |
@@ -73,17 +74,19 @@ D7 = 7 salas), Sombra del núcleo (N2). Cada uno cierra su sala hasta vencerlo y
 
 | Cerrojo | Cómo se ve antes | Llave | Grieta | Bosque | Lagos | Ruinas / Núcleo |
 |---|---|---|---|---|---|---|
-| **Costra** (`c`) | raíces magenta finas que laten | PURIFICAR | G1, G3, G4 | B4 (→B5), B5 | sí (repaso) | sí (repaso) |
+| **Costra** (`c`) | raíces magenta finas que laten | PURIFICAR | G1, G3, G4 | B4 (→B5), B5 | L2 (la presa de la cascada) | sí (repaso) |
+| **Nodo del manantial** (`N`) | maraña magenta en la boca de la fuente | PURIFICAR | — | — | L4 (da AGUA) | — |
 | **Nodo grande** (`N`) | maraña magenta con un corazón | PURIFICAR | G6 Raíz madre | B6 Corazón (+3 alimentadoras) | — | — |
 | **Pared agrietada** (`k`) | grietas en la roca, piedras sueltas | golpe | G4, G11 (salida) | B2, B5, B6 | — | — |
 | **Losa** (`M`) | losa de suelo agrietada; desde abajo, techo liso | golpe purificador **desde arriba** | G8 → G2 | — | — | — |
-| **Tapón de raíz** (nuevo, D5) | nudo de raíces que tiemblan y no ceden; la fuente no se ve | PURIFICAR **en la fuente, al otro lado** | G7 (fuente en B12) | — | L9 → B9 (fuente en B9) | — |
-| **Liana seca** (`v`) | lianas grises y quebradizas | LIANAS | G3, G6, G7, G2, G11, G12 | todas | — | — |
+| **Tapón de raíz** (nuevo, D5) | nudo de raíces que tiemblan y no ceden; la fuente no se ve | PURIFICAR **en la fuente, al otro lado** | G7 (fuente en B12) | — | — (L9 ↔ B9 se resolvió con la estera turbia, `lagos-turquesa.md` L9) | — |
+| **Liana seca** (`v`) | lianas grises y quebradizas | LIANAS | G3, G6, G7, G2, G11, G12 | todas | L2, L10 | — |
 | **Puerta de glifos** (`L`) | piedra lisa con glifos apagados | LEER | G7 → G11 | B1 → B12, B3 → B8 | L3 → L10 | R2 → R3 |
 | **Raíz dormida** (nuevo, D2) | raíz gruesa gris-parda, caída, sin magenta, vetas ámbar apagadas | CORAZÓN | — | B4 (suelo), B9 (repisas) | — | — |
-| **Seta gris** (`m`) | seta mustia, caída, venitas magenta | SETAS | G4 | B1, B2, B6, B7, B10, B11 | L1–L4, L7 | — |
-| **Agua turbia** (`w`) | agua quieta, opaca, con reflejo magenta | AGUA | G2 → G10 | B9 → L9 | toda la zona | — |
-| **Pared / raíz reforzada** (`F`) | sillares labrados de suelo a techo | EMBESTIDA | G12 | B3 | L8 → R1 | R1, R2, R3, R6 |
+| **Seta gris** (`m`) | seta mustia, caída, venitas magenta | SETAS | G4 | B1, B2, B6, B7, B10, B11 | L1–L4 (11 rebotes obligatorios antes del Agua); sumergidas (+AGUA): L7, L8, L10 | — |
+| **Agua turbia** (`w`) | agua quieta, opaca, tapada por una estera de raíces magenta (se pisa) | AGUA (purificar la estera, desde arriba o desde abajo) | G2 → G10 | B9 ↔ L9 | L4 (la cuenca: primer uso) | — |
+| **Agua honda** (`~`, nuevo, M4) | agua clara turquesa: se ve el fondo y lo que hay en él | AGUA (sin ella, el agua devuelve a la orilla sin daño) | G10 | — | L1 (cala), L3, L5–L10 | — |
+| **Pared / raíz reforzada** (`F`) | sillares labrados de suelo a techo (en los Lagos, cristal grueso) | EMBESTIDA | G12 | B3 | L8 → R1; L8 → L5 (cristal, atajo) | R1, R2, R3, R6 |
 | **Raíces profundas** (`D`) | raíces gruesas rojo oscuro, viejas, que resisten | CARGA | G1 (techo) | B5 (techo) | — | R4–R8 |
 | **Nodo alto** (`n`) | nodo fuera de alcance, en un techo o un hueco | LANZAR | — | B6 (techo) | — | R7 Torre (se ve desde R2), R8 pozo del núcleo, N1 |
 | **Jefe** | sala que se cierra | vencerlo | G11 | B10 | L8 | R9 / N2 |
@@ -136,7 +139,7 @@ jugador llega al sello sin ella, el hueco apagado le dice cuál falta (el sello 
 | 4 | + CORAZÓN | B9, B10 | poza turbia de B9, raíz reforzada de B3, raíces profundas de B5 |
 | 5 | + SETAS | B11, B7, G4 (fragmento), L1–L4 | agua de todos los lagos, nodo alto de B6 |
 | 6 | + AGUA | L5–L10, G10, B9 ↔ L9 | compuerta reforzada de L8, pared reforzada de G12 |
-| 7 | + EMBESTIDA | R1–R3, G12 (nicho), B3 (nicho) | raíces profundas de las Ruinas, de G1 y de B5 |
+| 7 | + EMBESTIDA | R1–R3, G12 (nicho), B3 (nicho), atajo L8 ↔ L5 | raíces profundas de las Ruinas, de G1 y de B5 |
 | 8 | + CARGA | R4–R8, G1 (escondite), B5 (nicho) | nodo alto de B6, de la Torre y del pozo del núcleo |
 | 9 | + LANZAR + 4 recuerdos | R9 → N1–N3, B6 (nicho), Torre | — |
 
@@ -161,6 +164,8 @@ jugador llega al sello sin ella, el hueco apagado le dice cuál falta (el sello 
 | Bosque | Nodo alto | B6 techo | SETAS + LANZAR | final | nicho del nodo: fragmento 7 |
 | Lagos | Compuerta reforzada | L8 (fondo de la arena) | EMBESTIDA | al vencer a la Serpiente | las Ruinas |
 | Lagos | Puerta de glifos bajo el agua | L3 | LEER + AGUA | tras el Manantial | L10 Cueva de ecos: fragmento 6 |
+| Lagos | Agua honda con puertas sumergidas a la vista | L1, L3 | AGUA | L4 Manantial | L5–L10, boca de G10 |
+| Lagos | Pared de cristal con la silueta de la serpiente | L5 | EMBESTIDA | al vencer a la Serpiente | atajo L5 ↔ L8 |
 | Ruinas | Raíces profundas en calles y templo | R1–R3 | CARGA | mitad de zona | R5–R8 |
 | Ruinas | Nodo de la Torre | R2 | LANZAR | tras el Centinela | Torre: veta |
 | Ruinas | Sello de cuatro huecos | pozo del núcleo | 4 recuerdos + LANZAR | final | N1 |
@@ -175,11 +180,12 @@ Un atajo bueno se ve primero cerrado desde el lado cercano y se abre al llegar p
 | Tapón G7 ↔ B12 | G7 (suelo) | B12, la fuente al final del pasillo alto | PURIFICAR la fuente | del bosque al campamento (contar recuerdos al amigo) sin pasar por la arena del jefe |
 | Raíces dormidas B4 ↔ B9 | B4 (suelo) | B6 (estado CORAZÓN) | curar el corazón | descanso de B4 a una sala de la jefa |
 | Nido en calma (B5) | B5 (el nido late) | B6 (estado CORAZÓN) | curar el corazón | vuelta de B6 a B4 sin volver a pelear con el enjambre |
-| Corriente L9 ↔ B9 | B9 (poza) | L9 | AGUA + tapón de raíz con fuente en B9* | lagos ↔ bosque |
-| Lago oscuro G10 ↔ L3 | G2 (agua) | L3 o G2 | AGUA | lagos ↔ Grieta y campamento |
+| Corriente L9 ↔ B9 | B9 (poza) | L9 o B9 | AGUA: la estera de B9 se purifica desde abajo (ascensor de corriente) o desde arriba | lagos ↔ bosque |
+| Lago oscuro G10 ↔ L3 | G2 (agua) | L3 o G2 | AGUA (estera de G2, desde abajo o desde arriba) | lagos ↔ Grieta y campamento |
+| Túnel del Manantial L4 → L3 | L3 (boca sumergida) | L4 | AGUA (corriente suave hacia L3) | vuelta corta del poder al lago |
+| Cristal L8 ↔ L5 | L5 (pared de cristal) | L8 | EMBESTIDA bajo el agua | Ruinas a tres salas del lago grande |
 
-\* Propuesta: la poza de B9 se ve desde el bosque (AGUA) y, desde L9, una fuente de tapón la deja pasar en los dos
-sentidos. Se decide al diseñar los Lagos.
+Decidido en `design/zonas/lagos-turquesa.md` (L9, LD3): sin tapón; la estera turbia hace de cerrojo por los dos lados.
 
 ## 8. Bucles opcionales
 
@@ -264,7 +270,10 @@ Pasos de un solo sentido y por qué no atrapan:
 | B10 cerrada durante el combate | Se abre al vencer; al morir se vuelve al descanso de B4 (una sala). |
 | B11 → L1 | L1 tiene setas (o lianas) que suben de vuelta a B11; desde B11 se vuelve a B10 por la misma cadena. |
 | Cualquier caída en B7 y B11 | Al suelo, sin espinas; lianas de vuelta al principio. |
-| Arenas de los jefes de Lagos y Ruinas | Se abren al vencer; descanso a ≤ 1 sala. |
+| Arenas de los jefes de Lagos y Ruinas | Se abren al vencer; descanso a ≤ 1 sala (L8: descanso en la repisa de L7). |
+| L1 → L5, caer al agua sin AGUA | El agua devuelve al último suelo firme, sin daño (LD1 de los Lagos). |
+| Corrientes fuertes (L4, L6 → L7, L9) | Siempre con una columna tranquila al lado (LD4): se vuelve por ella. |
+| L7 → repisa del jefe (seta sumergida) | La seta es reutilizable; de la repisa se cae al agua. |
 
 Cerrojos que se pueden encontrar **sin** su llave en el camino principal, y la salida que queda:
 
@@ -401,9 +410,11 @@ flowchart TB
   B9 ---|AGUA| L9
 
   L1 ---|SETAS| L2
-  L2 --- L3
+  L2 ---|SETAS + LIANAS + PURIFICAR presa| L3
   L3 ---|SETAS| L4
+  L4 ---|AGUA · túnel| L3
   L3 ---|AGUA| L5
+  L5 -.-|EMBESTIDA · cristal, se rompe desde L8| L8
   L5 --- L6
   L5 ---|AGUA| L9
   L6 ---|AGUA| L7
