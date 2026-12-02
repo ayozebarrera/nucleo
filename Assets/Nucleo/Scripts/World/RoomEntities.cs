@@ -133,10 +133,10 @@ namespace Nucleo.World
             float hw = Cells.width * 0.5f, hh = Cells.height * 0.5f;
             int side = anc[2] ? 2 : anc[3] ? 3 : anc[0] ? 0 : 1;
             backingPivot = side switch { 0 => new Vector3(-hw, 0f, 0f), 1 => new Vector3(hw, 0f, 0f), 2 => new Vector3(0f, -hh, 0f), _ => new Vector3(0f, hh, 0f) };
-            var box = CorruptRoots.Box(hw, hh, st.backingFront, 1.6f);
+            if (st.backingFront < 1.5f) { var box = CorruptRoots.Box(hw, hh, st.backingFront, 1.6f);
             var v = box.vertices; for (int i = 0; i < v.Length; i++) v[i] -= backingPivot;
             box.vertices = v; box.RecalculateBounds();
-            backing = Mesh("Mass", box, kit.rootMass, backingPivot).transform;
+            backing = Mesh("Mass", box, kit.rootMass, backingPivot).transform; }
             renderers = GetComponentsInChildren<Renderer>();
         }
 
@@ -194,7 +194,7 @@ namespace Nucleo.World
             roots.Animate(1f - e, 1f - 0.3f * k, 0.02f * (1f - k), Time.time);
             float mass = Mathf.Clamp01(1f - e * 1.6f);
             var sc = Vector3.one; if (backingPivot.x != 0f) sc.x = mass; else sc.y = mass;
-            backing.localScale = sc;
+            if (backing != null) backing.localScale = sc;
             float w = Mathf.Clamp01(k * 1.8f);
             foreach (var r in renderers)
             {

@@ -25,13 +25,14 @@ namespace Nucleo.World
         public int edgeRoots = 3;
         /// <summary>Sideways wander of a main root, as a fraction of its length.</summary>
         public float wobble = 0.3f;
-        /// <summary>Front of the dark mass behind the tangle (local z); the mass fills exactly the cells.</summary>
-        public float backingFront = -0.35f;
+        /// <summary>Front of the dark mass behind the tangle (local z); the mass fills exactly the cells. 1.5 or more = no
+        /// mass (the default): a solid mass behind the weave reads as a pasted block.</summary>
+        public float backingFront = 2f;
 
         /// <summary>'c' crust: young roots, a dense weave of medium roots and many branches.</summary>
-        public static readonly RootStyle Crust = new();
+        public static readonly RootStyle Crust = new() { mainRadius = 0.17f, mainsPerMetre = 2.4f, branchesPerMain = 3, edgeRoots = 4, knotsPerSquareMetre = 0.25f };
         /// <summary>'D'/'n' deep corruption: older, thicker, fewer branches, bark plates.</summary>
-        public static readonly RootStyle Deep = new() { mainRadius = 0.22f, mainRadiusJitter = 0.07f, mainsPerMetre = 1.2f, branchesPerMain = 1, branchRadius = 0.085f, knotsPerSquareMetre = 0.12f, knotSize = 0.5f, plates = 5, wobble = 0.2f };
+        public static readonly RootStyle Deep = new() { mainRadius = 0.24f, mainRadiusJitter = 0.07f, mainsPerMetre = 2.0f, branchesPerMain = 2, edgeRoots = 4, branchRadius = 0.085f, knotsPerSquareMetre = 0.12f, knotSize = 0.5f, plates = 5, wobble = 0.2f };
         /// <summary>'w' murky pool: a mat of roots sealing the surface, a few dipping into the water.</summary>
         public static readonly RootStyle Water = new() { mainRadius = 0.14f, mainsPerMetre = 1.4f, branchesPerMain = 2, knotsPerSquareMetre = 0.15f, edgeRoots = 6, backingFront = 0.2f };
     }
