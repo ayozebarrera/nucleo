@@ -206,10 +206,10 @@ namespace Nucleo.World
                 plants = Toon("1d4a2c", "2b6b35", "3e8c3a", "8ac74b"),
                 cap = Toon("2f4438", "4f6b52", "7d9a6e", "a9c47a"),
                 stem = Toon("4f6b52", "7d9a6e", "a9c47a", "d4e3a0"),
-                crust = Toon("2e1636", "6b2d78", "d055c9", "f29be6"),
+                crust = Toon("1a0d1f", "2e1636", "4a2156", "6b2d78"),
                 deep = Toon("1a0d1f", "2e1636", "4a2156", "6b2d78"),
                 reinforced = Toon("26232c", "5f5a5c", "a99f8f", "cfc5ae"),
-                cracked = Toon("3a2921", "5a3d2b", "7f5738", "a6784b"),
+                cracked = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.3f),
                 water = Toon("1a0d1f", "2e1636", "4a2156", "6b2d78"),
                 glyph = Toon("26232c", "3f3b45", "837b75", "f2d27a"),
                 altar = Toon("d97a3e", "f5b45c", "f2d27a", "fffbe3"),
@@ -236,8 +236,10 @@ namespace Nucleo.World
             kit.glowMushroom.SetColor("_Emission", Hex("4fd0c4") * 0.7f);
             kit.treeSil = Leafy(Toon("0a1f22", "0f2b2e", "17434a", "1f5f63"), bushMask, 0.15f);
             kit.opening = new Material(lightShader);
-            kit.opening.SetColor("_Color", Hex("c9fff0").linear); kit.opening.SetFloat("_Intensity", 0.55f); kit.opening.SetFloat("_Mote", 2f);
-            kit.crust.SetColor("_Emission", Hex("6b2d78") * 0.5f);
+            kit.opening.SetColor("_Color", Hex("c9fff0").linear); kit.opening.SetFloat("_Intensity", 0.32f); kit.opening.SetFloat("_Mote", 2f);
+            kit.crust.SetColor("_Emission", Hex("4a2156") * 0.12f);
+            kit.cracked.SetFloat("_CrackGlow", 0.5f); kit.cracked.SetColor("_CrackColor", Hex("d97a3e"));
+            kit.crustGem = Toon("4a2156", "9c3c9e", "d055c9", "f29be6"); kit.crustGem.SetColor("_Emission", Hex("9c3c9e") * 0.6f); kit.crustGem.SetFloat("_CorruptImmune", 1);
             kit.thorn.SetColor("_Emission", Hex("6b2d78") * 0.4f);
             kit.altar.SetColor("_Emission", Hex("f5b45c") * 0.8f);
             kit.save.SetColor("_Emission", Hex("22a6a6") * 0.5f);

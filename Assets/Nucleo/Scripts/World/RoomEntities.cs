@@ -63,7 +63,7 @@ namespace Nucleo.World
         /// <summary>Scatters crystal spikes over the cells (corruption look).</summary>
         protected void Crystals(Material m, int perCell, float size)
         {
-            int n = Mathf.Max(3, Mathf.RoundToInt(Cells.width * Cells.height * perCell));
+            int n = Mathf.Max(3, Mathf.RoundToInt(Cells.width * Cells.height * perCell * 0.5f));
             int s = Id.GetHashCode();
             for (int i = 0; i < n; i++)
             {
@@ -122,8 +122,20 @@ namespace Nucleo.World
         {
             if (state.Flag(Id)) { gameObject.SetActive(false); return; }
             RoomView.SolidBox(transform, Cells);
-            Mesh("Core", ProcMesh.Rock(Id.GetHashCode(), new Vector3(Cells.width + 0.3f, Cells.height + 0.2f, 2.6f), 1, 0.2f), Deep ? kit.deep : kit.crust, Vector3.zero);
-            Crystals(kit.crust, Deep ? 1 : 2, Deep ? 1.6f : 1.1f);
+            // A growth, not an egg: a dark lumpy mass of several blobs with veins (the shader) and a few
+            // crystals pushing out of it.
+            int s = Id.GetHashCode();
+            int nx = Mathf.Max(1, Mathf.RoundToInt(Cells.width / 1.4f)), ny = Mathf.Max(1, Mathf.RoundToInt(Cells.height / 1.4f));
+            float sx = Cells.width / nx, sy = Cells.height / ny;
+            for (int i = 0; i < nx; i++)
+                for (int j = 0; j < ny; j++)
+                {
+                    float r = Mathf.Abs(ProcMesh.Hash(i, j, 7, s));
+                    var size = new Vector3(sx * (1.45f + 0.4f * r), sy * (1.4f + 0.35f * r), 2.2f + 0.6f * r);
+                    var at = new Vector3((i + 0.5f) * sx - Cells.width / 2f + ProcMesh.Hash(i, j, 8, s) * 0.2f, (j + 0.5f) * sy - Cells.height / 2f, ProcMesh.Hash(i, j, 9, s) * 0.3f);
+                    Mesh("Lump", ProcMesh.Rock(s + i * 31 + j, size, 1, 0.3f), Deep ? kit.deep : kit.crust, at);
+                }
+            Crystals(kit.crustGem, 1, Deep ? 1.0f : 0.7f);
         }
 
         /// <inheritdoc/>
@@ -159,8 +171,11 @@ namespace Nucleo.World
             if (state.Flag(Id)) { gameObject.SetActive(false); return; }
             RoomView.SolidBox(transform, Cells);
             var m = Kind == 'F' ? kit.reinforced : kit.cracked;
-            for (float y = Cells.yMin + 0.5f; y < Cells.yMax; y += 1f)
-                Mesh("Stone", ProcMesh.Rock(Id.GetHashCode() + (int)(y * 7), new Vector3(Cells.width + 0.25f, 1.05f, 2.8f), 1, 0.12f), m, new Vector3(0, y - Cells.center.y, 0));
+            int s = Id.GetHashCode();
+            Mesh("Slab", ProcMesh.Rock(s, new Vector3(Cells.width + 0.35f, Cells.height + 0.15f, 2.8f), 2, 0.08f, 0.25f), m, Vector3.zero);
+            for (int i = 0; i < 3; i++)
+                Mesh("Stone", ProcMesh.Rock(s + 5 + i, new Vector3(0.5f, 0.4f, 0.6f), 1, 0.15f), m,
+                    new Vector3((i - 1) * Cells.width * 0.45f, -Cells.height / 2f + 0.2f, -1.3f + 0.2f * i));
         }
 
         /// <inheritdoc/>
@@ -326,10 +341,13 @@ namespace Nucleo.World
             Mesh("Base", ProcMesh.Rock(s, new Vector3(3.0f, 0.55f, 1.8f), 1, 0.08f, 0.4f), kit.rock, new Vector3(0, floor + 0.15f, 0.4f));
             Mesh("SideL", ProcMesh.Rock(s + 1, new Vector3(0.75f, 1.9f, 1.0f), 1, 0.1f, 0.3f), kit.rock, new Vector3(-1.45f, floor + 0.85f, 0.5f), Quaternion.Euler(0, 0, -12f));
             Mesh("SideR", ProcMesh.Rock(s + 2, new Vector3(0.75f, 1.9f, 1.0f), 1, 0.1f, 0.3f), kit.rock, new Vector3(1.45f, floor + 0.85f, 0.5f), Quaternion.Euler(0, 0, 12f));
-            for (int i = 0; i < 7; i++)
+            // Standing glyph stones in a half ring behind the cradle (they light up while resting).
+            for (int i = 0; i < 5; i++)
             {
-                float a = Mathf.Lerp(200f, 340f, i / 6f) * Mathf.Deg2Rad;
-                Mesh("Glyph", ProcMesh.Rock(s + 10 + i, new Vector3(0.45f, 0.45f, 0.3f), 0, 0.05f), kit.glyph, new Vector3(Mathf.Cos(a) * 2.2f, floor + 2.0f + Mathf.Sin(a) * -1.6f, 1.3f));
+                float a = Mathf.Lerp(-150f, -30f, i / 4f) * Mathf.Deg2Rad;
+                float h = 0.9f + 0.5f * (1f - Mathf.Abs(i - 2) / 2f) + 0.15f * ProcMesh.Hash(i, 3, 3, s);
+                Mesh("Glyph", ProcMesh.Rock(s + 10 + i, new Vector3(0.42f, h, 0.3f), 1, 0.06f, 0.2f), kit.glyph,
+                    new Vector3(Mathf.Cos(a) * 2.6f, floor + h * 0.5f - 0.05f, 1.2f - Mathf.Sin(a) * 0.9f), Quaternion.Euler(0, 0, ProcMesh.Hash(i, 4, 3, s) * 6f));
             }
             // Veins of the planet's light running out across the floor (front and back of the play plane).
             veinMat = new Material(kit.save);

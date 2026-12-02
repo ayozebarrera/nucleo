@@ -169,6 +169,12 @@ namespace Nucleo.Gameplay
         public List<string> visited = new();
         /// <summary>Fragments collected.</summary>
         public int fragments;
+        /// <summary>Vetas found (ids from Assets/Nucleo/Data/vetas.json).</summary>
+        public List<string> ownedVetas = new();
+        /// <summary>Vetas set into the giant's cracks (changed only while resting).</summary>
+        public List<string> equippedVetas = new();
+        /// <summary>Cracks opened by other means than fragments.</summary>
+        public int extraSlots;
         /// <summary>Current and max health (hearts).</summary>
         public int health = 5, maxHealth = 5;
         /// <summary>Room and room-space position of the last save stone.</summary>

@@ -16,7 +16,7 @@ namespace Nucleo.World
         /// <summary>Grass, light and spores.</summary>
         public Material grass, shaft, mote, fog, drip;
         /// <summary>Vegetation and depth materials.</summary>
-        public Material soil, fern, bushLeaves, hangingGrass, flowers, glowMushroom, treeSil, opening;
+        public Material crustGem, soil, fern, bushLeaves, hangingGrass, flowers, glowMushroom, treeSil, opening;
         /// <summary>Third-party models by name.</summary>
         public Dictionary<string, TextAsset> models = new();
     }
@@ -194,7 +194,7 @@ namespace Nucleo.World
 
             // The luminous opening: a big soft glow far behind, slightly above the middle.
             var glow = new Mesh { name = "Opening" };
-            float gw = Mathf.Max(18f, Grid.W * 0.6f), gh = Grid.H * 0.9f;
+            float gw = Mathf.Max(12f, Grid.W * 0.4f), gh = Mathf.Max(9f, Grid.H * 0.55f);
             glow.vertices = new[] { new Vector3(-gw / 2, -gh / 2, 0), new Vector3(gw / 2, -gh / 2, 0), new Vector3(-gw / 2, gh / 2, 0), new Vector3(gw / 2, gh / 2, 0) };
             glow.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
             glow.triangles = new[] { 0, 2, 1, 1, 2, 3 };
@@ -257,8 +257,8 @@ namespace Nucleo.World
                     i++;
                     float r = Mathf.Abs(ProcMesh.Hash(x, y, 21, seed));
                     var top = new Vector3(x + 0.5f, y + 1f, 0f);
-                    if (r < 0.42f)
-                        PutModelMapped(front[(x + y) % front.Length], top + new Vector3(0, -0.05f, -1.5f - 0.4f * r), 0.9f + 0.9f * r, x * 53f, FoliageMap);
+                    if (r < 0.3f)
+                        PutModelMapped(front[(x + y) % front.Length], top + new Vector3(0, -0.05f, -1.5f - 0.4f * r), 0.55f + 0.6f * r, x * 53f, FoliageMap);
                     else if (r < 0.62f)
                         PutModelMapped(back[(x * 7 + y) % back.Length], top + new Vector3(0, -0.05f, 1.2f + 0.3f * r), 1.0f + 1.4f * r, x * 41f, FoliageMap);
                     else if (r < 0.68f)
