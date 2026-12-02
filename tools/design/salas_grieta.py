@@ -57,7 +57,7 @@ r = Room("G3", "Pozo vertical", 30, 26)
 r.carve(1, 1, 28, 23)
 r.door_side("L", 21, 23, "1")
 r.fill(15, 22, 18, 23).fill(19, 20, 21, 23)   # steps that stand on the floor (no crawl gaps under them)
-r.fill(22, 18, 28, 18)                          # floor of the corridor to the right exit
+r.fill(22, 18, 28, 23)                          # floor of the corridor to the right exit, solid down to the ground (no trap pit under it)
 r.carve(22, 15, 29, 17).fill(22, 14, 29, 14)
 r.fill(24, 15, 26, 17, "c")
 r.door_side("R", 15, 17, "2")
@@ -150,7 +150,7 @@ r.save({"1": "G7.4", "2": "G12.1"}, gives=["FUERZA", "VETA:corteza"], boss=True,
 r = Room("G12", "Descenso", 32, 12)
 r.carve(1, 2, 30, 8).fill(1, 2, 5, 3).fill(25, 2, 30, 4)
 r.door_side("L", 6, 8, "1")
-r.carve(13, 9, 16, 11).door_side("B", 13, 16, "9").fill(14, 6, 15, 11, "v")   # vines up from the forest (LIANAS)
+r.carve(13, 9, 16, 11).door_side("B", 13, 16, "9").fill(14, 9, 15, 11, "v")   # vines up from the forest (LIANAS), only inside the shaft: no vine top floating over the floor
 r.save({"1": "G11.2", "9": "B1.9"}, mapxy=(5, 1), note="Caída al Bosque Hundido; las lianas del pozo suben de vuelta.")
 
 
