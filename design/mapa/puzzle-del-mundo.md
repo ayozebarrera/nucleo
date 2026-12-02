@@ -228,9 +228,9 @@ Al salir del bosque con todo lo opcional: fragmentos 1, 2, 3, 4 → **5 grietas*
 | Ruinas | *Corazón de vidrio* | Forja | — |
 | Ruinas | veta de la Torre (por decidir) | Torre | LANZAR |
 | Vuelta | *Eco del puño* | G12, nicho | EMBESTIDA |
-| Vuelta | nueva 1 (D9) | G1, escondite del techo | CARGA |
-| Vuelta | nueva 2 (D9) | B3, nicho | EMBESTIDA |
-| Vuelta | nueva 3 (D9) | B5, nicho | CARGA |
+| Vuelta | *Aliento de la grieta* (`aliento`, D9) | G1, escondite del techo | CARGA |
+| Vuelta | *Alud* (`alud`, D9) | B3, nicho | EMBESTIDA |
+| Vuelta | *Nudo de raíz* (`nudo_de_raiz`, D9) | B5, nicho | CARGA |
 
 Si se aprueba D8, hay que actualizar la columna "Dónde" de `design/sistemas/vetas.md` y `where` en `vetas.json`.
 

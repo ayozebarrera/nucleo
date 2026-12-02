@@ -100,7 +100,7 @@ r.carve(29, 0, 30, 7).door_side("T", 29, 30, "3").fill(29, 1, 30, 7, "v")   # ..
 r.carve(38, 19, 41, 21).door_side("B", 38, 41, "2").fill(39, 2, 40, 21, "v")   # hole down to the hollow tree; vines up to the high ledge
 r.put(8, 18, "q").put(36, 18, "q")                     # two beetles, one at a time
 r.save({"1": "B2.2", "2": "B4.1", "3": "B8.2"}, mapxy=(7, 8),
-       gifts={(35, 7): ["VETA:manos_de_musgo"], (1, 14): []},
+       gifts={(35, 7): ["VETA:manos_de_musgo"], (1, 14): ["VETA:alud"]},   # niche behind the reinforced root (EMBESTIDA)
        note="Escarabajos con terreno; espinas que se saltan. Las lianas del agujero suben a una repisa alta (veta Manos "
             "de musgo) con la puerta de glifos al santuario. Raíz reforzada en la pared izquierda: nicho (EMBESTIDA; "
             "la veta D9 está por decidir).")
@@ -146,7 +146,7 @@ r.fill(25, 14, 27, 15).fill(28, 12, 31, 15).fill(32, 14, 33, 15)             # t
 r.put(29, 9, "j").put(31, 11, "K")                      # the swarm sleeps on the mound; veta Peso de piedra at its top
 r.fill(35, 6, 46, 10).fill(40, 11, 41, 15, "k")          # low tunnel, a cracked wall at its end
 r.save({"1": "B4.2", "2": "B6.1"}, gives=["VETA:peso_de_piedra"], mapxy=(8, 9),
-       gifts={(31, 11): ["VETA:peso_de_piedra"], (2, 10): []},
+       gifts={(31, 11): ["VETA:peso_de_piedra"], (2, 10): ["VETA:nudo_de_raiz"]},   # niche behind the deep roots (CARGA)
        note="El enjambre duerme en el montículo y despierta pasada la columna de costra. Con CORAZON el nido se apaga y "
             "florece y el enjambre no vuelve. Raíces profundas en el techo de la izquierda: nicho (CARGA; veta D9 por "
             "decidir; se sube con la seta).")

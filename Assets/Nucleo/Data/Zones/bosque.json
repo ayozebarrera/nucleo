@@ -235,7 +235,9 @@
     {
      "x": 1,
      "row": 14,
-     "gives": []
+     "gives": [
+      "VETA:alud"
+     ]
     },
     {
      "x": 35,
@@ -400,7 +402,9 @@
     {
      "x": 2,
      "row": 10,
-     "gives": []
+     "gives": [
+      "VETA:nudo_de_raiz"
+     ]
     },
     {
      "x": 31,
