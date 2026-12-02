@@ -336,8 +336,8 @@
    "material": "backWall",
    "leaves": "",
    "density": 1.0,
-   "minH": 7,
-   "maxH": 14,
+   "minH": 4,
+   "maxH": 8.5,
    "note": "tall mossy rock masses between the far wall and the mid layer, framing the opening"
   },
   {

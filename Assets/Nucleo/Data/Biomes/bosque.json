@@ -336,8 +336,8 @@
    "material": "backWall",
    "leaves": "",
    "density": 0.6,
-   "minH": 7,
-   "maxH": 14,
+   "minH": 4,
+   "maxH": 8.5,
    "note": "fewer: the forest is more open"
   },
   {

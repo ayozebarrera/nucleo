@@ -166,7 +166,7 @@ namespace Nucleo.World
             {
                 float gw = Mathf.Max(13f, Grid.W * 0.42f), gh = Mathf.Max(12f, Grid.H * 0.8f);
                 openingX = Grid.W * (0.35f + 0.3f * H01(1, 2, 3)); openingW = gw;
-                Put("Opening", Quad(gw, gh), kit.opening, new Vector3(openingX, Grid.H * 0.55f, 14f), false);
+                Put("Opening", Quad(gw, gh), kit.opening, new Vector3(openingX, Grid.H * 0.55f, 15f), false);
             }
             else { openingX = -100f; openingW = 0f; }
 
@@ -176,11 +176,12 @@ namespace Nucleo.World
             for (int k = 0; k < nw; k++)
             {
                 float x = -4f + (Grid.W + 8f) * (k + 0.15f + 0.7f * H01(k, 1, 70)) / Mathf.Max(1, nw);
-                if (Mathf.Abs(x - openingX) < openingW * 0.3f) x += Mathf.Sign(x - openingX + 0.01f) * openingW * 0.35f;
-                float z = 10.5f + 3.5f * H01(k, 2, 70);
-                float h = Size(bw, H01(k, 3, 70)), w = h * (0.35f + 0.3f * H01(k, 4, 70));
-                var rock = ProcMesh.Rock(seed + k * 13, new Vector3(w, h, w * 0.8f), 2, 0.3f, 0.3f);
-                Put("BackWall", rock, M(bw.material), new Vector3(x, BackFloorAt(x, z) + h * 0.35f, z), false);
+                // keep the opening clear: the masses frame it from the sides
+                if (Mathf.Abs(x - openingX) < openingW * 0.45f) x = openingX + Mathf.Sign(x - openingX + 0.01f) * openingW * 0.5f;
+                float z = 9.5f + 3f * H01(k, 2, 70);
+                float h = Size(bw, H01(k, 3, 70)), w = h * (0.7f + 0.5f * H01(k, 4, 70));
+                var rock = ProcMesh.Rock(seed + k * 13, new Vector3(w, h, w * 0.7f), 2, 0.26f, 0.3f);
+                Put("BackWall", rock, M(bw.material), new Vector3(x, BackFloorAt(x, z) + h * 0.2f, z), false);
             }
 
             // far.trees: silhouettes in the haze.

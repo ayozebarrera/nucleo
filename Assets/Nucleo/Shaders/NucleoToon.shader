@@ -119,7 +119,7 @@ Shader "Nucleo/Toon"
     }
 
     static const float DetailStoneScale = 2.6;   // embedded pebbles per metre (cells)
-    static const float2 DetailSlabScale = float2(0.95, 1.35); // rock slabs per metre (wider than tall)
+    static const float2 DetailSlabScale = float2(0.62, 0.85); // rock slabs per metre (wider than tall)
 
     float3 RockFaceDetail(float3 baseLitless, float3 p, float2 uv, float lit)
     {
@@ -168,23 +168,25 @@ Shader "Nucleo/Toon"
             return c;
         }
 
-        // --- rock below: slabs with cracks, a lit upper bevel and moss on their tops
+        // --- rock below: big dark slabs; their cracks, lit upper bevels and moss show near the air (the mass's
+        // edges), deep inside the rock fades to the plain shadow so the frame stays dark like a painted foreground
+        float edgeDist = min(top - soilEdge, under);
+        float near = 1.0 - saturate((edgeDist - 1.2) / 2.5);
         float2 rc; float4 sv = DetailVoronoi(q * DetailSlabScale + 3.0, rc);
         float tone = DetailHash2(sv.zw + 5.0).x;
-        float3 slab = tone < 0.35 ? _ColShadow.rgb : (tone < 0.85 ? _ColMid.rgb : _ColLight.rgb);
-        float crack = sv.y * 1.0 / DetailSlabScale.y;
-        if (crack < 0.035) return _ColShadow.rgb * 0.7;          // crack (darker than the ramp: reads as a gap)
-        // bevel: the side of the slab towards the light (up-left) is lit, the bottom side is in shadow
-        bool upperRim = crack < 0.11 && rc.y < -0.05;
-        bool lowerRim = crack < 0.09 && rc.y > 0.12;
-        float3 c = upperRim ? (tone < 0.35 ? _ColMid.rgb : _ColLight.rgb) : (lowerRim ? _ColShadow.rgb : slab);
-        // moss caps on some slabs' tops, ragged
+        float3 slab = tone < 0.6 ? _ColShadow.rgb : _ColMid.rgb;
+        float crack = sv.y / DetailSlabScale.y;
+        float3 c = slab;
+        if (near < 0.05) return _ColShadow.rgb;
+        if (crack < 0.03 && tone >= 0.6) return _ColShadow.rgb;            // gap between a mid slab and the next
+        // bevel: the upper side of a slab catches light, the lower side is in shadow
+        bool upperRim = crack < 0.09 * near && rc.y < -0.08;
+        if (upperRim) c = tone < 0.6 ? _ColMid.rgb : _ColLight.rgb;
+        if (crack < 0.03) c = _ColShadow.rgb;
+        // moss caps on a few slabs' tops, ragged
         float mossy = DetailHash2(sv.zw + 9.0).y;
-        if (_MossAmount > 0 && mossy < _MossAmount * 1.6 && rc.y < -0.18 - 0.1 * wob2 && crack < 0.2 + 0.1 * wob)
+        if (_MossAmount > 0 && mossy < _MossAmount * near && rc.y < -0.22 - 0.1 * wob2 && crack < 0.16 + 0.1 * wob)
             c = rc.x < 0 ? _MossMid.rgb : _MossShadow.rgb;
-        // speckle
-        float g = DetailHash2(floor(q * 12.0) + 31.0).x;
-        if (g > 0.95) c = _ColShadow.rgb;
         return c;
     }
     ENDHLSL

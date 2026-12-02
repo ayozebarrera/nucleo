@@ -45,7 +45,7 @@ Shader "Nucleo/Light"
             {
                 Varyings o;
                 float3 p;
-                if (_Mote > 2.5)
+                if (_Mote > 2.5 && _Mote < 3.5) // falling leaves (mode 4, the opening, is a plain quad)
                 {
                     float s = v.center.w;
                     float3 c = TransformObjectToWorld(v.center.xyz);
