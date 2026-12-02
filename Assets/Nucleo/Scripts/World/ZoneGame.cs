@@ -60,7 +60,22 @@ namespace Nucleo.World
         /// <summary>The running zone (for entities that need to talk back).</summary>
         public static ZoneGame Current { get; private set; }
 
-        const float PlaneDistance = 30f, ViewHeight = 15f, GiantHeight = 2.4f;
+        const float PlaneDistance = 30f, GiantHeight = 2.4f;
+        /// <summary>Metres of world the camera shows vertically (15). <c>-nucleoViewHeight 5</c> zooms in, for close
+        /// captures of animation (captures only; the game always uses 15).</summary>
+        static float ViewHeight
+        {
+            get
+            {
+                if (viewHeight > 0f) return viewHeight;
+                viewHeight = 15f;
+                var a = Environment.GetCommandLineArgs();
+                int i = Array.IndexOf(a, "-nucleoViewHeight");
+                if (i >= 0 && i + 1 < a.Length && float.TryParse(a[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v > 1f) viewHeight = v;
+                return viewHeight;
+            }
+        }
+        static float viewHeight;
         static readonly Dictionary<string, string> KeyNames = new()
         {
             ["INSCRIPCION"] = "Una inscripción antigua. Tu amigo sabrá qué dice.",
@@ -1082,7 +1097,7 @@ namespace Nucleo.World
             foreach (var e in room.Entities)
             {
                 if (!e.gameObject.activeInHierarchy) continue;
-                var b = e.WorldBounds; b.Expand(new Vector3(0.2f, 0.2f, 0f));
+                var b = e.WorldBounds; b.Expand(new Vector3(2f * e.Reach, 0.2f, 0f)); // Reach: how far to each side the thing can be used from
                 if (b.Intersects(pb)) e.OnPlayerOverlap(this);
             }
             for (int i = relics.Count - 1; i >= 0; i--)
