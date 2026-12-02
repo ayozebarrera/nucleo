@@ -312,7 +312,9 @@ Cada paso termina con captura a tamaño real en `production/qa/evidence/pueblo-a
 
 Las casas de la calle se montan con piezas del Quaternius Medieval Village MegaKit (CC0) mediante `tools/art/cc0_town.py`
 y salen en `Assets/Art/Models/Town` (variantes `house-a`…`house-f`, ladrillo y entramado, 30-40 % de ventanas encendidas,
-puertas abiertas con luz cálida y sin hoja). Las torres de las puertas laterales de P2/P3 son del Kenney Castle Kit
-(CC0, `EdgeWalls` en `PrologueSets.cs`). Colores por grupo en el bioma `Assets/Nucleo/Data/Biomes/pueblo.json` (`house.*`).
+puertas abiertas con luz cálida y sin hoja). Las columnas sobre las puertas laterales de P2/P3 se
+visten con un risco de roca del valle (la de La Grieta: rocas CC0 del hueco `near.stones`, musgo y hiedra; `EdgeWalls` en
+`PrologueSets.cs`); la torre del Castle Kit que hubo ahí se leía como una losa oscura. La torre del laboratorio es una
+torre cuadrada baja del Kenney Castle Kit (CC0), sin balcón, con el piso de ventanas turquesa y un halo suave (`LabGlow`). Colores por grupo en el bioma `Assets/Nucleo/Data/Biomes/pueblo.json` (`house.*`).
 El relleno de la calle (`mid.bushes`) queda en piezas bajas (valla rota, rueda): el puesto, los carros, las vallas
 enteras y el estandarte rojo se quitaron porque, en el color único `prop`, se leían como losas granate delante de las puertas.

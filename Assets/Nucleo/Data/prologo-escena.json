@@ -64,6 +64,12 @@
      "who": "moon",
      "what": "place",
      "x": -0.4
+    },
+    {
+     "at": 0,
+     "who": "moon",
+     "what": "beam",
+     "x": 3.5
     }
    ]
   },
@@ -811,6 +817,17 @@
      "who": "friend",
      "what": "reach",
      "value": 1
+    },
+    {
+     "at": 9.1,
+     "who": "giant",
+     "what": "bow",
+     "value": 0.4
+    },
+    {
+     "at": 11.0,
+     "who": "giant",
+     "what": "bow"
     },
     {
      "at": 9.4,

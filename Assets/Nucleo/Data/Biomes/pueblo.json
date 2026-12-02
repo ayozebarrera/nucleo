@@ -2240,9 +2240,9 @@
    "model": "lab-tower",
    "scene": "calles",
    "material": "farHouse",
-   "x": 5.5,
+   "x": 10.3,
    "z": 10.0,
-   "height": 8.5,
+   "height": 6.8,
    "yaw": 25
   },
   {
@@ -2260,7 +2260,7 @@
    "material": "farHouse",
    "x": 4.0,
    "z": 12.0,
-   "height": 5.5,
+   "height": 4.6,
    "yaw": 25
   },
   {
