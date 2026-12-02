@@ -1,3 +1,4 @@
+using System.IO;
 using System.Linq;
 using Nucleo.Gameplay;
 using NUnit.Framework;
@@ -163,6 +164,17 @@ namespace Nucleo.Tests.EditMode
             Hold(s, false, 0.05f);
             Hold(s, true, 1.05f);
             Assert.IsTrue(s.Done);
+        }
+
+        [Test]
+        public void ShippedScene_HasThirteenShots_ThirteenLines_AndNoTimingProblems()
+        {
+            var script = StoryScript.FromJson(File.ReadAllText("Assets/Nucleo/Data/prologo-escena.json"));
+            var t = new StoryTimeline(script);
+            Assert.AreEqual(13, t.Count);
+            Assert.AreEqual(13, script.shots.Sum(sh => sh.cues.Count(c => c.who == "line")));
+            Assert.IsEmpty(t.Validate(), string.Join("; ", t.Validate()));
+            Assert.AreEqual(123f, t.Total, 3f); // design/narrativa/prologo-escena.md: ~2 min 3 s
         }
     }
 }

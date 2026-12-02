@@ -358,14 +358,29 @@ namespace Nucleo.World
         }
     }
 
-    /// <summary>'A' the friend's camp: he waits here; press interact (E) nearby to talk.</summary>
+    /// <summary>'A' the friend's camp: he waits here; press interact (E) nearby to talk. Right after the told prologue
+    /// he is still up at the edge (design/narrativa/prologo-escena.md, "Decisiones tomadas"): the first time G1 shows only
+    /// the lantern he left; from the next visit he is here with his camp.</summary>
     public sealed class FriendEntity : RoomEntity
     {
         Friend friend;
+        bool away;
 
         /// <inheritdoc/>
         protected override void Build()
         {
+            away = state.Flag(ZoneGame.FriendUpFlag) && !state.Flag(ZoneGame.FriendDownFlag) && (ZoneGame.Current == null || !ZoneGame.Current.TitleOpen);
+            if (away)
+            {
+                // the empty camp site: a lantern on the ground, lit
+                var lamp = ZoneGame.Current != null ? ZoneGame.Current.MakeToon("f5b45c", "f2d27a", "fffbe3", "fffbe3") : kit.coat;
+                lamp.SetFloat("_CorruptImmune", 1f); lamp.SetColor("_Emission", NucleoPalette.Hex("f5b45c") * 0.8f);
+                var brass = ZoneGame.Current != null ? ZoneGame.Current.MakeToon("3a2921", "7f5738", "d97a3e", "f5b45c") : kit.coat;
+                float fy = -Cells.height * 0.5f;
+                Mesh("LanternLight", ProcMesh.Rock(7, new Vector3(0.14f, 0.2f, 0.14f), 1, 0.04f), lamp, new Vector3(0.6f, fy + 0.12f, 0.4f));
+                Mesh("LanternTop", ProcMesh.Rock(8, new Vector3(0.18f, 0.05f, 0.18f), 1, 0.04f), brass, new Vector3(0.6f, fy + 0.24f, 0.4f));
+                return;
+            }
             friend = new GameObject("Friend").AddComponent<Friend>();
             friend.transform.SetParent(transform, false);
             friend.transform.localPosition = new Vector3(0, -Cells.height * 0.5f, 0.6f);
@@ -378,7 +393,7 @@ namespace Nucleo.World
         void Update()
         {
             var g = ZoneGame.Current;
-            if (g == null) return;
+            if (g == null || friend == null) return;
             friend.LookAt = g.PlayerPosition;
             friend.Talking = g.Talking;
             friend.TalkLine = g.TalkLine;
@@ -391,6 +406,7 @@ namespace Nucleo.World
         /// <inheritdoc/>
         public override void OnPlayerOverlap(ZoneGame game)
         {
+            if (away) return;
             if (game.TryTalk()) return;
             game.Prompt(WorldBounds.center + Vector3.up * 2.8f, "hablar");
         }

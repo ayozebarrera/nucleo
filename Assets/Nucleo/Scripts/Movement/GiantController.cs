@@ -63,6 +63,13 @@ namespace Nucleo.Movement
         /// <summary>Materials that glow through the cracks while resting.</summary>
         public Material[] GlowMaterials;
         float restT, glow;
+        /// <summary>The told prologue drives the giant through this source while it plays (input lock ignored); null:
+        /// the player's input.</summary>
+        public IGiantInputSource ScriptInput;
+        /// <summary>Scene pose: how far curled up (0 standing .. 1 curled); negative: the rest decides (PrologueStory).</summary>
+        public float SceneCurl = -1f;
+        /// <summary>Scene glow through the cracks (0..1, the larger of this and the rest glow).</summary>
+        public float SceneGlow;
 
         /// <summary>Curls up into a stone and rests until the player moves.</summary>
         public void Rest() { Resting = true; restT = 0f; Motor.Velocity = Vector2.zero; }
@@ -130,9 +137,9 @@ namespace Nucleo.Movement
             bool wasInHitstop = Motor.Hitstop > 0f;
             Invulnerable -= dt;
             Motor.TouchingVine = VineQuery != null && VineQuery(BodyBounds);
-            var inp = input.Read(Clock != null ? Clock() : clock);
+            var inp = (ScriptInput ?? input).Read(Clock != null ? Clock() : clock);
             LastInput = inp;
-            if (InputLocked) inp = default;
+            if (InputLocked && ScriptInput == null) inp = default;
             if (Resting)
             {
                 restT += dt;
@@ -141,7 +148,7 @@ namespace Nucleo.Movement
                 inp = default;
             }
             glow = Mathf.MoveTowards(glow, Resting ? 1f : 0f, dt * (Resting ? 1.2f : 2.5f));
-            if (GlowMaterials != null) foreach (var m in GlowMaterials) m.SetFloat("_CrackGlow", glow);
+            if (GlowMaterials != null) foreach (var m in GlowMaterials) m.SetFloat("_CrackGlow", Mathf.Max(glow, SceneGlow));
             bool groundedBefore = Motor.Grounded; var actionBefore = Motor.Action;
             var ev = Motor.Step(inp, IsGrounded(), dt);
             if (ev.HasFlag(GiantEvents.Jumped))
@@ -396,10 +403,10 @@ namespace Nucleo.Movement
                 // HeavyLanding: drawn by the landing squash above (it outlasts the control lock).
             }
             if (Motor.Action != GiantAction.Climbing) climbMove = 0f;
-            if (Resting || glow > 0.01f)
+            if (Resting || glow > 0.01f || SceneCurl >= 0f)
             {
-                // Curled into a stone: knees in, arms wrapped, head down.
-                float k = Mathf.SmoothStep(0f, 1f, Resting ? Mathf.Min(1f, restT * 1.6f) : glow);
+                // Curled into a stone: knees in, arms wrapped, head down (a scene can hold it half way: sitting up).
+                float k = SceneCurl >= 0f ? Mathf.SmoothStep(0f, 1f, SceneCurl) : Mathf.SmoothStep(0f, 1f, Resting ? Mathf.Min(1f, restT * 1.6f) : glow);
                 p.lean = Mathf.Lerp(p.lean, -48f, k); p.crouch = Mathf.Lerp(p.crouch, -0.55f, k); p.legSwing = Mathf.Lerp(p.legSwing, 0f, k);
                 p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(0.55f, -0.95f), k);
                 p.backHand = Vector2.Lerp(p.backHand, new Vector2(0.35f, -0.95f), k);

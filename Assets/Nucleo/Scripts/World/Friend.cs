@@ -38,6 +38,10 @@ namespace Nucleo.World
         public float WalkSpeed, WalkDir = 1f;
         /// <summary>Crouched (working at the giant's shackles); only without a camp.</summary>
         public bool Crouch;
+        /// <summary>Hand on the giant's chest (0..1): the camera-side arm reaches up and forward (the told prologue).</summary>
+        public float Reach;
+        /// <summary>Faces this way (+1 right, -1 left) while standing still; 0: towards the giant.</summary>
+        public float FaceOverride;
         bool hasCamp = true;
         float walkPhase, walkK;
         /// <summary>Stays seated by the fire whatever the giant does (the title's set), and the fire's halo breathes.</summary>
@@ -317,6 +321,7 @@ namespace Nucleo.World
             else if (!hasCamp) { if (Mathf.Abs(dx) > 0.35f) facing = Mathf.Sign(dx); }
             else if (!sitting && sitK < 0.5f) { if (Mathf.Abs(dx) > 0.35f) facing = Mathf.Sign(dx); }
             else if (sitK > 0.5f) facing = -1f;
+            if (FaceOverride != 0f && WalkSpeed < 0.05f) facing = Mathf.Sign(FaceOverride);
             yaw = Mathf.MoveTowardsAngle(yaw, YawFor(facing), dt * 240f);
 
             // Head: towards the giant's eyes, within what a neck can do (the rest of a sideways look turns the face to us).
@@ -398,6 +403,12 @@ namespace Nucleo.World
             bool aNear = facing > 0f;
             if (aNear) { upA = Mathf.Lerp(upA, gUp, g); elA = Mathf.Lerp(elA, gEl, g) + wave; }
             else { upB = Mathf.Lerp(upB, gUp, g); elB = Mathf.Lerp(elB, gEl, g) + wave; }
+            if (Reach > 0f)
+            {
+                float r = Smooth(Mathf.Clamp01(Reach));
+                if (aNear) { upA = Mathf.Lerp(upA, 84f, r); elA = Mathf.Lerp(elA, 10f, r); }
+                else { upB = Mathf.Lerp(upB, 84f, r); elB = Mathf.Lerp(elB, 10f, r); }
+            }
             SetLimb(armA, upA, elA, 7f);
             SetLimb(armB, upB, elB, 7f);
 
