@@ -7,7 +7,8 @@ Usage:
   --drop    submesh indices to remove (with the vertices only they used): e.g. the Cactoro's sombrero.
   --grow    each side (left/right, z) of MATERIAL is scaled about its root (the end nearest the rest of the body), frame by
             frame, so it keeps following its bone: e.g. the wasp's blade wings grown into broad moth wings. An optional
-            second factor scales the piece across its length (chord) instead of uniformly.
+            second factor scales the piece across its length (chord) instead of uniformly; three factors scale it
+            per model axis (x, y, z) about its root.
   --scale   scales one axis of every frame about the model's centre line (x = 0 or z = 0; y about the floor, y = 0).
 
 Why a separate step: the source .glb files are not kept in the repo; the bake already holds every frame, and a piece
@@ -112,7 +113,7 @@ def weld(verts, rest):
     return [g for g, _ in out]
 
 
-def grow(subs, clips, material, factor, chord):
+def grow(subs, clips, material, factor, chord, axes=None):
     rest = clips[0][2][0]
     body = [v for n, idx in subs if n != material for v in idx]
     bc = [sum(rest[v][i] for v in body) / len(body) for i in range(3)]
@@ -136,6 +137,12 @@ def grow(subs, clips, material, factor, chord):
                 ln = sum(a * a for a in ax) ** 0.5 or 1.0
                 ax = [a / ln for a in ax]
                 new = {}
+                if axes:  # per model axis (x, y, z) about the root: e.g. widen wings sideways, not toward the camera
+                    for v in g:
+                        new[v] = [r[i] + (f[v][i] - r[i]) * axes[i] for i in range(3)]
+                    for v, p in new.items():
+                        f[v] = p
+                    continue
                 for v in g:
                     d = [f[v][i] - r[i] for i in range(3)]
                     along = sum(d[i] * ax[i] for i in range(3))
@@ -159,7 +166,7 @@ def main():
     for g in a.grow:
         mat, fac = g.split("=")
         f = [float(x) for x in fac.split(",")]
-        n = grow(subs, clips, mat, f[0], f[1] if len(f) > 1 else f[0])
+        n = grow(subs, clips, mat, f[0], f[1] if len(f) > 1 else f[0], f if len(f) == 3 else None)
         print(f"grow {mat}: {n} pieces x{f}")
     for sc in a.scale:
         ax, k = sc.split("=")

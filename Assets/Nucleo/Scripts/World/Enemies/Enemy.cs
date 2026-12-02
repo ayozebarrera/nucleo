@@ -96,6 +96,8 @@ namespace Nucleo.World.Enemies
         /// <summary>Hurt box size (m) and its centre relative to the pose root (pose space): enemigos.json
         /// <c>bodyWidth</c>, <c>bodyHeight</c>, <c>bodyY</c>, matched to the visual size.</summary>
         protected virtual (Vector2 size, Vector2 centre) Body => (new Vector2(T.bodyWidth, T.bodyHeight), new Vector2(0f, T.bodyY));
+        /// <summary>Yaw (degrees) when facing right: 90 = the model's +x toward the camera... see each enemy.</summary>
+        protected virtual float FacingYaw => 110f;
         /// <summary>Model extent (model units) that <see cref="Size"/> sets in metres; default the longest horizontal one.</summary>
         protected virtual float Measure(Bounds rest) => Mathf.Max(rest.size.x, rest.size.z);
         /// <summary>Sets up the behaviour once the model exists.</summary>
@@ -141,7 +143,9 @@ namespace Nucleo.World.Enemies
             anim = new BakedPlayer(model, mf);
             // ink outline: the same frames drawn again as a back-face shell pushed out ~1 game pixel
             hullMat = game.NewToon("110e17", "110e17", "1a0d1f", "1a0d1f");
-            hullMat.SetFloat("_CorruptImmune", 1f); hullMat.SetFloat("_Cull", 1f); hullMat.SetFloat("_HullWidth", HullWidth);
+            // -nucleoNoHull: QA toggle to measure the outline's cost / isolate it
+            bool noHull = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoNoHull") >= 0;
+            hullMat.SetFloat("_CorruptImmune", 1f); hullMat.SetFloat("_Cull", 1f); hullMat.SetFloat("_HullWidth", noHull ? 0f : HullWidth);
             hullMat.SetColor("_Emission", Color.black);
             var hull = new GameObject("Hull");
             hull.transform.SetParent(modelT, false);
@@ -291,7 +295,7 @@ namespace Nucleo.World.Enemies
         {
             if (dir == 0) return;
             facing = dir > 0 ? 1 : -1;
-            yaw.localRotation = Quaternion.Euler(0f, facing > 0 ? 110f : -110f, 0f);
+            yaw.localRotation = Quaternion.Euler(0f, facing > 0 ? FacingYaw : -FacingYaw, 0f);
         }
 
         // ------------------------------------------------------------------ damage

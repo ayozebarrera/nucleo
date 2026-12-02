@@ -27,6 +27,8 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override float Measure(Bounds rest) => rest.size.z; // the moth's wings span its z
         /// <inheritdoc/>
+        protected override float FacingYaw => 80f; // nearly head-on: the wings (model z) open across the screen
+        /// <inheritdoc/>
         protected override (int count, float length) Growths => (3, 0.3f);
 
         /// <summary>Phase name (logs and captures).</summary>
