@@ -73,6 +73,8 @@ namespace Nucleo.World
         public static ZoneGame Current { get; private set; }
 
         const float PlaneDistance = 30f, GiantHeight = 2.4f;
+        /// <summary>Metres behind the play plane from which pixels snap to the biome's background palette.</summary>
+        const float BackPaletteFrom = 2.6f;
         /// <summary>Metres of world the camera shows vertically (15). <c>-nucleoViewHeight 5</c> zooms in, for close
         /// captures of animation (captures only; the game always uses 15).</summary>
         static float ViewHeight
@@ -136,6 +138,8 @@ namespace Nucleo.World
             giant.Motor.Abilities = state.Abilities;
             state.health = Mathf.Clamp(state.health, 1, loadout.MaxHealth);
             finished = false;
+            TitleLook(false);
+            giant.Wake();
             LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             giant.InputLocked = false;
             title.Open = false;
@@ -248,6 +252,7 @@ namespace Nucleo.World
             sun.type = LightType.Directional; sun.color = Hex("fff1d6"); sun.intensity = 1.2f;
             sun.shadows = LightShadows.Hard; sun.shadowBias = 0.03f; sun.shadowNormalBias = 0.3f;
             sun.transform.rotation = Quaternion.Euler(58f, 28f, 0f);
+            sunLight = sun;
             Shader.SetGlobalVector("_NucleoFogColor", Hex("5fb3a3").linear);
             Shader.SetGlobalVector("_NucleoFogParams", new Vector4(PlaneDistance + 2f, PlaneDistance + 18f, 0.85f, 0.4f));
             Shader.SetGlobalVector("_NucleoNearColor", Hex("0b1a12").linear);
@@ -346,9 +351,15 @@ namespace Nucleo.World
 
             ParseTour();
             string startRoom = ArgValue("-nucleoRoom", tour.Count > 0 ? tour[0].room : "");
-            if (startRoom != "") LoadRoom(startRoom, null, null);
+            if (title.Open)
+            {
+                LoadTitleSet(); title.Refresh(zones, vetaCatalog.vetas.Length); giant.InputLocked = true;
+                // Evidence of the title: -nucleoTitleSelect <1-3> highlights a slot; -nucleoTitleStart <s> starts it.
+                if (int.TryParse(ArgValue("-nucleoTitleSelect", ""), out int pick)) title.Select(pick - 1);
+                titleAutoStart = float.Parse(ArgValue("-nucleoTitleStart", "-1"), CultureInfo.InvariantCulture);
+            }
+            else if (startRoom != "") LoadRoom(startRoom, null, null);
             else LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
-            if (title.Open) { title.Refresh(zones, vetaCatalog.vetas.Length); giant.InputLocked = true; }
             if (tour.Count > 0) StartCoroutine(Tour());
         }
 
@@ -486,6 +497,9 @@ namespace Nucleo.World
                     if (bm.sway > 0f) m.SetFloat("_Sway", bm.sway);
                     if (bm.noOutline) m.SetFloat("_NoOutline", 1f);
                     if (bm.rim > 0f) m.SetFloat("_Rim", bm.rim);
+                    // depth bands keep one hue family: moss is the ramp's own lighter steps, not the global green
+                    if (!string.IsNullOrEmpty(bm.band))
+                    { m.SetColor("_MossShadow", Hex(c[1])); m.SetColor("_MossMid", Hex(c[2])); m.SetColor("_MossLight", Hex(c[3])); }
                     mats[bm.name] = m;
                 }
                 b = (def, mats);
@@ -493,6 +507,8 @@ namespace Nucleo.World
             }
             kit.biome = b.def; kit.mats = b.mats;
             Shader.SetGlobalVector("_NucleoFogColor", Hex(b.def.fog).linear);
+            // behind the play plane (from the start of the haze) every pixel takes the biome's band family
+            Nucleo.Rendering.NucleoPalette.PushBackPalette(b.def.backPalette, PlaneDistance + BackPaletteFrom);
             kit.opening.SetColor("_Color", Hex(b.def.opening).linear); kit.opening.SetFloat("_Intensity", b.def.openingIntensity);
             Shader.SetGlobalVector("_NucleoOpeningColor", Hex(b.def.opening).linear); // haze and rim light toward the opening
             kit.leafFall.SetColor("_Color", Hex(b.def.leaf).linear);
@@ -1083,8 +1099,10 @@ namespace Nucleo.World
             var kb = Keyboard.current; var pad = Gamepad.current;
             if (title.Open)
             {
+                // Unattended evidence: -nucleoTitleStart <s> chooses the highlighted slot at that capture time.
+                if (titleAutoStart >= 0f && ShotClock >= titleAutoStart) { title.Choose(title.Selected); titleAutoStart = -1f; }
                 int chosen = title.HandleInput();
-                if (chosen >= 0 && room != null) StartSlot(chosen);
+                if (chosen >= 0 && room != null) { StartSlot(chosen); StartCoroutine(FadeFromBlack(0.7f)); }
                 if (room != null) CaptureIfDue();
                 return;
             }
@@ -1170,6 +1188,88 @@ namespace Nucleo.World
             CaptureIfDue();
         }
 
+        // ------------------------------------------------------------------ title set
+        Light sunLight;
+        Color sunColor0, clear0; float sunIntensity0;
+        bool titleLook; float titleSetAt, titleAutoStart = -1f;
+
+        // The game comes out of the black the title faded into (no hard cut between the two).
+        IEnumerator FadeFromBlack(float seconds)
+        {
+            fade = 1f;
+            for (float t = 0; t < seconds; t += Time.deltaTime) { float k = t / seconds; fade = 1f - k * k * (3f - 2f * k); yield return null; }
+            fade = 0f;
+        }
+
+        /// <summary>True while the title is shown (the friend stays by his fire).</summary>
+        public bool TitleOpen => title.Open;
+
+        // The set behind the title (TitleScreen.SetRoom): the friend's camp on the lip of La Grieta at blue hour, the
+        // golem curled up resting by the fire. Built for the title only; no enemies, no HUD, nothing saved.
+        void LoadTitleSet()
+        {
+            if (room != null) { room.gameObject.SetActive(false); Destroy(room.gameObject); }
+            bossGates.Clear();
+            relics.Clear();
+            if (guardian != null) Destroy(guardian.gameObject);
+            guardian = null;
+            kit.biome = null; // re-apply the biome even if the zone's is the same, then tint it for the dusk
+            ApplyBiome("grieta");
+            TitleLook(true);
+            var def = TitleScreen.SetRoom();
+            room = new GameObject("Room_" + def.id).AddComponent<RoomView>();
+            room.Build(def, kit, new GameState());
+            // More fireflies over the camp and along the lip of the chasm.
+            room.AddFireflyCluster(new Vector3(TitleScreen.GolemSpot.x + 1f, TitleScreen.GolemSpot.y + 1.2f, 0.4f), 26, 6f);
+            room.AddFireflyCluster(new Vector3(26f, 4.5f, 1.2f), 18, 5f);
+            RoomAudio(def);
+            roomTitleT = 0f;
+            giant.transform.position = new Vector3(TitleScreen.GolemSpot.x, TitleScreen.GolemSpot.y, 0f);
+            giant.Motor.Velocity = Vector2.zero;
+            giant.Motor.Face(1); // towards the fire
+            Physics.SyncTransforms();
+            giant.Rest();
+            field.ResetField();
+            field.Center = Vector3.zero; field.Radius = 0.001f;
+            field.Apply(Time.time);
+            titleSetAt = Time.time;
+            title.Reset();
+            camPos = TitleCamera(); camVel = Vector3.zero;
+            rig.Position = camPos;
+            Debug.Log("[Zone] title set");
+        }
+
+        // Blue hour over the set: a cold dim moon-sky light, deep teal haze, the crack's opening glowing pale blue, so the
+        // fire, the golem's core and the logo are the warm notes. Off restores the zone's look before a slot starts.
+        void TitleLook(bool on)
+        {
+            if (on == titleLook) return;
+            titleLook = on;
+            var cam = rig != null ? rig.ColorCamera : null;
+            if (on)
+            {
+                sunColor0 = sunLight.color; sunIntensity0 = sunLight.intensity;
+                if (cam != null) clear0 = cam.backgroundColor;
+                sunLight.color = Hex("7dc0e8"); sunLight.intensity = 0.55f;
+                if (cam != null) cam.backgroundColor = Hex("0e4f5c");
+                Shader.SetGlobalVector("_NucleoFogColor", Hex("17434a").linear);
+                Shader.SetGlobalVector("_NucleoOpeningColor", Hex("7dc0e8").linear);
+                kit.opening.SetColor("_Color", Hex("a2d4ef").linear); kit.opening.SetFloat("_Intensity", 0.26f);
+            }
+            else
+            {
+                sunLight.color = sunColor0; sunLight.intensity = sunIntensity0;
+                if (cam != null) cam.backgroundColor = clear0;
+                kit.biome = null; // the next ApplyBiome restores haze, opening and leaves
+            }
+        }
+
+        Vector3 TitleCamera()
+        {
+            Vector2 f = TitleScreen.FrameAt(Time.time - titleSetAt);
+            return new Vector3(f.x, f.y, 0f) - Quaternion.Euler(4f, 0f, 0f) * Vector3.forward * PlaneDistance;
+        }
+
         Vector3 CameraTarget()
         {
             var g = room.Grid;
@@ -1184,7 +1284,7 @@ namespace Nucleo.World
         void LateUpdate()
         {
             if (rig == null || room == null) return;
-            camPos = Vector3.SmoothDamp(camPos, CameraTarget(), ref camVel, 0.22f);
+            camPos = title.Open && titleLook ? TitleCamera() : Vector3.SmoothDamp(camPos, CameraTarget(), ref camVel, 0.22f);
             shakeT += Time.deltaTime;
             float a = shake * Mathf.Exp(-shakeT * 9f);
             rig.Position = camPos + rig.Rotation * new Vector3(Mathf.Sin(shakeT * 71f), Mathf.Sin(shakeT * 53f + 1f), 0f) * a;
@@ -1359,6 +1459,8 @@ namespace Nucleo.World
                 case PauseMenu.Choice.Title:
                     SetPaused(false); pauseUnlockFrame = -1; // the title keeps the giant locked until a slot starts
                     Save(); title.Refresh(zones, vetaCatalog.vetas.Length); title.Open = true; giant.InputLocked = true;
+                    talking = null; showMap = false; restingAt = null;
+                    LoadTitleSet();
                     break;
                 case PauseMenu.Choice.Prototype: SetPaused(false); SceneManager.LoadScene("MovementPrototype"); break;
                 case PauseMenu.Choice.Quit: Application.Quit(); break;

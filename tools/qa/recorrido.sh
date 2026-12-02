@@ -20,6 +20,7 @@ mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"; LOG="$OUT/player.log"; SUM="$OUT/res
 pgrep -qf "$BIN" && { echo "this player is already running ($BIN); close it first"; exit 2; }
 rm -f "${LOG:?}"
 start=$(date +%s)
+"$(dirname "$0")/identidad-unica.sh" "$APP"
 open -g -j -n "$APP" --args -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -popupwindow \
   -nucleoMute -nucleoNewGame -nucleoRoom G1 -nucleoPilot recorrido -nucleoInvulnerable -logFile "$LOG"
 for _ in $(seq 1 40); do pgrep -qf "$BIN" && break; sleep 0.25; done

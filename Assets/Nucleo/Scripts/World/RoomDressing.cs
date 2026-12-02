@@ -141,11 +141,60 @@ namespace Nucleo.World
             Put("BackFloor", ProcMesh.Flat(v, t, "BackFloor_" + Def.id), M(bf.material), default, false);
         }
 
+        // ------------------------------------------------------------------ depth bands
+        // Nothing floats (design/arte/nivel-de-estilo.md rule 4): each background band has its own ground, a low hill
+        // running the width of the room at the band's depth, painted with the band's own material. Every tree, rock and
+        // bush of the band stands on that hill with its base buried, so trunk and ground share one value and one hue
+        // (the haze puts them at the same depth) and read as one silhouette, like the layered grounds of the reference.
+        // Band 0 = Medio (mid.*), band 1 = Fondo (far.trees, back.wall).
+        static readonly float[] BandZ0 = { 4.0f, 8.8f }, BandZ1 = { 7.6f, 13.2f }, BandAmp = { 1.3f, 2.6f };
+
+        /// <summary>Top of a band's hill at room-space x (where that band's things stand).</summary>
+        float BandTop(int band, float x)
+        {
+            float n = ProcMesh.Noise3(new Vector3(x * (band == 0 ? 0.11f : 0.07f), band * 5.3f, 21f), seed) * 0.5f + 0.5f;
+            return BackFloorAt(x, BandZ1[band]) + BandAmp[band] * (0.3f + 0.7f * n);
+        }
+
+        /// <summary>A depth inside the band's hill top (0 = just behind the lip, 1 = the back), kept off both edges.</summary>
+        float BandDepth(int band, float r) => Mathf.Lerp(BandZ0[band] + 0.5f, BandZ1[band] - 0.4f, r);
+
+        void BuildBandGround(int band, Material m)
+        {
+            // a smooth curtain: from out of sight below, up the front, over a rounded lip and back across the top
+            float x0 = BackX0, x1 = Grid.W - BackX0, step = 1f;
+            int cols = Mathf.CeilToInt((x1 - x0) / step) + 1;
+            float z0 = BandZ0[band], z1 = BandZ1[band];
+            float[] dz = { 0f, 0f, 0.25f, 0.7f, z1 - z0 };
+            float[] dy = { 0f, -0.45f, -0.12f, 0f, 0f };
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int j = 0; j < dz.Length; j++)
+                for (int i = 0; i < cols; i++)
+                {
+                    float x = x0 + i * step, top = BandTop(band, x);
+                    float y = j == 0 ? BackBase(x) - 9f : top + dy[j];
+                    v.Add(new Vector3(x, y, z0 + dz[j]));
+                }
+            for (int j = 0; j < dz.Length - 1; j++)
+                for (int i = 0; i < cols - 1; i++)
+                {
+                    int a = j * cols + i, b = a + 1, c = a + cols, d = c + 1;
+                    t.AddRange(new[] { a, c, b, b, c, d });
+                }
+            var mesh = new Mesh { name = "BandGround" + band + "_" + Def.id };
+            mesh.SetVertices(v); mesh.SetTriangles(t, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            Put("BandGround" + band, mesh, m, default, false);
+        }
+
         // ------------------------------------------------------------------ far and mid
         void BuildBackdrop()
         {
             FindSurfaces();
             BuildBackFloor();
+            // each band's ground, in the band's material (Medio: the back floor's; Fondo: the back wall's)
+            if (Slot("back.floor").density > 0f) BuildBandGround(0, M(Slot("back.floor").material));
+            if (Slot("back.wall").density > 0f || Slot("far.trees").density > 0f)
+                BuildBandGround(1, M(!string.IsNullOrEmpty(Slot("back.wall").material) ? Slot("back.wall").material : Slot("far.trees").material));
             int W = Grid.W + 40, H = Grid.H + 24;
             var v = new List<Vector3>(); var t = new List<int>();
             float x0 = -20f, y0 = -12f;
@@ -165,7 +214,8 @@ namespace Nucleo.World
             // smooth normals: the far wall is a calm field of soft value, not facets
             var far = new Mesh { name = "Far_" + Def.id };
             far.SetVertices(v); far.SetTriangles(t, 0); far.RecalculateNormals(); far.RecalculateBounds();
-            Put("FarWall", far, kit.rockBack, default, false);
+            // the far wall takes the biome's Lejos band material when it has one (one hue with the haze)
+            Put("FarWall", far, kit.mats != null && kit.mats.ContainsKey("farWall") ? kit.mats["farWall"] : kit.rockBack, default, false);
 
             // far.opening: a soft glow deep behind, slightly above the middle.
             if (Slot("far.opening").density > 0f)
@@ -187,12 +237,12 @@ namespace Nucleo.World
                 float x = -4f + (Grid.W + 8f) * (k + 0.15f + 0.7f * H01(k, 1, 70)) / Mathf.Max(1, nw);
                 // keep the opening clear: the masses frame it from the sides
                 if (Mathf.Abs(x - openingX) < openingW * 0.45f) x = openingX + Mathf.Sign(x - openingX + 0.01f) * openingW * 0.5f;
-                float z = 9.5f + 3f * H01(k, 2, 70);
+                float z = BandDepth(1, H01(k, 2, 70));
                 float h = Size(bw, H01(k, 3, 70)), w = h * (1.1f + 0.6f * H01(k, 4, 70));
                 // a few big chiseled planes over a smooth body: reads as rock (not a balloon) without the mosaic of
                 // small facets that the old faceted masses made behind the play plane
                 var rock = ProcMesh.SmoothRock(seed + k * 13, new Vector3(w, h, w * 0.7f), 0.3f, 6);
-                Put("BackWall", rock, M(bw.material), new Vector3(x, BackFloorAt(x, z) + h * 0.2f, z), false);
+                Put("BackWall", rock, M(bw.material), new Vector3(x, BandTop(1, x) + h * 0.15f, z), false);
             }
 
             // far.trees: silhouettes in the haze.
@@ -201,8 +251,8 @@ namespace Nucleo.World
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + 0.5f) / n + ProcMesh.Hash(k, 1, 9, seed) * 2.5f;
-                float z = 8.5f + 4.5f * H01(k, 2, 9);
-                float baseY = BackFloorAt(x, z) - 0.8f, h = Size(ft, H01(k, 3, 9));
+                float z = BandDepth(1, H01(k, 2, 9));
+                float baseY = BandTop(1, x) - 0.6f, h = Size(ft, H01(k, 3, 9));
                 var (th, crown) = TallInTallRoom(h, baseY, 0.95f, k % 2 == 0);
                 PutSlot(ft, Pick(ft, k), new Vector3(x, baseY, z), th, k * 61f, k * 31 + 900, crown);
             }
@@ -214,9 +264,9 @@ namespace Nucleo.World
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + 0.3f + 0.4f * H01(k, 1, 11)) / Mathf.Max(1, n);
-                float z = 4.2f + 2.5f * H01(k, 2, 11);
-                // trunk base buried in the back floor, never standing on air
-                float baseY = BackFloorAt(x, z) - 0.7f;
+                float z = BandDepth(0, 0.15f + 0.6f * H01(k, 2, 11));
+                // trunk base buried in the band's own hill, never standing on air
+                float baseY = BandTop(0, x) - 0.6f;
                 var (th, crown) = TallInTallRoom(Size(mt, H01(k, 3, 11)), baseY, 0.88f, k % 2 == 1);
                 PutSlot(mt, Pick(mt, k + 3), new Vector3(x, baseY, z), th, k * 83f, k * 37 + 400, crown);
                 treeXs.Add(new Vector2(x, z));
@@ -229,9 +279,9 @@ namespace Nucleo.World
             for (int k = 0; k < n; k++)
             {
                 float x, z;
-                if (k < treeXs.Count * 2) { var tr = treeXs[k / 2]; x = tr.x + (k % 2 == 0 ? -1f : 1f) * (0.6f + 1.2f * H01(k, 1, 14)); z = tr.y - 0.4f; }
-                else { x = -3f + (Grid.W + 6f) * H01(k, 2, 14); z = 2.4f + 6f * H01(k, 3, 14); }
-                PutSlot(mbu, Pick(mbu, k), new Vector3(x, BackFloorAt(x, z) - 0.25f, z), Size(mbu, H01(k, 4, 14)), k * 37f, k * 41 + 200);
+                if (k < treeXs.Count * 2) { var tr = treeXs[k / 2]; x = tr.x + (k % 2 == 0 ? -1f : 1f) * (0.6f + 1.2f * H01(k, 1, 14)); z = Mathf.Max(BandDepth(0, 0f), tr.y - 0.4f); }
+                else { x = -3f + (Grid.W + 6f) * H01(k, 2, 14); z = BandDepth(0, H01(k, 3, 14)); }
+                PutSlot(mbu, Pick(mbu, k), new Vector3(x, BandTop(0, x) - 0.3f, z), Size(mbu, H01(k, 4, 14)), k * 37f, k * 41 + 200);
             }
 
             // mid.boulders: big mossy rocks behind the play plane.
@@ -240,8 +290,8 @@ namespace Nucleo.World
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + H01(k, 1, 12)) / Mathf.Max(1, n);
-                float z = 5.5f + 2.5f * H01(k, 2, 12), h = Size(mb, H01(k, 3, 12));
-                PutSlot(mb, Pick(mb, k), new Vector3(x, BackFloorAt(x, z) - h * 0.3f, z), h, k * 47f, k * 43 + 600);
+                float z = BandDepth(0, H01(k, 2, 12)), h = Size(mb, H01(k, 3, 12));
+                PutSlot(mb, Pick(mb, k), new Vector3(x, BandTop(0, x) - h * 0.3f, z), h, k * 47f, k * 43 + 600);
             }
 
             // mid.falls: thin threads of water from cracks in the ceiling, down behind the room.
@@ -250,8 +300,8 @@ namespace Nucleo.World
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + 0.25f + 0.5f * H01(k, 1, 13)) / Mathf.Max(1, n);
-                float fz = 5.5f + 2f * H01(k, 3, 13);
-                float top = Grid.H + 1f, bottom = BackFloorAt(x, fz) - 0.3f;
+                float fz = BandDepth(0, H01(k, 3, 13));
+                float top = Grid.H + 1f, bottom = BandTop(0, x) - 0.3f;
                 var m = new Mesh { name = "Fall" };
                 float w = 0.35f + 0.3f * H01(k, 2, 13), len = top - bottom;
                 m.vertices = new[] { new Vector3(-w / 2, 0, 0), new Vector3(w / 2, 0, 0), new Vector3(-w / 2, -len, 0), new Vector3(w / 2, -len, 0) };
@@ -472,7 +522,7 @@ namespace Nucleo.World
             for (int k = 0; k < fogN; k++)
             {
                 float w = 8f + 6f * H01(k, 1, 3), h = 2.2f + 1.5f * H01(k, 2, 3);
-                var go = Put("FogBank", Quad(w, h), kit.fog, new Vector3(H01(k, 3, 3) * Grid.W, 1.2f + H01(k, 4, 3) * 3f, k % 2 == 0 ? 2.4f : 1.4f), false); // always behind the play plane: a bank in front washed the golem out
+                var go = Put("FogBank", Quad(w, h), kit.fog, new Vector3(H01(k, 3, 3) * Grid.W, BackBase(H01(k, 3, 3) * Grid.W) + 0.6f + H01(k, 4, 3) * 1.6f, k % 2 == 0 ? 2.4f : 1.4f), false); // always behind the play plane: a bank in front washed the golem out
                 go.transform.SetParent(fogHolder.transform, true);
             }
             fogHolder.Init(Grid.W);
