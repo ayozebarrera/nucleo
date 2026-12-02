@@ -783,9 +783,9 @@
    "material": "backWall",
    "leaves": "",
    "density": 0.35,
-   "minH": 4,
-   "maxH": 7,
-   "note": "the hill and the old town wall behind the houses",
+   "minH": 2.4,
+   "maxH": 3.8,
+   "note": "low hills and the old town wall behind the houses (never taller than the roofs)",
    "yawJitter": -1
   },
   {

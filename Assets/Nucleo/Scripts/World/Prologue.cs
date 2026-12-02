@@ -734,7 +734,7 @@ namespace Nucleo.World
         void UpdateEdge()
         {
             if (goodbye || State.Flag(CampFlag) || friend == null || game.Talking) return;
-            // he says goodbye at the edge; a giant who runs ahead toward the crack is called back where the friend is
+            // he says goodbye at the edge; a giant who runs ahead toward the crack is held until the friend catches up at the edge
             var gp = Local(game.PlayerPosition);
             bool ranAhead = gp.x > friendT.localPosition.x + 2f && gp.x > stops[stops.Count - 1].x - 3f;
             if (!ranAhead)
@@ -743,14 +743,19 @@ namespace Nucleo.World
                 waitingForGiant = false; // he goes no further
                 if (!GiantNear(cfg.friend.reach + 0.5f)) return;
             }
-            waitingForGiant = false; targetX = float.NaN; friend.WalkSpeed = 0f;
-            goodbye = true;
-            game.ScriptedTalk(cfg.Find("borde").lines, () => game.FadeSwap(() =>
+            goodbye = true; waitingForGiant = false;
+            void Farewell() => game.ScriptedTalk(cfg.Find("borde").lines, () => game.FadeSwap(() =>
             {
                 State.SetFlag(CampFlag);
                 SpawnFriend(stops[stops.Count - 1], true);
+                game.SceneLock(false);
                 Debug.Log("[Prologue] camp set up");
             }, 0.45f));
+            float edge = stops[stops.Count - 1].x;
+            if (Mathf.Abs(friendT.localPosition.x - edge) < 0.05f) { Farewell(); return; }
+            // he ran ahead: the giant waits while the friend catches up at the edge
+            game.SceneLock(true);
+            WalkTo(edge, Farewell);
         }
     }
 }
