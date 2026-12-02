@@ -21,6 +21,13 @@ Added for the Bosque Hundido (design/zonas/bosque-hundido.md):
 Added for the small enemies (design/mapa/plan-v2.md, "Enemigos"; docs/enemigos.md), all air for the validator:
   e  larva de costra (crawls floors, walls and ceilings; 2 hits)   o  polilla de esporas (flies, dives; 1 hit)
   b  brote espinoso (rooted on the floor; spits seeds in an arc; 3 hits). Not saved: back on re-entering the room.
+Added for the Bosque Hundido M3 (design/zonas/bosque-hundido-m3.md, design/mapa/puzzle-del-mundo.md § 3):
+  r  dormant root (solid; grey, amber-veined, not corruption: nothing opens it but the world state CORAZON)
+  a  feeder node (air; a corruption knot feeding the room's big node 'N': the node resists until every feeder is purified)
+  f  plug source (air; a knot that, purified, retracts the root plug 't' it feeds, in this room or the next)
+  t  root plug (solid until its source 'f' is purified; key "TAPON:<room of the source>", see plug_key())
+  Forest enemies, placeholders for now (air; the enemy framework places them): q escarabajo acorazado,
+  g raíz acechante, j enjambre corrupto. 'o' (polilla) and the rest come from the Grieta enemies.
 
 The validator moves a 2x3 body cell by cell: walk, fall, jump up to 2 rows (5 from a live mushroom) and up to 5
 cells across, climb vines. It emits observations (what each entrance reaches with the keys held), never verdicts.
@@ -62,17 +69,46 @@ class Room:
             if side == "B": self.g[self.h - 1][i] = digit
         return self
 
-    def save(self, exits, gives=(), light=False, boss=False, mapxy=(0, 0), note="", accept=None):
-        """`accept` = {check name: reason}: a lint observation the room keeps on purpose (printed, not counted)."""
-        ROOMS[self.rid] = dict(id=self.rid, name=self.name, grid=["".join(r) for r in self.g],
-                               exits=[dict(door=d, to=t.split(".")[0], toDoor=t.split(".")[1]) for d, t in exits.items()],
-                               gives=list(gives), light=light, boss=boss, mapX=mapxy[0], mapY=mapxy[1], note=note)
+    def save(self, exits, gives=(), light=False, boss=False, mapxy=(0, 0), note="", accept=None, gifts=None):
+        """`accept` = {check name: reason}: a lint observation the room keeps on purpose (printed, not counted).
+        `gifts` = {(x, row): [keys]}: what the altar 'K' at that cell gives, instead of the room's `gives` (a room with
+        more than one altar, or an altar besides its node)."""
+        room = dict(id=self.rid, name=self.name, grid=["".join(r) for r in self.g],
+                    exits=[dict(door=d, to=t.split(".")[0], toDoor=t.split(".")[1]) for d, t in exits.items()],
+                    gives=list(gives), light=light, boss=boss, mapX=mapxy[0], mapY=mapxy[1], note=note)
+        if gifts:
+            for (x, y) in gifts:
+                assert self.g[y][x] == "K", f"{self.rid}: gift at {x},{y} is not an altar"
+            room["gifts"] = [dict(x=x, row=y, gives=list(k)) for (x, y), k in sorted(gifts.items())]
+        ROOMS[self.rid] = room
         ACCEPT[self.rid] = dict(accept or {})
 
 
 # ---------------------------------------------------------------- validation
 SOLID_ALWAYS = set("#")
-NEEDS = {"c": "PURIFICAR", "D": "CARGA", "F": "FUERZA", "k": None, "w": "AGUA", "M": "LOSA", "L": "LEER", "n": "LANZAR"}
+NEEDS = {"c": "PURIFICAR", "D": "CARGA", "F": "FUERZA", "k": None, "w": "AGUA", "M": "LOSA", "L": "LEER", "n": "LANZAR",
+         "r": "CORAZON"}
+SPECIALS = "KNSBaf"     # points the reach report lists (altars, nodes, rest, boss, feeders, plug sources)
+
+
+def plug_key(rid):
+    """The world state that opens the root plugs 't' of a room: "TAPON:<room>" where <room> holds the source 'f' (this
+    room if it has one, else the room behind the door nearest to the plug)."""
+    rm = ROOMS[rid]
+    g = rm["grid"]
+    if any("f" in row for row in g):
+        return "TAPON:" + rid
+    plugs = [(x, y) for y, row in enumerate(g) for x, ch in enumerate(row) if ch == "t"]
+    if not plugs:
+        return None
+    best = None
+    for e in rm["exits"]:
+        cells = [(x, y) for y, row in enumerate(g) for x, ch in enumerate(row) if ch == e["door"]]
+        if cells:
+            d = min(abs(x - px) + abs(y - py) for (x, y) in cells for (px, py) in plugs)
+            if best is None or d < best[0]:
+                best = (d, e["to"])
+    return "TAPON:" + best[1] if best else None
 JUMP_ROWS, BOUNCE_ROWS, REACH = 2, 5, 5
 
 
@@ -85,18 +121,22 @@ def solid(ch, keys):
     return False
 
 
-def analyse(rid, keys, probes="", avoid="", seen_out=None):
+def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
     """Reach from every door (and from every cell of the chars in `probes`, e.g. "N" = after purifying the node).
-    The body never overlaps a cell whose char is in `avoid` (e.g. "X": crossing without touching the thorns)."""
+    The body never overlaps a cell whose char is in `avoid` (e.g. "X": crossing without touching the thorns).
+    `inert`: mushroom cells that do not bounce (to ask what one mushroom adds)."""
     rm = ROOMS[rid]
     g, H, W = rm["grid"], len(rm["grid"]), len(rm["grid"][0])
     live_mushrooms = "SETAS" in keys
+    plug_open = plug_key(rid) in keys
 
     def cell_solid(x, y):
         if y >= H:
             return False
         if x < 0 or x >= W or y < 0:
             return False
+        if g[y][x] == "t":
+            return not plug_open
         return solid(g[y][x], keys)
 
     def fits(x, y, av=None):
@@ -117,7 +157,8 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None):
         return "LIANAS" in keys and any(0 <= x + dx < W and 0 <= y - dy < H and g[y - dy][x + dx] == "v" for dx in (0, 1) for dy in (0, 1, 2))
 
     def on_mushroom(x, y):
-        return live_mushrooms and 0 <= y < H and any(0 <= x + dx < W and g[y][x + dx] == "m" for dx in (0, 1))
+        return live_mushrooms and 0 <= y < H and any(0 <= x + dx < W and g[y][x + dx] == "m" and (x + dx, y) not in inert
+                                                     for dx in (0, 1))
 
     def fits_raw(x, y):
         return fits(x, y, "")
@@ -180,15 +221,18 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None):
                     q.append(n)
         touched = sorted({dd for dd, cs in doors.items() for (x, y) in seen if near(cs, x, y) and dd not in probes})
         specials = sorted({g[yy][xx] for (x, y) in seen for xx in range(x - 1, x + 3) for yy in range(y - 3, y + 2)
-                           if 0 <= xx < W and 0 <= yy < H and g[yy][xx] in "KNSB"})
+                           if 0 <= xx < W and 0 <= yy < H and g[yy][xx] in SPECIALS})
         out[d] = (touched, specials)
-        if seen_out is not None:
+        if isinstance(seen_out, dict):
+            seen_out[d] = seen
+        elif seen_out is not None:
             seen_out |= seen
     return out
 
 
-def report(plan, zone_id, zone_name, out_path):
-    """Prints the reach of every room in the plan and writes the zone JSON the game loads."""
+def report(plan, zone_id, zone_name, out_path, extra=()):
+    """Prints the reach of every room in the plan and writes the zone JSON the game loads. `extra`: more findings
+    [(rid, check, text)] from the zone script (e.g. its whole-zone key checks), counted like the lint's."""
     print("Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)")
     for rid, keys, *rest in plan:
         probes, avoid = (rest + ["", ""])[:2]
@@ -202,6 +246,7 @@ def report(plan, zone_id, zone_name, out_path):
     json.dump(zone, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"\nEscrito {out_path}: {len(ROOMS)} salas")
     kept, accepted = lint(plan)
+    kept = kept + list(extra)
     problems = [k for k in kept if k[1] not in INFO_ONLY]
     notes = [k for k in kept if k[1] in INFO_ONLY]
     print("\nRevisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)")
@@ -224,6 +269,10 @@ def report(plan, zone_id, zone_name, out_path):
 BLOCKERS = "cDFkwM"                 # solid until a power or a punch opens them
 AIRLIKE = set(".PvKSXBAmeob")          # cells the body moves through (doors are digits)
 INFO_ONLY = {"corrupción-sin-propósito"}   # printed, never counted as a problem
+# Bosque Hundido M3 (kept apart from the lines above so the enemy branch merges cleanly): the dormant root and the root
+# plug are blockers; feeders, plug sources and enemy placeholders are air.
+BLOCKERS += "rt"
+AIRLIKE |= set("afqgj")
 
 
 def _airlike(ch):
@@ -364,6 +413,37 @@ def lint_plan(plan):
                 crust_checked = True
                 if analyse(rid, keysets[rid] - {"PURIFICAR"}) == analyse(rid, keysets[rid] | {"PURIFICAR"}):
                     found.append((rid, "corrupción-sin-propósito", f"costra {_fmt(cells)}: purificarla no abre nada"))
+    found += lint_mushrooms(plan)
+    return found
+
+
+def lint_mushrooms(plan):
+    """Every mushroom 'm' in the play plane has a use with SETAS (design/zonas/bosque-hundido-m3.md, BD5): with it alive
+    the body reaches somewhere it does not reach with only that mushroom inert. Background mushrooms are scenery and
+    never a cell. A room with mushrooms never checked with SETAS is reported too."""
+    found, setas_runs = [], {}
+    for rid, keys, *rest in plan:
+        if "SETAS" in keys:
+            setas_runs.setdefault(rid, []).append((keys, *((rest + ["", ""])[:2])))
+    for rid in ROOMS:
+        groups = [cells for ch, cells in _groups(ROOMS[rid]["grid"], "m")]
+        if not groups:
+            continue
+        if rid not in setas_runs:
+            found.append((rid, "seta-sin-uso", f"{len(groups)} setas y ningún paso del plan con SETAS en esta sala"))
+            continue
+        for cells in groups:
+            used = False
+            for keys, probes, avoid in setas_runs[rid]:
+                live, dead = {}, {}   # per entrance: a mushroom that only matters from one door still has a use
+                analyse(rid, keys, probes, avoid, live)
+                analyse(rid, keys, probes, avoid, dead, frozenset(cells))
+                if live != dead:
+                    used = True
+                    break
+            if not used:
+                found.append((rid, "seta-sin-uso", f"seta {_fmt(cells)}: rebotar en ella no lleva a ningún sitio nuevo "
+                                                   f"(pasarla al fondo o darle un uso)"))
     return found
 
 
