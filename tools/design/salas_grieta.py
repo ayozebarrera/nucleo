@@ -130,14 +130,19 @@ r.save({"1": "G7.3"}, gives=["MEMORIA_1", "INSCRIPCION", "VETA:enjambre"], light
        note="Primer recuerdo y una inscripción que solo el amigo sabrá descifrar (da LEER al hablar con él).")
 
 # ---------------------------------------------------------------- G11: the guardian
-r = Room("G11", "Guardián de la grieta", 38, 14)
-r.carve(1, 2, 36, 10).fill(1, 2, 6, 3).fill(30, 2, 36, 4)
-r.carve(3, 11, 6, 13).door_side("B", 3, 6, "1").fill(4, 8, 4, 13, "v").fill(5, 8, 5, 13, "v")
-r.fill(8, 7, 12, 7).fill(14, 5, 18, 5)          # ledges to reach the guardian's high node
-r.fill(34, 7, 35, 10, "F")
-r.carve(36, 8, 37, 10).door_side("R", 8, 10, "2")
-r.fill(36, 7, 37, 7)
-r.put(29, 10, "B").put(20, 10, "K")
+# Arena (design/progresion-y-mapa.md, "El guardián de la grieta"): 50 x 17, floor row 13 (world y 3). The guardian
+# fights on the open floor between x 21 and 43 (charges, leaps, sweeps); the left end is the hero's high ground: a 2 m
+# step, a ledge 4 m up (clear of the boss's head) and a higher one in the middle, under which the guardian still fits.
+r = Room("G11", "Guardián de la grieta", 50, 17)
+r.carve(1, 2, 48, 13).fill(1, 2, 6, 4).fill(42, 2, 48, 5)
+r.carve(3, 14, 6, 16).door_side("B", 3, 6, "1").fill(4, 11, 4, 16, "v").fill(5, 11, 5, 16, "v")
+r.fill(8, 10, 12, 10)                           # left ledge (top 4 m above the floor, 3 m of clearance under it)
+r.fill(15, 12, 16, 13)                          # the step: 2 m, one jump; from it, up-left onto the ledge
+r.fill(14, 8, 19, 8)                            # high ledge over the step (top 6 m up), out of the guardian's range
+r.fill(46, 10, 47, 13, "F")
+r.carve(48, 11, 49, 13).door_side("R", 11, 13, "2")
+r.fill(48, 10, 49, 10)
+r.put(40, 13, "B").put(31, 13, "K")
 r.save({"1": "G7.4", "2": "G12.1"}, gives=["FUERZA", "VETA:corteza"], boss=True, mapxy=(4, 1),
        note="Jefe. Al vencerlo aparece el altar de la fuerza; la embestida rompe la pared reforzada.")
 

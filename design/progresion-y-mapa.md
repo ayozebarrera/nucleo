@@ -188,6 +188,42 @@ flowchart TB
   N2 --- N3
 ```
 
+## El guardián de la grieta (G11)
+
+Código: `Assets/Nucleo/Scripts/World/Guardian.cs`. Números: `Assets/Nucleo/Data/guardian-grieta.json` (esquema y
+significado de cada campo en `Assets/Nucleo/Scripts/Gameplay/GuardianConfig.cs`; las claves van en camelCase como el
+resto de datos del proyecto, porque `JsonUtility` enlaza por nombre de campo). Tests: `Assets/Tests/EditMode/GuardianConfigTests.cs`.
+
+**Arena** (`tools/design/salas_grieta.py`, bloque G11): 50 × 17, suelo a 3 m. A la izquierda quedan las lianas a G7
+(puerta de abajo), un escalón de 2 m, una repisa a 4 m y otra más alta (a 6 m) sobre el escalón. Esa zona es terreno del
+héroe, y el guardián no la pisa: se mueve solo entre x 22 y 43,5. A la derecha están la pared reforzada (F) y la salida a G12.
+
+**Reglas que no cambian:** cada puñetazo quita 9 de 100. Al 66 % y al 33 % el guardián se arrodilla y deja un nodo al
+descubierto, y no vuelve a recibir daño hasta que ese nodo se purifica con un golpe cargado (carga ≥ 0,4). Al 0 % queda
+el último nodo, y purificarlo acaba el combate.
+
+**Movimiento:** camina (1,6 m/s, y ×1,5 en la fase 2) para quedarse a unos 5,5 m del héroe, siempre mirándolo, y salta
+de un lado al otro con el Salto.
+
+**Ataques.** Todos se anuncian antes y quitan 1 corazón. El aviso dura como mínimo 0,4 s, también en la fase 2:
+
+| Ataque | Aviso (fase 1) | Qué hace | Respuesta |
+|---|---|---|---|
+| Golpe | 1,3 s, levanta el puño | Golpea el suelo y lanza una onda en las dos direcciones | Saltarla |
+| Lluvia de cristales | 1,3 s, mano en alto y marcas en el suelo | Caen tres cristales alrededor del héroe; caen también sobre las repisas | Salir de las marcas |
+| Barrido (de cerca, ≤ 4,5 m) | 0,7 s, echa el brazo atrás y marca una franja de 4,2 m | Un barrido bajo (1,3 m de alto) | Saltar o retroceder |
+| Embestida | 1,1 s, se echa atrás y marca la franja de la carrera | Corre agachado a 9 m/s hasta 4 m más allá de donde estaba el héroe; solo hace daño hasta 1,5 m de altura; luego se queda jadeando 1,4 s (momento de castigarlo) | Subir a una repisa, salir de la franja o saltarla |
+| Salto | 0,9 s, se agacha y marca dónde caerá | Si el héroe está lejos, cae encima de él; si está cerca, salta por encima y cae al otro lado. Al caer lanza dos ondas cortas | Salir de la marca y saltar las ondas |
+| Derrumbe (solo fase 2) | 1,0 s, levanta los dos puños y marca cinco puntos | Caen rocas del techo una detrás de otra, con huecos entre ellas | Quedarse en un hueco |
+
+**Fase 2** (vida ≤ 50 %): ruge durante 1,6 s sin hacer daño y le salen cristales en la espalda. A partir de ahí los
+avisos duran ×0,8 y las pausas ×0,65, entra el Derrumbe, y cada ataque tiene un 60 % de probabilidad de encadenar otro:
+Salto → Golpe, Barrido → Lluvia, Embestida → Salto, Golpe → Lluvia, y Lluvia → Barrido o Golpe.
+
+**Al vencerlo:** el cuerpo se queda arrodillado y limpio como parte del escenario, sin colisión. Se abren las puertas, y
+el altar da FUERZA y la veta *corteza*. Si se vuelve a cargar la sala con el jefe ya vencido, el cuerpo aparece en el
+punto de aparición del jefe, también sin colisión.
+
 ## Preguntas abiertas para el desarrollador
 
 1. ¿Las cinco zonas y su orden?

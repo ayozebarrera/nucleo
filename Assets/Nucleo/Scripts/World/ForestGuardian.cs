@@ -300,7 +300,7 @@ namespace Nucleo.World
         {
             Enter(State.Defeated);
             ClearAttacks();
-            colliderOn = true;
+            colliderOn = false; // the body lies as scenery: it must not wall off the arena after the fight
             if (clean != null)
                 foreach (var r in rig.GetComponentsInChildren<MeshRenderer>())
                 {

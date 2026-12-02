@@ -1,0 +1,37 @@
+{
+  "punchDamage": 9,
+  "nodeCharge": 0.4,
+  "nodeThresholds": [66, 33, 0],
+  "stunTime": 4.5,
+  "damage": 1,
+
+  "arenaMinX": 22,
+  "arenaMaxX": 43.5,
+  "walkSpeed": 1.6,
+  "keepDistance": 5.5,
+  "keepTolerance": 1.5,
+
+  "firstAttackDelay": 2.5,
+  "attackGap": 2.0,
+  "attackGapExposed": 3.0,
+
+  "phase2Health": 50,
+  "phase2RoarTime": 1.6,
+  "phase2TelegraphMult": 0.8,
+  "phase2GapMult": 0.65,
+  "phase2WalkMult": 1.5,
+  "phase2ComboChance": 0.6,
+
+  "slamWindup": 1.3, "slamRecover": 1.4, "slamRange": 9,
+  "shockSpeed": 6.5, "shockLife": 3.5, "shockSize": 0.8,
+
+  "rainWindup": 1.3, "rainRecover": 0.8, "rainSpacing": 3, "rainHeight": 9, "rainCount": 3,
+
+  "sweepRange": 4.5, "sweepWindup": 0.7, "sweepActive": 0.25, "sweepRecover": 1.0, "sweepReach": 4.2, "sweepHeight": 1.3,
+
+  "chargeWindup": 1.1, "chargeSpeed": 9, "chargeRecover": 1.4, "chargeOvershoot": 4, "chargeMinRun": 6, "chargeHurtHeight": 1.5,
+
+  "leapWindup": 0.9, "leapTime": 1.0, "leapArc": 4.5, "leapLandRadius": 2.0, "leapMinDistance": 6, "leapRecover": 1.0, "landWaveLife": 0.9,
+
+  "caveWindup": 1.0, "caveStagger": 0.3, "caveSpacing": 4.5, "caveWidth": 1.4, "caveRecover": 1.2, "caveCount": 5
+}

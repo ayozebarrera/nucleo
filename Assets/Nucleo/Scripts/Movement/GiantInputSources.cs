@@ -134,7 +134,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, Hop }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -150,6 +150,7 @@ namespace Nucleo.Movement
         readonly System.Collections.Generic.List<Step> steps;
         readonly System.Func<UnityEngine.Vector3> position;
         readonly float brakeDistance;
+        readonly System.Func<float> targetX;
         int index;
         float stepStart = -1f;
         bool prevJump, prevPunch, prevInteract;
@@ -157,9 +158,10 @@ namespace Nucleo.Movement
         /// <summary>The step being executed, for logs.</summary>
         public string Current => index < steps.Count ? $"{steps[index].kind} {steps[index].value:F1}" : "done";
 
-        /// <summary>Creates the pilot. <paramref name="brakeDistance"/> is how far before a WalkTo target to let go.</summary>
-        public PilotGiantInput(System.Collections.Generic.List<Step> steps, System.Func<UnityEngine.Vector3> position, float brakeDistance)
-        { this.steps = steps; this.position = position; this.brakeDistance = brakeDistance; }
+        /// <summary>Creates the pilot. <paramref name="brakeDistance"/> is how far before a WalkTo target to let go.
+        /// <paramref name="target"/> (optional) is the x a <see cref="Kind.Follow"/> step walks to (a moving boss).</summary>
+        public PilotGiantInput(System.Collections.Generic.List<Step> steps, System.Func<UnityEngine.Vector3> position, float brakeDistance, System.Func<float> target = null)
+        { this.steps = steps; this.position = position; this.brakeDistance = brakeDistance; targetX = target; }
 
         /// <inheritdoc/>
         public Nucleo.Gameplay.GiantInput Read(float time)
@@ -216,6 +218,22 @@ namespace Nucleo.Movement
                     break;
                 case Kind.WalkLeftTo:
                     if (x > s.value + brakeDistance) i.move = -1f; else done = true;
+                    break;
+                case Kind.GoTo:
+                    // either direction; value = target x
+                    if (Mathf.Abs(s.value - x) > brakeDistance) i.move = Mathf.Sign(s.value - x); else done = true;
+                    break;
+                case Kind.Follow:
+                {
+                    // walk toward the moving target until within value m, then turn to face it (4 s cap)
+                    float tx = targetX != null ? targetX() : x, d = tx - x;
+                    if (Mathf.Abs(d) > s.value + brakeDistance && el < 4f) i.move = Mathf.Sign(d);
+                    else { i.move = Mathf.Sign(d) * 0.3f; done = true; }
+                    break;
+                }
+                case Kind.ClimbDown:
+                    // hold down for value seconds (down a vine, out through a bottom door)
+                    i.vertical = -1f; done = el > s.value;
                     break;
             }
             lastX = x;
