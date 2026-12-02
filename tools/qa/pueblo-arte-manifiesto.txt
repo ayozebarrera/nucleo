@@ -3,3 +3,5 @@ p1|P1|||
 p2|P2|||
 p3|P3|||
 pil|P1||34,42,50,58,66,74,82,92,104|-nucleoPilot prologo
+g1|G1|||
+g2|G2|PURIFICAR||
