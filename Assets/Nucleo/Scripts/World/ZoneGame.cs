@@ -1206,6 +1206,9 @@ namespace Nucleo.World
                 // Animation checks: two jumps in place (full and tapped) and a running jump; G6: climb the vine, hang, climb on to G7.
                 "salto" => new() { S(PilotGiantInput.Kind.Wait, 1.0f), S(PilotGiantInput.Kind.Hop, 0.5f), S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.Hop, 0f),
                                    S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 8f), S(PilotGiantInput.Kind.Wait, 2f) },
+                // B6: drop off the entry ledge, walk up to the mycelium heart and purify it.
+                "corazon" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 24.6f), S(PilotGiantInput.Kind.Wait, 2.5f),
+                                     S(PilotGiantInput.Kind.Charge, 0.9f), S(PilotGiantInput.Kind.Wait, 4f) },
                 "liana" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 25.6f), S(PilotGiantInput.Kind.ClimbTo, 7.5f), S(PilotGiantInput.Kind.Wait, 2.5f),
                                    S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1f) },
                 "descanso" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 6f) },
