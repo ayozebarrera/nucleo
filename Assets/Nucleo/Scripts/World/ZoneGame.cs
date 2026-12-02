@@ -202,7 +202,7 @@ namespace Nucleo.World
             field = gameObject.AddComponent<CorruptionField>();
             field.WaveTau = config.waveTau;
             field.AxisScale = new Vector3(1f, 1f, 0.5f);
-            field.EdgeSoftness = 1.5f;
+            field.EdgeSoftness = 3f; // wide, noisy border: the infection fades into the rock instead of ending on a circle
             field.Wind = new Vector4(0.3f, 1.2f, 0.35f, 0.3f);
 
             // The giant.
@@ -259,7 +259,7 @@ namespace Nucleo.World
             giant.Purified += OnPurified;
             giant.GlowMaterials = new[] { stoneMat, stoneDarkMat };
             stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
-            giant.Hurt += amount => { lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); Fx.Play("player-hurt", giant.BodyBounds.center, 1f, false, -1.3f); if (state.Damage(loadout.Modifiers().ScaleDamage(amount))) StartCoroutine(Die()); };
+            giant.Hurt += amount => { lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); HurtFlash(); if (state.Damage(loadout.Modifiers().ScaleDamage(amount))) StartCoroutine(Die()); };
 
             dialogue = friendDialogue != null ? JsonUtility.FromJson<DialogueDef>(friendDialogue.text) : new DialogueDef();
 
@@ -288,15 +288,16 @@ namespace Nucleo.World
                 plants = Toon("1d4a2c", "2b6b35", "3e8c3a", "8ac74b"),
                 cap = Toon("2f4438", "4f6b52", "7d9a6e", "a9c47a"),
                 stem = Toon("4f6b52", "7d9a6e", "a9c47a", "d4e3a0"),
-                crust = Toon("1a0d1f", "2e1636", "4a2156", "6b2d78"),
-                deep = Toon("1a0d1f", "2e1636", "4a2156", "6b2d78"),
+                // Infected stone: the cave rock's darks drifting to violet-grey, moss still on top, light in the cracks.
+                crust = Toon("0b1a12", "1c1924", "2e1636", "3f3b45", 0.22f),
+                deep = Toon("0b1a12", "1c1924", "2e1636", "3f3b45", 0.12f),
                 reinforced = Toon("26232c", "5f5a5c", "a99f8f", "cfc5ae"),
                 cracked = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.3f),
                 water = Toon("1a0d1f", "2e1636", "4a2156", "6b2d78"),
                 glyph = Toon("26232c", "3f3b45", "837b75", "f2d27a"),
                 altar = Toon("d97a3e", "f5b45c", "f2d27a", "fffbe3"),
                 save = Toon("168089", "22a6a6", "4fd0c4", "e8fff8"),
-                thorn = Toon("2e1636", "9c3c9e", "d055c9", "f29be6"),
+                thorn = Toon("1c1924", "2e1636", "4a2156", "9c3c9e"),
                 dark = Toon("0b1a12", "0b1a12", "0b1a12", "0b1a12"),
                 coat = Toon("1b2a24", "3a2921", "5a3d2b", "7f5738"),
                 skin = Toon("5a3d2b", "a6784b", "c99e68", "c99e68"),
@@ -320,10 +321,11 @@ namespace Nucleo.World
             kit.treeSil = Leafy(Toon("0a1f22", "0f2b2e", "17434a", "1f5f63"), bushMask, 0.15f);
             kit.opening = new Material(lightShader);
             kit.opening.SetColor("_Color", Hex("c9fff0").linear); kit.opening.SetFloat("_Intensity", 0.32f); kit.opening.SetFloat("_Mote", 2f);
-            kit.crust.SetColor("_Emission", Hex("4a2156") * 0.12f);
+            // The crust's core: violet light pulsing slowly through its cracks (the Toon crack glow), no flat emission.
+            foreach (var m in new[] { kit.crust, kit.deep }) { m.SetFloat("_CrackGlow", 0.45f); m.SetColor("_CrackColor", Hex("6b2d78")); }
             kit.cracked.SetFloat("_CrackGlow", 0.5f); kit.cracked.SetColor("_CrackColor", Hex("d97a3e"));
-            kit.crustGem = Toon("4a2156", "9c3c9e", "d055c9", "f29be6"); kit.crustGem.SetColor("_Emission", Hex("9c3c9e") * 0.6f); kit.crustGem.SetFloat("_CorruptImmune", 1);
-            kit.thorn.SetColor("_Emission", Hex("6b2d78") * 0.4f);
+            kit.crustGem = Toon("2e1636", "4a2156", "6b2d78", "9c3c9e"); kit.crustGem.SetColor("_Emission", Hex("4a2156") * 0.35f); kit.crustGem.SetFloat("_CorruptImmune", 1);
+            kit.thorn.SetColor("_Emission", Hex("4a2156") * 0.2f);
             kit.altar.SetColor("_Emission", Hex("f5b45c") * 0.8f);
             kit.save.SetColor("_Emission", Hex("22a6a6") * 0.5f);
             foreach (var m in new[] { kit.crust, kit.deep, kit.thorn, kit.altar, kit.save }) m.SetFloat("_CorruptImmune", 1);
@@ -615,6 +617,31 @@ namespace Nucleo.World
             return true;
         }
 
+        // Hurt feedback: the stone flashes warm from inside for a moment and a few small chips fly off — no cartoon shape.
+        Coroutine hurtFlash;
+        void HurtFlash()
+        {
+            var c = giant.BodyBounds.center;
+            Fx.Play("hit-spark", c + new Vector3(0f, 0.2f, 0f), 0.5f, UnityEngine.Random.value < 0.5f, -1.3f, 1.4f);
+            if (hurtFlash != null) StopCoroutine(hurtFlash);
+            hurtFlash = StartCoroutine(HurtFlashRoutine());
+        }
+
+        IEnumerator HurtFlashRoutine()
+        {
+            var warm = Hex("f5b45c");
+            for (float t = 0f; t < 0.3f; t += Time.deltaTime)
+            {
+                // two hard pulses (white-hot, then amber) and gone: reads at 640x360 without smearing
+                float k = t < 0.06f ? 1f : (t < 0.12f ? 0f : (t < 0.2f ? 0.55f : 0f));
+                var e = Color.Lerp(warm, Color.white, t < 0.06f ? 0.3f : 0f) * (0.32f * k); // a glimmer, not a white silhouette
+                stoneMat.SetColor("_Emission", e); stoneDarkMat.SetColor("_Emission", e);
+                yield return null;
+            }
+            stoneMat.SetColor("_Emission", Color.black); stoneDarkMat.SetColor("_Emission", Color.black);
+            hurtFlash = null;
+        }
+
         /// <summary>Hurts the giant (with its invulnerability window).</summary>
         public void HurtPlayer(float fromX, int amount) { giant.TakeHit(fromX, amount); lastHurt = Time.time; }
 
@@ -671,7 +698,8 @@ namespace Nucleo.World
 
         void OnPurified(Vector3 at, float radius, float charge)
         {
-            Fx.Play("purify-slam", at, charge > 0.6f ? 1f : 0.5f);
+            // Only the sheet's flash and sparks, played fast: the wave itself is the shader's thin ring.
+            Fx.Play("purify-slam", at, charge > 0.6f ? 1f : 0.5f, false, -1.0f, 2f, 10);
             Sfx("purify_slam", at, 0.55f + 0.45f * charge);
             var vm = loadout?.Modifiers();
             if (vm is { purifyHealHearts: > 0 } && charge >= vetaCatalog.rules.purifyHealMinCharge && room.CorruptRadius > 0f

@@ -93,8 +93,8 @@ Shader "Nucleo/Water"
                 if (foam) c = _ColFoam.rgb;
 
                 float corrupt = NucleoCorruption(i.positionWS, i.positionCS.xy);
-                c = NucleoCorruptApply(c, i.positionWS, corrupt);
-                c += NucleoPurifyRim(i.positionWS) * float3(0.9, 1.0, 0.85);
+                c = NucleoCorruptApply(c, i.positionWS, corrupt, i.positionCS.xy);
+                c += NucleoPurifyRim(i.positionWS, i.positionCS.xy) * float3(0.9, 1.0, 0.85);
                 return float4(c, 1);
             }
             ENDHLSL
