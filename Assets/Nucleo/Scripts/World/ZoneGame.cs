@@ -578,6 +578,7 @@ namespace Nucleo.World
             var e = dialogue.Pick(state);
             if (e == null || e.lines.Length == 0) return false;
             talking = e; talkLine = 0; talkInputBlock = 0.35f; talkChars = 0f; talkVoiced = 0;
+            Debug.Log($"[Zone] talk start t={Time.time - t0:F2} lines={e.lines.Length}");
             giant.InputLocked = true;
             return true;
         }
@@ -610,6 +611,7 @@ namespace Nucleo.World
             talkLine++; talkChars = 0f; talkVoiced = 0;
             if (talkLine < talking.lines.Length) return;
             var said = talking; talking = null; giant.InputLocked = false;
+            Debug.Log($"[Zone] talk end t={Time.time - t0:F2}");
             // The press that closed the last line is spent here; a short cooldown keeps it from reopening the talk.
             interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
             if (DialogueDef.Said(said, state))
@@ -634,7 +636,7 @@ namespace Nucleo.World
             state.saveRoom = roomId; state.saveX = giant.transform.position.x; state.saveY = feet.y;
             state.health = loadout.MaxHealth;
             Save();
-            Toast("Guardado");
+            Toast("Guardado"); Debug.Log($"[Zone] rest t={Time.time - t0:F2}");
             return true;
         }
 
@@ -1114,6 +1116,9 @@ namespace Nucleo.World
                                     S(PilotGiantInput.Kind.WalkLeftTo, 6.4f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 2.0f), S(PilotGiantInput.Kind.WalkLeftTo, 0.5f), S(PilotGiantInput.Kind.Wait, 2f) },
                 // B10: walk into the forest guardian's arena and stand there (to watch her moves).
                 "jefa" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 16f), S(PilotGiantInput.Kind.Wait, 20f) },
+                // E prompt, dialogue, its close (no restart) and the save toast, in G1 (friend x=6, altar x=9)
+                "controles" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 6.4f), S(PilotGiantInput.Kind.Wait, 1.5f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 1.6f),
+                                       S(PilotGiantInput.Kind.Talk, 12f), S(PilotGiantInput.Kind.Wait, 2f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 4f) },
                 "descanso" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 6f) },
                 _ => new(),
             };
