@@ -79,14 +79,16 @@ namespace Nucleo.Gameplay
         }
 
         /// <summary>
-        /// Highest top (room y) a near silhouette spanning room x <paramref name="xMin"/>–<paramref name="xMax"/> at depth
-        /// <paramref name="z"/> may have so that, seen from every camera position that frames it, it stays below the floor
-        /// line plus <paramref name="rise"/> of every column it covers. <see cref="float.PositiveInfinity"/> when it only
-        /// ever covers solid rock.
+        /// Highest top (room y) a near silhouette spanning room x <paramref name="xMin"/>–<paramref name="xMax"/> and depth
+        /// <paramref name="zNear"/>–<paramref name="zFar"/> (negative = towards the camera) may have so that, seen from
+        /// every camera position that frames it, it stays below the floor line plus <paramref name="rise"/> of every column
+        /// it covers. A solid shape has depth: its far side, closer to the play plane, is what shows highest on screen, and
+        /// its near side spreads widest. <see cref="float.PositiveInfinity"/> when it only ever covers solid rock.
         /// </summary>
-        public static float TopLimit(Func<int, int, bool> isRock, int roomW, int roomH, float xMin, float xMax, float z, float rise,
+        public static float TopLimit(Func<int, int, bool> isRock, int roomW, int roomH, float xMin, float xMax, float zNear, float zFar, float rise,
             float viewHeight = CameraFraming.ViewHeight)
         {
+            zFar = Mathf.Min(zFar, 0f); zNear = Mathf.Min(zNear, zFar);
             float halfW = CameraFraming.HalfWidth(viewHeight);
             float camMin = CameraFraming.ClampX(-1e6f, roomW, viewHeight), camMax = CameraFraming.ClampX(1e6f, roomW, viewHeight);
             var lowest = new int[roomW];
@@ -95,7 +97,8 @@ namespace Nucleo.Gameplay
             const float Step = 0.5f, Margin = 0.25f;
             for (float camX = camMin; camX <= camMax + 1e-3f; camX += Step)
             {
-                float a = CameraFraming.PlaneX(xMin, z, camX) - Margin, b = CameraFraming.PlaneX(xMax, z, camX) + Margin;
+                float a = Mathf.Min(CameraFraming.PlaneX(xMin, zNear, camX), CameraFraming.PlaneX(xMin, zFar, camX)) - Margin;
+                float b = Mathf.Max(CameraFraming.PlaneX(xMax, zNear, camX), CameraFraming.PlaneX(xMax, zFar, camX)) + Margin;
                 if (b < camX - halfW || a > camX + halfW) continue; // not on screen from here
                 int c0 = Mathf.Max(0, Mathf.FloorToInt(a)), c1 = Mathf.Min(roomW - 1, Mathf.FloorToInt(b));
                 for (int c = c0; c <= c1; c++)
@@ -103,7 +106,7 @@ namespace Nucleo.Gameplay
                     if (lowest[c] < 0) continue;
                     // the giant standing on that floor puts the camera here (the lowest it is while he is on it)
                     float camY = CameraFraming.ClampY(lowest[c] + CameraFraming.Lift, roomH, viewHeight);
-                    limit = Mathf.Min(limit, CameraFraming.WorldYAppearingAt(lowest[c] + rise, z, camY));
+                    limit = Mathf.Min(limit, CameraFraming.WorldYAppearingAt(lowest[c] + rise, zFar, camY));
                 }
                 if (camMax - camMin < 1e-3f) break;
             }

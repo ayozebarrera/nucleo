@@ -24,16 +24,17 @@ namespace Nucleo.Tests.EditMode
         }
 
         [Test]
-        public void FlatFloor_NearSilhouette_StaysBelowTheFloorLine()
+        public void FlatFloor_NearSilhouetteTop_ShowsOnTheFloorLine()
         {
             // Arrange
             var rock = Room();
 
             // Act
-            float top = NearPlacement.TopLimit(rock, W, H, 18f, 22f, -5f, 0f);
+            float top = NearPlacement.TopLimit(rock, W, H, 18f, 22f, -5f, -5f, 0f);
 
-            // Assert: magnified around a camera above the floor, its top must sit below the line
-            Assert.Less(top, Floor);
+            // Assert: its top shows exactly on the floor line, seen with the camera framing the giant on that floor
+            float camY = CameraFraming.ClampY(Floor + CameraFraming.Lift, H);
+            Assert.AreEqual(CameraFraming.WorldYAppearingAt(Floor, -5f, camY), top, 1e-3f);
         }
 
         [Test]
@@ -43,10 +44,27 @@ namespace Nucleo.Tests.EditMode
             var rock = Room(17, 20, 5);
 
             // Act
-            float top = NearPlacement.TopLimit(rock, W, H, 17f, 21f, -5f, 0f);
+            float top = NearPlacement.TopLimit(rock, W, H, 17f, 21f, -5f, -5f, 0f);
 
-            // Assert: it may not rise above the floor the giant walks on next to the stump
-            Assert.Less(top, Floor);
+            // Assert: it may not rise above the floor the giant walks on next to the stump (the old rule allowed the
+            // stump top, y 5)
+            float camY = CameraFraming.ClampY(Floor + CameraFraming.Lift, H);
+            Assert.AreEqual(CameraFraming.WorldYAppearingAt(Floor, -5f, camY), top, 1e-3f);
+            Assert.Less(top, 5f);
+        }
+
+        [Test]
+        public void DeepShape_ItsFarSideCloserToThePlane_LowersTheLimit()
+        {
+            // Arrange
+            var rock = Room();
+
+            // Act
+            float thin = NearPlacement.TopLimit(rock, W, H, 18f, 22f, -5f, -5f, 0f);
+            float deep = NearPlacement.TopLimit(rock, W, H, 18f, 22f, -7f, -2f, 0f);
+
+            // Assert
+            Assert.Less(deep, thin);
         }
 
         [Test]
@@ -56,7 +74,7 @@ namespace Nucleo.Tests.EditMode
             var rock = Room(wallTo: 9);
 
             // Act
-            float top = NearPlacement.TopLimit(rock, W, H, 1f, 3f, -4f, 0f);
+            float top = NearPlacement.TopLimit(rock, W, H, 1f, 3f, -4f, -4f, 0f);
 
             // Assert
             Assert.AreEqual(float.PositiveInfinity, top);
@@ -69,10 +87,12 @@ namespace Nucleo.Tests.EditMode
             System.Func<int, int, bool> rock = (x, y) => Room()(x, y) && !(x >= 20 && x <= 23);
 
             // Act
-            float top = NearPlacement.TopLimit(rock, W, H, 20f, 23f, -5f, 0f);
+            float top = NearPlacement.TopLimit(rock, W, H, 20f, 23f, -5f, -5f, 0f);
 
-            // Assert
-            Assert.Less(top, 0.5f);
+            // Assert: limited by the pit's floor line (y 0), not by the street around it
+            float camY = CameraFraming.ClampY(0f + CameraFraming.Lift, H);
+            Assert.AreEqual(CameraFraming.WorldYAppearingAt(0f, -5f, camY), top, 1e-3f);
+            Assert.Less(top, Floor);
         }
     }
 }

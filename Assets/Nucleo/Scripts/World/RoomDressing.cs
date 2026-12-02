@@ -475,10 +475,10 @@ namespace Nucleo.World
                         float x = Grid.W * (k + 0.2f + 0.6f * H01(k, 4, q)) / Mathf.Max(1, count);
                         float h = Size(s, H01(k, 7, q)), yaw = k * 47f + salt + attempt * 31f, z = -Mathf.Lerp(zMin, zMax, H01(k, 6, q));
                         string model = Pick(s, k + attempt);
-                        float half = ModelHalfWidth(model, h, yaw);
+                        var half = ModelHalfExtents(model, h, yaw);
                         int floorX = NearPlacement.LowestOpen(Solid, Mathf.Clamp(Mathf.FloorToInt(x), 0, Grid.W - 1), Grid.H);
                         float ground = floorX >= 0 ? floorX : Grid.H;
-                        float limit = NearPlacement.TopLimit(Solid, Grid.W, Grid.H, x - half, x + half, z, rise);
+                        float limit = NearPlacement.TopLimit(Solid, Grid.W, Grid.H, x - half.x, x + half.x, z - half.y, z + half.y, rise);
                         float top = Mathf.Min(ground + h * (1f - sink - 0.1f * H01(k, 5, q)), limit);
                         // pushed far under its own floor it is only a blob on the soil: try elsewhere
                         if (top < ground - 1.1f) continue;
@@ -533,16 +533,16 @@ namespace Nucleo.World
             return go;
         }
 
-        /// <summary>Half the width along x of a kit model scaled to <paramref name="height"/> and turned by
-        /// <paramref name="yaw"/> (0 for an unknown model).</summary>
-        float ModelHalfWidth(string name, float height, float yaw)
+        /// <summary>Half the extent along x (x) and z (y) of a kit model scaled to <paramref name="height"/> and turned by
+        /// <paramref name="yaw"/> (zero for an unknown model).</summary>
+        Vector2 ModelHalfExtents(string name, float height, float yaw)
         {
-            if (string.IsNullOrEmpty(name) || !kit.models.TryGetValue(name, out TextAsset asset)) return 0f;
+            if (string.IsNullOrEmpty(name) || !kit.models.TryGetValue(name, out TextAsset asset)) return Vector2.zero;
             if (!kit.parsed.TryGetValue(name, out var parts)) { parts = ObjLoader.Load(asset.text, name); kit.parsed[name] = parts; }
             Bounds b = parts[0].Mesh.bounds;
             foreach (var p in parts) b.Encapsulate(p.Mesh.bounds);
-            float k = height / Mathf.Max(0.01f, b.size.y), r = yaw * Mathf.Deg2Rad;
-            return 0.5f * k * (Mathf.Abs(Mathf.Cos(r)) * b.size.x + Mathf.Abs(Mathf.Sin(r)) * b.size.z);
+            float k = 0.5f * height / Mathf.Max(0.01f, b.size.y), r = yaw * Mathf.Deg2Rad, c = Mathf.Abs(Mathf.Cos(r)), sn = Mathf.Abs(Mathf.Sin(r));
+            return new Vector2(k * (c * b.size.x + sn * b.size.z), k * (sn * b.size.x + c * b.size.z));
         }
 
         GameObject PutModelMapped(string name, Vector3 local, float height, float yaw, System.Func<string, Material> map)
