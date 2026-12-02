@@ -774,9 +774,17 @@ namespace Nucleo.World
             foreach (var go in bossGates)
             {
                 if (go == null) continue;
-                foreach (Transform rock in go.transform)
-                    if (rock.GetComponent<MeshRenderer>() != null) rock.gameObject.AddComponent<Chunk>().velocity = new Vector3(UnityEngine.Random.Range(-3f, 3f), UnityEngine.Random.Range(2f, 6f), 0f);
-                go.transform.DetachChildren();
+                // Only the rocks fly off as chunks. The gate's "Solid" collider must die with the gate: detaching every
+                // child (as before) left it in the doorway, so after the fight the bottom door (vines to G7) and the
+                // right exit stayed walled by invisible colliders.
+                var rocks = new List<Transform>();
+                foreach (Transform rock in go.transform) if (rock.GetComponent<MeshRenderer>() != null) rocks.Add(rock);
+                foreach (var rock in rocks)
+                {
+                    rock.SetParent(room.transform, true);
+                    rock.gameObject.AddComponent<Chunk>().velocity = new Vector3(UnityEngine.Random.Range(-3f, 3f), UnityEngine.Random.Range(2f, 6f), 0f);
+                }
+                foreach (var c in go.GetComponentsInChildren<Collider>()) c.enabled = false;
                 Destroy(go);
             }
             bossGates.Clear();

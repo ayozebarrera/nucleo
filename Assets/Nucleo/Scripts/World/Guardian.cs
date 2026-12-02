@@ -120,6 +120,7 @@ namespace Nucleo.World
         {
             st = State.Defeated; stateT = 0f;
             ClearAttacks();
+            foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false; // the corpse is scenery: it must not block
             if (clean != null) foreach (var r in body.GetComponentsInChildren<MeshRenderer>()) { var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = clean; r.sharedMaterials = ms; }
             game.OnBossDefeated();
         }
