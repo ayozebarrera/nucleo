@@ -33,6 +33,18 @@ namespace Nucleo.World
         VetaCatalog vetaCatalog;
         VetaLoadout loadout;
         [SerializeField] TextAsset abilitiesData;
+        // Small enemies (design/mapa/plan-v2.md, "Enemigos"): tuning and the baked CC0 creatures (Assets/Art/Models/Creatures).
+        [SerializeField] TextAsset enemiesData, larvaModel, polillaModel, broteModel;
+        EnemyCatalog enemyCatalog = new();
+
+        /// <summary>Tuning of the small enemies (Assets/Nucleo/Data/enemigos.json).</summary>
+        public EnemyCatalog Enemies => enemyCatalog;
+
+        /// <summary>The baked creature called <paramref name="name"/> ("larva", "polilla", "brote").</summary>
+        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, _ => null };
+
+        /// <summary>A new toon material with the four ramp colours (hex), for entities that need their own copy (flashes).</summary>
+        public Material NewToon(string shadow, string mid, string light, string high) => Toon(shadow, mid, light, high);
         AbilityCatalog abilityCatalog = new();
         readonly AbilityPanel abilityPanel = new();
         readonly List<AbilityRelic> relics = new();
@@ -209,6 +221,7 @@ namespace Nucleo.World
             baseConfig = config;
             vetaCatalog = vetasData != null ? VetaCatalog.FromJson(vetasData.text) : new VetaCatalog();
             abilityCatalog = AbilityCatalog.FromJson(abilitiesData != null ? abilitiesData.text : null);
+            enemyCatalog = EnemyCatalog.FromJson(enemiesData != null ? enemiesData.text : null);
             // Unattended runs (pilots, captures) cannot press a button: the panel closes by itself.
             if (Arg("-nucleoPilot") || Arg("-nucleoShots"))
                 abilityPanel.AutoClose = float.Parse(ArgValue("-nucleoPanelSeconds", "3"), CultureInfo.InvariantCulture);
@@ -268,7 +281,18 @@ namespace Nucleo.World
             string pilotName = ArgValue("-nucleoPilot", "");
             if (pilotName == "recorrido")
                 src = route = new RoutePilot(RouteSegments(), () => room != null ? room.Def.id : null, () => giant.transform.position,
-                    config.maxSpeed * config.maxSpeed / (2f * config.decel), () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
+                    config.maxSpeed * config.maxSpeed / (2f * config.decel), () => guardian != null ? guardian.transform.position.x : giant.transform.position.x)
+                { Threat = RouteThreat, Facing = () => giant.Motor.Facing };
+            else if (pilotName == "enemigos")
+            {
+                // Evidence of the small enemies (production/qa/evidence/enemigos-grieta, run with -nucleoRoom G9): walk in
+                // past the larva, under the moth, up to the sprout, fighting whatever comes within a punch.
+                PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
+                var steps = new List<PilotGiantInput.Step> { S(PilotGiantInput.Kind.Wait, 2f), S(PilotGiantInput.Kind.WalkTo, 9f), S(PilotGiantInput.Kind.WalkTo, 19f),
+                    S(PilotGiantInput.Kind.Wait, 2.5f), S(PilotGiantInput.Kind.WalkTo, 26.8f), S(PilotGiantInput.Kind.Wait, 6f) };
+                src = new RoutePilot(new Dictionary<string, List<PilotGiantInput.Step>> { ["G9"] = steps }, () => room != null ? room.Def.id : null,
+                    () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel)) { Threat = RouteThreat, Facing = () => giant.Motor.Facing };
+            }
             else if (pilotName != "" && !pilotName.StartsWith("-")) src = new PilotGiantInput(PilotScript(pilotName), () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel),
                 () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
             else if (Arg("-nucleoPilot"))
@@ -1446,6 +1470,25 @@ namespace Nucleo.World
                 // G12: walk into the drop down to B1.
                 ["G12"] = new() { S(W, 0.6f), S(Wk, 14.5f), S(W, 3f) },
             };
+        }
+
+        // The route pilot fights the small enemies it meets: an enemy within a punch of the body (either side, about the
+        // body's height) makes it stop, face it and punch (RoutePilot.Threat). Never while charging, slamming or climbing.
+        int RouteThreat()
+        {
+            if (room == null) return 0;
+            var a = giant.Motor.Action;
+            if (a == GiantAction.Charging || a == GiantAction.Slam || a == GiantAction.Climbing || a == GiantAction.Ram) return 0;
+            var c = giant.BodyBounds.center;
+            float best = float.MaxValue; int dir = 0;
+            foreach (var e in room.Entities)
+            {
+                if (e is not Nucleo.World.Enemies.Enemy en || !en.gameObject.activeInHierarchy || !en.Alive) continue;
+                var b = en.HurtBounds;
+                float dx = b.center.x - c.x, gap = Mathf.Abs(dx) - b.extents.x;
+                if (gap < enemyCatalog.pilotReach && Mathf.Abs(b.center.y - c.y) < 1.2f + b.extents.y && gap < best) { best = gap; dir = dx >= 0f ? 1 : -1; }
+            }
+            return dir;
         }
 
         void RouteFail(string why)
