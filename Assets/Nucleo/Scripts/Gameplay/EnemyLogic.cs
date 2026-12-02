@@ -29,6 +29,9 @@ namespace Nucleo.Gameplay
         public string telegraphSound = "", attackSound = "", defeatSound = "crust_dissolve";
         /// <summary>Volumes of the three sound hooks.</summary>
         public float telegraphVolume = 0.5f, attackVolume = 0.5f, defeatVolume = 0.7f;
+        /// <summary>Hit box (m): width, height and the height of its centre above the enemy's feet (its root). Matched to
+        /// the visual size; contact uses it scaled down (Enemy.ContactScale).</summary>
+        public float bodyWidth = 1f, bodyHeight = 1f, bodyY = 0.5f;
     }
 
     /// <summary>Larva de costra: crawls along floors, walls and ceilings; turns back at edges. No attack: only its body hurts.</summary>

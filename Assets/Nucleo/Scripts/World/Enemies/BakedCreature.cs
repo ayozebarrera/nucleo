@@ -23,6 +23,8 @@ namespace Nucleo.World.Enemies
             public Mesh[] meshes;
             /// <summary>Positions per frame (model units), for points that ride on the body.</summary>
             public Vector3[][] positions;
+            /// <summary>Smooth (welded) normals per frame, for growths that stick out of the body.</summary>
+            public Vector3[][] normals;
             /// <summary>Length in seconds.</summary>
             public float Length => meshes.Length / Mathf.Max(1f, fps);
         }
@@ -77,25 +79,50 @@ namespace Nucleo.World.Enemies
                 int frames = r.ReadInt32();
                 clip.meshes = new Mesh[frames];
                 clip.positions = new Vector3[frames][];
+                clip.normals = new Vector3[frames][];
                 for (int f = 0; f < frames; f++)
                 {
                     var p = new Vector3[vc];
+                    var key = new long[vc];
                     for (int v = 0; v < vc; v++)
-                        p[v] = new Vector3(lo.x + r.ReadUInt16() * size.x, lo.y + r.ReadUInt16() * size.y, lo.z + r.ReadUInt16() * size.z);
+                    {
+                        long qx = r.ReadUInt16(), qy = r.ReadUInt16(), qz = r.ReadUInt16();
+                        key[v] = qx | (qy << 16) | (qz << 32); // quantised: split copies of a vertex share it exactly
+                        p[v] = new Vector3(lo.x + qx * size.x, lo.y + qy * size.y, lo.z + qz * size.z);
+                    }
                     var mesh = new Mesh { name = $"{name}_{clip.name}_{f}" };
                     if (vc > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
                     mesh.SetVertices(p);
                     mesh.subMeshCount = subs;
                     for (int s = 0; s < subs; s++) mesh.SetTriangles(indices[s], s);
                     mesh.RecalculateNormals(); // the source vertices are split at hard edges: faces stay flat
+                    var smooth = SmoothNormals(p, key, indices);
+                    mesh.SetUVs(2, smooth); // the outline hull (NucleoToon _HullWidth) pushes out along these
                     mesh.RecalculateBounds();
-                    clip.meshes[f] = mesh; clip.positions[f] = p;
+                    clip.meshes[f] = mesh; clip.positions[f] = p; clip.normals[f] = smooth;
                     if (first) { model.RestBounds = mesh.bounds; first = false; }
                 }
                 model.Clips[clip.name] = clip;
             }
             model.Materials = mats;
             return model;
+        }
+
+        // Area-weighted face normals summed per welded position, so every split copy of a vertex gets the same normal.
+        static Vector3[] SmoothNormals(Vector3[] p, long[] key, int[][] indices)
+        {
+            var sum = new Dictionary<long, Vector3>(p.Length);
+            void Add(int v, Vector3 n) => sum[key[v]] = sum.TryGetValue(key[v], out var s) ? s + n : n;
+            foreach (var idx in indices)
+                for (int i = 0; i + 2 < idx.Length; i += 3)
+                {
+                    int a = idx[i], b = idx[i + 1], c = idx[i + 2];
+                    var n = Vector3.Cross(p[b] - p[a], p[c] - p[a]);
+                    Add(a, n); Add(b, n); Add(c, n);
+                }
+            var o = new Vector3[p.Length];
+            for (int v = 0; v < p.Length; v++) o[v] = sum.TryGetValue(key[v], out var s) ? s.normalized : Vector3.up;
+            return o;
         }
     }
 
@@ -145,5 +172,11 @@ namespace Nucleo.World.Enemies
 
         /// <summary>Position of vertex <paramref name="v"/> in the frame shown (model units).</summary>
         public Vector3 Vertex(int v) => clip.positions[Frame][v];
+
+        /// <summary>Smooth normal of vertex <paramref name="v"/> in the frame shown.</summary>
+        public Vector3 Normal(int v) => clip.normals[Frame][v];
+
+        /// <summary>The mesh shown.</summary>
+        public Mesh Mesh => clip?.meshes[Frame];
     }
 }

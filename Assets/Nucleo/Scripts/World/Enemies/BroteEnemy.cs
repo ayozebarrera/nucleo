@@ -22,11 +22,14 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override string ModelName => "brote";
         /// <inheritdoc/>
-        protected override float Size => 1.3f;
+        protected override float Size => 1.75f; // standing height (m)
         /// <inheritdoc/>
-        protected override (int count, float length) Growths => (4, 0.3f);
+        protected override float Measure(Bounds rest) => rest.size.y;
         /// <inheritdoc/>
-        protected override (Vector2 size, Vector2 centre) Body => (new Vector2(0.9f, 1.25f), new Vector2(0f, 0.62f));
+        protected override (int count, float length) Growths => (4, 0.42f);
+        /// <inheritdoc/>
+        protected override (int count, float length, string material, string[] ramp) Thorns =>
+            (16, 0.24f, "Cactoro_Main", new[] { "4f6b52", "a9c47a", "d4e3a0", "f4faf4" });
 
         /// <summary>Phase name (logs and captures).</summary>
         public AttackPhase Phase => cycle != null ? cycle.Phase : AttackPhase.Ready;
@@ -34,11 +37,11 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override (string s, string m, string l, string h, float emission, bool corrupt) Paint(string src) => src switch
         {
-            // living base: a sick dark green plant; its flower/secondary parts turned into magenta crystal that glows
-            "Cactoro_Main" => ("1c2620", "2e3d30", "46573f", "65734f", 0f, false),
-            "Cactoro_Secondary" => ("2e1636", "4a2156", "6b2d78", "9c3c9e", 0.15f, true),
-            "Cactoro_Red" => ("6b2d78", "9c3c9e", "d055c9", "f29be6", 0.3f, true),
-            "Eye_White" => ("9c3c9e", "d055c9", "f29be6", "ffd6f7", 0.6f, true),
+            // living base: a sage-green cactus creature (paler and yellower than the grass it stands in) bristling with
+            // pale spines; the corruption is the dark violet growth on its arms and crown and its glowing eyes
+            "Cactoro_Main" => ("2f4438", "4f6b52", "7d9a6e", "a9c47a", 0f, false),
+            "Cactoro_Secondary" => ("1a0d1f", "2e1636", "4a2156", "9c3c9e", 0.3f, true),
+            "Eye_White" => ("6b2d78", "9c3c9e", "d055c9", "f29be6", 0.5f, true),
             _ => ("0e0a12", "1c1924", "2e1636", "4a2156", 0f, false),
         };
 
@@ -95,7 +98,7 @@ namespace Nucleo.World.Enemies
         {
             anim.Play("attack", false, true);
             Sound(T.attackSound, T.attackVolume);
-            var mouth = pose.position + new Vector3(facing * 0.35f, 0.95f, 0f);
+            var mouth = pose.position + new Vector3(facing * 0.45f, 1.2f, 0f);
             var target = golem + new Vector3(0f, 0.9f, 0f);
             var v = Ballistics.Launch(mouth, target, B.seedFlight, B.seedGravity);
             var go = new GameObject("Seed");

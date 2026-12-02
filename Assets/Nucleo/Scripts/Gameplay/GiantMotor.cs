@@ -183,7 +183,10 @@ namespace Nucleo.Gameplay
         public GiantMotor(GiantMotorConfig config) { c = config ?? throw new ArgumentNullException(nameof(config)); }
 
         /// <summary>Tells the motor a punch connected; starts the hitstop.</summary>
-        public void RegisterHit() => Hitstop = c.hitstop;
+        public void RegisterHit() => Hitstop = Math.Max(Hitstop, c.hitstop);
+
+        /// <summary>A longer hitstop (a defeat lands): keeps whichever freeze is longer.</summary>
+        public void RegisterHit(float seconds) => Hitstop = Math.Max(Hitstop, Math.Max(c.hitstop, seconds));
 
         /// <summary>Velocity was blocked by a wall or ceiling; the caller zeroes the blocked axis through this.</summary>
         public void Block(bool horizontal, bool vertical)

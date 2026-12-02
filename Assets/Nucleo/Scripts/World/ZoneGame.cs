@@ -1063,6 +1063,9 @@ namespace Nucleo.World
         /// <summary>Camera shake.</summary>
         public void Shake(float amount) { shake = Mathf.Max(shake, amount); shakeT = 0f; }
 
+        /// <summary>Freezes the golem for <paramref name="seconds"/> (the beat when an enemy is defeated).</summary>
+        public void HitStop(float seconds) => giant.Motor.RegisterHit(seconds);
+
         // ------------------------------------------------------------------ frame
         void Update()
         {

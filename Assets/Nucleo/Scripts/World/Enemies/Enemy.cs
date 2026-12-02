@@ -17,15 +17,26 @@ namespace Nucleo.World.Enemies
     /// <item>Punches (<see cref="IPunchable"/>, GiantController.DoPunch) and purifying slams that reach it take hits; each
     /// hit flashes it and knocks it back.</item>
     /// <item>Attacks are telegraphed (≥ 0.4 s, <see cref="AttackCycle"/>).</item>
-    /// <item>Defeat: a burst of corruption motes and a few motes of light, the body shrinks into them and is gone.
+    /// <item>Defeat: a short hit-stop (the golem freezes, the body holds as a white flash), then a burst of corruption
+    /// motes, crystal shards and body chunks and a few motes of light; the body shrinks into them and is gone.
     /// Not persistent: the room builds it again the next time it is entered.</item>
     /// </list>
+    /// Readability (production/qa/evidence/enemigos-legibles): the living creature keeps its own colour, the corruption is
+    /// dark violet crystals and spots whose glow pulses; a dark outline hull (NucleoToon <c>_HullWidth</c>) gives every
+    /// enemy the same ink silhouette as the golem, and it flashes magenta while an attack is telegraphed.
+    /// Cost per enemy: 1 draw call per source material + 1 hull draw call per material + 1 per growth (crystal/thorn).
     /// </summary>
     public abstract class Enemy : RoomEntity, IPunchable
     {
         /// <summary>Corruption motes of the defeat burst.</summary>
         public static readonly Color[] CorruptMotes =
             { NucleoPalette.Hex("2e1636"), NucleoPalette.Hex("4a2156"), NucleoPalette.Hex("6b2d78"), NucleoPalette.Hex("9c3c9e"), NucleoPalette.Hex("d055c9") };
+        /// <summary>Outline hull width (m): about one game pixel at the real zoom (15 m / 270 px).</summary>
+        const float HullWidth = 0.055f;
+        /// <summary>Hit-stop on defeat (s): the golem freezes and the body holds white this long before it bursts.</summary>
+        const float DefeatHold = 0.09f;
+        /// <summary>Pulse of the corrupted spots (rad/s).</summary>
+        const float PulseSpeed = 2.6f;
 
         /// <summary>The running zone.</summary>
         protected ZoneGame game;
@@ -50,10 +61,13 @@ namespace Nucleo.World.Enemies
 
         BakedModel model;
         BoxCollider hurt;
+        MeshFilter hullFilter;
+        Material hullMat, livingMat, crystalMat;
         readonly List<Material> mats = new();
         readonly List<(Material m, Color e)> glowMats = new();
-        readonly List<(Transform t, int v)> growths = new();
-        float flashT, defeatT = -1f;
+        readonly List<(Transform t, int v, Quaternion twist)> growths = new();
+        float flashT, defeatT = -1f, holdT, pulsePhase;
+        bool burst;
         Vector3 defeatScale;
 
         /// <summary>True until defeated.</summary>
@@ -74,10 +88,16 @@ namespace Nucleo.World.Enemies
         /// <summary>Palette (shadow, mid, light, high) and emission for a source material name; <c>corrupt</c> parts glow
         /// in telegraphs.</summary>
         protected abstract (string s, string m, string l, string h, float emission, bool corrupt) Paint(string sourceMaterial);
-        /// <summary>Crystal growths on the back: how many and how long (m).</summary>
+        /// <summary>Corruption crystal growths on the back: how many and how long (m).</summary>
         protected virtual (int count, float length) Growths => (3, 0.28f);
-        /// <summary>Hurt box size (m) and its centre relative to the pose root (pose space).</summary>
-        protected abstract (Vector2 size, Vector2 centre) Body { get; }
+        /// <summary>Living thorns all over the parts painted from <c>material</c> (the brote's spines): how many, how long
+        /// (m) and their ramp (shadow, mid, light, high).</summary>
+        protected virtual (int count, float length, string material, string[] ramp) Thorns => (0, 0f, null, null);
+        /// <summary>Hurt box size (m) and its centre relative to the pose root (pose space): enemigos.json
+        /// <c>bodyWidth</c>, <c>bodyHeight</c>, <c>bodyY</c>, matched to the visual size.</summary>
+        protected virtual (Vector2 size, Vector2 centre) Body => (new Vector2(T.bodyWidth, T.bodyHeight), new Vector2(0f, T.bodyY));
+        /// <summary>Model extent (model units) that <see cref="Size"/> sets in metres; default the longest horizontal one.</summary>
+        protected virtual float Measure(Bounds rest) => Mathf.Max(rest.size.x, rest.size.z);
         /// <summary>Sets up the behaviour once the model exists.</summary>
         protected abstract void Setup();
         /// <summary>One frame of behaviour while alive.</summary>
@@ -100,7 +120,8 @@ namespace Nucleo.World.Enemies
             model = BakedModel.Get(game.CreatureModel(ModelName));
             if (model == null) { Debug.LogWarning($"[Enemy] no model '{ModelName}'"); gameObject.SetActive(false); return; }
             var rb = model.RestBounds;
-            modelScale = Size / Mathf.Max(0.01f, Mathf.Max(rb.size.x, rb.size.z));
+            modelScale = Size / Mathf.Max(0.01f, Measure(rb));
+            pulsePhase = Mathf.Abs(ProcMesh.Hash(seed, 6, 6, 6)) * Mathf.PI * 2f;
             modelT.localScale = Vector3.one * modelScale;
             var mf = modelT.gameObject.AddComponent<MeshFilter>();
             var mr = modelT.gameObject.AddComponent<MeshRenderer>();
@@ -113,11 +134,25 @@ namespace Nucleo.World.Enemies
                 var e = NucleoPalette.Hex(p.l) * p.emission;
                 m.SetColor("_Emission", e);
                 if (p.corrupt) glowMats.Add((m, NucleoPalette.Hex(p.h)));
+                else if (livingMat == null) livingMat = m; // the first living part: the chunks of the defeat burst
                 mats.Add(m); shared[i] = m;
             }
             mr.sharedMaterials = shared;
             anim = new BakedPlayer(model, mf);
+            // ink outline: the same frames drawn again as a back-face shell pushed out ~1 game pixel
+            hullMat = game.NewToon("110e17", "110e17", "1a0d1f", "1a0d1f");
+            hullMat.SetFloat("_CorruptImmune", 1f); hullMat.SetFloat("_Cull", 1f); hullMat.SetFloat("_HullWidth", HullWidth);
+            hullMat.SetColor("_Emission", Color.black);
+            var hull = new GameObject("Hull");
+            hull.transform.SetParent(modelT, false);
+            hullFilter = hull.AddComponent<MeshFilter>();
+            var hr = hull.AddComponent<MeshRenderer>();
+            var hm = new Material[shared.Length];
+            for (int i = 0; i < hm.Length; i++) hm[i] = hullMat;
+            hr.sharedMaterials = hm;
+            hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             AddGrowths();
+            AddThorns();
             var hb = new GameObject("Hurtbox");
             hb.transform.SetParent(transform, false);
             hurt = hb.AddComponent<BoxCollider>();
@@ -139,22 +174,66 @@ namespace Nucleo.World.Enemies
             for (int v = 0; v < rest.Length; v += 3) if (rest[v].y >= top) cand.Add(v);
             if (cand.Count == 0) return;
             cand.Sort((a, b) => rest[a].z.CompareTo(rest[b].z)); // along the body
-            var mat = game.NewToon("2e1636", "6b2d78", "9c3c9e", "f29be6");
+            // dark violet crystal with a magenta heart: reads as corruption, not as a pink tint
+            var mat = crystalMat = game.NewToon("1a0d1f", "4a2156", "9c3c9e", "f29be6");
             mat.SetFloat("_CorruptImmune", 1f); mat.SetColor("_Emission", NucleoPalette.Hex("9c3c9e") * 0.45f);
-            glowMats.Add((mat, NucleoPalette.Hex("f29be6"))); mats.Add(mat);
+            glowMats.Add((mat, NucleoPalette.Hex("d055c9"))); mats.Add(mat);
             for (int i = 0; i < count; i++)
             {
                 float k = (i + 0.5f + 0.3f * ProcMesh.Hash(seed, i, 1, 31)) / count;
                 int v = cand[Mathf.Clamp(Mathf.FloorToInt(k * cand.Count), 0, cand.Count - 1)];
-                var go = new GameObject("Crystal");
-                go.transform.SetParent(modelT, false);
                 float len = length * (0.6f + 0.6f * Mathf.Abs(ProcMesh.Hash(seed, i, 2, 31)));
-                go.transform.localScale = Vector3.one / modelScale;
-                go.transform.localRotation = Quaternion.Euler(25f * ProcMesh.Hash(seed, i, 3, 31), 60f * i, 30f * ProcMesh.Hash(seed, i, 4, 31));
-                go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(seed + i, len, len * 0.28f);
-                go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-                growths.Add((go.transform, v));
+                // each one leans its own way off the normal (never a row of clones)
+                var twist = Quaternion.Euler(28f * ProcMesh.Hash(seed, i, 3, 31), 60f * i, 28f * ProcMesh.Hash(seed, i, 4, 31));
+                Grow("Crystal", ProcMesh.Spike(seed + i, len, len * 0.3f), mat, v, twist);
             }
+        }
+
+        void Grow(string name, Mesh mesh, Material mat, int v, Quaternion twist)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(modelT, false);
+            go.transform.localScale = Vector3.one / modelScale;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            growths.Add((go.transform, v, twist));
+        }
+
+        // Living spines spread over one material's surface, sticking out along its normals.
+        void AddThorns()
+        {
+            var (count, length, material, ramp) = Thorns;
+            if (count <= 0 || material == null) return;
+            var clip = model.Clips.Values.GetEnumerator(); clip.MoveNext();
+            var rest = clip.Current.positions[0];
+            var cand = new List<int>();
+            var mesh = clip.Current.meshes[0];
+            for (int s = 0; s < model.Materials.Length; s++)
+                if (model.Materials[s] == material) foreach (int v in mesh.GetTriangles(s)) cand.Add(v);
+            if (cand.Count == 0) return;
+            cand.Sort((a, b) => rest[a].y.CompareTo(rest[b].y));
+            var mat = game.NewToon(ramp[0], ramp[1], ramp[2], ramp[3]);
+            mat.SetFloat("_CorruptImmune", 1f); mats.Add(mat);
+            for (int i = 0; i < count; i++)
+            {
+                // spread by height, jittered, so they cover the body from foot to crown
+                float k = Mathf.Clamp01((i + 0.5f + 0.8f * ProcMesh.Hash(seed, i, 7, 37)) / count);
+                int v = cand[Mathf.Clamp(Mathf.FloorToInt(k * cand.Count), 0, cand.Count - 1)];
+                float len = length * (0.55f + 0.7f * Mathf.Abs(ProcMesh.Hash(seed, i, 8, 37)));
+                var twist = Quaternion.Euler(20f * ProcMesh.Hash(seed, i, 9, 37), 47f * i, 20f * ProcMesh.Hash(seed, i, 10, 37));
+                Grow("Thorn", ProcMesh.Spike(seed + 100 + i, len, len * 0.16f), mat, v, twist);
+            }
+        }
+
+        void PlaceGrowths()
+        {
+            foreach (var (t, v, twist) in growths)
+            {
+                t.localPosition = anim.Vertex(v);
+                t.localRotation = Quaternion.FromToRotation(Vector3.up, anim.Normal(v)) * twist;
+            }
+            hullFilter.sharedMesh = anim.Mesh;
         }
 
         // ------------------------------------------------------------------ frame
@@ -167,21 +246,30 @@ namespace Nucleo.World.Enemies
             if (knockT > 0f) knockT -= dt;
             Think(dt);
             anim.Tick(dt);
-            foreach (var (t, v) in growths) t.localPosition = anim.Vertex(v);
+            PlaceGrowths();
             flashT -= dt;
-            float f = flashT > 0f ? 1f : 0f;
-            foreach (var m in mats) if (f > 0f) m.SetColor("_Emission", Color.white * 0.45f);
-            if (f <= 0f) Recolour();
+            if (flashT > 0f) Flash(0.9f); else Recolour();
             UpdateHurtBox();
             // contact hurts with a smaller box than the one punches find: generous to hit, forgiving to touch
             var touch = HurtBounds; touch.extents = Vector3.Scale(touch.extents, new Vector3(ContactScale, ContactScale, 1f));
             if (touch.Intersects(game.PlayerBounds)) game.HurtPlayer(HurtBounds.center.x, T.damage);
         }
 
+        // Living parts unlit; corrupted spots pulse slowly; a telegraph lights them up and flickers the outline magenta.
         void Recolour()
         {
             foreach (var m in mats) if (!IsGlow(m)) m.SetColor("_Emission", Color.black);
-            foreach (var (m, e) in glowMats) m.SetColor("_Emission", e * (0.25f + 0.9f * glow));
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * PulseSpeed + pulsePhase);
+            float flick = glow > 0.02f && Mathf.Repeat(Time.time * 10f, 1f) < 0.5f ? 1f : 0f; // 5 Hz blink
+            foreach (var (m, e) in glowMats) m.SetColor("_Emission", e * (0.2f + 0.5f * pulse * pulse + glow * (0.9f + 0.6f * flick)));
+            hullMat.SetColor("_Emission", NucleoPalette.Hex("d055c9") * (glow * (0.35f + 0.65f * flick)));
+        }
+
+        // A white flash of the whole body and its outline (hits, and the hit-stop before the defeat burst).
+        void Flash(float k)
+        {
+            foreach (var m in mats) m.SetColor("_Emission", Color.white * k);
+            hullMat.SetColor("_Emission", NucleoPalette.Hex("ffd6f7") * k);
         }
 
         bool IsGlow(Material m) { foreach (var g in glowMats) if (g.m == m) return true; return false; }
@@ -229,26 +317,42 @@ namespace Nucleo.World.Enemies
 
         void Defeat()
         {
-            defeatT = 0f;
+            defeatT = 0f; holdT = DefeatHold; burst = false;
             hurt.enabled = false;
             defeatScale = modelT.localScale;
+            game.HitStop(DefeatHold);
+            game.Shake(0.16f);
+            Flash(1.2f);
+            Debug.Log($"[Enemy] {name} defeated");
+        }
+
+        // After the hit-stop: motes, a big spark, crystal shards and chunks of the living body fly out.
+        void Burst()
+        {
+            burst = true;
             var b = HurtBounds;
-            game.Fx.Motes(b, 26, CorruptMotes, -1.3f, seed + (int)(Time.time * 10f), 0.6f, 1.1f);
-            game.Fx.Motes(b, 8, CrustEntity.CleanseMotes, -1.25f, seed + 7, 1f, 1.4f);
-            game.Fx.Play("hit-spark", b.center, 0.7f, false, -1.3f);
+            var wide = new Bounds(b.center, b.size * 1.3f);
+            int s = seed + (int)(Time.time * 10f);
+            game.Fx.Motes(wide, 42, CorruptMotes, -1.3f, s, 0.9f, 1.2f);
+            game.Fx.Motes(b, 14, CrustEntity.CleanseMotes, -1.25f, seed + 7, 1.2f, 1.5f);
+            game.Fx.Play("hit-spark", b.center, 1.5f, false, -1.3f);
+            game.Fx.Play("dust-poof", new Vector3(b.center.x, b.min.y + 0.2f, 0f), 0.8f, false, -1.2f);
+            EnemyShards.Spawn(room.transform, b, crystalMat, livingMat, s, Mathf.Max(b.size.x, b.size.y));
             Sound(T.defeatSound, T.defeatVolume);
             if (anim.Has("death")) anim.Play("death", false, true);
-            Debug.Log($"[Enemy] {name} defeated");
         }
 
         void DefeatTick(float dt)
         {
+            if (holdT > 0f) { holdT -= dt; Flash(1.2f); return; } // hit-stop: frozen white
+            if (!burst) Burst();
             defeatT += dt;
             anim.Tick(dt);
-            foreach (var (t, v) in growths) t.localPosition = anim.Vertex(v);
+            PlaceGrowths();
             float k = Mathf.Clamp01(defeatT / Mathf.Max(0.05f, T.defeatSeconds));
             // it hardens dark, then shrinks into the motes
             foreach (var m in mats) m.SetColor("_Emission", NucleoPalette.Hex("d055c9") * (0.6f * (1f - k)));
+            hullMat.SetColor("_Emission", Color.black);
             modelT.localScale = defeatScale * (1f - k * k);
             if (k >= 1f) gameObject.SetActive(false); // stays in the room's list; the room is rebuilt on re-entry
         }

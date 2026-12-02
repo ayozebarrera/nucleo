@@ -21,20 +21,21 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override string ModelName => "larva";
         /// <inheritdoc/>
-        protected override float Size => 1.25f;
+        protected override float Size => 1.6f; // body length (m)
         /// <inheritdoc/>
-        protected override (int count, float length) Growths => (3, 0.3f);
+        protected override float Measure(Bounds rest) => rest.size.z;
         /// <inheritdoc/>
-        protected override (Vector2 size, Vector2 centre) Body => (new Vector2(1.1f, 0.95f), new Vector2(0f, 0.45f)); // taller than the body: a low enemy must still meet the punch
+        protected override (int count, float length) Growths => (4, 0.36f);
 
         /// <inheritdoc/>
         protected override (string s, string m, string l, string h, float emission, bool corrupt) Paint(string src) => src switch
         {
-            // living base: a pale, dull grub skin; corruption: violet back and magenta markings that glow
-            "DarkGreen" => ("2e1636", "4a2156", "6b2d78", "8f4a9c", 0f, false),
-            "LightGreen" => ("5a4a3e", "8a7560", "b09a7a", "d4c29e", 0f, false),
-            "Purple" or "Red" or "DarkRed" => ("6b2d78", "9c3c9e", "d055c9", "f29be6", 0.3f, true),
-            "Yellow" => ("9c3c9e", "d055c9", "f29be6", "ffd6f7", 0.6f, true),
+            // living base: a fat amber grub (warm against the green), pale belly; the corruption is the dark violet
+            // crystal crest on its back and its glowing eyes and mouth
+            "DarkGreen" => ("5a3d2b", "a6784b", "c99e68", "f2d27a", 0f, false),
+            "LightGreen" => ("a6784b", "c99e68", "f2d27a", "fffbe3", 0f, false),
+            "Purple" or "Red" or "DarkRed" => ("1a0d1f", "2e1636", "6b2d78", "9c3c9e", 0.3f, true),
+            "Yellow" => ("6b2d78", "9c3c9e", "d055c9", "f29be6", 0.5f, true),
             _ => ("1c1924", "2e1636", "4a2156", "6b2d78", 0f, false),
         };
 
