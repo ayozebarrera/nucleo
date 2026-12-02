@@ -344,9 +344,17 @@ namespace Nucleo.World
                 // Infected stone: the cave rock's darks drifting to violet-grey, moss still on top, light in the cracks.
                 crust = Toon("0b1a12", "1c1924", "2e1636", "3f3b45", 0.22f),
                 deep = Toon("0b1a12", "1c1924", "2e1636", "3f3b45", 0.12f),
-                reinforced = Toon("26232c", "5f5a5c", "a99f8f", "cfc5ae"),
-                cracked = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.3f),
-                water = Toon("0b1a12", "1a0d1f", "2e1636", "4a2156"), // murky corrupted pool, dark under its root mat
+                // Breakable walls are part of the cave rock: the cracked one in the rock's own greens (a touch lighter, amber
+                // light in its seams); the reinforced one (FUERZA, later) pale old stone bound with dark ancient bands.
+                reinforced = Toon("26232c", "5f5a5c", "837b75", "a99f8f", 0.15f),
+                cracked = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.3f), // also dead grey flesh/wood elsewhere
+                crackedWall = Toon("0b1a12", "1b2a24", "2f4438", "5f7a5c", 0.12f),
+                // Murky water (AGUA, much later): a still, near-black teal pool, never the crust's lilac.
+                water = Toon("050d0b", "0b1a12", "0f2b2e", "17434a"),
+                waterSheen = Toon("17434a", "2f7f7a", "5fb3a3", "9fe0cf"),
+                deadRoot = Toon("1b120e", "2a1d17", "3a2921", "5a3d2b"),
+                crackSeam = Toon("7f3a1e", "d97a3e", "f5b45c", "f5b45c"),
+                band = Toon("0b0a0f", "1c1924", "3f3b45", "837b75"),
                 glyph = Toon("26232c", "3f3b45", "837b75", "f2d27a"),
                 altar = Toon("d97a3e", "f5b45c", "f2d27a", "fffbe3"),
                 save = Toon("168089", "22a6a6", "4fd0c4", "e8fff8"),
@@ -376,7 +384,9 @@ namespace Nucleo.World
             kit.opening.SetColor("_Color", Hex("c9fff0").linear); kit.opening.SetFloat("_Intensity", 0.32f); kit.opening.SetFloat("_Mote", 4f);
             // The crust's core: violet light pulsing slowly through its cracks (the Toon crack glow), no flat emission.
             foreach (var m in new[] { kit.crust, kit.deep }) { m.SetFloat("_CrackGlow", 0.45f); m.SetColor("_CrackColor", Hex("6b2d78")); }
-            kit.cracked.SetFloat("_CrackGlow", 0.5f); kit.cracked.SetColor("_CrackColor", Hex("d97a3e"));
+            kit.cracked.SetFloat("_CrackGlow", 0.5f); kit.crackedWall.SetFloat("_CrackGlow", 0f); kit.crackedWall.SetColor("_CrackColor", Hex("d97a3e")); kit.cracked.SetColor("_CrackColor", Hex("d97a3e"));
+            kit.crackSeam.SetColor("_Emission", Hex("d97a3e") * 0.5f); kit.crackSeam.SetFloat("_NoOutline", 1f);
+            kit.waterSheen.SetColor("_Emission", Hex("17434a") * 0.3f); kit.waterSheen.SetFloat("_NoOutline", 1f);
             kit.crustGem = Toon("2e1636", "4a2156", "6b2d78", "9c3c9e"); kit.crustGem.SetColor("_Emission", Hex("4a2156") * 0.35f); kit.crustGem.SetFloat("_CorruptImmune", 1);
             kit.thorn.SetColor("_Emission", Hex("4a2156") * 0.2f);
             // Corruption roots (design/arte/corrupcion.md): dark violet roots with faint pulsing veins, older roots
@@ -391,7 +401,7 @@ namespace Nucleo.World
             kit.rootBark = Toon("110e17", "1c1924", "26232c", "3f3b45"); kit.rootBark.SetFloat("_CrackGlow", 0.3f); kit.rootBark.SetColor("_CrackColor", Hex("7a1a22")); kit.rootBark.SetVector("_CrackPulse", heavy);
             kit.rootKnot = Toon("2e1636", "4a2156", "6b2d78", "9c3c9e"); kit.rootKnot.SetFloat("_CrackGlow", 0.8f); kit.rootKnot.SetColor("_CrackColor", Hex("9c3c9e")); kit.rootKnot.SetColor("_Emission", Hex("4a2156") * 0.35f);
             kit.rootMass = Toon("0b1a12", "0b1a12", "1c1924", "1c1924"); kit.rootMass.SetFloat("_CrackGlow", 0.3f); kit.rootMass.SetColor("_CrackColor", Hex("4a2156"));
-            foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.rootDeepKnot, kit.rootBark, kit.water }) m.SetFloat("_CorruptImmune", 1);
+            foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.rootDeepKnot, kit.rootBark, kit.water, kit.waterSheen, kit.deadRoot, kit.crackSeam, kit.band }) m.SetFloat("_CorruptImmune", 1);
             kit.altar.SetColor("_Emission", Hex("f5b45c") * 0.8f);
             kit.save.SetColor("_Emission", Hex("22a6a6") * 0.5f);
             foreach (var m in new[] { kit.crust, kit.deep, kit.thorn, kit.altar, kit.save }) m.SetFloat("_CorruptImmune", 1);
