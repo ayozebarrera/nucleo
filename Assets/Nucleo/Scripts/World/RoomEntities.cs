@@ -60,19 +60,6 @@ namespace Nucleo.World
             return go;
         }
 
-        /// <summary>Scatters crystal spikes over the cells (corruption look).</summary>
-        protected void Crystals(Material m, int perCell, float size)
-        {
-            int n = Mathf.Max(3, Mathf.RoundToInt(Cells.width * Cells.height * perCell * 0.5f));
-            int s = Id.GetHashCode();
-            for (int i = 0; i < n; i++)
-            {
-                var local = new Vector3((Mathf.Abs(ProcMesh.Hash(i, 1, 0, s)) - 0.5f) * Cells.width, (Mathf.Abs(ProcMesh.Hash(i, 2, 0, s)) - 0.5f) * Cells.height, ProcMesh.Hash(i, 3, 0, s) * 1.2f);
-                var rot = Quaternion.Euler(ProcMesh.Hash(i, 4, 0, s) * 70f, i * 37f, ProcMesh.Hash(i, 5, 0, s) * 70f);
-                Mesh("Crystal", ProcMesh.Spike(s + i, size * (0.6f + 0.8f * Mathf.Abs(ProcMesh.Hash(i, 6, 0, s))), size * 0.3f), m, local, rot);
-            }
-        }
-
         float resistT = -1f;
         readonly System.Collections.Generic.Dictionary<Transform, Vector3> restPos = new();
 
@@ -80,9 +67,12 @@ namespace Nucleo.World
         protected void Resist()
         {
             if (resistT < 0f) { restPos.Clear(); foreach (Transform c in transform) if (c.GetComponent<BoxCollider>() == null) restPos[c] = c.localPosition; }
-            resistT = Time.time; ZoneGame.Current?.Shake(0.05f);
+            resistT = Time.time; ZoneGame.Current?.Shake(0.05f); OnResist();
             Nucleo.Audio.NucleoAudio.Current?.Play("resist", transform.position, 0.8f);
         }
+
+        /// <summary>Extra resist feedback for subclasses (roots twitch and tighten).</summary>
+        protected virtual void OnResist() { }
 
         /// <summary>Applies the shudder around each child's resting position.</summary>
         protected virtual void LateUpdate()
@@ -113,31 +103,41 @@ namespace Nucleo.World
         }
     }
 
-    /// <summary>'c' crust (PURIFICAR) and 'D' deep corruption (CARGA): solid until a strong enough wave reaches it.</summary>
+    /// <summary>'c' crust (PURIFICAR), 'D' deep corruption (CARGA) and 'n' (LANZAR): corruption roots that grow out of
+    /// cracks in the rock around the blocked cells and fill them exactly (design/arte/corrupcion.md). Solid until a
+    /// strong enough wave reaches them; then the collision goes at once and the roots contract back into their cracks,
+    /// withering, while motes of the planet's light rise. Not strong enough: they twitch and tighten.</summary>
     public sealed class CrustEntity : RoomEntity
     {
-        float dissolveAt = -1f;
+        /// <summary>Seconds the roots take to pull back into the rock.</summary>
+        public const float ContractSeconds = 0.8f;
+        float dissolveAt = -1f, twitchAt = -1f;
         bool Deep => Kind == 'D' || Kind == 'n';
+        RootTangle roots;
+        GameObject solid;
+        Transform backing;
+        Vector3 backingPivot;
+        Renderer[] renderers;
 
         /// <inheritdoc/>
         protected override void Build()
         {
             if (state.Flag(Id)) { gameObject.SetActive(false); return; }
-            RoomView.SolidBox(transform, Cells);
-            // A growth, not an egg: a dark lumpy mass of several blobs with veins (the shader) and a few
-            // crystals pushing out of it.
-            int s = Id.GetHashCode();
-            int nx = Mathf.Max(1, Mathf.RoundToInt(Cells.width / 1.4f)), ny = Mathf.Max(1, Mathf.RoundToInt(Cells.height / 1.4f));
-            float sx = Cells.width / nx, sy = Cells.height / ny;
-            for (int i = 0; i < nx; i++)
-                for (int j = 0; j < ny; j++)
-                {
-                    float r = Mathf.Abs(ProcMesh.Hash(i, j, 7, s));
-                    var size = new Vector3(sx * (1.45f + 0.4f * r), sy * (1.4f + 0.35f * r), 2.2f + 0.6f * r);
-                    var at = new Vector3((i + 0.5f) * sx - Cells.width / 2f + ProcMesh.Hash(i, j, 8, s) * 0.2f, (j + 0.5f) * sy - Cells.height / 2f, ProcMesh.Hash(i, j, 9, s) * 0.3f);
-                    Mesh("Lump", ProcMesh.Rock(s + i * 31 + j, size, 1, 0.3f), Deep ? kit.deep : kit.crust, at);
-                }
-            Crystals(kit.crustGem, 1, Deep ? 0.75f : 0.5f); // a few small shards, not a gem pile: the crust reads by its veins
+            solid = RoomView.SolidBox(transform, Cells);
+            int s = Id.GetHashCode() & 0x7fffff;
+            var st = Deep ? RootStyle.Deep : RootStyle.Crust;
+            roots = CorruptRoots.Blocker(room.Grid, Cells, st, s, out var anc);
+            var go = Mesh("Roots", roots.Mesh, Deep ? kit.rootDeep : kit.root, Vector3.zero);
+            go.GetComponent<MeshRenderer>().sharedMaterials = new[] { Deep ? kit.rootDeep : kit.root, kit.rootKnot };
+            // The dark root mass in the gaps: exactly the cells, behind the weave. It shrinks towards the main anchor.
+            float hw = Cells.width * 0.5f, hh = Cells.height * 0.5f;
+            int side = anc[2] ? 2 : anc[3] ? 3 : anc[0] ? 0 : 1;
+            backingPivot = side switch { 0 => new Vector3(-hw, 0f, 0f), 1 => new Vector3(hw, 0f, 0f), 2 => new Vector3(0f, -hh, 0f), _ => new Vector3(0f, hh, 0f) };
+            if (st.backingFront < 1.5f) { var box = CorruptRoots.Box(hw, hh, st.backingFront, 1.6f);
+            var v = box.vertices; for (int i = 0; i < v.Length; i++) v[i] -= backingPivot;
+            box.vertices = v; box.RecalculateBounds();
+            backing = Mesh("Mass", box, kit.rootMass, backingPivot).transform; }
+            renderers = GetComponentsInChildren<Renderer>();
         }
 
         /// <inheritdoc/>
@@ -148,10 +148,13 @@ namespace Nucleo.World
             float d = Vector3.Distance(b.ClosestPoint(at), at);
             if (d > radius) return;
             if (Kind == 'n' && !state.Has("LANZAR")) { Resist(); return; } // only the thrown stone reaches it
-            if (Kind == 'D' && !state.Has("CARGA")) { Resist(); return; } // no words: it just shudders
+            if (Kind == 'D' && !state.Has("CARGA")) { Resist(); return; } // no words: it just tightens
             dissolveAt = Time.time - game.WaveTau * Mathf.Log(Mathf.Max(0.001f, 1f - d / radius));
             fxDone = false;
         }
+
+        /// <inheritdoc/>
+        protected override void OnResist() => twitchAt = Time.time;
 
         bool fxDone = true;
         MaterialPropertyBlock block;
@@ -162,24 +165,50 @@ namespace Nucleo.World
             NucleoPalette.Hex("e8fff8"), NucleoPalette.Hex("9fe0cf"), NucleoPalette.Hex("4fd0c4"), NucleoPalette.Hex("9fe0cf"), NucleoPalette.Hex("f2d27a"),
         };
 
+        /// <summary>Dead root: the grey-brown the roots wither to as they pull back.</summary>
+        static readonly Color[] Withered = { NucleoPalette.Hex("1b120e"), NucleoPalette.Hex("3a2921"), NucleoPalette.Hex("5a3d2b"), NucleoPalette.Hex("837b75") };
+        static readonly string[] Bands = { "_ColShadow", "_ColMid", "_ColLight", "_ColHigh" };
+
         void Update()
         {
+            if (twitchAt > 0f && dissolveAt < 0f)
+            {
+                // Resisting: the roots tighten (thinner, drawn in a little) and twitch, then settle.
+                float q = (Time.time - twitchAt) / 0.45f;
+                if (q >= 1f) { twitchAt = -1f; roots.Animate(1f, 1f, 0f, 0f); }
+                else { float p = Mathf.Sin(q * Mathf.PI); roots.Animate(1f - 0.07f * p, 1f - 0.18f * p, 0.05f * (1f - q), Time.time); }
+            }
             if (dissolveAt < 0f || Time.time < dissolveAt) return;
             if (!fxDone)
             {
-                // Cleansing, not an explosion: the planet's light shows through the cracks, the growth crumbles away
-                // and small motes of light rise from where it was (as many as the crust is big).
+                // Cleansing, not an explosion: the collision goes now, the roots pull back into the rock and wither,
+                // and small motes of the planet's light rise from where they were (as many as the tangle is big).
                 fxDone = true; var b = WorldBounds;
+                if (solid != null) solid.SetActive(false);
                 Nucleo.Audio.NucleoAudio.Current?.Play("crust_dissolve", b.center, 0.8f);
                 ZoneGame.Current?.Fx.Motes(b, Mathf.RoundToInt(Cells.width * Cells.height * 4f), CleanseMotes, -1.2f, Id.GetHashCode());
                 block ??= new MaterialPropertyBlock();
             }
-            float k = Mathf.Clamp01((Time.time - dissolveAt) / 0.6f);
-            block.SetFloat("_CrackGlow", 1f);
-            block.SetColor("_CrackColor", Color.Lerp(NucleoPalette.Hex("9fe0cf"), NucleoPalette.Hex("e8fff8"), k));
-            foreach (var r in GetComponentsInChildren<MeshRenderer>()) r.SetPropertyBlock(block);
-            float shrink = Mathf.Clamp01((k - 0.25f) / 0.75f); // the cracks light up first, then it crumbles
-            foreach (Transform c in transform) c.localScale = Vector3.one * (1f - shrink * shrink);
+            float k = Mathf.Clamp01((Time.time - dissolveAt) / ContractSeconds);
+            float e = k * k * (3f - 2f * k);
+            roots.Animate(1f - e, 1f - 0.3f * k, 0.02f * (1f - k), Time.time);
+            float mass = Mathf.Clamp01(1f - e * 1.6f);
+            var sc = Vector3.one; if (backingPivot.x != 0f) sc.x = mass; else sc.y = mass;
+            if (backing != null) backing.localScale = sc;
+            float w = Mathf.Clamp01(k * 1.8f);
+            foreach (var r in renderers)
+            {
+                if (r == null) continue;
+                var mats = r.sharedMaterials;
+                for (int m = 0; m < mats.Length; m++)
+                {
+                    block.Clear();
+                    for (int c = 0; c < 4; c++) block.SetColor(Bands[c], Color.Lerp(mats[m].GetColor(Bands[c]), Withered[c], w));
+                    block.SetFloat("_CrackGlow", mats[m].GetFloat("_CrackGlow") * (1f - w));
+                    block.SetColor("_Emission", Color.black);
+                    r.SetPropertyBlock(block, m);
+                }
+            }
             if (k >= 1f) { state.SetFlag(Id); gameObject.SetActive(false); }
         }
     }
@@ -211,14 +240,19 @@ namespace Nucleo.World
         public bool OnRammed(int facing) { state.SetFlag(Id); Shatter(Kind == 'F' ? kit.reinforced : kit.cracked, facing); return true; }
     }
 
-    /// <summary>'w' murky water (AGUA, another zone): solid for now.</summary>
+    /// <summary>'w' murky water (AGUA, another zone): solid for now, sealed by corruption roots.</summary>
     public sealed class WaterEntity : RoomEntity
     {
         /// <inheritdoc/>
         protected override void Build()
         {
             RoomView.SolidBox(transform, Cells);
-            Mesh("Water", ProcMesh.Rock(Id.GetHashCode(), new Vector3(Cells.width, Cells.height, 2.8f), 0, 0.02f), kit.water, Vector3.zero);
+            // Murky corrupted water filling exactly the cells (its top a little under the floor line), sealed by a mat of
+            // roots laid flush with the floor, so the giant visibly stands on them; a few roots dip into the water.
+            var st = RootStyle.Water;
+            Mesh("Water", CorruptRoots.Box(Cells.width * 0.5f, Cells.height * 0.5f, st.backingFront, 1.6f, 0.18f), kit.water, Vector3.zero);
+            var roots = CorruptRoots.Blocker(room.Grid, Cells, st, Id.GetHashCode() & 0x7fffff, out _);
+            Mesh("Roots", roots.Mesh, kit.root, Vector3.zero).GetComponent<MeshRenderer>().sharedMaterials = new[] { kit.root, kit.rootKnot };
         }
     }
 
@@ -736,60 +770,19 @@ namespace Nucleo.World
         }
     }
 
-    /// <summary>'X' corrupted thorns: hurt on touch. A bed of corrupt growth at the bottom of the cells with dense rows
-    /// of sharp thorn crystals standing up out of it (several depth rows, leaning a little), the taller ones with a
-    /// faintly lit tip: the whole width of the cells bristles, so what hurts is what is drawn. One combined mesh per
-    /// material (three draw calls per pit).</summary>
+    /// <summary>'X' corrupted thorns: hurt on touch. Thorn runners: corruption roots lying along the pit floor from
+    /// wall to wall at several depths, bristling with sharp barbs over the whole width of the cells, the tallest
+    /// reaching just under the cells' top; what hurts is what is drawn. One mesh, two materials (two draw calls).</summary>
     public sealed class ThornEntity : RoomEntity
     {
-        /// <summary>Height over the cells' top the tallest tips reach; the hurt line sits a little under the top.</summary>
-        const float TipOver = 0.1f, HurtBelowTop = 0.3f;
+        /// <summary>Tips reach this far over the cells' top (negative = under it); the hurt line sits a little under the top.</summary>
+        const float TipOver = -0.05f, HurtBelowTop = 0.3f;
 
         /// <inheritdoc/>
         protected override void Build()
         {
-            int s = Id.GetHashCode();
-            float w = Cells.width, bottom = -Cells.height * 0.5f;
-            var thorns = new System.Collections.Generic.List<CombineInstance>();
-            var tips = new System.Collections.Generic.List<CombineInstance>();
-            float[] rows = { 0.9f, 0f, -0.9f, -1.35f };
-            for (int r = 0; r < rows.Length; r++)
-            {
-                bool front = r == rows.Length - 1;
-                float step = front ? 0.34f : 0.26f;
-                int n = Mathf.Max(2, Mathf.RoundToInt((w - 0.1f) / step));
-                for (int i = 0; i < n; i++)
-                {
-                    float h0 = Mathf.Abs(ProcMesh.Hash(i, r, 1, s)), h1 = ProcMesh.Hash(i, r, 2, s), h2 = ProcMesh.Hash(i, r, 3, s);
-                    float x = -w * 0.5f + 0.05f + (i + 0.5f) * (w - 0.1f) / n + h1 * step * 0.3f;
-                    // Back rows tallest so they show over the front ones; the front row short (it sits at the pit's lip).
-                    float len = (Cells.height + TipOver) * (front ? 0.45f + 0.25f * h0 : 0.7f + 0.3f * h0);
-                    float rad = 0.11f + 0.05f * Mathf.Abs(h2); // broad base, sharp tip: a thorn, not a stalk
-                    var rot = Quaternion.Euler(h2 * 8f, i * 53f, h1 * 14f);
-                    var at = new Vector3(x, bottom + 0.05f, rows[r] + h2 * 0.15f);
-                    thorns.Add(new CombineInstance { mesh = ProcMesh.Spike(s + i * 7 + r, len, rad), transform = Matrix4x4.TRS(at, rot, Vector3.one) });
-                    if (h0 > 0.35f && !front) // a tiny lit shard at the tip of the taller ones: the corruption's light, faint
-                        tips.Add(new CombineInstance { mesh = ProcMesh.Spike(s + i * 11 + r, len * 0.22f, rad * 0.55f), transform = Matrix4x4.TRS(at + rot * new Vector3(0f, len * 0.8f, 0f), rot, Vector3.one) });
-                }
-            }
-            // the bed they grow from: low dark lumps along the bottom
-            int nb = Mathf.Max(2, Mathf.RoundToInt(w / 0.9f));
-            var bed = new System.Collections.Generic.List<CombineInstance>();
-            for (int i = 0; i < nb; i++)
-                bed.Add(new CombineInstance { mesh = ProcMesh.Rock(s + 40 + i, new Vector3(w / nb * 1.5f, 0.45f, 2.6f), 1, 0.25f), transform = Matrix4x4.Translate(new Vector3(-w * 0.5f + (i + 0.5f) * w / nb, bottom + 0.1f, 0f)) });
-            Combined("Thorns", thorns, kit.thorn);
-            Combined("Tips", tips, kit.crustGem);
-            Combined("Bed", bed, kit.crust);
-        }
-
-        void Combined(string name, System.Collections.Generic.List<CombineInstance> parts, Material m)
-        {
-            if (parts.Count == 0) return;
-            var mesh = new UnityEngine.Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            mesh.CombineMeshes(parts.ToArray(), true, true);
-            mesh.RecalculateBounds();
-            foreach (var p in parts) Destroy(p.mesh);
-            Mesh(name, mesh, m, Vector3.zero);
+            var roots = CorruptRoots.Thorns(room.Grid, Cells, Cells.height * 0.5f + TipOver, Id.GetHashCode() & 0x7fffff);
+            Mesh("Thorns", roots.Mesh, kit.root, Vector3.zero).GetComponent<MeshRenderer>().sharedMaterials = new[] { kit.root, kit.thorn };
         }
 
         /// <inheritdoc/>

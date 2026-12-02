@@ -325,7 +325,7 @@ namespace Nucleo.World
                 deep = Toon("0b1a12", "1c1924", "2e1636", "3f3b45", 0.12f),
                 reinforced = Toon("26232c", "5f5a5c", "a99f8f", "cfc5ae"),
                 cracked = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.3f),
-                water = Toon("1a0d1f", "2e1636", "4a2156", "6b2d78"),
+                water = Toon("0b1a12", "1a0d1f", "2e1636", "4a2156"), // murky corrupted pool, dark under its root mat
                 glyph = Toon("26232c", "3f3b45", "837b75", "f2d27a"),
                 altar = Toon("d97a3e", "f5b45c", "f2d27a", "fffbe3"),
                 save = Toon("168089", "22a6a6", "4fd0c4", "e8fff8"),
@@ -358,6 +358,13 @@ namespace Nucleo.World
             kit.cracked.SetFloat("_CrackGlow", 0.5f); kit.cracked.SetColor("_CrackColor", Hex("d97a3e"));
             kit.crustGem = Toon("2e1636", "4a2156", "6b2d78", "9c3c9e"); kit.crustGem.SetColor("_Emission", Hex("4a2156") * 0.35f); kit.crustGem.SetFloat("_CorruptImmune", 1);
             kit.thorn.SetColor("_Emission", Hex("4a2156") * 0.2f);
+            // Corruption roots (design/arte/corrupcion.md): dark violet roots with faint pulsing veins, older roots
+            // darker, knots with the slow inner glow, the mass between them near black.
+            kit.root = Toon("1c1924", "2e1636", "4a2156", "6b2d78"); kit.root.SetFloat("_CrackGlow", 0.25f); kit.root.SetColor("_CrackColor", Hex("6b2d78"));
+            kit.rootDeep = Toon("0b1a12", "1c1924", "2e1636", "4a2156"); kit.rootDeep.SetFloat("_CrackGlow", 0.2f); kit.rootDeep.SetColor("_CrackColor", Hex("4a2156"));
+            kit.rootKnot = Toon("2e1636", "4a2156", "6b2d78", "9c3c9e"); kit.rootKnot.SetFloat("_CrackGlow", 0.8f); kit.rootKnot.SetColor("_CrackColor", Hex("9c3c9e")); kit.rootKnot.SetColor("_Emission", Hex("4a2156") * 0.35f);
+            kit.rootMass = Toon("0b1a12", "0b1a12", "1c1924", "1c1924"); kit.rootMass.SetFloat("_CrackGlow", 0.3f); kit.rootMass.SetColor("_CrackColor", Hex("4a2156"));
+            foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.water }) m.SetFloat("_CorruptImmune", 1);
             kit.altar.SetColor("_Emission", Hex("f5b45c") * 0.8f);
             kit.save.SetColor("_Emission", Hex("22a6a6") * 0.5f);
             foreach (var m in new[] { kit.crust, kit.deep, kit.thorn, kit.altar, kit.save }) m.SetFloat("_CorruptImmune", 1);
@@ -1314,6 +1321,12 @@ namespace Nucleo.World
                 "liana" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 25.6f), S(PilotGiantInput.Kind.ClimbTo, 7.5f), S(PilotGiantInput.Kind.Wait, 2.5f),
                                    S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1f) },
                 "descanso" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 6f) },
+                // G2: walk onto the murky pool's root mat and stand on it (the blocker must read as floor under the feet).
+                "musgo" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 14.5f), S(PilotGiantInput.Kind.Wait, 6f) },
+                // G1: walk up to the crust and purify it (the roots contract), then wait on the clean floor.
+                "costra" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 22.6f), S(PilotGiantInput.Kind.WalkTo, 35.2f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 4f) },
+                // G1: purify under the deep roots of the ceiling (they twitch and tighten without CARGA, contract with it).
+                "techo" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 22.6f), S(PilotGiantInput.Kind.WalkTo, 31f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 4f) },
                 _ => new(),
             };
         }
