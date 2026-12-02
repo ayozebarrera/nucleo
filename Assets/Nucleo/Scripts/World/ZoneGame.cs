@@ -424,6 +424,17 @@ namespace Nucleo.World
                 src = new RoutePilot(new Dictionary<string, List<PilotGiantInput.Step>> { ["G9"] = steps }, () => room != null ? room.Def.id : null,
                     () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel)) { Threat = RouteThreat, Facing = () => giant.Motor.Facing };
             }
+            else if (pilotName == "pisoton")
+            {
+                // Evidence of the Pisotón (production/qa/evidence/pisoton; -nucleoRoom B8 -nucleoKeys PURIFICAR,LIANAS,LEER):
+                // take the relic on B8's altar, drop down the hole to B3, walk the high ledge to the vine shaft and stomp the
+                // dry-root floor at its foot on the way down.
+                PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
+                src = new PilotGiantInput(new List<PilotGiantInput.Step> { S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.WalkTo, 24f),
+                    S(PilotGiantInput.Kind.Wait, 4f), S(PilotGiantInput.Kind.WalkTo, 31.6f), S(PilotGiantInput.Kind.Wait, 2.5f),
+                    S(PilotGiantInput.Kind.WalkTo, 39.5f), S(PilotGiantInput.Kind.Stomp, 0.25f), S(PilotGiantInput.Kind.Wait, 5f) },
+                    () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel));
+            }
             else if (pilotName != "" && !pilotName.StartsWith("-")) src = new PilotGiantInput(PilotScript(pilotName), () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel),
                 () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
             else if (Arg("-nucleoPilot"))
