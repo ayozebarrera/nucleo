@@ -441,8 +441,19 @@ namespace Nucleo.World
                     go.transform.SetParent(holder, false);
                     go.transform.localPosition = new Vector3(x, r.yMax, 1.3f);
                     go.transform.localRotation = Quaternion.Euler(180f, x * 40f, 0f);
-                    go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(seed + (int)(x * 10), r.height + 0.3f, alive ? 0.13f : 0.08f);
+                    go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(seed + (int)(x * 10), r.height + 0.3f, alive ? 0.09f : 0.06f);
                     go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+                    if (!alive) continue;
+                    // Leaves along the strand, alternating sides; denser near the top where it hangs from.
+                    int i = 0;
+                    for (float y = r.yMax - 0.3f; y > r.yMin + 0.2f; y -= 0.45f + 0.25f * Mathf.Abs(ProcMesh.Hash((int)(x * 10), (int)(y * 10), 5, seed)), i++)
+                    {
+                        float side = (i % 2 == 0 ? 1f : -1f);
+                        var leaf = PutModelMapped(i % 3 == 0 ? "Clover_1" : "Plant_7", new Vector3(x + side * 0.08f, y, 1.3f + side * 0.1f), 0.32f + 0.12f * Mathf.Abs(ProcMesh.Hash(i, (int)(x * 10), 6, seed)), 0f, FoliageMap);
+                        if (leaf == null) continue;
+                        leaf.transform.SetParent(holder, true);
+                        leaf.transform.localRotation = Quaternion.Euler(0f, x * 70f + i * 50f, side * 60f);
+                    }
                 }
             }
         }
