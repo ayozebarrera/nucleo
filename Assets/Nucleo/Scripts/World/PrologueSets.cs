@@ -85,7 +85,7 @@ namespace Nucleo.World
 
         // Tuning of the village lights (design/arte/pueblo.md, section 5): street lanterns give a round, dimmer pool and
         // a halo on the wall in flat steps, never a cone (the guards' cones must stay the clearest light of the street).
-        const float LampHaloSize = 2.8f, LampHaloIntensity = 0.2f, LampPoolW = 3.2f, LampPoolH = 0.9f, LampPoolIntensity = 0.16f;
+        const float LampHaloSize = 1.9f, LampHaloIntensity = 0.3f, LampPoolW = 2.4f, LampPoolH = 0.5f, LampPoolIntensity = 0.12f;
         const int LampMoths = 3;
 
         /// <summary>Low mist of the night village: the haze's cold blue, not the cave's green.</summary>
@@ -134,7 +134,16 @@ namespace Nucleo.World
         /// flat steps.</summary>
         Material MoonMaterial()
         {
-            if (moonMat == null) { moonMat = new Material(kit.opening); moonMat.SetFloat("_Mote", 6f); }
+            if (moonMat == null)
+            {
+                // drawn over the sky (alpha, not added): the sky's own toon steps used to show through the halo as a
+                // grey and teal band across the moon
+                moonMat = new Material(kit.opening); moonMat.SetFloat("_Mote", 6f);
+                moonMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                moonMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                moonMat.SetColor("_HaloInner", Nucleo.Rendering.NucleoPalette.Hex("3f5a8c")); // colour properties are converted to linear by Unity
+                moonMat.SetColor("_HaloOuter", Nucleo.Rendering.NucleoPalette.Hex("2e4270"));
+            }
             moonMat.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex(kit.biome != null ? kit.biome.opening : "c9d8ff").linear);
             moonMat.SetFloat("_Intensity", 1f);
             return moonMat;
@@ -243,7 +252,7 @@ namespace Nucleo.World
 
         // Warm lamplight: an additive halo in three flat amber steps falling to nothing on whatever is behind it (a smooth
         // blob snapped by the palette read as an opaque brown disc).
-        void Glow(Vector3 at, float size, float intensity) => Put("LampGlow", Quad(size, size), StepGlow(intensity * 2.4f), at, false);
+        void Glow(Vector3 at, float size, float intensity) => Put("LampGlow", Quad(size * 0.55f, size * 0.55f), StepGlow(intensity * 3f), at, false);
 
         // A ring set in the wall and a chain hanging from it, its last links lying on the floor.
         void WallChain(Vector3 ring, float len, int k)

@@ -330,9 +330,9 @@ namespace Nucleo.World
                 string model = Pick(mb, k);
                 if (model == "lantern")
                 {
-                    // a street lantern stands on the band's ground at its front edge (never behind a house) and lights it
-                    z = BandDepth(0, 0f);
-                    var foot = new Vector3(x, BandTop(0, x) - 0.15f, z);
+                    // a street lantern stands on the back floor in front of the houses' band (never behind a house)
+                    z = LampZ;
+                    var foot = new Vector3(x, BackFloorAt(x, z) - 0.1f, z);
                     PutSlot(mb, model, foot, h, k * 47f, k * 43 + 600);
                     StreetLamp(foot, h, k);
                     continue;
@@ -359,6 +359,8 @@ namespace Nucleo.World
         }
 
         float openingX = -100f, openingW;
+
+        const float LampZ = 3.3f;
 
         bool InSpan(BiomeSlot s, float x) => x >= s.xFrom * Grid.W - 3f && x <= s.xTo * Grid.W + 3f;
 

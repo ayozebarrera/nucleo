@@ -232,6 +232,12 @@ fichero hay que comprobarlo al descargar. Si una pieza no está, se hace por có
 
 ## 9. Lista de trabajo (por vida/esfuerzo, de más a menos)
 
+> **Progreso (artista técnico, 2026-12-02):** Bloque A hecho (pasos 1–4). Evidencia: `production/qa/evidence/pueblo-arte/antes/`
+> y `despues-A/` (manifiesto `tools/qa/pueblo-arte-manifiesto.txt`). Notas: las salas pueden sobrescribir una ranura del
+> bioma con `"<ranura>@<escena>"` (`calles`, `borde`) y limitarla a una franja con `xFrom`/`xTo`; los kits Kenney Fantasy
+> Town, Castle y Survival se bajan de kenney.nl (no se guardan en el repo). Pendiente conocido: en P3 los tejados de Fondo
+> forman un bloque rectangular plano (se rehace en el bloque B); los halos de P1 siguen leyéndose como discos (bloque F).
+
 Cada paso termina con captura a tamaño real en `production/qa/evidence/pueblo-arte/` (antes/después) y
 `tools/qa/pase.sh`. No se pasa al siguiente bloque si el anterior empeora la lectura del gigante o de los conos.
 

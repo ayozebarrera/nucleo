@@ -13,6 +13,8 @@ Shader "Nucleo/Light"
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 1
         _MoteSize ("Mote size (m)", Float) = 0.05
+        [Header(Moon (mode 6))] _HaloInner ("Moon halo, inner step", Color) = (0.25,0.35,0.55,1)
+        _HaloOuter ("Moon halo, outer step", Color) = (0.18,0.26,0.44,1)
         _Drift ("Mote drift (m)", Float) = 0.6
     }
     SubShader
@@ -31,7 +33,7 @@ Shader "Nucleo/Light"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "NucleoCommon.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _Color;
+                float4 _Color, _HaloInner, _HaloOuter;
                 float _Intensity, _Mote, _MoteSize, _Drift;
             CBUFFER_END
 
@@ -105,7 +107,7 @@ Shader "Nucleo/Light"
                     // nothing, flickering 0.85-1.0 out of step with other lamps (phase from the object's position)
                     float2 d = (i.uv - 0.5) * 2.0;
                     float r = length(d);
-                    float lit = 0.5 * step(r, 0.35) + 0.3 * step(r, 0.65) + 0.2 * step(r, 1.0);
+                    float lit = 0.5 * step(r, 0.3) + 0.28 * step(r, 0.6) + 0.22 * step(r, 1.0);
                     float3 o = TransformObjectToWorld(float3(0, 0, 0));
                     float ph = o.x * 1.7 + o.y * 3.1;
                     float flick = 0.85 + 0.15 * saturate(0.5 + 0.5 * sin(_Time.y * 7.3 + ph) * sin(_Time.y * 2.9 + ph * 1.3));
@@ -123,8 +125,9 @@ Shader "Nucleo/Light"
                         float k = sea > 0.62 ? 0.82 : 1.0;
                         return float4(_Color.rgb * k, 1);
                     }
-                    a = r < 0.34 ? 0.2 : (r < 0.62 ? 0.08 : 0.0);
-                    return float4(_Color.rgb * _Intensity * a, 1);
+                    // flat opaque rings over the sky (the material blends by alpha), nothing beyond the outer one
+                    float inner = step(r, 0.34);
+                    return float4(lerp(_HaloOuter.rgb, _HaloInner.rgb, inner), step(r, 0.62));
                 }
                 if (_Mote > 4.5)
                 {
