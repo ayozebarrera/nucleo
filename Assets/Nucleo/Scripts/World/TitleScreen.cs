@@ -48,7 +48,8 @@ namespace Nucleo.World
         public void Select(int i) { sel = Mathf.Clamp(i, 0, Slots - 1); eraseArmed = -1; }
 
         /// <summary>Chooses slot <paramref name="i"/>: the title fades to black and HandleInput then returns it.</summary>
-        public void Choose(int i) { if (leaving < 0) { Select(i); leaving = sel; leaveT = 0f; } }
+        public void Choose(int i) { if (leaving < 0) { Select(i); heardSel = sel; leaving = sel; leaveT = 0f; Nucleo.Audio.NucleoAudio.Ui("ui_confirm"); } }
+        int heardSel;
 
         /// <summary>The highlighted slot (0-based).</summary>
         public int Selected => sel;
@@ -171,6 +172,10 @@ namespace Nucleo.World
                 else eraseArmed = sel;
             }
             if (clicked >= 0) { sel = clicked; clicked = -1; go = true; }
+            else if (sel != heardSel) Nucleo.Audio.NucleoAudio.Ui("ui_move"); // keys or the mouse moved the highlight
+            if (erase && eraseArmed >= 0) Nucleo.Audio.NucleoAudio.Ui("ui_open"); // armed: a second press erases
+            heardSel = sel;
+
             if (go) Choose(sel); // no hard cut: the slot starts once the screen has faded to black
             return -1;
         }

@@ -912,6 +912,10 @@ namespace Nucleo.World
             if (talkLine < talking.lines.Length) { SpeakLine(); return; }
             var said = talking; talking = null; giant.InputLocked = sceneLock;
             Debug.Log($"[Zone] talk end t={Time.time - t0:F2}");
+            // The golem answers the end of a conversation with one low stone hum (voice_giant, DialogueDef.replyVoice).
+            if (!string.IsNullOrEmpty(said.id) && !string.IsNullOrEmpty(dialogue.replyVoice))
+                Nucleo.Audio.NucleoAudio.Current?.Utter(dialogue.replyVoice, said.lines[said.lines.Length - 1]);
+
             if (string.IsNullOrEmpty(said.id))
             {
                 // a scripted line of the prologue: nothing to record, the scene goes on
@@ -1287,9 +1291,9 @@ namespace Nucleo.World
             }
             // The button that closed the panel never leaks into the game: the golem is freed a frame later.
             if (panelUnlockFrame >= 0 && frames >= panelUnlockFrame) { giant.InputLocked = false; panelUnlockFrame = -1; interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown; }
-            if ((kb != null && (kb.tabKey.wasPressedThisFrame || kb.mKey.wasPressedThisFrame)) || (pad != null && pad.selectButton.wasPressedThisFrame)) showMap = !showMap;
+            if ((kb != null && (kb.tabKey.wasPressedThisFrame || kb.mKey.wasPressedThisFrame)) || (pad != null && pad.selectButton.wasPressedThisFrame)) { showMap = !showMap; Nucleo.Audio.NucleoAudio.Ui(showMap ? "ui_open" : "ui_move"); }
             if (showMap && ((kb != null && (kb.qKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) || (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))))
-                mapScreen.Page = 1 - mapScreen.Page;
+            { mapScreen.Page = 1 - mapScreen.Page; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
             // After the pause the golem is locked only if something that locks it is still open (Esc used to close the
             // vetas screen AND open the pause in the same frame; the pause then restored a stale lock: stuck golem).
             if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock || caught); pauseUnlockFrame = -1; }
@@ -1644,6 +1648,8 @@ namespace Nucleo.World
         {
             if (on == paused) return;
             paused = on;
+            if (on) Nucleo.Audio.NucleoAudio.Ui("ui_open");
+
             if (on)
             {
                 pauseMenu.Reset();

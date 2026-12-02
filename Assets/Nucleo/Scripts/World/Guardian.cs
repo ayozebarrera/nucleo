@@ -531,7 +531,8 @@ namespace Nucleo.World
                 spike.transform.rotation = Quaternion.Euler(180f, 0, 0);
                 spike.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(500 + (int)(x * 3), 1.8f, 0.4f);
                 spike.AddComponent<MeshRenderer>().sharedMaterial = crystal;
-                spike.AddComponent<Hazard>().InitFalling(game, tel, sy + 1.8f, new Vector3(0.6f, 1.8f, 2f), cfg.damage);
+                // Each crystal shatters audibly on landing (mezcla.md 5.2: crystal_fall 0.5, at most 3 at once).
+                spike.AddComponent<Hazard>().InitFalling(game, tel, sy + 1.8f, new Vector3(0.6f, 1.8f, 2f), cfg.damage, "crystal_fall", 0.5f);
                 live.Add(spike);
             }
         }
@@ -561,7 +562,7 @@ namespace Nucleo.World
     public sealed class Hazard : MonoBehaviour
     {
         ZoneGame game; Vector3 velocity, size = new(0.8f, 0.8f, 2f); float life, delay, landY = float.NegativeInfinity; float minX = float.NegativeInfinity, maxX = float.PositiveInfinity;
-        bool falling, landed, hit; int damage = 1; string landSound;
+        bool falling, landed, hit; int damage = 1; string landSound; float landVolume = 0.8f;
 
         /// <summary>Moving hazard (hurt box 0.8 m, 1 heart).</summary>
         public void Init(ZoneGame g, Vector3 v, float lifetime, float min, float max) { game = g; velocity = v; life = lifetime; minX = min; maxX = max; }
@@ -569,9 +570,9 @@ namespace Nucleo.World
         public void Init(ZoneGame g, Vector3 v, float lifetime, float min, float max, Vector3 hurtSize, int hearts) { Init(g, v, lifetime, min, max); size = hurtSize; damage = hearts; }
         /// <summary>Falls after <paramref name="wait"/> s and stops at <paramref name="stopY"/>.</summary>
         public void InitFalling(ZoneGame g, float wait, float stopY) { game = g; delay = wait; landY = stopY; falling = true; life = wait + 1.2f; size = new Vector3(0.6f, 1.8f, 2f); }
-        /// <summary>Falling hazard with its hurt box (hanging below the pivot), damage and landing sound.</summary>
-        public void InitFalling(ZoneGame g, float wait, float stopY, Vector3 hurtSize, int hearts, string sound = null)
-        { InitFalling(g, wait, stopY); size = hurtSize; damage = hearts; landSound = sound; }
+        /// <summary>Falling hazard with its hurt box (hanging below the pivot), damage and landing sound (and its volume).</summary>
+        public void InitFalling(ZoneGame g, float wait, float stopY, Vector3 hurtSize, int hearts, string sound = null, float soundVolume = 0.8f)
+        { InitFalling(g, wait, stopY); size = hurtSize; damage = hearts; landSound = sound; landVolume = soundVolume; }
 
         void Update()
         {
@@ -589,7 +590,8 @@ namespace Nucleo.World
                 {
                     // landed: harmless, it only lingers to shatter
                     landed = true;
-                    if (landSound != null) Nucleo.Audio.NucleoAudio.Current?.Play(landSound, p, 0.8f);
+                    if (landSound != null) Nucleo.Audio.NucleoAudio.Current?.Play(landSound, p, landVolume);
+
                     game.Fx.Play("dust-poof", new Vector3(p.x, landY - 1.8f, 0f), 0.8f);
                     return;
                 }

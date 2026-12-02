@@ -38,7 +38,9 @@ namespace Nucleo.World
         Vector2 lastMouse = new(-1f, -1f);
 
         /// <summary>Selects the first item (call when the menu opens).</summary>
-        public void Reset() { sel = 0; clicked = Choice.None; lastMouse = new Vector2(-1f, -1f); }
+        public void Reset() { sel = 0; heardSel = 0; clicked = Choice.None; lastMouse = new Vector2(-1f, -1f); }
+        int heardSel;
+
 
         /// <summary>Reads keyboard / gamepad (and a click from the last draw); returns the confirmed choice or None.</summary>
         public Choice HandleInput()
@@ -50,8 +52,10 @@ namespace Nucleo.World
             bool back = pad != null && pad.buttonEast.wasPressedThisFrame;
             if (up) sel = (sel + Items.Length - 1) % Items.Length;
             if (down) sel = (sel + 1) % Items.Length;
-            if (clicked != Choice.None) { var c = clicked; clicked = Choice.None; return c; }
+            if (sel != heardSel) { heardSel = sel; Nucleo.Audio.NucleoAudio.Ui("ui_move"); } // keys or the mouse moved it
+            if (clicked != Choice.None) { var c = clicked; clicked = Choice.None; Nucleo.Audio.NucleoAudio.Ui("ui_confirm"); return c; }
             if (back) return Choice.Continue;
+            if (go) Nucleo.Audio.NucleoAudio.Ui("ui_confirm");
             return go ? (Choice)sel : Choice.None;
         }
 

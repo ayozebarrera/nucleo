@@ -1,6 +1,7 @@
 {
   "speaker": "Tu amigo",
   "voice": "friend",
+  "replyVoice": "giant",
   "entries": [
     {
       "id": "hola",

@@ -148,6 +148,17 @@ namespace Nucleo.Audio
             PlayClip(name, clip, at, volume * sfxVolume, pitchJitter, spatialBlend);
         }
 
+        /// <summary>A menu sound (ui_open, ui_move, ui_confirm): pure 2D, no pitch change; plays while the game is paused.</summary>
+        public void PlayUi(string name, float volume = 1f)
+        {
+            var clip = Pick(name);
+            if (clip == null) return;
+            PlayClip(name, clip, Vector3.zero, volume * sfxVolume, 0f, 0f);
+        }
+
+        /// <summary><see cref="PlayUi"/> on the current instance (nothing without one). Menus call this.</summary>
+        public static void Ui(string name, float volume = 1f) => Current?.PlayUi(name, volume);
+
         /// <summary>Plays a one-shot after <paramref name="delay"/> seconds (unscaled), e.g. a second layer that should not
         /// mask the first one's attack.</summary>
         public void PlayAfter(float delay, string name, Vector3 at, float volume = 1f, float pitchJitter = 0.05f)
