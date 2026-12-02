@@ -1,0 +1,57 @@
+{
+ "startRoom": "P1",
+ "guard": {
+  "walkSpeed": 1.25,
+  "pauseSeconds": 1.8,
+  "turnSeconds": 0.45,
+  "range": 7.5,
+  "halfAngle": 22,
+  "eyeHeight": 1.55,
+  "noticeSeconds": 0.3,
+  "height": 1.8
+ },
+ "cart": {
+  "width": 2.6,
+  "height": 2.1,
+  "coverMargin": 0.35,
+  "grabReach": 0.9
+ },
+ "caughtHoldSeconds": 0.9,
+ "caughtFadeSeconds": 0.45,
+ "friend": {
+  "walkSpeed": 2.4,
+  "reach": 3.2
+ },
+ "scenes": [
+  {
+   "id": "celda",
+   "lines": [
+    "Eh... despierta. Soy yo.",
+    "Esta noche han decidido usarte. Tu sangre limpia la corrupción y la quieren para ellos.",
+    "No voy a dejar que lo hagan. Te llevaré a donde te encontré; tal vez encuentres el camino a tu hogar."
+   ],
+   "after": [
+    "Sígueme. Despacio, sin hacer ruido."
+   ]
+  },
+  {
+   "id": "calles",
+   "lines": [
+    "Los guardias llevan farol: no entres en su luz.",
+    "Escóndete detrás de los carros cuando se acerquen. Puedes empujarlos."
+   ],
+   "after": [
+    "¡Te han visto! Atrás, otra vez..."
+   ]
+  },
+  {
+   "id": "borde",
+   "lines": [
+    "Aquí te encontré. Entonces la grieta respiraba; ahora huele a podrido.",
+    "Yo no puedo bajar contigo. Montaré mi campamento aquí, a la entrada.",
+    "Ve. Y vuelve a contarme lo que encuentres ahí abajo."
+   ],
+   "after": []
+  }
+ ]
+}

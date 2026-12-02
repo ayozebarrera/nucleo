@@ -50,8 +50,13 @@ namespace Nucleo.EditorTools
             var bp = so.FindProperty("biomeFiles"); bp.arraySize = bios.Length;
             for (int i = 0; i < bios.Length; i++) bp.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(bios[i]);
             Debug.Log($"[NucleoBuild] biomes {bios.Length}");
-            var ez = so.FindProperty("extraZones"); ez.arraySize = 1;
-            ez.GetArrayElementAtIndex(0).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/Zones/bosque.json");
+            // Every zone file but La Grieta (the main zone): the Bosque Hundido, the prologue (El Pueblo)...
+            var zoneFiles = AssetDatabase.FindAssets("t:TextAsset", new[] { "Assets/Nucleo/Data/Zones" }).Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => p.EndsWith(".json") && !p.EndsWith("/grieta.json")).OrderBy(p => p).ToArray();
+            var ez = so.FindProperty("extraZones"); ez.arraySize = zoneFiles.Length;
+            for (int i = 0; i < zoneFiles.Length; i++) ez.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(zoneFiles[i]);
+            Debug.Log($"[NucleoBuild] extra zones {zoneFiles.Length}");
+            so.FindProperty("prologueData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/prologo.json");
             so.FindProperty("vetasData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/vetas.json");
             so.FindProperty("abilitiesData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/abilities.json");
             so.FindProperty("guardianConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/guardian-grieta.json");

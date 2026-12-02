@@ -33,6 +33,12 @@ namespace Nucleo.World
         VetaCatalog vetaCatalog;
         VetaLoadout loadout;
         [SerializeField] TextAsset abilitiesData;
+        // The playable prologue, El Pueblo (Assets/Nucleo/Data/prologo.json; rooms in tools/design/salas_pueblo.py).
+        [SerializeField] TextAsset prologueData;
+        PrologueConfig prologue = new();
+
+        /// <summary>Tuning and lines of the prologue.</summary>
+        public PrologueConfig Prologue => prologue;
         AbilityCatalog abilityCatalog = new();
         readonly AbilityPanel abilityPanel = new();
         readonly List<AbilityRelic> relics = new();
@@ -115,7 +121,9 @@ namespace Nucleo.World
         void StartSlot(int slot)
         {
             savePath = TitleScreen.SlotPath(slot);
-            state = File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
+            // An empty slot is a new game: it starts with the prologue (old saves keep their own save room).
+            bool fresh = !File.Exists(savePath);
+            state = fresh ? new GameState { saveRoom = prologue.startRoom } : GameState.FromJson(File.ReadAllText(savePath));
             loadout = new VetaLoadout(state, vetaCatalog);
             loadout.Sanitize();
             config = loadout.ApplyTo(baseConfig);
@@ -123,7 +131,12 @@ namespace Nucleo.World
             giant.Motor.Abilities = state.Abilities;
             state.health = Mathf.Clamp(state.health, 1, loadout.MaxHealth);
             finished = false;
-            LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
+            if (fresh && FindRoom(state.saveRoom, false) != null)
+            {
+                LoadRoom(state.saveRoom, null, null); // the room's start cell 'P'
+                state.saveX = giant.transform.position.x; state.saveY = giant.transform.position.y;
+            }
+            else LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             giant.InputLocked = false;
             title.Open = false;
             Save();
@@ -209,6 +222,7 @@ namespace Nucleo.World
             baseConfig = config;
             vetaCatalog = vetasData != null ? VetaCatalog.FromJson(vetasData.text) : new VetaCatalog();
             abilityCatalog = AbilityCatalog.FromJson(abilitiesData != null ? abilitiesData.text : null);
+            prologue = PrologueConfig.FromJson(prologueData != null ? prologueData.text : null);
             // Unattended runs (pilots, captures) cannot press a button: the panel closes by itself.
             if (Arg("-nucleoPilot") || Arg("-nucleoShots"))
                 abilityPanel.AutoClose = float.Parse(ArgValue("-nucleoPanelSeconds", "3"), CultureInfo.InvariantCulture);
