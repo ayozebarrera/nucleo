@@ -177,6 +177,8 @@ namespace Nucleo.Gameplay
         public List<string> equippedVetas = new();
         /// <summary>Cracks opened by other means than fragments.</summary>
         public int extraSlots;
+        /// <summary>Seconds played in this save.</summary>
+        public float playTime;
         /// <summary>Current and max health (hearts).</summary>
         public int health = 5, maxHealth = 5;
         /// <summary>Room and room-space position of the last save stone.</summary>

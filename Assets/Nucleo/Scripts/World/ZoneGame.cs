@@ -71,7 +71,7 @@ namespace Nucleo.World
         StoneGiant giantVisual;
         DialogueDef dialogue;
         DialogueEntry talking; int talkLine; float talkInputBlock;
-        Guardian guardian;
+        IZoneBoss guardian;
         PixelCameraRig rig;
         CorruptionField field;
         GiantMotorConfig config;
@@ -81,6 +81,26 @@ namespace Nucleo.World
         string message; float messageT;
         bool showMap, paused, finished, upHeld;
         readonly MapScreen mapScreen = new();
+        readonly TitleScreen title = new();
+
+        // Starts the game of a save slot (empty slot: a new game).
+        void StartSlot(int slot)
+        {
+            savePath = TitleScreen.SlotPath(slot);
+            state = File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
+            loadout = new VetaLoadout(state, vetaCatalog);
+            loadout.Sanitize();
+            config = loadout.ApplyTo(baseConfig);
+            giant.Reconfigure(config);
+            giant.Motor.Abilities = state.Abilities;
+            state.health = Mathf.Clamp(state.health, 1, loadout.MaxHealth);
+            finished = false;
+            LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
+            giant.InputLocked = false;
+            title.Open = false;
+            Save();
+            Debug.Log($"[Zone] slot {slot + 1} -> {state.saveRoom}");
+        }
         Material stoneMat, stoneDarkMat, coreMat;
         string savePath;
         readonly List<(float t, string name)> shots = new();
@@ -145,8 +165,11 @@ namespace Nucleo.World
             config = JsonUtility.FromJson<GiantMotorConfig>(motorConfig.text);
             baseConfig = config;
             vetaCatalog = vetasData != null ? VetaCatalog.FromJson(vetasData.text) : new VetaCatalog();
-            savePath = Path.Combine(Application.persistentDataPath, "nucleo-save.json");
-            state = !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
+            TitleScreen.MigrateLegacy();
+            savePath = TitleScreen.SlotPath(0);
+            bool unattended = Arg("-nucleoNewGame") || Arg("-nucleoRoom") || Arg("-nucleoShots") || Arg("-nucleoPilot");
+            title.Open = !unattended || Arg("-nucleoTitle");
+            state = !title.Open && !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
             foreach (var k in ArgValue("-nucleoKeys", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Give(k.Trim());
             foreach (var f in ArgValue("-nucleoFlags", "").Split(";", StringSplitOptions.RemoveEmptyEntries)) state.SetFlag(f.Trim()); // ids contain commas
             foreach (var v in ArgValue("-nucleoVisited", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Visit(v.Trim());
@@ -239,6 +262,7 @@ namespace Nucleo.World
             string startRoom = ArgValue("-nucleoRoom", "");
             if (startRoom != "") LoadRoom(startRoom, null, null);
             else LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
+            if (title.Open) { title.Refresh(zones, vetaCatalog.vetas.Length); giant.InputLocked = true; }
         }
 
         void OnDestroy() { device?.Dispose(); if (Current == this) Current = null; }
@@ -412,12 +436,35 @@ namespace Nucleo.World
                 var spawn = room.Grid.Cells(c => c == 'B');
                 if (spawn.Count > 0)
                 {
-                    guardian = new GameObject("Guardian").AddComponent<Guardian>();
-                    guardian.transform.position = new Vector3(spawn[0].x + 0.5f, spawn[0].y, 0.3f);
                     var gs = Toon("1a0d1f", "2e1636", "4a2156", "6b2d78", 0.1f);
                     var gd = Toon("1a0d1f", "1a0d1f", "2e1636", "4a2156", 0.1f);
                     var warn = Toon("9c3c9e", "d055c9", "f29be6", "ffd6f7"); warn.SetFloat("_CorruptImmune", 1); warn.SetColor("_Emission", Hex("d055c9") * 0.6f);
-                    guardian.Build(this, golemModel, gs, gd, kit.crust, warn, 1f, 1f, room.Grid.W - 1f, Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.4f));
+                    if (zone.biome == "bosque")
+                    {
+                        // Floating ledges of the arena (rock with air below, above the floor): where the doe leaps.
+                        var ledges = new List<Rect>();
+                        var g = room.Grid;
+                        for (int y = spawn[0].y + 2; y < g.H - 1; y++)
+                            for (int x = 1; x < g.W - 1; x++)
+                            {
+                                if (g.At(x, y) != '#' || g.At(x, y - 1) == '#' || g.At(x - 1, y) == '#') continue;
+                                int x1 = x; while (x1 < g.W - 1 && g.At(x1, y) == '#' && g.At(x1, y - 1) != '#') x1++;
+                                if (x1 - x >= 3) ledges.Add(new Rect(x, y, x1 - x, 1f));
+                                x = x1;
+                            }
+                        var doe = new GameObject("ForestGuardian").AddComponent<ForestGuardian>();
+                        doe.transform.position = new Vector3(spawn[0].x + 0.5f, spawn[0].y, 0f);
+                        doe.Build(this, gs, gd, kit.crust, warn, Toon("2a2418", "4a3d26", "6e5c3a", "8f7a4e", 0.6f),
+                            spawn[0].y, 1f, g.W - 1f, ledges.ToArray(), Toon("8a4a2a", "d08a4a", "f5b45c", "ffe0a0"));
+                        guardian = doe;
+                    }
+                    else
+                    {
+                        var golem = new GameObject("Guardian").AddComponent<Guardian>();
+                        golem.transform.position = new Vector3(spawn[0].x + 0.5f, spawn[0].y, 0.3f);
+                        golem.Build(this, golemModel, gs, gd, kit.crust, warn, 1f, 1f, room.Grid.W - 1f, Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.4f));
+                        guardian = golem;
+                    }
                 }
             }
             camPos = CameraTarget(); camVel = Vector3.zero;
@@ -561,7 +608,7 @@ namespace Nucleo.World
                     var ray = new GameObject("RewardRay"); ray.transform.SetParent(e.transform, false); ray.transform.localPosition = new Vector3(0, 13f, 0.3f);
                     ray.AddComponent<MeshFilter>().sharedMesh = m; ray.AddComponent<MeshRenderer>().sharedMaterial = kit.shaft;
                 }
-            Say("El guardián se derrumba. La corrupción lo abandona.", 4f);
+            Say(guardian is ForestGuardian ? "La guardiana se tumba. La cornamenta florece." : "El guardián se derrumba. La corrupción lo abandona.", 4f);
             Save();
         }
 
@@ -659,6 +706,14 @@ namespace Nucleo.World
             if (frames == 30) t0 = Time.time;
             exitCooldown -= Time.deltaTime; messageT -= Time.deltaTime; roomTitleT -= Time.deltaTime;
             var kb = Keyboard.current; var pad = Gamepad.current;
+            if (title.Open)
+            {
+                int chosen = title.HandleInput();
+                if (chosen >= 0 && room != null) StartSlot(chosen);
+                if (room != null) CaptureIfDue();
+                return;
+            }
+            if (!paused && state != null) state.playTime += Time.unscaledDeltaTime;
             if ((kb != null && (kb.tabKey.wasPressedThisFrame || kb.mKey.wasPressedThisFrame)) || (pad != null && pad.selectButton.wasPressedThisFrame)) showMap = !showMap;
             if (showMap && ((kb != null && (kb.qKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) || (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))))
                 mapScreen.Page = 1 - mapScreen.Page;
@@ -745,6 +800,7 @@ namespace Nucleo.World
         void OnGUI()
         {
             if (room == null) return;
+            if (title.Open) { title.Draw(); return; }
             big ??= new GUIStyle(GUI.skin.label) { fontSize = 26, alignment = TextAnchor.MiddleCenter, wordWrap = true };
             small ??= new GUIStyle(GUI.skin.label) { fontSize = 18 };
             // Hearts.
@@ -819,7 +875,7 @@ namespace Nucleo.World
             GUI.Label(new Rect(0, y - 70, Screen.width, 50), "Pausa", big);
             if (GUI.Button(new Rect(x, y, w, 48), "Continuar")) paused = false;
             if (GUI.Button(new Rect(x, y + 60, w, 48), "Volver al último guardado")) { paused = false; LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY)); }
-            if (GUI.Button(new Rect(x, y + 120, w, 48), "Nueva partida")) { paused = false; state = new GameState(); giant.Motor.Abilities = state.Abilities; LoadRoom("G1", null, null); }
+            if (GUI.Button(new Rect(x, y + 120, w, 48), "Volver al título")) { paused = false; Save(); title.Refresh(zones, vetaCatalog.vetas.Length); title.Open = true; giant.InputLocked = true; }
             if (GUI.Button(new Rect(x, y + 180, w, 48), "Prototipo de movimiento")) { paused = false; SceneManager.LoadScene("MovementPrototype"); }
             if (GUI.Button(new Rect(x, y + 240, w, 48), "Salir")) Application.Quit();
             GUI.Label(new Rect(0, y + 310, Screen.width, 80), "A/D andar · Espacio saltar · J golpe · K purificar · W/S trepar · L embestida · M mapa", small);
@@ -855,6 +911,11 @@ namespace Nucleo.World
                 // G9: settle into the rest altar.
                 // G1: rest at the camp altar, then press up again to open the vetas screen.
                 "vetas" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 1.2f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 5f) },
+                // B1: bounce on the mushroom, open the ancient door with LEER, leave left to B12.
+                "bosque" => new() { S(PilotGiantInput.Kind.Wait, 2.0f), S(PilotGiantInput.Kind.WalkLeftTo, 11.5f), S(PilotGiantInput.Kind.Wait, 2.0f),
+                                    S(PilotGiantInput.Kind.WalkLeftTo, 6.4f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 2.0f), S(PilotGiantInput.Kind.WalkLeftTo, 0.5f), S(PilotGiantInput.Kind.Wait, 2f) },
+                // B10: walk into the forest guardian's arena and stand there (to watch her moves).
+                "jefa" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 16f), S(PilotGiantInput.Kind.Wait, 20f) },
                 "descanso" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 6f) },
                 _ => new(),
             };

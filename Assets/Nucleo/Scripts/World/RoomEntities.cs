@@ -454,7 +454,7 @@ namespace Nucleo.World
             float w = Cells.width, bottom = -Cells.height / 2f;
             var stemMat = alive ? kit.glowMushroom : kit.rock;
             Mesh("Stem", ProcMesh.Rock(s, new Vector3(0.45f, 0.9f, 0.45f), 1, 0.1f), stemMat, new Vector3(0, bottom + 0.4f, 0.2f));
-            var capGo = Mesh("Cap", ProcMesh.Rock(s + 1, new Vector3(w + 0.5f, 0.55f, 1.6f), 1, 0.12f, 0.6f), alive ? kit.mushroomCap : kit.cracked,
+            var capGo = Mesh("Cap", ProcMesh.Rock(s + 1, new Vector3(w + 0.5f, 0.9f, 1.8f), 1, 0.1f, 0.85f), alive ? kit.mushroomCap : kit.cracked,
                 new Vector3(0, bottom + 0.85f, 0.2f), alive ? Quaternion.identity : Quaternion.Euler(0, 0, 25f));
             cap = capGo.transform;
             if (alive)
@@ -503,7 +503,8 @@ namespace Nucleo.World
             if (state.Flag(Id)) { gameObject.SetActive(false); return; }
             solid = RoomView.SolidBox(transform, Cells);
             int s = Id.GetHashCode();
-            Mesh("Slab", ProcMesh.Rock(s, new Vector3(Cells.width + 0.2f, Cells.height + 0.1f, 2.6f), 1, 0.04f, 0.3f), kit.rock, Vector3.zero);
+            Mesh("Slab", ProcMesh.Rock(s, new Vector3(Cells.width + 0.2f, Cells.height + 0.1f, 2.6f), 0, 0.03f), kit.rock, Vector3.zero);
+            Mesh("Lintel", ProcMesh.Rock(s + 9, new Vector3(Cells.width + 1.0f, 0.5f, 2.9f), 0, 0.05f), kit.rock, new Vector3(0, Cells.height / 2f + 0.2f, 0));
             glyphMat = new Material(kit.glyph);
             for (int i = 0; i < 3; i++)
                 Mesh("Glyph", ProcMesh.Rock(s + 3 + i, new Vector3(0.35f, 0.35f, 0.15f), 0, 0.05f), glyphMat,

@@ -13,7 +13,7 @@ namespace Nucleo.World
     /// Attacks (deliberately slow for a heavy hero): a ground slam with a shockwave to jump over, and a rain of crystals
     /// marked on the floor first.
     /// </summary>
-    public sealed class Guardian : MonoBehaviour, IPunchable
+    public sealed class Guardian : MonoBehaviour, IPunchable, IZoneBoss
     {
         /// <summary>Charge a slam needs to break an exposed node.</summary>
         public const float NodeCharge = 0.4f;

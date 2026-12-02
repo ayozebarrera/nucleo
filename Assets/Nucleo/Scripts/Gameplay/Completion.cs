@@ -1,0 +1,46 @@
+using System;
+using System.Collections.Generic;
+
+namespace Nucleo.Gameplay
+{
+    /// <summary>
+    /// How much of the game a save has seen, as a percentage (shown on each save slot). Every item weighs the same:
+    /// a room visited, an ability recovered, a core fragment, a veta found, a boss purified. Totals come from the zone
+    /// files and the vetas catalogue, so the number grows with the game instead of being hand-kept.
+    /// </summary>
+    public static class Completion
+    {
+        /// <summary>The abilities that count (keys that change how the giant moves or purifies).</summary>
+        public static readonly string[] Abilities = { "PURIFICAR", "LIANAS", "LEER", "FUERZA", "SETAS", "CARGA", "LANZAR", "AGUA" };
+
+        /// <summary>Core fragments in the whole game.</summary>
+        public const int Fragments = 7;
+
+        /// <summary>Percentage 0–100 (floored) of <paramref name="s"/> over the given zones and veta count.</summary>
+        public static int Percent(GameState s, IEnumerable<ZoneDef> zones, int vetaCount)
+        {
+            if (s == null) return 0;
+            int have = 0, total = 0;
+            foreach (var z in zones)
+            {
+                if (z?.rooms == null) continue;
+                foreach (var r in z.rooms)
+                {
+                    total++; if (s.visited.Contains(r.id)) have++;
+                    if (r.boss) { total++; if (s.Flag(r.id + ":boss")) have++; }
+                }
+            }
+            foreach (var a in Abilities) { total++; if (s.Has(a)) have++; }
+            total += Fragments; have += Math.Min(Fragments, Math.Max(0, s.fragments));
+            total += Math.Max(0, vetaCount); have += Math.Min(Math.Max(0, vetaCount), s.ownedVetas?.Count ?? 0);
+            return total == 0 ? 0 : (int)Math.Floor(100.0 * have / total);
+        }
+
+        /// <summary>Play time as "h:mm".</summary>
+        public static string Time(float seconds)
+        {
+            int m = (int)(Math.Max(0f, seconds) / 60f);
+            return $"{m / 60}:{m % 60:00}";
+        }
+    }
+}
