@@ -295,6 +295,16 @@ campamento.
 
 ## 4. Preguntas abiertas para el desarrollador
 
+### Decididas (2026-12-02, el desarrollador)
+
+- **1. Curación en combate: sí ("Recogerse").** Encaja con el gólem que **recoge energía**: el núcleo del pecho se
+  llena **en los altares** (al descansar queda lleno) y **al derrotar enemigos**, que se purifican y mueren soltando su
+  luz hacia el gólem. Con el núcleo lleno, mantener un botón: el gólem se encoge (pose del altar, más corta) y
+  recupera 1 corazón; si le golpean, se para y conserva lo no gastado. Reubicar *Savia* y *Quietud* (ver vetas.md).
+- **2. Pisotón: sí, como poder.** Es el golpe hacia abajo cayendo. **No es un verbo de base**: se consigue como poder
+  (como las lianas o las setas). Cae a plomo, aplasta, rebota en enemigos y en raíces de costra. Diseño de salas: el
+  pisotón abre caminos y premios a partir de donde se consigue.
+
 1. **Curación en combate.** ¿Quieres que el gólem pueda curarse peleando (propuesta 2), o prefieres que el único sitio
    para curar siga siendo el altar (más tenso, más "piedra que resiste")? Si sí, *Savia* y *Quietud* hay que
    reubicarlas.
