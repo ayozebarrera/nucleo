@@ -118,6 +118,7 @@ namespace Nucleo.World
                     foreach (var e in r.exits)
                         if (byId.TryGetValue(e.to, out var t)) Path(DoorPoint(r, e.door), DoorPoint(t, e.toDoor), PixelUi.Dim);
 
+            var labels = new List<(Rect rect, string name, bool here)>();
             foreach (var r in zone.rooms)
             {
                 bool visited = state.visited.Contains(r.id);
@@ -131,7 +132,7 @@ namespace Nucleo.World
                 }
                 bool here = r.id == currentRoom;
                 PixelUi.Mask(rect, Shape(r), here ? PixelUi.Teal : StoneLight);
-                PixelUi.Text(rect.x, rect.y - 11, r.name, here ? PixelUi.Teal : PixelUi.Bone);
+                labels.Add((rect, r.name, here));
 
                 var grid = new RoomGrid(r.grid);
                 Rect Cell(Rect cells) => new(rect.x + cells.xMin * s, rect.y + (grid.H - cells.yMax) * s, Mathf.Max(1f, cells.width * s), Mathf.Max(1f, cells.height * s));
@@ -171,6 +172,26 @@ namespace Nucleo.World
                     PixelUi.Fill(new Rect(gx - 2, gy - 2, 5, 5), PixelUi.Ink);
                     PixelUi.Fill(new Rect(gx - 1, gy - 1, 3, 3), PixelUi.AmberLight);
                 }
+            }
+            // Room names: the current room first, each above its room, or below when that would overlap a name already
+            // placed; a name that fits neither way is left out (the room shape still shows).
+            labels.Sort((a, b) => b.here.CompareTo(a.here));
+            var placed = new List<Rect>();
+            foreach (var (rect, name, here) in labels)
+            {
+                float lw = PixelUi.Measure(name);
+                float nx = Mathf.Clamp(rect.x, well.x + 3, well.xMax - 3 - lw);
+                Rect? spot = null;
+                foreach (float ny in new[] { rect.y - 11, rect.yMax + 2 })
+                {
+                    var cand = new Rect(nx - 2, ny, lw + 4, 11);
+                    if (ny < well.y + 2 || ny + 11 > well.yMax - 1) continue;
+                    if (!placed.Exists(p => p.Overlaps(cand))) { spot = cand; break; }
+                }
+                if (spot == null && !here) continue;
+                var at = spot ?? new Rect(nx - 2, rect.y - 11, lw + 4, 11);
+                placed.Add(at);
+                PixelUi.Text(at.x + 2, at.y, name, here ? PixelUi.Teal : PixelUi.Bone);
             }
             // Legend: only the blockers the player has met somewhere on a visited room.
             float lx = well.x, ly = panel.yMax - 21;
@@ -217,11 +238,28 @@ namespace Nucleo.World
             else PixelUi.TextWrapped(new Rect(x + 14, y, w - 14, 30), "Ninguna. Se cambian en un altar, descansando.", PixelUi.Dim);
         }
 
-        // A one-pixel path from a to b: across first, then up or down.
+        // A one-pixel line from a to b on the pixel grid (Bresenham), drawn as straight runs along the major axis so a
+        // long line costs one fill per step of the minor axis.
         static void Path(Vector2 a, Vector2 b, Color c)
         {
-            PixelUi.Fill(new Rect(Mathf.Min(a.x, b.x), a.y, Mathf.Abs(b.x - a.x) + 1, 1), c);
-            PixelUi.Fill(new Rect(b.x, Mathf.Min(a.y, b.y), 1, Mathf.Abs(b.y - a.y) + 1), c);
+            int x0 = Mathf.RoundToInt(a.x), y0 = Mathf.RoundToInt(a.y), x1 = Mathf.RoundToInt(b.x), y1 = Mathf.RoundToInt(b.y);
+            int dx = Mathf.Abs(x1 - x0), dy = Mathf.Abs(y1 - y0);
+            bool steep = dy > dx;
+            if (steep) { (x0, y0) = (y0, x0); (x1, y1) = (y1, x1); (dx, dy) = (dy, dx); }
+            if (x0 > x1) { (x0, x1) = (x1, x0); (y0, y1) = (y1, y0); }
+            int ys = y0 < y1 ? 1 : -1, err = dx / 2, y = y0, runStart = x0;
+            for (int x = x0; x <= x1; x++)
+            {
+                err -= dy;
+                bool last = x == x1, step = err < 0;
+                if (step || last)
+                {
+                    int len = x - runStart + 1;
+                    PixelUi.Fill(steep ? new Rect(y, runStart, 1, len) : new Rect(runStart, y, len, 1), c);
+                    runStart = x + 1;
+                }
+                if (step) { y += ys; err += dx; }
+            }
         }
 
         // The room's walkable space as a white mask (rock transparent), with a darker rim so shapes read.

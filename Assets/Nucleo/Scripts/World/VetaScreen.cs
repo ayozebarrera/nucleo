@@ -102,10 +102,13 @@ namespace Nucleo.World
                 var v = catalog.Find(owned[cur]);
                 if (v != null)
                 {
-                    var plaque = new Rect(ix, plaqueTop, iw, PlaqueH);
+                    // Sized to the text, sitting on the panel's floor (the list keeps its room for the tallest one).
+                    int lines = Mathf.Clamp(PixelUi.Wrap(v.desc, (int)iw - 16).Count, 1, 3);
+                    int h = 21 + lines * (PixelUi.LineHeight + 1) + 2;
+                    var plaque = new Rect(ix, plaqueTop + PlaqueH - h, iw, h);
                     PixelUi.DrawFrame(plaque, PixelUi.Frame.Plaque, 3);
                     PixelUi.Text(plaque.x + 8, plaque.y + 5, v.name, PixelUi.Amber);
-                    PixelUi.TextWrapped(new Rect(plaque.x + 8, plaque.y + 19, plaque.width - 16, PlaqueH - 22), v.desc, PixelUi.Bone);
+                    PixelUi.TextWrapped(new Rect(plaque.x + 8, plaque.y + 19, plaque.width - 16, h - 20), v.desc, PixelUi.Bone);
                 }
             }
             PixelUi.TextCentered(px + pw / 2f, py + ph + 6, Controls, PixelUi.Dim);
