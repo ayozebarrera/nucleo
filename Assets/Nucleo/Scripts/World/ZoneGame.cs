@@ -258,6 +258,7 @@ namespace Nucleo.World
             giant.Motor.Abilities = state.Abilities;
             giant.KillY = -50f; // rooms handle falling out through their doors
             giant.VineQuery = b => room != null && room.TouchesVine(b);
+            giant.VineCenterQuery = b => room != null ? room.VineCenterX(b) : null;
             giant.Landed += (speed, heavy) =>
             {
                 if (heavy)

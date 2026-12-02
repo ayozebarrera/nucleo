@@ -90,6 +90,9 @@ namespace Nucleo.Gameplay
         public float climbCycle = 1.5f;
         /// <summary>Breathing rate while hanging still (rad/s) and its depth (model units).</summary>
         public float hangBreathRate = 1.6f, hangBreath = 0.025f;
+        /// <summary>On a vine: body yaw towards the vine plane (deg, 90 = back to the camera), the hands' distance
+        /// either side of the vine's centre (m, world) and how far in front of the chest they hold it (model units).</summary>
+        public float climbTurn = 50f, climbHandSpread = 0.3f, climbHandDepth = 0.45f;
         /// <summary>Walk: torso bob depth (model units) and how far the arms trail the legs (rad).</summary>
         public float walkBob = 0.07f, armLag = 0.55f;
     }
