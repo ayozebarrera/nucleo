@@ -91,6 +91,8 @@ namespace Nucleo.Gameplay
         public float caughtHoldSeconds = 0.9f, caughtFadeSeconds = 0.45f;
         /// <summary>The friend.</summary>
         public FriendTuning friend = new();
+        /// <summary>Ordinary people of the village (Assets/Nucleo/Scripts/World/VillagerCrowd.cs).</summary>
+        public VillagerConfig villagers = new();
         /// <summary>Lines by scene.</summary>
         public Scene[] scenes = Array.Empty<Scene>();
 
