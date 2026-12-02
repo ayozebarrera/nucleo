@@ -61,6 +61,8 @@ namespace Nucleo.World
         public float Health { get; private set; } = 100f;
         /// <summary>True once beaten.</summary>
         public bool Defeated => st == State.Defeated;
+        /// <inheritdoc/>
+        public bool Engaged { get; set; }
         /// <summary>True while a node is exposed (the HUD shows it).</summary>
         public bool Exposed => exposed;
         /// <summary>True in the second phase (faster, combined attacks).</summary>
@@ -285,7 +287,7 @@ namespace Nucleo.World
                         float rx = player.x + (k - (n - 1) * 0.5f) * cfg.caveSpacing + shift;
                         if (rx < leftX + 1f || rx > rightX - 1f) continue;
                         float delay = tel + i * cfg.caveStagger;
-                        float sy = surfaceBelow != null ? surfaceBelow(rx, floorY + 12f) : floorY;
+                        float sy = Landing(rx, floorY + 12f, out _);
                         Mark(rx - cfg.caveWidth * 0.5f, rx + cfg.caveWidth * 0.5f, sy, delay);
                         pendingRocks.Add((delay, rx));
                     }
@@ -335,6 +337,7 @@ namespace Nucleo.World
             {
                 case State.Idle:
                 {
+                    if (!Engaged) break; // dormant: breathes in place until the hero comes close
                     if (phase2Pending && !exposed) { phase2Pending = false; phase2 = true; Enter(State.Roar); game.Shake(0.3f); Sfx("boss_slam", 1f); Sfx("boss_shockwave", 0.7f); break; }
                     int side = player.x >= pos.x ? 1 : -1;
                     float want = Mathf.Clamp(player.x - side * cfg.keepDistance, minX, maxX), d = want - pos.x;
@@ -557,16 +560,28 @@ namespace Nucleo.World
             }
         }
 
+        // Where something dropped from high above `from` comes to rest: step down out of any rock, then the first solid
+        // surface below. Platforms stop falling crystals and rocks, so the hero can take cover under a ledge.
+        float Landing(float x, float from, out float spawnY)
+        {
+            if (surfaceBelow == null) { spawnY = from; return floorY; }
+            float probe = from, land = surfaceBelow(x, probe);
+            while (land > probe + 0.01f && probe > floorY) { probe -= 1f; land = surfaceBelow(x, probe); }
+            spawnY = ceilingAbove != null ? Mathf.Min(from, ceilingAbove(x, land + 0.1f) - 0.2f) : from;
+            return land;
+        }
+
         void SpawnRain(float px)
         {
             int n = Mathf.Max(1, cfg.rainCount);
             for (int i = 0; i < n; i++)
             {
                 float x = Mathf.Clamp(px + (i - (n - 1) * 0.5f) * cfg.rainSpacing, leftX + 1.5f, rightX - 1.5f);
-                float sy = surfaceBelow != null ? surfaceBelow(x, Mathf.Max(floorY, game.PlayerPosition.y) + 0.5f) : floorY;
+                float under = surfaceBelow != null ? surfaceBelow(x, Mathf.Max(floorY, game.PlayerPosition.y) + 0.5f) : floorY;
+                float sy = Landing(x, under + cfg.rainHeight, out float spawnY); // a ledge above the hero shields him
                 Mark(x - 0.6f, x + 0.6f, sy, tel);
                 var spike = new GameObject("FallingCrystal");
-                spike.transform.position = new Vector3(x, sy + cfg.rainHeight, 0f);
+                spike.transform.position = new Vector3(x, spawnY, 0f);
                 spike.transform.rotation = Quaternion.Euler(180f, 0, 0);
                 spike.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(500 + (int)(x * 3), 1.8f, 0.4f);
                 spike.AddComponent<MeshRenderer>().sharedMaterial = crystal;
@@ -584,10 +599,9 @@ namespace Nucleo.World
                 float x = pendingRocks[i].x;
                 pendingRocks.RemoveAt(i);
                 if (st != State.CaveWindup) continue; // interrupted (stun): the rocks stay up
-                float sy = surfaceBelow != null ? surfaceBelow(x, floorY + 12f) : floorY;
-                float top = ceilingAbove != null ? ceilingAbove(x, sy + 1f) : sy + cfg.rainHeight;
+                float sy = Landing(x, floorY + 12f, out float top);
                 var rock = new GameObject("FallingRock");
-                rock.transform.position = new Vector3(x, top - 0.2f, 0f);
+                rock.transform.position = new Vector3(x, top, 0f);
                 rock.transform.rotation = Quaternion.Euler(180f, 0, 0);
                 rock.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(700 + (int)(x * 7), 1.8f, cfg.caveWidth * 0.45f);
                 rock.AddComponent<MeshRenderer>().sharedMaterial = stoneDark;

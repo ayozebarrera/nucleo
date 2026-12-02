@@ -119,14 +119,14 @@ def _finish(x, r, wet=0.18, rt=1.1, thresh=-50, min_len=0.1, tail=0.05):
 
 # ------------------------------------------------------------------ giant movement
 def step_stone(v):
-    """Heavy stone foot: deep pitch-dropping thud, a grind of grit and a few pebbles shaken loose."""
+    """Heavy stone foot: a deep pitch-dropping thud with a short soft scuff. No pebble rattle: the developer found the
+    loose-stone clatter on every step noisy (2026-12-02)."""
     r = rng(1000 + v)
     dur = 0.6
     n = samples(dur)
     x = _boom(r, dur, 95 + 8 * v, 38, 0.09) * 1.1
     x += _thump(n, r, 160, 70, 0.03, 900, 0.9) * 0.5
-    x += _grit(dur, r, 400, 500, 4000) * env_ad(n, 0.003, 0.05) * 0.5
-    x += rubble(dur, r, 3 + v, center=0.12, spread=0.15, f_lo=350, f_hi=1800) * 0.35
+    x += _grit(dur, r, 300, 300, 1800) * env_ad(n, 0.003, 0.025) * 0.18
     return _finish(lp(x, 5000), r, 0.12)
 
 

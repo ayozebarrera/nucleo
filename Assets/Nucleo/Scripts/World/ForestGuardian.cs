@@ -18,6 +18,9 @@ namespace Nucleo.World
         bool Exposed { get; }
         /// <summary>True once beaten.</summary>
         bool Defeated { get; }
+        /// <summary>False while the boss waits, unaware of the hero; ZoneGame wakes it when the hero comes close (the
+        /// fight, the gates and the health bar start then, not on entering the room).</summary>
+        bool Engaged { get; set; }
         /// <summary>A purifying slam landed at <paramref name="at"/>.</summary>
         void OnPurify(Vector3 at, float radius, float charge);
         /// <summary>The boss's GameObject (destroyed when the room unloads).</summary>
@@ -175,6 +178,8 @@ namespace Nucleo.World
         public float Health { get; private set; } = 100f;
         /// <summary>True once beaten.</summary>
         public bool Defeated => st == State.Defeated;
+        /// <inheritdoc/>
+        public bool Engaged { get; set; }
         /// <summary>True while a node is exposed (the HUD shows it).</summary>
         public bool Exposed => exposed;
         /// <summary>World bounds of her body (torso, haunch, chest).</summary>
@@ -395,6 +400,7 @@ namespace Nucleo.World
             {
                 case State.Idle:
                 {
+                    if (!Engaged) break; // dormant: grazes in place until the hero comes close
                     int side = player.x >= pos.x ? 1 : -1;
                     float want = Mathf.Clamp(player.x - side * KeepDistance, minX, maxX);
                     float d = want - pos.x;

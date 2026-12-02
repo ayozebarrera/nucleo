@@ -802,6 +802,8 @@ namespace Nucleo.World
         const float ToastSeconds = 1.5f, ToastFade = 0.4f;
         SaveEntity restingAt;
         readonly List<GameObject> bossGates = new();
+        /// <summary>Horizontal distance (m) at which a waiting boss notices the hero.</summary>
+        const float BossWakeDistance = 13f;
 
         // Boss rooms close every exit with fallen rock once the fight starts, and open them when it ends.
         void LockBossRoom()
@@ -937,7 +939,16 @@ namespace Nucleo.World
                 state.health = loadout.MaxHealth;
                 Save();
             }
-            if (guardian != null && !guardian.Defeated && bossGates.Count == 0 && giant.transform.position.x > 8f) LockBossRoom();
+            // The fight starts when the hero comes within sight of the boss, not on entering the room.
+            if (guardian != null && !guardian.Defeated && !guardian.Engaged
+                && Mathf.Abs(giant.transform.position.x - guardian.transform.position.x) < BossWakeDistance
+                && Mathf.Abs(giant.transform.position.y - guardian.transform.position.y) < 6f)
+            {
+                guardian.Engaged = true;
+                Debug.Log($"[Zone] boss engaged at hero x={giant.transform.position.x:F1}");
+                Sfx("boss_slam", guardian.transform.position, 0.8f);
+                if (bossGates.Count == 0) LockBossRoom();
+            }
             if (!paused) UpdateDialogue();
             CheckExits();
             CaptureIfDue();
@@ -1005,7 +1016,7 @@ namespace Nucleo.World
                 PixelUi.Crystal(9, 30);
                 PixelUi.Text(19, 28, "× " + state.fragments, PixelUi.AmberLight);
             }
-            if (guardian != null && !guardian.Defeated)
+            if (guardian != null && !guardian.Defeated && guardian.Engaged)
             {
                 float bw = Mathf.Round(W * 0.4f), bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H - 22f);
                 PixelUi.TextCentered(W / 2f, by - 13, room.Def.name, PixelUi.Bone);
@@ -1053,7 +1064,7 @@ namespace Nucleo.World
             int tw = 0; foreach (var l in lines) tw = Mathf.Max(tw, PixelUi.Measure(l));
             float bw = tw + 20, bh = lines.Count * (PixelUi.LineHeight + 2) + 10;
             // Bottom centre, like the "Pulsa E" plaque; it sits just above that plaque when both show.
-            float bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H - bh - 12f - (promptT > 0f ? 22f : 0f) - (guardian != null && !guardian.Defeated ? 26f : 0f));
+            float bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H - bh - 12f - (promptT > 0f ? 22f : 0f) - (guardian != null && !guardian.Defeated && guardian.Engaged ? 26f : 0f));
             PixelUi.DrawFrame(new Rect(bx, by, bw, bh), PixelUi.Frame.Plaque, 31, a);
             PixelUi.TextWrapped(new Rect(bx + 10, by + 6, tw + 1, bh), message, c, 1, center: true, lineGap: 2);
         }
