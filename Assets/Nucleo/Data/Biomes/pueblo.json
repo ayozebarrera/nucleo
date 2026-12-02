@@ -75,6 +75,54 @@
    "rim": 0.5
   },
   {
+   "name": "farHouse.town_doorLit",
+   "colors": [
+    "a65a2e",
+    "d97a3e",
+    "f5b45c",
+    "f2d27a"
+   ],
+   "mask": "",
+   "emission": "d97a3e",
+   "emissionK": 0.6,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "farHouse.town_dark",
+   "colors": [
+    "0a1f22",
+    "0f2b2e",
+    "17434a",
+    "1f3f44"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.5
+  },
+  {
+   "name": "farHouse.town_stone",
+   "colors": [
+    "1f3f44",
+    "2a4a44",
+    "3c625c",
+    "4f7a6c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.5
+  },
+  {
    "name": "farHouse.town_roof",
    "colors": [
     "2e1a2a",
@@ -185,22 +233,6 @@
    "moss": 0,
    "noOutline": true,
    "rim": 0.0
-  },
-  {
-   "name": "farHouse.town_roofDark",
-   "colors": [
-    "17141c",
-    "2e1a2a",
-    "3a1f2c",
-    "4a2430"
-   ],
-   "mask": "",
-   "emission": "",
-   "emissionK": 0,
-   "sway": 0,
-   "moss": 0,
-   "noOutline": true,
-   "rim": 0
   },
   {
    "name": "farHouse.town_soffit",
@@ -678,7 +710,7 @@
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0.3,
+   "moss": 0.15,
    "noOutline": false,
    "rim": 0
   },
@@ -795,22 +827,6 @@
    "rim": 0
   },
   {
-   "name": "house.town_mortar",
-   "colors": [
-    "17140f",
-    "26232c",
-    "3a352e",
-    "4a443c"
-   ],
-   "mask": "",
-   "emission": "",
-   "emissionK": 0,
-   "sway": 0,
-   "moss": 0,
-   "noOutline": true,
-   "rim": 0
-  },
-  {
    "name": "house.town_stoneLight",
    "colors": [
     "4a443c",
@@ -849,54 +865,6 @@
     "1d4a2c",
     "2b6b35",
     "5ea83f"
-   ],
-   "mask": "",
-   "emission": "",
-   "emissionK": 0,
-   "sway": 0,
-   "moss": 0,
-   "noOutline": true,
-   "rim": 0
-  },
-  {
-   "name": "house.town_box",
-   "colors": [
-    "1b120e",
-    "3a2921",
-    "5a3d2b",
-    "7f5738"
-   ],
-   "mask": "",
-   "emission": "",
-   "emissionK": 0,
-   "sway": 0,
-   "moss": 0,
-   "noOutline": false,
-   "rim": 0
-  },
-  {
-   "name": "house.town_flowerA",
-   "colors": [
-    "7a3a2e",
-    "c0563a",
-    "e86f4c",
-    "f2a65a"
-   ],
-   "mask": "",
-   "emission": "",
-   "emissionK": 0,
-   "sway": 0,
-   "moss": 0,
-   "noOutline": true,
-   "rim": 0
-  },
-  {
-   "name": "house.town_flowerB",
-   "colors": [
-    "a6784b",
-    "d9a33e",
-    "f2c45a",
-    "f2d27a"
    ],
    "mask": "",
    "emission": "",
@@ -961,22 +929,6 @@
     "0f2b2e",
     "1d4a2c",
     "2b6b35"
-   ],
-   "mask": "",
-   "emission": "",
-   "emissionK": 0,
-   "sway": 0,
-   "moss": 0,
-   "noOutline": true,
-   "rim": 0
-  },
-  {
-   "name": "house.town_roofDark",
-   "colors": [
-    "1b0f14",
-    "2e1a2a",
-    "4a2430",
-    "5a2a32"
    ],
    "mask": "",
    "emission": "",
@@ -1697,13 +1649,11 @@
   {
    "slot": "far.trees",
    "models": [
-    "house-a",
-    "church",
-    "house-b",
-    "house-c",
-    "house-d",
-    "house-e",
-    "house-f"
+    "house-k1",
+    "house-k3",
+    "house-k2",
+    "house-k5",
+    "house-k4"
    ],
    "material": "farHouse",
    "leaves": "",
@@ -1774,7 +1724,7 @@
    "density": 1.1,
    "minH": 4.6,
    "maxH": 7.2,
-   "note": "the houses of the street, timber and stone, lit windows",
+   "note": "the houses of the street: Quaternius Medieval Village MegaKit pieces (tools/art/cc0_town.py), brick and timber, lit windows",
    "yawJitter": 24,
    "skyOnly": true,
    "keepHeight": true
@@ -2141,13 +2091,11 @@
   {
    "slot": "far.trees@borde",
    "models": [
-    "house-a",
-    "church",
-    "house-b",
-    "house-c",
-    "house-d",
-    "house-e",
-    "house-f"
+    "house-k1",
+    "house-k3",
+    "house-k2",
+    "house-k5",
+    "house-k4"
    ],
    "material": "farHouse",
    "leaves": "",
@@ -2236,12 +2184,12 @@
   {
    "slot": "far.trees@calles",
    "models": [
-    "house-a",
-    "house-b",
-    "house-c",
-    "house-d",
-    "house-e",
-    "house-f"
+    "house-k1",
+    "house-k2",
+    "house-k4",
+    "house-k3",
+    "house-k2",
+    "house-k5"
    ],
    "material": "farHouse",
    "leaves": "",
