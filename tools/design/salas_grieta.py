@@ -127,9 +127,10 @@ r.put(14, 12, "e").put(9, 10, "e")              # two larvae on the low ledges..
 r.put(23, 8, "o")                               # ...and a moth in the middle, away from the vine bases
 r.door_side("R", 12, 14, "3")
 r.fill(30, 2, 42, 7)                            # the rock over the right side: ledge, glyph door and the shaft above
-r.fill(32, 4, 33, 14, "v")                      # the vines up to the ledge (rock above their top)
-r.carve(34, 4, 42, 6)                           # the ledge (floor row 7) and the corridor behind the door
-r.fill(37, 4, 38, 6, "L")                       # the glyph door, floor to ceiling of the ledge
+r.fill(32, 3, 33, 14, "v")                      # the vines up to the ledge (rock above their top, a row over the ledge's
+                                                # head room: from their top the giant steps off onto the ledge)
+r.carve(34, 3, 36, 6).carve(39, 4, 42, 6)       # the ledge (floor row 7) and the corridor behind the door
+r.fill(37, 4, 38, 6, "L")                       # the glyph door (2x3), under a rock lintel
 r.carve(39, 1, 42, 3).fill(40, 1, 41, 6, "v").door_side("T", 39, 42, "4")   # vines up the shaft, out to G11
 r.carve(25, 15, 28, 17).door_side("B", 25, 28, "5").fill(26, 2, 27, 14, "v")
 r.fill(25, 15, 28, 16, "t")     # root plug in the floor hole (bosque-hundido-m3.md): its source is in B12, below

@@ -958,10 +958,11 @@ namespace Nucleo.World
             int s = Id.GetHashCode();
             Mesh("Slab", ProcMesh.Rock(s, new Vector3(Cells.width + 0.2f, Cells.height + 0.1f, 2.6f), 0, 0.03f), kit.rock, Vector3.zero);
             Mesh("Lintel", ProcMesh.Rock(s + 9, new Vector3(Cells.width + 1.0f, 0.5f, 2.9f), 0, 0.05f), kit.rock, new Vector3(0, Cells.height / 2f + 0.2f, 0));
-            glyphMat = new Material(kit.glyph);
-            for (int i = 0; i < 3; i++)
-                Mesh("Glyph", ProcMesh.Rock(s + 3 + i, new Vector3(0.35f, 0.35f, 0.15f), 0, 0.05f), glyphMat,
-                    new Vector3(0, (i - 1) * Cells.height * 0.28f, -1.35f));
+            // The inscription's three signs (GlyphArt: the same as G9's mural and the friend's copies), carved down the face.
+            glyphMat = GlyphArt.Ink(kit.glyph, "1c1924", "26232c", "5f5a5c", "a99f8f");
+            float sign = Mathf.Min(Cells.width * 0.42f, Cells.height * 0.26f);
+            for (int i = 0; i < GlyphArt.Count; i++)
+                GlyphArt.Put(transform, "Glyph", i, new Vector2(sign, sign), glyphMat, new Vector3(0, (1 - i) * Cells.height * 0.3f, -1.34f));
         }
 
         void Update()

@@ -7,11 +7,11 @@
 # Usage: tools/qa/recorrido.sh [--app <Nucleo.app>] [--out <dir>] [--timeout <s>]
 #   --app      default Builds/macOS-test/Nucleo.app of this worktree
 #   --out      where player.log and resumen.txt go (default Builds/recorrido)
-#   --timeout  hard limit for the whole run (default 420 s)
+#   --timeout  hard limit for the whole run (default 720 s: the friend loop of GD1/GD2 doubles the route)
 # Emits observations only (the verdict is the game's own watchdog line).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APP="$ROOT/Builds/macOS-test/Nucleo.app"; OUT="$ROOT/Builds/recorrido"; LIMIT=420
+APP="$ROOT/Builds/macOS-test/Nucleo.app"; OUT="$ROOT/Builds/recorrido"; LIMIT=720
 while [[ $# -gt 0 ]]; do case "$1" in --app) APP="$2"; shift;; --out) OUT="$2"; shift;; --timeout) LIMIT="$2"; shift;; *) echo "unknown arg $1"; exit 2;; esac; shift; done
 [[ -d "$APP" ]] || { echo "no player at $APP"; exit 2; }
 APP="$(cd "$APP" && pwd)"; BIN="$APP/Contents/MacOS"
