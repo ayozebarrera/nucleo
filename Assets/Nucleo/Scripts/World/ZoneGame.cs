@@ -83,7 +83,7 @@ namespace Nucleo.World
         Vector3 camPos, camVel;
         float shake, shakeT, exitCooldown, fade, roomTitleT;
         string message; float messageT;
-        bool showMap, paused, finished, upHeld;
+        bool showMap, paused, finished;
         readonly MapScreen mapScreen = new();
         readonly TitleScreen title = new();
         readonly PauseMenu pauseMenu = new();
@@ -135,9 +135,23 @@ namespace Nucleo.World
         /// <summary>Seconds before a mushroom can launch again.</summary>
         public float BounceCooldown => giant.Motor.BounceCooldown;
 
-        /// <summary>True on the frame the player pressed up (grounded and free): talk, rest, open.</summary>
-        public bool UpPressed() => Time.frameCount - upEdgeFrame <= 1 && giant.Motor.Grounded && giant.Motor.Action == GiantAction.Free && talking == null && !giant.Resting;
-        int upEdgeFrame = -10;
+        /// <summary>
+        /// True once on the frame the player pressed interact (E / pad north) while grounded and free: talk, rest, read.
+        /// A true result consumes the press, so one press never triggers two things (or the same thing twice).
+        /// </summary>
+        public bool InteractPressed()
+        {
+            if (Time.frameCount - interactEdgeFrame > 1 || !InteractReady) return false;
+            if (!giant.Motor.Grounded || giant.Motor.Action != GiantAction.Free || talking != null || giant.Resting) return false;
+            interactEdgeFrame = -10;
+            return true;
+        }
+        // The press is recorded a frame late at most (script order), hence the one-frame window above.
+        int interactEdgeFrame = -10;
+        float interactReadyAt;
+        /// <summary>Seconds after closing a dialogue or the altar screen before interact works (and its prompt shows) again.</summary>
+        const float InteractCooldown = 0.4f;
+        bool InteractReady => Time.time >= interactReadyAt;
 
         /// <summary>World position of the giant's feet.</summary>
         public Vector3 PlayerPosition => giant.transform.position;
@@ -509,7 +523,7 @@ namespace Nucleo.World
             }
             if (best == null) return;
             var exit = Array.Find(room.Def.exits, x => x.door == best);
-            if (exit.to == "FIN" || FindRoom(exit.to, false) == null) { if (!finished) { finished = true; Say("Continuará…", 99f); Save(); } return; }
+            if (exit.to == "FIN" || FindRoom(exit.to, false) == null) { if (!finished) { finished = true; Say("Continuará…", 99f, true); Save(); } return; }
             StartCoroutine(Transition(exit.to, exit.toDoor));
         }
 
@@ -556,11 +570,11 @@ namespace Nucleo.World
             Save();
         }
 
-        /// <summary>Next to the friend: pressing up starts the conversation that fits the current state.</summary>
+        /// <summary>Next to the friend: pressing interact starts the conversation that fits the current state.</summary>
         public bool TryTalk()
         {
             if (talking != null) return true;
-            if (giant.LastInput.vertical < 0.5f || !giant.Motor.Grounded || giant.Motor.Action != GiantAction.Free) return false;
+            if (!InteractPressed()) return false;
             var e = dialogue.Pick(state);
             if (e == null || e.lines.Length == 0) return false;
             talking = e; talkLine = 0; talkInputBlock = 0.35f; talkChars = 0f; talkVoiced = 0;
@@ -588,12 +602,16 @@ namespace Nucleo.World
                 { talkVoiced = c / TalkCharsPerSyllable; Nucleo.Audio.NucleoAudio.Current?.Voice("friend"); }
             }
             var i = giant.LastInput;
-            if (talkInputBlock > 0f || !(i.jumpPressed || i.punchPressed || (i.vertical > 0.5f && talkInputBlock < -0.25f))) return;
+            var kb = Keyboard.current;
+            bool enter = kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame);
+            if (talkInputBlock > 0f || !(i.interactPressed || i.jumpPressed || i.punchPressed || enter)) return;
             talkInputBlock = 0.25f;
             if (typing) { talkChars = line.Length; return; } // first press completes the line
             talkLine++; talkChars = 0f; talkVoiced = 0;
             if (talkLine < talking.lines.Length) return;
             var said = talking; talking = null; giant.InputLocked = false;
+            // The press that closed the last line is spent here; a short cooldown keeps it from reopening the talk.
+            interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
             if (DialogueDef.Said(said, state))
             {
                 giant.Motor.Abilities = state.Abilities;
@@ -602,11 +620,11 @@ namespace Nucleo.World
             Save();
         }
 
-        /// <summary>At a rest spot: if the player presses up (grounded, free), curl up, save and heal.</summary>
+        /// <summary>At a rest spot: if the player presses interact (grounded, free), curl up, save and heal.</summary>
         public bool TryRest(SaveEntity altar, string roomId, Vector2 feet)
         {
             if (giant.Resting) return true;
-            if (giant.LastInput.vertical < 0.5f || !giant.Motor.Grounded || giant.Motor.Action != GiantAction.Free) return false;
+            if (!InteractPressed()) return false;
             // Settle into the cradle.
             giant.transform.position = new Vector3(altar.SeatX, giant.transform.position.y, giant.transform.position.z);
             giant.Rest();
@@ -616,7 +634,7 @@ namespace Nucleo.World
             state.saveRoom = roomId; state.saveX = giant.transform.position.x; state.saveY = feet.y;
             state.health = loadout.MaxHealth;
             Save();
-            Say("Descansas. El núcleo late dentro de la piedra.", 2.5f);
+            Toast("Guardado");
             return true;
         }
 
@@ -733,7 +751,9 @@ namespace Nucleo.World
             catch (Exception e) { Debug.LogWarning("[Zone] save failed: " + e.Message); }
         }
 
-        Vector3 promptAt; float promptT;
+        Vector3 promptAt; float promptT; string promptVerb;
+        string toast; float toastT;
+        const float ToastSeconds = 1.5f, ToastFade = 0.4f;
         SaveEntity restingAt;
         readonly List<GameObject> bossGates = new();
 
@@ -782,11 +802,21 @@ namespace Nucleo.World
             bossGates.Clear();
         }
 
-        /// <summary>A small wordless marker over something the giant can interact with (rest, talk).</summary>
-        public void Prompt(Vector3 world) { promptAt = world; promptT = 0.15f; }
+        /// <summary>
+        /// Marks something the giant can interact with: a small crystal over it and, at the bottom centre, "Pulsa E para
+        /// <paramref name="verb"/>" (the pad button when the pad was used last). Call every frame while it applies.
+        /// </summary>
+        public void Prompt(Vector3 world, string verb) { promptAt = world; promptT = 0.15f; promptVerb = verb; }
 
-        /// <summary>Shows a message for a few seconds.</summary>
-        public void Say(string text, float seconds = 2.5f) { if (message != text || messageT <= 0.3f) { message = text; messageT = seconds; } }
+        /// <summary>Shows a message for a few seconds, small, low in the middle. <paramref name="big"/> is for the end card only.</summary>
+        public void Say(string text, float seconds = 2.5f, bool big = false) { if (message != text || messageT <= 0.3f) { message = text; messageT = seconds; messageBig = big; } }
+        bool messageBig;
+
+        /// <summary>A small confirmation in the bottom-left corner ("Guardado") that fades after a moment.</summary>
+        public void Toast(string text) { toast = text; toastT = ToastSeconds; }
+
+        /// <summary>The name of the interact button for prompts: E, or Y when the last input came from a gamepad.</summary>
+        public static string InteractKey => DeviceGiantInput.UsingGamepad ? "Y" : "E";
 
         /// <summary>Camera shake.</summary>
         public void Shake(float amount) { shake = Mathf.Max(shake, amount); shakeT = 0f; }
@@ -796,7 +826,7 @@ namespace Nucleo.World
         {
             frames++;
             if (frames == 30) t0 = Time.time;
-            exitCooldown -= Time.deltaTime; messageT -= Time.deltaTime; roomTitleT -= Time.deltaTime;
+            exitCooldown -= Time.deltaTime; messageT -= Time.deltaTime; roomTitleT -= Time.deltaTime; toastT -= Time.deltaTime;
             var kb = Keyboard.current; var pad = Gamepad.current;
             if (title.Open)
             {
@@ -826,6 +856,8 @@ namespace Nucleo.World
             }
             FrameAudio();
             VetaTick();
+            // Interact edges (E / pad north) are only recorded in free play; dialogue and the altar screen read their own.
+            if (giant.LastInput.interactPressed && talking == null && !vetaScreen.Open && !paused && !showMap) interactEdgeFrame = Time.frameCount;
             var pb = giant.BodyBounds;
             foreach (var e in room.Entities)
             {
@@ -834,14 +866,13 @@ namespace Nucleo.World
                 if (b.Intersects(pb)) e.OnPlayerOverlap(this);
             }
             if (restingAt != null && !giant.Resting) { restingAt.SetResting(false); restingAt = null; }
-            // Pressing up again while resting opens the altar screen (vetas).
-            if (restingAt != null && giant.Resting && !vetaScreen.Open && Time.time - restStartedAt > 0.6f && giant.LastInput.vertical > 0.5f && !upHeld)
-            { vetaScreen.Show(); giant.InputLocked = true; }
-            if (giant.LastInput.vertical > 0.5f && !upHeld) upEdgeFrame = Time.frameCount;
-            upHeld = giant.LastInput.vertical > 0.5f;
+            // Pressing interact again while resting opens the altar screen (vetas).
+            if (restingAt != null && giant.Resting && !vetaScreen.Open && Time.time - restStartedAt > 0.6f && InteractReady && Time.frameCount - interactEdgeFrame <= 1)
+            { interactEdgeFrame = -10; vetaScreen.Show(); giant.InputLocked = true; }
             if (!paused && vetaScreen.Open && vetaScreen.HandleInput(loadout, state))
             {
                 giant.InputLocked = false;
+                interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
                 config = loadout.ApplyTo(baseConfig);
                 giant.Reconfigure(config);
                 giant.Motor.Abilities = state.Abilities;
@@ -935,20 +966,64 @@ namespace Nucleo.World
                 var c = PixelUi.Bone; c.a = Mathf.Clamp01(roomTitleT);
                 PixelUi.TextCentered(W / 2f, 24, room.Def.name, c, 2);
             }
-            if (messageT > 0f && !string.IsNullOrEmpty(message))
-            {
-                var c = PixelUi.Bone; c.a = Mathf.Clamp01(messageT * 2f);
-                int sc = PixelUi.Measure(message, 2) <= W * 0.7f ? 2 : 1;
-                PixelUi.TextWrapped(new Rect(Mathf.Round(W * 0.15f), Mathf.Round(H * 0.70f), Mathf.Round(W * 0.7f), 80), message, c, sc, center: true);
-            }
+            if (messageT > 0f && !string.IsNullOrEmpty(message)) DrawMessage(W, H);
             promptT -= Time.deltaTime;
-            if (promptT > 0f && talking == null && !giant.Resting)
+            bool free = talking == null && !vetaScreen.Open && !showMap && !paused && InteractReady;
+            if (promptT > 0f && free && !giant.Resting)
             {
                 // A small amber crystal over the thing (follows the pixel camera), bobbing a pixel.
                 Vector2 sp = WorldToScreen(promptAt) / PixelUi.Scale;
                 float bob = Mathf.Round(Mathf.Sin(Time.time * 4f));
                 PixelUi.Crystal(Mathf.Round(sp.x) - 3, Mathf.Round(sp.y) - 3 + bob);
+                DrawPrompt(W, H, promptVerb);
             }
+            else if (free && restingAt != null && giant.Resting && Time.time - restStartedAt > 0.6f) DrawPrompt(W, H, "ver las vetas");
+            if (toastT > 0f && !string.IsNullOrEmpty(toast)) DrawToast(H);
+        }
+
+        // Ordinary messages (keys, boss down): small text on a plaque low in the middle. Only the end card is big.
+        void DrawMessage(float W, float H)
+        {
+            float a = Mathf.Clamp01(messageT * 2f);
+            var c = PixelUi.Bone; c.a = a;
+            if (messageBig)
+            {
+                PixelUi.TextWrapped(new Rect(Mathf.Round(W * 0.15f), Mathf.Round(H * 0.70f), Mathf.Round(W * 0.7f), 80), message, c, 2, center: true);
+                return;
+            }
+            int maxW = Mathf.RoundToInt(W * 0.6f);
+            var lines = PixelUi.Wrap(message, maxW);
+            int tw = 0; foreach (var l in lines) tw = Mathf.Max(tw, PixelUi.Measure(l));
+            float bw = tw + 20, bh = lines.Count * (PixelUi.LineHeight + 2) + 10;
+            float bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H * 0.70f);
+            PixelUi.DrawFrame(new Rect(bx, by, bw, bh), PixelUi.Frame.Plaque, 31, a);
+            PixelUi.TextWrapped(new Rect(bx + 10, by + 6, tw + 1, bh), message, c, 1, center: true, lineGap: 2);
+        }
+
+        // "Pulsa E para hablar": a small stone plaque at the bottom centre, the button in amber.
+        void DrawPrompt(float W, float H, string verb)
+        {
+            string head = "Pulsa", key = InteractKey, tail = "para " + verb;
+            int sp = PixelUi.Measure("a a") - PixelUi.Measure("aa"); // the width of a space in the bitmap font
+            int wHead = PixelUi.Measure(head) + sp, wKey = PixelUi.Measure(key) + sp, wTail = PixelUi.Measure(tail);
+            float bw = wHead + wKey + wTail + 20, bh = 17;
+            float bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H - bh - 12f);
+            PixelUi.DrawFrame(new Rect(bx, by, bw, bh), PixelUi.Frame.Plaque, 41);
+            float x = bx + 10, y = by + 3;
+            PixelUi.Text(x, y, head, PixelUi.Bone); x += wHead;
+            PixelUi.Text(x, y, key, PixelUi.AmberLight); x += wKey;
+            PixelUi.Text(x, y, tail, PixelUi.Bone);
+        }
+
+        // "Guardado": a small plaque in the bottom-left corner with a crystal, fading out.
+        void DrawToast(float H)
+        {
+            float a = Mathf.Clamp01(toastT / ToastFade);
+            float bw = PixelUi.Measure(toast) + 26, bh = 17, bx = 8, by = Mathf.Round(H - bh - 12f);
+            PixelUi.DrawFrame(new Rect(bx, by, bw, bh), PixelUi.Frame.Plaque, 51, a);
+            PixelUi.Crystal(bx + 7, by + 5, false, a);
+            var c = PixelUi.AmberLight; c.a = a;
+            PixelUi.Text(bx + 18, by + 3, toast, c);
         }
 
         void DrawDialogue(float W, float H)
@@ -962,7 +1037,7 @@ namespace Nucleo.World
             PixelUi.DrawFrame(new Rect(x + 14, y - 8, nw, 17), PixelUi.Frame.SlabLit, 9);
             PixelUi.Text(x + 22, y - 5, dialogue.speaker, PixelUi.AmberLight);
             PixelUi.TextWrapped(new Rect(x + 14, y + 14, w - 28, h - 26), line, PixelUi.Bone, 1, shown, lineGap: 2);
-            PixelUi.TextRight(x + w - 24, y + h - 17, "Espacio: seguir", PixelUi.Dim);
+            PixelUi.TextRight(x + w - 24, y + h - 17, InteractKey + ": seguir", PixelUi.Dim);
             // Continue: a blinking amber arrow once the line is fully written.
             if (shown >= line.Length && Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.55f) PixelUi.ArrowDown(x + w - 19, y + h - 14);
         }

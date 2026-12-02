@@ -30,7 +30,7 @@ namespace Nucleo.World
         /// <summary>Labels, in <see cref="Choice"/> order.</summary>
         public static readonly string[] Items = { "Continuar", "Volver al último guardado", "Volver al título", "Prototipo de movimiento", "Salir" };
 
-        const string Controls = "A/D andar · Espacio saltar · J golpe · K purificar · W/S trepar · L embestida · M mapa";
+        const string Controls = "A/D andar · Espacio saltar · J golpe · K purificar · W/S trepar · L embestida · E hablar/descansar/leer · M mapa";
         const int ItemW = 168, ItemH = 18, ItemGap = 4;
 
         int sel;

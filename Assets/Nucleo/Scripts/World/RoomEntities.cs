@@ -239,7 +239,7 @@ namespace Nucleo.World
         }
     }
 
-    /// <summary>'A' the friend's camp: he waits here; press up nearby to talk.</summary>
+    /// <summary>'A' the friend's camp: he waits here; press interact (E) nearby to talk.</summary>
     public sealed class FriendEntity : RoomEntity
     {
         Friend friend;
@@ -259,7 +259,7 @@ namespace Nucleo.World
         public override void OnPlayerOverlap(ZoneGame game)
         {
             if (game.TryTalk()) return;
-            game.Prompt(WorldBounds.center + Vector3.up * 2.8f);
+            game.Prompt(WorldBounds.center + Vector3.up * 2.8f, "hablar");
         }
     }
 
@@ -403,7 +403,7 @@ namespace Nucleo.World
         public override void OnPlayerOverlap(ZoneGame game)
         {
             if (game.TryRest(this, room.Def.id, new Vector2(Cells.center.x, Cells.yMin))) return;
-            game.Prompt(WorldBounds.center + Vector3.up * 2.6f);
+            game.Prompt(WorldBounds.center + Vector3.up * 2.6f, "descansar");
         }
     }
 
@@ -530,7 +530,8 @@ namespace Nucleo.World
             float dx = Mathf.Max(0f, Mathf.Abs(feet.x - b.center.x) - b.extents.x - 0.65f);
             bool near = dx <= 1.5f && feet.y >= b.min.y - 0.5f && feet.y <= b.max.y;
             glyphMat.SetColor("_Emission", near ? NucleoPalette.Hex("f5b45c") * 0.6f : Color.black);
-            if (near && game.UpPressed())
+            if (near) game.Prompt(new Vector3(b.center.x, b.max.y + 0.8f, b.center.z), "leer");
+            if (near && game.InteractPressed())
             {
                 state.SetFlag(Id); openT = 0f;
                 glyphMat.SetColor("_Emission", NucleoPalette.Hex("fffbe3"));

@@ -15,7 +15,10 @@ namespace Nucleo.Movement
     /// <summary>Keyboard and gamepad through the Input System (design/prototipos/movimiento.md, controls table).</summary>
     public sealed class DeviceGiantInput : IGiantInputSource, System.IDisposable
     {
-        readonly InputAction move, jump, punch, charge, vertical, ram;
+        readonly InputAction move, jump, punch, charge, vertical, ram, interact;
+
+        /// <summary>True when the last button or stick the player touched was on a gamepad (prompts show pad glyphs).</summary>
+        public static bool UsingGamepad { get; private set; }
 
         /// <summary>Creates and enables the actions.</summary>
         public DeviceGiantInput()
@@ -38,12 +41,33 @@ namespace Nucleo.Movement
             vertical.AddBinding("<Gamepad>/dpad/y");
             ram = new InputAction("Ram", InputActionType.Button);
             ram.AddBinding("<Keyboard>/l"); ram.AddBinding("<Keyboard>/leftShift"); ram.AddBinding("<Gamepad>/rightShoulder");
-            foreach (var a in new[] { move, jump, punch, charge, vertical, ram }) a.Enable();
+            // Interact (talk, rest, read): E on the keyboard, the north face button (Y / triangle) on a pad — south, west
+            // and east are already jump, punch and charge.
+            interact = new InputAction("Interact", InputActionType.Button);
+            interact.AddBinding("<Keyboard>/e"); interact.AddBinding("<Gamepad>/buttonNorth");
+            foreach (var a in All) a.Enable();
+        }
+
+        InputAction[] all;
+        InputAction[] All => all ??= new[] { move, jump, punch, charge, vertical, ram, interact };
+
+        void TrackDevice()
+        {
+            foreach (var a in All)
+            {
+                var c = a.activeControl;
+                if (c == null || !a.IsInProgress()) continue;
+                UsingGamepad = c.device is Gamepad;
+                return;
+            }
         }
 
         /// <inheritdoc/>
-        public GiantInput Read(float time) => new()
+        public GiantInput Read(float time)
         {
+            TrackDevice();
+            return new GiantInput
+            {
             move = move.ReadValue<float>(),
             jumpHeld = jump.IsPressed(),
             jumpPressed = jump.WasPressedThisFrame(),
@@ -51,10 +75,12 @@ namespace Nucleo.Movement
             chargeHeld = charge.IsPressed(),
             vertical = vertical.ReadValue<float>(),
             ramPressed = ram.WasPressedThisFrame(),
-        };
+            interactPressed = interact.WasPressedThisFrame(),
+            };
+        }
 
         /// <summary>Disables and frees the actions.</summary>
-        public void Dispose() { foreach (var a in new[] { move, jump, punch, charge, vertical, ram }) a.Dispose(); }
+        public void Dispose() { foreach (var a in All) a.Dispose(); }
     }
 
     /// <summary>A timed script of inputs, for the unattended demo that produces evidence captures.</summary>
@@ -126,7 +152,7 @@ namespace Nucleo.Movement
         readonly float brakeDistance;
         int index;
         float stepStart = -1f;
-        bool prevJump, prevPunch;
+        bool prevJump, prevPunch, prevInteract;
 
         /// <summary>The step being executed, for logs.</summary>
         public string Current => index < steps.Count ? $"{steps[index].kind} {steps[index].value:F1}" : "done";
@@ -172,9 +198,8 @@ namespace Nucleo.Movement
                     i.ramPressed = el < 0.05f; i.move = s.value; done = el > 0.6f;
                     break;
                 case Kind.Talk:
-                    // up to start, then a jump press every 0.8 s to advance; value = how long
-                    i.vertical = el < 0.2f ? 1f : 0f;
-                    i.jumpHeld = el > 0.5f && (el % 0.8f) < 0.1f;
+                    // interact (E) to start, then another interact press every 0.8 s to advance; value = how long
+                    i.interactPressed = el < 0.1f || (el > 0.5f && (el % 0.8f) < 0.1f);
                     done = el > s.value;
                     break;
                 case Kind.ExitRight:
@@ -198,10 +223,11 @@ namespace Nucleo.Movement
 
         Nucleo.Gameplay.GiantInput Edges(Nucleo.Gameplay.GiantInput i)
         {
-            bool punchHeld = i.punchPressed;
+            bool punchHeld = i.punchPressed, interactHeld = i.interactPressed;
             i.jumpPressed = i.jumpHeld && !prevJump;
             i.punchPressed = punchHeld && !prevPunch;
-            prevJump = i.jumpHeld; prevPunch = punchHeld;
+            i.interactPressed = interactHeld && !prevInteract;
+            prevJump = i.jumpHeld; prevPunch = punchHeld; prevInteract = interactHeld;
             return i;
         }
     }

@@ -20,7 +20,8 @@ namespace Nucleo.World
         GUIStyle title, body, small;
 
         /// <summary>Shows the screen.</summary>
-        public void Show() { Open = true; sel = 0; }
+        public void Show() { Open = true; sel = 0; shownFrame = Time.frameCount; }
+        int shownFrame = -10;
 
         /// <summary>Reads input; returns true on the frame the screen closes.</summary>
         public bool HandleInput(VetaLoadout loadout, GameState state)
@@ -30,7 +31,8 @@ namespace Nucleo.World
             bool up = (kb != null && (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)) || (pad != null && pad.dpad.up.wasPressedThisFrame);
             bool down = (kb != null && (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)) || (pad != null && pad.dpad.down.wasPressedThisFrame);
             bool act = (kb != null && (kb.jKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame);
-            bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) || (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame));
+            bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) || (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame))
+                || (Time.frameCount > shownFrame + 1 && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame))); // interact opened it, interact closes it
             if (n > 0)
             {
                 if (up) sel = (sel + n - 1) % n;
@@ -102,7 +104,7 @@ namespace Nucleo.World
                 }
             }
             GUI.color = new Color(1, 1, 1, 0.55f);
-            GUI.Label(new Rect(W * 0.47f, H - 56, W * 0.53f, 30), "W/S elegir   ·   J poner o quitar   ·   Espacio levantarse", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
+            GUI.Label(new Rect(W * 0.47f, H - 56, W * 0.53f, 30), "W/S elegir   ·   J poner o quitar   ·   E o Espacio: cerrar", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
             GUI.color = Color.white;
         }
 

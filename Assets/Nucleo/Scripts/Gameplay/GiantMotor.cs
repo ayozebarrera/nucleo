@@ -80,6 +80,8 @@ namespace Nucleo.Gameplay
         public float vertical;
         /// <summary>Ram pressed this frame (edge).</summary>
         public bool ramPressed;
+        /// <summary>Interact pressed this frame (edge): talk, rest, read. The motor ignores it.</summary>
+        public bool interactPressed;
     }
 
     /// <summary>Abilities the giant has unlocked (keys of design/progresion-y-mapa.md that change how it moves).</summary>
