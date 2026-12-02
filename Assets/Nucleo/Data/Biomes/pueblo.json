@@ -39,14 +39,14 @@
   "1f4f63",
   "2f6f7a",
   "8fb8a2",
-  "f2c48a"
+  "e8c49c"
  ],
  "stars": 40,
  "skySteps": [
-  10.0,
-  13.5,
-  17.0,
-  0.9
+  9.0,
+  13.0,
+  19.0,
+  0.35
  ],
  "moonHalo": [
   "5b9b85",
@@ -238,8 +238,8 @@
    "name": "backWall",
    "colors": [
     "17434a",
-    "1f5f50",
-    "2a6a58",
+    "2a4a44",
+    "3a5a50",
     "3c7a6c"
    ],
    "mask": "",
@@ -1165,10 +1165,10 @@
   {
    "name": "farHill",
    "colors": [
-    "2f6f7a",
-    "3c7a6c",
-    "5b9b85",
-    "5b9b85"
+    "4a8a88",
+    "6f9f94",
+    "8fb8a2",
+    "8fb8a2"
    ],
    "mask": "",
    "emission": "",
@@ -1181,10 +1181,10 @@
   {
    "name": "farHillNear",
    "colors": [
-    "1f4f63",
-    "2a4a44",
-    "3e7a55",
-    "3e7a55"
+    "2a5f6e",
+    "3c7a6c",
+    "5b9b85",
+    "5b9b85"
    ],
    "mask": "",
    "emission": "",
@@ -1209,6 +1209,56 @@
    "moss": 0,
    "noOutline": true,
    "rim": 0.3
+  },
+  {
+   "name": "ivy",
+   "colors": [
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "3e8c3a"
+   ],
+   "mask": "bush",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.15,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "groveLeaves",
+   "colors": [
+    "17434a",
+    "2a4a44",
+    "3e7a55",
+    "5b9b85"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.1,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "back"
+  },
+  {
+   "name": "groveLeavesNear",
+   "colors": [
+    "0f2b2e",
+    "1d4a2c",
+    "2b6b35",
+    "3e7a55"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.1,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "mid"
   }
  ],
  "slots": [
@@ -1677,7 +1727,7 @@
    "skyOnly": true,
    "keepHeight": true,
    "xFrom": 0.0,
-   "xTo": 0.4
+   "xTo": 0.3
   },
   {
    "slot": "mid.boulders@calles",
@@ -1782,32 +1832,34 @@
   "0f2b2e",
   "17434a",
   "1f4f63",
+  "2a5f6e",
   "2f6f7a",
-  "3c7a6c",
-  "5b9b85",
+  "4a8a88",
+  "6f9f94",
   "8fb8a2",
-  "f2c48a",
+  "a8c4a4",
+  "cfc8a0",
+  "e8c49c",
   "e8f4e8",
   "1d4a2c",
   "2b6b35",
   "3e7a55",
   "2a4a44",
+  "3a5a50",
+  "3c7a6c",
+  "5b9b85",
   "2e1a2a",
   "4a2430",
   "6a2e36",
   "4a443c",
   "6e665a",
+  "5a3d2b",
+  "8a6a4a",
   "d97a3e",
   "f5b45c",
   "f2d27a",
   "fffbe3",
-  "5fb3a3",
-  "5a3d2b",
-  "8a6a4a",
-  "2a2620",
-  "3a5a50",
-  "1b120e",
-  "a6987c"
+  "5fb3a3"
  ],
  "landmarks": [
   {
@@ -1885,5 +1937,70 @@
    "height": 2.0
   }
  ],
- "backVignetteCut": 0.85
+ "backVignetteCut": 0.85,
+ "ivy": "ivy",
+ "groves": [
+  {
+   "scene": "calles",
+   "band": 1,
+   "count": 6,
+   "xFrom": 0.0,
+   "xTo": 1.0,
+   "minH": 4.5,
+   "maxH": 7.0,
+   "material": "midBark",
+   "leaves": "groveLeaves",
+   "kinds": [
+    "round",
+    "lean",
+    "round"
+   ]
+  },
+  {
+   "scene": "calles",
+   "band": 0,
+   "count": 3,
+   "xFrom": 0.1,
+   "xTo": 0.9,
+   "minH": 4.0,
+   "maxH": 5.5,
+   "material": "midBark",
+   "leaves": "groveLeavesNear",
+   "kinds": [
+    "round",
+    "lean"
+   ]
+  },
+  {
+   "scene": "borde",
+   "band": 1,
+   "count": 4,
+   "xFrom": 0.3,
+   "xTo": 1.0,
+   "minH": 5.0,
+   "maxH": 7.5,
+   "material": "midBark",
+   "leaves": "groveLeaves",
+   "kinds": [
+    "round",
+    "lean",
+    "tall"
+   ]
+  },
+  {
+   "scene": "borde",
+   "band": 0,
+   "count": 3,
+   "xFrom": 0.25,
+   "xTo": 0.95,
+   "minH": 4.0,
+   "maxH": 6.0,
+   "material": "midBark",
+   "leaves": "groveLeavesNear",
+   "kinds": [
+    "lean",
+    "round"
+   ]
+  }
+ ]
 }

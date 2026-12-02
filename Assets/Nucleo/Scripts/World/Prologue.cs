@@ -161,7 +161,8 @@ namespace Nucleo.World
             // recolour: steel plates, dark leather boots, skin; anything else the dark red tabard of the watch
             var steel = game.MakeToon("1a1b27", "2a2c3b", "3d4052", "5a5d70");
             var leather = game.MakeToon("110e17", "1f171e", "2e2128", "3f2e30");
-            var skin = game.MakeToon("5a3d2b", "a6784b", "c99e68", "c99e68");
+            // the head and hands of the pack read as a pale orange dome at dusk: the watch wear a full helm and gauntlets
+            var skin = game.MakeToon("1c1d22", "3a3c44", "62646c", "8e9098");
             var cloth = game.MakeToon("1c1220", "2e1a2a", "452436", "5e3040");
             foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
             {
@@ -373,8 +374,36 @@ namespace Nucleo.World
                 m.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
                 float s = tune.height / 0.86f; // uniform: the wheels stay round and in proportion (a stretched cart made one big oval wheel)
                 m.transform.localScale = new Vector3(s, s, s);
+                // the kit's wheels are octagons: a round iron tyre over each (24 sides) hides their corners
+                var tyre = PrologueArt.PropMap(kit, wood)("town_stone");
+                var ring = Tyre(0.234f, 0.19f, 24);
+                foreach (float side in new[] { 1f }) // the side toward the camera only (+x turns to -z)
+                {
+                    var t = new GameObject("Tyre");
+                    t.transform.SetParent(m.transform, false);
+                    t.transform.localPosition = new Vector3(side * 0.47f, 0.236f, 0.145f);
+                    t.transform.localRotation = Quaternion.Euler(0f, side * 90f, 0f);
+                    t.AddComponent<MeshFilter>().sharedMesh = ring;
+                    t.AddComponent<MeshRenderer>().sharedMaterial = tyre;
+                }
             }
             Place();
+        }
+
+        // A flat ring facing -z (outer, inner radius) with both faces.
+        static Mesh Tyre(float ro, float ri, int n)
+        {
+            var v = new Vector3[n * 2]; var t = new int[n * 12];
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * Mathf.PI * 2f / n;
+                v[i * 2] = new Vector3(Mathf.Cos(a) * ro, Mathf.Sin(a) * ro, 0f); v[i * 2 + 1] = new Vector3(Mathf.Cos(a) * ri, Mathf.Sin(a) * ri, 0f);
+                int o0 = i * 2, i0 = o0 + 1, o1 = (i * 2 + 2) % (n * 2), i1 = o1 + 1, k = i * 12;
+                t[k] = o0; t[k + 1] = i0; t[k + 2] = o1; t[k + 3] = o1; t[k + 4] = i0; t[k + 5] = i1;
+                t[k + 6] = o0; t[k + 7] = o1; t[k + 8] = i0; t[k + 9] = o1; t[k + 10] = i1; t[k + 11] = i0;
+            }
+            var m = new Mesh { name = "Tyre" }; m.vertices = v; m.triangles = t; m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
         }
 
         /// <summary>True if a giant with feet at (<paramref name="gx"/>, <paramref name="gy"/>) is hidden by this cart.</summary>

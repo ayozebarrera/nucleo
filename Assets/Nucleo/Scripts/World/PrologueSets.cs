@@ -238,6 +238,8 @@ namespace Nucleo.World
             if (!Def.sky || kit.biome == null) return;
             if (kit.biome.ridges != null)
                 for (int r = 0; r < kit.biome.ridges.Length; r++) Ridge(kit.biome.ridges[r], r);
+            if (kit.biome.groves != null)
+                for (int g = 0; g < kit.biome.groves.Length; g++) Grove(kit.biome.groves[g], g);
             foreach (var l in Landmarks())
             {
                 var map = (System.Func<string, Material>)(q => kit.mats.TryGetValue(l.material + "." + q, out var m) ? m : M(l.material));
@@ -300,6 +302,58 @@ namespace Nucleo.World
         }
 
         // One mountain crest: a body from below the room up to a ridged noise line, and a snow cap over its peaks.
+        // The valley's woods: soft round-canopy trees (the cave's) standing on a background band's ground.
+        void Grove(BiomeGrove g, int salt)
+        {
+            if (!string.IsNullOrEmpty(g.scene) && g.scene != Def.scene) return;
+            var slot = new BiomeSlot { slot = "grove", material = g.material, leaves = g.leaves, yawJitter = -1f, density = 1f };
+            for (int k = 0; k < g.count; k++)
+            {
+                float x = Grid.W * Mathf.Lerp(g.xFrom, g.xTo, (k + 0.2f + 0.6f * R01(k, salt, 91)) / g.count);
+                if (NearLandmark(x)) x += 2.5f;
+                float z = BandDepth(g.band, 0.2f + 0.7f * R01(k, salt, 92));
+                float h = Mathf.Lerp(g.minH, g.maxH, R01(k, salt, 93));
+                string kind = g.kinds.Length > 0 ? g.kinds[k % g.kinds.Length] : "round";
+                PutSlot(slot, "proc:" + kind, new Vector3(x, BandTop(g.band, x) - 0.6f, z), h, 0f, 700 + salt * 31 + k);
+            }
+        }
+
+        /// <summary>Ivy on the street's houses (the Medio band): leafy masses climbing a corner of each front and a bush at
+        /// its foot, so the village wears the valley's green like La Grieta's rocks wear their moss.</summary>
+        void HouseIvy()
+        {
+            if (!Def.sky || kit.biome == null || string.IsNullOrEmpty(kit.biome.ivy)) return;
+            var ivy = M(kit.biome.ivy);
+            var houses = new List<Transform>();
+            for (int c = 0; c < transform.childCount; c++)
+            {
+                var t = transform.GetChild(c);
+                if (t.name.StartsWith("house-") && t.localPosition.z < BandZ1[0] + 0.5f) houses.Add(t);
+            }
+            for (int h = 0; h < houses.Count; h++)
+            {
+                Bounds b = default; bool any = false;
+                foreach (var r in houses[h].GetComponentsInChildren<Renderer>()) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
+                if (!any) continue;
+                var lo = transform.InverseTransformPoint(b.min); var hi = transform.InverseTransformPoint(b.max);
+                float x0 = Mathf.Min(lo.x, hi.x), x1 = Mathf.Max(lo.x, hi.x), y0 = Mathf.Min(lo.y, hi.y), y1 = Mathf.Max(lo.y, hi.y), zf = Mathf.Min(lo.z, hi.z);
+                float wall = (y1 - y0) * 0.62f; // roughly the eaves
+                bool left = R01(h, 1, 95) < 0.5f;
+                float cx = left ? x0 + 0.25f : x1 - 0.25f;
+                // climbing mass: two or three flattened soft clumps up one corner, the highest reaching the eaves
+                int n = 2 + (R01(h, 2, 95) < 0.5f ? 1 : 0);
+                for (int i = 0; i < n; i++)
+                {
+                    float t = (i + 0.3f) / n, sz = Mathf.Lerp(1.5f, 0.9f, t);
+                    var go = Put("Ivy", ProcMesh.Bush(seed * 11 + h * 7 + i, sz), ivy, new Vector3(cx + (R01(h, i, 96) - 0.5f) * 0.6f, y0 + wall * t * 0.9f, zf - 0.08f), false);
+                    go.transform.localScale = new Vector3(1f, 1f, 0.35f);
+                }
+                // a bush at the foot of the front, the other side
+                var foot = Put("IvyFoot", ProcMesh.Bush(seed * 13 + h, 0.9f + 0.4f * R01(h, 3, 95)), ivy, new Vector3(left ? x1 - 0.5f : x0 + 0.5f, y0 + 0.05f, zf - 0.2f), false);
+                foot.transform.localScale = new Vector3(1f, 1f, 0.6f);
+            }
+        }
+
         void Ridge(BiomeRidge r, int salt)
         {
             float x0 = BackX0 - 10f, x1 = Grid.W - BackX0 + 10f, step = r.crowns > 0f ? 0.25f : 0.8f;

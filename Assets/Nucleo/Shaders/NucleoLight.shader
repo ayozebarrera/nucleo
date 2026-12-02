@@ -108,13 +108,27 @@ Shader "Nucleo/Light"
                 float a;
                 if (_Mote > 7.5)
                 {
-                    // sky gradient: four flat bands by room height (uv carries room-space x, y), their edges ragged like
-                    // long thin clouds so the palette steps read as painted dusk, not as stripes
+                    // dusk sky (uv carries room-space x, y): a continuous ramp horizon -> low -> high -> top that the
+                    // background palette cuts into many small steps (tighter near the horizon, where the palette has more
+                    // warm-to-teal shades), edges barely wavy; and a few long soft clouds, lit from below by the horizon
                     float x = i.uv.x, y = i.uv.y;
-                    float rag = (NucleoValueNoise(float3(x * 0.11, 3.0, 7.0)) - 0.5) * 2.0 * _SkySteps.w
-                              + (NucleoValueNoise(float3(x * 0.5, 9.0, 2.0)) - 0.5) * 0.5 * _SkySteps.w;
+                    float rag = (NucleoValueNoise(float3(x * 0.08, 3.0, 7.0)) - 0.5) * _SkySteps.w;
                     float yy = y + rag;
-                    float3 c = yy < _SkySteps.x ? _SkyHorizon.rgb : (yy < _SkySteps.y ? _SkyLow.rgb : (yy < _SkySteps.z ? _SkyHigh.rgb : _SkyTop.rgb));
+                    float h0 = _SkySteps.x - 2.0;
+                    float3 c = yy < _SkySteps.x ? lerp(_SkyHorizon.rgb, _SkyLow.rgb, saturate((yy - h0) / 2.0))
+                             : (yy < _SkySteps.y ? lerp(_SkyLow.rgb, _SkyHigh.rgb, (yy - _SkySteps.x) / (_SkySteps.y - _SkySteps.x))
+                                                 : lerp(_SkyHigh.rgb, _SkyTop.rgb, saturate((yy - _SkySteps.y) / (_SkySteps.z - _SkySteps.y))));
+                    // clouds: low-frequency noise stretched along x, kept to a band above the hills
+                    float2 q = float2(x * 0.045, y * 0.2);
+                    float n = NucleoValueNoise(float3(q, 11.0)) * 0.7 + NucleoValueNoise(float3(q * 2.7, 13.0)) * 0.3;
+                    float band = saturate(1.0 - abs(y - (_SkySteps.y + 1.0)) / 3.2);
+                    float cl = n * band;
+                    if (cl > 0.5)
+                    {
+                        float below = NucleoValueNoise(float3(x * 0.045, (y - 0.5) * 0.2, 11.0)) * 0.7 + NucleoValueNoise(float3(float2(x * 0.045, (y - 0.5) * 0.2) * 2.7, 13.0)) * 0.3;
+                        bool rim = below * saturate(1.0 - abs(y - 0.5 - (_SkySteps.y + 1.0)) / 3.2) <= 0.5;
+                        c = rim ? lerp(c, _SkyHorizon.rgb, 0.6) : lerp(c, _SkyLow.rgb, cl > 0.58 ? 0.75 : 0.45);
+                    }
                     return float4(c, 1);
                 }
                 if (_Mote > 6.5)
@@ -144,9 +158,9 @@ Shader "Nucleo/Light"
                         float k = sea > 0.62 ? 0.82 : 1.0;
                         return float4(_Color.rgb * k, 1);
                     }
-                    // flat opaque rings over the sky (the material blends by alpha), nothing beyond the outer one
-                    float inner = step(r, 0.34);
-                    return float4(lerp(_HaloOuter.rgb, _HaloInner.rgb, inner), step(r, 0.62));
+                    // one small soft step of glow around the disc, thinning out in an ordered dither (no hard rings)
+                    float fade = step(Bayer4(i.positionCS.xy), saturate((0.42 - r) / 0.16));
+                    return float4(_HaloInner.rgb, r < 0.3 ? 1.0 : fade);
                 }
                 if (_Mote > 4.5)
                 {

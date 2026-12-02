@@ -84,6 +84,18 @@ namespace Nucleo.World
         public float crowns;
     }
 
+    /// <summary>A grove of soft round-canopy trees (the cave's procedural trees) in a background band of one room scene:
+    /// the valley's woods between and behind the village's houses.</summary>
+    [Serializable]
+    public sealed class BiomeGrove
+    {
+        /// <summary>Room scene ("" = every open-sky room), band (0 Medio, 1 Fondo), how many, room-width share it spans.</summary>
+        public string scene = ""; public int band = 1, count = 4; public float xFrom = 0f, xTo = 1f;
+        /// <summary>Tree heights (m), bark and canopy materials, procedural kinds ("round", "lean", "tall").</summary>
+        public float minH = 4f, maxH = 7f; public string material = "midBark", leaves = "midLeaves";
+        public string[] kinds = { "round", "lean" };
+    }
+
     /// <summary>A rise of a background band's ground in one room scene (the village climbing its slope toward the bell
     /// tower): a smooth bump of <c>height</c> metres centred on <c>x</c>, <c>width</c> metres to each side.</summary>
     [Serializable]
@@ -147,6 +159,10 @@ namespace Nucleo.World
         public BiomeRidge[] ridges = Array.Empty<BiomeRidge>();
         /// <summary>Rises of the background bands' ground, per room scene.</summary>
         public BiomeRise[] rises = Array.Empty<BiomeRise>();
+        /// <summary>Groves of round-canopy trees in the background bands (rooms open to the sky).</summary>
+        public BiomeGrove[] groves = Array.Empty<BiomeGrove>();
+        /// <summary>Leafy material for ivy on the street's house fronts and the bushes at their feet ("" = none).</summary>
+        public string ivy = "";
 
         /// <summary>The slot with that id, or an empty one (density 0) so a missing slot is visible as nothing.</summary>
         public BiomeSlot Slot(string id) => Find(id) ?? new BiomeSlot { slot = id, density = 0f };
