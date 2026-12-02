@@ -24,7 +24,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from salas_lib import ROOMS, Room, analyse, report, _groups  # noqa: E402
 
 # Keys held when falling from G12 (puzzle-del-mundo.md D1: LEER is required in La Grieta).
-BASE = {"PURIFICAR", "LIANAS", "LEER"}
+PRE = {"PURIFICAR", "LIANAS", "LEER"}       # before B8
+BASE = PRE | {"PISOTON"}                   # after the shrine (pisoton.md 3.1: B8 gives PISOTON)
 HEART = BASE | {"CORAZON"}                 # after healing the heart (B6)
 SETAS = HEART | {"SETAS"}                 # after the doe (B10)
 LATER = SETAS | {"FUERZA", "AGUA", "CARGA", "LANZAR"}   # every later power, for the promises
@@ -279,10 +280,14 @@ def zone_checks():
         if not cond:
             found.append((rid, "llaves-de-zona", text))
 
+    rooms_pre, _, _ = walk(PRE)
+    lines.append(f"  [{','.join(sorted(PRE))}] salas: {sorted(rooms_pre)}")
+    expect("B8" in rooms_pre, "B8", "el santuario (PISOTON) no se alcanza con PURIFICAR, LIANAS y LEER")
+    expect("B4" not in rooms_pre, "B3", "B4 se alcanza sin PISOTON (el suelo de raíz seca de B3 no cierra)")
     rooms0, doors0, sp0 = walk(BASE)
     lines.append(f"  [{','.join(sorted(BASE))}] salas: {sorted(rooms0)}")
     for rid in ("B2", "B3", "B4", "B5", "B6", "B8", "B12"):
-        expect(rid in rooms0, rid, f"{rid} no se alcanza con PURIFICAR, LIANAS y LEER")
+        expect(rid in rooms0, rid, f"{rid} no se alcanza con PURIFICAR, LIANAS, LEER y PISOTON")
     for rid in ("B9", "B10", "B11", "B7"):
         expect(rid not in rooms0, rid, f"{rid} se alcanza sin CORAZON/SETAS")
     n, total = feeders_reached("B6", BASE, "1")
@@ -324,8 +329,8 @@ def zone_checks():
 def main():
     # Per-room reach (the report) along the main path, then the promises with later powers.
     plan = [
-        ("B1", BASE), ("B12", BASE), ("B12", BASE, "f"), ("B12", BASE | {"TAPON:B12"}),
-        ("B2", BASE), ("B3", BASE), ("B3", BASE, "", "X"), ("B8", BASE), ("B4", BASE),
+        ("B1", PRE), ("B12", PRE), ("B12", PRE, "f"), ("B12", PRE | {"TAPON:B12"}),
+        ("B2", PRE), ("B3", PRE), ("B3", PRE, "", "X"), ("B8", PRE), ("B3", BASE), ("B4", BASE),
         ("B5", BASE), ("B5", BASE, "", "X"), ("B6", BASE), ("B6", BASE, "N"),
         ("B5", HEART), ("B4", HEART), ("B9", HEART), ("B10", HEART),
         ("B10", SETAS), ("B11", SETAS), ("B9", SETAS), ("B4", SETAS), ("B3", SETAS), ("B2", SETAS), ("B1", SETAS),
