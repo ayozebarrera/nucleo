@@ -60,6 +60,9 @@ namespace Nucleo.World
         public string[] backPalette = Array.Empty<string>();
         /// <summary>Opening glow strength.</summary>
         public float openingIntensity = 0.32f;
+        /// <summary>A world state (a key) that lights every room of the biome, as if it had the light flag: shafts and
+        /// spores (the forest's CORAZON, design/zonas/bosque-hundido-m3.md). Empty = none.</summary>
+        public string litByKey = "";
         /// <summary>Materials.</summary>
         public BiomeMaterial[] materials = Array.Empty<BiomeMaterial>();
         /// <summary>Slots.</summary>

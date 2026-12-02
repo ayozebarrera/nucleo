@@ -1,5 +1,9 @@
 # Bosque Hundido (B1–B12) — diseño de zona
 
+> **2026-12-02:** el orden de llaves y la tabla de salas de este documento quedan superados por el rediseño M3
+> (`design/zonas/bosque-hundido-m3.md`) y el grafo del juego (`design/mapa/puzzle-del-mundo.md`). Siguen valiendo la
+> identidad, el arte, las reglas de `m`, `L` y `n` y la jefa.
+
 > Estado: **propuesta** (2026-12-02), lista para construir. Salas pintadas en `tools/design/salas_bosque.py` →
 > `Assets/Nucleo/Data/Zones/bosque.json`; validación en `design/mapa/bosque-validacion.txt`
 > (`python3 -I tools/design/salas_bosque.py > design/mapa/bosque-validacion.txt`; `--dump` imprime las cuadrículas).

@@ -38,6 +38,8 @@ namespace Nucleo.Gameplay
         public int mapX, mapY;
         /// <summary>Designer note.</summary>
         public string note;
+        /// <summary>Per-altar gifts (rooms with more than one altar); see <see cref="WorldLocks.GivesAt"/>.</summary>
+        public GiftDef[] gifts;
     }
 
     /// <summary>A zone file (Assets/Nucleo/Data/Zones/*.json).</summary>

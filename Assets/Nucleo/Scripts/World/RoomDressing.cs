@@ -77,7 +77,10 @@ namespace Nucleo.World
             var moss = M(cm.material);
             m.SetColor("_MossShadow", moss.GetColor("_ColMid")); m.SetColor("_MossMid", moss.GetColor("_ColLight"));
             m.SetFloat("_FringeAmount", cm.density); m.SetFloat("_FringeLength", cm.maxH);
+            // moss on the boulder tops (and, above 0.5, on the soil's stones) follows the biome's moss: the forest is mossier
+            m.SetFloat("_MossAmount", cm.density * RockMossPerFringe);
         }
+        const float RockMossPerFringe = 0.55f;
 
         // ------------------------------------------------------------------ back floor
         // Ground behind the room (back.floor), from the play plane's back edge to the far wall, so that everything in the

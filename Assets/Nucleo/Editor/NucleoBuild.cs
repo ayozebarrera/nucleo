@@ -54,6 +54,9 @@ namespace Nucleo.EditorTools
             ez.GetArrayElementAtIndex(0).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/Zones/bosque.json");
             so.FindProperty("vetasData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/vetas.json");
             so.FindProperty("abilitiesData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/abilities.json");
+            so.FindProperty("enemiesData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/enemigos.json");
+            foreach (var c in new[] { "larva", "polilla", "brote" })
+                so.FindProperty(c + "Model").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Art/Models/Creatures/{c}.bytes");
             so.FindProperty("guardianConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/guardian-grieta.json");
             so.FindProperty("forestGuardianConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/guardian-bosque.json");
             so.FindProperty("spriteShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoSprite.shader");

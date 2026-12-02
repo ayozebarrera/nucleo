@@ -33,6 +33,18 @@ namespace Nucleo.World
         VetaCatalog vetaCatalog;
         VetaLoadout loadout;
         [SerializeField] TextAsset abilitiesData;
+        // Small enemies (design/mapa/plan-v2.md, "Enemigos"): tuning and the baked CC0 creatures (Assets/Art/Models/Creatures).
+        [SerializeField] TextAsset enemiesData, larvaModel, polillaModel, broteModel;
+        EnemyCatalog enemyCatalog = new();
+
+        /// <summary>Tuning of the small enemies (Assets/Nucleo/Data/enemigos.json).</summary>
+        public EnemyCatalog Enemies => enemyCatalog;
+
+        /// <summary>The baked creature called <paramref name="name"/> ("larva", "polilla", "brote").</summary>
+        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, _ => null };
+
+        /// <summary>A new toon material with the four ramp colours (hex), for entities that need their own copy (flashes).</summary>
+        public Material NewToon(string shadow, string mid, string light, string high) => Toon(shadow, mid, light, high);
         AbilityCatalog abilityCatalog = new();
         readonly AbilityPanel abilityPanel = new();
         readonly List<AbilityRelic> relics = new();
@@ -84,6 +96,7 @@ namespace Nucleo.World
             ["MEMORIA_2"] = "Un recuerdo: el amigo, pequeño, dormido sobre tu brazo de piedra…",
             ["MEMORIA_1"] = "Un recuerdo: una ciudad de piedra, muy abajo…",
             ["FRAGMENTO"] = "Fragmento de núcleo",
+            [WorldLocks.Heart] = "El corazón del bosque late otra vez. La luz vuelve al bosque.",
         };
 
         ZoneDef zone;
@@ -211,6 +224,7 @@ namespace Nucleo.World
             baseConfig = config;
             vetaCatalog = vetasData != null ? VetaCatalog.FromJson(vetasData.text) : new VetaCatalog();
             abilityCatalog = AbilityCatalog.FromJson(abilitiesData != null ? abilitiesData.text : null);
+            enemyCatalog = EnemyCatalog.FromJson(enemiesData != null ? enemiesData.text : null);
             // Unattended runs (pilots, captures) cannot press a button: the panel closes by itself.
             if (Arg("-nucleoPilot") || Arg("-nucleoShots"))
                 abilityPanel.AutoClose = float.Parse(ArgValue("-nucleoPanelSeconds", "3"), CultureInfo.InvariantCulture);
@@ -270,7 +284,18 @@ namespace Nucleo.World
             string pilotName = ArgValue("-nucleoPilot", "");
             if (pilotName == "recorrido")
                 src = route = new RoutePilot(RouteSegments(), () => room != null ? room.Def.id : null, () => giant.transform.position,
-                    config.maxSpeed * config.maxSpeed / (2f * config.decel), () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
+                    config.maxSpeed * config.maxSpeed / (2f * config.decel), () => guardian != null ? guardian.transform.position.x : giant.transform.position.x)
+                { Threat = RouteThreat, Facing = () => giant.Motor.Facing };
+            else if (pilotName == "enemigos")
+            {
+                // Evidence of the small enemies (production/qa/evidence/enemigos-grieta, run with -nucleoRoom G9): walk in
+                // past the larva, under the moth, up to the sprout, fighting whatever comes within a punch.
+                PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
+                var steps = new List<PilotGiantInput.Step> { S(PilotGiantInput.Kind.Wait, 2f), S(PilotGiantInput.Kind.WalkTo, 9f), S(PilotGiantInput.Kind.WalkTo, 19f),
+                    S(PilotGiantInput.Kind.Wait, 2.5f), S(PilotGiantInput.Kind.WalkTo, 26.8f), S(PilotGiantInput.Kind.Wait, 6f) };
+                src = new RoutePilot(new Dictionary<string, List<PilotGiantInput.Step>> { ["G9"] = steps }, () => room != null ? room.Def.id : null,
+                    () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel)) { Threat = RouteThreat, Facing = () => giant.Motor.Facing };
+            }
             else if (pilotName != "" && !pilotName.StartsWith("-")) src = new PilotGiantInput(PilotScript(pilotName), () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel),
                 () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
             else if (Arg("-nucleoPilot"))
@@ -346,9 +371,17 @@ namespace Nucleo.World
                 // Infected stone: the cave rock's darks drifting to violet-grey, moss still on top, light in the cracks.
                 crust = Toon("0b1a12", "1c1924", "2e1636", "3f3b45", 0.22f),
                 deep = Toon("0b1a12", "1c1924", "2e1636", "3f3b45", 0.12f),
-                reinforced = Toon("26232c", "5f5a5c", "a99f8f", "cfc5ae"),
-                cracked = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.3f),
-                water = Toon("0b1a12", "1a0d1f", "2e1636", "4a2156"), // murky corrupted pool, dark under its root mat
+                // Breakable walls are part of the cave rock: the cracked one in the rock's own greens (a touch lighter, amber
+                // light in its seams); the reinforced one (FUERZA, later) pale old stone bound with dark ancient bands.
+                reinforced = Toon("26232c", "5f5a5c", "837b75", "a99f8f", 0.15f),
+                cracked = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.3f), // also dead grey flesh/wood elsewhere
+                crackedWall = Toon("0b1a12", "1b2a24", "2f4438", "5f7a5c", 0.12f),
+                // Murky water (AGUA, much later): a still, near-black teal pool, never the crust's lilac.
+                water = Toon("050d0b", "0b1a12", "0f2b2e", "17434a"),
+                waterSheen = Toon("17434a", "2f7f7a", "5fb3a3", "9fe0cf"),
+                deadRoot = Toon("1b120e", "2a1d17", "3a2921", "5a3d2b"),
+                crackSeam = Toon("7f3a1e", "d97a3e", "f5b45c", "f5b45c"),
+                band = Toon("0b0a0f", "1c1924", "3f3b45", "837b75"),
                 glyph = Toon("26232c", "3f3b45", "837b75", "f2d27a"),
                 altar = Toon("d97a3e", "f5b45c", "f2d27a", "fffbe3"),
                 save = Toon("168089", "22a6a6", "4fd0c4", "e8fff8"),
@@ -378,7 +411,9 @@ namespace Nucleo.World
             kit.opening.SetColor("_Color", Hex("c9fff0").linear); kit.opening.SetFloat("_Intensity", 0.32f); kit.opening.SetFloat("_Mote", 4f);
             // The crust's core: violet light pulsing slowly through its cracks (the Toon crack glow), no flat emission.
             foreach (var m in new[] { kit.crust, kit.deep }) { m.SetFloat("_CrackGlow", 0.45f); m.SetColor("_CrackColor", Hex("6b2d78")); }
-            kit.cracked.SetFloat("_CrackGlow", 0.5f); kit.cracked.SetColor("_CrackColor", Hex("d97a3e"));
+            kit.cracked.SetFloat("_CrackGlow", 0.5f); kit.crackedWall.SetFloat("_CrackGlow", 0f); kit.crackedWall.SetColor("_CrackColor", Hex("d97a3e")); kit.cracked.SetColor("_CrackColor", Hex("d97a3e"));
+            kit.crackSeam.SetColor("_Emission", Hex("d97a3e") * 0.5f); kit.crackSeam.SetFloat("_NoOutline", 1f);
+            kit.waterSheen.SetColor("_Emission", Hex("17434a") * 0.3f); kit.waterSheen.SetFloat("_NoOutline", 1f);
             kit.crustGem = Toon("2e1636", "4a2156", "6b2d78", "9c3c9e"); kit.crustGem.SetColor("_Emission", Hex("4a2156") * 0.35f); kit.crustGem.SetFloat("_CorruptImmune", 1);
             kit.thorn.SetColor("_Emission", Hex("4a2156") * 0.2f);
             // Corruption roots (design/arte/corrupcion.md): dark violet roots with faint pulsing veins, older roots
@@ -393,7 +428,14 @@ namespace Nucleo.World
             kit.rootBark = Toon("110e17", "1c1924", "26232c", "3f3b45"); kit.rootBark.SetFloat("_CrackGlow", 0.3f); kit.rootBark.SetColor("_CrackColor", Hex("7a1a22")); kit.rootBark.SetVector("_CrackPulse", heavy);
             kit.rootKnot = Toon("2e1636", "4a2156", "6b2d78", "9c3c9e"); kit.rootKnot.SetFloat("_CrackGlow", 0.8f); kit.rootKnot.SetColor("_CrackColor", Hex("9c3c9e")); kit.rootKnot.SetColor("_Emission", Hex("4a2156") * 0.35f);
             kit.rootMass = Toon("0b1a12", "0b1a12", "1c1924", "1c1924"); kit.rootMass.SetFloat("_CrackGlow", 0.3f); kit.rootMass.SetColor("_CrackColor", Hex("4a2156"));
-            foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.rootDeepKnot, kit.rootBark, kit.water }) m.SetFloat("_CorruptImmune", 1);
+            // Bosque Hundido M3 (design/zonas/bosque-hundido-m3.md): dormant roots are not corruption — grey bark, amber
+            // veins barely alight, a slow breath; awake they warm up and glow. The root plug is old dark wood.
+            var breath = new Vector4(0.6f, 0.7f, 6f, 0f);
+            kit.dormant = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.15f); kit.dormant.SetFloat("_CrackGlow", 0.22f); kit.dormant.SetColor("_CrackColor", Hex("d97a3e")); kit.dormant.SetVector("_CrackPulse", breath);
+            kit.dormantVein = Toon("3f3b45", "5a3d2b", "8a4a2a", "d97a3e"); kit.dormantVein.SetFloat("_CrackGlow", 0.3f); kit.dormantVein.SetColor("_CrackColor", Hex("d97a3e")); kit.dormantVein.SetVector("_CrackPulse", breath);
+            kit.awake = Toon("3a2921", "5a3d2b", "8a6a4a", "c9a36a", 0.35f); kit.awake.SetFloat("_CrackGlow", 0.7f); kit.awake.SetColor("_CrackColor", Hex("f5b45c")); kit.awake.SetColor("_Emission", Hex("8a4a2a") * 0.25f);
+            kit.plugWood = Toon("1b120e", "2a1d16", "3a2921", "5a3d2b"); kit.plugWood.SetFloat("_CrackGlow", 0.18f); kit.plugWood.SetColor("_CrackColor", Hex("4a2156")); kit.plugWood.SetVector("_CrackPulse", breath);
+            foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.rootDeepKnot, kit.rootBark, kit.water, kit.waterSheen, kit.deadRoot, kit.crackSeam, kit.band, kit.dormant, kit.dormantVein, kit.awake, kit.plugWood }) m.SetFloat("_CorruptImmune", 1);
             kit.altar.SetColor("_Emission", Hex("f5b45c") * 0.8f);
             kit.save.SetColor("_Emission", Hex("22a6a6") * 0.5f);
             foreach (var m in new[] { kit.crust, kit.deep, kit.thorn, kit.altar, kit.save }) m.SetFloat("_CorruptImmune", 1);
@@ -529,7 +571,7 @@ namespace Nucleo.World
             field.ResetField();
             bool anyLeft = false;
             foreach (var e in room.Entities)
-                if ("cDNXwn".IndexOf(e.Kind) >= 0 && e.gameObject.activeSelf && !state.Flag(e.Id)) anyLeft = true;
+                if ("cDNXwnaf".IndexOf(e.Kind) >= 0 && e.gameObject.activeSelf && !state.Flag(e.Id)) anyLeft = true;
             if (def.boss && !state.Flag(def.id + ":boss")) anyLeft = true;
             field.Center = room.CorruptCenter;
             field.Radius = anyLeft ? room.CorruptRadius : 0.001f;
@@ -594,7 +636,7 @@ namespace Nucleo.World
             return golem;
         }
 
-        static bool SolidCell(char c) => c == '#' || "FcDkwMLn".IndexOf(c) >= 0;
+        static bool SolidCell(char c) => c == '#' || "FcDkwMLnrt".IndexOf(c) >= 0;
 
         /// <summary>Top of the first solid cell at or below <paramref name="y"/> in the column of <paramref name="x"/> (room metres).</summary>
         float SurfaceBelow(float x, float y)
@@ -664,10 +706,10 @@ namespace Nucleo.World
         /// their relic appears at <paramref name="relicAt"/> (world), rising from <paramref name="relicFrom"/>, and the
         /// ability is granted only when the golem touches it (<see cref="TakeRelic"/>).
         /// </summary>
-        public void GiveRoomKeys(RoomDef def, Vector3? relicAt = null, Vector3? relicFrom = null)
+        public void GiveRoomKeys(RoomDef def, Vector3? relicAt = null, Vector3? relicFrom = null, string[] gives = null)
         {
             var lines = new List<string>();
-            foreach (var k in def.gives)
+            foreach (var k in gives ?? def.gives)
             {
                 if (abilityCatalog.IsAbility(k)) continue;
                 if (loadout.Give(k))
@@ -910,7 +952,7 @@ namespace Nucleo.World
             // water); slamming clean ground stays silent.
             bool reachesCorruption = false;
             foreach (var e in room.Entities)
-                if (e.gameObject.activeInHierarchy && "cNXDnw".IndexOf(e.Kind) >= 0 && !state.Flag(e.Id) && CanCleanse(e.Kind, charge)
+                if (e.gameObject.activeInHierarchy && "cNXDnwaf".IndexOf(e.Kind) >= 0 && !state.Flag(e.Id) && CanCleanse(e.Kind, charge)
                     && Vector3.Distance(e.WorldBounds.ClosestPoint(at), at) <= radius) { reachesCorruption = true; break; }
             if (reachesCorruption) Sfx("purify_slam", at, 0.55f + 0.45f * charge);
             var vm = loadout?.Modifiers();
@@ -1443,6 +1485,25 @@ namespace Nucleo.World
                 // G12: walk into the drop down to B1.
                 ["G12"] = new() { S(W, 0.6f), S(Wk, 14.5f), S(W, 3f) },
             };
+        }
+
+        // The route pilot fights the small enemies it meets: an enemy within a punch of the body (either side, about the
+        // body's height) makes it stop, face it and punch (RoutePilot.Threat). Never while charging, slamming or climbing.
+        int RouteThreat()
+        {
+            if (room == null) return 0;
+            var a = giant.Motor.Action;
+            if (a == GiantAction.Charging || a == GiantAction.Slam || a == GiantAction.Climbing || a == GiantAction.Ram) return 0;
+            var c = giant.BodyBounds.center;
+            float best = float.MaxValue; int dir = 0;
+            foreach (var e in room.Entities)
+            {
+                if (e is not Nucleo.World.Enemies.Enemy en || !en.gameObject.activeInHierarchy || !en.Alive) continue;
+                var b = en.HurtBounds;
+                float dx = b.center.x - c.x, gap = Mathf.Abs(dx) - b.extents.x;
+                if (gap < enemyCatalog.pilotReach && Mathf.Abs(b.center.y - c.y) < 1.2f + b.extents.y && gap < best) { best = gap; dir = dx >= 0f ? 1 : -1; }
+            }
+            return dir;
         }
 
         void RouteFail(string why)
