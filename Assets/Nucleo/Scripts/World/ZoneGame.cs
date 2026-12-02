@@ -184,7 +184,8 @@ namespace Nucleo.World
             ParseShots();
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 1;
-            if (Arg("-nucleoShots") || Arg("-nucleoTour")) Time.captureDeltaTime = 1f / 60f;
+            // Fixed 1/60 s steps for captures and the route run: the same frames every run, whatever the machine's load.
+            if (Arg("-nucleoShots") || Arg("-nucleoTour") || ArgValue("-nucleoPilot", "") == "recorrido") Time.captureDeltaTime = 1f / 60f;
 
             zone = JsonUtility.FromJson<ZoneDef>(zoneFile.text);
             zones.Add(zone);

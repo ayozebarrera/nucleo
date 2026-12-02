@@ -33,11 +33,24 @@ def parse(path):
     return entries
 
 
-def plan(entries, only):
+def supports_tour(app):
+    """Older players (before -nucleoTour) get one launch per room: look for the argument in the game assembly."""
+    needle = "-nucleoTour".encode("utf-16-le")
+    managed = os.path.join(app, "Contents", "Resources", "Data", "Managed")
+    for f in ("Nucleo.Runtime.dll", "Assembly-CSharp.dll"):
+        path = os.path.join(managed, f)
+        if os.path.exists(path) and needle in open(path, "rb").read():
+            return True
+    return False
+
+
+def plan(entries, only, tour=True):
     jobs, cur = [], None
     for e in entries:
         if only and only not in e["name"]:
             continue
+        if not e["times"] and not tour:
+            e = dict(e, times=str(SETTLE))
         if e["times"]:
             ts = [t.strip() for t in e["times"].split(",") if t.strip()]
             names = [e["name"]] if len(ts) == 1 else [f'{e["name"]}-{i + 1}' for i in range(len(ts))]
@@ -89,7 +102,10 @@ def main():
     binpath = os.path.join(app, "Contents", "MacOS")
     dest = os.path.abspath(a.dest)
     os.makedirs(os.path.join(dest, "logs"), exist_ok=True)
-    jobs = plan(parse(a.manifest), a.only)
+    tour = supports_tour(app)
+    if not tour:
+        print("this player has no -nucleoTour: one launch per room")
+    jobs = plan(parse(a.manifest), a.only, tour)
     stage = tempfile.mkdtemp(prefix="nucleo-galeria-")
     t_start = time.time()
     pending = list(enumerate(jobs)); active = []; results = {}
