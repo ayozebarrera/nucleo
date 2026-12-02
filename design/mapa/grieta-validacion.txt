@@ -50,3 +50,23 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   G11  [FUERZA,LIANAS,PURIFICAR               ] desde 2: puertas ['1', '2']  especiales ['B', 'K']
 
 Escrito Assets/Nucleo/Data/Zones/grieta.json: 11 salas
+
+Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
+
+PROBLEMAS: 16
+  G1   bloqueo-sin-anclar: 'c' cols 37-39 filas 7-11 solo toca ['suelo', 'pared der.']: debe ir de suelo a techo o de pared a pared
+  G3   liana-al-aire: col 12: la liana acaba en la fila 2 con aire encima (prolongarla hasta el techo o una puerta)
+  G3   liana-al-aire: col 13: la liana acaba en la fila 2 con aire encima (prolongarla hasta el techo o una puerta)
+  G4   bloqueo-sin-anclar: 'c' cols 10-12 filas 7-11 solo toca ['suelo']: debe ir de suelo a techo o de pared a pared
+  G4   bloqueo-sin-anclar: 'k' cols 21-21 filas 8-11 solo toca ['suelo']: debe ir de suelo a techo o de pared a pared
+  G5   liana-al-aire: col 12: la liana acaba en la fila 5 con aire encima (prolongarla hasta el techo o una puerta)
+  G5   liana-al-aire: col 13: la liana acaba en la fila 5 con aire encima (prolongarla hasta el techo o una puerta)
+  G7   liana-al-aire: col 18: la liana acaba en la fila 12 con aire encima (prolongarla hasta el techo o una puerta)
+  G7   liana-al-aire: col 19: la liana acaba en la fila 12 con aire encima (prolongarla hasta el techo o una puerta)
+  G7   liana-al-aire: col 26: la liana acaba en la fila 12 con aire encima (prolongarla hasta el techo o una puerta)
+  G7   liana-al-aire: col 27: la liana acaba en la fila 12 con aire encima (prolongarla hasta el techo o una puerta)
+  G11  liana-al-aire: col 4: la liana acaba en la fila 11 con aire encima (prolongarla hasta el techo o una puerta)
+  G11  liana-al-aire: col 5: la liana acaba en la fila 11 con aire encima (prolongarla hasta el techo o una puerta)
+  G11  bloqueo-sin-anclar: 'k' cols 46-47 filas 10-13 solo toca ['suelo', 'pared der.']: debe ir de suelo a techo o de pared a pared
+  G12  liana-al-aire: col 14: la liana acaba en la fila 9 con aire encima (prolongarla hasta el techo o una puerta)
+  G12  liana-al-aire: col 15: la liana acaba en la fila 9 con aire encima (prolongarla hasta el techo o una puerta)

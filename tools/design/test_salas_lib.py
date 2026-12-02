@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Self-test of the room lint in salas_lib.py: one tiny room per bug class, plus a clean room that must stay silent.
+
+Run by tools/design/check_rooms.sh (python3 -I tools/design/test_salas_lib.py). Each fixture is the smallest grid that
+reproduces a bug the developer reported more than once, so a lint change that stops catching it fails here.
+"""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import salas_lib  # noqa: E402
+from salas_lib import Room, lint_static, lint_plan  # noqa: E402
+
+KEYS = {"PURIFICAR", "LIANAS"}
+
+
+def room(rid, w=30, h=14):
+    """A closed box: floor at row 11 (rows 1..10 air), doors left and right on the floor."""
+    r = Room(rid, rid, w, h)
+    r.carve(1, 1, w - 2, 10)
+    r.door_side("L", 8, 10, "1").door_side("R", 8, 10, "2")
+    return r
+
+
+def checks(rid, plan=None):
+    found = [c for c, _ in lint_static(rid)]
+    found += [c for r, c, _ in lint_plan(plan or [(rid, KEYS)]) if r == rid]
+    return found
+
+
+class LintTest(unittest.TestCase):
+    def setUp(self):
+        salas_lib.ROOMS.clear()
+        salas_lib.ACCEPT.clear()
+
+    def test_clean_room_is_silent(self):
+        r = room("OK")
+        r.fill(14, 1, 15, 10, "c")                          # crust column floor to ceiling, guards door 2
+        r.carve(20, 11, 23, 11, "X").fill(20, 12, 23, 12)  # 4-wide thorn pit: jumpable
+        r.carve(5, 11, 8, 13).fill(6, 1, 7, 13, "v").door_side("B", 5, 8, "3")   # vines from the ceiling into a shaft
+        r.save({})
+        self.assertEqual(checks("OK"), [])
+
+    def test_vine_rising_from_floor_hole_ends_in_air(self):   # G12, G5, G7, G11 before the fix
+        r = room("V")
+        r.carve(5, 11, 8, 13).fill(6, 9, 7, 13, "v").door_side("B", 5, 8, "3")
+        r.save({})
+        self.assertIn("liana-al-aire", checks("V"))
+
+    def test_floating_crust_square(self):                    # G4 crust, B5 pillar
+        r = room("C")
+        r.fill(14, 6, 16, 10, "c")
+        r.save({})
+        self.assertIn("bloqueo-sin-anclar", checks("C"))
+
+    def test_ceiling_vein_lining_is_anchored(self):          # G1 / B5 deep veins on the ceiling
+        r = room("D")
+        r.fill(10, 1, 16, 2, "D")
+        r.save({})
+        self.assertNotIn("bloqueo-sin-anclar", checks("D"))
+
+    def test_forced_damage_on_wide_thorns(self):             # B5 tunnel thorns without the dash
+        r = room("X")
+        r.carve(10, 11, 19, 11, "X").fill(10, 12, 19, 12)  # 10 wide: no jump crosses it
+        r.save({})
+        self.assertIn("daño-forzado", checks("X"))
+
+    def test_thorns_on_the_walking_row_under_a_low_ceiling(self):   # thorns on the floor of a 5 m tunnel
+        r = room("T")
+        r.fill(10, 1, 25, 4)
+        r.carve(14, 10, 20, 10, "X")
+        r.save({})
+        self.assertIn("daño-forzado", checks("T"))
+
+    def test_ledge_inside_vine_shaft(self):                  # the 'platform in the middle of the vines'
+        r = room("L")
+        r.fill(12, 1, 13, 10, "v").put(12, 5, "#").put(13, 5, "#")
+        r.save({})
+        self.assertIn("repisa-en-liana", checks("L"))
+
+    def test_loose_shelf_beside_vines(self):
+        r = room("S")
+        r.fill(12, 1, 13, 10, "v").put(14, 5, "#")
+        r.save({})
+        self.assertIn("repisa-en-liana", checks("S"))
+
+    def test_purposeless_crust_and_thorns(self):             # B3: corruption that adds nothing
+        r = room("P")
+        r.fill(18, 1, 24, 4).fill(20, 1, 22, 3, "c")         # crust in a sealed pocket: purifying it opens nothing
+        r.fill(26, 1, 28, 7).carve(27, 2, 27, 3, "X")        # thorns sealed inside rock: no path goes near
+        r.save({})
+        self.assertIn("corrupción-sin-propósito", checks("P"))
+
+    def test_accept_silences_a_check(self):
+        r = room("A")
+        r.fill(14, 6, 16, 10, "c")
+        r.save({}, accept={"bloqueo-sin-anclar": "a test"})
+        kept, accepted = salas_lib.lint([("A", KEYS)])
+        self.assertEqual([c for _, c, _ in kept], [])
+        self.assertEqual([c for _, c, _ in accepted], ["bloqueo-sin-anclar"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

@@ -21,6 +21,10 @@ Added for the Bosque Hundido (design/zonas/bosque-hundido.md):
 
 The validator moves a 2x3 body cell by cell: walk, fall, jump up to 2 rows (5 from a live mushroom) and up to 5
 cells across, climb vines. It emits observations (what each entrance reaches with the keys held), never verdicts.
+
+The lint (lint(), end of file) lists the level bugs that kept coming back under "PROBLEMAS:" (vines ending in the air,
+floating blockers, forced damage, ledges inside vine shafts; purposeless corruption is printed but never counted).
+Gate: tools/design/check_rooms.sh runs the self-test (test_salas_lib.py) and both zone scripts, and exits 1 on PROBLEMAS.
 """
 import json
 
@@ -294,12 +298,30 @@ def lint_static(rid):
                                                 f"a techo o de pared a pared"))
     # 3. Something to stand on inside a vine shaft: a solid cell between vine cells of a column, or a thin loose shelf
     #    right beside the column in its middle part (a floor or ceiling at the column's ends is fine).
+    for x in range(W):
+        y = 0
+        while y < H:
+            if _airlike(g[y][x]):
+                y += 1
+                continue
+            a = y
+            while y < H and not _airlike(g[y][x]):
+                y += 1
+            b = y - 1                                   # solid run a..b in this column
+            # a thin rock with vine above AND below, no wider than a ledge (a floor the vines pass is designed, and
+            # a blocker in the column is a gate that opens, not a perch)
+            thin = b - a <= 1 and all(at(x, yy) == "#" for yy in range(a, b + 1))
+            wide = 0
+            while at(x - wide - 1, a) == "#" and wide < 6:
+                wide += 1
+            r = 0
+            while at(x + r + 1, a) == "#" and r < 6:
+                r += 1
+            if thin and at(x, a - 1) == "v" and at(x, b + 1) == "v" and wide + r + 1 <= 4:
+                found.append(("repisa-en-liana", f"col {x} filas {a}-{b}: sólido fino en una columna de lianas "
+                                                 f"(una plataforma a media altura)"))
     for ch, cells in _groups(g, "v"):
         x0, y0, x1, y1 = _span(cells)
-        for x in range(x0, x1 + 1):
-            for y in range(y0 + 1, y1):
-                if not _airlike(g[y][x]) and at(x, y - 1) == "v":
-                    found.append(("repisa-en-liana", f"col {x} fila {y}: sólido dentro de la columna de lianas"))
         for x, out in ((x0 - 1, -1), (x1 + 1, 1)):
             for y in range(y0 + 3, y1 - 2):
                 if not _airlike(at(x, y)) and _airlike(at(x, y - 1)) and _airlike(at(x, y + 1)) and \
