@@ -18,7 +18,7 @@ namespace Nucleo.Tests
         static ForestGuardianConfig ShippedForest() => ForestGuardianConfig.FromJson(File.ReadAllText(ForestPath));
         static GiantMotorConfig Motor() => UnityEngine.JsonUtility.FromJson<GiantMotorConfig>(File.ReadAllText(MotorPath));
 
-        // 60–90 s for a decent player: between 25 and 60 punches (vetas can double the damage).
+        // 60–90 s for a decent player: between 40 and 90 punches (vetas can double the damage).
         static int PunchesToWin(float damage) => UnityEngine.Mathf.CeilToInt(100f / damage);
 
         [Test]
@@ -54,8 +54,8 @@ namespace Nucleo.Tests
         [Test]
         public void ShippedConfig_FightIsWonByPunching_InAReasonableNumberOfPunches()
         {
-            Assert.That(PunchesToWin(Shipped().punchDamage), Is.InRange(25, 60));
-            Assert.That(PunchesToWin(ShippedForest().punchDamage), Is.InRange(25, 60));
+            Assert.That(PunchesToWin(Shipped().punchDamage), Is.InRange(40, 90));
+            Assert.That(PunchesToWin(ShippedForest().punchDamage), Is.InRange(40, 90));
             Assert.Greater(Shipped().defeatPurifyDelay, 0f);
             Assert.Greater(ShippedForest().defeatPurifyDelay, 0f);
         }

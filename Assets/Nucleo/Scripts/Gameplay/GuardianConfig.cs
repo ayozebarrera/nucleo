@@ -20,9 +20,9 @@ namespace Nucleo.Gameplay
         public const float MinBaseTelegraph = 0.6f;
 
         [Header("Health")]
-        /// <summary>Health lost per punch (of 100). The fight is won by punching (no nodes, no stuns): 2.5 is 40
-        /// punches, about 60–90 s for a decent player landing 2–3 punches per punish window.</summary>
-        public float punchDamage = 2.5f;
+        /// <summary>Health lost per punch (of 100). The fight is won by punching (no nodes, no stuns): 1.6 is 63
+        /// punches, about 60–90 s for a decent player (the punch chains ~4 per second; an invulnerable pilot that never dodges needed ~15 s for 40).</summary>
+        public float punchDamage = 1.6f;
         /// <summary>At 0 health he kneels; the purification plays this long after (s), as the closing moment.</summary>
         public float defeatPurifyDelay = 1.2f;
         /// <summary>Hearts every attack takes.</summary>
