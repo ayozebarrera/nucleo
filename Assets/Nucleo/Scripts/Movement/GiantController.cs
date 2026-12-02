@@ -436,7 +436,7 @@ namespace Nucleo.Movement
             float f = h - half;
             if (half != lastGripHalf) { if (lastGripHalf != int.MinValue && climbMove > 0.3f) ClimbGrip?.Invoke(); lastGripHalf = half; }
 
-            const float Top = 1.55f;
+            const float Top = 1.8f;
             float span = Mathf.Min(0.95f, cycle * 0.5f / Mathf.Max(0.1f, visualScale)); // model units per half cycle
             float reachE = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(f / 0.75f)); // the free hand gets there early, then waits
             Vector2 grip = new(0.55f, Top - span * f);
@@ -454,7 +454,7 @@ namespace Nucleo.Movement
 
             var hang = StoneGiant.GiantPose.Idle;
             float breath = Mathf.Sin(clock * A.hangBreathRate);
-            hang.frontHand = new Vector2(0.58f, 1.5f); hang.backHand = new Vector2(0.42f, 1.38f);
+            hang.frontHand = new Vector2(0.58f, 1.78f); hang.backHand = new Vector2(0.42f, 1.62f);
             hang.crouch = -0.04f + breath * A.hangBreath; // the body hangs from the fixed hands and breathes
             hang.lean = 4f + breath * 1.2f; hang.legTuck = 5f; hang.legSwing = 4f;
             return Blend(hang, move, Mathf.SmoothStep(0f, 1f, climbMove));
