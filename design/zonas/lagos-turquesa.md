@@ -7,9 +7,9 @@
 > `design/concepto.md`. Reglas de arte: `design/arte/nivel-de-estilo.md`. Vetas: `design/sistemas/vetas.md`.
 > La Grieta: `design/zonas/la-grieta.md` (G10 Lago oscuro se especifica aquí, porque se construye con los Lagos).
 
-## Decisiones pendientes (con la opción recomendada)
+## Decisiones (aprobadas por el desarrollador el 2026-12-02)
 
-Todas se pueden aprobar en bloque; cada una dice qué cambia si se elige la otra.
+LD1–LD10: el desarrollador las revisó una a una y eligió la opción recomendada en todas. LD11 (letras del DSL) es técnica y queda como está. La tabla conserva la alternativa como registro.
 
 | # | Pregunta | Recomendado | Alternativa |
 |---|---|---|---|

@@ -303,7 +303,13 @@ campamento.
   recupera 1 corazón; si le golpean, se para y conserva lo no gastado. Reubicar *Savia* y *Quietud* (ver vetas.md).
 - **2. Pisotón: sí, como poder.** Es el golpe hacia abajo cayendo. **No es un verbo de base**: se consigue como poder
   (como las lianas o las setas). Cae a plomo, aplasta, rebota en enemigos y en raíces de costra. Diseño de salas: el
-  pisotón abre caminos y premios a partir de donde se consigue.
+  pisotón abre caminos y premios a partir de donde se consigue. Después (2026-12-02): se consigue en **B8** y **rebota
+  en las espinas sin daño**; los jefes **no** sueltan luz al cambiar de fase (ver `design/sistemas/`).
+- **3. Vida máxima: piedras de corazón.** Fragmentos escondidos como premio de exploración; varios forman un corazón.
+- **4. Morir: sin consecuencia.** Se vuelve al último altar con todo.
+- **5. Amigo: campamento que cambia + 3–4 peticiones** pequeñas (traerle algo de cada zona).
+- **6. Viaje rápido: red de raíces sanas.** Al curar el corazón de una zona su altar queda conectado; llega tarde.
+- **7. Menú de ayudas: no por ahora.** Se decide más adelante.
 
 1. **Curación en combate.** ¿Quieres que el gólem pueda curarse peleando (propuesta 2), o prefieres que el único sitio
    para curar siga siendo el altar (más tenso, más "piedra que resiste")? Si sí, *Savia* y *Quietud* hay que
