@@ -1,6 +1,8 @@
 # Progresión y mapa (PROPUESTA)
 
-> Estado: borrador para revisión del desarrollador (2026-12-02). Todo lo que hay aquí es **propuesta** salvo lo que ya
+> Estado: **aceptado como base** por el desarrollador (2026-12-02): se construye sobre él y se revisa con la primera zona
+> jugable delante. El amigo, de momento, **te sigue y abre cosas** (leer, mecanismos, grietas); no se controla.
+> Borrador original del 2026-12-02. Todo lo que hay aquí es **propuesta** salvo lo que ya
 > está en `design/concepto.md` § Decisiones. Datos: `design/mapa/grafo.json`. Análisis: `python3 tools/design/grafo.py`
 > (el último resultado está en `design/mapa/analisis.txt`).
 
