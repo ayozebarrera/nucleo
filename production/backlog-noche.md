@@ -26,3 +26,6 @@ Pedido por el desarrollador. Orden de trabajo; se marca al hacerse. Decisiones e
 - Setas secretas en La Grieta (1–2) para volver con SETAS.
 - Voz del amigo en los diálogos (sílabas) — en curso.
 - Sonido sin escuchar: revisar volúmenes (boss_slam bajo).
+
+## Después de lo actual (decidido 2026-12-02)
+- Probar Blender + MCP (sin integraciones de IA generativa) con UNA pieza: borde de roca de La Grieta o rasgos propios del gólem. Si mejora claramente, adoptarlo como tubería: kits CC0 → Blender (adaptar, no inventar) → juego.
