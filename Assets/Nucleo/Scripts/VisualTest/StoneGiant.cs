@@ -56,6 +56,14 @@ namespace Nucleo.VisualTest
             /// <summary>Squash about the feet (fraction of height): positive squashes (wider, shorter), negative
             /// stretches. Volume is roughly kept.</summary>
             public float squash;
+            /// <summary>Body yaw towards the wall/vine plane in degrees (0 = side view, 90 = back to the camera).</summary>
+            public float turn;
+            /// <summary>Hand offsets across the body (facing-space z) from each arm's own shoulder plane: lets the
+            /// hands meet in front of the chest (a vine hug) instead of staying in the side planes.</summary>
+            public float frontHandZ, backHandZ;
+            /// <summary>Direction the front elbow bends towards (facing space; the back arm mirrors it across the body).
+            /// Zero = back, in the arm's side plane.</summary>
+            public Vector3 elbowPole;
 
             /// <summary>Standing pose.</summary>
             public static GiantPose Idle => new() { lean = -8f, frontHand = IdleFront, backHand = IdleBack };
@@ -73,6 +81,18 @@ namespace Nucleo.VisualTest
         public static Vector2 IdleBackHand => IdleBack;
 
         sealed class Arm { public Transform upper, fore; public float z; }
+
+        /// <summary>Facing-space z of the front (camera side) shoulder; the back shoulder is its mirror.</summary>
+        public static float FrontShoulderZ => Shoulder.z;
+
+        /// <summary>Facing-space point (x forward, y up, z across) of a hand target for a body turned by
+        /// <paramref name="turn"/> degrees, from its screen-lateral offset <paramref name="lateral"/> (giant-local x,
+        /// before the turn) and its depth <paramref name="depth"/> (towards the wall, away from the camera).</summary>
+        public static Vector3 TurnedHand(float turn, float lateral, float y, float depth)
+        {
+            float t = turn * Mathf.Deg2Rad, c = Mathf.Cos(t), s = Mathf.Sin(t);
+            return new Vector3(lateral * c + depth * s, y, -lateral * s + depth * c);
+        }
 
         /// <summary>World point where the front fist meets the ground on impact.</summary>
         public Vector3 ImpactPoint => model.TransformPoint(new Vector3(-ImpactLocal.x, FeetY, Shoulder.z));
@@ -188,19 +208,23 @@ namespace Nucleo.VisualTest
             float sy = Mathf.Clamp(1f - p.squash, 0.6f, 1.4f), sxz = 1f / Mathf.Sqrt(sy);
             model.localScale = new Vector3(-sxz, sy, sxz);
             model.localPosition = new Vector3(0, -FeetY * sy, 0);
+            // Turn towards the wall: forward (+x) yaws into the screen (+z). Inside a mirrored (facing -x) parent the
+            // same local yaw also turns into the screen, so facing needs no special case.
+            model.localRotation = Quaternion.Euler(0, -p.turn, 0);
             body.localPosition = Hip + new Vector3(0, p.crouch, 0);
             // Inside the mirrored model, forward is -x: flip lean, leg swing and target x.
             body.localRotation = Quaternion.Euler(0, 0, -p.lean);
             nearLeg.localRotation = Quaternion.Euler(0, 0, -(p.legSwing + p.legTuck));
             farLeg.localRotation = Quaternion.Euler(0, 0, p.legSwing - p.legTuck);
-            Solve(front, new Vector2(-p.frontHand.x, p.frontHand.y));
-            Solve(back, new Vector2(-p.backHand.x, p.backHand.y));
+            Solve(front, new Vector2(-p.frontHand.x, p.frontHand.y), p.frontHandZ, p.elbowPole);
+            Solve(back, new Vector2(-p.backHand.x, p.backHand.y), p.backHandZ, new Vector3(p.elbowPole.x, p.elbowPole.y, -p.elbowPole.z));
         }
 
-        void Solve(Arm arm, Vector2 target)
+        void Solve(Arm arm, Vector2 target, float dz, Vector3 pole)
         {
             Vector3 s3 = body.localPosition + body.localRotation * (new Vector3(Shoulder.x, Shoulder.y, 0) - new Vector3(Hip.x, Hip.y, 0));
             Vector2 s = new(s3.x, s3.y);
+            if (Mathf.Abs(dz) > 1e-4f || pole != Vector3.zero) { Solve3D(arm, new Vector3(s.x, s.y, arm.z), new Vector3(target.x, target.y, arm.z + dz), pole); return; }
             Vector2 d = target - s;
             float c = Mathf.Clamp(d.magnitude, 0.2f, UpperLen + ForeLen - 0.005f);
             Vector2 dir = d.normalized;
@@ -214,6 +238,40 @@ namespace Nucleo.VisualTest
             arm.upper.localRotation = Quaternion.Euler(0, 0, AngleFromDown(e - s) - UpperRest);
             arm.fore.localPosition = new Vector3(e.x, e.y, arm.z);
             arm.fore.localRotation = Quaternion.Euler(0, 0, AngleFromDown(tgt - e) - ForeRest);
+        }
+
+        /// <summary>
+        /// Two-bone IK out of the arm's side plane (model space): the elbow bends towards <paramref name="pole"/>
+        /// (facing space; zero = back, as in the planar solve). Each bone maps its rest direction onto the solved one
+        /// and its rest plane normal (+z) onto the arm's plane normal, kept on the +z side so it never flips.
+        /// </summary>
+        void Solve3D(Arm arm, Vector3 sp, Vector3 tp, Vector3 pole)
+        {
+            Vector3 d = tp - sp;
+            float c = Mathf.Clamp(d.magnitude, 0.2f, UpperLen + ForeLen - 0.005f);
+            Vector3 dir = d.sqrMagnitude > 1e-8f ? d.normalized : Vector3.down;
+            float cosA = Mathf.Clamp((UpperLen * UpperLen + c * c - ForeLen * ForeLen) / (2 * UpperLen * c), -1f, 1f);
+            // Inside the mirrored model forward is -x, so the facing-space pole flips in x; "back" is +x here.
+            Vector3 p = pole == Vector3.zero ? Vector3.right : new Vector3(-pole.x, pole.y, pole.z);
+            Vector3 b = p - dir * Vector3.Dot(p, dir);
+            if (b.sqrMagnitude < 1e-6f) b = Vector3.Cross(Vector3.forward, dir);
+            b.Normalize();
+            Vector3 e = sp + (dir * cosA + b * Mathf.Sqrt(1f - cosA * cosA)) * UpperLen;
+            Vector3 tgt = sp + dir * c;
+            Vector3 n = Vector3.Cross(dir, b);
+            if (n.z < 0f) n = -n;
+            arm.upper.localPosition = sp;
+            arm.upper.localRotation = BoneRotation(new Vector2(Elbow.x - Shoulder.x, Elbow.y - Shoulder.y), e - sp, n);
+            arm.fore.localPosition = e;
+            arm.fore.localRotation = BoneRotation(Hand - new Vector2(Elbow.x, Elbow.y), tgt - e, n);
+        }
+
+        static Quaternion BoneRotation(Vector2 rest, Vector3 now, Vector3 normal)
+        {
+            Vector3 r = new Vector3(rest.x, rest.y, 0f).normalized, w = now.normalized;
+            Vector3 nn = normal - w * Vector3.Dot(normal, w); // exact normal to the bone (the plane contains it)
+            if (nn.sqrMagnitude < 1e-8f) nn = Vector3.forward;
+            return Quaternion.LookRotation(nn.normalized, w) * Quaternion.Inverse(Quaternion.LookRotation(Vector3.forward, r));
         }
 
         static Vector2 Rotate(Vector2 v, float a) => new(v.x * Mathf.Cos(a) - v.y * Mathf.Sin(a), v.x * Mathf.Sin(a) + v.y * Mathf.Cos(a));
