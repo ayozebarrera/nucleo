@@ -64,7 +64,7 @@ baja con él al centro de un planeta precioso que se muere para devolverle la vi
 - Paleta sana: verdes vivos, turquesas, cielo limpio, luz cálida. Bajo tierra sigue habiendo color: bosques
   subterráneos, lagos turquesa, hongos y cristales que brillan, ruinas con musgo. Solo lo más corrupto y el núcleo se
   acercan a la oscuridad.
-- Corrupción = gris, apagado, quieto. Purificación = el color y el movimiento vuelven extendiéndose desde el golpe.
+- Corrupción = capa magenta/violeta antinatural encima del mundo, que lo apaga y lo deja quieto (ver Decisiones de alcance y diseño). Purificación = el color y el movimiento vuelven extendiéndose desde el golpe.
 - El gigante de piedra: rocoso, sin cara expresiva, movimiento pesado (la rigidez de la piedra juega a favor). Unos 2,4 m
   (ver Decisiones de estilo).
 
@@ -78,6 +78,20 @@ baja con él al centro de un planeta precioso que se muere para devolverle la vi
 - **El gigante mide unos 2,4 m**: le saca unas tres cabezas a una persona normal (1,7 m). Sigue siendo "enorme" para el
   pueblo, pero no colosal. Base: el modelo "Golem" (CC-BY), simplificado. Su color de acento es el **núcleo** brillante
   del pecho.
+
+## Decisiones de alcance y diseño (2026-12-02)
+
+- **Acabado pixelado** (prueba 03): 640x360 escalado x3, paleta limitada.
+- **Corrupción magenta/violeta**: una capa antinatural *encima* del mundo (venas, costras y cristales que laten), con el
+  color de debajo apagado pero visible. No gris. Complementaria del verde de la cueva y distinta del ámbar del núcleo.
+- **Alcance de entrada: 4–6 horas, 3–4 zonas de 10–15 salas.** Se diseña por zonas independientes para poder añadir más
+  si el bucle funciona; no se empieza apuntando a algo grande.
+- **Purificar devuelve cosas al mundo y lo devuelto es lo que permite moverse** (lianas para trepar, setas que rebotan,
+  agua que se puede nadar, raíces que hacen de puente, viento que empuja). Las habilidades (golpe, carga, purificar a
+  distancia, fuerza, el amigo) son las capas de llaves; la corrupción "profunda" se ve desde el principio pero no se puede
+  tocar hasta tener más poder. **(propuesta)**
+- Orden: prototipo de movimiento → documento de habilidades y mapa por zonas, con un script que compruebe el grafo de
+  llaves → una zona pequeña completa.
 
 ## Primer paso propuesto
 

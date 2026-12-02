@@ -79,7 +79,7 @@ Shader "Nucleo/Grass"
 
                 c = NucleoAtmosphere(c, i.positionWS);
                 float corrupt = NucleoCorruption(i.root, i.positionCS.xy);
-                c = lerp(c, NucleoCorruptColor(c), corrupt);
+                c = NucleoCorruptApply(c, i.positionWS, corrupt);
                 c += NucleoPurifyRim(i.root) * float3(0.9, 1.0, 0.85);
                 return float4(c, 1);
             }

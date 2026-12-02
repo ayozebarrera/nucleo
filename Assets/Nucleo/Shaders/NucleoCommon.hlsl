@@ -58,11 +58,35 @@ float NucleoPurifyRim(float3 p)
     return zone * saturate(1.0 - k / _NucleoPurifyParams.x) * _NucleoPurifyParams.y;
 }
 
-// Corrupted colour: drained of hue, darker and slightly cold.
-float3 NucleoCorruptColor(float3 c)
+// Corruption is an unnatural layer on top of the world: the colour underneath is dimmed and tinted violet (still
+// readable), and magenta veins crawl over it, pulsing slowly outwards from the zone centre.
+float NucleoHash3(float3 p) { return frac(sin(dot(p, float3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float NucleoValueNoise(float3 p)
+{
+    float3 i = floor(p), f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = lerp(lerp(NucleoHash3(i), NucleoHash3(i + float3(1,0,0)), f.x), lerp(NucleoHash3(i + float3(0,1,0)), NucleoHash3(i + float3(1,1,0)), f.x), f.y);
+    float b = lerp(lerp(NucleoHash3(i + float3(0,0,1)), NucleoHash3(i + float3(1,0,1)), f.x), lerp(NucleoHash3(i + float3(0,1,1)), NucleoHash3(i + float3(1,1,1)), f.x), f.y);
+    return lerp(a, b, f.z);
+}
+
+float3 NucleoCorruptColor(float3 c) // the dimmed, violet-tinted base
 {
     float l = dot(c, float3(0.299, 0.587, 0.114));
-    return l * float3(0.78, 0.80, 0.86);
+    return lerp(c, l.xxx, 0.75) * float3(0.5, 0.3, 0.62);
+}
+
+float3 NucleoCorruptApply(float3 c, float3 p, float corrupt)
+{
+    if (corrupt <= 0) return c;
+    float3 baseC = NucleoCorruptColor(c);
+    // Veins: thin bands where a noise field crosses 0.5; two scales so they branch.
+    float n1 = NucleoValueNoise(p * 0.9);
+    float vein = 1.0 - smoothstep(0.0, 0.022, abs(n1 - 0.5));
+    float d = distance(p, _NucleoCorruptCenter.xyz);
+    float pulse = 0.55 + 0.45 * sin(_Time.y * 2.2 - d * 0.9);
+    float3 veinC = lerp(float3(0.42, 0.05, 0.45), float3(0.95, 0.3, 0.85), pulse); // deep violet -> hot magenta
+    return lerp(c, lerp(baseC, veinC, step(0.5, vein)), corrupt);
 }
 
 // ---- Wind (globals set by WindField) ----

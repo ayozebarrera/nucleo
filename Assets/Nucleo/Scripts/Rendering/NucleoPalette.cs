@@ -24,8 +24,8 @@ namespace Nucleo.Rendering
         public static readonly string[] Cave = { "110e17", "1c1924" };
         /// <summary>Warm light accents and flowers.</summary>
         public static readonly string[] Warm = { "f2d27a", "f5b45c", "d97a3e", "e89ab0" };
-        /// <summary>Corruption: cold greys and a bruised violet.</summary>
-        public static readonly string[] Corrupt = { "18191d", "2b2d32", "41444a", "5b5e65", "777a81", "96989e", "b8b9bd", "3b3545", "554c63" };
+        /// <summary>Corruption: an unnatural violet-to-magenta layer over the world.</summary>
+        public static readonly string[] Corrupt = { "1a0d1f", "2e1636", "4a2156", "6b2d78", "9c3c9e", "d055c9", "f29be6", "ffd6f7" };
         /// <summary>Mossy cave: deep green-black rock up to the lit yellow-green haze.</summary>
         public static readonly string[] MossCave = { "0b1a12", "1b2a24", "2f4438", "4f6b52", "7d9a6e", "a9c47a", "d4e3a0" };
         /// <summary>Purification sparkle.</summary>

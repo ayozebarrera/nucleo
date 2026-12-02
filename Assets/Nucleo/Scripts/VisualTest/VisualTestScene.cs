@@ -181,7 +181,8 @@ namespace Nucleo.VisualTest
             capMat = Toon("2f4438", "4f6b52", "7d9a6e", "a9c47a");
             stemMat = Toon("4f6b52", "7d9a6e", "a9c47a", "d4e3a0");
             caveDark = Toon("0b1a12", "0b1a12", "0b1a12", "0b1a12");
-            crystal = Toon("3b3545", "554c63", "777a81", "b8b9bd");
+            crystal = Toon("2e1636", "6b2d78", "d055c9", "f29be6");
+            crystal.SetColor("_Emission", Hex("6b2d78") * 0.5f);
             crystal.SetFloat("_CorruptImmune", 1f);
             var glow = Toon("d4e3a0", "d4e3a0", "d4e3a0", "d4e3a0");
             glow.SetFloat("_NoOutline", 1);
