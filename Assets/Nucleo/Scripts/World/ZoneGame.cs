@@ -24,9 +24,17 @@ namespace Nucleo.World
     public sealed class ZoneGame : MonoBehaviour
     {
         [SerializeField] Shader toonShader, grassShader, compositeShader, lightShader;
-        [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue;
+        [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue, vetasData;
+        VetaCatalog vetaCatalog;
+        VetaLoadout loadout;
+        readonly VetaScreen vetaScreen = new();
+        GiantMotorConfig baseConfig;
+        float restStartedAt;
         [SerializeField] TextAsset[] models;
         [SerializeField] Shader spriteShader;
+        [SerializeField] AudioClip[] audioClips;
+        static void Sfx(string name, Vector3 at, float volume = 1f) => Nucleo.Audio.NucleoAudio.Current?.Play(name, at, volume);
+        float stepDist, climbT; bool charging;
         [SerializeField] Texture2D leafMask, bushMask, grassMask, flowerMask;
         [SerializeField] Texture2D[] fxSheets;
         [SerializeField] TextAsset[] fxMeta;
@@ -65,7 +73,7 @@ namespace Nucleo.World
         Vector3 camPos, camVel;
         float shake, shakeT, exitCooldown, fade, roomTitleT;
         string message; float messageT;
-        bool showMap, paused, finished;
+        bool showMap, paused, finished, upHeld;
         readonly MapScreen mapScreen = new();
         Material stoneMat, stoneDarkMat, coreMat;
         string savePath;
@@ -110,12 +118,19 @@ namespace Nucleo.World
 
             zone = JsonUtility.FromJson<ZoneDef>(zoneFile.text);
             config = JsonUtility.FromJson<GiantMotorConfig>(motorConfig.text);
+            baseConfig = config;
+            vetaCatalog = vetasData != null ? VetaCatalog.FromJson(vetasData.text) : new VetaCatalog();
             savePath = Path.Combine(Application.persistentDataPath, "nucleo-save.json");
             state = !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
             foreach (var k in ArgValue("-nucleoKeys", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Give(k.Trim());
             foreach (var f in ArgValue("-nucleoFlags", "").Split(";", StringSplitOptions.RemoveEmptyEntries)) state.SetFlag(f.Trim()); // ids contain commas
             foreach (var v in ArgValue("-nucleoVisited", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Visit(v.Trim());
             if (int.TryParse(ArgValue("-nucleoMap", ""), out int page)) { showMap = true; mapScreen.Page = page; }
+            loadout = new VetaLoadout(state, vetaCatalog);
+            loadout.Sanitize();
+            foreach (var v in ArgValue("-nucleoVetas", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) loadout.Grant(v.Trim());
+            foreach (var v in ArgValue("-nucleoEquip", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) loadout.Equip(v.Trim(), true);
+            config = loadout.ApplyTo(baseConfig);
             if (int.TryParse(ArgValue("-nucleoHealth", ""), out int hp)) state.health = Mathf.Clamp(hp, 1, state.maxHealth);
 
             var sun = new GameObject("Sun").AddComponent<Light>();
@@ -128,9 +143,10 @@ namespace Nucleo.World
             Shader.SetGlobalVector("_NucleoNearParams", new Vector4(PlaneDistance - 1.8f, PlaneDistance - 5f, 0.93f, 0f));
 
             BuildKit();
+            if (audioClips != null && audioClips.Length > 0) Nucleo.Audio.NucleoAudio.Create(audioClips, transform);
             Fx = gameObject.AddComponent<Fx>();
             Fx.Init(spriteShader, fxSheets ?? new Texture2D[0], fxMeta ?? new TextAsset[0], ViewHeight / 360f);
-            Drips.Landed += p => { if (this != null) Fx.Play("drip-splash", p, 0.5f, false, p.z); };
+            Drips.Landed += p => { if (this != null) { Fx.Play("drip-splash", p, 0.5f, false, p.z); if (UnityEngine.Random.value < 0.35f) Sfx("drip", p, 0.35f); } };
             field = gameObject.AddComponent<CorruptionField>();
             field.WaveTau = config.waveTau;
             field.AxisScale = new Vector3(1f, 1f, 0.5f);
@@ -172,16 +188,21 @@ namespace Nucleo.World
             giant.VineQuery = b => room != null && room.TouchesVine(b);
             giant.Landed += (speed, heavy) =>
             {
-                if (heavy) { Shake(0.12f + 0.01f * speed); Fx.Play("heavy-landing", giant.transform.position); }
-                else if (speed > 7f) Fx.Play("dust-poof", giant.transform.position, 0.5f);
+                if (heavy) { Shake(0.12f + 0.01f * speed); Fx.Play("heavy-landing", giant.transform.position); Sfx("land_heavy", giant.transform.position); }
+                else { if (speed > 7f) Fx.Play("dust-poof", giant.transform.position, 0.5f); Sfx("land", giant.transform.position, Mathf.Clamp01(0.4f + speed / 14f)); }
             };
-            giant.PunchConnected += p => { Shake(0.1f); Fx.Play("punch-hit", p, 1f, giant.Motor.Facing < 0, -1.2f); Fx.Play("hit-spark", p, 1f, false, -1.25f); };
-            giant.RamStarted += () => { Shake(0.05f); Fx.Play("dust-poof", giant.transform.position, 0.5f, giant.Motor.Facing > 0); };
+            giant.PunchConnected += p => { Shake(0.1f); Sfx("punch_hit", p); Fx.Play("punch-hit", p, 1f, giant.Motor.Facing < 0, -1.2f); Fx.Play("hit-spark", p, 1f, false, -1.25f); };
+            giant.RamStarted += () => { Shake(0.05f); Sfx("ram", giant.transform.position); Fx.Play("dust-poof", giant.transform.position, 0.5f, giant.Motor.Facing > 0); };
             giant.RamBroke += () => Shake(0.2f);
+            giant.Stepped += ev =>
+            {
+                if (ev.HasFlag(GiantEvents.Jumped)) Sfx("jump", giant.transform.position, 0.8f);
+                if (ev.HasFlag(GiantEvents.PunchHitFrame)) Sfx("punch_swing", giant.transform.position, 0.8f);
+            };
             giant.Purified += OnPurified;
             giant.GlowMaterials = new[] { stoneMat, stoneDarkMat };
             stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
-            giant.Hurt += amount => { Shake(0.15f); Fx.Play("player-hurt", giant.BodyBounds.center, 1f, false, -1.3f); if (state.Damage(amount)) StartCoroutine(Die()); };
+            giant.Hurt += amount => { Shake(0.15f); Sfx("hurt", giant.transform.position); Fx.Play("player-hurt", giant.BodyBounds.center, 1f, false, -1.3f); if (state.Damage(loadout.Modifiers().ScaleDamage(amount))) StartCoroutine(Die()); };
 
             dialogue = friendDialogue != null ? JsonUtility.FromJson<DialogueDef>(friendDialogue.text) : new DialogueDef();
 
@@ -265,6 +286,20 @@ namespace Nucleo.World
 
         // ------------------------------------------------------------------ rooms
         /// <summary>Loads a room; arrive through <paramref name="door"/>, or stand at <paramref name="feet"/> (room space).</summary>
+        // Music and ambience for a room: the zone theme, the boss theme while a boss lives, water where there is water.
+        void RoomAudio(RoomDef def)
+        {
+            var a = Nucleo.Audio.NucleoAudio.Current;
+            if (a == null) return;
+            a.SetAmbience("cave_drone", 0.8f, 2f);
+            bool water = System.Array.Exists(def.grid, r => r.IndexOf('w') >= 0);
+            bool corrupt = System.Array.Exists(def.grid, r => r.IndexOfAny(new[] { 'c', 'D', 'N' }) >= 0);
+            if (water) a.SetAmbience2("water_flow", 0.7f, 1.5f);
+            else if (corrupt) a.SetAmbience2("corruption_hum", 0.35f, 1.5f);
+            else a.SetAmbience2(null, 0f, 1.5f);
+            if (!(def.boss && !state.Flag(def.id + ":boss"))) a.SetMusic("theme_grieta", 2.5f);
+        }
+
         void LoadRoom(string id, string door, Vector2? feet)
         {
             var def = zone.Find(id) ?? zone.rooms[0];
@@ -275,6 +310,7 @@ namespace Nucleo.World
             room = new GameObject("Room_" + def.id).AddComponent<RoomView>();
             room.Build(def, kit, state);
             state.Visit(def.id);
+            RoomAudio(def);
             roomTitleT = 2.5f;
             Debug.Log($"[Zone] room {def.id} keys={string.Join(",", state.keys)} t={Time.time - t0:F2}");
 
@@ -348,6 +384,7 @@ namespace Nucleo.World
         IEnumerator Transition(string to, string door)
         {
             exitCooldown = 1f;
+            Sfx("door_transition", giant.transform.position, 0.6f);
             for (float t = 0; t < 0.12f; t += Time.deltaTime) { fade = t / 0.12f; yield return null; }
             fade = 1f;
             LoadRoom(to, door, null);
@@ -361,10 +398,14 @@ namespace Nucleo.World
         {
             var lines = new List<string>();
             foreach (var k in def.gives)
-                if (state.Give(k)) lines.Add(KeyNames.TryGetValue(k, out var n) ? n : k);
+                if (loadout.Give(k))
+                {
+                    if (VetaLoadout.IsVetaKey(k, out var vid)) lines.Add($"Una veta: {vetaCatalog.Find(vid)?.name ?? vid}. Se pone en un altar, descansando.");
+                    else lines.Add(KeyNames.TryGetValue(k, out var n) ? n : k);
+                }
             giant.Motor.Abilities = state.Abilities;
             if (state.Has("LIANAS")) room.BuildVines(true);
-            if (lines.Count > 0) Say(string.Join("\n", lines), 5f);
+            if (lines.Count > 0) { Say(string.Join("\n", lines), 5f); Sfx("altar_pickup", giant.transform.position); }
             Debug.Log("[Zone] keys " + string.Join(",", state.keys));
             Save();
         }
@@ -407,10 +448,11 @@ namespace Nucleo.World
             // Settle into the cradle.
             giant.transform.position = new Vector3(altar.SeatX, giant.transform.position.y, giant.transform.position.z);
             giant.Rest();
-            restingAt = altar; altar.SetResting(true);
+            restingAt = altar; altar.SetResting(true); restStartedAt = Time.time;
+            Sfx("rest", giant.transform.position);
             Fx.Play("rest-glow", new Vector3(altar.SeatX, giant.transform.position.y, 0f), 1f, false, -0.9f);
             state.saveRoom = roomId; state.saveX = giant.transform.position.x; state.saveY = feet.y;
-            state.Heal();
+            state.health = loadout.MaxHealth;
             Save();
             Say("Descansas. El núcleo late dentro de la piedra.", 2.5f);
             return true;
@@ -423,6 +465,8 @@ namespace Nucleo.World
         public void OnBossDefeated()
         {
             state.SetFlag(room.Def.id + ":boss");
+            Sfx("boss_defeat", guardian.transform.position);
+            Nucleo.Audio.NucleoAudio.Current?.SetMusic(null, 2f);
             field.Strike(guardian.transform.position + Vector3.up * 2f, Time.time, 14f);
             UnlockBossRoom();
             foreach (var e in room.Entities)
@@ -444,6 +488,7 @@ namespace Nucleo.World
         void OnPurified(Vector3 at, float radius, float charge)
         {
             Fx.Play("purify-slam", at, charge > 0.6f ? 1f : 0.5f);
+            Sfx("purify_slam", at, 0.55f + 0.45f * charge);
             field.Strike(at, Time.time, radius);
             Shake(0.08f + 0.18f * charge);
             foreach (var e in room.Entities) if (e.gameObject.activeInHierarchy) e.OnPurify(this, at, radius, charge);
@@ -453,9 +498,10 @@ namespace Nucleo.World
         IEnumerator Die()
         {
             Say("…", 1.5f);
+            Sfx("death", giant.transform.position);
             Debug.Log("[Zone] died; back to " + state.saveRoom);
             for (float t = 0; t < 0.6f; t += Time.deltaTime) { fade = t / 0.6f; yield return null; }
-            state.Heal();
+            state.health = loadout.MaxHealth;
             LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             for (float t = 0; t < 0.4f; t += Time.deltaTime) { fade = 1f - t / 0.4f; yield return null; }
             fade = 0f;
@@ -475,6 +521,8 @@ namespace Nucleo.World
         // Boss rooms close every exit with fallen rock once the fight starts, and open them when it ends.
         void LockBossRoom()
         {
+            Sfx("gate_close", giant.transform.position);
+            Nucleo.Audio.NucleoAudio.Current?.SetMusic("boss_guardian", 0.5f);
             var g = room.Grid;
             foreach (var e in room.Def.exits)
             {
@@ -503,6 +551,7 @@ namespace Nucleo.World
 
         void UnlockBossRoom()
         {
+            Sfx("gate_open", giant.transform.position);
             foreach (var go in bossGates)
             {
                 if (go == null) continue;
@@ -546,6 +595,7 @@ namespace Nucleo.World
                 if (!Physics.CheckBox(new Vector3(nx, gp.y + giant.BodySize.y * 0.5f, 0f), new Vector3(giant.BodySize.x * 0.5f - 0.03f, giant.BodySize.y * 0.5f - 0.03f, 1f), Quaternion.identity, 1))
                     giant.transform.position = new Vector3(nx, gp.y, gp.z);
             }
+            FrameAudio();
             var pb = giant.BodyBounds;
             foreach (var e in room.Entities)
             {
@@ -554,6 +604,19 @@ namespace Nucleo.World
                 if (b.Intersects(pb)) e.OnPlayerOverlap(this);
             }
             if (restingAt != null && !giant.Resting) { restingAt.SetResting(false); restingAt = null; }
+            // Pressing up again while resting opens the altar screen (vetas).
+            if (restingAt != null && giant.Resting && !vetaScreen.Open && Time.time - restStartedAt > 0.6f && giant.LastInput.vertical > 0.5f && !upHeld)
+            { vetaScreen.Show(); giant.InputLocked = true; }
+            upHeld = giant.LastInput.vertical > 0.5f;
+            if (vetaScreen.Open && vetaScreen.HandleInput(loadout, state))
+            {
+                giant.InputLocked = false;
+                config = loadout.ApplyTo(baseConfig);
+                giant.Reconfigure(config);
+                giant.Motor.Abilities = state.Abilities;
+                state.health = loadout.MaxHealth;
+                Save();
+            }
             if (guardian != null && !guardian.Defeated && bossGates.Count == 0 && giant.transform.position.x > 8f) LockBossRoom();
             UpdateDialogue();
             CheckExits();
@@ -581,6 +644,20 @@ namespace Nucleo.World
             field.Apply(Time.time);
         }
 
+        void FrameAudio()
+        {
+            var m = giant.Motor;
+            if (m.Grounded && m.Action == GiantAction.Free && !giant.Resting)
+            {
+                stepDist += Mathf.Abs(m.Velocity.x) * Time.deltaTime;
+                if (stepDist > 1.25f) { stepDist = 0f; Sfx("step_stone", giant.transform.position, 0.55f + 0.45f * Mathf.Clamp01(Mathf.Abs(m.Velocity.x) / 5f)); }
+            }
+            else stepDist = 0.9f;
+            if (m.Action == GiantAction.Climbing && Mathf.Abs(m.Velocity.y) > 0.3f && (climbT -= Time.deltaTime) <= 0f) { climbT = 0.35f; Sfx("climb", giant.transform.position, 0.6f); }
+            bool ch = m.Action == GiantAction.Charging;
+            if (ch != charging) { charging = ch; if (ch) Nucleo.Audio.NucleoAudio.Current?.StartLoop("charge_loop", 0.6f); else Nucleo.Audio.NucleoAudio.Current?.StopLoop("charge_loop"); }
+        }
+
         // ------------------------------------------------------------------ HUD, map, menu
         GUIStyle big, small;
 
@@ -590,7 +667,7 @@ namespace Nucleo.World
             big ??= new GUIStyle(GUI.skin.label) { fontSize = 26, alignment = TextAnchor.MiddleCenter, wordWrap = true };
             small ??= new GUIStyle(GUI.skin.label) { fontSize = 18 };
             // Hearts.
-            for (int i = 0; i < state.maxHealth; i++)
+            for (int i = 0; i < loadout.MaxHealth; i++)
             {
                 var r = new Rect(24 + i * 34, 22, 26, 26);
                 GUI.color = new Color(0, 0, 0, 0.5f); GUI.DrawTexture(new Rect(r.x + 2, r.y + 2, r.width, r.height), Texture2D.whiteTexture);
@@ -628,6 +705,7 @@ namespace Nucleo.World
                 GUI.DrawTexture(new Rect(sp.x - 7 * pulse, sp.y - 7 * pulse, 14 * pulse, 14 * pulse), Texture2D.whiteTexture);
                 GUI.matrix = m; GUI.color = Color.white;
             }
+            if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, room.Def.name);
             if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position));
             if (talking != null)
             {
@@ -694,7 +772,9 @@ namespace Nucleo.World
                 // G4 with one heart: touch the save stone, walk into the thorn pit, die, come back at the stone.
                 "espinas" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 28.5f), S(PilotGiantInput.Kind.Wait, 0.5f), S(PilotGiantInput.Kind.WalkTo, 32.6f), S(PilotGiantInput.Kind.Wait, 4f) },
                 // G9: settle into the rest altar.
-                "descanso" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 8.2f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 6f) },
+                // G1: rest at the camp altar, then press up again to open the vetas screen.
+                "vetas" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 1.2f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 5f) },
+                "descanso" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 6f) },
                 _ => new(),
             };
         }

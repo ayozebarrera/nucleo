@@ -241,7 +241,11 @@ value } ] } ] }`. Las claves van en camelCase porque `JsonUtility` enlaza por no
 
 Los criterios 1–11 están cubiertos por `VetasTests.cs`; el 12 necesita la integración en `ZoneGame` y la pantalla.
 
-## Preguntas para el desarrollador
+## Decisiones (2026-12-02)
+
+Fragmentos abren grietas: sí. Sobrecarga: no. La grieta extra sigue con el último recuerdo (sin respuesta distinta).
+
+## Preguntas que se hicieron
 
 1. Los fragmentos abren grietas en vez de dar vida o carga directamente (la pregunta 4 de `progresion-y-mapa.md`):
    la vida y la carga pasan a ser vetas. ¿De acuerdo?

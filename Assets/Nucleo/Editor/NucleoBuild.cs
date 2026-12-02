@@ -42,6 +42,11 @@ namespace Nucleo.EditorTools
             so.FindProperty("golemModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Art/Models/Golem/Golem.obj.txt");
             so.FindProperty("motorConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/giant-motor.json");
             so.FindProperty("friendDialogue").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/Dialogue/amigo.json");
+            var wavs = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Audio" }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p).ToArray();
+            var ap = so.FindProperty("audioClips"); ap.arraySize = wavs.Length;
+            for (int i = 0; i < wavs.Length; i++) ap.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(wavs[i]);
+            Debug.Log($"[NucleoBuild] audio clips {wavs.Length}");
+            so.FindProperty("vetasData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/vetas.json");
             so.FindProperty("spriteShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoSprite.shader");
             const string Q = "Assets/Art/Models/QuaterniusNature/Textures/";
             so.FindProperty("leafMask").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(Q + "Leaves.png");

@@ -127,3 +127,11 @@ baja con él al centro de un planeta precioso que se muere para devolverle la vi
 - ¿Cuántos sectores y qué tiene de único cada uno?
 - ¿Cómo llegó el gigante a la superficie?
 - Nombre final.
+
+## Decisiones del 2026-12-02 (noche)
+
+- Vetas: los fragmentos del núcleo abren grietas (cada 2, de 3 a 7); la vida extra y la carga son vetas. Sin sobrecarga.
+- La jefa del Bosque Hundido da una veta además de abrir el camino a los Lagos.
+- Setas de rebote también en La Grieta: 1–2 secretos para volver con SETAS.
+- Prólogo: tono callado y contemplativo; las tres noches se juegan; huida por el pueblo en línea recta (sin sigilo);
+  el amigo le lleva al gigante piedras que brillan.

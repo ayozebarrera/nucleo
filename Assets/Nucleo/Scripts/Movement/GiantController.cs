@@ -43,6 +43,8 @@ namespace Nucleo.Movement
         public event Action<Vector3> PunchConnected;
         /// <summary>Raised when a ram starts, and when it breaks something.</summary>
         public event Action RamStarted, RamBroke;
+        /// <summary>Raw motor events of each step (jump, landing, punch frame...), for sound.</summary>
+        public event Action<GiantEvents> Stepped;
         /// <summary>Raised on damage with the remaining invulnerability (s).</summary>
         public event Action<int> Hurt;
 
@@ -89,6 +91,14 @@ namespace Nucleo.Movement
             Motor.Velocity = Vector2.zero;
         }
 
+        /// <summary>Swaps the motor tuning (vetas), keeping abilities; the giant is at rest when this is called.</summary>
+        public void Reconfigure(GiantMotorConfig c)
+        {
+            var abilities = Motor.Abilities;
+            Motor = new GiantMotor(c) { Abilities = abilities };
+            config = c;
+        }
+
         /// <summary>Wires the controller. <paramref name="giantVisual"/> is a child built at <paramref name="visualScale"/>.</summary>
         public void Init(GiantMotorConfig config, IGiantInputSource source, StoneGiant giantVisual, float scale, LayerMask solidMask)
         {
@@ -125,6 +135,7 @@ namespace Nucleo.Movement
             if (transform.position.y < KillY && hasSafe) { Teleport(lastSafe + Vector3.up * 0.05f); Respawned?.Invoke(); }
 
             if (ev.HasFlag(GiantEvents.Landed)) Landed?.Invoke(Motor.LastLandingSpeed, ev.HasFlag(GiantEvents.HeavyLanded));
+            if (ev != GiantEvents.None) Stepped?.Invoke(ev);
             if (ev.HasFlag(GiantEvents.PunchHitFrame)) DoPunch();
             if (ev.HasFlag(GiantEvents.RamStarted)) RamStarted?.Invoke();
             if (ev.HasFlag(GiantEvents.Purify))

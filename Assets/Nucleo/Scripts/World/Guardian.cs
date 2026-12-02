@@ -105,6 +105,7 @@ namespace Nucleo.World
             if (Vector3.Distance(n.position, at) > radius + 0.5f) return;
             if (charge < NodeCharge) { flash = 0.1f; game.Shake(0.05f); return; }
             game.Fx.Play("node-break", n.position, 1f, false, -1.4f);
+            Nucleo.Audio.NucleoAudio.Current?.Play("node_break", n.position);
             foreach (Transform c in n) c.gameObject.AddComponent<Chunk>().velocity = new Vector3(Random.Range(-4f, 4f), Random.Range(3f, 7f), 0f);
             n.DetachChildren();
             Destroy(n.gameObject);
@@ -147,7 +148,7 @@ namespace Nucleo.World
                 {
                     float k = Mathf.Clamp01(stateT / 1.3f);                 // long, readable wind-up
                     p = StoneGiant.StrikePose(0.7f + k * 1.3f, 2.0f);
-                    if (stateT >= 1.3f + 0.15f) { SpawnShockwave(); game.Shake(0.2f); game.Fx.Play("boss-quake", new Vector3(transform.position.x - 2.5f, floorY, 0f), 1f); st = State.SlamRecover; stateT = 0f; }
+                    if (stateT >= 1.3f + 0.15f) { SpawnShockwave(); game.Shake(0.2f); Nucleo.Audio.NucleoAudio.Current?.Play("boss_slam", transform.position, 1f); Nucleo.Audio.NucleoAudio.Current?.Play("boss_shockwave", transform.position, 0.8f); game.Fx.Play("boss-quake", new Vector3(transform.position.x - 2.5f, floorY, 0f), 1f); st = State.SlamRecover; stateT = 0f; }
                     break;
                 }
                 case State.SlamRecover:

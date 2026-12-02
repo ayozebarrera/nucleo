@@ -81,6 +81,7 @@ namespace Nucleo.World
         {
             if (resistT < 0f) { restPos.Clear(); foreach (Transform c in transform) if (c.GetComponent<BoxCollider>() == null) restPos[c] = c.localPosition; }
             resistT = Time.time; ZoneGame.Current?.Shake(0.05f);
+            Nucleo.Audio.NucleoAudio.Current?.Play("resist", transform.position, 0.8f);
         }
 
         /// <summary>Applies the shudder around each child's resting position.</summary>
@@ -97,6 +98,7 @@ namespace Nucleo.World
         protected void Shatter(Material m, int facing)
         {
             var b = WorldBounds;
+            Nucleo.Audio.NucleoAudio.Current?.Play("wall_break", b.center);
             ZoneGame.Current?.Fx.Play("wall-break", new Vector3(b.center.x, b.min.y, 0f), 1f, facing < 0);
             for (int i = 0; i < 12; i++)
             {
@@ -155,7 +157,7 @@ namespace Nucleo.World
         void Update()
         {
             if (dissolveAt < 0f || Time.time < dissolveAt) return;
-            if (!fxDone) { fxDone = true; var b = WorldBounds; ZoneGame.Current?.Fx.Play("crust-dissolve", new Vector3(b.center.x, b.min.y, 0f), Mathf.Max(1f, Mathf.Round(Cells.width / 4f))); }
+            if (!fxDone) { fxDone = true; var b = WorldBounds; Nucleo.Audio.NucleoAudio.Current?.Play("crust_dissolve", b.center, 0.8f); ZoneGame.Current?.Fx.Play("crust-dissolve", new Vector3(b.center.x, b.min.y, 0f), Mathf.Max(1f, Mathf.Round(Cells.width / 4f))); }
             float k = Mathf.Clamp01((Time.time - dissolveAt) / 0.5f);
             foreach (Transform c in transform) c.localScale = Vector3.one * (1f - k * k);
             if (k >= 1f) { state.SetFlag(Id); gameObject.SetActive(false); }

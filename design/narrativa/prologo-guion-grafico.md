@@ -1,4 +1,4 @@
-# Prólogo: guion gráfico (PROPUESTA para revisar antes de construir)
+# Prólogo: guion gráfico (decidido el 2026-12-02)
 
 > 2026-12-02. Fuente: `design/concepto.md` § Historia. Objetivo: que el inicio sea **elegante y bonito**, no mecánico.
 > Nada de esto está construido; se revisa aquí primero.
@@ -50,7 +50,12 @@
 - Música: el tema de 3–4 notas y sus variantes (sintetizado por código).
 - Título: nombre provisional "Núcleo" hasta que se decida el definitivo.
 
-## Lo que decide el desarrollador
+## Decisiones del desarrollador (2026-12-02)
+
+1. Tono callado y contemplativo. 2. Las tres noches se juegan. 3. Pueblo: huida en línea recta, sin luces de guardias.
+4. El amigo le lleva **piedras que brillan** (no un cuenco).
+
+## Preguntas que se hicieron
 
 1. ¿Este tono (callado y contemplativo) o uno más cálido con más diálogo del amigo?
 2. ¿Las tres noches (6–8) se juegan o se resumen en un montaje de 20 s?
