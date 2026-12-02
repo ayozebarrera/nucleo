@@ -43,6 +43,9 @@ namespace Nucleo.Rendering
         public float PlaneDistance { get; private set; }
 
         Camera colorCam, normalCam, screenCam;
+
+        /// <summary>The low-res colour camera (for projecting world points to the screen).</summary>
+        public Camera ColorCamera => colorCam;
         RenderTexture colorRT, normalRT;
         Transform quad;
         int lastW, lastH;

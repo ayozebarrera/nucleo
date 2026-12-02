@@ -83,7 +83,7 @@ namespace Nucleo.World
         public bool OnPunched(Vector3 from, int facing)
         {
             if (Defeated) return false;
-            if (exposed) { game.Say("No le haces nada: purifica el nodo expuesto (K).", 1.6f); return true; }
+            if (exposed) { flash = 0.05f; return true; } // the blow glances off: no words
             Health = Mathf.Max(0f, Health - PunchDamage);
             flash = 0.12f;
             if (phase < Thresholds.Length && Health <= Thresholds[phase])
@@ -92,7 +92,6 @@ namespace Nucleo.World
                 exposed = true;
                 st = State.Stunned; stateT = 0f;
                 ClearAttacks();
-                game.Say("¡Aturdido! Un nodo queda expuesto: purifícalo.", 2.2f);
                 game.Shake(0.15f);
             }
             return true;
@@ -104,7 +103,7 @@ namespace Nucleo.World
             if (Defeated || !exposed) return;
             var n = nodes[phase];
             if (Vector3.Distance(n.position, at) > radius + 0.5f) return;
-            if (charge < NodeCharge) { game.Say("El nodo resiste. Concéntrate más.", 1.6f); return; }
+            if (charge < NodeCharge) { flash = 0.1f; game.Shake(0.05f); return; }
             foreach (Transform c in n) c.gameObject.AddComponent<Chunk>().velocity = new Vector3(Random.Range(-4f, 4f), Random.Range(3f, 7f), 0f);
             n.DetachChildren();
             Destroy(n.gameObject);

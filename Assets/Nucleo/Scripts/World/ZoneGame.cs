@@ -300,7 +300,7 @@ namespace Nucleo.World
             if (best == null) return;
             var exit = Array.Find(room.Def.exits, x => x.door == best);
             if (exit.to == "FIN") { finished = true; Say("Fin de La Grieta. Continuará en el Bosque Hundido…", 99f); Save(); return; }
-            if (zone.Find(exit.to) == null) { Say("Ese camino aún no está."); return; }
+            if (zone.Find(exit.to) == null) return;
             StartCoroutine(Transition(exit.to, exit.toDoor));
         }
 
@@ -410,6 +410,11 @@ namespace Nucleo.World
             catch (Exception e) { Debug.LogWarning("[Zone] save failed: " + e.Message); }
         }
 
+        Vector3 promptAt; float promptT;
+
+        /// <summary>A small wordless marker over something the giant can interact with (rest, talk).</summary>
+        public void Prompt(Vector3 world) { promptAt = world; promptT = 0.15f; }
+
         /// <summary>Shows a message for a few seconds.</summary>
         public void Say(string text, float seconds = 2.5f) { if (message != text || messageT <= 0.3f) { message = text; messageT = seconds; } }
 
@@ -496,7 +501,7 @@ namespace Nucleo.World
                 GUI.color = guardian.Exposed ? NucleoPalette.Hex("f29be6") : NucleoPalette.Hex("d055c9");
                 GUI.DrawTexture(new Rect(x, y, w * guardian.Health / 100f, 16), Texture2D.whiteTexture);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(x, y - 28, w, 26), room.Def.name + (guardian.Exposed ? "  ·  nodo expuesto: ¡purifica!" : ""), small);
+                GUI.Label(new Rect(x, y - 28, w, 26), room.Def.name, small);
             }
             if (roomTitleT > 0f) { GUI.color = new Color(1, 1, 1, Mathf.Clamp01(roomTitleT)); GUI.Label(new Rect(0, 70, Screen.width, 40), room.Def.name, big); GUI.color = Color.white; }
             if (messageT > 0f && !string.IsNullOrEmpty(message))
@@ -504,6 +509,18 @@ namespace Nucleo.World
                 GUI.color = new Color(1, 1, 1, Mathf.Clamp01(messageT * 2f));
                 GUI.Label(new Rect(Screen.width * 0.15f, Screen.height * 0.72f, Screen.width * 0.7f, 120), message, big);
                 GUI.color = Color.white;
+            }
+            promptT -= Time.deltaTime;
+            if (promptT > 0f && talking == null && !giant.Resting)
+            {
+                // A small amber diamond over the thing, in screen space (follows the pixel camera).
+                Vector2 sp = WorldToScreen(promptAt);
+                float pulse = 1f + Mathf.Sin(Time.time * 4f) * 0.15f;
+                var m = GUI.matrix;
+                GUIUtility.RotateAroundPivot(45f, sp);
+                GUI.color = NucleoPalette.Hex("f5b45c");
+                GUI.DrawTexture(new Rect(sp.x - 7 * pulse, sp.y - 7 * pulse, 14 * pulse, 14 * pulse), Texture2D.whiteTexture);
+                GUI.matrix = m; GUI.color = Color.white;
             }
             if (showMap) DrawMap();
             if (talking != null)
@@ -518,6 +535,14 @@ namespace Nucleo.World
             }
             if (paused) DrawMenu();
             if (fade > 0f) { GUI.color = new Color(0, 0, 0, fade); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = Color.white; }
+        }
+
+        // World point -> GUI coordinates through the pixel rig's (snapped) colour camera.
+        Vector2 WorldToScreen(Vector3 w)
+        {
+            var cam = rig.ColorCamera;
+            Vector3 v = cam.WorldToViewportPoint(w);
+            return new Vector2(v.x * Screen.width, (1f - v.y) * Screen.height);
         }
 
         void DrawMap()

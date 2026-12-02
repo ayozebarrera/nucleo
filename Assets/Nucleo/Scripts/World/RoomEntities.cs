@@ -72,6 +72,26 @@ namespace Nucleo.World
             }
         }
 
+        float resistT = -1f;
+        readonly System.Collections.Generic.Dictionary<Transform, Vector3> restPos = new();
+
+        /// <summary>Wordless feedback that something resisted: a short shudder (and, later, a dull sound).</summary>
+        protected void Resist()
+        {
+            if (resistT < 0f) { restPos.Clear(); foreach (Transform c in transform) if (c.GetComponent<BoxCollider>() == null) restPos[c] = c.localPosition; }
+            resistT = Time.time; ZoneGame.Current?.Shake(0.05f);
+        }
+
+        /// <summary>Applies the shudder around each child's resting position.</summary>
+        protected virtual void LateUpdate()
+        {
+            if (resistT < 0f) return;
+            float k = Time.time - resistT;
+            float off = k < 0.35f ? Mathf.Sin(k * 90f) * 0.06f * (1f - k / 0.35f) : 0f;
+            foreach (var kv in restPos) if (kv.Key != null) kv.Key.localPosition = kv.Value + new Vector3(off, 0f, 0f);
+            if (k >= 0.35f) resistT = -1f;
+        }
+
         /// <summary>Flies chunks out of the cells and hides the entity.</summary>
         protected void Shatter(Material m, int facing)
         {
@@ -111,7 +131,7 @@ namespace Nucleo.World
             var b = WorldBounds;
             float d = Vector3.Distance(b.ClosestPoint(at), at);
             if (d > radius) return;
-            if (Deep && !state.Has("CARGA")) { game.Say("Esta corrupción es demasiado profunda. Aún no."); return; }
+            if (Deep && !state.Has("CARGA")) { Resist(); return; } // no words: it just shudders
             dissolveAt = Time.time - game.WaveTau * Mathf.Log(Mathf.Max(0.001f, 1f - d / radius));
         }
 
@@ -140,7 +160,7 @@ namespace Nucleo.World
         /// <inheritdoc/>
         public bool OnPunched(Vector3 from, int facing)
         {
-            if (Kind == 'F') { ZoneGame.Current?.Say("Demasiado sólida para un golpe."); return true; }
+            if (Kind == 'F') { Resist(); return true; }
             state.SetFlag(Id); Shatter(kit.cracked, facing); return true;
         }
 
@@ -184,7 +204,6 @@ namespace Nucleo.World
             if (Open || openT >= 0f) return;
             if (Vector3.Distance(WorldBounds.ClosestPoint(at), at) > Mathf.Min(radius, 2.5f)) return;
             openT = Time.time;
-            game.Say("La losa cede bajo el golpe.", 1.8f);
         }
 
         void Update()
@@ -200,7 +219,6 @@ namespace Nucleo.World
     public sealed class FriendEntity : RoomEntity
     {
         Friend friend;
-        float hintAt = -10f;
 
         /// <inheritdoc/>
         protected override void Build()
@@ -217,7 +235,7 @@ namespace Nucleo.World
         public override void OnPlayerOverlap(ZoneGame game)
         {
             if (game.TryTalk()) return;
-            if (Time.time - hintAt > 6f) { hintAt = Time.time; game.Say("Arriba (W): hablar", 1.6f); }
+            game.Prompt(WorldBounds.center + Vector3.up * 2.8f);
         }
     }
 
@@ -274,7 +292,7 @@ namespace Nucleo.World
         {
             if (state.Flag(Id) || crust == null) return;
             if (Vector3.Distance(WorldBounds.ClosestPoint(at), at) > radius) return;
-            if (charge < 0.4f) { game.Say("La raíz resiste. Concéntrate más."); return; }
+            if (charge < 0.4f) { Resist(); return; }
             state.SetFlag(Id);
             Destroy(crust, 0.6f);
             game.GiveRoomKeys(room.Def);
@@ -285,7 +303,6 @@ namespace Nucleo.World
     /// giant curl into a stone and rest (saves, heals) — design/concepto.md, Decisiones tras jugar La Grieta.</summary>
     public sealed class SaveEntity : RoomEntity
     {
-        float hintAt = -10f;
 
         /// <inheritdoc/>
         protected override void Build()
@@ -301,7 +318,7 @@ namespace Nucleo.World
         public override void OnPlayerOverlap(ZoneGame game)
         {
             if (game.TryRest(room.Def.id, new Vector2(Cells.center.x, Cells.yMin))) return;
-            if (Time.time - hintAt > 6f) { hintAt = Time.time; game.Say("Arriba (W): descansar", 1.8f); }
+            game.Prompt(WorldBounds.center + Vector3.up * 2.2f);
         }
     }
 
