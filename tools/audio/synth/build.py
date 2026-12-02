@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Build Nucleo's synthesised audio set into Assets/Audio/ (adapted from The Pilgrim's Penance build.py).
+
+Usage (from the repo root):
+    tools/audio/build.sh                      # everything (creates the venv with numpy on first run)
+    tools/audio/build.sh step drip            # only entries whose name contains one of the words
+
+Output is WAV only (16-bit PCM). Sfx and Voice: 44.1 kHz mono. Music: 22.05 kHz stereo. Ambience: 22.05 kHz mono.
+Music and Ambience are rendered at 44.1 kHz and halved with a circular low-pass so the loops stay seamless; 22.05 kHz keeps
+the whole set under ~25 MB (44.1 kHz stereo would be ~45 MB). No Ogg: libsndfile's Vorbis encoder crashed here.
+Every clip is loudness-normalised (BS.1770: momentary max for one-shots, integrated for loops), true peak <= -1 dBTP.
+All audio is synthesised by code: no samples, no generative AI.
+"""
+import os
+import sys
+import time
+import traceback
+import zlib
+from concurrent.futures import ProcessPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+try:
+    import numpy as np
+except ImportError:
+    sys.exit("numpy is required: run tools/audio/build.sh (it creates the venv)")
+
+import dsp  # noqa: E402
+import gen_sfx as S  # noqa: E402
+import gen_voice as V  # noqa: E402
+import gen_music as M  # noqa: E402
+
+REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+OUT = os.path.join(REPO, "Assets", "Audio")
+
+# Loudness targets (LUFS). One-shots: max momentary. Loops: integrated.
+T_BIG, T_ACT, T_STEP, T_SOFT, T_UI, T_VOICE, T_DRIP = -17.0, -19.0, -23.0, -26.0, -26.0, -24.0, -30.0
+T_MUSIC, T_PROLOGUE, T_AMB, T_LOOP = -20.0, -22.0, -29.0, -26.0
+
+E = []  # (folder, name, fn, target, mode, loop)
+
+
+def add(folder, name, fn, target, mode="momentary", loop=False):
+    E.append((folder, name, fn, target, mode, loop))
+
+
+for v in range(3):
+    add("Sfx", f"step_stone_{v+1}", lambda v=v: S.step_stone(v), T_STEP)
+add("Sfx", "jump", S.jump, T_ACT)
+add("Sfx", "land", S.land, T_ACT)
+add("Sfx", "land_heavy", S.land_heavy, T_BIG)
+add("Sfx", "punch_swing", S.punch_swing, T_ACT)
+add("Sfx", "punch_hit", S.punch_hit, T_ACT)
+add("Sfx", "wall_break", S.wall_break, T_BIG)
+add("Sfx", "ram", S.ram, T_ACT)
+add("Sfx", "charge_loop", S.charge_loop, T_LOOP, "integrated", True)
+add("Sfx", "purify_slam", S.purify_slam, T_BIG)
+add("Sfx", "crust_dissolve", S.crust_dissolve, T_ACT)
+add("Sfx", "resist", S.resist, T_ACT)
+for v in range(2):
+    add("Sfx", f"climb_{v+1}", lambda v=v: S.climb(v), T_SOFT)
+add("Sfx", "hurt", S.hurt, T_ACT)
+add("Sfx", "death", S.death, T_BIG)
+add("Sfx", "rest", S.rest, T_ACT)
+add("Sfx", "altar_pickup", S.altar_pickup, T_ACT)
+add("Sfx", "hatch_break", S.hatch_break, T_BIG)
+add("Sfx", "boss_slam", S.boss_slam, T_BIG)
+add("Sfx", "boss_shockwave", S.boss_shockwave, T_ACT)
+add("Sfx", "boss_rain_warning", S.boss_rain_warning, T_ACT)
+add("Sfx", "crystal_fall", S.crystal_fall, T_ACT)
+add("Sfx", "node_break", S.node_break, T_BIG)
+add("Sfx", "boss_defeat", S.boss_defeat, T_BIG)
+add("Sfx", "gate_close", S.gate_close, T_BIG)
+add("Sfx", "gate_open", S.gate_open, T_ACT)
+add("Sfx", "door_transition", S.door_transition, T_SOFT)
+for v in range(3):
+    add("Sfx", f"drip_{v+1}", lambda v=v: S.drip(v), T_DRIP)
+add("Sfx", "ui_open", S.ui_open, T_UI)
+add("Sfx", "ui_move", S.ui_move, T_UI - 2)
+add("Sfx", "ui_confirm", S.ui_confirm, T_UI)
+for v in range(6):
+    add("Voice", f"voice_friend_{v+1:02d}", lambda v=v: V.voice_friend(v), T_VOICE)
+for v in range(3):
+    add("Voice", f"voice_giant_{v+1:02d}", lambda v=v: V.voice_giant(v), T_VOICE)
+add("Ambience", "cave_drone", M.cave_drone, T_AMB, "integrated", True)
+add("Ambience", "water_flow", M.water_flow, T_AMB + 1, "integrated", True)
+add("Ambience", "corruption_hum", M.corruption_hum, T_AMB, "integrated", True)
+add("Music", "theme_grieta", M.theme_grieta, T_MUSIC, "integrated", True)
+add("Music", "boss_guardian", M.boss_guardian, T_MUSIC, "integrated", True)
+add("Music", "prologue_theme", M.prologue_theme, T_PROLOGUE, "integrated", True)
+
+
+LOOP_SR = SR_HALF = dsp.SR // 2   # Music and Ambience are stored at 22.05 kHz to keep Assets/Audio under ~25 MB
+
+
+def _shape(folder, x):
+    """Sfx, Voice and Ambience are mono; Music is stereo."""
+    if folder == "Music":
+        return x if x.ndim == 2 else np.stack([x, x], axis=1)
+    return x.mean(axis=1) if x.ndim == 2 else x
+
+
+def _half_rate(x):
+    """Halve the sample rate of a seamless loop: circular (periodic) low-pass below 10.5 kHz, then take every 2nd sample.
+    Circular so the loop seam stays sample-exact."""
+    n = len(x)
+    assert n % 2 == 0, "loop length must be an even number of samples"
+    X = np.fft.rfft(x, axis=0)
+    f = np.fft.rfftfreq(n, 1 / dsp.SR)
+    g = np.clip((10800.0 - f) / 1300.0, 0.0, 1.0)  # flat to 9.5 kHz, gone by 10.8 kHz (Nyquist 11.025 kHz)
+    y = np.fft.irfft(X * (g[:, None] if x.ndim == 2 else g), n, axis=0)
+    return y[::2]
+
+
+def _write(folder, name, x):
+    d = os.path.join(OUT, folder)
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, name + ".wav")
+    sr = SR_HALF if folder in ("Music", "Ambience") else dsp.SR
+    dsp.write_wav(path, x, bits=16, seed=zlib.crc32(name.encode()) % 100000, sr=sr)
+    return path, sr
+
+
+def render(i):
+    folder, name, fn, target, mode, loop = E[i]
+    t0 = time.time()
+    try:
+        x = _shape(folder, fn())
+        y, after, tp, note = dsp.normalise(x, target, mode)
+        if folder in ("Music", "Ambience"):
+            y = _half_rate(y)
+        path, sr = _write(folder, name, y)
+        return (name, os.path.relpath(path, REPO), len(y) / sr, after, tp, note, time.time() - t0, None)
+    except Exception:
+        return (name, None, 0, 0, 0, "", time.time() - t0, traceback.format_exc())
+
+
+def main(argv):
+    filters = [a for a in argv if not a.startswith("--")]
+    idx = [i for i, e in enumerate(E) if not filters or any(f in e[1] for f in filters)]
+    print(f"Rendering {len(idx)} clips into {os.path.relpath(OUT, REPO)}/ ...")
+    fails = 0
+
+    def report(res):
+        nonlocal fails
+        name, path, dur, lufs, tp, note, secs, err = res
+        if err:
+            fails += 1
+            print(f"  FAIL {name}\n{err}")
+        else:
+            print(f"  {path:48s} {dur:6.2f} s  {lufs:6.1f} LUFS  {tp:5.1f} dBTP  {secs:5.1f}s {note}")
+
+    # Short one-shots render in parallel; long loops (each needs ~1 GB) render one at a time in this process.
+    light = [i for i in idx if not E[i][5]]
+    heavy = [i for i in idx if E[i][5]]
+    with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as ex:
+        for res in ex.map(render, light):
+            report(res)
+    for i in heavy:
+        report(render(i))
+    total = 0
+    for root, _, files in os.walk(OUT):
+        total += sum(os.path.getsize(os.path.join(root, f)) for f in files if f.endswith(".wav"))
+    print(f"Done. Assets/Audio total: {total / 1e6:.1f} MB. Failures: {fails}")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

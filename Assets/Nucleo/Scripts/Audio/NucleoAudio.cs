@@ -1,0 +1,325 @@
+using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using UnityEngine;
+
+namespace Nucleo.Audio
+{
+    /// <summary>
+    /// Nucleo's small audio player: pooled one-shots with random variants, a crossfading music deck, two ambience layers,
+    /// named loops (charge_loop) and per-character dialogue blips. Clips come from Assets/Audio (synthesised by
+    /// tools/audio/build.sh) and are looked up by file name. Mostly 2D: one-shots get a small spatial blend only.
+    /// </summary>
+    public sealed class NucleoAudio : MonoBehaviour
+    {
+        /// <summary>Command-line flag that mutes all audio (hidden test runs).</summary>
+        public const string MuteArg = "-nucleoMute";
+
+        /// <summary>The most recently initialised instance (null when none is alive).</summary>
+        public static NucleoAudio Current { get; private set; }
+
+        static bool muted;
+
+        /// <summary>Global mute. Setting it drives <see cref="AudioListener.volume"/>; it starts true when the game was
+        /// launched with <see cref="MuteArg"/>.</summary>
+        public static bool Muted
+        {
+            get => muted;
+            set { muted = value; AudioListener.volume = value ? 0f : 1f; }
+        }
+
+        [Tooltip("Gain applied to every one-shot.")] public float sfxVolume = 1f;
+        [Tooltip("Gain applied to the music deck.")] public float musicVolume = 0.55f;
+        [Tooltip("Gain applied to both ambience layers.")] public float ambienceVolume = 0.8f;
+        [Tooltip("Gain applied to dialogue syllables.")] public float voiceVolume = 0.7f;
+        [Tooltip("Spatial blend of one-shots (0 = pure 2D).")] [Range(0f, 1f)] public float spatialBlend = 0.1f;
+        [Tooltip("Minimum seconds between two dialogue syllables.")] public float voiceMinInterval = 0.06f;
+
+        const int PoolSize = 16;
+        static readonly Regex VariantSuffix = new(@"^(.*)_(\d+)$");
+
+        readonly Dictionary<string, AudioClip> clips = new(StringComparer.Ordinal);
+        readonly Dictionary<string, List<AudioClip>> variants = new(StringComparer.Ordinal);
+        readonly Dictionary<string, int> lastVariant = new(StringComparer.Ordinal);
+        readonly Dictionary<string, FadingSource> loops = new(StringComparer.Ordinal);
+        readonly HashSet<string> warned = new(StringComparer.Ordinal);
+
+        AudioSource[] pool;
+        int poolNext;
+        Deck music, ambience, ambience2;
+        float lastVoiceTime = -10f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            // Play Mode can skip the domain reload (Unity 6.6 default), so statics are reset by hand.
+            Current = null;
+            muted = false;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void ReadCommandLine()
+        {
+            foreach (var a in Environment.GetCommandLineArgs())
+                if (string.Equals(a, MuteArg, StringComparison.OrdinalIgnoreCase)) { Muted = true; return; }
+        }
+
+        /// <summary>Creates a GameObject with a <see cref="NucleoAudio"/> under <paramref name="parent"/> (or at the
+        /// scene root) and initialises it with <paramref name="clipSet"/>.</summary>
+        public static NucleoAudio Create(AudioClip[] clipSet, Transform parent = null)
+        {
+            var go = new GameObject("NucleoAudio");
+            if (parent != null) go.transform.SetParent(parent, false);
+            var a = go.AddComponent<NucleoAudio>();
+            a.Init(clipSet);
+            return a;
+        }
+
+        /// <summary>Registers the clips by name. Names ending in _N (step_stone_1, voice_friend_03) also form a variant
+        /// group under the prefix (step_stone, voice_friend). Can be called again to replace the set.</summary>
+        public void Init(AudioClip[] clipSet)
+        {
+            EnsureSources();
+            clips.Clear();
+            variants.Clear();
+            lastVariant.Clear();
+            if (clipSet != null)
+            {
+                foreach (var c in clipSet)
+                {
+                    if (c == null) continue;
+                    clips[c.name] = c;
+                    var m = VariantSuffix.Match(c.name);
+                    if (!m.Success) continue;
+                    var key = m.Groups[1].Value;
+                    if (!variants.TryGetValue(key, out var list)) variants[key] = list = new List<AudioClip>();
+                    list.Add(c);
+                }
+            }
+            foreach (var list in variants.Values) list.Sort((x, y) => string.CompareOrdinal(x.name, y.name));
+            Current = this;
+        }
+
+        /// <summary>Plays a one-shot. <paramref name="name"/> is a clip name or a variant prefix (a random variant is
+        /// picked, never the same one twice in a row). Pitch varies by up to ±<paramref name="pitchJitter"/>.</summary>
+        public void Play(string name, Vector3 at, float volume = 1f, float pitchJitter = 0.05f)
+        {
+            var clip = Pick(name);
+            if (clip == null) return;
+            PlayClip(clip, at, volume * sfxVolume, pitchJitter, spatialBlend);
+        }
+
+        /// <summary>Crossfades the music deck to the looping clip <paramref name="name"/> over <paramref name="fade"/>
+        /// seconds. Null or empty fades the music out. Asking for the track already playing does nothing.</summary>
+        public void SetMusic(string name, float fade = 1.5f)
+        {
+            EnsureSources();
+            music.Set(string.IsNullOrEmpty(name) ? null : Find(name), 1f, fade);
+        }
+
+        /// <summary>Sets the main ambience bed (cave_drone): crossfades to <paramref name="name"/> at
+        /// <paramref name="volume"/>, or only ramps the volume when that bed already plays. Null or empty fades it out.</summary>
+        public void SetAmbience(string name, float volume, float fade = 1f)
+        {
+            EnsureSources();
+            ambience.Set(string.IsNullOrEmpty(name) ? null : Find(name), volume, fade);
+        }
+
+        /// <summary>Second ambience layer over the bed, for water_flow or corruption_hum. Same rules as
+        /// <see cref="SetAmbience"/>; use volume 0 or a null name to fade it out.</summary>
+        public void SetAmbience2(string name, float volume, float fade = 1f)
+        {
+            EnsureSources();
+            ambience2.Set(string.IsNullOrEmpty(name) ? null : Find(name), volume, fade);
+        }
+
+        /// <summary>Starts the looping clip <paramref name="name"/> (e.g. charge_loop) if it is not already running.</summary>
+        public void StartLoop(string name, float volume = 1f)
+        {
+            if (loops.TryGetValue(name, out var l) && l.Playing) { l.FadeTo(volume * sfxVolume, 0.05f); return; }
+            var clip = Find(name);
+            if (clip == null) return;
+            if (l == null)
+            {
+                l = new FadingSource(NewSource("Loop " + name, true));
+                loops[name] = l;
+            }
+            l.Start(clip, 0f);
+            l.FadeTo(volume * sfxVolume, 0.05f);
+        }
+
+        /// <summary>Stops the loop <paramref name="name"/> with a short fade.</summary>
+        public void StopLoop(string name)
+        {
+            if (loops.TryGetValue(name, out var l)) l.FadeTo(0f, 0.12f, stopAtZero: true);
+        }
+
+        /// <summary>Plays one random dialogue syllable of <paramref name="character"/> ("friend", "giant"): the clips
+        /// voice_&lt;character&gt;_NN. Call it every few typed characters; calls closer than
+        /// <see cref="voiceMinInterval"/> are ignored.</summary>
+        public void Voice(string character)
+        {
+            if (Time.unscaledTime - lastVoiceTime < voiceMinInterval) return;
+            var clip = Pick("voice_" + character);
+            if (clip == null) return;
+            lastVoiceTime = Time.unscaledTime;
+            PlayClip(clip, transform.position, voiceVolume, 0.06f, 0f);
+        }
+
+        /// <summary>True when a clip or variant group called <paramref name="name"/> was registered.</summary>
+        public bool Has(string name) => clips.ContainsKey(name) || variants.ContainsKey(name);
+
+        void Awake() => EnsureSources();
+
+        void OnDestroy()
+        {
+            if (Current == this) Current = null;
+        }
+
+        void Update()
+        {
+            float dt = Time.unscaledDeltaTime;
+            music?.Tick(dt, musicVolume);
+            ambience?.Tick(dt, ambienceVolume);
+            ambience2?.Tick(dt, ambienceVolume);
+            foreach (var l in loops.Values) l.Tick(dt, 1f);
+        }
+
+        void EnsureSources()
+        {
+            if (pool != null) return;
+            pool = new AudioSource[PoolSize];
+            for (int i = 0; i < PoolSize; i++) pool[i] = NewSource("OneShot " + i, false);
+            music = new Deck(NewSource("Music A", true), NewSource("Music B", true));
+            ambience = new Deck(NewSource("Ambience A", true), NewSource("Ambience B", true));
+            ambience2 = new Deck(NewSource("Ambience2 A", true), NewSource("Ambience2 B", true));
+        }
+
+        AudioSource NewSource(string label, bool loop)
+        {
+            var go = new GameObject(label);
+            go.transform.SetParent(transform, false);
+            var s = go.AddComponent<AudioSource>();
+            s.playOnAwake = false;
+            s.loop = loop;
+            s.spatialBlend = 0f;
+            s.dopplerLevel = 0f;
+            s.rolloffMode = AudioRolloffMode.Linear;
+            s.minDistance = 10f;
+            s.maxDistance = 80f;
+            return s;
+        }
+
+        void PlayClip(AudioClip clip, Vector3 at, float volume, float pitchJitter, float blend)
+        {
+            EnsureSources();
+            // Prefer a free source; otherwise steal the next one round-robin.
+            AudioSource s = null;
+            for (int i = 0; i < PoolSize; i++)
+            {
+                var c = pool[(poolNext + i) % PoolSize];
+                if (!c.isPlaying) { s = c; poolNext = (poolNext + i + 1) % PoolSize; break; }
+            }
+            if (s == null) { s = pool[poolNext]; poolNext = (poolNext + 1) % PoolSize; }
+            s.Stop();
+            s.transform.position = at;
+            s.spatialBlend = blend;
+            s.clip = clip;
+            s.volume = Mathf.Clamp01(volume);
+            s.pitch = 1f + UnityEngine.Random.Range(-pitchJitter, pitchJitter);
+            s.Play();
+        }
+
+        AudioClip Pick(string name)
+        {
+            if (variants.TryGetValue(name, out var list) && list.Count > 0)
+            {
+                int i = UnityEngine.Random.Range(0, list.Count);
+                if (list.Count > 1 && lastVariant.TryGetValue(name, out var last) && i == last)
+                    i = (i + 1 + UnityEngine.Random.Range(0, list.Count - 1)) % list.Count;
+                lastVariant[name] = i;
+                return list[i];
+            }
+            return Find(name);
+        }
+
+        AudioClip Find(string name)
+        {
+            if (clips.TryGetValue(name, out var c)) return c;
+            if (variants.TryGetValue(name, out var list) && list.Count > 0) return list[0];
+            if (warned.Add(name)) Debug.LogWarning($"NucleoAudio: no clip named '{name}'.");
+            return null;
+        }
+
+        /// <summary>One AudioSource with a linear volume ramp (unscaled time).</summary>
+        sealed class FadingSource
+        {
+            public readonly AudioSource Source;
+            float level, target, rate;
+            bool stopAtZero;
+
+            public FadingSource(AudioSource s) { Source = s; }
+
+            public bool Playing => Source.isPlaying && !(stopAtZero && target <= 0f);
+            public AudioClip Clip => Source.clip;
+
+            public void Start(AudioClip clip, float startLevel)
+            {
+                Source.clip = clip;
+                level = startLevel;
+                Source.volume = 0f;
+                stopAtZero = false;
+                Source.Play();
+            }
+
+            public void FadeTo(float to, float seconds, bool stopAtZero = false)
+            {
+                target = to;
+                this.stopAtZero = stopAtZero;
+                rate = seconds <= 0f ? float.MaxValue : Mathf.Max(Mathf.Abs(to - level), 0.0001f) / seconds;
+            }
+
+            public void Tick(float dt, float gain)
+            {
+                level = Mathf.MoveTowards(level, target, rate * dt);
+                Source.volume = Mathf.Clamp01(level * gain);
+                if (stopAtZero && level <= 0f && Source.isPlaying) Source.Stop();
+            }
+        }
+
+        /// <summary>Two FadingSources that crossfade when the clip changes.</summary>
+        sealed class Deck
+        {
+            readonly FadingSource a, b;
+            FadingSource active;
+
+            public Deck(AudioSource sa, AudioSource sb)
+            {
+                a = new FadingSource(sa);
+                b = new FadingSource(sb);
+                active = a;
+            }
+
+            public void Set(AudioClip clip, float volume, float fade)
+            {
+                if (clip == null || volume <= 0f)
+                {
+                    a.FadeTo(0f, fade, true);
+                    b.FadeTo(0f, fade, true);
+                    return;
+                }
+                if (active.Playing && active.Clip == clip) { active.FadeTo(volume, fade); return; }
+                active.FadeTo(0f, fade, true);
+                active = active == a ? b : a;
+                active.Start(clip, 0f);
+                active.FadeTo(volume, fade);
+            }
+
+            public void Tick(float dt, float gain)
+            {
+                a.Tick(dt, gain);
+                b.Tick(dt, gain);
+            }
+        }
+    }
+}
