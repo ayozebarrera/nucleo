@@ -82,12 +82,16 @@ namespace Nucleo.World
             seed = def.id.GetHashCode() & 0x7fff;
             BuildRock();
             BuildSupports();
-            BuildBackdrop();
-            BuildGrass();
-            BuildCeiling();
-            BuildForeground();
-            if (Slot("far.rays").density > 0f && openingW > 0f) BuildLight(def.light || (!string.IsNullOrEmpty(k.biome?.litByKey) && state.Has(k.biome.litByKey)));
-            BuildAir();
+            if (IsLab) BuildLab(); // the prologue's laboratory: an interior, not the cave's layers (PrologueSets.cs)
+            else
+            {
+                BuildBackdrop();
+                BuildGrass();
+                BuildCeiling();
+                BuildForeground();
+                if (Slot("far.rays").density > 0f && openingW > 0f) BuildLight(def.light || (!string.IsNullOrEmpty(k.biome?.litByKey) && state.Has(k.biome.litByKey)));
+                BuildAir();
+            }
             BuildEntities(state);
         }
 

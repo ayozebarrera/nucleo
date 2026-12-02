@@ -732,6 +732,326 @@
    "moss": 0,
    "noOutline": false,
    "rim": 0
+  },
+  {
+   "name": "labFloor",
+   "colors": [
+    "15151f",
+    "262633",
+    "3b3d4f",
+    "5a5d70"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "labMortar",
+   "colors": [
+    "110e17",
+    "110e17",
+    "1c1924",
+    "262633"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "labStoneA",
+   "colors": [
+    "110e17",
+    "1c1924",
+    "26232c",
+    "3f3b45"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "labStoneB",
+   "colors": [
+    "15151f",
+    "1c1924",
+    "262633",
+    "3b3d4f"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "labStoneC",
+   "colors": [
+    "110e17",
+    "1c1924",
+    "2e1a2a",
+    "3f3b45"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "labWallA",
+   "colors": [
+    "1c1924",
+    "26232c",
+    "3f3b45",
+    "5f5a5c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "labWallB",
+   "colors": [
+    "1c1924",
+    "3a2921",
+    "3f3b45",
+    "5a3d2b"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "labWallC",
+   "colors": [
+    "15151f",
+    "26232c",
+    "3b3d4f",
+    "5f5a5c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "labNight",
+   "colors": [
+    "111a33",
+    "1a2747",
+    "24365c",
+    "2e4270"
+   ],
+   "mask": "",
+   "emission": "1a2747",
+   "emissionK": 1.2,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "lab.lab_wood",
+   "colors": [
+    "1b120e",
+    "3a2921",
+    "5a3d2b",
+    "7f5738"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "lab.lab_woodDark",
+   "colors": [
+    "1b120e",
+    "2a1d17",
+    "3a2921",
+    "5a3d2b"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "lab.lab_iron",
+   "colors": [
+    "110e17",
+    "1c1924",
+    "3f3b45",
+    "5f5a5c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "lab.lab_stone",
+   "colors": [
+    "26232c",
+    "3f3b45",
+    "5f5a5c",
+    "837b75"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "lab.lab_wax",
+   "colors": [
+    "a6784b",
+    "c99e68",
+    "f2d27a",
+    "fffbe3"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "lab.lab_flame",
+   "colors": [
+    "d97a3e",
+    "f5b45c",
+    "f2d27a",
+    "fffbe3"
+   ],
+   "mask": "",
+   "emission": "f5b45c",
+   "emissionK": 1.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "lab.lab_brass",
+   "colors": [
+    "5a3d2b",
+    "7f5738",
+    "a6784b",
+    "c99e68"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "lab.lab_glass",
+   "colors": [
+    "0f2b2e",
+    "17434a",
+    "2f7f7a",
+    "5fb3a3"
+   ],
+   "mask": "",
+   "emission": "168089",
+   "emissionK": 0.3,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "lab.lab_liquid",
+   "colors": [
+    "1d4a2c",
+    "2b6b35",
+    "3e8c3a",
+    "5ea83f"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "lab.lab_paper",
+   "colors": [
+    "837b75",
+    "a99f8f",
+    "cfc5ae",
+    "cfc5ae"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "lab.lab_cloth",
+   "colors": [
+    "2e1a2a",
+    "452436",
+    "5e3040",
+    "5e3040"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
   }
  ],
  "slots": [

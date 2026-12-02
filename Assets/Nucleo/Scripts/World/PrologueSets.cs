@@ -1,0 +1,280 @@
+using System.Collections.Generic;
+using Nucleo.VisualTest;
+using UnityEngine;
+
+namespace Nucleo.World
+{
+    /// <summary>
+    /// The hand-set rooms of the prologue (El Pueblo). P1, "celda", is an interior: the laboratory where the giant
+    /// wakes. Instead of the cave's layers it gets dressed masonry (the room's rock faced with stone courses, a back wall
+    /// with a window to the night), shelves, work tables with sample jars and instruments, chains on the wall and warm
+    /// lamps. Props: Kenney Graveyard Kit and Furniture Pack (CC0, Assets/Art/Models/KenneyLab), colours from the
+    /// biome's "lab.*" materials (Assets/Nucleo/Data/Biomes/pueblo.json).
+    /// </summary>
+    public sealed partial class RoomView
+    {
+        /// <summary>True for an interior room of the prologue (no sky, no backdrop layers).</summary>
+        bool IsLab => Def.scene == "celda";
+
+        // Depths of the lab: the back wall (masonry) and the furniture standing against it, behind the play plane.
+        const float LabWallZ = 2.3f, LabShelfZ = 1.95f, LabTableZ = 1.35f;
+
+        float R01(int a, int b, int c) => Mathf.Abs(ProcMesh.Hash(a, b, c, seed));
+
+        void BuildLab()
+        {
+            FindSurfaces();
+            openingX = -100f; openingW = 0f;
+            Shader.SetGlobalVector("_NucleoOpening", Vector4.zero);
+            // the room's own rock reads as built stone: dark floor slabs on top, the front faced with courses
+            var floorMat = M("labFloor"); var mortar = M("labMortar");
+            var rockGo = transform.Find("Rock"); if (rockGo != null) rockGo.GetComponent<MeshRenderer>().sharedMaterial = floorMat;
+            var frontGo = transform.Find("RockFront"); if (frontGo != null) frontGo.GetComponent<MeshRenderer>().sharedMaterial = mortar;
+            var stones = new[] { M("labStoneA"), M("labStoneB"), M("labStoneC") };
+            Put("Masonry", Masonry((x, y) => RockAt(Mathf.FloorToInt(x), Mathf.FloorToInt(y)), -6, -2, Grid.W + 6, Grid.H + 2, -2.05f, 0.7f, 101, stones.Length), stones[0], default, false)
+                .GetComponent<MeshRenderer>().sharedMaterials = stones;
+
+            // the back wall: lighter courses (lamp-lit), a window to the night above the work table
+            var win = new Rect(18.2f, 5.9f, 2.0f, 2.7f);
+            var back = new[] { M("labWallA"), M("labWallB"), M("labWallC") };
+            bool WallAt(float x, float y) => !win.Contains(new Vector2(x, y));
+            Put("BackWall", Masonry(WallAt, -6, -2, Grid.W + 6, Grid.H + 2, LabWallZ, 0.45f, 202, back.Length), back[0], default, false)
+                .GetComponent<MeshRenderer>().sharedMaterials = back;
+            // mortar behind the courses, open where the window is
+            float mz = LabWallZ + 0.25f, L = -6f, Rr = Grid.W + 6f, B = -2f, T = Grid.H + 2f;
+            void Mortar(float x0, float y0, float x1, float y1) =>
+                Put("BackMortar", Quad(x1 - x0, y1 - y0), M("labMortar"), new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, mz), false);
+            Mortar(L, B, win.xMin, T); Mortar(win.xMax, B, Rr, T); Mortar(win.xMin, B, win.xMax, win.yMin); Mortar(win.xMin, win.yMax, win.xMax, T);
+            BuildLabWindow(win);
+
+            var map = LabMap();
+            float floor = 2f, dais = 4f;
+            // cell (x 1-10): wall rings with chains hanging from them, straw on the floor
+            WallChain(new Vector3(5.6f, floor + 3.3f, LabWallZ - 0.12f), 1.9f, 1);
+            WallChain(new Vector3(8.4f, floor + 2.6f, LabWallZ - 0.12f), 1.3f, 2);
+            Prop("lab-bowl", new Vector3(7.2f, floor, 1.5f), 0.18f, 30f, map);
+            // lab floor (x 12-20): tall shelf, the work table with jars and instruments, a lamp on the wall
+            Prop("lab-shelf", new Vector3(13.6f, floor, LabShelfZ), 3.0f, 180f, map, out var shelf);
+            ShelfLoad(shelf, new Vector3(13.6f, floor, LabShelfZ), 3.0f, 1.5f, 11);
+            var top = Prop("lab-bench", new Vector3(17.1f, floor, LabTableZ), 1.0f, 180f, map);
+            float tt = floor + 1.0f;
+            Prop("lab-jar-round", new Vector3(16.5f, tt, LabTableZ + 0.1f), 0.5f, 10f, map);
+            Prop("lab-jar-square", new Vector3(16.9f, tt, LabTableZ - 0.1f), 0.36f, 40f, map);
+            Prop("lab-flask", new Vector3(17.5f, tt, LabTableZ + 0.05f), 0.34f, 0f, map);
+            Prop("lab-candles", new Vector3(17.9f, tt, LabTableZ + 0.15f), 0.26f, 70f, map);
+            Lamp(new Vector3(12.9f, floor + 4.6f, LabWallZ - 0.25f), 0);
+            // the dais (x 21-34): a long table, a low shelf by the door, another lamp, a brazier
+            Prop("lab-table-cross", new Vector3(24.6f, dais, LabTableZ), 1.05f, 180f, map);
+            float t2 = dais + 1.05f;
+            Prop("lab-jar-round", new Vector3(23.7f, t2, LabTableZ), 0.42f, 80f, map);
+            Prop("lab-books", new Vector3(24.4f, t2, LabTableZ + 0.1f), 0.22f, 15f, map);
+            Prop("lab-bowl", new Vector3(25.2f, t2, LabTableZ - 0.05f), 0.16f, 0f, map);
+            Prop("lab-jar-square", new Vector3(25.7f, t2, LabTableZ + 0.1f), 0.5f, 5f, map);
+            Prop("lab-candle", new Vector3(26.05f, t2, LabTableZ - 0.1f), 0.28f, 0f, map);
+            Prop("lab-shelf-low", new Vector3(31.6f, dais, LabShelfZ), 1.4f, 180f, map, out var low);
+            ShelfLoad(low, new Vector3(31.6f, dais, LabShelfZ), 1.4f, 1.9f, 23);
+            Prop("lab-brazier", new Vector3(21.9f, dais, 1.2f), 0.32f, 0f, map);
+            Lamp(new Vector3(28.4f, dais + 3.6f, LabWallZ - 0.25f), 1);
+            Glow(new Vector3(21.9f, dais + 0.6f, 1.0f), 3.2f, 0.1f);
+            Glow(new Vector3(17.6f, tt + 0.5f, LabTableZ - 0.2f), 3f, 0.08f);
+        }
+
+        // Material per group of a lab model: the biome's "lab.<group>", else dark wood.
+        System.Func<string, Material> LabMap() => q => kit.mats.TryGetValue("lab." + q, out var m) ? m : M("lab.lab_wood");
+
+        GameObject Prop(string name, Vector3 at, float height, float yaw, System.Func<string, Material> map) =>
+            PutModelMapped(name, at, height, yaw, map);
+
+        GameObject Prop(string name, Vector3 at, float height, float yaw, System.Func<string, Material> map, out GameObject go)
+        { go = PutModelMapped(name, at, height, yaw, map); return go; }
+
+        // Jars, books and flasks on a shelf's boards, each one different; the boards are found from the model's own
+        // horizontal faces (tops of planks facing up).
+        void ShelfLoad(GameObject shelf, Vector3 foot, float height, float width, int salt)
+        {
+            if (shelf == null) return;
+            var boards = new List<float>();
+            foreach (var mf in shelf.GetComponentsInChildren<MeshFilter>())
+            {
+                var mesh = mf.sharedMesh; var v = mesh.vertices; var n = mesh.normals;
+                for (int i = 0; i < v.Length; i++)
+                {
+                    if (n.Length != v.Length || n[i].y < 0.95f) continue;
+                    float y = mf.transform.TransformPoint(v[i]).y - transform.position.y;
+                    if (y < foot.y + 0.1f) continue;
+                    bool known = false; foreach (var b in boards) if (Mathf.Abs(b - y) < 0.08f) known = true;
+                    if (!known) boards.Add(y);
+                }
+            }
+            boards.Sort();
+            var map = LabMap();
+            string[] items = { "lab-jar-round", "lab-books", "lab-jar-square", "lab-flask", "lab-books", "lab-jar-round", "lab-candle", "lab-bowl" };
+            float[] sizes = { 0.36f, 0.22f, 0.3f, 0.26f, 0.2f, 0.28f, 0.22f, 0.12f };
+            for (int b = 0; b < boards.Count; b++)
+            {
+                float gap = b + 1 < boards.Count ? boards[b + 1] - boards[b] : 0.6f;
+                if (gap < 0.25f) continue;
+                int count = 2 + (int)(R01(b, salt, 1) * 2.5f);
+                for (int k = 0; k < count; k++)
+                {
+                    int pick = (int)(R01(b, k, salt) * items.Length) % items.Length;
+                    float h = Mathf.Min(sizes[pick] * (0.8f + 0.45f * R01(k, b, salt + 1)), gap * 0.8f);
+                    float x = foot.x - width * 0.38f + width * 0.76f * (k + 0.2f + 0.6f * R01(k, b, salt + 2)) / count;
+                    Prop(items[pick], new Vector3(x, boards[b], foot.z - 0.05f), h, R01(k, b, salt + 3) * 90f - 45f, map);
+                }
+            }
+        }
+
+        // A wall lamp: an iron bracket and the candle lantern hanging from it, with warm light on the wall around it.
+        void Lamp(Vector3 at, int k)
+        {
+            var iron = M("lab.lab_iron");
+            var arm = Put("LampArm", PrologueArt.Bar(0.5f, 0.03f, 40 + k, flat: true), iron, at + new Vector3(0f, 0.05f, 0.2f), false);
+            arm.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            PutModelMapped("lab-lantern", at + new Vector3(0f, -0.52f, -0.28f), 0.5f, 20f + k * 35f, LabMap());
+            Glow(at + new Vector3(0f, -0.3f, 0.15f), 4f, 0.07f);
+        }
+
+        // Warm lamplight: a soft additive blob on whatever is behind it.
+        void Glow(Vector3 at, float size, float intensity)
+        {
+            var m = new Material(kit.fog);
+            m.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("f5b45c").linear); m.SetFloat("_Intensity", intensity); m.SetFloat("_Mote", 2f);
+            Put("LampGlow", Quad(size, size), m, at, false);
+        }
+
+        // A ring set in the wall and a chain hanging from it, its last links lying on the floor.
+        void WallChain(Vector3 ring, float len, int k)
+        {
+            var iron = M("lab.lab_iron");
+            var r = Put("WallRing", PrologueArt.Link(0.26f, 0.035f), iron, ring, false);
+            r.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            int n = Mathf.CeilToInt(len / 0.16f);
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)n;
+                var p = ring + new Vector3(Mathf.Sin(t * 2.2f + k) * 0.08f * t, -0.1f - t * len, -0.05f - 0.25f * t * t);
+                var link = Put("WallLink", PrologueArt.Link(0.2f, 0.028f), iron, p, false);
+                link.transform.localRotation = Quaternion.Euler(0f, i % 2 == 0 ? 0f : 90f, 90f + (R01(i, k, 5) - 0.5f) * 14f);
+            }
+        }
+
+        // The window: a deep stone reveal, a sill, three forged bars and the night sky with the moon beyond.
+        void BuildLabWindow(Rect w)
+        {
+            var reveal = M("labStoneB");
+            Put("Sill", Box(w.width + 0.4f, 0.16f, 0.5f), reveal, new Vector3(w.center.x, w.yMin - 0.08f, LabWallZ - 0.1f), false);
+            Put("Lintel", Box(w.width + 0.3f, 0.22f, 0.45f), reveal, new Vector3(w.center.x, w.yMax + 0.11f, LabWallZ - 0.05f), false);
+            var iron = M("lab.lab_iron");
+            for (int i = 0; i < 3; i++)
+            {
+                var bar = Put("WinBar", PrologueArt.Bar(w.height + 0.2f, 0.035f, 60 + i), iron,
+                    new Vector3(w.xMin + w.width * (i + 1) / 4f, w.yMin - 0.1f, LabWallZ + 0.05f), false);
+                bar.transform.localRotation = Quaternion.Euler(0f, 0f, (R01(i, 3, 61) - 0.5f) * 3f);
+            }
+            Put("NightSky", Quad(w.width + 1.2f, w.height + 1.2f), M("labNight"), new Vector3(w.center.x, w.center.y, LabWallZ + 1.2f), false);
+            if (kit.moon != null) Put("WinMoon", Disc(0.3f, 16), kit.moon, new Vector3(w.center.x + 0.4f, w.yMax - 0.6f, LabWallZ + 1.1f), false);
+            for (int i = 0; i < 7; i++)
+                Put("WinStar", Quad(0.06f, 0.06f), kit.drip, new Vector3(w.xMin + w.width * R01(i, 1, 63), w.yMin + 0.5f + (w.height - 0.6f) * R01(i, 2, 63), LabWallZ + 1.15f), false);
+            // cold moonlight falling through the window onto the floor
+            var shaft = new Material(kit.shaft);
+            shaft.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("9fb4e8").linear); shaft.SetFloat("_Intensity", 0.1f);
+            var s = Put("MoonShaft", ShaftQuad(w.width * 0.9f, w.center.y - 2f + 0.4f), shaft, new Vector3(w.center.x, w.center.y, LabWallZ - 0.3f), false);
+            s.transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
+        }
+
+        // A light shaft quad hanging down from its origin (uv.y 0 at the source).
+        static Mesh ShaftQuad(float w, float len)
+        {
+            var m = new Mesh { name = "Shaft" };
+            m.vertices = new[] { new Vector3(-w / 2, 0, 0), new Vector3(w / 2, 0, 0), new Vector3(-w * 0.8f, -len, 0), new Vector3(w * 0.8f, -len, 0) };
+            m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+            m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
+            m.RecalculateBounds();
+            return m;
+        }
+
+        static Mesh Box(float w, float h, float d)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            BevelBlock(v, t, new Vector3(-w / 2, -h / 2, -d / 2), new Vector3(w / 2, h / 2, d / 2), 0.03f);
+            return ProcMesh.Flat(v, t, "Box");
+        }
+
+        // A bevelled block: front face inset by the bevel, four slanted edges, back left open (it is set into a wall).
+        static void BevelBlock(List<Vector3> v, List<int> t, Vector3 min, Vector3 max, float bev)
+        {
+            float zf = min.z, zb = max.z;
+            Vector3 a = new(min.x, min.y, zf + bev), b = new(min.x, max.y, zf + bev), c = new(max.x, max.y, zf + bev), d = new(max.x, min.y, zf + bev);
+            Vector3 fa = new(min.x + bev, min.y + bev, zf), fb = new(min.x + bev, max.y - bev, zf), fc = new(max.x - bev, max.y - bev, zf), fd = new(max.x - bev, min.y + bev, zf);
+            Vector3 ba = new(min.x, min.y, zb), bb = new(min.x, max.y, zb), bc = new(max.x, max.y, zb), bd = new(max.x, min.y, zb);
+            void Q(Vector3 p, Vector3 q, Vector3 r, Vector3 s) { int i = v.Count; v.Add(p); v.Add(q); v.Add(r); v.Add(s); t.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 }); }
+            Q(fa, fb, fc, fd);                       // front
+            Q(a, b, fb, fa); Q(fd, fc, c, d);        // left, right bevels
+            Q(fb, b, c, fc); Q(a, fa, fd, d);        // top, bottom bevels
+            Q(ba, bb, b, a); Q(d, c, bc, bd);        // sides back to the wall
+            Q(b, bb, bc, c); Q(ba, a, d, bd);
+        }
+
+        /// <summary>
+        /// Stone courses over every cell where <paramref name="solid"/> holds, from (x0, y0) to (x1, y1), front face at
+        /// <paramref name="z"/>: rows of irregular height, blocks of varied width set a little in or out, each one its own
+        /// of <paramref name="variants"/> materials (submeshes), so no two neighbours repeat.
+        /// </summary>
+        Mesh Masonry(System.Func<float, float, bool> solid, int x0, int y0, int x1, int y1, float z, float course, int salt, int variants)
+        {
+            var verts = new List<Vector3>(); var subs = new List<int>[variants];
+            for (int i = 0; i < variants; i++) subs[i] = new List<int>();
+            var tmpV = new List<Vector3>(); var tmpT = new List<int>();
+            float y = y0; int row = 0;
+            while (y < y1)
+            {
+                float h = course * (0.75f + 0.5f * R01(row, salt, 1));
+                float x = x0 - R01(row, salt, 2) * 0.6f; int col = 0;
+                while (x < x1)
+                {
+                    float w = course * (1.3f + 1.4f * R01(col, row, salt));
+                    float xa = x, xb = x + w;
+                    // only where the whole block is solid: sample its corners and middle
+                    float cy = y + h * 0.5f;
+                    bool ok = solid(xa + 0.05f, cy) && solid(xb - 0.05f, cy) && solid((xa + xb) * 0.5f, y + 0.05f) && solid((xa + xb) * 0.5f, y + h - 0.05f);
+                    if (!ok && w > course * 1.2f)
+                    {
+                        // try a half block before giving up (edges of openings)
+                        xb = x + w * 0.5f;
+                        ok = solid(xa + 0.05f, cy) && solid(xb - 0.05f, cy) && solid((xa + xb) * 0.5f, y + 0.05f) && solid((xa + xb) * 0.5f, y + h - 0.05f);
+                    }
+                    if (ok)
+                    {
+                        const float gap = 0.035f;
+                        float jz = (R01(col, row, salt + 3) - 0.5f) * 0.06f;
+                        float sag = (R01(col, row, salt + 4) - 0.5f) * 0.04f;
+                        tmpV.Clear(); tmpT.Clear();
+                        BevelBlock(tmpV, tmpT, new Vector3(xa + gap, y + gap + sag, z + jz), new Vector3(xb - gap, y + h - gap + sag, z + 0.3f), 0.04f + 0.03f * R01(col, row, salt + 5));
+                        int sub = (int)(R01(col, row, salt + 6) * variants) % variants;
+                        int b = verts.Count;
+                        // tilt the face a hair so the toon light gives each block its own value
+                        var tilt = Quaternion.Euler((R01(col, row, salt + 7) - 0.5f) * 6f, (R01(col, row, salt + 8) - 0.5f) * 8f, 0f);
+                        var c = new Vector3((xa + xb) * 0.5f, y + h * 0.5f, z);
+                        foreach (var p in tmpV) verts.Add(c + tilt * (p - c));
+                        foreach (var i in tmpT) subs[sub].Add(b + i);
+                    }
+                    x = xb; col++;
+                }
+                y += h; row++;
+            }
+            // flat shading: every triangle its own vertices
+            var fv = new List<Vector3>(); var ft = new List<int>[variants];
+            for (int s = 0; s < variants; s++)
+            {
+                ft[s] = new List<int>();
+                foreach (var i in subs[s]) { ft[s].Add(fv.Count); fv.Add(verts[i]); }
+            }
+            var mesh = new Mesh { name = "Masonry_" + Def.id, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(fv); mesh.subMeshCount = variants;
+            for (int s = 0; s < variants; s++) mesh.SetTriangles(ft[s], s);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            return mesh;
+        }
+    }
+}
