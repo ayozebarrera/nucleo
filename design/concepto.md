@@ -102,7 +102,15 @@ baja con él al centro de un planeta precioso que se muere para devolverle la vi
   inscripción del santuario → te enseña a leer los glifos, llave LEER). (Se descartó "lanzar al amigo", 2026-12-02.)
 - **Jefes con barra de vida:** se les quita vida a golpes; al 66 % y al 33 % quedan aturdidos y exponen un nodo que hay que
   purificar para seguir; al final, la purificación última.
-- El aspecto actual "se ve muy feo": prioridad en objetos, fondos y color general.
+- El aspecto actual "se ve muy feo": prioridad en objetos, fondos y color general. Objetivo: `docs/referencias/idea-grieta-final.png`.
+- **Sin pistas** cuando algo bloquea (como Hollow Knight): el jugador deduce.
+- **Descanso en altares:** el gigante se encaja en un altar, se colapsa y se ilumina, conectando con la energía del planeta.
+  Es el único sitio donde se cambian las mejoras equipables.
+- **Mejoras equipables** (como los amuletos de Hollow Knight o los rosarios de Blasphemous): dan al jugador la opción de
+  elegir cómo jugar. Propuesta en `design/sistemas/vetas.md`.
+- **Jefes y minijefes** cierran la sala hasta vencerlos y dan recompensa y progresión; hace falta una **pantalla de
+  progreso** para consultar lo conseguido.
+- **Partículas** en los mapas: luciérnagas, niebla, gotas que caen del techo.
 
 ## Primer paso propuesto
 
