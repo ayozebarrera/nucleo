@@ -1,0 +1,528 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using Nucleo.Gameplay;
+using Nucleo.Movement;
+using Nucleo.Rendering;
+using Nucleo.VisualTest;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace Nucleo.World
+{
+    /// <summary>
+    /// Runs a zone (La Grieta first): loads rooms from the zone file, moves between them through the doors, keeps the
+    /// <see cref="GameState"/> (keys, world changes, health, save point) on disk, and draws the HUD, the map and the
+    /// pause menu. Implements the playable slice of design/progresion-y-mapa.md.
+    /// Command line: <c>-nucleoNewGame</c> ignores the save; <c>-nucleoRoom G4</c> starts in a room (left door);
+    /// <c>-nucleoKeys PURIFICAR,LIANAS</c> grants keys; <c>-nucleoShots</c>/<c>-nucleoOut</c> capture and quit;
+    /// <c>-nucleoScene movimiento|visual</c> opens the prototypes.
+    /// </summary>
+    public sealed class ZoneGame : MonoBehaviour
+    {
+        [SerializeField] Shader toonShader, grassShader, compositeShader, lightShader;
+        [SerializeField] TextAsset zoneFile, golemModel, motorConfig;
+        [SerializeField] TextAsset[] models;
+
+        /// <summary>The running zone (for entities that need to talk back).</summary>
+        public static ZoneGame Current { get; private set; }
+
+        const float PlaneDistance = 30f, ViewHeight = 15f, GiantHeight = 2.4f;
+        static readonly Dictionary<string, string> KeyNames = new()
+        {
+            ["PURIFICAR"] = "Purificar: mantén K (B) y suelta para golpear el suelo",
+            ["LIANAS"] = "Las lianas han vuelto: trepa con W/S (arriba/abajo)",
+            ["LEER"] = "Tu amigo ya sabe leer las inscripciones",
+            ["FUERZA"] = "Embestida: L o Mayús (RB) rompe paredes reforzadas",
+            ["MEMORIA_1"] = "Un recuerdo: una ciudad de piedra, muy abajo…",
+            ["FRAGMENTO"] = "Fragmento de núcleo",
+        };
+
+        ZoneDef zone;
+        GameState state;
+        RoomKit kit;
+        RoomView room;
+        GiantController giant;
+        StoneGiant giantVisual;
+        Friend friend;
+        Guardian guardian;
+        PixelCameraRig rig;
+        CorruptionField field;
+        GiantMotorConfig config;
+        DeviceGiantInput device;
+        Vector3 camPos, camVel;
+        float shake, shakeT, exitCooldown, fade, roomTitleT;
+        string message; float messageT;
+        bool showMap, paused, finished;
+        Material stoneMat, stoneDarkMat, coreMat;
+        string savePath;
+        readonly List<(float t, string name)> shots = new();
+        string outDir; float t0 = -1f; int frames;
+
+        static Color Hex(string h) => NucleoPalette.Hex(h);
+        static bool Arg(string a) => Array.IndexOf(Environment.GetCommandLineArgs(), a) >= 0;
+        static string ArgValue(string a, string fallback)
+        {
+            string[] v = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(v, a);
+            return i >= 0 && i + 1 < v.Length ? v[i + 1] : fallback;
+        }
+
+        /// <summary>World position of the giant's feet.</summary>
+        public Vector3 PlayerPosition => giant.transform.position;
+        /// <summary>World bounds of the giant's body.</summary>
+        public Bounds PlayerBounds => giant.BodyBounds;
+        /// <summary>Purification wave speed (s).</summary>
+        public float WaveTau => config.waveTau;
+
+        Material Toon(string shadow, string mid, string light, string high, float moss = 0f)
+        {
+            var m = new Material(toonShader);
+            m.SetColor("_ColShadow", Hex(shadow)); m.SetColor("_ColMid", Hex(mid)); m.SetColor("_ColLight", Hex(light)); m.SetColor("_ColHigh", Hex(high));
+            m.SetFloat("_MossAmount", moss);
+            m.SetColor("_MossShadow", Hex("1d4a2c")); m.SetColor("_MossMid", Hex("2b6b35")); m.SetColor("_MossLight", Hex("3e8c3a"));
+            return m;
+        }
+
+        void Awake()
+        {
+            string scene = ArgValue("-nucleoScene", "");
+            if (scene == "movimiento") { SceneManager.LoadScene("MovementPrototype"); return; }
+            if (scene == "visual") { SceneManager.LoadScene("VisualTest"); return; }
+            Current = this;
+            ParseShots();
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 1;
+            if (Arg("-nucleoShots")) Time.captureDeltaTime = 1f / 60f;
+
+            zone = JsonUtility.FromJson<ZoneDef>(zoneFile.text);
+            config = JsonUtility.FromJson<GiantMotorConfig>(motorConfig.text);
+            savePath = Path.Combine(Application.persistentDataPath, "nucleo-save.json");
+            state = !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
+            foreach (var k in ArgValue("-nucleoKeys", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Give(k.Trim());
+
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional; sun.color = Hex("fff1d6"); sun.intensity = 1.2f;
+            sun.shadows = LightShadows.Hard; sun.shadowBias = 0.03f; sun.shadowNormalBias = 0.3f;
+            sun.transform.rotation = Quaternion.Euler(58f, 28f, 0f);
+            Shader.SetGlobalVector("_NucleoFogColor", Hex("a9c47a").linear);
+            Shader.SetGlobalVector("_NucleoFogParams", new Vector4(PlaneDistance + 2f, PlaneDistance + 18f, 0.85f, 0.4f));
+            Shader.SetGlobalVector("_NucleoNearColor", Hex("0b1a12").linear);
+            Shader.SetGlobalVector("_NucleoNearParams", new Vector4(PlaneDistance - 1.8f, PlaneDistance - 5f, 0.93f, 0f));
+
+            BuildKit();
+            field = gameObject.AddComponent<CorruptionField>();
+            field.WaveTau = config.waveTau;
+            field.AxisScale = new Vector3(1f, 1f, 0.5f);
+            field.EdgeSoftness = 1.5f;
+            field.Wind = new Vector4(0.3f, 1.2f, 0.35f, 0.3f);
+
+            // The giant.
+            var body = new GameObject("Giant");
+            giantVisual = new GameObject("GiantVisual").AddComponent<StoneGiant>();
+            giantVisual.transform.SetParent(body.transform, false);
+            float scale = GiantHeight / 2.7f;
+            giantVisual.transform.localScale = Vector3.one * scale;
+            stoneMat = Toon("3f3b45", "5f5a5c", "837b75", "a99f8f", 0.3f);
+            stoneDarkMat = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.25f);
+            coreMat = Toon("d97a3e", "f5b45c", "f2d27a", "fffbe3");
+            coreMat.SetColor("_Emission", Hex("f5b45c") * 0.9f);
+            foreach (var m in new[] { stoneMat, stoneDarkMat, coreMat }) m.SetFloat("_CorruptImmune", 1);
+            giantVisual.Build(golemModel, stoneMat, stoneDarkMat, coreMat);
+            device = new DeviceGiantInput();
+            giant = body.AddComponent<GiantController>();
+            IGiantInputSource src = device;
+            if (Arg("-nucleoPilot"))
+            {
+                // Unattended run of the first rooms (evidence): take the altar, purify the crust, cross to G2 and G3.
+                src = new PilotGiantInput(new List<PilotGiantInput.Step>
+                {
+                    new(PilotGiantInput.Kind.Wait, 0.6f), new(PilotGiantInput.Kind.WalkTo, 15f), new(PilotGiantInput.Kind.Wait, 1.5f),
+                    new(PilotGiantInput.Kind.JumpAt, 22.5f), new(PilotGiantInput.Kind.WalkTo, 34.5f), new(PilotGiantInput.Kind.Charge, 0.7f),
+                    new(PilotGiantInput.Kind.Wait, 1.6f), new(PilotGiantInput.Kind.WalkTo, 46f), new(PilotGiantInput.Kind.Wait, 0.8f),
+                    new(PilotGiantInput.Kind.JumpAt, 24f), new(PilotGiantInput.Kind.WalkTo, 46f), new(PilotGiantInput.Kind.Wait, 3f),
+                }, () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel));
+            }
+            giant.Init(config, src, giantVisual, scale, 1);
+            giant.Clock = () => t0 < 0f ? -1f : Time.time - t0;
+            giant.Motor.Abilities = state.Abilities;
+            giant.KillY = -50f; // rooms handle falling out through their doors
+            giant.VineQuery = b => room != null && room.TouchesVine(b);
+            giant.Landed += (speed, heavy) => { if (heavy) Shake(0.12f + 0.01f * speed); };
+            giant.PunchConnected += _ => Shake(0.1f);
+            giant.RamStarted += () => Shake(0.05f);
+            giant.RamBroke += () => Shake(0.2f);
+            giant.Purified += OnPurified;
+            giant.Hurt += amount => { Shake(0.15f); if (state.Damage(amount)) StartCoroutine(Die()); };
+
+            friend = new GameObject("Friend").AddComponent<Friend>();
+            friend.Build(Toon("1b2a24", "3a2921", "5a3d2b", "7f5738"), Toon("5a3d2b", "a6784b", "c99e68", "c99e68"), Toon("5a3d2b", "d97a3e", "f5b45c", "f5b45c"));
+
+            rig = new GameObject("PixelCameraRig").AddComponent<PixelCameraRig>();
+            rig.Init(compositeShader, Hex("a9c47a"), ViewHeight, 360, PlaneDistance);
+            rig.Rotation = Quaternion.Euler(4f, 0f, 0f);
+            rig.Composite.SetFloat("_Vignette", 0.35f);
+
+            string startRoom = ArgValue("-nucleoRoom", "");
+            if (startRoom != "") LoadRoom(startRoom, null, null);
+            else LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
+        }
+
+        void OnDestroy() { device?.Dispose(); if (Current == this) Current = null; }
+
+        void BuildKit()
+        {
+            kit = new RoomKit
+            {
+                rock = Toon("0b1a12", "1b2a24", "2f4438", "4f6b52", 0.32f),
+                rockBack = Toon("0b1a12", "1b2a24", "1b2a24", "2f4438", 0.3f),
+                rockDark = Toon("0b1a12", "0b1a12", "1b2a24", "2f4438", 0.35f),
+                moss = Toon("1b2a24", "2b6b35", "3e8c3a", "5ea83f"),
+                plants = Toon("1d4a2c", "2b6b35", "3e8c3a", "8ac74b"),
+                cap = Toon("2f4438", "4f6b52", "7d9a6e", "a9c47a"),
+                stem = Toon("4f6b52", "7d9a6e", "a9c47a", "d4e3a0"),
+                crust = Toon("2e1636", "6b2d78", "d055c9", "f29be6"),
+                deep = Toon("1a0d1f", "2e1636", "4a2156", "6b2d78"),
+                reinforced = Toon("26232c", "5f5a5c", "a99f8f", "cfc5ae"),
+                cracked = Toon("3a2921", "5a3d2b", "7f5738", "a6784b"),
+                water = Toon("1a0d1f", "2e1636", "4a2156", "6b2d78"),
+                glyph = Toon("26232c", "3f3b45", "837b75", "f2d27a"),
+                altar = Toon("d97a3e", "f5b45c", "f2d27a", "fffbe3"),
+                save = Toon("168089", "22a6a6", "4fd0c4", "e8fff8"),
+                thorn = Toon("2e1636", "9c3c9e", "d055c9", "f29be6"),
+                dark = Toon("0b1a12", "0b1a12", "0b1a12", "0b1a12"),
+            };
+            kit.plants.SetFloat("_Sway", 0.6f);
+            kit.crust.SetColor("_Emission", Hex("6b2d78") * 0.5f);
+            kit.thorn.SetColor("_Emission", Hex("6b2d78") * 0.4f);
+            kit.altar.SetColor("_Emission", Hex("f5b45c") * 0.8f);
+            kit.save.SetColor("_Emission", Hex("22a6a6") * 0.5f);
+            foreach (var m in new[] { kit.crust, kit.deep, kit.thorn, kit.altar, kit.save }) m.SetFloat("_CorruptImmune", 1);
+            kit.grass = new Material(grassShader);
+            kit.grass.SetColor("_ColDeep", Hex("1b2a24")); kit.grass.SetColor("_ColDark", Hex("1d4a2c"));
+            kit.grass.SetColor("_ColMid", Hex("2b6b35")); kit.grass.SetColor("_ColLight", Hex("3e8c3a")); kit.grass.SetColor("_ColTip", Hex("5ea83f"));
+            kit.shaft = new Material(lightShader);
+            kit.shaft.SetColor("_Color", Hex("d4e3a0").linear); kit.shaft.SetFloat("_Intensity", 0.1f);
+            kit.mote = new Material(lightShader);
+            kit.mote.SetColor("_Color", Hex("d4e3a0").linear); kit.mote.SetFloat("_Intensity", 0.9f);
+            kit.mote.SetFloat("_Mote", 1f); kit.mote.SetFloat("_MoteSize", 0.07f); kit.mote.SetFloat("_Drift", 0.5f);
+            foreach (var m in models) if (m != null) kit.models[m.name.Replace(".obj", "")] = m;
+        }
+
+        // ------------------------------------------------------------------ rooms
+        /// <summary>Loads a room; arrive through <paramref name="door"/>, or stand at <paramref name="feet"/> (room space).</summary>
+        void LoadRoom(string id, string door, Vector2? feet)
+        {
+            var def = zone.Find(id) ?? zone.rooms[0];
+            if (room != null) Destroy(room.gameObject);
+            if (guardian != null) Destroy(guardian.gameObject);
+            guardian = null;
+            room = new GameObject("Room_" + def.id).AddComponent<RoomView>();
+            room.Build(def, kit, state);
+            state.Visit(def.id);
+            roomTitleT = 2.5f;
+            Debug.Log($"[Zone] room {def.id} keys={string.Join(",", state.keys)} t={Time.time - t0:F2}");
+
+            Vector2 p;
+            if (feet.HasValue) p = feet.Value;
+            else if (door != null) p = room.Grid.ArrivalPoint(door[0], giant.BodySize.x * 0.5f);
+            else
+            {
+                var start = room.Grid.Cells(c => c == 'P');
+                p = start.Count > 0 ? new Vector2(start[0].x + 1f, start[0].y) : room.Grid.ArrivalPoint(def.exits[0].door[0], 0.65f);
+            }
+            char side = door != null ? room.Grid.DoorSide(door[0]) : '?';
+            giant.transform.position = new Vector3(p.x, p.y, 0f);
+            giant.Motor.Velocity = side == 'B' ? new Vector2(0f, 6f) : Vector2.zero;
+            if (side == 'L') giant.Motor.Velocity = new Vector2(2f, 0f);
+            if (side == 'R') giant.Motor.Velocity = new Vector2(-2f, 0f);
+            Physics.SyncTransforms();
+            friend.Place(giant.transform.position + new Vector3(side == 'R' ? 1.5f : -1.5f, 0f, 0f));
+            exitCooldown = 0.4f;
+
+            // Corruption of this room: off when everything corrupted in it has been cleaned.
+            field.ResetField();
+            bool anyLeft = false;
+            foreach (var e in room.Entities)
+                if ((e.Kind == 'c' || e.Kind == 'D' || e.Kind == 'N' || e.Kind == 'X' || e.Kind == 'w') && e.gameObject.activeSelf && !state.Flag(e.Id)) anyLeft = true;
+            if (def.boss && !state.Flag(def.id + ":boss")) anyLeft = true;
+            field.Center = room.CorruptCenter;
+            field.Radius = anyLeft ? room.CorruptRadius : 0.001f;
+            field.Apply(Time.time);
+
+            if (def.boss && !state.Flag(def.id + ":boss"))
+            {
+                var spawn = room.Grid.Cells(c => c == 'B');
+                if (spawn.Count > 0)
+                {
+                    guardian = new GameObject("Guardian").AddComponent<Guardian>();
+                    guardian.transform.position = new Vector3(spawn[0].x + 0.5f, spawn[0].y, 0.3f);
+                    var gs = Toon("1a0d1f", "2e1636", "4a2156", "6b2d78", 0.1f);
+                    var gd = Toon("1a0d1f", "1a0d1f", "2e1636", "4a2156", 0.1f);
+                    var warn = Toon("9c3c9e", "d055c9", "f29be6", "ffd6f7"); warn.SetFloat("_CorruptImmune", 1); warn.SetColor("_Emission", Hex("d055c9") * 0.6f);
+                    guardian.Build(this, golemModel, gs, gd, kit.crust, warn, 1f, 1f, room.Grid.W - 1f);
+                }
+            }
+            camPos = CameraTarget(); camVel = Vector3.zero;
+            rig.Position = camPos;
+            Save();
+        }
+
+        void CheckExits()
+        {
+            if (exitCooldown > 0f || finished) return;
+            var g = room.Grid;
+            Vector3 c = giant.transform.position + Vector3.up * 1.2f;
+            char side = c.x < 0f ? 'L' : c.x > g.W ? 'R' : c.y > g.H ? 'T' : giant.transform.position.y < -0.5f ? 'B' : '?';
+            if (side == '?') return;
+            // the door on that side nearest to the giant
+            string best = null; float bestD = float.MaxValue;
+            foreach (var e in room.Def.exits)
+            {
+                if (g.DoorSide(e.door[0]) != side) continue;
+                var r = RoomGrid.Bounds(g.Cells(ch => ch == e.door[0]));
+                float d = Vector2.Distance(r.center, new Vector2(c.x, c.y));
+                if (d < bestD) { bestD = d; best = e.door; }
+            }
+            if (best == null) return;
+            var exit = Array.Find(room.Def.exits, x => x.door == best);
+            if (exit.to == "FIN") { finished = true; Say("Fin de La Grieta. Continuará en el Bosque Hundido…", 99f); Save(); return; }
+            if (zone.Find(exit.to) == null) { Say("Ese camino aún no está."); return; }
+            StartCoroutine(Transition(exit.to, exit.toDoor));
+        }
+
+        IEnumerator Transition(string to, string door)
+        {
+            exitCooldown = 1f;
+            for (float t = 0; t < 0.12f; t += Time.deltaTime) { fade = t / 0.12f; yield return null; }
+            fade = 1f;
+            LoadRoom(to, door, null);
+            for (float t = 0; t < 0.18f; t += Time.deltaTime) { fade = 1f - t / 0.18f; yield return null; }
+            fade = 0f;
+        }
+
+        // ------------------------------------------------------------------ gameplay hooks
+        /// <summary>Gives the keys of a room's altar or node (once each) with a message, and saves.</summary>
+        public void GiveRoomKeys(RoomDef def)
+        {
+            var lines = new List<string>();
+            foreach (var k in def.gives)
+                if (state.Give(k)) lines.Add(KeyNames.TryGetValue(k, out var n) ? n : k);
+            giant.Motor.Abilities = state.Abilities;
+            if (state.Has("LIANAS")) room.BuildVines(true);
+            if (lines.Count > 0) Say(string.Join("\n", lines), 5f);
+            Debug.Log("[Zone] keys " + string.Join(",", state.keys));
+            Save();
+        }
+
+        /// <summary>A save stone was touched.</summary>
+        public void SaveAt(string roomId, Vector2 feet)
+        {
+            state.saveRoom = roomId; state.saveX = feet.x + 1.2f; state.saveY = feet.y;
+            state.Heal();
+            Save();
+            Say("Guardado. Vida recuperada.");
+        }
+
+        /// <summary>Hurts the giant (with its invulnerability window).</summary>
+        public void HurtPlayer(float fromX, int amount) => giant.TakeHit(fromX, amount);
+
+        /// <summary>The boss fell: purify its body, show the altar, save.</summary>
+        public void OnBossDefeated()
+        {
+            state.SetFlag(room.Def.id + ":boss");
+            field.Strike(guardian.transform.position + Vector3.up * 2f, Time.time, 14f);
+            foreach (var e in room.Entities) if (e is AltarEntity) e.gameObject.SetActive(true);
+            Say("El guardián se derrumba. La corrupción lo abandona.", 4f);
+            Save();
+        }
+
+        void OnPurified(Vector3 at, float radius, float charge)
+        {
+            field.Strike(at, Time.time, radius);
+            Shake(0.08f + 0.18f * charge);
+            foreach (var e in room.Entities) if (e.gameObject.activeInHierarchy) e.OnPurify(this, at, radius, charge);
+            guardian?.OnPurify(at, radius, charge);
+        }
+
+        IEnumerator Die()
+        {
+            Say("…", 1.5f);
+            for (float t = 0; t < 0.6f; t += Time.deltaTime) { fade = t / 0.6f; yield return null; }
+            state.Heal();
+            LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
+            for (float t = 0; t < 0.4f; t += Time.deltaTime) { fade = 1f - t / 0.4f; yield return null; }
+            fade = 0f;
+        }
+
+        void Save()
+        {
+            try { File.WriteAllText(savePath, state.ToJson()); }
+            catch (Exception e) { Debug.LogWarning("[Zone] save failed: " + e.Message); }
+        }
+
+        /// <summary>Shows a message for a few seconds.</summary>
+        public void Say(string text, float seconds = 2.5f) { if (message != text || messageT <= 0.3f) { message = text; messageT = seconds; } }
+
+        /// <summary>Camera shake.</summary>
+        public void Shake(float amount) { shake = Mathf.Max(shake, amount); shakeT = 0f; }
+
+        // ------------------------------------------------------------------ frame
+        void Update()
+        {
+            frames++;
+            if (frames == 30) t0 = Time.time;
+            exitCooldown -= Time.deltaTime; messageT -= Time.deltaTime; roomTitleT -= Time.deltaTime;
+            var kb = Keyboard.current; var pad = Gamepad.current;
+            if ((kb != null && (kb.tabKey.wasPressedThisFrame || kb.mKey.wasPressedThisFrame)) || (pad != null && pad.selectButton.wasPressedThisFrame)) showMap = !showMap;
+            if ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame)) paused = !paused;
+            Time.timeScale = paused ? 0f : 1f;
+            if (room == null) return;
+            if (Arg("-nucleoPilot") && frames % 30 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action}");
+
+            friend.Record(giant.transform.position);
+            var pb = giant.BodyBounds;
+            foreach (var e in room.Entities)
+            {
+                if (!e.gameObject.activeInHierarchy) continue;
+                var b = e.WorldBounds; b.Expand(new Vector3(0.2f, 0.2f, 0f));
+                if (b.Intersects(pb)) e.OnPlayerOverlap(this);
+                // The friend opens the shortcut mechanism from G8's side when the giant comes close.
+                if (e is MechanismEntity m && room.Def.id == "G8" && !m.Open && !friend.Busy && Vector3.Distance(b.center, pb.center) < 7f)
+                {
+                    Say("Tu amigo se cuela por la grieta…");
+                    friend.DoTask(new Vector3(b.center.x, b.min.y, 0.7f), m.OpenByFriend);
+                }
+            }
+            CheckExits();
+            CaptureIfDue();
+        }
+
+        Vector3 CameraTarget()
+        {
+            var g = room.Grid;
+            Vector3 p = giant.transform.position;
+            float look = giant.Motor.Facing * 2.0f;
+            float halfW = ViewHeight * 16f / 9f * 0.5f, halfH = ViewHeight * 0.5f;
+            float x = g.W <= halfW * 2f ? g.W * 0.5f : Mathf.Clamp(p.x + look, halfW, g.W - halfW);
+            float y = g.H <= halfH * 2f ? g.H * 0.5f : Mathf.Clamp(p.y + 3.2f, halfH, g.H - halfH);
+            return new Vector3(x, y, 0f) - Quaternion.Euler(4f, 0f, 0f) * Vector3.forward * PlaneDistance;
+        }
+
+        void LateUpdate()
+        {
+            if (rig == null || room == null) return;
+            camPos = Vector3.SmoothDamp(camPos, CameraTarget(), ref camVel, 0.22f);
+            shakeT += Time.deltaTime;
+            float a = shake * Mathf.Exp(-shakeT * 9f);
+            rig.Position = camPos + rig.Rotation * new Vector3(Mathf.Sin(shakeT * 71f), Mathf.Sin(shakeT * 53f + 1f), 0f) * a;
+            field.Apply(Time.time);
+        }
+
+        // ------------------------------------------------------------------ HUD, map, menu
+        GUIStyle big, small;
+
+        void OnGUI()
+        {
+            if (room == null) return;
+            big ??= new GUIStyle(GUI.skin.label) { fontSize = 26, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            small ??= new GUIStyle(GUI.skin.label) { fontSize = 18 };
+            // Hearts.
+            for (int i = 0; i < state.maxHealth; i++)
+            {
+                var r = new Rect(24 + i * 34, 22, 26, 26);
+                GUI.color = new Color(0, 0, 0, 0.5f); GUI.DrawTexture(new Rect(r.x + 2, r.y + 2, r.width, r.height), Texture2D.whiteTexture);
+                GUI.color = i < state.health ? NucleoPalette.Hex("f5b45c") : NucleoPalette.Hex("3a2921");
+                GUI.DrawTexture(r, Texture2D.whiteTexture);
+            }
+            GUI.color = Color.white;
+            if (state.fragments > 0) GUI.Label(new Rect(24, 54, 400, 26), $"Fragmentos de núcleo: {state.fragments}", small);
+            if (roomTitleT > 0f) { GUI.color = new Color(1, 1, 1, Mathf.Clamp01(roomTitleT)); GUI.Label(new Rect(0, 70, Screen.width, 40), room.Def.name, big); GUI.color = Color.white; }
+            if (messageT > 0f && !string.IsNullOrEmpty(message))
+            {
+                GUI.color = new Color(1, 1, 1, Mathf.Clamp01(messageT * 2f));
+                GUI.Label(new Rect(Screen.width * 0.15f, Screen.height * 0.72f, Screen.width * 0.7f, 120), message, big);
+                GUI.color = Color.white;
+            }
+            if (showMap) DrawMap();
+            if (paused) DrawMenu();
+            if (fade > 0f) { GUI.color = new Color(0, 0, 0, fade); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = Color.white; }
+        }
+
+        void DrawMap()
+        {
+            GUI.color = new Color(0, 0, 0, 0.75f);
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            const float sx = 190f, sy = 120f, s = 2.6f;
+            float ox = Screen.width * 0.5f - 3f * sx, oy = Screen.height * 0.5f - 4f * sy;
+            foreach (var r in zone.rooms)
+            {
+                if (!state.visited.Contains(r.id)) continue;
+                var g = r.grid;
+                var rect = new Rect(ox + r.mapX * sx, oy + r.mapY * sy, g[0].Length * s, g.Length * s);
+                GUI.color = r.id == room.Def.id ? NucleoPalette.Hex("f5b45c") : NucleoPalette.Hex("4f6b52");
+                GUI.DrawTexture(rect, Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(rect.x + 4, rect.y + 2, 260, 24), r.name, small);
+            }
+            GUI.Label(new Rect(0, Screen.height - 60, Screen.width, 40), $"{zone.name}  ·  M / Tab para cerrar", big);
+        }
+
+        void DrawMenu()
+        {
+            GUI.color = new Color(0, 0, 0, 0.7f);
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            float w = 420, x = (Screen.width - w) / 2, y = Screen.height * 0.35f;
+            GUI.Label(new Rect(0, y - 70, Screen.width, 50), "Pausa", big);
+            if (GUI.Button(new Rect(x, y, w, 48), "Continuar")) paused = false;
+            if (GUI.Button(new Rect(x, y + 60, w, 48), "Volver al último guardado")) { paused = false; LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY)); }
+            if (GUI.Button(new Rect(x, y + 120, w, 48), "Nueva partida")) { paused = false; state = new GameState(); giant.Motor.Abilities = state.Abilities; LoadRoom("G1", null, null); }
+            if (GUI.Button(new Rect(x, y + 180, w, 48), "Prototipo de movimiento")) { paused = false; SceneManager.LoadScene("MovementPrototype"); }
+            if (GUI.Button(new Rect(x, y + 240, w, 48), "Salir")) Application.Quit();
+            GUI.Label(new Rect(0, y + 310, Screen.width, 80), "A/D andar · Espacio saltar · J golpe · K purificar · W/S trepar · L embestida · M mapa", small);
+        }
+
+        // ------------------------------------------------------------------ capture
+        void ParseShots()
+        {
+            string[] a = Environment.GetCommandLineArgs();
+            for (int i = 0; i < a.Length - 1; i++)
+            {
+                if (a[i] == "-nucleoShots")
+                    foreach (string s in a[i + 1].Split(','))
+                    {
+                        string[] p = s.Split(':');
+                        if (p.Length == 2) shots.Add((float.Parse(p[0], CultureInfo.InvariantCulture), p[1]));
+                    }
+                if (a[i] == "-nucleoOut") outDir = a[i + 1];
+            }
+            if (Array.IndexOf(a, "-nucleoMute") >= 0) AudioListener.volume = 0f;
+            shots.Sort((x, y) => x.t.CompareTo(y.t));
+            if (string.IsNullOrEmpty(outDir)) outDir = Path.Combine(Application.persistentDataPath, "shots");
+        }
+
+        void CaptureIfDue()
+        {
+            if (t0 < 0 || shots.Count == 0) return;
+            float t = Time.time - t0;
+            if (t < shots[0].t) return;
+            var s = shots[0]; shots.RemoveAt(0);
+            StartCoroutine(Capture(Path.Combine(outDir, s.name + ".png"), shots.Count == 0));
+        }
+
+        IEnumerator Capture(string path, bool quitAfter)
+        {
+            yield return new WaitForEndOfFrame();
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Debug.Log($"[Zone] shot {path} room={room.Def.id}");
+            Destroy(tex);
+            if (quitAfter) Application.Quit();
+        }
+    }
+}

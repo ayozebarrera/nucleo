@@ -23,6 +23,36 @@ namespace Nucleo.EditorTools
         /// <summary>The movement prototype scene (first in the build: what a double click opens).</summary>
         public const string MovementScenePath = "Assets/Scenes/MovementPrototype.unity";
 
+        /// <summary>The first zone (what a double click opens).</summary>
+        public const string GrietaScenePath = "Assets/Scenes/Grieta.unity";
+
+        /// <summary>Creates (or overwrites) the La Grieta zone scene.</summary>
+        [MenuItem("Nucleo/Rebuild Grieta scene")]
+        public static void MakeGrietaScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var go = new GameObject("ZoneGame");
+            var comp = go.AddComponent<Nucleo.World.ZoneGame>();
+            var so = new SerializedObject(comp);
+            so.FindProperty("toonShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoToon.shader");
+            so.FindProperty("grassShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoGrass.shader");
+            so.FindProperty("compositeShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoComposite.shader");
+            so.FindProperty("lightShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoLight.shader");
+            so.FindProperty("zoneFile").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/Zones/grieta.json");
+            so.FindProperty("golemModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Art/Models/Golem/Golem.obj.txt");
+            so.FindProperty("motorConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/giant-motor.json");
+            var paths = AssetDatabase.FindAssets("t:TextAsset", new[] { "Assets/Art/Models" })
+                .Select(AssetDatabase.GUIDToAssetPath).Where(p => p.EndsWith(".obj.txt") && !p.Contains("/Golem/")).OrderBy(p => p).ToArray();
+            var arr = so.FindProperty("models");
+            arr.arraySize = paths.Length;
+            for (int i = 0; i < paths.Length; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(paths[i]);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            foreach (var n in new[] { "toonShader", "grassShader", "compositeShader", "lightShader", "zoneFile", "golemModel", "motorConfig" })
+                if (so.FindProperty(n).objectReferenceValue == null) throw new Exception("[NucleoBuild] grieta scene missing " + n);
+            EditorSceneManager.SaveScene(scene, GrietaScenePath);
+            Debug.Log("[NucleoBuild] scene written " + GrietaScenePath);
+        }
+
         /// <summary>Creates (or overwrites) the movement prototype scene.</summary>
         [MenuItem("Nucleo/Rebuild MovementPrototype scene")]
         public static void MakeMovementScene()
@@ -93,12 +123,13 @@ namespace Nucleo.EditorTools
             {
                 MakeScene();
                 MakeMovementScene();
-                EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(MovementScenePath, true), new EditorBuildSettingsScene(ScenePath, true) };
+                MakeGrietaScene();
+                EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GrietaScenePath, true), new EditorBuildSettingsScene(MovementScenePath, true), new EditorBuildSettingsScene(ScenePath, true) };
                 ApplyPlayerSettings();
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);
                 var opts = new BuildPlayerOptions
                 {
-                    scenes = new[] { MovementScenePath, ScenePath },
+                    scenes = new[] { GrietaScenePath, MovementScenePath, ScenePath },
                     locationPathName = OutputPath,
                     target = BuildTarget.StandaloneOSX,
                     targetGroup = BuildTargetGroup.Standalone,

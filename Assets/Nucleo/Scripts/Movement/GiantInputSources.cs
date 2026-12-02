@@ -15,7 +15,7 @@ namespace Nucleo.Movement
     /// <summary>Keyboard and gamepad through the Input System (design/prototipos/movimiento.md, controls table).</summary>
     public sealed class DeviceGiantInput : IGiantInputSource, System.IDisposable
     {
-        readonly InputAction move, jump, punch, charge;
+        readonly InputAction move, jump, punch, charge, vertical, ram;
 
         /// <summary>Creates and enables the actions.</summary>
         public DeviceGiantInput()
@@ -31,7 +31,14 @@ namespace Nucleo.Movement
             punch.AddBinding("<Keyboard>/j"); punch.AddBinding("<Gamepad>/buttonWest");
             charge = new InputAction("Charge", InputActionType.Button);
             charge.AddBinding("<Keyboard>/k"); charge.AddBinding("<Gamepad>/buttonEast"); charge.AddBinding("<Gamepad>/rightTrigger");
-            foreach (var a in new[] { move, jump, punch, charge }) a.Enable();
+            vertical = new InputAction("Vertical", InputActionType.Value);
+            vertical.AddCompositeBinding("1DAxis").With("Negative", "<Keyboard>/s").With("Positive", "<Keyboard>/w");
+            vertical.AddCompositeBinding("1DAxis").With("Negative", "<Keyboard>/downArrow").With("Positive", "<Keyboard>/upArrow");
+            vertical.AddBinding("<Gamepad>/leftStick/y");
+            vertical.AddBinding("<Gamepad>/dpad/y");
+            ram = new InputAction("Ram", InputActionType.Button);
+            ram.AddBinding("<Keyboard>/l"); ram.AddBinding("<Keyboard>/leftShift"); ram.AddBinding("<Gamepad>/rightShoulder");
+            foreach (var a in new[] { move, jump, punch, charge, vertical, ram }) a.Enable();
         }
 
         /// <inheritdoc/>
@@ -42,10 +49,12 @@ namespace Nucleo.Movement
             jumpPressed = jump.WasPressedThisFrame(),
             punchPressed = punch.WasPressedThisFrame(),
             chargeHeld = charge.IsPressed(),
+            vertical = vertical.ReadValue<float>(),
+            ramPressed = ram.WasPressedThisFrame(),
         };
 
         /// <summary>Disables and frees the actions.</summary>
-        public void Dispose() { foreach (var a in new[] { move, jump, punch, charge }) a.Dispose(); }
+        public void Dispose() { foreach (var a in new[] { move, jump, punch, charge, vertical, ram }) a.Dispose(); }
     }
 
     /// <summary>A timed script of inputs, for the unattended demo that produces evidence captures.</summary>

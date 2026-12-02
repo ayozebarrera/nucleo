@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Grieta.unity
+    guid: 3487b7294a99743e7afb093d42efa262
+  - enabled: 1
     path: Assets/Scenes/MovementPrototype.unity
     guid: f85ca2c1b8fd5492295b22b067dc4848
   - enabled: 1

@@ -71,7 +71,7 @@ namespace Nucleo.Movement
 
         void Awake()
         {
-            if (ArgValue("-nucleoScene", "") == "visual") { SceneManager.LoadScene(1); return; }
+            if (ArgValue("-nucleoScene", "") == "visual") { SceneManager.LoadScene("VisualTest"); return; }
             ParseShots();
             // The demo runs on a fixed 1/60 s step so captures (slow PNG writes) never shift the scripted timeline.
             if (Arg("-nucleoDemo") || Arg("-nucleoDemoFall")) Time.captureDeltaTime = 1f / 60f;

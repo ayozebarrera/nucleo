@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Nucleo.Gameplay
+{
+    /// <summary>One exit of a room: door digit here leads to <c>toDoor</c> of room <c>to</c>.</summary>
+    [Serializable]
+    public sealed class ExitDef
+    {
+        /// <summary>Door digit in this room's grid.</summary>
+        public string door;
+        /// <summary>Target room id ("FIN" ends the zone).</summary>
+        public string to;
+        /// <summary>Door digit in the target room.</summary>
+        public string toDoor;
+    }
+
+    /// <summary>A room as authored by tools/design/salas_grieta.py (see its legend).</summary>
+    [Serializable]
+    public sealed class RoomDef
+    {
+        /// <summary>Room id (G1…).</summary>
+        public string id;
+        /// <summary>Display name.</summary>
+        public string name;
+        /// <summary>Rows, top first; 1 char = 1 m.</summary>
+        public string[] grid;
+        /// <summary>Exits by door digit.</summary>
+        public ExitDef[] exits;
+        /// <summary>Keys given by the room's altar or node.</summary>
+        public string[] gives;
+        /// <summary>Light shafts and spores.</summary>
+        public bool light;
+        /// <summary>Has a boss.</summary>
+        public bool boss;
+        /// <summary>Coarse map position.</summary>
+        public int mapX, mapY;
+        /// <summary>Designer note.</summary>
+        public string note;
+    }
+
+    /// <summary>A zone file (Assets/Nucleo/Data/Zones/*.json).</summary>
+    [Serializable]
+    public sealed class ZoneDef
+    {
+        /// <summary>Zone letter.</summary>
+        public string zone;
+        /// <summary>Display name.</summary>
+        public string name;
+        /// <summary>Rooms.</summary>
+        public RoomDef[] rooms;
+
+        /// <summary>Finds a room by id, or null.</summary>
+        public RoomDef Find(string id) => Array.Find(rooms, r => r.id == id);
+    }
+
+    /// <summary>Parsed grid of a room: cell queries, doors and connected groups of a cell type, in room space
+    /// (x right, y up, cell (cx, row) occupies [cx, cx+1] x [H-1-row, H-row]).</summary>
+    public sealed class RoomGrid
+    {
+        /// <summary>Width and height in cells (metres).</summary>
+        public readonly int W, H;
+        readonly string[] rows;
+
+        /// <summary>Wraps a room's rows.</summary>
+        public RoomGrid(string[] gridRows)
+        {
+            rows = gridRows ?? throw new ArgumentNullException(nameof(gridRows));
+            H = rows.Length; W = H > 0 ? rows[0].Length : 0;
+            foreach (var r in rows) if (r.Length != W) throw new ArgumentException("ragged grid");
+        }
+
+        /// <summary>Character at column <paramref name="x"/>, row-from-bottom <paramref name="y"/>; '#' outside.</summary>
+        public char At(int x, int y) => x < 0 || y < 0 || x >= W || y >= H ? '#' : rows[H - 1 - y][x];
+
+        /// <summary>Cells where <paramref name="pred"/> holds, as (x, yFromBottom).</summary>
+        public List<Vector2Int> Cells(Func<char, bool> pred)
+        {
+            var list = new List<Vector2Int>();
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                    if (pred(At(x, y))) list.Add(new Vector2Int(x, y));
+            return list;
+        }
+
+        /// <summary>4-connected groups of cells with character <paramref name="ch"/>.</summary>
+        public List<List<Vector2Int>> Groups(char ch)
+        {
+            var seen = new HashSet<Vector2Int>();
+            var groups = new List<List<Vector2Int>>();
+            foreach (var start in Cells(c => c == ch))
+            {
+                if (seen.Contains(start)) continue;
+                var g = new List<Vector2Int>();
+                var q = new Queue<Vector2Int>();
+                q.Enqueue(start); seen.Add(start);
+                while (q.Count > 0)
+                {
+                    var p = q.Dequeue(); g.Add(p);
+                    foreach (var d in new[] { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down })
+                    {
+                        var n = p + d;
+                        if (At(n.x, n.y) == ch && !seen.Contains(n)) { seen.Add(n); q.Enqueue(n); }
+                    }
+                }
+                groups.Add(g);
+            }
+            return groups;
+        }
+
+        /// <summary>Which edge a door's cells sit on: 'L', 'R', 'T', 'B' (or '?').</summary>
+        public char DoorSide(char digit)
+        {
+            var cells = Cells(c => c == digit);
+            if (cells.Count == 0) return '?';
+            if (cells.TrueForAll(c => c.x == 0)) return 'L';
+            if (cells.TrueForAll(c => c.x == W - 1)) return 'R';
+            if (cells.TrueForAll(c => c.y == H - 1)) return 'T';
+            if (cells.TrueForAll(c => c.y == 0)) return 'B';
+            return '?';
+        }
+
+        /// <summary>Axis-aligned rectangle (room space) covering a set of cells.</summary>
+        public static Rect Bounds(List<Vector2Int> cells)
+        {
+            int x0 = int.MaxValue, y0 = int.MaxValue, x1 = int.MinValue, y1 = int.MinValue;
+            foreach (var c in cells) { x0 = Math.Min(x0, c.x); y0 = Math.Min(y0, c.y); x1 = Math.Max(x1, c.x); y1 = Math.Max(y1, c.y); }
+            return Rect.MinMaxRect(x0, y0, x1 + 1, y1 + 1);
+        }
+
+        /// <summary>Where a player arriving through <paramref name="digit"/> should stand (feet, room space) and the
+        /// side it is on. Horizontal doors: on the floor just inside; vertical doors: centred over the opening.</summary>
+        public Vector2 ArrivalPoint(char digit, float bodyHalfWidth)
+        {
+            var cells = Cells(c => c == digit);
+            var b = Bounds(cells);
+            switch (DoorSide(digit))
+            {
+                case 'L': return new Vector2(1f + bodyHalfWidth + 0.1f, b.yMin);
+                case 'R': return new Vector2(W - 1f - bodyHalfWidth - 0.1f, b.yMin);
+                case 'T': return new Vector2(b.center.x, H - 3.2f);
+                case 'B':
+                {
+                    // Arriving from below: stand on the floor beside the hole (towards the room's middle), so letting
+                    // go of "up" during the transition does not drop the player straight back out.
+                    bool right = b.center.x < W * 0.5f;
+                    int x = right ? (int)b.xMax + 1 : (int)b.xMin - 2;
+                    for (int y = 1; y < H - 2; y++)
+                        if (At(x, y) != '#' && At(x, y - 1) == '#' && At(x + 1, y) != '#')
+                            return new Vector2(right ? b.xMax + bodyHalfWidth + 0.15f : b.xMin - bodyHalfWidth - 0.15f, y);
+                    return new Vector2(b.center.x, 0.6f);
+                }
+                default: return b.center;
+            }
+        }
+    }
+
+    /// <summary>Saved progress: keys, world flags (things broken, purified, opened, taken), visited rooms, health and
+    /// the last save point. Serialised with JsonUtility.</summary>
+    [Serializable]
+    public sealed class GameState
+    {
+        /// <summary>Keys held (PURIFICAR, LIANAS…).</summary>
+        public List<string> keys = new();
+        /// <summary>World changes by id ("G1:c:37,4"…).</summary>
+        public List<string> flags = new();
+        /// <summary>Rooms visited (for the map).</summary>
+        public List<string> visited = new();
+        /// <summary>Fragments collected.</summary>
+        public int fragments;
+        /// <summary>Current and max health (hearts).</summary>
+        public int health = 5, maxHealth = 5;
+        /// <summary>Room and room-space position of the last save stone.</summary>
+        public string saveRoom = "G1";
+        /// <summary>Save position (room space, feet).</summary>
+        public float saveX = 3f, saveY = 3f;
+
+        /// <summary>True if <paramref name="key"/> is held.</summary>
+        public bool Has(string key) => keys.Contains(key);
+        /// <summary>Adds a key; returns false if it was already held.</summary>
+        public bool Give(string key)
+        {
+            if (key == "FRAGMENTO") { fragments++; return true; }
+            if (keys.Contains(key)) return false;
+            keys.Add(key); return true;
+        }
+        /// <summary>True if a world flag is set.</summary>
+        public bool Flag(string id) => flags.Contains(id);
+        /// <summary>Sets a world flag.</summary>
+        public void SetFlag(string id) { if (!flags.Contains(id)) flags.Add(id); }
+        /// <summary>Marks a room visited.</summary>
+        public void Visit(string room) { if (!visited.Contains(room)) visited.Add(room); }
+
+        /// <summary>Abilities implied by the keys held.</summary>
+        public GiantAbilities Abilities =>
+            (Has("PURIFICAR") ? GiantAbilities.Purify : 0) | (Has("LIANAS") ? GiantAbilities.Climb : 0) | (Has("FUERZA") ? GiantAbilities.Ram : 0);
+
+        /// <summary>Applies damage; returns true if this killed.</summary>
+        public bool Damage(int amount) { health = Math.Max(0, health - amount); return health == 0; }
+        /// <summary>Full health.</summary>
+        public void Heal() => health = maxHealth;
+
+        /// <summary>JSON text.</summary>
+        public string ToJson() => JsonUtility.ToJson(this, true);
+        /// <summary>Parses JSON text (a fresh state on null/empty).</summary>
+        public static GameState FromJson(string json) => string.IsNullOrEmpty(json) ? new GameState() : JsonUtility.FromJson<GameState>(json);
+    }
+}

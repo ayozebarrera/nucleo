@@ -12,6 +12,13 @@ namespace Nucleo.Movement
         bool OnPunched(Vector3 from, int facing);
     }
 
+    /// <summary>A world object the giant's ram (embestida) can break.</summary>
+    public interface IRammable
+    {
+        /// <summary>Called when the ram hits it; returns true if it broke (the ram carries on).</summary>
+        bool OnRammed(int facing);
+    }
+
     /// <summary>
     /// Runs the <see cref="GiantMotor"/> against the level (box sweeps in the x/y play plane), poses the
     /// <see cref="StoneGiant"/> procedurally from the motor state (walk cycle, jump, punch, charge, slam, landing) and
@@ -34,6 +41,17 @@ namespace Nucleo.Movement
         public event Action<Vector3, float, float> Purified;
         /// <summary>Raised when the punch connects with something.</summary>
         public event Action<Vector3> PunchConnected;
+        /// <summary>Raised when a ram starts, and when it breaks something.</summary>
+        public event Action RamStarted, RamBroke;
+        /// <summary>Raised on damage with the remaining invulnerability (s).</summary>
+        public event Action<int> Hurt;
+
+        /// <summary>Asks the world whether a body box (world bounds) touches a climbable vine.</summary>
+        public Func<Bounds, bool> VineQuery;
+        /// <summary>Invulnerability after a hit (s).</summary>
+        public float Invulnerable { get; private set; }
+        /// <summary>Body bounds in world space.</summary>
+        public Bounds BodyBounds => new(Center, new Vector3(BodySize.x, BodySize.y, 1f));
 
         IGiantInputSource input;
         StoneGiant giant;
@@ -72,6 +90,8 @@ namespace Nucleo.Movement
             float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
             clock += dt;
             bool wasInHitstop = Motor.Hitstop > 0f;
+            Invulnerable -= dt;
+            Motor.TouchingVine = VineQuery != null && VineQuery(BodyBounds);
             var ev = Motor.Step(input.Read(Clock != null ? Clock() : clock), IsGrounded(), dt);
             if (!wasInHitstop || Motor.Hitstop <= 0f) MoveBody(Motor.Velocity * dt);
 
@@ -81,6 +101,7 @@ namespace Nucleo.Movement
 
             if (ev.HasFlag(GiantEvents.Landed)) Landed?.Invoke(Motor.LastLandingSpeed, ev.HasFlag(GiantEvents.HeavyLanded));
             if (ev.HasFlag(GiantEvents.PunchHitFrame)) DoPunch();
+            if (ev.HasFlag(GiantEvents.RamStarted)) RamStarted?.Invoke();
             if (ev.HasFlag(GiantEvents.Purify))
             {
                 lastCharge = Motor.Charge;
@@ -91,6 +112,17 @@ namespace Nucleo.Movement
 
         Vector3 Center => transform.position + new Vector3(0, BodySize.y * 0.5f, 0);
         Vector3 Half => new(BodySize.x * 0.5f - Skin, BodySize.y * 0.5f - Skin, 1.0f);
+
+        /// <summary>Damage from a source at world x: knockback away from it, brief invulnerability.</summary>
+        public bool TakeHit(float fromX, int amount)
+        {
+            if (Invulnerable > 0f) return false;
+            Invulnerable = 1.0f;
+            float dir = Mathf.Sign(transform.position.x - fromX); if (dir == 0) dir = -Motor.Facing;
+            Motor.Knockback(new Vector2(dir * 6f, 7f));
+            Hurt?.Invoke(amount);
+            return true;
+        }
 
         bool IsGrounded() =>
             Motor.Velocity.y <= 0.01f && Physics.BoxCast(Center, Half, Vector3.down, out _, Quaternion.identity, 2f * Skin + 0.03f, solid);
@@ -105,6 +137,10 @@ namespace Nucleo.Movement
             if (Mathf.Abs(d.x) > 1e-6f)
             {
                 var dir = new Vector3(Mathf.Sign(d.x), 0, 0);
+                if (Motor.Action == GiantAction.Ram &&
+                    Physics.BoxCast(Center, Half, dir, out RaycastHit rh, Quaternion.identity, Mathf.Abs(d.x) + Skin + 0.1f, solid) &&
+                    rh.collider.GetComponentInParent<IRammable>() is IRammable r && r.OnRammed(Motor.Facing))
+                { RamBroke?.Invoke(); Physics.SyncTransforms(); }
                 if (Physics.BoxCast(Center, Half, dir, out RaycastHit hit, Quaternion.identity, Mathf.Abs(d.x) + Skin, solid))
                 { d.x = Mathf.Sign(d.x) * Mathf.Max(0f, hit.distance - Skin); blockedX = true; }
                 pos.x += d.x;
@@ -212,6 +248,19 @@ namespace Nucleo.Movement
                     p.crouch = Mathf.Lerp(-0.3f * k, 0f, rec);
                     break;
                 }
+                case GiantAction.Climbing:
+                {
+                    float ph = clock * 6f * Mathf.Clamp01(Motor.Velocity.magnitude / 2f);
+                    p.lean = 2f; p.crouch = 0f;
+                    p.frontHand = new Vector2(0.55f, 1.2f + Mathf.Sin(ph) * 0.35f);
+                    p.backHand = new Vector2(0.45f, 1.2f - Mathf.Sin(ph) * 0.35f);
+                    p.legSwing = Mathf.Sin(ph) * 14f;
+                    break;
+                }
+                case GiantAction.Ram:
+                    p.lean = -32f; p.crouch = -0.12f; p.legSwing = Mathf.Sin(clock * 30f) * 20f;
+                    p.frontHand = new Vector2(1.4f, 0.2f); p.backHand = new Vector2(1.2f, 0.0f);
+                    break;
                 case GiantAction.HeavyLanding:
                 {
                     float k = 1f - Mathf.Clamp01(at / 0.16f);

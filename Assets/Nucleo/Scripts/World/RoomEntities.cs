@@ -1,0 +1,288 @@
+using Nucleo.Gameplay;
+using Nucleo.Movement;
+using Nucleo.VisualTest;
+using UnityEngine;
+
+namespace Nucleo.World
+{
+    /// <summary>Base of every gameplay object built from a grid cell group (design/progresion-y-mapa.md, legend in
+    /// tools/design/salas_grieta.py). Persistent changes are stored as flags in the <see cref="GameState"/>.</summary>
+    public abstract class RoomEntity : MonoBehaviour
+    {
+        /// <summary>Owning room.</summary>
+        protected RoomView room;
+        /// <summary>Shared materials.</summary>
+        protected RoomKit kit;
+        /// <summary>Persistent id ("G1:c:37,4").</summary>
+        public string Id { get; private set; }
+        /// <summary>Grid character.</summary>
+        public char Kind { get; private set; }
+        /// <summary>Cells covered (room space).</summary>
+        public Rect Cells { get; private set; }
+        /// <summary>The zone game state.</summary>
+        protected GameState state;
+
+        /// <summary>World-space bounds of the cells.</summary>
+        public Bounds WorldBounds
+        {
+            get
+            {
+                var c = room.transform.TransformPoint(new Vector3(Cells.center.x, Cells.center.y, 0f));
+                return new Bounds(c, new Vector3(Cells.width, Cells.height, 3f));
+            }
+        }
+
+        /// <summary>Sets up the entity.</summary>
+        public void Init(RoomView r, RoomKit k, string id, char kind, Rect cells, GameState s)
+        {
+            room = r; kit = k; Id = id; Kind = kind; Cells = cells; state = s;
+            Build();
+        }
+
+        /// <summary>Builds visuals and colliders from the current state.</summary>
+        protected abstract void Build();
+
+        /// <summary>Called every frame the player's body overlaps the entity.</summary>
+        public virtual void OnPlayerOverlap(ZoneGame game) { }
+        /// <summary>Called on every purifying slam.</summary>
+        public virtual void OnPurify(ZoneGame game, Vector3 at, float radius, float charge) { }
+
+        /// <summary>A child mesh object.</summary>
+        protected GameObject Mesh(string name, Mesh mesh, Material mat, Vector3 local, Quaternion rot = default)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = local;
+            go.transform.localRotation = rot == default ? Quaternion.identity : rot;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            return go;
+        }
+
+        /// <summary>Scatters crystal spikes over the cells (corruption look).</summary>
+        protected void Crystals(Material m, int perCell, float size)
+        {
+            int n = Mathf.Max(3, Mathf.RoundToInt(Cells.width * Cells.height * perCell));
+            int s = Id.GetHashCode();
+            for (int i = 0; i < n; i++)
+            {
+                var local = new Vector3((Mathf.Abs(ProcMesh.Hash(i, 1, 0, s)) - 0.5f) * Cells.width, (Mathf.Abs(ProcMesh.Hash(i, 2, 0, s)) - 0.5f) * Cells.height, ProcMesh.Hash(i, 3, 0, s) * 1.2f);
+                var rot = Quaternion.Euler(ProcMesh.Hash(i, 4, 0, s) * 70f, i * 37f, ProcMesh.Hash(i, 5, 0, s) * 70f);
+                Mesh("Crystal", ProcMesh.Spike(s + i, size * (0.6f + 0.8f * Mathf.Abs(ProcMesh.Hash(i, 6, 0, s))), size * 0.3f), m, local, rot);
+            }
+        }
+
+        /// <summary>Flies chunks out of the cells and hides the entity.</summary>
+        protected void Shatter(Material m, int facing)
+        {
+            var b = WorldBounds;
+            for (int i = 0; i < 12; i++)
+            {
+                var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(c.GetComponent<Collider>());
+                c.GetComponent<MeshRenderer>().sharedMaterial = m;
+                c.transform.position = new Vector3(b.center.x + ProcMesh.Hash(i, 1, 0, 9) * b.extents.x, b.min.y + (i / 12f) * b.size.y, 0.2f);
+                c.transform.localScale = Vector3.one * (0.25f + 0.25f * Mathf.Abs(ProcMesh.Hash(i, 2, 0, 9)));
+                c.AddComponent<Chunk>().velocity = new Vector3(facing * (3f + 4f * Mathf.Abs(ProcMesh.Hash(i, 3, 0, 9))), 2f + 5f * Mathf.Abs(ProcMesh.Hash(i, 4, 0, 9)), ProcMesh.Hash(i, 5, 0, 9));
+            }
+            gameObject.SetActive(false);
+        }
+    }
+
+    /// <summary>'c' crust (PURIFICAR) and 'D' deep corruption (CARGA): solid until a strong enough wave reaches it.</summary>
+    public sealed class CrustEntity : RoomEntity
+    {
+        float dissolveAt = -1f;
+        bool Deep => Kind == 'D';
+
+        /// <inheritdoc/>
+        protected override void Build()
+        {
+            if (state.Flag(Id)) { gameObject.SetActive(false); return; }
+            RoomView.SolidBox(transform, Cells);
+            Mesh("Core", ProcMesh.Rock(Id.GetHashCode(), new Vector3(Cells.width + 0.3f, Cells.height + 0.2f, 2.6f), 1, 0.2f), Deep ? kit.deep : kit.crust, Vector3.zero);
+            Crystals(kit.crust, Deep ? 1 : 2, Deep ? 1.6f : 1.1f);
+        }
+
+        /// <inheritdoc/>
+        public override void OnPurify(ZoneGame game, Vector3 at, float radius, float charge)
+        {
+            if (dissolveAt > 0f) return;
+            var b = WorldBounds;
+            float d = Vector3.Distance(b.ClosestPoint(at), at);
+            if (d > radius) return;
+            if (Deep && !state.Has("CARGA")) { game.Say("Esta corrupción es demasiado profunda. Aún no."); return; }
+            dissolveAt = Time.time - game.WaveTau * Mathf.Log(Mathf.Max(0.001f, 1f - d / radius));
+        }
+
+        void Update()
+        {
+            if (dissolveAt < 0f || Time.time < dissolveAt) return;
+            float k = Mathf.Clamp01((Time.time - dissolveAt) / 0.5f);
+            foreach (Transform c in transform) c.localScale = Vector3.one * (1f - k * k);
+            if (k >= 1f) { state.SetFlag(Id); gameObject.SetActive(false); }
+        }
+    }
+
+    /// <summary>'F' reinforced wall (FUERZA ram only) and 'k' cracked wall (punch or ram).</summary>
+    public sealed class BreakEntity : RoomEntity, IPunchable, IRammable
+    {
+        /// <inheritdoc/>
+        protected override void Build()
+        {
+            if (state.Flag(Id)) { gameObject.SetActive(false); return; }
+            RoomView.SolidBox(transform, Cells);
+            var m = Kind == 'F' ? kit.reinforced : kit.cracked;
+            for (float y = Cells.yMin + 0.5f; y < Cells.yMax; y += 1f)
+                Mesh("Stone", ProcMesh.Rock(Id.GetHashCode() + (int)(y * 7), new Vector3(Cells.width + 0.25f, 1.05f, 2.8f), 1, 0.12f), m, new Vector3(0, y - Cells.center.y, 0));
+        }
+
+        /// <inheritdoc/>
+        public bool OnPunched(Vector3 from, int facing)
+        {
+            if (Kind == 'F') { ZoneGame.Current?.Say("Demasiado sólida para un golpe."); return true; }
+            state.SetFlag(Id); Shatter(kit.cracked, facing); return true;
+        }
+
+        /// <inheritdoc/>
+        public bool OnRammed(int facing) { state.SetFlag(Id); Shatter(Kind == 'F' ? kit.reinforced : kit.cracked, facing); return true; }
+    }
+
+    /// <summary>'w' murky water (AGUA, another zone): solid for now.</summary>
+    public sealed class WaterEntity : RoomEntity
+    {
+        /// <inheritdoc/>
+        protected override void Build()
+        {
+            RoomView.SolidBox(transform, Cells);
+            Mesh("Water", ProcMesh.Rock(Id.GetHashCode(), new Vector3(Cells.width, Cells.height, 2.8f), 0, 0.02f), kit.water, Vector3.zero);
+        }
+    }
+
+    /// <summary>'M' a stone mechanism the friend opens from one side (design: atajo G8 → G2).</summary>
+    public sealed class MechanismEntity : RoomEntity
+    {
+        GameObject solid; float openT = -1f;
+
+        /// <summary>Shared flag for both sides of the shortcut.</summary>
+        public string SharedId => "mech:G2-G8";
+        /// <summary>True once opened.</summary>
+        public bool Open => state.Flag(SharedId);
+
+        /// <inheritdoc/>
+        protected override void Build()
+        {
+            if (Open) { gameObject.SetActive(false); return; }
+            solid = RoomView.SolidBox(transform, Cells);
+            Mesh("Slab", ProcMesh.Rock(Id.GetHashCode(), new Vector3(Cells.width + 0.2f, Cells.height + 0.2f, 2.8f), 0, 0.05f), kit.glyph, Vector3.zero);
+        }
+
+        /// <summary>The friend reached it: slides open.</summary>
+        public void OpenByFriend() { if (openT < 0f && !Open) openT = Time.time; }
+
+        void Update()
+        {
+            if (openT < 0f) return;
+            float k = Mathf.Clamp01((Time.time - openT) / 0.8f);
+            foreach (Transform c in transform) if (c.gameObject != solid) c.localPosition = new Vector3(0, k * Cells.height, 0);
+            if (k >= 1f) { state.SetFlag(SharedId); gameObject.SetActive(false); ZoneGame.Current?.Say("El amigo ha abierto el paso."); }
+        }
+    }
+
+    /// <summary>'K' altar: gives the room's keys once. In a boss room it appears after the boss falls.</summary>
+    public sealed class AltarEntity : RoomEntity
+    {
+        GameObject orb;
+
+        /// <inheritdoc/>
+        protected override void Build()
+        {
+            Mesh("Pedestal", ProcMesh.Rock(Id.GetHashCode(), new Vector3(1.4f, 1.0f, 1.2f), 1, 0.1f), kit.rock, new Vector3(0, -0.1f, 0.4f));
+            if (!state.Flag(Id)) orb = Mesh("Orb", ProcMesh.Rock(Id.GetHashCode() + 1, new Vector3(0.5f, 0.6f, 0.5f), 1, 0.05f), kit.altar, new Vector3(0, 0.8f, 0.4f));
+            if (room.Def.boss && !state.Flag(room.Def.id + ":boss")) gameObject.SetActive(false);
+        }
+
+        void Update() { if (orb != null) orb.transform.localPosition = new Vector3(0, 0.8f + Mathf.Sin(Time.time * 2f) * 0.08f, 0.4f); }
+
+        /// <inheritdoc/>
+        public override void OnPlayerOverlap(ZoneGame game)
+        {
+            if (state.Flag(Id)) return;
+            state.SetFlag(Id);
+            if (orb != null) Destroy(orb);
+            game.GiveRoomKeys(room.Def);
+        }
+    }
+
+    /// <summary>'N' a big corrupted root knot: purifying it gives the room's keys (LIANAS in G6).</summary>
+    public sealed class NodeEntity : RoomEntity
+    {
+        GameObject crust;
+
+        /// <inheritdoc/>
+        protected override void Build()
+        {
+            Mesh("Root", ProcMesh.Rock(Id.GetHashCode(), new Vector3(3.2f, 2.6f, 2.4f), 2, 0.3f), kit.stem, new Vector3(0, 0.8f, 0.6f));
+            if (state.Flag(Id)) return;
+            crust = new GameObject("Corruption");
+            crust.transform.SetParent(transform, false);
+            for (int i = 0; i < 9; i++)
+            {
+                var go = new GameObject("Crystal");
+                go.transform.SetParent(crust.transform, false);
+                go.transform.localPosition = new Vector3(ProcMesh.Hash(i, 1, 0, 5) * 1.4f, 0.4f + Mathf.Abs(ProcMesh.Hash(i, 2, 0, 5)) * 1.6f, ProcMesh.Hash(i, 3, 0, 5) * 0.6f - 0.6f);
+                go.transform.localRotation = Quaternion.Euler(ProcMesh.Hash(i, 4, 0, 5) * 60f, i * 40f, ProcMesh.Hash(i, 5, 0, 5) * 60f);
+                go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(i + 90, 1.3f, 0.35f);
+                go.AddComponent<MeshRenderer>().sharedMaterial = kit.crust;
+            }
+        }
+
+        /// <inheritdoc/>
+        public override void OnPurify(ZoneGame game, Vector3 at, float radius, float charge)
+        {
+            if (state.Flag(Id) || crust == null) return;
+            if (Vector3.Distance(WorldBounds.ClosestPoint(at), at) > radius) return;
+            if (charge < 0.4f) { game.Say("La raíz resiste. Concéntrate más."); return; }
+            state.SetFlag(Id);
+            Destroy(crust, 0.6f);
+            game.GiveRoomKeys(room.Def);
+        }
+    }
+
+    /// <summary>'S' save stone: saves and heals when touched.</summary>
+    public sealed class SaveEntity : RoomEntity
+    {
+        float lastSave = -10f;
+
+        /// <inheritdoc/>
+        protected override void Build()
+        {
+            Mesh("Stone", ProcMesh.Rock(Id.GetHashCode(), new Vector3(0.9f, 1.6f, 0.7f), 1, 0.08f), kit.save, new Vector3(0, 0.3f, 0.5f));
+        }
+
+        /// <inheritdoc/>
+        public override void OnPlayerOverlap(ZoneGame game)
+        {
+            if (Time.time - lastSave < 3f) return;
+            lastSave = Time.time;
+            game.SaveAt(room.Def.id, new Vector2(Cells.center.x, Cells.yMin));
+        }
+    }
+
+    /// <summary>'X' corrupted thorns: hurt on touch.</summary>
+    public sealed class ThornEntity : RoomEntity
+    {
+        /// <inheritdoc/>
+        protected override void Build() => Crystals(kit.thorn, 3, 0.7f);
+
+        /// <inheritdoc/>
+        public override void OnPlayerOverlap(ZoneGame game) => game.HurtPlayer(WorldBounds.center.x, 1);
+    }
+
+    /// <summary>'B' where the room's boss appears (the zone spawns it).</summary>
+    public sealed class BossSpawnEntity : RoomEntity
+    {
+        /// <inheritdoc/>
+        protected override void Build() { }
+    }
+}
