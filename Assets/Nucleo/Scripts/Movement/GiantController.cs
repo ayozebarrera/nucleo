@@ -149,7 +149,7 @@ namespace Nucleo.Movement
             if (ev.HasFlag(GiantEvents.Landed) && actionBefore != GiantAction.Climbing)
             {
                 var A = config.anim ?? new GiantAnimConfig();
-                landHeavy = Mathf.Clamp01(Motor.LastLandingSpeed / Mathf.Max(0.1f, config.heavyLandingSpeed));
+                landHeavy = Mathf.Clamp01(Motor.LastLandingSpeed / Mathf.Max(0.1f, A.heavyLookSpeed));
                 landHeavy *= landHeavy;
                 landSquash = Mathf.Lerp(A.landSquashSoft, A.landSquashHeavy, landHeavy);
                 landRecover = Mathf.Lerp(A.landRecoverSoft, A.landRecoverHeavy, landHeavy);
@@ -180,9 +180,9 @@ namespace Nucleo.Movement
         public bool TakeHit(float fromX, int amount)
         {
             if (Invulnerable > 0f) return false;
-            Invulnerable = 1.0f;
+            Invulnerable = config.hurtInvulnerable;
             float dir = Mathf.Sign(transform.position.x - fromX); if (dir == 0) dir = -Motor.Facing;
-            Motor.Knockback(new Vector2(dir * 6f, 7f));
+            Motor.Knockback(new Vector2(dir * config.hurtKnockbackX, config.hurtKnockbackY));
             Hurt?.Invoke(amount);
             return true;
         }
@@ -416,7 +416,16 @@ namespace Nucleo.Movement
             shown.squash = p.squash; // squash curves are already continuous; smoothing would eat the fast crouch
             giant.transform.localPosition = visualBase + new Vector3(0f, holdY / Mathf.Max(1e-4f, transform.lossyScale.y), 0f);
             giant.Apply(shown);
+            // Invulnerable after a hit: the body blinks (hard on/off, reads at the pixel scale).
+            bool visible = Invulnerable <= 0f || Mathf.Repeat(Invulnerable * A.hurtBlinkRate, 1f) < 0.5f;
+            if (visible != shownVisible)
+            {
+                shownVisible = visible;
+                renderers ??= giant.GetComponentsInChildren<Renderer>(true);
+                foreach (var r in renderers) if (r != null) r.enabled = visible;
+            }
         }
+        Renderer[] renderers; bool shownVisible = true;
 
         static StoneGiant.GiantPose Blend(StoneGiant.GiantPose a, StoneGiant.GiantPose b, float t) => new()
         {

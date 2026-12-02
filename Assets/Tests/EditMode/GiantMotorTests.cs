@@ -55,7 +55,7 @@ namespace Nucleo.Tests
         public void Walk_TurnsFacing()
         {
             var m = new GiantMotor(Config());
-            m.Step(Move(-1f), true, Dt);
+            m.Step(new GiantInput { move = -1f }, true, Dt);
             Assert.That(m.Facing, Is.EqualTo(-1));
         }
 
@@ -259,6 +259,79 @@ namespace Nucleo.Tests
             m.Knockback(new UnityEngine.Vector2(-4f, 6f));
             Assert.That(m.Action, Is.EqualTo(GiantAction.Free));
             Assert.That(m.Velocity.y, Is.EqualTo(6f));
+        }
+
+        // Combat decision (design/concepto.md, "Decisión de combate"): light, responsive punch and hit reaction.
+
+        static GiantMotor PunchToRecover(GiantMotorConfig c)
+        {
+            var m = new GiantMotor(c);
+            m.Step(new GiantInput { punchPressed = true }, true, Dt);
+            while (m.Action != GiantAction.PunchRecover) m.Step(default, true, Dt);
+            return m;
+        }
+
+        [Test]
+        public void PunchRecover_JumpPressed_CancelsIntoJumpSameStep()
+        {
+            var m = PunchToRecover(Config());
+            var ev = m.Step(new GiantInput { jumpPressed = true, jumpHeld = true }, true, Dt);
+            Assert.That(ev.HasFlag(GiantEvents.Jumped), Is.True);
+            Assert.That(m.Action, Is.EqualTo(GiantAction.Free));
+        }
+
+        [Test]
+        public void PunchRecover_PunchPressed_ChainsNextPunchAtOnce()
+        {
+            var m = PunchToRecover(Config());
+            m.Step(new GiantInput { punchPressed = true }, true, Dt);
+            Assert.That(m.Action, Is.EqualTo(GiantAction.PunchWindup));
+        }
+
+        [Test]
+        public void PunchActive_PunchPressed_IsBufferedIntoNextPunch()
+        {
+            var m = new GiantMotor(Config());
+            m.Step(new GiantInput { punchPressed = true }, true, Dt);
+            while (m.Action != GiantAction.PunchActive) m.Step(default, true, Dt);
+            m.Step(new GiantInput { punchPressed = true }, true, Dt);
+            int windups = 0;
+            for (int i = 0; i < 40; i++) { m.Step(default, true, Dt); if (m.Action == GiantAction.PunchWindup) { windups++; break; } }
+            Assert.That(windups, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void PunchWindup_MoveHeld_KeepsMovingButKeepsFacing()
+        {
+            var m = new GiantMotor(Config());
+            m.Step(new GiantInput { punchPressed = true }, true, Dt);
+            m.Step(new GiantInput { move = -1f }, true, Dt);
+            Assert.That(m.Velocity.x, Is.LessThan(0f));
+            Assert.That(m.Facing, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void HeavyLanding_JumpPressed_CancelsLock()
+        {
+            var c = Config();
+            var m = new GiantMotor(c);
+            m.Step(default, false, Dt);
+            m.Velocity = new UnityEngine.Vector2(0, -(c.heavyLandingSpeed + 1f));
+            m.Step(default, true, Dt);
+            var ev = m.Step(new GiantInput { jumpPressed = true, jumpHeld = true }, true, Dt);
+            Assert.That(ev.HasFlag(GiantEvents.Jumped), Is.True);
+        }
+
+        [Test]
+        public void Knockback_DuringHurtStun_IgnoresHorizontalInput()
+        {
+            var c = Config();
+            var m = new GiantMotor(c);
+            m.Knockback(new UnityEngine.Vector2(-c.hurtKnockbackX, c.hurtKnockbackY));
+            m.Step(new GiantInput { move = 1f }, false, Dt);
+            Assert.That(m.Velocity.x, Is.EqualTo(-c.hurtKnockbackX).Within(1e-4f));
+            for (float t = 0; t < c.hurtStun + 0.1f; t += Dt) m.Step(new GiantInput { move = 1f }, false, Dt);
+            Assert.That(m.Velocity.x, Is.GreaterThan(-c.hurtKnockbackX));
         }
 
         /// <summary>Bounce off a living mushroom: reaches bounceHeight even with the jump button released.</summary>

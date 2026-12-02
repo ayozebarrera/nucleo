@@ -9,13 +9,13 @@ namespace Nucleo.Gameplay
     public sealed class GiantMotorConfig
     {
         /// <summary>Top walking speed (m/s).</summary>
-        public float maxSpeed = 5.2f;
+        public float maxSpeed = 6.5f;
         /// <summary>Ground acceleration towards the wanted speed (m/s²).</summary>
-        public float accel = 18f;
+        public float accel = 45f;
         /// <summary>Ground deceleration when there is no input or the input points the other way (m/s²).</summary>
-        public float decel = 26f;
+        public float decel = 60f;
         /// <summary>Fraction of accel/decel available in the air.</summary>
-        public float airControl = 0.65f;
+        public float airControl = 0.9f;
         /// <summary>Apex height of a full jump (m).</summary>
         public float jumpHeight = 2.3f;
         /// <summary>Time to reach the apex of a full jump (s).</summary>
@@ -35,13 +35,23 @@ namespace Nucleo.Gameplay
         /// <summary>How early a jump press before landing is remembered (s).</summary>
         public float jumpBuffer = 0.12f;
         /// <summary>Landing speed from which the landing is heavy (m/s).</summary>
-        public float heavyLandingSpeed = 12f;
-        /// <summary>Control lock after a heavy landing (s).</summary>
-        public float heavyLandingLock = 0.16f;
-        /// <summary>Punch phases (s).</summary>
-        public float punchWindup = 0.16f, punchActive = 0.12f, punchRecover = 0.28f;
+        public float heavyLandingSpeed = 17f;
+        /// <summary>Control lock after a heavy landing (s); a jump or a punch cancels it (design/concepto.md,
+        /// "Decisión de combate": the golem looks heavy but must feel light).</summary>
+        public float heavyLandingLock = 0.06f;
+        /// <summary>Punch phases (s). The giant can move during all of them; the recovery is cancelled by a jump or by
+        /// the next punch, so punches chain.</summary>
+        public float punchWindup = 0.05f, punchActive = 0.06f, punchRecover = 0.12f;
+        /// <summary>How early a punch press during a punch is remembered for the next one (s).</summary>
+        public float punchBuffer = 0.15f;
         /// <summary>Freeze on a punch hit (s).</summary>
-        public float hitstop = 0.07f;
+        public float hitstop = 0.04f;
+        /// <summary>Invulnerability after taking a hit (s); the giant blinks meanwhile.</summary>
+        public float hurtInvulnerable = 1.2f;
+        /// <summary>Knockback away from the source on a hit (m/s): horizontal and upward.</summary>
+        public float hurtKnockbackX = 4.5f, hurtKnockbackY = 5f;
+        /// <summary>After a hit, horizontal input is ignored this long (s) so the knockback reads.</summary>
+        public float hurtStun = 0.12f;
         /// <summary>Time to a full charge (s).</summary>
         public float chargeTime = 0.6f;
         /// <summary>Purification radius at zero and at full charge (m).</summary>
@@ -95,6 +105,11 @@ namespace Nucleo.Gameplay
         public float climbTurn = 50f, climbHandSpread = 0.3f, climbHandDepth = 0.45f;
         /// <summary>Walk: torso bob depth (model units) and how far the arms trail the legs (rad).</summary>
         public float walkBob = 0.07f, armLag = 0.55f;
+        /// <summary>Landing speed (m/s) at which the landing squash looks fully heavy. Visual only: the control lock uses
+        /// <see cref="GiantMotorConfig.heavyLandingSpeed"/>, so normal jumps look heavy without locking control.</summary>
+        public float heavyLookSpeed = 12f;
+        /// <summary>Blink rate while invulnerable after a hit (blinks per second).</summary>
+        public float hurtBlinkRate = 12f;
     }
 
     /// <summary>One frame of player intent.</summary>
@@ -161,7 +176,7 @@ namespace Nucleo.Gameplay
         /// <summary>Set by the caller before each step: the body overlaps a climbable vine.</summary>
         public bool TouchingVine;
 
-        float coyote, buffer, ramCooldown;
+        float coyote, buffer, punchBuf, ramCooldown, hurtT;
         bool jumpCut, rising;
 
         /// <summary>Creates a motor with the given tuning.</summary>
@@ -200,6 +215,8 @@ namespace Nucleo.Gameplay
             else coyote -= dt;
 
             if (input.jumpPressed) buffer = c.jumpBuffer; else buffer -= dt;
+            if (input.punchPressed) punchBuf = c.punchBuffer; else punchBuf -= dt;
+            hurtT -= dt;
 
             ActionTime += dt;
             ramCooldown -= dt;
@@ -213,13 +230,15 @@ namespace Nucleo.Gameplay
             }
 
             // Horizontal.
-            bool locked = Action != GiantAction.Free && Action != GiantAction.PunchRecover;
+            // The giant keeps moving while it punches (light, responsive combat); it only turns when free or recovering.
+            bool punching = Action == GiantAction.PunchWindup || Action == GiantAction.PunchActive;
+            bool locked = Action != GiantAction.Free && Action != GiantAction.PunchRecover && !punching;
             float want = locked ? 0f : Mathf.Clamp(input.move, -1f, 1f) * c.maxSpeed;
             float control = Grounded ? 1f : c.airControl;
             bool speedingUp = Mathf.Abs(want) > 0.01f && Mathf.Sign(want) == Mathf.Sign(Velocity.x == 0f ? want : Velocity.x) && Mathf.Abs(want) >= Mathf.Abs(Velocity.x);
             float rate = (speedingUp ? c.accel : c.decel) * control;
-            Velocity.x = Mathf.MoveTowards(Velocity.x, want, rate * dt);
-            if (!locked && Mathf.Abs(input.move) > 0.2f) Facing = input.move > 0 ? 1 : -1;
+            if (hurtT <= 0f) Velocity.x = Mathf.MoveTowards(Velocity.x, want, rate * dt); // knocked back: the throw carries
+            if (!locked && !punching && hurtT <= 0f && Mathf.Abs(input.move) > 0.2f) Facing = input.move > 0 ? 1 : -1;
 
             // Jump.
             if (Action == GiantAction.Free && buffer > 0f && coyote > 0f)
@@ -258,7 +277,7 @@ namespace Nucleo.Gameplay
                     }
                     else if (TouchingVine && Has(GiantAbilities.Climb) && (input.vertical > 0.5f || (!Grounded && input.vertical < -0.5f)))
                         SetAction(GiantAction.Climbing);
-                    else if (input.punchPressed) SetAction(GiantAction.PunchWindup);
+                    else if (input.punchPressed || punchBuf > 0f) StartPunch(input);
                     else if (input.chargeHeld && Grounded && Has(GiantAbilities.Purify)) { SetAction(GiantAction.Charging); Charge = 0f; }
                     break;
                 case GiantAction.Ram:
@@ -278,7 +297,9 @@ namespace Nucleo.Gameplay
                     if (ActionTime >= c.punchActive) SetAction(GiantAction.PunchRecover);
                     break;
                 case GiantAction.PunchRecover:
-                    if (ActionTime >= c.punchRecover) SetAction(GiantAction.Free);
+                    // Cancellable: the next punch chains at once, a jump leaves it (the jump itself runs below).
+                    if (punchBuf > 0f) StartPunch(input);
+                    else if (buffer > 0f || ActionTime >= c.punchRecover) SetAction(GiantAction.Free);
                     break;
                 case GiantAction.Charging:
                     Charge = Mathf.Clamp01(Charge + dt / c.chargeTime);
@@ -293,10 +314,18 @@ namespace Nucleo.Gameplay
                     if (ActionTime >= c.slamRecover) { SetAction(GiantAction.Free); Charge = 0f; }
                     break;
                 case GiantAction.HeavyLanding:
-                    if (ActionTime >= c.heavyLandingLock) SetAction(GiantAction.Free);
+                    if (punchBuf > 0f) StartPunch(input);
+                    else if (buffer > 0f || ActionTime >= c.heavyLandingLock) SetAction(GiantAction.Free);
                     break;
             }
             return ev;
+        }
+
+        void StartPunch(GiantInput input)
+        {
+            punchBuf = 0f;
+            if (Mathf.Abs(input.move) > 0.2f) Facing = input.move > 0 ? 1 : -1; // a quick turnaround punch
+            SetAction(GiantAction.PunchWindup);
         }
 
         bool Has(GiantAbilities a) => (Abilities & a) == a;
@@ -339,6 +368,7 @@ namespace Nucleo.Gameplay
         {
             SetAction(GiantAction.Free);
             Velocity = velocity; Grounded = false; rising = false; jumpCut = true; Charge = 0f;
+            hurtT = c.hurtStun; punchBuf = 0f;
         }
 
         void SetAction(GiantAction a) { Action = a; ActionTime = 0f; }
