@@ -1,0 +1,34 @@
+PASE 2026-12-02 16:47 (1a40bea), 255 s en total
+OK     26s  lint de salas
+OK     11s  tests EditMode
+OK     23s  build de prueba
+OK     63s  galeria despues
+OK     56s  galeria antes
+OK     1s  comparar
+FALLO  75s  recorrido (código 1)
+
+--- recorrido
+RECORRIDO FALLO: el juego terminó sin veredicto (timeout o cierre); última sala G7
+Tiempo real: 75 s
+
+Sala   entra(s)  dura(s)  golpes
+G1          0.0     11.4  0
+G2         11.4      6.9  0
+G3         18.4      8.6  0
+G4         27.0     10.8  0
+G6         37.7     10.0  0
+G7         47.7      6.9  0
+G11        54.6     51.9  7
+G7        106.6      2.6  0
+
+Golpes recibidos en total: 7
+  G11: 7
+    - x=39.1 y=3.0 (golpe desde x=41.5)
+    - x=38.2 y=3.0 (golpe desde x=37.1)
+    - x=32.5 y=3.0 (golpe desde x=32.4)
+    - x=32.0 y=3.0 (golpe desde x=33.0)
+    - x=38.4 y=3.0 (golpe desde x=40.7)
+    - x=37.6 y=3.0 (golpe desde x=38.5)
+    - x=39.6 y=3.0 (golpe desde x=39.7)
+
+Mira la comparación: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/agent-aa7b444c767991f7d/Builds/pase-p4/comparacion/index.html

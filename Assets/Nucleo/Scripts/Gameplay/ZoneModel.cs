@@ -42,6 +42,8 @@ namespace Nucleo.Gameplay
         public bool sky;
         /// <summary>Scripted scene run in the room ("" none; the prologue's "celda", "calles", "borde").</summary>
         public string scene;
+        /// <summary>Per-altar gifts (rooms with more than one altar); see <see cref="WorldLocks.GivesAt"/>.</summary>
+        public GiftDef[] gifts;
     }
 
     /// <summary>A zone file (Assets/Nucleo/Data/Zones/*.json).</summary>

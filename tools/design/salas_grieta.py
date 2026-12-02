@@ -15,6 +15,10 @@ arriba. Leyenda de la cuadrícula resultante:
   S  piedra de guardado (aire)                 X  espinas corruptas (aire; hacen daño)
   B  jefe (aire; aparición)                    1-9  puertas (aire, en el borde)
   A  el amigo (aire; espera ahí y se habla con él)
+  e  larva de costra (aire; enemigo que repta por suelo, paredes y techo; 2 golpes)
+  o  polilla de esporas (aire; enemigo que vuela en ondas y se lanza en picado; 1 golpe)
+  b  brote espinoso (aire, sobre el suelo; torreta que escupe semillas en arco; 3 golpes)
+     Los enemigos no se guardan: reaparecen al volver a entrar en la sala (Assets/Nucleo/Data/enemigos.json).
 
 Después valida con un modelo de movimiento por casillas (cuerpo 2x3, salto 2 filas arriba y hasta 4 de hueco, caída,
 lianas) qué puertas y puntos especiales se alcanzan desde cada entrada con las llaves de ese momento. Emite
@@ -46,6 +50,7 @@ r.carve(1, 2, 40, 13)
 r.fill(1, 2, 8, 4).fill(12, 2, 18, 3)
 r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
 r.fill(26, 12, 30, 13)  # a bump on the floor; the way up to the shortcut is by vine
+r.put(14, 13, "e")      # the first enemy, alone: a larva crawling on the open floor (learn to punch)
 r.fill(38, 3, 38, 13, "v").fill(39, 3, 39, 13, "v")
 r.carve(37, 0, 40, 2).fill(37, 1, 40, 2, "M").door_side("T", 37, 40, "4")
 r.carve(10, 14, 18, 16, "w").carve(12, 17, 15, 17).door_side("B", 12, 15, "3")
@@ -62,6 +67,7 @@ r.carve(22, 15, 29, 17).fill(22, 14, 29, 14)
 r.fill(24, 15, 26, 17, "c")
 r.door_side("R", 15, 17, "2")
 r.fill(1, 8, 8, 10).fill(1, 1, 8, 4).fill(17, 1, 28, 6)
+r.put(7, 16, "o").put(21, 9, "o")               # spore moths: one over the entrance floor, one high over the steps
 r.fill(12, 1, 13, 22, "v")                       # vines up to the top exit (into the door gap: no top in the air)
 r.carve(10, 0, 13, 1).fill(12, 1, 13, 1, "v").door_side("T", 10, 13, "3")
 r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1"}, mapxy=(2, 4),
@@ -75,6 +81,8 @@ r.door_side("L", 9, 11, "1").door_side("R", 9, 11, "2")
 r.fill(10, 2, 12, 11, "c")                        # crust column floor to ceiling: anchored, never a floating square
 r.fill(21, 2, 21, 11, "k")                        # cracked wall floor to ceiling (a punch breaks it all)
 r.put(27, 11, "S")
+r.put(16, 11, "e")                                # larva + moth: the larva crawls round the chamber between crust and cracked wall
+r.put(25, 5, "o")
 r.carve(31, 12, 34, 12, "X")                    # thorn pit, 1 m deep
 r.fill(38, 10, 42, 11)
 r.fill(40, 9, 41, 9, "m")                         # secret: a dead mushroom on the block (SETAS, from the forest)
@@ -105,10 +113,12 @@ r.carve(1, 2, 42, 14).fill(1, 2, 7, 4).fill(36, 2, 42, 5)
 r.carve(17, 15, 20, 17).door_side("B", 17, 20, "1").fill(18, 2, 19, 17, "v")
 r.fill(12, 13, 16, 14).fill(7, 11, 11, 11).fill(1, 9, 6, 9)
 r.door_side("L", 6, 8, "2")
+r.put(9, 10, "b")                               # a thorn sprout on the left ledge, guarding the way to the friend (G8)
 r.door_side("R", 12, 14, "3")
 r.fill(32, 1, 32, 14, "v").fill(33, 1, 33, 14, "v")
 r.carve(31, 0, 34, 1).fill(32, 0, 33, 1, "v").door_side("T", 31, 34, "4")
-r.carve(25, 15, 28, 17).door_side("B", 25, 28, "5").fill(26, 2, 27, 17, "v")
+r.carve(25, 15, 28, 17).door_side("B", 25, 28, "5").fill(26, 2, 27, 14, "v")
+r.fill(25, 15, 28, 16, "t")     # root plug in the floor hole (bosque-hundido-m3.md): its source is in B12, below
 r.save({"1": "G6.2", "2": "G8.1", "3": "G9.1", "4": "G11.1", "5": "B12.2"}, mapxy=(4, 3),
        note="Cruce: al amigo (izquierda), al santuario (derecha) y, trepando, al guardián (arriba).")
 
@@ -117,6 +127,7 @@ r.save({"1": "G6.2", "2": "G8.1", "3": "G9.1", "4": "G11.1", "5": "B12.2"}, mapx
 r = Room("G8", "Grieta estrecha", 36, 13)
 r.carve(1, 3, 34, 9).fill(12, 3, 24, 4)
 r.door_side("R", 7, 9, "1")
+r.put(19, 9, "b")                               # a thorn sprout under the overhang
 r.carve(2, 10, 5, 12).fill(2, 10, 5, 11, "M").door_side("B", 2, 5, "2")
 r.save({"1": "G7.2", "2": "G2.4"}, mapxy=(2, 3),
        note="Una losa tapa un agujero en el suelo: cede con un golpe purificador encima y es un atajo hacia abajo, a G2.")
@@ -126,6 +137,7 @@ r = Room("G9", "Santuario de la grieta", 34, 11)
 r.carve(1, 2, 30, 8).fill(1, 2, 6, 3).fill(24, 2, 30, 4)
 r.door_side("L", 6, 8, "1")
 r.put(18, 8, "K").put(8, 8, "S")
+r.put(13, 8, "e").put(24, 6, "o").put(28, 8, "b")   # the mix: larva, moth and sprout around the shrine
 r.save({"1": "G7.3"}, gives=["MEMORIA_1", "INSCRIPCION", "VETA:enjambre"], light=True, mapxy=(5, 3),
        note="Primer recuerdo y una inscripción que solo el amigo sabrá descifrar (da LEER al hablar con él).")
 

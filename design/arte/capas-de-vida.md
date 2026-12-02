@@ -54,7 +54,7 @@ material de la paleta del bioma y una densidad (0 = vacío a propósito).
 | Aire | `air.fog` | bancos de niebla | bancos de niebla |
 
 El labio de hierba y la pared del fondo existen siempre: son la sala misma. La cara frontal de la roca la pinta el
-shader (`NucleoToon`, `_Detail`): losas oscuras con grietas, bisel claro arriba y musgo cerca del aire; los huecos
+shader (`NucleoToon`, `_Detail`): masas de roca tranquilas (bloques grandes redondeados con sombreado suave en 2-3 valores, pocas grietas, repisas anchas, musgo en algunos lomos, más oscuras hacia dentro), y bajo cada suelo una franja de tierra de terrones suaves con pocas vetas cortas y onduladas, piedras todas distintas, raíces y hierba que cuelga del borde; las esquinas de la roca contra el aire se redondean en la malla (`RoomView.CornerRounding`); los huecos
 `ground.*` y `ceil.moss` le dan colores y cantidades.
 
 ## Reglas
@@ -90,5 +90,31 @@ shader (`NucleoToon`, `_Detail`): losas oscuras con grietas, bisel claro arriba 
     del tamaño normal, llena la mitad de arriba hasta el techo.
 
   Evidencia: `production/qa/evidence/fondo-pase-3/` (antes/después: G1, G4, G6, G7, G11, B1, B4, B6).
+- **Pase de fondos 4 (2026-12-02): nada flota y bandas de profundidad.**
+  - *Nada flota (la regla, no casos sueltos).* Cada banda del fondo tiene **su propio suelo**: una loma que cruza toda
+    la sala a la profundidad de la banda (`RoomDressing.BuildBandGround`), pintada con el material de la banda. Todo lo
+    de la banda se apoya en la cima de su loma con la base enterrada (`BandTop`): árboles 0,6 m, matorral 0,3 m, rocas
+    un 30 % de su alto; las cascadas acaban en ella. Como tronco y loma tienen el mismo material y la misma
+    profundidad, la niebla les da el mismo valor y se leen como una sola silueta que crece de su suelo. Medio: loma en
+    z 4,0–7,6 (alto 0,4–1,3 m sobre `back.floor`); Fondo: z 8,8–13,2 (0,8–2,6 m). Los bancos de niebla se pegan al suelo
+    de su columna en vez de flotar a una altura fija.
+  - *Una familia de color por banda.* Un material de bioma puede llevar `band` (`mid`, `back`, `far`): su musgo sale de
+    su propia rampa (no del verde global), va sin contorno, y la rampa es casi plana (un valor por banda). Además el
+    bioma tiene `backPalette`: todo píxel por detrás del plano de juego (desde 2,6 m detrás) se ajusta a esa paleta en
+    vez de a la global, salvo que la global esté claramente más cerca (luciérnagas, rayos y flores conservan su color).
+    Antes, la niebla dejaba tonos intermedios que el ajuste a la paleta global convertía en marrones, oliva y grises:
+    de ahí la mezcla de colores.
+
+  | Banda | Profundidad (z) | Qué hay | La Grieta (rampa) | Bosque Hundido (rampa) | Valor |
+  |---|---|---|---|---|---|
+  | Cerca | -4 – -7 | setas, helechos, piedras | `050c0b`–`17302c` (sin cambios) | igual | casi negro, silueta |
+  | Juego | -1,5 – 1,5 | roca, tierra, hierba, plantas, gólem | sin cambios (el más contrastado) | sin cambios | todo el rango |
+  | Medio | 4 – 7,6 | `mid.*`, `back.floor`, loma de Medio | `0b2225` `0f2b2e` `153a3c` `1d4a48`, tronco un paso más oscuro | `0c2218` `10291c` `163522` `1f4529` | oscuro, poca niebla |
+  | Fondo | 8,8 – 13,2 | `far.trees`, `back.wall`, loma de Fondo | `0e3033` `10363a` `133c3f` `174446` | `10301f` `133624` `163c29` `1a4430` | medio: la niebla lo sube a mitad de camino |
+  | Lejos | 16 – 19 | pared del fondo (`farWall`), abertura | `2b6c69`–`4a9088`, abertura `c9fff0` | `3a7a5e`–`5b9c7c`, abertura `d9f2d6` (antes amarilla `e8f7c0`) | claro, casi el color de la niebla |
+
+  `backPalette` de La Grieta: `0a1f22 0f2b2e 17434a 1f5f63 2a5a58 2f7f7a 3c7a6c 5b9b85 5fb3a3 84b9a0 9fe0cf aacfc0
+  c9fff0` (solo turquesas). Del Bosque: `0b1a12 1b2a24 1d4a2c 2f4438 2a5a58 3c7a6c 5b9b85 84b9a0 aacfc0 c9fff0` (verdes
+  y verde-turquesa, sin oliva ni amarillo). Evidencia: `production/qa/evidence/fondos-pase-4/`.
 - Los colores salen de la paleta global (`NucleoPalette`); un bioma nuevo añade su grupo de colores ahí.
 - Comprobar cada bioma con capturas a tamaño real en `production/qa/evidence/` frente a la imagen de referencia.

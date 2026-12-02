@@ -37,9 +37,7 @@
    "boss": false,
    "mapX": 0,
    "mapY": 6,
-   "note": "Tutorial: el altar enseña a purificar; la costra tapa la salida.",
-   "sky": false,
-   "scene": ""
+   "note": "Tutorial: el altar enseña a purificar; la costra tapa la salida."
   },
   {
    "id": "G2",
@@ -58,7 +56,7 @@
     "#.....................................vv.#",
     "1.....................................vv.2",
     "1.........................#####.......vv.2",
-    "1.........................#####.......vv.2",
+    "1.............e...........#####.......vv.2",
     "##########wwwwwwwww#######################",
     "##########wwwwwwwww#######################",
     "##########wwwwwwwww#######################",
@@ -91,9 +89,7 @@
    "boss": false,
    "mapX": 1,
    "mapY": 6,
-   "note": "Cruce. Agua turbia abajo (Lago oscuro, con AGUA); arriba a la derecha, el mecanismo que el amigo abre desde G8.",
-   "sky": false,
-   "scene": ""
+   "note": "Cruce. Agua turbia abajo (Lago oscuro, con AGUA); arriba a la derecha, el mecanismo que el amigo abre desde G8."
   },
   {
    "id": "G3",
@@ -108,14 +104,14 @@
     "#...........vv...#############",
     "#...........vv...............#",
     "#########...vv...............#",
-    "#########...vv...............#",
+    "#########...vv.......o.......#",
     "#########...vv...............#",
     "#...........vv...............#",
     "#...........vv...............#",
     "#...........vv...............#",
     "#...........vv........########",
     "#...........vv..........ccc..2",
-    "#...........vv..........ccc..2",
+    "#......o....vv..........ccc..2",
     "#...........vv..........ccc..2",
     "#...........vv........########",
     "#...........vv........########",
@@ -148,9 +144,7 @@
    "boss": false,
    "mapX": 2,
    "mapY": 4,
-   "note": "Las lianas llevan arriba (G5, opcional). La costra tapa la galería de la derecha.",
-   "sky": false,
-   "scene": ""
+   "note": "Las lianas llevan arriba (G5, opcional). La costra tapa la galería de la derecha."
   },
   {
    "id": "G4",
@@ -161,13 +155,13 @@
     "######....ccc.######.k........#######............#",
     "######....ccc........k........#######............#",
     "#.........ccc........k........................K..#",
-    "#.........ccc........k......................######",
+    "#.........ccc........k...o..................######",
     "#.........ccc........k...........................#",
     "#.........ccc........k...........................#",
     "#.........ccc........k...........................#",
     "1.........ccc........k..................mm.......2",
     "1.........ccc........k................#####......2",
-    "1.........ccc........k.....S..........#####......2",
+    "1.........ccc...e....k.....S..........#####......2",
     "###############################XXXX###############",
     "##################################################",
     "##################################################"
@@ -191,9 +185,7 @@
    "boss": false,
    "mapX": 3,
    "mapY": 5,
-   "note": "Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento.",
-   "sky": false,
-   "scene": ""
+   "note": "Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento."
   },
   {
    "id": "G5",
@@ -225,9 +217,7 @@
    "boss": false,
    "mapX": 2,
    "mapY": 2,
-   "note": "Recompensa opcional por volver con las lianas.",
-   "sky": false,
-   "scene": ""
+   "note": "Recompensa opcional por volver con las lianas."
   },
   {
    "id": "G6",
@@ -268,9 +258,7 @@
    "boss": false,
    "mapX": 4,
    "mapY": 5,
-   "note": "Purificar la Raíz madre devuelve las lianas: la de la derecha sube a G7.",
-   "sky": false,
-   "scene": ""
+   "note": "Purificar la Raíz madre devuelve las lianas: la de la derecha sube a G7."
   },
   {
    "id": "G7",
@@ -286,14 +274,14 @@
     "2.................vv......vv....vv.........#",
     "2.................vv......vv....vv.........#",
     "#######...........vv......vv....vv.........#",
-    "#.................vv......vv....vv.........#",
+    "#........b........vv......vv....vv.........#",
     "#......#####......vv......vv....vv.........#",
     "#.................vv......vv....vv.........3",
     "#...........#####.vv......vv....vv.........3",
     "#...........#####.vv......vv....vv.........3",
-    "#################.vv.####.vv.###############",
-    "#################.vv.####.vv.###############",
-    "#################1vv1####5vv5###############"
+    "#################.vv.####tttt###############",
+    "#################.vv.####tttt###############",
+    "#################1vv1####5555###############"
    ],
    "exits": [
     {
@@ -327,9 +315,7 @@
    "boss": false,
    "mapX": 4,
    "mapY": 3,
-   "note": "Cruce: al amigo (izquierda), al santuario (derecha) y, trepando, al guardián (arriba).",
-   "sky": false,
-   "scene": ""
+   "note": "Cruce: al amigo (izquierda), al santuario (derecha) y, trepando, al guardián (arriba)."
   },
   {
    "id": "G8",
@@ -344,7 +330,7 @@
     "#..................................#",
     "#..................................1",
     "#..................................1",
-    "#..................................1",
+    "#..................b...............1",
     "##MMMM##############################",
     "##MMMM##############################",
     "##2222##############################"
@@ -366,9 +352,7 @@
    "boss": false,
    "mapX": 2,
    "mapY": 3,
-   "note": "Una losa tapa un agujero en el suelo: cede con un golpe purificador encima y es un atajo hacia abajo, a G2.",
-   "sky": false,
-   "scene": ""
+   "note": "Una losa tapa un agujero en el suelo: cede con un golpe purificador encima y es un atajo hacia abajo, a G2."
   },
   {
    "id": "G9",
@@ -380,9 +364,9 @@
     "#######.................##########",
     "#.......................##########",
     "#..............................###",
+    "1.......................o......###",
     "1..............................###",
-    "1..............................###",
-    "1.......S.........K............###",
+    "1.......S....e....K.........b..###",
     "##################################",
     "##################################"
    ],
@@ -402,9 +386,7 @@
    "boss": false,
    "mapX": 5,
    "mapY": 3,
-   "note": "Primer recuerdo y una inscripción que solo el amigo sabrá descifrar (da LEER al hablar con él).",
-   "sky": false,
-   "scene": ""
+   "note": "Primer recuerdo y una inscripción que solo el amigo sabrá descifrar (da LEER al hablar con él)."
   },
   {
    "id": "G11",
@@ -447,9 +429,7 @@
    "boss": true,
    "mapX": 4,
    "mapY": 1,
-   "note": "Jefe. Al vencerlo aparece el altar con su veta; la pared agrietada de la salida se rompe a golpes y da al descenso.",
-   "sky": false,
-   "scene": ""
+   "note": "Jefe. Al vencerlo aparece el altar con su veta; la pared agrietada de la salida se rompe a golpes y da al descenso."
   },
   {
    "id": "G12",
@@ -485,9 +465,7 @@
    "boss": false,
    "mapX": 5,
    "mapY": 1,
-   "note": "Caída al Bosque Hundido; las lianas del pozo suben de vuelta.",
-   "sky": false,
-   "scene": ""
+   "note": "Caída al Bosque Hundido; las lianas del pozo suben de vuelta."
   }
  ]
 }

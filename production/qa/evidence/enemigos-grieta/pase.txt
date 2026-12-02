@@ -1,0 +1,36 @@
+PASE 2026-12-02 16:19 (ceb40d8), 217 s en total
+OK     10s  lint de salas
+OK     4s  tests EditMode
+OK     11s  build de prueba
+OK     51s  galeria despues
+OK     49s  galeria antes
+OK     2s  comparar
+OK     90s  recorrido
+
+--- recorrido
+RECORRIDO OK: llegada a B1 t=131.8
+Tiempo real: 90 s
+
+Sala   entra(s)  dura(s)  golpes
+G1          0.0     11.4  0
+G2         11.4      6.9  0
+G3         18.4      8.6  0
+G4         27.0     10.8  0
+G6         37.7     10.0  0
+G7         47.7      6.9  0
+G11        54.6     50.1  6
+G7        104.7      7.8  0
+G11       112.5     16.2  0
+G12       128.7      3.1  0
+B1        131.8      1.7  0
+
+Golpes recibidos en total: 6
+  G11: 6
+    - x=39.1 y=3.0 (golpe desde x=41.5)
+    - x=39.4 y=3.0 (golpe desde x=41.6)
+    - x=38.0 y=3.0 (golpe desde x=39.0)
+    - x=39.4 y=3.0 (golpe desde x=41.6)
+    - x=35.2 y=3.0 (golpe desde x=32.6)
+    - x=32.8 y=3.0 (golpe desde x=33.6)
+
+Mira la comparación: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/enemigos-grieta/Builds/pase-enemigos/comparacion/index.html

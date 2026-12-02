@@ -93,7 +93,7 @@ namespace Nucleo.World
     }
 
     /// <summary>
-    /// 'g': a village guard of the prologue (design/concepto.md: sigilo sencillo). Quaternius' Knight (CC0) with its own
+    /// 'G': a village guard of the prologue (design/concepto.md: sigilo sencillo). Quaternius' Knight (CC0) with its own
     /// walk and idle clips, patrolling between the 'h' marks of its row (<see cref="GuardPatrol"/>). His lantern light is a
     /// cone drawn on the wall behind the street; if the giant stays in it (and is not hidden behind a cart) he is caught:
     /// back to the room's entrance, no damage.
@@ -487,7 +487,7 @@ namespace Nucleo.World
 
     /// <summary>
     /// The scripted scenes of the prologue, El Pueblo (design/concepto.md; rooms in tools/design/salas_pueblo.py, lines in
-    /// Assets/Nucleo/Data/prologo.json). The friend is in every room ('a' cells: where he starts and where he waits):
+    /// Assets/Nucleo/Data/prologo.json). The friend is in every room ('i' cells: where he starts and where he waits):
     /// <list type="bullet">
     /// <item><b>celda</b> (P1): the giant wakes chained; the friend opens the cell, talks, frees him, teaches walking and
     /// jumping on the way to the door.</item>
@@ -511,7 +511,7 @@ namespace Nucleo.World
         public void Init(ZoneGame g, RoomView r, string id, PrologueConfig c)
         {
             game = g; room = r; scene = id; cfg = c;
-            foreach (var cell in r.Grid.Cells(ch => ch == 'a')) stops.Add(new Vector2(cell.x + 0.5f, cell.y));
+            foreach (var cell in r.Grid.Cells(ch => ch == 'i')) stops.Add(new Vector2(cell.x + 0.5f, cell.y));
             stops.Sort((a, b) => a.x.CompareTo(b.x));
             startGiant = Local(game.PlayerPosition);
             Debug.Log($"[Prologue] scene {id} in {r.Def.id} stops={stops.Count}");
@@ -618,7 +618,7 @@ namespace Nucleo.World
             var lines = cfg.Find("celda");
             game.Giant.Rest();
             game.SceneLock(true);
-            // he comes in from the door (the rightmost 'a'), down from the dais to the bars
+            // he comes in from the door (the rightmost 'i'), down from the dais to the bars
             var start = stops[stops.Count - 1];
             stops.RemoveAt(stops.Count - 1);
             SpawnFriend(start, false);

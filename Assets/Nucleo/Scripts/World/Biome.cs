@@ -24,6 +24,9 @@ namespace Nucleo.World
         public bool noOutline;
         /// <summary>Rim light toward the room's opening (0 none; background silhouettes use 0.6-1).</summary>
         public float rim;
+        /// <summary>Depth band ("", "mid", "back", "far"; design/arte/capas-de-vida.md): a band material takes its moss
+        /// from its own ramp (a lighter top in the same hue), so no band shows another band's green.</summary>
+        public string band = "";
     }
 
     /// <summary>One slot of the layer contract (design/arte/capas-de-vida.md): which models, which material, how many.</summary>
@@ -60,6 +63,9 @@ namespace Nucleo.World
         public string id, name;
         /// <summary>Haze colour, opening glow colour and strength, waterfall colour, falling-leaf colour.</summary>
         public string fog = "5fb3a3", opening = "c9fff0", water = "a6eedf", leaf = "3e8c3a";
+        /// <summary>Background palette (hex): everything behind the play plane snaps to it, one hue family for every
+        /// depth band (design/arte/capas-de-vida.md). Empty = the full palette.</summary>
+        public string[] backPalette = Array.Empty<string>();
         /// <summary>Opening glow strength.</summary>
         public float openingIntensity = 0.32f;
         /// <summary>Optional 4-band ramps (shadow, mid, light, high) of the room rock, its front faces and the far wall;
@@ -79,6 +85,9 @@ namespace Nucleo.World
         public string[] sky = Array.Empty<string>(); public int stars;
         /// <summary>Music and ambience clip names ("" = the cave's).</summary>
         public string music = "", ambience = "";
+        /// <summary>A world state (a key) that lights every room of the biome, as if it had the light flag: shafts and
+        /// spores (the forest's CORAZON, design/zonas/bosque-hundido-m3.md). Empty = none.</summary>
+        public string litByKey = "";
         /// <summary>Materials.</summary>
         public BiomeMaterial[] materials = Array.Empty<BiomeMaterial>();
         /// <summary>Slots.</summary>
