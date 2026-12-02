@@ -73,6 +73,8 @@ namespace Nucleo.World
         public static ZoneGame Current { get; private set; }
 
         const float PlaneDistance = 30f, GiantHeight = 2.4f;
+        /// <summary>Metres behind the play plane from which pixels snap to the biome's background palette.</summary>
+        const float BackPaletteFrom = 2.6f;
         /// <summary>Metres of world the camera shows vertically (15). <c>-nucleoViewHeight 5</c> zooms in, for close
         /// captures of animation (captures only; the game always uses 15).</summary>
         static float ViewHeight
@@ -495,6 +497,9 @@ namespace Nucleo.World
                     if (bm.sway > 0f) m.SetFloat("_Sway", bm.sway);
                     if (bm.noOutline) m.SetFloat("_NoOutline", 1f);
                     if (bm.rim > 0f) m.SetFloat("_Rim", bm.rim);
+                    // depth bands keep one hue family: moss is the ramp's own lighter steps, not the global green
+                    if (!string.IsNullOrEmpty(bm.band))
+                    { m.SetColor("_MossShadow", Hex(c[1])); m.SetColor("_MossMid", Hex(c[2])); m.SetColor("_MossLight", Hex(c[3])); }
                     mats[bm.name] = m;
                 }
                 b = (def, mats);
@@ -502,6 +507,8 @@ namespace Nucleo.World
             }
             kit.biome = b.def; kit.mats = b.mats;
             Shader.SetGlobalVector("_NucleoFogColor", Hex(b.def.fog).linear);
+            // behind the play plane (from the start of the haze) every pixel takes the biome's band family
+            Nucleo.Rendering.NucleoPalette.PushBackPalette(b.def.backPalette, PlaneDistance + BackPaletteFrom);
             kit.opening.SetColor("_Color", Hex(b.def.opening).linear); kit.opening.SetFloat("_Intensity", b.def.openingIntensity);
             Shader.SetGlobalVector("_NucleoOpeningColor", Hex(b.def.opening).linear); // haze and rim light toward the opening
             kit.leafFall.SetColor("_Color", Hex(b.def.leaf).linear);
