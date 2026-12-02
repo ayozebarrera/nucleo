@@ -233,6 +233,9 @@ namespace Nucleo.World
 
         void Awake()
         {
+            // Unattended runs (pilots, captures) use a fixed seed so the bosses' random choices repeat: the route check must
+            // give the same verdict every time for the same build.
+            if (Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour")) UnityEngine.Random.InitState(20261202);
             string scene = ArgValue("-nucleoScene", "");
             if (scene == "movimiento") { SceneManager.LoadScene("MovementPrototype"); return; }
             if (scene == "visual") { SceneManager.LoadScene("VisualTest"); return; }
@@ -1242,6 +1245,9 @@ namespace Nucleo.World
 
         /// <summary>Camera shake.</summary>
         public void Shake(float amount) { shake = Mathf.Max(shake, amount); shakeT = 0f; }
+
+        /// <summary>Freezes the golem for <paramref name="seconds"/> (the beat when an enemy is defeated).</summary>
+        public void HitStop(float seconds) => giant.Motor.RegisterHit(seconds);
 
         // ------------------------------------------------------------------ frame
         void Update()
