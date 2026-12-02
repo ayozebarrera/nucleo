@@ -154,13 +154,32 @@ namespace Nucleo.World
         }
 
         bool fxDone = true;
+        MaterialPropertyBlock block;
+
+        /// <summary>Colours of the planet's light freed by purification (pale cyan mostly, a little amber).</summary>
+        public static readonly Color[] CleanseMotes =
+        {
+            NucleoPalette.Hex("e8fff8"), NucleoPalette.Hex("9fe0cf"), NucleoPalette.Hex("4fd0c4"), NucleoPalette.Hex("9fe0cf"), NucleoPalette.Hex("f2d27a"),
+        };
 
         void Update()
         {
             if (dissolveAt < 0f || Time.time < dissolveAt) return;
-            if (!fxDone) { fxDone = true; var b = WorldBounds; Nucleo.Audio.NucleoAudio.Current?.Play("crust_dissolve", b.center, 0.8f); ZoneGame.Current?.Fx.Play("crust-dissolve", new Vector3(b.center.x, b.min.y, 0f), Mathf.Max(1f, Mathf.Round(Cells.width / 4f))); }
-            float k = Mathf.Clamp01((Time.time - dissolveAt) / 0.5f);
-            foreach (Transform c in transform) c.localScale = Vector3.one * (1f - k * k);
+            if (!fxDone)
+            {
+                // Cleansing, not an explosion: the planet's light shows through the cracks, the growth crumbles away
+                // and small motes of light rise from where it was (as many as the crust is big).
+                fxDone = true; var b = WorldBounds;
+                Nucleo.Audio.NucleoAudio.Current?.Play("crust_dissolve", b.center, 0.8f);
+                ZoneGame.Current?.Fx.Motes(b, Mathf.RoundToInt(Cells.width * Cells.height * 4f), CleanseMotes, -1.2f, Id.GetHashCode());
+                block ??= new MaterialPropertyBlock();
+            }
+            float k = Mathf.Clamp01((Time.time - dissolveAt) / 0.6f);
+            block.SetFloat("_CrackGlow", 1f);
+            block.SetColor("_CrackColor", Color.Lerp(NucleoPalette.Hex("9fe0cf"), NucleoPalette.Hex("e8fff8"), k));
+            foreach (var r in GetComponentsInChildren<MeshRenderer>()) r.SetPropertyBlock(block);
+            float shrink = Mathf.Clamp01((k - 0.25f) / 0.75f); // the cracks light up first, then it crumbles
+            foreach (Transform c in transform) c.localScale = Vector3.one * (1f - shrink * shrink);
             if (k >= 1f) { state.SetFlag(Id); gameObject.SetActive(false); }
         }
     }
@@ -288,13 +307,33 @@ namespace Nucleo.World
         }
     }
 
-    /// <summary>'N' a big corrupted root knot: purifying it gives the room's keys (LIANAS in G6).</summary>
+    /// <summary>'N' a big corruption node: purifying it (a slam with some charge) gives the room's keys. A tall group of
+    /// cells (G6) is the Mother Root: an ancient root of the planet coming down out of the ceiling into the floor,
+    /// strangled by a crust of corruption with a magenta core pulsing through its cracks and dead grey vines around it.
+    /// The crust is solid (the giant bumps into it) until purified; then the crust crumbles into motes of light, a pulse
+    /// of the planet's light runs up the root, and the root stays healthy (warm wood, moss, living vines) as scenery the
+    /// giant walks in front of. A small group (the forest heart, B6) keeps the old knot.</summary>
     public sealed class NodeEntity : RoomEntity
     {
-        GameObject crust;
+        GameObject crust, solid;
+        Material coreMat, crustMat;
+        readonly System.Collections.Generic.List<(Renderer r, float y)> trunk = new();
+        MaterialPropertyBlock block;
+        float healT = -1f, dyingT;
+        GameObject dying;
+
+        bool Root => Cells.height >= 4f;
+        // Healed if its flag is set, or (an older save) the keys it gives are already owned.
+        bool Healed => state.Flag(Id) || (room.Def.gives is { Length: > 0 } g && System.Array.TrueForAll(g, state.Has));
 
         /// <inheritdoc/>
         protected override void Build()
+        {
+            if (!Root) { BuildKnot(); return; }
+            BuildRoot(Healed);
+        }
+
+        void BuildKnot()
         {
             Mesh("Root", ProcMesh.Rock(Id.GetHashCode(), new Vector3(3.2f, 2.6f, 2.4f), 2, 0.3f), kit.stem, new Vector3(0, 0.8f, 0.6f));
             if (state.Flag(Id)) return;
@@ -311,14 +350,173 @@ namespace Nucleo.World
             }
         }
 
+        // x offset of the trunk's axis at height y (room-local to the entity): a slow S-curve, not a pillar.
+        float Axis(float y) => Mathf.Sin(y * 0.45f + 0.6f) * 0.35f;
+
+        void BuildRoot(bool healed)
+        {
+            foreach (Transform c in transform) Destroy(c.gameObject);
+            trunk.Clear(); crust = null; solid = null;
+            int s = Id.GetHashCode();
+            float h = Cells.height, bottom = -h * 0.5f, top = h * 0.5f, w = Cells.width;
+            Material wood;
+            if (healed) { wood = new Material(kit.soil); wood.SetFloat("_MossAmount", 0.3f); } // warm living wood, moss on its upper faces
+            else { wood = new Material(kit.cracked); wood.SetFloat("_CrackGlow", 0f); } // dead grey wood
+            // Trunk: one continuous lofted root with bark ridges, wide where it grows out of the ceiling and where it
+            // roots in the floor; split in a few segments so the healing pulse can run up it.
+            const int segs = 5;
+            for (int i = 0; i < segs; i++)
+            {
+                float y0 = bottom - 0.3f + (h + 0.6f) * i / segs, y1 = bottom - 0.3f + (h + 0.6f) * (i + 1) / segs;
+                var go = Mesh("Trunk", Loft(y0, y1, s, bottom, h, w), wood, new Vector3(0f, 0f, 1.2f));
+                trunk.Add((go.GetComponent<Renderer>(), (y0 + y1) * 0.5f));
+            }
+            // Roots spreading over the floor and into the ceiling.
+            for (int i = 0; i < 4; i++)
+            {
+                float side = i % 2 == 0 ? -1f : 1f, len = 2.2f + 0.8f * Mathf.Abs(ProcMesh.Hash(i, 2, 0, s));
+                bool up = i >= 2;
+                var go = Mesh("RootArm", ProcMesh.Rock(s + 20 + i, new Vector3(len, 0.55f, 0.9f), 1, 0.15f, 0.2f), wood,
+                    new Vector3(Axis(up ? top : bottom) + side * (w * 0.3f + len * 0.35f), up ? top - 0.1f : bottom + 0.2f, 0.9f + (i == 1 ? 0.8f : 0f)),
+                    Quaternion.Euler(0, 0, side * (up ? 12f : -14f)));
+                trunk.Add((go.GetComponent<Renderer>(), up ? top : bottom));
+            }
+            if (healed)
+            {
+                // Moss on the bulges and living vines falling around the root.
+                for (int i = 0; i < 4; i++)
+                {
+                    float y = bottom + 0.8f + (h - 1.6f) * Mathf.Abs(ProcMesh.Hash(i, 3, 0, s));
+                    float side = i % 2 == 0 ? -1f : 1f;
+                    Mesh("Moss", ProcMesh.Rock(s + 40 + i, new Vector3(0.6f, 0.3f, 0.4f), 1, 0.2f), kit.moss, new Vector3(Axis(y) + side * w * 0.22f, y, 0.75f));
+                }
+                Vines(kit.plants, 0.05f, s);
+                return;
+            }
+            Vines(kit.cracked, 0.04f, s);
+            // The strangling crust: lumps wrapped around the trunk's lower two thirds, a pulsing magenta core showing
+            // through the gaps between them.
+            solid = RoomView.SolidBox(transform, Cells);
+            crust = new GameObject("Corruption");
+            crust.transform.SetParent(transform, false);
+            crustMat = new Material(kit.crust);
+            crustMat.SetColor("_CrackColor", NucleoPalette.Hex("9c3c9e")); crustMat.SetFloat("_MossAmount", 0.04f); // nothing grows on it
+            coreMat = new Material(kit.crustGem);
+            float crustTop = bottom + h * 0.75f;
+            // The core: a glowing seam zig-zagging down the front of the trunk, half hidden by the crust.
+            var seam = new System.Collections.Generic.List<Vector3>(); var seamT = new System.Collections.Generic.List<int>();
+            int sn = Mathf.CeilToInt((crustTop - bottom) / 0.3f);
+            for (int i = 0; i <= sn; i++)
+            {
+                float y = bottom + (crustTop - bottom) * i / sn, x = Axis(y) + ProcMesh.Hash(i, 9, 0, s) * 0.35f, hw = 0.07f + 0.05f * Mathf.Abs(ProcMesh.Hash(i, 10, 0, s));
+                seam.Add(new Vector3(x - hw, y, 0f)); seam.Add(new Vector3(x + hw, y, 0f));
+                if (i > 0) { int q = i * 2; seamT.AddRange(new[] { q - 2, q, q - 1, q - 1, q, q + 1 }); }
+            }
+            var core = Mesh("Core", ProcMesh.Flat(seam, seamT, "Seam"), coreMat, new Vector3(0f, 0f, -0.05f));
+            core.transform.SetParent(crust.transform, true);
+            // Crust clumps: uneven, overlapping, gripping the trunk from both sides, thicker near the floor.
+            int clumps = 9;
+            for (int j = 0; j < clumps; j++)
+            {
+                float k = j / (float)(clumps - 1), y = Mathf.Lerp(bottom + 0.5f, crustTop - 0.4f, k) + 0.2f * ProcMesh.Hash(j, 11, 0, s);
+                float side = j % 2 == 0 ? -1f : 1f, big = Mathf.Lerp(1.25f, 0.7f, k);
+                var size = new Vector3((w * 0.5f + 0.4f * Mathf.Abs(ProcMesh.Hash(j, 12, 0, s))) * big, (0.8f + 0.5f * Mathf.Abs(ProcMesh.Hash(j, 13, 0, s))) * big, 1.5f * big);
+                var go = Mesh("Crust", ProcMesh.Rock(s + 60 + j, size, 1, 0.3f), crustMat, new Vector3(Axis(y) + side * w * (0.2f + 0.08f * ProcMesh.Hash(j, 14, 0, s)), y, 0.3f - 0.15f * (j % 3)));
+                go.transform.SetParent(crust.transform, true);
+                var spike = Mesh("Shard", ProcMesh.Spike(s + 120 + j, (0.6f + 0.4f * Mathf.Abs(ProcMesh.Hash(j, 5, 0, s))) * big, 0.12f), kit.crustGem,
+                    new Vector3(Axis(y) + side * (size.x * 0.5f + w * 0.15f), y + 0.1f, -0.3f), Quaternion.Euler(0, j * 40f, -side * (40f + 25f * Mathf.Abs(ProcMesh.Hash(j, 15, 0, s)))));
+                spike.transform.SetParent(crust.transform, true);
+            }
+        }
+
+        // A stretch of the trunk between y0 and y1 (entity space): rings of bark ridges around the curving axis.
+        Mesh Loft(float y0, float y1, int s, float bottom, float h, float w)
+        {
+            const int sides = 9;
+            int rings = Mathf.Max(2, Mathf.CeilToInt((y1 - y0) / 0.35f));
+            var v = new System.Collections.Generic.List<Vector3>(); var t = new System.Collections.Generic.List<int>();
+            for (int i = 0; i <= rings; i++)
+            {
+                float y = Mathf.Lerp(y0, y1, i / (float)rings), k = Mathf.Clamp01((y - bottom) / h);
+                float flare = Mathf.Pow(1f - k, 5f) * 1.5f + Mathf.Pow(k, 6f) * 1.1f;
+                float rx = w * 0.3f + flare, rz = 0.75f + flare * 0.35f;
+                for (int j = 0; j < sides; j++)
+                {
+                    float a = (j + 0.13f * Mathf.Sin(y * 1.3f)) / sides * Mathf.PI * 2f; // the ridges twist slowly
+                    float ridge = 1f + (j % 2 == 0 ? 0.1f : -0.06f) + 0.06f * ProcMesh.Hash(Mathf.RoundToInt(y * 10f), j, 3, s);
+                    v.Add(new Vector3(Axis(y) + Mathf.Cos(a) * rx * ridge, y, Mathf.Sin(a) * rz * ridge));
+                }
+                if (i == 0) continue;
+                for (int j = 0; j < sides; j++)
+                {
+                    int a0 = (i - 1) * sides + j, a1 = (i - 1) * sides + (j + 1) % sides, b0 = a0 + sides, b1 = a1 + sides;
+                    t.AddRange(new[] { a0, b0, a1, a1, b0, b1 });
+                }
+            }
+            return ProcMesh.Flat(v, t, "Loft");
+        }
+
+        // Hanging vines around the root, from the ceiling (dead and grey, or alive).
+        void Vines(Material m, float radius, int s)
+        {
+            float h = Cells.height, top = h * 0.5f;
+            for (int i = 0; i < 6; i++)
+            {
+                float side = i % 2 == 0 ? -1f : 1f;
+                float x = Axis(top) + side * (Cells.width * 0.5f + 0.3f + 0.5f * (i / 2) + 0.2f * ProcMesh.Hash(i, 6, 0, s));
+                float len = h * (0.45f + 0.4f * Mathf.Abs(ProcMesh.Hash(i, 7, 0, s)));
+                Mesh("Vine", ProcMesh.Strand(s + 200 + i, len, radius), m, new Vector3(x, top, i < 2 ? -0.6f : 1.0f), Quaternion.Euler(180f, i * 40f, 0f));
+            }
+        }
+
+        void Update()
+        {
+            if (coreMat != null && crust != null)
+            {
+                float p = 0.5f + 0.5f * Mathf.Sin(Time.time * 2.6f);
+                coreMat.SetColor("_Emission", NucleoPalette.Hex("d055c9") * (0.35f + 0.65f * p));
+                crustMat.SetFloat("_CrackGlow", 0.35f + 0.4f * p);
+            }
+            if (dying != null)
+            {
+                dyingT += Time.deltaTime;
+                float k = Mathf.Clamp01(dyingT / 0.5f);
+                foreach (Transform c in dying.transform) c.localScale = Vector3.one * (1f - k * k);
+                if (k >= 1f) { Destroy(dying); dying = null; }
+            }
+            if (healT < 0f) return;
+            // A pulse of the planet's light runs up the healed root from the floor, then fades.
+            healT += Time.deltaTime;
+            block ??= new MaterialPropertyBlock();
+            float front = -Cells.height * 0.5f + healT * 9f;
+            foreach (var (r, y) in trunk)
+            {
+                if (r == null) continue;
+                float d = Mathf.Abs(y - front), g = Mathf.Clamp01(1f - d / 1.6f) + 0.25f * Mathf.Clamp01(1f - healT / 2f);
+                block.SetColor("_Emission", NucleoPalette.Hex("f5b45c") * (g * 0.6f));
+                r.SetPropertyBlock(block);
+            }
+            if (healT > 2.2f) { foreach (var (r, _) in trunk) if (r != null) r.SetPropertyBlock(null); healT = -1f; }
+        }
+
         /// <inheritdoc/>
         public override void OnPurify(ZoneGame game, Vector3 at, float radius, float charge)
         {
-            if (state.Flag(Id) || crust == null) return;
+            if (crust == null) return;
             if (Vector3.Distance(WorldBounds.ClosestPoint(at), at) > radius) return;
             if (charge < 0.4f) { Resist(); return; }
             state.SetFlag(Id);
-            Destroy(crust, 0.6f);
+            if (!Root) { Destroy(crust, 0.6f); game.GiveRoomKeys(room.Def); return; }
+            // The crust lets go: motes of light out of it, the root comes back to life, the pulse runs up it.
+            var b = WorldBounds;
+            var cb = new Bounds(new Vector3(b.center.x, b.min.y + b.size.y * 0.36f, 0f), new Vector3(b.size.x * 1.1f, b.size.y * 0.72f, 1f));
+            game.Fx.Motes(cb, 80, CrustEntity.CleanseMotes, -1.2f, Id.GetHashCode());
+            Nucleo.Audio.NucleoAudio.Current?.Play("crust_dissolve", b.center, 0.9f);
+            dying = crust; dyingT = 0f; // keep the old crust a moment, crumbling (BuildRoot clears the children)
+            dying.transform.SetParent(transform.parent, true);
+            BuildRoot(true);
+            healT = 0f;
+            game.Shake(0.12f);
             game.GiveRoomKeys(room.Def);
         }
     }
@@ -407,14 +605,60 @@ namespace Nucleo.World
         }
     }
 
-    /// <summary>'X' corrupted thorns: hurt on touch.</summary>
+    /// <summary>'X' corrupted thorns: hurt on touch. A bed of corrupt growth at the bottom of the cells with dense rows
+    /// of sharp thorn crystals standing up out of it (several depth rows, leaning a little), the taller ones with a
+    /// faintly lit tip: the whole width of the cells bristles, so what hurts is what is drawn. One combined mesh per
+    /// material (three draw calls per pit).</summary>
     public sealed class ThornEntity : RoomEntity
     {
+        /// <summary>Height over the cells' top the tallest tips reach; the hurt line sits a little under the top.</summary>
+        const float TipOver = 0.1f, HurtBelowTop = 0.3f;
+
         /// <inheritdoc/>
         protected override void Build()
         {
-            Crystals(kit.thorn, 3, 0.45f);
-            foreach (Transform c in transform) c.localPosition = new Vector3(c.localPosition.x, -Cells.height * 0.5f + 0.15f, c.localPosition.z);
+            int s = Id.GetHashCode();
+            float w = Cells.width, bottom = -Cells.height * 0.5f;
+            var thorns = new System.Collections.Generic.List<CombineInstance>();
+            var tips = new System.Collections.Generic.List<CombineInstance>();
+            float[] rows = { 0.9f, 0f, -0.9f, -1.35f };
+            for (int r = 0; r < rows.Length; r++)
+            {
+                bool front = r == rows.Length - 1;
+                float step = front ? 0.34f : 0.26f;
+                int n = Mathf.Max(2, Mathf.RoundToInt((w - 0.1f) / step));
+                for (int i = 0; i < n; i++)
+                {
+                    float h0 = Mathf.Abs(ProcMesh.Hash(i, r, 1, s)), h1 = ProcMesh.Hash(i, r, 2, s), h2 = ProcMesh.Hash(i, r, 3, s);
+                    float x = -w * 0.5f + 0.05f + (i + 0.5f) * (w - 0.1f) / n + h1 * step * 0.3f;
+                    // Back rows tallest so they show over the front ones; the front row short (it sits at the pit's lip).
+                    float len = (Cells.height + TipOver) * (front ? 0.45f + 0.25f * h0 : 0.7f + 0.3f * h0);
+                    float rad = 0.11f + 0.05f * Mathf.Abs(h2); // broad base, sharp tip: a thorn, not a stalk
+                    var rot = Quaternion.Euler(h2 * 8f, i * 53f, h1 * 14f);
+                    var at = new Vector3(x, bottom + 0.05f, rows[r] + h2 * 0.15f);
+                    thorns.Add(new CombineInstance { mesh = ProcMesh.Spike(s + i * 7 + r, len, rad), transform = Matrix4x4.TRS(at, rot, Vector3.one) });
+                    if (h0 > 0.35f && !front) // a tiny lit shard at the tip of the taller ones: the corruption's light, faint
+                        tips.Add(new CombineInstance { mesh = ProcMesh.Spike(s + i * 11 + r, len * 0.22f, rad * 0.55f), transform = Matrix4x4.TRS(at + rot * new Vector3(0f, len * 0.8f, 0f), rot, Vector3.one) });
+                }
+            }
+            // the bed they grow from: low dark lumps along the bottom
+            int nb = Mathf.Max(2, Mathf.RoundToInt(w / 0.9f));
+            var bed = new System.Collections.Generic.List<CombineInstance>();
+            for (int i = 0; i < nb; i++)
+                bed.Add(new CombineInstance { mesh = ProcMesh.Rock(s + 40 + i, new Vector3(w / nb * 1.5f, 0.45f, 2.6f), 1, 0.25f), transform = Matrix4x4.Translate(new Vector3(-w * 0.5f + (i + 0.5f) * w / nb, bottom + 0.1f, 0f)) });
+            Combined("Thorns", thorns, kit.thorn);
+            Combined("Tips", tips, kit.crustGem);
+            Combined("Bed", bed, kit.crust);
+        }
+
+        void Combined(string name, System.Collections.Generic.List<CombineInstance> parts, Material m)
+        {
+            if (parts.Count == 0) return;
+            var mesh = new UnityEngine.Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.CombineMeshes(parts.ToArray(), true, true);
+            mesh.RecalculateBounds();
+            foreach (var p in parts) Destroy(p.mesh);
+            Mesh(name, mesh, m, Vector3.zero);
         }
 
         /// <inheritdoc/>
@@ -422,7 +666,7 @@ namespace Nucleo.World
         {
             // Only when the feet are really down among the thorns (not grazing the pit's edge mid-jump).
             if (game.ThornsImmune) return; // a veta: the giant's skin no longer minds thorns
-            if (game.PlayerPosition.y < WorldBounds.max.y - 0.35f) game.HurtPlayer(WorldBounds.center.x, 1);
+            if (game.PlayerPosition.y < WorldBounds.max.y - HurtBelowTop) game.HurtPlayer(WorldBounds.center.x, 1);
         }
     }
 

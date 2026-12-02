@@ -314,7 +314,7 @@ namespace Nucleo.World
 
         void Liana(Vector3 top, float len, BiomeSlot s, int i)
         {
-            var go = Put("Liana", ProcMesh.Spike(seed + i, len, 0.07f), M(s.material), top, false);
+            var go = Put("Liana", ProcMesh.Strand(seed + i, len, 0.045f), M(s.material), top, false);
             go.transform.localRotation = Quaternion.Euler(180f, i * 40f, 0f);
             int k = 0;
             for (float d = 0.3f; d < len - 0.2f; d += 0.5f + 0.3f * H01(i, k, 41), k++)
@@ -333,7 +333,7 @@ namespace Nucleo.World
             {
                 int x = f.x, y = f.y;
                 char above = Grid.At(x, y + 1);
-                if (above == 'S' || above == 'A') continue;
+                if (above == 'S' || above == 'A' || above == 'X' || Grid.At(x - 1, y + 1) == 'X' || Grid.At(x + 1, y + 1) == 'X') continue; // keep the thorn pits readable
                 var top = new Vector3(x + 0.5f, y + 1f, 0f);
                 float r = H01(x, y, 21);
                 // Each cell rolls once; each slot owns a band of the roll scaled by its density.

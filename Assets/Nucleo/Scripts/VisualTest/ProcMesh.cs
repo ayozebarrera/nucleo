@@ -80,6 +80,34 @@ namespace Nucleo.VisualTest
             return Flat(v, t, "Spike" + seed);
         }
 
+        /// <summary>A hanging strand (vine, liana): a thin four-sided tube of nearly constant thickness along +y, gently
+        /// wavering sideways. Unlike <see cref="Spike"/> it does not taper to a point, so a long strand never thins below
+        /// a low-res pixel and breaks into gaps that pop in and out as the camera moves.</summary>
+        public static Mesh Strand(int seed, float length, float radius)
+        {
+            const int sides = 4;
+            int segs = Mathf.Max(2, Mathf.CeilToInt(length / 0.5f));
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int i = 0; i <= segs; i++)
+            {
+                float y = length * i / segs, k = i / (float)segs;
+                float r = radius * (1f - 0.2f * k);
+                var c = new Vector3(Hash(i, seed, 2, 7) * 0.05f * k, y, Hash(i, seed, 3, 7) * 0.05f * k);
+                for (int j = 0; j < sides; j++)
+                {
+                    float a = (j + 0.5f) / sides * Mathf.PI * 2f;
+                    v.Add(c + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r));
+                }
+                if (i == 0) continue;
+                for (int j = 0; j < sides; j++)
+                {
+                    int a0 = (i - 1) * sides + j, a1 = (i - 1) * sides + (j + 1) % sides, b0 = a0 + sides, b1 = a1 + sides;
+                    t.AddRange(new[] { a0, b0, a1, a1, b0, b1 });
+                }
+            }
+            return Flat(v, t, "Strand" + seed);
+        }
+
         /// <summary>Splits shared vertices so every triangle has its own face normal.</summary>
         public static Mesh Flat(List<Vector3> verts, List<int> tris, string name) => Flat(verts, tris, name, null);
 
