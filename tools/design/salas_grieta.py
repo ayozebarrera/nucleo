@@ -35,7 +35,7 @@ r.fill(29, 2, 33, 3, "D")                       # deep corruption on the ceiling
 r.fill(24, 10, 28, 11)                          # a 2 m block: first jump
 r.put(2, 11, "P").put(14, 11, "K").put(6, 11, "A").put(9, 11, "S")   # the friend's camp: he waits here
 r.fill(40, 7, 43, 8)                            # top of the exit corridor
-r.fill(37, 7, 39, 11, "c")                      # the crust that blocks the way
+r.fill(37, 4, 39, 11, "c")                      # the crust that blocks the way, floor to ceiling
 r.carve(40, 9, 43, 11).door_side("R", 9, 11, "1")
 r.save({"1": "G2.1"}, gives=["PURIFICAR"], light=True, mapxy=(0, 6),
        note="Tutorial: el altar enseña a purificar; la costra tapa la salida.")
@@ -62,8 +62,8 @@ r.carve(22, 15, 29, 17).fill(22, 14, 29, 14)
 r.fill(24, 15, 26, 17, "c")
 r.door_side("R", 15, 17, "2")
 r.fill(1, 8, 8, 10).fill(1, 1, 8, 4).fill(17, 1, 28, 6)
-r.fill(12, 2, 12, 22, "v").fill(13, 2, 13, 22, "v")   # vines up to the top exit
-r.carve(10, 0, 13, 1).door_side("T", 10, 13, "3")
+r.fill(12, 1, 13, 22, "v")                       # vines up to the top exit (into the door gap: no top in the air)
+r.carve(10, 0, 13, 1).fill(12, 1, 13, 1, "v").door_side("T", 10, 13, "3")
 r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1"}, mapxy=(2, 4),
        note="Las lianas llevan arriba (G5, opcional). La costra tapa la galería de la derecha.")
 
@@ -72,8 +72,8 @@ r = Room("G4", "Galería de cristales", 50, 15)
 r.carve(1, 2, 48, 11)
 r.fill(1, 2, 5, 3).fill(14, 2, 19, 2).fill(30, 2, 36, 3)
 r.door_side("L", 9, 11, "1").door_side("R", 9, 11, "2")
-r.fill(10, 7, 12, 11, "c")
-r.fill(21, 8, 21, 11, "k")
+r.fill(10, 2, 12, 11, "c")                        # crust column floor to ceiling: anchored, never a floating square
+r.fill(21, 2, 21, 11, "k")                        # cracked wall floor to ceiling (a punch breaks it all)
 r.put(27, 11, "S")
 r.carve(31, 12, 34, 12, "X")                    # thorn pit, 1 m deep
 r.fill(38, 10, 42, 11)
@@ -86,7 +86,7 @@ r.save({"1": "G3.2", "2": "G6.1"}, gives=["FRAGMENTO"], light=True, mapxy=(3, 5)
 r = Room("G5", "Repisa alta", 28, 10)
 r.carve(2, 2, 25, 6).fill(2, 2, 6, 3).fill(20, 2, 25, 3)
 r.put(18, 6, "K")
-r.carve(11, 7, 14, 9).door_side("B", 11, 14, "1").fill(12, 5, 12, 9, "v").fill(13, 5, 13, 9, "v")
+r.carve(11, 7, 14, 9).door_side("B", 11, 14, "1").fill(12, 2, 13, 9, "v")   # vines from the ceiling down the hole
 r.save({"1": "G3.3"}, gives=["FRAGMENTO", "VETA:latido_breve"], mapxy=(2, 2), note="Recompensa opcional por volver con las lianas.")
 
 # ---------------------------------------------------------------- G6: the mother root
@@ -102,13 +102,13 @@ r.save({"1": "G4.2", "2": "G7.1"}, gives=["LIANAS"], light=True, mapxy=(4, 5),
 # ---------------------------------------------------------------- G7: hub
 r = Room("G7", "Cámara del eco", 44, 18)
 r.carve(1, 2, 42, 14).fill(1, 2, 7, 4).fill(36, 2, 42, 5)
-r.carve(17, 15, 20, 17).door_side("B", 17, 20, "1").fill(18, 12, 18, 17, "v").fill(19, 12, 19, 17, "v")
+r.carve(17, 15, 20, 17).door_side("B", 17, 20, "1").fill(18, 2, 19, 17, "v")
 r.fill(12, 13, 16, 14).fill(7, 11, 11, 11).fill(1, 9, 6, 9)
 r.door_side("L", 6, 8, "2")
 r.door_side("R", 12, 14, "3")
 r.fill(32, 1, 32, 14, "v").fill(33, 1, 33, 14, "v")
 r.carve(31, 0, 34, 1).fill(32, 0, 33, 1, "v").door_side("T", 31, 34, "4")
-r.carve(25, 15, 28, 17).door_side("B", 25, 28, "5").fill(26, 12, 26, 17, "v").fill(27, 12, 27, 17, "v")
+r.carve(25, 15, 28, 17).door_side("B", 25, 28, "5").fill(26, 2, 27, 17, "v")
 r.save({"1": "G6.2", "2": "G8.1", "3": "G9.1", "4": "G11.1", "5": "B12.2"}, mapxy=(4, 3),
        note="Cruce: al amigo (izquierda), al santuario (derecha) y, trepando, al guardián (arriba).")
 
@@ -135,11 +135,11 @@ r.save({"1": "G7.3"}, gives=["MEMORIA_1", "INSCRIPCION", "VETA:enjambre"], light
 # step, a ledge 4 m up (clear of the boss's head) and a higher one in the middle, under which the guardian still fits.
 r = Room("G11", "Guardián de la grieta", 50, 17)
 r.carve(1, 2, 48, 13).fill(1, 2, 6, 4).fill(42, 2, 48, 5)
-r.carve(3, 14, 6, 16).door_side("B", 3, 6, "1").fill(4, 11, 4, 16, "v").fill(5, 11, 5, 16, "v")
+r.carve(3, 14, 6, 16).door_side("B", 3, 6, "1").fill(4, 5, 5, 16, "v")
 r.fill(8, 10, 12, 10)                           # left ledge (top 4 m above the floor, 3 m of clearance under it)
 r.fill(15, 12, 16, 13)                          # the step: 2 m, one jump; from it, up-left onto the ledge
 r.fill(14, 8, 19, 8)                            # high ledge over the step (top 6 m up), out of the guardian's range
-r.fill(46, 10, 47, 13, "k")                     # cracked wall: punched open after the fight (no ram needed)
+r.fill(46, 6, 47, 13, "k")                      # cracked wall floor to ceiling: punched open after the fight (no ram needed)
 r.carve(48, 11, 49, 13).door_side("R", 11, 13, "2")
 r.fill(48, 10, 49, 10)
 r.put(40, 13, "B").put(31, 13, "K")
@@ -150,7 +150,7 @@ r.save({"1": "G7.4", "2": "G12.1"}, gives=["VETA:corteza"], boss=True, mapxy=(4,
 r = Room("G12", "Descenso", 32, 12)
 r.carve(1, 2, 30, 8).fill(1, 2, 5, 3).fill(25, 2, 30, 4)
 r.door_side("L", 6, 8, "1")
-r.carve(13, 9, 16, 11).door_side("B", 13, 16, "9").fill(14, 9, 15, 11, "v")   # vines up from the forest (LIANAS), only inside the shaft: no vine top floating over the floor
+r.carve(13, 9, 16, 11).door_side("B", 13, 16, "9").fill(14, 2, 15, 11, "v")   # vines hang from the ceiling down into the shaft (LIANAS): climbable all the way, no vine top to stand on mid-room
 r.save({"1": "G11.2", "9": "B1.9"}, mapxy=(5, 1), note="Caída al Bosque Hundido; las lianas del pozo suben de vuelta.")
 
 
@@ -166,7 +166,7 @@ def main():
             ("G12", {"PURIFICAR", "LIANAS", "LEER"}),
             # Back up from the Bosque Hundido without LEER (B1 -> G12 -> G11 -> G7), before and after FUERZA (B10).
             ("G12", {"PURIFICAR", "LIANAS"}), ("G11", {"PURIFICAR", "LIANAS", "FUERZA"})]
-    report(plan, "G", "La Grieta", "Assets/Nucleo/Data/Zones/grieta.json")
+    sys.exit(1 if report(plan, "G", "La Grieta", "Assets/Nucleo/Data/Zones/grieta.json") else 0)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Room lint gate: runs the lint self-test, then both zone scripts (which regenerate Assets/Nucleo/Data/Zones/*.json and
+# design/mapa/*-validacion.txt), and fails if any zone prints a "PROBLEMAS:" block.
+#
+# What the lint looks for (tools/design/salas_lib.py, "lint"):
+#   liana-al-aire          a vine column whose top has air above (ends mid-room; its top plays as a perch)
+#   bloqueo-sin-anclar     a c/D/F/k/w/M group touching neither floor+ceiling nor both walls (a floating square)
+#   daño-forzado           with a plan's key set, a door/special reachable only by touching thorns X
+#   repisa-en-liana        a thin rock ledge with vines above and below (a platform in the middle of the vines)
+#   corrupción-sin-propósito  crust whose purifying opens nothing / thorns no path passes (printed, never fails)
+# A room keeps a finding on purpose with save(..., accept={"check": "reason"}): printed as "aceptado", not counted.
+#
+# Usage: tools/design/check_rooms.sh        (exit 0 clean, 1 if PROBLEMAS)
+# The helpers emit observations; this script is the gate that turns them into a failing exit code.
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT" || exit 2
+fail=0
+python3 -I tools/design/test_salas_lib.py || fail=1
+for zone in grieta bosque; do
+  out="design/mapa/${zone}-validacion.txt"
+  python3 -I "tools/design/salas_${zone}.py" > "$out"
+  status=$?
+  if [[ $status -ne 0 ]] || grep -q "^PROBLEMAS:" "$out"; then
+    echo "== ${zone}: PROBLEMAS (detalle en $out)"
+    sed -n '/^PROBLEMAS:/,$p' "$out"
+    fail=1
+  else
+    echo "== ${zone}: sin problemas"
+  fi
+  grep -E "^  (aceptado|observación)" "$out" || true
+done
+exit $fail
