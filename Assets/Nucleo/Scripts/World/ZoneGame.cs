@@ -86,6 +86,9 @@ namespace Nucleo.World
         bool showMap, paused, finished, upHeld;
         readonly MapScreen mapScreen = new();
         readonly TitleScreen title = new();
+        readonly PauseMenu pauseMenu = new();
+        // The giant ignores input while paused; the lock is lifted a frame after closing so the confirm key never leaks.
+        bool lockBeforePause; int pauseUnlockFrame = -1;
 
         // Starts the game of a save slot (empty slot: a new game).
         void StartSlot(int slot)
@@ -806,7 +809,9 @@ namespace Nucleo.World
             if ((kb != null && (kb.tabKey.wasPressedThisFrame || kb.mKey.wasPressedThisFrame)) || (pad != null && pad.selectButton.wasPressedThisFrame)) showMap = !showMap;
             if (showMap && ((kb != null && (kb.qKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) || (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))))
                 mapScreen.Page = 1 - mapScreen.Page;
-            if ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame)) paused = !paused;
+            if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause; pauseUnlockFrame = -1; }
+            if ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame)) SetPaused(!paused);
+            else if (paused) PauseChoose(pauseMenu.HandleInput());
             Time.timeScale = paused ? 0f : 1f;
             if (room == null) return;
             if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0}{(guardian.Exposed ? " EXPUESTO" : "")}" : ""));
@@ -834,7 +839,7 @@ namespace Nucleo.World
             { vetaScreen.Show(); giant.InputLocked = true; }
             if (giant.LastInput.vertical > 0.5f && !upHeld) upEdgeFrame = Time.frameCount;
             upHeld = giant.LastInput.vertical > 0.5f;
-            if (vetaScreen.Open && vetaScreen.HandleInput(loadout, state))
+            if (!paused && vetaScreen.Open && vetaScreen.HandleInput(loadout, state))
             {
                 giant.InputLocked = false;
                 config = loadout.ApplyTo(baseConfig);
@@ -844,7 +849,7 @@ namespace Nucleo.World
                 Save();
             }
             if (guardian != null && !guardian.Defeated && bossGates.Count == 0 && giant.transform.position.x > 8f) LockBossRoom();
-            UpdateDialogue();
+            if (!paused) UpdateDialogue();
             CheckExits();
             CaptureIfDue();
         }
@@ -885,67 +890,81 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ HUD, map, menu
-        GUIStyle big, small;
-
+        // Everything here is drawn on the 640x360 game grid through PixelUi (one UI pixel = one game pixel).
         void OnGUI()
         {
             if (room == null) return;
             if (title.Open) { title.Draw(); return; }
-            big ??= new GUIStyle(GUI.skin.label) { fontSize = 26, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            small ??= new GUIStyle(GUI.skin.label) { fontSize = 18 };
-            // Hearts.
-            for (int i = 0; i < loadout.MaxHealth; i++)
+            PixelUi.Begin();
+            DrawHud(PixelUi.Width, PixelUi.Height);
+            PixelUi.End();
+            if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, room.Def.name);
+            if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets);
+            if (talking != null) { PixelUi.Begin(); DrawDialogue(PixelUi.Width, PixelUi.Height); PixelUi.End(); }
+            if (paused || Arg("-nucleoPause")) pauseMenu.Draw(); // -nucleoPause: the menu over the running game, for screenshots
+            if (fade > 0f) PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0, 0, 0, fade));
+        }
+
+        void DrawHud(float W, float H)
+        {
+            // Hearts: stone shells with an amber core, on a small carved plaque.
+            var hs = PixelUi.HeartSize;
+            int n = loadout.MaxHealth;
+            PixelUi.DrawFrame(new Rect(6, 6, n * (hs.x + 2) + 6, hs.y + 8), PixelUi.Frame.Plaque, n);
+            for (int i = 0; i < n; i++) PixelUi.Heart(10 + i * (hs.x + 2), 10, i < state.health);
+            if (state.fragments > 0)
             {
-                var r = new Rect(24 + i * 34, 22, 26, 26);
-                GUI.color = new Color(0, 0, 0, 0.5f); GUI.DrawTexture(new Rect(r.x + 2, r.y + 2, r.width, r.height), Texture2D.whiteTexture);
-                GUI.color = i < state.health ? NucleoPalette.Hex("f5b45c") : NucleoPalette.Hex("3a2921");
-                GUI.DrawTexture(r, Texture2D.whiteTexture);
+                PixelUi.Crystal(9, 30);
+                PixelUi.Text(19, 28, "× " + state.fragments, PixelUi.AmberLight);
             }
-            GUI.color = Color.white;
-            if (state.fragments > 0) GUI.Label(new Rect(24, 54, 400, 26), $"Fragmentos de núcleo: {state.fragments}", small);
             if (guardian != null && !guardian.Defeated)
             {
-                float w = Screen.width * 0.4f, x = (Screen.width - w) / 2f, y = Screen.height - 70f;
-                GUI.color = new Color(0, 0, 0, 0.6f); GUI.DrawTexture(new Rect(x - 3, y - 3, w + 6, 22), Texture2D.whiteTexture);
-                GUI.color = NucleoPalette.Hex("4a2156"); GUI.DrawTexture(new Rect(x, y, w, 16), Texture2D.whiteTexture);
-                GUI.color = guardian.Exposed ? NucleoPalette.Hex("f29be6") : NucleoPalette.Hex("d055c9");
-                GUI.DrawTexture(new Rect(x, y, w * guardian.Health / 100f, 16), Texture2D.whiteTexture);
-                GUI.color = Color.white;
-                GUI.Label(new Rect(x, y - 28, w, 26), room.Def.name, small);
+                float bw = Mathf.Round(W * 0.4f), bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H - 22f);
+                PixelUi.TextCentered(W / 2f, by - 13, room.Def.name, PixelUi.Bone);
+                PixelUi.DrawFrame(new Rect(bx, by, bw, 10), PixelUi.Frame.Slab, 77);
+                var inner = new Rect(bx + 2, by + 2, bw - 4, 6);
+                PixelUi.Fill(inner, NucleoPalette.Hex("2a1430"));
+                Color c = guardian.Exposed ? NucleoPalette.Hex("f29be6") : NucleoPalette.Hex("d055c9");
+                float fw = Mathf.Round(inner.width * Mathf.Clamp01(guardian.Health / 100f));
+                PixelUi.Fill(new Rect(inner.x, inner.y, fw, inner.height), c);
+                PixelUi.Fill(new Rect(inner.x, inner.y, fw, 1), Color.Lerp(c, Color.white, 0.45f));
+                PixelUi.Fill(new Rect(inner.x, inner.yMax - 1, fw, 1), Color.Lerp(c, Color.black, 0.35f));
             }
-            if (roomTitleT > 0f) { GUI.color = new Color(1, 1, 1, Mathf.Clamp01(roomTitleT)); GUI.Label(new Rect(0, 70, Screen.width, 40), room.Def.name, big); GUI.color = Color.white; }
+            if (roomTitleT > 0f)
+            {
+                var c = PixelUi.Bone; c.a = Mathf.Clamp01(roomTitleT);
+                PixelUi.TextCentered(W / 2f, 24, room.Def.name, c, 2);
+            }
             if (messageT > 0f && !string.IsNullOrEmpty(message))
             {
-                GUI.color = new Color(1, 1, 1, Mathf.Clamp01(messageT * 2f));
-                GUI.Label(new Rect(Screen.width * 0.15f, Screen.height * 0.72f, Screen.width * 0.7f, 120), message, big);
-                GUI.color = Color.white;
+                var c = PixelUi.Bone; c.a = Mathf.Clamp01(messageT * 2f);
+                int sc = PixelUi.Measure(message, 2) <= W * 0.7f ? 2 : 1;
+                PixelUi.TextWrapped(new Rect(Mathf.Round(W * 0.15f), Mathf.Round(H * 0.70f), Mathf.Round(W * 0.7f), 80), message, c, sc, center: true);
             }
             promptT -= Time.deltaTime;
             if (promptT > 0f && talking == null && !giant.Resting)
             {
-                // A small amber diamond over the thing, in screen space (follows the pixel camera).
-                Vector2 sp = WorldToScreen(promptAt);
-                float pulse = 1f + Mathf.Sin(Time.time * 4f) * 0.15f;
-                var m = GUI.matrix;
-                GUIUtility.RotateAroundPivot(45f, sp);
-                GUI.color = NucleoPalette.Hex("f5b45c");
-                GUI.DrawTexture(new Rect(sp.x - 7 * pulse, sp.y - 7 * pulse, 14 * pulse, 14 * pulse), Texture2D.whiteTexture);
-                GUI.matrix = m; GUI.color = Color.white;
+                // A small amber crystal over the thing (follows the pixel camera), bobbing a pixel.
+                Vector2 sp = WorldToScreen(promptAt) / PixelUi.Scale;
+                float bob = Mathf.Round(Mathf.Sin(Time.time * 4f));
+                PixelUi.Crystal(Mathf.Round(sp.x) - 3, Mathf.Round(sp.y) - 3 + bob);
             }
-            if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, room.Def.name);
-            if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets);
-            if (talking != null)
-            {
-                float w = Screen.width * 0.6f, h = 150f, x = (Screen.width - w) / 2f, y = Screen.height - h - 40f;
-                GUI.color = new Color(0.04f, 0.08f, 0.06f, 0.92f); GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
-                GUI.color = NucleoPalette.Hex("f5b45c"); GUI.Label(new Rect(x + 24, y + 12, w, 30), dialogue.speaker, small);
-                GUI.color = Color.white;
-                var body = new GUIStyle(big) { alignment = TextAnchor.UpperLeft, fontSize = 22 };
-                GUI.Label(new Rect(x + 24, y + 44, w - 48, h - 60), VisibleLine(), body);
-                GUI.Label(new Rect(x + w - 180, y + h - 30, 170, 26), "Espacio: seguir", small);
-            }
-            if (paused) DrawMenu();
-            if (fade > 0f) { GUI.color = new Color(0, 0, 0, fade); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = Color.white; }
+        }
+
+        void DrawDialogue(float W, float H)
+        {
+            string line = talking.lines[Mathf.Min(talkLine, talking.lines.Length - 1)];
+            int shown = Mathf.Clamp((int)talkChars, 0, line.Length);
+            float w = Mathf.Round(Mathf.Min(W - 40f, 440f)), h = 64f, x = Mathf.Round((W - w) / 2f), y = Mathf.Round(H - h - 10f);
+            PixelUi.DrawFrame(new Rect(x, y, w, h), PixelUi.Frame.Panel, 5);
+            // The speaker's name on a lit slab over the top edge.
+            int nw = PixelUi.Measure(dialogue.speaker) + 16;
+            PixelUi.DrawFrame(new Rect(x + 14, y - 8, nw, 17), PixelUi.Frame.SlabLit, 9);
+            PixelUi.Text(x + 22, y - 5, dialogue.speaker, PixelUi.AmberLight);
+            PixelUi.TextWrapped(new Rect(x + 14, y + 14, w - 28, h - 26), line, PixelUi.Bone, 1, shown, lineGap: 2);
+            PixelUi.TextRight(x + w - 24, y + h - 17, "Espacio: seguir", PixelUi.Dim);
+            // Continue: a blinking amber arrow once the line is fully written.
+            if (shown >= line.Length && Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.55f) PixelUi.ArrowDown(x + w - 19, y + h - 14);
         }
 
         // World point -> GUI coordinates through the pixel rig's (snapped) colour camera.
@@ -956,19 +975,33 @@ namespace Nucleo.World
             return new Vector2(v.x * Screen.width, (1f - v.y) * Screen.height);
         }
 
-        void DrawMenu()
+        void SetPaused(bool on)
         {
-            GUI.color = new Color(0, 0, 0, 0.7f);
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            float w = 420, x = (Screen.width - w) / 2, y = Screen.height * 0.35f;
-            GUI.Label(new Rect(0, y - 70, Screen.width, 50), "Pausa", big);
-            if (GUI.Button(new Rect(x, y, w, 48), "Continuar")) paused = false;
-            if (GUI.Button(new Rect(x, y + 60, w, 48), "Volver al último guardado")) { paused = false; LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY)); }
-            if (GUI.Button(new Rect(x, y + 120, w, 48), "Volver al título")) { paused = false; Save(); title.Refresh(zones, vetaCatalog.vetas.Length); title.Open = true; giant.InputLocked = true; }
-            if (GUI.Button(new Rect(x, y + 180, w, 48), "Prototipo de movimiento")) { paused = false; SceneManager.LoadScene("MovementPrototype"); }
-            if (GUI.Button(new Rect(x, y + 240, w, 48), "Salir")) Application.Quit();
-            GUI.Label(new Rect(0, y + 310, Screen.width, 80), "A/D andar · Espacio saltar · J golpe · K purificar · W/S trepar · L embestida · M mapa", small);
+            if (on == paused) return;
+            paused = on;
+            if (on)
+            {
+                pauseMenu.Reset();
+                if (pauseUnlockFrame < 0) lockBeforePause = giant.InputLocked;
+                pauseUnlockFrame = -1;
+                giant.InputLocked = true;
+            }
+            else pauseUnlockFrame = frames + 1;
+        }
+
+        void PauseChoose(PauseMenu.Choice c)
+        {
+            switch (c)
+            {
+                case PauseMenu.Choice.Continue: SetPaused(false); break;
+                case PauseMenu.Choice.LastSave: SetPaused(false); LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY)); break;
+                case PauseMenu.Choice.Title:
+                    SetPaused(false); pauseUnlockFrame = -1; // the title keeps the giant locked until a slot starts
+                    Save(); title.Refresh(zones, vetaCatalog.vetas.Length); title.Open = true; giant.InputLocked = true;
+                    break;
+                case PauseMenu.Choice.Prototype: SetPaused(false); SceneManager.LoadScene("MovementPrototype"); break;
+                case PauseMenu.Choice.Quit: Application.Quit(); break;
+            }
         }
 
         // Segment scripts for unattended checks (positions are room-local x / y of the room the giant is in).
