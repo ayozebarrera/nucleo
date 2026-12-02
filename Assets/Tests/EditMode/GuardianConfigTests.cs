@@ -4,22 +4,22 @@ using NUnit.Framework;
 
 namespace Nucleo.Tests
 {
-    /// <summary>G11 guardian tuning (design/progresion-y-mapa.md, "El guardián de la grieta"): the shipped file parses,
-    /// and the fairness rules hold — every telegraph ≥ 0.4 s in both phases, 1 heart per hit, phase 2 inside the fight.</summary>
+    /// <summary>Boss tuning (design/progresion-y-mapa.md "El guardián de la grieta", design/zonas/bosque-hundido.md
+    /// "La jefa", design/concepto.md "Decisión de combate (2026-12-02, tarde)"): the shipped files parse and the fairness
+    /// rules hold — telegraphs ≥ 0.6 s (phase 2 ≥ 0.5 s), ground waves slower than the hero's run, 1 heart per hit, a
+    /// fight won by punching in a reasonable number of punches.</summary>
     public sealed class GuardianConfigTests
     {
         const string ConfigPath = "Assets/Nucleo/Data/guardian-grieta.json";
+        const string ForestPath = "Assets/Nucleo/Data/guardian-bosque.json";
+        const string MotorPath = "Assets/Nucleo/Data/giant-motor.json";
 
         static GuardianConfig Shipped() => GuardianConfig.FromJson(File.ReadAllText(ConfigPath));
+        static ForestGuardianConfig ShippedForest() => ForestGuardianConfig.FromJson(File.ReadAllText(ForestPath));
+        static GiantMotorConfig Motor() => UnityEngine.JsonUtility.FromJson<GiantMotorConfig>(File.ReadAllText(MotorPath));
 
-        [Test]
-        public void ShippedConfig_Parses_WithThreeNodeThresholdsEndingAtZero()
-        {
-            var c = Shipped();
-            Assert.AreEqual(3, c.nodeThresholds.Length);
-            Assert.AreEqual(0f, c.nodeThresholds[2]);
-            for (int i = 1; i < c.nodeThresholds.Length; i++) Assert.Less(c.nodeThresholds[i], c.nodeThresholds[i - 1]);
-        }
+        // 60–90 s for a decent player: between 25 and 60 punches (vetas can double the damage).
+        static int PunchesToWin(float damage) => UnityEngine.Mathf.CeilToInt(100f / damage);
 
         [Test]
         public void ShippedConfig_EveryTelegraph_IsAtLeastMinimumInBothPhases()
@@ -27,9 +27,17 @@ namespace Nucleo.Tests
             var c = Shipped();
             foreach (float t in c.Telegraphs)
             {
-                Assert.GreaterOrEqual(c.Telegraph(t, false), GuardianConfig.MinTelegraph);
+                Assert.GreaterOrEqual(t, GuardianConfig.MinBaseTelegraph);
+                Assert.GreaterOrEqual(c.Telegraph(t, false), GuardianConfig.MinBaseTelegraph);
                 Assert.GreaterOrEqual(c.Telegraph(t, true), GuardianConfig.MinTelegraph);
             }
+        }
+
+        [Test]
+        public void ShippedConfig_Shockwave_IsSlowerThanTheHerosRun()
+        {
+            Assert.Less(Shipped().shockSpeed, Motor().maxSpeed);
+            Assert.Less(ShippedForest().rootSpeed, Motor().maxSpeed);
         }
 
         [Test]
@@ -40,6 +48,16 @@ namespace Nucleo.Tests
             Assert.Greater(c.phase2Health, 0f);
             Assert.Less(c.phase2Health, 100f);
             Assert.Less(c.arenaMinX, c.arenaMaxX);
+            Assert.Greater(c.attackGap * c.phase2GapMult, 0.5f);
+        }
+
+        [Test]
+        public void ShippedConfig_FightIsWonByPunching_InAReasonableNumberOfPunches()
+        {
+            Assert.That(PunchesToWin(Shipped().punchDamage), Is.InRange(25, 60));
+            Assert.That(PunchesToWin(ShippedForest().punchDamage), Is.InRange(25, 60));
+            Assert.Greater(Shipped().defeatPurifyDelay, 0f);
+            Assert.Greater(ShippedForest().defeatPurifyDelay, 0f);
         }
 
         [Test]
@@ -56,7 +74,26 @@ namespace Nucleo.Tests
             var c = GuardianConfig.FromJson("{\"slamWindup\": 2.0}");
             Assert.AreEqual(2.0f, c.slamWindup, 1e-5f);
             Assert.AreEqual(new GuardianConfig().chargeSpeed, c.chargeSpeed, 1e-5f);
-            Assert.AreEqual(3, GuardianConfig.FromJson(null).nodeThresholds.Length);
+            Assert.AreEqual(new GuardianConfig().punchDamage, GuardianConfig.FromJson(null).punchDamage, 1e-5f);
+        }
+
+        [Test]
+        public void ForestConfig_EveryTelegraph_IsAtLeastMinimum_AndHitsTakeOneHeart()
+        {
+            var c = ShippedForest();
+            foreach (float t in c.Telegraphs) Assert.GreaterOrEqual(t, ForestGuardianConfig.MinTelegraph);
+            Assert.AreEqual(1, c.damage);
+        }
+
+        [Test]
+        public void ForestConfig_PhaseFor_UnlocksAttacksAtThresholds()
+        {
+            var c = new ForestGuardianConfig { phaseThresholds = new[] { 66f, 33f } };
+            Assert.AreEqual(0, c.PhaseFor(100f));
+            Assert.AreEqual(1, c.PhaseFor(66f));
+            Assert.AreEqual(1, c.PhaseFor(40f));
+            Assert.AreEqual(2, c.PhaseFor(33f));
+            Assert.AreEqual(2, c.PhaseFor(0f));
         }
     }
 }

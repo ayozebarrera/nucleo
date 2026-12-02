@@ -183,7 +183,7 @@ namespace Nucleo.Movement
                     if (jumpTime >= 0f) { i.jumpHeld = time - jumpTime < 0.4f; done = time - jumpTime > 0.9f; }
                     break;
                 case Kind.Punch:
-                    i.punchPressed = el < 0.05f; done = el > 0.6f;
+                    i.punchPressed = el < 0.05f; done = el > 0.3f;
                     break;
                 case Kind.Charge:
                     i.chargeHeld = el < s.value; done = el > s.value + 0.05f;

@@ -1,0 +1,25 @@
+{
+  "punchDamage": 2.5,
+  "phaseThresholds": [66, 33],
+  "damage": 1,
+  "defeatPurifyDelay": 1.2,
+
+  "trotSpeed": 3.2,
+  "keepDistance": 6,
+  "keepTolerance": 1.5,
+  "arenaMargin": 14,
+
+  "firstAttackDelay": 2.5,
+  "attackGap": 1.8,
+
+  "chargeWindup": 1.4, "chargeSpeed": 11, "chargeEndMargin": 16.5, "chargeHurtHeight": 1.8, "chargeRecover": 1.3,
+  "chargeMaxRange": 16, "chargeMinRun": 4,
+
+  "rootWindup": 1.2, "rootSpeed": 5.5, "rootRecover": 1.0,
+
+  "sporeCount": 3, "sporeWindup": 1.2, "sporeSpacing": 4, "sporeStartHeight": 5.5, "sporeFallSpeed": 1.4,
+  "sporeHoverHeight": 1.2, "sporeLinger": 2.5, "sporeRadius": 0.8, "sporeArm": 0.5, "sporeRecover": 0.8,
+
+  "leapWindup": 1.2, "leapTime": 0.9, "leapArc": 3.5,
+  "fanBursts": 2, "fanWindup": 1.2, "fanSpacing": 3, "eruptLife": 0.6, "fanGap": 0.8
+}

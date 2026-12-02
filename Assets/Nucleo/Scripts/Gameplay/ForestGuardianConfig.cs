@@ -1,0 +1,78 @@
+using System;
+using UnityEngine;
+
+// Tuning of the B10 boss, "Guardiana del bosque" (design/zonas/bosque-hundido.md, "La jefa: Guardiana del bosque";
+// design/concepto.md, "Decisión de combate (2026-12-02, tarde)"). Values: Assets/Nucleo/Data/guardian-bosque.json.
+// Pure data and rules, no scene access (unit-tested).
+
+namespace Nucleo.Gameplay
+{
+    /// <summary>
+    /// Every gameplay number of the forest guardian (the doe). Times in seconds, distances in metres. Defaults match the
+    /// shipped JSON so a missing file still gives a playable fight. Won by punching: no nodes, no stuns.
+    /// </summary>
+    [Serializable]
+    public sealed class ForestGuardianConfig
+    {
+        /// <summary>Smallest telegraph allowed for any attack (fairness rule of the combat decision).</summary>
+        public const float MinTelegraph = 0.6f;
+
+        [Header("Health")]
+        /// <summary>Health lost per punch (of 100).</summary>
+        public float punchDamage = 2.5f;
+        /// <summary>Health at or below which each new phase starts (descending): phase 1 adds spores, phase 2 the ledge leap.</summary>
+        public float[] phaseThresholds = { 66f, 33f };
+        /// <summary>Hearts every hit takes.</summary>
+        public int damage = 1;
+        /// <summary>At 0 health she lies down; the purification plays this long after (s), as the closing moment.</summary>
+        public float defeatPurifyDelay = 1.2f;
+
+        [Header("Movement")]
+        /// <summary>Trot speed (the hero runs at 6.5).</summary>
+        public float trotSpeed = 3.2f;
+        /// <summary>She likes to stand this far from the hero, give or take the tolerance.</summary>
+        public float keepDistance = 6f, keepTolerance = 1.5f;
+        /// <summary>Trot range: [left + margin, right - margin] (clear of ledges and mushrooms).</summary>
+        public float arenaMargin = 14f;
+
+        [Header("Rhythm")]
+        /// <summary>Wait before the first attack and between attacks (the punish window after each recovery).</summary>
+        public float firstAttackDelay = 2.5f, attackGap = 1.8f;
+
+        [Header("Charge (low run across the arena; stand on a stump or jump it)")]
+        public float chargeWindup = 1.4f, chargeSpeed = 11f, chargeEndMargin = 16.5f, chargeHurtHeight = 1.8f, chargeRecover = 1.3f;
+        public float chargeMaxRange = 16f, chargeMinRun = 4f;
+
+        [Header("Roots (a root wave along the floor; jump it)")]
+        public float rootWindup = 1.2f, rootSpeed = 5.5f, rootRecover = 1.0f;
+
+        [Header("Spores (phase 1+: clouds sink and linger on marked spots; walk out)")]
+        public int sporeCount = 3;
+        public float sporeWindup = 1.2f, sporeSpacing = 4f, sporeStartHeight = 5.5f, sporeFallSpeed = 1.4f, sporeHoverHeight = 1.2f;
+        public float sporeLinger = 2.5f, sporeRadius = 0.8f, sporeArm = 0.5f, sporeRecover = 0.8f;
+
+        [Header("Ledge leap and root fan (phase 2)")]
+        public float leapWindup = 1.2f, leapTime = 0.9f, leapArc = 3.5f;
+        public int fanBursts = 2;
+        public float fanWindup = 1.2f, fanSpacing = 3f, eruptLife = 0.6f, fanGap = 0.8f;
+
+        /// <summary>Every telegraph of the fight, for checks.</summary>
+        public float[] Telegraphs => new[] { chargeWindup, rootWindup, sporeWindup, leapWindup, fanWindup };
+
+        /// <summary>Phase for a health value: 0, then +1 at each threshold reached.</summary>
+        public int PhaseFor(float health)
+        {
+            int p = 0;
+            foreach (var t in phaseThresholds) if (health <= t) p++;
+            return p;
+        }
+
+        /// <summary>Parses the JSON (fields left out keep their defaults).</summary>
+        public static ForestGuardianConfig FromJson(string json)
+        {
+            var c = new ForestGuardianConfig();
+            if (!string.IsNullOrEmpty(json)) JsonUtility.FromJsonOverwrite(json, c);
+            return c;
+        }
+    }
+}

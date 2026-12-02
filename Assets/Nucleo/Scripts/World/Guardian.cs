@@ -11,11 +11,12 @@ namespace Nucleo.World
     /// <summary>
     /// The guardian of La Grieta (G11): a corrupted stone giant like the player, about twice its size
     /// (design/progresion-y-mapa.md, "El guardián de la grieta"; numbers in Assets/Nucleo/Data/guardian-grieta.json).
-    /// Health bar (design/concepto.md, "Jefes con barra de vida"): punches take health; at each node threshold (66 %, 33 %)
-    /// it kneels and one of its magenta nodes is exposed — no more damage until that node is purified with a charged slam.
-    /// At 0 % the last node is exposed; purifying it ends the fight, the corruption leaves the guardian and it stays
-    /// kneeling as scenery (no collision), and the FUERZA altar appears.
-    /// <para>He walks the arena floor keeping his distance. Attacks, each telegraphed (≥ 0.4 s, 1 heart):</para>
+    /// Health bar (design/concepto.md, "Jefes con barra de vida" and "Decisión de combate (2026-12-02, tarde)"): the
+    /// fight is won by punching — no exposed nodes, no stun phases, no purifying mid-fight. At 0 % he is defeated: he
+    /// kneels and, after <c>defeatPurifyDelay</c>, the purification plays by itself as the closing moment (a cleansing
+    /// wave from his body, the corruption leaves him), he stays kneeling as scenery (no collision) and the FUERZA altar
+    /// appears.
+    /// <para>He walks the arena floor keeping his distance. Attacks, each telegraphed (≥ 0.6 s; phase 2 ≥ 0.5 s; 1 heart):</para>
     /// <list type="bullet">
     /// <item>Slam: raises the fist, slams; a shockwave runs both ways along the floor. Answer: jump it.</item>
     /// <item>Crystal rain: raises the hand; three spots around the hero are marked, crystals fall on them. Walk out.</item>
@@ -30,13 +31,12 @@ namespace Nucleo.World
     /// <para>Phase 2 (health ≤ phase2Health): a roar, crystals grow on his back, then shorter telegraphs and gaps, a
     /// faster walk, the cave-in, and combos (an attack chains into a second one).</para>
     /// <para>Transitions: Idle → {attack windup} → {active} → {recover} → Idle (or → the next windup, combo);
-    /// Idle → Roar → Idle (once, phase 2); any → Stunned (threshold) → Idle (time out or node purified);
-    /// Stunned → Defeated (last node purified). Defeated is final.</para>
+    /// Idle → Roar → Idle (once, phase 2); any → Defeated (health 0). Defeated is final.</para>
     /// </summary>
     public sealed class Guardian : MonoBehaviour, IPunchable, IZoneBoss
     {
         enum State { Idle, SlamWindup, SlamRecover, RainWindup, SweepWindup, SweepActive, SweepRecover, ChargeWindup, Charging, ChargeRecover,
-                     LeapWindup, Leaping, LeapRecover, CaveWindup, CaveRecover, Roar, Stunned, Defeated }
+                     LeapWindup, Leaping, LeapRecover, CaveWindup, CaveRecover, Roar, Defeated }
 
         // Body geometry (the model, not tuning): collider and hurt boxes in metres, relative to the feet.
         const float BodyHeight = 4.4f, BodyWidth = 2.6f, BodyBack = 0.2f;
@@ -46,15 +46,14 @@ namespace Nucleo.World
         StoneGiant body;
         Transform flip;
         BoxCollider solid;
-        readonly List<Transform> nodes = new();
         readonly List<GameObject> live = new();
         readonly List<(float at, float x)> pendingRocks = new();
         Material crystal, warn, clean, stoneDark;
         Func<float, float, float> surfaceBelow, ceilingAbove;
         float floorY, leftX, rightX, minX, maxX;
         float stateT, nextAttack, flash, tel, walkPhase, stepAcc, chargeEndX, leapFromX, leapToX, roarGrow;
-        int facing = -1, chargeDir, phase;
-        bool exposed, phase2, phase2Pending, colliderWanted = true, isCombo, hitThisAttack, crystalsGrown;
+        int facing = -1, chargeDir;
+        bool phase2, phase2Pending, colliderWanted = true, isCombo, hitThisAttack, crystalsGrown;
         State st = State.Idle, lastAttack = State.Idle;
 
         /// <summary>Health in [0, 100].</summary>
@@ -63,8 +62,6 @@ namespace Nucleo.World
         public bool Defeated => st == State.Defeated;
         /// <inheritdoc/>
         public bool Engaged { get; set; }
-        /// <summary>True while a node is exposed (the HUD shows it).</summary>
-        public bool Exposed => exposed;
         /// <summary>True in the second phase (faster, combined attacks).</summary>
         public bool Phase2 => phase2;
         /// <summary>Name of the current state (logs and captures).</summary>
@@ -101,17 +98,6 @@ namespace Nucleo.World
             solid = col.AddComponent<BoxCollider>();
             solid.isTrigger = true;
             solid.size = new Vector3(BodyWidth, BodyHeight, 3f);
-            // Nodes: knee (low), back (mid), shoulder (high) — exposed in that order.
-            Vector3[] at = { new(-0.6f, 1.2f, -1.0f), new(-0.9f, 2.8f, -0.9f), new(-0.7f, 4.1f, -0.9f) };
-            for (int i = 0; i < at.Length; i++)
-            {
-                var n = new GameObject("Node" + i).transform;
-                n.SetParent(flip, false);
-                n.localPosition = at[i];
-                for (int k = 0; k < 5; k++) AddCrystal(n, 400 + i * 10 + k, Quaternion.Euler(k * 30f - 60f, k * 72f, k * 20f - 40f), 0.8f, 0.28f);
-                n.localScale = Vector3.one * 0.6f; // dormant nodes are small; the exposed one grows
-                nodes.Add(n);
-            }
             Face(-1);
             body.Apply(StoneGiant.GiantPose.Idle);
         }
@@ -119,9 +105,7 @@ namespace Nucleo.World
         /// <summary>The room is loaded after the guardian was beaten: he kneels where he spawned, purified, without collision.</summary>
         public void MakeCorpse()
         {
-            st = State.Defeated; stateT = 99f; exposed = false;
-            foreach (var n in nodes) if (n != null) Destroy(n.gameObject);
-            nodes.Clear();
+            st = State.Defeated; stateT = 99f;
             Purify();
         }
 
@@ -147,49 +131,22 @@ namespace Nucleo.World
         public bool OnPunched(Vector3 from, int punchFacing)
         {
             if (Defeated) return false;
-            if (exposed) { flash = 0.05f; return true; } // the blow glances off: no words
             Health = Mathf.Max(0f, Health - cfg.punchDamage * (ZoneGame.Current != null ? ZoneGame.Current.PunchDamageMult : 1f));
             flash = 0.12f;
+            if (Health <= 0f) { Fall(); return true; }
             if (!phase2 && !phase2Pending && Health <= cfg.phase2Health) phase2Pending = true;
-            var th = cfg.nodeThresholds;
-            if (phase < th.Length && Health <= th[phase])
-            {
-                Health = th[phase];
-                exposed = true;
-                ClearAttacks();
-                colliderWanted = true;
-                if (transform.position.y > floorY + 0.01f) transform.position = new Vector3(transform.position.x, floorY, transform.position.z);
-                Enter(State.Stunned);
-                game.Shake(0.15f);
-            }
             return true;
         }
 
-        /// <summary>A purifying slam landed.</summary>
-        public void OnPurify(Vector3 at, float radius, float charge)
-        {
-            if (Defeated || !exposed) return;
-            var n = nodes[phase];
-            if (Vector3.Distance(n.position, at) > radius + 0.5f) return;
-            if (charge < cfg.nodeCharge) { flash = 0.1f; game.Shake(0.05f); Nucleo.Audio.NucleoAudio.Current?.Play("resist", n.position, 0.7f); return; }
-            game.Fx.Play("node-break", n.position, 1f, false, -1.4f);
-            Nucleo.Audio.NucleoAudio.Current?.Play("node_break", n.position);
-            foreach (Transform c in n) c.gameObject.AddComponent<Chunk>().velocity = new Vector3(Random.Range(-4f, 4f), Random.Range(3f, 7f), 0f);
-            n.DetachChildren();
-            Destroy(n.gameObject);
-            game.Shake(0.25f);
-            exposed = false;
-            phase++;
-            if (phase >= cfg.nodeThresholds.Length) Fall();
-            else { Enter(State.Idle); nextAttack = cfg.attackGap; }
-        }
-
+        // Health 0: he drops to his knees at once (hazards gone); the purification closes the fight a moment later.
         void Fall()
         {
-            Enter(State.Defeated);
             ClearAttacks();
-            Purify();
-            game.OnBossDefeated();
+            colliderWanted = false; solid.enabled = false;
+            if (transform.position.y > floorY + 0.01f) transform.position = new Vector3(transform.position.x, floorY, transform.position.z);
+            Enter(State.Defeated);
+            game.Shake(0.3f);
+            Sfx("boss_slam", 0.8f);
         }
 
         // The corpse is scenery: clean stone, no collider, nothing left that can hurt or block.
@@ -301,7 +258,7 @@ namespace Nucleo.World
         void EndAttack(State finished)
         {
             var player = game.PlayerPosition;
-            if (phase2 && !isCombo && !exposed && Random.value < cfg.phase2ComboChance)
+            if (phase2 && !isCombo && Random.value < cfg.phase2ComboChance)
             {
                 float dist = Mathf.Abs(player.x - transform.position.x);
                 State next = finished switch
@@ -317,7 +274,7 @@ namespace Nucleo.World
                 if (next != State.Idle) { isCombo = true; Begin(next, player); return; }
             }
             Enter(State.Idle);
-            nextAttack = exposed ? cfg.attackGapExposed : cfg.attackGap * (phase2 ? cfg.phase2GapMult : 1f);
+            nextAttack = cfg.attackGap * (phase2 ? cfg.phase2GapMult : 1f);
         }
 
         // ------------------------------------------------------------------ frame
@@ -338,7 +295,7 @@ namespace Nucleo.World
                 case State.Idle:
                 {
                     if (!Engaged) break; // dormant: breathes in place until the hero comes close
-                    if (phase2Pending && !exposed) { phase2Pending = false; phase2 = true; Enter(State.Roar); game.Shake(0.3f); Sfx("boss_slam", 1f); Sfx("boss_shockwave", 0.7f); break; }
+                    if (phase2Pending) { phase2Pending = false; phase2 = true; Enter(State.Roar); game.Shake(0.3f); Sfx("boss_slam", 1f); Sfx("boss_shockwave", 0.7f); break; }
                     int side = player.x >= pos.x ? 1 : -1;
                     float want = Mathf.Clamp(player.x - side * cfg.keepDistance, minX, maxX), d = want - pos.x;
                     if (Mathf.Abs(d) > cfg.keepTolerance) vx = Mathf.Sign(d) * cfg.walkSpeed * (phase2 ? cfg.phase2WalkMult : 1f);
@@ -471,16 +428,13 @@ namespace Nucleo.World
                     if (stateT >= cfg.phase2RoarTime) { Enter(State.Idle); nextAttack = cfg.attackGap * cfg.phase2GapMult * 0.5f; }
                     break;
                 }
-                case State.Stunned:
-                    // Kneels, the node pulses; after a while it fights on (still exposed until purified).
-                    p.lean = -24f; p.crouch = -0.35f; p.frontHand = StoneGiant.SlamHand; p.backHand = StoneGiant.IdleBackHand + new Vector2(0.4f, -0.3f);
-                    if (stateT > cfg.stunTime) { Enter(State.Idle); nextAttack = 1.5f; }
-                    break;
                 case State.Defeated:
                 {
                     float dk = Mathf.Clamp01(stateT / 1.5f);
                     p.lean = Mathf.Lerp(0f, -35f, dk); p.crouch = Mathf.Lerp(0f, -0.45f, dk);
                     p.frontHand = StoneGiant.SlamHand; p.backHand = StoneGiant.IdleBackHand + new Vector2(0.5f, -0.3f);
+                    // The closing moment: once kneeling, the corruption is cleansed out of him (wave, clean stone, altar).
+                    if (Crossed(cfg.defeatPurifyDelay, dt)) { Purify(); game.OnBossDefeated(); }
                     break;
                 }
             }
@@ -501,14 +455,6 @@ namespace Nucleo.World
             body.Apply(p);
             // Solid only when wanted and not on top of the hero (after a charge or a leap he may land over him).
             if (st != State.Defeated) solid.enabled = colliderWanted && !game.PlayerBounds.Intersects(BodyBounds);
-            // The exposed node grows and pulses.
-            for (int i = 0; i < nodes.Count; i++)
-                if (nodes[i] != null)
-                {
-                    bool open = exposed && i == phase;
-                    float target = open ? 1.25f + Mathf.Sin(Time.time * 6f) * 0.12f : 0.6f;
-                    nodes[i].localScale = Vector3.one * Mathf.MoveTowards(nodes[i].localScale.x, target, dt * 3f);
-                }
         }
 
         bool Crossed(float t, float dt) => stateT >= t && stateT - dt < t;
@@ -598,7 +544,7 @@ namespace Nucleo.World
                 if (stateT < pendingRocks[i].at && st == State.CaveWindup) continue;
                 float x = pendingRocks[i].x;
                 pendingRocks.RemoveAt(i);
-                if (st != State.CaveWindup) continue; // interrupted (stun): the rocks stay up
+                if (st != State.CaveWindup) continue; // interrupted (defeat): the rocks stay up
                 float sy = Landing(x, floorY + 12f, out float top);
                 var rock = new GameObject("FallingRock");
                 rock.transform.position = new Vector3(x, top, 0f);

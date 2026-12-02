@@ -13,32 +13,32 @@ namespace Nucleo.Gameplay
     [Serializable]
     public sealed class GuardianConfig
     {
-        /// <summary>Smallest telegraph allowed for any attack, after the phase-2 speed-up (fairness rule).</summary>
-        public const float MinTelegraph = 0.4f;
+        /// <summary>Smallest telegraph allowed for any attack, after the phase-2 speed-up (fairness rule of the combat
+        /// decision, design/concepto.md: ≥ 0.6 s in phase 1, ≥ 0.5 s in phase 2).</summary>
+        public const float MinTelegraph = 0.5f;
+        /// <summary>Smallest base (phase 1) telegraph allowed.</summary>
+        public const float MinBaseTelegraph = 0.6f;
 
         [Header("Health")]
-        /// <summary>Health lost per punch (of 100).</summary>
-        public float punchDamage = 9f;
-        /// <summary>Charge a slam needs to break an exposed node.</summary>
-        public float nodeCharge = 0.4f;
-        /// <summary>Health thresholds that stun the guardian and expose a node (descending; the last one is 0).</summary>
-        public float[] nodeThresholds = { 66f, 33f, 0f };
-        /// <summary>Kneeling time after a threshold (the node stays exposed until purified).</summary>
-        public float stunTime = 4.5f;
+        /// <summary>Health lost per punch (of 100). The fight is won by punching (no nodes, no stuns): 2.5 is 40
+        /// punches, about 60–90 s for a decent player landing 2–3 punches per punish window.</summary>
+        public float punchDamage = 2.5f;
+        /// <summary>At 0 health he kneels; the purification plays this long after (s), as the closing moment.</summary>
+        public float defeatPurifyDelay = 1.2f;
         /// <summary>Hearts every attack takes.</summary>
         public int damage = 1;
 
         [Header("Movement")]
         /// <summary>Arena range of the guardian's feet (room x).</summary>
         public float arenaMinX = 22f, arenaMaxX = 43.5f;
-        /// <summary>Walking speed (the hero runs at 5.2).</summary>
+        /// <summary>Walking speed (the hero runs at 6.5).</summary>
         public float walkSpeed = 1.6f;
         /// <summary>He likes to stand this far from the hero, give or take the tolerance.</summary>
         public float keepDistance = 5.5f, keepTolerance = 1.5f;
 
         [Header("Rhythm")]
-        /// <summary>Wait before the first attack, between attacks, and between attacks while a node is exposed.</summary>
-        public float firstAttackDelay = 2.5f, attackGap = 2.0f, attackGapExposed = 3.0f;
+        /// <summary>Wait before the first attack and between attacks (the punish window after each recovery).</summary>
+        public float firstAttackDelay = 2.5f, attackGap = 2.0f;
 
         [Header("Phase 2")]
         /// <summary>Health at or below which phase 2 starts (a roar, then faster and combined attacks).</summary>
@@ -49,12 +49,12 @@ namespace Nucleo.Gameplay
         public float phase2TelegraphMult = 0.8f;
         /// <summary>Phase 2 multiplies the attack gaps by this, and the walk speed by <c>phase2WalkMult</c>.</summary>
         public float phase2GapMult = 0.65f, phase2WalkMult = 1.5f;
-        /// <summary>Chance in phase 2 that an attack chains straight into a second one.</summary>
+        /// <summary>Chance in phase 2 that an attack chains straight into a second one (never a third).</summary>
         public float phase2ComboChance = 0.6f;
 
         [Header("Slam (shockwave along the floor; jump it)")]
         public float slamWindup = 1.3f, slamRecover = 1.4f, slamRange = 9f;
-        public float shockSpeed = 6.5f, shockLife = 3.5f, shockSize = 0.8f;
+        public float shockSpeed = 5.5f, shockLife = 3.5f, shockSize = 0.8f;
 
         [Header("Crystal rain (marked spots around the hero; walk out)")]
         public float rainWindup = 1.3f, rainRecover = 0.8f, rainSpacing = 3f, rainHeight = 9f;

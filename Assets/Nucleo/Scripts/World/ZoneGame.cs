@@ -27,8 +27,9 @@ namespace Nucleo.World
         [SerializeField] TextAsset[] extraZones, biomeFiles;
         readonly Dictionary<string, (BiomeDef def, Dictionary<string, Material> mats)> biomes = new();
         readonly List<ZoneDef> zones = new();
-        [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue, vetasData, guardianConfig;
+        [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue, vetasData, guardianConfig, forestGuardianConfig;
         GuardianConfig guardianTuning;
+        ForestGuardianConfig forestGuardianTuning;
         VetaCatalog vetaCatalog;
         VetaLoadout loadout;
         readonly VetaScreen vetaScreen = new();
@@ -188,6 +189,7 @@ namespace Nucleo.World
             baseConfig = config;
             vetaCatalog = vetasData != null ? VetaCatalog.FromJson(vetasData.text) : new VetaCatalog();
             guardianTuning = GuardianConfig.FromJson(guardianConfig != null ? guardianConfig.text : null);
+            forestGuardianTuning = ForestGuardianConfig.FromJson(forestGuardianConfig != null ? forestGuardianConfig.text : null);
             TitleScreen.MigrateLegacy();
             savePath = TitleScreen.SlotPath(0);
             bool unattended = Arg("-nucleoNewGame") || Arg("-nucleoRoom") || Arg("-nucleoShots") || Arg("-nucleoPilot");
@@ -493,7 +495,7 @@ namespace Nucleo.World
                         var doe = new GameObject("ForestGuardian").AddComponent<ForestGuardian>();
                         doe.transform.position = new Vector3(spawn[0].x + 0.5f, spawn[0].y, 0f);
                         doe.Build(this, gs, gd, kit.crust, warn, Toon("2a2418", "4a3d26", "6e5c3a", "8f7a4e", 0.6f),
-                            spawn[0].y, 1f, g.W - 1f, ledges.ToArray(), Toon("8a4a2a", "d08a4a", "f5b45c", "ffe0a0"));
+                            spawn[0].y, 1f, g.W - 1f, ledges.ToArray(), Toon("8a4a2a", "d08a4a", "f5b45c", "ffe0a0"), forestGuardianTuning);
                         guardian = doe;
                     }
                     else
@@ -748,7 +750,12 @@ namespace Nucleo.World
             state.SetFlag(room.Def.id + ":boss");
             Sfx("boss_defeat", guardian.transform.position);
             Nucleo.Audio.NucleoAudio.Current?.SetMusic(null, 2f);
-            field.Strike(guardian.transform.position + Vector3.up * 2f, Time.time, 14f);
+            // The closing purification (design/concepto.md, "Decisión de combate"): a cleansing wave from the boss's body
+            // clears the room's corruption; nothing is asked of the player.
+            var bossAt = guardian.transform.position + Vector3.up * 2f;
+            Fx.Play("purify-slam", bossAt, 1f, false, -1.0f, 2f, 10);
+            Sfx("purify_slam", bossAt, 1f);
+            field.Strike(bossAt, Time.time, 14f);
             UnlockBossRoom();
             foreach (var e in room.Entities)
                 if (e is AltarEntity)
@@ -778,7 +785,6 @@ namespace Nucleo.World
             field.Strike(at, Time.time, radius);
             Shake(0.08f + 0.18f * charge);
             foreach (var e in room.Entities) if (e.gameObject.activeInHierarchy) e.OnPurify(this, at, radius, charge);
-            guardian?.OnPurify(at, radius, charge);
         }
 
         IEnumerator Die()
@@ -906,7 +912,7 @@ namespace Nucleo.World
             else if (paused) PauseChoose(pauseMenu.HandleInput());
             Time.timeScale = paused ? 0f : 1f;
             if (room == null) return;
-            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0}{(guardian.Exposed ? " EXPUESTO" : "")} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : "")}" : ""));
+            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : "")}" : ""));
 
             // On a vine the body centres itself on the vine column (like a ladder), so shafts never catch a shoulder.
             if (giant.Motor.Action == GiantAction.Climbing && room.VineCenterX(giant.BodyBounds) is float vx)
@@ -1025,7 +1031,7 @@ namespace Nucleo.World
                 PixelUi.DrawFrame(new Rect(bx, by, bw, 10), PixelUi.Frame.Slab, 77);
                 var inner = new Rect(bx + 2, by + 2, bw - 4, 6);
                 PixelUi.Fill(inner, NucleoPalette.Hex("2a1430"));
-                Color c = guardian.Exposed ? NucleoPalette.Hex("f29be6") : NucleoPalette.Hex("d055c9");
+                Color c = NucleoPalette.Hex("d055c9");
                 float fw = Mathf.Round(inner.width * Mathf.Clamp01(guardian.Health / 100f));
                 PixelUi.Fill(new Rect(inner.x, inner.y, fw, inner.height), c);
                 PixelUi.Fill(new Rect(inner.x, inner.y, fw, 1), Color.Lerp(c, Color.white, 0.45f));
@@ -1160,7 +1166,7 @@ namespace Nucleo.World
                 // G6: purify the root (LIANAS), climb the vine to G7, walk to its save stone.
                 "raiz" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 13f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.5f),
                                   S(PilotGiantInput.Kind.WalkTo, 25.6f), S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.WalkTo, 23f), S(PilotGiantInput.Kind.Wait, 2f) },
-                // G7 -> G11: climb to the guardian, fight it with three charged slams from in front of it.
+                // G11: climb to the guardian and beat him by punching (no mid-fight purify), then the post-defeat flow.
                 "jefe" => JefeScript(),
                 // G11 from its bottom door: walk into the arena and stand on the floor (with -nucleoInvulnerable, to watch the moves).
                 "jefe-ataques" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.ClimbTo, 3.4f), S(PilotGiantInput.Kind.GoTo, 12f), S(PilotGiantInput.Kind.JumpAt, 13.9f),
@@ -1202,17 +1208,17 @@ namespace Nucleo.World
         }
 
         // G11 from its bottom door (run with -nucleoRoom G11 -nucleoInvulnerable): climb in, chase the moving guardian,
-        // punch until a node is exposed and slam it (blocks repeat: extra punches glance off, extra slams do nothing).
+        // punch him down in bursts of three (blocks repeat: extra punches after his defeat do nothing).
         // After the fight: take FUERZA at the altar, walk left and drop down the vines to G7, climb back (the room
         // reloads with the guardian beaten), walk past the corpse, ram the reinforced wall and leave right to G12.
         static List<PilotGiantInput.Step> JefeScript()
         {
             PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
             var l = new List<PilotGiantInput.Step> { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.ClimbTo, 3.4f), S(PilotGiantInput.Kind.GoTo, 12f), S(PilotGiantInput.Kind.JumpAt, 13.9f) };
-            for (int block = 0; block < 9; block++)
+            for (int block = 0; block < 18; block++)
             {
-                for (int k = 0; k < 6; k++) { l.Add(S(PilotGiantInput.Kind.Follow, 2.4f)); l.Add(S(PilotGiantInput.Kind.Punch)); }
-                l.Add(S(PilotGiantInput.Kind.Follow, 2.2f)); l.Add(S(PilotGiantInput.Kind.Charge, 0.7f)); l.Add(S(PilotGiantInput.Kind.Wait, 0.5f));
+                l.Add(S(PilotGiantInput.Kind.Follow, 2.4f));
+                for (int k = 0; k < 3; k++) l.Add(S(PilotGiantInput.Kind.Punch));
             }
             l.Add(S(PilotGiantInput.Kind.Wait, 2f)); l.Add(S(PilotGiantInput.Kind.GoTo, 31.5f)); l.Add(S(PilotGiantInput.Kind.Wait, 2f));
             l.Add(S(PilotGiantInput.Kind.GoTo, 18.5f)); l.Add(S(PilotGiantInput.Kind.JumpLeft, 1f)); l.Add(S(PilotGiantInput.Kind.GoTo, 5f)); l.Add(S(PilotGiantInput.Kind.ClimbDown, 4f)); l.Add(S(PilotGiantInput.Kind.Wait, 1f));

@@ -1,3 +1,4 @@
+using Nucleo.Gameplay;
 using System.Collections.Generic;
 using Nucleo.Movement;
 using Nucleo.VisualTest;
@@ -6,7 +7,7 @@ using UnityEngine;
 namespace Nucleo.World
 {
     /// <summary>
-    /// What <see cref="ZoneGame"/> needs from a boss (health bar, purify hook, room lock/unlock). Implemented by
+    /// What <see cref="ZoneGame"/> needs from a boss (health bar, room lock/unlock). Implemented by
     /// <see cref="ForestGuardian"/>; <see cref="Guardian"/> can implement it with a one-word change so ZoneGame keeps a
     /// single boss field. <c>gameObject</c> and <c>transform</c> come from <see cref="MonoBehaviour"/>.
     /// </summary>
@@ -14,15 +15,11 @@ namespace Nucleo.World
     {
         /// <summary>Health in [0, 100].</summary>
         float Health { get; }
-        /// <summary>True while a node is exposed (the HUD shows it).</summary>
-        bool Exposed { get; }
         /// <summary>True once beaten.</summary>
         bool Defeated { get; }
         /// <summary>False while the boss waits, unaware of the hero; ZoneGame wakes it when the hero comes close (the
         /// fight, the gates and the health bar start then, not on entering the room).</summary>
         bool Engaged { get; set; }
-        /// <summary>A purifying slam landed at <paramref name="at"/>.</summary>
-        void OnPurify(Vector3 at, float radius, float charge);
         /// <summary>The boss's GameObject (destroyed when the room unloads).</summary>
         GameObject gameObject { get; }
         /// <summary>The boss's transform (feet).</summary>
@@ -31,100 +28,34 @@ namespace Nucleo.World
 
     /// <summary>
     /// The guardian of the Bosque Hundido (B10, design/zonas/bosque-hundido.md "La jefa: Guardiana del bosque"): a huge
-    /// doe made of roots, with an antler-tree, that moves across the whole arena. Same rules as <see cref="Guardian"/>:
-    /// punches take health; at 66 % and 33 % she is stunned and a magenta node is exposed — no more damage until it is
-    /// purified with a charged slam (≥ <see cref="NodeCharge"/>); at 0 % the last node; purifying it ends the fight.
-    /// <para>Attacks (each telegraphed ≥ 1.1 s, each with a clear answer for a slow, heavy hero):</para>
+    /// doe made of roots, with an antler-tree, that moves across the whole arena. Numbers in
+    /// Assets/Nucleo/Data/guardian-bosque.json (<see cref="ForestGuardianConfig"/>). Won by punching (design/concepto.md,
+    /// "Decisión de combate (2026-12-02, tarde)"): no nodes, no stuns, no purifying mid-fight. Health thresholds only
+    /// unlock attacks (66 %: spores, 33 %: ledge leap). At 0 % she lies down and, after <c>defeatPurifyDelay</c>, the
+    /// purification plays by itself as the closing moment (clean bark, flowers on the antlers, altar).
+    /// <para>Attacks (each telegraphed ≥ 1.1 s, each with a clear answer):</para>
     /// <list type="bullet">
     /// <item>Charge: paws the floor twice, a warning strip shows the run, then she runs low across the arena.
     /// Answer: stand on a stump (her hurtbox stays below 1.8 m) or jump it.</item>
-    /// <item>Roots: rears up, the floor glows magenta along the line, then a root wave runs along the floor. Answer: jump.</item>
-    /// <item>Spores (from phase 2): shakes the antlers; slow magenta clouds sink and linger over marked spots. Answer: walk out.</item>
-    /// <item>Ledge leap (phase 3): leaps onto a ledge and makes roots erupt under the hero (marked first), then leaps
+    /// <item>Roots: rears up, the floor glows magenta along the line, then a root wave runs along the floor (slower than
+    /// the hero's run). Answer: jump.</item>
+    /// <item>Spores (from 66 %): shakes the antlers; slow magenta clouds sink and linger over marked spots. Answer: walk out.</item>
+    /// <item>Ledge leap (from 33 %): leaps onto a ledge and makes roots erupt under the hero (marked first), then leaps
     /// down onto a marked spot. Answer: move off the marks, or bounce up on a mushroom and punch her.</item>
     /// </list>
-    /// <para>Stuns: 66 % kneels in the centre (chest node, ground level). 33 % hooks her antlers by a ledge with the head
-    /// lowered toward the ledge top: the forehead node is out of reach from the floor and only a slam from the ledge
-    /// (reached by bouncing on the mushroom) within <see cref="HighNodeReach"/> breaks it. 0 % lies down (back node).</para>
     /// <para>State transitions:
-    /// Idle → ChargeWindup → Charging → ChargeRecover → Idle;
-    /// Idle → RootWindup → Idle; Idle → SporeWindup → SporeRecover → Idle;
-    /// Idle → LeapWindup → Leaping → Perched → LeapWindup → Leaping → Idle;
-    /// any fighting state → (threshold reached) Stagger [via Leaping if perched] → Kneel | Hooked | Lying;
-    /// Kneel → (time out or node purified) Idle; Hooked → (node purified) Leaping → Idle; Lying → (node purified) Defeated.</para>
+    /// Idle → cfg.chargeWindup → Charging → cfg.chargeRecover → Idle;
+    /// Idle → cfg.rootWindup → Idle; Idle → cfg.sporeWindup → cfg.sporeRecover → Idle;
+    /// Idle → cfg.leapWindup → Leaping → Perched → cfg.leapWindup → Leaping → Idle;
+    /// any → (health 0) Lying [via Leaping if perched] → (defeatPurifyDelay) Defeated (final).</para>
     /// Movement is by code (no physics body); a BoxCollider that follows the body makes her punchable and solid.
     /// </summary>
     public sealed class ForestGuardian : MonoBehaviour, IPunchable, IZoneBoss
     {
-        // ------------------------------------------------------------------ tuning (to move to data later)
-        /// <summary>Charge a slam needs to break an exposed node.</summary>
-        public const float NodeCharge = 0.4f;
-        /// <summary>Health lost per punch (of 100).</summary>
-        public const float PunchDamage = 9f;
-        /// <summary>Max distance (m, in the play plane) from the slam's impact point to the forehead node while she is
-        /// hooked by the ledge. Small on purpose: only a slam on the ledge reaches it.</summary>
-        public const float HighNodeReach = 2.5f;
-        /// <summary>Health thresholds that stun her and expose a node (chest, forehead, back).</summary>
-        static readonly float[] Thresholds = { 66f, 33f, 0f };
-        const float NodeReachSlack = 0.5f;           // low nodes: same rule as Guardian (radius + slack)
-        const int ContactDamage = 1;
-
-        // movement
-        const float TrotSpeed = 3.2f;               // slower than the hero (5.2)
-        const float StaggerSpeed = 6f;              // stumbling to her stun spot (harmless)
-        const float KeepDistance = 6f;              // she likes to stand this far from the hero
-        const float KeepTolerance = 1.5f;
-        const float ArenaMargin = 14f;              // trot range: [left + margin, right - margin] (clear of ledges/mushrooms)
-        const float StepProbe = 2.6f;               // she steps up onto obstacles lower than this (stumps)
+        // ------------------------------------------------------------------ tuning: Assets/Nucleo/Data/guardian-bosque.json
+        ForestGuardianConfig cfg = new();
+        const float StepProbe = 2.6f;               // she steps up onto obstacles lower than this (stumps): body geometry
         const float StepRiseSpeed = 5f;
-
-        // attack rhythm
-        const float FirstAttackDelay = 2.5f;
-        const float AttackGap = 2.2f;
-        const float AttackGapExposed = 3.0f;
-
-        // charge
-        const float ChargeWindup = 1.4f;            // two scrapes, then the head goes down
-        const float ChargeSpeed = 11f;
-        const float ChargeEndMargin = 16.5f;        // she stops this far from the room edge (before the mushrooms)
-        const float ChargeHurtHeight = 1.8f;        // below a 2 m stump top
-        const float ChargeRecover = 1.3f;           // skid + panting: the punish window
-        const float ChargeMaxRange = 16f;
-        const float ChargeMinRun = 4f;
-
-        // roots
-        const float RootWindup = 1.2f;
-        const float RootSpeed = 6.5f;
-        const float RootRecover = 1.0f;
-
-        // spores
-        const int SporeCount = 3;
-        const float SporeWindup = 1.2f;
-        const float SporeSpacing = 4f;
-        const float SporeStartHeight = 5.5f;
-        const float SporeFallSpeed = 1.4f;
-        const float SporeHoverHeight = 1.2f;
-        const float SporeLinger = 2.5f;
-        const float SporeRadius = 0.8f;
-        const float SporeArm = 0.5f;
-        const float SporeRecover = 0.8f;
-
-        // ledge leap and root fan
-        const float LeapWindup = 1.2f;
-        const float LeapTime = 0.9f;
-        const float LeapArc = 3.5f;
-        const int FanBursts = 2;
-        const float FanWindup = 1.2f;
-        const float FanSpacing = 3f;
-        const float EruptLife = 0.6f;
-        const float FanGap = 0.8f;
-
-        // stuns
-        const float KneelTime = 4.5f;
-        const float HookNodeOffsetX = 1.6f;         // forehead this far out from the ledge's inner edge…
-        const float HookNodeLift = 0.6f;            // …and this far above its top
-        const float HookMoveSpeed = 6f;
-        const float HookAttackGap = 3.4f;
 
         // look
         const float BodyHeight = 2.15f;             // hind-hip pivot height (legs are 1.8 m)
@@ -136,7 +67,7 @@ namespace Nucleo.World
         static readonly float[] ProbeOffsets = { -1.4f, 1.4f };              // hind and front hooves
 
         // ------------------------------------------------------------------ state
-        enum State { Idle, ChargeWindup, Charging, ChargeRecover, RootWindup, SporeWindup, SporeRecover, LeapWindup, Leaping, Perched, Stagger, Kneel, Hooked, Lying, Defeated }
+        enum State { Idle, ChargeWindup, Charging, ChargeRecover, RootWindup, SporeWindup, SporeRecover, LeapWindup, Leaping, Perched, Lying, Defeated }
 
         struct DoePose
         {
@@ -155,12 +86,11 @@ namespace Nucleo.World
         Rect[] perches = new Rect[0];
 
         State st = State.Idle, leapNext;
-        float stateT, nextAttack = FirstAttackDelay, flash, groundOffset, gaitPhase, dustT, hookAtk, fanClock, leapExtra;
+        float stateT, nextAttack, flash, groundOffset, gaitPhase, dustT, fanClock, leapExtra;
         int facing = -1, phase, fans, chargeDir;
-        bool exposed, colliderOn = true, hookFallback, sporesOut;
-        float chargeEndX, staggerX;
+        bool colliderOn = true, sporesOut;
+        float chargeEndX;
         Vector3 leapFrom, leapTo;
-        Vector2 hookTarget;
         State lastAttack = State.Idle;
         DoePose pose;
 
@@ -168,7 +98,6 @@ namespace Nucleo.World
         readonly Transform[] hips = new Transform[4], knees = new Transform[4], hooves = new Transform[4];
         MeshRenderer torso, haunch, chest, skull;
         BoxCollider solid;
-        readonly List<Transform> nodes = new();
         readonly List<Transform> flowers = new();
         readonly List<GameObject> live = new();
         readonly List<(float at, float x, int dir)> pendingRoots = new();
@@ -180,8 +109,6 @@ namespace Nucleo.World
         public bool Defeated => st == State.Defeated;
         /// <inheritdoc/>
         public bool Engaged { get; set; }
-        /// <summary>True while a node is exposed (the HUD shows it).</summary>
-        public bool Exposed => exposed;
         /// <summary>World bounds of her body (torso, haunch, chest).</summary>
         public Bounds BodyBounds => torso != null ? RawBodyBounds() : new Bounds(transform.position + Vector3.up * 2f, new Vector3(4f, 3f, 2f));
 
@@ -191,22 +118,24 @@ namespace Nucleo.World
         /// <param name="g">The running zone (player position/bounds, hurt, shake, fx, boss-defeated callback).</param>
         /// <param name="barkMat">Body (root bark).</param>
         /// <param name="barkDarkMat">Legs, antlers, root strands, root-wave spikes.</param>
-        /// <param name="corruptMat">Nodes and spores (magenta corruption).</param>
+        /// <param name="corruptMat">Spores (magenta corruption).</param>
         /// <param name="warnMat">Floor telegraph marks.</param>
         /// <param name="cleanMat">Replaces every body material when she is purified (may be null).</param>
         /// <param name="floor">World y of the arena floor (her feet).</param>
         /// <param name="roomLeft">World x of the room's inner left wall.</param>
         /// <param name="roomRight">World x of the room's inner right wall.</param>
-        /// <param name="ledges">World rects of the ledges she leaps to and hooks beside (top = <c>yMax</c>). Null or
-        /// empty: no ledge leap, and the 33 % stun falls back to a kneel with the head down.</param>
+        /// <param name="ledges">World rects of the ledges she leaps to (top = <c>yMax</c>). Null or empty: no ledge leap.</param>
         /// <param name="bloomMat">Warm flowers that open on the antlers when she is purified (may be null).</param>
+        /// <param name="config">Fight tuning (null: the defaults).</param>
         public void Build(ZoneGame g, Material barkMat, Material barkDarkMat, Material corruptMat, Material warnMat, Material cleanMat,
-            float floor, float roomLeft, float roomRight, Rect[] ledges = null, Material bloomMat = null)
+            float floor, float roomLeft, float roomRight, Rect[] ledges = null, Material bloomMat = null, ForestGuardianConfig config = null)
         {
+            cfg = config ?? new ForestGuardianConfig();
+            nextAttack = cfg.firstAttackDelay;
             game = g; bark = barkMat; barkDark = barkDarkMat; corrupt = corruptMat; warn = warnMat; clean = cleanMat; bloom = bloomMat;
             floorY = floor; leftX = roomLeft; rightX = roomRight;
             perches = ledges ?? new Rect[0];
-            minX = leftX + ArenaMargin; maxX = rightX - ArenaMargin;
+            minX = leftX + cfg.arenaMargin; maxX = rightX - cfg.arenaMargin;
             if (maxX < minX) minX = maxX = (leftX + rightX) * 0.5f;
             transform.position = new Vector3(transform.position.x, floor, 0f);
             homeX = Mathf.Clamp(transform.position.x, minX, maxX);
@@ -222,91 +151,36 @@ namespace Nucleo.World
         /// <inheritdoc/>
         public bool OnPunched(Vector3 from, int facingOfPuncher)
         {
-            if (Defeated || game == null) return false;
-            if (exposed) { flash = 0.05f; return true; } // the blow glances off
-            Health = Mathf.Max(0f, Health - PunchDamage * (ZoneGame.Current != null ? ZoneGame.Current.PunchDamageMult : 1f));
+            if (Defeated || st == State.Lying || game == null) return false;
+            Health = Mathf.Max(0f, Health - cfg.punchDamage * (ZoneGame.Current != null ? ZoneGame.Current.PunchDamageMult : 1f));
             flash = 0.12f;
-            if (phase < Thresholds.Length && Health <= Thresholds[phase])
+            if (Health <= 0f) { Fall(); return true; }
+            int next = cfg.PhaseFor(Health);
+            if (next > phase)
             {
-                Health = Thresholds[phase];
-                BeginStun();
+                // a new phase: a shudder and a bellow, no pause in the fight
+                phase = next;
+                game.Shake(0.15f);
+                Nucleo.Audio.NucleoAudio.Current?.Play("boss_slam", transform.position, 0.5f);
             }
             return true;
         }
 
-        /// <summary>A purifying slam landed (same contract as <see cref="Guardian.OnPurify"/>).</summary>
-        public void OnPurify(Vector3 at, float radius, float charge)
-        {
-            if (Defeated || !exposed || game == null) return;
-            var n = nodes[phase];
-            Vector2 d = (Vector2)(n.position - at);
-            bool high = phase == 1 && !hookFallback; // the forehead node: only from the ledge, even before she hooks
-            float reach = high ? Mathf.Min(HighNodeReach, radius + NodeReachSlack) : radius + NodeReachSlack;
-            if (d.magnitude > reach) return;
-            if (charge < NodeCharge)
-            {
-                flash = 0.1f; game.Shake(0.05f);
-                Nucleo.Audio.NucleoAudio.Current?.Play("resist", n.position, 0.7f);
-                return;
-            }
-            game.Fx.Play("node-break", n.position, 1f, false, -1.4f);
-            Nucleo.Audio.NucleoAudio.Current?.Play("node_break", n.position);
-            foreach (Transform c in n) c.gameObject.AddComponent<Chunk>().velocity = new Vector3(Random.Range(-4f, 4f), Random.Range(3f, 7f), 0f);
-            n.DetachChildren();
-            Destroy(n.gameObject);
-            game.Shake(0.25f);
-            exposed = false;
-            phase++;
-            if (phase >= Thresholds.Length) { Fall(); return; }
-            if (st == State.Leaping && leapNext == State.Stagger) leapNext = State.Idle;
-            if (st == State.Hooked)
-                StartLeap(new Vector3(Mathf.Clamp(transform.position.x, minX, maxX), floorY, 0f), State.Idle, 0.5f);
-            else if (st == State.Kneel || st == State.Stagger) Enter(State.Idle);
-            nextAttack = 2.0f;
-        }
-
         // ------------------------------------------------------------------ fight logic
-        void BeginStun()
-        {
-            exposed = true;
-            ClearAttacks();
-            game.Shake(0.15f);
-            Nucleo.Audio.NucleoAudio.Current?.Play("boss_slam", transform.position, 0.5f);
-            colliderOn = true;
-            hookFallback = false;
-            float x = transform.position.x;
-            switch (phase)
-            {
-                case 0: staggerX = homeX; break;
-                case 1:
-                    if (perches.Length == 0) { hookFallback = true; staggerX = homeX; break; }
-                    var r = NearestPerch(x);
-                    int side = PerchSide(r);
-                    float edge = side > 0 ? r.xMax : r.xMin;
-                    hookTarget = new Vector2(edge + side * HookNodeOffsetX, r.yMax + HookNodeLift);
-                    staggerX = Mathf.Clamp(hookTarget.x + side * 2.1f, leftX + 2f, rightX - 2f);
-                    break;
-                default: staggerX = Mathf.Clamp(x, minX, maxX); break;
-            }
-            if (transform.position.y > floorY + 0.5f) StartLeap(new Vector3(Mathf.Clamp(x, minX, maxX), floorY, 0f), State.Stagger, 0f);
-            else Enter(State.Stagger);
-        }
-
-        void EnterStun()
-        {
-            if (!exposed) { Enter(State.Idle); return; } // purified on the way
-            if (phase == 0 || (phase == 1 && hookFallback)) Enter(State.Kneel);
-            else if (phase == 1) { Enter(State.Hooked); facing = -PerchSide(NearestPerch(hookTarget.x)); hookAtk = HookAttackGap; }
-            else Enter(State.Lying);
-            game.Shake(0.2f);
-            game.Fx.Play("heavy-landing", new Vector3(transform.position.x, floorY, 0f));
-        }
-
+        // Health 0: she goes down at once (hazards gone); the purification closes the fight a moment later.
         void Fall()
         {
-            Enter(State.Defeated);
             ClearAttacks();
+            game.Shake(0.25f);
+            if (transform.position.y > floorY + 0.5f) StartLeap(new Vector3(Mathf.Clamp(transform.position.x, minX, maxX), floorY, 0f), State.Lying, 0f);
+            else Enter(State.Lying);
             colliderOn = false; // the body lies as scenery: it must not wall off the arena after the fight
+        }
+
+        // The closing moment: the corruption leaves her (clean bark, flowers), the altar appears.
+        void Purify()
+        {
+            Enter(State.Defeated);
             if (clean != null)
                 foreach (var r in rig.GetComponentsInChildren<MeshRenderer>())
                 {
@@ -326,8 +200,8 @@ namespace Nucleo.World
             float x = transform.position.x;
             int dir = player.x >= x ? 1 : -1;
             var options = new List<State>();
-            float end = dir > 0 ? rightX - ChargeEndMargin : leftX + ChargeEndMargin;
-            if ((end - x) * dir >= ChargeMinRun && Mathf.Abs(player.x - x) <= ChargeMaxRange) options.Add(State.ChargeWindup);
+            float end = dir > 0 ? rightX - cfg.chargeEndMargin : leftX + cfg.chargeEndMargin;
+            if ((end - x) * dir >= cfg.chargeMinRun && Mathf.Abs(player.x - x) <= cfg.chargeMaxRange) options.Add(State.ChargeWindup);
             options.Add(State.RootWindup);
             if (phase >= 1) options.Add(State.SporeWindup);
             if (phase >= 2 && perches.Length > 0) options.Add(State.LeapWindup);
@@ -339,7 +213,7 @@ namespace Nucleo.World
             {
                 case State.ChargeWindup:
                     chargeDir = dir; chargeEndX = end;
-                    Mark((x + end) * 0.5f, Mathf.Abs(end - x) + 3f, ChargeWindup);
+                    Mark((x + end) * 0.5f, Mathf.Abs(end - x) + 3f, cfg.chargeWindup);
                     Enter(State.ChargeWindup);
                     break;
                 case State.RootWindup:
@@ -356,7 +230,7 @@ namespace Nucleo.World
                     Rect best = perches[0];
                     foreach (var r in perches) if (Mathf.Abs(r.center.x - player.x) > Mathf.Abs(best.center.x - player.x)) best = r;
                     var to = new Vector3(best.center.x - PerchSide(best) * 0.4f, best.yMax, 0f);
-                    Mark(to.x, 4f, LeapWindup, best.yMax);
+                    Mark(to.x, 4f, cfg.leapWindup, best.yMax);
                     PrepareLeap(to, State.Perched);
                     break;
                 }
@@ -380,7 +254,7 @@ namespace Nucleo.World
             game.Shake(0.18f);
             game.Fx.Play("heavy-landing", new Vector3(transform.position.x, transform.position.y, 0f));
             Nucleo.Audio.NucleoAudio.Current?.Play("boss_slam", transform.position, 0.9f);
-            if (!exposed && game.PlayerBounds.Intersects(HurtBounds(99f))) game.HurtPlayer(transform.position.x, ContactDamage);
+            if (st == State.Leaping && leapNext != State.Lying && game.PlayerBounds.Intersects(HurtBounds(99f))) game.HurtPlayer(transform.position.x, cfg.damage);
         }
 
         // ------------------------------------------------------------------ frame
@@ -402,9 +276,9 @@ namespace Nucleo.World
                 {
                     if (!Engaged) break; // dormant: grazes in place until the hero comes close
                     int side = player.x >= pos.x ? 1 : -1;
-                    float want = Mathf.Clamp(player.x - side * KeepDistance, minX, maxX);
+                    float want = Mathf.Clamp(player.x - side * cfg.keepDistance, minX, maxX);
                     float d = want - pos.x;
-                    if (Mathf.Abs(d) > KeepTolerance) { vx = Mathf.Sign(d) * TrotSpeed; facing = (int)Mathf.Sign(d); target.gait = 1f; }
+                    if (Mathf.Abs(d) > cfg.keepTolerance) { vx = Mathf.Sign(d) * cfg.trotSpeed; facing = (int)Mathf.Sign(d); target.gait = 1f; }
                     else facing = side;
                     probe = true;
                     nextAttack -= dt;
@@ -419,46 +293,46 @@ namespace Nucleo.World
                     target.scrape = Mathf.Max(s1, s2);
                     if (Crossed(0.3f, dt) || Crossed(0.75f, dt)) Scrape();
                     if (stateT > 0.95f) { target.neck = -45f; target.head = -25f; target.pitch = -6f; target.rise = -0.15f; }
-                    if (stateT >= ChargeWindup) { colliderOn = false; Enter(State.Charging); }
+                    if (stateT >= cfg.chargeWindup) { colliderOn = false; Enter(State.Charging); }
                     break;
                 }
                 case State.Charging:
                     facing = chargeDir;
-                    vx = chargeDir * ChargeSpeed;
+                    vx = chargeDir * cfg.chargeSpeed;
                     target.gait = 1.5f; target.neck = -45f; target.head = -25f; target.pitch = -6f; target.rise = -0.15f;
                     if ((dustT -= dt) <= 0f) { dustT = 0.2f; game.Fx.Play("dust-poof", new Vector3(pos.x - chargeDir * 1.5f, floorY, 0f), 0.5f, chargeDir > 0); }
-                    if (game.PlayerBounds.Intersects(HurtBounds(ChargeHurtHeight))) game.HurtPlayer(pos.x - chargeDir, ContactDamage);
+                    if (game.PlayerBounds.Intersects(HurtBounds(cfg.chargeHurtHeight))) game.HurtPlayer(pos.x - chargeDir, cfg.damage);
                     break;
                 case State.ChargeRecover:
                     target.pitch = stateT < 0.5f ? -10f : 0f; target.neck = -20f; target.head = -10f;
-                    vx = chargeDir * Mathf.Max(0f, ChargeSpeed * 0.3f * (1f - stateT / 0.4f));
+                    vx = chargeDir * Mathf.Max(0f, cfg.chargeSpeed * 0.3f * (1f - stateT / 0.4f));
                     if (stateT > 0.6f) facing = player.x >= pos.x ? 1 : -1;
-                    if (stateT >= ChargeRecover) { Enter(State.Idle); nextAttack = exposed ? AttackGapExposed : AttackGap; }
+                    if (stateT >= cfg.chargeRecover) { Enter(State.Idle); nextAttack = cfg.attackGap; }
                     break;
                 case State.RootWindup:
-                    if (stateT < RootWindup - 0.1f) { target.pitch = 22f; target.frontFold = 0.5f; target.neck = 10f; target.backFold = 0.15f; }
+                    if (stateT < cfg.rootWindup - 0.1f) { target.pitch = 22f; target.frontFold = 0.5f; target.neck = 10f; target.backFold = 0.15f; }
                     else { target.pitch = -4f; target.neck = -15f; }
-                    if (stateT >= RootWindup + RootRecover) { Enter(State.Idle); nextAttack = exposed ? AttackGapExposed : AttackGap; }
+                    if (stateT >= cfg.rootWindup + cfg.rootRecover) { Enter(State.Idle); nextAttack = cfg.attackGap; }
                     break;
                 case State.SporeWindup:
                     target.shake = 1f; target.neck = -10f; target.head = -15f;
-                    if (stateT >= SporeWindup && !sporesOut) { sporesOut = true; SpawnSpores(player.x); Enter(State.SporeRecover); }
+                    if (stateT >= cfg.sporeWindup && !sporesOut) { sporesOut = true; SpawnSpores(player.x); Enter(State.SporeRecover); }
                     break;
                 case State.SporeRecover:
                     target.shake = Mathf.Max(0f, 1f - stateT * 2f);
-                    if (stateT >= SporeRecover) { Enter(State.Idle); nextAttack = exposed ? AttackGapExposed : AttackGap; }
+                    if (stateT >= cfg.sporeRecover) { Enter(State.Idle); nextAttack = cfg.attackGap; }
                     break;
                 case State.LeapWindup:
                     onFloor = pos.y <= floorY + 0.5f;
                     facing = leapTo.x >= pos.x ? 1 : -1;
                     target.rise = -0.35f; target.pitch = 6f; target.frontFold = 0.25f; target.backFold = 0.35f; target.neck = -10f;
-                    if (stateT >= LeapWindup) StartLeap(leapTo, leapNext, 0f);
+                    if (stateT >= cfg.leapWindup) StartLeap(leapTo, leapNext, 0f);
                     break;
                 case State.Leaping:
                 {
                     onFloor = false;
-                    float k = Mathf.Clamp01(stateT / LeapTime);
-                    float arc = (LeapArc + leapExtra) * 4f * k * (1f - k);
+                    float k = Mathf.Clamp01(stateT / cfg.leapTime);
+                    float arc = (cfg.leapArc + leapExtra) * 4f * k * (1f - k);
                     if (Mathf.Abs(leapTo.y - leapFrom.y) < 0.5f && leapExtra <= 0f) arc *= 0.6f;
                     var p = Vector3.Lerp(leapFrom, leapTo, k); p.y += arc;
                     pos = p;
@@ -470,7 +344,7 @@ namespace Nucleo.World
                         var next = leapNext;
                         Enter(next);
                         if (next == State.Perched) { fans = 0; fanClock = 0.4f; }
-                        if (next == State.Idle) nextAttack = exposed ? AttackGapExposed : AttackGap;
+                        if (next == State.Idle) nextAttack = cfg.attackGap;
                     }
                     break;
                 }
@@ -478,46 +352,24 @@ namespace Nucleo.World
                     onFloor = false;
                     facing = player.x >= pos.x ? 1 : -1;
                     fanClock -= dt;
-                    if (fanClock > EruptLife + FanGap) { target.pitch = 18f; target.frontFold = 0.4f; target.neck = 8f; }
+                    if (fanClock > cfg.eruptLife + cfg.fanGap) { target.pitch = 18f; target.frontFold = 0.4f; target.neck = 8f; }
                     if (fanClock <= 0f)
                     {
-                        if (fans < FanBursts) { SpawnFan(player.x); fans++; fanClock = FanWindup + EruptLife + FanGap; }
+                        if (fans < cfg.fanBursts) { SpawnFan(player.x); fans++; fanClock = cfg.fanWindup + cfg.eruptLife + cfg.fanGap; }
                         else
                         {
                             var to = new Vector3(Mathf.Clamp(player.x, minX, maxX), floorY, 0f);
-                            Mark(to.x, 4.5f, LeapWindup);
+                            Mark(to.x, 4.5f, cfg.leapWindup);
                             PrepareLeap(to, State.Idle);
                         }
                     }
                     break;
-                case State.Stagger:
-                {
-                    float d = staggerX - pos.x;
-                    if (Mathf.Abs(d) > 0.15f) { vx = Mathf.Sign(d) * StaggerSpeed; facing = (int)Mathf.Sign(d); target.gait = 1f; }
-                    target.neck = -25f; target.head = -15f;
-                    if (Mathf.Abs(d) <= 0.15f || Mathf.Abs(d) < Mathf.Abs(vx) * dt) { pos.x = staggerX; vx = 0f; EnterStun(); }
-                    break;
-                }
-                case State.Kneel:
-                    target.rise = -0.35f; target.pitch = -14f; target.frontFold = 1f; target.backFold = 0.25f; target.neck = -20f;
-                    target.head = hookFallback ? -45f : -10f;
-                    if (stateT >= KneelTime) { Enter(State.Idle); nextAttack = 1.5f; }
-                    break;
-                case State.Hooked:
-                    onFloor = false;
-                    target.pitch = 50f; target.neck = -50f; target.head = 5f; target.frontFold = 0.6f; target.backFold = 0.3f;
-                    target.shake = 0.3f; // struggling
-                    hookAtk -= dt;
-                    if (hookAtk <= 0f && stateT > 1.5f && player.y < floorY + 0.5f)
-                    {
-                        hookAtk = HookAttackGap;
-                        AddRoots(pos.x, player.x >= pos.x ? 1 : -1);
-                    }
-                    break;
                 case State.Lying:
+                    if (stateT >= cfg.defeatPurifyDelay) Purify();
+                    goto case State.Defeated;
                 case State.Defeated:
                     target.rise = -1.25f; target.frontFold = 1f; target.backFold = 1f; target.neck = -30f; target.head = 10f;
-                    if (st == State.Defeated) { target.neck = -40f; target.head = 20f; }
+                    if (st == State.Defeated || stateT > 0.6f) { target.neck = -40f; target.head = 20f; }
                     break;
             }
 
@@ -547,24 +399,7 @@ namespace Nucleo.World
             gaitPhase += Mathf.Abs(vx) * GaitRate * dt;
             Apply(pose);
 
-            // hooked: slide the whole body so the forehead sits at the hook point (feet never below the floor)
-            if (st == State.Hooked)
-            {
-                Vector3 err = (Vector3)hookTarget - nodes[1].position; err.z = 0f;
-                var want = transform.position + err;
-                want.y = Mathf.Max(floorY, want.y);
-                want.x = Mathf.Clamp(want.x, leftX + 1f, rightX - 1f);
-                transform.position = Vector3.MoveTowards(transform.position, want, HookMoveSpeed * dt);
-            }
-
             UpdateCollider();
-            for (int i = 0; i < nodes.Count; i++)
-                if (nodes[i] != null)
-                {
-                    bool open = exposed && i == phase;
-                    float to = open ? 1.25f + Mathf.Sin(Time.time * 6f) * 0.12f : 0.6f;
-                    nodes[i].localScale = Vector3.one * Mathf.MoveTowards(nodes[i].localScale.x, to, dt * 3f);
-                }
         }
 
         bool Crossed(float mark, float dt) => stateT >= mark && stateT - dt < mark;
@@ -591,12 +426,6 @@ namespace Nucleo.World
             return Mathf.Clamp(best, 0f, StepProbe);
         }
 
-        Rect NearestPerch(float x)
-        {
-            Rect best = perches[0];
-            foreach (var r in perches) if (Mathf.Abs(r.center.x - x) < Mathf.Abs(best.center.x - x)) best = r;
-            return best;
-        }
 
         // +1 if the arena (room centre) is to the right of the ledge, else -1.
         int PerchSide(Rect r) => (leftX + rightX) * 0.5f >= r.center.x ? 1 : -1;
@@ -624,14 +453,14 @@ namespace Nucleo.World
             live.Add(mark);
         }
 
-        // Telegraphs a root wave from x toward dir; it is released RootWindup later.
+        // Telegraphs a root wave from x toward dir; it is released cfg.rootWindup later.
         void AddRoots(float x, int dir)
         {
             float start = x + dir * 2.2f;
             float end = dir > 0 ? rightX - 0.5f : leftX + 0.5f;
             if ((end - start) * dir < 1f) return;
-            Mark((start + end) * 0.5f, Mathf.Abs(end - start), RootWindup);
-            pendingRoots.Add((Time.time + RootWindup, start, dir));
+            Mark((start + end) * 0.5f, Mathf.Abs(end - start), cfg.rootWindup);
+            pendingRoots.Add((Time.time + cfg.rootWindup, start, dir));
             Nucleo.Audio.NucleoAudio.Current?.Play("boss_rain_warning", new Vector3(start, floorY, 0f), 0.5f);
         }
 
@@ -654,7 +483,7 @@ namespace Nucleo.World
                     s.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(820 + k, 1.3f - k * 0.2f, 0.22f);
                     s.AddComponent<MeshRenderer>().sharedMaterial = barkDark;
                 }
-                go.AddComponent<Hazard>().Init(game, new Vector3(dir * RootSpeed, 0f, 0f), Mathf.Abs(end - x) / RootSpeed, leftX, rightX);
+                go.AddComponent<Hazard>().Init(game, new Vector3(dir * cfg.rootSpeed, 0f, 0f), Mathf.Abs(end - x) / cfg.rootSpeed, leftX, rightX);
                 live.Add(go);
                 game.Shake(0.12f);
                 game.Fx.Play("boss-quake", new Vector3(x, floorY, 0f), 1f);
@@ -664,12 +493,12 @@ namespace Nucleo.World
 
         void SpawnSpores(float px)
         {
-            float fall = (SporeStartHeight - SporeHoverHeight) / SporeFallSpeed;
-            for (int i = 0; i < SporeCount; i++)
+            float fall = (cfg.sporeStartHeight - cfg.sporeHoverHeight) / cfg.sporeFallSpeed;
+            for (int i = 0; i < cfg.sporeCount; i++)
             {
-                float x = Mathf.Clamp(px + (i - (SporeCount - 1) * 0.5f) * SporeSpacing, leftX + 1f, rightX - 1f);
+                float x = Mathf.Clamp(px + (i - (cfg.sporeCount - 1) * 0.5f) * cfg.sporeSpacing, leftX + 1f, rightX - 1f);
                 var go = new GameObject("Spores");
-                go.transform.position = new Vector3(x, floorY + SporeStartHeight, 0f);
+                go.transform.position = new Vector3(x, floorY + cfg.sporeStartHeight, 0f);
                 var vis = new GameObject("Cloud").transform;
                 vis.SetParent(go.transform, false);
                 for (int k = 0; k < 4; k++)
@@ -680,10 +509,10 @@ namespace Nucleo.World
                     c.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(840 + i * 4 + k, Vector3.one * (0.6f + 0.15f * k), 1, 0.3f);
                     c.AddComponent<MeshRenderer>().sharedMaterial = corrupt;
                 }
-                go.AddComponent<DoeHazard>().Init(game, new Vector3(SporeRadius, SporeRadius, 1f), SporeArm, fall + SporeLinger,
-                    new Vector3(0f, -SporeFallSpeed, 0f), floorY + SporeHoverHeight, vis, false);
+                go.AddComponent<DoeHazard>().Init(game, new Vector3(cfg.sporeRadius, cfg.sporeRadius, 1f), cfg.sporeArm, fall + cfg.sporeLinger,
+                    new Vector3(0f, -cfg.sporeFallSpeed, 0f), floorY + cfg.sporeHoverHeight, vis, false);
                 live.Add(go);
-                Mark(x, SporeRadius * 2f, fall + SporeLinger);
+                Mark(x, cfg.sporeRadius * 2f, fall + cfg.sporeLinger);
             }
             Nucleo.Audio.NucleoAudio.Current?.Play("crystal_fall", transform.position + Vector3.up * 4f, 0.5f);
         }
@@ -693,8 +522,8 @@ namespace Nucleo.World
         {
             for (int i = -1; i <= 1; i++)
             {
-                float x = Mathf.Clamp(px + i * FanSpacing, leftX + 1f, rightX - 1f);
-                Mark(x, 1.4f, FanWindup);
+                float x = Mathf.Clamp(px + i * cfg.fanSpacing, leftX + 1f, rightX - 1f);
+                Mark(x, 1.4f, cfg.fanWindup);
                 var go = new GameObject("RootEruption");
                 go.transform.position = new Vector3(x, floorY + 0.8f, 0f);
                 var vis = new GameObject("Roots").transform;
@@ -709,7 +538,7 @@ namespace Nucleo.World
                     s.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(860 + k, 1.7f - Mathf.Abs(k - 1) * 0.4f, 0.24f);
                     s.AddComponent<MeshRenderer>().sharedMaterial = barkDark;
                 }
-                go.AddComponent<DoeHazard>().Init(game, new Vector3(0.6f, 0.8f, 1f), FanWindup, FanWindup + EruptLife, Vector3.zero, float.NegativeInfinity, vis, true);
+                go.AddComponent<DoeHazard>().Init(game, new Vector3(0.6f, 0.8f, 1f), cfg.fanWindup, cfg.fanWindup + cfg.eruptLife, Vector3.zero, float.NegativeInfinity, vis, true);
                 live.Add(go);
             }
             Nucleo.Audio.NucleoAudio.Current?.Play("boss_rain_warning", new Vector3(px, floorY, 0f), 0.6f);
@@ -841,28 +670,8 @@ namespace Nucleo.World
                 Part(hooves[i], ProcMesh.Rock(980 + i, new Vector3(0.36f, 0.22f, 0.4f), 1, 0.12f), barkDark, new Vector3(0.05f, 0f, 0f));
             }
 
-            // nodes: chest (66 %), forehead (33 %), back (0 %) — exposed in that order
-            AddNode(body, new Vector3(3.25f, -0.1f, -0.55f), 0);
-            AddNode(head, new Vector3(0.35f, 0.33f, -0.3f), 1);
-            AddNode(body, new Vector3(1.1f, 0.8f, -0.35f), 2);
         }
 
-        void AddNode(Transform parent, Vector3 at, int i)
-        {
-            var n = new GameObject("Node" + i).transform;
-            n.SetParent(parent, false);
-            n.localPosition = at;
-            for (int k = 0; k < 5; k++)
-            {
-                var c = new GameObject("Crystal");
-                c.transform.SetParent(n, false);
-                c.transform.localRotation = Quaternion.Euler(k * 30f - 60f, k * 72f, k * 20f - 40f);
-                c.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(880 + i * 10 + k, 0.8f, 0.28f);
-                c.AddComponent<MeshRenderer>().sharedMaterial = corrupt;
-            }
-            n.localScale = Vector3.one * 0.6f;
-            nodes.Add(n);
-        }
     }
 
     /// <summary>
