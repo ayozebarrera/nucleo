@@ -369,7 +369,7 @@ namespace Nucleo.World
             kit.opening.SetColor("_Color", Hex("c9fff0").linear); kit.opening.SetFloat("_Intensity", 0.32f); kit.opening.SetFloat("_Mote", 4f);
             // The crust's core: violet light pulsing slowly through its cracks (the Toon crack glow), no flat emission.
             foreach (var m in new[] { kit.crust, kit.deep }) { m.SetFloat("_CrackGlow", 0.45f); m.SetColor("_CrackColor", Hex("6b2d78")); }
-            kit.cracked.SetFloat("_CrackGlow", 0.5f); kit.crackedWall.SetFloat("_CrackGlow", 0.4f); kit.crackedWall.SetColor("_CrackColor", Hex("d97a3e")); kit.cracked.SetColor("_CrackColor", Hex("d97a3e"));
+            kit.cracked.SetFloat("_CrackGlow", 0.5f); kit.crackedWall.SetFloat("_CrackGlow", 0f); kit.crackedWall.SetColor("_CrackColor", Hex("d97a3e")); kit.cracked.SetColor("_CrackColor", Hex("d97a3e"));
             kit.crackSeam.SetColor("_Emission", Hex("d97a3e") * 0.5f); kit.crackSeam.SetFloat("_NoOutline", 1f);
             kit.waterSheen.SetColor("_Emission", Hex("17434a") * 0.3f); kit.waterSheen.SetFloat("_NoOutline", 1f);
             kit.crustGem = Toon("2e1636", "4a2156", "6b2d78", "9c3c9e"); kit.crustGem.SetColor("_Emission", Hex("4a2156") * 0.35f); kit.crustGem.SetFloat("_CorruptImmune", 1);

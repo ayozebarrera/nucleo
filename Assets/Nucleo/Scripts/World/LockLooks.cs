@@ -56,17 +56,17 @@ namespace Nucleo.World
             var splits = new List<(Vector3 a, Vector3 b)>();
             // Random split: always across the longer side, at an uneven ratio, until pieces are slab-sized (sizes vary).
             var stack = new Stack<Piece>();
-            const float Wide = 0.3f; // the plates reach a little past the cell box on both sides (visual only)
+            const float Wide = 0.3f; // the plates cover the pillar body, which reaches past the cell box
             stack.Push(new Piece { r = new Rect(-hw - Wide, -hh - (floor ? 0.25f : 0f), width + Wide * 2f, height + (floor ? 0.25f : 0f) + (ceiling ? 0.25f : 0f)) });
             int k = 0;
             while (stack.Count > 0)
             {
                 var p = stack.Pop(); k++;
-                float area = p.r.width * p.r.height, target = 1.6f + 2.2f * U(k, 1, 0, seed);
+                float area = p.r.width * p.r.height, target = 0.9f + 2.0f * U(k, 1, 0, seed);
                 bool tall = p.r.height > p.r.width;
                 if ((area <= target && Mathf.Max(p.r.width, p.r.height) < 3.2f) || p.depth > 8) { pieces.Add(p); continue; }
                 // a narrow tall piece is sometimes split lengthwise, so the wall is not one column of courses
-                bool vertical = p.r.width > 1.4f && !tall;
+                bool vertical = p.r.width > 0.9f && (!tall || (p.r.height < 2.8f && U(k, 2, 0, seed) < 0.7f)); // some sections two slabs wide
                 float f = 0.32f + 0.36f * U(k, 3, 0, seed);
                 Piece a = p, b = p; a.depth = b.depth = p.depth + 1;
                 if (vertical)
@@ -98,14 +98,15 @@ namespace Nucleo.World
                 float flare = atEnd ? 1f + 0.9f * endT * endT : 1f;
                 // a faceted plate like the slabs of the cave rock face: polygonal outline, broad flat faces, each one
                 // turned, sized and pushed out differently; neighbours overlap so the joints wander
-                var size = new Vector3(p.r.width * (1.05f + 0.45f * U(i, 1, 1, seed)) * flare, p.r.height * (1.1f + 0.2f * U(i, 2, 1, seed)), 0.7f + 0.5f * U(i, 3, 1, seed));
-                var pos = new Vector3(c.x + H(i, 4, 1, seed) * 0.1f, c.y + H(i, 11, 1, seed) * 0.08f, RockFace - 0.05f + size.z * 0.5f - 0.12f * U(i, 5, 1, seed));
-                var rot = Quaternion.Euler(H(i, 6, 1, seed) * 8f, H(i, 7, 1, seed) * 10f, H(i, 8, 1, seed) * 16f);
-                var mesh = ProcMesh.Rock(seed + 97 * i, size, 1, 0.16f);
+                var size = new Vector3(p.r.width * (1.0f + 0.15f * U(i, 1, 1, seed)) * Mathf.Min(flare, 1.5f), p.r.height * (1.0f + 0.15f * U(i, 2, 1, seed)), 0.3f + 0.2f * U(i, 3, 1, seed));
+                var pos = new Vector3(c.x + H(i, 4, 1, seed) * 0.06f, c.y + H(i, 11, 1, seed) * 0.06f, RockFace - 0.12f - 0.1f * U(i, 5, 1, seed)); // set in the face, a little proud
+                var rot = Quaternion.Euler(H(i, 6, 1, seed) * 8f, H(i, 7, 1, seed) * 10f, H(i, 8, 1, seed) * 25f);
+                var mesh = ProcMesh.Rock(seed + 97 * i, size, 0, 0.22f); // icosahedral: angular plates like the cave slabs, not pebbles
                 Add(mesh, Matrix4x4.TRS(pos, rot, Vector3.one), Mathf.FloorToInt(U(i, 10, 1, seed) * 2.999f));
             }
-            // dark rock behind the plates, so the joints show rock, not the room behind
-            Add(ProcMesh.Rock(seed + 5, new Vector3(width + 0.25f, height + 0.4f, 2.6f), 1, 0.12f), Matrix4x4.Translate(new Vector3(0f, 0f, 0.15f)), 1);
+            // The pillar body: one continuous piece of rock whose sides wander and flare into the anchored floor and
+            // ceiling; its silhouette is the wall's, so the plates read as slabs set in one rock, not a stack of stones.
+            Add(Pillar(hw, hh, seed, floor, ceiling), Matrix4x4.identity, 1);
             // Rubble at the foot: stones of very different sizes spilling onto the floor either side.
             if (floor)
             {
@@ -127,6 +128,40 @@ namespace Nucleo.World
             }
             w.detail = reinforced ? Bands(hw, hh, seed) : Seams(splits, hw, hh, seed, floor, ceiling);
             return w;
+        }
+
+        // A faceted pillar: a strip from bottom to top with wandering, flaring sides and a ridge down its front.
+        static Mesh Pillar(float hw, float hh, int seed, bool floor, bool ceiling)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            int n = Mathf.Max(4, Mathf.CeilToInt(hh * 2f / 0.4f));
+            float y0 = -hh - (floor ? 0.3f : 0f), y1 = hh + (ceiling ? 0.3f : 0f);
+            Vector3 L(int i, out Vector3 m, out Vector3 r)
+            {
+                float y = Mathf.Lerp(y0, y1, i / (float)n), e0 = Mathf.Clamp01(1f - (y - y0) / 1.6f), e1 = Mathf.Clamp01(1f - (y1 - y) / 1.6f);
+                float flare = (floor ? 1.1f * e0 * e0 : 0f) + (ceiling ? 0.9f * e1 * e1 : 0f);
+                float wl = hw + 0.22f + 0.12f * H(i, 1, 30, seed) + 0.08f * Mathf.Sin(y * 1.3f + seed % 7) + flare * (0.7f + 0.6f * U(1, 2, 30, seed));
+                float wr = hw + 0.22f + 0.12f * H(i, 2, 30, seed) + 0.08f * Mathf.Sin(y * 1.1f + seed % 5) + flare * (0.7f + 0.6f * U(2, 2, 30, seed));
+                m = new Vector3(0.15f * H(i, 3, 30, seed), y + 0.08f * H(i, 4, 30, seed), RockFace - 0.05f - 0.04f * U(i, 5, 30, seed));
+                r = new Vector3(wr, y, RockFace + 0.05f);
+                return new Vector3(-wl, y, RockFace + 0.05f);
+            }
+            for (int i = 0; i <= n; i++)
+            {
+                var l = L(i, out var m, out var r);
+                v.Add(l); v.Add(m); v.Add(r); // front strip
+                v.Add(new Vector3(l.x, l.y, 1.6f)); v.Add(new Vector3(r.x, r.y, 1.6f)); // back edge of the sides
+            }
+            for (int i = 0; i < n; i++)
+            {
+                int a = i * 5, b = a + 5;
+                // front: left half and right half (clockwise seen from the camera)
+                t.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2 });
+                // sides
+                t.AddRange(new[] { a + 3, b + 3, a, a, b + 3, b });
+                t.AddRange(new[] { a + 2, b + 2, a + 4, a + 4, b + 2, b + 4 });
+            }
+            return ProcMesh.Flat(v, t, "Pillar");
         }
 
         // Amber seams along most of the splits (not all, never the full length: cracks), jagged, thin hairline forks,
