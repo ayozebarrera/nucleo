@@ -9,7 +9,7 @@ Shader "Nucleo/Light"
     {
         [HDR] _Color ("Colour", Color) = (1,0.95,0.7,1)
         _Intensity ("Intensity", Range(0,2)) = 0.35
-        _Mote ("Mote mode (0 shaft, 1 motes)", Float) = 0
+        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob)", Float) = 0
         _MoteSize ("Mote size (m)", Float) = 0.05
         _Drift ("Mote drift (m)", Float) = 0.6
     }
@@ -40,12 +40,12 @@ Shader "Nucleo/Light"
             {
                 Varyings o;
                 float3 p;
-                if (_Mote > 0.5)
+                if (_Mote > 0.5 && _Mote < 1.5)
                 {
                     float s = v.center.w;
                     float t = _Time.y * (0.15 + 0.1 * frac(s * 7.1));
                     float3 c = TransformObjectToWorld(v.center.xyz);
-                    c += float3(sin(t + s * 6.3), sin(t * 0.7 + s * 3.1) * 0.6 + frac(t * 0.05 + s) * 0.0, cos(t * 0.8 + s * 5.7)) * _Drift;
+                    c += float3(sin(t + s * 6.3) + 0.4 * sin(t * 2.3 + s * 11.0), sin(t * 0.7 + s * 3.1) * 0.6 + 0.3 * sin(t * 1.9 + s * 7.0), cos(t * 0.8 + s * 5.7)) * _Drift;
                     float3 right = UNITY_MATRIX_V[0].xyz, up = UNITY_MATRIX_V[1].xyz;
                     p = c + (right * (v.uv.x - 0.5) + up * (v.uv.y - 0.5)) * _MoteSize;
                     o.seed = s;
@@ -65,10 +65,18 @@ Shader "Nucleo/Light"
             {
                 if (NucleoIsNormalPass()) discard;
                 float a;
-                if (_Mote > 0.5)
+                if (_Mote > 1.5)
                 {
+                    // soft fog bank: wide radial falloff
+                    float2 d = (i.uv - 0.5) * 2.0;
+                    a = saturate(1.0 - dot(d, d)); a *= a;
+                }
+                else if (_Mote > 0.5)
+                {
+                    // firefly: a dot that breathes and sometimes goes dark
                     float2 d = i.uv - 0.5;
-                    a = saturate(1.0 - dot(d, d) * 4.0) * (0.6 + 0.4 * sin(_Time.y * 2.0 + i.seed * 20.0));
+                    float blink = saturate(sin(_Time.y * (0.7 + frac(i.seed * 13.0)) + i.seed * 40.0) * 1.6);
+                    a = saturate(1.0 - dot(d, d) * 4.0) * blink;
                 }
                 else
                 {

@@ -14,7 +14,7 @@ namespace Nucleo.World
         /// <summary>Rock and world materials.</summary>
         public Material rock, rockFront, rockBack, rockDark, moss, plants, cap, stem, crust, deep, reinforced, cracked, water, glyph, altar, save, thorn, dark;
         /// <summary>Grass, light and spores.</summary>
-        public Material grass, shaft, mote;
+        public Material grass, shaft, mote, fog, drip;
         /// <summary>Third-party models by name.</summary>
         public Dictionary<string, TextAsset> models = new();
     }
@@ -64,6 +64,7 @@ namespace Nucleo.World
             BuildGrass();
             BuildForeground();
             if (def.light) BuildLight();
+            BuildParticles();
             BuildEntities(state);
         }
 
@@ -269,20 +270,51 @@ namespace Nucleo.World
                 var go = Put("LightShaft", m, kit.shaft, new Vector3(cx + k * 1.3f, Grid.H + 1f, 2.2f + k), false);
                 go.transform.localRotation = Quaternion.Euler(0, 0, -14f - k * 3f);
             }
-            const int n = 160;
+        }
+
+        // ------------------------------------------------------------------ particles
+        void BuildParticles()
+        {
+            // Fireflies everywhere (more where there is light), soft fog banks near the floor, drips from the ceiling.
+            int n = Def.light ? 120 : 70;
             var v = new Vector3[n * 4]; var uv = new Vector2[n * 4]; var c = new List<Vector4>(n * 4); var tri = new int[n * 6];
             for (int i = 0; i < n; i++)
             {
-                var p = new Vector4(Mathf.Abs(ProcMesh.Hash(i, 1, 0, seed)) * Grid.W, Mathf.Abs(ProcMesh.Hash(i, 2, 0, seed)) * Grid.H, ProcMesh.Hash(i, 3, 0, seed) * 1.5f, Mathf.Abs(ProcMesh.Hash(i, 4, 0, seed)));
+                var p = new Vector4(Mathf.Abs(ProcMesh.Hash(i, 1, 0, seed)) * Grid.W, 1f + Mathf.Abs(ProcMesh.Hash(i, 2, 0, seed)) * (Grid.H - 2f), ProcMesh.Hash(i, 3, 0, seed) * 2.5f, Mathf.Abs(ProcMesh.Hash(i, 4, 0, seed)));
                 for (int k = 0; k < 4; k++) { v[i * 4 + k] = p; c.Add(p); }
                 uv[i * 4] = new Vector2(0, 0); uv[i * 4 + 1] = new Vector2(1, 0); uv[i * 4 + 2] = new Vector2(0, 1); uv[i * 4 + 3] = new Vector2(1, 1);
                 int b = i * 4;
                 tri[i * 6] = b; tri[i * 6 + 1] = b + 1; tri[i * 6 + 2] = b + 2; tri[i * 6 + 3] = b + 1; tri[i * 6 + 4] = b + 3; tri[i * 6 + 5] = b + 2;
             }
-            var mm = new Mesh { name = "Spores" };
+            var mm = new Mesh { name = "Fireflies" };
             mm.vertices = v; mm.uv = uv; mm.SetUVs(1, c); mm.triangles = tri;
             mm.bounds = new Bounds(new Vector3(Grid.W / 2f, Grid.H / 2f, 0), new Vector3(Grid.W + 10, Grid.H + 10, 10));
-            Put("Spores", mm, kit.mote, default, false);
+            Put("Fireflies", mm, kit.mote, default, false);
+
+            // Fog banks: wide soft blobs drifting slowly along the floor (behind and in front of the play plane).
+            var fogHolder = new GameObject("Fog").AddComponent<FogDrift>();
+            fogHolder.transform.SetParent(transform, false);
+            for (int k = 0; k < 7; k++)
+            {
+                var m = new Mesh { name = "FogBank" };
+                float w = 8f + 6f * Mathf.Abs(ProcMesh.Hash(k, 1, 3, seed)), h = 2.2f + 1.5f * Mathf.Abs(ProcMesh.Hash(k, 2, 3, seed));
+                m.vertices = new[] { new Vector3(-w / 2, -h / 2, 0), new Vector3(w / 2, -h / 2, 0), new Vector3(-w / 2, h / 2, 0), new Vector3(w / 2, h / 2, 0) };
+                m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+                m.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+                var go = Put("FogBank", m, kit.fog, new Vector3(Mathf.Abs(ProcMesh.Hash(k, 3, 3, seed)) * Grid.W, 1.2f + Mathf.Abs(ProcMesh.Hash(k, 4, 3, seed)) * 3f, k % 2 == 0 ? 2.4f : -1.2f), false);
+                go.transform.SetParent(fogHolder.transform, true);
+            }
+            fogHolder.Init(Grid.W);
+
+            // Drips: ceiling cells over a long fall.
+            var drips = new GameObject("Drips").AddComponent<Drips>();
+            drips.transform.SetParent(transform, false);
+            var sources = new List<Vector2>();
+            for (int x = 1; x < Grid.W - 1; x++)
+                for (int y = Grid.H - 2; y > 4; y--)
+                    if (IsRock(Grid.At(x, y + 1)) && !IsRock(Grid.At(x, y)) && !IsRock(Grid.At(x, y - 1)) && !IsRock(Grid.At(x, y - 2)))
+                    { if (ProcMesh.Hash(x, y, 5, seed) > 0.55f) sources.Add(new Vector2(x + 0.5f, y + 0.9f)); break; }
+            drips.Init(sources, kit.drip, seed);
         }
 
         // ------------------------------------------------------------------ gameplay objects

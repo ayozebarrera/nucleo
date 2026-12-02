@@ -219,7 +219,12 @@ namespace Nucleo.World
             kit.shaft.SetColor("_Color", Hex("d4e3a0").linear); kit.shaft.SetFloat("_Intensity", 0.06f);
             kit.mote = new Material(lightShader);
             kit.mote.SetColor("_Color", Hex("d4e3a0").linear); kit.mote.SetFloat("_Intensity", 0.9f);
-            kit.mote.SetFloat("_Mote", 1f); kit.mote.SetFloat("_MoteSize", 0.07f); kit.mote.SetFloat("_Drift", 0.5f);
+            kit.mote.SetColor("_Color", Hex("c8f07a").linear); kit.mote.SetFloat("_Intensity", 1.2f);
+            kit.mote.SetFloat("_Mote", 1f); kit.mote.SetFloat("_MoteSize", 0.09f); kit.mote.SetFloat("_Drift", 0.9f);
+            kit.fog = new Material(lightShader);
+            kit.fog.SetColor("_Color", Hex("9fd8c8").linear); kit.fog.SetFloat("_Intensity", 0.09f); kit.fog.SetFloat("_Mote", 2f);
+            kit.drip = new Material(lightShader);
+            kit.drip.SetColor("_Color", Hex("c9fff0").linear); kit.drip.SetFloat("_Intensity", 0.8f); kit.drip.SetFloat("_Mote", 2f);
             foreach (var m in models) if (m != null) kit.models[m.name.Replace(".obj", "")] = m;
         }
 
@@ -229,6 +234,7 @@ namespace Nucleo.World
         {
             var def = zone.Find(id) ?? zone.rooms[0];
             if (room != null) Destroy(room.gameObject);
+            bossGates.Clear();
             if (guardian != null) Destroy(guardian.gameObject);
             guardian = null;
             room = new GameObject("Room_" + def.id).AddComponent<RoomView>();
@@ -359,11 +365,14 @@ namespace Nucleo.World
         }
 
         /// <summary>At a rest spot: if the player presses up (grounded, free), curl up, save and heal.</summary>
-        public bool TryRest(string roomId, Vector2 feet)
+        public bool TryRest(SaveEntity altar, string roomId, Vector2 feet)
         {
             if (giant.Resting) return true;
             if (giant.LastInput.vertical < 0.5f || !giant.Motor.Grounded || giant.Motor.Action != GiantAction.Free) return false;
+            // Settle into the cradle.
+            giant.transform.position = new Vector3(altar.SeatX, giant.transform.position.y, giant.transform.position.z);
             giant.Rest();
+            restingAt = altar; altar.SetResting(true);
             state.saveRoom = roomId; state.saveX = giant.transform.position.x; state.saveY = feet.y;
             state.Heal();
             Save();
@@ -379,7 +388,19 @@ namespace Nucleo.World
         {
             state.SetFlag(room.Def.id + ":boss");
             field.Strike(guardian.transform.position + Vector3.up * 2f, Time.time, 14f);
-            foreach (var e in room.Entities) if (e is AltarEntity) e.gameObject.SetActive(true);
+            UnlockBossRoom();
+            foreach (var e in room.Entities)
+                if (e is AltarEntity)
+                {
+                    e.gameObject.SetActive(true);
+                    // the reward comes down in a shaft of light
+                    var m = new Mesh { name = "RewardRay" };
+                    m.vertices = new[] { new Vector3(-1.2f, 0, 0), new Vector3(1.2f, 0, 0), new Vector3(-1.6f, -14f, 0), new Vector3(1.6f, -14f, 0) };
+                    m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+                    m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
+                    var ray = new GameObject("RewardRay"); ray.transform.SetParent(e.transform, false); ray.transform.localPosition = new Vector3(0, 13f, 0.3f);
+                    ray.AddComponent<MeshFilter>().sharedMesh = m; ray.AddComponent<MeshRenderer>().sharedMaterial = kit.shaft;
+                }
             Say("El guardián se derrumba. La corrupción lo abandona.", 4f);
             Save();
         }
@@ -411,6 +432,50 @@ namespace Nucleo.World
         }
 
         Vector3 promptAt; float promptT;
+        SaveEntity restingAt;
+        readonly List<GameObject> bossGates = new();
+
+        // Boss rooms close every exit with fallen rock once the fight starts, and open them when it ends.
+        void LockBossRoom()
+        {
+            var g = room.Grid;
+            foreach (var e in room.Def.exits)
+            {
+                var cells = g.Cells(c => c == e.door[0]);
+                var r = RoomGrid.Bounds(cells);
+                char side = g.DoorSide(e.door[0]);
+                // fill the door and one cell inwards
+                if (side == 'L') r.xMax += 1; if (side == 'R') r.xMin -= 1; if (side == 'B') r.yMax += 2; if (side == 'T') r.yMin -= 1;
+                var go = new GameObject("BossGate");
+                go.transform.SetParent(room.transform, false);
+                go.transform.localPosition = new Vector3(r.center.x, r.center.y, 0f);
+                var col = new GameObject("Solid"); col.transform.SetParent(go.transform, false); col.transform.localPosition = new Vector3(0, 0, 0.5f);
+                col.AddComponent<BoxCollider>().size = new Vector3(r.width, r.height, 3f);
+                for (int i = 0; i < 4; i++)
+                {
+                    var rock = new GameObject("Rock");
+                    rock.transform.SetParent(go.transform, false);
+                    rock.transform.localPosition = new Vector3(ProcMesh.Hash(i, 1, 0, 77) * r.width * 0.3f, -r.height * 0.5f + (i + 0.5f) * r.height / 4f, 0f);
+                    rock.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(700 + i, new Vector3(r.width + 0.6f, r.height / 4f + 0.5f, 2.6f), 1, 0.2f);
+                    rock.AddComponent<MeshRenderer>().sharedMaterial = kit.rockDark;
+                }
+                bossGates.Add(go);
+            }
+            Shake(0.25f);
+        }
+
+        void UnlockBossRoom()
+        {
+            foreach (var go in bossGates)
+            {
+                if (go == null) continue;
+                foreach (Transform rock in go.transform)
+                    if (rock.GetComponent<MeshRenderer>() != null) rock.gameObject.AddComponent<Chunk>().velocity = new Vector3(UnityEngine.Random.Range(-3f, 3f), UnityEngine.Random.Range(2f, 6f), 0f);
+                go.transform.DetachChildren();
+                Destroy(go);
+            }
+            bossGates.Clear();
+        }
 
         /// <summary>A small wordless marker over something the giant can interact with (rest, talk).</summary>
         public void Prompt(Vector3 world) { promptAt = world; promptT = 0.15f; }
@@ -449,6 +514,8 @@ namespace Nucleo.World
                 var b = e.WorldBounds; b.Expand(new Vector3(0.2f, 0.2f, 0f));
                 if (b.Intersects(pb)) e.OnPlayerOverlap(this);
             }
+            if (restingAt != null && !giant.Resting) { restingAt.SetResting(false); restingAt = null; }
+            if (guardian != null && !guardian.Defeated && bossGates.Count == 0 && giant.transform.position.x > 8f) LockBossRoom();
             UpdateDialogue();
             CheckExits();
             CaptureIfDue();
@@ -606,6 +673,8 @@ namespace Nucleo.World
                                      S(PilotGiantInput.Kind.ExitRight), S(PilotGiantInput.Kind.Wait, 2f) },
                 // G4 with one heart: touch the save stone, walk into the thorn pit, die, come back at the stone.
                 "espinas" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 28.5f), S(PilotGiantInput.Kind.Wait, 0.5f), S(PilotGiantInput.Kind.WalkTo, 32.6f), S(PilotGiantInput.Kind.Wait, 4f) },
+                // G9: settle into the rest altar.
+                "descanso" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 8.2f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 6f) },
                 _ => new(),
             };
         }

@@ -1,5 +1,6 @@
 using Nucleo.Gameplay;
 using Nucleo.Movement;
+using Nucleo.Rendering;
 using Nucleo.VisualTest;
 using UnityEngine;
 
@@ -299,26 +300,84 @@ namespace Nucleo.World
         }
     }
 
-    /// <summary>'S' a rest spot: a fissure in the floor where the core's light seeps up. Pressing up there makes the
-    /// giant curl into a stone and rest (saves, heals) — design/concepto.md, Decisiones tras jugar La Grieta.</summary>
+    /// <summary>'S' a rest altar (design/concepto.md, "Descanso en altares"): a stone cradle the giant fits into. Pressing
+    /// up there makes it settle in, collapse into a stone and glow; veins in the floor running out of the altar light up as
+    /// it connects with the planet's energy. Saves and heals. The only place where vetas can be changed.</summary>
     public sealed class SaveEntity : RoomEntity
     {
+        readonly System.Collections.Generic.List<Transform> veins = new();
+        Material veinMat;
+        float glow, glowTarget;
+
+        /// <summary>World x where the giant settles.</summary>
+        public float SeatX => WorldBounds.center.x;
 
         /// <inheritdoc/>
         protected override void Build()
         {
             int s = Id.GetHashCode();
+            float floor = -Cells.height * 0.5f;
+            // The cradle: a low slab and two leaning side stones, carved with a ring of glyph stones behind.
+            Mesh("Base", ProcMesh.Rock(s, new Vector3(3.0f, 0.55f, 1.8f), 1, 0.08f, 0.4f), kit.rock, new Vector3(0, floor + 0.15f, 0.4f));
+            Mesh("SideL", ProcMesh.Rock(s + 1, new Vector3(0.75f, 1.9f, 1.0f), 1, 0.1f, 0.3f), kit.rock, new Vector3(-1.45f, floor + 0.85f, 0.5f), Quaternion.Euler(0, 0, -12f));
+            Mesh("SideR", ProcMesh.Rock(s + 2, new Vector3(0.75f, 1.9f, 1.0f), 1, 0.1f, 0.3f), kit.rock, new Vector3(1.45f, floor + 0.85f, 0.5f), Quaternion.Euler(0, 0, 12f));
+            for (int i = 0; i < 7; i++)
+            {
+                float a = Mathf.Lerp(200f, 340f, i / 6f) * Mathf.Deg2Rad;
+                Mesh("Glyph", ProcMesh.Rock(s + 10 + i, new Vector3(0.45f, 0.45f, 0.3f), 0, 0.05f), kit.glyph, new Vector3(Mathf.Cos(a) * 2.2f, floor + 2.0f + Mathf.Sin(a) * -1.6f, 1.3f));
+            }
+            // Veins of the planet's light running out across the floor (front and back of the play plane).
+            veinMat = new Material(kit.save);
             for (int i = 0; i < 6; i++)
-                Mesh("Shard", ProcMesh.Spike(s + i, 0.35f + 0.25f * Mathf.Abs(ProcMesh.Hash(i, 1, 0, s)), 0.12f), kit.save,
-                     new Vector3(-0.8f + i * 0.32f, -Cells.height * 0.5f - 0.1f, -0.3f + ProcMesh.Hash(i, 2, 0, s) * 0.5f),
-                     Quaternion.Euler(ProcMesh.Hash(i, 3, 0, s) * 25f, i * 50f, ProcMesh.Hash(i, 4, 0, s) * 25f));
+            {
+                float dir = i % 2 == 0 ? -1f : 1f, len = 2.5f + 2.5f * Mathf.Abs(ProcMesh.Hash(i, 3, 0, s));
+                var v = new GameObject("Vein");
+                v.transform.SetParent(transform, false);
+                v.transform.localPosition = new Vector3(dir * 1.2f, floor + 0.03f, -1.2f + i * 0.45f);
+                v.transform.localRotation = Quaternion.Euler(0, dir * (8f + i * 5f), 0);
+                v.transform.localScale = new Vector3(dir, 1, 1);
+                v.AddComponent<MeshFilter>().sharedMesh = VeinMesh(len, s + i);
+                v.AddComponent<MeshRenderer>().sharedMaterial = veinMat;
+                veins.Add(v.transform);
+            }
+            SetGlow(0.08f);
+        }
+
+        // A thin zig-zag strip lying on the floor (x along the vein).
+        static Mesh VeinMesh(float len, int seed)
+        {
+            var v = new System.Collections.Generic.List<Vector3>(); var t = new System.Collections.Generic.List<int>();
+            int n = Mathf.Max(3, (int)(len * 2f));
+            for (int i = 0; i <= n; i++)
+            {
+                float x = len * i / n, z = ProcMesh.Hash(i, 1, 0, seed) * 0.18f, w = 0.07f * (1f - 0.7f * i / n);
+                v.Add(new Vector3(x, 0, z - w)); v.Add(new Vector3(x, 0, z + w));
+                if (i > 0) { int b = i * 2; t.AddRange(new[] { b - 2, b - 1, b, b - 1, b + 1, b }); }
+            }
+            return ProcMesh.Flat(v, t, "Vein");
+        }
+
+        void SetGlow(float g)
+        {
+            glow = g;
+            veinMat.SetColor("_Emission", NucleoPalette.Hex("4fd0c4") * (0.15f + 1.4f * g));
+        }
+
+        /// <summary>The giant settled in (true) or left (false).</summary>
+        public void SetResting(bool on) => glowTarget = on ? 1f : 0.08f;
+
+        void Update()
+        {
+            float g = Mathf.MoveTowards(glow, glowTarget, Time.deltaTime * (glowTarget > glow ? 0.8f : 1.5f));
+            float pulse = glowTarget > 0.5f ? 0.85f + 0.15f * Mathf.Sin(Time.time * 2.4f) : 1f;
+            SetGlow(g * pulse);
         }
 
         /// <inheritdoc/>
         public override void OnPlayerOverlap(ZoneGame game)
         {
-            if (game.TryRest(room.Def.id, new Vector2(Cells.center.x, Cells.yMin))) return;
-            game.Prompt(WorldBounds.center + Vector3.up * 2.2f);
+            if (game.TryRest(this, room.Def.id, new Vector2(Cells.center.x, Cells.yMin))) return;
+            game.Prompt(WorldBounds.center + Vector3.up * 2.6f);
         }
     }
 
