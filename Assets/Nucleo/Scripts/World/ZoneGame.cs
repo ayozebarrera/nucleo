@@ -55,6 +55,8 @@ namespace Nucleo.World
         public PrologueConfig Prologue => prologue;
         // Small enemies (design/mapa/plan-v2.md, "Enemigos"): tuning and the baked CC0 creatures (Assets/Art/Models/Creatures).
         [SerializeField] TextAsset recogerseData;
+        /// <summary>pisoton.json (design/sistemas/pisoton.md § 7).</summary>
+        [SerializeField] TextAsset pisotonData;
         [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel;
         EnemyCatalog enemyCatalog = new();
 
@@ -345,7 +347,6 @@ namespace Nucleo.World
             prologue = PrologueConfig.FromJson(prologueData != null ? prologueData.text : null);
             enemyCatalog = EnemyCatalog.FromJson(enemiesData != null ? enemiesData.text : null);
             recCfg = RecogerseConfig.FromJson(recogerseData != null ? recogerseData.text : null);
-            var pisotonData = Resources.Load<TextAsset>("pisoton");
             stompCfg = StompConfig.FromJson(pisotonData != null ? pisotonData.text : null);
             core = new CoreEnergy(recCfg);
             // -nucleoCore <0..1>: start with this much light in the core (captures)
