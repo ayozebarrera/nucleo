@@ -382,6 +382,7 @@ namespace Nucleo.World
             friend.LookAt = g.PlayerPosition;
             friend.Talking = g.Talking;
             friend.TalkLine = g.TalkLine;
+            friend.Camped = g.TitleOpen;
         }
 
         /// <inheritdoc/>

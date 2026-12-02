@@ -31,6 +31,8 @@ namespace Nucleo.World
         public bool Talking;
         /// <summary>Index of the line being said (a new line starts a gesture).</summary>
         public int TalkLine = -1;
+        /// <summary>Stays seated by the fire whatever the giant does (the title's set), and the fire's halo breathes.</summary>
+        public bool Camped;
 
         sealed class Limb { public Transform upper, lower; public float side; }
 
@@ -38,6 +40,7 @@ namespace Nucleo.World
         Limb armA, armB, legA, legB; // A: the -z side (camera side when facing +x), B: the +z side
         float t, sitK = 1f, yaw, facing = -1f, headYaw, headPitch, blinkAt = 2f, gestureT = 99f, lastYawTarget;
         int lastLine = -1, gestureKind;
+        Material glowMat; float glowBase;
         bool sitting = true, wasTalking;
 
         static Material Toon(Material template, string shadow, string mid, string light, string high, string emission = null, float emissionK = 0f)
@@ -207,6 +210,7 @@ namespace Nucleo.World
                 h.transform.localPosition = new Vector3(0, 0.35f, 0.3f);
                 h.AddComponent<MeshFilter>().sharedMesh = q;
                 h.AddComponent<MeshRenderer>().sharedMaterial = glow;
+                glowMat = glow; glowBase = glow.HasProperty("_Intensity") ? glow.GetFloat("_Intensity") : 0f;
             }
             // Bedroll behind on the right: a flat blanket with a stripe and the rolled end.
             var bed = Pivot("Bedroll", camp, new Vector3(0.85f, 0f, 0.7f));
@@ -241,7 +245,8 @@ namespace Nucleo.World
             float dx = LookAt.x - me.x, dist = Mathf.Abs(dx);
 
             // Sit by the fire while the giant is away, stand when it comes close or talks to him.
-            if (Talking || dist < StandNear) sitting = false;
+            if (Camped) sitting = true;
+            else if (Talking || dist < StandNear) sitting = false;
             else if (dist > SitFar) sitting = true;
             sitK = Mathf.MoveTowards(sitK, sitting ? 1f : 0f, dt / SitBlendTime);
 
@@ -275,6 +280,8 @@ namespace Nucleo.World
                 flameA.localScale = new Vector3(1f - f * 0.4f, 1f + f, 1f - f * 0.4f);
                 flameB.localScale = new Vector3(1f, 1f - f * 0.8f, 1f);
                 flameA.localRotation = Quaternion.Euler(0, t * 40f, Mathf.Sin(t * 5.1f) * 6f);
+                // At the title the halo breathes with the flames (a fire seen at dusk, not a lamp).
+                if (Camped && glowMat != null) glowMat.SetFloat("_Intensity", glowBase * (1.15f + f * 1.2f + Mathf.Sin(t * 2.1f) * 0.08f));
             }
             Pose(dt);
         }

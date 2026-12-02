@@ -32,6 +32,53 @@ namespace Nucleo.World
         int sel, eraseArmed = -1, clicked = -1;
         Vector2 lastMouse = new(-1f, -1f);
 
+        // ------------------------------------------------------------------ the set behind the title
+        /// <summary>Room id of the title's own set (never part of a zone, the map or a save).</summary>
+        public const string SetId = "TITULO";
+
+        /// <summary>
+        /// The set behind the title, built for the title only (independent of where a new game starts): the friend's camp
+        /// on the lip of La Grieta, the chasm opening on the right, a rock overhang framing the left. 1 char = 1 m.
+        /// </summary>
+        public static RoomDef SetRoom() => new()
+        {
+            id = SetId, name = "", light = true, exits = new ExitDef[0], gives = new string[0], note = "Title set",
+            grid = new[]
+            {
+                "###########88888888888888888888888888888",
+                "########................................",
+                "#####...................................",
+                "##......................................",
+                "##......................................",
+                "##......................................",
+                "##......................................",
+                "#.......................................",
+                "#.......................................",
+                "#.......................................",
+                "#................................#######",
+                "#...............................########",
+                "#...............................########",
+                "#...................A...........########",
+                "##########################......########",
+                "##########################......########",
+                "##########################999999########",
+            },
+        };
+
+        /// <summary>Where the golem rests in the set (room metres, feet): a few steps left of the camp fire, facing it.</summary>
+        public static readonly Vector2 GolemSpot = new(16.4f, 3f);
+        /// <summary>Centre of the set's framing (room metres) and how far the camera drifts each way (m) over its period (s).</summary>
+        public static readonly Vector2 FrameCenter = new(19.2f, 8.6f);
+        /// <summary>Camera drift amplitude (m) and period (s): a slow breath sideways, enough for the layers to slide.</summary>
+        public const float DriftAmplitude = 1.3f, DriftPeriod = 28f;
+
+        /// <summary>The camera's target on the play plane at time <paramref name="t"/> (s since the set was built).</summary>
+        public static Vector2 FrameAt(float t)
+        {
+            float a = t * Mathf.PI * 2f / DriftPeriod;
+            return FrameCenter + new Vector2(Mathf.Sin(a) * DriftAmplitude, Mathf.Sin(a * 0.5f + 1f) * 0.25f);
+        }
+
         /// <summary>File of slot <paramref name="i"/> (0-based).</summary>
         public static string SlotPath(int i) => Path.Combine(Application.persistentDataPath, $"nucleo-save-{i + 1}.json");
 
