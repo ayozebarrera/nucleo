@@ -281,7 +281,7 @@ namespace Nucleo.World
             kit = new RoomKit
             {
                 rock = Toon("0b1a12", "1b2a24", "2f4438", "4f6b52", 0.32f),
-                rockFront = Toon("0b1a12", "0b1a12", "0b1a12", "1b2a24"),
+                rockFront = Toon("0b1a12", "1b2a24", "2f4438", "4f6b52", 0.45f), // slabs; soil and fringe come from the biome (RoomView.ApplyRockFaceDetail)
                 rockBack = Toon("0a1f22", "0f2b2e", "17434a", "1f5f63", 0.05f),
                 rockDark = Toon("0b1a12", "0b1a12", "1b2a24", "2f4438", 0.35f),
                 moss = Toon("1b2a24", "2b6b35", "3e8c3a", "5ea83f"),
@@ -320,7 +320,7 @@ namespace Nucleo.World
             kit.mushroomCap = Toon("17434a", "2f7f7a", "4fd0c4", "a6eedf"); kit.mushroomCap.SetColor("_Emission", Hex("168089") * 0.5f);
             kit.treeSil = Leafy(Toon("0a1f22", "0f2b2e", "17434a", "1f5f63"), bushMask, 0.15f);
             kit.opening = new Material(lightShader);
-            kit.opening.SetColor("_Color", Hex("c9fff0").linear); kit.opening.SetFloat("_Intensity", 0.32f); kit.opening.SetFloat("_Mote", 2f);
+            kit.opening.SetColor("_Color", Hex("c9fff0").linear); kit.opening.SetFloat("_Intensity", 0.32f); kit.opening.SetFloat("_Mote", 4f);
             // The crust's core: violet light pulsing slowly through its cracks (the Toon crack glow), no flat emission.
             foreach (var m in new[] { kit.crust, kit.deep }) { m.SetFloat("_CrackGlow", 0.45f); m.SetColor("_CrackColor", Hex("6b2d78")); }
             kit.cracked.SetFloat("_CrackGlow", 0.5f); kit.cracked.SetColor("_CrackColor", Hex("d97a3e"));

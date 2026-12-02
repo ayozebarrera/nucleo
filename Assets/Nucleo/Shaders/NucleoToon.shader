@@ -34,6 +34,21 @@ Shader "Nucleo/Toon"
         [Header(Inner light)]
         _CrackGlow ("Light through the cracks (0 off)", Range(0,1)) = 0
         _CrackColor ("Crack light colour", Color) = (1,0.75,0.35,1)
+        [Header(Surface detail (rock front faces))]
+        _Detail ("Rock-face detail (0 off, 1 on; needs uv = depth below top, height above underside)", Float) = 0
+        _SoilShadow ("Soil shadow", Color) = (0.1,0.07,0.05,1)
+        _SoilMid ("Soil mid", Color) = (0.23,0.16,0.13,1)
+        _SoilLight ("Soil light", Color) = (0.35,0.24,0.17,1)
+        _SoilDepth ("Soil band depth min, max (m)", Vector) = (0.8,1.3,0,0)
+        _StoneShadow ("Embedded stone shadow", Color) = (0.15,0.14,0.17,1)
+        _StoneMid ("Embedded stone mid", Color) = (0.25,0.23,0.27,1)
+        _StoneLight ("Embedded stone light", Color) = (0.37,0.35,0.36,1)
+        _StoneAmount ("Embedded stones (0..1)", Range(0,1)) = 0.5
+        _RootColor ("Root colour", Color) = (0.1,0.07,0.05,1)
+        _RootLight ("Root light", Color) = (0.23,0.16,0.13,1)
+        _RootAmount ("Roots (0..1)", Range(0,1)) = 0.5
+        _FringeAmount ("Moss fringe under ceilings (0..1)", Range(0,1)) = 0.5
+        _FringeLength ("Moss fringe max length (m)", Float) = 0.6
     }
 
     HLSLINCLUDE
@@ -54,6 +69,12 @@ Shader "Nucleo/Toon"
         float4 _CrackColor;
         float4 _MainTex_ST;
         float _AlphaClip;
+        float _Detail;
+        float4 _SoilShadow, _SoilMid, _SoilLight, _SoilDepth;
+        float4 _StoneShadow, _StoneMid, _StoneLight;
+        float _StoneAmount;
+        float4 _RootColor, _RootLight;
+        float _RootAmount, _FringeAmount, _FringeLength;
     CBUFFER_END
     TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
     // Leaf cards: the texture is only a silhouette; colour comes from the ramp (palette).
@@ -69,6 +90,104 @@ Shader "Nucleo/Toon"
         float w = NucleoWindAt(origin) * _Sway * calm;
         posWS.x += w * h * 0.08;
         return posWS;
+    }
+
+    // ---- Rock-face detail -------------------------------------------------------------------------------------------
+    // Painted-looking front faces of the room's rock, all in palette colours (the ramp, moss, soil, stone, root):
+    // a soil band under every walkable top (strata, embedded pebbles, hanging roots, ragged lower edge), below it
+    // chunky stone slabs (Voronoi cells) with dark cracks, a lit upper bevel and moss on their tops, and a ragged moss
+    // fringe hanging from every ceiling's underside. uv.x = metres below the walkable top above, uv.y = metres above
+    // the underside below (both large when far from any).
+    float2 DetailHash2(float2 p) { return frac(sin(float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3)))) * 43758.5453); }
+
+    // Voronoi: x = F1, y = F2 - F1 (crack distance), zw = id of the nearest cell.
+    float4 DetailVoronoi(float2 p, out float2 toCenter)
+    {
+        float2 i = floor(p), f = frac(p);
+        float f1 = 8, f2 = 8; float2 id = 0; toCenter = 0;
+        [unroll] for (int y = -1; y <= 1; y++)
+        [unroll] for (int x = -1; x <= 1; x++)
+        {
+            float2 g = float2(x, y);
+            float2 o = 0.15 + 0.7 * DetailHash2(i + g);
+            float2 r = g + o - f;
+            float d = dot(r, r);
+            if (d < f1) { f2 = f1; f1 = d; id = i + g; toCenter = r; }
+            else if (d < f2) f2 = d;
+        }
+        return float4(sqrt(f1), sqrt(f2) - sqrt(f1), id);
+    }
+
+    static const float DetailStoneScale = 2.6;   // embedded pebbles per metre (cells)
+    static const float2 DetailSlabScale = float2(0.62, 0.85); // rock slabs per metre (wider than tall)
+
+    float3 RockFaceDetail(float3 baseLitless, float3 p, float2 uv, float lit)
+    {
+        float2 q = p.xy;
+        float top = uv.x, under = uv.y;
+        float wob = NucleoValueNoise(float3(q.x * 1.3, 0.5, 7.0)) - 0.5;
+        float wob2 = NucleoValueNoise(float3(q.x * 4.7, 1.5, 3.0)) - 0.5;
+
+        // --- moss fringe hanging under ceilings: ragged, some strands longer
+        float strand = DetailHash2(float2(floor(q.x * 9.0), 3.0)).x;
+        float fringeLen = _FringeAmount * (0.12 + _FringeLength * strand * strand * (0.4 + 0.6 * NucleoValueNoise(float3(q.x * 0.8, 9.0, 1.0))));
+        if (under < fringeLen)
+            return under < fringeLen * 0.45 ? _MossMid.rgb : (under < fringeLen - 0.04 ? _MossShadow.rgb : _ColShadow.rgb);
+
+        // --- soil band under every walkable top
+        float soilEdge = lerp(_SoilDepth.x, _SoilDepth.y, saturate(0.5 + wob * 1.4)) + wob2 * 0.12;
+        if (top < soilEdge)
+        {
+            // dark shadow right under the grass lip, ragged
+            if (top < 0.1 + 0.06 * wob2) return _SoilShadow.rgb;
+            // strata: thin wavy bands
+            float s = top * 3.4 + 0.25 * NucleoValueNoise(float3(q.x * 1.9, q.y * 0.5, 5.0));
+            float band = frac(s);
+            float3 c = band < 0.16 ? _SoilShadow.rgb : (frac(s * 0.5) < 0.5 ? _SoilMid.rgb : lerp(_SoilMid.rgb, _SoilLight.rgb, step(0.62, NucleoValueNoise(float3(q * 3.1, 2.0)))));
+            // speckle: grains of light and dark
+            float g = DetailHash2(floor(q * 14.0)).x;
+            c = g > 0.93 ? _SoilLight.rgb : (g < 0.06 ? _SoilShadow.rgb : c);
+            // roots: wiggly mostly-vertical threads hanging from the grass, thinning as they go down
+            float rx = q.x * 1.25 + 0.45 * (NucleoValueNoise(float3(q.y * 1.6, q.x * 0.2, 11.0)) - 0.5);
+            float rootCell = DetailHash2(float2(floor(rx), 7.0)).x;
+            float rootLen = soilEdge * (0.5 + 0.7 * DetailHash2(float2(floor(rx), 8.0)).y);
+            float rootW = 0.05 * (1.0 - saturate(top / max(rootLen, 0.01)));
+            if (rootCell < _RootAmount && abs(frac(rx) - 0.5) < rootW * 1.25 && top < rootLen)
+                c = frac(rx) - 0.5 < 0 ? _RootLight.rgb : _RootColor.rgb;
+            // embedded stones
+            float2 tc; float4 v = DetailVoronoi(q * DetailStoneScale + 17.0, tc);
+            float pick = DetailHash2(v.zw).x;
+            float radius = 0.22 + 0.16 * DetailHash2(v.zw).y;
+            if (pick < _StoneAmount * 0.55 && v.x < radius && top > 0.18)
+            {
+                float edge = radius - v.x;
+                c = edge < 0.06 ? _SoilShadow.rgb : (tc.y < -0.05 && tc.x > -0.08 ? _StoneLight.rgb : (tc.y > 0.08 ? _StoneShadow.rgb : _StoneMid.rgb));
+            }
+            // ragged lower edge: a dark seam with hanging root tips
+            if (soilEdge - top < 0.07) c = _SoilShadow.rgb;
+            return c;
+        }
+
+        // --- rock below: big dark slabs; their cracks, lit upper bevels and moss show near the air (the mass's
+        // edges), deep inside the rock fades to the plain shadow so the frame stays dark like a painted foreground
+        float edgeDist = min(top - soilEdge, under);
+        float near = 1.0 - saturate((edgeDist - 1.2) / 2.5);
+        float2 rc; float4 sv = DetailVoronoi(q * DetailSlabScale + 3.0, rc);
+        float tone = DetailHash2(sv.zw + 5.0).x;
+        float3 slab = tone < 0.6 ? _ColShadow.rgb : _ColMid.rgb;
+        float crack = sv.y / DetailSlabScale.y;
+        float3 c = slab;
+        if (near < 0.05) return _ColShadow.rgb;
+        if (crack < 0.03 && tone >= 0.6) return _ColShadow.rgb;            // gap between a mid slab and the next
+        // bevel: the upper side of a slab catches light, the lower side is in shadow
+        bool upperRim = crack < 0.09 * near && rc.y < -0.08;
+        if (upperRim) c = tone < 0.6 ? _ColMid.rgb : _ColLight.rgb;
+        if (crack < 0.03) c = _ColShadow.rgb;
+        // moss caps on a few slabs' tops, ragged
+        float mossy = DetailHash2(sv.zw + 9.0).y;
+        if (_MossAmount > 0 && mossy < _MossAmount * near && rc.y < -0.22 - 0.1 * wob2 && crack < 0.16 + 0.1 * wob)
+            c = rc.x < 0 ? _MossMid.rgb : _MossShadow.rgb;
+        return c;
     }
     ENDHLSL
 
@@ -121,6 +240,7 @@ Shader "Nucleo/Toon"
                 float3 c;
                 if (moss) c = lit < _BandMid ? _MossShadow.rgb : (lit < _BandLight ? _MossMid.rgb : _MossLight.rgb);
                 else c = lit < _BandMid ? _ColShadow.rgb : (lit < _BandLight ? _ColMid.rgb : (lit < _BandHigh ? _ColLight.rgb : _ColHigh.rgb));
+                if (_Detail > 0.5) c = RockFaceDetail(c, i.positionWS, i.uv, lit);
                 c *= lerp(float3(1,1,1), light.color, 0.35);
                 c += _Emission.rgb;
 

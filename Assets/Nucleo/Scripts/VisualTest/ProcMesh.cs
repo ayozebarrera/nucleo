@@ -81,13 +81,18 @@ namespace Nucleo.VisualTest
         }
 
         /// <summary>Splits shared vertices so every triangle has its own face normal.</summary>
-        public static Mesh Flat(List<Vector3> verts, List<int> tris, string name)
+        public static Mesh Flat(List<Vector3> verts, List<int> tris, string name) => Flat(verts, tris, name, null);
+
+        /// <summary>As <see cref="Flat(List{Vector3}, List{int}, string)"/>, carrying a per-vertex uv (e.g. surface data).</summary>
+        public static Mesh Flat(List<Vector3> verts, List<int> tris, string name, List<Vector2> uvs)
         {
             var v = new Vector3[tris.Count];
             var n = new Vector3[tris.Count];
             var idx = new int[tris.Count];
+            var uv = uvs != null ? new Vector2[tris.Count] : null;
             for (int i = 0; i < tris.Count; i += 3)
             {
+                if (uv != null) { uv[i] = uvs[tris[i]]; uv[i + 1] = uvs[tris[i + 1]]; uv[i + 2] = uvs[tris[i + 2]]; }
                 Vector3 a = verts[tris[i]], b = verts[tris[i + 1]], c = verts[tris[i + 2]];
                 Vector3 fn = Vector3.Cross(b - a, c - a).normalized;
                 v[i] = a; v[i + 1] = b; v[i + 2] = c;
@@ -96,6 +101,7 @@ namespace Nucleo.VisualTest
             }
             var m = new Mesh { name = name, indexFormat = v.Length > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             m.vertices = v; m.normals = n; m.triangles = idx;
+            if (uv != null) m.uv = uv;
             m.RecalculateBounds();
             return m;
         }

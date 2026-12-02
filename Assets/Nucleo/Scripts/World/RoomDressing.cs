@@ -53,10 +53,96 @@ namespace Nucleo.World
             return 0f;
         }
 
+        // ------------------------------------------------------------------ rock faces
+        // The room's own front faces: soil band (ground.soil), pebbles in it (ground.stones), roots (ground.roots) and the
+        // moss fringe under ceilings (ceil.moss), all colours from the biome's materials (palette ramps).
+        void ApplyRockFaceDetail()
+        {
+            var m = kit.rockFront;
+            m.SetFloat("_Detail", 1f);
+            void Ramp(string slot, string a, string b, string c)
+            {
+                var src = M(Slot(slot).material);
+                m.SetColor(a, src.GetColor("_ColShadow")); m.SetColor(b, src.GetColor("_ColMid"));
+                if (c != null) m.SetColor(c, src.GetColor("_ColLight"));
+            }
+            var so = Slot("ground.soil");
+            Ramp("ground.soil", "_SoilShadow", "_SoilMid", "_SoilLight");
+            m.SetVector("_SoilDepth", so.density > 0f ? new Vector4(so.minH, so.maxH, 0, 0) : Vector4.zero);
+            Ramp("ground.stones", "_StoneShadow", "_StoneMid", "_StoneLight");
+            m.SetFloat("_StoneAmount", Slot("ground.stones").density);
+            Ramp("ground.roots", "_RootColor", "_RootLight", null);
+            m.SetFloat("_RootAmount", Slot("ground.roots").density);
+            var cm = Slot("ceil.moss");
+            var moss = M(cm.material);
+            m.SetColor("_MossShadow", moss.GetColor("_ColMid")); m.SetColor("_MossMid", moss.GetColor("_ColLight"));
+            m.SetFloat("_FringeAmount", cm.density); m.SetFloat("_FringeLength", cm.maxH);
+        }
+
+        // ------------------------------------------------------------------ back floor
+        // Ground behind the room (back.floor), from the play plane's back edge to the far wall, so that everything in the
+        // mid and far layers stands on something: a smoothed copy of the lowest floor that rises gently into hills.
+        float[] backBase;
+        const float BackZ0 = 1.5f, BackZ1 = 17f, BackX0 = -20f;
+
+        float BackBase(float x)
+        {
+            int i = Mathf.Clamp(Mathf.RoundToInt(x - BackX0), 0, backBase.Length - 1);
+            return backBase[i];
+        }
+
+        /// <summary>Height of the back floor at room-space (x, z).</summary>
+        float BackFloorAt(float x, float z)
+        {
+            float t = Mathf.InverseLerp(BackZ0, BackZ1, z);
+            float hills = (ProcMesh.Noise3(new Vector3(x * 0.12f, z * 0.15f, 3f), seed) * 0.5f + 0.5f) * 2.2f * t;
+            return BackBase(x) - 0.6f + t * 1.4f + hills;
+        }
+
+        void BuildBackFloor()
+        {
+            int n = Grid.W - (int)BackX0 * 2 + 1;
+            backBase = new float[n];
+            var raw = new float[n];
+            for (int i = 0; i < n; i++) raw[i] = GroundAt(BackX0 + i);
+            // lowest of the neighbourhood, then smoothed: steps of the room hide behind its own rock
+            for (int i = 0; i < n; i++)
+            {
+                float lo = raw[i];
+                for (int k = -3; k <= 3; k++) lo = Mathf.Min(lo, raw[Mathf.Clamp(i + k, 0, n - 1)]);
+                backBase[i] = lo;
+            }
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 1; i < n - 1; i++) backBase[i] = Mathf.Min(backBase[i], (backBase[i - 1] + backBase[i] + backBase[i + 1]) / 3f);
+
+            var bf = Slot("back.floor");
+            if (bf.density <= 0f) return;
+            var v = new List<Vector3>(); var t = new List<int>();
+            const float step = 1.5f;
+            int cols = Mathf.CeilToInt((n - 1) / step) + 1;
+            float[] zs = { BackZ0, 2.6f, 4f, 6f, 8.5f, 11.5f, 14.5f, BackZ1 };
+            // the first row is a skirt down out of sight so there is never a gap under the room
+            for (int j = -1; j < zs.Length; j++)
+                for (int i = 0; i < cols; i++)
+                {
+                    float x = BackX0 + i * step + (j > 0 ? ProcMesh.Hash(i, j, 61, seed) * 0.4f : 0f);
+                    if (j < 0) { v.Add(new Vector3(x, BackBase(x) - 8f, BackZ0)); continue; }
+                    v.Add(new Vector3(x, BackFloorAt(x, zs[j]) + ProcMesh.Hash(i, j, 62, seed) * 0.25f, zs[j]));
+                }
+            for (int j = 0; j < zs.Length; j++)
+                for (int i = 0; i < cols - 1; i++)
+                {
+                    int a = j * cols + i, b = a + 1, c = a + cols, d = c + 1;
+                    t.AddRange(new[] { a, c, b, b, c, d });
+                }
+            Put("BackFloor", ProcMesh.Flat(v, t, "BackFloor_" + Def.id), M(bf.material), default, false);
+        }
+
         // ------------------------------------------------------------------ far and mid
         void BuildBackdrop()
         {
             FindSurfaces();
+            BuildBackFloor();
             int W = Grid.W + 40, H = Grid.H + 24;
             var v = new List<Vector3>(); var t = new List<int>();
             float x0 = -20f, y0 = -12f;
@@ -78,8 +164,24 @@ namespace Nucleo.World
             // far.opening: a soft glow deep behind, slightly above the middle.
             if (Slot("far.opening").density > 0f)
             {
-                float gw = Mathf.Max(12f, Grid.W * 0.4f), gh = Mathf.Max(9f, Grid.H * 0.55f);
-                Put("Opening", Quad(gw, gh), kit.opening, new Vector3(Grid.W * (0.35f + 0.3f * H01(1, 2, 3)), Grid.H * 0.55f, 14f), false);
+                float gw = Mathf.Max(13f, Grid.W * 0.42f), gh = Mathf.Max(12f, Grid.H * 0.8f);
+                openingX = Grid.W * (0.35f + 0.3f * H01(1, 2, 3)); openingW = gw;
+                Put("Opening", Quad(gw, gh), kit.opening, new Vector3(openingX, Grid.H * 0.55f, 15f), false);
+            }
+            else { openingX = -100f; openingW = 0f; }
+
+            // back.wall: tall mossy rock masses between the far wall and the mid layer, framing the opening
+            var bw = Slot("back.wall");
+            int nw = Mathf.RoundToInt(bw.density * Mathf.Max(2, Grid.W / 8));
+            for (int k = 0; k < nw; k++)
+            {
+                float x = -4f + (Grid.W + 8f) * (k + 0.15f + 0.7f * H01(k, 1, 70)) / Mathf.Max(1, nw);
+                // keep the opening clear: the masses frame it from the sides
+                if (Mathf.Abs(x - openingX) < openingW * 0.45f) x = openingX + Mathf.Sign(x - openingX + 0.01f) * openingW * 0.5f;
+                float z = 9.5f + 3f * H01(k, 2, 70);
+                float h = Size(bw, H01(k, 3, 70)), w = h * (0.7f + 0.5f * H01(k, 4, 70));
+                var rock = ProcMesh.Rock(seed + k * 13, new Vector3(w, h, w * 0.7f), 2, 0.26f, 0.3f);
+                Put("BackWall", rock, M(bw.material), new Vector3(x, BackFloorAt(x, z) + h * 0.2f, z), false);
             }
 
             // far.trees: silhouettes in the haze.
@@ -88,16 +190,32 @@ namespace Nucleo.World
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + 0.5f) / n + ProcMesh.Hash(k, 1, 9, seed) * 2.5f;
-                PutModelMapped(Pick(ft, k), new Vector3(x, -1.5f, 9f + 4f * H01(k, 2, 9)), Size(ft, H01(k, 3, 9)), k * 61f, MapFor(ft));
+                float z = 8.5f + 4.5f * H01(k, 2, 9);
+                PutModelMapped(Pick(ft, k), new Vector3(x, BackFloorAt(x, z) - 0.8f, z), Size(ft, H01(k, 3, 9)), k * 61f, MapFor(ft));
             }
 
             // mid.trees: closer, with real colour, standing on the lowest ground of their column.
             var mt = Slot("mid.trees");
+            var treeXs = new List<Vector2>();
             n = Mathf.RoundToInt(mt.density * Mathf.Max(2, Grid.W / 11));
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + 0.3f + 0.4f * H01(k, 1, 11)) / Mathf.Max(1, n);
-                PutModelMapped(Pick(mt, k + 3), new Vector3(x, GroundAt(x) - 0.4f, 4.2f + 2.5f * H01(k, 2, 11)), Size(mt, H01(k, 3, 11)), k * 83f, MapFor(mt));
+                float z = 4.2f + 2.5f * H01(k, 2, 11);
+                // trunk base buried in the back floor, never standing on air
+                PutModelMapped(Pick(mt, k + 3), new Vector3(x, BackFloorAt(x, z) - 0.7f, z), Size(mt, H01(k, 3, 11)), k * 83f, MapFor(mt));
+                treeXs.Add(new Vector2(x, z));
+            }
+
+            // mid.bushes: undergrowth masses on the back floor, around tree bases and scattered between
+            var mbu = Slot("mid.bushes");
+            n = Mathf.RoundToInt(mbu.density * Mathf.Max(3, Grid.W / 4));
+            for (int k = 0; k < n; k++)
+            {
+                float x, z;
+                if (k < treeXs.Count * 2) { var tr = treeXs[k / 2]; x = tr.x + (k % 2 == 0 ? -1f : 1f) * (0.6f + 1.2f * H01(k, 1, 14)); z = tr.y - 0.4f; }
+                else { x = -3f + (Grid.W + 6f) * H01(k, 2, 14); z = 2.4f + 6f * H01(k, 3, 14); }
+                PutModelMapped(Pick(mbu, k), new Vector3(x, BackFloorAt(x, z) - 0.25f, z), Size(mbu, H01(k, 4, 14)), k * 37f, MapFor(mbu));
             }
 
             // mid.boulders: big mossy rocks behind the play plane.
@@ -106,7 +224,8 @@ namespace Nucleo.World
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + H01(k, 1, 12)) / Mathf.Max(1, n);
-                PutModelMapped(Pick(mb, k), new Vector3(x, GroundAt(x) - 1.6f, 5.5f + 2.5f * H01(k, 2, 12)), Size(mb, H01(k, 3, 12)), k * 47f, MapFor(mb));
+                float z = 5.5f + 2.5f * H01(k, 2, 12), h = Size(mb, H01(k, 3, 12));
+                PutModelMapped(Pick(mb, k), new Vector3(x, BackFloorAt(x, z) - h * 0.3f, z), h, k * 47f, MapFor(mb));
             }
 
             // mid.falls: thin threads of water from cracks in the ceiling, down behind the room.
@@ -115,16 +234,19 @@ namespace Nucleo.World
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + 0.25f + 0.5f * H01(k, 1, 13)) / Mathf.Max(1, n);
-                float top = Grid.H + 1f, bottom = GroundAt(x);
+                float fz = 5.5f + 2f * H01(k, 3, 13);
+                float top = Grid.H + 1f, bottom = BackFloorAt(x, fz) - 0.3f;
                 var m = new Mesh { name = "Fall" };
                 float w = 0.35f + 0.3f * H01(k, 2, 13), len = top - bottom;
                 m.vertices = new[] { new Vector3(-w / 2, 0, 0), new Vector3(w / 2, 0, 0), new Vector3(-w / 2, -len, 0), new Vector3(w / 2, -len, 0) };
                 m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0.9f), new Vector2(1, 0.9f) };
                 m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
                 m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(w, len, 1));
-                Put("Fall", m, kit.waterfall, new Vector3(x, top, 5.5f + 2f * H01(k, 3, 13)), false);
+                Put("Fall", m, kit.waterfall, new Vector3(x, top, fz), false);
             }
         }
+
+        float openingX = -100f, openingW;
 
         static Mesh Quad(float w, float h)
         {
@@ -232,6 +354,10 @@ namespace Nucleo.World
                 {
                     float x = Grid.W * (k + 0.2f + 0.6f * H01(k, 4, salt)) / Mathf.Max(1, count);
                     float ground = GroundAt(x), h = Size(s, H01(k, 7, salt));
+                    // never in front of steps or raised floors nearby: the play there must read
+                    bool raised = false;
+                    for (int dx = -4; dx <= 4 && !raised; dx++) raised = GroundAt(x + dx) > ground + 0.5f;
+                    if (raised) continue;
                     // only the top of it rises above the floor line, so it never hides the giant
                     PutModelMapped(Pick(s, k), new Vector3(x, ground - h * (sink + 0.1f * H01(k, 5, salt)), -Mathf.Lerp(zMin, zMax, H01(k, 6, salt))),
                         h, k * 47f + salt, MapFor(s));

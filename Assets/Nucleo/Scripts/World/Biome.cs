@@ -67,9 +67,10 @@ namespace Nucleo.World
         /// <summary>Every slot id the contract requires (design/arte/capas-de-vida.md).</summary>
         public static readonly string[] Contract =
         {
-            "far.trees", "far.opening", "far.rays",
-            "mid.trees", "mid.boulders", "mid.falls",
-            "ceil.stalactites", "ceil.lianas", "ceil.grass", "ceil.roots",
+            "far.trees", "far.opening", "far.rays", "back.wall", "back.floor",
+            "mid.trees", "mid.bushes", "mid.boulders", "mid.falls",
+            "ceil.stalactites", "ceil.lianas", "ceil.grass", "ceil.roots", "ceil.moss",
+            "ground.soil", "ground.stones", "ground.roots",
             "play.plants", "play.back", "play.accents", "play.glow", "play.stones",
             "near.big", "near.plants", "near.stones",
             "air.fireflies", "air.leaves", "air.drips", "air.fog",

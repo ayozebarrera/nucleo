@@ -9,7 +9,7 @@ Shader "Nucleo/Light"
     {
         [HDR] _Color ("Colour", Color) = (1,0.95,0.7,1)
         _Intensity ("Intensity", Range(0,2)) = 0.35
-        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob, 3 falling leaves)", Float) = 0
+        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob, 3 falling leaves, 4 light opening)", Float) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 1
         _MoteSize ("Mote size (m)", Float) = 0.05
@@ -45,7 +45,7 @@ Shader "Nucleo/Light"
             {
                 Varyings o;
                 float3 p;
-                if (_Mote > 2.5)
+                if (_Mote > 2.5 && _Mote < 3.5) // falling leaves (mode 4, the opening, is a plain quad)
                 {
                     float s = v.center.w;
                     float3 c = TransformObjectToWorld(v.center.xyz);
@@ -85,6 +85,19 @@ Shader "Nucleo/Light"
             {
                 if (NucleoIsNormalPass()) discard;
                 float a;
+                if (_Mote > 3.5)
+                {
+                    // light opening: a ragged, painted shape (taller than wide, noisy rim) in two flat levels, so the
+                    // palette snap cannot turn a smooth gradient into concentric rings; what stands in front cuts it.
+                    float2 d = (i.uv - 0.5) * float2(2.0, 2.0);
+                    float ang = atan2(d.y, d.x);
+                    float warp = NucleoValueNoise(float3(cos(ang) * 1.7 + 3.0, sin(ang) * 1.7 + 3.0, 1.0)) - 0.5;
+                    float warp2 = NucleoValueNoise(float3(i.uv * 9.0, 2.0)) - 0.5;
+                    float r = length(d * float2(1.0, 0.8)) * (1.0 + 0.45 * warp) + 0.06 * warp2;
+                    a = r < 0.42 ? 1.0 : (r < 0.8 ? 0.45 : 0.0);
+                    float corruptO = NucleoCorruptionRaw(i.positionWS);
+                    return float4(_Color.rgb * _Intensity * a * (1.0 - 0.8 * corruptO), 1);
+                }
                 if (_Mote > 2.5)
                 {
                     // a leaf: an opaque little ellipse with a darker half (no light, it is painted by the palette)
