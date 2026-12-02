@@ -12,7 +12,12 @@ namespace Nucleo.World
     /// </summary>
     public sealed partial class RoomView
     {
-        BiomeSlot Slot(string id) => kit.biome != null ? kit.biome.Slot(id) : new BiomeSlot { slot = id, density = 0f };
+        BiomeSlot Slot(string id)
+        {
+            var s = kit.biome != null ? kit.biome.Slot(id) : null;
+            if (s == null) return new BiomeSlot { slot = id, density = 0f };
+            return s.skyOnly && !Def.sky ? new BiomeSlot { slot = id, density = 0f, material = s.material, minH = s.minH, maxH = s.maxH } : s;
+        }
 
         Material M(string name) => !string.IsNullOrEmpty(name) && kit.mats.TryGetValue(name, out var m) ? m : kit.rock;
 

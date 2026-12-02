@@ -1172,6 +1172,10 @@ namespace Nucleo.World
 
         /// <summary>The name of the interact button for prompts: E, or Y when the last input came from a gamepad.</summary>
         public static string InteractKey => DeviceGiantInput.UsingGamepad ? "Y" : "E";
+        /// <summary>The move keys for prompts: A D, or the stick on a gamepad.</summary>
+        public static string MoveKey => DeviceGiantInput.UsingGamepad ? "el stick" : "A D";
+        /// <summary>The jump key for prompts: Espacio, or A on a gamepad.</summary>
+        public static string JumpKey => DeviceGiantInput.UsingGamepad ? "A" : "Espacio";
 
         /// <summary>Camera shake.</summary>
         public void Shake(float amount) { shake = Mathf.Max(shake, amount); shakeT = 0f; }
@@ -1356,7 +1360,7 @@ namespace Nucleo.World
             if (messageT > 0f && !string.IsNullOrEmpty(message)) DrawMessage(W, H);
             promptT -= Time.deltaTime;
             bool free = talking == null && !vetaScreen.Open && !showMap && !paused && !abilityPanel.Open && InteractReady;
-            if (promptT > 0f && free && !giant.Resting)
+            if (promptT > 0f && free && (!giant.Resting || promptKey != null))
             {
                 // A small amber crystal over the thing (follows the pixel camera), bobbing a pixel.
                 Vector2 sp = WorldToScreen(promptAt) / PixelUi.Scale;

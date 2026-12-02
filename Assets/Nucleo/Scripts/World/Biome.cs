@@ -45,6 +45,9 @@ namespace Nucleo.World
         /// <summary>Random turn of each model (degrees either way); -1 = the legacy spread (any angle). Buildings use a
         /// few degrees so their fronts face the camera.</summary>
         public float yawJitter = -1f;
+        /// <summary>Only in rooms open to the sky (RoomDef.sky): the village's houses and street clutter are not dressed
+        /// inside the laboratory cell.</summary>
+        public bool skyOnly;
     }
 
     /// <summary>A biome file (Assets/Nucleo/Data/Biomes/*.json): atmosphere, materials and every slot of the contract.</summary>

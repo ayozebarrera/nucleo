@@ -751,7 +751,8 @@
    "minH": 5,
    "maxH": 7.5,
    "note": "far houses: night silhouettes with a few warm windows",
-   "yawJitter": 14
+   "yawJitter": 14,
+   "skyOnly": true
   },
   {
    "slot": "far.opening",
@@ -813,7 +814,8 @@
    "minH": 4.6,
    "maxH": 7.2,
    "note": "the houses of the street, timber and stone, lit windows",
-   "yawJitter": 10
+   "yawJitter": 10,
+   "skyOnly": true
   },
   {
    "slot": "mid.bushes",
@@ -833,7 +835,8 @@
    "minH": 0.9,
    "maxH": 1.7,
    "note": "village clutter behind the play plane",
-   "yawJitter": 30
+   "yawJitter": 30,
+   "skyOnly": true
   },
   {
    "slot": "mid.boulders",

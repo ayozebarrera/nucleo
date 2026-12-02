@@ -42,6 +42,32 @@ namespace Nucleo.World
         public static Func<string, Material> PropMap(RoomKit kit, Material fallback) => q =>
             kit != null && kit.mats.TryGetValue("prop." + q, out var m) ? m : fallback;
 
+        /// <summary>A forged bar from its foot (origin) up <paramref name="len"/> m: a six-sided prism whose rings wander a
+        /// little (hammered, not turned), or a flat strap (<paramref name="flat"/>).</summary>
+        public static Mesh Bar(float len, float radius, int seed, bool flat = false)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            const int S = 6; int rings = Mathf.Max(2, Mathf.CeilToInt(len / 0.5f) + 1);
+            for (int j = 0; j < rings; j++)
+            {
+                float y = len * j / (rings - 1f);
+                float ox = (ProcMesh.Hash(j, seed, 1, 31) - 0.5f) * radius * 0.6f, oz = (ProcMesh.Hash(j, seed, 2, 31) - 0.5f) * radius * 0.6f;
+                float rr = radius * (0.85f + 0.3f * ProcMesh.Hash(j, seed, 3, 31));
+                for (int i = 0; i < S; i++)
+                {
+                    float a = i * Mathf.PI * 2f / S + seed * 0.4f;
+                    v.Add(new Vector3(ox + Mathf.Cos(a) * rr * (flat ? 1.6f : 1f), y, oz + Mathf.Sin(a) * rr * (flat ? 0.45f : 1f)));
+                }
+            }
+            for (int j = 0; j < rings - 1; j++)
+                for (int i = 0; i < S; i++)
+                {
+                    int a0 = j * S + i, a1 = j * S + (i + 1) % S, b0 = a0 + S, b1 = a1 + S;
+                    t.AddRange(new[] { a0, b0, a1, a1, b0, b1 });
+                }
+            return ProcMesh.Flat(v, t, "Bar");
+        }
+
         /// <summary>A flat-shaded ring (one chain link) in the XY plane, <paramref name="len"/> long.</summary>
         public static Mesh Link(float len, float thick)
         {
@@ -393,18 +419,39 @@ namespace Nucleo.World
             bars = new GameObject("Bars").transform;
             bars.SetParent(transform, false);
             var iron = ZoneGame.Current != null ? ZoneGame.Current.MakeToon("110e17", "1c1924", "3f3b45", "5f5a5c") : kit.dark;
-            int n = Mathf.RoundToInt(Cells.height);
+            // a gate of forged bars seen a little from the side: seven uprights staggered across the cell's depth, each
+            // its own thickness, lean and kink, held by two crooked straps; ends buried in the floor and the vault
+            float h = Cells.height + 0.6f, bottom = -Cells.height * 0.5f - 0.3f;
+            const int n = 7;
+            var tops = new List<Vector3>();
             for (int i = 0; i < n; i++)
             {
-                var m = PrologueArt.Model(kit, i % 3 == 2 ? "poles-horizontal" : "poles", bars, _ => iron, 0f);
-                if (m == null) continue;
-                // the module is a wall on its cell's +x edge: turn it to face the camera, 1.6 m across the cell's depth
-                float jitter = ProcMesh.Hash(i, 3, 7, 11) * 0.04f;
-                m.transform.localRotation = Quaternion.Euler(0f, 90f + (i % 2 == 0 ? 0f : 180f), jitter * 40f);
-                m.transform.localScale = new Vector3(1f, 1f, 1.6f);
-                m.transform.localPosition = new Vector3(jitter, -Cells.height * 0.5f + i, 0.2f);
+                float u = i / (n - 1f), r1 = ProcMesh.Hash(i, 3, 7, 11), r2 = ProcMesh.Hash(i, 5, 2, 13);
+                float x = Mathf.Lerp(-0.38f, 0.38f, u) + (r1 - 0.5f) * 0.08f, z = Mathf.Lerp(-0.75f, 0.75f, u);
+                var go = new GameObject("Bar");
+                go.transform.SetParent(bars, false);
+                go.transform.localPosition = new Vector3(x, bottom, z);
+                go.transform.localRotation = Quaternion.Euler((r2 - 0.5f) * 3f, r1 * 90f, (r1 - 0.5f) * 2.5f);
+                go.AddComponent<MeshFilter>().sharedMesh = PrologueArt.Bar(h, 0.045f + 0.02f * r2, i);
+                go.AddComponent<MeshRenderer>().sharedMaterial = iron;
+                tops.Add(new Vector3(x, 0f, z));
             }
-            if (state.Flag(OpenFlag)) bars.localPosition = new Vector3(0f, Cells.height, 0f);
+            for (int k = 0; k < 2; k++)
+            {
+                float y = k == 0 ? -Cells.height * 0.5f + 1.1f : Cells.height * 0.5f - 1.4f + ProcMesh.Hash(k, 1, 1, 5) * 0.3f;
+                var a = tops[0]; var b = tops[n - 1];
+                var go = new GameObject("Strap");
+                go.transform.SetParent(bars, false);
+                var mid = (a + b) * 0.5f; mid.y = y;
+                go.transform.localPosition = mid;
+                var d = b - a;
+                go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, d.normalized);
+                go.transform.localPosition = mid - d * 0.5f;
+                go.transform.Rotate(0f, 0f, (k == 0 ? 2f : -3f), Space.Self);
+                go.AddComponent<MeshFilter>().sharedMesh = PrologueArt.Bar(d.magnitude + 0.1f, 0.04f, 20 + k, flat: true);
+                go.AddComponent<MeshRenderer>().sharedMaterial = iron;
+            }
+            if (state.Flag(OpenFlag)) bars.localPosition = new Vector3(0f, Cells.height + 0.6f, 0f);
             else solid = RoomView.SolidBox(transform, Cells);
         }
 
@@ -423,7 +470,7 @@ namespace Nucleo.World
             if (openT < 0f) return;
             openT += Time.deltaTime;
             float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(openT / 1.4f));
-            bars.localPosition = new Vector3(0f, k * Cells.height, 0f);
+            bars.localPosition = new Vector3(0f, k * (Cells.height + 0.6f), 0f);
             if (k >= 1f) openT = -1f;
         }
     }
@@ -488,7 +535,7 @@ namespace Nucleo.World
         {
             var g = room.Grid; int cx = Mathf.FloorToInt(x);
             for (int cy = Mathf.FloorToInt(fromY + 2.6f); cy >= 0; cy--)
-                if (cy < g.H && (g.At(cx, cy) == '#' || g.At(cx, cy) == 'R') && g.At(cx, cy + 1) != '#') return cy + 1f;
+                if (cy < g.H && g.At(cx, cy) == '#' && g.At(cx, cy + 1) != '#') return cy + 1f; // (not the bars: they are open before he crosses)
             return fromY;
         }
 
@@ -590,9 +637,10 @@ namespace Nucleo.World
             if (Mathf.Abs(gp.x - startGiant.x) > 1.5f) movedOnce = true;
             if (gp.y > startGiant.y + 1.5f) jumpedOnce = true;
             // the two lessons, as the kit's prompt: walk, then jump at the foot of the dais
-            if (!movedOnce && !game.Giant.Resting) game.PromptKey(game.PlayerPosition + Vector3.up * 3f, "A D", "caminar");
-            else if (!movedOnce) game.PromptKey(game.PlayerPosition + Vector3.up * 3f, "A D", "levantarte");
-            else if (!jumpedOnce && gp.x > 14f && gp.x < 21f) game.PromptKey(game.PlayerPosition + Vector3.up * 3f, "Espacio", "saltar");
+            // (resting: any move wakes him, so the first lesson is "get up"; then walk; then jump at the dais)
+            var over = game.PlayerPosition + Vector3.up * 3f;
+            if (!movedOnce) game.PromptKey(over, ZoneGame.MoveKey, game.Giant.Resting ? "levantarte" : "caminar");
+            else if (!jumpedOnce && gp.x > 14f && gp.x < 21f) game.PromptKey(over, ZoneGame.JumpKey, "saltar");
         }
 
         void BuildChain(bool chained)
