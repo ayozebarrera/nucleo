@@ -309,14 +309,17 @@ namespace Nucleo.World
             friendTarget = float.NaN; friendSit = false;
         }
 
-        /// <summary>A cold moonbeam falling slantwise from the cell's high window onto x (the chained giant), with dust
+        /// <summary>A cold moonbeam falling slantwise from the cell's skylight onto x (the chained giant), with dust
         /// turning in it (NucleoLight mode 0 shaft, mode 1 motes). Shown in the night shots only.</summary>
         void MoonBeam(float x)
         {
             if (moonBeam != null) { moonBeam.SetActive(true); return; }
-            const float Len = 4.8f, W = 1.0f, Tilt = 18f;
-            float dx = Len * Mathf.Sin(Tilt * Mathf.Deg2Rad), dy = Len * Mathf.Cos(Tilt * Mathf.Deg2Rad);
-            var top = new Vector3(x + dx, FloorTop(x) + dy, -0.35f);
+            // it falls from the skylight over the cell (PrologueSets, "Skylight") onto x; without one, from straight above
+            const float W = 0.9f;
+            var sky = FindDeep(room.transform, "Skylight");
+            var src = sky != null ? room.transform.InverseTransformPoint(sky.position) - new Vector3(0f, 0.55f, 0f) : new Vector3(x + 1f, FloorTop(x) + 4.6f, 0f);
+            float dx = src.x - x, dy = src.y - FloorTop(x), Len = Mathf.Sqrt(dx * dx + dy * dy), Tilt = Mathf.Atan2(dx, dy) * Mathf.Rad2Deg;
+            var top = new Vector3(src.x, src.y, -0.35f);
             moonBeam = new GameObject("StoryMoonBeam");
             moonBeam.transform.SetParent(room.transform, false);
             moonBeam.transform.localPosition = top;
