@@ -200,7 +200,7 @@ def main():
         ("B2", F | {"SETAS"}), ("B7", F | {"SETAS"}),  # back from the lakes with SETAS
         ("B6", F | {"SETAS", "AGUA", "LANZAR"}, "N"), ("B11", F | {"SETAS", "AGUA", "LANZAR"}), ("B9", F | {"AGUA"}),
     ]
-    report(plan, "B", "Bosque Hundido", "Assets/Nucleo/Data/Zones/bosque.json")
+    sys.exit(1 if report(plan, "B", "Bosque Hundido", "Assets/Nucleo/Data/Zones/bosque.json") else 0)
 
 
 def dump():

@@ -166,7 +166,7 @@ def main():
             ("G12", {"PURIFICAR", "LIANAS", "LEER"}),
             # Back up from the Bosque Hundido without LEER (B1 -> G12 -> G11 -> G7), before and after FUERZA (B10).
             ("G12", {"PURIFICAR", "LIANAS"}), ("G11", {"PURIFICAR", "LIANAS", "FUERZA"})]
-    report(plan, "G", "La Grieta", "Assets/Nucleo/Data/Zones/grieta.json")
+    sys.exit(1 if report(plan, "G", "La Grieta", "Assets/Nucleo/Data/Zones/grieta.json") else 0)
 
 
 if __name__ == "__main__":
