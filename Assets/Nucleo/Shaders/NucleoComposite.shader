@@ -13,6 +13,7 @@ Shader "Nucleo/Composite"
         _OutlineDark ("Outline darkening", Range(0,1)) = 0.55
         _CreaseLight ("Crease lightening", Range(1,2)) = 1.3
         _PaletteOn ("Palette snap", Float) = 1
+        _Vignette ("Edge darkening", Range(0,1)) = 0.5
     }
     SubShader
     {
@@ -40,7 +41,7 @@ Shader "Nucleo/Composite"
             float4 _NucleoSky[6];       // linear sky bands, top to horizon
 
             CBUFFER_START(UnityPerMaterial)
-                float _DepthEdge, _NormalEdge, _OutlineDark, _CreaseLight, _PaletteOn;
+                float _DepthEdge, _NormalEdge, _OutlineDark, _CreaseLight, _PaletteOn, _Vignette;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
@@ -135,6 +136,10 @@ Shader "Nucleo/Composite"
                     if (depthEdge > 0) col *= _OutlineDark;
                     else if (crease > 0) col *= _CreaseLight;
                 }
+                // Vignette in low-res pixel space (so it stays on the pixel grid): dark frame, luminous centre.
+                float2 vq = (float2(p) / _NucleoLowSize.xy - 0.5) * float2(1.0, 0.8);
+                float vig = smoothstep(0.28, 0.72, length(vq) * 1.3);
+                col *= 1.0 - _Vignette * vig;
                 if (_PaletteOn > 0.5) col = SnapToPalette(col);
                 return float4(col, 1);
             }

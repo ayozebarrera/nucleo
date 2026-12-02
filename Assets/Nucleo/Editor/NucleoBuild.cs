@@ -33,6 +33,7 @@ namespace Nucleo.EditorTools
             so.FindProperty("grassShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoGrass.shader");
             so.FindProperty("waterShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoWater.shader");
             so.FindProperty("compositeShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoComposite.shader");
+            so.FindProperty("lightShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoLight.shader");
             so.FindProperty("golemModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Art/Models/Golem/Golem.obj.txt");
             var paths = AssetDatabase.FindAssets("t:TextAsset", new[] { "Assets/Art/Models" })
                 .Select(AssetDatabase.GUIDToAssetPath).Where(p => p.EndsWith(".obj.txt") && !p.Contains("/Golem/")).OrderBy(p => p).ToArray();
@@ -41,7 +42,7 @@ namespace Nucleo.EditorTools
             for (int i = 0; i < paths.Length; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(paths[i]);
             Debug.Log($"[NucleoBuild] models: {paths.Length}");
             so.ApplyModifiedPropertiesWithoutUndo();
-            foreach (var n in new[] { "toonShader", "grassShader", "waterShader", "compositeShader" })
+            foreach (var n in new[] { "toonShader", "grassShader", "waterShader", "compositeShader", "lightShader" })
                 if (so.FindProperty(n).objectReferenceValue == null) throw new Exception("[NucleoBuild] missing shader " + n);
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);

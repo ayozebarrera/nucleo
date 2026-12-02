@@ -105,10 +105,11 @@ Shader "Nucleo/Toon"
                 c *= lerp(float3(1,1,1), light.color, 0.35);
                 c += _Emission.rgb;
 
+                c = lerp(c, _FogColor.rgb, _FogAmount);
+                c = NucleoAtmosphere(c, i.positionWS);
                 float corrupt = NucleoCorruption(i.positionWS, i.positionCS.xy) * (1.0 - _CorruptImmune);
                 c = lerp(c, NucleoCorruptColor(c), corrupt);
                 c += NucleoPurifyRim(i.positionWS) * float3(0.9, 1.0, 0.85) * (1.0 - _CorruptImmune);
-                c = lerp(c, _FogColor.rgb, _FogAmount);
                 return float4(c, 1);
             }
             ENDHLSL

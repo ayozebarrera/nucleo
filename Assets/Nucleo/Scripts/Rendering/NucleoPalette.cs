@@ -26,13 +26,15 @@ namespace Nucleo.Rendering
         public static readonly string[] Warm = { "f2d27a", "f5b45c", "d97a3e", "e89ab0" };
         /// <summary>Corruption: cold greys and a bruised violet.</summary>
         public static readonly string[] Corrupt = { "18191d", "2b2d32", "41444a", "5b5e65", "777a81", "96989e", "b8b9bd", "3b3545", "554c63" };
+        /// <summary>Mossy cave: deep green-black rock up to the lit yellow-green haze.</summary>
+        public static readonly string[] MossCave = { "0b1a12", "1b2a24", "2f4438", "4f6b52", "7d9a6e", "a9c47a", "d4e3a0" };
         /// <summary>Purification sparkle.</summary>
         public static readonly string[] Sparkle = { "fffbe3", "c9fff0" };
 
         /// <summary>Every entry, in a stable order.</summary>
         public static string[] All()
         {
-            var groups = new[] { Sky, Grass, Foliage, Water, Stone, Earth, Cave, Warm, Corrupt, Sparkle };
+            var groups = new[] { Sky, Grass, Foliage, Water, Stone, Earth, Cave, Warm, Corrupt, Sparkle, MossCave };
             int n = 0; foreach (var g in groups) n += g.Length;
             var all = new string[n]; int k = 0;
             foreach (var g in groups) foreach (var h in g) all[k++] = h;

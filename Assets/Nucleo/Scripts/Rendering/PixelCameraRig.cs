@@ -37,8 +37,10 @@ namespace Nucleo.Rendering
         public int Scale { get; private set; }
         /// <summary>World units per low-res pixel.</summary>
         public float TexelWorld => texelWorld;
-        /// <summary>World height covered by the view.</summary>
-        public float ViewHeight => targetLowHeight * texelWorld;
+        /// <summary>World height covered by the view (at the play plane when in perspective).</summary>
+        public float ViewHeight { get; private set; }
+        /// <summary>Distance from the camera to the play plane in perspective mode; 0 = orthographic.</summary>
+        public float PlaneDistance { get; private set; }
 
         Camera colorCam, normalCam, screenCam;
         RenderTexture colorRT, normalRT;
@@ -46,9 +48,14 @@ namespace Nucleo.Rendering
         int lastW, lastH;
 
         /// <summary>Builds the cameras and the composite quad.</summary>
-        public void Init(Shader compositeShader, Color clear, float texel, int lowHeight)
+        /// <param name="viewHeight">World height shown on screen (at the play plane in perspective).</param>
+        /// <param name="lowHeight">Low-res height; 0 renders at full screen resolution (no pixelation).</param>
+        /// <param name="planeDistance">Perspective camera distance to the play plane; 0 for orthographic.</param>
+        public void Init(Shader compositeShader, Color clear, float viewHeight, int lowHeight, float planeDistance)
         {
-            texelWorld = texel; targetLowHeight = lowHeight;
+            ViewHeight = viewHeight; PlaneDistance = planeDistance;
+            targetLowHeight = lowHeight > 0 ? lowHeight : Mathf.Max(1, Screen.height);
+            texelWorld = viewHeight / targetLowHeight;
             Composite = new Material(compositeShader) { name = "Composite" };
             colorCam = MakeCam("PixelColorCam", ColorNear, -2, clear);
             normalCam = MakeCam("PixelNormalCam", NormalPassNear, -1, new Color(0, 0, 0, 1));
@@ -112,7 +119,14 @@ namespace Nucleo.Rendering
             normalRT = new RenderTexture(rw, rh, 24, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear) { filterMode = FilterMode.Point, name = "PixelNormal" };
             colorRT.Create(); normalRT.Create();
             colorCam.targetTexture = colorRT; normalCam.targetTexture = normalRT;
-            colorCam.orthographicSize = normalCam.orthographicSize = rh * texelWorld * 0.5f;
+            texelWorld = ViewHeight / lowH;
+            if (PlaneDistance > 0f)
+            {
+                float fov = 2f * Mathf.Atan(rh * texelWorld * 0.5f / PlaneDistance) * Mathf.Rad2Deg;
+                colorCam.orthographic = normalCam.orthographic = false;
+                colorCam.fieldOfView = normalCam.fieldOfView = fov;
+            }
+            else colorCam.orthographicSize = normalCam.orthographicSize = rh * texelWorld * 0.5f;
             Shader.SetGlobalTexture("_NucleoColorTex", colorRT);
             Shader.SetGlobalTexture("_NucleoNormalTex", normalRT);
             Shader.SetGlobalVector("_NucleoLowSize", new Vector4(rw, rh, 1f / rw, 1f / rh));

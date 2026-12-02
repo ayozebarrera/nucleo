@@ -1,0 +1,88 @@
+// Nucleo — additive light: god-ray shafts and floating motes (spores) for cave atmosphere.
+// Shaft mode: a quad, uv.y 0 at the source and 1 at the far end; soft edges across uv.x; slow breathing.
+// Mote mode: quads whose four corners share a centre (uv1.xyz) and a seed (uv1.w); each is a camera-facing billboard
+// drifting on its own slow loop. Both discard in the rig's normal pass so they never draw outlines.
+// Target: URP 17 (Unity 6.6), transparent queue, desktop. No keywords.
+Shader "Nucleo/Light"
+{
+    Properties
+    {
+        [HDR] _Color ("Colour", Color) = (1,0.95,0.7,1)
+        _Intensity ("Intensity", Range(0,2)) = 0.35
+        _Mote ("Mote mode (0 shaft, 1 motes)", Float) = 0
+        _MoteSize ("Mote size (m)", Float) = 0.05
+        _Drift ("Mote drift (m)", Float) = 0.6
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Transparent" "Queue"="Transparent+10" "RenderPipeline"="UniversalPipeline" }
+        Pass
+        {
+            Name "Forward"
+            Tags { "LightMode"="UniversalForward" }
+            Blend One One
+            ZWrite Off
+            Cull Off
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "NucleoCommon.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                float4 _Color;
+                float _Intensity, _Mote, _MoteSize, _Drift;
+            CBUFFER_END
+
+            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 center : TEXCOORD1; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 positionWS : TEXCOORD1; float seed : TEXCOORD2; };
+
+            Varyings vert(Attributes v)
+            {
+                Varyings o;
+                float3 p;
+                if (_Mote > 0.5)
+                {
+                    float s = v.center.w;
+                    float t = _Time.y * (0.15 + 0.1 * frac(s * 7.1));
+                    float3 c = TransformObjectToWorld(v.center.xyz);
+                    c += float3(sin(t + s * 6.3), sin(t * 0.7 + s * 3.1) * 0.6 + frac(t * 0.05 + s) * 0.0, cos(t * 0.8 + s * 5.7)) * _Drift;
+                    float3 right = UNITY_MATRIX_V[0].xyz, up = UNITY_MATRIX_V[1].xyz;
+                    p = c + (right * (v.uv.x - 0.5) + up * (v.uv.y - 0.5)) * _MoteSize;
+                    o.seed = s;
+                }
+                else
+                {
+                    p = TransformObjectToWorld(v.positionOS.xyz);
+                    o.seed = 0;
+                }
+                o.positionWS = p;
+                o.uv = v.uv;
+                o.positionCS = TransformWorldToHClip(p);
+                return o;
+            }
+
+            float4 frag(Varyings i) : SV_Target
+            {
+                if (NucleoIsNormalPass()) discard;
+                float a;
+                if (_Mote > 0.5)
+                {
+                    float2 d = i.uv - 0.5;
+                    a = saturate(1.0 - dot(d, d) * 4.0) * (0.6 + 0.4 * sin(_Time.y * 2.0 + i.seed * 20.0));
+                }
+                else
+                {
+                    float across = sin(i.uv.x * PI);
+                    float along = (1.0 - i.uv.y) * saturate(i.uv.y * 6.0);
+                    float breathe = 0.85 + 0.15 * sin(_Time.y * 0.6 + i.positionWS.x);
+                    a = across * across * along * breathe;
+                }
+                // Light is drained where the world is corrupted.
+                float corrupt = NucleoCorruptionRaw(i.positionWS);
+                float3 c = _Color.rgb * _Intensity * a * (1.0 - 0.8 * corrupt);
+                return float4(c, 1);
+            }
+            ENDHLSL
+        }
+    }
+}

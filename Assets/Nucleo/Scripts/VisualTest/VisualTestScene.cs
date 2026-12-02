@@ -9,12 +9,13 @@ using UnityEngine;
 namespace Nucleo.VisualTest
 {
     /// <summary>
-    /// Visual style test (2026-12-01, pass 2): side-on meadow, a pond, the stone giant (CC-BY golem) and a cave mouth
-    /// (Kenney CC0 cave kit) blocked by grey corruption. The giant strikes the ground and colour spreads from the blow.
-    /// Built in code at startup from procedural terrain/grass plus third-party models (Assets/Art/CREDITS.md).
-    /// Command line: <c>-nucleoShots "0.8:01-corrupcion,3.0:02-onda"</c> captures PNGs at those timeline seconds into
-    /// <c>-nucleoOut &lt;dir&gt;</c> and quits; <c>-nucleoZoom lejos|medio|cerca</c> picks the scale;
-    /// <c>-nucleoNoPalette</c>, <c>-nucleoNoOutline</c> switch passes off; <c>-nucleoMute</c> silences audio;
+    /// Visual style test 03 (2026-12-01): one metroidvania room — a mossy cave chamber seen side-on through a perspective
+    /// camera, composed in depth layers (dark foreground silhouettes, the play plane, a hazy lit background), with light
+    /// shafts and floating spores. The ~2.4 m stone giant strikes the floor and colour returns to the grey, corrupted
+    /// right side of the room, where crystals block the exit.
+    /// Command line: <c>-nucleoLook pixel|suave</c> (pixel = 640x360 ×3 with palette; suave = full resolution, no palette);
+    /// <c>-nucleoShots "0.8:01-corrupcion,3.0:02-onda"</c> captures PNGs at those timeline seconds into
+    /// <c>-nucleoOut &lt;dir&gt;</c> and quits; <c>-nucleoNoOutline</c>; <c>-nucleoMute</c>;
     /// <c>-nucleoSeq "start:count:interval:prefix"</c> captures a frame sequence. Without shots the strike loops.
     /// </summary>
     public sealed class VisualTestScene : MonoBehaviour
@@ -23,16 +24,16 @@ namespace Nucleo.VisualTest
         [SerializeField] Shader grassShader;
         [SerializeField] Shader waterShader;
         [SerializeField] Shader compositeShader;
+        [SerializeField] Shader lightShader;
         [SerializeField] TextAsset golemModel;
         [SerializeField] TextAsset[] models;
 
         /// <summary>Timeline second at which the fist lands.</summary>
         public const float ImpactTime = 2.0f;
         const float LoopLength = 13f;
-        const float WaterLevel = -0.35f;
-        const float PoolA = -2.6f, PoolB = 4.2f, PoolZ0 = -0.9f, PoolZ1 = 5.2f;
-        const float ZFront = -2.5f, ZBack = 10f;
-        const float WorldX0 = -32f, WorldX1 = 44f;
+        const float PlaneDistance = 30f;   // camera to play plane (z = 0)
+        const float ViewHeight = 15f;      // metres visible at the play plane
+        const float GiantHeight = 2.4f;    // three heads taller than a 1.7 m person
 
         PixelCameraRig rig;
         StoneGiant giant;
@@ -45,49 +46,44 @@ namespace Nucleo.VisualTest
         int frames;
         float seqStart = -1f, seqInterval; int seqCount; string seqPrefix;
         readonly Dictionary<string, TextAsset> modelByName = new();
-        Material stoneLit, moss, soil, trunk, leaves, caveStone, caveDark, hillStone;
+        Material rock, rockDark, moss, plants, capMat, stemMat, caveDark, crystal;
+        int seed = 1000;
 
         static Color Hex(string h) => NucleoPalette.Hex(h);
         static bool Arg(string a) => Array.IndexOf(Environment.GetCommandLineArgs(), a) >= 0;
-
-        // ---------- terrain ----------
-        static float Height(float x)
+        static string ArgValue(string a, string fallback)
         {
-            float h = 0.12f * Mathf.Sin(x * 0.35f) + 0.08f * Mathf.Sin(x * 0.9f + 1f);
-            h += Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(22f, 30f, x)) * 4f;   // rise beyond the cave
-            h += Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-20f, -28f, x)) * 2f; // and on the far left
+            string[] v = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(v, a);
+            return i >= 0 && i + 1 < v.Length ? v[i + 1] : fallback;
+        }
+
+        // ---------- floor ----------
+        static float Floor(float x, float z)
+        {
+            float h = 0.18f * Mathf.Sin(x * 0.45f) + 0.1f * Mathf.Sin(x * 1.3f + 2f);
+            h += ProcMesh.Noise3(new Vector3(x * 0.6f, 0, z * 0.6f), 11) * 0.15f;
+            h += Mathf.Max(0f, z - 4.5f) * 0.7f;                   // floor curls up into the back wall
+            h += Mathf.Max(0f, Mathf.Abs(x) - 13f) * 0.9f;         // and into the side walls
             return h;
         }
 
-        // The pond is a basin set back from the front edge, so the cliff face below the meadow is never cut.
-        static float Basin(float x, float z)
-        {
-            if (x <= PoolA || x >= PoolB || z <= PoolZ0 || z >= PoolZ1) return 0f;
-            float kx = Mathf.Sin((x - PoolA) / (PoolB - PoolA) * Mathf.PI);
-            float kz = Mathf.Sin((z - PoolZ0) / (PoolZ1 - PoolZ0) * Mathf.PI);
-            return -1.3f * Mathf.Pow(kx * kz, 0.5f);
-        }
+        static float G(float x, float z = 0f) => Floor(x, z) - 0.05f;
 
-        static float HeightXZ(float x, float z) =>
-            Height(x) + Basin(x, z) + ProcMesh.Noise3(new Vector3(x * 0.4f, 0, z * 0.4f), 7) * 0.12f + Mathf.Max(0, z - 6f) * 0.15f;
-
-        static float G(float x, float z = 0f) => HeightXZ(x, z) - 0.05f;
-
-        Material Toon(string shadow, string mid, string light, string high, float mossAmt = 0f, float fog = 0f)
+        Material Toon(string shadow, string mid, string light, string high, float mossAmt = 0f)
         {
             var m = new Material(toonShader);
             m.SetColor("_ColShadow", Hex(shadow)); m.SetColor("_ColMid", Hex(mid));
             m.SetColor("_ColLight", Hex(light)); m.SetColor("_ColHigh", Hex(high));
-            m.SetFloat("_MossAmount", mossAmt); m.SetFloat("_FogAmount", fog);
-            m.SetColor("_MossShadow", Hex("1d4a2c")); m.SetColor("_MossMid", Hex("2b6b35")); m.SetColor("_MossLight", Hex("5ea83f"));
-            m.SetColor("_FogColor", Hex("a2d4ef"));
+            m.SetFloat("_MossAmount", mossAmt);
+            m.SetColor("_MossShadow", Hex("1d4a2c")); m.SetColor("_MossMid", Hex("2b6b35")); m.SetColor("_MossLight", Hex("3e8c3a"));
             return m;
         }
 
-        GameObject Put(string name, Mesh mesh, Material m, Vector3 pos, Transform parent = null, bool shadows = true)
+        GameObject Put(string name, Mesh mesh, Material m, Vector3 pos, bool shadows = true)
         {
             var go = new GameObject(name);
-            go.transform.SetParent(parent != null ? parent : transform, false);
+            go.transform.SetParent(transform, false);
             go.transform.position = pos;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
@@ -96,21 +92,24 @@ namespace Nucleo.VisualTest
             return go;
         }
 
+        GameObject Boulder(Vector3 pos, Vector3 size, Material m, float rough = 0.2f, int sub = 1) =>
+            Put("Rock", ProcMesh.Rock(seed++, size, sub, rough, 0.25f), m, pos);
+
         // Kenney material names -> Nucleo materials.
         Material MapMaterial(string kenney, string model)
         {
             switch (kenney)
             {
-                case "grass": return moss;
-                case "leafsGreen": return leaves;
-                case "woodBark": return trunk;
-                case "colormap": return caveStone;
-                default: return model.StartsWith("log") || model.StartsWith("stump") ? trunk : stoneLit; // dirt, _defaultMat
+                case "grass": case "leafsGreen": return plants;
+                case "colorTan": case "colorRed": return capMat;
+                case "colormap": return rock;
+                case "_defaultMat": return model.StartsWith("mushroom") ? stemMat : rock;
+                default: return rock;
             }
         }
 
-        /// <summary>Places a third-party model scaled to <paramref name="height"/> (world), standing on <paramref name="pos"/>.</summary>
-        GameObject PutModel(string name, Vector3 pos, float height, float yaw = 0f, Material forceAll = null)
+        /// <summary>Places a third-party model scaled to <paramref name="height"/> (world), standing on <paramref name="pos"/> (or hanging from it).</summary>
+        GameObject PutModel(string name, Vector3 pos, float height, float yaw = 0f, Material forceAll = null, bool hang = false)
         {
             if (!modelByName.TryGetValue(name, out TextAsset asset)) { Debug.LogError("[VisualTest] missing model " + name); return new GameObject(name); }
             var root = new GameObject(name);
@@ -123,7 +122,7 @@ namespace Nucleo.VisualTest
             {
                 var go = new GameObject(p.Name);
                 go.transform.SetParent(root.transform, false);
-                go.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
+                go.transform.localPosition = new Vector3(-b.center.x, hang ? -b.max.y : -b.min.y, -b.center.z);
                 go.AddComponent<MeshFilter>().sharedMesh = p.Mesh;
                 var mats = new Material[p.Materials.Count];
                 for (int i = 0; i < mats.Length; i++) mats[i] = forceAll != null ? forceAll : MapMaterial(p.Materials[i], name);
@@ -141,8 +140,8 @@ namespace Nucleo.VisualTest
             foreach (var m in models) if (m != null) modelByName[m.name.Replace(".obj", "")] = m;
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 1;
-            Shader.SetGlobalFloat("_NucleoWaterLevel", WaterLevel);
 
+            // Light from a crack in the ceiling, up and to the left, slightly in front.
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = Hex("fff1d6");
@@ -150,168 +149,252 @@ namespace Nucleo.VisualTest
             sun.shadows = LightShadows.Hard;
             sun.shadowStrength = 1f;
             sun.shadowBias = 0.03f; sun.shadowNormalBias = 0.3f;
-            sun.transform.rotation = Quaternion.Euler(42f, 38f, 0f);
+            sun.transform.rotation = Quaternion.Euler(58f, 28f, 0f);
 
-            BuildWorld();
+            // Atmosphere: haze beyond the play plane, dark silhouettes in front of it.
+            Shader.SetGlobalVector("_NucleoFogColor", Hex("a9c47a").linear);
+            Shader.SetGlobalVector("_NucleoFogParams", new Vector4(PlaneDistance + 2f, PlaneDistance + 26f, 0.9f, 0.5f));
+            Shader.SetGlobalVector("_NucleoNearColor", Hex("0b1a12").linear);
+            Shader.SetGlobalVector("_NucleoNearParams", new Vector4(PlaneDistance - 1.8f, PlaneDistance - 5f, 0.93f, 0f));
 
-            // Zoom presets: world metres per low-res pixel and low-res height.
-            string zoom = "lejos";
-            string[] a = Environment.GetCommandLineArgs();
-            int zi = Array.IndexOf(a, "-nucleoZoom");
-            if (zi >= 0 && zi + 1 < a.Length) zoom = a[zi + 1];
-            (float texel, int lowH) = zoom switch { "cerca" => (0.056f, 270), "medio" => (0.05f, 360), _ => (0.065f, 360) };
+            BuildRoom();
 
+            string look = ArgValue("-nucleoLook", "pixel");
             rig = new GameObject("PixelCameraRig").AddComponent<PixelCameraRig>();
-            rig.Init(compositeShader, Hex("7dc0e8"), texel, lowH);
-            if (Arg("-nucleoNoPalette")) rig.Composite.SetFloat("_PaletteOn", 0);
+            rig.Init(compositeShader, Hex("a9c47a"), ViewHeight, look == "suave" ? 0 : 360, PlaneDistance);
+            if (look == "suave") rig.Composite.SetFloat("_PaletteOn", 0);
             if (Arg("-nucleoNoOutline")) { rig.Composite.SetFloat("_OutlineDark", 1); rig.Composite.SetFloat("_CreaseLight", 1); }
-            rig.Rotation = Quaternion.Euler(18f, 0f, 0f);
-            // Put the meadow's front edge about 27% up the screen.
-            float viewH = rig.ViewHeight;
-            Vector3 look = new(5.5f, -0.5f + 0.27f * viewH, 1f);
-            cameraHome = look - rig.Rotation * Vector3.forward * 40f;
+            rig.Rotation = Quaternion.Euler(4f, 0f, 0f);
+            Vector3 target = new(0f, 5.6f, 0f);
+            cameraHome = target - rig.Rotation * Vector3.forward * PlaneDistance;
             rig.Position = cameraHome;
-            Debug.Log($"[VisualTest] zoom {zoom}: {viewH * 16f / 9f:F1} x {viewH:F1} m on screen, giant {giant.Height:F1} m");
+            Debug.Log($"[VisualTest] look {look}: {ViewHeight * 16f / 9f:F1} x {ViewHeight:F1} m at the play plane, giant {GiantHeight} m");
         }
 
-        void BuildWorld()
+        void BuildRoom()
         {
-            stoneLit = Toon("3f3b45", "5f5a5c", "837b75", "a99f8f", mossAmt: 0.3f);
-            moss = Toon("1d4a2c", "2b6b35", "3e8c3a", "5ea83f");
-            soil = Toon("3a2921", "5a3d2b", "7f5738", "a6784b");
-            trunk = Toon("3a2921", "5a3d2b", "7f5738", "7f5738");
-            leaves = Toon("1d4a2c", "2b6b35", "3e8c3a", "8ac74b");
-            leaves.SetFloat("_Sway", 1f);
-            caveStone = Toon("3f3b45", "5f5a5c", "837b75", "a99f8f", mossAmt: 0.45f);
-            caveDark = Toon("110e17", "110e17", "1c1924", "1c1924");
-            hillStone = Toon("3f3b45", "5f5a5c", "837b75", "a99f8f", mossAmt: 0.75f);
-            var ground = Toon("1d4a2c", "2b6b35", "3e8c3a", "5ea83f");
-            var crystal = Toon("3b3545", "554c63", "777a81", "b8b9bd");
+            rock = Toon("0b1a12", "1b2a24", "2f4438", "4f6b52", mossAmt: 0.45f);
+            rockDark = Toon("0b1a12", "0b1a12", "1b2a24", "2f4438", mossAmt: 0.35f);
+            moss = Toon("1b2a24", "2b6b35", "3e8c3a", "5ea83f");
+            plants = Toon("1d4a2c", "2b6b35", "3e8c3a", "8ac74b");
+            plants.SetFloat("_Sway", 0.6f);
+            capMat = Toon("2f4438", "4f6b52", "7d9a6e", "a9c47a");
+            stemMat = Toon("4f6b52", "7d9a6e", "a9c47a", "d4e3a0");
+            caveDark = Toon("0b1a12", "0b1a12", "0b1a12", "0b1a12");
+            crystal = Toon("3b3545", "554c63", "777a81", "b8b9bd");
             crystal.SetFloat("_CorruptImmune", 1f);
-            var hills = Toon("2a5a58", "3c7a6c", "5b9b85", "84b9a0", fog: 0.1f);
-            var hillsFar = Toon("3c7a6c", "5b9b85", "84b9a0", "aacfc0", fog: 0.25f);
-            hills.SetFloat("_NoOutline", 1); hillsFar.SetFloat("_NoOutline", 1);
+            var glow = Toon("d4e3a0", "d4e3a0", "d4e3a0", "d4e3a0");
+            glow.SetFloat("_NoOutline", 1);
 
-            Put("TerrainTop", ProcMesh.TerrainTop(HeightXZ, WorldX0, WorldX1, ZFront, ZBack, 0.25f), ground, Vector3.zero);
-            Put("TerrainFront", ProcMesh.TerrainFront(x => HeightXZ(x, ZFront), WorldX0, WorldX1, ZFront, -9f, 0.5f, 3), soil, Vector3.zero);
+            // Floor: mossy top, the front lip sinks into the foreground darkness.
+            Put("Floor", ProcMesh.TerrainTop(Floor, -30f, 30f, -7f, 9f, 0.25f), moss, Vector3.zero);
+            Put("FloorFront", ProcMesh.TerrainFront(x => Floor(x, -7f), -30f, 30f, -7f, -6f, 0.5f, 5), rockDark, Vector3.zero);
 
-            // Pond: a flat surface; the meadow around the basin hides its edges.
-            var water = new Material(waterShader);
-            water.SetColor("_ColShallow", Hex("4fd0c4")); water.SetColor("_ColMidWater", Hex("22a6a6"));
-            water.SetColor("_ColDeepWater", Hex("168089")); water.SetColor("_ColFoam", Hex("e8fff8")); water.SetColor("_ColGlint", Hex("a6eedf"));
-            var wm = new Mesh { name = "Pond" };
-            wm.vertices = new[] { new Vector3(PoolA, WaterLevel, PoolZ0), new Vector3(PoolB, WaterLevel, PoolZ0), new Vector3(PoolA, WaterLevel, PoolZ1), new Vector3(PoolB, WaterLevel, PoolZ1) };
-            wm.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
-            wm.triangles = new[] { 0, 2, 1, 1, 2, 3 };
-            wm.RecalculateBounds();
-            Put("Water", wm, water, Vector3.zero, null, false);
-
-            // Meadow dressing (Kenney Nature Kit).
-            PutModel("tree_detailed", new Vector3(-17f, G(-17f, 6f), 6f), 5.5f, 20f);
-            PutModel("tree_detailed", new Vector3(-12.5f, G(-12.5f, 7.5f), 7.5f), 6.5f, 70f);
-            PutModel("tree_default", new Vector3(-9.5f, G(-9.5f, 4.5f), 4.5f), 5f, 140f);
-            PutModel("tree_fat", new Vector3(-21f, G(-21f, 3.5f), 3.5f), 4.5f, 10f);
-            PutModel("tree_default", new Vector3(7.5f, G(7.5f, 7.5f), 7.5f), 5.5f, 200f);
-            PutModel("tree_detailed", new Vector3(11f, G(11f, 8.5f), 8.5f), 6f, 30f);
-            PutModel("tree_default", new Vector3(28f, G(28f, 6f), 6f), 5.5f, 90f);
-            PutModel("tree_detailed", new Vector3(33f, G(33f, 3f), 3f), 6f, 10f);
-            PutModel("plant_bushLarge", new Vector3(-14.5f, G(-14.5f, 1.5f), 1.5f), 1.1f, 30f);
-            PutModel("plant_bushDetailed", new Vector3(-3.6f, G(-3.6f, 6f), 6f), 0.9f, 0f);
-            PutModel("plant_bushLarge", new Vector3(9.5f, G(9.5f, 3f), 3f), 1.0f, 120f);
-            PutModel("plant_bush", new Vector3(24f, G(24f, 1f), 1f), 0.8f, 0f);
-            PutModel("rock_largeA", new Vector3(-3.2f, G(-3.2f, 0.2f), 0.2f), 0.9f, 40f);
-            PutModel("rock_largeC", new Vector3(4.6f, G(4.6f, 1.2f), 1.2f), 1.0f, 200f);
-            PutModel("rock_tallA", new Vector3(-24f, G(-24f, 1f), 1f), 3.2f, 10f);
-            PutModel("rock_largeD", new Vector3(21f, G(21f, -1.5f), -1.5f), 1.0f, 0f);
-            PutModel("stone_largeA", new Vector3(-8.8f, G(-8.8f, -1.7f), -1.7f), 0.6f, 0f);
-            PutModel("log", new Vector3(2f, G(2f, 6.6f), 6.6f), 0.6f, 15f);
-            PutModel("stump_old", new Vector3(-19f, G(-19f, -1.2f), -1.2f), 0.7f, 0f);
-            PutModel("mushroom_redGroup", new Vector3(-16.4f, G(-16.4f, 4.8f), 4.8f), 0.45f, 0f);
-
-            BuildCave(crystal);
-
-            // Distant hills, hazed.
-            int seed = 500;
-            for (int k = 0; k < 11; k++)
+            // Back wall: many irregular boulders stacked into a rough wall, with a wide gap in the middle opening onto
+            // a deeper, hazy, lit cavern. Lots of smaller pieces break the surface up (no big flat planes).
+            int bk = 0;
+            for (float x = -26f; x <= 26f; x += 3.1f)
             {
-                float x = -30f + k * 7f + ProcMesh.Hash(k, 9, 0, 2) * 2.5f;
-                Put("Hill", ProcMesh.Rock(seed++, new Vector3(10f, 4.5f + 1.5f * ProcMesh.Hash(k, 9, 1, 2), 4f), 1, 0.15f, 0.5f), hills, new Vector3(x, -2.4f, 16f), null, false);
-                Put("HillFar", ProcMesh.Rock(seed++, new Vector3(13f, 8f + 2f * ProcMesh.Hash(k, 9, 2, 2), 5f), 1, 0.12f, 0.5f), hillsFar, new Vector3(x + 3f, -5.0f, 25f), null, false);
+                if (Mathf.Abs(x) < 4.2f) continue;
+                for (float y = -0.5f; y < 15f; y += 2.9f)
+                {
+                    bk++;
+                    float sz = 3.4f + Mathf.Abs(ProcMesh.Hash(bk, 4, 0, 13)) * 1.6f - y * 0.06f;
+                    float jx = ProcMesh.Hash(bk, 1, 0, 13) * 0.8f, jy = ProcMesh.Hash(bk, 2, 0, 13) * 0.6f;
+                    // the gap narrows towards the top, like an arch
+                    float edge = 4.2f + Mathf.Max(0f, y - 8f) * 0.5f;
+                    if (Mathf.Abs(x) < edge) continue;
+                    Boulder(new Vector3(x + jx, y + jy, 7.2f + Mathf.Abs(ProcMesh.Hash(bk, 5, 0, 13)) * 2.2f), new Vector3(sz * 1.15f, sz, sz), rock, 0.26f, 1);
+                }
+            }
+            for (int k = 0; k < 6; k++) // deep cavern pillars, swallowed by the haze
+            {
+                float x = -11f + k * 4.4f + ProcMesh.Hash(k, 3, 0, 3) * 1.2f;
+                PutModel("template-detail", new Vector3(x, -1f, 18f + 6f * (k % 2)), 12f + 4f * ProcMesh.Hash(k, 4, 0, 3), k * 50f, rock);
+            }
+            var back = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(back.GetComponent<Collider>());
+            back.name = "DeepGlow";
+            back.transform.SetParent(transform, false);
+            back.transform.position = new Vector3(0, 8f, 45f);
+            back.transform.localScale = new Vector3(120f, 60f, 1f);
+            back.GetComponent<MeshRenderer>().sharedMaterial = glow;
+
+            // Ceiling: heavy rock masses with a crack in the middle where the light comes in.
+            for (int k = 0; k < 9; k++)
+            {
+                float x = -24f + k * 6f;
+                if (Mathf.Abs(x) < 2f) continue; // the crack
+                Boulder(new Vector3(x, 15.2f + ProcMesh.Hash(k, 5, 0, 3), 2.5f + ProcMesh.Hash(k, 6, 0, 3) * 2f), new Vector3(8f, 4.5f, 9f), rockDark, 0.22f, 2);
+            }
+            // Side walls.
+            Boulder(new Vector3(-15.5f, 5f, 2f), new Vector3(6f, 13f, 7f), rockDark, 0.18f, 2);
+            Boulder(new Vector3(-13.6f, 1.2f, -0.5f), new Vector3(3.5f, 3f, 3f), rock, 0.2f);
+            Boulder(new Vector3(15.5f, 9.5f, 2f), new Vector3(6.5f, 10f, 7f), rockDark, 0.18f, 2);
+            Boulder(new Vector3(17.5f, 2f, 3f), new Vector3(4f, 5f, 6f), rockDark, 0.18f, 1);
+
+            // Exit passage on the right, blocked by corruption crystals.
+            var hole = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(hole.GetComponent<Collider>());
+            hole.name = "ExitDark";
+            hole.transform.SetParent(transform, false);
+            hole.transform.position = new Vector3(13.3f, 2.4f, 2.2f);
+            hole.transform.localScale = new Vector3(4.0f, 5.0f, 1f);
+            hole.GetComponent<MeshRenderer>().sharedMaterial = caveDark;
+            Boulder(new Vector3(13.4f, 6.4f, 1.2f), new Vector3(6.5f, 3.6f, 3.4f), rockDark, 0.22f, 2);
+            Boulder(new Vector3(10.6f, 4.6f, 1.6f), new Vector3(2.4f, 3f, 2.6f), rock, 0.25f, 1);
+            Boulder(new Vector3(16.2f, 2.6f, 1.0f), new Vector3(3f, 6f, 3.2f), rockDark, 0.22f, 1);
+            for (int k = 0; k < 8; k++)
+            {
+                float x = 11.3f + k * 0.5f + ProcMesh.Hash(k, 1, 0, 4) * 0.2f;
+                float len = 1.2f + 1.6f * (ProcMesh.Hash(k, 2, 0, 4) * 0.5f + 0.5f);
+                var go = Put("Crystal", ProcMesh.Spike(k + 40, len, 0.32f), crystal, new Vector3(x, G(x, 0.5f) - 0.1f, 0.4f + ProcMesh.Hash(k, 3, 0, 4) * 0.5f));
+                go.transform.rotation = Quaternion.Euler(ProcMesh.Hash(k, 4, 0, 4) * 18f, k * 40f, ProcMesh.Hash(k, 5, 0, 4) * 28f);
+            }
+            foreach (var (x, z) in new[] { (6.5f, -0.6f), (8.8f, 1.5f), (4.2f, 2.5f) })
+            {
+                var go = Put("Crystal", ProcMesh.Spike(seed++, 0.9f, 0.25f), crystal, new Vector3(x, G(x, z) - 0.05f, z));
+                go.transform.rotation = Quaternion.Euler(8f, x * 40f, -12f);
             }
 
+            // Ledges (platforms).
+            var ledge = Toon("0b1a12", "1b2a24", "2f4438", "4f6b52", mossAmt: 0.8f);
+            foreach (var (x, y, w) in new[] { (-8.4f, 3.0f, 4.2f), (-2.6f, 6.0f, 3.6f), (5.6f, 8.4f, 4.4f) })
+            {
+                Boulder(new Vector3(x, y, 0.6f), new Vector3(w, 1.0f, 2.8f), ledge, 0.18f, 2);
+                Boulder(new Vector3(x + 0.4f, y - 0.6f, 0.9f), new Vector3(w * 0.6f, 1.0f, 2.2f), rockDark, 0.25f, 1);
+            }
+
+            // Play-plane props.
+            PutModel("mushroom_tanGroup", new Vector3(-10.4f, G(-10.4f, 1f), 1f), 1.2f, 20f);
+            PutModel("mushroom_redTall", new Vector3(2.6f, G(2.6f, 3f), 3f), 1.6f, 0f);
+            PutModel("mushroom_tanTall", new Vector3(7.4f, G(7.4f, 2.5f), 2.5f), 2.2f, 90f);
+            PutModel("plant_flatTall", new Vector3(-6.5f, G(-6.5f, 3.5f), 3.5f), 1.4f, 0f);
+            PutModel("grass_leafsLarge", new Vector3(0.8f, G(0.8f, -0.8f), -0.8f), 0.6f, 30f);
+            PutModel("grass_leafsLarge", new Vector3(10f, G(10f, -0.5f), -0.5f), 0.6f, 0f);
+            PutModel("rock_largeA", new Vector3(-11.8f, G(-11.8f, -1f), -1f), 0.8f, 40f);
+            PutModel("rock_tallB", new Vector3(4.8f, G(4.8f, 4f), 4f), 2.6f, 60f);
+            for (int k = 0; k < 26; k += 2) // vines hanging from the ceiling, swaying a little
+            {
+                float x = -13f + k * 1.05f + ProcMesh.Hash(k, 1, 0, 6) * 0.4f;
+                if (Mathf.Abs(x) < 1.6f) continue;
+                float len = 1.5f + Mathf.Abs(ProcMesh.Hash(k, 2, 0, 6)) * 4.5f;
+                var go = Put("Vine", ProcMesh.Spike(seed++, len, 0.07f), plants, new Vector3(x, 13.6f, 1.2f + Mathf.Abs(ProcMesh.Hash(k, 3, 0, 6)) * 3f), false);
+                go.transform.rotation = Quaternion.Euler(180f, k * 17f, 0f);
+            }
+            for (int k = 0; k < 10; k++) // stalactites
+            {
+                float x = -12f + k * 2.7f + ProcMesh.Hash(k, 7, 0, 6);
+                var go = Put("Stalactite", ProcMesh.Spike(seed++, 1.4f + ProcMesh.Hash(k, 8, 0, 6), 0.35f), rockDark, new Vector3(x, 13.4f, 2.5f + ProcMesh.Hash(k, 9, 0, 6)));
+                go.transform.rotation = Quaternion.Euler(180f, k * 33f, 0f);
+            }
+
+            // Foreground silhouettes (in front of the play plane).
+            PutModel("mushroom_tanTall", new Vector3(-11.5f, -0.6f, -5.5f), 5.5f, 30f);
+            PutModel("mushroom_redTall", new Vector3(-8.3f, -0.6f, -6.5f), 3.2f, 0f);
+            PutModel("plant_flatTall", new Vector3(10.5f, -0.6f, -5.5f), 3.2f, 0f);
+            PutModel("plant_flatTall", new Vector3(12.5f, -0.6f, -6.2f), 4.2f, 70f);
+            foreach (var (x, len) in new[] { (-11.2f, 6.5f), (-10.4f, 4.5f), (-9.7f, 5.5f), (8.6f, 4f), (9.4f, 5.5f) })
+            {
+                var go = Put("VineNear", ProcMesh.Spike(seed++, len, 0.16f), plants, new Vector3(x, 14.2f, -4.8f), false);
+                go.transform.rotation = Quaternion.Euler(180f, x * 20f, 0f);
+            }
+            PutModel("mushroom_tanGroup", new Vector3(3f, -0.4f, -5.2f), 1.6f, 0f);
+
+            BuildLight();
             BuildGrass();
 
             giant = new GameObject("StoneGiant").AddComponent<StoneGiant>();
             giant.transform.SetParent(transform, false);
-            giant.transform.position = new Vector3(-7f, G(-7f), 0f);
-            giant.transform.localScale = Vector3.one * 2.8f;
+            giant.transform.position = new Vector3(-3.6f, G(-3.6f), 0f);
+            giant.transform.localScale = Vector3.one * (GiantHeight / 2.7f);
             var gStone = Toon("3f3b45", "5f5a5c", "837b75", "a99f8f", mossAmt: 0.3f);
             var gStoneDark = Toon("26232c", "3f3b45", "5f5a5c", "837b75", mossAmt: 0.25f);
-            gStone.SetFloat("_CorruptImmune", 1); gStoneDark.SetFloat("_CorruptImmune", 1);
-            giant.Build(golemModel, gStone, gStoneDark);
+            var core = Toon("d97a3e", "f5b45c", "f2d27a", "fffbe3");
+            core.SetColor("_Emission", Hex("f5b45c") * 0.7f);
+            foreach (var m in new[] { gStone, gStoneDark, core }) m.SetFloat("_CorruptImmune", 1);
+            giant.Build(golemModel, gStone, gStoneDark, core);
+
+            BuildFriend(new Vector3(-6.4f, G(-6.4f, 0.8f), 0.8f));
 
             field = gameObject.AddComponent<CorruptionField>();
-            field.Center = new Vector3(8.5f, 0f, 2f);
-            field.Radius = 12.5f;
+            field.Center = new Vector3(8f, 3f, 2f);
+            field.Radius = 9.5f;
+            field.AxisScale = new Vector3(1f, 0.75f, 0.45f);
+            field.EdgeSoftness = 1.6f;
+            field.Wind = new Vector4(0.35f, 1.2f, 0.35f, 0.3f); // a cave draught, not a meadow wind
             foreach (Transform c in transform)
                 if (c.name == "Crystal") field.AddCrystal(c);
             field.Apply(0f);
         }
 
-        void BuildCave(Material crystal)
+        // The friend, a 1.7 m placeholder for scale: hooded coat and a warm scarf.
+        void BuildFriend(Vector3 at)
         {
-            const float cx = 17f;
-            // Rock arch, opening facing the camera; its own depth is the tunnel.
-            var gate = PutModel("gate-rock", new Vector3(cx, G(cx), 1.2f), 5.2f, 0f, caveStone);
-            var gb = Bounds(gate);
-            if (gb.size.z > gb.size.x) { gate.transform.rotation = Quaternion.Euler(0, 90, 0); gb = Bounds(gate); }
-            Debug.Log($"[VisualTest] cave arch {gb.size.x:F1} x {gb.size.y:F1} x {gb.size.z:F1}");
-            var hole = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Destroy(hole.GetComponent<Collider>());
-            hole.name = "CaveDark";
-            hole.transform.SetParent(transform, false);
-            hole.transform.position = new Vector3(cx, G(cx) + 2.3f, gb.min.z + 0.6f);
-            hole.transform.localScale = new Vector3(gb.size.x * 0.5f, 4.7f, 1f);
-            hole.GetComponent<MeshRenderer>().sharedMaterial = caveDark;
-
-            // A mossy rock hill swallowing the arch: big rough boulders, high moss so their tops read as grass.
-            float gx0 = gb.min.x, gx1 = gb.max.x;
-            int seed = 900;
-            void Hill(float x, float y, float z, float sx, float sy, float sz) =>
-                Put("CaveHill", ProcMesh.Rock(seed++, new Vector3(sx, sy, sz), 2, 0.16f, 0.35f), hillStone, new Vector3(x, y, z));
-            Hill(cx + 0.5f, 2.2f, 5.2f, 13f, 9f, 8f);
-            Hill(cx - 5.2f, 0.4f, 3.0f, 5.5f, 4.2f, 5f);
-            Hill(cx + 6.8f, 1.2f, 3.2f, 8f, 6.5f, 6f);
-            Hill(cx + 12f, 2.5f, 5f, 12f, 10f, 9f);
-            Hill(cx + 0.3f, 5.4f, 3.4f, 7.5f, 3.2f, 4.5f);
-            PutModel("template-detail", new Vector3(gx0 - 0.5f, G(gx0), -0.4f), 2.2f, 20f, caveStone);
-            PutModel("rock_largeB", new Vector3(gx0 - 2.4f, G(gx0 - 2.4f), -0.9f), 1.1f, 0f);
-            PutModel("rock_tallB", new Vector3(gx1 + 1.2f, G(gx1 + 1.2f), -0.5f), 2.0f, 60f);
-            PutModel("plant_bushLarge", new Vector3(gx1 + 2.6f, G(gx1 + 2.6f, -1f), -1f), 1.0f, 60f);
-
-            // Corruption crystals blocking the mouth.
-            for (int k = 0; k < 9; k++)
+            var coat = Toon("1b2a24", "3a2921", "5a3d2b", "7f5738");
+            var skin = Toon("5a3d2b", "a6784b", "c99e68", "c99e68");
+            var scarf = Toon("5a3d2b", "d97a3e", "f5b45c", "f5b45c");
+            var root = new GameObject("Friend").transform;
+            root.SetParent(transform, false);
+            root.position = at;
+            void Part(Mesh m, Material mat, Vector3 p)
             {
-                float x = gx0 + 0.6f + k * (gb.size.x - 1.2f) / 8f + ProcMesh.Hash(k, 1, 0, 4) * 0.2f;
-                float len = 1.4f + 1.6f * (ProcMesh.Hash(k, 2, 0, 4) * 0.5f + 0.5f);
-                var go = Put("Crystal", ProcMesh.Spike(k + 40, len, 0.45f), crystal, new Vector3(x, G(x) - 0.1f, gb.min.z + 0.3f + ProcMesh.Hash(k, 3, 0, 4) * 0.4f));
-                go.transform.rotation = Quaternion.Euler(ProcMesh.Hash(k, 4, 0, 4) * 18f, k * 40f, ProcMesh.Hash(k, 5, 0, 4) * 28f);
+                var go = new GameObject("FriendPart");
+                go.transform.SetParent(root, false);
+                go.transform.localPosition = p;
+                go.AddComponent<MeshFilter>().sharedMesh = m;
+                go.AddComponent<MeshRenderer>().sharedMaterial = mat;
             }
-            float[] xs = { 6.2f, 9.0f, 12.0f, 1.0f, -1.5f };
-            for (int k = 0; k < xs.Length; k++)
-            {
-                float x = xs[k], z = -1.4f + k * 0.5f;
-                var go = Put("Crystal", ProcMesh.Spike(k + 60, 1.0f + 0.5f * (k % 2), 0.35f), crystal, new Vector3(x, HeightXZ(x, z) - 0.05f, z));
-                go.transform.rotation = Quaternion.Euler(10f, k * 70f, -15f + k * 9f);
-            }
+            Part(ProcMesh.Rock(seed++, new Vector3(0.55f, 1.15f, 0.45f), 1, 0.05f), coat, new Vector3(0, 0.75f, 0));
+            Part(ProcMesh.Rock(seed++, new Vector3(0.3f, 0.32f, 0.3f), 1, 0.04f), skin, new Vector3(0.04f, 1.5f, 0));
+            Part(ProcMesh.Rock(seed++, new Vector3(0.38f, 0.3f, 0.4f), 1, 0.05f), coat, new Vector3(-0.03f, 1.58f, 0));
+            Part(ProcMesh.Rock(seed++, new Vector3(0.42f, 0.12f, 0.42f), 1, 0.05f), scarf, new Vector3(0, 1.3f, 0));
+            Part(ProcMesh.Rock(seed++, new Vector3(0.16f, 0.4f, 0.16f), 0, 0.05f), coat, new Vector3(0.08f, 0.18f, -0.1f));
+            Part(ProcMesh.Rock(seed++, new Vector3(0.16f, 0.4f, 0.16f), 0, 0.05f), coat, new Vector3(-0.08f, 0.18f, 0.1f));
         }
 
-        static Bounds Bounds(GameObject go)
+        void BuildLight()
         {
-            var rs = go.GetComponentsInChildren<Renderer>();
-            Bounds b = rs[0].bounds;
-            foreach (var r in rs) b.Encapsulate(r.bounds);
-            return b;
+            // God rays through the ceiling crack.
+            var shaft = new Material(lightShader);
+            shaft.SetColor("_Color", Hex("d4e3a0").linear);
+            shaft.SetFloat("_Intensity", 0.22f);
+            void Ray(float x, float tilt, float width, float z)
+            {
+                var m = new Mesh { name = "Ray" };
+                const float len = 18f;
+                m.vertices = new[] { new Vector3(-width / 2, 0, 0), new Vector3(width / 2, 0, 0), new Vector3(-width * 0.9f, -len, 0), new Vector3(width * 0.9f, -len, 0) };
+                m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+                m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
+                m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(width * 2, len, 1));
+                var go = Put("LightShaft", m, shaft, new Vector3(x, 15f, z), false);
+                go.transform.rotation = Quaternion.Euler(0, 0, tilt);
+            }
+            Ray(-0.5f, -16f, 2.2f, 3f);
+            Ray(1.2f, -19f, 1.2f, 2.2f);
+            Ray(0.2f, -13f, 3.4f, 4.5f);
+
+            // Floating spores.
+            var mote = new Material(lightShader);
+            mote.SetColor("_Color", Hex("d4e3a0").linear);
+            mote.SetFloat("_Intensity", 0.9f);
+            mote.SetFloat("_Mote", 1f);
+            mote.SetFloat("_MoteSize", 0.07f);
+            mote.SetFloat("_Drift", 0.5f);
+            const int n = 260;
+            var v = new Vector3[n * 4]; var uv = new Vector2[n * 4]; var c = new List<Vector4>(n * 4); var tri = new int[n * 6];
+            for (int i = 0; i < n; i++)
+            {
+                var p = new Vector4(ProcMesh.Hash(i, 1, 0, 9) * 14f, 6.5f + ProcMesh.Hash(i, 2, 0, 9) * 6f, 1.5f + ProcMesh.Hash(i, 3, 0, 9) * 4.5f, ProcMesh.Hash(i, 4, 0, 9) * 0.5f + 0.5f);
+                for (int k = 0; k < 4; k++) { v[i * 4 + k] = p; c.Add(p); }
+                uv[i * 4] = new Vector2(0, 0); uv[i * 4 + 1] = new Vector2(1, 0); uv[i * 4 + 2] = new Vector2(0, 1); uv[i * 4 + 3] = new Vector2(1, 1);
+                int b = i * 4;
+                tri[i * 6] = b; tri[i * 6 + 1] = b + 1; tri[i * 6 + 2] = b + 2; tri[i * 6 + 3] = b + 1; tri[i * 6 + 4] = b + 3; tri[i * 6 + 5] = b + 2;
+            }
+            var mm = new Mesh { name = "Spores" };
+            mm.vertices = v; mm.uv = uv; mm.SetUVs(1, c); mm.triangles = tri;
+            mm.bounds = new Bounds(new Vector3(0, 6, 3), new Vector3(40, 20, 20));
+            Put("Spores", mm, mote, Vector3.zero, false);
         }
 
         void BuildGrass()
@@ -319,30 +402,25 @@ namespace Nucleo.VisualTest
             var roots = new List<Vector3>();
             var heights = new List<float>();
             var flowers = new List<Color>();
-            Color[] flowerCols = { Hex("f2d27a"), Hex("f4faf4"), Hex("e89ab0") };
-            const float spacing = 0.095f;
+            const float spacing = 0.075f;
             int i = 0;
-            for (float z = ZFront + 0.05f; z < ZBack; z += spacing)
-                for (float x = WorldX0; x < WorldX1; x += spacing)
+            for (float z = -2.5f; z < 4.5f; z += spacing)
+                for (float x = -13f; x < 13f; x += spacing)
                 {
                     i++;
                     float jx = x + ProcMesh.Hash(i, 0, 0, 21) * spacing * 0.5f, jz = z + ProcMesh.Hash(i, 1, 0, 21) * spacing * 0.5f;
-                    float y = HeightXZ(jx, jz);
-                    if (y < WaterLevel + 0.08f) continue;              // no grass under water
-                    if (jx > 14f && jx < 20.5f && jz > 0.5f) continue;  // inside the cave
-                    float patch = ProcMesh.Noise3(new Vector3(jx * 0.5f, 0, jz * 0.5f), 31) * 0.5f + 0.5f;
-                    float h = (0.16f + 0.3f * patch) * (0.7f + 0.3f * (ProcMesh.Hash(i, 2, 0, 21) * 0.5f + 0.5f));
-                    if (jz < ZFront + 0.6f) h *= 1.25f;
-                    roots.Add(new Vector3(jx, y - 0.02f, jz));
+                    if (jx > 11f && jz > 0f) continue; // exit passage
+                    float patch = ProcMesh.Noise3(new Vector3(jx * 0.7f, 0, jz * 0.7f), 31) * 0.5f + 0.5f;
+                    if (patch < 0.3f) continue;        // bare patches of moss
+                    float h = (0.08f + 0.22f * patch) * (0.7f + 0.3f * (ProcMesh.Hash(i, 2, 0, 21) * 0.5f + 0.5f));
+                    roots.Add(new Vector3(jx, Floor(jx, jz) - 0.02f, jz));
                     heights.Add(h);
-                    bool flower = ProcMesh.Hash(i, 3, 0, 21) > 0.985f && patch > 0.4f;
-                    Color fc = flowerCols[(i / 7) % flowerCols.Length];
-                    flowers.Add(flower ? new Color(fc.linear.r, fc.linear.g, fc.linear.b, 1f) : new Color(0, 0, 0, 0));
+                    flowers.Add(new Color(0, 0, 0, 0));
                 }
             var grass = new Material(grassShader);
-            grass.SetColor("_ColDeep", Hex("1d4a2c")); grass.SetColor("_ColDark", Hex("2b6b35"));
-            grass.SetColor("_ColMid", Hex("3e8c3a")); grass.SetColor("_ColLight", Hex("5ea83f")); grass.SetColor("_ColTip", Hex("8ac74b"));
-            Put("Grass", ProcMesh.Grass(roots, heights, flowers, 21), grass, Vector3.zero, null, false);
+            grass.SetColor("_ColDeep", Hex("1b2a24")); grass.SetColor("_ColDark", Hex("1d4a2c"));
+            grass.SetColor("_ColMid", Hex("2b6b35")); grass.SetColor("_ColLight", Hex("3e8c3a")); grass.SetColor("_ColTip", Hex("5ea83f"));
+            Put("Grass", ProcMesh.Grass(roots, heights, flowers, 21), grass, Vector3.zero, false);
             Debug.Log($"[VisualTest] grass blades: {roots.Count}");
         }
 
@@ -403,9 +481,9 @@ namespace Nucleo.VisualTest
             field.Apply(t);
             float since = t - ImpactTime;
             Vector3 shake = Vector3.zero;
-            if (since >= 0f && since < 0.45f)
+            if (since >= 0f && since < 0.4f)
             {
-                float amp = (1f - since / 0.45f) * 0.15f;
+                float amp = (1f - since / 0.4f) * 0.08f;
                 shake = new Vector3(Mathf.Sin(since * 71f), Mathf.Sin(since * 53f + 1f), 0) * amp;
             }
             rig.Position = cameraHome + rig.Rotation * shake;

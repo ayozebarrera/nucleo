@@ -77,6 +77,7 @@ Shader "Nucleo/Grass"
                 else c = h < 0.3 ? _ColDark.rgb : (h < 0.65 ? _ColMid.rgb : (h < 0.95 ? _ColLight.rgb : _ColTip.rgb));
                 if (i.color.a > 0.5 && i.uv.x > 0.8) c = i.color.rgb * (lit < 0.5 ? 0.7 : 1.0);
 
+                c = NucleoAtmosphere(c, i.positionWS);
                 float corrupt = NucleoCorruption(i.root, i.positionCS.xy);
                 c = lerp(c, NucleoCorruptColor(c), corrupt);
                 c += NucleoPurifyRim(i.root) * float3(0.9, 1.0, 0.85);

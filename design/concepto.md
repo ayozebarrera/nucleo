@@ -65,7 +65,19 @@ baja con él al centro de un planeta precioso que se muere para devolverle la vi
   subterráneos, lagos turquesa, hongos y cristales que brillan, ruinas con musgo. Solo lo más corrupto y el núcleo se
   acercan a la oscuridad.
 - Corrupción = gris, apagado, quieto. Purificación = el color y el movimiento vuelven extendiéndose desde el golpe.
-- El gigante de piedra: rocoso, sin cara expresiva, movimiento pesado (la rigidez de la piedra juega a favor).
+- El gigante de piedra: rocoso, sin cara expresiva, movimiento pesado (la rigidez de la piedra juega a favor). Unos 2,4 m
+  (ver Decisiones de estilo).
+
+## Decisiones de estilo (2026-12-01, tras las pruebas visuales 01 y 02)
+
+- Referencia del desarrollador: Silksong (no copiar; lo que gusta es la composición por capas, la atmósfera, un color
+  dominante por zona con un acento para el personaje y los espacios cerrados que enmarcan).
+- Sigue siendo 3D visto de perfil (2.5D), pero con **cámara en perspectiva** y composición por capas: siluetas oscuras
+  delante, sala jugable en medio y fondo en niebla. Pixelado sí o no: se decide comparando la prueba 03 en las dos versiones.
+- Las pruebas se hacen en **salas de metroidvania**, no en paisajes abiertos.
+- **El gigante mide unos 2,4 m**: le saca unas tres cabezas a una persona normal (1,7 m). Sigue siendo "enorme" para el
+  pueblo, pero no colosal. Base: el modelo "Golem" (CC-BY), simplificado. Su color de acento es el **núcleo** brillante
+  del pecho.
 
 ## Primer paso propuesto
 

@@ -13,7 +13,9 @@ namespace Nucleo.VisualTest
     public sealed class StoneGiant : MonoBehaviour
     {
         // Part ids in Golem.obj.txt (see production/qa/evidence/prueba-visual-02 for the part map).
-        static readonly HashSet<string> Dropped = new() { "part29", "part39" }; // club arm and its stick
+        // Simplified for reading at ~2.4 m on screen: no club arm, no back spikes, bands, toes or fingers.
+        static readonly HashSet<string> Dropped = new() { "part29", "part39", "part30", "part32", "part15", "part17",
+            "part18", "part19", "part20", "part21", "part22", "part23", "part24", "part25", "part26", "part27" };
         static readonly HashSet<string> UpperArm = new() { "part02", "part08", "part15", "part17" };
         static readonly HashSet<string> Forearm = new() { "part01", "part09", "part31", "part10", "part24", "part25", "part26", "part27" };
         static readonly HashSet<string> Body = new() { "part07", "part11", "part28", "part30", "part32", "part33" };
@@ -43,7 +45,7 @@ namespace Nucleo.VisualTest
         public float Height => 2.7f * transform.lossyScale.y;
 
         /// <summary>Builds the giant from the golem parts. <paramref name="stone"/> is used for the near side, <paramref name="stoneDark"/> for the far arm.</summary>
-        public void Build(TextAsset golemObj, Material stone, Material stoneDark)
+        public void Build(TextAsset golemObj, Material stone, Material stoneDark, Material core)
         {
             model = new GameObject("Model").transform;
             model.SetParent(transform, false);
@@ -64,6 +66,12 @@ namespace Nucleo.VisualTest
                 else if (Body.Contains(p.Name)) Add(p, body, Hip, stone);
                 else Add(p, model, Vector3.zero, stone); // legs and hips stay planted
             }
+            // The core: the giant's accent colour, a warm stone glowing on the chest (visible flank).
+            var gem = new GameObject("Core");
+            gem.transform.SetParent(body, false);
+            gem.transform.localPosition = new Vector3(-0.35f, 0.35f, -0.42f) - Hip;
+            gem.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(77, new Vector3(0.22f, 0.26f, 0.12f), 0, 0.1f);
+            gem.AddComponent<MeshRenderer>().sharedMaterial = core;
             Pose(0f, 1e6f);
         }
 

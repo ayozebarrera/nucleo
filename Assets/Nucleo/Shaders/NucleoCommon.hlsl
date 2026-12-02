@@ -76,6 +76,23 @@ float NucleoWindAt(float3 root)
     return (wave * 0.5 + 0.5 + gust * _NucleoWind.w) * _NucleoWind.x;
 }
 
+// ---- Atmosphere (globals set by the scene): depth layers like a painted 2D backdrop ----
+float4 _NucleoFogColor;    // far haze colour
+float4 _NucleoFogParams;   // x start view depth, y full view depth, z max amount, w height glow (extra haze up high)
+float4 _NucleoNearColor;   // foreground silhouette colour
+float4 _NucleoNearParams;  // x depth where silhouettes start (closer than this), y depth where they are full, z max
+
+// Far things fade into the haze, near things (in front of the play plane) sink into dark silhouettes.
+float3 NucleoAtmosphere(float3 c, float3 positionWS)
+{
+    float d = -TransformWorldToView(positionWS).z;
+    float far = saturate((d - _NucleoFogParams.x) / max(0.001, _NucleoFogParams.y - _NucleoFogParams.x));
+    far = saturate(far * (1.0 + _NucleoFogParams.w * saturate(positionWS.y / 12.0))) * _NucleoFogParams.z;
+    c = lerp(c, _NucleoFogColor.rgb, far);
+    float nearK = saturate((_NucleoNearParams.x - d) / max(0.001, _NucleoNearParams.x - _NucleoNearParams.y)) * _NucleoNearParams.z;
+    return lerp(c, _NucleoNearColor.rgb, nearK);
+}
+
 float3 NucleoSRGBToLinear(float3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 
 #endif
