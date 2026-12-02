@@ -88,6 +88,12 @@ namespace Nucleo.Gameplay
         public PolillaTuning polilla = new() { hits = 1 };
         /// <summary>Brote espinoso.</summary>
         public BroteTuning brote = new() { hits = 3 };
+        /// <summary>Escarabajo acorazado (Bosque Hundido, ForestEnemyLogic.cs).</summary>
+        public EscarabajoTuning escarabajo = new() { hits = 2 };
+        /// <summary>Raíz acechante.</summary>
+        public RaizTuning raiz = new() { hits = 2 };
+        /// <summary>Enjambre corrupto (one firefly's tuning; <see cref="EnjambreTuning.count"/> of them).</summary>
+        public EnjambreTuning enjambre = new() { hits = 1 };
 
         /// <summary>Route pilot only (tools/qa/recorrido.sh): it punches an enemy whose body is closer than this (m).</summary>
         public float pilotReach = 1.5f;

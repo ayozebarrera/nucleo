@@ -106,6 +106,19 @@ namespace Nucleo.World.Enemies
         protected abstract void Think(float dt);
         /// <summary>Reaction to a hit that did not defeat it (<paramref name="from"/> = where the hit came from).</summary>
         protected virtual void OnHit(Vector3 from) { }
+        /// <summary>False while it cannot be hit nor touched (the lurking root under the floor).</summary>
+        protected virtual bool Exposed => true;
+        /// <summary>True when a punch from <paramref name="from"/> bounces off (the beetle's front armour).</summary>
+        protected virtual bool Deflects(Vector3 from) => false;
+        /// <summary>Reaction to a deflected punch (spark, sound).</summary>
+        protected virtual void OnDeflect(Vector3 from) { }
+        /// <summary>Bounce speed (m/s) when the golem lands on it, 0 = it cannot be landed on (contact hurts as usual).</summary>
+        protected virtual float StompBounce => 0f;
+        /// <summary>How far below the top of the body the golem's feet may be and still count as a landing.</summary>
+        protected virtual float StompMargin => 0.4f;
+        /// <summary>Enemies without a baked model (<see cref="ModelName"/> null) build their own body: a mesh (kept
+        /// up to date by the enemy; the outline hull follows it) and its materials (made with <see cref="BodyMaterial"/>).</summary>
+        protected virtual (Mesh mesh, Material[] materials) BuildBody() => (null, null);
 
         // ------------------------------------------------------------------ build
         /// <inheritdoc/>
@@ -119,28 +132,32 @@ namespace Nucleo.World.Enemies
             pose = new GameObject("Pose").transform; pose.SetParent(transform, false);
             yaw = new GameObject("Facing").transform; yaw.SetParent(pose, false);
             modelT = new GameObject("Model").transform; modelT.SetParent(yaw, false);
-            model = BakedModel.Get(game.CreatureModel(ModelName));
-            if (model == null) { Debug.LogWarning($"[Enemy] no model '{ModelName}'"); gameObject.SetActive(false); return; }
-            var rb = model.RestBounds;
-            modelScale = Size / Mathf.Max(0.01f, Measure(rb));
             pulsePhase = Mathf.Abs(ProcMesh.Hash(seed, 6, 6, 6)) * Mathf.PI * 2f;
-            modelT.localScale = Vector3.one * modelScale;
+            Material[] shared;
             var mf = modelT.gameObject.AddComponent<MeshFilter>();
             var mr = modelT.gameObject.AddComponent<MeshRenderer>();
-            var shared = new Material[model.Materials.Length];
-            for (int i = 0; i < shared.Length; i++)
+            if (ModelName == null)
             {
-                var p = Paint(model.Materials[i]);
-                var m = game.NewToon(p.s, p.m, p.l, p.h);
-                m.SetFloat("_CorruptImmune", 1f);
-                var e = NucleoPalette.Hex(p.l) * p.emission;
-                m.SetColor("_Emission", e);
-                if (p.corrupt) glowMats.Add((m, NucleoPalette.Hex(p.h)));
-                else if (livingMat == null) livingMat = m; // the first living part: the chunks of the defeat burst
-                mats.Add(m); shared[i] = m;
+                (bodyMesh, shared) = BuildBody();
+                if (bodyMesh == null) { gameObject.SetActive(false); return; }
+                mf.sharedMesh = bodyMesh;
+            }
+            else
+            {
+                model = BakedModel.Get(game.CreatureModel(ModelName));
+                if (model == null) { Debug.LogWarning($"[Enemy] no model '{ModelName}'"); gameObject.SetActive(false); return; }
+                var rb = model.RestBounds;
+                modelScale = Size / Mathf.Max(0.01f, Measure(rb));
+                modelT.localScale = Vector3.one * modelScale;
+                shared = new Material[model.Materials.Length];
+                for (int i = 0; i < shared.Length; i++)
+                {
+                    var p = Paint(model.Materials[i]);
+                    shared[i] = BodyMaterial(p.s, p.m, p.l, p.h, p.emission, p.corrupt);
+                }
+                anim = new BakedPlayer(model, mf);
             }
             mr.sharedMaterials = shared;
-            anim = new BakedPlayer(model, mf);
             // ink outline: the same frames drawn again as a back-face shell pushed out ~1 game pixel
             hullMat = game.NewToon("110e17", "110e17", "1a0d1f", "1a0d1f");
             // -nucleoNoHull: QA toggle to measure the outline's cost / isolate it
@@ -155,14 +172,26 @@ namespace Nucleo.World.Enemies
             for (int i = 0; i < hm.Length; i++) hm[i] = hullMat;
             hr.sharedMaterials = hm;
             hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            AddGrowths();
-            AddThorns();
+            if (model != null) { AddGrowths(); AddThorns(); }
             var hb = new GameObject("Hurtbox");
             hb.transform.SetParent(transform, false);
             hurt = hb.AddComponent<BoxCollider>();
             hurt.isTrigger = true;
             Setup();
             UpdateHurtBox();
+        }
+
+        /// <summary>A body material (ramp shadow, mid, light, high as hex): <paramref name="corrupt"/> parts pulse and
+        /// light up in telegraphs; the first living one colours the chunks of the defeat burst.</summary>
+        protected Material BodyMaterial(string s, string m, string l, string h, float emission, bool corrupt)
+        {
+            var mat = game.NewToon(s, m, l, h);
+            mat.SetFloat("_CorruptImmune", 1f);
+            mat.SetColor("_Emission", NucleoPalette.Hex(l) * emission);
+            if (corrupt) { glowMats.Add((mat, NucleoPalette.Hex(h))); if (crystalMat == null) crystalMat = mat; }
+            else if (livingMat == null) livingMat = mat;
+            mats.Add(mat);
+            return mat;
         }
 
         // Crystals on the highest vertices of the rest pose (spread along the body), each a different size and tilt.
@@ -237,23 +266,34 @@ namespace Nucleo.World.Enemies
                 t.localPosition = anim.Vertex(v);
                 t.localRotation = Quaternion.FromToRotation(Vector3.up, anim.Normal(v)) * twist;
             }
-            hullFilter.sharedMesh = anim.Mesh;
+            hullFilter.sharedMesh = anim != null ? anim.Mesh : bodyMesh;
         }
+
+        Mesh bodyMesh;
 
         // ------------------------------------------------------------------ frame
         void Update()
         {
-            if (game == null || anim == null) return;
+            if (game == null || (anim == null && bodyMesh == null)) return;
             float dt = Time.deltaTime;
             if (defeatT >= 0f) { DefeatTick(dt); return; }
             health.Tick(dt);
             if (knockT > 0f) knockT -= dt;
             Think(dt);
-            anim.Tick(dt);
+            anim?.Tick(dt);
             PlaceGrowths();
             flashT -= dt;
             if (flashT > 0f) Flash(0.9f); else Recolour();
             UpdateHurtBox();
+            hurt.enabled = Exposed;
+            if (!Exposed) return;
+            // landing on top of it (the beetle): a hit from above and a bounce instead of a hurt
+            if (StompBounce > 0f && BeetleRules.IsStomp(HurtBounds, game.PlayerBounds, game.PlayerVelocity.y, StompMargin))
+            {
+                game.StompBounce(StompBounce);
+                TakeHit(new Vector3(HurtBounds.center.x, HurtBounds.max.y + 1f, 0f), 1);
+                return;
+            }
             // contact hurts with a smaller box than the one punches find: generous to hit, forgiving to touch
             var touch = HurtBounds; touch.extents = Vector3.Scale(touch.extents, new Vector3(ContactScale, ContactScale, 1f));
             if (touch.Intersects(game.PlayerBounds)) game.HurtPlayer(HurtBounds.center.x, T.damage);
@@ -300,12 +340,18 @@ namespace Nucleo.World.Enemies
 
         // ------------------------------------------------------------------ damage
         /// <inheritdoc/>
-        public bool OnPunched(Vector3 from, int punchFacing) => TakeHit(from - new Vector3(punchFacing, 0f, 0f), 1);
+        public bool OnPunched(Vector3 from, int punchFacing)
+        {
+            if (!Alive || !Exposed) return false;
+            var origin = from - new Vector3(punchFacing, 0f, 0f);
+            if (Deflects(origin)) { OnDeflect(origin); return true; }
+            return TakeHit(origin, 1);
+        }
 
         /// <inheritdoc/>
         public override void OnPurify(ZoneGame g, Vector3 at, float radius, float charge)
         {
-            if (Alive && Vector3.Distance(HurtBounds.ClosestPoint(at), at) <= radius) TakeHit(at, T.slamHits);
+            if (Alive && Exposed && Vector3.Distance(HurtBounds.ClosestPoint(at), at) <= radius) TakeHit(at, T.slamHits);
         }
 
         bool TakeHit(Vector3 from, int amount)
@@ -343,7 +389,7 @@ namespace Nucleo.World.Enemies
             game.Fx.Play("dust-poof", new Vector3(b.center.x, b.min.y + 0.2f, 0f), 0.8f, false, -1.2f);
             EnemyShards.Spawn(room.transform, b, crystalMat, livingMat, s, Mathf.Max(b.size.x, b.size.y));
             Sound(T.defeatSound, T.defeatVolume);
-            if (anim.Has("death")) anim.Play("death", false, true);
+            if (anim != null && anim.Has("death")) anim.Play("death", false, true);
         }
 
         void DefeatTick(float dt)
@@ -351,7 +397,7 @@ namespace Nucleo.World.Enemies
             if (holdT > 0f) { holdT -= dt; Flash(1.2f); return; } // hit-stop: frozen white
             if (!burst) Burst();
             defeatT += dt;
-            anim.Tick(dt);
+            anim?.Tick(dt);
             PlaceGrowths();
             float k = Mathf.Clamp01(defeatT / Mathf.Max(0.05f, T.defeatSeconds));
             // it hardens dark, then shrinks into the motes

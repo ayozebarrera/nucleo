@@ -269,7 +269,7 @@ namespace Nucleo.World
                 float rad = Mathf.Max(r.width, r.height) * 0.5f + extra;
                 if (rad > bestCorrupt) { bestCorrupt = rad; CorruptCenter = new Vector3(r.center.x, r.center.y, 0.5f); CorruptRadius = rad; }
             }
-            foreach (char ch in "cDFkwMKNSXBAmLneobrtafGCR")
+            foreach (char ch in "cDFkwMKNSXBAmLneobqrtafGCR")
                 foreach (var cells in g.Groups(ch))
                 {
                     var r = RoomGrid.Bounds(cells);
@@ -297,6 +297,7 @@ namespace Nucleo.World
                         'e' => go.AddComponent<Nucleo.World.Enemies.LarvaEnemy>(),
                         'o' => go.AddComponent<Nucleo.World.Enemies.PolillaEnemy>(),
                         'b' => go.AddComponent<Nucleo.World.Enemies.BroteEnemy>(),
+                        'q' => go.AddComponent<Nucleo.World.Enemies.EscarabajoEnemy>(),
                         'r' => go.AddComponent<DormantRootEntity>(),
                         't' => go.AddComponent<PlugEntity>(),
                         'a' => go.AddComponent<SourceKnotEntity>(),

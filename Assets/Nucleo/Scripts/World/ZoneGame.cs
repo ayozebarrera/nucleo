@@ -48,14 +48,14 @@ namespace Nucleo.World
         /// <summary>Tuning and lines of the prologue.</summary>
         public PrologueConfig Prologue => prologue;
         // Small enemies (design/mapa/plan-v2.md, "Enemigos"): tuning and the baked CC0 creatures (Assets/Art/Models/Creatures).
-        [SerializeField] TextAsset enemiesData, larvaModel, polillaModel, broteModel;
+        [SerializeField] TextAsset enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel;
         EnemyCatalog enemyCatalog = new();
 
         /// <summary>Tuning of the small enemies (Assets/Nucleo/Data/enemigos.json).</summary>
         public EnemyCatalog Enemies => enemyCatalog;
 
         /// <summary>The baked creature called <paramref name="name"/> ("larva", "polilla", "brote").</summary>
-        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, _ => null };
+        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, "escarabajo" => escarabajoModel, _ => null };
 
         /// <summary>A new toon material with the four ramp colours (hex), for entities that need their own copy (flashes).</summary>
         public Material NewToon(string shadow, string mid, string light, string high) => Toon(shadow, mid, light, high);
@@ -219,6 +219,10 @@ namespace Nucleo.World
         public Vector3 PlayerPosition => giant.transform.position;
         /// <summary>World bounds of the giant's body.</summary>
         public Bounds PlayerBounds => giant.BodyBounds;
+        /// <summary>The giant's velocity (m/s).</summary>
+        public Vector2 PlayerVelocity => giant.Motor.Velocity;
+        /// <summary>The giant landed on an enemy (the beetle): it hops off at <paramref name="speed"/> m/s.</summary>
+        public void StompBounce(float speed) => giant.Motor.Hop(speed);
         /// <summary>Purification wave speed (s).</summary>
         public float WaveTau => config.waveTau;
 
