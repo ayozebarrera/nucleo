@@ -279,7 +279,15 @@ namespace Nucleo.World
             RoomView.SolidBox(transform, Cells);
             var m = Kind == 'F' ? kit.reinforced : kit.cracked;
             int s = Id.GetHashCode();
-            Mesh("Slab", ProcMesh.Rock(s, new Vector3(Cells.width + 0.35f, Cells.height + 0.15f, 2.8f), 2, 0.08f, 0.25f), m, Vector3.zero);
+            // A wall of stacked rough blocks, one course per cell row, flush from floor to ceiling (one stretched rock read as
+            // a floating oval in tall columns).
+            int rows = Mathf.Max(1, Mathf.RoundToInt(Cells.height));
+            for (int j = 0; j < rows; j++)
+            {
+                float jog = 0.08f * ProcMesh.Hash(s, j, 3, 11);
+                Mesh("Course", ProcMesh.SmoothRock(s + 31 * j, new Vector3(Cells.width + 0.5f, Cells.height / rows + 0.35f, 2.8f), 0.45f, 6), m,
+                    new Vector3(jog, -Cells.height / 2f + (j + 0.5f) * Cells.height / rows, 0f));
+            }
             for (int i = 0; i < 3; i++)
                 Mesh("Stone", ProcMesh.Rock(s + 5 + i, new Vector3(0.5f, 0.4f, 0.6f), 1, 0.15f), m,
                     new Vector3((i - 1) * Cells.width * 0.45f, -Cells.height / 2f + 0.2f, -1.3f + 0.2f * i));

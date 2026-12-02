@@ -469,7 +469,7 @@ namespace Nucleo.World
             for (int k = 0; k < fogN; k++)
             {
                 float w = 8f + 6f * H01(k, 1, 3), h = 2.2f + 1.5f * H01(k, 2, 3);
-                var go = Put("FogBank", Quad(w, h), kit.fog, new Vector3(H01(k, 3, 3) * Grid.W, 1.2f + H01(k, 4, 3) * 3f, k % 2 == 0 ? 2.4f : -1.2f), false);
+                var go = Put("FogBank", Quad(w, h), kit.fog, new Vector3(H01(k, 3, 3) * Grid.W, 1.2f + H01(k, 4, 3) * 3f, k % 2 == 0 ? 2.4f : 1.4f), false); // always behind the play plane: a bank in front washed the golem out
                 go.transform.SetParent(fogHolder.transform, true);
             }
             fogHolder.Init(Grid.W);
