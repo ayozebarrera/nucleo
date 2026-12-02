@@ -344,8 +344,11 @@ namespace Nucleo.World.Enemies
         {
             if (!Alive || !Exposed) return false;
             var origin = from - new Vector3(punchFacing, 0f, 0f);
-            if (Deflects(origin)) { OnDeflect(origin); return true; }
-            return TakeHit(origin, 1);
+            if (Deflects(origin)) { OnDeflect(origin); return true; } // a deflected punch does not land: the chain breaks
+            // Eco del puño (design/sistemas/vetas.md § 3.5): a finisher takes more hits and pushes harder.
+            if (!TakeHit(origin, game.PunchEnemyHits, game.FinisherKnockback)) return false;
+            game.NotePunchLanded();
+            return true;
         }
 
         /// <inheritdoc/>
@@ -354,12 +357,14 @@ namespace Nucleo.World.Enemies
             if (Alive && Exposed && Vector3.Distance(HurtBounds.ClosestPoint(at), at) <= radius) TakeHit(at, T.slamHits);
         }
 
-        bool TakeHit(Vector3 from, int amount)
+        // extraKnock: the finisher's push (m/s), added only to enemies that can be pushed (knockbackSpeed > 0; rooted ones stay).
+        bool TakeHit(Vector3 from, int amount, float extraKnock = 0f)
         {
             if (!Alive || !health.Hit(amount)) return false;
             flashT = T.hitFlash;
             float dir = Mathf.Sign(HurtBounds.center.x - from.x); if (dir == 0f) dir = 1f;
-            knock = new Vector2(dir * T.knockbackSpeed, 0f); knockT = T.knockbackTime;
+            float speed = T.knockbackSpeed > 0f ? T.knockbackSpeed + extraKnock : 0f;
+            knock = new Vector2(dir * speed, 0f); knockT = T.knockbackTime;
             Debug.Log($"[Enemy] {name} hit, {health.Hits} left");
             if (health.Defeated) Defeat(); else OnHit(from);
             return true;
