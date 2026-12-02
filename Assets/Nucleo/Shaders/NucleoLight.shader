@@ -9,7 +9,7 @@ Shader "Nucleo/Light"
     {
         [HDR] _Color ("Colour", Color) = (1,0.95,0.7,1)
         _Intensity ("Intensity", Range(0,2)) = 0.35
-        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob, 3 falling leaves, 4 light opening, 5 chimney smoke, 6 moon)", Float) = 0
+        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob, 3 falling leaves, 4 light opening, 5 chimney smoke, 6 moon, 7 stepped lamp glow)", Float) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 1
         _MoteSize ("Mote size (m)", Float) = 0.05
@@ -68,7 +68,7 @@ Shader "Nucleo/Light"
                     float life = frac(_Time.y * 0.07 * (0.7 + 0.6 * frac(s * 7.3)) + s);
                     float3 c = TransformObjectToWorld(v.center.xyz);
                     c.y += life * _Drift;
-                    c.x += life * life * _Drift * 0.45 + sin(_Time.y * 0.4 + s * 10.0) * 0.12 * life;
+                    c.x += life * life * _Drift * 0.9 + sin(_Time.y * 0.4 + s * 10.0) * 0.12 * life;
                     float size = _MoteSize * (0.45 + 1.6 * life);
                     float3 right = UNITY_MATRIX_V[0].xyz, up = UNITY_MATRIX_V[1].xyz;
                     p = c + (right * (v.uv.x - 0.5) + up * (v.uv.y - 0.5) * 0.8) * size;
@@ -99,6 +99,18 @@ Shader "Nucleo/Light"
             {
                 if (NucleoIsNormalPass()) discard;
                 float a;
+                if (_Mote > 6.5)
+                {
+                    // lamp glow: a round (or, on a wide quad, flat elliptical) light in three flat steps that falls to
+                    // nothing, flickering 0.85-1.0 out of step with other lamps (phase from the object's position)
+                    float2 d = (i.uv - 0.5) * 2.0;
+                    float r = length(d);
+                    float lit = 0.5 * step(r, 0.35) + 0.3 * step(r, 0.65) + 0.2 * step(r, 1.0);
+                    float3 o = TransformObjectToWorld(float3(0, 0, 0));
+                    float ph = o.x * 1.7 + o.y * 3.1;
+                    float flick = 0.85 + 0.15 * saturate(0.5 + 0.5 * sin(_Time.y * 7.3 + ph) * sin(_Time.y * 2.9 + ph * 1.3));
+                    return float4(_Color.rgb * _Intensity * lit * flick, 1);
+                }
                 if (_Mote > 5.5)
                 {
                     // the moon: a full disc with two faint darker seas, then a soft halo in two flat steps that the
@@ -121,7 +133,7 @@ Shader "Nucleo/Light"
                     float q = 1.0 - dot(d, d);
                     if (q <= 0.0) discard;
                     float fade = (1.0 - i.seed) * saturate(i.seed * 8.0);
-                    a = (q > 0.45 ? 1.0 : 0.55) * fade;
+                    a = (0.3 + 0.3 * step(0.25, q) + 0.4 * step(0.6, q)) * fade; // three steps of alpha
                     return float4(_Color.rgb * _Intensity * a, 1);
                 }
                 if (_Mote > 3.5)

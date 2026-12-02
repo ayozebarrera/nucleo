@@ -144,17 +144,44 @@ def opening(src, n=40):
             y0 + min(js) / n * (y1 - y0), y0 + (max(js) + 1) / n * (y1 - y0), min(xs) + 0.02)
 
 
-def pane(m, src, group, rot, offset):
-    """Fills a module's hole with a two-sided flat pane of `group`."""
+def pane(m, src, group, rot, offset, figure=None):
+    """Fills a module's hole with a two-sided flat pane of `group`. A lit pane (town_glow) is a window of home light
+    (design/arte/pueblo.md, section 5): amber glass behind a dark frame and cross (town_dark, just in front of the
+    glass), a small warm glint on the sill outside (town_sill). `figure` puts a dark shape behind the glass: "curtain"
+    (half drawn) or "head" (someone at the window)."""
     h = opening(src)
     if h is None:
         return
     z0, z1, y0, y1, x = h
-    quad = [(x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1)]
     c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
-    pts = [(px * c + pz * s + offset[0], py + offset[1], -px * s + pz * c + offset[2]) for px, py, pz in quad]
-    m.groups.setdefault(group, []).append(pts)
-    m.groups[group].append(list(reversed(pts)))
+
+    def put(g, x_, ya, yb, za, zb):
+        quad = [(x_, ya, za), (x_, yb, za), (x_, yb, zb), (x_, ya, zb)]
+        pts = [(px * c + pz * s + offset[0], py + offset[1], -px * s + pz * c + offset[2]) for px, py, pz in quad]
+        m.groups.setdefault(g, []).append(pts)
+        m.groups[g].append(list(reversed(pts)))
+
+    put(group, x, y0, y1, z0, z1)
+    if group != "town_glow":
+        return
+    w, hh = z1 - z0, y1 - y0
+    bar = max(0.05, min(w, hh) * 0.12)
+    xf = x + 0.03                                   # frame and cross: in front of the glass, inside the reveal
+    put("town_dark", xf, y0, y0 + bar, z0, z1); put("town_dark", xf, y1 - bar, y1, z0, z1)        # frame
+    put("town_dark", xf, y0, y1, z0, z0 + bar); put("town_dark", xf, y0, y1, z1 - bar, z1)
+    zm, ym = (z0 + z1) / 2.0, y0 + hh * 0.55
+    put("town_dark", xf, y0, y1, zm - bar / 2, zm + bar / 2)                                       # cross
+    put("town_dark", xf, ym - bar / 2, ym + bar / 2, z0, z1)
+    xs = x + 0.015                                  # the figure: between the glass and the cross
+    if figure == "curtain":
+        put("town_dark", xs, y0, y1, z0, z0 + w * 0.42)
+    elif figure == "head":
+        put("town_dark", xs, y0, y0 + hh * 0.38, zm - w * 0.26, zm + w * 0.18)                    # shoulders
+        put("town_dark", xs, y0 + hh * 0.38, y0 + hh * 0.62, zm - w * 0.13, zm + w * 0.05)        # head
+    # warm glint on the sill, on the wall's face under the window
+    v = src[0]
+    xw = max(p[0] for p in v) + 0.012
+    put("town_sill", xw, y0 - 0.07, y0 - 0.02, z0 + w * 0.1, z1 - w * 0.1)
 
 
 def house(lib, atlas, width, floors, stone_ground, front, roof_high, chimney_at, seed):
@@ -171,9 +198,12 @@ def house(lib, atlas, width, floors, stone_ground, front, roof_high, chimney_at,
             mod = front[f][i]
             m.add(lib(mod), atlas, rot=-90, offset=(cx, f, depth / 2.0 - 0.5))
             if "window" in mod or "door" in mod:
-                lit = "window" in mod and (seed * 7 + f * 13 + i * 5) % 9 < 5
+                # 30-40 % of the windows lit; one lit window in six shows someone (design/arte/pueblo.md, section 5)
+                k = seed * 7 + f * 13 + i * 5
+                lit = "window" in mod and k % 8 < 3
+                fig = ("curtain", "head")[k % 2] if lit and (seed + f * 3 + i) % 6 == 0 else None
                 pane(m, lib(mod), "town_glow" if lit else ("town_glass" if "window" in mod else "town_dark"), -90,
-                     (cx, f, depth / 2.0 - 0.5))
+                     (cx, f, depth / 2.0 - 0.5), fig)
             # back (-z)
             m.add(lib(mat), atlas, rot=90, offset=(cx, f, -depth / 2.0 + 0.5))
         for j in range(depth):

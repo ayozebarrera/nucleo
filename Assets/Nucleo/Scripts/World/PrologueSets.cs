@@ -81,7 +81,54 @@ namespace Nucleo.World
 
         // ------------------------------------------------------------------ the village at night (P2, P3)
 
-        static Material moonMat, smokeMat;
+        static Material moonMat, smokeMat, nightFogMat, mothMat;
+
+        // Tuning of the village lights (design/arte/pueblo.md, section 5): street lanterns give a round, dimmer pool and
+        // a halo on the wall in flat steps, never a cone (the guards' cones must stay the clearest light of the street).
+        const float LampHaloSize = 2.8f, LampHaloIntensity = 0.2f, LampPoolW = 3.2f, LampPoolH = 0.9f, LampPoolIntensity = 0.16f;
+        const int LampMoths = 3;
+
+        /// <summary>Low mist of the night village: the haze's cold blue, not the cave's green.</summary>
+        Material NightFog()
+        {
+            if (nightFogMat == null) nightFogMat = new Material(kit.fog);
+            nightFogMat.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("3f5a8c").linear); nightFogMat.SetFloat("_Intensity", 0.08f);
+            return nightFogMat;
+        }
+
+        /// <summary>The light of a street lantern standing at <paramref name="foot"/> (<paramref name="h"/> tall): a stepped
+        /// warm halo on the wall around its head that flickers, a flat round pool on the ground at its foot and a few
+        /// moths circling the flame.</summary>
+        void StreetLamp(Vector3 foot, float h, int k)
+        {
+            var head = foot + Vector3.up * (h * 0.86f);
+            Put("LampHalo", Quad(LampHaloSize, LampHaloSize), StepGlow(LampHaloIntensity), head + new Vector3(0f, 0f, 0.35f), false);
+            Put("LampPool", Quad(LampPoolW, LampPoolH), StepGlow(LampPoolIntensity), foot + new Vector3(0f, 0.12f, -0.2f), false);
+            if (mothMat == null)
+            {
+                mothMat = new Material(kit.mote);
+                mothMat.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("c9d8ff").linear); mothMat.SetFloat("_Intensity", 0.9f);
+                mothMat.SetFloat("_MoteSize", 0.06f); mothMat.SetFloat("_Drift", 0.32f);
+            }
+            var m = MoteMesh(LampMoths, 140 + k, 0f, 1f);
+            var v = m.vertices; var c = new List<Vector4>(); m.GetUVs(1, c);
+            for (int i = 0; i < v.Length; i++)
+            {
+                int q = i / 4;
+                var p = head + new Vector3(ProcMesh.Hash(q, k, 141, seed) * 0.3f, ProcMesh.Hash(q, k, 142, seed) * 0.25f, -0.2f);
+                v[i] = p; c[i] = new Vector4(p.x, p.y, p.z, c[i].w);
+            }
+            m.vertices = v; m.SetUVs(1, c);
+            Put("Moths", m, mothMat, default, false);
+        }
+
+        // Warm light in three flat steps that flickers (NucleoLight mode 7), additive.
+        Material StepGlow(float intensity)
+        {
+            var m = new Material(kit.fog);
+            m.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("f5b45c").linear); m.SetFloat("_Intensity", intensity); m.SetFloat("_Mote", 7f);
+            return m;
+        }
 
         /// <summary>The moon of open-sky rooms (NucleoLight mode 6): disc in the biome's opening colour, halo in two
         /// flat steps.</summary>
@@ -101,7 +148,8 @@ namespace Nucleo.World
             if (smokeMat == null)
             {
                 smokeMat = new Material(kit.fog);
-                smokeMat.SetFloat("_Mote", 5f); smokeMat.SetFloat("_MoteSize", 0.9f); smokeMat.SetFloat("_Drift", 3.2f);
+                // thin wisps leaning downwind (design/arte/pueblo.md, section 6): half the old puff size
+                smokeMat.SetFloat("_Mote", 5f); smokeMat.SetFloat("_MoteSize", 0.45f); smokeMat.SetFloat("_Drift", 2.6f);
             }
             smokeMat.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("6a84b8").linear); smokeMat.SetFloat("_Intensity", 0.16f);
             var mouths = new List<Vector3>();
@@ -119,7 +167,7 @@ namespace Nucleo.World
                 if (R01(c, 5, 71) < 0.75f) mouths.Add(local); // not every hearth is lit
             }
             if (mouths.Count == 0) return;
-            const int Puffs = 6;
+            const int Puffs = 7;
             var v = new Vector3[mouths.Count * Puffs * 4]; var uv = new Vector2[v.Length]; var cen = new List<Vector4>(v.Length); var tri = new int[mouths.Count * Puffs * 6];
             for (int m = 0; m < mouths.Count; m++)
                 for (int k = 0; k < Puffs; k++)
@@ -193,13 +241,9 @@ namespace Nucleo.World
             Glow(at + new Vector3(0f, -0.3f, 0.15f), 4f, 0.07f);
         }
 
-        // Warm lamplight: a soft additive blob on whatever is behind it.
-        void Glow(Vector3 at, float size, float intensity)
-        {
-            var m = new Material(kit.fog);
-            m.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("f5b45c").linear); m.SetFloat("_Intensity", intensity); m.SetFloat("_Mote", 2f);
-            Put("LampGlow", Quad(size, size), m, at, false);
-        }
+        // Warm lamplight: an additive halo in three flat amber steps falling to nothing on whatever is behind it (a smooth
+        // blob snapped by the palette read as an opaque brown disc).
+        void Glow(Vector3 at, float size, float intensity) => Put("LampGlow", Quad(size, size), StepGlow(intensity * 2.4f), at, false);
 
         // A ring set in the wall and a chain hanging from it, its last links lying on the floor.
         void WallChain(Vector3 ring, float len, int k)

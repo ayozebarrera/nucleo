@@ -53,6 +53,9 @@ namespace Nucleo.World
         public bool skyOnly;
         /// <summary>Never stretched to fill a tall room (trees may grow a tall trunk; houses keep their proportions).</summary>
         public bool keepHeight;
+        /// <summary>Part of the room's width the slot may use (0-1 of the width, from the left): the village is on the
+        /// left of P3 only. Default: all of it.</summary>
+        public float xFrom = 0f, xTo = 1f;
     }
 
     /// <summary>A biome file (Assets/Nucleo/Data/Biomes/*.json): atmosphere, materials and every slot of the contract.</summary>
@@ -94,10 +97,14 @@ namespace Nucleo.World
         public BiomeSlot[] slots = Array.Empty<BiomeSlot>();
 
         /// <summary>The slot with that id, or an empty one (density 0) so a missing slot is visible as nothing.</summary>
-        public BiomeSlot Slot(string id)
+        public BiomeSlot Slot(string id) => Find(id) ?? new BiomeSlot { slot = id, density = 0f };
+
+        /// <summary>The slot with that id, or null. A slot id may carry a room scene ("play.plants@calles"): it then
+        /// replaces the plain slot in the rooms of that scene only (RoomView.Slot).</summary>
+        public BiomeSlot Find(string id)
         {
             foreach (var s in slots) if (s != null && s.slot == id) return s;
-            return new BiomeSlot { slot = id, density = 0f };
+            return null;
         }
 
         /// <summary>Every slot id the contract requires (design/arte/capas-de-vida.md).</summary>

@@ -1,0 +1,5 @@
+# El Pueblo, pase de arte (design/arte/pueblo.md): las tres salas al llegar y el piloto del prólogo recorriendo P2 y P3.
+p1|P1|||
+p2|P2|||
+p3|P3|||
+pil|P1||34,42,50,58,66,74,82,92,104|-nucleoPilot prologo

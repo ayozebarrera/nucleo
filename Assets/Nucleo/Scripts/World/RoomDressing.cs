@@ -14,7 +14,8 @@ namespace Nucleo.World
     {
         BiomeSlot Slot(string id)
         {
-            var s = kit.biome != null ? kit.biome.Slot(id) : null;
+            // a room scene can override a slot ("near.plants@borde"): the village's streets and its edge differ
+            var s = kit.biome == null ? null : (!string.IsNullOrEmpty(Def.scene) ? kit.biome.Find(id + "@" + Def.scene) : null) ?? kit.biome.Find(id);
             if (s == null) return new BiomeSlot { slot = id, density = 0f };
             return s.skyOnly && !Def.sky ? new BiomeSlot { slot = id, density = 0f, material = s.material, minH = s.minH, maxH = s.maxH } : s;
         }
@@ -210,7 +211,10 @@ namespace Nucleo.World
                 for (int i = 0; i <= W; i += 2)
                 {
                     float x = x0 + i, y = y0 + j;
-                    v.Add(new Vector3(x, y, 16f + ProcMesh.Noise3(new Vector3(x * 0.15f, y * 0.15f, seed), seed) * 3f));
+                    // under the sky the far wall stays behind the moon and stars (z 15): a band of it used to cross the moon
+                    float fz = Def.sky ? 17.5f + ProcMesh.Noise3(new Vector3(x * 0.15f, y * 0.15f, seed), seed) * 0.8f
+                                       : 16f + ProcMesh.Noise3(new Vector3(x * 0.15f, y * 0.15f, seed), seed) * 3f;
+                    v.Add(new Vector3(x, y, fz));
                 }
             int cols = W / 2 + 1, rows = H / 2 + 1;
             for (int j = 0; j < rows - 1; j++)
@@ -279,7 +283,7 @@ namespace Nucleo.World
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + 0.5f) / n + ProcMesh.Hash(k, 1, 9, seed) * 2.5f;
-                if (InVista(x)) continue;
+                if (InVista(x) || !InSpan(ft, x)) continue;
                 float z = BandDepth(1, H01(k, 2, 9));
                 float baseY = BandTop(1, x) - 0.6f, h = Size(ft, H01(k, 3, 9));
                 var (th, crown) = TallInTallRoom(h, baseY, 0.95f, k % 2 == 0 && !ft.keepHeight);
@@ -293,7 +297,7 @@ namespace Nucleo.World
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + 0.3f + 0.4f * H01(k, 1, 11)) / Mathf.Max(1, n);
-                if (InVista(x)) continue;
+                if (InVista(x) || !InSpan(mt, x)) continue;
                 float z = BandDepth(0, 0.15f + 0.6f * H01(k, 2, 11));
                 // trunk base buried in the band's own hill, never standing on air
                 float baseY = BandTop(0, x) - 0.6f;
@@ -311,6 +315,7 @@ namespace Nucleo.World
                 float x, z;
                 if (k < treeXs.Count * 2) { var tr = treeXs[k / 2]; x = tr.x + (k % 2 == 0 ? -1f : 1f) * (0.6f + 1.2f * H01(k, 1, 14)); z = Mathf.Max(BandDepth(0, 0f), tr.y - 0.4f); }
                 else { x = -3f + (Grid.W + 6f) * H01(k, 2, 14); z = BandDepth(0, H01(k, 3, 14)); }
+                if (!InSpan(mbu, x)) continue;
                 PutSlot(mbu, Pick(mbu, k), new Vector3(x, BandTop(0, x) - 0.3f, z), Size(mbu, H01(k, 4, 14)), k * 37f, k * 41 + 200);
             }
 
@@ -321,7 +326,18 @@ namespace Nucleo.World
             {
                 float x = Grid.W * (k + H01(k, 1, 12)) / Mathf.Max(1, n);
                 float z = BandDepth(0, H01(k, 2, 12)), h = Size(mb, H01(k, 3, 12));
-                PutSlot(mb, Pick(mb, k), new Vector3(x, BandTop(0, x) - h * 0.3f, z), h, k * 47f, k * 43 + 600);
+                if (!InSpan(mb, x)) continue;
+                string model = Pick(mb, k);
+                if (model == "lantern")
+                {
+                    // a street lantern stands on the band's ground at its front edge (never behind a house) and lights it
+                    z = BandDepth(0, 0f);
+                    var foot = new Vector3(x, BandTop(0, x) - 0.15f, z);
+                    PutSlot(mb, model, foot, h, k * 47f, k * 43 + 600);
+                    StreetLamp(foot, h, k);
+                    continue;
+                }
+                PutSlot(mb, model, new Vector3(x, BandTop(0, x) - h * 0.3f, z), h, k * 47f, k * 43 + 600);
             }
 
             // mid.falls: thin threads of water from cracks in the ceiling, down behind the room.
@@ -343,6 +359,8 @@ namespace Nucleo.World
         }
 
         float openingX = -100f, openingW;
+
+        bool InSpan(BiomeSlot s, float x) => x >= s.xFrom * Grid.W - 3f && x <= s.xTo * Grid.W + 3f;
 
         // In rooms taller than the slot's trees, every other tree grows a long trunk so its crown (kept at the slot's
         // size) fills the upper half up into the ceiling, like the reference's canopy, instead of leaving it empty.
@@ -569,7 +587,7 @@ namespace Nucleo.World
             for (int k = 0; k < fogN; k++)
             {
                 float w = 8f + 6f * H01(k, 1, 3), h = 2.2f + 1.5f * H01(k, 2, 3);
-                var go = Put("FogBank", Quad(w, h), kit.fog, new Vector3(H01(k, 3, 3) * Grid.W, BackBase(H01(k, 3, 3) * Grid.W) + 0.6f + H01(k, 4, 3) * 1.6f, k % 2 == 0 ? 2.4f : 1.4f), false); // always behind the play plane: a bank in front washed the golem out
+                var go = Put("FogBank", Quad(w, h), Def.sky ? NightFog() : kit.fog, new Vector3(H01(k, 3, 3) * Grid.W, BackBase(H01(k, 3, 3) * Grid.W) + 0.6f + H01(k, 4, 3) * 1.6f, k % 2 == 0 ? 2.4f : 1.4f), false); // always behind the play plane: a bank in front washed the golem out
                 go.transform.SetParent(fogHolder.transform, true);
             }
             fogHolder.Init(Grid.W);

@@ -94,6 +94,22 @@
    "rim": 0
   },
   {
+   "name": "farHouse.town_sill",
+   "colors": [
+    "0e1428",
+    "131c36",
+    "1a2747",
+    "22325a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
    "name": "house",
    "colors": [
     "1a1b27",
@@ -257,9 +273,9 @@
    "name": "flowers",
    "colors": [
     "2b1d22",
-    "6b4a7a",
-    "9a7ab8",
-    "c9b8e8"
+    "7a3a2e",
+    "a65a2e",
+    "d97a3e"
    ],
    "mask": "flower",
    "emission": "",
@@ -528,10 +544,10 @@
   {
    "name": "house.town_cloth",
    "colors": [
-    "1f1530",
-    "2e1f45",
-    "42305e",
-    "5a4378"
+    "2e1a2a",
+    "452436",
+    "7a3a2e",
+    "a65a2e"
    ],
    "mask": "",
    "emission": "",
@@ -560,17 +576,33 @@
   {
    "name": "house.town_glow",
    "colors": [
+    "7a3a2e",
     "d97a3e",
     "f5b45c",
-    "f2d27a",
-    "fffbe3"
+    "f2d27a"
    ],
    "mask": "",
-   "emission": "f5b45c",
-   "emissionK": 0.9,
+   "emission": "d97a3e",
+   "emissionK": 0.55,
    "sway": 0,
    "moss": 0,
    "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "house.town_sill",
+   "colors": [
+    "3f2b2c",
+    "7a3a2e",
+    "a65a2e",
+    "d97a3e"
+   ],
+   "mask": "",
+   "emission": "a65a2e",
+   "emissionK": 0.35,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
    "rim": 0
   },
   {
@@ -688,10 +720,10 @@
   {
    "name": "prop.town_cloth",
    "colors": [
-    "1f1530",
-    "2e1f45",
-    "42305e",
-    "5a4378"
+    "2e1a2a",
+    "452436",
+    "7a3a2e",
+    "a65a2e"
    ],
    "mask": "",
    "emission": "",
@@ -1438,6 +1470,133 @@
    "maxH": 2,
    "note": "cool night mist low over the street",
    "yawJitter": -1
+  },
+  {
+   "slot": "play.plants@calles",
+   "models": [
+    "grass_leafs"
+   ],
+   "material": "fern",
+   "leaves": "",
+   "density": 0.25,
+   "minH": 0.2,
+   "maxH": 0.4,
+   "note": "P2: small tufts between the cobbles, no ferns in the street (design/arte/pueblo.md, section 8)",
+   "yawJitter": -1
+  },
+  {
+   "slot": "near.plants@calles",
+   "models": [
+    "Plant_1_Big",
+    "Fern_1"
+   ],
+   "material": "nearDark",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1.6,
+   "maxH": 3.0,
+   "note": "P2: no big ferns in front of the street",
+   "yawJitter": -1
+  },
+  {
+   "slot": "near.plants@borde",
+   "models": [
+    "Fern_1"
+   ],
+   "material": "nearDark",
+   "leaves": "",
+   "density": 0.5,
+   "minH": 1.6,
+   "maxH": 3.0,
+   "note": "P3: ferns on the slope only, no Plant_1_Big (it read as a green slab)",
+   "yawJitter": -1
+  },
+  {
+   "slot": "mid.trees@borde",
+   "models": [
+    "house-f",
+    "house-e",
+    "house-d",
+    "house-c",
+    "house-b",
+    "house-a"
+   ],
+   "material": "house",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 4.6,
+   "maxH": 7.2,
+   "note": "P3: no houses outside the town wall",
+   "yawJitter": 24,
+   "skyOnly": true,
+   "keepHeight": true
+  },
+  {
+   "slot": "far.trees@borde",
+   "models": [
+    "house-a",
+    "church",
+    "house-b",
+    "house-c",
+    "house-d",
+    "house-e",
+    "house-f"
+   ],
+   "material": "farHouse",
+   "leaves": "",
+   "density": 2.6,
+   "minH": 3.6,
+   "maxH": 5.2,
+   "note": "P3: the village small on the slope behind, to the left",
+   "yawJitter": 14,
+   "skyOnly": true,
+   "keepHeight": true,
+   "xFrom": 0.0,
+   "xTo": 0.4
+  },
+  {
+   "slot": "mid.boulders@calles",
+   "models": [
+    "lantern"
+   ],
+   "material": "prop",
+   "leaves": "",
+   "density": 0.45,
+   "minH": 3.2,
+   "maxH": 3.8,
+   "note": "P2: about one lantern per stretch of street, never evenly spaced",
+   "yawJitter": 360,
+   "skyOnly": true
+  },
+  {
+   "slot": "mid.boulders@borde",
+   "models": [
+    "lantern"
+   ],
+   "material": "prop",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 3.2,
+   "maxH": 3.8,
+   "note": "P3: no lamp posts in the field",
+   "yawJitter": 360,
+   "skyOnly": true
+  },
+  {
+   "slot": "mid.bushes@borde",
+   "models": [
+    "fence-broken",
+    "fence",
+    "wheel"
+   ],
+   "material": "prop",
+   "leaves": "",
+   "density": 0.3,
+   "minH": 0.9,
+   "maxH": 1.7,
+   "note": "P3: outside the wall, only fences and an old wheel",
+   "yawJitter": 30,
+   "skyOnly": true
   }
  ],
  "moss": [
