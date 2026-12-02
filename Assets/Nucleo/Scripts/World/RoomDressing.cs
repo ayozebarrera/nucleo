@@ -182,7 +182,7 @@ namespace Nucleo.World
                 // keep the opening clear: the masses frame it from the sides
                 if (Mathf.Abs(x - openingX) < openingW * 0.45f) x = openingX + Mathf.Sign(x - openingX + 0.01f) * openingW * 0.5f;
                 float z = 9.5f + 3f * H01(k, 2, 70);
-                float h = Size(bw, H01(k, 3, 70)), w = h * (0.7f + 0.5f * H01(k, 4, 70));
+                float h = Size(bw, H01(k, 3, 70)), w = h * (1.1f + 0.6f * H01(k, 4, 70));
                 // smooth-shaded: faceted masses broke into a mosaic of small value shapes behind the play plane
                 var rock = ProcMesh.SmoothRock(seed + k * 13, new Vector3(w, h, w * 0.7f), 0.3f);
                 Put("BackWall", rock, M(bw.material), new Vector3(x, BackFloorAt(x, z) + h * 0.2f, z), false);

@@ -290,7 +290,7 @@
    "emissionK": 0,
    "sway": 0.0,
    "moss": 0.45,
-   "noOutline": false
+   "noOutline": true
   },
   {
    "name": "farLeaves",
