@@ -191,6 +191,134 @@ def cart_roll():
     return _finish(x + creak, r, 0.12)
 
 
+# ------------------------------------------------------------------ prologue told scene (design/narrativa/prologo-escena.md)
+def _clink(r, g=1.0):
+    """One iron chain link knocking another: small, bright, very short (iron, not glass: no long ring)."""
+    c = modal(samples(0.12), [(r.uniform(2300, 3100), 1.0, 0.018), (r.uniform(4700, 6100), 0.6, 0.011),
+                              (r.uniform(7400, 8800), 0.3, 0.007)], r, strike_noise=0.5, strike_lp=9000)
+    return c * g
+
+
+def chain_rattle():
+    """The giant's chains shift against the wall: a loose cluster of link clinks and a dry scrape of iron on stone."""
+    r = rng(16000)
+    dur = 1.0
+    n = samples(dur)
+    x = np.zeros(n)
+    t = 0.02
+    while t < 0.75:
+        mix_at(x, _clink(r, r.uniform(0.15, 0.55)), t)
+        t += r.exponential(0.04)
+    scrape = bp(shaped_noise(n, r, -3), 700, 5000) * smooth_random(n, 12, r, 0.2, 1.0)
+    x += scrape * env_points(n, [(0, 0), (0.08, 1), (0.6, 0.7), (dur, 0)]) * 0.12
+    return _finish(x, r, 0.15)
+
+
+def chain_drop():
+    """The shackle is undone and the chain falls: a cascade of links slipping, a heavy iron thud on the stone floor,
+    two small bounces and the links settling."""
+    r = rng(16100)
+    dur = 1.8
+    n = samples(dur)
+    x = np.zeros(n)
+    t = 0.0
+    while t < 0.42:  # slipping links, faster and louder as the weight goes
+        mix_at(x, _clink(r, 0.2 + 0.6 * t / 0.42), t)
+        t += 0.06 * (1 - t / 0.6) + r.uniform(0, 0.015)
+    mix_at(x, _thump(samples(0.7), r, 150, 60, 0.09, 900, 0.8) * 0.9, 0.45)
+    mix_at(x, _crack(r, 0.08, 400, 6000) * 0.12, 0.45)
+    for at, g in ((0.47, 0.8), (0.6, 0.5), (0.71, 0.3)):
+        mix_at(x, _clink(r, g), at + r.uniform(0, 0.02))
+    t = 0.8
+    while t < 1.25:  # settling
+        mix_at(x, _clink(r, r.uniform(0.05, 0.2)), t)
+        t += r.exponential(0.07)
+    return _finish(x, r, 0.2)
+
+
+def bars_lift():
+    """The cell's bars are raised: an iron grind rising in pitch, a ratchet ticking up, a low rumble of the frame and
+    a final clank as they lock open."""
+    r = rng(16200)
+    dur = 2.4
+    n = samples(dur)
+    grind = sweep_bp(shaped_noise(n, r, -3), [(0, 200), (2.0, 480)], [(0, 1200), (2.0, 2600)])
+    x = grind * env_points(n, [(0, 0), (0.2, 0.8), (1.9, 1), (2.05, 0)]) * (0.6 + 0.4 * smooth_random(n, 20, r)) * 0.5
+    x += lp(shaped_noise(n, r, -6), 160) * env_points(n, [(0, 0), (0.3, 1), (2.0, 0.8), (dur, 0)]) * 0.3
+    t = 0.15
+    while t < 1.95:
+        tick = modal(samples(0.1), [(r.uniform(600, 800), 1.0, 0.02), (r.uniform(1500, 1800), 0.5, 0.012)], r,
+                     strike_noise=0.6, strike_lp=6000)
+        mix_at(x, tick, t, 0.22)
+        t += 0.11 + r.uniform(-0.01, 0.01)
+    lock = modal(samples(0.6), [(310, 1.0, 0.12), (720, 0.6, 0.08), (1530, 0.35, 0.05)], r, strike_noise=0.7,
+                 strike_lp=7000)
+    mix_at(x, lock * 0.7 + _thump(samples(0.6), r, 130, 65, 0.05, 900, 0.6) * 0.5, 2.05)
+    return _finish(x, r, 0.25, 1.4)
+
+
+def door_close(v):
+    """A villager's wooden house door pulled shut: a short swing of air, the plank leaf against the frame and the
+    latch dropping. Three variants, played by VillagerCrowd as each door closes."""
+    r = rng(16300 + v)
+    dur = 0.6
+    n = samples(dur)
+    x = bp(white(n, r), 300, 1500) * env_points(n, [(0, 0), (0.05, 0.25), (0.08, 0)]) * 0.5
+    body = modal(samples(0.4), [(r.uniform(210, 260), 1.0, 0.05), (r.uniform(500, 600), 0.5, 0.03),
+                                (r.uniform(1000, 1200), 0.25, 0.02)], r, strike_noise=0.5, strike_lp=3000)
+    mix_at(x, body * 0.6 + _thump(samples(0.4), r, 180 + 15 * v, 90, 0.035, 1500, 0.7) * 0.5, 0.08)
+    latch = modal(samples(0.08), [(r.uniform(1800, 2400), 1.0, 0.01), (r.uniform(3800, 4600), 0.5, 0.006)], r,
+                  strike_noise=0.6, strike_lp=8000)
+    mix_at(x, latch, 0.1 + r.uniform(0, 0.02), 0.3)
+    return _finish(x, r, 0.1)
+
+
+def door_slam():
+    """A door slammed in fear: a hard wooden bang, the frame rattling and the latch bouncing twice."""
+    r = rng(16400)
+    dur = 1.0
+    n = samples(dur)
+    x = _thump(n, r, 130, 60, 0.06, 1400, 0.9) * 0.8
+    body = modal(samples(0.6), [(190, 1.0, 0.08), (470, 0.6, 0.05), (930, 0.35, 0.03), (1700, 0.2, 0.02)], r,
+                 strike_noise=0.7, strike_lp=5000)
+    mix_at(x, body * 0.7, 0.0)
+    mix_at(x, _grit(0.25, r, 250, 500, 4000) * env_points(samples(0.25), [(0, 1), (0.25, 0)]) * 0.3, 0.02)
+    for at, g in ((0.03, 0.4), (0.11, 0.2)):
+        latch = modal(samples(0.08), [(r.uniform(1900, 2300), 1.0, 0.01), (r.uniform(4000, 4500), 0.5, 0.006)], r,
+                      strike_noise=0.6, strike_lp=8000)
+        mix_at(x, latch, at, g)
+    return _finish(x, r, 0.18)
+
+
+def bell_toll():
+    """The village bell, far off in its tower: two slow strokes of a low bronze bell with a long beating tail, softened
+    by distance (low-passed). The village's alarm, not a church song."""
+    r = rng(16500)
+    x = np.zeros(samples(8.0))
+    for k, at in enumerate((0.0, 2.8)):
+        b = bell(mf(50), 5.2, r, model=HANDBELL, decay_scale=4.0, strike=0.12, beating_hz=1.2)
+        mix_at(x, lp(b, 3200), at, 1.0 if k == 0 else 0.85)
+    hum = np.sin(phase_from_freq(np.full(samples(7.5), mf(38)))) * env_points(samples(7.5), [(0, 0), (0.1, 1), (7.5, 0)])
+    mix_at(x, hum * 0.08, 0.0)
+    return _finish(x, r, 0.3, 2.2, -55, 6.0, 0.8)
+
+
+def stone_roll():
+    """The friend's glowing stone rolled across the cell floor: a small round rumble with a bump per turn, slowing
+    down, grit under it and a faint warm stone hum (its glow)."""
+    r = rng(16600)
+    dur = 1.8
+    n = samples(dur)
+    x = lp(shaped_noise(n, r, -6), 260) * env_points(n, [(0, 0), (0.05, 1), (1.3, 0.6), (1.6, 0)]) * 0.5
+    t = 0.03
+    while t < 1.5:
+        mix_at(x, _thump(samples(0.1), r, 160, 95, 0.02, 1200, 0.5), t, 0.3 * (1 - t / 1.8))
+        t += 1.0 / (7.0 - 3.5 * t / 1.5)
+    x += _grit(dur, r, 180, 500, 3000) * env_points(n, [(0, 0), (0.05, 1), (1.5, 0)]) * 0.12
+    mix_at(x, _litho(mf(74), 1.8, r, decay=0.8, strike=0.05) * 0.12, 0.0)
+    return _finish(x, r, 0.15)
+
+
 # ------------------------------------------------------------------ ambience loops (mono, integrated loudness)
 def camp_fire():
     """12 s: the friend's small camp fire. Soft roar of the flames, irregular crackles and pops, now and then a log
@@ -250,6 +378,47 @@ def title_night():
         h = np.sin(phase_from_freq(f * (1 + 0.08 * tt / tt[-1]))) * np.sin(np.pi * tt / tt[-1]) ** 2
         mix_at(ins, pan(h, -0.4) * 0.03, t0 + k * 0.25, wrap=True)
     return GM._verb(out + ins, r, rt=2.0, wet=0.3, damp=4500)
+
+
+def _bark(r):
+    """One distant dog bark: a short voiced yelp falling in pitch, a breath of noise, dulled by distance."""
+    n = samples(0.18)
+    tt = np.arange(n) / SR
+    f = r.uniform(480, 560) * (1 - 0.35 * tt / tt[-1])
+    v = additive(f, 10, lambda k: 1 / k, r)
+    x = bp(v, 350, 2500) + bp(white(n, r), 500, 2500) * 0.4
+    return lp(x * env_points(n, [(0, 0), (0.01, 1), (0.06, 0.6), (0.18, 0)]), 1800)
+
+
+def village_dusk():
+    """20 s: the village at dusk under the prologue. A soft wind between the houses, crickets far off in the fields
+    (a sparse, even chirp), and once per loop a dog barking twice far away. Subtle: it sits under prologue_theme."""
+    r = rng(16700)
+    L, X = 20.0, 4.0
+
+    def bed(T):
+        n = samples(T)
+        chans = []
+        for c in range(2):
+            wind = bp(shaped_noise(n, r, -4), 200, 1500) * smooth_random(n, 0.1, r, 0.35, 1.0) ** 2 * 0.28
+            chans.append(wind)
+        rustle = bp(white(n, r), 2500, 6500) * smooth_random(n, 0.3, r, 0.0, 1.0) ** 3 * 0.02
+        return np.stack(chans, axis=1) + rustle[:, None]
+    out = GM._cont(bed, L, X)
+    ins = GM._buf(L)
+    for f0, p, gap in ((r.uniform(4000, 4300), -0.6, (0.9, 2.0)), (r.uniform(4500, 4800), 0.5, (1.3, 2.6))):
+        t = r.uniform(0.2, 1.5)
+        while t < L:
+            for k in range(int(r.integers(3, 5))):
+                n = samples(0.025)
+                tt = np.arange(n) / SR
+                c = np.sin(2 * np.pi * f0 * tt) * np.sin(np.pi * tt / tt[-1]) ** 2
+                mix_at(ins, pan(c, p) * 0.018, t + k * 0.055, wrap=True)
+            t += r.uniform(*gap)
+    t0 = r.uniform(7, 12)
+    for k in range(2):
+        mix_at(ins, pan(_bark(r), 0.35) * 0.05, t0 + k * r.uniform(0.35, 0.5), wrap=True)
+    return GM._verb(out + ins, r, rt=1.6, wet=0.28, damp=4000)
 
 
 # ------------------------------------------------------------------ music
