@@ -1763,9 +1763,9 @@
    "slot": "mid.trees",
    "models": [
     "house-f",
-    "house-e",
+    "house-qa",
     "house-d",
-    "house-c",
+    "house-qf",
     "house-b",
     "house-a"
    ],
@@ -2236,11 +2236,11 @@
   {
    "slot": "far.trees@calles",
    "models": [
-    "house-a",
+    "house-k1",
     "house-b",
-    "house-c",
+    "house-k2",
     "house-d",
-    "house-e",
+    "house-k3",
     "house-f"
    ],
    "material": "farHouse",
