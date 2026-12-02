@@ -634,7 +634,7 @@ namespace Nucleo.World
             {
                 // two hard pulses (white-hot, then amber) and gone: reads at 640x360 without smearing
                 float k = t < 0.06f ? 1f : (t < 0.12f ? 0f : (t < 0.2f ? 0.55f : 0f));
-                var e = Color.Lerp(warm, Color.white, t < 0.06f ? 0.6f : 0f) * (0.75f * k);
+                var e = Color.Lerp(warm, Color.white, t < 0.06f ? 0.3f : 0f) * (0.32f * k); // a glimmer, not a white silhouette
                 stoneMat.SetColor("_Emission", e); stoneDarkMat.SetColor("_Emission", e);
                 yield return null;
             }
