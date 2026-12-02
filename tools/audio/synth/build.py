@@ -59,6 +59,7 @@ add("Sfx", "charge_loop", S.charge_loop, T_LOOP, "integrated", True)
 add("Sfx", "purify_slam", S.purify_slam, T_BIG)
 add("Sfx", "crust_dissolve", S.crust_dissolve, T_ACT)
 add("Sfx", "resist", S.resist, T_ACT)
+add("Sfx", "deep_reject", S.deep_reject, T_ACT)
 for v in range(2):
     add("Sfx", f"climb_{v+1}", lambda v=v: S.climb(v), T_SOFT)
 add("Sfx", "hurt", S.hurt, T_ACT)

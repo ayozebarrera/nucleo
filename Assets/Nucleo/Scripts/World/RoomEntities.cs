@@ -68,8 +68,11 @@ namespace Nucleo.World
         {
             if (resistT < 0f) { restPos.Clear(); foreach (Transform c in transform) if (c.GetComponent<BoxCollider>() == null) restPos[c] = c.localPosition; }
             resistT = Time.time; ZoneGame.Current?.Shake(0.05f); OnResist();
-            Nucleo.Audio.NucleoAudio.Current?.Play("resist", transform.position, 0.8f);
+            Nucleo.Audio.NucleoAudio.Current?.Play(ResistSound, transform.position, 0.8f);
         }
+
+        /// <summary>Clip played when this resists (a dull stone thud by default).</summary>
+        protected virtual string ResistSound => "resist";
 
         /// <summary>Extra resist feedback for subclasses (roots twitch and tighten).</summary>
         protected virtual void OnResist() { }
@@ -128,7 +131,8 @@ namespace Nucleo.World
             var st = Deep ? RootStyle.Deep : RootStyle.Crust;
             roots = CorruptRoots.Blocker(room.Grid, Cells, st, s, out var anc);
             var go = Mesh("Roots", roots.Mesh, Deep ? kit.rootDeep : kit.root, Vector3.zero);
-            go.GetComponent<MeshRenderer>().sharedMaterials = new[] { Deep ? kit.rootDeep : kit.root, kit.rootKnot };
+            go.GetComponent<MeshRenderer>().sharedMaterials = Deep ? new[] { kit.rootDeep, kit.rootDeepKnot, kit.rootBark } : new[] { kit.root, kit.rootKnot };
+            ashAt = Time.time + 1f + 2f * Mathf.Abs(ProcMesh.Hash(s, 1, 0, 77));
             // The dark root mass in the gaps: exactly the cells, behind the weave. It shrinks towards the main anchor.
             float hw = Cells.width * 0.5f, hh = Cells.height * 0.5f;
             int side = anc[2] ? 2 : anc[3] ? 3 : anc[0] ? 0 : 1;
@@ -154,7 +158,22 @@ namespace Nucleo.World
         }
 
         /// <inheritdoc/>
-        protected override void OnResist() => twitchAt = Time.time;
+        protected override void OnResist()
+        {
+            twitchAt = Time.time;
+            // Deep roots reject the wave: no cleansing motes, a puff of dark ash instead.
+            if (Deep) ZoneGame.Current?.Fx.Motes(WorldBounds, Mathf.Clamp(Mathf.RoundToInt(Cells.width * Cells.height), 6, 14), Ash, -1.7f, Id.GetHashCode() + (int)(Time.time * 10f), 0.35f, 1.8f);
+        }
+
+        /// <inheritdoc/>
+        protected override string ResistSound => Deep ? "deep_reject" : "resist";
+
+        float ashAt;
+
+        /// <summary>Faint dark ash drifting off deep roots, and the puff they give when they reject a wave.</summary>
+        public static readonly Color[] Ash = { NucleoPalette.Hex("26232c"), NucleoPalette.Hex("3f3b45"), NucleoPalette.Hex("2a0d12"), NucleoPalette.Hex("4a1219") };
+        /// <summary>The colour deep roots flare to when they reject a wave (darker), and the crimson of their veins then.</summary>
+        static readonly Color RejectDark = NucleoPalette.Hex("110e17"), RejectVein = NucleoPalette.Hex("a8262c");
 
         bool fxDone = true;
         MaterialPropertyBlock block;
@@ -171,12 +190,49 @@ namespace Nucleo.World
 
         void Update()
         {
+            if (Deep && dissolveAt < 0f && Time.time >= ashAt)
+            {
+                // Faint ash drifting off the old roots (only when on screen): 3 slow motes every ~2.5 s, one draw call.
+                ashAt = Time.time + 2.2f + 0.8f * Mathf.Abs(ProcMesh.Hash((int)(Time.time * 7f), 2, 0, 77));
+                if (renderers != null && renderers.Length > 0 && renderers[0] != null && renderers[0].isVisible)
+                    ZoneGame.Current?.Fx.Motes(WorldBounds, 3, Ash, -1.7f, Id.GetHashCode() + (int)(Time.time * 10f), 0.22f, 2.6f);
+            }
             if (twitchAt > 0f && dissolveAt < 0f)
             {
-                // Resisting: the roots tighten (thinner, drawn in a little) and twitch, then settle.
-                float q = (Time.time - twitchAt) / 0.45f;
-                if (q >= 1f) { twitchAt = -1f; roots.Animate(1f, 1f, 0f, 0f); }
-                else { float p = Mathf.Sin(q * Mathf.PI); roots.Animate(1f - 0.07f * p, 1f - 0.18f * p, 0.05f * (1f - q), Time.time); }
+                if (Deep)
+                {
+                    // Rejected: the old roots do not give. They stiffen and swell a little with one heavy jolt, darken,
+                    // and their crimson veins flare, then settle back to their slow pulse.
+                    float q = (Time.time - twitchAt) / 0.7f;
+                    float p = q >= 1f ? 0f : Mathf.Sin(Mathf.Min(1f, q * 2.2f) * Mathf.PI * 0.5f) * (1f - q);
+                    roots.Animate(1f, 1f + 0.07f * p, q < 0.25f ? 0.03f * (1f - q * 4f) : 0f, Time.time);
+                    block ??= new MaterialPropertyBlock();
+                    foreach (var r in renderers)
+                    {
+                        if (r == null) continue;
+                        var mats = r.sharedMaterials;
+                        for (int m = 0; m < mats.Length; m++)
+                        {
+                            block.Clear();
+                            if (p > 0f)
+                            {
+                                for (int c = 0; c < 4; c++) block.SetColor(Bands[c], Color.Lerp(mats[m].GetColor(Bands[c]), RejectDark, 0.7f * p));
+                                block.SetFloat("_CrackGlow", Mathf.Lerp(mats[m].GetFloat("_CrackGlow"), 1f, p));
+                                block.SetColor("_CrackColor", Color.Lerp(mats[m].GetColor("_CrackColor"), RejectVein, p));
+                                block.SetVector("_CrackPulse", new Vector4(1.25f, 0f, 1f, 0f)); // held at full during the flare
+                            }
+                            r.SetPropertyBlock(block, m);
+                        }
+                    }
+                    if (q >= 1f) { twitchAt = -1f; roots.Animate(1f, 1f, 0f, 0f); }
+                }
+                else
+                {
+                    // Resisting: the roots tighten (thinner, drawn in a little) and twitch, then settle.
+                    float q = (Time.time - twitchAt) / 0.45f;
+                    if (q >= 1f) { twitchAt = -1f; roots.Animate(1f, 1f, 0f, 0f); }
+                    else { float p = Mathf.Sin(q * Mathf.PI); roots.Animate(1f - 0.07f * p, 1f - 0.18f * p, 0.05f * (1f - q), Time.time); }
+                }
             }
             if (dissolveAt < 0f || Time.time < dissolveAt) return;
             if (!fxDone)

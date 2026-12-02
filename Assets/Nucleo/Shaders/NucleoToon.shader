@@ -35,6 +35,7 @@ Shader "Nucleo/Toon"
         [Header(Inner light)]
         _CrackGlow ("Light through the cracks (0 off)", Range(0,1)) = 0
         _CrackColor ("Crack light colour", Color) = (1,0.75,0.35,1)
+        _CrackPulse ("Crack pulse (x speed rad/s, y depth 0-1, z sharpness)", Vector) = (2.4,0.5,1,0)
         [Header(Surface detail (rock front faces))]
         _Detail ("Rock-face detail (0 off, 1 on; needs uv = depth below top, height above underside)", Float) = 0
         _SoilShadow ("Soil shadow", Color) = (0.1,0.07,0.05,1)
@@ -68,6 +69,7 @@ Shader "Nucleo/Toon"
         float _Sway, _NoOutline, _CorruptImmune, _Rim;
         float _CrackGlow;
         float4 _CrackColor;
+        float4 _CrackPulse;
         float4 _MainTex_ST;
         float _AlphaClip;
         float _Detail;
@@ -250,7 +252,9 @@ Shader "Nucleo/Toon"
                 {
                     float n = NucleoValueNoise(i.positionOS * 5.0);
                     float crack = 1.0 - smoothstep(0.0, 0.05, abs(n - 0.5));
-                    float pulse = 0.75 + 0.25 * sin(_Time.y * 2.4);
+                    // x speed, y depth, z sharpness (1 = sine; higher = mostly dim with a slow, heavy swell)
+                    float wave = pow(0.5 + 0.5 * sin(_Time.y * _CrackPulse.x), max(_CrackPulse.z, 0.01));
+                    float pulse = 1.0 - _CrackPulse.y * (1.0 - wave);
                     c = lerp(c, c * 0.55, _CrackGlow);                       // the stone darkens around the light
                     c += _CrackColor.rgb * crack * _CrackGlow * pulse * 1.6;
                 }

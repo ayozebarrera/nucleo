@@ -21,6 +21,8 @@ namespace Nucleo.World
         public float knotsPerSquareMetre = 0.2f, knotSize = 0.4f;
         /// <summary>Bark plates per main root (old, resisting roots).</summary>
         public int plates;
+        /// <summary>Bark plate size, as a multiple of the main root radius.</summary>
+        public float plateSize = 1f;
         /// <summary>Roots laid flush along each free (air) edge, at several depths: they draw the exact outline.</summary>
         public int edgeRoots = 3;
         /// <summary>Sideways wander of a main root, as a fraction of its length.</summary>
@@ -31,8 +33,9 @@ namespace Nucleo.World
 
         /// <summary>'c' crust: young roots, a dense weave of medium roots and many branches.</summary>
         public static readonly RootStyle Crust = new() { mainRadius = 0.17f, mainsPerMetre = 2.4f, branchesPerMain = 3, edgeRoots = 4, knotsPerSquareMetre = 0.25f };
-        /// <summary>'D'/'n' deep corruption: older, thicker, fewer branches, bark plates.</summary>
-        public static readonly RootStyle Deep = new() { mainRadius = 0.24f, mainRadiusJitter = 0.07f, mainsPerMetre = 2.0f, branchesPerMain = 2, edgeRoots = 4, branchRadius = 0.085f, knotsPerSquareMetre = 0.12f, knotSize = 0.5f, plates = 5, wobble = 0.2f };
+        /// <summary>'D'/'n' deep corruption: old petrified roots, thick and straight, few branches, heavy stone-grey bark
+        /// plates (their own submesh) and few, large knots.</summary>
+        public static readonly RootStyle Deep = new() { mainRadius = 0.28f, mainRadiusJitter = 0.06f, mainsPerMetre = 1.7f, branchesPerMain = 1, edgeRoots = 4, branchRadius = 0.1f, knotsPerSquareMetre = 0.1f, knotSize = 0.55f, plates = 6, plateSize = 1.35f, wobble = 0.15f };
         /// <summary>'w' murky pool: a mat of roots sealing the surface, a few dipping into the water.</summary>
         public static readonly RootStyle Water = new() { mainRadius = 0.14f, mainsPerMetre = 1.4f, branchesPerMain = 2, knotsPerSquareMetre = 0.15f, edgeRoots = 6, backingFront = 0.2f };
     }
@@ -246,7 +249,7 @@ namespace Nucleo.World
             float hw = cells.width * 0.5f, hh = cells.height * 0.5f;
             var anc = anchored = Anchored(g, cells);
             if (!anc[0] && !anc[1] && !anc[2] && !anc[3]) anc[2] = true; // never float: grow from below
-            var tg = new RootTangle(2);
+            var tg = new RootTangle(st.plates > 0 ? 3 : 2); // submesh 2: bark plates (old roots only)
             var mains = new List<int>();
             int k = 0;
             for (int side = 0; side < 4; side++)
@@ -324,9 +327,9 @@ namespace Nucleo.World
                     int at = Mathf.Clamp(Mathf.RoundToInt(cnt * (pl + 0.5f) / st.plates), 0, cnt - 1);
                     var p = tg.Point(m, at);
                     var dir = (tg.Point(m, Mathf.Min(cnt - 1, at + 1)) - tg.Point(m, Mathf.Max(0, at - 1))).normalized;
-                    float r = st.mainRadius;
+                    float r = st.mainRadius * st.plateSize;
                     var rot = Quaternion.LookRotation(Vector3.back, dir) * Quaternion.Euler(0f, 0f, H(k, 1, 3, seed) * 20f);
-                    tg.AddBlob(ProcMesh.Rock(seed + 3000 + k, new Vector3(r * 2.2f, r * 2.6f, r * 0.9f), 0, 0.25f), Matrix4x4.TRS(p + Vector3.back * r * 0.75f, rot, Vector3.one), m, at, 0);
+                    tg.AddBlob(ProcMesh.Rock(seed + 3000 + k, new Vector3(r * 2.2f, r * 2.6f, r * 0.9f), 0, 0.25f), Matrix4x4.TRS(p + Vector3.back * r * 0.75f, rot, Vector3.one), m, at, 2);
                 }
             }
             // Knots: bulbous swellings on the main roots with the slow inner glow.

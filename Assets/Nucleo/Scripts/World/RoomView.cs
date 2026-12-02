@@ -16,7 +16,7 @@ namespace Nucleo.World
         /// <summary>Grass, light and spores.</summary>
         public Material grass, shaft, shaftDim, mote, fog, drip;
         /// <summary>Vegetation and depth materials.</summary>
-        public Material crustGem, root, rootDeep, rootKnot, rootMass, mushroomCap, soil, fern, bushLeaves, hangingGrass, flowers, glowMushroom, treeSil, opening;
+        public Material crustGem, root, rootDeep, rootKnot, rootMass, rootDeepKnot, rootBark, mushroomCap, soil, fern, bushLeaves, hangingGrass, flowers, glowMushroom, treeSil, opening;
         /// <summary>Third-party models by name.</summary>
         public Dictionary<string, TextAsset> models = new();
         /// <summary>Parsed models, cached (parsing an OBJ per instance is slow).</summary>

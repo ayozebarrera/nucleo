@@ -19,7 +19,7 @@ namespace Nucleo.World
 
         static readonly (char ch, string color, string label)[] Blockers =
         {
-            ('c', "d055c9", "Costra"), ('D', "6b2d78", "Corrupción profunda"), ('F', "a99f8f", "Muro reforzado"),
+            ('c', "d055c9", "Costra"), ('D', "a8262c", "Corrupción profunda"), ('F', "a99f8f", "Muro reforzado"),
             ('k', "d97a3e", "Muro agrietado"), ('w', "4a2156", "Agua turbia"), ('M', "f2d27a", "Trampilla"),
         };
 

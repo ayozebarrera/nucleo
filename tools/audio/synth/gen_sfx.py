@@ -284,6 +284,23 @@ def resist():
     return _finish(lp(x, 500, 3), r, 0.05)
 
 
+def deep_reject():
+    """Deep corruption rejects a wave (no CARGA yet): a heavier, deader thud than resist, with a low woody groan of old
+    roots straining and a little dry grit. No ring, no magenta tone, no sweep: nothing is cleansed."""
+    r = rng(2150)
+    dur = 0.9
+    n = samples(dur)
+    t = np.arange(n) / SR
+    x = _thump(n, r, 95, 48, 0.07, 300, 1.0) * 1.1 + _boom(r, dur, 70, 38, 0.12, 0.06) * 0.8
+    # the groan: a low bowed-wood creak (sawtooth-ish, pitch sagging), heavily low-passed
+    f = 62 - 10 * (t / dur) + 3 * smooth_random(n, 9, r, -1, 1)
+    ph = phase_from_freq(f)
+    groan = (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph)) * env_points(n, [(0, 0), (0.05, 0.8), (0.35, 0.5), (dur, 0)])
+    x += lp(groan * (1 + 0.6 * smooth_random(n, 25, r, -1, 1)), 400, 2) * 0.55
+    x += _grit(dur, r, 120, 500, 2500) * env_points(n, [(0, 0), (0.06, 0.25), (0.5, 0)]) * 0.5
+    return _finish(lp(x, 700, 3), r, 0.06)
+
+
 def climb(v):
     """Hands in hanging vines: leafy rustle with a soft creak of stems."""
     r = rng(2200 + v)

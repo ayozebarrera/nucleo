@@ -48,9 +48,10 @@ namespace Nucleo.World
             }
         }
 
-        /// <summary>Planet-light motes rising out of <paramref name="area"/> (world): cleansing, sized to the area.</summary>
-        public void Motes(Bounds area, int count, Color[] palette, float z = -1.2f, int seed = 0) =>
-            FxMotes.Spawn(area, count, palette, z, texel, shader, seed);
+        /// <summary>Planet-light motes rising out of <paramref name="area"/> (world): cleansing, sized to the area.
+        /// <paramref name="rise"/> scales their speed and <paramref name="life"/> their lifetime (ash: slow and long).</summary>
+        public void Motes(Bounds area, int count, Color[] palette, float z = -1.2f, int seed = 0, float rise = 1f, float life = 1f) =>
+            FxMotes.Spawn(area, count, palette, z, texel, shader, seed, rise, life);
 
         /// <summary>Plays an effect anchored at <paramref name="at"/> (world). <paramref name="scale"/> multiplies the
         /// pixel size (1 = pixel exact; keep 0.5/1/2 to stay on the grid); <paramref name="flip"/> mirrors it.
@@ -78,15 +79,15 @@ namespace Nucleo.World
 
         /// <summary>Starts a burst of <paramref name="count"/> motes inside <paramref name="area"/> (world, xy) at depth
         /// <paramref name="z"/>; <paramref name="pixel"/> is one low-res pixel in world units.</summary>
-        public static void Spawn(Bounds area, int count, Color[] palette, float z, float pixel, Shader shader, int seed)
+        public static void Spawn(Bounds area, int count, Color[] palette, float z, float pixel, Shader shader, int seed, float rise = 1f, float life = 1f)
         {
             var go = new GameObject("Fx_motes");
-            go.AddComponent<FxMotes>().Begin(area, Mathf.Clamp(count, 1, MaxMotes), palette, z, pixel, shader, seed);
+            go.AddComponent<FxMotes>().Begin(area, Mathf.Clamp(count, 1, MaxMotes), palette, z, pixel, shader, seed, rise, life);
         }
 
         static float H(int i, int k, int s) => Mathf.Abs(Nucleo.VisualTest.ProcMesh.Hash(i, k, 0, s));
 
-        void Begin(Bounds area, int count, Color[] palette, float z, float pixel, Shader shader, int seed)
+        void Begin(Bounds area, int count, Color[] palette, float z, float pixel, Shader shader, int seed, float rise, float lifeScale)
         {
             texel = pixel;
             motes = new Mote[count];
@@ -95,9 +96,9 @@ namespace Nucleo.World
                 motes[i] = new Mote
                 {
                     p = new Vector3(area.min.x + H(i, 1, seed) * area.size.x, area.min.y + H(i, 2, seed) * area.size.y, z - 0.05f * H(i, 3, seed)),
-                    v = new Vector3((H(i, 4, seed) - 0.5f) * 0.6f, 0.7f + 1.1f * H(i, 5, seed), 0f),
-                    delay = 0.45f * H(i, 6, seed),
-                    life = 0.5f + 0.6f * H(i, 7, seed),
+                    v = new Vector3((H(i, 4, seed) - 0.5f) * 0.6f, 0.7f + 1.1f * H(i, 5, seed), 0f) * rise,
+                    delay = 0.45f * H(i, 6, seed) * lifeScale,
+                    life = (0.5f + 0.6f * H(i, 7, seed)) * lifeScale,
                     c = palette[i % palette.Length].linear, // vertex colours are not converted: give them linear
                     size = H(i, 8, seed) < 0.3f ? 2 : 1,
                 };

@@ -361,10 +361,16 @@ namespace Nucleo.World
             // Corruption roots (design/arte/corrupcion.md): dark violet roots with faint pulsing veins, older roots
             // darker, knots with the slow inner glow, the mass between them near black.
             kit.root = Toon("1c1924", "2e1636", "4a2156", "6b2d78"); kit.root.SetFloat("_CrackGlow", 0.25f); kit.root.SetColor("_CrackColor", Hex("6b2d78"));
-            kit.rootDeep = Toon("0b1a12", "1c1924", "2e1636", "4a2156"); kit.rootDeep.SetFloat("_CrackGlow", 0.2f); kit.rootDeep.SetColor("_CrackColor", Hex("4a2156"));
+            // Deep corruption ('D'/'n', needs CARGA): a different family at a glance. Near-black oxblood roots, petrified
+            // stone-grey bark plates, knots with a deep crimson glow, all on a slow, heavy pulse (mostly dim, then a
+            // swell every ~5 s) instead of the crust's quick magenta flicker.
+            var heavy = new Vector4(1.25f, 0.85f, 3f, 0f);
+            kit.rootDeep = Toon("110e17", "140a0e", "2a0d12", "4a1219"); kit.rootDeep.SetFloat("_CrackGlow", 0.35f); kit.rootDeep.SetColor("_CrackColor", Hex("7a1a22")); kit.rootDeep.SetVector("_CrackPulse", heavy);
+            kit.rootDeepKnot = Toon("2a0d12", "4a1219", "7a1a22", "a8262c"); kit.rootDeepKnot.SetFloat("_CrackGlow", 0.8f); kit.rootDeepKnot.SetColor("_CrackColor", Hex("a8262c")); kit.rootDeepKnot.SetColor("_Emission", Hex("4a1219") * 0.4f); kit.rootDeepKnot.SetVector("_CrackPulse", heavy);
+            kit.rootBark = Toon("110e17", "26232c", "3f3b45", "5f5a5c"); kit.rootBark.SetFloat("_CrackGlow", 0.3f); kit.rootBark.SetColor("_CrackColor", Hex("7a1a22")); kit.rootBark.SetVector("_CrackPulse", heavy);
             kit.rootKnot = Toon("2e1636", "4a2156", "6b2d78", "9c3c9e"); kit.rootKnot.SetFloat("_CrackGlow", 0.8f); kit.rootKnot.SetColor("_CrackColor", Hex("9c3c9e")); kit.rootKnot.SetColor("_Emission", Hex("4a2156") * 0.35f);
             kit.rootMass = Toon("0b1a12", "0b1a12", "1c1924", "1c1924"); kit.rootMass.SetFloat("_CrackGlow", 0.3f); kit.rootMass.SetColor("_CrackColor", Hex("4a2156"));
-            foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.water }) m.SetFloat("_CorruptImmune", 1);
+            foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.rootDeepKnot, kit.rootBark, kit.water }) m.SetFloat("_CorruptImmune", 1);
             kit.altar.SetColor("_Emission", Hex("f5b45c") * 0.8f);
             kit.save.SetColor("_Emission", Hex("22a6a6") * 0.5f);
             foreach (var m in new[] { kit.crust, kit.deep, kit.thorn, kit.altar, kit.save }) m.SetFloat("_CorruptImmune", 1);
@@ -439,7 +445,7 @@ namespace Nucleo.World
             if (a == null) return;
             a.SetAmbience("cave_drone", 0.8f, 2f);
             bool water = System.Array.Exists(def.grid, r => r.IndexOf('w') >= 0);
-            bool corrupt = System.Array.Exists(def.grid, r => r.IndexOfAny(new[] { 'c', 'D', 'N' }) >= 0);
+            bool corrupt = System.Array.Exists(def.grid, r => r.IndexOfAny(new[] { 'c', 'D', 'N', 'n' }) >= 0);
             if (water) a.SetAmbience2("water_flow", 0.7f, 1.5f);
             else if (corrupt) a.SetAmbience2("corruption_hum", 0.35f, 1.5f);
             else a.SetAmbience2(null, 0f, 1.5f);
@@ -495,7 +501,7 @@ namespace Nucleo.World
             field.ResetField();
             bool anyLeft = false;
             foreach (var e in room.Entities)
-                if ((e.Kind == 'c' || e.Kind == 'D' || e.Kind == 'N' || e.Kind == 'X' || e.Kind == 'w') && e.gameObject.activeSelf && !state.Flag(e.Id)) anyLeft = true;
+                if ("cDNXwn".IndexOf(e.Kind) >= 0 && e.gameObject.activeSelf && !state.Flag(e.Id)) anyLeft = true;
             if (def.boss && !state.Flag(def.id + ":boss")) anyLeft = true;
             field.Center = room.CorruptCenter;
             field.Radius = anyLeft ? room.CorruptRadius : 0.001f;
