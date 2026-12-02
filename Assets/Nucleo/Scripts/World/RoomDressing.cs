@@ -115,7 +115,7 @@ namespace Nucleo.World
             int n = Grid.W - (int)BackX0 * 2 + 1;
             backBase = new float[n];
             var raw = new float[n];
-            for (int i = 0; i < n; i++) raw[i] = GroundAt(BackX0 + i);
+            for (int i = 0; i < n; i++) raw[i] = GroundAt(BackX0 + i) - VistaLowering(BackX0 + i); // the lookout's drop (RoomDecor)
             // lowest of the neighbourhood, then smoothed: steps of the room hide behind its own rock
             for (int i = 0; i < n; i++)
             {
@@ -264,6 +264,7 @@ namespace Nucleo.World
                 float x = -4f + (Grid.W + 8f) * (k + 0.15f + 0.7f * H01(k, 1, 70)) / Mathf.Max(1, nw);
                 // keep the opening clear: the masses frame it from the sides
                 if (Mathf.Abs(x - openingX) < openingW * 0.45f) x = openingX + Mathf.Sign(x - openingX + 0.01f) * openingW * 0.5f;
+                if (InVista(x)) continue; // the lookout's view stays open
                 float z = BandDepth(1, H01(k, 2, 70));
                 float h = Size(bw, H01(k, 3, 70)), w = h * (1.1f + 0.6f * H01(k, 4, 70));
                 // a few big chiseled planes over a smooth body: reads as rock (not a balloon) without the mosaic of
@@ -278,6 +279,7 @@ namespace Nucleo.World
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + 0.5f) / n + ProcMesh.Hash(k, 1, 9, seed) * 2.5f;
+                if (InVista(x)) continue;
                 float z = BandDepth(1, H01(k, 2, 9));
                 float baseY = BandTop(1, x) - 0.6f, h = Size(ft, H01(k, 3, 9));
                 var (th, crown) = TallInTallRoom(h, baseY, 0.95f, k % 2 == 0 && !ft.keepHeight);
@@ -291,6 +293,7 @@ namespace Nucleo.World
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + 0.3f + 0.4f * H01(k, 1, 11)) / Mathf.Max(1, n);
+                if (InVista(x)) continue;
                 float z = BandDepth(0, 0.15f + 0.6f * H01(k, 2, 11));
                 // trunk base buried in the band's own hill, never standing on air
                 float baseY = BandTop(0, x) - 0.6f;

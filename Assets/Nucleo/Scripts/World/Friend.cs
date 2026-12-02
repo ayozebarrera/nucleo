@@ -247,43 +247,51 @@ namespace Nucleo.World
         }
 
         /// <summary>
-        /// His study of the glyphs (la-grieta.md GD2: told without words, seen from the start): a standing stone behind
-        /// the camp with copied sheets stuck on it and a sign chalked straight on the rock, two flat stones in front with
-        /// a sign each, and an open sheet on the ground by the crate. The signs are the inscription's (GlyphArt), the same
-        /// as G9's mural and G7's glyph door.
+        /// His study of the glyphs (la-grieta.md GD2: told without words, seen from the start). Read at game zoom: a tall,
+        /// dark standing slab behind the camp with the inscription's three signs chalked large across it in a row, two
+        /// copied pages pinned under them (each with a sign in charcoal), two flat stones in
+        /// front with a sign each, and an open page on the ground by the crate. The signs are the inscription's (GlyphArt),
+        /// the same as G9's mural and G7's glyph door.
         /// </summary>
         void BuildGlyphWork(Material template, Material stone)
         {
             var work = Pivot("GlyphWork", transform, Vector3.zero);
             var paper = GlyphArt.PaperMat(template);
             var charcoal = GlyphArt.Ink(template, "110e17", "1c1924", "26232c", "3a2921");
-            var chalk = GlyphArt.Ink(template, "5f5a5c", "837b75", "a99f8f", "d8cfb8");
-            // the standing stone, its base buried in the ground (nothing floats)
-            var board = Pivot("Board", work, new Vector3(0.35f, 0f, 0.95f));
-            var slab = Part(board, "Stone", ProcMesh.Rock(440, new Vector3(1.5f, 1.7f, 0.45f), 1, 0.08f, 0.3f), stone);
-            slab.localPosition = new Vector3(0f, 0.72f, 0f); slab.localRotation = Quaternion.Euler(0, 0, -4f);
-            // two copied sheets stuck on its face, slightly askew, and a chalked sign beside them
+            var chalk = GlyphArt.Ink(template, "a99f8f", "d8cfb8", "fffbe3", "fffbe3");
+            var slate = Toon(template, "110e17", "1c1924", "26232c", "3f3b45");
+            var pin = Toon(template, "5a3d2b", "a6784b", "c99e68", "f2d27a");
+            // the standing slab behind him on the right, dark so the chalk reads; its foot buried (nothing floats)
+            var board = Pivot("Board", work, new Vector3(1.7f, 0f, 1.25f));
+            var slab = Part(board, "Stone", ProcMesh.Rock(440, new Vector3(2.1f, 2.7f, 0.5f), 1, 0.06f, 0.3f), slate);
+            slab.localPosition = new Vector3(0f, 1.15f, 0f); slab.localRotation = Quaternion.Euler(0, 0, -3f);
+            // the three signs chalked large across the top, in the inscription's order, each a little askew (hand copied)
+            const float big = 0.52f, z = -0.29f;
+            for (int i = 0; i < GlyphArt.Count; i++)
+                GlyphArt.Put(board, "Chalk", i, new Vector2(big, big), chalk, new Vector3((i - 1) * 0.6f, 1.82f - Mathf.Abs(i - 1) * 0.05f, z), (i - 1) * -5f);
+            // two copied pages pinned under them, askew; a brass pin at the top of each
             for (int i = 0; i < 2; i++)
             {
-                var sheet = Pivot("Sheet", board, new Vector3(-0.38f + i * 0.5f, 0.95f - i * 0.12f, -0.25f));
-                sheet.localRotation = Quaternion.Euler(0, 0, i == 0 ? 6f : -5f);
-                GlyphArt.Put(sheet, "Paper", -1, new Vector2(0.42f, 0.52f), paper, Vector3.zero).GetComponent<MeshFilter>().sharedMesh = PaperQuad(0.42f, 0.52f);
-                GlyphArt.Put(sheet, "Copy", i, new Vector2(0.3f, 0.3f), charcoal, new Vector3(0f, -0.02f, -0.01f));
+                var sheet = Pivot("Page", board, new Vector3(-0.42f + i * 0.86f, 0.95f - i * 0.1f, z - 0.01f));
+                sheet.localRotation = Quaternion.Euler(0, 0, i == 0 ? 7f : -6f);
+                GlyphArt.Put(sheet, "Paper", -1, new Vector2(0.62f, 0.78f), paper, Vector3.zero).GetComponent<MeshFilter>().sharedMesh = PaperQuad(0.62f, 0.78f);
+                GlyphArt.Put(sheet, "Copy", i == 0 ? 1 : 2, new Vector2(0.42f, 0.42f), charcoal, new Vector3(0f, 0.04f, -0.01f));
+                var p = Part(sheet, "Pin", ProcMesh.Rock(447 + i, new Vector3(0.07f, 0.07f, 0.05f), 0, 0.1f), pin);
+                p.localPosition = new Vector3(0f, 0.33f, -0.03f);
             }
-            GlyphArt.Put(board, "Chalk", 2, new Vector2(0.36f, 0.36f), chalk, new Vector3(0.46f, 0.52f, -0.24f), 8f);
-            // two flat stones in front of the fire, each with a copied sign
+            // two flat stones in front of the fire, each with a sign copied in chalk
             for (int i = 0; i < 2; i++)
             {
-                var st = Pivot("GlyphStone", work, new Vector3(-0.15f + i * 0.62f, 0f, -0.5f - i * 0.08f));
-                var rock = Part(st, "Stone", ProcMesh.Rock(445 + i, new Vector3(0.5f, 0.42f, 0.22f), 1, 0.07f, 0.4f), stone);
-                rock.localPosition = new Vector3(0f, 0.17f, 0f); rock.localRotation = Quaternion.Euler(-12f, 0, i == 0 ? 7f : -9f);
-                GlyphArt.Put(st, "Sign", i == 0 ? 0 : 1, new Vector2(0.24f, 0.24f), chalk, new Vector3(0f, 0.2f, -0.13f), i == 0 ? 7f : -9f);
+                var st = Pivot("GlyphStone", work, new Vector3(-0.25f + i * 0.8f, 0f, -0.55f - i * 0.08f));
+                var rock = Part(st, "Stone", ProcMesh.Rock(445 + i, new Vector3(0.72f, 0.56f, 0.26f), 1, 0.07f, 0.4f), slate);
+                rock.localPosition = new Vector3(0f, 0.22f, 0f); rock.localRotation = Quaternion.Euler(-12f, 0, i == 0 ? 7f : -9f);
+                GlyphArt.Put(st, "Sign", i == 0 ? 0 : 1, new Vector2(0.34f, 0.34f), chalk, new Vector3(0f, 0.26f, -0.16f), i == 0 ? 7f : -9f);
             }
-            // an open sheet on the ground by the samples crate, tilted up to be read
-            var loose = Pivot("LooseSheet", work, new Vector3(1.15f, 0.06f, -0.4f));
-            loose.localRotation = Quaternion.Euler(62f, 0, 10f);
-            GlyphArt.Put(loose, "Paper", -1, new Vector2(0.4f, 0.5f), paper, Vector3.zero).GetComponent<MeshFilter>().sharedMesh = PaperQuad(0.4f, 0.5f);
-            GlyphArt.Put(loose, "Copy", 2, new Vector2(0.26f, 0.26f), charcoal, new Vector3(0f, 0.02f, -0.008f));
+            // an open page on the ground by the samples crate, tilted up to be read
+            var loose = Pivot("LooseSheet", work, new Vector3(1.2f, 0.08f, -0.45f));
+            loose.localRotation = Quaternion.Euler(55f, 0, 10f);
+            GlyphArt.Put(loose, "Paper", -1, new Vector2(0.5f, 0.62f), paper, Vector3.zero).GetComponent<MeshFilter>().sharedMesh = PaperQuad(0.5f, 0.62f);
+            GlyphArt.Put(loose, "Copy", 0, new Vector2(0.34f, 0.34f), charcoal, new Vector3(0f, 0.02f, -0.008f));
         }
 
         static Mesh PaperQuad(float w, float h)

@@ -413,6 +413,13 @@
       "VETA:peso_de_piedra"
      ]
     }
+   ],
+   "decor": [
+    {
+     "kind": "nido",
+     "x": 29,
+     "row": 11
+    }
    ]
   },
   {
@@ -467,6 +474,13 @@
      "gives": [
       "FRAGMENTO"
      ]
+    }
+   ],
+   "decor": [
+    {
+     "kind": "flores",
+     "x": 29,
+     "row": 19
     }
    ]
   },

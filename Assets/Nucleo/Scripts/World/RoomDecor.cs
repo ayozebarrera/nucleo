@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Nucleo.Gameplay;
 using Nucleo.VisualTest;
 using UnityEngine;
 
@@ -7,12 +8,13 @@ namespace Nucleo.World
     /// <summary>
     /// Set dressing a room asks for by name (RoomDef.decor, written by tools/design/salas_*.py save(decor=...)); no
     /// gameplay. "mural": the giant people's glyph mural in the back wall (G9's shrine, G1's hideout; la-grieta.md GD1,
-    /// GD6). "vista": the lookout's view of the forest far below (G12, la-grieta.md GD4): grey mushrooms and the Heart's
-    /// dim amber light deep under the drop, the first promise of the Bosque Hundido.
+    /// GD6). "vista": the lookout's view of the forest far below (G12, la-grieta.md GD4): the back of the room falls away
+    /// into a deep hollow where grey mushrooms and the Heart's dim amber light wait, the first promise of the Bosque Hundido.
+    /// "nido" (B5) and "flores" (B6): what the healed Heart changes (bosque-hundido-m3.md BD1/BD4, <see cref="HeartBloom"/>).
     /// </summary>
     public sealed partial class RoomView
     {
-        void BuildDecor()
+        void BuildDecor(GameState state)
         {
             if (Def.decor == null) return;
             foreach (var d in Def.decor)
@@ -26,6 +28,12 @@ namespace Nucleo.World
                     case "vista":
                         BuildVista(at);
                         break;
+                    case "nido":
+                        BuildNest(at, state);
+                        break;
+                    case "flores":
+                        BuildHeartFlowers(at, state);
+                        break;
                     default:
                         Debug.LogWarning($"[Room] {Def.id}: unknown decor '{d.kind}'");
                         break;
@@ -33,28 +41,131 @@ namespace Nucleo.World
             }
         }
 
-        // The forest far below the drop at cell centre `at` (the bottom of the shaft): the shaft's back wall opens onto a
-        // deep hollow; down there, grey mushroom silhouettes in the haze and the Heart's dim, slow amber glow.
+        // ------------------------------------------------------------------ the lookout (G12)
+        // The back of the lookout falls away: the back floor behind the room sinks VistaDrop m over VistaHalf m each side
+        // of the decor's x (soft edges), and the generic trees and rock masses keep out of it, so from the lookout floor
+        // one sees over the lip into a deep, hazy hollow: the Bosque Hundido, grey and dead, with the Heart's dim amber
+        // light glowing among the mushrooms. Their stems go down out of sight behind the floor: they stand far below.
+        const float VistaDrop = 10f, VistaHalf = 12f;
+
+        /// <summary>How far the back floor sinks at room x for a "vista" decor (0 elsewhere).</summary>
+        float VistaLowering(float x)
+        {
+            if (Def.decor == null) return 0f;
+            float best = 0f;
+            foreach (var d in Def.decor)
+            {
+                if (d.kind != "vista") continue;
+                float dx = Mathf.Abs(x - (d.x + 0.5f));
+                float k = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(VistaHalf - 5f, VistaHalf, dx));
+                best = Mathf.Max(best, k * VistaDrop);
+            }
+            return best;
+        }
+
+        bool InVista(float x) => VistaLowering(x) > VistaDrop * 0.3f;
+
+        // The view itself, at cell centre `at` (the middle of the lookout floor): grey dead mushrooms of every size rising
+        // from the sunken floor at three depths, caps just over the lip, and the Heart's amber glow low among them.
         void BuildVista(Vector3 at)
         {
             var root = new GameObject("Vista").transform;
             root.SetParent(transform, false);
-            // the glow of the Heart, far and low, a little to the side (it is not the way down, it is what waits there)
-            var glow = new Material(kit.shaft);
-            glow.SetColor("_Color", NucleoPaletteHex("d97a3e").linear); glow.SetFloat("_Intensity", 0.22f); glow.SetFloat("_Mote", 1.5f);
-            var g = Put("HeartGlow", Quad(16f, 10f), glow, new Vector3(at.x + 6f, at.y - 3.5f, 14.5f), false);
-            g.transform.SetParent(root, true);
-            // grey, dead mushrooms (one lathe mesh each: stem and cap are one silhouette), standing on the far floor
+            float lip = at.y - 0.5f; // the lookout floor's top
+            // the Heart: a wide dim halo and a smaller warmer core, low and a little right of the centre, deep in the haze
+            var halo = new Material(kit.shaft);
+            halo.SetColor("_Color", NucleoPaletteHex("d97a3e").linear); halo.SetFloat("_Intensity", 0.5f); halo.SetFloat("_Mote", 1.2f);
+            Put("HeartHalo", Quad(20f, 11f), halo, new Vector3(at.x + 3f, lip + 0.2f, 13.5f), false).transform.SetParent(root, true);
+            var core = new Material(kit.shaft);
+            core.SetColor("_Color", NucleoPaletteHex("f5b45c").linear); core.SetFloat("_Intensity", 0.55f); core.SetFloat("_Mote", 0.6f);
+            Put("HeartCore", Quad(7f, 4.5f), core, new Vector3(at.x + 3.5f, lip - 0.6f, 13f), false).transform.SetParent(root, true);
+            // grey, dead mushrooms (one lathe mesh each: stem and cap are one silhouette); no two alike in size, lean or turn
             var grey = kit.cracked;
-            for (int k = 0; k < 7; k++)
+            const int count = 11;
+            for (int k = 0; k < count; k++)
             {
-                float x = at.x - 4f + k * 3.1f + ProcMesh.Hash(k, 1, 33, seed) * 1.2f;
-                float z = 9.5f + 3.5f * Mathf.Abs(ProcMesh.Hash(k, 2, 33, seed));
-                float h = 2.2f + 2.4f * Mathf.Abs(ProcMesh.Hash(k, 3, 33, seed));
-                var m = Put("GreyMushroom", MushroomLathe(seed + k * 17, h, h * (0.45f + 0.15f * ProcMesh.Hash(k, 4, 33, seed))), grey,
-                    new Vector3(x, at.y - 6.5f + ProcMesh.Hash(k, 5, 33, seed) * 0.8f, z), false);
-                m.transform.localRotation = Quaternion.Euler(0, k * 47f, ProcMesh.Hash(k, 6, 33, seed) * 8f);
+                float r = k / (float)(count - 1);
+                float x = at.x - VistaHalf + 3f + r * (VistaHalf * 2f - 6f) + ProcMesh.Hash(k, 1, 33, seed) * 1.4f;
+                float z = 5.5f + 6.5f * Mathf.Abs(ProcMesh.Hash(k, 2, 33, seed));
+                float foot = BackFloorAt(x, z) - 0.4f;
+                // the cap top lands somewhere from just under the lip to a few metres over it (the nearer, the lower)
+                float top = lip - 0.8f + (z - 5.5f) * 0.35f + 3.2f * Mathf.Abs(ProcMesh.Hash(k, 3, 33, seed));
+                float h = Mathf.Clamp(top - foot, 4f, 15f);
+                float cap = Mathf.Min(3.4f, h * (0.24f + 0.12f * Mathf.Abs(ProcMesh.Hash(k, 4, 33, seed))));
+                var m = Put("GreyMushroom", MushroomLathe(seed + k * 17, h, cap), grey, new Vector3(x, foot, z), false);
+                m.transform.localRotation = Quaternion.Euler(0, k * 47f, ProcMesh.Hash(k, 6, 33, seed) * 9f);
                 m.transform.SetParent(root, true);
+            }
+        }
+
+        // ------------------------------------------------------------------ the Heart's bloom (B5, B6)
+        // The swarm's nest on B5's mound, at cell centre `at` (the mound's top): egg sacs of violet crust of every size,
+        // half sunk in the mound, with a sick violet glow. Healed: the sacs go grey and sag, the glow goes out, flowers
+        // open between them and a soft warm light settles on the mound.
+        void BuildNest(Vector3 at, GameState state)
+        {
+            var root = new GameObject("Nest").transform;
+            root.SetParent(transform, false);
+            var bloom = root.gameObject.AddComponent<HeartBloom>();
+            bloom.State = state;
+            float top = at.y - 0.5f;
+            const int sacs = 9;
+            for (int k = 0; k < sacs; k++)
+            {
+                float hx = ProcMesh.Hash(k, 1, 71, seed), hz = Mathf.Abs(ProcMesh.Hash(k, 2, 71, seed)), hs = Mathf.Abs(ProcMesh.Hash(k, 3, 71, seed));
+                // round the mound top and down its shoulders, behind the play plane (the altar and the swarm stay clear)
+                float x = at.x - 4f + k * 1.0f + hx * 0.4f;
+                float w = 0.45f + 0.55f * hs, h = w * (1.2f + 0.6f * Mathf.Abs(ProcMesh.Hash(k, 4, 71, seed)));
+                var sac = Put("NestSac", ProcMesh.Rock(seed + 300 + k * 11, new Vector3(w, h, w * 0.9f), 1, 0.12f, 0.35f), kit.crustGem,
+                    new Vector3(x, GroundAt(x) + h * 0.3f, 0.5f + hz * 1.1f), false);
+                sac.transform.localRotation = Quaternion.Euler(0f, k * 53f, hx * 14f);
+                sac.transform.SetParent(root, true);
+                bloom.Settle(sac.transform, new Vector3(1.08f, 0.62f, 1.08f));
+                bloom.Calm(sac.GetComponent<Renderer>(), kit.dormant);
+            }
+            // the sick glow over the sacs, and the warm light that replaces it
+            var sick = new Material(kit.shaft);
+            sick.SetColor("_Color", NucleoPaletteHex("9c3c9e").linear); sick.SetFloat("_Mote", 1.4f);
+            Put("NestGlow", Quad(9f, 5f), sick, new Vector3(at.x, top + 1.2f, 1.9f), false).transform.SetParent(root, true);
+            bloom.Light(sick, 0.32f, 0f);
+            var warm = new Material(kit.shaft);
+            warm.SetColor("_Color", NucleoPaletteHex("f2d27a").linear); warm.SetFloat("_Mote", 1.8f);
+            Put("NestWarm", Quad(10f, 6f), warm, new Vector3(at.x, top + 1.6f, 1.9f), false).transform.SetParent(root, true);
+            bloom.Light(warm, 0f, 0.22f);
+            Flowers(root, bloom, at.x - 4.6f, at.x + 4.6f, x => GroundAt(x), 11, 0.3f, 1.5f, 72);
+        }
+
+        // B6: flowers that open on the floor round the heart, at cell centre `at` (the heart's foot), and a soft warm light.
+        void BuildHeartFlowers(Vector3 at, GameState state)
+        {
+            var root = new GameObject("HeartFlowers").transform;
+            root.SetParent(transform, false);
+            var bloom = root.gameObject.AddComponent<HeartBloom>();
+            bloom.State = state; bloom.FlowerStart = 1.2f;
+            float floor = at.y - 0.5f;
+            var warm = new Material(kit.shaft);
+            warm.SetColor("_Color", NucleoPaletteHex("f5b45c").linear); warm.SetFloat("_Mote", 2f);
+            Put("HeartWarm", Quad(16f, 9f), warm, new Vector3(at.x, floor + 3.5f, 2.2f), false).transform.SetParent(root, true);
+            bloom.Light(warm, 0f, 0.3f);
+            Flowers(root, bloom, at.x - 7.5f, at.x + 7.5f, x => GroundAt(x), 18, -1.3f, 1.5f, 73);
+        }
+
+        // Flowers between x0 and x1 standing on ground(x), z from z0 to z1, each a different model, size and turn;
+        // the nearest to the middle open first.
+        void Flowers(Transform root, HeartBloom bloom, float x0, float x1, System.Func<float, float> ground, int count, float z0, float z1, int salt)
+        {
+            var slot = Slot("play.accents");
+            if (slot.models == null || slot.models.Length == 0) return;
+            float mid = (x0 + x1) * 0.5f;
+            for (int k = 0; k < count; k++)
+            {
+                float x = Mathf.Lerp(x0, x1, (k + 0.5f + ProcMesh.Hash(k, 1, salt, seed) * 0.4f) / count);
+                float z = Mathf.Lerp(z0, z1, Mathf.Abs(ProcMesh.Hash(k, 2, salt, seed)));
+                float h = 0.4f + 0.45f * Mathf.Abs(ProcMesh.Hash(k, 3, salt, seed));
+                var f = PutModelMapped(slot.models[(k * 7 + salt) % slot.models.Length], new Vector3(x, ground(x) - 0.05f, z), h, k * 67f + salt, MapFor(slot));
+                if (f == null) continue;
+                f.transform.SetParent(root, true);
+                bloom.Grow(f.transform, Mathf.Abs(x - mid) / Mathf.Max(1f, x1 - mid) * 1.6f + Mathf.Abs(ProcMesh.Hash(k, 4, salt, seed)) * 0.3f);
             }
         }
 

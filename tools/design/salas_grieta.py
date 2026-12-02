@@ -123,7 +123,8 @@ r.carve(1, 2, 42, 14).fill(1, 2, 7, 4)
 r.carve(17, 15, 20, 17).door_side("B", 17, 20, "1").fill(18, 2, 19, 17, "v")
 r.fill(12, 13, 14, 14).fill(15, 14, 16, 14).fill(7, 11, 11, 11).fill(1, 9, 6, 9)   # a stair by the vine hole (1 m, then 2 m), the ledges
 r.door_side("L", 6, 8, "2")
-r.put(14, 12, "e").put(9, 10, "e")              # two larvae on the low ledges...
+r.put(5, 14, "e").put(9, 10, "e")               # two larvae low on the left: one in the hollow under the ledges (off the
+                                                # stair, where the golem climbs in from G6), one on the low ledge...
 r.put(23, 8, "o")                               # ...and a moth in the middle, away from the vine bases
 r.door_side("R", 12, 14, "3")
 r.fill(30, 2, 42, 7)                            # the rock over the right side: ledge, glyph door and the shaft above
@@ -185,7 +186,7 @@ r.door_side("L", 6, 8, "1")
 r.carve(13, 9, 16, 11).door_side("B", 13, 16, "9").fill(14, 2, 15, 11, "v")   # vines hang from the ceiling down into the shaft (LIANAS): climbable all the way, no vine top to stand on mid-room
 r.fill(29, 5, 30, 8, "F")                       # the reinforced wall, floor to the ledge above
 r.carve(31, 5, 35, 8).put(33, 8, "K")           # the niche
-r.save({"1": "G11.2", "9": "B1.9"}, gives=["VETA:eco_del_puno"], mapxy=(5, 1), decor=[dict(kind="vista", x=15, row=11)],
+r.save({"1": "G11.2", "9": "B1.9"}, gives=["VETA:eco_del_puno"], mapxy=(5, 1), decor=[dict(kind="vista", x=18, row=8)],
        note="Mirador tras el jefe: abajo se ve el bosque gris. Una pared reforzada guarda un nicho (Embestida). Las lianas del pozo suben de vuelta.")
 
 

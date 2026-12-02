@@ -94,7 +94,7 @@ namespace Nucleo.World
                 BuildChimneySmoke();
             }
             BuildEntities(state);
-            BuildDecor();
+            BuildDecor(state);
         }
 
         // ------------------------------------------------------------------ rock

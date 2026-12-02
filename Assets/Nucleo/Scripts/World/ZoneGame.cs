@@ -1649,6 +1649,8 @@ namespace Nucleo.World
                 // G1 camp: talk to the friend (greeting), and again with the inscription (LEER).
                 // G1 camp: walk away from the friend so he sits by his fire, then come back so he stands up.
                 "campamento" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 15f), S(PilotGiantInput.Kind.Wait, 4f), S(PilotGiantInput.Kind.WalkLeftTo, 4.5f), S(PilotGiantInput.Kind.Wait, 3f) },
+                // G12's lookout (evidence): out along the lookout floor to the reinforced wall, then a look back over the drop.
+                "mirador" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 26f), S(PilotGiantInput.Kind.Wait, 30f) },
                 "amigo" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 7.2f), S(PilotGiantInput.Kind.Talk, 6f), S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.Talk, 6f), S(PilotGiantInput.Kind.Wait, 2f) },
                 // G3 ledges and crust -> G4: crust, cracked wall, thorn pit, save stone, out to G6.
                 "galeria" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 12.6f), S(PilotGiantInput.Kind.JumpAt, 17.2f), S(PilotGiantInput.Kind.JumpAt, 20.2f),
