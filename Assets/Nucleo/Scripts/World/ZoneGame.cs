@@ -1161,8 +1161,6 @@ namespace Nucleo.World
         // ------------------------------------------------------------------ prologue hooks (Prologue.cs)
         /// <summary>The giant (the prologue's scenes chain it, lock it, read where it is).</summary>
         public GiantController Giant => giant;
-        /// <summary>True while the title screen is up (scenes wait).</summary>
-        public bool TitleOpen => title.Open;
         /// <summary>True while the game is paused or a screen is over it.</summary>
         public bool Busy => paused || showMap || vetaScreen.Open || abilityPanel.Open || title.Open;
         /// <summary>The room being played.</summary>
@@ -1356,7 +1354,7 @@ namespace Nucleo.World
             fade = 0f;
         }
 
-        /// <summary>True while the title is shown (the friend stays by his fire).</summary>
+        /// <summary>True while the title is shown (the friend stays by his fire; the prologue scenes wait).</summary>
         public bool TitleOpen => title.Open;
 
         // The set behind the title (TitleScreen.SetRoom): the friend's camp on the lip of La Grieta at blue hour, the
