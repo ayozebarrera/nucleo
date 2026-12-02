@@ -77,8 +77,10 @@ r.fill(21, 8, 21, 11, "k")
 r.put(27, 11, "S")
 r.carve(31, 12, 34, 12, "X")                    # thorn pit, 1 m deep
 r.fill(38, 10, 42, 11)
-r.save({"1": "G3.2", "2": "G6.1"}, light=True, mapxy=(3, 5),
-       note="Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad.")
+r.fill(40, 9, 41, 9, "m")                         # secret: a dead mushroom on the block (SETAS, from the forest)
+r.fill(44, 7, 48, 7).put(46, 6, "K")               # ...launches to a high ledge with a core fragment
+r.save({"1": "G3.2", "2": "G6.1"}, gives=["FRAGMENTO"], light=True, mapxy=(3, 5),
+       note="Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento.")
 
 # ---------------------------------------------------------------- G5: optional ledge
 r = Room("G5", "Repisa alta", 28, 10)
@@ -149,6 +151,7 @@ r.save({"1": "G11.2", "9": "B1.9"}, mapxy=(5, 1), note="Caída al Bosque Hundido
 
 def main():
     plan = [("G1", set()), ("G1", {"PURIFICAR"}), ("G2", {"PURIFICAR"}), ("G3", {"PURIFICAR"}), ("G4", {"PURIFICAR"}),
+            ("G4", {"PURIFICAR", "LIANAS"}), ("G4", {"PURIFICAR", "LIANAS", "SETAS"}),
             ("G6", {"PURIFICAR"}), ("G6", {"PURIFICAR", "LIANAS"}), ("G7", {"PURIFICAR", "LIANAS"}),
             ("G3", {"PURIFICAR", "LIANAS"}), ("G5", {"PURIFICAR", "LIANAS"}), ("G8", {"PURIFICAR", "LIANAS"}),
             ("G8", {"PURIFICAR", "LIANAS", "LOSA"}), ("G2", {"PURIFICAR", "LIANAS", "LOSA"}),
