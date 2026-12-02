@@ -516,6 +516,9 @@ namespace Nucleo.World
             dying.transform.SetParent(transform.parent, true);
             BuildRoot(true);
             healT = 0f;
+            // The veins it fed (ceiling and floor around it) clear too, not only what the golem's wave reached.
+            game.Cleanse(new Vector3(b.center.x, b.max.y, 0f), b.size.y + 6f);
+            game.Cleanse(new Vector3(b.center.x, b.min.y, 0f), b.size.y + 6f);
             game.Shake(0.12f);
             game.GiveRoomKeys(room.Def);
         }

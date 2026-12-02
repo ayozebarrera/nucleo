@@ -274,6 +274,10 @@ namespace Nucleo.World
             foreach (var col in Grid.Groups('v'))
             {
                 var r = RoomGrid.Bounds(col);
+                // Vines that leave through a door keep going past the room edge, so the camera never sees them end in the air.
+                int cx = (int)r.xMin;
+                if (char.IsDigit(Grid.At(cx, (int)r.yMax))) r.yMax = Grid.H + 4f;   // the door row above is a digit, not 'v'
+                if (char.IsDigit(Grid.At(cx, (int)r.yMin - 1))) r.yMin = -4f;
                 for (float x = r.xMin + 0.25f; x < r.xMax; x += 0.5f)
                 {
                     var go = new GameObject("Vine");

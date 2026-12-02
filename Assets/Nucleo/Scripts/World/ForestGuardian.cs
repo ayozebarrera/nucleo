@@ -209,6 +209,7 @@ namespace Nucleo.World
             var col = new GameObject("Solid");
             col.transform.SetParent(transform, false);
             solid = col.AddComponent<BoxCollider>();
+            solid.isTrigger = true; // punches land, the player passes through
             Apply(pose);
             UpdateCollider();
         }
@@ -595,6 +596,9 @@ namespace Nucleo.World
         int PerchSide(Rect r) => (leftX + rightX) * 0.5f >= r.center.x ? 1 : -1;
 
         // ------------------------------------------------------------------ attacks
+        // Hazards live at the scene root: when the room unloads (death, door) they must go with the boss.
+        void OnDestroy() => ClearAttacks();
+
         void ClearAttacks()
         {
             foreach (var g in live) if (g != null) Destroy(g);

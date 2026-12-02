@@ -781,7 +781,6 @@ namespace Nucleo.World
 
         IEnumerator Die()
         {
-            Say("…", 1.5f);
             Sfx("death", giant.transform.position);
             Debug.Log("[Zone] died; back to " + state.saveRoom);
             for (float t = 0; t < 0.6f; t += Time.deltaTime) { fade = t / 0.6f; yield return null; }
@@ -863,7 +862,11 @@ namespace Nucleo.World
         /// </summary>
         public void Prompt(Vector3 world, string verb) { promptAt = world; promptT = 0.15f; promptVerb = verb; }
 
-        /// <summary>Shows a message for a few seconds, small, low in the middle. <paramref name="big"/> is for the end card only.</summary>
+        /// <summary>Sends a purification wave through the room's corruption from <paramref name="point"/> (a healed root,
+        /// a broken node), reaching <paramref name="radius"/> metres.</summary>
+        public void Cleanse(Vector3 point, float radius) => field.Strike(point, Time.time, radius);
+
+        /// <summary>Shows a message for a few seconds, small, at the bottom centre. <paramref name="big"/> is for the end card only.</summary>
         public void Say(string text, float seconds = 2.5f, bool big = false) { if (message != text || messageT <= 0.3f) { message = text; messageT = seconds; messageBig = big; } }
         bool messageBig;
 
@@ -1035,7 +1038,7 @@ namespace Nucleo.World
             if (toastT > 0f && !string.IsNullOrEmpty(toast)) DrawToast(H);
         }
 
-        // Ordinary messages (keys, boss down): small text on a plaque low in the middle. Only the end card is big.
+        // Ordinary messages (keys, boss down): small text on a plaque at the bottom centre. Only the end card is big.
         void DrawMessage(float W, float H)
         {
             float a = Mathf.Clamp01(messageT * 2f);
@@ -1049,7 +1052,8 @@ namespace Nucleo.World
             var lines = PixelUi.Wrap(message, maxW);
             int tw = 0; foreach (var l in lines) tw = Mathf.Max(tw, PixelUi.Measure(l));
             float bw = tw + 20, bh = lines.Count * (PixelUi.LineHeight + 2) + 10;
-            float bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H * 0.70f);
+            // Bottom centre, like the "Pulsa E" plaque; it sits just above that plaque when both show.
+            float bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H - bh - 12f - (promptT > 0f ? 22f : 0f) - (guardian != null && !guardian.Defeated ? 26f : 0f));
             PixelUi.DrawFrame(new Rect(bx, by, bw, bh), PixelUi.Frame.Plaque, 31, a);
             PixelUi.TextWrapped(new Rect(bx + 10, by + 6, tw + 1, bh), message, c, 1, center: true, lineGap: 2);
         }

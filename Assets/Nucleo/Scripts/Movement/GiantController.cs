@@ -185,11 +185,14 @@ namespace Nucleo.Movement
             return true;
         }
 
+        // Bodies the giant can hit but walk through (bosses) are triggers: movement ignores them, punches find them.
+        const QueryTriggerInteraction Ig = QueryTriggerInteraction.Ignore;
+
         bool IsGrounded() =>
-            Motor.Velocity.y <= 0.01f && Physics.BoxCast(Center, Half, Vector3.down, out _, Quaternion.identity, 2f * Skin + 0.03f, solid);
+            Motor.Velocity.y <= 0.01f && Physics.BoxCast(Center, Half, Vector3.down, out _, Quaternion.identity, 2f * Skin + 0.03f, solid, Ig);
 
         bool OverGround(float dx) =>
-            Physics.Raycast(transform.position + new Vector3(dx, 0.3f, 0f), Vector3.down, 0.5f, solid);
+            Physics.Raycast(transform.position + new Vector3(dx, 0.3f, 0f), Vector3.down, 0.5f, solid, Ig);
 
         void MoveBody(Vector2 d)
         {
@@ -199,10 +202,10 @@ namespace Nucleo.Movement
             {
                 var dir = new Vector3(Mathf.Sign(d.x), 0, 0);
                 if (Motor.Action == GiantAction.Ram &&
-                    Physics.BoxCast(Center, Half, dir, out RaycastHit rh, Quaternion.identity, Mathf.Abs(d.x) + Skin + 0.1f, solid) &&
+                    Physics.BoxCast(Center, Half, dir, out RaycastHit rh, Quaternion.identity, Mathf.Abs(d.x) + Skin + 0.1f, solid, Ig) &&
                     rh.collider.GetComponentInParent<IRammable>() is IRammable r && r.OnRammed(Motor.Facing))
                 { RamBroke?.Invoke(); Physics.SyncTransforms(); }
-                if (Physics.BoxCast(Center, Half, dir, out RaycastHit hit, Quaternion.identity, Mathf.Abs(d.x) + Skin, solid))
+                if (Physics.BoxCast(Center, Half, dir, out RaycastHit hit, Quaternion.identity, Mathf.Abs(d.x) + Skin, solid, Ig))
                 { d.x = Mathf.Sign(d.x) * Mathf.Max(0f, hit.distance - Skin); blockedX = true; }
                 pos.x += d.x;
                 transform.position = pos;
@@ -210,7 +213,7 @@ namespace Nucleo.Movement
             if (Mathf.Abs(d.y) > 1e-6f)
             {
                 var dir = new Vector3(0, Mathf.Sign(d.y), 0);
-                if (Physics.BoxCast(Center, Half, dir, out RaycastHit hit, Quaternion.identity, Mathf.Abs(d.y) + Skin, solid))
+                if (Physics.BoxCast(Center, Half, dir, out RaycastHit hit, Quaternion.identity, Mathf.Abs(d.y) + Skin, solid, Ig))
                 { d.y = Mathf.Sign(d.y) * Mathf.Max(0f, hit.distance - Skin); blockedY = true; }
                 pos.y += d.y;
                 transform.position = pos;
@@ -221,7 +224,7 @@ namespace Nucleo.Movement
         void DoPunch()
         {
             Vector3 p = giant.PunchPoint;
-            var hits = Physics.OverlapBox(p, new Vector3(0.7f, 0.9f, 1.5f), Quaternion.identity, solid);
+            var hits = Physics.OverlapBox(p, new Vector3(0.7f, 0.9f, 1.5f), Quaternion.identity, solid, QueryTriggerInteraction.Collide);
             bool any = false;
             foreach (var h in hits)
                 if (h.GetComponentInParent<IPunchable>() is IPunchable target && target.OnPunched(p, Motor.Facing)) any = true;

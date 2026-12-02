@@ -93,10 +93,11 @@ namespace Nucleo.World
             float scale = 4.6f / 2.7f;
             body.transform.localScale = new Vector3(-scale, scale, scale);
             body.Build(golem, stone, stoneDarkMat, stone); // no warm core: the corruption has taken it
-            // Solid body: punches land on it and the player can't walk through (kept unflipped: no negative scale).
+            // Body: punches land on it, but it is a trigger so the player can pass through it to dodge (kept unflipped).
             var col = new GameObject("Solid");
             col.transform.SetParent(transform, false);
             solid = col.AddComponent<BoxCollider>();
+            solid.isTrigger = true;
             solid.size = new Vector3(BodyWidth, BodyHeight, 3f);
             // Nodes: knee (low), back (mid), shoulder (high) — exposed in that order.
             Vector3[] at = { new(-0.6f, 1.2f, -1.0f), new(-0.9f, 2.8f, -0.9f), new(-0.7f, 4.1f, -0.9f) };
@@ -201,6 +202,9 @@ namespace Nucleo.World
                     var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = clean; r.sharedMaterials = ms;
                 }
         }
+
+        // Hazards live at the scene root: when the room unloads (death, door) they must go with the boss.
+        void OnDestroy() => ClearAttacks();
 
         void ClearAttacks() { foreach (var g in live) if (g != null) Destroy(g); live.Clear(); pendingRocks.Clear(); }
 
