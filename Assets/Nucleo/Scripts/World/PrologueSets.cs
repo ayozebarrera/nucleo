@@ -286,11 +286,12 @@ namespace Nucleo.World
                 if (top < Grid.H)
                     for (int k = 0; k < 40; k++)
                         Leaf(moss, edge + dir * 6f * R01(k, side, 311), top + 0.05f + 0.15f * R01(k, side, 312), 0.12f + 0.1f * R01(k, side, 313), -2.12f);
-                for (int st = 0; st < 7; st++)
+                // a few short strands only: the lit stone face and its crenellations must read (it was a slab of ivy)
+                for (int st = 0; st < 4; st++)
                 {
                     float x = edge + dir * (0.9f * R01(st, side, 314)), y = top - 0.05f;
                     float zs = -2.1f + 2.6f * R01(st, side, 321);
-                    float len = (top - from) * (0.35f + 0.55f * R01(st, side, 315));
+                    float len = (top - from) * (0.12f + 0.3f * R01(st, side, 315));
                     for (float d = 0f; d < len; d += 0.11f)
                     {
                         float k = 1f - 0.6f * d / len;
