@@ -62,7 +62,7 @@
    "grid": [
     "######################2vv2####",
     "######################.vv.####",
-    "##............FF.......vv...##",
+    "##.vv.........FF.......vv...##",
     "##.vv.........FF.......vv...##",
     "##.vv.........FF.......vv...##",
     "##.vv.........FF.......vv...##",
@@ -169,7 +169,7 @@
    "boss": false,
    "mapX": 6,
    "mapY": 8,
-   "note": "Cruce. Setas muertas por todas partes (una promesa: SETAS llega con los Lagos). Una liana sube a la repisa; de ella, las lianas que cuelgan del hueco de las copas llevan a B7. A la derecha, raíces agrietadas (golpe)."
+   "note": "Cruce. Setas muertas por todas partes (una promesa: SETAS las despierta la jefa del bosque). Una liana sube a la repisa; de ella, las lianas que cuelgan del hueco de las copas llevan a B7. A la derecha, raíces agrietadas (golpe)."
   },
   {
    "id": "B3",
@@ -252,8 +252,8 @@
     "###............vv.........vv.cc..2",
     "###............vv.........vv.cc..2",
     "###....S.......vv.........vv.cc..2",
-    "##############DDDD################",
-    "##############DDDD################",
+    "##############cccc################",
+    "##############cccc################",
     "##############3vv3################"
    ],
    "exits": [
@@ -278,7 +278,7 @@
    "boss": false,
    "mapX": 7,
    "mapY": 9,
-   "note": "Dentro del tronco. Descanso. La costra (PURIFICAR) da al nido; las venas gruesas del suelo (CARGA) se ven desde la primera visita y bajan a las raíces profundas."
+   "note": "Dentro del tronco. Descanso. La costra (PURIFICAR) da al nido; las raíces del suelo (PURIFICAR) se ven desde la primera visita y bajan a las raíces profundas."
   },
   {
    "id": "B5",
@@ -290,16 +290,16 @@
     "################################################",
     "################################################",
     "################################################",
-    "#.......DDDDDDDDD..................#############",
-    "#.......DDDDDDDDD..................#############",
-    "#..................................#############",
+    "#.......DDDDDDDDD...cc.............#############",
+    "#.......DDDDDDDDD...cc.............#############",
+    "#...................cc.............#############",
     "#...................cc.............#############",
     "#...................cc.............#############",
     "#...................cc..................kk.....#",
     "#...................cc......####........kk.....#",
     "1...................cc......####........kk.....2",
     "1...................cc...#########......kk.....2",
-    "1...................cc...#########.XXX..kk.....2",
+    "1...................cc...#########......kk.....2",
     "##########XXXX##################################",
     "################################################"
    ],
@@ -363,26 +363,24 @@
      "toDoor": "1"
     }
    ],
-   "gives": [
-    "CARGA"
-   ],
+   "gives": [],
    "light": true,
    "boss": false,
    "mapX": 9,
    "mapY": 9,
-   "note": "Se entra cayendo. Purificar el corazón da la carga profunda (CARGA); las lianas de la izquierda suben de vuelta a la repisa. Las setas siguen mustias. Arriba a la derecha, un nodo alto tapa un hueco (LANZAR)."
+   "note": "Se entra cayendo. Purificar el corazón lo cura (no da poder: las setas despiertan al vencer a la jefa); las lianas de la izquierda suben de vuelta a la repisa. Las setas siguen mustias. Arriba a la derecha, un nodo alto tapa un hueco (LANZAR)."
   },
   {
    "id": "B11",
    "name": "Nodo alto",
    "grid": [
     "##############################",
-    "##..........................##",
-    "##..........................##",
-    "##..........................##",
-    "##......................K...##",
-    "##................############",
-    "##..........................##",
+    "##...vv.....................##",
+    "##...vv.....................##",
+    "##...vv.....................##",
+    "##...vv.................K...##",
+    "##...vv...........############",
+    "##...vv.....................##",
     "##...vv.....................##",
     "##...vv.....................##",
     "##...vv.......mm............##",
@@ -514,11 +512,11 @@
     "#..............vv.........########################",
     "#..............vv.........########################",
     "#..............vv.........########################",
-    "#.....######...vv.............DD.................#",
-    "#..............vv.............DD.................#",
-    "#.............................DD.................2",
-    "#...................###.......DD.................2",
-    "#...................###.......DD.................2",
+    "#.....######...vv.............cc.................#",
+    "#..............vv.............cc.................#",
+    "#.............................cc.................2",
+    "#...................###.......cc.................2",
+    "#...................###.......cc.................2",
     "###wwwwww#########################################",
     "####3333##########################################"
    ],
@@ -588,13 +586,13 @@
     }
    ],
    "gives": [
-    "FUERZA"
+    "SETAS"
    ],
    "light": false,
    "boss": true,
    "mapX": 8,
    "mapY": 10,
-   "note": "Jefa. Arena ancha y plana: dos tocones y dos repisas (con setas, más adelante). Al vencerla baja el altar de la embestida (FUERZA) y se abre el camino a los Lagos."
+   "note": "Jefa. Arena ancha y plana: dos tocones y dos repisas (con setas, más adelante). Al vencerla baja el altar de las setas (SETAS) y se abre el camino a los Lagos."
   }
  ]
 }
