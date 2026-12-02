@@ -93,7 +93,7 @@ r.save({"1": "G3.3"}, gives=["FRAGMENTO", "VETA:latido_breve"], mapxy=(2, 2), no
 r = Room("G6", "Raíz madre", 36, 15)
 r.carve(1, 2, 34, 11).fill(1, 2, 9, 5).fill(30, 2, 34, 4)
 r.door_side("L", 9, 11, "1")
-r.put(15, 11, "N")
+r.fill(14, 2, 16, 11, "N")                       # the Mother Root: from the ceiling into the floor, solid crust until purified
 r.fill(26, 1, 26, 11, "v").fill(27, 1, 27, 11, "v")
 r.carve(25, 0, 28, 1).fill(26, 0, 27, 1, "v").door_side("T", 25, 28, "2")
 r.save({"1": "G4.2", "2": "G7.1"}, gives=["LIANAS"], light=True, mapxy=(4, 5),
