@@ -184,7 +184,8 @@ namespace Nucleo.World
             ParseShots();
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 1;
-            if (Arg("-nucleoShots")) Time.captureDeltaTime = 1f / 60f;
+            // Fixed 1/60 s steps for captures and the route run: the same frames every run, whatever the machine's load.
+            if (Arg("-nucleoShots") || Arg("-nucleoTour") || ArgValue("-nucleoPilot", "") == "recorrido") Time.captureDeltaTime = 1f / 60f;
 
             zone = JsonUtility.FromJson<ZoneDef>(zoneFile.text);
             zones.Add(zone);
@@ -200,7 +201,7 @@ namespace Nucleo.World
             forestGuardianTuning = ForestGuardianConfig.FromJson(forestGuardianConfig != null ? forestGuardianConfig.text : null);
             TitleScreen.MigrateLegacy();
             savePath = TitleScreen.SlotPath(0);
-            bool unattended = Arg("-nucleoNewGame") || Arg("-nucleoRoom") || Arg("-nucleoShots") || Arg("-nucleoPilot");
+            bool unattended = Arg("-nucleoNewGame") || Arg("-nucleoRoom") || Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour");
             title.Open = !unattended || Arg("-nucleoTitle");
             state = !title.Open && !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
             foreach (var k in ArgValue("-nucleoKeys", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Give(k.Trim());
@@ -250,7 +251,10 @@ namespace Nucleo.World
             giant = body.AddComponent<GiantController>();
             IGiantInputSource src = device;
             string pilotName = ArgValue("-nucleoPilot", "");
-            if (pilotName != "" && !pilotName.StartsWith("-")) src = new PilotGiantInput(PilotScript(pilotName), () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel),
+            if (pilotName == "recorrido")
+                src = route = new RoutePilot(RouteSegments(), () => room != null ? room.Def.id : null, () => giant.transform.position,
+                    config.maxSpeed * config.maxSpeed / (2f * config.decel), () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
+            else if (pilotName != "" && !pilotName.StartsWith("-")) src = new PilotGiantInput(PilotScript(pilotName), () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel),
                 () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
             else if (Arg("-nucleoPilot"))
             {
@@ -300,10 +304,12 @@ namespace Nucleo.World
             rig.Rotation = Quaternion.Euler(4f, 0f, 0f);
             rig.Composite.SetFloat("_Vignette", 0.35f);
 
-            string startRoom = ArgValue("-nucleoRoom", "");
+            ParseTour();
+            string startRoom = ArgValue("-nucleoRoom", tour.Count > 0 ? tour[0].room : "");
             if (startRoom != "") LoadRoom(startRoom, null, null);
             else LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             if (title.Open) { title.Refresh(zones, vetaCatalog.vetas.Length); giant.InputLocked = true; }
+            if (tour.Count > 0) StartCoroutine(Tour());
         }
 
         void OnDestroy() { device?.Dispose(); if (Current == this) Current = null; }
@@ -811,7 +817,7 @@ namespace Nucleo.World
         public void HurtPlayer(float fromX, int amount)
         {
             // -nucleoInvulnerable (unattended checks only): the hit is logged, not taken
-            if (Arg("-nucleoInvulnerable")) { if (Time.time - lastHurt > 1f) { lastHurt = Time.time; Debug.Log($"[Zone] hit (invulnerable) from x={fromX:F1}"); } return; }
+            if (Arg("-nucleoInvulnerable")) { if (Time.time - lastHurt > 1f) { lastHurt = Time.time; Debug.Log($"[Zone] hit (invulnerable) room={room.Def.id} from x={fromX:F1} at x={giant.transform.position.x:F1} y={giant.transform.position.y:F1}"); } return; }
             giant.TakeHit(fromX, amount); lastHurt = Time.time;
         }
 
@@ -909,6 +915,7 @@ namespace Nucleo.World
         {
             Sfx("death", giant.transform.position);
             Debug.Log("[Zone] died; back to " + state.saveRoom);
+            if (route != null) RouteFail($"muerte en {room.Def.id}");
             for (float t = 0; t < 0.6f; t += Time.deltaTime) { fade = t / 0.6f; yield return null; }
             state.health = loadout.MaxHealth;
             LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
@@ -918,7 +925,7 @@ namespace Nucleo.World
 
         void Save()
         {
-            if (Arg("-nucleoShots") || Arg("-nucleoPilot")) return; // unattended runs never touch the player's save
+            if (Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour")) return; // unattended runs never touch the player's save
             try { File.WriteAllText(savePath, state.ToJson()); }
             catch (Exception e) { Debug.LogWarning("[Zone] save failed: " + e.Message); }
         }
@@ -1046,6 +1053,8 @@ namespace Nucleo.World
             Time.timeScale = paused ? 0f : 1f;
             if (room == null) return;
             if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : "")}" : ""));
+
+            if (route != null) RouteWatch();
 
             // On a vine the body centres itself on the vine column (like a ladder), so shafts never catch a shoulder.
             if (giant.Motor.Action == GiantAction.Climbing && room.VineCenterX(giant.BodyBounds) is float vx)
@@ -1334,8 +1343,8 @@ namespace Nucleo.World
                 // B1: bounce on the mushroom, open the ancient door with LEER, leave left to B12.
                 "bosque" => new() { S(PilotGiantInput.Kind.Wait, 2.0f), S(PilotGiantInput.Kind.WalkLeftTo, 11.5f), S(PilotGiantInput.Kind.Wait, 2.0f),
                                     S(PilotGiantInput.Kind.WalkLeftTo, 6.4f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 2.0f), S(PilotGiantInput.Kind.WalkLeftTo, 0.5f), S(PilotGiantInput.Kind.Wait, 2f) },
-                // B10: walk into the forest guardian's arena and stand there (to watch her moves).
-                "jefa" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 16f), S(PilotGiantInput.Kind.Wait, 20f) },
+                // B10: walk into the forest guardian's arena (within BossWakeDistance of her spawn, x=30.5) and stand there (to watch her moves).
+                "jefa" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 19f), S(PilotGiantInput.Kind.Wait, 20f) },
                 // E prompt, dialogue, its close (no restart) and the save toast, in G1 (friend x=6, altar x=9)
                 "controles" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 6.4f), S(PilotGiantInput.Kind.Wait, 1.5f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 1.6f),
                                        S(PilotGiantInput.Kind.Talk, 3.7f), S(PilotGiantInput.Kind.Wait, 2f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 4f) },
@@ -1377,6 +1386,106 @@ namespace Nucleo.World
             l.Add(S(PilotGiantInput.Kind.ClimbTo, 30f)); l.Add(S(PilotGiantInput.Kind.ClimbTo, 3.4f)); l.Add(S(PilotGiantInput.Kind.GoTo, 12f)); l.Add(S(PilotGiantInput.Kind.JumpAt, 13.9f)); l.Add(S(PilotGiantInput.Kind.GoTo, 44.4f));
             l.Add(S(PilotGiantInput.Kind.Punch)); l.Add(S(PilotGiantInput.Kind.Wait, 0.6f)); l.Add(S(PilotGiantInput.Kind.ExitRight)); l.Add(S(PilotGiantInput.Kind.Wait, 2f));
             return l;
+        }
+
+        // ------------------------------------------------------------------ route run (tools/qa/recorrido.sh)
+        // -nucleoPilot recorrido: the main route G1 -> B1 played by a RoutePilot, one segment per room (room-local x/y).
+        // The watchdog fails the run (log "RECORRIDO FALLO: <motivo>", then quit) when the giant does not move for
+        // RouteStillSeconds, stays in one room longer than RouteRoomSeconds, dies, or runs out of steps outside the goal.
+        RoutePilot route;
+        const string RouteGoal = "B1";
+        const float RouteStillSeconds = 20f, RouteRoomSeconds = 150f, RouteDoneSeconds = 8f;
+        string routeRoom; float routeRoomT, routeStillT, routeDoneT = -1f; Vector3 routeAnchor; bool routeOver;
+
+        static Dictionary<string, List<PilotGiantInput.Step>> RouteSegments()
+        {
+            PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
+            var W = PilotGiantInput.Kind.Wait; var Wk = PilotGiantInput.Kind.WalkTo; var J = PilotGiantInput.Kind.JumpAt;
+            var C = PilotGiantInput.Kind.Charge; var X = PilotGiantInput.Kind.ExitRight; var Up = PilotGiantInput.Kind.ClimbTo;
+            return new()
+            {
+                // G1: take the altar (PURIFICAR), purify the crust, out right.
+                ["G1"] = new() { S(W, 0.6f), S(Wk, 15f), S(W, 1.5f), S(J, 22.5f), S(Wk, 34.5f), S(C, 0.7f), S(W, 1.6f), S(Wk, 46f) },
+                // G2: over the pool, out right to G3.
+                ["G2"] = new() { S(J, 24f), S(Wk, 46f) },
+                // G3: up the ledges, purify the crust, out right to G4 (the "galeria" pilot, first half).
+                ["G3"] = new() { S(W, 0.6f), S(J, 12.6f), S(J, 17.2f), S(J, 20.2f), S(Wk, 22.6f), S(C, 0.7f), S(W, 1.4f), S(X) },
+                // G4: crust, cracked wall, thorn pit, save stone, out right to G6.
+                ["G4"] = new() { S(Wk, 8.4f), S(C, 0.7f), S(W, 1.4f), S(Wk, 19.4f), S(PilotGiantInput.Kind.Punch), S(J, 29.4f), S(J, 36.0f), S(X) },
+                // G6: purify the root mother (LIANAS), climb the vine up to G7.
+                ["G6"] = new() { S(W, 0.6f), S(Wk, 13f), S(C, 0.7f), S(W, 1.5f), S(Wk, 25.6f), S(Up, 30f) },
+                // G7: off the vine onto the floor, jump the B12 pit, climb the right vine up to G11.
+                ["G7"] = new() { S(W, 1f), S(Wk, 22f), S(J, 23.6f), S(PilotGiantInput.Kind.GoTo, 32.4f), S(Up, 30f) },
+                // G11: the guardian fight and the way out to G12 (the "jefe" pilot).
+                ["G11"] = JefeScript(),
+                // G12: walk into the drop down to B1.
+                ["G12"] = new() { S(W, 0.6f), S(Wk, 14.5f), S(W, 3f) },
+            };
+        }
+
+        void RouteFail(string why)
+        {
+            if (routeOver) return;
+            routeOver = true;
+            Debug.Log($"RECORRIDO FALLO: {why} (t={Time.time - t0:F1} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} paso={route.Current})");
+            Application.Quit(1);
+        }
+
+        void RouteWatch()
+        {
+            if (routeOver || t0 < 0f) return;
+            string id = room.Def.id;
+            float now = Time.time;
+            if (id != routeRoom)
+            {
+                Debug.Log($"[Recorrido] sala {id} t={now - t0:F2}");
+                routeRoom = id; routeRoomT = now; routeStillT = now; routeAnchor = giant.transform.position; routeDoneT = -1f;
+                if (id == RouteGoal) { routeOver = true; Debug.Log($"RECORRIDO OK: llegada a {id} t={now - t0:F1}"); StartCoroutine(QuitSoon(2f)); }
+                return;
+            }
+            if ((giant.transform.position - routeAnchor).sqrMagnitude > 1f) { routeAnchor = giant.transform.position; routeStillT = now; }
+            if (talking != null || vetaScreen.Open) routeStillT = now; // reading is progress
+            if (now - routeStillT > RouteStillSeconds) RouteFail($"atascado en {id}: sin moverse {RouteStillSeconds:F0} s");
+            else if (now - routeRoomT > RouteRoomSeconds) RouteFail($"atascado en {id}: {RouteRoomSeconds:F0} s en la sala");
+            else if (route.Done)
+            {
+                if (routeDoneT < 0f) routeDoneT = now;
+                else if (now - routeDoneT > RouteDoneSeconds) RouteFail($"sin salida: el recorrido acaba en {id}");
+            }
+        }
+
+        IEnumerator QuitSoon(float seconds) { yield return new WaitForSeconds(seconds); Application.Quit(0); }
+
+        // ------------------------------------------------------------------ tour (tools/qa/galeria.sh)
+        // -nucleoTour "G1,G2=nombre,...": several rooms in one launch. Each room is loaded (default entrance), the camera
+        // settles for -nucleoTourSettle seconds (default 3, past the room title), one shot <out>/<nombre or id>.png is
+        // taken, then the next room; the player quits after the last.
+        readonly List<(string room, string name)> tour = new();
+
+        void ParseTour()
+        {
+            foreach (var e in ArgValue("-nucleoTour", "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var p = e.Split('=');
+                tour.Add((p[0].Trim(), p.Length > 1 ? p[1].Trim() : p[0].Trim()));
+            }
+        }
+
+        IEnumerator Tour()
+        {
+            float settle = float.Parse(ArgValue("-nucleoTourSettle", "3"), CultureInfo.InvariantCulture);
+            while (t0 < 0f) yield return null;
+            for (int i = 0; i < tour.Count; i++)
+            {
+                if (i > 0)
+                {
+                    if (FindRoom(tour[i].room, false) == null) { Debug.LogWarning($"[Zone] tour: no room {tour[i].room}"); continue; }
+                    LoadRoom(tour[i].room, null, null);
+                }
+                for (float t = 0f; t < settle; t += Time.deltaTime) yield return null;
+                yield return Capture(Path.Combine(outDir, tour[i].name + ".png"), false);
+            }
+            Application.Quit();
         }
 
         // ------------------------------------------------------------------ capture

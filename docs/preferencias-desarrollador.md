@@ -23,6 +23,7 @@ Traídas de The Pilgrim's Penance (proyecto hermano) el 2026-12-01. Aplican a to
   imágenes en pantalla: las capturas se leen con la herramienta de lectura.
 - Antes de decir que una build está lista: abrirla oculta, sacar una captura y mirarla.
 - Las capturas y comparaciones, siempre al zoom real del juego, no de cerca.
+- Antes de entregar una build: ejecutar `tools/qa/pase.sh` y mirar la comparación antes | después (`comparacion/index.html`) y el resumen del recorrido (production/qa/README.md).
 
 ## Estilo
 - Lo nuevo tiene que encajar con el estilo elegido; mejorar el estilo, no cambiarlo. Una vez elegido un aspecto, borrar

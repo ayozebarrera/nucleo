@@ -1,0 +1,36 @@
+PASE 2026-12-02 14:51 (ee56c09), 237 s en total
+FALLO  7s  lint de salas (código 1)
+OK     7s  tests EditMode
+OK     7s  build de prueba
+OK     50s  galeria despues
+OK     74s  galeria antes
+OK     2s  comparar
+OK     90s  recorrido
+
+--- recorrido
+RECORRIDO OK: llegada a B1 t=131.5
+Tiempo real: 90 s
+
+Sala   entra(s)  dura(s)  golpes
+G1          0.0     11.4  0
+G2         11.4      6.6  0
+G3         18.0      8.6  0
+G4         26.6     10.4  0
+G6         37.0     10.0  0
+G7         47.0      6.9  0
+G11        53.9     50.4  6
+G7        104.3      7.8  0
+G11       112.2     16.2  0
+G12       128.3      3.1  0
+B1        131.5      1.7  0
+
+Golpes recibidos en total: 6
+  G11: 6
+    - x=39.1 y=3.0 (golpe desde x=41.3)
+    - x=36.1 y=3.0 (golpe desde x=37.0)
+    - x=39.6 y=3.0 (golpe desde x=39.7)
+    - x=39.7 y=3.0 (golpe desde x=42.0)
+    - x=39.7 y=3.0 (golpe desde x=39.7)
+    - x=39.8 y=3.0 (golpe desde x=39.7)
+
+Mira la comparación: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/agent-a8b218bbb709b847a/Builds/pase-ejemplo/comparacion/index.html
