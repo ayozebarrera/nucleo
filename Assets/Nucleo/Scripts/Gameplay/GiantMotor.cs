@@ -17,9 +17,9 @@ namespace Nucleo.Gameplay
         /// <summary>Fraction of accel/decel available in the air.</summary>
         public float airControl = 0.65f;
         /// <summary>Apex height of a full jump (m).</summary>
-        public float jumpHeight = 1.7f;
+        public float jumpHeight = 2.3f;
         /// <summary>Time to reach the apex of a full jump (s).</summary>
-        public float timeToApex = 0.42f;
+        public float timeToApex = 0.46f;
         /// <summary>Gravity multiplier when falling or after the jump is cut.</summary>
         public float fallGravityMult = 1.7f;
         /// <summary>Terminal fall speed (m/s).</summary>

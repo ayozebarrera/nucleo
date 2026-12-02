@@ -25,8 +25,8 @@ responde siempre en el mismo fotograma: el peso es de presentación, no de retra
 | `maxSpeed` | 5.2 m/s | Era 3,4 m/s: "imagínate caminar a ese ritmo durante 6 horas" (feedback 2026-12-02). El peso lo da la inercia y la caída, no la lentitud |
 | `accel` / `decel` | 18 / 26 m/s² | ~0,29 s hasta velocidad máxima, ~0,2 s para frenar: se nota el peso sin perder control |
 | `airControl` | 0.65 | Fracción de la aceleración en el aire |
-| `jumpHeight` | 1.7 m | Sube algo más de lo que mide una persona; no más de 2/3 de su altura |
-| `timeToApex` | 0.42 s | Gravedad = 2·altura/tiempo² ≈ 19,3 m/s² |
+| `jumpHeight` | 2.3 m | Era 1,7 m. Cambiado al diseñar las salas (2026-12-02, decisión revisable): con 1,7 m solo se suben repisas de 1 m y las salas verticales necesitarían escaleras de escalones; con 2,3 m (algo menos que su altura) se suben repisas de 2 m |
+| `timeToApex` | 0.46 s | Gravedad = 2·altura/tiempo² ≈ 21,7 m/s² |
 | `fallGravityMult` | 1.7 | Cae más rápido de lo que sube: peso |
 | `maxFallSpeed` | 20 m/s | |
 | `jumpCutMult` | 0.45 | Al soltar el salto subiendo, la velocidad vertical se multiplica por esto |
