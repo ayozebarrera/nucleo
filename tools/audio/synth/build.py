@@ -125,6 +125,13 @@ for v in range(3):
     add("Sfx", f"door_close_{v+1}", lambda v=v: N.door_close(v), T_STEP)
 add("Sfx", "door_slam", N.door_slam, T_TELL)
 add("Sfx", "bell_toll", N.bell_toll, -22.0)
+# Recogerse (design/sistemas/recogerse.md 3.10): the mote is soft, the deny barely audible.
+add("Sfx", "core_gain", N.core_gain, T_SOFT)
+add("Sfx", "core_full", N.core_full, T_ACT)
+add("Sfx", "recogerse_loop", N.recogerse_loop, T_ACT)
+add("Sfx", "recogerse_heal", N.recogerse_heal, T_ACT)
+add("Sfx", "recogerse_break", N.recogerse_break, T_ACT)
+add("Sfx", "ui_deny", N.ui_deny, T_UI - 4)
 add("Sfx", "stone_roll", N.stone_roll, T_STEP)
 add("Ambience", "village_dusk", N.village_dusk, T_AMB, "integrated", True)
 

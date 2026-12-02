@@ -370,6 +370,57 @@ namespace Nucleo.World
         /// <summary>Size of a crystal in game pixels.</summary>
         public const int CrystalSize = 7;
 
+        /// <summary>Size of the core gem (recogerse.md § 3.9) in game pixels.</summary>
+        public const int GemW = 9, GemH = 11;
+        static readonly string[] GemShape =
+        {
+            "....o....",
+            "...oxo...",
+            "..oxxxo..",
+            ".oxxxxxo.",
+            "oxxxxxxxo",
+            "oxxxxxxxo",
+            "oxxxxxxxo",
+            ".oxxxxxo.",
+            "..oxxxo..",
+            "...oxo...",
+            "....o....",
+        };
+        static readonly Dictionary<int, Art> gems = new();
+
+        static string[] GemRows(int level, bool full, bool beat)
+        {
+            var rows = new string[GemH];
+            for (int y = 0; y < GemH; y++)
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int x = 0; x < GemW; x++)
+                {
+                    char ch = GemShape[y][x];
+                    if (ch == 'o') { sb.Append(beat ? 'r' : 'o'); continue; }
+                    if (ch != 'x') { sb.Append('.'); continue; }
+                    bool edgeR = GemShape[y][x + 1] == 'o', edgeL = GemShape[y][x - 1] == 'o';
+                    int rank = GemH - 2 - y; // 0 = bottom interior row … 8 = top
+                    if (rank >= level) sb.Append(edgeL ? 't' : 'd');
+                    else if (full) sb.Append(y == 3 && x == 3 ? 'w' : edgeR ? 'a' : 'h');
+                    else sb.Append(edgeR ? 'r' : rank == level - 1 ? 'h' : 'a');
+                }
+                rows[y] = sb.ToString();
+            }
+            return rows;
+        }
+
+        /// <summary>The core gem: an Ink-outlined crystal whose stone interior fills bottom-up in Amber with
+        /// <paramref name="fill"/> (9 visible levels); AmberLight when <paramref name="full"/>, the outline lit on the
+        /// <paramref name="beat"/>; greyed when <paramref name="dim"/> (denied).</summary>
+        public static void CoreGem(float x, float y, float fill, bool full, bool beat, bool dim)
+        {
+            int level = full ? GemH - 2 : Mathf.Clamp(Mathf.FloorToInt(fill * (GemH - 2) + 1e-3f), 0, GemH - 3);
+            int key = level | (full ? 16 : 0) | (beat ? 32 : 0) | (dim ? 64 : 0);
+            if (!gems.TryGetValue(key, out var art)) gems[key] = art = Sprite(GemRows(level, full, beat && !dim), dim: dim);
+            DrawSprite(art, x, y);
+        }
+
         /// <summary>A stone heart, amber-cored when <paramref name="full"/>, dark and cracked when empty.</summary>
         public static void Heart(float x, float y, bool full)
         {

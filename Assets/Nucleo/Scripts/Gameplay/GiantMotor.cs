@@ -131,6 +131,8 @@ namespace Nucleo.Gameplay
         public bool ramPressed;
         /// <summary>Interact pressed this frame (edge): talk, rest, read. The motor ignores it.</summary>
         public bool interactPressed;
+        /// <summary>Interact held (Recogerse: design/sistemas/recogerse.md § 3.6).</summary>
+        public bool interactHeld;
     }
 
     /// <summary>Abilities the giant has unlocked (keys of design/progresion-y-mapa.md that change how it moves).</summary>

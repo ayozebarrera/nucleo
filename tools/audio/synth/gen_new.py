@@ -460,3 +460,71 @@ def theme_bosque():
         mix_at(out, pan(bell(mf(int(r.choice([86, 88, 90, 93, 95]))), 2.5, r, decay_scale=1.2, strike=0.05),
                         r.uniform(-0.8, 0.8)) * 0.03, r.uniform(0, L), wrap=True)
     return GM._verb(lp(out, 9000), r, rt=3.2, wet=0.35, damp=4200)
+
+
+# ------------------------------------------------------------------ Recogerse (design/sistemas/recogerse.md § 3.10)
+def core_gain():
+    """A light mote reaches the chest: a soft little bell, amber and high (a fifth over its partner)."""
+    r = rng(17000)
+    x = np.zeros(samples(1.2))
+    mix_at(x, bell(mf(81), 1.0, r, decay_scale=0.6, strike=0.05), 0.0, 0.55)
+    mix_at(x, bell(mf(88), 0.8, r, decay_scale=0.5, strike=0.03), 0.035, 0.3)
+    return _finish(lp(x, 7000), r, 0.2)
+
+
+def core_full():
+    """The core is full: a low stone heartbeat (two knocks) and a brief warm D-major chord."""
+    r = rng(17100)
+    x = np.zeros(samples(1.8))
+    for at, g in ((0.0, 0.85), (0.22, 0.6)):
+        mix_at(x, _thump(samples(0.4), r, 95, 45, 0.05, 900, 0.9) * g, at)
+    for i, m in enumerate((62, 66, 69, 74)):
+        mix_at(x, bell(mf(m), 1.3, r, decay_scale=0.8, strike=0.04) * 0.17, 0.42 + 0.02 * i)
+    return _finish(x, r, 0.25, 1.4)
+
+
+def recogerse_loop():
+    """Curling up and gathering (~1 s): stone grinding as it crouches, then a warm hum that swells to the close."""
+    r = rng(17200)
+    dur = 1.1
+    n = samples(dur)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    g = _grit(0.3, r, 150, 400, 2500)
+    mix_at(x, g * env_points(len(g), [(0, 0), (0.04, 1), (0.3, 0)]) * 0.35, 0.0)
+    ph = phase_from_freq(mf(50) + 18 * t / dur)
+    hum = np.sin(ph) + 0.45 * np.sin(2 * ph) + 0.2 * np.sin(3 * ph) + 0.1 * np.sin(5 * ph)
+    x += lp(hum, 1800) * env_points(n, [(0, 0), (0.15, 0.15), (0.95, 1.0), (dur, 0)]) * 0.3
+    return _finish(x, r, 0.15)
+
+
+def recogerse_heal():
+    """The close (+1 heart): the core theme's chord, warm and short, the colour of the altar rest."""
+    r = rng(17300)
+    x = np.zeros(samples(2.0))
+    for i, m in enumerate((50, 62, 69, 74, 78)):
+        mix_at(x, bell(mf(m), 1.6, r, decay_scale=0.9, strike=0.05) * (0.3 if i == 0 else 0.2), 0.05 * i)
+    mix_at(x, _thump(samples(0.4), r, 110, 55, 0.06, 1000, 0.8) * 0.4, 0.0)
+    return _finish(x, r, 0.3, 1.6)
+
+
+def recogerse_break():
+    """Cut by a hit: a dry stone crack and the hum dropping in pitch, cut off (not faded)."""
+    r = rng(17400)
+    x = np.zeros(samples(0.7))
+    crack = modal(samples(0.25), [(320, 1.0, 0.03), (780, 0.6, 0.02), (1500, 0.4, 0.012), (2900, 0.25, 0.008)], r,
+                  strike_noise=0.9, strike_lp=6000)
+    mix_at(x, crack * 0.8, 0.0)
+    n2 = samples(0.32)
+    ph = phase_from_freq(mf(62) * np.linspace(1.0, 0.5, n2))
+    hum = (np.sin(ph) + 0.4 * np.sin(2 * ph)) * env_points(n2, [(0, 0.5), (0.28, 0.35), (0.32, 0)]) * 0.3
+    mix_at(x, lp(hum, 2000), 0.01)
+    return _finish(x, r, 0.1)
+
+
+def ui_deny():
+    """Recogerse cannot start: a tiny dull stone tap, barely there (confirms without scolding)."""
+    r = rng(17500)
+    x = modal(samples(0.25), [(220, 1.0, 0.05), (330, 0.4, 0.03), (560, 0.2, 0.015)], r, strike_noise=0.2,
+              strike_lp=2000) * 0.5
+    return _finish(lp(x, 2500), r, 0.08)

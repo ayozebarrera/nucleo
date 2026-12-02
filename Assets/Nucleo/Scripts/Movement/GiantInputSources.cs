@@ -76,6 +76,7 @@ namespace Nucleo.Movement
             vertical = vertical.ReadValue<float>(),
             ramPressed = ram.WasPressedThisFrame(),
             interactPressed = interact.WasPressedThisFrame(),
+                interactHeld = interact.IsPressed(),
             };
         }
 

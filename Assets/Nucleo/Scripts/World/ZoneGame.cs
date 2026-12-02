@@ -54,6 +54,7 @@ namespace Nucleo.World
         /// <summary>Tuning and lines of the prologue.</summary>
         public PrologueConfig Prologue => prologue;
         // Small enemies (design/mapa/plan-v2.md, "Enemigos"): tuning and the baked CC0 creatures (Assets/Art/Models/Creatures).
+        [SerializeField] TextAsset recogerseData;
         [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel;
         EnemyCatalog enemyCatalog = new();
 
@@ -220,6 +221,7 @@ namespace Nucleo.World
         /// </summary>
         public bool InteractPressed()
         {
+            interactNearFrame = Time.frameCount; // something interactable is in reach: E is for it, not for Recogerse
             if (Time.frameCount - interactEdgeFrame > 1 || !InteractReady) return false;
             if (!giant.Motor.Grounded || giant.Motor.Action != GiantAction.Free || talking != null || giant.Resting) return false;
             interactEdgeFrame = -10;
@@ -276,6 +278,10 @@ namespace Nucleo.World
             abilityCatalog = AbilityCatalog.FromJson(abilitiesData != null ? abilitiesData.text : null);
             prologue = PrologueConfig.FromJson(prologueData != null ? prologueData.text : null);
             enemyCatalog = EnemyCatalog.FromJson(enemiesData != null ? enemiesData.text : null);
+            recCfg = RecogerseConfig.FromJson(recogerseData != null ? recogerseData.text : null);
+            core = new CoreEnergy(recCfg);
+            // -nucleoCore <0..1>: start with this much light in the core (captures)
+            if (float.TryParse(ArgValue("-nucleoCore", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float coreArg)) core.Set(coreArg);
             // Unattended runs (pilots, captures) cannot press a button: the panel closes by itself.
             if (Arg("-nucleoPilot") || Arg("-nucleoShots"))
                 abilityPanel.AutoClose = float.Parse(ArgValue("-nucleoPanelSeconds", "3"), CultureInfo.InvariantCulture);
@@ -391,6 +397,7 @@ namespace Nucleo.World
             giant.Purified += OnPurified;
             giant.GlowMaterials = new[] { stoneMat, stoneDarkMat };
             stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
+            giant.Struck += hurts => { if (hurts || recCfg.interruptWhileInvulnerable) struck = true; };
             giant.Hurt += amount => { combo.Reset(); lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); HurtFlash(); if (state.Damage(loadout.Modifiers().ScaleDamage(amount))) StartCoroutine(Die()); };
 
             dialogue = friendDialogue != null ? JsonUtility.FromJson<DialogueDef>(friendDialogue.text) : new DialogueDef();
@@ -961,7 +968,7 @@ namespace Nucleo.World
             // Settle into the cradle.
             giant.transform.position = new Vector3(altar.SeatX, giant.transform.position.y, giant.transform.position.z);
             giant.Rest();
-            restingAt = altar; altar.SetResting(true); restStartedAt = Time.time;
+            restingAt = altar; altar.SetResting(true); restStartedAt = Time.time; core?.FillToMax();
             Sfx("rest", giant.transform.position);
             Fx.Play("rest-glow", new Vector3(altar.SeatX, giant.transform.position.y, 0f), 1f, false, -0.9f);
             state.saveRoom = roomId; state.saveX = giant.transform.position.x; state.saveY = feet.y;
@@ -994,6 +1001,104 @@ namespace Nucleo.World
             }
             stoneMat.SetColor("_Emission", Color.black); stoneDarkMat.SetColor("_Emission", Color.black);
             hurtFlash = null;
+        }
+
+        // ------------------------------------------------------------------ Recogerse (design/sistemas/recogerse.md)
+        RecogerseConfig recCfg = new();
+        CoreEnergy core;
+        bool struck;
+        int interactNearFrame = -10;
+        float gemDeniedAt = -9f, chestPulse;
+        static readonly Color CoreGlowColor = new Color(0.961f, 0.706f, 0.361f); // f5b45c, the giant's accent
+        static readonly Color[] OrbPalette = { new Color(0.949f, 0.824f, 0.478f), new Color(0.961f, 0.706f, 0.361f), new Color(1f, 0.984f, 0.89f) };
+        sealed class CoreOrb { public Vector3 from; public float t, side, trailT; public bool sound, filled; }
+        readonly List<CoreOrb> orbs = new();
+
+        /// <summary>The chest core (0–1), for presentation.</summary>
+        public float CoreFill => core != null ? core.Fill : 0f;
+
+        /// <summary>An enemy was defeated (any way): its light goes to the chest (logic now, motes for show).</summary>
+        public void OnEnemyDefeated(float coreGain, Vector3 at)
+        {
+            if (core == null || coreGain <= 0f) return;
+            bool filled = core.Gain(coreGain);
+            CoreGainFx(at, coreGain, filled);
+        }
+
+        /// <summary>Light motes from <paramref name="at"/> to the chest: 1–3 by gain (round(gain × orbsPerCore)).</summary>
+        void CoreGainFx(Vector3 at, float gain, bool filled)
+        {
+            int n = Mathf.Clamp(Mathf.RoundToInt(gain * recCfg.orbsPerCore), 1, 3);
+            for (int i = 0; i < n; i++)
+                orbs.Add(new CoreOrb { from = at + new Vector3(0.25f * (i - (n - 1) * 0.5f), 0.1f * i, 0f), t = -0.07f * i, side = i % 2 == 0 ? 1f : -1f, sound = i == 0, filled = filled && i == n - 1 });
+        }
+
+        Vector3 Chest => giant.BodyBounds.center + new Vector3(0.15f * giant.Motor.Facing, 0.3f, 0f);
+
+        void OrbTick()
+        {
+            float dt = Time.deltaTime, fly = Mathf.Max(0.05f, recCfg.orbFlightTime);
+            var s = recCfg.sounds;
+            for (int i = orbs.Count - 1; i >= 0; i--)
+            {
+                var o = orbs[i];
+                o.t += dt;
+                if (o.t < 0f) continue;
+                float k = Mathf.Clamp01(o.t / fly), e = k * k * (3f - 2f * k);
+                var to = Chest;
+                var mid = (o.from + to) * 0.5f + new Vector3(0f, 1.6f, 0f) + new Vector3(o.side * 0.8f, 0f, 0f);
+                var p = Vector3.Lerp(Vector3.Lerp(o.from, mid, e), Vector3.Lerp(mid, to, e), e);
+                if ((o.trailT -= dt) <= 0f) { o.trailT = 0.03f; Fx.Motes(new Bounds(p, Vector3.one * 0.15f), 2, OrbPalette, -1.3f, i + (int)(Time.time * 60f), 0.05f, 0.3f); }
+                if (k < 1f) continue;
+                orbs.RemoveAt(i);
+                chestPulse = 1f;
+                if (o.sound) Sfx(s.gain, to, s.gainVolume);
+                if (o.filled) Sfx(s.full, to, s.fullVolume);
+            }
+            // The chest is the bar: brightness = lerp(coreGlowMin, 1, E), a slow beat when full, a pulse when light lands.
+            if (core == null || coreMat == null) return;
+            float b = Mathf.Lerp(recCfg.coreGlowMin, 1f, core.Fill);
+            if (core.IsFull && !core.Gathering) b *= 0.8f + 0.2f * (0.5f + 0.5f * Mathf.Sin(Time.time * 2f * Mathf.PI / Mathf.Max(0.1f, recCfg.coreFullPulse)));
+            chestPulse = Mathf.MoveTowards(chestPulse, 0f, dt * 4f);
+            coreMat.SetColor("_Emission", CoreGlowColor * (0.9f * b + 0.5f * chestPulse));
+            giant.Gathering = core.Gathering;
+            giant.GatherCurl = core.Phase == RecogersePhase.Idle ? -1f : core.CurlAmount;
+            giant.GatherGlow = core.DrainProgress;
+        }
+
+        void RecogerseTick()
+        {
+            if (core == null) return;
+            if (paused || vetaScreen.Open || showMap || abilityPanel.Open) { struck = false; return; } // the clock freezes
+            var m = giant.Motor;
+            core.TimeMult = Mathf.Clamp(loadout.Modifiers().recogerseTimeMult, 0.1f, 1f);
+            bool held = giant.LastInput.interactHeld && !giant.InputLocked && giant.ScriptInput == null && talking == null;
+            bool grounded = m.Grounded && !giant.Resting;
+            bool stunned = giant.Invulnerable > config.hurtInvulnerable - config.hurtStun;
+            bool near = Time.frameCount - interactNearFrame <= 1;
+            bool free = grounded && (m.Action == GiantAction.Free || m.Action == GiantAction.PunchRecover) && !stunned && !near && talking == null;
+            var ev = core.Tick(Time.deltaTime, held, state.health, loadout.MaxHealth, free, grounded, struck, out int heal);
+            struck = false;
+            var s = recCfg.sounds;
+            var at = giant.transform.position;
+            switch (ev)
+            {
+                case RecogerseEvent.Started: Sfx(s.loop, at, s.loopVolume); break;
+                case RecogerseEvent.Healed:
+                    state.health = Mathf.Min(loadout.MaxHealth, state.health + heal);
+                    Sfx(s.heal, at, s.healVolume);
+                    Fx.Motes(giant.BodyBounds, 24, OrbPalette, -1.3f, frames, 1.1f, 0.8f);
+                    chestPulse = 1f;
+                    Debug.Log($"[Zone] recogerse: +{heal} hp={state.health}");
+                    break;
+                case RecogerseEvent.Interrupted:
+                    Sfx(s.@break, at, s.breakVolume);
+                    Fx.Play("hit-spark", Chest, 0.6f, false, -1.3f);
+                    Debug.Log($"[Zone] recogerse cut: core={core.E:F3}");
+                    break;
+                case RecogerseEvent.Denied: gemDeniedAt = Time.unscaledTime; Sfx(s.deny, at, s.denyVolume); break;
+            }
+            if (core.Phase == RecogersePhase.Stand && (Mathf.Abs(giant.LastInput.move) > 0.3f || giant.LastInput.jumpPressed || giant.LastInput.punchPressed || giant.LastInput.ramPressed)) core.CancelStand();
         }
 
         /// <summary>Hurts the giant (with its invulnerability window).</summary>
@@ -1074,14 +1179,6 @@ namespace Nucleo.World
                 foreach (var e in room.Entities)
                     if (e is CrustEntity && e.Kind == 'c' && e.gameObject.activeInHierarchy) e.OnPurify(this, giant.BodyBounds.center, mods.corruptionAuraRadius, 0.2f);
             }
-            if (mods.regenPerSecond <= 0f) return;
-            bool still = giant.Motor.Grounded && giant.Motor.Velocity.sqrMagnitude < 0.01f && giant.Motor.Action == GiantAction.Free;
-            if (!still) { stillSince = Time.time; regenAcc = 0f; return; }
-            var r = vetaCatalog.rules;
-            if (Time.time - stillSince < r.regenStillDelay || Time.time - lastHurt < r.regenHurtDelay) return;
-            regenAcc += mods.regenPerSecond * Time.deltaTime;
-            // A short tick per heart (mezcla.md 5.2): the 6 s 'rest' overlapped itself when regen is fast.
-            if (regenAcc >= 1f && state.health < loadout.MaxHealth) { regenAcc = 0f; state.health++; var am = Nucleo.Audio.NucleoAudio.Current; am?.Play(am.Mix.regenSound, giant.transform.position, am.Mix.regenVolume); }
         }
 
         /// <summary>The boss fell: purify its body, show the altar, save.</summary>
@@ -1128,10 +1225,10 @@ namespace Nucleo.World
                 if (e.gameObject.activeInHierarchy && "cNXDnwaf".IndexOf(e.Kind) >= 0 && !state.Flag(e.Id) && CanCleanse(e.Kind, charge)
                     && Vector3.Distance(e.WorldBounds.ClosestPoint(at), at) <= radius) { reachesCorruption = true; break; }
             if (reachesCorruption) Sfx("purify_slam", at, 0.55f + 0.45f * charge);
+            // Savia (recogerse.md § 3.7): a full-charge purification that cleans something fills half the core.
             var vm = loadout?.Modifiers();
-            if (vm is { purifyHealHearts: > 0 } && charge >= vetaCatalog.rules.purifyHealMinCharge && room.CorruptRadius > 0f
-                && Vector3.Distance(at, room.transform.TransformPoint(room.CorruptCenter)) < radius + room.CorruptRadius)
-                state.health = Mathf.Min(loadout.MaxHealth, state.health + vm.Value.purifyHealHearts);
+            if (vm is { purifyCoreGain: > 0f } && core != null && core.GainFromPurify(charge, vetaCatalog.rules.purifyCoreMinCharge, reachesCorruption, vm.Value.purifyCoreGain))
+                CoreGainFx(at, vm.Value.purifyCoreGain, core.IsFull);
             field.Strike(at, Time.time, radius);
             Shake(0.08f + 0.18f * charge);
             foreach (var e in room.Entities) if (e.gameObject.activeInHierarchy) e.OnPurify(this, at, radius, charge);
@@ -1155,6 +1252,7 @@ namespace Nucleo.World
             if (route != null) RouteFail($"muerte en {room.Def.id}");
             for (float t = 0; t < 0.6f; t += Time.deltaTime) { fade = t / 0.6f; yield return null; }
             state.health = loadout.MaxHealth;
+            core?.FillToMax();
             LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             for (float t = 0; t < 0.4f; t += Time.deltaTime) { fade = 1f - t / 0.4f; yield return null; }
             fade = 0f;
@@ -1469,6 +1567,8 @@ namespace Nucleo.World
                 if (r == null) { relics.RemoveAt(i); continue; }
                 if (r.Ready && talking == null && !paused && r.Bounds.Intersects(pb)) { TakeRelic(r); break; }
             }
+            OrbTick();
+            RecogerseTick();
             if (restingAt != null && !giant.Resting) { restingAt.SetResting(false); restingAt = null; }
             // Pressing interact again while resting opens the altar screen (vetas).
             if (restingAt != null && giant.Resting && !vetaScreen.Open && Time.time - restStartedAt > 0.6f && InteractReady && Time.frameCount - interactEdgeFrame <= 1)
@@ -1683,15 +1783,23 @@ namespace Nucleo.World
 
         void DrawHud(float W, float H)
         {
-            // Hearts: stone shells with an amber core, on a small carved plaque.
+            // Hearts: stone shells with an amber core, on a small carved plaque; the core gem to their left
+            // (recogerse.md § 3.9): fills bottom-up with the core's light, beats when full, blinks Dim when denied.
             var hs = PixelUi.HeartSize;
             int n = loadout.MaxHealth;
-            PixelUi.DrawFrame(new Rect(6, 6, n * (hs.x + 2) + 6, hs.y + 8), PixelUi.Frame.Plaque, n);
-            for (int i = 0; i < n; i++) PixelUi.Heart(10 + i * (hs.x + 2), 10, i < state.health);
+            int rowH = Mathf.Max(hs.y, PixelUi.GemH), hx = 10 + PixelUi.GemW + 3;
+            PixelUi.DrawFrame(new Rect(6, 6, PixelUi.GemW + 3 + n * (hs.x + 2) + 6, rowH + 8), PixelUi.Frame.Plaque, n);
+            if (core != null)
+            {
+                bool full = core.IsFull && !core.Gathering;
+                bool beat = full && Mathf.Repeat(Time.unscaledTime / Mathf.Max(0.1f, recCfg.coreFullPulse), 1f) < 0.5f;
+                PixelUi.CoreGem(10, 10 + (rowH - PixelUi.GemH) / 2, core.Fill, full, beat, Time.unscaledTime - gemDeniedAt < 0.25f);
+            }
+            for (int i = 0; i < n; i++) PixelUi.Heart(hx + i * (hs.x + 2), 10 + (rowH - hs.y) / 2, i < state.health);
             if (state.fragments > 0)
             {
-                PixelUi.Crystal(9, 30);
-                PixelUi.Text(19, 28, "× " + state.fragments, PixelUi.AmberLight);
+                PixelUi.Crystal(9, 30 + rowH - hs.y);
+                PixelUi.Text(19, 28 + rowH - hs.y, "× " + state.fragments, PixelUi.AmberLight);
             }
             if (guardian != null && !guardian.Defeated && guardian.Engaged)
             {
