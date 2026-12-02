@@ -43,7 +43,7 @@
     {
       "key": "CARGA",
       "name": "Purificación profunda",
-      "description": "El corazón del bosque te presta su fuerza. Una carga completa deshace la corrupción más antigua: las venas gruesas que antes solo temblaban.",
+      "description": "El corazón del bosque late otra vez y tu núcleo aprende su latido: aguantas la carga más tiempo y llegas a lo profundo. Una carga completa deshace las raíces viejas y oscuras que antes solo se encogían.",
       "control": "K",
       "controlPad": "B",
       "action": "mantén hasta el final y suelta"

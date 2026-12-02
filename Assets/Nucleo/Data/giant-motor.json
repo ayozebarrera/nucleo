@@ -49,7 +49,7 @@
     "hangBreath": 0.025,
     "climbTurn": 50,
     "climbHandSpread": 0.3,
-    "climbHandDepth": 0.65,
+    "climbHandDepth": 0.5,
     "walkBob": 0.07,
     "armLag": 0.55,
     "heavyLookSpeed": 12,

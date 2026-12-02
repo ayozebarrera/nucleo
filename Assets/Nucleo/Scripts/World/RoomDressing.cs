@@ -483,7 +483,18 @@ namespace Nucleo.World
                 for (int y = Grid.H - 2; y > 4; y--)
                     if (IsRock(Grid.At(x, y + 1)) && !IsRock(Grid.At(x, y)) && !IsRock(Grid.At(x, y - 1)) && !IsRock(Grid.At(x, y - 2)))
                     { if (ProcMesh.Hash(x, y, 5, seed) > 1f - 0.45f * dd) sources.Add(new Vector2(x + 0.5f, y + 0.9f)); break; }
-            drips.Init(sources, kit.drip, seed);
+            // Where a drop lands comes from this room's own grid, not from physics: colliders of the room being left (or
+            // not yet synced) once made drops stop in mid-air right after a room change.
+            drips.Init(sources, kit.drip, seed, (fx, fy) =>
+            {
+                int cx = Mathf.FloorToInt(fx);
+                for (int cy = Mathf.FloorToInt(fy) - 1; cy >= 0; cy--)
+                {
+                    char c = Grid.At(cx, cy);
+                    if (IsRock(c) || "FcDkwMLnN".IndexOf(c) >= 0) return cy + 1f;
+                }
+                return -2f;
+            });
         }
 
         /// <summary>A small swarm of fireflies around <paramref name="local"/> (room space), e.g. over a hidden altar.</summary>

@@ -871,7 +871,7 @@ namespace Nucleo.World
             // water); slamming clean ground stays silent.
             bool reachesCorruption = false;
             foreach (var e in room.Entities)
-                if (e.gameObject.activeInHierarchy && "cNXDw".IndexOf(e.Kind) >= 0 && !state.Flag(e.Id)
+                if (e.gameObject.activeInHierarchy && "cNXDnw".IndexOf(e.Kind) >= 0 && !state.Flag(e.Id) && CanCleanse(e.Kind, charge)
                     && Vector3.Distance(e.WorldBounds.ClosestPoint(at), at) <= radius) { reachesCorruption = true; break; }
             if (reachesCorruption) Sfx("purify_slam", at, 0.55f + 0.45f * charge);
             var vm = loadout?.Modifiers();
@@ -882,6 +882,17 @@ namespace Nucleo.World
             Shake(0.08f + 0.18f * charge);
             foreach (var e in room.Entities) if (e.gameObject.activeInHierarchy) e.OnPurify(this, at, radius, charge);
         }
+
+        // What this slam can actually clean (mirrors the entities' own rules: deep roots need CARGA, far ones LANZAR,
+        // murky water AGUA, the big node a 0.4 charge); the purify sound plays only then, resisting things stay dull.
+        bool CanCleanse(char kind, float charge) => kind switch
+        {
+            'D' => state.Has("CARGA"),
+            'n' => state.Has("LANZAR"),
+            'w' => state.Has("AGUA"),
+            'N' => charge >= 0.4f,
+            _ => true,
+        };
 
         IEnumerator Die()
         {
@@ -1015,8 +1026,11 @@ namespace Nucleo.World
             if ((kb != null && (kb.tabKey.wasPressedThisFrame || kb.mKey.wasPressedThisFrame)) || (pad != null && pad.selectButton.wasPressedThisFrame)) showMap = !showMap;
             if (showMap && ((kb != null && (kb.qKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) || (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))))
                 mapScreen.Page = 1 - mapScreen.Page;
-            if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause; pauseUnlockFrame = -1; }
-            if ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame)) SetPaused(!paused);
+            // After the pause the golem is locked only if something that locks it is still open (Esc used to close the
+            // vetas screen AND open the pause in the same frame; the pause then restored a stale lock: stuck golem).
+            if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || talking != null || abilityPanel.Open || title.Open); pauseUnlockFrame = -1; }
+            bool escUsedByScreen = vetaScreen.Open && !paused; // Esc closes the vetas screen; it does not also open the pause
+            if (!escUsedByScreen && ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame))) SetPaused(!paused);
             else if (paused) PauseChoose(pauseMenu.HandleInput());
             Time.timeScale = paused ? 0f : 1f;
             if (room == null) return;

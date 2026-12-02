@@ -40,11 +40,12 @@ namespace Nucleo.World
         System.Random rng;
         readonly List<(Transform t, float vy, float floorY)> live = new();
         static Mesh drop;
+        System.Func<float, float, float> floorBelow; // room space: top of the first solid cell under a point
 
         /// <summary>Drip spots (room space) and the drop material.</summary>
-        public void Init(List<Vector2> spots, Material m, int seed)
+        public void Init(List<Vector2> spots, Material m, int seed, System.Func<float, float, float> floorBelow = null)
         {
-            sources = spots; mat = m; rng = new System.Random(seed);
+            sources = spots; mat = m; rng = new System.Random(seed); this.floorBelow = floorBelow;
             if (drop == null)
             {
                 drop = new Mesh { name = "Drop" };
@@ -70,7 +71,10 @@ namespace Nucleo.World
                 go.transform.localPosition = new Vector3(s.x + (float)rng.NextDouble() * 0.6f - 0.3f, s.y, (float)rng.NextDouble() * 2f - 1f);
                 go.AddComponent<MeshFilter>().sharedMesh = drop;
                 go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-                float floor = Physics.Raycast(go.transform.position, Vector3.down, out RaycastHit hit, 40f, 1, QueryTriggerInteraction.Ignore) ? hit.point.y : go.transform.position.y - 20f;
+                var lp = go.transform.localPosition;
+                float floor = floorBelow != null
+                    ? transform.TransformPoint(new Vector3(lp.x, floorBelow(lp.x, lp.y), lp.z)).y
+                    : Physics.Raycast(go.transform.position, Vector3.down, out RaycastHit hit, 40f, 1, QueryTriggerInteraction.Ignore) ? hit.point.y : go.transform.position.y - 20f;
                 live.Add((go.transform, 0f, floor));
             }
             for (int i = live.Count - 1; i >= 0; i--)

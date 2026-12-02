@@ -468,7 +468,7 @@ namespace Nucleo.Movement
             Vector3 pole = new Vector3(Mathf.Sin(turn * Mathf.Deg2Rad) * 0.9f, -1f, 0.15f);
             float frontSide = 1f, backSide = -1f; // after the turn the near (camera-side) shoulder sits on +x: each hand keeps its own side
 
-            const float Top = 1.2f; // the higher hand at face height, in front: gripping, not hanging from overhead
+            const float Top = 2.2f; // past the arm's reach: the IK straightens the arm fully, hanging from the grip like a climber
             float span = Mathf.Min(0.95f, cycle * 0.5f / s); // model units per half cycle
             float reachE = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(f / 0.75f)); // the free hand gets there early, then waits
             float gripY = Top - span * f;
