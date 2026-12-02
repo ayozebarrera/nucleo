@@ -27,7 +27,7 @@
     {
       "key": "FUERZA",
       "name": "Embestida",
-      "description": "Rompe las paredes reforzadas con grietas ámbar. Embistes hacia donde miras.",
+      "description": "La guardiana del bosque te deja su fuerza. Rompe las paredes reforzadas con grietas ámbar: embistes hacia donde miras.",
       "control": "L o Mayús",
       "controlPad": "RB",
       "action": "embestir"
@@ -35,7 +35,7 @@
     {
       "key": "SETAS",
       "name": "Setas",
-      "description": "Las setas del bosque respiran otra vez. Pisarlas te lanza muy alto.",
+      "description": "Las setas mustias respiran otra vez. Pisarlas te lanza muy alto.",
       "control": "",
       "controlPad": "",
       "action": "cae sobre una seta viva"
@@ -43,7 +43,7 @@
     {
       "key": "CARGA",
       "name": "Purificación profunda",
-      "description": "Una carga completa deshace la corrupción más antigua: las venas gruesas que antes solo temblaban.",
+      "description": "El corazón del bosque te presta su fuerza. Una carga completa deshace la corrupción más antigua: las venas gruesas que antes solo temblaban.",
       "control": "K",
       "controlPad": "B",
       "action": "mantén hasta el final y suelta"

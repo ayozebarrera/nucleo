@@ -14,7 +14,7 @@ namespace Nucleo.World
     /// Health bar (design/concepto.md, "Jefes con barra de vida" and "Decisión de combate (2026-12-02, tarde)"): the
     /// fight is won by punching — no exposed nodes, no stun phases, no purifying mid-fight. At 0 % he is defeated: he
     /// kneels and, after <c>defeatPurifyDelay</c>, the purification plays by itself as the closing moment (a cleansing
-    /// wave from his body, the corruption leaves him), he stays kneeling as scenery (no collision) and the FUERZA altar
+    /// wave from his body, the corruption leaves him), he stays kneeling as scenery (no collision) and the altar (his veta)
     /// appears.
     /// <para>He walks the arena floor keeping his distance. Attacks, each telegraphed (≥ 0.6 s; phase 2 ≥ 0.5 s; 1 heart):</para>
     /// <list type="bullet">

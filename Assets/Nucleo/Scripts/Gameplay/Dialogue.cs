@@ -33,6 +33,10 @@ namespace Nucleo.Gameplay
         /// <summary>Entries in priority order: the first one whose conditions hold is said.</summary>
         public DialogueEntry[] entries = Array.Empty<DialogueEntry>();
 
+        /// <summary>A condition: a key, or "flag:ID" for a world flag (e.g. "flag:G11:boss", the guardian beaten).</summary>
+        public static bool Holds(GameState state, string cond) =>
+            cond.StartsWith("flag:", StringComparison.Ordinal) ? state.Flag(cond.Substring(5)) : state.Has(cond);
+
         /// <summary>The entry to say now, or null. Pure: reads the state, changes nothing.</summary>
         public DialogueEntry Pick(GameState state)
         {
@@ -40,8 +44,8 @@ namespace Nucleo.Gameplay
             {
                 if (e.once && state.Flag("dlg:" + e.id)) continue;
                 bool ok = true;
-                foreach (var k in e.needKeys) if (!state.Has(k)) { ok = false; break; }
-                if (ok) foreach (var k in e.lackKeys) if (state.Has(k)) { ok = false; break; }
+                foreach (var k in e.needKeys) if (!Holds(state, k)) { ok = false; break; }
+                if (ok) foreach (var k in e.lackKeys) if (Holds(state, k)) { ok = false; break; }
                 if (ok) return e;
             }
             return null;
