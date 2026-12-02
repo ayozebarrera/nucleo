@@ -169,3 +169,96 @@ namespace Nucleo.Tests
         }
     }
 }
+
+namespace Nucleo.Tests
+{
+    /// <summary>Climbing, ram and ability gating (design/progresion-y-mapa.md: LIANAS, FUERZA, PURIFICAR).</summary>
+    public sealed class GiantMotorAbilityTests
+    {
+        const float Dt = 1f / 120f;
+        static GiantMotorConfig Config() => new GiantMotorConfig();
+
+        [Test]
+        public void Climb_WithoutAbility_DoesNotStart()
+        {
+            var m = new GiantMotor(Config()) { Abilities = GiantAbilities.None, TouchingVine = true };
+            m.Step(new GiantInput { vertical = 1f }, true, Dt);
+            Assert.That(m.Action, Is.EqualTo(GiantAction.Free));
+        }
+
+        [Test]
+        public void Climb_OnVine_MovesUpWithoutGravity()
+        {
+            var c = Config();
+            var m = new GiantMotor(c) { TouchingVine = true };
+            m.Step(new GiantInput { vertical = 1f }, true, Dt);
+            m.Step(new GiantInput { vertical = 1f }, false, Dt);
+            Assert.That(m.Action, Is.EqualTo(GiantAction.Climbing));
+            Assert.That(m.Velocity.y, Is.EqualTo(c.climbSpeed).Within(1e-4f));
+            m.Step(default, false, 0.5f);
+            Assert.That(m.Velocity.y, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void Climb_LeavingTheTop_HopsUp()
+        {
+            var c = Config();
+            var m = new GiantMotor(c) { TouchingVine = true };
+            m.Step(new GiantInput { vertical = 1f }, true, Dt);
+            m.TouchingVine = false;
+            m.Step(new GiantInput { vertical = 1f }, false, Dt);
+            Assert.That(m.Action, Is.EqualTo(GiantAction.Free));
+            Assert.That(m.Velocity.y, Is.GreaterThan(c.climbTopHop * 0.8f));
+        }
+
+        [Test]
+        public void Climb_JumpPressed_PushesOff()
+        {
+            var m = new GiantMotor(Config()) { TouchingVine = true };
+            m.Step(new GiantInput { vertical = 1f }, true, Dt);
+            var ev = m.Step(new GiantInput { jumpPressed = true, jumpHeld = true, move = -1f }, false, Dt);
+            Assert.That(ev.HasFlag(GiantEvents.Jumped), Is.True);
+            Assert.That(m.Velocity.x, Is.LessThan(0f));
+        }
+
+        [Test]
+        public void Ram_MovesFastForItsDuration_ThenCoolsDown()
+        {
+            var c = Config();
+            var m = new GiantMotor(c);
+            var ev = m.Step(new GiantInput { ramPressed = true }, true, Dt);
+            Assert.That(ev.HasFlag(GiantEvents.RamStarted), Is.True);
+            Assert.That(m.Velocity.x, Is.EqualTo(c.ramSpeed));
+            for (float t = 0; t < c.ramTime + 0.02f; t += Dt) m.Step(default, true, Dt);
+            Assert.That(m.Action, Is.EqualTo(GiantAction.Free));
+            ev = m.Step(new GiantInput { ramPressed = true }, true, Dt);
+            Assert.That(ev.HasFlag(GiantEvents.RamStarted), Is.False);
+        }
+
+        [Test]
+        public void Ram_WithoutAbility_DoesNothing()
+        {
+            var m = new GiantMotor(Config()) { Abilities = GiantAbilities.Purify };
+            var ev = m.Step(new GiantInput { ramPressed = true }, true, Dt);
+            Assert.That(ev.HasFlag(GiantEvents.RamStarted), Is.False);
+        }
+
+        [Test]
+        public void Charge_WithoutPurify_DoesNotStart()
+        {
+            var m = new GiantMotor(Config()) { Abilities = GiantAbilities.None };
+            m.Step(new GiantInput { chargeHeld = true }, true, Dt);
+            Assert.That(m.Action, Is.EqualTo(GiantAction.Free));
+        }
+
+        [Test]
+        public void Knockback_InterruptsCharge()
+        {
+            var m = new GiantMotor(Config());
+            m.Step(new GiantInput { chargeHeld = true }, true, Dt);
+            m.Knockback(new UnityEngine.Vector2(-4f, 6f));
+            Assert.That(m.Action, Is.EqualTo(GiantAction.Free));
+            Assert.That(m.Velocity.y, Is.EqualTo(6f));
+        }
+    }
+}

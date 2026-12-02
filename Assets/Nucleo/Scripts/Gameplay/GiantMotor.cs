@@ -46,6 +46,12 @@ namespace Nucleo.Gameplay
         public float slamRecover = 0.25f;
         /// <summary>Time constant of the purification wave's ease-out (s): smaller = faster spread.</summary>
         public float waveTau = 1.1f;
+        /// <summary>Climbing speed on vines (m/s); sideways is 60 % of it.</summary>
+        public float climbSpeed = 3.4f;
+        /// <summary>Upward hop when climbing off the top of a vine (m/s).</summary>
+        public float climbTopHop = 6.5f;
+        /// <summary>Ram (embestida) speed (m/s), duration (s) and cooldown (s).</summary>
+        public float ramSpeed = 13f, ramTime = 0.3f, ramCooldown = 0.45f;
 
         /// <summary>Gravity while rising (m/s²): 2h/t².</summary>
         public float Gravity => 2f * jumpHeight / (timeToApex * timeToApex);
@@ -66,14 +72,22 @@ namespace Nucleo.Gameplay
         public bool punchPressed;
         /// <summary>Charge button held this frame.</summary>
         public bool chargeHeld;
+        /// <summary>Vertical intent in [-1, 1] (climbing).</summary>
+        public float vertical;
+        /// <summary>Ram pressed this frame (edge).</summary>
+        public bool ramPressed;
     }
 
+    /// <summary>Abilities the giant has unlocked (keys of design/progresion-y-mapa.md that change how it moves).</summary>
+    [Flags]
+    public enum GiantAbilities { None = 0, Purify = 1, Climb = 2, Ram = 4, All = Purify | Climb | Ram }
+
     /// <summary>What the giant is doing (drives presentation).</summary>
-    public enum GiantAction { Free, PunchWindup, PunchActive, PunchRecover, Charging, Slam, HeavyLanding }
+    public enum GiantAction { Free, PunchWindup, PunchActive, PunchRecover, Charging, Slam, HeavyLanding, Climbing, Ram }
 
     /// <summary>Events of one step, for presentation and world effects.</summary>
     [Flags]
-    public enum GiantEvents { None = 0, Jumped = 1, Landed = 2, HeavyLanded = 4, PunchHitFrame = 8, Purify = 16 }
+    public enum GiantEvents { None = 0, Jumped = 1, Landed = 2, HeavyLanded = 4, PunchHitFrame = 8, Purify = 16, RamStarted = 32 }
 
     /// <summary>
     /// Pure movement logic of the giant (no Unity scene access): velocity, jump with coyote/buffer/cut, punch and
@@ -102,7 +116,12 @@ namespace Nucleo.Gameplay
         /// <summary>Speed at the last landing (m/s, positive).</summary>
         public float LastLandingSpeed { get; private set; }
 
-        float coyote, buffer;
+        /// <summary>Unlocked abilities (default: all, for the movement prototype).</summary>
+        public GiantAbilities Abilities = GiantAbilities.All;
+        /// <summary>Set by the caller before each step: the body overlaps a climbable vine.</summary>
+        public bool TouchingVine;
+
+        float coyote, buffer, ramCooldown;
         bool jumpCut, rising;
 
         /// <summary>Creates a motor with the given tuning.</summary>
@@ -143,7 +162,15 @@ namespace Nucleo.Gameplay
             if (input.jumpPressed) buffer = c.jumpBuffer; else buffer -= dt;
 
             ActionTime += dt;
+            ramCooldown -= dt;
             ev |= UpdateAction(input, dt);
+
+            if (Action == GiantAction.Climbing) return ev | StepClimb(input);
+            if (Action == GiantAction.Ram)
+            {
+                Velocity = new Vector2(Facing * c.ramSpeed, 0f);
+                return ev;
+            }
 
             // Horizontal.
             bool locked = Action != GiantAction.Free && Action != GiantAction.PunchRecover;
@@ -184,8 +211,25 @@ namespace Nucleo.Gameplay
             switch (Action)
             {
                 case GiantAction.Free:
-                    if (input.punchPressed) SetAction(GiantAction.PunchWindup);
-                    else if (input.chargeHeld && Grounded) { SetAction(GiantAction.Charging); Charge = 0f; }
+                    if (input.ramPressed && Has(GiantAbilities.Ram) && ramCooldown <= 0f)
+                    {
+                        if (Mathf.Abs(input.move) > 0.2f) Facing = input.move > 0 ? 1 : -1;
+                        SetAction(GiantAction.Ram); ev |= GiantEvents.RamStarted;
+                    }
+                    else if (TouchingVine && Has(GiantAbilities.Climb) && (input.vertical > 0.5f || (!Grounded && input.vertical < -0.5f)))
+                        SetAction(GiantAction.Climbing);
+                    else if (input.punchPressed) SetAction(GiantAction.PunchWindup);
+                    else if (input.chargeHeld && Grounded && Has(GiantAbilities.Purify)) { SetAction(GiantAction.Charging); Charge = 0f; }
+                    break;
+                case GiantAction.Ram:
+                    if (ActionTime >= c.ramTime)
+                    {
+                        SetAction(GiantAction.Free);
+                        Velocity = new Vector2(Facing * c.maxSpeed, 0f);
+                        ramCooldown = c.ramCooldown;
+                    }
+                    break;
+                case GiantAction.Climbing:
                     break;
                 case GiantAction.PunchWindup:
                     if (ActionTime >= c.punchWindup) { SetAction(GiantAction.PunchActive); ev |= GiantEvents.PunchHitFrame; }
@@ -213,6 +257,38 @@ namespace Nucleo.Gameplay
                     break;
             }
             return ev;
+        }
+
+        bool Has(GiantAbilities a) => (Abilities & a) == a;
+
+        // On a vine: no gravity, move with both axes; jump pushes off; leaving the vine (top) hops up over the edge.
+        GiantEvents StepClimb(GiantInput input)
+        {
+            var ev = GiantEvents.None;
+            if (input.jumpPressed)
+            {
+                SetAction(GiantAction.Free);
+                Velocity = new Vector2(Mathf.Clamp(input.move, -1f, 1f) * c.maxSpeed, c.JumpSpeed * 0.85f);
+                rising = true; jumpCut = false; buffer = 0f;
+                return GiantEvents.Jumped;
+            }
+            if (!TouchingVine)
+            {
+                SetAction(GiantAction.Free);
+                if (input.vertical > 0.5f) { Velocity = new Vector2(Facing * c.maxSpeed * 0.5f, c.climbTopHop); rising = true; }
+                return ev;
+            }
+            if (Grounded && input.vertical < -0.5f) { SetAction(GiantAction.Free); return ev; }
+            Velocity = new Vector2(Mathf.Clamp(input.move, -1f, 1f) * c.climbSpeed * 0.6f, Mathf.Clamp(input.vertical, -1f, 1f) * c.climbSpeed);
+            if (Mathf.Abs(input.move) > 0.2f) Facing = input.move > 0 ? 1 : -1;
+            return ev;
+        }
+
+        /// <summary>Damage knockback: interrupts any action and throws the giant (m/s).</summary>
+        public void Knockback(Vector2 velocity)
+        {
+            SetAction(GiantAction.Free);
+            Velocity = velocity; Grounded = false; rising = false; jumpCut = true; Charge = 0f;
         }
 
         void SetAction(GiantAction a) { Action = a; ActionTime = 0f; }
