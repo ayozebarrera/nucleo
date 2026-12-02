@@ -59,8 +59,8 @@ r.fill(1, 2, 8, 4).fill(12, 2, 18, 3)
 r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
 r.fill(26, 12, 30, 13)  # a bump on the floor; the way up to the shortcut is by vine
 r.put(33, 13, "e")      # the first enemy, alone: a larva between the bump and the right wall (la-grieta.md: not at the door, not on the vines)
-r.fill(38, 3, 38, 13, "v").fill(39, 3, 39, 13, "v")
-r.carve(37, 0, 40, 2).fill(37, 1, 40, 2, "M").door_side("T", 37, 40, "4")
+r.carve(37, 0, 40, 2).fill(37, 1, 40, 1, "M").door_side("T", 37, 40, "4")
+r.fill(38, 2, 39, 13, "v")   # up to the slab: with it gone, a jump off their top goes through
 r.carve(10, 14, 18, 16, "w").carve(12, 17, 15, 17).door_side("B", 12, 15, "3")
 r.save({"1": "G1.1", "2": "G3.1", "3": "G10.1", "4": "G8.2"}, mapxy=(1, 6),
        note="Cruce. Agua turbia abajo (Lago oscuro, con AGUA); arriba a la derecha, el mecanismo que el amigo abre desde G8.")
@@ -75,7 +75,7 @@ r.carve(22, 15, 29, 17).fill(22, 14, 29, 14)
 r.fill(24, 15, 26, 17, "c")
 r.door_side("R", 15, 17, "2")
 r.fill(1, 8, 8, 10).fill(1, 1, 8, 4).fill(17, 1, 28, 6)
-r.put(18, 14, "o")                              # one spore moth over the wide floor, level with the crust corridor (x 15-21, never over the steps)
+r.put(7, 16, "o")                               # one spore moth over the wide entrance floor (never over the steps: the climb stays clean)
 r.fill(12, 1, 13, 22, "v")                       # vines up to the top exit (into the door gap: no top in the air)
 r.carve(10, 0, 13, 1).fill(12, 1, 13, 1, "v").door_side("T", 10, 13, "3")
 r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1"}, mapxy=(2, 4),
@@ -121,7 +121,7 @@ r.save({"1": "G4.2", "2": "G7.1"}, gives=["LIANAS"], light=True, mapxy=(4, 5),
 r = Room("G7", "Cámara del eco", 44, 18)
 r.carve(1, 2, 42, 14).fill(1, 2, 7, 4)
 r.carve(17, 15, 20, 17).door_side("B", 17, 20, "1").fill(18, 2, 19, 17, "v")
-r.fill(12, 13, 16, 14).fill(7, 11, 11, 11).fill(1, 9, 6, 9)
+r.fill(12, 13, 14, 14).fill(15, 14, 16, 14).fill(7, 11, 11, 11).fill(1, 9, 6, 9)   # a stair by the vine hole (1 m, then 2 m), the ledges
 r.door_side("L", 6, 8, "2")
 r.put(14, 12, "e").put(9, 10, "e")              # two larvae on the low ledges...
 r.put(23, 8, "o")                               # ...and a moth in the middle, away from the vine bases
@@ -144,7 +144,7 @@ r.save({"1": "G6.2", "2": "G8.1", "3": "G9.1", "4": "G11.1", "5": "B12.2"}, mapx
 r = Room("G8", "Grieta estrecha", 36, 13)
 r.carve(1, 3, 34, 9).fill(12, 3, 24, 4)
 r.door_side("R", 7, 9, "1")
-r.put(10, 9, "b")                               # the thorn sprout, on the floor before the slab
+r.put(12, 9, "b")                               # the thorn sprout, before the slab, clear of where one climbs out of the hole
 r.put(7, 9, "K")                                # Enjambre, next to the slab
 r.carve(2, 10, 5, 12).fill(2, 10, 5, 10, "M").fill(3, 11, 4, 12, "v").door_side("B", 2, 5, "2")   # G2's vines go on up under the slab
 r.save({"1": "G7.2", "2": "G2.4"}, gives=["VETA:enjambre"], mapxy=(2, 3),

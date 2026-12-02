@@ -36,6 +36,11 @@ namespace Nucleo.Movement
         /// room keys match.</summary>
         public Func<string, bool> Has;
 
+        /// <summary>Optional: true while a dialogue is open. Outside a Talk step the pilot then reads it to the end (presses
+        /// interact every 0.3 s, standing still) instead of walking on with its input locked.</summary>
+        public Func<bool> Talking;
+        float lastTalkPress = -9f;
+
         /// <summary>Seconds between the pilot's punches at an enemy.</summary>
         public float PunchEvery = 0.2f;
 
@@ -92,6 +97,12 @@ namespace Nucleo.Movement
                     current = new PilotGiantInput(s, position, brakeDistance, target);
                     Debug.Log($"[Recorrido] tramo {key} ({s.Count} pasos)");
                 }
+            }
+            if (Talking != null && Talking() && (current == null || !current.Current.StartsWith("Talk")))
+            {
+                var close = new GiantInput { interactPressed = time - lastTalkPress >= 0.3f };
+                if (close.interactPressed) lastTalkPress = time;
+                return close;
             }
             var input = current != null ? current.Read(time) : new GiantInput();
             int side = Threat != null ? Threat() : 0;

@@ -291,7 +291,7 @@ namespace Nucleo.World
             if (pilotName == "recorrido")
                 src = route = new RoutePilot(RouteSegments(), () => room != null ? room.Def.id : null, () => giant.transform.position,
                     config.maxSpeed * config.maxSpeed / (2f * config.decel), () => guardian != null ? guardian.transform.position.x : giant.transform.position.x)
-                { Threat = RouteThreat, Facing = () => giant.Motor.Facing, Has = k => state.Has(k) };
+                { Threat = RouteThreat, Facing = () => giant.Motor.Facing, Has = k => state.Has(k), Talking = () => talking != null };
             else if (pilotName == "enemigos")
             {
                 // Evidence of the small enemies (production/qa/evidence/enemigos-grieta, run with -nucleoRoom G9): walk in
@@ -1587,20 +1587,20 @@ namespace Nucleo.World
                 ["G7?!INSCRIPCION"] = new() { S(W, 1f), S(Wk, 22f), S(J, 23.6f), S(Wk, 47f) },
                 // G9: the altar (MEMORIA_1, INSCRIPCION), back out left.
                 ["G9"] = new() { S(W, 0.6f), S(Wk, 18.6f), S(W, 4f), S(L, -6f) },
-                // G7 with the inscription: up the steps and ledges on the left, out to the narrow crack (G8).
-                ["G7?INSCRIPCION,!LEER"] = new() { S(L, 18.2f), S(JL, 1f), S(L, 13.2f), S(JL, 1f), S(L, 8.6f), S(JL, 1f), S(L, -6f) },
+                // G7 with the inscription: jump the vine hole down to G6 onto the step, up the ledges on the left, out to the narrow crack (G8).
+                ["G7?INSCRIPCION,!LEER"] = new() { S(L, 21.4f), S(JL, 1f), S(JL, 1f), S(L, 13.2f), S(JL, 1f), S(L, 8.6f), S(JL, 1f), S(L, -6f) },
                 // G8: past the thorn sprout (the pilot breaks it), onto the slab, slam it: down to G2.
                 ["G8?!LEER"] = new() { S(W, 0.6f), S(L, 4.2f), S(W, 0.4f), S(C, 0.7f), S(W, 3f) },
                 // G2 from the slab hole: down the vines, over the bump, out left to the camp (G1).
                 ["G2?INSCRIPCION,!LEER"] = new() { S(W, 1.2f), S(Go, 32.5f), S(JL, 1f), S(L, -6f) },
                 // G1: to the friend; he reads the inscription (LEER). Then back out right.
-                ["G1?INSCRIPCION,!LEER"] = new() { S(Go, 30.4f), S(JL, 1f), S(L, 7.6f), S(T, 6f), S(W, 1f), S(T, 7f), S(W, 1.5f), S(J, 22.5f), S(Wk, 46f) },
-                // G2 with LEER: over the bump, up the vines into G8 through the open slab.
-                ["G2?LEER"] = new() { S(J, 24f), S(Go, 38.4f), S(Up, 30f) },
+                ["G1?INSCRIPCION,!LEER"] = new() { S(Go, 30.4f), S(JL, 1f), S(L, 7.6f), S(T, 5f), S(W, 1f), S(T, 5f), S(W, 1.5f), S(J, 22.5f), S(Wk, 46f) },
+                // G2 with LEER: over the bump, up the vines and a jump off their top into G8 through the open slab.
+                ["G2?LEER"] = new() { S(J, 24f), S(Go, 38.4f), S(Up, 15.5f), S(PilotGiantInput.Kind.Hop, 0.4f), S(Up, 30f) },
                 // G8 from the hole: climb out, out right to G7.
                 ["G8?LEER"] = new() { S(Up, 2.9f), S(J, 0f), S(Wk, 40f) },
-                // G7 with LEER: down from the left ledges, up the right vines to the ledge, read the glyph door, up the shaft to G11.
-                ["G7?LEER"] = new() { S(Go, 32.4f), S(Up, 11.8f), S(J, 0f), S(Go, 35.8f), S(W, 0.8f), S(T, 0.3f), S(W, 2f), S(Go, 40.5f), S(Up, 30f) },
+                // G7 with LEER: down from the left ledges, a jump over the vine hole from the stair, up the right vines to the ledge, read the glyph door, up the shaft to G11.
+                ["G7?LEER"] = new() { S(J, 15.6f), S(Go, 32.4f), S(Up, 11.8f), S(J, 0f), S(Go, 35.8f), S(W, 0.8f), S(T, 0.3f), S(W, 2f), S(Go, 40.5f), S(Up, 30f) },
                 // G11: the guardian fight and the way out to G12 (the "jefe" pilot).
                 ["G11"] = JefeScript(),
                 // G12: walk into the drop down to B1.
