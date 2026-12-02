@@ -135,3 +135,17 @@ baja con él al centro de un planeta precioso que se muere para devolverle la vi
 - Setas de rebote también en La Grieta: 1–2 secretos para volver con SETAS.
 - Prólogo: tono callado y contemplativo; las tres noches se juegan; huida por el pueblo en línea recta (sin sigilo);
   el amigo le lleva al gigante piedras que brillan.
+
+## Decisión de combate (2026-12-02, tarde)
+
+Tras jugar al guardián de G11, el desarrollador decidió:
+
+- **Gólem más ágil.** Antes iba demasiado lento para reaccionar a los ataques del jefe. Sigue siendo pesado en cómo se
+  ve (anticipación, aterrizajes), pero responde rápido.
+- **El golpe tiene que ser súper rápido**, casi sin preparación.
+- **Fuera purificar en medio del combate.** El combate tiene que ser fluido: se gana a golpes y la purificación queda
+  como cierre al derrotar al jefe, no como fase intermedia (adiós a nodos expuestos y aturdimientos que exigen una carga).
+- **Más margen al recibir daño:** unos 1,2 s de invulnerabilidad con parpadeo y un pequeño retroceso, para que un
+  combo no quite varios corazones seguidos.
+
+Esto se aplica a los dos jefes (guardián de G11 y jefa cierva de B10).
