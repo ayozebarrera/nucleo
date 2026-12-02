@@ -48,7 +48,7 @@ r.put(2, 15, "P").put(14, 15, "K").put(6, 15, "A").put(9, 15, "S")   # the frien
 r.fill(40, 11, 43, 12)                          # top of the exit corridor
 r.fill(37, 8, 39, 15, "c")                      # the crust that blocks the way, floor to ceiling
 r.carve(40, 13, 43, 15).door_side("R", 13, 15, "1")
-r.save({"1": "G2.1"}, gives=["PURIFICAR"], gifts={(14, 15): ["PURIFICAR"], (37, 6): ["VETA:escondite"]}, light=True,
+r.save({"1": "G2.1"}, gives=["PURIFICAR"], gifts={(14, 15): ["PURIFICAR"], (37, 6): ["VETA:aliento"]}, light=True,
        mapxy=(0, 6), decor=[dict(kind="mural", x=32, row=3)],
        note="Tutorial: el altar enseña a purificar; la costra tapa la salida. Tras las raíces profundas del techo, el escondite donde el explorador encontró al gigante.")
 
