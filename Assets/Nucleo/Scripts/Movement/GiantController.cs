@@ -464,8 +464,8 @@ namespace Nucleo.Movement
             if (VineCenterQuery != null && VineCenterQuery(BodyBounds) is float vx)
                 vine = Mathf.Clamp((vx - giant.transform.position.x) / (facing * s), -0.8f, 0.8f);
             float spread = A.climbHandSpread / s, depth = A.climbHandDepth, turn = A.climbTurn;
-            // Elbows bent down and back (towards the camera), only a little out: forearms near vertical.
-            Vector3 pole = new Vector3(-Mathf.Sin(turn * Mathf.Deg2Rad) * 0.9f, -1f, 0.15f);
+            // Elbows down and away from the vine (behind the hands, never pointing into the vine), a little out to the side.
+            Vector3 pole = new Vector3(Mathf.Sin(turn * Mathf.Deg2Rad) * 0.9f, -1f, 0.15f);
             float frontSide = 1f, backSide = -1f; // after the turn the near (camera-side) shoulder sits on +x: each hand keeps its own side
 
             const float Top = 1.6f;
