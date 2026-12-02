@@ -360,17 +360,16 @@ namespace Nucleo.World
             int s = Id.GetHashCode();
             float h = Cells.height, bottom = -h * 0.5f, top = h * 0.5f, w = Cells.width;
             Material wood;
-            if (healed) wood = kit.soil;
+            if (healed) { wood = new Material(kit.soil); wood.SetFloat("_MossAmount", 0.3f); } // warm living wood, moss on its upper faces
             else { wood = new Material(kit.cracked); wood.SetFloat("_CrackGlow", 0f); } // dead grey wood
-            // Trunk: overlapping lumps up the axis, wide where it grows out of the ceiling and where it roots in the floor.
-            int n = Mathf.CeilToInt(h / 0.7f);
-            for (int i = 0; i <= n; i++)
+            // Trunk: one continuous lofted root with bark ridges, wide where it grows out of the ceiling and where it
+            // roots in the floor; split in a few segments so the healing pulse can run up it.
+            const int segs = 5;
+            for (int i = 0; i < segs; i++)
             {
-                float y = bottom + h * i / n, k = i / (float)n;
-                float flare = Mathf.Max(Mathf.Pow(1f - k, 4f) * 1.6f, Mathf.Pow(k, 5f) * 1.2f);
-                float tw = w * 0.62f + flare + 0.15f * ProcMesh.Hash(i, 1, 0, s);
-                var go = Mesh("Trunk", ProcMesh.Rock(s + i, new Vector3(tw, 1.1f, 1.7f + flare * 0.4f), 1, 0.18f, 0.2f), wood, new Vector3(Axis(y), y, 1.2f));
-                trunk.Add((go.GetComponent<Renderer>(), y));
+                float y0 = bottom - 0.3f + (h + 0.6f) * i / segs, y1 = bottom - 0.3f + (h + 0.6f) * (i + 1) / segs;
+                var go = Mesh("Trunk", Loft(y0, y1, s, bottom, h, w), wood, new Vector3(0f, 0f, 1.2f));
+                trunk.Add((go.GetComponent<Renderer>(), (y0 + y1) * 0.5f));
             }
             // Roots spreading over the floor and into the ceiling.
             for (int i = 0; i < 4; i++)
@@ -385,11 +384,11 @@ namespace Nucleo.World
             if (healed)
             {
                 // Moss on the bulges and living vines falling around the root.
-                for (int i = 0; i < 7; i++)
+                for (int i = 0; i < 4; i++)
                 {
                     float y = bottom + 0.8f + (h - 1.6f) * Mathf.Abs(ProcMesh.Hash(i, 3, 0, s));
                     float side = i % 2 == 0 ? -1f : 1f;
-                    Mesh("Moss", ProcMesh.Rock(s + 40 + i, new Vector3(0.9f, 0.4f, 0.8f), 1, 0.2f), kit.moss, new Vector3(Axis(y) + side * w * 0.3f, y, 0.4f));
+                    Mesh("Moss", ProcMesh.Rock(s + 40 + i, new Vector3(0.6f, 0.3f, 0.4f), 1, 0.2f), kit.moss, new Vector3(Axis(y) + side * w * 0.22f, y, 0.75f));
                 }
                 Vines(kit.plants, 0.05f, s);
                 return;
@@ -401,29 +400,60 @@ namespace Nucleo.World
             crust = new GameObject("Corruption");
             crust.transform.SetParent(transform, false);
             crustMat = new Material(kit.crust);
-            crustMat.SetColor("_CrackColor", NucleoPalette.Hex("9c3c9e"));
+            crustMat.SetColor("_CrackColor", NucleoPalette.Hex("9c3c9e")); crustMat.SetFloat("_MossAmount", 0.04f); // nothing grows on it
             coreMat = new Material(kit.crustGem);
-            float crustTop = bottom + h * 0.72f;
-            int rows = Mathf.CeilToInt((crustTop - bottom) / 0.8f);
-            for (int j = 0; j < rows; j++)
+            float crustTop = bottom + h * 0.75f;
+            // The core: a glowing seam zig-zagging down the front of the trunk, half hidden by the crust.
+            var seam = new System.Collections.Generic.List<Vector3>(); var seamT = new System.Collections.Generic.List<int>();
+            int sn = Mathf.CeilToInt((crustTop - bottom) / 0.3f);
+            for (int i = 0; i <= sn; i++)
             {
-                float y = bottom + 0.4f + j * 0.8f;
-                for (int i = 0; i < 2; i++)
-                {
-                    float side = (i == 0 ? -1f : 1f) * (j % 2 == 0 ? 1f : -1f);
-                    var size = new Vector3(w * 0.45f + 0.3f * Mathf.Abs(ProcMesh.Hash(i, j, 4, s)), 0.95f, 1.4f);
-                    var go = Mesh("Crust", ProcMesh.Rock(s + 60 + j * 2 + i, size, 1, 0.3f), crustMat, new Vector3(Axis(y) + side * w * 0.22f, y, -0.1f - 0.1f * i));
-                    go.transform.SetParent(crust.transform, true);
-                }
-                if (j % 2 == 1) // the core: violet light between the wraps
-                {
-                    var c = Mesh("Core", ProcMesh.Rock(s + 90 + j, new Vector3(0.55f, 0.4f, 0.4f), 1, 0.2f), coreMat, new Vector3(Axis(y), y + 0.4f, -0.75f));
-                    c.transform.SetParent(crust.transform, true);
-                }
-                var spike = Mesh("Shard", ProcMesh.Spike(s + 120 + j, 0.7f + 0.3f * Mathf.Abs(ProcMesh.Hash(j, 5, 0, s)), 0.13f), kit.crustGem,
-                    new Vector3(Axis(y) + (j % 2 == 0 ? 1f : -1f) * w * 0.4f, y, -0.4f), Quaternion.Euler(0, j * 40f, (j % 2 == 0 ? -1f : 1f) * 55f));
+                float y = bottom + (crustTop - bottom) * i / sn, x = Axis(y) + ProcMesh.Hash(i, 9, 0, s) * 0.35f, hw = 0.07f + 0.05f * Mathf.Abs(ProcMesh.Hash(i, 10, 0, s));
+                seam.Add(new Vector3(x - hw, y, 0f)); seam.Add(new Vector3(x + hw, y, 0f));
+                if (i > 0) { int q = i * 2; seamT.AddRange(new[] { q - 2, q, q - 1, q - 1, q, q + 1 }); }
+            }
+            var core = Mesh("Core", ProcMesh.Flat(seam, seamT, "Seam"), coreMat, new Vector3(0f, 0f, -0.05f));
+            core.transform.SetParent(crust.transform, true);
+            // Crust clumps: uneven, overlapping, gripping the trunk from both sides, thicker near the floor.
+            int clumps = 9;
+            for (int j = 0; j < clumps; j++)
+            {
+                float k = j / (float)(clumps - 1), y = Mathf.Lerp(bottom + 0.5f, crustTop - 0.4f, k) + 0.2f * ProcMesh.Hash(j, 11, 0, s);
+                float side = j % 2 == 0 ? -1f : 1f, big = Mathf.Lerp(1.25f, 0.7f, k);
+                var size = new Vector3((w * 0.5f + 0.4f * Mathf.Abs(ProcMesh.Hash(j, 12, 0, s))) * big, (0.8f + 0.5f * Mathf.Abs(ProcMesh.Hash(j, 13, 0, s))) * big, 1.5f * big);
+                var go = Mesh("Crust", ProcMesh.Rock(s + 60 + j, size, 1, 0.3f), crustMat, new Vector3(Axis(y) + side * w * (0.2f + 0.08f * ProcMesh.Hash(j, 14, 0, s)), y, 0.3f - 0.15f * (j % 3)));
+                go.transform.SetParent(crust.transform, true);
+                var spike = Mesh("Shard", ProcMesh.Spike(s + 120 + j, (0.6f + 0.4f * Mathf.Abs(ProcMesh.Hash(j, 5, 0, s))) * big, 0.12f), kit.crustGem,
+                    new Vector3(Axis(y) + side * (size.x * 0.5f + w * 0.15f), y + 0.1f, -0.3f), Quaternion.Euler(0, j * 40f, -side * (40f + 25f * Mathf.Abs(ProcMesh.Hash(j, 15, 0, s)))));
                 spike.transform.SetParent(crust.transform, true);
             }
+        }
+
+        // A stretch of the trunk between y0 and y1 (entity space): rings of bark ridges around the curving axis.
+        Mesh Loft(float y0, float y1, int s, float bottom, float h, float w)
+        {
+            const int sides = 9;
+            int rings = Mathf.Max(2, Mathf.CeilToInt((y1 - y0) / 0.35f));
+            var v = new System.Collections.Generic.List<Vector3>(); var t = new System.Collections.Generic.List<int>();
+            for (int i = 0; i <= rings; i++)
+            {
+                float y = Mathf.Lerp(y0, y1, i / (float)rings), k = Mathf.Clamp01((y - bottom) / h);
+                float flare = Mathf.Pow(1f - k, 5f) * 1.5f + Mathf.Pow(k, 6f) * 1.1f;
+                float rx = w * 0.3f + flare, rz = 0.75f + flare * 0.35f;
+                for (int j = 0; j < sides; j++)
+                {
+                    float a = (j + 0.13f * Mathf.Sin(y * 1.3f)) / sides * Mathf.PI * 2f; // the ridges twist slowly
+                    float ridge = 1f + (j % 2 == 0 ? 0.1f : -0.06f) + 0.06f * ProcMesh.Hash(Mathf.RoundToInt(y * 10f), j, 3, s);
+                    v.Add(new Vector3(Axis(y) + Mathf.Cos(a) * rx * ridge, y, Mathf.Sin(a) * rz * ridge));
+                }
+                if (i == 0) continue;
+                for (int j = 0; j < sides; j++)
+                {
+                    int a0 = (i - 1) * sides + j, a1 = (i - 1) * sides + (j + 1) % sides, b0 = a0 + sides, b1 = a1 + sides;
+                    t.AddRange(new[] { a0, b0, a1, a1, b0, b1 });
+                }
+            }
+            return ProcMesh.Flat(v, t, "Loft");
         }
 
         // Hanging vines around the root, from the ceiling (dead and grey, or alive).
@@ -463,7 +493,7 @@ namespace Nucleo.World
             {
                 if (r == null) continue;
                 float d = Mathf.Abs(y - front), g = Mathf.Clamp01(1f - d / 1.6f) + 0.25f * Mathf.Clamp01(1f - healT / 2f);
-                block.SetColor("_Emission", NucleoPalette.Hex("f5b45c") * (g * 0.9f));
+                block.SetColor("_Emission", NucleoPalette.Hex("f5b45c") * (g * 0.6f));
                 r.SetPropertyBlock(block);
             }
             if (healT > 2.2f) { foreach (var (r, _) in trunk) if (r != null) r.SetPropertyBlock(null); healT = -1f; }
