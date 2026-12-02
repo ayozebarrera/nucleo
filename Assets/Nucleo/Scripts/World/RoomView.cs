@@ -282,15 +282,19 @@ namespace Nucleo.World
                 var r = RoomGrid.Bounds(col);
                 // Vines that leave through a door keep going past the room edge, so the camera never sees them end in the air.
                 int cx = (int)r.xMin;
-                if (r.yMin <= 0f || char.IsDigit(Grid.At(cx, (int)r.yMin - 1))) r.yMin = -4f;
+                bool fromBelow = r.yMin <= 0f || char.IsDigit(Grid.At(cx, (int)r.yMin - 1));
+                if (fromBelow) r.yMin = -4f;
                 float climbTop = r.yMax;
                 for (float x = r.xMin + 0.25f; x < r.xMax; x += 0.5f)
                 {
                     // A vine always hangs from something: the strand (visual only, the climbable cells stay the 'v'
                     // ones) runs up its column to the first solid cell above, or out through a door past the edge.
+                    // A vine climbing up out of a hole in the floor is the climb back up: it ends where its climbable
+                    // cells end (what looks climbable must be climbable), never as a tall fake strand above.
                     int ix = Mathf.FloorToInt(x), top = (int)climbTop;
                     while (top < Grid.H && !IsSolidish(Grid.At(ix, top)) && !char.IsDigit(Grid.At(ix, top))) top++;
-                    r.yMax = top >= Grid.H || char.IsDigit(Grid.At(ix, top)) ? Grid.H + 4f : top;
+                    bool doorAbove = top >= Grid.H || char.IsDigit(Grid.At(ix, top));
+                    r.yMax = doorAbove ? Grid.H + 4f : fromBelow ? climbTop : top;
                     var go = new GameObject("Vine");
                     go.transform.SetParent(holder, false);
                     go.transform.localPosition = new Vector3(x, r.yMax, 1.3f);
