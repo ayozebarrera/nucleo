@@ -528,3 +528,65 @@ def ui_deny():
     x = modal(samples(0.25), [(220, 1.0, 0.05), (330, 0.4, 0.03), (560, 0.2, 0.015)], r, strike_noise=0.2,
               strike_lp=2000) * 0.5
     return _finish(lp(x, 2500), r, 0.08)
+
+
+# ------------------------------------------------------------------ Pisotón (design/sistemas/pisoton.md 3.9)
+def stomp_windup():
+    """The golem curls in the air before the stomp: a very short, low intake of breath with a stone creak."""
+    r = rng(18100)
+    n = samples(0.2)
+    breath = bp(white(n, r), 220, 900) * env_points(n, [(0, 0), (0.12, 1.0), (0.17, 0.3), (0.2, 0)]) * 0.35
+    ph = phase_from_freq(np.linspace(58, 74, n))
+    body = np.sin(ph) * env_points(n, [(0, 0), (0.1, 0.5), (0.2, 0)]) * 0.35
+    x = breath + body
+    mix_at(x, modal(samples(0.08), [(180, 0.5, 0.02), (410, 0.3, 0.012)], r, strike_noise=0.4, strike_lp=2500) * 0.4, 0.05)
+    return _finish(x, r, 0.05)
+
+
+def stomp_drop():
+    """The plumb drop: a whistle of air that falls in pitch, with a rush of wind under it."""
+    r = rng(18200)
+    n = samples(0.38)
+    ph = phase_from_freq(np.geomspace(1100, 260, n))
+    whistle = np.sin(ph) * env_points(n, [(0, 0), (0.05, 0.25), (0.3, 0.18), (0.38, 0)])
+    rush = lp(hp(white(n, r), 300), 2200) * env_points(n, [(0, 0), (0.08, 0.6), (0.3, 0.5), (0.38, 0)]) * 0.4
+    return _finish(lp(whistle, 3000) * 0.5 + rush, r, 0.05)
+
+
+def stomp_bounce():
+    """The stomp bounces off corrupt root or an enemy: a damp wooden 'tum' whose pitch rises, like a springing root."""
+    r = rng(18300)
+    n = samples(0.45)
+    ph = phase_from_freq(np.geomspace(95, 175, n))
+    tum = (np.sin(ph) + 0.35 * np.sin(2 * ph)) * env_exp(n, 0.09) * 0.8
+    knock = modal(samples(0.2), [(240, 1.0, 0.05), (520, 0.5, 0.03), (980, 0.25, 0.015)], r, strike_noise=0.5, strike_lp=3000)
+    x = lp(tum, 1500)
+    mix_at(x, knock * 0.45, 0.0)
+    mix_at(x, bp(white(samples(0.06), r), 1500, 5000) * env_exp(samples(0.06), 0.012) * 0.2, 0.0)   # the spines' rasp
+    return _finish(x, r, 0.08)
+
+
+def stomp_land():
+    """A stomp reaches the ground: a deep, short blow with gravel (lower and shorter than land_heavy)."""
+    r = rng(18400)
+    n = samples(0.55)
+    ph = phase_from_freq(np.geomspace(62, 36, n))
+    blow = np.sin(ph) * env_exp(n, 0.11) * 1.0
+    thud = lp(white(n, r), 260) * env_exp(n, 0.05) * 0.8
+    x = blow + thud
+    gravel = crackle(0.35, r, rate_hz=70.0, lo=1200, hi=5000) * env_exp(samples(0.35), 0.1) * 0.35
+    mix_at(x, gravel, 0.02)
+    return _finish(x, r, 0.08)
+
+
+def stomp_break():
+    """A dry-root floor bursts under the stomp: a long dry crackle of dead roots splintering over a low thump."""
+    r = rng(18500)
+    n = samples(0.95)
+    x = np.sin(phase_from_freq(np.geomspace(70, 45, n))) * env_exp(n, 0.1) * 0.7
+    splinter = crackle(0.85, r, rate_hz=110.0, lo=500, hi=4500) * env_points(samples(0.85), [(0, 1.0), (0.3, 0.7), (0.85, 0)]) * 0.55
+    mix_at(x, splinter, 0.0)
+    for i, t in enumerate((0.0, 0.07, 0.19, 0.33)):
+        snap = modal(samples(0.12), [(420 + 90 * i, 1.0, 0.018), (1100 + 200 * i, 0.5, 0.01)], r, strike_noise=0.8, strike_lp=5000)
+        mix_at(x, snap * (0.5 - 0.08 * i), t)
+    return _finish(x, r, 0.1)

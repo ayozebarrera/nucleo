@@ -132,6 +132,12 @@ add("Sfx", "recogerse_loop", N.recogerse_loop, T_ACT)
 add("Sfx", "recogerse_heal", N.recogerse_heal, T_ACT)
 add("Sfx", "recogerse_break", N.recogerse_break, T_ACT)
 add("Sfx", "ui_deny", N.ui_deny, T_UI - 4)
+# Pisotón (design/sistemas/pisoton.md 3.9): windup and drop are soft cues, the contacts are actions.
+add("Sfx", "stomp_windup", N.stomp_windup, T_SOFT)
+add("Sfx", "stomp_drop", N.stomp_drop, T_SOFT)
+add("Sfx", "stomp_bounce", N.stomp_bounce, T_ACT)
+add("Sfx", "stomp_land", N.stomp_land, T_ACT)
+add("Sfx", "stomp_break", N.stomp_break, T_ACT)
 add("Sfx", "stone_roll", N.stone_roll, T_STEP)
 add("Ambience", "village_dusk", N.village_dusk, T_AMB, "integrated", True)
 
