@@ -9,6 +9,9 @@ Usage:
             frame, so it keeps following its bone: e.g. the wasp's blade wings grown into broad moth wings. An optional
             second factor scales the piece across its length (chord) instead of uniformly; three factors scale it
             per model axis (x, y, z) about its root.
+  --pull    MATERIAL=r0,k: horizontal (x, z) distance of MATERIAL's vertices from the body's centre line, beyond r0
+            (model units), is scaled by k in every frame: long spider legs pulled in to a beetle's stubby ones (feet
+            keep their height, the stride shrinks with them).
   --scale   scales one axis of every frame about the model's centre line (x = 0 or z = 0; y about the floor, y = 0).
 
 Why a separate step: the source .glb files are not kept in the repo; the bake already holds every frame, and a piece
@@ -153,12 +156,29 @@ def grow(subs, clips, material, factor, chord, axes=None):
     return len(groups)
 
 
+def pull(subs, clips, material, r0, k):
+    rest = clips[0][2][0]
+    body = [v for n, idx in subs if n != material for v in idx]
+    cx = sum(rest[v][0] for v in body) / len(body); cz = sum(rest[v][2] for v in body) / len(body)
+    vs = sorted({v for n, idx in subs if n == material for v in idx})
+    for _, _, frames in clips:
+        for f in frames:
+            for v in vs:
+                dx, dz = f[v][0] - cx, f[v][2] - cz
+                r = (dx * dx + dz * dz) ** 0.5
+                if r > r0:
+                    s = (r0 + (r - r0) * k) / r
+                    f[v][0] = cx + dx * s; f[v][2] = cz + dz * s
+    return len(vs)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("src"); ap.add_argument("dst")
     ap.add_argument("--drop", default="")
     ap.add_argument("--grow", action="append", default=[])
     ap.add_argument("--scale", action="append", default=[])
+    ap.add_argument("--pull", action="append", default=[])
     a = ap.parse_args()
     subs, vc, clips = read(a.src)
     if a.drop:
@@ -168,6 +188,10 @@ def main():
         f = [float(x) for x in fac.split(",")]
         n = grow(subs, clips, mat, f[0], f[1] if len(f) > 1 else f[0], f if len(f) == 3 else None)
         print(f"grow {mat}: {n} pieces x{f}")
+    for pl in a.pull:
+        mat, v = pl.split("=")
+        r0, k = (float(x) for x in v.split(","))
+        print(f"pull {mat}: {pull(subs, clips, mat, r0, k)} vertices beyond {r0} x{k}")
     for sc in a.scale:
         ax, k = sc.split("=")
         i = "xyz".index(ax); k = float(k)

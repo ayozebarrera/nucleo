@@ -3,6 +3,16 @@
 
 Usage:
   tools/art/bake_creature.py <in.glb> <out.bytes> --clip <glTF name>=<our name>[@fps] [--clip ...]
+                             [--bone-scale BONE=factor ...] [--split BONE=MATERIAL ...]
+
+  --bone-scale  multiplies a bone's scale in every frame (its children follow): e.g. the spider's abdomen grown into a
+                beetle's domed wing case. The adaptation step for proportions that live in the skeleton.
+  --bone-move   BONE=x,y,z added to a bone's translation in every frame (parent units): e.g. the body lowered onto
+                legs that were shortened.
+  --split       BONE=MATERIAL[:SOURCE]: triangles whose vertices mostly ride BONE (or a bone under it), from submesh SOURCE
+                when given, move to their own submesh MATERIAL, so the
+                game can paint that part on its own (the beetle's head armour). MATERIAL "Drop" removes them (with the
+                vertices only they used): e.g. the spider's middle back legs, so the bug keeps six.
 
 Why: Unity 6 does not import glTF without a package, and the project loads models at runtime and recolours them with its
 own palette (Assets/Art/CREDITS.md). The skeleton is evaluated here, in pure Python (no numpy), at a fixed frame rate,
@@ -116,10 +126,61 @@ def sample(times, values, interp, t, path):
     return tuple(x + (y - x) * k for x, y in zip(a, b))
 
 
+def split(subs, verts, joints, weights, skin_of, specs, byname, parent, skins, j):
+    """Moves the triangles riding a bone (or its descendants) to their own submesh; "Drop" removes them."""
+    target, only = {}, {}
+    for spec in specs:
+        b, mat = spec.split("=")
+        mat, _, src = mat.partition(":")
+        target[byname[b]] = mat
+        if src:
+            only[mat] = src
+
+    def owner(node):  # the split bone this node is under, if any
+        while node is not None:
+            if node in target:
+                return target[node]
+            node = parent.get(node)
+        return None
+
+    def vmat(v):
+        sk = skin_of[v]
+        if sk < 0:
+            return None
+        acc = {}
+        for k in range(4):
+            if weights[v][k] > 0:
+                m = owner(skins[sk][0][joints[v][k]])
+                acc[m] = acc.get(m, 0.0) + weights[v][k]
+        return max(acc, key=acc.get) if acc else None
+    vm = [vmat(v) for v in range(len(verts))]
+    out = {}
+    order = []
+    for mat, idx in subs:
+        for k in range(0, len(idx), 3):
+            tri = idx[k:k + 3]
+            ms = [vm[v] for v in tri]
+            m = max(set(ms), key=ms.count)
+            name = m if m is not None and ms.count(m) >= 2 and only.get(m, mat) == mat else mat
+            if name not in out:
+                out[name] = []; order.append(name)
+            out[name] += tri
+    keep = [(n, out[n]) for n in order if n != "Drop"]
+    used = sorted({v for _, idx in keep for v in idx})
+    remap = {v: i for i, v in enumerate(used)}
+    keep = [(n, [remap[v] for v in idx]) for n, idx in keep]
+    pick = lambda a: [a[v] for v in used]
+    print("split:", ", ".join(f"{n} {len(i) // 3} tris" for n, i in keep), f"({len(verts) - len(used)} vertices dropped)")
+    return keep, pick(verts), pick(joints), pick(weights), pick(skin_of)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("src"); ap.add_argument("dst")
     ap.add_argument("--clip", action="append", required=True, help="gltfName=ourName[@fps]")
+    ap.add_argument("--bone-scale", action="append", default=[], help="BONE=factor")
+    ap.add_argument("--split", action="append", default=[], help="BONE=MATERIAL[:SOURCE]")
+    ap.add_argument("--bone-move", action="append", default=[], help="BONE=x,y,z (added to its translation, parent units)")
     args = ap.parse_args()
     j, binc = load(args.src)
     nodes = j["nodes"]
@@ -155,6 +216,18 @@ def main():
         ibm = [col_major(m) for m in accessor(j, binc, s["inverseBindMatrices"])] if "inverseBindMatrices" in s else [mat_trs((0, 0, 0), (0, 0, 0, 1), (1, 1, 1))] * len(s["joints"])
         skins.append((s["joints"], ibm))
 
+    byname = {n.get("name"): i for i, n in enumerate(nodes)}
+    bone_scale = {}
+    for spec in args.bone_scale:
+        b, f = spec.split("=")
+        bone_scale[byname[b]] = float(f)
+    bone_move = {}
+    for spec in args.bone_move:
+        b, d = spec.split("=")
+        bone_move[byname[b]] = tuple(float(x) for x in d.split(","))
+    if args.split:
+        subs, verts, joints, weights, skin_of = split(subs, verts, joints, weights, skin_of, args.split, byname, parent, skins, j)
+
     anims = {a["name"]: a for a in j.get("animations", [])}
     clips = []
     for spec in args.clip:
@@ -179,6 +252,10 @@ def main():
                 if node is None or path not in ("translation", "rotation", "scale"):
                     continue
                 trs[node][("translation", "rotation", "scale").index(path)] = sample(times, vals, interp, t, path)
+            for bi, d in bone_move.items():
+                trs[bi][0] = tuple(a + b for a, b in zip(trs[bi][0], d))
+            for bi, f in bone_scale.items():
+                trs[bi][2] = tuple(x * f for x in trs[bi][2])
             glob = {}
 
             def g(i):

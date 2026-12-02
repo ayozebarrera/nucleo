@@ -365,6 +365,13 @@ namespace Nucleo.Gameplay
             Grounded = false; rising = false; jumpCut = false; coyote = 0f; buffer = 0f;
         }
 
+        /// <summary>A small hop off an enemy it landed on (the beetle): up at <paramref name="speed"/> m/s, no jump cut.</summary>
+        public void Hop(float speed)
+        {
+            Velocity.y = Mathf.Max(Velocity.y, speed);
+            Grounded = false; rising = false; jumpCut = false; coyote = 0f;
+        }
+
         /// <summary>Cooldown of a mushroom launch (s), from the config.</summary>
         public float BounceCooldown => c.bounceCooldown;
 

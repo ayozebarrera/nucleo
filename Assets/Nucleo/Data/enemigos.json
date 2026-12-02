@@ -29,5 +29,39 @@
     "seedFlight": 1.1, "seedGravity": 14, "seedRadius": 0.22, "seedLife": 3,
     "telegraphSound": "deep_reject", "attackSound": "drip", "defeatSound": "crust_dissolve",
     "telegraphVolume": 0.3, "attackVolume": 0.7, "defeatVolume": 0.6
+  },
+
+  "escarabajo": {
+    "hits": 2, "slamHits": 1, "damage": 1,
+    "knockbackSpeed": 0, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.15, "defeatSeconds": 0.5,
+    "bodyWidth": 2.0, "bodyHeight": 1.2, "bodyY": 0.6,
+    "speed": 1.0, "sightRange": 7, "sightHeight": 2.5,
+    "telegraph": 0.55, "chargeSpeed": 6.5, "chargeTime": 0.9, "recover": 1.1, "cooldown": 1.4,
+    "stompMargin": 0.45, "stompBounce": 9,
+    "deflectSound": "deep_reject", "deflectVolume": 0.35,
+    "telegraphSound": "deep_reject", "attackSound": "ram", "defeatSound": "crust_dissolve",
+    "telegraphVolume": 0.25, "attackVolume": 0.4, "defeatVolume": 0.6
+  },
+
+  "raiz": {
+    "hits": 2, "slamHits": 1, "damage": 1,
+    "knockbackSpeed": 0, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.15, "defeatSeconds": 0.55,
+    "bodyWidth": 1.1, "bodyHeight": 2.4, "bodyY": 1.2,
+    "triggerRange": 7, "triggerHeight": 3, "leash": 6,
+    "telegraph": 0.9, "erupt": 0.25, "up": 1.6, "cooldown": 1.5, "firstDelay": 1.0, "riseRate": 7, "sinkRate": 2.5,
+    "telegraphSound": "deep_reject", "attackSound": "ram", "defeatSound": "crust_dissolve",
+    "telegraphVolume": 0.3, "attackVolume": 0.45, "defeatVolume": 0.6
+  },
+
+  "enjambre": {
+    "hits": 1, "slamHits": 1, "damage": 1,
+    "knockbackSpeed": 6, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.12, "defeatSeconds": 0.4,
+    "bodyWidth": 0.7, "bodyHeight": 0.6, "bodyY": 0.3,
+    "count": 5, "orbitX": 1.8, "orbitY": 0.9, "orbitPeriod": 3.4, "triggerRange": 7.5,
+    "telegraph": 0.5, "diveSpeed": 7.5, "diveTime": 0.9, "recover": 0.9, "returnSpeed": 3.2, "gap": 0.8,
+    "wake": [ { "room": "B5", "x": 22 } ],
+    "nests": [ "B5" ],
+    "telegraphSound": "boss_rain_warning", "attackSound": "ram", "defeatSound": "crust_dissolve",
+    "telegraphVolume": 0.2, "attackVolume": 0.3, "defeatVolume": 0.45
   }
 }

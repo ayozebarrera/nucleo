@@ -48,14 +48,14 @@ namespace Nucleo.World
         /// <summary>Tuning and lines of the prologue.</summary>
         public PrologueConfig Prologue => prologue;
         // Small enemies (design/mapa/plan-v2.md, "Enemigos"): tuning and the baked CC0 creatures (Assets/Art/Models/Creatures).
-        [SerializeField] TextAsset enemiesData, larvaModel, polillaModel, broteModel;
+        [SerializeField] TextAsset enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel;
         EnemyCatalog enemyCatalog = new();
 
         /// <summary>Tuning of the small enemies (Assets/Nucleo/Data/enemigos.json).</summary>
         public EnemyCatalog Enemies => enemyCatalog;
 
         /// <summary>The baked creature called <paramref name="name"/> ("larva", "polilla", "brote").</summary>
-        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, _ => null };
+        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, "escarabajo" => escarabajoModel, _ => null };
 
         /// <summary>A new toon material with the four ramp colours (hex), for entities that need their own copy (flashes).</summary>
         public Material NewToon(string shadow, string mid, string light, string high) => Toon(shadow, mid, light, high);
@@ -219,6 +219,10 @@ namespace Nucleo.World
         public Vector3 PlayerPosition => giant.transform.position;
         /// <summary>World bounds of the giant's body.</summary>
         public Bounds PlayerBounds => giant.BodyBounds;
+        /// <summary>The giant's velocity (m/s).</summary>
+        public Vector2 PlayerVelocity => giant.Motor.Velocity;
+        /// <summary>The giant landed on an enemy (the beetle): it hops off at <paramref name="speed"/> m/s.</summary>
+        public void StompBounce(float speed) => giant.Motor.Hop(speed);
         /// <summary>Purification wave speed (s).</summary>
         public float WaveTau => config.waveTau;
 
@@ -1666,6 +1670,12 @@ namespace Nucleo.World
                 // B1: bounce on the mushroom, open the ancient door with LEER, leave left to B12.
                 "bosque" => new() { S(PilotGiantInput.Kind.Wait, 2.0f), S(PilotGiantInput.Kind.WalkLeftTo, 11.5f), S(PilotGiantInput.Kind.Wait, 2.0f),
                                     S(PilotGiantInput.Kind.WalkLeftTo, 6.4f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 2.0f), S(PilotGiantInput.Kind.WalkLeftTo, 0.5f), S(PilotGiantInput.Kind.Wait, 2f) },
+                // B2 (production/qa/evidence/enemigos-bosque, run with -nucleoRoom B2 -nucleoInvulnerable): up on the stump and
+                // down its far side; the beetle sees the golem, rears and charges into the stump; punch its back while it
+                // is dazed (it turns), punch its armour (spark), then hop and land on it.
+                "escarabajo" => new() { S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.JumpAt, 15.6f), S(PilotGiantInput.Kind.WalkTo, 23.5f), S(PilotGiantInput.Kind.Wait, 3.2f),
+                                        S(PilotGiantInput.Kind.WalkLeftTo, 23f), S(PilotGiantInput.Kind.Punch), S(PilotGiantInput.Kind.Wait, 0.4f), S(PilotGiantInput.Kind.Punch),
+                                        S(PilotGiantInput.Kind.Wait, 0.3f), S(PilotGiantInput.Kind.Hop, 0.3f), S(PilotGiantInput.Kind.Wait, 4f) },
                 // B10: walk into the forest guardian's arena (within BossWakeDistance of her spawn, x=30.5) and stand there (to watch her moves).
                 "jefa" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 19f), S(PilotGiantInput.Kind.Wait, 20f) },
                 // E prompt, dialogue, its close (no restart) and the save toast, in G1 (friend x=6, altar x=9)
