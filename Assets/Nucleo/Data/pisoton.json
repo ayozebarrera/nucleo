@@ -1,0 +1,19 @@
+{
+  "_spec": "design/sistemas/pisoton.md section 7; fields: Assets/Nucleo/Scripts/Gameplay/StompLogic.cs (StompConfig). Motion values are the stomp* fields of giant-motor.json",
+  "stompHits": 1,
+  "stompDamageMult": 1.0,
+  "stompHitstop": 0.04,
+  "enemySquash": 0.6,
+  "enemySquashTime": 0.08,
+  "shakeEnemy": 0.12,
+  "shakeRoot": 0.10,
+  "shakeGround": 0.25,
+  "shakeBreak": 0.35,
+  "dustRadius": 2.0,
+  "dryRootColor": "8a7a5c",
+  "dryRootDark": "4a4034",
+  "sounds": {
+    "windup": "stomp_windup", "drop": "stomp_drop", "bounce": "stomp_bounce", "land": "stomp_land", "break": "stomp_break",
+    "windupVolume": 0.5, "dropVolume": 0.45, "bounceVolume": 0.7, "landVolume": 0.8, "breakVolume": 0.85
+  }
+}

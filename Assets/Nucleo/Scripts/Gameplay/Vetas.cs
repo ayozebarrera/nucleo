@@ -149,7 +149,7 @@ namespace Nucleo.Gameplay
         public const string MaxHealth = "maxHealth", PunchDamage = "punchDamage", DamageTaken = "damageTaken",
             PurifyCoreGain = "purifyCoreGain", RecogerseTime = "recogerseTime", ThornsImmune = "thornsImmune",
             SecretHints = "secretHints", MapSecrets = "mapSecrets", CorruptionAura = "corruptionAura",
-            LandingShock = "landingShock", PunchCombo = "punchCombo";
+            LandingShock = "landingShock", PunchCombo = "punchCombo", StompDamage = "stompDamage";
 
         /// <summary>Allowed op and value range of a stat.</summary>
         public readonly struct Spec
@@ -172,7 +172,8 @@ namespace Nucleo.Gameplay
             "maxSpeed", "accel", "decel", "airControl", "jumpHeight", "timeToApex", "fallGravityMult", "maxFallSpeed",
             "jumpCutMult", "coyoteTime", "jumpBuffer", "heavyLandingSpeed", "heavyLandingLock", "punchWindup",
             "punchActive", "punchRecover", "punchTime", "hitstop", "chargeTime", "purifyRadius", "slamRecover", "waveTau",
-            "climbSpeed", "climbTopHop", "ramSpeed", "ramTime", "ramCooldown",
+            "climbSpeed", "climbTopHop", "ramSpeed", "ramTime", "ramCooldown", "stompWindup", "stompSpeed", "stompBounceSpeed",
+            "stompLandRecover",
         };
 
         static readonly string[] Styles = { "movimiento", "purificacion", "combate", "defensa", "exploracion" };
@@ -194,6 +195,7 @@ namespace Nucleo.Gameplay
             d[CorruptionAura] = new Spec(false, Add, 1f, 6f);
             d[LandingShock] = new Spec(false, Add, 1f, 5f);
             d[PunchCombo] = new Spec(false, Add, 1f, 3f);
+            d[StompDamage] = new Spec(false, Mul, 1f, 2.5f); // pisoton.md § 7
             return d;
         }
 
@@ -225,7 +227,7 @@ namespace Nucleo.Gameplay
                 case "coyoteTime": c.coyoteTime *= k; return true;
                 case "jumpBuffer": c.jumpBuffer *= k; return true;
                 case "heavyLandingSpeed": c.heavyLandingSpeed *= k; return true;
-                case "heavyLandingLock": c.heavyLandingLock *= k; return true;
+                case "heavyLandingLock": c.heavyLandingLock *= k; c.stompLandRecover *= k; return true; // pisoton.md § 3.7
                 case "punchWindup": c.punchWindup *= k; return true;
                 case "punchActive": c.punchActive *= k; return true;
                 case "punchRecover": c.punchRecover *= k; return true;
@@ -240,6 +242,10 @@ namespace Nucleo.Gameplay
                 case "ramSpeed": c.ramSpeed *= k; return true;
                 case "ramTime": c.ramTime *= k; return true;
                 case "ramCooldown": c.ramCooldown *= k; return true;
+                case "stompWindup": c.stompWindup *= k; return true;
+                case "stompSpeed": c.stompSpeed *= k; return true;
+                case "stompBounceSpeed": c.stompBounceMult *= k; return true; // both bounces (pisoton.md § 3.6)
+                case "stompLandRecover": c.stompLandRecover *= k; return true;
                 default: return false;
             }
         }
@@ -269,12 +275,14 @@ namespace Nucleo.Gameplay
         public float corruptionAuraRadius;
         /// <summary>Radius (m) of the shock of a heavy landing (0 = off).</summary>
         public float landingShockRadius;
+        /// <summary>Multiplier of the stomp's damage (Talón de roca, pisoton.md § 3.10).</summary>
+        public float stompDamageMult;
         /// <summary>Eco del puño: landed punches before the finisher; the (1 + this)th consecutive landed punch is a
         /// finisher (0 = off). See <see cref="PunchCombo"/>.</summary>
         public int punchComboExtra;
 
         /// <summary>Neutral modifiers (no veta).</summary>
-        public static VetaModifiers None => new VetaModifiers { punchDamageMult = 1f, damageTakenMult = 1f, recogerseTimeMult = 1f };
+        public static VetaModifiers None => new VetaModifiers { punchDamageMult = 1f, damageTakenMult = 1f, recogerseTimeMult = 1f, stompDamageMult = 1f };
 
         /// <summary>Max health with the bonus, never below <paramref name="floor"/>.</summary>
         public int EffectiveMaxHealth(int baseMaxHealth, int floor) => Math.Max(floor, baseMaxHealth + maxHealthBonus);
@@ -298,6 +306,7 @@ namespace Nucleo.Gameplay
                 case VetaStats.MapSecrets: mapSecrets |= e.value > 0f; return true;
                 case VetaStats.CorruptionAura: corruptionAuraRadius += e.value; return true;
                 case VetaStats.LandingShock: landingShockRadius += e.value; return true;
+                case VetaStats.StompDamage: stompDamageMult *= e.value; return true;
                 case VetaStats.PunchCombo: punchComboExtra += Mathf.RoundToInt(e.value); return true;
                 default: return false;
             }

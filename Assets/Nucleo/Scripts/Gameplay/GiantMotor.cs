@@ -66,6 +66,15 @@ namespace Nucleo.Gameplay
         public float climbTopHop = 6.5f;
         /// <summary>Ram (embestida) speed (m/s), duration (s) and cooldown (s).</summary>
         public float ramSpeed = 13f, ramTime = 0.3f, ramCooldown = 0.45f;
+        /// <summary>Pisotón (design/sistemas/pisoton.md § 4/§ 7): hang in the air (s), plumb drop speed (m/s), bounce
+        /// speed without jump held (m/s), stomp-landing recovery (s, also scaled by heavyLandingLock vetas: Peso de
+        /// piedra 0.10 → 0.15), foot box (m), contact grace after a bounce (s) and the minimum drop for the Peso de piedra
+        /// wave (m).</summary>
+        public float stompWindup = 0.06f, stompSpeed = 24f, stompBounceSpeed = 9f, stompLandRecover = 0.10f,
+            stompFootWidth = 1.1f, stompFootDepth = 0.4f, stompGrace = 0.15f, stompShockMinDrop = 1.5f;
+        /// <summary>Multiplier of both stomp bounces (with and without jump held); vetas scale it (Talón de roca 0.85).
+        /// Not in giant-motor.json: it is 1 unless a veta changes it.</summary>
+        public float stompBounceMult = 1f;
 
         /// <summary>Gravity while rising (m/s²): 2h/t².</summary>
         public float Gravity => 2f * jumpHeight / (timeToApex * timeToApex);
@@ -137,14 +146,14 @@ namespace Nucleo.Gameplay
 
     /// <summary>Abilities the giant has unlocked (keys of design/progresion-y-mapa.md that change how it moves).</summary>
     [Flags]
-    public enum GiantAbilities { None = 0, Purify = 1, Climb = 2, Ram = 4, All = Purify | Climb | Ram }
+    public enum GiantAbilities { None = 0, Purify = 1, Climb = 2, Ram = 4, All = Purify | Climb | Ram, Stomp = 8 }
 
     /// <summary>What the giant is doing (drives presentation).</summary>
-    public enum GiantAction { Free, PunchWindup, PunchActive, PunchRecover, Charging, Slam, HeavyLanding, Climbing, Ram }
+    public enum GiantAction { Free, PunchWindup, PunchActive, PunchRecover, Charging, Slam, HeavyLanding, Climbing, Ram, StompWindup, StompFall, StompLand }
 
     /// <summary>Events of one step, for presentation and world effects.</summary>
     [Flags]
-    public enum GiantEvents { None = 0, Jumped = 1, Landed = 2, HeavyLanded = 4, PunchHitFrame = 8, Purify = 16, RamStarted = 32 }
+    public enum GiantEvents { None = 0, Jumped = 1, Landed = 2, HeavyLanded = 4, PunchHitFrame = 8, Purify = 16, RamStarted = 32, StompStarted = 64, StompFell = 128, StompLanded = 256 }
 
     /// <summary>
     /// Pure movement logic of the giant (no Unity scene access): velocity, jump with coyote/buffer/cut, punch and
@@ -179,6 +188,17 @@ namespace Nucleo.Gameplay
         public GiantAbilities Abilities = GiantAbilities.All;
         /// <summary>Set by the caller before each step: the body overlaps a climbable vine.</summary>
         public bool TouchingVine;
+        /// <summary>Set by the caller: the giant is in deep water (no stomp there, pisoton.md § 3.2).</summary>
+        public bool InDeepWater;
+        /// <summary>True during the stomp's hang and plumb drop.</summary>
+        public bool Stomping => Action == GiantAction.StompWindup || Action == GiantAction.StompFall;
+        /// <summary>Distance dropped in the current plumb fall (m), and that of the last stomp landing.</summary>
+        public float StompDrop { get; private set; }
+        /// <summary>Drop of the last stomp that ended on the ground (m).</summary>
+        public float LastStompDrop { get; private set; }
+        /// <summary>Remaining contact grace after a stomp bounce (s): what was just stomped does not hurt.</summary>
+        public float StompGrace { get; private set; }
+        bool launched;
 
         float coyote, buffer, punchBuf, ramCooldown, hurtT;
         bool jumpCut, rising;
@@ -206,8 +226,17 @@ namespace Nucleo.Gameplay
             var ev = GiantEvents.None;
             if (Hitstop > 0f) { Hitstop -= dt; return ev; }
 
+            StompGrace -= dt;
+            // A bounce off a solid (corrupt root) leaves while the ground test still sees it: not a landing.
+            if (launched) { if (Velocity.y > 0f) groundedNow = false; else launched = false; }
             // Landing.
-            if (groundedNow && !Grounded)
+            if (groundedNow && !Grounded && Action == GiantAction.StompFall)
+            {
+                LastLandingSpeed = c.stompSpeed; LastStompDrop = StompDrop;
+                ev |= GiantEvents.Landed | GiantEvents.StompLanded;
+                SetAction(GiantAction.StompLand);
+            }
+            else if (groundedNow && !Grounded)
             {
                 LastLandingSpeed = Mathf.Max(0f, -Velocity.y);
                 ev |= GiantEvents.Landed;
@@ -229,6 +258,13 @@ namespace Nucleo.Gameplay
             ramCooldown -= dt;
             ev |= UpdateAction(input, dt);
 
+            if (Action == GiantAction.StompWindup) { Velocity = Vector2.zero; return ev; }
+            if (Action == GiantAction.StompFall)
+            {
+                Velocity = new Vector2(0f, -c.stompSpeed);
+                StompDrop += c.stompSpeed * dt;
+                return ev;
+            }
             if (Action == GiantAction.Climbing) return ev | StepClimb(input);
             if (Action == GiantAction.Ram)
             {
@@ -284,6 +320,7 @@ namespace Nucleo.Gameplay
                     }
                     else if (TouchingVine && Has(GiantAbilities.Climb) && (input.vertical > 0.5f || (!Grounded && input.vertical < -0.5f)))
                         SetAction(GiantAction.Climbing);
+                    else if ((input.punchPressed || punchBuf > 0f) && CanStomp(input)) ev |= StartStomp();
                     else if (input.punchPressed || punchBuf > 0f) StartPunch(input);
                     else if (input.chargeHeld && Grounded && Has(GiantAbilities.Purify)) { SetAction(GiantAction.Charging); Charge = 0f; }
                     break;
@@ -305,7 +342,8 @@ namespace Nucleo.Gameplay
                     break;
                 case GiantAction.PunchRecover:
                     // Cancellable: the next punch chains at once, a jump leaves it (the jump itself runs below).
-                    if (punchBuf > 0f) StartPunch(input);
+                    if (punchBuf > 0f && CanStomp(input)) ev |= StartStomp();
+                    else if (punchBuf > 0f) StartPunch(input);
                     else if (buffer > 0f || ActionTime >= c.punchRecover) SetAction(GiantAction.Free);
                     break;
                 case GiantAction.Charging:
@@ -319,6 +357,16 @@ namespace Nucleo.Gameplay
                     break;
                 case GiantAction.Slam:
                     if (ActionTime >= c.slamRecover) { SetAction(GiantAction.Free); Charge = 0f; }
+                    break;
+                case GiantAction.StompWindup:
+                    if (ActionTime >= c.stompWindup - 1e-5f) { SetAction(GiantAction.StompFall); ev |= GiantEvents.StompFell; }
+                    break;
+                case GiantAction.StompFall:
+                    break; // ends on contact: the ground (above), StompBounce, or StompEnd
+                case GiantAction.StompLand:
+                    // Cancellable like the heavy landing: a punch chains, a jump leaves it.
+                    if (punchBuf > 0f) StartPunch(input);
+                    else if (buffer > 0f || ActionTime >= c.stompLandRecover - 1e-5f) SetAction(GiantAction.Free);
                     break;
                 case GiantAction.HeavyLanding:
                     if (punchBuf > 0f) StartPunch(input);
@@ -336,6 +384,31 @@ namespace Nucleo.Gameplay
         }
 
         bool Has(GiantAbilities a) => (Abilities & a) == a;
+
+        // Pisotón (pisoton.md § 3.2): down + punch in the air with the key; never on a vine, ramming, charging, stunned or
+        // in deep water (those states never reach the Free/PunchRecover branches that call this, except the stun).
+        bool CanStomp(GiantInput input) => !Grounded && input.vertical <= -0.5f && Has(GiantAbilities.Stomp) && hurtT <= 0f && !InDeepWater;
+
+        GiantEvents StartStomp()
+        {
+            punchBuf = 0f; StompDrop = 0f; launched = false;
+            Velocity = Vector2.zero; rising = false;
+            SetAction(GiantAction.StompWindup);
+            return GiantEvents.StompStarted;
+        }
+
+        /// <summary>The stomp's foot hit an enemy or corrupt root: up at stompBounceSpeed, or at the jump speed with the
+        /// jump held (§ 3.6), both scaled by the vetas' stompBounceMult. Normal air control afterwards; stomping again works.</summary>
+        public void StompBounce(bool jumpHeld)
+        {
+            SetAction(GiantAction.Free);
+            Velocity = new Vector2(0f, (jumpHeld ? c.JumpSpeed : c.stompBounceSpeed) * c.stompBounceMult);
+            Grounded = false; rising = false; jumpCut = false; coyote = 0f; buffer = 0f; punchBuf = 0f;
+            StompGrace = c.stompGrace; launched = true;
+        }
+
+        /// <summary>The stomp ends without a landing (a mushroom launch, deep water): back to free.</summary>
+        public void StompEnd() { if (Stomping) SetAction(GiantAction.Free); }
 
         // On a vine: no gravity, move with both axes; jump pushes off; leaving the vine (top) hops up over the edge.
         GiantEvents StepClimb(GiantInput input)
