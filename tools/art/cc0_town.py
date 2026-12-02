@@ -125,7 +125,7 @@ def mega_house(lib, spec, seed):
                     # the leaf swung half open, warm light inside (design/arte/pueblo.md, section 5)
                     m.quad("town_doorLit", [(x - 0.55, y, D / 2 - 0.12), (x + 0.55, y, D / 2 - 0.12),
                                             (x + 0.55, y + 2.3, D / 2 - 0.12), (x - 0.55, y + 2.3, D / 2 - 0.12)])
-                    m.add(lib("Door_1_Round"), mega_group, -70, (x - 0.53, y, D / 2 - 0.05))
+                    m.add(lib("Door_1_Round"), mega_group, 70, (x - 0.53, y, D / 2 - 0.12))   # swung inward
                 else:
                     m.add(lib("Door_1_Round"), mega_group, 0, (x - 0.53, y, D / 2 - 0.05))
             elif kind in ("win", "thin"):
@@ -151,6 +151,14 @@ def mega_house(lib, spec, seed):
         for cx, cz, r in ((W / 2, D / 2, 0), (-W / 2, D / 2, -90), (W / 2, -D / 2, 90), (-W / 2, -D / 2, 180)):
             corner = "Corner_Exterior_Brick" if stone and cz > 0 else "Corner_Exterior_Wood"
             m.add(lib(corner), mega_group, r, (cx, y, cz))
+    # a stone plinth at ground level round the street face and the sides (the kit's exterior border), so the house
+    # stands on the ground instead of on its bare wall foot
+    for i in range(w):
+        m.add(lib("Prop_ExteriorBorder_Straight%d" % (1 + (seed + i) % 2)), mega_group, 0, (-W / 2 + MOD * (i + 0.5), 0, D / 2))
+    for j in range(d):
+        z = -D / 2 + MOD * (j + 0.5)
+        m.add(lib("Prop_ExteriorBorder_Straight%d" % (1 + (seed + j) % 2)), mega_group, 90, (W / 2, 0, z))
+        m.add(lib("Prop_ExteriorBorder_Straight%d" % (2 - (seed + j) % 2)), mega_group, -90, (-W / 2, 0, z))
     top = floors * STOREY
     # roof: the kit's "<span>x<length>" piece has its ridge along z; turned 90 its ridge runs along the street
     roof = lib(f"Roof_RoundTiles_{D:.0f}x{W:.0f}")
@@ -176,9 +184,9 @@ MEGA_HOUSES = {
     # name: (modules wide, deep, storeys, brick ground floor, front per storey, chimney cell, vines)
     "a": (3, 2, 2, True, [["door", "win", "wall"], ["win", "wall", "thin"]], 2, 2),
     "b": (2, 2, 2, False, [["door", "thin"], ["thin", "win"]], None, 1),
-    "c": (4, 2, 1, True, [["thin", "door", "wall", "win"]], 3, 2),
+    "c": (4, 2, 2, True, [["thin", "door", "wall", "win"], ["win", "thin", "win", "wall"]], 3, 2),
     "d": (3, 3, 2, True, [["wall", "door", "thin"], ["win", "thin", "win"]], 0, 1),
-    "e": (2, 2, 1, False, [["door", "win"]], 1, 1),
+    "e": (2, 2, 2, True, [["win", "door"], ["thin", "thin"]], 1, 1),
     "f": (4, 2, 2, False, [["win", "door", "wall", "thin"], ["thin", "wall", "win", "win"]], None, 2),
 }
 
@@ -223,20 +231,38 @@ KAY_BUILDINGS = {
     "house-k4": (["building_blacksmith_red"], None),
     "house-k5": (["building_market_red"], None),
     "belltower": (["building_church_red"], "bell"),
-    "lab-tower": (["building_tower_A_red", "building_tower_A_red_building_tower_A_top_red"], "pulley"),
+    # three storeys: the base, a second body and the top of tower B stacked (y offsets), so it stands tall and narrow
+    "lab-tower": ([("building_tower_base_red", 0.0), ("building_tower_B_red", 1.28), ("building_tower_B_red_building_tower_B_top_red", 1.28)], "pulley"),
 }
 
 
-def kay_building(kay, atlas, parts, note):
+def kay_building(kay, atlas, parts, note, mega_lib):
     m = Mesh("KayKit Medieval Hexagon Pack (Kay Lousberg, CC0, www.kaylousberg.com)")
     pts = []
     for p in parts:
-        pts += m.add(load_obj(os.path.join(kay, "Assets", "obj", "buildings", "red", p + ".obj")), atlas.group)
+        p, dy = p if isinstance(p, tuple) else (p, 0.0)
+        pts += m.add(load_obj(os.path.join(kay, "Assets", "obj", "buildings", "red", p + ".obj")), atlas.group, offset=(0, dy, 0))
+    if note == "pulley":
+        # the village's only turquoise window (pueblo.md, P2 stretch 1): the MegaKit's thin window, its glass town_lab,
+        # set into the tower's street face under the top
+        top = max(p[1] for p in pts)
+        yw = top * 0.62
+        zf = max(p[2] for p in pts if abs(p[1] - yw) < 0.12 and abs(p[0]) < 0.15)
+        m.add(mega_lib("Window_Thin_Round1"), mega_group, 0, (0.0, yw - 0.13, zf + 0.005), (0.11, 0.11, 0.11),
+              remap={"town_glass": "town_lab"})
     if note:
         ys = [p[1] for p in pts]
         top = max(ys)
         # the bell hangs in the upper quarter; the pulley arm leaves the lab tower's top on the street side
-        m.notes.append("# bell 0.000 %.3f 0.000" % (top * 0.72) if note == "bell" else "# pulley 0.450 %.3f 0.000" % (top * 0.85))
+        if note == "bell":
+            # the bell hangs on the street face of the church's tower, under its spire
+            peak = max(pts, key=lambda p: p[1])
+            yb = top * 0.68
+            near = [p for p in pts if abs(p[1] - yb) < 0.08 and abs(p[0] - peak[0]) < 0.12]
+            zb = max(p[2] for p in near) + 0.03 if near else peak[2]
+            m.notes.append("# bell %.3f %.3f %.3f" % (peak[0], yb, zb))
+        else:
+            m.notes.append("# pulley 0.450 %.3f 0.000" % (top * 0.85))
     return m
 
 
@@ -254,7 +280,7 @@ def main():
         mega_house(lib, spec, k + 1).write(os.path.join(out, f"house-{key}.obj.txt"), f"house-{key}")
     atlas = Atlas(os.path.join(kay, "Textures", "hexagons_medieval.png"))
     for name, (parts, note) in KAY_BUILDINGS.items():
-        kay_building(kay, atlas, parts, note).write(os.path.join(out, name + ".obj.txt"), name)
+        kay_building(kay, atlas, parts, note, lib).write(os.path.join(out, name + ".obj.txt"), name)
     print(f"written {len(MEGA_HOUSES) + len(KAY_BUILDINGS)} models to {out}")
 
 

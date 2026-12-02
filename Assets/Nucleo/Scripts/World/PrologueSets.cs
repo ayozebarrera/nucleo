@@ -172,7 +172,7 @@ namespace Nucleo.World
         }
 
         /// <summary>Smoke wisps from the chimneys of the village's houses: each house model notes its chimney mouth
-        /// ("# chimney x y z", tools/art/kenney_town.py); a few puffs rise from it, drifting and fading.</summary>
+        /// ("# chimney x y z", tools/art/cc0_town.py); a few puffs rise from it, drifting and fading.</summary>
         void BuildChimneySmoke()
         {
             if (!Def.sky) return;
@@ -341,7 +341,8 @@ namespace Nucleo.World
                 if (go == null) continue;
                 if (NotePoint(go, l.model, "bell", out var bell))
                 {
-                    float k = go.transform.localScale.x;
+                    // sized by the tower's height, not the model's units (kits differ in scale)
+                    float k = l.height / 7.2f;
                     Put("Bell", Lathe(new[] { new Vector2(0.04f, 0f), new Vector2(0.1f, -0.06f), new Vector2(0.14f, -0.3f), new Vector2(0.24f, -0.46f), new Vector2(0.001f, -0.46f) }, 10, k),
                         M("lab.lab_brass"), bell, false);
                     Put("BellLantern", Quad(1.6f, 1.6f), StepGlow(0.22f), bell + new Vector3(0.25f * k, -0.2f * k, -0.3f), false);
@@ -349,7 +350,7 @@ namespace Nucleo.World
                 if (NotePoint(go, l.model, "pulley", out var pulley))
                 {
                     // the hoist: an iron arm out of the top storey and a chain hanging from it
-                    var iron = M("lab.lab_iron"); float k = go.transform.localScale.x;
+                    var iron = M("lab.lab_iron"); float k = l.height / 7.6f;
                     var arm = Put("PulleyArm", PrologueArt.Bar(0.9f * k, 0.04f * k, 77, flat: true), iron, pulley, false);
                     arm.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
                     int n = 9;
@@ -362,7 +363,7 @@ namespace Nucleo.World
             }
         }
 
-        // A point noted in a model file ("# <tag> x y z", tools/art/kenney_town.py), in room space.
+        // A point noted in a model file ("# <tag> x y z", tools/art/cc0_town.py), in room space.
         bool NotePoint(GameObject root, string model, string tag, out Vector3 local)
         {
             local = default;
@@ -411,8 +412,8 @@ namespace Nucleo.World
             }
         }
 
-        /// <summary>A leafy bush at the foot of each street house (the Medio band). The climbing ivy, moss and window boxes
-        /// are part of the house models themselves (tools/art/kenney_town.py, dress_front), so they follow the front.</summary>
+        /// <summary>A leafy bush at the foot of each street house (the Medio band). The vines under the eaves
+        /// are the Medieval Village MegaKit's vines placed on the house models (tools/art/cc0_town.py).</summary>
         void HouseIvy()
         {
             if (!Def.sky || kit.biome == null || string.IsNullOrEmpty(kit.biome.ivy)) return;
