@@ -177,6 +177,7 @@ namespace Nucleo.Audio
                 UnityEngine.Random.value);
             if (i < 0) return;
             lastPhrase[group] = i;
+            Debug.Log($"[NucleoAudio] utter {list[i].name} ({list[i].length:F2}s) for a line of {line?.Length ?? 0} chars");
             EnsureSources();
             voice[voiceNext].FadeTo(0f, 0.06f, stopAtZero: true);
             voiceNext = 1 - voiceNext;
