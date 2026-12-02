@@ -6,7 +6,7 @@ namespace Nucleo.World
 {
     /// <summary>
     /// The map and progress overlay (M / Tab; Q/E or LB/RB switch pages). Map: visited rooms drawn with their real
-    /// shape, rooms seen through a door but not entered as dim outlines, things still blocking the way marked with the
+    /// shape, rooms seen through a door but not entered as dim outlines, laid out from the real door geometry (MapLayout), things still blocking the way marked with the
     /// colour of what removes them, rest altars, and where the giant is. Progress: abilities, memories, fragments,
     /// vetas. No words explain the blockers: the legend only names colours of things the player has already met.
     /// </summary>
@@ -73,8 +73,6 @@ namespace Nucleo.World
         const string Controls = "Q / E cambiar · M / Tab cerrar";
         static readonly string[] Tabs = { "Mapa", "Progreso" };
         const int TabW = 84, TabH = 18, TabGap = 10;
-        // Map units of the zone file, in tiles (a room's mapX step is 190 / 2.6 tiles wide, mapY 120 / 2.6 tall).
-        const float UnitX = 190f / 2.6f, UnitY = 120f / 2.6f;
         static readonly Color StoneLight = PixelUi.Hex("a39d88"), StoneDark = PixelUi.Hex("3d3a33");
 
         /// <summary>Draws the overlay (inside OnGUI), on the <see cref="PixelUi"/> kit.</summary>
@@ -119,13 +117,16 @@ namespace Nucleo.World
             bool reopened = Time.unscaledTime - lastDraw > 0.25f;
             lastDraw = Time.unscaledTime;
 
-            // Fit the map in the well: bounds of everything visible, in tiles.
+            // Positions from the real geometry (MapLayout): each room sits right past the door that leads to it, as in
+            // Hollow Knight; no connecting lines, the doors show as short tabs across the one-tile gap.
+            var pos = MapLayout.Positions(zone);
             float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
             foreach (var r in zone.rooms)
             {
                 if (!state.visited.Contains(r.id) && !seen.Contains(r.id)) continue;
-                minX = Mathf.Min(minX, r.mapX * UnitX); minY = Mathf.Min(minY, r.mapY * UnitY);
-                maxX = Mathf.Max(maxX, r.mapX * UnitX + r.grid[0].Length); maxY = Mathf.Max(maxY, r.mapY * UnitY + r.grid.Length);
+                var p = pos[r.id];
+                minX = Mathf.Min(minX, p.x); minY = Mathf.Min(minY, p.y);
+                maxX = Mathf.Max(maxX, p.x + r.grid[0].Length); maxY = Mathf.Max(maxY, p.y + r.grid.Length);
             }
             if (minX > maxX) return;
             // Game pixels per tile: whole pixels when the map fits, so room shapes stay crisp; never above 3.
@@ -133,23 +134,27 @@ namespace Nucleo.World
             float s = fit >= 1f ? Mathf.Min(3f, Mathf.Floor(fit)) : fit;
             float ox = Mathf.Round(well.center.x - (maxX - minX) * s / 2f - minX * s);
             float oy = Mathf.Round(well.center.y - (maxY - minY) * s / 2f - minY * s + 5f);
-            Rect RoomRect(RoomDef r) => new(Mathf.Round(ox + r.mapX * UnitX * s), Mathf.Round(oy + r.mapY * UnitY * s),
+            Rect RoomRect(RoomDef r) => new(Mathf.Round(ox + pos[r.id].x * s), Mathf.Round(oy + pos[r.id].y * s),
                 Mathf.Round(r.grid[0].Length * s), Mathf.Round(r.grid.Length * s));
-            Vector2 DoorPoint(RoomDef r, string door)
-            {
-                var rr = RoomRect(r);
-                for (int y = 0; y < r.grid.Length; y++)
-                {
-                    int x = r.grid[y].IndexOf(door[0]);
-                    if (x >= 0) return new Vector2(Mathf.Round(rr.x + (x + 0.5f) * s), Mathf.Round(rr.y + (y + 0.5f) * s));
-                }
-                return new Vector2(Mathf.Round(rr.center.x), Mathf.Round(rr.center.y));
-            }
-            // Passages between rooms: one-pixel paths (across, then up or down) from door to door.
+            // Doors of visited rooms into this zone: a tab one tile out over the gap, so facing doors meet.
             foreach (var r in zone.rooms)
                 if (state.visited.Contains(r.id) && r.exits != null)
                     foreach (var e in r.exits)
-                        if (byId.TryGetValue(e.to, out var t)) Path(DoorPoint(r, e.door), DoorPoint(t, e.toDoor), PixelUi.Dim);
+                    {
+                        if (!byId.ContainsKey(e.to)) continue; // another zone: not drawn
+                        var d = MapLayout.DoorSpan(r, e.door);
+                        if (d.edge == MapLayout.Edge.None) continue;
+                        var rr = RoomRect(r);
+                        float a0 = d.from * s, len = Mathf.Max(1f, (d.to - d.from + 1) * s), g = Mathf.Max(1f, MapLayout.Gap * s);
+                        var tab = d.edge switch
+                        {
+                            MapLayout.Edge.Right => new Rect(rr.xMax, rr.y + a0, g, len),
+                            MapLayout.Edge.Left => new Rect(rr.x - g, rr.y + a0, g, len),
+                            MapLayout.Edge.Bottom => new Rect(rr.x + a0, rr.yMax, len, g),
+                            _ => new Rect(rr.x + a0, rr.y - g, len, g),
+                        };
+                        PixelUi.Fill(new Rect(Mathf.Round(tab.x), Mathf.Round(tab.y), Mathf.Max(1f, Mathf.Round(tab.width)), Mathf.Max(1f, Mathf.Round(tab.height))), muted);
+                    }
 
             var labels = new List<(Rect rect, string name, bool here)>();
             foreach (var r in zone.rooms)
@@ -279,30 +284,6 @@ namespace Nucleo.World
                 foreach (var id in state.equippedVetas) names.Add(catalog?.Find(id)?.name ?? id);
             if (names.Count > 0) PixelUi.TextWrapped(new Rect(x + 14, y, w - 14, 30), string.Join(" · ", names), PixelUi.Teal);
             else PixelUi.TextWrapped(new Rect(x + 14, y, w - 14, 30), "Ninguna. Se cambian en un altar, descansando.", PixelUi.Dim);
-        }
-
-        // A one-pixel line from a to b on the pixel grid (Bresenham), drawn as straight runs along the major axis so a
-        // long line costs one fill per step of the minor axis.
-        static void Path(Vector2 a, Vector2 b, Color c)
-        {
-            int x0 = Mathf.RoundToInt(a.x), y0 = Mathf.RoundToInt(a.y), x1 = Mathf.RoundToInt(b.x), y1 = Mathf.RoundToInt(b.y);
-            int dx = Mathf.Abs(x1 - x0), dy = Mathf.Abs(y1 - y0);
-            bool steep = dy > dx;
-            if (steep) { (x0, y0) = (y0, x0); (x1, y1) = (y1, x1); (dx, dy) = (dy, dx); }
-            if (x0 > x1) { (x0, x1) = (x1, x0); (y0, y1) = (y1, y0); }
-            int ys = y0 < y1 ? 1 : -1, err = dx / 2, y = y0, runStart = x0;
-            for (int x = x0; x <= x1; x++)
-            {
-                err -= dy;
-                bool last = x == x1, step = err < 0;
-                if (step || last)
-                {
-                    int len = x - runStart + 1;
-                    PixelUi.Fill(steep ? new Rect(y, runStart, 1, len) : new Rect(runStart, y, len, 1), c);
-                    runStart = x + 1;
-                }
-                if (step) { y += ys; err += dx; }
-            }
         }
 
         // The room's walkable space as a white mask (rock transparent), with a darker rim so shapes read.
