@@ -51,6 +51,11 @@ namespace Nucleo.VisualTest
             public Vector2 frontHand, backHand;
             /// <summary>Leg swing in degrees (near leg forward when positive; the far leg mirrors it).</summary>
             public float legSwing;
+            /// <summary>Both legs raised forward together, knees up (degrees): a tuck in the air, a push on a vine.</summary>
+            public float legTuck;
+            /// <summary>Squash about the feet (fraction of height): positive squashes (wider, shorter), negative
+            /// stretches. Volume is roughly kept.</summary>
+            public float squash;
 
             /// <summary>Standing pose.</summary>
             public static GiantPose Idle => new() { lean = -8f, frontHand = IdleFront, backHand = IdleBack };
@@ -179,11 +184,15 @@ namespace Nucleo.VisualTest
         /// <summary>Applies a full-body pose.</summary>
         public void Apply(GiantPose p)
         {
+            // Squash/stretch about the feet: scale y, widen x/z to keep the volume, and keep the soles on y = 0.
+            float sy = Mathf.Clamp(1f - p.squash, 0.6f, 1.4f), sxz = 1f / Mathf.Sqrt(sy);
+            model.localScale = new Vector3(-sxz, sy, sxz);
+            model.localPosition = new Vector3(0, -FeetY * sy, 0);
             body.localPosition = Hip + new Vector3(0, p.crouch, 0);
             // Inside the mirrored model, forward is -x: flip lean, leg swing and target x.
             body.localRotation = Quaternion.Euler(0, 0, -p.lean);
-            nearLeg.localRotation = Quaternion.Euler(0, 0, -p.legSwing);
-            farLeg.localRotation = Quaternion.Euler(0, 0, p.legSwing);
+            nearLeg.localRotation = Quaternion.Euler(0, 0, -(p.legSwing + p.legTuck));
+            farLeg.localRotation = Quaternion.Euler(0, 0, p.legSwing - p.legTuck);
             Solve(front, new Vector2(-p.frontHand.x, p.frontHand.y));
             Solve(back, new Vector2(-p.backHand.x, p.backHand.y));
         }

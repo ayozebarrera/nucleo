@@ -37,7 +37,7 @@ namespace Nucleo.World
         [SerializeField] Shader spriteShader;
         [SerializeField] AudioClip[] audioClips;
         static void Sfx(string name, Vector3 at, float volume = 1f) => Nucleo.Audio.NucleoAudio.Current?.Play(name, at, volume);
-        float stepDist, climbT; bool charging;
+        float stepDist; bool charging;
         [SerializeField] Texture2D leafMask, bushMask, grassMask, flowerMask;
         [SerializeField] Texture2D[] fxSheets;
         [SerializeField] TextAsset[] fxMeta;
@@ -268,6 +268,7 @@ namespace Nucleo.World
             giant.PunchConnected += p => { Shake(0.1f); Sfx("punch_hit", p); Fx.Play("punch-hit", p, 1f, giant.Motor.Facing < 0, -1.2f); Fx.Play("hit-spark", p, 1f, false, -1.25f); };
             giant.RamStarted += () => { Shake(0.05f); Sfx("ram", giant.transform.position); Fx.Play("dust-poof", giant.transform.position, 0.5f, giant.Motor.Facing > 0); };
             giant.RamBroke += () => Shake(0.2f);
+            giant.ClimbGrip += () => Sfx("climb", giant.transform.position, 0.6f); // one grip sound per hand
             giant.Stepped += ev =>
             {
                 if (ev.HasFlag(GiantEvents.Jumped)) Sfx("jump", giant.transform.position, 0.8f);
@@ -917,7 +918,6 @@ namespace Nucleo.World
                 if (stepDist > 1.25f) { stepDist = 0f; Sfx("step_stone", giant.transform.position, 0.55f + 0.45f * Mathf.Clamp01(Mathf.Abs(m.Velocity.x) / 5f)); }
             }
             else stepDist = 0.9f;
-            if (m.Action == GiantAction.Climbing && Mathf.Abs(m.Velocity.y) > 0.3f && (climbT -= Time.deltaTime) <= 0f) { climbT = 0.35f; Sfx("climb", giant.transform.position, 0.6f); }
             bool ch = m.Action == GiantAction.Charging;
             if (ch != charging) { charging = ch; if (ch) Nucleo.Audio.NucleoAudio.Current?.StartLoop("charge_loop", 0.6f); else Nucleo.Audio.NucleoAudio.Current?.StopLoop("charge_loop"); }
         }
@@ -1119,6 +1119,11 @@ namespace Nucleo.World
                 // E prompt, dialogue, its close (no restart) and the save toast, in G1 (friend x=6, altar x=9)
                 "controles" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 6.4f), S(PilotGiantInput.Kind.Wait, 1.5f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 1.6f),
                                        S(PilotGiantInput.Kind.Talk, 3.7f), S(PilotGiantInput.Kind.Wait, 2f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 4f) },
+                // Animation checks: two jumps in place (full and tapped) and a running jump; G6: climb the vine, hang, climb on to G7.
+                "salto" => new() { S(PilotGiantInput.Kind.Wait, 1.0f), S(PilotGiantInput.Kind.Hop, 0.5f), S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.Hop, 0f),
+                                   S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 8f), S(PilotGiantInput.Kind.Wait, 2f) },
+                "liana" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 25.6f), S(PilotGiantInput.Kind.ClimbTo, 7.5f), S(PilotGiantInput.Kind.Wait, 2.5f),
+                                   S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1f) },
                 "descanso" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 6f) },
                 _ => new(),
             };
@@ -1151,6 +1156,13 @@ namespace Nucleo.World
                         if (p.Length == 2) shots.Add((float.Parse(p[0], CultureInfo.InvariantCulture), p[1]));
                     }
                 if (a[i] == "-nucleoOut") outDir = a[i + 1];
+                if (a[i] == "-nucleoSeq")
+                {
+                    // "start:count:interval:prefix" adds count shots, prefix000, prefix001..., every interval seconds
+                    string[] p = a[i + 1].Split(':');
+                    float st = float.Parse(p[0], CultureInfo.InvariantCulture), iv = float.Parse(p[2], CultureInfo.InvariantCulture);
+                    for (int k = 0, n = int.Parse(p[1]); k < n; k++) shots.Add((st + k * iv, p[3] + k.ToString("000")));
+                }
             }
             if (Array.IndexOf(a, "-nucleoMute") >= 0) AudioListener.volume = 0f;
             shots.Sort((x, y) => x.t.CompareTo(y.t));

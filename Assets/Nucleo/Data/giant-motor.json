@@ -27,5 +27,22 @@
   "ramTime": 0.3,
   "ramCooldown": 0.45,
   "bounceHeight": 5.75,
-  "bounceCooldown": 0.25
+  "bounceCooldown": 0.25,
+  "anim": {
+    "jumpCrouchTime": 0.05,
+    "jumpReleaseTime": 0.07,
+    "jumpCrouchSquash": 0.16,
+    "jumpCrouchDrop": 0.12,
+    "jumpStretch": 0.12,
+    "jumpStretchTime": 0.16,
+    "landSquashSoft": 0.07,
+    "landSquashHeavy": 0.2,
+    "landRecoverSoft": 0.2,
+    "landRecoverHeavy": 0.38,
+    "climbCycle": 1.5,
+    "hangBreathRate": 1.6,
+    "hangBreath": 0.025,
+    "walkBob": 0.07,
+    "armLag": 0.55
+  }
 }
