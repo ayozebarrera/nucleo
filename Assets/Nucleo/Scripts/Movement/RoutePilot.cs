@@ -1,0 +1,51 @@
+using System;
+using System.Collections.Generic;
+using Nucleo.Gameplay;
+using UnityEngine;
+
+namespace Nucleo.Movement
+{
+    /// <summary>
+    /// The whole-route autopilot (<c>-nucleoPilot recorrido</c>, tools/qa/recorrido.sh): one <see cref="PilotGiantInput"/>
+    /// segment per room, started the first time the giant enters that room. A later visit to the same room keeps the
+    /// running segment (a segment may leave its room and come back: the G11 fight drops to G7 and climbs back).
+    /// </summary>
+    public sealed class RoutePilot : IGiantInputSource
+    {
+        readonly Dictionary<string, List<PilotGiantInput.Step>> segments;
+        readonly Func<string> room;
+        readonly Func<Vector3> position;
+        readonly float brakeDistance;
+        readonly Func<float> target;
+        readonly HashSet<string> started = new();
+        PilotGiantInput current;
+        string currentRoom;
+
+        /// <summary>Creates the route pilot. <paramref name="room"/> returns the id of the room the giant is in.</summary>
+        public RoutePilot(Dictionary<string, List<PilotGiantInput.Step>> segments, Func<string> room, Func<Vector3> position,
+            float brakeDistance, Func<float> target = null)
+        { this.segments = segments; this.room = room; this.position = position; this.brakeDistance = brakeDistance; this.target = target; }
+
+        /// <summary>The step being executed ("done" when the running segment is over, "none" before the first one).</summary>
+        public string Current => current != null ? current.Current : "none";
+
+        /// <summary>True when no segment is left to run: the route stops in this room.</summary>
+        public bool Done => current == null || current.Current == "done";
+
+        /// <inheritdoc/>
+        public GiantInput Read(float time)
+        {
+            string r = room();
+            if (r != currentRoom)
+            {
+                currentRoom = r;
+                if (r != null && segments.TryGetValue(r, out var s) && started.Add(r))
+                {
+                    current = new PilotGiantInput(s, position, brakeDistance, target);
+                    Debug.Log($"[Recorrido] tramo {r} ({s.Count} pasos)");
+                }
+            }
+            return current != null ? current.Read(time) : new GiantInput();
+        }
+    }
+}
