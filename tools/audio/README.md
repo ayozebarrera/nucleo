@@ -168,10 +168,10 @@ falta activar nada en el importador, el componente pone `loop = true`.
 | `voice_friend` | `Utter("friend", línea)` una vez al empezar cada línea del amigo (`"voice": "friend"` en `amigo.json`). Elige por longitud (0,4–1,2 s según los caracteres, `DialogueVoice`) y usa `voice_friend_q` si la línea acaba en `?`. Mientras se escribe el texto, silencio |
 | `voice_giant` | `Utter("giant", línea)` si algún día habla el gigante (`"voice": "giant"`) |
 | `cave_drone` | `SetAmbience("cave_drone", 0.8f)` al entrar en la zona |
-| `water_flow` | `SetAmbience2("water_flow", v)` en salas con `WaterEntity`; `SetAmbience2(null, 0)` al salir |
-| `corruption_hum` | `SetAmbience2("corruption_hum", v)` cerca de corrupción, `v` según la distancia; 0 al purificarla |
+| `water_flow` | `SetAmbience2("water_flow", 0.5f)` en salas con `WaterEntity`; `SetAmbience2(null, 0)` al salir |
+| `corruption_hum` | `SetAmbience2("corruption_hum", v)` en salas con corrupción; `v` = `AudioMix.CorruptionVolume(distancia)`: 0,6 a ≤ 3 m de la corrupción viva más cercana, 0,35 a ≥ 14 m (`audio-mix.json`), actualizado 4 veces por segundo (`ZoneGame.CorruptionBed`); se apaga al purificar la última |
 | `theme_grieta` | `SetMusic("theme_grieta")` en la zona Grieta |
-| `boss_guardian` | `SetMusic("boss_guardian", 0.5f)` al cerrarse la sala del jefe |
+| `boss_guardian` | `SetMusic("boss_guardian", 0.5f)` al cerrarse la sala del jefe (el segundo argumento es el **fundido** en segundos, no el volumen: la música no tiene volumen por llamada, solo el bus `musicVolume`) |
 | `prologue_theme` | Prólogo (futuro) |
 
 Nota: el audio no se ha escuchado (no se puede oír desde aquí). Se ha comprobado de forma numérica: formato, sonoridad,

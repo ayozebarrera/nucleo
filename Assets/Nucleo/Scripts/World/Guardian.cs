@@ -295,7 +295,7 @@ namespace Nucleo.World
                 case State.Idle:
                 {
                     if (!Engaged) break; // dormant: breathes in place until the hero comes close
-                    if (phase2Pending) { phase2Pending = false; phase2 = true; Enter(State.Roar); game.Shake(0.3f); Sfx("boss_slam", 1f); Sfx("boss_shockwave", 0.7f); break; }
+                    if (phase2Pending) { phase2Pending = false; phase2 = true; Enter(State.Roar); game.Shake(0.3f); Sfx("boss_slam", 1f); Sfx("boss_shockwave", 0.55f); break; }
                     int side = player.x >= pos.x ? 1 : -1;
                     float want = Mathf.Clamp(player.x - side * cfg.keepDistance, minX, maxX), d = want - pos.x;
                     if (Mathf.Abs(d) > cfg.keepTolerance) vx = Mathf.Sign(d) * cfg.walkSpeed * (phase2 ? cfg.phase2WalkMult : 1f);
@@ -309,7 +309,7 @@ namespace Nucleo.World
                     if (stateT >= tel + 0.15f)
                     {
                         SpawnShockwaves(pos.x + facing * 2.2f, pos.x - facing * 2.2f, cfg.shockLife);
-                        game.Shake(0.2f); Sfx("boss_slam", 1f); Sfx("boss_shockwave", 0.8f);
+                        game.Shake(0.2f); Sfx("boss_slam", 1f); Sfx("boss_shockwave", 0.55f);
                         game.Fx.Play("boss-quake", new Vector3(pos.x + facing * 2.5f, floorY, 0f), 1f);
                         Enter(State.SlamRecover);
                     }
@@ -394,7 +394,7 @@ namespace Nucleo.World
                         game.Shake(0.28f);
                         game.Fx.Play("heavy-landing", new Vector3(pos.x, floorY, 0f), 1.4f);
                         game.Fx.Play("boss-quake", new Vector3(pos.x, floorY, 0f), 1f);
-                        Sfx("land_heavy", 1f); Sfx("boss_slam", 0.9f);
+                        Sfx("land_heavy", 1f); Sfx("boss_slam", 0.6f); // mezcla.md 5.2: the layers summed to -14 LUFS and masked "hurt"
                         Hurt(new Bounds(new Vector3(pos.x, floorY + 1.2f, 0f), new Vector3(cfg.leapLandRadius * 2f, 2.4f, 2f)));
                         SpawnShockwaves(pos.x + 1.6f, pos.x - 1.6f, cfg.landWaveLife);
                         Face(player.x >= pos.x ? 1 : -1);

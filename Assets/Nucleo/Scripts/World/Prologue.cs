@@ -397,7 +397,7 @@ namespace Nucleo.World
             if (game.InteractPressed())
             {
                 held = !held; offset = x - gp.x;
-                Nucleo.Audio.NucleoAudio.Current?.Play("resist", game.PlayerPosition, 0.4f);
+                Nucleo.Audio.NucleoAudio.Current?.Play("resist", game.PlayerPosition, 0.8f); // like every other refusal (mezcla.md 5.2)
                 return;
             }
             game.Prompt(room.transform.TransformPoint(new Vector3(x, floorY + tune.height + 0.6f, 0f)), held ? "soltar el carro" : "empujar el carro");

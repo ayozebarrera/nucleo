@@ -294,7 +294,7 @@ namespace Nucleo.World
             if (audioClips != null && audioClips.Length > 0) Nucleo.Audio.NucleoAudio.Create(audioClips, transform, AudioMix.FromJson(audioMixData != null ? audioMixData.text : null));
             Fx = gameObject.AddComponent<Fx>();
             Fx.Init(spriteShader, fxSheets ?? new Texture2D[0], fxMeta ?? new TextAsset[0], ViewHeight / 360f);
-            Drips.Landed += p => { if (this != null) { Fx.Play("drip-splash", p, 0.5f, false, p.z); if (UnityEngine.Random.value < 0.35f) Sfx("drip", p, 0.35f); } };
+            Drips.Landed += p => { if (this != null) { Fx.Play("drip-splash", p, 0.5f, false, p.z); if (UnityEngine.Random.value < 0.35f) Sfx("drip", p, 0.7f); } }; // mezcla.md 5.2: 0.35 -> 0.7 (-33 LUFS)
             field = gameObject.AddComponent<CorruptionField>();
             field.WaveTau = config.waveTau;
             field.AxisScale = new Vector3(1f, 1f, 0.5f);
@@ -593,8 +593,10 @@ namespace Nucleo.World
             a.SetAmbience(village ? bio.ambience : "cave_drone", village ? 0.5f : 0.8f, 2f);
             bool water = System.Array.Exists(def.grid, r => r.IndexOf('w') >= 0);
             bool corrupt = System.Array.Exists(def.grid, r => r.IndexOfAny(new[] { 'c', 'D', 'N', 'n' }) >= 0);
-            if (water) a.SetAmbience2("water_flow", 0.7f, 1.5f);
-            else if (corrupt) a.SetAmbience2("corruption_hum", 0.35f, 1.5f);
+            corruptBed = !water && corrupt;
+            corruptBedAt = 0f;
+            if (water) a.SetAmbience2("water_flow", 0.5f, 1.5f); // mezcla.md 5.2: 0.7 -> 0.5 (second bed <= -35)
+            else if (corrupt) a.SetAmbience2("corruption_hum", a.Mix.CorruptionVolume(NearestCorruption()), 1.5f);
             else a.SetAmbience2(null, 0f, 1.5f);
             if (!(def.boss && !state.Flag(def.id + ":boss"))) a.SetMusic(bio != null && !string.IsNullOrEmpty(bio.music) ? bio.music : "theme_grieta", 2.5f);
         }
@@ -801,7 +803,7 @@ namespace Nucleo.World
                 }
             }
             if (relicAt.HasValue) SpawnRelics(def, relicAt.Value, relicFrom ?? relicAt.Value, true);
-            if (lines.Count > 0) { Say(string.Join("\n", lines), 5f); Sfx("altar_pickup", giant.transform.position); }
+            if (lines.Count > 0) { Say(string.Join("\n", lines), 5f); Sfx("altar_pickup", giant.transform.position); Nucleo.Audio.NucleoAudio.Current?.Duck(AltarDuckSeconds); }
             Debug.Log("[Zone] keys " + string.Join(",", state.keys));
             Save();
         }
@@ -851,6 +853,7 @@ namespace Nucleo.World
             var def = abilityCatalog.Find(key);
             if (def == null) return;
             Sfx("altar_pickup", world ?? giant.transform.position);
+            Nucleo.Audio.NucleoAudio.Current?.Duck(AltarDuckSeconds); // its motif is in the theme's key: duck the theme under it
             Fx.Play("rest-glow", (world ?? giant.transform.position) + Vector3.down * 0.6f, 1f, false, -1.3f);
             Shake(0.08f);
             giant.InputLocked = true; panelUnlockFrame = -1;
@@ -1002,7 +1005,8 @@ namespace Nucleo.World
             var r = vetaCatalog.rules;
             if (Time.time - stillSince < r.regenStillDelay || Time.time - lastHurt < r.regenHurtDelay) return;
             regenAcc += mods.regenPerSecond * Time.deltaTime;
-            if (regenAcc >= 1f && state.health < loadout.MaxHealth) { regenAcc = 0f; state.health++; Sfx("rest", giant.transform.position, 0.3f); }
+            // A short tick per heart (mezcla.md 5.2): the 6 s 'rest' overlapped itself when regen is fast.
+            if (regenAcc >= 1f && state.health < loadout.MaxHealth) { regenAcc = 0f; state.health++; Sfx("ui_confirm", giant.transform.position, 0.5f); }
         }
 
         /// <summary>The boss fell: purify its body, show the altar, save.</summary>
@@ -1015,7 +1019,8 @@ namespace Nucleo.World
             // clears the room's corruption; nothing is asked of the player.
             var bossAt = guardian.transform.position + Vector3.up * 2f;
             Fx.Play("purify-slam", bossAt, 1f, false, -1.0f, 2f, 10);
-            Sfx("purify_slam", bossAt, 1f);
+            // mezcla.md 3.2.1: lower and later than boss_defeat, so the two D-major sweeps do not mask each other's motif.
+            Nucleo.Audio.NucleoAudio.Current?.PlayAfter(0.8f, "purify_slam", bossAt, 0.6f);
             field.Strike(bossAt, Time.time, 14f);
             UnlockBossRoom();
             foreach (var e in room.Entities)
@@ -1463,11 +1468,47 @@ namespace Nucleo.World
                 if (stepDist > 1.25f) { stepDist = 0f; Sfx("step_stone", giant.transform.position, 0.55f + 0.45f * Mathf.Clamp01(Mathf.Abs(m.Velocity.x) / 5f)); }
             }
             else stepDist = 0.9f;
+            CorruptionBed();
             bool ch = m.Action == GiantAction.Charging;
             if (ch != charging) { charging = ch; if (ch) Nucleo.Audio.NucleoAudio.Current?.StartLoop("charge_loop", 0.6f); else Nucleo.Audio.NucleoAudio.Current?.StopLoop("charge_loop"); }
         }
 
+        /// <summary>Seconds the music stays ducked under altar_pickup (the clip's length).</summary>
+        const float AltarDuckSeconds = 4.3f;
+        bool corruptBed; float corruptBedAt;
+
+        // Distance (m) from the golem to the nearest corruption still alive in the room (crusts, deep crusts, nodes);
+        // negative when there is none.
+        float NearestCorruption()
+        {
+            if (room == null || giant == null) return -1f;
+            var at = giant.BodyBounds.center;
+            float best = -1f;
+            foreach (var e in room.Entities)
+            {
+                if (e == null || "cDNn".IndexOf(e.Kind) < 0 || !e.gameObject.activeInHierarchy || state.Flag(e.Id)) continue;
+                var b = e.WorldBounds;
+                float d = Vector2.Distance(b.ClosestPoint(at), at);
+                if (best < 0f || d < best) best = d;
+            }
+            return best;
+        }
+
+        // corruption_hum follows the distance to the nearest live corruption (tools/audio/README.md, mezcla.md 5.2) and
+        // fades out once the room is clean. Four updates a second is plenty for a bed.
+        void CorruptionBed()
+        {
+            if (!corruptBed || (corruptBedAt -= Time.deltaTime) > 0f) return;
+            corruptBedAt = 0.25f;
+            var a = Nucleo.Audio.NucleoAudio.Current;
+            if (a == null) return;
+            float d = NearestCorruption();
+            a.SetAmbience2(d < 0f ? null : "corruption_hum", a.Mix.CorruptionVolume(d), d < 0f ? 2f : 0.5f);
+            if (d < 0f) corruptBed = false;
+        }
+
         // ------------------------------------------------------------------ HUD, map, menu
+
         // Everything here is drawn on the 640x360 game grid through PixelUi (one UI pixel = one game pixel).
         void OnGUI()
         {
