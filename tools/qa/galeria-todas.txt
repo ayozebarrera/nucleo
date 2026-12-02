@@ -1,0 +1,45 @@
+# Galería completa de Nucleo (tools/qa/galeria.sh). Una captura por línea, al zoom real del juego, 1920x1080.
+# nombre|sala|llaves|tiempos|argumentos extra
+#   nombre    nombre del PNG (sin .png); el prefijo ordena la hoja de contactos
+#   sala      id de la sala donde arranca el jugador (entrada por defecto: la celda P o la primera puerta)
+#   llaves    -nucleoKeys (separadas por comas); estado normal = las llaves con las que se llega la primera vez
+#   tiempos   vacío = vista de la sala: se encadena con las líneas vecinas de mismas llaves y extra en UN lanzamiento
+#             (-nucleoTour, captura tras 3 s de cámara asentada). Con tiempos (s, separados por comas) = momento clave:
+#             un lanzamiento propio con -nucleoShots; con varios tiempos los PNG son nombre-1, nombre-2...
+#   extra     argumentos del jugador (pilotos -nucleoPilot <nombre>, -nucleoInvulnerable, -nucleoMap 0...)
+#
+# --- La Grieta: cada sala en su estado de llegada por la ruta principal
+s01-G1|G1|||
+s02-G2|G2|PURIFICAR||
+s03-G3|G3|PURIFICAR||
+s04-G4|G4|PURIFICAR||
+s05-G6|G6|PURIFICAR||
+s06-G5|G5|PURIFICAR,LIANAS||
+s07-G7|G7|PURIFICAR,LIANAS||
+s08-G8|G8|PURIFICAR,LIANAS||
+s09-G9|G9|PURIFICAR,LIANAS||
+s10-G11|G11|PURIFICAR,LIANAS||
+s11-G12|G12|PURIFICAR,LIANAS||
+# --- Bosque Hundido: llegada desde G12 (PURIFICAR, LIANAS); tras el corazón de B6, con CARGA
+s12-B1|B1|PURIFICAR,LIANAS||
+s13-B12|B12|PURIFICAR,LIANAS||
+s14-B2|B2|PURIFICAR,LIANAS||
+s15-B3|B3|PURIFICAR,LIANAS||
+s16-B4|B4|PURIFICAR,LIANAS||
+s17-B5|B5|PURIFICAR,LIANAS||
+s18-B6|B6|PURIFICAR,LIANAS||
+s19-B7|B7|PURIFICAR,LIANAS||
+s20-B8|B8|PURIFICAR,LIANAS||
+s21-B11|B11|PURIFICAR,LIANAS,CARGA||
+s22-B9|B9|PURIFICAR,LIANAS,CARGA||
+s23-B10|B10|PURIFICAR,LIANAS,CARGA||
+# --- Momentos clave
+m01-G1-panel-purificar|G1|||3.6|-nucleoPilot recorrido
+m02-G1-purificar-costra|G1|PURIFICAR|5.2,6.2,8.5|-nucleoPilot costra
+m03-G1-pantalla-vetas|G1|PURIFICAR|6.0|-nucleoPilot vetas
+m04-G6-panel-lianas|G6|PURIFICAR|7.0|-nucleoPilot raiz
+m05-G11-jefe-en-combate|G11|PURIFICAR,LIANAS|7.0,11.0|-nucleoPilot jefe-ataques -nucleoInvulnerable
+m06-B10-jefa-en-combate|B10|PURIFICAR,LIANAS,CARGA|5.0,9.0|-nucleoPilot jefa -nucleoInvulnerable
+m07-mapa-grieta|G7|PURIFICAR,LIANAS|1.5|-nucleoMap 0 -nucleoVisited G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12
+m08-menu-pausa|G2|PURIFICAR|1.5|-nucleoPause
+m09-titulo|G1||1.5|-nucleoTitle
