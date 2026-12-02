@@ -13,6 +13,9 @@ namespace Nucleo.World
         public Material coat, skin, scarf;
         /// <summary>Rock and world materials.</summary>
         public Material rock, rockFront, rockBack, rockDark, moss, plants, cap, stem, crust, deep, reinforced, cracked, water, glyph, altar, save, thorn, dark;
+        /// <summary>Later locks and breakable walls: the murky pool's surface sheen and the dead roots/sludge at its banks,
+        /// the glowing amber seams of a cracked wall and the ancient bands of a reinforced one.</summary>
+        public Material waterSheen, deadRoot, crackSeam, band, crackedWall;
         /// <summary>Grass, light and spores.</summary>
         public Material grass, shaft, shaftDim, mote, fog, drip;
         /// <summary>Vegetation and depth materials.</summary>

@@ -211,10 +211,26 @@ namespace Nucleo.World
         // border (more on sides and undersides than on top, where the golem walks); on anchored ones they enter the rock.
         static Vector3 Clamp(Vector3 p, float hw, float hh, bool[] anc, float r)
         {
-            p.x = Mathf.Clamp(p.x, anc[0] ? -hw - IntoRock : -hw - SideSpill + r, anc[1] ? hw + IntoRock : hw + SideSpill - r);
-            p.y = Mathf.Clamp(p.y, anc[2] ? -hh - IntoRock : -hh - SideSpill + r, anc[3] ? hh + IntoRock : hh + TopSpill - r);
+            // the free outline waves in and out (bulges and waists), so even a root pressed against it draws no straight line
+            p.x = Mathf.Clamp(p.x, anc[0] ? -hw - IntoRock : -hw - Outline(0, p.y, hw, hh) + r, anc[1] ? hw + IntoRock : hw + Outline(1, p.y, hw, hh) - r);
+            p.y = Mathf.Clamp(p.y, anc[2] ? -hh - IntoRock : -hh - Outline(2, p.x, hw, hh) + r, anc[3] ? hh + IntoRock : hh + Outline(3, p.x, hw, hh) - r);
             p.z = Mathf.Clamp(p.z, ZMin, ZMax);
             return p;
+        }
+
+        static int outlineSeed;
+
+        /// <summary>How far past (positive) or short of (negative) a free side the tangle's outline reaches at
+        /// <paramref name="along"/>: two waves of different length, so the side has lobes and waists, never a straight
+        /// border. The top stays within a few centimetres of the floor line (it is walked on).</summary>
+        static float Outline(int side, float along, float hw, float hh)
+        {
+            float a = along + side * 3.7f, s = (outlineSeed % 997) * 0.37f;
+            if (side == 3) return TopSpill * (0.4f + 0.6f * Mathf.Sin(a * 2.3f + s));
+            float across = side < 2 ? hw : hh;
+            float big = side == 2 ? 0.45f : 0.3f; // undersides hang in lobes
+            float w = big * Mathf.Sin(a * (side == 2 ? 1.1f : 1.7f) + s) + 0.17f * Mathf.Sin(a * 4.3f + s * 1.9f) - 0.08f;
+            return Mathf.Max(w, -0.45f * across);
         }
 
         /// <summary>How far (m) roots may spill past a free side / a free top (the top stays nearly flush: it is walked on).</summary>
@@ -252,6 +268,7 @@ namespace Nucleo.World
         {
             float hw = cells.width * 0.5f, hh = cells.height * 0.5f;
             var anc = anchored = Anchored(g, cells);
+            outlineSeed = seed;
             if (!anc[0] && !anc[1] && !anc[2] && !anc[3]) anc[2] = true; // never float: grow from below
             var tg = new RootTangle(st.plates > 0 ? 3 : 2); // submesh 2: bark plates (old roots only)
             var mains = new List<int>();
@@ -310,7 +327,7 @@ namespace Nucleo.World
                             var p = EdgePoint(side, Mathf.Lerp(u, u1, t), hw, hh);
                             // in and out of the border: positive = inside the cells
                             float inset = depth0 + wave * Mathf.Sin(t * Mathf.PI * (1.3f + U(k, 5, 1, seed)) + k * 1.7f) + (j > 0 ? 0.25f * j * U(i, k, 3, seed) : 0f);
-                            p += Inward(side) * inset;
+                            p += Inward(side) * inset - Inward(side) * Outline(side, side < 2 ? p.y : p.x, hw, hh);
                             p.z = z + Mathf.Sin(i * 0.9f + k) * 0.14f;
                             pts.Add(Clamp(p, hw, hh, anc, r * 0.5f));
                         }
@@ -320,11 +337,12 @@ namespace Nucleo.World
                 }
                 // Tendrils past the free border: thin tapering roots that leave the cells (hanging down from an underside,
                 // reaching out sideways from a side; on the top only short low curls), so the edge thins out raggedly.
-                int tn = Mathf.Max(2, Mathf.RoundToInt(edgeLen * (top ? 1.2f : 2.2f)));
+                int tn = Mathf.Max(2, Mathf.RoundToInt(edgeLen * (top ? 1.0f : 1.1f)));
                 for (int i = 0; i < tn; i++, k++)
                 {
                     float uu = (i + 0.5f + 0.8f * H(k, 1, 8, seed)) / tn;
                     var start = EdgePoint(side, Mathf.Clamp01(uu), hw, hh) + Inward(side) * (0.25f + 0.3f * U(k, 2, 8, seed));
+                    start -= Inward(side) * Outline(side, side < 2 ? start.y : start.x, hw, hh);
                     start.z = Mathf.Lerp(ZMin, 0.6f, U(k, 3, 8, seed));
                     float reach = top ? 0.15f + 0.25f * U(k, 4, 8, seed) : 0.35f + 0.8f * U(k, 4, 8, seed);
                     Vector3 outward = -Inward(side);
@@ -337,10 +355,11 @@ namespace Nucleo.World
                         Vector3 p = start + outward * (reach * t + (top ? 0f : 0.25f) * t) + Along(side) * drift * t * t;
                         if (top) p.y = Mathf.Min(p.y, hh + TopSpill - 0.03f) - (t > 0.5f ? (t - 0.5f) * 0.12f : 0f); // curls over the lip, stays low
                         else if (side < 2) p.y -= 0.35f * t * t * U(k, 6, 8, seed); // sideways ones droop
+                        p += Along(side) * Mathf.Sin(t * 5f + k * 2.1f) * 0.07f * t; // a crooked, rootlike line, not a thorn
                         p.z += Mathf.Sin(t * 3f + k) * 0.1f;
                         pts.Add(p);
                     }
-                    tg.AddTube(pts, 0.05f + 0.04f * U(k, 7, 8, seed), 0.012f, 0, seed + 1500 + k);
+                    tg.AddTube(pts, 0.06f + 0.05f * U(k, 7, 8, seed), 0.015f, 0, seed + 1500 + k);
                 }
             }
             // Anchored sides: the tangle overgrows the rock around it. Roots leave the cells in front of the rock face and
@@ -363,7 +382,7 @@ namespace Nucleo.World
                     for (int q = 0; q <= n; q++)
                     {
                         float t = q / (float)n;
-                        var p = e - Inward(side) * (len * t) + Along(side) * (drift * t * t + Mathf.Sin(t * 5f + k) * 0.07f);
+                        var p = e - Inward(side) * (len * t) + Along(side) * (drift * t * t + Mathf.Sin(t * 6f + k) * 0.16f * t); // crooked, like a root on stone
                         p.z = CreeperZ - 0.05f - 0.06f * (1f - t);
                         pts.Add(p);
                     }

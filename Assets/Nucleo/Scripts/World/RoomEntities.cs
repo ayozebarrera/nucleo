@@ -93,14 +93,17 @@ namespace Nucleo.World
             var b = WorldBounds;
             Nucleo.Audio.NucleoAudio.Current?.Play("wall_break", b.center);
             ZoneGame.Current?.Fx.Play("wall-break", new Vector3(b.center.x, b.min.y, 0f), 1f, facing < 0);
-            for (int i = 0; i < 12; i++)
+            int seed = Id.GetHashCode() & 0xffff;
+            for (int i = 0; i < 16; i++)
             {
-                var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Destroy(c.GetComponent<Collider>());
-                c.GetComponent<MeshRenderer>().sharedMaterial = m;
-                c.transform.position = new Vector3(b.center.x + ProcMesh.Hash(i, 1, 0, 9) * b.extents.x, b.min.y + (i / 12f) * b.size.y, 0.2f);
-                c.transform.localScale = Vector3.one * (0.25f + 0.25f * Mathf.Abs(ProcMesh.Hash(i, 2, 0, 9)));
-                c.AddComponent<Chunk>().velocity = new Vector3(facing * (3f + 4f * Mathf.Abs(ProcMesh.Hash(i, 3, 0, 9))), 2f + 5f * Mathf.Abs(ProcMesh.Hash(i, 4, 0, 9)), ProcMesh.Hash(i, 5, 0, 9));
+                // varied chunks: rough rocks of different sizes and proportions, never identical cubes
+                var c = new GameObject("Chunk");
+                float sz = 0.2f + 0.5f * Mathf.Abs(ProcMesh.Hash(i, 2, 0, seed)) * Mathf.Abs(ProcMesh.Hash(i, 6, 0, seed)) + 0.1f * Mathf.Abs(ProcMesh.Hash(i, 7, 0, seed));
+                c.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(seed + i, new Vector3(sz * (0.8f + 0.7f * Mathf.Abs(ProcMesh.Hash(i, 8, 0, seed))), sz, sz * (0.7f + 0.5f * Mathf.Abs(ProcMesh.Hash(i, 9, 0, seed)))), 0, 0.3f);
+                c.AddComponent<MeshRenderer>().sharedMaterial = m;
+                c.transform.position = new Vector3(b.center.x + ProcMesh.Hash(i, 1, 0, seed) * b.extents.x, b.min.y + (i / 16f) * b.size.y, -1.2f + 0.8f * Mathf.Abs(ProcMesh.Hash(i, 10, 0, seed)));
+                c.transform.rotation = Quaternion.Euler(ProcMesh.Hash(i, 11, 0, seed) * 180f, ProcMesh.Hash(i, 12, 0, seed) * 180f, ProcMesh.Hash(i, 13, 0, seed) * 180f);
+                c.AddComponent<Chunk>().velocity = new Vector3(facing * (2f + 5f * Mathf.Abs(ProcMesh.Hash(i, 3, 0, seed))), 1.5f + 5.5f * Mathf.Abs(ProcMesh.Hash(i, 4, 0, seed)), ProcMesh.Hash(i, 5, 0, seed));
             }
             gameObject.SetActive(false);
         }
@@ -277,31 +280,25 @@ namespace Nucleo.World
         {
             if (state.Flag(Id)) { gameObject.SetActive(false); return; }
             RoomView.SolidBox(transform, Cells);
-            var m = Kind == 'F' ? kit.reinforced : kit.cracked;
-            int s = Id.GetHashCode();
-            // A wall of stacked rough blocks, one course per cell row, flush from floor to ceiling (one stretched rock read as
-            // a floating oval in tall columns).
-            int rows = Mathf.Max(1, Mathf.RoundToInt(Cells.height));
-            for (int j = 0; j < rows; j++)
-            {
-                float jog = 0.08f * ProcMesh.Hash(s, j, 3, 11);
-                Mesh("Course", ProcMesh.SmoothRock(s + 31 * j, new Vector3(Cells.width + 0.5f, Cells.height / rows + 0.35f, 2.8f), 0.45f, 6), m,
-                    new Vector3(jog, -Cells.height / 2f + (j + 0.5f) * Cells.height / rows, 0f));
-            }
-            for (int i = 0; i < 3; i++)
-                Mesh("Stone", ProcMesh.Rock(s + 5 + i, new Vector3(0.5f, 0.4f, 0.6f), 1, 0.15f), m,
-                    new Vector3((i - 1) * Cells.width * 0.45f, -Cells.height / 2f + 0.2f, -1.3f + 0.2f * i));
+            // A section of the cave rock (design/arte/corrupcion.md, "Bloqueos de más adelante"): a few large irregular
+            // slabs, flaring into the floor and ceiling, rubble at the foot; amber seams (k) or ancient bands (F).
+            var anc = CorruptRoots.Anchored(room.Grid, Cells);
+            bool reinforced = Kind == 'F';
+            var wall = LockLooks.BuildWall(Cells.width, Cells.height, Id.GetHashCode() & 0x7fffff, reinforced, anc[2], anc[3]);
+            var tints = LockLooks.Tints(reinforced ? kit.reinforced : kit.crackedWall);
+            for (int g = 0; g < 3; g++) Mesh("Slabs", wall.groups[g], tints[g], Vector3.zero);
+            Mesh(reinforced ? "Bands" : "Seams", wall.detail, reinforced ? kit.band : kit.crackSeam, Vector3.zero);
         }
 
         /// <inheritdoc/>
         public bool OnPunched(Vector3 from, int facing)
         {
             if (Kind == 'F') { Resist(); return true; }
-            state.SetFlag(Id); Shatter(kit.cracked, facing); return true;
+            state.SetFlag(Id); Shatter(kit.crackedWall, facing); return true;
         }
 
         /// <inheritdoc/>
-        public bool OnRammed(int facing) { state.SetFlag(Id); Shatter(Kind == 'F' ? kit.reinforced : kit.cracked, facing); return true; }
+        public bool OnRammed(int facing) { state.SetFlag(Id); Shatter(Kind == 'F' ? kit.reinforced : kit.crackedWall, facing); return true; }
     }
 
     /// <summary>'w' murky water (AGUA, another zone): solid for now, sealed by corruption roots.</summary>
@@ -311,12 +308,14 @@ namespace Nucleo.World
         protected override void Build()
         {
             RoomView.SolidBox(transform, Cells);
-            // Murky corrupted water filling exactly the cells (its top a little under the floor line), sealed by a mat of
-            // roots laid flush with the floor, so the giant visibly stands on them; a few roots dip into the water.
-            var st = RootStyle.Water;
-            Mesh("Water", CorruptRoots.Box(Cells.width * 0.5f, Cells.height * 0.5f, st.backingFront, 1.6f, 0.18f), kit.water, Vector3.zero);
-            var roots = CorruptRoots.Blocker(room.Grid, Cells, st, Id.GetHashCode() & 0x7fffff, out _);
-            Mesh("Roots", roots.Mesh, kit.root, Vector3.zero).GetComponent<MeshRenderer>().sharedMaterials = new[] { kit.root, kit.rootKnot };
+            // Murky water, opened much later with AGUA: it must read as water, not as crust to purify (nivel-de-estilo.md
+            // rule 3). A still near-black teal surface flush with the floor, sheen and bubbles, dead roots and sludge at
+            // the banks, bank stones over its edges.
+            var (body, sheen, dead, banks) = LockLooks.BuildPool(Cells.width, Cells.height, Id.GetHashCode() & 0x7fffff, CorruptRoots.Anchored(room.Grid, Cells));
+            Mesh("Water", body, kit.water, Vector3.zero);
+            Mesh("Sheen", sheen, kit.waterSheen, Vector3.zero);
+            Mesh("DeadRoots", dead, kit.deadRoot, Vector3.zero);
+            Mesh("Banks", banks, kit.rockDark, Vector3.zero);
         }
     }
 
