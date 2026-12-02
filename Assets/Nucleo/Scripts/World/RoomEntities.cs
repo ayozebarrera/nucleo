@@ -421,6 +421,7 @@ namespace Nucleo.World
         public override void OnPlayerOverlap(ZoneGame game)
         {
             // Only when the feet are really down among the thorns (not grazing the pit's edge mid-jump).
+            if (game.ThornsImmune) return; // a veta: the giant's skin no longer minds thorns
             if (game.PlayerPosition.y < WorldBounds.max.y - 0.35f) game.HurtPlayer(WorldBounds.center.x, 1);
         }
     }

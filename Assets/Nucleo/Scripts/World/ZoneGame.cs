@@ -254,7 +254,7 @@ namespace Nucleo.World
             giant.Purified += OnPurified;
             giant.GlowMaterials = new[] { stoneMat, stoneDarkMat };
             stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
-            giant.Hurt += amount => { Shake(0.15f); Sfx("hurt", giant.transform.position); Fx.Play("player-hurt", giant.BodyBounds.center, 1f, false, -1.3f); if (state.Damage(loadout.Modifiers().ScaleDamage(amount))) StartCoroutine(Die()); };
+            giant.Hurt += amount => { lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); Fx.Play("player-hurt", giant.BodyBounds.center, 1f, false, -1.3f); if (state.Damage(loadout.Modifiers().ScaleDamage(amount))) StartCoroutine(Die()); };
 
             dialogue = friendDialogue != null ? JsonUtility.FromJson<DialogueDef>(friendDialogue.text) : new DialogueDef();
 
@@ -606,7 +606,27 @@ namespace Nucleo.World
         }
 
         /// <summary>Hurts the giant (with its invulnerability window).</summary>
-        public void HurtPlayer(float fromX, int amount) => giant.TakeHit(fromX, amount);
+        public void HurtPlayer(float fromX, int amount) { giant.TakeHit(fromX, amount); lastHurt = Time.time; }
+
+        /// <summary>Vetas: thorns do not hurt.</summary>
+        public bool ThornsImmune => loadout != null && loadout.Modifiers().thornsImmune;
+        /// <summary>Vetas: multiplier of the giant's punch damage on bosses.</summary>
+        public float PunchDamageMult => loadout != null ? Mathf.Max(0.1f, loadout.Modifiers().punchDamageMult) : 1f;
+        float lastHurt = -99f, stillSince, regenAcc;
+
+        // Vetas that act over time: slow regeneration while standing still.
+        void VetaTick()
+        {
+            if (loadout == null) return;
+            var mods = loadout.Modifiers();
+            if (mods.regenPerSecond <= 0f) return;
+            bool still = giant.Motor.Grounded && giant.Motor.Velocity.sqrMagnitude < 0.01f && giant.Motor.Action == GiantAction.Free;
+            if (!still) { stillSince = Time.time; regenAcc = 0f; return; }
+            var r = vetaCatalog.rules;
+            if (Time.time - stillSince < r.regenStillDelay || Time.time - lastHurt < r.regenHurtDelay) return;
+            regenAcc += mods.regenPerSecond * Time.deltaTime;
+            if (regenAcc >= 1f && state.health < loadout.MaxHealth) { regenAcc = 0f; state.health++; Sfx("rest", giant.transform.position, 0.3f); }
+        }
 
         /// <summary>The boss fell: purify its body, show the altar, save.</summary>
         public void OnBossDefeated()
@@ -636,6 +656,10 @@ namespace Nucleo.World
         {
             Fx.Play("purify-slam", at, charge > 0.6f ? 1f : 0.5f);
             Sfx("purify_slam", at, 0.55f + 0.45f * charge);
+            var vm = loadout?.Modifiers();
+            if (vm is { purifyHealHearts: > 0 } && charge >= vetaCatalog.rules.purifyHealMinCharge && room.CorruptRadius > 0f
+                && Vector3.Distance(at, room.transform.TransformPoint(room.CorruptCenter)) < radius + room.CorruptRadius)
+                state.health = Mathf.Min(loadout.MaxHealth, state.health + vm.Value.purifyHealHearts);
             field.Strike(at, Time.time, radius);
             Shake(0.08f + 0.18f * charge);
             foreach (var e in room.Entities) if (e.gameObject.activeInHierarchy) e.OnPurify(this, at, radius, charge);
@@ -751,6 +775,7 @@ namespace Nucleo.World
                     giant.transform.position = new Vector3(nx, gp.y, gp.z);
             }
             FrameAudio();
+            VetaTick();
             var pb = giant.BodyBounds;
             foreach (var e in room.Entities)
             {

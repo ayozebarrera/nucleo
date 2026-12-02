@@ -218,7 +218,7 @@ namespace Nucleo.World
         {
             if (Defeated || game == null) return false;
             if (exposed) { flash = 0.05f; return true; } // the blow glances off
-            Health = Mathf.Max(0f, Health - PunchDamage);
+            Health = Mathf.Max(0f, Health - PunchDamage * (ZoneGame.Current != null ? ZoneGame.Current.PunchDamageMult : 1f));
             flash = 0.12f;
             if (phase < Thresholds.Length && Health <= Thresholds[phase])
             {
