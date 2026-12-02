@@ -15,7 +15,7 @@
     "17434a",
     "1f5f63"
    ],
-   "mask": "bush",
+   "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0.15,
@@ -246,6 +246,51 @@
    "sway": 0,
    "moss": 0.5,
    "noOutline": false
+  },
+  {
+   "name": "soil",
+   "colors": [
+    "1b120e",
+    "3a2921",
+    "5a3d2b",
+    "7f5738"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.0,
+   "moss": 0.0,
+   "noOutline": false
+  },
+  {
+   "name": "backFloor",
+   "colors": [
+    "0a1f22",
+    "0f2b2e",
+    "17434a",
+    "1f5f63"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.0,
+   "moss": 0.6,
+   "noOutline": false
+  },
+  {
+   "name": "backWall",
+   "colors": [
+    "0a1f22",
+    "0f2b2e",
+    "17434a",
+    "2a5a58"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.0,
+   "moss": 0.45,
+   "noOutline": false
   }
  ],
  "slots": [
@@ -256,17 +301,14 @@
     "TwistedTree_2",
     "TwistedTree_3",
     "TwistedTree_4",
-    "TwistedTree_5",
-    "DeadTree_1",
-    "DeadTree_2",
-    "DeadTree_3"
+    "TwistedTree_5"
    ],
    "material": "treeSil",
    "leaves": "",
    "density": 1.0,
    "minH": 9,
    "maxH": 15,
-   "note": ""
+   "note": "solid silhouettes standing on the back floor; no dead trees (thin branches broke up into fragments in the haze)"
   },
   {
    "slot": "far.opening",
@@ -289,6 +331,26 @@
    "note": "solo en salas con luz"
   },
   {
+   "slot": "back.wall",
+   "models": [],
+   "material": "backWall",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 7,
+   "maxH": 14,
+   "note": "tall mossy rock masses between the far wall and the mid layer, framing the opening"
+  },
+  {
+   "slot": "back.floor",
+   "models": [],
+   "material": "backFloor",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "ground behind the room up to the far wall; what is behind stands on it"
+  },
+  {
    "slot": "mid.trees",
    "models": [
     "TwistedTree_1",
@@ -302,7 +364,22 @@
    "density": 0.8,
    "minH": 7,
    "maxH": 11,
-   "note": ""
+   "note": "trunk base buried 0.7 m in the back floor"
+  },
+  {
+   "slot": "mid.bushes",
+   "models": [
+    "Bush_Common",
+    "Plant_1_Big",
+    "Fern_1",
+    "Bush_Common"
+   ],
+   "material": "midLeaves",
+   "leaves": "midLeaves",
+   "density": 1.0,
+   "minH": 1.6,
+   "maxH": 3.2,
+   "note": "undergrowth on the back floor, around tree bases"
   },
   {
    "slot": "mid.boulders",
@@ -380,6 +457,46 @@
    "minH": 5,
    "maxH": 8,
    "note": ""
+  },
+  {
+   "slot": "ceil.moss",
+   "models": [],
+   "material": "hangGrass",
+   "leaves": "",
+   "density": 0.8,
+   "minH": 0.1,
+   "maxH": 0.7,
+   "note": "ragged moss fringe painted on the underside of every ceiling (maxH = longest strand)"
+  },
+  {
+   "slot": "ground.soil",
+   "models": [],
+   "material": "soil",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.8,
+   "maxH": 1.35,
+   "note": "earth band under every walkable top; minH..maxH = band depth range (m)"
+  },
+  {
+   "slot": "ground.stones",
+   "models": [],
+   "material": "stone",
+   "leaves": "",
+   "density": 0.55,
+   "minH": 1,
+   "maxH": 2,
+   "note": "pebbles embedded in the soil band (density = share of cells)"
+  },
+  {
+   "slot": "ground.roots",
+   "models": [],
+   "material": "root",
+   "leaves": "",
+   "density": 0.35,
+   "minH": 1,
+   "maxH": 2,
+   "note": "roots hanging through the soil band from the grass"
   },
   {
    "slot": "play.plants",

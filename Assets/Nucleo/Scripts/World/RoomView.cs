@@ -97,16 +97,19 @@ namespace Nucleo.World
                 int i = verts.Count; verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
                 tris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
             }
-            var sverts = new List<Vector3>(); var stris = new List<int>();
-            void Soil(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
-            {
-                int i = sverts.Count; sverts.Add(a); sverts.Add(b); sverts.Add(c); sverts.Add(d);
-                stris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
-            }
-            void Front(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            // Front faces carry, per vertex, how deep below the walkable top and how high above the underside they
+            // are (metres); the toon shader's rock-face detail paints the soil band, slabs and moss fringe from it.
+            var fuv = new List<Vector2>();
+            const int Far = 30;
+            int RockAbove(int x, int y) { int d = 0; while (d < Far && RockAt(x, y + 1 + d)) d++; return d; }
+            int RockBelow(int x, int y) { int d = 0; while (d < Far && RockAt(x, y - 1 - d)) d++; return d; }
+            void Front(int x, int y, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
             {
                 int i = fverts.Count; fverts.Add(a); fverts.Add(b); fverts.Add(c); fverts.Add(d);
                 ftris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+                float up = RockAbove(x, y), down = RockBelow(x, y);
+                // a, d are the bottom corners; b, c the top ones
+                fuv.Add(new Vector2(up + 1f, down)); fuv.Add(new Vector2(up, down + 1f)); fuv.Add(new Vector2(up, down + 1f)); fuv.Add(new Vector2(up + 1f, down));
             }
             for (int y = -2; y < g.H + 2; y++)
                 for (int x = -6; x < g.W + 6; x++)
@@ -114,12 +117,8 @@ namespace Nucleo.World
                     bool solid = RockAt(x, y);
                     if (!solid) continue;
                     bool Air(int ax, int ay) => !RockAt(ax, ay);
-                    // front face: the dark frame (its own, nearly flat material); the top row under a walkable
-                    // surface is a band of earth below the grass
-                    if (!RockAt(x, y + 1) && y >= 0 && y < g.H && x >= 0 && x < g.W)
-                        Soil(Corner(x, y, ZFront, 0), Corner(x, y + 1, ZFront, 0), Corner(x + 1, y + 1, ZFront, 0), Corner(x + 1, y, ZFront, 0));
-                    else
-                        Front(Corner(x, y, ZFront, 0), Corner(x, y + 1, ZFront, 0), Corner(x + 1, y + 1, ZFront, 0), Corner(x + 1, y, ZFront, 0));
+                    // front face: soil band, slabs and moss fringe, painted by the shader from the face's uv
+                    Front(x, y, Corner(x, y, ZFront, 0), Corner(x, y + 1, ZFront, 0), Corner(x + 1, y + 1, ZFront, 0), Corner(x + 1, y, ZFront, 0));
                     // side faces towards air (front ring -> middle ring -> back ring)
                     void Side(int ax, int ay, int x0, int y0, int x1, int y1)
                     {
@@ -135,8 +134,8 @@ namespace Nucleo.World
                     Side(x + 1, y, x + 1, y + 1, x + 1, y);       // right
                 }
             Put("Rock", ProcMesh.Flat(verts, tris, "Rock_" + Def.id), kit.rock);
-            Put("RockFront", ProcMesh.Flat(fverts, ftris, "RockFront_" + Def.id), kit.rockFront);
-            if (sverts.Count > 0) Put("Soil", ProcMesh.Flat(sverts, stris, "Soil_" + Def.id), kit.soil);
+            ApplyRockFaceDetail();
+            Put("RockFront", ProcMesh.Flat(fverts, ftris, "RockFront_" + Def.id, fuv), kit.rockFront);
 
             // Colliders: one box per horizontal run of rock (good enough; rows merge vertically when identical).
             var runs = new List<RectInt>();
