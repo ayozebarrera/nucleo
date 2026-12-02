@@ -146,6 +146,20 @@ namespace Nucleo.Gameplay
 
         /// <summary>The room edge away from the giant (beyond the room so they walk out of view).</summary>
         public static float EdgeAway(float x, float giantX, float roomWidth) => giantX >= x ? -1.5f : roomWidth + 1.5f;
+
+        /// <summary>The room edge to run out by when only the street <paramref name="spanMin"/>..<paramref name="spanMax"/>
+        /// (room metres, the floor walkable from x without a gap or a step) can be walked: the edge away from the giant if
+        /// that street reaches it, else the other edge if it does (they run back past him), else NaN (no way out on foot:
+        /// they stay where they are; never run over a crack in mid-air).</summary>
+        public static float ReachableEdge(float x, float giantX, float roomWidth, float spanMin, float spanMax)
+        {
+            bool left = spanMin <= 0.5f, right = spanMax >= roomWidth - 0.5f;
+            float away = EdgeAway(x, giantX, roomWidth);
+            bool awayLeft = away < x;
+            if (awayLeft ? left : right) return away;
+            if (awayLeft ? right : left) return awayLeft ? roomWidth + 1.5f : -1.5f;
+            return float.NaN;
+        }
     }
 
     /// <summary>

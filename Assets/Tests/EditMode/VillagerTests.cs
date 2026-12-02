@@ -56,6 +56,18 @@ namespace Nucleo.Tests.EditMode
         }
 
         [Test]
+        public void Flee_NeverOverACrack_TheReachableEdgeOrStay()
+        {
+            // street 0..26 then a crack (P3): the giant at the left sends them right, over the crack -> back left instead
+            Assert.AreEqual(-1.5f, VillagerFlee.ReachableEdge(23.5f, 21f, 40f, 0f, 26f));
+            Assert.AreEqual(-1.5f, VillagerFlee.ReachableEdge(23.5f, 25f, 40f, 0f, 26f));
+            // the whole street walkable: the edge away from him
+            Assert.AreEqual(41.5f, VillagerFlee.ReachableEdge(6f, 3f, 40f, 0f, 40f));
+            // an island: nowhere to go on foot
+            Assert.IsNaN(VillagerFlee.ReachableEdge(30f, 25f, 40f, 28f, 32f));
+        }
+
+        [Test]
         public void Brain_WalkPauseTurn()
         {
             var b = new VillagerBrain(0f, 2f, false, 1f, new HumanGait { walkSpeed = 1f }, Tune());

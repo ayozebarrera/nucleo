@@ -83,6 +83,17 @@ namespace Nucleo.World
             return 0f;
         }
 
+        /// <summary>The street walkable from x without a gap or a step (same <see cref="StreetY"/>), as (min, max) room metres.</summary>
+        Vector2 StreetSpan(float x)
+        {
+            int w = room.Grid.W, cx = Mathf.Clamp(Mathf.FloorToInt(x), 0, w - 1);
+            float y = StreetY(cx + 0.5f);
+            int a = cx, b = cx;
+            while (a > 0 && Mathf.Abs(StreetY(a - 0.5f) - y) < 0.01f) a--;
+            while (b < w - 1 && Mathf.Abs(StreetY(b + 1.5f) - y) < 0.01f) b++;
+            return new Vector2(a, b + 1f);
+        }
+
         bool Blocked(Vector2 a, Vector2 b)
         {
             var g = room.Grid;
@@ -146,11 +157,18 @@ namespace Nucleo.World
                 Startle(parent, giantLocal);
                 return;
             }
-            var list = FindDoors();
+            // only the street they stand on: no door or edge across a crack (they would run over it in mid-air)
+            var span = StreetSpan(v.Brain.X);
+            var list = FindDoors().FindAll(d => d.foot.x >= span.x && d.foot.x <= span.y);
             var xs = list.ConvertAll(d => d.foot.x);
             int i = VillagerFlee.ChooseDoor(v.Brain.X, giantLocal.x, xs, cfg.tuning);
             if (i >= 0) { v.Door = list[i]; v.Brain.Startle(giantLocal.x, list[i].foot.x, true); }
-            else v.Brain.Startle(giantLocal.x, VillagerFlee.EdgeAway(v.Brain.X, giantLocal.x, room.Grid.W), false);
+            else
+            {
+                float edge = VillagerFlee.ReachableEdge(v.Brain.X, giantLocal.x, room.Grid.W, span.x, span.y);
+                if (float.IsNaN(edge)) return;
+                v.Brain.Startle(giantLocal.x, edge, false);
+            }
             // the children of this one come to them
             foreach (var c in people) if (c.Placement.parent == v.Placement.id) Startle(c, giantLocal);
         }
