@@ -252,8 +252,8 @@ namespace Nucleo.World
         const int CrackMistSources = 7, CrackMistPuffs = 6;
 
         /// <summary>The rock over a side door of an open-sky village room (a column at the room's edge, which read as a
-        /// cut dark trunk) dressed as the town's mossy stone wall: coursed blocks of the houses' three stones over its
-        /// front, a cap of moss on its top and ivy hanging from it. The level grid is untouched.</summary>
+        /// cut dark trunk) covered by a gate tower of the town wall (Kenney Castle Kit, see <c>tools/art/cc0_town.py</c>)
+        /// in the houses' three stones, with a cap of moss and ivy hanging from it. The level grid is untouched.</summary>
         void EdgeWalls()
         {
             if (!Def.sky || kit.biome == null || string.IsNullOrEmpty(kit.biome.ivy)) return;
@@ -267,17 +267,13 @@ namespace Nucleo.World
                 int top = doorTop + 1;
                 while (top < Grid.H && IsSolidish(Grid.At(side, top))) top++;
                 float from = doorTop + 1, inner = side == 0 ? 1.15f : Grid.W - 1.15f;
-                bool In(float x, float y) => y >= from && y < top && (side == 0 ? x < inner && x > -6f : x > inner && x < Grid.W + 6f);
-                int x0 = side == 0 ? -6 : Grid.W - 2, x1 = side == 0 ? 2 : Grid.W + 6;
-                Put("EdgeWall", Masonry(In, x0, (int)from, x1, top + 1, -2.05f, 0.42f, 303 + side, stones.Length), stones[0], default, false)
-                    .GetComponent<MeshRenderer>().sharedMaterials = stones;
-                // the column's open side (seen in perspective, the dark "trunk"): courses along its depth, turned onto it
-                float sgn = side == 0 ? 1f : -1f, face = side == 0 ? 1.03f : Grid.W - 1.03f;
-                bool InSide(float u, float y) => y >= from && y < top && u > -2.2f && u < 0.9f;
-                var sideWall = Put("EdgeWallSide", Masonry(InSide, -3, (int)from, 2, top + 1, -0.3f, 0.42f, 307 + side, stones.Length), stones[0], new Vector3(face, 0f, 0f), false);
-                sideWall.GetComponent<MeshRenderer>().sharedMaterials = stones;
-                sideWall.transform.localRotation = Quaternion.Euler(0f, -90f * sgn, 0f);
-                if (side != 0) sideWall.transform.localScale = new Vector3(1f, 1f, -1f);
+                // a gate tower of the town wall over the doorway: Kenney Castle Kit storeys stacked by
+                // tools/art/cc0_town.py (castle-tower-<storeys>), as tall as the column, about two cells wide
+                float hgt = top - from + 0.3f;
+                string tower = "castle-tower-" + Mathf.Clamp(Mathf.RoundToInt(hgt / 2f), 2, 5);
+                float half = ModelHalfExtents(tower, hgt, 0f).x;
+                var map = (System.Func<string, Material>)(q => kit.mats.TryGetValue("house." + q, out var mm) ? mm : stones[0]);
+                PutModelMapped(tower, new Vector3(side == 0 ? inner - half : inner + half, from, -2.05f + half), hgt, 0f, map);
                 // moss on the top course and ivy hanging down the open face, thinning as it falls
                 var v = new List<Vector3>(); var moss = new List<int>(); var leaf = new List<int>();
                 void Leaf(List<int> sub, float x, float y, float r, float z)

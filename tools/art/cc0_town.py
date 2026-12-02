@@ -15,7 +15,11 @@ Groups (biome materials "house.<group>" / "farHouse.<group>" in pueblo.json):
   town_lab
 Notes read by the game: "# chimney x y z" (smoke, PrologueSets), "# bell x y z", "# pulley x y z".
 
+  * The town gate towers over the side doors of the open-sky village rooms (P2, P3): square towers stacked from
+    Kenney Castle Kit 2.0 storeys (CC0), one model per height so no storey repeats next to an identical one.
+
 Usage: python3 -I tools/art/cc0_town.py <MegaKit folder with OBJ/> <KayKit folder with Assets/obj/> <out folder>
+                                       [<Castle Kit folder with "Models/OBJ format">]
 """
 import math
 import os
@@ -122,10 +126,9 @@ def mega_house(lib, spec, seed):
                 m.add(lib(base + "_Door_Round"), mega_group, 0, (x, y, D / 2))
                 lit = (seed + i) % 3 != 1
                 if lit:
-                    # the leaf swung half open, warm light inside (design/arte/pueblo.md, section 5)
+                    # the door stands open: warm light inside, no leaf (a swung leaf read as a slab in front) (design/arte/pueblo.md, section 5)
                     m.quad("town_doorLit", [(x - 0.55, y, D / 2 - 0.12), (x + 0.55, y, D / 2 - 0.12),
                                             (x + 0.55, y + 2.3, D / 2 - 0.12), (x - 0.55, y + 2.3, D / 2 - 0.12)])
-                    m.add(lib("Door_1_Round"), mega_group, 70, (x - 0.53, y, D / 2 - 0.12))   # swung inward
                 else:
                     m.add(lib("Door_1_Round"), mega_group, 0, (x - 0.53, y, D / 2 - 0.05))
             elif kind in ("win", "thin"):
@@ -266,6 +269,45 @@ def kay_building(kay, atlas, parts, note, mega_lib):
     return m
 
 
+# ------------------------------------------------------------------------------------------------ Castle Kit gate towers
+class CastleAtlas(Atlas):
+    """Kenney Castle Kit's atlas: stone in warm tones (three values by brightness), dark slits, blue roofs, brown wood."""
+    def group(self, _mat, uvs):
+        if not uvs:
+            return "town_stone"
+        u = sum(a for a, _ in uvs) / len(uvs)
+        t = sum(b for _, b in uvs) / len(uvs)
+        x = min(self.w - 1, max(0, int((u % 1.0) * self.w)))
+        y = min(self.h - 1, max(0, int((1.0 - (t % 1.0)) * self.h)))
+        r, g, b = [c / 255.0 for c in self.rows[y][x][:3]]
+        if max(r, g, b) < 0.33:
+            return "town_dark"
+        if b > r:
+            return "town_roof"
+        if r - b < 0.25 and r < 0.75:
+            return "town_beam"
+        lum = 0.3 * r + 0.59 * g + 0.11 * b
+        return "town_stoneLight" if lum > 0.84 else ("town_stone" if lum > 0.72 else "town_stoneDark")
+
+
+CASTLE_TOWERS = {
+    # name: storeys bottom up (the arch sits over the doorway below)
+    "castle-tower-2": ["tower-square-arch", "tower-square-mid-windows", "tower-square-top"],
+    "castle-tower-3": ["tower-square-arch", "tower-square-mid", "tower-square-mid-windows", "tower-square-top"],
+    "castle-tower-4": ["tower-square-arch", "tower-square-mid-windows", "tower-square-mid", "tower-square-mid-open", "tower-square-top"],
+    "castle-tower-5": ["tower-square-arch", "tower-square-mid", "tower-square-mid-windows", "tower-square-mid", "tower-square-mid-open", "tower-square-top"],
+}
+
+
+def castle_tower(ck, atlas, storeys):
+    m = Mesh("Kenney Castle Kit 2.0 (CC0, www.kenney.nl)")
+    y = 0.0
+    for n in storeys:
+        pts = m.add(load_obj(os.path.join(ck, "Models", "OBJ format", n + ".obj")), atlas.group, offset=(0, y, 0))
+        y = max(p[1] for p in pts) - 0.01
+    return m
+
+
 def main():
     mega, kay, out = sys.argv[1], sys.argv[2], sys.argv[3]
     cache = {}
@@ -281,7 +323,14 @@ def main():
     atlas = Atlas(os.path.join(kay, "Textures", "hexagons_medieval.png"))
     for name, (parts, note) in KAY_BUILDINGS.items():
         kay_building(kay, atlas, parts, note, lib).write(os.path.join(out, name + ".obj.txt"), name)
-    print(f"written {len(MEGA_HOUSES) + len(KAY_BUILDINGS)} models to {out}")
+    n = len(MEGA_HOUSES) + len(KAY_BUILDINGS)
+    if len(sys.argv) > 4:
+        ck = sys.argv[4]
+        catlas = CastleAtlas(os.path.join(ck, "Models", "OBJ format", "Textures", "colormap.png"))
+        for name, storeys in CASTLE_TOWERS.items():
+            castle_tower(ck, catlas, storeys).write(os.path.join(out, name + ".obj.txt"), name)
+        n += len(CASTLE_TOWERS)
+    print(f"written {n} models to {out}")
 
 
 if __name__ == "__main__":

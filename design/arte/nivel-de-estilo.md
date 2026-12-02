@@ -14,3 +14,12 @@ para todo el juego:
    apoya en un suelo de su misma capa); no se mezclan colores de capas distintas en la misma silueta.
 5. **Se comprueba antes de entregar** con `tools/qa/pase.sh`. Si la comprobación de salas falla, la build no se
    entrega sin avisar y sin que el desarrollador lo acepte.
+6. **El código construye terreno, efectos y disposición; los objetos salen de modelos** (decisión del 2026-12-02,
+   `auditoria-arte-programado.md` §6). Por código: el terreno de la sala (roca, hierba, pilares), la corrupción, el
+   cielo, la niebla, el humo, la luz, los efectos, la UI, las piezas finas que dependen de la escena (cadenas, cuerdas,
+   ropa tendida) y la **colocación** de todo. Con modelos CC0/CC-BY de fuentes oficiales, con créditos en
+   `Assets/Art/CREDITS.md`: **edificios, props, personajes y criaturas**. Nada con una forma que el ojo conozca (casa,
+   torre, mueble, persona, animal) se arma con cajas, tubos o líneas pintadas por código. Las piezas propias del juego
+   (cristales, raíces, glifos, brillos) van **encima** del modelo. Un pack entra si su detalle está en la geometría (no
+   en texturas pintadas) y si una captura de prueba junto a lo existente no delata la mezcla. Si no hay modelo para
+   algo, se pregunta antes de hacerlo por código. Ejemplo: las casas del pueblo (`tools/art/cc0_town.py`).
