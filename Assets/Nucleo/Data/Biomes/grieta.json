@@ -4,6 +4,21 @@
  "fog": "5fb3a3",
  "opening": "c9fff0",
  "openingIntensity": 0.3,
+ "backPalette": [
+  "0a1f22",
+  "0f2b2e",
+  "17434a",
+  "1f5f63",
+  "2a5a58",
+  "2f7f7a",
+  "3c7a6c",
+  "5b9b85",
+  "5fb3a3",
+  "84b9a0",
+  "9fe0cf",
+  "aacfc0",
+  "c9fff0"
+ ],
  "water": "a6eedf",
  "leaf": "3e8c3a",
  "materials": [

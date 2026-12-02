@@ -61,6 +61,8 @@ namespace Nucleo.World
         public static ZoneGame Current { get; private set; }
 
         const float PlaneDistance = 30f, ViewHeight = 15f, GiantHeight = 2.4f;
+        /// <summary>Metres behind the play plane from which pixels snap to the biome's background palette.</summary>
+        const float BackPaletteFrom = 2.6f;
         static readonly Dictionary<string, string> KeyNames = new()
         {
             ["INSCRIPCION"] = "Una inscripción antigua. Tu amigo sabrá qué dice.",
@@ -439,6 +441,8 @@ namespace Nucleo.World
             }
             kit.biome = b.def; kit.mats = b.mats;
             Shader.SetGlobalVector("_NucleoFogColor", Hex(b.def.fog).linear);
+            // behind the play plane (from the start of the haze) every pixel takes the biome's band family
+            Nucleo.Rendering.NucleoPalette.PushBackPalette(b.def.backPalette, PlaneDistance + BackPaletteFrom);
             kit.opening.SetColor("_Color", Hex(b.def.opening).linear); kit.opening.SetFloat("_Intensity", b.def.openingIntensity);
             Shader.SetGlobalVector("_NucleoOpeningColor", Hex(b.def.opening).linear); // haze and rim light toward the opening
             kit.leafFall.SetColor("_Color", Hex(b.def.leaf).linear);

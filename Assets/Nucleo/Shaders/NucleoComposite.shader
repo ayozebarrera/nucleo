@@ -2,7 +2,9 @@
 // Upscales the low-res colour target by an integer factor (nearest), applies the sub-texel camera offset so scrolling is
 // smooth while the world stays on the pixel grid, computes outlines from the normal+depth target (t3ssel8r style:
 // depth edges darken the near side, convex normal creases lighten), paints the banded sky behind everything and snaps
-// every pixel to the limited palette (nearest in OKLab).
+// every pixel to the limited palette (nearest in OKLab). Pixels behind the play plane snap to the biome's background
+// palette instead (one hue family for every depth band, design/arte/capas-de-vida.md) unless the full palette is clearly
+// closer (fireflies, rays, warm accents keep their colour).
 // Target: URP 17 (Unity 6.6), any. Cost: one quad, 5 point loads + a palette loop per screen pixel. No variants.
 Shader "Nucleo/Composite"
 {
@@ -39,6 +41,11 @@ Shader "Nucleo/Composite"
             float4 _NucleoPalLin[MAX_PALETTE];
             int _NucleoPalCount;
             float4 _NucleoSky[6];       // linear sky bands, top to horizon
+            #define MAX_BACK_PALETTE 24
+            float4 _NucleoBackLab[MAX_BACK_PALETTE];
+            float4 _NucleoBackLin[MAX_BACK_PALETTE];
+            int _NucleoBackCount;
+            float4 _NucleoBackParams;   // x view depth (m) from which a pixel is background, y tolerance (weighted OKLab dist^2)
 
             CBUFFER_START(UnityPerMaterial)
                 float _DepthEdge, _NormalEdge, _OutlineDark, _CreaseLight, _PaletteOn, _Vignette;
@@ -60,7 +67,7 @@ Shader "Nucleo/Composite"
                               0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s);
             }
 
-            float3 SnapToPalette(float3 lin)
+            float3 SnapToPalette(float3 lin, bool back)
             {
                 float3 lab = LinearToOklab(lin);
                 float best = 1e9; float3 res = lin;
@@ -71,7 +78,17 @@ Shader "Nucleo/Composite"
                     float e = dot(d, d);
                     if (e < best) { best = e; res = _NucleoPalLin[k].rgb; }
                 }
-                return res;
+                if (!back) return res;
+                // background: the band family wins unless the full palette is clearly closer
+                float bestB = 1e9; float3 resB = res;
+                for (int b = 0; b < _NucleoBackCount; b++)
+                {
+                    float3 d = lab - _NucleoBackLab[b].xyz;
+                    d.x *= 1.4;
+                    float e = dot(d, d);
+                    if (e < bestB) { bestB = e; resB = _NucleoBackLin[b].rgb; }
+                }
+                return bestB <= best + _NucleoBackParams.y ? resB : res;
             }
 
             float4 LoadN(int2 p) { return LOAD_TEXTURE2D(_NucleoNormalTex, clamp(p, int2(0,0), int2(_NucleoLowSize.xy) - 1)); }
@@ -140,7 +157,8 @@ Shader "Nucleo/Composite"
                 float2 vq = (float2(p) / _NucleoLowSize.xy - 0.5) * float2(1.0, 0.8);
                 float vig = smoothstep(0.28, 0.72, length(vq) * 1.3);
                 col *= 1.0 - _Vignette * vig;
-                if (_PaletteOn > 0.5) col = SnapToPalette(col);
+                bool back = _NucleoBackCount > 0 && dMe < 0.999 && dMe * NUCLEO_FAR > _NucleoBackParams.x;
+                if (_PaletteOn > 0.5) col = SnapToPalette(col, back);
                 return float4(col, 1);
             }
             ENDHLSL

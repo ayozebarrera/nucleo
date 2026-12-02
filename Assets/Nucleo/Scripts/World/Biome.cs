@@ -55,6 +55,9 @@ namespace Nucleo.World
         public string id, name;
         /// <summary>Haze colour, opening glow colour and strength, waterfall colour, falling-leaf colour.</summary>
         public string fog = "5fb3a3", opening = "c9fff0", water = "a6eedf", leaf = "3e8c3a";
+        /// <summary>Background palette (hex): everything behind the play plane snaps to it, one hue family for every
+        /// depth band (design/arte/capas-de-vida.md). Empty = the full palette.</summary>
+        public string[] backPalette = Array.Empty<string>();
         /// <summary>Opening glow strength.</summary>
         public float openingIntensity = 0.32f;
         /// <summary>Materials.</summary>
