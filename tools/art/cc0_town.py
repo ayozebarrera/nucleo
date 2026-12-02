@@ -17,6 +17,7 @@ Notes read by the game: "# chimney x y z" (smoke, PrologueSets), "# bell x y z",
 
   * The town gate towers over the side doors of the open-sky village rooms (P2, P3): square towers stacked from
     Kenney Castle Kit 2.0 storeys (CC0), one model per height so no storey repeats next to an identical one.
+  * The lab tower (Fondo): a squat Castle Kit tower, no balcony, turquoise window storey (lab_tower).
 
 Usage: python3 -I tools/art/cc0_town.py <MegaKit folder with OBJ/> <KayKit folder with Assets/obj/> <out folder>
                                        [<Castle Kit folder with "Models/OBJ format">]
@@ -234,8 +235,6 @@ KAY_BUILDINGS = {
     "house-k4": (["building_blacksmith_red"], None),
     "house-k5": (["building_market_red"], None),
     "belltower": (["building_church_red"], "bell"),
-    # three storeys: the base, a second body and the top of tower B stacked (y offsets), so it stands tall and narrow
-    "lab-tower": ([("building_tower_base_red", 0.0), ("building_tower_B_red", 1.28), ("building_tower_B_red_building_tower_B_top_red", 1.28)], "pulley"),
 }
 
 
@@ -287,7 +286,8 @@ class CastleAtlas(Atlas):
         if r - b < 0.25 and r < 0.75:
             return "town_beam"
         lum = 0.3 * r + 0.59 * g + 0.11 * b
-        return "town_stoneLight" if lum > 0.84 else ("town_stone" if lum > 0.72 else "town_stoneDark")
+        # the kit's main course sits at lum 0.70-0.78: it is the mid stone, not the shade (it read as a dark slab)
+        return "town_stoneLight" if lum > 0.84 else ("town_stone" if lum > 0.665 else "town_stoneDark")
 
 
 CASTLE_TOWERS = {
@@ -297,6 +297,26 @@ CASTLE_TOWERS = {
     "castle-tower-4": ["tower-square-arch", "tower-square-mid-windows", "tower-square-mid", "tower-square-mid-open", "tower-square-top"],
     "castle-tower-5": ["tower-square-arch", "tower-square-mid", "tower-square-mid-windows", "tower-square-mid", "tower-square-mid-open", "tower-square-top"],
 }
+
+
+# The laboratory's tower (pueblo.md, P2 stretch 1): a squat square stone tower of the Castle Kit with no balcony, a
+# high roof, and its window storey's dark openings in town_lab, the village's only turquoise light.
+LAB_TOWER = ["tower-square-base", "tower-square-mid", "tower-square-mid-windows", "tower-square-top-roof-high"]
+
+
+def lab_tower(ck, atlas):
+    m = Mesh("Kenney Castle Kit 2.0 (CC0, www.kenney.nl)")
+    y, pts = 0.0, []
+    for n in LAB_TOWER:
+        remap = {"town_dark": "town_lab"} if n.endswith("windows") else None
+        got = m.add(load_obj(os.path.join(ck, "Models", "OBJ format", n + ".obj")), atlas.group, offset=(0, y, 0), remap=remap)
+        pts += got
+        if not n.startswith("tower-square-top"):
+            y = max(p[1] for p in got) - 0.01
+    xs = [p[0] for p in pts]
+    # the hoist arm leaves the window storey's top on the street side
+    m.notes.append("# pulley %.3f %.3f 0.000" % (max(xs), y))
+    return m
 
 
 def castle_tower(ck, atlas, storeys):
@@ -329,7 +349,8 @@ def main():
         catlas = CastleAtlas(os.path.join(ck, "Models", "OBJ format", "Textures", "colormap.png"))
         for name, storeys in CASTLE_TOWERS.items():
             castle_tower(ck, catlas, storeys).write(os.path.join(out, name + ".obj.txt"), name)
-        n += len(CASTLE_TOWERS)
+        lab_tower(ck, catlas).write(os.path.join(out, "lab-tower.obj.txt"), "lab-tower")
+        n += len(CASTLE_TOWERS) + 1
     print(f"written {n} models to {out}")
 
 
