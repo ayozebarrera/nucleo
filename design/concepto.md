@@ -188,3 +188,14 @@ retraen hacia la grieta de la que salen, se secan y desaparecen, dejando la roca
 corrupción profunda (`D`, raíces más gruesas y viejas que resisten), las espinas (`X`, raíces con púas) y a todo lo
 corrupto que tape el paso. Lo que se dibuja ocupa exactamente las casillas sólidas: nunca huecos a los lados ni el gólem
 apoyado en el aire.
+
+## Ritmo de poderes: uno grande por zona (2026-12-02, tarde)
+
+El desarrollador nota que se desbloquea demasiado y demasiado rápido (5 poderes en ~15 salas). Decidido:
+
+- **La Grieta:** Purificar (G1) y Lianas (G6). Leer lo sigue enseñando el amigo.
+- **Jefe de G11:** ya no da la Embestida. Da su veta y abre el paso al descenso (la pared de salida se rompe a golpes).
+  Las paredes reforzadas que queden en La Grieta pasan a ser secretos para volver con la Embestida.
+- **Bosque Hundido:** se juega con Purificar + Lianas. El Corazón del bosque (B6) da la **Carga** (corrupción profunda).
+  La **Embestida** es la recompensa de la jefa del bosque (B10).
+- **Setas** pasan a los Lagos: en el bosque las setas mustias quedan como promesa para volver.
