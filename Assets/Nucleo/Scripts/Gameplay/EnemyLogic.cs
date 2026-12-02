@@ -224,6 +224,7 @@ namespace Nucleo.Gameplay
     public sealed class SurfaceCrawler
     {
         readonly Func<int, int, bool> solid;
+        readonly Func<int, int, bool> forbidden;
 
         /// <summary>Cell it stands in.</summary>
         public Vector2Int Cell { get; private set; }
@@ -237,10 +238,12 @@ namespace Nucleo.Gameplay
         public int Turns { get; private set; }
 
         /// <summary>Places the crawler in <paramref name="cell"/>. It picks the surface itself (floor first, then
-        /// ceiling, then walls) and starts walking along <paramref name="preferredDir"/> when it can.</summary>
-        public SurfaceCrawler(Func<int, int, bool> isSolid, Vector2Int cell, int preferredDir = 1)
+        /// ceiling, then walls) and starts walking along <paramref name="preferredDir"/> when it can.
+        /// <paramref name="offLimits"/> (optional): air cells it never walks into (it turns back as at an edge),
+        /// e.g. near doors, so it never waits where the golem arrives.</summary>
+        public SurfaceCrawler(Func<int, int, bool> isSolid, Vector2Int cell, int preferredDir = 1, Func<int, int, bool> offLimits = null)
         {
-            solid = isSolid; Cell = cell;
+            solid = isSolid; forbidden = offLimits; Cell = cell;
             var down = Vector2Int.down;
             if (solid(cell.x, cell.y - 1)) Normal = Vector2Int.up;
             else if (solid(cell.x, cell.y + 1)) Normal = Vector2Int.down;
@@ -279,9 +282,30 @@ namespace Nucleo.Gameplay
             {
                 var ahead = Cell + Dir;
                 if (S(ahead)) { var n = Normal; Normal = -Dir; Dir = n; Turns++; continue; }   // inner corner: onto the wall
-                if (!S(ahead - Normal)) { Dir = -Dir; Turns++; continue; }                    // edge: back
+                if (!S(ahead - Normal) || (forbidden != null && forbidden(ahead.x, ahead.y))) { Dir = -Dir; Turns++; continue; } // edge: back
                 return;
             }
+        }
+
+        /// <summary>True while the cell on its back is solid (false when what it clung to is gone: purified crust).</summary>
+        public bool Supported => S(Cell - Normal);
+
+        /// <summary>Drops straight down from its cell onto the first floor below (at most <paramref name="maxDrop"/> cells),
+        /// standing on it. Returns false if there is none.</summary>
+        public bool DropToFloor(int maxDrop = 64)
+        {
+            for (int y = Cell.y; y > Cell.y - maxDrop; y--)
+            {
+                if (S(new Vector2Int(Cell.x, y))) return false;
+                if (S(new Vector2Int(Cell.x, y - 1)))
+                {
+                    Cell = new Vector2Int(Cell.x, y); Normal = Vector2Int.up; Progress = 0f;
+                    Dir = new Vector2Int(Dir.x != 0 ? Dir.x : 1, 0);
+                    Decide();
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>Walks <paramref name="distance"/> cells along the surface.</summary>

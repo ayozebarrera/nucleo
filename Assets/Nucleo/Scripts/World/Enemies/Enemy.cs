@@ -58,7 +58,10 @@ namespace Nucleo.World.Enemies
 
         /// <summary>True until defeated.</summary>
         public bool Alive => defeatT < 0f && health != null && !health.Defeated;
-        /// <summary>World box of the body that hurts and can be hit.</summary>
+        /// <summary>The contact box is the hit box scaled by this (both sides).</summary>
+        const float ContactScale = 0.7f;
+
+        /// <summary>World box of the body that can be hit (contact uses it scaled by ContactScale).</summary>
         public Bounds HurtBounds { get; private set; }
 
         // ------------------------------------------------------------------ what each enemy says about itself
@@ -170,7 +173,9 @@ namespace Nucleo.World.Enemies
             foreach (var m in mats) if (f > 0f) m.SetColor("_Emission", Color.white * 0.45f);
             if (f <= 0f) Recolour();
             UpdateHurtBox();
-            if (HurtBounds.Intersects(game.PlayerBounds)) game.HurtPlayer(HurtBounds.center.x, T.damage);
+            // contact hurts with a smaller box than the one punches find: generous to hit, forgiving to touch
+            var touch = HurtBounds; touch.extents = Vector3.Scale(touch.extents, new Vector3(ContactScale, ContactScale, 1f));
+            if (touch.Intersects(game.PlayerBounds)) game.HurtPlayer(HurtBounds.center.x, T.damage);
         }
 
         void Recolour()

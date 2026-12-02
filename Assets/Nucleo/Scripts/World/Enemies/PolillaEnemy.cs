@@ -23,7 +23,7 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override string ModelName => "polilla";
         /// <inheritdoc/>
-        protected override float Size => 1.35f;
+        protected override float Size => 1.6f;
         /// <inheritdoc/>
         protected override (int count, float length) Growths => (2, 0.22f);
         /// <inheritdoc/>
@@ -80,7 +80,7 @@ namespace Nucleo.World.Enemies
                     glow = Mathf.MoveTowards(glow, 0f, dt * 3f);
                     if (cycle.Phase == AttackPhase.Ready && (golem - pos).sqrMagnitude < P.triggerRange * P.triggerRange)
                     {
-                        cycle.Begin();
+                        cycle.Begin(); Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}");
                         Sound(T.telegraphSound, T.telegraphVolume);
                     }
                     break;

@@ -25,7 +25,7 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override (int count, float length) Growths => (3, 0.3f);
         /// <inheritdoc/>
-        protected override (Vector2 size, Vector2 centre) Body => (new Vector2(1.0f, 0.55f), new Vector2(0f, 0.28f));
+        protected override (Vector2 size, Vector2 centre) Body => (new Vector2(1.1f, 0.95f), new Vector2(0f, 0.45f)); // taller than the body: a low enemy must still meet the punch
 
         /// <inheritdoc/>
         protected override (string s, string m, string l, string h, float emission, bool corrupt) Paint(string src) => src switch
@@ -43,11 +43,23 @@ namespace Nucleo.World.Enemies
         {
             L = (LarvaTuning)T;
             var cell = new Vector2Int(Mathf.FloorToInt(Cells.xMin), Mathf.FloorToInt(Cells.yMin));
-            crawler = new SurfaceCrawler(SolidCell, cell, (seed & 1) == 0 ? 1 : -1);
+            crawler = new SurfaceCrawler(SolidCell, cell, (seed & 1) == 0 ? 1 : -1, NearDoor);
             crawler.Step(Mathf.Abs(ProcMesh01()) * 0.9f); // not all in step
             anim.Play("walk", true, true, ProcMesh01());
             Place(1f);
         }
+
+        // Cells within DoorClearance of a door are off limits: it never waits where the golem walks in.
+        bool NearDoor(int x, int y)
+        {
+            var g = room.Grid;
+            for (int dy = -DoorClearance; dy <= DoorClearance; dy++)
+                for (int dx = -DoorClearance; dx <= DoorClearance; dx++)
+                    if (char.IsDigit(g.At(x + dx, y + dy))) return true;
+            return false;
+        }
+
+        const int DoorClearance = 3;
 
         float ProcMesh01() => Mathf.Abs(Nucleo.VisualTest.ProcMesh.Hash(seed, 9, 9, 9));
 
@@ -55,6 +67,7 @@ namespace Nucleo.World.Enemies
         protected override void Think(float dt)
         {
             if (stunT > 0f) stunT -= dt;
+            if (!crawler.Supported) crawler.DropToFloor(); // its wall was purified away: it falls to the floor
             float speed = knockT > 0f ? T.knockbackSpeed : stunT > 0f ? 0f : L.speed;
             crawler.Step(speed * dt);
             if (speed > 0f) { anim.Play("walk", true); anim.Speed = Mathf.Clamp(speed / Mathf.Max(0.1f, L.speed), 0.5f, 3f); }

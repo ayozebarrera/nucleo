@@ -267,7 +267,17 @@ namespace Nucleo.World
             if (pilotName == "recorrido")
                 src = route = new RoutePilot(RouteSegments(), () => room != null ? room.Def.id : null, () => giant.transform.position,
                     config.maxSpeed * config.maxSpeed / (2f * config.decel), () => guardian != null ? guardian.transform.position.x : giant.transform.position.x)
-                { Threat = RouteThreat };
+                { Threat = RouteThreat, Facing = () => giant.Motor.Facing };
+            else if (pilotName == "enemigos")
+            {
+                // Evidence of the small enemies (production/qa/evidence/enemigos-grieta, run with -nucleoRoom G9): walk in
+                // past the larva, under the moth, up to the sprout, fighting whatever comes within a punch.
+                PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
+                var steps = new List<PilotGiantInput.Step> { S(PilotGiantInput.Kind.Wait, 2f), S(PilotGiantInput.Kind.WalkTo, 9f), S(PilotGiantInput.Kind.WalkTo, 19f),
+                    S(PilotGiantInput.Kind.Wait, 2.5f), S(PilotGiantInput.Kind.WalkTo, 26.8f), S(PilotGiantInput.Kind.Wait, 6f) };
+                src = new RoutePilot(new Dictionary<string, List<PilotGiantInput.Step>> { ["G9"] = steps }, () => room != null ? room.Def.id : null,
+                    () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel)) { Threat = RouteThreat, Facing = () => giant.Motor.Facing };
+            }
             else if (pilotName != "" && !pilotName.StartsWith("-")) src = new PilotGiantInput(PilotScript(pilotName), () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel),
                 () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
             else if (Arg("-nucleoPilot"))

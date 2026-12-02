@@ -213,6 +213,29 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void Crawler_OffLimitsCell_TurnsBackAsAtAnEdge()
+        {
+            var c = new SurfaceCrawler(Box(10, 4), new Vector2Int(3, 1), 1, (x, y) => x >= 6);
+            c.Step(6f);
+            Assert.Less(c.Cell.x, 6);
+        }
+
+        [Test]
+        public void Crawler_SurfaceGone_DropsToTheFloor()
+        {
+            // a ceiling slab at y 4 that disappears; floor at y 0
+            bool slab = true;
+            bool Solid(int x, int y) => y <= 0 || x <= 0 || x >= 9 || y >= 6 || (slab && y == 4);
+            var c = new SurfaceCrawler(Solid, new Vector2Int(4, 3), 1);
+            Assert.AreEqual(Vector2Int.down, c.Normal);
+            slab = false;
+            Assert.IsFalse(c.Supported);
+            Assert.IsTrue(c.DropToFloor());
+            Assert.AreEqual(new Vector2Int(4, 1), c.Cell);
+            Assert.AreEqual(Vector2Int.up, c.Normal);
+        }
+
+        [Test]
         public void Crawler_Reverse_WalksBack()
         {
             var c = new SurfaceCrawler(Box(8, 4), new Vector2Int(2, 1), 1);

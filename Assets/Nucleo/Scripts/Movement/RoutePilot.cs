@@ -26,6 +26,9 @@ namespace Nucleo.Movement
         /// punches (about 5 a second) instead of walking on; the step underway resumes when it is gone.</summary>
         public Func<int> Threat;
 
+        /// <summary>Optional: the giant's facing (−1 / +1), so the pilot only turns when the enemy is behind it.</summary>
+        public Func<int> Facing;
+
         /// <summary>Seconds between the pilot's punches at an enemy.</summary>
         public float PunchEvery = 0.2f;
 
@@ -57,7 +60,8 @@ namespace Nucleo.Movement
             int side = Threat != null ? Threat() : 0;
             if (side != 0 && !input.jumpHeld && !input.chargeHeld && input.vertical == 0f)
             {
-                input.move = side * 0.3f; // turn to it (the motor turns at once; this barely moves)
+                // stand and punch; only nudge the stick to turn when it is behind (the motor turns at once)
+                input.move = Facing != null && Facing() == side ? 0f : side * 0.3f;
                 input.punchPressed = time - lastPunch >= PunchEvery;
                 if (input.punchPressed) lastPunch = time;
             }
