@@ -1,0 +1,4 @@
+Galería 2026-12-02 19:34 (worktree 973a800)
+App: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/agent-a653f25aa2c9d9d03/Builds/macOS-test/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/agent-a653f25aa2c9d9d03/tools/qa/pueblo-arte-manifiesto.txt
+Lanzamientos: 4; capturas correctas: 14; fallidas: 0; tiempo: 70 s
