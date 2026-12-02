@@ -5,3 +5,5 @@ mc1-antes|G7|PURIFICAR,LIANAS|1.5|-nucleoMap 0 -nucleoVisited G1,G2,G3,G4,G5,G6,
 mc2-parcial|G7|PURIFICAR,LIANAS|0.1,0.9,2.5|-nucleoMap 0 -nucleoVisited G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12 -nucleoPurified G1,G3,G4
 # zona curada: todo curado y el guardián vencido, toda La Grieta verde.
 mc3-zona-curada|G7|PURIFICAR,LIANAS|2.5|-nucleoMap 0 -nucleoVisited G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12 -nucleoPurified G1,G3,G4,G6,G11
+ml1-grieta|G3|PURIFICAR,LIANAS|2.5|-nucleoMap 0 -nucleoVisited G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12 -nucleoPurified G1,G3,G4
+ml2-bosque|B2|PURIFICAR,LIANAS,CARGA|2.5|-nucleoMap 0 -nucleoVisited B1,B12,B2,B3,B8,B4,B5,B6,B9,B10,B11,B7 -nucleoPurified B4,B5

@@ -1,0 +1,4 @@
+Galería 2026-12-02 23:09 (worktree f303e50)
+App: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/mapa-color/Builds/macOS-test/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/mapa-color/tools/qa/mapa-color-manifiesto.txt
+Lanzamientos: 5; capturas correctas: 7; fallidas: 0; tiempo: 17 s

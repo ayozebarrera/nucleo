@@ -220,6 +220,15 @@ al abrir el mapa (`fadeDelay` y `fadeSeconds` del JSON). Si se cierra el mapa a 
 Al cargar partida, lo ya purificado sale coloreado sin efecto. No hay ajuste de "reducir movimiento" en el juego todavía:
 cuando exista, el efecto debe saltarse con `fadeSeconds` 0.
 
+**Dónde va cada sala** (`Gameplay/MapLayout.cs`, espejo en `tools/design/mapa_layout.py`). Las posiciones salen de la
+geometría real, como en Hollow Knight: recorrido en anchura desde la primera sala de la zona; la vecina se coloca justo
+después del borde de la puerta que lleva a ella (un tile de hueco) y con su puerta a la misma altura (o columna). Sin
+líneas entre salas: cada puerta es una pestaña de un tile sobre el hueco, y las puertas enfrentadas se tocan. Las
+salidas a otra zona (G7→B12, G12→B1) no se dibujan; una sala a la que no llega ninguna puerta usa `mapX`/`mapY`.
+Si dos salas se pisan, se ven pisadas: `tools/design/check_rooms.sh` imprime `solape en el mapa: G3 y G7` y
+`puerta desalineada: G6.2 -> G7.1` (un bucle que no cierra) como observación, para arreglarlo en `salas_*.py`. Hoy hay
+6 solapes en La Grieta y 2 en el Bosque; aún no hacen fallar el lint.
+
 **Capturas.** `-nucleoPurified G1,G3` pone las banderas que curan toda la corrupción de esas salas (`G11` cura además
 La Grieta entera); lo forzado colorea con el efecto la primera vez que se abre el mapa.
 
