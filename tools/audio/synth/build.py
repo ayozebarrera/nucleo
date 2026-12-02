@@ -36,6 +36,7 @@ OUT = os.path.join(REPO, "Assets", "Audio")
 
 # Loudness targets (LUFS). One-shots: max momentary. Loops: integrated.
 T_BIG, T_ACT, T_STEP, T_SOFT, T_UI, T_VOICE, T_DRIP = -17.0, -19.0, -23.0, -26.0, -26.0, -24.0, -30.0
+T_PHRASE = -19.0  # one spoken phrase per dialogue line: as loud as an action sfx (peaks land near -6..-9 dBFS)
 T_MUSIC, T_PROLOGUE, T_AMB, T_LOOP = -20.0, -22.0, -29.0, -26.0
 
 E = []  # (folder, name, fn, target, mode, loop)
@@ -79,8 +80,10 @@ for v in range(3):
 add("Sfx", "ui_open", S.ui_open, T_UI)
 add("Sfx", "ui_move", S.ui_move, T_UI - 2)
 add("Sfx", "ui_confirm", S.ui_confirm, T_UI)
-for v in range(6):
-    add("Voice", f"voice_friend_{v+1:02d}", lambda v=v: V.voice_friend(v), T_VOICE)
+for v in range(len(V.FRIEND_STATEMENTS)):
+    add("Voice", f"voice_friend_{v+1:02d}", lambda v=v: V.voice_friend(v), T_PHRASE)
+for v in range(len(V.FRIEND_QUESTIONS)):
+    add("Voice", f"voice_friend_q_{v+1:02d}", lambda v=v: V.voice_friend_question(v), T_PHRASE)
 for v in range(3):
     add("Voice", f"voice_giant_{v+1:02d}", lambda v=v: V.voice_giant(v), T_VOICE)
 add("Ambience", "cave_drone", M.cave_drone, T_AMB, "integrated", True)
