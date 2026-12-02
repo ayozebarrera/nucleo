@@ -41,6 +41,7 @@ namespace Nucleo.EditorTools
             so.FindProperty("zoneFile").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/Zones/grieta.json");
             so.FindProperty("golemModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Art/Models/Golem/Golem.obj.txt");
             so.FindProperty("motorConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/giant-motor.json");
+            so.FindProperty("friendDialogue").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/Dialogue/amigo.json");
             var paths = AssetDatabase.FindAssets("t:TextAsset", new[] { "Assets/Art/Models" })
                 .Select(AssetDatabase.GUIDToAssetPath).Where(p => p.EndsWith(".obj.txt") && !p.Contains("/Golem/")).OrderBy(p => p).ToArray();
             var arr = so.FindProperty("models");

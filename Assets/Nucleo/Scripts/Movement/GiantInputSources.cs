@@ -108,7 +108,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -170,6 +170,12 @@ namespace Nucleo.Movement
                     break;
                 case Kind.Ram:
                     i.ramPressed = el < 0.05f; i.move = s.value; done = el > 0.6f;
+                    break;
+                case Kind.Talk:
+                    // up to start, then a jump press every 0.8 s to advance; value = how long
+                    i.vertical = el < 0.2f ? 1f : 0f;
+                    i.jumpHeld = el > 0.5f && (el % 0.8f) < 0.1f;
+                    done = el > s.value;
                     break;
                 case Kind.ExitRight:
                     // walk right until the room changes (x jumps back) — then stop for a moment

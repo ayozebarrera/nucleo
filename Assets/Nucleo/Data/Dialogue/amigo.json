@@ -1,0 +1,94 @@
+{
+  "speaker": "Tu amigo",
+  "entries": [
+    {
+      "id": "hola",
+      "once": true,
+      "lines": [
+        "Lo conseguimos... Nadie nos ha seguido hasta aquí.",
+        "Esta es la grieta donde te encontré. Entonces no estaba así: esa costra morada lo tapa todo.",
+        "Yo me quedo aquí, junto a la luz. Si necesitas descansar, ya sabes dónde estoy."
+      ]
+    },
+    {
+      "id": "inscripcion",
+      "needKeys": [
+        "INSCRIPCION"
+      ],
+      "lackKeys": [
+        "LEER"
+      ],
+      "giveKey": "LEER",
+      "lines": [
+        "¿Eso viene del santuario? Déjame verlo...",
+        "Son glifos antiguos. Mira: este trazo es 'abrir', este otro 'raíz'.",
+        "Ahora los reconocerás tú también. Las puertas con estas marcas ya no te cerrarán el paso."
+      ]
+    },
+    {
+      "id": "pista-altar",
+      "lackKeys": [
+        "PURIFICAR"
+      ],
+      "lines": [
+        "¿Ves ese altar? Brilla igual que tu pecho.",
+        "Quizá tenga algo que ver contigo."
+      ]
+    },
+    {
+      "id": "pista-raiz",
+      "needKeys": [
+        "PURIFICAR"
+      ],
+      "lackKeys": [
+        "LIANAS"
+      ],
+      "lines": [
+        "Más adentro hay raíces enormes, todas secas.",
+        "Si limpias su corazón, a lo mejor la cueva entera revive."
+      ]
+    },
+    {
+      "id": "pista-santuario",
+      "needKeys": [
+        "LIANAS"
+      ],
+      "lackKeys": [
+        "INSCRIPCION"
+      ],
+      "lines": [
+        "Las lianas han vuelto. Hasta aquí arriba huele distinto.",
+        "Al este de la Cámara del eco hay un lugar antiguo. Si encuentras algo escrito, tráemelo."
+      ]
+    },
+    {
+      "id": "pista-guardian",
+      "needKeys": [
+        "LIANAS"
+      ],
+      "lackKeys": [
+        "FUERZA"
+      ],
+      "lines": [
+        "He oído algo enorme moverse por encima de la Cámara del eco.",
+        "Ten cuidado. Golpéalo hasta que flaquee y purifica lo que esté podrido."
+      ]
+    },
+    {
+      "id": "tras-guardian",
+      "needKeys": [
+        "FUERZA"
+      ],
+      "lines": [
+        "Ese guardián... era como tú, ¿verdad?",
+        "Quizá ahí abajo queden más de los tuyos. O lo que queda de ellos."
+      ]
+    },
+    {
+      "id": "defecto",
+      "lines": [
+        "Aquí estaré. Vuelve cuando necesites descansar."
+      ]
+    }
+  ]
+}

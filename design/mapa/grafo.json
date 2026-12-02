@@ -13,93 +13,586 @@
     "PURIFICAR": "Golpe purificador: limpia corrupción leve (costras, cristales pequeños)",
     "LIANAS": "Purificar la Raíz Madre devuelve las lianas: paredes con lianas se pueden trepar (estado del mundo)",
     "FUERZA": "Embestida: rompe paredes reforzadas y empuja bloques grandes",
-    "LEER": "El amigo aprende a leer las inscripciones: abre puertas antiguas y mecanismos",
+    "LEER": "Leer los glifos: abre puertas antiguas y mecanismos (lo enseña el amigo al llevarle la inscripción)",
     "SETAS": "Purificar el Corazón del Bosque revive las setas: rebotan muy alto (estado del mundo)",
     "CARGA": "Carga profunda: purifica la corrupción profunda (venas gruesas que se ven desde el principio)",
     "AGUA": "Purificar el Manantial limpia el agua: se puede bucear y las corrientes empujan (estado del mundo)",
     "LANZAR": "Purificar a distancia: lanza una piedra cargada contra nodos lejanos o altos",
-    "MEMORIA_1": "Recuerdo 1", "MEMORIA_2": "Recuerdo 2", "MEMORIA_3": "Recuerdo 3", "MEMORIA_4": "Recuerdo 4",
-    "FRAGMENTO": "Fragmento de núcleo (mejora opcional; se cuentan, no abren nada)"
+    "MEMORIA_1": "Recuerdo 1",
+    "MEMORIA_2": "Recuerdo 2",
+    "MEMORIA_3": "Recuerdo 3",
+    "MEMORIA_4": "Recuerdo 4",
+    "FRAGMENTO": "Fragmento de núcleo (mejora opcional; se cuentan, no abren nada)",
+    "INSCRIPCION": "Inscripción del santuario: el amigo la descifra en el campamento y te enseña a leer (LEER)"
   },
   "rooms": {
-    "P1": {"name": "Laboratorio", "zone": "P"},
-    "P2": {"name": "Pasillos", "zone": "P"},
-    "P3": {"name": "Plaza", "zone": "P"},
-    "P4": {"name": "Puerta norte", "zone": "P"},
-    "P5": {"name": "Camino a la grieta", "zone": "P"},
-
-    "G1": {"name": "Entrada bloqueada", "zone": "G", "gives": ["PURIFICAR"]},
-    "G2": {"name": "Sala del musgo", "zone": "G"},
-    "G3": {"name": "Pozo vertical", "zone": "G"},
-    "G4": {"name": "Galería de cristales", "zone": "G"},
-    "G5": {"name": "Repisa alta", "zone": "G", "gives": ["FRAGMENTO"]},
-    "G6": {"name": "Raíz madre", "zone": "G", "gives": ["LIANAS"]},
-    "G7": {"name": "Cámara del eco", "zone": "G"},
-    "G8": {"name": "Grieta estrecha", "zone": "G"},
-    "G9": {"name": "Santuario de la grieta", "zone": "G", "gives": ["MEMORIA_1", "LEER"]},
-    "G10": {"name": "Lago oscuro", "zone": "G", "gives": ["FRAGMENTO"]},
-    "G11": {"name": "Guardián de la grieta (jefe)", "zone": "G", "gives": ["FUERZA"]},
-    "G12": {"name": "Descenso", "zone": "G"},
-
-    "B1": {"name": "Fondo del descenso", "zone": "B"},
-    "B2": {"name": "Claro de setas muertas", "zone": "B"},
-    "B3": {"name": "Bóveda de raíces", "zone": "B"},
-    "B4": {"name": "Árbol hueco", "zone": "B"},
-    "B5": {"name": "Nido corrompido", "zone": "B"},
-    "B6": {"name": "Corazón del bosque", "zone": "B", "gives": ["SETAS"]},
-    "B7": {"name": "Copas", "zone": "B"},
-    "B8": {"name": "Santuario del bosque", "zone": "B", "gives": ["MEMORIA_2", "CARGA"]},
-    "B9": {"name": "Raíces profundas", "zone": "B"},
-    "B10": {"name": "Guardiana del bosque (jefa)", "zone": "B"},
-    "B11": {"name": "Nodo alto", "zone": "B", "gives": ["FRAGMENTO"]},
-    "B12": {"name": "Puerta antigua", "zone": "B", "gives": ["FRAGMENTO"]},
-
-    "L1": {"name": "Orilla", "zone": "L"},
-    "L2": {"name": "Cascada muerta", "zone": "L"},
-    "L3": {"name": "Lago turquesa", "zone": "L"},
-    "L4": {"name": "Manantial", "zone": "L", "gives": ["AGUA"]},
-    "L5": {"name": "Fondo del lago", "zone": "L"},
-    "L6": {"name": "Santuario del lago", "zone": "L", "gives": ["MEMORIA_3", "LANZAR"]},
-    "L7": {"name": "Islotes", "zone": "L"},
-    "L8": {"name": "Guardián del lago (jefe)", "zone": "L", "gives": ["FRAGMENTO"]},
-    "L9": {"name": "Corriente", "zone": "L"},
-    "L10": {"name": "Cueva de ecos", "zone": "L", "gives": ["FRAGMENTO"]},
-
-    "R1": {"name": "Puertas del pueblo antiguo", "zone": "R"},
-    "R2": {"name": "Calle de estatuas", "zone": "R"},
-    "R3": {"name": "Templo", "zone": "R"},
-    "R4": {"name": "Archivo", "zone": "R", "gives": ["MEMORIA_4"]},
-    "R5": {"name": "Forja", "zone": "R"},
-    "R6": {"name": "Torre", "zone": "R", "gives": ["FRAGMENTO"]},
-    "R7": {"name": "Pozo del núcleo", "zone": "R"},
-
-    "N1": {"name": "Antecámara", "zone": "N"},
-    "N2": {"name": "El ser oscuro (jefe)", "zone": "N"},
-    "N3": {"name": "El núcleo", "zone": "N", "ending": true}
+    "P1": {
+      "name": "Laboratorio",
+      "zone": "P"
+    },
+    "P2": {
+      "name": "Pasillos",
+      "zone": "P"
+    },
+    "P3": {
+      "name": "Plaza",
+      "zone": "P"
+    },
+    "P4": {
+      "name": "Puerta norte",
+      "zone": "P"
+    },
+    "P5": {
+      "name": "Camino a la grieta",
+      "zone": "P"
+    },
+    "G1": {
+      "name": "Entrada bloqueada",
+      "zone": "G",
+      "gives": [
+        "PURIFICAR"
+      ]
+    },
+    "G2": {
+      "name": "Sala del musgo",
+      "zone": "G"
+    },
+    "G3": {
+      "name": "Pozo vertical",
+      "zone": "G"
+    },
+    "G4": {
+      "name": "Galería de cristales",
+      "zone": "G"
+    },
+    "G5": {
+      "name": "Repisa alta",
+      "zone": "G",
+      "gives": [
+        "FRAGMENTO"
+      ]
+    },
+    "G6": {
+      "name": "Raíz madre",
+      "zone": "G",
+      "gives": [
+        "LIANAS"
+      ]
+    },
+    "G7": {
+      "name": "Cámara del eco",
+      "zone": "G"
+    },
+    "G8": {
+      "name": "Grieta estrecha",
+      "zone": "G"
+    },
+    "G9": {
+      "name": "Santuario de la grieta",
+      "zone": "G",
+      "gives": [
+        "MEMORIA_1",
+        "INSCRIPCION"
+      ]
+    },
+    "G10": {
+      "name": "Lago oscuro",
+      "zone": "G",
+      "gives": [
+        "FRAGMENTO"
+      ]
+    },
+    "G11": {
+      "name": "Guardián de la grieta (jefe)",
+      "zone": "G",
+      "gives": [
+        "FUERZA"
+      ]
+    },
+    "G12": {
+      "name": "Descenso",
+      "zone": "G"
+    },
+    "B1": {
+      "name": "Fondo del descenso",
+      "zone": "B"
+    },
+    "B2": {
+      "name": "Claro de setas muertas",
+      "zone": "B"
+    },
+    "B3": {
+      "name": "Bóveda de raíces",
+      "zone": "B"
+    },
+    "B4": {
+      "name": "Árbol hueco",
+      "zone": "B"
+    },
+    "B5": {
+      "name": "Nido corrompido",
+      "zone": "B"
+    },
+    "B6": {
+      "name": "Corazón del bosque",
+      "zone": "B",
+      "gives": [
+        "SETAS"
+      ]
+    },
+    "B7": {
+      "name": "Copas",
+      "zone": "B"
+    },
+    "B8": {
+      "name": "Santuario del bosque",
+      "zone": "B",
+      "gives": [
+        "MEMORIA_2",
+        "CARGA"
+      ]
+    },
+    "B9": {
+      "name": "Raíces profundas",
+      "zone": "B"
+    },
+    "B10": {
+      "name": "Guardiana del bosque (jefa)",
+      "zone": "B"
+    },
+    "B11": {
+      "name": "Nodo alto",
+      "zone": "B",
+      "gives": [
+        "FRAGMENTO"
+      ]
+    },
+    "B12": {
+      "name": "Puerta antigua",
+      "zone": "B",
+      "gives": [
+        "FRAGMENTO"
+      ]
+    },
+    "L1": {
+      "name": "Orilla",
+      "zone": "L"
+    },
+    "L2": {
+      "name": "Cascada muerta",
+      "zone": "L"
+    },
+    "L3": {
+      "name": "Lago turquesa",
+      "zone": "L"
+    },
+    "L4": {
+      "name": "Manantial",
+      "zone": "L",
+      "gives": [
+        "AGUA"
+      ]
+    },
+    "L5": {
+      "name": "Fondo del lago",
+      "zone": "L"
+    },
+    "L6": {
+      "name": "Santuario del lago",
+      "zone": "L",
+      "gives": [
+        "MEMORIA_3",
+        "LANZAR"
+      ]
+    },
+    "L7": {
+      "name": "Islotes",
+      "zone": "L"
+    },
+    "L8": {
+      "name": "Guardián del lago (jefe)",
+      "zone": "L",
+      "gives": [
+        "FRAGMENTO"
+      ]
+    },
+    "L9": {
+      "name": "Corriente",
+      "zone": "L"
+    },
+    "L10": {
+      "name": "Cueva de ecos",
+      "zone": "L",
+      "gives": [
+        "FRAGMENTO"
+      ]
+    },
+    "R1": {
+      "name": "Puertas del pueblo antiguo",
+      "zone": "R"
+    },
+    "R2": {
+      "name": "Calle de estatuas",
+      "zone": "R"
+    },
+    "R3": {
+      "name": "Templo",
+      "zone": "R"
+    },
+    "R4": {
+      "name": "Archivo",
+      "zone": "R",
+      "gives": [
+        "MEMORIA_4"
+      ]
+    },
+    "R5": {
+      "name": "Forja",
+      "zone": "R"
+    },
+    "R6": {
+      "name": "Torre",
+      "zone": "R",
+      "gives": [
+        "FRAGMENTO"
+      ]
+    },
+    "R7": {
+      "name": "Pozo del núcleo",
+      "zone": "R"
+    },
+    "N1": {
+      "name": "Antecámara",
+      "zone": "N"
+    },
+    "N2": {
+      "name": "El ser oscuro (jefe)",
+      "zone": "N"
+    },
+    "N3": {
+      "name": "El núcleo",
+      "zone": "N",
+      "ending": true
+    },
+    "C1": {
+      "name": "Campamento del amigo (en G1)",
+      "zone": "G",
+      "gives": [
+        "LEER"
+      ]
+    }
   },
   "edges": [
-    ["P1", "P2"], ["P2", "P3"], ["P3", "P4"], ["P4", "P5"],
-    ["P5", "G1", [], "oneway: el camino se derrumba detrás (no se vuelve al pueblo)"],
-
-    ["G1", "G2", ["PURIFICAR"]], ["G2", "G3"], ["G3", "G4", ["PURIFICAR"]],
-    ["G3", "G5", ["LIANAS"]], ["G4", "G6"], ["G6", "G7", ["LIANAS"]],
-    ["G7", "G8"], ["G8", "G2", [], "atajo: el amigo abre la grieta desde dentro"],
-    ["G7", "G9"], ["G7", "G11", ["LIANAS"]], ["G11", "G12", ["FUERZA"]],
-    ["G2", "G10", ["AGUA"]], ["G10", "L3", ["AGUA"]],
-
-    ["G12", "B1", [], "oneway: caída al bosque"],
-    ["B1", "B2"], ["B2", "B3", ["FUERZA"]], ["B3", "B4"], ["B4", "B5", ["PURIFICAR"]],
-    ["B5", "B6"], ["B2", "B7", ["SETAS"]], ["B7", "B8"], ["B4", "B9", ["CARGA"]],
-    ["B9", "B10"], ["B6", "B11", ["LANZAR"]], ["B1", "B12", ["LEER"]], ["B12", "G7", ["LIANAS"]],
-
-    ["B10", "L1"], ["L1", "L2", ["CARGA"]], ["L2", "L3"], ["L3", "L4", ["SETAS"]],
-    ["L3", "L5", ["AGUA"]], ["L5", "L6"], ["L1", "L7", ["LANZAR"]], ["L7", "L8"],
-    ["L5", "L9", ["AGUA"]], ["L9", "B9", ["AGUA"]], ["L3", "L10", ["LEER"]],
-
-    ["L8", "R1", ["FUERZA"]], ["R1", "R2"], ["R2", "R3", ["LEER"]], ["R3", "R4"],
-    ["R2", "R5", ["FUERZA"]], ["R5", "R6", ["LANZAR"]], ["R3", "R7", ["CARGA", "LANZAR"]],
-
-    ["R7", "N1", ["MEMORIA_1", "MEMORIA_2", "MEMORIA_3", "MEMORIA_4"], "oneway: el descenso final"],
-    ["N1", "N2"], ["N2", "N3"]
+    [
+      "P1",
+      "P2"
+    ],
+    [
+      "P2",
+      "P3"
+    ],
+    [
+      "P3",
+      "P4"
+    ],
+    [
+      "P4",
+      "P5"
+    ],
+    [
+      "P5",
+      "G1",
+      [],
+      "oneway: el camino se derrumba detrás (no se vuelve al pueblo)"
+    ],
+    [
+      "G1",
+      "G2",
+      [
+        "PURIFICAR"
+      ]
+    ],
+    [
+      "G2",
+      "G3"
+    ],
+    [
+      "G3",
+      "G4",
+      [
+        "PURIFICAR"
+      ]
+    ],
+    [
+      "G3",
+      "G5",
+      [
+        "LIANAS"
+      ]
+    ],
+    [
+      "G4",
+      "G6"
+    ],
+    [
+      "G6",
+      "G7",
+      [
+        "LIANAS"
+      ]
+    ],
+    [
+      "G7",
+      "G8"
+    ],
+    [
+      "G8",
+      "G2",
+      [],
+      "atajo: el amigo abre la grieta desde dentro"
+    ],
+    [
+      "G7",
+      "G9"
+    ],
+    [
+      "G7",
+      "G11",
+      [
+        "LIANAS"
+      ]
+    ],
+    [
+      "G11",
+      "G12",
+      [
+        "FUERZA"
+      ]
+    ],
+    [
+      "G2",
+      "G10",
+      [
+        "AGUA"
+      ]
+    ],
+    [
+      "G10",
+      "L3",
+      [
+        "AGUA"
+      ]
+    ],
+    [
+      "G12",
+      "B1",
+      [],
+      "oneway: caída al bosque"
+    ],
+    [
+      "B1",
+      "B2"
+    ],
+    [
+      "B2",
+      "B3",
+      [
+        "FUERZA"
+      ]
+    ],
+    [
+      "B3",
+      "B4"
+    ],
+    [
+      "B4",
+      "B5",
+      [
+        "PURIFICAR"
+      ]
+    ],
+    [
+      "B5",
+      "B6"
+    ],
+    [
+      "B2",
+      "B7",
+      [
+        "SETAS"
+      ]
+    ],
+    [
+      "B7",
+      "B8"
+    ],
+    [
+      "B4",
+      "B9",
+      [
+        "CARGA"
+      ]
+    ],
+    [
+      "B9",
+      "B10"
+    ],
+    [
+      "B6",
+      "B11",
+      [
+        "LANZAR"
+      ]
+    ],
+    [
+      "B1",
+      "B12",
+      [
+        "LEER"
+      ]
+    ],
+    [
+      "B12",
+      "G7",
+      [
+        "LIANAS"
+      ]
+    ],
+    [
+      "B10",
+      "L1"
+    ],
+    [
+      "L1",
+      "L2",
+      [
+        "CARGA"
+      ]
+    ],
+    [
+      "L2",
+      "L3"
+    ],
+    [
+      "L3",
+      "L4",
+      [
+        "SETAS"
+      ]
+    ],
+    [
+      "L3",
+      "L5",
+      [
+        "AGUA"
+      ]
+    ],
+    [
+      "L5",
+      "L6"
+    ],
+    [
+      "L1",
+      "L7",
+      [
+        "LANZAR"
+      ]
+    ],
+    [
+      "L7",
+      "L8"
+    ],
+    [
+      "L5",
+      "L9",
+      [
+        "AGUA"
+      ]
+    ],
+    [
+      "L9",
+      "B9",
+      [
+        "AGUA"
+      ]
+    ],
+    [
+      "L3",
+      "L10",
+      [
+        "LEER"
+      ]
+    ],
+    [
+      "L8",
+      "R1",
+      [
+        "FUERZA"
+      ]
+    ],
+    [
+      "R1",
+      "R2"
+    ],
+    [
+      "R2",
+      "R3",
+      [
+        "LEER"
+      ]
+    ],
+    [
+      "R3",
+      "R4"
+    ],
+    [
+      "R2",
+      "R5",
+      [
+        "FUERZA"
+      ]
+    ],
+    [
+      "R5",
+      "R6",
+      [
+        "LANZAR"
+      ]
+    ],
+    [
+      "R3",
+      "R7",
+      [
+        "CARGA",
+        "LANZAR"
+      ]
+    ],
+    [
+      "R7",
+      "N1",
+      [
+        "MEMORIA_1",
+        "MEMORIA_2",
+        "MEMORIA_3",
+        "MEMORIA_4"
+      ],
+      "oneway: el descenso final"
+    ],
+    [
+      "N1",
+      "N2"
+    ],
+    [
+      "N2",
+      "N3"
+    ],
+    [
+      "G1",
+      "C1",
+      [
+        "INSCRIPCION"
+      ],
+      "hablar con el amigo con la inscripción"
+    ]
   ]
 }

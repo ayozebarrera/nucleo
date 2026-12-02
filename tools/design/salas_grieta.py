@@ -10,10 +10,11 @@ arriba. Leyenda de la cuadrícula resultante:
   k  pared agrietada (sólida; la rompe un golpe)
   w  agua turbia (sólida; AGUA, de otra zona)
   v  liana (aire; se trepa con LIANAS)
-  M  mecanismo que abre el amigo (sólido hasta que se abre)
+  M  losa del suelo que cede con un golpe purificador encima (sólida hasta entonces; atajo de un solo sentido)
   K  altar (aire; da lo que diga 'gives')      N  nodo grande de corrupción (aire; purificarlo da 'gives')
   S  piedra de guardado (aire)                 X  espinas corruptas (aire; hacen daño)
   B  jefe (aire; aparición)                    1-9  puertas (aire, en el borde)
+  A  el amigo (aire; espera ahí y se habla con él)
 
 Después valida con un modelo de movimiento por casillas (cuerpo 2x3, salto 2 filas arriba y hasta 4 de hueco, caída,
 lianas) qué puertas y puntos especiales se alcanzan desde cada entrada con las llaves de ese momento. Emite
@@ -63,7 +64,7 @@ r.carve(1, 2, 42, 11)
 r.fill(1, 2, 6, 4).fill(15, 2, 22, 2).fill(34, 2, 42, 3)
 r.fill(29, 2, 33, 3, "D")                       # deep corruption on the ceiling: seen now, cleaned much later
 r.fill(24, 10, 28, 11)                          # a 2 m block: first jump
-r.put(2, 11, "P").put(14, 11, "K")
+r.put(2, 11, "P").put(14, 11, "K").put(6, 11, "A").put(9, 11, "S")   # the friend's camp: he waits here
 r.fill(40, 7, 43, 8)                            # top of the exit corridor
 r.fill(37, 7, 39, 11, "c")                      # the crust that blocks the way
 r.carve(40, 9, 43, 11).door_side("R", 9, 11, "1")
@@ -146,15 +147,15 @@ r.carve(1, 3, 34, 9).fill(12, 3, 24, 4)
 r.door_side("R", 7, 9, "1")
 r.carve(2, 10, 5, 12).fill(2, 10, 5, 11, "M").door_side("B", 2, 5, "2")
 r.save({"1": "G7.2", "2": "G2.4"}, mapxy=(2, 3),
-       note="El mecanismo tapa un agujero en el suelo: abierto, es un atajo hacia abajo, a G2.")
+       note="Una losa tapa un agujero en el suelo: cede con un golpe purificador encima y es un atajo hacia abajo, a G2.")
 
 # ---------------------------------------------------------------- G9: shrine
 r = Room("G9", "Santuario de la grieta", 34, 11)
 r.carve(1, 2, 30, 8).fill(1, 2, 6, 3).fill(24, 2, 30, 4)
 r.door_side("L", 6, 8, "1")
 r.put(18, 8, "K").put(8, 8, "S")
-r.save({"1": "G7.3"}, gives=["MEMORIA_1", "LEER"], light=True, mapxy=(5, 3),
-       note="Primer recuerdo. El amigo aprende a leer las inscripciones.")
+r.save({"1": "G7.3"}, gives=["MEMORIA_1", "INSCRIPCION"], light=True, mapxy=(5, 3),
+       note="Primer recuerdo y una inscripción que solo el amigo sabrá descifrar (da LEER al hablar con él).")
 
 # ---------------------------------------------------------------- G11: the guardian
 r = Room("G11", "Guardián de la grieta", 38, 14)
@@ -177,7 +178,7 @@ r.save({"1": "G11.2", "9": "FIN.1"}, mapxy=(5, 1), note="Caída al Bosque Hundid
 
 # ---------------------------------------------------------------- validation
 SOLID_ALWAYS = set("#")
-NEEDS = {"c": "PURIFICAR", "D": "CARGA", "F": "FUERZA", "k": None, "w": "AGUA", "M": "AMIGO"}
+NEEDS = {"c": "PURIFICAR", "D": "CARGA", "F": "FUERZA", "k": None, "w": "AGUA", "M": "LOSA"}
 
 
 def solid(ch, keys):
@@ -277,7 +278,7 @@ def main():
     plan = [("G1", set()), ("G1", {"PURIFICAR"}), ("G2", {"PURIFICAR"}), ("G3", {"PURIFICAR"}), ("G4", {"PURIFICAR"}),
             ("G6", {"PURIFICAR"}), ("G6", {"PURIFICAR", "LIANAS"}), ("G7", {"PURIFICAR", "LIANAS"}),
             ("G3", {"PURIFICAR", "LIANAS"}), ("G5", {"PURIFICAR", "LIANAS"}), ("G8", {"PURIFICAR", "LIANAS"}),
-            ("G8", {"PURIFICAR", "LIANAS", "AMIGO"}), ("G2", {"PURIFICAR", "LIANAS", "AMIGO"}),
+            ("G8", {"PURIFICAR", "LIANAS", "LOSA"}), ("G2", {"PURIFICAR", "LIANAS", "LOSA"}),
             ("G9", {"PURIFICAR", "LIANAS"}), ("G11", {"PURIFICAR", "LIANAS", "LEER"}),
             ("G11", {"PURIFICAR", "LIANAS", "LEER", "FUERZA"}), ("G12", {"PURIFICAR", "LIANAS", "LEER", "FUERZA"})]
     print("Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)")

@@ -15,10 +15,11 @@ flowchart TB
     G6["G6 Raíz madre ⟶ LIANAS"]
     G7["G7 Cámara del eco"]
     G8["G8 Grieta estrecha"]
-    G9["G9 Santuario de la grieta ⟶ MEMORIA_1, LEER"]
+    G9["G9 Santuario de la grieta ⟶ MEMORIA_1, INSCRIPCION"]
     G10["G10 Lago oscuro ⟶ FRAGMENTO"]
     G11["G11 Guardián de la grieta (jefe) ⟶ FUERZA"]
     G12["G12 Descenso"]
+    C1["C1 Campamento del amigo (en G1) ⟶ LEER"]
   end
   subgraph B["Bosque Hundido (bosque subterráneo, setas y raíces)"]
     B1["B1 Fondo del descenso"]
@@ -112,3 +113,4 @@ flowchart TB
   R7 -->|MEMORIA_1 + MEMORIA_2 + MEMORIA_3 + MEMORIA_4| N1
   N1 --- N2
   N2 --- N3
+  G1 ---|INSCRIPCION| C1

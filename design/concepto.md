@@ -97,8 +97,9 @@ baja con él al centro de un planeta precioso que se muere para devolverle la vi
 
 - **Descanso (guardado):** nada de bancos. El gigante se acurruca como una roca y se ilumina por dentro: la luz ámbar del
   núcleo sale por las grietas del cuerpo. Se descansa en grietas del suelo que laten con esa luz; pocas por zona.
-- **El amigo:** el gigante lo **coge y lo lanza** a repisas y grietas donde él no cabe; allí acciona palancas, se queda en
-  interruptores o lee inscripciones, y vuelve. Sustituye al amigo automático.
+- **El amigo:** no te sigue. **Espera en un campamento arriba** (entrada de La Grieta, junto a un descanso) y se usa con
+  **conversaciones**: reacciona a lo que traes, da pistas y cuenta la historia; descifra lo que le llevas (p. ej. una
+  inscripción del santuario → te enseña a leer los glifos, llave LEER). (Se descartó "lanzar al amigo", 2026-12-02.)
 - **Jefes con barra de vida:** se les quita vida a golpes; al 66 % y al 33 % quedan aturdidos y exponen un nodo que hay que
   purificar para seguir; al final, la purificación última.
 - El aspecto actual "se ve muy feo": prioridad en objetos, fondos y color general.

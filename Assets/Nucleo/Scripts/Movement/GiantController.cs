@@ -50,6 +50,8 @@ namespace Nucleo.Movement
         public Func<Bounds, bool> VineQuery;
         /// <summary>This frame's input (for world interactions such as resting).</summary>
         public GiantInput LastInput { get; private set; }
+        /// <summary>While true the giant ignores input (dialogue).</summary>
+        public bool InputLocked;
         /// <summary>True while curled up resting; any movement wakes it.</summary>
         public bool Resting { get; private set; }
         /// <summary>Materials that glow through the cracks while resting.</summary>
@@ -105,6 +107,7 @@ namespace Nucleo.Movement
             Motor.TouchingVine = VineQuery != null && VineQuery(BodyBounds);
             var inp = input.Read(Clock != null ? Clock() : clock);
             LastInput = inp;
+            if (InputLocked) inp = default;
             if (Resting)
             {
                 restT += dt;

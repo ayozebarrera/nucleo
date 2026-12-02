@@ -17,7 +17,7 @@
     "#....................................ccc####",
     "#....................................ccc...1",
     "#.......................#####........ccc...1",
-    "#.P...........K.........#####........ccc...1",
+    "#.P...A..S....K.........#####........ccc...1",
     "############################################",
     "############################################",
     "############################################"
@@ -343,7 +343,7 @@
    "boss": false,
    "mapX": 2,
    "mapY": 3,
-   "note": "El mecanismo tapa un agujero en el suelo: abierto, es un atajo hacia abajo, a G2."
+   "note": "Una losa tapa un agujero en el suelo: cede con un golpe purificador encima y es un atajo hacia abajo, a G2."
   },
   {
    "id": "G9",
@@ -370,13 +370,13 @@
    ],
    "gives": [
     "MEMORIA_1",
-    "LEER"
+    "INSCRIPCION"
    ],
    "light": true,
    "boss": false,
    "mapX": 5,
    "mapY": 3,
-   "note": "Primer recuerdo. El amigo aprende a leer las inscripciones."
+   "note": "Primer recuerdo y una inscripción que solo el amigo sabrá descifrar (da LEER al hablar con él)."
   },
   {
    "id": "G11",

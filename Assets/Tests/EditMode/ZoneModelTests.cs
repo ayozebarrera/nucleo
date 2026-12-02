@@ -139,3 +139,55 @@ namespace Nucleo.Tests
         }
     }
 }
+
+namespace Nucleo.Tests
+{
+    /// <summary>Dialogue picking (design/concepto.md: the friend waits at the camp and talks).</summary>
+    public sealed class DialogueTests
+    {
+        static DialogueDef Def() => new DialogueDef
+        {
+            speaker = "Tu amigo",
+            entries = new[]
+            {
+                new DialogueEntry { id = "hola", once = true, lines = new[] { "a" } },
+                new DialogueEntry { id = "leer", needKeys = new[] { "INSCRIPCION" }, lackKeys = new[] { "LEER" }, giveKey = "LEER", lines = new[] { "b" } },
+                new DialogueEntry { id = "defecto", lines = new[] { "c" } },
+            }
+        };
+
+        [Test]
+        public void Pick_FirstTime_SaysTheGreeting_ThenNotAgain()
+        {
+            var d = Def(); var s = new GameState();
+            var e = d.Pick(s);
+            Assert.That(e.id, Is.EqualTo("hola"));
+            DialogueDef.Said(e, s);
+            Assert.That(d.Pick(s).id, Is.EqualTo("defecto"));
+        }
+
+        [Test]
+        public void Pick_WithTheInscription_GivesLeerOnce()
+        {
+            var d = Def(); var s = new GameState();
+            DialogueDef.Said(d.Pick(s), s);
+            s.Give("INSCRIPCION");
+            var e = d.Pick(s);
+            Assert.That(e.id, Is.EqualTo("leer"));
+            Assert.That(DialogueDef.Said(e, s), Is.True);
+            Assert.That(s.Has("LEER"), Is.True);
+            Assert.That(d.Pick(s).id, Is.EqualTo("defecto"));
+        }
+
+        [Test]
+        public void FriendFile_Parses_AndHasADefault()
+        {
+            var d = JsonUtility.FromJson<DialogueDef>(System.IO.File.ReadAllText("Assets/Nucleo/Data/Dialogue/amigo.json"));
+            Assert.That(d.entries.Length, Is.GreaterThan(3));
+            Assert.That(d.Pick(new GameState()), Is.Not.Null);
+            var s = new GameState(); foreach (var k in new[] { "PURIFICAR", "LIANAS", "INSCRIPCION", "LEER", "FUERZA" }) s.Give(k);
+            foreach (var e in d.entries) if (e.once) s.SetFlag("dlg:" + e.id);
+            Assert.That(d.Pick(s), Is.Not.Null);
+        }
+    }
+}

@@ -24,7 +24,7 @@ namespace Nucleo.World
     public sealed class ZoneGame : MonoBehaviour
     {
         [SerializeField] Shader toonShader, grassShader, compositeShader, lightShader;
-        [SerializeField] TextAsset zoneFile, golemModel, motorConfig;
+        [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue;
         [SerializeField] TextAsset[] models;
 
         /// <summary>The running zone (for entities that need to talk back).</summary>
@@ -35,7 +35,8 @@ namespace Nucleo.World
         {
             ["PURIFICAR"] = "Purificar: mantén K (B) y suelta para golpear el suelo",
             ["LIANAS"] = "Las lianas han vuelto: trepa con W/S (arriba/abajo)",
-            ["LEER"] = "Tu amigo ya sabe leer las inscripciones",
+            ["LEER"] = "Ahora sabes leer los glifos antiguos",
+            ["INSCRIPCION"] = "Una inscripción antigua. Tu amigo sabrá qué dice.",
             ["FUERZA"] = "Embestida: L o Mayús (RB) rompe paredes reforzadas",
             ["MEMORIA_1"] = "Un recuerdo: una ciudad de piedra, muy abajo…",
             ["FRAGMENTO"] = "Fragmento de núcleo",
@@ -47,7 +48,8 @@ namespace Nucleo.World
         RoomView room;
         GiantController giant;
         StoneGiant giantVisual;
-        Friend friend;
+        DialogueDef dialogue;
+        DialogueEntry talking; int talkLine; float talkInputBlock;
         Guardian guardian;
         PixelCameraRig rig;
         CorruptionField field;
@@ -164,8 +166,7 @@ namespace Nucleo.World
             stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
             giant.Hurt += amount => { Shake(0.15f); if (state.Damage(amount)) StartCoroutine(Die()); };
 
-            friend = new GameObject("Friend").AddComponent<Friend>();
-            friend.Build(Toon("1b2a24", "3a2921", "5a3d2b", "7f5738"), Toon("5a3d2b", "a6784b", "c99e68", "c99e68"), Toon("5a3d2b", "d97a3e", "f5b45c", "f5b45c"));
+            dialogue = friendDialogue != null ? JsonUtility.FromJson<DialogueDef>(friendDialogue.text) : new DialogueDef();
 
             rig = new GameObject("PixelCameraRig").AddComponent<PixelCameraRig>();
             rig.Init(compositeShader, Hex("a9c47a"), ViewHeight, 360, PlaneDistance);
@@ -201,6 +202,9 @@ namespace Nucleo.World
                 save = Toon("168089", "22a6a6", "4fd0c4", "e8fff8"),
                 thorn = Toon("2e1636", "9c3c9e", "d055c9", "f29be6"),
                 dark = Toon("0b1a12", "0b1a12", "0b1a12", "0b1a12"),
+                coat = Toon("1b2a24", "3a2921", "5a3d2b", "7f5738"),
+                skin = Toon("5a3d2b", "a6784b", "c99e68", "c99e68"),
+                scarf = Toon("5a3d2b", "d97a3e", "f5b45c", "f5b45c"),
             };
             kit.plants.SetFloat("_Sway", 0.6f);
             kit.crust.SetColor("_Emission", Hex("6b2d78") * 0.5f);
@@ -247,7 +251,6 @@ namespace Nucleo.World
             if (side == 'L') giant.Motor.Velocity = new Vector2(2f, 0f);
             if (side == 'R') giant.Motor.Velocity = new Vector2(-2f, 0f);
             Physics.SyncTransforms();
-            friend.Place(giant.transform.position + new Vector3(side == 'R' ? 1.5f : -1.5f, 0f, 0f));
             exitCooldown = 0.4f;
 
             // Corruption of this room: off when everything corrupted in it has been cleaned.
@@ -322,6 +325,36 @@ namespace Nucleo.World
             if (state.Has("LIANAS")) room.BuildVines(true);
             if (lines.Count > 0) Say(string.Join("\n", lines), 5f);
             Debug.Log("[Zone] keys " + string.Join(",", state.keys));
+            Save();
+        }
+
+        /// <summary>Next to the friend: pressing up starts the conversation that fits the current state.</summary>
+        public bool TryTalk()
+        {
+            if (talking != null) return true;
+            if (giant.LastInput.vertical < 0.5f || !giant.Motor.Grounded || giant.Motor.Action != GiantAction.Free) return false;
+            var e = dialogue.Pick(state);
+            if (e == null || e.lines.Length == 0) return false;
+            talking = e; talkLine = 0; talkInputBlock = 0.35f;
+            giant.InputLocked = true;
+            return true;
+        }
+
+        void UpdateDialogue()
+        {
+            if (talking == null) return;
+            talkInputBlock -= Time.deltaTime;
+            var i = giant.LastInput;
+            if (talkInputBlock > 0f || !(i.jumpPressed || i.punchPressed || (i.vertical > 0.5f && talkInputBlock < -0.25f))) return;
+            talkInputBlock = 0.25f;
+            talkLine++;
+            if (talkLine < talking.lines.Length) return;
+            var said = talking; talking = null; giant.InputLocked = false;
+            if (DialogueDef.Said(said, state))
+            {
+                giant.Motor.Abilities = state.Abilities;
+                Say(KeyNames.TryGetValue(said.giveKey, out var n) ? n : said.giveKey, 4f);
+            }
             Save();
         }
 
@@ -404,20 +437,14 @@ namespace Nucleo.World
                 if (!Physics.CheckBox(new Vector3(nx, gp.y + giant.BodySize.y * 0.5f, 0f), new Vector3(giant.BodySize.x * 0.5f - 0.03f, giant.BodySize.y * 0.5f - 0.03f, 1f), Quaternion.identity, 1))
                     giant.transform.position = new Vector3(nx, gp.y, gp.z);
             }
-            friend.Record(giant.transform.position);
             var pb = giant.BodyBounds;
             foreach (var e in room.Entities)
             {
                 if (!e.gameObject.activeInHierarchy) continue;
                 var b = e.WorldBounds; b.Expand(new Vector3(0.2f, 0.2f, 0f));
                 if (b.Intersects(pb)) e.OnPlayerOverlap(this);
-                // The friend opens the shortcut mechanism from G8's side when the giant comes close.
-                if (e is MechanismEntity m && room.Def.id == "G8" && !m.Open && !friend.Busy && Mathf.Abs(b.center.x - pb.center.x) < 6f)
-                {
-                    Say("Tu amigo se cuela por la grieta…");
-                    friend.DoTask(new Vector3(b.center.x, b.min.y, 0.7f), m.OpenByFriend);
-                }
             }
+            UpdateDialogue();
             CheckExits();
             CaptureIfDue();
         }
@@ -479,6 +506,16 @@ namespace Nucleo.World
                 GUI.color = Color.white;
             }
             if (showMap) DrawMap();
+            if (talking != null)
+            {
+                float w = Screen.width * 0.6f, h = 150f, x = (Screen.width - w) / 2f, y = Screen.height - h - 40f;
+                GUI.color = new Color(0.04f, 0.08f, 0.06f, 0.92f); GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
+                GUI.color = NucleoPalette.Hex("f5b45c"); GUI.Label(new Rect(x + 24, y + 12, w, 30), dialogue.speaker, small);
+                GUI.color = Color.white;
+                var body = new GUIStyle(big) { alignment = TextAnchor.UpperLeft, fontSize = 22 };
+                GUI.Label(new Rect(x + 24, y + 44, w - 48, h - 60), talking.lines[Mathf.Min(talkLine, talking.lines.Length - 1)], body);
+                GUI.Label(new Rect(x + w - 180, y + h - 30, 170, 26), "Espacio: seguir", small);
+            }
             if (paused) DrawMenu();
             if (fade > 0f) { GUI.color = new Color(0, 0, 0, fade); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = Color.white; }
         }
@@ -533,8 +570,9 @@ namespace Nucleo.World
                 "embestida" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 31f), S(PilotGiantInput.Kind.Ram, 1f), S(PilotGiantInput.Kind.WalkTo, 50f),
                                        S(PilotGiantInput.Kind.WalkTo, 14.5f), S(PilotGiantInput.Kind.Wait, 3f) },
                 // G8: the friend opens the shortcut; climb up to G2.
-                "atajo" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkLeftTo, 13.2f), S(PilotGiantInput.Kind.JumpLeft), S(PilotGiantInput.Kind.Wait, 3f), S(PilotGiantInput.Kind.JumpLeft), S(PilotGiantInput.Kind.WalkLeftTo, 3.6f),
-                                   S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 3f) },
+                "atajo" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkLeftTo, 4.2f), S(PilotGiantInput.Kind.Charge, 0.5f), S(PilotGiantInput.Kind.Wait, 3f) },
+                // G1 camp: talk to the friend (greeting), and again with the inscription (LEER).
+                "amigo" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 7.2f), S(PilotGiantInput.Kind.Talk, 6f), S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.Talk, 6f), S(PilotGiantInput.Kind.Wait, 2f) },
                 // G3 ledges and crust -> G4: crust, cracked wall, thorn pit, save stone, out to G6.
                 "galeria" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 12.6f), S(PilotGiantInput.Kind.JumpAt, 17.2f), S(PilotGiantInput.Kind.JumpAt, 20.2f),
                                      S(PilotGiantInput.Kind.WalkTo, 22.6f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.4f), S(PilotGiantInput.Kind.ExitRight),

@@ -10,6 +10,8 @@ namespace Nucleo.World
     public sealed class RoomKit
     {
         /// <summary>Materials.</summary>
+        public Material coat, skin, scarf;
+        /// <summary>Rock and world materials.</summary>
         public Material rock, rockFront, rockBack, rockDark, moss, plants, cap, stem, crust, deep, reinforced, cracked, water, glyph, altar, save, thorn, dark;
         /// <summary>Grass, light and spores.</summary>
         public Material grass, shaft, mote;
@@ -293,7 +295,7 @@ namespace Nucleo.World
                 float rad = Mathf.Max(r.width, r.height) * 0.5f + extra;
                 if (rad > bestCorrupt) { bestCorrupt = rad; CorruptCenter = new Vector3(r.center.x, r.center.y, 0.5f); CorruptRadius = rad; }
             }
-            foreach (char ch in "cDFkwMKNSXB")
+            foreach (char ch in "cDFkwMKNSXBA")
                 foreach (var cells in g.Groups(ch))
                 {
                     var r = RoomGrid.Bounds(cells);
@@ -314,6 +316,7 @@ namespace Nucleo.World
                         'N' => go.AddComponent<NodeEntity>(),
                         'S' => go.AddComponent<SaveEntity>(),
                         'X' => go.AddComponent<ThornEntity>(),
+                        'A' => go.AddComponent<FriendEntity>(),
                         _ => go.AddComponent<BossSpawnEntity>(),
                     };
                     e.Init(this, kit, id, ch, r, state);

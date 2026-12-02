@@ -159,10 +159,11 @@ namespace Nucleo.World
         }
     }
 
-    /// <summary>'M' a stone mechanism the friend opens from one side (design: atajo G8 → G2).</summary>
+    /// <summary>'M' a stone hatch in a floor: a purifying slam on top makes it give way — a one-way shortcut down
+    /// (G8 → G2). Both sides share one flag, so from below it shows open once opened from above.</summary>
     public sealed class MechanismEntity : RoomEntity
     {
-        GameObject solid; float openT = -1f;
+        float openT = -1f;
 
         /// <summary>Shared flag for both sides of the shortcut.</summary>
         public string SharedId => "mech:G2-G8";
@@ -173,19 +174,50 @@ namespace Nucleo.World
         protected override void Build()
         {
             if (Open) { gameObject.SetActive(false); return; }
-            solid = RoomView.SolidBox(transform, Cells);
+            RoomView.SolidBox(transform, Cells);
             Mesh("Slab", ProcMesh.Rock(Id.GetHashCode(), new Vector3(Cells.width + 0.2f, Cells.height + 0.2f, 2.8f), 0, 0.05f), kit.glyph, Vector3.zero);
         }
 
-        /// <summary>The friend reached it: slides open.</summary>
-        public void OpenByFriend() { if (openT < 0f && !Open) openT = Time.time; }
+        /// <inheritdoc/>
+        public override void OnPurify(ZoneGame game, Vector3 at, float radius, float charge)
+        {
+            if (Open || openT >= 0f) return;
+            if (Vector3.Distance(WorldBounds.ClosestPoint(at), at) > Mathf.Min(radius, 2.5f)) return;
+            openT = Time.time;
+            game.Say("La losa cede bajo el golpe.", 1.8f);
+        }
 
         void Update()
         {
             if (openT < 0f) return;
-            float k = Mathf.Clamp01((Time.time - openT) / 0.8f);
-            foreach (Transform c in transform) if (c.gameObject != solid) c.localPosition = new Vector3(0, k * Cells.height, 0);
-            if (k >= 1f) { state.SetFlag(SharedId); gameObject.SetActive(false); ZoneGame.Current?.Say("El amigo ha abierto el paso."); }
+            float k = Mathf.Clamp01((Time.time - openT) / 0.4f);
+            foreach (Transform c in transform) if (c.GetComponent<BoxCollider>() == null) c.localPosition = new Vector3(0, -k * Cells.height * 2f, 0);
+            if (k >= 1f) { state.SetFlag(SharedId); gameObject.SetActive(false); }
+        }
+    }
+
+    /// <summary>'A' the friend's camp: he waits here; press up nearby to talk.</summary>
+    public sealed class FriendEntity : RoomEntity
+    {
+        Friend friend;
+        float hintAt = -10f;
+
+        /// <inheritdoc/>
+        protected override void Build()
+        {
+            friend = new GameObject("Friend").AddComponent<Friend>();
+            friend.transform.SetParent(transform, false);
+            friend.transform.localPosition = new Vector3(0, -Cells.height * 0.5f, 0.6f);
+            friend.Build(kit.coat, kit.skin, kit.scarf);
+        }
+
+        void Update() { if (ZoneGame.Current != null) friend.LookAt = ZoneGame.Current.PlayerPosition; }
+
+        /// <inheritdoc/>
+        public override void OnPlayerOverlap(ZoneGame game)
+        {
+            if (game.TryTalk()) return;
+            if (Time.time - hintAt > 6f) { hintAt = Time.time; game.Say("Arriba (W): hablar", 1.6f); }
         }
     }
 
