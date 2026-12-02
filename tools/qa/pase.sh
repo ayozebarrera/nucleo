@@ -7,7 +7,7 @@
 #      and, without --antes, the same gallery from the developer's main build        -> <out>/antes
 #   5. tools/qa/comparar.sh          before | after contact sheet                    -> <out>/comparacion/index.html
 #   6. tools/qa/recorrido.sh         the main route G1 -> B1, hits per room          -> <out>/recorrido/resumen.txt
-#   7. tools/qa/recorrido.sh --prologo  the prologue P1 -> G1 (stealth), autopilot     -> <out>/prologo/resumen.txt
+#   7. tools/qa/recorrido.sh --prologo  the told prologue P1 -> G1, watched to the end     -> <out>/prologo/resumen.txt
 # Every step runs even if an earlier one fails (except the gallery/route when there is no player); the summary at the
 # end lists each step OK/FALLO with its time and the exit code is 1 if any failed. Look at the comparison yourself:
 # the scripts never judge images.

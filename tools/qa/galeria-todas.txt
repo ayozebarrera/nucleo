@@ -8,13 +8,14 @@
 #             un lanzamiento propio con -nucleoShots; con varios tiempos los PNG son nombre-1, nombre-2...
 #   extra     argumentos del jugador (pilotos -nucleoPilot <nombre>, -nucleoInvulnerable, -nucleoMap 0...)
 #
-# --- El Pueblo (prólogo): las tres salas al llegar, y el sigilo y la despedida jugados por el piloto "prologo"
+# --- El Pueblo (prólogo contado): los tres decorados al llegar, y la escena vista por el piloto "prologo" (tiempos de la escena)
 s00a-P1|P1|||
 s00b-P2|P2|||
 s00c-P3|P3|||
-s00d-P1-celda|P1||8,26|
-s00e-P2-carro|P1||43|-nucleoPilot prologo
-s00f-P3-despedida|P1||109|-nucleoPilot prologo
+s00d-escena-piedra|P1||15.5|-nucleoPilot prologo
+s00e-escena-calle|P1||60|-nucleoPilot prologo
+s00f-escena-despedida|P1||108.5|-nucleoPilot prologo
+s00g-escena-llegada-G1|P1||128|-nucleoPilot prologo
 # --- La Grieta: cada sala en su estado de llegada por la ruta principal
 s01-G1|G1|||
 s02-G2|G2|PURIFICAR||
