@@ -461,27 +461,35 @@ namespace Nucleo.World
                     PutModelMapped(Pick(stn, x), top + new Vector3(0, -0.15f, -1.3f), Size(stn, H01(x, y, 23)), x * 17f, MapFor(stn));
             }
 
-            // near: dark shapes well in front, below the floor line so they never hide the giant.
+            // near: dark shapes well in front. The rule (NearPlacement, design/arte/capas-de-vida.md): from every camera
+            // position that shows it, a silhouette stays below the floor line of every column it covers, so it never
+            // hides the giant or an enemy; in front of solid rock (the room's edges) it may stand taller.
             var nb = Slot("near.big"); var np = Slot("near.plants"); var ns = Slot("near.stones");
-            void Near(BiomeSlot s, int count, int salt, float zMin, float zMax, float sink)
+            bool Solid(int cx, int cy) => IsRock(Grid.At(cx, cy));
+            void Near(BiomeSlot s, int count, int salt, float zMin, float zMax, float sink, float rise)
             {
                 for (int k = 0; k < count; k++)
-                {
-                    float x = Grid.W * (k + 0.2f + 0.6f * H01(k, 4, salt)) / Mathf.Max(1, count);
-                    float ground = GroundAt(x), h = Size(s, H01(k, 7, salt));
-                    // never in front of steps or raised floors nearby: the play there must read
-                    bool raised = false;
-                    for (int dx = -4; dx <= 4 && !raised; dx++) raised = GroundAt(x + dx) > ground + 0.5f;
-                    if (raised) continue;
-                    // only the top of it rises above the floor line, so it never hides the giant
-                    PutModelMapped(Pick(s, k), new Vector3(x, ground - h * (sink + 0.1f * H01(k, 5, salt)), -Mathf.Lerp(zMin, zMax, H01(k, 6, salt))),
-                        h, k * 47f + salt, MapFor(s));
-                }
+                    for (int attempt = 0; attempt < 4; attempt++)
+                    {
+                        int q = salt + attempt * 101;
+                        float x = Grid.W * (k + 0.2f + 0.6f * H01(k, 4, q)) / Mathf.Max(1, count);
+                        float h = Size(s, H01(k, 7, q)), yaw = k * 47f + salt + attempt * 31f, z = -Mathf.Lerp(zMin, zMax, H01(k, 6, q));
+                        string model = Pick(s, k + attempt);
+                        var half = ModelHalfExtents(model, h, yaw);
+                        int floorX = NearPlacement.LowestOpen(Solid, Mathf.Clamp(Mathf.FloorToInt(x), 0, Grid.W - 1), Grid.H);
+                        float ground = floorX >= 0 ? floorX : Grid.H;
+                        float limit = NearPlacement.TopLimit(Solid, Grid.W, Grid.H, x - half.x, x + half.x, z - half.y, z + half.y, rise);
+                        float top = Mathf.Min(ground + h * (1f - sink - 0.1f * H01(k, 5, q)), limit);
+                        // pushed far under its own floor it is only a blob on the soil: try elsewhere
+                        if (top < ground - 1.1f) continue;
+                        PutModelMapped(model, new Vector3(x, top - h, z), h, yaw, MapFor(s));
+                        break;
+                    }
             }
-            // leaves may rise a little over the floor line; caps and stones stay below it (the floor must read)
-            Near(np, Mathf.RoundToInt(np.density * Mathf.Max(3, Grid.W / 9)), 50, 5f, 6.5f, 0.75f);
-            Near(nb, Mathf.RoundToInt(nb.density * Mathf.Max(1, Grid.W / 16)), 51, 4f, 5.5f, 0.85f);
-            Near(ns, Mathf.RoundToInt(ns.density * Mathf.Max(1, Grid.W / 14)), 52, 4.5f, 6f, 1.0f);
+            // leaves may reach the grass lip; caps and stones stay under the line (the floor must read)
+            Near(np, Mathf.RoundToInt(np.density * Mathf.Max(3, Grid.W / 9)), 50, 5f, 6.5f, 0.75f, 0.1f);
+            Near(nb, Mathf.RoundToInt(nb.density * Mathf.Max(1, Grid.W / 16)), 51, 4f, 5.5f, 0.85f, -0.05f);
+            Near(ns, Mathf.RoundToInt(ns.density * Mathf.Max(1, Grid.W / 14)), 52, 4.5f, 6f, 1.0f, -0.1f);
         }
 
         /// <summary>Places a third-party model (cached parse) standing on <paramref name="local"/>, scaled to
@@ -523,6 +531,18 @@ namespace Nucleo.World
             }
             go.transform.localRotation = rot;
             return go;
+        }
+
+        /// <summary>Half the extent along x (x) and z (y) of a kit model scaled to <paramref name="height"/> and turned by
+        /// <paramref name="yaw"/> (zero for an unknown model).</summary>
+        Vector2 ModelHalfExtents(string name, float height, float yaw)
+        {
+            if (string.IsNullOrEmpty(name) || !kit.models.TryGetValue(name, out TextAsset asset)) return Vector2.zero;
+            if (!kit.parsed.TryGetValue(name, out var parts)) { parts = ObjLoader.Load(asset.text, name); kit.parsed[name] = parts; }
+            Bounds b = parts[0].Mesh.bounds;
+            foreach (var p in parts) b.Encapsulate(p.Mesh.bounds);
+            float k = 0.5f * height / Mathf.Max(0.01f, b.size.y), r = yaw * Mathf.Deg2Rad, c = Mathf.Abs(Mathf.Cos(r)), sn = Mathf.Abs(Mathf.Sin(r));
+            return new Vector2(k * (c * b.size.x + sn * b.size.z), k * (sn * b.size.x + c * b.size.z));
         }
 
         GameObject PutModelMapped(string name, Vector3 local, float height, float yaw, System.Func<string, Material> map)
