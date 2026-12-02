@@ -48,25 +48,30 @@ namespace Nucleo.World
         }
 
         /// <summary>Plays an effect anchored at <paramref name="at"/> (world). <paramref name="scale"/> multiplies the
-        /// pixel size (1 = pixel exact; keep 0.5/1/2 to stay on the grid); <paramref name="flip"/> mirrors it.</summary>
-        public void Play(string name, Vector3 at, float scale = 1f, bool flip = false, float z = -1.0f)
+        /// pixel size (1 = pixel exact; keep 0.5/1/2 to stay on the grid); <paramref name="flip"/> mirrors it.
+        /// <paramref name="speed"/> multiplies the sheet's frame rate; <paramref name="frames"/> &gt; 0 plays only the first
+        /// frames of the sheet, fading the last few out (keeps just the punchy start of a long sheet).</summary>
+        public void Play(string name, Vector3 at, float scale = 1f, bool flip = false, float z = -1.0f, float speed = 1f, int frames = -1)
         {
             if (!sheets.TryGetValue(name, out var s)) return;
             var go = new GameObject("Fx_" + name);
             var p = go.AddComponent<FxPlayback>();
-            p.Begin(s.tex, s.meta, shader, quad, new Vector3(at.x, at.y, z), texel * scale, flip);
+            p.Begin(s.tex, s.meta, shader, quad, new Vector3(at.x, at.y, z), texel * scale, flip, speed, frames);
         }
     }
 
     /// <summary>One running effect: advances frames, then removes itself.</summary>
     public sealed class FxPlayback : MonoBehaviour
     {
-        FxMeta meta; Material mat; float t;
+        FxMeta meta; Material mat; float t, speed = 1f; int count; bool cut;
 
-        /// <summary>Starts playback.</summary>
-        public void Begin(Texture2D tex, FxMeta m, Shader shader, Mesh quad, Vector3 anchor, float pixel, bool flip)
+        /// <summary>Starts playback (<paramref name="playSpeed"/> scales the frame rate; <paramref name="frames"/> &gt; 0
+        /// stops after that many frames, fading out).</summary>
+        public void Begin(Texture2D tex, FxMeta m, Shader shader, Mesh quad, Vector3 anchor, float pixel, bool flip, float playSpeed = 1f, int frames = -1)
         {
-            meta = m;
+            meta = m; speed = Mathf.Max(0.05f, playSpeed);
+            cut = frames > 0 && frames < m.count;
+            count = cut ? frames : m.count;
             mat = new Material(shader) { mainTexture = tex };
             float w = m.frameW * pixel, h = m.frameH * pixel;
             // Quad spans [0,1]^2; place it so the pivot (from the frame's top-left) lands on the anchor.
@@ -90,8 +95,9 @@ namespace Nucleo.World
         void Update()
         {
             t += Time.deltaTime;
-            int f = (int)(t * meta.fps);
-            if (f >= meta.count) { Destroy(mat); Destroy(gameObject); return; }
+            int f = (int)(t * meta.fps * speed);
+            if (f >= count) { Destroy(mat); Destroy(gameObject); return; }
+            if (cut) mat.SetColor("_Tint", new Color(1f, 1f, 1f, Mathf.Clamp01((count - f) / 4f)));
             SetFrame(f);
         }
     }

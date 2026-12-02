@@ -137,7 +137,7 @@ namespace Nucleo.World
                     var at = new Vector3((i + 0.5f) * sx - Cells.width / 2f + ProcMesh.Hash(i, j, 8, s) * 0.2f, (j + 0.5f) * sy - Cells.height / 2f, ProcMesh.Hash(i, j, 9, s) * 0.3f);
                     Mesh("Lump", ProcMesh.Rock(s + i * 31 + j, size, 1, 0.3f), Deep ? kit.deep : kit.crust, at);
                 }
-            Crystals(kit.crustGem, 1, Deep ? 1.0f : 0.7f);
+            Crystals(kit.crustGem, 1, Deep ? 0.75f : 0.5f); // a few small shards, not a gem pile: the crust reads by its veins
         }
 
         /// <inheritdoc/>

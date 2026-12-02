@@ -22,10 +22,12 @@ namespace Nucleo.VisualTest
         public float WaveMaxRadius = 32f;
         /// <summary>Time constant of the wave's ease-out (s).</summary>
         public float WaveTau = 2.8f;
-        /// <summary>Width of the bright rim on the wave front.</summary>
-        public float RimWidth = 0.9f;
+        /// <summary>Width of the crisp bright front of the wave (world; ~2 low-res pixels).</summary>
+        public float RimWidth = 0.09f;
+        /// <summary>Length of the short dithered fade trailing behind the front (world).</summary>
+        public float RimTrail = 0.5f;
         /// <summary>Strength of the rim.</summary>
-        public float RimStrength = 0.75f;
+        public float RimStrength = 1f;
         /// <summary>Wind: strength, speed, spatial frequency, gust.</summary>
         public Vector4 Wind = new(0.9f, 2.2f, 0.35f, 0.6f);
 
@@ -80,8 +82,10 @@ namespace Nucleo.VisualTest
             Shader.SetGlobalVector("_NucleoPurify", new Vector4(latest.x, latest.y, latest.z, latestR));
             Shader.SetGlobalVectorArray("_NucleoPurifyAll", strikeData);
             Shader.SetGlobalFloat("_NucleoPurifyCount", n);
-            float rim = active ? RimStrength * Mathf.Clamp01(1.2f - (time - latestStart) / 6f) : 0f;
-            Shader.SetGlobalVector("_NucleoPurifyParams", new Vector4(RimWidth, rim, active ? 1 : 0, 0));
+            // The ring stays at full strength while it travels and fades out over the last quarter of its radius
+            // (1 - r/maxR = exp(-t/tau), so this is time-based too and follows WaveTau).
+            float rim = active && latestR > 0f ? RimStrength * Mathf.Clamp01(4f * Mathf.Exp(-(time - latestStart) / Mathf.Max(0.01f, WaveTau))) : 0f;
+            Shader.SetGlobalVector("_NucleoPurifyParams", new Vector4(RimWidth, rim, active ? 1 : 0, RimTrail));
             Shader.SetGlobalVector("_NucleoWind", Wind);
 
             foreach (var (t, scale) in crystals)

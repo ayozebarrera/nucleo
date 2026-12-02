@@ -20,7 +20,7 @@
   "purifyRadiusMin": 2.5,
   "purifyRadiusMax": 8,
   "slamRecover": 0.25,
-  "waveTau": 1.1,
+  "waveTau": 0.15,
   "climbSpeed": 3.4,
   "climbTopHop": 6.5,
   "ramSpeed": 13,

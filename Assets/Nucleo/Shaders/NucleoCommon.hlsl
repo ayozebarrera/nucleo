@@ -23,7 +23,7 @@ float4 _NucleoCorruptShape;    // xyz axis scale, w edge softness
 float4 _NucleoPurify;          // xyz origin of the latest strike, w its wave radius (drives the bright rim)
 float4 _NucleoPurifyAll[8];    // every strike so far: xyz origin, w radius (purified areas add up)
 float _NucleoPurifyCount;
-float4 _NucleoPurifyParams;    // x rim width, y rim strength, z active (0/1)
+float4 _NucleoPurifyParams;    // x front width, y rim strength, z active (0/1), w trail length behind the front
 float _NucleoWaterLevel;       // world y of the water surface (front-face depth tint)
 
 float Bayer4(float2 pixel)
@@ -33,42 +33,6 @@ float Bayer4(float2 pixel)
     return (m[p.y * 4 + p.x] + 0.5) / 16.0;
 }
 
-// Raw corruption in [0,1] before dithering.
-float NucleoCorruptionRaw(float3 p)
-{
-    float3 d = (p - _NucleoCorruptCenter.xyz) * _NucleoCorruptShape.xyz;
-    float zone = 1.0 - smoothstep(_NucleoCorruptCenter.w - _NucleoCorruptShape.w, _NucleoCorruptCenter.w, length(d));
-    float purified = 0;
-    if (_NucleoPurifyParams.z > 0.5)
-    {
-        [unroll] for (int k = 0; k < 8; k++)
-        {
-            if (k >= (int)_NucleoPurifyCount) break;
-            float4 s = _NucleoPurifyAll[k];
-            purified = max(purified, 1.0 - smoothstep(s.w - 0.6, s.w, distance(p, s.xyz)));
-        }
-    }
-    return zone * (1.0 - purified);
-}
-
-// Corruption as a hard 0/1 per low-res pixel, ordered-dithered across the soft edges.
-float NucleoCorruption(float3 p, float2 pixel)
-{
-    return step(Bayer4(pixel), NucleoCorruptionRaw(p));
-}
-
-// Bright band riding the purification wave front, only where the world was corrupted.
-float NucleoPurifyRim(float3 p)
-{
-    if (_NucleoPurifyParams.z < 0.5) return 0;
-    float3 d = (p - _NucleoCorruptCenter.xyz) * _NucleoCorruptShape.xyz;
-    float zone = 1.0 - smoothstep(_NucleoCorruptCenter.w - _NucleoCorruptShape.w, _NucleoCorruptCenter.w, length(d));
-    float k = abs(distance(p, _NucleoPurify.xyz) - _NucleoPurify.w);
-    return zone * saturate(1.0 - k / _NucleoPurifyParams.x) * _NucleoPurifyParams.y;
-}
-
-// Corruption is an unnatural layer on top of the world: the colour underneath is dimmed and tinted violet (still
-// readable), and magenta veins crawl over it, pulsing slowly outwards from the zone centre.
 float NucleoHash3(float3 p) { return frac(sin(dot(p, float3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float NucleoValueNoise(float3 p)
 {
@@ -79,24 +43,76 @@ float NucleoValueNoise(float3 p)
     return lerp(a, b, f.z);
 }
 
-float3 NucleoCorruptColor(float3 c) // the dimmed, violet-tinted base
+// Corruption zone before purification: an ellipsoid whose border is pushed in and out by low-frequency noise, so
+// it creeps over the rock in tongues instead of ending on a clean circle.
+float NucleoCorruptZone(float3 p)
 {
-    float l = dot(c, float3(0.299, 0.587, 0.114));
-    return lerp(c, l.xxx, 0.75) * float3(0.5, 0.3, 0.62);
+    float3 d = (p - _NucleoCorruptCenter.xyz) * _NucleoCorruptShape.xyz;
+    float n = NucleoValueNoise(p * 0.32) * 0.65 + NucleoValueNoise(p * 1.1 + 3.7) * 0.35;
+    float dist = length(d) + (n - 0.5) * _NucleoCorruptShape.w * 1.4;
+    return 1.0 - smoothstep(_NucleoCorruptCenter.w - _NucleoCorruptShape.w, _NucleoCorruptCenter.w, dist);
 }
 
-float3 NucleoCorruptApply(float3 c, float3 p, float corrupt)
+// Raw corruption in [0,1] (zone minus everything the purification waves have swept).
+float NucleoCorruptionRaw(float3 p)
 {
-    if (corrupt <= 0) return c;
-    float3 baseC = NucleoCorruptColor(c);
-    // Veins: thin bands where a noise field crosses 0.5; two scales so they branch.
-    float n1 = NucleoValueNoise(p * 0.9);
-    float vein = 1.0 - smoothstep(0.0, 0.022, abs(n1 - 0.5));
-    float d = distance(p, _NucleoCorruptCenter.xyz);
-    float pulse = 0.55 + 0.45 * sin(_Time.y * 2.2 - d * 0.9);
-    float3 veinC = lerp(float3(0.42, 0.05, 0.45), float3(0.95, 0.3, 0.85), pulse); // deep violet -> hot magenta
-    return lerp(c, lerp(baseC, veinC, step(0.5, vein)), corrupt);
+    float zone = NucleoCorruptZone(p);
+    float purified = 0;
+    if (_NucleoPurifyParams.z > 0.5)
+    {
+        [unroll] for (int k = 0; k < 8; k++)
+        {
+            if (k >= (int)_NucleoPurifyCount) break;
+            float4 s = _NucleoPurifyAll[k];
+            purified = max(purified, 1.0 - smoothstep(s.w - 0.15, s.w, distance(p, s.xyz)));
+        }
+    }
+    return zone * (1.0 - purified);
 }
+
+// Graded corruption amount (kept as a function so the callers stay the same; the dithering happens in Apply).
+float NucleoCorruption(float3 p, float2 pixel) { return NucleoCorruptionRaw(p); }
+
+// Purification wave: a crisp 1-2 px bright front with a short dithered fade behind it, only over corrupted ground.
+float NucleoPurifyRim(float3 p, float2 pixel)
+{
+    if (_NucleoPurifyParams.z < 0.5 || _NucleoPurifyParams.y <= 0.001) return 0;
+    float zone = step(Bayer4(pixel) * 0.5, NucleoCorruptZone(p) * 2.0);
+    float k = distance(p, _NucleoPurify.xyz) - _NucleoPurify.w; // > 0 ahead of the front, < 0 behind it
+    if (k > 0.0 || k < -_NucleoPurifyParams.w) return 0;
+    float front = step(-_NucleoPurifyParams.x, k);
+    float trail = step(Bayer4(pixel + 1.0), (1.0 + k / _NucleoPurifyParams.w) * 0.55);
+    return zone * max(front, trail * 0.45) * _NucleoPurifyParams.y;
+}
+float NucleoPurifyRim(float3 p) { return NucleoPurifyRim(p, float2(0, 0)); }
+
+// Corruption is an infection of the world, not a layer on top of it: the colour is drained toward a cool,
+// desaturated violet (dithered in with the amount, so the border fades over several pixels), thin dark veins creep
+// ahead of the tint along every surface, and only at the core do the veins glow, pulsing slowly.
+float3 NucleoCorruptColor(float3 c) // the drained, violet-leaning base
+{
+    float l = dot(c, float3(0.299, 0.587, 0.114));
+    return lerp(c, l.xxx, 0.65) * float3(0.86, 0.68, 0.98);
+}
+
+float3 NucleoCorruptApply(float3 c, float3 p, float a, float2 pixel)
+{
+    if (a <= 0.002) return c;
+    float b = Bayer4(pixel);
+    float3 res = lerp(c, NucleoCorruptColor(c), step(b, smoothstep(0.2, 0.9, a)));
+    // Veins: thin isolines of a noise field; a second noise decides how far out each tendril reaches.
+    float n1 = NucleoValueNoise(p * 1.25);
+    float vein = step(abs(n1 - 0.5), 0.02);
+    float reach = NucleoValueNoise(p * 0.45 + 11.3);
+    vein *= step(0.08 + reach * 0.7, a);
+    float core = smoothstep(0.85, 1.0, a);
+    float pulse = 0.5 + 0.5 * sin(_Time.y * 1.7 - distance(p, _NucleoCorruptCenter.xyz) * 0.7);
+    float3 veinDark = lerp(c * 0.45, float3(0.066, 0.016, 0.092), 0.6);      // ~#4a2156 into the shade
+    float3 veinGlow = float3(0.33, 0.045, 0.34);                               // #9c3c9e
+    float3 veinC = lerp(veinDark, veinGlow, core * step(0.55, pulse) * step(b, 0.75));
+    return lerp(res, veinC, vein);
+}
+float3 NucleoCorruptApply(float3 c, float3 p, float a) { return NucleoCorruptApply(c, p, a, float2(0, 0)); }
 
 // ---- Wind (globals set by WindField) ----
 float4 _NucleoWind; // x strength, y speed, z frequency, w gust
