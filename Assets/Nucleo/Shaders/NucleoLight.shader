@@ -9,7 +9,7 @@ Shader "Nucleo/Light"
     {
         [HDR] _Color ("Colour", Color) = (1,0.95,0.7,1)
         _Intensity ("Intensity", Range(0,2)) = 0.35
-        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob, 3 falling leaves, 4 light opening)", Float) = 0
+        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob, 3 falling leaves, 4 light opening, 5 chimney smoke, 6 moon)", Float) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 1
         _MoteSize ("Mote size (m)", Float) = 0.05
@@ -60,6 +60,20 @@ Shader "Nucleo/Light"
                     p = c + right * r.x + up * r.y;
                     o.seed = s;
                 }
+                else if (_Mote > 4.5 && _Mote < 5.5)
+                {
+                    // chimney smoke: each puff rises _Drift metres over its life, drifting downwind and growing;
+                    // o.seed carries the life (0 born, 1 gone)
+                    float s = v.center.w;
+                    float life = frac(_Time.y * 0.07 * (0.7 + 0.6 * frac(s * 7.3)) + s);
+                    float3 c = TransformObjectToWorld(v.center.xyz);
+                    c.y += life * _Drift;
+                    c.x += life * life * _Drift * 0.45 + sin(_Time.y * 0.4 + s * 10.0) * 0.12 * life;
+                    float size = _MoteSize * (0.45 + 1.6 * life);
+                    float3 right = UNITY_MATRIX_V[0].xyz, up = UNITY_MATRIX_V[1].xyz;
+                    p = c + (right * (v.uv.x - 0.5) + up * (v.uv.y - 0.5) * 0.8) * size;
+                    o.seed = life;
+                }
                 else if (_Mote > 0.5 && _Mote < 1.5)
                 {
                     float s = v.center.w;
@@ -85,6 +99,31 @@ Shader "Nucleo/Light"
             {
                 if (NucleoIsNormalPass()) discard;
                 float a;
+                if (_Mote > 5.5)
+                {
+                    // the moon: a full disc with two faint darker seas, then a soft halo in two flat steps that the
+                    // night palette keeps blue (no ragged rim, no rings of grey)
+                    float2 d = (i.uv - 0.5) * 2.0;
+                    float r = length(d);
+                    if (r < 0.2)
+                    {
+                        float sea = NucleoValueNoise(float3(d * 9.0, 4.0));
+                        float k = sea > 0.62 ? 0.82 : 1.0;
+                        return float4(_Color.rgb * k, 1);
+                    }
+                    a = r < 0.34 ? 0.2 : (r < 0.62 ? 0.08 : 0.0);
+                    return float4(_Color.rgb * _Intensity * a, 1);
+                }
+                if (_Mote > 4.5)
+                {
+                    // a puff of smoke: a flat soft blob, thinner as it rises
+                    float2 d = (i.uv - 0.5) * 2.0;
+                    float q = 1.0 - dot(d, d);
+                    if (q <= 0.0) discard;
+                    float fade = (1.0 - i.seed) * saturate(i.seed * 8.0);
+                    a = (q > 0.45 ? 1.0 : 0.55) * fade;
+                    return float4(_Color.rgb * _Intensity * a, 1);
+                }
                 if (_Mote > 3.5)
                 {
                     // light opening: a ragged, painted shape (taller than wide, noisy rim) in two flat levels, so the

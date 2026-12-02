@@ -16,12 +16,13 @@
     {
       "id": "latido_breve",
       "name": "Latido breve",
-      "desc": "El núcleo late más deprisa: la carga se llena antes.",
+      "desc": "El núcleo late más deprisa: la carga se llena antes y te levantas antes del golpe.",
       "style": "purificacion",
-      "cost": 2,
+      "cost": 1,
       "where": "G5",
       "effects": [
-        { "stat": "chargeTime", "op": "mul", "value": 0.6 }
+        { "stat": "chargeTime", "op": "mul", "value": 0.6 },
+        { "stat": "slamRecover", "op": "mul", "value": 0.6 }
       ]
     },
     {
@@ -63,7 +64,7 @@
       "name": "Quietud",
       "desc": "Quieto como una piedra, el cuerpo se cierra solo: recuperas corazones sin moverte.",
       "style": "defensa",
-      "cost": 3,
+      "cost": 2,
       "where": "B4",
       "effects": [
         { "stat": "regenPerSecond", "op": "add", "value": 0.25 }
@@ -145,13 +146,12 @@
     {
       "id": "eco_del_puno",
       "name": "Eco del puño",
-      "desc": "Cada golpe que acierta deja otro listo: encadenas hasta tres, y el último empuja.",
+      "desc": "El puño recuerda: el tercer golpe seguido que acierta es un remate que pega el doble y empuja.",
       "style": "combate",
-      "cost": 2,
+      "cost": 1,
       "where": "G12",
       "effects": [
-        { "stat": "punchCombo", "op": "add", "value": 2 },
-        { "stat": "punchRecover", "op": "mul", "value": 0.7 }
+        { "stat": "punchCombo", "op": "add", "value": 2 }
       ]
     },
     {
@@ -187,6 +187,41 @@
       "effects": [
         { "stat": "punchDamage", "op": "mul", "value": 2 },
         { "stat": "damageTaken", "op": "mul", "value": 2 }
+      ]
+    },
+    {
+      "id": "aliento",
+      "name": "Aliento de la grieta",
+      "desc": "El aire que sube de la grieta te sostiene: saltas más alto, te gobiernas mejor en el aire y el borde te espera un poco más.",
+      "style": "movimiento",
+      "cost": 2,
+      "where": "G1",
+      "effects": [
+        { "stat": "jumpHeight", "op": "mul", "value": 1.2 },
+        { "stat": "airControl", "op": "mul", "value": 1.1 },
+        { "stat": "coyoteTime", "op": "mul", "value": 1.5 }
+      ]
+    },
+    {
+      "id": "alud",
+      "name": "Alud",
+      "desc": "Embistes como una ladera que se viene abajo: llegas mucho más lejos, pero no paras hasta el final.",
+      "style": "movimiento",
+      "cost": 1,
+      "where": "B3",
+      "effects": [
+        { "stat": "ramTime", "op": "mul", "value": 1.5 }
+      ]
+    },
+    {
+      "id": "nudo_de_raiz",
+      "name": "Nudo de raíz",
+      "desc": "Las raíces viejas que arrancaste se anudan en tus nudillos: cada golpe pesa la mitad más.",
+      "style": "combate",
+      "cost": 2,
+      "where": "B5",
+      "effects": [
+        { "stat": "punchDamage", "op": "mul", "value": 1.5 }
       ]
     }
   ]

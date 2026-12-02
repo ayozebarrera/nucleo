@@ -186,11 +186,12 @@ namespace Nucleo.World
                 // sized and set in world terms (the bone's own scale and axes are the rig's business): 0.36 m tall on a
                 // 1.8 m guard, upright like the body, its rim a little below the skull's base so it sits over the head
                 float L = Mathf.Max(0.0001f, head.lossyScale.y), k = tune.height / 1.8f;
-                var helmet = PrologueArt.Model(room.Kit, "knight-helmet", head, q => q == "DarkGrey" ? leather : steel, 0.36f * k / L);
+                var helm = game.MakeToon("0b0b12", "15151f", "262633", "3b3d4f"); // darker than the plates: a pale helmet read as a bald dome
+                var helmet = PrologueArt.Model(room.Kit, "knight-helmet", head, q => q == "DarkGrey" ? leather : helm, 0.3f * k / L);
                 if (helmet != null)
                 {
                     helmet.transform.rotation = model.rotation;
-                    helmet.transform.position = head.position + Vector3.down * 0.07f * k;
+                    helmet.transform.position = head.position + Vector3.down * 0.13f * k;
                 }
             }
             var clips = game.GuardClips ?? new AnimationClip[0];
@@ -368,7 +369,8 @@ namespace Nucleo.World
             {
                 // its length (z in the model) along the street: turned a quarter, stretched to the tuned size
                 m.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-                m.transform.localScale = new Vector3(1.5f, tune.height / 0.86f, tune.width / 1.39f); // (x: depth, z: length)
+                float s = tune.height / 0.86f; // uniform: the wheels stay round and in proportion (a stretched cart made one big oval wheel)
+                m.transform.localScale = new Vector3(s, s, s);
             }
             Place();
         }
