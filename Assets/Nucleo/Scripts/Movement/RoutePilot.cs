@@ -22,7 +22,9 @@ namespace Nucleo.Movement
         readonly Func<float> target;
         readonly HashSet<string> started = new();
         PilotGiantInput current;
-        string currentRoom;
+        /// <summary>Forwarded to each segment (prologue stealth steps).</summary>
+        public Func<bool> Safe, Passed;
+        string currentRoom, currentKey;
         float lastPunch = -9f;
 
         /// <summary>Optional: the side (−1 / +1) of an enemy within a punch, 0 if none. Then the pilot stops, faces it and
@@ -83,6 +85,9 @@ namespace Nucleo.Movement
             return true;
         }
 
+        /// <summary>Starts the current room's segment again from its first step (the room was reloaded).</summary>
+        public void Restart() { if (currentKey != null) started.Remove(currentKey); currentRoom = null; currentKey = null; current = null; }
+
         /// <inheritdoc/>
         public GiantInput Read(float time)
         {
@@ -94,7 +99,8 @@ namespace Nucleo.Movement
                 if (key != null && started.Add(key))
                 {
                     var s = segments[key];
-                    current = new PilotGiantInput(s, position, brakeDistance, target);
+                    currentKey = key;
+                    current = new PilotGiantInput(s, position, brakeDistance, target) { Safe = Safe, Passed = Passed };
                     Debug.Log($"[Recorrido] tramo {key} ({s.Count} pasos)");
                 }
             }

@@ -33,6 +33,20 @@ namespace Nucleo.World
         VetaCatalog vetaCatalog;
         VetaLoadout loadout;
         [SerializeField] TextAsset abilitiesData;
+        // The playable prologue, El Pueblo (Assets/Nucleo/Data/prologo.json; rooms in tools/design/salas_pueblo.py).
+        [SerializeField] TextAsset prologueData;
+        // The village guards: Quaternius' Knight (CC0), rigged, with its clips (Idle, Walking...).
+        [SerializeField] GameObject guardModel;
+        [SerializeField] AnimationClip[] guardClips;
+
+        /// <summary>The guard model (rigged) and its animation clips.</summary>
+        public GameObject GuardModel => guardModel;
+        /// <summary>The guard's clips.</summary>
+        public AnimationClip[] GuardClips => guardClips;
+        PrologueConfig prologue = new();
+
+        /// <summary>Tuning and lines of the prologue.</summary>
+        public PrologueConfig Prologue => prologue;
         // Small enemies (design/mapa/plan-v2.md, "Enemigos"): tuning and the baked CC0 creatures (Assets/Art/Models/Creatures).
         [SerializeField] TextAsset enemiesData, larvaModel, polillaModel, broteModel;
         EnemyCatalog enemyCatalog = new();
@@ -101,6 +115,9 @@ namespace Nucleo.World
 
         ZoneDef zone;
         GameState state;
+        Light sun;
+        // The door the current room was entered by (null: its start cell or a save point); a caught giant restarts there.
+        string enteredBy;
         RoomKit kit;
         RoomView room;
         GiantController giant;
@@ -130,7 +147,9 @@ namespace Nucleo.World
         void StartSlot(int slot)
         {
             savePath = TitleScreen.SlotPath(slot);
-            state = File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
+            // An empty slot is a new game: it starts with the prologue (old saves keep their own save room).
+            bool fresh = !File.Exists(savePath);
+            state = fresh ? new GameState { saveRoom = prologue.startRoom } : GameState.FromJson(File.ReadAllText(savePath));
             loadout = new VetaLoadout(state, vetaCatalog);
             loadout.Sanitize();
             config = loadout.ApplyTo(baseConfig);
@@ -140,7 +159,12 @@ namespace Nucleo.World
             finished = false;
             TitleLook(false);
             giant.Wake();
-            LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
+            if (fresh && FindRoom(state.saveRoom, false) != null)
+            {
+                LoadRoom(state.saveRoom, null, null); // the room's start cell 'P'
+                state.saveX = giant.transform.position.x; state.saveY = giant.transform.position.y;
+            }
+            else LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             giant.InputLocked = false;
             title.Open = false;
             Save();
@@ -220,7 +244,7 @@ namespace Nucleo.World
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 1;
             // Fixed 1/60 s steps for captures and the route run: the same frames every run, whatever the machine's load.
-            if (Arg("-nucleoShots") || Arg("-nucleoTour") || ArgValue("-nucleoPilot", "") == "recorrido") Time.captureDeltaTime = 1f / 60f;
+            if (Arg("-nucleoShots") || Arg("-nucleoTour") || ArgValue("-nucleoPilot", "") is "recorrido" or "prologo") Time.captureDeltaTime = 1f / 60f;
 
             zone = JsonUtility.FromJson<ZoneDef>(zoneFile.text);
             zones.Add(zone);
@@ -229,6 +253,7 @@ namespace Nucleo.World
             baseConfig = config;
             vetaCatalog = vetasData != null ? VetaCatalog.FromJson(vetasData.text) : new VetaCatalog();
             abilityCatalog = AbilityCatalog.FromJson(abilitiesData != null ? abilitiesData.text : null);
+            prologue = PrologueConfig.FromJson(prologueData != null ? prologueData.text : null);
             enemyCatalog = EnemyCatalog.FromJson(enemiesData != null ? enemiesData.text : null);
             // Unattended runs (pilots, captures) cannot press a button: the panel closes by itself.
             if (Arg("-nucleoPilot") || Arg("-nucleoShots"))
@@ -251,7 +276,7 @@ namespace Nucleo.World
             config = loadout.ApplyTo(baseConfig);
             if (int.TryParse(ArgValue("-nucleoHealth", ""), out int hp)) state.health = Mathf.Clamp(hp, 1, state.maxHealth);
 
-            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional; sun.color = Hex("fff1d6"); sun.intensity = 1.2f;
             sun.shadows = LightShadows.Hard; sun.shadowBias = 0.03f; sun.shadowNormalBias = 0.3f;
             sun.transform.rotation = Quaternion.Euler(58f, 28f, 0f);
@@ -292,6 +317,12 @@ namespace Nucleo.World
                 src = route = new RoutePilot(RouteSegments(), () => room != null ? room.Def.id : null, () => giant.transform.position,
                     config.maxSpeed * config.maxSpeed / (2f * config.decel), () => guardian != null ? guardian.transform.position.x : giant.transform.position.x)
                 { Threat = RouteThreat, Facing = () => giant.Motor.Facing, Has = k => state.Has(k), Talking = () => talking != null };
+            else if (pilotName == "prologo")
+            {
+                routeGoal = "G1"; routeLabel = "PROLOGO";
+                src = route = new RoutePilot(PrologueSegments(), () => room != null ? room.Def.id : null, () => giant.transform.position,
+                    config.maxSpeed * config.maxSpeed / (2f * config.decel), GuardAheadX) { Safe = GuardsSafe, Passed = GuardPassed };
+            }
             else if (pilotName == "enemigos")
             {
                 // Evidence of the small enemies (production/qa/evidence/enemigos-grieta, run with -nucleoRoom G9): walk in
@@ -375,6 +406,8 @@ namespace Nucleo.World
                 rock = Toon("0b1a12", "1b2a24", "2f4438", "4f6b52", 0.32f),
                 rockFront = Toon("0b1a12", "1b2a24", "2f4438", "4f6b52", 0.45f), // slabs; soil and fringe come from the biome (RoomView.ApplyRockFaceDetail)
                 rockBack = Toon("0a1f22", "0f2b2e", "17434a", "1f5f63", 0.05f),
+                sky = Toon("0a1f22", "0f2b2e", "17434a", "1f5f63", 0f),
+                moon = Toon("6a84b8", "9fb4e8", "c9d8ff", "e8f4ff"),
                 rockDark = Toon("0b1a12", "0b1a12", "1b2a24", "2f4438", 0.35f),
                 moss = Toon("1b2a24", "2b6b35", "3e8c3a", "5ea83f"),
                 plants = Toon("1d4a2c", "2b6b35", "3e8c3a", "8ac74b"),
@@ -449,6 +482,7 @@ namespace Nucleo.World
             kit.plugWood = Toon("1b120e", "2a1d16", "3a2921", "5a3d2b"); kit.plugWood.SetFloat("_CrackGlow", 0.18f); kit.plugWood.SetColor("_CrackColor", Hex("4a2156")); kit.plugWood.SetVector("_CrackPulse", breath);
             foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.rootDeepKnot, kit.rootBark, kit.water, kit.waterSheen, kit.deadRoot, kit.crackSeam, kit.band, kit.dormant, kit.dormantVein, kit.awake, kit.plugWood }) m.SetFloat("_CorruptImmune", 1);
             kit.altar.SetColor("_Emission", Hex("f5b45c") * 0.8f);
+            kit.moon.SetColor("_Emission", Hex("9fb4e8") * 0.9f); kit.moon.SetFloat("_NoOutline", 1f); kit.moon.SetFloat("_CorruptImmune", 1f);
             kit.save.SetColor("_Emission", Hex("22a6a6") * 0.5f);
             foreach (var m in new[] { kit.crust, kit.deep, kit.thorn, kit.altar, kit.save }) m.SetFloat("_CorruptImmune", 1);
             kit.grass = new Material(grassShader);
@@ -509,6 +543,19 @@ namespace Nucleo.World
                 biomes[id] = b;
             }
             kit.biome = b.def; kit.mats = b.mats;
+            // Rock, grass, key light and sky of the biome; a biome that does not set them gets the cave's.
+            var bd = b.def;
+            Ramp(kit.rock, bd.rock, CaveRock, bd.rockMoss >= 0f ? bd.rockMoss : 0.32f);
+            Ramp(kit.rockFront, bd.rockFront.Length >= 4 ? bd.rockFront : bd.rock, CaveRock, bd.rockMoss >= 0f ? bd.rockMoss : 0.45f);
+            Ramp(kit.rockBack, bd.rockBack, CaveBack, bd.rockMoss >= 0f ? Mathf.Min(0.05f, bd.rockMoss) : 0.05f);
+            Ramp(kit.sky, bd.sky, bd.rockBack.Length >= 4 ? bd.rockBack : CaveBack, 0f);
+            var gc = bd.grass.Length >= 5 ? bd.grass : CaveGrass;
+            kit.grass.SetColor("_ColDeep", Hex(gc[0])); kit.grass.SetColor("_ColDark", Hex(gc[1]));
+            kit.grass.SetColor("_ColMid", Hex(gc[2])); kit.grass.SetColor("_ColLight", Hex(gc[3])); kit.grass.SetColor("_ColTip", Hex(gc[4]));
+            if (sun != null) { sun.color = Hex(bd.sun); sun.intensity = bd.sunIntensity; }
+            var mc = bd.moss.Length >= 3 ? bd.moss : CaveMoss;
+            foreach (var m in new List<Material>(b.mats.Values) { kit.rock, kit.rockFront, kit.rockBack })
+            { m.SetColor("_MossShadow", Hex(mc[0])); m.SetColor("_MossMid", Hex(mc[1])); m.SetColor("_MossLight", Hex(mc[2])); }
             Shader.SetGlobalVector("_NucleoFogColor", Hex(b.def.fog).linear);
             // behind the play plane (from the start of the haze) every pixel takes the biome's band family
             Nucleo.Rendering.NucleoPalette.PushBackPalette(b.def.backPalette, PlaneDistance + BackPaletteFrom);
@@ -518,6 +565,18 @@ namespace Nucleo.World
             kit.waterfall.SetColor("_Color", Hex(b.def.water).linear);
         }
 
+        static readonly string[] CaveRock = { "0b1a12", "1b2a24", "2f4438", "4f6b52" }, CaveBack = { "0a1f22", "0f2b2e", "17434a", "1f5f63" },
+            CaveGrass = { "1b2a24", "1d4a2c", "2b6b35", "3e8c3a", "5ea83f" }, CaveMoss = { "1d4a2c", "2b6b35", "3e8c3a" };
+
+        // Recolours a toon material in place from a biome ramp (or the fallback when the biome sets none).
+        static void Ramp(Material m, string[] ramp, string[] fallback, float moss)
+        {
+            if (m == null) return;
+            var c = ramp != null && ramp.Length >= 4 ? ramp : fallback;
+            m.SetColor("_ColShadow", Hex(c[0])); m.SetColor("_ColMid", Hex(c[1])); m.SetColor("_ColLight", Hex(c[2])); m.SetColor("_ColHigh", Hex(c[3]));
+            m.SetFloat("_MossAmount", moss);
+        }
+
         // ------------------------------------------------------------------ rooms
         /// <summary>Loads a room; arrive through <paramref name="door"/>, or stand at <paramref name="feet"/> (room space).</summary>
         // Music and ambience for a room: the zone theme, the boss theme while a boss lives, water where there is water.
@@ -525,18 +584,21 @@ namespace Nucleo.World
         {
             var a = Nucleo.Audio.NucleoAudio.Current;
             if (a == null) return;
-            a.SetAmbience("cave_drone", 0.8f, 2f);
+            var bio = kit.biome;
+            bool village = bio != null && !string.IsNullOrEmpty(bio.ambience);
+            a.SetAmbience(village ? bio.ambience : "cave_drone", village ? 0.5f : 0.8f, 2f);
             bool water = System.Array.Exists(def.grid, r => r.IndexOf('w') >= 0);
             bool corrupt = System.Array.Exists(def.grid, r => r.IndexOfAny(new[] { 'c', 'D', 'N', 'n' }) >= 0);
             if (water) a.SetAmbience2("water_flow", 0.7f, 1.5f);
             else if (corrupt) a.SetAmbience2("corruption_hum", 0.35f, 1.5f);
             else a.SetAmbience2(null, 0f, 1.5f);
-            if (!(def.boss && !state.Flag(def.id + ":boss"))) a.SetMusic("theme_grieta", 2.5f);
+            if (!(def.boss && !state.Flag(def.id + ":boss"))) a.SetMusic(bio != null && !string.IsNullOrEmpty(bio.music) ? bio.music : "theme_grieta", 2.5f);
         }
 
         void LoadRoom(string id, string door, Vector2? feet)
         {
             var def = FindRoom(id) ?? zone.rooms[0];
+            enteredBy = door;
             // Off at once (Destroy waits for the end of the frame): the old room's colliders must not catch anything of the new one.
             if (room != null) { room.gameObject.SetActive(false); Destroy(room.gameObject); }
             bossGates.Clear();
@@ -633,6 +695,10 @@ namespace Nucleo.World
                     guardian = golem;
                 }
             }
+            // The prologue's scripted scenes (the cell, the streets, the edge of the crack).
+            sceneLock = false;
+            if (!string.IsNullOrEmpty(def.scene)) room.gameObject.AddComponent<PrologueScene>().Init(this, room, def.scene, prologue);
+            else giant.InputLocked = talking != null;
             camPos = CameraTarget(); camVel = Vector3.zero;
             rig.Position = camPos;
             Save();
@@ -828,13 +894,24 @@ namespace Nucleo.World
             var i = giant.LastInput;
             var kb = Keyboard.current;
             bool enter = kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame);
-            if (talkInputBlock > 0f || !(i.interactPressed || i.jumpPressed || i.punchPressed || enter)) return;
+            // unattended runs: a scripted line stays 1.2 s once typed, then the next one comes
+            bool auto = false;
+            if (Unattended && string.IsNullOrEmpty(talking.id)) { if (!typing) talkAutoT += Time.deltaTime; auto = talkAutoT > 1.2f; }
+            if (talkInputBlock > 0f || !(i.interactPressed || i.jumpPressed || i.punchPressed || enter || auto)) return;
+            talkAutoT = 0f;
             talkInputBlock = 0.25f;
             if (typing) { talkChars = line.Length; return; } // first press completes the line
             talkLine++; talkChars = 0f;
             if (talkLine < talking.lines.Length) { SpeakLine(); return; }
-            var said = talking; talking = null; giant.InputLocked = false;
+            var said = talking; talking = null; giant.InputLocked = sceneLock;
             Debug.Log($"[Zone] talk end t={Time.time - t0:F2}");
+            if (string.IsNullOrEmpty(said.id))
+            {
+                // a scripted line of the prologue: nothing to record, the scene goes on
+                interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
+                var done = talkDone; talkDone = null; done?.Invoke();
+                return;
+            }
             // The press that closed the last line is spent here; a short cooldown keeps it from reopening the talk.
             interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
             if (DialogueDef.Said(said, state))
@@ -1071,7 +1148,7 @@ namespace Nucleo.World
         /// Marks something the giant can interact with: a small crystal over it and, at the bottom centre, "Pulsa E para
         /// <paramref name="verb"/>" (the pad button when the pad was used last). Call every frame while it applies.
         /// </summary>
-        public void Prompt(Vector3 world, string verb) { promptAt = world; promptT = 0.15f; promptVerb = verb; }
+        public void Prompt(Vector3 world, string verb) { promptAt = world; promptT = 0.15f; promptVerb = verb; promptKey = null; }
 
         /// <summary>Sends a purification wave through the room's corruption from <paramref name="point"/> (a healed root,
         /// a broken node), reaching <paramref name="radius"/> metres.</summary>
@@ -1084,8 +1161,87 @@ namespace Nucleo.World
         /// <summary>A small confirmation in the bottom-left corner ("Guardado") that fades after a moment.</summary>
         public void Toast(string text) { toast = text; toastT = ToastSeconds; }
 
+        // ------------------------------------------------------------------ prologue hooks (Prologue.cs)
+        /// <summary>The giant (the prologue's scenes chain it, lock it, read where it is).</summary>
+        public GiantController Giant => giant;
+        /// <summary>True while the game is paused or a screen is over it.</summary>
+        public bool Busy => paused || showMap || vetaScreen.Open || abilityPanel.Open || title.Open;
+        /// <summary>The room being played.</summary>
+        public RoomView Room => room;
+        /// <summary>The saved progress.</summary>
+        public GameState State => state;
+        /// <summary>True for unattended runs (pilots, captures): scripted lines advance by themselves.</summary>
+        public static bool Unattended => Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour");
+        // A scene holding the giant (chained in the cell, a cut): kept across the pause.
+        bool sceneLock;
+        /// <summary>Locks or frees the giant for a scripted moment.</summary>
+        public void SceneLock(bool on) { sceneLock = on; giant.InputLocked = on || talking != null; }
+        /// <summary>A toon material from four palette colours (shadow, mid, light, high).</summary>
+        public Material MakeToon(string shadow, string mid, string light, string high, float moss = 0f) => Toon(shadow, mid, light, high, moss);
+
+        Action talkDone; float talkAutoT;
+        /// <summary>The friend says <paramref name="lines"/> (his voice, the dialogue box); <paramref name="done"/> runs
+        /// after the last one. Not recorded as a dialogue entry.</summary>
+        public bool ScriptedTalk(string[] lines, Action done)
+        {
+            if (lines == null || lines.Length == 0) { done?.Invoke(); return true; }
+            if (talking != null) return false;
+            talking = new DialogueEntry { id = "", lines = lines }; talkLine = 0; talkInputBlock = 0.35f; talkChars = 0f; talkAutoT = 0f;
+            talkDone = done;
+            SpeakLine();
+            giant.InputLocked = true;
+            Debug.Log($"[Zone] scripted talk t={Time.time - t0:F2} lines={lines.Length}");
+            return true;
+        }
+
+        /// <summary>A prompt for a key other than interact ("Pulsa Espacio para saltar").</summary>
+        public void PromptKey(Vector3 world, string key, string verb) { Prompt(world, verb); promptKey = key; }
+        string promptKey;
+
+        bool caught;
+        /// <summary>A guard saw the giant: a beat in the light, the line, a fade, and the room again from where he came in
+        /// (no damage; design/concepto.md, prologue: sigilo sencillo).</summary>
+        public void CatchPlayer(string line)
+        {
+            if (caught) return;
+            caught = true;
+            StartCoroutine(Caught(line));
+        }
+
+        IEnumerator Caught(string line)
+        {
+            Debug.Log($"[Zone] caught room={room.Def.id} x={giant.transform.position.x:F1} t={Time.time - t0:F2}");
+            giant.InputLocked = true; giant.Motor.Velocity = Vector2.zero;
+            if (!string.IsNullOrEmpty(line)) Say(line, prologue.caughtHoldSeconds + prologue.caughtFadeSeconds * 2f);
+            Shake(0.06f);
+            for (float t = 0; t < prologue.caughtHoldSeconds; t += Time.deltaTime) yield return null;
+            for (float t = 0; t < prologue.caughtFadeSeconds; t += Time.deltaTime) { fade = t / prologue.caughtFadeSeconds; yield return null; }
+            fade = 1f;
+            LoadRoom(room.Def.id, enteredBy, null);
+            route?.Restart(); // the prologue pilot plays the room again from its first step
+            for (float t = 0; t < prologue.caughtFadeSeconds; t += Time.deltaTime) { fade = 1f - t / prologue.caughtFadeSeconds; yield return null; }
+            fade = 0f;
+            giant.InputLocked = sceneLock || talking != null;
+            caught = false;
+        }
+
+        /// <summary>Fades to black, runs <paramref name="mid"/> (the friend sets up his camp), fades back.</summary>
+        public void FadeSwap(Action mid, float seconds = 0.5f) => StartCoroutine(FadeSwapRoutine(mid, seconds));
+        IEnumerator FadeSwapRoutine(Action mid, float seconds)
+        {
+            for (float t = 0; t < seconds; t += Time.deltaTime) { fade = t / seconds; yield return null; }
+            fade = 1f; mid?.Invoke();
+            for (float t = 0; t < 0.15f; t += Time.deltaTime) yield return null;
+            for (float t = 0; t < seconds; t += Time.deltaTime) { fade = 1f - t / seconds; yield return null; }
+            fade = 0f;
+        }
+
         /// <summary>The name of the interact button for prompts: E, or Y when the last input came from a gamepad.</summary>
         public static string InteractKey => DeviceGiantInput.UsingGamepad ? "Y" : "E";
+        /// <summary>The move keys for prompts: A D, or the stick on a gamepad.</summary>
+        public static string MoveKey => DeviceGiantInput.UsingGamepad ? "el stick" : "A D";
+        /// <summary>The jump key for prompts: Espacio, or A on a gamepad.</summary>
+        public static string JumpKey => DeviceGiantInput.UsingGamepad ? "A" : "Espacio";
 
         /// <summary>Camera shake.</summary>
         public void Shake(float amount) { shake = Mathf.Max(shake, amount); shakeT = 0f; }
@@ -1127,7 +1283,7 @@ namespace Nucleo.World
                 mapScreen.Page = 1 - mapScreen.Page;
             // After the pause the golem is locked only if something that locks it is still open (Esc used to close the
             // vetas screen AND open the pause in the same frame; the pause then restored a stale lock: stuck golem).
-            if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || talking != null || abilityPanel.Open || title.Open); pauseUnlockFrame = -1; }
+            if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock || caught); pauseUnlockFrame = -1; }
             bool escUsedByScreen = vetaScreen.Open && !paused; // Esc closes the vetas screen; it does not also open the pause
             if (!escUsedByScreen && ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame))) SetPaused(!paused);
             else if (paused) PauseChoose(pauseMenu.HandleInput());
@@ -1204,7 +1360,7 @@ namespace Nucleo.World
             fade = 0f;
         }
 
-        /// <summary>True while the title is shown (the friend stays by his fire).</summary>
+        /// <summary>True while the title is shown (the friend stays by his fire; the prologue scenes wait).</summary>
         public bool TitleOpen => title.Open;
 
         // The set behind the title (TitleScreen.SetRoom): the friend's camp on the lip of La Grieta at blue hour, the
@@ -1357,7 +1513,7 @@ namespace Nucleo.World
             if (messageT > 0f && !string.IsNullOrEmpty(message)) DrawMessage(W, H);
             promptT -= Time.deltaTime;
             bool free = talking == null && !vetaScreen.Open && !showMap && !paused && !abilityPanel.Open && InteractReady;
-            if (promptT > 0f && free && !giant.Resting)
+            if (promptT > 0f && free && (!giant.Resting || promptKey != null))
             {
                 // A small amber crystal over the thing (follows the pixel camera), bobbing a pixel.
                 Vector2 sp = WorldToScreen(promptAt) / PixelUi.Scale;
@@ -1392,7 +1548,7 @@ namespace Nucleo.World
         // "Pulsa E para hablar": a small stone plaque at the bottom centre, the button in amber.
         void DrawPrompt(float W, float H, string verb)
         {
-            string head = "Pulsa", key = InteractKey, tail = "para " + verb;
+            string head = "Pulsa", key = promptKey ?? InteractKey, tail = "para " + verb;
             int sp = PixelUi.Measure("a a") - PixelUi.Measure("aa"); // the width of a space in the bitmap font
             int wHead = PixelUi.Measure(head) + sp, wKey = PixelUi.Measure(key) + sp, wTail = PixelUi.Measure(tail);
             float bw = wHead + wKey + wTail + 20, bh = 17;
@@ -1558,7 +1714,7 @@ namespace Nucleo.World
         // The watchdog fails the run (log "RECORRIDO FALLO: <motivo>", then quit) when the giant does not move for
         // RouteStillSeconds, stays in one room longer than RouteRoomSeconds, dies, or runs out of steps outside the goal.
         RoutePilot route;
-        const string RouteGoal = "B1";
+        string routeGoal = "B1", routeLabel = "RECORRIDO";
         const float RouteStillSeconds = 20f, RouteRoomSeconds = 150f, RouteDoneSeconds = 8f;
         string routeRoom; float routeRoomT, routeStillT, routeDoneT = -1f; Vector3 routeAnchor; bool routeOver;
 
@@ -1608,6 +1764,66 @@ namespace Nucleo.World
             };
         }
 
+        // -nucleoPilot prologo: P1 -> P2 -> P3 -> G1 (tools/qa/recorrido.sh --prologo). The stealth beats of P2 wait for
+        // the guards (GuardsSafe / GuardPassed), hide behind the carts and push them along behind a guard (Trail).
+        static Dictionary<string, List<PilotGiantInput.Step>> PrologueSegments()
+        {
+            PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
+            var W = PilotGiantInput.Kind.Wait; var Wk = PilotGiantInput.Kind.WalkTo; var J = PilotGiantInput.Kind.JumpAt;
+            var X = PilotGiantInput.Kind.ExitRight; var E = PilotGiantInput.Kind.Talk; var Go = PilotGiantInput.Kind.GoTo;
+            var Safe = PilotGiantInput.Kind.WaitSafe; var Passed = PilotGiantInput.Kind.WaitPassed; var Tr = PilotGiantInput.Kind.Trail;
+            return new()
+            {
+                // P1: the scene holds him (scene lock, chained) until the friend frees him; then up the dais and out.
+                ["P1"] = new() { S(W, 0.5f), S(Wk, 17f), S(J, 19.4f), S(X) },
+                // P2 beat 1: behind the first cart until the guard turns away; grab it and push it behind him to his far end.
+                ["P2"] = new() { S(Go, 12f), S(Safe, 40f), S(E, 0.15f), S(Tr, 28.7f), S(Passed, 40f),
+                    // beat 2: wait under the raised street's step until its guard walks away, up, to the cart, the same again
+                    S(Safe, 40f), S(J, 30.2f), S(Tr, 41.6f), S(Go, 41.6f), S(E, 0.15f), S(Tr, 50.6f), S(Passed, 40f),
+                    // beat 3: down to the last cart, hide until the sentry on the arch looks the other way, under the arch
+                    S(Safe, 40f), S(Wk, 57.8f), S(Safe, 40f), S(X) },
+                // P3: walk with him to the edge, the farewell, then into the crack (down to G1).
+                ["P3"] = new() { S(Wk, 19f), S(W, 3f), S(Wk, 29f), S(W, 4f) },
+            };
+        }
+
+        IEnumerable<GuardEntity> RoomGuards()
+        {
+            if (room == null) yield break;
+            foreach (var e in room.Entities) if (e is GuardEntity g) yield return g;
+        }
+
+        Vector3 GiantLocal => room != null ? room.transform.InverseTransformPoint(giant.transform.position) : giant.transform.position;
+
+        // the guard on the giant's level nearest ahead of him (Trail follows him); +inf when none
+        float GuardAheadX()
+        {
+            var gp = GiantLocal; float best = float.PositiveInfinity;
+            foreach (var g in RoomGuards()) if (Mathf.Abs(g.FloorY - gp.y) < 1.5f && g.X > gp.x - 0.5f && g.X < best) best = g.X;
+            return room != null && !float.IsInfinity(best) ? room.transform.TransformPoint(new Vector3(best, 0f, 0f)).x : best;
+        }
+
+        // no guard within 25 m faces the giant (one walking away leaves time to cross his stretch behind him)
+        bool GuardsSafe()
+        {
+            var gp = GiantLocal;
+            foreach (var g in RoomGuards())
+            {
+                float dx = gp.x - g.X;
+                if (Mathf.Abs(dx) < 25f && Mathf.Sign(dx) == Mathf.Sign(g.Facing)) return false;
+            }
+            return true;
+        }
+
+        // the nearest guard on his level has walked past him to the left and faces away
+        bool GuardPassed()
+        {
+            var gp = GiantLocal; GuardEntity near = null;
+            foreach (var g in RoomGuards())
+                if (Mathf.Abs(g.FloorY - gp.y) < 1.5f && (near == null || Mathf.Abs(g.X - gp.x) < Mathf.Abs(near.X - gp.x))) near = g;
+            return near == null || (near.X < gp.x - 2.5f && near.Facing < 0f);
+        }
+
         // The route pilot fights the small enemies it meets: an enemy within a punch of the body (either side, about the
         // body's height) makes it stop, face it and punch (RoutePilot.Threat). Never while charging, slamming or climbing.
         int RouteThreat()
@@ -1631,7 +1847,7 @@ namespace Nucleo.World
         {
             if (routeOver) return;
             routeOver = true;
-            Debug.Log($"RECORRIDO FALLO: {why} (t={Time.time - t0:F1} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} paso={route.Current})");
+            Debug.Log($"{routeLabel} FALLO: {why} (t={Time.time - t0:F1} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} paso={route.Current})");
             Application.Quit(1);
         }
 
@@ -1644,13 +1860,14 @@ namespace Nucleo.World
             {
                 Debug.Log($"[Recorrido] sala {id} t={now - t0:F2}");
                 routeRoom = id; routeRoomT = now; routeStillT = now; routeAnchor = giant.transform.position; routeDoneT = -1f;
-                if (id == RouteGoal) { routeOver = true; Debug.Log($"RECORRIDO OK: llegada a {id} t={now - t0:F1}"); StartCoroutine(QuitSoon(2f)); }
+                if (id == routeGoal) { routeOver = true; Debug.Log($"{routeLabel} OK: llegada a {id} t={now - t0:F1}"); StartCoroutine(QuitSoon(2f)); }
                 return;
             }
             if ((giant.transform.position - routeAnchor).sqrMagnitude > 1f) { routeAnchor = giant.transform.position; routeStillT = now; }
             if (talking != null || vetaScreen.Open) routeStillT = now; // reading is progress
             if (now - routeStillT > RouteStillSeconds) RouteFail($"atascado en {id}: sin moverse {RouteStillSeconds:F0} s");
             else if (now - routeRoomT > RouteRoomSeconds) RouteFail($"atascado en {id}: {RouteRoomSeconds:F0} s en la sala");
+            else if (!route.Done) routeDoneT = -1f;
             else if (route.Done)
             {
                 if (routeDoneT < 0f) routeDoneT = now;

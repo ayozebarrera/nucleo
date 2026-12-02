@@ -13,6 +13,9 @@ namespace Nucleo.Gameplay
         /// <summary>The abilities that count (keys that change how the giant moves or purifies).</summary>
         public static readonly string[] Abilities = { "PURIFICAR", "LIANAS", "LEER", "FUERZA", "SETAS", "CARGA", "LANZAR", "AGUA" };
 
+        /// <summary>The prologue (El Pueblo) is played once on the way in: it does not count towards completion.</summary>
+        public const string PrologueZone = "P";
+
         /// <summary>Core fragments in the whole game.</summary>
         public const int Fragments = 7;
 
@@ -23,7 +26,7 @@ namespace Nucleo.Gameplay
             int have = 0, total = 0;
             foreach (var z in zones)
             {
-                if (z?.rooms == null) continue;
+                if (z?.rooms == null || z.zone == PrologueZone) continue;
                 foreach (var r in z.rooms)
                 {
                     total++; if (s.visited.Contains(r.id)) have++;

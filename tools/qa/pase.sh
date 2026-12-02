@@ -7,6 +7,7 @@
 #      and, without --antes, the same gallery from the developer's main build        -> <out>/antes
 #   5. tools/qa/comparar.sh          before | after contact sheet                    -> <out>/comparacion/index.html
 #   6. tools/qa/recorrido.sh         the main route G1 -> B1, hits per room          -> <out>/recorrido/resumen.txt
+#   7. tools/qa/recorrido.sh --prologo  the prologue P1 -> G1 (stealth), autopilot     -> <out>/prologo/resumen.txt
 # Every step runs even if an earlier one fails (except the gallery/route when there is no player); the summary at the
 # end lists each step OK/FALLO with its time and the exit code is 1 if any failed. Look at the comparison yourself:
 # the scripts never judge images.
@@ -47,6 +48,7 @@ if [[ -d "$APP" ]]; then
   fi
   [[ -n "$ANTES" ]] && step "comparar" "$ROOT/tools/qa/comparar.sh" "$ANTES" "$OUT/despues" "$OUT/comparacion"
   step "recorrido" "$ROOT/tools/qa/recorrido.sh" --app "$APP" --out "$OUT/recorrido"
+  step "prologo" "$ROOT/tools/qa/recorrido.sh" --prologo --app "$APP" --out "$OUT/prologo"
 else
   SUMMARY+=("FALLO  0s  galeria/recorrido (no hay player en $APP)"); FAILED=1
 fi
@@ -55,6 +57,7 @@ fi
   echo "PASE $(date '+%Y-%m-%d %H:%M') ($(git -C "$ROOT" rev-parse --short HEAD)), $(( $(date +%s) - T0 )) s en total"
   printf '%s\n' "${SUMMARY[@]}"
   [[ -f "$OUT/recorrido/resumen.txt" ]] && { echo; echo "--- recorrido"; cat "$OUT/recorrido/resumen.txt"; }
+  [[ -f "$OUT/prologo/resumen.txt" ]] && { echo; echo "--- prologo"; cat "$OUT/prologo/resumen.txt"; }
   [[ -f "$OUT/comparacion/index.html" ]] && { echo; echo "Mira la comparación: $OUT/comparacion/index.html"; }
 } | tee "$OUT/pase.txt"
 exit $FAILED

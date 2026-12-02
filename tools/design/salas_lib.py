@@ -28,13 +28,18 @@ Added for the Bosque Hundido M3 (design/zonas/bosque-hundido-m3.md, design/mapa/
   t  root plug (solid until its source 'f' is purified; key "TAPON:<room of the source>", see plug_key())
   Forest enemies, placeholders for now (air; the enemy framework places them): q escarabajo acorazado,
   g raíz acechante, j enjambre corrupto. 'o' (polilla) and the rest come from the Grieta enemies.
+Added for the prologue, El Pueblo (tools/design/salas_pueblo.py; all air for the validator, the game gives them life):
+  i  the friend in the prologue: his first 'a' is where he starts, the next ones where he waits (walks ahead)
+  G  a guard (patrols between the nearest 'h' on each side of its row; vision cone)
+  h  a guard's patrol turn point          C  a cart to hide behind (push it with E)
+  R  the bars of the giant's cell (solid until the friend opens them)
 
 The validator moves a 2x3 body cell by cell: walk, fall, jump up to 2 rows (5 from a live mushroom) and up to 5
 cells across, climb vines. It emits observations (what each entrance reaches with the keys held), never verdicts.
 
 The lint (lint(), end of file) lists the level bugs that kept coming back under "PROBLEMAS:" (vines ending in the air,
 floating blockers, forced damage, ledges inside vine shafts; purposeless corruption is printed but never counted).
-Gate: tools/design/check_rooms.sh runs the self-test (test_salas_lib.py) and both zone scripts, and exits 1 on PROBLEMAS.
+Gate: tools/design/check_rooms.sh runs the self-test (test_salas_lib.py) and the zone scripts (grieta, bosque, pueblo), and exits 1 on PROBLEMAS.
 """
 import json
 
@@ -69,15 +74,20 @@ class Room:
             if side == "B": self.g[self.h - 1][i] = digit
         return self
 
-    def save(self, exits, gives=(), light=False, boss=False, mapxy=(0, 0), note="", accept=None, gifts=None, decor=None):
+    def save(self, exits, gives=(), light=False, boss=False, mapxy=(0, 0), note="", accept=None, gifts=None, sky=False, scene="",
+             decor=None):
         """`decor` = [dict(kind=..., x=..., row=...)]: set dressing the game builds at that cell, no gameplay ("mural":
         glyph mural in the back wall; "vista": the view of the forest far below through the room's drop).
         `accept` = {check name: reason}: a lint observation the room keeps on purpose (printed, not counted).
         `gifts` = {(x, row): [keys]}: what the altar 'K' at that cell gives, instead of the room's `gives` (a room with
-        more than one altar, or an altar besides its node)."""
+        more than one altar, or an altar besides its node). `sky`: open to the night sky (no rock above the top row;
+        outdoor rooms of the prologue). `scene`: the scripted scene the game runs in the room (prologue: "celda", "calles",
+        "borde"; see Assets/Nucleo/Data/prologo.json)."""
         room = dict(id=self.rid, name=self.name, grid=["".join(r) for r in self.g],
                     exits=[dict(door=d, to=t.split(".")[0], toDoor=t.split(".")[1]) for d, t in exits.items()],
                     gives=list(gives), light=light, boss=boss, mapX=mapxy[0], mapY=mapxy[1], note=note)
+        if sky or scene:
+            room["sky"], room["scene"] = sky, scene
         if gifts:
             for (x, y) in gifts:
                 assert self.g[y][x] == "K", f"{self.rid}: gift at {x},{y} is not an altar"
@@ -245,7 +255,7 @@ def report(plan, zone_id, zone_name, out_path, extra=()):
         tail = f"  (sin tocar {avoid})" if avoid else ""
         for d, (doors, specials) in sorted(res.items()):
             print(f"  {rid:4s} [{ks:38s}] desde {d}: puertas {doors}  especiales {specials}{tail}")
-    biome = {"G": "grieta", "B": "bosque"}.get(zone_id, zone_id.lower())
+    biome = {"G": "grieta", "B": "bosque", "P": "pueblo"}.get(zone_id, zone_id.lower())
     zone = dict(zone=zone_id, name=zone_name, biome=biome, rooms=list(ROOMS.values()))
     json.dump(zone, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"\nEscrito {out_path}: {len(ROOMS)} salas")
@@ -272,6 +282,7 @@ def report(plan, zone_id, zone_name, out_path, extra=()):
 # "PROBLEMAS:" and exit 1, so tools/design/check_rooms.sh fails; a room keeps one on purpose with save(accept={...}).
 BLOCKERS = "cDFkwM"                 # solid until a power or a punch opens them
 AIRLIKE = set(".PvKSXBAmeob")          # cells the body moves through (doors are digits)
+AIRLIKE |= set("iGhCR")          # the prologue (friend stops, guards, turn points, carts, cell bars)
 INFO_ONLY = {"corrupción-sin-propósito"}   # printed, never counted as a problem
 # Bosque Hundido M3 (kept apart from the lines above so the enemy branch merges cleanly): the dormant root and the root
 # plug are blockers; feeders, plug sources and enemy placeholders are air.

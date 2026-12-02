@@ -38,6 +38,10 @@ namespace Nucleo.Gameplay
         public int mapX, mapY;
         /// <summary>Designer note.</summary>
         public string note;
+        /// <summary>Open to the sky: no rock above the top row (outdoor rooms of the prologue).</summary>
+        public bool sky;
+        /// <summary>Scripted scene run in the room ("" none; the prologue's "celda", "calles", "borde").</summary>
+        public string scene;
         /// <summary>Per-altar gifts (rooms with more than one altar); see <see cref="WorldLocks.GivesAt"/>.</summary>
         public GiftDef[] gifts;
         /// <summary>Set dressing without gameplay (salas_lib.py save(decor=...)): glyph murals, the lookout's view.</summary>

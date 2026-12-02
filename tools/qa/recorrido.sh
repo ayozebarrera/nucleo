@@ -4,15 +4,16 @@
 # rooms in order, seconds per room, hits per room. Exit 0 = "RECORRIDO OK"; exit 1 = "RECORRIDO FALLO: <motivo>"
 # (stuck, dead, no way forward, or the player ended/timed out without a verdict).
 #
-# Usage: tools/qa/recorrido.sh [--app <Nucleo.app>] [--out <dir>] [--timeout <s>]
+# Usage: tools/qa/recorrido.sh [--app <Nucleo.app>] [--out <dir>] [--timeout <s>] [--prologo]
+#   --prologo  the prologue instead: P1 -> P2 (stealth) -> P3 -> G1 with the autopilot "prologo" ("PROLOGO OK")
 #   --app      default Builds/macOS-test/Nucleo.app of this worktree
 #   --out      where player.log and resumen.txt go (default Builds/recorrido)
 #   --timeout  hard limit for the whole run (default 720 s: the friend loop of GD1/GD2 doubles the route)
 # Emits observations only (the verdict is the game's own watchdog line).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APP="$ROOT/Builds/macOS-test/Nucleo.app"; OUT="$ROOT/Builds/recorrido"; LIMIT=720
-while [[ $# -gt 0 ]]; do case "$1" in --app) APP="$2"; shift;; --out) OUT="$2"; shift;; --timeout) LIMIT="$2"; shift;; *) echo "unknown arg $1"; exit 2;; esac; shift; done
+APP="$ROOT/Builds/macOS-test/Nucleo.app"; OUT="$ROOT/Builds/recorrido"; LIMIT=720; ROOM=G1; PILOT=recorrido; LABEL=RECORRIDO
+while [[ $# -gt 0 ]]; do case "$1" in --app) APP="$2"; shift;; --out) OUT="$2"; shift;; --timeout) LIMIT="$2"; shift;; --prologo) ROOM=P1; PILOT=prologo; LABEL=PROLOGO;; *) echo "unknown arg $1"; exit 2;; esac; shift; done
 [[ -d "$APP" ]] || { echo "no player at $APP"; exit 2; }
 APP="$(cd "$APP" && pwd)"; BIN="$APP/Contents/MacOS"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"; LOG="$OUT/player.log"; SUM="$OUT/resumen.txt"
@@ -22,7 +23,7 @@ rm -f "${LOG:?}"
 start=$(date +%s)
 "$(dirname "$0")/identidad-unica.sh" "$APP"
 open -g -j -n "$APP" --args -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -popupwindow \
-  -nucleoMute -nucleoNewGame -nucleoRoom G1 -nucleoPilot recorrido -nucleoInvulnerable -logFile "$LOG"
+  -nucleoMute -nucleoNewGame -nucleoRoom "$ROOM" -nucleoPilot "$PILOT" -nucleoInvulnerable -logFile "$LOG"
 for _ in $(seq 1 40); do pgrep -qf "$BIN" && break; sleep 0.25; done
 while pgrep -qf "$BIN"; do
   (( $(date +%s) - start > LIMIT )) && { echo "timeout ${LIMIT}s: killing the player"; pkill -f "$BIN" || true; sleep 1; break; }
@@ -30,9 +31,9 @@ while pgrep -qf "$BIN"; do
 done
 wall=$(( $(date +%s) - start ))
 
-python3 - "$LOG" "$SUM" "$wall" <<'PY'
+python3 - "$LOG" "$SUM" "$wall" "$LABEL" <<'PY'
 import re, sys
-log, summ, wall = sys.argv[1], sys.argv[2], sys.argv[3]
+log, summ, wall, label = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 try:
     lines = open(log, errors="replace").read().splitlines()
 except FileNotFoundError:
@@ -47,11 +48,11 @@ for l in lines:
     if m: hits.setdefault(m.group(1), []).append(f"x={m.group(3)} y={m.group(4)} (golpe desde x={m.group(2)})")
     m = re.search(r"\[Zone\] t=([\d.\-]+) ", l)
     if m: end_t = float(m.group(1))
-    if l.startswith("RECORRIDO OK") or l.startswith("RECORRIDO FALLO"): verdict = l.strip()
-    m = re.search(r"RECORRIDO \S+: .*t=([\d.]+)", l)
+    if l.startswith(label + " OK") or l.startswith(label + " FALLO"): verdict = l.strip()
+    m = re.search(label + r" \S+: .*t=([\d.]+)", l)
     if m and verdict == l.strip(): end_t = float(m.group(1))
 if verdict is None:
-    verdict = "RECORRIDO FALLO: el juego terminó sin veredicto (timeout o cierre)" + (f"; última sala {rooms[-1][0]}" if rooms else "; ni siquiera entró en una sala")
+    verdict = label + " FALLO: el juego terminó sin veredicto (timeout o cierre)" + (f"; última sala {rooms[-1][0]}" if rooms else "; ni siquiera entró en una sala")
 out = [verdict, f"Tiempo real: {wall} s", "", "Sala   entra(s)  dura(s)  golpes"]
 for i, (r, t) in enumerate(rooms):
     nxt = rooms[i + 1][1] if i + 1 < len(rooms) else (end_t if end_t is not None else t)
@@ -64,5 +65,5 @@ for r, v in hits.items():
     out += [f"    - {h}" for h in v]
 open(summ, "w").write("\n".join(out) + "\n")
 print("\n".join(out))
-sys.exit(0 if verdict.startswith("RECORRIDO OK") else 1)
+sys.exit(0 if verdict.startswith(label + " OK") else 1)
 PY

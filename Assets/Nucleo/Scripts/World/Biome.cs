@@ -45,6 +45,14 @@ namespace Nucleo.World
         public float minH = 1f, maxH = 2f;
         /// <summary>Why it is the way it is (designer note).</summary>
         public string note = "";
+        /// <summary>Random turn of each model (degrees either way); -1 = the legacy spread (any angle). Buildings use a
+        /// few degrees so their fronts face the camera.</summary>
+        public float yawJitter = -1f;
+        /// <summary>Only in rooms open to the sky (RoomDef.sky): the village's houses and street clutter are not dressed
+        /// inside the laboratory cell.</summary>
+        public bool skyOnly;
+        /// <summary>Never stretched to fill a tall room (trees may grow a tall trunk; houses keep their proportions).</summary>
+        public bool keepHeight;
     }
 
     /// <summary>A biome file (Assets/Nucleo/Data/Biomes/*.json): atmosphere, materials and every slot of the contract.</summary>
@@ -60,6 +68,23 @@ namespace Nucleo.World
         public string[] backPalette = Array.Empty<string>();
         /// <summary>Opening glow strength.</summary>
         public float openingIntensity = 0.32f;
+        /// <summary>Optional 4-band ramps (shadow, mid, light, high) of the room rock, its front faces and the far wall;
+        /// empty keeps the cave's (La Grieta). <c>rockMoss</c> &lt; 0 keeps the default moss.</summary>
+        public string[] rock = Array.Empty<string>(), rockFront = Array.Empty<string>(), rockBack = Array.Empty<string>();
+        /// <summary>Moss colours (shadow, mid, light) on the top faces of every material of the biome; empty = cave green.</summary>
+        public string[] moss = Array.Empty<string>();
+        /// <summary>Moss on the rock (-1 = default).</summary>
+        public float rockMoss = -1f;
+        /// <summary>Optional grass colours (deep, dark, mid, light, tip); empty keeps the cave's.</summary>
+        public string[] grass = Array.Empty<string>();
+        /// <summary>Grass amount (1 = the cave's carpet; 0.2 = tufts between cobbles).</summary>
+        public float grassDensity = 1f;
+        /// <summary>Key light (sun or moon) colour and strength.</summary>
+        public string sun = "fff1d6"; public float sunIntensity = 1.2f;
+        /// <summary>Night sky ramp for rooms open to the sky (RoomDef.sky), and how many stars.</summary>
+        public string[] sky = Array.Empty<string>(); public int stars;
+        /// <summary>Music and ambience clip names ("" = the cave's).</summary>
+        public string music = "", ambience = "";
         /// <summary>A world state (a key) that lights every room of the biome, as if it had the light flag: shafts and
         /// spores (the forest's CORAZON, design/zonas/bosque-hundido-m3.md). Empty = none.</summary>
         public string litByKey = "";

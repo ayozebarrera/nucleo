@@ -1,0 +1,49 @@
+PASE 2026-12-02 17:26 (00adb49), 404 s en total
+OK     22s  lint de salas
+OK     9s  tests EditMode
+OK     14s  build de prueba
+OK     97s  galeria despues
+FALLO  93s  galeria antes (código 1)
+OK     2s  comparar
+OK     92s  recorrido
+OK     75s  prologo
+
+--- recorrido
+RECORRIDO OK: llegada a B1 t=134.5
+Tiempo real: 92 s
+
+Sala   entra(s)  dura(s)  golpes
+G1          0.0     11.4  0
+G2         11.4      7.0  0
+G3         18.4      8.6  0
+G4         27.0     10.8  0
+G6         37.8     10.0  0
+G7         47.8      6.9  0
+G11        54.7     52.7  6
+G7        107.4      7.8  0
+G11       115.2     16.2  0
+G12       131.4      3.1  0
+B1        134.5      1.7  0
+
+Golpes recibidos en total: 6
+  G11: 6
+    - x=39.1 y=3.0 (golpe desde x=41.3)
+    - x=35.5 y=3.0 (golpe desde x=36.5)
+    - x=39.6 y=3.0 (golpe desde x=41.7)
+    - x=35.1 y=3.0 (golpe desde x=34.7)
+    - x=35.8 y=3.0 (golpe desde x=36.7)
+    - x=37.4 y=3.0 (golpe desde x=37.5)
+
+--- prologo
+PROLOGO OK: llegada a G1 t=113.7
+Tiempo real: 75 s
+
+Sala   entra(s)  dura(s)  golpes
+P1          0.0     29.1  0
+P2         29.1     66.5  0
+P3         95.6     18.2  0
+G1        113.7      1.8  0
+
+Golpes recibidos en total: 0
+
+Mira la comparación: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/prologo-pueblo/Builds/pase-prologo3/comparacion/index.html
