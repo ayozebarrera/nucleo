@@ -30,8 +30,8 @@ namespace Nucleo.VisualTest
         public Vector4 Wind = new(0.9f, 2.2f, 0.35f, 0.6f);
 
         readonly List<(Transform t, Vector3 scale)> crystals = new();
-        Vector3 strike;
-        float strikeTime = -1f;
+        readonly List<(Vector3 point, float time, float maxRadius)> strikes = new();
+        readonly Vector4[] strikeData = new Vector4[8];
 
         /// <summary>Current wave radius (0 before the strike).</summary>
         public float WaveRadius { get; private set; }
@@ -39,30 +39,58 @@ namespace Nucleo.VisualTest
         /// <summary>Registers a crystal that dissolves when the wave passes.</summary>
         public void AddCrystal(Transform t) => crystals.Add((t, t.localScale));
 
-        /// <summary>Starts the purification wave from <paramref name="point"/> at timeline time <paramref name="time"/>.</summary>
-        public void Strike(Vector3 point, float time) { strike = point; strikeTime = time; }
+        /// <summary>Starts a purification wave from <paramref name="point"/> at timeline time <paramref name="time"/>;
+        /// it eases out towards <paramref name="maxRadius"/> (default <see cref="WaveMaxRadius"/>). Waves add up (max 8).</summary>
+        public void Strike(Vector3 point, float time, float maxRadius = -1f)
+        {
+            if (strikes.Count == strikeData.Length) strikes.RemoveAt(0);
+            strikes.Add((point, time, maxRadius > 0f ? maxRadius : WaveMaxRadius));
+        }
 
         /// <summary>Back to fully corrupted.</summary>
-        public void ResetField() { strikeTime = -1f; WaveRadius = 0f; Apply(0f); }
+        public void ResetField() { strikes.Clear(); WaveRadius = 0f; Apply(0f); }
+
+        /// <summary>True when <paramref name="p"/> lies inside any wave's final radius (what a blocker checks).</summary>
+        public bool WillBePurified(Vector3 p, out float delay)
+        {
+            delay = 0f;
+            foreach (var (point, time, maxR) in strikes)
+            {
+                float d = Vector3.Distance(p, point);
+                if (d < maxR * 0.97f) { delay = -WaveTau * Mathf.Log(1f - d / maxR); return true; }
+            }
+            return false;
+        }
 
         /// <summary>Updates globals and crystals for timeline time <paramref name="time"/>.</summary>
         public void Apply(float time)
         {
-            bool active = strikeTime >= 0f && time >= strikeTime;
-            WaveRadius = active ? WaveMaxRadius * (1f - Mathf.Exp(-(time - strikeTime) / WaveTau)) : 0f;
+            int n = 0; float latestStart = -1f; Vector3 latest = default; float latestR = 0f;
+            foreach (var (point, t0, maxR) in strikes)
+            {
+                if (time < t0) continue;
+                float r = maxR * (1f - Mathf.Exp(-(time - t0) / WaveTau));
+                strikeData[n++] = new Vector4(point.x, point.y, point.z, r);
+                if (t0 >= latestStart) { latestStart = t0; latest = point; latestR = r; }
+            }
+            bool active = n > 0;
+            WaveRadius = latestR;
             Shader.SetGlobalVector("_NucleoCorruptCenter", new Vector4(Center.x, Center.y, Center.z, Radius));
             Shader.SetGlobalVector("_NucleoCorruptShape", new Vector4(AxisScale.x, AxisScale.y, AxisScale.z, EdgeSoftness));
-            Shader.SetGlobalVector("_NucleoPurify", new Vector4(strike.x, strike.y, strike.z, WaveRadius));
-            float rim = active ? RimStrength * Mathf.Clamp01(1.2f - (time - strikeTime) / 6f) : 0f;
+            Shader.SetGlobalVector("_NucleoPurify", new Vector4(latest.x, latest.y, latest.z, latestR));
+            Shader.SetGlobalVectorArray("_NucleoPurifyAll", strikeData);
+            Shader.SetGlobalFloat("_NucleoPurifyCount", n);
+            float rim = active ? RimStrength * Mathf.Clamp01(1.2f - (time - latestStart) / 6f) : 0f;
             Shader.SetGlobalVector("_NucleoPurifyParams", new Vector4(RimWidth, rim, active ? 1 : 0, 0));
             Shader.SetGlobalVector("_NucleoWind", Wind);
 
             foreach (var (t, scale) in crystals)
             {
                 if (t == null) continue;
-                float d = Vector3.Distance(t.position, strike);
-                // Shrinks over ~1 m of wave travel after the front passes the crystal's base.
-                float k = active ? Mathf.Clamp01((WaveRadius - d) / 1.2f) : 0f;
+                // Shrinks over ~1 m of wave travel after any front passes the crystal's base.
+                float k = 0f;
+                for (int i = 0; i < n; i++)
+                    k = Mathf.Max(k, Mathf.Clamp01((strikeData[i].w - Vector3.Distance(t.position, strikeData[i])) / 1.2f));
                 t.localScale = scale * (1f - k * k);
                 t.gameObject.SetActive(k < 0.999f);
             }

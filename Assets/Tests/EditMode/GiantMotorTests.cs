@@ -1,0 +1,171 @@
+using Nucleo.Gameplay;
+using NUnit.Framework;
+
+namespace Nucleo.Tests
+{
+    /// <summary>Logic tests for <see cref="GiantMotor"/> (design/prototipos/movimiento.md, acceptance criterion 1).</summary>
+    public sealed class GiantMotorTests
+    {
+        const float Dt = 1f / 120f;
+
+        static GiantMotorConfig Config() => new GiantMotorConfig(); // the documented initial values
+
+        static GiantInput Move(float x) => new GiantInput { move = x };
+
+        /// <summary>Runs the motor on flat ground at y = 0 (simple integration) and returns the maximum height reached.</summary>
+        static float SimulateJump(GiantMotor m, bool holdJump, float seconds)
+        {
+            float y = 0f, maxY = 0f;
+            bool first = true;
+            for (float t = 0; t < seconds; t += Dt)
+            {
+                bool grounded = y <= 0f;
+                var input = new GiantInput { jumpPressed = first, jumpHeld = holdJump || first };
+                first = false;
+                m.Step(input, grounded, Dt);
+                y = System.Math.Max(0f, y + m.Velocity.y * Dt);
+                if (y > maxY) maxY = y;
+            }
+            return maxY;
+        }
+
+        [Test]
+        public void Walk_ReachesMaxSpeed_InAboutMaxSpeedOverAccel()
+        {
+            var c = Config();
+            var m = new GiantMotor(c);
+            float expected = c.maxSpeed / c.accel, t = 0f;
+            while (m.Velocity.x < c.maxSpeed - 1e-4f && t < 2f) { m.Step(Move(1f), true, Dt); t += Dt; }
+            Assert.That(m.Velocity.x, Is.EqualTo(c.maxSpeed).Within(1e-3f));
+            Assert.That(t, Is.EqualTo(expected).Within(2 * Dt));
+        }
+
+        [Test]
+        public void Walk_ReleasingInput_StopsWithDecel()
+        {
+            var c = Config();
+            var m = new GiantMotor(c);
+            for (int i = 0; i < 120; i++) m.Step(Move(1f), true, Dt);
+            float t = 0f;
+            while (m.Velocity.x > 0f && t < 2f) { m.Step(Move(0f), true, Dt); t += Dt; }
+            Assert.That(t, Is.EqualTo(c.maxSpeed / c.decel).Within(2 * Dt));
+        }
+
+        [Test]
+        public void Walk_TurnsFacing()
+        {
+            var m = new GiantMotor(Config());
+            m.Step(Move(-1f), true, Dt);
+            Assert.That(m.Facing, Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void Jump_FullHold_ReachesConfiguredHeight()
+        {
+            var c = Config();
+            float h = SimulateJump(new GiantMotor(c), true, 1.5f);
+            Assert.That(h, Is.EqualTo(c.jumpHeight).Within(c.jumpHeight * 0.05f));
+        }
+
+        [Test]
+        public void Jump_ReleasedEarly_IsLower()
+        {
+            var c = Config();
+            float full = SimulateJump(new GiantMotor(c), true, 1.5f);
+            float cut = SimulateJump(new GiantMotor(c), false, 1.5f);
+            Assert.That(cut, Is.LessThan(full * 0.6f));
+        }
+
+        [Test]
+        public void Jump_WorksDuringCoyoteTime_NotAfter()
+        {
+            var c = Config();
+            var m = new GiantMotor(c);
+            m.Step(default, true, Dt);                 // standing
+            m.Step(default, false, c.coyoteTime * 0.5f); // just walked off a ledge
+            var ev = m.Step(new GiantInput { jumpPressed = true, jumpHeld = true }, false, Dt);
+            Assert.That(ev.HasFlag(GiantEvents.Jumped), Is.True);
+
+            var late = new GiantMotor(c);
+            late.Step(default, true, Dt);
+            late.Step(default, false, c.coyoteTime + 0.05f);
+            ev = late.Step(new GiantInput { jumpPressed = true, jumpHeld = true }, false, Dt);
+            Assert.That(ev.HasFlag(GiantEvents.Jumped), Is.False);
+        }
+
+        [Test]
+        public void Jump_PressedJustBeforeLanding_IsBuffered()
+        {
+            var c = Config();
+            var m = new GiantMotor(c);
+            m.Step(default, false, Dt);
+            m.Velocity = new UnityEngine.Vector2(0, -5f);
+            m.Step(new GiantInput { jumpPressed = true, jumpHeld = true }, false, c.jumpBuffer * 0.5f);
+            var ev = m.Step(new GiantInput { jumpHeld = true }, true, Dt);
+            Assert.That(ev.HasFlag(GiantEvents.Jumped), Is.True);
+        }
+
+        [Test]
+        public void Landing_Fast_IsHeavyAndLocksControl()
+        {
+            var c = Config();
+            var m = new GiantMotor(c);
+            m.Step(default, false, Dt);
+            m.Velocity = new UnityEngine.Vector2(0, -(c.heavyLandingSpeed + 1f));
+            var ev = m.Step(Move(1f), true, Dt);
+            Assert.That(ev.HasFlag(GiantEvents.HeavyLanded), Is.True);
+            Assert.That(m.Action, Is.EqualTo(GiantAction.HeavyLanding));
+            Assert.That(m.Velocity.x, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void Punch_GoesThroughPhases_AndFiresHitFrameOnce()
+        {
+            var c = Config();
+            var m = new GiantMotor(c);
+            int hits = 0;
+            m.Step(new GiantInput { punchPressed = true }, true, Dt);
+            Assert.That(m.Action, Is.EqualTo(GiantAction.PunchWindup));
+            for (float t = 0; t < c.punchWindup + c.punchActive + c.punchRecover + 0.1f; t += Dt)
+                if (m.Step(default, true, Dt).HasFlag(GiantEvents.PunchHitFrame)) hits++;
+            Assert.That(hits, Is.EqualTo(1));
+            Assert.That(m.Action, Is.EqualTo(GiantAction.Free));
+        }
+
+        [Test]
+        public void Hitstop_FreezesTheMotor()
+        {
+            var c = Config();
+            var m = new GiantMotor(c);
+            m.Velocity = new UnityEngine.Vector2(2f, 0f);
+            m.RegisterHit();
+            m.Step(Move(-1f), true, c.hitstop * 0.5f);
+            Assert.That(m.Velocity.x, Is.EqualTo(2f));
+        }
+
+        [Test]
+        public void Charge_FullHold_ReleasesMaxRadius()
+        {
+            var c = Config();
+            var m = new GiantMotor(c);
+            var held = new GiantInput { chargeHeld = true };
+            for (float t = 0; t < c.chargeTime + 0.2f; t += Dt) m.Step(held, true, Dt);
+            Assert.That(m.Charge, Is.EqualTo(1f));
+            var ev = m.Step(default, true, Dt);
+            Assert.That(ev.HasFlag(GiantEvents.Purify), Is.True);
+            Assert.That(m.PurifyRadius, Is.EqualTo(c.purifyRadiusMax).Within(1e-4f));
+        }
+
+        [Test]
+        public void Charge_Tap_ReleasesSmallRadius_AndBlocksWalking()
+        {
+            var c = Config();
+            var m = new GiantMotor(c);
+            m.Step(new GiantInput { chargeHeld = true, move = 1f }, true, Dt);
+            m.Step(new GiantInput { chargeHeld = true, move = 1f }, true, Dt);
+            Assert.That(m.Velocity.x, Is.EqualTo(0f));
+            m.Step(default, true, Dt);
+            Assert.That(m.PurifyRadius, Is.LessThan(c.purifyRadiusMin + 0.5f));
+        }
+    }
+}

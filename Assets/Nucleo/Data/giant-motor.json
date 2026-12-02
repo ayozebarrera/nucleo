@@ -1,0 +1,23 @@
+{
+  "maxSpeed": 3.4,
+  "accel": 12,
+  "decel": 18,
+  "airControl": 0.65,
+  "jumpHeight": 1.7,
+  "timeToApex": 0.42,
+  "fallGravityMult": 1.7,
+  "maxFallSpeed": 20,
+  "jumpCutMult": 0.45,
+  "coyoteTime": 0.1,
+  "jumpBuffer": 0.12,
+  "heavyLandingSpeed": 12,
+  "heavyLandingLock": 0.16,
+  "punchWindup": 0.12,
+  "punchActive": 0.1,
+  "punchRecover": 0.22,
+  "hitstop": 0.07,
+  "chargeTime": 1.0,
+  "purifyRadiusMin": 2.5,
+  "purifyRadiusMax": 8,
+  "slamRecover": 0.35
+}

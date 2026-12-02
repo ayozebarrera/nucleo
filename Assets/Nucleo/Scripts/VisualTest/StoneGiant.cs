@@ -19,6 +19,10 @@ namespace Nucleo.VisualTest
         static readonly HashSet<string> UpperArm = new() { "part02", "part08", "part15", "part17" };
         static readonly HashSet<string> Forearm = new() { "part01", "part09", "part31", "part10", "part24", "part25", "part26", "part27" };
         static readonly HashSet<string> Body = new() { "part07", "part11", "part28", "part30", "part32", "part33" };
+        // Legs: the near one (camera side, z < 0 after import) and the far one. Everything else (pelvis) stays put.
+        static readonly HashSet<string> NearLeg = new() { "part00", "part03", "part16", "part12", "part13", "part14", "part36", "part37" };
+        static readonly HashSet<string> FarLeg = new() { "part04", "part05", "part06", "part34", "part35", "part38" };
+        static readonly Vector3 NearHip = new(-0.06f, -0.15f, -0.28f), FarHip = new(0.06f, -0.15f, 0.28f);
 
         const float FeetY = -1.5f;
         const float ArmScale = 1.3f;
@@ -31,15 +35,45 @@ namespace Nucleo.VisualTest
         static readonly float UpperRest = AngleFromDown(new Vector2(Elbow.x - Shoulder.x, Elbow.y - Shoulder.y));
         static readonly float ForeRest = AngleFromDown(Hand - new Vector2(Elbow.x, Elbow.y));
 
-        Transform model, body;
+        Transform model, body, nearLeg, farLeg;
         Arm front, back;
-        readonly Vector2 idleFront = new(0.75f, -1.0f), idleBack = new(0.45f, -1.05f);
-        readonly Vector2 raised = new(0.2f, 2.0f), impactLocal = new(1.75f, -1.34f);
+        static readonly Vector2 IdleFront = new(0.75f, -1.0f), IdleBack = new(0.45f, -1.05f);
+        static readonly Vector2 Raised = new(0.2f, 2.0f), ImpactLocal = new(1.75f, -1.34f);
+
+        /// <summary>A full-body pose in the giant's facing space (x forward, model units, feet at y = -1.5).</summary>
+        public struct GiantPose
+        {
+            /// <summary>Body lean in degrees (negative = forward).</summary>
+            public float lean;
+            /// <summary>Body drop (model units, negative = down).</summary>
+            public float crouch;
+            /// <summary>Hand targets (facing space).</summary>
+            public Vector2 frontHand, backHand;
+            /// <summary>Leg swing in degrees (near leg forward when positive; the far leg mirrors it).</summary>
+            public float legSwing;
+
+            /// <summary>Standing pose.</summary>
+            public static GiantPose Idle => new() { lean = -8f, frontHand = IdleFront, backHand = IdleBack };
+        }
+
+        /// <summary>Front-hand target of the punch (facing space).</summary>
+        public static Vector2 PunchHand => new(2.0f, 0.15f);
+        /// <summary>Front hand raised overhead.</summary>
+        public static Vector2 RaisedHand => Raised;
+        /// <summary>Front hand on the ground in front, at the slam.</summary>
+        public static Vector2 SlamHand => ImpactLocal;
+        /// <summary>Resting hands.</summary>
+        public static Vector2 IdleFrontHand => IdleFront;
+        /// <summary>Resting far hand.</summary>
+        public static Vector2 IdleBackHand => IdleBack;
 
         sealed class Arm { public Transform upper, fore; public float z; }
 
         /// <summary>World point where the front fist meets the ground on impact.</summary>
-        public Vector3 ImpactPoint => model.TransformPoint(new Vector3(-impactLocal.x, FeetY, Shoulder.z));
+        public Vector3 ImpactPoint => model.TransformPoint(new Vector3(-ImpactLocal.x, FeetY, Shoulder.z));
+
+        /// <summary>World point of the front fist reaching forward at the punch.</summary>
+        public Vector3 PunchPoint => model.TransformPoint(new Vector3(-PunchHand.x, PunchHand.y, Shoulder.z));
 
         /// <summary>World height of the giant (for framing).</summary>
         public float Height => 2.7f * transform.lossyScale.y;
@@ -52,6 +86,8 @@ namespace Nucleo.VisualTest
             model.localPosition = new Vector3(0, -FeetY, 0);
             model.localScale = new Vector3(-1, 1, 1); // the golem faces -x in its file
             body = Pivot("Body", model, Hip);
+            nearLeg = Pivot("NearLeg", model, NearHip);
+            farLeg = Pivot("FarLeg", model, FarHip);
             front = new Arm { z = Shoulder.z, upper = Pivot("FrontUpper", model, Shoulder), fore = Pivot("FrontFore", model, Elbow) };
             back = new Arm { z = -Shoulder.z, upper = Pivot("BackUpper", model, Shoulder), fore = Pivot("BackFore", model, Elbow) };
             // The far arm is the near one mirrored in z about its own pivot.
@@ -64,6 +100,8 @@ namespace Nucleo.VisualTest
                 if (UpperArm.Contains(p.Name)) { Add(p, front.upper, Shoulder, stone); Add(p, backUpperM, Shoulder, stoneDark); }
                 else if (Forearm.Contains(p.Name)) { Add(p, front.fore, Elbow, stone); Add(p, backForeM, Elbow, stoneDark); }
                 else if (Body.Contains(p.Name)) Add(p, body, Hip, stone);
+                else if (NearLeg.Contains(p.Name)) Add(p, nearLeg, NearHip, stone);
+                else if (FarLeg.Contains(p.Name)) Add(p, farLeg, FarHip, stoneDark);
                 else Add(p, model, Vector3.zero, stone); // legs and hips stay planted
             }
             // The core: the giant's accent colour, a warm stone glowing on the chest (visible flank).
@@ -72,7 +110,7 @@ namespace Nucleo.VisualTest
             gem.transform.localPosition = new Vector3(-0.35f, 0.35f, -0.42f) - Hip;
             gem.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(77, new Vector3(0.22f, 0.26f, 0.12f), 0, 0.1f);
             gem.AddComponent<MeshRenderer>().sharedMaterial = core;
-            Pose(0f, 1e6f);
+            Apply(GiantPose.Idle);
         }
 
         static Transform Pivot(string name, Transform parent, Vector3 at)
@@ -104,43 +142,50 @@ namespace Nucleo.VisualTest
 
         static float Smooth(float a, float b, float t) { t = Mathf.Clamp01((t - a) / (b - a)); return t * t * (3 - 2 * t); }
 
-        /// <summary>Poses the giant at timeline time <paramref name="t"/> for a strike landing at <paramref name="impactTime"/>.</summary>
-        public void Pose(float t, float impactTime)
+        /// <summary>The scripted strike of the visual test: idle → raise → slam at <paramref name="impactTime"/> → recover.</summary>
+        public static GiantPose StrikePose(float t, float impactTime)
         {
             float ti = impactTime;
-            float breathe = Mathf.Sin(t * 1.6f) * 0.015f;
-            float lean = -8f, crouch = 0f;
-            Vector2 target;
-
+            var p = GiantPose.Idle;
+            p.crouch = Mathf.Sin(t * 1.6f) * 0.015f;
             float raise = Smooth(ti - 1.0f, ti - 0.3f, t);
             float slamK = Mathf.Clamp01((t - (ti - 0.15f)) / 0.15f); slamK *= slamK; // accelerating fall
             float recover = Smooth(ti + 0.7f, ti + 1.7f, t);
-
             if (t < ti - 0.15f)
             {
-                target = Vector2.Lerp(idleFront, raised, raise);
-                lean = Mathf.Lerp(-8f, 6f, raise);
+                p.frontHand = Vector2.Lerp(IdleFront, Raised, raise);
+                p.lean = Mathf.Lerp(-8f, 6f, raise);
             }
             else if (t < ti)
             {
-                target = Vector2.Lerp(raised, impactLocal, slamK);
-                lean = Mathf.Lerp(6f, -30f, slamK);
-                crouch = -0.3f * slamK;
+                p.frontHand = Vector2.Lerp(Raised, ImpactLocal, slamK);
+                p.lean = Mathf.Lerp(6f, -30f, slamK);
+                p.crouch += -0.3f * slamK;
             }
             else
             {
                 float bounce = Mathf.Exp(-(t - ti) * 6f) * Mathf.Sin((t - ti) * 20f) * 0.03f;
-                target = Vector2.Lerp(impactLocal, idleFront, recover) + new Vector2(0, Mathf.Max(0, bounce));
-                lean = Mathf.Lerp(-30f, -8f, recover) + bounce * 30f;
-                crouch = Mathf.Lerp(-0.3f, 0f, recover);
+                p.frontHand = Vector2.Lerp(ImpactLocal, IdleFront, recover) + new Vector2(0, Mathf.Max(0, bounce));
+                p.lean = Mathf.Lerp(-30f, -8f, recover) + bounce * 30f;
+                p.crouch += Mathf.Lerp(-0.3f, 0f, recover);
             }
+            p.backHand = IdleBack + new Vector2(p.lean * -0.008f, p.crouch);
+            return p;
+        }
 
-            body.localPosition = Hip + new Vector3(0, breathe + crouch, 0);
-            // Inside the mirrored model, forward is -x: flip lean and target x.
-            body.localRotation = Quaternion.Euler(0, 0, -lean);
-            Solve(front, new Vector2(-target.x, target.y));
-            Vector2 bt = idleBack + new Vector2(lean * -0.008f, crouch);
-            Solve(back, new Vector2(-bt.x, bt.y));
+        /// <summary>Poses the giant for the visual test's scripted strike.</summary>
+        public void Pose(float t, float impactTime) => Apply(StrikePose(t, impactTime));
+
+        /// <summary>Applies a full-body pose.</summary>
+        public void Apply(GiantPose p)
+        {
+            body.localPosition = Hip + new Vector3(0, p.crouch, 0);
+            // Inside the mirrored model, forward is -x: flip lean, leg swing and target x.
+            body.localRotation = Quaternion.Euler(0, 0, -p.lean);
+            nearLeg.localRotation = Quaternion.Euler(0, 0, -p.legSwing);
+            farLeg.localRotation = Quaternion.Euler(0, 0, p.legSwing);
+            Solve(front, new Vector2(-p.frontHand.x, p.frontHand.y));
+            Solve(back, new Vector2(-p.backHand.x, p.backHand.y));
         }
 
         void Solve(Arm arm, Vector2 target)

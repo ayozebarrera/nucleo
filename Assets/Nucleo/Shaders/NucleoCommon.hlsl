@@ -20,7 +20,9 @@ float4 NucleoNormalOutput(float3 normalWS, float3 positionWS, bool outline)
 // ---- Corruption / purification (globals set by CorruptionField) ----
 float4 _NucleoCorruptCenter;   // xyz centre, w radius
 float4 _NucleoCorruptShape;    // xyz axis scale, w edge softness
-float4 _NucleoPurify;          // xyz origin of the strike, w wave radius
+float4 _NucleoPurify;          // xyz origin of the latest strike, w its wave radius (drives the bright rim)
+float4 _NucleoPurifyAll[8];    // every strike so far: xyz origin, w radius (purified areas add up)
+float _NucleoPurifyCount;
 float4 _NucleoPurifyParams;    // x rim width, y rim strength, z active (0/1)
 float _NucleoWaterLevel;       // world y of the water surface (front-face depth tint)
 
@@ -38,7 +40,14 @@ float NucleoCorruptionRaw(float3 p)
     float zone = 1.0 - smoothstep(_NucleoCorruptCenter.w - _NucleoCorruptShape.w, _NucleoCorruptCenter.w, length(d));
     float purified = 0;
     if (_NucleoPurifyParams.z > 0.5)
-        purified = 1.0 - smoothstep(_NucleoPurify.w - 0.6, _NucleoPurify.w, distance(p, _NucleoPurify.xyz));
+    {
+        [unroll] for (int k = 0; k < 8; k++)
+        {
+            if (k >= (int)_NucleoPurifyCount) break;
+            float4 s = _NucleoPurifyAll[k];
+            purified = max(purified, 1.0 - smoothstep(s.w - 0.6, s.w, distance(p, s.xyz)));
+        }
+    }
     return zone * (1.0 - purified);
 }
 

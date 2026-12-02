@@ -1,0 +1,7 @@
+{
+    "name": "Nucleo.Gameplay",
+    "rootNamespace": "Nucleo.Gameplay",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

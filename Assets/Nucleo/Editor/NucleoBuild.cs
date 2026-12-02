@@ -20,6 +20,27 @@ namespace Nucleo.EditorTools
         public const string OutputPath = "Builds/macOS/Nucleo.app";
         /// <summary>The visual-test scene.</summary>
         public const string ScenePath = "Assets/Scenes/VisualTest.unity";
+        /// <summary>The movement prototype scene (first in the build: what a double click opens).</summary>
+        public const string MovementScenePath = "Assets/Scenes/MovementPrototype.unity";
+
+        /// <summary>Creates (or overwrites) the movement prototype scene.</summary>
+        [MenuItem("Nucleo/Rebuild MovementPrototype scene")]
+        public static void MakeMovementScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var go = new GameObject("MovementPrototype");
+            var comp = go.AddComponent<Nucleo.Movement.MovementPrototypeScene>();
+            var so = new SerializedObject(comp);
+            so.FindProperty("toonShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoToon.shader");
+            so.FindProperty("compositeShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoComposite.shader");
+            so.FindProperty("golemModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Art/Models/Golem/Golem.obj.txt");
+            so.FindProperty("motorConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/giant-motor.json");
+            so.ApplyModifiedPropertiesWithoutUndo();
+            foreach (var n in new[] { "toonShader", "compositeShader", "golemModel", "motorConfig" })
+                if (so.FindProperty(n).objectReferenceValue == null) throw new Exception("[NucleoBuild] movement scene missing " + n);
+            EditorSceneManager.SaveScene(scene, MovementScenePath);
+            Debug.Log("[NucleoBuild] scene written " + MovementScenePath);
+        }
 
         /// <summary>Creates (or overwrites) the visual-test scene with its single bootstrap object.</summary>
         [MenuItem("Nucleo/Rebuild VisualTest scene")]
@@ -46,7 +67,7 @@ namespace Nucleo.EditorTools
                 if (so.FindProperty(n).objectReferenceValue == null) throw new Exception("[NucleoBuild] missing shader " + n);
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+
             Debug.Log("[NucleoBuild] scene written " + ScenePath);
         }
 
@@ -71,11 +92,13 @@ namespace Nucleo.EditorTools
             try
             {
                 MakeScene();
+                MakeMovementScene();
+                EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(MovementScenePath, true), new EditorBuildSettingsScene(ScenePath, true) };
                 ApplyPlayerSettings();
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);
                 var opts = new BuildPlayerOptions
                 {
-                    scenes = new[] { ScenePath },
+                    scenes = new[] { MovementScenePath, ScenePath },
                     locationPathName = OutputPath,
                     target = BuildTarget.StandaloneOSX,
                     targetGroup = BuildTargetGroup.Standalone,
