@@ -32,7 +32,7 @@
     "jumpCrouchTime": 0.05,
     "jumpReleaseTime": 0.07,
     "jumpCrouchSquash": 0.16,
-    "jumpCrouchDrop": 0.16,
+    "jumpCrouchDrop": 0.12,
     "jumpStretch": 0.12,
     "jumpStretchTime": 0.16,
     "landSquashSoft": 0.07,

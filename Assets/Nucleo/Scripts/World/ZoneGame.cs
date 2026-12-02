@@ -1039,10 +1039,10 @@ namespace Nucleo.World
                                     S(PilotGiantInput.Kind.WalkLeftTo, 6.4f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 2.0f), S(PilotGiantInput.Kind.WalkLeftTo, 0.5f), S(PilotGiantInput.Kind.Wait, 2f) },
                 // B10: walk into the forest guardian's arena and stand there (to watch her moves).
                 "jefa" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 16f), S(PilotGiantInput.Kind.Wait, 20f) },
-                // Animation checks: two jumps in place (full and tapped) and a running jump; G7: climb, hang, climb.
+                // Animation checks: two jumps in place (full and tapped) and a running jump; G6: climb the vine, hang, climb on to G7.
                 "salto" => new() { S(PilotGiantInput.Kind.Wait, 1.0f), S(PilotGiantInput.Kind.Hop, 0.5f), S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.Hop, 0f),
                                    S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 8f), S(PilotGiantInput.Kind.Wait, 2f) },
-                "liana" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 31.4f), S(PilotGiantInput.Kind.ClimbTo, 6f), S(PilotGiantInput.Kind.Wait, 2.5f),
+                "liana" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 25.6f), S(PilotGiantInput.Kind.ClimbTo, 7.5f), S(PilotGiantInput.Kind.Wait, 2.5f),
                                    S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1f) },
                 "descanso" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 9.3f), S(PilotGiantInput.Kind.Talk, 0.3f), S(PilotGiantInput.Kind.Wait, 6f) },
                 _ => new(),

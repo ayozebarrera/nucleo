@@ -260,7 +260,7 @@ namespace Nucleo.Movement
                 float vyN = Motor.Velocity.y / Mathf.Max(0.1f, config.JumpSpeed);
                 var rise = new StoneGiant.GiantPose { lean = -2f, frontHand = new Vector2(0.55f, 1.05f), backHand = new Vector2(0.25f, 1.15f), legTuck = 22f, legSwing = 6f };
                 var apex = new StoneGiant.GiantPose { lean = -6f, frontHand = new Vector2(1.05f, 0.15f), backHand = new Vector2(-0.1f, 0.25f), legTuck = 26f };
-                var fall = new StoneGiant.GiantPose { lean = 3f, frontHand = new Vector2(0.95f, 0.55f), backHand = new Vector2(0.0f, 0.7f), legTuck = -4f, legSwing = 10f, crouch = 0.03f };
+                var fall = new StoneGiant.GiantPose { lean = 3f, frontHand = new Vector2(0.95f, 0.55f), backHand = new Vector2(0.0f, 0.7f), legTuck = -2f, legSwing = 6f, crouch = 0.03f };
                 p = vyN >= 0f ? Blend(apex, rise, Mathf.SmoothStep(0f, 1f, vyN / 0.6f))
                               : Blend(apex, fall, Mathf.SmoothStep(0f, 1f, -vyN / 0.7f));
             }
@@ -278,7 +278,7 @@ namespace Nucleo.Movement
                     float u = jumpT / tc, e = 1f - (1f - u) * (1f - u);
                     holdY = -rose; snappy = true;
                     p = StoneGiant.GiantPose.Idle;
-                    p.squash = A.jumpCrouchSquash * e; p.crouch = -A.jumpCrouchDrop * e; p.lean = -8f - 16f * e;
+                    p.squash = A.jumpCrouchSquash * e; p.crouch = -A.jumpCrouchDrop * e; p.lean = -8f - 9f * e;
                     p.frontHand = Vector2.Lerp(StoneGiant.IdleFrontHand, new Vector2(0.1f, -0.95f), e); // arms swing back
                     p.backHand = Vector2.Lerp(StoneGiant.IdleBackHand, new Vector2(-0.2f, -0.85f), e);
                     p.legSwing = 6f * e; p.legTuck = 8f * e;
@@ -288,7 +288,7 @@ namespace Nucleo.Movement
                     float u = (jumpT - tc) / tr, s = Mathf.SmoothStep(0f, 1f, u);
                     holdY = -rose * (1f - u * u); snappy = true; // accelerates up to the body
                     var crouched = StoneGiant.GiantPose.Idle;
-                    crouched.squash = A.jumpCrouchSquash; crouched.crouch = -A.jumpCrouchDrop; crouched.lean = -24f;
+                    crouched.squash = A.jumpCrouchSquash; crouched.crouch = -A.jumpCrouchDrop; crouched.lean = -17f;
                     crouched.frontHand = new Vector2(0.1f, -0.95f); crouched.backHand = new Vector2(-0.2f, -0.85f); crouched.legTuck = 8f;
                     var launch = p; launch.squash = -A.jumpStretch; launch.legTuck = 0f; launch.legSwing = -6f;
                     p = Blend(crouched, launch, s);

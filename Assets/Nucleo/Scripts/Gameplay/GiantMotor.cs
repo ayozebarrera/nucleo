@@ -79,7 +79,7 @@ namespace Nucleo.Gameplay
         /// <summary>Time for the held-back model to catch up with the body after the crouch, stretched (s).</summary>
         public float jumpReleaseTime = 0.07f;
         /// <summary>Squash at the bottom of the crouch (fraction of height) and body drop (model units).</summary>
-        public float jumpCrouchSquash = 0.16f, jumpCrouchDrop = 0.16f;
+        public float jumpCrouchSquash = 0.16f, jumpCrouchDrop = 0.12f;
         /// <summary>Stretch at takeoff (fraction of height); it fades over <see cref="jumpStretchTime"/> (s).</summary>
         public float jumpStretch = 0.12f, jumpStretchTime = 0.16f;
         /// <summary>Landing squash for a soft and for a heavy landing (fraction of height).</summary>
