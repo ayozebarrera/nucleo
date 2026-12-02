@@ -57,11 +57,11 @@ namespace Nucleo.Rendering
         /// (one hue family for all depth bands) unless the full palette is closer by more than <paramref name="tolerance"/>.
         /// An empty list turns it off.
         /// </summary>
-        public static void PushBackPalette(string[] hex, float fromDepth, float tolerance = 0.004f)
+        public static void PushBackPalette(string[] hex, float fromDepth, float tolerance = 0.004f, float vignetteCut = 0f)
         {
-            var lab = new Vector4[24];
-            var lin = new Vector4[24];
-            int n = hex == null ? 0 : Mathf.Min(hex.Length, 24);
+            var lab = new Vector4[32];
+            var lin = new Vector4[32];
+            int n = hex == null ? 0 : Mathf.Min(hex.Length, 32);
             for (int i = 0; i < n; i++)
             {
                 Color c = Hex(hex[i]).linear;
@@ -71,7 +71,7 @@ namespace Nucleo.Rendering
             Shader.SetGlobalVectorArray("_NucleoBackLab", lab);
             Shader.SetGlobalVectorArray("_NucleoBackLin", lin);
             Shader.SetGlobalInt("_NucleoBackCount", n);
-            Shader.SetGlobalVector("_NucleoBackParams", new Vector4(fromDepth, tolerance, 0f, 0f));
+            Shader.SetGlobalVector("_NucleoBackParams", new Vector4(fromDepth, tolerance, vignetteCut, 0f));
         }
 
         /// <summary>sRGB colour from a 6-digit hex string.</summary>

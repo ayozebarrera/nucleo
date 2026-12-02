@@ -53,6 +53,58 @@ namespace Nucleo.World
         public bool skyOnly;
         /// <summary>Never stretched to fill a tall room (trees may grow a tall trunk; houses keep their proportions).</summary>
         public bool keepHeight;
+        /// <summary>Part of the room's width the slot may use (0-1 of the width, from the left): the village is on the
+        /// left of P3 only. Default: all of it.</summary>
+        public float xFrom = 0f, xTo = 1f;
+    }
+
+    /// <summary>A single building set by hand in a background band (the village's bell tower and the laboratory's tower):
+    /// which model, in which room scene, where (x, depth), how tall, in which material family.</summary>
+    [Serializable]
+    public sealed class BiomeLandmark
+    {
+        /// <summary>Model name and the room scene it belongs to ("" = every room open to the sky).</summary>
+        public string model, scene = "";
+        /// <summary>Material family: each model group takes "&lt;material&gt;.&lt;group&gt;", else the material itself.</summary>
+        public string material = "farHouse";
+        /// <summary>Room-space x, depth z, height (m) and turn (degrees).</summary>
+        public float x, z = 10f, height = 8f, yaw;
+    }
+
+    /// <summary>A mountain crest of the Lejos band (rooms open to the sky): a ridge line with snow over its peaks.</summary>
+    [Serializable]
+    public sealed class BiomeRidge
+    {
+        /// <summary>Body and snow materials.</summary>
+        public string material, snow;
+        /// <summary>Depth, lowest crest height over the room's ground, peak amplitude, noise frequency along x, height
+        /// over the ground above which the crest carries snow.</summary>
+        public float z = 16f, baseY = 4f, amp = 6f, freq = 0.06f, snowLine = 8f;
+        /// <summary>Tree crowns along the crest (a wooded hill): crown radius in metres, 0 = a bare crest.</summary>
+        public float crowns;
+    }
+
+    /// <summary>A grove of soft round-canopy trees (the cave's procedural trees) in a background band of one room scene:
+    /// the valley's woods between and behind the village's houses.</summary>
+    [Serializable]
+    public sealed class BiomeGrove
+    {
+        /// <summary>Room scene ("" = every open-sky room), band (0 Medio, 1 Fondo), how many, room-width share it spans.</summary>
+        public string scene = ""; public int band = 1, count = 4; public float xFrom = 0f, xTo = 1f;
+        /// <summary>Tree heights (m), bark and canopy materials, procedural kinds ("round", "lean", "tall").</summary>
+        public float minH = 4f, maxH = 7f; public string material = "midBark", leaves = "midLeaves";
+        public string[] kinds = { "round", "lean" };
+    }
+
+    /// <summary>A rise of a background band's ground in one room scene (the village climbing its slope toward the bell
+    /// tower): a smooth bump of <c>height</c> metres centred on <c>x</c>, <c>width</c> metres to each side.</summary>
+    [Serializable]
+    public sealed class BiomeRise
+    {
+        /// <summary>Room scene and band (0 Medio, 1 Fondo).</summary>
+        public string scene = ""; public int band = 1;
+        /// <summary>Centre, half-width and height (m).</summary>
+        public float x, width = 12f, height = 3f;
     }
 
     /// <summary>A biome file (Assets/Nucleo/Data/Biomes/*.json): atmosphere, materials and every slot of the contract.</summary>
@@ -81,8 +133,17 @@ namespace Nucleo.World
         public float grassDensity = 1f;
         /// <summary>Key light (sun or moon) colour and strength.</summary>
         public string sun = "fff1d6"; public float sunIntensity = 1.2f;
-        /// <summary>Night sky ramp for rooms open to the sky (RoomDef.sky), and how many stars.</summary>
+        /// <summary>Sky of rooms open to the sky (RoomDef.sky): four colours, top to horizon, and how many stars.</summary>
         public string[] sky = Array.Empty<string>(); public int stars;
+        /// <summary>Sky gradient (NucleoLight mode 8): room heights of the horizon|low, low|high and high|top band
+        /// edges, then how ragged the edges are (m). Empty = no gradient (the far wall in the sky ramp).</summary>
+        public float[] skySteps = Array.Empty<float>();
+        /// <summary>Moon halo colours (inner, outer step), the low mist, chimney smoke and moth colours of open-sky
+        /// rooms; empty keeps the night village's.</summary>
+        public string[] moonHalo = Array.Empty<string>(); public string mist = "", smoke = "", moth = "";
+        /// <summary>How much of the screen-edge darkening the background is spared (0 = all of it, 1 = none): a wide
+        /// flat sky snapped to the palette after the vignette shows its rings.</summary>
+        public float backVignetteCut;
         /// <summary>Music and ambience clip names ("" = the cave's).</summary>
         public string music = "", ambience = "";
         /// <summary>A world state (a key) that lights every room of the biome, as if it had the light flag: shafts and
@@ -92,12 +153,26 @@ namespace Nucleo.World
         public BiomeMaterial[] materials = Array.Empty<BiomeMaterial>();
         /// <summary>Slots.</summary>
         public BiomeSlot[] slots = Array.Empty<BiomeSlot>();
+        /// <summary>Hand-set buildings of the background bands (rooms open to the sky).</summary>
+        public BiomeLandmark[] landmarks = Array.Empty<BiomeLandmark>();
+        /// <summary>Mountain crests of the Lejos band (rooms open to the sky).</summary>
+        public BiomeRidge[] ridges = Array.Empty<BiomeRidge>();
+        /// <summary>Rises of the background bands' ground, per room scene.</summary>
+        public BiomeRise[] rises = Array.Empty<BiomeRise>();
+        /// <summary>Groves of round-canopy trees in the background bands (rooms open to the sky).</summary>
+        public BiomeGrove[] groves = Array.Empty<BiomeGrove>();
+        /// <summary>Leafy material for ivy on the street's house fronts and the bushes at their feet ("" = none).</summary>
+        public string ivy = "";
 
         /// <summary>The slot with that id, or an empty one (density 0) so a missing slot is visible as nothing.</summary>
-        public BiomeSlot Slot(string id)
+        public BiomeSlot Slot(string id) => Find(id) ?? new BiomeSlot { slot = id, density = 0f };
+
+        /// <summary>The slot with that id, or null. A slot id may carry a room scene ("play.plants@calles"): it then
+        /// replaces the plain slot in the rooms of that scene only (RoomView.Slot).</summary>
+        public BiomeSlot Find(string id)
         {
             foreach (var s in slots) if (s != null && s.slot == id) return s;
-            return new BiomeSlot { slot = id, density = 0f };
+            return null;
         }
 
         /// <summary>Every slot id the contract requires (design/arte/capas-de-vida.md).</summary>

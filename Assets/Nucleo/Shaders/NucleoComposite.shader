@@ -41,11 +41,11 @@ Shader "Nucleo/Composite"
             float4 _NucleoPalLin[MAX_PALETTE];
             int _NucleoPalCount;
             float4 _NucleoSky[6];       // linear sky bands, top to horizon
-            #define MAX_BACK_PALETTE 24
+            #define MAX_BACK_PALETTE 32
             float4 _NucleoBackLab[MAX_BACK_PALETTE];
             float4 _NucleoBackLin[MAX_BACK_PALETTE];
             int _NucleoBackCount;
-            float4 _NucleoBackParams;   // x view depth (m) from which a pixel is background, y tolerance (weighted OKLab dist^2)
+            float4 _NucleoBackParams;   // x view depth (m) from which a pixel is background, y tolerance (weighted OKLab dist^2), z vignette spared
 
             CBUFFER_START(UnityPerMaterial)
                 float _DepthEdge, _NormalEdge, _OutlineDark, _CreaseLight, _PaletteOn, _Vignette;
@@ -156,8 +156,10 @@ Shader "Nucleo/Composite"
                 // Vignette in low-res pixel space (so it stays on the pixel grid): dark frame, luminous centre.
                 float2 vq = (float2(p) / _NucleoLowSize.xy - 0.5) * float2(1.0, 0.8);
                 float vig = smoothstep(0.28, 0.72, length(vq) * 1.3);
-                col *= 1.0 - _Vignette * vig;
                 bool back = _NucleoBackCount > 0 && dMe < 0.999 && dMe * NUCLEO_FAR > _NucleoBackParams.x;
+                // a biome may spare its background the vignette (_NucleoBackParams.z): on a wide flat sky the palette
+                // snap turned the darkening into big rings
+                col *= 1.0 - _Vignette * vig * (back ? 1.0 - _NucleoBackParams.z : 1.0);
                 if (_PaletteOn > 0.5) col = SnapToPalette(col, back);
                 return float4(col, 1);
             }

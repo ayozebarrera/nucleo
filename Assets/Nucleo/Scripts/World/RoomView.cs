@@ -86,12 +86,14 @@ namespace Nucleo.World
             else
             {
                 BuildBackdrop();
+                BuildSkyline(); // mountains and the village's landmarks (PrologueSets.cs), rooms open to the sky only
                 BuildGrass();
                 BuildCeiling();
                 BuildForeground();
                 if (Slot("far.rays").density > 0f && openingW > 0f) BuildLight(def.light || (!string.IsNullOrEmpty(k.biome?.litByKey) && state.Has(k.biome.litByKey)));
                 BuildAir();
                 BuildChimneySmoke();
+                HouseIvy(); // ivy and bushes on the village's street fronts (PrologueSets.cs)
             }
             BuildEntities(state);
             BuildDecor(state);
