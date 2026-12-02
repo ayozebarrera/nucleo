@@ -1318,7 +1318,7 @@ namespace Nucleo.World
         {
             PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
             var l = new List<PilotGiantInput.Step> { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.ClimbTo, 3.4f), S(PilotGiantInput.Kind.GoTo, 12f), S(PilotGiantInput.Kind.JumpAt, 13.9f) };
-            for (int block = 0; block < 18; block++)
+            for (int block = 0; block < 26; block++)
             {
                 l.Add(S(PilotGiantInput.Kind.Follow, 2.4f));
                 for (int k = 0; k < 3; k++) l.Add(S(PilotGiantInput.Kind.Punch));
