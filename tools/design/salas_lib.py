@@ -18,6 +18,9 @@ Added for the Bosque Hundido (design/zonas/bosque-hundido.md):
      the giant ~2.5x a normal jump (5 rows instead of 2)
   L  ancient door with glyphs (solid until LEER; the giant opens it by pressing up next to it, it stays open)
   n  high corruption node plugging a passage out of reach (solid until LANZAR purifies it from afar)
+Added for the small enemies (design/mapa/plan-v2.md, "Enemigos"; docs/enemigos.md), all air for the validator:
+  e  larva de costra (crawls floors, walls and ceilings; 2 hits)   o  polilla de esporas (flies, dives; 1 hit)
+  b  brote espinoso (rooted on the floor; spits seeds in an arc; 3 hits). Not saved: back on re-entering the room.
 
 The validator moves a 2x3 body cell by cell: walk, fall, jump up to 2 rows (5 from a live mushroom) and up to 5
 cells across, climb vines. It emits observations (what each entrance reaches with the keys held), never verdicts.
@@ -219,7 +222,7 @@ def report(plan, zone_id, zone_name, out_path):
 # Observations, not verdicts: each one names a room, a check and the cells. The zone scripts list them under
 # "PROBLEMAS:" and exit 1, so tools/design/check_rooms.sh fails; a room keeps one on purpose with save(accept={...}).
 BLOCKERS = "cDFkwM"                 # solid until a power or a punch opens them
-AIRLIKE = set(".PvKSXBAm")          # cells the body moves through (doors are digits)
+AIRLIKE = set(".PvKSXBAmeob")          # cells the body moves through (doors are digits)
 INFO_ONLY = {"corrupción-sin-propósito"}   # printed, never counted as a problem
 
 

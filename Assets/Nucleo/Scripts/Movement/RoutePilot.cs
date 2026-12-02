@@ -20,6 +20,14 @@ namespace Nucleo.Movement
         readonly HashSet<string> started = new();
         PilotGiantInput current;
         string currentRoom;
+        float lastPunch = -9f;
+
+        /// <summary>Optional: the side (−1 / +1) of an enemy within a punch, 0 if none. Then the pilot stops, faces it and
+        /// punches (about 5 a second) instead of walking on; the step underway resumes when it is gone.</summary>
+        public Func<int> Threat;
+
+        /// <summary>Seconds between the pilot's punches at an enemy.</summary>
+        public float PunchEvery = 0.2f;
 
         /// <summary>Creates the route pilot. <paramref name="room"/> returns the id of the room the giant is in.</summary>
         public RoutePilot(Dictionary<string, List<PilotGiantInput.Step>> segments, Func<string> room, Func<Vector3> position,
@@ -45,7 +53,15 @@ namespace Nucleo.Movement
                     Debug.Log($"[Recorrido] tramo {r} ({s.Count} pasos)");
                 }
             }
-            return current != null ? current.Read(time) : new GiantInput();
+            var input = current != null ? current.Read(time) : new GiantInput();
+            int side = Threat != null ? Threat() : 0;
+            if (side != 0 && !input.jumpHeld && !input.chargeHeld && input.vertical == 0f)
+            {
+                input.move = side * 0.3f; // turn to it (the motor turns at once; this barely moves)
+                input.punchPressed = time - lastPunch >= PunchEvery;
+                if (input.punchPressed) lastPunch = time;
+            }
+            return input;
         }
     }
 }

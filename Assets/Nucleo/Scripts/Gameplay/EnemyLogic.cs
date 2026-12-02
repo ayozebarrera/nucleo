@@ -64,6 +64,8 @@ namespace Nucleo.Gameplay
         public float range = 9f;
         /// <summary>Telegraph (the pod swells and glows), wait after a shot, and the very first wait.</summary>
         public float telegraph = 0.7f, interval = 2.6f, firstDelay = 1.2f;
+        /// <summary>The spit itself and the pause after it.</summary>
+        public float spit = 0.15f, recover = 0.45f;
         /// <summary>Seed flight time (the arc is solved for it), gravity and size (radius).</summary>
         public float seedFlight = 1.1f, seedGravity = 14f, seedRadius = 0.22f;
         /// <summary>A seed that hits nothing is gone after this long.</summary>
@@ -83,6 +85,9 @@ namespace Nucleo.Gameplay
         public PolillaTuning polilla = new() { hits = 1 };
         /// <summary>Brote espinoso.</summary>
         public BroteTuning brote = new() { hits = 3 };
+
+        /// <summary>Route pilot only (tools/qa/recorrido.sh): it punches an enemy whose body is closer than this (m).</summary>
+        public float pilotReach = 1.5f;
 
         /// <summary>Parses the JSON (fields left out keep their defaults).</summary>
         public static EnemyCatalog FromJson(string json)
