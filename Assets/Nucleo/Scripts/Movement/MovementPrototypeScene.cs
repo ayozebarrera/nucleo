@@ -236,8 +236,10 @@ namespace Nucleo.Movement
         {
             if (controller == null || Arg("-nucleoDemo")) return;
             var m = controller.Motor;
-            GUI.Label(new Rect(16, 12, 900, 22), "A/D o stick: andar · Espacio/A: saltar · J/X: golpe · K/B mantener: concentrar y purificar · R: volver al inicio");
-            GUI.Label(new Rect(16, 32, 900, 22), $"vel {m.Velocity.x:F1} m/s · suelo {(m.Grounded ? "sí" : "no")} · {m.Action} · carga {m.Charge * 100f:F0}%");
+            World.PixelUi.Begin();
+            World.PixelUi.Text(6, 4, "A/D o stick: andar · Espacio/A: saltar · J/X: golpe · K/B mantener: concentrar y purificar · R: volver al inicio", World.PixelUi.Dim);
+            World.PixelUi.Text(6, 16, $"vel {m.Velocity.x:F1} m/s · suelo {(m.Grounded ? "sí" : "no")} · {m.Action} · carga {m.Charge * 100f:F0}%", World.PixelUi.Bone);
+            World.PixelUi.End();
         }
 
         // ---------- demo & capture ----------

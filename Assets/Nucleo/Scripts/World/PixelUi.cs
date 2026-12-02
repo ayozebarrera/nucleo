@@ -400,6 +400,141 @@ namespace Nucleo.World
             DrawSprite(arrowDown, x, y);
         }
 
+        /// <summary>A small up arrow (more above in a scrolled list), the same size as <see cref="ArrowDown"/>.</summary>
+        public static void ArrowUp(float x, float y)
+        {
+            if (arrowUp == null)
+            {
+                var rows = (string[])ArrowDownRows.Clone();
+                System.Array.Reverse(rows);
+                arrowUp = Sprite(rows);
+            }
+            DrawSprite(arrowUp, x, y);
+        }
+
+        // A crack slot: a gem set in the stone. Filled glows amber; empty is a dark socket with a hairline crack.
+        static readonly string[] SlotFullRows =
+        {
+            "...ooo...",
+            "..ohhao..",
+            ".ohwhaao.",
+            "ohhaaaaro",
+            "ohaaaaaro",
+            "oaaaaarro",
+            ".oaarrro.",
+            "..orrro..",
+            "...ooo...",
+        };
+
+        static readonly string[] SlotEmptyRows =
+        {
+            "...ooo...",
+            "..odddo..",
+            ".odkkkdo.",
+            "odkkkckdo",
+            "odkkckkdo",
+            "odkkkckdo",
+            ".odkckdo.",
+            "..odddo..",
+            "...ooo...",
+        };
+
+        static readonly string[] PipRows =
+        {
+            "..o..",
+            ".oho.",
+            "ohaao",
+            ".oro.",
+            "..o..",
+        };
+
+        static Art arrowUp, slotFull, slotEmpty, slotFlash, pipLit, pipDim;
+
+        /// <summary>Size of a crack slot gem in game pixels.</summary>
+        public const int SlotSize = 9;
+        /// <summary>Size of a cost pip in game pixels.</summary>
+        public const int PipSize = 5;
+
+        /// <summary>Look of a crack slot.</summary>
+        public enum SlotLook
+        {
+            /// <summary>Holds a veta: amber gem.</summary>
+            Filled,
+            /// <summary>Free: dark socket.</summary>
+            Empty,
+            /// <summary>Free and flashing (something did not fit): pale glint.</summary>
+            Flash,
+        }
+
+        /// <summary>A 9x9 crack slot (the altar's "Grietas"; the progress page's core fragments).</summary>
+        public static void Slot(float x, float y, SlotLook look)
+        {
+            slotFull ??= Sprite(SlotFullRows);
+            slotEmpty ??= Sprite(SlotEmptyRows);
+            slotFlash ??= Sprite(Swap(SlotFullRows, "ahr", "whh"));
+            DrawSprite(look == SlotLook.Filled ? slotFull : look == SlotLook.Flash ? slotFlash : slotEmpty, x, y);
+        }
+
+        /// <summary>A 5x5 gem pip (a veta's cost). <paramref name="lit"/> amber, otherwise greyed stone.</summary>
+        public static void Pip(float x, float y, bool lit)
+        {
+            pipLit ??= Sprite(PipRows);
+            pipDim ??= Sprite(PipRows, dim: true);
+            DrawSprite(lit ? pipLit : pipDim, x, y);
+        }
+
+        static string[] Swap(string[] rows, string from, string to)
+        {
+            var r = new string[rows.Length];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                var cs = rows[i].ToCharArray();
+                for (int k = 0; k < cs.Length; k++) { int j = from.IndexOf(cs[k]); if (j >= 0) cs[k] = to[j]; }
+                r[i] = new string(cs);
+            }
+            return r;
+        }
+
+        /// <summary>
+        /// Draws a white mask texture (point filtered) tinted with a kit colour, on the pixel grid. For pictures built
+        /// at runtime from game data (the map's room shapes); the tint goes through <see cref="Out"/>.
+        /// </summary>
+        public static void Mask(Rect r, Texture2D mask, Color c)
+        {
+            Tint(c);
+            GUI.DrawTexture(Snap(r), mask);
+            GUI.color = Color.white;
+        }
+
+        /// <summary>A rectangle outline <paramref name="t"/> game pixels thick.</summary>
+        public static void Outline(Rect r, Color c, int t = 1)
+        {
+            Fill(new Rect(r.x, r.y, r.width, t), c);
+            Fill(new Rect(r.x, r.yMax - t, r.width, t), c);
+            Fill(new Rect(r.x, r.y + t, t, r.height - 2 * t), c);
+            Fill(new Rect(r.xMax - t, r.y + t, t, r.height - 2 * t), c);
+        }
+
+        /// <summary>
+        /// The panel heading: <paramref name="title"/> in amber at scale 2 centred on the panel, a carved line under it
+        /// and a crystal in the middle (the composition of every panel, rule 6 of design/arte/ui-estilo.md).
+        /// Returns the y just under the line.
+        /// </summary>
+        public static float PanelHeading(Rect panel, string title)
+        {
+            if (!string.IsNullOrEmpty(title)) TextCentered(panel.x + panel.width / 2f, panel.y + 10, title, Amber, 2);
+            CarvedLine(panel.x + 24, panel.y + 36, panel.width - 48);
+            Crystal(panel.x + panel.width / 2f - 3, panel.y + 33);
+            return panel.y + 42;
+        }
+
+        /// <summary>A horizontal carved line: an ink groove with a dark stone lip under it.</summary>
+        public static void CarvedLine(float x, float y, float w)
+        {
+            Fill(new Rect(x, y, w, 1), Ink);
+            Fill(new Rect(x, y + 1, w, 1), Hex("3d3a33"));
+        }
+
         // ------------------------------------------------------------------ font
         sealed class Glyph { public int W; public bool[,] Px; public Rect Uv; }
 

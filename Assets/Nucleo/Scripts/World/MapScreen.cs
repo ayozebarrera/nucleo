@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Nucleo.Gameplay;
-using Nucleo.Rendering;
 using UnityEngine;
 
 namespace Nucleo.World
@@ -17,7 +16,6 @@ namespace Nucleo.World
         public int Page;
 
         readonly Dictionary<string, Texture2D> shapes = new();
-        GUIStyle big, small, body;
 
         static readonly (char ch, string color, string label)[] Blockers =
         {
@@ -41,30 +39,45 @@ namespace Nucleo.World
             ("MEMORIA_1", "Una ciudad de piedra, muy abajo…"),
         };
 
-        /// <summary>Draws the overlay.</summary>
-        public void Draw(ZoneDef zone, GameState state, string currentRoom, Vector2 giantLocal, bool secrets = false)
+        const string Controls = "Q / E cambiar · M / Tab cerrar";
+        static readonly string[] Tabs = { "Mapa", "Progreso" };
+        const int TabW = 84, TabH = 18, TabGap = 10;
+        // Map units of the zone file, in tiles (a room's mapX step is 190 / 2.6 tiles wide, mapY 120 / 2.6 tall).
+        const float UnitX = 190f / 2.6f, UnitY = 120f / 2.6f;
+        static readonly Color StoneLight = PixelUi.Hex("a39d88"), StoneDark = PixelUi.Hex("3d3a33");
+
+        /// <summary>Draws the overlay (inside OnGUI), on the <see cref="PixelUi"/> kit.</summary>
+        public void Draw(ZoneDef zone, GameState state, string currentRoom, Vector2 giantLocal, bool secrets = false, VetaCatalog catalog = null)
         {
-            big ??= new GUIStyle(GUI.skin.label) { fontSize = 26, alignment = TextAnchor.MiddleCenter };
-            small ??= new GUIStyle(GUI.skin.label) { fontSize = 17 };
-            body ??= new GUIStyle(GUI.skin.label) { fontSize = 20, wordWrap = true };
-            GUI.color = new Color(0.02f, 0.05f, 0.06f, 1f);
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            // Page tabs.
-            string[] tabs = { "Mapa", "Progreso" };
-            for (int i = 0; i < tabs.Length; i++)
+            PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.01f, 0.02f, 0.02f, 0.7f));
+            PixelUi.Begin();
+            float W = PixelUi.Width, H = PixelUi.Height;
+            var panel = new Rect(16, 8, Mathf.Round(W - 32), Mathf.Round(H - 32));
+            PixelUi.DrawFrame(panel, PixelUi.Frame.Panel, 11);
+            PixelUi.PanelHeading(panel, null);
+            // Page tabs: stone slabs, the open page lit with the crystal cursor.
+            float tx = Mathf.Round(panel.center.x - (Tabs.Length * TabW + (Tabs.Length - 1) * TabGap) / 2f);
+            for (int i = 0; i < Tabs.Length; i++)
             {
-                GUI.color = i == Page ? NucleoPalette.Hex("f5b45c") : new Color(1, 1, 1, 0.45f);
-                GUI.Label(new Rect(Screen.width / 2f - 200 + i * 200, 24, 200, 40), tabs[i], big);
+                var r = new Rect(tx + i * (TabW + TabGap), panel.y + 12, TabW, TabH);
+                bool on = i == Page;
+                PixelUi.DrawFrame(r, on ? PixelUi.Frame.SlabLit : PixelUi.Frame.Slab, 30 + i);
+                PixelUi.TextCentered(r.center.x, r.y + 4, Tabs[i], on ? PixelUi.AmberLight : PixelUi.Dim);
+                if (on) PixelUi.Cursor(r.x - 3, r.center.y);
             }
-            GUI.color = new Color(1, 1, 1, 0.5f);
-            GUI.Label(new Rect(0, Screen.height - 44, Screen.width, 30), "Q / E cambiar   ·   M / Tab cerrar", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
-            GUI.color = Color.white;
-            if (Page == 0) DrawMap(zone, state, currentRoom, giantLocal, secrets); else DrawProgress(state);
+            if (Page == 0) DrawMap(panel, zone, state, currentRoom, giantLocal, secrets); else DrawProgress(panel, state, catalog);
+            PixelUi.TextCentered(panel.center.x, panel.yMax + 6, Controls, PixelUi.Dim);
+            PixelUi.End();
         }
 
-        void DrawMap(ZoneDef zone, GameState state, string currentRoom, Vector2 giantLocal, bool secrets)
+        void DrawMap(Rect panel, ZoneDef zone, GameState state, string currentRoom, Vector2 giantLocal, bool secrets)
         {
+            PixelUi.TextCentered(panel.center.x, panel.y + 43, zone.name, PixelUi.Amber);
+            // The map sits in a dark carved well inside the panel.
+            var well = new Rect(panel.x + 16, panel.y + 58, panel.width - 32, panel.height - 58 - 26);
+            PixelUi.Fill(well, PixelUi.Ink);
+            PixelUi.Outline(well, StoneDark);
+
             var byId = new Dictionary<string, RoomDef>();
             foreach (var r in zone.rooms) byId[r.id] = r;
             // Seen: any room behind a door of a visited room.
@@ -73,38 +86,39 @@ namespace Nucleo.World
                 if (state.visited.Contains(r.id) && r.exits != null)
                     foreach (var e in r.exits) if (byId.ContainsKey(e.to)) seen.Add(e.to);
 
-            // Fit the map: bounds of everything visible.
-            const float ux = 190f, uy = 120f, us = 2.6f;
+            // Fit the map in the well: bounds of everything visible, in tiles.
             float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
             foreach (var r in zone.rooms)
             {
                 if (!state.visited.Contains(r.id) && !seen.Contains(r.id)) continue;
-                minX = Mathf.Min(minX, r.mapX * ux); minY = Mathf.Min(minY, r.mapY * uy);
-                maxX = Mathf.Max(maxX, r.mapX * ux + r.grid[0].Length * us); maxY = Mathf.Max(maxY, r.mapY * uy + r.grid.Length * us);
+                minX = Mathf.Min(minX, r.mapX * UnitX); minY = Mathf.Min(minY, r.mapY * UnitY);
+                maxX = Mathf.Max(maxX, r.mapX * UnitX + r.grid[0].Length); maxY = Mathf.Max(maxY, r.mapY * UnitY + r.grid.Length);
             }
             if (minX > maxX) return;
-            float zoom = Mathf.Min(2.2f, Mathf.Min(Screen.width * 0.8f / (maxX - minX), Screen.height * 0.62f / (maxY - minY)));
-            float sx = ux * zoom, sy = uy * zoom, s = us * zoom;
-            float ox = (Screen.width - (maxX - minX) * zoom) / 2f - minX * zoom, oy = (Screen.height - (maxY - minY) * zoom) / 2f - minY * zoom + 10f;
-            Rect RoomRect(RoomDef r) => new(ox + r.mapX * sx, oy + r.mapY * sy, r.grid[0].Length * s, r.grid.Length * s);
+            // Game pixels per tile: whole pixels when the map fits, so room shapes stay crisp; never above 3.
+            float fit = Mathf.Min((well.width - 24f) / (maxX - minX), (well.height - 28f) / (maxY - minY));
+            float s = fit >= 1f ? Mathf.Min(3f, Mathf.Floor(fit)) : fit;
+            float ox = Mathf.Round(well.center.x - (maxX - minX) * s / 2f - minX * s);
+            float oy = Mathf.Round(well.center.y - (maxY - minY) * s / 2f - minY * s + 5f);
+            Rect RoomRect(RoomDef r) => new(Mathf.Round(ox + r.mapX * UnitX * s), Mathf.Round(oy + r.mapY * UnitY * s),
+                Mathf.Round(r.grid[0].Length * s), Mathf.Round(r.grid.Length * s));
             Vector2 DoorPoint(RoomDef r, string door)
             {
                 var rr = RoomRect(r);
                 for (int y = 0; y < r.grid.Length; y++)
                 {
                     int x = r.grid[y].IndexOf(door[0]);
-                    if (x >= 0) return new Vector2(rr.x + (x + 0.5f) * s, rr.y + (y + 0.5f) * s);
+                    if (x >= 0) return new Vector2(Mathf.Round(rr.x + (x + 0.5f) * s), Mathf.Round(rr.y + (y + 0.5f) * s));
                 }
-                return rr.center;
+                return new Vector2(Mathf.Round(rr.center.x), Mathf.Round(rr.center.y));
             }
-            // Passages between rooms: from each visited room's doors to the room behind them.
-            GUI.color = new Color(0.55f, 0.75f, 0.72f, 0.5f);
+            // Passages between rooms: one-pixel paths (across, then up or down) from door to door.
             foreach (var r in zone.rooms)
                 if (state.visited.Contains(r.id) && r.exits != null)
                     foreach (var e in r.exits)
-                        if (byId.TryGetValue(e.to, out var t)) Line(DoorPoint(r, e.door), DoorPoint(t, e.toDoor), 2f);
-            GUI.color = Color.white;
+                        if (byId.TryGetValue(e.to, out var t)) Path(DoorPoint(r, e.door), DoorPoint(t, e.toDoor), PixelUi.Dim);
 
+            var labels = new List<(Rect rect, string name, bool here)>();
             foreach (var r in zone.rooms)
             {
                 bool visited = state.visited.Contains(r.id);
@@ -113,116 +127,139 @@ namespace Nucleo.World
                 if (!visited)
                 {
                     // Dim outline only: you know something is there.
-                    GUI.color = new Color(0.55f, 0.75f, 0.72f, 0.35f);
-                    Frame(rect, 2f);
+                    PixelUi.Outline(rect, new Color(PixelUi.Dim.r, PixelUi.Dim.g, PixelUi.Dim.b, 0.6f));
                     continue;
                 }
-                GUI.color = r.id == currentRoom ? NucleoPalette.Hex("9fe0cf") : NucleoPalette.Hex("5fb3a3");
-                GUI.DrawTexture(rect, Shape(r));
-                GUI.color = Color.white;
-                GUI.Label(new Rect(rect.x, rect.y - 22, 300, 22), r.name, small);
+                bool here = r.id == currentRoom;
+                PixelUi.Mask(rect, Shape(r), here ? PixelUi.Teal : StoneLight);
+                labels.Add((rect, r.name, here));
 
                 var grid = new RoomGrid(r.grid);
-                Rect Cell(Rect cells) => new(rect.x + cells.xMin * s, rect.y + (grid.H - cells.yMax) * s, cells.width * s, cells.height * s);
+                Rect Cell(Rect cells) => new(rect.x + cells.xMin * s, rect.y + (grid.H - cells.yMax) * s, Mathf.Max(1f, cells.width * s), Mathf.Max(1f, cells.height * s));
                 foreach (var b in Blockers)
                     foreach (var cells in grid.Groups(b.ch))
                     {
                         string id = b.ch == 'M' ? "mech:G2-G8" : $"{r.id}:{b.ch}:{cells[0].x},{cells[0].y}";
                         if (state.Flag(id)) continue;
-                        GUI.color = NucleoPalette.Hex(b.color);
-                        GUI.DrawTexture(Cell(RoomGrid.Bounds(cells)), Texture2D.whiteTexture);
+                        PixelUi.Fill(Cell(RoomGrid.Bounds(cells)), PixelUi.Hex(b.color)); // the colour of the thing in the world
                     }
-                // Rest altars: a warm diamond.
+                // Rest altars: an amber crystal.
                 foreach (var cells in grid.Groups('S'))
                 {
                     var c = Cell(RoomGrid.Bounds(cells)).center;
-                    Diamond(c, 6f, NucleoPalette.Hex("f5b45c"));
+                    PixelUi.Crystal(c.x - 3, c.y - 3);
                 }
-                // Veta Eco hondo: altars not yet taken show as small amber points.
+                // Veta Eco hondo: altars not yet taken show as small amber pips.
                 if (secrets)
                     foreach (var cells in grid.Groups('K'))
-                        if (!state.Flag($"{r.id}:K:{cells[0].x},{cells[0].y}")) Diamond(Cell(RoomGrid.Bounds(cells)).center, 4f, NucleoPalette.Hex("f2d27a"));
-                // Boss still there.
+                        if (!state.Flag($"{r.id}:K:{cells[0].x},{cells[0].y}"))
+                        {
+                            var c = Cell(RoomGrid.Bounds(cells)).center;
+                            PixelUi.Pip(c.x - 2, c.y - 2, true);
+                        }
+                // Boss still there: a corruption-magenta mark with an ink rim.
                 if (r.boss && !state.Flag(r.id + ":boss"))
-                    foreach (var cells in grid.Groups('B')) Diamond(Cell(RoomGrid.Bounds(cells)).center, 8f, NucleoPalette.Hex("d055c9"));
-                // The giant.
-                if (r.id == currentRoom && Mathf.Repeat(Time.unscaledTime, 1f) < 0.7f)
+                    foreach (var cells in grid.Groups('B'))
+                    {
+                        var c = Cell(RoomGrid.Bounds(cells)).center;
+                        PixelUi.Fill(new Rect(c.x - 3, c.y - 3, 7, 7), PixelUi.Ink);
+                        PixelUi.Fill(new Rect(c.x - 2, c.y - 2, 5, 5), PixelUi.Hex("d055c9"));
+                    }
+                // The giant: a blinking pale-amber point.
+                if (here && Mathf.Repeat(Time.unscaledTime, 1f) < 0.7f)
                 {
-                    GUI.color = NucleoPalette.Hex("fffbe3");
-                    GUI.DrawTexture(new Rect(rect.x + giantLocal.x * s - 5, rect.y + (grid.H - giantLocal.y - 1.5f) * s - 5, 10, 10), Texture2D.whiteTexture);
+                    float gx = rect.x + giantLocal.x * s, gy = rect.y + (grid.H - giantLocal.y - 1.5f) * s;
+                    PixelUi.Fill(new Rect(gx - 2, gy - 2, 5, 5), PixelUi.Ink);
+                    PixelUi.Fill(new Rect(gx - 1, gy - 1, 3, 3), PixelUi.AmberLight);
                 }
             }
+            // Room names: the current room first, each above its room, or below when that would overlap a name already
+            // placed; a name that fits neither way is left out (the room shape still shows).
+            labels.Sort((a, b) => b.here.CompareTo(a.here));
+            var placed = new List<Rect>();
+            foreach (var (rect, name, here) in labels)
+            {
+                float lw = PixelUi.Measure(name);
+                float nx = Mathf.Clamp(rect.x, well.x + 3, well.xMax - 3 - lw);
+                Rect? spot = null;
+                foreach (float ny in new[] { rect.y - 11, rect.yMax + 2 })
+                {
+                    var cand = new Rect(nx - 2, ny, lw + 4, 11);
+                    if (ny < well.y + 2 || ny + 11 > well.yMax - 1) continue;
+                    if (!placed.Exists(p => p.Overlaps(cand))) { spot = cand; break; }
+                }
+                if (spot == null && !here) continue;
+                var at = spot ?? new Rect(nx - 2, rect.y - 11, lw + 4, 11);
+                placed.Add(at);
+                PixelUi.Text(at.x + 2, at.y, name, here ? PixelUi.Teal : PixelUi.Bone);
+            }
             // Legend: only the blockers the player has met somewhere on a visited room.
-            float lx = 40, ly = Screen.height - 110;
+            float lx = well.x, ly = panel.yMax - 21;
             foreach (var b in Blockers)
             {
                 bool met = false;
                 foreach (var r in zone.rooms) if (state.visited.Contains(r.id) && System.Array.Exists(r.grid, row => row.IndexOf(b.ch) >= 0)) { met = true; break; }
                 if (!met) continue;
-                GUI.color = NucleoPalette.Hex(b.color); GUI.DrawTexture(new Rect(lx, ly + 6, 14, 14), Texture2D.whiteTexture);
-                GUI.color = new Color(1, 1, 1, 0.8f); GUI.Label(new Rect(lx + 20, ly, 220, 26), b.label, small);
-                lx += 230;
+                PixelUi.Fill(new Rect(lx, ly + 3, 8, 8), PixelUi.Ink);
+                PixelUi.Fill(new Rect(lx + 1, ly + 4, 6, 6), PixelUi.Hex(b.color));
+                PixelUi.Text(lx + 12, ly + 1, b.label, PixelUi.Bone);
+                lx += 12 + PixelUi.Measure(b.label) + 16;
             }
-            GUI.color = Color.white;
-            GUI.Label(new Rect(0, 70, Screen.width, 30), zone.name, new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
         }
 
-        void DrawProgress(GameState state)
+        void DrawProgress(Rect panel, GameState state, VetaCatalog catalog)
         {
-            float x = Screen.width * 0.18f, w = Screen.width * 0.64f, y = 110f;
-            GUI.color = NucleoPalette.Hex("f5b45c"); GUI.Label(new Rect(x, y, w, 30), "Lo que has recuperado", small); y += 34;
+            float x = panel.x + 40, w = panel.width - 80, y = panel.y + 48;
+            void Heading(string t) { PixelUi.Text(x, y, t, PixelUi.Amber); PixelUi.CarvedLine(x, y + 12, w); y += 17; }
+
+            Heading("Lo que has recuperado");
             foreach (var a in Abilities)
             {
                 bool has = state.Has(a.key);
-                GUI.color = has ? Color.white : new Color(1, 1, 1, 0.25f);
-                Diamond(new Vector2(x + 8, y + 14), 6f, has ? NucleoPalette.Hex("4fd0c4") : new Color(1, 1, 1, 0.2f));
-                GUI.color = has ? Color.white : new Color(1, 1, 1, 0.25f);
-                GUI.Label(new Rect(x + 26, y, w, 28), has ? $"{a.name}  —  {a.how}" : "· · ·", body);
-                y += 34;
+                PixelUi.Crystal(x + 2, y + 3, !has);
+                PixelUi.Text(x + 14, y, has ? $"{a.name} — {a.how}" : "· · ·", has ? PixelUi.Bone : PixelUi.Dim);
+                y += 13;
             }
-            y += 16;
-            GUI.color = NucleoPalette.Hex("f5b45c"); GUI.Label(new Rect(x, y, w, 30), "Recuerdos", small); y += 34;
+            y += 6;
+            Heading("Recuerdos");
             int mem = 0;
             foreach (var m in Memories)
-                if (state.Has(m.key)) { GUI.color = Color.white; GUI.Label(new Rect(x + 26, y, w, 28), m.text, body); y += 32; mem++; }
-            if (mem == 0) { GUI.color = new Color(1, 1, 1, 0.3f); GUI.Label(new Rect(x + 26, y, w, 28), "· · ·", body); y += 32; }
-            y += 16;
-            GUI.color = NucleoPalette.Hex("f5b45c"); GUI.Label(new Rect(x, y, w, 30), "Núcleo", small); y += 34;
-            for (int i = 0; i < 7; i++) Diamond(new Vector2(x + 14 + i * 34, y + 14), 9f, i < state.fragments ? NucleoPalette.Hex("f5b45c") : new Color(1, 1, 1, 0.15f));
-            y += 44;
-            GUI.color = NucleoPalette.Hex("f5b45c"); GUI.Label(new Rect(x, y, w, 30), "Vetas", small); y += 34;
-            GUI.color = new Color(1, 1, 1, 0.7f);
-            string eq = state.equippedVetas != null && state.equippedVetas.Count > 0 ? string.Join("  ·  ", state.equippedVetas) : "Ninguna. Se cambian en un altar, descansando.";
-            GUI.Label(new Rect(x + 26, y, w, 28), eq, body);
-            GUI.color = Color.white;
+                if (state.Has(m.key)) { PixelUi.Text(x + 14, y, m.text, PixelUi.Bone); y += 13; mem++; }
+            if (mem == 0) { PixelUi.Text(x + 14, y, "· · ·", PixelUi.Dim); y += 13; }
+            y += 6;
+            Heading("Núcleo");
+            for (int i = 0; i < 7; i++) PixelUi.Slot(x + 14 + i * (PixelUi.SlotSize + 4), y + 1, i < state.fragments ? PixelUi.SlotLook.Filled : PixelUi.SlotLook.Empty);
+            y += 18;
+            Heading("Vetas");
+            var names = new List<string>();
+            if (state.equippedVetas != null)
+                foreach (var id in state.equippedVetas) names.Add(catalog?.Find(id)?.name ?? id);
+            if (names.Count > 0) PixelUi.TextWrapped(new Rect(x + 14, y, w - 14, 30), string.Join(" · ", names), PixelUi.Teal);
+            else PixelUi.TextWrapped(new Rect(x + 14, y, w - 14, 30), "Ninguna. Se cambian en un altar, descansando.", PixelUi.Dim);
         }
 
-        static void Diamond(Vector2 c, float r, Color col)
+        // A one-pixel line from a to b on the pixel grid (Bresenham), drawn as straight runs along the major axis so a
+        // long line costs one fill per step of the minor axis.
+        static void Path(Vector2 a, Vector2 b, Color c)
         {
-            var m = GUI.matrix;
-            GUIUtility.RotateAroundPivot(45f, c);
-            GUI.color = col;
-            GUI.DrawTexture(new Rect(c.x - r, c.y - r, 2 * r, 2 * r), Texture2D.whiteTexture);
-            GUI.matrix = m;
-            GUI.color = Color.white;
-        }
-
-        static void Line(Vector2 a, Vector2 b, float t)
-        {
-            var d = b - a; float len = d.magnitude;
-            if (len < 1f) return;
-            var m = GUI.matrix;
-            GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, a);
-            GUI.DrawTexture(new Rect(a.x, a.y - t / 2f, len, t), Texture2D.whiteTexture);
-            GUI.matrix = m;
-        }
-
-        static void Frame(Rect r, float t)
-        {
-            GUI.DrawTexture(new Rect(r.x, r.y, r.width, t), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(r.x, r.yMax - t, r.width, t), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(r.x, r.y, t, r.height), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(r.xMax - t, r.y, t, r.height), Texture2D.whiteTexture);
+            int x0 = Mathf.RoundToInt(a.x), y0 = Mathf.RoundToInt(a.y), x1 = Mathf.RoundToInt(b.x), y1 = Mathf.RoundToInt(b.y);
+            int dx = Mathf.Abs(x1 - x0), dy = Mathf.Abs(y1 - y0);
+            bool steep = dy > dx;
+            if (steep) { (x0, y0) = (y0, x0); (x1, y1) = (y1, x1); (dx, dy) = (dy, dx); }
+            if (x0 > x1) { (x0, x1) = (x1, x0); (y0, y1) = (y1, y0); }
+            int ys = y0 < y1 ? 1 : -1, err = dx / 2, y = y0, runStart = x0;
+            for (int x = x0; x <= x1; x++)
+            {
+                err -= dy;
+                bool last = x == x1, step = err < 0;
+                if (step || last)
+                {
+                    int len = x - runStart + 1;
+                    PixelUi.Fill(steep ? new Rect(y, runStart, 1, len) : new Rect(runStart, y, len, 1), c);
+                    runStart = x + 1;
+                }
+                if (step) { y += ys; err += dx; }
+            }
         }
 
         // The room's walkable space as a white mask (rock transparent), with a darker rim so shapes read.

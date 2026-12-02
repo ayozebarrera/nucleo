@@ -1,5 +1,4 @@
 using Nucleo.Gameplay;
-using Nucleo.Rendering;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -17,7 +16,6 @@ namespace Nucleo.World
 
         int sel;
         float refusedT = -10f;
-        GUIStyle title, body, small;
 
         /// <summary>Shows the screen.</summary>
         public void Show() { Open = true; sel = 0; shownFrame = Time.frameCount; }
@@ -48,74 +46,76 @@ namespace Nucleo.World
             return false;
         }
 
-        /// <summary>Draws the screen.</summary>
+        /// <summary>Draws the screen (inside OnGUI), on the <see cref="PixelUi"/> kit.</summary>
         public void Draw(VetaLoadout loadout, VetaCatalog catalog, GameState state, string altarName)
         {
-            title ??= new GUIStyle(GUI.skin.label) { fontSize = 24 };
-            body ??= new GUIStyle(GUI.skin.label) { fontSize = 20, wordWrap = true };
-            small ??= new GUIStyle(GUI.skin.label) { fontSize = 17 };
-            float W = Screen.width, H = Screen.height;
-            // The world stays visible on the left: the curled giant glowing in its altar is the picture.
-            GUI.color = new Color(0f, 0f, 0f, 0.35f);
-            GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture);
-            GUI.color = new Color(0.02f, 0.05f, 0.05f, 1f);
-            GUI.DrawTexture(new Rect(W * 0.47f, 0, W * 0.53f, H), Texture2D.whiteTexture);
-            GUI.color = NucleoPalette.Hex("f5b45c");
-            GUI.Label(new Rect(W * 0.5f, 40, W * 0.4f, 36), altarName.ToUpperInvariant(), title);
+            // The world stays visible on the left, darkened: the curled giant glowing in its altar is the picture.
+            PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.01f, 0.02f, 0.02f, 0.4f));
+            PixelUi.Begin();
+            float W = PixelUi.Width, H = PixelUi.Height;
+            int pw = PanelW, ph = Mathf.Min(PanelMaxH, Mathf.RoundToInt(H) - 40);
+            float px = Mathf.Round(W - pw - 20), py = Mathf.Round((H - ph) / 2f) - 8;
+            var panel = new Rect(px, py, pw, ph);
+            PixelUi.DrawFrame(panel, PixelUi.Frame.Panel, 7);
+            float y = PixelUi.PanelHeading(panel, (altarName ?? "").ToUpperInvariant());
 
-            // Cracks: filled ones glow amber, free ones are dark; they flicker when something did not fit.
+            // Cracks: filled ones glow amber, free ones are dark sockets; they flicker when something did not fit.
             int slots = loadout.Slots, used = loadout.UsedSlots;
             bool flicker = Time.unscaledTime - refusedT < 0.5f && Mathf.Repeat(Time.unscaledTime * 8f, 1f) < 0.5f;
-            GUI.color = Color.white;
-            GUI.Label(new Rect(W * 0.5f, 90, 140, 36), "Grietas", body);
+            float gy = y + 5, ix = px + 24, iw = pw - 48;
+            PixelUi.Text(ix, gy, "Grietas", PixelUi.Bone);
+            float sx = ix + PixelUi.Measure("Grietas") + 10;
             for (int i = 0; i < slots; i++)
-            {
-                Color c = i < used ? NucleoPalette.Hex("f5b45c") : (flicker ? NucleoPalette.Hex("fffbe3") : new Color(1, 1, 1, 0.18f));
-                Diamond(new Vector2(W * 0.5f + 110 + i * 30, 104), 9f, c);
-            }
+                PixelUi.Slot(sx + i * (PixelUi.SlotSize + 4), gy + 1,
+                    i < used ? PixelUi.SlotLook.Filled : flicker ? PixelUi.SlotLook.Flash : PixelUi.SlotLook.Empty);
 
-            // Right: the list.
+            // The list: one slab per veta found, the chosen one lit with the crystal cursor. Long lists scroll.
             var owned = state.ownedVetas;
-            float x = W * 0.5f, y = 160f, w = W * 0.44f;
+            float listTop = gy + 20, plaqueTop = py + ph - PlaqueH - 12;
+            int visible = Mathf.Max(1, Mathf.FloorToInt((plaqueTop - 10 - listTop) / (RowH + RowGap)));
+            int cur = Mathf.Clamp(sel, 0, Mathf.Max(0, owned.Count - 1));
+            int first = Mathf.Clamp(cur - visible / 2, 0, Mathf.Max(0, owned.Count - visible));
             if (owned.Count == 0)
-            {
-                GUI.color = new Color(1, 1, 1, 0.5f);
-                GUI.Label(new Rect(x, y, w, 60), "Aún no has encontrado ninguna veta.", body);
-            }
-            for (int i = 0; i < owned.Count; i++)
+                PixelUi.TextWrapped(new Rect(ix, listTop + 4, iw, 40), "Aún no has encontrado ninguna veta.", PixelUi.Dim);
+            int puestaW = PixelUi.Measure("puesta");
+            for (int i = first; i < owned.Count && i < first + visible; i++)
             {
                 var v = catalog.Find(owned[i]);
                 if (v == null) continue;
-                bool on = loadout.IsEquipped(v.id), fits = on || loadout.CanEquip(v.id, true) == VetaResult.Ok;
-                GUI.color = i == sel ? NucleoPalette.Hex("f5b45c") : (fits ? Color.white : new Color(1, 1, 1, 0.35f));
-                GUI.Label(new Rect(x, y + i * 34, w, 30), (i == sel ? "›  " : "   ") + v.name, body);
-                for (int k = 0; k < v.cost; k++) Diamond(new Vector2(x + w - 150 + k * 20, y + i * 34 + 15), 6f, on ? NucleoPalette.Hex("f5b45c") : new Color(1, 1, 1, 0.35f));
-                if (on) { GUI.color = NucleoPalette.Hex("4fd0c4"); GUI.Label(new Rect(x + w - 80, y + i * 34, 80, 30), "puesta", small); }
+                bool on = loadout.IsEquipped(v.id), fits = on || loadout.CanEquip(v.id, true) == VetaResult.Ok, chosen = i == cur;
+                var r = new Rect(ix, listTop + (i - first) * (RowH + RowGap), iw, RowH);
+                PixelUi.DrawFrame(r, chosen ? PixelUi.Frame.SlabLit : PixelUi.Frame.Slab, 40 + i);
+                PixelUi.Text(r.x + 8, r.y + 4, v.name, chosen ? PixelUi.AmberLight : fits ? PixelUi.Bone : PixelUi.Dim);
+                float right = r.xMax - 8;
+                if (on) PixelUi.TextRight(right, r.y + 4, "puesta", PixelUi.Teal);
+                float pipX = right - puestaW - 8 - v.cost * (PixelUi.PipSize + 2) + 2;
+                for (int k = 0; k < v.cost; k++) PixelUi.Pip(pipX + k * (PixelUi.PipSize + 2), r.y + 7, on);
+                if (chosen) PixelUi.Cursor(r.x - 3, r.center.y);
             }
+            float arrowX = px + pw / 2f - 3;
+            if (first > 0) PixelUi.ArrowUp(arrowX, listTop - 7);
+            if (first + visible < owned.Count) PixelUi.ArrowDown(arrowX, listTop + visible * (RowH + RowGap) - 1);
+
+            // The chosen veta, on a plaque: its name and what it does.
             if (owned.Count > 0)
             {
-                var v = catalog.Find(owned[Mathf.Clamp(sel, 0, owned.Count - 1)]);
+                var v = catalog.Find(owned[cur]);
                 if (v != null)
                 {
-                    float dy = y + owned.Count * 34 + 30;
-                    GUI.color = new Color(1, 1, 1, 0.15f); GUI.DrawTexture(new Rect(x, dy - 12, w, 1), Texture2D.whiteTexture);
-                    GUI.color = NucleoPalette.Hex("f5b45c"); GUI.Label(new Rect(x, dy, w, 30), v.name, title);
-                    GUI.color = Color.white; GUI.Label(new Rect(x, dy + 38, w, 90), v.desc, body);
+                    // Sized to the text, sitting on the panel's floor (the list keeps its room for the tallest one).
+                    int lines = Mathf.Clamp(PixelUi.Wrap(v.desc, (int)iw - 16).Count, 1, 3);
+                    int h = 21 + lines * (PixelUi.LineHeight + 1) + 2;
+                    var plaque = new Rect(ix, plaqueTop + PlaqueH - h, iw, h);
+                    PixelUi.DrawFrame(plaque, PixelUi.Frame.Plaque, 3);
+                    PixelUi.Text(plaque.x + 8, plaque.y + 5, v.name, PixelUi.Amber);
+                    PixelUi.TextWrapped(new Rect(plaque.x + 8, plaque.y + 19, plaque.width - 16, h - 20), v.desc, PixelUi.Bone);
                 }
             }
-            GUI.color = new Color(1, 1, 1, 0.55f);
-            GUI.Label(new Rect(W * 0.47f, H - 56, W * 0.53f, 30), "W/S elegir   ·   J poner o quitar   ·   E o Espacio: cerrar", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
-            GUI.color = Color.white;
+            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, Controls, PixelUi.Dim);
+            PixelUi.End();
         }
 
-        static void Diamond(Vector2 c, float r, Color col)
-        {
-            var m = GUI.matrix;
-            GUIUtility.RotateAroundPivot(45f, c);
-            GUI.color = col;
-            GUI.DrawTexture(new Rect(c.x - r, c.y - r, 2 * r, 2 * r), Texture2D.whiteTexture);
-            GUI.matrix = m;
-            GUI.color = Color.white;
-        }
+        const string Controls = "W/S elegir · J poner o quitar · E o Espacio cerrar";
+        const int PanelW = 300, PanelMaxH = 320, RowH = 18, RowGap = 2, PlaqueH = 62;
     }
 }
