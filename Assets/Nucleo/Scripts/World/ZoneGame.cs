@@ -136,6 +136,7 @@ namespace Nucleo.World
             state.health = Mathf.Clamp(state.health, 1, loadout.MaxHealth);
             finished = false;
             TitleLook(false);
+            giant.Wake();
             LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             giant.InputLocked = false;
             title.Open = false;
@@ -347,7 +348,13 @@ namespace Nucleo.World
 
             ParseTour();
             string startRoom = ArgValue("-nucleoRoom", tour.Count > 0 ? tour[0].room : "");
-            if (title.Open) { LoadTitleSet(); title.Refresh(zones, vetaCatalog.vetas.Length); giant.InputLocked = true; }
+            if (title.Open)
+            {
+                LoadTitleSet(); title.Refresh(zones, vetaCatalog.vetas.Length); giant.InputLocked = true;
+                // Evidence of the title: -nucleoTitleSelect <1-3> highlights a slot; -nucleoTitleStart <s> starts it.
+                if (int.TryParse(ArgValue("-nucleoTitleSelect", ""), out int pick)) title.Select(pick - 1);
+                titleAutoStart = float.Parse(ArgValue("-nucleoTitleStart", "-1"), CultureInfo.InvariantCulture);
+            }
             else if (startRoom != "") LoadRoom(startRoom, null, null);
             else LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             if (tour.Count > 0) StartCoroutine(Tour());
@@ -1074,8 +1081,10 @@ namespace Nucleo.World
             var kb = Keyboard.current; var pad = Gamepad.current;
             if (title.Open)
             {
+                // Unattended evidence: -nucleoTitleStart <s> chooses the highlighted slot at that capture time.
+                if (titleAutoStart >= 0f && ShotClock >= titleAutoStart) { title.Choose(title.Selected); titleAutoStart = -1f; }
                 int chosen = title.HandleInput();
-                if (chosen >= 0 && room != null) StartSlot(chosen);
+                if (chosen >= 0 && room != null) { StartSlot(chosen); StartCoroutine(FadeFromBlack(0.7f)); }
                 if (room != null) CaptureIfDue();
                 return;
             }
@@ -1164,7 +1173,15 @@ namespace Nucleo.World
         // ------------------------------------------------------------------ title set
         Light sunLight;
         Color sunColor0, clear0; float sunIntensity0;
-        bool titleLook; float titleSetAt;
+        bool titleLook; float titleSetAt, titleAutoStart = -1f;
+
+        // The game comes out of the black the title faded into (no hard cut between the two).
+        IEnumerator FadeFromBlack(float seconds)
+        {
+            fade = 1f;
+            for (float t = 0; t < seconds; t += Time.deltaTime) { float k = t / seconds; fade = 1f - k * k * (3f - 2f * k); yield return null; }
+            fade = 0f;
+        }
 
         /// <summary>True while the title is shown (the friend stays by his fire).</summary>
         public bool TitleOpen => title.Open;
@@ -1198,6 +1215,7 @@ namespace Nucleo.World
             field.Center = Vector3.zero; field.Radius = 0.001f;
             field.Apply(Time.time);
             titleSetAt = Time.time;
+            title.Reset();
             camPos = TitleCamera(); camVel = Vector3.zero;
             rig.Position = camPos;
             Debug.Log("[Zone] title set");
@@ -1214,7 +1232,7 @@ namespace Nucleo.World
             {
                 sunColor0 = sunLight.color; sunIntensity0 = sunLight.intensity;
                 if (cam != null) clear0 = cam.backgroundColor;
-                sunLight.color = Hex("7dc0e8"); sunLight.intensity = 0.75f;
+                sunLight.color = Hex("7dc0e8"); sunLight.intensity = 0.55f;
                 if (cam != null) cam.backgroundColor = Hex("0e4f5c");
                 Shader.SetGlobalVector("_NucleoFogColor", Hex("17434a").linear);
                 Shader.SetGlobalVector("_NucleoOpeningColor", Hex("7dc0e8").linear);

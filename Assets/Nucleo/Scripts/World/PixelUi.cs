@@ -817,6 +817,125 @@ namespace Nucleo.World
             tex.Draw(new Rect(Mathf.Round(cx - w / 2f), Mathf.Round(y), w, h), 1f, brightness);
         }
 
+        static readonly Dictionary<string, (Art stone, Art core)> carved = new();
+        const int CarveRes = 5; // the carved title is baked at 5 texels per font pixel: a bevel, the stone face and a 1-texel core seam
+
+        /// <summary>Size in game pixels of <see cref="CarvedTitle"/> for <paramref name="s"/> at <paramref name="scale"/>.</summary>
+        public static Vector2Int CarvedTitleSize(string s, int scale)
+        {
+            var a = Carved(s).stone;
+            return new Vector2Int(a.W * scale, a.H * scale);
+        }
+
+        /// <summary>
+        /// The game's name carved in stone: each letter a bevelled block of the golem's stone (lit top-left, shadowed
+        /// bottom-right, chisel marks), outlined in ink with a drop shadow, and a seam of amber core light running
+        /// through the middle of its strokes. <paramref name="core"/> (0..1) is how bright the core burns, for a slow
+        /// pulse like the resting golem's. Baked once at <c>CarveRes</c> texels per font pixel and drawn at the integer
+        /// <paramref name="scale"/>, centred on <paramref name="cx"/>; <paramref name="alpha"/> fades all of it.
+        /// </summary>
+        public static void CarvedTitle(float cx, float y, string s, int scale, float core, float alpha = 1f)
+        {
+            var (stone, coreArt) = Carved(s);
+            float w = stone.W * scale, h = stone.H * scale;
+            var r = new Rect(Mathf.Round(cx - w / 2f), Mathf.Round(y), w, h);
+            stone.Draw(r, alpha);
+            coreArt.Draw(r, alpha * Mathf.Lerp(0.65f, 1f, core), Mathf.Lerp(0.85f, 1.12f, core));
+        }
+
+        static (Art stone, Art core) Carved(string s)
+        {
+            if (carved.TryGetValue(s, out var a) && a.stone != null) return a;
+            const int R = CarveRes, M = 4; // margin for the bolding, outline and shadow
+            int fw = Measure(s), fh = LineHeight;
+            int tw = fw * R + 2 * M, th = fh * R + 2 * M;
+            var on = new bool[tw, th];
+            int x0 = 0;
+            foreach (char ch in s)
+            {
+                var g = G(ch);
+                for (int gy = 0; gy < LineHeight; gy++)
+                    for (int gx = 0; gx < g.W; gx++)
+                        if (g.Px[gx, gy])
+                            for (int sy = 0; sy < R; sy++)
+                                for (int sx = 0; sx < R; sx++) on[M + (x0 + gx) * R + sx, M + gy * R + sy] = true;
+                x0 += g.W + 1;
+            }
+            // Bold by one texel all round: 7-texel strokes, a bevel, three texels of stone and a 1-texel core in the middle.
+            var bold = new bool[tw, th];
+            for (int y = 1; y < th - 1; y++)
+                for (int x = 1; x < tw - 1; x++)
+                    for (int oy = -1; oy <= 1 && !bold[x, y]; oy++)
+                        for (int ox = -1; ox <= 1; ox++) if (on[x + ox, y + oy]) { bold[x, y] = true; break; }
+            on = bold;
+            bool On(int x, int y) => x >= 0 && y >= 0 && x < tw && y < th && on[x, y];
+            // Chebyshev distance to the nearest empty texel (1 = the rim of a stroke).
+            var dist = new int[tw, th];
+            for (int y = 0; y < th; y++)
+                for (int x = 0; x < tw; x++)
+                {
+                    if (!on[x, y]) continue;
+                    int d = 1;
+                    while (d < 5)
+                    {
+                        bool full = true;
+                        for (int oy = -d; oy <= d && full; oy++)
+                            for (int ox = -d; ox <= d && full; ox++) if (!On(x + ox, y + oy)) full = false;
+                        if (!full) break;
+                        d++;
+                    }
+                    dist[x, y] = d;
+                }
+            int capTop = M + Top * R, capBottom = M + LineHeight * R;
+            var stonePx = new Color[tw * th]; var corePx = new Color[tw * th];
+            Color hi = Hex("cfc5ae"), light = Hex("a99f8f"), mid = Hex("837b75"), low = Hex("5f5a5c"), dark = Hex("3f3b45"), shadow = Hex("110e17");
+            for (int y = 0; y < th; y++)
+                for (int x = 0; x < tw; x++)
+                {
+                    Color c = Color.clear;
+                    if (on[x, y])
+                    {
+                        float v = Mathf.InverseLerp(capTop, capBottom, y); // 0 at the cap top, 1 at the baseline
+                        int d = dist[x, y];
+                        if (d >= 4)
+                        {
+                            // The core seam: amber, hotter at the top, deeper at the foot (the title's old gradient).
+                            Color k = v < 0.25f ? AmberLight : v < 0.7f ? Amber : AmberDeep;
+                            if (Rand(x / 3, y / 3, 77) < 0.15f) k = AmberDeep; // embers along the seam
+                            Put(corePx, tw, th, x, y, k);
+                            c = dark; // under the core: the groove (shows when the core dims)
+                        }
+                        else if (d == 1)
+                        {
+                            if (!On(x, y - 1)) c = hi;            // top bevel catches the light
+                            else if (!On(x, y + 1)) c = dark;     // bottom bevel in shadow
+                            else if (!On(x - 1, y)) c = light;    // left face
+                            else c = low;                         // right face
+                        }
+                        else
+                        {
+                            c = v < 0.35f ? light : v < 0.75f ? mid : low;
+                            // chisel marks: a few dark nicks so the face reads as cut stone, not plastic
+                            if (Rand(x, y, 91) < 0.07f) c = v < 0.5f ? mid : dark;
+                            // the seam's lips: one texel of shadow beside the core
+                            if (d == 3 && (On(x + 1, y) && dist[x + 1, y] >= 4 || On(x, y + 1) && dist[x, y + 1] >= 4)) c = low;
+                        }
+                    }
+                    else
+                    {
+                        bool edge = false;
+                        for (int oy = -1; oy <= 1 && !edge; oy++)
+                            for (int ox = -1; ox <= 1 && !edge; ox++) if (On(x + ox, y + oy)) edge = true;
+                        if (edge) c = Ink;
+                        else if (On(x - 2, y - 2) || On(x - 1, y - 2) || On(x - 2, y - 1)) c = new Color(shadow.r, shadow.g, shadow.b, 0.8f);
+                    }
+                    Put(stonePx, tw, th, x, y, c);
+                }
+            a = (Upload(stonePx, tw, th), Upload(corePx, tw, th));
+            carved[s] = a;
+            return a;
+        }
+
         static Art BakeTitle(string s)
         {
             int tw = Measure(s) + 4, th = LineHeight + 3;
