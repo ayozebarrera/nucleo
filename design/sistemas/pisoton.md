@@ -378,7 +378,12 @@ antes de entregar):**
     (no hay una sola forma de ganar).
 20. Nadie confunde el suelo de raíz seca con la costra ni con la losa (preguntar después qué esperaba de cada uno).
 
-## Preguntas abiertas (solo las que son del desarrollador)
+## Decisiones del desarrollador (2026-12-02)
+
+- **Dónde:** B8, Santuario del bosque (el bosque da dos poderes: setas y pisotón).
+- **Espinas:** sí, el pisotón rebota en las espinas sin daño (como el pogo).
+
+## Preguntas abiertas (resueltas arriba; se conservan como registro)
 
 1. **¿Dónde se consigue?** Recomiendo **B8, Santuario del bosque** (junto al segundo recuerdo, a mitad del bosque),
    pero eso hace que el bosque tenga dos poderes (dijiste "Bosque Hundido: un único poder, las Setas") y que B8 sea

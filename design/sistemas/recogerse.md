@@ -344,7 +344,7 @@ Con `g_boss` = 0 (si el desarrollador no quiere luz de los jefes): 1 cura por in
 | `standTime` | 0.15 | 0.05 – 0.3 | sensación | cancelable: el gólem "parece pesado, se siente ligero" |
 | `curlPose` | 0.7 | 0.4 – 1.0 | sensación | más corto que el altar (1,0): se reconoce, pero no es descansar |
 | `healAmount` | 1 | 1 – 2 | curva | [D] 1 corazón |
-| `bossPhaseGain` | 0.5 | 0 – 1 | puerta | 0 = solo la luz con la que se entra; ver pregunta abierta 1 |
+| `bossPhaseGain` | 0 | 0 – 1 | puerta | 0 = solo la luz con la que se entra; ver pregunta abierta 1 |
 | `orbFlightTime` | 0.4 | 0.2 – 0.6 | sensación | se ve volar sin retrasar la lógica |
 | `coreGlowMin` | 0.15 | 0.05 – 0.3 | sensación | el pecho nunca se apaga del todo |
 | `coreFullPulse` | 1.2 | 0.8 – 2.0 | sensación | latido lento y calmado |
@@ -400,7 +400,11 @@ aleatoriedad ni reloj real, `dt` fijo):**
 23. Se entiende sin texto que el pecho lleno = "puedo curarme": se pregunta a quien prueba, después, qué significaba el
     latido.
 
-## Preguntas abiertas (solo las que son del desarrollador)
+## Decisiones del desarrollador (2026-12-02)
+
+- **Luz de los jefes:** no. Los jefes no sueltan luz al cambiar de fase: `bossPhaseGain` = 0. Contra un jefe solo cuenta la luz con la que se entra (y la de enemigos menores si los hay).
+
+## Preguntas abiertas (resueltas arriba; se conservan como registro)
 
 1. **¿Los jefes sueltan luz al cambiar de fase?** Propuesta: medio núcleo por cambio de fase (Guardián 1 cura + media de
    reserva; Guardiana 2 curas). Sin ella, cada intento contra un jefe tiene exactamente una cura, la que se trae del
