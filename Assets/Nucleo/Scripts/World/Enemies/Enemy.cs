@@ -381,6 +381,7 @@ namespace Nucleo.World.Enemies
             hurt.enabled = false;
             defeatScale = modelT.localScale;
             game.HitStop(DefeatHold);
+            game.OnEnemyDefeated(T.coreGain, HurtBounds.center); // purified: its light flies to the chest (recogerse.md § 3.1)
             game.Shake(0.16f);
             Flash(1.2f);
             Debug.Log($"[Enemy] {name} defeated");

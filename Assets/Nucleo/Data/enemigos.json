@@ -2,6 +2,7 @@
   "pilotReach": 1.5,
 
   "larva": {
+    "coreGain": 0.25,
     "hits": 2, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 5, "knockbackTime": 0.18, "hitFlash": 0.1, "hitCooldown": 0.12, "defeatSeconds": 0.45,
     "speed": 1.1, "stunTime": 0.35,
@@ -11,6 +12,7 @@
   },
 
   "polilla": {
+    "coreGain": 0.25,
     "hits": 1, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 6, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.12, "defeatSeconds": 0.5,
     "bodyWidth": 1.3, "bodyHeight": 1.3, "bodyY": 0.85,
@@ -22,6 +24,7 @@
   },
 
   "brote": {
+    "coreGain": 0.34,
     "hits": 3, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 0, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.12, "defeatSeconds": 0.5,
     "bodyWidth": 1.3, "bodyHeight": 1.75, "bodyY": 0.88,
@@ -32,6 +35,7 @@
   },
 
   "escarabajo": {
+    "coreGain": 0.34,
     "hits": 2, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 0, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.15, "defeatSeconds": 0.5,
     "bodyWidth": 2.0, "bodyHeight": 1.2, "bodyY": 0.6,
@@ -44,6 +48,7 @@
   },
 
   "raiz": {
+    "coreGain": 0.34,
     "hits": 2, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 0, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.15, "defeatSeconds": 0.55,
     "bodyWidth": 1.1, "bodyHeight": 2.4, "bodyY": 1.2,
@@ -54,6 +59,7 @@
   },
 
   "enjambre": {
+    "coreGain": 0.10,
     "hits": 1, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 6, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.12, "defeatSeconds": 0.4,
     "bodyWidth": 0.7, "bodyHeight": 0.6, "bodyY": 0.3,

@@ -1,0 +1,19 @@
+{
+  "_spec": "design/sistemas/recogerse.md section 7; fields: Assets/Nucleo/Scripts/Gameplay/Recogerse.cs (RecogerseConfig)",
+  "coreMax": 1.0,
+  "curlTime": 0.15,
+  "drainTime": 0.85,
+  "standTime": 0.15,
+  "curlPose": 0.7,
+  "healAmount": 1,
+  "bossPhaseGain": 0,
+  "orbFlightTime": 0.4,
+  "orbsPerCore": 8,
+  "coreGlowMin": 0.15,
+  "coreFullPulse": 1.2,
+  "interruptWhileInvulnerable": true,
+  "sounds": {
+    "gain": "core_gain", "full": "core_full", "loop": "recogerse_loop", "heal": "recogerse_heal", "break": "recogerse_break", "deny": "ui_deny",
+    "gainVolume": 0.45, "fullVolume": 0.6, "loopVolume": 0.55, "healVolume": 0.7, "breakVolume": 0.6, "denyVolume": 0.25
+  }
+}

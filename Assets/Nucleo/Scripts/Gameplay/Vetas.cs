@@ -55,12 +55,8 @@ namespace Nucleo.Gameplay
         public int minCost = 1, maxCost = 3;
         /// <summary>Effective max health never drops below this.</summary>
         public int minMaxHealth = 1;
-        /// <summary>Charge needed for a purification to heal with purifyHeal (0–1).</summary>
-        public float purifyHealMinCharge = 1f;
-        /// <summary>Seconds after being hurt before still-regeneration resumes.</summary>
-        public float regenHurtDelay = 3f;
-        /// <summary>Seconds still (grounded, no input) before regeneration starts.</summary>
-        public float regenStillDelay = 1f;
+        /// <summary>Savia: charge a purification needs to fill the core with purifyCoreGain (0–1; recogerse.md § 3.7).</summary>
+        public float purifyCoreMinCharge = 1f;
         /// <summary>Seconds between pulses of the corruption aura.</summary>
         public float auraInterval = 2f;
         /// <summary>Damage of a landing shock, as a fraction of one punch.</summary>
@@ -151,7 +147,7 @@ namespace Nucleo.Gameplay
 
         /// <summary>Game stats (not motor fields).</summary>
         public const string MaxHealth = "maxHealth", PunchDamage = "punchDamage", DamageTaken = "damageTaken",
-            RegenPerSecond = "regenPerSecond", PurifyHeal = "purifyHeal", ThornsImmune = "thornsImmune",
+            PurifyCoreGain = "purifyCoreGain", RecogerseTime = "recogerseTime", ThornsImmune = "thornsImmune",
             SecretHints = "secretHints", MapSecrets = "mapSecrets", CorruptionAura = "corruptionAura",
             LandingShock = "landingShock", PunchCombo = "punchCombo";
 
@@ -190,8 +186,8 @@ namespace Nucleo.Gameplay
             d[MaxHealth] = new Spec(false, Add, -2f, 2f);
             d[PunchDamage] = new Spec(false, Mul, 0.5f, 2.5f);
             d[DamageTaken] = new Spec(false, Mul, 0.5f, 2f);
-            d[RegenPerSecond] = new Spec(false, Add, 0.02f, 0.5f);
-            d[PurifyHeal] = new Spec(false, Add, 1f, 2f);
+            d[PurifyCoreGain] = new Spec(false, Add, 0.25f, 1f);
+            d[RecogerseTime] = new Spec(false, Mul, 0.4f, 1f);
             d[ThornsImmune] = new Spec(false, Add, 1f, 1f);
             d[SecretHints] = new Spec(false, Add, 2f, 16f);
             d[MapSecrets] = new Spec(false, Add, 1f, 1f);
@@ -259,10 +255,10 @@ namespace Nucleo.Gameplay
         public float punchDamageMult;
         /// <summary>Multiplier of damage taken (rounded up, see <see cref="ScaleDamage"/>).</summary>
         public float damageTakenMult;
-        /// <summary>Hearts regenerated per second while still (0 = off).</summary>
-        public float regenPerSecond;
-        /// <summary>Hearts healed by a purification at or above rules.purifyHealMinCharge that cleans something.</summary>
-        public int purifyHealHearts;
+        /// <summary>Savia: core light added by a purification at or above rules.purifyCoreMinCharge that cleans something.</summary>
+        public float purifyCoreGain;
+        /// <summary>Quietud: multiplier of Recogerse's curl and gather times (1 = none).</summary>
+        public float recogerseTimeMult;
         /// <summary>Thorns do not hurt.</summary>
         public bool thornsImmune;
         /// <summary>Radius (m) within which fireflies gather around hidden things (0 = off).</summary>
@@ -278,7 +274,7 @@ namespace Nucleo.Gameplay
         public int punchComboExtra;
 
         /// <summary>Neutral modifiers (no veta).</summary>
-        public static VetaModifiers None => new VetaModifiers { punchDamageMult = 1f, damageTakenMult = 1f };
+        public static VetaModifiers None => new VetaModifiers { punchDamageMult = 1f, damageTakenMult = 1f, recogerseTimeMult = 1f };
 
         /// <summary>Max health with the bonus, never below <paramref name="floor"/>.</summary>
         public int EffectiveMaxHealth(int baseMaxHealth, int floor) => Math.Max(floor, baseMaxHealth + maxHealthBonus);
@@ -295,8 +291,8 @@ namespace Nucleo.Gameplay
                 case VetaStats.MaxHealth: maxHealthBonus += Mathf.RoundToInt(e.value); return true;
                 case VetaStats.PunchDamage: punchDamageMult *= e.value; return true;
                 case VetaStats.DamageTaken: damageTakenMult *= e.value; return true;
-                case VetaStats.RegenPerSecond: regenPerSecond += e.value; return true;
-                case VetaStats.PurifyHeal: purifyHealHearts += Mathf.RoundToInt(e.value); return true;
+                case VetaStats.PurifyCoreGain: purifyCoreGain += e.value; return true;
+                case VetaStats.RecogerseTime: recogerseTimeMult *= e.value; return true;
                 case VetaStats.ThornsImmune: thornsImmune |= e.value > 0f; return true;
                 case VetaStats.SecretHints: secretHintRadius += e.value; return true;
                 case VetaStats.MapSecrets: mapSecrets |= e.value > 0f; return true;

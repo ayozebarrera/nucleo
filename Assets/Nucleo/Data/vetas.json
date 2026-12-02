@@ -6,9 +6,7 @@
     "minCost": 1,
     "maxCost": 3,
     "minMaxHealth": 1,
-    "purifyHealMinCharge": 1.0,
-    "regenHurtDelay": 3.0,
-    "regenStillDelay": 1.0,
+    "purifyCoreMinCharge": 1.0,
     "auraInterval": 2.0,
     "landingShockDamage": 0.5,
     "comboWindow": 0.4,
@@ -69,12 +67,12 @@
     {
       "id": "quietud",
       "name": "Quietud",
-      "desc": "Quieto como una piedra, el cuerpo se cierra solo: recuperas corazones sin moverte.",
+      "desc": "Quieto como una piedra: al recogerte, el cuerpo se cierra antes.",
       "style": "defensa",
       "cost": 2,
-      "where": "B4",
+      "where": "B1",
       "effects": [
-        { "stat": "regenPerSecond", "op": "add", "value": 0.25 }
+        { "stat": "recogerseTime", "op": "mul", "value": 0.6 }
       ]
     },
     {
@@ -93,12 +91,12 @@
     {
       "id": "savia",
       "name": "Savia",
-      "desc": "Lo que limpias te devuelve algo: una purificación a carga completa cura un corazón.",
+      "desc": "Lo que limpias te devuelve luz: una purificación a carga completa llena medio núcleo.",
       "style": "purificacion",
-      "cost": 2,
+      "cost": 1,
       "where": "B6",
       "effects": [
-        { "stat": "purifyHeal", "op": "add", "value": 1 }
+        { "stat": "purifyCoreGain", "op": "add", "value": 0.5 }
       ]
     },
     {

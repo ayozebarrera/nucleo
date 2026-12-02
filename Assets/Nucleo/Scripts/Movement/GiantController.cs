@@ -49,6 +49,15 @@ namespace Nucleo.Movement
         public event Action<GiantEvents> Stepped;
         /// <summary>Raised on damage with the remaining invulnerability (s).</summary>
         public event Action<int> Hurt;
+        /// <summary>Raised on every enemy hit that reaches the body, true if it hurts (false while invulnerable);
+        /// stops Recogerse either way (design/sistemas/recogerse.md § 3.5).</summary>
+        public event Action<bool> Struck;
+        /// <summary>Recogerse: curling or gathering (no movement, no attacks).</summary>
+        public bool Gathering;
+        /// <summary>Recogerse: how far into the rest pose (0–1; below 0 = not recogiéndose).</summary>
+        public float GatherCurl = -1f;
+        /// <summary>Recogerse: crack glow while the light leaves the chest for the body (0–1).</summary>
+        public float GatherGlow;
 
         /// <summary>Asks the world whether a body box (world bounds) touches a climbable vine.</summary>
         public Func<Bounds, bool> VineQuery;
@@ -147,8 +156,9 @@ namespace Nucleo.Movement
                 if (wake) Resting = false;
                 inp = default;
             }
+            if (Gathering) { inp.move = 0f; inp.jumpPressed = inp.jumpHeld = inp.punchPressed = inp.ramPressed = inp.chargeHeld = false; }
             glow = Mathf.MoveTowards(glow, Resting ? 1f : 0f, dt * (Resting ? 1.2f : 2.5f));
-            if (GlowMaterials != null) foreach (var m in GlowMaterials) m.SetFloat("_CrackGlow", Mathf.Max(glow, SceneGlow));
+            if (GlowMaterials != null) foreach (var m in GlowMaterials) m.SetFloat("_CrackGlow", Mathf.Max(Mathf.Max(glow, SceneGlow), GatherGlow));
             bool groundedBefore = Motor.Grounded; var actionBefore = Motor.Action;
             var ev = Motor.Step(inp, IsGrounded(), dt);
             if (ev.HasFlag(GiantEvents.Jumped))
@@ -190,6 +200,7 @@ namespace Nucleo.Movement
         /// <summary>Damage from a source at world x: knockback away from it, brief invulnerability.</summary>
         public bool TakeHit(float fromX, int amount)
         {
+            Struck?.Invoke(Invulnerable <= 0f);
             if (Invulnerable > 0f) return false;
             Invulnerable = config.hurtInvulnerable;
             float dir = Mathf.Sign(transform.position.x - fromX); if (dir == 0) dir = -Motor.Facing;
@@ -403,10 +414,10 @@ namespace Nucleo.Movement
                 // HeavyLanding: drawn by the landing squash above (it outlasts the control lock).
             }
             if (Motor.Action != GiantAction.Climbing) climbMove = 0f;
-            if (Resting || glow > 0.01f || SceneCurl >= 0f)
+            if (Resting || glow > 0.01f || SceneCurl >= 0f || GatherCurl > 0f)
             {
                 // Curled into a stone: knees in, arms wrapped, head down (a scene can hold it half way: sitting up).
-                float k = SceneCurl >= 0f ? Mathf.SmoothStep(0f, 1f, SceneCurl) : Mathf.SmoothStep(0f, 1f, Resting ? Mathf.Min(1f, restT * 1.6f) : glow);
+                float k = SceneCurl >= 0f ? Mathf.SmoothStep(0f, 1f, SceneCurl) : GatherCurl > 0f && !Resting ? Mathf.SmoothStep(0f, 1f, GatherCurl) : Mathf.SmoothStep(0f, 1f, Resting ? Mathf.Min(1f, restT * 1.6f) : glow);
                 p.lean = Mathf.Lerp(p.lean, -48f, k); p.crouch = Mathf.Lerp(p.crouch, -0.55f, k); p.legSwing = Mathf.Lerp(p.legSwing, 0f, k);
                 p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(0.55f, -0.95f), k);
                 p.backHand = Vector2.Lerp(p.backHand, new Vector2(0.35f, -0.95f), k);
