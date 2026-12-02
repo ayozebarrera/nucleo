@@ -149,3 +149,26 @@ Tras jugar al guardián de G11, el desarrollador decidió:
   combo no quite varios corazones seguidos.
 
 Esto se aplica a los dos jefes (guardián de G11 y jefa cierva de B10).
+
+**Referencia de sensación: Hollow Knight** ("es bueno porque su combate se siente ligero y responde rápido"). El gólem
+puede *parecer* pesado, pero tiene que *sentirse* ligero: respuesta inmediata a la entrada, sin bloqueos de animación que
+retrasen el control, control aéreo firme, giros rápidos, hitstop corto y nada de bloqueo por aterrizaje en combate.
+
+Cómo quedó (2026-12-02; números en `Assets/Nucleo/Data/giant-motor.json`, `guardian-grieta.json`, `guardian-bosque.json`):
+
+- **Movimiento:** velocidad 5,2 → 6,5 m/s; aceleración 18 → 45 y frenada 26 → 60 m/s² (alcanza la velocidad máxima en
+  ~0,14 s y frena en ~0,11 s); control aéreo 0,65 → 0,9. El aterrizaje pesado ya solo bloquea con caídas muy largas
+  (≥ 17 m/s, antes 12, que saltaba en cada salto completo), dura 0,06 s (antes 0,16) y un salto o un golpe lo cancelan.
+  La pinta pesada (agacharse antes del salto, aplastarse al caer) sigue igual, pero es solo visual: el salto sale en el
+  mismo fotograma en que se pulsa.
+- **Golpe:** preparación 0,16 → 0,05 s, golpe activo 0,12 → 0,06 s, recuperación 0,28 → 0,12 s; hitstop 0,07 → 0,04 s.
+  Se puede andar mientras se golpea; la recuperación se cancela con un salto o con el siguiente golpe (y un golpe
+  pulsado durante el anterior se recuerda 0,15 s), así que los golpes se encadenan unas 4 veces por segundo.
+- **Recibir daño:** 1,0 → 1,2 s de invulnerabilidad con parpadeo; retroceso 6 × 7 → 4,5 × 5 m/s, con 0,12 s en los que
+  la entrada horizontal no frena el retroceso.
+- **Jefes:** sin nodos ni aturdimientos; 1,6 de daño por golpe (unos 63 golpes); avisos ≥ 0,6 s (≥ 0,5 s en fase 2),
+  ondas por el suelo más lentas que la carrera del héroe (5,5 m/s), como mucho dos ataques seguidos. Al llegar a 0 el
+  jefe cae y 1,2 s después la purificación se dispara sola desde su cuerpo como cierre (onda, sala limpia, altar,
+  puertas).
+- **Pendiente de jugar:** la sensación solo se puede juzgar jugando. La duración del combate (60–90 s) es una
+  estimación: un piloto automático invulnerable que no esquiva tardó ~15 s con 2,5 de daño por golpe.

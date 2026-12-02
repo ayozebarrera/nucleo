@@ -145,30 +145,29 @@ Una **cierva enorme hecha de raíces**, con una cornamenta que es un árbol ente
 apagadas; la corrupción le sale por el pecho en un nudo magenta. Fue la protectora del bosque; ahora lo ahoga. Al
 contrario que el guardián de la Grieta (enraizado, lento, en el sitio), **ella se mueve por toda la arena**.
 
-- **Barra de vida** como G11: los puñetazos quitan vida; al **66 %** y al **33 %** queda **aturdida** y expone un nodo
-  que hay que purificar con un golpe cargado para que vuelva a recibir daño; al 0 %, el último nodo y la purificación
-  final.
-- **Ataques** (telegrafiados, lentos, para un héroe pesado):
+> **Cambio del 2026-12-02** (decisión de combate, `design/concepto.md`): fuera nodos, aturdimientos y purificar en
+> medio del combate. Se gana a golpes; la purificación es el cierre. Números en `Assets/Nucleo/Data/guardian-bosque.json`
+> (esquema en `Assets/Nucleo/Scripts/Gameplay/ForestGuardianConfig.cs`), código en `ForestGuardian.cs`.
+
+- **Barra de vida** como G11: cada puñetazo quita 1,6 de 100 (unos 63 golpes, 60–90 s para un jugador decente). Al
+  **66 %** entra la fase 2 (esporas) y al **33 %** la fase 3 (salto a la repisa), sin pausa en el combate: solo un
+  temblor y un bramido. Al **0 %** se tumba y, 1,2 s después, la purificación llega sola: onda limpiadora, la corteza
+  queda limpia y la cornamenta florece; se abre la sala.
+- **Ataques** (telegrafiados ≥ 1,2 s, con 1,8 s de pausa entre ataques para castigarla; nunca encadena dos):
   1. **Embestida** de lado a lado con la cornamenta baja (anticipo: rasca el suelo dos veces). Se esquiva saltando a un
      **tocón** (2 m) o subiendo a una **repisa** rebotando.
-  2. **Raíces del suelo:** una línea de raíces brota bajo el gigante y avanza (anticipo: el musgo se enciende magenta
-     por donde van a salir). Se salta por encima.
+  2. **Raíces del suelo:** una línea de raíces brota bajo el gigante y avanza a 5,5 m/s, más despacio que la carrera del
+     héroe (anticipo: el musgo se enciende magenta por donde van a salir). Se salta por encima.
   3. **Esporas:** sacude la cornamenta y suelta nubes de esporas magenta que bajan despacio y quedan un rato en el aire
      (zonas que dañan). Desde la fase 2.
   4. **Salto a la repisa** (fase 3): salta a una de las repisas y desde allí lanza raíces en abanico; hay que subir
      rebotando para pegarle o esperar a que baje.
-- **Aturdimientos:**
-  - **66 %:** cae de rodillas en el centro; el nodo está en el **pecho**, a la altura del gigante: golpe cargado desde
-    el suelo.
-  - **33 %:** queda **enganchada en la cornamenta** contra el techo de raíces, cerca de una repisa; el nodo (en la
-    frente) solo se alcanza **rebotando en la seta** y cayendo con el golpe cargado sobre él. Enseña que las setas
-    también sirven en combate.
-  - **0 %:** se tumba; el último nodo en el lomo. Al purificarla, la cornamenta florece (las flores cálidas vuelven a la
-    sala), la sala se abre hacia los Lagos.
+- **Aturdimientos:** ya no hay (eliminados el 2026-12-02). Las setas siguen sirviendo en combate para subir a pegarle
+  cuando está en la repisa.
 - **Recompensa:** el grafo no le da llave (el camino a L1 es la recompensa). Propuesta para el desarrollador: que deje
   un **fragmento** o una **veta** (mejora equipable) al purificarla, como piden las decisiones de jefes.
-- Clase propuesta: `ForestGuardian` (MonoBehaviour, `IPunchable`), mismos umbrales y la misma API que `Guardian`
-  (`Health`, `Exposed`, `Defeated`) para reusar la barra de vida y el cierre de la sala. Qué jefe sale lo decide la
+- Clase: `ForestGuardian` (MonoBehaviour, `IPunchable`, `IZoneBoss`: `Health`, `Defeated`, `Engaged`) para reusar la
+  barra de vida y el cierre de la sala. Qué jefe sale lo decide la
   sala (por ejemplo, `boss` por id o un campo nuevo `bossKind` en `RoomDef`).
 
 ## Cambios que tiene que hacer la sesión principal
