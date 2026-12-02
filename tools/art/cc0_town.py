@@ -13,11 +13,10 @@ rule 6; design/arte/auditoria-arte-programado.md, section 4.1).
 Groups (biome materials "house.<group>" / "farHouse.<group>" in pueblo.json):
   town_beam town_plaster town_stone town_roof town_soffit town_glow town_glass town_doorLit town_dark town_ivy town_wood
   town_lab
-Notes read by the game: "# chimney x y z" (smoke, PrologueSets), "# bell x y z", "# pulley x y z".
+Notes read by the game: "# chimney x y z" (smoke, PrologueSets), "# bell x y z", "# pulley x y z", "# lab x y z".
 
-  * The town gate towers over the side doors of the open-sky village rooms (P2, P3): square towers stacked from
-    Kenney Castle Kit 2.0 storeys (CC0), one model per height so no storey repeats next to an identical one.
-  * The lab tower (Fondo): a squat Castle Kit tower, no balcony, turquoise window storey (lab_tower).
+  * The lab tower (Fondo): a squat Kenney Castle Kit 2.0 tower (CC0), no balcony, turquoise window storey
+    (lab_tower). (The gate towers over the side doors were dropped: P2/P3 face those columns with rock.)
 
 Usage: python3 -I tools/art/cc0_town.py <MegaKit folder with OBJ/> <KayKit folder with Assets/obj/> <out folder>
                                        [<Castle Kit folder with "Models/OBJ format">]
@@ -268,7 +267,7 @@ def kay_building(kay, atlas, parts, note, mega_lib):
     return m
 
 
-# ------------------------------------------------------------------------------------------------ Castle Kit gate towers
+# ------------------------------------------------------------------------------------------------ Castle Kit lab tower
 class CastleAtlas(Atlas):
     """Kenney Castle Kit's atlas: stone in warm tones (three values by brightness), dark slits, blue roofs, brown wood."""
     def group(self, _mat, uvs):
@@ -290,15 +289,6 @@ class CastleAtlas(Atlas):
         return "town_stoneLight" if lum > 0.84 else ("town_stone" if lum > 0.665 else "town_stoneDark")
 
 
-CASTLE_TOWERS = {
-    # name: storeys bottom up (the arch sits over the doorway below)
-    "castle-tower-2": ["tower-square-arch", "tower-square-mid-windows", "tower-square-top"],
-    "castle-tower-3": ["tower-square-arch", "tower-square-mid", "tower-square-mid-windows", "tower-square-top"],
-    "castle-tower-4": ["tower-square-arch", "tower-square-mid-windows", "tower-square-mid", "tower-square-mid-open", "tower-square-top"],
-    "castle-tower-5": ["tower-square-arch", "tower-square-mid", "tower-square-mid-windows", "tower-square-mid", "tower-square-mid-open", "tower-square-top"],
-}
-
-
 # The laboratory's tower (pueblo.md, P2 stretch 1): a squat square stone tower of the Castle Kit with no balcony, a
 # high roof, and its window storey's dark openings in town_lab, the village's only turquoise light.
 LAB_TOWER = ["tower-square-base", "tower-square-mid", "tower-square-mid-windows", "tower-square-top-roof-high"]
@@ -306,25 +296,21 @@ LAB_TOWER = ["tower-square-base", "tower-square-mid", "tower-square-mid-windows"
 
 def lab_tower(ck, atlas):
     m = Mesh("Kenney Castle Kit 2.0 (CC0, www.kenney.nl)")
-    y, pts = 0.0, []
+    y, pts, wy0, wy1 = 0.0, [], 0.0, 0.0
     for n in LAB_TOWER:
         remap = {"town_dark": "town_lab"} if n.endswith("windows") else None
         got = m.add(load_obj(os.path.join(ck, "Models", "OBJ format", n + ".obj")), atlas.group, offset=(0, y, 0), remap=remap)
         pts += got
+        if n.endswith("windows"):
+            wy0, wy1 = y, max(p[1] for p in got)
         if not n.startswith("tower-square-top"):
             y = max(p[1] for p in got) - 0.01
     xs = [p[0] for p in pts]
+    # the window storey's centre on its street face: the game puts a soft turquoise halo there
+    win = [p for p in pts if wy0 <= p[1] <= wy1]
+    m.notes.append("# lab 0.000 %.3f %.3f" % ((wy0 + wy1) / 2, max(p[2] for p in win)))
     # the hoist arm leaves the window storey's top on the street side
     m.notes.append("# pulley %.3f %.3f 0.000" % (max(xs), y))
-    return m
-
-
-def castle_tower(ck, atlas, storeys):
-    m = Mesh("Kenney Castle Kit 2.0 (CC0, www.kenney.nl)")
-    y = 0.0
-    for n in storeys:
-        pts = m.add(load_obj(os.path.join(ck, "Models", "OBJ format", n + ".obj")), atlas.group, offset=(0, y, 0))
-        y = max(p[1] for p in pts) - 0.01
     return m
 
 
@@ -347,10 +333,8 @@ def main():
     if len(sys.argv) > 4:
         ck = sys.argv[4]
         catlas = CastleAtlas(os.path.join(ck, "Models", "OBJ format", "Textures", "colormap.png"))
-        for name, storeys in CASTLE_TOWERS.items():
-            castle_tower(ck, catlas, storeys).write(os.path.join(out, name + ".obj.txt"), name)
         lab_tower(ck, catlas).write(os.path.join(out, "lab-tower.obj.txt"), "lab-tower")
-        n += len(CASTLE_TOWERS) + 1
+        n += 1
     print(f"written {n} models to {out}")
 
 

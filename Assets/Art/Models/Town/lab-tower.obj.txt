@@ -1,5 +1,6 @@
 # lab-tower: Kenney Castle Kit 2.0 (CC0, www.kenney.nl), regrouped for Nucleo by tools/art/cc0_town.py
 o lab-tower
+# lab 0.000 2.505 0.465
 # pulley 0.500 3.000 0.000
 v 0.0654 2.6612 0.3787
 v -0.0654 2.2834 0.3787

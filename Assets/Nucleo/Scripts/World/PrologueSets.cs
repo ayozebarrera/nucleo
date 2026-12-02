@@ -36,16 +36,20 @@ namespace Nucleo.World
 
             // the back wall: lighter courses (lamp-lit), a window to the night above the work table
             var win = new Rect(18.2f, 5.9f, 2.0f, 2.7f);
+            // a small high barred skylight over the chained giant (x 3.5): the cell's moonbeam falls from it (PrologueStory)
+            var sky = new Rect(4.0f, 7.0f, 1.2f, 1.1f);
             var back = new[] { M("labWallA"), M("labWallB"), M("labWallC") };
-            bool WallAt(float x, float y) => !win.Contains(new Vector2(x, y));
+            bool WallAt(float x, float y) => !win.Contains(new Vector2(x, y)) && !sky.Contains(new Vector2(x, y));
             Put("BackWall", Masonry(WallAt, -6, -2, Grid.W + 6, Grid.H + 2, LabWallZ, 0.45f, 202, back.Length), back[0], default, false)
                 .GetComponent<MeshRenderer>().sharedMaterials = back;
             // mortar behind the courses, open where the window is
             float mz = LabWallZ + 0.25f, L = -6f, Rr = Grid.W + 6f, B = -2f, T = Grid.H + 2f;
             void Mortar(float x0, float y0, float x1, float y1) =>
                 Put("BackMortar", Quad(x1 - x0, y1 - y0), M("labMortar"), new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, mz), false);
-            Mortar(L, B, win.xMin, T); Mortar(win.xMax, B, Rr, T); Mortar(win.xMin, B, win.xMax, win.yMin); Mortar(win.xMin, win.yMax, win.xMax, T);
+            Mortar(L, B, sky.xMin, T); Mortar(sky.xMax, B, win.xMin, T); Mortar(sky.xMin, B, sky.xMax, sky.yMin); Mortar(sky.xMin, sky.yMax, sky.xMax, T);
+            Mortar(win.xMax, B, Rr, T); Mortar(win.xMin, B, win.xMax, win.yMin); Mortar(win.xMin, win.yMax, win.xMax, T);
             BuildLabWindow(win);
+            BuildLabWindow(sky, true);
 
             var map = LabMap();
             float floor = 2f, dais = 4f;
@@ -144,10 +148,12 @@ namespace Nucleo.World
         }
 
         // Warm light in three flat steps that flickers (NucleoLight mode 7), additive.
-        Material StepGlow(float intensity)
+        const string LabGlowColor = "5fb3a3";
+
+        Material StepGlow(float intensity, string hex = "f5b45c")
         {
             var m = new Material(kit.fog);
-            m.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex("f5b45c").linear); m.SetFloat("_Intensity", intensity); m.SetFloat("_Mote", 7f);
+            m.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex(hex).linear); m.SetFloat("_Intensity", intensity); m.SetFloat("_Mote", 7f);
             return m;
         }
 
@@ -252,13 +258,15 @@ namespace Nucleo.World
         const int CrackMistSources = 7, CrackMistPuffs = 6;
 
         /// <summary>The rock over a side door of an open-sky village room (a column at the room's edge, which read as a
-        /// cut dark trunk) covered by a gate tower of the town wall (Kenney Castle Kit, see <c>tools/art/cc0_town.py</c>)
-        /// in the houses' three stones, with a cap of moss and ivy hanging from it. The level grid is untouched.</summary>
+        /// cut dark trunk) faced with a crag of the valley's rock, La Grieta's: CC0 large rocks (the near.stones slot's
+        /// models and material) stacked up the column, with a cap of moss and ivy hanging from it. The Castle Kit gate
+        /// tower that stood here read as a dark slab. The level grid is untouched.</summary>
         void EdgeWalls()
         {
             if (!Def.sky || kit.biome == null || string.IsNullOrEmpty(kit.biome.ivy)) return;
-            if (!kit.mats.ContainsKey("house.town_stone")) return;
-            var stones = new[] { M("house.town_stone"), M("house.town_stoneLight"), M("house.town_stoneDark") };
+            if (!kit.mats.ContainsKey("house.town_moss")) return;
+            var crag = Slot("near.stones"); var cmap = MapFor(crag);
+            var rocks = new[] { "rock_largeA", "rock_largeC" };
             foreach (int side in new[] { 0, Grid.W - 1 })
             {
                 int doorTop = -1;
@@ -267,13 +275,16 @@ namespace Nucleo.World
                 int top = doorTop + 1;
                 while (top < Grid.H && IsSolidish(Grid.At(side, top))) top++;
                 float from = doorTop + 1, inner = side == 0 ? 1.15f : Grid.W - 1.15f;
-                // a gate tower of the town wall over the doorway: Kenney Castle Kit storeys stacked by
-                // tools/art/cc0_town.py (castle-tower-<storeys>), as tall as the column, about two cells wide
-                float hgt = top - from + 0.3f;
-                string tower = "castle-tower-" + Mathf.Clamp(Mathf.RoundToInt(hgt / 2f), 2, 5);
-                float half = ModelHalfExtents(tower, hgt, 0f).x;
-                var map = (System.Func<string, Material>)(q => kit.mats.TryGetValue("house." + q, out var mm) ? mm : stones[0]);
-                PutModelMapped(tower, new Vector3(side == 0 ? inner - half : inner + half, from, -2.05f + half), hgt, 0f, map);
+                float edge = side == 0 ? 1.4f : Grid.W - 1.4f, dir = side == 0 ? -1f : 1f;
+                // boulders up the column, overlapping, each about as wide as the column and a little proud of it
+                int n = Mathf.Max(3, Mathf.CeilToInt((top - from) / 0.95f));
+                for (int r = 0; r < n; r++)
+                {
+                    float h = 1.15f + 0.45f * R01(r, side, 331);
+                    float y = from - 0.25f + (top - from - 0.9f) * r / (n - 1f);
+                    var at = new Vector3(inner + dir * (0.75f + 0.35f * R01(r, side, 332)), y, -1.3f + 0.5f * R01(r, side, 333));
+                    PutModelMapped(rocks[(r + side) % rocks.Length], at, h, 360f * R01(r, side, 334), cmap);
+                }
                 // moss on the top course and ivy hanging down the open face, thinning as it falls
                 var v = new List<Vector3>(); var moss = new List<int>(); var leaf = new List<int>();
                 void Leaf(List<int> sub, float x, float y, float r, float z)
@@ -282,16 +293,14 @@ namespace Nucleo.World
                     v.Add(new Vector3(x, y - r, z)); v.Add(new Vector3(x + r, y, z)); v.Add(new Vector3(x, y + r, z)); v.Add(new Vector3(x - r, y, z));
                     sub.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3, b, b + 2, b + 1, b, b + 3, b + 2 });
                 }
-                float edge = side == 0 ? 1.4f : Grid.W - 1.4f, dir = side == 0 ? -1f : 1f;
                 if (top < Grid.H)
                     for (int k = 0; k < 40; k++)
                         Leaf(moss, edge + dir * 6f * R01(k, side, 311), top + 0.05f + 0.15f * R01(k, side, 312), 0.12f + 0.1f * R01(k, side, 313), -2.12f);
-                // a few short strands only: the lit stone face and its crenellations must read (it was a slab of ivy)
-                for (int st = 0; st < 4; st++)
+                for (int st = 0; st < 6; st++)
                 {
                     float x = edge + dir * (0.9f * R01(st, side, 314)), y = top - 0.05f;
                     float zs = -2.1f + 2.6f * R01(st, side, 321);
-                    float len = (top - from) * (0.12f + 0.3f * R01(st, side, 315));
+                    float len = (top - from) * (0.2f + 0.45f * R01(st, side, 315));
                     for (float d = 0f; d < len; d += 0.11f)
                     {
                         float k = 1f - 0.6f * d / len;
@@ -343,6 +352,12 @@ namespace Nucleo.World
                     Put("Bell", Lathe(new[] { new Vector2(0.04f, 0f), new Vector2(0.1f, -0.06f), new Vector2(0.14f, -0.3f), new Vector2(0.24f, -0.46f), new Vector2(0.001f, -0.46f) }, 10, k),
                         M("lab.lab_brass"), bell, false);
                     Put("BellLantern", Quad(1.6f, 1.6f), StepGlow(0.22f), bell + new Vector3(0.25f * k, -0.2f * k, -0.3f), false);
+                }
+                if (NotePoint(go, l.model, "lab", out var labWin))
+                {
+                    // a soft turquoise halo on the lab's window storey: the village's only turquoise light, read from afar
+                    float k = l.height / 6.8f;
+                    Put("LabGlow", Quad(2.6f * k, 2.6f * k), StepGlow(0.5f, LabGlowColor), labWin + new Vector3(0f, 0f, -0.4f), false);
                 }
                 if (NotePoint(go, l.model, "pulley", out var pulley))
                 {
@@ -556,7 +571,7 @@ namespace Nucleo.World
         }
 
         // The window: a deep stone reveal, a sill, three forged bars and the night sky with the moon beyond.
-        void BuildLabWindow(Rect w)
+        void BuildLabWindow(Rect w, bool skylight = false)
         {
             var reveal = M("labStoneB");
             Put("Sill", Box(w.width + 0.4f, 0.16f, 0.5f), reveal, new Vector3(w.center.x, w.yMin - 0.08f, LabWallZ - 0.1f), false);
@@ -568,7 +583,13 @@ namespace Nucleo.World
                     new Vector3(w.xMin + w.width * (i + 1) / 4f, w.yMin - 0.1f, LabWallZ + 0.05f), false);
                 bar.transform.localRotation = Quaternion.Euler(0f, 0f, (R01(i, 3, 61) - 0.5f) * 3f);
             }
-            Put("NightSky", Quad(w.width + 1.2f, w.height + 1.2f), M("labNight"), new Vector3(w.center.x, w.center.y, LabWallZ + 1.2f), false);
+            Put(skylight ? "Skylight" : "NightSky", Quad(w.width + 1.2f, w.height + 1.2f), M("labNight"), new Vector3(w.center.x, w.center.y, LabWallZ + 1.2f), false);
+            if (skylight)
+            {
+                // the moon's glow just past the skylight's edge (the beam itself is the story's, night shots only)
+                if (kit.moon != null) Put("SkyMoon", Disc(0.22f, 16), kit.moon, new Vector3(w.center.x + 0.25f, w.yMax - 0.35f, LabWallZ + 1.1f), false);
+                return;
+            }
             if (kit.moon != null) Put("WinMoon", Disc(0.3f, 16), kit.moon, new Vector3(w.center.x + 0.4f, w.yMax - 0.6f, LabWallZ + 1.1f), false);
             for (int i = 0; i < 7; i++)
                 Put("WinStar", Quad(0.06f, 0.06f), kit.drip, new Vector3(w.xMin + w.width * R01(i, 1, 63), w.yMin + 0.5f + (w.height - 0.6f) * R01(i, 2, 63), LabWallZ + 1.15f), false);
