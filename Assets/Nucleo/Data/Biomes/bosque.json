@@ -2,7 +2,7 @@
  "id": "bosque",
  "name": "Bosque Hundido",
  "fog": "6fb89a",
- "opening": "e8f7c0",
+ "opening": "d9f2d6",
  "openingIntensity": 0.38,
  "water": "a6eedf",
  "leaf": "5ea83f",
@@ -10,10 +10,10 @@
   {
    "name": "treeSil",
    "colors": [
-    "0c2219",
-    "12301f",
-    "1d4a2c",
-    "2b6b35"
+    "1a4532",
+    "1f4f3a",
+    "275c45",
+    "316a51"
    ],
    "mask": "",
    "emission": "",
@@ -21,31 +21,33 @@
    "sway": 0.15,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.5
+   "rim": 0.5,
+   "band": "back"
   },
   {
    "name": "midBark",
    "colors": [
-    "0f2b2e",
-    "1f3a35",
-    "2f5145",
-    "3f6650"
+    "0a1c14",
+    "10291c",
+    "173a25",
+    "204b2f"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
    "moss": 0.4,
-   "noOutline": false,
-   "rim": 0.5
+   "noOutline": true,
+   "rim": 0.5,
+   "band": "mid"
   },
   {
    "name": "midLeaves",
    "colors": [
-    "0f2b1f",
-    "1d4a2c",
-    "2b6b35",
-    "3e8c3a"
+    "0d2419",
+    "13321f",
+    "1c4529",
+    "285a35"
    ],
    "mask": "",
    "emission": "",
@@ -53,15 +55,16 @@
    "sway": 0.1,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.7
+   "rim": 0.7,
+   "band": "mid"
   },
   {
    "name": "boulder",
    "colors": [
-    "0f2b2e",
-    "17302c",
-    "26453c",
-    "3d6650"
+    "0d2419",
+    "13321f",
+    "1c4529",
+    "285a35"
    ],
    "mask": "",
    "emission": "",
@@ -69,7 +72,8 @@
    "sway": 0,
    "moss": 0.22,
    "noOutline": true,
-   "rim": 0.6
+   "rim": 0.6,
+   "band": "mid"
   },
   {
    "name": "stalactite",
@@ -282,26 +286,27 @@
   {
    "name": "backFloor",
    "colors": [
-    "0c2219",
-    "12301f",
-    "1d4a2c",
-    "2b6b35"
+    "0b2016",
+    "112d1c",
+    "1a3f27",
+    "245232"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0.0,
    "moss": 0.6,
-   "noOutline": false,
-   "rim": 0
+   "noOutline": true,
+   "rim": 0,
+   "band": "mid"
   },
   {
    "name": "backWall",
    "colors": [
-    "0c2219",
-    "12301f",
-    "1d4a2c",
-    "2a5a58"
+    "1c4a36",
+    "22553f",
+    "2b634a",
+    "357156"
    ],
    "mask": "",
    "emission": "",
@@ -309,15 +314,16 @@
    "sway": 0.0,
    "moss": 0.28,
    "noOutline": true,
-   "rim": 0.6
+   "rim": 0.6,
+   "band": "back"
   },
   {
    "name": "farLeaves",
    "colors": [
-    "1d4a2c",
-    "2b6b35",
-    "3e8c3a",
-    "6fb89a"
+    "1f4f3a",
+    "275c45",
+    "316a51",
+    "3e7a5e"
    ],
    "mask": "",
    "emission": "",
@@ -325,7 +331,25 @@
    "sway": 0.06,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.8
+   "rim": 0.8,
+   "band": "back"
+  },
+  {
+   "name": "farWall",
+   "colors": [
+    "3a7a5e",
+    "448567",
+    "4f9071",
+    "5b9c7c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "band": "far"
   }
  ],
  "slots": [
@@ -439,7 +463,7 @@
    "density": 0.4,
    "minH": 0.6,
    "maxH": 2.0,
-   "note": "en el bosque el techo son raíces: pocas estalactitas"
+   "note": "en el bosque el techo son ra\u00edces: pocas estalactitas"
   },
   {
    "slot": "ceil.lianas",

@@ -24,6 +24,9 @@ namespace Nucleo.World
         public bool noOutline;
         /// <summary>Rim light toward the room's opening (0 none; background silhouettes use 0.6-1).</summary>
         public float rim;
+        /// <summary>Depth band ("", "mid", "back", "far"; design/arte/capas-de-vida.md): a band material takes its moss
+        /// from its own ramp (a lighter top in the same hue), so no band shows another band's green.</summary>
+        public string band = "";
     }
 
     /// <summary>One slot of the layer contract (design/arte/capas-de-vida.md): which models, which material, how many.</summary>
