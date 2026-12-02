@@ -1732,21 +1732,15 @@
   {
    "slot": "mid.bushes",
    "models": [
-    "cart",
-    "stall",
-    "fence",
-    "stall-bench",
     "fence-broken",
-    "banner-red",
-    "wheel",
-    "cart-high"
+    "wheel"
    ],
    "material": "prop",
    "leaves": "",
-   "density": 0.55,
-   "minH": 0.9,
-   "maxH": 1.7,
-   "note": "village clutter behind the play plane",
+   "density": 0.25,
+   "minH": 0.6,
+   "maxH": 1.0,
+   "note": "village clutter behind the play plane: only low pieces (a broken fence, a wheel); the stall, carts, whole fences and the red banner were dropped (retoques-pueblo): in the single dark-wood prop colour they read as maroon slabs in front of the house doors (P2, pilot)",
    "yawJitter": 30,
    "skyOnly": true
   },
