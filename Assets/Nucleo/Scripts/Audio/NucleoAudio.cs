@@ -161,12 +161,12 @@ namespace Nucleo.Audio
         /// <summary><see cref="PlayUi"/> on the current instance (nothing without one). Menus call this.</summary>
         public static void Ui(string name, float volume = 1f) => Current?.PlayUi(name, volume);
 
-        /// <summary>Plays a one-shot after <paramref name="delay"/> seconds (unscaled), e.g. a second layer that should not
+        /// <summary>Plays a one-shot after <paramref name="delay"/> seconds of game time (frozen while paused), e.g. a second layer that should not
         /// mask the first one's attack.</summary>
         public void PlayAfter(float delay, string name, Vector3 at, float volume = 1f, float pitchJitter = 0.05f)
         {
             if (delay <= 0f) { Play(name, at, volume, pitchJitter); return; }
-            pending.Add(new Pending { at = Time.unscaledTime + delay, name = name, pos = at, volume = volume, jitter = pitchJitter });
+            pending.Add(new Pending { at = Time.time + delay, name = name, pos = at, volume = volume, jitter = pitchJitter });
         }
 
         /// <summary>Crossfades the music deck to the looping clip <paramref name="name"/> over <paramref name="fade"/>
@@ -276,7 +276,7 @@ namespace Nucleo.Audio
             float dt = Time.unscaledDeltaTime;
             for (int i = pending.Count - 1; i >= 0; i--)
             {
-                if (Time.unscaledTime < pending[i].at) continue;
+                if (Time.time < pending[i].at) continue; // game time: a pilot run (fixed capture step) runs faster than real time
                 var p = pending[i];
                 pending.RemoveAt(i);
                 Play(p.name, p.pos, p.volume, p.jitter);
