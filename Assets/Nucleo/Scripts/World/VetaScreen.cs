@@ -18,7 +18,7 @@ namespace Nucleo.World
         float refusedT = -10f;
 
         /// <summary>Shows the screen.</summary>
-        public void Show() { Open = true; sel = 0; shownFrame = Time.frameCount; }
+        public void Show() { Open = true; sel = 0; shownFrame = Time.frameCount; Nucleo.Audio.NucleoAudio.Ui("ui_open"); }
         int shownFrame = -10;
 
         /// <summary>Reads input; returns true on the frame the screen closes.</summary>
@@ -35,14 +35,17 @@ namespace Nucleo.World
             {
                 if (up) sel = (sel + n - 1) % n;
                 if (down) sel = (sel + 1) % n;
+                if (up || down) Nucleo.Audio.NucleoAudio.Ui("ui_move");
                 if (act)
                 {
                     string id = state.ownedVetas[sel];
                     var r = loadout.IsEquipped(id) ? loadout.Unequip(id, true) : loadout.Equip(id, true);
-                    if (r != VetaResult.Ok) refusedT = Time.unscaledTime;
+                    if (r != VetaResult.Ok) { refusedT = Time.unscaledTime; Nucleo.Audio.NucleoAudio.Ui("resist", 0.5f); }
+                    else Nucleo.Audio.NucleoAudio.Ui("ui_confirm");
                 }
             }
-            if (close) { Open = false; return true; }
+            if (close) { Open = false; Nucleo.Audio.NucleoAudio.Ui("ui_move"); return true; }
+
             return false;
         }
 

@@ -1,0 +1,26 @@
+{
+  "_spec": "design/audio/mezcla.md section 5 (bus gains, ducking, corruption bed by distance, instance limits); fields: Assets/Nucleo/Scripts/Gameplay/AudioMix.cs",
+  "sfxVolume": 1.0, "musicVolume": 0.55, "ambienceVolume": 0.8, "voiceVolume": 1.0,
+  "duckGain": 0.5, "duckAttack": 0.1, "duckRelease": 0.4,
+  "corruptionNearVolume": 0.6, "corruptionFarVolume": 0.35, "corruptionNear": 3, "corruptionFar": 14,
+  "campBed": "camp_fire", "campBedVolume": 0.6,
+  "titleMusic": "prologue_theme", "titleBed": "title_night", "titleBedVolume": 0.8,
+  "regenSound": "regen_tick", "regenVolume": 0.6,
+  "defaultMaxInstances": 4,
+  "limits": [
+    { "clip": "boss_slam", "max": 2 },
+    { "clip": "crystal_fall", "max": 3 },
+    { "clip": "crust_dissolve", "max": 2 },
+    { "clip": "enemy_defeat", "max": 2 },
+    { "clip": "rest", "max": 1 },
+    { "clip": "regen_tick", "max": 1 },
+    { "clip": "altar_pickup", "max": 1 },
+    { "clip": "boss_defeat", "max": 1 },
+    { "clip": "heart_bloom", "max": 1 },
+    { "clip": "step_stone", "max": 3 },
+    { "clip": "guard_step", "max": 2 },
+    { "clip": "drip", "max": 2 },
+    { "clip": "ui_move", "max": 2 }
+  ],
+  "protectedClips": [ "hurt", "death", "boss_defeat" ]
+}

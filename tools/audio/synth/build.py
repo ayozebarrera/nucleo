@@ -30,6 +30,7 @@ import dsp  # noqa: E402
 import gen_sfx as S  # noqa: E402
 import gen_voice as V  # noqa: E402
 import gen_music as M  # noqa: E402
+import gen_new as N  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(REPO, "Assets", "Audio")
@@ -94,6 +95,25 @@ add("Ambience", "night_village", M.night_village, T_AMB, "integrated", True)
 add("Music", "theme_grieta", M.theme_grieta, T_MUSIC, "integrated", True)
 add("Music", "boss_guardian", M.boss_guardian, T_MUSIC, "integrated", True)
 add("Music", "prologue_theme", M.prologue_theme, T_PROLOGUE, "integrated", True)
+
+# Added by the mix pass (design/audio/mezcla.md section 4): enemy tells -21 (T_ACT-2) played at 0.5-0.6 -> -25 in game;
+# enemy_defeat -19 at 0.6 -> -23.4; glyph_wake -22; heart_bloom -19; regen_tick -26; guard_step -26; guard_alert and
+# seed_spit -21; cart_roll -23; camp_fire -31 integrated; title_night as the other beds; theme_bosque like theme_grieta.
+T_TELL, T_CAMP = T_ACT - 2, -31.0
+for nm in ("polilla", "brote", "escarabajo", "raiz", "enjambre"):
+    add("Sfx", f"tell_{nm}", getattr(N, f"tell_{nm}"), T_TELL)
+add("Sfx", "seed_spit", N.seed_spit, T_TELL)
+add("Sfx", "enemy_defeat", N.enemy_defeat, T_ACT)
+add("Sfx", "glyph_wake", N.glyph_wake, -22.0)
+add("Sfx", "heart_bloom", N.heart_bloom, T_ACT)
+add("Sfx", "regen_tick", N.regen_tick, T_SOFT)
+for v in range(3):
+    add("Sfx", f"guard_step_{v+1}", lambda v=v: N.guard_step(v), T_SOFT)
+add("Sfx", "guard_alert", N.guard_alert, T_TELL)
+add("Sfx", "cart_roll", N.cart_roll, T_STEP)
+add("Ambience", "camp_fire", N.camp_fire, T_CAMP, "integrated", True)
+add("Ambience", "title_night", N.title_night, T_AMB, "integrated", True)
+add("Music", "theme_bosque", N.theme_bosque, T_MUSIC, "integrated", True)
 
 
 LOOP_SR = SR_HALF = dsp.SR // 2   # Music and Ambience are stored at 22.05 kHz to keep Assets/Audio under ~25 MB

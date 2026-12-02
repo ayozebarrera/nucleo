@@ -757,7 +757,7 @@ namespace Nucleo.World
             var b = WorldBounds;
             var cb = new Bounds(new Vector3(b.center.x, b.min.y + b.size.y * 0.36f, 0f), new Vector3(b.size.x * 1.1f, b.size.y * 0.72f, 1f));
             game.Fx.Motes(cb, 80, CrustEntity.CleanseMotes, -1.2f, Id.GetHashCode());
-            Nucleo.Audio.NucleoAudio.Current?.Play("crust_dissolve", b.center, 0.9f);
+            Nucleo.Audio.NucleoAudio.Current?.Play("node_break", b.center, 0.9f); // the clip made for nodes (mezcla.md 5.2)
             dying = crust; dyingT = 0f; // keep the old crust a moment, crumbling (the rebuild clears the children)
             dying.transform.SetParent(transform.parent, true);
             if (Root) BuildRoot(true); else BuildHeart(true);
@@ -990,7 +990,10 @@ namespace Nucleo.World
                 glyphMat.SetColor("_Emission", NucleoPalette.Hex("fffbe3"));
                 Destroy(solid);
                 game.Shake(0.08f);
-                Nucleo.Audio.NucleoAudio.Current?.Play("gate_open", b.center);
+                // The glyphs wake (a stone chime), then the slab grinds aside, softer than the boss room's gate.
+                Nucleo.Audio.NucleoAudio.Current?.Play("glyph_wake", b.center);
+                Nucleo.Audio.NucleoAudio.Current?.PlayAfter(0.35f, "gate_open", b.center, 0.8f);
+
             }
         }
     }

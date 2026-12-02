@@ -1,6 +1,7 @@
 {
  "id": "bosque",
  "name": "Bosque Hundido",
+ "music": "theme_bosque",
  "fog": "6fb89a",
  "opening": "d9f2d6",
  "openingIntensity": 0.38,

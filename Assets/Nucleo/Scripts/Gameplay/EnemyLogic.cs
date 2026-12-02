@@ -26,7 +26,7 @@ namespace Nucleo.Gameplay
         /// <summary>How long the defeat burst takes to dissolve before the enemy is gone.</summary>
         public float defeatSeconds = 0.45f;
         /// <summary>Sound hooks: NucleoAudio clip names (empty = silent) and volumes.</summary>
-        public string telegraphSound = "", attackSound = "", defeatSound = "crust_dissolve";
+        public string telegraphSound = "", attackSound = "", defeatSound = "enemy_defeat";
         /// <summary>Volumes of the three sound hooks.</summary>
         public float telegraphVolume = 0.5f, attackVolume = 0.5f, defeatVolume = 0.7f;
         /// <summary>Hit box (m): width, height and the height of its centre above the enemy's feet (its root). Matched to

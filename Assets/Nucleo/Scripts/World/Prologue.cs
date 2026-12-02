@@ -234,7 +234,11 @@ namespace Nucleo.World
             if (game == null || patrol == null) return;
             float dt = Time.deltaTime;
             bool frozen = game.Busy || game.Talking;
+            float wasX = patrol.X;
             if (!frozen) patrol.Step(dt);
+            // footsteps while he walks the patrol
+            stepAcc += Mathf.Abs(patrol.X - wasX);
+            if (stepAcc >= tune.stepEvery) { stepAcc = 0f; Nucleo.Audio.NucleoAudio.Current?.Play(tune.stepSound, room.transform.TransformPoint(new Vector3(patrol.X, floorY, 0f)), tune.stepVolume, 0.08f); }
             Place();
             Animate(frozen ? 0f : dt);
             if (frozen || Alarmed) return;
@@ -254,11 +258,13 @@ namespace Nucleo.World
             {
                 patrol.RaiseAlarm();
                 Debug.Log($"[Prologue] seen by guard {Id} at x={gp.x:F1}");
+                Nucleo.Audio.NucleoAudio.Current?.Play(tune.alertSound, room.transform.TransformPoint(new Vector3(patrol.X, floorY, 0f)), tune.alertVolume);
                 var lines = game.Prologue.Find(room.Def.scene).after;
                 game.CatchPlayer(lines.Length > 0 ? lines[0] : "");
             }
         }
 
+        float stepAcc;
         Vector2 Eye() => new(patrol.X + patrol.Facing * 0.15f, floorY + tune.eyeHeight);
 
         // aims the light at the street ahead: a guard on a wall looks down
@@ -378,7 +384,9 @@ namespace Nucleo.World
         /// <summary>True if a giant with feet at (<paramref name="gx"/>, <paramref name="gy"/>) is hidden by this cart.</summary>
         public bool Covers(float gx, float gy, bool grounded) => grounded && Mathf.Abs(gy - floorY) < 0.6f && CartCover.Hides(gx, x, tune.width, tune.coverMargin);
 
+        float rollAcc;
         void Place() { if (view != null) view.localPosition = new Vector3(x, floorY, -0.95f); }
+
 
         // the extent of the cart (whole cells on its two rows) is free of rock
         bool Free(float cx)
@@ -397,7 +405,7 @@ namespace Nucleo.World
             if (game.InteractPressed())
             {
                 held = !held; offset = x - gp.x;
-                Nucleo.Audio.NucleoAudio.Current?.Play("resist", game.PlayerPosition, 0.4f);
+                Nucleo.Audio.NucleoAudio.Current?.Play("resist", game.PlayerPosition, 0.8f); // like every other refusal (mezcla.md 5.2)
                 return;
             }
             game.Prompt(room.transform.TransformPoint(new Vector3(x, floorY + tune.height + 0.6f, 0f)), held ? "soltar el carro" : "empujar el carro");
@@ -411,7 +419,12 @@ namespace Nucleo.World
             if (!game.Giant.Motor.Grounded || Mathf.Abs(gp.y - floorY) > 0.6f) { held = false; return; }
             float want = gp.x + offset;
             float step = Mathf.Clamp(want - x, -0.3f, 0.3f);
-            if (Free(x + step)) x += step;
+            if (Free(x + step))
+            {
+                x += step;
+                rollAcc += Mathf.Abs(step);
+                if (rollAcc >= tune.rollEvery) { rollAcc = 0f; Nucleo.Audio.NucleoAudio.Current?.Play(tune.rollSound, room.transform.TransformPoint(new Vector3(x, floorY, 0f)), tune.rollVolume, 0.08f); }
+            }
             if (Mathf.Abs(gp.x + offset - x) > 0.8f) held = false; // walked away from it (it hit a wall)
             Place();
         }

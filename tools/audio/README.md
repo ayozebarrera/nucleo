@@ -168,11 +168,42 @@ falta activar nada en el importador, el componente pone `loop = true`.
 | `voice_friend` | `Utter("friend", línea)` una vez al empezar cada línea del amigo (`"voice": "friend"` en `amigo.json`). Elige por longitud (0,4–1,2 s según los caracteres, `DialogueVoice`) y usa `voice_friend_q` si la línea acaba en `?`. Mientras se escribe el texto, silencio |
 | `voice_giant` | `Utter("giant", línea)` si algún día habla el gigante (`"voice": "giant"`) |
 | `cave_drone` | `SetAmbience("cave_drone", 0.8f)` al entrar en la zona |
-| `water_flow` | `SetAmbience2("water_flow", v)` en salas con `WaterEntity`; `SetAmbience2(null, 0)` al salir |
-| `corruption_hum` | `SetAmbience2("corruption_hum", v)` cerca de corrupción, `v` según la distancia; 0 al purificarla |
+| `water_flow` | `SetAmbience2("water_flow", 0.5f)` en salas con `WaterEntity`; `SetAmbience2(null, 0)` al salir |
+| `corruption_hum` | `SetAmbience2("corruption_hum", v)` en salas con corrupción; `v` = `AudioMix.CorruptionVolume(distancia)`: 0,6 a ≤ 3 m de la corrupción viva más cercana, 0,35 a ≥ 14 m (`audio-mix.json`), actualizado 4 veces por segundo (`ZoneGame.CorruptionBed`); se apaga al purificar la última |
 | `theme_grieta` | `SetMusic("theme_grieta")` en la zona Grieta |
-| `boss_guardian` | `SetMusic("boss_guardian", 0.5f)` al cerrarse la sala del jefe |
+| `boss_guardian` | `SetMusic("boss_guardian", 0.5f)` al cerrarse la sala del jefe (el segundo argumento es el **fundido** en segundos, no el volumen: la música no tiene volumen por llamada, solo el bus `musicVolume`) |
 | `prologue_theme` | Prólogo (futuro) |
+
+### Añadidos en el pase de mezcla (2026-12-02, `design/audio/mezcla.md`; recetas en `synth/gen_new.py`)
+
+| Sonido | Objetivo (LUFS) | Evento |
+|---|---|---|
+| `tell_polilla`, `tell_brote`, `tell_escarabajo`, `tell_raiz`, `tell_enjambre` | −21 | Telegrafía propia de cada enemigo (`telegraphSound` en `enemigos.json`, volumen 0,5–0,6 → −25…−27 en juego). Aleteo que acelera, vaina que se hincha, chasquidos de caparazón y raspado, suelo que cruje, zumbido de enjambre |
+| `seed_spit` | −21 | Ataque del brote (antes `drip`) |
+| `enemy_defeat` | −19 | Derrota de cualquier enemigo (antes `crust_dissolve`): golpe blando, caparazón magenta que se rompe y campanilla limpia en Re |
+| `glyph_wake` | −22 | Puerta de glifos al leerla (`AncientDoorEntity`), seguida de `gate_open` a 0,8 a los 0,35 s |
+| `heart_bloom` | −19 | Florecer del Corazón (`HeartBloom`), al empezar las flores; agacha la música 3 s |
+| `regen_tick` | −26 | Un corazón recuperado por la veta de regeneración (antes `rest` 0,3, que se solapaba) |
+| `guard_step_1..3`, `guard_alert` | −26 / −21 | Pasos de los guardias del prólogo (cada 0,8 m) y alerta al ver al gigante (`prologo.json`/`GuardTuning`) |
+| `cart_roll` | −23 | Carro empujado (cada 1,2 m, `CartTuning`) |
+| `camp_fire` (bucle 12 s) | −31 int. | Segundo lecho en la sala del amigo (celda `A`) y en el título |
+| `title_night` (bucle 16 s) | −29 int. | Lecho del título (viento sobre la grieta, grillos, un pájaro); música del título `prologue_theme` |
+| `theme_bosque` (bucle 48 s) | −20 int. | Música del Bosque Hundido (`Biomes/bosque.json`): 80 BPM, Sol – Re – Mim – La, kalimba en corcheas, el motivo en litófono y la respuesta en una línea de flauta |
+| `voice_giant` | −24 | `Utter("giant")` al cerrar una conversación con el amigo (`"replyVoice": "giant"` en `amigo.json`) |
+| `ui_open` / `ui_move` / `ui_confirm` | −26/−28 | Pausa, título, mapa, vetas y panel de habilidad (`NucleoAudio.Ui`) |
+| `node_break` | −17 | `NodeEntity` purificado (antes `crust_dissolve`) |
+
+### Mezcla en el código (`Assets/Nucleo/Data/audio-mix.json` → `AudioMix`)
+
+- Buses: `sfx` 1,0, `music` 0,55, `ambience` 0,8, `voice` **1,0** (antes 0,7).
+- Ducking: la música baja a ×0,5 (−6 dB) mientras suena una frase (`Utter`), 0,1 s de ataque y 0,4 s de vuelta;
+  `Duck(s)` lo pide a mano (`altar_pickup` 4,3 s, `heart_bloom` 3 s).
+- Límite de instancias por clip (`limits`, por defecto 4): `boss_slam` 2, `crystal_fall` 3, `crust_dissolve` 2,
+  `enemy_defeat` 2, `rest` 1… Al llegar al límite se reutiliza la instancia más antigua de ese clip. Si el pool de 16
+  está lleno nunca se roba `hurt`, `death` ni `boss_defeat` (`protectedClips`).
+- `PlayAfter(delay, …)`: el `purify_slam` de la derrota del jefe suena 0,8 s después de `boss_defeat`, a 0,6.
+- `-nucleoAudioLog`: cada sonido, cambio de lecho/música y ducking va a Player.log (`[NucleoAudio] play …`), para
+  comprobar en un pase sin sonido que cada evento dispara su clip.
 
 Nota: el audio no se ha escuchado (no se puede oír desde aquí). Se ha comprobado de forma numérica: formato, sonoridad,
 picos, costura de los bucles y espectrogramas de `theme_grieta` y `purify_slam`.

@@ -1,0 +1,293 @@
+"""Nucleo SFX, ambience and music added by the mix pass (design/audio/mezcla.md section 4). Same palette as gen_sfx.py
+and gen_music.py: stone is low, round and warm; corruption is glassy, detuned magenta; the living cave (forest, camp)
+is wood, leaves and soft D major. All synthesised by code, fixed seeds.
+"""
+import numpy as np
+
+from dsp import (SR, samples, rng, white, shaped_noise, lp, hp, bp, sweep_bp, env_exp, env_ad, env_ar, env_points,
+                 smooth_random, mix_at, bell, HANDBELL, crackle, modal, additive, phase_from_freq, pan, choir, bowed,
+                 make_ir, convolve)
+from gen_sfx import (mf, MOTIF, _thump, _boom, _crack, _grit, _glass, _magenta, _litho, _finish, _whoosh, rubble,
+                     _pebble)
+import gen_music as GM
+
+
+# ------------------------------------------------------------------ enemy tells (one per enemy, never the boss's)
+def tell_polilla():
+    """Moth about to dive: a fast papery wing flutter that speeds up, with a thin rising magenta whine."""
+    r = rng(5000)
+    dur = 0.6
+    n = samples(dur)
+    t = np.arange(n) / SR
+    rate = 22 + 30 * t / dur
+    flap = (0.5 + 0.5 * np.sin(phase_from_freq(rate))) ** 3
+    x = bp(white(n, r), 900, 5000) * flap * env_points(n, [(0, 0), (0.1, 0.6), (0.5, 1), (dur, 0)]) * 0.8
+    whine = np.sin(phase_from_freq(1300 + 900 * t / dur)) + 0.6 * np.sin(phase_from_freq((1300 + 900 * t / dur) * 1.06))
+    x += whine * env_points(n, [(0, 0), (0.35, 0.15), (0.55, 0.3), (dur, 0)]) * 0.25
+    return _finish(x, r, 0.12)
+
+
+def tell_brote():
+    """Sprout about to spit: the pod swells (a woody creak rising) and draws a short wet breath."""
+    r = rng(5100)
+    dur = 0.7
+    n = samples(dur)
+    t = np.arange(n) / SR
+    ph = phase_from_freq(150 + 120 * t / dur)
+    creak = (np.sin(ph) + 0.5 * np.sin(2 * ph)) * (1 + np.sign(np.sin(2 * np.pi * 38 * t))) * 0.5
+    x = bp(creak, 200, 2200) * env_points(n, [(0, 0), (0.1, 0.5), (0.55, 1), (dur, 0)]) * 0.35
+    breath = sweep_bp(white(n, r), [(0, 500), (dur, 1500)], [(0, 1500), (dur, 4500)])
+    x += breath * env_points(n, [(0, 0), (0.45, 0.6), (0.62, 0.2), (dur, 0)]) * 0.35
+    return _finish(x, r, 0.1)
+
+
+def tell_escarabajo():
+    """Beetle about to charge: two hard shell clicks and a foot scraping the floor back, low and heavy."""
+    r = rng(5200)
+    dur = 0.6
+    n = samples(dur)
+    x = np.zeros(n)
+    for k, at in enumerate((0.0, 0.12)):
+        c = modal(samples(0.08), [(r.uniform(900, 1300), 1.0, 0.012), (r.uniform(2200, 2900), 0.5, 0.008)], r,
+                  strike_noise=0.6, strike_lp=5000)
+        mix_at(x, c, at, 0.6)
+    scrape = bp(shaped_noise(n, r, -3), 150, 1400) * env_points(n, [(0, 0), (0.25, 0), (0.32, 1), (dur, 0)])
+    x += scrape * (0.7 + 0.3 * smooth_random(n, 30, r)) * 0.6
+    x += _thump(n, r, 110, 55, 0.04, 500, 0.6) * 0.4
+    return _finish(x, r, 0.1)
+
+
+def tell_raiz():
+    """Root about to erupt: the ground cracks under the golem, a rising subterranean rumble with grit."""
+    r = rng(5300)
+    dur = 0.9
+    n = samples(dur)
+    t = np.arange(n) / SR
+    rumble = bp(shaped_noise(n, r, -4), 80, 700) * (1 + 0.5 * np.sin(2 * np.pi * 14 * t)) * env_points(n, [(0, 0), (0.7, 1), (dur, 0)])
+    x = rumble * 0.9 + _grit(dur, r, 260, 400, 3000) * env_points(n, [(0, 0), (0.6, 1), (dur, 0)]) * 0.5
+    for at in (0.25, 0.55, 0.75):
+        mix_at(x, _crack(r, 0.08, 300, 4000) * 0.08, at)
+    return _finish(x, r, 0.12)
+
+
+def tell_enjambre():
+    """Swarm about to dive: many tiny magenta wings swelling into a high buzz."""
+    r = rng(5400)
+    dur = 0.55
+    n = samples(dur)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    for k in range(5):
+        f = r.uniform(170, 260) * (1 + 0.25 * t / dur)
+        saw = np.sin(phase_from_freq(f)) + 0.5 * np.sin(2 * phase_from_freq(f)) + 0.33 * np.sin(3 * phase_from_freq(f))
+        x += saw * r.uniform(0.5, 1.0)
+    x = bp(x, 400, 5000) * env_points(n, [(0, 0), (0.4, 1), (dur, 0)]) * 0.3
+    x += bp(white(n, r), 3000, 9000) * env_points(n, [(0, 0), (0.45, 0.25), (dur, 0)]) * 0.2
+    return _finish(x, r, 0.1)
+
+
+def seed_spit():
+    """The sprout spits a seed: a wet pop and a short airy whistle away."""
+    r = rng(5500)
+    dur = 0.5
+    n = samples(dur)
+    x = _thump(n, r, 420, 180, 0.012, 3000, 0.8) * 0.7
+    t = np.arange(samples(0.3)) / SR
+    whistle = np.sin(phase_from_freq(1800 - 700 * t / 0.3)) * env_points(len(t), [(0, 0), (0.03, 0.3), (0.3, 0)])
+    mix_at(x, whistle * 0.3 + bp(white(len(t), r), 1500, 6000) * env_exp(len(t), 0.06) * 0.25, 0.02)
+    return _finish(x, r, 0.1)
+
+
+def enemy_defeat():
+    """A corrupted creature lets go: a soft body thump, its magenta shell cracking, then a small clean D major chime
+    (the living thing is freed, not destroyed). Distinct from crust_dissolve (no long fizz)."""
+    r = rng(5600)
+    dur = 1.4
+    n = samples(dur)
+    x = _thump(n, r, 160, 70, 0.04, 1200, 0.8) * 0.6
+    x += _glass(dur, r, 18, 0.06, 0.08, 2000, 8000) * 0.5
+    mix_at(x, _magenta(0.4, r, 760, 0.55) * env_points(samples(0.4), [(0, 1), (0.4, 0)]) * 0.8, 0.0)
+    for i, m in enumerate((81, 86)):
+        mix_at(x, bell(mf(m), 1.0, r, model=HANDBELL, decay_scale=0.8, strike=0.06), 0.28 + 0.07 * i, 0.12)
+    return _finish(x, r, 0.18)
+
+
+# ------------------------------------------------------------------ world cues
+def glyph_wake():
+    """The friend's glyphs wake on an ancient door: three stone chimes rising (D A D), a warm hum under them."""
+    r = rng(5700)
+    x = np.zeros(samples(2.2))
+    for i, m in enumerate((74, 81, 86)):
+        mix_at(x, _litho(mf(m), 1.6, r, decay=1.0, strike=0.1), 0.14 * i, 0.55)
+    hum = additive(np.full(samples(1.8), mf(50)), 5, lambda k: 1 / k ** 2, r) * env_points(samples(1.8), [(0, 0), (0.4, 1), (1.8, 0)])
+    mix_at(x, hum * 0.25, 0.05)
+    return _finish(x, r, 0.25, 1.4, -52, 0.8, 0.2)
+
+
+def heart_bloom():
+    """The forest Heart heals and blooms: a breath of leaves, the motif on lithophone and handbell, and a rising choir
+    in D major (the same family as altar_pickup and boss_defeat)."""
+    r = rng(5800)
+    dur = 4.5
+    n = samples(dur)
+    x = np.zeros(n)
+    leaves = crackle(dur, r, rate_hz=500, lo=1800, hi=8000, tau=0.0015) * env_points(n, [(0, 0), (0.6, 0.6), (2.0, 0.2), (dur, 0)])
+    x += leaves * 0.3
+    for (m, t) in zip(MOTIF, (0.4, 0.6, 0.8, 1.2)):
+        mix_at(x, _litho(mf(m + 12), 2.2, r, decay=1.1, strike=0.1), t, 0.5)
+        mix_at(x, bell(mf(m + 24), 2.2, r, model=HANDBELL, decay_scale=1.2, strike=0.06), t, 0.12)
+    mix_at(x, choir(mf(62), 3.4, r, vowel="ah", voices=3, attack=1.0, release=1.6) * 0.25, 0.6)
+    mix_at(x, choir(mf(66), 3.2, r, vowel="ah", voices=3, attack=1.2, release=1.6) * 0.18, 0.8)
+    return _finish(x, r, 0.3, 1.8, -52, 2.0, 0.4)
+
+
+def regen_tick():
+    """One heart regained by the regeneration veta: a short warm stone chime (≤ 0.8 s), never overlapping itself."""
+    r = rng(5900)
+    x = np.zeros(samples(0.8))
+    mix_at(x, _litho(mf(78), 0.7, r, decay=0.4, strike=0.08), 0.0, 0.6)
+    mix_at(x, _litho(mf(85), 0.6, r, decay=0.35, strike=0.08), 0.06, 0.35)
+    return _finish(x, r, 0.1, 0.8, -55, 0.3, 0.1)[:samples(0.8)]
+
+
+# ------------------------------------------------------------------ prologue (village, night)
+def guard_step(v):
+    """A guard's boot on the cobbles: small, leathery and dry (a human next to a stone giant)."""
+    r = rng(6000 + v)
+    dur = 0.3
+    n = samples(dur)
+    x = _thump(n, r, 260 + 20 * v, 120, 0.018, 3500, 1.0) * 0.6
+    x += bp(white(n, r), 1500, 6000) * env_ad(n, 0.002, 0.03) * 0.25
+    return _finish(x, r, 0.08)
+
+
+def guard_alert():
+    """The guard spots the giant: a sharp intake, a metal clank of his gear and a short brass-like alarm note."""
+    r = rng(6100)
+    dur = 1.0
+    n = samples(dur)
+    x = sweep_bp(white(n, r), [(0, 800), (0.15, 1500)], [(0, 3000), (0.15, 5000)]) * env_points(n, [(0, 0), (0.08, 0.5), (0.16, 0)]) * 0.5
+    clank = modal(samples(0.4), [(r.uniform(700, 900), 1.0, 0.08), (r.uniform(1900, 2300), 0.6, 0.06), (3150, 0.3, 0.04)], r,
+                  strike_noise=0.6, strike_lp=7000)
+    mix_at(x, clank * 0.5, 0.12)
+    t = np.arange(samples(0.6)) / SR
+    note = additive(np.full(len(t), mf(64)), 8, lambda k: 1 / k, r) * env_points(len(t), [(0, 0), (0.04, 1), (0.4, 0.7), (0.6, 0)])
+    mix_at(x, bp(note, 200, 3500) * 0.3, 0.2)
+    return _finish(x, r, 0.15)
+
+
+def cart_roll():
+    """A wooden cart rolled a little: wheel rumble over cobbles (bumps), a creak of the axle."""
+    r = rng(6200)
+    dur = 0.8
+    n = samples(dur)
+    t = np.arange(n) / SR
+    rumble = lp(shaped_noise(n, r, -6), 300) * env_points(n, [(0, 0), (0.1, 1), (0.6, 0.8), (dur, 0)]) * 0.6
+    x = rumble
+    for k in range(5):
+        mix_at(x, _thump(samples(0.1), r, 200, 110, 0.015, 1500, 0.6) * r.uniform(0.25, 0.45), 0.05 + 0.14 * k + r.uniform(0, 0.03))
+    ph = phase_from_freq(310 + 25 * np.sin(2 * np.pi * 2 * t))
+    creak = bp(np.sin(ph) * (1 + np.sign(np.sin(2 * np.pi * 55 * t))), 300, 2500) * env_points(n, [(0, 0), (0.3, 0.12), (0.55, 0)])
+    return _finish(x + creak, r, 0.12)
+
+
+# ------------------------------------------------------------------ ambience loops (mono, integrated loudness)
+def camp_fire():
+    """12 s: the friend's small camp fire. Soft roar of the flames, irregular crackles and pops, now and then a log
+    settling. Warm, close, never louder than the cave bed."""
+    r = rng(14000)
+    L, X = 12.0, 3.0
+
+    def bed(T):
+        n = samples(T)
+        roar = bp(shaped_noise(n, r, -4), 120, 1200) * smooth_random(n, 1.5, r, 0.5, 1.0) * 0.35
+        hiss = bp(white(n, r), 2500, 7000) * smooth_random(n, 0.8, r, 0.0, 1.0) ** 2 * 0.03
+        return np.stack([roar + hiss, roar + hiss], axis=1)
+    out = GM._cont(bed, L, X)
+    pops = GM._buf(L)
+    t = 0.1
+    while t < L:
+        m = samples(r.uniform(0.004, 0.02))
+        p = bp(white(m, r), 1000, 7000) * env_exp(m, 0.002)
+        mix_at(pops, pan(p, r.uniform(-0.3, 0.3)) * r.uniform(0.05, 0.35), t, wrap=True)
+        t += r.exponential(0.12)
+    for t0 in (r.uniform(2, 5), r.uniform(7, 10)):  # a log settling
+        mix_at(pops, pan(_thump(samples(0.3), r, 140, 70, 0.04, 900, 0.8) * 0.25, 0.0), t0, wrap=True)
+    return GM._verb(out + pops, r, rt=0.8, wet=0.12, damp=5000)
+
+
+def title_night():
+    """16 s: the title's set, the friend's camp on the lip of La Grieta at blue hour. A cool wind over the chasm, the
+    cave breathing far below (a low hum), sparse crickets and a single high night bird. Calm."""
+    r = rng(15000)
+    L, X = 16.0, 4.0
+
+    def bed(T):
+        n = samples(T)
+        t = np.arange(n) / SR
+        chans = []
+        for c in range(2):
+            wind = bp(shaped_noise(n, r, -4), 250, 1800) * smooth_random(n, 0.12, r, 0.3, 1.0) ** 2 * 0.3
+            chans.append(wind)
+        deep = (np.sin(2 * np.pi * 55 * t) + 0.5 * np.sin(2 * np.pi * 82.5 * t)) * smooth_random(n, 0.06, r, 0.3, 1.0) * 0.05
+        deep += lp(shaped_noise(n, r, -6), 120) * 0.04
+        return np.stack(chans, axis=1) + deep[:, None]
+    out = GM._cont(bed, L, X)
+    ins = GM._buf(L)
+    f0, p = r.uniform(4200, 4600), r.uniform(-0.7, 0.7)
+    t = r.uniform(0.5, 2.0)
+    while t < L - 0.2:
+        for k in range(int(r.integers(2, 4))):
+            n = samples(0.03)
+            tt = np.arange(n) / SR
+            c = np.sin(2 * np.pi * f0 * tt) * np.sin(np.pi * tt / tt[-1]) ** 2
+            mix_at(ins, pan(c, p) * 0.025, t + k * 0.065, wrap=True)
+        t += r.uniform(1.2, 2.8)
+    t0 = r.uniform(6, 10)
+    for k, f in enumerate((2600.0, 2300.0)):
+        n = samples(0.18)
+        tt = np.arange(n) / SR
+        h = np.sin(phase_from_freq(f * (1 + 0.08 * tt / tt[-1]))) * np.sin(np.pi * tt / tt[-1]) ** 2
+        mix_at(ins, pan(h, -0.4) * 0.03, t0 + k * 0.25, wrap=True)
+    return GM._verb(out + ins, r, rt=2.0, wet=0.3, damp=4500)
+
+
+# ------------------------------------------------------------------ music
+def theme_bosque():
+    """48 s, 80 BPM, 16 bars of 4/4: the Bosque Hundido variant of theme_grieta. Same motif and the same D major family,
+    but greener and a little more awake: G - D - Em - A, plucked kalimba ostinato in eighths, soft wooden lithophone
+    for the motif, an airy flute-like bowed line for the answer, and leaves of light (high bells). Still calm."""
+    r = rng(16000)
+    bpm, bars = 80.0, 16
+    beat = 60.0 / bpm
+    bar_s = 4 * beat
+    L = bars * bar_s
+    out = GM._buf(L)
+    chords = [(43, (59, 62, 67)), (38, (57, 62, 66)), (40, (59, 64, 67)), (45, (57, 61, 64))]
+    for c in range(bars // 2):
+        root, upper = chords[c % 4]
+        t = c * 2 * bar_s
+        for i, m in enumerate(upper):
+            mix_at(out, pan(GM.pad_note(mf(m), 2 * bar_s + 2.5, r, 2.0, 3.0), (-0.4, 0.0, 0.4)[i]) * 0.09, t, wrap=True)
+        mix_at(out, pan(GM.pad_note(mf(root - 12), 2 * bar_s + 2.0, r, 1.5, 2.5, harm=3), 0.0) * 0.13, t, wrap=True)
+    for bar in range(bars):
+        root, upper = chords[(bar // 2) % 4]
+        arp = [upper[0] + 12, upper[1] + 12, upper[2] + 12, upper[1] + 12]
+        for s in range(8):
+            if bar % 8 in (0, 4) and s >= 4:
+                continue
+            m = arp[s % 4]
+            mix_at(out, pan(GM.pluck(mf(m), 1.6, r, tau=0.6, bright=1.6), (-0.35, 0.35)[s % 2]) * (0.08 if s % 2 else 0.11),
+                   bar * bar_s + s * beat / 2, wrap=True)
+    lit = lambda f, rr: GM.litho(f, 3.5, rr, decay=1.4)
+    flute = lambda f, rr: bowed(f * 2, 2.2, rr, voices=2, attack=0.12, release=0.7, vib_cents=10, bright=0.35, bow_noise=0.04)
+    answer = (69, 76, 74, 78)
+    GM._place_motif(out, MOTIF, 0.0, beat, r, lit, 0.45, -0.15)
+    GM._place_motif(out, answer, 4 * bar_s, beat, r, lit, 0.38, 0.15)
+    GM._place_motif(out, MOTIF, 8 * bar_s, beat, r, flute, 0.12, 0.1)
+    GM._place_motif(out, answer, 12 * bar_s, beat, r, flute, 0.11, -0.1)
+    GM._place_motif(out, answer, 12 * bar_s, beat, r, lit, 0.2, 0.25)
+    for _ in range(10):
+        mix_at(out, pan(bell(mf(int(r.choice([86, 88, 90, 93, 95]))), 2.5, r, decay_scale=1.2, strike=0.05),
+                        r.uniform(-0.8, 0.8)) * 0.03, r.uniform(0, L), wrap=True)
+    return GM._verb(lp(out, 9000), r, rt=3.2, wet=0.35, damp=4200)

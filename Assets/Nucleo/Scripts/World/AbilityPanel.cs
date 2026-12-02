@@ -53,7 +53,8 @@ namespace Nucleo.World
             bool go = (kb != null && (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.jKey.wasPressedThisFrame
                                       || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
                       || (pad != null && pad.buttonSouth.wasPressedThisFrame);
-            if ((go && AcceptsInput) || (AutoClose > 0f && t >= AutoClose)) { Open = false; return true; }
+            if ((go && AcceptsInput) || (AutoClose > 0f && t >= AutoClose)) { Open = false; Nucleo.Audio.NucleoAudio.Ui("ui_confirm"); return true; }
+
             return false;
         }
 

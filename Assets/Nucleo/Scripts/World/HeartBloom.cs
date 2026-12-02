@@ -27,6 +27,9 @@ namespace Nucleo.World
         public float FlowerStart = 0.8f;
         /// <summary>How long one flower takes to open.</summary>
         public const float OpenTime = 0.9f;
+        /// <summary>Seconds the music stays ducked under heart_bloom once the flowers start.</summary>
+        public float BloomDuckSeconds = 3f;
+
 
         /// <summary>A flower (or anything) that grows from nothing to its current scale, <paramref name="delay"/> s
         /// after the flowers start.</summary>
@@ -52,7 +55,14 @@ namespace Nucleo.World
         void Update()
         {
             if (done) return;
-            if (t0 < 0f) { if (!Healed) return; t0 = Time.time; }
+            if (t0 < 0f)
+            {
+                if (!Healed) return;
+                t0 = Time.time;
+                // The bloom's own cue as the flowers start, with the music ducked under it (mezcla.md section 4).
+                var a = Nucleo.Audio.NucleoAudio.Current;
+                if (a != null) { a.PlayAfter(FlowerStart, "heart_bloom", transform.position); a.Duck(FlowerStart + BloomDuckSeconds); }
+            }
             float e = Time.time - t0;
             Apply(e);
             float last = FlowerStart + OpenTime;
