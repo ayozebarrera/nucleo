@@ -173,7 +173,8 @@ namespace Nucleo.VisualTest
             {
                 // around the body in azimuth, tilted up (tops and shoulders catch the light), cutting 10-25% deep
                 float az = (k + 0.5f * Hash(k, seed, 81, 1)) / chisel * Mathf.PI * 2f;
-                float up = k == 0 ? 1.4f : 0.25f + 0.55f * Mathf.Abs(Hash(k, seed, 82, 1));
+                // never flat-topped: a level face would turn into one big moss patch (moss = up-facing normals)
+                float up = k == 0 ? 0.9f : 0.2f + 0.5f * Mathf.Abs(Hash(k, seed, 82, 1));
                 var n = new Vector3(Mathf.Cos(az), up, Mathf.Sin(az)).normalized;
                 planes[k] = new Vector4(n.x, n.y, n.z, 0.75f + 0.15f * Mathf.Abs(Hash(k, seed, 83, 1)));
             }

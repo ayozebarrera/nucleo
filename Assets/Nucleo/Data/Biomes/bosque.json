@@ -67,7 +67,7 @@
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0.3,
+   "moss": 0.22,
    "noOutline": true,
    "rim": 0.6
   },
@@ -307,7 +307,7 @@
    "emission": "",
    "emissionK": 0,
    "sway": 0.0,
-   "moss": 0.45,
+   "moss": 0.28,
    "noOutline": true,
    "rim": 0.6
   },
