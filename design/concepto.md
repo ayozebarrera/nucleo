@@ -172,3 +172,9 @@ Cómo quedó (2026-12-02; números en `Assets/Nucleo/Data/giant-motor.json`, `gu
   puertas).
 - **Pendiente de jugar:** la sensación solo se puede juzgar jugando. La duración del combate (60–90 s) es una
   estimación: un piloto automático invulnerable que no esquiva tardó ~15 s con 2,5 de daño por golpe.
+
+## Prioridad (2026-12-02, tarde)
+
+El combate ágil funciona ("lo he disfrutado", el desarrollador). **Antes de añadir más contenido (Lagos, nuevas zonas)
+se pule lo que hay:** acabado visual (fondos, efectos), poderes que se recogen y se explican con una pausa, rutas de
+vuelta claras entre zonas, y que todo elemento a purificar se entienda y esté anclado en el escenario.
