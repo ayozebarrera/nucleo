@@ -93,6 +93,16 @@ baja con él al centro de un planeta precioso que se muere para devolverle la vi
 - Orden: prototipo de movimiento → documento de habilidades y mapa por zonas, con un script que compruebe el grafo de
   llaves → una zona pequeña completa.
 
+## Decisiones tras jugar La Grieta (2026-12-02)
+
+- **Descanso (guardado):** nada de bancos. El gigante se acurruca como una roca y se ilumina por dentro: la luz ámbar del
+  núcleo sale por las grietas del cuerpo. Se descansa en grietas del suelo que laten con esa luz; pocas por zona.
+- **El amigo:** el gigante lo **coge y lo lanza** a repisas y grietas donde él no cabe; allí acciona palancas, se queda en
+  interruptores o lee inscripciones, y vuelve. Sustituye al amigo automático.
+- **Jefes con barra de vida:** se les quita vida a golpes; al 66 % y al 33 % quedan aturdidos y exponen un nodo que hay que
+  purificar para seguir; al final, la purificación última.
+- El aspecto actual "se ve muy feo": prioridad en objetos, fondos y color general.
+
 ## Primer paso propuesto
 
 1. Revisar este concepto (desarrollador).

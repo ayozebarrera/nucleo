@@ -160,6 +160,8 @@ namespace Nucleo.World
             giant.RamStarted += () => Shake(0.05f);
             giant.RamBroke += () => Shake(0.2f);
             giant.Purified += OnPurified;
+            giant.GlowMaterials = new[] { stoneMat, stoneDarkMat };
+            stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
             giant.Hurt += amount => { Shake(0.15f); if (state.Damage(amount)) StartCoroutine(Die()); };
 
             friend = new GameObject("Friend").AddComponent<Friend>();
@@ -323,13 +325,17 @@ namespace Nucleo.World
             Save();
         }
 
-        /// <summary>A save stone was touched.</summary>
-        public void SaveAt(string roomId, Vector2 feet)
+        /// <summary>At a rest spot: if the player presses up (grounded, free), curl up, save and heal.</summary>
+        public bool TryRest(string roomId, Vector2 feet)
         {
-            state.saveRoom = roomId; state.saveX = feet.x + 1.2f; state.saveY = feet.y;
+            if (giant.Resting) return true;
+            if (giant.LastInput.vertical < 0.5f || !giant.Motor.Grounded || giant.Motor.Action != GiantAction.Free) return false;
+            giant.Rest();
+            state.saveRoom = roomId; state.saveX = giant.transform.position.x; state.saveY = feet.y;
             state.Heal();
             Save();
-            Say("Guardado. Vida recuperada.");
+            Say("Descansas. El núcleo late dentro de la piedra.", 2.5f);
+            return true;
         }
 
         /// <summary>Hurts the giant (with its invulnerability window).</summary>
@@ -388,7 +394,7 @@ namespace Nucleo.World
             if ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame)) paused = !paused;
             Time.timeScale = paused ? 0f : 1f;
             if (room == null) return;
-            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action}");
+            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0}{(guardian.Exposed ? " EXPUESTO" : "")}" : ""));
 
             // On a vine the body centres itself on the vine column (like a ladder), so shafts never catch a shoulder.
             if (giant.Motor.Action == GiantAction.Climbing && room.VineCenterX(giant.BodyBounds) is float vx)
@@ -455,6 +461,16 @@ namespace Nucleo.World
             }
             GUI.color = Color.white;
             if (state.fragments > 0) GUI.Label(new Rect(24, 54, 400, 26), $"Fragmentos de núcleo: {state.fragments}", small);
+            if (guardian != null && !guardian.Defeated)
+            {
+                float w = Screen.width * 0.4f, x = (Screen.width - w) / 2f, y = Screen.height - 70f;
+                GUI.color = new Color(0, 0, 0, 0.6f); GUI.DrawTexture(new Rect(x - 3, y - 3, w + 6, 22), Texture2D.whiteTexture);
+                GUI.color = NucleoPalette.Hex("4a2156"); GUI.DrawTexture(new Rect(x, y, w, 16), Texture2D.whiteTexture);
+                GUI.color = guardian.Exposed ? NucleoPalette.Hex("f29be6") : NucleoPalette.Hex("d055c9");
+                GUI.DrawTexture(new Rect(x, y, w * guardian.Health / 100f, 16), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(x, y - 28, w, 26), room.Def.name + (guardian.Exposed ? "  ·  nodo expuesto: ¡purifica!" : ""), small);
+            }
             if (roomTitleT > 0f) { GUI.color = new Color(1, 1, 1, Mathf.Clamp01(roomTitleT)); GUI.Label(new Rect(0, 70, Screen.width, 40), room.Def.name, big); GUI.color = Color.white; }
             if (messageT > 0f && !string.IsNullOrEmpty(message))
             {
@@ -512,10 +528,7 @@ namespace Nucleo.World
                 "raiz" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 13f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.5f),
                                   S(PilotGiantInput.Kind.WalkTo, 25.6f), S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.WalkTo, 23f), S(PilotGiantInput.Kind.Wait, 2f) },
                 // G7 -> G11: climb to the guardian, fight it with three charged slams from in front of it.
-                "jefe" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 31.4f), S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1.2f),
-                                  S(PilotGiantInput.Kind.WalkTo, 24.5f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.2f),
-                                  S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.2f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 2.5f),
-                                  S(PilotGiantInput.Kind.WalkLeftTo, 20.5f), S(PilotGiantInput.Kind.Wait, 2f) },
+                "jefe" => JefeScript(),
                 // G11 after the guardian (FUERZA): ram the reinforced wall, cross G12 and drop out of the zone.
                 "embestida" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 31f), S(PilotGiantInput.Kind.Ram, 1f), S(PilotGiantInput.Kind.WalkTo, 50f),
                                        S(PilotGiantInput.Kind.WalkTo, 14.5f), S(PilotGiantInput.Kind.Wait, 3f) },
@@ -532,6 +545,20 @@ namespace Nucleo.World
                 "espinas" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 28.5f), S(PilotGiantInput.Kind.Wait, 0.5f), S(PilotGiantInput.Kind.WalkTo, 32.6f), S(PilotGiantInput.Kind.Wait, 4f) },
                 _ => new(),
             };
+        }
+
+        static List<PilotGiantInput.Step> JefeScript()
+        {
+            PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
+            var l = new List<PilotGiantInput.Step> { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 31.4f), S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1.2f),
+                                                     S(PilotGiantInput.Kind.WalkTo, 27.2f) };
+            for (int phase = 0; phase < 3; phase++)
+            {
+                for (int k = 0; k < 5; k++) { l.Add(S(PilotGiantInput.Kind.Punch)); l.Add(S(PilotGiantInput.Kind.WalkTo, 27.2f)); }
+                l.Add(S(PilotGiantInput.Kind.Charge, 0.7f)); l.Add(S(PilotGiantInput.Kind.Wait, 0.8f)); l.Add(S(PilotGiantInput.Kind.WalkTo, 27.2f));
+            }
+            l.Add(S(PilotGiantInput.Kind.Wait, 1.5f)); l.Add(S(PilotGiantInput.Kind.WalkLeftTo, 20.5f)); l.Add(S(PilotGiantInput.Kind.Wait, 2f));
+            return l;
         }
 
         // ------------------------------------------------------------------ capture

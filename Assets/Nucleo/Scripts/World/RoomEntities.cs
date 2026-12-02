@@ -249,23 +249,27 @@ namespace Nucleo.World
         }
     }
 
-    /// <summary>'S' save stone: saves and heals when touched.</summary>
+    /// <summary>'S' a rest spot: a fissure in the floor where the core's light seeps up. Pressing up there makes the
+    /// giant curl into a stone and rest (saves, heals) — design/concepto.md, Decisiones tras jugar La Grieta.</summary>
     public sealed class SaveEntity : RoomEntity
     {
-        float lastSave = -10f;
+        float hintAt = -10f;
 
         /// <inheritdoc/>
         protected override void Build()
         {
-            Mesh("Stone", ProcMesh.Rock(Id.GetHashCode(), new Vector3(0.9f, 1.6f, 0.7f), 1, 0.08f), kit.save, new Vector3(0, 0.3f, 0.5f));
+            int s = Id.GetHashCode();
+            for (int i = 0; i < 6; i++)
+                Mesh("Shard", ProcMesh.Spike(s + i, 0.35f + 0.25f * Mathf.Abs(ProcMesh.Hash(i, 1, 0, s)), 0.12f), kit.save,
+                     new Vector3(-0.8f + i * 0.32f, -Cells.height * 0.5f - 0.1f, -0.3f + ProcMesh.Hash(i, 2, 0, s) * 0.5f),
+                     Quaternion.Euler(ProcMesh.Hash(i, 3, 0, s) * 25f, i * 50f, ProcMesh.Hash(i, 4, 0, s) * 25f));
         }
 
         /// <inheritdoc/>
         public override void OnPlayerOverlap(ZoneGame game)
         {
-            if (Time.time - lastSave < 3f) return;
-            lastSave = Time.time;
-            game.SaveAt(room.Def.id, new Vector2(Cells.center.x, Cells.yMin));
+            if (game.TryRest(room.Def.id, new Vector2(Cells.center.x, Cells.yMin))) return;
+            if (Time.time - hintAt > 6f) { hintAt = Time.time; game.Say("Arriba (W): descansar", 1.8f); }
         }
     }
 
@@ -273,10 +277,18 @@ namespace Nucleo.World
     public sealed class ThornEntity : RoomEntity
     {
         /// <inheritdoc/>
-        protected override void Build() => Crystals(kit.thorn, 3, 0.7f);
+        protected override void Build()
+        {
+            Crystals(kit.thorn, 3, 0.45f);
+            foreach (Transform c in transform) c.localPosition = new Vector3(c.localPosition.x, -Cells.height * 0.5f + 0.15f, c.localPosition.z);
+        }
 
         /// <inheritdoc/>
-        public override void OnPlayerOverlap(ZoneGame game) => game.HurtPlayer(WorldBounds.center.x, 1);
+        public override void OnPlayerOverlap(ZoneGame game)
+        {
+            // Only when the feet are really down among the thorns (not grazing the pit's edge mid-jump).
+            if (game.PlayerPosition.y < WorldBounds.max.y - 0.35f) game.HurtPlayer(WorldBounds.center.x, 1);
+        }
     }
 
     /// <summary>'B' where the room's boss appears (the zone spawns it).</summary>

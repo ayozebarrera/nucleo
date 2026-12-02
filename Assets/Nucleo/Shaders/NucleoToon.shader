@@ -27,6 +27,9 @@ Shader "Nucleo/Toon"
         _Sway ("Wind sway (foliage)", Range(0,1)) = 0
         _NoOutline ("Skip outlines", Float) = 0
         _CorruptImmune ("Ignore corruption", Float) = 0
+        [Header(Inner light)]
+        _CrackGlow ("Light through the cracks (0 off)", Range(0,1)) = 0
+        _CrackColor ("Crack light colour", Color) = (1,0.75,0.35,1)
     }
 
     HLSLINCLUDE
@@ -43,6 +46,8 @@ Shader "Nucleo/Toon"
         float _FogAmount;
         float4 _FogColor;
         float _Sway, _NoOutline, _CorruptImmune;
+        float _CrackGlow;
+        float4 _CrackColor;
     CBUFFER_END
 
     // Foliage sway: displaces vertices above the object's origin, scaled by height. Still when corrupted.
@@ -72,11 +77,12 @@ Shader "Nucleo/Toon"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float3 positionOS : TEXCOORD2; };
 
             Varyings vert(Attributes v)
             {
                 Varyings o;
+                o.positionOS = v.positionOS.xyz;
                 float3 p = ApplySway(TransformObjectToWorld(v.positionOS.xyz));
                 o.positionWS = p;
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
@@ -105,6 +111,15 @@ Shader "Nucleo/Toon"
                 c *= lerp(float3(1,1,1), light.color, 0.35);
                 c += _Emission.rgb;
 
+                // Resting giant: the core's light leaks out through thin cracks that follow the body, pulsing slowly.
+                if (_CrackGlow > 0.001)
+                {
+                    float n = NucleoValueNoise(i.positionOS * 5.0);
+                    float crack = 1.0 - smoothstep(0.0, 0.05, abs(n - 0.5));
+                    float pulse = 0.75 + 0.25 * sin(_Time.y * 2.4);
+                    c = lerp(c, c * 0.55, _CrackGlow);                       // the stone darkens around the light
+                    c += _CrackColor.rgb * crack * _CrackGlow * pulse * 1.6;
+                }
                 c = lerp(c, _FogColor.rgb, _FogAmount);
                 c = NucleoAtmosphere(c, i.positionWS);
                 float corrupt = NucleoCorruption(i.positionWS, i.positionCS.xy) * (1.0 - _CorruptImmune);

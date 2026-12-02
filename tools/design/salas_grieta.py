@@ -75,7 +75,6 @@ r = Room("G2", "Sala del musgo", 42, 18)
 r.carve(1, 2, 40, 13)
 r.fill(1, 2, 8, 4).fill(12, 2, 18, 3)
 r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
-r.put(20, 13, "S")
 r.fill(26, 12, 30, 12)  # a bump; the way up to the shortcut is by vine
 r.fill(38, 3, 38, 13, "v").fill(39, 3, 39, 13, "v")
 r.carve(37, 0, 40, 2).fill(37, 1, 40, 2, "M").door_side("T", 37, 40, "4")
@@ -137,18 +136,17 @@ r.door_side("L", 6, 8, "2")
 r.door_side("R", 12, 14, "3")
 r.fill(32, 1, 32, 14, "v").fill(33, 1, 33, 14, "v")
 r.carve(31, 0, 34, 1).fill(32, 0, 33, 1, "v").door_side("T", 31, 34, "4")
-r.put(24, 14, "S")
 r.save({"1": "G6.2", "2": "G8.1", "3": "G9.1", "4": "G11.1"}, mapxy=(4, 3),
        note="Cruce: al amigo (izquierda), al santuario (derecha) y, trepando, al guardián (arriba).")
 
 # ---------------------------------------------------------------- G8: the narrow crack
+# G8 sits above G2 on the map: the shortcut goes DOWN through a hole in G8's floor into G2's ceiling.
 r = Room("G8", "Grieta estrecha", 36, 13)
 r.carve(1, 3, 34, 9).fill(12, 3, 24, 4)
 r.door_side("R", 7, 9, "1")
-r.fill(8, 8, 11, 8).fill(2, 7, 6, 7)
-r.carve(2, 0, 5, 5).fill(2, 1, 5, 2, "M").door_side("T", 2, 5, "2").fill(3, 0, 3, 5, "v").fill(4, 0, 4, 5, "v")
+r.carve(2, 10, 5, 12).fill(2, 10, 5, 11, "M").door_side("B", 2, 5, "2")
 r.save({"1": "G7.2", "2": "G2.4"}, mapxy=(2, 3),
-       note="El amigo se cuela y abre el mecanismo: atajo de vuelta a G2.")
+       note="El mecanismo tapa un agujero en el suelo: abierto, es un atajo hacia abajo, a G2.")
 
 # ---------------------------------------------------------------- G9: shrine
 r = Room("G9", "Santuario de la grieta", 34, 11)

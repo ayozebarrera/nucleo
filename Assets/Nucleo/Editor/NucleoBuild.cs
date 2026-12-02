@@ -130,18 +130,26 @@ namespace Nucleo.EditorTools
                 var opts = new BuildPlayerOptions
                 {
                     scenes = new[] { GrietaScenePath, MovementScenePath, ScenePath },
-                    locationPathName = OutputPath,
+                    locationPathName = Out(),
                     target = BuildTarget.StandaloneOSX,
                     targetGroup = BuildTargetGroup.Standalone,
                     options = BuildOptions.StrictMode,
                 };
                 BuildReport report = BuildPipeline.BuildPlayer(opts);
                 var sum = report.summary;
-                Debug.Log($"[NucleoBuild] result {sum.result}, errors {sum.totalErrors}, warnings {sum.totalWarnings}, time {sum.totalTime.TotalSeconds:F0} s -> {OutputPath}");
+                Debug.Log($"[NucleoBuild] result {sum.result}, errors {sum.totalErrors}, warnings {sum.totalWarnings}, time {sum.totalTime.TotalSeconds:F0} s -> {Out()}");
                 if (sum.result != BuildResult.Succeeded) { Fail("build " + sum.result); return; }
                 if (Application.isBatchMode) EditorApplication.Exit(0);
             }
             catch (Exception e) { Fail(e.ToString()); }
+        }
+
+        // -nucleoBuildOut <path> builds elsewhere (tests never overwrite the app the developer is playing).
+        static string Out()
+        {
+            var a = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(a, "-nucleoBuildOut");
+            return i >= 0 && i + 1 < a.Length ? a[i + 1] : OutputPath;
         }
 
         static void Fail(string why)

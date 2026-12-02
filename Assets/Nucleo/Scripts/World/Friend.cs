@@ -54,7 +54,11 @@ namespace Nucleo.World
             Vector3 target;
             if (task != null)
             {
+                // Walk there along the floor (never fly): same height as now until the ground under the target is found.
                 target = task.Value;
+                if (Physics.Raycast(new Vector3(target.x, transform.position.y + 1.5f, 0f), Vector3.down, out RaycastHit hit, 6f, 1))
+                    target = new Vector3(target.x, hit.point.y, target.z);
+                else target = new Vector3(target.x, transform.position.y, target.z);
                 if (Vector3.Distance(transform.position, target) < 0.3f)
                 {
                     if (taskTime < 0f) taskTime = Time.time;

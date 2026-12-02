@@ -48,6 +48,17 @@ namespace Nucleo.Movement
 
         /// <summary>Asks the world whether a body box (world bounds) touches a climbable vine.</summary>
         public Func<Bounds, bool> VineQuery;
+        /// <summary>This frame's input (for world interactions such as resting).</summary>
+        public GiantInput LastInput { get; private set; }
+        /// <summary>True while curled up resting; any movement wakes it.</summary>
+        public bool Resting { get; private set; }
+        /// <summary>Materials that glow through the cracks while resting.</summary>
+        public Material[] GlowMaterials;
+        float restT, glow;
+
+        /// <summary>Curls up into a stone and rests until the player moves.</summary>
+        public void Rest() { Resting = true; restT = 0f; Motor.Velocity = Vector2.zero; }
+
         /// <summary>Invulnerability after a hit (s).</summary>
         public float Invulnerable { get; private set; }
         /// <summary>Body bounds in world space.</summary>
@@ -92,7 +103,18 @@ namespace Nucleo.Movement
             bool wasInHitstop = Motor.Hitstop > 0f;
             Invulnerable -= dt;
             Motor.TouchingVine = VineQuery != null && VineQuery(BodyBounds);
-            var ev = Motor.Step(input.Read(Clock != null ? Clock() : clock), IsGrounded(), dt);
+            var inp = input.Read(Clock != null ? Clock() : clock);
+            LastInput = inp;
+            if (Resting)
+            {
+                restT += dt;
+                bool wake = restT > 0.8f && (Mathf.Abs(inp.move) > 0.3f || inp.jumpPressed || inp.punchPressed || inp.vertical < -0.5f);
+                if (wake) Resting = false;
+                inp = default;
+            }
+            glow = Mathf.MoveTowards(glow, Resting ? 1f : 0f, dt * (Resting ? 1.2f : 2.5f));
+            if (GlowMaterials != null) foreach (var m in GlowMaterials) m.SetFloat("_CrackGlow", glow);
+            var ev = Motor.Step(inp, IsGrounded(), dt);
             if (!wasInHitstop || Motor.Hitstop <= 0f) MoveBody(Motor.Velocity * dt);
 
             // Safe ground: grounded with both sides of the body over ground (not hanging off an edge).
@@ -268,6 +290,14 @@ namespace Nucleo.Movement
                     p.frontHand = StoneGiant.IdleFrontHand + new Vector2(0.2f, -0.2f * k);
                     break;
                 }
+            }
+            if (Resting || glow > 0.01f)
+            {
+                // Curled into a stone: knees in, arms wrapped, head down.
+                float k = Mathf.SmoothStep(0f, 1f, Resting ? Mathf.Min(1f, restT * 1.6f) : glow);
+                p.lean = Mathf.Lerp(p.lean, -48f, k); p.crouch = Mathf.Lerp(p.crouch, -0.55f, k); p.legSwing = Mathf.Lerp(p.legSwing, 0f, k);
+                p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(0.55f, -0.95f), k);
+                p.backHand = Vector2.Lerp(p.backHand, new Vector2(0.35f, -0.95f), k);
             }
             // Critically damped blend towards the wanted pose: no snaps between states, still fast (~40 ms).
             bool punching = Motor.Action == GiantAction.PunchWindup || Motor.Action == GiantAction.PunchActive;
