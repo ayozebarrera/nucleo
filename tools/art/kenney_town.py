@@ -247,6 +247,58 @@ def church(lib, atlas):
     return m
 
 
+def tower_floor(m, lib, atlas, front, other, x, y, z=0.0):
+    """One 1 m storey of a 1 x 1 tower at (x, y, z): `front` module facing the camera, `other` on the three other sides."""
+    m.add(lib(front), atlas, rot=-90, offset=(x, y, z))
+    m.add(lib(other), atlas, rot=90, offset=(x, y, z))
+    m.add(lib(other), atlas, rot=0, offset=(x, y, z))
+    m.add(lib(other), atlas, rot=180, offset=(x, y, z))
+
+
+def belltower(lib, atlas):
+    """The bell tower, the focal point of P2 (design/arte/pueblo.md, section 3): a 2 x 2 stone tower of four storeys,
+    an open belfry of arches on top (the bell and its lantern hang inside, added by the game at "# bell"), and a steep
+    pointed roof. No nave: only the tower shows over the roofs."""
+    m = Mesh()
+    for f in range(5):
+        for i in range(2):
+            for j in range(2):
+                cx, cz = i - 0.5, j - 0.5
+                side = "wall-arch" if f == 4 else "wall"
+                if j == 1:   # front row: its +z face
+                    mod = side
+                    if f == 2 and i == 0:
+                        mod = "wall-window-round"
+                    elif f == 1 and i == 1:
+                        mod = "wall-window-small"
+                    m.add(lib(mod), atlas, rot=-90, offset=(cx, f, cz))
+                    if "window" in mod:
+                        pane(m, lib(mod), "town_glass", -90, (cx, f, cz))
+                else:
+                    m.add(lib(side), atlas, rot=90, offset=(cx, f, cz))
+                m.add(lib(side), atlas, rot=0 if i == 1 else 180, offset=(cx, f, cz))
+    m.add(lib("roof-high-point"), atlas, rot=0, offset=(0.0, 5, 0.0), scale=(2.3, 2.2, 2.3))
+    m.notes.append("# bell 0.000 4.550 0.000")
+    return m
+
+
+def lab_tower(lib, atlas):
+    """The laboratory's tower (P2 stretch 1, seen again from P3): tall and narrow, five storeys of stone and a timber
+    top with the village's only turquoise window (group town_lab), crowned by a pointed roof. The pulley arm and its
+    chain are added by the game at "# pulley"."""
+    m = Mesh()
+    for f in range(5):
+        mod = "wall-window-small" if f in (1, 3) else "wall"
+        tower_floor(m, lib, atlas, mod, "wall", 0.0, f)
+        if mod != "wall":
+            pane(m, lib(mod), "town_glass", -90, (0.0, f, 0.0))
+    tower_floor(m, lib, atlas, "wall-wood-window-glass", "wall-wood", 0.0, 5)
+    pane(m, lib("wall-wood-window-glass"), "town_lab", -90, (0.0, 5, 0.0))
+    m.add(lib("roof-high-point"), atlas, rot=0, offset=(0.0, 6, 0.0), scale=(1.2, 1.6, 1.2))
+    m.notes.append("# pulley 0.450 5.900 0.000")
+    return m
+
+
 def main():
     kit, out = sys.argv[1], sys.argv[2]
     src = os.path.join(kit, "Models", "OBJ format")
@@ -277,7 +329,9 @@ def main():
     for k, (name, w, f, stone, front, high, chim) in enumerate(specs):
         house(lib, atlas, w, f, stone, front, high, chim, k + 1).write(os.path.join(out, name + ".obj.txt"), name)
     church(lib, atlas).write(os.path.join(out, "church.obj.txt"), "church")
-    print(f"written {len(PROPS) + len(specs)} models to {out}")
+    belltower(lib, atlas).write(os.path.join(out, "belltower.obj.txt"), "belltower")
+    lab_tower(lib, atlas).write(os.path.join(out, "lab-tower.obj.txt"), "lab-tower")
+    print(f"written {len(PROPS) + len(specs) + 3} models to {out}")
 
 
 if __name__ == "__main__":

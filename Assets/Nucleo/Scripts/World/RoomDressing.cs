@@ -162,7 +162,18 @@ namespace Nucleo.World
         float BandTop(int band, float x)
         {
             float n = ProcMesh.Noise3(new Vector3(x * (band == 0 ? 0.11f : 0.07f), band * 5.3f, 21f), seed) * 0.5f + 0.5f;
-            return BackFloorAt(x, BandZ1[band]) + BandAmp[band] * (0.3f + 0.7f * n);
+            return BackFloorAt(x, BandZ1[band]) + BandAmp[band] * (0.3f + 0.7f * n) + BandRise(band, x);
+        }
+
+        // The band's ground climbing in this room's scene (BiomeDef.rises): smooth bumps, e.g. the village up its slope.
+        float BandRise(int band, float x)
+        {
+            float r = 0f;
+            if (kit.biome == null || kit.biome.rises == null || !Def.sky) return r;
+            foreach (var u in kit.biome.rises)
+                if (u.band == band && (string.IsNullOrEmpty(u.scene) || u.scene == Def.scene))
+                { float d = (x - u.x) / Mathf.Max(0.1f, u.width); r += u.height * Mathf.Exp(-d * d * 2f); }
+            return r;
         }
 
         /// <summary>A depth inside the band's hill top (0 = just behind the lip, 1 = the back), kept off both edges.</summary>
@@ -283,7 +294,7 @@ namespace Nucleo.World
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + 0.5f) / n + ProcMesh.Hash(k, 1, 9, seed) * 2.5f;
-                if (InVista(x) || !InSpan(ft, x)) continue;
+                if (InVista(x) || !InSpan(ft, x) || NearLandmark(x)) continue;
                 float z = BandDepth(1, H01(k, 2, 9));
                 float baseY = BandTop(1, x) - 0.6f, h = Size(ft, H01(k, 3, 9));
                 var (th, crown) = TallInTallRoom(h, baseY, 0.95f, k % 2 == 0 && !ft.keepHeight);

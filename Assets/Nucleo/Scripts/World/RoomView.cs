@@ -86,6 +86,7 @@ namespace Nucleo.World
             else
             {
                 BuildBackdrop();
+                BuildSkyline(); // mountains and the village's landmarks (PrologueSets.cs), rooms open to the sky only
                 BuildGrass();
                 BuildCeiling();
                 BuildForeground();

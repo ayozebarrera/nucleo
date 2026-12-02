@@ -110,6 +110,22 @@
    "rim": 0
   },
   {
+   "name": "farHouse.town_lab",
+   "colors": [
+    "17434a",
+    "2f7f7a",
+    "5fb3a3",
+    "5fb3a3"
+   ],
+   "mask": "",
+   "emission": "2f7f7a",
+   "emissionK": 0.6,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.0
+  },
+  {
    "name": "house",
    "colors": [
     "1a1b27",
@@ -1084,6 +1100,54 @@
    "moss": 0,
    "noOutline": false,
    "rim": 0
+  },
+  {
+   "name": "farHill",
+   "colors": [
+    "131c36",
+    "1a2747",
+    "22325a",
+    "22325a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6
+  },
+  {
+   "name": "farHillNear",
+   "colors": [
+    "0e1428",
+    "131c36",
+    "1a2747",
+    "1a2747"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6
+  },
+  {
+   "name": "farSnow",
+   "colors": [
+    "2e4270",
+    "3f5a8c",
+    "6a84b8",
+    "6a84b8"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0.0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.4
   }
  ],
  "slots": [
@@ -1625,6 +1689,26 @@
    "maxH": 2.4,
    "note": "P3: no near stones: one read as a big green slab under the crack",
    "yawJitter": -1
+  },
+  {
+   "slot": "far.trees@calles",
+   "models": [
+    "house-a",
+    "house-b",
+    "house-c",
+    "house-d",
+    "house-e",
+    "house-f"
+   ],
+   "material": "farHouse",
+   "leaves": "",
+   "density": 2.0,
+   "minH": 3.6,
+   "maxH": 5.2,
+   "note": "P2: roofs stepped up the slope toward the bell tower (BiomeDef.rises), more of them than elsewhere",
+   "yawJitter": 14,
+   "skyOnly": true,
+   "keepHeight": true
   }
  ],
  "moss": [
@@ -1652,6 +1736,82 @@
   "d97a3e",
   "f5b45c",
   "f2d27a",
-  "fffbe3"
+  "fffbe3",
+  "2f7f7a",
+  "5fb3a3"
+ ],
+ "landmarks": [
+  {
+   "model": "lab-tower",
+   "scene": "calles",
+   "material": "farHouse",
+   "x": 5.5,
+   "z": 10.0,
+   "height": 8.5,
+   "yaw": 25
+  },
+  {
+   "model": "belltower",
+   "scene": "calles",
+   "material": "farHouse",
+   "x": 43.0,
+   "z": 11.5,
+   "height": 8.0,
+   "yaw": 28
+  },
+  {
+   "model": "lab-tower",
+   "scene": "borde",
+   "material": "farHouse",
+   "x": 4.0,
+   "z": 12.0,
+   "height": 5.5,
+   "yaw": 25
+  },
+  {
+   "model": "belltower",
+   "scene": "borde",
+   "material": "farHouse",
+   "x": 10.0,
+   "z": 12.5,
+   "height": 7.0,
+   "yaw": 25
+  }
+ ],
+ "ridges": [
+  {
+   "material": "farHill",
+   "snow": "farSnow",
+   "z": 16.3,
+   "baseY": 5.0,
+   "amp": 8.0,
+   "freq": 0.045,
+   "snowLine": 10.0
+  },
+  {
+   "material": "farHillNear",
+   "snow": "farSnow",
+   "z": 15.5,
+   "baseY": 3.5,
+   "amp": 5.5,
+   "freq": 0.07,
+   "snowLine": 7.5
+  }
+ ],
+ "rises": [
+  {
+   "scene": "calles",
+   "band": 1,
+   "x": 43.0,
+   "width": 26.0,
+   "height": 1.6
+  },
+  {
+   "scene": "borde",
+   "band": 1,
+   "x": 6.0,
+   "width": 9.0,
+   "height": 2.0
+  }
  ]
 }

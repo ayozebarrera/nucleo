@@ -194,6 +194,123 @@ namespace Nucleo.World
             Put("ChimneySmoke", mesh, smokeMat, default, false);
         }
 
+        // ------------------------------------------------------------------ skyline (design/arte/pueblo.md, block B)
+
+        IEnumerable<BiomeLandmark> Landmarks()
+        {
+            if (kit.biome?.landmarks == null || !Def.sky) yield break;
+            foreach (var l in kit.biome.landmarks) if (string.IsNullOrEmpty(l.scene) || l.scene == Def.scene) yield return l;
+        }
+
+        /// <summary>True near a hand-set landmark: the generic far houses keep off it.</summary>
+        bool NearLandmark(float x)
+        {
+            foreach (var l in Landmarks()) if (Mathf.Abs(x - l.x) < 1.2f + l.height * 0.22f) return true;
+            return false;
+        }
+
+        /// <summary>Rooms open to the sky: the Lejos mountain crests with snow, and the landmarks of the Fondo band (the
+        /// bell tower with its bell and lantern, the laboratory's tower with its pulley and chain).</summary>
+        void BuildSkyline()
+        {
+            if (!Def.sky || kit.biome == null) return;
+            if (kit.biome.ridges != null)
+                for (int r = 0; r < kit.biome.ridges.Length; r++) Ridge(kit.biome.ridges[r], r);
+            foreach (var l in Landmarks())
+            {
+                var map = (System.Func<string, Material>)(q => kit.mats.TryGetValue(l.material + "." + q, out var m) ? m : M(l.material));
+                var at = new Vector3(l.x, BandTop(1, l.x) - 0.5f, l.z);
+                var go = PutModelMapped(l.model, at, l.height, l.yaw, map);
+                if (go == null) continue;
+                if (NotePoint(go, l.model, "bell", out var bell))
+                {
+                    float k = go.transform.localScale.x;
+                    Put("Bell", Lathe(new[] { new Vector2(0.04f, 0f), new Vector2(0.1f, -0.06f), new Vector2(0.14f, -0.3f), new Vector2(0.24f, -0.46f), new Vector2(0.001f, -0.46f) }, 10, k),
+                        M("lab.lab_brass"), bell, false);
+                    Put("BellLantern", Quad(1.6f, 1.6f), StepGlow(0.22f), bell + new Vector3(0.25f * k, -0.2f * k, -0.3f), false);
+                }
+                if (NotePoint(go, l.model, "pulley", out var pulley))
+                {
+                    // the hoist: an iron arm out of the top storey and a chain hanging from it
+                    var iron = M("lab.lab_iron"); float k = go.transform.localScale.x;
+                    var arm = Put("PulleyArm", PrologueArt.Bar(0.9f * k, 0.04f * k, 77, flat: true), iron, pulley, false);
+                    arm.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
+                    int n = 9;
+                    for (int i = 0; i < n; i++)
+                    {
+                        var link = Put("PulleyLink", PrologueArt.Link(0.16f * k, 0.025f * k), iron, pulley + new Vector3(0.85f * k, -0.12f * k * (i + 1), 0f), false);
+                        link.transform.localRotation = Quaternion.Euler(0f, i % 2 == 0 ? 0f : 90f, 90f);
+                    }
+                }
+            }
+        }
+
+        // A point noted in a model file ("# <tag> x y z", tools/art/kenney_town.py), in room space.
+        bool NotePoint(GameObject root, string model, string tag, out Vector3 local)
+        {
+            local = default;
+            if (!kit.models.TryGetValue(model, out var asset) || root.transform.childCount == 0) return false;
+            int at = asset.text.IndexOf("# " + tag + " ", System.StringComparison.Ordinal);
+            if (at < 0) return false;
+            int from = at + tag.Length + 3;
+            var parts = asset.text.Substring(from, asset.text.IndexOf('\n', at) - from).Split(' ');
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            // the loader flips z (OBJ is right-handed)
+            var p = new Vector3(float.Parse(parts[0], ci), float.Parse(parts[1], ci), -float.Parse(parts[2], ci)) + root.transform.GetChild(0).localPosition;
+            local = transform.InverseTransformPoint(root.transform.TransformPoint(p));
+            return true;
+        }
+
+        // A turned shape (the bell): profile (radius, y) from the top down, n sides, scaled by k.
+        static Mesh Lathe(Vector2[] profile, int n, float k)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int j = 0; j < profile.Length - 1; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n;
+                    Vector3 P(Vector2 q, float a) => new Vector3(Mathf.Cos(a) * q.x, q.y, Mathf.Sin(a) * q.x) * k;
+                    int b = v.Count;
+                    v.Add(P(profile[j], a0)); v.Add(P(profile[j], a1)); v.Add(P(profile[j + 1], a1)); v.Add(P(profile[j + 1], a0));
+                    t.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
+                }
+            return ProcMesh.Flat(v, t, "Bell");
+        }
+
+        // One mountain crest: a body from below the room up to a ridged noise line, and a snow cap over its peaks.
+        void Ridge(BiomeRidge r, int salt)
+        {
+            float x0 = BackX0 - 10f, x1 = Grid.W - BackX0 + 10f, step = 0.8f;
+            int cols = Mathf.CeilToInt((x1 - x0) / step) + 1;
+            var body = new List<Vector3>(); var snow = new List<Vector3>();
+            for (int i = 0; i < cols; i++)
+            {
+                float x = x0 + i * step;
+                float n1 = 1f - Mathf.Abs(ProcMesh.Noise3(new Vector3(x * r.freq, salt * 3.1f, 41f), seed));
+                float n2 = 1f - Mathf.Abs(ProcMesh.Noise3(new Vector3(x * r.freq * 2.7f, salt * 1.7f, 43f), seed));
+                float ground = BackBase(Mathf.Clamp(x, BackX0, Grid.W - BackX0));
+                float top = ground + r.baseY + r.amp * Mathf.Pow(0.7f * n1 + 0.3f * n2, 1.6f);
+                body.Add(new Vector3(x, ground - 12f, r.z)); body.Add(new Vector3(x, top, r.z));
+                float line = ground + r.snowLine;
+                float cap = top > line ? Mathf.Max(line, top - (top - line) * (0.55f + 0.3f * n2) - 0.15f) : top;
+                snow.Add(new Vector3(x, cap, r.z - 0.06f)); snow.Add(new Vector3(x, top, r.z - 0.06f));
+            }
+            Mesh Strip(List<Vector3> v, string name)
+            {
+                var t = new List<int>();
+                for (int i = 0; i < cols - 1; i++)
+                {
+                    int a = i * 2, b = a + 2, c = a + 1, d = a + 3;
+                    t.AddRange(new[] { a, c, b, b, c, d });
+                }
+                var m = new Mesh { name = name + "_" + Def.id };
+                m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
+                return m;
+            }
+            Put("Ridge" + salt, Strip(body, "Ridge"), M(r.material), default, false);
+            if (!string.IsNullOrEmpty(r.snow)) Put("RidgeSnow" + salt, Strip(snow, "RidgeSnow"), M(r.snow), default, false);
+        }
+
         // Material per group of a lab model: the biome's "lab.<group>", else dark wood.
         System.Func<string, Material> LabMap() => q => kit.mats.TryGetValue("lab." + q, out var m) ? m : M("lab.lab_wood");
 
