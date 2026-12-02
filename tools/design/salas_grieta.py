@@ -28,21 +28,29 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from salas_lib import Room, report  # noqa: E402  (shared DSL and validator)
+from salas_lib import Room, analyse, report  # noqa: E402  (shared DSL and validator)
 
 
 # ---------------------------------------------------------------- G1: start, the purify altar, crust on the exit
-r = Room("G1", "Entrada bloqueada", 44, 15)
-r.carve(1, 2, 42, 11)
-r.fill(1, 2, 6, 4).fill(15, 2, 22, 2).fill(34, 2, 42, 3)
-r.fill(29, 2, 33, 3, "D")                       # deep corruption on the ceiling: seen now, cleaned much later
-r.fill(24, 10, 28, 11)                          # a 2 m block: first jump
-r.put(2, 11, "P").put(14, 11, "K").put(6, 11, "A").put(9, 11, "S")   # the friend's camp: he waits here
-r.fill(40, 7, 43, 8)                            # top of the exit corridor
-r.fill(37, 4, 39, 11, "c")                      # the crust that blocks the way, floor to ceiling
-r.carve(40, 9, 43, 11).door_side("R", 9, 11, "1")
-r.save({"1": "G2.1"}, gives=["PURIFICAR"], light=True, mapxy=(0, 6),
-       note="Tutorial: el altar enseña a purificar; la costra tapa la salida.")
+# 4 rows taller than the first cut: above the deep roots of the ceiling sits the hideout where the explorer found the
+# giant (la-grieta.md GD6, puzzle-del-mundo.md D9): dry vines climb from the floor into the roots; with CARGA the roots
+# give way, and from the top of the vines a jump lands in the hollow (a mural and a veta for later).
+r = Room("G1", "Entrada bloqueada", 44, 19)
+r.carve(1, 6, 42, 15)
+r.fill(1, 6, 6, 8).fill(15, 6, 22, 6).fill(34, 6, 42, 7)
+r.fill(26, 6, 28, 7)                            # the ceiling dips left of the roots (they span rock to rock)
+r.fill(29, 6, 33, 7, "D")                       # deep corruption on the ceiling: seen now, cleaned much later (CARGA)
+r.fill(30, 8, 31, 15, "v")                      # dry vines from the floor up into the deep roots
+r.carve(29, 2, 33, 5).carve(34, 2, 39, 6)       # the hideout behind the roots (floor row 7 on the right)
+r.put(37, 6, "K")                               # the hideout's veta (placeholder id, D9: systems-designer)
+r.fill(24, 14, 28, 15)                          # a 2 m block: first jump
+r.put(2, 15, "P").put(14, 15, "K").put(6, 15, "A").put(9, 15, "S")   # the friend's camp: he waits here
+r.fill(40, 11, 43, 12)                          # top of the exit corridor
+r.fill(37, 8, 39, 15, "c")                      # the crust that blocks the way, floor to ceiling
+r.carve(40, 13, 43, 15).door_side("R", 13, 15, "1")
+r.save({"1": "G2.1"}, gives=["PURIFICAR"], gifts={(14, 15): ["PURIFICAR"], (37, 6): ["VETA:escondite"]}, light=True,
+       mapxy=(0, 6), decor=[dict(kind="mural", x=32, row=3)],
+       note="Tutorial: el altar enseña a purificar; la costra tapa la salida. Tras las raíces profundas del techo, el escondite donde el explorador encontró al gigante.")
 
 # ---------------------------------------------------------------- G2: hub
 r = Room("G2", "Sala del musgo", 42, 18)
@@ -50,9 +58,9 @@ r.carve(1, 2, 40, 13)
 r.fill(1, 2, 8, 4).fill(12, 2, 18, 3)
 r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
 r.fill(26, 12, 30, 13)  # a bump on the floor; the way up to the shortcut is by vine
-r.put(14, 13, "e")      # the first enemy, alone: a larva crawling on the open floor (learn to punch)
-r.fill(38, 3, 38, 13, "v").fill(39, 3, 39, 13, "v")
-r.carve(37, 0, 40, 2).fill(37, 1, 40, 2, "M").door_side("T", 37, 40, "4")
+r.put(33, 13, "e")      # the first enemy, alone: a larva between the bump and the right wall (la-grieta.md: not at the door, not on the vines)
+r.carve(37, 0, 40, 2).fill(37, 1, 40, 1, "M").door_side("T", 37, 40, "4")
+r.fill(38, 2, 39, 13, "v")   # up to the slab: with it gone, a jump off their top goes through
 r.carve(10, 14, 18, 16, "w").carve(12, 17, 15, 17).door_side("B", 12, 15, "3")
 r.save({"1": "G1.1", "2": "G3.1", "3": "G10.1", "4": "G8.2"}, mapxy=(1, 6),
        note="Cruce. Agua turbia abajo (Lago oscuro, con AGUA); arriba a la derecha, el mecanismo que el amigo abre desde G8.")
@@ -67,7 +75,7 @@ r.carve(22, 15, 29, 17).fill(22, 14, 29, 14)
 r.fill(24, 15, 26, 17, "c")
 r.door_side("R", 15, 17, "2")
 r.fill(1, 8, 8, 10).fill(1, 1, 8, 4).fill(17, 1, 28, 6)
-r.put(7, 16, "o").put(21, 9, "o")               # spore moths: one over the entrance floor, one high over the steps
+r.put(7, 16, "o")                               # one spore moth over the wide entrance floor (never over the steps: the climb stays clean)
 r.fill(12, 1, 13, 22, "v")                       # vines up to the top exit (into the door gap: no top in the air)
 r.carve(10, 0, 13, 1).fill(12, 1, 13, 1, "v").door_side("T", 10, 13, "3")
 r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1"}, mapxy=(2, 4),
@@ -108,37 +116,46 @@ r.save({"1": "G4.2", "2": "G7.1"}, gives=["LIANAS"], light=True, mapxy=(4, 5),
        note="Purificar la Raíz madre devuelve las lianas: la de la derecha sube a G7.")
 
 # ---------------------------------------------------------------- G7: hub
+# la-grieta.md GD1 / puzzle-del-mundo.md D1: the vines on the right end on a floored ledge; in the wall, the glyph door
+# 'L' (2x3, opens with LEER) leads to a short shaft whose vines climb out to the guardian (G11).
 r = Room("G7", "Cámara del eco", 44, 18)
-r.carve(1, 2, 42, 14).fill(1, 2, 7, 4).fill(36, 2, 42, 5)
+r.carve(1, 2, 42, 14).fill(1, 2, 7, 4)
 r.carve(17, 15, 20, 17).door_side("B", 17, 20, "1").fill(18, 2, 19, 17, "v")
-r.fill(12, 13, 16, 14).fill(7, 11, 11, 11).fill(1, 9, 6, 9)
+r.fill(12, 13, 14, 14).fill(15, 14, 16, 14).fill(7, 11, 11, 11).fill(1, 9, 6, 9)   # a stair by the vine hole (1 m, then 2 m), the ledges
 r.door_side("L", 6, 8, "2")
-r.put(9, 10, "b")                               # a thorn sprout on the left ledge, guarding the way to the friend (G8)
+r.put(14, 12, "e").put(9, 10, "e")              # two larvae on the low ledges...
+r.put(23, 8, "o")                               # ...and a moth in the middle, away from the vine bases
 r.door_side("R", 12, 14, "3")
-r.fill(32, 1, 32, 14, "v").fill(33, 1, 33, 14, "v")
-r.carve(31, 0, 34, 1).fill(32, 0, 33, 1, "v").door_side("T", 31, 34, "4")
+r.fill(30, 2, 42, 7)                            # the rock over the right side: ledge, glyph door and the shaft above
+r.fill(32, 3, 33, 14, "v")                      # the vines up to the ledge (rock above their top, a row over the ledge's
+                                                # head room: from their top the giant steps off onto the ledge)
+r.carve(34, 3, 36, 6).carve(39, 4, 42, 6)       # the ledge (floor row 7) and the corridor behind the door
+r.fill(37, 4, 38, 6, "L")                       # the glyph door (2x3), under a rock lintel
+r.carve(39, 1, 42, 3).fill(40, 1, 41, 6, "v").door_side("T", 39, 42, "4")   # vines up the shaft, out to G11
 r.carve(25, 15, 28, 17).door_side("B", 25, 28, "5").fill(26, 2, 27, 14, "v")
 r.fill(25, 15, 28, 16, "t")     # root plug in the floor hole (bosque-hundido-m3.md): its source is in B12, below
 r.save({"1": "G6.2", "2": "G8.1", "3": "G9.1", "4": "G11.1", "5": "B12.2"}, mapxy=(4, 3),
-       note="Cruce: al amigo (izquierda), al santuario (derecha) y, trepando, al guardián (arriba).")
+       note="Cruce: a la grieta estrecha (izquierda), al santuario (derecha) y, trepando, a la puerta de glifos del guardián (arriba).")
 
 # ---------------------------------------------------------------- G8: the narrow crack
 # G8 sits above G2 on the map: the shortcut goes DOWN through a hole in G8's floor into G2's ceiling.
+# la-grieta.md (G8): the thorn sprout is presented here, rooted at the left end before the slab; the low ceiling
+# (x 12-24, 5 m clear) cuts its arcs and is the refuge to study its rhythm. Enjambre waits next to the slab (GD5).
 r = Room("G8", "Grieta estrecha", 36, 13)
 r.carve(1, 3, 34, 9).fill(12, 3, 24, 4)
 r.door_side("R", 7, 9, "1")
-r.put(19, 9, "b")                               # a thorn sprout under the overhang
-r.carve(2, 10, 5, 12).fill(2, 10, 5, 11, "M").door_side("B", 2, 5, "2")
-r.save({"1": "G7.2", "2": "G2.4"}, mapxy=(2, 3),
-       note="Una losa tapa un agujero en el suelo: cede con un golpe purificador encima y es un atajo hacia abajo, a G2.")
+r.put(12, 9, "b")                               # the thorn sprout, before the slab, clear of where one climbs out of the hole
+r.put(7, 9, "K")                                # Enjambre, next to the slab
+r.carve(2, 10, 5, 12).fill(2, 10, 5, 10, "M").fill(3, 11, 4, 12, "v").door_side("B", 2, 5, "2")   # G2's vines go on up under the slab
+r.save({"1": "G7.2", "2": "G2.4"}, gives=["VETA:enjambre"], mapxy=(2, 3),
+       note="Brote espinoso al fondo; una losa tapa un agujero en el suelo: cede con un golpe purificador encima y es un atajo hacia abajo, a G2.")
 
 # ---------------------------------------------------------------- G9: shrine
 r = Room("G9", "Santuario de la grieta", 34, 11)
 r.carve(1, 2, 30, 8).fill(1, 2, 6, 3).fill(24, 2, 30, 4)
 r.door_side("L", 6, 8, "1")
 r.put(18, 8, "K").put(8, 8, "S")
-r.put(13, 8, "e").put(24, 6, "o").put(28, 8, "b")   # the mix: larva, moth and sprout around the shrine
-r.save({"1": "G7.3"}, gives=["MEMORIA_1", "INSCRIPCION", "VETA:enjambre"], light=True, mapxy=(5, 3),
+r.save({"1": "G7.3"}, gives=["MEMORIA_1", "INSCRIPCION"], light=True, mapxy=(5, 3), decor=[dict(kind="mural", x=18, row=5)],
        note="Primer recuerdo y una inscripción que solo el amigo sabrá descifrar (da LEER al hablar con él).")
 
 # ---------------------------------------------------------------- G11: the guardian
@@ -158,12 +175,18 @@ r.put(40, 13, "B").put(31, 13, "K")
 r.save({"1": "G7.4", "2": "G12.1"}, gives=["VETA:corteza"], boss=True, mapxy=(4, 1),
        note="Jefe. Al vencerlo aparece el altar con su veta; la pared agrietada de la salida se rompe a golpes y da al descenso.")
 
-# ---------------------------------------------------------------- G12: the drop
-r = Room("G12", "Descenso", 32, 12)
+# ---------------------------------------------------------------- G12: the lookout
+# la-grieta.md GD4: a breather after the boss, no enemies. The drop opens onto the forest far below (grey mushrooms,
+# the Heart's dim light: decor "vista"), and a reinforced wall at the end of the lookout floor hides a niche with
+# Eco del puño (EMBESTIDA, a later return). The wall stands on the floor (the ram needs ground), right of the drop.
+r = Room("G12", "Mirador", 38, 12)
 r.carve(1, 2, 30, 8).fill(1, 2, 5, 3).fill(25, 2, 30, 4)
 r.door_side("L", 6, 8, "1")
 r.carve(13, 9, 16, 11).door_side("B", 13, 16, "9").fill(14, 2, 15, 11, "v")   # vines hang from the ceiling down into the shaft (LIANAS): climbable all the way, no vine top to stand on mid-room
-r.save({"1": "G11.2", "9": "B1.9"}, mapxy=(5, 1), note="Caída al Bosque Hundido; las lianas del pozo suben de vuelta.")
+r.fill(29, 5, 30, 8, "F")                       # the reinforced wall, floor to the ledge above
+r.carve(31, 5, 35, 8).put(33, 8, "K")           # the niche
+r.save({"1": "G11.2", "9": "B1.9"}, gives=["VETA:eco_del_puno"], mapxy=(5, 1), decor=[dict(kind="vista", x=15, row=11)],
+       note="Mirador tras el jefe: abajo se ve el bosque gris. Una pared reforzada guarda un nicho (Embestida). Las lianas del pozo suben de vuelta.")
 
 
 def main():
@@ -173,12 +196,55 @@ def main():
             ("G3", {"PURIFICAR", "LIANAS"}), ("G5", {"PURIFICAR", "LIANAS"}), ("G8", {"PURIFICAR", "LIANAS"}),
             ("G8", {"PURIFICAR", "LIANAS", "LOSA"}), ("G2", {"PURIFICAR", "LIANAS", "LOSA"}),
             ("G9", {"PURIFICAR", "LIANAS"}),
+            # The friend's loop (la-grieta.md GD1/GD2): G9's inscription, the slab of G8 down to G2, the friend in G1 (LEER),
+            # back up G2's vines to G8 and G7, and the glyph door to G11.
+            ("G1", {"PURIFICAR", "LIANAS", "INSCRIPCION"}), ("G2", {"PURIFICAR", "LIANAS", "LOSA", "LEER"}),
+            ("G8", {"PURIFICAR", "LIANAS", "LOSA", "LEER"}), ("G7", {"PURIFICAR", "LIANAS", "LEER"}),
+            # Returns: the hideout over G1's roots (CARGA), the niche of the lookout (FUERZA).
+            ("G1", {"PURIFICAR", "LIANAS", "LEER", "CARGA"}), ("G12", {"PURIFICAR", "LIANAS", "LEER", "FUERZA"}),
             # Main path to the forest (design/concepto.md, "Ritmo de poderes"): no FUERZA; G11's exit wall is cracked.
             ("G11", {"PURIFICAR", "LIANAS"}), ("G11", {"PURIFICAR", "LIANAS", "LEER"}),
             ("G12", {"PURIFICAR", "LIANAS", "LEER"}),
             # Back up from the Bosque Hundido without LEER (B1 -> G12 -> G11 -> G7), before and after FUERZA (B10).
             ("G12", {"PURIFICAR", "LIANAS"}), ("G11", {"PURIFICAR", "LIANAS", "FUERZA"})]
-    sys.exit(1 if report(plan, "G", "La Grieta", "Assets/Nucleo/Data/Zones/grieta.json") else 0)
+    sys.exit(1 if report(plan, "G", "La Grieta", "Assets/Nucleo/Data/Zones/grieta.json", extra=gates()) else 0)
+
+
+def gates():
+    """Whole-zone key checks (la-grieta.md, "Lo que pide cada cambio"): which doors and altars each key set must open,
+    and which it must not. Each miss is a finding counted like the lint's."""
+    def doors(rid, keys, entry):
+        return set(str(d) for d in analyse(rid, keys).get(entry, ((), ()))[0])
+
+    out = []
+    base = {"PURIFICAR", "LIANAS"}
+    if "4" in doors("G7", base, "1"):
+        out.append(("G7", "llave", "sin LEER se llega a la puerta 4 (G11): la puerta de glifos no cierra"))
+    for need in ("2", "3"):
+        if need not in doors("G7", base, "1"):
+            out.append(("G7", "llave", f"con PURIFICAR+LIANAS no se llega a la puerta {need}"))
+    if "4" not in doors("G7", base | {"LEER"}, "1"):
+        out.append(("G7", "llave", "con LEER no se llega a la puerta 4 (G11)"))
+    if "1" not in doors("G8", base | {"LOSA"}, "2"):
+        out.append(("G8", "llave", "desde la losa abierta no se vuelve a la puerta 1 (G7)"))
+    if "4" not in doors("G2", base | {"LOSA"}, "1"):
+        out.append(("G2", "llave", "las lianas de G2 no suben a la losa abierta (G8)"))
+    def touches(rid, keys, entry, cell):
+        seen = {}
+        analyse(rid, keys, seen_out=seen)
+        cx, cy = cell
+        return any(x - 1 <= cx <= x + 2 and y - 3 <= cy <= y + 1 for (x, y) in seen.get(entry, ()))
+
+    hideout, niche = (37, 6), (33, 8)
+    if touches("G1", base | {"LEER"}, "1", hideout):
+        out.append(("G1", "llave", "el escondite del techo se alcanza sin CARGA"))
+    if not touches("G1", base | {"LEER", "CARGA"}, "1", hideout):
+        out.append(("G1", "llave", "con CARGA no se llega al escondite del techo"))
+    if touches("G12", base | {"LEER"}, "1", niche):
+        out.append(("G12", "llave", "el nicho se alcanza sin FUERZA"))
+    if not touches("G12", base | {"LEER", "FUERZA"}, "1", niche):
+        out.append(("G12", "llave", "con FUERZA no se llega al nicho"))
+    return out
 
 
 if __name__ == "__main__":

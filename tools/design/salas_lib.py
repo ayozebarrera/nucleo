@@ -74,8 +74,11 @@ class Room:
             if side == "B": self.g[self.h - 1][i] = digit
         return self
 
-    def save(self, exits, gives=(), light=False, boss=False, mapxy=(0, 0), note="", accept=None, gifts=None, sky=False, scene=""):
-        """`accept` = {check name: reason}: a lint observation the room keeps on purpose (printed, not counted).
+    def save(self, exits, gives=(), light=False, boss=False, mapxy=(0, 0), note="", accept=None, gifts=None, sky=False, scene="",
+             decor=None):
+        """`decor` = [dict(kind=..., x=..., row=...)]: set dressing the game builds at that cell, no gameplay ("mural":
+        glyph mural in the back wall; "vista": the view of the forest far below through the room's drop).
+        `accept` = {check name: reason}: a lint observation the room keeps on purpose (printed, not counted).
         `gifts` = {(x, row): [keys]}: what the altar 'K' at that cell gives, instead of the room's `gives` (a room with
         more than one altar, or an altar besides its node). `sky`: open to the night sky (no rock above the top row;
         outdoor rooms of the prologue). `scene`: the scripted scene the game runs in the room (prologue: "celda", "calles",
@@ -89,6 +92,8 @@ class Room:
             for (x, y) in gifts:
                 assert self.g[y][x] == "K", f"{self.rid}: gift at {x},{y} is not an altar"
             room["gifts"] = [dict(x=x, row=y, gives=list(k)) for (x, y), k in sorted(gifts.items())]
+        if decor:
+            room["decor"] = [dict(kind=d["kind"], x=d["x"], row=d["row"]) for d in decor]
         ROOMS[self.rid] = room
         ACCEPT[self.rid] = dict(accept or {})
 

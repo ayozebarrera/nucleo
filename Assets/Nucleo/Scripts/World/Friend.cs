@@ -92,7 +92,7 @@ namespace Nucleo.World
             var lamp = Toon(template, "f5b45c", "f2d27a", "fffbe3", "fffbe3", "f5b45c", 1.0f);
             foreach (var m in new[] { fireOut, fireIn, lamp, jar }) m.SetFloat("_CorruptImmune", 1f);
 
-            if (camp) BuildCamp(wood, woodLight, stone, blanket, blanketStripe, fireOut, fireIn, lamp, jar, leather, brass, glow);
+            if (camp) { BuildCamp(wood, woodLight, stone, blanket, blanketStripe, fireOut, fireIn, lamp, jar, leather, brass, glow); BuildGlyphWork(template, stone); }
 
             body = Pivot("Body", transform, Vector3.zero);
             hips = Pivot("Hips", body, new Vector3(0, HipY, 0));
@@ -244,6 +244,53 @@ namespace Nucleo.World
             Part(lantern, "Base", Box(new Vector3(0, 0.015f, 0), new Vector3(0.1f, 0.03f, 0.1f)), leather);
             Part(lantern, "Light", Box(new Vector3(0, 0.08f, 0), new Vector3(0.075f, 0.1f, 0.075f)), lamp);
             Part(lantern, "Top", Loft(4, 45f, R(0.13f, 0.08f, 0.08f), R(0.17f, 0.02f, 0.02f)), leather);
+        }
+
+        /// <summary>
+        /// His study of the glyphs (la-grieta.md GD2: told without words, seen from the start): a standing stone behind
+        /// the camp with copied sheets stuck on it and a sign chalked straight on the rock, two flat stones in front with
+        /// a sign each, and an open sheet on the ground by the crate. The signs are the inscription's (GlyphArt), the same
+        /// as G9's mural and G7's glyph door.
+        /// </summary>
+        void BuildGlyphWork(Material template, Material stone)
+        {
+            var work = Pivot("GlyphWork", transform, Vector3.zero);
+            var paper = GlyphArt.PaperMat(template);
+            var charcoal = GlyphArt.Ink(template, "110e17", "1c1924", "26232c", "3a2921");
+            var chalk = GlyphArt.Ink(template, "5f5a5c", "837b75", "a99f8f", "d8cfb8");
+            // the standing stone, its base buried in the ground (nothing floats)
+            var board = Pivot("Board", work, new Vector3(0.35f, 0f, 0.95f));
+            var slab = Part(board, "Stone", ProcMesh.Rock(440, new Vector3(1.5f, 1.7f, 0.45f), 1, 0.08f, 0.3f), stone);
+            slab.localPosition = new Vector3(0f, 0.72f, 0f); slab.localRotation = Quaternion.Euler(0, 0, -4f);
+            // two copied sheets stuck on its face, slightly askew, and a chalked sign beside them
+            for (int i = 0; i < 2; i++)
+            {
+                var sheet = Pivot("Sheet", board, new Vector3(-0.38f + i * 0.5f, 0.95f - i * 0.12f, -0.25f));
+                sheet.localRotation = Quaternion.Euler(0, 0, i == 0 ? 6f : -5f);
+                GlyphArt.Put(sheet, "Paper", -1, new Vector2(0.42f, 0.52f), paper, Vector3.zero).GetComponent<MeshFilter>().sharedMesh = PaperQuad(0.42f, 0.52f);
+                GlyphArt.Put(sheet, "Copy", i, new Vector2(0.3f, 0.3f), charcoal, new Vector3(0f, -0.02f, -0.01f));
+            }
+            GlyphArt.Put(board, "Chalk", 2, new Vector2(0.36f, 0.36f), chalk, new Vector3(0.46f, 0.52f, -0.24f), 8f);
+            // two flat stones in front of the fire, each with a copied sign
+            for (int i = 0; i < 2; i++)
+            {
+                var st = Pivot("GlyphStone", work, new Vector3(-0.15f + i * 0.62f, 0f, -0.5f - i * 0.08f));
+                var rock = Part(st, "Stone", ProcMesh.Rock(445 + i, new Vector3(0.5f, 0.42f, 0.22f), 1, 0.07f, 0.4f), stone);
+                rock.localPosition = new Vector3(0f, 0.17f, 0f); rock.localRotation = Quaternion.Euler(-12f, 0, i == 0 ? 7f : -9f);
+                GlyphArt.Put(st, "Sign", i == 0 ? 0 : 1, new Vector2(0.24f, 0.24f), chalk, new Vector3(0f, 0.2f, -0.13f), i == 0 ? 7f : -9f);
+            }
+            // an open sheet on the ground by the samples crate, tilted up to be read
+            var loose = Pivot("LooseSheet", work, new Vector3(1.15f, 0.06f, -0.4f));
+            loose.localRotation = Quaternion.Euler(62f, 0, 10f);
+            GlyphArt.Put(loose, "Paper", -1, new Vector2(0.4f, 0.5f), paper, Vector3.zero).GetComponent<MeshFilter>().sharedMesh = PaperQuad(0.4f, 0.5f);
+            GlyphArt.Put(loose, "Copy", 2, new Vector2(0.26f, 0.26f), charcoal, new Vector3(0f, 0.02f, -0.008f));
+        }
+
+        static Mesh PaperQuad(float w, float h)
+        {
+            var m = GlyphArt.Quad(0, new Vector2(w, h));
+            m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+            return m;
         }
 
         static float YawFor(float dir) => dir > 0 ? ThreeQuarter : 180f - ThreeQuarter;

@@ -1,0 +1,35 @@
+RECORRIDO OK: llegada a B1 t=218.1
+Tiempo real: 146 s
+
+Sala   entra(s)  dura(s)  golpes
+G1          0.0     11.4  0
+G2         11.4      7.0  0
+G3         18.4      8.6  0
+G4         27.0     10.8  0
+G6         37.8     10.0  0
+G7         47.8      4.7  3
+G9         52.5     10.4  0
+G7         62.8      8.1  0
+G8         71.0      8.0  0
+G2         79.0      8.1  0
+G1         87.0     24.9  0
+G2        111.9     10.0  0
+G8        121.9      5.3  0
+G7        127.2     15.7  0
+G11       143.0     48.0  5
+G7        191.0      5.9  0
+G11       196.9     18.1  0
+G12       215.0      3.1  0
+B1        218.1      1.7  0
+
+Golpes recibidos en total: 8
+  G7: 3
+    - x=13.8 y=6.0 (golpe desde x=12.7)
+    - x=14.2 y=5.9 (golpe desde x=13.6)
+    - x=14.5 y=5.0 (golpe desde x=14.0)
+  G11: 5
+    - x=39.1 y=3.0 (golpe desde x=39.2)
+    - x=39.4 y=3.0 (golpe desde x=39.3)
+    - x=39.4 y=3.0 (golpe desde x=39.7)
+    - x=37.5 y=3.0 (golpe desde x=36.5)
+    - x=35.9 y=3.0 (golpe desde x=35.8)

@@ -44,6 +44,21 @@ namespace Nucleo.Gameplay
         public string scene;
         /// <summary>Per-altar gifts (rooms with more than one altar); see <see cref="WorldLocks.GivesAt"/>.</summary>
         public GiftDef[] gifts;
+        /// <summary>Set dressing without gameplay (salas_lib.py save(decor=...)): glyph murals, the lookout's view.</summary>
+        public DecorDef[] decor;
+    }
+
+    /// <summary>One piece of set dressing of a room: <c>kind</c> ("mural": a glyph mural in the back wall; "vista": the
+    /// view of the forest far below through the room's drop) centred on cell (<c>x</c>, <c>row</c> from the top).</summary>
+    [Serializable]
+    public sealed class DecorDef
+    {
+        /// <summary>What to build.</summary>
+        public string kind;
+        /// <summary>Column of the centre cell.</summary>
+        public int x;
+        /// <summary>Row of the centre cell, from the top.</summary>
+        public int row;
     }
 
     /// <summary>A zone file (Assets/Nucleo/Data/Zones/*.json).</summary>
