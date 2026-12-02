@@ -31,6 +31,7 @@ import gen_sfx as S  # noqa: E402
 import gen_voice as V  # noqa: E402
 import gen_music as M  # noqa: E402
 import gen_new as N  # noqa: E402
+import gen_bosses as B  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(REPO, "Assets", "Audio")
@@ -127,6 +128,13 @@ add("Sfx", "door_slam", N.door_slam, T_TELL)
 add("Sfx", "bell_toll", N.bell_toll, -22.0)
 add("Sfx", "stone_roll", N.stone_roll, T_STEP)
 add("Ambience", "village_dusk", N.village_dusk, T_AMB, "integrated", True)
+
+# One theme per boss, two intensities (gen_bosses.py): phase 1 at T_MUSIC like the zone themes, phase 2 1.5 dB hotter.
+# Each pair shares grid and phase-1 layers, so NucleoAudio switches at the same playback position (on the beat).
+T_BOSS2 = T_MUSIC + 1.5
+add("Music", "boss_guardian_2", B.boss_guardian_2, T_BOSS2, "integrated", True)
+add("Music", "boss_guardiana", B.boss_guardiana, T_MUSIC, "integrated", True)
+add("Music", "boss_guardiana_2", B.boss_guardiana_2, T_BOSS2, "integrated", True)
 
 
 LOOP_SR = SR_HALF = dsp.SR // 2   # Music and Ambience are stored at 22.05 kHz to keep Assets/Audio under ~25 MB
