@@ -639,8 +639,8 @@
    "colors": [
     "4a443c",
     "6e665a",
-    "a6987c",
-    "c9bc9c"
+    "b09a78",
+    "d2c19c"
    ],
    "mask": "",
    "emission": "",
@@ -1663,10 +1663,10 @@
   {
    "name": "chalk",
    "colors": [
+    "6f9f94",
     "a8c4a4",
     "cfc8a0",
-    "e8f4e8",
-    "e8f4e8"
+    "cfc8a0"
    ],
    "mask": "",
    "emission": "",
@@ -2260,7 +2260,7 @@
   "3e8c3a"
  ],
  "backPalette": [
-  "0a1f22",
+  "a89878",
   "0f2b2e",
   "17434a",
   "1f4f63",

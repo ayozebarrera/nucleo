@@ -17,7 +17,7 @@ namespace Nucleo.World
     {
         // Sections of P2 (design/arte/pueblo.md, section 3): the laboratory street, the market terrace, the gate.
         const float MarketFrom = 31f, MarketTo = 52f, LabStreetTo = 30f;
-        const float WellX = 43.2f, WellZ = 1.7f, PosterX = 18.3f, PosterZ = 1.55f;
+        const float WellX = 44.4f, WellZ = 1.7f, PosterX = 18.3f, PosterZ = 1.55f;
         const float CatWallX0 = 35.4f, CatWallX1 = 38.6f, CatWallZ = 2.05f, CatWallH = 1.05f;
         const float BarrierX0 = 23.4f, BarrierX1 = 25.9f;
 
@@ -293,7 +293,7 @@ namespace Nucleo.World
         /// <summary>One charm hanging from <paramref name="top"/>: a cord with a pale stone (or two) or a herb bundle.</summary>
         void Charm(Vector3 top, int k)
         {
-            float len = 0.22f + 0.3f * R01(k, 1, 561);
+            float len = 0.3f + 0.35f * R01(k, 1, 561);
             var root = new GameObject("Charm");
             root.transform.SetParent(transform, false);
             root.transform.localPosition = top;
@@ -306,11 +306,11 @@ namespace Nucleo.World
                 var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             var cord = M("prop.town_wood");
-            Child("Cord", PrologueArt.Bar(len, 0.009f, 562 + k), cord, new Vector3(0f, -len, 0f), Vector3.zero);
+            Child("Cord", PrologueArt.Bar(len, 0.016f, 562 + k), cord, new Vector3(0f, -len, 0f), Vector3.zero);
             if (R01(k, 2, 561) < 0.62f)
             {
                 var stone = M("charmStone");
-                float s = 0.09f + 0.05f * R01(k, 3, 561);
+                float s = 0.17f + 0.08f * R01(k, 3, 561);
                 Child("CharmStone", Blob(new Vector3(s, s * 1.25f, s * 0.55f), k), stone, new Vector3(0f, -len - s * 0.55f, 0f), new Vector3(0f, 0f, (R01(k, 4, 561) - 0.5f) * 30f));
                 if (R01(k, 5, 561) < 0.4f) Child("CharmStone", Blob(new Vector3(s * 0.7f, s * 0.8f, s * 0.4f), k + 9), stone, new Vector3(0f, -len * 0.55f, 0f), Vector3.zero);
             }
@@ -318,8 +318,8 @@ namespace Nucleo.World
             {
                 var herb = M("charmHerb");
                 for (int i = 0; i < 5; i++)
-                    Child("Herb", ProcMesh.Spike(seed + k * 5 + i, 0.24f + 0.08f * R01(k, i, 563), 0.035f), herb, new Vector3(0f, -len + 0.02f, 0f), new Vector3(180f + (i - 2) * 9f, i * 70f, 0f));
-                Child("Tie", Blob(new Vector3(0.05f, 0.04f, 0.05f), k), cord, new Vector3(0f, -len - 0.02f, 0f), Vector3.zero);
+                    Child("Herb", ProcMesh.Spike(seed + k * 5 + i, 0.4f + 0.12f * R01(k, i, 563), 0.06f), herb, new Vector3(0f, -len + 0.02f, 0f), new Vector3(180f + (i - 2) * 9f, i * 70f, 0f));
+                Child("Tie", Blob(new Vector3(0.09f, 0.07f, 0.09f), k), cord, new Vector3(0f, -len - 0.02f, 0f), Vector3.zero);
             }
             root.AddComponent<Swing>().Init(3f + 3f * R01(k, 6, 561), 0.5f + 0.2f * R01(k, 7, 561), R01(k, 8, 561) * 6.28f, 0f);
         }
@@ -342,7 +342,7 @@ namespace Nucleo.World
         static Mesh ChalkGlyph(int kind, float s, int salt)
         {
             var v = new List<Vector3>(); var t = new List<int>();
-            float w = 0.035f;
+            float w = 0.05f;
             float J(int i) => (ProcMesh.Hash(i, salt, 5, 573) - 0.5f) * 0.05f;
             void Stroke(Vector2 a, Vector2 b, int i)
             {
