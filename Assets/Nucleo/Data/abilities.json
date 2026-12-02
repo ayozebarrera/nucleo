@@ -1,0 +1,52 @@
+{
+  "abilities": [
+    {
+      "key": "PURIFICAR",
+      "name": "Purificar",
+      "description": "Golpeas el suelo y una onda de luz deshace la costra morada y devuelve la vida a lo que toca.",
+      "control": "K",
+      "controlPad": "B",
+      "action": "mantén y suelta"
+    },
+    {
+      "key": "LIANAS",
+      "name": "Lianas",
+      "description": "Las lianas vuelven a crecer. Trepa por ellas para llegar a los pasos altos de la grieta.",
+      "control": "W/S",
+      "controlPad": "Stick arriba/abajo",
+      "action": "trepar"
+    },
+    {
+      "key": "LEER",
+      "name": "Glifos",
+      "description": "Reconoces los glifos antiguos. Las puertas con estas marcas se abren para ti.",
+      "control": "E",
+      "controlPad": "Y",
+      "action": "junto a una puerta antigua"
+    },
+    {
+      "key": "FUERZA",
+      "name": "Embestida",
+      "description": "Rompe las paredes reforzadas con grietas ámbar. Embistes hacia donde miras.",
+      "control": "L o Mayús",
+      "controlPad": "RB",
+      "action": "embestir"
+    },
+    {
+      "key": "SETAS",
+      "name": "Setas",
+      "description": "Las setas del bosque respiran otra vez. Pisarlas te lanza muy alto.",
+      "control": "",
+      "controlPad": "",
+      "action": "cae sobre una seta viva"
+    },
+    {
+      "key": "CARGA",
+      "name": "Purificación profunda",
+      "description": "Una carga completa deshace la corrupción más antigua: las venas gruesas que antes solo temblaban.",
+      "control": "K",
+      "controlPad": "B",
+      "action": "mantén hasta el final y suelta"
+    }
+  ]
+}

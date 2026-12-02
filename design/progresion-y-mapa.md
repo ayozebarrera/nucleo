@@ -229,6 +229,27 @@ limpio como parte del escenario, sin colisión. Se abren las puertas, y
 el altar da FUERZA y la veta *corteza*. Si se vuelve a cargar la sala con el jefe ya vencido, el cuerpo aparece en el
 punto de aparición del jefe, también sin colisión.
 
+## Poderes: reliquia y explicación
+
+Decisión del desarrollador (2026-12-02): un poder no se gana solo; se recoge, y el juego se para a explicarlo.
+
+- **Reliquia.** Al ganarse un poder (las llaves de `Assets/Nucleo/Data/abilities.json`: PURIFICAR, LIANAS, LEER,
+  FUERZA, SETAS, CARGA) aparece un cristal de la luz del planeta (ámbar con corazón turquesa, halo suave, unas motas,
+  flota y gira despacio). Altar (G1, B8): reposa sobre el altar desde que la sala se carga. Jefe (G11): baja por el rayo de
+  luz hasta el altar cuando el guardián cae. Raíz o nodo (G6, B6): sale del nodo curado y se queda delante, a la altura del
+  pecho. Tarda 1,2 s en asentarse y no se puede coger antes.
+- **El poder solo se da al tocar la reliquia.** Fragmentos, vetas y recuerdos siguen como antes (aviso pequeño al tocar
+  el altar o curar el nodo). LEER lo enseña el amigo: no hay reliquia, el panel se abre al terminar la conversación.
+- **Recogida.** El mundo se congela (escala de tiempo 0, el gólem no responde), destello y anillo de chispas desde la
+  reliquia, sonido `altar_pickup`; después, un panel del kit PixelUi: título "NUEVO PODER", el nombre en una losa
+  encendida, una o dos líneas de qué hace y dónde importa, el control con la tecla en ámbar (o el botón del mando si lo
+  último que se tocó fue el mando) y "Pulsa E para continuar" en Dim bajo el panel. Cierran E, Espacio, J, Intro o el
+  botón sur del mando; las pulsaciones de los primeros 0,4 s del panel se ignoran. El botón que cierra no llega al juego.
+- **Guardado.** La reliquia no tiene bandera propia: está en el mundo mientras su origen esté hecho (altar visible, nodo
+  curado, jefe vencido) y la llave no se tenga. Tras morir o recargar sigue ahí; una partida antigua que ya tiene la
+  llave no ve ninguna reliquia.
+- Ejecuciones desatendidas (`-nucleoPilot`, `-nucleoShots`): el panel se cierra solo a los 3 s (`-nucleoPanelSeconds`).
+
 ## Preguntas abiertas para el desarrollador
 
 1. ¿Las cinco zonas y su orden?
