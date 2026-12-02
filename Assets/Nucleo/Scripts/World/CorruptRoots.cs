@@ -35,7 +35,7 @@ namespace Nucleo.World
         public static readonly RootStyle Crust = new() { mainRadius = 0.17f, mainsPerMetre = 2.4f, branchesPerMain = 3, edgeRoots = 4, knotsPerSquareMetre = 0.25f };
         /// <summary>'D'/'n' deep corruption: old petrified roots, thick and straight, few branches, heavy stone-grey bark
         /// plates (their own submesh) and few, large knots.</summary>
-        public static readonly RootStyle Deep = new() { mainRadius = 0.28f, mainRadiusJitter = 0.06f, mainsPerMetre = 1.7f, branchesPerMain = 1, edgeRoots = 4, branchRadius = 0.1f, knotsPerSquareMetre = 0.1f, knotSize = 0.55f, plates = 6, plateSize = 1.35f, wobble = 0.15f };
+        public static readonly RootStyle Deep = new() { mainRadius = 0.28f, mainRadiusJitter = 0.06f, mainsPerMetre = 1.7f, branchesPerMain = 1, edgeRoots = 4, branchRadius = 0.1f, knotsPerSquareMetre = 0.2f, knotSize = 0.6f, plates = 4, plateSize = 1.1f, wobble = 0.15f };
         /// <summary>'w' murky pool: a mat of roots sealing the surface, a few dipping into the water.</summary>
         public static readonly RootStyle Water = new() { mainRadius = 0.14f, mainsPerMetre = 1.4f, branchesPerMain = 2, knotsPerSquareMetre = 0.15f, edgeRoots = 6, backingFront = 0.2f };
     }

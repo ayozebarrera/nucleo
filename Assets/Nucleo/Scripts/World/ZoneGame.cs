@@ -367,7 +367,7 @@ namespace Nucleo.World
             var heavy = new Vector4(1.25f, 0.85f, 3f, 0f);
             kit.rootDeep = Toon("110e17", "140a0e", "2a0d12", "4a1219"); kit.rootDeep.SetFloat("_CrackGlow", 0.35f); kit.rootDeep.SetColor("_CrackColor", Hex("7a1a22")); kit.rootDeep.SetVector("_CrackPulse", heavy);
             kit.rootDeepKnot = Toon("2a0d12", "4a1219", "7a1a22", "a8262c"); kit.rootDeepKnot.SetFloat("_CrackGlow", 0.8f); kit.rootDeepKnot.SetColor("_CrackColor", Hex("a8262c")); kit.rootDeepKnot.SetColor("_Emission", Hex("4a1219") * 0.4f); kit.rootDeepKnot.SetVector("_CrackPulse", heavy);
-            kit.rootBark = Toon("110e17", "26232c", "3f3b45", "5f5a5c"); kit.rootBark.SetFloat("_CrackGlow", 0.3f); kit.rootBark.SetColor("_CrackColor", Hex("7a1a22")); kit.rootBark.SetVector("_CrackPulse", heavy);
+            kit.rootBark = Toon("110e17", "1c1924", "26232c", "3f3b45"); kit.rootBark.SetFloat("_CrackGlow", 0.3f); kit.rootBark.SetColor("_CrackColor", Hex("7a1a22")); kit.rootBark.SetVector("_CrackPulse", heavy);
             kit.rootKnot = Toon("2e1636", "4a2156", "6b2d78", "9c3c9e"); kit.rootKnot.SetFloat("_CrackGlow", 0.8f); kit.rootKnot.SetColor("_CrackColor", Hex("9c3c9e")); kit.rootKnot.SetColor("_Emission", Hex("4a2156") * 0.35f);
             kit.rootMass = Toon("0b1a12", "0b1a12", "1c1924", "1c1924"); kit.rootMass.SetFloat("_CrackGlow", 0.3f); kit.rootMass.SetColor("_CrackColor", Hex("4a2156"));
             foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.rootDeepKnot, kit.rootBark, kit.water }) m.SetFloat("_CorruptImmune", 1);
