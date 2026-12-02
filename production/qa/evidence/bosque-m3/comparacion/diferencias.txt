@@ -1,0 +1,14 @@
+b01-B1                             diferencia 0.05% · 0.3% píxeles
+b02-B12                            diferencia 0.19% · 0.5% píxeles
+b03-B2                             diferencia 2.34% · 7.6% píxeles
+b04-B3                             diferencia 3.74% · 17.5% píxeles
+b05-B4                             diferencia 0.17% · 0.3% píxeles
+b06-B5                             diferencia 3.91% · 15.5% píxeles
+b07-B6                             diferencia 1.16% · 4.9% píxeles
+b08-B9                             diferencia 2.27% · 9.3% píxeles
+b09-B10                            diferencia 2.28% · 11.1% píxeles
+b10-B11                            diferencia 20.04% · 79.0% píxeles
+b11-B7                             diferencia 1.10% · 4.8% píxeles
+b12-B8                             diferencia 9.18% · 52.3% píxeles
+b13-B4-corazon                     nueva
+b14-G7-tapon                       nueva
