@@ -38,10 +38,14 @@ namespace Nucleo.Rendering
         /// <summary>Purification sparkle.</summary>
         public static readonly string[] Sparkle = { "fffbe3", "c9fff0" };
 
+        /// <summary>Night village (the prologue, El Pueblo): moonlit indigo sky and stone, plaster and roofs under the moon.</summary>
+        public static readonly string[] Night = { "0b1024", "111a33", "1a2747", "24365c", "2e4270", "3f5a8c", "6a84b8", "9fb4e8", "c9d8ff",
+            "15151f", "262633", "3b3d4f", "5a5d70", "2c3348", "3f4862", "2e1a2a", "452436", "5e3040" };
+
         /// <summary>Every entry, in a stable order.</summary>
         public static string[] All()
         {
-            var groups = new[] { Sky, Grass, Foliage, Water, Stone, Earth, Cave, Warm, Corrupt, DeepCorrupt, Sparkle, MossCave, Teal, WarmAccent };
+            var groups = new[] { Sky, Grass, Foliage, Water, Stone, Earth, Cave, Warm, Corrupt, DeepCorrupt, Sparkle, MossCave, Teal, WarmAccent, Night };
             int n = 0; foreach (var g in groups) n += g.Length;
             var all = new string[n]; int k = 0;
             foreach (var g in groups) foreach (var h in g) all[k++] = h;

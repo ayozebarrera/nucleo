@@ -90,6 +90,7 @@ for v in range(3):
 add("Ambience", "cave_drone", M.cave_drone, T_AMB, "integrated", True)
 add("Ambience", "water_flow", M.water_flow, T_AMB + 1, "integrated", True)
 add("Ambience", "corruption_hum", M.corruption_hum, T_AMB, "integrated", True)
+add("Ambience", "night_village", M.night_village, T_AMB, "integrated", True)
 add("Music", "theme_grieta", M.theme_grieta, T_MUSIC, "integrated", True)
 add("Music", "boss_guardian", M.boss_guardian, T_MUSIC, "integrated", True)
 add("Music", "prologue_theme", M.prologue_theme, T_PROLOGUE, "integrated", True)

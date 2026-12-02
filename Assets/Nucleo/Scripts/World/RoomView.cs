@@ -12,7 +12,7 @@ namespace Nucleo.World
         /// <summary>Materials.</summary>
         public Material coat, skin, scarf;
         /// <summary>Rock and world materials.</summary>
-        public Material rock, rockFront, rockBack, rockDark, moss, plants, cap, stem, crust, deep, reinforced, cracked, water, glyph, altar, save, thorn, dark;
+        public Material rock, rockFront, rockBack, sky, moon, rockDark, moss, plants, cap, stem, crust, deep, reinforced, cracked, water, glyph, altar, save, thorn, dark;
         /// <summary>Later locks and breakable walls: the murky pool's surface sheen and the dead roots/sludge at its banks,
         /// the glowing amber seams of a cracked wall and the ancient bands of a reinforced one.</summary>
         public Material waterSheen, deadRoot, crackSeam, band, crackedWall;
@@ -65,11 +65,15 @@ namespace Nucleo.World
             if (x >= 0 && y >= 0 && x < g.W && y < g.H) return IsRock(g.At(x, y));
             if (x < 0 && y >= 0 && y < g.H) return !Open(g.At(0, y));
             if (x >= g.W && y >= 0 && y < g.H) return !Open(g.At(g.W - 1, y));
-            if (y >= g.H && x >= 0 && x < g.W) return !Open(g.At(x, g.H - 1));
+            if (y >= g.H && x >= 0 && x < g.W) return !Def.sky && !Open(g.At(x, g.H - 1));
+            if (y >= g.H) return !Def.sky;
             if (y < 0 && x >= 0 && x < g.W) return !Open(g.At(x, 0));
             return true;
         }
         static bool IsSolidish(char c) => c == '#' || c == 'c' || c == 'D' || c == 'F' || c == 'k' || c == 'w' || c == 'M' || c == 'L' || c == 'n' || c == 'r' || c == 't';
+
+        /// <summary>The zone's shared materials and models.</summary>
+        public RoomKit Kit => kit;
 
         /// <summary>Builds the room under this object.</summary>
         public void Build(RoomDef def, RoomKit k, GameState state)
@@ -222,6 +226,7 @@ namespace Nucleo.World
                         float pz = Mathf.Lerp(ZFront + 0.15f, ZBack - 0.1f, Mathf.Abs(ProcMesh.Hash(i, 2, y, seed)));
                         float patch = ProcMesh.Noise3(new Vector3(px * 0.7f, y, pz), 31) * 0.5f + 0.5f;
                         if (patch < 0.25f) continue;
+                        if (kit.biome != null && kit.biome.grassDensity < 1f && Mathf.Abs(ProcMesh.Hash(i, 9, y, seed)) > kit.biome.grassDensity) continue;
                         roots.Add(new Vector3(px, y + 1.02f, pz));
                         heights.Add((0.08f + 0.24f * patch) * (0.7f + 0.3f * Mathf.Abs(ProcMesh.Hash(i, 3, 0, seed))));
                         flowers.Add(new Color(0, 0, 0, 0));
@@ -263,7 +268,7 @@ namespace Nucleo.World
                 float rad = Mathf.Max(r.width, r.height) * 0.5f + extra;
                 if (rad > bestCorrupt) { bestCorrupt = rad; CorruptCenter = new Vector3(r.center.x, r.center.y, 0.5f); CorruptRadius = rad; }
             }
-            foreach (char ch in "cDFkwMKNSXBAmLneobrtaf")
+            foreach (char ch in "cDFkwMKNSXBAmLneobrtafGCR")
                 foreach (var cells in g.Groups(ch))
                 {
                     var r = RoomGrid.Bounds(cells);
@@ -295,6 +300,9 @@ namespace Nucleo.World
                         't' => go.AddComponent<PlugEntity>(),
                         'a' => go.AddComponent<SourceKnotEntity>(),
                         'f' => go.AddComponent<SourceKnotEntity>(),
+                        'G' => go.AddComponent<GuardEntity>(),
+                        'C' => go.AddComponent<CartEntity>(),
+                        'R' => go.AddComponent<CellBarsEntity>(),
                         _ => go.AddComponent<BossSpawnEntity>(),
                     };
                     e.Init(this, kit, id, ch, r, state);

@@ -1,0 +1,10 @@
+PROLOGO OK: llegada a G1 t=113.7
+Tiempo real: 75 s
+
+Sala   entra(s)  dura(s)  golpes
+P1          0.0     29.1  0
+P2         29.1     66.5  0
+P3         95.6     18.2  0
+G1        113.7      1.8  0
+
+Golpes recibidos en total: 0

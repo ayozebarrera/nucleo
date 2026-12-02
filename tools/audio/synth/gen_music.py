@@ -285,6 +285,42 @@ def water_flow():
     return _verb(out + bub, r, rt=1.2, wet=0.2, damp=4000)
 
 
+def night_village():
+    """16 s: the village at night (the prologue, El Pueblo). A soft breeze over the roofs (decorrelated L/R), crickets
+    in the grass (short trains of bright chirps, two or three voices), and now and then a distant owl, all in a little
+    open-air reverb. Calm and a bit uneasy; never louder than the cave's bed."""
+    r = rng(13000)
+    L, X = 16.0, 4.0
+
+    def bed(T):
+        n = samples(T)
+        chans = []
+        for c in range(2):
+            breeze = bp(shaped_noise(n, r, -4), 180, 1800) * smooth_random(n, 0.15, r, 0.15, 1.0) ** 2 * 0.22
+            leaves = bp(white(n, r), 2500, 6000) * smooth_random(n, 0.3, r, 0.0, 1.0) ** 3 * 0.02
+            chans.append(breeze + leaves)
+        return np.stack(chans, axis=1)
+    out = _cont(bed, L, X)
+    ins = _buf(L)
+    for voice in range(3):
+        f0, p = r.uniform(3900, 4700), r.uniform(-0.8, 0.8)
+        t = r.uniform(0.0, 1.5)
+        while t < L - 0.1:
+            for k in range(int(r.integers(2, 5))):        # one train: 2-4 chirps 60 ms apart
+                n = samples(0.03)
+                tt = np.arange(n) / SR
+                c = np.sin(2 * np.pi * f0 * tt) * (0.6 + 0.4 * np.sin(2 * np.pi * 30 * tt)) * np.sin(np.pi * tt / tt[-1]) ** 2
+                mix_at(ins, pan(c, p) * 0.035, t + k * 0.06, wrap=True)
+            t += r.uniform(0.7, 1.6)
+    for t0 in (r.uniform(3, 6), r.uniform(10, 13)):          # a distant owl: two soft hoots
+        for k, (d, f) in enumerate(((0.25, 420.0), (0.45, 400.0))):
+            n = samples(d)
+            tt = np.arange(n) / SR
+            h = np.sin(phase_from_freq(f * (1 - 0.04 * tt / tt[-1]))) * np.sin(np.pi * tt / tt[-1]) ** 1.5
+            mix_at(ins, pan(h, r.uniform(-0.5, 0.5)) * 0.05, t0 + k * 0.42, wrap=True)
+    return _verb(out + ins, r, rt=1.4, wet=0.25, damp=5000)
+
+
 def corruption_hum():
     """12 s: the corruption, near. A low drone beating against a minor second, a thin magenta whine that slowly bends,
     and a fine glassy fizz. Unsettling and unnatural, never loud."""

@@ -19,6 +19,8 @@ namespace Nucleo.Movement
         readonly Func<float> target;
         readonly HashSet<string> started = new();
         PilotGiantInput current;
+        /// <summary>Forwarded to each segment (prologue stealth steps).</summary>
+        public Func<bool> Safe, Passed;
         string currentRoom;
         float lastPunch = -9f;
 
@@ -43,6 +45,9 @@ namespace Nucleo.Movement
         /// <summary>True when no segment is left to run: the route stops in this room.</summary>
         public bool Done => current == null || current.Current == "done";
 
+        /// <summary>Starts the current room's segment again from its first step (the room was reloaded).</summary>
+        public void Restart() { if (currentRoom != null) started.Remove(currentRoom); currentRoom = null; current = null; }
+
         /// <inheritdoc/>
         public GiantInput Read(float time)
         {
@@ -52,7 +57,7 @@ namespace Nucleo.Movement
                 currentRoom = r;
                 if (r != null && segments.TryGetValue(r, out var s) && started.Add(r))
                 {
-                    current = new PilotGiantInput(s, position, brakeDistance, target);
+                    current = new PilotGiantInput(s, position, brakeDistance, target) { Safe = Safe, Passed = Passed };
                     Debug.Log($"[Recorrido] tramo {r} ({s.Count} pasos)");
                 }
             }
