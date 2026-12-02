@@ -150,8 +150,8 @@ r.save({"1": "G7.4", "2": "G12.1"}, gives=["FUERZA", "VETA:corteza"], boss=True,
 r = Room("G12", "Descenso", 32, 12)
 r.carve(1, 2, 30, 8).fill(1, 2, 5, 3).fill(25, 2, 30, 4)
 r.door_side("L", 6, 8, "1")
-r.carve(13, 9, 16, 11).door_side("B", 13, 16, "9")
-r.save({"1": "G11.2", "9": "B1.9"}, mapxy=(5, 1), note="Caída al Bosque Hundido.")
+r.carve(13, 9, 16, 11).door_side("B", 13, 16, "9").fill(14, 6, 15, 11, "v")   # vines up from the forest (LIANAS)
+r.save({"1": "G11.2", "9": "B1.9"}, mapxy=(5, 1), note="Caída al Bosque Hundido; las lianas del pozo suben de vuelta.")
 
 
 def main():
@@ -161,7 +161,9 @@ def main():
             ("G3", {"PURIFICAR", "LIANAS"}), ("G5", {"PURIFICAR", "LIANAS"}), ("G8", {"PURIFICAR", "LIANAS"}),
             ("G8", {"PURIFICAR", "LIANAS", "LOSA"}), ("G2", {"PURIFICAR", "LIANAS", "LOSA"}),
             ("G9", {"PURIFICAR", "LIANAS"}), ("G11", {"PURIFICAR", "LIANAS", "LEER"}),
-            ("G11", {"PURIFICAR", "LIANAS", "LEER", "FUERZA"}), ("G12", {"PURIFICAR", "LIANAS", "LEER", "FUERZA"})]
+            ("G11", {"PURIFICAR", "LIANAS", "LEER", "FUERZA"}), ("G12", {"PURIFICAR", "LIANAS", "LEER", "FUERZA"}),
+            # Back up from the Bosque Hundido without LEER (B1 -> G12 -> G11 -> G7).
+            ("G12", {"PURIFICAR", "LIANAS", "FUERZA"}), ("G11", {"PURIFICAR", "LIANAS", "FUERZA"})]
     report(plan, "G", "La Grieta", "Assets/Nucleo/Data/Zones/grieta.json")
 
 

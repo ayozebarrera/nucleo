@@ -28,9 +28,10 @@ r.fill(16, 20, 25, 20)                                  # mound of soft roots wh
 r.fill(29, 19, 33, 20)                                  # a 2 m root to climb
 r.put(11, 20, "m").put(12, 20, "m")                     # the first dead mushroom: grey, seen on arrival
 r.fill(3, 18, 4, 20, "L")                               # the ancient door: glyphs of the giant's people
+r.fill(20, 0, 21, 19, "v")                              # vines down the shaft from G12: the climb back to La Grieta
 r.door_side("L", 18, 20, "1").door_side("R", 18, 20, "2")
 r.save({"9": "G12.9", "1": "B12.1", "2": "B2.1"}, mapxy=(5, 7),
-       note="Llegada. Se cae desde G12 (sin vuelta por aquí). A la izquierda, la puerta antigua (LEER); a la derecha, el bosque.")
+       note="Llegada. Se cae desde G12; las lianas que cuelgan del pozo (LIANAS) suben de vuelta a G12. A la izquierda, la puerta antigua (LEER); a la derecha, el bosque.")
 
 # ---------------------------------------------------------------- B12: the ancient door's shaft, back up to G7
 r = Room("B12", "Puerta antigua", 30, 34)
@@ -82,7 +83,7 @@ r.carve(3, 2, 28, 30)
 r.carve(14, 0, 17, 1).door_side("T", 14, 17, "1").fill(15, 0, 16, 7, "v")
 r.fill(12, 8, 24, 8)                                    # P1: where you land from B3
 r.fill(4, 15, 10, 15).fill(17, 20, 23, 20)              # P2, P3 down the trunk
-r.fill(26, 9, 27, 30, "v")                              # vines up the inner wall, back to P1
+r.fill(26, 2, 27, 30, "v")                              # vines up the inner wall to the ceiling, back to P1
 r.carve(29, 28, 33, 30).fill(29, 28, 30, 30, "c").door_side("R", 28, 30, "2")   # crust over the nest's tunnel
 r.carve(14, 31, 17, 33).fill(14, 31, 17, 32, "D").door_side("B", 14, 17, "3")   # deep corruption in the floor
 r.fill(15, 27, 16, 30, "v").fill(15, 33, 16, 33, "v")  # dead vines over the veins: the climb back up from B9
@@ -181,7 +182,7 @@ r.save({"1": "B9.2", "2": "L1.1"}, boss=True, mapxy=(8, 10),
 def main():
     S, C = BASE | {"SETAS"}, BASE | {"SETAS", "CARGA"}
     plan = [
-        ("B1", BASE), ("B1", BASE | {"LEER"}),
+        ("B1", BASE), ("B1", BASE | {"LEER"}),       # BASE: from 2 (the forest) the shaft's vines reach 9 (G12)
         ("B12", {"PURIFICAR", "LIANAS", "LEER"}),       # dropping in from G7 before the boss: the wall holds
         ("B12", BASE | {"LEER"}),
         ("B2", BASE), ("B3", BASE), ("B3", BASE, "", "X"), ("B4", BASE), ("B5", BASE), ("B5", BASE, "", "X"),
