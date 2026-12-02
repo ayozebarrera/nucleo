@@ -27,6 +27,9 @@ namespace Nucleo.Gameplay
     {
         /// <summary>Speaker name shown in the box.</summary>
         public string speaker;
+        /// <summary>Voice set of the speaker: the clips voice_{voice}_NN (and voice_{voice}_q_NN for questions) in
+        /// Assets/Audio/Voice. Empty: the speaker is silent. See <see cref="DialogueVoice"/>.</summary>
+        public string voice;
         /// <summary>Entries in priority order: the first one whose conditions hold is said.</summary>
         public DialogueEntry[] entries = Array.Empty<DialogueEntry>();
 

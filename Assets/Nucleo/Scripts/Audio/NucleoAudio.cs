@@ -7,7 +7,7 @@ namespace Nucleo.Audio
 {
     /// <summary>
     /// Nucleo's small audio player: pooled one-shots with random variants, a crossfading music deck, two ambience layers,
-    /// named loops (charge_loop) and per-character dialogue blips. Clips come from Assets/Audio (synthesised by
+    /// named loops (charge_loop) and one spoken phrase per dialogue line. Clips come from Assets/Audio (synthesised by
     /// tools/audio/build.sh) and are looked up by file name. Mostly 2D: one-shots get a small spatial blend only.
     /// </summary>
     public sealed class NucleoAudio : MonoBehaviour
@@ -31,9 +31,10 @@ namespace Nucleo.Audio
         [Tooltip("Gain applied to every one-shot.")] public float sfxVolume = 1f;
         [Tooltip("Gain applied to the music deck.")] public float musicVolume = 0.55f;
         [Tooltip("Gain applied to both ambience layers.")] public float ambienceVolume = 0.8f;
-        [Tooltip("Gain applied to dialogue syllables.")] public float voiceVolume = 0.7f;
+        [Tooltip("Gain applied to dialogue phrases.")] public float voiceVolume = 0.7f;
         [Tooltip("Spatial blend of one-shots (0 = pure 2D).")] [Range(0f, 1f)] public float spatialBlend = 0.1f;
-        [Tooltip("Minimum seconds between two dialogue syllables.")] public float voiceMinInterval = 0.06f;
+        [Tooltip("Random pitch variation of a dialogue phrase (± fraction); small, so the voice keeps its formants.")]
+        public float voicePitchJitter = 0.03f;
 
         const int PoolSize = 16;
         static readonly Regex VariantSuffix = new(@"^(.*)_(\d+)$");
@@ -47,7 +48,10 @@ namespace Nucleo.Audio
         AudioSource[] pool;
         int poolNext;
         Deck music, ambience, ambience2;
-        float lastVoiceTime = -10f;
+        FadingSource[] voice;
+        int voiceNext;
+        readonly Dictionary<string, int> lastPhrase = new(StringComparer.Ordinal);
+        readonly List<float> phraseLengths = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -83,6 +87,7 @@ namespace Nucleo.Audio
             clips.Clear();
             variants.Clear();
             lastVariant.Clear();
+            lastPhrase.Clear();
             if (clipSet != null)
             {
                 foreach (var c in clipSet)
@@ -154,16 +159,32 @@ namespace Nucleo.Audio
             if (loops.TryGetValue(name, out var l)) l.FadeTo(0f, 0.12f, stopAtZero: true);
         }
 
-        /// <summary>Plays one random dialogue syllable of <paramref name="character"/> ("friend", "giant"): the clips
-        /// voice_&lt;character&gt;_NN. Call it every few typed characters; calls closer than
-        /// <see cref="voiceMinInterval"/> are ignored.</summary>
-        public void Voice(string character)
+        /// <summary>Says ONE short phrase of the speaker <paramref name="voiceId"/> for a dialogue line that just started
+        /// (Hollow Knight style; the text then types in silence). The phrase comes from voice_&lt;id&gt;_NN, or
+        /// voice_&lt;id&gt;_q_NN when the line is a question and such clips exist, picked by length to roughly match the
+        /// line (<see cref="Nucleo.Gameplay.DialogueVoice"/>). A phrase still sounding is faded out quickly.
+        /// Empty <paramref name="voiceId"/>: silent.</summary>
+        public void Utter(string voiceId, string line)
         {
-            if (Time.unscaledTime - lastVoiceTime < voiceMinInterval) return;
-            var clip = Pick("voice_" + character);
-            if (clip == null) return;
-            lastVoiceTime = Time.unscaledTime;
-            PlayClip(clip, transform.position, voiceVolume, 0.06f, 0f);
+            bool q = Nucleo.Gameplay.DialogueVoice.IsQuestion(line);
+            string group = Nucleo.Gameplay.DialogueVoice.GroupFor(voiceId, q);
+            if (group != null && q && !variants.ContainsKey(group)) group = Nucleo.Gameplay.DialogueVoice.GroupFor(voiceId, false);
+            if (group == null || !variants.TryGetValue(group, out var list) || list.Count == 0) return;
+            phraseLengths.Clear();
+            foreach (var c in list) phraseLengths.Add(c.length);
+            int last = lastPhrase.TryGetValue(group, out var l) ? l : -1;
+            int i = Nucleo.Gameplay.DialogueVoice.Pick(phraseLengths, Nucleo.Gameplay.DialogueVoice.TargetSeconds(line), last,
+                UnityEngine.Random.value);
+            if (i < 0) return;
+            lastPhrase[group] = i;
+            Debug.Log($"[NucleoAudio] utter {list[i].name} ({list[i].length:F2}s) for a line of {line?.Length ?? 0} chars");
+            EnsureSources();
+            voice[voiceNext].FadeTo(0f, 0.06f, stopAtZero: true);
+            voiceNext = 1 - voiceNext;
+            var s = voice[voiceNext];
+            s.Source.pitch = 1f + UnityEngine.Random.Range(-voicePitchJitter, voicePitchJitter);
+            s.Start(list[i], voiceVolume);
+            s.FadeTo(voiceVolume, 0f);
         }
 
         /// <summary>True when a clip or variant group called <paramref name="name"/> was registered.</summary>
@@ -186,6 +207,7 @@ namespace Nucleo.Audio
             ambience?.Tick(dt, ambienceVolume);
             ambience2?.Tick(dt, ambienceVolume);
             foreach (var l in loops.Values) l.Tick(dt, 1f);
+            if (voice != null) foreach (var v in voice) v.Tick(dt, 1f);
         }
 
         void EnsureSources()
@@ -196,6 +218,7 @@ namespace Nucleo.Audio
             music = new Deck(NewSource("Music A", true), NewSource("Music B", true));
             ambience = new Deck(NewSource("Ambience A", true), NewSource("Ambience B", true));
             ambience2 = new Deck(NewSource("Ambience2 A", true), NewSource("Ambience2 B", true));
+            voice = new[] { new FadingSource(NewSource("Voice A", false)), new FadingSource(NewSource("Voice B", false)) };
         }
 
         AudioSource NewSource(string label, bool loop)

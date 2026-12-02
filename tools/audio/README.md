@@ -75,12 +75,45 @@ melancólico pero esperanzado. La "respuesta" termina en Fa#5. Aparece en `theme
 | `drip_1..3` | ~1,25 s | Gota en la cueva con su eco |
 | `ui_open`, `ui_move`, `ui_confirm` | 0,4–1,4 s | Campanitas de piedra |
 
-**Voice** (`Assets/Audio/Voice/`): sílabas sin palabras, estilo Hollow Knight.
+**Voice** (`Assets/Audio/Voice/`): una frase corta por línea de diálogo, estilo Hollow Knight.
 
 | Clip | Dur. | Qué es |
 |---|---|---|
-| `voice_friend_01..06` | 0,23–0,30 s | Humano pequeño y cálido: vocales suaves (a, e, o, u), variación de tono leve |
+| `voice_friend_01..10` | 0,45–1,10 s | Frases afirmativas del amigo en su idioma inventado (1–4 sílabas), tono que cae al final |
+| `voice_friend_q_01..02` | 0,6–0,9 s | Preguntas: el tono sube una quinta en la última vocal |
 | `voice_giant_01..03` | 0,8–0,9 s | Zumbido-retumbo de piedra muy grave (para más adelante) |
+
+### La voz del amigo (`synth/gen_voice.py`)
+
+Cada clip es una frase de un idioma inventado, siempre con el mismo inventario para que suene a una sola lengua:
+
+- **Vocales** (F1–F4 en Hz, `VOWEL_F`, escaladas ×1,05 por un tracto algo pequeño): a, e, i, o, u y dos "exóticas"
+  que el castellano no tiene: `oe` [ø] (redondeada anterior, 420/1560) e `ih` [ɨ] (central cerrada, 340/1450). Pesos en
+  `VOWEL_W`; un 12 % de diptongos `ai`, `oi`, `eu` (`DIPHTHONGS`).
+- **Consonantes** (`CONS`): nasales m n, líquidas l y vibrante simple r, fricativas v s, aspirada h, oclusivas k t b.
+  Cada una tiene su *locus* (de qué formantes parte la vocal: m/b graves en F2, n/t medios, k altos) y su ruido
+  (explosión filtrada, fricción en banda, soplo aspirado entre oclusiva sorda y vocal).
+- **Fonotaxis**: sílabas (C)V(n|l). Ataques con peso hacia las sonoras suaves (`ONSET_W`); la r solo entre vocales;
+  vocal sin consonante solo al principio de palabra; coda n o l solo a final de palabra (`CODA_P`); nunca la misma
+  consonante dos veces seguidas. Palabras de 1–3 sílabas separadas por pausas de 15–45 ms.
+- **Síntesis**: armónicos glotales cuya amplitud se lee en cada muestra de la respuesta de una cascada de 4
+  resonadores (F1–F4) que siguen pistas temporales, así las vocales se deslizan y las consonantes doblan los formantes.
+  Aspiración y aliento: ruido filtrado por los mismos formantes (STFT). Fricativas y explosiones: ruido en banda.
+- **Entonación**: f0 base 196 Hz (`FRIEND_F0`, voz adulta, suave, algo grave), declinación de 3 st a lo largo de la
+  frase, acento tonal en la primera sílaba de cada palabra, caída final de 3 st (afirmación) o subida de 7 st en la
+  última vocal (pregunta). Vibrato 5,1 Hz ±14 cents, temblor lento, jitter y shimmer pequeños: voz cálida, algo mayor.
+- **Carácter**: pendiente espectral 1/k^1,25 y anchos de banda algo amplios (suave), +2 dB a 240 Hz y −1,5 dB a
+  3,2 kHz (cálido), aliento constante del 6 %, exhalación al final, sala pequeña (8 % húmedo).
+- **Nivel**: −19 LUFS de máximo momentáneo (`T_PHRASE`, como un sfx de acción): picos entre −6 y −10 dBFS.
+
+Afinar: `FRIEND_F0` (altura), `FRIEND_TRACT` (tamaño: >1 más pequeño/joven), `SYL` (velocidad), `BW` (suavidad),
+`breath`/`tilt` en `render_phrase`, los pesos de la fonotaxis, y `FRIEND_STATEMENTS`/`FRIEND_QUESTIONS` (semilla,
+sílabas) para cambiar o añadir frases. Para otro personaje: llamar a `render_phrase` con otro f0, tracto y semillas y
+añadir sus clips `voice_<id>_NN` en `build.py`.
+
+Comprobación objetiva (nadie lo ha escuchado): `tools/audio/.venv/bin/python tools/audio/synth/analyse_voice.py
+production/qa/evidence/voz` imprime duración, pico, RMS y sonoridad de cada clip, los formantes F1/F2 medidos por LPC
+en cada vocal frente a los previstos, el tono de la primera y la última vocal y escribe espectrogramas PNG.
 
 **Ambience** (`Assets/Audio/Ambience/`, bucles): `cave_drone` (24 s: cueva de musgo, viento suave, gotas lejanas),
 `water_flow` (12 s: arroyo), `corruption_hum` (12 s: dron grave con batido de segunda menor, silbido magenta, chisporroteo).
@@ -94,7 +127,7 @@ suaves, pulsado escaso), `boss_guardian` (96 BPM, Re frigio, tambores de piedra,
 `Assets/Nucleo/Scripts/Audio/NucleoAudio.cs` (namespace `Nucleo.Audio`, ensamblado `Nucleo.Runtime`). `Init(clips)`
 registra los clips por nombre; los nombres `x_1`, `x_01`... forman el grupo `x`, así que `Play("step_stone", pos)` elige
 una variante al azar sin repetir la anterior. `SetMusic`, `SetAmbience`/`SetAmbience2` hacen crossfade;
-`StartLoop`/`StopLoop` para `charge_loop`; `Voice("friend")` reproduce una sílaba. `-nucleoMute` en la línea de comandos
+`StartLoop`/`StopLoop` para `charge_loop`; `Utter(voiceId, line)` dice una frase del personaje al empezar una línea de diálogo. `-nucleoMute` en la línea de comandos
 pone `NucleoAudio.Muted = true` (`AudioListener.volume = 0`). `NucleoAudio.Create(clips)` crea el objeto ya
 inicializado; `NucleoAudio.Current` es la última instancia.
 
@@ -132,8 +165,8 @@ falta activar nada en el importador, el componente pone `loop = true`.
 | `door_transition` | Al cambiar de sala |
 | `drip` | Al azar cada 4–12 s en salas húmedas, con posición aleatoria cerca de la cámara y volumen bajo (0,3–0,6) |
 | `ui_open` / `ui_move` / `ui_confirm` | Abrir menú o diálogo / mover selección / confirmar |
-| `voice_friend` | `Voice("friend")` cada 2–3 caracteres que aparecen en el diálogo del amigo (`Friend`/`FriendEntity`) |
-| `voice_giant` | `Voice("giant")` si algún día habla el gigante |
+| `voice_friend` | `Utter("friend", línea)` una vez al empezar cada línea del amigo (`"voice": "friend"` en `amigo.json`). Elige por longitud (0,4–1,2 s según los caracteres, `DialogueVoice`) y usa `voice_friend_q` si la línea acaba en `?`. Mientras se escribe el texto, silencio |
+| `voice_giant` | `Utter("giant", línea)` si algún día habla el gigante (`"voice": "giant"`) |
 | `cave_drone` | `SetAmbience("cave_drone", 0.8f)` al entrar en la zona |
 | `water_flow` | `SetAmbience2("water_flow", v)` en salas con `WaterEntity`; `SetAmbience2(null, 0)` al salir |
 | `corruption_hum` | `SetAmbience2("corruption_hum", v)` cerca de corrupción, `v` según la distancia; 0 al purificarla |

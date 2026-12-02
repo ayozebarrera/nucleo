@@ -1,5 +1,6 @@
 {
   "speaker": "Tu amigo",
+  "voice": "friend",
   "entries": [
     {
       "id": "hola",
