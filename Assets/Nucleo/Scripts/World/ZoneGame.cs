@@ -388,6 +388,7 @@ namespace Nucleo.World
                 abilityPanel.AutoClose = float.Parse(ArgValue("-nucleoPanelSeconds", "3"), CultureInfo.InvariantCulture);
             guardianTuning = GuardianConfig.FromJson(guardianConfig != null ? guardianConfig.text : null);
             forestGuardianTuning = ForestGuardianConfig.FromJson(forestGuardianConfig != null ? forestGuardianConfig.text : null);
+            Loc.MigrateSaveFolder();
             TitleScreen.MigrateLegacy();
             savePath = TitleScreen.SlotPath(0);
             bool unattended = Arg("-nucleoNewGame") || Arg("-nucleoRoom") || Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour");
@@ -1166,7 +1167,7 @@ namespace Nucleo.World
             state.saveRoom = roomId; state.saveX = giant.transform.position.x; state.saveY = feet.y;
             state.health = loadout.MaxHealth;
             Save();
-            Toast("Guardado"); Debug.Log($"[Zone] rest t={Time.time - t0:F2}");
+            Toast(Loc.T("hud.toast.saved")); Debug.Log($"[Zone] rest t={Time.time - t0:F2}");
             return true;
         }
 
@@ -1649,7 +1650,7 @@ namespace Nucleo.World
             CoreGlow(0f);
             giant.gameObject.SetActive(true);
             foreach (var f in new[] { "P1:libre", CellBarsEntity.OpenFlag, "P3:campamento", PrologueStory.SeenFlag, FriendUpFlag }) state.SetFlag(f);
-            if (skipped) Toast("Libre");
+            if (skipped) Toast(Loc.T("hud.toast.free"));
             if (story != null) { Destroy(story); story = null; }
             state.saveRoom = "G1";
             LoadRoom("G1", null, null);
@@ -2050,7 +2051,7 @@ namespace Nucleo.World
                 PixelUi.Crystal(Mathf.Round(sp.x) - 3, Mathf.Round(sp.y) - 3 + bob);
                 DrawPrompt(W, H, promptVerb);
             }
-            else if (free && restingAt != null && giant.Resting && Time.time - restStartedAt > 0.6f) DrawPrompt(W, H, "ver las vetas");
+            else if (free && restingAt != null && giant.Resting && Time.time - restStartedAt > 0.6f) DrawPrompt(W, H, Loc.T("hud.verb.vetas"));
             if (toastT > 0f && !string.IsNullOrEmpty(toast)) DrawToast(H);
         }
 
@@ -2077,7 +2078,7 @@ namespace Nucleo.World
         // "Pulsa E para hablar": a small stone plaque at the bottom centre, the button in amber.
         void DrawPrompt(float W, float H, string verb)
         {
-            string head = "Pulsa", key = promptKey ?? InteractKey, tail = "para " + verb;
+            string head = Loc.T("hud.prompt.press"), key = promptKey ?? InteractKey, tail = Loc.T("hud.prompt.to", verb);
             int sp = PixelUi.Measure("a a") - PixelUi.Measure("aa"); // the width of a space in the bitmap font
             int wHead = PixelUi.Measure(head) + sp, wKey = PixelUi.Measure(key) + sp, wTail = PixelUi.Measure(tail);
             float bw = wHead + wKey + wTail + 20, bh = 17;
@@ -2111,7 +2112,7 @@ namespace Nucleo.World
             PixelUi.DrawFrame(new Rect(x + 14, y - 8, nw, 17), PixelUi.Frame.SlabLit, 9);
             PixelUi.Text(x + 22, y - 5, dialogue.speaker, PixelUi.AmberLight);
             PixelUi.TextWrapped(new Rect(x + 14, y + 14, w - 28, h - 26), line, PixelUi.Bone, 1, shown, lineGap: 2);
-            PixelUi.TextRight(x + w - 24, y + h - 17, InteractKey + ": seguir", PixelUi.Dim);
+            PixelUi.TextRight(x + w - 24, y + h - 17, Loc.T("hud.dialogue.next", InteractKey), PixelUi.Dim);
             // Continue: a blinking amber arrow once the line is fully written.
             if (shown >= line.Length && Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.55f) PixelUi.ArrowDown(x + w - 19, y + h - 14);
         }

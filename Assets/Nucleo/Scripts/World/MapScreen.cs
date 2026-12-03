@@ -43,10 +43,10 @@ namespace Nucleo.World
             return colouring.Value(r.id, already, clock, reopened, Colors.fadeDelay, Colors.fadeSeconds);
         }
 
-        static readonly (char ch, string color, string label)[] Blockers =
+        static readonly (char ch, string color, string key)[] Blockers =
         {
-            ('c', "d055c9", "Costra"), ('D', "a8262c", "Corrupción profunda"), ('F', "a99f8f", "Muro reforzado"),
-            ('k', "d97a3e", "Muro agrietado"), ('w', "4a2156", "Agua turbia"), ('M', "f2d27a", "Trampilla"),
+            ('c', "d055c9", "map.legend.crust"), ('D', "a8262c", "map.legend.deep_corruption"), ('F', "a99f8f", "map.legend.reinforced_wall"),
+            ('k', "d97a3e", "map.legend.cracked_wall"), ('w', "4a2156", "map.legend.murky_water"), ('M', "f2d27a", "map.legend.trapdoor"),
         };
 
         /// <summary>Abilities in the order the player meets them, with what they do.</summary>
@@ -65,8 +65,8 @@ namespace Nucleo.World
             ("MEMORIA_1", "Una ciudad de piedra, muy abajo…"),
         };
 
-        const string Controls = "Q / E cambiar · M / Tab cerrar";
-        static readonly string[] Tabs = { "Mapa", "Progreso" };
+        static string Controls => Loc.T("map.controls");
+        static string[] Tabs => new[] { Loc.T("map.tab.map"), Loc.T("map.tab.progress") };
         const int TabW = 84, TabH = 18, TabGap = 10;
         static readonly Color StoneLight = PixelUi.Hex("a39d88"), StoneDark = PixelUi.Hex("3d3a33");
 
@@ -250,11 +250,12 @@ namespace Nucleo.World
                 if (!met) continue;
                 PixelUi.Fill(new Rect(lx, ly + 3, 8, 8), PixelUi.Ink);
                 PixelUi.Fill(new Rect(lx + 1, ly + 4, 6, 6), PixelUi.Hex(b.color));
-                PixelUi.Text(lx + 12, ly + 1, b.label, PixelUi.Bone);
-                lx += 12 + PixelUi.Measure(b.label) + 16;
+                string label = Loc.T(b.key);
+                PixelUi.Text(lx + 12, ly + 1, label, PixelUi.Bone);
+                lx += 12 + PixelUi.Measure(label) + 16;
             }
             // The 7x7 mark with its outline is 9 px wide: the text starts one pixel further than after an 8 px swatch.
-            if (passages) { PixelUi.Passage(lx + 4, ly + 7, PixelUi.Bone); PixelUi.Text(lx + 13, ly + 1, "Pasadizo", PixelUi.Bone); lx += 13 + PixelUi.Measure("Pasadizo") + 16; }
+            if (passages) { PixelUi.Passage(lx + 4, ly + 7, PixelUi.Bone); string pass = Loc.T("map.legend.passage"); PixelUi.Text(lx + 13, ly + 1, pass, PixelUi.Bone); lx += 13 + PixelUi.Measure(pass) + 16; }
             // As in Hollow Knight, no names over the rooms: only the current room's, at the right of the legend bar; when
             // the legend is long enough to reach it, on the zone title's line instead (never one over the other).
             if (hereName != null)
@@ -269,7 +270,7 @@ namespace Nucleo.World
             float x = panel.x + 40, w = panel.width - 80, y = panel.y + 48;
             void Heading(string t) { PixelUi.Text(x, y, t, PixelUi.Amber); PixelUi.CarvedLine(x, y + 12, w); y += 17; }
 
-            Heading("Lo que has recuperado");
+            Heading(Loc.T("map.progress.recovered"));
             foreach (var a in Abilities)
             {
                 bool has = state.Has(a.key);
@@ -278,21 +279,21 @@ namespace Nucleo.World
                 y += 13;
             }
             y += 6;
-            Heading("Recuerdos");
+            Heading(Loc.T("map.progress.memories"));
             int mem = 0;
             foreach (var m in Memories)
                 if (state.Has(m.key)) { PixelUi.Text(x + 14, y, m.text, PixelUi.Bone); y += 13; mem++; }
             if (mem == 0) { PixelUi.Text(x + 14, y, "· · ·", PixelUi.Dim); y += 13; }
             y += 6;
-            Heading("Núcleo");
+            Heading(Loc.T("map.progress.core"));
             for (int i = 0; i < 7; i++) PixelUi.Slot(x + 14 + i * (PixelUi.SlotSize + 4), y + 1, i < state.fragments ? PixelUi.SlotLook.Filled : PixelUi.SlotLook.Empty);
             y += 18;
-            Heading("Vetas");
+            Heading(Loc.T("map.progress.vetas"));
             var names = new List<string>();
             if (state.equippedVetas != null)
                 foreach (var id in state.equippedVetas) names.Add(catalog?.Find(id)?.name ?? id);
             if (names.Count > 0) PixelUi.TextWrapped(new Rect(x + 14, y, w - 14, 30), string.Join(" · ", names), PixelUi.Teal);
-            else PixelUi.TextWrapped(new Rect(x + 14, y, w - 14, 30), "Ninguna. Se cambian en un altar, descansando.", PixelUi.Dim);
+            else PixelUi.TextWrapped(new Rect(x + 14, y, w - 14, 30), Loc.T("map.progress.vetas_none"), PixelUi.Dim);
         }
 
         // The room's walkable space as a white mask (rock transparent), with a darker rim so shapes read.

@@ -38,10 +38,10 @@ namespace Nucleo.World
         public const float FadeInSeconds = 1.4f, FadeOutSeconds = 0.8f;
         /// <summary>Period (s) of the amber core's pulse in the logo (the resting golem's breath).</summary>
         public const float CorePulsePeriod = 3.6f;
-        /// <summary>The line under the name.</summary>
         /// <summary>The game's name (developer decision 2026-12-03: "Heart of Tellur", the same in every language).</summary>
         public const string GameTitle = "HEART OF TELLUR";
-        public const string Subtitle = "Bajar al corazón del mundo";
+        /// <summary>The line under the name, in the current language.</summary>
+        public static string Subtitle => Loc.T("ui.title.subtitle");
 
         /// <summary>Starts the title afresh (fade in from black, nothing being chosen). Call when it opens.</summary>
         public void Reset() { shownT = 0f; leaving = -1; leaveT = 0f; eraseArmed = -1; clicked = -1; lastMouse = new Vector2(-1f, -1f); }
@@ -162,6 +162,8 @@ namespace Nucleo.World
             bool down = (kb != null && (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)) || (pad != null && pad.dpad.down.wasPressedThisFrame);
             bool go = (kb != null && (kb.jKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
             bool erase = (kb != null && (kb.backspaceKey.wasPressedThisFrame || kb.deleteKey.wasPressedThisFrame)) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
+            bool lang = kb != null && kb.tabKey.wasPressedThisFrame;
+            if (lang) { Loc.Cycle(); Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
             if (up) { sel = (sel + Slots - 1) % Slots; eraseArmed = -1; }
             if (down) { sel = (sel + 1) % Slots; eraseArmed = -1; }
             if (erase && info[sel]?.State != null)
@@ -229,17 +231,17 @@ namespace Nucleo.World
                 Color name = on ? PixelUi.AmberLight : PixelUi.Bone;
                 if (si?.State == null)
                 {
-                    PixelUi.Text(r.x + 30, r.y + h / 2f - 7, "Nueva partida", on ? name : PixelUi.Dim);
+                    PixelUi.Text(r.x + 30, r.y + h / 2f - 7, Loc.T("ui.title.new_game"), on ? name : PixelUi.Dim);
                     continue;
                 }
                 var s = si.State;
                 PixelUi.Text(r.x + 30, r.y + 5, si.Zone ?? "—", name);
                 PixelUi.TextRight(r.xMax - 10, r.y + 5, $"{si.Percent} %", PixelUi.Amber);
-                if (eraseArmed == i) PixelUi.Text(r.x + 30, r.y + 19, "Borrar: pulsa otra vez", PixelUi.Danger);
-                else PixelUi.Text(r.x + 30, r.y + 19, $"{Completion.Time(s.playTime)} · fragmentos {s.fragments}/{Completion.Fragments} · vetas {s.ownedVetas?.Count ?? 0}", PixelUi.Dim);
+                if (eraseArmed == i) PixelUi.Text(r.x + 30, r.y + 19, Loc.T("ui.title.erase_confirm"), PixelUi.Danger);
+                else PixelUi.Text(r.x + 30, r.y + 19, Loc.T("ui.title.slot_stats", Completion.Time(s.playTime), s.fragments, Completion.Fragments, s.ownedVetas?.Count ?? 0), PixelUi.Dim);
             }
             if (e.type == EventType.Repaint) lastMouse = e.mousePosition;
-            PixelUi.TextCentered(W / 2f, H - 16, "W/S elegir · J / Intro empezar · Retroceso dos veces: borrar", PixelUi.Dim);
+            PixelUi.TextCentered(W / 2f, H - 16, Loc.T("ui.title.controls") + " · " + Loc.T("ui.title.language_hint", Loc.NativeName(Loc.Language)), PixelUi.Dim);
             PixelUi.End();
             float black = Black;
             if (black > 0f) PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, black));

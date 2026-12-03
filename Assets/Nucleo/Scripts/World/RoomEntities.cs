@@ -453,7 +453,7 @@ namespace Nucleo.World
         {
             if (away) return;
             if (game.TryTalk()) return;
-            game.Prompt(WorldBounds.center + Vector3.up * 2.8f, "hablar");
+            game.Prompt(WorldBounds.center + Vector3.up * 2.8f, Loc.T("hud.verb.talk"));
         }
     }
 
@@ -911,7 +911,7 @@ namespace Nucleo.World
         public override void OnPlayerOverlap(ZoneGame game)
         {
             if (game.TryRest(this, room.Def.id, new Vector2(Cells.center.x, Cells.yMin))) return;
-            game.Prompt(WorldBounds.center + Vector3.up * 2.6f, "descansar");
+            game.Prompt(WorldBounds.center + Vector3.up * 2.6f, Loc.T("hud.verb.rest"));
         }
     }
 
@@ -1044,7 +1044,7 @@ namespace Nucleo.World
             float dx = Mathf.Max(0f, Mathf.Abs(feet.x - b.center.x) - b.extents.x - 0.65f);
             bool near = dx <= 1.5f && feet.y >= b.min.y - 0.5f && feet.y <= b.max.y;
             glyphMat.SetColor("_Emission", near ? NucleoPalette.Hex("f5b45c") * 0.6f : Color.black);
-            if (near) game.Prompt(new Vector3(b.center.x, b.max.y + 0.8f, b.center.z), "leer");
+            if (near) game.Prompt(new Vector3(b.center.x, b.max.y + 0.8f, b.center.z), Loc.T("hud.verb.read"));
             if (near && game.InteractPressed())
             {
                 state.SetFlag(Id); openT = 0f;
