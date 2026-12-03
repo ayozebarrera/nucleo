@@ -2195,7 +2195,7 @@ namespace Nucleo.World
                 // G3 ledges and crust -> G4: crust, cracked wall, thorn pit, save stone, out to G6.
                 "galeria" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 12.6f), S(PilotGiantInput.Kind.JumpAt, 17.2f), S(PilotGiantInput.Kind.JumpAt, 20.2f),
                                      S(PilotGiantInput.Kind.WalkTo, 22.6f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.4f), S(PilotGiantInput.Kind.ExitRight),
-                                     S(PilotGiantInput.Kind.WalkTo, 8.4f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.4f),
+                                     S(PilotGiantInput.Kind.JumpAt, 4.6f), S(PilotGiantInput.Kind.WalkTo, 8.4f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.4f),
                                      S(PilotGiantInput.Kind.WalkTo, 19.4f), S(PilotGiantInput.Kind.Punch), S(PilotGiantInput.Kind.JumpAt, 29.4f), S(PilotGiantInput.Kind.JumpAt, 36.0f),
                                      S(PilotGiantInput.Kind.ExitRight), S(PilotGiantInput.Kind.Wait, 2f) },
                 // G4 with one heart: touch the save stone, walk into the thorn pit, die, come back at the stone.
@@ -2284,7 +2284,7 @@ namespace Nucleo.World
                 // G3: up the ledges, purify the crust, out right to G4 (the "galeria" pilot, first half).
                 ["G3"] = new() { S(W, 0.6f), S(J, 12.6f), S(J, 17.2f), S(J, 20.2f), S(Wk, 22.6f), S(C, 0.7f), S(W, 1.4f), S(X) },
                 // G4: crust, cracked wall, thorn pit, save stone, out right to G6.
-                ["G4"] = new() { S(Wk, 8.4f), S(C, 0.7f), S(W, 1.4f), S(Wk, 19.4f), S(PilotGiantInput.Kind.Punch), S(J, 29.4f), S(J, 36.0f), S(X) },
+                ["G4"] = new() { S(J, 4.6f), S(Wk, 8.4f), S(C, 0.7f), S(W, 1.4f), S(Wk, 19.4f), S(PilotGiantInput.Kind.Punch), S(J, 29.4f), S(J, 36.0f), S(X) },
                 // G6: purify the root mother (LIANAS), climb the vine up to G7.
                 ["G6"] = new() { S(W, 0.6f), S(Wk, 13f), S(C, 0.7f), S(W, 1.5f), S(Wk, 25.6f), S(Up, 30f) },
                 // G7, first time: the glyph door is shut; off the vine, over the plugged pit, out right to the shrine (G9).
