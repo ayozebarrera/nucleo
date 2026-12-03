@@ -48,8 +48,8 @@ Capturas: `production/qa/evidence/repaso-arte/enemigos/antes/`.
 ### A.2 Tratamiento único (hecho)
 
 - **Contorno:** en reposo, ninguno propio (`look.outlineRest` = 0): solo el del composite, igual que el gólem y el
-  amigo. El casco pasa a ser **una señal**: se dibuja en magenta (`look.outlineColor`) solo mientras el enemigo avisa
-  de un ataque (`look.outlineTelegraph` = 0,055 m). Ahorra una llamada de dibujo por material y enemigo en reposo.
+  amigo. En la primera vuelta el casco se dejó como señal magenta durante el aviso
+  (`look.outlineTelegraph` = 0,055 m); en la segunda se quitó también (ver abajo). Ahorra una llamada de dibujo por material y enemigo en reposo.
 - **Paleta:** los colores salen de `enemigos.json` (`paint`, por material del modelo), todos de la paleta global.
   Base viva en los materiales del mundo (pardos de corteza y raíz, verde salvia, gris piedra), un escalón menos
   saturada; la corrupción solo en cristales, placas y ojos (violeta/magenta de `corrupcion.md`).
@@ -59,6 +59,20 @@ Capturas: `production/qa/evidence/repaso-arte/enemigos/antes/`.
   - escarabajo: élitro `2a1d17 5a3d2b 7f5738 b8813f` (antes hasta `e8c070`).
   - enjambre: cuerpo `1c1924 2e2a36 3f3b45 5f5a5c` y alas `2e2a36 3f3b45 5f5a5c 837b75` (antes casi negro).
   - raíz acechante: sin cambios (es la propia corrupción, hecha por código con la rampa de `corrupcion.md`).
+- **Segunda vuelta (misma noche, tras mirar `despues/polilla-G4-2`).** Regla: *el magenta de la corrupción es un
+  acento pequeño sobre una criatura natural, nunca el cuerpo entero* (`corrupcion.md`).
+  - El casco magenta del aviso teñía de rosa la criatura entera cuando es fina (alas de la polilla, enjambre): el
+    casco son caras traseras empujadas hacia fuera y en piezas finas lo tapa todo. `look.outlineTelegraph` pasa a 0:
+    **ningún enemigo tiene contorno propio, ni en reposo ni al avisar.** El aviso son los cristales y partes corruptas
+    que se encienden, el gesto (se encoge, tiembla, se alza) y el sonido.
+  - polilla: cuerpo corteza `2a1d17 3a2921 5a3d2b 7f5738`, patas/antenas `3a2921 5a3d2b 7f5738 a6784b`, alas ocre apagado
+    `5a3d2b 7f5738 a6784b c99e68`, franjas del abdomen verde musgo apagado `2f4438 4f6b52 7d9a6e a9c47a` (ya no son
+    corrupción ni brillan). Magenta: solo los tres cristales del lomo.
+  - brote: ojo violeta oscuro `1c1924 2e1636 4a2156 6b2d78` (luz 0,15); brotes corruptos hasta `6b2d78` (luz 0,1).
+  - escarabajo: el material `Material.001` (patas, 768 triángulos) caía en la rampa de "ojos" magenta con luz 0,6: ahora
+    quitina oscura `110e17 1c1924 3a2921 5a3d2b`. Magenta: la placa de cristal (que es la coraza que rebota los golpes) y los cristales.
+  - larva y enjambre: cumplen la regla; sin cambios.
+  - No comprobado: el aviso sin contorno en una pelea real jugada (solo capturas con piloto parado e invulnerable).
 - **Valores en datos:** `size`, `paint` y `look` en `Assets/Nucleo/Data/enemigos.json` (esquema en `docs/enemigos.md`).
   Ya no hay rampas ni tamaños de enemigo en los `*Enemy.cs` (quedan en código la rampa de los cristales, la de las
   púas del brote y la de la raíz: son piezas de corrupción, no el cuerpo).

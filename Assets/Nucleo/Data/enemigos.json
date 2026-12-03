@@ -2,7 +2,7 @@
   "pilotReach": 1.5,
 
   "look": {
-    "outlineRest": 0, "outlineTelegraph": 0.055,
+    "outlineRest": 0, "outlineTelegraph": 0,
     "outlineColor": "d055c9", "outlineShadow": "6b2d78", "hitColor": "ffd6f7"
   },
 
@@ -29,11 +29,11 @@
   "polilla": {
     "size": 1.7,
     "paint": [
-      { "material": "Black", "shadow": "1c1924", "mid": "3a2921", "light": "5a3d2b", "high": "7f5738", "emission": 0, "corrupt": false },
+      { "material": "Black", "shadow": "2a1d17", "mid": "3a2921", "light": "5a3d2b", "high": "7f5738", "emission": 0, "corrupt": false },
       { "material": "Orange", "shadow": "3a2921", "mid": "5a3d2b", "light": "7f5738", "high": "a6784b", "emission": 0, "corrupt": false },
-      { "material": "Yellow", "shadow": "1a0d1f", "mid": "2e1636", "light": "4a2156", "high": "6b2d78", "emission": 0.15, "corrupt": true },
-      { "material": "LightBlue", "shadow": "5a3d2b", "mid": "a6784b", "light": "c99e68", "high": "f2d27a", "emission": 0, "corrupt": false },
-      { "material": "*", "shadow": "2e1636", "mid": "4a2156", "light": "6b2d78", "high": "9c3c9e", "emission": 0, "corrupt": false }
+      { "material": "Yellow", "shadow": "2f4438", "mid": "4f6b52", "light": "7d9a6e", "high": "a9c47a", "emission": 0, "corrupt": false },
+      { "material": "LightBlue", "shadow": "5a3d2b", "mid": "7f5738", "light": "a6784b", "high": "c99e68", "emission": 0, "corrupt": false },
+      { "material": "*", "shadow": "2a1d17", "mid": "3a2921", "light": "5a3d2b", "high": "7f5738", "emission": 0, "corrupt": false }
     ],
     "coreGain": 0.25,
     "hits": 1, "slamHits": 1, "damage": 1,
@@ -50,8 +50,8 @@
     "size": 1.75,
     "paint": [
       { "material": "Cactoro_Main", "shadow": "2f4438", "mid": "4f6b52", "light": "7d9a6e", "high": "a9c47a", "emission": 0, "corrupt": false },
-      { "material": "Cactoro_Secondary", "shadow": "1a0d1f", "mid": "2e1636", "light": "4a2156", "high": "9c3c9e", "emission": 0.3, "corrupt": true },
-      { "material": "Eye_White", "shadow": "2e1636", "mid": "6b2d78", "light": "9c3c9e", "high": "d055c9", "emission": 0.4, "corrupt": true },
+      { "material": "Cactoro_Secondary", "shadow": "1a0d1f", "mid": "2e1636", "light": "4a2156", "high": "6b2d78", "emission": 0.1, "corrupt": true },
+      { "material": "Eye_White", "shadow": "1c1924", "mid": "2e1636", "light": "4a2156", "high": "6b2d78", "emission": 0.15, "corrupt": true },
       { "material": "*", "shadow": "0e0a12", "mid": "1c1924", "light": "2e1636", "high": "4a2156", "emission": 0, "corrupt": false }
     ],
     "coreGain": 0.34,
@@ -70,7 +70,7 @@
       { "material": "Shell", "shadow": "2a1d17", "mid": "5a3d2b", "light": "7f5738", "high": "b8813f", "emission": 0, "corrupt": false },
       { "material": "Material", "shadow": "110e17", "mid": "1c1924", "light": "3a2921", "high": "5a3d2b", "emission": 0, "corrupt": false },
       { "material": "Plate", "shadow": "1a0d1f", "mid": "2e1636", "light": "4a2156", "high": "9c3c9e", "emission": 0.3, "corrupt": true },
-      { "material": "*", "shadow": "6b2d78", "mid": "9c3c9e", "light": "d055c9", "high": "f29be6", "emission": 0.6, "corrupt": true }
+      { "material": "*", "shadow": "110e17", "mid": "1c1924", "light": "3a2921", "high": "5a3d2b", "emission": 0, "corrupt": false }
     ],
     "coreGain": 0.34,
     "hits": 2, "slamHits": 1, "damage": 1,
