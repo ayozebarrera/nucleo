@@ -1,0 +1,55 @@
+PASE 2026-12-03 01:11 (0c06cb0), 421 s en total
+OK     37s  lint de salas
+OK     5s  tests EditMode
+OK     7s  build de prueba
+OK     134s  galeria despues
+OK     2s  comparar
+OK     149s  recorrido
+OK     87s  prologo
+
+--- recorrido
+RECORRIDO OK: llegada a B1 t=216.7
+Tiempo real: 149 s
+
+Sala   entra(s)  dura(s)  golpes
+G1          0.0     11.4  0
+G2         11.4      7.0  0
+G3         18.4      8.6  0
+G4         27.0     10.8  0
+G6         37.8     10.0  0
+G7         47.8      4.7  0
+G9         52.5     10.4  0
+G7         62.8      8.0  0
+G8         70.8      8.0  0
+G2         78.9      8.1  0
+G1         87.0     24.9  0
+G2        111.8      9.9  0
+G8        121.7      5.3  0
+G7        127.1     14.6  0
+G11       141.6     47.9  5
+G7        189.6      5.9  0
+G11       195.4     18.1  0
+G12       213.5      3.1  0
+B1        216.7      1.8  0
+
+Golpes recibidos en total: 5
+  G11: 5
+    - x=39.1 y=3.0 (golpe desde x=39.2)
+    - x=39.4 y=3.0 (golpe desde x=39.3)
+    - x=39.4 y=3.0 (golpe desde x=42.0)
+    - x=39.5 y=3.0 (golpe desde x=38.7)
+    - x=39.5 y=3.0 (golpe desde x=39.7)
+
+--- prologo
+PROLOGO OK: llegada a G1 t=122.5
+Tiempo real: 87 s
+
+Sala   entra(s)  dura(s)  golpes
+P1          0.0     54.0  0
+P2         54.0     35.0  0
+P3         89.0     33.5  0
+G1        122.5      4.0  0
+
+Golpes recibidos en total: 0
+
+Mira la comparación: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/repaso-arte/Builds/pase-repaso/comparacion/index.html

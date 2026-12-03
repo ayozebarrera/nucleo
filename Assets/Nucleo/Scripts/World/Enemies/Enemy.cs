@@ -22,17 +22,18 @@ namespace Nucleo.World.Enemies
     /// Not persistent: the room builds it again the next time it is entered.</item>
     /// </list>
     /// Readability (production/qa/evidence/enemigos-legibles): the living creature keeps its own colour, the corruption is
-    /// dark violet crystals and spots whose glow pulses; a dark outline hull (NucleoToon <c>_HullWidth</c>) gives every
-    /// enemy the same ink silhouette as the golem, and it flashes magenta while an attack is telegraphed.
-    /// Cost per enemy: 1 draw call per source material + 1 hull draw call per material + 1 per growth (crystal/thorn).
+    /// dark violet crystals and spots whose glow pulses. One treatment with the golem and the friend
+    /// (design/arte/auditoria-salas.md, "Enemigos"): no ink outline at rest, only the composite's soft depth edge that
+    /// everything gets; the outline hull (NucleoToon <c>_HullWidth</c>) is a signal, drawn in magenta only while an
+    /// attack is telegraphed. Size, colours and outline come from enemigos.json (<c>size</c>, <c>paint</c>, <c>look</c>).
+    /// Cost per enemy: 1 draw call per source material + 1 per growth (crystal/thorn); + 1 hull draw call per material
+    /// only during a telegraph.
     /// </summary>
     public abstract class Enemy : RoomEntity, IPunchable
     {
         /// <summary>Corruption motes of the defeat burst.</summary>
         public static readonly Color[] CorruptMotes =
             { NucleoPalette.Hex("2e1636"), NucleoPalette.Hex("4a2156"), NucleoPalette.Hex("6b2d78"), NucleoPalette.Hex("9c3c9e"), NucleoPalette.Hex("d055c9") };
-        /// <summary>Outline hull width (m): about one game pixel at the real zoom (15 m / 270 px).</summary>
-        const float HullWidth = 0.055f;
         /// <summary>Hit-stop on defeat (s): the golem freezes and the body holds white this long before it bursts.</summary>
         const float DefeatHold = 0.09f;
         /// <summary>Pulse of the corrupted spots (rad/s).</summary>
@@ -63,6 +64,8 @@ namespace Nucleo.World.Enemies
         BakedModel model;
         BoxCollider hurt;
         MeshFilter hullFilter;
+        MeshRenderer hullRenderer;
+        EnemyLook look;
         Material hullMat, livingMat, crystalMat;
         readonly List<Material> mats = new();
         readonly List<(Material m, Color e)> glowMats = new();
@@ -84,11 +87,22 @@ namespace Nucleo.World.Enemies
         protected abstract EnemyTuning Tuning(EnemyCatalog c);
         /// <summary>Model asset name ("larva", "polilla", "brote").</summary>
         protected abstract string ModelName { get; }
-        /// <summary>Longest extent of the rest pose, in metres.</summary>
-        protected abstract float Size { get; }
-        /// <summary>Palette (shadow, mid, light, high) and emission for a source material name; <c>corrupt</c> parts glow
-        /// in telegraphs.</summary>
-        protected abstract (string s, string m, string l, string h, float emission, bool corrupt) Paint(string sourceMaterial);
+        /// <summary>Extent of the rest pose that <see cref="Measure"/> picks, in metres (enemigos.json <c>size</c>).</summary>
+        protected float Size => T.size;
+        /// <summary>Palette (shadow, mid, light, high) and emission for a source material name, from enemigos.json
+        /// <c>paint</c> (the entry named like the material, else the one named "*"); <c>corrupt</c> parts glow in telegraphs.</summary>
+        protected (string s, string m, string l, string h, float emission, bool corrupt) Paint(string sourceMaterial)
+        {
+            EnemyPaint any = null;
+            foreach (var e in T.paint)
+            {
+                if (e.material == sourceMaterial) return (e.shadow, e.mid, e.light, e.high, e.emission, e.corrupt);
+                if (e.material == "*") any = e;
+            }
+            if (any != null) return (any.shadow, any.mid, any.light, any.high, any.emission, any.corrupt);
+            Debug.LogWarning($"[Enemy] {name}: no paint for '{sourceMaterial}' in enemigos.json");
+            return ("1c1924", "2e1636", "4a2156", "6b2d78", 0f, false);
+        }
         /// <summary>Corruption crystal growths on the back: how many and how long (m).</summary>
         protected virtual (int count, float length) Growths => (3, 0.28f);
         /// <summary>Living thorns all over the parts painted from <c>material</c> (the brote's spines): how many, how long
@@ -159,16 +173,17 @@ namespace Nucleo.World.Enemies
                 anim = new BakedPlayer(model, mf);
             }
             mr.sharedMaterials = shared;
-            // ink outline: the same frames drawn again as a back-face shell pushed out ~1 game pixel
-            hullMat = game.NewToon("110e17", "110e17", "1a0d1f", "1a0d1f");
-            // -nucleoNoHull: QA toggle to measure the outline's cost / isolate it
-            bool noHull = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoNoHull") >= 0;
-            hullMat.SetFloat("_CorruptImmune", 1f); hullMat.SetFloat("_Cull", 1f); hullMat.SetFloat("_HullWidth", noHull ? 0f : HullWidth);
+            // outline hull: the same frames drawn again as a back-face shell pushed out. Off at rest (the golem and the
+            // friend have no ink line either); shown in the telegraph colour while an attack is announced (enemigos.json "look")
+            look = game.Enemies.look;
+            hullMat = game.NewToon(look.outlineShadow, look.outlineShadow, look.outlineColor, look.outlineColor);
+            hullMat.SetFloat("_CorruptImmune", 1f); hullMat.SetFloat("_Cull", 1f); hullMat.SetFloat("_HullWidth", look.outlineRest);
             hullMat.SetColor("_Emission", Color.black);
             var hull = new GameObject("Hull");
             hull.transform.SetParent(modelT, false);
             hullFilter = hull.AddComponent<MeshFilter>();
-            var hr = hull.AddComponent<MeshRenderer>();
+            var hr = hullRenderer = hull.AddComponent<MeshRenderer>();
+            hr.enabled = look.outlineRest > 0f;
             var hm = new Material[shared.Length];
             for (int i = 0; i < hm.Length; i++) hm[i] = hullMat;
             hr.sharedMaterials = hm;
@@ -340,14 +355,22 @@ namespace Nucleo.World.Enemies
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * PulseSpeed + pulsePhase);
             float flick = glow > 0.02f && Mathf.Repeat(Time.time * 10f, 1f) < 0.5f ? 1f : 0f; // 5 Hz blink
             foreach (var (m, e) in glowMats) m.SetColor("_Emission", e * (0.2f + 0.5f * pulse * pulse + glow * (0.9f + 0.6f * flick)));
-            hullMat.SetColor("_Emission", NucleoPalette.Hex("d055c9") * (glow * (0.35f + 0.65f * flick)));
+            SetHull(glow > 0.02f ? look.outlineTelegraph : look.outlineRest);
+            hullMat.SetColor("_Emission", NucleoPalette.Hex(look.outlineColor) * (glow * (0.35f + 0.65f * flick)));
         }
 
         // A white flash of the whole body and its outline (hits, and the hit-stop before the defeat burst).
         void Flash(float k)
         {
             foreach (var m in mats) m.SetColor("_Emission", Color.white * k);
-            hullMat.SetColor("_Emission", NucleoPalette.Hex("ffd6f7") * k);
+            hullMat.SetColor("_Emission", NucleoPalette.Hex(look.hitColor) * k);
+        }
+
+        // The hull is only drawn when it has a width: at 0 its back faces would paint thin parts (wings) dark.
+        void SetHull(float width)
+        {
+            hullRenderer.enabled = width > 0f;
+            hullMat.SetFloat("_HullWidth", width);
         }
 
         bool IsGlow(Material m) { foreach (var g in glowMats) if (g.m == m) return true; return false; }
@@ -446,7 +469,7 @@ namespace Nucleo.World.Enemies
             float k = Mathf.Clamp01(defeatT / Mathf.Max(0.05f, T.defeatSeconds));
             // it hardens dark, then shrinks into the motes
             foreach (var m in mats) m.SetColor("_Emission", NucleoPalette.Hex("d055c9") * (0.6f * (1f - k)));
-            hullMat.SetColor("_Emission", Color.black);
+            SetHull(look.outlineRest); hullMat.SetColor("_Emission", Color.black);
             modelT.localScale = defeatScale * (1f - k * k);
             if (k >= 1f) gameObject.SetActive(false); // stays in the room's list; the room is rebuilt on re-entry
         }

@@ -23,8 +23,6 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override string ModelName => "polilla";
         /// <inheritdoc/>
-        protected override float Size => 2.0f; // wingspan (m) at rest, wings half open
-        /// <inheritdoc/>
         protected override float Measure(Bounds rest) => rest.size.z; // the moth's wings span its z
         /// <inheritdoc/>
         protected override float FacingYaw => 80f; // nearly head-on: the wings (model z) open across the screen
@@ -33,18 +31,6 @@ namespace Nucleo.World.Enemies
 
         /// <summary>Phase name (logs and captures).</summary>
         public AttackPhase Phase => cycle != null ? cycle.Phase : AttackPhase.Ready;
-
-        /// <inheritdoc/>
-        protected override (string s, string m, string l, string h, float emission, bool corrupt) Paint(string src) => src switch
-        {
-            // living base: a furry dark-brown moth with broad tawny wings (warm against the cave's teal); its stripes
-            // are the corruption: dark violet bands whose spore spots pulse magenta
-            "Black" => ("1c1924", "3a2921", "5a3d2b", "7f5738", 0f, false),
-            "Orange" => ("5a3d2b", "7f5738", "a6784b", "c99e68", 0f, false),
-            "Yellow" => ("1a0d1f", "2e1636", "4a2156", "9c3c9e", 0.3f, true),
-            "LightBlue" => ("5a3d2b", "a6784b", "c99e68", "f2d27a", 0f, false),
-            _ => ("2e1636", "4a2156", "6b2d78", "9c3c9e", 0f, false),
-        };
 
         /// <inheritdoc/>
         protected override void Setup()

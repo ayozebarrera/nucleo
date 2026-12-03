@@ -85,7 +85,7 @@
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0.22,
+   "moss": 0,
    "noOutline": true,
    "rim": 0.6,
    "band": "mid"
@@ -327,7 +327,7 @@
    "emission": "",
    "emissionK": 0,
    "sway": 0.0,
-   "moss": 0.28,
+   "moss": 0,
    "noOutline": true,
    "rim": 0.6,
    "band": "back"
@@ -516,10 +516,10 @@
    ],
    "material": "root",
    "leaves": "",
-   "density": 0.4,
+   "density": 0,
    "minH": 5,
    "maxH": 8,
-   "note": ""
+   "note": "repaso-arte 2026-12-03: a 0 a proposito. Eran arboles secos (DeadTree) boca abajo: se leian como un arbol colgado del techo. Vuelve cuando haya una raiz de techo modelada (auditoria-salas.md, Blender)"
   },
   {
    "slot": "ceil.moss",
@@ -580,17 +580,14 @@
   {
    "slot": "play.back",
    "models": [
-    "Bush_Common",
-    "Grass_Common_Tall",
-    "Fern_1",
-    "Grass_Wispy_Tall"
+    "Bush_Common"
    ],
    "material": "fern",
    "leaves": "bush",
-   "density": 1.0,
+   "density": 0.7,
    "minH": 1.0,
-   "maxH": 2.4,
-   "note": ""
+   "maxH": 1.9,
+   "note": "repaso-arte 2026-12-03: solo matorral. Fern_1 y las hierbas altas a 2,4 m se rompian en hojas sueltas flotando y columnas de puntos; menos y mas agrupado"
   },
   {
    "slot": "play.accents",

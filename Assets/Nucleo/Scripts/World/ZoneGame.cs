@@ -523,7 +523,7 @@ namespace Nucleo.World
                 if (int.TryParse(ArgValue("-nucleoTitleSelect", ""), out int pick)) title.Select(pick - 1);
                 titleAutoStart = float.Parse(ArgValue("-nucleoTitleStart", "-1"), CultureInfo.InvariantCulture);
             }
-            else if (startRoom != "") LoadRoom(startRoom, null, null);
+            else if (startRoom != "") LoadRoom(startRoom, null, StartFeet(startRoom));
             else LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             // -nucleoPilot prologo watches the told prologue from start to finish; -nucleoStorySkip skips it at once
             if (!title.Open && (pilotName == "prologo" || Arg("-nucleoStorySkip"))) StartStory(Arg("-nucleoStorySkip"));
@@ -531,6 +531,16 @@ namespace Nucleo.World
         }
 
         void OnDestroy() { device?.Dispose(); if (Current == this) Current = null; }
+
+        // QA (-nucleoFeet <col>,<row>, with -nucleoRoom): the golem starts standing in that grid cell (column and row as
+        // written in the zone file, row 0 = top) instead of at the room's entrance: captures of one thing next to it.
+        Vector2? StartFeet(string roomId)
+        {
+            var v = ArgValue("-nucleoFeet", "").Split(',');
+            var def = FindRoom(roomId);
+            if (v.Length != 2 || def == null || !int.TryParse(v[0], out int col) || !int.TryParse(v[1], out int row)) return null;
+            return new Vector2(col + 0.5f, def.grid.Length - 1 - row);
+        }
 
         void BuildKit()
         {

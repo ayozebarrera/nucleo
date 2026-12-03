@@ -1,7 +1,22 @@
 {
   "pilotReach": 1.5,
 
+  "look": {
+    "outlineRest": 0, "outlineTelegraph": 0,
+    "outlineColor": "d055c9", "outlineShadow": "6b2d78", "hitColor": "ffd6f7"
+  },
+
   "larva": {
+    "size": 1.6,
+    "paint": [
+      { "material": "DarkGreen", "shadow": "3a2921", "mid": "7f5738", "light": "a6784b", "high": "c99e68", "emission": 0, "corrupt": false },
+      { "material": "LightGreen", "shadow": "7f5738", "mid": "a6784b", "light": "c99e68", "high": "f2d27a", "emission": 0, "corrupt": false },
+      { "material": "Purple", "shadow": "1a0d1f", "mid": "2e1636", "light": "6b2d78", "high": "9c3c9e", "emission": 0.3, "corrupt": true },
+      { "material": "Red", "shadow": "1a0d1f", "mid": "2e1636", "light": "6b2d78", "high": "9c3c9e", "emission": 0.3, "corrupt": true },
+      { "material": "DarkRed", "shadow": "1a0d1f", "mid": "2e1636", "light": "6b2d78", "high": "9c3c9e", "emission": 0.3, "corrupt": true },
+      { "material": "Yellow", "shadow": "6b2d78", "mid": "9c3c9e", "light": "d055c9", "high": "f29be6", "emission": 0.5, "corrupt": true },
+      { "material": "*", "shadow": "1c1924", "mid": "2e1636", "light": "4a2156", "high": "6b2d78", "emission": 0, "corrupt": false }
+    ],
     "coreGain": 0.25,
     "hits": 2, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 5, "knockbackTime": 0.18, "hitFlash": 0.1, "hitCooldown": 0.12, "defeatSeconds": 0.45,
@@ -12,6 +27,14 @@
   },
 
   "polilla": {
+    "size": 1.7,
+    "paint": [
+      { "material": "Black", "shadow": "2a1d17", "mid": "3a2921", "light": "5a3d2b", "high": "7f5738", "emission": 0, "corrupt": false },
+      { "material": "Orange", "shadow": "3a2921", "mid": "5a3d2b", "light": "7f5738", "high": "a6784b", "emission": 0, "corrupt": false },
+      { "material": "Yellow", "shadow": "2f4438", "mid": "4f6b52", "light": "7d9a6e", "high": "a9c47a", "emission": 0, "corrupt": false },
+      { "material": "LightBlue", "shadow": "5a3d2b", "mid": "7f5738", "light": "a6784b", "high": "c99e68", "emission": 0, "corrupt": false },
+      { "material": "*", "shadow": "2a1d17", "mid": "3a2921", "light": "5a3d2b", "high": "7f5738", "emission": 0, "corrupt": false }
+    ],
     "coreGain": 0.25,
     "hits": 1, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 6, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.12, "defeatSeconds": 0.5,
@@ -24,6 +47,13 @@
   },
 
   "brote": {
+    "size": 1.75,
+    "paint": [
+      { "material": "Cactoro_Main", "shadow": "2f4438", "mid": "4f6b52", "light": "7d9a6e", "high": "a9c47a", "emission": 0, "corrupt": false },
+      { "material": "Cactoro_Secondary", "shadow": "1a0d1f", "mid": "2e1636", "light": "4a2156", "high": "6b2d78", "emission": 0.1, "corrupt": true },
+      { "material": "Eye_White", "shadow": "1c1924", "mid": "2e1636", "light": "4a2156", "high": "6b2d78", "emission": 0.15, "corrupt": true },
+      { "material": "*", "shadow": "0e0a12", "mid": "1c1924", "light": "2e1636", "high": "4a2156", "emission": 0, "corrupt": false }
+    ],
     "coreGain": 0.34,
     "hits": 3, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 0, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.12, "defeatSeconds": 0.5,
@@ -35,6 +65,13 @@
   },
 
   "escarabajo": {
+    "size": 2.4,
+    "paint": [
+      { "material": "Shell", "shadow": "2a1d17", "mid": "5a3d2b", "light": "7f5738", "high": "b8813f", "emission": 0, "corrupt": false },
+      { "material": "Material", "shadow": "110e17", "mid": "1c1924", "light": "3a2921", "high": "5a3d2b", "emission": 0, "corrupt": false },
+      { "material": "Plate", "shadow": "1a0d1f", "mid": "2e1636", "light": "4a2156", "high": "9c3c9e", "emission": 0.3, "corrupt": true },
+      { "material": "*", "shadow": "110e17", "mid": "1c1924", "light": "3a2921", "high": "5a3d2b", "emission": 0, "corrupt": false }
+    ],
     "coreGain": 0.34,
     "hits": 2, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 0, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.15, "defeatSeconds": 0.5,
@@ -48,6 +85,7 @@
   },
 
   "raiz": {
+    "size": 2.4,
     "coreGain": 0.34,
     "hits": 2, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 0, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.15, "defeatSeconds": 0.55,
@@ -59,6 +97,14 @@
   },
 
   "enjambre": {
+    "size": 0.8,
+    "paint": [
+      { "material": "Black", "shadow": "1c1924", "mid": "2e2a36", "light": "3f3b45", "high": "5f5a5c", "emission": 0, "corrupt": false },
+      { "material": "Orange", "shadow": "2e2a36", "mid": "3f3b45", "light": "5f5a5c", "high": "837b75", "emission": 0, "corrupt": false },
+      { "material": "Yellow", "shadow": "6b2d78", "mid": "a9c47a", "light": "d4e3a0", "high": "f4faf4", "emission": 0.9, "corrupt": true },
+      { "material": "LightBlue", "shadow": "2e2a36", "mid": "5f5a5c", "light": "837b75", "high": "a99f8f", "emission": 0, "corrupt": false },
+      { "material": "*", "shadow": "2e1636", "mid": "4a2156", "light": "6b2d78", "high": "9c3c9e", "emission": 0, "corrupt": false }
+    ],
     "coreGain": 0.10,
     "hits": 1, "slamHits": 1, "damage": 1,
     "knockbackSpeed": 6, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.12, "defeatSeconds": 0.4,

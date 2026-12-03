@@ -22,8 +22,6 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override string ModelName => "brote";
         /// <inheritdoc/>
-        protected override float Size => 1.75f; // standing height (m)
-        /// <inheritdoc/>
         protected override float Measure(Bounds rest) => rest.size.y;
         /// <inheritdoc/>
         protected override (int count, float length) Growths => (4, 0.42f);
@@ -33,17 +31,6 @@ namespace Nucleo.World.Enemies
 
         /// <summary>Phase name (logs and captures).</summary>
         public AttackPhase Phase => cycle != null ? cycle.Phase : AttackPhase.Ready;
-
-        /// <inheritdoc/>
-        protected override (string s, string m, string l, string h, float emission, bool corrupt) Paint(string src) => src switch
-        {
-            // living base: a sage-green cactus creature (paler and yellower than the grass it stands in) bristling with
-            // pale spines; the corruption is the dark violet growth on its arms and crown and its glowing eyes
-            "Cactoro_Main" => ("2f4438", "4f6b52", "7d9a6e", "a9c47a", 0f, false),
-            "Cactoro_Secondary" => ("1a0d1f", "2e1636", "4a2156", "9c3c9e", 0.3f, true),
-            "Eye_White" => ("6b2d78", "9c3c9e", "d055c9", "f29be6", 0.5f, true),
-            _ => ("0e0a12", "1c1924", "2e1636", "4a2156", 0f, false),
-        };
 
         /// <inheritdoc/>
         protected override void Setup()
