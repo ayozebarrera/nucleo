@@ -218,6 +218,22 @@ vista de llegada.
 7. **Élitros del escarabajo**: surcos y borde.
 8. **Árbol de borde del pueblo (P2, P3)** en lugar de la pila de discos.
 
-### B.7 Pase
+### B.7 Pase (2026-12-03 01:11, commit 0c06cb0)
 
-Se anota al final, cuando termine `tools/qa/pase.sh` (ver el informe de la sesión y `Builds/pase-repaso/`).
+`tools/qa/pase.sh --antes Builds/galeria-antes` (antes = `main` de esta noche + `-nucleoFeet`). Copia del resumen en
+`production/qa/evidence/repaso-arte/pase.txt` y de las diferencias por captura en `diferencias.txt`.
+
+| Paso | Resultado |
+|---|---|
+| lint de salas | OK (solo las observaciones de puertas desalineadas B1-B12 y B3-B8, que ya estaban) |
+| tests EditMode | OK (255 de 255 en la ejecución anterior de esta noche) |
+| build de prueba | OK |
+| galería después | OK, 44 capturas, ninguna fallida |
+| comparar | OK. P1-P3 y la escena del prólogo: 0,00 % de diferencia. Salas de La Grieta y el bosque: 0,3-1,1 % |
+| recorrido G1 → B1 | OK, llegada a B1 en 216,7 s; 5 golpes registrados, todos en G11 (el jefe); no se ha comparado con el número de `main` |
+| prólogo P1 → G1 | OK, 0 golpes |
+
+Mirado a mano en la comparación: G3 (polilla en tonos corteza, sin contorno), G6, G9, G12, B2, B3, B5, B7, B8, B11 y el
+jefe de G11 en combate. No mirado una a una: el resto de capturas "después" (solo su porcentaje de diferencia).
+Efecto lateral visto: al bajar la densidad de `play.back`, las setas que brillan y las flores caen en otras casillas
+(cada casilla tira un solo dado repartido entre los huecos); la cantidad total no cambia a propósito.
