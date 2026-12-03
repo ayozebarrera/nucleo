@@ -212,7 +212,10 @@ namespace Nucleo.Tests
                     given.Add("flag:" + r.id + ":boss");
                 }
             var d = Friend();
-            foreach (var id in new[] { "trae-agua", "trae-brujula", "recuerdo-3", "recuerdo-4", "brizna-lagos", "pide-brujula" })
+            // brizna-lagos (needs only AGUA) became sayable with the Lagos (L4 gives AGUA): it is the friend noticing the
+            // turquoise in the giant's cracks, meant for exactly then
+            Assert.That(given.Contains("AGUA"), Is.True, "the Lagos give AGUA");
+            foreach (var id in new[] { "trae-agua", "trae-brujula", "recuerdo-3", "recuerdo-4", "pide-brujula" })
             {
                 var e = Array.Find(d.entries, x => x.id == id);
                 Assert.That(e, Is.Not.Null, id);
