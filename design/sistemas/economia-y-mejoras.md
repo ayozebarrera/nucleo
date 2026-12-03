@@ -110,3 +110,15 @@ gigante necesita para ir más hondo.
 1. ¿Al morir se recupera el ámbar entero (propuesta), o solo una parte?
 2. ¿"FRAGMENTO" de hoy pasa a ser "esquirla de memoria"?
 3. ¿Mejoras de puño y piedra a elegir (propuesta), o fijas por jefe?
+
+## 11. Decisiones del desarrollador (2026-12-03, noche)
+
+1. **Morir:** como en Hollow Knight y Blasphemous, el ámbar se queda donde caíste y hay que volver a por él. Propuesta en
+   § 2: una lasca del gigante con el ámbar dentro; se recupera de un puñetazo; si mueres otra vez antes, se pierde.
+2. **"FRAGMENTO" (coleccionable de historia) pasa a llamarse "esquirla de memoria".**
+3. **Fuerza y defensa las controlamos nosotros:** cada jefe da un **núcleo de guardián**; el amigo lo cambia por un
+   nivel de uno de dos objetos concretos (tope = número de jefes):
+   - **Nudillos de magma** (fuerza): +1 de daño al puñetazo por nivel; cada golpe que acierta llena más el núcleo del
+     pecho (Recogerse), así que pegar más es también curarse antes. Con la embestida y el pisotón, el mismo daño.
+   - **Coraza de basalto** (defensa): los golpes fuertes quitan medio corazón menos por nivel (nunca menos de medio);
+     y mientras te recoges, el primer golpe no te interrumpe: el gólem es una piedra que aguanta.
