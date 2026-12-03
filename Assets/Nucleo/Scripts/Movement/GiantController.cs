@@ -50,6 +50,11 @@ namespace Nucleo.Movement
         /// <summary>Pisotón (pisoton.md § 3.4): called every frame of the plumb fall with the foot box under the body; the
         /// world resolves the contact table (bounce, break, launch) through the motor.</summary>
         public Action<Bounds> StompFoot;
+        /// <summary>LANZAR: raised on the frame the throw button is pressed in free play (after locks, rest and
+        /// Recogerse are applied), with the aim (unit vector). The world decides whether a stone flies.</summary>
+        public event Action<Vector2> ThrowPressed;
+        /// <summary>Raised on a wall jump (TREPAR), for sound and dust.</summary>
+        public event Action WallJumped;
         /// <summary>Raised on damage with the remaining invulnerability (s).</summary>
         public event Action<int> Hurt;
         /// <summary>Raised on every enemy hit that reaches the body, true if it hurts (false while invulnerable);
@@ -105,6 +110,7 @@ namespace Nucleo.Movement
         float landT = -1f, landSquash, landRecover, landHeavy;
         float climbPhase, climbMove; int lastGripHalf = int.MinValue;
         float prevVx, accelLean;
+        float throwT = -1f; Vector2 throwAim;
         Vector3 visualBase;
 
         /// <summary>Raised when a hand takes a new grip on a vine while climbing (for sound).</summary>
@@ -175,6 +181,7 @@ namespace Nucleo.Movement
             Vector2? water = agua != null && WaterQuery != null ? WaterQuery(Center) : null;
             InWater = water.HasValue;
             Motor.InDeepWater = InWater;
+            Motor.WallDir = WallTouch();
             var inp = (ScriptInput ?? input).Read(Clock != null ? Clock() : clock);
             LastInput = inp;
             if (InputLocked && ScriptInput == null) inp = default;
@@ -186,7 +193,7 @@ namespace Nucleo.Movement
                 inp = default;
             }
             if (Sinking) inp = default;
-            if (Gathering) { inp.move = 0f; inp.jumpPressed = inp.jumpHeld = inp.punchPressed = inp.ramPressed = inp.chargeHeld = false; }
+            if (Gathering) { inp.move = 0f; inp.jumpPressed = inp.jumpHeld = inp.punchPressed = inp.ramPressed = inp.chargeHeld = inp.throwPressed = false; }
             glow = Mathf.MoveTowards(glow, Resting ? 1f : 0f, dt * (Resting ? 1.2f : 2.5f));
             if (GlowMaterials != null) foreach (var m in GlowMaterials) m.SetFloat("_CrackGlow", Mathf.Max(Mathf.Max(glow, SceneGlow), GatherGlow));
             bool groundedBefore = Motor.Grounded; var actionBefore = Motor.Action;
@@ -233,6 +240,13 @@ namespace Nucleo.Movement
                 float d = config.stompFootDepth;
                 StompFoot(new Bounds(transform.position + new Vector3(0f, -d * 0.5f + 0.05f, 0f), new Vector3(config.stompFootWidth, d, 1f)));
             }
+            if (ev.HasFlag(GiantEvents.WallJumped)) WallJumped?.Invoke();
+            if (inp.throwPressed && !Sinking && !Resting)
+            {
+                var aim = StoneThrower.Aim(inp.move, inp.vertical, Motor.Facing);
+                throwT = 0f; throwAim = aim;
+                ThrowPressed?.Invoke(aim);
+            }
             if (ev.HasFlag(GiantEvents.Landed)) Landed?.Invoke(Motor.LastLandingSpeed, ev.HasFlag(GiantEvents.HeavyLanded));
             if (ev != GiantEvents.None) Stepped?.Invoke(ev);
             if (ev.HasFlag(GiantEvents.PunchHitFrame)) DoPunch();
@@ -274,6 +288,18 @@ namespace Nucleo.Movement
 
         bool IsGrounded() =>
             Motor.Velocity.y <= 0.01f && Physics.BoxCast(Center, Half, Vector3.down, out _, Quaternion.identity, 2f * Skin + 0.03f, solid, Ig);
+
+        // TREPAR: a solid wall touching the body's side (+1 right, -1 left, 0 none). The probe box is a little shorter
+        // than the body so the floor and the ceiling at a corner do not count as a wall.
+        int WallTouch()
+        {
+            if ((Motor.Abilities & GiantAbilities.WallJump) == 0 || Motor.Grounded) return 0;
+            var half = new Vector3(Half.x, Half.y - 0.25f, Half.z);
+            const float probe = Skin + 0.05f;
+            if (Physics.BoxCast(Center, half, Vector3.right, out _, Quaternion.identity, probe, solid, Ig)) return 1;
+            if (Physics.BoxCast(Center, half, Vector3.left, out _, Quaternion.identity, probe, solid, Ig)) return -1;
+            return 0;
+        }
 
         bool OverGround(float dx) =>
             Physics.Raycast(transform.position + new Vector3(dx, 0.3f, 0f), Vector3.down, 0.5f, solid, Ig);
@@ -411,6 +437,21 @@ namespace Nucleo.Movement
             }
             else if (!Motor.Grounded) landT = -1f;
 
+            // TREPAR: sliding down a wall, back to it: the back hand grips the rock behind, knees up against it.
+            if (Motor.WallSliding && Motor.Action == GiantAction.Free)
+            {
+                p.backHand = new Vector2(-0.75f, 0.95f); p.frontHand = new Vector2(0.55f, 0.35f);
+                p.lean = 8f; p.legTuck = 20f; p.legSwing = -10f;
+            }
+            // LANZAR: the front arm snaps out along the aim for a moment.
+            if (throwT >= 0f)
+            {
+                throwT += dt;
+                float k = 1f - Mathf.Clamp01(throwT / 0.22f);
+                var reach = new Vector2(Mathf.Abs(throwAim.x), throwAim.y) * 1.3f + new Vector2(0.1f, 0.6f);
+                p.frontHand = Vector2.Lerp(p.frontHand, reach, k);
+                if (throwT > 0.22f) throwT = -1f;
+            }
             float at = Motor.ActionTime;
             switch (Motor.Action)
             {
