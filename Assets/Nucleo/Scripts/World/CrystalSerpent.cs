@@ -63,6 +63,9 @@ namespace Nucleo.World
 
         float H => cfg.headSize;
 
+        /// <summary>The lowest height the camera should show during the fight (a little under the water surface).</summary>
+        public float FrameFloor => arena != null ? arena.Surface - 2.4f : 0f;
+
         /// <summary>Builds the serpent coiled on the lake bottom at <paramref name="spawn"/> (the room's 'B').
         /// <paramref name="solid"/> tells the shards where rock is.</summary>
         public void Build(ZoneGame g, SerpentConfig config, SerpentArena a, IReadOnlyDictionary<string, TextAsset> modelSet, Vector2 spawn, Func<Vector2, bool> solid)
@@ -81,7 +84,7 @@ namespace Nucleo.World
             // Palette: the crab's crystal shell and dark plate (enemigos.json "cangrejo"), corruption magenta for the eyes.
             stone = Mat("110e17", "1c1924", "2f6f7a", "3c7a6c", "000000", 0f);
             plate = Mat("2f6f7a", "5fb3a3", "9fc0a8", "c9fff0", "5fb3a3", 0.15f);
-            crown = Mat("2f6f7a", "5fb3a3", "9fe0cf", "e8fff8", "7ff5e1", 0.25f);
+            crown = Mat("2f6f7a", "5fb3a3", "9fc0a8", "c9fff0", "5fb3a3", 0.2f);
             eye = Mat("9c3c9e", "d055c9", "f29be6", "ffd6f7", "d055c9", 1.1f);
             cleanStone = Mat("26232c", "3f3b45", "5f5a5c", "837b75", "000000", 0f);
             cleanPlate = Mat("17434a", "2f7f7a", "5fb3a3", "9fe0cf", "000000", 0f);
@@ -155,13 +158,13 @@ namespace Nucleo.World
             foreach (int s in new[] { -1, 1 })
                 Put(head, "rock_tallC", new Vector3(0.22f * h, 0.42f * h, 0.3f * h), new Vector3(s * 0.3f * h, 0.24f * h, 0.3f * h), Quaternion.Euler(-62f, 0f, -s * 22f), plate, true);
             string[] cm = { "rock_tallA", "rock_tallB", "rock_tallA", "rock_tallB", "rock_tallC" };
-            float[] cz = { 0.05f, -0.2f, -0.42f, -0.12f, -0.55f }, cx = { 0f, 0.2f, -0.05f, -0.24f, 0.1f }, cl = { 1.0f, 1.25f, 1.05f, 0.85f, 0.7f };
+            float[] cz = { 0.05f, -0.2f, -0.42f, -0.12f, -0.55f }, cx = { 0f, 0.2f, -0.05f, -0.24f, 0.1f }, cl = { 0.7f, 0.85f, 0.75f, 0.6f, 0.5f };
             for (int i = 0; i < cm.Length; i++)
-                burstOnDefeat.Add(Put(head, cm[i], new Vector3(0.36f * h, cl[i] * h, 0.5f * h), new Vector3(cx[i] * h, 0.22f * h, cz[i] * h),
+                burstOnDefeat.Add(Put(head, cm[i], new Vector3(0.3f * h, cl[i] * h, 0.42f * h), new Vector3(cx[i] * h, 0.22f * h, cz[i] * h),
                     Quaternion.Euler(-58f - 6f * i, 0f, -cx[i] * 60f), crown, true));
             // eyes: flat pebbles turned to the sides, glowing
             foreach (int s in new[] { -1, 1 })
-                Put(head, "Pebble_Round_1", new Vector3(0.15f * h, 0.07f * h, 0.26f * h), new Vector3(s * 0.43f * h, 0.12f * h, 0.38f * h), Quaternion.Euler(0f, 0f, 90f), eye);
+                Put(head, "Pebble_Round_1", new Vector3(0.2f * h, 0.1f * h, 0.32f * h), new Vector3(s * 0.47f * h, 0.13f * h, 0.36f * h), Quaternion.Euler(0f, 0f, 90f), eye);
             // jaw: hinged at the back of the skull, opens downward
             jaw = new GameObject("Jaw").transform;
             jaw.SetParent(head, false);
@@ -276,7 +279,7 @@ namespace Nucleo.World
             return true;
         }
 
-        Bounds HeadBounds => new(new Vector3(head.position.x, head.position.y, 0f), new Vector3(1.25f * H, 0.95f * H, 4f));
+        Bounds HeadBounds => new(new Vector3(head.position.x, head.position.y, 0f), new Vector3(1.1f * H, 0.7f * H, 4f));
 
         void BeginDefeat()
         {
@@ -442,7 +445,7 @@ namespace Nucleo.World
             float flick = 0.75f + 0.25f * Mathf.Sin(life * 40f);
             var corrupt = NucleoPalette.Hex("d055c9");
             plate.SetColor("_Emission", Color.Lerp(NucleoPalette.Hex("5fb3a3") * 0.15f, corrupt * 0.9f * flick, g * 0.8f));
-            crown.SetColor("_Emission", Color.Lerp(NucleoPalette.Hex("7ff5e1") * 0.25f, corrupt * 1.3f * flick, g));
+            crown.SetColor("_Emission", Color.Lerp(NucleoPalette.Hex("5fb3a3") * 0.2f, corrupt * 1.3f * flick, g));
             eye.SetColor("_Emission", corrupt * (1.1f + 1.2f * g * flick));
             stone.SetColor("_Emission", flash > 0f ? Color.white * (flash / 0.12f) * 0.8f : Color.black);
             if (flash > 0f) crown.SetColor("_Emission", Color.white * (flash / 0.12f));

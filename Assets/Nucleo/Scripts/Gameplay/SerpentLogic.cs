@@ -29,7 +29,7 @@ namespace Nucleo.Gameplay
         [Header("Body")]
         /// <summary>Segments behind the head, the gap between them along the path, and the tail's size relative to the neck.</summary>
         public int segments = 14;
-        public float segmentSpacing = 0.78f, tailScale = 0.3f, headSize = 1.6f, neckSize = 1.15f;
+        public float segmentSpacing = 0.95f, tailScale = 0.3f, headSize = 1.75f, neckSize = 1.5f;
 
         [Header("Swim (between attacks: the crest of plates breaks the surface)")]
         public float swimSpeed = 4.5f, swimDepth = 0.75f, swimBob = 0.35f, swimBobRate = 2.2f, keepDistance = 7f;
@@ -42,15 +42,15 @@ namespace Nucleo.Gameplay
         public float diveTelegraph = 1.0f, diveTime = 1.25f, diveLead = 1.6f, diveSpan = 9f, diveClear = 2.2f, diveMinApex = 3f;
 
         [Header("Sweep (rises beside the hero's ledge, rears back glowing, sweeps its head low across it)")]
-        public float sweepTelegraph = 1.0f, sweepTime = 0.45f, sweepReach = 9f, sweepHeight = 0.85f, sweepRear = 3.2f;
+        public float sweepTelegraph = 1.0f, sweepTime = 0.45f, sweepReach = 9f, sweepHeight = 1.0f, sweepRear = 3.2f;
 
         [Header("Spit (rears up out of the water, mouth glowing, spits crystal shards in an arc)")]
-        public float spitTelegraph = 0.9f, spitRise = 3.4f, spitMinDistance = 5f, spitMaxDistance = 9f;
+        public float spitTelegraph = 0.9f, spitRise = 3.4f, spitAboveHero = 2.4f, spitMinDistance = 5f, spitMaxDistance = 9f;
         public int spitCount = 3, phase2SpitCount = 5;
         public float spitInterval = 0.16f, spitSpread = 1.7f, spitFlight = 0.85f, spitGravity = 22f, shardRadius = 0.35f;
 
         [Header("Rest (after every attack the head lies on a ledge, dazed: the punish window)")]
-        public float restTime = 1.5f, restAbove = 0.8f, restOut = 0.9f, retreatTime = 0.6f;
+        public float restTime = 1.5f, restAbove = 0.9f, restOut = 1.4f, retreatTime = 0.6f;
 
         /// <summary>Seed of its choices (the same fight every run).</summary>
         public int seed = 20261203;
@@ -158,7 +158,7 @@ namespace Nucleo.Gameplay
         public bool ClearAbove(float x)
         {
             if (x <= OpenMinX || x >= OpenMaxX) return false;
-            foreach (var l in Ledges) if (x > l.X0 - 0.4f && x < l.X1 + 0.4f) return false;
+            foreach (var l in Ledges) if (x > l.X0 - 1.2f && x < l.X1 + 1.2f) return false;
             return true;
         }
 
@@ -383,7 +383,7 @@ namespace Nucleo.Gameplay
                     break;
                 }
                 case SerpentState.SweepTelegraph:
-                    HeadTarget = new Vector2(SweepFromX + sweepSide * 1.6f, SweepTop + c.sweepRear);
+                    HeadTarget = new Vector2(SweepFromX + sweepSide * 2.4f, SweepTop + c.sweepRear);
                     HeadSpeed = c.rushSpeed * 1.3f;
                     if (StateTime >= tel) Enter(SerpentState.SweepActive);
                     break;
@@ -391,7 +391,7 @@ namespace Nucleo.Gameplay
                 {
                     float t = StateTime / Mathf.Max(0.05f, c.sweepTime);
                     HeadExact = true;
-                    var from = new Vector2(SweepFromX + sweepSide * 1.6f, SweepTop + c.sweepRear);
+                    var from = new Vector2(SweepFromX + sweepSide * 2.4f, SweepTop + c.sweepRear);
                     var low = new Vector2(SweepFromX + sweepSide * 0.4f, SweepTop + c.sweepHeight);
                     var end = new Vector2(SweepToX, SweepTop + c.sweepHeight);
                     // a short drop from the reared pose onto the ledge (first fifth), then the low swing across it
@@ -498,7 +498,7 @@ namespace Nucleo.Gameplay
                     // rears up out of open water at a distance, on the side the head is on if there is room
                     int side = head.x >= feet.x ? 1 : -1;
                     float x = SpitX(feet.x, side);
-                    HeadTarget = new Vector2(x, arena.Surface + c.spitRise);
+                    HeadTarget = new Vector2(x, Mathf.Max(arena.Surface + c.spitRise, feet.y + c.spitAboveHero)); // above the hero's ledge: a clear line to spit along
                     Tel(c.spitTelegraph);
                     Enter(SerpentState.SpitTelegraph);
                     break;

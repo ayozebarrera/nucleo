@@ -2005,6 +2005,8 @@ namespace Nucleo.World
             // the framing is shared with the near layer's placement rule (CameraFraming, NearPlacement)
             float x = g.W <= halfW * 2f ? g.W * 0.5f : Mathf.Clamp(p.x + look, halfW, g.W - halfW);
             float y = g.H <= halfH * 2f ? g.H * 0.5f : Mathf.Clamp(p.y + CameraFraming.Lift, halfH, g.H - halfH);
+            // the serpent's fight: keep the water surface in frame (its ripples are the telegraph of the dive)
+            if (guardian is CrystalSerpent cs && cs.Engaged && !cs.Defeated) y = Mathf.Max(Mathf.Min(y, cs.FrameFloor + halfH), Mathf.Min(halfH, g.H - halfH));
             return new Vector3(x, y, 0f) - Quaternion.Euler(CameraFraming.PitchDegrees, 0f, 0f) * Vector3.forward * PlaneDistance;
         }
 
