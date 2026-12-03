@@ -388,7 +388,16 @@ deja sitio en la losa para él.
 tapa para siempre a `defecto`; y habla de "paredes con vetas ámbar", de un orden de poderes anterior. Conviene
 revisarla cuando se toque el archivo.
 
-## 9. Preguntas para el desarrollador (solo estas tres)
+## 9. Decisiones del desarrollador (2026-12-03)
+
+1. **El segundo recuerdo (B8) enseña al amigo de niño**, dormido sobre el brazo de piedra del gólem. El dibujo 2 del
+   campamento es ese. Los documentos que hablen de "recuerdos del pueblo del gigante" para MEMORIA_2 se corrigen.
+2. **Las piedras que brillan del prólogo salían de La Grieta.** Es canon: sostiene la primera petición.
+3. **Cuatro peticiones, con la brújula.**
+
+Con esto el documento deja de ser propuesta en esos tres puntos; el resto sigue marcado como propuesta en § 8.
+
+## 9 bis. Las preguntas tal como se plantearon (registro)
 
 1. **¿Qué enseña el segundo recuerdo?** El juego dice hoy "el amigo, pequeño, dormido sobre tu brazo de piedra"
    (`ZoneGame.KeyNames`), y el diseño de B8 habla de un mural "del pueblo del gigante y el bosque cuando estaba vivo";
