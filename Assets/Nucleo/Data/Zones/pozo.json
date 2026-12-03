@@ -1,7 +1,7 @@
 {
  "zone": "H",
  "name": "El Pozo del gigante",
- "biome": "grieta",
+ "biome": "nucleo",
  "rooms": [
   {
    "id": "H1",
