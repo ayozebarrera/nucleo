@@ -15,7 +15,7 @@ namespace Nucleo.Movement
     /// <summary>Keyboard and gamepad through the Input System (design/prototipos/movimiento.md, controls table).</summary>
     public sealed class DeviceGiantInput : IGiantInputSource, System.IDisposable
     {
-        readonly InputAction move, jump, punch, charge, vertical, ram, interact;
+        readonly InputAction move, jump, punch, charge, vertical, ram, interact, throwStone;
 
         /// <summary>True when the last button or stick the player touched was on a gamepad (prompts show pad glyphs).</summary>
         public static bool UsingGamepad { get; private set; }
@@ -45,11 +45,14 @@ namespace Nucleo.Movement
             // and east are already jump, punch and charge.
             interact = new InputAction("Interact", InputActionType.Button);
             interact.AddBinding("<Keyboard>/e"); interact.AddBinding("<Gamepad>/buttonNorth");
+            // Throw (LANZAR): I on the keyboard (above K, beside J/L), the left trigger on a pad (free in play).
+            throwStone = new InputAction("Throw", InputActionType.Button);
+            throwStone.AddBinding("<Keyboard>/i"); throwStone.AddBinding("<Gamepad>/leftTrigger");
             foreach (var a in All) a.Enable();
         }
 
         InputAction[] all;
-        InputAction[] All => all ??= new[] { move, jump, punch, charge, vertical, ram, interact };
+        InputAction[] All => all ??= new[] { move, jump, punch, charge, vertical, ram, interact, throwStone };
 
         void TrackDevice()
         {
@@ -77,6 +80,7 @@ namespace Nucleo.Movement
             ramPressed = ram.WasPressedThisFrame(),
             interactPressed = interact.WasPressedThisFrame(),
                 interactHeld = interact.IsPressed(),
+                throwPressed = throwStone.WasPressedThisFrame(),
             };
         }
 
@@ -135,7 +139,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -154,7 +158,7 @@ namespace Nucleo.Movement
         readonly System.Func<float> targetX;
         int index;
         float stepStart = -1f;
-        bool prevJump, prevPunch, prevInteract;
+        bool prevJump, prevPunch, prevInteract, prevThrow;
 
         /// <summary>The step being executed, for logs.</summary>
         public string Current => index < steps.Count ? $"{steps[index].kind} {steps[index].value:F1}" : "done";
@@ -259,6 +263,15 @@ namespace Nucleo.Movement
                     else { i.move = Mathf.Sign(d) * 0.3f; done = true; }
                     break;
                 }
+                case Kind.WallClimb:
+                    // TREPAR: hold into the wall on side sign(value) for |value| seconds, jumping every 0.6 s (the first
+                    // from the floor, the rest off the wall): the mantis-claw climb of a single wall.
+                    i.move = Mathf.Sign(s.value); i.jumpHeld = (el % 0.6f) < 0.35f; done = el > Mathf.Abs(s.value);
+                    break;
+                case Kind.Throw:
+                    // LANZAR: aim (value 1 = up, 0 = ahead) and press throw once.
+                    i.vertical = s.value; i.throwPressed = el > 0.05f && el < 0.1f; done = el > 0.4f;
+                    break;
                 case Kind.ClimbDown:
                     // hold down for value seconds (down a vine, out through a bottom door)
                     i.vertical = -1f; done = el > s.value;
@@ -276,7 +289,8 @@ namespace Nucleo.Movement
 
         Nucleo.Gameplay.GiantInput Edges(Nucleo.Gameplay.GiantInput i)
         {
-            bool punchHeld = i.punchPressed, interactHeld = i.interactPressed;
+            bool punchHeld = i.punchPressed, interactHeld = i.interactPressed, throwHeld = i.throwPressed;
+            i.throwPressed = throwHeld && !prevThrow; prevThrow = throwHeld;
             i.jumpPressed = i.jumpHeld && !prevJump;
             i.punchPressed = punchHeld && !prevPunch;
             i.interactPressed = interactHeld && !prevInteract;

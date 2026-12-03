@@ -160,6 +160,7 @@ namespace Nucleo.World
         string enteredBy;
         RoomKit kit;
         RoomView room;
+        LanzarConfig lanzar; StoneThrower thrower; Vector2? throwQueued;
         GiantController giant;
         StoneGiant giantVisual;
         DialogueDef dialogue;
@@ -536,6 +537,12 @@ namespace Nucleo.World
                 if (ev.HasFlag(GiantEvents.PunchHitFrame)) { Sfx("punch_swing", giant.transform.position, 0.8f); BeginPunch(); }
             };
             giant.PunchResolved += (p, _) => EndPunch(p);
+            // LANZAR (the thrown stone) and TREPAR (wall jump): tuning in Resources/lanzar.json and giant-motor.json.
+            lanzar = LanzarConfig.FromJson(Resources.Load<TextAsset>("lanzar")?.text);
+            foreach (var err in lanzar.Validate()) Debug.LogWarning("[Zone] lanzar.json: " + err);
+            thrower = new StoneThrower(lanzar);
+            giant.ThrowPressed += aim => throwQueued = aim;
+            giant.WallJumped += () => { Sfx("jump", giant.transform.position, 0.7f); Fx.Play("dust-poof", giant.transform.position + Vector3.up * 1.2f, 0.4f, giant.Motor.Facing < 0); };
             giant.Purified += OnPurified;
             giant.GlowMaterials = new[] { stoneMat, stoneDarkMat };
             stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
@@ -1468,12 +1475,42 @@ namespace Nucleo.World
             foreach (var e in room.Entities) if (e.gameObject.activeInHierarchy) e.OnPurify(this, at, radius, charge);
         }
 
+        // LANZAR: a queued throw flies if the power is held and the golem has a hand free (and the cooldown ran out).
+        void ThrowTick()
+        {
+            bool can = state.Has("LANZAR") && !giant.InputLocked && !giant.Sinking && StoneThrower.ActionAllows(giant.Motor.Action);
+            bool go = thrower.Step(throwQueued.HasValue, can, Time.deltaTime);
+            if (go)
+            {
+                var aim = throwQueued.Value;
+                var from = giant.transform.position + new Vector3(giant.Motor.Facing * lanzar.originForward, lanzar.originUp, 0f);
+                StoneShot.Throw(room.transform, lanzar, from, aim, coreMat, Fx, OnStoneStruck);
+                Sfx("punch_swing", from, 0.6f);
+                if (Arg("-nucleoPilot")) Debug.Log($"[Zone] stone thrown aim={aim} from={from}");
+            }
+            throwQueued = null;
+        }
+
+        // The stone struck something solid: a kind it cleanses ('n', lanzar.json "cleanses") purifies at once; anything
+        // else just takes the spark.
+        void OnStoneStruck(Vector3 at)
+        {
+            Fx.Play("hit-spark", at, 0.8f, false, -1.25f);
+            Sfx("punch_hit", at, 0.4f);
+            foreach (var c in Physics.OverlapSphere(at, lanzar.radius + 0.15f, 1, QueryTriggerInteraction.Ignore))
+                if (c.GetComponentInParent<RoomEntity>() is CrustEntity crust && lanzar.Cleanses(crust.Kind) && crust.OnStone())
+                {
+                    Debug.Log($"[Zone] stone cleansed {crust.Id}");
+                    break;
+                }
+        }
+
         // What this slam can actually clean (mirrors the entities' own rules: deep roots need CARGA, far ones LANZAR,
         // murky water AGUA, the big node a 0.4 charge); the purify sound plays only then, resisting things stay dull.
         bool CanCleanse(char kind, float charge) => kind switch
         {
             'D' => state.Has("CARGA"),
-            'n' => state.Has("LANZAR"),
+            'n' => false, // high nodes: only the thrown stone (OnStoneStruck)
             'w' => state.Has("AGUA"),
             'N' => charge >= 0.4f,
             _ => true,
@@ -1791,6 +1828,7 @@ namespace Nucleo.World
             }
             FrameAudio();
             VetaTick();
+            ThrowTick();
             // Interact edges (E / pad north) are only recorded in free play; dialogue and the altar screen read their own.
             if (giant.LastInput.interactPressed && talking == null && !vetaScreen.Open && !paused && !showMap) interactEdgeFrame = Time.frameCount;
             var pb = giant.BodyBounds;

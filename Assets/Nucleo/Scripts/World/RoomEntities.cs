@@ -157,10 +157,19 @@ namespace Nucleo.World
             var b = WorldBounds;
             float d = Vector3.Distance(b.ClosestPoint(at), at);
             if (d > radius) return;
-            if (Kind == 'n' && !state.Has("LANZAR")) { Resist(); return; } // only the thrown stone reaches it
+            if (Kind == 'n') { Resist(); return; } // only the thrown stone reaches it (OnStone)
             if (Kind == 'D' && !state.Has("CARGA")) { Resist(); return; } // no words: it just tightens
             dissolveAt = Time.time - game.WaveTau * Mathf.Log(Mathf.Max(0.001f, 1f - d / radius));
             fxDone = false;
+        }
+
+        /// <summary>LANZAR: the thrown stone struck these roots; they give at once (the caller checks the kind against
+        /// lanzar.json "cleanses"). False if they were already going.</summary>
+        public bool OnStone()
+        {
+            if (dissolveAt > 0f || state.Flag(Id)) return false;
+            dissolveAt = Time.time; fxDone = false;
+            return true;
         }
 
         /// <inheritdoc/>
