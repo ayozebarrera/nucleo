@@ -33,10 +33,10 @@ r.fill(7, 1, 8, 58, "v")                                # chains of the forge ha
 for i, y in enumerate(range(52, 6, -8)):                # landings off the chain, left and right in turn
     r.fill(1, y, 5, y) if i % 2 == 0 else r.fill(10, y, 14, y)
 r.fill(10, 5, 14, 5)                                    # the top landing by the door
-r.put(3, 28, "o")
+r.put(3, 35, "x")                                       # an escoria on a landing (the chimney is built, not a cavity: no bat)
 r.save({"1": "F1.2", "2": "F3.1"}, mapxy=(12, 5),
        note="Pozo alto y fino: cadenas de la forja en el centro y rellanos a los lados. El aire caliente sube "
-            "(provisional: se trepa por las cadenas).")
+            "(provisional: se trepa por las cadenas). Una escoria en un rellano.")
 
 # ---------------------------------------------------------------- F3: the forge
 r = Room("F3", "Fragua", 90, 32)
@@ -44,11 +44,11 @@ cave(r, 1, 3, 88, 30, top=1, bottom=1, seed=3)
 r.carve(1, 4, 8, 9).fill(1, 9, 8, 9)                    # the ledge in from the chimney
 r.fill(9, 1, 10, 29, "v")                             # a chain down from it (and back up)
 r.fill(18, 24, 26, 24).fill(36, 20, 46, 20).fill(56, 24, 64, 24)   # anvils
-r.put(40, 19, "b").put(60, 23, "b")                     # thorn sprouts as forge turrets
+r.put(41, 19, "x").put(60, 23, "x")                     # escorias cooling on the anvils
 r.carve(40, 27, 43, 31)
 r.door_side("L", 5, 7, "1").door_side("R", 26, 28, "2").door_side("B", 40, 43, "3")
 r.save({"1": "F2.2", "2": "F4.1", "3": "F7.1"}, light=True, mapxy=(13, 5),
-       note="Taller del pueblo de piedra: yunques, crisoles, gólems a medio hacer. Dos torretas sobre los yunques.")
+       note="Taller del pueblo de piedra: yunques, crisoles, gólems a medio hacer. Dos escorias enfriándose sobre los yunques.")
 
 # ---------------------------------------------------------------- F4: the stone belt
 r = Room("F4", "Cinta de piedra", 120, 8)

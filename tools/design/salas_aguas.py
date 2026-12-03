@@ -28,21 +28,21 @@ r.save({"1": "G10.2", "2": "M1.1"}, mapxy=(0, 8),
 r = Room("M1", "Charca negra", 60, 22)
 cave(r, 1, 2, 58, 20, top=2, bottom=1, seed=1).carve(5, 1, 8, 3)
 flood(r, 1, 58, 10, 20).carve(5, 1, 8, 9, "~").door_side("T", 5, 8, "1")
-r.fill(22, 6, 30, 9).put(26, 5, "o")                                  # a rock island in the air, a moth over it
-r.put(40, 19, "y")                                                    # an eel in the bottom
+r.fill(22, 6, 30, 9).put(35, 7, "u")                                  # a rock island in the air; a jellyfish over the water
+r.put(45, 20, "z")                                                    # a crab on the pond floor
 r.door_side("R", 14, 16, "2").carve(40, 0, 43, 9, "~").door_side("T", 40, 43, "3")   # the murky pool of La Sima (S7)
 r.save({"1": "M0.2", "2": "M2.1", "3": "S7.2"}, mapxy=(0, 10),
-       note="Charca ancha: aire arriba, agua negra abajo. Un islote con una polilla; una anguila en el fondo.")
+       note="Charca ancha: aire arriba, agua negra abajo. Un islote; una medusa sobre el agua y un cangrejo en el fondo.")
 
 # ---------------------------------------------------------------- M2: the long gallery
 r = Room("M2", "Galería larga", 140, 10)
 cave(r, 1, 1, 138, 8, top=1, bottom=1, seed=2)
 flood(r, 1, 138, 3, 8)
 r.fill(30, 1, 33, 4).fill(60, 5, 63, 8).fill(95, 1, 98, 4).fill(120, 5, 123, 8)   # teeth: over, under, over, under
-r.put(76, 8, "y")
+r.put(74, 8, "z")
 r.door_side("L", 5, 7, "1").door_side("R", 5, 7, "2")
 r.save({"1": "M1.2", "2": "M3.1"}, mapxy=(2, 10),
-       note="Pasillo inundado muy largo y bajo, con bolsas de aire arriba y dientes de roca. Una anguila a mitad.")
+       note="Pasillo inundado muy largo y bajo, con bolsas de aire arriba y dientes de roca. Un cangrejo en el fondo, a mitad.")
 
 # ---------------------------------------------------------------- M3: the Drowned One (boss, LANZAR)
 r = Room("M3", "El Ahogado", 44, 40)
@@ -79,10 +79,10 @@ r.save({"1": "B9.3", "2": "M4.2", "3": "M6.1"}, mapxy=(9, 10),
 r = Room("M6", "Lago muerto", 148, 12)
 cave(r, 1, 1, 146, 10, top=1, bottom=1, seed=6)
 flood(r, 1, 146, 4, 10)
-r.put(50, 10, "y").put(100, 10, "z")
+r.put(50, 2, "u").put(100, 10, "z")
 r.door_side("L", 7, 9, "1").door_side("R", 5, 7, "2")
 r.save({"1": "M5.3", "2": "L13.1"}, mapxy=(10, 11),
-       note="Agua quieta y oscura bajo B10 y B11; sale a la galería ahogada (L13) y al fondo de los Lagos.")
+       note="Agua quieta y oscura bajo B10 y B11; sale a la galería ahogada (L13) y al fondo de los Lagos. Una medusa sobre el agua y un cangrejo en el fondo.")
 
 
 def zone_checks():

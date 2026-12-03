@@ -63,7 +63,7 @@
     "#........................................................................................#",
     "1........................................................................................2",
     "1........................................................................................2",
-    "1.............................d.............................e............................2",
+    "1.............................d...............................d..........................2",
     "############################################################################4444##########"
    ],
    "exits": [
@@ -93,7 +93,7 @@
    "boss": false,
    "mapX": 22,
    "mapY": 12,
-   "note": "Calle larga de casas de piedra. En medio se abre el pie de la torre (solo se sube trepando por las paredes). Al fondo, escaleras hundidas bajan al templo."
+   "note": "Calle larga de casas de piedra. En medio se abre el pie de la torre (solo se sube trepando por las paredes). Al fondo, escaleras hundidas bajan al templo. Dos centinelas."
   },
   {
    "id": "R3",
@@ -123,7 +123,7 @@
     "#.....vv...............................#",
     "#.....vv...............................#",
     "#.....vv...............................#",
-    "#.....vv....................o..........#",
+    "#.....vv....................d..........#",
     "#.....vv..............#############....#",
     "#.....vv...............................#",
     "#.....vv...............................#",
@@ -150,7 +150,7 @@
    "boss": false,
    "mapX": 24,
    "mapY": 11,
-   "note": "Casas colgadas de la pared una sobre otra; arriba del todo, en la última, una veta."
+   "note": "Casas colgadas de la pared una sobre otra; arriba del todo, en la última, una veta. Un centinela guarda un tejado."
   },
   {
    "id": "R7",
@@ -264,7 +264,7 @@
     "#............LL..........vv.............DD.......#",
     "2............LL.........................DD.......3",
     "2............LL.........................DD.......3",
-    "2............LL.................b.......DD.......3",
+    "2............LL.................d.......DD.......3",
     "##################################################",
     "##################################################"
    ],
@@ -290,7 +290,7 @@
    "boss": false,
    "mapX": 23,
    "mapY": 13,
-   "note": "Templo del pueblo de piedra. Una puerta de glifos al oeste (la cisterna); raíces profundas al este (la plaza, CARGA)."
+   "note": "Templo del pueblo de piedra. Una puerta de glifos al oeste (la cisterna); raíces profundas al este (la plaza, CARGA). Un centinela en la nave."
   },
   {
    "id": "R5",
@@ -367,7 +367,7 @@
     "#.............................................................FF.....#",
     "#.............................................................FF.....#",
     "#.............................................................FF.....#",
-    "#..................................o..........................FF.....#",
+    "#.............................................................FF.....#",
     "#.............................................................FF.....#",
     "#.............................................................FF.....#",
     "#.............................................................FF.....#",
@@ -395,7 +395,7 @@
    "boss": false,
    "mapX": 24,
    "mapY": 13,
-   "note": "La plaza del pueblo, llena de corrupción: tres enemigos. Al fondo, la persiana del taller."
+   "note": "La plaza del pueblo, llena de corrupción: dos centinelas. Al fondo, la persiana del taller."
   },
   {
    "id": "R8",

@@ -22,8 +22,9 @@ r.carve(1, 11, 38, 13)
 r.carve(20, 0, 24, 3).door_side("T", 20, 24, "1")
 r.fill(4, 14, 13, 14).fill(4, 11, 13, 11, "#")
 r.carve(30, 14, 34, 15).door_side("B", 30, 34, "2")
+r.put(22, 13, "x")                                       # an escoria on the brim, glowing like the core below
 r.save({"1": "K5.3", "2": "H2.1"}, light=True, mapxy=(26, 1),
-       note="Bajo el sello: el brocal del Pozo. Los glifos de las paredes cuentan los cuatro recuerdos. Abajo, la caída.")
+       note="Bajo el sello: el brocal del Pozo. Los glifos de las paredes cuentan los cuatro recuerdos. Abajo, la caída. Una escoria en el brocal.")
 
 # ---------------------------------------------------------------- H2: the Well
 r = Room("H2", "El Pozo", 16, 150)
@@ -31,8 +32,9 @@ r.carve(1, 0, 14, 148).door_side("T", 5, 9, "1").door_side("B", 5, 9, "2")
 for i, y in enumerate(range(20, 140, 12)):              # broken landings to break the fall (and look at the Ruinas)
     x = 1 if i % 2 == 0 else 10
     r.fill(x, y, x + 4, y)
+r.put(3, 45, "s").put(12, 81, "s")                       # two bats hanging under broken landings
 r.save({"1": "H1.2", "2": "N1.1"}, mapxy=(26, 2),
-       note="Caída larga por el Pozo, que atraviesa las Ruinas (se construyeron a su alrededor). Solo se baja.")
+       note="Caída larga por el Pozo, que atraviesa las Ruinas (se construyeron a su alrededor). Solo se baja. Dos murciélagos cuelgan bajo los rellanos rotos.")
 
 
 def main():
