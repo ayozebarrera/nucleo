@@ -271,24 +271,6 @@ namespace Nucleo.World
         /// <summary>World bounds of the giant's body.</summary>
         public Bounds PlayerBounds => giant.BodyBounds;
 
-        readonly List<Vector2> altarPoints = new();
-        int shelterFrame = -1; bool sheltered;
-        /// <summary>True while the giant is next to an altar of the current room (docs/enemigos.md, "Refugio del altar":
-        /// within <see cref="EnemyCatalog.altarShelterRadius"/> of a <see cref="SaveEntity"/>). No enemy starts an attack
-        /// while this holds. Worked out once per frame.</summary>
-        public bool PlayerSheltered
-        {
-            get
-            {
-                if (shelterFrame == Time.frameCount) return sheltered;
-                shelterFrame = Time.frameCount; altarPoints.Clear();
-                if (room != null && giant != null)
-                    foreach (var e in room.Entities)
-                        if (e is SaveEntity se) altarPoints.Add(se.WorldBounds.center);
-                sheltered = giant != null && AltarShelter.Sheltered(PlayerBounds.center, altarPoints, enemyCatalog.altarShelterRadius);
-                return sheltered;
-            }
-        }
         /// <summary>The giant's velocity (m/s).</summary>
         public Vector2 PlayerVelocity => giant.Motor.Velocity;
         /// <summary>The giant landed on an enemy (the beetle): it hops off at <paramref name="speed"/> m/s.</summary>
@@ -793,6 +775,18 @@ namespace Nucleo.World
 
         void LoadRoom(string id, string door, Vector2? feet, bool storySet = false)
         {
+            // An old save made at an altar that has since moved into a rest room of its own (decision 2026-12-03, G4 -> G13,
+            // B4 -> B13): wake in that rest room, at its altar (QA placements keep the exact room).
+            if (feet.HasValue && !Arg("-nucleoAt") && !Arg("-nucleoFeet"))
+            {
+                string wake = RestRooms.WakeRoom(FindRoom(id, false));
+                if (wake != id && FindRoom(wake, false) != null)
+                {
+                    Debug.Log($"[Zone] no altar in {id}: waking in its rest room {wake}");
+                    if (state.saveRoom == id) state.saveRoom = wake;
+                    id = wake;
+                }
+            }
             var def = FindRoom(id) ?? zone.rooms[0];
             // the friend goes down to the entrance of La Grieta once the giant has left G1 the first time
             if (!storySet && def.id != "G1" && state.Flag(FriendUpFlag)) state.SetFlag(FriendDownFlag);
@@ -1301,7 +1295,7 @@ namespace Nucleo.World
         /// <summary>Hurts the giant (with its invulnerability window).</summary>
         public void HurtPlayer(float fromX, int amount)
         {
-            // resting at an altar nothing hurts the giant (docs/enemigos.md, "Refugio del altar")
+            // resting at an altar nothing hurts the giant (docs/enemigos.md; rest altars sit in rooms of their own anyway)
             if (giant != null && giant.Resting) { if (Unattended) Debug.Log($"[Zone] hit ignored (resting at an altar) hp={state.health}"); return; }
             if (giant != null && giant.Motor.StompGrace > 0f) // pisoton.md § 3.6 stompGrace
             { if (Unattended) Debug.Log($"[Zone] hit ignored (stompGrace {giant.Motor.StompGrace:F2}) y={giant.transform.position.y:F2} hp={state.health}"); return; }

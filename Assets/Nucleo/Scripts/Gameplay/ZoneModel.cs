@@ -49,6 +49,9 @@ namespace Nucleo.Gameplay
         /// <summary>Small things lying in the room that the golem picks up by hand (salas_lib.py save(pickups=...);
         /// design/narrativa/campamento-y-peticiones.md § 4): the friend's requests.</summary>
         public PickupDef[] pickups;
+        /// <summary>The rest room hanging off this room (salas_lib.py save(rest_room=...)): an old save made at an altar
+        /// this room no longer has wakes there (<see cref="RestRooms.WakeRoom"/>). Empty: none.</summary>
+        public string restRoom;
     }
 
     /// <summary>One small pickup of a room: an item of its own key resting on the floor of cell (<c>x</c>, <c>row</c>

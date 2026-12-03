@@ -54,7 +54,7 @@ namespace Nucleo.World.Enemies
             {
                 case AttackPhase.Ready:
                     Face(golem.x >= pose.position.x ? 1 : -1);
-                    if (inRange && !game.PlayerSheltered) { cycle.Begin(); Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}"); Sound(T.telegraphSound, T.telegraphVolume); }
+                    if (inRange) { cycle.Begin(); Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}"); Sound(T.telegraphSound, T.telegraphVolume); }
                     glow = Mathf.MoveTowards(glow, 0f, dt * 3f);
                     break;
                 case AttackPhase.Telegraph:
