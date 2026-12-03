@@ -300,7 +300,7 @@ namespace Nucleo.World.Enemies
             anim?.Tick(dt);
             PlaceGrowths();
             flashT -= dt;
-            if (flashT > 0f) Flash(0.9f); else Recolour();
+            if (flashT > 0f) Flash(squashT > 0f ? squashFlash : 0.9f); else Recolour();
             UpdateHurtBox();
             hurt.enabled = Exposed;
             if (!Exposed) return;
@@ -322,21 +322,23 @@ namespace Nucleo.World.Enemies
         public bool TryStomp(Bounds foot, int hits)
         {
             if (!isActiveAndEnabled || !Exposed || !HurtBounds.Intersects(foot)) return false;
-            TakeHit(new Vector3(HurtBounds.center.x, HurtBounds.max.y + 1f, 0f), hits);
+            TakeHit(new Vector3(HurtBounds.center.x, HurtBounds.max.y + 1f, 0f), hits, 0f, true); // lands even right after a punch
             return true;
         }
 
-        float squashT; Vector2 squashScale; Vector3 squashBase;
+        float squashT, squashFlash = 0.9f; Vector2 squashScale; Vector3 squashBase;
 
         /// <summary>Feedback of the Pisotón (pisoton.md § 3.9): the model is squashed to <paramref name="scale"/>
         /// (x = width, y = height, see StompRules.SquashScale) for <paramref name="seconds"/>, then goes back; if the
-        /// stomp defeated it, its normal defeat (white hold, burst) starts when the squash ends.</summary>
-        public void StompSquash(Vector2 scale, float seconds)
+        /// stomp defeated it, its normal defeat (white hold, burst) starts when the squash ends. While squashed the hit
+        /// flash is only <paramref name="flash"/> (0-1), so the squash reads instead of a white blob.</summary>
+        public void StompSquash(Vector2 scale, float seconds, float flash)
         {
             if (modelT == null || seconds <= 0f) return;
             if (squashT <= 0f) squashBase = defeatT >= 0f ? defeatScale : modelT.localScale;
-            squashT = seconds; squashScale = scale;
+            squashT = seconds; squashScale = scale; squashFlash = flash;
             modelT.localScale = Vector3.Scale(squashBase, new Vector3(scale.x, scale.y, scale.x));
+            Flash(flash); // TakeHit/Defeat already lit it full white this frame
             Debug.Log($"[Enemy] {name} squashed to {scale.y:F2} for {seconds:F2} s");
         }
 
@@ -420,9 +422,10 @@ namespace Nucleo.World.Enemies
         }
 
         // extraKnock: the finisher's push (m/s), added only to enemies that can be pushed (knockbackSpeed > 0; rooted ones stay).
-        bool TakeHit(Vector3 from, int amount, float extraKnock = 0f)
+        // ignoreCooldown: the Pisotón, which always lands (a stomp inside the post-hit window used to bounce without damage).
+        bool TakeHit(Vector3 from, int amount, float extraKnock = 0f, bool ignoreCooldown = false)
         {
-            if (!Alive || !health.Hit(amount)) return false;
+            if (!Alive || !health.Hit(amount, ignoreCooldown)) return false;
             flashT = T.hitFlash;
             float dir = Mathf.Sign(HurtBounds.center.x - from.x); if (dir == 0f) dir = 1f;
             float speed = T.knockbackSpeed > 0f ? T.knockbackSpeed + extraKnock : 0f;

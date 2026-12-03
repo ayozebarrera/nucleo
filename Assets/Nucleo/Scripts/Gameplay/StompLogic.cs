@@ -68,7 +68,9 @@ namespace Nucleo.Gameplay
         /// <summary>Freeze on an enemy stomp (s).</summary>
         public float stompHitstop = 0.04f;
         /// <summary>Vertical scale of a stomped enemy and how long it stays squashed (s).</summary>
-        public float enemySquash = 0.6f, enemySquashTime = 0.08f;
+        public float enemySquash = 0.6f, enemySquashTime = 0.13f;
+        /// <summary>Hit flash of a stomped enemy while it is squashed (0-1; a punch flashes 0.9): low, so the squash reads.</summary>
+        public float enemySquashFlash = 0.3f;
         /// <summary>How much of the height a stomped enemy loses goes to its width (0 = none, 1 = all of it).</summary>
         public float enemySquashWiden = 0.5f;
         /// <summary>Screen shake per contact.</summary>
@@ -100,6 +102,7 @@ namespace Nucleo.Gameplay
             R("enemySquash", enemySquash, 0.4f, 0.8f);
             R("enemySquashTime", enemySquashTime, 0.05f, 0.15f);
             R("enemySquashWiden", enemySquashWiden, 0f, 1f);
+            R("enemySquashFlash", enemySquashFlash, 0.1f, 0.9f);
             R("shakeEnemy", shakeEnemy, 0f, 0.5f); R("shakeRoot", shakeRoot, 0f, 0.5f);
             R("shakeGround", shakeGround, 0f, 0.5f); R("shakeBreak", shakeBreak, 0f, 0.5f);
             R("dustRadius", dustRadius, 1f, 3f);
