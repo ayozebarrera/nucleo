@@ -1,0 +1,23 @@
+{
+  "punchDamage": 2.4,
+  "damage": 1,
+  "phase2Health": 50,
+  "phase2TelegraphMult": 0.85,
+  "phase2GapMult": 0.7,
+  "defeatPurifyDelay": 1.8,
+
+  "segments": 14, "segmentSpacing": 0.95, "tailScale": 0.3, "headSize": 1.75, "neckSize": 1.5,
+
+  "swimSpeed": 4.5, "swimDepth": 0.75, "swimBob": 0.35, "swimBobRate": 2.2, "keepDistance": 7, "rushSpeed": 13,
+  "firstAttackDelay": 1.8, "attackGap": 1.5,
+
+  "diveTelegraph": 1.0, "diveTime": 1.25, "diveLead": 1.6, "diveSpan": 9, "diveClear": 2.2, "diveMinApex": 3,
+
+  "sweepTelegraph": 1.0, "sweepTime": 0.45, "sweepReach": 9, "sweepHeight": 1.0, "sweepRear": 3.2,
+
+  "spitTelegraph": 0.9, "spitRise": 3.4, "spitAboveHero": 2.4, "spitMinDistance": 5, "spitMaxDistance": 9,
+  "spitCount": 3, "phase2SpitCount": 5, "spitInterval": 0.16, "spitSpread": 1.7, "spitFlight": 0.85, "spitGravity": 22, "shardRadius": 0.35,
+
+  "restTime": 1.5, "restAbove": 0.9, "restOut": 1.4, "retreatTime": 0.6,
+  "seed": 20261203
+}

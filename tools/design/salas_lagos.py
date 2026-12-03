@@ -191,8 +191,8 @@ r.put(28, 26, "B")
 r.door_side("L", 16, 18, "1").door_side("R", 16, 18, "2")
 r.fill(47, 4, 54, 15).fill(51, 16, 53, 18, "F")         # the reinforced gate of the Ruinas (rammed with FUERZA)
 r.save({"1": "L12.2", "2": "R1.1"}, gives=["FUERZA"], boss=True, mapxy=(20, 12),
-       note="Jefe de los Lagos (provisional: el gólem guardián). Da Fuerza (embestida): la compuerta reforzada de "
-            "la derecha lleva a las Ruinas.")
+       note="Jefe de los Lagos: la Serpiente de cristal (cuerpo por segmentos; docs/enemigos.md). Da Fuerza "
+            "(embestida): la compuerta reforzada de la derecha lleva a las Ruinas.")
 
 # ---------------------------------------------------------------- L13: the drowned gallery (L9 <-> L5, under L1 and L2)
 r = Room("L13", "Galería ahogada", 96, 10)

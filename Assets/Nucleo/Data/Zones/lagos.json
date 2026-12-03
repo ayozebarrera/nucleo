@@ -564,7 +564,7 @@
    "boss": true,
    "mapX": 20,
    "mapY": 12,
-   "note": "Jefe de los Lagos (provisional: el gólem guardián). Da Fuerza (embestida): la compuerta reforzada de la derecha lleva a las Ruinas."
+   "note": "Jefe de los Lagos: la Serpiente de cristal (cuerpo por segmentos; docs/enemigos.md). Da Fuerza (embestida): la compuerta reforzada de la derecha lleva a las Ruinas."
   },
   {
    "id": "L13",

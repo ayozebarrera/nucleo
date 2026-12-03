@@ -93,3 +93,43 @@ Modelo: Quaternius "Bat" (CC0, vía Poly Pizza), horneado con `tools/art/bake_cr
 death) y con la pose `hang` añadida por `tools/art/reshape_creature.py --still fly@2=hang` (el fotograma de vuelo con
 las alas abajo; el juego lo da la vuelta). Pintado en enemigos.json: cuerpo y vientre en la rampa de corteza (como la
 polilla), membranas de las alas y ojos como partes corruptas (violeta y magenta que laten y se encienden en el aviso).
+
+## Serpiente de cristal (jefa de los Lagos, L8; `Assets/Nucleo/Data/serpiente.json`)
+
+Lógica pura en `Assets/Nucleo/Scripts/Gameplay/SerpentLogic.cs` (`SerpentConfig`, `SerpentArena`, `SerpentChain`,
+`SerpentPaths`, `SerpentBrain`; tests: `Assets/Tests/EditMode/SerpentLogicTests.cs`); vista en
+`Assets/Nucleo/Scripts/World/CrystalSerpent.cs`. Sustituye al gólem guardián provisional; la recompensa y la bandera
+`flag:L8:boss` siguen igual (`ZoneGame.OnBossDefeated`).
+
+**Cuerpo por segmentos** (prueba del método para jefes no humanoides): cadena *follow-the-leader*: la cabeza deja un
+rastro y cada segmento va a una distancia fija detrás de ella sobre ese rastro, así el cuerpo repite exactamente el
+camino de la cabeza; los segmentos se estrechan hasta la cola (`SegmentScale`). Modelos CC0 del proyecto, recoloreados
+con la paleta del cangrejo: espina = Quaternius `Rock_Medium_1..3` (piedra oscura del lago); placas de cristal turquesa
+= Kenney `rock_tallA/B/C` (cresta dorsal inclinada hacia la cola, placas de flanco alternas, aleta de la cola);
+cabeza = `Rock_Medium_3` (cráneo) y `Rock_Medium_2` (mandíbula con bisagra) con corona de `rock_tall` y colmillos;
+ojos = Quaternius `Pebble_Round_1` en magenta de corrupción que brilla. Ninguna primitiva de Unity visible.
+
+Campos: `punchDamage` (vida por puñetazo en la cabeza, 2,4 → 42 golpes), `damage` (1 corazón), `phase2Health` (50),
+`phase2TelegraphMult`, `phase2GapMult` (fase 2: avisos ×0,85 y esperas ×0,7; nunca por debajo de
+`EnemyCatalog.MinTelegraph`), `defeatPurifyDelay`; cuerpo `segments`, `segmentSpacing`, `tailScale`, `headSize`,
+`neckSize`; nado `swimSpeed`, `swimDepth`, `swimBob`, `swimBobRate`, `keepDistance`, `rushSpeed`; ritmo
+`firstAttackDelay`, `attackGap`; `seed` (sus elecciones se repiten igual cada partida).
+
+Ataques (nunca el mismo dos veces seguidas):
+- **Salto** (`dive*`): ondas y salpicaduras en la superficie donde va a salir (aviso 1 s), sale justo detrás del héroe
+  y cruza en arco por encima (`diveSpan` 9 m, `diveTime` 1,25 s). Respuesta: apartarse de las ondas hacia atrás.
+- **Barrido** (`sweep*`, solo si el héroe está en una orilla o islote con borde al agua): se alza junto al borde más
+  lejano, echa la cabeza atrás brillando con la boca abierta (aviso 1 s) y barre bajo sobre la repisa
+  (`sweepHeight` 1 m sobre ella, 0,45 s). Respuesta: saltarlo.
+- **Escupitajo** (`spit*`): se alza en agua abierta a 5–9 m, por encima de la repisa del héroe, boca brillando (aviso
+  0,9 s), y escupe 3 esquirlas de cristal en arco (5 en fase 2) que caen alrededor del héroe. Respuesta: moverse.
+
+Tras cada ataque la cabeza **descansa aturdida** en el borde de una repisa (`restTime` 1,5 s, `restOut`, `restAbove`):
+la ventana de castigo. Solo la cabeza recibe golpes; un puñetazo al cuerpo rebota en las placas con una chispa (como el
+caparazón del cangrejo). Contacto: la cabeza mientras avisa o ataca; todo el cuerpo fuera del agua durante el salto y el
+barrido. Derrota: la armadura de cristal estalla (corona y placas de flanco salen volando), la espina se hunde al fondo
+y, a `defeatPurifyDelay`, la purificación cierra el combate. Al volver a la sala, su esqueleto purificado yace en el
+fondo del lago. Mientras dura el combate la cámara baja para que se vea la superficie del agua (las ondas son el aviso).
+
+Capturas (QA): `-nucleoBossAttack dive|sweep|spit` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota a los s segundos
+de despertar. Evidencias: `production/qa/evidence/serpiente/`.
