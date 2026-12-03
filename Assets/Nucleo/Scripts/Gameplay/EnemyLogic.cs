@@ -129,6 +129,10 @@ namespace Nucleo.Gameplay
         public RaizTuning raiz = new() { hits = 2 };
         /// <summary>Enjambre corrupto (one firefly's tuning; <see cref="EnjambreTuning.count"/> of them).</summary>
         public EnjambreTuning enjambre = new() { hits = 1 };
+        /// <summary>Cangrejo de cristal (Lagos Turquesa, LakeEnemyLogic.cs).</summary>
+        public CangrejoTuning cangrejo = new() { hits = 3 };
+        /// <summary>Medusa de luz (Lagos Turquesa, LakeEnemyLogic.cs).</summary>
+        public MedusaTuning medusa = new() { hits = 1 };
 
         /// <summary>Shared look (outline policy).</summary>
         public EnemyLook look = new();
