@@ -35,13 +35,13 @@ jugador sabe desde el principio que ahí hay algo y que volverá.
 | Zona | Salas | Qué es | Qué se consigue |
 |---|---|---|---|
 | Pueblo (prólogo) | 3 | La huida del laboratorio con el amigo. No se vuelve. | — |
-| La Grieta | 13 (G10 sin construir) | Cueva de musgo donde encontraron al gigante (la sala de la prueba 03) | Purificar, lianas, leer (el amigo), recuerdo 1. El jefe (G11) da solo su veta |
+| La Grieta | 14 (13 + G10 sin construir) | Cueva de musgo donde encontraron al gigante (la sala de la prueba 03) | Purificar, lianas, leer (el amigo), recuerdo 1. El jefe (G11) da solo su veta |
 | Bosque Hundido | 13 | Bosque subterráneo de raíces y setas | Pisotón (B8), corazón del bosque (B6), setas (jefa, B10), recuerdo 2 |
-| Lagos Turquesa (propuesta) | 10 | Lagos y corrientes | Agua limpia, lanzar, embestida (jefe, L8) |
-| Ruinas (propuesta) | 7 | El pueblo de piedra del gigante: la memoria | Carga profunda, el último recuerdo |
+| Lagos Turquesa (propuesta, LD1–LD10 aprobadas) | 10 | Lagos y corrientes | Agua limpia (L4), recuerdo 3 (L6), embestida (la Serpiente, L8) |
+| Ruinas (propuesta, 9 salas: D7) | 9 | El pueblo de piedra del gigante: la memoria | Carga profunda (R4 Templo), lanzar y el último recuerdo (el Último Centinela, R9) |
 | El Núcleo (propuesta) | 3 | El ser oscuro y el final con elección | — |
 
-**49 salas.** A unos 5–7 minutos por sala de media (contando volver atrás) son 4–6 horas, el objetivo de entrada.
+**52 salas** (contando G13 y B13 y las Ruinas de 9). A unos 5–7 minutos por sala de media (contando volver atrás) son 4–6 horas, el objetivo de entrada.
 
 ## Llaves
 
@@ -54,10 +54,10 @@ jugador sabe desde el principio que ahí hay algo y que volverá.
 | CORAZON | B6 Corazón del bosque (curarlo, tras sus tres alimentadoras) | Raíces dormidas (B4 → B9); el nido de B5 se apaga | Raíces grises con vetas ámbar apagadas |
 | SETAS | B10 Guardiana del bosque (jefa) | Setas que rebotan muy alto (B10 → B11 → Lagos, B2 → B7, B1 → B12 por arriba, fragmento de G4) | Setas mustias y grises |
 | AGUA | L4 Manantial (propuesta) | Bucear, corrientes (G2 → G10, B9 → L9) | Agua turbia magenta, quieta |
-| LANZAR | L6 Santuario del lago (propuesta) | Nodos lejanos o altos (nodo alto de B6) | Nodos de corrupción fuera de alcance |
-| FUERZA | L8 jefe del lago (propuesta; ninguna sala construida la da) | Paredes reforzadas (nichos de G12 y B3) | Paredes agrietadas con refuerzo |
-| CARGA | R3 Templo (propuesta; ninguna sala construida la da) | Raíces profundas (escondite de G1, nicho de B5) | Raíces gruesas desde la Grieta |
-| 4 recuerdos | G9, B8, L6 y R4 (estos dos, propuesta) | El descenso final | — |
+| LANZAR | R9 el Último Centinela, jefe de las Ruinas (propuesta; LD7: los Lagos no lo dan) | Nodos lejanos o altos (nodo alto de B6) | Nodos de corrupción fuera de alcance |
+| FUERZA | L8 la Serpiente de cristal (propuesta; ninguna sala construida la da) | Paredes reforzadas (nichos de G12 y B3), compuertas de las Ruinas, cristal L5 ↔ L8 | Paredes agrietadas con refuerzo |
+| CARGA | R4 Templo (propuesta; ninguna sala construida la da) | Raíces profundas (escondite de G1, nicho de B5) | Raíces gruesas desde la Grieta |
+| 4 recuerdos | G9, B8, L6 y R9 (estos dos, propuesta) | El descenso final | — |
 
 Atajos de estado: la losa de G8 (golpe purificador encima) abre G8 → G2, y después las lianas de G2 suben a G8; la
 fuente del tapón de B12 abre el suelo de G7 (G7 ↔ B12).
@@ -67,9 +67,9 @@ fuente del tapón de B12 abre el suelo de G7 (G7 ↔ B12).
 
 Construido: PURIFICAR → LIANAS → recuerdo 1 + inscripción (G9) → losa de G8 → LEER (el amigo, G1) → jefe de la
 Grieta (solo veta) → (caída al bosque, se vuelve por las lianas) → PISOTON + recuerdo 2 (B8) → CORAZON (B6) → SETAS
-(jefa, B10) → salida a los Lagos. Propuesta: AGUA → LANZAR + recuerdo 3 → FUERZA (jefe del lago) → CARGA (Ruinas) →
-recuerdo 4 → final. El orden exacto lo da el script; el comentario de 2026-12-02 que sigue se refiere al grafo de
-entonces y hay que volver a comprobarlo con el nuevo. Las 49 salas eran alcanzables; **ninguna trampa**: desde cualquier sala, en cualquier
+(jefa, B10) → salida a los Lagos. Propuesta: AGUA (L4) → recuerdo 3 (L6) → FUERZA (la Serpiente, L8) → CARGA (R4) → LANZAR + recuerdo 4 (el Último
+Centinela, R9) → final. Decidido el 2026-12-03 a partir de lagos-turquesa.md y puzzle-del-mundo.md (D7: Ruinas de 9
+salas). Comprobado con el script el 2026-12-03: las 52 salas son alcanzables; **ninguna trampa**: desde cualquier sala, en cualquier
 momento, se puede terminar el juego (comprobado; la comprobación se ha visto fallar con un grafo roto a propósito).
 
 ## Salas de descanso (2026-12-03)
@@ -140,24 +140,26 @@ flowchart TB
     L3["L3 Lago turquesa"]
     L4["L4 Manantial ⟶ AGUA"]
     L5["L5 Fondo del lago"]
-    L6["L6 Santuario del lago ⟶ MEMORIA_3, LANZAR"]
+    L6["L6 Santuario del lago ⟶ MEMORIA_3"]
     L7["L7 Islotes"]
-    L8["L8 Guardián del lago (jefe) ⟶ FUERZA, FRAGMENTO"]
+    L8["L8 Serpiente de cristal (jefe) ⟶ FUERZA"]
     L9["L9 Corriente"]
     L10["L10 Cueva de ecos ⟶ FRAGMENTO"]
   end
   subgraph R["Ruinas del pueblo de piedra (PROPUESTA, sin construir)"]
-    R1["R1 Puertas del pueblo antiguo"]
+    R1["R1 Puertas del pueblo"]
     R2["R2 Calle de estatuas"]
-    R3["R3 Templo ⟶ CARGA"]
-    R4["R4 Archivo ⟶ MEMORIA_4"]
-    R5["R5 Forja"]
-    R6["R6 Torre ⟶ FRAGMENTO"]
-    R7["R7 Pozo del núcleo"]
+    R3["R3 Escalinata"]
+    R4["R4 Templo ⟶ CARGA"]
+    R5["R5 Archivo"]
+    R6["R6 Forja"]
+    R7["R7 Torre ⟶ FRAGMENTO"]
+    R8["R8 Pozo del núcleo"]
+    R9["R9 Último Centinela (jefe) ⟶ LANZAR, MEMORIA_4"]
   end
   subgraph N["El Núcleo (final; PROPUESTA, sin construir)"]
     N1["N1 Antecámara"]
-    N2["N2 El ser oscuro (jefe)"]
+    N2["N2 Sombra del núcleo (jefe)"]
     N3["N3 El núcleo"]
   end
   P1 --- P2
@@ -166,7 +168,6 @@ flowchart TB
   G1 ---|PURIFICAR| G2
   G1 ---|INSCRIPCION| C1
   G2 --- G3
-  G2 ---|AGUA| G10
   G8 --> G2
   G2 -->|LIANAS + LOSA| G8
   G3 ---|PURIFICAR| G4
@@ -198,26 +199,31 @@ flowchart TB
   B9 ---|AGUA| L9
   B10 ---|SETAS| B11
   B11 ---|SETAS| L1
+  G2 ---|AGUA| G10
   G10 ---|AGUA| L3
-  L1 ---|PURIFICAR| L2
-  L2 --- L3
+  L1 ---|SETAS| L2
+  L2 ---|SETAS + LIANAS + PURIFICAR| L3
   L3 ---|SETAS| L4
+  L4 -->|AGUA| L3
   L3 ---|AGUA| L5
+  L8 -->|FUERZA| L5
   L5 --- L6
-  L1 ---|LANZAR| L7
-  L7 --- L8
   L5 ---|AGUA| L9
-  L3 ---|LEER| L10
+  L6 ---|AGUA| L7
+  L7 ---|AGUA + SETAS| L8
+  L3 ---|LEER + AGUA| L10
   L8 ---|FUERZA| R1
-  R1 --- R2
-  R2 ---|LEER| R3
-  R3 --- R4
-  R2 ---|FUERZA| R5
-  R5 ---|LANZAR| R6
-  R3 ---|CARGA + LANZAR| R7
-  R7 -->|MEMORIA_1 + MEMORIA_2 + MEMORIA_3 + MEMORIA_4| N1
-  N1 --- N2
-  N2 --- N3
+  R1 ---|FUERZA| R2
+  R2 ---|FUERZA| R3
+  R3 ---|LEER| R4
+  R4 ---|CARGA| R5
+  R4 ---|CARGA| R6
+  R6 ---|CARGA + FUERZA| R8
+  R2 ---|LANZAR| R7
+  R8 --- R9
+  R9 -->|LANZAR + MEMORIA_1 + MEMORIA_2 + MEMORIA_3 + MEMORIA_4| N1
+  N1 ---|LANZAR| N2
+  N2 --> N3
 ```
 
 ## El mapa cuenta lo purificado

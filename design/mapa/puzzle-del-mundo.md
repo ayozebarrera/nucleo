@@ -1,6 +1,10 @@
 # El puzzle del mundo: llaves, cerrojos y promesas (propuesta, 2026-12-02)
 
 > Estado: **propuesta para aprobar antes de rehacer salas.** No toca código ni scripts de salas.
+>
+> **2026-12-03:** D7 decidida (Ruinas de 9 salas) y orden de poderes fijado: AGUA L4 → EMBESTIDA L8 → CARGA R4 → LANZAR R9.
+> Falta aquí el PISOTÓN (B8, construido): hace falta para B3 → B4, así que las esferas de B4–B6 son "+PISOTÓN", no "+LEER".
+> El grafo al día es `design/mapa/grafo.json` (sincronizado con las salas construidas).
 > Parte de: `design/concepto.md` (decisiones del 2026-12-02, sobre todo "plan v2" y "visión"), `design/mapa/vision.html`,
 > `design/mapa/plan-v2.md`, `design/progresion-y-mapa.md`, `design/zonas/bosque-hundido.md`, `design/arte/nivel-de-estilo.md`,
 > `tools/design/salas_grieta.py`, `tools/design/salas_bosque.py` y los informes `design/mapa/*-validacion.txt`.

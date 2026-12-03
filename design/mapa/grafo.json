@@ -1,150 +1,803 @@
 {
-  "_doc": "Grafo de salas y llaves de Nucleo. Lo lee tools/design/grafo.py. Ver design/progresion-y-mapa.md. P, G y B: CONSTRUIDAS, sincronizadas con las salas (Assets/Nucleo/Data/Zones/*.json, tools/design/salas_*.py) el 2026-12-03; cada puerta construida es una arista. El resto (G10, L, R, N) es PROPUESTA sin construir (\"proposal\": true), del borrador del 2026-12-02, con las llaves corregidas a quien las da hoy. C1 no es una sala: es el amigo en G1. Las llaves de estado (LOSA, TAPON:B12) se modelan como 'gives' de la sala donde se rompen o abren. Un 'gives' de una sala se cuenta al entrar en ella aunque dentro pida otra llave (G4 fragmento con SETAS, B6 fragmento con LANZAR).",
-  "start": "P1",
-  "zones": {
-    "P": "Pueblo (prólogo: la huida) — construido",
-    "G": "La Grieta (cueva de musgo, donde encontraron al gigante) — construida salvo G10",
-    "B": "Bosque Hundido (bosque subterráneo, setas y raíces) — construido",
-    "L": "Lagos Turquesa (PROPUESTA, sin construir)",
-    "R": "Ruinas del pueblo de piedra (PROPUESTA, sin construir)",
-    "N": "El Núcleo (final; PROPUESTA, sin construir)"
+ "_doc": "Grafo de salas y llaves de Nucleo. Lo lee tools/design/grafo.py. Ver design/progresion-y-mapa.md. P, G y B: CONSTRUIDAS, sincronizadas con las salas (Assets/Nucleo/Data/Zones/*.json, tools/design/salas_*.py) el 2026-12-03; cada puerta construida es una arista. El resto (G10, L, R, N) es PROPUESTA sin construir (\"proposal\": true), del borrador del 2026-12-02, con las llaves corregidas a quien las da hoy. C1 no es una sala: es el amigo en G1. Las llaves de estado (LOSA, TAPON:B12) se modelan como 'gives' de la sala donde se rompen o abren. Un 'gives' de una sala se cuenta al entrar en ella aunque dentro pida otra llave (G4 fragmento con SETAS, B6 fragmento con LANZAR). Zonas sin construir según lagos-turquesa.md (LD1-LD10 aprobadas) y puzzle-del-mundo.md § 12 con Ruinas de 9 salas (decisión 2026-12-03).",
+ "start": "P1",
+ "zones": {
+  "P": "Pueblo (prólogo: la huida) — construido",
+  "G": "La Grieta (cueva de musgo, donde encontraron al gigante) — construida salvo G10",
+  "B": "Bosque Hundido (bosque subterráneo, setas y raíces) — construido",
+  "L": "Lagos Turquesa (PROPUESTA, sin construir)",
+  "R": "Ruinas del pueblo de piedra (PROPUESTA, sin construir)",
+  "N": "El Núcleo (final; PROPUESTA, sin construir)"
+ },
+ "keys": {
+  "PURIFICAR": "Golpe purificador (altar de G1): limpia costras; con él se rompe la losa de G8 y se purifican nodos y fuentes de tapón",
+  "LIANAS": "Purificar la Raíz madre (G6) devuelve las lianas: toda liana seca se puede trepar (estado del mundo)",
+  "INSCRIPCION": "Inscripción del santuario (G9): se lleva al amigo, en G1",
+  "LEER": "Leer los glifos (C1: el amigo, en G1, al llevarle la inscripción): abre las puertas de glifos (G7->G11, B1->B12, B3->B8)",
+  "LOSA": "Estado: la losa del suelo de G8 rota con un golpe purificador encima (atajo G8 -> G2; después las lianas de G2 suben a G8)",
+  "TAPON:B12": "Estado: la fuente del tapón purificada en B12 retrae el tapón de raíz del suelo de G7 (atajo G7 <-> B12)",
+  "PISOTON": "Pisotón (altar de B8, Santuario del bosque): rompe el suelo de raíz seca (B3 -> B4, galería baja de G4) y rebota sobre espinas",
+  "CORAZON": "Curar el Corazón del bosque (B6, tras sus tres alimentadoras) despierta las raíces dormidas (B4 -> B9) (estado del bosque)",
+  "SETAS": "Vencer a la Guardiana del bosque (B10): las setas grises rebotan muy alto (estado del mundo)",
+  "AGUA": "PROPUESTA: purificar el Manantial (L4) limpia el agua: bucear, corrientes (estado del mundo)",
+  "LANZAR": "PROPUESTA: el Último Centinela (R9, jefe de las Ruinas): purificar a distancia nodos altos (decidido 2026-12-03 según puzzle-del-mundo.md y LD7: los Lagos no dan Lanzar)",
+  "FUERZA": "PROPUESTA: Embestida, la Serpiente de cristal (L8, lagos-turquesa.md): rompe paredes reforzadas (nichos de G12 y B3, compuertas de las Ruinas). Ninguna sala construida la da todavía",
+  "CARGA": "PROPUESTA: Carga profunda, R4 Templo (Ruinas de 9 salas, D7): limpia raíces profundas (escondite de G1, nicho de B5). Ninguna sala construida la da todavía",
+  "MEMORIA_1": "Recuerdo 1 (G9)",
+  "MEMORIA_2": "Recuerdo 2 (B8)",
+  "MEMORIA_3": "Recuerdo 3 (PROPUESTA: L6)",
+  "MEMORIA_4": "Recuerdo 4 (PROPUESTA: R9, el Último Centinela)",
+  "FRAGMENTO": "Fragmento de núcleo (mejora opcional; se cuentan, no abren nada)"
+ },
+ "rooms": {
+  "P1": {
+   "name": "Celda del laboratorio",
+   "zone": "P"
   },
-  "keys": {
-    "PURIFICAR": "Golpe purificador (altar de G1): limpia costras; con él se rompe la losa de G8 y se purifican nodos y fuentes de tapón",
-    "LIANAS": "Purificar la Raíz madre (G6) devuelve las lianas: toda liana seca se puede trepar (estado del mundo)",
-    "INSCRIPCION": "Inscripción del santuario (G9): se lleva al amigo, en G1",
-    "LEER": "Leer los glifos (C1: el amigo, en G1, al llevarle la inscripción): abre las puertas de glifos (G7->G11, B1->B12, B3->B8)",
-    "LOSA": "Estado: la losa del suelo de G8 rota con un golpe purificador encima (atajo G8 -> G2; después las lianas de G2 suben a G8)",
-    "TAPON:B12": "Estado: la fuente del tapón purificada en B12 retrae el tapón de raíz del suelo de G7 (atajo G7 <-> B12)",
-    "PISOTON": "Pisotón (altar de B8, Santuario del bosque): rompe el suelo de raíz seca (B3 -> B4, galería baja de G4) y rebota sobre espinas",
-    "CORAZON": "Curar el Corazón del bosque (B6, tras sus tres alimentadoras) despierta las raíces dormidas (B4 -> B9) (estado del bosque)",
-    "SETAS": "Vencer a la Guardiana del bosque (B10): las setas grises rebotan muy alto (estado del mundo)",
-    "AGUA": "PROPUESTA: purificar el Manantial (L4) limpia el agua: bucear, corrientes (estado del mundo)",
-    "LANZAR": "PROPUESTA: Santuario del lago (L6): purificar a distancia nodos altos (puzzle-del-mundo.md lo pone en el jefe de las Ruinas)",
-    "FUERZA": "PROPUESTA: Embestida (L8, el jefe del lago; puzzle-del-mundo.md D8): rompe paredes reforzadas (nichos de G12 y B3). Ninguna sala construida la da",
-    "CARGA": "PROPUESTA: Carga profunda (R3 Templo; puzzle-del-mundo.md: R4, o R3 con 7 salas): limpia raíces profundas (escondite de G1, nicho de B5). Ninguna sala construida la da",
-    "MEMORIA_1": "Recuerdo 1 (G9)",
-    "MEMORIA_2": "Recuerdo 2 (B8)",
-    "MEMORIA_3": "Recuerdo 3 (PROPUESTA: L6)",
-    "MEMORIA_4": "Recuerdo 4 (PROPUESTA: R4)",
-    "FRAGMENTO": "Fragmento de núcleo (mejora opcional; se cuentan, no abren nada)"
+  "P2": {
+   "name": "Calles de noche",
+   "zone": "P"
   },
-  "rooms": {
-    "P1": {"name": "Celda del laboratorio", "zone": "P"},
-    "P2": {"name": "Calles de noche", "zone": "P"},
-    "P3": {"name": "Borde de la grieta", "zone": "P"},
-
-    "G1": {"name": "Entrada bloqueada", "zone": "G", "gives": ["PURIFICAR"]},
-    "C1": {"name": "El amigo (en G1; no es sala)", "zone": "G", "gives": ["LEER"]},
-    "G2": {"name": "Sala del musgo", "zone": "G"},
-    "G3": {"name": "Pozo vertical", "zone": "G"},
-    "G4": {"name": "Galería de cristales", "zone": "G", "gives": ["FRAGMENTO"]},
-    "G13": {"name": "Hueco del descanso", "zone": "G"},
-    "G5": {"name": "Repisa alta", "zone": "G", "gives": ["FRAGMENTO"]},
-    "G6": {"name": "Raíz madre", "zone": "G", "gives": ["LIANAS"]},
-    "G7": {"name": "Cámara del eco", "zone": "G"},
-    "G8": {"name": "Grieta estrecha", "zone": "G", "gives": ["LOSA"]},
-    "G9": {"name": "Santuario de la grieta", "zone": "G", "gives": ["MEMORIA_1", "INSCRIPCION"]},
-    "G10": {"name": "Lago oscuro (sin construir)", "zone": "G", "gives": ["FRAGMENTO"], "proposal": true},
-    "G11": {"name": "Guardián de la grieta (jefe)", "zone": "G"},
-    "G12": {"name": "Mirador", "zone": "G"},
-
-    "B1": {"name": "Fondo del descenso", "zone": "B"},
-    "B2": {"name": "Claro de setas muertas", "zone": "B"},
-    "B3": {"name": "Bóveda de raíces", "zone": "B"},
-    "B4": {"name": "Árbol hueco", "zone": "B"},
-    "B13": {"name": "Refugio del tronco", "zone": "B"},
-    "B5": {"name": "Nido corrompido", "zone": "B"},
-    "B6": {"name": "Corazón del bosque", "zone": "B", "gives": ["CORAZON", "FRAGMENTO"]},
-    "B7": {"name": "Copas", "zone": "B", "gives": ["FRAGMENTO"]},
-    "B8": {"name": "Santuario del bosque", "zone": "B", "gives": ["MEMORIA_2", "PISOTON"]},
-    "B9": {"name": "Raíces profundas", "zone": "B"},
-    "B10": {"name": "Guardiana del bosque (jefa)", "zone": "B", "gives": ["SETAS"]},
-    "B11": {"name": "Sima de las setas", "zone": "B"},
-    "B12": {"name": "Puerta antigua", "zone": "B", "gives": ["FRAGMENTO", "TAPON:B12"]},
-
-    "L1": {"name": "Orilla", "zone": "L", "proposal": true},
-    "L2": {"name": "Cascada muerta", "zone": "L", "proposal": true},
-    "L3": {"name": "Lago turquesa", "zone": "L", "proposal": true},
-    "L4": {"name": "Manantial", "zone": "L", "gives": ["AGUA"], "proposal": true},
-    "L5": {"name": "Fondo del lago", "zone": "L", "proposal": true},
-    "L6": {"name": "Santuario del lago", "zone": "L", "gives": ["MEMORIA_3", "LANZAR"], "proposal": true},
-    "L7": {"name": "Islotes", "zone": "L", "proposal": true},
-    "L8": {"name": "Guardián del lago (jefe)", "zone": "L", "gives": ["FUERZA", "FRAGMENTO"], "proposal": true},
-    "L9": {"name": "Corriente", "zone": "L", "proposal": true},
-    "L10": {"name": "Cueva de ecos", "zone": "L", "gives": ["FRAGMENTO"], "proposal": true},
-    "R1": {"name": "Puertas del pueblo antiguo", "zone": "R", "proposal": true},
-    "R2": {"name": "Calle de estatuas", "zone": "R", "proposal": true},
-    "R3": {"name": "Templo", "zone": "R", "gives": ["CARGA"], "proposal": true},
-    "R4": {"name": "Archivo", "zone": "R", "gives": ["MEMORIA_4"], "proposal": true},
-    "R5": {"name": "Forja", "zone": "R", "proposal": true},
-    "R6": {"name": "Torre", "zone": "R", "gives": ["FRAGMENTO"], "proposal": true},
-    "R7": {"name": "Pozo del núcleo", "zone": "R", "proposal": true},
-    "N1": {"name": "Antecámara", "zone": "N", "proposal": true},
-    "N2": {"name": "El ser oscuro (jefe)", "zone": "N", "proposal": true},
-    "N3": {"name": "El núcleo", "zone": "N", "ending": true, "proposal": true}
+  "P3": {
+   "name": "Borde de la grieta",
+   "zone": "P"
   },
-  "edges": [
-    ["P1", "P2", [], "P1.1 <-> P2.1"],
-    ["P2", "P3", [], "P2.2 <-> P3.1"],
-    ["P3", "G1", [], "oneway: P3.9 -> G1.P; el gigante baja por la grieta y G1 no tiene puerta de vuelta al pueblo"],
-
-    ["G1", "G2", ["PURIFICAR"], "G1.1 <-> G2.1; costra en la salida de G1"],
-    ["G1", "C1", ["INSCRIPCION"], "hablar con el amigo con la inscripción (da LEER)"],
-    ["G2", "G3", [], "G2.2 <-> G3.1"],
-    ["G2", "G10", ["AGUA"], "G2.3 <-> G10.1; agua turbia del suelo de G2. G10 sin construir"],
-    ["G8", "G2", [], "oneway: G8.2 -> G2.4; la losa de G8 cede con un golpe purificador encima (G8 da LOSA)"],
-    ["G2", "G8", ["LIANAS", "LOSA"], "oneway: G2.4 -> G8.2; con la losa rota, las lianas de G2 suben a G8"],
-    ["G3", "G4", ["PURIFICAR"], "G3.2 <-> G4.1; costra de G3 ante la puerta 2"],
-    ["G3", "G5", ["LIANAS"], "G3.3 <-> G5.1; lianas del pozo"],
-    ["G4", "G13", [], "G4.3 <-> G13.1; sala de descanso, repisas junto a la entrada de G4"],
-    ["G4", "G6", ["PURIFICAR"], "G4.2 <-> G6.1; columna de costra de G4 (y pared agrietada: golpe)"],
-    ["G6", "G7", ["LIANAS"], "G6.2 <-> G7.1; liana de la Raíz madre"],
-    ["G7", "G8", [], "G7.2 <-> G8.1"],
-    ["G7", "G9", [], "G7.3 <-> G9.1"],
-    ["G7", "G11", ["LIANAS", "LEER"], "G7.4 <-> G11.1; lianas y puerta de glifos en lo alto de G7"],
-    ["G7", "B12", ["TAPON:B12"], "G7.5 <-> B12.2; tapón de raíz del suelo de G7, su fuente está en B12"],
-    ["G11", "G12", [], "G11.2 <-> G12.1; pared agrietada de la salida (golpe), tras vencer al jefe"],
-    ["G12", "B1", ["LIANAS"], "G12.9 <-> B1.9; se cae al bosque y las lianas del pozo suben de vuelta"],
-
-    ["B1", "B2", [], "B1.2 <-> B2.1"],
-    ["B1", "B12", ["LEER"], "B1.1 <-> B12.1; puerta antigua (glifos)"],
-    ["B1", "B12", ["SETAS"], "oneway: B1.3 -> B12.3; la seta gris de B1 lanza al paso alto"],
-    ["B12", "B1", [], "oneway: B12.3 -> B1.3; el paso alto se baja sin llave"],
-    ["B2", "B3", [], "B2.2 <-> B3.1; raíces agrietadas (golpe)"],
-    ["B2", "B7", ["SETAS"], "oneway: B2.3 -> B7.1; cadena de setas hasta las lianas de las copas"],
-    ["B7", "B2", [], "oneway: B7.1 -> B2.3; de las copas se vuelve a B2 sin llave"],
-    ["B7", "B8", ["SETAS"], "oneway: B7.2 -> B8.1 ? la puerta de las copas de B8 está en alto; el validador no llega a B7.2 desde B7.1 ni con SETAS, ni a B8.1 desde dentro de B8"],
-    ["B3", "B4", ["PISOTON"], "B3.2 <-> B4.1; suelo de raíz seca de B3"],
-    ["B3", "B8", ["LIANAS", "LEER"], "B3.3 <-> B8.2; lianas del agujero y puerta de glifos al santuario"],
-    ["B4", "B13", [], "B4.4 <-> B13.1; sala de descanso"],
-    ["B4", "B5", ["PURIFICAR"], "B4.2 <-> B5.1; costra"],
-    ["B4", "B9", ["CORAZON"], "B4.3 <-> B9.1; raíces dormidas del suelo de B4"],
-    ["B5", "B6", [], "B5.2 <-> B6.1"],
-    ["B9", "B10", [], "B9.2 <-> B10.1"],
-    ["B9", "L9", ["AGUA"], "B9.3 <-> L9.1; poza de agua turbia. L9 sin construir"],
-    ["B10", "B11", ["SETAS"], "B10.2 <-> B11.1; la seta de la repisa derecha es la única forma de llegar a la salida alta"],
-    ["B11", "L1", ["SETAS"], "B11.2 <-> L1.1; tres rebotes sobre la sima. L1 sin construir"],
-
-    ["G10", "L3", ["AGUA"], "PROPUESTA"],
-    ["L1", "L2", ["PURIFICAR"], "PROPUESTA ? pedía CARGA (de B6, que ya no la da); puzzle-del-mundo.md pone una costra en L2"],
-    ["L2", "L3", [], "PROPUESTA"],
-    ["L3", "L4", ["SETAS"], "PROPUESTA"],
-    ["L3", "L5", ["AGUA"], "PROPUESTA"],
-    ["L5", "L6", [], "PROPUESTA"],
-    ["L1", "L7", ["LANZAR"], "PROPUESTA"],
-    ["L7", "L8", [], "PROPUESTA"],
-    ["L5", "L9", ["AGUA"], "PROPUESTA"],
-    ["L3", "L10", ["LEER"], "PROPUESTA"],
-    ["L8", "R1", ["FUERZA"], "PROPUESTA: compuerta reforzada"],
-    ["R1", "R2", [], "PROPUESTA"],
-    ["R2", "R3", ["LEER"], "PROPUESTA"],
-    ["R3", "R4", [], "PROPUESTA"],
-    ["R2", "R5", ["FUERZA"], "PROPUESTA"],
-    ["R5", "R6", ["LANZAR"], "PROPUESTA"],
-    ["R3", "R7", ["CARGA", "LANZAR"], "PROPUESTA"],
-    ["R7", "N1", ["MEMORIA_1", "MEMORIA_2", "MEMORIA_3", "MEMORIA_4"], "oneway: el descenso final (PROPUESTA)"],
-    ["N1", "N2", [], "PROPUESTA"],
-    ["N2", "N3", [], "PROPUESTA"]
+  "G1": {
+   "name": "Entrada bloqueada",
+   "zone": "G",
+   "gives": [
+    "PURIFICAR"
+   ]
+  },
+  "C1": {
+   "name": "El amigo (en G1; no es sala)",
+   "zone": "G",
+   "gives": [
+    "LEER"
+   ]
+  },
+  "G2": {
+   "name": "Sala del musgo",
+   "zone": "G"
+  },
+  "G3": {
+   "name": "Pozo vertical",
+   "zone": "G"
+  },
+  "G4": {
+   "name": "Galería de cristales",
+   "zone": "G",
+   "gives": [
+    "FRAGMENTO"
+   ]
+  },
+  "G13": {
+   "name": "Hueco del descanso",
+   "zone": "G"
+  },
+  "G5": {
+   "name": "Repisa alta",
+   "zone": "G",
+   "gives": [
+    "FRAGMENTO"
+   ]
+  },
+  "G6": {
+   "name": "Raíz madre",
+   "zone": "G",
+   "gives": [
+    "LIANAS"
+   ]
+  },
+  "G7": {
+   "name": "Cámara del eco",
+   "zone": "G"
+  },
+  "G8": {
+   "name": "Grieta estrecha",
+   "zone": "G",
+   "gives": [
+    "LOSA"
+   ]
+  },
+  "G9": {
+   "name": "Santuario de la grieta",
+   "zone": "G",
+   "gives": [
+    "MEMORIA_1",
+    "INSCRIPCION"
+   ]
+  },
+  "G10": {
+   "name": "Lago oscuro (sin construir)",
+   "zone": "G",
+   "gives": [
+    "FRAGMENTO"
+   ],
+   "proposal": true
+  },
+  "G11": {
+   "name": "Guardián de la grieta (jefe)",
+   "zone": "G"
+  },
+  "G12": {
+   "name": "Mirador",
+   "zone": "G"
+  },
+  "B1": {
+   "name": "Fondo del descenso",
+   "zone": "B"
+  },
+  "B2": {
+   "name": "Claro de setas muertas",
+   "zone": "B"
+  },
+  "B3": {
+   "name": "Bóveda de raíces",
+   "zone": "B"
+  },
+  "B4": {
+   "name": "Árbol hueco",
+   "zone": "B"
+  },
+  "B13": {
+   "name": "Refugio del tronco",
+   "zone": "B"
+  },
+  "B5": {
+   "name": "Nido corrompido",
+   "zone": "B"
+  },
+  "B6": {
+   "name": "Corazón del bosque",
+   "zone": "B",
+   "gives": [
+    "CORAZON",
+    "FRAGMENTO"
+   ]
+  },
+  "B7": {
+   "name": "Copas",
+   "zone": "B",
+   "gives": [
+    "FRAGMENTO"
+   ]
+  },
+  "B8": {
+   "name": "Santuario del bosque",
+   "zone": "B",
+   "gives": [
+    "MEMORIA_2",
+    "PISOTON"
+   ]
+  },
+  "B9": {
+   "name": "Raíces profundas",
+   "zone": "B"
+  },
+  "B10": {
+   "name": "Guardiana del bosque (jefa)",
+   "zone": "B",
+   "gives": [
+    "SETAS"
+   ]
+  },
+  "B11": {
+   "name": "Sima de las setas",
+   "zone": "B"
+  },
+  "B12": {
+   "name": "Puerta antigua",
+   "zone": "B",
+   "gives": [
+    "FRAGMENTO",
+    "TAPON:B12"
+   ]
+  },
+  "L1": {
+   "name": "Orilla",
+   "proposal": true,
+   "zone": "L"
+  },
+  "L2": {
+   "name": "Cascada muerta",
+   "proposal": true,
+   "zone": "L"
+  },
+  "L3": {
+   "name": "Lago turquesa",
+   "proposal": true,
+   "zone": "L"
+  },
+  "L4": {
+   "name": "Manantial",
+   "proposal": true,
+   "zone": "L",
+   "gives": [
+    "AGUA"
+   ]
+  },
+  "L5": {
+   "name": "Fondo del lago",
+   "proposal": true,
+   "zone": "L"
+  },
+  "L6": {
+   "name": "Santuario del lago",
+   "proposal": true,
+   "zone": "L",
+   "gives": [
+    "MEMORIA_3"
+   ]
+  },
+  "L7": {
+   "name": "Islotes",
+   "proposal": true,
+   "zone": "L"
+  },
+  "L8": {
+   "name": "Serpiente de cristal (jefe)",
+   "proposal": true,
+   "zone": "L",
+   "gives": [
+    "FUERZA"
+   ]
+  },
+  "L9": {
+   "name": "Corriente",
+   "proposal": true,
+   "zone": "L"
+  },
+  "L10": {
+   "name": "Cueva de ecos",
+   "proposal": true,
+   "zone": "L",
+   "gives": [
+    "FRAGMENTO"
+   ]
+  },
+  "R1": {
+   "name": "Puertas del pueblo",
+   "proposal": true,
+   "zone": "R"
+  },
+  "R2": {
+   "name": "Calle de estatuas",
+   "proposal": true,
+   "zone": "R"
+  },
+  "R3": {
+   "name": "Escalinata",
+   "proposal": true,
+   "zone": "R"
+  },
+  "R4": {
+   "name": "Templo",
+   "proposal": true,
+   "zone": "R",
+   "gives": [
+    "CARGA"
+   ]
+  },
+  "R5": {
+   "name": "Archivo",
+   "proposal": true,
+   "zone": "R"
+  },
+  "R6": {
+   "name": "Forja",
+   "proposal": true,
+   "zone": "R"
+  },
+  "R7": {
+   "name": "Torre",
+   "proposal": true,
+   "zone": "R",
+   "gives": [
+    "FRAGMENTO"
+   ]
+  },
+  "R8": {
+   "name": "Pozo del núcleo",
+   "proposal": true,
+   "zone": "R"
+  },
+  "R9": {
+   "name": "Último Centinela (jefe)",
+   "proposal": true,
+   "zone": "R",
+   "gives": [
+    "LANZAR",
+    "MEMORIA_4"
+   ]
+  },
+  "N1": {
+   "name": "Antecámara",
+   "proposal": true,
+   "zone": "N"
+  },
+  "N2": {
+   "name": "Sombra del núcleo (jefe)",
+   "proposal": true,
+   "zone": "N"
+  },
+  "N3": {
+   "name": "El núcleo",
+   "proposal": true,
+   "zone": "N",
+   "ending": true
+  }
+ },
+ "edges": [
+  [
+   "P1",
+   "P2",
+   [],
+   "P1.1 <-> P2.1"
+  ],
+  [
+   "P2",
+   "P3",
+   [],
+   "P2.2 <-> P3.1"
+  ],
+  [
+   "P3",
+   "G1",
+   [],
+   "oneway: P3.9 -> G1.P; el gigante baja por la grieta y G1 no tiene puerta de vuelta al pueblo"
+  ],
+  [
+   "G1",
+   "G2",
+   [
+    "PURIFICAR"
+   ],
+   "G1.1 <-> G2.1; costra en la salida de G1"
+  ],
+  [
+   "G1",
+   "C1",
+   [
+    "INSCRIPCION"
+   ],
+   "hablar con el amigo con la inscripción (da LEER)"
+  ],
+  [
+   "G2",
+   "G3",
+   [],
+   "G2.2 <-> G3.1"
+  ],
+  [
+   "G8",
+   "G2",
+   [],
+   "oneway: G8.2 -> G2.4; la losa de G8 cede con un golpe purificador encima (G8 da LOSA)"
+  ],
+  [
+   "G2",
+   "G8",
+   [
+    "LIANAS",
+    "LOSA"
+   ],
+   "oneway: G2.4 -> G8.2; con la losa rota, las lianas de G2 suben a G8"
+  ],
+  [
+   "G3",
+   "G4",
+   [
+    "PURIFICAR"
+   ],
+   "G3.2 <-> G4.1; costra de G3 ante la puerta 2"
+  ],
+  [
+   "G3",
+   "G5",
+   [
+    "LIANAS"
+   ],
+   "G3.3 <-> G5.1; lianas del pozo"
+  ],
+  [
+   "G4",
+   "G13",
+   [],
+   "G4.3 <-> G13.1; sala de descanso, repisas junto a la entrada de G4"
+  ],
+  [
+   "G4",
+   "G6",
+   [
+    "PURIFICAR"
+   ],
+   "G4.2 <-> G6.1; columna de costra de G4 (y pared agrietada: golpe)"
+  ],
+  [
+   "G6",
+   "G7",
+   [
+    "LIANAS"
+   ],
+   "G6.2 <-> G7.1; liana de la Raíz madre"
+  ],
+  [
+   "G7",
+   "G8",
+   [],
+   "G7.2 <-> G8.1"
+  ],
+  [
+   "G7",
+   "G9",
+   [],
+   "G7.3 <-> G9.1"
+  ],
+  [
+   "G7",
+   "G11",
+   [
+    "LIANAS",
+    "LEER"
+   ],
+   "G7.4 <-> G11.1; lianas y puerta de glifos en lo alto de G7"
+  ],
+  [
+   "G7",
+   "B12",
+   [
+    "TAPON:B12"
+   ],
+   "G7.5 <-> B12.2; tapón de raíz del suelo de G7, su fuente está en B12"
+  ],
+  [
+   "G11",
+   "G12",
+   [],
+   "G11.2 <-> G12.1; pared agrietada de la salida (golpe), tras vencer al jefe"
+  ],
+  [
+   "G12",
+   "B1",
+   [
+    "LIANAS"
+   ],
+   "G12.9 <-> B1.9; se cae al bosque y las lianas del pozo suben de vuelta"
+  ],
+  [
+   "B1",
+   "B2",
+   [],
+   "B1.2 <-> B2.1"
+  ],
+  [
+   "B1",
+   "B12",
+   [
+    "LEER"
+   ],
+   "B1.1 <-> B12.1; puerta antigua (glifos)"
+  ],
+  [
+   "B1",
+   "B12",
+   [
+    "SETAS"
+   ],
+   "oneway: B1.3 -> B12.3; la seta gris de B1 lanza al paso alto"
+  ],
+  [
+   "B12",
+   "B1",
+   [],
+   "oneway: B12.3 -> B1.3; el paso alto se baja sin llave"
+  ],
+  [
+   "B2",
+   "B3",
+   [],
+   "B2.2 <-> B3.1; raíces agrietadas (golpe)"
+  ],
+  [
+   "B2",
+   "B7",
+   [
+    "SETAS"
+   ],
+   "oneway: B2.3 -> B7.1; cadena de setas hasta las lianas de las copas"
+  ],
+  [
+   "B7",
+   "B2",
+   [],
+   "oneway: B7.1 -> B2.3; de las copas se vuelve a B2 sin llave"
+  ],
+  [
+   "B7",
+   "B8",
+   [
+    "SETAS"
+   ],
+   "oneway: B7.2 -> B8.1 ? la puerta de las copas de B8 está en alto; el validador no llega a B7.2 desde B7.1 ni con SETAS, ni a B8.1 desde dentro de B8"
+  ],
+  [
+   "B3",
+   "B4",
+   [
+    "PISOTON"
+   ],
+   "B3.2 <-> B4.1; suelo de raíz seca de B3"
+  ],
+  [
+   "B3",
+   "B8",
+   [
+    "LIANAS",
+    "LEER"
+   ],
+   "B3.3 <-> B8.2; lianas del agujero y puerta de glifos al santuario"
+  ],
+  [
+   "B4",
+   "B13",
+   [],
+   "B4.4 <-> B13.1; sala de descanso"
+  ],
+  [
+   "B4",
+   "B5",
+   [
+    "PURIFICAR"
+   ],
+   "B4.2 <-> B5.1; costra"
+  ],
+  [
+   "B4",
+   "B9",
+   [
+    "CORAZON"
+   ],
+   "B4.3 <-> B9.1; raíces dormidas del suelo de B4"
+  ],
+  [
+   "B5",
+   "B6",
+   [],
+   "B5.2 <-> B6.1"
+  ],
+  [
+   "B9",
+   "B10",
+   [],
+   "B9.2 <-> B10.1"
+  ],
+  [
+   "B9",
+   "L9",
+   [
+    "AGUA"
+   ],
+   "B9.3 <-> L9.1; poza de agua turbia. L9 sin construir"
+  ],
+  [
+   "B10",
+   "B11",
+   [
+    "SETAS"
+   ],
+   "B10.2 <-> B11.1; la seta de la repisa derecha es la única forma de llegar a la salida alta"
+  ],
+  [
+   "B11",
+   "L1",
+   [
+    "SETAS"
+   ],
+   "B11.2 <-> L1.1; tres rebotes sobre la sima. L1 sin construir"
+  ],
+  [
+   "G2",
+   "G10",
+   [
+    "AGUA"
+   ],
+   "G2.3 <-> G10; agua turbia. PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "G10",
+   "L3",
+   [
+    "AGUA"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "L1",
+   "L2",
+   [
+    "SETAS"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "L2",
+   "L3",
+   [
+    "SETAS",
+    "LIANAS",
+    "PURIFICAR"
+   ],
+   "presa de costra (LD9). PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "L3",
+   "L4",
+   [
+    "SETAS"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "L4",
+   "L3",
+   [
+    "AGUA"
+   ],
+   "oneway: túnel bajo el agua. PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "L3",
+   "L5",
+   [
+    "AGUA"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "L8",
+   "L5",
+   [
+    "FUERZA"
+   ],
+   "oneway: pared de cristal, se rompe desde L8 (LD6). PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "L5",
+   "L6",
+   [],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "L5",
+   "L9",
+   [
+    "AGUA"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "L6",
+   "L7",
+   [
+    "AGUA"
+   ],
+   "corriente fuerte con columna tranquila (LD4). PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "L7",
+   "L8",
+   [
+    "AGUA",
+    "SETAS"
+   ],
+   "seta sumergida (LD5). PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "L3",
+   "L10",
+   [
+    "LEER",
+    "AGUA"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "L8",
+   "R1",
+   [
+    "FUERZA"
+   ],
+   "compuerta reforzada. PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "R1",
+   "R2",
+   [
+    "FUERZA"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "R2",
+   "R3",
+   [
+    "FUERZA"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "R3",
+   "R4",
+   [
+    "LEER"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "R4",
+   "R5",
+   [
+    "CARGA"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "R4",
+   "R6",
+   [
+    "CARGA"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "R6",
+   "R8",
+   [
+    "CARGA",
+    "FUERZA"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "R2",
+   "R7",
+   [
+    "LANZAR"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "R8",
+   "R9",
+   [],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "R9",
+   "N1",
+   [
+    "LANZAR",
+    "MEMORIA_1",
+    "MEMORIA_2",
+    "MEMORIA_3",
+    "MEMORIA_4"
+   ],
+   "oneway: el descenso final. PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "N1",
+   "N2",
+   [
+    "LANZAR"
+   ],
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "N2",
+   "N3",
+   [],
+   "oneway. PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
   ]
+ ]
 }
