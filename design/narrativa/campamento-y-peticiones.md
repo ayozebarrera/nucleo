@@ -407,3 +407,15 @@ Con esto el documento deja de ser propuesta en esos tres puntos; el resto sigue 
 3. **¿Tres o cuatro?** La cuarta (la brújula, con "Para que sepas volver") es tardía, vuelve a G1 y prepara el final
    con elección. Sin ella quedan tres, una por zona construida o especificada. ¿La dejamos, la quitamos o prefieres
    esperar a diseñar las Ruinas para poner allí la cuarta?
+
+## 10. Estado de la implementación (2026-12-03, fase 1, rama `campamento`)
+
+| Paso | Estado | Notas |
+|---|---|---|
+| 1. Lógica pura + tests EditMode | **Hecho** (commit `7f45b7a`) | `Camp.cs`, ritmo en `Dialogue.cs` (`paced`, `maxPacedPerVisit` = 2), `CampTests.cs`. Entradas del § 6.2 en `amigo.json`; **`pide-agua` se dejó fuera** (sus condiciones, semilla entregada + `SETAS`, ya se cumplen hoy y daría la cantimplora sin Lagos). `tras-bosque` ahora es `once` (su texto no se tocó). 287 tests en verde con main fusionado (2026-12-03) |
+| 2. Recogible, llaves, luciérnagas, salas, hombro | **Hecho y visto en captura** | `PickupEntity`/`CampKit.cs`, `pickups` en los datos de sala. `PIEDRA_LUZ` en G4 **x 36, fila 11, pasadas las espinas del descanso**: en x 22 quedaba dentro del pie del tronco agrietado, en x 29 la tapa la cuna del descanso y en x 30 el borde del lecho de espinas. `SEMILLA` en B4 x 4, fila 30. Piedra de corazón en la cámara tras las espinas de G4 (altar x 41, fila 19). El aviso "Pulsa E para coger" sale en las dos. **Sin probar jugando**: pulsar coger y llevarla hasta el amigo (lo cubren los tests de reglas, no una partida) |
+| 3. Set del campamento por etapas | **Hecho; visto en parte** | `CampSet.cs` + `campamento.json`. Los dibujos se rehicieron: hoja de 16x20 px, papel claro plano y línea de 1 px (rellenos, a zoom real eran manchas). Visto en captura: toldo, cuerda, repisa con tarros, dos dibujos legibles, farolillo, brote. Sin ver: latido del farolillo, aparición animada, saludo, mano en el pecho (son movimiento; una captura no los enseña) |
+| 4. Evidencia | **Hecho** | `production/qa/evidence/campamento/` (e2, e4, g4-piedra, b4-semilla rehechas el 2026-12-03 con `-nucleoNewGame -nucleoFeet`; e0, e1, e3 y g4-al-hombro son las de antes de rehacer los dibujos) |
+| 5. `tools/qa/pase.sh` | Ver `production/qa/README.md` | |
+
+Necesitan modelo propio (hoy son apaños con piezas CC0 del repo): **toldo** (lona = `planks` con material de tela; cuerda = `planks` fina), **semilla** (un guijarro estirado), brazo del farolillo. Sonidos: se reutiliza `altar_pickup` para coger y para aparecer.

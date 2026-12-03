@@ -70,6 +70,7 @@ namespace Nucleo.EditorTools
             so.FindProperty("mapColorsData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/mapa-color.json");
             so.FindProperty("pisotonData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/pisoton.json");
             so.FindProperty("heartStonesData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/piedras-corazon.json");
+            so.FindProperty("campData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/campamento.json");
             so.FindProperty("enemiesData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/enemigos.json");
             so.FindProperty("audioMixData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/audio-mix.json");
             foreach (var c in new[] { "larva", "polilla", "brote", "escarabajo" })

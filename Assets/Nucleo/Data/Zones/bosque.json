@@ -385,7 +385,15 @@
    "boss": false,
    "mapX": 7,
    "mapY": 9,
-   "note": "Dentro del tronco. Descanso y veta Quietud. La costra da al nido; las raíces grises del suelo duermen: se levantan al curar el corazón (CORAZON) y abren la bajada a B9."
+   "note": "Dentro del tronco. Descanso y veta Quietud. La costra da al nido; las raíces grises del suelo duermen: se levantan al curar el corazón (CORAZON) y abren la bajada a B9.",
+   "pickups": [
+    {
+     "key": "SEMILLA",
+     "x": 4,
+     "row": 30,
+     "needKeys": []
+    }
+   ]
   },
   {
    "id": "B5",

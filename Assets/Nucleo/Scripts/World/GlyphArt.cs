@@ -45,25 +45,23 @@ namespace Nucleo.World
         }
 
         /// <summary>A torn sheet of paper (alpha mask, 12x15 px): ragged edges and a missing corner.</summary>
-        public static Texture2D Paper
+        public static Texture2D Paper => paper != null ? paper : paper = PaperOf(12, 15);
+
+        /// <summary>A torn sheet of paper of <paramref name="w"/> x <paramref name="h"/> px (alpha mask; not cached).</summary>
+        public static Texture2D PaperOf(int w, int h)
         {
-            get
-            {
-                if (paper != null) return paper;
-                const int w = 12, h = 15;
-                paper = NewTex(w, h, "PaperSheet");
-                var px = new Color32[w * h];
-                for (int y = 0; y < h; y++)
-                    for (int x = 0; x < w; x++)
-                    {
-                        bool edge = x == 0 || x == w - 1 || y == 0 || y == h - 1;
-                        bool torn = edge && ((x * 7 + y * 13) % 5 == 0);
-                        bool corner = x + (h - 1 - y) < 3 && x < 3; // top-left corner torn away
-                        if (!torn && !corner) px[y * w + x] = new Color32(255, 255, 255, 255);
-                    }
-                paper.SetPixels32(px); paper.Apply(false, true);
-                return paper;
-            }
+            var tex = NewTex(w, h, "PaperSheet" + w + "x" + h);
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    bool edge = x == 0 || x == w - 1 || y == 0 || y == h - 1;
+                    bool torn = edge && ((x * 7 + y * 13) % 5 == 0);
+                    bool corner = x + (h - 1 - y) < 3 && x < 3; // top-left corner torn away
+                    if (!torn && !corner) px[y * w + x] = new Color32(255, 255, 255, 255);
+                }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            return tex;
         }
 
         static Texture2D NewTex(int w, int h, string name) =>

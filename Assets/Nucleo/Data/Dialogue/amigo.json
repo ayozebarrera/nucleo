@@ -2,6 +2,7 @@
   "speaker": "Tu amigo",
   "voice": "friend",
   "replyVoice": "giant",
+  "maxPacedPerVisit": 2,
   "entries": [
     {
       "id": "hola",
@@ -26,6 +27,165 @@
         "Son las marcas que llevo días copiando.",
         "Esta es 'abrir'. Esta, 'raíz'. Y esta... 'núcleo'.",
         "Ahora tú también las lees. Las puertas con estas marcas ya no te cierran el paso."
+      ]
+    },
+    {
+      "id": "trae-piedra",
+      "once": true,
+      "needKeys": [
+        "PIEDRA_LUZ"
+      ],
+      "lines": [
+        "Esta vez me la traes tú."
+      ]
+    },
+    {
+      "id": "trae-semilla",
+      "once": true,
+      "needKeys": [
+        "SEMILLA"
+      ],
+      "lines": [
+        "La planto aquí, junto a tu luz."
+      ]
+    },
+    {
+      "id": "trae-agua",
+      "once": true,
+      "needKeys": [
+        "AGUA_LIMPIA"
+      ],
+      "lines": [
+        "Mira qué rápido. Le gusta tu agua."
+      ]
+    },
+    {
+      "id": "trae-brujula",
+      "once": true,
+      "needKeys": [
+        "BRUJULA"
+      ],
+      "lines": [
+        "La cuelgo aquí. Para que sepas volver."
+      ]
+    },
+    {
+      "id": "recuerdo-1",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "MEMORIA_1"
+      ],
+      "lines": [
+        "Te brilla distinto el pecho. ¿Has recordado algo?"
+      ]
+    },
+    {
+      "id": "recuerdo-2",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "MEMORIA_2"
+      ],
+      "lines": [
+        "Otro. Déjame verlo... Lo cuelgo con el primero."
+      ]
+    },
+    {
+      "id": "recuerdo-3",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "MEMORIA_3"
+      ],
+      "lines": [
+        "Cada vez te pareces más a ti."
+      ]
+    },
+    {
+      "id": "recuerdo-4",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "MEMORIA_4"
+      ],
+      "lines": [
+        "Ya está entero. Ya sabes quién eres."
+      ]
+    },
+    {
+      "id": "brizna-grieta",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "LIANAS"
+      ],
+      "lines": [
+        "Traes musgo en el hombro. Me lo quedo."
+      ]
+    },
+    {
+      "id": "brizna-bosque",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "CORAZON"
+      ],
+      "lines": [
+        "Tienes una flor en la espalda. No te muevas."
+      ]
+    },
+    {
+      "id": "brizna-lagos",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "AGUA"
+      ],
+      "lines": [
+        "Llevas cristal entre las grietas. Qué azul."
+      ]
+    },
+    {
+      "id": "pide-piedra",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:dlg:hola"
+      ],
+      "lackKeys": [
+        "PIEDRA_LUZ"
+      ],
+      "lines": [
+        "Las piedras que te llevaba eran de aquí. ¿Queda alguna?"
+      ]
+    },
+    {
+      "id": "pide-semilla",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:G11:boss"
+      ],
+      "lackKeys": [
+        "SEMILLA"
+      ],
+      "lines": [
+        "Arriba ya no crece nada. Tráeme una semilla."
+      ]
+    },
+    {
+      "id": "pide-brujula",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:L8:boss"
+      ],
+      "lackKeys": [
+        "BRUJULA"
+      ],
+      "lines": [
+        "El día que te encontré perdí mi brújula. Donde dormías."
       ]
     },
     {
@@ -98,7 +258,8 @@
       "lines": [
         "Has vuelto más fuerte. ¿Te acuerdas de esas paredes con vetas ámbar de la grieta?",
         "Ahora quizá puedas abrirte paso por ellas."
-      ]
+      ],
+      "once": true
     },
     {
       "id": "defecto",

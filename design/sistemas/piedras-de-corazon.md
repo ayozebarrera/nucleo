@@ -39,17 +39,18 @@ el pecho gana una capa. Es el premio que hace volver a salas ya vistas con un po
 
 ### Dónde están [P]
 
-En las dos zonas construidas se colocan ahora **3** (el primer corazón se puede completar sin salir del Bosque):
+En las dos zonas construidas se colocan ahora **4** (el primer corazón se puede completar sin salir del Bosque):
 
 | # | Sala | Llave | Por qué ahí |
 |---|---|---|---|
 | 1 | B4 Árbol hueco, altar junto al descanso | — | Ese altar hoy no da nada (*Quietud* se movió a B1). Es la que enseña el sistema, en el camino |
 | 2 | G5 Repisa alta | LIANAS | El primer "vuelve cuando puedas"; se suma al fragmento de núcleo y a *Latido breve* |
 | 3 | B7 Copas, copa alta | SETAS | Premio del anillo de las copas; con ella se completa el primer corazón |
+| 4 | G4 Galería de cristales, cámara tras el lecho de espinas de la galería baja (altar en x 41, fila 19) | PISOTON | **[D] 2026-12-03.** Premio de volver a La Grieta con el Pisotón: suelo de raíz seca junto al descanso y rebote sobre 7 m de espinas |
 
 Propuestas para después (no colocadas; son salas que otro trabajo está tocando o premios que piden poderes futuros):
 G12 nicho (EMBESTIDA), B5 nicho (CARGA), G1 escondite del techo (CARGA), G4 seta gris (SETAS), B12 repisas (LEER),
-B6 nicho alto (LANZAR). Con 3 más en Grieta+Bosque quedarían 6 de 12 en la primera mitad del mundo.
+B6 nicho alto (LANZAR). Con 3 más en Grieta+Bosque quedarían 7 de 12 en la primera mitad del mundo.
 
 ## 4. Fórmulas
 

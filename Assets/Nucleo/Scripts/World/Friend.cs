@@ -42,6 +42,10 @@ namespace Nucleo.World
         public float Reach;
         /// <summary>Faces this way (+1 right, -1 left) while standing still; 0: towards the giant.</summary>
         public float FaceOverride;
+        /// <summary>He has something new to say: when he stands up for the giant he waves with the open hand
+        /// (campamento-y-peticiones.md § 5 rule 3). Set by the room.</summary>
+        public bool Greet;
+        float greetT = 99f;
         bool hasCamp = true;
         float walkPhase, walkK;
         /// <summary>Stays seated by the fire whatever the giant does (the title's set), and the fire's halo breathes.</summary>
@@ -308,10 +312,13 @@ namespace Nucleo.World
             float dx = LookAt.x - me.x, dist = Mathf.Abs(dx);
 
             // Sit by the fire while the giant is away, stand when it comes close or talks to him.
+            bool wasSitting = sitting;
             if (Camped) sitting = true;
             else if (!hasCamp) sitting = Crouch && !Talking && WalkSpeed < 0.05f;
             else if (Talking || dist < StandNear) sitting = false;
             else if (dist > SitFar) sitting = true;
+            if (wasSitting && !sitting && Greet && !Talking && hasCamp) greetT = 0f;
+            greetT += dt;
             walkK = Mathf.MoveTowards(walkK, WalkSpeed > 0.05f ? 1f : 0f, dt * 5f);
             walkPhase += dt * WalkSpeed * Gait.cadence * Mathf.PI / 1.0f;
             sitK = Mathf.MoveTowards(sitK, sitting ? 1f : 0f, dt / SitBlendTime);
@@ -397,9 +404,13 @@ namespace Nucleo.World
             float upA = Mathf.Lerp(armUpA, cArmUp, k), elA = Mathf.Lerp(elbowA, cElbow, k);
             float upB = Mathf.Lerp(armUpB, cArmUp - 6f, k), elB = Mathf.Lerp(elbowB, cElbow + 8f, k);
             // Talking gesture with the camera-side arm (A faces us when he faces +x, B when he faces -x).
-            float g = Talking ? Smooth(Mathf.Clamp01(gestureT / 0.25f)) * (1f - Smooth(Mathf.Clamp01((gestureT - 1.1f) / 0.45f))) : 0f;
-            float gUp = gestureKind == 0 ? 38f : 62f, gEl = gestureKind == 0 ? 110f : 28f;
-            float wave = gestureKind == 0 ? Mathf.Sin(gestureT * 9f) * 8f * g : 0f;
+            // A greeting (something new to say) is the same open hand, raised once he is on his feet.
+            bool greeting = !Talking && greetT < 2.3f;
+            float gt = greeting ? Mathf.Max(0f, greetT - SitBlendTime) : gestureT;
+            int kind = greeting ? 0 : gestureKind;
+            float g = Talking || greeting ? Smooth(Mathf.Clamp01(gt / 0.25f)) * (1f - Smooth(Mathf.Clamp01((gt - 1.1f) / 0.45f))) : 0f;
+            float gUp = kind == 0 ? (greeting ? 58f : 38f) : 62f, gEl = kind == 0 ? 110f : 28f;
+            float wave = kind == 0 ? Mathf.Sin(gt * 9f) * (greeting ? 14f : 8f) * g : 0f;
             bool aNear = facing > 0f;
             if (aNear) { upA = Mathf.Lerp(upA, gUp, g); elA = Mathf.Lerp(elA, gEl, g) + wave; }
             else { upB = Mathf.Lerp(upB, gUp, g); elB = Mathf.Lerp(elB, gEl, g) + wave; }

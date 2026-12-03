@@ -17,6 +17,8 @@ namespace Nucleo.Tests
             var s = new GameState(); s.Give("PURIFICAR"); s.Give("LIANAS"); s.Give("INSCRIPCION"); s.Give("LEER");
             foreach (var k in keys) s.Give(k);
             s.SetFlag("dlg:hola");
+            // the camp's own business (CampTests) is done: these tests are about the hints behind it
+            foreach (var id in new[] { "brizna-grieta", "pide-piedra", "pide-semilla" }) s.SetFlag("dlg:" + id);
             return s;
         }
 
