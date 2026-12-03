@@ -271,24 +271,6 @@ namespace Nucleo.World
         /// <summary>World bounds of the giant's body.</summary>
         public Bounds PlayerBounds => giant.BodyBounds;
 
-        readonly List<Vector2> altarPoints = new();
-        int shelterFrame = -1; bool sheltered;
-        /// <summary>True while the giant is next to an altar of the current room (docs/enemigos.md, "Refugio del altar":
-        /// within <see cref="EnemyCatalog.altarShelterRadius"/> of a <see cref="SaveEntity"/>). No enemy starts an attack
-        /// while this holds. Worked out once per frame.</summary>
-        public bool PlayerSheltered
-        {
-            get
-            {
-                if (shelterFrame == Time.frameCount) return sheltered;
-                shelterFrame = Time.frameCount; altarPoints.Clear();
-                if (room != null && giant != null)
-                    foreach (var e in room.Entities)
-                        if (e is SaveEntity se) altarPoints.Add(se.WorldBounds.center);
-                sheltered = giant != null && AltarShelter.Sheltered(PlayerBounds.center, altarPoints, enemyCatalog.altarShelterRadius);
-                return sheltered;
-            }
-        }
         /// <summary>The giant's velocity (m/s).</summary>
         public Vector2 PlayerVelocity => giant.Motor.Velocity;
         /// <summary>The giant landed on an enemy (the beetle): it hops off at <paramref name="speed"/> m/s.</summary>
@@ -793,6 +775,18 @@ namespace Nucleo.World
 
         void LoadRoom(string id, string door, Vector2? feet, bool storySet = false)
         {
+            // An old save made at an altar that has since moved into a rest room of its own (decision 2026-12-03, G4 -> G13,
+            // B4 -> B13): wake in that rest room, at its altar (QA placements keep the exact room).
+            if (feet.HasValue && !Arg("-nucleoAt") && !Arg("-nucleoFeet"))
+            {
+                string wake = RestRooms.WakeRoom(FindRoom(id, false));
+                if (wake != id && FindRoom(wake, false) != null)
+                {
+                    Debug.Log($"[Zone] no altar in {id}: waking in its rest room {wake}");
+                    if (state.saveRoom == id) state.saveRoom = wake;
+                    id = wake;
+                }
+            }
             var def = FindRoom(id) ?? zone.rooms[0];
             // the friend goes down to the entrance of La Grieta once the giant has left G1 the first time
             if (!storySet && def.id != "G1" && state.Flag(FriendUpFlag)) state.SetFlag(FriendDownFlag);
@@ -1301,7 +1295,7 @@ namespace Nucleo.World
         /// <summary>Hurts the giant (with its invulnerability window).</summary>
         public void HurtPlayer(float fromX, int amount)
         {
-            // resting at an altar nothing hurts the giant (docs/enemigos.md, "Refugio del altar")
+            // resting at an altar nothing hurts the giant (docs/enemigos.md; rest altars sit in rooms of their own anyway)
             if (giant != null && giant.Resting) { if (Unattended) Debug.Log($"[Zone] hit ignored (resting at an altar) hp={state.health}"); return; }
             if (giant != null && giant.Motor.StompGrace > 0f) // pisoton.md § 3.6 stompGrace
             { if (Unattended) Debug.Log($"[Zone] hit ignored (stompGrace {giant.Motor.StompGrace:F2}) y={giant.transform.position.y:F2} hp={state.health}"); return; }
@@ -2201,7 +2195,7 @@ namespace Nucleo.World
                 // G3 ledges and crust -> G4: crust, cracked wall, thorn pit, save stone, out to G6.
                 "galeria" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 12.6f), S(PilotGiantInput.Kind.JumpAt, 17.2f), S(PilotGiantInput.Kind.JumpAt, 20.2f),
                                      S(PilotGiantInput.Kind.WalkTo, 22.6f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.4f), S(PilotGiantInput.Kind.ExitRight),
-                                     S(PilotGiantInput.Kind.WalkTo, 8.4f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.4f),
+                                     S(PilotGiantInput.Kind.JumpAt, 4.6f), S(PilotGiantInput.Kind.WalkTo, 8.4f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.4f),
                                      S(PilotGiantInput.Kind.WalkTo, 19.4f), S(PilotGiantInput.Kind.Punch), S(PilotGiantInput.Kind.JumpAt, 29.4f), S(PilotGiantInput.Kind.JumpAt, 36.0f),
                                      S(PilotGiantInput.Kind.ExitRight), S(PilotGiantInput.Kind.Wait, 2f) },
                 // G4 with one heart: touch the save stone, walk into the thorn pit, die, come back at the stone.
@@ -2290,7 +2284,7 @@ namespace Nucleo.World
                 // G3: up the ledges, purify the crust, out right to G4 (the "galeria" pilot, first half).
                 ["G3"] = new() { S(W, 0.6f), S(J, 12.6f), S(J, 17.2f), S(J, 20.2f), S(Wk, 22.6f), S(C, 0.7f), S(W, 1.4f), S(X) },
                 // G4: crust, cracked wall, thorn pit, save stone, out right to G6.
-                ["G4"] = new() { S(Wk, 8.4f), S(C, 0.7f), S(W, 1.4f), S(Wk, 19.4f), S(PilotGiantInput.Kind.Punch), S(J, 29.4f), S(J, 36.0f), S(X) },
+                ["G4"] = new() { S(J, 4.6f), S(Wk, 8.4f), S(C, 0.7f), S(W, 1.4f), S(Wk, 19.4f), S(PilotGiantInput.Kind.Punch), S(J, 29.4f), S(J, 36.0f), S(X) },
                 // G6: purify the root mother (LIANAS), climb the vine up to G7.
                 ["G6"] = new() { S(W, 0.6f), S(Wk, 13f), S(C, 0.7f), S(W, 1.5f), S(Wk, 25.6f), S(Up, 30f) },
                 // G7, first time: the glyph door is shut; off the vine, over the plugged pit, out right to the shrine (G9).

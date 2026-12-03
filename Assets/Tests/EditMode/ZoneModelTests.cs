@@ -121,7 +121,7 @@ namespace Nucleo.Tests
         {
             var text = System.IO.File.ReadAllText("Assets/Nucleo/Data/Zones/grieta.json");
             var zone = JsonUtility.FromJson<ZoneDef>(text);
-            Assert.That(zone.rooms.Length, Is.EqualTo(11));
+            Assert.That(zone.rooms.Length, Is.EqualTo(12)); // G13, the rest room over G4 (decision 2026-12-03)
             foreach (var r in zone.rooms)
             {
                 var g = new RoomGrid(r.grid);

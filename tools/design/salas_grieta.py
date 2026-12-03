@@ -93,11 +93,16 @@ r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1"}, mapxy=(2, 4), gifts={(7, 27): ["
 # stones of the rest's cradle reach x 29.5.
 r = Room("G4", "Galería de cristales", 50, 22)
 r.carve(1, 2, 48, 11)
-r.fill(1, 2, 5, 3).fill(14, 2, 19, 2).fill(30, 2, 36, 3)
+r.fill(14, 2, 19, 2).fill(30, 2, 36, 3)
 r.door_side("L", 9, 11, "1").door_side("R", 9, 11, "2")
+# Rest room (decision 2026-12-03, rest altars live in their own rooms): the altar moved out to G13, above the entrance.
+# A floor step and three ledges 2 m apart, zigzagging over the entrance (none above another's take-off), climb to a hole
+# in the ceiling (no keys); the floor between the door and the crust stays walkable (the step is one hop).
+r.carve(1, 1, 9, 1)
+r.fill(6, 10, 7, 11).fill(1, 8, 3, 8).fill(8, 6, 9, 6).fill(1, 4, 2, 4)
+r.door_side("T", 1, 4, "3")
 r.fill(10, 2, 12, 11, "c")                        # crust column floor to ceiling: anchored, never a floating square
 r.fill(21, 2, 21, 11, "k")                        # cracked wall floor to ceiling (a punch breaks it all)
-r.put(27, 11, "S")
 r.put(16, 11, "e")                                # larva + moth: the larva crawls round the chamber between crust and cracked wall
 r.put(25, 5, "o")
 r.carve(31, 12, 34, 12, "X")                    # thorn pit, 1 m deep
@@ -109,11 +114,22 @@ r.carve(23, 15, 44, 19)                            # ...into the low gallery (5 
 r.fill(23, 13, 24, 19, "v")                        # vines from the gallery floor up to the patch: the way back
 r.carve(29, 20, 35, 20, "X")                       # the long thorn bed, 7 m: more than a jump, one bounce with PISOTON
 r.put(41, 19, "K")                                 # the reward beyond the thorns: a heart stone
-r.save({"1": "G3.2", "2": "G6.1"}, gives=["FRAGMENTO"], gifts={(41, 19): ["PIEDRA_CORAZON"]}, light=True, mapxy=(3, 5),
-       pickups=[dict(key="PIEDRA_LUZ", x=36, row=11)],
-       note="Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento. "
-            "Junto al descanso, un suelo de raíz seca (PISOTON) da a una galería baja con un lecho de espinas de 7 m que solo se cruza rebotando; "
-            "al otro lado, una piedra de corazón. Pasadas las espinas del descanso, la piedra que brilla que pide el amigo.")
+r.save({"1": "G3.2", "2": "G6.1", "3": "G13.1"}, gives=["FRAGMENTO"], gifts={(41, 19): ["PIEDRA_CORAZON"]}, light=True, mapxy=(3, 5),
+       pickups=[dict(key="PIEDRA_LUZ", x=36, row=11)], rest_room="G13",
+       note="Costra, pared agrietada (golpe) y espinas: repaso. Junto a la entrada, cuatro repisas suben a un hueco del techo: "
+            "la sala de descanso (G13). Secreto: con SETAS, la seta del bloque lleva a un fragmento. "
+            "Tras la pared agrietada, un suelo de raíz seca (PISOTON) da a una galería baja con un lecho de espinas de 7 m que solo se cruza rebotando; "
+            "al otro lado, una piedra de corazón. Pasadas las espinas, la piedra que brilla que pide el amigo.")
+
+# ---------------------------------------------------------------- G13: rest room over G4's entrance
+# Decision 2026-12-03 (developer, like Hollow Knight benches): a rest altar sits in a room of its own, no enemies, no
+# hazards. Reached from G4 by the ledges up to the hole in its ceiling; you come up beside the hole (ArrivalPoint 'B').
+r = Room("G13", "Hueco del descanso", 16, 11)
+r.carve(1, 2, 14, 8)
+r.carve(2, 9, 5, 9).door_side("B", 2, 5, "1")
+r.put(10, 8, "S")
+r.save({"1": "G4.3"}, light=True, mapxy=(3, 4),
+       note="Descanso. Una sala pequeña y tranquila sobre la entrada de la galería, sin enemigos ni espinas.")
 
 # ---------------------------------------------------------------- G5: optional ledge
 r = Room("G5", "Repisa alta", 28, 10)
@@ -208,7 +224,7 @@ r.save({"1": "G11.2", "9": "B1.9"}, gives=["VETA:eco_del_puno"], mapxy=(5, 1), d
 
 
 def main():
-    plan = [("G1", set()), ("G1", {"PURIFICAR"}), ("G2", {"PURIFICAR"}), ("G3", {"PURIFICAR"}), ("G4", {"PURIFICAR"}),
+    plan = [("G1", set()), ("G1", {"PURIFICAR"}), ("G2", {"PURIFICAR"}), ("G3", {"PURIFICAR"}), ("G4", {"PURIFICAR"}), ("G13", {"PURIFICAR"}),
             ("G4", {"PURIFICAR", "LIANAS"}), ("G4", {"PURIFICAR", "LIANAS", "SETAS"}),
             # The return with PISOTON (pisoton.md 3.8): through the dry-root patch, and the low gallery with it broken.
             ("G4", {"PURIFICAR", "LIANAS", "PISOTON"}), ("G4", {"PURIFICAR", "LIANAS", "PISOTON", "P:G4"}, "", "X"),

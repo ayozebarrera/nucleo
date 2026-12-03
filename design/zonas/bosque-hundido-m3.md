@@ -62,7 +62,7 @@ Coordenadas de mapa: las de hoy salvo **B11**, que pasa de (9,8) a (9,10), a la 
    Opcional: B12 (mural, fragmento 3, fuente del tapón de G7 → atajo al campamento).
 2. **Hacia el corazón.** B2 → B3 (escarabajos; puerta de glifos arriba → **B8**: segundo recuerdo, descanso y el
    **Pisotón**, que rompe el suelo de raíz seca que tapa el agujero de B3) → B4
-   (árbol hueco: **raíz acechante**, descanso; el suelo cerrado por raíces dormidas) → B5 (nido: **enjambre**) → B6.
+   (árbol hueco: **raíz acechante**, sala de descanso B13 al lado; el suelo cerrado por raíces dormidas) → B5 (nido: **enjambre**) → B6.
 3. **El corazón.** Tres alimentadoras y el corazón → CORAZÓN: el bosque se enciende.
 4. **A la jefa.** B6 → B5 (nido en calma) → B4: el suelo se ha abierto → B9 (examen de los tres enemigos) → B10.
 5. **Setas.** La jefa cae; todas las setas despiertan. Una seta en la repisa derecha de la arena lleva a la salida alta
@@ -145,19 +145,20 @@ Coordenadas de mapa: las de hoy salvo **B11**, que pasa de (9,8) a (9,10), a la 
 - **Enemigos:** ninguno.
 - **Premio:** MEMORIA_2 y el poder **PISOTÓN** (ya no da fragmento; pasa a B7).
 
-### B4 · Árbol hueco — 34×43 · enseñar (raíz acechante) · descanso · promesa de zona
+### B4 · Árbol hueco — 34×43 · enseñar (raíz acechante) · promesa de zona
 
-- **Propósito:** presentar la **raíz acechante**; descanso; y enseñar la primera **raíz dormida**: el suelo del tronco
+- **Propósito:** presentar la **raíz acechante**; dar paso a la sala de descanso **B13**; y enseñar la primera **raíz dormida**: el suelo del tronco
   (14–17, filas 31–32) es una maraña de raíces grises, sin magenta, con vetas ámbar apagadas. Hoy es costra
   purificable; pasa a ser raíz dormida (no se puede purificar: el golpe y la onda no le hacen nada, ni tiembla como la
   corrupción profunda; simplemente duerme).
 - **Geometría:** la de hoy (bajar de plataforma en plataforma, lianas de la pared interior; costra a B5), con 9 filas
   más de roca bajo el suelo del tronco: el pozo a B9 (14–17, hasta la fila 42) las atraviesa.
 - **Enemigo:** 1 raíz acechante en el suelo del tronco, entre x 18 y 25: aviso de grietas en el musgo ≥ 0,4 s y luego
-  emerge; nunca a menos de 6 m del descanso (x 7) ni bajo las lianas.
+  emerge; nunca a menos de 6 m de la puerta del descanso (pared izquierda) ni bajo las lianas.
 - **Promesa:** raíces dormidas del suelo (CORAZÓN, misma zona).
 - **Con CORAZÓN:** las raíces del suelo se levantan en un arco y se encienden; las lianas (15–16) bajan por el pozo a B9.
-- **Premio:** una **piedra de corazón** en el altar junto al descanso (la veta *Quietud* está en B1). A la izquierda del
+- **Descanso:** **Salas de descanso** (decisión del desarrollador, 2026-12-03, como los bancos de Hollow Knight): cada altar de descanso `S` está en una sala propia, pequeña, sin enemigos ni peligros (espinas, jefe). Los de G4 y B4 pasaron a **G13** y **B13**. El lint de salas lo vigila (`descanso-con-peligro`); una partida guardada antes en G4 o B4 despierta en su sala de descanso (`restRoom` de la sala). B13, *Refugio del tronco* (16×11): puerta 4 de B4 en la pared izquierda, filas 28–30, a ras del suelo del tronco.
+- **Premio:** una **piedra de corazón** en el altar del suelo del tronco (x 11; la veta *Quietud* está en B1). Junto a la puerta del
   descanso (x 4), la **semilla** que pide el amigo (`design/narrativa/campamento-y-peticiones.md`).
 - **Con Setas / Embestida / Agua / Carga / Lanzar:** nada.
 
@@ -231,7 +232,7 @@ Coordenadas de mapa: las de hoy salvo **B11**, que pasa de (9,8) a (9,10), a la 
 - **Al vencerla:** la purificación sale de su cuerpo, la reliquia de SETAS baja al altar del suelo, y al cogerla todas
   las setas despiertan (en la arena se ve la seta de la repisa encenderse). Primer uso: subir a la repisa, rebotar,
   salir. Se aprende en un sitio sin peligro.
-- **Puerta 1** (a B9) se abre también al vencer: la vuelta al descanso de B4 son dos salas.
+- **Puerta 1** (a B9) se abre también al vencer: la vuelta al descanso (B13, junto a B4) son tres salas.
 
 ### B11 · Sima de las setas — ≈ 54×30 · probar (setas) · salida
 

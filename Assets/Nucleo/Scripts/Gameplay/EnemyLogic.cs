@@ -136,9 +136,6 @@ namespace Nucleo.Gameplay
         /// <summary>Route pilot only (tools/qa/recorrido.sh): it punches an enemy whose body is closer than this (m).</summary>
         public float pilotReach = 1.5f;
 
-        /// <summary>Altar refuge (<see cref="AltarShelter"/>): no enemy starts an attack while the golem is within this
-        /// many metres of an altar of the room. 0 turns the refuge off.</summary>
-        public float altarShelterRadius = 3.5f;
 
         /// <summary>Parses the JSON (fields left out keep their defaults).</summary>
         public static EnemyCatalog FromJson(string json)

@@ -144,12 +144,24 @@ r.fill(26, 2, 27, 30, "v")                              # vines up the inner wal
 r.carve(29, 28, 33, 30).fill(29, 28, 30, 30, "c").door_side("R", 28, 30, "2")   # crust over the nest's tunnel
 r.carve(14, 31, 17, 42).fill(14, 31, 17, 32, "r").door_side("B", 14, 17, "3")   # dormant roots in the floor (CORAZON), over the shaft to B9
 r.fill(15, 9, 16, 30, "v").fill(15, 33, 16, 42, "v")  # vines over the roots and down the shaft: the climb back up from B9
-r.put(7, 30, "S").put(11, 30, "K")                     # rest, and veta Quietud beside it
-r.put(22, 30, "g")                                      # the lurking root, 15 m from the rest, clear of the vines
-r.save({"1": "B3.2", "2": "B5.1", "3": "B9.1"}, gives=["PIEDRA_CORAZON"], light=True, mapxy=(7, 9),
-       pickups=[dict(key="SEMILLA", x=4, row=30)],     # the seed the friend asks for (campamento-y-peticiones.md 4.2), left of the rest
-       note="Dentro del tronco. Descanso y veta Quietud. La costra da al nido; las raíces grises del suelo duermen: "
-            "se levantan al curar el corazón (CORAZON) y abren la bajada a B9.")
+r.put(11, 30, "K")                                     # the heart stone (PIEDRA_CORAZON)
+r.carve(1, 28, 2, 30).door_side("L", 28, 30, "4")      # rest room B13 (decision 2026-12-03: rest altars in their own rooms)
+r.put(22, 30, "g")                                      # the lurking root, 15 m from the rest door, clear of the vines
+r.save({"1": "B3.2", "2": "B5.1", "3": "B9.1", "4": "B13.1"}, gives=["PIEDRA_CORAZON"], light=True, mapxy=(7, 9),
+       pickups=[dict(key="SEMILLA", x=4, row=30)],     # the seed the friend asks for (campamento-y-peticiones.md 4.2), by the rest door
+       rest_room="B13",
+       note="Dentro del tronco. Una piedra de corazón en el altar del suelo; a la izquierda, la puerta de la sala de descanso (B13). "
+            "La costra da al nido; las raíces grises del suelo duermen: se levantan al curar el corazón (CORAZON) y abren la bajada a B9.")
+
+# ---------------------------------------------------------------- B13: rest room beside the hollow tree
+# Decision 2026-12-03 (developer, like Hollow Knight benches): a rest altar sits in a room of its own, no enemies, no
+# hazards. One door, on the floor of B4's trunk.
+r = Room("B13", "Refugio del tronco", 16, 11)
+r.carve(1, 2, 14, 9)
+r.door_side("R", 7, 9, "1")
+r.put(5, 9, "S")
+r.save({"1": "B4.4"}, light=True, mapxy=(6, 9),
+       note="Descanso. Un hueco seco junto al árbol, sin enemigos ni espinas.")
 
 # ---------------------------------------------------------------- B5: the corrupted nest
 r = Room("B5", "Nido corrompido", 48, 18)
@@ -348,7 +360,7 @@ def main():
     # Per-room reach (the report) along the main path, then the promises with later powers.
     plan = [
         ("B1", PRE), ("B12", PRE), ("B12", PRE, "f"), ("B12", PRE | {"TAPON:B12"}),
-        ("B2", PRE), ("B3", PRE), ("B3", PRE, "", "X"), ("B8", PRE), ("B3", BASE), ("B4", BASE),
+        ("B2", PRE), ("B3", PRE), ("B3", PRE, "", "X"), ("B8", PRE), ("B3", BASE), ("B4", BASE), ("B13", BASE),
         ("B5", BASE), ("B5", BASE, "", "X"), ("B6", BASE), ("B6", BASE, "N"),
         ("B5", HEART), ("B4", HEART), ("B9", HEART), ("B10", HEART),
         ("B10", SETAS), ("B11", SETAS), ("B9", SETAS), ("B4", SETAS), ("B3", SETAS), ("B2", SETAS), ("B1", SETAS),
