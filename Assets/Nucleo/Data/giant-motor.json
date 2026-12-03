@@ -61,6 +61,9 @@
     "walkBob": 0.07,
     "armLag": 0.55,
     "heavyLookSpeed": 12,
-    "hurtBlinkRate": 12
+    "hurtBlinkRate": 12,
+    "stompCurl": 0.55,
+    "stompLegTuck": 4,
+    "stompStretch": 0.08
   }
 }

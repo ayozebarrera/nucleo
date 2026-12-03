@@ -277,6 +277,7 @@ namespace Nucleo.World.Enemies
         {
             if (game == null || (anim == null && bodyMesh == null)) return;
             float dt = Time.deltaTime;
+            if (squashT > 0f && SquashTick(dt)) return; // squashed and defeated: the defeat waits for the squash
             if (defeatT >= 0f) { DefeatTick(dt); return; }
             health.Tick(dt);
             if (knockT > 0f) knockT -= dt;
@@ -307,6 +308,29 @@ namespace Nucleo.World.Enemies
             if (!isActiveAndEnabled || !Exposed || !HurtBounds.Intersects(foot)) return false;
             TakeHit(new Vector3(HurtBounds.center.x, HurtBounds.max.y + 1f, 0f), hits);
             return true;
+        }
+
+        float squashT; Vector2 squashScale; Vector3 squashBase;
+
+        /// <summary>Feedback of the Pisotón (pisoton.md § 3.9): the model is squashed to <paramref name="scale"/>
+        /// (x = width, y = height, see StompRules.SquashScale) for <paramref name="seconds"/>, then goes back; if the
+        /// stomp defeated it, its normal defeat (white hold, burst) starts when the squash ends.</summary>
+        public void StompSquash(Vector2 scale, float seconds)
+        {
+            if (modelT == null || seconds <= 0f) return;
+            if (squashT <= 0f) squashBase = defeatT >= 0f ? defeatScale : modelT.localScale;
+            squashT = seconds; squashScale = scale;
+            modelT.localScale = Vector3.Scale(squashBase, new Vector3(scale.x, scale.y, scale.x));
+            Debug.Log($"[Enemy] {name} squashed to {scale.y:F2} for {seconds:F2} s");
+        }
+
+        // True while a defeated enemy is still squashed (its defeat is held back).
+        bool SquashTick(float dt)
+        {
+            squashT -= dt;
+            if (squashT > 0f) return defeatT >= 0f;
+            modelT.localScale = squashBase;
+            return false;
         }
 
         // Living parts unlit; corrupted spots pulse slowly; a telegraph lights them up and flickers the outline magenta.

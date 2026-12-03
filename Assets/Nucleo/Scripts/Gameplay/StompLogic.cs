@@ -69,6 +69,8 @@ namespace Nucleo.Gameplay
         public float stompHitstop = 0.04f;
         /// <summary>Vertical scale of a stomped enemy and how long it stays squashed (s).</summary>
         public float enemySquash = 0.6f, enemySquashTime = 0.08f;
+        /// <summary>How much of the height a stomped enemy loses goes to its width (0 = none, 1 = all of it).</summary>
+        public float enemySquashWiden = 0.5f;
         /// <summary>Screen shake per contact.</summary>
         public float shakeEnemy = 0.12f, shakeRoot = 0.10f, shakeGround = 0.25f, shakeBreak = 0.35f;
         /// <summary>Radius of the landing dust ring (m).</summary>
@@ -97,6 +99,7 @@ namespace Nucleo.Gameplay
             R("stompHitstop", stompHitstop, 0.02f, 0.08f);
             R("enemySquash", enemySquash, 0.4f, 0.8f);
             R("enemySquashTime", enemySquashTime, 0.05f, 0.15f);
+            R("enemySquashWiden", enemySquashWiden, 0f, 1f);
             R("shakeEnemy", shakeEnemy, 0f, 0.5f); R("shakeRoot", shakeRoot, 0f, 0.5f);
             R("shakeGround", shakeGround, 0f, 0.5f); R("shakeBreak", shakeBreak, 0f, 0.5f);
             R("dustRadius", dustRadius, 1f, 3f);
@@ -133,6 +136,14 @@ namespace Nucleo.Gameplay
         public const string CorruptRootLetters = "cDtXw";
         /// <summary>The dry-root floor letter (§ 3.8).</summary>
         public const char DryRootLetter = 'p';
+
+        /// <summary>Scale of a stomped enemy while squashed (§ 3.9): the height times <paramref name="squash"/>, the
+        /// width grown by <paramref name="widen"/> of the height lost. A squash outside (0, 1] leaves it whole.</summary>
+        public static Vector2 SquashScale(float squash, float widen)
+        {
+            if (!(squash > 0f) || squash >= 1f) return Vector2.one;
+            return new Vector2(1f + (1f - squash) * Mathf.Max(0f, widen), squash);
+        }
 
         /// <summary>The surface a solid room letter is for the foot. <paramref name="solid"/>: the cell blocks the body.</summary>
         public static StompSurface SurfaceOfTile(char letter, bool solid, bool hasSetas)
