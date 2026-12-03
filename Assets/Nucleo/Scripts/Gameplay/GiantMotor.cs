@@ -318,9 +318,10 @@ namespace Nucleo.Gameplay
                         if (Mathf.Abs(input.move) > 0.2f) Facing = input.move > 0 ? 1 : -1;
                         SetAction(GiantAction.Ram); ev |= GiantEvents.RamStarted;
                     }
+                    // down + punch in the air is the stomp even beside a vine (pisoton.md 3.2: only an actual climb blocks it)
+                    else if ((input.punchPressed || punchBuf > 0f) && CanStomp(input)) ev |= StartStomp();
                     else if (TouchingVine && Has(GiantAbilities.Climb) && (input.vertical > 0.5f || (!Grounded && input.vertical < -0.5f)))
                         SetAction(GiantAction.Climbing);
-                    else if ((input.punchPressed || punchBuf > 0f) && CanStomp(input)) ev |= StartStomp();
                     else if (input.punchPressed || punchBuf > 0f) StartPunch(input);
                     else if (input.chargeHeld && Grounded && Has(GiantAbilities.Purify)) { SetAction(GiantAction.Charging); Charge = 0f; }
                     break;

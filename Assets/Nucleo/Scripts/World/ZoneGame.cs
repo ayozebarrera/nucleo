@@ -427,12 +427,15 @@ namespace Nucleo.World
             else if (pilotName == "pisoton")
             {
                 // Evidence of the Pisotón (production/qa/evidence/pisoton; -nucleoRoom B8 -nucleoKeys PURIFICAR,LIANAS,LEER):
+                // stomp once on the high ledge (stomp landing), climb down the vines onto the dry root and stomp through it.
+                //
                 // take the relic on B8's altar, drop down the hole to B3, walk the high ledge to the vine shaft and stomp the
                 // dry-root floor at its foot on the way down.
                 PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
                 src = new PilotGiantInput(new List<PilotGiantInput.Step> { S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.WalkTo, 24f),
-                    S(PilotGiantInput.Kind.Wait, 4f), S(PilotGiantInput.Kind.WalkTo, 31.6f), S(PilotGiantInput.Kind.Wait, 2.5f),
-                    S(PilotGiantInput.Kind.WalkTo, 39.5f), S(PilotGiantInput.Kind.Stomp, 0.25f), S(PilotGiantInput.Kind.Wait, 5f) },
+                    S(PilotGiantInput.Kind.Wait, 4f), S(PilotGiantInput.Kind.WalkTo, 31.6f), S(PilotGiantInput.Kind.Wait, 2.5f), S(PilotGiantInput.Kind.Talk, 1.2f), S(PilotGiantInput.Kind.Wait, 2f),
+                    S(PilotGiantInput.Kind.WalkTo, 39.5f), S(PilotGiantInput.Kind.Stomp, 0.4f), S(PilotGiantInput.Kind.Wait, 0.6f),
+                    S(PilotGiantInput.Kind.ClimbTo, 14.6f), S(PilotGiantInput.Kind.ClimbDown, 4f), S(PilotGiantInput.Kind.Wait, 0.8f), S(PilotGiantInput.Kind.Stomp, 0.4f), S(PilotGiantInput.Kind.Wait, 5f) },
                     () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel));
             }
             else if (pilotName != "" && !pilotName.StartsWith("-")) src = new PilotGiantInput(PilotScript(pilotName), () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel),

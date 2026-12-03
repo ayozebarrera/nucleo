@@ -60,8 +60,15 @@ namespace Nucleo.Tests
 
             var v = Motor(true);
             v.TouchingVine = true;
-            v.Step(DownPunch, false, Dt);
+            v.Step(new GiantInput { vertical = -1f }, false, Dt);   // grabs the vine going down
             Assert.That(v.Action, Is.EqualTo(GiantAction.Climbing));
+            v.Step(DownPunch, false, Dt);
+            Assert.That(v.Action, Is.EqualTo(GiantAction.Climbing), "climbing: down is climbing down");
+
+            var a = Motor(true);
+            a.TouchingVine = true;                                   // in the air beside a vine, not climbing
+            a.Step(DownPunch, false, Dt);
+            Assert.That(a.Action, Is.EqualTo(GiantAction.StompWindup));
         }
 
         [Test] public void EnemyContact_Bounces9_Or10WithJumpHeld_OneHit_TalonDoublesAndLowers()
