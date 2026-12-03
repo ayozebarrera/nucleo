@@ -29,7 +29,7 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override float Measure(Bounds rest) => rest.size.y; // its height
         /// <inheritdoc/>
-        protected override float FacingYaw => 70f; // its front toward the golem, three-quarters to the camera
+        protected override float FacingYaw => 120f; // its front (model +z) toward the golem, three-quarters to the camera
         /// <inheritdoc/>
         protected override (int count, float length) Growths => (2, 0.24f);
         /// <inheritdoc/>

@@ -152,8 +152,11 @@ namespace Nucleo.Gameplay
         public GuardState State { get; private set; } = GuardState.Patrol;
         /// <summary>0..1 through a turn (0 when not turning).</summary>
         public float TurnProgress => State == GuardState.Turning ? Mathf.Clamp01(turnT / Mathf.Max(0.01f, t.turnTime)) : 0f;
-        /// <summary>True while it walks (patrolling and not attacking).</summary>
-        public bool Walking => State == GuardState.Patrol && (Cycle.Phase == AttackPhase.Ready || Cycle.Phase == AttackPhase.Cooldown);
+        /// <summary>True while it walks: patrolling, or advancing on a golem it watches who is still out of kick range
+        /// (never while attacking or turning).</summary>
+        public bool Walking => (State == GuardState.Patrol || (State == GuardState.Watch && far)) &&
+                               (Cycle.Phase == AttackPhase.Ready || Cycle.Phase == AttackPhase.Cooldown);
+        bool far;
 
         /// <summary>Creates the brain with the tuning, the first facing and an optional first wait.</summary>
         public SentinelBrain(CentinelaTuning tuning, int facing, float startDelay = 0f)
@@ -164,7 +167,7 @@ namespace Nucleo.Gameplay
         }
 
         /// <summary>Turns its walk round at an edge (instant: nobody to guard against). Ignored unless it is walking.</summary>
-        public void TurnWalk(int dir) { if (Walking && dir != 0) Facing = dir > 0 ? 1 : -1; }
+        public void TurnWalk(int dir) { if (Walking && State == GuardState.Patrol && dir != 0) Facing = dir > 0 ? 1 : -1; }
 
         /// <summary>True when the golem's feet are within sight of the sentinel's feet.</summary>
         public bool Sees(Vector2 self, Vector2 golem) =>
@@ -182,8 +185,9 @@ namespace Nucleo.Gameplay
                 if (turnT >= t.turnTime) { Facing = turnTo; State = GuardState.Watch; turnT = 0f; }
                 return entered;
             }
-            if (!Sees(self, golem)) { if (!busy) State = GuardState.Patrol; return entered; }
+            if (!Sees(self, golem)) { if (!busy) State = GuardState.Patrol; far = true; return entered; }
             int side = golem.x >= self.x ? 1 : -1;
+            far = Mathf.Abs(golem.x - self.x) >= t.attackRange;
             if (busy) return entered;
             if (side != Facing) { State = GuardState.Turning; turnTo = side; turnT = 0f; return entered; }
             State = GuardState.Watch;

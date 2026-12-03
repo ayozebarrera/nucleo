@@ -161,8 +161,8 @@
     "size": 1.5,
     "paint": [
       { "material": "Green_Main", "shadow": "110e17", "mid": "2e1a2a", "light": "452436", "high": "5e3040", "emission": 0, "corrupt": false },
-      { "material": "Spikes", "shadow": "4a1219", "mid": "7a1a22", "light": "d97a3e", "high": "f2a65a", "emission": 0.3, "corrupt": true },
-      { "material": "Eye_White", "shadow": "d97a3e", "mid": "f2a65a", "light": "f5b45c", "high": "fffbe3", "emission": 0.7, "corrupt": true },
+      { "material": "Spikes", "shadow": "2a0d12", "mid": "4a1219", "light": "7a1a22", "high": "d97a3e", "emission": 0.35, "corrupt": true },
+      { "material": "Eye_White", "shadow": "a8262c", "mid": "d97a3e", "light": "f2a65a", "high": "f5b45c", "emission": 0.6, "corrupt": true },
       { "material": "Eye_Black", "shadow": "140a0e", "mid": "2a0d12", "light": "4a1219", "high": "7a1a22", "emission": 0, "corrupt": false },
       { "material": "*", "shadow": "110e17", "mid": "2e1a2a", "light": "452436", "high": "5e3040", "emission": 0, "corrupt": false }
     ],

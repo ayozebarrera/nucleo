@@ -180,6 +180,17 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void Sentinel_WatchesGolemInFront_AdvancesUntilKickRange()
+        {
+            var b = new SentinelBrain(new CentinelaTuning { attackRange = 2.4f, sightRange = 7f }, 1);
+            b.Tick(Dt, Vector2.zero, new Vector2(5f, 0f));
+            Assert.AreEqual(GuardState.Watch, b.State);
+            Assert.IsTrue(b.Walking, "a watched golem out of reach: it advances");
+            b.TurnWalk(-1);
+            Assert.AreEqual(1, b.Facing, "an edge never turns its front away from a watched golem");
+        }
+
+        [Test]
         public void Sentinel_GolemOutOfSight_Patrols()
         {
             var b = new SentinelBrain(new CentinelaTuning(), 1);

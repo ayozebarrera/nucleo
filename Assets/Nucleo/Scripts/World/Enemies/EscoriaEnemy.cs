@@ -29,7 +29,7 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override float Measure(Bounds rest) => rest.size.x; // the lump's width (the shards stick up above)
         /// <inheritdoc/>
-        protected override float FacingYaw => 60f; // the molten eye turned toward the camera and its target
+        protected override float FacingYaw => 130f; // the molten eye (model +z) three-quarters toward the camera and its target
         /// <inheritdoc/>
         protected override (int count, float length) Growths => (2, 0.2f);
 
@@ -182,24 +182,27 @@ namespace Nucleo.World.Enemies
         {
             game = g; E = tuning;
             box = SlagRules.EmberPatch(at.x, at.y, E);
-            mat = g.NewToon("7a1a22", "d97a3e", "f2a65a", "f2d27a");
+            mat = g.NewToon("a8262c", "d97a3e", "f2a65a", "f5b45c");
             mat.SetFloat("_CorruptImmune", 1f);
             mat.SetColor("_Emission", NucleoPalette.Hex("f2a65a") * 1.2f);
-            int n = Mathf.Max(3, Mathf.RoundToInt(E.emberWidth * 3f));
+            int n = Mathf.Max(4, Mathf.RoundToInt(E.emberWidth * 4f));
             bits = new Transform[n];
             for (int i = 0; i < n; i++)
             {
                 var b = new GameObject("Ember").transform;
                 b.SetParent(transform, false);
-                float k = (i + 0.5f) / n, r = 0.16f + 0.1f * Mathf.Abs(ProcMesh.Hash(seed, i, 7, 3));
-                b.localPosition = new Vector3((k - 0.5f) * E.emberWidth, r * 0.4f, -0.2f + 0.3f * ProcMesh.Hash(seed, i, 8, 3));
+                float k = (i + 0.5f) / n, r = 0.24f + 0.14f * Mathf.Abs(ProcMesh.Hash(seed, i, 7, 3));
+                b.localPosition = new Vector3((k - 0.5f) * E.emberWidth, r * 0.3f, -0.35f + 0.35f * ProcMesh.Hash(seed, i, 8, 3));
                 b.localRotation = Quaternion.Euler(0f, 360f * ProcMesh.Hash(seed, i, 9, 3), 0f);
                 b.gameObject.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(seed + i * 13, new Vector3(r * 1.6f, r, r * 1.3f), 1, 0.35f, 0.5f);
                 b.gameObject.AddComponent<MeshRenderer>().sharedMaterial = mat;
                 bits[i] = b;
             }
             game.Fx.Play("hit-spark", at + new Vector3(0f, 0.3f, 0f), 0.8f);
+            nextSpark = 0.25f;
         }
+
+        float nextSpark;
 
         void Update()
         {
@@ -210,6 +213,11 @@ namespace Nucleo.World.Enemies
             float flick = 0.85f + 0.15f * Mathf.Sin(age * 31f) * Mathf.Sin(age * 17f);
             mat.SetColor("_Emission", NucleoPalette.Hex("f2a65a") * (0.3f + 1.0f * fade * flick));
             for (int i = 0; i < bits.Length; i++) bits[i].localScale = Vector3.one * (0.4f + 0.6f * fade);
+            if (age >= nextSpark && fade > 0.5f)
+            {
+                nextSpark = age + 0.3f;
+                game.Fx.Play("hit-spark", box.center + new Vector3((Mathf.Repeat(age * 7.3f, 1f) - 0.5f) * box.size.x, 0.1f, 0f), 0.5f);
+            }
             if (SlagRules.EmbersBurn(box, age, E.emberLife, game.PlayerBounds)) game.HurtPlayer(box.center.x, E.damage);
         }
     }
