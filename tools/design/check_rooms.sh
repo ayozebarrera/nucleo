@@ -21,7 +21,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT" || exit 2
 fail=0
 python3 -I tools/design/test_salas_lib.py || fail=1
-for zone in grieta bosque pueblo lagos; do
+for zone in grieta bosque pueblo lagos aguas hornos sima cornisa ruinas pozo nucleo; do
   out="design/mapa/${zone}-validacion.txt"
   python3 -I "tools/design/salas_${zone}.py" > "$out"
   status=$?

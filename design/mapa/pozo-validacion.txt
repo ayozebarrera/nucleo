@@ -1,0 +1,12 @@
+Llaves de zona
+  ok  H2: del brocal se cae al Núcleo
+Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
+  H1   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SELLO,SETAS,TREPAR] desde 1: puertas ['1', '2']  especiales []
+  H1   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SELLO,SETAS,TREPAR] desde 2: puertas ['2']  especiales []
+  H2   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SELLO,SETAS,TREPAR] desde 1: puertas ['2']  especiales []
+  H2   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SELLO,SETAS,TREPAR] desde 2: puertas ['2']  especiales []
+
+Escrito Assets/Nucleo/Data/Zones/pozo.json: 2 salas
+
+Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
+  Sin PROBLEMAS (lianas al aire, bloqueos sin anclar, daño forzado, repisas en lianas).

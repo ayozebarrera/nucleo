@@ -77,6 +77,7 @@ r = Room("L3", "Lago turquesa", 72, 36)
 r.carve(1, 1, 70, 20)
 r.carve(1, 21, 70, 33, "~")                             # the lake: surface row 21, the bottom always in sight
 r.fill(58, 1, 61, 2).fill(60, 3, 61, 19, "v")           # vines from the river bed down the wall to the shore
+r.carve(58, 0, 61, 2).fill(58, 1, 61, 2, "n").door_side("T", 58, 61, "7")   # world C: a high node over the vines, up to the Hornos (F8)
 r.fill(62, 6, 70, 6).door_side("R", 3, 5, "1")          # the ledge at the mouth of the river bed (from L2)
 r.fill(56, 20, 70, 34)                                  # the right shore
 r.put(56, 19, "m").put(57, 19, "m")                     # shore mushroom up to the first (high) island
@@ -97,9 +98,9 @@ r.carve(1, 30, 8, 32, "{").door_side("L", 30, 32, "6")  # the Manantial's gentle
 r.carve(6, 34, 9, 34, "L").door_side("B", 6, 9, "4")     # far east after the flip: L10 hangs beside L5, not under it
 r.carve(50, 34, 53, 34, "~").door_side("B", 50, 53, "5")
 mirror(r)
-r.carve(1, 26, 15, 28, "~").door_side("L", 26, 28, "3")  # the canal to G10 runs west under the shore (La Grieta is west)
+r.carve(1, 26, 15, 28, "~")                             # an old canal mouth under the west shore, silted up (world C: G10 drains to Aguas muertas)
 r.door_side("R", 26, 28, "#")
-r.save({"1": "L2.2", "2": "L4.1", "3": "G10.2", "4": "L10.1", "5": "L5.1", "6": "L4.2"}, gives=["VETA:onda_ancha"],
+r.save({"1": "L2.2", "2": "L4.1", "4": "L10.1", "5": "L5.1", "6": "L4.2", "7": "F8.2"}, gives=["VETA:onda_ancha"],
        light=True, mapxy=(10, 13),
        note="El centro de los Lagos. Primera visita: por encima, de islote en islote; a cada islote alto se sube con una "
             "seta desde uno bajo, en los dos sentidos. Dos medusas de luz sobre los huecos. Desde arriba se ve todo el "
@@ -129,13 +130,11 @@ r.fill(24, 1, 28, 15)                                   # the rock between the h
 r.put(23, 22, "y")                                      # eel 1: a hole at the foot of the chamber's right wall
 r.put(44, 1, "y")                                       # eel 2: in the corridor roof
 r.put(46, 24, "z")                                      # a crab walking the bottom
-r.fill(55, 1, 57, 24, "F").door_side("R", 10, 12, "4")  # the glass wall (LD6): the serpent's shadow passes behind
+r.fill(55, 1, 57, 24)                                   # world C: the glass wall is gone (the Serpent lives past L12)
 r.door_side("L", 9, 11, "3").door_side("B", 4, 7, "2")  # 3: the current down from the forest (L9); 2: down to L6
-r.save({"1": "L3.5", "2": "L6.1", "3": "L13.2", "4": "L8.3"}, mapxy=(10, 15),
+r.save({"1": "L3.5", "2": "L6.1", "3": "L13.2"}, mapxy=(10, 15),
        note="Primera sala entera bajo el agua. Cámara alta con una anguila a ras del fondo (se pasa por encima o "
-            "mientras se recoge); pasillo con otra en el techo y un cangrejo en el fondo. A la derecha, la pared de "
-            "cristal reforzada: detrás, en lo oscuro, pasa una silueta enorme (la Serpiente). Con EMBESTIDA se rompe "
-            "desde L8: atajo (LD6).")
+            "mientras se recoge); pasillo con otra en el techo y un cangrejo en el fondo.")
 
 # ---------------------------------------------------------------- L6: the lake shrine (air pocket, MEMORIA_3, rest)
 r = Room("L6", "Santuario del lago", 40, 27)
@@ -145,6 +144,7 @@ r.carve(9, 5, 33, 15)                                   # the dome: an air pocke
 r.carve(10, 16, 12, 16, "~")                            # the pool in the floor you come up through
 r.carve(30, 16, 32, 16, "~")                            # the far pool, back down to the strong current
 r.put(16, 15, "S").put(23, 15, "K")                     # rest and the memory altar
+r.fill(37, 17, 38, 25, "D")                             # world C: deep roots plug the way on (CARGA, from the Hornos)
 r.door_side("R", 23, 25, "2")
 r.save({"1": "L5.2", "2": "L7.1"}, gives=["MEMORIA_3"], light=True, mapxy=(10, 17),
        decor=[dict(kind="mural", x=20, row=10)],
@@ -181,15 +181,18 @@ r.save({"1": "L7.2", "2": "L8.1"}, light=True, mapxy=(14, 16),
        note="Descanso a una sala de la arena (LD8; decisión 2026-12-03: el descanso va en su propia sala). Del otro "
             "lado, el ruido del agua que no para.")
 
-# ---------------------------------------------------------------- L9: the current (water lift, forest <-> lakes)
-r = Room("L9", "Corriente", 14, 40)
-r.carve(1, 1, 12, 37, "~").door_side("T", 4, 7, "1")    # the chimney, under B9's murky pool
-r.fill(7, 1, 12, 33, "^")                               # right half: strong current up (it presses the golem to the mat, LD3)
-r.door_side("R", 34, 36, "2")                           # out to the drowned gallery (L13)
-r.save({"1": "B9.3", "2": "L13.1"}, mapxy=(8, 14),
-       note="Ascensor de agua entre el lago y el bosque. La chimenea tiene la mitad derecha en corriente fuerte hacia "
-            "arriba (sube hasta la estera de la poza de B9, que se purifica desde abajo) y la izquierda tranquila (se "
-            "baja hundiéndose). Funciona en los dos sentidos.")
+# ---------------------------------------------------------------- L8: the Crystal Serpent (boss, FUERZA)
+r = Room("L8", "Serpiente de cristal", 56, 30)
+r.carve(1, 4, 54, 27)
+r.carve(1, 20, 54, 27, "~")                             # a drowned arena: the serpent swims, the giant on the ledges
+r.fill(1, 19, 10, 19).fill(46, 19, 54, 19)              # the two banks (the doors' floors)
+r.fill(20, 15, 26, 15).fill(32, 15, 38, 15)             # two islets to fight from
+r.put(28, 26, "B")
+r.door_side("L", 16, 18, "1").door_side("R", 16, 18, "2")
+r.fill(47, 4, 54, 15).fill(51, 16, 53, 18, "F")         # the reinforced gate of the Ruinas (rammed with FUERZA)
+r.save({"1": "L12.2", "2": "R1.1"}, gives=["FUERZA"], boss=True, mapxy=(15, 16),
+       note="Jefe de los Lagos (provisional: el gólem guardián). Da Fuerza (embestida): la compuerta reforzada de "
+            "la derecha lleva a las Ruinas.")
 
 # ---------------------------------------------------------------- L13: the drowned gallery (L9 <-> L5, under L1 and L2)
 r = Room("L13", "Galería ahogada", 96, 10)
@@ -197,9 +200,9 @@ r.carve(1, 1, 94, 8, "~").door_side("L", 5, 7, "1").door_side("R", 4, 6, "2")
 r.fill(20, 1, 23, 4).fill(44, 5, 47, 8).fill(68, 1, 71, 4)   # crystal teeth: swim over, under, over
 r.fill(30, 1, 40, 2, "<")                               # a gentle current toward the forest (going home is easier)
 r.put(56, 8, "y").put(82, 8, "z")                       # an eel in the floor (1 m strip), a crab further on
-r.save({"1": "L9.2", "2": "L5.3"}, mapxy=(9, 15),
+r.save({"1": "M6.2", "2": "L5.3"}, mapxy=(9, 15),
        note="Galería larga y tranquila bajo la orilla: dientes de cristal por encima y por debajo, una anguila en el "
-            "suelo y un cangrejo. Une la chimenea (L9) con el fondo del lago (L5).")
+            "suelo y un cangrejo. Une Aguas muertas (M6) con el fondo del lago (L5).")
 
 # ---------------------------------------------------------------- L10: the echo cave (secret: LEER + AGUA, fragment 6)
 r = Room("L10", "Cueva de ecos", 40, 20)
@@ -247,13 +250,17 @@ def zone_checks():
     expect(not {("L3", d) for d in "3456"} & doors, "L3", "el fondo del lago se alcanza sin AGUA")
     expect("L4" in rooms, "L4", "el Manantial no se alcanza")
     wrooms, wdoors = walk(WATER)
-    for d, what in (("3", "el canal a G10"), ("4", "la puerta de glifos a L10"), ("5", "la bajada a L5"), ("6", "el túnel del Manantial")):
+    for d, what in (("4", "la puerta de glifos a L10"), ("5", "la bajada a L5"), ("6", "el túnel del Manantial")):
         expect(("L3", d) in wdoors, "L3", f"{what} no se alcanza con AGUA")
     back, bdoors2 = walk(WATER, ("L4", "1"))
     expect(("L4", "2") in bdoors2, "L4", "con AGUA el túnel del fondo de L4 no se alcanza")
     deep, ddoors = walk(WATER, ("L5", "1"))
-    expect(("L7", "2") in ddoors, "L7", "con AGUA la repisa del jefe (L12) no se alcanza")
-    expect(("L5", "4") not in ddoors, "L5", "la pared de cristal se cruza sin EMBESTIDA")
+    expect(("L6", "2") not in ddoors, "L6", "las raíces profundas de L6 se cruzan sin CARGA")
+    deep, ddoors = walk(WATER | {"CARGA"}, ("L5", "1"))
+    expect(("L7", "2") in ddoors, "L7", "con AGUA y CARGA la repisa del jefe (L12) no se alcanza")
+    expect(("L8", "2") not in ddoors, "L8", "la compuerta de las Ruinas se cruza sin FUERZA")
+    deep, ddoors = walk(WATER | {"CARGA", "FUERZA"}, ("L5", "1"))
+    expect(("L8", "2") in ddoors, "L8", "con FUERZA la compuerta de las Ruinas no se abre")
     from salas_lib import analyse as _a
     expect("2" not in _a("L7", WATER - {"SETAS"})["1"][0], "L7", "la repisa del jefe se alcanza sin la seta sumergida")
     noset, ndoors = walk(ARRIVE - {"SETAS"})
@@ -266,7 +273,8 @@ def zone_checks():
 def main():
     plan = [("L11", ARRIVE), ("L1", ARRIVE), ("L1", WATER), ("L2", ARRIVE), ("L2", ARRIVE - {"PURIFICAR"}),
             ("L3", ARRIVE), ("L3", WATER), ("L4", ARRIVE), ("L4", ARRIVE, "N"), ("L4", WATER),
-            ("L5", WATER), ("L6", WATER), ("L7", WATER), ("L12", WATER), ("L9", WATER), ("L13", WATER), ("L10", WATER), ("L10", WATER - {"SETAS"}), ("L5", WATER | {"FUERZA"})]
+            ("L5", WATER), ("L6", WATER), ("L6", WATER | {"CARGA"}), ("L7", WATER), ("L12", WATER), ("L13", WATER), ("L10", WATER),
+            ("L10", WATER - {"SETAS"}), ("L8", WATER | {"CARGA"}), ("L8", WATER | {"CARGA", "FUERZA"})]
     extra, lines = zone_checks()
     print("Llaves de zona (desde B11)")
     print("\n".join(lines))

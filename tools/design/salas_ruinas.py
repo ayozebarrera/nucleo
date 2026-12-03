@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Ruinas del gigante (world C, design/mapa/mundo-c.html; blockout). The town of the stone people, built around the
+Well, east and deep. In through the Serpent's reinforced gate (L8, FUERZA). Inside: reinforced doors (FUERZA), the
+temple's glyph door (LEER), deep roots in the lower town (CARGA) and two climbs only the wall jump makes (TREPAR, from
+La Cornisa): the tower (R7, a fragment) and the roof of the Last Sentinel (R9, the fourth memory). From R9 the lift
+(K8) goes up to La Cornisa: the shortcut home.
+
+Usage: python3 tools/design/salas_ruinas.py   (--dump prints the grids)
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from salas_forma import cave  # noqa: E402
+from salas_lib import ROOMS, Room, analyse, report  # noqa: E402
+
+ARRIVE = {"PURIFICAR", "LIANAS", "LEER", "INSCRIPCION", "LOSA", "PISOTON", "CORAZON", "SETAS", "AGUA", "LANZAR",
+          "CARGA", "FUERZA"}
+CLIMB = ARRIVE | {"TREPAR"}
+
+# ---------------------------------------------------------------- R1: the town gates
+r = Room("R1", "Puertas del pueblo", 40, 20)
+cave(r, 1, 4, 38, 17, top=3, bottom=0, seed=41)
+r.carve(1, 15, 38, 17)
+r.put(20, 17, "e")
+r.fill(34, 1, 35, 17, "F")                              # the town gate, reinforced
+r.door_side("L", 15, 17, "1").door_side("R", 15, 17, "2")
+r.save({"1": "L8.2", "2": "R2.1"}, mapxy=(0, 0),
+       note="Las puertas del pueblo de piedra, tras la compuerta de la Serpiente. La puerta del pueblo está "
+            "reforzada (FUERZA).")
+
+# ---------------------------------------------------------------- R2: the main street (and the tower's foot)
+r = Room("R2", "Calle mayor", 90, 14)
+cave(r, 1, 2, 88, 12, top=2, bottom=0, seed=42)
+r.carve(1, 10, 88, 12)
+r.put(30, 12, "q").put(60, 12, "e")
+r.fill(40, 1, 43, 8).fill(48, 1, 51, 8).carve(44, 0, 47, 9).door_side("T", 44, 47, "3")       # up into the tower: a sheer shaft (R7)
+r.door_side("L", 10, 12, "1").door_side("R", 10, 12, "2")
+r.door_side("B", 76, 79, "4")                            # down the old steps to the temple
+r.save({"1": "R1.2", "2": "R3.1", "3": "R7.1", "4": "R4.1"}, mapxy=(1, 0),
+       note="Calle larga de casas de piedra. En medio se abre el pie de la torre (solo se sube trepando por las "
+            "paredes). Al fondo, escaleras hundidas bajan al templo.")
+
+# ---------------------------------------------------------------- R3: the hanging houses (a side loop)
+r = Room("R3", "Casas colgantes", 40, 36)
+r.carve(1, 1, 38, 34)
+for i, y in enumerate(range(30, 4, -5)):
+    x = 4 if i % 2 == 0 else 22
+    r.fill(x, y, x + 12, y)
+r.fill(6, 1, 7, 34, "v")
+r.put(28, 24, "o")
+r.put(28, 4, "K")
+r.door_side("L", 32, 34, "1")
+r.save({"1": "R2.2"}, gives=["VETA:brasa"], mapxy=(2, -1),
+       note="Casas colgadas de la pared una sobre otra; arriba del todo, en la última, una veta.")
+
+# ---------------------------------------------------------------- R7: the tower (TREPAR)
+r = Room("R7", "Torre", 14, 60)
+r.carve(1, 1, 12, 58).door_side("B", 4, 7, "1")
+r.fill(1, 6, 5, 6).put(3, 5, "K")
+r.save({"1": "R2.3"}, gives=["FRAGMENTO"], mapxy=(1, -2),
+       note="Torre hueca y lisa: sin asideros, solo se sube saltando de pared en pared. Arriba, un fragmento.")
+
+# ---------------------------------------------------------------- R4: the temple (glyph door)
+r = Room("R4", "Templo", 50, 30)
+cave(r, 1, 4, 48, 27, top=4, bottom=0, seed=44)
+r.carve(1, 24, 48, 27)
+r.carve(24, 0, 27, 4).fill(25, 1, 26, 24, "v").door_side("T", 24, 27, "1")
+r.carve(13, 24, 14, 27, "L")                             # the temple's inner door: glyphs (LEER)
+r.fill(40, 1, 41, 27, "D")                              # deep roots over the way down to the plaza
+r.door_side("L", 25, 27, "2").door_side("R", 25, 27, "3")
+r.put(32, 27, "b")
+r.save({"1": "R2.4", "2": "R5.1", "3": "R6.1"}, light=True, mapxy=(2, 1),
+       note="Templo del pueblo de piedra. Una puerta de glifos al oeste (la cisterna); raíces profundas al este "
+            "(la plaza, CARGA).")
+
+# ---------------------------------------------------------------- R5: the cistern (behind the glyphs)
+r = Room("R5", "Cisterna", 30, 40)
+r.carve(1, 1, 28, 38).door_side("R", 2, 4, "1")
+r.fill(18, 5, 28, 5)
+r.carve(1, 26, 28, 38, "~")
+r.fill(10, 1, 11, 25, "v")
+r.put(14, 38, "K")
+r.save({"1": "R4.2"}, gives=["FRAGMENTO"], mapxy=(1, 1),
+       note="Cisterna del pueblo, inundada; en el fondo, un fragmento.")
+
+# ---------------------------------------------------------------- R6: the plaza
+r = Room("R6", "Plaza", 70, 20)
+cave(r, 1, 3, 68, 17, top=3, bottom=0, seed=46)
+r.carve(1, 15, 68, 17)
+r.put(25, 17, "q").put(45, 17, "e").put(35, 10, "o")
+r.fill(62, 1, 63, 17, "F")                              # the workshop's shutter (FUERZA)
+r.door_side("L", 15, 17, "1").door_side("R", 15, 17, "2")
+r.save({"1": "R4.3", "2": "R8.1"}, mapxy=(3, 1),
+       note="La plaza del pueblo, llena de corrupción: tres enemigos. Al fondo, la persiana del taller.")
+
+# ---------------------------------------------------------------- R8: the workshop (the climb to the Sentinel)
+r = Room("R8", "Taller", 30, 40)
+r.carve(1, 1, 28, 38)
+r.carve(1, 36, 28, 38).door_side("L", 36, 38, "1")
+r.fill(10, 30, 18, 30).fill(4, 22, 10, 22)
+r.carve(24, 0, 27, 1).door_side("T", 24, 27, "2")        # the hatch to the Sentinel's hall, high over the floor
+r.save({"1": "R6.2", "2": "R9.1"}, mapxy=(4, 0),
+       note="Taller de los gólems pequeños. La trampilla del techo solo se alcanza trepando por las paredes.")
+
+# ---------------------------------------------------------------- R9: the Last Sentinel (boss, MEMORIA_4)
+r = Room("R9", "Último Centinela", 60, 34)
+cave(r, 1, 4, 58, 30, top=4, bottom=0, seed=49)
+r.carve(1, 26, 58, 30)
+r.carve(20, 31, 23, 33).door_side("B", 20, 23, "1")
+r.fill(18, 31, 25, 31).carve(20, 31, 23, 31)
+r.put(40, 30, "B")
+r.carve(52, 0, 55, 6).fill(53, 1, 54, 30, "v").door_side("T", 52, 55, "2")
+r.save({"1": "R8.2", "2": "K8.2"}, gives=["MEMORIA_4"], boss=True, mapxy=(4, -1),
+       note="Jefe de las Ruinas (provisional: el gólem guardián). Da el cuarto recuerdo. Por la pared del fondo, "
+            "una cadena sube al ascensor de La Cornisa (K8): atajo de vuelta.")
+
+
+def zone_checks():
+    found, lines = [], []
+
+    def walk(keys, start):
+        seen, doors, todo = set(), set(), [start]
+        while todo:
+            rid, door = todo.pop()
+            if (rid, door) in seen or rid not in ROOMS:
+                continue
+            seen.add((rid, door))
+            for d in analyse(rid, keys).get(door, ([], []))[0]:
+                doors.add((rid, d))
+                e = next(x for x in ROOMS[rid]["exits"] if x["door"] == d)
+                todo.append((e["to"], e["toDoor"]))
+        return doors
+
+    def expect(cond, rid, text):
+        if not cond:
+            found.append((rid, "llaves-de-zona", text))
+        lines.append(f"  {'ok ' if cond else 'MAL'} {rid}: {text}")
+
+    d = walk(ARRIVE, ("R1", "1"))
+    expect(("R6", "2") in d, "R6", "sin TREPAR se llega al taller")
+    expect(("R2", "3") not in d and ("R8", "2") not in d, "R8", "la torre y la trampilla piden TREPAR")
+    c = walk(CLIMB, ("R1", "1"))
+    expect(("R9", "2") in c, "R9", "con TREPAR se llega al Centinela y al ascensor de La Cornisa")
+    expect(("R7", "1") in c, "R7", "con TREPAR se sube la torre")
+    expect(("R1", "1") in walk(CLIMB, ("R9", "2")), "R1", "del ascensor se vuelve a los Lagos")
+    return found, lines
+
+
+def main():
+    plan = [(rid, ARRIVE) for rid in ROOMS] + [(rid, CLIMB) for rid in ("R2", "R7", "R8", "R9")]
+    extra, lines = zone_checks()
+    print("Llaves de zona")
+    print("\n".join(lines))
+    sys.exit(1 if report(plan, "R", "Ruinas del gigante", "Assets/Nucleo/Data/Zones/ruinas.json", extra) else 0)
+
+
+def dump():
+    for rm in ROOMS.values():
+        print(f"\n{rm['id']} {rm['name']} {len(rm['grid'][0])}x{len(rm['grid'])}")
+        for i, row in enumerate(rm["grid"]):
+            print(f"{i:2d} {row}")
+
+
+if __name__ == "__main__":
+    dump() if "--dump" in sys.argv else main()

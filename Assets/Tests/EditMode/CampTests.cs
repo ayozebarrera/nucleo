@@ -217,7 +217,11 @@ namespace Nucleo.Tests
             Assert.That(given.Contains("AGUA"), Is.True, "the Lagos give AGUA");
             // recuerdo-3 (needs MEMORIA_3) became sayable with the lake shrine (L6): the third memory is meant for then
             Assert.That(given.Contains("MEMORIA_3"), Is.True, "the lake shrine gives MEMORIA_3");
-            foreach (var id in new[] { "trae-agua", "trae-brujula", "recuerdo-4", "pide-brujula" })
+            // recuerdo-4 (needs MEMORIA_4) became sayable with the Ruinas of world C (R9, the Last Sentinel)
+            Assert.That(given.Contains("MEMORIA_4"), Is.True, "the Last Sentinel gives MEMORIA_4");
+            // pide-brujula / trae-brujula (after the Serpent, L8; the compass in G1's hideout) became sayable with world C
+            Assert.That(given.Contains("BRUJULA"), Is.True, "G1's hideout holds the compass");
+            foreach (var id in new[] { "trae-agua" })
             {
                 var e = Array.Find(d.entries, x => x.id == id);
                 Assert.That(e, Is.Not.Null, id);
@@ -250,9 +254,9 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void ShippedRooms_PlaceTheStoneInG4AndTheSeedInB4_OnAFloorInTheOpen()
+        public void ShippedRooms_PlaceTheStoneInG4TheSeedInB4AndTheCompassInG1_OnAFloorInTheOpen()
         {
-            var want = new Dictionary<string, string> { [Stone] = "G4", [Seed] = "B4" };
+            var want = new Dictionary<string, string> { [Stone] = "G4", [Seed] = "B4", ["BRUJULA"] = "G1" };
             var found = new Dictionary<string, string>();
             foreach (var f in Directory.GetFiles(Path.Combine(Application.dataPath, "Nucleo/Data/Zones"), "*.json"))
                 foreach (var r in JsonUtility.FromJson<ZoneDef>(File.ReadAllText(f)).rooms)

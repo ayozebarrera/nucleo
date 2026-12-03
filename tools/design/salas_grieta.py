@@ -50,6 +50,7 @@ r.fill(37, 8, 39, 15, "c")                      # the crust that blocks the way,
 r.carve(40, 13, 43, 15).door_side("R", 13, 15, "1")
 r.save({"1": "G2.1"}, gives=["PURIFICAR"], gifts={(14, 15): ["PURIFICAR"], (37, 6): ["VETA:aliento"]}, light=True,
        mapxy=(0, 6), decor=[dict(kind="mural", x=32, row=3)],
+       pickups=[dict(key="BRUJULA", x=35, row=6, needKeys=["flag:L8:boss"])],   # the friend's compass (campamento 4.4)
        note="Tutorial: el altar enseña a purificar; la costra tapa la salida. Tras las raíces profundas del techo, el escondite donde el explorador encontró al gigante.")
 
 # ---------------------------------------------------------------- G2: hub
@@ -75,12 +76,13 @@ r.carve(22, 15, 29, 17).fill(22, 14, 29, 14)
 r.fill(24, 15, 26, 17, "c")
 r.door_side("R", 15, 17, "2")
 r.fill(1, 8, 8, 10).fill(1, 1, 8, 4).fill(17, 1, 28, 6)
-r.fill(3, 24, 8, 24, "p").carve(3, 25, 8, 27)           # pisoton.md 3.8: dry root in the well floor over a cavity...
+r.fill(3, 24, 8, 24, "p").carve(1, 25, 8, 27)           # pisoton.md 3.8: dry root in the well floor over a cavity...
 r.fill(3, 25, 4, 27, "v").put(7, 27, "K")               # ...with the veta Talón de roca; vines back up
 r.put(7, 16, "o")                               # one spore moth over the wide entrance floor (never over the steps: the climb stays clean)
 r.fill(12, 1, 13, 22, "v")                       # vines up to the top exit (into the door gap: no top in the air)
 r.carve(10, 0, 13, 1).fill(12, 1, 13, 1, "v").door_side("T", 10, 13, "3")
-r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1"}, mapxy=(2, 4), gifts={(7, 27): ["VETA:talon_de_roca"]},
+r.door_side("L", 25, 27, "4")                    # world C: the cavity goes on west, into the mouth of La Sima (S1)
+r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1", "4": "S1.1"}, mapxy=(2, 4), gifts={(7, 27): ["VETA:talon_de_roca"]},
        note="Las lianas llevan arriba (G5, opcional). La costra tapa la galería de la derecha.")
 
 # ---------------------------------------------------------------- G4: gallery
@@ -198,10 +200,10 @@ r = Room("G10", "Lago oscuro", 34, 40)
 r.carve(1, 6, 32, 13).fill(11, 1, 16, 13)               # air over the lake, split by the rock the well goes down
 r.carve(12, 1, 15, 13, "~").door_side("T", 12, 15, "1") # the dark well under G2's murky pool
 r.carve(1, 14, 32, 36, "~")                             # the black lake; the long calm canal leaves low right
-r.door_side("R", 34, 36, "2")
+r.door_side("B", 14, 17, "2")                           # the canal goes on down: Aguas muertas (M0)
 r.fill(22, 12, 27, 18).put(25, 11, "K")                 # the islet, 2 m over the water: fragment 5
 r.put(5, 9, "o").put(30, 8, "o")                        # two moths over the water, never over the islet
-r.save({"1": "G2.3", "2": "L3.3"}, gives=["FRAGMENTO"], mapxy=(0, 8),
+r.save({"1": "G2.3", "2": "M0.1"}, gives=["FRAGMENTO"], mapxy=(0, 8),
        note="La vuelta a casa con el AGUA. Pozo oscuro desde la poza de G2 a un lago negro con aire encima (polillas). "
             "El fragmento 5 en un islote a 2 m del agua. Un canal largo y tranquilo baja a la boca izquierda de L3. "
             "Solo alumbra el núcleo del gigante.")
@@ -232,8 +234,9 @@ r.carve(1, 2, 30, 8).fill(1, 2, 5, 3).fill(25, 2, 30, 4)
 r.door_side("L", 6, 8, "1")
 r.carve(13, 9, 16, 11).door_side("B", 13, 16, "9").fill(14, 2, 15, 11, "v")   # vines hang from the ceiling down into the shaft (LIANAS): climbable all the way, no vine top to stand on mid-room
 r.fill(29, 5, 30, 8, "F")                       # the reinforced wall, floor to the ledge above
-r.carve(31, 5, 35, 8).put(33, 8, "K")           # the niche
-r.save({"1": "G11.2", "9": "B1.9"}, gives=["VETA:eco_del_puno"], mapxy=(5, 1), decor=[dict(kind="vista", x=18, row=8)],
+r.carve(31, 5, 37, 8).put(33, 8, "K")           # the niche...
+r.door_side("R", 6, 8, "2")                     # ...and past it, world C: out onto La Cornisa (K1)
+r.save({"1": "G11.2", "2": "K1.1", "9": "B1.9"}, gives=["VETA:eco_del_puno"], mapxy=(5, 1), decor=[dict(kind="vista", x=18, row=8)],
        note="Mirador tras el jefe: abajo se ve el bosque gris. Una pared reforzada guarda un nicho (Embestida). Las lianas del pozo suben de vuelta.")
 
 

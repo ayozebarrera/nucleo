@@ -74,7 +74,7 @@ namespace Nucleo.World
             if (y < 0 && x >= 0 && x < g.W) return !Open(g.At(x, 0));
             return true;
         }
-        static bool IsSolidish(char c) => c == '#' || c == 'c' || c == 'D' || c == 'F' || c == 'k' || c == 'w' || c == 'M' || c == 'L' || c == 'n' || c == 'r' || c == 't' || c == 'p';
+        static bool IsSolidish(char c) => c == '#' || c == 'c' || c == 'D' || c == 'F' || c == 'k' || c == 'w' || c == 'M' || c == 'L' || c == 'Q' || c == 'n' || c == 'r' || c == 't' || c == 'p';
 
         /// <summary>The zone's shared materials and models.</summary>
         public RoomKit Kit => kit;
@@ -308,6 +308,7 @@ namespace Nucleo.World
                         'A' => go.AddComponent<FriendEntity>(),
                         'm' => go.AddComponent<MushroomEntity>(),
                         'L' => go.AddComponent<AncientDoorEntity>(),
+                        'Q' => go.AddComponent<AncientDoorEntity>(),
                         'n' => go.AddComponent<CrustEntity>(),
                         'e' => go.AddComponent<Nucleo.World.Enemies.LarvaEnemy>(),
                         'o' => go.AddComponent<Nucleo.World.Enemies.PolillaEnemy>(),

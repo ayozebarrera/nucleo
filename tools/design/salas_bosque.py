@@ -158,9 +158,9 @@ r.save({"1": "B3.2", "2": "B5.1", "3": "B9.1", "4": "B13.1"}, gives=["PIEDRA_COR
 # hazards. One door, on the floor of B4's trunk.
 r = Room("B13", "Refugio del tronco", 16, 11)
 r.carve(1, 2, 14, 9)
-r.door_side("R", 7, 9, "1")
+r.door_side("R", 7, 9, "1").door_side("L", 7, 9, "2")   # world C: west into La Sima (S6)
 r.put(5, 9, "S")
-r.save({"1": "B4.4"}, light=True, mapxy=(6, 9),
+r.save({"1": "B4.4", "2": "S6.2"}, light=True, mapxy=(6, 9),
        note="Descanso. Un hueco seco junto al árbol, sin enemigos ni espinas.")
 
 # ---------------------------------------------------------------- B5: the corrupted nest
@@ -197,8 +197,9 @@ r.put(45, 14, "m").put(46, 14, "m")                     # ...-> the high ledge..
 r.fill(36, 10, 43, 10).put(37, 9, "m").put(38, 9, "m")  # ...-> under the node (with LANZAR, up into its niche)
 r.fill(22, 2, 35, 5).fill(40, 2, 46, 5)                 # the ceiling around the node
 r.fill(36, 5, 39, 5, "n").carve(32, 2, 35, 4).put(33, 4, "K")   # high node (LANZAR) plugging a niche carved in the ceiling
+r.carve(32, 0, 35, 1).fill(35, 0, 35, 4, "v").door_side("T", 32, 35, "2")   # world C: the niche goes on up, a chain to the Hornos (F1)
 r.put(35, 19, "g")                                      # the lurking root between the heart and A3
-r.save({"1": "B5.2"}, gives=["CORAZON", "VETA:savia"], light=True, mapxy=(9, 9), decor=[dict(kind="flores", x=29, row=19)],
+r.save({"1": "B5.2", "2": "F1.1"}, gives=["CORAZON", "VETA:savia"], light=True, mapxy=(9, 9), decor=[dict(kind="flores", x=29, row=19)],
        gifts={(33, 4): ["FRAGMENTO"]},
        note="Tres raíces alimentadoras (en cualquier orden) sueltan el corazón; curarlo da CORAZON y la veta Savia. "
             "Las lianas de la izquierda suben de vuelta. Arriba a la derecha, el nodo alto (LANZAR, por la cadena de "
@@ -214,9 +215,9 @@ r.fill(1, 3, 10, 8).fill(19, 3, 25, 6)
 r.fill(6, 19, 11, 19).fill(20, 22, 22, 23)
 r.carve(3, 24, 8, 24, "w").carve(4, 25, 7, 25).door_side("B", 4, 7, "3")   # murky pool down to the lakes (AGUA)
 r.put(11, 23, "g").put(36, 23, "q").put(44, 23, "q").put(45, 18, "j")   # one by one, then beetle + swarm together
-r.save({"1": "B4.3", "2": "B10.1", "3": "L9.1"}, light=True, mapxy=(7, 10),
+r.save({"1": "B4.3", "2": "B10.1", "3": "M5.1"}, light=True, mapxy=(7, 10),
        note="Examen antes de la jefa: raíz acechante, escarabajo y, al final, escarabajo y enjambre juntos. Encendida "
-            "por el corazón. La poza de agua turbia baja a la Corriente (L9) con AGUA.")
+            "por el corazón. La poza de agua turbia baja a la Chimenea de Aguas muertas (M5) con AGUA.")
 
 # ---------------------------------------------------------------- B10: the forest guardian (boss)
 r = Room("B10", "Guardiana del bosque", 60, 24)

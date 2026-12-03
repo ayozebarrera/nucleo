@@ -1026,8 +1026,14 @@ namespace Nucleo.World
 
     /// <summary>'L' ancient door: smooth stone with glyphs. With LEER the glyphs glow when the giant is close; pressing
     /// up sinks it into the ground for good. Without LEER nothing happens and nothing says why.</summary>
+    /// 'L' glyph door (read with LEER) and 'Q' the seal of the giant's Well (design/mapa/mundo-c.html, H1): the same slab,
+    /// opened only once the giant holds the four memories. One shape, two locks.
     public sealed class AncientDoorEntity : RoomEntity
     {
+        /// <summary>Memories the Well's seal asks for (the graph's K5 -> H1 edge).</summary>
+        public static readonly string[] SealKeys = { "LEER", "MEMORIA_1", "MEMORIA_2", "MEMORIA_3", "MEMORIA_4" };
+
+        bool CanOpen => Kind == 'Q' ? System.Array.TrueForAll(SealKeys, state.Has) : state.Has("LEER");
         Material glyphMat;
         float openT = -1f;
         GameObject solid;
@@ -1059,7 +1065,7 @@ namespace Nucleo.World
                 if (openT > 1.5f) gameObject.SetActive(false);
                 return;
             }
-            if (!state.Has("LEER")) return;
+            if (!CanOpen) return;
             var feet = game.PlayerPosition;
             var b = WorldBounds;
             float dx = Mathf.Max(0f, Mathf.Abs(feet.x - b.center.x) - b.extents.x - 0.65f);
