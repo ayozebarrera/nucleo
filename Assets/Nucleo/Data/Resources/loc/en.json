@@ -38,5 +38,22 @@
   "map.progress.memories": "Memories",
   "map.progress.core": "Memory shards",
   "map.progress.vetas": "Veins",
-  "map.progress.vetas_none": "None. Swap them at an altar, while resting."
+  "map.progress.vetas_none": "None. Swap them at an altar, while resting.",
+  "final.speaker": "Your friend",
+  "final.line.1": "Feel it? Even up here, the colour is back.",
+  "final.line.2": "That altar beats just like your chest.",
+  "final.line.3": "You're not coming back. I know.",
+  "final.line.4": "I'll tell them who you were.",
+  "final.line.5": "A stone giant who never fought back.",
+  "final.line.6": "And who went down to give us his heart.",
+  "final.credits.game": "A game by",
+  "final.credits.music": "Music and sound",
+  "final.credits.music_by": "Synthesised in code, note by note",
+  "final.credits.font": "Lettering and interface",
+  "final.credits.font_by": "Drawn in code, pixel by pixel",
+  "final.credits.art": "Third-party models and effects",
+  "final.credits.no_ai": "No generative AI images or sounds",
+  "final.credits.thanks": "Thank you for going down with him",
+  "ui.story.hold_skip": "Hold to skip",
+  "ui.title.completed": "The end · {0}"
 }

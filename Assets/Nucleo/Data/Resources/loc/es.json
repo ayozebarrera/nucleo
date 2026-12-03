@@ -38,5 +38,22 @@
   "map.progress.memories": "Recuerdos",
   "map.progress.core": "Esquirlas de memoria",
   "map.progress.vetas": "Vetas",
-  "map.progress.vetas_none": "Ninguna. Se cambian en un altar, descansando."
+  "map.progress.vetas_none": "Ninguna. Se cambian en un altar, descansando.",
+  "final.speaker": "Tu amigo",
+  "final.line.1": "¿Lo notas? Hasta aquí arriba ha vuelto el color.",
+  "final.line.2": "Ese altar late igual que tu pecho.",
+  "final.line.3": "No vas a volver. Ya lo sé.",
+  "final.line.4": "Les contaré quién eras.",
+  "final.line.5": "Un gigante de piedra que nunca se resistió.",
+  "final.line.6": "Y que bajó a darnos su corazón.",
+  "final.credits.game": "Un juego de",
+  "final.credits.music": "Música y sonido",
+  "final.credits.music_by": "Sintetizados por código, nota a nota",
+  "final.credits.font": "Letra e interfaz",
+  "final.credits.font_by": "Dibujadas en código, píxel a píxel",
+  "final.credits.art": "Modelos y efectos de terceros",
+  "final.credits.no_ai": "Sin imágenes ni sonidos de IA generativa",
+  "final.credits.thanks": "Gracias por bajar con él",
+  "ui.story.hold_skip": "Mantén para saltar",
+  "ui.title.completed": "Fin · {0}"
 }

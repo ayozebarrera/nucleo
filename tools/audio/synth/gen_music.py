@@ -8,6 +8,7 @@ open: melancholic but hopeful. Every track is built from it:
   theme_grieta   - the motif on a stone lithophone over a slow Bm - G - D - A cave pad, 64 BPM, 60 s.
   boss_guardian  - the motif twisted: A - Eb - D - Bb (tritone reach, minor-6 end) in D Phrygian over stone drums, 96 BPM, 60 s.
   prologue_theme - the motif alone, slowed (onsets 0, 2, 4, 8), almost nothing under it, 64 BPM, 60 s.
+  ending_theme   - the motif answered and resolved on the tonic (the ending), 60 BPM, 60 s.
 """
 import numpy as np
 
@@ -223,6 +224,39 @@ def prologue_theme():
                 + 0.25 * choir(mf(62), T, r, vowel="oo", voices=3, attack=4.0, release=4.0))
     out += _cont(lambda T: drone(T) * smooth_random(samples(T), 0.08, r, 0.4, 1.0), L, 4.0) * 0.12
     return _verb(lp(out, 8000), r, rt=5.0, wet=0.5, damp=3500)
+
+
+# ================================================================== ending_theme
+def ending_theme():
+    """60 s, 60 BPM, 15 bars (design/narrativa/final.md). The ending: the motif answered and RESOLVED. Bars 1-4 the
+    motif alone on the lithophone, slow as in prologue_theme (onsets 0, 2, 4, 8). Bars 5-8 the answer (A - E - D - F#)
+    with a handbell halo over a D - G - D warm pad. Bars 9-12 the motif again, but it ends on the tonic D instead of the
+    open 6 (A - E - F# - D): the question of the prologue finally closes; strings join. Bars 13-15 a held D major chord
+    that breathes out. Mostly space, a long stone reverb."""
+    r = rng(9100)
+    beat = 60.0 / 60.0
+    bar = 4 * beat
+    L = 15 * bar
+    out = _buf(L)
+    slow = (0.0, 2.0, 4.0, 8.0)
+    lit = lambda f, rr: litho(f, 6.0, rr, decay=2.4)
+    halo = lambda f, rr: bell(f * 2, 6.0, rr, model=HANDBELL, decay_scale=2.2, strike=0.05)
+    _place_motif(out, MOTIF, 1 * beat, beat, r, lit, 0.55, -0.1, slow)
+    _place_motif(out, (69, 76, 74, 78), 4 * bar + beat, beat, r, lit, 0.5, 0.1, slow)
+    _place_motif(out, (69, 76, 74, 78), 4 * bar + beat, beat, r, halo, 0.07, 0.35, slow)
+    _place_motif(out, (69, 76, 78, 74), 8 * bar + beat, beat, r, lit, 0.55, 0.0, slow)       # resolves on D5
+    _place_motif(out, (57, 64, 66, 62), 8 * bar + beat, beat, r, halo, 0.06, -0.3, slow)
+
+    def chord(notes, t0, dur, gain, att=3.0, rel=4.0):
+        for m in notes:
+            mix_at(out, _stereo(pad_note(mf(m), dur, r, att, rel, harm=5)) * gain, t0, wrap=True)
+    chord((38, 50, 57, 62), 4 * bar, 2 * bar, 0.05)          # D
+    chord((43, 50, 55, 59), 6 * bar, 2 * bar, 0.05)          # G
+    chord((38, 50, 54, 57, 62), 8 * bar, 4 * bar, 0.06)      # D
+    chord((38, 50, 54, 57, 62, 66), 12 * bar, 3 * bar - 0.5, 0.07, 2.0, 5.0)   # the last D, held
+    mix_at(out, _stereo(choir(mf(66), 4 * bar, r, vowel="oo", voices=4, attack=4.0, release=4.0)) * 0.05, 8 * bar, wrap=True)
+    mix_at(out, _stereo(choir(mf(62), 3 * bar, r, vowel="oo", voices=4, attack=2.0, release=5.0)) * 0.06, 12 * bar, wrap=True)
+    return _verb(lp(out, 8000), r, rt=5.5, wet=0.5, damp=3500)
 
 
 # ================================================================== ambience

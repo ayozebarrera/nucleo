@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """El Núcleo (world C, design/mapa/mundo-c.html; blockout). The end, under the Well: the antechamber (N1, a last rest),
-the Shadow of the Core (N2, the final boss) and the core itself (N3). The ending scene is not built yet: the altar in N3
-gives FINAL, which nothing reads today.
+the Shadow of the Core (N2, the final boss) and the core itself (N3). The altar in N3
+gives FINAL, which starts the ending (design/narrativa/final.md).
 
 Usage: python3 tools/design/salas_nucleo.py   (--dump prints the grids)
 """

@@ -138,6 +138,8 @@ namespace Nucleo.World
                         si.State = GameState.FromJson(File.ReadAllText(SlotPath(i)));
                         si.Percent = Completion.Percent(si.State, zones, vetaCount);
                         foreach (var z in zones) if (z.Find(si.State.saveRoom) != null) si.Zone = z.name;
+                        // a completed game (design/narrativa/final.md): "Fin · <zone>"
+                        if (EndingRules.Completed(si.State)) si.Zone = Loc.T("ui.title.completed", si.Zone ?? "—");
                     }
                 }
                 catch (System.Exception e) { Debug.LogWarning($"[Title] slot {i + 1}: {e.Message}"); si.State = null; }

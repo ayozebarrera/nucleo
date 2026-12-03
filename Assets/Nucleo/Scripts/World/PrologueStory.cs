@@ -19,6 +19,10 @@ namespace Nucleo.World
     /// crouch|lantern|reach|hide|droplantern; guard (id 1..3 by x) walk|back|face|lantern|shout; villagers startle;
     /// bars open; chains drop; stones count|roll|sync; moon place|dusk; sound play; voice giant; music set|duck|ambience;
     /// toast text; line (the friend's line, drawn in the PixelUi dialogue box).</para>
+    /// <para>The ending (design/narrativa/final.md) plays through the same player with its own script
+    /// (final-escena.json) and an <c>onFinish</c> callback instead of the arrival in G1; it adds: giant hide|show;
+    /// room corrupt (the whole room under the grey corruption) | wave (a purification wave from x, radius value);
+    /// light (text-less: <c>what</c> is the preset, e.g. "alba").</para>
     /// </summary>
     public sealed class PrologueStory : MonoBehaviour
     {
@@ -39,6 +43,8 @@ namespace Nucleo.World
         public StoryScript Script => script;
 
         readonly Drive drive = new();
+        Action<bool> finish;
+        Material altarGlow; Transform altarHalo;
 
         // actors of the current room
         RoomView room; Friend friend; Transform friendT; GameObject friendLantern, groundLantern;
@@ -51,8 +57,9 @@ namespace Nucleo.World
         Transform moon; Vector3 moonHome; Renderer moonShaft; GameObject moonBeam;
 
         /// <summary>Starts the scene. <paramref name="skipAtOnce"/>: skip it from the first frame (-nucleoStorySkip).</summary>
-        public void Init(ZoneGame g, StoryScript s, PrologueConfig c, bool skipAtOnce)
+        public void Init(ZoneGame g, StoryScript s, PrologueConfig c, bool skipAtOnce, Action<bool> onFinish = null)
         {
+            finish = onFinish;
             game = g; script = s ?? new StoryScript(); cfg = c ?? new PrologueConfig();
             timeline = new StoryTimeline(script);
             skip = new SkipHold(script.skipHold, script.skipLock, script.skipHide);
@@ -113,7 +120,8 @@ namespace Nucleo.World
             if (ended) return;
             ended = true;
             Debug.Log($"[Story] end ({(skipped ? "skipped" : "watched")}) t={t:F1}");
-            game.EndStory(skipped, script.arrivalFade);
+            if (finish != null) finish(skipped);
+            else game.EndStory(skipped, script.arrivalFade);
         }
 
         // ------------------------------------------------------------------ shots and rooms
@@ -146,6 +154,7 @@ namespace Nucleo.World
             room = game.Room;
             Debug.Log($"[Recorrido] sala {id} t={t:F2}");
             friend = null; friendT = null; friendLantern = null; groundLantern = null; friendTarget = float.NaN;
+            altarGlow = null; altarHalo = null;
             links.Clear(); stones.Clear(); stoneMats.Clear(); chainDropT = -1f; rollT = -1f; stonesSync = false;
             guards.Clear(); bars = null; moon = null; moonShaft = null; moonBeam = null;
             foreach (var e in room.Entities)
@@ -217,8 +226,16 @@ namespace Nucleo.World
                         case "glow": glowWant = c.value; break;
                         case "bow": giant.SceneCurl = c.value > 0f ? c.value : -1f; break;
                         case "jump": drive.jump = true; break;
+                        case "hide": drive.target = float.NaN; giant.gameObject.SetActive(false); break;
+                        case "show": giant.gameObject.SetActive(true); break;
                     }
                     break;
+                case "room":
+                    if (c.what == "corrupt") game.EndingCorrupt();
+                    else if (c.what == "wave") game.EndingWave(c.x, c.value > 0f ? c.value : 30f);
+                    break;
+                case "light": game.StoryLight(c.what); break;
+                case "altar": AltarGlow(); break;
                 case "friend": FriendCue(c); break;
                 case "guard":
                 {
@@ -390,6 +407,24 @@ namespace Nucleo.World
             return m;
         }
 
+        /// <summary>The ending, in G1: the room's altar lights up with the golem's amber and beats like his core
+        /// (design/narrativa/final.md, beat 4).</summary>
+        void AltarGlow()
+        {
+            AltarEntity altar = null;
+            foreach (var e in room.Entities) if (e is AltarEntity a) { altar = a; break; }
+            if (altar == null) return;
+            var at = room.transform.InverseTransformPoint(altar.WorldBounds.center);
+            altarGlow = new Material(room.Kit.shaft);
+            altarGlow.SetColor("_Color", NucleoPalette.Hex("f5b45c").linear); altarGlow.SetFloat("_Intensity", 0.3f); altarGlow.SetFloat("_Mote", 2f);
+            var go = new GameObject("EndingAltarGlow");
+            go.transform.SetParent(room.transform, false);
+            go.transform.localPosition = at + new Vector3(0f, 0.5f, -0.3f);
+            Part(go.transform, Halo(4.2f), altarGlow, Vector3.zero);
+            altarHalo = go.transform;
+            game.Fx.Play("rest-glow", room.transform.TransformPoint(at), 1f, false, -1.3f);
+        }
+
         // ------------------------------------------------------------------ stones that glow (P1)
         void SetStones(int n)
         {
@@ -474,6 +509,7 @@ namespace Nucleo.World
             // core glow (and the stones beating with it)
             glow = Mathf.MoveTowards(glow, glowWant, dt * (glowWant > glow ? 4f : 1.2f));
             float beat = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 2f / 1.6f);
+            if (altarGlow != null) altarGlow.SetFloat("_Intensity", 0.4f + 0.45f * beat);
             game.CoreGlow(Mathf.Max(glow, stonesSync ? beat * 0.45f : 0f));
             for (int i = 0; i < stoneMats.Count; i += 2)
             {
@@ -575,17 +611,25 @@ namespace Nucleo.World
                 PixelUi.Text(x + 22, y - 5, script.speaker, PixelUi.AmberLight);
                 PixelUi.TextWrapped(new Rect(x + 14, y + 14, w - 28, h - 22), line, PixelUi.Bone, 1, shown, lineGap: 2);
             }
-            if (skip.Visible && !skipping)
-            {
-                const string label = "Mantén para saltar";
-                float lw = PixelUi.Measure(label), bw = lw + 20f, bh = 26f, bx = Mathf.Round(W - bw - 8f), by = Mathf.Round(H - bh - 8f);
-                if (line != null) by = Mathf.Round(H - 48f - 10f - bh - 12f);
-                PixelUi.DrawFrame(new Rect(bx, by, bw, bh), PixelUi.Frame.Plaque, 3);
-                PixelUi.Text(bx + 10, by + 5, label, PixelUi.Bone);
-                PixelUi.Fill(new Rect(bx + 10, by + 16, lw, 3), PixelUi.Ink);
-                PixelUi.Fill(new Rect(bx + 10, by + 16, Mathf.Round(lw * skip.Progress), 3), PixelUi.Amber);
-            }
+            if (!skipping) DrawSkip(skip, W, H, line != null);
         }
+
+        /// <summary>The "hold to skip" plaque with its bar, bottom right (raised over a dialogue box when
+        /// <paramref name="overBox"/>). Shared with the credits of the ending.</summary>
+        public static void DrawSkip(SkipHold skip, float W, float H, bool overBox)
+        {
+            if (skip == null || !skip.Visible) return;
+            string label = Loc.T("ui.story.hold_skip");
+            float lw = PixelUi.Measure(label), bw = lw + 20f, bh = 26f, bx = Mathf.Round(W - bw - 8f), by = Mathf.Round(H - bh - 8f);
+            if (overBox) by = Mathf.Round(H - 48f - 10f - bh - 12f);
+            PixelUi.DrawFrame(new Rect(bx, by, bw, bh), PixelUi.Frame.Plaque, 3);
+            PixelUi.Text(bx + 10, by + 5, label, PixelUi.Bone);
+            PixelUi.Fill(new Rect(bx + 10, by + 16, lw, 3), PixelUi.Ink);
+            PixelUi.Fill(new Rect(bx + 10, by + 16, Mathf.Round(lw * skip.Progress), 3), PixelUi.Amber);
+        }
+
+        /// <summary>True while any key or pad button is held (the skip input).</summary>
+        public static bool AnyHeld() => AnyDown();
 
         // ------------------------------------------------------------------ the giant's driver
         sealed class Drive : IGiantInputSource
