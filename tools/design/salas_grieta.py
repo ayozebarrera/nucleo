@@ -110,10 +110,10 @@ r.fill(23, 13, 24, 19, "v")                        # vines from the gallery floo
 r.carve(29, 20, 35, 20, "X")                       # the long thorn bed, 7 m: more than a jump, one bounce with PISOTON
 r.put(41, 19, "K")                                 # the reward beyond the thorns: a heart stone
 r.save({"1": "G3.2", "2": "G6.1"}, gives=["FRAGMENTO"], gifts={(41, 19): ["PIEDRA_CORAZON"]}, light=True, mapxy=(3, 5),
-       pickups=[dict(key="PIEDRA_LUZ", x=22, row=11)],
+       pickups=[dict(key="PIEDRA_LUZ", x=36, row=11)],
        note="Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento. "
             "Junto al descanso, un suelo de raíz seca (PISOTON) da a una galería baja con un lecho de espinas de 7 m que solo se cruza rebotando; "
-            "al otro lado, una piedra de corazón. Junto al descanso, la piedra que brilla que pide el amigo.")
+            "al otro lado, una piedra de corazón. Pasadas las espinas del descanso, la piedra que brilla que pide el amigo.")
 
 # ---------------------------------------------------------------- G5: optional ledge
 r = Room("G5", "Repisa alta", 28, 10)

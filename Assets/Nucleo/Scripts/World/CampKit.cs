@@ -72,8 +72,6 @@ namespace Nucleo.World
     {
         /// <summary>Position.</summary>
         public float[] at = Array.Empty<float>();
-        /// <summary>Paper size of a drawing (w, h), metres.</summary>
-        public float[] size = Array.Empty<float>();
         /// <summary>Tilt of a drawing, degrees.</summary>
         public float tilt;
     }

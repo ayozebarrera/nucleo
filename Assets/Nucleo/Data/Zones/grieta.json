@@ -232,7 +232,7 @@
    "boss": false,
    "mapX": 3,
    "mapY": 5,
-   "note": "Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento. Junto al descanso, un suelo de raíz seca (PISOTON) da a una galería baja con un lecho de espinas de 7 m que solo se cruza rebotando; al otro lado, una piedra de corazón. Junto al descanso, la piedra que brilla que pide el amigo.",
+   "note": "Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento. Junto al descanso, un suelo de raíz seca (PISOTON) da a una galería baja con un lecho de espinas de 7 m que solo se cruza rebotando; al otro lado, una piedra de corazón. Pasadas las espinas del descanso, la piedra que brilla que pide el amigo.",
    "gifts": [
     {
      "x": 41,
@@ -245,7 +245,7 @@
    "pickups": [
     {
      "key": "PIEDRA_LUZ",
-     "x": 22,
+     "x": 36,
      "row": 11,
      "needKeys": []
     }

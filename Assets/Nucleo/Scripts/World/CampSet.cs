@@ -6,55 +6,75 @@ namespace Nucleo.World
 {
     /// <summary>
     /// The drawings the friend hangs for each memory (campamento-y-peticiones.md § 3.1 D1, D2 and § 9): tiny pixel-art
-    /// pictures on the paper's own 12x15 grid, in the UI kit's palette (design/arte/ui-estilo.md: ink, amber, teal).
-    /// At the game's zoom a sheet is 12x15 px, so each is a silhouette: '#' charcoal, 'a' amber, 't' teal.
+    /// pictures on the paper's own 16x20 grid, in the UI kit's palette (design/arte/ui-estilo.md: ink, amber, teal).
+    /// At the game's zoom a sheet is 16x20 px, so each is line art, one pixel thick, with most of the paper left bare:
+    /// filled shapes read as a stain at that size. '#' charcoal, 'a' amber, 't' teal.
     /// </summary>
     public static class CampArt
     {
-        /// <summary>Sheet size in pixels (GlyphArt.Paper).</summary>
-        public const int W = 12, H = 15;
+        /// <summary>Sheet size in pixels.</summary>
+        public const int W = 16, H = 20;
+        /// <summary>Metres per sheet pixel (the game's pixel: 24 to the metre).</summary>
+        public const float Pixel = 1f / 24f;
 
         static readonly Dictionary<string, string[]> Pictures = new()
         {
             // MEMORIA_1: a city of stone seen from above, very far down, between the walls of the chasm; two lights
             ["ciudad"] = new[]
             {
-                "............",
-                ".##......##.",
-                ".##......##.",
-                ".###....###.",
-                ".###....###.",
-                "..##....##..",
-                "..###..###..",
-                "...#....#...",
-                "...#....#...",
-                "...#.#..#...",
-                "...#.##.#...",
-                "...####a#...",
-                "...##a###...",
-                "...######...",
-                "............",
+                "................",
+                "................",
+                "..#..........#..",
+                "..#..........#..",
+                "...#........#...",
+                "...#........#...",
+                "....#......#....",
+                "....#......#....",
+                ".....#....#.....",
+                ".....#....#.....",
+                "................",
+                "................",
+                "......##........",
+                "......#a..##....",
+                "...##.##..a#....",
+                "...##.##.###....",
+                "..###########...",
+                "................",
+                "................",
+                "................",
             },
             // MEMORIA_2 (§ 9.1): the friend as a child, asleep on the golem's stone arm; the core lit in the chest
             ["nino"] = new[]
             {
-                "............",
-                "............",
-                "..##........",
-                ".####.......",
-                ".####.......",
-                ".#a##.......",
-                ".####.tt....",
-                ".####ttttt..",
-                ".#########..",
-                ".#########..",
-                "..########..",
-                "..##........",
-                "..##........",
-                "............",
-                "............",
+                "................",
+                "................",
+                "...######.......",
+                "..#......#......",
+                "..#.#..#.#......",
+                "..#......#......",
+                "...######.......",
+                "..#......#......",
+                ".#...aa...#.....",
+                ".#...aa...#.tt..",
+                ".#........#tttt.",
+                ".#........#####.",
+                ".#........#.....",
+                ".#........#.....",
+                "..########......",
+                "..#......#......",
+                "..#......#......",
+                "................",
+                "................",
+                "................",
             },
         };
+
+        /// <summary>The paper's colour (the light tone of GlyphArt.PaperMat), flat.</summary>
+        public const string PaperColour = "c99e68";
+
+        static Texture2D paper;
+        /// <summary>The torn sheet the pictures are drawn on (alpha mask, W x H).</summary>
+        public static Texture2D Paper => paper != null ? paper : paper = GlyphArt.PaperOf(W, H);
 
         /// <summary>One ink of a picture: its mask and its ramp (hex) with an optional glow.</summary>
         public readonly struct Layer
@@ -169,13 +189,16 @@ namespace Nucleo.World
         // A sheet hanging from the rope by a peg: `at` is where the peg bites the rope.
         GameObject Drawing(string look, Vector3 at, CampAnchorDef d)
         {
-            var size = new Vector2(d.size.Length > 0 ? d.size[0] : 0.5f, d.size.Length > 1 ? d.size[1] : 0.62f);
+            var size = new Vector2(CampArt.W, CampArt.H) * CampArt.Pixel; // one sheet pixel = one game pixel
             var sheet = new GameObject(look);
             sheet.transform.SetParent(root, false);
             sheet.transform.localPosition = at;
             sheet.transform.localRotation = Quaternion.Euler(0f, 0f, d.tilt);
             var centre = new Vector3(0f, -size.y * 0.5f + 0.04f, 0f);
-            GlyphArt.Put(sheet.transform, "Paper", -1, size, GlyphArt.PaperMat(kit.coat), centre);
+            // flat, light paper: under the awning the lit paper ramp falls to its shadow tone and swallows the ink
+            var paper = GlyphArt.Ink(kit.coat, CampArt.PaperColour, CampArt.PaperColour, CampArt.PaperColour, CampArt.PaperColour);
+            paper.SetTexture("_MainTex", CampArt.Paper);
+            GlyphArt.Put(sheet.transform, "Paper", -1, size, paper, centre);
             int n = 0;
             foreach (var layer in CampArt.Layers(look.Substring(look.IndexOf(':') + 1)))
             {

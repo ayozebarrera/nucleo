@@ -816,7 +816,7 @@ namespace Nucleo.World
                 SaveEntity nearest = null; float best = float.MaxValue;
                 foreach (var e in room.Entities)
                     if (e is SaveEntity se) { float d = ((Vector2)se.WorldBounds.center - feet.Value).sqrMagnitude; if (d < best) { best = d; nearest = se; } }
-                if (nearest != null && !Arg("-nucleoAt")) p = new Vector2(nearest.SeatX, nearest.WorldBounds.min.y); // -nucleoAt: exactly there
+                if (nearest != null && !Arg("-nucleoAt") && !Arg("-nucleoFeet")) p = new Vector2(nearest.SeatX, nearest.WorldBounds.min.y); // QA placements: exactly there
             }
             else if (door != null) p = room.Grid.ArrivalPoint(door[0], giant.BodySize.x * 0.5f);
             else
