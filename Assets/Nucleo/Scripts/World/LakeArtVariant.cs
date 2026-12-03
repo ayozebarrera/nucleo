@@ -128,7 +128,7 @@ namespace Nucleo.World
         }
 
         static Color[] rockDarkOriginal;
-        static readonly string[] RampProps = { "_ColShadow", "_ColMid", "_ColLight", "_ColHigh" };
+        static readonly string[] RampProps = { "_ColShadow", "_ColMid", "_ColLight", "_ColHigh", "_MossShadow", "_MossMid", "_MossLight", "_StoneShadow", "_StoneMid", "_StoneLight" };
 
         /// <summary>Recolours the shared dark-rock material (platform supports) while the variant's biome is shown and puts
         /// the game's colours back for any other biome.</summary>
@@ -138,13 +138,18 @@ namespace Nucleo.World
             if (m == null || v == null || v.rockDark == null || v.rockDark.Length < 4) return;
             if (rockDarkOriginal == null)
             {
-                rockDarkOriginal = new Color[4];
-                for (int i = 0; i < 4; i++) rockDarkOriginal[i] = m.GetColor(RampProps[i]);
+                rockDarkOriginal = new Color[RampProps.Length];
+                for (int i = 0; i < RampProps.Length; i++) rockDarkOriginal[i] = m.GetColor(RampProps[i]);
             }
-            for (int i = 0; i < 4; i++)
+            // the ramp, its moss (the variant's, else the ramp's lighter steps) and its embedded stones (the ramp's own steps:
+            // the default warm grey read as pink pillars under the pale crystal light)
+            var mine = new[] { v.rockDark[0], v.rockDark[1], v.rockDark[2], v.rockDark[3],
+                v.moss is { Length: >= 3 } ? v.moss[0] : v.rockDark[1], v.moss is { Length: >= 3 } ? v.moss[1] : v.rockDark[2],
+                v.moss is { Length: >= 3 } ? v.moss[2] : v.rockDark[3], v.rockDark[0], v.rockDark[1], v.rockDark[2] };
+            for (int i = 0; i < RampProps.Length; i++)
             {
                 var c = rockDarkOriginal[i];
-                if (biomeId == v.biome) ColorUtility.TryParseHtmlString("#" + v.rockDark[i], out c);
+                if (biomeId == v.biome) ColorUtility.TryParseHtmlString("#" + mine[i], out c);
                 m.SetColor(RampProps[i], c);
             }
         }
