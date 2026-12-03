@@ -55,6 +55,22 @@
       "control": "S + J",
       "controlPad": "Abajo + X",
       "action": "en el aire"
+    },
+    {
+      "key": "TREPAR",
+      "name": "Trepar",
+      "description": "Tus dedos de piedra muerden la roca. Contra una pared resbalas despacio, y saltas de ella hacia arriba; salto a salto subes por cualquier muro.",
+      "control": "A/D contra la pared + Espacio",
+      "controlPad": "Stick contra la pared + A",
+      "action": "en el aire, junto a una pared"
+    },
+    {
+      "key": "LANZAR",
+      "name": "Lanzar",
+      "description": "Arrancas una piedra de tu cuerpo y la cargas de luz. Lánzala: donde golpea un nodo alto, lo purifica aunque esté fuera de tu alcance.",
+      "control": "I (W + I hacia arriba)",
+      "controlPad": "LT (arriba + LT hacia arriba)",
+      "action": "lanzar la piedra"
     }
   ]
 }

@@ -142,5 +142,22 @@ class LintTest(unittest.TestCase):
         self.assertIn("corriente-sin-columna", [c for c, _ in lint_static("V")])
 
 
+    # ---- TREPAR (wall jump) and LANZAR (thrown stone), mundo C
+    def test_trepar_climbs_a_single_wall(self):              # K6 Torre del viento: a shaft with nothing but walls
+        r = Room("TW", "TW", 12, 30)
+        r.carve(1, 1, 10, 27).door_side("B", 3, 4, "1").door_side("T", 3, 4, "2")
+        r.fill(1, 26, 10, 27).carve(3, 26, 4, 28)            # a floor with the bottom door in it
+        r.save({})
+        self.assertNotIn("2", salas_lib.analyse("TW", KEYS)["1"][0])
+        self.assertIn("2", salas_lib.analyse("TW", KEYS | {"TREPAR"})["1"][0])
+
+    def test_lanzar_opens_a_high_node(self):                 # B6: the node plugging a niche in the ceiling
+        r = room("HN")
+        r.fill(1, 1, 28, 7).carve(14, 6, 15, 7, "n").carve(10, 3, 17, 5).put(11, 5, "K")   # low ceiling, node, niche
+        r.put(14, 10, "m")                                   # a mushroom under the node launches into the niche
+        r.save({})
+        self.assertNotIn("K", salas_lib.analyse("HN", KEYS | {"SETAS"})["1"][1])
+        self.assertIn("K", salas_lib.analyse("HN", KEYS | {"SETAS", "LANZAR"})["1"][1])
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

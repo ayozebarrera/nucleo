@@ -75,11 +75,25 @@ namespace Nucleo.Gameplay
         /// <summary>Multiplier of both stomp bounces (with and without jump held); vetas scale it (Talón de roca 0.85).
         /// Not in giant-motor.json: it is 1 unless a veta changes it.</summary>
         public float stompBounceMult = 1f;
+        /// <summary>TREPAR (wall jump, Hollow Knight's mantis claw model; design/mapa/grafo-mundo-c.json "TREPAR"):
+        /// fall speed cap while sliding down a wall pressed into (m/s, positive).</summary>
+        public float wallSlideSpeed = 2.6f;
+        /// <summary>TREPAR: horizontal speed away from the wall on a wall jump (m/s).</summary>
+        public float wallJumpSpeedX = 7f;
+        /// <summary>TREPAR: apex height of a wall jump (m); the jump button cuts it like a normal jump.</summary>
+        public float wallJumpHeight = 2.3f;
+        /// <summary>TREPAR: horizontal input is ignored this long after a wall jump (s), so the push away reads; after
+        /// it, pressing back into the wall re-grips higher up (climbing a single wall).</summary>
+        public float wallJumpLock = 0.14f;
+        /// <summary>TREPAR: grace after leaving a wall in which a wall jump still works (s).</summary>
+        public float wallCoyote = 0.08f;
 
         /// <summary>Gravity while rising (m/s²): 2h/t².</summary>
         public float Gravity => 2f * jumpHeight / (timeToApex * timeToApex);
         /// <summary>Initial jump speed (m/s): g·t.</summary>
         public float JumpSpeed => Gravity * timeToApex;
+        /// <summary>Initial vertical speed of a wall jump (m/s): √(2·g·h).</summary>
+        public float WallJumpSpeed => Mathf.Sqrt(2f * Gravity * Mathf.Max(0f, wallJumpHeight));
 
         /// <summary>Presentation timings of the procedural animation (the motor never reads them).</summary>
         public GiantAnimConfig anim = new();
@@ -146,18 +160,20 @@ namespace Nucleo.Gameplay
         public bool interactPressed;
         /// <summary>Interact held (Recogerse: design/sistemas/recogerse.md § 3.6).</summary>
         public bool interactHeld;
+        /// <summary>Throw pressed this frame (edge): LANZAR, the thrown stone. The motor ignores it.</summary>
+        public bool throwPressed;
     }
 
     /// <summary>Abilities the giant has unlocked (keys of design/progresion-y-mapa.md that change how it moves).</summary>
     [Flags]
-    public enum GiantAbilities { None = 0, Purify = 1, Climb = 2, Ram = 4, All = Purify | Climb | Ram, Stomp = 8 }
+    public enum GiantAbilities { None = 0, Purify = 1, Climb = 2, Ram = 4, All = Purify | Climb | Ram, Stomp = 8, WallJump = 16 }
 
     /// <summary>What the giant is doing (drives presentation).</summary>
     public enum GiantAction { Free, PunchWindup, PunchActive, PunchRecover, Charging, Slam, HeavyLanding, Climbing, Ram, StompWindup, StompFall, StompLand }
 
     /// <summary>Events of one step, for presentation and world effects.</summary>
     [Flags]
-    public enum GiantEvents { None = 0, Jumped = 1, Landed = 2, HeavyLanded = 4, PunchHitFrame = 8, Purify = 16, RamStarted = 32, StompStarted = 64, StompFell = 128, StompLanded = 256 }
+    public enum GiantEvents { None = 0, Jumped = 1, Landed = 2, HeavyLanded = 4, PunchHitFrame = 8, Purify = 16, RamStarted = 32, StompStarted = 64, StompFell = 128, StompLanded = 256, WallJumped = 512 }
 
     /// <summary>
     /// Pure movement logic of the giant (no Unity scene access): velocity, jump with coyote/buffer/cut, punch and
@@ -194,6 +210,13 @@ namespace Nucleo.Gameplay
         public bool TouchingVine;
         /// <summary>Set by the caller: the giant is in deep water (no stomp there, pisoton.md § 3.2).</summary>
         public bool InDeepWater;
+        /// <summary>Set by the caller before each step: a solid wall touches the body on the right (+1), the left (-1)
+        /// or neither (0). Only used with <see cref="GiantAbilities.WallJump"/> (TREPAR).</summary>
+        public int WallDir;
+        /// <summary>True while sliding down a wall (TREPAR): airborne, pressing into it, falling at most
+        /// <see cref="GiantMotorConfig.wallSlideSpeed"/>. The giant faces away from the wall.</summary>
+        public bool WallSliding { get; private set; }
+        float wallLockT, wallCoyoteT; int wallCoyoteDir;
         /// <summary>True during the stomp's hang and plumb drop.</summary>
         public bool Stomping => Action == GiantAction.StompWindup || Action == GiantAction.StompFall;
         /// <summary>Distance dropped in the current plumb fall (m), and that of the last stomp landing.</summary>
@@ -260,6 +283,7 @@ namespace Nucleo.Gameplay
 
             ActionTime += dt;
             ramCooldown -= dt;
+            wallLockT -= dt;
             ev |= UpdateAction(input, dt);
 
             if (Action == GiantAction.StompWindup) { Velocity = Vector2.zero; return ev; }
@@ -280,12 +304,15 @@ namespace Nucleo.Gameplay
             // The giant keeps moving while it punches (light, responsive combat); it only turns when free or recovering.
             bool punching = Action == GiantAction.PunchWindup || Action == GiantAction.PunchActive;
             bool locked = Action != GiantAction.Free && Action != GiantAction.PunchRecover && !punching;
+            ev |= StepWall(input, locked, dt);
             float want = locked ? 0f : Mathf.Clamp(input.move, -1f, 1f) * c.maxSpeed;
             float control = Grounded ? 1f : c.airControl;
             bool speedingUp = Mathf.Abs(want) > 0.01f && Mathf.Sign(want) == Mathf.Sign(Velocity.x == 0f ? want : Velocity.x) && Mathf.Abs(want) >= Mathf.Abs(Velocity.x);
             float rate = (speedingUp ? c.accel : c.decel) * control;
-            if (hurtT <= 0f) Velocity.x = Mathf.MoveTowards(Velocity.x, want, rate * dt); // knocked back: the throw carries
-            if (!locked && !punching && hurtT <= 0f && Mathf.Abs(input.move) > 0.2f) Facing = input.move > 0 ? 1 : -1;
+            bool pushedOff = wallLockT > 0f; // just wall-jumped: the push away carries, input waits
+            if (hurtT <= 0f && !pushedOff) Velocity.x = Mathf.MoveTowards(Velocity.x, want, rate * dt); // knocked back: the throw carries
+            if (!locked && !punching && hurtT <= 0f && !pushedOff && Mathf.Abs(input.move) > 0.2f) Facing = input.move > 0 ? 1 : -1;
+            if (WallSliding) Facing = -WallDir; // back to the wall, like a clinging climber
 
             // Jump.
             if (Action == GiantAction.Free && buffer > 0f && coyote > 0f)
@@ -305,7 +332,7 @@ namespace Nucleo.Gameplay
             {
                 bool falling = Velocity.y <= 0f || jumpCut;
                 float g = c.Gravity * (falling ? c.fallGravityMult : 1f);
-                Velocity.y = Mathf.Max(Velocity.y - g * dt, -c.maxFallSpeed);
+                Velocity.y = Mathf.Max(Velocity.y - g * dt, -(WallSliding ? Mathf.Min(c.wallSlideSpeed, c.maxFallSpeed) : c.maxFallSpeed));
                 if (Velocity.y <= 0f) rising = false;
             }
             return ev;
@@ -379,6 +406,27 @@ namespace Nucleo.Gameplay
                     break;
             }
             return ev;
+        }
+
+        // TREPAR (wall jump): slide while airborne and pressing into a wall; jump off it up and away. Runs before the
+        // horizontal step, so a wall jump's push is not eaten by this frame's input. Not on the ground (a normal jump
+        // there), not while ramming, climbing, stomping, charging or swimming (those return before this is reached).
+        GiantEvents StepWall(GiantInput input, bool locked, float dt)
+        {
+            bool can = Has(GiantAbilities.WallJump) && !Grounded && !InDeepWater && !locked && hurtT <= 0f;
+            bool pressing = can && WallDir != 0 && input.move * WallDir > 0.2f && wallLockT <= 0f;
+            WallSliding = pressing && Velocity.y <= 0f;
+            if (pressing) { wallCoyoteT = c.wallCoyote; wallCoyoteDir = WallDir; }
+            else wallCoyoteT -= dt;
+            if (can && Action == GiantAction.Free && buffer > 0f && coyote <= 0f && wallCoyoteT > 0f)
+            {
+                Velocity = new Vector2(-wallCoyoteDir * c.wallJumpSpeedX, c.WallJumpSpeed);
+                Facing = -wallCoyoteDir;
+                wallLockT = c.wallJumpLock; wallCoyoteT = 0f; WallSliding = false;
+                buffer = 0f; rising = true; jumpCut = false;
+                return GiantEvents.Jumped | GiantEvents.WallJumped;
+            }
+            return GiantEvents.None;
         }
 
         void StartPunch(GiantInput input)
