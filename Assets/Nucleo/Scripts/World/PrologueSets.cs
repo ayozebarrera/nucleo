@@ -431,15 +431,12 @@ namespace Nucleo.World
             if (!Def.sky || kit.biome == null || string.IsNullOrEmpty(kit.biome.ivy)) return;
             var ivy = M(kit.biome.ivy);
             var houses = new List<Transform>();
-            int named = 0;
             for (int c = 0; c < transform.childCount; c++)
             {
                 var t = transform.GetChild(c);
                 if (!t.name.StartsWith("house-")) continue;
-                named++;
                 if (t.localPosition.z < BandZ1[0] + 0.5f) houses.Add(t);
             }
-            Debug.Log($"[HouseIvy] {Def.id}: {named} house-* children, {houses.Count} on the street (z < {BandZ1[0] + 0.5f})");
             for (int h = 0; h < houses.Count; h++)
             {
                 Bounds b = default; bool any = false;
