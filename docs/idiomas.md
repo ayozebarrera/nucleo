@@ -90,8 +90,10 @@ incluye algunas que no ve el jugador, como mensajes de error o nombres internos)
 
 ## Nombre de la app y carpeta de guardado
 
-`productName` es ahora "Heart of Tellur"; la build sigue saliendo como `Builds/macOS/Nucleo.app` (scripts sin
-cambios). Medido en el reproductor: `persistentDataPath` sigue siendo `~/Library/Application Support/Capua
-Studios/Nucleo` (el nombre del bundle sigue siendo "Nucleo"), así que las partidas no se mueven. `Loc.MigrateSaveFolder`
-copia (nunca borra) las `nucleo-save*.json` de la carpeta hermana "Nucleo" solo si la carpeta actual no tiene ninguna;
-hoy no hace nada en el reproductor. Actuaría en el Editor o si el .app pasa a llamarse "Heart of Tellur.app".
+`productName` es ahora "Heart of Tellur" en ProjectSettings y en `NucleoBuild.ApplyPlayerSettings` (que antes lo
+forzaba a "Nucleo" en cada build). La build sigue saliendo como `Builds/macOS/Nucleo.app` (ejecutable
+`Contents/MacOS/Nucleo`), así que build-macos.sh y tools/qa no cambian; `CFBundleName` pasa a "Heart of Tellur".
+`persistentDataPath` pasa de `~/Library/Application Support/Capua Studios/Nucleo` a `.../Heart of Tellur`.
+`Loc.MigrateSaveFolder` (al arrancar, antes de `TitleScreen.MigrateLegacy`) copia, nunca borra, las
+`nucleo-save*.json` de la carpeta hermana "Nucleo" solo si la nueva no tiene ninguna partida. Verificado en el
+reproductor de prueba el 2026-12-03: copió nucleo-save-1 y nucleo-save-3; la carpeta vieja sigue intacta.

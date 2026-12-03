@@ -153,7 +153,7 @@ namespace Nucleo.EditorTools
         /// <summary>Player identity and window settings. Idempotent.</summary>
         public static void ApplyPlayerSettings()
         {
-            PlayerSettings.productName = "Nucleo";
+            PlayerSettings.productName = "Heart of Tellur"; // the data folder follows it; Loc.MigrateSaveFolder copies the old "Nucleo" saves
             PlayerSettings.companyName = "Capua Studios";
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.capuastudios.nucleo");
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
