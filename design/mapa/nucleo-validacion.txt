@@ -1,0 +1,11 @@
+Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
+  N1   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SELLO,SETAS,TREPAR] desde 1: puertas ['1', '2']  especiales ['S']
+  N1   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SELLO,SETAS,TREPAR] desde 2: puertas ['2']  especiales ['S']
+  N2   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SELLO,SETAS,TREPAR] desde 1: puertas ['1', '2']  especiales ['B']
+  N2   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SELLO,SETAS,TREPAR] desde 2: puertas ['1', '2']  especiales ['B']
+  N3   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SELLO,SETAS,TREPAR] desde 1: puertas ['1']  especiales ['K']
+
+Escrito Assets/Nucleo/Data/Zones/nucleo.json: 3 salas
+
+Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
+  Sin PROBLEMAS (lianas al aire, bloqueos sin anclar, daño forzado, repisas en lianas).

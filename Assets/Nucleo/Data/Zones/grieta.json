@@ -64,6 +64,16 @@
      "x": 32,
      "row": 3
     }
+   ],
+   "pickups": [
+    {
+     "key": "BRUJULA",
+     "x": 35,
+     "row": 6,
+     "needKeys": [
+      "flag:L8:boss"
+     ]
+    }
    ]
   },
   {

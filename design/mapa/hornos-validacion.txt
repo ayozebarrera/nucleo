@@ -24,6 +24,7 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   F5   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales []
   F5   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['2']  especiales ['K']
   F9   [AGUA,CARGA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales []
+  F9   [AGUA,CARGA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1']  especiales []
 
 Escrito Assets/Nucleo/Data/Zones/hornos.json: 9 salas
 

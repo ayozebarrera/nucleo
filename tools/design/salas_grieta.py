@@ -50,6 +50,7 @@ r.fill(37, 8, 39, 15, "c")                      # the crust that blocks the way,
 r.carve(40, 13, 43, 15).door_side("R", 13, 15, "1")
 r.save({"1": "G2.1"}, gives=["PURIFICAR"], gifts={(14, 15): ["PURIFICAR"], (37, 6): ["VETA:aliento"]}, light=True,
        mapxy=(0, 6), decor=[dict(kind="mural", x=32, row=3)],
+       pickups=[dict(key="BRUJULA", x=35, row=6, needKeys=["flag:L8:boss"])],   # the friend's compass (campamento 4.4)
        note="Tutorial: el altar enseña a purificar; la costra tapa la salida. Tras las raíces profundas del techo, el escondite donde el explorador encontró al gigante.")
 
 # ---------------------------------------------------------------- G2: hub
