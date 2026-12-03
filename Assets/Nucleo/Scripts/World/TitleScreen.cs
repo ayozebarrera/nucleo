@@ -39,6 +39,8 @@ namespace Nucleo.World
         /// <summary>Period (s) of the amber core's pulse in the logo (the resting golem's breath).</summary>
         public const float CorePulsePeriod = 3.6f;
         /// <summary>The line under the name.</summary>
+        /// <summary>The game's name (developer decision 2026-12-03: "Heart of Tellur", the same in every language).</summary>
+        public const string GameTitle = "HEART OF TELLUR";
         public const string Subtitle = "Bajar al corazón del mundo";
 
         /// <summary>Starts the title afresh (fade in from black, nothing being chosen). Call when it opens.</summary>
@@ -197,8 +199,8 @@ namespace Nucleo.World
             }
             float core = 0.5f + 0.5f * Mathf.Sin(shownT * Mathf.PI * 2f / CorePulsePeriod);
             const int LogoScale = 1; // the carving is baked at 5 texels per font pixel: one texel, one game pixel
-            var logo = PixelUi.CarvedTitleSize("NÚCLEO", LogoScale);
-            PixelUi.CarvedTitle(W / 2f, 22, "NÚCLEO", LogoScale, core);
+            var logo = PixelUi.CarvedTitleSize(GameTitle, LogoScale);
+            PixelUi.CarvedTitle(W / 2f, 22, GameTitle, LogoScale, core);
             float sy = 22 + logo.y + 2;
             PixelUi.TextCentered(W / 2f, sy, Subtitle, PixelUi.Dim);
             float lw = PixelUi.Measure(Subtitle) + 24;
