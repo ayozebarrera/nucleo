@@ -1,0 +1,157 @@
+using System;
+using System.IO;
+using System.Linq;
+using Nucleo.Gameplay;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Nucleo.Tests
+{
+    /// <summary>Deep water and AGUA (design/zonas/lagos-turquesa.md § "El poder del Agua", LD1, LD2, LD4, LD11).</summary>
+    public class AguaTests
+    {
+        const float Dt = 1f / 60f, MaxSpeed = 6.5f, Gravity = 21.7f, JumpSpeed = 10f;
+        static AguaConfig Cfg() => new AguaConfig();
+        static string DataPath(string rel) => Path.Combine(Application.dataPath, "Nucleo/Data", rel);
+
+        [Test]
+        public void Swim_HorizontalSpeed_IsReducedByTheMultiplier()
+        {
+            var a = Cfg(); var s = new Swimmer(a); var v = Vector2.zero;
+            for (int i = 0; i < 120; i++) v = s.Step(v, 1f, false, false, false, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            Assert.That(v.x, Is.EqualTo(MaxSpeed * a.speedMult).Within(1e-3f));
+        }
+
+        [Test]
+        public void Swim_Released_SinksNoFasterThanTheCap()
+        {
+            var a = Cfg(); var s = new Swimmer(a); var v = Vector2.zero;
+            for (int i = 0; i < 300; i++) v = s.Step(v, 0f, false, false, false, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            Assert.That(v.y, Is.EqualTo(-a.maxSinkSpeed).Within(1e-3f));
+        }
+
+        [Test]
+        public void Swim_HoldingJump_RisesAtTheRisingSpeedWithinRiseTime()
+        {
+            var a = Cfg(); var s = new Swimmer(a); var v = new Vector2(0f, -a.maxSinkSpeed);
+            int frames = Mathf.CeilToInt((a.riseTime * (1f + a.maxSinkSpeed / a.riseSpeed)) / Dt) + 1;
+            for (int i = 0; i < frames; i++) v = s.Step(v, 0f, true, false, false, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            Assert.That(v.y, Is.EqualTo(a.riseSpeed).Within(1e-3f));
+        }
+
+        [Test]
+        public void Swim_JumpPressedAtTheSurface_IsANormalJump()
+        {
+            var s = new Swimmer(Cfg());
+            var v = s.Step(Vector2.zero, 0f, true, true, true, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            Assert.That(v.y, Is.EqualTo(JumpSpeed));
+            Assert.That(s.JumpingOut, Is.True);
+            v = s.Step(v, 0f, true, false, false, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            Assert.That(v.y, Is.GreaterThan(Cfg().riseSpeed), "the jump out is not capped to the rising speed");
+        }
+
+        [Test]
+        public void Swim_JumpOffTheBottom_IsCappedToTheRisingSpeed()
+        {
+            var a = Cfg(); var s = new Swimmer(a);
+            var v = s.Step(new Vector2(0f, JumpSpeed), 0f, true, true, false, true, MaxSpeed, Gravity, JumpSpeed, Dt);
+            Assert.That(v.y, Is.LessThanOrEqualTo(a.riseSpeed + 1e-3f));
+        }
+
+        [Test]
+        public void Swim_MushroomLaunch_KeepsItsSpeedUnderWater()
+        {
+            var a = Cfg(); var s = new Swimmer(a);
+            var v = s.Step(new Vector2(0f, 12f), 0f, false, false, false, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            Assert.That(v.y, Is.EqualTo(12f - Gravity * a.gravityMult * Dt).Within(1e-3f));
+        }
+
+        [Test]
+        public void Currents_StrongBeatsSwimming_GentleDoesNot()
+        {
+            var a = Cfg();
+            float swim = MaxSpeed * a.speedMult;
+            Assert.That(WaterCells.Current('>', a, Vector2.zero).x - swim, Is.GreaterThan(0f), "strong: cannot swim against");
+            Assert.That(WaterCells.Current('{', a, Vector2.right).x - swim, Is.LessThan(0f), "gentle: swim against slowly");
+            Assert.That(WaterCells.Current('^', a, Vector2.zero), Is.EqualTo(new Vector2(0f, a.strongCurrent)));
+            Assert.That(WaterCells.Current('~', a, Vector2.right), Is.EqualTo(Vector2.zero));
+        }
+
+        [Test]
+        public void GentleDir_FollowsTheDominantAxisTowardOrAwayFromTheDoor()
+        {
+            Assert.That(WaterCells.GentleDir(new Vector2(11f, 20f), new Vector2(0.5f, 3f), 1), Is.EqualTo(Vector2.down));
+            Assert.That(WaterCells.GentleDir(new Vector2(8f, 3f), new Vector2(0.5f, 3f), 1), Is.EqualTo(Vector2.left));
+            Assert.That(WaterCells.GentleDir(new Vector2(65f, 5f), new Vector2(71.5f, 5f), -1), Is.EqualTo(Vector2.left));
+        }
+
+        [Test]
+        public void Sink_LastsSinkTime_DimsTheCore_ThenEnds()
+        {
+            var a = Cfg(); var k = new WaterSink(a);
+            k.Begin();
+            Assert.That(k.Velocity, Is.EqualTo(new Vector2(0f, -a.sinkSpeed)));
+            int frames = 0; bool done = false;
+            while (!done && frames < 1000) { done = k.Tick(Dt); frames++; }
+            Assert.That(frames * Dt, Is.EqualTo(a.sinkTime).Within(Dt * 1.5f));
+            Assert.That(k.Active, Is.False);
+            k.Begin(); for (int i = 0; i < 18; i++) k.Tick(Dt);
+            Assert.That(k.Glow, Is.LessThan(1f));
+        }
+
+        [Test]
+        public void FirmFloor_IgnoresWaterAndEdges_ReturnsTheLastFirmPoint()
+        {
+            var f = new FirmFloor(); var fallback = new Vector3(9f, 9f, 0f);
+            Assert.That(f.ReturnPoint(fallback), Is.EqualTo(fallback));
+            f.Observe(true, true, false, new Vector3(2f, 3f, 0f));
+            f.Observe(true, false, false, new Vector3(4f, 3f, 0f));   // hanging off an edge
+            f.Observe(false, true, false, new Vector3(5f, 6f, 0f));   // in the air
+            f.Observe(true, true, true, new Vector3(6f, 0f, 0f));     // the bottom of a pool
+            Assert.That(f.ReturnPoint(fallback), Is.EqualTo(new Vector3(2f, 3f, 0f)));
+            f.Clear();
+            Assert.That(f.ReturnPoint(fallback), Is.EqualTo(fallback));
+        }
+
+        [Test]
+        public void AguaJson_IsValid_AndMatchesTheSpec()
+        {
+            var a = AguaConfig.FromJson(File.ReadAllText(DataPath("agua.json")));
+            Assert.That(a.Validate(), Is.Empty);
+            Assert.That(a.speedMult, Is.EqualTo(0.7f).Within(1e-4f));
+            Assert.That(a.gentleCurrent, Is.EqualTo(2f).Within(1e-4f));
+            Assert.That(a.strongCurrent, Is.EqualTo(6f).Within(1e-4f));
+            Assert.That(a.gentleFlows, Is.Not.Empty);
+        }
+
+        [Test]
+        public void AguaConfig_Validate_FlagsBadValues()
+        {
+            var a = Cfg(); a.sinkTime = 0f; a.strongCurrent = 1f; a.speedMult = 2f;
+            Assert.That(a.Validate().Count, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void LagosJson_Parses_WithTheNewLetters()
+        {
+            var z = JsonUtility.FromJson<ZoneDef>(File.ReadAllText(DataPath("Zones/lagos.json")));
+            Assert.That(z.biome, Is.EqualTo("lagos"));
+            Assert.That(File.Exists(DataPath("Biomes/lagos.json")), Is.True);
+            var ids = z.rooms.Select(r => r.id).ToArray();
+            Assert.That(ids, Is.SupersetOf(new[] { "L11", "L1", "L2", "L3", "L4" }));
+            var l4 = Array.Find(z.rooms, r => r.id == "L4");
+            Assert.That(l4.gives, Does.Contain("AGUA"));
+            var g = new RoomGrid(l4.grid);
+            Assert.That(g.Cells(WaterCells.IsWater).Count, Is.GreaterThan(0));
+            Assert.That(g.Cells(c => c == '^').Count, Is.GreaterThan(0));
+            Assert.That(g.Cells(c => c == 'w').Count, Is.GreaterThan(0));
+            var flows = AguaConfig.FromJson(File.ReadAllText(DataPath("agua.json"))).gentleFlows;
+            foreach (var f in flows)
+            {
+                var room = Array.Find(z.rooms, r => r.id == f.room);
+                Assert.That(room, Is.Not.Null, f.room);
+                Assert.That(new RoomGrid(room.grid).Cells(c => c == f.door[0]).Count, Is.GreaterThan(0), f.room + " door " + f.door);
+            }
+        }
+    }
+}
