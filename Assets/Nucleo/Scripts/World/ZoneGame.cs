@@ -427,7 +427,8 @@ namespace Nucleo.World
             Shader.SetGlobalVector("_NucleoNearParams", new Vector4(PlaneDistance - 1.8f, PlaneDistance - 5f, 0.93f, 0f));
 
             BuildKit();
-            ZoneLight.Install(gameObject, () => kit?.biome?.id); // light per zone (Resources/luz-zonas.json); a biome without a light block gets none
+            var zoneLight = ZoneLight.Install(gameObject, () => kit?.biome?.id); // light per zone (Resources/luz-zonas.json); a biome without a light block gets none
+            LakeArtVariant.PatchLight(zoneLight != null ? zoneLight.File : null); // dev-only lagos look A/B/C (-nucleoArtVariant)
             if (audioClips != null && audioClips.Length > 0) Nucleo.Audio.NucleoAudio.Create(audioClips, transform, AudioMix.FromJson(audioMixData != null ? audioMixData.text : null));
             Fx = gameObject.AddComponent<Fx>();
             Fx.Init(spriteShader, fxSheets ?? new Texture2D[0], fxMeta ?? new TextAsset[0], ViewHeight / 360f);
@@ -707,6 +708,7 @@ namespace Nucleo.World
                 var file = biomeFiles == null ? null : Array.Find(biomeFiles, f => f != null && f.name == id);
                 if (file == null) { Debug.LogWarning("[Zone] no biome " + id); return; }
                 var def = JsonUtility.FromJson<BiomeDef>(file.text);
+                LakeArtVariant.Apply(def); // dev-only lagos look A/B/C (-nucleoArtVariant); A changes nothing
                 var missing = def.MissingSlots();
                 if (missing.Count > 0) Debug.LogWarning($"[Zone] biome {id} lacks slots: {string.Join(",", missing)}");
                 var mats = new Dictionary<string, Material>();
@@ -735,6 +737,7 @@ namespace Nucleo.World
             Ramp(kit.rockFront, bd.rockFront.Length >= 4 ? bd.rockFront : bd.rock, CaveRock, bd.rockMoss >= 0f ? bd.rockMoss : 0.45f);
             Ramp(kit.rockBack, bd.rockBack, CaveBack, bd.rockMoss >= 0f ? Mathf.Min(0.05f, bd.rockMoss) : 0.05f);
             Ramp(kit.sky, bd.sky, bd.rockBack.Length >= 4 ? bd.rockBack : CaveBack, 0f);
+            LakeArtVariant.RockDark(kit.rockDark, id); // dev-only lagos look A/B/C
             var gc = bd.grass.Length >= 5 ? bd.grass : CaveGrass;
             kit.grass.SetColor("_ColDeep", Hex(gc[0])); kit.grass.SetColor("_ColDark", Hex(gc[1]));
             kit.grass.SetColor("_ColMid", Hex(gc[2])); kit.grass.SetColor("_ColLight", Hex(gc[3])); kit.grass.SetColor("_ColTip", Hex(gc[4]));
