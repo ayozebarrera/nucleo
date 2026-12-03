@@ -147,6 +147,7 @@ r.fill(15, 9, 16, 30, "v").fill(15, 33, 16, 42, "v")  # vines over the roots and
 r.put(7, 30, "S").put(11, 30, "K")                     # rest, and veta Quietud beside it
 r.put(22, 30, "g")                                      # the lurking root, 15 m from the rest, clear of the vines
 r.save({"1": "B3.2", "2": "B5.1", "3": "B9.1"}, gives=["PIEDRA_CORAZON"], light=True, mapxy=(7, 9),
+       pickups=[dict(key="SEMILLA", x=4, row=30)],     # the seed the friend asks for (campamento-y-peticiones.md 4.2), left of the rest
        note="Dentro del tronco. Descanso y veta Quietud. La costra da al nido; las raíces grises del suelo duermen: "
             "se levantan al curar el corazón (CORAZON) y abren la bajada a B9.")
 

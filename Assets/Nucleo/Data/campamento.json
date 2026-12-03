@@ -1,0 +1,47 @@
+{
+  "jars": [
+    {
+      "said": "brizna-grieta",
+      "fill": "musgo"
+    },
+    {
+      "said": "brizna-bosque",
+      "fill": "flor"
+    },
+    {
+      "said": "",
+      "fill": ""
+    },
+    {
+      "said": "",
+      "fill": ""
+    }
+  ],
+  "drawings": [
+    {
+      "said": "recuerdo-1",
+      "art": "ciudad"
+    },
+    {
+      "said": "recuerdo-2",
+      "art": "nino"
+    }
+  ],
+  "requests": [
+    {
+      "id": "piedra",
+      "key": "PIEDRA_LUZ",
+      "ask": "pide-piedra",
+      "deliver": "trae-piedra"
+    },
+    {
+      "id": "semilla",
+      "key": "SEMILLA",
+      "ask": "pide-semilla",
+      "deliver": "trae-semilla"
+    }
+  ],
+  "silentKeys": [
+    "CANTIMPLORA"
+  ]
+}

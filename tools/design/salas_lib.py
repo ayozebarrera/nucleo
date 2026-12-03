@@ -75,8 +75,11 @@ class Room:
         return self
 
     def save(self, exits, gives=(), light=False, boss=False, mapxy=(0, 0), note="", accept=None, gifts=None, sky=False, scene="",
-             decor=None):
-        """`decor` = [dict(kind=..., x=..., row=...)]: set dressing the game builds at that cell, no gameplay ("mural":
+             decor=None, pickups=None):
+        """`pickups` = [dict(key=..., x=..., row=..., needKeys=[...])]: a small item the golem picks up by hand at that
+        cell (campamento-y-peticiones.md: the friend's requests); the cell must be open air over solid rock, so it never
+        rests on a floor that can break or on a hazard. They open nothing (not part of the reachability analysis).
+        `decor` = [dict(kind=..., x=..., row=...)]: set dressing the game builds at that cell, no gameplay ("mural":
         glyph mural in the back wall; "vista": the view of the forest far below through the room's drop).
         `accept` = {check name: reason}: a lint observation the room keeps on purpose (printed, not counted).
         `gifts` = {(x, row): [keys]}: what the altar 'K' at that cell gives, instead of the room's `gives` (a room with
@@ -94,6 +97,12 @@ class Room:
             room["gifts"] = [dict(x=x, row=y, gives=list(k)) for (x, y), k in sorted(gifts.items())]
         if decor:
             room["decor"] = [dict(kind=d["kind"], x=d["x"], row=d["row"]) for d in decor]
+        if pickups:
+            for p in pickups:
+                x, y = p["x"], p["row"]
+                assert self.g[y][x] == ".", f"{self.rid}: pickup {p['key']} at {x},{y} is not in open air"
+                assert self.g[y + 1][x] == "#", f"{self.rid}: pickup {p['key']} at {x},{y} is not on solid rock"
+            room["pickups"] = [dict(key=p["key"], x=p["x"], row=p["row"], needKeys=list(p.get("needKeys", ()))) for p in pickups]
         ROOMS[self.rid] = room
         ACCEPT[self.rid] = dict(accept or {})
 

@@ -46,6 +46,24 @@ namespace Nucleo.Gameplay
         public GiftDef[] gifts;
         /// <summary>Set dressing without gameplay (salas_lib.py save(decor=...)): glyph murals, the lookout's view.</summary>
         public DecorDef[] decor;
+        /// <summary>Small things lying in the room that the golem picks up by hand (salas_lib.py save(pickups=...);
+        /// design/narrativa/campamento-y-peticiones.md § 4): the friend's requests.</summary>
+        public PickupDef[] pickups;
+    }
+
+    /// <summary>One small pickup of a room: an item of its own key resting on the floor of cell (<c>x</c>, <c>row</c>
+    /// from the top), taken with the interact button. One of a kind: gone once the key is held.</summary>
+    [Serializable]
+    public sealed class PickupDef
+    {
+        /// <summary>Key it gives (PIEDRA_LUZ, SEMILLA).</summary>
+        public string key;
+        /// <summary>Column of its cell.</summary>
+        public int x;
+        /// <summary>Row of its cell, from the top.</summary>
+        public int row;
+        /// <summary>Keys (or "flag:ID") needed for it to be there at all (the spring's water: CANTIMPLORA and AGUA).</summary>
+        public string[] needKeys = Array.Empty<string>();
     }
 
     /// <summary>One piece of set dressing of a room: <c>kind</c> ("mural": a glyph mural in the back wall; "vista": the

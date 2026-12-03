@@ -17,6 +17,9 @@ namespace Nucleo.Gameplay
         public bool once;
         /// <summary>Key given when said (e.g. LEER after deciphering the inscription).</summary>
         public string giveKey;
+        /// <summary>A "camp" entry (memories, jars, new requests; campamento-y-peticiones.md § 5 rule 6): at most
+        /// <see cref="DialogueDef.maxPacedPerVisit"/> of these are said per visit; the rest wait for the next one.</summary>
+        public bool paced;
         /// <summary>Lines, in order.</summary>
         public string[] lines = Array.Empty<string>();
     }
@@ -34,23 +37,40 @@ namespace Nucleo.Gameplay
         public string replyVoice;
         /// <summary>Entries in priority order: the first one whose conditions hold is said.</summary>
         public DialogueEntry[] entries = Array.Empty<DialogueEntry>();
+        /// <summary>Most <see cref="DialogueEntry.paced"/> entries said in one visit to the speaker's room (0: no limit).</summary>
+        public int maxPacedPerVisit;
+
+        /// <summary>True if a paced entry must wait: the visit already had its share.</summary>
+        public bool PaceFull(int pacedThisVisit) => maxPacedPerVisit > 0 && pacedThisVisit >= maxPacedPerVisit;
 
         /// <summary>A condition: a key, or "flag:ID" for a world flag (e.g. "flag:G11:boss", the guardian beaten).</summary>
         public static bool Holds(GameState state, string cond) =>
             cond.StartsWith("flag:", StringComparison.Ordinal) ? state.Flag(cond.Substring(5)) : state.Has(cond);
 
-        /// <summary>The entry to say now, or null. Pure: reads the state, changes nothing.</summary>
-        public DialogueEntry Pick(GameState state)
+        /// <summary>The entry to say now, or null. Pure: reads the state, changes nothing.
+        /// <paramref name="pacedThisVisit"/>: paced entries already said in this visit (the caller counts them and
+        /// starts again at 0 on each arrival); once the visit is full, paced entries are passed over.</summary>
+        public DialogueEntry Pick(GameState state, int pacedThisVisit = 0)
         {
+            bool full = PaceFull(pacedThisVisit);
             foreach (var e in entries)
             {
                 if (e.once && state.Flag("dlg:" + e.id)) continue;
+                if (e.paced && full) continue;
                 bool ok = true;
                 foreach (var k in e.needKeys) if (!Holds(state, k)) { ok = false; break; }
                 if (ok) foreach (var k in e.lackKeys) if (Holds(state, k)) { ok = false; break; }
                 if (ok) return e;
             }
             return null;
+        }
+
+        /// <summary>True if the speaker has something new to say now: <see cref="Pick"/> would return a
+        /// <see cref="DialogueEntry.once"/> entry (never said). The friend waves when it is so (§ 5 rule 3).</summary>
+        public bool HasNews(GameState state, int pacedThisVisit = 0)
+        {
+            var e = Pick(state, pacedThisVisit);
+            return e != null && e.once;
         }
 
         /// <summary>Records that an entry was said (flag, and its key if any). Returns true if a new key was given.</summary>

@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+// The friend's camp that grows (design/narrativa/campamento-y-peticiones.md): pure rules over GameState. What the camp
+// shows is read from the dialogue flags ("dlg:{id}") and the keys held; nothing here gives power, health or keys.
+// Data in Assets/Nucleo/Data/campamento.json. Phase 1: La Grieta and Bosque Hundido (§ 3.3).
+namespace Nucleo.Gameplay
+{
+    /// <summary>One jar of the shelf (§ 3.1 T1-T4): it fills when the friend has said <see cref="said"/>.</summary>
+    [Serializable]
+    public sealed class CampJarDef
+    {
+        /// <summary>Dialogue entry id that fills it ("brizna-grieta"); empty: a jar of a later phase, always empty.</summary>
+        public string said = "";
+        /// <summary>What is inside once full (a look of campamento.json: "musgo", "flor").</summary>
+        public string fill = "";
+    }
+
+    /// <summary>One drawing on the rope (§ 3.1 D1-D4): hung when the friend has said <see cref="said"/>.</summary>
+    [Serializable]
+    public sealed class CampDrawingDef
+    {
+        /// <summary>Dialogue entry id that hangs it ("recuerdo-1").</summary>
+        public string said = "";
+        /// <summary>Which picture (CampArt: "ciudad", "nino").</summary>
+        public string art = "";
+    }
+
+    /// <summary>One request of the friend (§ 4): the item's key and the two dialogue entries around it.</summary>
+    [Serializable]
+    public sealed class CampRequestDef
+    {
+        /// <summary>Request id ("piedra", "semilla"): names its site in the camp set.</summary>
+        public string id = "";
+        /// <summary>Key of the carried item (PIEDRA_LUZ, SEMILLA).</summary>
+        public string key = "";
+        /// <summary>Dialogue entry that asks for it, and the one said on delivery.</summary>
+        public string ask = "", deliver = "";
+    }
+
+    /// <summary>Where a request stands (§ 5).</summary>
+    public enum CampRequestState
+    {
+        /// <summary>Not asked, not delivered: its site is not in the camp.</summary>
+        Closed,
+        /// <summary>Asked and pending: its site shows empty.</summary>
+        Open,
+        /// <summary>Delivered (asked or not, § 5 "entrega sin petición"): its site shows full.</summary>
+        Delivered,
+    }
+
+    /// <summary>What the camp shows for a game state.</summary>
+    public sealed class CampStage
+    {
+        /// <summary>The friend is down in G1 with his camp (E1 on); false: only his lantern (E0).</summary>
+        public bool camp;
+        /// <summary>Per jar of the config: full.</summary>
+        public bool[] jars = Array.Empty<bool>();
+        /// <summary>Per drawing of the config: hung.</summary>
+        public bool[] drawings = Array.Empty<bool>();
+        /// <summary>Per request of the config: its state.</summary>
+        public CampRequestState[] requests = Array.Empty<CampRequestState>();
+        /// <summary>Per request of the config: the golem carries the item (picked up, not delivered yet).</summary>
+        public bool[] carried = Array.Empty<bool>();
+
+        /// <summary>A compact text of the stage ("camp jars=10 drawings=1 requests=OD carried=01"), for logs and tests.</summary>
+        public override string ToString()
+        {
+            var sb = new System.Text.StringBuilder(camp ? "camp" : "lantern");
+            sb.Append(" jars="); foreach (var j in jars) sb.Append(j ? '1' : '0');
+            sb.Append(" drawings="); foreach (var d in drawings) sb.Append(d ? '1' : '0');
+            sb.Append(" requests="); foreach (var r in requests) sb.Append(r == CampRequestState.Closed ? 'C' : r == CampRequestState.Open ? 'O' : 'D');
+            sb.Append(" carried="); foreach (var c in carried) sb.Append(c ? '1' : '0');
+            return sb.ToString();
+        }
+    }
+
+    /// <summary>The camp rules (campamento-y-peticiones.md § 3.1 and § 5).</summary>
+    public static class Camp
+    {
+        /// <summary>Flags of the friend's place in G1 (set by the prologue and by leaving G1 the first time).</summary>
+        public const string FriendUpFlag = "amigo:arriba", FriendDownFlag = "amigo:abajo";
+
+        /// <summary>The flag a dialogue entry leaves once said.</summary>
+        public static string SaidFlag(string entryId) => "dlg:" + entryId;
+
+        /// <summary>True if the friend has said entry <paramref name="entryId"/> (false for an empty id).</summary>
+        public static bool Said(GameState state, string entryId) => !string.IsNullOrEmpty(entryId) && state.Flag(SaidFlag(entryId));
+
+        /// <summary>State of one request: delivered wins over asked (an item brought before he asks fills its site).</summary>
+        public static CampRequestState RequestState(GameState state, CampRequestDef r) =>
+            Said(state, r.deliver) ? CampRequestState.Delivered : Said(state, r.ask) ? CampRequestState.Open : CampRequestState.Closed;
+
+        /// <summary>True while the golem carries the item of <paramref name="r"/>: key held and not delivered yet.</summary>
+        public static bool Carried(GameState state, CampRequestDef r) =>
+            !string.IsNullOrEmpty(r.key) && state.Has(r.key) && !Said(state, r.deliver);
+
+        /// <summary>True if the friend's camp is set in G1: he came down, or the save never had him up at the edge.</summary>
+        public static bool CampSet(GameState state) => !state.Flag(FriendUpFlag) || state.Flag(FriendDownFlag);
+
+        /// <summary>What the camp shows for <paramref name="state"/>. Pure: reads the state, changes nothing.</summary>
+        public static CampStage Stage(GameState state, CampConfig cfg)
+        {
+            var s = new CampStage
+            {
+                camp = CampSet(state),
+                jars = new bool[cfg.jars.Length], drawings = new bool[cfg.drawings.Length],
+                requests = new CampRequestState[cfg.requests.Length], carried = new bool[cfg.requests.Length],
+            };
+            for (int i = 0; i < cfg.jars.Length; i++) s.jars[i] = Said(state, cfg.jars[i].said);
+            for (int i = 0; i < cfg.drawings.Length; i++) s.drawings[i] = Said(state, cfg.drawings[i].said);
+            for (int i = 0; i < cfg.requests.Length; i++)
+            {
+                s.requests[i] = RequestState(state, cfg.requests[i]);
+                s.carried[i] = Carried(state, cfg.requests[i]);
+            }
+            return s;
+        }
+
+        /// <summary>The request whose item is <paramref name="key"/>, or null.</summary>
+        public static CampRequestDef RequestOf(CampConfig cfg, string key) => Array.Find(cfg.requests, r => r.key == key);
+
+        /// <summary>True if a small pickup giving <paramref name="key"/> is still in the world: the key is not held
+        /// (it is one of a kind and dying does not take it away, § 5) and every key of <paramref name="needKeys"/> is.</summary>
+        public static bool PickupAvailable(GameState state, string key, string[] needKeys)
+        {
+            if (string.IsNullOrEmpty(key) || state.Has(key)) return false;
+            if (needKeys != null) foreach (var k in needKeys) if (!DialogueDef.Holds(state, k)) return false;
+            return true;
+        }
+    }
+
+    /// <summary>campamento.json: the rules' data here; the set's pieces and looks are read by the view
+    /// (Nucleo.World.CampSet) from the same file.</summary>
+    [Serializable]
+    public sealed class CampConfig
+    {
+        /// <summary>The jars of the shelf, left to right.</summary>
+        public CampJarDef[] jars = Array.Empty<CampJarDef>();
+        /// <summary>The drawings of the rope, left to right.</summary>
+        public CampDrawingDef[] drawings = Array.Empty<CampDrawingDef>();
+        /// <summary>The requests.</summary>
+        public CampRequestDef[] requests = Array.Empty<CampRequestDef>();
+        /// <summary>Keys a dialogue entry gives without any text on screen (§ 6.3.4: the canteen is not a power).</summary>
+        public string[] silentKeys = Array.Empty<string>();
+
+        /// <summary>Reads campamento.json (null/empty = an empty camp).</summary>
+        public static CampConfig FromJson(string json)
+        {
+            var c = new CampConfig();
+            if (!string.IsNullOrEmpty(json)) JsonUtility.FromJsonOverwrite(json, c);
+            c.jars ??= Array.Empty<CampJarDef>(); c.drawings ??= Array.Empty<CampDrawingDef>();
+            c.requests ??= Array.Empty<CampRequestDef>(); c.silentKeys ??= Array.Empty<string>();
+            return c;
+        }
+
+        /// <summary>Checks the rules' data against the dialogue file it points into. Empty = valid.</summary>
+        public List<string> Validate(DialogueDef dialogue)
+        {
+            var e = new List<string>();
+            bool Has(string id) => Array.Exists(dialogue.entries, x => x.id == id);
+            foreach (var j in jars) if (!string.IsNullOrEmpty(j.said) && !Has(j.said)) e.Add($"jar: no dialogue entry '{j.said}'");
+            foreach (var d in drawings) if (!Has(d.said)) e.Add($"drawing: no dialogue entry '{d.said}'");
+            foreach (var r in requests)
+            {
+                if (string.IsNullOrEmpty(r.id) || string.IsNullOrEmpty(r.key)) e.Add("request without id or key");
+                if (!Has(r.ask)) e.Add($"request {r.id}: no dialogue entry '{r.ask}'");
+                if (!Has(r.deliver)) e.Add($"request {r.id}: no dialogue entry '{r.deliver}'");
+            }
+            return e;
+        }
+    }
+}

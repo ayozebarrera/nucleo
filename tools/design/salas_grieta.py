@@ -87,7 +87,9 @@ r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1"}, mapxy=(2, 4), gifts={(7, 27): ["
 # PROPOSAL (pisoton.md 3.8, G4): the room above is as it was (same doors, same x of everything on the main floor); 7 rows
 # below it hold a low gallery. A dry-root patch 'p' in the main floor beside the rest stone (it creaks on the first
 # visit) is stomped through with PISOTON; under it, vines back up, and a 7 m thorn bed crossed only by bouncing on it,
-# to a far chamber under the mushroom block. What waits in that chamber is the developer's call (nothing yet).
+# to a far chamber under the mushroom block. In that chamber (developer, 2026-12-03): a heart stone on an altar.
+# The glowing stone of the friend's first request (campamento-y-peticiones.md 4.1) lies in the room above, on the solid
+# floor between the rest stone and the thorn pit (x 29): the document's x 24 is now the dry-root patch, which breaks.
 r = Room("G4", "Galería de cristales", 50, 22)
 r.carve(1, 2, 48, 11)
 r.fill(1, 2, 5, 3).fill(14, 2, 19, 2).fill(30, 2, 36, 3)
@@ -105,9 +107,12 @@ r.fill(23, 12, 26, 12, "p").carve(23, 13, 26, 14)  # the dry-root patch between 
 r.carve(23, 15, 44, 19)                            # ...into the low gallery (5 m tall: room for the bounce), floor row 20
 r.fill(23, 13, 24, 19, "v")                        # vines from the gallery floor up to the patch: the way back
 r.carve(29, 20, 35, 20, "X")                       # the long thorn bed, 7 m: more than a jump, one bounce with PISOTON
-r.save({"1": "G3.2", "2": "G6.1"}, gives=["FRAGMENTO"], light=True, mapxy=(3, 5),
+r.put(41, 19, "K")                                 # the reward beyond the thorns: a heart stone
+r.save({"1": "G3.2", "2": "G6.1"}, gives=["FRAGMENTO"], gifts={(41, 19): ["PIEDRA_CORAZON"]}, light=True, mapxy=(3, 5),
+       pickups=[dict(key="PIEDRA_LUZ", x=29, row=11)],
        note="Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento. "
-            "Junto al descanso, un suelo de raíz seca (PISOTON) da a una galería baja con un lecho de espinas de 7 m que solo se cruza rebotando.")
+            "Junto al descanso, un suelo de raíz seca (PISOTON) da a una galería baja con un lecho de espinas de 7 m que solo se cruza rebotando; "
+            "al otro lado, una piedra de corazón. Junto al descanso, la piedra que brilla que pide el amigo.")
 
 # ---------------------------------------------------------------- G5: optional ledge
 r = Room("G5", "Repisa alta", 28, 10)
