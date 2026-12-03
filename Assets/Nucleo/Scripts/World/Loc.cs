@@ -102,7 +102,7 @@ namespace Nucleo.World
                 Debug.Log($"[Loc] data folder {cur}");
                 if (old == null || !Directory.Exists(old)) return;
                 Directory.CreateDirectory(cur);
-                var names = new List<string>(), oldNames = new List<string>();
+                var names = new List<string>(); var oldNames = new List<string>();
                 foreach (var f in Directory.GetFiles(cur)) names.Add(Path.GetFileName(f));
                 foreach (var f in Directory.GetFiles(old)) oldNames.Add(Path.GetFileName(f));
                 foreach (var n in SaveFolderMigration.ToCopy(names, oldNames))
