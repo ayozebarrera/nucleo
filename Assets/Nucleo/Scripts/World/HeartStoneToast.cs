@@ -11,7 +11,7 @@ namespace Nucleo.World
     /// </summary>
     public sealed class HeartStoneToast
     {
-        const int PanelW = 250, PanelH = 78;
+        const int PanelW = 250, PanelH = 86;
         const float FadeSeconds = 0.25f;
 
         /// <summary>True while the notice is on screen.</summary>
@@ -37,10 +37,10 @@ namespace Nucleo.World
         {
             if (!Open) return;
             float a = Mathf.Clamp01(Mathf.Min(left, total - left) / FadeSeconds);
-            if (a < 0.5f) { PixelUi.DrawFrame(Panel, PixelUi.Frame.Panel, 71, a); return; } // text has no alpha: the stone comes first
+            if (a < 0.5f) { PixelUi.DrawFrame(Panel, PixelUi.Frame.Panel, 61, a); return; } // text has no alpha: the stone comes first
             var panel = Panel;
             bool heart = Result == HeartStoneResult.Heart;
-            PixelUi.DrawFrame(panel, PixelUi.Frame.Panel, 71, a);
+            PixelUi.DrawFrame(panel, PixelUi.Frame.Panel, 61, a);
             float y = PixelUi.PanelHeading(panel, heart ? "CORAZÓN NUEVO" : "PIEDRA DE CORAZÓN") + 4;
             var hs = PixelUi.HeartSize;
             float cx = panel.x + panel.width / 2f;
