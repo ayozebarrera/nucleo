@@ -9,6 +9,12 @@
 
 ## Estado (para retomar)
 
+**Ronda 2 (2026-12-03, parada por falta de uso de la sesión; orden del coordinador):**
+- Hecho y en commit: (1) escarabajo. Las "patas magenta" eran el submesh `Plate` (cabeza, tórax y quelíceros, 476 triángulos) encendido como parte corrupta; ahora es cristal violeta oscuro sin luz y solo brillan los ojos (`Material.001`) y los cristales. Captura: `enemigos/despues/escarabajo-B2-1.png`.
+- En curso, **revertido sin commit**: (2) copas con "cara" en `ProcMesh.Soft.cs`. Probado y sin efecto: lóbulos detrás de la masa central con sombreado compartido, e inclinar la normal de la cúpula (el óvalo oscuro sigue en B10 y B3). Hipótesis siguiente, sin verificar: el óvalo es un escalón de la niebla por profundidad en la parte de la copa que más se acerca a la cámara; probar a aplanar la copa en z (`rc.z` de 0,75 a ~0,22 del ancho) o mirar la curva de niebla en `NucleoAtmosphere`.
+- Sin empezar: (3) menos siluetas y abertura despejada, (4) un valor para el matorral de detrás, (5) lianas y agua con curva, (6) menos roca negra de primer plano, (7) borde izquierdo del pueblo, (8) brote hacia bulbo/seta.
+- Sin hacer en la ronda 2: `tools/qa/pase.sh` y la actualización de B.5/B.6. Galería de referencia de la ronda 2 (tras el merge de `main`): `Builds/galeria-antes2/`.
+
 | Paso | Qué | Estado |
 |---|---|---|
 | 1 | Diagnóstico de enemigos + capturas "antes" | hecho |
