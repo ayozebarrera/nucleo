@@ -121,7 +121,7 @@ namespace Nucleo.Tests
         {
             var text = System.IO.File.ReadAllText("Assets/Nucleo/Data/Zones/grieta.json");
             var zone = JsonUtility.FromJson<ZoneDef>(text);
-            Assert.That(zone.rooms.Length, Is.EqualTo(12)); // G13, the rest room over G4 (decision 2026-12-03)
+            Assert.That(zone.rooms.Length, Is.EqualTo(13)); // G13 rest room over G4 (decision 2026-12-03); G10 dark lake (built with the Lagos)
             foreach (var r in zone.rooms)
             {
                 var g = new RoomGrid(r.grid);
@@ -129,7 +129,7 @@ namespace Nucleo.Tests
                 {
                     Assert.That(g.DoorSide(e.door[0]), Is.Not.EqualTo('?'), $"{r.id} door {e.door} not on an edge");
                     var target = zone.Find(e.to);
-                    if (target == null) continue; // FIN or a room of another zone (G10 needs AGUA)
+                    if (target == null) continue; // FIN or a room of another zone (G10 -> L3)
                     var tg = new RoomGrid(target.grid);
                     Assert.That(tg.DoorSide(e.toDoor[0]), Is.Not.EqualTo('?'), $"{r.id}->{e.to}.{e.toDoor} missing");
                     var back = System.Array.Find(target.exits, x => x.door == e.toDoor);
