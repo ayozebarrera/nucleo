@@ -84,7 +84,11 @@ r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1"}, mapxy=(2, 4), gifts={(7, 27): ["
        note="Las lianas llevan arriba (G5, opcional). La costra tapa la galería de la derecha.")
 
 # ---------------------------------------------------------------- G4: gallery
-r = Room("G4", "Galería de cristales", 50, 15)
+# PROPOSAL (pisoton.md 3.8, G4): the room above is as it was (same doors, same x of everything on the main floor); 7 rows
+# below it hold a low gallery. A dry-root patch 'p' in the main floor beside the rest stone (it creaks on the first
+# visit) is stomped through with PISOTON; under it, vines back up, and a 7 m thorn bed crossed only by bouncing on it,
+# to a far chamber under the mushroom block. What waits in that chamber is the developer's call (nothing yet).
+r = Room("G4", "Galería de cristales", 50, 22)
 r.carve(1, 2, 48, 11)
 r.fill(1, 2, 5, 3).fill(14, 2, 19, 2).fill(30, 2, 36, 3)
 r.door_side("L", 9, 11, "1").door_side("R", 9, 11, "2")
@@ -97,8 +101,13 @@ r.carve(31, 12, 34, 12, "X")                    # thorn pit, 1 m deep
 r.fill(38, 10, 42, 11)
 r.fill(40, 9, 41, 9, "m")                         # secret: a dead mushroom on the block (SETAS, from the forest)
 r.fill(44, 5, 48, 5).put(46, 4, "K")               # ...launches to a high ledge with a core fragment
+r.fill(23, 12, 26, 12, "p").carve(23, 13, 26, 14)  # the dry-root patch between the cracked wall and the rest stone, over a shaft...
+r.carve(23, 15, 44, 19)                            # ...into the low gallery (5 m tall: room for the bounce), floor row 20
+r.fill(23, 13, 24, 19, "v")                        # vines from the gallery floor up to the patch: the way back
+r.carve(29, 20, 35, 20, "X")                       # the long thorn bed, 7 m: more than a jump, one bounce with PISOTON
 r.save({"1": "G3.2", "2": "G6.1"}, gives=["FRAGMENTO"], light=True, mapxy=(3, 5),
-       note="Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento.")
+       note="Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento. "
+            "Junto al descanso, un suelo de raíz seca (PISOTON) da a una galería baja con un lecho de espinas de 7 m que solo se cruza rebotando.")
 
 # ---------------------------------------------------------------- G5: optional ledge
 r = Room("G5", "Repisa alta", 28, 10)
@@ -195,6 +204,8 @@ r.save({"1": "G11.2", "9": "B1.9"}, gives=["VETA:eco_del_puno"], mapxy=(5, 1), d
 def main():
     plan = [("G1", set()), ("G1", {"PURIFICAR"}), ("G2", {"PURIFICAR"}), ("G3", {"PURIFICAR"}), ("G4", {"PURIFICAR"}),
             ("G4", {"PURIFICAR", "LIANAS"}), ("G4", {"PURIFICAR", "LIANAS", "SETAS"}),
+            # The return with PISOTON (pisoton.md 3.8): through the dry-root patch, and the low gallery with it broken.
+            ("G4", {"PURIFICAR", "LIANAS", "PISOTON"}), ("G4", {"PURIFICAR", "LIANAS", "PISOTON", "P:G4"}, "", "X"),
             ("G6", {"PURIFICAR"}), ("G6", {"PURIFICAR", "LIANAS"}), ("G7", {"PURIFICAR", "LIANAS"}),
             ("G3", {"PURIFICAR", "LIANAS"}), ("G5", {"PURIFICAR", "LIANAS"}), ("G8", {"PURIFICAR", "LIANAS"}),
             ("G8", {"PURIFICAR", "LIANAS", "LOSA"}), ("G2", {"PURIFICAR", "LIANAS", "LOSA"}),
@@ -247,6 +258,24 @@ def gates():
         out.append(("G12", "llave", "el nicho se alcanza sin FUERZA"))
     if not touches("G12", base | {"LEER", "FUERZA"}, "1", niche):
         out.append(("G12", "llave", "con FUERZA no se llega al nicho"))
+
+    # G4's low gallery (pisoton.md 3.8): in through the dry-root patch only with PISOTON; its thorn bed only by bouncing.
+    def clean(keys, cell):
+        """Reached from any door without the body touching thorns."""
+        seen = set()
+        analyse("G4", keys, "", "X", seen)
+        cx, cy = cell
+        return any(x - 1 <= cx <= x + 2 and y - 3 <= cy <= y + 1 for (x, y) in seen)
+
+    landing, far = (27, 19), (40, 19)
+    if touches("G4", base, "1", landing):
+        out.append(("G4", "llave", "la galería baja se alcanza sin PISOTON (el suelo de raíz seca no cierra)"))
+    if not touches("G4", base | {"PISOTON"}, "1", landing):
+        out.append(("G4", "llave", "con PISOTON no se baja a la galería baja"))
+    if clean(base | {"P:G4"}, far):
+        out.append(("G4", "llave", "el lecho de espinas de la galería baja se cruza sin PISOTON"))
+    if not clean(base | {"PISOTON", "P:G4"}, far):
+        out.append(("G4", "llave", "con PISOTON no se cruza el lecho de espinas de la galería baja sin tocarlo"))
     return out
 
 

@@ -202,8 +202,15 @@
     "1.........ccc........k..................mm.......2",
     "1.........ccc........k................#####......2",
     "1.........ccc...e....k.....S..........#####......2",
-    "###############################XXXX###############",
-    "##################################################",
+    "#######################pppp####XXXX###############",
+    "#######################vv..#######################",
+    "#######################vv..#######################",
+    "#######################vv....................#####",
+    "#######################vv....................#####",
+    "#######################vv....................#####",
+    "#######################vv....................#####",
+    "#######################vv....................#####",
+    "#############################XXXXXXX##############",
     "##################################################"
    ],
    "exits": [
@@ -225,7 +232,7 @@
    "boss": false,
    "mapX": 3,
    "mapY": 5,
-   "note": "Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento."
+   "note": "Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento. Junto al descanso, un suelo de raíz seca (PISOTON) da a una galería baja con un lecho de espinas de 7 m que solo se cruza rebotando."
   },
   {
    "id": "G5",

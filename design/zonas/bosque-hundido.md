@@ -42,20 +42,36 @@ Al caer se tiene PURIFICAR, LIANAS y FUERZA (LEER solo si se habló con el amigo
 
 | Sala | Tamaño | Mapa | Qué enseña o pone a prueba | Llaves para cruzarla |
 |---|---|---|---|---|
-| **B1** Fondo del descenso | 44×24 | (5,7) | Llegada en caída larga desde G12 (sin vuelta por ahí). La primera seta muerta, a la vista. A la izquierda la **puerta antigua** (L). | — (LEER para la izquierda) |
-| **B12** Puerta antigua | 30×34 | (4,7) | Pozo con una pared de lianas de 28 m hasta G7 (atajo al campamento del amigo). Repisas fuera de las lianas hasta un **fragmento**. Una pared reforzada arriba impide **bajar** desde G7 antes de vencer al guardián. | LEER (desde B1), LIANAS, FUERZA |
+| **B1** Fondo del descenso | 44×26 | (5,7) | Llegada en caída larga desde G12 (sin vuelta por ahí). La primera seta muerta, a la vista. A la izquierda la **puerta antigua** (L). | — (LEER para la izquierda) |
+| **B12** Puerta antigua | 34×34 | (4,7) | Pozo con una pared de lianas de 28 m hasta G7 (atajo al campamento del amigo). Repisas fuera de las lianas hasta un **fragmento**. Una pared reforzada arriba impide **bajar** desde G7 antes de vencer al guardián. | LEER (desde B1), LIANAS, FUERZA |
 | **B2** Claro de setas muertas | 52×26 | (6,8) | Cruce. Setas grises por todo el suelo; unas lianas cuelgan del hueco de las copas, a 10 m: inalcanzables. A la derecha, raíces reforzadas (**embestida**). Con SETAS: seta del suelo → repisa (5 m) → seta de la repisa → lianas → B7. | FUERZA (→B3), SETAS (→B7) |
 | **B3** Bóveda de raíces | 44×22 | (7,8) | Saltos limpios: un foso de espinas de 4 y un lecho de 8 que se cruza en dos saltos cortos por un puente bajo de raíz. Agujero con lianas al árbol hueco. | — |
-| **B4** Árbol hueco | 34×34 | (7,9) | Dentro del tronco: se baja de plataforma en plataforma y se sube por lianas. **Descanso 1/2.** Costra (→B5) y **venas profundas en el suelo** (→B9) que se ven desde la primera visita. | PURIFICAR (→B5), CARGA (→B9) |
+| **B4** Árbol hueco | 34×43 | (7,9) | Dentro del tronco: se baja de plataforma en plataforma y se sube por lianas. **Descanso 1/2.** Costra (→B5) y **venas profundas en el suelo** (→B9) que se ven desde la primera visita. | PURIFICAR (→B5), CARGA (→B9) |
 | **B5** Nido corrompido | 48×18 | (8,9) | Repaso de todo lo aprendido bajo presión: foso de espinas, pilar de costra, montículo de 2 en 2, túnel bajo con espinas y pared agrietada (golpe). Venas profundas en el techo: una promesa. | PURIFICAR |
 | **B6** Corazón del bosque | 48×24 | (9,9) | **Se entra cayendo** desde una repisa a 10 m. Abajo, el corazón (N). Purificarlo da **SETAS**: la seta de al lado revive y es la única forma de volver a subir (dos rebotes). Arriba a la derecha, otra cadena de setas lleva hasta un **nodo alto** que tapa un hueco: se ve, no se puede tocar (LANZAR). | SETAS (para salir), LANZAR (→B11) |
 | **B11** Nodo alto | 30×14 | (9,8) | Vuelta atrás con LANZAR: tras el nodo, un **fragmento** en una repisa a la que solo llega una seta. | LANZAR, SETAS |
 | **B7** Copas | 54×22 | (6,7) | Saltos de copa en copa sobre el suelo del bosque; el hueco grande solo se cruza **rebotando** en la seta de la segunda copa. Caer no mata: se vuelve a trepar por las lianas del principio. | SETAS |
-| **B8** Santuario del bosque | 40×16 | (7,7) | **Calma.** Altar: segundo recuerdo y **carga profunda**. **Descanso 2/2.** | — |
+| **B8** Santuario del bosque | 40×27 | (7,7) | **Calma.** Altar: segundo recuerdo y **carga profunda**. **Descanso 2/2.** | — |
 | **B9** Raíces profundas | 50×26 | (7,10) | Se entra cayendo por el agujero de venas de B4 (se vuelve por lianas). Un **muro de venas profundas** para usar la carga otra vez justo antes de la jefa. Poza de agua turbia que baja a la Corriente (L9). | CARGA (→B10), AGUA (→L9) |
 | **B10** Guardiana del bosque | 60×24 | (8,10) | **Jefa.** Arena ancha y plana: dos tocones de 2 m y dos repisas a 5 m a las que se sube rebotando. La sala se cierra hasta vencerla. | SETAS (repisas) |
 
 Solo hay **2 descansos** (B4 y B8). B4 está a una sala de la jefa (B4 → B9 → B10).
+
+### Geometría para el mapa (2026-12-03)
+
+El mapa coloca cada sala por sus puertas reales (`design/progresion-y-mapa.md`, "El mapa cuenta lo purificado"). Para
+que no haya solapes y los bucles cierren, tres salas cambian de tamaño o de puertas; el interior jugable es el de antes
+(`tools/design/salas_bosque.py`):
+
+- **B12 (30×34 → 34×34):** la puerta 3 (el paso alto de B1) baja de las filas 3–5 a las 24–26, cinco por encima de
+  la puerta 1, igual que en B1. Entra al pie de una **chimenea de lianas** nueva en la pared derecha (cols 30–31) que
+  sube al pasillo alto. Cierra el bucle B1 ↔ B12.
+- **B8 (40×16 → 40×27):** el santuario no cambia. Debajo, 11 filas de roca con el camino desde B3: pozo de lianas en
+  las cols 4–7 (la puerta 2 pasa de las cols 30–33 a las 4–7, justo sobre el pozo de B3), un **túnel de raíces** de
+  4 m de alto hacia el este y el agujero de siempre (cols 30–33) que sube al santuario. Cierra el bucle
+  B2 → B3 → B8 → B7.
+- **B4 (34×34 → 34×43):** el pozo de las raíces dormidas hacia B9 mide 9 filas más. B9 y B10 quedan por debajo de B6
+  (antes B6 y B10 se pisaban en el mapa).
 
 ### Coordenadas de mapa
 

@@ -35,7 +35,7 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   B3   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 3: puertas ['1', '2', '3']  especiales ['K']
   B4   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 1: puertas ['1', '2']  especiales ['K', 'S']
   B4   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 2: puertas ['1', '2']  especiales ['K', 'S']
-  B4   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 3: puertas []  especiales []
+  B4   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 3: puertas ['3']  especiales []
   B5   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 1: puertas ['1', '2']  especiales ['K']
   B5   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 2: puertas ['1', '2']  especiales ['K']
   B5   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 1: puertas ['1', '2']  especiales ['K']  (sin tocar X)

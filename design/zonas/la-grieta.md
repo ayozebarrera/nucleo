@@ -103,3 +103,16 @@ Respiros: G1 (campamento), G6 (el poder), G9 (recuerdo), el bucle del amigo y G1
 5. **G12:** pared reforzada `F` a un nicho con `VETA:eco_del_puno`; fondo con el bosque.
 6. **G1:** cavidad sobre las raíces profundas del techo con la veta nueva de D9 (cuando exista).
 7. Enemigos según la tabla; datos en `Assets/Nucleo/Data/enemigos.json`.
+
+## Geometría para el mapa y galería baja de G4 (2026-12-03)
+
+- **Mapa** (`design/progresion-y-mapa.md`, "El mapa cuenta lo purificado"): La Grieta no tiene solapes (G3 mide ya
+  30×30). El atajo **G2 ↔ G8** (la trampilla) sigue sin cerrar en el mapa: G8 queda a la izquierda de G7, 61 casillas a
+  la derecha y 10 filas por encima de donde lo pide la puerta 4 de G2, y entre los dos están G3 y G5. Cerrarlo pide
+  rehacer G2, G8 y G7 a la vez; queda como está.
+- **G4 (50×15 → 50×22), PROPUESTA** (`design/sistemas/pisoton.md` 3.8): la sala de arriba no cambia (mismas puertas,
+  mismo suelo, descanso, foso de 1 m, seta y fragmento). Junto al descanso, un tramo de **raíz seca `p`** (cols 23–26:
+  cruje en la primera visita) da, con PISOTÓN, a una **galería baja** (filas 15–19): lianas de vuelta bajo el tramo,
+  un **lecho de espinas de 7 m** (cols 29–35) que solo se cruza rebotando, y una cámara al fondo (cols 36–44) bajo el
+  bloque de la seta. Difiere de la spec en que la galería va abajo (arriba no cabía sin tapar el secreto de la seta).
+  **Por decidir:** qué hay en la cámara del fondo; hoy nada.
