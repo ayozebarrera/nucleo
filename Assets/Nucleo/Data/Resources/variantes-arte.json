@@ -4,12 +4,12 @@
   {
    "id": "B",
    "mode": 1,
-   "keyX": 0.68, "keyY": 1.18, "keyFalloff": 0.62, "keySteps": 4,
+   "keyX": 0.68, "keyY": 1.18, "keyFalloff": 0.45, "keySteps": 4,
    "shaftStrength": 0.55, "shaftCount": 9, "shaftWidth": 0.3, "shaftNoOpening": 0.55, "shaftOnPlane": 0.35,
    "warm": "ffcf7a", "warmK": 0.6,
-   "cool": "3a4f9a", "coolK": 0.7,
-   "contrast": 1.45, "pivot": 0.14, "corruptDark": 0.55,
-   "rim": "ffc35a", "rimK": 0.85, "rimGap": 1.2, "rimMaxDepth": 33.5,
+   "cool": "3a4f9a", "coolK": 0.6,
+   "contrast": 1.3, "pivot": 0.14, "corruptDark": 0.55,
+   "rim": "ffc35a", "rimK": 0.85, "rimGap": 1.2, "rimMaxDepth": 33.5, "rimMinDepth": 28.4, "shadowFloor": 0.55,
    "near": "", "nearStart": 0, "nearFull": 0, "nearMax": 0
   },
   {
@@ -19,7 +19,7 @@
    "bandEdges": [33.5, 38, 46, 60], "bandMix": [0.22, 0.42, 0.6, 0.76], "hazeLift": 1.25,
    "near": "020405", "nearStart": 28.6, "nearFull": 26.5, "nearMax": 1.0,
    "fg": "030507", "fgRim": "0c1714",
-   "fgSide": 0.085, "fgTop": 0.16, "fgBottom": 0.1, "fgParallax": 0.8
+   "fgSide": 0.06, "fgTop": 0.16, "fgBottom": 0.12, "fgParallax": 0.8
   }
  ]
 }

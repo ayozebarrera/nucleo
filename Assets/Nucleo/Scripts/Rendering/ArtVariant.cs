@@ -20,7 +20,9 @@ namespace Nucleo.Rendering
         /// <summary>B: luminance contrast around the pivot, and extra darkening of corruption (red-dominant dark pixels).</summary>
         public float contrast = 1f, pivot = 0.25f, corruptDark;
         /// <summary>B: rim colour and strength on top edges, depth gap (m) that makes an edge, deepest depth (m) that gets it.</summary>
-        public string rim = "ffffff"; public float rimK, rimGap = 1f, rimMaxDepth = 33f;
+        public string rim = "ffffff"; public float rimK, rimGap = 1f, rimMaxDepth = 33f, rimMinDepth = 28f;
+        /// <summary>B: darks keep at least this share of their luminance after the contrast (detail in the shadows).</summary>
+        public float shadowFloor = 0.5f;
         /// <summary>Foreground silhouette colour and depths (overrides _NucleoNear*); "" keeps the game's.</summary>
         public string near = ""; public float nearStart, nearFull, nearMax;
         /// <summary>C: play plane depth and half-range (m), its saturation and contrast.</summary>
@@ -92,7 +94,7 @@ namespace Nucleo.Rendering
             var c = Lin(d.cool); c.w = d.coolK; Shader.SetGlobalVector("_NucleoArtCool", c);
             Shader.SetGlobalVector("_NucleoArtGrade", new Vector4(d.contrast, d.pivot, d.corruptDark, d.shaftOnPlane));
             var r = Lin(d.rim); r.w = d.rimK; Shader.SetGlobalVector("_NucleoArtRim", r);
-            Shader.SetGlobalVector("_NucleoArtRimP", new Vector4(d.rimGap, d.rimMaxDepth, 0, 0));
+            Shader.SetGlobalVector("_NucleoArtRimP", new Vector4(d.rimGap, d.rimMaxDepth, d.rimMinDepth, d.shadowFloor));
             Shader.SetGlobalVector("_NucleoArtPlane", new Vector4(d.planeDepth, d.planeRange, d.planeSat, d.planeContrast));
             Shader.SetGlobalVector("_NucleoArtBandEdge", V4(d.bandEdges, 9999f));
             Shader.SetGlobalVector("_NucleoArtBandMix", V4(d.bandMix, 0f));

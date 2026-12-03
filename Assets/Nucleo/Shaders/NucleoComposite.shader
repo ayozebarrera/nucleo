@@ -122,14 +122,14 @@ Shader "Nucleo/Composite"
                 col += _NucleoArtWarm.rgb * shaft * 0.22;
                 // contrast around the pivot, then split tone
                 float lum = ArtLum(col), piv = _NucleoArtGrade.y;
-                float nl = max(0.0, piv + (lum - piv) * _NucleoArtGrade.x);
+                float nl = max(lum * _NucleoArtRimP.w, piv + (lum - piv) * _NucleoArtGrade.x);
                 col *= nl / max(lum, 1e-4);
                 float sh = 1.0 - smoothstep(piv * 0.3, piv * 1.4, nl), hi = smoothstep(piv * 0.9, piv * 3.0, nl);
                 col = lerp(col, ArtHue(_NucleoArtCool.rgb) * nl, sh * _NucleoArtCool.a);
                 col = lerp(col, ArtHue(_NucleoArtWarm.rgb) * nl, hi * _NucleoArtWarm.a);
                 col *= 1.0 - _NucleoArtGrade.z * corr;                                          // corruption: light taken away
                 // warm rim on the top edge of near things (golem, playable ground)
-                if (!sky && dM < _NucleoArtRimP.y)
+                if (!sky && dM < _NucleoArtRimP.y && dM > _NucleoArtRimP.z)
                 {
                     float up1 = abs(LoadN(p + int2(0, 1)).a) * NUCLEO_FAR, up2 = abs(LoadN(p + int2(0, 2)).a) * NUCLEO_FAR;
                     float side = abs(LoadN(p + int2(u.x < _NucleoArtKey.x ? 1 : -1, 0)).a) * NUCLEO_FAR;
@@ -146,9 +146,19 @@ Shader "Nucleo/Composite"
                 float W = _NucleoLowSize.x, H = _NucleoLowSize.y;
                 float fx = x + _NucleoSubOffset.z * _NucleoArtFg.w, fy = y + _NucleoSubOffset.w * _NucleoArtFg.w;
                 float edge = min(x, W - 1 - x);
-                if (x < _NucleoArtFg.x * W * (0.45 + 0.55 * ArtNoise(fy / 17.0 + 3.0))) return true;
-                if (W - 1 - x < _NucleoArtFg.x * W * (0.45 + 0.55 * ArtNoise(fy / 21.0 + 41.0))) return true;
+                float taper = lerp(0.5, 1.3, y / H);                                            // thin near the ground the golem walks on
+                if (x < _NucleoArtFg.x * W * taper * (0.45 + 0.55 * ArtNoise(fy / 17.0 + 3.0))) return true;
+                if (W - 1 - x < _NucleoArtFg.x * W * taper * (0.45 + 0.55 * ArtNoise(fy / 21.0 + 41.0))) return true;
                 float corner = pow(saturate(1.0 - edge / (W * 0.34)), 1.6);
+                float c0 = floor(fx / 26.0);
+                [unroll] for (int k = -1; k <= 1; k++)                                          // round leaf clumps of the canopy
+                {
+                    float c = c0 + k, cx = (c + ArtHash(c + 1.3)) * 26.0 - _NucleoSubOffset.z * _NucleoArtFg.w;
+                    float ce = pow(saturate(1.0 - min(cx, W - 1 - cx) / (W * 0.3)), 1.4);
+                    float r = (7.0 + ArtHash(c + 5.7) * 20.0) * ce, cy = H - 1 - ArtHash(c + 2.9) * H * 0.1 * ce;
+                    float2 q = float2(x - cx, y - cy);
+                    if (r > 3.0 && dot(q, q) < (r + (ArtHash(floor(x) * 3.1 + floor(y) * 7.7) - 0.5) * 3.0) * r) return true;
+                }
                 float clump = 0.2 + 0.55 * ArtNoise(fx / 11.0) + 0.25 * ArtNoise(fx / 4.0 + 7.0);
                 float top = H * (_NucleoArtFg.y * corner * clump + 0.016 * ArtNoise(fx / 6.0 + 2.0));
                 if (H - 1 - y < top) return true;
