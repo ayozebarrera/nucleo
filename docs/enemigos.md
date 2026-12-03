@@ -25,6 +25,8 @@ Comunes a `larva`, `polilla` y `brote` (`EnemyTuning`):
 | `size` | Tamaño visual (m): la medida de la pose de reposo que cada enemigo usa (largo, envergadura o altura). |
 | `paint` | Colores por material del modelo: `material` (nombre en el modelo horneado; `*` = el resto), rampa `shadow`, `mid`, `light`, `high` (hex de la paleta global), `emission` (luz propia en reposo) y `corrupt` (parte corrupta: late y se enciende en el aviso). |
 
+`altarShelterRadius` (raíz del archivo, 3,5 m; "Refugio del altar", regla pura `AltarShelter`): ningún enemigo **empieza** un ataque mientras el gólem está a esa distancia o menos de un altar de la sala (0 = sin refugio; un ataque ya empezado termina); dentro de ese radio tampoco hace daño el contacto con un enemigo (`Enemy.cs`); además, mientras el gólem descansa en el altar no recibe daño de nada que pase por `HurtPlayer` (espinas incluidas).
+
 `look` (`EnemyLook`, común a todos; `design/arte/auditoria-salas.md`, "Enemigos"): `outlineRest` (ancho en metros del
 contorno propio en reposo; 0 = ninguno, como el gólem y el amigo), `outlineTelegraph` (ancho del contorno mientras
 avisa de un ataque, ~1 píxel de juego), `outlineColor` y `outlineShadow` (su color), `hitColor` (destello al recibir un golpe).

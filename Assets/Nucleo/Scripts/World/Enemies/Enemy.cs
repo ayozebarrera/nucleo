@@ -313,7 +313,8 @@ namespace Nucleo.World.Enemies
             }
             // contact hurts with a smaller box than the one punches find: generous to hit, forgiving to touch
             var touch = HurtBounds; touch.extents = Vector3.Scale(touch.extents, new Vector3(ContactScale, ContactScale, 1f));
-            if (touch.Intersects(game.PlayerBounds)) game.HurtPlayer(HurtBounds.center.x, T.damage);
+            // next to an altar a touch does not hurt either (docs/enemigos.md, "Refugio del altar"): a moth drifting over it is harmless
+            if (!game.PlayerSheltered && touch.Intersects(game.PlayerBounds)) game.HurtPlayer(HurtBounds.center.x, T.damage);
         }
 
         /// <summary>The Pisotón's foot (pisoton.md § 3.4 row 2): true if it lands on this exposed enemy, which takes

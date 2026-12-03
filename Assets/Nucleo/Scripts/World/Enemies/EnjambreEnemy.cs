@@ -75,6 +75,7 @@ namespace Nucleo.World.Enemies
             if (busy) { gapT = J.gap; return; }
             if ((gapT -= Time.deltaTime) > 0f) return;
             if ((game.PlayerBounds.center - Nest).sqrMagnitude > J.triggerRange * J.triggerRange) return;
+            if (game.PlayerSheltered) return; // altar refuge: no firefly is launched
             int next = SwarmRules.NextDiver(alive, ready, false, last);
             if (next < 0) return;
             last = next;
