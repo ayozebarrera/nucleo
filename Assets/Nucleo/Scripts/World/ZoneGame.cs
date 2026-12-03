@@ -27,9 +27,10 @@ namespace Nucleo.World
         [SerializeField] TextAsset[] extraZones, biomeFiles;
         readonly Dictionary<string, (BiomeDef def, Dictionary<string, Material> mats)> biomes = new();
         readonly List<ZoneDef> zones = new();
-        [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue, vetasData, guardianConfig, forestGuardianConfig;
+        [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue, vetasData, guardianConfig, forestGuardianConfig, serpentConfig;
         GuardianConfig guardianTuning;
         ForestGuardianConfig forestGuardianTuning;
+        SerpentConfig serpentTuning;
         VetaCatalog vetaCatalog;
         VetaLoadout loadout;
         [SerializeField] TextAsset abilitiesData;
@@ -231,6 +232,8 @@ namespace Nucleo.World
 
         static Color Hex(string h) => NucleoPalette.Hex(h);
         static bool Arg(string a) => Array.IndexOf(Environment.GetCommandLineArgs(), a) >= 0;
+        /// <summary>A command-line value for unattended checks (captures), or <paramref name="fallback"/>.</summary>
+        public static string QaArg(string a, string fallback) => ArgValue(a, fallback);
         static string ArgValue(string a, string fallback)
         {
             string[] v = Environment.GetCommandLineArgs();
@@ -392,6 +395,7 @@ namespace Nucleo.World
                 abilityPanel.AutoClose = float.Parse(ArgValue("-nucleoPanelSeconds", "3"), CultureInfo.InvariantCulture);
             guardianTuning = GuardianConfig.FromJson(guardianConfig != null ? guardianConfig.text : null);
             forestGuardianTuning = ForestGuardianConfig.FromJson(forestGuardianConfig != null ? forestGuardianConfig.text : null);
+            serpentTuning = SerpentConfig.FromJson(serpentConfig != null ? serpentConfig.text : null);
             Loc.MigrateSaveFolder();
             TitleScreen.MigrateLegacy();
             savePath = TitleScreen.SlotPath(0);
@@ -925,6 +929,10 @@ namespace Nucleo.World
                             spawn[0].y, 1f, g.W - 1f, ledges.ToArray(), Toon("8a4a2a", "d08a4a", "f5b45c", "ffe0a0"), forestGuardianTuning);
                         guardian = doe;
                     }
+                    else if (zone.biome == "lagos" && SpawnSerpent(spawn[0]) is CrystalSerpent serpent)
+                    {
+                        guardian = serpent; // L8: the Crystal Serpent (docs/enemigos.md, "Serpiente de cristal")
+                    }
                     else
                     {
                         guardian = SpawnGolemGuardian(spawn[0], gs, gd, warn);
@@ -935,7 +943,12 @@ namespace Nucleo.World
             {
                 // Beaten before: the guardian kneels where it rose, purified and without collision (as after the fight).
                 var spawn = room.Grid.Cells(c => c == 'B');
-                if (spawn.Count > 0)
+                if (spawn.Count > 0 && zone.biome == "lagos" && SpawnSerpent(spawn[0]) is CrystalSerpent sunk)
+                {
+                    sunk.MakeCorpse(); // beaten before: its spine lies on the lake bottom, purified
+                    guardian = sunk;
+                }
+                else if (spawn.Count > 0)
                 {
                     var golem = SpawnGolemGuardian(spawn[0], Toon("1a0d1f", "2e1636", "4a2156", "6b2d78", 0.1f), Toon("1a0d1f", "1a0d1f", "2e1636", "4a2156", 0.1f), null);
                     golem.MakeCorpse();
@@ -948,6 +961,17 @@ namespace Nucleo.World
             camPos = CameraTarget(); camVel = Vector3.zero;
             rig.Position = camPos;
             if (!storySet) Save();
+        }
+
+        // The drowned arena of the serpent, read from the room (water, open water, banks and islets).
+        CrystalSerpent SpawnSerpent(Vector2Int spawn)
+        {
+            var g = room.Grid;
+            var arena = SerpentArena.FromGrid(g.At, g.W, g.H, SolidCell);
+            if (arena == null) return null;
+            var s = new GameObject("CrystalSerpent").AddComponent<CrystalSerpent>();
+            s.Build(this, serpentTuning, arena, kit.models, new Vector2(spawn.x + 0.5f, spawn.y), p => SolidCell(g.At(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y))));
+            return s;
         }
 
         Guardian SpawnGolemGuardian(Vector2Int spawn, Material stone, Material stoneDark, Material warn)
@@ -1451,7 +1475,7 @@ namespace Nucleo.World
                     var al = (AltarEntity)e;
                     SpawnRelics(room.Def, al.RelicPoint, al.RelicPoint + Vector3.up * 5f, true);
                 }
-            Say(guardian is ForestGuardian ? "La guardiana se tumba. La cornamenta florece." : "El guardián se derrumba. La corrupción lo abandona.", 4f);
+            Say(guardian is ForestGuardian ? "La guardiana se tumba. La cornamenta florece." : guardian is CrystalSerpent ? "La serpiente se quiebra y se hunde. El lago se aclara." : "El guardián se derrumba. La corrupción lo abandona.", 4f);
             Save();
         }
 
@@ -1813,7 +1837,7 @@ namespace Nucleo.World
             else if (paused) PauseChoose(pauseMenu.HandleInput());
             Time.timeScale = paused ? 0f : 1f;
             if (room == null) return;
-            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : "")}" : ""));
+            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : "")}" : ""));
 
             if (route != null) RouteWatch();
             ComboTick();
@@ -1873,7 +1897,7 @@ namespace Nucleo.World
             // Boss music phase 2 at the boss's phase change, started at the same position (audio-mix.json bossMusic).
             if (guardian != null && guardian.Engaged && !guardian.Defeated)
             {
-                int bossPh = guardian is ForestGuardian musicDoe ? musicDoe.Phase : guardian is Guardian musicGolem && musicGolem.Phase2 ? 1 : 0;
+                int bossPh = guardian is ForestGuardian musicDoe ? musicDoe.Phase : guardian is Guardian musicGolem && musicGolem.Phase2 ? 1 : guardian is CrystalSerpent musicSerpent && musicSerpent.Phase2 ? 1 : 0;
                 if (bossPh != bossMusicPhase)
                 {
                     bossMusicPhase = bossPh;
