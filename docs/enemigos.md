@@ -48,7 +48,7 @@ Regla comprobada por tests (`Assets/Tests/EditMode/EnemyLogicTests.cs`): ningún
 
 Modelos: Quaternius (CC0) horneados con `tools/art/bake_creature.py` y adaptados con `tools/art/reshape_creature.py`
 (polilla: alas agrandadas a alas de polilla; brote: sin el sombrero; larva: más ancha y baja) a `Assets/Art/Models/Creatures/*.bytes`
-(créditos en `Assets/Art/CREDITS.md`). Leyenda de salas: `e` larva, `o` polilla, `b` brote, `q` escarabajo, `g` raíz, `j` enjambre, `z` cangrejo, `u` medusa (tools/design/salas_lib.py).
+(créditos en `Assets/Art/CREDITS.md`). Leyenda de salas: `e` larva, `o` polilla, `b` brote, `q` escarabajo, `g` raíz, `j` enjambre, `z` cangrejo, `u` medusa, `s` murciélago de raíz (tools/design/salas_lib.py).
 
 ## Enemigos de los Lagos (design/zonas/lagos-turquesa.md, "Enemigos de los Lagos: de uno en uno")
 
@@ -70,3 +70,26 @@ Modelos (sin modelos nuevos; los del proyecto, recoloreados en enemigos.json): c
 (Quaternius "Spider", CC0) con caparazón turquesa cristal; medusa = el de la polilla (Quaternius "Wasp", CC0) de
 frente y en turquesa pálido. Ninguno de los dos es un cangrejo o una medusa de verdad: pendiente de un modelo CC0
 propio. `y` (anguila de las pozas) sigue sin implementar: RoomView no la coloca.
+
+## Enemigo de La Sima (tools/design/salas_sima.py, S2 y S4)
+
+Lógica pura en `Assets/Nucleo/Scripts/Gameplay/SimaEnemyLogic.cs` (`BatBrain`, `BatRules`, `Swoop`; tests:
+`Assets/Tests/EditMode/SimaEnemyLogicTests.cs`); en juego `MurcielagoEnemy`.
+
+`murcielago` (`MurcielagoTuning`, letra `s`): cuelga boca abajo del techo (se pone en la celda de aire justo bajo el
+techo; se agarra al primer techo sobre ella). Ciclo: colgado → despierta (aviso: tiembla, abre y bate las alas, ojos y
+membranas se encienden, ≥ 0,4 s) → se suelta y se da la vuelta en un picado en U que pasa por la altura del gólem →
+aletea despacio donde acabó (la ventana para castigarlo) → vuelve volando y se cuelga otra vez. Solo despierta estando
+colgado; un picado que toca roca acaba antes; un golpe que no lo derriba corta el aviso o el picado y vuelve a su sitio.
+Campos: `hangDrop` (cuelga de su propia raíz muerta, esto por debajo del techo: pegado al techo quedaba en el borde de arriba del encuadre); `triggerRange` (despierta si el cuerpo del gólem está a menos de esto en x de su percha...), `triggerDepth`
+(...y por debajo, a no más de esto); `telegraph` (el despertar); `swoopTime` (lo que dura el picado); `swoopMinHalf`,
+`swoopMaxHalf` (media anchura de la U: la distancia al gólem, entre estos dos; con el gólem justo debajo sigue habiendo
+picado); `endDrop` (el arco acaba esto por debajo de la percha, al otro lado); `recover` (aleteo tras el picado);
+`returnSpeed` (vuelta a la percha); `cooldown` (colgado antes de poder despertar otra vez).
+Valores: 1 golpe, 1 corazón, 1,6 m, 3 m, 14 m, aviso 0,6 s, picado 1,2 s, U de 2,5 a 5 m, 1,5 m, aleteo 1 s, 3,5 m/s, 1,6 s.
+Cada murciélago empieza con su propia espera (0,4–1,2 s), así dos en la misma sala no despiertan a la vez.
+
+Modelo: Quaternius "Bat" (CC0, vía Poly Pizza), horneado con `tools/art/bake_creature.py` (clips fly, attack, hit,
+death) y con la pose `hang` añadida por `tools/art/reshape_creature.py --still fly@2=hang` (el fotograma de vuelo con
+las alas abajo; el juego lo da la vuelta). Pintado en enemigos.json: cuerpo y vientre en la rampa de corteza (como la
+polilla), membranas de las alas y ojos como partes corruptas (violeta y magenta que laten y se encienden en el aviso).

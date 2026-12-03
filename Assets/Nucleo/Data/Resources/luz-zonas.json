@@ -252,6 +252,34 @@
    "contrast": 1.3,
    "rim": "ff8a50",
    "rimK": 0.8
+  },
+  {
+   "biome": "sima",
+   "color": "8fe8a8",
+   "colorK": 0.55,
+   "keyX": 0.45,
+   "keyY": -0.25,
+   "keyFalloff": 0.55,
+   "keySteps": 3,
+   "exposure": 0.55,
+   "shaftStrength": 0.0,
+   "shaftCount": 4,
+   "shaftWidth": 0.12,
+   "shaftNoOpening": 0.4,
+   "shaftOnPlane": 0.25,
+   "shaftFar": 0.6,
+   "shaftFarDepth": 45,
+   "shadow": "0c1a2e",
+   "shadowK": 0.72,
+   "contrast": 1.3,
+   "pivot": 0.14,
+   "shadowFloor": 0.55,
+   "corruptDark": 0.55,
+   "rim": "a8f0b8",
+   "rimK": 0.55,
+   "rimGap": 1.2,
+   "rimMaxDepth": 33.5,
+   "rimMinDepth": 28.4
   }
  ]
 }
