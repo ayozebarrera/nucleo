@@ -663,10 +663,10 @@
    ],
    "material": "nearStone",
    "leaves": "",
-   "density": 0.8,
+   "density": 0.5,
    "minH": 1.5,
    "maxH": 3.0,
-   "note": ""
+   "note": "0.5 (was 0.8): the near rocks ate the lower third of the screen (auditoria-salas.md C10)"
   },
   {
    "slot": "air.fireflies",
