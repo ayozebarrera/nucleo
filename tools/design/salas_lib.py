@@ -355,7 +355,8 @@ def report(plan, zone_id, zone_name, out_path, extra=()):
         tail = f"  (sin tocar {avoid})" if avoid else ""
         for d, (doors, specials) in sorted(res.items()):
             print(f"  {rid:4s} [{ks:38s}] desde {d}: puertas {doors}  especiales {specials}{tail}")
-    biome = {"G": "grieta", "B": "bosque", "P": "pueblo", "L": "lagos"}.get(zone_id, zone_id.lower())
+    biome = {"G": "grieta", "B": "bosque", "P": "pueblo", "L": "lagos",  # world C blockout reuses looks (mundo-c.html)
+             "S": "grieta", "M": "lagos", "F": "pueblo", "K": "pueblo", "H": "grieta", "R": "pueblo", "N": "grieta"}.get(zone_id, zone_id.lower())
     zone = dict(zone=zone_id, name=zone_name, biome=biome, rooms=list(ROOMS.values()))
     json.dump(zone, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"\nEscrito {out_path}: {len(ROOMS)} salas")

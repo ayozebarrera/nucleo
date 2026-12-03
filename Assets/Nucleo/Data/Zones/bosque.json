@@ -604,7 +604,7 @@
     },
     {
      "door": "3",
-     "to": "L9",
+     "to": "M5",
      "toDoor": "1"
     }
    ],
@@ -613,7 +613,7 @@
    "boss": false,
    "mapX": 7,
    "mapY": 10,
-   "note": "Examen antes de la jefa: raíz acechante, escarabajo y, al final, escarabajo y enjambre juntos. Encendida por el corazón. La poza de agua turbia baja a la Corriente (L9) con AGUA."
+   "note": "Examen antes de la jefa: raíz acechante, escarabajo y, al final, escarabajo y enjambre juntos. Encendida por el corazón. La poza de agua turbia baja a la Chimenea de Aguas muertas (M5) con AGUA."
   },
   {
    "id": "B10",

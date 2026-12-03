@@ -97,9 +97,9 @@ r.carve(1, 30, 8, 32, "{").door_side("L", 30, 32, "6")  # the Manantial's gentle
 r.carve(6, 34, 9, 34, "L").door_side("B", 6, 9, "4")     # far east after the flip: L10 hangs beside L5, not under it
 r.carve(50, 34, 53, 34, "~").door_side("B", 50, 53, "5")
 mirror(r)
-r.carve(1, 26, 15, 28, "~").door_side("L", 26, 28, "3")  # the canal to G10 runs west under the shore (La Grieta is west)
+r.carve(1, 26, 15, 28, "~")                             # an old canal mouth under the west shore, silted up (world C: G10 drains to Aguas muertas)
 r.door_side("R", 26, 28, "#")
-r.save({"1": "L2.2", "2": "L4.1", "3": "G10.2", "4": "L10.1", "5": "L5.1", "6": "L4.2"}, gives=["VETA:onda_ancha"],
+r.save({"1": "L2.2", "2": "L4.1", "4": "L10.1", "5": "L5.1", "6": "L4.2"}, gives=["VETA:onda_ancha"],
        light=True, mapxy=(10, 13),
        note="El centro de los Lagos. Primera visita: por encima, de islote en islote; a cada islote alto se sube con una "
             "seta desde uno bajo, en los dos sentidos. Dos medusas de luz sobre los huecos. Desde arriba se ve todo el "
@@ -181,25 +181,15 @@ r.save({"1": "L7.2", "2": "L8.1"}, light=True, mapxy=(14, 16),
        note="Descanso a una sala de la arena (LD8; decisión 2026-12-03: el descanso va en su propia sala). Del otro "
             "lado, el ruido del agua que no para.")
 
-# ---------------------------------------------------------------- L9: the current (water lift, forest <-> lakes)
-r = Room("L9", "Corriente", 14, 40)
-r.carve(1, 1, 12, 37, "~").door_side("T", 4, 7, "1")    # the chimney, under B9's murky pool
-r.fill(7, 1, 12, 33, "^")                               # right half: strong current up (it presses the golem to the mat, LD3)
-r.door_side("R", 34, 36, "2")                           # out to the drowned gallery (L13)
-r.save({"1": "B9.3", "2": "L13.1"}, mapxy=(8, 14),
-       note="Ascensor de agua entre el lago y el bosque. La chimenea tiene la mitad derecha en corriente fuerte hacia "
-            "arriba (sube hasta la estera de la poza de B9, que se purifica desde abajo) y la izquierda tranquila (se "
-            "baja hundiéndose). Funciona en los dos sentidos.")
-
 # ---------------------------------------------------------------- L13: the drowned gallery (L9 <-> L5, under L1 and L2)
 r = Room("L13", "Galería ahogada", 96, 10)
 r.carve(1, 1, 94, 8, "~").door_side("L", 5, 7, "1").door_side("R", 4, 6, "2")
 r.fill(20, 1, 23, 4).fill(44, 5, 47, 8).fill(68, 1, 71, 4)   # crystal teeth: swim over, under, over
 r.fill(30, 1, 40, 2, "<")                               # a gentle current toward the forest (going home is easier)
 r.put(56, 8, "y").put(82, 8, "z")                       # an eel in the floor (1 m strip), a crab further on
-r.save({"1": "L9.2", "2": "L5.3"}, mapxy=(9, 15),
+r.save({"1": "M6.2", "2": "L5.3"}, mapxy=(9, 15),
        note="Galería larga y tranquila bajo la orilla: dientes de cristal por encima y por debajo, una anguila en el "
-            "suelo y un cangrejo. Une la chimenea (L9) con el fondo del lago (L5).")
+            "suelo y un cangrejo. Une Aguas muertas (M6) con el fondo del lago (L5).")
 
 # ---------------------------------------------------------------- L10: the echo cave (secret: LEER + AGUA, fragment 6)
 r = Room("L10", "Cueva de ecos", 40, 20)
@@ -247,7 +237,7 @@ def zone_checks():
     expect(not {("L3", d) for d in "3456"} & doors, "L3", "el fondo del lago se alcanza sin AGUA")
     expect("L4" in rooms, "L4", "el Manantial no se alcanza")
     wrooms, wdoors = walk(WATER)
-    for d, what in (("3", "el canal a G10"), ("4", "la puerta de glifos a L10"), ("5", "la bajada a L5"), ("6", "el túnel del Manantial")):
+    for d, what in (("4", "la puerta de glifos a L10"), ("5", "la bajada a L5"), ("6", "el túnel del Manantial")):
         expect(("L3", d) in wdoors, "L3", f"{what} no se alcanza con AGUA")
     back, bdoors2 = walk(WATER, ("L4", "1"))
     expect(("L4", "2") in bdoors2, "L4", "con AGUA el túnel del fondo de L4 no se alcanza")
@@ -266,7 +256,7 @@ def zone_checks():
 def main():
     plan = [("L11", ARRIVE), ("L1", ARRIVE), ("L1", WATER), ("L2", ARRIVE), ("L2", ARRIVE - {"PURIFICAR"}),
             ("L3", ARRIVE), ("L3", WATER), ("L4", ARRIVE), ("L4", ARRIVE, "N"), ("L4", WATER),
-            ("L5", WATER), ("L6", WATER), ("L7", WATER), ("L12", WATER), ("L9", WATER), ("L13", WATER), ("L10", WATER), ("L10", WATER - {"SETAS"}), ("L5", WATER | {"FUERZA"})]
+            ("L5", WATER), ("L6", WATER), ("L7", WATER), ("L12", WATER), ("L13", WATER), ("L10", WATER), ("L10", WATER - {"SETAS"}), ("L5", WATER | {"FUERZA"})]
     extra, lines = zone_checks()
     print("Llaves de zona (desde B11)")
     print("\n".join(lines))

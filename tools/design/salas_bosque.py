@@ -214,9 +214,9 @@ r.fill(1, 3, 10, 8).fill(19, 3, 25, 6)
 r.fill(6, 19, 11, 19).fill(20, 22, 22, 23)
 r.carve(3, 24, 8, 24, "w").carve(4, 25, 7, 25).door_side("B", 4, 7, "3")   # murky pool down to the lakes (AGUA)
 r.put(11, 23, "g").put(36, 23, "q").put(44, 23, "q").put(45, 18, "j")   # one by one, then beetle + swarm together
-r.save({"1": "B4.3", "2": "B10.1", "3": "L9.1"}, light=True, mapxy=(7, 10),
+r.save({"1": "B4.3", "2": "B10.1", "3": "M5.1"}, light=True, mapxy=(7, 10),
        note="Examen antes de la jefa: raíz acechante, escarabajo y, al final, escarabajo y enjambre juntos. Encendida "
-            "por el corazón. La poza de agua turbia baja a la Corriente (L9) con AGUA.")
+            "por el corazón. La poza de agua turbia baja a la Chimenea de Aguas muertas (M5) con AGUA.")
 
 # ---------------------------------------------------------------- B10: the forest guardian (boss)
 r = Room("B10", "Guardiana del bosque", 60, 24)
