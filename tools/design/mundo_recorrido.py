@@ -71,6 +71,43 @@ def walk(keys):
     return seen, touched
 
 
+def size(rid):
+    g = ROOMS[rid]["grid"]
+    return (len(g[0]) + len(g)) / 2.0
+
+
+def graph(seen):
+    """Room adjacency from the (room, door) pairs a walk entered: who leads to whom with the keys of that walk."""
+    adj = {}
+    for rid, door in seen:
+        for e in ROOMS[rid]["exits"]:
+            if (e["to"], e["toDoor"]) in seen:
+                adj.setdefault(rid, set()).add(e["to"])
+    return adj
+
+
+def path_cost(adj, a, b):
+    """Cheapest walk from room a to room b (cost = the size of every room entered), and the rooms on it."""
+    import heapq
+    best, q = {a: 0.0}, [(0.0, a, [a])]
+    while q:
+        c, r, p = heapq.heappop(q)
+        if r == b:
+            return c, p
+        for n in adj.get(r, ()):
+            nc = c + size(n)
+            if nc < best.get(n, 1e18):
+                best[n] = nc
+                heapq.heappush(q, (nc, n, p + [n]))
+    return None, None
+
+
+# Calibration: the autopilot's measured main route G1 -> B1 (tools/qa/recorrido.sh, 219 s on 2026-12-03, friend loop
+# and G11's guardian included) against the same rooms in this size model.
+CAL_ROUTE = "G1 G2 G3 G4 G6 G7 G9 G7 G8 G2 G1 G2 G8 G7 G11 G12 B1".split()
+CAL_SECONDS, BOSS_SECONDS, BOSS_ROOMS_IN_CAL = 219.0, 45.0, 1
+
+
 def main():
     load()
     keys = set(ALWAYS) | gives("G1")      # the game starts in G1, beside its altar (the prologue ends there)
@@ -94,6 +131,30 @@ def main():
         if not new:
             break
         keys |= {k for k, _ in new}
+    # Itinerary: sphere by sphere, from where the giant is to each room that gives a new key (nearest first), with the
+    # keys of that sphere. "Explorar" adds one visit in and out of every room the sphere opened.
+    k2, here, route_cost, explore_cost, bosses, itin = set(ALWAYS) | gives("G1"), "G1", 0.0, 0.0, 0, ["G1"]
+    for opened, won in order:
+        seen, _ = walk(k2)
+        adj = graph(seen)
+        targets = [r.split(" ")[0] for _, r in won]
+        while targets:
+            costs = [(path_cost(adj, here, t), t) for t in targets]
+            costs = [(c, t) for c, t in costs if c[0] is not None]
+            if not costs:
+                break
+            (c, p), t = min(costs, key=lambda x: x[0][0])
+            route_cost += c
+            itin += p[1:]
+            here = t
+            targets = [x for x in targets if x != t]
+        explore_cost += sum(2 * size(r) for r in opened)
+        k2 |= {k for k, _ in won}
+    bosses = sum(1 for r in ROOMS.values() if r.get("boss") and not r["id"].startswith("P"))
+    raw_cal = sum(size(r) for r in CAL_ROUTE[1:])
+    sec_per_unit = (CAL_SECONDS - BOSS_ROOMS_IN_CAL * BOSS_SECONDS) / raw_cal
+    route_s = route_cost * sec_per_unit + bosses * BOSS_SECONDS
+    full_s = (route_cost + explore_cost) * sec_per_unit + bosses * BOSS_SECONDS
     print("Recorrido del mundo desde G1 (modelo del validador; las llaves se ganan al tocar altar, jefe o nodo)")
     for i, (opened, won) in enumerate(order):
         print(f"\n  Esfera {i}: {len(opened)} salas nuevas")
@@ -107,6 +168,11 @@ def main():
     print("  Puertas sin salida:", " ".join(sorted(DANGLING)) or "ninguna")
     print("  Final (" + GOAL[0] + "):", "SÍ" if GOAL[1] in keys else "NO")
     print("  Llaves al final:", ", ".join(sorted(k for k in keys if not k.startswith(("TAPON:", "MURO:")))))
+    print(f"\n  Itinerario mínimo (de llave en llave): {len(itin)} pasos por sala")
+    print("    " + " ".join(itin))
+    print(f"  Jefes: {bosses} (a {BOSS_SECONDS:.0f} s cada uno, como el guardián de G11 con el piloto)")
+    print(f"  Tiempo estimado al ritmo del piloto: ruta mínima {route_s / 60:.0f} min; entrando en todas las salas "
+          f"{full_s / 60:.0f} min (calibrado con G1 -> B1 = {CAL_SECONDS:.0f} s)")
     return 0 if GOAL[1] in keys else 1
 
 
