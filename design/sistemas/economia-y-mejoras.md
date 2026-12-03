@@ -1,6 +1,7 @@
 # Economía, comprador y mejoras del gigante (propuesta)
 
-> **Estado:** propuesta para revisar con el desarrollador.
+> **Estado:** fase 1 (ámbar) y fase 2 (el taller del amigo, núcleos de guardián, esquirlas de memoria) construidas; ver
+> § 12. Marcadores y ecos del mapa (§ 6) y el equilibrio por zonas (§ 9.5) siguen pendientes.
 >
 > **Origen:** el desarrollador, 2026-12-03: "hay que implementar la moneda del juego y un comprador, que puede ser tu
 > amigo", "mejoras en el personaje como el ataque", "jefes que te den algún fragmento para mejorar el ataque y
@@ -122,3 +123,57 @@ gigante necesita para ir más hondo.
      pecho (Recogerse), así que pegar más es también curarse antes. Con la embestida y el pisotón, el mismo daño.
    - **Coraza de basalto** (defensa): los golpes fuertes quitan medio corazón menos por nivel (nunca menos de medio);
      y mientras te recoges, el primer golpe no te interrumpe: el gólem es una piedra que aguanta.
+
+## 12. Estado de construcción (fase 2: el taller, 2026-12-03)
+
+Construido en la rama `tienda`. Código: `Assets/Nucleo/Scripts/Gameplay/Shop.cs` (reglas puras: `Shop`,
+`GuardianCores`, `GolemUpgrades`), `Assets/Nucleo/Scripts/World/ShopScreen.cs` (pantalla, kit `PixelUi`), enganches en
+`ZoneGame.cs`, `Guardian.cs`, `ForestGuardian.cs` y `GiantController.cs`. Datos: `Assets/Nucleo/Data/tienda.json`.
+Pruebas: `Assets/Tests/EditMode/ShopTests.cs`. Evidencia: `production/qa/evidence/tienda/`.
+
+**Lo que hay**
+
+- **El taller del amigo ("EL TALLER").** Se abre al terminar una conversación con él en la que no tenía nada nuevo que
+  contar (una pista o su frase de siempre): es "una página más en su diálogo" (§ 9.2). Si tiene novedades, primero las
+  cuenta; la siguiente vez que hablas, abre el taller. Solo comercia tras su saludo (`unlock: flag:dlg:hola`).
+  Panel a la derecha como el del altar, el campamento se ve oscurecido a la izquierda; W/S o la cruceta eligen, J/Intro
+  compra, Esc/Espacio/E cierran. Arriba, el ámbar y los núcleos de guardián que llevas; cada fila con su precio (gota de
+  ámbar o cristal de núcleo) o "agotado"; abajo, una placa con el texto y la respuesta a la compra.
+- **Lo que vende** (`tienda.json`, todo ajustable): tres vetas que ningún altar daba (`raiz_tensa` 120,
+  `eco_hondo` 150 desde LIANAS, `corazon_de_vidrio` 260 tras el primer guardián; su `where` pasa a ser `tienda`),
+  **Grieta nueva** 150 · 300 · 500 (`extraSlots` +1, agotada también si las grietas llegan al tope de `vetas.json`) y
+  **Piedra de corazón** 200 · 350 (pasa por `HeartStones.Collect`: si completa un corazón, sube la vida y cura).
+- **Núcleos de guardián.** Cada jefe vencido (`<sala>:boss`) da uno, una sola vez (`GameState.coreBosses`). Se
+  reconcilia al cargar: una partida antigua con jefes ya vencidos recibe sus núcleos.
+- **Nudillos de magma** (1 núcleo por nivel, tope 4): +`damagePerLevel` (1) de daño por nivel, sumado antes de los
+  multiplicadores de vetas y del remate: a un enemigo pequeño, 1 golpe más; a un guardián, `punchDamage` + 1. El
+  pisotón suma lo mismo a sus golpes. Cada golpe que acierta (puñetazo o pisotón) llena `coreGainPerHit` (0,04) por nivel
+  del núcleo del pecho.
+- **Coraza de basalto** (1 núcleo por nivel, tope 4): un golpe de `strongHit` (2) o más quita `reductionPerLevel` (1)
+  menos por nivel, nunca menos de `minDamage` (1). Se aplica después de las vetas (Corazón de vidrio). Mientras te
+  recoges, el primer golpe te hace daño pero no te empuja ni te interrumpe.
+- **Esquirla de memoria.** El coleccionable "FRAGMENTO" se llama así en todo lo que ve el jugador (aviso al cogerlo,
+  ficha de partida del título, página de progreso del mapa).
+
+**Decisiones tomadas (para revisar)**
+
+1. **Claves internas sin renombrar.** `FRAGMENTO` y `GameState.fragments` mantienen el nombre: renombrarlos obligaba a
+   migrar partidas, salas y scripts de diseño sin ganar nada visible. Solo cambia el texto.
+2. **"Medio corazón".** La vida del gólem va en corazones enteros (no hay medios), así que "medio corazón" se lee como
+   la unidad mínima de daño: un golpe fuerte (2 o más) pierde 1 por nivel y nunca baja de 1. Hoy los golpes de 2 solo
+   salen con Corazón de vidrio; las zonas hondas (§ 9.5) deberían pegar 2. Si se quieren medios corazones de verdad, es
+   un cambio de HUD y de vida aparte.
+3. **"+1 de daño" literal.** Un nivel suma 1 a la base del golpe antes de multiplicar: dobla el puñetazo contra
+   enemigos pequeños (todos tienen 1-3 golpes) y sube un 60 % el daño a los guardianes actuales (`punchDamage` 1,6). Es
+   fuerte a propósito (§ 4: quien pelea llega con ventaja), pero conviene mirarlo en el equilibrio (§ 9.5).
+4. **Embestida.** Hoy la embestida no hace daño a enemigos ni a jefes (solo rompe muros), así que los Nudillos no
+   tienen dónde sumarse ahí; cuando haga daño, que use `ZoneGame.KnucklePunch`.
+5. **Topes.** 4 niveles por objeto con 7 jefes: no se pueden completar los dos; elegir es parte del diseño.
+6. **Las esquirlas siguen abriendo grietas** (`fragmentsPerSlot` 2 de `vetas.json`), como antes; § 5 proponía que las
+   grietas solo se compraran. Cambiarlo quitaría grietas a partidas existentes: se deja para cuando se decida.
+7. **En las pruebas sin nadie al mando** (pilotos, el pase) el taller se cierra solo a los 1,5 s, como el panel de
+   poderes. Banderas de captura: `-nucleoShop <s>`, `-nucleoShopSel <n>`, `-nucleoShopBuy <s>,...`,
+   `-nucleoShopBought id,...`, `-nucleoCores <n>`, `-nucleoKnuckles <n>`, `-nucleoCarapace <n>`.
+
+**Pendiente:** Tinta de glifo y Farolillo (§ 3, van con el mapa, § 6); que la lista crezca con cada petición cumplida
+(ya admite condiciones `need`); efectos de compra (el amigo tallando) y su voz al vender.

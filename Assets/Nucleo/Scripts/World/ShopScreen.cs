@@ -125,7 +125,7 @@ namespace Nucleo.World
                 if (Shop.IsCoreItem(it.kind)) label += $"  {Shop.Level(state, it.kind)}/{shop.MaxLevel(it.kind)}";
                 bool afford = !sold && shop.CanBuy(state, it) == ShopResult.Ok;
                 PixelUi.Text(r.x + 8, r.y + 4, label, chosen ? PixelUi.AmberLight : sold ? PixelUi.Dim : PixelUi.Bone);
-                float right = r.xMax - 8;
+                float right = r.xMax - 11; // clear of the slab's carved end
                 if (sold) PixelUi.TextRight(right, r.y + 4, "agotado", PixelUi.Dim);
                 else if (Shop.IsCoreItem(it.kind))
                 {

@@ -76,7 +76,7 @@ namespace Nucleo.World
         // Coraza de basalto: this gathering (Recogerse) already let one hit through without breaking.
         bool gatherHitSpent;
         // QA: -nucleoShop <s> opens the shop at s; -nucleoShopSel <n> chooses row n; -nucleoShopBuy <s>[,<s>...] buys the chosen row at each s.
-        float shopOpenAt = -1f; int shopSelArg = -1; readonly List<float> shopBuyAt = new();
+        float shopOpenAt = -1f, shopAutoCloseAt = -1f; int shopSelArg = -1; readonly List<float> shopBuyAt = new();
         /// <summary>The shop rules (tienda.json).</summary>
         public Shop Shop => shop;
         /// <summary>Levels of the core items in effect.</summary>
@@ -1278,6 +1278,8 @@ namespace Nucleo.World
             if (shopScreen.Open) return;
             shopScreen.Show();
             if (shopSelArg >= 0) shopScreen.Select(shopSelArg);
+            // Unattended runs (pilots, the QA pass) cannot press Esc: unless a capture asked for the shop, it closes by itself.
+            shopAutoCloseAt = Unattended && !Arg("-nucleoShop") ? ShotClock + 1.5f : -1f;
             giant.InputLocked = true;
             Debug.Log($"[Zone] shop open t={ShotClock:F2} amber={state.amber} cores={state.guardianCores}");
         }
@@ -2090,7 +2092,9 @@ namespace Nucleo.World
             // The friend's workshop (ShopScreen); QA timers open it and buy at given capture times.
             if (shopOpenAt >= 0f && ShotClock >= shopOpenAt && shop != null) { shopOpenAt = -1f; OpenShop(); }
             if (shopScreen.Open && shopBuyAt.Count > 0 && ShotClock >= shopBuyAt[0]) { shopBuyAt.RemoveAt(0); shopScreen.BuySelected(shop, state); }
-            if (!paused && shopScreen.Open && shopScreen.HandleInput(shop, state))
+            bool shopAuto = shopScreen.Open && shopAutoCloseAt >= 0f && ShotClock >= shopAutoCloseAt;
+            if (shopAuto) { shopAutoCloseAt = -1f; shopScreen.Close(); }
+            if (!paused && shopScreen.Open && shopScreen.HandleInput(shop, state) || shopAuto)
             {
                 giant.InputLocked = sceneLock;
                 interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
