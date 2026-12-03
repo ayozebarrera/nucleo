@@ -1,99 +1,106 @@
 flowchart TB
-  subgraph P["Pueblo (prólogo: la huida)"]
-    P1["P1 Laboratorio"]
-    P2["P2 Pasillos"]
-    P3["P3 Plaza"]
-    P4["P4 Puerta norte"]
-    P5["P5 Camino a la grieta"]
+  subgraph P["Pueblo (prólogo: la huida) — construido"]
+    P1["P1 Celda del laboratorio"]
+    P2["P2 Calles de noche"]
+    P3["P3 Borde de la grieta"]
   end
-  subgraph G["La Grieta (cueva de musgo, donde encontraron al gigante)"]
+  subgraph G["La Grieta (cueva de musgo, donde encontraron al gigante) — construida salvo G10"]
     G1["G1 Entrada bloqueada ⟶ PURIFICAR"]
+    C1["C1 El amigo (en G1; no es sala) ⟶ LEER"]
     G2["G2 Sala del musgo"]
     G3["G3 Pozo vertical"]
-    G4["G4 Galería de cristales"]
+    G4["G4 Galería de cristales ⟶ FRAGMENTO"]
+    G13["G13 Hueco del descanso"]
     G5["G5 Repisa alta ⟶ FRAGMENTO"]
     G6["G6 Raíz madre ⟶ LIANAS"]
     G7["G7 Cámara del eco"]
-    G8["G8 Grieta estrecha"]
+    G8["G8 Grieta estrecha ⟶ LOSA"]
     G9["G9 Santuario de la grieta ⟶ MEMORIA_1, INSCRIPCION"]
-    G10["G10 Lago oscuro ⟶ FRAGMENTO"]
-    G11["G11 Guardián de la grieta (jefe) ⟶ veta corteza"]
-    G12["G12 Descenso"]
-    C1["C1 Campamento del amigo (en G1) ⟶ LEER"]
+    G10["G10 Lago oscuro (sin construir) ⟶ FRAGMENTO"]
+    G11["G11 Guardián de la grieta (jefe)"]
+    G12["G12 Mirador"]
   end
-  subgraph B["Bosque Hundido (bosque subterráneo, setas y raíces)"]
+  subgraph B["Bosque Hundido (bosque subterráneo, setas y raíces) — construido"]
     B1["B1 Fondo del descenso"]
     B2["B2 Claro de setas muertas"]
     B3["B3 Bóveda de raíces"]
     B4["B4 Árbol hueco"]
+    B13["B13 Refugio del tronco"]
     B5["B5 Nido corrompido"]
-    B6["B6 Corazón del bosque ⟶ CARGA"]
-    B7["B7 Copas"]
-    B8["B8 Santuario del bosque ⟶ MEMORIA_2, fragmento"]
+    B6["B6 Corazón del bosque ⟶ CORAZON, FRAGMENTO"]
+    B7["B7 Copas ⟶ FRAGMENTO"]
+    B8["B8 Santuario del bosque ⟶ MEMORIA_2, PISOTON"]
     B9["B9 Raíces profundas"]
-    B10["B10 Guardiana del bosque (jefa) ⟶ FUERZA"]
-    B11["B11 Nodo alto ⟶ FRAGMENTO"]
-    B12["B12 Puerta antigua ⟶ FRAGMENTO"]
+    B10["B10 Guardiana del bosque (jefa) ⟶ SETAS"]
+    B11["B11 Sima de las setas"]
+    B12["B12 Puerta antigua ⟶ FRAGMENTO, TAPON:B12"]
   end
-  subgraph L["Lagos Turquesa (agua, corrientes)"]
+  subgraph L["Lagos Turquesa (PROPUESTA, sin construir)"]
     L1["L1 Orilla"]
-    L2["L2 Cascada muerta ⟶ SETAS"]
+    L2["L2 Cascada muerta"]
     L3["L3 Lago turquesa"]
     L4["L4 Manantial ⟶ AGUA"]
     L5["L5 Fondo del lago"]
     L6["L6 Santuario del lago ⟶ MEMORIA_3, LANZAR"]
     L7["L7 Islotes"]
-    L8["L8 Guardián del lago (jefe) ⟶ FRAGMENTO"]
+    L8["L8 Guardián del lago (jefe) ⟶ FUERZA, FRAGMENTO"]
     L9["L9 Corriente"]
     L10["L10 Cueva de ecos ⟶ FRAGMENTO"]
   end
-  subgraph R["Ruinas del pueblo de piedra (la memoria del gigante)"]
+  subgraph R["Ruinas del pueblo de piedra (PROPUESTA, sin construir)"]
     R1["R1 Puertas del pueblo antiguo"]
     R2["R2 Calle de estatuas"]
-    R3["R3 Templo"]
+    R3["R3 Templo ⟶ CARGA"]
     R4["R4 Archivo ⟶ MEMORIA_4"]
     R5["R5 Forja"]
     R6["R6 Torre ⟶ FRAGMENTO"]
     R7["R7 Pozo del núcleo"]
   end
-  subgraph N["El Núcleo (final)"]
+  subgraph N["El Núcleo (final; PROPUESTA, sin construir)"]
     N1["N1 Antecámara"]
     N2["N2 El ser oscuro (jefe)"]
     N3["N3 El núcleo"]
   end
   P1 --- P2
   P2 --- P3
-  P3 --- P4
-  P4 --- P5
-  P5 --> G1
+  P3 --> G1
   G1 ---|PURIFICAR| G2
+  G1 ---|INSCRIPCION| C1
   G2 --- G3
+  G2 ---|AGUA| G10
+  G8 --> G2
+  G2 -->|LIANAS + LOSA| G8
   G3 ---|PURIFICAR| G4
   G3 ---|LIANAS| G5
-  G4 --- G6
+  G4 --- G13
+  G4 ---|PURIFICAR| G6
   G6 ---|LIANAS| G7
   G7 --- G8
-  G8 --- G2
   G7 --- G9
-  G7 ---|LIANAS| G11
+  G7 ---|LIANAS + LEER| G11
+  G7 ---|TAPON:B12| B12
   G11 --- G12
-  G2 ---|AGUA| G10
-  G10 ---|AGUA| L3
-  G12 --> B1
+  G12 ---|LIANAS| B1
   B1 --- B2
-  B2 --- B3
-  B3 --- B4
-  B4 ---|PURIFICAR| B5
-  B5 --- B6
-  B2 ---|LIANAS| B7
-  B7 --- B8
-  B4 ---|CARGA| B9
-  B9 --- B10
-  B6 ---|LANZAR| B11
   B1 ---|LEER| B12
-  B12 ---|LIANAS + FUERZA| G7
-  B10 --- L1
-  L1 ---|CARGA| L2
+  B1 -->|SETAS| B12
+  B12 --> B1
+  B2 --- B3
+  B2 -->|SETAS| B7
+  B7 --> B2
+  B7 -->|SETAS| B8
+  B3 ---|PISOTON| B4
+  B3 ---|LIANAS + LEER| B8
+  B4 --- B13
+  B4 ---|PURIFICAR| B5
+  B4 ---|CORAZON| B9
+  B5 --- B6
+  B9 --- B10
+  B9 ---|AGUA| L9
+  B10 ---|SETAS| B11
+  B11 ---|SETAS| L1
+  G10 ---|AGUA| L3
+  L1 ---|PURIFICAR| L2
   L2 --- L3
   L3 ---|SETAS| L4
   L3 ---|AGUA| L5
@@ -101,7 +108,6 @@ flowchart TB
   L1 ---|LANZAR| L7
   L7 --- L8
   L5 ---|AGUA| L9
-  L9 ---|AGUA| B9
   L3 ---|LEER| L10
   L8 ---|FUERZA| R1
   R1 --- R2
@@ -113,4 +119,3 @@ flowchart TB
   R7 -->|MEMORIA_1 + MEMORIA_2 + MEMORIA_3 + MEMORIA_4| N1
   N1 --- N2
   N2 --- N3
-  G1 ---|INSCRIPCION| C1

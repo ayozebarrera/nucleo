@@ -5,12 +5,18 @@
 > Borrador original del 2026-12-02. Todo lo que hay aquí es **propuesta** salvo lo que ya
 > está en `design/concepto.md` § Decisiones. Datos: `design/mapa/grafo.json`. Análisis: `python3 tools/design/grafo.py`
 > (el último resultado está en `design/mapa/analisis.txt`).
+> **2026-12-03:** el grafo se rehízo a partir de las salas construidas. Pueblo, Grieta y Bosque (P, G, B) son lo
+> construido, puerta a puerta; Lagos, Ruinas y Núcleo (L, R, N) y G10 siguen siendo **propuesta** (`"proposal": true`).
 
 ## Estado de construcción
 
-- **La Grieta: jugable** (2026-12-02). 11 salas (G10, el Lago oscuro, necesita AGUA y queda para cuando existan los
-  Lagos). Salas en `tools/design/salas_grieta.py` → `Assets/Nucleo/Data/Zones/grieta.json`. Pruebas en
-  `production/qa/evidence/grieta/`.
+- **El Pueblo: jugable.** 3 salas (P1 Celda del laboratorio, P2 Calles de noche, P3 Borde de la grieta). Sin vuelta:
+  G1 no tiene puerta de regreso. Salas en `tools/design/salas_pueblo.py` → `Assets/Nucleo/Data/Zones/pueblo.json`.
+- **La Grieta: jugable** (2026-12-02). 12 salas con G13, la sala de descanso (G10, el Lago oscuro, necesita AGUA y
+  queda para cuando existan los Lagos; la puerta de G2 hacia él ya existe). Salas en `tools/design/salas_grieta.py` →
+  `Assets/Nucleo/Data/Zones/grieta.json`. Pruebas en `production/qa/evidence/grieta/`.
+- **El Bosque Hundido: jugable.** 13 salas con B13, la sala de descanso. Salas en `tools/design/salas_bosque.py` →
+  `Assets/Nucleo/Data/Zones/bosque.json`. Sus salidas a los Lagos (B9 → L9, B11 → L1) llevan a salas sin construir.
 
 ## La idea
 
@@ -28,12 +34,12 @@ jugador sabe desde el principio que ahí hay algo y que volverá.
 
 | Zona | Salas | Qué es | Qué se consigue |
 |---|---|---|---|
-| Pueblo (prólogo) | 5 | La huida del laboratorio con el amigo. No se vuelve. | — |
-| La Grieta | 12 | Cueva de musgo donde encontraron al gigante (la sala de la prueba 03) | Purificar, lianas, leer, fuerza (jefe) |
-| Bosque Hundido | 12 | Bosque subterráneo de raíces y setas | Setas, carga profunda |
-| Lagos Turquesa | 10 | Lagos y corrientes | Agua limpia, lanzar |
-| Ruinas | 7 | El pueblo de piedra del gigante: la memoria | El último recuerdo |
-| El Núcleo | 3 | El ser oscuro y el final con elección | — |
+| Pueblo (prólogo) | 3 | La huida del laboratorio con el amigo. No se vuelve. | — |
+| La Grieta | 13 (G10 sin construir) | Cueva de musgo donde encontraron al gigante (la sala de la prueba 03) | Purificar, lianas, leer (el amigo), recuerdo 1. El jefe (G11) da solo su veta |
+| Bosque Hundido | 13 | Bosque subterráneo de raíces y setas | Pisotón (B8), corazón del bosque (B6), setas (jefa, B10), recuerdo 2 |
+| Lagos Turquesa (propuesta) | 10 | Lagos y corrientes | Agua limpia, lanzar, embestida (jefe, L8) |
+| Ruinas (propuesta) | 7 | El pueblo de piedra del gigante: la memoria | Carga profunda, el último recuerdo |
+| El Núcleo (propuesta) | 3 | El ser oscuro y el final con elección | — |
 
 **49 salas.** A unos 5–7 minutos por sala de media (contando volver atrás) son 4–6 horas, el objetivo de entrada.
 
@@ -43,19 +49,27 @@ jugador sabe desde el principio que ahí hay algo y que volverá.
 |---|---|---|---|
 | PURIFICAR | G1 (la grieta bloqueada, tutorial) | Costras y cristales pequeños | La entrada de la grieta tapada |
 | LIANAS | G6 Raíz madre (purificarla) | Paredes con lianas secas se vuelven trepables | Lianas grises y secas por todas partes |
-| LEER | G9 Santuario (el amigo aprende) | Puertas antiguas y mecanismos | Puertas con inscripciones |
-| FUERZA | G11 jefe de la Grieta | Paredes reforzadas, bloques grandes | Paredes agrietadas con refuerzo |
-| SETAS | B6 Corazón del bosque | Setas que rebotan muy alto | Setas mustias y grises |
-| CARGA | B8 Santuario del bosque | Corrupción profunda | Venas gruesas magenta desde la Grieta |
-| AGUA | L4 Manantial | Bucear, corrientes | Agua turbia magenta, quieta |
-| LANZAR | L6 Santuario del lago | Nodos lejanos o altos | Nodos de corrupción fuera de alcance |
-| 4 recuerdos | G9, B8, L6, R4 | El descenso final | — |
+| LEER | El amigo en G1, al llevarle la inscripción de G9 | Puertas de glifos (G7 → G11, B1 → B12, B3 → B8) | Puertas con inscripciones |
+| PISOTON | B8 Santuario del bosque (altar) | Suelo de raíz seca (B3 → B4; galería baja de G4), rebote sobre espinas | Suelo de raíz seca |
+| CORAZON | B6 Corazón del bosque (curarlo, tras sus tres alimentadoras) | Raíces dormidas (B4 → B9); el nido de B5 se apaga | Raíces grises con vetas ámbar apagadas |
+| SETAS | B10 Guardiana del bosque (jefa) | Setas que rebotan muy alto (B10 → B11 → Lagos, B2 → B7, B1 → B12 por arriba, fragmento de G4) | Setas mustias y grises |
+| AGUA | L4 Manantial (propuesta) | Bucear, corrientes (G2 → G10, B9 → L9) | Agua turbia magenta, quieta |
+| LANZAR | L6 Santuario del lago (propuesta) | Nodos lejanos o altos (nodo alto de B6) | Nodos de corrupción fuera de alcance |
+| FUERZA | L8 jefe del lago (propuesta; ninguna sala construida la da) | Paredes reforzadas (nichos de G12 y B3) | Paredes agrietadas con refuerzo |
+| CARGA | R3 Templo (propuesta; ninguna sala construida la da) | Raíces profundas (escondite de G1, nicho de B5) | Raíces gruesas desde la Grieta |
+| 4 recuerdos | G9, B8, L6 y R4 (estos dos, propuesta) | El descenso final | — |
+
+Atajos de estado: la losa de G8 (golpe purificador encima) abre G8 → G2, y después las lianas de G2 suben a G8; la
+fuente del tapón de B12 abre el suelo de G7 (G7 ↔ B12).
 | 7 fragmentos de núcleo | Salas opcionales | Nada (cada 2 abren una grieta para vetas, `design/sistemas/vetas.md`; la vida máxima sube con las piedras de corazón, `design/sistemas/piedras-de-corazon.md`) | Rincones visibles pero inalcanzables |
 
 ## Orden (resultado del script)
 
-PURIFICAR → LIANAS + LEER + recuerdo 1 → FUERZA → (caída al bosque) SETAS → CARGA + recuerdo 2 → AGUA → LANZAR +
-recuerdo 3 → recuerdo 4 → final. Las 49 salas son alcanzables; **ninguna trampa**: desde cualquier sala, en cualquier
+Construido: PURIFICAR → LIANAS → recuerdo 1 + inscripción (G9) → losa de G8 → LEER (el amigo, G1) → jefe de la
+Grieta (solo veta) → (caída al bosque, se vuelve por las lianas) → PISOTON + recuerdo 2 (B8) → CORAZON (B6) → SETAS
+(jefa, B10) → salida a los Lagos. Propuesta: AGUA → LANZAR + recuerdo 3 → FUERZA (jefe del lago) → CARGA (Ruinas) →
+recuerdo 4 → final. El orden exacto lo da el script; el comentario de 2026-12-02 que sigue se refiere al grafo de
+entonces y hay que volver a comprobarlo con el nuevo. Las 49 salas eran alcanzables; **ninguna trampa**: desde cualquier sala, en cualquier
 momento, se puede terminar el juego (comprobado; la comprobación se ha visto fallar con un grafo roto a propósito).
 
 ## Salas de descanso (2026-12-03)
@@ -66,111 +80,126 @@ Decisión del desarrollador, como los bancos de Hollow Knight: cada altar de des
 
 - **Lago oscuro** (G10, en la Grieta): se ve desde la primera zona y se abre con el AGUA de los Lagos; además es un atajo
   Grieta ↔ Lagos.
-- **Nodo alto** del Corazón del bosque (B11): con LANZAR.
+- **Nodo alto** dentro del Corazón del bosque (B6, fragmento): con LANZAR. (B11 ya no es el nodo alto: es la Sima de
+  las setas, la salida a los Lagos.)
 - **Raíces profundas** (B9) ↔ **Corriente** (L9): atajo bosque ↔ lagos al tener AGUA.
-- **Puerta antigua** del bosque (B12) con LEER, que además sube de vuelta a la Grieta con LIANAS.
+- **Puerta antigua** del bosque (B12) con LEER; su fuente de tapón abre el suelo de G7 (atajo B12 ↔ G7, el
+  campamento). Con SETAS, la seta de B1 lleva además al paso alto de B12.
+- **Galería baja de G4** con PISOTON (piedra de corazón) y **fragmento de G4** con SETAS.
+- **Copas** (B7, fragmento) con SETAS desde B2.
+- **Nichos** con FUERZA (G12, B3) y **raíces profundas** con CARGA (escondite de G1, nicho de B5): se ven desde la
+  primera visita y se abren con poderes de zonas aún sin construir.
 
-Son pocas todavía (4). Un metroidvania bien valorado suele tener más: es lo primero que propongo ampliar cuando el
+Las de las dos zonas construidas ya son más; las que dependen de AGUA, LANZAR, FUERZA y CARGA esperan a los Lagos y
+las Ruinas. Un metroidvania bien valorado suele tener más: es lo primero que propongo ampliar cuando el
 reparto de zonas esté aceptado.
 
 ## Mapa
 
 ```mermaid
 flowchart TB
-  subgraph P["Pueblo (prólogo: la huida)"]
-    P1["P1 Laboratorio"]
-    P2["P2 Pasillos"]
-    P3["P3 Plaza"]
-    P4["P4 Puerta norte"]
-    P5["P5 Camino a la grieta"]
+  subgraph P["Pueblo (prólogo: la huida) — construido"]
+    P1["P1 Celda del laboratorio"]
+    P2["P2 Calles de noche"]
+    P3["P3 Borde de la grieta"]
   end
-  subgraph G["La Grieta (cueva de musgo, donde encontraron al gigante)"]
+  subgraph G["La Grieta (cueva de musgo, donde encontraron al gigante) — construida salvo G10"]
     G1["G1 Entrada bloqueada ⟶ PURIFICAR"]
+    C1["C1 El amigo (en G1; no es sala) ⟶ LEER"]
     G2["G2 Sala del musgo"]
     G3["G3 Pozo vertical"]
-    G4["G4 Galería de cristales"]
+    G4["G4 Galería de cristales ⟶ FRAGMENTO"]
+    G13["G13 Hueco del descanso"]
     G5["G5 Repisa alta ⟶ FRAGMENTO"]
     G6["G6 Raíz madre ⟶ LIANAS"]
     G7["G7 Cámara del eco"]
-    G8["G8 Grieta estrecha"]
-    G9["G9 Santuario de la grieta ⟶ MEMORIA_1, LEER"]
-    G10["G10 Lago oscuro ⟶ FRAGMENTO"]
-    G11["G11 Guardián de la grieta (jefe) ⟶ veta corteza"]
-    G12["G12 Descenso"]
+    G8["G8 Grieta estrecha ⟶ LOSA"]
+    G9["G9 Santuario de la grieta ⟶ MEMORIA_1, INSCRIPCION"]
+    G10["G10 Lago oscuro (sin construir) ⟶ FRAGMENTO"]
+    G11["G11 Guardián de la grieta (jefe)"]
+    G12["G12 Mirador"]
   end
-  subgraph B["Bosque Hundido (bosque subterráneo, setas y raíces)"]
+  subgraph B["Bosque Hundido (bosque subterráneo, setas y raíces) — construido"]
     B1["B1 Fondo del descenso"]
     B2["B2 Claro de setas muertas"]
     B3["B3 Bóveda de raíces"]
     B4["B4 Árbol hueco"]
+    B13["B13 Refugio del tronco"]
     B5["B5 Nido corrompido"]
-    B6["B6 Corazón del bosque ⟶ CARGA"]
-    B7["B7 Copas"]
-    B8["B8 Santuario del bosque ⟶ MEMORIA_2, fragmento"]
+    B6["B6 Corazón del bosque ⟶ CORAZON, FRAGMENTO"]
+    B7["B7 Copas ⟶ FRAGMENTO"]
+    B8["B8 Santuario del bosque ⟶ MEMORIA_2, PISOTON"]
     B9["B9 Raíces profundas"]
-    B10["B10 Guardiana del bosque (jefa) ⟶ FUERZA"]
-    B11["B11 Nodo alto ⟶ FRAGMENTO"]
-    B12["B12 Puerta antigua ⟶ FRAGMENTO"]
+    B10["B10 Guardiana del bosque (jefa) ⟶ SETAS"]
+    B11["B11 Sima de las setas"]
+    B12["B12 Puerta antigua ⟶ FRAGMENTO, TAPON:B12"]
   end
-  subgraph L["Lagos Turquesa (agua, corrientes)"]
+  subgraph L["Lagos Turquesa (PROPUESTA, sin construir)"]
     L1["L1 Orilla"]
-    L2["L2 Cascada muerta ⟶ SETAS"]
+    L2["L2 Cascada muerta"]
     L3["L3 Lago turquesa"]
     L4["L4 Manantial ⟶ AGUA"]
     L5["L5 Fondo del lago"]
     L6["L6 Santuario del lago ⟶ MEMORIA_3, LANZAR"]
     L7["L7 Islotes"]
-    L8["L8 Guardián del lago (jefe) ⟶ FRAGMENTO"]
+    L8["L8 Guardián del lago (jefe) ⟶ FUERZA, FRAGMENTO"]
     L9["L9 Corriente"]
     L10["L10 Cueva de ecos ⟶ FRAGMENTO"]
   end
-  subgraph R["Ruinas del pueblo de piedra (la memoria del gigante)"]
+  subgraph R["Ruinas del pueblo de piedra (PROPUESTA, sin construir)"]
     R1["R1 Puertas del pueblo antiguo"]
     R2["R2 Calle de estatuas"]
-    R3["R3 Templo"]
+    R3["R3 Templo ⟶ CARGA"]
     R4["R4 Archivo ⟶ MEMORIA_4"]
     R5["R5 Forja"]
     R6["R6 Torre ⟶ FRAGMENTO"]
     R7["R7 Pozo del núcleo"]
   end
-  subgraph N["El Núcleo (final)"]
+  subgraph N["El Núcleo (final; PROPUESTA, sin construir)"]
     N1["N1 Antecámara"]
     N2["N2 El ser oscuro (jefe)"]
     N3["N3 El núcleo"]
   end
   P1 --- P2
   P2 --- P3
-  P3 --- P4
-  P4 --- P5
-  P5 --> G1
+  P3 --> G1
   G1 ---|PURIFICAR| G2
+  G1 ---|INSCRIPCION| C1
   G2 --- G3
+  G2 ---|AGUA| G10
+  G8 --> G2
+  G2 -->|LIANAS + LOSA| G8
   G3 ---|PURIFICAR| G4
   G3 ---|LIANAS| G5
-  G4 --- G6
+  G4 --- G13
+  G4 ---|PURIFICAR| G6
   G6 ---|LIANAS| G7
   G7 --- G8
-  G8 --- G2
   G7 --- G9
-  G7 ---|LIANAS| G11
+  G7 ---|LIANAS + LEER| G11
+  G7 ---|TAPON:B12| B12
   G11 --- G12
-  G2 ---|AGUA| G10
-  G10 ---|AGUA| L3
-  G12 --> B1
+  G12 ---|LIANAS| B1
   B1 --- B2
-  B2 --- B3
-  B3 --- B4
-  B4 ---|PURIFICAR| B5
-  B5 --- B6
-  B2 ---|LIANAS| B7
-  B7 --- B8
-  B4 ---|CARGA| B9
-  B9 --- B10
-  B6 ---|LANZAR| B11
   B1 ---|LEER| B12
-  B12 ---|LIANAS| G7
-  B10 --- L1
-  L1 ---|CARGA| L2
+  B1 -->|SETAS| B12
+  B12 --> B1
+  B2 --- B3
+  B2 -->|SETAS| B7
+  B7 --> B2
+  B7 -->|SETAS| B8
+  B3 ---|PISOTON| B4
+  B3 ---|LIANAS + LEER| B8
+  B4 --- B13
+  B4 ---|PURIFICAR| B5
+  B4 ---|CORAZON| B9
+  B5 --- B6
+  B9 --- B10
+  B9 ---|AGUA| L9
+  B10 ---|SETAS| B11
+  B11 ---|SETAS| L1
+  G10 ---|AGUA| L3
+  L1 ---|PURIFICAR| L2
   L2 --- L3
   L3 ---|SETAS| L4
   L3 ---|AGUA| L5
@@ -178,7 +207,6 @@ flowchart TB
   L1 ---|LANZAR| L7
   L7 --- L8
   L5 ---|AGUA| L9
-  L9 ---|AGUA| B9
   L3 ---|LEER| L10
   L8 ---|FUERZA| R1
   R1 --- R2
@@ -248,7 +276,8 @@ resto de datos del proyecto, porque `JsonUtility` enlaza por nombre de campo). T
 
 **Arena** (`tools/design/salas_grieta.py`, bloque G11): 50 × 17, suelo a 3 m. A la izquierda quedan las lianas a G7
 (puerta de abajo), un escalón de 2 m, una repisa a 4 m y otra más alta (a 6 m) sobre el escalón. Esa zona es terreno del
-héroe, y el guardián no la pisa: se mueve solo entre x 22 y 43,5. A la derecha están la pared reforzada (F) y la salida a G12.
+héroe, y el guardián no la pisa: se mueve solo entre x 22 y 43,5. A la derecha están la pared agrietada (k, se rompe a
+golpes) y la salida a G12.
 
 **Reglas que no cambian** (decisión de combate del 2026-12-02, ver `design/concepto.md`): el combate se gana **a
 golpes**. Cada puñetazo quita 1,6 de 100 (unos 63 golpes; con el golpe nuevo, que encadena unos 4 por segundo, el
@@ -278,7 +307,7 @@ los momentos de castigarlo.
 
 **Al vencerlo:** se arrodilla, la purificación sale de su cuerpo (onda limpiadora), y el cuerpo se queda arrodillado y
 limpio como parte del escenario, sin colisión. Se abren las puertas, y
-el altar da FUERZA y la veta *corteza*. Si se vuelve a cargar la sala con el jefe ya vencido, el cuerpo aparece en el
+el altar da la veta *corteza* (ningún poder: la Embestida, FUERZA, ya no es de este jefe). Si se vuelve a cargar la sala con el jefe ya vencido, el cuerpo aparece en el
 punto de aparición del jefe, también sin colisión.
 
 ## Poderes: reliquia y explicación
@@ -287,8 +316,8 @@ Decisión del desarrollador (2026-12-02): un poder no se gana solo; se recoge, y
 
 - **Reliquia.** Al ganarse un poder (las llaves de `Assets/Nucleo/Data/abilities.json`: PURIFICAR, LIANAS, LEER,
   FUERZA, SETAS, CARGA, PISOTON) aparece un cristal de la luz del planeta (ámbar con corazón turquesa, halo suave, unas motas,
-  flota y gira despacio). Altar (G1, B8): reposa sobre el altar desde que la sala se carga. Jefe (G11): baja por el rayo de
-  luz hasta el altar cuando el guardián cae. Raíz o nodo (G6, B6): sale del nodo curado y se queda delante, a la altura del
+  flota y gira despacio). Altar (G1, B8): reposa sobre el altar desde que la sala se carga. Jefe (B10, SETAS; el de
+  G11 ya no da poder): baja por el rayo de luz hasta el altar cuando el jefe cae. Raíz o nodo (G6, B6): sale del nodo curado y se queda delante, a la altura del
   pecho. Tarda 1,2 s en asentarse y no se puede coger antes.
 - **El poder solo se da al tocar la reliquia.** Fragmentos, vetas y recuerdos siguen como antes (aviso pequeño al tocar
   el altar o curar el nodo). LEER lo enseña el amigo: no hay reliquia, el panel se abre al terminar la conversación.
