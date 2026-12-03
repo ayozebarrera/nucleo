@@ -1,7 +1,7 @@
 {
  "zone": "S",
  "name": "La Sima",
- "biome": "grieta",
+ "biome": "sima",
  "rooms": [
   {
    "id": "S1",
