@@ -67,7 +67,7 @@ namespace Nucleo.World.Enemies
                     Face(golem.x >= pos.x ? 1 : -1);
                     anim.Play("fly", true); anim.Speed = 1f;
                     glow = Mathf.MoveTowards(glow, 0f, dt * 3f);
-                    if (cycle.Phase == AttackPhase.Ready && (golem - pos).sqrMagnitude < P.triggerRange * P.triggerRange)
+                    if (cycle.Phase == AttackPhase.Ready && !game.PlayerSheltered && (golem - pos).sqrMagnitude < P.triggerRange * P.triggerRange)
                     {
                         cycle.Begin(); Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}");
                         Sound(T.telegraphSound, T.telegraphVolume);

@@ -118,7 +118,7 @@ namespace Nucleo.World.Enemies
             {
                 case AttackPhase.Ready:
                     reach = 0f; glow = 0f;
-                    if (RootRules.Stalks(new Vector2(homeX, floorY), golem, R.triggerRange, R.triggerHeight))
+                    if (!game.PlayerSheltered && RootRules.Stalks(new Vector2(homeX, floorY), golem, R.triggerRange, R.triggerHeight))
                     {
                         float x = RootRules.StrikeX(homeX, golem.x, R.leash);
                         if (FloorAt(x))

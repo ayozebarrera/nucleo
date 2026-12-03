@@ -65,7 +65,7 @@ namespace Nucleo.World.Enemies
                     glow = Mathf.MoveTowards(glow, 0f, dt * 3f);
                     if (knockT <= 0f) p.x = Walk(p.x, E.speed * dt);
                     anim.Play("walk", true); anim.Speed = 1f;
-                    if (cycle.Phase == AttackPhase.Ready && BeetleRules.Sees(new Vector2(p.x, floorY), facing, golem, E.sightRange, E.sightHeight))
+                    if (cycle.Phase == AttackPhase.Ready && !game.PlayerSheltered && BeetleRules.Sees(new Vector2(p.x, floorY), facing, golem, E.sightRange, E.sightHeight))
                     {
                         cycle.Begin(); Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}");
                         Sound(T.telegraphSound, T.telegraphVolume);
