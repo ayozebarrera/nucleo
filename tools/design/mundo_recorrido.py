@@ -33,6 +33,17 @@ def load():
             importlib.import_module(f"salas_{z}")
 
 
+_CACHE = {}
+
+
+def reach(rid, keys):
+    """analyse() memoised: the same room with the same keys always reaches the same doors."""
+    k = (rid, frozenset(keys))
+    if k not in _CACHE:
+        _CACHE[k] = analyse(rid, keys)
+    return _CACHE[k]
+
+
 def gives(rid):
     rm = ROOMS[rid]
     out = set(rm.get("gives", []))
@@ -54,7 +65,7 @@ def walk(keys):
         if (rid, door) in seen or rid not in ROOMS:
             continue
         seen.add((rid, door))
-        res = analyse(rid, keys)
+        res = reach(rid, keys)
         doors, specials = res.get(door, ([], []))
         if specials and set(specials) & TAKE:
             touched.add(rid)

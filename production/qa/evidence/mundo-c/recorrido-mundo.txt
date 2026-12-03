@@ -1,0 +1,60 @@
+Recorrido del mundo desde G1 (modelo del validador; las llaves se ganan al tocar altar, jefe o nodo)
+
+  Esfera 0: 6 salas nuevas
+    salas: G1 G13 G2 G3 G4 G6
+    gana:  LEER (G1 (historia)), LIANAS (G6)
+
+  Esfera 1: 11 salas nuevas
+    salas: B1 B12 B2 B3 B8 G11 G12 G5 G7 G8 G9
+    gana:  FRAGMENTO (B12), FRAGMENTO (G5), MEMORIA_1 (G9), MEMORIA_2 (B8), PIEDRA_CORAZON (G5), PISOTON (B8), TAPON:B12 (B12)
+
+  Esfera 2: 11 salas nuevas
+    salas: B13 B4 B5 B6 S1 S2 S3 S4 S5 S6 S7
+    gana:  CORAZON (B6), MURO:S1 (S1)
+
+  Esfera 3: 2 salas nuevas
+    salas: B10 B9
+    gana:  SETAS (B10)
+
+  Esfera 4: 7 salas nuevas
+    salas: B11 B7 L1 L11 L2 L3 L4
+    gana:  AGUA (L4)
+
+  Esfera 5: 12 salas nuevas
+    salas: G10 L10 L13 L5 L6 M0 M1 M2 M3 M4 M5 M6
+    gana:  LANZAR (M3), MEMORIA_3 (L6)
+
+  Esfera 6: 8 salas nuevas
+    salas: F1 F2 F3 F4 F5 F6 F7 F8
+    gana:  CARGA (F6)
+
+  Esfera 7: 4 salas nuevas
+    salas: F9 L12 L7 L8
+    gana:  FUERZA (L8)
+
+  Esfera 8: 16 salas nuevas
+    salas: K1 K2 K3 K4 K5 K6 K7 K8 R1 R2 R3 R4 R5 R6 R8 R9
+    gana:  MEMORIA_4 (R9), TREPAR (K6)
+
+  Esfera 9: 1 salas nuevas
+    salas: R7
+    gana:  SELLO (K5 (historia))
+
+  Esfera 10: 5 salas nuevas
+    salas: H1 H2 N1 N2 N3
+    gana:  FINAL (N3)
+
+  Esfera 11: 0 salas nuevas
+    salas: -
+    gana:  -
+
+  Salas del mundo: 83; alcanzadas: 83
+  Nunca alcanzadas: ninguna
+  Puertas sin salida: G1.P
+  Final (N3): SÍ
+  Llaves al final: AGUA, CARGA, CORAZON, FINAL, FRAGMENTO, FUERZA, INSCRIPCION, LANZAR, LEER, LIANAS, LOSA, MEMORIA_1, MEMORIA_2, MEMORIA_3, MEMORIA_4, PIEDRA_CORAZON, PISOTON, PURIFICAR, SELLO, SETAS, TREPAR
+
+  Itinerario mínimo (de llave en llave): 111 pasos por sala
+    G1 G2 G3 G4 G6 G7 G9 G7 G8 G2 G3 G5 G3 G2 G8 G7 G11 G12 B1 B12 B1 B2 B3 B8 B3 B4 B5 B6 B5 B4 B13 S6 S5 S3 S2 S1 S2 S3 S5 S6 B13 B4 B9 B10 B11 L11 L1 L2 L3 L4 L3 L5 L6 L5 L13 M6 M5 M4 M3 M4 M5 B9 B4 B5 B6 F1 F2 F3 F4 F6 F4 F3 F7 F8 L3 L5 L6 L7 L12 L8 L12 L7 L6 L5 L13 M6 M5 B9 B4 B3 B2 B1 G12 K1 K2 K3 K4 K5 K6 K7 K8 R9 K8 K7 K6 K5 H1 H2 N1 N2 N3
+  Jefes: 7 (a 45 s cada uno, como el guardián de G11 con el piloto)
+  Tiempo estimado al ritmo del piloto: ruta mínima 32 min; entrando en todas las salas 72 min (calibrado con G1 -> B1 = 219 s)
