@@ -20,7 +20,7 @@ ZONES = {
     "P": ("El Pueblo", "#d9a85b"), "G": ("La Grieta", "#7cbf6a"), "B": ("Bosque hundido", "#3f9b5e"),
     "L": ("Lagos turquesa", "#45c6cf"), "S": ("La Sima", "#8f7fd6"), "M": ("Aguas muertas", "#6fa79a"),
     "K": ("La Cornisa", "#c9c9d8"), "H": ("El Pozo del gigante", "#e0c060"), "R": ("Ruinas del gigante", "#b8a888"),
-    "N": ("El Núcleo", "#d0509e"),
+    "N": ("El Núcleo", "#d0509e"), "F": ("Los Hornos del gigante", "#e0874a"),
 }
 # Built rooms the plan removes or moves (drawn crossed out, with the reason).
 GONE = {
@@ -57,15 +57,31 @@ room("M0", "Canal negro", 60, 62, 12, 108, "AGUA", "",
      "Sigue al lago oscuro de G10 hacia abajo (antes su canal iba a L3, que está al otro lado del mundo).")
 room("M1", "Charca negra", 60, 171, 60, 20, "AGUA", "", "Donde se juntan el canal de G10 y la poza de La Sima.", shape="e")
 room("M2", "Galería larga", 121, 180, 140, 10, "AGUA", "", "Pasillo inundado muy largo y bajo.")
-room("M3", "Pozas", 262, 172, 28, 46, "AGUA", "fragmento (por decidir)", "Pozos profundos con corrientes.", shape="e")
+room("M3", "El Ahogado (jefe)", 256, 168, 40, 50, "AGUA", "LANZAR",
+     "Jefe de Aguas muertas, en un pozo hondo: da Lanzar (purificar a distancia). Está en la otra punta del mundo respecto a los Lagos, a dos salas de casa por el canal de G10.", shape="e")
 room("M4", "Remanso de raíces", 291, 182, 98, 14, "AGUA", "", "Raíces del Bosque colgando dentro del agua.")
 room("M5", "Chimenea", 390, 150, 14, 46, "AGUA (corriente fuerte hacia arriba)", "",
      "La antigua L9: sube a la poza de B9 (se purifica la estera desde abajo).")
 room("M6", "Lago muerto", 405, 188, 148, 12, "AGUA", "", "Agua quieta y oscura; sale a la galería L13 y a los Lagos.")
 # ---------------------------------------------------------------- Lagos moved
-room("L8", "Serpiente de cristal (jefa)", 776, 196, 64, 26, "AGUA + SETAS (L7 → L12)", "FUERZA",
+room("L8", "Serpiente de cristal (jefa)", 776, 196, 64, 26, "AGUA + SETAS + CARGA (raíces profundas L6 → L7)", "FUERZA",
      "A la derecha de L12. El atajo de cristal con L5 (LD6) se cae: L7 y L8 ya quedan a una sala.", shape="e")
 room("L10", "Cueva de ecos", 651, 236, 40, 20, "LEER + AGUA", "FRAGMENTO", "Bajo L6, por la puerta de glifos.", shape="e")
+# ---------------------------------------------------------------- Los Hornos del gigante: the forge, between the Cornisa and the Lagos
+room("F1", "Boca del horno", 560, 96, 50, 16, "SETAS + LANZAR (nodo alto del techo de B6)", "",
+     "Entrada desde el Corazón del bosque: el nodo alto de B6 deja de ser un nicho y abre la forja.")
+room("F2", "Chimenea de humo", 610, 10, 14, 100, "", "",
+     "Pozo alto con corrientes de aire caliente hacia arriba (como las del agua, sin poder nuevo).")
+room("F3", "Fragua", 624, 36, 90, 32, "", "", "Taller del pueblo de piedra: yunques, crisoles, gólems a medio hacer.", shape="e")
+room("F4", "Cinta de piedra", 714, 60, 120, 8, "", "", "Pasillo largo y bajo: una cinta que mueve bloques.")
+room("F5", "Moldes de los gólems", 834, 26, 60, 40, "", "FRAGMENTO",
+     "El molde del que salió el gigante: aquí se cuenta qué es.", shape="e")
+room("F6", "El Capataz (jefe)", 760, 72, 64, 28, "", "CARGA", "Jefe de los Hornos: da Carga profunda.")
+room("F7", "Escoria", 640, 90, 60, 14, "", "", "")
+room("F8", "Pozo de escoria", 700, 100, 12, 26, "LANZAR (nodo alto sobre el Manantial)", "",
+     "Baja a L4: segunda entrada, desde los Lagos.")
+room("F9", "Respiradero", 894, 6, 16, 70, "", "",
+     "Sube hacia La Cornisa (se baja desde K4; subir pide el salto por paredes). Se asoma al Pozo.")
 # ---------------------------------------------------------------- La Cornisa: the east cliff, Grieta → Ruinas
 room("K1", "Salida al vacío", 304, -30, 140, 8, "FUERZA (pared reforzada en G12)", "",
      "Desde el Mirador (G12), una cornisa al aire libre: el primer cielo desde el Pueblo.")
@@ -73,8 +89,8 @@ room("K2", "Ermita del ascensor", 444, -40, 40, 24, "", "descanso", "Descanso y 
 room("K3", "Cornisa alta", 484, -30, 230, 6, "", "", "Larga y fina; viento que empuja.")
 room("K4", "Puente roto", 714, -38, 60, 16, "SETAS", "", "Se salta el hueco con setas en la pared.")
 room("K5", "Cornisa del pozo", 774, -30, 172, 6, "", "", "Termina en el brocal: se ve el Pozo bajar.")
-room("K6", "Ascensor alto", 990, -36, 16, 140, "PURIFICAR (núcleo del ascensor)", "",
-     "Ascensor de piedra del pueblo del gigante: se purifica su núcleo y sube y baja.")
+room("K6", "Torre del viento", 990, -36, 16, 140, "", "TREPAR (salto por paredes)",
+     "Final de La Cornisa: una torre de viento con la reliquia del salto por paredes; dentro, un ascensor de piedra.")
 room("K7", "Repisas del viento", 1006, 98, 60, 14, "LIANAS", "", "")
 room("K8", "Ascensor bajo", 1066, 104, 16, 90, "PURIFICAR", "",
      "Baja hasta el tejado del Último Centinela (R9): atajo Ruinas ↔ Grieta.")
@@ -88,12 +104,12 @@ for rid, name, x, y, w, h, needs, gives, shp in [
     ("R1", "Puertas del pueblo", 841, 198, 40, 24, "FUERZA", "", "r"),
     ("R2", "Calle mayor", 882, 206, 77, 10, "FUERZA", "", "r"),
     ("R3", "Casas colgantes", 900, 160, 40, 40, "FUERZA", "", "e"),
-    ("R7", "Torre", 870, 110, 16, 88, "LANZAR", "FRAGMENTO", "r"),
-    ("R4", "Templo", 976, 186, 50, 44, "LEER", "CARGA", "e"),
+    ("R7", "Torre", 870, 110, 16, 88, "TREPAR", "FRAGMENTO", "r"),
+    ("R4", "Templo", 976, 186, 50, 44, "LEER", "", "e"),
     ("R5", "Cisterna", 920, 217, 30, 44, "CARGA", "", "r"),
     ("R6", "Plaza", 976, 232, 60, 20, "CARGA", "", "r"),
     ("R8", "Taller", 1036, 232, 40, 20, "CARGA + FUERZA", "", "r"),
-    ("R9", "Último Centinela (jefe)", 1027, 196, 60, 34, "", "LANZAR, MEMORIA_4", "e"),
+    ("R9", "Último Centinela (jefe)", 1027, 196, 60, 34, "TREPAR", "MEMORIA_4", "e"),
     ("N1", "Antecámara", 927, 324, 80, 20, "", "", "r"),
     ("N2", "Corazón del mundo", 937, 345, 60, 30, "", "", "e"),
     ("N3", "Final", 952, 376, 30, 18, "", "", "r"),
@@ -101,7 +117,7 @@ for rid, name, x, y, w, h, needs, gives, shp in [
     room(rid, name, x, y, w, h, needs, gives, "Esquema: las Ruinas y el Núcleo aún no tienen salas diseñadas.", shape=shp)
 
 # Links between rooms that are not side by side on the plan (dotted), with what they need.
-LINKS = [("G3", "S1", "MURO:S1 (se rompe desde S1)"), ("S6", "B13", ""), ("G10", "M0", "AGUA"),
+LINKS = [("B6", "F1", "SETAS + LANZAR"), ("F8", "L4", "LANZAR"), ("K4", "F9", "caída"), ("G3", "S1", "MURO:S1 (se rompe desde S1)"), ("S6", "B13", ""), ("G10", "M0", "AGUA"),
          ("S7", "M1", "AGUA"), ("M5", "B9", "AGUA"), ("M6", "L13", "AGUA"), ("G12", "K1", "FUERZA"),
          ("K8", "R9", ""), ("H2", "N1", "")]
 
