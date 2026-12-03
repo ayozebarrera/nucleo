@@ -226,6 +226,15 @@ namespace Nucleo.Gameplay
         /// <summary>Heart stones collected (piedras-de-corazon.md) and hearts they already added to maxHealth; kept in
         /// line by <see cref="HeartStones.Reconcile"/>.</summary>
         public int heartStones, heartStoneHearts;
+        /// <summary>Amber carried (economia-y-mejoras.md § 2); rules in <see cref="Amber"/>.</summary>
+        public int amber;
+        /// <summary>The chunk of the golem left where it fell, with the amber it carried (§ 11.1): room ("" = none),
+        /// room-space position (feet) and amount. Rules in <see cref="Amber.Die"/> / <see cref="Amber.Recover"/>.</summary>
+        public string amberChunkRoom = "";
+        /// <summary>Chunk position (room space, feet).</summary>
+        public float amberChunkX, amberChunkY;
+        /// <summary>Amber inside the chunk.</summary>
+        public int amberChunkAmount;
         /// <summary>Room and room-space position of the last save stone.</summary>
         public string saveRoom = "G1";
         /// <summary>Save position (room space, feet).</summary>
