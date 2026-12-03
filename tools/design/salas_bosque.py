@@ -197,8 +197,9 @@ r.put(45, 14, "m").put(46, 14, "m")                     # ...-> the high ledge..
 r.fill(36, 10, 43, 10).put(37, 9, "m").put(38, 9, "m")  # ...-> under the node (with LANZAR, up into its niche)
 r.fill(22, 2, 35, 5).fill(40, 2, 46, 5)                 # the ceiling around the node
 r.fill(36, 5, 39, 5, "n").carve(32, 2, 35, 4).put(33, 4, "K")   # high node (LANZAR) plugging a niche carved in the ceiling
+r.carve(32, 0, 35, 1).fill(35, 0, 35, 4, "v").door_side("T", 32, 35, "2")   # world C: the niche goes on up, a chain to the Hornos (F1)
 r.put(35, 19, "g")                                      # the lurking root between the heart and A3
-r.save({"1": "B5.2"}, gives=["CORAZON", "VETA:savia"], light=True, mapxy=(9, 9), decor=[dict(kind="flores", x=29, row=19)],
+r.save({"1": "B5.2", "2": "F1.1"}, gives=["CORAZON", "VETA:savia"], light=True, mapxy=(9, 9), decor=[dict(kind="flores", x=29, row=19)],
        gifts={(33, 4): ["FRAGMENTO"]},
        note="Tres raíces alimentadoras (en cualquier orden) sueltan el corazón; curarlo da CORAZON y la veta Savia. "
             "Las lianas de la izquierda suben de vuelta. Arriba a la derecha, el nodo alto (LANZAR, por la cadena de "

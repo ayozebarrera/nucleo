@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""La Sima (world C, design/mapa/mundo-c.html; blockout). A tall, thin crack down the west of the map, from under La
+Grieta (G3) past the Bosque to Aguas muertas. Found from the Bosque: its rest room (B13) opens west into the low vault
+(S6). Without SETAS the giant only reaches the bottom half (S5, S3's foot, S4, S7); with SETAS it climbs the echo crack
+(S3) to the hanging roots (S2) and the mouth (S1), where a cracked wall opens a shortcut back to G3 (and the friend).
+The pool at the bottom (S7) needs AGUA: a second way down to Aguas muertas.
+
+Usage: python3 tools/design/salas_sima.py   (--dump prints the grids)
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from salas_forma import cave  # noqa: E402
+from salas_lib import ROOMS, Room, analyse, report  # noqa: E402
+
+EARLY = {"PURIFICAR", "LIANAS", "LEER", "INSCRIPCION", "LOSA", "PISOTON", "CORAZON"}
+SETAS = EARLY | {"SETAS"}
+WATER = SETAS | {"AGUA"}
+
+# ---------------------------------------------------------------- S1: the mouth (under G3)
+r = Room("S1", "Boca de la sima", 14, 40)
+r.carve(1, 1, 12, 38).door_side("R", 2, 4, "1").door_side("B", 4, 8, "2")
+r.fill(9, 1, 12, 1).fill(10, 2, 12, 4, "k")              # the cracked wall: punched from inside, a shortcut to G3
+r.fill(9, 5, 12, 5)                                      # the sill in front of it
+r.fill(3, 1, 4, 37, "v")                                 # roots the whole height
+for y in (12, 20, 28):
+    r.fill(8, y, 12, y)                                  # ledges off the roots
+r.save({"1": "G3.4", "2": "S2.1"}, gives=["MURO:S1"], mapxy=(0, 6),
+       note="Pozo bajo G3. Arriba, una pared agrietada que solo se ve desde aquí: atajo Bosque → Grieta.")
+
+# ---------------------------------------------------------------- S2: hanging roots over a void
+r = Room("S2", "Raíces colgantes", 60, 18)
+cave(r, 1, 1, 58, 16, top=2, bottom=1, seed=21)
+r.carve(4, 0, 8, 2).door_side("T", 4, 8, "1")
+r.fill(1, 6, 10, 6)                                      # the landing under the mouth
+r.fill(5, 0, 6, 5, "v")                                  # roots down from the mouth to the landing
+for x in (16, 25, 34, 43):
+    r.fill(x, 1, x + 1, 10, "v")                         # roots hanging over the void, swung across
+r.fill(50, 6, 58, 6)
+r.door_side("R", 3, 5, "2")
+r.put(30, 13, "o")
+r.save({"1": "S1.2", "2": "S3.1"}, mapxy=(1, 7),
+       note="Bóveda ancha: lianas colgadas sobre un vacío; se cruza de liana en liana. Una polilla abajo.")
+
+# ---------------------------------------------------------------- S3: the echo crack (up needs SETAS)
+r = Room("S3", "Grieta del eco", 14, 56)
+r.carve(1, 1, 12, 54).door_side("L", 2, 4, "1")
+r.fill(1, 5, 5, 5)                                       # the ledge by the top door
+for i, y in enumerate(range(48, 8, -6)):                 # mushrooms on the walls, left and right in turn
+    x = 1 if i % 2 == 0 else 11
+    r.put(x, y, "m").put(x + 1, y, "m")
+    r.fill(x, y + 1, x + 1, y + 1)
+r.door_side("R", 52, 54, "2").door_side("L", 52, 54, "3")
+r.save({"1": "S2.2", "2": "S5.1", "3": "S4.1"}, mapxy=(2, 7),
+       note="Pozo alto y fino con setas en las paredes. La primera vez se baja cayendo; subir pide SETAS.")
+
+# ---------------------------------------------------------------- S4: the root nest
+r = Room("S4", "Nido de raíz", 46, 20)
+cave(r, 1, 3, 44, 18, top=3, bottom=1, seed=24)
+r.carve(36, 15, 44, 18).door_side("R", 16, 18, "1")
+r.put(20, 17, "g").put(28, 17, "q")
+r.carve(6, 18, 9, 19).door_side("B", 6, 9, "2")
+r.save({"1": "S3.3", "2": "S7.1"}, mapxy=(1, 9),
+       note="Cámara del enemigo propio de La Sima (provisional: raíz acechante y escarabajo).")
+
+# ---------------------------------------------------------------- S5: the root bridge
+r = Room("S5", "Puente de raíz", 122, 10)
+r.carve(1, 1, 120, 8).fill(1, 8, 120, 8)
+r.carve(20, 8, 100, 9, "X").fill(20, 9, 100, 9)          # thorns below the bridge: the void
+r.fill(20, 6, 100, 6)                                    # the root bridge
+r.carve(20, 7, 100, 7)
+r.put(60, 5, "e")
+r.door_side("L", 5, 7, "1").door_side("R", 3, 5, "2")
+r.save({"1": "S3.2", "2": "S6.1"}, mapxy=(3, 8),
+       note="Pasillo largo y bajo bajo el Bosque: una raíz enorme hace de puente sobre espinas.")
+
+# ---------------------------------------------------------------- S6: the low vault (into B13)
+r = Room("S6", "Bóveda baja", 68, 14)
+cave(r, 1, 2, 66, 12, top=2, bottom=1, seed=26)
+r.carve(1, 2, 6, 5).door_side("L", 3, 5, "1")
+r.carve(60, 8, 66, 12).door_side("R", 10, 12, "2")
+r.put(34, 11, "q")
+r.save({"1": "S5.2", "2": "B13.2"}, mapxy=(4, 8),
+       note="Entra al Bosque por el refugio B13: así se descubre La Sima, desde el Bosque.")
+
+# ---------------------------------------------------------------- S7: the bottom (murky pool down to Aguas muertas)
+r = Room("S7", "Fondo de la sima", 24, 32)
+r.carve(1, 1, 22, 30).door_side("T", 6, 9, "1")
+r.fill(1, 6, 12, 6).fill(14, 14, 22, 14).fill(1, 22, 10, 22)   # ledges down
+r.carve(1, 26, 22, 26, "w").carve(1, 27, 22, 30, "~")
+r.door_side("B", 10, 13, "2")
+r.save({"1": "S4.2", "2": "M1.3"}, mapxy=(1, 10),
+       note="Poza de agua turbia que baja a Aguas muertas (AGUA).")
+
+
+def zone_checks():
+    found, lines = [], []
+
+    def walk(keys, start):
+        seen, doors, todo = set(), set(), [start]
+        while todo:
+            rid, door = todo.pop()
+            if (rid, door) in seen or rid not in ROOMS:
+                continue
+            seen.add((rid, door))
+            for d in analyse(rid, keys).get(door, ([], []))[0]:
+                doors.add((rid, d))
+                e = next(x for x in ROOMS[rid]["exits"] if x["door"] == d)
+                todo.append(tuple(e["to"].split(".")))
+        return doors
+
+    def expect(cond, rid, text):
+        if not cond:
+            found.append((rid, "llaves-de-zona", text))
+        lines.append(f"  {'ok ' if cond else 'MAL'} {rid}: {text}")
+
+    early = walk(EARLY, ("S6", "2"))
+    expect(("S4", "2") in early and ("S1", "1") not in early, "S3",
+           "desde B13 sin SETAS: la mitad baja, no la boca")
+    d = walk(SETAS, ("S6", "2"))
+    expect(("S1", "1") in d, "S1", "con SETAS se sube hasta la pared agrietada (atajo a G3)")
+    expect(("S7", "2") not in d, "S7", "la poza pide AGUA")
+    w = walk(WATER, ("S6", "2"))
+    expect(("S7", "2") in w, "S7", "con AGUA se baja a Aguas muertas")
+    return found, lines
+
+
+def main():
+    plan = [(rid, SETAS) for rid in ROOMS] + [("S3", EARLY), ("S7", WATER)]
+    extra, lines = zone_checks()
+    print("Llaves de zona")
+    print("\n".join(lines))
+    sys.exit(1 if report(plan, "S", "La Sima", "Assets/Nucleo/Data/Zones/sima.json", extra) else 0)
+
+
+def dump():
+    for rm in ROOMS.values():
+        print(f"\n{rm['id']} {rm['name']} {len(rm['grid'][0])}x{len(rm['grid'])}")
+        for i, row in enumerate(rm["grid"]):
+            print(f"{i:2d} {row}")
+
+
+if __name__ == "__main__":
+    dump() if "--dump" in sys.argv else main()

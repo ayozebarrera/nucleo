@@ -77,6 +77,7 @@ r = Room("L3", "Lago turquesa", 72, 36)
 r.carve(1, 1, 70, 20)
 r.carve(1, 21, 70, 33, "~")                             # the lake: surface row 21, the bottom always in sight
 r.fill(58, 1, 61, 2).fill(60, 3, 61, 19, "v")           # vines from the river bed down the wall to the shore
+r.fill(58, 1, 59, 2, "n").carve(60, 0, 61, 2).fill(60, 0, 61, 2, "v").door_side("T", 58, 61, "7")   # world C: a high node over the vines, up to the Hornos (F8)
 r.fill(62, 6, 70, 6).door_side("R", 3, 5, "1")          # the ledge at the mouth of the river bed (from L2)
 r.fill(56, 20, 70, 34)                                  # the right shore
 r.put(56, 19, "m").put(57, 19, "m")                     # shore mushroom up to the first (high) island
@@ -99,7 +100,7 @@ r.carve(50, 34, 53, 34, "~").door_side("B", 50, 53, "5")
 mirror(r)
 r.carve(1, 26, 15, 28, "~")                             # an old canal mouth under the west shore, silted up (world C: G10 drains to Aguas muertas)
 r.door_side("R", 26, 28, "#")
-r.save({"1": "L2.2", "2": "L4.1", "4": "L10.1", "5": "L5.1", "6": "L4.2"}, gives=["VETA:onda_ancha"],
+r.save({"1": "L2.2", "2": "L4.1", "4": "L10.1", "5": "L5.1", "6": "L4.2", "7": "F8.2"}, gives=["VETA:onda_ancha"],
        light=True, mapxy=(10, 13),
        note="El centro de los Lagos. Primera visita: por encima, de islote en islote; a cada islote alto se sube con una "
             "seta desde uno bajo, en los dos sentidos. Dos medusas de luz sobre los huecos. Desde arriba se ve todo el "
