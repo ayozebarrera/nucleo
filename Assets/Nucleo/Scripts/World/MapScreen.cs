@@ -253,7 +253,8 @@ namespace Nucleo.World
                 PixelUi.Text(lx + 12, ly + 1, b.label, PixelUi.Bone);
                 lx += 12 + PixelUi.Measure(b.label) + 16;
             }
-            if (passages) { PixelUi.Passage(lx + 4, ly + 7, PixelUi.Bone); PixelUi.Text(lx + 12, ly + 1, "Pasadizo", PixelUi.Bone); lx += 12 + PixelUi.Measure("Pasadizo") + 16; }
+            // The 7x7 mark with its outline is 9 px wide: the text starts one pixel further than after an 8 px swatch.
+            if (passages) { PixelUi.Passage(lx + 4, ly + 7, PixelUi.Bone); PixelUi.Text(lx + 13, ly + 1, "Pasadizo", PixelUi.Bone); lx += 13 + PixelUi.Measure("Pasadizo") + 16; }
             // As in Hollow Knight, no names over the rooms: only the current room's, at the right of the legend bar; when
             // the legend is long enough to reach it, on the zone title's line instead (never one over the other).
             if (hereName != null)
