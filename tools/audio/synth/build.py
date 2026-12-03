@@ -111,6 +111,10 @@ add("Sfx", "regen_tick", N.regen_tick, T_SOFT)
 # Heart stones (design/sistemas/piedras-de-corazon.md 8): the loose stone is a soft cue, the completed heart an action.
 add("Sfx", "heart_stone", N.heart_stone, T_SOFT)
 add("Sfx", "heart_stone_full", N.heart_stone_full, T_ACT)
+# Amber (design/sistemas/economia-y-mejoras.md 2, 11.1): a drop is a soft cue (three pitches), the chunk broken an action.
+for v in range(3):
+    add("Sfx", f"amber_pick_{v+1}", lambda v=v: N.amber_pick(v), T_SOFT)
+add("Sfx", "amber_recover", N.amber_recover, T_ACT)
 for v in range(3):
     add("Sfx", f"guard_step_{v+1}", lambda v=v: N.guard_step(v), T_SOFT)
 add("Sfx", "guard_alert", N.guard_alert, T_TELL)

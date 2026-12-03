@@ -280,7 +280,7 @@ namespace Nucleo.World
                     r.SetPropertyBlock(block, m);
                 }
             }
-            if (k >= 1f) { state.SetFlag(Id); gameObject.SetActive(false); }
+            if (k >= 1f) { ZoneGame.Current?.OnCorruptionCleansed(this); state.SetFlag(Id); gameObject.SetActive(false); } // amber: before the flag
         }
     }
 
@@ -834,6 +834,7 @@ namespace Nucleo.World
             foreach (var e in room.Entities) if (e.Kind == 'a') feeders.Add(e.Id);
             if (!WorldLocks.HeartExposed(feeders, state)) { Resist(); return; }
             if (charge < 0.4f) { Resist(); return; }
+            game.OnCorruptionCleansed(this); // the first purification pays amber (economia-y-mejoras.md § 2); before the flag
             state.SetFlag(Id);
             // The crust lets go: motes of light out of it, the root (or heart) comes back to life, the pulse runs up it.
             var b = WorldBounds;
