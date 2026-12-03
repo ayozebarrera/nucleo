@@ -29,6 +29,8 @@ namespace Nucleo.Rendering
         public float planeDepth = 30f, planeRange = 2f, planeSat = 1f, planeContrast = 1f;
         /// <summary>C: four background band edges (m) and how much each band goes to the haze; haze lightening.</summary>
         public float[] bandEdges = Array.Empty<float>(), bandMix = Array.Empty<float>(); public float hazeLift = 1f;
+        /// <summary>C: right-side root width (share of fgSide) and the top rock lip height across the whole width (share of the screen).</summary>
+        public float fgRight = 0.5f, fgLip = 0.02f;
         /// <summary>C: frame silhouette colour, its inner rim, and its size (fraction of the screen) and parallax.</summary>
         public string fg = "000000", fgRim = "000000"; public float fgSide, fgTop, fgBottom, fgParallax;
     }
@@ -98,7 +100,7 @@ namespace Nucleo.Rendering
             Shader.SetGlobalVector("_NucleoArtPlane", new Vector4(d.planeDepth, d.planeRange, d.planeSat, d.planeContrast));
             Shader.SetGlobalVector("_NucleoArtBandEdge", V4(d.bandEdges, 9999f));
             Shader.SetGlobalVector("_NucleoArtBandMix", V4(d.bandMix, 0f));
-            Shader.SetGlobalVector("_NucleoArtHaze", new Vector4(d.hazeLift, 0, 0, 0));
+            Shader.SetGlobalVector("_NucleoArtHaze", new Vector4(d.hazeLift, d.fgRight, d.fgLip, 0));
             Shader.SetGlobalVector("_NucleoArtFg", new Vector4(d.fgSide, d.fgTop, d.fgBottom, d.fgParallax));
             Shader.SetGlobalVector("_NucleoArtFgCol", Lin(d.fg));
             Shader.SetGlobalVector("_NucleoArtFgRim", Lin(d.fgRim));

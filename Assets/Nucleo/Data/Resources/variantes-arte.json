@@ -18,8 +18,8 @@
    "planeDepth": 30, "planeRange": 2.2, "planeSat": 1.55, "planeContrast": 1.2,
    "bandEdges": [33.5, 38, 46, 60], "bandMix": [0.22, 0.42, 0.6, 0.76], "hazeLift": 1.25,
    "near": "020405", "nearStart": 28.6, "nearFull": 26.5, "nearMax": 1.0,
-   "fg": "030507", "fgRim": "0c1714",
-   "fgSide": 0.06, "fgTop": 0.16, "fgBottom": 0.12, "fgParallax": 0.8
+   "fg": "030507", "fgRim": "1a2a22", "fgRight": 0.55, "fgLip": 0.025,
+   "fgSide": 0.075, "fgTop": 0.16, "fgBottom": 0.12, "fgParallax": 0.8
   }
  ]
 }
