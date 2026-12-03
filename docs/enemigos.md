@@ -48,4 +48,25 @@ Regla comprobada por tests (`Assets/Tests/EditMode/EnemyLogicTests.cs`): ningún
 
 Modelos: Quaternius (CC0) horneados con `tools/art/bake_creature.py` y adaptados con `tools/art/reshape_creature.py`
 (polilla: alas agrandadas a alas de polilla; brote: sin el sombrero; larva: más ancha y baja) a `Assets/Art/Models/Creatures/*.bytes`
-(créditos en `Assets/Art/CREDITS.md`). Leyenda de salas: `e` larva, `o` polilla, `b` brote (tools/design/salas_lib.py).
+(créditos en `Assets/Art/CREDITS.md`). Leyenda de salas: `e` larva, `o` polilla, `b` brote, `q` escarabajo, `g` raíz, `j` enjambre, `z` cangrejo, `u` medusa (tools/design/salas_lib.py).
+
+## Enemigos de los Lagos (design/zonas/lagos-turquesa.md, "Enemigos de los Lagos: de uno en uno")
+
+Lógica pura en `Assets/Nucleo/Scripts/Gameplay/LakeEnemyLogic.cs` (tests: `Assets/Tests/EditMode/LakeEnemyLogicTests.cs`).
+
+`cangrejo` (`CangrejoTuning`, letra `z`, `CangrejoEnemy`): `speed` (anda de lado entre los dos bordes de su suelo,
+orilla, repisa o fondo bajo el agua); `triggerRange`, `triggerHeight` (avisa si los pies del gólem están a menos de esto
+en x y en y); `telegraph` (pinzas arriba, ≥ 0,5 s); `pinch` (el pellizco); `pinchReach`, `pinchHeight` (alcance del
+pellizco por delante del cuerpo); `recover` (la única ventana en que se le pega, y solo de frente); `cooldown`;
+`stompMargin`, `stompBounce` (caerle encima o el Pisotón: el gólem rebota y salta una chispa, **sin daño**: el
+caparazón de cristal está arriba, `CrabRules.StompHits` = 0); `deflectSound`, `deflectVolume` (puñetazo que rebota).
+Valores: 3 golpes, 0,9 m/s, 3 m, aviso 0,5 s, pellizco 0,25 s y 1,3 m, recogida 0,6 s, espera 1 s.
+
+`medusa` (`MedusaTuning`, letra `u`, `MedusaEnemy`): `bobY`, `bobPeriod` (deriva vertical, 0,7 m y 3 s); `interval`
+(ciclo de luz, 4 s: calma, brillo, pulso); `telegraph` (brilla más, 0,6 s); `pulse` (lo que dura el pulso, 0,3 s);
+`pulseRadius` (2 m). Daña al tocarla; 1 golpe. Cada medusa lleva su propio desfase, nunca laten a la vez.
+
+Modelos (sin modelos nuevos; los del proyecto, recoloreados en enemigos.json): cangrejo = el del escarabajo
+(Quaternius "Spider", CC0) con caparazón turquesa cristal; medusa = el de la polilla (Quaternius "Wasp", CC0) de
+frente y en turquesa pálido. Ninguno de los dos es un cangrejo o una medusa de verdad: pendiente de un modelo CC0
+propio. `y` (anguila de las pozas) sigue sin implementar: RoomView no la coloca.
