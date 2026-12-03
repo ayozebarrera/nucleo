@@ -362,13 +362,29 @@ namespace Nucleo.World
                 float top = Grid.H + 1f, bottom = BandTop(0, x) - 0.3f;
                 var m = new Mesh { name = "Fall" };
                 float w = 0.35f + 0.3f * H01(k, 2, 13), len = top - bottom;
-                m.vertices = new[] { new Vector3(-w / 2, 0, 0), new Vector3(w / 2, 0, 0), new Vector3(-w / 2, -len, 0), new Vector3(w / 2, -len, 0) };
-                m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0.9f), new Vector2(1, 0.9f) };
-                m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
-                m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(w, len, 1));
+                // A ribbon, not a ruler: it leaves the crack narrow, widens as it falls and drifts sideways on the way.
+                int segs = Mathf.Max(2, Mathf.CeilToInt(len / FallSegment));
+                var fv = new Vector3[(segs + 1) * 2]; var fu = new Vector2[fv.Length]; var fi = new int[segs * 6];
+                for (int i = 0; i <= segs; i++)
+                {
+                    float ft01 = i / (float)segs, d = len * ft01;
+                    float half = w * 0.5f * (Mathf.Lerp(FallTopWidth, 1f, ft01) + FallWidthWobble * ProcMesh.Hash(k, i, 14, seed));
+                    float cx = ProcMesh.StrandOffset(seed + 500 + k, d, FallSway).x;
+                    fv[i * 2] = new Vector3(cx - half, -d, 0); fv[i * 2 + 1] = new Vector3(cx + half, -d, 0);
+                    fu[i * 2] = new Vector2(0, 0.9f * ft01); fu[i * 2 + 1] = new Vector2(1, 0.9f * ft01);
+                    if (i == segs) break;
+                    int a = i * 2, o = i * 6;
+                    fi[o] = a; fi[o + 1] = a + 1; fi[o + 2] = a + 2; fi[o + 3] = a + 1; fi[o + 4] = a + 3; fi[o + 5] = a + 2;
+                }
+                m.vertices = fv; m.uv = fu; m.triangles = fi;
+                m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(w + 2f * FallSway, len, 1));
                 Put("Fall", m, kit.waterfall, new Vector3(x, top, fz), false);
             }
         }
+
+        /// <summary>mid.falls ribbon: length of a segment (m), width at the crack as a factor of the full width, width
+        /// wobble per segment (same factor) and sideways drift (m) of the thread on its way down.</summary>
+        const float FallSegment = 0.75f, FallTopWidth = 0.35f, FallWidthWobble = 0.12f, FallSway = 0.3f;
 
         float openingX = -100f, openingW;
 
@@ -456,13 +472,16 @@ namespace Nucleo.World
 
         void Liana(Vector3 top, float len, BiomeSlot s, int i)
         {
+            var hang = Quaternion.Euler(180f, i * 40f, 0f);
             var go = Put("Liana", ProcMesh.Strand(seed + i, len, 0.045f), M(s.material), top, false);
-            go.transform.localRotation = Quaternion.Euler(180f, i * 40f, 0f);
+            go.transform.localRotation = hang;
             int k = 0;
             for (float d = 0.3f; d < len - 0.2f; d += 0.5f + 0.3f * H01(i, k, 41), k++)
             {
                 float side = k % 2 == 0 ? 1f : -1f;
-                var leaf = PutModelMapped(Pick(s, k), top + new Vector3(side * 0.08f, -d, side * 0.1f), 0.3f + 0.15f * H01(i, k, 42), 0f, _ => M(s.leaves));
+                var bend = ProcMesh.StrandOffset(seed + i, d, ProcMesh.StrandSway);
+                var drift = hang * new Vector3(bend.x, 0f, bend.y); // the leaf follows the strand's curve
+                var leaf = PutModelMapped(Pick(s, k), top + new Vector3(side * 0.08f + drift.x, -d, side * 0.1f + drift.z), 0.3f + 0.15f * H01(i, k, 42), 0f, _ => M(s.leaves));
                 if (leaf != null) leaf.transform.localRotation = Quaternion.Euler(0f, i * 70f + k * 50f, side * 60f);
             }
         }

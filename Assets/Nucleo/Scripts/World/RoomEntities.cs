@@ -579,7 +579,7 @@ namespace Nucleo.World
             for (int i = 0; i < 8; i++)
             {
                 float side = i % 2 == 0 ? -1f : 1f, len = (1.8f + 1.6f * Mathf.Abs(ProcMesh.Hash(i, 3, 0, s))) * k;
-                var t = Mesh("Thread", ProcMesh.Strand(s + 60 + i, len, 0.05f), threadMat,
+                var t = Mesh("Thread", ProcMesh.Strand(s + 60 + i, len, 0.05f, 0f), threadMat,
                     new Vector3(side * w * (0.25f + 0.08f * (i / 2)), bottom + 0.06f, -0.6f + 0.45f * (i / 2)),
                     Quaternion.Euler(ProcMesh.Hash(i, 5, 0, s) * 20f, 0f, -side * (84f + 4f * ProcMesh.Hash(i, 6, 0, s))));
                 trunk.Add((t.GetComponent<Renderer>(), bottom));

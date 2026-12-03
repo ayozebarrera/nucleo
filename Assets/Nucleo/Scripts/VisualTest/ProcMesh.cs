@@ -80,19 +80,54 @@ namespace Nucleo.VisualTest
             return Flat(v, t, "Spike" + seed);
         }
 
-        /// <summary>A hanging strand (vine, liana): a thin four-sided tube of nearly constant thickness along +y, gently
-        /// wavering sideways. Unlike <see cref="Spike"/> it does not taper to a point, so a long strand never thins below
-        /// a low-res pixel and breaks into gaps that pop in and out as the camera moves.</summary>
-        public static Mesh Strand(int seed, float length, float radius)
+        /// <summary>Sideways drift (m) of a decorative hanging strand: about 3 game pixels (1 px = 1/24 m) each way.</summary>
+        public const float StrandSway = 0.12f;
+
+        /// <summary>Sideways drift (m) of a climbable vine. With <see cref="StrandPairGap"/> the drawn vine stays within
+        /// 0.14 m of the centre of its grid cell, so the picture matches the straight column the golem grabs.</summary>
+        public const float StrandSwayClimbable = 0.07f;
+
+        /// <summary>Half the gap (m) between the two strands of a climbable pair, each side of the cell centre.</summary>
+        public const float StrandPairGap = 0.07f;
+
+        /// <summary>Thickness of a strand where it hangs from and at its tip, as a factor of its radius. The tip stays
+        /// above a low-res pixel so a long strand never breaks into gaps.</summary>
+        public const float StrandTopScale = 1.2f, StrandTipScale = 0.7f;
+
+        /// <summary>Sideways offset (x, z) of a strand's centre line <paramref name="y"/> metres from where it hangs:
+        /// a slow S of two sines per axis, fixed at the anchor, never further than <paramref name="sway"/> from the
+        /// straight line. Deterministic for a seed; use it to place things (leaves) along a <see cref="Strand(int, float, float, float)"/>.</summary>
+        public static Vector2 StrandOffset(int seed, float y, float sway)
+        {
+            if (sway <= 0f) return Vector2.zero;
+            float wave = 3f + 2.5f * Mathf.Abs(Hash(seed, 11, 2, 7)); // metres per swing
+            float p1 = Hash(seed, 12, 2, 7) * Mathf.PI, p2 = Hash(seed, 13, 3, 7) * Mathf.PI;
+            float hold = Mathf.Clamp01(y / 0.75f);
+            float a = sway * 0.7f * hold * hold * (3f - 2f * hold);
+            float t = y / wave * Mathf.PI * 2f;
+            return new Vector2(a * (0.75f * Mathf.Sin(t + p1) + 0.25f * Mathf.Sin(2.3f * t + p2)),
+                               a * (0.75f * Mathf.Sin(0.8f * t + p2) + 0.25f * Mathf.Sin(1.9f * t + p1)));
+        }
+
+        /// <summary>A hanging strand with the default drift (<see cref="StrandSway"/>).</summary>
+        public static Mesh Strand(int seed, float length, float radius) => Strand(seed, length, radius, StrandSway);
+
+        /// <summary>A hanging strand (vine, liana): a thin four-sided tube along +y that curves gently sideways
+        /// (<see cref="StrandOffset"/>, at most <paramref name="sway"/> m) and thins from <see cref="StrandTopScale"/>
+        /// at its anchor (y = 0) to <see cref="StrandTipScale"/> at its tip. Unlike <see cref="Spike"/> it does not
+        /// taper to a point, so a long strand never thins below a low-res pixel and breaks into gaps that pop in and
+        /// out as the camera moves.</summary>
+        public static Mesh Strand(int seed, float length, float radius, float sway)
         {
             const int sides = 4;
-            int segs = Mathf.Max(2, Mathf.CeilToInt(length / 0.5f));
+            int segs = Mathf.Max(2, Mathf.CeilToInt(length / 0.25f));
             var v = new List<Vector3>(); var t = new List<int>();
             for (int i = 0; i <= segs; i++)
             {
                 float y = length * i / segs, k = i / (float)segs;
-                float r = radius * (1f - 0.2f * k);
-                var c = new Vector3(Hash(i, seed, 2, 7) * 0.05f * k, y, Hash(i, seed, 3, 7) * 0.05f * k);
+                float r = radius * Mathf.Lerp(StrandTopScale, StrandTipScale, k);
+                var o = StrandOffset(seed, y, sway);
+                var c = new Vector3(o.x, y, o.y);
                 for (int j = 0; j < sides; j++)
                 {
                     float a = (j + 0.5f) / sides * Mathf.PI * 2f;
