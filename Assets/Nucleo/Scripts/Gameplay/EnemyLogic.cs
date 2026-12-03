@@ -7,6 +7,35 @@ using UnityEngine;
 
 namespace Nucleo.Gameplay
 {
+    /// <summary>Colours of one source material of an enemy's model: a four-step ramp (hex, from the global palette),
+    /// its own light and whether it is a corrupted part (those pulse and light up in telegraphs).</summary>
+    [Serializable]
+    public sealed class EnemyPaint
+    {
+        /// <summary>Source material name in the baked model ("*" = every material without its own entry).</summary>
+        public string material = "*";
+        /// <summary>Ramp: shadow, mid, light, highlight (hex without #).</summary>
+        public string shadow = "1c1924", mid = "2e1636", light = "4a2156", high = "6b2d78";
+        /// <summary>Own light at rest, as a fraction of <see cref="light"/> (0 = none).</summary>
+        public float emission;
+        /// <summary>True for corrupted parts.</summary>
+        public bool corrupt;
+    }
+
+    /// <summary>The look every small enemy shares (design/arte/auditoria-salas.md, "Enemigos"): the outline policy.
+    /// At rest an enemy has the same outline as the golem and the friend (none of its own); the hull outline is a
+    /// signal shown while an attack is telegraphed.</summary>
+    [Serializable]
+    public sealed class EnemyLook
+    {
+        /// <summary>Outline hull width at rest (m). 0 = no outline of its own, like the golem.</summary>
+        public float outlineRest = 0f;
+        /// <summary>Outline hull width while an attack is telegraphed (m): about one game pixel (15 m / 270 px).</summary>
+        public float outlineTelegraph = 0.055f;
+        /// <summary>Hull colours (hex): its lit colour (also the telegraph glow), its shadow, and the hit flash.</summary>
+        public string outlineColor = "d055c9", outlineShadow = "6b2d78", hitColor = "ffd6f7";
+    }
+
     /// <summary>What every small enemy shares. Times in seconds, speeds in m/s, distances in metres (1 cell = 1 m).</summary>
     [Serializable]
     public class EnemyTuning
@@ -34,6 +63,10 @@ namespace Nucleo.Gameplay
         public float bodyWidth = 1f, bodyHeight = 1f, bodyY = 0.5f;
         /// <summary>Light it gives the chest core when defeated (design/sistemas/recogerse.md § 3.2; 0.05–0.5).</summary>
         public float coreGain = 0.25f;
+        /// <summary>Visual size (m): the extent of the rest pose each enemy measures (length, wingspan or height).</summary>
+        public float size = 1f;
+        /// <summary>Colours per source material of the model (<see cref="EnemyPaint"/>).</summary>
+        public EnemyPaint[] paint = Array.Empty<EnemyPaint>();
     }
 
     /// <summary>Larva de costra: crawls along floors, walls and ceilings; turns back at edges. No attack: only its body hurts.</summary>
@@ -96,6 +129,9 @@ namespace Nucleo.Gameplay
         public RaizTuning raiz = new() { hits = 2 };
         /// <summary>Enjambre corrupto (one firefly's tuning; <see cref="EnjambreTuning.count"/> of them).</summary>
         public EnjambreTuning enjambre = new() { hits = 1 };
+
+        /// <summary>Shared look (outline policy).</summary>
+        public EnemyLook look = new();
 
         /// <summary>Route pilot only (tools/qa/recorrido.sh): it punches an enemy whose body is closer than this (m).</summary>
         public float pilotReach = 1.5f;

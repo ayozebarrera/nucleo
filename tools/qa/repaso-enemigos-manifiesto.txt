@@ -1,0 +1,8 @@
+# Repaso de arte (production/qa/evidence/repaso-arte/enemigos): cada enemigo junto al gólem, al zoom real.
+# Formato: tools/qa/galeria-todas.txt. -nucleoFeet <col>,<fila> coloca al gólem en esa casilla de la sala.
+polilla-G4|G4|PURIFICAR,LIANAS|1.0,1.8,2.6|-nucleoFeet 23,11 -nucleoInvulnerable
+brote-G8|G8|PURIFICAR,LIANAS|1.2,2.4|-nucleoFeet 8,9 -nucleoInvulnerable
+escarabajo-B2|B2|PURIFICAR,LIANAS|1.0,2.2|-nucleoFeet 38,22 -nucleoInvulnerable
+raiz-B4|B4|PURIFICAR,LIANAS|2.2,3.0,3.8|-nucleoFeet 19,30 -nucleoInvulnerable
+enjambre-B5|B5|PURIFICAR,LIANAS|1.0,2.0|-nucleoFeet 27,11 -nucleoInvulnerable
+amigo-P1|P1||15.5|-nucleoPilot prologo
