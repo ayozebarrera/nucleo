@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa completo de Nucleo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design map the developer decides from, calm and exact
+   IDEA the game's own pause-screen map, carved stone panel with amber cracks, blown up to the whole world
+   PICTURE every room at its real size; built rooms solid in their zone colour, unbuilt ones dashed; pick a power to see where it is won and where it is asked for
+   COLOUR ink #0b0e0d ground, bone text, amber for "se consigue", danger pink for "se pide", zone colours from mapa-color.json
+   TYPE Pixelify Sans (the kit's bitmap feel) for titles + Work Sans for text
+   LAYOUT title and power strip across the top, map full width, room panel and the power table below; on a phone the map scrolls sideways */
+:root{color-scheme:dark;--bg:#0b0e0d;--panel:#151a18;--line:#2a312d;--bone:#ece3cc;--dim:#8f8a78;--amber:#f5b45c;--amberl:#f2d27a;--danger:#e86f7c;--teal:#4fd0c4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--bone)}
+body{font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1,h2{font-family:"Pixelify Sans",monospace;color:var(--amber);line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(32px,4.5vw,48px)}
+h2{font-size:26px;margin-bottom:12px}
+.lede{max-width:70ch;margin:10px 0 0;color:var(--bone)}
+.lede b{color:var(--amberl);font-weight:600}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.keys button{font:600 14px "Work Sans",sans-serif;color:var(--bone);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 12px;min-height:44px;cursor:pointer}
+.keys button i{font-style:normal;color:var(--dim);font-weight:400;margin-right:6px}
+.keys button[aria-pressed=true]{background:#3a2a14;border-color:var(--amber);color:var(--amberl)}
+.keys button:focus-visible,.room:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.mapwrap{background:var(--panel);border:2px solid #222925;box-shadow:inset 0 0 0 1px #000;border-radius:4px;overflow-x:auto}
+.fig{position:relative;min-width:820px;height:clamp(460px,62vw,760px)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;color:var(--dim);font-size:14px}
+.legend span::before{content:"";display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:-1px;border:1px solid var(--dim)}
+.legend .g::before{background:var(--amber);border-color:var(--amber)}
+.legend .n::before{border:2px solid var(--danger)}
+.legend .p::before{border-style:dashed}
+.legend .s::before{background:var(--teal);border-color:var(--teal);width:8px;border-radius:50%}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:28px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px}
+.card h3{font:700 20px "Pixelify Sans",monospace;color:var(--amberl);margin:0 0 4px}
+.card .meta{color:var(--dim);font-size:14px;margin:0 0 10px}
+.card p{margin:6px 0}
+.tag{display:inline-block;font-size:13px;padding:2px 7px;border-radius:2px;margin:2px 4px 2px 0;border:1px solid var(--line)}
+.tag.g{background:#3a2a14;border-color:var(--amber);color:var(--amberl)}
+.tag.n{border-color:var(--danger);color:#f5b3ba}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;color:var(--dim);font-weight:600;border-bottom:1px solid var(--line);padding:8px 10px 8px 0}
+td{border-bottom:1px solid #1e2421;padding:9px 10px 9px 0;vertical-align:top}
+td:first-child{font-family:"Pixelify Sans",monospace;color:var(--amberl);white-space:nowrap}
+tr.on td{background:#1d1710}
+.st{white-space:nowrap;font-size:13px}
+.st.b{color:var(--teal)}.st.p{color:var(--dim)}
+ul.dec{margin:0;padding-left:20px}ul.dec li{margin:6px 0}
+.foot{color:var(--dim);font-size:14px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}td,th{padding:6px 6px 6px 0}}
+@media(prefers-reduced-motion:no-preference){.room{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Mapa completo de Nucleo</h1>
+  <p class="lede" id="lede">Todo el mundo en una página: <b>las salas construidas</b>, a su tamaño y en su sitio real, y <b>las zonas sin construir</b>, con borde discontinuo y colocadas a mano a partir de los documentos de diseño. Pulsa un poder para ver dónde se consigue (en ámbar) y dónde se pide (con borde rosa). Pulsa una sala para ver su ficha.</p>
+  <div class="keys" id="keys" role="group" aria-label="Poderes y llaves"></div>
+</header>
+<section class="band" style="padding-top:0">
+  <div class="mapwrap"><div class="fig" id="fig"><svg id="map" role="img" aria-label="Mapa del mundo"></svg></div></div>
+  <div class="legend"><span class="g">se consigue aquí</span><span class="n">se pide aquí</span><span class="p">sin construir (propuesta)</span><span class="s">altar de descanso</span></div>
+</section>
+<section class="band cols" style="padding-top:0">
+  <div class="card" id="room"><h3>Elige una sala</h3><p class="meta">Pulsa una sala del mapa para ver qué da, qué pide y su nota de diseño.</p></div>
+  <div>
+    <h2>Poderes, en el orden en que se consiguen</h2>
+    <div class="scroll"><table><thead><tr><th>Llave</th><th>Dónde se consigue</th><th>Dónde se pide</th><th>Estado</th></tr></thead><tbody id="ktab"></tbody></table></div>
+  </div>
+</section>
+<section class="band" style="padding-top:0">
+  <h2>Decidido hoy (2026-12-03), a partir de los datos</h2>
+  <ul class="dec">
+    <li><b>Agua</b> en L4 Manantial y <b>Embestida (FUERZA)</b> en L8, la Serpiente de cristal: lo fija la especificación aprobada de los Lagos (LD1–LD10).</li>
+    <li><b>Carga</b> en R4 Templo y <b>Lanzar</b> con el Último Centinela (R9): LD7 dice que los Lagos no dan ninguno de los dos.</li>
+    <li><b>Ruinas de 9 salas</b> (D7): con 7, la Embestida casi solo se estrenaría volviendo a la Grieta y al bosque.</li>
+    <li>Resultado del script: las 52 salas se alcanzan, el final se alcanza y no hay trampas.</li>
+  </ul>
+  <p class="foot">Página generada por <code>tools/design/mapa_completo.py</code> desde las salas y <code>design/mapa/grafo.json</code>. Las salas sin construir y sus tamaños son de diseño; los de las Ruinas y el Núcleo son de relleno.</p>
+</section>
+<script>
+{
+const D = __DATA__;
+const ORDER = ["PURIFICAR","LIANAS","INSCRIPCION","LEER","LOSA","PISOTON","TAPON:B12","CORAZON","SETAS","AGUA","FUERZA","CARGA","LANZAR"];
+const NAME = {PURIFICAR:"Purificar",LIANAS:"Lianas",INSCRIPCION:"Inscripción",LEER:"Leer",LOSA:"Losa de G8",PISOTON:"Pisotón","TAPON:B12":"Tapón de B12",CORAZON:"Corazón",SETAS:"Setas",AGUA:"Agua",FUERZA:"Embestida",CARGA:"Carga",LANZAR:"Lanzar"};
+const ZC = {P:"#e0b86a",G:"#8fd06a",B:"#5fd6c0",L:"#6fb7e0",R:"#c9a27a",N:"#d055c9"};
+const ZN = {P:"Pueblo",G:"La Grieta",B:"Bosque Hundido",L:"Lagos Turquesa",R:"Ruinas",N:"El Núcleo"};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const byId = Object.fromEntries(D.rooms.map(r => [r.id, r]));
+const keys = ORDER.filter(k => D.keys[k] || D.rooms.some(r => r.gives.includes(k)));
+let sel = null, pick = null;
+const svg = document.getElementById("map"), fig = document.getElementById("fig");
+const xs = D.rooms.flatMap(r => [r.x, r.x + r.w]), ys = D.rooms.flatMap(r => [r.y, r.y + r.h]);
+const X0 = Math.min(...xs) - 6, X1 = Math.max(...xs) + 6, Y0 = Math.min(...ys) - 10, Y1 = Math.max(...ys) + 6;
+const zoneBox = z => { const rs = D.rooms.filter(r => r.zone === z); return [Math.min(...rs.map(r => r.x)), Math.min(...rs.map(r => r.y)), Math.max(...rs.map(r => r.x + r.w)), Math.max(...rs.map(r => r.y + r.h))]; };
+const draw = () => {
+  const W = fig.clientWidth, H = fig.clientHeight, k = Math.min(W / (X1 - X0), H / (Y1 - Y0));
+  const ox = (W - (X1 - X0) * k) / 2, oy = (H - (Y1 - Y0) * k) / 2;
+  const px = x => ox + (x - X0) * k, py = y => oy + (y - Y0) * k;
+  const cx = r => px(r.x + r.w / 2), cy = r => py(r.y + r.h / 2);
+  let s = "";
+  for (const l of D.links) { const a = byId[l.a], b = byId[l.b]; const prop = !a.built || !b.built;
+    s += `<line x1="${cx(a)}" y1="${cy(a)}" x2="${cx(b)}" y2="${cy(b)}" stroke="${prop ? "#3d4a44" : "#6b6650"}" stroke-width="1.5" stroke-dasharray="${prop ? "4 4" : "2 3"}"/>`; }
+  for (const r of D.rooms) {
+    const g = pick && r.gives.includes(pick), n = pick && r.needs.includes(pick), dim = pick && !g && !n;
+    const c = ZC[r.zone], on = sel === r.id;
+    s += `<g class="room" tabindex="0" role="button" data-id="${esc(r.id)}" aria-label="${esc(r.id + " " + r.name)}" style="cursor:pointer;opacity:${dim ? .28 : 1}">`;
+    s += `<rect x="${px(r.x)}" y="${py(r.y)}" width="${r.w * k}" height="${r.h * k}" rx="2" fill="${g ? "#f5b45c" : r.built ? c : "transparent"}" fill-opacity="${g ? 1 : r.built ? .34 : 0}" stroke="${n ? "#e86f7c" : on ? "#ece3cc" : c}" stroke-width="${n || on ? 3 : 1.4}" ${r.built ? "" : 'stroke-dasharray="5 4"'}/>`;
+    if (r.rest) s += `<circle cx="${px(r.x + r.w) - 6}" cy="${py(r.y) + 6}" r="3.5" fill="#4fd0c4"/>`;
+    const fs = r.w * k > 30 ? 12 : 10;
+    s += `<text x="${cx(r)}" y="${cy(r) + 4}" text-anchor="middle" font-family="Pixelify Sans, monospace" font-size="${fs}" fill="${g ? "#0b0e0d" : "#ece3cc"}" style="pointer-events:none;paint-order:stroke;stroke:${g ? "none" : "#151a18"};stroke-width:3px">${esc(r.id)}${r.boss ? " ✦" : ""}</text></g>`;
+  }
+  for (const z of Object.keys(ZN)) { const [a, b] = zoneBox(z); const built = D.rooms.some(r => r.zone === z && r.built);
+    s += `<text x="${px(a)}" y="${py(b) - 5}" font-family="Pixelify Sans, monospace" font-size="15" fill="${ZC[z]}" style="paint-order:stroke;stroke:#151a18;stroke-width:4px">${ZN[z]}${built ? "" : " · propuesta"}</text>`; }
+  svg.innerHTML = s;
+};
+const roomCard = id => { const r = byId[id]; const el = document.getElementById("room");
+  el.innerHTML = `<h3>${esc(r.id)} · ${esc(r.name)}</h3><p class="meta">${esc(ZN[r.zone])} · ${r.built ? `construida, ${r.w}×${r.h} m` : "sin construir (propuesta)"}${r.rest ? " · altar de descanso" : ""}${r.boss ? " · jefe" : ""}</p>`
+   + `<p>${r.gives.length ? r.gives.map(g => `<span class="tag g">da ${esc(NAME[g] || g.replace("VETA:", "veta ").replace("_", " ").toLowerCase())}</span>`).join("") : "<span class=\"tag\">no da nada</span>"}</p>`
+   + `<p>${r.needs.length ? r.needs.map(n => `<span class="tag n">pide ${esc(NAME[n] || n)}</span>`).join("") : "<span class=\"tag\">no pide ningún poder</span>"}</p>`
+   + (r.note ? `<p>${esc(r.note)}</p>` : ""); };
+const table = () => { document.getElementById("ktab").innerHTML = keys.map(k => {
+    const g = D.rooms.filter(r => r.gives.includes(k)), n = D.rooms.filter(r => r.needs.includes(k));
+    const built = g.some(r => r.built);
+    return `<tr class="${pick === k ? "on" : ""}"><td>${esc(NAME[k] || k)}</td><td>${g.map(r => esc(r.id + " " + r.name)).join(", ") || "—"}</td><td>${n.map(r => esc(r.id)).join(", ") || "—"}</td><td class="st ${built ? "b" : "p"}">${built ? "construido" : "propuesta"}</td></tr>`; }).join(""); };
+const chips = () => { document.getElementById("keys").innerHTML = keys.map((k, i) => `<button type="button" id="k-${i}" data-k="${esc(k)}" aria-pressed="${pick === k}"><i>${i + 1}</i>${esc(NAME[k] || k)}</button>`).join(""); };
+document.getElementById("keys").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; pick = pick === b.dataset.k ? null : b.dataset.k; chips(); table(); draw(); });
+const choose = e => { const g = e.target.closest(".room"); if (!g) return; sel = g.dataset.id; roomCard(sel); draw(); };
+svg.addEventListener("click", choose);
+svg.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(e); } });
+const ro = new ResizeObserver(draw); ro.observe(fig);
+chips(); table(); roomCard("G1"); sel = "G1"; draw();
+}
+</script>
+</body>
+</html>
