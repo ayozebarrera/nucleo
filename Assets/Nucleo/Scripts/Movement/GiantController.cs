@@ -111,7 +111,30 @@ namespace Nucleo.Movement
         public event Action ClimbGrip;
         const float PoseSharpness = 25f, PunchSharpness = 90f, TurnSharpness = 14f;
         static readonly Vector2 PunchBack = new(-0.35f, 0.7f);
-        Vector3 lastSafe; bool hasSafe;
+        // Deep water (design/zonas/lagos-turquesa.md § "El poder del Agua"): last firm floor, sink without AGUA, swim with it.
+        readonly FirmFloor floor = new();
+        Vector3 arrival;
+        Swimmer swimmer; WaterSink sink; AguaConfig agua;
+        Color coreBase; bool coreBaseSet;
+
+        /// <summary>Water at a world point: the current's push (m/s, zero in still water), or null when not water.</summary>
+        public Func<Vector3, Vector2?> WaterQuery;
+        /// <summary>True when the giant has AGUA (swims instead of sinking).</summary>
+        public Func<bool> HasAgua;
+        /// <summary>The core's material, dimmed while the cold water sinks the giant (LD1).</summary>
+        public Material CoreMaterial;
+        /// <summary>True while the body's centre is in deep water or a current.</summary>
+        public bool InWater { get; private set; }
+        /// <summary>True while sinking without AGUA (input ignored).</summary>
+        public bool Sinking => sink != null && sink.Active;
+        /// <summary>Raised when the water puts the giant back on firm floor (no damage).</summary>
+        public event Action WaterReturned;
+
+        /// <summary>Sets the water tuning (agua.json).</summary>
+        public void SetAgua(AguaConfig config) { agua = config; swimmer = new Swimmer(config); sink = new WaterSink(config); }
+
+        /// <summary>A new room or a placement: forgets the firm floor and returns here until a new one is stood on.</summary>
+        public void ResetWater(Vector3 feet) { floor.Clear(); arrival = feet; swimmer?.Reset(); }
 
         /// <summary>Falling below this height (m) respawns the giant on the last safe ground.</summary>
         public float KillY = -2.5f;
@@ -149,6 +172,9 @@ namespace Nucleo.Movement
             bool wasInHitstop = Motor.Hitstop > 0f;
             Invulnerable -= dt;
             Motor.TouchingVine = VineQuery != null && VineQuery(BodyBounds);
+            Vector2? water = agua != null && WaterQuery != null ? WaterQuery(Center) : null;
+            InWater = water.HasValue;
+            Motor.InDeepWater = InWater;
             var inp = (ScriptInput ?? input).Read(Clock != null ? Clock() : clock);
             LastInput = inp;
             if (InputLocked && ScriptInput == null) inp = default;
@@ -159,6 +185,7 @@ namespace Nucleo.Movement
                 if (wake) Resting = false;
                 inp = default;
             }
+            if (Sinking) inp = default;
             if (Gathering) { inp.move = 0f; inp.jumpPressed = inp.jumpHeld = inp.punchPressed = inp.ramPressed = inp.chargeHeld = false; }
             glow = Mathf.MoveTowards(glow, Resting ? 1f : 0f, dt * (Resting ? 1.2f : 2.5f));
             if (GlowMaterials != null) foreach (var m in GlowMaterials) m.SetFloat("_CrackGlow", Mathf.Max(Mathf.Max(glow, SceneGlow), GatherGlow));
@@ -179,11 +206,27 @@ namespace Nucleo.Movement
                 landRecover = Mathf.Lerp(A.landRecoverSoft, A.landRecoverHeavy, landHeavy);
                 landT = Motor.LastLandingSpeed > 1f ? 0f : -1f; jumpT = -1f;
             }
-            if (!wasInHitstop || Motor.Hitstop <= 0f) MoveBody(Motor.Velocity * dt);
+            Vector2 push = Vector2.zero;
+            if (Sinking)
+            {
+                Motor.Velocity = sink.Velocity;
+                if (sink.Tick(dt)) { Teleport(floor.ReturnPoint(arrival) + Vector3.up * 0.05f); swimmer.Reset(); WaterReturned?.Invoke(); }
+            }
+            else if (InWater && HasAgua != null && HasAgua())
+            {
+                bool atSurface = WaterQuery(transform.position + new Vector3(0f, BodySize.y - 0.2f, 0f)) == null;
+                Motor.Velocity = swimmer.Step(Motor.Velocity, inp.move, inp.jumpHeld, inp.jumpPressed, atSurface,
+                    ev.HasFlag(GiantEvents.Jumped), config.maxSpeed, config.Gravity, config.JumpSpeed, dt);
+                push = water.Value;
+            }
+            else if (InWater) { sink.Begin(); Motor.Velocity = sink.Velocity; }
+            else swimmer?.Reset();
+            DimCore(sink != null ? sink.Glow : 1f);
+            if (!wasInHitstop || Motor.Hitstop <= 0f) { MoveBody(Motor.Velocity * dt); if (push != Vector2.zero) MoveBody(push * dt); }
 
-            // Safe ground: grounded with both sides of the body over ground (not hanging off an edge).
-            if (Motor.Grounded && OverGround(-BodySize.x * 0.5f) && OverGround(BodySize.x * 0.5f)) { lastSafe = transform.position; hasSafe = true; }
-            if (transform.position.y < KillY && hasSafe) { Teleport(lastSafe + Vector3.up * 0.05f); Respawned?.Invoke(); }
+            // Safe ground: grounded with both sides of the body over ground (not hanging off an edge), out of water.
+            floor.Observe(Motor.Grounded, OverGround(-BodySize.x * 0.5f) && OverGround(BodySize.x * 0.5f), InWater, transform.position);
+            if (transform.position.y < KillY && floor.Point.HasValue) { Teleport(floor.Point.Value + Vector3.up * 0.05f); Respawned?.Invoke(); }
 
             if (Motor.Action == GiantAction.StompFall && StompFoot != null)
             {
@@ -200,6 +243,15 @@ namespace Nucleo.Movement
                 Purified?.Invoke(giant.ImpactPoint, Motor.PurifyRadius, Motor.Charge);
             }
             Animate(dt);
+        }
+
+        // LD1: the cold water puts the core out while sinking.
+        void DimCore(float k)
+        {
+            if (CoreMaterial == null || !CoreMaterial.HasProperty("_Emission")) return;
+            if (!coreBaseSet) { coreBase = CoreMaterial.GetColor("_Emission"); coreBaseSet = true; }
+            var c = coreBase * k; c.a = coreBase.a;
+            CoreMaterial.SetColor("_Emission", c);
         }
 
         Vector3 Center => transform.position + new Vector3(0, BodySize.y * 0.5f, 0);

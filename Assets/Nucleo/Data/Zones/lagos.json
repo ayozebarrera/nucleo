@@ -1,7 +1,7 @@
 {
  "zone": "L",
  "name": "Lagos Turquesa",
- "biome": "l",
+ "biome": "lagos",
  "rooms": [
   {
    "id": "L1",

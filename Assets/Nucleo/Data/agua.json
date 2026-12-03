@@ -1,0 +1,22 @@
+{
+ "sinkTime": 0.6,
+ "sinkSpeed": 2.5,
+ "sinkDim": 0.0,
+ "speedMult": 0.7,
+ "accel": 30.0,
+ "gravityMult": 0.3,
+ "maxSinkSpeed": 3.0,
+ "riseSpeed": 3.5,
+ "riseTime": 0.1,
+ "gentleCurrent": 2.0,
+ "strongCurrent": 6.0,
+ "bodyGlow": 0.12,
+ "surfaceGlow": 0.55,
+ "streakGlow": 0.3,
+ "streakSpeedK": 0.5,
+ "streakLength": 0.6,
+ "gentleFlows": [
+  { "room": "L4", "door": "2", "sign": 1 },
+  { "room": "L3", "door": "6", "sign": -1 }
+ ]
+}

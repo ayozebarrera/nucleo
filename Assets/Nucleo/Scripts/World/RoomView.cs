@@ -31,6 +31,8 @@ namespace Nucleo.World
         public BiomeDef biome; public Dictionary<string, Material> mats = new();
         /// <summary>Falling leaves, waterfalls.</summary>
         public Material leafFall, waterfall;
+        /// <summary>Deep water tuning and look (agua.json).</summary>
+        public Nucleo.Gameplay.AguaConfig agua;
     }
 
     /// <summary>
@@ -326,6 +328,7 @@ namespace Nucleo.World
                     if (ch == 'c' || ch == 'D' || ch == 'N' || ch == 'X' || ch == 'w' || ch == 'n') ConsiderCorruption(r, ch == 'N' ? 4f : 2.5f);
                     if (ch == 'B' && !state.Flag(Def.id + ":boss")) ConsiderCorruption(new Rect(r.center.x - 4, 0, 8, g.H), 4f);
                 }
+            BuildWater();
             // small pickups (the friend's requests): data cells, not grid characters
             foreach (var p in Def.pickups ?? System.Array.Empty<PickupDef>())
             {

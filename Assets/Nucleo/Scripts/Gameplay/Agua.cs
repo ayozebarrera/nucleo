@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Nucleo.Gameplay
+{
+    /// <summary>Tuning of deep water and the AGUA power, loaded from <c>Assets/Nucleo/Data/agua.json</c>.
+    /// Implements design/zonas/lagos-turquesa.md § "El poder del Agua" (LD1, LD2, LD4). No number lives in code.</summary>
+    [Serializable]
+    public sealed class AguaConfig
+    {
+        /// <summary>Without AGUA (LD1): seconds the giant sinks before the water puts it back on firm floor.</summary>
+        public float sinkTime = 0.6f;
+        /// <summary>Without AGUA: sinking speed (m/s, positive) while the core goes dark.</summary>
+        public float sinkSpeed = 2.5f;
+        /// <summary>Without AGUA: crack glow left at the end of the sink (0 = fully dark, 1 = unchanged).</summary>
+        public float sinkDim = 0f;
+        /// <summary>With AGUA: horizontal speed multiplier in water (6.5 → 4.5 m/s).</summary>
+        public float speedMult = 0.7f;
+        /// <summary>With AGUA: horizontal acceleration in water (m/s²).</summary>
+        public float accel = 30f;
+        /// <summary>With AGUA: gravity multiplier in water.</summary>
+        public float gravityMult = 0.3f;
+        /// <summary>With AGUA: cap of the sinking speed (m/s, positive).</summary>
+        public float maxSinkSpeed = 3f;
+        /// <summary>With AGUA: rising speed while jump is held (m/s).</summary>
+        public float riseSpeed = 3.5f;
+        /// <summary>With AGUA: seconds to reach <see cref="riseSpeed"/>.</summary>
+        public float riseTime = 0.1f;
+        /// <summary>Gentle current '{' push (m/s): one can swim against it slowly.</summary>
+        public float gentleCurrent = 2f;
+        /// <summary>Strong current '^' '&lt;' '&gt;' push (m/s): stronger than swimming.</summary>
+        public float strongCurrent = 6f;
+        /// <summary>Look: glow of the water volume, of its surface line and of the current streaks (light shader intensity).</summary>
+        public float bodyGlow = 0.12f, surfaceGlow = 0.55f, streakGlow = 0.3f;
+        /// <summary>Look: speed of the current streaks (m/s) per m/s of push, and their length (m).</summary>
+        public float streakSpeedK = 0.5f, streakLength = 0.6f;
+        /// <summary>Which way the gentle current '{' of each room flows: toward (+1) or away from (-1) a door.</summary>
+        public List<GentleFlow> gentleFlows = new();
+
+        /// <summary>Rising acceleration (m/s²).</summary>
+        public float RiseAccel => riseSpeed / Mathf.Max(0.01f, riseTime);
+
+        /// <summary>Parses agua.json; null or empty text gives the defaults.</summary>
+        public static AguaConfig FromJson(string json) =>
+            string.IsNullOrWhiteSpace(json) ? new AguaConfig() : JsonUtility.FromJson<AguaConfig>(json) ?? new AguaConfig();
+
+        /// <summary>Problems in the values (empty when valid).</summary>
+        public List<string> Validate()
+        {
+            var e = new List<string>();
+            if (sinkTime <= 0f) e.Add("sinkTime must be > 0");
+            if (sinkSpeed <= 0f) e.Add("sinkSpeed must be > 0");
+            if (sinkDim < 0f || sinkDim > 1f) e.Add("sinkDim must be in [0,1]");
+            if (speedMult <= 0f || speedMult > 1f) e.Add("speedMult must be in (0,1]");
+            if (accel <= 0f) e.Add("accel must be > 0");
+            if (gravityMult <= 0f || gravityMult > 1f) e.Add("gravityMult must be in (0,1]");
+            if (maxSinkSpeed <= 0f) e.Add("maxSinkSpeed must be > 0");
+            if (riseSpeed <= 0f) e.Add("riseSpeed must be > 0");
+            if (riseTime <= 0f) e.Add("riseTime must be > 0");
+            if (gentleCurrent <= 0f) e.Add("gentleCurrent must be > 0");
+            if (strongCurrent <= gentleCurrent) e.Add("strongCurrent must be > gentleCurrent");
+            foreach (var f in gentleFlows)
+                if (string.IsNullOrEmpty(f.room) || string.IsNullOrEmpty(f.door) || (f.sign != 1 && f.sign != -1))
+                    e.Add("gentleFlows entries need room, door and sign ±1");
+            return e;
+        }
+    }
+
+    /// <summary>The gentle current of a room flows toward (<c>sign</c> 1) or away from (-1) one of its doors.</summary>
+    [Serializable]
+    public sealed class GentleFlow
+    {
+        /// <summary>Room id.</summary>
+        public string room;
+        /// <summary>Door character in that room's grid.</summary>
+        public string door;
+        /// <summary>+1 toward the door, -1 away from it.</summary>
+        public int sign = 1;
+    }
+
+    /// <summary>Pure rules of the water cells (LD11 letters): what is water, and how each current pushes.</summary>
+    public static class WaterCells
+    {
+        /// <summary>Clean deep water, gentle current and strong currents.</summary>
+        public static bool IsWater(char c) => c == '~' || c == '{' || c == '^' || c == '<' || c == '>';
+
+        /// <summary>True for the current letters.</summary>
+        public static bool IsCurrent(char c) => c == '{' || c == '^' || c == '<' || c == '>';
+
+        /// <summary>Push of a cell (m/s). <paramref name="gentleDir"/> is the room's gentle direction at that cell
+        /// (unit axis vector, zero when the room has none).</summary>
+        public static Vector2 Current(char c, AguaConfig a, Vector2 gentleDir) => c switch
+        {
+            '^' => new Vector2(0f, a.strongCurrent),
+            '<' => new Vector2(-a.strongCurrent, 0f),
+            '>' => new Vector2(a.strongCurrent, 0f),
+            '{' => gentleDir * a.gentleCurrent,
+            _ => Vector2.zero,
+        };
+
+        /// <summary>Axis-snapped gentle direction at <paramref name="cell"/> for a flow toward (sign 1) or away from
+        /// (-1) <paramref name="door"/>: the dominant axis of the offset, so a shaft flows along it and a tunnel along it.</summary>
+        public static Vector2 GentleDir(Vector2 cell, Vector2 door, int sign)
+        {
+            var d = (door - cell) * sign;
+            if (d.sqrMagnitude < 1e-4f) return Vector2.zero;
+            return Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? new Vector2(Mathf.Sign(d.x), 0f) : new Vector2(0f, Mathf.Sign(d.y));
+        }
+    }
+
+    /// <summary>With AGUA (LD2): the giant walks the bottom and the water lightens it. Holding jump rises, releasing
+    /// sinks slowly, a jump pressed at the surface is a normal jump out. Currents are added by the caller as a
+    /// separate displacement, so the body's own velocity never stores them.</summary>
+    public sealed class Swimmer
+    {
+        readonly AguaConfig a;
+        /// <summary>True from a jump out at the surface (or a launch) until the body falls again.</summary>
+        public bool JumpingOut { get; private set; }
+
+        /// <summary>Creates a swimmer with the given tuning.</summary>
+        public Swimmer(AguaConfig config) { a = config ?? throw new ArgumentNullException(nameof(config)); }
+
+        /// <summary>Forgets the jump out (on leaving the water or a respawn).</summary>
+        public void Reset() => JumpingOut = false;
+
+        /// <summary>New body velocity in water. <paramref name="v"/>: velocity after the land motor's step;
+        /// <paramref name="maxSpeed"/>, <paramref name="gravity"/>, <paramref name="jumpSpeed"/>: land tuning;
+        /// <paramref name="atSurface"/>: the head is out of the water; <paramref name="groundJump"/>: the motor just
+        /// jumped off the bottom (not at the surface), which is capped to the rising speed.</summary>
+        public Vector2 Step(Vector2 v, float move, bool jumpHeld, bool jumpPressed, bool atSurface, bool groundJump,
+            float maxSpeed, float gravity, float jumpSpeed, float dt)
+        {
+            v.x = Mathf.MoveTowards(v.x, Mathf.Clamp(move, -1f, 1f) * maxSpeed * a.speedMult, a.accel * dt);
+            if (jumpPressed && atSurface) { JumpingOut = true; v.y = jumpSpeed; return v; }
+            if (groundJump && !atSurface) v.y = Mathf.Min(v.y, a.riseSpeed);
+            // A launch (a jump out, a mushroom) keeps its speed and only feels the lightened gravity.
+            if (v.y > a.riseSpeed) { JumpingOut = true; v.y -= gravity * a.gravityMult * dt; return v; }
+            if (JumpingOut && v.y > 0f) { v.y -= gravity * a.gravityMult * dt; return v; }
+            JumpingOut = false;
+            if (jumpHeld) v.y = Mathf.MoveTowards(v.y, a.riseSpeed, a.RiseAccel * dt);
+            else v.y = Mathf.Max(v.y - gravity * a.gravityMult * dt, -a.maxSinkSpeed);
+            return v;
+        }
+    }
+
+    /// <summary>Without AGUA (LD1): the cold water dims the core, the giant sinks for <see cref="AguaConfig.sinkTime"/>
+    /// and is put back on the last firm floor it stood on, with no damage.</summary>
+    public sealed class WaterSink
+    {
+        readonly AguaConfig a;
+        float t;
+        /// <summary>True while sinking.</summary>
+        public bool Active { get; private set; }
+        /// <summary>Crack glow multiplier: 1 at the start, <see cref="AguaConfig.sinkDim"/> at the end.</summary>
+        public float Glow => Active ? Mathf.Lerp(1f, a.sinkDim, Mathf.Clamp01(t / a.sinkTime)) : 1f;
+        /// <summary>Velocity while sinking.</summary>
+        public Vector2 Velocity => new(0f, -a.sinkSpeed);
+
+        /// <summary>Creates the sink with the given tuning.</summary>
+        public WaterSink(AguaConfig config) { a = config ?? throw new ArgumentNullException(nameof(config)); }
+
+        /// <summary>Starts sinking (ignored if already sinking).</summary>
+        public void Begin() { if (Active) return; Active = true; t = 0f; }
+
+        /// <summary>Advances; true on the step the sink ends (the caller puts the giant back).</summary>
+        public bool Tick(float dt)
+        {
+            if (!Active) return false;
+            t += dt;
+            if (t < a.sinkTime) return false;
+            Active = false;
+            return true;
+        }
+    }
+
+    /// <summary>The last firm floor the giant stood on: grounded, both feet over ground, not in water.</summary>
+    public sealed class FirmFloor
+    {
+        /// <summary>Last firm position, or null before the first.</summary>
+        public Vector3? Point { get; private set; }
+
+        /// <summary>Records <paramref name="feet"/> when it is firm floor.</summary>
+        public void Observe(bool grounded, bool bothFeetOverGround, bool inWater, Vector3 feet)
+        {
+            if (grounded && bothFeetOverGround && !inWater) Point = feet;
+        }
+
+        /// <summary>Where the water returns the giant: the firm floor, or <paramref name="fallback"/> if none yet.</summary>
+        public Vector3 ReturnPoint(Vector3 fallback) => Point ?? fallback;
+
+        /// <summary>Forgets the floor (a new room).</summary>
+        public void Clear() => Point = null;
+    }
+}
