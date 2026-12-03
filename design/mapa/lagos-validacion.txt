@@ -14,7 +14,7 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   L3   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['K']
   L3   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['K']
   L3   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 3: puertas []  especiales []
-  L3   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 4: puertas []  especiales []
+  L3   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 4: puertas ['1', '2']  especiales ['K']
   L3   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 5: puertas ['1', '2']  especiales ['K']
   L3   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 6: puertas []  especiales []
   L3   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2', '3', '4', '5', '6']  especiales ['K']
@@ -40,12 +40,18 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   L7   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['K']
   L12  [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['S']
   L12  [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['S']
+  L9   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
+  L9   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
+  L13  [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
+  L13  [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
+  L10  [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales ['K']
+  L10  [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR] desde 1: puertas ['1']  especiales []
   L5   [AGUA,CORAZON,FUERZA,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2', '3', '4']  especiales []
   L5   [AGUA,CORAZON,FUERZA,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2', '3', '4']  especiales []
   L5   [AGUA,CORAZON,FUERZA,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3', '4']  especiales []
   L5   [AGUA,CORAZON,FUERZA,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 4: puertas ['1', '2', '3', '4']  especiales []
 
-Escrito Assets/Nucleo/Data/Zones/lagos.json: 9 salas
+Escrito Assets/Nucleo/Data/Zones/lagos.json: 12 salas
 
 Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
   Sin PROBLEMAS (lianas al aire, bloqueos sin anclar, daño forzado, repisas en lianas).

@@ -192,6 +192,20 @@ r.put(18, 8, "K").put(8, 8, "S")
 r.save({"1": "G7.3"}, gives=["MEMORIA_1", "INSCRIPCION"], light=True, mapxy=(5, 3), decor=[dict(kind="mural", x=18, row=5)],
        note="Primer recuerdo y una inscripción que solo el amigo sabrá descifrar (da LEER al hablar con él).")
 
+# ---------------------------------------------------------------- G10: the dark lake (AGUA; fragment 5; shortcut to L3)
+# Spec in design/zonas/lagos-turquesa.md (built with the lakes).
+r = Room("G10", "Lago oscuro", 34, 40)
+r.carve(1, 6, 32, 13).fill(11, 1, 16, 13)               # air over the lake, split by the rock the well goes down
+r.carve(12, 1, 15, 13, "~").door_side("T", 12, 15, "1") # the dark well under G2's murky pool
+r.carve(1, 14, 32, 36, "~")                             # the black lake; the long calm canal leaves low right
+r.door_side("R", 34, 36, "2")
+r.fill(22, 12, 27, 18).put(25, 11, "K")                 # the islet, 2 m over the water: fragment 5
+r.put(5, 9, "o").put(30, 8, "o")                        # two moths over the water, never over the islet
+r.save({"1": "G2.3", "2": "L3.3"}, gives=["FRAGMENTO"], mapxy=(0, 8),
+       note="La vuelta a casa con el AGUA. Pozo oscuro desde la poza de G2 a un lago negro con aire encima (polillas). "
+            "El fragmento 5 en un islote a 2 m del agua. Un canal largo y tranquilo baja a la boca izquierda de L3. "
+            "Solo alumbra el núcleo del gigante.")
+
 # ---------------------------------------------------------------- G11: the guardian
 # Arena (design/progresion-y-mapa.md, "El guardián de la grieta"): 50 x 17, floor row 13 (world y 3). The guardian
 # fights on the open floor between x 21 and 43 (charges, leaps, sweeps); the left end is the hero's high ground: a 2 m
