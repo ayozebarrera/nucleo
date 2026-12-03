@@ -130,13 +130,11 @@ r.fill(24, 1, 28, 15)                                   # the rock between the h
 r.put(23, 22, "y")                                      # eel 1: a hole at the foot of the chamber's right wall
 r.put(44, 1, "y")                                       # eel 2: in the corridor roof
 r.put(46, 24, "z")                                      # a crab walking the bottom
-r.fill(55, 1, 57, 24, "F").door_side("R", 10, 12, "4")  # the glass wall (LD6): the serpent's shadow passes behind
+r.fill(55, 1, 57, 24)                                   # world C: the glass wall is gone (the Serpent lives past L12)
 r.door_side("L", 9, 11, "3").door_side("B", 4, 7, "2")  # 3: the current down from the forest (L9); 2: down to L6
-r.save({"1": "L3.5", "2": "L6.1", "3": "L13.2", "4": "L8.3"}, mapxy=(10, 15),
+r.save({"1": "L3.5", "2": "L6.1", "3": "L13.2"}, mapxy=(10, 15),
        note="Primera sala entera bajo el agua. Cámara alta con una anguila a ras del fondo (se pasa por encima o "
-            "mientras se recoge); pasillo con otra en el techo y un cangrejo en el fondo. A la derecha, la pared de "
-            "cristal reforzada: detrás, en lo oscuro, pasa una silueta enorme (la Serpiente). Con EMBESTIDA se rompe "
-            "desde L8: atajo (LD6).")
+            "mientras se recoge); pasillo con otra en el techo y un cangrejo en el fondo.")
 
 # ---------------------------------------------------------------- L6: the lake shrine (air pocket, MEMORIA_3, rest)
 r = Room("L6", "Santuario del lago", 40, 27)
@@ -146,6 +144,7 @@ r.carve(9, 5, 33, 15)                                   # the dome: an air pocke
 r.carve(10, 16, 12, 16, "~")                            # the pool in the floor you come up through
 r.carve(30, 16, 32, 16, "~")                            # the far pool, back down to the strong current
 r.put(16, 15, "S").put(23, 15, "K")                     # rest and the memory altar
+r.fill(37, 17, 38, 25, "D")                             # world C: deep roots plug the way on (CARGA, from the Hornos)
 r.door_side("R", 23, 25, "2")
 r.save({"1": "L5.2", "2": "L7.1"}, gives=["MEMORIA_3"], light=True, mapxy=(10, 17),
        decor=[dict(kind="mural", x=20, row=10)],
@@ -181,6 +180,19 @@ r.put(9, 8, "S")
 r.save({"1": "L7.2", "2": "L8.1"}, light=True, mapxy=(14, 16),
        note="Descanso a una sala de la arena (LD8; decisión 2026-12-03: el descanso va en su propia sala). Del otro "
             "lado, el ruido del agua que no para.")
+
+# ---------------------------------------------------------------- L8: the Crystal Serpent (boss, FUERZA)
+r = Room("L8", "Serpiente de cristal", 56, 30)
+r.carve(1, 4, 54, 27)
+r.carve(1, 20, 54, 27, "~")                             # a drowned arena: the serpent swims, the giant on the ledges
+r.fill(1, 19, 10, 19).fill(46, 19, 54, 19)              # the two banks (the doors' floors)
+r.fill(20, 15, 26, 15).fill(32, 15, 38, 15)             # two islets to fight from
+r.put(28, 26, "B")
+r.door_side("L", 16, 18, "1").door_side("R", 16, 18, "2")
+r.fill(47, 4, 54, 15).fill(51, 16, 53, 18, "F")         # the reinforced gate of the Ruinas (rammed with FUERZA)
+r.save({"1": "L12.2", "2": "R1.1"}, gives=["FUERZA"], boss=True, mapxy=(15, 16),
+       note="Jefe de los Lagos (provisional: el gólem guardián). Da Fuerza (embestida): la compuerta reforzada de "
+            "la derecha lleva a las Ruinas.")
 
 # ---------------------------------------------------------------- L13: the drowned gallery (L9 <-> L5, under L1 and L2)
 r = Room("L13", "Galería ahogada", 96, 10)
@@ -243,8 +255,12 @@ def zone_checks():
     back, bdoors2 = walk(WATER, ("L4", "1"))
     expect(("L4", "2") in bdoors2, "L4", "con AGUA el túnel del fondo de L4 no se alcanza")
     deep, ddoors = walk(WATER, ("L5", "1"))
-    expect(("L7", "2") in ddoors, "L7", "con AGUA la repisa del jefe (L12) no se alcanza")
-    expect(("L5", "4") not in ddoors, "L5", "la pared de cristal se cruza sin EMBESTIDA")
+    expect(("L6", "2") not in ddoors, "L6", "las raíces profundas de L6 se cruzan sin CARGA")
+    deep, ddoors = walk(WATER | {"CARGA"}, ("L5", "1"))
+    expect(("L7", "2") in ddoors, "L7", "con AGUA y CARGA la repisa del jefe (L12) no se alcanza")
+    expect(("L8", "2") not in ddoors, "L8", "la compuerta de las Ruinas se cruza sin FUERZA")
+    deep, ddoors = walk(WATER | {"CARGA", "FUERZA"}, ("L5", "1"))
+    expect(("L8", "2") in ddoors, "L8", "con FUERZA la compuerta de las Ruinas no se abre")
     from salas_lib import analyse as _a
     expect("2" not in _a("L7", WATER - {"SETAS"})["1"][0], "L7", "la repisa del jefe se alcanza sin la seta sumergida")
     noset, ndoors = walk(ARRIVE - {"SETAS"})
@@ -257,7 +273,8 @@ def zone_checks():
 def main():
     plan = [("L11", ARRIVE), ("L1", ARRIVE), ("L1", WATER), ("L2", ARRIVE), ("L2", ARRIVE - {"PURIFICAR"}),
             ("L3", ARRIVE), ("L3", WATER), ("L4", ARRIVE), ("L4", ARRIVE, "N"), ("L4", WATER),
-            ("L5", WATER), ("L6", WATER), ("L7", WATER), ("L12", WATER), ("L13", WATER), ("L10", WATER), ("L10", WATER - {"SETAS"}), ("L5", WATER | {"FUERZA"})]
+            ("L5", WATER), ("L6", WATER), ("L6", WATER | {"CARGA"}), ("L7", WATER), ("L12", WATER), ("L13", WATER), ("L10", WATER),
+            ("L10", WATER - {"SETAS"}), ("L8", WATER | {"CARGA"}), ("L8", WATER | {"CARGA", "FUERZA"})]
     extra, lines = zone_checks()
     print("Llaves de zona (desde B11)")
     print("\n".join(lines))

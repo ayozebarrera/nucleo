@@ -103,8 +103,8 @@ r.save({"1": "K6.2", "2": "K8.1"}, sky=True, mapxy=(6, 1),
 # ---------------------------------------------------------------- K8: the low lift (down to the Ruinas)
 r = Room("K8", "Ascensor bajo", 16, 50)
 r.carve(1, 1, 14, 48).door_side("L", 2, 4, "1")
-r.fill(1, 5, 5, 5).fill(8, 1, 9, 48, "v")
-r.save({"1": "K7.2"}, mapxy=(7, 1),
+r.fill(1, 5, 5, 5).fill(8, 1, 9, 48, "v").door_side("B", 6, 9, "2")
+r.save({"1": "K7.2", "2": "R9.2"}, mapxy=(7, 1),
        note="Pozo del ascensor: baja hasta el tejado del Último Centinela (R9, se abre con las Ruinas).")
 
 

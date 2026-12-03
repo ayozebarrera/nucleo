@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""El Núcleo (world C, design/mapa/mundo-c.html; blockout). The end, under the Well: the antechamber (N1, a last rest),
+the Shadow of the Core (N2, the final boss) and the core itself (N3). The ending scene is not built yet: the altar in N3
+gives FINAL, which nothing reads today.
+
+Usage: python3 tools/design/salas_nucleo.py   (--dump prints the grids)
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from salas_forma import cave  # noqa: E402
+from salas_lib import ROOMS, Room, analyse, report  # noqa: E402
+
+END = {"PURIFICAR", "LIANAS", "LEER", "INSCRIPCION", "LOSA", "PISOTON", "CORAZON", "SETAS", "AGUA", "LANZAR", "CARGA",
+       "FUERZA", "TREPAR", "SELLO"}
+
+# ---------------------------------------------------------------- N1: the antechamber (rest)
+r = Room("N1", "Antecámara", 40, 20)
+cave(r, 1, 4, 38, 17, top=3, bottom=0, seed=61)
+r.carve(1, 15, 38, 17)
+r.carve(5, 0, 9, 4).door_side("T", 5, 9, "1")
+r.fill(4, 10, 10, 10)                                    # the landing under the Well
+r.put(20, 17, "S")
+r.door_side("R", 15, 17, "2")
+r.save({"1": "H2.2", "2": "N2.1"}, light=True, mapxy=(0, 0),
+       note="Al pie del Pozo: un último descanso antes del corazón del mundo.")
+
+# ---------------------------------------------------------------- N2: the Shadow of the Core (final boss)
+r = Room("N2", "Sombra del núcleo", 60, 30)
+cave(r, 1, 5, 58, 26, top=5, bottom=0, seed=62)
+r.carve(1, 23, 58, 26)
+r.put(30, 26, "B")
+r.door_side("L", 24, 26, "1").door_side("R", 24, 26, "2")
+r.save({"1": "N1.2", "2": "N3.1"}, boss=True, mapxy=(1, 0),
+       note="Jefe final (provisional: el gólem guardián). Una sombra del gigante hecha de corrupción.")
+
+# ---------------------------------------------------------------- N3: the core
+r = Room("N3", "El núcleo", 30, 18)
+cave(r, 1, 3, 28, 15, top=3, bottom=0, seed=63)
+r.carve(1, 13, 28, 15)
+r.put(20, 15, "K")
+r.door_side("L", 13, 15, "1")
+r.save({"1": "N2.2"}, gives=["FINAL"], light=True, mapxy=(2, 0),
+       note="El núcleo del mundo. El gigante lo purifica: final (la escena aún no existe).")
+
+
+def main():
+    plan = [(rid, END) for rid in ROOMS]
+    sys.exit(1 if report(plan, "N", "El Núcleo", "Assets/Nucleo/Data/Zones/nucleo.json") else 0)
+
+
+def dump():
+    for rm in ROOMS.values():
+        print(f"\n{rm['id']} {rm['name']} {len(rm['grid'][0])}x{len(rm['grid'])}")
+        for i, row in enumerate(rm["grid"]):
+            print(f"{i:2d} {row}")
+
+
+if __name__ == "__main__":
+    dump() if "--dump" in sys.argv else main()
