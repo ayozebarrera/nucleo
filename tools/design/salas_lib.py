@@ -123,7 +123,8 @@ class Room:
 # ---------------------------------------------------------------- validation
 SOLID_ALWAYS = set("#")
 NEEDS = {"c": "PURIFICAR", "D": "CARGA", "F": "FUERZA", "k": None, "w": "AGUA", "M": "LOSA", "L": "LEER", "n": "LANZAR",
-         "r": "CORAZON", "p": "PISOTON"}   # p: dry-root floor, stomped through from above (pisoton.md 3.8)
+         "r": "CORAZON", "Q": "SELLO",  # Q: the Well's seal (LEER + the four memories; mundo-c.html H1)
+         "p": "PISOTON"}   # p: dry-root floor, stomped through from above (pisoton.md 3.8)
 DANGER = "eobqgjyuzXB"   # enemies (e o b q g j), thorns X and a boss B: never in a room with a rest altar 'S'
 SPECIALS = "KNSBaf"     # points the reach report lists (altars, nodes, rest, boss, feeders, plug sources)
 

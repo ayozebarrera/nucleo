@@ -82,10 +82,10 @@ r.save({"1": "F6.2", "2": "F9.1"}, gives=["FRAGMENTO"], mapxy=(5, 0),
 
 # ---------------------------------------------------------------- F9: the vent (towards La Cornisa)
 r = Room("F9", "Respiradero", 16, 70)
-r.carve(1, 1, 14, 68).door_side("B", 5, 8, "1")
+r.carve(1, 0, 14, 68).door_side("B", 5, 8, "1").door_side("T", 6, 9, "2")   # 2: the drop from La Cornisa's broken bridge (K4)
 for i, y in enumerate(range(62, 4, -7)):
     r.fill(1, y, 4, y) if i % 2 == 0 else r.fill(11, y, 14, y)
-r.save({"1": "F5.2"}, mapxy=(5, -1),
+r.save({"1": "F5.2", "2": "K4.3"}, mapxy=(5, -1),
        note="Respiradero alto hacia La Cornisa (la puerta de arriba se abre al construir La Cornisa: se baja "
             "desde ella; subir pide el salto por paredes). Se asoma al Pozo.")
 
