@@ -65,6 +65,26 @@ namespace Nucleo.World
         /// <summary>piedras-corazon.json (design/sistemas/piedras-de-corazon.md § 7).</summary>
         [SerializeField] TextAsset heartStonesData;
         HeartStoneConfig heartCfg = new();
+        /// <summary>ambar.json (design/sistemas/economia-y-mejoras.md § 2 and § 11.1).</summary>
+        [SerializeField] TextAsset ambarData;
+        AmberConfig amberCfg = new();
+        readonly AmberDrops amberDrops = new();
+        AmberChunk amberChunk;
+        Material amberMat, amberChunkStone, amberChunkStoneDark;
+        // The HUD count: catches up with state.amber as the drops land.
+        int amberShown; float amberFlashT;
+        // Grounded spots of this room (time, feet), sampled while standing: the chunk stays at one of them on death, never
+        // in mid-air over a pit or on the thorns that killed.
+        readonly List<(float t, Vector3 p)> groundTrail = new();
+        float groundSampleT;
+        bool dying;
+        // QA: -nucleoAmberDrop <s>[,n], -nucleoDieAt <s>, -nucleoAmberChunk <dx>[,n] (captures).
+        float amberDropAt = -1f, dieAt = -1f; int amberDropAmount = 6; string amberChunkArg;
+        static readonly Color[] AmberMotes = { new Color(0.949f, 0.824f, 0.478f), new Color(0.961f, 0.706f, 0.361f), new Color(1f, 0.984f, 0.89f) };
+        /// <summary>The amber values (ambar.json); the friend's shop reads its prices beside them.</summary>
+        public AmberConfig AmberConfig => amberCfg;
+        /// <summary>Amber carried (the shop spends it through <see cref="Amber.Spend"/> on this state).</summary>
+        public int AmberCarried => state != null ? state.amber : 0;
         // The friend's camp that grows (design/narrativa/campamento-y-peticiones.md): data, pacing, what the golem carries.
         [SerializeField] TextAsset campData;
         readonly CampDirector camp = new();
@@ -195,6 +215,7 @@ namespace Nucleo.World
             state = fresh ? new GameState { saveRoom = "P1" } : GameState.FromJson(File.ReadAllText(savePath));
             mapScreen.Remember(state);
             HeartStones.Reconcile(state, heartCfg); // a save from other data: the hearts its stones owe
+            amberDrops.Clear(); amberShown = state.amber;
             loadout = new VetaLoadout(state, vetaCatalog);
             loadout.Sanitize();
             config = loadout.ApplyTo(baseConfig);
@@ -384,6 +405,8 @@ namespace Nucleo.World
             recCfg = RecogerseConfig.FromJson(recogerseData != null ? recogerseData.text : null);
             stompCfg = StompConfig.FromJson(pisotonData != null ? pisotonData.text : null);
             heartCfg = HeartStoneConfig.FromJson(heartStonesData != null ? heartStonesData.text : null);
+            amberCfg = AmberConfig.FromJson(ambarData != null ? ambarData.text : null);
+            foreach (var err in amberCfg.Validate()) Debug.LogWarning("[Zone] ambar.json: " + err);
             core = new CoreEnergy(recCfg);
             // -nucleoCore <0..1>: start with this much light in the core (captures)
             if (float.TryParse(ArgValue("-nucleoCore", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float coreArg)) core.Set(coreArg);
@@ -411,6 +434,15 @@ namespace Nucleo.World
             if (int.TryParse(ArgValue("-nucleoHeartStones", ""), out int stones)) state.heartStones = Mathf.Max(0, stones);
             HeartStones.Reconcile(state, heartCfg);
             heartStonePickupAt = float.Parse(ArgValue("-nucleoHeartStonePickup", "-1"), CultureInfo.InvariantCulture);
+            // -nucleoAmber <n>: start carrying n amber; -nucleoAmberDrop <s>[,n]: n amber pop out ahead of the golem at s;
+            // -nucleoDieAt <s>: the golem falls at s; -nucleoAmberChunk <dx>[,n]: a chunk with n amber dx m ahead (captures).
+            if (int.TryParse(ArgValue("-nucleoAmber", ""), out int amberArg)) state.amber = Mathf.Max(0, amberArg);
+            amberShown = state.amber;
+            var dropArg = ArgValue("-nucleoAmberDrop", "").Split(',');
+            if (float.TryParse(dropArg[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float dropAt)) amberDropAt = dropAt;
+            if (dropArg.Length > 1 && int.TryParse(dropArg[1], out int dropN)) amberDropAmount = dropN;
+            dieAt = float.Parse(ArgValue("-nucleoDieAt", "-1"), CultureInfo.InvariantCulture);
+            amberChunkArg = ArgValue("-nucleoAmberChunk", "");
             loadout = new VetaLoadout(state, vetaCatalog);
             loadout.Sanitize();
             foreach (var v in ArgValue("-nucleoVetas", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) loadout.Grant(v.Trim());
@@ -451,6 +483,16 @@ namespace Nucleo.World
             coreMat = Toon("d97a3e", "f5b45c", "f2d27a", "fffbe3");
             coreMat.SetColor("_Emission", Hex("f5b45c") * 0.9f);
             foreach (var m in new[] { stoneMat, stoneDarkMat, coreMat }) m.SetFloat("_CorruptImmune", 1);
+            // Amber (economia-y-mejoras.md § 2): the core's own amber ramp, glowing a little less than the chest.
+            amberMat = Toon("8a4a26", "b8612f", "d97a3e", "f5b45c");
+            amberMat.SetColor("_Emission", Hex("d97a3e") * 0.45f);
+            amberMat.SetFloat("_CorruptImmune", 1);
+            // The fallen chunk's stone: the golem's own ramp, bare (no moss), so the amber in its cracks reads.
+            amberChunkStone = Toon("3f3b45", "5f5a5c", "837b75", "a99f8f", 0f);
+            amberChunkStoneDark = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0f);
+            foreach (var m in new[] { amberChunkStone, amberChunkStoneDark }) m.SetFloat("_CorruptImmune", 1);
+            amberDrops.Init(amberMat);
+            amberDrops.trail = p => Fx.Motes(new Bounds(p, Vector3.one * 0.15f), 2, AmberMotes, -1.3f, frames, 0.05f, 0.3f);
             giantVisual.Build(golemModel, stoneMat, stoneDarkMat, coreMat);
             device = new DeviceGiantInput();
             giant = body.AddComponent<GiantController>();
@@ -833,6 +875,7 @@ namespace Nucleo.World
             // the friend goes down to the entrance of La Grieta once the giant has left G1 the first time
             if (!storySet && def.id != "G1" && state.Flag(FriendUpFlag)) state.SetFlag(FriendDownFlag);
             enteredBy = door;
+            groundTrail.Clear(); amberChunk = null; // the old chunk goes with the old room
             // Off at once (Destroy waits for the end of the frame): the old room's colliders must not catch anything of the new one.
             if (room != null) { room.gameObject.SetActive(false); Destroy(room.gameObject); }
             bossGates.Clear();
@@ -882,6 +925,7 @@ namespace Nucleo.World
             char side = door != null ? room.Grid.DoorSide(door[0]) : '?';
             giant.transform.position = new Vector3(p.x, p.y, 0f);
             giant.ResetWater(giant.transform.position);
+            if (side != 'B' && side != 'T') groundTrail.Add((Time.time - 1f, giant.transform.position)); // the arrival: a safe spot
             giant.Motor.Velocity = side == 'B' ? new Vector2(0f, 6f) : Vector2.zero;
             if (side == 'L') giant.Motor.Velocity = new Vector2(2f, 0f);
             if (side == 'R') giant.Motor.Velocity = new Vector2(-2f, 0f);
@@ -947,6 +991,7 @@ namespace Nucleo.World
             giant.InputLocked = talking != null;
             camPos = CameraTarget(); camVel = Vector3.zero;
             rig.Position = camPos;
+            SpawnAmberChunk();
             if (!storySet) Save();
         }
 
@@ -1254,6 +1299,7 @@ namespace Nucleo.World
         /// <summary>An enemy was defeated (any way): its light goes to the chest (logic now, motes for show).</summary>
         public void OnEnemyDefeated(float coreGain, Vector3 at)
         {
+            GiveAmber(Amber.EnemyDrop(amberCfg, UnityEngine.Random.value), at); // economia-y-mejoras.md § 2: 1-3 per enemy
             if (core == null || coreGain <= 0f) return;
             bool filled = core.Gain(coreGain);
             CoreGainFx(at, coreGain, filled);
@@ -1516,8 +1562,112 @@ namespace Nucleo.World
             _ => true,
         };
 
+        // ------------------------------------------------------------------ Amber (design/sistemas/economia-y-mejoras.md § 2, § 11.1)
+
+        /// <summary>Counts <paramref name="amount"/> amber at once (Amber.Add) and pops the drops that carry it to the
+        /// golem out of <paramref name="at"/>.</summary>
+        public void GiveAmber(int amount, Vector3 at)
+        {
+            if (state == null || amount <= 0) return;
+            int added = Amber.Add(state, amount, amberCfg);
+            if (added > 0) amberDrops.Spawn(at, added, amberCfg, frames);
+        }
+
+        /// <summary>A corruption entity has just been purified (call before its flag is set): the first purification of a
+        /// node or a big crust gives 5-10 amber (§ 2).</summary>
+        public void OnCorruptionCleansed(RoomEntity e)
+        {
+            int n = Amber.CleanseDrop(state, e.Id, e.Kind, Mathf.RoundToInt(e.Cells.width * e.Cells.height), amberCfg, UnityEngine.Random.value);
+            if (n <= 0) return;
+            Debug.Log($"[Zone] amber {n} from {e.Id} t={ShotClock:F2}");
+            GiveAmber(n, e.WorldBounds.center);
+        }
+
+        /// <summary>The golem punched its fallen chunk: all its amber comes back (§ 11.1).</summary>
+        public void RecoverAmberChunk(AmberChunk c, int facing)
+        {
+            int n = Amber.Recover(state);
+            var at = c.transform.position + Vector3.up * 0.5f;
+            c.Break(facing);
+            amberChunk = null;
+            Debug.Log($"[Zone] amber chunk recovered {n} amber={state.amber} t={ShotClock:F2}");
+            if (n > 0) amberDrops.Spawn(at, n, amberCfg, frames);
+            Sfx(amberCfg.sounds.recover, at, amberCfg.sounds.recoverVolume);
+            Fx.Play("hit-spark", at, 1.2f, facing < 0, -1.3f);
+            Fx.Motes(new Bounds(at, new Vector3(1f, 0.8f, 0.5f)), 30, AmberMotes, -1.3f, frames, 1.2f, 1f);
+            Shake(0.1f);
+            Save();
+        }
+
+        // Builds the chunk if it lies in this room (after LoadRoom, after dying, after a QA placement).
+        void SpawnAmberChunk()
+        {
+            if (amberChunk != null) { Destroy(amberChunk.gameObject); amberChunk = null; }
+            if (room == null || !Amber.ChunkIn(state, room.Def.id)) return;
+            var go = new GameObject("AmberChunk");
+            go.transform.SetParent(room.transform, true);
+            go.transform.position = new Vector3(state.amberChunkX, state.amberChunkY, -0.35f); // a little in front of the floor plants
+            amberChunk = go.AddComponent<AmberChunk>();
+            amberChunk.Build(this, amberCfg, amberChunkStone, amberChunkStoneDark, amberMat, (state.amberChunkRoom.GetHashCode() & 0xff) + 31);
+        }
+
+        // Where the chunk stays: the last spot the golem stood on at least a second before falling (not the thorns or the
+        // pit that killed it); the room's first spot if it fell sooner; where it is if it never stood.
+        Vector3 DeathSpot()
+        {
+            for (int i = groundTrail.Count - 1; i >= 0; i--) if (groundTrail[i].t <= Time.time - 1f) return groundTrail[i].p;
+            return groundTrail.Count > 0 ? groundTrail[0].p : giant.transform.position;
+        }
+
+        void AmberTick()
+        {
+            float dt = Time.deltaTime;
+            amberDrops.Tick(dt, Chest, amberCfg, (v, p) =>
+            {
+                amberShown = Mathf.Min(state.amber, amberShown + v);
+                amberFlashT = amberCfg.hudFlash;
+                Sfx(amberCfg.sounds.pick, p, amberCfg.sounds.pickVolume);
+                Fx.Motes(new Bounds(p, Vector3.one * 0.3f), 4, AmberMotes, -1.3f, frames, 0.4f, 0.4f);
+            });
+            if (amberDrops.InFlight == 0) amberShown = state.amber; // spending or loading: the count just follows
+            amberFlashT -= dt;
+            if (giant.Motor.Grounded && !giant.Sinking && !dying && Time.time - lastHurt > 0.6f && (groundSampleT -= dt) <= 0f)
+            {
+                groundSampleT = 0.25f;
+                groundTrail.Add((Time.time, giant.transform.position));
+                if (groundTrail.Count > 16) groundTrail.RemoveAt(0);
+            }
+            // QA placements (captures)
+            if (amberDropAt >= 0f && ShotClock >= amberDropAt)
+            {
+                amberDropAt = -1f;
+                GiveAmber(amberDropAmount, giant.transform.position + new Vector3(giant.Motor.Facing * 2.2f, 1.2f, 0f));
+            }
+            if (dieAt >= 0f && ShotClock >= dieAt) { dieAt = -1f; state.health = 0; StartCoroutine(Die()); }
+            if (!string.IsNullOrEmpty(amberChunkArg) && frames > 2)
+            {
+                var a = amberChunkArg.Split(',');
+                amberChunkArg = null;
+                float dx = float.Parse(a[0], CultureInfo.InvariantCulture);
+                int n = a.Length > 1 && int.TryParse(a[1], out int an) ? an : 25;
+                var gp = giant.transform.position;
+                state.amberChunkRoom = room.Def.id; state.amberChunkX = gp.x + dx * giant.Motor.Facing; state.amberChunkY = gp.y; state.amberChunkAmount = n;
+                SpawnAmberChunk();
+                Debug.Log($"[Zone] amber chunk placed {room.Def.id} x={state.amberChunkX:F1} y={state.amberChunkY:F1} n={n}");
+            }
+        }
+
         IEnumerator Die()
         {
+            if (dying) yield break; // a second lethal hit during the fade must not leave a second (empty) chunk
+            dying = true;
+            if (room != null && !IsVillageRoom(room.Def.id))
+            {
+                var spot = DeathSpot();
+                var d = Amber.Die(state, room.Def.id, spot.x, spot.y);
+                Debug.Log($"[Zone] amber chunk left={d.left} lost={d.lost} at {room.Def.id} x={spot.x:F1} y={spot.y:F1} t={ShotClock:F2}");
+            }
+            amberDrops.Clear(); amberShown = state.amber;
             Sfx("death", giant.transform.position);
             Debug.Log("[Zone] died; back to " + state.saveRoom);
             if (route != null) RouteFail($"muerte en {room.Def.id}");
@@ -1527,6 +1677,7 @@ namespace Nucleo.World
             LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             for (float t = 0; t < 0.4f; t += Time.deltaTime) { fade = 1f - t / 0.4f; yield return null; }
             fade = 0f;
+            dying = false;
         }
 
         void Save()
@@ -1845,6 +1996,7 @@ namespace Nucleo.World
                 if (r.Ready && talking == null && !paused && r.Bounds.Intersects(pb)) { TakeRelic(r); break; }
             }
             OrbTick();
+            AmberTick();
             RecogerseTick();
             if (restingAt != null && !giant.Resting) { restingAt.SetResting(false); restingAt = null; }
             // Pressing interact again while resting opens the altar screen (vetas).
@@ -2080,7 +2232,9 @@ namespace Nucleo.World
             int rowH = Mathf.Max(hs.y, PixelUi.GemH), hx = 10 + PixelUi.GemW + 3;
             // The heart the stones are forming (piedras-de-corazon.md § 8): after the hearts, only while there are loose stones.
             int looseStones = HeartStones.Loose(state.heartStones, heartCfg), slots = n + (looseStones > 0 ? 1 : 0);
-            PixelUi.DrawFrame(new Rect(6, 6, PixelUi.GemW + 3 + slots * (hs.x + 2) + 6, rowH + 8), PixelUi.Frame.Plaque, n);
+            float plaqueW = PixelUi.GemW + 3 + slots * (hs.x + 2) + 6;
+            PixelUi.DrawFrame(new Rect(6, 6, plaqueW, rowH + 8), PixelUi.Frame.Plaque, n);
+            DrawAmberCounter(6 + plaqueW + 3, 6, rowH + 8);
             if (core != null)
             {
                 bool full = core.IsFull && !core.Gathering;
@@ -2125,6 +2279,18 @@ namespace Nucleo.World
             }
             else if (free && restingAt != null && giant.Resting && Time.time - restStartedAt > 0.6f) DrawPrompt(W, H, Loc.T("hud.verb.vetas"));
             if (toastT > 0f && !string.IsNullOrEmpty(toast)) DrawToast(H);
+        }
+
+        // Amber (economia-y-mejoras.md § 2): a drop and the count on its own small plaque, beside the hearts. The number
+        // is Bone, AmberLight for a moment when it changes.
+        void DrawAmberCounter(float x, float y, float h)
+        {
+            string s = amberShown.ToString(CultureInfo.InvariantCulture);
+            var ds = PixelUi.AmberDropSize;
+            float w = 4 + ds.x + 3 + PixelUi.Measure(s) + 5;
+            PixelUi.DrawFrame(new Rect(x, y, w, h), PixelUi.Frame.Plaque, 41);
+            PixelUi.AmberDrop(x + 4, y + Mathf.Floor((h - ds.y) / 2f));
+            PixelUi.Text(x + 4 + ds.x + 3, y + Mathf.Floor((h - PixelUi.LineHeight) / 2f), s, amberFlashT > 0f ? PixelUi.AmberLight : PixelUi.Bone);
         }
 
         // Ordinary messages (keys, boss down): small text on a plaque at the bottom centre. Only the end card is big.
@@ -2238,6 +2404,8 @@ namespace Nucleo.World
             return name switch
             {
                 // G6: purify the root (LIANAS), climb the vine to G7, walk to its save stone.
+                // Amber chunk evidence (-nucleoAmberChunk 2): look at the chunk, punch it once, watch the amber fly home.
+                "ambar" => new() { S(PilotGiantInput.Kind.Wait, 1.6f), S(PilotGiantInput.Kind.Punch), S(PilotGiantInput.Kind.Wait, 3f) },
                 "raiz" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 13f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.5f),
                                   S(PilotGiantInput.Kind.WalkTo, 25.6f), S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.WalkTo, 23f), S(PilotGiantInput.Kind.Wait, 2f) },
                 // B5 with PISOTON, WITHOUT -nucleoInvulnerable (pisoton.md § 3.4: thorns bounce, no damage): run to the thorn pit,

@@ -1,0 +1,15 @@
+{
+  "_spec": "design/sistemas/economia-y-mejoras.md sections 2, 9 (step 1) and 11.1; fields: Assets/Nucleo/Scripts/Gameplay/Amber.cs (AmberConfig)",
+  "enemyMin": 1, "enemyMax": 3,
+  "cleanseMin": 5, "cleanseMax": 10,
+  "bigCrustCells": 6,
+  "maxCarried": 9999,
+  "maxDrops": 8,
+  "dropHang": 0.45, "dropFlight": 0.45, "dropPop": 6.5,
+  "chunkBeat": 1.6, "chunkGlowMin": 0.35, "chunkGlowMax": 1.8,
+  "hudFlash": 0.6,
+  "sounds": {
+    "pick": "amber_pick", "recover": "amber_recover",
+    "pickVolume": 0.6, "recoverVolume": 0.9
+  }
+}

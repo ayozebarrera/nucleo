@@ -316,6 +316,21 @@ namespace Nucleo.World
             "...o...",
         };
 
+        // A drop of amber (design/sistemas/economia-y-mejoras.md § 2): hardened sap, round and heavy at the bottom,
+        // pointed at the top: reads apart from the cut crystal (prompts, fragments) and the core gem.
+        static readonly string[] AmberDropRows =
+        {
+            "...o...",
+            "..oho..",
+            ".ohwao.",
+            ".ohaao.",
+            "ohaaaro",
+            "ohaaaro",
+            "oaaarro",
+            ".orrro.",
+            "..ooo..",
+        };
+
         static readonly string[] ArrowDownRows =
         {
             "ooooooo",
@@ -470,6 +485,19 @@ namespace Nucleo.World
             crystalDim ??= Sprite(CrystalRows, dim: true);
             DrawSprite(dim ? crystalDim : crystal, x, y, alpha);
         }
+
+        /// <summary>Size of the amber drop (the currency's mark) in game pixels.</summary>
+        public static Vector2Int AmberDropSize => new(AmberDropRows[0].Length, AmberDropRows.Length);
+
+        /// <summary>A 7x9 drop of amber, the currency's mark (HUD counter); <paramref name="dim"/> greys it.</summary>
+        public static void AmberDrop(float x, float y, bool dim = false, float alpha = 1f)
+        {
+            amberDrop ??= Sprite(AmberDropRows);
+            amberDropDim ??= Sprite(AmberDropRows, dim: true);
+            DrawSprite(dim ? amberDropDim : amberDrop, x, y, alpha);
+        }
+
+        static Art amberDrop, amberDropDim;
 
         // A hollow 7x7 lozenge with a 2 px wall: reads as an opening, unlike the solid crystal (altars) and the square
         // blocker swatches.

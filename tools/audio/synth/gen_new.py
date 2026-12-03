@@ -178,6 +178,36 @@ def heart_stone_full():
     return _fade_cut(_finish(x, r, 0.25, 1.6, -52, 0.9, 0.25), dur)
 
 
+def amber_pick(v):
+    """A drop of amber reaching the golem (design/sistemas/economia-y-mejoras.md 2): a dry little click of hardened sap
+    on stone and one short high lithophone note (D6, E6 or F#6 by variant), so a run of drops plays a tiny scale.
+    Short (about 0.5 s) and soft: many of them can land in a row. Distinct from core_gain (a bell, no click)."""
+    r = rng(19300 + v)
+    x = np.zeros(samples(0.6))
+    click = bp(white(samples(0.02), r), 2500, 9000) * env_exp(samples(0.02), 0.002)
+    mix_at(x, click * 0.5, 0.0)
+    mix_at(x, _thump(samples(0.08), r, 420, 260, 0.012, 3000, 0.4) * 0.35, 0.0)
+    mix_at(x, _litho(mf((86, 88, 90)[v]), 0.45, r, decay=0.25, strike=0.04), 0.004, 0.55)
+    return _fade_cut(_finish(lp(x, 9000), r, 0.08, 0.7, -55, 0.2, 0.05), 0.55)
+
+
+def amber_recover():
+    """The golem breaks its own fallen chunk and the amber comes back (economia-y-mejoras.md 11.1): a stone crack, the
+    knock of heart_stone, then the amber pours back as a quick rising run of the pick notes, closed by a warm D-major
+    shimmer (about 1.8 s; family of heart_stone and altar_pickup)."""
+    r = rng(19400)
+    dur = 1.8
+    x = np.zeros(samples(dur))
+    mix_at(x, _crack(r, 0.1, 400, 6000) * 0.6, 0.0)
+    knock = np.sin(phase_from_freq(np.geomspace(120, 66, samples(0.3)))) * env_exp(samples(0.3), 0.06)
+    mix_at(x, lp(knock, 900) * 0.6, 0.0)
+    for i, m in enumerate((74, 78, 81, 83, 86, 88, 90)):
+        mix_at(x, _litho(mf(m), 0.6, r, decay=0.35, strike=0.05), 0.08 + 0.055 * i, 0.32 + 0.03 * i)
+    for m in (74, 78, 81):
+        mix_at(x, _litho(mf(m), 1.2, r, decay=0.7, strike=0.1), 0.5, 0.18)
+    return _fade_cut(_finish(x, r, 0.2, 1.3, -52, 0.6, 0.2), dur)
+
+
 def regen_tick():
     """One heart regained by the regeneration veta: a short warm stone chime (≤ 0.8 s), never overlapping itself."""
     r = rng(5900)
