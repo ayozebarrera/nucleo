@@ -117,7 +117,7 @@
       "desc": "Las piernas se recogen como raíces: embistes antes y un poco más rápido.",
       "style": "movimiento",
       "cost": 2,
-      "where": "L8",
+      "where": "tienda",
       "effects": [
         { "stat": "ramCooldown", "op": "mul", "value": 0.4 },
         { "stat": "ramSpeed", "op": "mul", "value": 1.1 }
@@ -177,7 +177,7 @@
       "desc": "El mapa recuerda lo que dejaste atrás: marca las salas donde aún queda algo.",
       "style": "exploracion",
       "cost": 1,
-      "where": "R2",
+      "where": "tienda",
       "effects": [
         { "stat": "mapSecrets", "op": "add", "value": 1 }
       ]
@@ -200,7 +200,7 @@
       "desc": "Golpeas el doble de fuerte. Cada golpe que recibes te quita el doble.",
       "style": "combate",
       "cost": 1,
-      "where": "R5",
+      "where": "tienda",
       "effects": [
         { "stat": "punchDamage", "op": "mul", "value": 2 },
         { "stat": "damageTaken", "op": "mul", "value": 2 }
