@@ -13,6 +13,8 @@ Usage:
             (model units), is scaled by k in every frame: long spider legs pulled in to a beetle's stubby ones (feet
             keep their height, the stride shrinks with them).
   --scale   scales one axis of every frame about the model's centre line (x = 0 or z = 0; y about the floor, y = 0).
+  --still   CLIP@FRAME=NAME: a new one-frame clip NAME holding frame FRAME of CLIP (a pose the source has no clip for:
+            the root bat's wings-down flight frame, hung upside down by the game, is its "hang").
 
 Why a separate step: the source .glb files are not kept in the repo; the bake already holds every frame, and a piece
 that rides one bone is rigid, so scaling it about its root in each frame is the same as scaling it in its bone space.
@@ -179,6 +181,7 @@ def main():
     ap.add_argument("--grow", action="append", default=[])
     ap.add_argument("--scale", action="append", default=[])
     ap.add_argument("--pull", action="append", default=[])
+    ap.add_argument("--still", action="append", default=[], help="CLIP@FRAME=NAME")
     a = ap.parse_args()
     subs, vc, clips = read(a.src)
     if a.drop:
@@ -199,6 +202,12 @@ def main():
             for fr in frames:
                 for p in fr:
                     p[i] *= k
+    for st in a.still:
+        src, name = st.split("=")
+        cname, frame = src.split("@")
+        fr = next(c for c in clips if c[0] == cname)[2][int(frame)]
+        clips.append((name, 1.0, [[list(p) for p in fr]]))
+        print(f"still {name}: frame {frame} of {cname}")
     lo, size, n = write(a.dst, subs, clips)
     print(f"{a.dst}: {len(clips[0][2][0])} vertices, {sum(len(i) for _, i in subs) // 3} triangles, "
           f"bounds {[round(x, 2) for x in lo]} + {[round(x, 2) for x in size]}, {n // 1024} KB")
