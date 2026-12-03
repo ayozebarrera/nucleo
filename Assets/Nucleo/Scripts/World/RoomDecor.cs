@@ -23,8 +23,14 @@ namespace Nucleo.World
                 switch (d.kind)
                 {
                     case "mural":
-                        GlyphArt.Mural(transform, kit.rock, kit.glyph, new Vector3(at.x, at.y, ZBack - 0.35f), 4.2f, seed + d.x * 7 + d.row);
+                    {
+                        // a standing stone, not a slab in mid-air: where the back wall is open (fog and trees behind) the
+                        // mural stands on the floor under its cell with its foot buried (nivel-de-estilo.md, rule 4)
+                        const float muralWidth = 4.2f, muralHeight = muralWidth * 0.62f, buried = 0.35f;
+                        float foot = GroundBelow(d.x, Grid.H - 1 - d.row);
+                        GlyphArt.Mural(transform, kit.rock, kit.glyph, new Vector3(at.x, foot + muralHeight * 0.5f - buried, ZBack - 0.35f), muralWidth, seed + d.x * 7 + d.row);
                         break;
+                    }
                     case "vista":
                         BuildVista(at);
                         break;
@@ -74,13 +80,17 @@ namespace Nucleo.World
             float lip = at.y - 0.5f; // the lookout floor's top
             // the Heart: a wide dim halo and a smaller warmer core, low and a little right of the centre, deep in the haze
             var halo = new Material(kit.shaft);
-            halo.SetColor("_Color", NucleoPaletteHex("d97a3e").linear); halo.SetFloat("_Intensity", 0.5f); halo.SetFloat("_Mote", 1.2f);
+            // mode 2 = soft blob: as motes (mode 1) the halo was a 20 m sheet of orange dots over the grey caps
+            halo.SetColor("_Color", NucleoPaletteHex("d97a3e").linear); halo.SetFloat("_Intensity", 0.5f); halo.SetFloat("_Mote", 2f);
             Put("HeartHalo", Quad(20f, 11f), halo, new Vector3(at.x + 3f, lip + 0.2f, 13.5f), false).transform.SetParent(root, true);
             var core = new Material(kit.shaft);
             core.SetColor("_Color", NucleoPaletteHex("f5b45c").linear); core.SetFloat("_Intensity", 0.55f); core.SetFloat("_Mote", 0.6f);
             Put("HeartCore", Quad(7f, 4.5f), core, new Vector3(at.x + 3.5f, lip - 0.6f, 13f), false).transform.SetParent(root, true);
             // grey, dead mushrooms (one lathe mesh each: stem and cap are one silhouette); no two alike in size, lean or turn
-            var grey = kit.cracked;
+            var grey = new Material(kit.cracked);
+            // dead grey flesh, like the dead mushrooms of the forest: no amber light in its cracks (in the haze it broke
+            // into orange stipple all over the caps) and no moss (its threshold breaks into a checker pattern)
+            grey.SetFloat("_CrackGlow", 0f); grey.SetFloat("_MossAmount", 0f);
             const int count = 11;
             for (int k = 0; k < count; k++)
             {

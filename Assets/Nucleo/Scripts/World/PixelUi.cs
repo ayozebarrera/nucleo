@@ -462,6 +462,20 @@ namespace Nucleo.World
             DrawSprite(dim ? crystalDim : crystal, x, y, alpha);
         }
 
+        // A hollow 5x5 lozenge: reads as an opening, unlike the solid crystal (altars) and the square blocker swatches.
+        static readonly string[] PassageRows = { "..#..", ".#.#.", "#...#", ".#.#.", "..#.." };
+
+        /// <summary>The map's passage mark, centred on (<paramref name="cx"/>, <paramref name="cy"/>): a small hollow
+        /// lozenge in <paramref name="c"/> over an ink backing (both ends of a shortcut the map cannot draw joined).</summary>
+        public static void Passage(float cx, float cy, Color c)
+        {
+            float x = Mathf.Round(cx) - 2, y = Mathf.Round(cy) - 2;
+            Fill(new Rect(x, y - 1, 5, 7), Ink); Fill(new Rect(x - 1, y, 7, 5), Ink);
+            for (int r = 0; r < PassageRows.Length; r++)
+                for (int k = 0; k < PassageRows[r].Length; k++)
+                    if (PassageRows[r][k] == '#') Fill(new Rect(x + k, y + r, 1, 1), c);
+        }
+
         /// <summary>The selection cursor: a crystal that bobs sideways, its right tip at <paramref name="x"/>.</summary>
         public static void Cursor(float x, float centerY)
         {

@@ -1,5 +1,6 @@
 using Nucleo.Gameplay;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Nucleo.Tests
 {
@@ -127,6 +128,70 @@ namespace Nucleo.Tests
             Assert.That(c.muted, Is.EqualTo("111111"));
             Assert.That(c.Find("B").purified, Is.EqualTo("5fd6c0"));
             Assert.That(c.Find("G"), Is.Null);
+        }
+
+        // --- the colouring-in effect (MapColouring), on a clock the caller owns
+        const float Delay = 0.35f, Fade = 1.2f, FrameStep = 1f / 60f;
+
+        [Test]
+        public void Colouring_AlreadyShown_IsFullAtOnce()
+        {
+            var c = new MapColouring();
+            Assert.That(c.Value("G1", true, 0f, true, Delay, Fade), Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void Colouring_NewlyPurified_WaitsThenFadesToFullAndStays()
+        {
+            var c = new MapColouring();
+            Assert.That(c.Value("G1", false, 0f, true, Delay, Fade), Is.EqualTo(0f));
+            Assert.That(c.Value("G1", false, Delay, false, Delay, Fade), Is.EqualTo(0f));
+            Assert.That(c.Value("G1", false, Delay + Fade * 0.5f, false, Delay, Fade), Is.EqualTo(0.5f).Within(0.001f));
+            Assert.That(c.Value("G1", false, Delay + Fade, false, Delay, Fade), Is.EqualTo(1f));
+            Assert.That(c.Value("G1", false, Delay + Fade, true, Delay, Fade), Is.EqualTo(1f), "seen whole once: no replay on reopening");
+        }
+
+        [Test]
+        public void Colouring_ReopenedMidFade_StartsAgain()
+        {
+            var c = new MapColouring();
+            c.Value("G1", false, 0f, true, Delay, Fade);
+            Assert.That(c.Value("G1", false, Delay + Fade * 0.5f, false, Delay, Fade), Is.GreaterThan(0f));
+            Assert.That(c.Value("G1", false, 5f, true, Delay, Fade), Is.EqualTo(0f));
+            Assert.That(c.Value("G1", false, 5f + Delay + Fade, false, Delay, Fade), Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void Colouring_Reset_ForgetsWhatWasShown()
+        {
+            var c = new MapColouring();
+            c.Value("G1", true, 0f, true, Delay, Fade);
+            c.Reset();
+            Assert.That(c.Value("G1", false, 0f, true, Delay, Fade), Is.EqualTo(0f));
+        }
+
+        // The bug: a capture steps the game at a fixed rate, far faster than the wall clock, so 2.5 simulated seconds
+        // could pass in a fraction of a real second and the rooms stayed grey. The clock follows the capture step.
+        [Test]
+        public void Colouring_CaptureSteppedFrames_FinishByTheSimulatedTime()
+        {
+            var c = new MapColouring();
+            float clock = 0f, realFrame = 0.001f, k = 0f;
+            int frames = Mathf.CeilToInt((Delay + Fade) / FrameStep) + 2;
+            for (int f = 0; f < frames; f++)
+            {
+                clock += MapColouring.Step(FrameStep, realFrame);
+                k = c.Value("G3", false, clock, f == 0, Delay, Fade);
+            }
+            Assert.That(k, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void Colouring_Step_UsesRealTimeOutsideCaptures()
+        {
+            Assert.That(MapColouring.Step(0f, 0.02f), Is.EqualTo(0.02f));
+            Assert.That(MapColouring.Step(FrameStep, 0.5f), Is.EqualTo(FrameStep));
+            Assert.That(MapColouring.Step(0f, -1f), Is.EqualTo(0f));
         }
     }
 }

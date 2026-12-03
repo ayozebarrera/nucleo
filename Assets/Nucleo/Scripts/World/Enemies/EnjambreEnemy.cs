@@ -111,25 +111,11 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override string ModelName => "polilla";
         /// <inheritdoc/>
-        protected override float Size => 0.8f;
-        /// <inheritdoc/>
         protected override float Measure(Bounds rest) => rest.size.z;
         /// <inheritdoc/>
         protected override float FacingYaw => 80f;
         /// <inheritdoc/>
         protected override (int count, float length) Growths => (1, 0.14f);
-
-        /// <inheritdoc/>
-        protected override (string s, string m, string l, string h, float emission, bool corrupt) Paint(string src) => src switch
-        {
-            // living base: a small dark firefly with smoky wings; its lantern (the moth's stripes) is a living
-            // yellow-green light gone sick, ringed by violet corruption that pulses
-            "Black" => ("0e0a12", "1c1924", "2e2a36", "3f3b45", 0f, false),
-            "Orange" => ("1c1924", "2e2a36", "3f3b45", "5f5a5c", 0f, false),
-            "Yellow" => ("6b2d78", "a9c47a", "d4e3a0", "f4faf4", 0.9f, true),
-            "LightBlue" => ("2e2a36", "5f5a5c", "837b75", "a99f8f", 0f, false),
-            _ => ("2e1636", "4a2156", "6b2d78", "9c3c9e", 0f, false),
-        };
 
         /// <inheritdoc/>
         protected override void Setup()

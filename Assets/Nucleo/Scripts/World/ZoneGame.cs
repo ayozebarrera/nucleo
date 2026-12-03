@@ -306,11 +306,11 @@ namespace Nucleo.World
             switch (StompRules.Outcome(won))
             {
                 case StompOutcome.Bounce:
-                    if (won == StompSurface.Enemy) { giant.Motor.RegisterHit(stompCfg.stompHitstop); Shake(stompCfg.shakeEnemy); Sfx("punch_hit", at); Fx.Play("hit-spark", at, 1f, false, -1.25f); }
+                    if (won == StompSurface.Enemy) { hitEnemy.StompSquash(StompRules.SquashScale(stompCfg.enemySquash, stompCfg.enemySquashWiden), stompCfg.enemySquashTime); giant.Motor.RegisterHit(stompCfg.stompHitstop); Shake(stompCfg.shakeEnemy); Sfx("punch_hit", at); Fx.Play("hit-spark", at, 1f, false, -1.25f); }
                     else { Shake(stompCfg.shakeRoot); Fx.Play("dust-poof", at, 0.6f); }
                     Sfx(snd.bounce, at, snd.bounceVolume);
                     giant.Motor.StompBounce(giant.LastInput.jumpHeld);
-                    Debug.Log($"[Zone] stomp bounce {won} x={at.x:F1} y={at.y:F1}");
+                    Debug.Log($"[Zone] stomp bounce {won} x={at.x:F1} y={at.y:F2} hp={state.health}");
                     break;
                 case StompOutcome.BreakThrough:
                     if (dry != null) dry.Break(); else if (breakable != null) breakable.gameObject.SetActive(false);
@@ -545,7 +545,7 @@ namespace Nucleo.World
                 if (int.TryParse(ArgValue("-nucleoTitleSelect", ""), out int pick)) title.Select(pick - 1);
                 titleAutoStart = float.Parse(ArgValue("-nucleoTitleStart", "-1"), CultureInfo.InvariantCulture);
             }
-            else if (startRoom != "") LoadRoom(startRoom, null, StartAt());
+            else if (startRoom != "") LoadRoom(startRoom, null, StartAt() ?? StartFeet(startRoom));
             else LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             // -nucleoPilot prologo watches the told prologue from start to finish; -nucleoStorySkip skips it at once
             if (!title.Open && (pilotName == "prologo" || Arg("-nucleoStorySkip"))) StartStory(Arg("-nucleoStorySkip"));
@@ -560,6 +560,16 @@ namespace Nucleo.World
             var v = ArgValue("-nucleoAt", "").Split(',');
             if (v.Length == 2 && float.TryParse(v[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) && float.TryParse(v[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)) return new Vector2(x, y);
             return null;
+        }
+
+        // QA (-nucleoFeet <col>,<row>, with -nucleoRoom): the golem starts standing in that grid cell (column and row as
+        // written in the zone file, row 0 = top) instead of at the room's entrance: captures of one thing next to it.
+        Vector2? StartFeet(string roomId)
+        {
+            var v = ArgValue("-nucleoFeet", "").Split(',');
+            var def = FindRoom(roomId);
+            if (v.Length != 2 || def == null || !int.TryParse(v[0], out int col) || !int.TryParse(v[1], out int row)) return null;
+            return new Vector2(col + 0.5f, def.grid.Length - 1 - row);
         }
 
         void BuildKit()
@@ -1272,10 +1282,12 @@ namespace Nucleo.World
         /// <summary>Hurts the giant (with its invulnerability window).</summary>
         public void HurtPlayer(float fromX, int amount)
         {
-            if (giant != null && giant.Motor.StompGrace > 0f) return; // pisoton.md § 3.6 stompGrace
+            if (giant != null && giant.Motor.StompGrace > 0f) // pisoton.md § 3.6 stompGrace
+            { if (Unattended) Debug.Log($"[Zone] hit ignored (stompGrace {giant.Motor.StompGrace:F2}) y={giant.transform.position.y:F2} hp={state.health}"); return; }
             // -nucleoInvulnerable (unattended checks only): the hit is logged, not taken
             if (Arg("-nucleoInvulnerable")) { if (Time.time - lastHurt > 1f) { lastHurt = Time.time; Debug.Log($"[Zone] hit (invulnerable) room={room.Def.id} from x={fromX:F1} at x={giant.transform.position.x:F1} y={giant.transform.position.y:F1}"); } return; }
             giant.TakeHit(fromX, amount); lastHurt = Time.time;
+            if (Unattended) Debug.Log($"[Zone] hurt from x={fromX:F1} at x={giant.transform.position.x:F1} y={giant.transform.position.y:F2} {giant.Motor.Action} hp={state.health}");
         }
 
         /// <summary>Vetas: thorns do not hurt.</summary>
@@ -2139,6 +2151,9 @@ namespace Nucleo.World
                 // G6: purify the root (LIANAS), climb the vine to G7, walk to its save stone.
                 "raiz" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 13f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.5f),
                                   S(PilotGiantInput.Kind.WalkTo, 25.6f), S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.WalkTo, 23f), S(PilotGiantInput.Kind.Wait, 2f) },
+                // B5 with PISOTON, WITHOUT -nucleoInvulnerable (pisoton.md § 3.4: thorns bounce, no damage): run to the thorn pit,
+                // hop, stomp on the thorns twice (pogo) and steer back to the floor. The log carries hp before and after.
+                "pisoton-espinas" => new() { S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.StompOver, 11.3f), S(PilotGiantInput.Kind.Wait, 2f) },
                 // G11: climb to the guardian and beat him by punching (no mid-fight purify), then the post-defeat flow.
                 "jefe" => JefeScript(),
                 // G11 from its bottom door: walk into the arena and stand on the floor (with -nucleoInvulnerable, to watch the moves).

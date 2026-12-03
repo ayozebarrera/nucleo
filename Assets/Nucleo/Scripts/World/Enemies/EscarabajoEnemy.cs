@@ -26,8 +26,6 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override string ModelName => "escarabajo";
         /// <inheritdoc/>
-        protected override float Size => 2.4f; // head to the end of the wing case, legs included (m)
-        /// <inheritdoc/>
         protected override float Measure(Bounds rest) => rest.size.z;
         /// <inheritdoc/>
         protected override float FacingYaw => 108f; // side on, turned a little to show the dome
@@ -40,17 +38,6 @@ namespace Nucleo.World.Enemies
 
         /// <summary>Phase name (logs and captures).</summary>
         public AttackPhase Phase => cycle != null ? cycle.Phase : AttackPhase.Ready;
-
-        /// <inheritdoc/>
-        protected override (string s, string m, string l, string h, float emission, bool corrupt) Paint(string src) => src switch
-        {
-            // living base: a copper wing case (warm against the forest's greens) on dark chitin legs; the corruption is
-            // the armour itself, a plate of dark violet crystal over its head and thorax, and its magenta eyes
-            "Shell" => ("3a2921", "7f5738", "b8813f", "e8c070", 0f, false),
-            "Material" => ("110e17", "1c1924", "3a2921", "5a3d2b", 0f, false),
-            "Plate" => ("1a0d1f", "2e1636", "4a2156", "9c3c9e", 0.3f, true),
-            _ => ("6b2d78", "9c3c9e", "d055c9", "f29be6", 0.6f, true), // eyes
-        };
 
         /// <inheritdoc/>
         protected override void Setup()

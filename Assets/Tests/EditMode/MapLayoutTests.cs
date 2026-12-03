@@ -95,5 +95,35 @@ namespace Nucleo.Tests
             Assert.That(MapLayout.Overlaps(zone, pos), Is.Empty);
             Assert.That(pos["C"], Is.EqualTo(new Vector2Int(14, 0)));
         }
+
+        [Test]
+        public void Misaligned_ListsTheDoorPairOfALoopThatDoesNotClose_Once()
+        {
+            // The loop above, with the way back declared too: D.2 <-> C.3 is the pair the layout could not join.
+            string[] a = { "######", "#....1", "#....1", "##33##" };
+            string[] d = { "##11##", "#....2", "######" };
+            string[] b = { "######", "1....2", "1....2", "######" };
+            string[] c = { "######", "1....#", "1....#", "#....#", "3....#", "######" };
+            var zone = new ZoneDef
+            {
+                zone = "T",
+                rooms = new[]
+                {
+                    Room("A", a, ("3", "D", "1"), ("1", "B", "1")),
+                    Room("D", d, ("1", "A", "3"), ("2", "C", "3")),
+                    Room("B", b, ("1", "A", "1"), ("2", "C", "1")),
+                    Room("C", c, ("1", "B", "2"), ("3", "D", "2")),
+                },
+            };
+            var pos = MapLayout.Positions(zone);
+            Assert.That(MapLayout.Misaligned(zone, pos), Is.EqualTo(new[] { ("D", "2", "C", "3") }));
+        }
+
+        [Test]
+        public void Misaligned_IsEmptyWhenEveryDoorMeets_AndSkipsOtherZones()
+        {
+            var zone = new ZoneDef { zone = "T", rooms = new[] { Room("A", Left, ("1", "B", "1")), Room("B", Right, ("1", "A", "1"), ("9", "Z1", "1")) } };
+            Assert.That(MapLayout.Misaligned(zone, MapLayout.Positions(zone)), Is.Empty);
+        }
     }
 }

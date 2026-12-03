@@ -28,10 +28,6 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override string ModelName => null; // built from roots
         /// <inheritdoc/>
-        protected override float Size => 2.4f;
-        /// <inheritdoc/>
-        protected override (string s, string m, string l, string h, float emission, bool corrupt) Paint(string src) => ("1c1924", "2e1636", "4a2156", "6b2d78", 0f, true);
-        /// <inheritdoc/>
         protected override bool Exposed => cycle != null && RootRules.Exposed(cycle.Phase) && reach > 0.15f;
         /// <inheritdoc/>
         protected override (Vector2 size, Vector2 centre) Body

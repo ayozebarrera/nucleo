@@ -1,0 +1,4 @@
+Galería 2026-12-03 00:51 (worktree e83039f)
+App: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/repaso-arte/Builds/macOS-antes/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo/.claude/worktrees/repaso-arte/tools/qa/repaso-enemigos-manifiesto.txt
+Lanzamientos: 7; capturas correctas: 15; fallidas: 0; tiempo: 28 s
