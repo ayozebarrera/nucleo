@@ -21,31 +21,26 @@ namespace Nucleo.World
         public MapColorsDef Colors = new();
         // The state as last shown: a room purified since then colours in once (grey to its zone's colour) when the map opens.
         GameState shownState;
-        readonly HashSet<string> shownPurified = new();
-        readonly Dictionary<string, float> fadeStart = new();
-        float lastDraw = -10f;
+        readonly MapColouring colouring = new();
+        // The map's own clock (s): one step per drawn frame, the capture step in unattended captures (MapColouring.Step),
+        // so the colouring is the same at a capture's "2.5 s" as after 2.5 s of play. OnGUI runs several times a frame.
+        float clock; int clockFrame = -1, lastDrawFrame = -10;
 
         /// <summary>Remembers <paramref name="state"/> as already shown (on load): only what is purified after this
         /// colours in with the effect.</summary>
         public void Remember(GameState state)
         {
             shownState = state == null ? null : GameState.FromJson(state.ToJson());
-            shownPurified.Clear(); fadeStart.Clear();
+            colouring.Reset();
         }
 
         // 0..1 colour of a purified room: 1 once shown; the first time, a delay then a smooth fade from grey. Closing the
         // map mid-fade restarts it on the next open, so the change is always seen once whole.
         float Colouring(ZoneDef zone, RoomDef r, MapZoneColors zc, bool reopened)
         {
-            if (shownPurified.Contains(r.id)) return 1f;
-            if (shownState != null && shownState.visited.Contains(r.id)
-                && MapRooms.State(r, shownState, false, MapRooms.ZoneCured(zc, shownState)) == MapRoomState.Purified)
-            { shownPurified.Add(r.id); return 1f; }
-            float now = Time.unscaledTime;
-            if (reopened || !fadeStart.TryGetValue(r.id, out float t0)) { t0 = now + Colors.fadeDelay; fadeStart[r.id] = t0; }
-            float k = Colors.fadeSeconds <= 0f ? 1f : Mathf.Clamp01((now - t0) / Colors.fadeSeconds);
-            if (k >= 1f) { shownPurified.Add(r.id); fadeStart.Remove(r.id); }
-            return k * k * (3f - 2f * k);
+            bool already = shownState != null && shownState.visited.Contains(r.id)
+                && MapRooms.State(r, shownState, false, MapRooms.ZoneCured(zc, shownState)) == MapRoomState.Purified;
+            return colouring.Value(r.id, already, clock, reopened, Colors.fadeDelay, Colors.fadeSeconds);
         }
 
         static readonly (char ch, string color, string label)[] Blockers =
@@ -114,8 +109,10 @@ namespace Nucleo.World
             var zc = Colors.Find(zone.zone);
             bool zoneCured = MapRooms.ZoneCured(zc, state);
             Color muted = PixelUi.Hex(Colors.muted), corrupt = PixelUi.Hex(Colors.corrupt), pure = zc != null ? PixelUi.Hex(zc.purified) : StoneLight;
-            bool reopened = Time.unscaledTime - lastDraw > 0.25f;
-            lastDraw = Time.unscaledTime;
+            int frame = Time.frameCount;
+            if (frame != clockFrame) { clockFrame = frame; clock += MapColouring.Step(Time.captureDeltaTime, Time.unscaledDeltaTime); }
+            bool reopened = frame - lastDrawFrame > 1; // not drawn last frame: the map was closed (or another page shown)
+            lastDrawFrame = frame;
 
             // Positions from the real geometry (MapLayout): each room sits right past the door that leads to it, as in
             // Hollow Knight; no connecting lines, the doors show as short tabs across the one-tile gap.

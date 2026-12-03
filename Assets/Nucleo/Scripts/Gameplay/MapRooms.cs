@@ -49,6 +49,38 @@ namespace Nucleo.Gameplay
     }
 
     /// <summary>
+    /// The colouring-in of rooms purified since the map was last shown (design/progresion-y-mapa.md § El mapa cuenta lo
+    /// purificado): a delay, then a smooth fade from grey to the zone's colour, seen once whole. Pure bookkeeping over a
+    /// clock the caller owns, so it runs the same in real play (real seconds) and in unattended captures (simulated
+    /// seconds): reading the wall clock while the game was stepped at a fixed capture rate left the rooms grey.
+    /// </summary>
+    public sealed class MapColouring
+    {
+        readonly HashSet<string> shown = new();
+        readonly Dictionary<string, float> fadeStart = new();
+
+        /// <summary>Forgets everything (a save was loaded).</summary>
+        public void Reset() { shown.Clear(); fadeStart.Clear(); }
+
+        /// <summary>0..1 colour of purified room <paramref name="id"/> at <paramref name="now"/> (s, any monotonic
+        /// clock). <paramref name="alreadyShown"/>: it was already purified when the map was last shown (no effect, 1).
+        /// <paramref name="reopened"/>: the map was closed since the last call, an unfinished fade starts again.</summary>
+        public float Value(string id, bool alreadyShown, float now, bool reopened, float fadeDelay, float fadeSeconds)
+        {
+            if (shown.Contains(id)) return 1f;
+            if (alreadyShown) { shown.Add(id); return 1f; }
+            if (reopened || !fadeStart.TryGetValue(id, out float t0)) { t0 = now + fadeDelay; fadeStart[id] = t0; }
+            float k = fadeSeconds <= 0f ? (now >= t0 ? 1f : 0f) : Mathf.Clamp01((now - t0) / fadeSeconds);
+            if (k >= 1f) { shown.Add(id); fadeStart.Remove(id); }
+            return k * k * (3f - 2f * k);
+        }
+
+        /// <summary>The clock step for one drawn frame: the fixed capture step when the game is being stepped for
+        /// captures (<paramref name="captureDelta"/> &gt; 0), else the real frame time, never negative.</summary>
+        public static float Step(float captureDelta, float unscaledDelta) => Mathf.Max(0f, captureDelta > 0f ? captureDelta : unscaledDelta);
+    }
+
+    /// <summary>
     /// Pure rules of the purification map (pillar 1, "cada avance se ve"): what in a room counts as corruption, when it
     /// is cleared, and the resulting <see cref="MapRoomState"/>. Flag ids mirror RoomView / the room entities.
     /// </summary>
