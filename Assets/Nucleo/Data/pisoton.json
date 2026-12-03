@@ -5,6 +5,7 @@
   "stompHitstop": 0.04,
   "enemySquash": 0.6,
   "enemySquashTime": 0.08,
+  "enemySquashWiden": 0.5,
   "shakeEnemy": 0.12,
   "shakeRoot": 0.10,
   "shakeGround": 0.25,

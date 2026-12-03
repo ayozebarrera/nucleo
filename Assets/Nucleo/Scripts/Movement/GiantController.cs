@@ -422,13 +422,21 @@ namespace Nucleo.Movement
                 // HeavyLanding: drawn by the landing squash above (it outlasts the control lock).
             }
             if (Motor.Action != GiantAction.Climbing) climbMove = 0f;
+            if (Motor.Stomping)
+            {
+                // Pisotón (pisoton.md § 3.9): its own pose from the windup on. Tucked into the stone like the rest curl
+                // (arms wrapped, head down), but airborne and feet first: the legs stay under him, the body is not
+                // lowered onto them, and he stretches a little along the fall. Amounts: the anim block of giant-motor.json.
+                float crouch = p.crouch;
+                CurlInto(ref p, Mathf.Clamp01(A.stompCurl));
+                p.crouch = crouch; p.legTuck = A.stompLegTuck; p.legSwing = 0f; p.squash -= A.stompStretch;
+                snappy = true; // the whole fall lasts a few frames
+            }
             if (Resting || glow > 0.01f || SceneCurl >= 0f || GatherCurl > 0f)
             {
                 // Curled into a stone: knees in, arms wrapped, head down (a scene can hold it half way: sitting up).
                 float k = SceneCurl >= 0f ? Mathf.SmoothStep(0f, 1f, SceneCurl) : GatherCurl > 0f && !Resting ? Mathf.SmoothStep(0f, 1f, GatherCurl) : Mathf.SmoothStep(0f, 1f, Resting ? Mathf.Min(1f, restT * 1.6f) : glow);
-                p.lean = Mathf.Lerp(p.lean, -48f, k); p.crouch = Mathf.Lerp(p.crouch, -0.55f, k); p.legSwing = Mathf.Lerp(p.legSwing, 0f, k);
-                p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(0.55f, -0.95f), k);
-                p.backHand = Vector2.Lerp(p.backHand, new Vector2(0.35f, -0.95f), k);
+                CurlInto(ref p, k);
             }
             // Critically damped blend towards the wanted pose: no snaps between states, still fast (~40 ms).
             bool punching = Motor.Action == GiantAction.PunchWindup || Motor.Action == GiantAction.PunchActive;
@@ -457,6 +465,14 @@ namespace Nucleo.Movement
             }
         }
         Renderer[] renderers; bool shownVisible = true;
+
+        // Curled into a stone by k (0 as given .. 1 fully curled): knees in, arms wrapped, head down.
+        static void CurlInto(ref StoneGiant.GiantPose p, float k)
+        {
+            p.lean = Mathf.Lerp(p.lean, -48f, k); p.crouch = Mathf.Lerp(p.crouch, -0.55f, k); p.legSwing = Mathf.Lerp(p.legSwing, 0f, k);
+            p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(0.55f, -0.95f), k);
+            p.backHand = Vector2.Lerp(p.backHand, new Vector2(0.35f, -0.95f), k);
+        }
 
         static StoneGiant.GiantPose Blend(StoneGiant.GiantPose a, StoneGiant.GiantPose b, float t) => new()
         {

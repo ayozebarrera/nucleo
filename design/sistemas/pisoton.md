@@ -332,6 +332,8 @@ En `Assets/Nucleo/Data/pisoton.json` (nuevo; camelCase, como el resto de datos d
 | `stompDamageMult` | 1.0 | 0.5 – 2 | curva |
 | `stompHitstop` | 0.04 | 0.02 – 0.08 | sensación |
 | `enemySquash` / `enemySquashTime` | 0.6 / 0.08 | 0.4 – 0.8 / 0.05 – 0.15 | sensación |
+| `enemySquashWiden` (parte de la altura perdida que pasa al ancho) | 0.5 | 0 – 1 | sensación |
+| `anim.stompCurl` / `anim.stompLegTuck` / `anim.stompStretch` (giant-motor.json: pose propia del gólem en el pisotón, encogido y con los pies por delante) | 0.55 / 4 / 0.08 | 0 – 1 / 0 – 26 / 0 – 0.2 | sensación |
 | `shakeEnemy` / `shakeRoot` / `shakeGround` / `shakeBreak` | 0.12 / 0.10 / 0.25 / 0.35 | 0 – 0.5 | sensación |
 | `dustRadius` | 2.0 | 1 – 3 | sensación |
 | `sounds` | `stomp_windup`, `stomp_drop`, `stomp_bounce`, `stomp_land`, `stomp_break` | — | sensación |

@@ -95,6 +95,33 @@ namespace Nucleo.Gameplay
             return pos;
         }
 
+        /// <summary>Door pairs of <paramref name="zone"/> that do not meet on the map: going through the door from its
+        /// room's place (<paramref name="pos"/>) would not land the other room where it is drawn (a shortcut closing a
+        /// loop the greedy layout could not close). Each pair once, ends in zone order; doors off an edge, exits to
+        /// other zones and rooms without a place are skipped. The map marks both ends as a passage.</summary>
+        public static List<(string a, string doorA, string b, string doorB)> Misaligned(ZoneDef zone, Dictionary<string, Vector2Int> pos)
+        {
+            var list = new List<(string, string, string, string)>();
+            if (zone?.rooms == null || pos == null) return list;
+            var byId = new Dictionary<string, RoomDef>();
+            foreach (var r in zone.rooms) byId[r.id] = r;
+            var seen = new HashSet<string>();
+            foreach (var a in zone.rooms)
+            {
+                if (a.exits == null || !pos.ContainsKey(a.id)) continue;
+                foreach (var e in a.exits)
+                {
+                    if (!byId.TryGetValue(e.to, out var b) || !pos.ContainsKey(b.id)) continue;
+                    string toDoor = string.IsNullOrEmpty(e.toDoor) ? "1" : e.toDoor;
+                    var p = Place(pos[a.id], a, b, e);
+                    if (p == null || p.Value == pos[b.id]) continue;
+                    if (!seen.Add($"{a.id}.{e.door}|{b.id}.{toDoor}") | !seen.Add($"{b.id}.{toDoor}|{a.id}.{e.door}")) continue; // the way back
+                    list.Add((a.id, e.door, b.id, toDoor));
+                }
+            }
+            return list;
+        }
+
         static RectInt Rect(RoomDef r, Vector2Int at) => new(at, new Vector2Int(r.grid[0].Length, r.grid.Length));
 
         /// <summary>Pairs of rooms whose rectangles overlap on the map (a room design to fix, never hidden).</summary>

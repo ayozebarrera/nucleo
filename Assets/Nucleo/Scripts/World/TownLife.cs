@@ -63,7 +63,6 @@ namespace Nucleo.World
         void Laundry(List<Bounds> houses)
         {
             var cloth = new[] { M("laundryLinen"), M("laundryWine"), M("laundryOchre"), M("laundryTeal") };
-            int lines = 0;
             for (int h = 0; h + 1 < houses.Count; h++)
             {
                 Bounds a = houses[h], b = houses[h + 1];
@@ -87,9 +86,7 @@ namespace Nucleo.World
                     var g = Put("Garment", Garment(kind, 0.75f + 0.5f * R01(h, k, 504), h * 31 + k), cloth[(h + k * 3 + kind) % cloth.Length], pin, false);
                     g.AddComponent<Swing>().Init(4f + 3f * R01(h, k, 505), 0.45f + 0.15f * R01(h, k, 506), R01(h, k, 507) * 6.28f, 1.5f);
                 }
-                lines++;
             }
-            Debug.Log($"[TownLife] {Def.id}: {houses.Count} street houses, {lines} laundry lines");
         }
 
         /// <summary>One garment hanging from its pegs at the origin: a sheet, a shirt, trousers or a small cloth, with a

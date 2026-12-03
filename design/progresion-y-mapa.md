@@ -303,3 +303,12 @@ Decisión del desarrollador (2026-12-02): un poder no se gana solo; se recoge, y
 2. ¿El amigo como llave "LEER" (puertas y mecanismos) basta, o quieres que sea jugable a ratos (pilar 3)?
 3. ¿Jefes al final de cada zona (Grieta, Bosque, Lagos y el ser oscuro) o menos?
 4. ¿Qué dan los fragmentos de núcleo: más vida, carga más rápida, radio mayor?
+
+## Pasadizos en el mapa (2026-12-03)
+
+El mapa coloca cada sala justo detrás de la puerta que lleva a ella. Un atajo que cierra un bucle (la trampilla
+G2.4 <-> G8.2) no puede dibujarse unido: sus dos extremos quedan lejos. Cada extremo de un par de puertas que el
+trazado no consigue alinear (`MapLayout.Misaligned`, calculado, sin salas escritas a mano) lleva la misma marca
+pequeña: un rombo hueco de color hueso (`PixelUi.Passage`), nunca magenta. Solo se marca el extremo de una sala
+visitada. La leyenda añade "Pasadizo" cuando hay alguna marca; si la leyenda llega hasta el nombre de la sala actual,
+ese nombre sube a la línea del título de la zona.
