@@ -252,7 +252,8 @@ namespace Nucleo.Gameplay
         /// <summary>Abilities implied by the keys held.</summary>
         public GiantAbilities Abilities =>
             (Has("PURIFICAR") ? GiantAbilities.Purify : 0) | (Has("LIANAS") ? GiantAbilities.Climb : 0) | (Has("FUERZA") ? GiantAbilities.Ram : 0)
-            | (Has("PISOTON") ? GiantAbilities.Stomp : 0); // pisoton.md: obtained in B8
+            | (Has("PISOTON") ? GiantAbilities.Stomp : 0) // pisoton.md: obtained in B8
+            | (Has("TREPAR") ? GiantAbilities.WallJump : 0); // wall jump: mundo C, Torre del viento (K6)
 
         /// <summary>Applies damage; returns true if this killed.</summary>
         public bool Damage(int amount) { health = Math.Max(0, health - amount); return health == 0; }
