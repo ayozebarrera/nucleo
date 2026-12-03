@@ -1,22 +1,31 @@
-# Dirección de arte, ronda 2: A / B / C (2026-12-03)
+# Dirección de arte, ronda 3: luz por zona (2026-12-03)
 
-Capturas: `<sala>-A|B|C.png` en G1, G2, G7, B1, B3, B10 y P2 (1920x1080, zoom real, mismo instante t=3 s, entrada por la puerta izquierda).
+Capturas: `<sala>-A|B|C.png` en P2, G1, G2, G7, B1, B3 y B10 (1920x1080, zoom real, t=3 s, `-nucleoNewGame -nucleoMute -nucleoRoom <sala>`).
 Flag de desarrollo: `-nucleoArtVariant B|C`. Sin flag = A, idéntico a main (el composite no ejecuta el bloque de arte).
-Datos: `Assets/Nucleo/Data/Resources/variantes-arte.json`; código: `ArtVariant.cs`, `ArtVariantDriver.cs`, bloque `Art*` en `NucleoComposite.shader`.
+Datos: `Assets/Nucleo/Data/Resources/variantes-arte.json` (`lights`, una por bioma: pueblo, grieta, bosque); código: `ArtVariant.cs`,
+`ArtVariantDriver.cs` (lee el bioma de la zona cada frame), `ArtLight`/`ArtHaze` en `NucleoComposite.shader`.
 
-**A (main):** sin cambios.
+**A (main):** sin cambios. **B:** solo la luz de cada zona (sin bruma, sin marco, sin realce del plano de juego).
+**C:** B más la bruma por distancia de la ronda 2 (4 escalones a 33.5/38/46/60 m, 22/42/60/76 % hacia la niebla del bioma aclarada x1.25), y nada más.
+El marco oscuro, el realce de saturación/contraste del plano y el ennegrecimiento del primer plano de la ronda 2 están borrados.
 
-**B, la luz cuenta la historia:** luz clave cálida desde arriba a la derecha con 4 escalones de valor (arriba +22 %, abajo -45 %),
-abanico de rayos cálidos (más fuertes con abertura, a un 35 % sobre el plano de juego), contraste x1.3, sombras hacia azul frío
-(3a4f9a), luces hacia ámbar (ffcf7a), corrupción oscurecida un 55 % y borde superior cálido (ffc35a) en el gólem y el suelo jugable.
-Coste: un pase de pantalla en baja resolución (3 lecturas extra de profundidad por píxel); tiempo de frame no medido. Riesgo: los
-rayos son de pantalla, no del mundo (no siguen la abertura real de cada sala) y el borde cálido también aparece en lianas y matas del plano.
+## La luz de cada zona
+- **Pueblo (superficie, noche):** luna plateada fría (c4d4ee) desde arriba a la izquierda, 7 rayos suaves, sombras hacia azul noche (1e2a5c).
+  Borde plateado (b4c8ee) en el gólem y el suelo; contraste x1.25, exposición 0.95.
+- **La Grieta (justo bajo tierra):** penumbra; luz pálida (d2d6c2) que entra por grietas del techo: 4 rayos estrechos (ancho 0.12) y débiles (0.25).
+  Exposición 0.6 y caída fuerte hacia abajo (0.65): la zona más oscura de las tres; sombras hacia azul profundo (1c2446), borde tenue.
+- **Bosque Hundido:** "el último sol", la B de la ronda 2 tal cual (ffcf7a, 9 rayos, sombras 3a4f9a, borde ámbar ffc35a, contraste x1.3).
+  Único cambio: los rayos sobre el cielo y el fondo lejano (más de 38 m) bajan al 35 % para no lavar el fondo (B1-B era demasiado fuerte).
 
-**C, profundidad de cuadro:** plano de juego saturado x1.55 y contraste x1.2; detrás, 4 escalones de bruma (33.5/38/46/60 m,
-22/42/60/76 % hacia la niebla aclarada x1.25); siluetas casi negras delante: tronco a la izquierda, raíz colgante a la derecha,
-labio de roca arriba con hebras, montículos en las esquinas de abajo; el primer plano del mundo pasa a casi negro (020405).
-Coste: un pase de pantalla con ~5 evaluaciones de ruido por píxel en los bordes; no medido. Riesgo: el marco es de pantalla con
-parallax (x0.8 de la cámara), no geometría; puede leerse como máscara. El tronco izquierdo llega cerca del gólem al entrar por la puerta izquierda (P2).
+## Lo que añade C sobre B
+Solo perspectiva atmosférica: el fondo se aclara y se funde con el color de niebla del bioma por escalones según la distancia.
+Separa planos, pero apaga la luz de cada zona (P2-C pierde la noche y queda verde azulado; en el Bosque la bruma tapa parte del sol).
 
-No verificado: movimiento (parallax del marco, parpadeo de los rayos al moverse la cámara), saltos de escalón al andar, rendimiento real,
-cinemáticas, título y mapa con las variantes.
+## Visto en las capturas (las 21 miradas)
+- Pueblo: luna fría clara en P2-B. La Grieta queda más oscura que el Bosque, pero en G2 el fondo luminoso de la sala sigue claro: la diferencia
+  es menor de lo deseable ahí; si hace falta, bajar más `exposure` o `colorK` de la grieta en el JSON.
+- Gólem: no se lava en ninguna (G7-B/C igual de legible que A); B y C apagan algo su color al aplicar el tono frío de las sombras.
+- Rayos del Bosque en B1-B/B3-B aún muy presentes en el centro (cielo abierto): el recorte solo actúa en el fondo lejano.
+
+No verificado: movimiento (parpadeo de rayos al moverse la cámara), cambio de luz al cruzar de zona (se conserva la última luz mientras la
+zona cambia de bioma), crepúsculo del pueblo, rendimiento real, cinemáticas, título y mapa con las variantes.
