@@ -69,7 +69,8 @@
     "paint": [
       { "material": "Shell", "shadow": "2a1d17", "mid": "5a3d2b", "light": "7f5738", "high": "b8813f", "emission": 0, "corrupt": false },
       { "material": "Material", "shadow": "110e17", "mid": "1c1924", "light": "3a2921", "high": "5a3d2b", "emission": 0, "corrupt": false },
-      { "material": "Plate", "shadow": "1a0d1f", "mid": "2e1636", "light": "4a2156", "high": "9c3c9e", "emission": 0.3, "corrupt": true },
+      { "material": "Plate", "shadow": "1a0d1f", "mid": "2e1636", "light": "4a2156", "high": "6b2d78", "emission": 0, "corrupt": false },
+      { "material": "Material.001", "shadow": "6b2d78", "mid": "9c3c9e", "light": "d055c9", "high": "f29be6", "emission": 0.5, "corrupt": true },
       { "material": "*", "shadow": "110e17", "mid": "1c1924", "light": "3a2921", "high": "5a3d2b", "emission": 0, "corrupt": false }
     ],
     "coreGain": 0.34,
