@@ -44,7 +44,8 @@ Added for the Lagos Turquesa (design/zonas/lagos-turquesa.md, LD1-LD11):
   y anguila de las pozas, u medusa de luz, z cangrejo de cristal (air for the validator)
 
 The validator moves a 2x3 body cell by cell: walk, fall, jump up to 2 rows (5 from a live mushroom) and up to 5
-cells across, climb vines. It emits observations (what each entrance reaches with the keys held), never verdicts.
+cells across, climb vines. With TREPAR (wall jump) any airborne body cell beside a solid cell (left or right)
+climbs like a vine. 'n' (high node) opens with LANZAR: the thrown stone purifies it from the floor. It emits observations (what each entrance reaches with the keys held), never verdicts.
 
 The lint (lint(), end of file) lists the level bugs that kept coming back under "PROBLEMAS:" (vines ending in the air,
 floating blockers, forced damage, ledges inside vine shafts; purposeless corruption is printed but never counted).
@@ -233,8 +234,16 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
     def grounded(x, y):
         return cell_solid(x, y + 1) or cell_solid(x + 1, y + 1)
 
+    trepar = "TREPAR" in keys
+
+    def wall(x, y):
+        """TREPAR (wall jump, mantis claw model): a solid cell beside the body, left or right, on any of its rows.
+        Repeated wall jumps climb a single wall, so such cells play like a vine."""
+        return trepar and any(0 <= y - dy < H and (cell_solid(x - 1, y - dy) or cell_solid(x + 2, y - dy)) for dy in (0, 1, 2))
+
     def vine(x, y):
-        return "LIANAS" in keys and any(0 <= x + dx < W and 0 <= y - dy < H and g[y - dy][x + dx] == "v" for dx in (0, 1) for dy in (0, 1, 2))
+        return ("LIANAS" in keys and any(0 <= x + dx < W and 0 <= y - dy < H and g[y - dy][x + dx] == "v"
+                                         for dx in (0, 1) for dy in (0, 1, 2))) or (wall(x, y) and not grounded(x, y))
 
     def on_mushroom(x, y):
         return live_mushrooms and 0 <= y < H and any(0 <= x + dx < W and g[y][x + dx] == "m" and (x + dx, y) not in inert
