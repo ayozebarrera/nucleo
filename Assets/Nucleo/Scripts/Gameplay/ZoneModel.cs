@@ -244,6 +244,9 @@ namespace Nucleo.Gameplay
         public List<string> coreBosses = new();
         /// <summary>Levels of Nudillos de magma (strength) and Coraza de basalto (defence), § 11.3.</summary>
         public int knuckleLevel, carapaceLevel;
+        /// <summary>Free map markers the player placed (economia-y-mejoras.md § 6); rules in <see cref="MapMarkers"/>.
+        /// Saves from before markers load with none (<see cref="FromJson"/>).</summary>
+        public List<MapMarker> markers = new();
         /// <summary>Room and room-space position of the last save stone.</summary>
         public string saveRoom = "G1";
         /// <summary>Save position (room space, feet).</summary>
@@ -281,6 +284,11 @@ namespace Nucleo.Gameplay
         /// <summary>JSON text.</summary>
         public string ToJson() => JsonUtility.ToJson(this, true);
         /// <summary>Parses JSON text (a fresh state on null/empty).</summary>
-        public static GameState FromJson(string json) => string.IsNullOrEmpty(json) ? new GameState() : JsonUtility.FromJson<GameState>(json);
+        public static GameState FromJson(string json)
+        {
+            var s = string.IsNullOrEmpty(json) ? new GameState() : JsonUtility.FromJson<GameState>(json);
+            s.markers ??= new List<MapMarker>();
+            return s;
+        }
     }
 }

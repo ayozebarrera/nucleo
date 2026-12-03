@@ -456,6 +456,9 @@ namespace Nucleo.World
             foreach (var f in ArgValue("-nucleoFlags", "").Split(";", StringSplitOptions.RemoveEmptyEntries)) state.SetFlag(f.Trim()); // ids contain commas
             foreach (var v in ArgValue("-nucleoVisited", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Visit(v.Trim());
             if (int.TryParse(ArgValue("-nucleoMap", ""), out int page)) { showMap = true; mapScreen.Page = page; }
+            // -nucleoMarkers "G1:0.5:0.5:0;G3:1.2:0.4:2": map markers (room:u:v:glyph) for captures; -nucleoGlyph n: the chosen glyph.
+            state.markers.AddRange(MapMarkers.Parse(ArgValue("-nucleoMarkers", "")));
+            if (int.TryParse(ArgValue("-nucleoGlyph", ""), out int glyphArg)) mapScreen.Glyph = MapMarkers.Cycle(glyphArg, 0);
             // -nucleoHeartStones <n>: start with n heart stones (captures); -nucleoHeartStonePickup <s>: pick one up at s.
             if (int.TryParse(ArgValue("-nucleoHeartStones", ""), out int stones)) state.heartStones = Mathf.Max(0, stones);
             HeartStones.Reconcile(state, heartCfg);
@@ -2166,6 +2169,9 @@ namespace Nucleo.World
                 mapScreen.Page = (mapScreen.Page + (back ? MapScreen.Pages - 1 : 1)) % MapScreen.Pages;
                 Nucleo.Audio.NucleoAudio.Ui("ui_move");
             }
+            // With the map open the golem stands still: the move keys drive the marker cursor.
+            if (giant != null) giant.MapHeld = showMap;
+            if (showMap) mapScreen.HandleInput(Time.unscaledDeltaTime);
             // After the pause the golem is locked only if something that locks it is still open (Esc used to close the
             // vetas screen AND open the pause in the same frame; the pause then restored a stale lock: stuck golem).
             if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || shopScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock); pauseUnlockFrame = -1; }

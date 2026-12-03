@@ -7,7 +7,7 @@ namespace Nucleo.World
     /// <summary>
     /// The credits roll of the ending (design/narrativa/final.md), drawn with the PixelUi kit on black: the carved logo
     /// of the title, amber headings with a carved line, names in bone, the small print in dim. Lines wider than the
-    /// column are wrapped first, so the roll's timing (<see cref="CreditsRoll"/>) sees the lines as drawn.
+    /// column are wrapped first (balanced: no lone word on a last line), so the roll's timing (<see cref="CreditsRoll"/>) sees the lines as drawn.
     /// </summary>
     public sealed class CreditsScreen
     {
@@ -31,7 +31,7 @@ namespace Nucleo.World
             {
                 if (l == null) continue;
                 if (l.kind == "title" || l.kind == "gap" || string.IsNullOrEmpty(l.text)) { lines.Add(l); continue; }
-                foreach (var w in PixelUi.Wrap(l.text, Column)) lines.Add(new CreditLine { kind = l.kind, text = w });
+                foreach (var w in PixelUi.WrapBalanced(l.text, Column)) lines.Add(new CreditLine { kind = l.kind, text = w });
             }
             data = new CreditsData { speed = source.speed, startDelay = source.startDelay, endHold = source.endHold, fadeOut = source.fadeOut, music = source.music, lines = lines.ToArray() };
             titleH = PixelUi.CarvedTitleSize(TitleScreen.GameTitle, 1).y;

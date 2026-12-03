@@ -78,6 +78,9 @@ namespace Nucleo.Movement
         public GiantInput LastInput { get; private set; }
         /// <summary>While true the giant ignores input (dialogue).</summary>
         public bool InputLocked;
+        /// <summary>Held still while the map is open (its cursor uses the move keys); kept apart from
+        /// <see cref="InputLocked"/> so closing the map never undoes another screen's lock.</summary>
+        public bool MapHeld;
         /// <summary>True while curled up resting; any movement wakes it.</summary>
         public bool Resting { get; private set; }
         /// <summary>Materials that glow through the cracks while resting.</summary>
@@ -187,7 +190,7 @@ namespace Nucleo.Movement
             Motor.WallDir = WallTouch();
             var inp = (ScriptInput ?? input).Read(Clock != null ? Clock() : clock);
             LastInput = inp;
-            if (InputLocked && ScriptInput == null) inp = default;
+            if ((InputLocked || MapHeld) && ScriptInput == null) inp = default;
             if (Resting)
             {
                 restT += dt;
