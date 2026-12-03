@@ -93,61 +93,51 @@ Shader "Nucleo/Composite"
 
             float4 LoadN(int2 p) { return LOAD_TEXTURE2D(_NucleoNormalTex, clamp(p, int2(0,0), int2(_NucleoLowSize.xy) - 1)); }
 
-            // ---- Art direction round 3 (dev-only, ArtVariant / Resources/variantes-arte.json). _NucleoArt.x: 0 = A (off,
-            // nothing below runs); .y = per-zone light (B and C), .z = per-distance background haze (C). Values all come from data.
-            float4 _NucleoArt, _NucleoArtKey, _NucleoArtShaft, _NucleoArtShaftFar, _NucleoArtWarm, _NucleoArtCool, _NucleoArtGrade, _NucleoArtRim, _NucleoArtRimP;
-            float4 _NucleoArtBandEdge, _NucleoArtBandMix, _NucleoArtHaze;
-            float ArtHash(float n) { return frac(sin(n * 12.9898) * 43758.5453); }
-            float ArtNoise(float x) { float i = floor(x), f = frac(x); f = f * f * (3 - 2 * f); return lerp(ArtHash(i), ArtHash(i + 1), f); }
-            float ArtLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
-            float3 ArtHue(float3 c) { return c / max(ArtLum(c), 1e-3); }
+            // ---- Per-zone light (ZoneLight / Resources/luz-zonas.json, plan in design/arte/luz-zonas.md). _NucleoLight.x: 1 = the
+            // current biome has a light block; 0 = none (nothing below runs). Values all come from data.
+            float4 _NucleoLight, _NucleoLightKey, _NucleoLightShaft, _NucleoLightShaftFar, _NucleoLightWarm, _NucleoLightCool, _NucleoLightGrade, _NucleoLightRim, _NucleoLightRimP;
+            float LightHash(float n) { return frac(sin(n * 12.9898) * 43758.5453); }
+            float LightNoise(float x) { float i = floor(x), f = frac(x); f = f * f * (3 - 2 * f); return lerp(LightHash(i), LightHash(i + 1), f); }
+            float LightLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
+            float3 LightHue(float3 c) { return c / max(LightLum(c), 1e-3); }
 
             // Per-zone light: stepped key light from above, shafts, contrast, cool shadows / warm lights, corruption darkened, warm rim.
-            float3 ArtLight(float3 col, int2 p, float dM, bool sky)
+            float3 ZoneLight(float3 col, int2 p, float dM, bool sky)
             {
                 float2 u = (float2(p) + 0.5) / _NucleoLowSize.xy;
-                float2 d = float2((u.x - _NucleoArtKey.x) * _NucleoLowSize.x / _NucleoLowSize.y, u.y - _NucleoArtKey.y);
-                float dist = length(d), steps = _NucleoArtKey.w;
+                float2 d = float2((u.x - _NucleoLightKey.x) * _NucleoLowSize.x / _NucleoLowSize.y, u.y - _NucleoLightKey.y);
+                float dist = length(d), steps = _NucleoLightKey.w;
                 float keyB = floor(saturate(1.0 - dist / 1.7) * steps + 0.5) / steps;          // stepped: bands, not a gradient
-                float lum0 = ArtLum(col);
+                float lum0 = LightLum(col);
                 float corr = saturate((max(col.r, col.b) - col.g) * 6.0) * (1.0 - smoothstep(0.03, 0.2, lum0));
-                col *= lerp(1.0 - _NucleoArtKey.z, 1.0 + _NucleoArtKey.z * 0.5, keyB);
+                col *= lerp(1.0 - _NucleoLightKey.z, 1.0 + _NucleoLightKey.z * 0.5, keyB);
                 // light shafts fanning down from the key (weaker on the play plane, weaker without an opening)
                 float a = atan2(d.x, -d.y);
-                float stripe = frac(a / 3.14159 * _NucleoArtShaft.y + ArtNoise(a * 5.0) * 0.6);
+                float stripe = frac(a / 3.14159 * _NucleoLightShaft.y + LightNoise(a * 5.0) * 0.6);
                 float along = floor(saturate(1.2 - dist / 1.35) * 3.0 + 0.5) / 3.0;
-                float onPlane = !sky && dM < _NucleoArtRimP.y ? _NucleoArtGrade.w : 1.0;
-                float opened = _NucleoOpening.w > 0.001 ? 1.0 : _NucleoArtShaft.w;
-                float far = sky || dM > _NucleoArtShaftFar.y ? _NucleoArtShaftFar.x : 1.0;    // spare the far background
-                float shaft = (stripe < _NucleoArtShaft.z ? 1.0 : 0.0) * along * _NucleoArtShaft.x * onPlane * opened * far;
-                col += _NucleoArtWarm.rgb * shaft * 0.22;
+                float onPlane = !sky && dM < _NucleoLightRimP.y ? _NucleoLightGrade.w : 1.0;
+                float opened = _NucleoOpening.w > 0.001 ? 1.0 : _NucleoLightShaft.w;
+                float far = sky || dM > _NucleoLightShaftFar.y ? _NucleoLightShaftFar.x : 1.0;    // spare the far background
+                float shaft = (stripe < _NucleoLightShaft.z ? 1.0 : 0.0) * along * _NucleoLightShaft.x * onPlane * opened * far;
+                col += _NucleoLightWarm.rgb * shaft * 0.22;
                 // contrast around the pivot, then split tone
-                float lum = ArtLum(col), piv = _NucleoArtGrade.y;
-                float nl = max(lum * _NucleoArtRimP.w, piv + (lum - piv) * _NucleoArtGrade.x);
+                float lum = LightLum(col), piv = _NucleoLightGrade.y;
+                float nl = max(lum * _NucleoLightRimP.w, piv + (lum - piv) * _NucleoLightGrade.x);
                 col *= nl / max(lum, 1e-4);
                 float sh = 1.0 - smoothstep(piv * 0.3, piv * 1.4, nl), hi = smoothstep(piv * 0.9, piv * 3.0, nl);
-                col = lerp(col, ArtHue(_NucleoArtCool.rgb) * nl, sh * _NucleoArtCool.a);
-                col = lerp(col, ArtHue(_NucleoArtWarm.rgb) * nl, hi * _NucleoArtWarm.a);
-                col *= 1.0 - _NucleoArtGrade.z * corr;                                          // corruption: light taken away
-                col *= _NucleoArtShaftFar.z;                                                    // zone exposure (deeper = darker)
+                col = lerp(col, LightHue(_NucleoLightCool.rgb) * nl, sh * _NucleoLightCool.a);
+                col = lerp(col, LightHue(_NucleoLightWarm.rgb) * nl, hi * _NucleoLightWarm.a);
+                col *= 1.0 - _NucleoLightGrade.z * corr;                                          // corruption: light taken away
+                col *= _NucleoLightShaftFar.z;                                                    // zone exposure (deeper = darker)
                 // warm rim on the top edge of near things (golem, playable ground)
-                if (!sky && dM < _NucleoArtRimP.y && dM > _NucleoArtRimP.z)
+                if (!sky && dM < _NucleoLightRimP.y && dM > _NucleoLightRimP.z)
                 {
                     float up1 = abs(LoadN(p + int2(0, 1)).a) * NUCLEO_FAR, up2 = abs(LoadN(p + int2(0, 2)).a) * NUCLEO_FAR;
-                    float side = abs(LoadN(p + int2(u.x < _NucleoArtKey.x ? 1 : -1, 0)).a) * NUCLEO_FAR;
-                    float rimK = up1 - dM > _NucleoArtRimP.x ? 1.0 : (up2 - dM > _NucleoArtRimP.x ? 0.55 : (side - dM > _NucleoArtRimP.x ? 0.6 : 0.0));
-                    col = lerp(col, _NucleoArtRim.rgb * 1.15, rimK * _NucleoArtRim.a);
+                    float side = abs(LoadN(p + int2(u.x < _NucleoLightKey.x ? 1 : -1, 0)).a) * NUCLEO_FAR;
+                    float rimK = up1 - dM > _NucleoLightRimP.x ? 1.0 : (up2 - dM > _NucleoLightRimP.x ? 0.55 : (side - dM > _NucleoLightRimP.x ? 0.6 : 0.0));
+                    col = lerp(col, _NucleoLightRim.rgb * 1.15, rimK * _NucleoLightRim.a);
                 }
                 return col;
-            }
-
-            // C: stepped atmospheric perspective behind the play plane (bands of the biome fog colour). Nothing else.
-            float3 ArtHaze(float3 col, float dM, bool sky)
-            {
-                if (sky) return col;
-                float hz = dM > _NucleoArtBandEdge.w ? _NucleoArtBandMix.w : dM > _NucleoArtBandEdge.z ? _NucleoArtBandMix.z
-                          : dM > _NucleoArtBandEdge.y ? _NucleoArtBandMix.y : dM > _NucleoArtBandEdge.x ? _NucleoArtBandMix.x : 0.0;
-                return lerp(col, _NucleoFogColor.rgb * _NucleoArtHaze.x, hz);
             }
 
             // Banded sky with a little ordered dither between bands, plus a few drifting pixel clouds.
@@ -218,11 +208,7 @@ Shader "Nucleo/Composite"
                 // snap turned the darkening into big rings
                 col *= 1.0 - _Vignette * vig * (back ? 1.0 - _NucleoBackParams.z : 1.0);
                 if (_PaletteOn > 0.5) col = SnapToPalette(col, back);
-                if (_NucleoArt.x > 0.5)
-                {
-                    if (_NucleoArt.y > 0.5) col = ArtLight(col, p, dMe * NUCLEO_FAR, dMe >= 0.999);
-                    if (_NucleoArt.z > 0.5) col = ArtHaze(col, dMe * NUCLEO_FAR, dMe >= 0.999);
-                }
+                if (_NucleoLight.x > 0.5) col = ZoneLight(col, p, dMe * NUCLEO_FAR, dMe >= 0.999);
                 return float4(col, 1);
             }
             ENDHLSL

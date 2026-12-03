@@ -1,0 +1,68 @@
+using Nucleo.Rendering;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Nucleo.Tests
+{
+    /// <summary>The per-zone light data (Resources/luz-zonas.json, plan in design/arte/luz-zonas.md): it parses, every built
+    /// biome has a light block, values sit in sane ranges, and a biome without a block gets no light.</summary>
+    public sealed class ZoneLightTests
+    {
+        static readonly string[] Built = { "pueblo", "grieta", "bosque" };
+
+        static ZoneLightFile File()
+        {
+            var f = ZoneLight.Load();
+            Assert.That(f, Is.Not.Null, "Resources/luz-zonas.json missing or not valid JSON");
+            return f;
+        }
+
+        [Test]
+        public void LightData_Parses_AndEveryBuiltBiomeHasALightBlock()
+        {
+            var f = File();
+            foreach (var b in Built) Assert.That(f.LightFor(b), Is.Not.Null, $"no light block for built biome '{b}'");
+        }
+
+        [Test]
+        public void LightData_ValuesAreInSaneRanges()
+        {
+            foreach (var l in File().lights)
+            {
+                string at = $"biome '{l.biome}'";
+                foreach (var hex in new[] { l.color, l.shadow, l.rim })
+                    Assert.That(ColorUtility.TryParseHtmlString("#" + hex, out _), Is.True, $"{at}: bad colour '{hex}'");
+                Assert.That(l.exposure, Is.InRange(0.3f, 1.2f), $"{at}: exposure (below 0.3 the golem is lost)");
+                Assert.That(l.colorK, Is.InRange(0f, 1f), $"{at}: colorK");
+                Assert.That(l.shadowK, Is.InRange(0f, 1f), $"{at}: shadowK");
+                Assert.That(l.rimK, Is.InRange(0f, 1f), $"{at}: rimK");
+                Assert.That(l.shadowFloor, Is.InRange(0.3f, 1f), $"{at}: shadowFloor (darks must stay readable)");
+                Assert.That(l.contrast, Is.InRange(0.5f, 2f), $"{at}: contrast");
+                Assert.That(l.keyFalloff, Is.InRange(0f, 1f), $"{at}: keyFalloff");
+                Assert.That(l.keySteps, Is.InRange(1f, 8f), $"{at}: keySteps");
+                Assert.That(l.shaftStrength, Is.InRange(0f, 1f), $"{at}: shaftStrength");
+                Assert.That(l.shaftWidth, Is.InRange(0f, 1f), $"{at}: shaftWidth");
+                Assert.That(l.corruptDark, Is.InRange(0f, 1f), $"{at}: corruptDark");
+                Assert.That(l.rimMinDepth, Is.LessThan(l.rimMaxDepth), $"{at}: rim depth range");
+            }
+        }
+
+        [Test]
+        public void LightData_GrietaIsDarkerThanBosque_AndPuebloHasNoShafts()
+        {
+            var f = File();
+            Assert.That(f.LightFor("grieta").exposure, Is.LessThan(f.LightFor("bosque").exposure), "the grieta is penumbra");
+            Assert.That(f.LightFor("pueblo").shaftStrength, Is.EqualTo(0f), "pueblo: soft moonlight, no shaft fan");
+        }
+
+        [Test]
+        public void LightFor_UnknownOrEmptyBiome_IsNoLight()
+        {
+            var f = File();
+            Assert.That(f.LightFor("lagos"), Is.Null, "lagos has no light block yet");
+            Assert.That(f.LightFor(null), Is.Null);
+            Assert.That(ZoneLight.Parse("not json"), Is.Null);
+            Assert.That(ZoneLight.Parse(""), Is.Null);
+        }
+    }
+}
