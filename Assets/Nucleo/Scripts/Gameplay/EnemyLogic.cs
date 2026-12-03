@@ -164,10 +164,11 @@ namespace Nucleo.Gameplay
         public void Tick(float dt) { if (sinceHit < float.MaxValue) sinceHit += dt; }
 
         /// <summary>Takes <paramref name="amount"/> hits. Returns false (and changes nothing) when already defeated or
-        /// inside the post-hit window.</summary>
-        public bool Hit(int amount = 1)
+        /// inside the post-hit window, unless <paramref name="ignoreCooldown"/> (the Pisotón: a stomp always lands,
+        /// pisoton.md § 3.4).</summary>
+        public bool Hit(int amount = 1, bool ignoreCooldown = false)
         {
-            if (Defeated || sinceHit < cooldown || amount <= 0) return false;
+            if (Defeated || (!ignoreCooldown && sinceHit < cooldown) || amount <= 0) return false;
             Hits = Math.Max(0, Hits - amount);
             sinceHit = 0f;
             return true;

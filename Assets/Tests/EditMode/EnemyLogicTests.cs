@@ -70,6 +70,16 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void Health_StompInsideCooldown_StillLands()
+        {
+            var h = new EnemyHealth(3, 0.15f);
+            h.Hit();
+            h.Tick(0.05f);
+            Assert.IsTrue(h.Hit(1, ignoreCooldown: true));
+            Assert.AreEqual(1, h.Hits);
+        }
+
+        [Test]
         public void Health_AfterDefeat_NoMoreHits()
         {
             var h = new EnemyHealth(1, 0f);

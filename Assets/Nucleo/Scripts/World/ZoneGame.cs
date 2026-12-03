@@ -307,7 +307,7 @@ namespace Nucleo.World
             switch (StompRules.Outcome(won))
             {
                 case StompOutcome.Bounce:
-                    if (won == StompSurface.Enemy) { hitEnemy.StompSquash(StompRules.SquashScale(stompCfg.enemySquash, stompCfg.enemySquashWiden), stompCfg.enemySquashTime); giant.Motor.RegisterHit(stompCfg.stompHitstop); Shake(stompCfg.shakeEnemy); Sfx("punch_hit", at); Fx.Play("hit-spark", at, 1f, false, -1.25f); }
+                    if (won == StompSurface.Enemy) { hitEnemy.StompSquash(StompRules.SquashScale(stompCfg.enemySquash, stompCfg.enemySquashWiden), stompCfg.enemySquashTime, stompCfg.enemySquashFlash); giant.Motor.RegisterHit(stompCfg.stompHitstop); Shake(stompCfg.shakeEnemy); Sfx("punch_hit", at); Fx.Play("hit-spark", at, 1f, false, -1.25f); }
                     else { Shake(stompCfg.shakeRoot); Fx.Play("dust-poof", at, 0.6f); }
                     Sfx(snd.bounce, at, snd.bounceVolume);
                     giant.Motor.StompBounce(giant.LastInput.jumpHeld);
