@@ -35,22 +35,22 @@ cave(r, 1, 1, 58, 16, top=2, bottom=1, seed=21)
 r.carve(4, 0, 8, 2).door_side("T", 4, 8, "1")
 r.fill(1, 6, 10, 6)                                      # the landing under the mouth
 r.fill(5, 0, 6, 5, "v")                                  # roots down from the mouth to the landing
-for x in (16, 25, 34, 43):
-    r.fill(x, 1, x + 1, 10, "v")                         # roots hanging over the void, swung across
+for x in (15, 21, 27, 33, 39, 45):
+    r.fill(x, 1, x + 1, 15, "v")                         # roots from the vault to the floor, climbed one after another
 r.fill(50, 6, 58, 6)
 r.door_side("R", 3, 5, "2")
 r.put(30, 13, "o")
 r.save({"1": "S1.2", "2": "S3.1"}, mapxy=(1, 7),
-       note="Bóveda ancha: lianas colgadas sobre un vacío; se cruza de liana en liana. Una polilla abajo.")
+       note="Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo.")
 
 # ---------------------------------------------------------------- S3: the echo crack (up needs SETAS)
 r = Room("S3", "Grieta del eco", 14, 56)
-r.carve(1, 1, 12, 54).door_side("L", 2, 4, "1")
-r.fill(1, 5, 5, 5)                                       # the ledge by the top door
-for i, y in enumerate(range(48, 8, -6)):                 # mushrooms on the walls, left and right in turn
-    x = 1 if i % 2 == 0 else 11
-    r.put(x, y, "m").put(x + 1, y, "m")
-    r.fill(x, y + 1, x + 1, y + 1)
+r.carve(1, 1, 12, 54).door_side("L", 3, 5, "1")
+r.fill(1, 6, 4, 6)                                       # the ledge by the top door
+r.put(5, 54, "m").put(6, 54, "m")                       # a mushroom on the floor...
+for i, y in enumerate(range(51, 10, -4)):                 # ...and on ledges in zigzag up the crack
+    x = 7 if i % 2 == 0 else 2
+    r.fill(x, y, x + 3, y).put(x + 1, y - 1, "m").put(x + 2, y - 1, "m")
 r.door_side("R", 52, 54, "2").door_side("L", 52, 54, "3")
 r.save({"1": "S2.2", "2": "S5.1", "3": "S4.1"}, mapxy=(2, 7),
        note="Pozo alto y fino con setas en las paredes. La primera vez se baja cayendo; subir pide SETAS.")
@@ -78,7 +78,7 @@ r.save({"1": "S3.2", "2": "S6.1"}, mapxy=(3, 8),
 # ---------------------------------------------------------------- S6: the low vault (into B13)
 r = Room("S6", "Bóveda baja", 68, 14)
 cave(r, 1, 2, 66, 12, top=2, bottom=1, seed=26)
-r.carve(1, 2, 6, 5).door_side("L", 3, 5, "1")
+r.carve(1, 2, 6, 5).door_side("L", 3, 5, "1").fill(1, 6, 6, 6).fill(7, 1, 8, 11, "v")
 r.carve(60, 8, 66, 12).door_side("R", 10, 12, "2")
 r.put(34, 11, "q")
 r.save({"1": "S5.2", "2": "B13.2"}, mapxy=(4, 8),
@@ -87,7 +87,8 @@ r.save({"1": "S5.2", "2": "B13.2"}, mapxy=(4, 8),
 # ---------------------------------------------------------------- S7: the bottom (murky pool down to Aguas muertas)
 r = Room("S7", "Fondo de la sima", 24, 32)
 r.carve(1, 1, 22, 30).door_side("T", 6, 9, "1")
-r.fill(1, 6, 12, 6).fill(14, 14, 22, 14).fill(1, 22, 10, 22)   # ledges down
+r.fill(1, 6, 9, 6).fill(14, 14, 22, 14).fill(1, 22, 10, 22)   # ledges down
+r.fill(10, 1, 11, 25, "v")                               # roots back up to the door (no trap without AGUA)
 r.carve(1, 26, 22, 26, "w").carve(1, 27, 22, 30, "~")
 r.door_side("B", 10, 13, "2")
 r.save({"1": "S4.2", "2": "M1.3"}, mapxy=(1, 10),
@@ -107,7 +108,7 @@ def zone_checks():
             for d in analyse(rid, keys).get(door, ([], []))[0]:
                 doors.add((rid, d))
                 e = next(x for x in ROOMS[rid]["exits"] if x["door"] == d)
-                todo.append(tuple(e["to"].split(".")))
+                todo.append((e["to"], e["toDoor"]) if "toDoor" in e else tuple(e["to"].split(".")))
         return doors
 
     def expect(cond, rid, text):

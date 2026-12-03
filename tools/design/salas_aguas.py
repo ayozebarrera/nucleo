@@ -30,8 +30,8 @@ cave(r, 1, 2, 58, 20, top=2, bottom=1, seed=1).carve(5, 1, 8, 3)
 flood(r, 1, 58, 10, 20).carve(5, 1, 8, 9, "~").door_side("T", 5, 8, "1")
 r.fill(22, 6, 30, 9).put(26, 5, "o")                                  # a rock island in the air, a moth over it
 r.put(40, 19, "y")                                                    # an eel in the bottom
-r.door_side("R", 14, 16, "2")
-r.save({"1": "M0.2", "2": "M2.1"}, mapxy=(0, 10),
+r.door_side("R", 14, 16, "2").carve(40, 0, 43, 9, "~").door_side("T", 40, 43, "3")   # the murky pool of La Sima (S7)
+r.save({"1": "M0.2", "2": "M2.1", "3": "S7.2"}, mapxy=(0, 10),
        note="Charca ancha: aire arriba, agua negra abajo. Un islote con una polilla; una anguila en el fondo.")
 
 # ---------------------------------------------------------------- M2: the long gallery
