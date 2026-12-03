@@ -12,7 +12,7 @@ namespace Nucleo.World
     public sealed class CreditsScreen
     {
         /// <summary>Widest text line (game pixels).</summary>
-        public const int Column = 460;
+        public const int Column = 400;
 
         readonly CreditsData data;
         readonly CreditsRoll roll;

@@ -219,6 +219,15 @@
      "text": "purify_slam"
     },
     {
+     "at": 2.4,
+     "who": "altar",
+     "id": "",
+     "what": "glow",
+     "x": 0.0,
+     "value": 0.0,
+     "text": ""
+    },
+    {
      "at": 1.8,
      "who": "light",
      "id": "",
@@ -257,12 +266,12 @@
    ]
   },
   {
-   "id": "5-alba",
+   "id": "5-borde",
    "room": "P3",
    "seconds": 18.0,
    "fadeIn": 1.5,
    "fadeOut": 2.5,
-   "light": "alba",
+   "light": "hora-azul",
    "camera": {
     "mode": "fixed",
     "x": 20.0,

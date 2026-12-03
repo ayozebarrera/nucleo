@@ -1847,7 +1847,7 @@ namespace Nucleo.World
                 case "noche": sun = "9fb4e8"; si = 0.55f; fog = "17434a"; break;
                 case "atardecer": sun = "f2a05c"; si = 1.0f; break;
                 case "hora-azul": sun = "7dc0e8"; si = 0.62f; fog = "17434a"; break;
-                case "alba": sun = "ffd9a0"; si = 1.3f; break; // the ending: warm first light, the room's own haze
+                case "alba": sun = "ffcf8a"; si = 1.5f; break; // the ending: warm first light, the room's own haze
             }
             sunLight.color = Hex(sun); sunLight.intensity = si;
             Shader.SetGlobalVector("_NucleoFogColor", Hex(fog).linear);

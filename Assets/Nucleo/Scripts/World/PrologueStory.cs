@@ -44,6 +44,7 @@ namespace Nucleo.World
 
         readonly Drive drive = new();
         Action<bool> finish;
+        Material altarGlow; Transform altarHalo;
 
         // actors of the current room
         RoomView room; Friend friend; Transform friendT; GameObject friendLantern, groundLantern;
@@ -153,6 +154,7 @@ namespace Nucleo.World
             room = game.Room;
             Debug.Log($"[Recorrido] sala {id} t={t:F2}");
             friend = null; friendT = null; friendLantern = null; groundLantern = null; friendTarget = float.NaN;
+            altarGlow = null; altarHalo = null;
             links.Clear(); stones.Clear(); stoneMats.Clear(); chainDropT = -1f; rollT = -1f; stonesSync = false;
             guards.Clear(); bars = null; moon = null; moonShaft = null; moonBeam = null;
             foreach (var e in room.Entities)
@@ -233,6 +235,7 @@ namespace Nucleo.World
                     else if (c.what == "wave") game.EndingWave(c.x, c.value > 0f ? c.value : 30f);
                     break;
                 case "light": game.StoryLight(c.what); break;
+                case "altar": AltarGlow(); break;
                 case "friend": FriendCue(c); break;
                 case "guard":
                 {
@@ -404,6 +407,24 @@ namespace Nucleo.World
             return m;
         }
 
+        /// <summary>The ending, in G1: the room's altar lights up with the golem's amber and beats like his core
+        /// (design/narrativa/final.md, beat 4).</summary>
+        void AltarGlow()
+        {
+            AltarEntity altar = null;
+            foreach (var e in room.Entities) if (e is AltarEntity a) { altar = a; break; }
+            if (altar == null) return;
+            var at = room.transform.InverseTransformPoint(altar.WorldBounds.center);
+            altarGlow = new Material(room.Kit.shaft);
+            altarGlow.SetColor("_Color", NucleoPalette.Hex("f5b45c").linear); altarGlow.SetFloat("_Intensity", 0.3f); altarGlow.SetFloat("_Mote", 2f);
+            var go = new GameObject("EndingAltarGlow");
+            go.transform.SetParent(room.transform, false);
+            go.transform.localPosition = at + new Vector3(0f, 0.5f, -0.3f);
+            Part(go.transform, Halo(4.2f), altarGlow, Vector3.zero);
+            altarHalo = go.transform;
+            game.Fx.Play("rest-glow", room.transform.TransformPoint(at), 1f, false, -1.3f);
+        }
+
         // ------------------------------------------------------------------ stones that glow (P1)
         void SetStones(int n)
         {
@@ -488,6 +509,7 @@ namespace Nucleo.World
             // core glow (and the stones beating with it)
             glow = Mathf.MoveTowards(glow, glowWant, dt * (glowWant > glow ? 4f : 1.2f));
             float beat = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 2f / 1.6f);
+            if (altarGlow != null) altarGlow.SetFloat("_Intensity", 0.4f + 0.45f * beat);
             game.CoreGlow(Mathf.Max(glow, stonesSync ? beat * 0.45f : 0f));
             for (int i = 0; i < stoneMats.Count; i += 2)
             {
