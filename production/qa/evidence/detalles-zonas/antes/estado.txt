@@ -1,0 +1,4 @@
+Galería 2026-12-03 23:41 (worktree b383a48)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-detalles-zonas/Builds/antes-detalles/Nucleo.app
+Manifiesto: /private/tmp/claude-501/-Users-abarrera-Developer-projects-personal-nucleo/1021d890-36c0-4ec3-9a37-99a5dbe6cfa5/scratchpad/m3.txt
+Lanzamientos: 2; capturas correctas: 2; fallidas: 0; tiempo: 6 s

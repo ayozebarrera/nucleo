@@ -158,10 +158,12 @@ r.save({"1": "B3.2", "2": "B5.1", "3": "B9.1", "4": "B13.1"}, gives=["PIEDRA_COR
 # hazards. One door, on the floor of B4's trunk.
 r = Room("B13", "Refugio del tronco", 16, 11)
 r.carve(1, 2, 14, 9)
+r.fill(1, 2, 5, 2).fill(1, 3, 2, 3).fill(1, 4, 1, 4).fill(10, 2, 14, 2).fill(13, 3, 14, 3).fill(14, 4, 14, 4)   # the trunk's dome
 r.door_side("R", 7, 9, "1").door_side("L", 7, 9, "2")   # world C: west into La Sima (S6)
 r.put(5, 9, "S")
-r.save({"1": "B4.4", "2": "S6.2"}, light=True, mapxy=(8, 8),
-       note="Descanso. Un hueco seco junto al árbol, sin enemigos ni espinas.")
+r.save({"1": "B4.4", "2": "S6.2"}, light=True, mapxy=(8, 8), scene="descanso",
+       note="Descanso. Dentro del tronco hueco: una cúpula de madera, hilos de agua de un manantial bajando por "
+            "dentro y setas que brillan alrededor del altar (escena 'descanso' de Biomes/bosque.json). Sin enemigos ni espinas.")
 
 # ---------------------------------------------------------------- B5: the corrupted nest
 r = Room("B5", "Nido corrompido", 48, 18)

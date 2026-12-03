@@ -354,7 +354,8 @@ namespace Nucleo.World
 
             // mid.falls: thin threads of water from cracks in the ceiling, down behind the room.
             var mf = Slot("mid.falls");
-            n = Mathf.RoundToInt(mf.density * Mathf.Max(1, Grid.W / 20) * (H01(4, 4, 13) > 0.3f ? 1 : 0));
+            // a density of 2 or more is a room scene asking for its falls (B13's spring): never left out by the roll
+            n = Mathf.RoundToInt(mf.density * Mathf.Max(1, Grid.W / 20) * (mf.density >= 2f || H01(4, 4, 13) > 0.3f ? 1 : 0));
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + 0.25f + 0.5f * H01(k, 1, 13)) / Mathf.Max(1, n);

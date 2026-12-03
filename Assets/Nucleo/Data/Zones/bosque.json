@@ -407,9 +407,9 @@
    "grid": [
     "################",
     "################",
-    "#..............#",
-    "#..............#",
-    "#..............#",
+    "######....######",
+    "###..........###",
+    "##............##",
     "#..............#",
     "#..............#",
     "2..............1",
@@ -434,7 +434,9 @@
    "boss": false,
    "mapX": 8,
    "mapY": 8,
-   "note": "Descanso. Un hueco seco junto al árbol, sin enemigos ni espinas."
+   "note": "Descanso. Dentro del tronco hueco: una cúpula de madera, hilos de agua de un manantial bajando por dentro y setas que brillan alrededor del altar (escena 'descanso' de Biomes/bosque.json). Sin enemigos ni espinas.",
+   "sky": false,
+   "scene": "descanso"
   },
   {
    "id": "B5",

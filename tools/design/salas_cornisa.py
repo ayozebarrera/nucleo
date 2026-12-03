@@ -87,9 +87,14 @@ for y in range(12, 66, 8):
 r.put(4, 68, "K")                                        # the relic, at the foot of the tower
 r.door_side("R", 66, 68, "2")
 r.fill(13, 65, 16, 65).fill(15, 66, 16, 68, "c")         # the stone lift's door, sealed by crust
-r.save({"1": "K5.2", "2": "K7.1"}, gives=["TREPAR"], mapxy=(27, 0),
-       note="Final de La Cornisa: una torre de viento con la reliquia del salto por paredes abajo; al pie, la puerta "
-            "del ascensor de piedra (costra).")
+# Inside a ruined stone tower (scene "torre": its own slots in Biomes/cornisa.json): carved columns and a broken
+# inner wall, the broken stair left on the landings, a fallen arch at the foot, dusk light through the slits, and
+# the stone people's glyph panels on two landings and behind the relic.
+r.save({"1": "K5.2", "2": "K7.1"}, gives=["TREPAR"], mapxy=(27, 0), light=True, scene="torre",
+       decor=[dict(kind="torre", x=9, row=35), dict(kind="mural", x=14, row=27), dict(kind="mural", x=14, row=51), dict(kind="mural", x=8, row=68)],
+       note="Final de La Cornisa: el interior de una torre de piedra en ruinas (columnas, escalera rota en los "
+            "rellanos, un arco caído al pie, luz por las saeteras) con la reliquia del salto por paredes abajo; al pie, "
+            "la puerta del ascensor de piedra (costra).")
 
 # ---------------------------------------------------------------- K7: the wind ledges
 r = Room("K7", "Repisas del viento", 60, 14)

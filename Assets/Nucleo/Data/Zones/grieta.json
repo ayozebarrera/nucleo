@@ -278,9 +278,9 @@
    "grid": [
     "################",
     "################",
-    "#..............#",
-    "#..............#",
-    "#..............#",
+    "####..##....####",
+    "##...........###",
+    "#.............##",
     "#..............#",
     "#..............#",
     "#..............#",
@@ -300,7 +300,9 @@
    "boss": false,
    "mapX": 10,
    "mapY": 1,
-   "note": "Descanso. Una sala pequeña y tranquila sobre la entrada de la galería, sin enemigos ni espinas."
+   "note": "Descanso. Una gruta pequeña de musgo sobre la entrada de la galería: raíces colgando sobre el altar y cristal pálido detrás (escena 'descanso' de Biomes/grieta.json). Sin enemigos ni espinas.",
+   "sky": false,
+   "scene": "descanso"
   },
   {
    "id": "G5",

@@ -364,6 +364,40 @@
    "noOutline": true,
    "rim": 0,
    "band": "far"
+  },
+  {
+   "name": "bark",
+   "colors": [
+    "1b120e",
+    "2b1d16",
+    "3a2921",
+    "5a3d2b"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0.5,
+   "band": "mid"
+  },
+  {
+   "name": "barkBack",
+   "colors": [
+    "140d0a",
+    "1f1510",
+    "2b1d16",
+    "3a2921"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.5,
+   "band": "back"
   }
  ],
  "slots": [
@@ -707,6 +741,289 @@
    "minH": 1,
    "maxH": 2,
    "note": ""
+  },
+  {
+   "slot": "far.trees@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "inside the trunk: no woods behind",
+   "yawJitter": -1
+  },
+  {
+   "slot": "far.opening@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "the warm light through the knot-hole high in the trunk",
+   "yawJitter": -1
+  },
+  {
+   "slot": "far.rays@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "back.wall@descanso",
+   "models": [],
+   "material": "barkBack",
+   "leaves": "",
+   "density": 1.6,
+   "minH": 6,
+   "maxH": 10,
+   "note": "the trunk's inner wood all round",
+   "yawJitter": -1
+  },
+  {
+   "slot": "mid.trees@descanso",
+   "models": [
+    "TwistedTree_1",
+    "TwistedTree_3"
+   ],
+   "material": "bark",
+   "leaves": "midLeaves",
+   "density": 1.6,
+   "minH": 7,
+   "maxH": 10,
+   "note": "the trunk's twisted inner ribs",
+   "yawJitter": 20
+  },
+  {
+   "slot": "mid.bushes@descanso",
+   "models": [
+    "mushroom_tanGroup",
+    "mushroom_redGroup"
+   ],
+   "material": "nearCap",
+   "leaves": "",
+   "density": 1.2,
+   "minH": 0.8,
+   "maxH": 1.6,
+   "note": "shelf mushrooms at the foot of the ribs",
+   "yawJitter": 30
+  },
+  {
+   "slot": "mid.boulders@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "mid.falls@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 2.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "the spring: two threads of water down the inside of the trunk (2 or more: always built)",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ceil.stalactites@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ceil.lianas@descanso",
+   "models": [
+    "Plant_7"
+   ],
+   "material": "root",
+   "leaves": "fern",
+   "density": 0.8,
+   "minH": 1,
+   "maxH": 3,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ceil.grass@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ceil.moss@descanso",
+   "models": [],
+   "material": "hangGrass",
+   "leaves": "",
+   "density": 0.5,
+   "minH": 0.1,
+   "maxH": 0.4,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ground.roots@descanso",
+   "models": [],
+   "material": "root",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "play.plants@descanso",
+   "models": [
+    "Fern_1"
+   ],
+   "material": "fern",
+   "leaves": "",
+   "density": 0.5,
+   "minH": 0.4,
+   "maxH": 0.8,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "play.back@descanso",
+   "models": [
+    "mushroom_tanTall",
+    "mushroom_tan"
+   ],
+   "material": "nearCap",
+   "leaves": "",
+   "density": 2.4,
+   "minH": 1.0,
+   "maxH": 2.0,
+   "note": "",
+   "yawJitter": 30
+  },
+  {
+   "slot": "play.accents@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "play.glow@descanso",
+   "models": [
+    "Mushroom_Common",
+    "Mushroom_Laetiporus"
+   ],
+   "material": "glowWarm",
+   "leaves": "",
+   "density": 6.0,
+   "minH": 0.3,
+   "maxH": 0.7,
+   "note": "small glowing mushrooms round the altar",
+   "yawJitter": -1
+  },
+  {
+   "slot": "play.stones@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "near.big@descanso",
+   "models": [
+    "mushroom_tanTall",
+    "mushroom_tan"
+   ],
+   "material": "nearCap",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 2.0,
+   "maxH": 3.0,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "near.plants@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.4,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "air.fireflies@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.2,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "air.leaves@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.3,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "air.drips@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 2.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "air.fog@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.4,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
   }
  ]
 }

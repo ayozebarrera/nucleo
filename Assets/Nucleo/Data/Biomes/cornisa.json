@@ -1643,6 +1643,91 @@
    "moss": 0,
    "noOutline": false,
    "rim": 0
+  },
+  {
+   "name": "towerBack",
+   "colors": [
+    "1e2236",
+    "2a2e46",
+    "3a3c58",
+    "4f4e6a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "back"
+  },
+  {
+   "name": "towerStone",
+   "colors": [
+    "2a2836",
+    "403c4a",
+    "5e5864",
+    "7c7480"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.8,
+   "band": "mid"
+  },
+  {
+   "name": "towerFloor",
+   "colors": [
+    "1c1a24",
+    "2e2a36",
+    "403c4a",
+    "5e5864"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0,
+   "band": ""
+  },
+  {
+   "name": "towerCarved",
+   "colors": [
+    "2a2620",
+    "4a443c",
+    "6e665a",
+    "a89878"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.2,
+   "noOutline": false,
+   "rim": 0,
+   "band": ""
+  },
+  {
+   "name": "farWall",
+   "colors": [
+    "1a1e30",
+    "20253a",
+    "282c44",
+    "30344e"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "band": "far"
   }
  ],
  "slots": [
@@ -2007,6 +2092,318 @@
    "minH": 1,
    "maxH": 2,
    "note": "turquoise mist low over the street (the cave's)",
+   "yawJitter": -1
+  },
+  {
+   "slot": "far.trees@torre",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "inside the tower: no trees",
+   "yawJitter": -1
+  },
+  {
+   "slot": "far.opening@torre",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "no glow behind: inside the tower the dusk comes in through the arrow slits (decor 'torre')",
+   "yawJitter": -1
+  },
+  {
+   "slot": "far.rays@torre",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "the slits carry their own shafts (decor 'torre', RoomDecor.cs)",
+   "yawJitter": -1
+  },
+  {
+   "slot": "back.wall@torre",
+   "models": [],
+   "material": "towerBack",
+   "leaves": "",
+   "density": 1.4,
+   "minH": 8,
+   "maxH": 14,
+   "note": "the tower's inner masonry: tall dark stone masses framing the slit glow",
+   "yawJitter": -1
+  },
+  {
+   "slot": "back.floor@torre",
+   "models": [],
+   "material": "towerFloor",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "mid.trees@torre",
+   "models": [
+    "pillar-stone"
+   ],
+   "material": "towerStone",
+   "leaves": "",
+   "density": 2.2,
+   "minH": 9,
+   "maxH": 16,
+   "note": "the tower's columns at its foot; decor 'torre' raises one per storey up both walls from this slot",
+   "yawJitter": 8,
+   "keepHeight": true
+  },
+  {
+   "slot": "mid.bushes@torre",
+   "models": [
+    "wall-broken",
+    "stone_largeB"
+   ],
+   "material": "towerStone",
+   "leaves": "",
+   "density": 0.8,
+   "minH": 1.4,
+   "maxH": 2.6,
+   "note": "a broken inner wall and fallen stair blocks round the column bases",
+   "yawJitter": 10
+  },
+  {
+   "slot": "mid.boulders@torre",
+   "models": [
+    "gate-rock"
+   ],
+   "material": "towerStone",
+   "leaves": "",
+   "density": 1.2,
+   "minH": 4,
+   "maxH": 6,
+   "note": "a broken arch at the foot of the tower, where the stair began",
+   "yawJitter": 6
+  },
+  {
+   "slot": "ceil.stalactites@torre",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ceil.lianas@torre",
+   "models": [
+    "Plant_7",
+    "Clover_1"
+   ],
+   "material": "ivy",
+   "leaves": "ivy",
+   "density": 0.6,
+   "minH": 1.5,
+   "maxH": 3.5,
+   "note": "ivy hanging from the broken stair landings",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ceil.grass@torre",
+   "models": [
+    "Grass_Wispy_Tall"
+   ],
+   "material": "hangGrass",
+   "leaves": "",
+   "density": 0.6,
+   "minH": 0.6,
+   "maxH": 1.6,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ceil.moss@torre",
+   "models": [],
+   "material": "hangGrass",
+   "leaves": "",
+   "density": 0.4,
+   "minH": 0.1,
+   "maxH": 0.4,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ground.soil@torre",
+   "models": [],
+   "material": "towerFloor",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.5,
+   "maxH": 0.8,
+   "note": "worn flagstones, not earth",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ground.stones@torre",
+   "models": [],
+   "material": "towerCarved",
+   "leaves": "",
+   "density": 0.9,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "play.plants@torre",
+   "models": [
+    "Fern_1"
+   ],
+   "material": "fern",
+   "leaves": "",
+   "density": 0.15,
+   "minH": 0.4,
+   "maxH": 0.7,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "play.back@torre",
+   "models": [
+    "wall-broken",
+    "stone_largeA"
+   ],
+   "material": "towerCarved",
+   "leaves": "",
+   "density": 1.2,
+   "minH": 0.8,
+   "maxH": 1.5,
+   "note": "the broken stair: carved wall halves and steps left on every landing, behind the play plane",
+   "yawJitter": 10
+  },
+  {
+   "slot": "play.accents@torre",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "play.glow@torre",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "play.stones@torre",
+   "models": [
+    "stone_largeA",
+    "stone_largeB"
+   ],
+   "material": "towerCarved",
+   "leaves": "",
+   "density": 1.4,
+   "minH": 0.4,
+   "maxH": 0.8,
+   "note": "fallen stair blocks",
+   "yawJitter": 20
+  },
+  {
+   "slot": "near.big@torre",
+   "models": [
+    "pillar-stone"
+   ],
+   "material": "nearStone",
+   "leaves": "",
+   "density": 0.8,
+   "minH": 3.0,
+   "maxH": 5.0,
+   "note": "dark columns in front, at the foot",
+   "yawJitter": 6
+  },
+  {
+   "slot": "near.plants@torre",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "near.stones@torre",
+   "models": [
+    "stone_largeA",
+    "rock_largeA"
+   ],
+   "material": "nearStone",
+   "leaves": "",
+   "density": 0.5,
+   "minH": 1.2,
+   "maxH": 2.2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "air.fireflies@torre",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "air.leaves@torre",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.5,
+   "minH": 1,
+   "maxH": 2,
+   "note": "a few leaves blown in through the slits",
+   "yawJitter": -1
+  },
+  {
+   "slot": "air.fog@torre",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.4,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "air.drips@torre",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
    "yawJitter": -1
   }
  ],
