@@ -264,9 +264,9 @@ namespace Nucleo.Movement
                     break;
                 }
                 case Kind.WallClimb:
-                    // TREPAR: hold into the wall on side sign(value) for |value| seconds, jumping every 0.6 s (the first
-                    // from the floor, the rest off the wall): the mantis-claw climb of a single wall.
-                    i.move = Mathf.Sign(s.value); i.jumpHeld = (el % 0.6f) < 0.35f; done = el > Mathf.Abs(s.value);
+                    // TREPAR: hold into the wall on side sign(value) for |value| seconds: slide for the first second, then
+                    // jump every 0.6 s off the wall (the mantis-claw climb of a single wall).
+                    i.move = Mathf.Sign(s.value); i.jumpHeld = el > 1f && ((el - 1f) % 0.6f) < 0.35f; done = el > Mathf.Abs(s.value);
                     break;
                 case Kind.Throw:
                     // LANZAR: aim (value 1 = up, 0 = ahead) and press throw once.

@@ -8,6 +8,6 @@
   "originUp": 1.9,
   "originForward": 0.4,
   "cleanses": "n",
-  "size": 0.3,
-  "trailRate": 30
+  "size": 0.5,
+  "trailRate": 60
 }

@@ -2250,6 +2250,12 @@ namespace Nucleo.World
                 // tools/qa/shots.sh production/qa/evidence/pisoton "1.70:pisoton-enemigo-1,1.76:pisoton-enemigo-2,1.80:pisoton-enemigo-3,1.90:pisoton-rebote-escarabajo,2.10:pisoton-enemigo-4"
                 //   -nucleoNewGame -nucleoPilot pisoton-enemigo -nucleoRoom B2 -nucleoFeet 28,22 -nucleoKeys PURIFICAR,LIANAS,LEER,PISOTON
                 "pisoton-enemigo" => new() { S(PilotGiantInput.Kind.Wait, 1.4f), S(PilotGiantInput.Kind.Stomp, 0.28f), S(PilotGiantInput.Kind.Wait, 3f) },
+                // TREPAR evidence (B11 -nucleoFeet 3,27 -nucleoKeys ...,TREPAR): walk into the left wall, then climb it by wall jumps.
+                "trepar" => new() { S(PilotGiantInput.Kind.Wait, 0.1f), S(PilotGiantInput.Kind.WallClimb, -7f), S(PilotGiantInput.Kind.Wait, 3f) },
+                // LANZAR evidence (B6 -nucleoFeet 40,9 -nucleoKeys ...,LANZAR): turn left, throw ahead, then straight up into the
+                // high node over the mushrooms (it purifies).
+                "lanzar" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.GoTo, 38.5f), S(PilotGiantInput.Kind.Wait, 0.4f), S(PilotGiantInput.Kind.Throw, 0f),
+                                    S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.Throw, 1f), S(PilotGiantInput.Kind.Wait, 4f) },
                 // G11: climb to the guardian and beat him by punching (no mid-fight purify), then the post-defeat flow.
                 "jefe" => JefeScript(),
                 // G11 from its bottom door: walk into the arena and stand on the floor (with -nucleoInvulnerable, to watch the moves).

@@ -28,7 +28,7 @@ namespace Nucleo.Gameplay
         /// <summary>Kinds of grid cell the stone purifies when it strikes them ("n" = high node).</summary>
         public string cleanses = "n";
         /// <summary>Look: visual size of the stone (m) and how many glowing motes it sheds per second of flight.</summary>
-        public float size = 0.3f, trailRate = 30f;
+        public float size = 0.5f, trailRate = 60f;
 
         /// <summary>Parses lanzar.json; null or empty text gives the defaults.</summary>
         public static LanzarConfig FromJson(string json) =>
