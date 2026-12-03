@@ -1,0 +1,14 @@
+Llaves de zona (desde B11)
+  [llegada] salas: ['L1', 'L11']
+Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
+  L1   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
+  L1   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
+  L11  [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['S']
+  L11  [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['S']
+  L1   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
+  L1   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
+
+Escrito Assets/Nucleo/Data/Zones/lagos.json: 2 salas
+
+Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
+  Sin PROBLEMAS (lianas al aire, bloqueos sin anclar, daño forzado, repisas en lianas).

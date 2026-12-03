@@ -247,9 +247,9 @@ r.fill(38, 7, 39, 12)                                   # the spire: a plain jum
 r.fill(41, 17, 44, 18).put(43, 16, "m").put(44, 16, "m")
 r.fill(46, 13, 52, 27).door_side("R", 10, 12, "2")      # the far side: the tunnel down to the lakes
 r.put(25, 9, "o").put(40, 8, "o").put(49, 10, "j")      # moths over the arcs; a swarm at the tunnel mouth
-r.save({"1": "B10.2", "2": "L1.1"}, light=True, mapxy=(9, 10),
+r.save({"1": "B10.2", "2": "L11.1"}, light=True, mapxy=(9, 10),
        note="Tres rebotes de dificultad creciente sobre la sima; quien cae vuelve por las lianas (sin espinas). Al otro "
-            "lado, el túnel baja a los Lagos (L1).")
+            "lado, el túnel baja a los Lagos (el descanso L11, luego L1).")
 
 # ---------------------------------------------------------------- B7: the canopy (the SETAS ring)
 r = Room("B7", "Copas", 54, 22)
