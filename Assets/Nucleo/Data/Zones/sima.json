@@ -104,21 +104,14 @@
      "toDoor": "1"
     }
    ],
-   "gives": [],
+   "gives": [
+    "FRAGMENTO"
+   ],
    "light": false,
    "boss": false,
    "mapX": 1,
    "mapY": 7,
-   "note": "Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo y un murciélago de raíz colgado entre dos raíces.",
-   "gifts": [
-    {
-     "x": 49,
-     "row": 10,
-     "gives": [
-      "VETA:raiz_tensa"
-     ]
-    }
-   ]
+   "note": "Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo y un murciélago de raíz colgado entre dos raíces."
   },
   {
    "id": "S3",

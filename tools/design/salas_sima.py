@@ -37,10 +37,10 @@ r.fill(1, 6, 10, 6)                                      # the landing under the
 r.fill(5, 0, 6, 5, "v")                                  # roots down from the mouth to the landing
 for x in (15, 21, 27, 33, 39, 45):
     r.fill(x, 1, x + 1, 15, "v")                         # roots from the vault to the floor, climbed one after another
-r.fill(50, 6, 58, 6).fill(48, 11, 50, 11).put(49, 10, "K")   # a ledge low under the last root: the veta
+r.fill(50, 6, 58, 6).fill(48, 11, 50, 11).put(49, 10, "K")   # a ledge low under the last root: a memory shard
 r.door_side("R", 3, 5, "2")
 r.put(30, 13, "o").put(37, 2, "s")                     # a moth below, a root bat hanging between two roots
-r.save({"1": "S1.2", "2": "S3.1"}, gifts={(49, 10): ["VETA:raiz_tensa"]}, mapxy=(1, 7),
+r.save({"1": "S1.2", "2": "S3.1"}, gives=["FRAGMENTO"], mapxy=(1, 7),
        note="Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo y un murciélago de raíz colgado entre dos raíces.")
 
 # ---------------------------------------------------------------- S3: the echo crack (up needs SETAS)
