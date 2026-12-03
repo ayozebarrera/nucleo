@@ -2175,6 +2175,13 @@ namespace Nucleo.World
                 // B5 with PISOTON, WITHOUT -nucleoInvulnerable (pisoton.md § 3.4: thorns bounce, no damage): run to the thorn pit,
                 // hop, stomp on the thorns twice (pogo) and steer back to the floor. The log carries hp before and after.
                 "pisoton-espinas" => new() { S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.StompOver, 11.3f), S(PilotGiantInput.Kind.Wait, 2f) },
+                // B2 with PISOTON, WITHOUT -nucleoInvulnerable (pisoton.md § 3.4 row 2, § 3.6, § 3.9; evidence item 14): stand in the
+                // beetle's charge path (it telegraphs at about t=0.5 and charges left), jump in place and stomp as it arrives below
+                // (impact at about t=1.75). The stomp must be pressed before the beetle is under the feet: later, the beetle's
+                // passive bounce (BeetleRules.IsStomp) lands the first hit. The ledge above (row 18) caps the rise of the bounce here.
+                // tools/qa/shots.sh production/qa/evidence/pisoton "1.70:pisoton-enemigo-1,1.76:pisoton-enemigo-2,1.80:pisoton-enemigo-3,1.90:pisoton-rebote-escarabajo,2.10:pisoton-enemigo-4"
+                //   -nucleoNewGame -nucleoPilot pisoton-enemigo -nucleoRoom B2 -nucleoFeet 28,22 -nucleoKeys PURIFICAR,LIANAS,LEER,PISOTON
+                "pisoton-enemigo" => new() { S(PilotGiantInput.Kind.Wait, 1.4f), S(PilotGiantInput.Kind.Stomp, 0.28f), S(PilotGiantInput.Kind.Wait, 3f) },
                 // G11: climb to the guardian and beat him by punching (no mid-fight purify), then the post-defeat flow.
                 "jefe" => JefeScript(),
                 // G11 from its bottom door: walk into the arena and stand on the floor (with -nucleoInvulnerable, to watch the moves).

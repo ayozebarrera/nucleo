@@ -369,6 +369,11 @@ antes de entregar):**
 
 13. `pisoton-caida.png`: el gólem a mitad de caída a plomo con su estela.
 14. `pisoton-rebote-escarabajo.png`: el escarabajo aplastado y el gólem subiendo.
+    Capturado el 2026-12-03 con el piloto `pisoton-enemigo` (B2, sin invulnerabilidad; `production/qa/evidence/pisoton/`):
+    `pisoton-enemigo-2.png` y `-3.png` muestran al escarabajo en blanco y achatado bajo el gólem, con la chispa en los pies;
+    en `pisoton-rebote-escarabajo.png` ya ha recuperado su forma y el gólem está más arriba; `pisoton-enemigo-4.png` es su
+    derrota. Al zoom real el aplastado se lee poco (dura 0,08 s, va en blanco y las hojas de primer plano lo tapan a medias),
+    y la altura del rebote no se puede medir aquí: la repisa de encima corta la subida.
 15. `pisoton-raiz-seca.png`: el suelo `p` de B3 antes y después (cruje y aguanta; reventado).
 16. `pisoton-panel.png`: el panel "NUEVO PODER" de B8 con el kit PixelUi.
 
