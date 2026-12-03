@@ -544,7 +544,8 @@ namespace Nucleo.World
             Material leaves = M(string.IsNullOrEmpty(s.leaves) ? s.material : s.leaves);
             int sd = seed * 7 + k;
             // side view: only a small yaw so a crown keeps its broad silhouette to the camera
-            var rot = Quaternion.Euler(0f, (H01(k, 5, 77) - 0.5f) * 40f, 0f);
+            float turn = (H01(k, 5, 77) - 0.5f) * 40f;
+            var rot = Quaternion.Euler(0f, turn, 0f);
             GameObject go;
             switch (kind)
             {
@@ -556,7 +557,7 @@ namespace Nucleo.World
                     go = Put("SoftBoulder", ProcMesh.SmoothRock(sd, new Vector3(w, height, w * 0.8f), 0.3f, 5), M(s.material), local + Vector3.up * height * 0.35f, false);
                     break;
                 default:
-                    var t = ProcMesh.Tree(sd, height, kind, crown);
+                    var t = ProcMesh.Tree(sd, height, kind, crown, turn);
                     go = Put("SoftTree", t.Trunk, M(s.material), local, false);
                     Put("Canopy", t.Canopy, leaves, default, false).transform.SetParent(go.transform, false);
                     break;
