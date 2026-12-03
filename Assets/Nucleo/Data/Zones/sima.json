@@ -83,8 +83,8 @@
     "#..............vv....vv....vv....vv....vv....vv............#",
     "#..............vv....vv....vv....vv....vv....vv............#",
     "#..............vv....vv....vv....vv....vv....vv............#",
-    "#..............vv....vv....vv....vv....vv....vv............#",
-    "#..............vv....vv....vv....vv....vv....vv............#",
+    "#..............vv....vv....vv....vv....vv....vv..K.........#",
+    "#..............vv....vv....vv....vv....vv....vv.###........#",
     "#..............vv....vv....vv....vv....vv....vv............#",
     "#..............vv....vv....vv.o..vv....vv....vv............#",
     "#..............vv....vv....vv....vv....vv....vv............#",
@@ -109,7 +109,16 @@
    "boss": false,
    "mapX": 1,
    "mapY": 7,
-   "note": "Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo."
+   "note": "Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo.",
+   "gifts": [
+    {
+     "x": 49,
+     "row": 10,
+     "gives": [
+      "VETA:raiz_tensa"
+     ]
+    }
+   ]
   },
   {
    "id": "S3",
