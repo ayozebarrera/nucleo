@@ -1,0 +1,108 @@
+using System;
+using UnityEngine;
+
+namespace Nucleo.Rendering
+{
+    /// <summary>The light of one biome (Resources/luz-zonas.json, "lights"). The game is a descent: each zone has its own
+    /// light source (pueblo: moonlight, grieta: cracks in the ceiling, bosque: the last sunlight). Every number lives in the
+    /// data file; the composite shader (NucleoComposite, ZoneLight) reads them as globals. Plan: design/arte/luz-zonas.md.</summary>
+    [Serializable]
+    public sealed class ZoneLightDef
+    {
+        /// <summary>Biome id this light belongs to ("pueblo", "grieta", "bosque").</summary>
+        public string biome;
+        /// <summary>Light colour (hex): highlight tint, shaft colour.</summary>
+        public string color = "ffffff";
+        /// <summary>How far highlights are pulled to the light colour (0-1).</summary>
+        public float colorK;
+        /// <summary>Direction: key light position in screen uv (may sit above the top of the screen).</summary>
+        public float keyX = 0.5f, keyY = 1.1f;
+        /// <summary>Darkening away from the key (bottom of the screen) and number of value steps.</summary>
+        public float keyFalloff, keySteps = 4;
+        /// <summary>Overall exposure after the light (1 = unchanged; below 1 = a darker zone).</summary>
+        public float exposure = 1f;
+        /// <summary>Shafts: strength (0 = none), count, width (0-1), factor in rooms without an opening, factor on the play plane.</summary>
+        public float shaftStrength, shaftCount = 8, shaftWidth = 0.3f, shaftNoOpening = 0.5f, shaftOnPlane = 0.4f;
+        /// <summary>Shaft factor on the sky and the far background (deeper than shaftFarDepth m), so they do not wash it out.</summary>
+        public float shaftFar = 1f, shaftFarDepth = 45f;
+        /// <summary>Shadow tint (hex) and how far the darks are pulled to it.</summary>
+        public string shadow = "ffffff"; public float shadowK;
+        /// <summary>Luminance contrast around the pivot, darks keep at least shadowFloor of their luminance, corruption darkening.</summary>
+        public float contrast = 1f, pivot = 0.25f, shadowFloor = 0.5f, corruptDark;
+        /// <summary>Rim colour (hex) and strength on top edges of the play plane; depth gap (m) that makes an edge, depth range (m).</summary>
+        public string rim = "ffffff"; public float rimK, rimGap = 1f, rimMaxDepth = 33f, rimMinDepth = 28f;
+    }
+
+    /// <summary>The zone light file: one light per biome.</summary>
+    [Serializable]
+    public sealed class ZoneLightFile
+    {
+        /// <summary>Designer note.</summary>
+        public string note;
+        /// <summary>One light per biome. A biome without an entry gets no light.</summary>
+        public ZoneLightDef[] lights = Array.Empty<ZoneLightDef>();
+
+        /// <summary>The light of that biome, or null (no light block: the zone is drawn without the light pass).</summary>
+        public ZoneLightDef LightFor(string biome)
+        {
+            if (string.IsNullOrEmpty(biome) || lights == null) return null;
+            foreach (var l in lights) if (l != null && l.biome == biome) return l;
+            return null;
+        }
+    }
+
+    /// <summary>Per-zone light: the light of the current biome pushed to the composite shader every frame. Always on; a biome
+    /// with no light block is drawn without it (<c>_NucleoLight.x</c> = 0).</summary>
+    public static class ZoneLight
+    {
+        /// <summary>Resources name of the data file.</summary>
+        public const string Resource = "luz-zonas";
+
+        /// <summary>Parses the zone light file, or null (empty or bad JSON).</summary>
+        public static ZoneLightFile Parse(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            try { return JsonUtility.FromJson<ZoneLightFile>(json); } catch (ArgumentException) { return null; }
+        }
+
+        /// <summary>Loads and parses Resources/luz-zonas.json, or null.</summary>
+        public static ZoneLightFile Load()
+        {
+            var ta = Resources.Load<TextAsset>(Resource);
+            return Parse(ta != null ? ta.text : null);
+        }
+
+        /// <summary>Adds the driver that pushes the current biome's light every frame. <paramref name="biome"/> gives the
+        /// current biome id. Returns the driver, or null if the data file is missing (no light anywhere).</summary>
+        public static ZoneLightDriver Install(GameObject host, Func<string> biome)
+        {
+            var file = Load();
+            if (file == null) { Debug.LogWarning($"[ZoneLight] no {Resource}.json: zones drawn without light"); Push(null); return null; }
+            var drv = host.AddComponent<ZoneLightDriver>();
+            drv.File = file; drv.Biome = biome;
+            return drv;
+        }
+
+        /// <summary>Hex colour to linear.</summary>
+        public static Vector4 Lin(string hex)
+        {
+            ColorUtility.TryParseHtmlString("#" + hex, out var c);
+            return c.linear;
+        }
+
+        /// <summary>Pushes the light to the shader globals (null = no light for this zone).</summary>
+        public static void Push(ZoneLightDef l)
+        {
+            Shader.SetGlobalVector("_NucleoLight", new Vector4(l != null ? 1 : 0, 0, 0, 0));
+            if (l == null) return;
+            Shader.SetGlobalVector("_NucleoLightKey", new Vector4(l.keyX, l.keyY, l.keyFalloff, Mathf.Max(1f, l.keySteps)));
+            Shader.SetGlobalVector("_NucleoLightShaft", new Vector4(l.shaftStrength, l.shaftCount, l.shaftWidth, l.shaftNoOpening));
+            Shader.SetGlobalVector("_NucleoLightShaftFar", new Vector4(l.shaftFar, l.shaftFarDepth, l.exposure, 0));
+            var w = Lin(l.color); w.w = l.colorK; Shader.SetGlobalVector("_NucleoLightWarm", w);
+            var c = Lin(l.shadow); c.w = l.shadowK; Shader.SetGlobalVector("_NucleoLightCool", c);
+            Shader.SetGlobalVector("_NucleoLightGrade", new Vector4(l.contrast, l.pivot, l.corruptDark, l.shaftOnPlane));
+            var r = Lin(l.rim); r.w = l.rimK; Shader.SetGlobalVector("_NucleoLightRim", r);
+            Shader.SetGlobalVector("_NucleoLightRimP", new Vector4(l.rimGap, l.rimMaxDepth, l.rimMinDepth, l.shadowFloor));
+        }
+    }
+}

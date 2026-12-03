@@ -1,0 +1,36 @@
+# Luz por zona
+
+Decidido por el desarrollador el 2026-12-03 (ronda 3, opción **B**): cada zona tiene su propia fuente de luz y es el
+aspecto normal del juego, no una variante. El juego es un descenso, así que la luz cuenta el viaje: de la luna y el sol de
+arriba a la luz que sube desde abajo, cada vez más fuerte, hasta el propio núcleo.
+
+## Cómo funciona
+
+- Datos: `Assets/Nucleo/Data/Resources/luz-zonas.json`, un bloque `lights` por id de bioma. Todos los números están ahí.
+- Código: `ZoneLight` / `ZoneLightDriver` (`Assets/Nucleo/Scripts/Rendering/`) empujan cada frame la luz del bioma actual
+  al composite (`NucleoComposite.shader`, función `ZoneLight`): luz clave escalonada, haces opcionales, contraste, sombras
+  teñidas, luces teñidas, oscurecer la corrupción, borde de luz (rim) en el plano de juego y exposición de zona.
+- Un bioma **sin bloque** se dibuja sin el pase de luz. Así quedan Lagos, Ruinas y Núcleo hasta que se construyan.
+- Test: `Assets/Tests/EditMode/ZoneLightTests.cs` (los biomas construidos tienen luz, rangos sanos, la Grieta más oscura
+  que el Bosque, el Pueblo sin haces).
+- Capturas de referencia: `production/qa/evidence/luz-zonas/` (P2, G1, G2, G7, B1, B3, B10, título, mapa).
+
+## Zonas construidas
+
+| Zona | Fuente | Carácter | Valores clave |
+|---|---|---|---|
+| **Pueblo** | Luna | Plata suave y fría, sin abanico de haces; sombras azul noche, borde plateado | `exposure 0.95`, `shaftStrength 0`, `rimK 0.6` |
+| **Grieta** | Grietas del techo | Penumbra, la zona más oscura de las tres; el gólem y las plataformas se siguen leyendo por el borde de luz | `exposure 0.32`, `colorK 0.18`, haces finos `0.25` |
+| **Bosque** | Último sol | Cálido, haces de luz dorada, borde ámbar | `exposure 1.0`, `shaftStrength 0.55`, `rimK 0.85` |
+
+## Zonas previstas (sin bloque todavía)
+
+| Zona | Fuente | Plan |
+|---|---|---|
+| **Lagos** | El agua | El agua brilla desde abajo, turquesa; la luz clave va bajo la pantalla, sin haces de arriba. |
+| **Ruinas** | Vetas de ámbar | Luz ámbar desde abajo que sale de las vetas; sombras frías para que el ámbar destaque. |
+| **Núcleo** | El propio núcleo | La luz más fuerte del juego, desde abajo; el final del descenso. |
+
+Las tres previstas necesitan luz desde abajo: la luz clave admite `keyY` fuera de la pantalla, pero los haces están
+pensados para caer desde arriba. Al construir Lagos habrá que comprobar si basta con `keyY < 0` o hace falta invertir los
+haces en el shader.
