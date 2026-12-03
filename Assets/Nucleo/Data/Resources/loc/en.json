@@ -31,6 +31,7 @@
   "map.legend.guardian": "Guardian",
   "map.tab.progress": "Progress",
   "map.controls": "Q / E switch · M / Tab close",
+  "map.controls_mark": "Arrows move · J mark · K glyph · Q / E switch · M / Tab close",
   "map.legend.crust": "Crust",
   "map.legend.deep_corruption": "Deep corruption",
   "map.legend.reinforced_wall": "Reinforced wall",

@@ -524,6 +524,81 @@ namespace Nucleo.World
                     if (PassageRows[r][k] == '#') Fill(new Rect(x + k, y + r, 1, 1), c);
         }
 
+        // The six map-marker glyphs (economia-y-mejoras.md § 6), 7x7 like the passage mark: star, question, danger, chest,
+        // door, eye. Bold 1-2 px strokes so they read at the real zoom; the ink backing is added when drawn.
+        static readonly string[][] MarkerRows =
+        {
+            new[] { "...#...", "..###..", "#######", ".#####.", "..###..", ".##.##.", "##...##" },
+            new[] { "..###..", ".##.##.", "....##.", "...##..", "...#...", ".......", "...#..." },
+            new[] { "..###..", "..###..", "..###..", "...#...", "...#...", ".......", "..###.." },
+            new[] { ".......", ".#####.", "#.....#", "#######", "#..#..#", "#.....#", "#######" },
+            new[] { "..###..", ".#...#.", "#.....#", "#.....#", "#...#.#", "#.....#", "#.....#" },
+            new[] { ".......", "..###..", ".#...#.", "#..#..#", ".#...#.", "..###..", "......." },
+        };
+
+        /// <summary>Width and height of a map-marker glyph in game pixels, without its 1 px ink outline.</summary>
+        public const int MarkerSize = 7;
+
+        /// <summary>Colour of marker glyph <paramref name="glyph"/>: AmberLight, the danger glyph in Danger.</summary>
+        public static Color MarkerColor(int glyph) => glyph == 2 ? Danger : AmberLight;
+
+        /// <summary>Map-marker glyph <paramref name="glyph"/> (0..5) centred on (<paramref name="cx"/>, <paramref name="cy"/>)
+        /// in its colour, on a 1 px ink outline; <paramref name="alpha"/> fades it (the cursor's preview).</summary>
+        public static void MarkerGlyph(int glyph, float cx, float cy, float alpha = 1f)
+        {
+            var rows = MarkerRows[((glyph % MarkerRows.Length) + MarkerRows.Length) % MarkerRows.Length];
+            float x = Mathf.Round(cx) - MarkerSize / 2, y = Mathf.Round(cy) - MarkerSize / 2;
+            var ink = new Color(Ink.r, Ink.g, Ink.b, alpha);
+            var c = MarkerColor(glyph); c.a = alpha;
+            for (int r = 0; r < MarkerSize; r++)
+                for (int k = 0; k < MarkerSize; k++)
+                    if (rows[r][k] == '#') Fill(new Rect(x + k - 1, y + r - 1, 3, 3), ink);
+            for (int r = 0; r < MarkerSize; r++)
+                for (int k = 0; k < MarkerSize; k++)
+                    if (rows[r][k] == '#') Fill(new Rect(x + k, y + r, 1, 1), c);
+        }
+
+        /// <summary>The map cursor: four AmberLight corner brackets with ink rims around (<paramref name="cx"/>,
+        /// <paramref name="cy"/>), 13 px across, breathing one pixel.</summary>
+        public static void MapCursor(float cx, float cy)
+        {
+            float mx = Mathf.Round(cx), my = Mathf.Round(cy);
+            int o = 6 + (Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.4f ? 1 : 0);
+            foreach (var (sx, sy) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
+            {
+                float px = mx + sx * o, py = my + sy * o;
+                // An L of 3 px each way pointing inwards, ink behind.
+                var h = new Rect(sx < 0 ? px : px - 2, py, 3, 1);
+                var v = new Rect(px, sy < 0 ? py : py - 2, 1, 3);
+                Fill(new Rect(h.x - 1, h.y - 1, h.width + 2, h.height + 2), Ink);
+                Fill(new Rect(v.x - 1, v.y - 1, v.width + 2, v.height + 2), Ink);
+                Fill(h, AmberLight); Fill(v, AmberLight);
+            }
+        }
+
+        /// <summary>Balanced wrap: the same number of lines as <see cref="Wrap"/> at <paramref name="maxWidth"/>, but
+        /// at the narrowest width that still needs no more lines, so the lines come out of even length and no word is
+        /// left alone on the last line (credits).</summary>
+        public static List<string> WrapBalanced(string s, int maxWidth, int scale = 1)
+        {
+            var lines = Wrap(s, maxWidth, scale);
+            if (lines.Count < 2) return lines;
+            int lo = 1, hi = maxWidth;
+            while (lo < hi)
+            {
+                int mid = (lo + hi) / 2;
+                if (Wrap(s, mid, scale).Count <= lines.Count && Fits(s, mid, scale)) hi = mid; else lo = mid + 1;
+            }
+            return Wrap(s, lo, scale);
+        }
+
+        // Every word fits within the width on its own.
+        static bool Fits(string s, int w, int scale)
+        {
+            foreach (string word in s.Split(' ', '\n')) if (Measure(word, scale) > w) return false;
+            return true;
+        }
+
         /// <summary>The selection cursor: a crystal that bobs sideways, its right tip at <paramref name="x"/>.</summary>
         public static void Cursor(float x, float centerY)
         {

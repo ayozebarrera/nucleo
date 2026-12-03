@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Nucleo.Gameplay;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Nucleo.World
 {
@@ -11,6 +12,9 @@ namespace Nucleo.World
     /// vetas. World: every zone on one grid (WorldMap, from the rooms' mapX/mapY), each room a block in its zone's colour
     /// once purified, rest altars, living guardians and where the giant is, the names of the zones already entered.
     /// No words explain the blockers: the legend only names colours of things the player has already met.
+    /// On the zone and world pages a cursor places free markers (economia-y-mejoras.md § 6; rules in MapMarkers): arrows /
+    /// WASD / stick move it, J / Enter / pad X places or removes, K / 1-6 / pad Y picks the glyph; markers live in
+    /// GameState and show on both pages.
     /// </summary>
     public sealed class MapScreen
     {
@@ -57,7 +61,89 @@ namespace Nucleo.World
             ('k', "d97a3e", "map.legend.cracked_wall"), ('w', "4a2156", "map.legend.murky_water"), ('M', "f2d27a", "map.legend.trapdoor"),
         };
 
-        static string Controls => Loc.T("map.controls");
+        string Controls => Loc.T(Page < 2 ? "map.controls_mark" : "map.controls");
+
+        /// <summary>The glyph the next marker gets (0..MapMarkers.Glyphs-1).</summary>
+        public int Glyph;
+        // The cursor (game px), reset onto the giant's room whenever the page is shown anew; the well it lives in and
+        // the rooms drawn under it (by id) as of the last frame drawn; a place/remove press waiting for the next repaint.
+        Vector2 cursor; bool cursorSet; int cursorFrame = -10, cursorPage = -1;
+        Rect cursorBounds; bool hasBounds;
+        bool togglePending; float held;
+        const float MarkerRadius = 6f;
+
+        /// <summary>Reads the marker controls (inside Update, map open): moves the cursor, picks the glyph, asks for a
+        /// place/remove (done on the next repaint, where the rooms are known). Nothing on the progress page.</summary>
+        public void HandleInput(float dt)
+        {
+            if (Page >= 2) return;
+            var kb = Keyboard.current; var pad = Gamepad.current;
+            var dir = Vector2.zero;
+            if (kb != null)
+            {
+                if (kb.leftArrowKey.isPressed || kb.aKey.isPressed) dir.x -= 1;
+                if (kb.rightArrowKey.isPressed || kb.dKey.isPressed) dir.x += 1;
+                if (kb.upArrowKey.isPressed || kb.wKey.isPressed) dir.y -= 1;
+                if (kb.downArrowKey.isPressed || kb.sKey.isPressed) dir.y += 1;
+            }
+            if (pad != null)
+            {
+                var st = pad.leftStick.ReadValue(); var dp = pad.dpad.ReadValue();
+                var v = st.sqrMagnitude > dp.sqrMagnitude ? st : dp;
+                if (v.magnitude > 0.25f) dir += new Vector2(v.x, -v.y);
+            }
+            if (dir == Vector2.zero) held = 0f;
+            else if (hasBounds) { cursor = MapMarkers.Move(cursor, dir, dt, held, cursorBounds); held += dt; }
+            int pick = -1;
+            if (kb != null)
+            {
+                var digits = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key };
+                for (int i = 0; i < digits.Length; i++) if (digits[i].wasPressedThisFrame) pick = i;
+                if (kb.kKey.wasPressedThisFrame) pick = MapMarkers.Cycle(Glyph);
+            }
+            if (pad != null && pad.buttonNorth.wasPressedThisFrame) pick = MapMarkers.Cycle(Glyph);
+            if (pick >= 0 && pick != Glyph) { Glyph = pick; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
+            if ((kb != null && (kb.jKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame))
+                togglePending = true;
+        }
+
+        // The markers and cursor over a page: every marker pinned to a drawn room, the place/remove press applied, the
+        // cursor (reset onto <paramref name="home"/> when the page is shown anew) with the chosen glyph faint inside it,
+        // and the glyph picker on the title line.
+        void DrawMarkers(Rect panel, Rect well, GameState state, Dictionary<string, Rect> drawn, Vector2 home)
+        {
+            int frame = Time.frameCount;
+            if (!cursorSet || frame - cursorFrame > 1 || cursorPage != Page) { cursor = home; cursorSet = true; held = 0f; togglePending = false; }
+            cursorFrame = frame; cursorPage = Page;
+            cursorBounds = new Rect(well.x + 4, well.y + 4, well.width - 8, well.height - 8); hasBounds = true;
+            cursor = new Vector2(Mathf.Clamp(cursor.x, cursorBounds.xMin, cursorBounds.xMax), Mathf.Clamp(cursor.y, cursorBounds.yMin, cursorBounds.yMax));
+            state.markers ??= new List<MapMarker>();
+            if (togglePending && (Event.current == null || Event.current.type == EventType.Repaint))
+            {
+                togglePending = false;
+                MapMarkers.Toggle(state.markers, drawn, cursor, Glyph, MarkerRadius);
+                Nucleo.Audio.NucleoAudio.Ui("ui_confirm");
+            }
+            int under = MapMarkers.Under(state.markers, drawn, cursor, MarkerRadius);
+            for (int i = 0; i < state.markers.Count; i++)
+            {
+                var m = state.markers[i];
+                if (m?.room == null || !drawn.TryGetValue(m.room, out var r)) continue;
+                var p = MapMarkers.Position(m, r);
+                PixelUi.MarkerGlyph(m.glyph, Mathf.Clamp(p.x, well.x + 5, well.xMax - 5), Mathf.Clamp(p.y, well.y + 5, well.yMax - 5));
+            }
+            // The cursor: brackets; the glyph it would place, faint, unless it is over a marker (then the press removes).
+            if (under < 0) PixelUi.MarkerGlyph(Glyph, cursor.x, cursor.y, 0.45f);
+            PixelUi.MapCursor(cursor.x, cursor.y);
+            // Glyph picker, left of the title line: the chosen one lit in a slab, the rest faint.
+            float gx = well.x + 2, gy = panel.y + 40;
+            for (int g = 0; g < MapMarkers.Glyphs; g++)
+            {
+                var box = new Rect(gx + g * 14, gy, 13, 13);
+                if (g == Glyph) PixelUi.DrawFrame(box, PixelUi.Frame.SlabLit, 60 + g);
+                PixelUi.MarkerGlyph(g, box.center.x, box.center.y, g == Glyph ? 1f : 0.4f);
+            }
+        }
         static string[] Tabs => new[] { Loc.T("map.tab.map"), Loc.T("map.tab.world"), Loc.T("map.tab.progress") };
         const int TabW = 84, TabH = 18, TabGap = 10;
         static readonly Color StoneLight = PixelUi.Hex("a39d88"), StoneDark = PixelUi.Hex("3d3a33");
@@ -152,11 +238,13 @@ namespace Nucleo.World
                     }
 
             string hereName = null;
+            var drawn = new Dictionary<string, Rect>();
             foreach (var r in zone.rooms)
             {
                 bool visited = state.visited.Contains(r.id);
                 if (!visited && !seen.Contains(r.id)) continue;
                 var rect = RoomRect(r);
+                drawn[r.id] = rect;
                 if (!visited)
                 {
                     // Dim outline only: you know something is there.
@@ -237,6 +325,7 @@ namespace Nucleo.World
                     PixelUi.Passage(c.x, c.y, PixelUi.Bone);
                     passages = true;
                 }
+            DrawMarkers(panel, well, state, drawn, currentRoom != null && drawn.TryGetValue(currentRoom, out var hr) ? hr.center : well.center);
             // Legend: only the blockers the player has met somewhere on a visited room.
             float lx = well.x, ly = panel.yMax - 21;
             foreach (var b in Blockers)
@@ -284,9 +373,7 @@ namespace Nucleo.World
             // as tall as fits, never taller than wide, at whole game pixels.
             var b = WorldMap.Bounds(world);
             if (b.width <= 0 || b.height <= 0) return;
-            float cw = Mathf.Min(24f, Mathf.Floor((well.width - 12f) / b.width));
-            float ch = Mathf.Min(Mathf.Floor((well.height - 12f) / b.height), cw);
-            float ox = Mathf.Round(well.center.x - b.width * cw / 2f), oy = Mathf.Round(well.center.y - b.height * ch / 2f);
+            var (cw, ch, ox, oy) = WorldMap.Layout(b, well);
             Rect Cells(RectInt r) => new(ox + (r.x - b.x) * cw, oy + (r.y - b.y) * ch, r.width * cw, r.height * ch);
             Rect Box(RoomDef r) { var c = Cells(WorldMap.Rect(r)); return new Rect(c.x + 1, c.y + 1, c.width - 2, c.height - 2); }
             Color muted = PixelUi.Hex(Colors.muted), corrupt = PixelUi.Hex(Colors.corrupt);
@@ -334,15 +421,19 @@ namespace Nucleo.World
             // Rooms.
             string hereName = null;
             bool rests = false, bosses = false;
-            var zoneBoxes = new Dictionary<ZoneDef, Rect>();
+            var named = new List<ZoneDef>();
+            var anchors = new Dictionary<ZoneDef, List<Rect>>();
+            var drawn = new Dictionary<string, Rect>();
             foreach (var r in byId.Values)
             {
                 bool visited = state.visited.Contains(r.id);
                 if (!visited && !seen.Contains(r.id)) continue;
                 var box = Box(r);
+                drawn[r.id] = box;
                 if (!visited) { PixelUi.Outline(box, new Color(PixelUi.Dim.r, PixelUi.Dim.g, PixelUi.Dim.b, 0.6f)); continue; }
                 var z = zoneOf[r.id];
-                zoneBoxes[z] = zoneBoxes.TryGetValue(z, out var zb) ? Union(zb, box) : box;
+                if (!anchors.TryGetValue(z, out var al)) { anchors[z] = al = new List<Rect>(); named.Add(z); }
+                al.Add(box);
                 var look = MapRooms.State(r, state, true, MapRooms.ZoneCured(Colors.Find(z.zone), state));
                 var tone = look == MapRoomState.Purified ? ZoneColor(z) : muted;
                 PixelUi.Fill(box, tone);
@@ -377,37 +468,19 @@ namespace Nucleo.World
                 PixelUi.Fill(new Rect(gx - 2, gy - 2, 5, 5), PixelUi.Ink);
                 PixelUi.Fill(new Rect(gx - 1, gy - 1, 3, 3), PixelUi.AmberLight);
             }
-            // Zone names of the zones already entered, in their colour on an ink plaque, where they cover no room and no
-            // other name: above the zone, below it, at its sides, else over its middle; always inside the well.
-            var taken = new List<Rect>();
-            foreach (var r in byId.Values) if (state.visited.Contains(r.id) || seen.Contains(r.id)) taken.Add(Box(r));
-            foreach (var kv in zoneBoxes)
+            // Zone names of the zones already entered, in their colour on an ink plaque, right beside one of their own
+            // rooms, covering no room and no other name, nearer their zone than any other (MapLabels).
+            var lz = new List<MapLabels.Zone>();
+            foreach (var z in named) lz.Add(new MapLabels.Zone { size = new Vector2(PixelUi.Measure(z.name) + 4, 11), anchors = anchors[z] });
+            var lr = new List<(int, Rect)>();
+            foreach (var kv in drawn) lr.Add((zoneOf.TryGetValue(kv.Key, out var oz) ? named.IndexOf(oz) : -1, kv.Value));
+            var picks = MapLabels.Place(lz, lr, new Rect(well.x + 2, well.y + 2, well.width - 4, well.height - 4));
+            for (int i = 0; i < named.Count; i++)
             {
-                string name = kv.Key.name;
-                float w = PixelUi.Measure(name) + 4, zx = kv.Value.center.x - w / 2f;
-                var zb = kv.Value;
-                var tries = new List<Vector2>();
-                foreach (float dy in new[] { 0f, -6f, 6f, -12f, 12f })
-                {
-                    tries.Add(new Vector2(zx, zb.y - 13 + dy)); tries.Add(new Vector2(zx, zb.yMax + 2 + dy));
-                    tries.Add(new Vector2(zb.xMax + 3, zb.center.y - 5 + dy)); tries.Add(new Vector2(zb.x - w - 3, zb.center.y - 5 + dy));
-                }
-                foreach (float dx in new[] { -0.5f, 0.5f, -1f, 1f })
-                {
-                    tries.Add(new Vector2(zx + dx * zb.width, zb.y - 13)); tries.Add(new Vector2(zx + dx * zb.width, zb.yMax + 2));
-                }
-                Rect pick = default; bool found = false;
-                foreach (var t in tries)
-                {
-                    var rr = new Rect(Mathf.Round(Mathf.Clamp(t.x, well.x + 2, well.xMax - w - 2)), Mathf.Round(Mathf.Clamp(t.y, well.y + 2, well.yMax - 13)), w, 11);
-                    if (taken.Exists(o => o.Overlaps(rr))) continue;
-                    pick = rr; found = true; break;
-                }
-                if (!found) pick = new Rect(Mathf.Round(Mathf.Clamp(zx, well.x + 2, well.xMax - w - 2)), Mathf.Round(Mathf.Clamp(zb.center.y - 5, well.y + 2, well.yMax - 13)), w, 11);
-                taken.Add(pick);
-                PixelUi.Fill(pick, new Color(PixelUi.Ink.r, PixelUi.Ink.g, PixelUi.Ink.b, 0.85f));
-                PixelUi.Text(pick.x + 2, pick.y, name, ZoneColor(kv.Key));
+                PixelUi.Fill(picks[i], new Color(PixelUi.Ink.r, PixelUi.Ink.g, PixelUi.Ink.b, 0.85f));
+                PixelUi.Text(picks[i].x + 2, picks[i].y, named[i].name, ZoneColor(named[i]));
             }
+            DrawMarkers(panel, well, state, drawn, currentRoom != null && drawn.TryGetValue(currentRoom, out var hb) ? hb.center : well.center);
             // Legend: only the marks on screen.
             float lx = well.x, ly = panel.yMax - 21;
             if (rests) { PixelUi.Crystal(lx, ly + 3); string t = Loc.T("map.legend.rest"); PixelUi.Text(lx + 12, ly + 1, t, PixelUi.Bone); lx += 12 + PixelUi.Measure(t) + 16; }
@@ -429,8 +502,6 @@ namespace Nucleo.World
             MapLayout.Edge.Left => MapLayout.Edge.Right, MapLayout.Edge.Right => MapLayout.Edge.Left,
             MapLayout.Edge.Top => MapLayout.Edge.Bottom, MapLayout.Edge.Bottom => MapLayout.Edge.Top, _ => e,
         };
-
-        static Rect Union(Rect a, Rect b) => Rect.MinMaxRect(Mathf.Min(a.xMin, b.xMin), Mathf.Min(a.yMin, b.yMin), Mathf.Max(a.xMax, b.xMax), Mathf.Max(a.yMax, b.yMax));
 
         // Progress: the powers in two lines each (name, how) on the left; memories, core and vetas on the right.
         void DrawProgress(Rect panel, GameState state, VetaCatalog catalog, AbilityCatalog abilities)

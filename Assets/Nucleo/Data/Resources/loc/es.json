@@ -31,6 +31,7 @@
   "map.legend.guardian": "Guardián",
   "map.tab.progress": "Progreso",
   "map.controls": "Q / E cambiar · M / Tab cerrar",
+  "map.controls_mark": "Flechas mover · J marcar · K glifo · Q / E cambiar · M / Tab cerrar",
   "map.legend.crust": "Costra",
   "map.legend.deep_corruption": "Corrupción profunda",
   "map.legend.reinforced_wall": "Muro reforzado",

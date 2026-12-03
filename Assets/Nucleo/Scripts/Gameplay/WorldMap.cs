@@ -171,6 +171,16 @@ namespace Nucleo.Gameplay
             return any ? new RectInt(x0, y0, x1 - x0, y1 - y0) : new RectInt();
         }
 
+        /// <summary>Cell size and top-left of the world page for <paramref name="b"/> (cell bounds) in
+        /// <paramref name="well"/> (game px): the whole world sets the scale, a cell as wide as fits (at most 24 px), as
+        /// tall as fits but never taller than wide, at whole game pixels, centred.</summary>
+        public static (float cw, float ch, float ox, float oy) Layout(RectInt b, Rect well)
+        {
+            float cw = Mathf.Min(24f, Mathf.Floor((well.width - 12f) / b.width));
+            float ch = Mathf.Min(Mathf.Floor((well.height - 12f) / b.height), cw);
+            return (cw, ch, Mathf.Round(well.center.x - b.width * cw / 2f), Mathf.Round(well.center.y - b.height * ch / 2f));
+        }
+
         /// <summary>True when the room has a rest altar ('S' in its grid).</summary>
         public static bool HasRest(RoomDef r) => r?.grid != null && System.Array.Exists(r.grid, row => row.IndexOf('S') >= 0);
     }
