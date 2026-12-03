@@ -66,7 +66,7 @@ r.save({"1": "G1.1", "2": "G3.1", "3": "G10.1", "4": "G8.2"}, mapxy=(1, 6),
        note="Cruce. Agua turbia abajo (Lago oscuro, con AGUA); arriba a la derecha, el mecanismo que el amigo abre desde G8.")
 
 # ---------------------------------------------------------------- G3: vertical shaft
-r = Room("G3", "Pozo vertical", 30, 26)
+r = Room("G3", "Pozo vertical", 30, 30)
 r.carve(1, 1, 28, 23)
 r.door_side("L", 21, 23, "1")
 r.fill(15, 22, 18, 23).fill(19, 20, 21, 23)   # steps that stand on the floor (no crawl gaps under them)
@@ -75,10 +75,12 @@ r.carve(22, 15, 29, 17).fill(22, 14, 29, 14)
 r.fill(24, 15, 26, 17, "c")
 r.door_side("R", 15, 17, "2")
 r.fill(1, 8, 8, 10).fill(1, 1, 8, 4).fill(17, 1, 28, 6)
+r.fill(3, 24, 8, 24, "p").carve(3, 25, 8, 27)           # pisoton.md 3.8: dry root in the well floor over a cavity...
+r.fill(3, 25, 4, 27, "v").put(7, 27, "K")               # ...with the veta Talón de roca; vines back up
 r.put(7, 16, "o")                               # one spore moth over the wide entrance floor (never over the steps: the climb stays clean)
 r.fill(12, 1, 13, 22, "v")                       # vines up to the top exit (into the door gap: no top in the air)
 r.carve(10, 0, 13, 1).fill(12, 1, 13, 1, "v").door_side("T", 10, 13, "3")
-r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1"}, mapxy=(2, 4),
+r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1"}, mapxy=(2, 4), gifts={(7, 27): ["VETA:talon_de_roca"]},
        note="Las lianas llevan arriba (G5, opcional). La costra tapa la galería de la derecha.")
 
 # ---------------------------------------------------------------- G4: gallery

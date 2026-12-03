@@ -24,25 +24,28 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from salas_lib import ROOMS, Room, analyse, report, _groups  # noqa: E402
 
 # Keys held when falling from G12 (puzzle-del-mundo.md D1: LEER is required in La Grieta).
-BASE = {"PURIFICAR", "LIANAS", "LEER"}
-HEART = BASE | {"CORAZON"}                 # after healing the heart (B6)
+PRE = {"PURIFICAR", "LIANAS", "LEER"}       # before B8
+BASE = PRE | {"PISOTON"}                   # after the shrine (pisoton.md 3.1: B8 gives PISOTON)
+HEART = BASE | {"CORAZON", "P:B3", "P:B6"}   # B3 and B6 dry roots were stomped through on the way (pisoton.md 3.8)                 # after healing the heart (B6)
 SETAS = HEART | {"SETAS"}                 # after the doe (B10)
 LATER = SETAS | {"FUERZA", "AGUA", "CARGA", "LANZAR"}   # every later power, for the promises
 
 # ---------------------------------------------------------------- B1: the bottom of the drop (arrival)
-r = Room("B1", "Fondo del descenso", 44, 24)
+r = Room("B1", "Fondo del descenso", 44, 26)
 r.carve(19, 0, 22, 9).door_side("T", 19, 22, "9")       # the long fall from G12
 r.carve(1, 8, 42, 20)
 r.fill(1, 8, 8, 17)                                     # left wall over the ancient door's alcove
 r.fill(9, 8, 14, 10).fill(28, 8, 42, 9).fill(36, 10, 42, 15)   # hanging root masses
 r.fill(16, 20, 25, 20)                                  # mound of soft roots where the giant lands
+r.fill(16, 20, 19, 20, "p").carve(16, 21, 19, 23)        # pisoton.md 3.8: part of it is dry root over a hollow...
+r.fill(16, 21, 16, 23, "v").put(18, 23, "K")            # ...with Quietud (vines back up once it is broken)
 r.fill(29, 19, 33, 20)                                  # a 2 m root to climb
 r.put(11, 20, "m").put(12, 20, "m")                     # the first grey mushroom: with SETAS, up to the high step (BD7)
 r.carve(1, 13, 8, 15).door_side("L", 13, 15, "3")       # the high step in the left root mass -> B12's upper passage
 r.fill(3, 18, 4, 20, "L")                               # the ancient door: glyphs of the giant's people
 r.fill(20, 0, 21, 19, "v")                              # vines down the shaft from G12: the climb back to La Grieta
 r.door_side("L", 18, 20, "1").door_side("R", 18, 20, "2")
-r.save({"9": "G12.9", "1": "B12.1", "2": "B2.1", "3": "B12.3"}, mapxy=(5, 7),
+r.save({"9": "G12.9", "1": "B12.1", "2": "B2.1", "3": "B12.3"}, mapxy=(5, 7), gifts={(18, 23): ["VETA:quietud"]},
        note="Llegada. Se cae desde G12; las lianas del pozo suben de vuelta. A la izquierda, la puerta antigua (LEER) "
             "y una seta gris: con SETAS lanza al paso alto de la masa de raíces, que da al pasillo alto de B12.")
 
@@ -98,6 +101,7 @@ r.put(35, 7, "K")                                       # veta Manos de musgo
 r.fill(31, 5, 32, 7, "L")                               # glyph door in its wall...
 r.carve(29, 0, 30, 7).door_side("T", 29, 30, "3").fill(29, 1, 30, 7, "v")   # ...to a shaft up to the shrine (B8)
 r.carve(38, 19, 41, 21).door_side("B", 38, 41, "2").fill(39, 2, 40, 21, "v")   # hole down to the hollow tree; vines up to the high ledge
+r.fill(38, 19, 41, 19, "p")                             # pisoton.md 3.8: dry-root floor plugs the hole (PISOTON from B8)
 r.put(8, 18, "q").put(36, 18, "q")                     # two beetles, one at a time
 r.save({"1": "B2.2", "2": "B4.1", "3": "B8.2"}, mapxy=(7, 8),
        gifts={(35, 7): ["VETA:manos_de_musgo"], (1, 14): ["VETA:alud"]},   # niche behind the reinforced root (EMBESTIDA)
@@ -112,7 +116,7 @@ r.fill(1, 3, 6, 5).fill(30, 3, 38, 5).fill(14, 3, 24, 3)
 r.fill(1, 9, 4, 9).door_side("L", 6, 8, "1")           # the canopy door, on a sill out of reach: B7 only from its side
 r.carve(30, 12, 33, 15).door_side("B", 30, 33, "2").fill(31, 6, 32, 15, "v")   # the way up from B3's glyph door
 r.put(24, 11, "K").put(12, 11, "S")
-r.save({"1": "B7.2", "2": "B3.3"}, gives=["MEMORIA_2"], light=True, mapxy=(7, 7),
+r.save({"1": "B7.2", "2": "B3.3"}, gives=["MEMORIA_2", "PISOTON"], light=True, mapxy=(7, 7),
        note="Calma. Segundo recuerdo y descanso. Se llega desde la puerta de glifos de B3; la puerta de las copas (B7) "
             "queda en alto: solo se usa viniendo de B7 con SETAS.")
 
@@ -128,7 +132,7 @@ r.carve(14, 31, 17, 33).fill(14, 31, 17, 32, "r").door_side("B", 14, 17, "3")   
 r.fill(15, 9, 16, 30, "v").fill(15, 33, 16, 33, "v")  # vines over the roots: the climb back up from B9
 r.put(7, 30, "S").put(11, 30, "K")                     # rest, and veta Quietud beside it
 r.put(22, 30, "g")                                      # the lurking root, 15 m from the rest, clear of the vines
-r.save({"1": "B3.2", "2": "B5.1", "3": "B9.1"}, gives=["VETA:quietud"], light=True, mapxy=(7, 9),
+r.save({"1": "B3.2", "2": "B5.1", "3": "B9.1"}, gives=[], light=True, mapxy=(7, 9),
        note="Dentro del tronco. Descanso y veta Quietud. La costra da al nido; las raíces grises del suelo duermen: "
             "se levantan al curar el corazón (CORAZON) y abren la bajada a B9.")
 
@@ -159,8 +163,9 @@ r.fill(27, 15, 31, 19, "N")                             # the mycelium heart, wr
 r.fill(11, 2, 12, 19, "v")                              # the way back up: vines from the floor past the entry ledge
 r.put(20, 19, "a").put(21, 19, "a")                     # A1, on the floor: seen on landing
 r.fill(14, 15, 19, 15).put(16, 14, "a").put(17, 14, "a")   # A2, on the ledge off the left vines
-r.fill(42, 15, 46, 15).fill(42, 16, 43, 19, "k").put(44, 19, "a").put(45, 19, "a")   # A3, in a hollow behind cracked roots
-r.put(39, 19, "m").put(40, 19, "m")                     # SETAS chain to the high node: floor -> right ledge...
+r.fill(42, 15, 46, 15).fill(42, 15, 43, 15, "p")       # A3, in a hollow under dry root (pisoton.md 3.8)...
+r.fill(42, 19, 46, 19).put(44, 18, "a").put(45, 18, "a")   # ...on a raised floor...
+r.fill(41, 17, 41, 19).fill(37, 18, 38, 19)             # ...side exit over a sill (the p blocks the way in), steps up to the p
 r.put(45, 14, "m").put(46, 14, "m")                     # ...-> the high ledge...
 r.fill(36, 10, 43, 10).put(37, 9, "m").put(38, 9, "m")  # ...-> under the node (with LANZAR, up into its niche)
 r.fill(22, 2, 35, 5).fill(40, 2, 46, 5)                 # the ceiling around the node
@@ -278,10 +283,14 @@ def zone_checks():
         if not cond:
             found.append((rid, "llaves-de-zona", text))
 
+    rooms_pre, _, _ = walk(PRE)
+    lines.append(f"  [{','.join(sorted(PRE))}] salas: {sorted(rooms_pre)}")
+    expect("B8" in rooms_pre, "B8", "el santuario (PISOTON) no se alcanza con PURIFICAR, LIANAS y LEER")
+    expect("B4" not in rooms_pre, "B3", "B4 se alcanza sin PISOTON (el suelo de raíz seca de B3 no cierra)")
     rooms0, doors0, sp0 = walk(BASE)
     lines.append(f"  [{','.join(sorted(BASE))}] salas: {sorted(rooms0)}")
     for rid in ("B2", "B3", "B4", "B5", "B6", "B8", "B12"):
-        expect(rid in rooms0, rid, f"{rid} no se alcanza con PURIFICAR, LIANAS y LEER")
+        expect(rid in rooms0, rid, f"{rid} no se alcanza con PURIFICAR, LIANAS, LEER y PISOTON")
     for rid in ("B9", "B10", "B11", "B7"):
         expect(rid not in rooms0, rid, f"{rid} se alcanza sin CORAZON/SETAS")
     n, total = feeders_reached("B6", BASE, "1")
@@ -323,8 +332,8 @@ def zone_checks():
 def main():
     # Per-room reach (the report) along the main path, then the promises with later powers.
     plan = [
-        ("B1", BASE), ("B12", BASE), ("B12", BASE, "f"), ("B12", BASE | {"TAPON:B12"}),
-        ("B2", BASE), ("B3", BASE), ("B3", BASE, "", "X"), ("B8", BASE), ("B4", BASE),
+        ("B1", PRE), ("B12", PRE), ("B12", PRE, "f"), ("B12", PRE | {"TAPON:B12"}),
+        ("B2", PRE), ("B3", PRE), ("B3", PRE, "", "X"), ("B8", PRE), ("B3", BASE), ("B4", BASE),
         ("B5", BASE), ("B5", BASE, "", "X"), ("B6", BASE), ("B6", BASE, "N"),
         ("B5", HEART), ("B4", HEART), ("B9", HEART), ("B10", HEART),
         ("B10", SETAS), ("B11", SETAS), ("B9", SETAS), ("B4", SETAS), ("B3", SETAS), ("B2", SETAS), ("B1", SETAS),

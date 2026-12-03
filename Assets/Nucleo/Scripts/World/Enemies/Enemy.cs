@@ -289,7 +289,7 @@ namespace Nucleo.World.Enemies
             hurt.enabled = Exposed;
             if (!Exposed) return;
             // landing on top of it (the beetle): a hit from above and a bounce instead of a hurt
-            if (StompBounce > 0f && BeetleRules.IsStomp(HurtBounds, game.PlayerBounds, game.PlayerVelocity.y, StompMargin))
+            if (StompBounce > 0f && !game.Stomping && BeetleRules.IsStomp(HurtBounds, game.PlayerBounds, game.PlayerVelocity.y, StompMargin))
             {
                 game.StompBounce(StompBounce);
                 TakeHit(new Vector3(HurtBounds.center.x, HurtBounds.max.y + 1f, 0f), 1);
@@ -298,6 +298,15 @@ namespace Nucleo.World.Enemies
             // contact hurts with a smaller box than the one punches find: generous to hit, forgiving to touch
             var touch = HurtBounds; touch.extents = Vector3.Scale(touch.extents, new Vector3(ContactScale, ContactScale, 1f));
             if (touch.Intersects(game.PlayerBounds)) game.HurtPlayer(HurtBounds.center.x, T.damage);
+        }
+
+        /// <summary>The Pisotón's foot (pisoton.md § 3.4 row 2): true if it lands on this exposed enemy, which takes
+        /// <paramref name="hits"/> hits from above (the beetle's shell never stops a hit from above).</summary>
+        public bool TryStomp(Bounds foot, int hits)
+        {
+            if (!isActiveAndEnabled || !Exposed || !HurtBounds.Intersects(foot)) return false;
+            TakeHit(new Vector3(HurtBounds.center.x, HurtBounds.max.y + 1f, 0f), hits);
+            return true;
         }
 
         // Living parts unlit; corrupted spots pulse slowly; a telegraph lights them up and flickers the outline magenta.

@@ -19,6 +19,18 @@
   },
   "vetas": [
     {
+      "id": "talon_de_roca",
+      "name": "Talón de roca",
+      "desc": "Tu pisotón pesa el doble, pero rebotas menos.",
+      "style": "combate",
+      "cost": 1,
+      "where": "G3",
+      "effects": [
+        { "stat": "stompDamage", "op": "mul", "value": 2 },
+        { "stat": "stompBounceSpeed", "op": "mul", "value": 0.85 }
+      ]
+    },
+    {
       "id": "latido_breve",
       "name": "Latido breve",
       "desc": "El núcleo late más deprisa: la carga se llena antes y te levantas antes del golpe.",

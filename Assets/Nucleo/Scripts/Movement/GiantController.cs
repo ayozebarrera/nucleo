@@ -47,6 +47,9 @@ namespace Nucleo.Movement
         public event Action RamStarted, RamBroke;
         /// <summary>Raw motor events of each step (jump, landing, punch frame...), for sound.</summary>
         public event Action<GiantEvents> Stepped;
+        /// <summary>Pisotón (pisoton.md § 3.4): called every frame of the plumb fall with the foot box under the body; the
+        /// world resolves the contact table (bounce, break, launch) through the motor.</summary>
+        public Action<Bounds> StompFoot;
         /// <summary>Raised on damage with the remaining invulnerability (s).</summary>
         public event Action<int> Hurt;
         /// <summary>Raised on every enemy hit that reaches the body, true if it hurts (false while invulnerable);
@@ -182,6 +185,11 @@ namespace Nucleo.Movement
             if (Motor.Grounded && OverGround(-BodySize.x * 0.5f) && OverGround(BodySize.x * 0.5f)) { lastSafe = transform.position; hasSafe = true; }
             if (transform.position.y < KillY && hasSafe) { Teleport(lastSafe + Vector3.up * 0.05f); Respawned?.Invoke(); }
 
+            if (Motor.Action == GiantAction.StompFall && StompFoot != null)
+            {
+                float d = config.stompFootDepth;
+                StompFoot(new Bounds(transform.position + new Vector3(0f, -d * 0.5f + 0.05f, 0f), new Vector3(config.stompFootWidth, d, 1f)));
+            }
             if (ev.HasFlag(GiantEvents.Landed)) Landed?.Invoke(Motor.LastLandingSpeed, ev.HasFlag(GiantEvents.HeavyLanded));
             if (ev != GiantEvents.None) Stepped?.Invoke(ev);
             if (ev.HasFlag(GiantEvents.PunchHitFrame)) DoPunch();

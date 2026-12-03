@@ -101,7 +101,7 @@ class Room:
 # ---------------------------------------------------------------- validation
 SOLID_ALWAYS = set("#")
 NEEDS = {"c": "PURIFICAR", "D": "CARGA", "F": "FUERZA", "k": None, "w": "AGUA", "M": "LOSA", "L": "LEER", "n": "LANZAR",
-         "r": "CORAZON"}
+         "r": "CORAZON", "p": "PISOTON"}   # p: dry-root floor, stomped through from above (pisoton.md 3.8)
 SPECIALS = "KNSBaf"     # points the reach report lists (altars, nodes, rest, boss, feeders, plug sources)
 
 
@@ -151,7 +151,29 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
             return False
         if g[y][x] == "t":
             return not plug_open
+        if g[y][x] == "p":     # dry-root floor: only stomp_through (from above, PISOTON) opens it; "P:<room>" in
+            return "P:" + rid not in keys   # the keys = its span was stomped through earlier (it stays broken)
         return solid(g[y][x], keys)
+
+    stomp = "PISOTON" in keys
+
+    def bounce_point(x, y):
+        """pisoton.md 3.8: with PISOTON the top of c, D, t, X, w bounces like a jump (never standing on X)."""
+        return stomp and 0 <= y + 1 < H and any(0 <= x + dx < W and g[y + 1][x + dx] in "cDtXw" for dx in (0, 1))
+
+    def stomp_through(x, y):
+        """Standing on dry-root floor 'p' with PISOTON: the connected span breaks and the body falls through it."""
+        if not stomp or not (0 <= y + 1 < H) or not any(0 <= x + dx < W and g[y + 1][x + dx] == "p" for dx in (0, 1)):
+            return None
+        yy = y
+        while yy + 1 < H:
+            yy += 1
+            body = [(x + dx, r) for dx in (0, 1) for r in range(max(0, yy - 2), yy + 1)]
+            if any(not (0 <= bx < W) or (g[r][bx] != "p" and cell_solid(bx, r)) for bx, r in body):
+                return None
+            if all(g[r][bx] != "p" for bx, r in body):
+                return land(x, yy) if fits(x, yy) else None
+        return yy              # fell through to the room's bottom edge (a door below)
 
     def fits(x, y, av=None):
         av = avoid if av is None else av
@@ -177,31 +199,41 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
     def fits_raw(x, y):
         return fits(x, y, "")
 
-    def land(x, y):
+    def land(x, y, bp=False):
         """Falls to the ground (or a vine). None if the fall goes through an avoided cell: the body would touch it."""
         if y is None:
             return None
-        while y + 1 < H and fits_raw(x, y + 1) and not grounded(x, y) and not vine(x, y):
+        while y + 1 < H and fits_raw(x, y + 1) and not grounded(x, y) and not vine(x, y) and not (bp and bounce_point(x, y)):
             y += 1
             if avoid and not fits(x, y):
                 return None
         return y
 
+    def both(nx, ny):
+        """A fall lands as always; with PISOTON it may also stop on a bounce point (c, D, t, X, w) on the way."""
+        r = [(nx, land(nx, ny))]
+        if stomp:
+            r.append((nx, land(nx, ny, True)))
+        return r
+
     def moves(x, y):
         out = []
         for dx in (-1, 1):
             if fits(x + dx, y):
-                out.append((x + dx, land(x + dx, y)))
-        if grounded(x, y) or vine(x, y):
+                out.extend(both(x + dx, y))
+        st = stomp_through(x, y)
+        if st is not None:
+            out.append((x, st))
+        if grounded(x, y) or vine(x, y) or bounce_point(x, y):
             rise = BOUNCE_ROWS if (grounded(x, y) and on_mushroom(x, y)) else JUMP_ROWS
             for dx in range(-REACH, REACH + 1):
                 for up in range(1, rise + 1):
                     nx, ny = x + dx, y - up
                     # the arc must be free: rise in place, then move across at the top
                     if all(fits(x, y - k) for k in range(1, up + 1)) and all(fits(x + (dx * i) // max(1, abs(dx)), ny) for i in range(1, abs(dx) + 1)):
-                        out.append((nx, land(nx, ny)))
+                        out.extend(both(nx, ny))
                 if dx != 0 and all(fits(x + (dx * i) // abs(dx), y - 1) for i in range(1, abs(dx) + 1)):
-                    out.append((x + dx, land(x + dx, y - 1)))
+                    out.extend(both(x + dx, y - 1))
         if vine(x, y):
             for dy in (-1, 1):
                 if fits(x, y + dy):

@@ -135,7 +135,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -185,6 +185,12 @@ namespace Nucleo.Movement
                     break;
                 case Kind.Punch:
                     i.punchPressed = el < 0.05f; done = el > 0.3f;
+                    break;
+                case Kind.Stomp:
+                    // Pisotón (pisoton.md 3.2): after value seconds, down + punch (the giant must be in the air by then)
+                    i.jumpPressed = el < 0.05f; i.jumpHeld = el < 0.3f; // from the ground it jumps first (in the air this is a no-op)
+                    if (el >= s.value) { i.vertical = -1f; i.punchPressed = el < s.value + 0.05f; }
+                    done = el > s.value + 1.5f;
                     break;
                 case Kind.Charge:
                     i.chargeHeld = el < s.value; done = el > s.value + 0.05f;

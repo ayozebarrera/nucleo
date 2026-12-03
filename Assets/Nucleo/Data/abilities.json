@@ -47,6 +47,14 @@
       "control": "K",
       "controlPad": "B",
       "action": "mantén hasta el final y suelta"
+    },
+    {
+      "key": "PISOTON",
+      "name": "Pisotón",
+      "description": "Caes a plomo con todo tu peso. Rebotas en enemigos y raíces corruptas, y rompes los suelos de raíz seca.",
+      "control": "S + J",
+      "controlPad": "Abajo + X",
+      "action": "en el aire"
     }
   ]
 }

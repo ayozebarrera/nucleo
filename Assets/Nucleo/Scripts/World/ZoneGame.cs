@@ -57,6 +57,8 @@ namespace Nucleo.World
         public PrologueConfig Prologue => prologue;
         // Small enemies (design/mapa/plan-v2.md, "Enemigos"): tuning and the baked CC0 creatures (Assets/Art/Models/Creatures).
         [SerializeField] TextAsset recogerseData;
+        /// <summary>pisoton.json (design/sistemas/pisoton.md § 7).</summary>
+        [SerializeField] TextAsset pisotonData;
         [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel;
         EnemyCatalog enemyCatalog = new();
 
@@ -245,6 +247,72 @@ namespace Nucleo.World
         public Vector2 PlayerVelocity => giant.Motor.Velocity;
         /// <summary>The giant landed on an enemy (the beetle): it hops off at <paramref name="speed"/> m/s.</summary>
         public void StompBounce(float speed) => giant.Motor.Hop(speed);
+        /// <summary>True during the Pisotón's hang and plumb drop (the passive beetle bounce steps aside).</summary>
+        public bool Stomping => giant != null && giant.Motor.Stomping;
+        /// <summary>pisoton.json (design/sistemas/pisoton.md § 7).</summary>
+        public StompConfig StompCfg => stompCfg;
+        StompConfig stompCfg = new();
+        readonly List<StompSurface> stompTouched = new();
+
+        // The Pisotón's contact table (pisoton.md § 3.4): what the foot touches decides; the first row wins.
+        void OnStompFoot(Bounds foot)
+        {
+            if (room == null) return;
+            stompTouched.Clear();
+            Nucleo.World.Enemies.Enemy hitEnemy = null; DryRootEntity dry = null; RoomEntity breakable = null;
+            var mods = loadout?.Modifiers() ?? VetaModifiers.None;
+            foreach (var e in room.Entities)
+            {
+                if (e == null || !e.isActiveAndEnabled) continue;
+                var s = StompSurface.None;
+                if (e is Nucleo.World.Enemies.Enemy en) { if (hitEnemy == null && en.TryStomp(foot, StompRules.EnemyHits(stompCfg, mods.stompDamageMult))) { hitEnemy = en; s = StompSurface.Enemy; } }
+                else if (!e.WorldBounds.Intersects(foot)) continue;
+                else if (e is DryRootEntity d) { dry = d; s = StompSurface.DryRoot; }
+                else if (e is CrustEntity || e is ThornEntity || e is WaterEntity || e is PlugEntity) s = StompSurface.CorruptRoot;
+                else if (e is MushroomEntity) s = state.Has("SETAS") ? StompSurface.LiveMushroom : StompSurface.None;
+                else if (e is BreakEntity && e.name.StartsWith("k")) { breakable = e; s = StompSurface.Breakable; }
+                if (s != StompSurface.None) stompTouched.Add(s);
+            }
+            var won = StompRules.Resolve(stompTouched);
+            var at = giant.transform.position;
+            var snd = stompCfg.sounds;
+            switch (StompRules.Outcome(won))
+            {
+                case StompOutcome.Bounce:
+                    if (won == StompSurface.Enemy) { giant.Motor.RegisterHit(stompCfg.stompHitstop); Shake(stompCfg.shakeEnemy); Sfx("punch_hit", at); Fx.Play("hit-spark", at, 1f, false, -1.25f); }
+                    else { Shake(stompCfg.shakeRoot); Fx.Play("dust-poof", at, 0.6f); }
+                    Sfx(snd.bounce, at, snd.bounceVolume);
+                    giant.Motor.StompBounce(giant.LastInput.jumpHeld);
+                    Debug.Log($"[Zone] stomp bounce {won} x={at.x:F1} y={at.y:F1}");
+                    break;
+                case StompOutcome.BreakThrough:
+                    if (dry != null) dry.Break(); else if (breakable != null) breakable.gameObject.SetActive(false);
+                    Physics.SyncTransforms();
+                    Shake(stompCfg.shakeBreak); Sfx(snd.@break, at, snd.breakVolume);
+                    Fx.Play("heavy-landing", at); Fx.Play("dust-poof", at + Vector3.down * 0.6f, 1.2f);
+                    Save();
+                    Debug.Log($"[Zone] stomp broke dry root x={at.x:F1} y={at.y:F1}");
+                    break;
+                case StompOutcome.Launch:
+                case StompOutcome.EndInWater:
+                    giant.Motor.StompEnd();
+                    break;
+            }
+        }
+
+        // A stomp that reached the ground (row 6): dust, shake, and the Peso de piedra wave after a long enough drop.
+        void OnStompLanded()
+        {
+            var at = giant.transform.position;
+            Shake(stompCfg.shakeGround); Sfx(stompCfg.sounds.land, at, stompCfg.sounds.landVolume);
+            Fx.Play("heavy-landing", at, stompCfg.dustRadius / 2f);
+            float shock = loadout?.Modifiers().landingShockRadius ?? 0f;
+            if (StompRules.ReleasesShock(StompOutcome.Land, giant.Motor.LastStompDrop, config.stompShockMinDrop, shock))
+            {
+                Shake(0.3f);
+                foreach (var e in room.Entities) if (e.gameObject.activeInHierarchy) e.OnPurify(this, at, shock, 0.2f);
+            }
+        }
         /// <summary>Purification wave speed (s).</summary>
         public float WaveTau => config.waveTau;
 
@@ -282,6 +350,7 @@ namespace Nucleo.World
             prologue = PrologueConfig.FromJson(prologueData != null ? prologueData.text : null);
             enemyCatalog = EnemyCatalog.FromJson(enemiesData != null ? enemiesData.text : null);
             recCfg = RecogerseConfig.FromJson(recogerseData != null ? recogerseData.text : null);
+            stompCfg = StompConfig.FromJson(pisotonData != null ? pisotonData.text : null);
             core = new CoreEnergy(recCfg);
             // -nucleoCore <0..1>: start with this much light in the core (captures)
             if (float.TryParse(ArgValue("-nucleoCore", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float coreArg)) core.Set(coreArg);
@@ -363,6 +432,20 @@ namespace Nucleo.World
                 src = new RoutePilot(new Dictionary<string, List<PilotGiantInput.Step>> { ["G9"] = steps }, () => room != null ? room.Def.id : null,
                     () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel)) { Threat = RouteThreat, Facing = () => giant.Motor.Facing };
             }
+            else if (pilotName == "pisoton")
+            {
+                // Evidence of the Pisotón (production/qa/evidence/pisoton; -nucleoRoom B8 -nucleoKeys PURIFICAR,LIANAS,LEER):
+                // stomp once on the high ledge (stomp landing), climb down the vines onto the dry root and stomp through it.
+                //
+                // take the relic on B8's altar, drop down the hole to B3, walk the high ledge to the vine shaft and stomp the
+                // dry-root floor at its foot on the way down.
+                PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
+                src = new PilotGiantInput(new List<PilotGiantInput.Step> { S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.WalkTo, 24f),
+                    S(PilotGiantInput.Kind.Wait, 4f), S(PilotGiantInput.Kind.WalkTo, 31.6f), S(PilotGiantInput.Kind.Wait, 2.5f), S(PilotGiantInput.Kind.Talk, 1.2f), S(PilotGiantInput.Kind.Wait, 2f),
+                    S(PilotGiantInput.Kind.WalkTo, 39.5f), S(PilotGiantInput.Kind.Stomp, 0.4f), S(PilotGiantInput.Kind.Wait, 0.6f),
+                    S(PilotGiantInput.Kind.ClimbTo, 14.6f), S(PilotGiantInput.Kind.ClimbDown, 4f), S(PilotGiantInput.Kind.Wait, 0.8f), S(PilotGiantInput.Kind.Stomp, 0.4f), S(PilotGiantInput.Kind.Wait, 5f) },
+                    () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel));
+            }
             else if (pilotName != "" && !pilotName.StartsWith("-")) src = new PilotGiantInput(PilotScript(pilotName), () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel),
                 () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
             else if (Arg("-nucleoPilot"))
@@ -382,8 +465,10 @@ namespace Nucleo.World
             giant.KillY = -50f; // rooms handle falling out through their doors
             giant.VineQuery = b => room != null && room.TouchesVine(b);
             giant.VineCenterQuery = b => room != null ? room.VineCenterX(b) : null;
+            giant.StompFoot = OnStompFoot;
             giant.Landed += (speed, heavy) =>
             {
+                if (giant.Motor.Action == GiantAction.StompLand) return; // the stomp landing has its own response
                 if (heavy)
                 {
                     Shake(0.12f + 0.01f * speed); Fx.Play("heavy-landing", giant.transform.position); Sfx("land_heavy", giant.transform.position);
@@ -399,6 +484,9 @@ namespace Nucleo.World
             giant.Stepped += ev =>
             {
                 if (ev.HasFlag(GiantEvents.Jumped)) Sfx("jump", giant.transform.position, 0.8f);
+                if (ev.HasFlag(GiantEvents.StompStarted)) Sfx(stompCfg.sounds.windup, giant.transform.position, stompCfg.sounds.windupVolume);
+                if (ev.HasFlag(GiantEvents.StompFell)) { Sfx(stompCfg.sounds.drop, giant.transform.position, stompCfg.sounds.dropVolume); Fx.Play("dust-poof", giant.transform.position + Vector3.up * 2f, 0.4f); }
+                if (ev.HasFlag(GiantEvents.StompLanded)) OnStompLanded();
                 if (ev.HasFlag(GiantEvents.PunchHitFrame)) { Sfx("punch_swing", giant.transform.position, 0.8f); BeginPunch(); }
             };
             giant.PunchResolved += (p, _) => EndPunch(p);
@@ -1112,6 +1200,7 @@ namespace Nucleo.World
         /// <summary>Hurts the giant (with its invulnerability window).</summary>
         public void HurtPlayer(float fromX, int amount)
         {
+            if (giant != null && giant.Motor.StompGrace > 0f) return; // pisoton.md § 3.6 stompGrace
             // -nucleoInvulnerable (unattended checks only): the hit is logged, not taken
             if (Arg("-nucleoInvulnerable")) { if (Time.time - lastHurt > 1f) { lastHurt = Time.time; Debug.Log($"[Zone] hit (invulnerable) room={room.Def.id} from x={fromX:F1} at x={giant.transform.position.x:F1} y={giant.transform.position.y:F1}"); } return; }
             giant.TakeHit(fromX, amount); lastHurt = Time.time;
@@ -2135,6 +2224,8 @@ namespace Nucleo.World
             Application.Quit(1);
         }
 
+        float routeBossHealth = float.MaxValue;
+
         void RouteWatch()
         {
             if (routeOver || t0 < 0f) return;
@@ -2149,6 +2240,8 @@ namespace Nucleo.World
             }
             if ((giant.transform.position - routeAnchor).sqrMagnitude > 1f) { routeAnchor = giant.transform.position; routeStillT = now; }
             if (talking != null || vetaScreen.Open) routeStillT = now; // reading is progress
+            // a boss losing health is progress too: a fight where the boss never moves keeps the pilot in one spot
+            if (guardian != null) { if (guardian.Health < routeBossHealth - 0.01f) routeStillT = now; routeBossHealth = guardian.Health; } else routeBossHealth = float.MaxValue;
             if (now - routeStillT > RouteStillSeconds) RouteFail($"atascado en {id}: sin moverse {RouteStillSeconds:F0} s");
             else if (now - routeRoomT > RouteRoomSeconds) RouteFail($"atascado en {id}: {RouteRoomSeconds:F0} s en la sala");
             else if (!route.Done) routeDoneT = -1f;
