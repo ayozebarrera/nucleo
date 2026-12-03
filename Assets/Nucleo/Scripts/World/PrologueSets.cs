@@ -258,62 +258,47 @@ namespace Nucleo.World
         const int CrackMistSources = 7, CrackMistPuffs = 6;
 
         /// <summary>The rock over a side door of an open-sky village room (a column at the room's edge, which read as a
-        /// cut dark trunk) faced with a crag of the valley's rock, La Grieta's: CC0 large rocks (the near.stones slot's
-        /// models and material) stacked up the column, with a cap of moss and ivy hanging from it. The Castle Kit gate
-        /// tower that stood here read as a dark slab. The level grid is untouched.</summary>
-        void EdgeWalls()
+        /// cut dark trunk) becomes the village's edge tree: the soft tree of the forest rooms (ProcMesh.Tree) in the
+        /// village's bark and leaves, its trunk standing behind the play plane at the door and its crown in front of
+        /// the column, sized to cover it. The crag of stacked CC0 rocks that stood here read as a pile of black discs
+        /// with no trunk. The room's rock stops casting shadows: the column's fell on the rise behind the door as a
+        /// flat blue-green slab at the giant's back. The level grid is untouched.</summary>
+        void EdgeTrees()
         {
-            if (!Def.sky || kit.biome == null || string.IsNullOrEmpty(kit.biome.ivy)) return;
-            if (!kit.mats.ContainsKey("house.town_moss")) return;
-            var crag = Slot("near.stones"); var cmap = MapFor(crag);
-            var rocks = new[] { "rock_largeA", "rock_largeC" };
+            if (!Def.sky || kit.biome == null) return;
+            if (!kit.mats.ContainsKey("midBark") || !kit.mats.ContainsKey("midLeaves")) return;
             foreach (int side in new[] { 0, Grid.W - 1 })
             {
-                int doorTop = -1;
-                for (int y = 0; y < Grid.H; y++) if (char.IsDigit(Grid.At(side, y))) doorTop = y;
+                int doorTop = -1, doorBot = -1;
+                for (int y = 0; y < Grid.H; y++) if (char.IsDigit(Grid.At(side, y))) { doorTop = y; if (doorBot < 0) doorBot = y; }
                 if (doorTop < 0 || !IsSolidish(Grid.At(side, doorTop + 1))) continue;
                 int top = doorTop + 1;
                 while (top < Grid.H && IsSolidish(Grid.At(side, top))) top++;
-                float from = doorTop + 1, inner = side == 0 ? 1.15f : Grid.W - 1.15f;
-                float edge = side == 0 ? 1.4f : Grid.W - 1.4f, dir = side == 0 ? -1f : 1f;
-                // boulders up the column, overlapping, each about as wide as the column and a little proud of it
-                int n = Mathf.Max(3, Mathf.CeilToInt((top - from) / 0.95f));
-                for (int r = 0; r < n; r++)
+                float from = doorTop + 1, dir = side == 0 ? 1f : -1f;
+                var t = ProcMesh.Tree(seed * 7 + side + 901, top - doorBot + EdgeTreeRise, "round");
+                // the trunk: behind the giant, from the ground of the door up into the crown
+                Put("EdgeTrunk", t.Trunk, M("midBark"), new Vector3(side + 0.5f + dir * EdgeTrunkInset, doorBot - 0.15f, EdgeTrunkZ), false);
+                // the crown: in front of the column, scaled to cover it from just under its foot to over its top
+                Bounds cb = t.Canopy.bounds;
+                float k = (top - from + EdgeCrownUnder + EdgeCrownOver) / Mathf.Max(0.01f, cb.size.y);
+                float kx = Mathf.Min(k, EdgeCrownWidth / Mathf.Max(0.01f, cb.size.x));
+                var crown = Put("EdgeCrown", t.Canopy, M("midLeaves"), default, false);
+                crown.transform.localScale = new Vector3(kx, k, k);
+                crown.transform.localPosition = new Vector3(side + 0.5f + dir * EdgeCrownInset - cb.center.x * kx, from - EdgeCrownUnder - cb.min.y * k, EdgeCrownZ - cb.center.z * k);
+                // whatever holds the column (the room's rock) casts no shadow
+                Vector3 mid = transform.TransformPoint(new Vector3(side + 0.5f, (from + top) * 0.5f, 0f));
+                foreach (var r in GetComponentsInChildren<MeshRenderer>())
                 {
-                    float h = 1.15f + 0.45f * R01(r, side, 331);
-                    float y = from - 0.25f + (top - from - 0.9f) * r / (n - 1f);
-                    var at = new Vector3(inner + dir * (0.75f + 0.35f * R01(r, side, 332)), y, -1.3f + 0.5f * R01(r, side, 333));
-                    PutModelMapped(rocks[(r + side) % rocks.Length], at, h, 360f * R01(r, side, 334), cmap);
+                    Bounds rb = r.bounds;
+                    if (r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off || Mathf.Abs(rb.center.z - mid.z) > 6f) continue;
+                    if (mid.x >= rb.min.x && mid.x <= rb.max.x && mid.y >= rb.min.y && mid.y <= rb.max.y) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
-                // moss on the top course and ivy hanging down the open face, thinning as it falls
-                var v = new List<Vector3>(); var moss = new List<int>(); var leaf = new List<int>();
-                void Leaf(List<int> sub, float x, float y, float r, float z)
-                {
-                    int b = v.Count;
-                    v.Add(new Vector3(x, y - r, z)); v.Add(new Vector3(x + r, y, z)); v.Add(new Vector3(x, y + r, z)); v.Add(new Vector3(x - r, y, z));
-                    sub.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3, b, b + 2, b + 1, b, b + 3, b + 2 });
-                }
-                if (top < Grid.H)
-                    for (int k = 0; k < 40; k++)
-                        Leaf(moss, edge + dir * 6f * R01(k, side, 311), top + 0.05f + 0.15f * R01(k, side, 312), 0.12f + 0.1f * R01(k, side, 313), -2.12f);
-                for (int st = 0; st < 6; st++)
-                {
-                    float x = edge + dir * (0.9f * R01(st, side, 314)), y = top - 0.05f;
-                    float zs = -2.1f + 2.6f * R01(st, side, 321);
-                    float len = (top - from) * (0.2f + 0.45f * R01(st, side, 315));
-                    for (float d = 0f; d < len; d += 0.11f)
-                    {
-                        float k = 1f - 0.6f * d / len;
-                        for (int j = 0; j < 2; j++)
-                            Leaf(R01(st * 97 + (int)(d * 50f), j, 316) < 0.5f ? moss : leaf, x + (R01(st, (int)(d * 50f) + j, 317) - 0.5f) * 0.35f * k, y - d, (0.07f + 0.06f * R01(st, (int)(d * 50f), 318 + j)) * k, zs - 0.05f * j);
-                        x += (R01(st, (int)(d * 50f), 320) - 0.5f) * 0.08f;
-                    }
-                }
-                var mesh = new Mesh { name = "EdgeIvy_" + Def.id };
-                mesh.SetVertices(v); mesh.subMeshCount = 2; mesh.SetTriangles(moss, 0); mesh.SetTriangles(leaf, 1); mesh.RecalculateNormals(); mesh.RecalculateBounds();
-                Put("EdgeIvy", mesh, M("house.town_moss"), default, false).GetComponent<MeshRenderer>().sharedMaterials = new[] { M("house.town_moss"), M("house.town_ivy") };
             }
         }
+        // the edge tree: height over the column's top, the trunk's and the crown's distance into the room from the edge
+        // cell and their depth, how far the crown hangs under the column's foot and rises over its top, its width
+        const float EdgeTreeRise = 0.5f, EdgeTrunkInset = 0.25f, EdgeTrunkZ = 0.9f;
+        const float EdgeCrownInset = 0.4f, EdgeCrownZ = -2f, EdgeCrownUnder = 0.7f, EdgeCrownOver = 0.8f, EdgeCrownWidth = 4.2f;
 
         // ------------------------------------------------------------------ skyline (design/arte/pueblo.md, block B)
 

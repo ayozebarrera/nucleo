@@ -97,7 +97,7 @@ namespace Nucleo.World
                 BuildChimneySmoke();
                 BuildCrackMist(); // the cave breathing out of the crack's mouth (PrologueSets.cs)
                 HouseIvy(); // ivy and bushes on the village's street fronts (PrologueSets.cs)
-                EdgeWalls(); // the rock over the side doors of the village dressed as its mossy stone wall (PrologueSets.cs)
+                EdgeTrees(); // the rock over the side doors of the village behind the crown of an edge tree (PrologueSets.cs)
                 TownLife(); // laundry, well, cat, charms, chalk, poster, the crack's barrier (TownLife.cs)
             }
             BuildEntities(state);
