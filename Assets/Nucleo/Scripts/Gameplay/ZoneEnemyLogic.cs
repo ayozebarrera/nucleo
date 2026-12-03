@@ -25,6 +25,8 @@ namespace Nucleo.Gameplay
         public float recover = 0.9f, cooldown = 1.2f;
         /// <summary>The ember patch it leaves where it lands: width (m), height (m) and how long it burns (s).</summary>
         public float emberWidth = 1.6f, emberHeight = 0.5f, emberLife = 1.6f;
+        /// <summary>After landing it rolls back this far (m) off its embers, so they show (and the golem sees the gap).</summary>
+        public float recoil = 1.2f;
     }
 
     /// <summary>Centinela ('d', Las Ruinas): a stone guardian of the colonnades. It walks its stretch with its stone

@@ -84,9 +84,9 @@ enfriadas en el lomo y un ojo fundido. Repta por su suelo (`speed`); si los pies
 `triggerRange` en x y `triggerHeight` en y se **hincha y se calienta** (`telegraph`, ≥ 0,4 s: más ancho y alto, tiembla,
 las esquirlas y el ojo se encienden), y **salta** hacia donde estaba el gólem (`hopTime`, `hopHeight`, como mucho
 `hopMax`; se acorta ante un muro o el borde de su suelo). Donde cae deja **brasas** (`emberWidth` × `emberHeight`) que
-queman 1 corazón al tocarlas durante `emberLife` y se apagan en su último tercio. Tras caer queda **enfriada** (`recover`,
+queman 1 corazón al tocarlas durante `emberLife` y se apagan en su último tercio. Tras caer rueda hacia atrás `recoil` (1,2 m) para dejar ver sus brasas y queda **enfriada** (`recover`,
 oscura y quieta: la ventana para pegarle), luego `cooldown`. Un golpe durante la hinchazón la cancela. 2 golpes.
-Valores: 0,6 m/s, 5 m, aviso 0,7 s, salto 0,5 s y hasta 4 m, brasas 1,6 m durante 1,6 s, enfriada 0,9 s, espera 1,2 s.
+Valores: 0,6 m/s, 6 m (más que el salto: suele caer corto y deja las brasas entre los dos), aviso 0,7 s, salto 0,5 s y hasta 4 m, brasas 1,8 m durante 1,6 s, enfriada 0,9 s, espera 1,2 s.
 
 `centinela` (`CentinelaTuning`, letra `d`, `CentinelaEnemy`; Las Ruinas): un guardián de piedra de las columnatas, con
 una lente de runa turquesa. Anda su tramo (`speed`) con el frente hacia donde va; cuando ve al gólem (`sightRange`,

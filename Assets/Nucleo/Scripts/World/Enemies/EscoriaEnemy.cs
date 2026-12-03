@@ -91,8 +91,11 @@ namespace Nucleo.World.Enemies
                 }
                 case AttackPhase.Recover:
                     if (entered == AttackPhase.Recover) Land();
-                    // cooled: dark and still, the shards dim (the punish window)
-                    p.x = brain.HopTo; p.y = floorY;
+                    // cooled: it rolls back off its embers (so they read), dark and still, the shards dim (the punish window)
+                    {
+                        float back = brain.HopTo - brain.Facing * E.recoil * Mathf.Clamp01(brain.Cycle.Elapsed / 0.2f);
+                        p.x = CanStand(back) ? back : brain.HopTo; p.y = floorY;
+                    }
                     glow = Mathf.MoveTowards(glow, 0f, dt * 4f);
                     anim.Play("idle", true); anim.Speed = 0.3f;
                     break;
@@ -182,9 +185,9 @@ namespace Nucleo.World.Enemies
         {
             game = g; E = tuning;
             box = SlagRules.EmberPatch(at.x, at.y, E);
-            mat = g.NewToon("a8262c", "d97a3e", "f2a65a", "f5b45c");
+            mat = g.NewToon("4a1219", "7a1a22", "a8262c", "d97a3e");
             mat.SetFloat("_CorruptImmune", 1f);
-            mat.SetColor("_Emission", NucleoPalette.Hex("f2a65a") * 1.2f);
+            mat.SetColor("_Emission", NucleoPalette.Hex("d97a3e") * 0.9f);
             int n = Mathf.Max(4, Mathf.RoundToInt(E.emberWidth * 4f));
             bits = new Transform[n];
             for (int i = 0; i < n; i++)
@@ -211,7 +214,7 @@ namespace Nucleo.World.Enemies
             if (age >= E.emberLife) { Destroy(gameObject); return; }
             float fade = Mathf.Clamp01((E.emberLife - age) / (E.emberLife * 0.33f));
             float flick = 0.85f + 0.15f * Mathf.Sin(age * 31f) * Mathf.Sin(age * 17f);
-            mat.SetColor("_Emission", NucleoPalette.Hex("f2a65a") * (0.3f + 1.0f * fade * flick));
+            mat.SetColor("_Emission", NucleoPalette.Hex("d97a3e") * (0.2f + 0.7f * fade * flick));
             for (int i = 0; i < bits.Length; i++) bits[i].localScale = Vector3.one * (0.4f + 0.6f * fade);
             if (age >= nextSpark && fade > 0.5f)
             {
