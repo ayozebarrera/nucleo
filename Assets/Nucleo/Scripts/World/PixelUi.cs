@@ -431,22 +431,31 @@ namespace Nucleo.World
 
         static readonly Dictionary<int, Art> heartParts = new();
 
-        /// <summary>A heart being formed by heart stones (design/sistemas/piedras-de-corazon.md § 8): the stone shell,
-        /// hollow, filled with amber from the bottom up to <paramref name="filled"/> of <paramref name="of"/> parts.</summary>
+        /// <summary>A heart being formed by heart stones (design/sistemas/piedras-de-corazon.md § 8): the stone shell
+        /// around an Ink hollow (darker than a lost heart, no cracks), filled with solid amber from the bottom up to
+        /// <paramref name="filled"/> of <paramref name="of"/> parts under a 1 px pale surface line.</summary>
         public static void HeartPart(float x, float y, int filled, int of)
         {
             of = Mathf.Max(1, of); filled = Mathf.Clamp(filled, 0, of);
             int key = of * 16 + filled;
             if (!heartParts.TryGetValue(key, out var art))
             {
-                // The amber sits in rows 2..8 of the heart: the first row that stays lit goes from under the tip to the top.
-                int cut = filled == 0 ? HeartRows.Length : Mathf.RoundToInt(Mathf.Lerp(8.5f, 2f, filled / (float)of));
+                // The amber sits in rows 2..8 of the heart (7 rows, the low ones narrow). A part never lights fewer than
+                // 3 rows (fewer is a speck at the tip) nor all 7 (that is a whole heart), and each count is its own level.
+                const int top = 2, bottom = 8, all = bottom - top + 1;
+                int lit = filled == 0 ? 0 : filled == of ? all
+                    : Mathf.Min(Mathf.Clamp(Mathf.CeilToInt(all * filled / (float)of) + 1, 3, all - 1), all - (of - filled));
+                int cut = bottom + 1 - Mathf.Max(lit, filled == 0 ? 0 : 1);
                 var rows = new string[HeartRows.Length];
                 for (int r = 0; r < rows.Length; r++)
                 {
-                    if (r >= cut) { rows[r] = HeartRows[r]; continue; }
+                    if (filled == of) { rows[r] = HeartRows[r]; continue; }
                     var cs = HeartRows[r].ToCharArray();
-                    for (int k = 0; k < cs.Length; k++) if ("hawr".IndexOf(cs[k]) >= 0) cs[k] = 'k';
+                    for (int k = 0; k < cs.Length; k++)
+                    {
+                        if ("hawr".IndexOf(cs[k]) < 0) continue;
+                        cs[k] = r < cut ? 'o' : r == cut ? 'w' : cs[k] == 'r' ? 'r' : 'a';
+                    }
                     rows[r] = new string(cs);
                 }
                 heartParts[key] = art = Sprite(rows);
@@ -462,15 +471,26 @@ namespace Nucleo.World
             DrawSprite(dim ? crystalDim : crystal, x, y, alpha);
         }
 
-        // A hollow 5x5 lozenge: reads as an opening, unlike the solid crystal (altars) and the square blocker swatches.
-        static readonly string[] PassageRows = { "..#..", ".#.#.", "#...#", ".#.#.", "..#.." };
+        // A hollow 7x7 lozenge with a 2 px wall: reads as an opening, unlike the solid crystal (altars) and the square
+        // blocker swatches.
+        static readonly string[] PassageRows = { "...#...", "..###..", ".##.##.", "##...##", ".##.##.", "..###..", "...#..." };
 
-        /// <summary>The map's passage mark, centred on (<paramref name="cx"/>, <paramref name="cy"/>): a small hollow
-        /// lozenge in <paramref name="c"/> over an ink backing (both ends of a shortcut the map cannot draw joined).</summary>
+        /// <summary>Width and height of the map's passage mark in game pixels, without its 1 px ink outline.</summary>
+        public const int PassageSize = 7;
+
+        /// <summary>The map's passage mark, centred on (<paramref name="cx"/>, <paramref name="cy"/>): a hollow 7x7
+        /// lozenge in <paramref name="c"/> with a 1 px ink outline and an ink centre (both ends of a shortcut the map
+        /// cannot draw joined).</summary>
         public static void Passage(float cx, float cy, Color c)
         {
-            float x = Mathf.Round(cx) - 2, y = Mathf.Round(cy) - 2;
-            Fill(new Rect(x, y - 1, 5, 7), Ink); Fill(new Rect(x - 1, y, 7, 5), Ink);
+            int half = PassageSize / 2;
+            float mx = Mathf.Round(cx), my = Mathf.Round(cy), x = mx - half, y = my - half;
+            // Ink backing: the same lozenge one pixel larger, so no corner covers what is beside the mark.
+            for (int dy = -half - 1; dy <= half + 1; dy++)
+            {
+                int w = half + 1 - Mathf.Abs(dy);
+                Fill(new Rect(mx - w, my + dy, 2 * w + 1, 1), Ink);
+            }
             for (int r = 0; r < PassageRows.Length; r++)
                 for (int k = 0; k < PassageRows[r].Length; k++)
                     if (PassageRows[r][k] == '#') Fill(new Rect(x + k, y + r, 1, 1), c);
