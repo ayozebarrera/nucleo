@@ -8,7 +8,7 @@ namespace Nucleo.Tests
     /// biome has a light block, values sit in sane ranges, and a biome without a block gets no light.</summary>
     public sealed class ZoneLightTests
     {
-        static readonly string[] Built = { "pueblo", "grieta", "bosque" };
+        static readonly string[] Built = { "pueblo", "grieta", "bosque", "lagos" };
 
         static ZoneLightFile File()
         {
@@ -53,13 +53,17 @@ namespace Nucleo.Tests
             var f = File();
             Assert.That(f.LightFor("grieta").exposure, Is.LessThan(f.LightFor("bosque").exposure), "the grieta is penumbra");
             Assert.That(f.LightFor("pueblo").shaftStrength, Is.EqualTo(0f), "pueblo: soft moonlight, no shaft fan");
+            var lagos = f.LightFor("lagos");
+            Assert.That(lagos, Is.Not.Null, "lagos: the water glows from below");
+            Assert.That(lagos.keyY, Is.LessThan(0f), "lagos: the key light comes from below (the glowing water), not the sky");
+            Assert.That(lagos.exposure, Is.LessThan(f.LightFor("bosque").exposure), "lagos: deeper than the last sun");
         }
 
         [Test]
         public void LightFor_UnknownOrEmptyBiome_IsNoLight()
         {
             var f = File();
-            Assert.That(f.LightFor("lagos"), Is.Null, "lagos has no light block yet");
+            Assert.That(f.LightFor("ruinas"), Is.Null, "ruinas has no light block yet");
             Assert.That(f.LightFor(null), Is.Null);
             Assert.That(ZoneLight.Parse("not json"), Is.Null);
             Assert.That(ZoneLight.Parse(""), Is.Null);

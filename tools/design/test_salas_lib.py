@@ -110,6 +110,37 @@ class LintTest(unittest.TestCase):
         self.assertEqual([c for _, c, _ in kept], [])
         self.assertEqual([c for _, c, _ in accepted], ["bloqueo-sin-anclar"])
 
+    # ---- Lagos Turquesa (lagos-turquesa.md, "Modelo del validador")
+    def lake(self, rid):
+        """Floor at row 11 on both shores, a 14-wide deep pool (rows 11-15) between them."""
+        r = Room(rid, rid, 30, 20)
+        r.carve(1, 1, 28, 10).door_side("L", 8, 10, "1").door_side("R", 8, 10, "2")
+        r.carve(8, 11, 21, 15, "~")
+        return r
+
+    def test_deep_water_is_a_wall_without_agua(self):       # LD1: the pool closes the way until the Manantial
+        self.lake("W").save({})
+        self.assertNotIn("2", salas_lib.analyse("W", KEYS)["1"][0])
+        self.assertIn("2", salas_lib.analyse("W", KEYS | {"AGUA"})["1"][0])
+
+    def test_submerged_mushroom_needs_setas_and_agua(self):  # LD5: the ledge 6 rows above the water
+        r = self.lake("M")
+        r.fill(22, 6, 28, 10).carve(22, 1, 28, 5).door_side("R", 8, 10, "#").door_side("R", 3, 5, "2")
+        r.put(18, 15, "m")
+        r.save({})
+        for keys, reach in ((KEYS | {"AGUA"}, False), (KEYS | {"SETAS"}, False), (KEYS | {"AGUA", "SETAS"}, True)):
+            self.assertEqual("2" in salas_lib.analyse("M", keys)["1"][0], reach, keys)
+
+    def test_strong_current_needs_a_calm_column(self):       # LD4: no one-way water passage
+        r = self.lake("U")
+        r.fill(12, 11, 12, 15, "^")
+        r.save({})
+        self.assertNotIn("corriente-sin-columna", checks("U"))   # the pool beside it is calm water
+        q = Room("V", "V", 20, 20)
+        q.carve(1, 1, 18, 10).door_side("L", 8, 10, "1").carve(9, 11, 10, 18, "^")
+        q.save({})
+        self.assertIn("corriente-sin-columna", [c for c, _ in lint_static("V")])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -709,7 +709,7 @@
     },
     {
      "door": "2",
-     "to": "L1",
+     "to": "L11",
      "toDoor": "1"
     }
    ],
@@ -718,7 +718,7 @@
    "boss": false,
    "mapX": 9,
    "mapY": 10,
-   "note": "Tres rebotes de dificultad creciente sobre la sima; quien cae vuelve por las lianas (sin espinas). Al otro lado, el túnel baja a los Lagos (L1)."
+   "note": "Tres rebotes de dificultad creciente sobre la sima; quien cae vuelve por las lianas (sin espinas). Al otro lado, el túnel baja a los Lagos (el descanso L11, luego L1)."
   },
   {
    "id": "B7",

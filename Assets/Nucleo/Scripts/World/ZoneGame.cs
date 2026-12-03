@@ -35,6 +35,9 @@ namespace Nucleo.World
         [SerializeField] TextAsset abilitiesData;
         /// <summary>Map colours of purified rooms and the colouring effect (Assets/Nucleo/Data/mapa-color.json).</summary>
         [SerializeField] TextAsset mapColorsData;
+        /// <summary>Deep water and AGUA tuning (Assets/Nucleo/Data/agua.json).</summary>
+        [SerializeField] TextAsset aguaData;
+        AguaConfig agua;
         // The playable prologue, El Pueblo (Assets/Nucleo/Data/prologo.json; rooms in tools/design/salas_pueblo.py).
         [SerializeField] TextAsset prologueData;
         // The told prologue's shots (Assets/Nucleo/Data/prologo-escena.json; design/narrativa/prologo-escena.md).
@@ -499,6 +502,14 @@ namespace Nucleo.World
             giant.Motor.Abilities = state.Abilities;
             giant.KillY = -50f; // rooms handle falling out through their doors
             giant.VineQuery = b => room != null && room.TouchesVine(b);
+            // Deep water and AGUA (design/zonas/lagos-turquesa.md § "El poder del Agua").
+            agua = AguaConfig.FromJson(aguaData != null ? aguaData.text : null);
+            foreach (var err in agua.Validate()) Debug.LogWarning("[Zone] agua.json: " + err);
+            kit.agua = agua;
+            giant.SetAgua(agua);
+            giant.WaterQuery = p => room != null ? room.WaterAt(p) : null;
+            giant.HasAgua = () => state.Has("AGUA");
+            giant.CoreMaterial = coreMat;
             giant.VineCenterQuery = b => room != null ? room.VineCenterX(b) : null;
             giant.StompFoot = OnStompFoot;
             giant.Landed += (speed, heavy) =>
@@ -763,7 +774,7 @@ namespace Nucleo.World
             var bio = kit.biome;
             bool village = bio != null && !string.IsNullOrEmpty(bio.ambience);
             a.SetAmbience(village ? bio.ambience : "cave_drone", village ? 0.5f : 0.8f, 2f);
-            bool water = System.Array.Exists(def.grid, r => r.IndexOf('w') >= 0);
+            bool water = System.Array.Exists(def.grid, r => r.IndexOfAny(new[] { 'w', '~', '{', '^', '<', '>' }) >= 0);
             bool corrupt = System.Array.Exists(def.grid, r => r.IndexOfAny(new[] { 'c', 'D', 'N', 'n' }) >= 0);
             bool camp = System.Array.Exists(def.grid, r => r.IndexOf('A') >= 0); // the friend's camp fire
             corruptBed = !camp && !water && corrupt;
@@ -841,6 +852,7 @@ namespace Nucleo.World
             }
             char side = door != null ? room.Grid.DoorSide(door[0]) : '?';
             giant.transform.position = new Vector3(p.x, p.y, 0f);
+            giant.ResetWater(giant.transform.position);
             giant.Motor.Velocity = side == 'B' ? new Vector2(0f, 6f) : Vector2.zero;
             if (side == 'L') giant.Motor.Velocity = new Vector2(2f, 0f);
             if (side == 'R') giant.Motor.Velocity = new Vector2(-2f, 0f);

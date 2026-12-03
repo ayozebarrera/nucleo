@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Lagos Turquesa (L1-L4 first; design/zonas/lagos-turquesa.md, hito M4). Same DSL and validator as the other zones
+(salas_lib.py). Writes Assets/Nucleo/Data/Zones/lagos.json and prints the reach report.
+
+The giant arrives from B11 (the mushroom chasm) with PURIFICAR, LIANAS, LEER, PISOTON, CORAZON and SETAS. The first
+half (L1-L4) is played around the water with the mushrooms; the Manantial (L4) gives AGUA.
+
+Decision 2026-12-03 (rest altars live in their own rooms, no enemies): LD8's rest at L1 moves to L11, a small room
+on the tunnel between B11 and L1 (the first thing in the zone, like a bench at its door), so L1 keeps its crab.
+
+Usage: python3 tools/design/salas_lagos.py   (--dump prints the grids)
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from salas_lib import ROOMS, Room, analyse, report  # noqa: E402
+
+def mirror(r):
+    """Flips a room left-right (the spec's sketches of L3 and L4 face the other way from where the doors put them)."""
+    swap = {"<": ">", ">": "<"}
+    r.g = [[swap.get(ch, ch) for ch in row[::-1]] for row in r.g]
+    return r
+
+
+ARRIVE = {"PURIFICAR", "LIANAS", "LEER", "INSCRIPCION", "LOSA", "PISOTON", "CORAZON", "SETAS"}
+WATER = ARRIVE | {"AGUA"}
+
+# ---------------------------------------------------------------- L1: the shore (arrival, the water rule, the crab)
+r = Room("L1", "Orilla", 46, 24)
+r.carve(1, 1, 44, 16)
+r.door_side("L", 3, 5, "1")                              # the tunnel from the rest room L11 (and B11 behind it)
+r.fill(1, 6, 5, 23).fill(6, 8, 8, 23).fill(9, 10, 11, 23).fill(12, 12, 14, 23).fill(15, 14, 17, 23)   # 2 m steps down
+r.fill(18, 16, 25, 23)                                   # the near shore
+r.carve(26, 17, 33, 21, "~")                             # the cove: 8 m of deep water, 1 m under the shore (LD1)
+r.fill(34, 16, 44, 23).door_side("R", 13, 15, "2")       # the far shore -> L2
+r.put(24, 15, "m").put(25, 15, "m")                      # a mushroom at the edge of the shore...
+r.fill(27, 11, 36, 11)                                   # ...to the rock arch over the cove
+r.put(38, 15, "m").put(39, 15, "m")                      # and the way back up to the arch
+r.put(42, 15, "z")                                       # the crystal crab on the far shore
+r.save({"1": "L11.2", "2": "L2.1"}, light=True, mapxy=(10, 11),
+       note="Llegada a los Lagos. Escalones de 2 m bajan del túnel a la orilla; una cala de agua honda de 8 m no se "
+            "salta: quien cae se hunde y vuelve a la orilla sin daño (LD1). Una seta lanza al arco de roca sobre la cala "
+            "y otra devuelve a él desde la otra orilla. El cangrejo de cristal vigila la orilla lejana. ")
+
+# ---------------------------------------------------------------- L11: rest room on the tunnel from B11
+r = Room("L11", "Remanso", 18, 11)
+r.carve(1, 2, 16, 8).door_side("L", 6, 8, "1").door_side("R", 6, 8, "2")
+r.put(9, 8, "S")
+r.save({"1": "B11.2", "2": "L1.1"}, light=True, mapxy=(9, 11),
+       note="Descanso a la entrada de los Lagos, en el túnel que baja de la sima de las setas: el rumor del agua "
+            "delante, sin enemigos (decisión 2026-12-03: los descansos van en su propia sala).")
+
+# ---------------------------------------------------------------- L2: the dead waterfall (mushrooms upwards, the dam)
+r = Room("L2", "Cascada muerta", 30, 40)
+r.carve(1, 1, 28, 37).door_side("L", 35, 37, "1")      # the dry pool at the foot of the gorge, from L1
+r.put(13, 37, "m").put(14, 37, "m")                     # 1: the floor mushroom, a straight bounce...
+r.fill(16, 33, 28, 33)                                  # ...to a shelf 5 m up
+r.fill(26, 12, 27, 32, "v")                             # 2: 6 m of vines up the wall, capped by the river bed
+r.fill(12, 21, 25, 21)                                  # the wide ledge beside the vines (the crab)
+r.put(19, 20, "z")
+r.put(12, 20, "m").put(13, 20, "m")                     # 3: a mushroom at its edge, across the gorge...
+r.fill(1, 16, 8, 16)                                    # ...to the far ledge 5 m higher
+r.put(7, 15, "m").put(8, 15, "m")                       # 4: a mushroom up through the gap to the river bed
+r.fill(9, 11, 28, 11)                                   # the river bed (row 11), open over the last mushroom
+r.fill(1, 1, 28, 6).fill(1, 7, 6, 11)                   # the bed is a low channel under the gorge roof
+r.fill(20, 7, 21, 10, "c")                              # the dam of crust: purified, the river runs and falls again
+r.door_side("R", 8, 10, "2")                            # the bed goes on to L3, high
+r.save({"1": "L1.2", "2": "L3.1"}, light=True, mapxy=(12, 9),
+       note="Garganta de la cascada seca. Seta del suelo, lianas, seta al otro lado y seta al cauce: subir en zigzag. "
+            "Arriba, la presa de costra embalsa el río; purificarla devuelve la cascada (cae por el hueco de la última "
+            "seta, sin colisión) y abre el cauce a L3. Quien cae vuelve a una repisa o a la poza seca, sin espinas ni "
+            "agua (LD9).")
+
+# ---------------------------------------------------------------- L3: the turquoise lake (over it now, under it later)
+r = Room("L3", "Lago turquesa", 72, 36)
+r.carve(1, 1, 70, 20)
+r.carve(1, 21, 70, 33, "~")                             # the lake: surface row 21, the bottom always in sight
+r.fill(58, 1, 61, 2).fill(60, 3, 61, 19, "v")           # vines from the river bed down the wall to the shore
+r.fill(62, 6, 70, 6).door_side("R", 3, 5, "1")          # the ledge at the mouth of the river bed (from L2)
+r.fill(56, 20, 70, 34)                                  # the right shore
+r.put(56, 19, "m").put(57, 19, "m")                     # shore mushroom up to the first (high) island
+# islands: high ones reached by a mushroom from the low ones on either side; slabs over the water, the lake open below
+r.fill(47, 15, 52, 26)                                  # I1 high (out of a jump from the vines)
+r.fill(40, 20, 44, 26).put(41, 19, "m").put(42, 19, "m")   # I2 low: its mushroom reaches both high islands
+r.fill(31, 15, 36, 26)                                  # I3 high
+r.put(33, 14, "m").put(34, 14, "m").fill(27, 10, 30, 10).put(28, 9, "K")   # optional: up to a high glass ledge (Onda ancha)
+r.fill(21, 20, 27, 26).put(26, 19, "m").put(27, 19, "m").put(21, 19, "m").put(22, 19, "m")   # I4 low
+r.put(38, 13, "u").put(29, 16, "u")                     # light jellyfish over the gaps I2-I3 and I3-I4
+r.fill(1, 15, 17, 20)                                   # the left shore, a shelf over the water
+r.put(4, 14, "m").put(5, 14, "m").fill(8, 10, 12, 10).put(11, 9, "m").put(12, 9, "m")   # two mushrooms up the wall...
+r.fill(1, 6, 7, 6).door_side("L", 3, 5, "2")            # ...to the high door: L4
+# under the water, seen from above from the start: the canal to G10, the tunnel to the Manantial, the glyph door to L10
+# and the way down to L5
+r.door_side("L", 26, 28, "3")                           # (moved under the west shore after the flip)
+r.carve(1, 30, 8, 32, "{").door_side("L", 30, 32, "6")  # the Manantial's gentle current comes out here
+r.carve(34, 34, 37, 34, "L").door_side("B", 34, 37, "4")
+r.carve(50, 34, 53, 34, "~").door_side("B", 50, 53, "5")
+mirror(r)
+r.carve(1, 26, 15, 28, "~").door_side("L", 26, 28, "3")  # the canal to G10 runs west under the shore (La Grieta is west)
+r.door_side("R", 26, 28, "#")
+r.save({"1": "L2.2", "2": "L4.1", "3": "G10.1", "4": "L10.1", "5": "L5.1", "6": "L4.2"}, gives=["VETA:onda_ancha"],
+       light=True, mapxy=(10, 13),
+       note="El centro de los Lagos. Primera visita: por encima, de islote en islote; a cada islote alto se sube con una "
+            "seta desde uno bajo, en los dos sentidos. Dos medusas de luz sobre los huecos. Desde arriba se ve todo el "
+            "fondo: el canal a G10, la puerta de glifos a L10, la bajada a L5 y la boca del túnel del Manantial. Con "
+            "AGUA se vuelve y se baja. Opcional: una seta en el islote 3 sube a la repisa de cristal con Onda ancha.")
+
+# ---------------------------------------------------------------- L4: the Manantial (the AGUA power)
+r = Room("L4", "Manantial", 40, 48)
+r.carve(1, 1, 38, 19)
+r.fill(31, 20, 38, 46).door_side("R", 17, 19, "1")      # the ground by the door (from L3's mushroom chain)
+r.carve(6, 20, 30, 20, "w").carve(6, 21, 30, 28, "~")   # the spring basin under a mat of roots (LD3)
+r.fill(18, 21, 19, 28, "^")                             # the spring's strong current, calm water either side (LD4)
+r.carve(26, 29, 29, 43, "{").carve(26, 44, 38, 46, "{").door_side("R", 44, 46, "2")   # the tunnel, gentle current, to L3
+r.put(31, 19, "m").put(32, 19, "m")                     # a mushroom up to the rock
+r.fill(12, 15, 27, 15).put(15, 14, "N").put(16, 14, "N").put(17, 14, "N")   # the rock 5 m up, the corrupted spring
+mirror(r)
+r.save({"1": "L3.2", "2": "L3.6"}, gives=["AGUA"], light=True, mapxy=(8, 13),
+       note="El Manantial. Una seta sube al peñasco; purificar el manantial corrupto da AGUA y por la estera se ve "
+            "huir una sombra larga de cristal (la Serpiente). Primer uso sin peligro: purificar la estera, bucear, la "
+            "corriente fuerte de la fuente (con agua tranquila a los lados) y el túnel del fondo, con corriente suave, "
+            "a L3 por debajo del lago. Sin enemigos.")
+
+# ---------------------------------------------------------------- L5: the lake bottom (the eel; the serpent behind glass)
+r = Room("L5", "Fondo del lago", 60, 26)
+r.carve(1, 1, 58, 24, "~").door_side("T", 18, 21, "1")   # all under water, down from L3's bottom
+r.fill(24, 1, 28, 15)                                   # the rock between the high chamber and the corridor
+r.put(23, 22, "y")                                      # eel 1: a hole at the foot of the chamber's right wall
+r.put(44, 1, "y")                                       # eel 2: in the corridor roof
+r.put(46, 24, "z")                                      # a crab walking the bottom
+r.fill(55, 1, 57, 24, "F").door_side("R", 10, 12, "4")  # the glass wall (LD6): the serpent's shadow passes behind
+r.door_side("L", 9, 11, "3").door_side("B", 4, 7, "2")  # 3: the current down from the forest (L9); 2: down to L6
+r.save({"1": "L3.5", "2": "L6.1", "3": "L9.1", "4": "L8.3"}, mapxy=(10, 15),
+       note="Primera sala entera bajo el agua. Cámara alta con una anguila a ras del fondo (se pasa por encima o "
+            "mientras se recoge); pasillo con otra en el techo y un cangrejo en el fondo. A la derecha, la pared de "
+            "cristal reforzada: detrás, en lo oscuro, pasa una silueta enorme (la Serpiente). Con EMBESTIDA se rompe "
+            "desde L8: atajo (LD6).")
+
+# ---------------------------------------------------------------- L6: the lake shrine (air pocket, MEMORIA_3, rest)
+r = Room("L6", "Santuario del lago", 40, 27)
+r.carve(4, 1, 7, 20, "~").door_side("T", 4, 7, "1")      # the well down from L5
+r.carve(4, 17, 38, 25, "~")                             # water under the temple floor
+r.carve(9, 5, 33, 15)                                   # the dome: an air pocket over a dry floor (row 16)
+r.carve(10, 16, 12, 16, "~")                            # the pool in the floor you come up through
+r.carve(30, 16, 32, 16, "~")                            # the far pool, back down to the strong current
+r.put(16, 15, "S").put(23, 15, "K")                     # rest and the memory altar
+r.door_side("R", 23, 25, "2")
+r.save({"1": "L5.2", "2": "L7.1"}, gives=["MEMORIA_3"], light=True, mapxy=(10, 17),
+       decor=[dict(kind="mural", x=20, row=10)],
+       note="Un templo del pueblo del gigante bajo el lago: se entra buceando y se sale a una bolsa de aire con suelo "
+            "seco. Descanso, el tercer recuerdo y un mural (el pueblo bebiendo del manantial; una serpiente de agua "
+            "clara enroscada en la fuente; en el último panel, con cristales magenta por dentro). Sin enemigos. La poza "
+            "del fondo baja a la corriente que sube a L7.")
+
+# ---------------------------------------------------------------- L7: the islets (the zone's exam)
+r = Room("L7", "Islotes", 64, 28)
+r.carve(1, 1, 62, 17).carve(1, 18, 62, 25, "~")         # surface at row 18
+r.fill(3, 19, 3, 25, "^").door_side("L", 23, 25, "1")   # the strong current up from L6; the calm column by the door is the way back (LD4)
+r.fill(8, 17, 13, 21).fill(20, 17, 24, 21)              # low islets (stand at row 16), the water open under them
+r.put(26, 15, "u").put(16, 13, "u")                     # jellyfish over the gaps
+r.fill(27, 13, 39, 17).fill(27, 18, 27, 21).fill(39, 18, 39, 21)   # the big island; the cave under it is open low on both sides
+r.put(23, 16, "m").put(24, 16, "m")                     # the only dry mushroom: up to the big island
+r.put(33, 12, "z")                                      # crab on the big island (6 m of floor)
+r.put(29, 21, "y").put(35, 25, "K")                     # in the cave: an eel guarding Piel de roca
+r.fill(43, 17, 47, 21).put(46, 14, "u").put(44, 16, "z")   # the last islet: crab and jellyfish together
+r.fill(54, 13, 62, 26).door_side("R", 10, 12, "2")      # the right wall; its ledge 5 m above the water
+r.put(52, 25, "m")                                      # the submerged mushroom at the foot of the wall (LD5)
+r.put(45, 24, "y")                                      # an eel low by the wall, off the launch column
+r.save({"1": "L6.2", "2": "L12.1"}, gives=["VETA:piel_de_roca"], mapxy=(12, 17),
+       note="El examen de la zona. Islotes bajos sobre el agua, medusas sobre los huecos; una seta lleva al islote "
+            "grande (cangrejo); bajo él, una cueva sumergida con una anguila y Piel de roca. A la repisa de la pared "
+            "derecha, 5 m sobre el agua, solo llega la seta sumergida de su pie (LD5). La repisa da a la antesala "
+            "(L12, descanso) y a la Serpiente.")
+
+# ---------------------------------------------------------------- L12: rest room before the serpent
+r = Room("L12", "Antesala", 18, 11)
+r.carve(1, 2, 16, 8).door_side("L", 6, 8, "1").door_side("R", 6, 8, "2")
+r.put(9, 8, "S")
+r.save({"1": "L7.2", "2": "L8.1"}, light=True, mapxy=(14, 16),
+       note="Descanso a una sala de la arena (LD8; decisión 2026-12-03: el descanso va en su propia sala). Del otro "
+            "lado, el ruido del agua que no para.")
+
+
+def walk(keys, start=("L11", "1")):
+    """Rooms entered and doors reached from `start`, crossing doors of built rooms, with a fixed set of keys."""
+    seen, doors, q = {start}, set(), [start]
+    while q:
+        rid, d = q.pop()
+        res = analyse(rid, keys)
+        for dd in res.get(d, ([], []))[0]:
+            doors.add((rid, dd))
+            ex = next((e for e in ROOMS[rid]["exits"] if e["door"] == dd), None)
+            if ex and ex["to"] in ROOMS and (ex["to"], ex["toDoor"]) not in seen:
+                seen.add((ex["to"], ex["toDoor"]))
+                q.append((ex["to"], ex["toDoor"]))
+    return {rid for rid, _ in seen}, doors
+
+
+def zone_checks():
+    """lagos-turquesa.md, "Comprobaciones": what each key set reaches, and what it must not."""
+    found, lines = [], []
+
+    def expect(cond, rid, text):
+        if not cond:
+            found.append((rid, "llaves-de-zona", text))
+
+    rooms, doors = walk(ARRIVE)
+    lines.append(f"  [llegada] salas: {sorted(rooms)}")
+    expect(("L1", "2") in doors, "L1", "la orilla lejana (L2) no se alcanza con SETAS")
+    expect(("L2", "2") in doors, "L2", "el cauce alto (L3) no se alcanza con SETAS y PURIFICAR")
+    expect(("L3", "2") in doors, "L3", "la puerta alta a L4 no se alcanza con SETAS")
+    expect(not {("L3", d) for d in "3456"} & doors, "L3", "el fondo del lago se alcanza sin AGUA")
+    expect("L4" in rooms, "L4", "el Manantial no se alcanza")
+    wrooms, wdoors = walk(WATER)
+    for d, what in (("3", "el canal a G10"), ("4", "la puerta de glifos a L10"), ("5", "la bajada a L5"), ("6", "el túnel del Manantial")):
+        expect(("L3", d) in wdoors, "L3", f"{what} no se alcanza con AGUA")
+    back, bdoors2 = walk(WATER, ("L4", "1"))
+    expect(("L4", "2") in bdoors2, "L4", "con AGUA el túnel del fondo de L4 no se alcanza")
+    deep, ddoors = walk(WATER, ("L5", "1"))
+    expect(("L7", "2") in ddoors, "L7", "con AGUA la repisa del jefe (L12) no se alcanza")
+    expect(("L5", "4") not in ddoors, "L5", "la pared de cristal se cruza sin EMBESTIDA")
+    from salas_lib import analyse as _a
+    expect("2" not in _a("L7", WATER - {"SETAS"})["1"][0], "L7", "la repisa del jefe se alcanza sin la seta sumergida")
+    noset, ndoors = walk(ARRIVE - {"SETAS"})
+    expect(("L2", "2") not in ndoors, "L2", "el cauce se alcanza sin SETAS")
+    back, bdoors = walk(ARRIVE, ("L1", "2"))
+    expect(("L11", "1") in bdoors, "L1", "desde la orilla lejana no se vuelve a B11")
+    return found, lines
+
+
+def main():
+    plan = [("L11", ARRIVE), ("L1", ARRIVE), ("L1", WATER), ("L2", ARRIVE), ("L2", ARRIVE - {"PURIFICAR"}),
+            ("L3", ARRIVE), ("L3", WATER), ("L4", ARRIVE), ("L4", ARRIVE, "N"), ("L4", WATER),
+            ("L5", WATER), ("L6", WATER), ("L7", WATER), ("L12", WATER), ("L5", WATER | {"FUERZA"})]
+    extra, lines = zone_checks()
+    print("Llaves de zona (desde B11)")
+    print("\n".join(lines))
+    sys.exit(1 if report(plan, "L", "Lagos Turquesa", "Assets/Nucleo/Data/Zones/lagos.json", extra) else 0)
+
+
+def dump():
+    for rm in ROOMS.values():
+        print(f"\n{rm['id']} {rm['name']} {len(rm['grid'][0])}x{len(rm['grid'])}")
+        for i, row in enumerate(rm["grid"]):
+            print(f"{i:2d} {row}")
+
+
+if __name__ == "__main__":
+    dump() if "--dump" in sys.argv else main()

@@ -1,5 +1,5 @@
 {
- "note": "Light per zone (developer chose round-3 B, 2026-12-03): the game's normal look. One block per biome id; a biome without a block is drawn without the light pass (lagos, ruinas, nucleo come later, plan in design/arte/luz-zonas.md). Colours hex, depths in metres from the camera (play plane = 30). Pueblo: soft silver moonlight, no shafts. Grieta: cracks in the ceiling, penumbra, the darkest. Bosque: the last sunlight.",
+ "note": "Light per zone (developer chose round-3 B, 2026-12-03): the game's normal look. One block per biome id; a biome without a block is drawn without the light pass (ruinas, nucleo come later, plan in design/arte/luz-zonas.md). Colours hex, depths in metres from the camera (play plane = 30). Pueblo: soft silver moonlight, no shafts. Grieta: cracks in the ceiling, penumbra, the darkest. Bosque: the last sunlight. Lagos: no sun any more, the water glows turquoise from below.",
  "lights": [
   {
    "biome": "pueblo",
@@ -81,6 +81,34 @@
    "corruptDark": 0.55,
    "rim": "ffc35a",
    "rimK": 0.85,
+   "rimGap": 1.2,
+   "rimMaxDepth": 33.5,
+   "rimMinDepth": 28.4
+  },
+  {
+   "biome": "lagos",
+   "color": "5fe8d8",
+   "colorK": 0.35,
+   "keyX": 0.5,
+   "keyY": -0.25,
+   "keyFalloff": 0.5,
+   "keySteps": 3,
+   "exposure": 0.6,
+   "shaftStrength": 0.0,
+   "shaftCount": 0,
+   "shaftWidth": 0.12,
+   "shaftNoOpening": 0.4,
+   "shaftOnPlane": 0.25,
+   "shaftFar": 0.6,
+   "shaftFarDepth": 45,
+   "shadow": "0e2a3a",
+   "shadowK": 0.6,
+   "contrast": 1.2,
+   "pivot": 0.14,
+   "shadowFloor": 0.5,
+   "corruptDark": 0.55,
+   "rim": "8af0e4",
+   "rimK": 0.3,
    "rimGap": 1.2,
    "rimMaxDepth": 33.5,
    "rimMinDepth": 28.4

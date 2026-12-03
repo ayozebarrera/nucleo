@@ -31,6 +31,8 @@ namespace Nucleo.World
         public BiomeDef biome; public Dictionary<string, Material> mats = new();
         /// <summary>Falling leaves, waterfalls.</summary>
         public Material leafFall, waterfall;
+        /// <summary>Deep water tuning and look (agua.json).</summary>
+        public Nucleo.Gameplay.AguaConfig agua;
     }
 
     /// <summary>
@@ -281,7 +283,7 @@ namespace Nucleo.World
                 float rad = Mathf.Max(r.width, r.height) * 0.5f + extra;
                 if (rad > bestCorrupt) { bestCorrupt = rad; CorruptCenter = new Vector3(r.center.x, r.center.y, 0.5f); CorruptRadius = rad; }
             }
-            foreach (char ch in "cDFkwMKNSXBAmLneobqgjrtafGCRp")
+            foreach (char ch in "cDFkwMKNSXBAmLneobqgjzurtafGCRp")
                 foreach (var cells in g.Groups(ch))
                 {
                     var r = RoomGrid.Bounds(cells);
@@ -313,6 +315,8 @@ namespace Nucleo.World
                         'q' => go.AddComponent<Nucleo.World.Enemies.EscarabajoEnemy>(),
                         'g' => go.AddComponent<Nucleo.World.Enemies.RaizEnemy>(),
                         'j' => go.AddComponent<Nucleo.World.Enemies.EnjambreEnemy>(),
+                        'z' => go.AddComponent<Nucleo.World.Enemies.CangrejoEnemy>(),
+                        'u' => go.AddComponent<Nucleo.World.Enemies.MedusaEnemy>(),
                         'r' => go.AddComponent<DormantRootEntity>(),
                         't' => go.AddComponent<PlugEntity>(),
                         'a' => go.AddComponent<SourceKnotEntity>(),
@@ -326,6 +330,7 @@ namespace Nucleo.World
                     if (ch == 'c' || ch == 'D' || ch == 'N' || ch == 'X' || ch == 'w' || ch == 'n') ConsiderCorruption(r, ch == 'N' ? 4f : 2.5f);
                     if (ch == 'B' && !state.Flag(Def.id + ":boss")) ConsiderCorruption(new Rect(r.center.x - 4, 0, 8, g.H), 4f);
                 }
+            BuildWater();
             // small pickups (the friend's requests): data cells, not grid characters
             foreach (var p in Def.pickups ?? System.Array.Empty<PickupDef>())
             {

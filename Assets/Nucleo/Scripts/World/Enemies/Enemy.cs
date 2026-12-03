@@ -129,6 +129,9 @@ namespace Nucleo.World.Enemies
         protected virtual void OnDeflect(Vector3 from) { }
         /// <summary>Bounce speed (m/s) when the golem lands on it, 0 = it cannot be landed on (contact hurts as usual).</summary>
         protected virtual float StompBounce => 0f;
+        /// <summary>Hits a landing or a Pisotón of <paramref name="hits"/> deals (the crab's shell on top: none; the
+        /// golem still bounces off and <see cref="OnDeflect"/> plays).</summary>
+        protected virtual int StompHits(int hits) => hits;
         /// <summary>How far below the top of the body the golem's feet may be and still count as a landing.</summary>
         protected virtual float StompMargin => 0.4f;
         /// <summary>Enemies without a baked model (<see cref="ModelName"/> null) build their own body: a mesh (kept
@@ -308,7 +311,8 @@ namespace Nucleo.World.Enemies
             if (StompBounce > 0f && !game.Stomping && BeetleRules.IsStomp(HurtBounds, game.PlayerBounds, game.PlayerVelocity.y, StompMargin))
             {
                 game.StompBounce(StompBounce);
-                TakeHit(new Vector3(HurtBounds.center.x, HurtBounds.max.y + 1f, 0f), 1);
+                var top = new Vector3(HurtBounds.center.x, HurtBounds.max.y + 1f, 0f);
+                if (StompHits(1) > 0) TakeHit(top, StompHits(1)); else OnDeflect(top);
                 return;
             }
             // contact hurts with a smaller box than the one punches find: generous to hit, forgiving to touch
@@ -321,7 +325,9 @@ namespace Nucleo.World.Enemies
         public bool TryStomp(Bounds foot, int hits)
         {
             if (!isActiveAndEnabled || !Exposed || !HurtBounds.Intersects(foot)) return false;
-            TakeHit(new Vector3(HurtBounds.center.x, HurtBounds.max.y + 1f, 0f), hits, 0f, true); // lands even right after a punch
+            var top = new Vector3(HurtBounds.center.x, HurtBounds.max.y + 1f, 0f);
+            if (StompHits(hits) <= 0) { OnDeflect(top); return true; } // the crab's shell: the foot lands, no damage
+            TakeHit(top, StompHits(hits), 0f, true); // lands even right after a punch
             return true;
         }
 

@@ -33,6 +33,15 @@ Added for the prologue, El Pueblo (tools/design/salas_pueblo.py; all air for the
   G  a guard (patrols between the nearest 'h' on each side of its row; vision cone)
   h  a guard's patrol turn point          C  a cart to hide behind (push it with E)
   R  the bars of the giant's cell (solid until the friend opens them)
+Added for the Lagos Turquesa (design/zonas/lagos-turquesa.md, LD1-LD11):
+  ~  deep clean water. Without AGUA the body never stays in it (a fall into it sends the giant back to the last firm
+     floor: not reach). With AGUA it moves through it in every direction like a vine; from it, a normal 2-row jump.
+  {  gentle current (as ~; its direction is in the room's note)
+  ^ < >  strong current (inside the water): with AGUA the body only goes with it or sideways out of it (LD4: always a
+     calm column of ~ beside it, lint "corriente-sin-columna")
+  w  murky water becomes ~ with AGUA (the root mat retracts, LD3)
+  A mushroom 'm' under water (a submerged mushroom, LD5) launches the body up to 5 rows above the surface.
+  y anguila de las pozas, u medusa de luz, z cangrejo de cristal (air for the validator)
 
 The validator moves a 2x3 body cell by cell: walk, fall, jump up to 2 rows (5 from a live mushroom) and up to 5
 cells across, climb vines. It emits observations (what each entrance reaches with the keys held), never verdicts.
@@ -115,7 +124,7 @@ class Room:
 SOLID_ALWAYS = set("#")
 NEEDS = {"c": "PURIFICAR", "D": "CARGA", "F": "FUERZA", "k": None, "w": "AGUA", "M": "LOSA", "L": "LEER", "n": "LANZAR",
          "r": "CORAZON", "p": "PISOTON"}   # p: dry-root floor, stomped through from above (pisoton.md 3.8)
-DANGER = "eobqgjXB"   # enemies (e o b q g j), thorns X and a boss B: never in a room with a rest altar 'S'
+DANGER = "eobqgjyuzXB"   # enemies (e o b q g j), thorns X and a boss B: never in a room with a rest altar 'S'
 SPECIALS = "KNSBaf"     # points the reach report lists (altars, nodes, rest, boss, feeders, plug sources)
 
 
@@ -138,6 +147,8 @@ def plug_key(rid):
                 best = (d, e["to"])
     return "TAPON:" + best[1] if best else None
 JUMP_ROWS, BOUNCE_ROWS, REACH = 2, 5, 5
+WATER = "~{^<>"                # deep water and currents (lagos-turquesa.md, "Modelo del validador")
+CURRENTS = {"^": (0, -1), "<": (-1, 0), ">": (1, 0)}
 
 
 def solid(ch, keys):
@@ -170,6 +181,22 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
         return solid(g[y][x], keys)
 
     stomp = "PISOTON" in keys
+    water = "AGUA" in keys
+
+    def wet(xx, yy):
+        return 0 <= xx < W and 0 <= yy < H and (g[yy][xx] in WATER or (water and g[yy][xx] == "w"))
+
+    def swim(x, y):
+        """With AGUA, any body cell in water: the body swims (moves like on a vine, jumps from it)."""
+        return water and any(wet(x + dx, y - dy) for dx in (0, 1) for dy in (0, 1, 2))
+
+    def current(x, y):
+        for dx in (0, 1):
+            for dy in (0, 1, 2):
+                xx, yy = x + dx, y - dy
+                if 0 <= xx < W and 0 <= yy < H and g[yy][xx] in CURRENTS:
+                    return CURRENTS[g[yy][xx]]
+        return None
 
     def bounce_point(x, y):
         """pisoton.md 3.8: with PISOTON the top of c, D, t, X, w bounces like a jump (never standing on X)."""
@@ -198,6 +225,8 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
                     return False
                 if yy >= 0 and (cell_solid(xx, yy) or av and g[yy][xx] in av):
                     return False
+                if yy >= 0 and not water and g[yy][xx] in WATER:   # without AGUA the body never stays in water
+                    return False
         return True
 
     def grounded(x, y):
@@ -217,10 +246,14 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
         """Falls to the ground (or a vine). None if the fall goes through an avoided cell: the body would touch it."""
         if y is None:
             return None
-        while y + 1 < H and fits_raw(x, y + 1) and not grounded(x, y) and not vine(x, y) and not (bp and bounce_point(x, y)):
+        while y + 1 < H and fits_raw(x, y + 1) and not grounded(x, y) and not vine(x, y) and not swim(x, y) \
+                and not (bp and bounce_point(x, y)):
             y += 1
             if avoid and not fits(x, y):
                 return None
+        if not water and y + 1 < H and not grounded(x, y) and not vine(x, y) and \
+                any(0 <= x + dx < W and g[y + 1][x + dx] in WATER for dx in (0, 1)):
+            return None        # fell into the water: the game puts the giant back on the last floor (LD1)
         return y
 
     def both(nx, ny):
@@ -232,14 +265,26 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
 
     def moves(x, y):
         out = []
+        cur = current(x, y) if water else None
+        if cur:                # a strong current: only with it, or sideways out of it
+            cx, cy = cur
+            for mx, my in ((cx, cy), (cy, cx), (-cy, -cx)):
+                if (mx, my) != (0, 0) and fits(x + mx, y + my):
+                    out.append((x + mx, land(x + mx, y + my)))
+            return [p for p in out if p[1] is not None]
         for dx in (-1, 1):
             if fits(x + dx, y):
                 out.extend(both(x + dx, y))
         st = stomp_through(x, y)
         if st is not None:
             out.append((x, st))
-        if grounded(x, y) or vine(x, y) or bounce_point(x, y):
+        if grounded(x, y) or vine(x, y) or swim(x, y) or bounce_point(x, y):
             rise = BOUNCE_ROWS if (grounded(x, y) and on_mushroom(x, y)) else JUMP_ROWS
+            if rise == BOUNCE_ROWS and swim(x, y):      # submerged mushroom: up to 5 rows above the surface (LD5)
+                s = y
+                while s - 1 >= 0 and wet(x, s - 1):
+                    s -= 1
+                rise = (y - s) + BOUNCE_ROWS + 1
             for dx in range(-REACH, REACH + 1):
                 for up in range(1, rise + 1):
                     nx, ny = x + dx, y - up
@@ -248,7 +293,7 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
                         out.extend(both(nx, ny))
                 if dx != 0 and all(fits(x + (dx * i) // abs(dx), y - 1) for i in range(1, abs(dx) + 1)):
                     out.extend(both(x + dx, y - 1))
-        if vine(x, y):
+        if vine(x, y) or swim(x, y):
             for dy in (-1, 1):
                 if fits(x, y + dy):
                     out.append((x, y + dy))
@@ -310,7 +355,7 @@ def report(plan, zone_id, zone_name, out_path, extra=()):
         tail = f"  (sin tocar {avoid})" if avoid else ""
         for d, (doors, specials) in sorted(res.items()):
             print(f"  {rid:4s} [{ks:38s}] desde {d}: puertas {doors}  especiales {specials}{tail}")
-    biome = {"G": "grieta", "B": "bosque", "P": "pueblo"}.get(zone_id, zone_id.lower())
+    biome = {"G": "grieta", "B": "bosque", "P": "pueblo", "L": "lagos"}.get(zone_id, zone_id.lower())
     zone = dict(zone=zone_id, name=zone_name, biome=biome, rooms=list(ROOMS.values()))
     json.dump(zone, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"\nEscrito {out_path}: {len(ROOMS)} salas")
@@ -343,6 +388,7 @@ INFO_ONLY = {"corrupción-sin-propósito"}   # printed, never counted as a probl
 # plug are blockers; feeders, plug sources and enemy placeholders are air.
 BLOCKERS += "rt"
 AIRLIKE |= set("afqgj")
+AIRLIKE |= set("~{^<>yuz")   # Lagos Turquesa: water, currents and the lake enemies
 
 
 def _airlike(ch):
@@ -450,6 +496,16 @@ def lint_static(rid):
                         _airlike(at(x + out, y)):
                     found.append(("repisa-en-liana", f"col {x} fila {y}: repisa suelta junto a las lianas, se pisa "
                                                      f"a media altura"))
+    # LD4: a strong current always has a calm water column (~ or {) beside it, so no water passage is one-way.
+    for ch, cells in _groups(g, "^<>"):
+        x0, y0, x1, y1 = _span(cells)
+        if ch == "^":
+            sides = [[(x0 - 1, y) for y in range(y0, y1 + 1)], [(x1 + 1, y) for y in range(y0, y1 + 1)]]
+        else:
+            sides = [[(x, y0 - 1) for x in range(x0, x1 + 1)], [(x, y1 + 1) for x in range(x0, x1 + 1)]]
+        if not any(all(at(x, y) in "~{" for x, y in side) for side in sides):
+            found.append(("corriente-sin-columna", f"corriente '{ch}' {_fmt(cells)} sin una columna de agua tranquila "
+                                                   f"al lado (LD4: no hay pasos de un solo sentido en el agua)"))
     # Rest rooms hold no danger (developer decision 2026-12-03, like Hollow Knight benches): a room with a rest altar 'S'
     # must have no enemy, thorns or boss.
     if any("S" in row for row in g):

@@ -310,6 +310,8 @@ namespace Nucleo.World
         /// <inheritdoc/>
         protected override void Build()
         {
+            // LD3: once purified with AGUA the mat of roots is gone and the pool is clean deep water.
+            if (state.Flag(Id)) { room.OpenWater(Cells); return; }
             RoomView.SolidBox(transform, Cells);
             // Murky water, opened much later with AGUA: it must read as water, not as crust to purify (nivel-de-estilo.md
             // rule 3). A still near-black teal surface flush with the floor, sheen and bubbles, dead roots and sludge at
@@ -319,6 +321,16 @@ namespace Nucleo.World
             Mesh("Sheen", sheen, kit.waterSheen, Vector3.zero);
             Mesh("DeadRoots", dead, kit.deadRoot, Vector3.zero);
             Mesh("Banks", banks, kit.rockDark, Vector3.zero);
+        }
+
+        /// <summary>With AGUA a purifying wave reaching the mat (from above or below) retracts it: clean water (LD3).</summary>
+        public override void OnPurify(ZoneGame game, Vector3 at, float radius, float charge)
+        {
+            if (state.Flag(Id) || !state.Has("AGUA")) return;
+            if (Vector3.Distance(WorldBounds.ClosestPoint(at), at) > radius) return;
+            state.SetFlag(Id);
+            foreach (Transform c in transform) Destroy(c.gameObject);
+            room.OpenWater(Cells);
         }
     }
 
