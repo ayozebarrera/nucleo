@@ -77,7 +77,7 @@ r = Room("L3", "Lago turquesa", 72, 36)
 r.carve(1, 1, 70, 20)
 r.carve(1, 21, 70, 33, "~")                             # the lake: surface row 21, the bottom always in sight
 r.fill(58, 1, 61, 2).fill(60, 3, 61, 19, "v")           # vines from the river bed down the wall to the shore
-r.fill(58, 1, 59, 2, "n").carve(60, 0, 61, 2).fill(60, 0, 61, 2, "v").door_side("T", 58, 61, "7")   # world C: a high node over the vines, up to the Hornos (F8)
+r.carve(58, 0, 61, 2).fill(58, 1, 61, 2, "n").door_side("T", 58, 61, "7")   # world C: a high node over the vines, up to the Hornos (F8)
 r.fill(62, 6, 70, 6).door_side("R", 3, 5, "1")          # the ledge at the mouth of the river bed (from L2)
 r.fill(56, 20, 70, 34)                                  # the right shore
 r.put(56, 19, "m").put(57, 19, "m")                     # shore mushroom up to the first (high) island
