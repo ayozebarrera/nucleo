@@ -2199,6 +2199,8 @@ namespace Nucleo.World
             Application.Quit(1);
         }
 
+        float routeBossHealth = float.MaxValue;
+
         void RouteWatch()
         {
             if (routeOver || t0 < 0f) return;
@@ -2213,6 +2215,8 @@ namespace Nucleo.World
             }
             if ((giant.transform.position - routeAnchor).sqrMagnitude > 1f) { routeAnchor = giant.transform.position; routeStillT = now; }
             if (talking != null || vetaScreen.Open) routeStillT = now; // reading is progress
+            // a boss losing health is progress too: a fight where the boss never moves keeps the pilot in one spot
+            if (guardian != null) { if (guardian.Health < routeBossHealth - 0.01f) routeStillT = now; routeBossHealth = guardian.Health; } else routeBossHealth = float.MaxValue;
             if (now - routeStillT > RouteStillSeconds) RouteFail($"atascado en {id}: sin moverse {RouteStillSeconds:F0} s");
             else if (now - routeRoomT > RouteRoomSeconds) RouteFail($"atascado en {id}: {RouteRoomSeconds:F0} s en la sala");
             else if (!route.Done) routeDoneT = -1f;
