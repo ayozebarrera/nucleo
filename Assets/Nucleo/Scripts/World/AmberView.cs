@@ -15,10 +15,13 @@ namespace Nucleo.World
     /// chest. The amount is already counted (Amber.Add); the drops only carry it to the HUD counter.</summary>
     public sealed class AmberDrops
     {
-        sealed class Drop { public Transform t; public Vector3 pos, vel, flyFrom, spin; public float age; public int value; public bool flying; }
+        sealed class Drop { public Transform t; public Vector3 pos, vel, flyFrom, spin; public float age, trailT; public int value; public bool flying; }
         readonly List<Drop> drops = new();
         Mesh mesh;
         Material mat;
+
+        /// <summary>Called along a flying drop's path (a few motes behind it).</summary>
+        public Action<Vector3> trail;
 
         /// <summary>Amber still on its way to the golem.</summary>
         public int InFlight { get; private set; }
@@ -27,7 +30,7 @@ namespace Nucleo.World
         public void Init(Material amber)
         {
             mat = amber;
-            mesh = ProcMesh.Rock(4242, new Vector3(0.2f, 0.26f, 0.2f), 0, 0.12f); // an icosahedron: a faceted bead
+            mesh = ProcMesh.Rock(4242, new Vector3(0.36f, 0.44f, 0.36f), 0, 0.12f); // an icosahedron: a faceted bead
         }
 
         /// <summary>Pops <paramref name="amount"/> amber out of <paramref name="at"/> as a few drops.</summary>
@@ -68,7 +71,7 @@ namespace Nucleo.World
                 if (!d.flying)
                 {
                     // pop: a short arc that slows down, then it hangs, turning
-                    d.vel.y -= 9f * dt; d.vel *= Mathf.Exp(-3f * dt);
+                    d.vel.y -= 6f * dt; d.vel *= Mathf.Exp(-2.5f * dt);
                     d.pos += d.vel * dt;
                     if (d.age >= c.dropHang) { d.flying = true; d.flyFrom = d.pos; d.age = 0f; }
                 }
@@ -88,6 +91,7 @@ namespace Nucleo.World
                 }
                 d.t.position = d.pos;
                 d.t.Rotate(d.spin * dt, Space.Self);
+                if (d.flying && trail != null && (d.trailT -= dt) <= 0f) { d.trailT = 0.04f; trail(d.pos); }
             }
         }
 
@@ -123,9 +127,10 @@ namespace Nucleo.World
             Piece("Shard", ProcMesh.Rock(seed + 1, new Vector3(0.5f, 0.42f, 0.45f), 1, 0.25f, 0.4f), stoneDarkMat, new Vector3(0.52f, 0.17f, 0.12f), new Vector3(10f, 30f, 18f));
             Piece("Pebble", ProcMesh.Rock(seed + 2, new Vector3(0.26f, 0.2f, 0.26f), 0, 0.2f, 0.4f), stoneDarkMat, new Vector3(-0.62f, 0.09f, -0.2f), new Vector3(0f, 20f, 0f));
             // The amber inside: faceted lumps breaking out through the cracks of the slab's face and top.
-            Piece("Amber0", ProcMesh.Rock(seed + 3, new Vector3(0.34f, 0.4f, 0.3f), 0, 0.15f), glow, new Vector3(-0.12f, 0.5f, -0.3f), new Vector3(0f, 0f, 14f));
-            Piece("Amber1", ProcMesh.Rock(seed + 4, new Vector3(0.24f, 0.3f, 0.24f), 0, 0.15f), glow, new Vector3(0.2f, 0.36f, -0.36f), new Vector3(0f, 0f, -20f));
-            Piece("Amber2", ProcMesh.Rock(seed + 5, new Vector3(0.22f, 0.32f, 0.22f), 0, 0.15f), glow, new Vector3(0.05f, 0.72f, -0.05f), new Vector3(0f, 0f, 6f));
+            Piece("Amber0", ProcMesh.Rock(seed + 3, new Vector3(0.42f, 0.5f, 0.36f), 0, 0.15f), glow, new Vector3(-0.14f, 0.46f, -0.5f), new Vector3(0f, 0f, 14f));
+            Piece("Amber1", ProcMesh.Rock(seed + 4, new Vector3(0.3f, 0.36f, 0.28f), 0, 0.15f), glow, new Vector3(0.26f, 0.3f, -0.5f), new Vector3(0f, 0f, -20f));
+            Piece("Amber2", ProcMesh.Rock(seed + 5, new Vector3(0.28f, 0.4f, 0.26f), 0, 0.15f), glow, new Vector3(0.06f, 0.74f, -0.25f), new Vector3(0f, 0f, 6f));
+            transform.localScale = Vector3.one * 1.4f; // about half the golem's height: reads as a piece of it
             var box = gameObject.AddComponent<BoxCollider>();
             box.isTrigger = true;
             box.center = new Vector3(0f, 0.5f, 0f); box.size = new Vector3(1.3f, 1.0f, 1.6f);
@@ -145,7 +150,7 @@ namespace Nucleo.World
             if (glow == null || cfg == null) return;
             // The light inside beats slowly, like the golem's chest when full.
             float k = 0.5f - 0.5f * Mathf.Cos(Time.time * 2f * Mathf.PI / Mathf.Max(0.2f, cfg.chunkBeat));
-            glow.SetColor("_Emission", NucleoPalette.Hex("f5b45c") * Mathf.Lerp(cfg.chunkGlowMin, cfg.chunkGlowMax, k * k));
+            glow.SetColor("_Emission", NucleoPalette.Hex("e8913f") * Mathf.Lerp(cfg.chunkGlowMin, cfg.chunkGlowMax, k * k));
             if ((moteT -= Time.deltaTime) <= 0f && game != null && game.Fx != null)
             {
                 moteT = 0.45f;
@@ -165,7 +170,7 @@ namespace Nucleo.World
         /// <summary>Breaks apart: stone pieces fly off in the punch's direction and the chunk goes.</summary>
         public void Break(int facing)
         {
-            int seed = GetInstanceID() & 0xffff;
+            int seed = (transform.position.GetHashCode() & 0xffff) + 7;
             for (int i = 0; i < 9; i++)
             {
                 var c = new GameObject("ChunkPiece");

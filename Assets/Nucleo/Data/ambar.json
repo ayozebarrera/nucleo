@@ -5,8 +5,8 @@
   "bigCrustCells": 6,
   "maxCarried": 9999,
   "maxDrops": 8,
-  "dropHang": 0.35, "dropFlight": 0.45, "dropPop": 4.0,
-  "chunkBeat": 1.6, "chunkGlowMin": 0.35, "chunkGlowMax": 1.4,
+  "dropHang": 0.45, "dropFlight": 0.45, "dropPop": 6.5,
+  "chunkBeat": 1.6, "chunkGlowMin": 0.35, "chunkGlowMax": 1.8,
   "hudFlash": 0.6,
   "sounds": {
     "pick": "amber_pick", "recover": "amber_recover",

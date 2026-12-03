@@ -70,7 +70,7 @@ namespace Nucleo.World
         AmberConfig amberCfg = new();
         readonly AmberDrops amberDrops = new();
         AmberChunk amberChunk;
-        Material amberMat;
+        Material amberMat, amberChunkStone, amberChunkStoneDark;
         // The HUD count: catches up with state.amber as the drops land.
         int amberShown; float amberFlashT;
         // Grounded spots of this room (time, feet), sampled while standing: the chunk stays at one of them on death, never
@@ -484,10 +484,15 @@ namespace Nucleo.World
             coreMat.SetColor("_Emission", Hex("f5b45c") * 0.9f);
             foreach (var m in new[] { stoneMat, stoneDarkMat, coreMat }) m.SetFloat("_CorruptImmune", 1);
             // Amber (economia-y-mejoras.md § 2): the core's own amber ramp, glowing a little less than the chest.
-            amberMat = Toon("d97a3e", "f5b45c", "f2d27a", "fffbe3");
-            amberMat.SetColor("_Emission", Hex("f5b45c") * 0.8f);
+            amberMat = Toon("8a4a26", "b8612f", "d97a3e", "f5b45c");
+            amberMat.SetColor("_Emission", Hex("d97a3e") * 0.45f);
             amberMat.SetFloat("_CorruptImmune", 1);
+            // The fallen chunk's stone: the golem's own ramp, bare (no moss), so the amber in its cracks reads.
+            amberChunkStone = Toon("3f3b45", "5f5a5c", "837b75", "a99f8f", 0f);
+            amberChunkStoneDark = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0f);
+            foreach (var m in new[] { amberChunkStone, amberChunkStoneDark }) m.SetFloat("_CorruptImmune", 1);
             amberDrops.Init(amberMat);
+            amberDrops.trail = p => Fx.Motes(new Bounds(p, Vector3.one * 0.15f), 2, AmberMotes, -1.3f, frames, 0.05f, 0.3f);
             giantVisual.Build(golemModel, stoneMat, stoneDarkMat, coreMat);
             device = new DeviceGiantInput();
             giant = body.AddComponent<GiantController>();
@@ -1601,9 +1606,9 @@ namespace Nucleo.World
             if (room == null || !Amber.ChunkIn(state, room.Def.id)) return;
             var go = new GameObject("AmberChunk");
             go.transform.SetParent(room.transform, true);
-            go.transform.position = new Vector3(state.amberChunkX, state.amberChunkY, 0f);
+            go.transform.position = new Vector3(state.amberChunkX, state.amberChunkY, -0.35f); // a little in front of the floor plants
             amberChunk = go.AddComponent<AmberChunk>();
-            amberChunk.Build(this, amberCfg, stoneMat, stoneDarkMat, amberMat, (state.amberChunkRoom.GetHashCode() & 0xff) + 31);
+            amberChunk.Build(this, amberCfg, amberChunkStone, amberChunkStoneDark, amberMat, (state.amberChunkRoom.GetHashCode() & 0xff) + 31);
         }
 
         // Where the chunk stays: the last spot the golem stood on at least a second before falling (not the thorns or the

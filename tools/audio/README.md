@@ -74,6 +74,8 @@ melancólico pero esperanzado. La "respuesta" termina en Fa#5. Aparece en `theme
 | `door_transition` | 1,2 s | Whoosh suave al cambiar de sala |
 | `drip_1..3` | ~1,25 s | Gota en la cueva con su eco |
 | `ui_open`, `ui_move`, `ui_confirm` | 0,4–1,4 s | Campanitas de piedra |
+| `amber_pick_1..3` | 0,55 s | Gota de ámbar que llega al gigante: clic seco de savia y una nota de litófono (Re6, Mi6, Fa#6) |
+| `amber_recover` | 1,8 s | El gigante rompe su lasca caída: crujido de piedra y escala subiendo de notas de ámbar en Re mayor |
 
 **Voice** (`Assets/Audio/Voice/`): una frase corta por línea de diálogo, estilo Hollow Knight.
 
