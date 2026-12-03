@@ -14,6 +14,15 @@ namespace Nucleo.VisualTest
         /// <summary>A built background tree: trunk + branches (bark material) and the canopy (leaf material).</summary>
         public struct SoftTree { public Mesh Trunk, Canopy; public float Height; }
 
+        /// <summary>
+        /// How much of its modelled depth (z, toward the camera) a tree crown keeps. The crown is shaded as a full
+        /// volume (normals come from the unsquashed blobs) but built almost flat: the haze grows with view depth and
+        /// the composite snaps the result to the biome's few background colours, so a crown that bulged 2-3 m toward
+        /// the camera had its nearest part one palette step darker than the rest: a dark oval, or two "eyes" where
+        /// two lobes came forward (design/arte/auditoria-salas.md, C6). At 0.3 a crown spans well under one step.
+        /// </summary>
+        const float CrownDepthKept = 0.3f;
+
         sealed class Builder
         {
             public readonly List<Vector3> V = new(), N = new();
@@ -53,6 +62,14 @@ namespace Nucleo.VisualTest
                 foreach (int i in st) T.Add(b + i);
             }
 
+            /// <summary>Squashes every vertex toward the plane through <paramref name="c"/> with unit normal
+            /// <paramref name="n"/>, keeping <paramref name="kept"/> of its distance; normals stay as built, so the
+            /// shape still shades as the full volume.</summary>
+            public void Squash(Vector3 c, Vector3 n, float kept)
+            {
+                for (int i = 0; i < V.Count; i++) V[i] = SquashPoint(V[i], c, n, kept);
+            }
+
             /// <summary>A tapered tube along <paramref name="spine"/> with radial (smooth) normals; closed at the tip.</summary>
             public void Tube(IReadOnlyList<Vector3> spine, float r0, float r1, int sides = 7)
             {
@@ -81,14 +98,20 @@ namespace Nucleo.VisualTest
             }
         }
 
+        static Vector3 SquashPoint(Vector3 p, Vector3 c, Vector3 n, float kept) => p - n * (Vector3.Dot(p - c, n) * (1f - kept));
+
         /// <summary>
         /// A background tree, base at the origin, <paramref name="height"/> tall. <paramref name="kind"/>: "round"
         /// (broad crown), "tall" (narrow, high crown) or "lean" (leaning trunk, crown off to one side).
         /// </summary>
         /// <param name="crownSize">If &gt; 0, the crown, branches and trunk girth are sized as for a tree this tall while
         /// the trunk still reaches <paramref name="height"/> (tall rooms: long trunks, crowns up in the ceiling).</param>
-        public static SoftTree Tree(int seed, float height, string kind, float crownSize = 0f)
+        /// <param name="yawDeg">The turn about y the placed tree will get: the crown is flattened along the view axis
+        /// (world z after that turn), not along the tree's own z, so a turned crown does not put one side nearer the
+        /// camera than the other (see <see cref="CrownDepthKept"/>).</param>
+        public static SoftTree Tree(int seed, float height, string kind, float crownSize = 0f, float yawDeg = 0f)
         {
+            Vector3 viewAxis = Quaternion.Euler(0f, -yawDeg, 0f) * Vector3.forward; // world z, in the tree's space
             float H(int a) => Hash(a, seed, 71, 5);                  // [-1, 1]
             float full = height;
             float h = crownSize > 0f ? Mathf.Min(crownSize, height) : height; // crown / branch / girth scale
@@ -115,11 +138,13 @@ namespace Nucleo.VisualTest
                 float side = s == 0 ? -1f : 1f;
                 Vector3 from = spine[4];
                 Vector3 to = crown + new Vector3(side * h * crownW * (0.75f + 0.2f * H(3 + s)), -h * crownH * 0.25f, 0.1f * h * H(5 + s));
+                // the branch ends where its lobe will sit once the crown is squashed in depth
+                Vector3 tip = SquashPoint(to, crown, viewAxis, CrownDepthKept);
                 var br = new List<Vector3>();
                 for (int j = 0; j <= 4; j++)
                 {
                     float t = j / 4f;
-                    var p = Vector3.Lerp(from, to, t); p.y += Mathf.Sin(t * Mathf.PI) * h * 0.03f;
+                    var p = Vector3.Lerp(from, tip, t); p.y += Mathf.Sin(t * Mathf.PI) * h * 0.03f;
                     br.Add(p);
                 }
                 bark.Tube(br, r0 * 0.5f, r0 * 0.22f, 5);
@@ -138,6 +163,8 @@ namespace Nucleo.VisualTest
                 var p = crown + new Vector3(Mathf.Sin(a) * rc.x * 0.75f, Mathf.Cos(a) * rc.y * 0.7f, 0.25f * rc.z * H(14 + k));
                 leaves.Blob(p, rc * (0.5f + 0.12f * H(17 + k)), seed + 7 + k, crown, 0.55f, 0.3f);
             }
+            // the crown keeps its volume shading (normals above) but only a fraction of its depth: see CrownDepthKept
+            leaves.Squash(crown, viewAxis, CrownDepthKept);
             return new SoftTree { Trunk = bark.ToMesh("SoftTrunk" + seed), Canopy = leaves.ToMesh("SoftCanopy" + seed), Height = full };
         }
 

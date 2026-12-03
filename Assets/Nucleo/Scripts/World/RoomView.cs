@@ -357,8 +357,11 @@ namespace Nucleo.World
                 bool fromBelow = r.yMin <= 0f || char.IsDigit(Grid.At(cx, (int)r.yMin - 1));
                 if (fromBelow) r.yMin = -4f;
                 float climbTop = r.yMax;
-                for (float x = r.xMin + 0.25f; x < r.xMax; x += 0.5f)
+                // Two strands per cell, close together each side of the cell centre (a twisted pair, not four rulers).
+                int strands = Mathf.RoundToInt(r.width) * 2;
+                for (int n = 0; n < strands; n++)
                 {
+                    float x = r.xMin + n / 2 + 0.5f + (n % 2 == 0 ? -1f : 1f) * ProcMesh.StrandPairGap;
                     // A vine always hangs from something: the strand (visual only, the climbable cells stay the 'v'
                     // ones) runs up its column to the first solid cell above, or out through a door past the edge.
                     // A vine climbing up out of a hole in the floor is the climb back up: it ends where its climbable
@@ -370,8 +373,9 @@ namespace Nucleo.World
                     var go = new GameObject("Vine");
                     go.transform.SetParent(holder, false);
                     go.transform.localPosition = new Vector3(x, r.yMax, 1.3f);
-                    go.transform.localRotation = Quaternion.Euler(180f, x * 40f, 0f);
-                    go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Strand(seed + (int)(x * 10), r.height + 0.3f, alive ? 0.06f : 0.05f);
+                    var hang = Quaternion.Euler(180f, x * 40f, 0f);
+                    go.transform.localRotation = hang;
+                    go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Strand(seed + (int)(x * 10), r.height + 0.3f, alive ? 0.06f : 0.05f, ProcMesh.StrandSwayClimbable);
                     go.AddComponent<MeshRenderer>().sharedMaterial = mat;
                     if (!alive) continue;
                     System.Func<string, Material> FoliageMap = _ => M("fern");
@@ -380,7 +384,9 @@ namespace Nucleo.World
                     for (float y = r.yMax - 0.3f; y > r.yMin + 0.2f; y -= 0.45f + 0.25f * Mathf.Abs(ProcMesh.Hash((int)(x * 10), (int)(y * 10), 5, seed)), i++)
                     {
                         float side = (i % 2 == 0 ? 1f : -1f);
-                        var leaf = PutModelMapped(i % 3 == 0 ? "Clover_1" : "Plant_7", new Vector3(x + side * 0.08f, y, 1.3f + side * 0.1f), 0.32f + 0.12f * Mathf.Abs(ProcMesh.Hash(i, (int)(x * 10), 6, seed)), 0f, FoliageMap);
+                        var bend = ProcMesh.StrandOffset(seed + (int)(x * 10), r.yMax - y, ProcMesh.StrandSwayClimbable);
+                        var drift = hang * new Vector3(bend.x, 0f, bend.y); // the leaf follows the strand's curve
+                        var leaf = PutModelMapped(i % 3 == 0 ? "Clover_1" : "Plant_7", new Vector3(x + side * 0.08f + drift.x, y, 1.3f + side * 0.1f + drift.z), 0.32f + 0.12f * Mathf.Abs(ProcMesh.Hash(i, (int)(x * 10), 6, seed)), 0f, FoliageMap);
                         if (leaf == null) continue;
                         leaf.transform.SetParent(holder, true);
                         leaf.transform.localRotation = Quaternion.Euler(0f, x * 70f + i * 50f, side * 60f);
