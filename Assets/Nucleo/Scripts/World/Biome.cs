@@ -123,6 +123,9 @@ namespace Nucleo.World
         /// <summary>Optional 4-band ramps (shadow, mid, light, high) of the room rock, its front faces and the far wall;
         /// empty keeps the cave's (La Grieta). <c>rockMoss</c> &lt; 0 keeps the default moss.</summary>
         public string[] rock = Array.Empty<string>(), rockFront = Array.Empty<string>(), rockBack = Array.Empty<string>();
+        /// <summary>Optional ramp (shadow, mid, light, high) of the dark rock under floating platforms and banks; empty keeps
+        /// the game's.</summary>
+        public string[] rockDark = Array.Empty<string>();
         /// <summary>Moss colours (shadow, mid, light) on the top faces of every material of the biome; empty = cave green.</summary>
         public string[] moss = Array.Empty<string>();
         /// <summary>Moss on the rock (-1 = default).</summary>
