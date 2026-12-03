@@ -7,7 +7,12 @@
   "B": "Bosque Hundido (bosque subterráneo, setas y raíces) — construido",
   "L": "Lagos Turquesa (PROPUESTA, sin construir)",
   "R": "Ruinas del pueblo de piedra (PROPUESTA, sin construir)",
-  "N": "El Núcleo (final; PROPUESTA, sin construir)"
+  "N": "El Núcleo (final; PROPUESTA, sin construir)",
+  "S": "La Sima (mundo C, propuesta)",
+  "M": "Aguas muertas (mundo C, propuesta)",
+  "K": "La Cornisa (mundo C, propuesta)",
+  "H": "El Pozo del gigante (mundo C, propuesta)",
+  "F": "Los Hornos del gigante (mundo C, propuesta)"
  },
  "keys": {
   "PURIFICAR": "Golpe purificador (altar de G1): limpia costras; con él se rompe la losa de G8 y se purifican nodos y fuentes de tapón",
@@ -20,14 +25,16 @@
   "CORAZON": "Curar el Corazón del bosque (B6, tras sus tres alimentadoras) despierta las raíces dormidas (B4 -> B9) (estado del bosque)",
   "SETAS": "Vencer a la Guardiana del bosque (B10): las setas grises rebotan muy alto (estado del mundo)",
   "AGUA": "PROPUESTA: purificar el Manantial (L4) limpia el agua: bucear, corrientes (estado del mundo)",
-  "LANZAR": "PROPUESTA: el Último Centinela (R9, jefe de las Ruinas): purificar a distancia nodos altos (decidido 2026-12-03 según puzzle-del-mundo.md y LD7: los Lagos no dan Lanzar)",
-  "FUERZA": "PROPUESTA: Embestida, la Serpiente de cristal (L8, lagos-turquesa.md): rompe paredes reforzadas (nichos de G12 y B3, compuertas de las Ruinas). Ninguna sala construida la da todavía",
-  "CARGA": "PROPUESTA: Carga profunda, R4 Templo (Ruinas de 9 salas, D7): limpia raíces profundas (escondite de G1, nicho de B5). Ninguna sala construida la da todavía",
+  "LANZAR": "mundo C: el Ahogado, jefe de Aguas muertas (M3): purificar a distancia nodos altos (entradas de los Hornos, nicho de B6, N1)",
+  "FUERZA": "PROPUESTA (mundo C: abre La Cornisa en G12 y las Ruinas): Embestida, la Serpiente de cristal (L8, lagos-turquesa.md): rompe paredes reforzadas (nichos de G12 y B3, compuertas de las Ruinas). Ninguna sala construida la da todavía",
+  "CARGA": "mundo C: Carga profunda, el Capataz de los Hornos (F6): limpia raíces profundas (paso a la Serpiente L6->L7, escondite de G1, nicho de B5, Ruinas R5-R8)",
   "MEMORIA_1": "Recuerdo 1 (G9)",
   "MEMORIA_2": "Recuerdo 2 (B8)",
   "MEMORIA_3": "Recuerdo 3 (PROPUESTA: L6)",
   "MEMORIA_4": "Recuerdo 4 (PROPUESTA: R9, el Último Centinela)",
-  "FRAGMENTO": "Fragmento de núcleo (mejora opcional; se cuentan, no abren nada)"
+  "FRAGMENTO": "Fragmento de núcleo (mejora opcional; se cuentan, no abren nada)",
+  "MURO:S1": "Estado: la pared agrietada de la boca de La Sima, rota desde dentro (atajo S1 <-> G3)",
+  "TREPAR": "mundo C: salto por paredes, Torre del viento de La Cornisa (K6): la parte alta de las Ruinas (Torre R7, R8->R9) y subidas secretas"
  },
  "rooms": {
   "P1": {
@@ -243,11 +250,6 @@
     "FUERZA"
    ]
   },
-  "L9": {
-   "name": "Corriente",
-   "proposal": true,
-   "zone": "L"
-  },
   "L10": {
    "name": "Cueva de ecos",
    "proposal": true,
@@ -274,10 +276,7 @@
   "R4": {
    "name": "Templo",
    "proposal": true,
-   "zone": "R",
-   "gives": [
-    "CARGA"
-   ]
+   "zone": "R"
   },
   "R5": {
    "name": "Archivo",
@@ -307,7 +306,6 @@
    "proposal": true,
    "zone": "R",
    "gives": [
-    "LANZAR",
     "MEMORIA_4"
    ]
   },
@@ -326,6 +324,191 @@
    "proposal": true,
    "zone": "N",
    "ending": true
+  },
+  "S1": {
+   "name": "Boca de la sima",
+   "zone": "S",
+   "proposal": true,
+   "gives": [
+    "MURO:S1"
+   ]
+  },
+  "S2": {
+   "name": "Raíces colgantes",
+   "zone": "S",
+   "proposal": true
+  },
+  "S3": {
+   "name": "Grieta del eco",
+   "zone": "S",
+   "proposal": true
+  },
+  "S4": {
+   "name": "Nido de raíz",
+   "zone": "S",
+   "proposal": true
+  },
+  "S5": {
+   "name": "Puente de raíz",
+   "zone": "S",
+   "proposal": true
+  },
+  "S6": {
+   "name": "Bóveda baja",
+   "zone": "S",
+   "proposal": true
+  },
+  "S7": {
+   "name": "Fondo de la sima",
+   "zone": "S",
+   "proposal": true
+  },
+  "M0": {
+   "name": "Canal negro",
+   "zone": "M",
+   "proposal": true
+  },
+  "M1": {
+   "name": "Charca negra",
+   "zone": "M",
+   "proposal": true
+  },
+  "M2": {
+   "name": "Galería larga",
+   "zone": "M",
+   "proposal": true
+  },
+  "M3": {
+   "name": "El Ahogado (jefe)",
+   "zone": "M",
+   "proposal": true,
+   "gives": [
+    "LANZAR"
+   ]
+  },
+  "M4": {
+   "name": "Remanso de raíces",
+   "zone": "M",
+   "proposal": true
+  },
+  "M5": {
+   "name": "Chimenea (antes L9)",
+   "zone": "M",
+   "proposal": true
+  },
+  "M6": {
+   "name": "Lago muerto",
+   "zone": "M",
+   "proposal": true
+  },
+  "L13": {
+   "name": "Galería ahogada",
+   "zone": "L",
+   "proposal": true
+  },
+  "K1": {
+   "name": "Salida al vacío",
+   "zone": "K",
+   "proposal": true
+  },
+  "K2": {
+   "name": "Ermita del ascensor",
+   "zone": "K",
+   "proposal": true
+  },
+  "K3": {
+   "name": "Cornisa alta",
+   "zone": "K",
+   "proposal": true
+  },
+  "K4": {
+   "name": "Puente roto",
+   "zone": "K",
+   "proposal": true
+  },
+  "K5": {
+   "name": "Cornisa del pozo",
+   "zone": "K",
+   "proposal": true
+  },
+  "K6": {
+   "name": "Torre del viento",
+   "zone": "K",
+   "proposal": true,
+   "gives": [
+    "TREPAR"
+   ]
+  },
+  "K7": {
+   "name": "Repisas del viento",
+   "zone": "K",
+   "proposal": true
+  },
+  "K8": {
+   "name": "Ascensor bajo",
+   "zone": "K",
+   "proposal": true
+  },
+  "H1": {
+   "name": "Brocal",
+   "zone": "H",
+   "proposal": true
+  },
+  "H2": {
+   "name": "El Pozo",
+   "zone": "H",
+   "proposal": true
+  },
+  "F1": {
+   "name": "Boca del horno",
+   "zone": "F",
+   "proposal": true
+  },
+  "F2": {
+   "name": "Chimenea de humo",
+   "zone": "F",
+   "proposal": true
+  },
+  "F3": {
+   "name": "Fragua",
+   "zone": "F",
+   "proposal": true
+  },
+  "F4": {
+   "name": "Cinta de piedra",
+   "zone": "F",
+   "proposal": true
+  },
+  "F5": {
+   "name": "Moldes de los gólems",
+   "zone": "F",
+   "proposal": true,
+   "gives": [
+    "FRAGMENTO"
+   ]
+  },
+  "F6": {
+   "name": "El Capataz (jefe)",
+   "zone": "F",
+   "proposal": true,
+   "gives": [
+    "CARGA"
+   ]
+  },
+  "F7": {
+   "name": "Escoria",
+   "zone": "F",
+   "proposal": true
+  },
+  "F8": {
+   "name": "Pozo de escoria",
+   "zone": "F",
+   "proposal": true
+  },
+  "F9": {
+   "name": "Respiradero",
+   "zone": "F",
+   "proposal": true
   }
  },
  "edges": [
@@ -573,14 +756,6 @@
    "B9.2 <-> B10.1"
   ],
   [
-   "B9",
-   "L9",
-   [
-    "AGUA"
-   ],
-   "B9.3 <-> L9.1; poza de agua turbia. L9 sin construir"
-  ],
-  [
    "B10",
    "B11",
    [
@@ -603,14 +778,6 @@
     "AGUA"
    ],
    "G2.3 <-> G10; agua turbia. PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
-  ],
-  [
-   "G10",
-   "L3",
-   [
-    "AGUA"
-   ],
-   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
   ],
   [
    "L1",
@@ -655,34 +822,19 @@
    "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
   ],
   [
-   "L8",
-   "L5",
-   [
-    "FUERZA"
-   ],
-   "oneway: pared de cristal, se rompe desde L8 (LD6). PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
-  ],
-  [
    "L5",
    "L6",
    [],
    "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
   ],
   [
-   "L5",
-   "L9",
-   [
-    "AGUA"
-   ],
-   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
-  ],
-  [
    "L6",
    "L7",
    [
-    "AGUA"
+    "AGUA",
+    "CARGA"
    ],
-   "corriente fuerte con columna tranquila (LD4). PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+   "mundo C: corriente tapada por raíces profundas. corriente fuerte con columna tranquila (LD4). PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
   ],
   [
    "L7",
@@ -763,27 +915,17 @@
    "R2",
    "R7",
    [
-    "LANZAR"
+    "TREPAR"
    ],
    "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
   ],
   [
    "R8",
    "R9",
-   [],
-   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
-  ],
-  [
-   "R9",
-   "N1",
    [
-    "LANZAR",
-    "MEMORIA_1",
-    "MEMORIA_2",
-    "MEMORIA_3",
-    "MEMORIA_4"
+    "TREPAR"
    ],
-   "oneway: el descenso final. PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+   "PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
   ],
   [
    "N1",
@@ -798,6 +940,314 @@
    "N3",
    [],
    "oneway. PROPUESTA (puzzle-del-mundo.md § 12, lagos-turquesa.md)"
+  ],
+  [
+   "G3",
+   "S1",
+   [
+    "MURO:S1"
+   ],
+   "pared agrietada, se rompe desde S1. mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "S1",
+   "S2",
+   [
+    "LIANAS"
+   ],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "S2",
+   "S3",
+   [
+    "LIANAS",
+    "SETAS"
+   ],
+   "subir el pozo. mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "S2",
+   "S3",
+   [],
+   "oneway: bajar es caer. mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "S3",
+   "S5",
+   [],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "S5",
+   "S6",
+   [],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "S6",
+   "B13",
+   [],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "S3",
+   "S4",
+   [],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "S4",
+   "S7",
+   [],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "S7",
+   "M1",
+   [
+    "AGUA"
+   ],
+   "poza turbia. mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "G10",
+   "M0",
+   [
+    "AGUA"
+   ],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "M0",
+   "M1",
+   [
+    "AGUA"
+   ],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "M1",
+   "M2",
+   [
+    "AGUA"
+   ],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "M2",
+   "M3",
+   [
+    "AGUA"
+   ],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "M3",
+   "M4",
+   [
+    "AGUA"
+   ],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "M4",
+   "M5",
+   [
+    "AGUA"
+   ],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "M5",
+   "B9",
+   [
+    "AGUA"
+   ],
+   "la chimenea bajo la poza de B9. mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "M5",
+   "M6",
+   [
+    "AGUA"
+   ],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "M6",
+   "L13",
+   [
+    "AGUA"
+   ],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "L13",
+   "L5",
+   [
+    "AGUA"
+   ],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "G12",
+   "K1",
+   [
+    "FUERZA"
+   ],
+   "pared reforzada del Mirador. mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "K1",
+   "K2",
+   [],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "K2",
+   "K3",
+   [],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "K3",
+   "K4",
+   [
+    "SETAS"
+   ],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "K4",
+   "K5",
+   [
+    "SETAS"
+   ],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "K5",
+   "K6",
+   [],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "K6",
+   "K7",
+   [
+    "PURIFICAR"
+   ],
+   "ascensor de piedra. mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "K7",
+   "K8",
+   [
+    "LIANAS"
+   ],
+   "mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "R9",
+   "K8",
+   [],
+   "oneway: atajo abierto desde R9. mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "K5",
+   "H1",
+   [
+    "LANZAR",
+    "MEMORIA_1",
+    "MEMORIA_2",
+    "MEMORIA_3",
+    "MEMORIA_4"
+   ],
+   "oneway: el sello del Pozo. mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "H1",
+   "H2",
+   [],
+   "oneway: mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "H2",
+   "N1",
+   [],
+   "oneway: el descenso final. mundo C (design/mapa/mundo-c.html)"
+  ],
+  [
+   "B6",
+   "F1",
+   [
+    "SETAS",
+    "LANZAR"
+   ],
+   "nodo alto del techo de B6 (antes premio, ahora puerta). mundo C v2 (design/mapa/mundo-c.html)"
+  ],
+  [
+   "F1",
+   "F2",
+   [],
+   "mundo C v2 (design/mapa/mundo-c.html)"
+  ],
+  [
+   "F2",
+   "F3",
+   [],
+   "corrientes de aire caliente hacia arriba. mundo C v2 (design/mapa/mundo-c.html)"
+  ],
+  [
+   "F3",
+   "F4",
+   [],
+   "mundo C v2 (design/mapa/mundo-c.html)"
+  ],
+  [
+   "F4",
+   "F6",
+   [],
+   "mundo C v2 (design/mapa/mundo-c.html)"
+  ],
+  [
+   "F6",
+   "F5",
+   [],
+   "mundo C v2 (design/mapa/mundo-c.html)"
+  ],
+  [
+   "F3",
+   "F7",
+   [],
+   "mundo C v2 (design/mapa/mundo-c.html)"
+  ],
+  [
+   "F7",
+   "F8",
+   [],
+   "mundo C v2 (design/mapa/mundo-c.html)"
+  ],
+  [
+   "F8",
+   "L4",
+   [
+    "LANZAR"
+   ],
+   "nodo alto sobre el Manantial. mundo C v2 (design/mapa/mundo-c.html)"
+  ],
+  [
+   "F5",
+   "F9",
+   [],
+   "mundo C v2 (design/mapa/mundo-c.html)"
+  ],
+  [
+   "K4",
+   "F9",
+   [],
+   "oneway: caída de La Cornisa a los Hornos. mundo C v2 (design/mapa/mundo-c.html)"
   ]
  ]
 }

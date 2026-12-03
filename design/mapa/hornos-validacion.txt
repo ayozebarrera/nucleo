@@ -1,0 +1,31 @@
+Llaves de zona
+  ok  F6: el jefe está en el camino
+  ok  F4: de B6 se llega al Capataz
+  ok  F8: de B6 se baja a L3 (bucle con los Lagos)
+  ok  F1: desde L3 se vuelve a B6
+Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
+  F1   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
+  F1   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
+  F2   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
+  F2   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
+  F3   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2', '3']  especiales []
+  F3   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2', '3']  especiales []
+  F3   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3']  especiales []
+  F4   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
+  F4   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
+  F6   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['B']
+  F6   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['B']
+  F7   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
+  F7   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
+  F8   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
+  F8   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
+  F5   [AGUA,CARGA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['K']
+  F5   [AGUA,CARGA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['K']
+  F5   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales []
+  F5   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['2']  especiales ['K']
+  F9   [AGUA,CARGA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales []
+
+Escrito Assets/Nucleo/Data/Zones/hornos.json: 9 salas
+
+Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
+  Sin PROBLEMAS (lianas al aire, bloqueos sin anclar, daño forzado, repisas en lianas).

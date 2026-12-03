@@ -458,3 +458,15 @@ Con 7 salas se juntan Escalinata con Calle y Torre con Forja.
   CORAZÓN), **nodo alimentador** vinculado al corazón de B6. La puerta de glifos `L` ya está especificada en
   `design/zonas/bosque-hundido.md`.
 - La Grieta: `design/zonas/la-grieta.md`. El bosque: `design/zonas/bosque-hundido-m3.md`.
+
+## 13. Mundo C, construido en bloques (2026-12-03)
+
+El plano C (`design/mapa/mundo-c.html`) pasa a ser el oficial: `grafo.json` es ya el de `grafo-mundo-c.json`. Todas las
+zonas están levantadas en bloques (`tools/design/salas_<zona>.py`, salas básicas pero con sus puertas, bloqueos y
+llaves). `tools/design/mundo_recorrido.py` recorre el mundo entero desde G1 sobre las cuadrículas reales con el modelo
+del validador: alcanza las 83 salas y el final, en este orden de poderes: LIANAS, PISOTON, CORAZON, SETAS, AGUA,
+LANZAR (El Ahogado, M3), CARGA (El Capataz, F6), FUERZA (la Serpiente, L8), TREPAR (Torre del viento, K6), MEMORIA_4
+(Último Centinela, R9), el sello del Pozo ('Q', K5: LEER y los cuatro recuerdos), El Pozo y El Núcleo. Los jefes nuevos
+usan de momento el gólem guardián. Diferencias con `grafo.json` (que sigue siendo el plano de intención): las Ruinas
+siguen el esquema de puertas de `salas_ruinas.py` (FUERZA en las puertas del pueblo y del taller, LEER en el templo,
+CARGA hacia la plaza, TREPAR en la torre y la trampilla del Centinela), y N1 -> N2 no pide LANZAR.
