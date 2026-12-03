@@ -421,7 +421,11 @@ namespace Nucleo.World
             var glow = new Material(kit.shaft);
             glow.SetColor("_Color", NucleoPalette.Hex("f5b45c").linear); glow.SetFloat("_Intensity", 0.35f); glow.SetFloat("_Mote", 2f);
             friend.Build(kit.coat, glow);
+            // what grows around him (campamento-y-peticiones.md): only here in G1, never in the title's set
+            if (ZoneGame.Current != null) friend.gameObject.AddComponent<CampSet>().Init(kit, state, ZoneGame.Current.Camp);
         }
+
+        float reach; bool reaching;
 
         void Update()
         {
@@ -431,6 +435,14 @@ namespace Nucleo.World
             friend.Talking = g.Talking;
             friend.TalkLine = g.TalkLine;
             friend.Camped = g.TitleOpen;
+            friend.Greet = !g.Talking && g.FriendHasNews;
+            // a memory: his hand on the golem's chest, and the core lights for an instant (§ 3.2)
+            string prefix = g.Camp.View.reachEntryPrefix, id = g.TalkingId;
+            bool want = !string.IsNullOrEmpty(prefix) && !string.IsNullOrEmpty(id) && id.StartsWith(prefix, System.StringComparison.Ordinal);
+            if (want && !reaching) g.ChestPulse();
+            reaching = want;
+            reach = Mathf.MoveTowards(reach, want ? 1f : 0f, Time.deltaTime * 3f);
+            friend.Reach = reach;
         }
 
         /// <inheritdoc/>

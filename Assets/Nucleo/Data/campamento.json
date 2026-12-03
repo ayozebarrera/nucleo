@@ -1,47 +1,954 @@
 {
-  "jars": [
-    {
-      "said": "brizna-grieta",
-      "fill": "musgo"
-    },
-    {
-      "said": "brizna-bosque",
-      "fill": "flor"
-    },
-    {
-      "said": "",
-      "fill": ""
-    },
-    {
-      "said": "",
-      "fill": ""
-    }
+ "jars": [
+  {
+   "said": "brizna-grieta",
+   "fill": "musgo",
+   "at": [
+    -3.45,
+    0.53,
+    1.5
+   ]
+  },
+  {
+   "said": "brizna-bosque",
+   "fill": "flor",
+   "at": [
+    -3.08,
+    0.53,
+    1.5
+   ]
+  },
+  {
+   "said": "",
+   "fill": "",
+   "at": [
+    -2.72,
+    0.53,
+    1.5
+   ]
+  },
+  {
+   "said": "",
+   "fill": "",
+   "at": [
+    -2.35,
+    0.53,
+    1.5
+   ]
+  }
+ ],
+ "drawings": [
+  {
+   "said": "recuerdo-1",
+   "art": "ciudad",
+   "at": [
+    -3.75,
+    1.83,
+    0.93
+   ],
+   "size": [
+    0.5,
+    0.62
+   ],
+   "tilt": 3
+  },
+  {
+   "said": "recuerdo-2",
+   "art": "nino",
+   "at": [
+    -3.15,
+    1.83,
+    0.93
+   ],
+   "size": [
+    0.5,
+    0.62
+   ],
+   "tilt": -4
+  }
+ ],
+ "requests": [
+  {
+   "id": "piedra",
+   "key": "PIEDRA_LUZ",
+   "ask": "pide-piedra",
+   "deliver": "trae-piedra",
+   "at": [
+    -1.5,
+    1.95,
+    0.95
+   ]
+  },
+  {
+   "id": "semilla",
+   "key": "SEMILLA",
+   "ask": "pide-semilla",
+   "deliver": "trae-semilla",
+   "at": [
+    5.3,
+    0,
+    0.7
+   ]
+  }
+ ],
+ "silentKeys": [
+  "CANTIMPLORA"
+ ],
+ "appearSeconds": 0.3,
+ "appearSound": "altar_pickup",
+ "appearVolume": 0.35,
+ "reachEntryPrefix": "recuerdo-",
+ "pulseFloor": 0.35,
+ "pickup": {
+  "fireflies": 4,
+  "fireflySpread": 0.6,
+  "fireflyHeight": 1.0,
+  "reach": 0.5,
+  "z": -0.7,
+  "verb": "coger",
+  "sound": "altar_pickup",
+  "volume": 0.5,
+  "shoulder": [
+   0.25,
+   2.45,
+   -0.7
   ],
-  "drawings": [
+  "shoulderScale": 0.9
+ },
+ "materials": [
+  {
+   "name": "madera",
+   "ramp": [
+    "1c1924",
+    "3a2921",
+    "5a3d2b",
+    "7f5738"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "maderaClara",
+   "ramp": [
+    "3a2921",
+    "5a3d2b",
+    "7f5738",
+    "a6784b"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "lona",
+   "ramp": [
+    "0f2b2e",
+    "17434a",
+    "1f5f63",
+    "2f7f7a"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "cuerda",
+   "ramp": [
+    "5a3d2b",
+    "7f5738",
+    "a6784b",
+    "c99e68"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "piedra",
+   "ramp": [
+    "26232c",
+    "3f3b45",
+    "5f5a5c",
+    "837b75"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "tierra",
+   "ramp": [
+    "1c1924",
+    "3a2921",
+    "5a3d2b",
+    "7f5738"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "vidrio",
+   "ramp": [
+    "17434a",
+    "1f5f63",
+    "2f7f7a",
+    "5fb3a3"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "vidrioVerde",
+   "ramp": [
+    "2b6b35",
+    "3e8c3a",
+    "5ea83f",
+    "8ac74b"
+   ],
+   "emission": "5ea83f",
+   "glow": 0.5
+  },
+  {
+   "name": "vidrioAmbar",
+   "ramp": [
+    "d97a3e",
+    "f5b45c",
+    "f2d27a",
+    "fffbe3"
+   ],
+   "emission": "f5b45c",
+   "glow": 0.5
+  },
+  {
+   "name": "hoja",
+   "ramp": [
+    "1d4a2c",
+    "2b6b35",
+    "3e8c3a",
+    "5ea83f"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "hojaViva",
+   "ramp": [
+    "3e8c3a",
+    "5ea83f",
+    "8ac74b",
+    "b7df72"
+   ],
+   "emission": "8ac74b",
+   "glow": 0.4
+  },
+  {
+   "name": "florAmbar",
+   "ramp": [
+    "d97a3e",
+    "f5b45c",
+    "f2d27a",
+    "fffbe3"
+   ],
+   "emission": "f5b45c",
+   "glow": 0.8
+  },
+  {
+   "name": "hierro",
+   "ramp": [
+    "110e17",
+    "1c1924",
+    "26232c",
+    "3f3b45"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "laton",
+   "ramp": [
+    "7f5738",
+    "d97a3e",
+    "f5b45c",
+    "f2d27a"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "luzApagada",
+   "ramp": [
+    "110e17",
+    "1c1924",
+    "26232c",
+    "3f3b45"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "luzPiedra",
+   "ramp": [
+    "f5b45c",
+    "f2d27a",
+    "fffbe3",
+    "fffbe3"
+   ],
+   "emission": "f5b45c",
+   "glow": 1.0
+  },
+  {
+   "name": "piedraLuz",
+   "ramp": [
+    "22a6a6",
+    "4fd0c4",
+    "a6eedf",
+    "fffbe3"
+   ],
+   "emission": "4fd0c4",
+   "glow": 0.9
+  },
+  {
+   "name": "semilla",
+   "ramp": [
+    "5a3d2b",
+    "a6784b",
+    "c99e68",
+    "f2d27a"
+   ],
+   "emission": "f5b45c",
+   "glow": 0.35
+  }
+ ],
+ "looks": [
+  {
+   "name": "base",
+   "pieces": [
     {
-      "said": "recuerdo-1",
-      "art": "ciudad"
+     "model": "pillar-wood",
+     "at": [
+      -4.3,
+      0,
+      1.0
+     ],
+     "size": [
+      0,
+      2.1,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "madera",
+     "mats": [
+      "town_stone=piedra"
+     ]
     },
     {
-      "said": "recuerdo-2",
-      "art": "nino"
-    }
-  ],
-  "requests": [
-    {
-      "id": "piedra",
-      "key": "PIEDRA_LUZ",
-      "ask": "pide-piedra",
-      "deliver": "trae-piedra"
+     "model": "pillar-wood",
+     "at": [
+      -1.5,
+      0,
+      1.0
+     ],
+     "size": [
+      0,
+      2.1,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "madera",
+     "mats": [
+      "town_stone=piedra"
+     ]
     },
     {
-      "id": "semilla",
-      "key": "SEMILLA",
-      "ask": "pide-semilla",
-      "deliver": "trae-semilla"
+     "model": "planks",
+     "at": [
+      -2.9,
+      1.7,
+      1.65
+     ],
+     "size": [
+      3.2,
+      0.05,
+      1.55
+     ],
+     "rot": [
+      31.6,
+      0,
+      0
+     ],
+     "mat": "lona",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      -2.9,
+      1.83,
+      0.97
+     ],
+     "size": [
+      2.8,
+      0.04,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "cuerda",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      -2.9,
+      0.47,
+      1.5
+     ],
+     "size": [
+      1.5,
+      0.06,
+      0.42
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "maderaClara",
+     "mats": []
+    },
+    {
+     "model": "stone_largeA",
+     "at": [
+      -3.5,
+      0,
+      1.5
+     ],
+     "size": [
+      0.4,
+      0.47,
+      0.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedra",
+     "mats": []
+    },
+    {
+     "model": "stone_largeA",
+     "at": [
+      -2.3,
+      0,
+      1.5
+     ],
+     "size": [
+      0.4,
+      0.47,
+      0.4
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "mat": "piedra",
+     "mats": []
     }
-  ],
-  "silentKeys": [
-    "CANTIMPLORA"
-  ]
+   ]
+  },
+  {
+   "name": "jar",
+   "pieces": [
+    {
+     "model": "lab-jar-round",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.28,
+      0.36,
+      0.28
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "vidrio",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "jar:musgo",
+   "pieces": [
+    {
+     "model": "lab-jar-round",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.28,
+      0.36,
+      0.28
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "vidrioVerde",
+     "mats": []
+    },
+    {
+     "model": "plant_flatShort",
+     "at": [
+      0,
+      0.2,
+      0
+     ],
+     "size": [
+      0.3,
+      0.3,
+      0.3
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "hojaViva",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "jar:flor",
+   "pieces": [
+    {
+     "model": "lab-jar-round",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.28,
+      0.36,
+      0.28
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "vidrioAmbar",
+     "mats": []
+    },
+    {
+     "model": "Flower_3_Group",
+     "at": [
+      0,
+      0.15,
+      0
+     ],
+     "size": [
+      0,
+      0.42,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "hoja",
+     "mats": [
+      "Flowers=florAmbar"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "drawingPeg",
+   "pieces": [
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.08,
+      0.07,
+      0.05
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "laton",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "piedra:open",
+   "pieces": [
+    {
+     "model": "planks",
+     "at": [
+      0.14,
+      0,
+      0
+     ],
+     "size": [
+      0.4,
+      0.04,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "madera",
+     "mats": []
+    },
+    {
+     "model": "lab-lantern",
+     "at": [
+      0.26,
+      -0.42,
+      0
+     ],
+     "size": [
+      0.3,
+      0.4,
+      0.3
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "hierro",
+     "mats": [
+      "lab_glass=vidrio",
+      "lab_flame=luzApagada",
+      "lab_wax=luzApagada",
+      "lab_brass=laton"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "piedra:done",
+   "pieces": [
+    {
+     "model": "planks",
+     "at": [
+      0.14,
+      0,
+      0
+     ],
+     "size": [
+      0.4,
+      0.04,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "madera",
+     "mats": []
+    },
+    {
+     "model": "lab-lantern",
+     "at": [
+      0.26,
+      -0.42,
+      0
+     ],
+     "size": [
+      0.3,
+      0.4,
+      0.3
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "hierro",
+     "mats": [
+      "lab_glass=luzPiedra",
+      "lab_flame=piedraLuz",
+      "lab_wax=piedraLuz",
+      "lab_brass=laton"
+     ],
+     "pulse": true,
+     "halo": "f5b45c",
+     "haloRadius": 0.9,
+     "haloGlow": 0.3
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0.26,
+      -0.36,
+      -0.03
+     ],
+     "size": [
+      0.14,
+      0.1,
+      0.12
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedraLuz",
+     "mats": [],
+     "pulse": true
+    }
+   ]
+  },
+  {
+   "name": "semilla:open",
+   "pieces": [
+    {
+     "model": "stone_largeA",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.75,
+      0.16,
+      0.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "tierra",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.17,
+      0.08,
+      0.14
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedra",
+     "mats": [],
+     "ring": 7,
+     "ringRadius": [
+      0.46,
+      0.3
+     ]
+    },
+    {
+     "model": "pillar-wood",
+     "at": [
+      0.24,
+      0.05,
+      0.05
+     ],
+     "size": [
+      0.04,
+      0.42,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      -8
+     ],
+     "mat": "maderaClara",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "semilla:done",
+   "pieces": [
+    {
+     "model": "stone_largeA",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.75,
+      0.16,
+      0.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "tierra",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.17,
+      0.08,
+      0.14
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedra",
+     "mats": [],
+     "ring": 7,
+     "ringRadius": [
+      0.46,
+      0.3
+     ]
+    },
+    {
+     "model": "pillar-wood",
+     "at": [
+      0.24,
+      0.05,
+      0.05
+     ],
+     "size": [
+      0.04,
+      0.42,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      -8
+     ],
+     "mat": "maderaClara",
+     "mats": []
+    },
+    {
+     "model": "plant_flatShort",
+     "at": [
+      0,
+      0.12,
+      0
+     ],
+     "size": [
+      0,
+      0.35,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "hojaViva",
+     "mats": [],
+     "sway": 6
+    }
+   ]
+  },
+  {
+   "name": "item:PIEDRA_LUZ",
+   "pieces": [
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.34,
+      0.2,
+      0.28
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedraLuz",
+     "mats": [],
+     "pulse": true,
+     "halo": "4fd0c4",
+     "haloRadius": 0.5,
+     "haloGlow": 0.25
+    }
+   ]
+  },
+  {
+   "name": "item:SEMILLA",
+   "pieces": [
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.22,
+      0.3,
+      0.2
+     ],
+     "rot": [
+      0,
+      0,
+      12
+     ],
+     "mat": "semilla",
+     "mats": [],
+     "halo": "f5b45c",
+     "haloRadius": 0.45,
+     "haloGlow": 0.2
+    }
+   ]
+  }
+ ]
 }

@@ -407,3 +407,15 @@ Con esto el documento deja de ser propuesta en esos tres puntos; el resto sigue 
 3. **¿Tres o cuatro?** La cuarta (la brújula, con "Para que sepas volver") es tardía, vuelve a G1 y prepara el final
    con elección. Sin ella quedan tres, una por zona construida o especificada. ¿La dejamos, la quitamos o prefieres
    esperar a diseñar las Ruinas para poner allí la cuarta?
+
+## 10. Estado de la implementación (2026-12-03, fase 1, rama `campamento`)
+
+| Paso | Estado | Notas |
+|---|---|---|
+| 1. Lógica pura + tests EditMode | **Hecho** (commit `7f45b7a`) | `Camp.cs`, ritmo en `Dialogue.cs` (`paced`, `maxPacedPerVisit` = 2), `CampTests.cs`; 275 tests en verde en ese commit. Entradas del § 6.2 en `amigo.json`; **`pide-agua` se dejó fuera** (sus condiciones, semilla entregada + `SETAS`, ya se cumplen hoy y daría la cantimplora sin Lagos). `tras-bosque` ahora es `once` (su texto no se tocó) |
+| 2. Recogible, llaves, luciérnagas, salas, hombro | **Escrito y compila; sin verificar del todo** | `PickupEntity`/`CampKit.cs`, `pickups` en los datos de sala. `PIEDRA_LUZ` en G4 **x 22, fila 11** (x 24 es hoy la raíz seca y x 29 lo tapa la cuna del descanso); `SEMILLA` en B4 x 4, fila 30. Piedra de corazón en la cámara tras las espinas de G4 (altar x 41, fila 19). Lint de salas limpio. Falta: tests EditMode tras este paso, `recorrido.sh`, ver el recogible y el corro de luciérnagas en G4/B4, probar "coger" jugando |
+| 3. Set del campamento por etapas | **Escrito y compila; visto solo en parte** | `CampSet.cs` + `campamento.json`. Visto en captura: toldo, cuerda, repisa con tarros (musgo, flor, dos vacíos), dos dibujos, brote, semilla al hombro. Sin ver: farolillo (apagado/encendido y su latido), aparición animada, saludo, mano en el pecho |
+| 4. Evidencia | **En curso** | `-nucleoAt x,y` añadido. Las capturas de `production/qa/evidence/campamento/` se estaban rehaciendo al parar: revisarlas o repetirlas |
+| 5. `tools/qa/pase.sh` | **Sin hacer** | |
+
+Necesitan modelo propio (hoy son apaños con piezas CC0 del repo): **toldo** (lona = `planks` con material de tela; cuerda = `planks` fina), **semilla** (un guijarro estirado), brazo del farolillo. Sonidos: se reutiliza `altar_pickup` para coger y para aparecer.

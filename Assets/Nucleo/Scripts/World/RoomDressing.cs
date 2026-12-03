@@ -650,7 +650,7 @@ namespace Nucleo.World
         }
 
         /// <summary>A small swarm of fireflies around <paramref name="local"/> (room space), e.g. over a hidden altar.</summary>
-        public void AddFireflyCluster(Vector3 local, int n, float spread)
+        public GameObject AddFireflyCluster(Vector3 local, int n, float spread)
         {
             var m = MoteMesh(n, 91, 0f, 1f);
             var v = m.vertices; var c = new List<Vector4>(); m.GetUVs(1, c);
@@ -661,7 +661,7 @@ namespace Nucleo.World
                 v[i] = p; c[i] = new Vector4(p.x, p.y, p.z, c[i].w);
             }
             m.vertices = v; m.SetUVs(1, c);
-            Put("Swarm", m, kit.mote, default, false);
+            return Put("Swarm", m, kit.mote, default, false);
         }
 
         // Camera-facing motes: four corners share a centre (uv1.xyz) and a seed (uv1.w) for the light shader.

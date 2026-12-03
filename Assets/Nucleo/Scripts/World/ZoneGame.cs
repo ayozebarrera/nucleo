@@ -18,7 +18,7 @@ namespace Nucleo.World
     /// <see cref="GameState"/> (keys, world changes, health, save point) on disk, and draws the HUD, the map and the
     /// pause menu. Implements the playable slice of design/progresion-y-mapa.md.
     /// Command line: <c>-nucleoNewGame</c> ignores the save; <c>-nucleoRoom G4</c> starts in a room (left door);
-    /// <c>-nucleoKeys PURIFICAR,LIANAS</c> grants keys; <c>-nucleoShots</c>/<c>-nucleoOut</c> capture and quit;
+    /// <c>-nucleoKeys PURIFICAR,LIANAS</c> grants keys; <c>-nucleoAt x,y</c> starts with the feet there; <c>-nucleoShots</c>/<c>-nucleoOut</c> capture and quit;
     /// <c>-nucleoScene movimiento|visual</c> opens the prototypes.
     /// </summary>
     public sealed class ZoneGame : MonoBehaviour
@@ -62,6 +62,27 @@ namespace Nucleo.World
         /// <summary>piedras-corazon.json (design/sistemas/piedras-de-corazon.md § 7).</summary>
         [SerializeField] TextAsset heartStonesData;
         HeartStoneConfig heartCfg = new();
+        // The friend's camp that grows (design/narrativa/campamento-y-peticiones.md): data, pacing, what the golem carries.
+        [SerializeField] TextAsset campData;
+        readonly CampDirector camp = new();
+        /// <summary>The friend's camp: its data and what it shows now.</summary>
+        public CampDirector Camp => camp;
+        /// <summary>Id of the dialogue entry being said ("" for a scripted line, null when nobody talks).</summary>
+        public string TalkingId => talking?.id;
+        /// <summary>True if the friend would say something never said before (he waves).</summary>
+        public bool FriendHasNews => dialogue != null && dialogue.HasNews(state, camp.Paced);
+        /// <summary>The slow beat of the golem's core, 0..1 (the clock its chest pulses on when full).</summary>
+        public float CoreBeat => 0.5f + 0.5f * Mathf.Sin(Time.time * 2f * Mathf.PI / Mathf.Max(0.1f, recCfg.coreFullPulse));
+        /// <summary>The core flares for an instant (the friend's hand on the chest).</summary>
+        public void ChestPulse() => chestPulse = 1f;
+        /// <summary>The golem took a small pickup (PickupEntity): it rides on the shoulder; no text, no panel.</summary>
+        public void PickedUp(string key, Vector3 at)
+        {
+            Debug.Log($"[Zone] pickup {key} t={Time.time - t0:F2}");
+            camp.RefreshCarried(state, kit, giantVisual != null ? giantVisual.transform : null);
+            interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
+            Save();
+        }
         readonly HeartStoneToast heartToast = new();
         float heartStonePickupAt = -1f; // -nucleoHeartStonePickup <s>: a forced pickup for captures
         [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel;
@@ -508,6 +529,7 @@ namespace Nucleo.World
             giant.Hurt += amount => { combo.Reset(); lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); HurtFlash(); if (state.Damage(loadout.Modifiers().ScaleDamage(amount))) StartCoroutine(Die()); };
 
             dialogue = friendDialogue != null ? JsonUtility.FromJson<DialogueDef>(friendDialogue.text) : new DialogueDef();
+            camp.Load(campData != null ? campData.text : null);
 
             rig = new GameObject("PixelCameraRig").AddComponent<PixelCameraRig>();
             rig.Init(compositeShader, Hex("5fb3a3"), ViewHeight, 360, PlaneDistance);
@@ -523,7 +545,7 @@ namespace Nucleo.World
                 if (int.TryParse(ArgValue("-nucleoTitleSelect", ""), out int pick)) title.Select(pick - 1);
                 titleAutoStart = float.Parse(ArgValue("-nucleoTitleStart", "-1"), CultureInfo.InvariantCulture);
             }
-            else if (startRoom != "") LoadRoom(startRoom, null, null);
+            else if (startRoom != "") LoadRoom(startRoom, null, StartAt());
             else LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             // -nucleoPilot prologo watches the told prologue from start to finish; -nucleoStorySkip skips it at once
             if (!title.Open && (pilotName == "prologo" || Arg("-nucleoStorySkip"))) StartStory(Arg("-nucleoStorySkip"));
@@ -531,6 +553,14 @@ namespace Nucleo.World
         }
 
         void OnDestroy() { device?.Dispose(); if (Current == this) Current = null; }
+
+        // -nucleoAt <x,y>: with -nucleoRoom, the golem starts with its feet there (room space; captures).
+        static Vector2? StartAt()
+        {
+            var v = ArgValue("-nucleoAt", "").Split(',');
+            if (v.Length == 2 && float.TryParse(v[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) && float.TryParse(v[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)) return new Vector2(x, y);
+            return null;
+        }
 
         void BuildKit()
         {
@@ -747,7 +777,9 @@ namespace Nucleo.World
             guardian = null;
             ApplyBiome(zone.biome);
             room = new GameObject("Room_" + def.id).AddComponent<RoomView>();
+            camp.OnRoom(); // a new visit: the count of camp conversations starts again
             room.Build(def, kit, state);
+            camp.RefreshCarried(state, kit, giantVisual != null ? giantVisual.transform : null);
             if (!storySet) state.Visit(def.id);
             RoomAudio(def);
             var hints = loadout?.Modifiers().secretHintRadius ?? 0f;
@@ -774,7 +806,7 @@ namespace Nucleo.World
                 SaveEntity nearest = null; float best = float.MaxValue;
                 foreach (var e in room.Entities)
                     if (e is SaveEntity se) { float d = ((Vector2)se.WorldBounds.center - feet.Value).sqrMagnitude; if (d < best) { best = d; nearest = se; } }
-                if (nearest != null) p = new Vector2(nearest.SeatX, nearest.WorldBounds.min.y);
+                if (nearest != null && !Arg("-nucleoAt")) p = new Vector2(nearest.SeatX, nearest.WorldBounds.min.y); // -nucleoAt: exactly there
             }
             else if (door != null) p = room.Grid.ArrivalPoint(door[0], giant.BodySize.x * 0.5f);
             else
@@ -1029,7 +1061,7 @@ namespace Nucleo.World
         {
             if (talking != null) return true;
             if (!InteractPressed()) return false;
-            var e = dialogue.Pick(state);
+            var e = dialogue.Pick(state, camp.Paced);
             if (e == null || e.lines.Length == 0) return false;
             talking = e; talkLine = 0; talkInputBlock = 0.35f; talkChars = 0f;
             SpeakLine();
@@ -1084,11 +1116,14 @@ namespace Nucleo.World
             }
             // The press that closed the last line is spent here; a short cooldown keeps it from reopening the talk.
             interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
-            if (DialogueDef.Said(said, state))
+            bool gave = DialogueDef.Said(said, state);
+            camp.OnSaid(said); // the camp changes when the conversation ends, not on entering the room
+            camp.RefreshCarried(state, kit, giantVisual != null ? giantVisual.transform : null);
+            if (gave)
             {
                 giant.Motor.Abilities = state.Abilities;
                 if (abilityCatalog.IsAbility(said.giveKey)) OpenAbilityPanel(said.giveKey, null); // LEER: learned from the friend, no relic
-                else Say(KeyNames.TryGetValue(said.giveKey, out var n) ? n : said.giveKey, 4f);
+                else if (!camp.Silent(said.giveKey)) Say(KeyNames.TryGetValue(said.giveKey, out var n) ? n : said.giveKey, 4f);
             }
             Save();
         }

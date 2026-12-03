@@ -326,6 +326,18 @@ namespace Nucleo.World
                     if (ch == 'c' || ch == 'D' || ch == 'N' || ch == 'X' || ch == 'w' || ch == 'n') ConsiderCorruption(r, ch == 'N' ? 4f : 2.5f);
                     if (ch == 'B' && !state.Flag(Def.id + ":boss")) ConsiderCorruption(new Rect(r.center.x - 4, 0, 8, g.H), 4f);
                 }
+            // small pickups (the friend's requests): data cells, not grid characters
+            foreach (var p in Def.pickups ?? System.Array.Empty<PickupDef>())
+            {
+                var cell = new Rect(p.x, g.H - 1 - p.row, 1f, 1f);
+                var go = new GameObject("pickup_" + p.key);
+                go.transform.SetParent(transform, false);
+                go.transform.localPosition = new Vector3(cell.center.x, cell.center.y, 0f);
+                var e = go.AddComponent<PickupEntity>();
+                e.Def = p;
+                e.Init(this, kit, $"{Def.id}:pk:{p.key}", '\0', cell, state);
+                Entities.Add(e);
+            }
             BuildVines(state.Has("LIANAS"));
         }
 
