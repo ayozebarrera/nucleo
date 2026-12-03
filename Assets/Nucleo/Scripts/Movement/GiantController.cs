@@ -62,6 +62,9 @@ namespace Nucleo.Movement
         public event Action<bool> Struck;
         /// <summary>Recogerse: curling or gathering (no movement, no attacks).</summary>
         public bool Gathering;
+        /// <summary>Coraza de basalto (economia-y-mejoras.md § 11.3): asked on a hit while gathering; true = the golem
+        /// stands its ground (no knockback), so the hit does not break Recogerse.</summary>
+        public System.Func<bool> SteadyHit;
         /// <summary>Recogerse: how far into the rest pose (0–1; below 0 = not recogiéndose).</summary>
         public float GatherCurl = -1f;
         /// <summary>Recogerse: crack glow while the light leaves the chest for the body (0–1).</summary>
@@ -278,7 +281,7 @@ namespace Nucleo.Movement
             if (Invulnerable > 0f) return false;
             Invulnerable = config.hurtInvulnerable;
             float dir = Mathf.Sign(transform.position.x - fromX); if (dir == 0) dir = -Motor.Facing;
-            Motor.Knockback(new Vector2(dir * config.hurtKnockbackX, config.hurtKnockbackY));
+            if (!(Gathering && SteadyHit != null && SteadyHit())) Motor.Knockback(new Vector2(dir * config.hurtKnockbackX, config.hurtKnockbackY));
             Hurt?.Invoke(amount);
             return true;
         }

@@ -71,6 +71,7 @@ namespace Nucleo.EditorTools
             so.FindProperty("pisotonData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/pisoton.json");
             so.FindProperty("heartStonesData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/piedras-corazon.json");
             so.FindProperty("ambarData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/ambar.json");
+            so.FindProperty("shopData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/tienda.json");
             so.FindProperty("campData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/campamento.json");
             so.FindProperty("enemiesData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/enemigos.json");
             so.FindProperty("aguaData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/agua.json");

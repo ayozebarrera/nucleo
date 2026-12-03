@@ -291,7 +291,7 @@ namespace Nucleo.Gameplay
         public static float Damage(float baseDamage, int level, KnuckleConfig k) => baseDamage + Math.Max(0, level) * k.damagePerLevel;
 
         /// <summary>Nudillos: whole hits a stomp deals to a small enemy: round((stompHits + bonus) × the stomp vetas), at least 1.</summary>
-        public static int StompEnemyHits(int stompHits, float stompDamageMul, int level, KnuckleConfig k)
+        public static int StompEnemyHits(float stompHits, float stompDamageMul, int level, KnuckleConfig k)
             => Math.Max(1, Mathf.RoundToInt(Damage(stompHits, level, k) * stompDamageMul));
 
         /// <summary>Nudillos: chest-core light a landed hit gives (0 without the item).</summary>
