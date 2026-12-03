@@ -27,7 +27,7 @@ namespace Nucleo.World
         [SerializeField] TextAsset[] extraZones, biomeFiles;
         readonly Dictionary<string, (BiomeDef def, Dictionary<string, Material> mats)> biomes = new();
         readonly List<ZoneDef> zones = new();
-        [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue, vetasData, guardianConfig, forestGuardianConfig, serpentConfig;
+        [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue, vetasData, guardianConfig, forestGuardianConfig, serpentConfig, foremanConfig;
         GuardianConfig guardianTuning;
         ForestGuardianConfig forestGuardianTuning;
         SerpentConfig serpentTuning;
@@ -126,14 +126,14 @@ namespace Nucleo.World
         }
         readonly HeartStoneToast heartToast = new();
         float heartStonePickupAt = -1f; // -nucleoHeartStonePickup <s>: a forced pickup for captures
-        [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel, murcielagoModel, escoriaModel, centinelaModel;
+        [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel, murcielagoModel, escoriaModel, centinelaModel, capatazModel;
         EnemyCatalog enemyCatalog = new();
 
         /// <summary>Tuning of the small enemies (Assets/Nucleo/Data/enemigos.json).</summary>
         public EnemyCatalog Enemies => enemyCatalog;
 
         /// <summary>The baked creature called <paramref name="name"/> ("larva", "polilla", "brote").</summary>
-        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, "escarabajo" => escarabajoModel, "murcielago" => murcielagoModel, "escoria" => escoriaModel, "centinela" => centinelaModel, _ => null };
+        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, "escarabajo" => escarabajoModel, "murcielago" => murcielagoModel, "escoria" => escoriaModel, "centinela" => centinelaModel, "capataz" => capatazModel, _ => null };
 
         /// <summary>A new toon material with the four ramp colours (hex), for entities that need their own copy (flashes).</summary>
         public Material NewToon(string shadow, string mid, string light, string high) => Toon(shadow, mid, light, high);
