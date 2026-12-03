@@ -50,7 +50,7 @@ jugador sabe desde el principio que ahí hay algo y que volverá.
 | AGUA | L4 Manantial | Bucear, corrientes | Agua turbia magenta, quieta |
 | LANZAR | L6 Santuario del lago | Nodos lejanos o altos | Nodos de corrupción fuera de alcance |
 | 4 recuerdos | G9, B8, L6, R4 | El descenso final | — |
-| 7 fragmentos de núcleo | Salas opcionales | Nada (mejoras: vida, carga…) | Rincones visibles pero inalcanzables |
+| 7 fragmentos de núcleo | Salas opcionales | Nada (cada 2 abren una grieta para vetas, `design/sistemas/vetas.md`; la vida máxima sube con las piedras de corazón, `design/sistemas/piedras-de-corazon.md`) | Rincones visibles pero inalcanzables |
 
 ## Orden (resultado del script)
 
@@ -228,7 +228,8 @@ pendientes (en orden de anchura) gana la primera que deja la sala en sitio libre
 el hueco. Sin nombres encima de las salas: solo el de la sala actual, en turquesa, a la derecha de la barra de leyenda.
 La zona llena el marco (tile en píxeles enteros de pantalla, máximo 4 px de juego). Las salidas a otra zona (G7→B12,
 G12→B1) no se dibujan; una sala a la que no llega ninguna puerta usa `mapX`/`mapY`.
-Si dos salas se pisan, se ven pisadas: `tools/design/check_rooms.sh` imprime `solape en el mapa: B6 y B10` y
+Si dos salas se pisan, se ven pisadas: `tools/design/check_rooms.sh` imprime `solape en el mapa: B6 y B10` (ese
+solape se quitó el 2026-12-03 al rehacer B4, B8, B12 y G4) y
 `puerta desalineada: G2.4 -> G8.2` (un bucle que no cierra) como observación, para decidir en `salas_*.py`; aún no
 hacen fallar el lint.
 
@@ -281,7 +282,7 @@ punto de aparición del jefe, también sin colisión.
 Decisión del desarrollador (2026-12-02): un poder no se gana solo; se recoge, y el juego se para a explicarlo.
 
 - **Reliquia.** Al ganarse un poder (las llaves de `Assets/Nucleo/Data/abilities.json`: PURIFICAR, LIANAS, LEER,
-  FUERZA, SETAS, CARGA) aparece un cristal de la luz del planeta (ámbar con corazón turquesa, halo suave, unas motas,
+  FUERZA, SETAS, CARGA, PISOTON) aparece un cristal de la luz del planeta (ámbar con corazón turquesa, halo suave, unas motas,
   flota y gira despacio). Altar (G1, B8): reposa sobre el altar desde que la sala se carga. Jefe (G11): baja por el rayo de
   luz hasta el altar cuando el guardián cae. Raíz o nodo (G6, B6): sale del nodo curado y se queda delante, a la altura del
   pecho. Tarda 1,2 s en asentarse y no se puede coger antes.
@@ -302,13 +303,14 @@ Decisión del desarrollador (2026-12-02): un poder no se gana solo; se recoge, y
 1. ¿Las cinco zonas y su orden?
 2. ¿El amigo como llave "LEER" (puertas y mecanismos) basta, o quieres que sea jugable a ratos (pilar 3)?
 3. ¿Jefes al final de cada zona (Grieta, Bosque, Lagos y el ser oscuro) o menos?
-4. ¿Qué dan los fragmentos de núcleo: más vida, carga más rápida, radio mayor?
+4. ¿Qué dan los fragmentos de núcleo: más vida, carga más rápida, radio mayor? (La vida ya está decidida, 2026-12-02:
+   la dan las piedras de corazón, `design/sistemas/piedras-de-corazon.md`.)
 
 ## Pasadizos en el mapa (2026-12-03)
 
 El mapa coloca cada sala justo detrás de la puerta que lleva a ella. Un atajo que cierra un bucle (la trampilla
 G2.4 <-> G8.2) no puede dibujarse unido: sus dos extremos quedan lejos. Cada extremo de un par de puertas que el
 trazado no consigue alinear (`MapLayout.Misaligned`, calculado, sin salas escritas a mano) lleva la misma marca
-pequeña: un rombo hueco de color hueso (`PixelUi.Passage`), nunca magenta. Solo se marca el extremo de una sala
+pequeña: un rombo hueco de 7×7 px de color hueso (`PixelUi.Passage`), nunca magenta. Solo se marca el extremo de una sala
 visitada. La leyenda añade "Pasadizo" cuando hay alguna marca; si la leyenda llega hasta el nombre de la sala actual,
 ese nombre sube a la línea del título de la zona.

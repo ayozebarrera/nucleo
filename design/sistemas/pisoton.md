@@ -180,7 +180,7 @@ polilla que cruza el arco de las setas sirve de escalón), B7 (enjambre entre co
 | Sala | Qué hay | Premio | Cómo se llega |
 |---|---|---|---|
 | **G3** Pozo vertical | en el fondo del pozo, un tramo de `p` (se pisa en la primera visita: cruje y aguanta) | **veta nueva *Talón de roca*** (3.10) en una cavidad bajo el pozo; lianas de vuelta | B12 → tapón de G7 → G6 → G4 → G3; o bajando desde G5 |
-| **G4** Galería de cristales | sobre el foso de espinas, en lo alto de la galería, un foso de espinas **largo (6–7 m)** que solo se cruza rebotando | atajo de vuelta: la galería alta conecta con el descanso sin bajar | se ve desde la primera visita (promesa) |
+| **G4** Galería de cristales | junto al descanso, entre la pared agrietada y la piedra de guardado, un tramo de `p` en el suelo (x 23–26; cruje en la primera visita); debajo, una galería baja con un lecho de espinas **largo (7 m)** que solo se cruza rebotando | **piedra de corazón** en un altar al otro lado de las espinas; lianas de vuelta desde la galería hasta el tramo roto | se ve desde la primera visita (el suelo cruje: promesa) |
 | **B1** Fondo del descenso | el montículo de raíces donde se cae desde G12 tiene un tramo de `p` | ***Quietud***, que sale de B4 (`recogerse.md` 3.7) | B1 está a dos salas de B3 y en el camino al atajo B12 → G7 |
 
 Con esto, la Grieta tiene un premio de vuelta más (G3) y una ruta mejor (G4), y el bosque uno (B1). No se crean

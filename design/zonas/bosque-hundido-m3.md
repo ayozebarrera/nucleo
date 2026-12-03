@@ -21,7 +21,8 @@
 ## Qué tiene el jugador
 
 Al caer desde G12: **PURIFICAR, LIANAS y LEER** (LEER es obligatorio en La Grieta, D1). En el bosque se gana el estado
-**CORAZÓN** (B6) y, al final, **SETAS** (jefa, B10). Nada más. Todo lo demás que se vea es promesa.
+**CORAZÓN** (B6) y, al final, **SETAS** (jefa, B10); antes, en el altar de B8, el poder **PISOTÓN**
+(`design/sistemas/pisoton.md`). Nada más. Todo lo demás que se vea es promesa.
 
 Vocabulario de puzzles del bosque sin poder nuevo:
 
@@ -59,7 +60,8 @@ Coordenadas de mapa: las de hoy salvo **B11**, que pasa de (9,8) a (9,10), a la 
 
 1. **Llegada y primeras puertas.** B1 (caída, puerta de glifos a B12, setas grises) → B2 (claro; el **escarabajo**).
    Opcional: B12 (mural, fragmento 3, fuente del tapón de G7 → atajo al campamento).
-2. **Hacia el corazón.** B2 → B3 (escarabajos; puerta de glifos arriba → **B8**: segundo recuerdo y descanso) → B4
+2. **Hacia el corazón.** B2 → B3 (escarabajos; puerta de glifos arriba → **B8**: segundo recuerdo, descanso y el
+   **Pisotón**, que rompe el suelo de raíz seca que tapa el agujero de B3) → B4
    (árbol hueco: **raíz acechante**, descanso; el suelo cerrado por raíces dormidas) → B5 (nido: **enjambre**) → B6.
 3. **El corazón.** Tres alimentadoras y el corazón → CORAZÓN: el bosque se enciende.
 4. **A la jefa.** B6 → B5 (nido en calma) → B4: el suelo se ha abierto → B9 (examen de los tres enemigos) → B10.
@@ -70,7 +72,7 @@ Coordenadas de mapa: las de hoy salvo **B11**, que pasa de (9,8) a (9,10), a la 
 
 ## Salas
 
-### B1 · Fondo del descenso — 44×24 · llegada · enseñar (promesas)
+### B1 · Fondo del descenso — 44×26 · llegada · enseñar (promesas)
 
 - **Propósito:** llegar al bosque y ver lo que falta. Primer plano del bosque: raíces columna, niebla turquesa, una
   seta gris enorme a la izquierda, la puerta de glifos al fondo a la izquierda.
@@ -79,16 +81,19 @@ Coordenadas de mapa: las de hoy salvo **B11**, que pasa de (9,8) a (9,10), a la 
 - **Enemigos:** ninguno (primer vistazo sin presión).
 - **Promesas:** seta gris (SETAS); puerta de glifos (LEER, ya se tiene: es la primera puerta de glifos que se abre en
   el bosque).
-- **Con SETAS:** la seta lanza a un paso alto en la masa de raíces de la izquierda que da al pasillo alto de B12 (BD7).
+- **Con SETAS:** la seta lanza a un paso alto en la masa de raíces de la izquierda que da a B12 (BD7): entra al pie
+  de una chimenea de lianas que sube al pasillo alto.
+- **Con PISOTÓN:** parte del montículo (16–19) es raíz seca sobre un hueco con la veta *Quietud*; lianas de vuelta.
 - **Con Embestida / Agua / Carga / Lanzar:** nada.
 
-### B12 · Puerta antigua — 30×34 · premiar · atajo desde el lado lejano
+### B12 · Puerta antigua — 34×34 · premiar · atajo desde el lado lejano
 
 - **Propósito:** la primera puerta del pueblo del gigante: un mural de su gente bajando (historia sin texto), el
   fragmento 3 por repisas fuera de las lianas, y la **fuente del tapón** que cierra el suelo de G7.
 - **Geometría:** la de hoy, **sin la pared reforzada** (14–15, filas 2–5). Al final del pasillo alto, bajo la
   puerta 2, un nudo de raíz (la fuente) en el suelo del pasillo: purificarlo retrae el tapón de G7 y deja libre la
-  subida por las lianas de la puerta 2.
+  subida por las lianas de la puerta 2. La puerta 3 (el paso alto de B1) queda en la pared derecha, filas 24–26, al pie
+  de una **chimenea de lianas** (30–31) que sube al pasillo alto.
 - **Enemigos:** una polilla en el salón bajo (enemigo conocido, lejos de la pared de lianas).
 - **Promesas:** ninguna nueva.
 - **Al volver:** nada; es un atajo ya abierto.
@@ -123,33 +128,37 @@ Coordenadas de mapa: las de hoy salvo **B11**, que pasa de (9,8) a (9,10), a la 
 - **Geometría:** la de hoy (foso de espinas de 4 que se salta; lecho de 8 con puente de raíz; escalón de 2 m; agujero
   con lianas al árbol hueco). Las lianas del agujero (39–40) siguen hasta la bóveda y terminan en una **repisa alta a la
   derecha** con suelo; en su pared, la **puerta de glifos** a un pasillo que sube a B8. En la repisa, la veta *Manos de
-  musgo*.
+  musgo*. El agujero al árbol hueco está tapado por un suelo de **raíz seca** (38–41, fila 19): se rompe con el PISOTÓN
+  de B8.
 - **Enemigos:** 2 escarabajos, de uno en uno: el primero en el suelo entre la entrada y el primer foso (x 5–13, sin
   pegar a la puerta); el segundo detrás del escalón de 2 m (x 35–42): desde el escalón se le cae encima. Las espinas
   nunca coinciden con un escarabajo (no hay daño forzado: el foso se salta con calma).
 - **Promesa:** **raíz reforzada** en la pared izquierda de la bóveda (EMBESTIDA) → nicho con una veta (D9).
 - **Con EMBESTIDA:** el nicho. **Con SETAS / Agua / Carga / Lanzar:** nada.
 
-### B8 · Santuario del bosque — 40×16 · narrativa · descanso
+### B8 · Santuario del bosque — 40×27 · narrativa · descanso
 
 - **Propósito:** calma. **MEMORIA_2** y descanso (altar). Mural del pueblo del gigante y el bosque cuando estaba vivo.
-- **Puertas:** abajo, el pasillo desde la puerta de glifos de B3 (nueva); izquierda, B7 (copas, solo con SETAS desde
+- **Puertas:** abajo, la subida desde la puerta de glifos de B3 (nueva): un pozo de lianas (4–7), un túnel de raíces
+  bajo el santuario y el agujero del suelo (30–33); izquierda, B7 (copas, solo con SETAS desde
   el otro lado).
 - **Enemigos:** ninguno.
-- **Premio:** MEMORIA_2 (ya no da fragmento; pasa a B7).
+- **Premio:** MEMORIA_2 y el poder **PISOTÓN** (ya no da fragmento; pasa a B7).
 
-### B4 · Árbol hueco — 34×34 · enseñar (raíz acechante) · descanso · promesa de zona
+### B4 · Árbol hueco — 34×43 · enseñar (raíz acechante) · descanso · promesa de zona
 
 - **Propósito:** presentar la **raíz acechante**; descanso; y enseñar la primera **raíz dormida**: el suelo del tronco
   (14–17, filas 31–32) es una maraña de raíces grises, sin magenta, con vetas ámbar apagadas. Hoy es costra
   purificable; pasa a ser raíz dormida (no se puede purificar: el golpe y la onda no le hacen nada, ni tiembla como la
   corrupción profunda; simplemente duerme).
-- **Geometría:** la de hoy (bajar de plataforma en plataforma, lianas de la pared interior; costra a B5).
+- **Geometría:** la de hoy (bajar de plataforma en plataforma, lianas de la pared interior; costra a B5), con 9 filas
+  más de roca bajo el suelo del tronco: el pozo a B9 (14–17, hasta la fila 42) las atraviesa.
 - **Enemigo:** 1 raíz acechante en el suelo del tronco, entre x 18 y 25: aviso de grietas en el musgo ≥ 0,4 s y luego
   emerge; nunca a menos de 6 m del descanso (x 7) ni bajo las lianas.
 - **Promesa:** raíces dormidas del suelo (CORAZÓN, misma zona).
-- **Con CORAZÓN:** las raíces del suelo se levantan en un arco y se encienden; las lianas (15–16) bajan a B9.
-- **Premio:** veta *Quietud* junto al descanso.
+- **Con CORAZÓN:** las raíces del suelo se levantan en un arco y se encienden; las lianas (15–16) bajan por el pozo a B9.
+- **Premio:** una **piedra de corazón** en el altar junto al descanso (la veta *Quietud* está en B1). A la izquierda del
+  descanso (x 4), la **semilla** que pide el amigo (`design/narrativa/campamento-y-peticiones.md`).
 - **Con Setas / Embestida / Agua / Carga / Lanzar:** nada.
 
 ### B5 · Nido corrompido — 48×18 · enseñar (enjambre) · probar
@@ -251,7 +260,8 @@ Coordenadas de mapa: las de hoy salvo **B11**, que pasa de (9,8) a (9,10), a la 
 
 - **Propósito:** el anillo opcional de las Setas: de copa en copa sobre el suelo del bosque, con el fragmento 4.
 - **Geometría** (cambios): **se quita la liana 26–27** (hoy deja subir de la copa 2 a la 3 sin setas): de la copa 2 a
-  la 3 solo con el rebote de su seta. En la copa 4, otra seta lanza a una copa alta con el fragmento 4. Caer al suelo
+  la 3 solo con el rebote de su seta. En la copa 4, otra seta lanza a una copa alta con el fragmento 4 (y una piedra
+  de corazón). Caer al suelo
   no daña: las lianas del principio (3–4) devuelven arriba.
 - **Enemigos:** un enjambre entre las copas 3 y 4 (combinar rebote y golpe al aire).
 - **Puertas:** abajo, B2 (por el hueco de las copas); derecha, B8.
@@ -315,8 +325,8 @@ baja   |##  ##  ##    ##    ##    ##  ##  ##    ##    ##    ##    ##   ##
 
 - **Sin daño forzado:** las espinas de B3 y B5 se saltan sin enemigos encima; ningún enemigo en el punto de llegada de
   una puerta ni bajo unas lianas; la raíz acechante avisa ≥ 0,4 s y siempre hay sitio para apartarse.
-- **Nada que pida un poder que no se tiene:** en el camino B1 → B10 solo hacen falta PURIFICAR, LIANAS, LEER, golpe y
-  CORAZÓN. Las Setas solo se piden después de la jefa (B10 salida, B11, B7). La fase 3 de la jefa ya no pide Setas
+- **Nada que pida un poder que no se tiene:** en el camino B1 → B10 solo hacen falta PURIFICAR, LIANAS, LEER, golpe,
+  PISOTÓN (se gana en B8, antes de B4) y CORAZÓN. Las Setas solo se piden después de la jefa (B10 salida, B11, B7). La fase 3 de la jefa ya no pide Setas
   (BD6).
 - **Ninguna corrupción sin propósito:** costra solo en B4 (→ B5) y B5 (columna); raíces profundas solo donde ocultan
   un nicho (B5); se quitan la costra de B9 y la del suelo de B4 (que pasa a raíz dormida).
@@ -340,7 +350,7 @@ baja   |##  ##  ##    ##    ##    ##  ##  ##    ##    ##    ##    ##   ##
 7. **B9:** quitar la costra 30–31; pasillo de 8 m con dos repisas de raíz.
 8. **B10:** repisas a 4 m con raíz de 2 m; puerta 2 alta en la pared derecha; seta en la repisa derecha.
 9. **B11:** sala nueva (Sima de las setas), mapa (9,10), puertas a B10 y L1.
-10. **B7:** quitar la liana 26–27; copa alta con el fragmento 4. **B8:** `gives` = MEMORIA_2; puerta nueva desde B3.
+10. **B7:** quitar la liana 26–27; copa alta con el fragmento 4. **B8:** `gives` = MEMORIA_2 y PISOTON; puerta nueva desde B3.
 11. Enemigos según la tabla, en `Assets/Nucleo/Data/enemigos.json`.
 12. Cerrojos nuevos (tapón, raíz dormida, alimentador): `design/mapa/puzzle-del-mundo.md` § 3 y § 13.
 
@@ -358,6 +368,9 @@ Desviaciones (por el modelo de movimiento del validador o la geometría):
 - B5: el nicho de raíces profundas (CARGA) se sube con una seta del suelo (necesita también SETAS).
 - B8: la puerta a B7 queda en un alféizar alto: de B8 no se baja a B7 (así sin SETAS no se llega a B7).
 - Nichos D9 de B3 (EMBESTIDA) y B5 (CARGA): altares sin veta (`gifts` vacío) hasta decidir las vetas nuevas.
+- 2026-12-03, mapa sin solapes: B4 pasa a 34×43 (pozo a B9 más hondo; B9 y B10 quedan bajo B6), B8 a 40×27 (pozo y
+  túnel bajo el santuario; cierra el bucle con B3) y B12 a 34×34 (puerta 3 más baja con chimenea de lianas; cierra el
+  bucle con B1).
 
 TODO enemigos (los pone el marco de enemigos; letras ya en las salas, aire para el validador):
 - `q` escarabajo acorazado: B2 (34,22); B3 (8,18) y (36,18); B9 (36,23) y (44,23).
