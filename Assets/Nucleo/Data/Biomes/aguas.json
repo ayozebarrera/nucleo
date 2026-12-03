@@ -1,0 +1,907 @@
+{
+ "id": "aguas",
+ "name": "Aguas muertas",
+ "music": "theme_bosque",
+ "fog": "1b2430",
+ "opening": "8fa6b8",
+ "openingIntensity": 0.06,
+ "backPalette": [
+  "05080c",
+  "080d13",
+  "0c131b",
+  "111a24",
+  "16222e",
+  "1d2c3a",
+  "263848",
+  "34485a",
+  "4a6072",
+  "6f8696",
+  "a6bccb"
+ ],
+ "water": "3d5a70",
+ "leaf": "4a5a52",
+ "materials": [
+  {
+   "name": "treeSil",
+   "colors": [
+    "0a1118",
+    "0c141c",
+    "0f1820",
+    "121c26"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.15,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.5,
+   "band": "back"
+  },
+  {
+   "name": "midBark",
+   "colors": [
+    "0a0c0e",
+    "101316",
+    "161a1e",
+    "1d2226"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.4,
+   "noOutline": true,
+   "rim": 0.5,
+   "band": "mid"
+  },
+  {
+   "name": "midLeaves",
+   "colors": [
+    "0b1f19",
+    "0e251e",
+    "143026",
+    "1c3e31"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.1,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.7,
+   "band": "mid"
+  },
+  {
+   "name": "boulder",
+   "colors": [
+    "0b1f19",
+    "0e251e",
+    "143026",
+    "1c3e31"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "mid"
+  },
+  {
+   "name": "stalactite",
+   "colors": [
+    "0a1713",
+    "182622",
+    "2a3d37",
+    "476055"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.5,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "fern",
+   "colors": [
+    "0e2927",
+    "1a4334",
+    "276049",
+    "399761"
+   ],
+   "mask": "leaf",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.5,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "bush",
+   "colors": [
+    "1a4334",
+    "1a4334",
+    "276049",
+    "347e5a"
+   ],
+   "mask": "bush",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.3,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "hangGrass",
+   "colors": [
+    "0e2927",
+    "1a4334",
+    "276049",
+    "347e5a"
+   ],
+   "mask": "grass",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.4,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "flowers",
+   "colors": [
+    "285127",
+    "5161e3",
+    "3bf03d",
+    "59ef66"
+   ],
+   "mask": "flower",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.4,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "glow",
+   "colors": [
+    "10202a",
+    "2f5a70",
+    "6fa0c0",
+    "b8dcf0"
+   ],
+   "mask": "",
+   "emission": "7fb8e0",
+   "emissionK": 0.7,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "glowWarm",
+   "colors": [
+    "1f341e",
+    "2fd229",
+    "3cf343",
+    "59ef66"
+   ],
+   "mask": "",
+   "emission": "f5b45c",
+   "emissionK": 0.5,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "stone",
+   "colors": [
+    "202528",
+    "353b3e",
+    "515256",
+    "6a7669"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.6,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "nearDark",
+   "colors": [
+    "050b0a",
+    "091411",
+    "0e1c18",
+    "152b27"
+   ],
+   "mask": "leaf",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.3,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "nearStone",
+   "colors": [
+    "04050c",
+    "080a16",
+    "0e1120",
+    "161a2e"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0,
+   "band": ""
+  },
+  {
+   "name": "nearCap",
+   "colors": [
+    "091411",
+    "152b27",
+    "2a4942",
+    "557268"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.3,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "root",
+   "colors": [
+    "0d180d",
+    "152714",
+    "1f341e",
+    "285127"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.5,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "soil",
+   "colors": [
+    "0e0f18",
+    "1a1a26",
+    "2a2833",
+    "3a3744"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0,
+   "band": ""
+  },
+  {
+   "name": "backFloor",
+   "colors": [
+    "06090d",
+    "090e13",
+    "0d141a",
+    "111a22"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.4,
+   "noOutline": true,
+   "rim": 0,
+   "band": "mid"
+  },
+  {
+   "name": "backWall",
+   "colors": [
+    "0a1118",
+    "0c141c",
+    "0f1820",
+    "121c26"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "back"
+  },
+  {
+   "name": "farLeaves",
+   "colors": [
+    "0c141c",
+    "0f1820",
+    "121c26",
+    "121c26"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.06,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.8,
+   "band": "back"
+  },
+  {
+   "name": "farWall",
+   "colors": [
+    "16222e",
+    "1a2834",
+    "1e2e3a",
+    "223440"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "band": "far"
+  },
+  {
+   "name": "column",
+   "colors": [
+    "0c141c",
+    "0f1820",
+    "121c26",
+    "16202a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.8,
+   "band": "back"
+  },
+  {
+   "name": "ruinMid",
+   "colors": [
+    "0c1116",
+    "11171d",
+    "161e25",
+    "1c262e"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.7,
+   "band": "mid"
+  },
+  {
+   "name": "carved",
+   "colors": [
+    "2a2a36",
+    "4a4752",
+    "6f6a70",
+    "9a9290"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.3,
+   "noOutline": false,
+   "rim": 0,
+   "band": ""
+  },
+  {
+   "name": "amber",
+   "colors": [
+    "1a2a3a",
+    "3a6a8a",
+    "7fb0d0",
+    "c8e6f5"
+   ],
+   "mask": "",
+   "emission": "8fc8f0",
+   "emissionK": 0.6,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0,
+   "band": ""
+  },
+  {
+   "name": "reeds",
+   "colors": [
+    "101614",
+    "182220",
+    "22302c",
+    "2e3e38"
+   ],
+   "mask": "grass",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.35,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "band": ""
+  },
+  {
+   "name": "hangMoss",
+   "colors": [
+    "10161a",
+    "182226",
+    "22302f",
+    "2e3e3a"
+   ],
+   "mask": "grass",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.2,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "band": ""
+  },
+  {
+   "name": "nearReeds",
+   "colors": [
+    "06090b",
+    "0a0f11",
+    "0f1618",
+    "141e20"
+   ],
+   "mask": "grass",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.3,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "band": ""
+  }
+ ],
+ "slots": [
+  {
+   "slot": "far.trees",
+   "models": [
+    "proc:lean",
+    "proc:tall"
+   ],
+   "material": "treeSil",
+   "leaves": "",
+   "density": 0.5,
+   "minH": 10,
+   "maxH": 18,
+   "note": "drowned dead trunks in the far dark",
+   "yawJitter": 8,
+   "keepHeight": true
+  },
+  {
+   "slot": "far.opening",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": ""
+  },
+  {
+   "slot": "far.rays",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "solo en salas con luz"
+  },
+  {
+   "slot": "back.wall",
+   "models": [],
+   "material": "backWall",
+   "leaves": "",
+   "density": 0.5,
+   "minH": 4,
+   "maxH": 8.5,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "back.floor",
+   "models": [],
+   "material": "backFloor",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "ground behind the room up to the far wall; what is behind stands on it"
+  },
+  {
+   "slot": "mid.trees",
+   "models": [
+    "DeadTree_1",
+    "DeadTree_2",
+    "DeadTree_3"
+   ],
+   "material": "midBark",
+   "leaves": "",
+   "density": 0.7,
+   "minH": 6,
+   "maxH": 10,
+   "note": "dead trees standing in the black water",
+   "yawJitter": 10,
+   "keepHeight": true
+  },
+  {
+   "slot": "mid.bushes",
+   "models": [
+    "template-wall-half",
+    "stone_largeA"
+   ],
+   "material": "ruinMid",
+   "leaves": "",
+   "density": 0.3,
+   "minH": 1.2,
+   "maxH": 2.4,
+   "note": "broken wall halves and carved blocks of the giants' people (look C)",
+   "yawJitter": 10,
+   "keepHeight": false
+  },
+  {
+   "slot": "mid.boulders",
+   "models": [
+    "gate-rock"
+   ],
+   "material": "ruinMid",
+   "leaves": "",
+   "density": 0.4,
+   "minH": 3,
+   "maxH": 5,
+   "note": "",
+   "yawJitter": 8,
+   "keepHeight": false
+  },
+  {
+   "slot": "mid.falls",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.3,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "ceil.stalactites",
+   "models": [],
+   "material": "carved",
+   "leaves": "",
+   "density": 0.3,
+   "minH": 0.6,
+   "maxH": 1.6,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "ceil.lianas",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "ceil.grass",
+   "models": [
+    "hanging_moss"
+   ],
+   "material": "hangMoss",
+   "leaves": "",
+   "density": 0.8,
+   "minH": 1,
+   "maxH": 3,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "ceil.roots",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "ceil.moss",
+   "models": [],
+   "material": "hangMoss",
+   "leaves": "",
+   "density": 0.6,
+   "minH": 0.1,
+   "maxH": 0.6,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "ground.soil",
+   "models": [],
+   "material": "soil",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1.0,
+   "maxH": 1.6,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "ground.stones",
+   "models": [],
+   "material": "carved",
+   "leaves": "",
+   "density": 0.6,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "ground.roots",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.1,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "play.plants",
+   "models": [
+    "grass_leafs",
+    "Grass_Wispy_Tall"
+   ],
+   "material": "reeds",
+   "leaves": "",
+   "density": 0.6,
+   "minH": 0.5,
+   "maxH": 1.1,
+   "note": "reeds",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "play.back",
+   "models": [
+    "stone_largeA",
+    "Rock_Medium_1"
+   ],
+   "material": "carved",
+   "leaves": "",
+   "density": 0.6,
+   "minH": 0.8,
+   "maxH": 1.4,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "play.accents",
+   "models": [
+    "Pebble_Round_1",
+    "Pebble_Round_2"
+   ],
+   "material": "amber",
+   "leaves": "",
+   "density": 0.35,
+   "minH": 0.18,
+   "maxH": 0.3,
+   "note": "rare pale-blue algae glints: the only lights besides the golem's core",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "play.glow",
+   "models": [
+    "Pebble_Round_2"
+   ],
+   "material": "amber",
+   "leaves": "",
+   "density": 0.4,
+   "minH": 0.15,
+   "maxH": 0.25,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "play.stones",
+   "models": [
+    "stone_largeA",
+    "stone_largeB"
+   ],
+   "material": "carved",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.5,
+   "maxH": 0.9,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "near.big",
+   "models": [
+    "pillar-stone"
+   ],
+   "material": "nearStone",
+   "leaves": "",
+   "density": 0.8,
+   "minH": 2.5,
+   "maxH": 4.0,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "near.plants",
+   "models": [
+    "Grass_Common_Tall"
+   ],
+   "material": "nearReeds",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 2.0,
+   "maxH": 3.5,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "near.stones",
+   "models": [
+    "rock_largeA",
+    "stone_largeA"
+   ],
+   "material": "nearStone",
+   "leaves": "",
+   "density": 0.5,
+   "minH": 1.5,
+   "maxH": 3.0,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "air.fireflies",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.15,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "air.leaves",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "air.drips",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "air.fog",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 4.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  }
+ ],
+ "grassDensity": 0.2,
+ "rockMoss": 0.1,
+ "rock": [
+  "15151f",
+  "2a2833",
+  "46424c",
+  "6c6670"
+ ],
+ "rockFront": [
+  "15151f",
+  "2a2833",
+  "46424c",
+  "6c6670"
+ ],
+ "rockBack": [
+  "0e1128",
+  "171b38",
+  "222748",
+  "2f3458"
+ ],
+ "moss": [
+  "1c2a3e",
+  "2e4256",
+  "4a6270"
+ ],
+ "grass": [
+  "10182a",
+  "1c2a3e",
+  "2e4256",
+  "3e5a6e",
+  "6a8a9a"
+ ],
+ "rockDark": [
+  "0e1128",
+  "1a1f3c",
+  "2a2f50",
+  "3c4166"
+ ]
+}

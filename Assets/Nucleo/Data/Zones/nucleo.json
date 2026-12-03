@@ -1,7 +1,7 @@
 {
  "zone": "N",
  "name": "El Núcleo",
- "biome": "grieta",
+ "biome": "nucleo",
  "rooms": [
   {
    "id": "N1",
