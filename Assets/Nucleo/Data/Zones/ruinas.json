@@ -43,8 +43,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 0,
-   "mapY": 0,
+   "mapX": 21,
+   "mapY": 12,
    "note": "Las puertas del pueblo de piedra, tras la compuerta de la Serpiente. La puerta del pueblo está reforzada (FUERZA)."
   },
   {
@@ -91,8 +91,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 1,
-   "mapY": 0,
+   "mapX": 22,
+   "mapY": 12,
    "note": "Calle larga de casas de piedra. En medio se abre el pie de la torre (solo se sube trepando por las paredes). Al fondo, escaleras hundidas bajan al templo."
   },
   {
@@ -148,8 +148,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 2,
-   "mapY": -1,
+   "mapX": 24,
+   "mapY": 11,
    "note": "Casas colgadas de la pared una sobre otra; arriba del todo, en la última, una veta."
   },
   {
@@ -229,8 +229,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 1,
-   "mapY": -2,
+   "mapX": 23,
+   "mapY": 9,
    "note": "Torre hueca y lisa: sin asideros, solo se sube saltando de pared en pared. Arriba, un fragmento."
   },
   {
@@ -288,8 +288,8 @@
    "gives": [],
    "light": true,
    "boss": false,
-   "mapX": 2,
-   "mapY": 1,
+   "mapX": 23,
+   "mapY": 13,
    "note": "Templo del pueblo de piedra. Una puerta de glifos al oeste (la cisterna); raíces profundas al este (la plaza, CARGA)."
   },
   {
@@ -349,8 +349,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 1,
-   "mapY": 1,
+   "mapX": 22,
+   "mapY": 13,
    "note": "Cisterna del pueblo, inundada; en el fondo, un fragmento."
   },
   {
@@ -393,8 +393,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 3,
-   "mapY": 1,
+   "mapX": 24,
+   "mapY": 13,
    "note": "La plaza del pueblo, llena de corrupción: tres enemigos. Al fondo, la persiana del taller."
   },
   {
@@ -457,8 +457,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 4,
-   "mapY": 0,
+   "mapX": 29,
+   "mapY": 6,
    "note": "Taller de los gólems pequeños. La trampilla del techo solo se alcanza trepando por las paredes."
   },
   {
@@ -517,8 +517,8 @@
    ],
    "light": false,
    "boss": true,
-   "mapX": 4,
-   "mapY": -1,
+   "mapX": 29,
+   "mapY": 4,
    "note": "Jefe de las Ruinas (provisional: el gólem guardián). Da el cuarto recuerdo. Por la pared del fondo, una cadena sube al ascensor de La Cornisa (K8): atajo de vuelta."
   }
  ]

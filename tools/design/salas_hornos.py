@@ -23,7 +23,7 @@ cave(r, 1, 2, 48, 13, top=2, bottom=1, seed=1)
 r.carve(6, 10, 9, 15).fill(7, 1, 8, 14, "v")             # the hole up from B6, vines to climb out
 r.door_side("B", 6, 9, "1").door_side("R", 9, 11, "2")
 r.put(30, 12, "e")
-r.save({"1": "B6.2", "2": "F2.1"}, mapxy=(0, 1),
+r.save({"1": "B6.2", "2": "F2.1"}, mapxy=(11, 7),
        note="Se sube desde el techo de B6 (el nodo alto, con LANZAR). Primer calor: hollín en el techo, una larva.")
 
 # ---------------------------------------------------------------- F2: the smoke chimney
@@ -34,7 +34,7 @@ for i, y in enumerate(range(52, 6, -8)):                # landings off the chain
     r.fill(1, y, 5, y) if i % 2 == 0 else r.fill(10, y, 14, y)
 r.fill(10, 5, 14, 5)                                    # the top landing by the door
 r.put(3, 28, "o")
-r.save({"1": "F1.2", "2": "F3.1"}, mapxy=(1, 0),
+r.save({"1": "F1.2", "2": "F3.1"}, mapxy=(12, 5),
        note="Pozo alto y fino: cadenas de la forja en el centro y rellanos a los lados. El aire caliente sube "
             "(provisional: se trepa por las cadenas).")
 
@@ -47,7 +47,7 @@ r.fill(18, 24, 26, 24).fill(36, 20, 46, 20).fill(56, 24, 64, 24)   # anvils
 r.put(40, 19, "b").put(60, 23, "b")                     # thorn sprouts as forge turrets
 r.carve(40, 27, 43, 31)
 r.door_side("L", 5, 7, "1").door_side("R", 26, 28, "2").door_side("B", 40, 43, "3")
-r.save({"1": "F2.2", "2": "F4.1", "3": "F7.1"}, light=True, mapxy=(2, 0),
+r.save({"1": "F2.2", "2": "F4.1", "3": "F7.1"}, light=True, mapxy=(13, 5),
        note="Taller del pueblo de piedra: yunques, crisoles, gólems a medio hacer. Dos torretas sobre los yunques.")
 
 # ---------------------------------------------------------------- F4: the stone belt
@@ -56,7 +56,7 @@ cave(r, 1, 1, 118, 6, top=1, bottom=0, seed=4)
 r.fill(1, 6, 118, 6).carve(1, 3, 118, 5)
 r.put(40, 5, "e").put(85, 5, "e")
 r.door_side("L", 3, 5, "1").door_side("R", 3, 5, "2")
-r.save({"1": "F3.2", "2": "F6.1"}, mapxy=(3, 0),
+r.save({"1": "F3.2", "2": "F6.1"}, mapxy=(15, 5),
        note="Pasillo largo y bajo: una cinta que movía bloques. Dos larvas.")
 
 # ---------------------------------------------------------------- F6: the Foreman (boss, CARGA)
@@ -65,7 +65,7 @@ cave(r, 1, 6, 58, 24, top=3, bottom=0, seed=6)
 r.carve(1, 20, 58, 24)
 r.put(30, 24, "B")
 r.door_side("L", 22, 24, "1").door_side("R", 22, 24, "2")
-r.save({"1": "F4.2", "2": "F5.1"}, gives=["CARGA"], boss=True, mapxy=(4, 0),
+r.save({"1": "F4.2", "2": "F5.1"}, gives=["CARGA"], boss=True, mapxy=(18, 5),
        note="Jefe de los Hornos (provisional: el gólem guardián). Da Carga profunda: limpia las raíces profundas.")
 
 # ---------------------------------------------------------------- F5: the moulds of the golems
@@ -76,7 +76,7 @@ r.fill(44, 1, 45, 36, "D").put(57, 35, "K")            # the mould the giant cam
 r.carve(50, 1, 53, 6)
 r.fill(48, 6, 49, 6).fill(54, 6, 55, 6).fill(51, 1, 52, 35, "v")           # a chain up to the vent (the top door)
 r.door_side("L", 33, 35, "1").door_side("T", 50, 53, "2")
-r.save({"1": "F6.2", "2": "F9.1"}, gives=["FRAGMENTO"], mapxy=(5, 0),
+r.save({"1": "F6.2", "2": "F9.1"}, gives=["FRAGMENTO"], mapxy=(20, 4),
        note="Los moldes de los gólems: aquí se cuenta qué es el gigante. El molde de donde salió está tapado por "
             "raíces profundas (se abre nada más ganar la Carga): fragmento.")
 
@@ -85,7 +85,7 @@ r = Room("F9", "Respiradero", 16, 70)
 r.carve(1, 0, 14, 68).door_side("B", 5, 8, "1").door_side("T", 6, 9, "2")   # 2: the drop from La Cornisa's broken bridge (K4)
 for i, y in enumerate(range(62, 4, -7)):
     r.fill(1, y, 4, y) if i % 2 == 0 else r.fill(11, y, 14, y)
-r.save({"1": "F5.2", "2": "K4.3"}, mapxy=(5, -1),
+r.save({"1": "F5.2", "2": "K4.3"}, mapxy=(21, 1),
        note="Respiradero alto hacia La Cornisa (la puerta de arriba se abre al construir La Cornisa: se baja "
             "desde ella; subir pide el salto por paredes). Se asoma al Pozo.")
 
@@ -95,14 +95,14 @@ cave(r, 1, 2, 58, 12, top=2, bottom=1, seed=7)
 r.carve(10, 0, 13, 3).fill(11, 1, 12, 11, "v")
 r.put(35, 11, "q")
 r.door_side("T", 10, 13, "1").door_side("R", 9, 11, "2")
-r.save({"1": "F3.3", "2": "F8.1"}, mapxy=(2, 1),
+r.save({"1": "F3.3", "2": "F8.1"}, mapxy=(13, 6),
        note="Montones de escoria bajo la fragua. Un escarabajo.")
 
 # ---------------------------------------------------------------- F8: the slag well (down to L3)
 r = Room("F8", "Pozo de escoria", 14, 30)
 r.carve(1, 1, 12, 28).door_side("L", 2, 4, "1").door_side("B", 4, 7, "2")
 r.fill(1, 5, 5, 5).fill(6, 1, 6, 27, "v")
-r.save({"1": "F7.2", "2": "L3.7"}, mapxy=(3, 1),
+r.save({"1": "F7.2", "2": "L3.7"}, mapxy=(15, 6),
        note="Baja al lago grande (L3): sobre sus lianas, el nodo alto que se abre con LANZAR.")
 
 

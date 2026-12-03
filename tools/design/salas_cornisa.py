@@ -32,7 +32,7 @@ r.carve(1, 6, 4, 8).door_side("L", 6, 8, "1")
 r.carve(60, 9, 64, 9, "X").fill(60, 9, 64, 9)
 r.put(80, 7, "o")
 r.door_side("R", 5, 7, "2")
-r.save({"1": "G12.2", "2": "K2.1"}, sky=True, mapxy=(0, 0),
+r.save({"1": "G12.2", "2": "K2.1"}, sky=True, mapxy=(13, 0),
        note="Desde el Mirador (G12), una cornisa al aire libre: el primer cielo desde el Pueblo. Una polilla.")
 
 # ---------------------------------------------------------------- K2: the hermitage (rest)
@@ -41,7 +41,7 @@ cave(r, 1, 3, 28, 13, top=2, bottom=0, seed=32)
 r.carve(1, 11, 28, 13)
 r.put(14, 13, "S")
 r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
-r.save({"1": "K1.2", "2": "K3.1"}, light=True, mapxy=(1, 0),
+r.save({"1": "K1.2", "2": "K3.1"}, light=True, mapxy=(16, 0),
        note="Ermita del pueblo de piedra excavada en el acantilado: descanso. Por la ventana se ve el Pozo a lo lejos.")
 
 # ---------------------------------------------------------------- K3: the high ledge
@@ -51,7 +51,7 @@ for x in (40, 95, 140):
     r.carve(x, 7, x + 4, 7, "X").fill(x, 7, x + 4, 7)
 r.put(70, 5, "q").put(120, 5, "o")
 r.door_side("L", 4, 6, "1").door_side("R", 4, 6, "2")
-r.save({"1": "K2.2", "2": "K4.1"}, sky=True, mapxy=(2, 0),
+r.save({"1": "K2.2", "2": "K4.1"}, sky=True, mapxy=(17, 0),
        note="Larga y fina, al borde del vacío. Un escarabajo y una polilla.")
 
 # ---------------------------------------------------------------- K4: the broken bridge (and the drop into the Hornos)
@@ -63,7 +63,7 @@ r.fill(32, 10, 34, 16)                                   # (a shallow dip, not a
 r.fill(35, 5, 58, 16)                                    # the far end, higher: only the mushroom reaches it
 r.carve(21, 9, 24, 17).door_side("B", 21, 24, "3")       # the gap falls into the Hornos (F9)
 r.door_side("L", 6, 8, "1").door_side("R", 2, 4, "2")
-r.save({"1": "K3.2", "2": "K5.1", "3": "F9.2"}, sky=True, mapxy=(3, 0),
+r.save({"1": "K3.2", "2": "K5.1", "3": "F9.2"}, sky=True, mapxy=(21, 0),
        note="El puente se rompió: se salta con la seta del borde. Caer por el hueco lleva a los Hornos (F9).")
 
 # ---------------------------------------------------------------- K5: the ledge over the Well (the seal)
@@ -73,7 +73,7 @@ r.put(60, 7, "e").put(100, 7, "q")
 r.fill(118, 7, 134, 8).carve(124, 7, 128, 11).fill(124, 8, 128, 8, "Q")   # the well mouth, closed by the seal
 r.door_side("B", 124, 128, "3")
 r.door_side("L", 6, 8, "1").door_side("R", 6, 8, "2")
-r.save({"1": "K4.2", "2": "K6.1", "3": "H1.1"}, sky=True, mapxy=(4, 0),
+r.save({"1": "K4.2", "2": "K6.1", "3": "H1.1"}, sky=True, mapxy=(23, 0),
        note="Termina en el brocal: el sello del Pozo en el suelo (se abre con los cuatro recuerdos).")
 
 # ---------------------------------------------------------------- K6: the Wind Tower (TREPAR)
@@ -86,7 +86,7 @@ for y in range(12, 66, 8):
 r.put(4, 68, "K")                                        # the relic, at the foot of the tower
 r.door_side("R", 66, 68, "2")
 r.fill(13, 65, 16, 65).fill(15, 66, 16, 68, "c")         # the stone lift's door, sealed by crust
-r.save({"1": "K5.2", "2": "K7.1"}, gives=["TREPAR"], mapxy=(5, 0),
+r.save({"1": "K5.2", "2": "K7.1"}, gives=["TREPAR"], mapxy=(27, 0),
        note="Final de La Cornisa: una torre de viento con la reliquia del salto por paredes abajo; al pie, la puerta "
             "del ascensor de piedra (costra).")
 
@@ -97,14 +97,14 @@ r.carve(1, 9, 4, 12).door_side("L", 10, 12, "1")
 r.fill(30, 2, 31, 12, "v")
 r.put(44, 11, "b")
 r.door_side("R", 9, 11, "2")
-r.save({"1": "K6.2", "2": "K8.1"}, sky=True, mapxy=(6, 1),
+r.save({"1": "K6.2", "2": "K8.1"}, sky=True, mapxy=(28, 2),
        note="Repisas al viento bajo la torre. Un brote.")
 
 # ---------------------------------------------------------------- K8: the low lift (down to the Ruinas)
 r = Room("K8", "Ascensor bajo", 16, 50)
 r.carve(1, 1, 14, 48).door_side("L", 2, 4, "1")
 r.fill(1, 5, 5, 5).fill(8, 1, 9, 48, "v").door_side("B", 6, 9, "2")
-r.save({"1": "K7.2", "2": "R9.2"}, mapxy=(7, 1),
+r.save({"1": "K7.2", "2": "R9.2"}, mapxy=(30, 2),
        note="Pozo del ascensor: baja hasta el tejado del Último Centinela (R9, se abre con las Ruinas).")
 
 

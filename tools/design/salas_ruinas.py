@@ -25,7 +25,7 @@ r.carve(1, 15, 38, 17)
 r.put(20, 17, "e")
 r.fill(34, 1, 35, 17, "F")                              # the town gate, reinforced
 r.door_side("L", 15, 17, "1").door_side("R", 15, 17, "2")
-r.save({"1": "L8.2", "2": "R2.1"}, mapxy=(0, 0),
+r.save({"1": "L8.2", "2": "R2.1"}, mapxy=(21, 12),
        note="Las puertas del pueblo de piedra, tras la compuerta de la Serpiente. La puerta del pueblo está "
             "reforzada (FUERZA).")
 
@@ -37,7 +37,7 @@ r.put(30, 12, "q").put(60, 12, "e")
 r.fill(40, 1, 43, 8).fill(48, 1, 51, 8).carve(44, 0, 47, 9).door_side("T", 44, 47, "3")       # up into the tower: a sheer shaft (R7)
 r.door_side("L", 10, 12, "1").door_side("R", 10, 12, "2")
 r.door_side("B", 76, 79, "4")                            # down the old steps to the temple
-r.save({"1": "R1.2", "2": "R3.1", "3": "R7.1", "4": "R4.1"}, mapxy=(1, 0),
+r.save({"1": "R1.2", "2": "R3.1", "3": "R7.1", "4": "R4.1"}, mapxy=(22, 12),
        note="Calle larga de casas de piedra. En medio se abre el pie de la torre (solo se sube trepando por las "
             "paredes). Al fondo, escaleras hundidas bajan al templo.")
 
@@ -51,14 +51,14 @@ r.fill(6, 1, 7, 34, "v")
 r.put(28, 24, "o")
 r.put(28, 4, "K")
 r.door_side("L", 32, 34, "1")
-r.save({"1": "R2.2"}, gives=["VETA:brasa"], mapxy=(2, -1),
+r.save({"1": "R2.2"}, gives=["VETA:brasa"], mapxy=(24, 11),
        note="Casas colgadas de la pared una sobre otra; arriba del todo, en la última, una veta.")
 
 # ---------------------------------------------------------------- R7: the tower (TREPAR)
 r = Room("R7", "Torre", 14, 60)
 r.carve(1, 1, 12, 58).door_side("B", 4, 7, "1")
 r.fill(1, 6, 5, 6).put(3, 5, "K")
-r.save({"1": "R2.3"}, gives=["FRAGMENTO"], mapxy=(1, -2),
+r.save({"1": "R2.3"}, gives=["FRAGMENTO"], mapxy=(23, 9),
        note="Torre hueca y lisa: sin asideros, solo se sube saltando de pared en pared. Arriba, un fragmento.")
 
 # ---------------------------------------------------------------- R4: the temple (glyph door)
@@ -70,7 +70,7 @@ r.carve(13, 24, 14, 27, "L")                             # the temple's inner do
 r.fill(40, 1, 41, 27, "D")                              # deep roots over the way down to the plaza
 r.door_side("L", 25, 27, "2").door_side("R", 25, 27, "3")
 r.put(32, 27, "b")
-r.save({"1": "R2.4", "2": "R5.1", "3": "R6.1"}, light=True, mapxy=(2, 1),
+r.save({"1": "R2.4", "2": "R5.1", "3": "R6.1"}, light=True, mapxy=(23, 13),
        note="Templo del pueblo de piedra. Una puerta de glifos al oeste (la cisterna); raíces profundas al este "
             "(la plaza, CARGA).")
 
@@ -81,7 +81,7 @@ r.fill(18, 5, 28, 5)
 r.carve(1, 26, 28, 38, "~")
 r.fill(10, 1, 11, 25, "v")
 r.put(14, 38, "K")
-r.save({"1": "R4.2"}, gives=["FRAGMENTO"], mapxy=(1, 1),
+r.save({"1": "R4.2"}, gives=["FRAGMENTO"], mapxy=(22, 13),
        note="Cisterna del pueblo, inundada; en el fondo, un fragmento.")
 
 # ---------------------------------------------------------------- R6: the plaza
@@ -91,7 +91,7 @@ r.carve(1, 15, 68, 17)
 r.put(25, 17, "q").put(45, 17, "e").put(35, 10, "o")
 r.fill(62, 1, 63, 17, "F")                              # the workshop's shutter (FUERZA)
 r.door_side("L", 15, 17, "1").door_side("R", 15, 17, "2")
-r.save({"1": "R4.3", "2": "R8.1"}, mapxy=(3, 1),
+r.save({"1": "R4.3", "2": "R8.1"}, mapxy=(24, 13),
        note="La plaza del pueblo, llena de corrupción: tres enemigos. Al fondo, la persiana del taller.")
 
 # ---------------------------------------------------------------- R8: the workshop (the climb to the Sentinel)
@@ -100,7 +100,7 @@ r.carve(1, 1, 28, 38)
 r.carve(1, 36, 28, 38).door_side("L", 36, 38, "1")
 r.fill(10, 30, 18, 30).fill(4, 22, 10, 22)
 r.carve(24, 0, 27, 1).door_side("T", 24, 27, "2")        # the hatch to the Sentinel's hall, high over the floor
-r.save({"1": "R6.2", "2": "R9.1"}, mapxy=(4, 0),
+r.save({"1": "R6.2", "2": "R9.1"}, mapxy=(29, 6),
        note="Taller de los gólems pequeños. La trampilla del techo solo se alcanza trepando por las paredes.")
 
 # ---------------------------------------------------------------- R9: the Last Sentinel (boss, MEMORIA_4)
@@ -111,7 +111,7 @@ r.carve(20, 31, 23, 33).door_side("B", 20, 23, "1")
 r.fill(18, 31, 25, 31).carve(20, 31, 23, 31)
 r.put(40, 30, "B")
 r.carve(52, 0, 55, 6).fill(53, 1, 54, 30, "v").door_side("T", 52, 55, "2")
-r.save({"1": "R8.2", "2": "K8.2"}, gives=["MEMORIA_4"], boss=True, mapxy=(4, -1),
+r.save({"1": "R8.2", "2": "K8.2"}, gives=["MEMORIA_4"], boss=True, mapxy=(29, 4),
        note="Jefe de las Ruinas (provisional: el gólem guardián). Da el cuarto recuerdo. Por la pared del fondo, "
             "una cadena sube al ascensor de La Cornisa (K8): atajo de vuelta.")
 

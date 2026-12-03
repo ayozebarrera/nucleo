@@ -45,7 +45,7 @@ r.carve(1, 13, 8, 15).door_side("L", 13, 15, "3")       # the high step in the l
 r.fill(3, 18, 4, 20, "L")                               # the ancient door: glyphs of the giant's people
 r.fill(20, 0, 21, 19, "v")                              # vines down the shaft from G12: the climb back to La Grieta
 r.door_side("L", 18, 20, "1").door_side("R", 18, 20, "2")
-r.save({"9": "G12.9", "1": "B12.1", "2": "B2.1", "3": "B12.3"}, mapxy=(5, 7), gifts={(18, 23): ["VETA:quietud"]},
+r.save({"9": "G12.9", "1": "B12.1", "2": "B2.1", "3": "B12.3"}, mapxy=(7, 6), gifts={(18, 23): ["VETA:quietud"]},
        note="Llegada. Se cae desde G12; las lianas del pozo suben de vuelta. A la izquierda, la puerta antigua (LEER) "
             "y una seta gris: con SETAS lanza al paso alto de la masa de raíces, que da al pasillo alto de B12.")
 
@@ -68,7 +68,7 @@ r.put(19, 5, "f").put(20, 5, "f")                       # the plug's source: a k
 r.fill(9, 23, 13, 23).fill(16, 21, 20, 21).fill(22, 19, 27, 19)   # ledges off the vines to the fragment
 r.put(25, 18, "K")
 r.put(16, 27, "o")                                      # a moth in the low hall, away from the vine wall
-r.save({"1": "B1.1", "2": "G7.5", "3": "B1.3"}, gives=["FRAGMENTO"], mapxy=(4, 7),
+r.save({"1": "B1.1", "2": "G7.5", "3": "B1.3"}, gives=["FRAGMENTO"], mapxy=(6, 5),
        note="Tras la puerta antigua: el mural, el fragmento 3 en las repisas y, arriba, la fuente del tapón de raíz que "
             "cierra el suelo de G7. Purificarla retrae el tapón: atajo al campamento por las lianas. El paso alto de "
             "B1 entra al pie de una chimenea de lianas que sube al pasillo alto.")
@@ -85,7 +85,7 @@ r.put(24, 17, "m").put(25, 17, "m")                     # ledge-1 mushroom -> th
 r.fill(17, 21, 20, 22)                                  # a 2 m stump: the safe spot over the beetle
 r.fill(1, 10, 6, 13).fill(36, 10, 43, 11)
 r.put(34, 22, "q")                                      # the beetle, patrolling between the stump and the cracked roots
-r.save({"1": "B1.2", "2": "B3.1", "3": "B7.1"}, mapxy=(6, 8),
+r.save({"1": "B1.2", "2": "B3.1", "3": "B7.1"}, mapxy=(8, 6),
        note="Cruce y el escarabajo (el tocón es el sitio seguro). Con SETAS: seta del suelo -> repisa -> seta de la "
             "repisa -> las lianas del hueco de las copas -> B7. A la derecha, raíces agrietadas (golpe).")
 
@@ -109,7 +109,7 @@ r.carve(29, 0, 30, 7).door_side("T", 29, 30, "3").fill(29, 1, 30, 7, "v")   # ..
 r.carve(38, 19, 41, 21).door_side("B", 38, 41, "2").fill(39, 2, 40, 21, "v")   # hole down to the hollow tree; vines up to the high ledge
 r.fill(38, 19, 41, 19, "p")                             # pisoton.md 3.8: dry-root floor plugs the hole (PISOTON from B8)
 r.put(8, 18, "q").put(36, 18, "q")                     # two beetles, one at a time
-r.save({"1": "B2.2", "2": "B4.1", "3": "B8.2"}, mapxy=(7, 8),
+r.save({"1": "B2.2", "2": "B4.1", "3": "B8.2"}, mapxy=(9, 6),
        gifts={(35, 7): ["VETA:manos_de_musgo"], (1, 14): ["VETA:alud"]},   # niche behind the reinforced root (EMBESTIDA)
        note="Escarabajos con terreno; espinas que se saltan. Las lianas del agujero suben a una repisa alta (veta Manos "
             "de musgo) con la puerta de glifos al santuario. Raíz reforzada en la pared izquierda: nicho (EMBESTIDA; "
@@ -127,7 +127,7 @@ r.carve(30, 12, 33, 17).carve(4, 18, 33, 21)            # the hole in the shrine
 r.fill(31, 6, 32, 21, "v")                              # vines from the shrine ceiling down to the tunnel floor
 r.carve(4, 22, 7, 26).door_side("B", 4, 7, "2").fill(5, 18, 6, 26, "v")   # the west end of the tunnel: the shaft down to B3's glyph door
 r.put(24, 11, "K").put(12, 11, "S")
-r.save({"1": "B7.2", "2": "B3.3"}, gives=["MEMORIA_2", "PISOTON"], light=True, mapxy=(7, 7),
+r.save({"1": "B7.2", "2": "B3.3"}, gives=["MEMORIA_2", "PISOTON"], light=True, mapxy=(9, 5),
        note="Calma. Segundo recuerdo y descanso. Se llega desde la puerta de glifos de B3: un pozo de lianas, un túnel "
             "de raíces bajo el santuario y el agujero del suelo; la puerta de las copas (B7) queda en alto: solo se "
             "usa viniendo de B7 con SETAS.")
@@ -147,7 +147,7 @@ r.fill(15, 9, 16, 30, "v").fill(15, 33, 16, 42, "v")  # vines over the roots and
 r.put(11, 30, "K")                                     # the heart stone (PIEDRA_CORAZON)
 r.carve(1, 28, 2, 30).door_side("L", 28, 30, "4")      # rest room B13 (decision 2026-12-03: rest altars in their own rooms)
 r.put(22, 30, "g")                                      # the lurking root, 15 m from the rest door, clear of the vines
-r.save({"1": "B3.2", "2": "B5.1", "3": "B9.1", "4": "B13.1"}, gives=["PIEDRA_CORAZON"], light=True, mapxy=(7, 9),
+r.save({"1": "B3.2", "2": "B5.1", "3": "B9.1", "4": "B13.1"}, gives=["PIEDRA_CORAZON"], light=True, mapxy=(9, 7),
        pickups=[dict(key="SEMILLA", x=4, row=30)],     # the seed the friend asks for (campamento-y-peticiones.md 4.2), by the rest door
        rest_room="B13",
        note="Dentro del tronco. Una piedra de corazón en el altar del suelo; a la izquierda, la puerta de la sala de descanso (B13). "
@@ -160,7 +160,7 @@ r = Room("B13", "Refugio del tronco", 16, 11)
 r.carve(1, 2, 14, 9)
 r.door_side("R", 7, 9, "1").door_side("L", 7, 9, "2")   # world C: west into La Sima (S6)
 r.put(5, 9, "S")
-r.save({"1": "B4.4", "2": "S6.2"}, light=True, mapxy=(6, 9),
+r.save({"1": "B4.4", "2": "S6.2"}, light=True, mapxy=(8, 8),
        note="Descanso. Un hueco seco junto al árbol, sin enemigos ni espinas.")
 
 # ---------------------------------------------------------------- B5: the corrupted nest
@@ -176,7 +176,7 @@ r.fill(20, 6, 21, 15, "c")                              # crust column, floor to
 r.fill(25, 14, 27, 15).fill(28, 12, 31, 15).fill(32, 14, 33, 15)             # the nest mound, 2 m at a time
 r.put(29, 9, "j").put(31, 11, "K")                      # the swarm sleeps on the mound; veta Peso de piedra at its top
 r.fill(35, 6, 46, 10).fill(40, 11, 41, 15, "k")          # low tunnel, a cracked wall at its end
-r.save({"1": "B4.2", "2": "B6.1"}, gives=["VETA:peso_de_piedra"], mapxy=(8, 9), decor=[dict(kind="nido", x=29, row=11)],
+r.save({"1": "B4.2", "2": "B6.1"}, gives=["VETA:peso_de_piedra"], mapxy=(10, 8), decor=[dict(kind="nido", x=29, row=11)],
        gifts={(31, 11): ["VETA:peso_de_piedra"], (2, 10): ["VETA:nudo_de_raiz"]},   # niche behind the deep roots (CARGA)
        note="El enjambre duerme en el montículo y despierta pasada la columna de costra. Con CORAZON el nido se apaga y "
             "florece y el enjambre no vuelve. Raíces profundas en el techo de la izquierda: nicho (CARGA; veta D9 por "
@@ -199,7 +199,7 @@ r.fill(22, 2, 35, 5).fill(40, 2, 46, 5)                 # the ceiling around the
 r.fill(36, 5, 39, 5, "n").carve(32, 2, 35, 4).put(33, 4, "K")   # high node (LANZAR) plugging a niche carved in the ceiling
 r.carve(32, 0, 35, 1).fill(35, 0, 35, 4, "v").door_side("T", 32, 35, "2")   # world C: the niche goes on up, a chain to the Hornos (F1)
 r.put(35, 19, "g")                                      # the lurking root between the heart and A3
-r.save({"1": "B5.2", "2": "F1.1"}, gives=["CORAZON", "VETA:savia"], light=True, mapxy=(9, 9), decor=[dict(kind="flores", x=29, row=19)],
+r.save({"1": "B5.2", "2": "F1.1"}, gives=["CORAZON", "VETA:savia"], light=True, mapxy=(11, 8), decor=[dict(kind="flores", x=29, row=19)],
        gifts={(33, 4): ["FRAGMENTO"]},
        note="Tres raíces alimentadoras (en cualquier orden) sueltan el corazón; curarlo da CORAZON y la veta Savia. "
             "Las lianas de la izquierda suben de vuelta. Arriba a la derecha, el nodo alto (LANZAR, por la cadena de "
@@ -215,7 +215,7 @@ r.fill(1, 3, 10, 8).fill(19, 3, 25, 6)
 r.fill(6, 19, 11, 19).fill(20, 22, 22, 23)
 r.carve(3, 24, 8, 24, "w").carve(4, 25, 7, 25).door_side("B", 4, 7, "3")   # murky pool down to the lakes (AGUA)
 r.put(11, 23, "g").put(36, 23, "q").put(44, 23, "q").put(45, 18, "j")   # one by one, then beetle + swarm together
-r.save({"1": "B4.3", "2": "B10.1", "3": "M5.1"}, light=True, mapxy=(7, 10),
+r.save({"1": "B4.3", "2": "B10.1", "3": "M5.1"}, light=True, mapxy=(9, 9),
        note="Examen antes de la jefa: raíz acechante, escarabajo y, al final, escarabajo y enjambre juntos. Encendida "
             "por el corazón. La poza de agua turbia baja a la Chimenea de Aguas muertas (M5) con AGUA.")
 
@@ -230,7 +230,7 @@ r.fill(55, 14, 58, 21).carve(57, 11, 58, 13).door_side("R", 11, 13, "2")   # the
 r.put(50, 17, "m").put(51, 17, "m")                     # the mushroom on the right ledge: the only way to the exit
 r.fill(23, 20, 25, 21).fill(34, 20, 36, 21)             # two stumps to hop over her charge
 r.put(30, 21, "B").put(40, 21, "K")                    # the altar comes down on defeat: SETAS and Zancada
-r.save({"1": "B9.2", "2": "B11.1"}, gives=["SETAS", "VETA:zancada"], boss=True, mapxy=(8, 10),
+r.save({"1": "B9.2", "2": "B11.1"}, gives=["SETAS", "VETA:zancada"], boss=True, mapxy=(10, 9),
        note="Jefa. Repisas a 4 m con una raíz de 2 m al lado. Al vencerla baja el altar (SETAS, veta Zancada); la "
             "seta de la repisa derecha despierta y es la única forma de llegar a la salida alta (B11).")
 
@@ -248,7 +248,7 @@ r.fill(38, 7, 39, 12)                                   # the spire: a plain jum
 r.fill(41, 17, 44, 18).put(43, 16, "m").put(44, 16, "m")
 r.fill(46, 13, 52, 27).door_side("R", 10, 12, "2")      # the far side: the tunnel down to the lakes
 r.put(25, 9, "o").put(40, 8, "o").put(49, 10, "j")      # moths over the arcs; a swarm at the tunnel mouth
-r.save({"1": "B10.2", "2": "L11.1"}, light=True, mapxy=(9, 10),
+r.save({"1": "B10.2", "2": "L11.1"}, light=True, mapxy=(12, 9),
        note="Tres rebotes de dificultad creciente sobre la sima; quien cae vuelve por las lianas (sin espinas). Al otro "
             "lado, el túnel baja a los Lagos (el descanso L11, luego L1).")
 
@@ -264,7 +264,7 @@ r.fill(42, 5, 45, 5).put(43, 4, "K")                    # ...with fragment 4
 r.fill(46, 8, 52, 8).fill(48, 2, 52, 3).door_side("R", 5, 7, "2")  # x 46-47 open to the ceiling: the high crown drops into the door passage
 r.fill(1, 2, 20, 4)
 r.put(36, 3, "j")                                       # a swarm between crowns 3 and 4
-r.save({"1": "B2.3", "2": "B8.1"}, gives=["FRAGMENTO", "PIEDRA_CORAZON"], mapxy=(6, 7),
+r.save({"1": "B2.3", "2": "B8.1"}, gives=["FRAGMENTO", "PIEDRA_CORAZON"], mapxy=(8, 5),
        note="De copa en copa con SETAS; el fragmento 4 en la copa alta. Caer solo cuesta volver a trepar.")
 
 

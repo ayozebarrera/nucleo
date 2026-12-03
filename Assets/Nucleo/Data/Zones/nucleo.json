@@ -43,8 +43,8 @@
    "gives": [],
    "light": true,
    "boss": false,
-   "mapX": 0,
-   "mapY": 0,
+   "mapX": 26,
+   "mapY": 9,
    "note": "Al pie del Pozo: un último descanso antes del corazón del mundo."
   },
   {
@@ -97,8 +97,8 @@
    "gives": [],
    "light": false,
    "boss": true,
-   "mapX": 1,
-   "mapY": 0,
+   "mapX": 27,
+   "mapY": 9,
    "note": "Jefe final (provisional: el gólem guardián). Una sombra del gigante hecha de corrupción."
   },
   {
@@ -136,8 +136,8 @@
    ],
    "light": true,
    "boss": false,
-   "mapX": 2,
-   "mapY": 0,
+   "mapX": 29,
+   "mapY": 9,
    "note": "El núcleo del mundo. El gigante lo purifica: final (la escena aún no existe)."
   }
  ]

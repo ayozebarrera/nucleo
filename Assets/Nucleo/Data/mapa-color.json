@@ -1,4 +1,5 @@
 {
+  "_doc": "Map colours (MapScreen). A zone's colour is the purified tone of its rooms and the colour of its name on the world page; each is taken from its biome's palette (Assets/Nucleo/Data/Biomes/<biome>.json: lagos opening, sima water, aguas opening, hornos back, cornisa mist, ruinas opening, nucleo water for the Pozo's gold and the core's ember).",
   "muted": "8a8474",
   "corrupt": "d055c9",
   "fadeDelay": 0.35,
@@ -6,6 +7,14 @@
   "zones": [
     { "zone": "G", "purified": "8fd06a", "cureFlag": "G11:boss", "cureKey": "" },
     { "zone": "B", "purified": "5fd6c0", "cureFlag": "", "cureKey": "CORAZON" },
-    { "zone": "P", "purified": "e0b86a", "cureFlag": "", "cureKey": "" }
+    { "zone": "P", "purified": "e0b86a", "cureFlag": "", "cureKey": "" },
+    { "zone": "L", "purified": "b0a0e8", "cureFlag": "", "cureKey": "" },
+    { "zone": "S", "purified": "7fd6b0", "cureFlag": "", "cureKey": "" },
+    { "zone": "M", "purified": "8fa6b8", "cureFlag": "", "cureKey": "" },
+    { "zone": "F", "purified": "f0963a", "cureFlag": "", "cureKey": "" },
+    { "zone": "K", "purified": "a8b4d8", "cureFlag": "", "cureKey": "" },
+    { "zone": "R", "purified": "b8e0d0", "cureFlag": "", "cureKey": "" },
+    { "zone": "H", "purified": "f2c87a", "cureFlag": "", "cureKey": "" },
+    { "zone": "N", "purified": "e0602a", "cureFlag": "", "cureKey": "" }
   ]
 }

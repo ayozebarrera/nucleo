@@ -2136,7 +2136,12 @@ namespace Nucleo.World
             if (panelUnlockFrame >= 0 && frames >= panelUnlockFrame) { giant.InputLocked = false; panelUnlockFrame = -1; interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown; }
             if ((kb != null && (kb.tabKey.wasPressedThisFrame || kb.mKey.wasPressedThisFrame)) || (pad != null && pad.selectButton.wasPressedThisFrame)) { showMap = !showMap; Nucleo.Audio.NucleoAudio.Ui(showMap ? "ui_open" : "ui_move"); }
             if (showMap && ((kb != null && (kb.qKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) || (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))))
-            { mapScreen.Page = 1 - mapScreen.Page; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
+            {
+                // Q / LB back, E / RB forward, round the zone, world and progress pages.
+                bool back = (kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.leftShoulder.wasPressedThisFrame);
+                mapScreen.Page = (mapScreen.Page + (back ? MapScreen.Pages - 1 : 1)) % MapScreen.Pages;
+                Nucleo.Audio.NucleoAudio.Ui("ui_move");
+            }
             // After the pause the golem is locked only if something that locks it is still open (Esc used to close the
             // vetas screen AND open the pause in the same frame; the pause then restored a stale lock: stuck golem).
             if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || shopScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock); pauseUnlockFrame = -1; }
@@ -2420,7 +2425,7 @@ namespace Nucleo.World
             PixelUi.End();
             if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, room.Def.name);
             if (shopScreen.Open) shopScreen.Draw(shop, vetaCatalog, state);
-            if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets, vetaCatalog);
+            if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets, vetaCatalog, zones, abilityCatalog);
             if (talking != null) { PixelUi.Begin(); DrawDialogue(PixelUi.Width, PixelUi.Height); PixelUi.End(); }
             if (abilityPanel.Open) abilityPanel.Draw();
             if (paused || Arg("-nucleoPause")) pauseMenu.Draw(); // -nucleoPause: the menu over the running game, for screenshots

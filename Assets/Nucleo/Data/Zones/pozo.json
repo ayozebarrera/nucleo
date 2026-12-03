@@ -39,8 +39,8 @@
    "gives": [],
    "light": true,
    "boss": false,
-   "mapX": 0,
-   "mapY": 0,
+   "mapX": 26,
+   "mapY": 1,
    "note": "Bajo el sello: el brocal del Pozo. Los glifos de las paredes cuentan los cuatro recuerdos. Abajo, la caída."
   },
   {
@@ -213,8 +213,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 0,
-   "mapY": 1,
+   "mapX": 26,
+   "mapY": 2,
    "note": "Caída larga por el Pozo, que atraviesa las Ruinas (se construyeron a su alrededor). Solo se baja."
   }
  ]

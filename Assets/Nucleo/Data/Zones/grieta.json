@@ -39,8 +39,8 @@
    ],
    "light": true,
    "boss": false,
-   "mapX": 0,
-   "mapY": 6,
+   "mapX": 7,
+   "mapY": 2,
    "note": "Tutorial: el altar enseña a purificar; la costra tapa la salida. Tras las raíces profundas del techo, el escondite donde el explorador encontró al gigante.",
    "gifts": [
     {
@@ -124,8 +124,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 1,
-   "mapY": 6,
+   "mapX": 8,
+   "mapY": 2,
    "note": "Cruce. Agua turbia abajo (Lago oscuro, con AGUA); arriba a la derecha, el mecanismo que el amigo abre desde G8."
   },
   {
@@ -188,8 +188,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 2,
-   "mapY": 4,
+   "mapX": 9,
+   "mapY": 2,
    "note": "Las lianas llevan arriba (G5, opcional). La costra tapa la galería de la derecha.",
    "gifts": [
     {
@@ -250,8 +250,8 @@
    ],
    "light": true,
    "boss": false,
-   "mapX": 3,
-   "mapY": 5,
+   "mapX": 10,
+   "mapY": 2,
    "note": "Costra, pared agrietada (golpe) y espinas: repaso. Junto a la entrada, cuatro repisas suben a un hueco del techo: la sala de descanso (G13). Secreto: con SETAS, la seta del bloque lleva a un fragmento. Tras la pared agrietada, un suelo de raíz seca (PISOTON) da a una galería baja con un lecho de espinas de 7 m que solo se cruza rebotando; al otro lado, una piedra de corazón. Pasadas las espinas, la piedra que brilla que pide el amigo.",
    "restRoom": "G13",
    "gifts": [
@@ -298,8 +298,8 @@
    "gives": [],
    "light": true,
    "boss": false,
-   "mapX": 3,
-   "mapY": 4,
+   "mapX": 10,
+   "mapY": 1,
    "note": "Descanso. Una sala pequeña y tranquila sobre la entrada de la galería, sin enemigos ni espinas."
   },
   {
@@ -331,8 +331,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 2,
-   "mapY": 2,
+   "mapX": 9,
+   "mapY": 1,
    "note": "Recompensa opcional por volver con las lianas."
   },
   {
@@ -372,8 +372,8 @@
    ],
    "light": true,
    "boss": false,
-   "mapX": 4,
-   "mapY": 5,
+   "mapX": 11,
+   "mapY": 2,
    "note": "Purificar la Raíz madre devuelve las lianas: la de la derecha sube a G7."
   },
   {
@@ -429,8 +429,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 4,
-   "mapY": 3,
+   "mapX": 11,
+   "mapY": 1,
    "note": "Cruce: a la grieta estrecha (izquierda), al santuario (derecha) y, trepando, a la puerta de glifos del guardián (arriba)."
   },
   {
@@ -468,8 +468,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 2,
-   "mapY": 3,
+   "mapX": 8,
+   "mapY": 1,
    "note": "Brote espinoso al fondo; una losa tapa un agujero en el suelo: cede con un golpe purificador encima y es un atajo hacia abajo, a G2."
   },
   {
@@ -501,8 +501,8 @@
    ],
    "light": true,
    "boss": false,
-   "mapX": 5,
-   "mapY": 3,
+   "mapX": 12,
+   "mapY": 1,
    "note": "Primer recuerdo y una inscripción que solo el amigo sabrá descifrar (da LEER al hablar con él).",
    "decor": [
     {
@@ -574,8 +574,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 0,
-   "mapY": 8,
+   "mapX": 8,
+   "mapY": 3,
    "note": "La vuelta a casa con el AGUA. Pozo oscuro desde la poza de G2 a un lago negro con aire encima (polillas). El fragmento 5 en un islote a 2 m del agua. Un canal largo y tranquilo baja a la boca izquierda de L3. Solo alumbra el núcleo del gigante."
   },
   {
@@ -617,8 +617,8 @@
    ],
    "light": false,
    "boss": true,
-   "mapX": 4,
-   "mapY": 1,
+   "mapX": 11,
+   "mapY": 0,
    "note": "Jefe. Al vencerlo aparece el altar con su veta; la pared agrietada de la salida se rompe a golpes y da al descenso."
   },
   {
@@ -660,8 +660,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 5,
-   "mapY": 1,
+   "mapX": 12,
+   "mapY": 0,
    "note": "Mirador tras el jefe: abajo se ve el bosque gris. Una pared reforzada guarda un nicho (Embestida). Las lianas del pozo suben de vuelta.",
    "decor": [
     {

@@ -49,7 +49,7 @@ r.fill(40, 11, 43, 12)                          # top of the exit corridor
 r.fill(37, 8, 39, 15, "c")                      # the crust that blocks the way, floor to ceiling
 r.carve(40, 13, 43, 15).door_side("R", 13, 15, "1")
 r.save({"1": "G2.1"}, gives=["PURIFICAR"], gifts={(14, 15): ["PURIFICAR"], (37, 6): ["VETA:aliento"]}, light=True,
-       mapxy=(0, 6), decor=[dict(kind="mural", x=32, row=3)],
+       mapxy=(7, 2), decor=[dict(kind="mural", x=32, row=3)],
        pickups=[dict(key="BRUJULA", x=35, row=6, needKeys=["flag:L8:boss"])],   # the friend's compass (campamento 4.4)
        note="Tutorial: el altar enseña a purificar; la costra tapa la salida. Tras las raíces profundas del techo, el escondite donde el explorador encontró al gigante.")
 
@@ -63,7 +63,7 @@ r.put(33, 13, "e")      # the first enemy, alone: a larva between the bump and t
 r.carve(37, 0, 40, 2).fill(37, 1, 40, 1, "M").door_side("T", 37, 40, "4")
 r.fill(38, 2, 39, 13, "v")   # up to the slab: with it gone, a jump off their top goes through
 r.carve(10, 14, 18, 16, "w").carve(12, 17, 15, 17).door_side("B", 12, 15, "3")
-r.save({"1": "G1.1", "2": "G3.1", "3": "G10.1", "4": "G8.2"}, mapxy=(1, 6),
+r.save({"1": "G1.1", "2": "G3.1", "3": "G10.1", "4": "G8.2"}, mapxy=(8, 2),
        note="Cruce. Agua turbia abajo (Lago oscuro, con AGUA); arriba a la derecha, el mecanismo que el amigo abre desde G8.")
 
 # ---------------------------------------------------------------- G3: vertical shaft
@@ -82,7 +82,7 @@ r.put(7, 16, "o")                               # one spore moth over the wide e
 r.fill(12, 1, 13, 22, "v")                       # vines up to the top exit (into the door gap: no top in the air)
 r.carve(10, 0, 13, 1).fill(12, 1, 13, 1, "v").door_side("T", 10, 13, "3")
 r.door_side("L", 25, 27, "4")                    # world C: the cavity goes on west, into the mouth of La Sima (S1)
-r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1", "4": "S1.1"}, mapxy=(2, 4), gifts={(7, 27): ["VETA:talon_de_roca"]},
+r.save({"1": "G2.2", "2": "G4.1", "3": "G5.1", "4": "S1.1"}, mapxy=(9, 2), gifts={(7, 27): ["VETA:talon_de_roca"]},
        note="Las lianas llevan arriba (G5, opcional). La costra tapa la galería de la derecha.")
 
 # ---------------------------------------------------------------- G4: gallery
@@ -116,7 +116,7 @@ r.carve(23, 15, 44, 19)                            # ...into the low gallery (5 
 r.fill(23, 13, 24, 19, "v")                        # vines from the gallery floor up to the patch: the way back
 r.carve(29, 20, 35, 20, "X")                       # the long thorn bed, 7 m: more than a jump, one bounce with PISOTON
 r.put(41, 19, "K")                                 # the reward beyond the thorns: a heart stone
-r.save({"1": "G3.2", "2": "G6.1", "3": "G13.1"}, gives=["FRAGMENTO"], gifts={(41, 19): ["PIEDRA_CORAZON"]}, light=True, mapxy=(3, 5),
+r.save({"1": "G3.2", "2": "G6.1", "3": "G13.1"}, gives=["FRAGMENTO"], gifts={(41, 19): ["PIEDRA_CORAZON"]}, light=True, mapxy=(10, 2),
        pickups=[dict(key="PIEDRA_LUZ", x=36, row=11)], rest_room="G13",
        note="Costra, pared agrietada (golpe) y espinas: repaso. Junto a la entrada, cuatro repisas suben a un hueco del techo: "
             "la sala de descanso (G13). Secreto: con SETAS, la seta del bloque lleva a un fragmento. "
@@ -130,7 +130,7 @@ r = Room("G13", "Hueco del descanso", 16, 11)
 r.carve(1, 2, 14, 8)
 r.carve(2, 9, 5, 9).door_side("B", 2, 5, "1")
 r.put(10, 8, "S")
-r.save({"1": "G4.3"}, light=True, mapxy=(3, 4),
+r.save({"1": "G4.3"}, light=True, mapxy=(10, 1),
        note="Descanso. Una sala pequeña y tranquila sobre la entrada de la galería, sin enemigos ni espinas.")
 
 # ---------------------------------------------------------------- G5: optional ledge
@@ -138,7 +138,7 @@ r = Room("G5", "Repisa alta", 28, 10)
 r.carve(2, 2, 25, 6).fill(2, 2, 6, 3).fill(20, 2, 25, 3)
 r.put(18, 6, "K")
 r.carve(11, 7, 14, 9).door_side("B", 11, 14, "1").fill(12, 2, 13, 9, "v")   # vines from the ceiling down the hole
-r.save({"1": "G3.3"}, gives=["FRAGMENTO", "VETA:latido_breve", "PIEDRA_CORAZON"], mapxy=(2, 2), note="Recompensa opcional por volver con las lianas.")
+r.save({"1": "G3.3"}, gives=["FRAGMENTO", "VETA:latido_breve", "PIEDRA_CORAZON"], mapxy=(9, 1), note="Recompensa opcional por volver con las lianas.")
 
 # ---------------------------------------------------------------- G6: the mother root
 r = Room("G6", "Raíz madre", 36, 15)
@@ -147,7 +147,7 @@ r.door_side("L", 9, 11, "1")
 r.fill(14, 2, 16, 11, "N")                       # the Mother Root: from the ceiling into the floor, solid crust until purified
 r.fill(26, 1, 26, 11, "v").fill(27, 1, 27, 11, "v")
 r.carve(25, 0, 28, 1).fill(26, 0, 27, 1, "v").door_side("T", 25, 28, "2")
-r.save({"1": "G4.2", "2": "G7.1"}, gives=["LIANAS"], light=True, mapxy=(4, 5),
+r.save({"1": "G4.2", "2": "G7.1"}, gives=["LIANAS"], light=True, mapxy=(11, 2),
        note="Purificar la Raíz madre devuelve las lianas: la de la derecha sube a G7.")
 
 # ---------------------------------------------------------------- G7: hub
@@ -170,7 +170,7 @@ r.fill(37, 4, 38, 6, "L")                       # the glyph door (2x3), under a 
 r.carve(39, 1, 42, 3).fill(40, 1, 41, 6, "v").door_side("T", 39, 42, "4")   # vines up the shaft, out to G11
 r.carve(25, 15, 28, 17).door_side("B", 25, 28, "5").fill(26, 2, 27, 14, "v")
 r.fill(25, 15, 28, 16, "t")     # root plug in the floor hole (bosque-hundido-m3.md): its source is in B12, below
-r.save({"1": "G6.2", "2": "G8.1", "3": "G9.1", "4": "G11.1", "5": "B12.2"}, mapxy=(4, 3),
+r.save({"1": "G6.2", "2": "G8.1", "3": "G9.1", "4": "G11.1", "5": "B12.2"}, mapxy=(11, 1),
        note="Cruce: a la grieta estrecha (izquierda), al santuario (derecha) y, trepando, a la puerta de glifos del guardián (arriba).")
 
 # ---------------------------------------------------------------- G8: the narrow crack
@@ -183,7 +183,7 @@ r.door_side("R", 7, 9, "1")
 r.put(12, 9, "b")                               # the thorn sprout, before the slab, clear of where one climbs out of the hole
 r.put(7, 9, "K")                                # Enjambre, next to the slab
 r.carve(2, 10, 5, 12).fill(2, 10, 5, 10, "M").fill(3, 11, 4, 12, "v").door_side("B", 2, 5, "2")   # G2's vines go on up under the slab
-r.save({"1": "G7.2", "2": "G2.4"}, gives=["VETA:enjambre"], mapxy=(2, 3),
+r.save({"1": "G7.2", "2": "G2.4"}, gives=["VETA:enjambre"], mapxy=(8, 1),
        note="Brote espinoso al fondo; una losa tapa un agujero en el suelo: cede con un golpe purificador encima y es un atajo hacia abajo, a G2.")
 
 # ---------------------------------------------------------------- G9: shrine
@@ -191,7 +191,7 @@ r = Room("G9", "Santuario de la grieta", 34, 11)
 r.carve(1, 2, 30, 8).fill(1, 2, 6, 3).fill(24, 2, 30, 4)
 r.door_side("L", 6, 8, "1")
 r.put(18, 8, "K").put(8, 8, "S")
-r.save({"1": "G7.3"}, gives=["MEMORIA_1", "INSCRIPCION"], light=True, mapxy=(5, 3), decor=[dict(kind="mural", x=18, row=5)],
+r.save({"1": "G7.3"}, gives=["MEMORIA_1", "INSCRIPCION"], light=True, mapxy=(12, 1), decor=[dict(kind="mural", x=18, row=5)],
        note="Primer recuerdo y una inscripción que solo el amigo sabrá descifrar (da LEER al hablar con él).")
 
 # ---------------------------------------------------------------- G10: the dark lake (AGUA; fragment 5; shortcut to L3)
@@ -203,7 +203,7 @@ r.carve(1, 14, 32, 36, "~")                             # the black lake; the lo
 r.door_side("B", 14, 17, "2")                           # the canal goes on down: Aguas muertas (M0)
 r.fill(22, 12, 27, 18).put(25, 11, "K")                 # the islet, 2 m over the water: fragment 5
 r.put(5, 9, "o").put(30, 8, "o")                        # two moths over the water, never over the islet
-r.save({"1": "G2.3", "2": "M0.1"}, gives=["FRAGMENTO"], mapxy=(0, 8),
+r.save({"1": "G2.3", "2": "M0.1"}, gives=["FRAGMENTO"], mapxy=(8, 3),
        note="La vuelta a casa con el AGUA. Pozo oscuro desde la poza de G2 a un lago negro con aire encima (polillas). "
             "El fragmento 5 en un islote a 2 m del agua. Un canal largo y tranquilo baja a la boca izquierda de L3. "
             "Solo alumbra el núcleo del gigante.")
@@ -222,7 +222,7 @@ r.fill(46, 6, 47, 13, "k")                      # cracked wall floor to ceiling:
 r.carve(48, 11, 49, 13).door_side("R", 11, 13, "2")
 r.fill(48, 10, 49, 10)
 r.put(40, 13, "B").put(31, 13, "K")
-r.save({"1": "G7.4", "2": "G12.1"}, gives=["VETA:corteza"], boss=True, mapxy=(4, 1),
+r.save({"1": "G7.4", "2": "G12.1"}, gives=["VETA:corteza"], boss=True, mapxy=(11, 0),
        note="Jefe. Al vencerlo aparece el altar con su veta; la pared agrietada de la salida se rompe a golpes y da al descenso.")
 
 # ---------------------------------------------------------------- G12: the lookout
@@ -236,7 +236,7 @@ r.carve(13, 9, 16, 11).door_side("B", 13, 16, "9").fill(14, 2, 15, 11, "v")   # 
 r.fill(29, 5, 30, 8, "F")                       # the reinforced wall, floor to the ledge above
 r.carve(31, 5, 37, 8).put(33, 8, "K")           # the niche...
 r.door_side("R", 6, 8, "2")                     # ...and past it, world C: out onto La Cornisa (K1)
-r.save({"1": "G11.2", "2": "K1.1", "9": "B1.9"}, gives=["VETA:eco_del_puno"], mapxy=(5, 1), decor=[dict(kind="vista", x=18, row=8)],
+r.save({"1": "G11.2", "2": "K1.1", "9": "B1.9"}, gives=["VETA:eco_del_puno"], mapxy=(12, 0), decor=[dict(kind="vista", x=18, row=8)],
        note="Mirador tras el jefe: abajo se ve el bosque gris. Una pared reforzada guarda un nicho (Embestida). Las lianas del pozo suben de vuelta.")
 
 
