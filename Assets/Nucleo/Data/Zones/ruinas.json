@@ -1,7 +1,7 @@
 {
  "zone": "R",
  "name": "Ruinas del gigante",
- "biome": "pueblo",
+ "biome": "ruinas",
  "rooms": [
   {
    "id": "R1",

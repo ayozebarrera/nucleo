@@ -1,7 +1,7 @@
 {
  "zone": "M",
  "name": "Aguas muertas",
- "biome": "lagos",
+ "biome": "aguas",
  "rooms": [
   {
    "id": "M0",

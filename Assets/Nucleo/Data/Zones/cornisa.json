@@ -1,7 +1,7 @@
 {
  "zone": "K",
  "name": "La Cornisa",
- "biome": "pueblo",
+ "biome": "cornisa",
  "rooms": [
   {
    "id": "K1",

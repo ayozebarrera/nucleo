@@ -63,7 +63,7 @@ namespace Nucleo.Tests
         public void LightFor_UnknownOrEmptyBiome_IsNoLight()
         {
             var f = File();
-            Assert.That(f.LightFor("ruinas"), Is.Null, "ruinas has no light block yet");
+            Assert.That(f.LightFor("no-such-biome"), Is.Null, "a biome with no light block");
             Assert.That(f.LightFor(null), Is.Null);
             Assert.That(ZoneLight.Parse("not json"), Is.Null);
             Assert.That(ZoneLight.Parse(""), Is.Null);
