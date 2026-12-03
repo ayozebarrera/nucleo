@@ -100,7 +100,7 @@ namespace Nucleo.World
             slag.SetColor("_Emission", NucleoPalette.Hex("c84a14") * 0.25f);
             crystal = Mat("1a0d1f", "4a2156", "9c3c9e", "f29be6"); crystal.SetColor("_Emission", NucleoPalette.Hex("9c3c9e") * 0.45f);
             ember = Mat("3a1408", "c84a14", "ff8a2a", "ffd08a"); ember.SetColor("_Emission", NucleoPalette.Hex("ff7a24") * 1.2f);
-            clean = Mat("26232c", "3f3b45", "5f5a5c", "837b75");
+            clean = Mat("2a201c", "42322a", "5e4a3c", "7e6650");
             cleanSlag = Mat("1e1614", "2e221e", "42302a", "5a443a");
 
             pose = new GameObject("Pose").transform; pose.SetParent(transform, false);
@@ -450,13 +450,15 @@ namespace Nucleo.World
                     anim.Play("Run", true); anim.Speed = 1.5f;
                     targetLean = 34f; glow = 1f;
                     fxT -= dt;
-                    if (fxT <= 0f) { fxT = 0.09f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * 0.8f, floorY, 0f), 1.1f, brain.Facing > 0, -1.1f); }
+                    if (fxT <= 0f) { fxT = 0.16f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * 0.8f, floorY, 0f), 0.8f, brain.Facing > 0, -1.1f); }
                     if (ForemanRules.Touches(brain.X + brain.Facing * 0.3f, floorY, cfg.bodyWidth, cfg.chargeHurtHeight, HeroRect())) Hurt();
                     break;
                 case ForemanState.ChargeRecover:
                     // dazed: rocks back and sways; a crash into the wall stuns him longer
                     anim.Play("Idle", true); anim.Speed = 0.5f;
                     targetLean = (brain.ChargeCrash ? -10f : -5f) * (1f - rec) + Mathf.Sin(life * 7f) * 3f * (1f - rec);
+                    fxT -= dt; // dazed: sparks circle over his head
+                    if (fxT <= 0f && rec < 0.8f) { fxT = 0.25f; game.Fx.Play("hit-spark", transform.position + new Vector3(Mathf.Sin(life * 9f) * 0.7f, cfg.height + 0.2f, 0f), 0.6f, Mathf.Cos(life * 9f) > 0f, -1.3f); }
                     break;
             }
             if (!brain.IsActive && !brain.IsTelegraph && st != ForemanState.SlamRecover) hitThisAttack = false;
@@ -566,8 +568,8 @@ namespace Nucleo.World
                 go.transform.position = new Vector3(x, floorY, 0f);
                 // the mark: glowing slag drips on the floor where it will land
                 var mark = new GameObject("Mark").transform; mark.SetParent(go.transform, false);
-                for (int j = 0; j < 3; j++)
-                    Put(mark, "Pebble_Round_2", new Vector3(0.32f, 0.14f, 0.3f), new Vector3((j - 1) * cfg.slagWidth * 0.33f, 0f, 0.1f * j), Quaternion.Euler(0f, 60f * j, 0f), ember, true);
+                for (int j = 0; j < 5; j++) // a splash of molten drips the width of the lump
+                    Put(mark, j % 2 == 0 ? "Pebble_Round_2" : "Pebble_Round_1", new Vector3(0.5f - 0.06f * j, 0.16f, 0.42f), new Vector3((j - 2) * cfg.slagWidth * 0.22f, 0f, -0.15f + 0.08f * j), Quaternion.Euler(0f, 47f * j, 0f), ember, true);
                 var lump = Put(go.transform, "rock_largeA", new Vector3(cfg.slagWidth, cfg.slagWidth * 0.9f, cfg.slagWidth), Vector3.zero, Quaternion.Euler(0f, 37f * i, 180f), slag);
                 go.AddComponent<ForemanSlag>().Init(game, lump, mark, cfg.slagWarn + i * cfg.slagStagger, ceil - 0.2f, floorY, cfg.slagFallSpeed, cfg.slagWidth, cfg.damage);
                 live.Add(go);
@@ -681,7 +683,12 @@ namespace Nucleo.World
                 mark.localScale = Vector3.one * (0.6f + 0.6f * k + 0.15f * Mathf.Sin(t * 30f));
                 lump.localPosition = new Vector3(Mathf.Sin(t * 60f) * 0.05f * k, y - floor, 0f);
                 fxT -= dt;
-                if (fxT <= 0f) { fxT = Mathf.Lerp(0.3f, 0.12f, k); game.Fx.Play("dust-poof", new Vector3(p.x + Mathf.Sin(t * 13f) * 0.3f, top - 0.6f, 0f), 0.7f, false, -1.1f); }
+                if (fxT <= 0f)
+                {
+                    fxT = Mathf.Lerp(0.3f, 0.12f, k);
+                    game.Fx.Play("dust-poof", new Vector3(p.x + Mathf.Sin(t * 13f) * 0.3f, Mathf.Min(top - 0.6f, floor + 7f), 0f), 0.7f, false, -1.1f);
+                    game.Fx.Play("hit-spark", new Vector3(p.x + Mathf.Sin(t * 29f) * 0.5f, floor + 0.15f, 0f), 0.6f, t % 0.4f < 0.2f, -1.3f);
+                }
                 return;
             }
             y -= speed * dt;
