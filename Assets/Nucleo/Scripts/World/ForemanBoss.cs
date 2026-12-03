@@ -27,7 +27,7 @@ namespace Nucleo.World
         /// <summary>Depth of the body behind the hero's plane (as the golem guardian).</summary>
         const float Z = 0.3f;
         /// <summary>Yaw of his front (model +z) toward the way he faces, turned three-quarters to the camera.</summary>
-        const float FacingYaw = 112f;
+        const float FacingYaw = 145f;
 
         ZoneGame game;
         ForemanConfig cfg;
@@ -92,10 +92,10 @@ namespace Nucleo.World
 
             // Palette: the forge's basalt (Biomes/hornos.json "nearStone"/"carved"), ember light through the cracks,
             // corruption violet crystals (the same as every corrupted creature, Enemy.cs).
-            basalt = Basalt("0c0809", "1a1214", "2c201e", "44322a", 0.7f);
-            head = Basalt("0c0809", "1c1416", "30221f", "4a362c", 0.85f);
-            arms = Basalt("100a0a", "201414", "362420", "50382c", 0.8f);
-            legs = Basalt("08060a", "140e10", "241a1a", "382a24", 0.55f);
+            basalt = Basalt("120c0c", "261a18", "3e2c26", "5e463a", 0.45f);
+            head = Basalt("140e0e", "2a1e1a", "44322a", "66503f", 0.6f);
+            arms = Basalt("160e0c", "2c1c18", "48322a", "6a4e3e", 0.55f);
+            legs = Basalt("100a0a", "221816", "3a2a24", "56402f", 0.5f);
             slag = Basalt("140a08", "2a140c", "4a2212", "6e3418", 1f);
             slag.SetColor("_Emission", NucleoPalette.Hex("c84a14") * 0.25f);
             crystal = Mat("1a0d1f", "4a2156", "9c3c9e", "f29be6"); crystal.SetColor("_Emission", NucleoPalette.Hex("9c3c9e") * 0.45f);
@@ -233,6 +233,24 @@ namespace Nucleo.World
                 var h = Pin(fistL, shL, Quaternion.identity);
                 Put(h, "Rock_Medium_2", new Vector3(0.75f, 0.6f, 0.7f), new Vector3(0f, 0.15f, 0f), Quaternion.Euler(-10f, 70f, 0f), slag);
             }
+            // two molten eyes under the brow: the front-most head vertices left and right of the middle
+            int headSub = Array.IndexOf(model.Materials, "Head");
+            if (headSub >= 0)
+            {
+                int eyeL = -1, eyeR = -1;
+                float hy0 = float.MaxValue, hy1 = float.MinValue;
+                foreach (int v in mesh.GetTriangles(headSub)) { hy0 = Mathf.Min(hy0, rest[v].y); hy1 = Mathf.Max(hy1, rest[v].y); }
+                float eyeY = Mathf.Lerp(hy0, hy1, 0.55f);
+                foreach (int v in mesh.GetTriangles(headSub))
+                {
+                    var p = rest[v];
+                    if (Mathf.Abs(p.y - eyeY) > (hy1 - hy0) * 0.2f || Mathf.Abs(p.x) < 0.05f) continue;
+                    if (p.x > 0f) { if (eyeR < 0 || p.z > rest[eyeR].z) eyeR = v; }
+                    else if (eyeL < 0 || p.z > rest[eyeL].z) eyeL = v;
+                }
+                foreach (int v in new[] { eyeL, eyeR })
+                    if (v >= 0) Put(Pin(v, -1, Quaternion.identity), "Pebble_Round_1", new Vector3(0.26f, 0.14f, 0.2f), Vector3.zero, Quaternion.Euler(90f, 0f, 0f), ember);
+            }
             // corrupt violet crystals breaking out of the shoulders and the back (along the surface normal, each its own way)
             var cand = new List<int>();
             float top = model.RestBounds.max.y - model.RestBounds.size.y * 0.32f;
@@ -253,7 +271,7 @@ namespace Nucleo.World
                     burstOnDefeat.Add(t);
                 }
             }
-            Debug.Log($"[Foreman] pins fistR={fistR} fistL={fistL} crystals={burstOnDefeat.Count} scale={modelScale:F2}");
+            Debug.Log($"[Foreman] pins fistR={fistR} fistL={fistL} crystals={burstOnDefeat.Count} scale={modelScale:F2} feet={transform.position} bounds={modelT.GetComponent<MeshRenderer>().bounds}");
         }
 
         void PlacePins()
@@ -478,8 +496,7 @@ namespace Nucleo.World
             slag.SetColor("_Emission", NucleoPalette.Hex("ff6a1a") * (0.25f + 1.3f * g * flick));
             ember.SetColor("_Emission", NucleoPalette.Hex("ffb060") * (1.2f + 1.5f * g * flick));
             crystal.SetColor("_Emission", Color.Lerp(NucleoPalette.Hex("9c3c9e") * 0.45f, NucleoPalette.Hex("d055c9") * 1.3f * flick, g));
-            float hot = 0.7f + 0.3f * g;
-            basalt.SetFloat("_CrackGlow", hot); arms.SetFloat("_CrackGlow", 0.8f + 0.2f * g); head.SetFloat("_CrackGlow", 0.85f + 0.15f * g);
+            basalt.SetFloat("_CrackGlow", 0.45f + 0.3f * g); arms.SetFloat("_CrackGlow", 0.55f + 0.4f * g); head.SetFloat("_CrackGlow", 0.6f + 0.3f * g);
             var fl = flash > 0f ? Color.white * (flash / 0.12f) * 0.6f : Color.black;
             foreach (var m in new[] { basalt, head, arms, legs }) m.SetColor("_Emission", fl);
         }
@@ -624,7 +641,7 @@ namespace Nucleo.World
             var p = transform.position; p.x += dir * step; transform.position = p;
             transform.localScale = Vector3.one * (1f - 0.35f * Mathf.Clamp01(run / Mathf.Max(0.1f, range))); // it wanes as it runs
             fxT -= dt;
-            if (fxT <= 0f) { fxT = 0.07f; game.Fx.Play("dust-poof", new Vector3(p.x - dir * 0.3f, floor, 0f), 0.8f, dir < 0, -1.1f); }
+            if (fxT <= 0f) { fxT = 0.16f; game.Fx.Play("dust-poof", new Vector3(p.x - dir * 0.3f, floor, 0f), 0.55f, dir < 0, -1.1f); }
             if (!hit && ForemanRules.Touches(p.x, floor, w * transform.localScale.x, h, Hero())) { hit = true; game.HurtPlayer(p.x - dir, damage); }
             if (run >= range || p.x <= lo || p.x >= hi) Destroy(gameObject);
         }
