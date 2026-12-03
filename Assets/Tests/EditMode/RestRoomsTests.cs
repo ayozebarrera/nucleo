@@ -43,7 +43,7 @@ namespace Nucleo.Tests
                     Assert.That(rest, Is.Not.Null, $"{r.id}: rest room {r.restRoom} exists");
                     Assert.That(RestRooms.HasRestAltar(rest), $"{rest.id} has a rest altar");
                     foreach (var row in rest.grid)
-                        Assert.That(row.IndexOfAny("eobqgjXB".ToCharArray()), Is.EqualTo(-1), $"{rest.id}: no enemy, thorns or boss");
+                        Assert.That(row.IndexOfAny("eobqgjyuzsXB".ToCharArray()), Is.EqualTo(-1), $"{rest.id}: no enemy, thorns or boss");
                 }
             }
         }

@@ -39,9 +39,9 @@ for x in (15, 21, 27, 33, 39, 45):
     r.fill(x, 1, x + 1, 15, "v")                         # roots from the vault to the floor, climbed one after another
 r.fill(50, 6, 58, 6).fill(48, 11, 50, 11).put(49, 10, "K")   # a ledge low under the last root: the veta
 r.door_side("R", 3, 5, "2")
-r.put(30, 13, "o")
+r.put(30, 13, "o").put(37, 2, "s")                     # a moth below, a root bat hanging between two roots
 r.save({"1": "S1.2", "2": "S3.1"}, gifts={(49, 10): ["VETA:raiz_tensa"]}, mapxy=(1, 7),
-       note="Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo.")
+       note="Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo y un murciélago de raíz colgado entre dos raíces.")
 
 # ---------------------------------------------------------------- S3: the echo crack (up needs SETAS)
 r = Room("S3", "Grieta del eco", 14, 56)
@@ -59,10 +59,10 @@ r.save({"1": "S2.2", "2": "S5.1", "3": "S4.1"}, mapxy=(2, 7),
 r = Room("S4", "Nido de raíz", 46, 20)
 cave(r, 1, 3, 44, 18, top=3, bottom=1, seed=24)
 r.carve(36, 15, 44, 18).door_side("R", 16, 18, "1")
-r.put(20, 17, "g").put(28, 17, "q")
+r.put(18, 5, "s").put(27, 5, "s")                      # root bats hanging from the low vault of the nest
 r.carve(6, 18, 9, 19).door_side("B", 6, 9, "2")
 r.save({"1": "S3.3", "2": "S7.1"}, mapxy=(1, 9),
-       note="Cámara del enemigo propio de La Sima (provisional: raíz acechante y escarabajo).")
+       note="Cámara del enemigo propio de La Sima: dos murciélagos de raíz cuelgan del techo bajo.")
 
 # ---------------------------------------------------------------- S5: the root bridge
 r = Room("S5", "Puente de raíz", 122, 10)

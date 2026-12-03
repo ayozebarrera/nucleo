@@ -133,6 +133,8 @@ namespace Nucleo.Gameplay
         public CangrejoTuning cangrejo = new() { hits = 3 };
         /// <summary>Medusa de luz (Lagos Turquesa, LakeEnemyLogic.cs).</summary>
         public MedusaTuning medusa = new() { hits = 1 };
+        /// <summary>Murciélago de raíz (La Sima, SimaEnemyLogic.cs).</summary>
+        public MurcielagoTuning murcielago = new() { hits = 1 };
 
         /// <summary>Shared look (outline policy).</summary>
         public EnemyLook look = new();

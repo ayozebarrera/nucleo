@@ -155,5 +155,24 @@
     "bobY": 0.7, "bobPeriod": 3, "interval": 4, "telegraph": 0.6, "pulse": 0.3, "pulseRadius": 2,
     "telegraphSound": "tell_polilla", "attackSound": "", "defeatSound": "enemy_defeat",
     "telegraphVolume": 0.5, "attackVolume": 0.5, "defeatVolume": 0.6
+  },
+  "murcielago": {
+    "size": 1.5,
+    "paint": [
+      { "material": "Main", "shadow": "2a1d17", "mid": "3a2921", "light": "5a3d2b", "high": "7f5738", "emission": 0, "corrupt": false },
+      { "material": "Belly", "shadow": "3a2921", "mid": "5a3d2b", "light": "7f5738", "high": "a6784b", "emission": 0, "corrupt": false },
+      { "material": "Black", "shadow": "1a0d1f", "mid": "2e1636", "light": "4a2156", "high": "6b2d78", "emission": 0.15, "corrupt": true },
+      { "material": "Eyes", "shadow": "6b2d78", "mid": "9c3c9e", "light": "d055c9", "high": "f29be6", "emission": 0.5, "corrupt": true },
+      { "material": "Nose", "shadow": "3a2921", "mid": "5a3d2b", "light": "7f5738", "high": "a6784b", "emission": 0, "corrupt": false },
+      { "material": "*", "shadow": "2a1d17", "mid": "3a2921", "light": "5a3d2b", "high": "7f5738", "emission": 0, "corrupt": false }
+    ],
+    "coreGain": 0.25,
+    "hits": 1, "slamHits": 1, "damage": 1,
+    "knockbackSpeed": 5, "knockbackTime": 0.15, "hitFlash": 0.1, "hitCooldown": 0.12, "defeatSeconds": 0.5,
+    "bodyWidth": 1.1, "bodyHeight": 1.1, "bodyY": 0.6,
+    "triggerRange": 3, "triggerDepth": 14, "telegraph": 0.6, "swoopTime": 1.2, "swoopMinHalf": 2.5, "swoopMaxHalf": 5,
+    "endDrop": 1.5, "recover": 1.0, "returnSpeed": 3.5, "cooldown": 1.6,
+    "telegraphSound": "tell_polilla", "attackSound": "ram", "defeatSound": "enemy_defeat",
+    "telegraphVolume": 0.6, "attackVolume": 0.5, "defeatVolume": 0.6
   }
 }

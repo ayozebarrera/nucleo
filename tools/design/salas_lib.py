@@ -42,6 +42,9 @@ Added for the Lagos Turquesa (design/zonas/lagos-turquesa.md, LD1-LD11):
   w  murky water becomes ~ with AGUA (the root mat retracts, LD3)
   A mushroom 'm' under water (a submerged mushroom, LD5) launches the body up to 5 rows above the surface.
   y anguila de las pozas, u medusa de luz, z cangrejo de cristal (air for the validator)
+Added for La Sima (tools/design/salas_sima.py; docs/enemigos.md, "Enemigo de La Sima"):
+  s  murciélago de raíz (air; put it in the air cell right under a ceiling: it hangs there, wakes when the golem
+     passes below and swoops in an arc; 1 hit)
 
 The validator moves a 2x3 body cell by cell: walk, fall, jump up to 2 rows (5 from a live mushroom) and up to 5
 cells across, climb vines. With TREPAR (wall jump) any airborne body cell beside a solid cell (left or right)
@@ -126,7 +129,7 @@ SOLID_ALWAYS = set("#")
 NEEDS = {"c": "PURIFICAR", "D": "CARGA", "F": "FUERZA", "k": None, "w": "AGUA", "M": "LOSA", "L": "LEER", "n": "LANZAR",
          "r": "CORAZON", "Q": "SELLO",  # Q: the Well's seal (LEER + the four memories; mundo-c.html H1)
          "p": "PISOTON"}   # p: dry-root floor, stomped through from above (pisoton.md 3.8)
-DANGER = "eobqgjyuzXB"   # enemies (e o b q g j), thorns X and a boss B: never in a room with a rest altar 'S'
+DANGER = "eobqgjyuzsXB"   # enemies (e o b q g j y u z s), thorns X and a boss B: never in a room with a rest altar 'S'
 SPECIALS = "KNSBaf"     # points the reach report lists (altars, nodes, rest, boss, feeders, plug sources)
 
 
@@ -400,6 +403,7 @@ INFO_ONLY = {"corrupción-sin-propósito"}   # printed, never counted as a probl
 BLOCKERS += "rt"
 AIRLIKE |= set("afqgj")
 AIRLIKE |= set("~{^<>yuz")   # Lagos Turquesa: water, currents and the lake enemies
+AIRLIKE |= set("s")          # La Sima: the root bat (hangs from the ceiling)
 
 
 def _airlike(ch):
