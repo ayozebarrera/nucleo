@@ -12,6 +12,8 @@ Usage:
   --pull    MATERIAL=r0,k: horizontal (x, z) distance of MATERIAL's vertices from the body's centre line, beyond r0
             (model units), is scaled by k in every frame: long spider legs pulled in to a beetle's stubby ones (feet
             keep their height, the stride shrinks with them).
+  --rename  INDEX=NAME renames a submesh (two submeshes the source gives the same material name, e.g. the spiky blob's
+            eye white and its spikes, so the game can paint them apart).
   --scale   scales one axis of every frame about the model's centre line (x = 0 or z = 0; y about the floor, y = 0).
   --still   CLIP@FRAME=NAME: a new one-frame clip NAME holding frame FRAME of CLIP (a pose the source has no clip for:
             the root bat's wings-down flight frame, hung upside down by the game, is its "hang").
@@ -182,8 +184,12 @@ def main():
     ap.add_argument("--scale", action="append", default=[])
     ap.add_argument("--pull", action="append", default=[])
     ap.add_argument("--still", action="append", default=[], help="CLIP@FRAME=NAME")
+    ap.add_argument("--rename", action="append", default=[])
     a = ap.parse_args()
     subs, vc, clips = read(a.src)
+    for rn in a.rename:
+        i, name = rn.split("=", 1)
+        subs[int(i)] = (name, subs[int(i)][1])
     if a.drop:
         subs, clips = drop(subs, clips, {int(x) for x in a.drop.split(",")})
     for g in a.grow:

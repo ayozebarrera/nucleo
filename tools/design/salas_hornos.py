@@ -22,9 +22,9 @@ r = Room("F1", "Boca del horno", 50, 16)
 cave(r, 1, 2, 48, 13, top=2, bottom=1, seed=1)
 r.carve(6, 10, 9, 15).fill(7, 1, 8, 14, "v")             # the hole up from B6, vines to climb out
 r.door_side("B", 6, 9, "1").door_side("R", 9, 11, "2")
-r.put(30, 12, "e")
+r.put(30, 12, "x")                                       # an escoria creeping on the mouth's floor
 r.save({"1": "B6.2", "2": "F2.1"}, mapxy=(11, 7),
-       note="Se sube desde el techo de B6 (el nodo alto, con LANZAR). Primer calor: hollín en el techo, una larva.")
+       note="Se sube desde el techo de B6 (el nodo alto, con LANZAR). Primer calor: hollín en el techo, una escoria.")
 
 # ---------------------------------------------------------------- F2: the smoke chimney
 r = Room("F2", "Chimenea de humo", 16, 60)
@@ -54,10 +54,10 @@ r.save({"1": "F2.2", "2": "F4.1", "3": "F7.1"}, light=True, mapxy=(13, 5),
 r = Room("F4", "Cinta de piedra", 120, 8)
 cave(r, 1, 1, 118, 6, top=1, bottom=0, seed=4)
 r.fill(1, 6, 118, 6).carve(1, 3, 118, 5)
-r.put(40, 5, "e").put(85, 5, "e")
+r.put(40, 5, "x").put(85, 5, "x")                       # escorias on the stone belt
 r.door_side("L", 3, 5, "1").door_side("R", 3, 5, "2")
 r.save({"1": "F3.2", "2": "F6.1"}, mapxy=(15, 5),
-       note="Pasillo largo y bajo: una cinta que movía bloques. Dos larvas.")
+       note="Pasillo largo y bajo: una cinta que movía bloques. Dos escorias.")
 
 # ---------------------------------------------------------------- F6: the Foreman (boss, CARGA)
 r = Room("F6", "El Capataz", 60, 28)
@@ -93,10 +93,10 @@ r.save({"1": "F5.2", "2": "K4.3"}, mapxy=(21, 1),
 r = Room("F7", "Escoria", 60, 14)
 cave(r, 1, 2, 58, 12, top=2, bottom=1, seed=7)
 r.carve(10, 0, 13, 3).fill(11, 1, 12, 11, "v")
-r.put(35, 11, "q")
+r.put(35, 11, "x")                                       # an escoria in the slag
 r.door_side("T", 10, 13, "1").door_side("R", 9, 11, "2")
 r.save({"1": "F3.3", "2": "F8.1"}, mapxy=(13, 6),
-       note="Montones de escoria bajo la fragua. Un escarabajo.")
+       note="Montones de escoria bajo la fragua. Una escoria viva.")
 
 # ---------------------------------------------------------------- F8: the slag well (down to L3)
 r = Room("F8", "Pozo de escoria", 14, 30)

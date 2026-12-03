@@ -48,7 +48,7 @@ Regla comprobada por tests (`Assets/Tests/EditMode/EnemyLogicTests.cs`): ningún
 
 Modelos: Quaternius (CC0) horneados con `tools/art/bake_creature.py` y adaptados con `tools/art/reshape_creature.py`
 (polilla: alas agrandadas a alas de polilla; brote: sin el sombrero; larva: más ancha y baja) a `Assets/Art/Models/Creatures/*.bytes`
-(créditos en `Assets/Art/CREDITS.md`). Leyenda de salas: `e` larva, `o` polilla, `b` brote, `q` escarabajo, `g` raíz, `j` enjambre, `z` cangrejo, `u` medusa, `s` murciélago de raíz (tools/design/salas_lib.py).
+(créditos en `Assets/Art/CREDITS.md`). Leyenda de salas: `e` larva, `o` polilla, `b` brote, `q` escarabajo, `g` raíz, `j` enjambre, `z` cangrejo, `u` medusa, `s` murciélago de raíz, `x` escoria, `d` centinela (tools/design/salas_lib.py).
 
 ## Enemigos de los Lagos (design/zonas/lagos-turquesa.md, "Enemigos de los Lagos: de uno en uno")
 
@@ -133,3 +133,38 @@ fondo del lago. Mientras dura el combate la cámara baja para que se vea la supe
 
 Capturas (QA): `-nucleoBossAttack dive|sweep|spit` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota a los s segundos
 de despertar. Evidencias: `production/qa/evidence/serpiente/`.
+
+## Enemigos de Los Hornos y Las Ruinas
+
+Lógica pura en `Assets/Nucleo/Scripts/Gameplay/ZoneEnemyLogic.cs` (tests: `Assets/Tests/EditMode/ZoneEnemyLogicTests.cs`).
+Cada zona tiene su enemigo propio; se colocan solo en `tools/design/salas_hornos.py` (F1, F4 ×2, F7) y
+`tools/design/salas_ruinas.py` (R1, R2, R6 ×2), sustituyendo marcadores que repetían enemigos de la Grieta y el Bosque.
+Quedan de antes, sin cambiar (decisión 2026-12-03, no hay otro enemigo de suelo que las sustituya): la polilla de F2
+(pozo vertical), los brotes de F3 (torretas de la fragua), y en las Ruinas la larva de R2, la polilla de R3 y R6 y el brote de R4.
+
+`escoria` (`EscoriaTuning`, letra `x`, `EscoriaEnemy`; Los Hornos): un terrón de escoria de la forja con esquirlas
+enfriadas en el lomo y un ojo fundido. Repta por su suelo (`speed`); si los pies del gólem están a menos de
+`triggerRange` en x y `triggerHeight` en y se **hincha y se calienta** (`telegraph`, ≥ 0,4 s: más ancho y alto, tiembla,
+las esquirlas y el ojo se encienden), y **salta** hacia donde estaba el gólem (`hopTime`, `hopHeight`, como mucho
+`hopMax`; se acorta ante un muro o el borde de su suelo). Donde cae deja **brasas** (`emberWidth` × `emberHeight`) que
+queman 1 corazón al tocarlas durante `emberLife` y se apagan en su último tercio. Tras caer rueda hacia atrás `recoil` (1,2 m) para dejar ver sus brasas y queda **enfriada** (`recover`,
+oscura y quieta: la ventana para pegarle), luego `cooldown`. Un golpe durante la hinchazón la cancela. 2 golpes.
+Valores: 0,6 m/s, 6 m (más que el salto: suele caer corto y deja las brasas entre los dos), aviso 0,7 s, salto 0,5 s y hasta 4 m, brasas 1,8 m durante 1,6 s, enfriada 0,9 s, espera 1,2 s.
+
+`centinela` (`CentinelaTuning`, letra `d`, `CentinelaEnemy`; Las Ruinas): un guardián de piedra de las columnatas, con
+una lente de runa turquesa. Anda su tramo (`speed`) con el frente hacia donde va; cuando ve al gólem (`sightRange`,
+`sightHeight`) **lo mantiene delante**: si el gólem pasa a su espalda se gira, **despacio** (`turnTime`: mientras gira
+está abierto por los dos lados). Los puñetazos **de frente rebotan** con chispa (`deflectSound`); **por detrás, desde
+arriba** (caerle encima rebota al gólem, `stompMargin`, `stompBounce`, y cuenta como golpe) **o mientras se recupera**
+de la patada, entran. Si el gólem está delante y a menos de `attackRange` **levanta la pierna** y la lente brilla
+(`telegraph`, ≥ 0,4 s) y **patea** (`kick`, alcance `kickReach` × `kickHeight` por delante); luego `recover` (abierto)
+y `cooldown`. 3 golpes. Valores: 0,7 m/s, vista 7 m, giro 0,7 s, ataque a 2,4 m, aviso 0,6 s, patada 0,3 s y 1,2 m,
+recuperación 0,8 s, espera 1 s.
+
+Modelos (CC0, `Assets/Art/CREDITS.md`): escoria = Quaternius "Green Spiky Blob" (Ultimate Monsters), escoria oscura con
+esquirlas de brasa y el ojo fundido (`tools/art/reshape_creature.py --rename 2=Spikes`: las esquirlas venían con el
+mismo material que el blanco del ojo); centinela = Quaternius "Mech" (Animated Mech Pack, el de la abeja), sin la
+cabeza y antenas del piloto (`bake_creature.py --split Head=Drop`) y partido por huesos en cuerpo, piernas, pies y la
+cúpula (lente de runa) para pintarlo en piedra clara. Sonidos: reutilizan los ganchos existentes (`tell_brote`,
+`tell_escarabajo`, `ram`, `deep_reject`); sin sonido propio todavía.
+

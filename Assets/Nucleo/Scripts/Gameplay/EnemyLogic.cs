@@ -135,6 +135,10 @@ namespace Nucleo.Gameplay
         public MedusaTuning medusa = new() { hits = 1 };
         /// <summary>Murciélago de raíz (La Sima, SimaEnemyLogic.cs).</summary>
         public MurcielagoTuning murcielago = new() { hits = 1 };
+        /// <summary>Escoria (Los Hornos, ZoneEnemyLogic.cs).</summary>
+        public EscoriaTuning escoria = new() { hits = 2 };
+        /// <summary>Centinela (Las Ruinas, ZoneEnemyLogic.cs).</summary>
+        public CentinelaTuning centinela = new() { hits = 3 };
 
         /// <summary>Shared look (outline policy).</summary>
         public EnemyLook look = new();
