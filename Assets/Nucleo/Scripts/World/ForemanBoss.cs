@@ -1,0 +1,717 @@
+using System;
+using System.Collections.Generic;
+using Nucleo.Gameplay;
+using Nucleo.Movement;
+using Nucleo.Rendering;
+using Nucleo.VisualTest;
+using Nucleo.World.Enemies;
+using UnityEngine;
+
+namespace Nucleo.World
+{
+    /// <summary>
+    /// El Capataz, boss of Los Hornos (F6, gives CARGA): the corrupted foreman of the forge of the stone people, a brute
+    /// that hammers. Model: Quaternius "Giant" (CC0, Assets/Art/CREDITS.md) baked to vertex frames
+    /// (Assets/Art/Models/Creatures/capataz.bytes), recoloured dark basalt with ember cracks that glow (NucleoToon
+    /// _CrackGlow), corrupt violet crystals on his shoulders and a slag hammer-fist (Kenney "rock_largeB") pinned to his
+    /// right fist. Mind and numbers: <see cref="ForemanBrain"/>, Assets/Nucleo/Data/capataz.json (docs/enemigos.md,
+    /// "El Capataz").
+    /// <para>Slam: fists up, the slag glows (telegraph) → down ahead of him, two slag shockwaves run along the floor
+    /// (jump them); he stays bent over, fists in the floor (punish). Charge: scrapes his feet, embers fly (telegraph) →
+    /// runs shoulder-down across the room (jump over his back); dazed after, longer if he hit the wall (punish). Phase 2:
+    /// every slam shakes slag loose: glowing marks and falling dust over spots around the hero, then the lumps fall.
+    /// Defeat: he cools (the cracks go dark) and cracks, the crystals burst, the forge light dims to a warm glow.</para>
+    /// </summary>
+    public sealed class ForemanBoss : MonoBehaviour, IPunchable, IZoneBoss
+    {
+        /// <summary>Depth of the body behind the hero's plane (as the golem guardian).</summary>
+        const float Z = 0.3f;
+        /// <summary>Yaw of his front (model +z) toward the way he faces, turned three-quarters to the camera.</summary>
+        const float FacingYaw = 112f;
+
+        ZoneGame game;
+        ForemanConfig cfg;
+        ForemanBrain brain;
+        BakedModel model;
+        BakedPlayer anim;
+        Transform pose, yaw, modelT;
+        BoxCollider col;
+        IReadOnlyDictionary<string, TextAsset> models;
+        Func<float, float, float> ceilingAbove;
+        static readonly Dictionary<string, List<ObjLoader.Part>> meshCache = new();
+        readonly List<(Transform t, int v, int from, Quaternion twist)> pins = new();
+        readonly List<Transform> burstOnDefeat = new();
+        readonly List<GameObject> live = new();
+        readonly List<Material> mats = new();
+        Material basalt, head, arms, legs, slag, crystal, clean, cleanSlag, ember;
+        float modelScale, floorY, minX, maxX, life, flash, defeatT = -1f, killAt = -1f, lean, yawDeg, fxT, lightK, hurtCd;
+        int punchFrame = -1;
+        bool punchResult, engaged, hitThisAttack, corpse;
+        ForemanState lastState = ForemanState.Dormant;
+        ZoneLightDef coolLight;
+
+        /// <inheritdoc/>
+        public float Health => brain != null ? brain.Health : 100f;
+        /// <inheritdoc/>
+        public bool Defeated => corpse || (brain != null && brain.State == ForemanState.Defeated);
+        /// <inheritdoc/>
+        public bool Engaged
+        {
+            get => engaged;
+            set
+            {
+                engaged = value;
+                if (!value || brain == null) return;
+                brain.Engage();
+                // -nucleoBossHealth <h>: start the fight at that health (captures of phase 2)
+                if (float.TryParse(ZoneGame.QaArg("-nucleoBossHealth", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var h) && h > 0f)
+                    brain.SetHealth(h);
+            }
+        }
+        /// <summary>True in phase 2.</summary>
+        public bool Phase2 => brain != null && brain.Phase2;
+        /// <summary>Name of the current state (logs and captures).</summary>
+        public string StateName => corpse ? "Corpse" : brain != null ? brain.State.ToString() : "?";
+
+        /// <summary>Builds him standing at the forge, feet at <paramref name="feet"/>, facing left. The arena runs from
+        /// <paramref name="arenaMin"/> to <paramref name="arenaMax"/> (inner wall faces); <paramref name="ceiling"/>(x, y)
+        /// gives the bottom of the first solid cell above y (where the slag hangs).</summary>
+        public void Build(ZoneGame g, ForemanConfig config, TextAsset baked, IReadOnlyDictionary<string, TextAsset> modelSet, Vector2 feet,
+            float arenaMin, float arenaMax, Func<float, float, float> ceiling, ZoneLightDef baseLight)
+        {
+            game = g; cfg = config ?? new ForemanConfig(); models = modelSet; ceilingAbove = ceiling;
+            floorY = feet.y; minX = arenaMin; maxX = arenaMax;
+            brain = new ForemanBrain(cfg, arenaMin, arenaMax, feet.x);
+            brain.Slammed += OnSlammed;
+            brain.SlagMarked += OnSlagMarked;
+            if (Enum.TryParse(ZoneGame.QaArg("-nucleoBossAttack", ""), true, out ForemanAttack fa)) brain.Forced = fa;
+            float.TryParse(ZoneGame.QaArg("-nucleoBossKillAt", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out killAt);
+            if (killAt <= 0f) killAt = -1f;
+            coolLight = CoolLight(baseLight);
+            transform.position = new Vector3(brain.X, floorY, Z);
+
+            // Palette: the forge's basalt (Biomes/hornos.json "nearStone"/"carved"), ember light through the cracks,
+            // corruption violet crystals (the same as every corrupted creature, Enemy.cs).
+            basalt = Basalt("0c0809", "1a1214", "2c201e", "44322a", 0.7f);
+            head = Basalt("0c0809", "1c1416", "30221f", "4a362c", 0.85f);
+            arms = Basalt("100a0a", "201414", "362420", "50382c", 0.8f);
+            legs = Basalt("08060a", "140e10", "241a1a", "382a24", 0.55f);
+            slag = Basalt("140a08", "2a140c", "4a2212", "6e3418", 1f);
+            slag.SetColor("_Emission", NucleoPalette.Hex("c84a14") * 0.25f);
+            crystal = Mat("1a0d1f", "4a2156", "9c3c9e", "f29be6"); crystal.SetColor("_Emission", NucleoPalette.Hex("9c3c9e") * 0.45f);
+            ember = Mat("3a1408", "c84a14", "ff8a2a", "ffd08a"); ember.SetColor("_Emission", NucleoPalette.Hex("ff7a24") * 1.2f);
+            clean = Mat("26232c", "3f3b45", "5f5a5c", "837b75");
+            cleanSlag = Mat("1e1614", "2e221e", "42302a", "5a443a");
+
+            pose = new GameObject("Pose").transform; pose.SetParent(transform, false);
+            yaw = new GameObject("Facing").transform; yaw.SetParent(pose, false);
+            modelT = new GameObject("Model").transform; modelT.SetParent(yaw, false);
+            model = BakedModel.Get(baked);
+            if (model == null) { Debug.LogWarning("[Foreman] no model capataz"); return; }
+            modelScale = cfg.height / Mathf.Max(0.01f, model.RestBounds.size.y);
+            modelT.localScale = Vector3.one * modelScale;
+            var mf = modelT.gameObject.AddComponent<MeshFilter>();
+            var mr = modelT.gameObject.AddComponent<MeshRenderer>();
+            var shared = new Material[model.Materials.Length];
+            for (int i = 0; i < shared.Length; i++)
+                shared[i] = model.Materials[i] switch { "Head" => head, "Arms" => arms, "Legs" => legs, _ => basalt };
+            mr.sharedMaterials = shared;
+            anim = new BakedPlayer(model, mf);
+            anim.Play("Idle", true);
+            AddPins();
+
+            var c = new GameObject("Body");
+            c.transform.SetParent(transform, false);
+            col = c.AddComponent<BoxCollider>();
+            col.isTrigger = true;
+            SetCollider(cfg.height);
+            Face(brain.Facing, true);
+            Place();
+        }
+
+        Material Mat(string s, string m, string l, string h)
+        {
+            var mat = game.NewToon(s, m, l, h);
+            mat.SetFloat("_CorruptImmune", 1f);
+            mat.SetColor("_Emission", Color.black);
+            mats.Add(mat);
+            return mat;
+        }
+
+        // Dark basalt with the forge's ember light leaking through thin cracks (the resting giant's _CrackGlow, hotter).
+        Material Basalt(string s, string m, string l, string h, float crack)
+        {
+            var mat = Mat(s, m, l, h);
+            mat.SetFloat("_CrackGlow", crack);
+            mat.SetColor("_CrackColor", NucleoPalette.Hex("ff7a24"));
+            mat.SetVector("_CrackPulse", new Vector4(2.2f, 0.45f, 1.6f, 0f));
+            return mat;
+        }
+
+        ZoneLightDef CoolLight(ZoneLightDef b)
+        {
+            if (b == null) return null;
+            var l = JsonUtility.FromJson<ZoneLightDef>(JsonUtility.ToJson(b));
+            l.color = cfg.coolColor; l.colorK = cfg.coolColorK; l.shadow = cfg.coolShadow; l.shadowK = cfg.coolShadowK;
+            l.rim = cfg.coolRim; l.rimK = cfg.coolRimK; l.exposure = cfg.coolExposure; l.contrast = cfg.coolContrast;
+            return l;
+        }
+
+        // ------------------------------------------------------------------ props riding the body
+        List<ObjLoader.Part> Parts(string name)
+        {
+            if (meshCache.TryGetValue(name, out var p) && p.Count > 0 && p[0].Mesh != null) return p;
+            if (models == null || !models.TryGetValue(name, out var asset)) { Debug.LogWarning("[Foreman] no model " + name); return new List<ObjLoader.Part>(); }
+            p = ObjLoader.Load(asset.text, name);
+            meshCache[name] = p;
+            return p;
+        }
+
+        /// <summary>Model <paramref name="name"/> under <paramref name="parent"/>, scaled to <paramref name="size"/> (m), its
+        /// centre (or the middle of its base when <paramref name="byBase"/>) at the pivot.</summary>
+        Transform Put(Transform parent, string name, Vector3 size, Vector3 at, Quaternion rot, Material mat, bool byBase = false)
+        {
+            var pivot = new GameObject(name).transform;
+            pivot.SetParent(parent, false);
+            pivot.localPosition = at; pivot.localRotation = rot;
+            var parts = Parts(name);
+            if (parts.Count == 0) return pivot;
+            var b = parts[0].Mesh.bounds;
+            foreach (var part in parts) b.Encapsulate(part.Mesh.bounds);
+            var s = new Vector3(size.x / Mathf.Max(0.01f, b.size.x), size.y / Mathf.Max(0.01f, b.size.y), size.z / Mathf.Max(0.01f, b.size.z));
+            var anchor = byBase ? new Vector3(b.center.x, b.min.y, b.center.z) : b.center;
+            foreach (var part in parts)
+            {
+                var go = new GameObject(part.Name);
+                go.transform.SetParent(pivot, false);
+                go.transform.localScale = s;
+                go.transform.localPosition = -Vector3.Scale(anchor, s);
+                go.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                var ms = new Material[part.Mesh.subMeshCount];
+                for (int i = 0; i < ms.Length; i++) ms[i] = mat;
+                mr.sharedMaterials = ms;
+            }
+            return pivot;
+        }
+
+        // A pin rides vertex v of the baked body; when `from` >= 0 it points along from → v (the forearm), else along v's normal.
+        Transform Pin(int v, int from, Quaternion twist)
+        {
+            var t = new GameObject("Pin").transform;
+            t.SetParent(modelT, false);
+            t.localScale = Vector3.one / modelScale; // children are sized in metres
+            pins.Add((t, v, from, twist));
+            return t;
+        }
+
+        void AddPins()
+        {
+            var clip = model.Clips["Idle"];
+            var rest = clip.positions[0];
+            var mesh = clip.meshes[0];
+            int armsSub = Array.IndexOf(model.Materials, "Arms"), bodySub = Array.FindIndex(model.Materials, m => m.StartsWith("Atlas"));
+            // the two arms: the lowest vertex (the fist) and the highest (the shoulder) on each side of the body
+            int fistR = -1, fistL = -1, shR = -1, shL = -1;
+            if (armsSub >= 0)
+                foreach (int v in mesh.GetTriangles(armsSub))
+                {
+                    var p = rest[v];
+                    if (p.x > 0f) { if (fistR < 0 || p.y < rest[fistR].y) fistR = v; if (shR < 0 || p.y > rest[shR].y) shR = v; }
+                    else { if (fistL < 0 || p.y < rest[fistL].y) fistL = v; if (shL < 0 || p.y > rest[shL].y) shL = v; }
+                }
+            // The slag hammer-fist: a lump of forge slag, cracked and glowing, around his right fist (the one nearer the
+            // camera when he faces left, as he waits); a smaller crust of slag on the left knuckles.
+            if (fistR >= 0)
+            {
+                var h = Pin(fistR, shR, Quaternion.identity);
+                Put(h, "rock_largeB", new Vector3(1.25f, 1.05f, 1.15f), new Vector3(0f, 0.2f, 0f), Quaternion.Euler(8f, 30f, 12f), slag);
+                Put(h, "rock_tallC", new Vector3(0.35f, 0.7f, 0.35f), new Vector3(0.25f, -0.1f, 0.3f), Quaternion.Euler(150f, 0f, 20f), ember, true);
+            }
+            if (fistL >= 0)
+            {
+                var h = Pin(fistL, shL, Quaternion.identity);
+                Put(h, "Rock_Medium_2", new Vector3(0.75f, 0.6f, 0.7f), new Vector3(0f, 0.15f, 0f), Quaternion.Euler(-10f, 70f, 0f), slag);
+            }
+            // corrupt violet crystals breaking out of the shoulders and the back (along the surface normal, each its own way)
+            var cand = new List<int>();
+            float top = model.RestBounds.max.y - model.RestBounds.size.y * 0.32f;
+            foreach (int sub in new[] { bodySub, armsSub })
+                if (sub >= 0) foreach (int v in mesh.GetTriangles(sub)) if (rest[v].y >= top && rest[v].z < 0.2f) cand.Add(v);
+            cand.Sort((a, b) => rest[a].x.CompareTo(rest[b].x));
+            if (cand.Count > 0)
+            {
+                float[] at = { 0.08f, 0.3f, 0.5f, 0.68f, 0.9f }, len = { 0.9f, 0.6f, 1.15f, 0.7f, 0.85f };
+                for (int i = 0; i < at.Length; i++)
+                {
+                    int v = cand[Mathf.Clamp(Mathf.FloorToInt(at[i] * cand.Count), 0, cand.Count - 1)];
+                    var t = Pin(v, -1, Quaternion.Euler(-35f + 14f * (i % 3), 50f * i, (i % 2 == 0 ? 18f : -22f)));
+                    var go = new GameObject("Crystal");
+                    go.transform.SetParent(t, false);
+                    go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(4100 + i, len[i], len[i] * 0.3f);
+                    go.AddComponent<MeshRenderer>().sharedMaterial = crystal;
+                    burstOnDefeat.Add(t);
+                }
+            }
+            Debug.Log($"[Foreman] pins fistR={fistR} fistL={fistL} crystals={burstOnDefeat.Count} scale={modelScale:F2}");
+        }
+
+        void PlacePins()
+        {
+            foreach (var (t, v, from, twist) in pins)
+            {
+                if (t == null || t.parent != modelT) continue;
+                t.localPosition = anim.Vertex(v);
+                var dir = from >= 0 ? anim.Vertex(v) - anim.Vertex(from) : anim.Normal(v);
+                if (dir.sqrMagnitude < 1e-6f) dir = Vector3.up;
+                t.localRotation = Quaternion.FromToRotation(Vector3.up, dir.normalized) * twist;
+            }
+        }
+
+        // ------------------------------------------------------------------ pose
+        void Face(int dir, bool snap = false)
+        {
+            float want = dir * FacingYaw;
+            yawDeg = snap ? want : Mathf.MoveTowards(yawDeg, want, Time.deltaTime * 420f);
+            yaw.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
+        }
+
+        void Place()
+        {
+            transform.position = new Vector3(brain.X, floorY, Z);
+            pose.localRotation = Quaternion.Euler(0f, 0f, -lean * brain.Facing);
+            PlacePins();
+        }
+
+        void SetCollider(float h)
+        {
+            col.size = new Vector3(cfg.bodyWidth, h, 3f);
+            col.transform.localPosition = new Vector3(0f, h * 0.5f, 0f);
+        }
+
+        // ------------------------------------------------------------------ damage
+        /// <inheritdoc/>
+        public bool OnPunched(Vector3 from, int punchFacing)
+        {
+            if (Time.frameCount == punchFrame) return punchResult;
+            punchFrame = Time.frameCount;
+            punchResult = ResolvePunch(punchFacing);
+            return punchResult;
+        }
+
+        bool ResolvePunch(int punchFacing)
+        {
+            if (Defeated || brain == null) return false;
+            var zg = ZoneGame.Current;
+            float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
+            bool beaten = brain.Hit(dmg);
+            zg?.NotePunchLanded();
+            flash = 0.12f;
+            var at = new Vector3(brain.X - punchFacing * cfg.bodyWidth * 0.4f, floorY + cfg.height * 0.45f, 0f);
+            game.Fx.Play("punch-hit", at, 1.1f, punchFacing < 0, -1.3f);
+            Debug.Log($"[Foreman] punched -{dmg:F2} health={brain.Health:F2} state={brain.State}");
+            if (beaten) BeginDefeat();
+            return true;
+        }
+
+        /// <summary>The room is loaded after he was beaten: he lies where he fell, cold and purified, no collision; the
+        /// forge keeps its warm, quieter light.</summary>
+        public void MakeCorpse()
+        {
+            corpse = true;
+            if (col != null) col.enabled = false;
+            foreach (var b in burstOnDefeat) if (b != null) b.gameObject.SetActive(false);
+            if (anim != null) { anim.Play("Death", false, true); anim.Seek(1f); Place(); }
+            Cool(1f); Purify();
+            ZoneLight.SetOverride(coolLight, 1f);
+        }
+
+        void BeginDefeat()
+        {
+            defeatT = 0f;
+            ClearAttacks();
+            if (col != null) col.enabled = false;
+            game.Shake(0.35f);
+            Sfx("boss_slam", 0.8f);
+            anim.Play("Hit", false, true);
+        }
+
+        void Purify()
+        {
+            foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var ms = r.sharedMaterials;
+                for (int i = 0; i < ms.Length; i++) ms[i] = ms[i] == slag || ms[i] == ember ? cleanSlag : clean;
+                r.sharedMaterials = ms;
+            }
+            foreach (var m in new[] { clean, cleanSlag }) { m.SetFloat("_CrackGlow", 0.35f); m.SetColor("_CrackColor", NucleoPalette.Hex("3a2a22")); m.SetVector("_CrackPulse", Vector4.zero); }
+        }
+
+        // 0 = hot (ember cracks), 1 = cold (the cracks go dark: only the fissures are left)
+        void Cool(float k)
+        {
+            foreach (var m in new[] { basalt, head, arms, legs, slag })
+            {
+                m.SetColor("_CrackColor", Color.Lerp(NucleoPalette.Hex("ff7a24"), NucleoPalette.Hex("2a1410"), k));
+                m.SetVector("_CrackPulse", new Vector4(2.2f, 0.45f * (1f - k), 1.6f, 0f));
+            }
+            slag.SetColor("_Emission", NucleoPalette.Hex("c84a14") * 0.25f * (1f - k));
+            ember.SetColor("_Emission", NucleoPalette.Hex("ff7a24") * 1.2f * (1f - k));
+        }
+
+        void OnDestroy() { ClearAttacks(); if (!corpse && defeatT < 0f) ZoneLight.SetOverride(null, 0f); }
+
+        void ClearAttacks() { foreach (var g in live) if (g != null) Destroy(g); live.Clear(); }
+
+        void Sfx(string name, float volume) => Nucleo.Audio.NucleoAudio.Current?.Play(name, transform.position, volume);
+
+        Rect HeroRect()
+        {
+            var b = game.PlayerBounds;
+            return new Rect(b.min.x, b.min.y, b.size.x, b.size.y);
+        }
+
+        void Hurt()
+        {
+            if (hitThisAttack) return;
+            hitThisAttack = true;
+            game.HurtPlayer(brain.X, cfg.damage);
+        }
+
+        // ------------------------------------------------------------------ frame
+        void Update()
+        {
+            if (game == null || brain == null || anim == null || corpse) return;
+            float dt = Time.deltaTime;
+            life += dt; flash -= dt; hurtCd -= dt;
+            if (defeatT >= 0f) { UpdateDefeat(dt); return; }
+            if (killAt > 0f && engaged && life >= killAt) { brain.Hit(1000f); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
+
+            var hero = game.PlayerPosition;
+            brain.Tick(dt, hero.x);
+            var st = brain.State;
+            if (st != lastState) OnEnter(st);
+            lastState = st;
+
+            float k = brain.TelegraphProgress, targetLean = 0f, glow = 0f;
+            float rec = brain.IsRecovering ? Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, brain.RecoverTime)) : 0f;
+            switch (st)
+            {
+                case ForemanState.Dormant:
+                    anim.Play("Idle", true); anim.Speed = 0.7f;
+                    break;
+                case ForemanState.Walk:
+                {
+                    bool moving = Mathf.Abs(hero.x - brain.X) > cfg.keepDistance + 0.3f;
+                    anim.Play(moving ? "Walk" : "Idle", true); anim.Speed = moving ? 1.1f : 1f;
+                    break;
+                }
+                case ForemanState.SlamTelegraph:
+                    anim.Seek(0.55f * Mathf.Sqrt(k)); anim.Speed = 0f;
+                    targetLean = -8f * k; glow = 0.3f + 0.7f * k;
+                    Embers(0.22f - 0.12f * k, 1);
+                    break;
+                case ForemanState.SlamFall:
+                    anim.Seek(0.55f + 0.27f * Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, cfg.slamFall)));
+                    targetLean = 12f; glow = 1f;
+                    if (brain.StateTime > cfg.slamFall * 0.55f && ForemanRules.Touches(brain.ImpactX, floorY, cfg.slamWidth, cfg.slamHeight, HeroRect())) Hurt();
+                    break;
+                case ForemanState.SlamRecover:
+                    // bent over, the fists in the floor; he straightens slowly at the end
+                    anim.Seek(0.82f + 0.17f * rec * rec);
+                    targetLean = 12f * (1f - rec); glow = Mathf.Lerp(0.8f, 0f, rec);
+                    if (brain.StateTime < 0.08f && ForemanRules.Touches(brain.ImpactX, floorY, cfg.slamWidth, cfg.slamHeight, HeroRect())) Hurt();
+                    break;
+                case ForemanState.ChargeTelegraph:
+                    // scrapes his feet like a bull: the walk in place, fast, crouched back; embers and dust kicked behind
+                    anim.Play("Walk", true); anim.Speed = 2.6f;
+                    targetLean = Mathf.Lerp(-6f, 14f, k); glow = 0.3f + 0.7f * k;
+                    Embers(0.16f - 0.08f * k, -1);
+                    break;
+                case ForemanState.Charge:
+                    anim.Play("Run", true); anim.Speed = 1.5f;
+                    targetLean = 34f; glow = 1f;
+                    fxT -= dt;
+                    if (fxT <= 0f) { fxT = 0.09f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * 0.8f, floorY, 0f), 1.1f, brain.Facing > 0, -1.1f); }
+                    if (ForemanRules.Touches(brain.X + brain.Facing * 0.3f, floorY, cfg.bodyWidth, cfg.chargeHurtHeight, HeroRect())) Hurt();
+                    break;
+                case ForemanState.ChargeRecover:
+                    // dazed: rocks back and sways; a crash into the wall stuns him longer
+                    anim.Play("Idle", true); anim.Speed = 0.5f;
+                    targetLean = (brain.ChargeCrash ? -10f : -5f) * (1f - rec) + Mathf.Sin(life * 7f) * 3f * (1f - rec);
+                    break;
+            }
+            if (!brain.IsActive && !brain.IsTelegraph && st != ForemanState.SlamRecover) hitThisAttack = false;
+            if (brain.IsTelegraph) hitThisAttack = false;
+            lean = Mathf.MoveTowards(lean, targetLean, dt * (st == ForemanState.SlamFall ? 240f : 90f));
+            Face(brain.Facing);
+            SetCollider(st == ForemanState.Charge ? cfg.chargeHurtHeight + 0.6f : cfg.height);
+            anim.Tick(dt);
+            Place();
+            Glow(glow);
+            ZoneLight.SetOverride(null, 0f);
+        }
+
+        void Embers(float every, int where)
+        {
+            fxT -= Time.deltaTime;
+            if (fxT > 0f) return;
+            fxT = Mathf.Max(0.05f, every);
+            if (where > 0)
+            {
+                // sparks off the raised slag hammer
+                var t = pins.Count > 0 && pins[0].t != null ? pins[0].t.position : transform.position + Vector3.up * cfg.height;
+                game.Fx.Play("hit-spark", new Vector3(t.x + Mathf.Sin(life * 31f) * 0.3f, t.y, 0f), 0.8f, Mathf.Sin(life * 17f) > 0f, -1.3f);
+            }
+            else
+            {
+                // the feet scrape: dust and embers kicked back
+                float bx = brain.X - brain.Facing * 0.9f;
+                game.Fx.Play("dust-poof", new Vector3(bx, floorY, 0f), 0.9f, brain.Facing > 0, -1.1f);
+                game.Fx.Play("hit-spark", new Vector3(bx + Mathf.Sin(life * 23f) * 0.3f, floorY + 0.3f, 0f), 0.7f, brain.Facing < 0, -1.3f);
+            }
+        }
+
+        void Glow(float g)
+        {
+            float flick = 0.8f + 0.2f * Mathf.Sin(life * 38f);
+            slag.SetColor("_Emission", NucleoPalette.Hex("ff6a1a") * (0.25f + 1.3f * g * flick));
+            ember.SetColor("_Emission", NucleoPalette.Hex("ffb060") * (1.2f + 1.5f * g * flick));
+            crystal.SetColor("_Emission", Color.Lerp(NucleoPalette.Hex("9c3c9e") * 0.45f, NucleoPalette.Hex("d055c9") * 1.3f * flick, g));
+            float hot = 0.7f + 0.3f * g;
+            basalt.SetFloat("_CrackGlow", hot); arms.SetFloat("_CrackGlow", 0.8f + 0.2f * g); head.SetFloat("_CrackGlow", 0.85f + 0.15f * g);
+            var fl = flash > 0f ? Color.white * (flash / 0.12f) * 0.6f : Color.black;
+            foreach (var m in new[] { basalt, head, arms, legs }) m.SetColor("_Emission", fl);
+        }
+
+        void OnEnter(ForemanState s)
+        {
+            switch (s)
+            {
+                case ForemanState.SlamTelegraph:
+                    Debug.Log($"[Foreman] telegraph slam t={Time.time:F2} tel={brain.TelegraphTime:F2} impact={brain.ImpactX:F1}");
+                    anim.Play("Slam", false, true); anim.Speed = 0f;
+                    Sfx("tell_escarabajo", 0.8f);
+                    break;
+                case ForemanState.ChargeTelegraph:
+                    Debug.Log($"[Foreman] telegraph charge t={Time.time:F2} tel={brain.TelegraphTime:F2} end={brain.ChargeEndX:F1} crash={brain.ChargeCrash}");
+                    Sfx("tell_brote", 0.8f);
+                    break;
+                case ForemanState.Charge:
+                    Debug.Log($"[Foreman] charge t={Time.time:F2}");
+                    Sfx("ram", 1f); game.Shake(0.08f);
+                    break;
+                case ForemanState.ChargeRecover:
+                    Debug.Log($"[Foreman] dazed t={Time.time:F2} crash={brain.ChargeCrash}");
+                    if (brain.ChargeCrash)
+                    {
+                        game.Shake(0.3f); Sfx("land_heavy", 1f);
+                        game.Fx.Play("wall-break", new Vector3(brain.X + brain.Facing * cfg.bodyWidth * 0.6f, floorY + 2f, 0f), 1.3f, brain.Facing < 0, -1.2f);
+                    }
+                    break;
+                case ForemanState.SlamRecover:
+                    Debug.Log($"[Foreman] recover (punish) t={Time.time:F2}");
+                    break;
+            }
+        }
+
+        // ------------------------------------------------------------------ slam: impact and shockwaves
+        void OnSlammed(float x)
+        {
+            Debug.Log($"[Foreman] slam impact x={x:F1} t={Time.time:F2}");
+            game.Shake(0.25f);
+            Sfx("boss_slam", 0.9f);
+            game.Fx.Play("heavy-landing", new Vector3(x, floorY, 0f), 1.6f, false, -1.1f);
+            game.Fx.Play("boss-quake", new Vector3(x, floorY, 0f), 1.2f, false, -1.1f);
+            float half = cfg.slamWidth * 0.5f;
+            foreach (int dir in new[] { -1, 1 })
+            {
+                var go = new GameObject("SlagWave");
+                go.transform.position = new Vector3(x + dir * half, floorY, 0f);
+                // a crest of molten slag running low along the floor
+                Put(go.transform, "rock_tallC", new Vector3(cfg.shockWidth * 0.7f, cfg.shockHeight * 1.1f, 0.6f), new Vector3(dir * 0.15f, 0f, 0f), Quaternion.Euler(0f, 0f, -dir * 28f), ember, true);
+                Put(go.transform, "rock_smallA", new Vector3(cfg.shockWidth, cfg.shockHeight * 0.6f, 0.9f), new Vector3(-dir * 0.2f, 0f, 0.1f), Quaternion.Euler(0f, 40f, 0f), slag, true);
+                Put(go.transform, "Pebble_Round_2", new Vector3(0.4f, 0.25f, 0.4f), new Vector3(dir * 0.45f, 0f, -0.1f), Quaternion.identity, ember, true);
+                go.AddComponent<ForemanWave>().Init(game, dir, cfg.shockSpeed, cfg.shockRange, cfg.shockWidth, cfg.shockHeight, cfg.damage, floorY, minX + 0.4f, maxX - 0.4f);
+                live.Add(go);
+            }
+        }
+
+        // ------------------------------------------------------------------ phase 2: slag from the ceiling
+        void OnSlagMarked(float[] xs)
+        {
+            Debug.Log($"[Foreman] slag marked {string.Join(",", Array.ConvertAll(xs, v => v.ToString("F1")))} t={Time.time:F2}");
+            for (int i = 0; i < xs.Length; i++)
+            {
+                float x = xs[i];
+                float ceil = ceilingAbove != null ? ceilingAbove(x, floorY + 1f) : floorY + 12f;
+                var go = new GameObject("SlagDrop");
+                go.transform.position = new Vector3(x, floorY, 0f);
+                // the mark: glowing slag drips on the floor where it will land
+                var mark = new GameObject("Mark").transform; mark.SetParent(go.transform, false);
+                for (int j = 0; j < 3; j++)
+                    Put(mark, "Pebble_Round_2", new Vector3(0.32f, 0.14f, 0.3f), new Vector3((j - 1) * cfg.slagWidth * 0.33f, 0f, 0.1f * j), Quaternion.Euler(0f, 60f * j, 0f), ember, true);
+                var lump = Put(go.transform, "rock_largeA", new Vector3(cfg.slagWidth, cfg.slagWidth * 0.9f, cfg.slagWidth), Vector3.zero, Quaternion.Euler(0f, 37f * i, 180f), slag);
+                go.AddComponent<ForemanSlag>().Init(game, lump, mark, cfg.slagWarn + i * cfg.slagStagger, ceil - 0.2f, floorY, cfg.slagFallSpeed, cfg.slagWidth, cfg.damage);
+                live.Add(go);
+            }
+            Sfx("crystal_fall", 0.4f);
+        }
+
+        // ------------------------------------------------------------------ defeat
+        void UpdateDefeat(float dt)
+        {
+            float t0 = defeatT; defeatT += dt;
+            Glow(0f);
+            const float fallAt = 0.35f;
+            if (t0 < fallAt && defeatT >= fallAt) { anim.Play("Death", false, true); anim.Speed = 0.7f; }
+            anim.Tick(dt);
+            lean = Mathf.MoveTowards(lean, 0f, dt * 60f);
+            float tremble = defeatT < fallAt ? Mathf.Sin(defeatT * 90f) * 0.06f : 0f;
+            transform.position = new Vector3(brain.X + tremble, floorY, Z);
+            pose.localRotation = Quaternion.identity;
+            PlacePins();
+            // he cools: the ember cracks fade to dark fissures over ~1.6 s
+            float cool = Mathf.Clamp01((defeatT - 0.2f) / 1.6f);
+            Cool(cool);
+            foreach (var m in new[] { basalt, head, arms, legs, slag }) m.SetFloat("_CrackGlow", Mathf.Lerp(0.9f, 0.55f, cool));
+            // and cracks: bursts along the body, the crystals fly off
+            if (t0 < 0.3f && defeatT >= 0.3f)
+            {
+                foreach (var b in burstOnDefeat)
+                {
+                    if (b == null) continue;
+                    b.SetParent(null, true);
+                    float sx = Mathf.Sin(b.position.x * 7f);
+                    b.gameObject.AddComponent<ForemanDebris>().Init(new Vector3(sx * 3f, 5f + Mathf.Abs(sx) * 3f, 0f), floorY);
+                    live.Add(b.gameObject);
+                }
+                game.Fx.Play("node-break", transform.position + Vector3.up * cfg.height * 0.8f, 1.4f, false, -1.2f);
+                Sfx("crystal_fall", 0.8f);
+            }
+            foreach (float at in new[] { 0.7f, 1.1f, 1.5f })
+                if (t0 < at && defeatT >= at)
+                {
+                    float h = cfg.height * (at == 0.7f ? 0.55f : at == 1.1f ? 0.3f : 0.15f);
+                    game.Fx.Play("wall-break", transform.position + new Vector3(-brain.Facing * (at - 1f), h, 0f), 1f, at > 1f, -1.2f);
+                    game.Shake(0.12f); Sfx("land_heavy", 0.5f);
+                }
+            // the forge light dims from ember to a warm glow
+            lightK = Mathf.Clamp01(defeatT / Mathf.Max(0.1f, cfg.coolFade));
+            ZoneLight.SetOverride(coolLight, lightK * lightK * (3f - 2f * lightK));
+            if (t0 < cfg.defeatPurifyDelay && defeatT >= cfg.defeatPurifyDelay)
+            {
+                Purify();
+                game.OnBossDefeated();
+            }
+        }
+    }
+
+    /// <summary>A slag shockwave from the Foreman's slam: runs low along the floor and hurts once on touching the hero
+    /// (jump it); gone at the end of its run or at the walls.</summary>
+    public sealed class ForemanWave : MonoBehaviour
+    {
+        ZoneGame game; int dir, damage; float speed, range, w, h, floor, lo, hi, run, fxT; bool hit;
+
+        /// <summary>Starts the wave.</summary>
+        public void Init(ZoneGame zg, int direction, float v, float maxRun, float width, float height, int hearts, float floorY, float minX, float maxX)
+        { game = zg; dir = direction; speed = v; range = maxRun; w = width; h = height; damage = hearts; floor = floorY; lo = minX; hi = maxX; }
+
+        void Update()
+        {
+            float dt = Time.deltaTime, step = speed * dt;
+            run += step;
+            var p = transform.position; p.x += dir * step; transform.position = p;
+            transform.localScale = Vector3.one * (1f - 0.35f * Mathf.Clamp01(run / Mathf.Max(0.1f, range))); // it wanes as it runs
+            fxT -= dt;
+            if (fxT <= 0f) { fxT = 0.07f; game.Fx.Play("dust-poof", new Vector3(p.x - dir * 0.3f, floor, 0f), 0.8f, dir < 0, -1.1f); }
+            if (!hit && ForemanRules.Touches(p.x, floor, w * transform.localScale.x, h, Hero())) { hit = true; game.HurtPlayer(p.x - dir, damage); }
+            if (run >= range || p.x <= lo || p.x >= hi) Destroy(gameObject);
+        }
+
+        Rect Hero() { var b = game.PlayerBounds; return new Rect(b.min.x, b.min.y, b.size.x, b.size.y); }
+    }
+
+    /// <summary>A lump of slag shaken loose by the slam (phase 2): its mark glows and dust falls for the warning, then it
+    /// drops from the ceiling, hurts once on touching the hero and shatters on the floor.</summary>
+    public sealed class ForemanSlag : MonoBehaviour
+    {
+        ZoneGame game; Transform lump, mark; float wait, top, floor, speed, w, t, fxT, landedT = -1f, y; int damage; bool hit;
+
+        /// <summary>Hangs the lump at <paramref name="ceiling"/>; it falls after <paramref name="warn"/> s.</summary>
+        public void Init(ZoneGame zg, Transform lumpT, Transform markT, float warn, float ceiling, float floorY, float fallSpeed, float width, int hearts)
+        {
+            game = zg; lump = lumpT; mark = markT; wait = warn; top = ceiling; floor = floorY; speed = fallSpeed; w = width; damage = hearts;
+            y = top - width * 0.5f;
+            lump.localPosition = new Vector3(0f, y - floor, 0f);
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime; t += dt;
+            var p = transform.position;
+            if (landedT >= 0f)
+            {
+                landedT += dt;
+                lump.localScale = Vector3.one * Mathf.Max(0.01f, 1f - landedT / 0.5f);
+                if (landedT >= 0.5f) Destroy(gameObject);
+                return;
+            }
+            if (t < wait)
+            {
+                // the warning: the mark pulses, dust trickles down from the spot in the ceiling, the lump trembles
+                float k = t / Mathf.Max(0.01f, wait);
+                mark.localScale = Vector3.one * (0.6f + 0.6f * k + 0.15f * Mathf.Sin(t * 30f));
+                lump.localPosition = new Vector3(Mathf.Sin(t * 60f) * 0.05f * k, y - floor, 0f);
+                fxT -= dt;
+                if (fxT <= 0f) { fxT = Mathf.Lerp(0.3f, 0.12f, k); game.Fx.Play("dust-poof", new Vector3(p.x + Mathf.Sin(t * 13f) * 0.3f, top - 0.6f, 0f), 0.7f, false, -1.1f); }
+                return;
+            }
+            y -= speed * dt;
+            float bottom = y - w * 0.45f;
+            if (bottom <= floor) { y = floor + w * 0.45f; Land(p.x); }
+            lump.localPosition = new Vector3(0f, y - floor, 0f);
+            if (!hit && ForemanRules.Touches(p.x, Mathf.Max(floor, bottom), w * 0.85f, w * 0.9f, Hero())) { hit = true; game.HurtPlayer(p.x, damage); }
+        }
+
+        void Land(float x)
+        {
+            landedT = 0f;
+            if (mark != null) mark.gameObject.SetActive(false);
+            game.Fx.Play("heavy-landing", new Vector3(x, floor, 0f), 1f, false, -1.1f);
+            game.Fx.Play("hit-spark", new Vector3(x, floor + 0.4f, 0f), 1f, false, -1.3f);
+            Nucleo.Audio.NucleoAudio.Current?.Play("crystal_fall", new Vector3(x, floor, 0f), 0.5f);
+            game.Shake(0.06f);
+        }
+
+        Rect Hero() { var b = game.PlayerBounds; return new Rect(b.min.x, b.min.y, b.size.x, b.size.y); }
+    }
+
+    /// <summary>A crystal or slag piece knocked off the defeated Foreman: flies, spins, lands and is gone.</summary>
+    public sealed class ForemanDebris : MonoBehaviour
+    {
+        Vector3 v, spin; float floor, life = 2.2f;
+
+        /// <summary>Throws the piece.</summary>
+        public void Init(Vector3 velocity, float floorY)
+        {
+            v = velocity; floor = floorY;
+            spin = new Vector3(Mathf.Sin(velocity.x * 13f), Mathf.Cos(velocity.y * 7f), Mathf.Sin(velocity.y * 3f)) * 400f;
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            life -= dt; v.y -= 20f * dt;
+            transform.position += v * dt;
+            transform.Rotate(spin * dt, Space.World);
+            if (transform.position.y < floor + 0.1f && v.y < 0f)
+            {
+                ZoneGame.Current?.Fx.Play("dust-poof", new Vector3(transform.position.x, floor, 0f), 0.6f, false, -1.1f);
+                Destroy(gameObject);
+                return;
+            }
+            if (life <= 0f) Destroy(gameObject);
+        }
+    }
+}

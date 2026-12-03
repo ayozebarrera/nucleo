@@ -31,6 +31,7 @@ namespace Nucleo.World
         GuardianConfig guardianTuning;
         ForestGuardianConfig forestGuardianTuning;
         SerpentConfig serpentTuning;
+        ForemanConfig foremanTuning;
         VetaCatalog vetaCatalog;
         VetaLoadout loadout;
         [SerializeField] TextAsset abilitiesData;
@@ -441,6 +442,7 @@ namespace Nucleo.World
             guardianTuning = GuardianConfig.FromJson(guardianConfig != null ? guardianConfig.text : null);
             forestGuardianTuning = ForestGuardianConfig.FromJson(forestGuardianConfig != null ? forestGuardianConfig.text : null);
             serpentTuning = SerpentConfig.FromJson(serpentConfig != null ? serpentConfig.text : null);
+            foremanTuning = ForemanConfig.FromJson(foremanConfig != null ? foremanConfig.text : null);
             Loc.MigrateSaveFolder();
             TitleScreen.MigrateLegacy();
             savePath = TitleScreen.SlotPath(0);
@@ -923,6 +925,7 @@ namespace Nucleo.World
             relics.Clear(); // children of the old room
             if (guardian != null) Destroy(guardian.gameObject);
             guardian = null;
+            ZoneLight.SetOverride(null, 0f); // a boss room's own light (El Capataz's cooled forge) goes with the room
             ApplyBiome(zone.biome);
             room = new GameObject("Room_" + def.id).AddComponent<RoomView>();
             camp.OnRoom(); // a new visit: the count of camp conversations starts again
@@ -1013,6 +1016,10 @@ namespace Nucleo.World
                     {
                         guardian = serpent; // L8: the Crystal Serpent (docs/enemigos.md, "Serpiente de cristal")
                     }
+                    else if (zone.biome == "hornos" && SpawnForeman(spawn[0]) is ForemanBoss foreman)
+                    {
+                        guardian = foreman; // F6: El Capataz (docs/enemigos.md, "El Capataz")
+                    }
                     else
                     {
                         guardian = SpawnGolemGuardian(spawn[0], gs, gd, warn);
@@ -1027,6 +1034,11 @@ namespace Nucleo.World
                 {
                     sunk.MakeCorpse(); // beaten before: its spine lies on the lake bottom, purified
                     guardian = sunk;
+                }
+                else if (spawn.Count > 0 && zone.biome == "hornos" && SpawnForeman(spawn[0]) is ForemanBoss cold)
+                {
+                    cold.MakeCorpse(); // beaten before: he lies cold where he fell, the forge's light warm and quiet
+                    guardian = cold;
                 }
                 else if (spawn.Count > 0)
                 {
@@ -1053,6 +1065,21 @@ namespace Nucleo.World
             var s = new GameObject("CrystalSerpent").AddComponent<CrystalSerpent>();
             s.Build(this, serpentTuning, arena, kit.models, new Vector2(spawn.x + 0.5f, spawn.y), p => SolidCell(g.At(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y))));
             return s;
+        }
+
+        // The forge's foreman: he stands on the floor under 'B'; the arena is the room between its side walls.
+        ForemanBoss SpawnForeman(Vector2Int spawn)
+        {
+            if (capatazModel == null) return null;
+            var g = room.Grid;
+            float x = spawn.x + 0.5f, y = spawn.y;
+            float lo = x, hi = x;
+            while (lo > 0f && !SolidCell(g.At(Mathf.FloorToInt(lo) - 1, spawn.y))) lo -= 1f;
+            while (hi < g.W && !SolidCell(g.At(Mathf.FloorToInt(hi) + 1, spawn.y))) hi += 1f;
+            var f = new GameObject("Capataz").AddComponent<ForemanBoss>();
+            f.Build(this, foremanTuning, capatazModel, kit.models, new Vector2(x, y), Mathf.Max(1f, Mathf.Floor(lo)), Mathf.Min(g.W - 1f, Mathf.Floor(hi) + 1f), CeilingAbove,
+                ZoneLight.Load()?.LightFor(zone.biome));
+            return f;
         }
 
         Guardian SpawnGolemGuardian(Vector2Int spawn, Material stone, Material stoneDark, Material warn)
@@ -1605,7 +1632,7 @@ namespace Nucleo.World
                     var al = (AltarEntity)e;
                     SpawnRelics(room.Def, al.RelicPoint, al.RelicPoint + Vector3.up * 5f, true);
                 }
-            Say((guardian is ForestGuardian ? "La guardiana se tumba. La cornamenta florece." : guardian is CrystalSerpent ? "La serpiente se quiebra y se hunde. El lago se aclara." : "El guardián se derrumba. La corrupción lo abandona.")
+            Say((guardian is ForestGuardian ? "La guardiana se tumba. La cornamenta florece." : guardian is CrystalSerpent ? "La serpiente se quiebra y se hunde. El lago se aclara." : guardian is ForemanBoss ? "El Capataz se enfría y se agrieta. La fragua se templa." : "El guardián se derrumba. La corrupción lo abandona.")
                 + (coreGiven > 0 ? " Te deja su núcleo: tu amigo sabrá trabajarlo." : ""), coreGiven > 0 ? 5f : 4f);
             Save();
         }
@@ -2174,7 +2201,7 @@ namespace Nucleo.World
             else if (paused) PauseChoose(pauseMenu.HandleInput());
             Time.timeScale = paused ? 0f : 1f;
             if (room == null) return;
-            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : "")}" : ""));
+            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : guardian is ForemanBoss gf ? " " + gf.StateName + (gf.Phase2 ? " F2" : "") : "")}" : ""));
 
             if (route != null) RouteWatch();
             ComboTick();
@@ -2246,7 +2273,7 @@ namespace Nucleo.World
             // Boss music phase 2 at the boss's phase change, started at the same position (audio-mix.json bossMusic).
             if (guardian != null && guardian.Engaged && !guardian.Defeated)
             {
-                int bossPh = guardian is ForestGuardian musicDoe ? musicDoe.Phase : guardian is Guardian musicGolem && musicGolem.Phase2 ? 1 : guardian is CrystalSerpent musicSerpent && musicSerpent.Phase2 ? 1 : 0;
+                int bossPh = guardian is ForestGuardian musicDoe ? musicDoe.Phase : guardian is Guardian musicGolem && musicGolem.Phase2 ? 1 : guardian is CrystalSerpent musicSerpent && musicSerpent.Phase2 ? 1 : guardian is ForemanBoss musicForeman && musicForeman.Phase2 ? 1 : 0;
                 if (bossPh != bossMusicPhase)
                 {
                     bossMusicPhase = bossPh;
@@ -2285,6 +2312,7 @@ namespace Nucleo.World
             relics.Clear();
             if (guardian != null) Destroy(guardian.gameObject);
             guardian = null;
+            ZoneLight.SetOverride(null, 0f); // a boss room's own light (El Capataz's cooled forge) goes with the room
             kit.biome = null; // re-apply the biome even if the zone's is the same, then tint it for the dusk
             ApplyBiome("grieta");
             TitleLook(true);
