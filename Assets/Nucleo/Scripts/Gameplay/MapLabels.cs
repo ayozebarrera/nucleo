@@ -45,6 +45,17 @@ namespace Nucleo.Gameplay
                 new Vector2(right, r.yMin), new Vector2(right, r.yMax - h), new Vector2(left, r.yMin), new Vector2(left, r.yMax - h),
             })
                 yield return new Rect(Mathf.Round(p.x), Mathf.Round(p.y), w, h);
+            // Then slid along each side, 3 px a step, still touching the room by at least 4 px.
+            for (float x = r.xMin - w + 4; x <= r.xMax - 4; x += 3)
+            {
+                yield return new Rect(Mathf.Round(x), Mathf.Round(above), w, h);
+                yield return new Rect(Mathf.Round(x), Mathf.Round(below), w, h);
+            }
+            for (float y = r.yMin - h + 4; y <= r.yMax - 4; y += 3)
+            {
+                yield return new Rect(Mathf.Round(right), Mathf.Round(y), w, h);
+                yield return new Rect(Mathf.Round(left), Mathf.Round(y), w, h);
+            }
         }
 
         /// <summary>

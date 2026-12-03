@@ -61,7 +61,7 @@ namespace Nucleo.World
             ('k', "d97a3e", "map.legend.cracked_wall"), ('w', "4a2156", "map.legend.murky_water"), ('M', "f2d27a", "map.legend.trapdoor"),
         };
 
-        static string Controls => Loc.T(Page < 2 ? "map.controls_mark" : "map.controls");
+        string Controls => Loc.T(Page < 2 ? "map.controls_mark" : "map.controls");
 
         /// <summary>The glyph the next marker gets (0..MapMarkers.Glyphs-1).</summary>
         public int Glyph;
