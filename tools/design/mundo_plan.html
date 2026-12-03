@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Plano de salas · mundo C</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+html,body{margin:0;height:100%;background:#0f1522;color:#f1ede4;font-family:Georgia,serif;overflow:hidden}
+svg{position:fixed;inset:0;width:100%;height:100%;cursor:grab} svg.drag{cursor:grabbing}
+#hud{position:fixed;top:12px;left:14px;max-width:420px;background:rgba(15,21,34,.88);padding:10px 14px;border-radius:6px;border:1px solid #2a3550}
+h1{font-size:18px;margin:0 0 6px;color:#ffe08a} p{margin:0 0 6px;font-size:13px;line-height:1.45}
+#legend span{display:inline-flex;align-items:center;gap:5px;margin:2px 10px 2px 0;font-size:12px;cursor:pointer}
+#legend i{width:12px;height:12px;border-radius:2px;display:inline-block}
+#info{position:fixed;right:14px;top:12px;width:320px;background:rgba(15,21,34,.92);padding:10px 14px;border-radius:6px;border:1px solid #2a3550;display:none}
+#info h2{margin:0 0 4px;font-size:17px;color:#ffe08a} #info .k{color:#9fb4d8;font-size:12px}
+.lbl{font-size:5px;fill:#f1ede4;paint-order:stroke;stroke:#0f1522;stroke-width:1.2px;pointer-events:none;font-family:Georgia,serif}
+.zl{font-size:13px;fill:#f1ede4;paint-order:stroke;stroke:#0f1522;stroke-width:3px;pointer-events:none;font-family:Georgia,serif;opacity:.85}
+</style></head><body>
+<svg id="map"><g id="world"></g></svg>
+<div id="hud"><h1>Plano de salas · mundo C</h1>
+<p>Relleno = sala construida, dibujada celda a celda (su hueco real). Línea discontinua = sala propuesta, a su tamaño y en su sitio. Tachada = sala construida que el plan mueve. Punteado entre salas = paso que no está pegado en el plano.</p>
+<p>Rueda para acercar, arrastrar para mover, clic en una sala para ver qué pide y qué da.</p><div id="legend"></div></div>
+<div id="info"></div>
+<script>
+const D=__DATA__;
+const NS="http://www.w3.org/2000/svg",W=document.getElementById("world"),svg=document.getElementById("map");
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||W).appendChild(e);return e};
+const col=z=>(D.zones[z]||["",""])[1];
+const all={};
+const gL=el("g",{}),gR=el("g",{}),gT=el("g",{});
+function info(r){const i=document.getElementById("info");i.style.display="block";
+i.innerHTML=`<h2>${r.id} · ${r.name}</h2><div class="k">${(D.zones[r.zone]||[""])[0]} · ${r.w}×${r.h} m · ${r.built?"construida":"propuesta"}</div>`+
+(r.gone?`<p><b>El plan la cambia:</b> ${r.gone}</p>`:"")+(r.needs?`<p><b>Pide:</b> ${r.needs}</p>`:"")+
+((r.gives&&r.gives.length)?`<p><b>Da:</b> ${Array.isArray(r.gives)?r.gives.join(", "):r.gives}</p>`:"")+(r.note?`<p>${r.note}</p>`:"");}
+for(const r of D.built){r.built=true;all[r.id]=r;const g=el("g",{},gR);
+ el("rect",{x:r.x,y:r.y,width:r.w,height:r.h,fill:"#1a2233",stroke:col(r.zone),"stroke-opacity":.35,"stroke-width":.4},g);
+ let d="";for(const[x,y,w]of r.runs)d+=`M${r.x+x} ${r.y+y}h${w}v1h-${w}z`;
+ el("path",{d,fill:col(r.zone),"fill-opacity":r.gone?.25:.9},g);
+ if(r.gone){el("line",{x1:r.x,y1:r.y,x2:r.x+r.w,y2:r.y+r.h,stroke:"#e86f7c","stroke-width":1},g);el("line",{x1:r.x+r.w,y1:r.y,x2:r.x,y2:r.y+r.h,stroke:"#e86f7c","stroke-width":1},g);}
+ const t=el("text",{x:r.x+1.5,y:r.y+6,class:"lbl"},gT);t.textContent=r.id;
+ g.style.cursor="pointer";g.onclick=e=>{e.stopPropagation();info(r)};}
+for(const r of D.proposed){all[r.id]=r;const g=el("g",{},gR);
+ el("rect",{x:r.x,y:r.y,width:r.w,height:r.h,rx:r.shape==="e"?Math.min(r.w,r.h)/2:1.5,fill:col(r.zone),"fill-opacity":.22,stroke:col(r.zone),"stroke-width":.9,"stroke-dasharray":"3 2"},g);
+ const t=el("text",{x:r.x+1.5,y:r.y+Math.min(6,r.h-1),class:"lbl"},gT);t.textContent=r.id;
+ g.style.cursor="pointer";g.onclick=e=>{e.stopPropagation();info(r)};}
+const ctr=r=>[r.x+r.w/2,r.y+r.h/2];
+for(const[a,b,k]of D.links){if(!all[a]||!all[b])continue;const[x1,y1]=ctr(all[a]),[x2,y2]=ctr(all[b]);
+ const l=el("line",{x1,y1,x2,y2,stroke:"#f1ede4","stroke-width":.8,"stroke-dasharray":"1.5 1.5",opacity:.7},gL);
+ if(k){const t=el("text",{x:(x1+x2)/2,y:(y1+y2)/2,class:"lbl"},gT);t.textContent=k;}}
+const Z={};for(const r of [...D.built,...D.proposed]){const z=Z[r.zone]||(Z[r.zone]=[1e9,1e9,-1e9]);z[0]=Math.min(z[0],r.x);z[1]=Math.min(z[1],r.y);z[2]=Math.max(z[2],r.x+r.w);}
+for(const z in Z){const t=el("text",{x:(Z[z][0]+Z[z][2])/2,y:Z[z][1]-6,class:"zl","text-anchor":"middle"},gT);t.textContent=D.zones[z][0];}
+const lg=document.getElementById("legend");for(const z in D.zones)lg.insertAdjacentHTML("beforeend",`<span><i style="background:${col(z)}"></i>${D.zones[z][0]}</span>`);
+let xs=[],ys=[];for(const r of [...D.built,...D.proposed]){xs.push(r.x,r.x+r.w);ys.push(r.y,r.y+r.h);}
+let vb=[Math.min(...xs)-20,Math.min(...ys)-30,Math.max(...xs)-Math.min(...xs)+40,Math.max(...ys)-Math.min(...ys)+60];
+const set=()=>svg.setAttribute("viewBox",vb.join(" "));set();
+svg.addEventListener("wheel",e=>{e.preventDefault();const f=e.deltaY>0?1.15:1/1.15,r=svg.getBoundingClientRect();
+ const s=Math.max(vb[2]/r.width,vb[3]/r.height);const mx=vb[0]+(e.clientX-r.left)*s,my=vb[1]+(e.clientY-r.top)*s;
+ vb=[mx-(mx-vb[0])*f,my-(my-vb[1])*f,vb[2]*f,vb[3]*f];set();},{passive:false});
+let drag=null;svg.onmousedown=e=>{drag=[e.clientX,e.clientY];svg.classList.add("drag")};
+addEventListener("mouseup",()=>{drag=null;svg.classList.remove("drag")});
+addEventListener("mousemove",e=>{if(!drag)return;const r=svg.getBoundingClientRect(),s=Math.max(vb[2]/r.width,vb[3]/r.height);
+ vb[0]-=(e.clientX-drag[0])*s;vb[1]-=(e.clientY-drag[1])*s;drag=[e.clientX,e.clientY];set();});
+svg.onclick=()=>document.getElementById("info").style.display="none";
+</script></body></html>
