@@ -108,6 +108,9 @@ add("Sfx", "enemy_defeat", N.enemy_defeat, T_ACT)
 add("Sfx", "glyph_wake", N.glyph_wake, -22.0)
 add("Sfx", "heart_bloom", N.heart_bloom, T_ACT)
 add("Sfx", "regen_tick", N.regen_tick, T_SOFT)
+# Heart stones (design/sistemas/piedras-de-corazon.md 8): the loose stone is a soft cue, the completed heart an action.
+add("Sfx", "heart_stone", N.heart_stone, T_SOFT)
+add("Sfx", "heart_stone_full", N.heart_stone_full, T_ACT)
 for v in range(3):
     add("Sfx", f"guard_step_{v+1}", lambda v=v: N.guard_step(v), T_SOFT)
 add("Sfx", "guard_alert", N.guard_alert, T_TELL)

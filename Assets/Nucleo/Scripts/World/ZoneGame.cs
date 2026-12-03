@@ -59,6 +59,11 @@ namespace Nucleo.World
         [SerializeField] TextAsset recogerseData;
         /// <summary>pisoton.json (design/sistemas/pisoton.md § 7).</summary>
         [SerializeField] TextAsset pisotonData;
+        /// <summary>piedras-corazon.json (design/sistemas/piedras-de-corazon.md § 7).</summary>
+        [SerializeField] TextAsset heartStonesData;
+        HeartStoneConfig heartCfg = new();
+        readonly HeartStoneToast heartToast = new();
+        float heartStonePickupAt = -1f; // -nucleoHeartStonePickup <s>: a forced pickup for captures
         [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel;
         EnemyCatalog enemyCatalog = new();
 
@@ -164,6 +169,7 @@ namespace Nucleo.World
             bool fresh = !File.Exists(savePath);
             state = fresh ? new GameState { saveRoom = "P1" } : GameState.FromJson(File.ReadAllText(savePath));
             mapScreen.Remember(state);
+            HeartStones.Reconcile(state, heartCfg); // a save from other data: the hearts its stones owe
             loadout = new VetaLoadout(state, vetaCatalog);
             loadout.Sanitize();
             config = loadout.ApplyTo(baseConfig);
@@ -351,6 +357,7 @@ namespace Nucleo.World
             enemyCatalog = EnemyCatalog.FromJson(enemiesData != null ? enemiesData.text : null);
             recCfg = RecogerseConfig.FromJson(recogerseData != null ? recogerseData.text : null);
             stompCfg = StompConfig.FromJson(pisotonData != null ? pisotonData.text : null);
+            heartCfg = HeartStoneConfig.FromJson(heartStonesData != null ? heartStonesData.text : null);
             core = new CoreEnergy(recCfg);
             // -nucleoCore <0..1>: start with this much light in the core (captures)
             if (float.TryParse(ArgValue("-nucleoCore", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float coreArg)) core.Set(coreArg);
@@ -373,6 +380,10 @@ namespace Nucleo.World
             foreach (var f in ArgValue("-nucleoFlags", "").Split(";", StringSplitOptions.RemoveEmptyEntries)) state.SetFlag(f.Trim()); // ids contain commas
             foreach (var v in ArgValue("-nucleoVisited", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Visit(v.Trim());
             if (int.TryParse(ArgValue("-nucleoMap", ""), out int page)) { showMap = true; mapScreen.Page = page; }
+            // -nucleoHeartStones <n>: start with n heart stones (captures); -nucleoHeartStonePickup <s>: pick one up at s.
+            if (int.TryParse(ArgValue("-nucleoHeartStones", ""), out int stones)) state.heartStones = Mathf.Max(0, stones);
+            HeartStones.Reconcile(state, heartCfg);
+            heartStonePickupAt = float.Parse(ArgValue("-nucleoHeartStonePickup", "-1"), CultureInfo.InvariantCulture);
             loadout = new VetaLoadout(state, vetaCatalog);
             loadout.Sanitize();
             foreach (var v in ArgValue("-nucleoVetas", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) loadout.Grant(v.Trim());
@@ -918,6 +929,7 @@ namespace Nucleo.World
             foreach (var k in gives ?? def.gives)
             {
                 if (abilityCatalog.IsAbility(k)) continue;
+                if (k == HeartStones.Key) { CollectHeartStone(giant.transform.position); continue; }
                 if (loadout.Give(k))
                 {
                     if (VetaLoadout.IsVetaKey(k, out var vid)) lines.Add($"Una veta: {vetaCatalog.Find(vid)?.name ?? vid}. Se pone en un altar, descansando.");
@@ -928,6 +940,22 @@ namespace Nucleo.World
             if (lines.Count > 0) { Say(string.Join("\n", lines), 5f); Sfx("altar_pickup", giant.transform.position); Nucleo.Audio.NucleoAudio.Current?.Duck(AltarDuckSeconds); }
             Debug.Log("[Zone] keys " + string.Join(",", state.keys));
             Save();
+        }
+
+        /// <summary>The golem takes a heart stone (piedras-de-corazon.md § 3): counts it, raises max health when it
+        /// completes a heart (healing to the veta-adjusted maximum), and shows and sounds the notice. The caller saves.</summary>
+        public void CollectHeartStone(Vector3 at)
+        {
+            var result = HeartStones.Collect(state, heartCfg);
+            Debug.Log($"[Zone] heart stone {result} stones={state.heartStones} maxHealth={state.maxHealth} t={ShotClock:F2}");
+            if (result == HeartStoneResult.Capped) return;
+            bool heart = result == HeartStoneResult.Heart;
+            if (heart && heartCfg.healOnHeart) state.health = loadout.MaxHealth;
+            heartToast.Show(result, HeartStones.Loose(state.heartStones, heartCfg), heartCfg.fragmentsPerHeart, heartCfg.toastSeconds);
+            var snd = heartCfg.sounds;
+            Sfx(heart ? snd.heart : snd.stone, at, heart ? snd.heartVolume : snd.stoneVolume);
+            Fx.Play("rest-glow", at + Vector3.down * 0.6f, 1f, false, -1.3f);
+            if (heart) Shake(0.08f);
         }
 
         /// <summary>Puts the relics of <paramref name="def"/>'s abilities that are not held yet at <paramref name="at"/>
@@ -1616,6 +1644,8 @@ namespace Nucleo.World
                 return;
             }
             if (!paused && state != null) state.playTime += Time.unscaledDeltaTime;
+            heartToast.Tick(Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime);
+            if (heartStonePickupAt >= 0f && ShotClock >= heartStonePickupAt && giant != null) { heartStonePickupAt = -1f; CollectHeartStone(giant.transform.position); }
             if (abilityPanel.Open)
             {
                 // The world is frozen under the panel; it runs on its own clock.
@@ -1886,6 +1916,7 @@ namespace Nucleo.World
             }
             PixelUi.Begin();
             DrawHud(PixelUi.Width, PixelUi.Height);
+            heartToast.Draw();
             PixelUi.End();
             if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, room.Def.name);
             if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets, vetaCatalog);
@@ -1902,7 +1933,9 @@ namespace Nucleo.World
             var hs = PixelUi.HeartSize;
             int n = loadout.MaxHealth;
             int rowH = Mathf.Max(hs.y, PixelUi.GemH), hx = 10 + PixelUi.GemW + 3;
-            PixelUi.DrawFrame(new Rect(6, 6, PixelUi.GemW + 3 + n * (hs.x + 2) + 6, rowH + 8), PixelUi.Frame.Plaque, n);
+            // The heart the stones are forming (piedras-de-corazon.md § 8): after the hearts, only while there are loose stones.
+            int looseStones = HeartStones.Loose(state.heartStones, heartCfg), slots = n + (looseStones > 0 ? 1 : 0);
+            PixelUi.DrawFrame(new Rect(6, 6, PixelUi.GemW + 3 + slots * (hs.x + 2) + 6, rowH + 8), PixelUi.Frame.Plaque, n);
             if (core != null)
             {
                 bool full = core.IsFull && !core.Gathering;
@@ -1910,6 +1943,7 @@ namespace Nucleo.World
                 PixelUi.CoreGem(10, 10 + (rowH - PixelUi.GemH) / 2, core.Fill, full, beat, Time.unscaledTime - gemDeniedAt < 0.25f);
             }
             for (int i = 0; i < n; i++) PixelUi.Heart(hx + i * (hs.x + 2), 10 + (rowH - hs.y) / 2, i < state.health);
+            if (looseStones > 0) PixelUi.HeartPart(hx + n * (hs.x + 2), 10 + (rowH - hs.y) / 2, looseStones, heartCfg.fragmentsPerHeart);
             if (state.fragments > 0)
             {
                 PixelUi.Crystal(9, 30 + rowH - hs.y);
