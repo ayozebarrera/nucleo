@@ -6,8 +6,8 @@ Llaves de zona
 Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   S1   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
   S1   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
-  S2   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
-  S2   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
+  S2   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['K']
+  S2   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['K']
   S3   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2', '3']  especiales []
   S3   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2', '3']  especiales []
   S3   [CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3']  especiales []

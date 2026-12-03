@@ -12,6 +12,9 @@ namespace Nucleo.Gameplay
     [Serializable]
     public sealed class MurcielagoTuning : EnemyTuning
     {
+        /// <summary>How far below the ceiling it hangs (m), from its own dead root: low enough to be in view at the game's
+        /// zoom (a bat right against the ceiling sits at the very top edge of the frame).</summary>
+        public float hangDrop = 1.6f;
         /// <summary>It wakes when the golem's body is closer than this in x to its perch...</summary>
         public float triggerRange = 3f;
         /// <summary>...and below the perch by no more than this (m).</summary>

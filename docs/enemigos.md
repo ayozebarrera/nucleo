@@ -81,12 +81,12 @@ techo; se agarra al primer techo sobre ella). Ciclo: colgado → despierta (avis
 membranas se encienden, ≥ 0,4 s) → se suelta y se da la vuelta en un picado en U que pasa por la altura del gólem →
 aletea despacio donde acabó (la ventana para castigarlo) → vuelve volando y se cuelga otra vez. Solo despierta estando
 colgado; un picado que toca roca acaba antes; un golpe que no lo derriba corta el aviso o el picado y vuelve a su sitio.
-Campos: `triggerRange` (despierta si el cuerpo del gólem está a menos de esto en x de su percha...), `triggerDepth`
+Campos: `hangDrop` (cuelga de su propia raíz muerta, esto por debajo del techo: pegado al techo quedaba en el borde de arriba del encuadre); `triggerRange` (despierta si el cuerpo del gólem está a menos de esto en x de su percha...), `triggerDepth`
 (...y por debajo, a no más de esto); `telegraph` (el despertar); `swoopTime` (lo que dura el picado); `swoopMinHalf`,
 `swoopMaxHalf` (media anchura de la U: la distancia al gólem, entre estos dos; con el gólem justo debajo sigue habiendo
 picado); `endDrop` (el arco acaba esto por debajo de la percha, al otro lado); `recover` (aleteo tras el picado);
 `returnSpeed` (vuelta a la percha); `cooldown` (colgado antes de poder despertar otra vez).
-Valores: 1 golpe, 1 corazón, 3 m, 14 m, aviso 0,6 s, picado 1,2 s, U de 2,5 a 5 m, 1,5 m, aleteo 1 s, 3,5 m/s, 1,6 s.
+Valores: 1 golpe, 1 corazón, 1,6 m, 3 m, 14 m, aviso 0,6 s, picado 1,2 s, U de 2,5 a 5 m, 1,5 m, aleteo 1 s, 3,5 m/s, 1,6 s.
 Cada murciélago empieza con su propia espera (0,4–1,2 s), así dos en la misma sala no despiertan a la vez.
 
 Modelo: Quaternius "Bat" (CC0, vía Poly Pizza), horneado con `tools/art/bake_creature.py` (clips fly, attack, hit,

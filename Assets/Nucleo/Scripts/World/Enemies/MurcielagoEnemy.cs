@@ -44,7 +44,9 @@ namespace Nucleo.World.Enemies
             int top = y;
             while (top < y + 32 && !SolidCell(x, top + 1)) top++;
             float ceiling = top + 1f;
-            var perch = room.transform.TransformPoint(new Vector3(Cells.center.x, ceiling - M.bodyY, 0f));
+            float drop = Mathf.Clamp(M.hangDrop, 0f, Mathf.Max(0f, ceiling - Cells.yMin - 0.5f));
+            var perch = room.transform.TransformPoint(new Vector3(Cells.center.x, ceiling - drop - M.bodyY, 0f));
+            HangingRoot(new Vector3(Cells.center.x, ceiling, 0.12f), drop);
             float h = Mathf.Abs(Nucleo.VisualTest.ProcMesh.Hash(seed, 3, 3, 3));
             brain = new BatBrain(M, perch, (seed & 1) == 0 ? 1 : -1, 0.4f + 0.8f * h);
             sway = h * Mathf.PI * 2f;
@@ -115,6 +117,21 @@ namespace Nucleo.World.Enemies
             if (knockT > 0f) brain.Push(knock * dt);
             Place(shiver);
             pose.localScale = Vector3.one * scale;
+        }
+
+        // Its dead root: a thin dark strand from the ceiling down to where its feet grip (stays when it flies off; part
+        // of the room, so it is rebuilt with it).
+        void HangingRoot(Vector3 local, float drop)
+        {
+            if (drop <= 0.05f) return;
+            var mat = game.NewToon("2a1d17", "3a2921", "5a3d2b", "7f5738");
+            var go = new GameObject("BatRoot");
+            go.transform.SetParent(room.transform, false);
+            go.transform.localPosition = local + new Vector3(0f, 0.3f, 0f);
+            go.transform.localRotation = Quaternion.Euler(0f, 0f, 180f + 4f * Nucleo.VisualTest.ProcMesh.Hash(seed, 5, 5, 5));
+            go.AddComponent<MeshFilter>().sharedMesh = Nucleo.VisualTest.ProcMesh.Spike(seed + 7, drop + 0.3f, 0.07f);
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         // Pose root = its feet: hanging, the body is below them; upright, above. The body centre is the brain's position.
