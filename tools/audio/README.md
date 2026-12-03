@@ -184,6 +184,8 @@ falta activar nada en el importador, el componente pone `loop = true`.
 | `glyph_wake` | −22 | Puerta de glifos al leerla (`AncientDoorEntity`), seguida de `gate_open` a 0,8 a los 0,35 s |
 | `heart_bloom` | −19 | Florecer del Corazón (`HeartBloom`), al empezar las flores; agacha la música 3 s |
 | `regen_tick` | −26 | Un corazón recuperado por la veta de regeneración (antes `rest` 0,3, que se solapaba) |
+| `heart_stone` | −26 | Piedra de corazón recogida (`ZoneGame.CollectHeartStone`), 0,8; nota de litófono con un golpe grave de piedra |
+| `heart_stone_full` | −19 | La piedra que completa un corazón, 0,9; el motivo sube en litófono con campana y zumbido grave |
 | `guard_step_1..3`, `guard_alert` | −26 / −21 | Pasos de los guardias del prólogo (cada 0,8 m) y alerta al ver al gigante (`prologo.json`/`GuardTuning`) |
 | `cart_roll` | −23 | Carro empujado (cada 1,2 m, `CartTuning`) |
 | `camp_fire` (bucle 12 s) | −31 int. | Segundo lecho en la sala del amigo (celda `A`) y en el título |

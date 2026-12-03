@@ -41,6 +41,8 @@
     { "clip": "altar_pickup", "max": 1 },
     { "clip": "boss_defeat", "max": 1 },
     { "clip": "heart_bloom", "max": 1 },
+    { "clip": "heart_stone", "max": 1 },
+    { "clip": "heart_stone_full", "max": 1 },
     { "clip": "step_stone", "max": 3 },
     { "clip": "guard_step", "max": 2 },
     { "clip": "drip", "max": 2 },

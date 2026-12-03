@@ -105,7 +105,7 @@ r = Room("G5", "Repisa alta", 28, 10)
 r.carve(2, 2, 25, 6).fill(2, 2, 6, 3).fill(20, 2, 25, 3)
 r.put(18, 6, "K")
 r.carve(11, 7, 14, 9).door_side("B", 11, 14, "1").fill(12, 2, 13, 9, "v")   # vines from the ceiling down the hole
-r.save({"1": "G3.3"}, gives=["FRAGMENTO", "VETA:latido_breve"], mapxy=(2, 2), note="Recompensa opcional por volver con las lianas.")
+r.save({"1": "G3.3"}, gives=["FRAGMENTO", "VETA:latido_breve", "PIEDRA_CORAZON"], mapxy=(2, 2), note="Recompensa opcional por volver con las lianas.")
 
 # ---------------------------------------------------------------- G6: the mother root
 r = Room("G6", "Raíz madre", 36, 15)

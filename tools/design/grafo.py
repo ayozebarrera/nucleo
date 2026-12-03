@@ -11,7 +11,7 @@ import json
 import sys
 from collections import deque
 
-COUNTED = {"FRAGMENTO"}  # se cuentan, no abren nada
+COUNTED = {"FRAGMENTO", "PIEDRA_CORAZON"}  # se cuentan, no abren nada
 
 
 def load(path):

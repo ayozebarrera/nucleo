@@ -141,6 +141,43 @@ def heart_bloom():
     return _finish(x, r, 0.3, 1.8, -52, 2.0, 0.4)
 
 
+def _fade_cut(x, dur, fade=0.08):
+    """Cuts x at dur seconds with a short fade-out, so a reverb tail longer than the clip never ends in a click."""
+    x = np.array(x[:samples(dur)], dtype=float)
+    k = min(len(x), samples(fade))
+    if k > 0:
+        x[-k:] *= np.linspace(1.0, 0.0, k)
+    return x
+
+
+def heart_stone():
+    """A heart stone picked up (design/sistemas/piedras-de-corazon.md 8): one warm lithophone note with its fifth and a
+    soft low stone knock under it, as if the piece settled in the chest. Short (about 1.1 s), in D like altar_pickup."""
+    r = rng(19100)
+    x = np.zeros(samples(1.2))
+    knock = np.sin(phase_from_freq(np.geomspace(110, 70, samples(0.25)))) * env_exp(samples(0.25), 0.06)
+    mix_at(x, lp(knock, 900) * 0.5, 0.0)
+    mix_at(x, _litho(mf(74), 1.1, r, decay=0.6, strike=0.1), 0.02, 0.6)
+    mix_at(x, _litho(mf(81), 0.9, r, decay=0.5, strike=0.08), 0.1, 0.35)
+    return _fade_cut(_finish(x, r, 0.15, 1.1, -55, 0.5, 0.15), 1.2)
+
+
+def heart_stone_full():
+    """The stone that completes a heart: the same knock, then the motif climbing on the lithophone with a handbell on
+    the last note and a low hum that swells like a heartbeat taking hold (about 2.6 s; family of altar_pickup)."""
+    r = rng(19200)
+    dur = 2.6
+    x = np.zeros(samples(dur))
+    knock = np.sin(phase_from_freq(np.geomspace(110, 62, samples(0.3)))) * env_exp(samples(0.3), 0.07)
+    mix_at(x, lp(knock, 900) * 0.6, 0.0)
+    for i, m in enumerate((74, 78, 81, 86)):
+        mix_at(x, _litho(mf(m), 1.4, r, decay=0.8, strike=0.1), 0.05 + 0.13 * i, 0.5)
+    mix_at(x, bell(mf(86), 1.8, r, model=HANDBELL, decay_scale=1.0, strike=0.06), 0.44, 0.14)
+    hum = additive(np.full(samples(2.0), mf(50)), 5, lambda k: 1 / k ** 2, r) * env_points(samples(2.0), [(0, 0), (0.5, 1), (2.0, 0)])
+    mix_at(x, hum * 0.25, 0.2)
+    return _fade_cut(_finish(x, r, 0.25, 1.6, -52, 0.9, 0.25), dur)
+
+
 def regen_tick():
     """One heart regained by the regeneration veta: a short warm stone chime (≤ 0.8 s), never overlapping itself."""
     r = rng(5900)

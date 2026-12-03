@@ -251,7 +251,8 @@
    ],
    "gives": [
     "FRAGMENTO",
-    "VETA:latido_breve"
+    "VETA:latido_breve",
+    "PIEDRA_CORAZON"
    ],
    "light": false,
    "boss": false,

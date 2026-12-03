@@ -429,6 +429,31 @@ namespace Nucleo.World
             DrawSprite(full ? heartFull : heartEmpty, x, y);
         }
 
+        static readonly Dictionary<int, Art> heartParts = new();
+
+        /// <summary>A heart being formed by heart stones (design/sistemas/piedras-de-corazon.md § 8): the stone shell,
+        /// hollow, filled with amber from the bottom up to <paramref name="filled"/> of <paramref name="of"/> parts.</summary>
+        public static void HeartPart(float x, float y, int filled, int of)
+        {
+            of = Mathf.Max(1, of); filled = Mathf.Clamp(filled, 0, of);
+            int key = of * 16 + filled;
+            if (!heartParts.TryGetValue(key, out var art))
+            {
+                // The amber sits in rows 2..8 of the heart: the first row that stays lit goes from under the tip to the top.
+                int cut = filled == 0 ? HeartRows.Length : Mathf.RoundToInt(Mathf.Lerp(8.5f, 2f, filled / (float)of));
+                var rows = new string[HeartRows.Length];
+                for (int r = 0; r < rows.Length; r++)
+                {
+                    if (r >= cut) { rows[r] = HeartRows[r]; continue; }
+                    var cs = HeartRows[r].ToCharArray();
+                    for (int k = 0; k < cs.Length; k++) if ("hawr".IndexOf(cs[k]) >= 0) cs[k] = 'k';
+                    rows[r] = new string(cs);
+                }
+                heartParts[key] = art = Sprite(rows);
+            }
+            DrawSprite(art, x, y);
+        }
+
         /// <summary>A 7x7 amber crystal (cursor, prompts, fragments). <paramref name="dim"/> greys it.</summary>
         public static void Crystal(float x, float y, bool dim = false, float alpha = 1f)
         {
