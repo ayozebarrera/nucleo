@@ -58,6 +58,10 @@ PURIFICAR → LIANAS + LEER + recuerdo 1 → FUERZA → (caída al bosque) SETAS
 recuerdo 3 → recuerdo 4 → final. Las 49 salas son alcanzables; **ninguna trampa**: desde cualquier sala, en cualquier
 momento, se puede terminar el juego (comprobado; la comprobación se ha visto fallar con un grafo roto a propósito).
 
+## Salas de descanso (2026-12-03)
+
+Decisión del desarrollador, como los bancos de Hollow Knight: cada altar de descanso `S` está en una sala propia, pequeña, sin enemigos ni peligros (espinas, jefe). Hoy: G1, G9, **G13** (sobre la entrada de G4) en La Grieta; B8 y **B13** (junto a B4) en el Bosque. El lint de salas lo vigila (`descanso-con-peligro`, `tools/design/check_rooms.sh`). Una partida guardada en G4 o B4 antes del cambio despierta en su sala de descanso (`restRoom`). El refugio del altar (radio sin ataques) se quitó: ya no hace falta.
+
 ## Vueltas atrás
 
 - **Lago oscuro** (G10, en la Grieta): se ve desde la primera zona y se abre con el AGUA de los Lagos; además es un atajo
