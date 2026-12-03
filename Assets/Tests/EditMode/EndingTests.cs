@@ -219,7 +219,7 @@ namespace Nucleo.Tests.EditMode
             foreach (var lang in new[] { "es", "en" })
                 texts.AddRange(Table(lang).Where(kv => kv.Key.StartsWith("final.") || kv.Key == "ui.story.hold_skip" || kv.Key == "ui.title.completed").Select(kv => kv.Value));
             texts.AddRange(CreditsData.FromJson(File.ReadAllText(CreditsPath)).lines.Select(l => l.text));
-            foreach (var s in texts)
+            foreach (var s in texts.Select(x => Regex.Replace(x, @"\{\d+\}", "")))
                 foreach (char c in s)
                     Assert.IsTrue(c == ' ' || Nucleo.World.PixelUi.HasGlyph(c), $"'{c}' in \"{s}\"");
         }
