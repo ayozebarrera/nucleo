@@ -77,7 +77,7 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   B1   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2', '3', '9']  especiales ['K']
   B1   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3', '9']  especiales ['K']
   B1   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 9: puertas ['1', '2', '3', '9']  especiales ['K']
-  B7   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales ['K']
+  B7   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['K']
   B7   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['2']  especiales []
   B8   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['K', 'S']
   B8   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['2']  especiales ['K', 'S']

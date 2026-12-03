@@ -260,7 +260,7 @@ r.fill(19, 11, 24, 11).put(22, 10, "m").put(23, 10, "m")   # crown 2: only its m
 r.fill(28, 8, 33, 8)                                    # crown 3
 r.fill(38, 10, 44, 10).put(39, 9, "m").put(40, 9, "m")  # crown 4: a mushroom up to the high crown...
 r.fill(42, 5, 45, 5).put(43, 4, "K")                    # ...with fragment 4
-r.fill(46, 8, 52, 8).fill(46, 2, 52, 3).door_side("R", 5, 7, "2")
+r.fill(46, 8, 52, 8).fill(48, 2, 52, 3).door_side("R", 5, 7, "2")  # x 46-47 open to the ceiling: the high crown drops into the door passage
 r.fill(1, 2, 20, 4)
 r.put(36, 3, "j")                                       # a swarm between crowns 3 and 4
 r.save({"1": "B2.3", "2": "B8.1"}, gives=["FRAGMENTO", "PIEDRA_CORAZON"], mapxy=(6, 7),
