@@ -1,0 +1,11 @@
+{
+  "_spec": "design/sistemas/piedras-de-corazon.md section 7; fields: Assets/Nucleo/Scripts/Gameplay/HeartStones.cs (HeartStoneConfig)",
+  "fragmentsPerHeart": 3,
+  "maxExtraHearts": 4,
+  "healOnHeart": true,
+  "toastSeconds": 4.0,
+  "sounds": {
+    "stone": "heart_stone", "heart": "heart_stone_full",
+    "stoneVolume": 0.8, "heartVolume": 0.9
+  }
+}

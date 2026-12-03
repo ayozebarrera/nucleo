@@ -202,6 +202,9 @@ namespace Nucleo.Gameplay
         public float playTime;
         /// <summary>Current and max health (hearts).</summary>
         public int health = 5, maxHealth = 5;
+        /// <summary>Heart stones collected (piedras-de-corazon.md) and hearts they already added to maxHealth; kept in
+        /// line by <see cref="HeartStones.Reconcile"/>.</summary>
+        public int heartStones, heartStoneHearts;
         /// <summary>Room and room-space position of the last save stone.</summary>
         public string saveRoom = "G1";
         /// <summary>Save position (room space, feet).</summary>
@@ -213,6 +216,8 @@ namespace Nucleo.Gameplay
         public bool Give(string key)
         {
             if (key == "FRAGMENTO") { fragments++; return true; }
+            // Raw count only: the rule (cap, new heart) is HeartStones.Collect / Reconcile, which need the config.
+            if (key == HeartStones.Key) { heartStones++; return true; }
             if (keys.Contains(key)) return false;
             keys.Add(key); return true;
         }
