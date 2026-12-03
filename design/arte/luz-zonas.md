@@ -27,7 +27,7 @@ arriba a la luz que sube desde abajo, cada vez más fuerte, hasta el propio núc
 
 | Zona | Fuente | Plan |
 |---|---|---|
-| **Lagos** | El agua | El agua brilla desde abajo, turquesa; la luz clave va bajo la pantalla, sin haces de arriba. |
+| **Lagos** | Anochecer en ruinas ahogadas | Elegida la dirección C (2026-12-03): luz fría violeta desde arriba a la izquierda, sombras índigo, niebla, sin haces; destellos ámbar que anuncian las Ruinas. Más oscura que el Bosque (luminancia media ~0,24 frente a ~0,36 en B1/B2). |
 | **Ruinas** | Vetas de ámbar | Luz ámbar desde abajo que sale de las vetas; sombras frías para que el ámbar destaque. |
 | **Núcleo** | El propio núcleo | La luz más fuerte del juego, desde abajo; el final del descenso. |
 

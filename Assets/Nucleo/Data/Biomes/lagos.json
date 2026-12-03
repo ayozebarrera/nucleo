@@ -2,24 +2,24 @@
  "id": "lagos",
  "name": "Lagos Turquesa",
  "music": "theme_bosque",
- "fog": "5bae99",
- "opening": "bff5ee",
- "openingIntensity": 0.3,
+ "fog": "4a4f78",
+ "opening": "d8c8e8",
+ "openingIntensity": 0.35,
  "backPalette": [
-  "0a1713",
-  "182622",
-  "1a4334",
-  "2a3d37",
-  "26514b",
-  "366e63",
-  "528b7e",
-  "70ae9c",
-  "92c1b5",
-  "9bffea"
+  "07081a",
+  "0e1128",
+  "171b38",
+  "222748",
+  "2f3458",
+  "42456a",
+  "5a5a7e",
+  "767290",
+  "9790a6",
+  "c4b9c0"
  ],
  "litByKey": "CORAZON",
- "water": "5fe8d8",
- "leaf": "5ea83f",
+ "water": "6fa8f0",
+ "leaf": "9790a6",
  "materials": [
   {
    "name": "treeSil",
@@ -236,10 +236,10 @@
   {
    "name": "nearStone",
    "colors": [
-    "050b0a",
-    "091411",
-    "0e1c18",
-    "152b27"
+    "04050c",
+    "080a16",
+    "0e1120",
+    "161a2e"
    ],
    "mask": "",
    "emission": "",
@@ -247,7 +247,8 @@
    "sway": 0,
    "moss": 0,
    "noOutline": false,
-   "rim": 0
+   "rim": 0,
+   "band": ""
   },
   {
    "name": "nearCap",
@@ -284,32 +285,33 @@
   {
    "name": "soil",
    "colors": [
-    "0d180d",
-    "1f341e",
-    "285127",
-    "337232"
+    "0e0f18",
+    "1a1a26",
+    "2a2833",
+    "3a3744"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
-   "sway": 0.0,
-   "moss": 0.0,
+   "sway": 0,
+   "moss": 0,
    "noOutline": false,
-   "rim": 0
+   "rim": 0,
+   "band": ""
   },
   {
    "name": "backFloor",
    "colors": [
-    "0a1d17",
-    "0f2920",
-    "17392d",
-    "204a3b"
+    "0e1128",
+    "171b38",
+    "222748",
+    "2f3458"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
-   "sway": 0.0,
-   "moss": 0.6,
+   "sway": 0,
+   "moss": 0.4,
    "noOutline": true,
    "rim": 0,
    "band": "mid"
@@ -317,15 +319,15 @@
   {
    "name": "backWall",
    "colors": [
-    "0e2b22",
-    "113127",
-    "14362c",
-    "173d32"
+    "222748",
+    "2f3458",
+    "42456a",
+    "5a5a7e"
    ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
-   "sway": 0.0,
+   "sway": 0,
    "moss": 0,
    "noOutline": true,
    "rim": 0.6,
@@ -364,22 +366,141 @@
    "noOutline": true,
    "rim": 0,
    "band": "far"
+  },
+  {
+   "name": "column",
+   "colors": [
+    "42456a",
+    "5a5a7e",
+    "767290",
+    "9790a6"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.8,
+   "band": "back"
+  },
+  {
+   "name": "ruinMid",
+   "colors": [
+    "171b38",
+    "222748",
+    "2f3458",
+    "42456a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.7,
+   "band": "mid"
+  },
+  {
+   "name": "carved",
+   "colors": [
+    "2a2a36",
+    "4a4752",
+    "6f6a70",
+    "9a9290"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.3,
+   "noOutline": false,
+   "rim": 0,
+   "band": ""
+  },
+  {
+   "name": "amber",
+   "colors": [
+    "2a1a0c",
+    "6a4218",
+    "b07a2c",
+    "e0a040"
+   ],
+   "mask": "",
+   "emission": "ff9a30",
+   "emissionK": 0.45,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0,
+   "band": ""
+  },
+  {
+   "name": "reeds",
+   "colors": [
+    "10182a",
+    "1c2a3e",
+    "2e4256",
+    "4a6270"
+   ],
+   "mask": "grass",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.35,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "band": ""
+  },
+  {
+   "name": "hangMoss",
+   "colors": [
+    "0e1424",
+    "1a2438",
+    "2a3a50",
+    "3e5466"
+   ],
+   "mask": "grass",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.2,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "band": ""
+  },
+  {
+   "name": "nearReeds",
+   "colors": [
+    "04050c",
+    "080a16",
+    "0e1120",
+    "161a2e"
+   ],
+   "mask": "grass",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.3,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "band": ""
   }
  ],
  "slots": [
   {
    "slot": "far.trees",
    "models": [
-    "proc:tall",
-    "proc:round",
-    "proc:tall"
+    "pillar-stone"
    ],
-   "material": "treeSil",
-   "leaves": "farLeaves",
-   "density": 1.15,
-   "minH": 9,
-   "maxH": 15,
-   "note": "soft procedural trees: rounded blob canopy (farLeaves, light, low contrast) over a dark trunk"
+   "material": "column",
+   "leaves": "",
+   "density": 1.5,
+   "minH": 12,
+   "maxH": 20,
+   "note": "colonnade of the giants' people in the mist",
+   "yawJitter": 8,
+   "keepHeight": true
   },
   {
    "slot": "far.opening",
@@ -406,10 +527,12 @@
    "models": [],
    "material": "backWall",
    "leaves": "",
-   "density": 0.6,
+   "density": 0.5,
    "minH": 4,
    "maxH": 8.5,
-   "note": "fewer: the forest is more open"
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "back.floor",
@@ -424,110 +547,121 @@
   {
    "slot": "mid.trees",
    "models": [
-    "proc:tall",
-    "proc:lean",
-    "proc:round"
+    "pillar-stone",
+    "wall-broken",
+    "pillar-stone"
    ],
-   "material": "midBark",
-   "leaves": "midLeaves",
-   "density": 1.2,
-   "minH": 8,
-   "maxH": 12,
-   "note": "soft procedural trees, trunk + 2 branches, rounded canopy; base buried 0.7 m in the back floor"
+   "material": "ruinMid",
+   "leaves": "",
+   "density": 1.1,
+   "minH": 5,
+   "maxH": 9,
+   "note": "broken columns and walls",
+   "yawJitter": 10,
+   "keepHeight": true
   },
   {
    "slot": "mid.bushes",
    "models": [
-    "proc:bush"
+    "template-wall-half",
+    "stone_largeA"
    ],
-   "material": "midLeaves",
-   "leaves": "midLeaves",
-   "density": 1.4,
-   "minH": 1.6,
-   "maxH": 3.2,
-   "note": "soft blob clumps on the back floor, around tree bases"
+   "material": "ruinMid",
+   "leaves": "",
+   "density": 1.3,
+   "minH": 1.2,
+   "maxH": 2.4,
+   "note": "broken wall halves and carved blocks of the giants' people (look C)",
+   "yawJitter": 10,
+   "keepHeight": false
   },
   {
    "slot": "mid.boulders",
    "models": [
-    "proc:boulder"
+    "gate-rock"
    ],
-   "material": "boulder",
+   "material": "ruinMid",
    "leaves": "",
-   "density": 0.8,
-   "minH": 1.2,
-   "maxH": 2.6,
-   "note": "smooth mossy boulders (faceted models read as noise behind the play plane)"
+   "density": 0.5,
+   "minH": 3,
+   "maxH": 5,
+   "note": "",
+   "yawJitter": 8,
+   "keepHeight": false
   },
   {
    "slot": "mid.falls",
    "models": [],
    "material": "",
    "leaves": "",
-   "density": 0.8,
+   "density": 0.3,
    "minH": 1,
    "maxH": 2,
-   "note": "hilos de agua desde grietas del techo"
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "ceil.stalactites",
    "models": [],
-   "material": "stalactite",
+   "material": "carved",
    "leaves": "",
-   "density": 0.4,
+   "density": 0.3,
    "minH": 0.6,
-   "maxH": 2.0,
-   "note": "en el bosque el techo son ra\u00edces: pocas estalactitas"
+   "maxH": 1.6,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "ceil.lianas",
-   "models": [
-    "Plant_7",
-    "Clover_1"
-   ],
-   "material": "midBark",
-   "leaves": "fern",
-   "density": 1.6,
-   "minH": 2,
-   "maxH": 5,
-   "note": ""
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "ceil.grass",
    "models": [
-    "Grass_Wispy_Tall",
-    "Grass_Common_Tall"
+    "hanging_moss"
    ],
-   "material": "hangGrass",
+   "material": "hangMoss",
    "leaves": "",
-   "density": 1.0,
+   "density": 0.8,
    "minH": 1,
    "maxH": 3,
-   "note": ""
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "ceil.roots",
-   "models": [
-    "DeadTree_1",
-    "DeadTree_2",
-    "DeadTree_3"
-   ],
-   "material": "root",
+   "models": [],
+   "material": "",
    "leaves": "",
    "density": 0,
-   "minH": 5,
-   "maxH": 8,
-   "note": "repaso-arte 2026-12-03: a 0 a proposito. Eran arboles secos (DeadTree) boca abajo: se leian como un arbol colgado del techo. Vuelve cuando haya una raiz de techo modelada (auditoria-salas.md, Blender)"
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "ceil.moss",
    "models": [],
-   "material": "hangGrass",
+   "material": "hangMoss",
    "leaves": "",
-   "density": 1.0,
+   "density": 0.6,
    "minH": 0.1,
-   "maxH": 0.7,
-   "note": "ragged moss fringe painted on the underside of every ceiling (maxH = longest strand)"
+   "maxH": 0.6,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "ground.soil",
@@ -537,128 +671,140 @@
    "density": 1.0,
    "minH": 1.0,
    "maxH": 1.6,
-   "note": "earth band under every walkable top; minH..maxH = band depth range (m)"
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "ground.stones",
    "models": [],
-   "material": "stone",
-   "leaves": "",
-   "density": 0.4,
-   "minH": 1,
-   "maxH": 2,
-   "note": "pebbles embedded in the soil band (density = share of cells)"
-  },
-  {
-   "slot": "ground.roots",
-   "models": [],
-   "material": "root",
+   "material": "carved",
    "leaves": "",
    "density": 0.6,
    "minH": 1,
    "maxH": 2,
-   "note": "roots hanging through the soil band from the grass"
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "ground.roots",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.1,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "play.plants",
    "models": [
-    "Fern_1",
-    "Plant_7_Big",
-    "Plant_1_Big",
-    "Fern_1",
-    "Plant_7"
+    "grass_leafs",
+    "Grass_Wispy_Tall"
    ],
-   "material": "fern",
+   "material": "reeds",
    "leaves": "",
-   "density": 1.3,
-   "minH": 0.55,
-   "maxH": 1.15,
-   "note": ""
+   "density": 0.9,
+   "minH": 0.5,
+   "maxH": 1.1,
+   "note": "reeds",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "play.back",
    "models": [
-    "Bush_Common"
+    "stone_largeA",
+    "Rock_Medium_1"
    ],
-   "material": "fern",
-   "leaves": "bush",
-   "density": 0.7,
-   "minH": 1.0,
-   "maxH": 1.9,
-   "note": "repaso-arte 2026-12-03: solo matorral. Fern_1 y las hierbas altas a 2,4 m se rompian en hojas sueltas flotando y columnas de puntos; menos y mas agrupado"
+   "material": "carved",
+   "leaves": "",
+   "density": 0.6,
+   "minH": 0.8,
+   "maxH": 1.4,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "play.accents",
    "models": [
-    "Flower_3_Group",
-    "Flower_4_Group"
+    "Pebble_Round_1",
+    "Pebble_Round_2"
    ],
-   "material": "flowers",
+   "material": "amber",
    "leaves": "",
-   "density": 1.6,
-   "minH": 0.4,
-   "maxH": 0.6,
-   "note": ""
+   "density": 1.2,
+   "minH": 0.18,
+   "maxH": 0.3,
+   "note": "amber shards: the Ruinas are next",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "play.glow",
    "models": [
-    "Mushroom_Common",
-    "Mushroom_Laetiporus"
+    "Pebble_Round_2"
    ],
-   "material": "glow",
+   "material": "amber",
    "leaves": "",
-   "density": 1.5,
-   "minH": 0.35,
-   "maxH": 0.85,
-   "note": ""
+   "density": 1.0,
+   "minH": 0.15,
+   "maxH": 0.25,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "play.stones",
    "models": [
-    "Rock_Medium_1",
-    "Rock_Medium_2",
-    "Rock_Medium_3"
+    "stone_largeA",
+    "stone_largeB"
    ],
-   "material": "stone",
+   "material": "carved",
    "leaves": "",
    "density": 1.0,
    "minH": 0.5,
-   "maxH": 0.8,
-   "note": ""
+   "maxH": 0.9,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "near.big",
    "models": [
-    "mushroom_tanTall",
-    "mushroom_tan",
-    "Mushroom_Laetiporus"
+    "pillar-stone"
    ],
-   "material": "nearCap",
+   "material": "nearStone",
    "leaves": "",
-   "density": 1.4,
+   "density": 0.8,
    "minH": 2.5,
    "maxH": 4.0,
-   "note": ""
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "near.plants",
    "models": [
-    "Plant_1_Big",
-    "Fern_1"
+    "Grass_Common_Tall"
    ],
-   "material": "nearDark",
+   "material": "nearReeds",
    "leaves": "",
-   "density": 1.3,
+   "density": 1.0,
    "minH": 2.0,
-   "maxH": 4.0,
-   "note": ""
+   "maxH": 3.5,
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "near.stones",
    "models": [
     "rock_largeA",
-    "rock_largeC",
     "stone_largeA"
    ],
    "material": "nearStone",
@@ -666,47 +812,95 @@
    "density": 0.5,
    "minH": 1.5,
    "maxH": 3.0,
-   "note": "0.5 (was 0.8): the near rocks ate the lower third of the screen (auditoria-salas.md C10)"
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "air.fireflies",
    "models": [],
    "material": "",
    "leaves": "",
-   "density": 1.5,
+   "density": 0.5,
    "minH": 1,
    "maxH": 2,
-   "note": ""
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "air.leaves",
    "models": [],
    "material": "",
    "leaves": "",
-   "density": 1.8,
+   "density": 0,
    "minH": 1,
    "maxH": 2,
-   "note": ""
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "air.drips",
    "models": [],
    "material": "",
    "leaves": "",
-   "density": 1.0,
+   "density": 0.6,
    "minH": 1,
    "maxH": 2,
-   "note": ""
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   },
   {
    "slot": "air.fog",
    "models": [],
    "material": "",
    "leaves": "",
-   "density": 1.0,
+   "density": 3.0,
    "minH": 1,
    "maxH": 2,
-   "note": ""
+   "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
   }
+ ],
+ "grassDensity": 0.3,
+ "rockMoss": 0.2,
+ "rock": [
+  "15151f",
+  "2a2833",
+  "46424c",
+  "6c6670"
+ ],
+ "rockFront": [
+  "15151f",
+  "2a2833",
+  "46424c",
+  "6c6670"
+ ],
+ "rockBack": [
+  "0e1128",
+  "171b38",
+  "222748",
+  "2f3458"
+ ],
+ "moss": [
+  "1c2a3e",
+  "2e4256",
+  "4a6270"
+ ],
+ "grass": [
+  "10182a",
+  "1c2a3e",
+  "2e4256",
+  "3e5a6e",
+  "6a8a9a"
+ ],
+ "rockDark": [
+  "0e1128",
+  "1a1f3c",
+  "2a2f50",
+  "3c4166"
  ]
 }

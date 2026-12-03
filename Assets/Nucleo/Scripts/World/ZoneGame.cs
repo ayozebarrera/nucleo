@@ -427,8 +427,7 @@ namespace Nucleo.World
             Shader.SetGlobalVector("_NucleoNearParams", new Vector4(PlaneDistance - 1.8f, PlaneDistance - 5f, 0.93f, 0f));
 
             BuildKit();
-            var zoneLight = ZoneLight.Install(gameObject, () => kit?.biome?.id); // light per zone (Resources/luz-zonas.json); a biome without a light block gets none
-            LakeArtVariant.PatchLight(zoneLight != null ? zoneLight.File : null); // dev-only lagos look A/B/C (-nucleoArtVariant)
+            ZoneLight.Install(gameObject, () => kit?.biome?.id); // light per zone (Resources/luz-zonas.json); a biome without a light block gets none
             if (audioClips != null && audioClips.Length > 0) Nucleo.Audio.NucleoAudio.Create(audioClips, transform, AudioMix.FromJson(audioMixData != null ? audioMixData.text : null));
             Fx = gameObject.AddComponent<Fx>();
             Fx.Init(spriteShader, fxSheets ?? new Texture2D[0], fxMeta ?? new TextAsset[0], ViewHeight / 360f);
@@ -708,7 +707,6 @@ namespace Nucleo.World
                 var file = biomeFiles == null ? null : Array.Find(biomeFiles, f => f != null && f.name == id);
                 if (file == null) { Debug.LogWarning("[Zone] no biome " + id); return; }
                 var def = JsonUtility.FromJson<BiomeDef>(file.text);
-                LakeArtVariant.Apply(def); // dev-only lagos look A/B/C (-nucleoArtVariant); A changes nothing
                 var missing = def.MissingSlots();
                 if (missing.Count > 0) Debug.LogWarning($"[Zone] biome {id} lacks slots: {string.Join(",", missing)}");
                 var mats = new Dictionary<string, Material>();
@@ -737,7 +735,7 @@ namespace Nucleo.World
             Ramp(kit.rockFront, bd.rockFront.Length >= 4 ? bd.rockFront : bd.rock, CaveRock, bd.rockMoss >= 0f ? bd.rockMoss : 0.45f);
             Ramp(kit.rockBack, bd.rockBack, CaveBack, bd.rockMoss >= 0f ? Mathf.Min(0.05f, bd.rockMoss) : 0.05f);
             Ramp(kit.sky, bd.sky, bd.rockBack.Length >= 4 ? bd.rockBack : CaveBack, 0f);
-            LakeArtVariant.RockDark(kit.rockDark, id); // dev-only lagos look A/B/C
+            RockDark(kit.rockDark, bd);
             var gc = bd.grass.Length >= 5 ? bd.grass : CaveGrass;
             kit.grass.SetColor("_ColDeep", Hex(gc[0])); kit.grass.SetColor("_ColDark", Hex(gc[1]));
             kit.grass.SetColor("_ColMid", Hex(gc[2])); kit.grass.SetColor("_ColLight", Hex(gc[3])); kit.grass.SetColor("_ColTip", Hex(gc[4]));
@@ -752,6 +750,27 @@ namespace Nucleo.World
             Shader.SetGlobalVector("_NucleoOpeningColor", Hex(b.def.opening).linear); // haze and rim light toward the opening
             kit.leafFall.SetColor("_Color", Hex(b.def.leaf).linear);
             kit.waterfall.SetColor("_Color", Hex(b.def.water).linear);
+        }
+
+        static readonly string[] DarkProps = { "_ColShadow", "_ColMid", "_ColLight", "_ColHigh", "_MossShadow", "_MossMid", "_MossLight", "_StoneShadow", "_StoneMid", "_StoneLight" };
+        Color[] rockDarkDefault;
+
+        // The dark rock under floating platforms (RoomSupports) and banks: the biome's rockDark ramp, its moss and its
+        // embedded stones in the same family (the default warm-grey stones read as pink in a cold zone); the game's own
+        // colours for a biome that sets none.
+        void RockDark(Material m, BiomeDef bd)
+        {
+            if (m == null) return;
+            if (rockDarkDefault == null) { rockDarkDefault = new Color[DarkProps.Length]; for (int i = 0; i < DarkProps.Length; i++) rockDarkDefault[i] = m.GetColor(DarkProps[i]); }
+            var r = bd.rockDark;
+            bool own = r != null && r.Length >= 4;
+            var mo = bd.moss != null && bd.moss.Length >= 3 ? bd.moss : null;
+            for (int i = 0; i < DarkProps.Length; i++)
+            {
+                if (!own) { m.SetColor(DarkProps[i], rockDarkDefault[i]); continue; }
+                string hex = i < 4 ? r[i] : i < 7 ? (mo != null ? mo[i - 4] : r[i - 3]) : r[i - 7];
+                m.SetColor(DarkProps[i], Hex(hex));
+            }
         }
 
         static readonly string[] CaveRock = { "0b1a12", "1b2a24", "2f4438", "4f6b52" }, CaveBack = { "0a1f22", "0f2b2e", "17434a", "1f5f63" },
