@@ -19,6 +19,10 @@ namespace Nucleo.World
     /// crouch|lantern|reach|hide|droplantern; guard (id 1..3 by x) walk|back|face|lantern|shout; villagers startle;
     /// bars open; chains drop; stones count|roll|sync; moon place|dusk; sound play; voice giant; music set|duck|ambience;
     /// toast text; line (the friend's line, drawn in the PixelUi dialogue box).</para>
+    /// <para>The ending (design/narrativa/final.md) plays through the same player with its own script
+    /// (final-escena.json) and an <c>onFinish</c> callback instead of the arrival in G1; it adds: giant hide|show;
+    /// room corrupt (the whole room under the grey corruption) | wave (a purification wave from x, radius value);
+    /// light (text-less: <c>what</c> is the preset, e.g. "alba").</para>
     /// </summary>
     public sealed class PrologueStory : MonoBehaviour
     {
@@ -39,6 +43,7 @@ namespace Nucleo.World
         public StoryScript Script => script;
 
         readonly Drive drive = new();
+        Action<bool> finish;
 
         // actors of the current room
         RoomView room; Friend friend; Transform friendT; GameObject friendLantern, groundLantern;
@@ -51,8 +56,9 @@ namespace Nucleo.World
         Transform moon; Vector3 moonHome; Renderer moonShaft; GameObject moonBeam;
 
         /// <summary>Starts the scene. <paramref name="skipAtOnce"/>: skip it from the first frame (-nucleoStorySkip).</summary>
-        public void Init(ZoneGame g, StoryScript s, PrologueConfig c, bool skipAtOnce)
+        public void Init(ZoneGame g, StoryScript s, PrologueConfig c, bool skipAtOnce, Action<bool> onFinish = null)
         {
+            finish = onFinish;
             game = g; script = s ?? new StoryScript(); cfg = c ?? new PrologueConfig();
             timeline = new StoryTimeline(script);
             skip = new SkipHold(script.skipHold, script.skipLock, script.skipHide);
@@ -113,7 +119,8 @@ namespace Nucleo.World
             if (ended) return;
             ended = true;
             Debug.Log($"[Story] end ({(skipped ? "skipped" : "watched")}) t={t:F1}");
-            game.EndStory(skipped, script.arrivalFade);
+            if (finish != null) finish(skipped);
+            else game.EndStory(skipped, script.arrivalFade);
         }
 
         // ------------------------------------------------------------------ shots and rooms
@@ -217,8 +224,15 @@ namespace Nucleo.World
                         case "glow": glowWant = c.value; break;
                         case "bow": giant.SceneCurl = c.value > 0f ? c.value : -1f; break;
                         case "jump": drive.jump = true; break;
+                        case "hide": drive.target = float.NaN; giant.gameObject.SetActive(false); break;
+                        case "show": giant.gameObject.SetActive(true); break;
                     }
                     break;
+                case "room":
+                    if (c.what == "corrupt") game.EndingCorrupt();
+                    else if (c.what == "wave") game.EndingWave(c.x, c.value > 0f ? c.value : 30f);
+                    break;
+                case "light": game.StoryLight(c.what); break;
                 case "friend": FriendCue(c); break;
                 case "guard":
                 {
@@ -575,17 +589,25 @@ namespace Nucleo.World
                 PixelUi.Text(x + 22, y - 5, script.speaker, PixelUi.AmberLight);
                 PixelUi.TextWrapped(new Rect(x + 14, y + 14, w - 28, h - 22), line, PixelUi.Bone, 1, shown, lineGap: 2);
             }
-            if (skip.Visible && !skipping)
-            {
-                const string label = "Mantén para saltar";
-                float lw = PixelUi.Measure(label), bw = lw + 20f, bh = 26f, bx = Mathf.Round(W - bw - 8f), by = Mathf.Round(H - bh - 8f);
-                if (line != null) by = Mathf.Round(H - 48f - 10f - bh - 12f);
-                PixelUi.DrawFrame(new Rect(bx, by, bw, bh), PixelUi.Frame.Plaque, 3);
-                PixelUi.Text(bx + 10, by + 5, label, PixelUi.Bone);
-                PixelUi.Fill(new Rect(bx + 10, by + 16, lw, 3), PixelUi.Ink);
-                PixelUi.Fill(new Rect(bx + 10, by + 16, Mathf.Round(lw * skip.Progress), 3), PixelUi.Amber);
-            }
+            if (!skipping) DrawSkip(skip, W, H, line != null);
         }
+
+        /// <summary>The "hold to skip" plaque with its bar, bottom right (raised over a dialogue box when
+        /// <paramref name="overBox"/>). Shared with the credits of the ending.</summary>
+        public static void DrawSkip(SkipHold skip, float W, float H, bool overBox)
+        {
+            if (skip == null || !skip.Visible) return;
+            string label = Loc.T("ui.story.hold_skip");
+            float lw = PixelUi.Measure(label), bw = lw + 20f, bh = 26f, bx = Mathf.Round(W - bw - 8f), by = Mathf.Round(H - bh - 8f);
+            if (overBox) by = Mathf.Round(H - 48f - 10f - bh - 12f);
+            PixelUi.DrawFrame(new Rect(bx, by, bw, bh), PixelUi.Frame.Plaque, 3);
+            PixelUi.Text(bx + 10, by + 5, label, PixelUi.Bone);
+            PixelUi.Fill(new Rect(bx + 10, by + 16, lw, 3), PixelUi.Ink);
+            PixelUi.Fill(new Rect(bx + 10, by + 16, Mathf.Round(lw * skip.Progress), 3), PixelUi.Amber);
+        }
+
+        /// <summary>True while any key or pad button is held (the skip input).</summary>
+        public static bool AnyHeld() => AnyDown();
 
         // ------------------------------------------------------------------ the giant's driver
         sealed class Drive : IGiantInputSource

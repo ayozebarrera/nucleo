@@ -1,0 +1,113 @@
+{
+ "speed": 22.0,
+ "startDelay": 1.0,
+ "endHold": 4.0,
+ "fadeOut": 1.2,
+ "music": "",
+ "lines": [
+  {
+   "kind": "title",
+   "text": "HEART OF TELLUR"
+  },
+  {
+   "kind": "gap",
+   "text": ""
+  },
+  {
+   "kind": "heading",
+   "text": "loc:final.credits.game"
+  },
+  {
+   "kind": "name",
+   "text": "Capua Studios"
+  },
+  {
+   "kind": "gap",
+   "text": ""
+  },
+  {
+   "kind": "heading",
+   "text": "loc:final.credits.music"
+  },
+  {
+   "kind": "name",
+   "text": "loc:final.credits.music_by"
+  },
+  {
+   "kind": "gap",
+   "text": ""
+  },
+  {
+   "kind": "heading",
+   "text": "loc:final.credits.font"
+  },
+  {
+   "kind": "name",
+   "text": "loc:final.credits.font_by"
+  },
+  {
+   "kind": "gap",
+   "text": ""
+  },
+  {
+   "kind": "heading",
+   "text": "loc:final.credits.art"
+  },
+  {
+   "kind": "name",
+   "text": "\"Golem\" by Darwin Yamamoto (CC-BY 3.0), via Poly Pizza."
+  },
+  {
+   "kind": "name",
+   "text": "Nature Kit and Modular Cave Kit and Fantasy Town Kit, Graveyard Kit and Furniture Pack by Kenney (CC0)."
+  },
+  {
+   "kind": "name",
+   "text": "Knight Character by Quaternius (CC0)."
+  },
+  {
+   "kind": "name",
+   "text": "Stylized Nature MegaKit and Medieval Village MegaKit by Quaternius (CC0)."
+  },
+  {
+   "kind": "name",
+   "text": "KayKit Medieval Hexagon Pack by Kay Lousberg (CC0)."
+  },
+  {
+   "kind": "name",
+   "text": "Castle Kit by Kenney (CC0)."
+  },
+  {
+   "kind": "name",
+   "text": "Snake, Wasp, Spider and Cactoro creatures by Quaternius (CC0)."
+  },
+  {
+   "kind": "name",
+   "text": "Pixel effects from pixelfx by patch-gg (MIT)."
+  },
+  {
+   "kind": "gap",
+   "text": ""
+  },
+  {
+   "kind": "gap",
+   "text": ""
+  },
+  {
+   "kind": "small",
+   "text": "loc:final.credits.no_ai"
+  },
+  {
+   "kind": "gap",
+   "text": ""
+  },
+  {
+   "kind": "gap",
+   "text": ""
+  },
+  {
+   "kind": "heading",
+   "text": "loc:final.credits.thanks"
+  }
+ ]
+}

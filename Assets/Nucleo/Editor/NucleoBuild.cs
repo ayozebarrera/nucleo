@@ -58,6 +58,8 @@ namespace Nucleo.EditorTools
             Debug.Log($"[NucleoBuild] extra zones {zoneFiles.Length}");
             so.FindProperty("prologueData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/prologo.json");
             so.FindProperty("storyData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/prologo-escena.json");
+            so.FindProperty("endingData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/final-escena.json");
+            so.FindProperty("creditsData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/creditos.json");
             const string Knight = "Assets/Art/Models/QuaterniusKnight/KnightCharacter.fbx";
             so.FindProperty("guardModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(Knight);
             var kclips = AssetDatabase.LoadAllAssetsAtPath(Knight).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")).ToArray();

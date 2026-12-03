@@ -1,0 +1,349 @@
+{
+ "speaker": "loc:final.speaker",
+ "lineBase": 1.2,
+ "linePerChar": 0.07,
+ "skipHold": 1.0,
+ "skipLock": 1.0,
+ "skipHide": 2.0,
+ "skipFade": 0.6,
+ "endBlack": 0.5,
+ "arrivalFade": 1.2,
+ "music": "ending_theme",
+ "shots": [
+  {
+   "id": "1-altar",
+   "room": "N3",
+   "seconds": 8.0,
+   "fadeIn": 0.8,
+   "fadeOut": 0.0,
+   "light": "",
+   "camera": {
+    "mode": "fixed",
+    "x": 17.0,
+    "x2": 17.0,
+    "y": -1.0,
+    "panStart": 0,
+    "panSeconds": 0,
+    "push": 2.0,
+    "pushSeconds": 0.0
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "music",
+     "id": "",
+     "what": "set",
+     "x": 0.0,
+     "value": 2.0,
+     "text": "ending_theme"
+    },
+    {
+     "at": 0,
+     "who": "room",
+     "id": "",
+     "what": "corrupt",
+     "x": 0.0,
+     "value": 0.0,
+     "text": ""
+    },
+    {
+     "at": 0,
+     "who": "giant",
+     "id": "",
+     "what": "place",
+     "x": 16.0,
+     "value": 1.0,
+     "text": ""
+    },
+    {
+     "at": 0.3,
+     "who": "giant",
+     "id": "",
+     "what": "walk",
+     "x": 19.3,
+     "value": 0.3,
+     "text": ""
+    },
+    {
+     "at": 1.0,
+     "who": "giant",
+     "id": "",
+     "what": "glow",
+     "x": 0.0,
+     "value": 0.5,
+     "text": ""
+    },
+    {
+     "at": 4.2,
+     "who": "giant",
+     "id": "",
+     "what": "rest",
+     "x": 0.0,
+     "value": 0.0,
+     "text": ""
+    },
+    {
+     "at": 4.6,
+     "who": "giant",
+     "id": "",
+     "what": "glow",
+     "x": 0.0,
+     "value": 1.0,
+     "text": ""
+    },
+    {
+     "at": 5.0,
+     "who": "sound",
+     "id": "",
+     "what": "play",
+     "x": 19.5,
+     "value": 0.8,
+     "text": "altar_pickup"
+    }
+   ]
+  },
+  {
+   "id": "2-ola",
+   "room": "N3",
+   "seconds": 9.0,
+   "fadeIn": 0.0,
+   "fadeOut": 2.0,
+   "light": "",
+   "camera": {
+    "mode": "fixed",
+    "x": 17.0,
+    "x2": 17.0,
+    "y": -1.0,
+    "panStart": 0,
+    "panSeconds": 0,
+    "push": -5.0,
+    "pushSeconds": 8.0
+   },
+   "cues": [
+    {
+     "at": 0.3,
+     "who": "room",
+     "id": "",
+     "what": "wave",
+     "x": 19.5,
+     "value": 40.0,
+     "text": ""
+    },
+    {
+     "at": 0.3,
+     "who": "sound",
+     "id": "",
+     "what": "play",
+     "x": 19.5,
+     "value": 0.9,
+     "text": "purify_slam"
+    },
+    {
+     "at": 0.8,
+     "who": "light",
+     "id": "",
+     "what": "alba",
+     "x": 0.0,
+     "value": 0.0,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "id": "3-negro",
+   "room": "",
+   "seconds": 1.2,
+   "cues": []
+  },
+  {
+   "id": "4-campamento",
+   "room": "G1",
+   "seconds": 17.0,
+   "fadeIn": 1.5,
+   "fadeOut": 1.5,
+   "light": "",
+   "camera": {
+    "mode": "fixed",
+    "x": 9.0,
+    "x2": 9.0,
+    "y": -1.0,
+    "panStart": 0,
+    "panSeconds": 0,
+    "push": 0.0,
+    "pushSeconds": 0.0
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "giant",
+     "id": "",
+     "what": "place",
+     "x": 14.0,
+     "value": 0.0,
+     "text": ""
+    },
+    {
+     "at": 0,
+     "who": "giant",
+     "id": "",
+     "what": "hide",
+     "x": 0.0,
+     "value": 0.0,
+     "text": ""
+    },
+    {
+     "at": 0,
+     "who": "room",
+     "id": "",
+     "what": "corrupt",
+     "x": 0.0,
+     "value": 0.0,
+     "text": ""
+    },
+    {
+     "at": 1.5,
+     "who": "room",
+     "id": "",
+     "what": "wave",
+     "x": 14.0,
+     "value": 40.0,
+     "text": ""
+    },
+    {
+     "at": 1.5,
+     "who": "sound",
+     "id": "",
+     "what": "play",
+     "x": 14.0,
+     "value": 0.5,
+     "text": "purify_slam"
+    },
+    {
+     "at": 1.8,
+     "who": "light",
+     "id": "",
+     "what": "alba",
+     "x": 0.0,
+     "value": 0.0,
+     "text": ""
+    },
+    {
+     "at": 4.0,
+     "who": "line",
+     "id": "",
+     "what": "",
+     "x": 0.0,
+     "value": 0.0,
+     "text": "loc:final.line.1"
+    },
+    {
+     "at": 9.0,
+     "who": "line",
+     "id": "",
+     "what": "",
+     "x": 0.0,
+     "value": 0.0,
+     "text": "loc:final.line.2"
+    },
+    {
+     "at": 13.0,
+     "who": "line",
+     "id": "",
+     "what": "",
+     "x": 0.0,
+     "value": 0.0,
+     "text": "loc:final.line.3"
+    }
+   ]
+  },
+  {
+   "id": "5-alba",
+   "room": "P3",
+   "seconds": 18.0,
+   "fadeIn": 1.5,
+   "fadeOut": 2.5,
+   "light": "alba",
+   "camera": {
+    "mode": "fixed",
+    "x": 20.0,
+    "x2": 20.0,
+    "y": -1.0,
+    "panStart": 0,
+    "panSeconds": 0,
+    "push": 3.0,
+    "pushSeconds": 0.0
+   },
+   "cues": [
+    {
+     "at": 0,
+     "who": "giant",
+     "id": "",
+     "what": "place",
+     "x": 27.0,
+     "value": 0.0,
+     "text": ""
+    },
+    {
+     "at": 0,
+     "who": "giant",
+     "id": "",
+     "what": "hide",
+     "x": 0.0,
+     "value": 0.0,
+     "text": ""
+    },
+    {
+     "at": 0,
+     "who": "friend",
+     "id": "",
+     "what": "place",
+     "x": 21.0,
+     "value": 1.0,
+     "text": ""
+    },
+    {
+     "at": 2.0,
+     "who": "line",
+     "id": "",
+     "what": "",
+     "x": 0.0,
+     "value": 0.0,
+     "text": "loc:final.line.4"
+    },
+    {
+     "at": 6.0,
+     "who": "line",
+     "id": "",
+     "what": "",
+     "x": 0.0,
+     "value": 0.0,
+     "text": "loc:final.line.5"
+    },
+    {
+     "at": 11.0,
+     "who": "line",
+     "id": "",
+     "what": "",
+     "x": 0.0,
+     "value": 0.0,
+     "text": "loc:final.line.6"
+    },
+    {
+     "at": 15.0,
+     "who": "friend",
+     "id": "",
+     "what": "sit",
+     "x": 0.0,
+     "value": 0.0,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "id": "6-negro",
+   "room": "",
+   "seconds": 1.5,
+   "cues": []
+  }
+ ]
+}

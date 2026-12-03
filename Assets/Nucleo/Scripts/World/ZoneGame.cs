@@ -43,6 +43,9 @@ namespace Nucleo.World
         // The told prologue's shots (Assets/Nucleo/Data/prologo-escena.json; design/narrativa/prologo-escena.md).
         [SerializeField] TextAsset storyData;
         PrologueStory story;
+        // The ending (design/narrativa/final.md): its shots (final-escena.json) and the credits roll (creditos.json).
+        [SerializeField] TextAsset endingData, creditsData;
+        EndingFlow ending; CreditsScreen credits; SkipHold creditsSkip; float creditsT;
         /// <summary>Flags of the friend's camp in G1: up at the edge on the first visit (set by the prologue), down at the
         /// entrance from the next one (set on leaving G1).</summary>
         public const string FriendUpFlag = "amigo:arriba", FriendDownFlag = "amigo:abajo";
@@ -612,6 +615,8 @@ namespace Nucleo.World
             else LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             // -nucleoPilot prologo watches the told prologue from start to finish; -nucleoStorySkip skips it at once
             if (!title.Open && (pilotName == "prologo" || Arg("-nucleoStorySkip"))) StartStory(Arg("-nucleoStorySkip"));
+            // -nucleoEnding [scene|credits]: the ending at once (captures; design/narrativa/final.md)
+            if (!title.Open && Arg("-nucleoEnding")) StartEnding(ArgValue("-nucleoEnding", "scene") == "credits" ? EndingPhase.Credits : EndingPhase.Scene);
             if (tour.Count > 0) StartCoroutine(Tour());
         }
 
@@ -1078,9 +1083,11 @@ namespace Nucleo.World
         public void GiveRoomKeys(RoomDef def, Vector3? relicAt = null, Vector3? relicFrom = null, string[] gives = null)
         {
             var lines = new List<string>();
+            bool final = false;
             foreach (var k in gives ?? def.gives)
             {
                 if (abilityCatalog.IsAbility(k)) continue;
+                if (k == EndingRules.FinalKey) { final = !state.Has(k); continue; }
                 if (k == HeartStones.Key) { CollectHeartStone(giant.transform.position); continue; }
                 if (loadout.Give(k))
                 {
@@ -1092,6 +1099,7 @@ namespace Nucleo.World
             if (lines.Count > 0) { Say(string.Join("\n", lines), 5f); Sfx("altar_pickup", giant.transform.position); Nucleo.Audio.NucleoAudio.Current?.Duck(AltarDuckSeconds); }
             Debug.Log("[Zone] keys " + string.Join(",", state.keys));
             Save();
+            if (final) StartEnding(EndingPhase.Scene);
         }
 
         /// <summary>The golem takes a heart stone (piedras-de-corazon.md § 3): counts it, raises max health when it
@@ -1839,6 +1847,7 @@ namespace Nucleo.World
                 case "noche": sun = "9fb4e8"; si = 0.55f; fog = "17434a"; break;
                 case "atardecer": sun = "f2a05c"; si = 1.0f; break;
                 case "hora-azul": sun = "7dc0e8"; si = 0.62f; fog = "17434a"; break;
+                case "alba": sun = "ffd9a0"; si = 1.3f; break; // the ending: warm first light, the room's own haze
             }
             sunLight.color = Hex(sun); sunLight.intensity = si;
             Shader.SetGlobalVector("_NucleoFogColor", Hex(fog).linear);
@@ -1856,12 +1865,100 @@ namespace Nucleo.World
         public Vector3 StoryFrame(float x, float y, float push)
         {
             var g = room.Grid;
-            float k = Mathf.Clamp((PlaneDistance - push) / PlaneDistance, 0.2f, 1f);
+            float k = Mathf.Clamp((PlaneDistance - push) / PlaneDistance, 0.2f, 1.6f); // > 1: the ending pulls back
             float halfW = ViewHeight * 16f / 9f * 0.5f * k, halfH = ViewHeight * 0.5f * k;
             float gy = y >= 0f ? y : giant.transform.position.y + CameraFraming.Lift;
             float cx = g.W <= halfW * 2f ? g.W * 0.5f : Mathf.Clamp(x, halfW, g.W - halfW);
             float cy = g.H <= halfH * 2f ? (y >= 0f ? Mathf.Clamp(y, g.H - halfH, halfH) : g.H * 0.5f) : Mathf.Clamp(gy, halfH, g.H - halfH);
             return new Vector3(cx, cy, 0f) - Quaternion.Euler(CameraFraming.PitchDegrees, 0f, 0f) * Vector3.forward * (PlaneDistance - push);
+        }
+
+        // ------------------------------------------------------------------ the ending (design/narrativa/final.md)
+        /// <summary>True while the ending plays (scene or credits).</summary>
+        public bool EndingActive => ending != null;
+
+        /// <summary>Starts the ending at <paramref name="phase"/>: the save is marked completed at once (quitting during
+        /// the scene or the roll still counts), then the told scene, the credits and the title.</summary>
+        public void StartEnding(EndingPhase phase)
+        {
+            EndingRules.MarkCompleted(state);
+            state.SetFlag(FriendUpFlag); state.SetFlag(FriendDownFlag); // his camp is down at the entrance of G1
+            Save();
+            talking = null; showMap = false; restingAt = null; paused = false;
+            ending = new EndingFlow(phase);
+            Debug.Log($"[Final] start at {phase} t={ShotClock:F2}");
+            if (phase == EndingPhase.Credits) { BeginCredits(); return; }
+            if (story != null) Destroy(story);
+            story = gameObject.AddComponent<PrologueStory>();
+            giant.InputLocked = false; sceneLock = false;
+            var script = StoryText.Localize(StoryScript.FromJson(endingData != null ? endingData.text : null), Loc.T);
+            story.Init(this, script, prologue, false, EndingSceneEnded);
+            giant.ScriptInput = story.GiantInput;
+        }
+
+        void EndingSceneEnded(bool skipped)
+        {
+            Debug.Log($"[Final] scene {(skipped ? "skipped" : "watched")} t={ShotClock:F2}");
+            giant.ScriptInput = null; giant.SceneCurl = -1f; giant.SceneGlow = 0f;
+            CoreGlow(0f);
+            if (story != null) { Destroy(story); story = null; }
+            if (ending != null && ending.Fire(EndingEvent.SceneEnded)) BeginCredits();
+        }
+
+        void BeginCredits()
+        {
+            var data = StoryText.Localize(CreditsData.FromJson(creditsData != null ? creditsData.text : null), Loc.T);
+            credits = new CreditsScreen(data, PixelUi.LowHeight);
+            creditsSkip = new SkipHold(1f, 1f, 2f);
+            creditsT = 0f;
+            giant.gameObject.SetActive(false);
+            if (!string.IsNullOrEmpty(data.music)) Nucleo.Audio.NucleoAudio.Current?.SetMusic(data.music, 2f);
+            Debug.Log($"[Final] credits {credits.Roll.Duration:F1} s t={ShotClock:F2}");
+        }
+
+        void TickCredits(float dt)
+        {
+            creditsT += dt;
+            if (creditsSkip.Tick(PrologueStory.AnyHeld(), dt) && ending.Fire(EndingEvent.CreditsSkipped))
+            {
+                Debug.Log($"[Final] credits skipped t={ShotClock:F2}");
+                Nucleo.Audio.NucleoAudio.Current?.SetMusic(null, 0.6f);
+            }
+            else if (credits.Roll.Ended(creditsT)) ending.Fire(EndingEvent.CreditsEnded);
+            if (ending.Phase == EndingPhase.Done) EndingToTitle();
+        }
+
+        void EndingToTitle()
+        {
+            ending = null; credits = null; creditsSkip = null;
+            giant.gameObject.SetActive(true);
+            giant.ScriptInput = null;
+            Save(); title.Refresh(zones, vetaCatalog.vetas.Length); title.Open = true; giant.InputLocked = true;
+            LoadTitleSet();
+            Debug.Log($"FINAL OK: back to the title t={ShotClock:F2}");
+        }
+
+        /// <summary>The ending: the whole room under the grey corruption (the wave then clears it).</summary>
+        public void EndingCorrupt()
+        {
+            var g = room.Grid;
+            field.ResetField();
+            field.Center = room.transform.TransformPoint(new Vector3(g.W * 0.5f, g.H * 0.5f, 0.5f));
+            field.Radius = Mathf.Max(g.W, g.H) * 1.2f;
+            field.Apply(Time.time);
+        }
+
+        /// <summary>The ending: a purification wave from room x <paramref name="x"/> (at the floor) reaching
+        /// <paramref name="radius"/> metres, with the flash of the slam.</summary>
+        public void EndingWave(float x, float radius)
+        {
+            var g = room.Grid; int cx = Mathf.Clamp(Mathf.FloorToInt(x), 0, g.W - 1);
+            float y = 1f;
+            for (int cy = g.H - 1; cy >= 0; cy--) if (SolidCell(g.At(cx, cy)) && cy + 1 < g.H && !SolidCell(g.At(cx, cy + 1))) { y = cy + 1.5f; break; }
+            var p = room.transform.TransformPoint(new Vector3(x, y, 0f));
+            field.Strike(p, Time.time, radius);
+            Fx.Play("purify-slam", p, 1f, false, -1.0f, 2f, 10);
+            Shake(0.2f);
         }
 
         /// <summary>The end of the told prologue (watched or skipped): the state it leaves (free, the friend's camp up at
@@ -1928,6 +2025,13 @@ namespace Nucleo.World
                 int chosen = title.HandleInput();
                 if (chosen >= 0 && room != null) { StartSlot(chosen); StartCoroutine(FadeFromBlack(0.7f)); }
                 if (room != null) CaptureIfDue();
+                return;
+            }
+            if (ending != null && ending.Phase == EndingPhase.Credits)
+            {
+                Time.timeScale = 1f;
+                TickCredits(Time.deltaTime);
+                CaptureIfDue();
                 return;
             }
             if (StoryActive)
@@ -2202,6 +2306,17 @@ namespace Nucleo.World
         {
             if (room == null) return;
             if (title.Open) { title.Draw(); return; }
+            if (ending != null && ending.Phase == EndingPhase.Credits && credits != null)
+            {
+                PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), Color.black);
+                PixelUi.Begin();
+                credits.Draw(creditsT, PixelUi.Width, PixelUi.Height);
+                PrologueStory.DrawSkip(creditsSkip, PixelUi.Width, PixelUi.Height, false);
+                PixelUi.End();
+                float cb = credits.Roll.Black(creditsT);
+                if (cb > 0f) PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0, 0, 0, cb));
+                return;
+            }
             if (StoryActive)
             {
                 if (story.Black > 0f) PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0, 0, 0, story.Black));
