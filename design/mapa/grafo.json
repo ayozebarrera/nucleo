@@ -519,7 +519,7 @@
    [
     "SETAS"
    ],
-   "oneway: B7.2 -> B8.1 ? la puerta de las copas de B8 está en alto; el validador no llega a B7.2 desde B7.1 ni con SETAS, ni a B8.1 desde dentro de B8"
+   "oneway: B7.2 -> B8.1  la puerta de las copas de B8 está en alto; el validador no llega a B7.2 desde B7.1 ni con SETAS, ni a B8.1 desde dentro de B8 (arreglado 2026-12-03: la copa alta baja al pasillo de la puerta)"
   ],
   [
    "B3",
