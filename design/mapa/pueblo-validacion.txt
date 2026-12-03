@@ -4,7 +4,7 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   P2   [-                                     ] desde 1: puertas ['1', '2']  especiales []
   P2   [-                                     ] desde 2: puertas ['1', '2']  especiales []
   P3   [-                                     ] desde 1: puertas ['1', '9']  especiales []
-  P3   [-                                     ] desde 9: puertas ['9']  especiales []
+  P3   [-                                     ] desde 9: puertas ['1', '9']  especiales []
 
 Escrito Assets/Nucleo/Data/Zones/pueblo.json: 3 salas
 

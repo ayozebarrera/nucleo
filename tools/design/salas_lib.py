@@ -75,8 +75,10 @@ class Room:
         return self
 
     def save(self, exits, gives=(), light=False, boss=False, mapxy=(0, 0), note="", accept=None, gifts=None, sky=False, scene="",
-             decor=None, pickups=None):
-        """`pickups` = [dict(key=..., x=..., row=..., needKeys=[...])]: a small item the golem picks up by hand at that
+             decor=None, pickups=None, rest_room=""):
+        """`rest_room` = id of the rest room that hangs off this room (decision 2026-12-03, rest altars live in their own
+        rooms): an old save made at an altar this room no longer has wakes there instead (ZoneGame, RestRoomFallback).
+        `pickups` = [dict(key=..., x=..., row=..., needKeys=[...])]: a small item the golem picks up by hand at that
         cell (campamento-y-peticiones.md: the friend's requests); the cell must be open air over solid rock, so it never
         rests on a floor that can break or on a hazard. They open nothing (not part of the reachability analysis).
         `decor` = [dict(kind=..., x=..., row=...)]: set dressing the game builds at that cell, no gameplay ("mural":
@@ -91,6 +93,8 @@ class Room:
                     gives=list(gives), light=light, boss=boss, mapX=mapxy[0], mapY=mapxy[1], note=note)
         if sky or scene:
             room["sky"], room["scene"] = sky, scene
+        if rest_room:
+            room["restRoom"] = rest_room
         if gifts:
             for (x, y) in gifts:
                 assert self.g[y][x] == "K", f"{self.rid}: gift at {x},{y} is not an altar"
@@ -111,6 +115,7 @@ class Room:
 SOLID_ALWAYS = set("#")
 NEEDS = {"c": "PURIFICAR", "D": "CARGA", "F": "FUERZA", "k": None, "w": "AGUA", "M": "LOSA", "L": "LEER", "n": "LANZAR",
          "r": "CORAZON", "p": "PISOTON"}   # p: dry-root floor, stomped through from above (pisoton.md 3.8)
+DANGER = "eobqgjXB"   # enemies (e o b q g j), thorns X and a boss B: never in a room with a rest altar 'S'
 SPECIALS = "KNSBaf"     # points the reach report lists (altars, nodes, rest, boss, feeders, plug sources)
 
 
@@ -267,6 +272,15 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
                 for sy in range(cy - 1, cy + 4):
                     if 0 <= sx < W and 0 <= sy < H and fits(sx, sy) and land(sx, sy) is not None:
                         starts.add((sx, land(sx, sy)))
+        if d.isdigit() and all(cy == H - 1 for _, cy in cells):
+            # A door in the floor: the game sets the player down on the floor beside the hole, towards the room's middle
+            # (RoomGrid.ArrivalPoint, 'B'), so arriving from below needs no vine.
+            xs = [cx for cx, _ in cells]
+            sx = max(xs) + 1 if (min(xs) + max(xs) + 1) / 2 < W / 2 else min(xs) - 2
+            for sy in range(H - 2, 1, -1):
+                if 0 <= sx < W and fits(sx, sy) and grounded(sx, sy):
+                    starts.add((sx, sy))
+                    break
         seen, q = set(starts), list(starts)
         while q:
             p = q.pop()
@@ -436,6 +450,13 @@ def lint_static(rid):
                         _airlike(at(x + out, y)):
                     found.append(("repisa-en-liana", f"col {x} fila {y}: repisa suelta junto a las lianas, se pisa "
                                                      f"a media altura"))
+    # Rest rooms hold no danger (developer decision 2026-12-03, like Hollow Knight benches): a room with a rest altar 'S'
+    # must have no enemy, thorns or boss.
+    if any("S" in row for row in g):
+        bad = sorted({ch for row in g for ch in row if ch in DANGER})
+        if bad:
+            found.append(("descanso-con-peligro", f"sala con descanso 'S' y peligros {''.join(bad)} "
+                                                   f"(los descansos van en su propia sala, sin enemigos ni espinas)"))
     return found
 
 

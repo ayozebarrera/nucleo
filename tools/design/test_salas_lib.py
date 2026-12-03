@@ -92,6 +92,16 @@ class LintTest(unittest.TestCase):
         r.save({})
         self.assertIn("corrupción-sin-propósito", checks("P"))
 
+    def test_rest_altar_with_enemy_or_thorns(self):          # G4, B4 before decision 2026-12-03 (rest rooms)
+        r = room("R")
+        r.put(5, 10, "S").put(20, 10, "g")
+        r.save({})
+        self.assertIn("descanso-con-peligro", checks("R"))
+        q = room("Q")
+        q.put(5, 10, "S")
+        q.save({})
+        self.assertNotIn("descanso-con-peligro", checks("Q"))
+
     def test_accept_silences_a_check(self):
         r = room("A")
         r.fill(14, 6, 16, 10, "c")

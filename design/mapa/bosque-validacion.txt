@@ -1,9 +1,9 @@
 Llaves de zona (desde la caída de G12)
   [LEER,LIANAS,PURIFICAR] salas: ['B1', 'B12', 'B2', 'B3', 'B8']
-  [LEER,LIANAS,PISOTON,PURIFICAR] salas: ['B1', 'B12', 'B2', 'B3', 'B4', 'B5', 'B6', 'B8']
+  [LEER,LIANAS,PISOTON,PURIFICAR] salas: ['B1', 'B12', 'B13', 'B2', 'B3', 'B4', 'B5', 'B6', 'B8']
   B6: alimentadores alcanzables 3/3; corazón True
-  [+CORAZON] salas: ['B1', 'B10', 'B12', 'B2', 'B3', 'B4', 'B5', 'B6', 'B8', 'B9']
-  [+SETAS] salas: ['B1', 'B10', 'B11', 'B12', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9']
+  [+CORAZON] salas: ['B1', 'B10', 'B12', 'B13', 'B2', 'B3', 'B4', 'B5', 'B6', 'B8', 'B9']
+  [+SETAS] salas: ['B1', 'B10', 'B11', 'B12', 'B13', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9']
 Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   B1   [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '2', '9']  especiales []
   B1   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas ['1', '2', '9']  especiales []
@@ -23,19 +23,21 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   B2   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas ['1', '2']  especiales []
   B2   [LEER,LIANAS,PURIFICAR                 ] desde 3: puertas ['1', '2', '3']  especiales []
   B3   [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '3']  especiales ['K']
-  B3   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas []  especiales []
+  B3   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas ['1', '3']  especiales ['K']
   B3   [LEER,LIANAS,PURIFICAR                 ] desde 3: puertas ['1', '3']  especiales ['K']
   B3   [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '3']  especiales ['K']  (sin tocar X)
-  B3   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas []  especiales []  (sin tocar X)
+  B3   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas ['1', '3']  especiales ['K']  (sin tocar X)
   B3   [LEER,LIANAS,PURIFICAR                 ] desde 3: puertas ['1', '3']  especiales ['K']  (sin tocar X)
   B8   [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '2']  especiales ['K', 'S']
   B8   [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas ['2']  especiales ['K', 'S']
   B3   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 1: puertas ['1', '2', '3']  especiales ['K']
-  B3   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 2: puertas []  especiales []
+  B3   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 2: puertas ['1', '2', '3']  especiales ['K']
   B3   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 3: puertas ['1', '2', '3']  especiales ['K']
-  B4   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 1: puertas ['1', '2']  especiales ['K', 'S']
-  B4   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 2: puertas ['1', '2']  especiales ['K', 'S']
-  B4   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 3: puertas ['3']  especiales []
+  B4   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 1: puertas ['1', '2', '4']  especiales ['K']
+  B4   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 2: puertas ['1', '2', '4']  especiales ['K']
+  B4   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 3: puertas ['1', '2', '3', '4']  especiales ['K']
+  B4   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 4: puertas ['1', '2', '4']  especiales ['K']
+  B13  [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 1: puertas ['1']  especiales ['S']
   B5   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 1: puertas ['1', '2']  especiales ['K']
   B5   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 2: puertas ['1', '2']  especiales ['K']
   B5   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde 1: puertas ['1', '2']  especiales ['K']  (sin tocar X)
@@ -45,12 +47,13 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   B6   [LEER,LIANAS,PISOTON,PURIFICAR         ] desde N: puertas ['1']  especiales ['N', 'a']
   B5   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 1: puertas ['1', '2']  especiales ['K']
   B5   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 2: puertas ['1', '2']  especiales ['K']
-  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 1: puertas ['1', '2', '3']  especiales ['K', 'S']
-  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 2: puertas ['1', '2', '3']  especiales ['K', 'S']
-  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 3: puertas ['1', '2', '3']  especiales ['K', 'S']
+  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 1: puertas ['1', '2', '3', '4']  especiales ['K']
+  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 2: puertas ['1', '2', '3', '4']  especiales ['K']
+  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 3: puertas ['1', '2', '3', '4']  especiales ['K']
+  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 4: puertas ['1', '2', '3', '4']  especiales ['K']
   B9   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 1: puertas ['1', '2']  especiales []
   B9   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 2: puertas ['1', '2']  especiales []
-  B9   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 3: puertas []  especiales []
+  B9   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 3: puertas ['1', '2']  especiales []
   B10  [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 1: puertas ['1']  especiales ['B', 'K']
   B10  [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR] desde 2: puertas ['1', '2']  especiales ['B', 'K']
   B10  [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['B', 'K']
@@ -59,10 +62,11 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   B11  [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
   B9   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
   B9   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
-  B9   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 3: puertas []  especiales []
-  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2', '3']  especiales ['K', 'S']
-  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2', '3']  especiales ['K', 'S']
-  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3']  especiales ['K', 'S']
+  B9   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2']  especiales []
+  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2', '3', '4']  especiales ['K']
+  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2', '3', '4']  especiales ['K']
+  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3', '4']  especiales ['K']
+  B4   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 4: puertas ['1', '2', '3', '4']  especiales ['K']
   B3   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2', '3']  especiales ['K']
   B3   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2', '3']  especiales ['K']
   B3   [CORAZON,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3']  especiales ['K']
@@ -90,7 +94,7 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   B9   [AGUA,CARGA,CORAZON,FUERZA,LANZAR,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2', '3']  especiales []
   B9   [AGUA,CARGA,CORAZON,FUERZA,LANZAR,LEER,LIANAS,P:B3,P:B6,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3']  especiales []
 
-Escrito Assets/Nucleo/Data/Zones/bosque.json: 12 salas
+Escrito Assets/Nucleo/Data/Zones/bosque.json: 13 salas
 
 Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
   Sin PROBLEMAS (lianas al aire, bloqueos sin anclar, daño forzado, repisas en lianas).

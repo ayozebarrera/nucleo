@@ -345,9 +345,9 @@
     "###............vv.........vv.#####",
     "###............vv.........vv.#####",
     "###............vv.........vv.#####",
-    "###............vv.........vv.cc..2",
-    "###............vv.........vv.cc..2",
-    "###....S...K...vv.....g...vv.cc..2",
+    "4..............vv.........vv.cc..2",
+    "4..............vv.........vv.cc..2",
+    "4..........K...vv.....g...vv.cc..2",
     "##############rrrr################",
     "##############rrrr################",
     "##############.vv.################",
@@ -376,6 +376,11 @@
      "door": "3",
      "to": "B9",
      "toDoor": "1"
+    },
+    {
+     "door": "4",
+     "to": "B13",
+     "toDoor": "1"
     }
    ],
    "gives": [
@@ -385,7 +390,8 @@
    "boss": false,
    "mapX": 7,
    "mapY": 9,
-   "note": "Dentro del tronco. Descanso y veta Quietud. La costra da al nido; las raíces grises del suelo duermen: se levantan al curar el corazón (CORAZON) y abren la bajada a B9.",
+   "note": "Dentro del tronco. Una piedra de corazón en el altar del suelo; a la izquierda, la puerta de la sala de descanso (B13). La costra da al nido; las raíces grises del suelo duermen: se levantan al curar el corazón (CORAZON) y abren la bajada a B9.",
+   "restRoom": "B13",
    "pickups": [
     {
      "key": "SEMILLA",
@@ -394,6 +400,36 @@
      "needKeys": []
     }
    ]
+  },
+  {
+   "id": "B13",
+   "name": "Refugio del tronco",
+   "grid": [
+    "################",
+    "################",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............1",
+    "#..............1",
+    "#....S.........1",
+    "################"
+   ],
+   "exits": [
+    {
+     "door": "1",
+     "to": "B4",
+     "toDoor": "4"
+    }
+   ],
+   "gives": [],
+   "light": true,
+   "boss": false,
+   "mapX": 6,
+   "mapY": 9,
+   "note": "Descanso. Un hueco seco junto al árbol, sin enemigos ni espinas."
   },
   {
    "id": "B5",

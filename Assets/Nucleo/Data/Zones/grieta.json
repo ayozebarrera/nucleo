@@ -190,18 +190,18 @@
    "id": "G4",
    "name": "Galería de cristales",
    "grid": [
-    "##################################################",
-    "##################################################",
-    "######....ccc.######.k........#######............#",
-    "######....ccc........k........#######............#",
-    "#.........ccc........k........................K..#",
+    "#3333#############################################",
+    "#.........########################################",
+    "#.........ccc.######.k........#######............#",
+    "#.........ccc........k........#######............#",
+    "###.......ccc........k........................K..#",
     "#.........ccc........k...o..................######",
+    "#.......##ccc........k...........................#",
     "#.........ccc........k...........................#",
-    "#.........ccc........k...........................#",
-    "#.........ccc........k...........................#",
+    "####......ccc........k...........................#",
     "1.........ccc........k..................mm.......2",
-    "1.........ccc........k................#####......2",
-    "1.........ccc...e....k.....S..........#####......2",
+    "1.....##..ccc........k................#####......2",
+    "1.....##..ccc...e....k................#####......2",
     "#######################pppp####XXXX###############",
     "#######################vv..#######################",
     "#######################vv..#######################",
@@ -223,6 +223,11 @@
      "door": "2",
      "to": "G6",
      "toDoor": "1"
+    },
+    {
+     "door": "3",
+     "to": "G13",
+     "toDoor": "1"
     }
    ],
    "gives": [
@@ -232,7 +237,8 @@
    "boss": false,
    "mapX": 3,
    "mapY": 5,
-   "note": "Costra, pared agrietada (golpe) y espinas: repaso. Guardado a mitad. Secreto: con SETAS, la seta del bloque lleva a un fragmento. Junto al descanso, un suelo de raíz seca (PISOTON) da a una galería baja con un lecho de espinas de 7 m que solo se cruza rebotando; al otro lado, una piedra de corazón. Pasadas las espinas del descanso, la piedra que brilla que pide el amigo.",
+   "note": "Costra, pared agrietada (golpe) y espinas: repaso. Junto a la entrada, cuatro repisas suben a un hueco del techo: la sala de descanso (G13). Secreto: con SETAS, la seta del bloque lleva a un fragmento. Tras la pared agrietada, un suelo de raíz seca (PISOTON) da a una galería baja con un lecho de espinas de 7 m que solo se cruza rebotando; al otro lado, una piedra de corazón. Pasadas las espinas, la piedra que brilla que pide el amigo.",
+   "restRoom": "G13",
    "gifts": [
     {
      "x": 41,
@@ -250,6 +256,36 @@
      "needKeys": []
     }
    ]
+  },
+  {
+   "id": "G13",
+   "name": "Hueco del descanso",
+   "grid": [
+    "################",
+    "################",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#.........S....#",
+    "##....##########",
+    "##1111##########"
+   ],
+   "exits": [
+    {
+     "door": "1",
+     "to": "G4",
+     "toDoor": "3"
+    }
+   ],
+   "gives": [],
+   "light": true,
+   "boss": false,
+   "mapX": 3,
+   "mapY": 4,
+   "note": "Descanso. Una sala pequeña y tranquila sobre la entrada de la galería, sin enemigos ni espinas."
   },
   {
    "id": "G5",

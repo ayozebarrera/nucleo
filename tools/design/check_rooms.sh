@@ -7,6 +7,8 @@
 #   bloqueo-sin-anclar     a c/D/F/k/w/M group touching neither floor+ceiling nor both walls (a floating square)
 #   daño-forzado           with a plan's key set, a door/special reachable only by touching thorns X
 #   repisa-en-liana        a thin rock ledge with vines above and below (a platform in the middle of the vines)
+#   descanso-con-peligro   a room with a rest altar S that also has enemies (e o b q g j), thorns X or a boss B
+#                          (decision 2026-12-03: rest altars live in their own rooms, like Hollow Knight benches)
 #   solape en el mapa     two rooms overlap once laid out from their doors (tools/design/mapa_layout.py; printed, never fails)
 #   corrupción-sin-propósito  crust whose purifying opens nothing / thorns no path passes (printed, never fails)
 # A room keeps a finding on purpose with save(..., accept={"check": "reason"}): printed as "aceptado", not counted.
