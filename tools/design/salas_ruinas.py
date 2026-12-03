@@ -33,13 +33,13 @@ r.save({"1": "L8.2", "2": "R2.1"}, mapxy=(21, 12),
 r = Room("R2", "Calle mayor", 90, 14)
 cave(r, 1, 2, 88, 12, top=2, bottom=0, seed=42)
 r.carve(1, 10, 88, 12)
-r.put(30, 12, "d").put(60, 12, "e")
+r.put(30, 12, "d").put(62, 12, "d")                     # two centinelas patrolling the street, apart
 r.fill(40, 1, 43, 8).fill(48, 1, 51, 8).carve(44, 0, 47, 9).door_side("T", 44, 47, "3")       # up into the tower: a sheer shaft (R7)
 r.door_side("L", 10, 12, "1").door_side("R", 10, 12, "2")
 r.door_side("B", 76, 79, "4")                            # down the old steps to the temple
 r.save({"1": "R1.2", "2": "R3.1", "3": "R7.1", "4": "R4.1"}, mapxy=(22, 12),
        note="Calle larga de casas de piedra. En medio se abre el pie de la torre (solo se sube trepando por las "
-            "paredes). Al fondo, escaleras hundidas bajan al templo.")
+            "paredes). Al fondo, escaleras hundidas bajan al templo. Dos centinelas.")
 
 # ---------------------------------------------------------------- R3: the hanging houses (a side loop)
 r = Room("R3", "Casas colgantes", 40, 36)
@@ -48,11 +48,11 @@ for i, y in enumerate(range(30, 4, -5)):
     x = 4 if i % 2 == 0 else 22
     r.fill(x, y, x + 12, y)
 r.fill(6, 1, 7, 34, "v")
-r.put(28, 24, "o")
+r.put(28, 24, "d")                                       # a centinela on a house roof
 r.put(28, 4, "K")
 r.door_side("L", 32, 34, "1")
 r.save({"1": "R2.2"}, gives=["VETA:brasa"], mapxy=(24, 11),
-       note="Casas colgadas de la pared una sobre otra; arriba del todo, en la última, una veta.")
+       note="Casas colgadas de la pared una sobre otra; arriba del todo, en la última, una veta. Un centinela guarda un tejado.")
 
 # ---------------------------------------------------------------- R7: the tower (TREPAR)
 r = Room("R7", "Torre", 14, 60)
@@ -69,10 +69,10 @@ r.carve(24, 0, 27, 4).fill(25, 1, 26, 24, "v").door_side("T", 24, 27, "1")
 r.carve(13, 24, 14, 27, "L")                             # the temple's inner door: glyphs (LEER)
 r.fill(40, 1, 41, 27, "D")                              # deep roots over the way down to the plaza
 r.door_side("L", 25, 27, "2").door_side("R", 25, 27, "3")
-r.put(32, 27, "b")
+r.put(32, 27, "d")                                       # a centinela guarding the nave
 r.save({"1": "R2.4", "2": "R5.1", "3": "R6.1"}, light=True, mapxy=(23, 13),
        note="Templo del pueblo de piedra. Una puerta de glifos al oeste (la cisterna); raíces profundas al este "
-            "(la plaza, CARGA).")
+            "(la plaza, CARGA). Un centinela en la nave.")
 
 # ---------------------------------------------------------------- R5: the cistern (behind the glyphs)
 r = Room("R5", "Cisterna", 30, 40)
@@ -88,11 +88,11 @@ r.save({"1": "R4.2"}, gives=["FRAGMENTO"], mapxy=(22, 13),
 r = Room("R6", "Plaza", 70, 20)
 cave(r, 1, 3, 68, 17, top=3, bottom=0, seed=46)
 r.carve(1, 15, 68, 17)
-r.put(25, 17, "d").put(45, 17, "d").put(35, 10, "o")   # two centinelas on the square
+r.put(25, 17, "d").put(45, 17, "d")                     # two centinelas on the square
 r.fill(62, 1, 63, 17, "F")                              # the workshop's shutter (FUERZA)
 r.door_side("L", 15, 17, "1").door_side("R", 15, 17, "2")
 r.save({"1": "R4.3", "2": "R8.1"}, mapxy=(24, 13),
-       note="La plaza del pueblo, llena de corrupción: tres enemigos. Al fondo, la persiana del taller.")
+       note="La plaza del pueblo, llena de corrupción: dos centinelas. Al fondo, la persiana del taller.")
 
 # ---------------------------------------------------------------- R8: the workshop (the climb to the Sentinel)
 r = Room("R8", "Taller", 30, 40)

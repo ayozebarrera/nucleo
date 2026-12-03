@@ -173,7 +173,7 @@
     "#..........................................................................................................................................#",
     "#..........................................................................................................................................#",
     "1..........................................................................................................................................2",
-    "1...........................................................e.......................................q.................######.....######....2",
+    "1...........................................................e.......................................q............d....######.....######....2",
     "1................################................###########................################.................###############QQQQQ######.###2",
     "############################################################################################################################.....###########",
     "############################################################################################################################.....###########",
@@ -201,7 +201,7 @@
    "boss": false,
    "mapX": 23,
    "mapY": 0,
-   "note": "Termina en el brocal: el sello del Pozo en el suelo (se abre con los cuatro recuerdos).",
+   "note": "Termina en el brocal: el sello del Pozo en el suelo (se abre con los cuatro recuerdos). Una larva y un escarabajo en la cornisa; un centinela del pueblo de piedra sigue guardando el sello.",
    "sky": true,
    "scene": ""
   },
@@ -295,11 +295,35 @@
    "gives": [
     "TREPAR"
    ],
-   "light": false,
+   "light": true,
    "boss": false,
    "mapX": 27,
    "mapY": 0,
-   "note": "Final de La Cornisa: una torre de viento con la reliquia del salto por paredes abajo; al pie, la puerta del ascensor de piedra (costra)."
+   "note": "Final de La Cornisa: el interior de una torre de piedra en ruinas (columnas, escalera rota en los rellanos, un arco caído al pie, luz por las saeteras) con la reliquia del salto por paredes abajo; al pie, la puerta del ascensor de piedra (costra).",
+   "sky": false,
+   "scene": "torre",
+   "decor": [
+    {
+     "kind": "torre",
+     "x": 9,
+     "row": 35
+    },
+    {
+     "kind": "mural",
+     "x": 14,
+     "row": 27
+    },
+    {
+     "kind": "mural",
+     "x": 14,
+     "row": 51
+    },
+    {
+     "kind": "mural",
+     "x": 8,
+     "row": 68
+    }
+   ]
   },
   {
    "id": "K7",

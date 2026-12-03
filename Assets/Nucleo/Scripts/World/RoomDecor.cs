@@ -40,6 +40,9 @@ namespace Nucleo.World
                     case "flores":
                         BuildHeartFlowers(at, state);
                         break;
+                    case "torre":
+                        BuildTowerInside();
+                        break;
                     default:
                         Debug.LogWarning($"[Room] {Def.id}: unknown decor '{d.kind}'");
                         break;
@@ -176,6 +179,58 @@ namespace Nucleo.World
                 if (f == null) continue;
                 f.transform.SetParent(root, true);
                 bloom.Grow(f.transform, Mathf.Abs(x - mid) / Mathf.Max(1f, x1 - mid) * 1.6f + Mathf.Abs(ProcMesh.Hash(k, 4, salt, seed)) * 0.3f);
+            }
+        }
+
+        // ------------------------------------------------------------------ inside the Wind Tower (K6, La Cornisa)
+        // The biome slots stand on floors, so a 70 m shaft stayed bare above its foot. "torre": the tower's own masonry up
+        // its whole height, behind the play plane: one stone column per storey against each wall (some fallen, some only a
+        // broken stump: a ruin, not a stack of copies), and arrow slits on the back wall whose cold dusk light falls in
+        // slanting shafts across the tower. Models and material come from the room scene's "mid.trees" slot (pillar-stone,
+        // towerStone in Biomes/cornisa.json "mid.trees@torre").
+        const float TowerStorey = 8f;
+
+        void BuildTowerInside()
+        {
+            var root = new GameObject("TowerInside").transform;
+            root.SetParent(transform, false);
+            var stone = Slot("mid.trees");
+            var map = MapFor(stone);
+            int storeys = Mathf.CeilToInt(Grid.H / TowerStorey);
+            for (int s = 0; s < storeys; s++)
+                for (int side = 0; side < 2; side++)
+                {
+                    float roll = Mathf.Abs(ProcMesh.Hash(s, side, 91, seed));
+                    if (roll < 0.18f) continue; // fallen: a gap in the colonnade
+                    bool stump = roll > 0.78f;  // broken: only the lower part stands
+                    float h = stump ? TowerStorey * (0.35f + 0.25f * Mathf.Abs(ProcMesh.Hash(s, side, 92, seed))) : TowerStorey + 0.2f;
+                    float x = side == 0 ? 2.4f : Grid.W - 2.4f;
+                    x += ProcMesh.Hash(s, side, 93, seed) * 0.4f;
+                    var go = PutModelMapped(Pick(stone, s * 2 + side), new Vector3(x, s * TowerStorey - 0.1f, 3.4f + side * 0.5f), h, s * 23f + side * 90f, map);
+                    if (go != null) go.transform.SetParent(root, true);
+                }
+            // arrow slits: every other storey, on alternate sides, a thin cold glow in the back wall and its shaft
+            for (int s = 1; s < storeys; s += 2)
+            {
+                bool left = (s / 2) % 2 == 0;
+                float x = left ? 5.2f : Grid.W - 5.2f, y = s * TowerStorey + 4.2f;
+                var glow = new Material(kit.shaft);
+                glow.SetColor("_Color", NucleoPaletteHex("e8c49c").linear); glow.SetFloat("_Intensity", 0.6f); glow.SetFloat("_Mote", 2f);
+                Put("SlitGlow", Quad(0.9f, 3.2f), glow, new Vector3(x, y, 7.5f), false).transform.SetParent(root, true);
+                var core = new Material(kit.shaft);
+                core.SetColor("_Color", NucleoPaletteHex("fffbe3").linear); core.SetFloat("_Intensity", 0.9f); core.SetFloat("_Mote", 4f);
+                Put("Slit", Quad(0.28f, 2.2f), core, new Vector3(x, y, 7.4f), false).transform.SetParent(root, true);
+                var ray = new Material(kit.shaft);
+                ray.SetColor("_Color", NucleoPaletteHex("e8c49c").linear); ray.SetFloat("_Intensity", 0.12f);
+                float width = 1.1f, len = 14f;
+                var m = new Mesh { name = "SlitRay" };
+                m.vertices = new[] { new Vector3(-width / 2, 0, 0), new Vector3(width / 2, 0, 0), new Vector3(-width * 1.4f, -len, 0), new Vector3(width * 1.4f, -len, 0) };
+                m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+                m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
+                m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(width * 3, len, 1));
+                var r = Put("SlitShaft", m, ray, new Vector3(x, y + 1f, 6.5f), false);
+                r.transform.localRotation = Quaternion.Euler(0, 0, left ? 28f : -28f);
+                r.transform.SetParent(root, true);
             }
         }
 

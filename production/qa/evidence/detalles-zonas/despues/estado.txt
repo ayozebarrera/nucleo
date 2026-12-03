@@ -1,0 +1,4 @@
+Galería 2026-12-03 23:55 (worktree a12ce8a)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-detalles-zonas/Builds/macOS-test/Nucleo.app
+Manifiesto: /private/tmp/claude-501/-Users-abarrera-Developer-projects-personal-nucleo/1021d890-36c0-4ec3-9a37-99a5dbe6cfa5/scratchpad/m4.txt
+Lanzamientos: 3; capturas correctas: 3; fallidas: 0; tiempo: 8 s

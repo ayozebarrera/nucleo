@@ -178,11 +178,11 @@
   "escoria": {
     "size": 1.5,
     "paint": [
-      { "material": "Green_Main", "shadow": "1c1924", "mid": "2e1a2a", "light": "7a4a3a", "high": "a06a4a", "emission": 0, "corrupt": false },
+      { "material": "Green_Main", "shadow": "4a2430", "mid": "6a2e36", "light": "a65a2e", "high": "d97a3e", "emission": 0, "corrupt": false },
       { "material": "Spikes", "shadow": "2a0d12", "mid": "4a1219", "light": "d9662a", "high": "ffb060", "emission": 0.9, "corrupt": true },
       { "material": "Eye_White", "shadow": "7a1a22", "mid": "a8262c", "light": "d97a3e", "high": "ffd08a", "emission": 1.0, "corrupt": true },
       { "material": "Eye_Black", "shadow": "140a0e", "mid": "2a0d12", "light": "4a1219", "high": "7a1a22", "emission": 0, "corrupt": false },
-      { "material": "*", "shadow": "110e17", "mid": "2e1a2a", "light": "452436", "high": "5e3040", "emission": 0, "corrupt": false }
+      { "material": "*", "shadow": "1c1924", "mid": "2e1a2a", "light": "4a2430", "high": "6a2e36", "emission": 0, "corrupt": false }
     ],
     "coreGain": 0.25,
     "hits": 2, "slamHits": 1, "damage": 1,

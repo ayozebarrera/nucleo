@@ -137,10 +137,15 @@ de despertar. Evidencias: `production/qa/evidence/serpiente/`.
 ## Enemigos de Los Hornos y Las Ruinas
 
 Lógica pura en `Assets/Nucleo/Scripts/Gameplay/ZoneEnemyLogic.cs` (tests: `Assets/Tests/EditMode/ZoneEnemyLogicTests.cs`).
-Cada zona tiene su enemigo propio; se colocan solo en `tools/design/salas_hornos.py` (F1, F4 ×2, F7) y
-`tools/design/salas_ruinas.py` (R1, R2, R6 ×2), sustituyendo marcadores que repetían enemigos de la Grieta y el Bosque.
-Quedan de antes, sin cambiar (decisión 2026-12-03, no hay otro enemigo de suelo que las sustituya): la polilla de F2
-(pozo vertical), los brotes de F3 (torretas de la fragua), y en las Ruinas la larva de R2, la polilla de R3 y R6 y el brote de R4.
+Cada zona tiene su enemigo propio; se colocan en `tools/design/salas_hornos.py` (F1, F2, F3 ×2, F4 ×2, F7) y
+`tools/design/salas_ruinas.py` (R1, R2 ×2, R3, R4, R6 ×2). Reparto por zona (repaso 2026-12-03, rama detalles-zonas):
+la polilla de F2 pasó a una escoria en un rellano (la chimenea es obra, no una cueva: sin murciélago), los brotes de F3 a
+dos escorias sobre los yunques; en las Ruinas la larva de R2, la polilla de R3 y el brote de R4 pasaron a centinelas y la
+polilla de R6 se quitó (ya hay dos centinelas). Fuera de su zona solo se usan donde encajan: un centinela guarda el sello
+del Pozo en K5 (La Cornisa es del pueblo de piedra), una escoria en el brocal del Pozo (H1) y dos murciélagos colgados bajo
+los rellanos rotos de H2 (cavidad natural). En Aguas muertas, cangrejos en el fondo y medusas sobre el agua (M1, M2, M6;
+la anguila `y` sigue sin implementar y ya no se coloca allí). La Cornisa conserva polillas, escarabajo, larva y brote:
+bichos de acantilado al aire libre.
 
 `escoria` (`EscoriaTuning`, letra `x`, `EscoriaEnemy`; Los Hornos): un terrón de escoria de la forja con esquirlas
 enfriadas en el lomo y un ojo fundido. Repta por su suelo (`speed`); si los pies del gólem están a menos de

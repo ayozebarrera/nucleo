@@ -365,6 +365,23 @@
    "noOutline": true,
    "rim": 0,
    "band": "far"
+  },
+  {
+   "name": "crystal",
+   "colors": [
+    "17434a",
+    "2f7f7a",
+    "5fd0c0",
+    "c0f8f0"
+   ],
+   "mask": "",
+   "emission": "5fe0d0",
+   "emissionK": 1.1,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0.3,
+   "band": ""
   }
  ],
  "slots": [
@@ -708,6 +725,284 @@
    "minH": 1,
    "maxH": 2,
    "note": ""
+  },
+  {
+   "slot": "far.trees@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "a closed grotto: no woods behind",
+   "yawJitter": -1
+  },
+  {
+   "slot": "far.rays@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "back.wall@descanso",
+   "models": [],
+   "material": "backWall",
+   "leaves": "",
+   "density": 1.6,
+   "minH": 5,
+   "maxH": 9,
+   "note": "the grotto's own mossy rock all round",
+   "yawJitter": -1
+  },
+  {
+   "slot": "mid.trees@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "mid.bushes@descanso",
+   "models": [
+    "proc:bush"
+   ],
+   "material": "midLeaves",
+   "leaves": "midLeaves",
+   "density": 0.8,
+   "minH": 1.2,
+   "maxH": 2.2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "mid.boulders@descanso",
+   "models": [
+    "rock_tallA",
+    "rock_tallB",
+    "rock_tallC"
+   ],
+   "material": "crystal",
+   "leaves": "",
+   "density": 1.2,
+   "minH": 1.4,
+   "maxH": 2.6,
+   "note": "a cluster of pale crystal behind the altar: the Grieta's own light",
+   "yawJitter": 45
+  },
+  {
+   "slot": "mid.falls@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ceil.stalactites@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.6,
+   "minH": 0.4,
+   "maxH": 1.2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ceil.lianas@descanso",
+   "models": [
+    "Plant_7",
+    "Clover_1"
+   ],
+   "material": "root",
+   "leaves": "fern",
+   "density": 2.6,
+   "minH": 2,
+   "maxH": 5,
+   "note": "roots and runners hanging thick over the altar",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ceil.grass@descanso",
+   "models": [
+    "Grass_Wispy_Tall"
+   ],
+   "material": "hangGrass",
+   "leaves": "",
+   "density": 1.6,
+   "minH": 1,
+   "maxH": 2.5,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ceil.moss@descanso",
+   "models": [],
+   "material": "hangGrass",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.2,
+   "maxH": 0.8,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "ground.roots@descanso",
+   "models": [],
+   "material": "root",
+   "leaves": "",
+   "density": 0.9,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "play.plants@descanso",
+   "models": [
+    "Fern_1",
+    "Plant_7"
+   ],
+   "material": "fern",
+   "leaves": "",
+   "density": 1.2,
+   "minH": 0.4,
+   "maxH": 0.9,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "play.back@descanso",
+   "models": [
+    "Bush_Common"
+   ],
+   "material": "fern",
+   "leaves": "bush",
+   "density": 0.4,
+   "minH": 0.8,
+   "maxH": 1.3,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "play.accents@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "play.glow@descanso",
+   "models": [
+    "rock_tallA",
+    "rock_tallC"
+   ],
+   "material": "crystal",
+   "leaves": "",
+   "density": 5.0,
+   "minH": 0.3,
+   "maxH": 0.7,
+   "note": "small crystal shards in the moss",
+   "yawJitter": -1
+  },
+  {
+   "slot": "play.stones@descanso",
+   "models": [
+    "Rock_Medium_1",
+    "Rock_Medium_2"
+   ],
+   "material": "stone",
+   "leaves": "",
+   "density": 0.6,
+   "minH": 0.4,
+   "maxH": 0.7,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "near.big@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "near.plants@descanso",
+   "models": [
+    "Plant_1_Big",
+    "Fern_1"
+   ],
+   "material": "nearDark",
+   "leaves": "",
+   "density": 0.8,
+   "minH": 1.6,
+   "maxH": 2.8,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "air.fireflies@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.4,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "air.leaves@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "air.drips@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.4,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
+  },
+  {
+   "slot": "air.fog@descanso",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.6,
+   "minH": 1,
+   "maxH": 2,
+   "note": "",
+   "yawJitter": -1
   }
  ]
 }

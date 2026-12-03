@@ -20,7 +20,7 @@
     "#......................................#",
     "#...##########.........................#",
     "#......................................#",
-    "#......................................#",
+    "#.....................x................#",
     "##############################.....#####",
     "##############################22222#####"
    ],
@@ -41,7 +41,7 @@
    "boss": false,
    "mapX": 26,
    "mapY": 1,
-   "note": "Bajo el sello: el brocal del Pozo. Los glifos de las paredes cuentan los cuatro recuerdos. Abajo, la caída."
+   "note": "Bajo el sello: el brocal del Pozo. Los glifos de las paredes cuentan los cuatro recuerdos. Abajo, la caída. Una escoria en el brocal."
   },
   {
    "id": "H2",
@@ -92,7 +92,7 @@
     "#..............#",
     "#..............#",
     "######.........#",
-    "#..............#",
+    "#..s...........#",
     "#..............#",
     "#..............#",
     "#..............#",
@@ -128,7 +128,7 @@
     "#..............#",
     "#..............#",
     "#.........######",
-    "#..............#",
+    "#...........s..#",
     "#..............#",
     "#..............#",
     "#..............#",
@@ -215,7 +215,7 @@
    "boss": false,
    "mapX": 26,
    "mapY": 2,
-   "note": "Caída larga por el Pozo, que atraviesa las Ruinas (se construyeron a su alrededor). Solo se baja."
+   "note": "Caída larga por el Pozo, que atraviesa las Ruinas (se construyeron a su alrededor). Solo se baja. Dos murciélagos cuelgan bajo los rellanos rotos."
   }
  ]
 }

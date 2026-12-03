@@ -128,10 +128,13 @@ r.save({"1": "G3.2", "2": "G6.1", "3": "G13.1"}, gives=["FRAGMENTO"], gifts={(41
 # hazards. Reached from G4 by the ledges up to the hole in its ceiling; you come up beside the hole (ArrivalPoint 'B').
 r = Room("G13", "Hueco del descanso", 16, 11)
 r.carve(1, 2, 14, 8)
+r.fill(1, 2, 3, 2).fill(1, 3, 1, 3).fill(12, 2, 14, 2).fill(13, 3, 14, 3).fill(14, 4, 14, 4)   # a rounded grotto
+r.fill(6, 2, 7, 2)                                       # a lump of the ceiling where the roots come through
 r.carve(2, 9, 5, 9).door_side("B", 2, 5, "1")
 r.put(10, 8, "S")
-r.save({"1": "G4.3"}, light=True, mapxy=(10, 1),
-       note="Descanso. Una sala pequeña y tranquila sobre la entrada de la galería, sin enemigos ni espinas.")
+r.save({"1": "G4.3"}, light=True, mapxy=(10, 1), scene="descanso",
+       note="Descanso. Una gruta pequeña de musgo sobre la entrada de la galería: raíces colgando sobre el altar y "
+            "cristal pálido detrás (escena 'descanso' de Biomes/grieta.json). Sin enemigos ni espinas.")
 
 # ---------------------------------------------------------------- G5: optional ledge
 r = Room("G5", "Repisa alta", 28, 10)
