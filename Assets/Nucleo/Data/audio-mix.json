@@ -6,6 +6,19 @@
   "campBed": "camp_fire", "campBedVolume": 0.6,
   "titleMusic": "prologue_theme", "titleBed": "title_night", "titleBedVolume": 0.8,
   "regenSound": "regen_tick", "regenVolume": 0.6,
+  "_music": "zone -> theme, room overrides (empty music = silence), boss room -> phase 1 / phase 2 (from boss phase phase2At); mezcla.md does not ask for silence in rest or altar rooms, so roomMusic is empty",
+  "defaultZoneMusic": "theme_grieta",
+  "zoneMusic": [
+    { "zone": "pueblo", "music": "prologue_theme" },
+    { "zone": "grieta", "music": "theme_grieta" },
+    { "zone": "bosque", "music": "theme_bosque" }
+  ],
+  "roomMusic": [],
+  "bossMusic": [
+    { "room": "G11", "phase1": "boss_guardian", "phase2": "boss_guardian_2", "phase2At": 1 },
+    { "room": "B10", "phase1": "boss_guardiana", "phase2": "boss_guardiana_2", "phase2At": 1 }
+  ],
+  "zoneMusicFade": 2.5, "bossMusicFade": 0.5, "bossPhaseFade": 0.3, "victoryFade": 3.0, "victorySilence": 4.0,
   "defaultMaxInstances": 4,
   "limits": [
     { "clip": "boss_slam", "max": 2 },

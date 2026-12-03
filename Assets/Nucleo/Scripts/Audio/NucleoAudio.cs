@@ -171,12 +171,26 @@ namespace Nucleo.Audio
 
         /// <summary>Crossfades the music deck to the looping clip <paramref name="name"/> over <paramref name="fade"/>
         /// seconds. Null or empty fades the music out. Asking for the track already playing does nothing.</summary>
-        public void SetMusic(string name, float fade = 1.5f)
+        /// <param name="sync">Start the new clip at the playback position of the current one (for two intensities of
+        /// one boss theme rendered on the same grid: the change lands on the beat).</param>
+        public void SetMusic(string name, float fade = 1.5f, bool sync = false)
         {
             EnsureSources();
+            musicAfterAt = -1f;
             LogBed("music", name, 1f);
-            music.Set(string.IsNullOrEmpty(name) ? null : Find(name), 1f, fade);
+            music.Set(string.IsNullOrEmpty(name) ? null : Find(name), 1f, fade, sync);
         }
+
+        /// <summary>Plays <paramref name="name"/> after <paramref name="delay"/> seconds of game time (e.g. the zone
+        /// theme after a short silence once a boss falls). Any SetMusic before then cancels it.</summary>
+        public void SetMusicAfter(float delay, string name, float fade = 1.5f)
+        {
+            musicAfterAt = Time.time + Mathf.Max(0f, delay);
+            musicAfterName = name; musicAfterFade = fade;
+        }
+
+        float musicAfterAt = -1f, musicAfterFade;
+        string musicAfterName;
 
         /// <summary>Sets the main ambience bed (cave_drone): crossfades to <paramref name="name"/> at
         /// <paramref name="volume"/>, or only ramps the volume when that bed already plays. Null or empty fades it out.</summary>
@@ -274,6 +288,7 @@ namespace Nucleo.Audio
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
+            if (musicAfterAt >= 0f && Time.time >= musicAfterAt) SetMusic(musicAfterName, musicAfterFade);
             for (int i = pending.Count - 1; i >= 0; i--)
             {
                 if (Time.time < pending[i].at) continue; // game time: a pilot run (fixed capture step) runs faster than real time
@@ -417,7 +432,7 @@ namespace Nucleo.Audio
                 active = a;
             }
 
-            public void Set(AudioClip clip, float volume, float fade)
+            public void Set(AudioClip clip, float volume, float fade, bool sync = false)
             {
                 if (clip == null || volume <= 0f)
                 {
@@ -426,9 +441,12 @@ namespace Nucleo.Audio
                     return;
                 }
                 if (active.Playing && active.Clip == clip) { active.FadeTo(volume, fade); return; }
+                var was = active;
                 active.FadeTo(0f, fade, true);
                 active = active == a ? b : a;
                 active.Start(clip, 0f);
+                if (sync && was.Source.isPlaying && was.Clip != null && clip.samples > 0)
+                    active.Source.timeSamples = was.Source.timeSamples % clip.samples;
                 active.FadeTo(volume, fade);
             }
 

@@ -135,7 +135,7 @@ def _taiko(r):
     return membrane(36, 2.2, r, drop=1.6, tau=0.6, slap=0.5) + lp(shaped_noise(samples(2.2), r, -6), 120) * env_exp(samples(2.2), 0.4) * 0.4
 
 
-def boss_guardian():
+def boss_guardian(extra=None):
     """60 s, 96 BPM, 24 bars of 4/4. D Phrygian. Stone drums, a low bowed ostinato with the b2 (Eb) dread, a choir drone,
     and the twisted motif (A - Eb - D - Bb) on heavy low strings and a detuned, magenta-tinted bell."""
     r = rng(8000)
@@ -198,6 +198,8 @@ def boss_guardian():
         sw = np.clip(np.sin(2 * np.pi * t / (8 * bar_s)), 0, 1) ** 3
         return x * trem * sw
     out += _cont(shimmer, L) * 0.015
+    if extra is not None:  # phase 2 (gen_bosses.boss_guardian_2): extra layers on the same grid, its own rng, so the
+        extra(out, L, bar_s, beat)  # shared layers and the reverb (drawn from r after this) stay sample-identical
     return _verb(out, r, rt=2.2, wet=0.25, damp=4500)
 
 

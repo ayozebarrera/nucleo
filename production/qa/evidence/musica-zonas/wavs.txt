@@ -1,0 +1,9 @@
+clip                     dur s   LUFS   dBTP  seam step p99.9 step  ratio  rms end/start dB
+boss_guardian_2.wav      60.00  -18.5   -1.9    0.01984    0.05765   0.34            -16.10
+boss_guardian.wav        60.00  -20.0   -4.8    0.00708    0.05450   0.13            -19.25
+boss_guardiana_2.wav     38.40  -18.5   -1.4    0.01102    0.05804   0.19            -15.82
+boss_guardiana.wav       38.40  -20.0   -5.7    0.00729    0.05763   0.13            -12.72
+prologue_theme.wav       60.00  -22.0   -6.6    0.00418    0.04587   0.09              1.58
+theme_bosque.wav         48.00  -20.0   -5.5    0.00546    0.07590   0.07             -0.71
+theme_grieta.wav         60.00  -20.0   -5.1    0.01242    0.05377   0.23             -2.07
+title_night.wav          16.00  -29.0   -6.6    0.01028    0.03027   0.34             -1.01

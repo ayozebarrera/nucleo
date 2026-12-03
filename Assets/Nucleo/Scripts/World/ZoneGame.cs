@@ -630,7 +630,7 @@ namespace Nucleo.World
             else if (water) a.SetAmbience2("water_flow", 0.5f, 1.5f); // mezcla.md 5.2: 0.7 -> 0.5 (second bed <= -35)
             else if (corrupt) a.SetAmbience2("corruption_hum", a.Mix.CorruptionVolume(NearestCorruption()), 1.5f);
             else a.SetAmbience2(null, 0f, 1.5f);
-            if (!(def.boss && !state.Flag(def.id + ":boss"))) a.SetMusic(bio != null && !string.IsNullOrEmpty(bio.music) ? bio.music : "theme_grieta", 2.5f);
+            if (!(def.boss && !state.Flag(def.id + ":boss"))) a.SetMusic(a.Mix.ZoneMusicFor(zone.biome, def.id, bio?.music), a.Mix.zoneMusicFade); // audio-mix.json zoneMusic
         }
 
         void LoadRoom(string id, string door, Vector2? feet, bool storySet = false)
@@ -1194,7 +1194,9 @@ namespace Nucleo.World
         {
             state.SetFlag(room.Def.id + ":boss");
             Sfx("boss_defeat", guardian.transform.position);
-            Nucleo.Audio.NucleoAudio.Current?.SetMusic(null, 2f);
+            var am = Nucleo.Audio.NucleoAudio.Current;
+            am?.SetMusic(null, 2f);
+            am?.SetMusicAfter(am.Mix.victorySilence, am.Mix.ZoneMusicFor(zone.biome, room.Def.id, kit.biome?.music), am.Mix.victoryFade);
             // The closing purification (design/concepto.md, "Decisión de combate"): a cleansing wave from the boss's body
             // clears the room's corruption; nothing is asked of the player.
             var bossAt = guardian.transform.position + Vector3.up * 2f;
@@ -1280,12 +1282,15 @@ namespace Nucleo.World
         readonly List<GameObject> bossGates = new();
         /// <summary>Horizontal distance (m) at which a waiting boss notices the hero.</summary>
         const float BossWakeDistance = 13f;
+        int bossMusicPhase;
 
         // Boss rooms close every exit with fallen rock once the fight starts, and open them when it ends.
         void LockBossRoom()
         {
             Sfx("gate_close", giant.transform.position);
-            Nucleo.Audio.NucleoAudio.Current?.SetMusic("boss_guardian", 0.5f);
+            var am = Nucleo.Audio.NucleoAudio.Current;
+            bossMusicPhase = 0;
+            am?.SetMusic(am.Mix.BossMusicFor(room.Def.id, 0) ?? "boss_guardian", am.Mix.bossMusicFade);
             var g = room.Grid;
             foreach (var e in room.Def.exits)
             {
@@ -1600,6 +1605,18 @@ namespace Nucleo.World
                 Debug.Log($"[Zone] boss engaged at hero x={giant.transform.position.x:F1}");
                 Sfx("boss_slam", guardian.transform.position, 0.8f);
                 if (bossGates.Count == 0) LockBossRoom();
+            }
+            // Boss music phase 2 at the boss's phase change, started at the same position (audio-mix.json bossMusic).
+            if (guardian != null && guardian.Engaged && !guardian.Defeated)
+            {
+                int bossPh = guardian is ForestGuardian musicDoe ? musicDoe.Phase : guardian is Guardian musicGolem && musicGolem.Phase2 ? 1 : 0;
+                if (bossPh != bossMusicPhase)
+                {
+                    bossMusicPhase = bossPh;
+                    var phaseAudio = Nucleo.Audio.NucleoAudio.Current;
+                    var track = phaseAudio?.Mix.BossMusicFor(room.Def.id, bossPh);
+                    if (track != null) phaseAudio.SetMusic(track, phaseAudio.Mix.bossPhaseFade, sync: true);
+                }
             }
             if (!paused) UpdateDialogue();
             CheckExits();
