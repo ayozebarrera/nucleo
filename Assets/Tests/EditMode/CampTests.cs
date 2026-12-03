@@ -215,7 +215,9 @@ namespace Nucleo.Tests
             // brizna-lagos (needs only AGUA) became sayable with the Lagos (L4 gives AGUA): it is the friend noticing the
             // turquoise in the giant's cracks, meant for exactly then
             Assert.That(given.Contains("AGUA"), Is.True, "the Lagos give AGUA");
-            foreach (var id in new[] { "trae-agua", "trae-brujula", "recuerdo-3", "recuerdo-4", "pide-brujula" })
+            // recuerdo-3 (needs MEMORIA_3) became sayable with the lake shrine (L6): the third memory is meant for then
+            Assert.That(given.Contains("MEMORIA_3"), Is.True, "the lake shrine gives MEMORIA_3");
+            foreach (var id in new[] { "trae-agua", "trae-brujula", "recuerdo-4", "pide-brujula" })
             {
                 var e = Array.Find(d.entries, x => x.id == id);
                 Assert.That(e, Is.Not.Null, id);
