@@ -26,7 +26,7 @@ r.put(3, 10, "P")                                     # the giant, chained, on t
 r.fill(11, 2, 11, 10, "R")                            # the cell bars, floor to ceiling
 r.fill(21, 9, 34, 10)                                 # the dais: one 2 m jump up to the door
 r.door_side("R", 6, 8, "1")
-r.save({"1": "P2.1"}, mapxy=(0, 0), scene="celda",
+r.save({"1": "P2.1"}, mapxy=(4, 1), scene="celda",
        note="Tres noches: el amigo trae piedras que brillan; al atardecer abre la celda y suelta al gigante.")
 
 # ---------------------------------------------------------------- P2: the streets at dusk (shots 6-8 of the scene)
@@ -41,7 +41,7 @@ r.fill(31, 12, 52, 13)                                # the market terrace (2 m 
 r.put(46, 11, "G")                                    # guard 2
 r.fill(62, 8, 76, 9)                                  # the gate arch (anchored to the tower), 4 m clear under it
 r.put(67, 7, "G")                                     # the sentry on top of the arch
-r.save({"1": "P1.1", "2": "P3.1"}, mapxy=(1, 0), sky=True, scene="calles",
+r.save({"1": "P1.1", "2": "P3.1"}, mapxy=(5, 1), sky=True, scene="calles",
        note="La huida al atardecer: los vecinos se encierran y los guardias se apartan; nadie corta el paso.")
 
 # ---------------------------------------------------------------- P3: the edge of the crack
@@ -53,7 +53,7 @@ r.fill(0, 4, 0, 8)                                    # the last stretch of the 
 r.door_side("L", 9, 11, "1")
 r.fill(33, 6, 39, 11).fill(36, 3, 39, 5)             # the cliff beyond the crack
 r.carve(26, 12, 31, 15).door_side("B", 26, 31, "9")   # the crack: down into La Grieta
-r.save({"1": "P2.2", "9": "G1.P"}, mapxy=(2, 0), sky=True, scene="borde",
+r.save({"1": "P2.2", "9": "G1.P"}, mapxy=(7, 1), sky=True, scene="borde",
        note="El amigo se queda arriba y monta su campamento; el gigante baja por la grieta a G1.")
 
 

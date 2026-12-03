@@ -26,7 +26,7 @@ r.fill(9, 5, 12, 5)                                      # the sill in front of 
 r.fill(3, 1, 4, 37, "v")                                 # roots the whole height
 for y in (12, 20, 28):
     r.fill(8, y, 12, y)                                  # ledges off the roots
-r.save({"1": "G3.4", "2": "S2.1"}, gives=["MURO:S1"], mapxy=(0, 6),
+r.save({"1": "G3.4", "2": "S2.1"}, gives=["MURO:S1"], mapxy=(0, 4),
        note="Pozo bajo G3. Arriba, una pared agrietada que solo se ve desde aquí: atajo Bosque → Grieta.")
 
 # ---------------------------------------------------------------- S2: hanging roots over a void
@@ -40,7 +40,7 @@ for x in (15, 21, 27, 33, 39, 45):
 r.fill(50, 6, 58, 6)
 r.door_side("R", 3, 5, "2")
 r.put(30, 13, "o")
-r.save({"1": "S1.2", "2": "S3.1"}, mapxy=(1, 7),
+r.save({"1": "S1.2", "2": "S3.1"}, mapxy=(0, 6),
        note="Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo.")
 
 # ---------------------------------------------------------------- S3: the echo crack (up needs SETAS)
@@ -52,7 +52,7 @@ for i, y in enumerate(range(51, 10, -4)):                 # ...and on ledges in 
     x = 7 if i % 2 == 0 else 2
     r.fill(x, y, x + 3, y).put(x + 1, y - 1, "m").put(x + 2, y - 1, "m")
 r.door_side("R", 52, 54, "2").door_side("L", 52, 54, "3")
-r.save({"1": "S2.2", "2": "S5.1", "3": "S4.1"}, mapxy=(2, 7),
+r.save({"1": "S2.2", "2": "S5.1", "3": "S4.1"}, mapxy=(2, 6),
        note="Pozo alto y fino con setas en las paredes. La primera vez se baja cayendo; subir pide SETAS.")
 
 # ---------------------------------------------------------------- S4: the root nest
@@ -61,7 +61,7 @@ cave(r, 1, 3, 44, 18, top=3, bottom=1, seed=24)
 r.carve(36, 15, 44, 18).door_side("R", 16, 18, "1")
 r.put(20, 17, "g").put(28, 17, "q")
 r.carve(6, 18, 9, 19).door_side("B", 6, 9, "2")
-r.save({"1": "S3.3", "2": "S7.1"}, mapxy=(1, 9),
+r.save({"1": "S3.3", "2": "S7.1"}, mapxy=(1, 8),
        note="Cámara del enemigo propio de La Sima (provisional: raíz acechante y escarabajo).")
 
 # ---------------------------------------------------------------- S5: the root bridge
@@ -81,7 +81,7 @@ cave(r, 1, 2, 66, 12, top=2, bottom=1, seed=26)
 r.carve(1, 2, 6, 5).door_side("L", 3, 5, "1").fill(1, 6, 6, 6).fill(7, 1, 8, 11, "v")
 r.carve(60, 8, 66, 12).door_side("R", 10, 12, "2")
 r.put(34, 11, "q")
-r.save({"1": "S5.2", "2": "B13.2"}, mapxy=(4, 8),
+r.save({"1": "S5.2", "2": "B13.2"}, mapxy=(6, 8),
        note="Entra al Bosque por el refugio B13: así se descubre La Sima, desde el Bosque.")
 
 # ---------------------------------------------------------------- S7: the bottom (murky pool down to Aguas muertas)
@@ -91,7 +91,7 @@ r.fill(1, 6, 9, 6).fill(14, 14, 22, 14).fill(1, 22, 10, 22)   # ledges down
 r.fill(10, 1, 11, 25, "v")                               # roots back up to the door (no trap without AGUA)
 r.carve(1, 26, 22, 26, "w").carve(1, 27, 22, 30, "~")
 r.door_side("B", 10, 13, "2")
-r.save({"1": "S4.2", "2": "M1.3"}, mapxy=(1, 10),
+r.save({"1": "S4.2", "2": "M1.3"}, mapxy=(1, 9),
        note="Poza de agua turbia que baja a Aguas muertas (AGUA).")
 
 

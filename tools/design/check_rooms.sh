@@ -11,6 +11,7 @@
 #   descanso-con-peligro   a room with a rest altar S that also has enemies (e o b q g j), thorns X or a boss B
 #                          (decision 2026-12-03: rest altars live in their own rooms, like Hollow Knight benches)
 #   solape en el mapa     two rooms overlap once laid out from their doors (tools/design/mapa_layout.py; printed, never fails)
+#   mapa del mundo        rooms on the same world cell or doors that do not meet at their mapxy (tools/design/mapa_mundo.py; printed)
 #   corrupción-sin-propósito  crust whose purifying opens nothing / thorns no path passes (printed, never fails)
 # A room keeps a finding on purpose with save(..., accept={"check": "reason"}): printed as "aceptado", not counted.
 #
@@ -37,5 +38,8 @@ done
 # Map layout from the real door geometry (MapLayout / mapa_layout.py): overlapping rooms and doors a loop puts elsewhere
 # are printed as observations to fix in salas_*.py; they do not fail the gate yet (the current rooms have several).
 echo "== mapa (geometría real)"
-python3 -I tools/design/mapa_layout.py Assets/Nucleo/Data/Zones/grieta.json Assets/Nucleo/Data/Zones/bosque.json Assets/Nucleo/Data/Zones/pueblo.json | sed 's/^  /  observación /'
+python3 -I tools/design/mapa_layout.py Assets/Nucleo/Data/Zones/*.json | sed 's/^  /  observación /'
+# The world page (WorldMap / mapa_mundo.py): every room at its mapxy; overlaps and doors that do not meet, observations.
+echo "== mapa del mundo (mapxy)"
+python3 -I tools/design/mapa_mundo.py | sed 's/^  /  observación /'
 exit $fail

@@ -21,7 +21,7 @@ AFTER = WATER | {"LANZAR"}
 r = Room("M0", "Canal negro", 14, 50)
 r.carve(1, 1, 12, 48, "~").door_side("T", 5, 8, "1").door_side("B", 5, 8, "2")
 r.fill(1, 12, 6, 14).fill(7, 24, 12, 26).fill(1, 36, 6, 38)        # rock teeth: swim round them
-r.save({"1": "G10.2", "2": "M1.1"}, mapxy=(0, 9),
+r.save({"1": "G10.2", "2": "M1.1"}, mapxy=(0, 8),
        note="Pozo inundado y negro que sigue al lago oscuro de G10 hacia abajo. Solo alumbra el núcleo del gigante.")
 
 # ---------------------------------------------------------------- M1: the black pond (where the canal comes out)
@@ -41,7 +41,7 @@ flood(r, 1, 138, 3, 8)
 r.fill(30, 1, 33, 4).fill(60, 5, 63, 8).fill(95, 1, 98, 4).fill(120, 5, 123, 8)   # teeth: over, under, over, under
 r.put(76, 8, "y")
 r.door_side("L", 5, 7, "1").door_side("R", 5, 7, "2")
-r.save({"1": "M1.2", "2": "M3.1"}, mapxy=(1, 10),
+r.save({"1": "M1.2", "2": "M3.1"}, mapxy=(2, 10),
        note="Pasillo inundado muy largo y bajo, con bolsas de aire arriba y dientes de roca. Una anguila a mitad.")
 
 # ---------------------------------------------------------------- M3: the Drowned One (boss, LANZAR)
@@ -52,7 +52,7 @@ r.carve(10, 31, 33, 37, "~")                                         # a drowned
 r.fill(10, 31, 33, 31)
 r.put(22, 30, "B")
 r.door_side("L", 28, 30, "1").door_side("R", 28, 30, "2")
-r.save({"1": "M2.2", "2": "M4.1"}, gives=["LANZAR"], boss=True, mapxy=(2, 10),
+r.save({"1": "M2.2", "2": "M4.1"}, gives=["LANZAR"], boss=True, mapxy=(6, 9),
        note="Jefe de Aguas muertas (provisional: el gólem guardián). Da Lanzar: purificar a distancia los nodos altos.")
 
 # ---------------------------------------------------------------- M4: still water with roots
@@ -63,7 +63,7 @@ for x in (20, 45, 70):
     r.fill(x, 1, x, 8, "v")                                          # roots of the Bosque hanging into the water
 r.put(58, 14, "z")
 r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
-r.save({"1": "M3.2", "2": "M5.2"}, mapxy=(3, 10),
+r.save({"1": "M3.2", "2": "M5.2"}, mapxy=(7, 10),
        note="Agua quieta bajo el Bosque; las raíces cuelgan hasta el agua (se trepan con LIANAS). Un cangrejo.")
 
 # ---------------------------------------------------------------- M5: the chimney under B9 (the old L9)
@@ -71,7 +71,7 @@ r = Room("M5", "Chimenea", 14, 46)
 r.carve(1, 1, 12, 44, "~").door_side("T", 4, 7, "1")
 r.fill(7, 1, 12, 39, "^")                                            # strong current up; the left half is calm (LD4)
 r.door_side("L", 41, 43, "2").door_side("R", 41, 43, "3")
-r.save({"1": "B9.3", "2": "M4.2", "3": "M6.1"}, mapxy=(4, 9),
+r.save({"1": "B9.3", "2": "M4.2", "3": "M6.1"}, mapxy=(9, 10),
        note="La antigua L9: ascensor de agua bajo la poza turbia de B9. La corriente sube; la mitad izquierda está "
             "tranquila para bajar.")
 
@@ -81,7 +81,7 @@ cave(r, 1, 1, 146, 10, top=1, bottom=1, seed=6)
 flood(r, 1, 146, 4, 10)
 r.put(50, 10, "y").put(100, 10, "z")
 r.door_side("L", 7, 9, "1").door_side("R", 5, 7, "2")
-r.save({"1": "M5.3", "2": "L13.1"}, mapxy=(5, 10),
+r.save({"1": "M5.3", "2": "L13.1"}, mapxy=(10, 11),
        note="Agua quieta y oscura bajo B10 y B11; sale a la galería ahogada (L13) y al fondo de los Lagos.")
 
 

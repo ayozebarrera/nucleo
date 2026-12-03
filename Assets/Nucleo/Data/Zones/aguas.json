@@ -74,7 +74,7 @@
    "light": false,
    "boss": false,
    "mapX": 0,
-   "mapY": 9,
+   "mapY": 8,
    "note": "Pozo inundado y negro que sigue al lago oscuro de G10 hacia abajo. Solo alumbra el núcleo del gigante."
   },
   {
@@ -158,7 +158,7 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 1,
+   "mapX": 2,
    "mapY": 10,
    "note": "Pasillo inundado muy largo y bajo, con bolsas de aire arriba y dientes de roca. Una anguila a mitad."
   },
@@ -224,8 +224,8 @@
    ],
    "light": false,
    "boss": true,
-   "mapX": 2,
-   "mapY": 10,
+   "mapX": 6,
+   "mapY": 9,
    "note": "Jefe de Aguas muertas (provisional: el gólem guardián). Da Lanzar: purificar a distancia los nodos altos."
   },
   {
@@ -264,7 +264,7 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 3,
+   "mapX": 7,
    "mapY": 10,
    "note": "Agua quieta bajo el Bosque; las raíces cuelgan hasta el agua (se trepan con LIANAS). Un cangrejo."
   },
@@ -339,8 +339,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 4,
-   "mapY": 9,
+   "mapX": 9,
+   "mapY": 10,
    "note": "La antigua L9: ascensor de agua bajo la poza turbia de B9. La corriente sube; la mitad izquierda está tranquila para bajar."
   },
   {
@@ -375,8 +375,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 5,
-   "mapY": 10,
+   "mapX": 10,
+   "mapY": 11,
    "note": "Agua quieta y oscura bajo B10 y B11; sale a la galería ahogada (L13) y al fondo de los Lagos."
   }
  ]

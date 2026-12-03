@@ -66,7 +66,7 @@
    "light": false,
    "boss": false,
    "mapX": 0,
-   "mapY": 6,
+   "mapY": 4,
    "note": "Pozo bajo G3. Arriba, una pared agrietada que solo se ve desde aquí: atajo Bosque → Grieta."
   },
   {
@@ -107,8 +107,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 1,
-   "mapY": 7,
+   "mapX": 0,
+   "mapY": 6,
    "note": "Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo."
   },
   {
@@ -193,7 +193,7 @@
    "light": false,
    "boss": false,
    "mapX": 2,
-   "mapY": 7,
+   "mapY": 6,
    "note": "Pozo alto y fino con setas en las paredes. La primera vez se baja cayendo; subir pide SETAS."
   },
   {
@@ -237,7 +237,7 @@
    "light": false,
    "boss": false,
    "mapX": 1,
-   "mapY": 9,
+   "mapY": 8,
    "note": "Cámara del enemigo propio de La Sima (provisional: raíz acechante y escarabajo)."
   },
   {
@@ -308,7 +308,7 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 4,
+   "mapX": 6,
    "mapY": 8,
    "note": "Entra al Bosque por el refugio B13: así se descubre La Sima, desde el Bosque."
   },
@@ -365,7 +365,7 @@
    "light": false,
    "boss": false,
    "mapX": 1,
-   "mapY": 10,
+   "mapY": 9,
    "note": "Poza de agua turbia que baja a Aguas muertas (AGUA)."
   }
  ]

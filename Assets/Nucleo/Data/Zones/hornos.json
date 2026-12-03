@@ -39,8 +39,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 0,
-   "mapY": 1,
+   "mapX": 11,
+   "mapY": 7,
    "note": "Se sube desde el techo de B6 (el nodo alto, con LANZAR). Primer calor: hollín en el techo, una larva."
   },
   {
@@ -123,8 +123,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 1,
-   "mapY": 0,
+   "mapX": 12,
+   "mapY": 5,
    "note": "Pozo alto y fino: cadenas de la forja en el centro y rellanos a los lados. El aire caliente sube (provisional: se trepa por las cadenas)."
   },
   {
@@ -184,8 +184,8 @@
    "gives": [],
    "light": true,
    "boss": false,
-   "mapX": 2,
-   "mapY": 0,
+   "mapX": 13,
+   "mapY": 5,
    "note": "Taller del pueblo de piedra: yunques, crisoles, gólems a medio hacer. Dos torretas sobre los yunques."
   },
   {
@@ -216,8 +216,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 3,
-   "mapY": 0,
+   "mapX": 15,
+   "mapY": 5,
    "note": "Pasillo largo y bajo: una cinta que movía bloques. Dos larvas."
   },
   {
@@ -270,8 +270,8 @@
    ],
    "light": false,
    "boss": true,
-   "mapX": 4,
-   "mapY": 0,
+   "mapX": 18,
+   "mapY": 5,
    "note": "Jefe de los Hornos (provisional: el gólem guardián). Da Carga profunda: limpia las raíces profundas."
   },
   {
@@ -336,8 +336,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 5,
-   "mapY": 0,
+   "mapX": 20,
+   "mapY": 4,
    "note": "Los moldes de los gólems: aquí se cuenta qué es el gigante. El molde de donde salió está tapado por raíces profundas (se abre nada más ganar la Carga): fragmento."
   },
   {
@@ -430,8 +430,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 5,
-   "mapY": -1,
+   "mapX": 21,
+   "mapY": 1,
    "note": "Respiradero alto hacia La Cornisa (la puerta de arriba se abre al construir La Cornisa: se baja desde ella; subir pide el salto por paredes). Se asoma al Pozo."
   },
   {
@@ -468,8 +468,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 2,
-   "mapY": 1,
+   "mapX": 13,
+   "mapY": 6,
    "note": "Montones de escoria bajo la fragua. Un escarabajo."
   },
   {
@@ -522,8 +522,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 3,
-   "mapY": 1,
+   "mapX": 15,
+   "mapY": 6,
    "note": "Baja al lago grande (L3): sobre sus lianas, el nodo alto que se abre con LANZAR."
   }
  ]

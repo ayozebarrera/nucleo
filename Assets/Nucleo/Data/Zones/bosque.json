@@ -59,8 +59,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 5,
-   "mapY": 7,
+   "mapX": 7,
+   "mapY": 6,
    "note": "Llegada. Se cae desde G12; las lianas del pozo suben de vuelta. A la izquierda, la puerta antigua (LEER) y una seta gris: con SETAS lanza al paso alto de la masa de raíces, que da al pasillo alto de B12.",
    "gifts": [
     {
@@ -133,8 +133,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 4,
-   "mapY": 7,
+   "mapX": 6,
+   "mapY": 5,
    "note": "Tras la puerta antigua: el mural, el fragmento 3 en las repisas y, arriba, la fuente del tapón de raíz que cierra el suelo de G7. Purificarla retrae el tapón: atajo al campamento por las lianas. El paso alto de B1 entra al pie de una chimenea de lianas que sube al pasillo alto."
   },
   {
@@ -188,8 +188,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 6,
-   "mapY": 8,
+   "mapX": 8,
+   "mapY": 6,
    "note": "Cruce y el escarabajo (el tocón es el sitio seguro). Con SETAS: seta del suelo -> repisa -> seta de la repisa -> las lianas del hueco de las copas -> B7. A la derecha, raíces agrietadas (golpe)."
   },
   {
@@ -239,8 +239,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 7,
-   "mapY": 8,
+   "mapX": 9,
+   "mapY": 6,
    "note": "Escarabajos con terreno; espinas que se saltan. Las lianas del agujero suben a una repisa alta (veta Manos de musgo) con la puerta de glifos al santuario. Raíz reforzada en la pared izquierda: nicho (EMBESTIDA; la veta D9 está por decidir).",
    "gifts": [
     {
@@ -309,8 +309,8 @@
    ],
    "light": true,
    "boss": false,
-   "mapX": 7,
-   "mapY": 7,
+   "mapX": 9,
+   "mapY": 5,
    "note": "Calma. Segundo recuerdo y descanso. Se llega desde la puerta de glifos de B3: un pozo de lianas, un túnel de raíces bajo el santuario y el agujero del suelo; la puerta de las copas (B7) queda en alto: solo se usa viniendo de B7 con SETAS."
   },
   {
@@ -388,8 +388,8 @@
    ],
    "light": true,
    "boss": false,
-   "mapX": 7,
-   "mapY": 9,
+   "mapX": 9,
+   "mapY": 7,
    "note": "Dentro del tronco. Una piedra de corazón en el altar del suelo; a la izquierda, la puerta de la sala de descanso (B13). La costra da al nido; las raíces grises del suelo duermen: se levantan al curar el corazón (CORAZON) y abren la bajada a B9.",
    "restRoom": "B13",
    "pickups": [
@@ -432,8 +432,8 @@
    "gives": [],
    "light": true,
    "boss": false,
-   "mapX": 6,
-   "mapY": 9,
+   "mapX": 8,
+   "mapY": 8,
    "note": "Descanso. Un hueco seco junto al árbol, sin enemigos ni espinas."
   },
   {
@@ -476,8 +476,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 8,
-   "mapY": 9,
+   "mapX": 10,
+   "mapY": 8,
    "note": "El enjambre duerme en el montículo y despierta pasada la columna de costra. Con CORAZON el nido se apaga y florece y el enjambre no vuelve. Raíces profundas en el techo de la izquierda: nicho (CARGA; veta D9 por decidir; se sube con la seta).",
    "gifts": [
     {
@@ -550,8 +550,8 @@
    ],
    "light": true,
    "boss": false,
-   "mapX": 9,
-   "mapY": 9,
+   "mapX": 11,
+   "mapY": 8,
    "note": "Tres raíces alimentadoras (en cualquier orden) sueltan el corazón; curarlo da CORAZON y la veta Savia. Las lianas de la izquierda suben de vuelta. Arriba a la derecha, el nodo alto (LANZAR, por la cadena de setas) guarda el fragmento 7.",
    "gifts": [
     {
@@ -621,8 +621,8 @@
    "gives": [],
    "light": true,
    "boss": false,
-   "mapX": 7,
-   "mapY": 10,
+   "mapX": 9,
+   "mapY": 9,
    "note": "Examen antes de la jefa: raíz acechante, escarabajo y, al final, escarabajo y enjambre juntos. Encendida por el corazón. La poza de agua turbia baja a la Chimenea de Aguas muertas (M5) con AGUA."
   },
   {
@@ -672,8 +672,8 @@
    ],
    "light": false,
    "boss": true,
-   "mapX": 8,
-   "mapY": 10,
+   "mapX": 10,
+   "mapY": 9,
    "note": "Jefa. Repisas a 4 m con una raíz de 2 m al lado. Al vencerla baja el altar (SETAS, veta Zancada); la seta de la repisa derecha despierta y es la única forma de llegar a la salida alta (B11)."
   },
   {
@@ -726,8 +726,8 @@
    "gives": [],
    "light": true,
    "boss": false,
-   "mapX": 9,
-   "mapY": 10,
+   "mapX": 12,
+   "mapY": 9,
    "note": "Tres rebotes de dificultad creciente sobre la sima; quien cae vuelve por las lianas (sin espinas). Al otro lado, el túnel baja a los Lagos (el descanso L11, luego L1)."
   },
   {
@@ -775,8 +775,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 6,
-   "mapY": 7,
+   "mapX": 8,
+   "mapY": 5,
    "note": "De copa en copa con SETAS; el fragmento 4 en la copa alta. Caer solo cuesta volver a trepar."
   }
  ]

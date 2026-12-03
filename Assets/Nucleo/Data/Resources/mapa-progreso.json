@@ -1,0 +1,21 @@
+{
+  "_doc": "Progress page of the map (MapScreen): the powers in the order the player meets them (design/mapa/puzzle-del-mundo.md § 13), each with a short line of how it is used; the name comes from abilities.json when the key is there, else from 'name' here (AGUA is given directly, without a relic). Memories open the seal of the Pozo (K5: LEER and the four).",
+  "abilities": [
+    { "key": "PURIFICAR", "how": "Mantén K y suelta: la onda devuelve la vida." },
+    { "key": "LIANAS", "how": "W/S: trepas por las lianas que han vuelto." },
+    { "key": "LEER", "how": "Lees los glifos; las puertas antiguas se abren." },
+    { "key": "PISOTON", "how": "S + J en el aire: caes a plomo y rompes la raíz seca." },
+    { "key": "SETAS", "how": "Cae sobre una seta viva: te lanza muy alto." },
+    { "key": "AGUA", "name": "Agua", "how": "Entras en el agua honda: buceas y sigues corrientes." },
+    { "key": "LANZAR", "how": "I: lanzas una piedra de luz a los nodos altos." },
+    { "key": "CARGA", "how": "Carga completa: deshace la corrupción profunda." },
+    { "key": "FUERZA", "how": "L o Mayús: embistes y rompes los muros reforzados." },
+    { "key": "TREPAR", "how": "Contra la pared + Espacio: subes por cualquier muro." }
+  ],
+  "memories": [
+    { "key": "MEMORIA_1", "text": "Una ciudad de piedra, muy abajo…" },
+    { "key": "MEMORIA_2", "text": "El amigo, pequeño, dormido sobre tu brazo." },
+    { "key": "MEMORIA_3", "text": "Los tuyos, bebiendo del manantial." },
+    { "key": "MEMORIA_4", "text": "El último centinela, de guardia todavía." }
+  ]
+}

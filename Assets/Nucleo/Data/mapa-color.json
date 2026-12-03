@@ -6,6 +6,14 @@
   "zones": [
     { "zone": "G", "purified": "8fd06a", "cureFlag": "G11:boss", "cureKey": "" },
     { "zone": "B", "purified": "5fd6c0", "cureFlag": "", "cureKey": "CORAZON" },
-    { "zone": "P", "purified": "e0b86a", "cureFlag": "", "cureKey": "" }
+    { "zone": "P", "purified": "e0b86a", "cureFlag": "", "cureKey": "" },
+    { "zone": "L", "purified": "6fa8f0", "cureFlag": "", "cureKey": "" },
+    { "zone": "S", "purified": "a08fe0", "cureFlag": "", "cureKey": "" },
+    { "zone": "M", "purified": "a4b876", "cureFlag": "", "cureKey": "" },
+    { "zone": "F", "purified": "e0874a", "cureFlag": "", "cureKey": "" },
+    { "zone": "K", "purified": "d6d6e6", "cureFlag": "", "cureKey": "" },
+    { "zone": "R", "purified": "c8a878", "cureFlag": "", "cureKey": "" },
+    { "zone": "H", "purified": "e8cf6a", "cureFlag": "", "cureKey": "" },
+    { "zone": "N", "purified": "f0a0c0", "cureFlag": "", "cureKey": "" }
   ]
 }

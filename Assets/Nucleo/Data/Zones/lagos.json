@@ -47,8 +47,8 @@
    "gives": [],
    "light": true,
    "boss": false,
-   "mapX": 10,
-   "mapY": 11,
+   "mapX": 14,
+   "mapY": 9,
    "note": "Llegada a los Lagos. Escalones de 2 m bajan del túnel a la orilla; una cala de agua honda de 8 m no se salta: quien cae se hunde y vuelve a la orilla sin daño (LD1). Una seta lanza al arco de roca sobre la cala y otra devuelve a él desde la otra orilla. El cangrejo de cristal vigila la orilla lejana. "
   },
   {
@@ -82,8 +82,8 @@
    "gives": [],
    "light": true,
    "boss": false,
-   "mapX": 9,
-   "mapY": 11,
+   "mapX": 13,
+   "mapY": 9,
    "note": "Descanso a la entrada de los Lagos, en el túnel que baja de la sima de las setas: el rumor del agua delante, sin enemigos (decisión 2026-12-03: los descansos van en su propia sala)."
   },
   {
@@ -146,8 +146,8 @@
    "gives": [],
    "light": true,
    "boss": false,
-   "mapX": 12,
-   "mapY": 9,
+   "mapX": 15,
+   "mapY": 8,
    "note": "Garganta de la cascada seca. Seta del suelo, lianas, seta al otro lado y seta al cauce: subir en zigzag. Arriba, la presa de costra embalsa el río; purificarla devuelve la cascada (cae por el hueco de la última seta, sin colisión) y abre el cauce a L3. Quien cae vuelve a una repisa o a la poza seca, sin espinas ni agua (LD9)."
   },
   {
@@ -228,8 +228,8 @@
    ],
    "light": true,
    "boss": false,
-   "mapX": 10,
-   "mapY": 13,
+   "mapX": 16,
+   "mapY": 8,
    "note": "El centro de los Lagos. Primera visita: por encima, de islote en islote; a cada islote alto se sube con una seta desde uno bajo, en los dos sentidos. Dos medusas de luz sobre los huecos. Desde arriba se ve todo el fondo: el canal a G10, la puerta de glifos a L10, la bajada a L5 y la boca del túnel del Manantial. Con AGUA se vuelve y se baja. Opcional: una seta en el islote 3 sube a la repisa de cristal con Onda ancha."
   },
   {
@@ -302,8 +302,8 @@
    ],
    "light": true,
    "boss": false,
-   "mapX": 8,
-   "mapY": 13,
+   "mapX": 18,
+   "mapY": 8,
    "note": "El Manantial. Una seta sube al peñasco; purificar el manantial corrupto da AGUA y por la estera se ve huir una sombra larga de cristal (la Serpiente). Primer uso sin peligro: purificar la estera, bucear, la corriente fuerte de la fuente (con agua tranquila a los lados) y el túnel del fondo, con corriente suave, a L3 por debajo del lago. Sin enemigos."
   },
   {
@@ -357,8 +357,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 10,
-   "mapY": 15,
+   "mapX": 16,
+   "mapY": 11,
    "note": "Primera sala entera bajo el agua. Cámara alta con una anguila a ras del fondo (se pasa por encima o mientras se recoge); pasillo con otra en el techo y un cangrejo en el fondo."
   },
   {
@@ -410,8 +410,8 @@
    ],
    "light": true,
    "boss": false,
-   "mapX": 10,
-   "mapY": 17,
+   "mapX": 16,
+   "mapY": 12,
    "note": "Un templo del pueblo del gigante bajo el lago: se entra buceando y se sale a una bolsa de aire con suelo seco. Descanso, el tercer recuerdo y un mural (el pueblo bebiendo del manantial; una serpiente de agua clara enroscada en la fuente; en el último panel, con cristales magenta por dentro). Sin enemigos. La poza del fondo baja a la corriente que sube a L7.",
    "decor": [
     {
@@ -471,8 +471,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 12,
-   "mapY": 17,
+   "mapX": 17,
+   "mapY": 12,
    "note": "El examen de la zona. Islotes bajos sobre el agua, medusas sobre los huecos; una seta lleva al islote grande (cangrejo); bajo él, una cueva sumergida con una anguila y Piel de roca. A la repisa de la pared derecha, 5 m sobre el agua, solo llega la seta sumergida de su pie (LD5). La repisa da a la antesala (L12, descanso) y a la Serpiente."
   },
   {
@@ -506,8 +506,8 @@
    "gives": [],
    "light": true,
    "boss": false,
-   "mapX": 14,
-   "mapY": 16,
+   "mapX": 19,
+   "mapY": 12,
    "note": "Descanso a una sala de la arena (LD8; decisión 2026-12-03: el descanso va en su propia sala). Del otro lado, el ruido del agua que no para."
   },
   {
@@ -562,8 +562,8 @@
    ],
    "light": false,
    "boss": true,
-   "mapX": 15,
-   "mapY": 16,
+   "mapX": 20,
+   "mapY": 12,
    "note": "Jefe de los Lagos (provisional: el gólem guardián). Da Fuerza (embestida): la compuerta reforzada de la derecha lleva a las Ruinas."
   },
   {
@@ -596,8 +596,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 9,
-   "mapY": 15,
+   "mapX": 14,
+   "mapY": 11,
    "note": "Galería larga y tranquila bajo la orilla: dientes de cristal por encima y por debajo, una anguila en el suelo y un cangrejo. Une Aguas muertas (M6) con el fondo del lago (L5)."
   },
   {
@@ -637,8 +637,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 11,
-   "mapY": 18,
+   "mapX": 17,
+   "mapY": 10,
    "note": "El secreto de los Lagos tras la puerta de glifos sumergida. Cueva a oscuras: la luz es el núcleo y dos medusas que derivan (reventarlas apaga la luz). Seta sumergida a la repisa de cristal, lianas, repisa alta con el fragmento 6. Cada paso hace sonar los cristales."
   }
  ]

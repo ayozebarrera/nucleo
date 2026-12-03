@@ -38,7 +38,7 @@ r.put(24, 15, "m").put(25, 15, "m")                      # a mushroom at the edg
 r.fill(27, 11, 36, 11)                                   # ...to the rock arch over the cove
 r.put(38, 15, "m").put(39, 15, "m")                      # and the way back up to the arch
 r.put(42, 15, "z")                                       # the crystal crab on the far shore
-r.save({"1": "L11.2", "2": "L2.1"}, light=True, mapxy=(10, 11),
+r.save({"1": "L11.2", "2": "L2.1"}, light=True, mapxy=(14, 9),
        note="Llegada a los Lagos. Escalones de 2 m bajan del túnel a la orilla; una cala de agua honda de 8 m no se "
             "salta: quien cae se hunde y vuelve a la orilla sin daño (LD1). Una seta lanza al arco de roca sobre la cala "
             "y otra devuelve a él desde la otra orilla. El cangrejo de cristal vigila la orilla lejana. ")
@@ -47,7 +47,7 @@ r.save({"1": "L11.2", "2": "L2.1"}, light=True, mapxy=(10, 11),
 r = Room("L11", "Remanso", 18, 11)
 r.carve(1, 2, 16, 8).door_side("L", 6, 8, "1").door_side("R", 6, 8, "2")
 r.put(9, 8, "S")
-r.save({"1": "B11.2", "2": "L1.1"}, light=True, mapxy=(9, 11),
+r.save({"1": "B11.2", "2": "L1.1"}, light=True, mapxy=(13, 9),
        note="Descanso a la entrada de los Lagos, en el túnel que baja de la sima de las setas: el rumor del agua "
             "delante, sin enemigos (decisión 2026-12-03: los descansos van en su propia sala).")
 
@@ -66,7 +66,7 @@ r.fill(9, 11, 28, 11)                                   # the river bed (row 11)
 r.fill(1, 1, 28, 6).fill(1, 7, 6, 11)                   # the bed is a low channel under the gorge roof
 r.fill(20, 7, 21, 10, "c")                              # the dam of crust: purified, the river runs and falls again
 r.door_side("R", 8, 10, "2")                            # the bed goes on to L3, high
-r.save({"1": "L1.2", "2": "L3.1"}, light=True, mapxy=(12, 9),
+r.save({"1": "L1.2", "2": "L3.1"}, light=True, mapxy=(15, 8),
        note="Garganta de la cascada seca. Seta del suelo, lianas, seta al otro lado y seta al cauce: subir en zigzag. "
             "Arriba, la presa de costra embalsa el río; purificarla devuelve la cascada (cae por el hueco de la última "
             "seta, sin colisión) y abre el cauce a L3. Quien cae vuelve a una repisa o a la poza seca, sin espinas ni "
@@ -101,7 +101,7 @@ mirror(r)
 r.carve(1, 26, 15, 28, "~")                             # an old canal mouth under the west shore, silted up (world C: G10 drains to Aguas muertas)
 r.door_side("R", 26, 28, "#")
 r.save({"1": "L2.2", "2": "L4.1", "4": "L10.1", "5": "L5.1", "6": "L4.2", "7": "F8.2"}, gives=["VETA:onda_ancha"],
-       light=True, mapxy=(10, 13),
+       light=True, mapxy=(16, 8),
        note="El centro de los Lagos. Primera visita: por encima, de islote en islote; a cada islote alto se sube con una "
             "seta desde uno bajo, en los dos sentidos. Dos medusas de luz sobre los huecos. Desde arriba se ve todo el "
             "fondo: el canal a G10, la puerta de glifos a L10, la bajada a L5 y la boca del túnel del Manantial. Con "
@@ -117,7 +117,7 @@ r.carve(26, 29, 29, 43, "{").carve(26, 44, 38, 46, "{").door_side("R", 44, 46, "
 r.put(31, 19, "m").put(32, 19, "m")                     # a mushroom up to the rock
 r.fill(12, 15, 27, 15).put(15, 14, "N").put(16, 14, "N").put(17, 14, "N")   # the rock 5 m up, the corrupted spring
 mirror(r)
-r.save({"1": "L3.2", "2": "L3.6"}, gives=["AGUA"], light=True, mapxy=(8, 13),
+r.save({"1": "L3.2", "2": "L3.6"}, gives=["AGUA"], light=True, mapxy=(18, 8),
        note="El Manantial. Una seta sube al peñasco; purificar el manantial corrupto da AGUA y por la estera se ve "
             "huir una sombra larga de cristal (la Serpiente). Primer uso sin peligro: purificar la estera, bucear, la "
             "corriente fuerte de la fuente (con agua tranquila a los lados) y el túnel del fondo, con corriente suave, "
@@ -132,7 +132,7 @@ r.put(44, 1, "y")                                       # eel 2: in the corridor
 r.put(46, 24, "z")                                      # a crab walking the bottom
 r.fill(55, 1, 57, 24)                                   # world C: the glass wall is gone (the Serpent lives past L12)
 r.door_side("L", 9, 11, "3").door_side("B", 4, 7, "2")  # 3: the current down from the forest (L9); 2: down to L6
-r.save({"1": "L3.5", "2": "L6.1", "3": "L13.2"}, mapxy=(10, 15),
+r.save({"1": "L3.5", "2": "L6.1", "3": "L13.2"}, mapxy=(16, 11),
        note="Primera sala entera bajo el agua. Cámara alta con una anguila a ras del fondo (se pasa por encima o "
             "mientras se recoge); pasillo con otra en el techo y un cangrejo en el fondo.")
 
@@ -146,7 +146,7 @@ r.carve(30, 16, 32, 16, "~")                            # the far pool, back dow
 r.put(16, 15, "S").put(23, 15, "K")                     # rest and the memory altar
 r.fill(37, 17, 38, 25, "D")                             # world C: deep roots plug the way on (CARGA, from the Hornos)
 r.door_side("R", 23, 25, "2")
-r.save({"1": "L5.2", "2": "L7.1"}, gives=["MEMORIA_3"], light=True, mapxy=(10, 17),
+r.save({"1": "L5.2", "2": "L7.1"}, gives=["MEMORIA_3"], light=True, mapxy=(16, 12),
        decor=[dict(kind="mural", x=20, row=10)],
        note="Un templo del pueblo del gigante bajo el lago: se entra buceando y se sale a una bolsa de aire con suelo "
             "seco. Descanso, el tercer recuerdo y un mural (el pueblo bebiendo del manantial; una serpiente de agua "
@@ -167,7 +167,7 @@ r.fill(43, 17, 47, 21).put(46, 14, "u").put(44, 16, "z")   # the last islet: cra
 r.fill(54, 13, 62, 26).door_side("R", 10, 12, "2")      # the right wall; its ledge 5 m above the water
 r.put(52, 25, "m")                                      # the submerged mushroom at the foot of the wall (LD5)
 r.put(45, 24, "y")                                      # an eel low by the wall, off the launch column
-r.save({"1": "L6.2", "2": "L12.1"}, gives=["VETA:piel_de_roca"], mapxy=(12, 17),
+r.save({"1": "L6.2", "2": "L12.1"}, gives=["VETA:piel_de_roca"], mapxy=(17, 12),
        note="El examen de la zona. Islotes bajos sobre el agua, medusas sobre los huecos; una seta lleva al islote "
             "grande (cangrejo); bajo él, una cueva sumergida con una anguila y Piel de roca. A la repisa de la pared "
             "derecha, 5 m sobre el agua, solo llega la seta sumergida de su pie (LD5). La repisa da a la antesala "
@@ -177,7 +177,7 @@ r.save({"1": "L6.2", "2": "L12.1"}, gives=["VETA:piel_de_roca"], mapxy=(12, 17),
 r = Room("L12", "Antesala", 18, 11)
 r.carve(1, 2, 16, 8).door_side("L", 6, 8, "1").door_side("R", 6, 8, "2")
 r.put(9, 8, "S")
-r.save({"1": "L7.2", "2": "L8.1"}, light=True, mapxy=(14, 16),
+r.save({"1": "L7.2", "2": "L8.1"}, light=True, mapxy=(19, 12),
        note="Descanso a una sala de la arena (LD8; decisión 2026-12-03: el descanso va en su propia sala). Del otro "
             "lado, el ruido del agua que no para.")
 
@@ -190,7 +190,7 @@ r.fill(20, 15, 26, 15).fill(32, 15, 38, 15)             # two islets to fight fr
 r.put(28, 26, "B")
 r.door_side("L", 16, 18, "1").door_side("R", 16, 18, "2")
 r.fill(47, 4, 54, 15).fill(51, 16, 53, 18, "F")         # the reinforced gate of the Ruinas (rammed with FUERZA)
-r.save({"1": "L12.2", "2": "R1.1"}, gives=["FUERZA"], boss=True, mapxy=(15, 16),
+r.save({"1": "L12.2", "2": "R1.1"}, gives=["FUERZA"], boss=True, mapxy=(20, 12),
        note="Jefe de los Lagos (provisional: el gólem guardián). Da Fuerza (embestida): la compuerta reforzada de "
             "la derecha lleva a las Ruinas.")
 
@@ -200,7 +200,7 @@ r.carve(1, 1, 94, 8, "~").door_side("L", 5, 7, "1").door_side("R", 4, 6, "2")
 r.fill(20, 1, 23, 4).fill(44, 5, 47, 8).fill(68, 1, 71, 4)   # crystal teeth: swim over, under, over
 r.fill(30, 1, 40, 2, "<")                               # a gentle current toward the forest (going home is easier)
 r.put(56, 8, "y").put(82, 8, "z")                       # an eel in the floor (1 m strip), a crab further on
-r.save({"1": "M6.2", "2": "L5.3"}, mapxy=(9, 15),
+r.save({"1": "M6.2", "2": "L5.3"}, mapxy=(14, 11),
        note="Galería larga y tranquila bajo la orilla: dientes de cristal por encima y por debajo, una anguila en el "
             "suelo y un cangrejo. Une Aguas muertas (M6) con el fondo del lago (L5).")
 
@@ -213,7 +213,7 @@ r.fill(16, 8, 21, 8)                                    # the crystal ledge the 
 r.put(13, 18, "m")                                      # the submerged mushroom (SETAS + AGUA)
 r.fill(25, 1, 25, 7, "v").fill(27, 4, 37, 4).put(33, 3, "K")   # vines up to the high ledge: fragment 6
 r.put(12, 5, "u").put(31, 9, "u")                       # two light jellyfish drifting: the only light besides the core
-r.save({"1": "L3.4"}, gives=["FRAGMENTO"], mapxy=(11, 18),
+r.save({"1": "L3.4"}, gives=["FRAGMENTO"], mapxy=(17, 10),
        note="El secreto de los Lagos tras la puerta de glifos sumergida. Cueva a oscuras: la luz es el núcleo y dos "
             "medusas que derivan (reventarlas apaga la luz). Seta sumergida a la repisa de cristal, lianas, repisa "
             "alta con el fragmento 6. Cada paso hace sonar los cristales.")
