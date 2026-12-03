@@ -220,8 +220,27 @@ namespace Nucleo.World
                     PixelUi.Fill(new Rect(gx - 1, gy - 1, 3, 3), PixelUi.AmberLight);
                 }
             }
-            // As in Hollow Knight, no names over the rooms: only the current room's, at the right of the legend bar.
-            if (hereName != null) PixelUi.Text(well.xMax - PixelUi.Measure(hereName), panel.yMax - 20, hereName, PixelUi.Teal);
+            // Passages (design/progresion-y-mapa.md): a door pair the layout could not draw joined (a shortcut closing a
+            // loop) gets the same small mark at both ends, each once its room is visited, so the link is readable.
+            bool passages = false;
+            foreach (var m in MapLayout.Misaligned(zone, pos))
+                foreach (var (roomId, door) in new[] { (m.a, m.doorA), (m.b, m.doorB) })
+                {
+                    if (!state.visited.Contains(roomId)) continue;
+                    var r = byId[roomId];
+                    var d = MapLayout.DoorSpan(r, door);
+                    var rr = RoomRect(r);
+                    float mid = (d.from + d.to + 1) * 0.5f * s, g = Mathf.Max(1f, MapLayout.Gap * s) * 0.5f;
+                    var c = d.edge switch
+                    {
+                        MapLayout.Edge.Right => new Vector2(rr.xMax + g, rr.y + mid),
+                        MapLayout.Edge.Left => new Vector2(rr.x - g, rr.y + mid),
+                        MapLayout.Edge.Bottom => new Vector2(rr.x + mid, rr.yMax + g),
+                        _ => new Vector2(rr.x + mid, rr.y - g),
+                    };
+                    PixelUi.Passage(c.x, c.y, PixelUi.Bone);
+                    passages = true;
+                }
             // Legend: only the blockers the player has met somewhere on a visited room.
             float lx = well.x, ly = panel.yMax - 21;
             foreach (var b in Blockers)
@@ -233,6 +252,14 @@ namespace Nucleo.World
                 PixelUi.Fill(new Rect(lx + 1, ly + 4, 6, 6), PixelUi.Hex(b.color));
                 PixelUi.Text(lx + 12, ly + 1, b.label, PixelUi.Bone);
                 lx += 12 + PixelUi.Measure(b.label) + 16;
+            }
+            if (passages) { PixelUi.Passage(lx + 4, ly + 7, PixelUi.Bone); PixelUi.Text(lx + 12, ly + 1, "Pasadizo", PixelUi.Bone); lx += 12 + PixelUi.Measure("Pasadizo") + 16; }
+            // As in Hollow Knight, no names over the rooms: only the current room's, at the right of the legend bar; when
+            // the legend is long enough to reach it, on the zone title's line instead (never one over the other).
+            if (hereName != null)
+            {
+                float nx = well.xMax - PixelUi.Measure(hereName);
+                PixelUi.Text(nx, lx > nx ? panel.y + 43 : panel.yMax - 20, hereName, PixelUi.Teal);
             }
         }
 
