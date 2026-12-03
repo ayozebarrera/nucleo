@@ -93,16 +93,16 @@ Shader "Nucleo/Composite"
 
             float4 LoadN(int2 p) { return LOAD_TEXTURE2D(_NucleoNormalTex, clamp(p, int2(0,0), int2(_NucleoLowSize.xy) - 1)); }
 
-            // ---- Art direction round 2 (dev-only, ArtVariant / Resources/variantes-arte.json). _NucleoArt.x: 0 = A (off,
-            // nothing below runs), 1 = B "light that tells the story", 2 = C "depth of frame". Values all come from data.
-            float4 _NucleoArt, _NucleoArtKey, _NucleoArtShaft, _NucleoArtWarm, _NucleoArtCool, _NucleoArtGrade, _NucleoArtRim, _NucleoArtRimP;
-            float4 _NucleoArtPlane, _NucleoArtBandEdge, _NucleoArtBandMix, _NucleoArtHaze, _NucleoArtFg, _NucleoArtFgCol, _NucleoArtFgRim;
+            // ---- Art direction round 3 (dev-only, ArtVariant / Resources/variantes-arte.json). _NucleoArt.x: 0 = A (off,
+            // nothing below runs); .y = per-zone light (B and C), .z = per-distance background haze (C). Values all come from data.
+            float4 _NucleoArt, _NucleoArtKey, _NucleoArtShaft, _NucleoArtShaftFar, _NucleoArtWarm, _NucleoArtCool, _NucleoArtGrade, _NucleoArtRim, _NucleoArtRimP;
+            float4 _NucleoArtBandEdge, _NucleoArtBandMix, _NucleoArtHaze;
             float ArtHash(float n) { return frac(sin(n * 12.9898) * 43758.5453); }
             float ArtNoise(float x) { float i = floor(x), f = frac(x); f = f * f * (3 - 2 * f); return lerp(ArtHash(i), ArtHash(i + 1), f); }
             float ArtLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
             float3 ArtHue(float3 c) { return c / max(ArtLum(c), 1e-3); }
 
-            // B: stepped key light from above, warm shafts, contrast, cool shadows / warm lights, corruption darkened, warm rim.
+            // Per-zone light: stepped key light from above, shafts, contrast, cool shadows / warm lights, corruption darkened, warm rim.
             float3 ArtLight(float3 col, int2 p, float dM, bool sky)
             {
                 float2 u = (float2(p) + 0.5) / _NucleoLowSize.xy;
@@ -118,7 +118,8 @@ Shader "Nucleo/Composite"
                 float along = floor(saturate(1.2 - dist / 1.35) * 3.0 + 0.5) / 3.0;
                 float onPlane = !sky && dM < _NucleoArtRimP.y ? _NucleoArtGrade.w : 1.0;
                 float opened = _NucleoOpening.w > 0.001 ? 1.0 : _NucleoArtShaft.w;
-                float shaft = (stripe < _NucleoArtShaft.z ? 1.0 : 0.0) * along * _NucleoArtShaft.x * onPlane * opened;
+                float far = sky || dM > _NucleoArtShaftFar.y ? _NucleoArtShaftFar.x : 1.0;    // spare the far background
+                float shaft = (stripe < _NucleoArtShaft.z ? 1.0 : 0.0) * along * _NucleoArtShaft.x * onPlane * opened * far;
                 col += _NucleoArtWarm.rgb * shaft * 0.22;
                 // contrast around the pivot, then split tone
                 float lum = ArtLum(col), piv = _NucleoArtGrade.y;
@@ -128,6 +129,7 @@ Shader "Nucleo/Composite"
                 col = lerp(col, ArtHue(_NucleoArtCool.rgb) * nl, sh * _NucleoArtCool.a);
                 col = lerp(col, ArtHue(_NucleoArtWarm.rgb) * nl, hi * _NucleoArtWarm.a);
                 col *= 1.0 - _NucleoArtGrade.z * corr;                                          // corruption: light taken away
+                col *= _NucleoArtShaftFar.z;                                                    // zone exposure (deeper = darker)
                 // warm rim on the top edge of near things (golem, playable ground)
                 if (!sky && dM < _NucleoArtRimP.y && dM > _NucleoArtRimP.z)
                 {
@@ -139,56 +141,13 @@ Shader "Nucleo/Composite"
                 return col;
             }
 
-            // C: is this low-res pixel inside the dark foreground frame? (screen-edge trunks, corner canopy, hanging strands,
-            // bottom-corner mounds; they scroll with the camera faster than the world)
-            bool ArtFgInside(float x, float y)
+            // C: stepped atmospheric perspective behind the play plane (bands of the biome fog colour). Nothing else.
+            float3 ArtHaze(float3 col, float dM, bool sky)
             {
-                float W = _NucleoLowSize.x, H = _NucleoLowSize.y;
-                float fx = x + _NucleoSubOffset.z * _NucleoArtFg.w, fy = y + _NucleoSubOffset.w * _NucleoArtFg.w;
-                float bx = floor(fx / 2.0) * 2.0, by = floor(fy / 2.0) * 2.0;                  // 2 px steps: drawn, not noisy
-                float edge = min(x, W - 1 - x);
-                // left: one big trunk (bulges, a knot), thin near the ground the golem walks on
-                float taper = lerp(0.45, 1.25, y / H);
-                float trunk = _NucleoArtFg.x * W * taper * (0.6 + 0.4 * ArtNoise(by / 38.0 + 3.0) + 0.25 * ArtNoise(by / 9.0 + 1.0));
-                if (x < trunk) return true;
-                // right: a slimmer hanging root, swinging, from the top down to the middle of the screen
-                float rootW = _NucleoArtFg.x * W * _NucleoArtHaze.y * (0.7 + 0.3 * ArtNoise(by / 12.0 + 41.0));
-                float rootX = W - 1 - rootW - 6.0 * ArtNoise(by / 30.0 + 9.0);
-                if (x > rootX && y > H * (0.42 + 0.1 * ArtNoise(fx / 40.0))) return true;
-                if (W - 1 - x < 3.0 + 2.0 * ArtNoise(by / 7.0)) return true;
-                // top: a rock lip, deep in the corners, blocky steps of 4 px
-                float corner = pow(saturate(1.0 - edge / (W * 0.36)), 1.5);
-                float cx4 = floor(fx / 4.0) * 4.0;
-                float lip = H * (_NucleoArtHaze.z + _NucleoArtFg.y * corner) * (0.45 + 0.4 * ArtNoise(cx4 / 23.0) + 0.15 * ArtHash(cx4));
-                if (H - 1 - y < lip) return true;
-                // a few hanging strands from the lip in the corners
-                float cell = floor(fx / 7.0);
-                if (ArtHash(cell + 0.5) > 0.6 && frac(fx / 7.0) < 0.3 && H - 1 - y < lip + H * 0.22 * corner * ArtHash(cell + 9.1)) return true;
-                // bottom corners: root and rock mounds below the play ground
-                float cornerB = pow(saturate(1.0 - edge / (W * 0.24)), 1.3);
-                if (y < H * _NucleoArtFg.z * cornerB * (0.5 + 0.35 * ArtNoise(floor(fx / 3.0) * 3.0 / 14.0 + 13.0) + 0.15 * ArtHash(floor(fx / 3.0)))) return true;
-                return false;
-            }
-
-            // C: saturated, contrasted play plane; stepped atmospheric perspective behind it; dark frame in front.
-            float3 ArtDepth(float3 col, int2 p, float dM, bool sky)
-            {
-                if (!sky)
-                {
-                    float pl = 1.0 - smoothstep(_NucleoArtPlane.y * 0.6, _NucleoArtPlane.y, abs(dM - _NucleoArtPlane.x));
-                    float l = ArtLum(col);
-                    col = lerp(l.xxx, col, lerp(1.0, _NucleoArtPlane.z, pl));
-                    col = max(0.0, (col - 0.1) * lerp(1.0, _NucleoArtPlane.w, pl) + 0.1);
-                    float hz = dM > _NucleoArtBandEdge.w ? _NucleoArtBandMix.w : dM > _NucleoArtBandEdge.z ? _NucleoArtBandMix.z
-                              : dM > _NucleoArtBandEdge.y ? _NucleoArtBandMix.y : dM > _NucleoArtBandEdge.x ? _NucleoArtBandMix.x : 0.0;
-                    col = lerp(col, _NucleoFogColor.rgb * _NucleoArtHaze.x, hz);
-                }
-                if (ArtFgInside(p.x, p.y))
-                {
-                    bool rim = !ArtFgInside(p.x + 1, p.y) || !ArtFgInside(p.x - 1, p.y) || !ArtFgInside(p.x, p.y - 1) || !ArtFgInside(p.x, p.y + 1);
-                    col = rim ? _NucleoArtFgRim.rgb : _NucleoArtFgCol.rgb;
-                }
-                return col;
+                if (sky) return col;
+                float hz = dM > _NucleoArtBandEdge.w ? _NucleoArtBandMix.w : dM > _NucleoArtBandEdge.z ? _NucleoArtBandMix.z
+                          : dM > _NucleoArtBandEdge.y ? _NucleoArtBandMix.y : dM > _NucleoArtBandEdge.x ? _NucleoArtBandMix.x : 0.0;
+                return lerp(col, _NucleoFogColor.rgb * _NucleoArtHaze.x, hz);
             }
 
             // Banded sky with a little ordered dither between bands, plus a few drifting pixel clouds.
@@ -259,7 +218,11 @@ Shader "Nucleo/Composite"
                 // snap turned the darkening into big rings
                 col *= 1.0 - _Vignette * vig * (back ? 1.0 - _NucleoBackParams.z : 1.0);
                 if (_PaletteOn > 0.5) col = SnapToPalette(col, back);
-                if (_NucleoArt.x > 0.5) col = _NucleoArt.x < 1.5 ? ArtLight(col, p, dMe * NUCLEO_FAR, dMe >= 0.999) : ArtDepth(col, p, dMe * NUCLEO_FAR, dMe >= 0.999);
+                if (_NucleoArt.x > 0.5)
+                {
+                    if (_NucleoArt.y > 0.5) col = ArtLight(col, p, dMe * NUCLEO_FAR, dMe >= 0.999);
+                    if (_NucleoArt.z > 0.5) col = ArtHaze(col, dMe * NUCLEO_FAR, dMe >= 0.999);
+                }
                 return float4(col, 1);
             }
             ENDHLSL
