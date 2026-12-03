@@ -766,7 +766,16 @@ namespace Nucleo.World
             Debug.Log($"[Zone] room {def.id} keys={string.Join(",", state.keys)} t={Time.time - t0:F2}");
 
             Vector2 p;
-            if (feet.HasValue) p = feet.Value;
+            if (feet.HasValue)
+            {
+                // A save is always made resting at an altar: wake up at the nearest altar of the room as it is now, not at the
+                // raw saved point (a room that has since grown by a few rows would leave an old save inside rock or in mid-air).
+                p = feet.Value;
+                SaveEntity nearest = null; float best = float.MaxValue;
+                foreach (var e in room.Entities)
+                    if (e is SaveEntity se) { float d = ((Vector2)se.WorldBounds.center - feet.Value).sqrMagnitude; if (d < best) { best = d; nearest = se; } }
+                if (nearest != null) p = new Vector2(nearest.SeatX, nearest.WorldBounds.min.y);
+            }
             else if (door != null) p = room.Grid.ArrivalPoint(door[0], giant.BodySize.x * 0.5f);
             else
             {

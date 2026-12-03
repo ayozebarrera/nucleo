@@ -16,6 +16,10 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   G4   [LIANAS,PURIFICAR                      ] desde 2: puertas ['1', '2']  especiales ['S']
   G4   [LIANAS,PURIFICAR,SETAS                ] desde 1: puertas ['1', '2']  especiales ['K', 'S']
   G4   [LIANAS,PURIFICAR,SETAS                ] desde 2: puertas ['1', '2']  especiales ['K', 'S']
+  G4   [LIANAS,PISOTON,PURIFICAR              ] desde 1: puertas ['1', '2']  especiales ['S']
+  G4   [LIANAS,PISOTON,PURIFICAR              ] desde 2: puertas ['1', '2']  especiales ['S']
+  G4   [LIANAS,P:G4,PISOTON,PURIFICAR         ] desde 1: puertas ['1', '2']  especiales ['S']  (sin tocar X)
+  G4   [LIANAS,P:G4,PISOTON,PURIFICAR         ] desde 2: puertas ['1', '2']  especiales ['S']  (sin tocar X)
   G6   [PURIFICAR                             ] desde 1: puertas ['1']  especiales ['N']
   G6   [PURIFICAR                             ] desde 2: puertas ['1']  especiales ['N']
   G6   [LIANAS,PURIFICAR                      ] desde 1: puertas ['1', '2']  especiales ['N']

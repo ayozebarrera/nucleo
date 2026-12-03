@@ -50,11 +50,16 @@ r.save({"9": "G12.9", "1": "B12.1", "2": "B2.1", "3": "B12.3"}, mapxy=(5, 7), gi
             "y una seta gris: con SETAS lanza al paso alto de la masa de raíces, que da al pasillo alto de B12.")
 
 # ---------------------------------------------------------------- B12: the ancient door (mural, fragment 3, plug source)
-r = Room("B12", "Puerta antigua", 30, 34)
+# Map (tools/design/mapa_layout.py): doors 1 and 3 are 5 rows apart, like B1's doors 1 and 3, so the loop B1 <-> B12
+# closes. The high step of B1 enters at the foot of a vine chimney in the right wall (4 more columns of rock), which
+# climbs to the upper passage.
+r = Room("B12", "Puerta antigua", 34, 34)
 r.carve(2, 10, 27, 31)                                  # lower hall: the mural of the giant's people going down
-r.carve(28, 29, 29, 31).door_side("R", 29, 31, "1")
+r.carve(28, 29, 32, 31).door_side("R", 29, 31, "1")
 r.carve(2, 2, 27, 5).carve(2, 6, 5, 9)                  # upper passage and the hole between both
-r.carve(28, 3, 29, 5).door_side("R", 3, 5, "3")         # the high step from B1 (SETAS on the B1 side)
+r.carve(28, 3, 31, 5)                                   # the upper passage goes on to the top of the chimney
+r.carve(30, 6, 31, 26).carve(32, 24, 32, 26).door_side("R", 24, 26, "3")   # the chimney; at its foot, the high step from B1 (SETAS on the B1 side)
+r.fill(30, 3, 31, 26, "v")                              # chimney vines, from its foot up to the passage ceiling
 r.fill(3, 2, 4, 31, "v")                                # vine wall from the hall floor up to the ceiling
 r.carve(22, 0, 25, 1).door_side("T", 22, 25, "2")
 r.fill(22, 1, 25, 1, "t")                               # the underside of G7's root plug, at the top of the shaft
@@ -65,7 +70,8 @@ r.put(25, 18, "K")
 r.put(16, 27, "o")                                      # a moth in the low hall, away from the vine wall
 r.save({"1": "B1.1", "2": "G7.5", "3": "B1.3"}, gives=["FRAGMENTO"], mapxy=(4, 7),
        note="Tras la puerta antigua: el mural, el fragmento 3 en las repisas y, arriba, la fuente del tapón de raíz que "
-            "cierra el suelo de G7. Purificarla retrae el tapón: atajo al campamento por las lianas.")
+            "cierra el suelo de G7. Purificarla retrae el tapón: atajo al campamento por las lianas. El paso alto de "
+            "B1 entra al pie de una chimenea de lianas que sube al pasillo alto.")
 
 # ---------------------------------------------------------------- B2: the clearing of dead mushrooms (hub)
 r = Room("B2", "Claro de setas muertas", 52, 26)
@@ -110,26 +116,34 @@ r.save({"1": "B2.2", "2": "B4.1", "3": "B8.2"}, mapxy=(7, 8),
             "la veta D9 está por decidir).")
 
 # ---------------------------------------------------------------- B8: the forest shrine (memory 2)
-r = Room("B8", "Santuario del bosque", 40, 16)
+# Map (tools/design/mapa_layout.py): the loop B2 -> B3 -> B8 -> B7 -> B2 closes. The shrine itself (rows 0-15) is as it
+# was; 11 rows of rock under it hold the way up from B3: a vine shaft at cols 4-7 (right over B3's shaft), a root tunnel
+# east under the shrine floor, and the old hole up into the shrine at cols 30-33.
+r = Room("B8", "Santuario del bosque", 40, 27)
 r.carve(1, 3, 38, 11)
 r.fill(1, 3, 6, 5).fill(30, 3, 38, 5).fill(14, 3, 24, 3)
 r.fill(1, 9, 4, 9).door_side("L", 6, 8, "1")           # the canopy door, on a sill out of reach: B7 only from its side
-r.carve(30, 12, 33, 15).door_side("B", 30, 33, "2").fill(31, 6, 32, 15, "v")   # the way up from B3's glyph door
+r.carve(30, 12, 33, 17).carve(4, 18, 33, 21)            # the hole in the shrine floor, down to the root tunnel (4 m tall)
+r.fill(31, 6, 32, 21, "v")                              # vines from the shrine ceiling down to the tunnel floor
+r.carve(4, 22, 7, 26).door_side("B", 4, 7, "2").fill(5, 18, 6, 26, "v")   # the west end of the tunnel: the shaft down to B3's glyph door
 r.put(24, 11, "K").put(12, 11, "S")
 r.save({"1": "B7.2", "2": "B3.3"}, gives=["MEMORIA_2", "PISOTON"], light=True, mapxy=(7, 7),
-       note="Calma. Segundo recuerdo y descanso. Se llega desde la puerta de glifos de B3; la puerta de las copas (B7) "
-            "queda en alto: solo se usa viniendo de B7 con SETAS.")
+       note="Calma. Segundo recuerdo y descanso. Se llega desde la puerta de glifos de B3: un pozo de lianas, un túnel "
+            "de raíces bajo el santuario y el agujero del suelo; la puerta de las copas (B7) queda en alto: solo se "
+            "usa viniendo de B7 con SETAS.")
 
 # ---------------------------------------------------------------- B4: the hollow tree (rest, dormant roots)
-r = Room("B4", "Árbol hueco", 34, 34)
+# Map (tools/design/mapa_layout.py): 9 more rows of rock under the trunk floor, with the root shaft to B9 running
+# through them, put B9 and B10 below B6 (B6 and B10 overlapped on the map).
+r = Room("B4", "Árbol hueco", 34, 43)
 r.carve(3, 2, 28, 30)
 r.carve(14, 0, 17, 1).door_side("T", 14, 17, "1").fill(15, 0, 16, 7, "v")
 r.fill(12, 8, 24, 8)                                    # P1: where you land from B3
 r.fill(4, 15, 10, 15).fill(17, 20, 23, 20)              # P2, P3 down the trunk
 r.fill(26, 2, 27, 30, "v")                              # vines up the inner wall to the ceiling, back to P1
 r.carve(29, 28, 33, 30).fill(29, 28, 30, 30, "c").door_side("R", 28, 30, "2")   # crust over the nest's tunnel
-r.carve(14, 31, 17, 33).fill(14, 31, 17, 32, "r").door_side("B", 14, 17, "3")   # dormant roots in the floor (CORAZON)
-r.fill(15, 9, 16, 30, "v").fill(15, 33, 16, 33, "v")  # vines over the roots: the climb back up from B9
+r.carve(14, 31, 17, 42).fill(14, 31, 17, 32, "r").door_side("B", 14, 17, "3")   # dormant roots in the floor (CORAZON), over the shaft to B9
+r.fill(15, 9, 16, 30, "v").fill(15, 33, 16, 42, "v")  # vines over the roots and down the shaft: the climb back up from B9
 r.put(7, 30, "S").put(11, 30, "K")                     # rest, and veta Quietud beside it
 r.put(22, 30, "g")                                      # the lurking root, 15 m from the rest, clear of the vines
 r.save({"1": "B3.2", "2": "B5.1", "3": "B9.1"}, gives=["PIEDRA_CORAZON"], light=True, mapxy=(7, 9),
