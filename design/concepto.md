@@ -1,7 +1,10 @@
 # Núcleo — concepto (borrador para revisión)
 
-> Nombre en clave: **nucleo**. El nombre final saldrá del propio mundo (planeta, pueblo o nombre del gigante) y se
-> comprobará en Steam, itch y registros de marcas antes de usarlo.
+> Título: **Heart of Tellur** (decisión del desarrollador, 2026-12-03). Tellur es el planeta; el título no se traduce
+> (como Hollow Knight). Libre en Steam e itch y sin juego ni obra con ese nombre; "Tellur" a secas es una marca de
+> electrónica europea, por eso el título compuesto. Falta una búsqueda formal de marcas (EUIPO/OEPM, clases 9 y 41)
+> antes de publicar. Nombre en clave del proyecto y del código: **nucleo** (no se renombra: cambiar `productName`
+> movería la carpeta de partidas guardadas).
 > Fuente: notas del desarrollador de 2018 + conversación del 2026-12-01. Nada inventado más allá de ordenar las notas;
 > lo que es propuesta va marcado con **(propuesta)**.
 
