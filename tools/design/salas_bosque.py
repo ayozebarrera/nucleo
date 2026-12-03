@@ -132,7 +132,7 @@ r.carve(14, 31, 17, 33).fill(14, 31, 17, 32, "r").door_side("B", 14, 17, "3")   
 r.fill(15, 9, 16, 30, "v").fill(15, 33, 16, 33, "v")  # vines over the roots: the climb back up from B9
 r.put(7, 30, "S").put(11, 30, "K")                     # rest, and veta Quietud beside it
 r.put(22, 30, "g")                                      # the lurking root, 15 m from the rest, clear of the vines
-r.save({"1": "B3.2", "2": "B5.1", "3": "B9.1"}, gives=[], light=True, mapxy=(7, 9),
+r.save({"1": "B3.2", "2": "B5.1", "3": "B9.1"}, gives=["PIEDRA_CORAZON"], light=True, mapxy=(7, 9),
        note="Dentro del tronco. Descanso y veta Quietud. La costra da al nido; las raíces grises del suelo duermen: "
             "se levantan al curar el corazón (CORAZON) y abren la bajada a B9.")
 
@@ -236,7 +236,7 @@ r.fill(42, 5, 45, 5).put(43, 4, "K")                    # ...with fragment 4
 r.fill(46, 8, 52, 8).fill(46, 2, 52, 3).door_side("R", 5, 7, "2")
 r.fill(1, 2, 20, 4)
 r.put(36, 3, "j")                                       # a swarm between crowns 3 and 4
-r.save({"1": "B2.3", "2": "B8.1"}, gives=["FRAGMENTO"], mapxy=(6, 7),
+r.save({"1": "B2.3", "2": "B8.1"}, gives=["FRAGMENTO", "PIEDRA_CORAZON"], mapxy=(6, 7),
        note="De copa en copa con SETAS; el fragmento 4 en la copa alta. Caer solo cuesta volver a trepar.")
 
 

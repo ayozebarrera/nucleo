@@ -358,7 +358,9 @@
      "toDoor": "1"
     }
    ],
-   "gives": [],
+   "gives": [
+    "PIEDRA_CORAZON"
+   ],
    "light": true,
    "boss": false,
    "mapX": 7,
@@ -694,7 +696,8 @@
     }
    ],
    "gives": [
-    "FRAGMENTO"
+    "FRAGMENTO",
+    "PIEDRA_CORAZON"
    ],
    "light": false,
    "boss": false,
