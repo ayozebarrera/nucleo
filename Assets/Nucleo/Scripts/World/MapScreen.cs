@@ -281,11 +281,11 @@ namespace Nucleo.World
                     foreach (var e in r.exits) if (e.to != null && byId.ContainsKey(e.to)) seen.Add(e.to);
 
             // The whole world sets the scale (as in Hollow Knight: the map does not zoom as it fills in). A cell keeps the
-            // shape of the tiles it stands for (CellW x CellH), at whole game pixels.
+            // as tall as fits, never taller than wide, at whole game pixels.
             var b = WorldMap.Bounds(world);
             if (b.width <= 0 || b.height <= 0) return;
             float cw = Mathf.Min(24f, Mathf.Floor((well.width - 12f) / b.width));
-            float ch = Mathf.Min(Mathf.Floor((well.height - 12f) / b.height), Mathf.Round(cw * WorldMap.CellH / WorldMap.CellW) + 1f);
+            float ch = Mathf.Min(Mathf.Floor((well.height - 12f) / b.height), cw);
             float ox = Mathf.Round(well.center.x - b.width * cw / 2f), oy = Mathf.Round(well.center.y - b.height * ch / 2f);
             Rect Cells(RectInt r) => new(ox + (r.x - b.x) * cw, oy + (r.y - b.y) * ch, r.width * cw, r.height * ch);
             Rect Box(RoomDef r) { var c = Cells(WorldMap.Rect(r)); return new Rect(c.x + 1, c.y + 1, c.width - 2, c.height - 2); }
@@ -377,15 +377,36 @@ namespace Nucleo.World
                 PixelUi.Fill(new Rect(gx - 2, gy - 2, 5, 5), PixelUi.Ink);
                 PixelUi.Fill(new Rect(gx - 1, gy - 1, 3, 3), PixelUi.AmberLight);
             }
-            // Zone names over the zones already entered, in their colour on an ink plaque, kept inside the well.
+            // Zone names of the zones already entered, in their colour on an ink plaque, where they cover no room and no
+            // other name: above the zone, below it, at its sides, else over its middle; always inside the well.
+            var taken = new List<Rect>();
+            foreach (var r in byId.Values) if (state.visited.Contains(r.id) || seen.Contains(r.id)) taken.Add(Box(r));
             foreach (var kv in zoneBoxes)
             {
                 string name = kv.Key.name;
-                float w = PixelUi.Measure(name);
-                float x = Mathf.Clamp(Mathf.Round(kv.Value.center.x - w / 2f), well.x + 3, well.xMax - w - 3);
-                float y = Mathf.Clamp(Mathf.Round(kv.Value.center.y - 5), well.y + 2, well.yMax - 13);
-                PixelUi.Fill(new Rect(x - 2, y, w + 4, 11), new Color(PixelUi.Ink.r, PixelUi.Ink.g, PixelUi.Ink.b, 0.85f));
-                PixelUi.Text(x, y, name, ZoneColor(kv.Key));
+                float w = PixelUi.Measure(name) + 4, zx = kv.Value.center.x - w / 2f;
+                var zb = kv.Value;
+                var tries = new List<Vector2>();
+                foreach (float dy in new[] { 0f, -6f, 6f, -12f, 12f })
+                {
+                    tries.Add(new Vector2(zx, zb.y - 13 + dy)); tries.Add(new Vector2(zx, zb.yMax + 2 + dy));
+                    tries.Add(new Vector2(zb.xMax + 3, zb.center.y - 5 + dy)); tries.Add(new Vector2(zb.x - w - 3, zb.center.y - 5 + dy));
+                }
+                foreach (float dx in new[] { -0.5f, 0.5f, -1f, 1f })
+                {
+                    tries.Add(new Vector2(zx + dx * zb.width, zb.y - 13)); tries.Add(new Vector2(zx + dx * zb.width, zb.yMax + 2));
+                }
+                Rect pick = default; bool found = false;
+                foreach (var t in tries)
+                {
+                    var rr = new Rect(Mathf.Round(Mathf.Clamp(t.x, well.x + 2, well.xMax - w - 2)), Mathf.Round(Mathf.Clamp(t.y, well.y + 2, well.yMax - 13)), w, 11);
+                    if (taken.Exists(o => o.Overlaps(rr))) continue;
+                    pick = rr; found = true; break;
+                }
+                if (!found) pick = new Rect(Mathf.Round(Mathf.Clamp(zx, well.x + 2, well.xMax - w - 2)), Mathf.Round(Mathf.Clamp(zb.center.y - 5, well.y + 2, well.yMax - 13)), w, 11);
+                taken.Add(pick);
+                PixelUi.Fill(pick, new Color(PixelUi.Ink.r, PixelUi.Ink.g, PixelUi.Ink.b, 0.85f));
+                PixelUi.Text(pick.x + 2, pick.y, name, ZoneColor(kv.Key));
             }
             // Legend: only the marks on screen.
             float lx = well.x, ly = panel.yMax - 21;
