@@ -22,7 +22,7 @@ CLIMB = ARRIVE | {"TREPAR"}
 r = Room("R1", "Puertas del pueblo", 40, 20)
 cave(r, 1, 4, 38, 17, top=3, bottom=0, seed=41)
 r.carve(1, 15, 38, 17)
-r.put(20, 17, "e")
+r.put(20, 17, "d")                                       # a centinela guarding the gates
 r.fill(34, 1, 35, 17, "F")                              # the town gate, reinforced
 r.door_side("L", 15, 17, "1").door_side("R", 15, 17, "2")
 r.save({"1": "L8.2", "2": "R2.1"}, mapxy=(0, 0),
@@ -33,7 +33,7 @@ r.save({"1": "L8.2", "2": "R2.1"}, mapxy=(0, 0),
 r = Room("R2", "Calle mayor", 90, 14)
 cave(r, 1, 2, 88, 12, top=2, bottom=0, seed=42)
 r.carve(1, 10, 88, 12)
-r.put(30, 12, "q").put(60, 12, "e")
+r.put(30, 12, "d").put(60, 12, "e")
 r.fill(40, 1, 43, 8).fill(48, 1, 51, 8).carve(44, 0, 47, 9).door_side("T", 44, 47, "3")       # up into the tower: a sheer shaft (R7)
 r.door_side("L", 10, 12, "1").door_side("R", 10, 12, "2")
 r.door_side("B", 76, 79, "4")                            # down the old steps to the temple
@@ -88,7 +88,7 @@ r.save({"1": "R4.2"}, gives=["FRAGMENTO"], mapxy=(1, 1),
 r = Room("R6", "Plaza", 70, 20)
 cave(r, 1, 3, 68, 17, top=3, bottom=0, seed=46)
 r.carve(1, 15, 68, 17)
-r.put(25, 17, "q").put(45, 17, "e").put(35, 10, "o")
+r.put(25, 17, "d").put(45, 17, "d").put(35, 10, "o")   # two centinelas on the square
 r.fill(62, 1, 63, 17, "F")                              # the workshop's shutter (FUERZA)
 r.door_side("L", 15, 17, "1").door_side("R", 15, 17, "2")
 r.save({"1": "R4.3", "2": "R8.1"}, mapxy=(3, 1),

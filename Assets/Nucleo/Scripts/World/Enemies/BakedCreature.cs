@@ -159,6 +159,10 @@ namespace Nucleo.World.Enemies
             Apply();
         }
 
+        /// <summary>Shows the current clip at <paramref name="phase"/> (0..1 of its length): a pose driven by the
+        /// enemy's own timing (the sentinel's leg drawn back through its telegraph). Set <see cref="Speed"/> to 0 to hold it.</summary>
+        public void Seek(float phase) { if (clip == null) return; t = Mathf.Clamp01(phase) * clip.Length * 0.999f; Apply(); }
+
         /// <summary>Advances the clock.</summary>
         public void Tick(float dt) { if (clip == null) return; t += dt * Speed; Apply(); }
 
