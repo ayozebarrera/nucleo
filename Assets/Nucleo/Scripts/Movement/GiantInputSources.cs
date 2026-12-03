@@ -135,7 +135,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -192,6 +192,27 @@ namespace Nucleo.Movement
                     if (el >= s.value) { i.vertical = -1f; i.punchPressed = el < s.value + 0.05f; }
                     done = el > s.value + 1.5f;
                     break;
+                case Kind.StompOver:
+                {
+                    // Pisotón over a hazard at x = value (pisoton.md 3.4 rows 2-3, what bounces): run right, a short hop
+                    // from StompLead before it, down + punch above it; when the bounce starts to fall, stomp again
+                    // (a pogo: two bounces); after the second, steer back left to land where the run-up started.
+                    float y = position().y;
+                    if (stompN == 0)
+                    {
+                        i.move = 1f;
+                        if (x >= s.value - StompLead && jumpTime < 0f) jumpTime = time;
+                        if (jumpTime >= 0f) i.jumpHeld = time - jumpTime < 0.12f;
+                        if (x >= s.value) { stompN = 1; stompAt = time; i.move = 0f; }
+                    }
+                    else if (stompN < 2 && time - stompAt > 0.3f && y < stompLastY - 0.001f) { stompN++; stompAt = time; }
+                    if (stompN > 0 && time - stompAt < 0.05f) { i.vertical = -1f; i.punchPressed = true; }
+                    else if (stompN >= 2 && time - stompAt > 0.12f) i.move = -1f;
+                    done = stompN >= 2 && time - stompAt > 1.6f;
+                    stompLastY = y;
+                    if (done) stompN = 0;
+                    break;
+                }
                 case Kind.Charge:
                     i.chargeHeld = el < s.value; done = el > s.value + 0.05f;
                     break;
@@ -249,6 +270,9 @@ namespace Nucleo.Movement
         }
 
         float jumpTime = -1f, lastX = -1e9f;
+        /// <summary>StompOver: how far before the target x the pilot hops (m).</summary>
+        public float StompLead = 1.5f;
+        int stompN; float stompAt, stompLastY;
 
         Nucleo.Gameplay.GiantInput Edges(Nucleo.Gameplay.GiantInput i)
         {
