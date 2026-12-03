@@ -10,7 +10,7 @@
  "riseTime": 0.1,
  "gentleCurrent": 2.0,
  "strongCurrent": 6.0,
- "bodyGlow": 0.12,
+ "bodyGlow": 0.22,
  "surfaceGlow": 0.55,
  "streakGlow": 0.3,
  "streakSpeedK": 0.5,

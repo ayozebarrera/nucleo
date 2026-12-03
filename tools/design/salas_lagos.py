@@ -94,12 +94,12 @@ r.fill(1, 6, 7, 6).door_side("L", 3, 5, "2")            # ...to the high door: L
 # and the way down to L5
 r.door_side("L", 26, 28, "3")                           # (moved under the west shore after the flip)
 r.carve(1, 30, 8, 32, "{").door_side("L", 30, 32, "6")  # the Manantial's gentle current comes out here
-r.carve(34, 34, 37, 34, "L").door_side("B", 34, 37, "4")
+r.carve(6, 34, 9, 34, "L").door_side("B", 6, 9, "4")     # far east after the flip: L10 hangs beside L5, not under it
 r.carve(50, 34, 53, 34, "~").door_side("B", 50, 53, "5")
 mirror(r)
 r.carve(1, 26, 15, 28, "~").door_side("L", 26, 28, "3")  # the canal to G10 runs west under the shore (La Grieta is west)
 r.door_side("R", 26, 28, "#")
-r.save({"1": "L2.2", "2": "L4.1", "3": "G10.1", "4": "L10.1", "5": "L5.1", "6": "L4.2"}, gives=["VETA:onda_ancha"],
+r.save({"1": "L2.2", "2": "L4.1", "3": "G10.2", "4": "L10.1", "5": "L5.1", "6": "L4.2"}, gives=["VETA:onda_ancha"],
        light=True, mapxy=(10, 13),
        note="El centro de los Lagos. Primera visita: por encima, de islote en islote; a cada islote alto se sube con una "
             "seta desde uno bajo, en los dos sentidos. Dos medusas de luz sobre los huecos. Desde arriba se ve todo el "
@@ -131,7 +131,7 @@ r.put(44, 1, "y")                                       # eel 2: in the corridor
 r.put(46, 24, "z")                                      # a crab walking the bottom
 r.fill(55, 1, 57, 24, "F").door_side("R", 10, 12, "4")  # the glass wall (LD6): the serpent's shadow passes behind
 r.door_side("L", 9, 11, "3").door_side("B", 4, 7, "2")  # 3: the current down from the forest (L9); 2: down to L6
-r.save({"1": "L3.5", "2": "L6.1", "3": "L9.1", "4": "L8.3"}, mapxy=(10, 15),
+r.save({"1": "L3.5", "2": "L6.1", "3": "L13.2", "4": "L8.3"}, mapxy=(10, 15),
        note="Primera sala entera bajo el agua. Cámara alta con una anguila a ras del fondo (se pasa por encima o "
             "mientras se recoge); pasillo con otra en el techo y un cangrejo en el fondo. A la derecha, la pared de "
             "cristal reforzada: detrás, en lo oscuro, pasa una silueta enorme (la Serpiente). Con EMBESTIDA se rompe "
@@ -180,6 +180,40 @@ r.put(9, 8, "S")
 r.save({"1": "L7.2", "2": "L8.1"}, light=True, mapxy=(14, 16),
        note="Descanso a una sala de la arena (LD8; decisión 2026-12-03: el descanso va en su propia sala). Del otro "
             "lado, el ruido del agua que no para.")
+
+# ---------------------------------------------------------------- L9: the current (water lift, forest <-> lakes)
+r = Room("L9", "Corriente", 14, 40)
+r.carve(1, 1, 12, 37, "~").door_side("T", 4, 7, "1")    # the chimney, under B9's murky pool
+r.fill(7, 1, 12, 33, "^")                               # right half: strong current up (it presses the golem to the mat, LD3)
+r.door_side("R", 34, 36, "2")                           # out to the drowned gallery (L13)
+r.save({"1": "B9.3", "2": "L13.1"}, mapxy=(8, 14),
+       note="Ascensor de agua entre el lago y el bosque. La chimenea tiene la mitad derecha en corriente fuerte hacia "
+            "arriba (sube hasta la estera de la poza de B9, que se purifica desde abajo) y la izquierda tranquila (se "
+            "baja hundiéndose). Funciona en los dos sentidos.")
+
+# ---------------------------------------------------------------- L13: the drowned gallery (L9 <-> L5, under L1 and L2)
+r = Room("L13", "Galería ahogada", 96, 10)
+r.carve(1, 1, 94, 8, "~").door_side("L", 5, 7, "1").door_side("R", 4, 6, "2")
+r.fill(20, 1, 23, 4).fill(44, 5, 47, 8).fill(68, 1, 71, 4)   # crystal teeth: swim over, under, over
+r.fill(30, 1, 40, 2, "<")                               # a gentle current toward the forest (going home is easier)
+r.put(56, 8, "y").put(82, 8, "z")                       # an eel in the floor (1 m strip), a crab further on
+r.save({"1": "L9.2", "2": "L5.3"}, mapxy=(9, 15),
+       note="Galería larga y tranquila bajo la orilla: dientes de cristal por encima y por debajo, una anguila en el "
+            "suelo y un cangrejo. Une la chimenea (L9) con el fondo del lago (L5).")
+
+# ---------------------------------------------------------------- L10: the echo cave (secret: LEER + AGUA, fragment 6)
+r = Room("L10", "Cueva de ecos", 40, 20)
+r.carve(1, 1, 38, 18).carve(1, 12, 38, 18, "~")         # dark cave: air above, flooded below (surface row 12)
+r.door_side("T", 2, 5, "1")                             # the well under L3's glyph door
+r.fill(7, 1, 8, 9).fill(6, 1, 6, 9, "v")                # a crystal rib with vines up to the well (the way out)
+r.fill(16, 8, 21, 8)                                    # the crystal ledge the submerged mushroom throws you to
+r.put(13, 18, "m")                                      # the submerged mushroom (SETAS + AGUA)
+r.fill(25, 1, 25, 7, "v").fill(27, 4, 37, 4).put(33, 3, "K")   # vines up to the high ledge: fragment 6
+r.put(12, 5, "u").put(31, 9, "u")                       # two light jellyfish drifting: the only light besides the core
+r.save({"1": "L3.4"}, gives=["FRAGMENTO"], mapxy=(11, 18),
+       note="El secreto de los Lagos tras la puerta de glifos sumergida. Cueva a oscuras: la luz es el núcleo y dos "
+            "medusas que derivan (reventarlas apaga la luz). Seta sumergida a la repisa de cristal, lianas, repisa "
+            "alta con el fragmento 6. Cada paso hace sonar los cristales.")
 
 
 def walk(keys, start=("L11", "1")):
@@ -232,7 +266,7 @@ def zone_checks():
 def main():
     plan = [("L11", ARRIVE), ("L1", ARRIVE), ("L1", WATER), ("L2", ARRIVE), ("L2", ARRIVE - {"PURIFICAR"}),
             ("L3", ARRIVE), ("L3", WATER), ("L4", ARRIVE), ("L4", ARRIVE, "N"), ("L4", WATER),
-            ("L5", WATER), ("L6", WATER), ("L7", WATER), ("L12", WATER), ("L5", WATER | {"FUERZA"})]
+            ("L5", WATER), ("L6", WATER), ("L7", WATER), ("L12", WATER), ("L9", WATER), ("L13", WATER), ("L10", WATER), ("L10", WATER - {"SETAS"}), ("L5", WATER | {"FUERZA"})]
     extra, lines = zone_checks()
     print("Llaves de zona (desde B11)")
     print("\n".join(lines))

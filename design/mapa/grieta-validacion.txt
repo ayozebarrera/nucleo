@@ -76,7 +76,7 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   G11  [FUERZA,LIANAS,PURIFICAR               ] desde 1: puertas ['1', '2']  especiales ['B', 'K']
   G11  [FUERZA,LIANAS,PURIFICAR               ] desde 2: puertas ['1', '2']  especiales ['B', 'K']
 
-Escrito Assets/Nucleo/Data/Zones/grieta.json: 12 salas
+Escrito Assets/Nucleo/Data/Zones/grieta.json: 13 salas
 
 Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
   Sin PROBLEMAS (lianas al aire, bloqueos sin anclar, daño forzado, repisas en lianas).
