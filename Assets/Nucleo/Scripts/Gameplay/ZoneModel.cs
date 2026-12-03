@@ -211,7 +211,8 @@ namespace Nucleo.Gameplay
         public List<string> flags = new();
         /// <summary>Rooms visited (for the map).</summary>
         public List<string> visited = new();
-        /// <summary>Fragments collected.</summary>
+        /// <summary>Esquirlas de memoria collected (the story collectible; key "FRAGMENTO" and this field keep their
+        /// old names so saves and rooms keep working, economia-y-mejoras.md § 11.2).</summary>
         public int fragments;
         /// <summary>Vetas found (ids from Assets/Nucleo/Data/vetas.json).</summary>
         public List<string> ownedVetas = new();
@@ -235,6 +236,14 @@ namespace Nucleo.Gameplay
         public float amberChunkX, amberChunkY;
         /// <summary>Amber inside the chunk.</summary>
         public int amberChunkAmount;
+        /// <summary>The friend's shop (economia-y-mejoras.md § 3): one entry per purchase, by item id (tienda.json).</summary>
+        public List<string> shopBought = new();
+        /// <summary>Núcleos de guardián held, not traded yet (§ 11.3); rules in <see cref="GuardianCores"/>.</summary>
+        public int guardianCores;
+        /// <summary>Boss flags ("G11:boss") whose core was already given.</summary>
+        public List<string> coreBosses = new();
+        /// <summary>Levels of Nudillos de magma (strength) and Coraza de basalto (defence), § 11.3.</summary>
+        public int knuckleLevel, carapaceLevel;
         /// <summary>Room and room-space position of the last save stone.</summary>
         public string saveRoom = "G1";
         /// <summary>Save position (room space, feet).</summary>

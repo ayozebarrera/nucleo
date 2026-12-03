@@ -68,6 +68,20 @@ namespace Nucleo.World
         /// <summary>ambar.json (design/sistemas/economia-y-mejoras.md § 2 and § 11.1).</summary>
         [SerializeField] TextAsset ambarData;
         AmberConfig amberCfg = new();
+        /// <summary>tienda.json: the friend's shop and the guardians' cores (economia-y-mejoras.md § 3 and § 11.3).</summary>
+        [SerializeField] TextAsset shopData;
+        ShopConfig shopCfg = new();
+        Shop shop;
+        readonly ShopScreen shopScreen = new();
+        // Coraza de basalto: this gathering (Recogerse) already let one hit through without breaking.
+        bool gatherHitSpent;
+        // QA: -nucleoShop <s> opens the shop at s; -nucleoShopSel <n> chooses row n; -nucleoShopBuy <s>[,<s>...] buys the chosen row at each s.
+        float shopOpenAt = -1f, shopAutoCloseAt = -1f; int shopSelArg = -1; readonly List<float> shopBuyAt = new();
+        /// <summary>The shop rules (tienda.json).</summary>
+        public Shop Shop => shop;
+        /// <summary>Levels of the core items in effect.</summary>
+        int KnuckleLevel => state != null ? state.knuckleLevel : 0;
+        int CarapaceLevel => state != null ? state.carapaceLevel : 0;
         readonly AmberDrops amberDrops = new();
         AmberChunk amberChunk;
         Material amberMat, amberChunkStone, amberChunkStoneDark;
@@ -169,7 +183,7 @@ namespace Nucleo.World
             ["INSCRIPCION"] = "Una inscripción antigua: los mismos signos, una y otra vez.",
             ["MEMORIA_2"] = "Un recuerdo: el amigo, pequeño, dormido sobre tu brazo de piedra…",
             ["MEMORIA_1"] = "Un recuerdo: una ciudad de piedra, muy abajo…",
-            ["FRAGMENTO"] = "Fragmento de núcleo",
+            ["FRAGMENTO"] = "Una esquirla de memoria.", // economia-y-mejoras.md § 11.2 (the key keeps its old name: saves, rooms)
             [WorldLocks.Heart] = "El corazón del bosque late otra vez. La luz vuelve al bosque.",
         };
 
@@ -215,6 +229,7 @@ namespace Nucleo.World
             state = fresh ? new GameState { saveRoom = "P1" } : GameState.FromJson(File.ReadAllText(savePath));
             mapScreen.Remember(state);
             HeartStones.Reconcile(state, heartCfg); // a save from other data: the hearts its stones owe
+            Shop.Ensure(state); GuardianCores.Reconcile(state); // a save from before the shop: lists, and the cores its bosses owe
             amberDrops.Clear(); amberShown = state.amber;
             loadout = new VetaLoadout(state, vetaCatalog);
             loadout.Sanitize();
@@ -318,7 +333,7 @@ namespace Nucleo.World
             {
                 if (e == null || !e.isActiveAndEnabled) continue;
                 var s = StompSurface.None;
-                if (e is Nucleo.World.Enemies.Enemy en) { if (hitEnemy == null && en.TryStomp(foot, StompRules.EnemyHits(stompCfg, mods.stompDamageMult))) { hitEnemy = en; s = StompSurface.Enemy; } }
+                if (e is Nucleo.World.Enemies.Enemy en) { if (hitEnemy == null && en.TryStomp(foot, GolemUpgrades.StompEnemyHits(stompCfg.stompHits, mods.stompDamageMult, KnuckleLevel, shopCfg.knuckles))) { hitEnemy = en; s = StompSurface.Enemy; KnuckleCoreGain(); } }
                 else if (!e.WorldBounds.Intersects(foot)) continue;
                 else if (e is DryRootEntity d) { dry = d; s = StompSurface.DryRoot; }
                 else if (e is CrustEntity || e is ThornEntity || e is WaterEntity || e is PlugEntity) s = StompSurface.CorruptRoot;
@@ -407,6 +422,10 @@ namespace Nucleo.World
             heartCfg = HeartStoneConfig.FromJson(heartStonesData != null ? heartStonesData.text : null);
             amberCfg = AmberConfig.FromJson(ambarData != null ? ambarData.text : null);
             foreach (var err in amberCfg.Validate()) Debug.LogWarning("[Zone] ambar.json: " + err);
+            shopCfg = ShopConfig.FromJson(shopData != null ? shopData.text : null);
+            shop = new Shop(shopCfg, vetaCatalog, heartCfg);
+            foreach (var err in shopCfg.Validate(vetaCatalog)) Debug.LogWarning("[Zone] tienda.json: " + err);
+            shopScreen.Bought = OnShopBought;
             core = new CoreEnergy(recCfg);
             // -nucleoCore <0..1>: start with this much light in the core (captures)
             if (float.TryParse(ArgValue("-nucleoCore", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float coreArg)) core.Set(coreArg);
@@ -447,6 +466,17 @@ namespace Nucleo.World
             loadout.Sanitize();
             foreach (var v in ArgValue("-nucleoVetas", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) loadout.Grant(v.Trim());
             foreach (var v in ArgValue("-nucleoEquip", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) loadout.Equip(v.Trim(), true);
+            // The shop and the cores (captures): -nucleoShopBought id,id (purchases already made), -nucleoCores <n>.
+            Shop.Ensure(state);
+            GuardianCores.Reconcile(state);
+            foreach (var b in ArgValue("-nucleoShopBought", "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+            { var it = shopCfg.Find(b.Trim()); if (it != null) { int keep = state.amber; state.amber = 99999; shop.Buy(state, it, out _); state.amber = keep; } }
+            if (int.TryParse(ArgValue("-nucleoCores", ""), out int coresArg)) state.guardianCores = Mathf.Max(0, coresArg);
+            if (int.TryParse(ArgValue("-nucleoKnuckles", ""), out int knArg)) state.knuckleLevel = Mathf.Max(0, knArg);
+            if (int.TryParse(ArgValue("-nucleoCarapace", ""), out int caArg)) state.carapaceLevel = Mathf.Max(0, caArg);
+            shopOpenAt = float.Parse(ArgValue("-nucleoShop", "-1"), CultureInfo.InvariantCulture);
+            if (int.TryParse(ArgValue("-nucleoShopSel", ""), out int selArg)) shopSelArg = selArg;
+            foreach (var t in ArgValue("-nucleoShopBuy", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) shopBuyAt.Add(float.Parse(t, CultureInfo.InvariantCulture));
             config = loadout.ApplyTo(baseConfig);
             if (int.TryParse(ArgValue("-nucleoHealth", ""), out int hp)) state.health = Mathf.Clamp(hp, 1, state.maxHealth);
 
@@ -588,8 +618,9 @@ namespace Nucleo.World
             giant.Purified += OnPurified;
             giant.GlowMaterials = new[] { stoneMat, stoneDarkMat };
             stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
+            giant.SteadyHit = () => core != null && core.Gathering && GolemUpgrades.SteadyGather(CarapaceLevel, gatherHitSpent, shopCfg.carapace);
             giant.Struck += hurts => { if (hurts || recCfg.interruptWhileInvulnerable) struck = true; };
-            giant.Hurt += amount => { combo.Reset(); lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); HurtFlash(); if (state.Damage(loadout.Modifiers().ScaleDamage(amount))) StartCoroutine(Die()); };
+            giant.Hurt += amount => { combo.Reset(); lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); HurtFlash(); if (state.Damage(GolemUpgrades.DamageTaken(loadout.Modifiers().ScaleDamage(amount), CarapaceLevel, shopCfg.carapace))) StartCoroutine(Die()); }; // Coraza de basalto (§ 11.3)
 
             dialogue = friendDialogue != null ? JsonUtility.FromJson<DialogueDef>(friendDialogue.text) : new DialogueDef();
             camp.Load(campData != null ? campData.text : null);
@@ -1237,6 +1268,36 @@ namespace Nucleo.World
                 else if (!camp.Silent(said.giveKey)) Say(KeyNames.TryGetValue(said.giveKey, out var n) ? n : said.giveKey, 4f);
             }
             Save();
+            // economia-y-mejoras.md § 3 / § 9.2: "una página más en su diálogo". With nothing new left to tell (a hint or
+            // his usual line), the friend opens his workshop when the conversation ends.
+            if (!said.once && !gave && shop != null && shop.Open(state)) OpenShop();
+        }
+
+        void OpenShop()
+        {
+            if (shopScreen.Open) return;
+            shopScreen.Show();
+            if (shopSelArg >= 0) shopScreen.Select(shopSelArg);
+            // Unattended runs (pilots, the QA pass) cannot press Esc: unless a capture asked for the shop, it closes by itself.
+            shopAutoCloseAt = Unattended && !Arg("-nucleoShop") ? ShotClock + 1.5f : -1f;
+            giant.InputLocked = true;
+            Debug.Log($"[Zone] shop open t={ShotClock:F2} amber={state.amber} cores={state.guardianCores}");
+        }
+
+        // A purchase went through (ShopScreen): what it changes outside the state, then save.
+        void OnShopBought(ShopItemDef item, HeartStoneResult heart)
+        {
+            amberShown = state.amber; amberFlashT = amberCfg.hudFlash;
+            if (item.kind == Shop.HeartStone)
+            {
+                heartToast.Show(heart, HeartStones.Loose(state.heartStones, heartCfg), heartCfg.fragmentsPerHeart, heartCfg.toastSeconds);
+                if (heart == HeartStoneResult.Heart) state.health = loadout.MaxHealth;
+            }
+            config = loadout.ApplyTo(baseConfig);
+            giant.Reconfigure(config);
+            giant.Motor.Abilities = state.Abilities;
+            state.health = Mathf.Clamp(state.health, 1, loadout.MaxHealth);
+            Save();
         }
 
         /// <summary>At a rest spot: if the player presses interact (grounded, free), curl up, save and heal.</summary>
@@ -1349,7 +1410,7 @@ namespace Nucleo.World
         void RecogerseTick()
         {
             if (core == null) return;
-            if (paused || vetaScreen.Open || showMap || abilityPanel.Open) { struck = false; return; } // the clock freezes
+            if (paused || vetaScreen.Open || shopScreen.Open || showMap || abilityPanel.Open) { struck = false; return; } // the clock freezes
             var m = giant.Motor;
             core.TimeMult = Mathf.Clamp(loadout.Modifiers().recogerseTimeMult, 0.1f, 1f);
             bool held = giant.LastInput.interactHeld && !giant.InputLocked && giant.ScriptInput == null && talking == null;
@@ -1357,6 +1418,9 @@ namespace Nucleo.World
             bool stunned = giant.Invulnerable > config.hurtInvulnerable - config.hurtStun;
             bool near = Time.frameCount - interactNearFrame <= 1;
             bool free = grounded && (m.Action == GiantAction.Free || m.Action == GiantAction.PunchRecover) && !stunned && !near && talking == null;
+            // Coraza de basalto (§ 11.3): while gathering, the first hit does not break it (the damage is still taken).
+            if (!core.Gathering) gatherHitSpent = false;
+            else if (struck && GolemUpgrades.SteadyGather(CarapaceLevel, gatherHitSpent, shopCfg.carapace)) { struck = false; gatherHitSpent = true; Debug.Log("[Zone] recogerse: coraza holds the first hit"); }
             var ev = core.Tick(Time.deltaTime, held, state.health, loadout.MaxHealth, free, grounded, struck, out int heal);
             struck = false;
             var s = recCfg.sounds;
@@ -1412,13 +1476,24 @@ namespace Nucleo.World
         /// finisher, otherwise 1).</summary>
         public float PunchFinisherMult => PunchCombo.DamageMult(punchFinisher, vetaCatalog?.rules.comboFinisherDamage ?? 1f);
         /// <summary>Punch damage on a small enemy, in hits (fractional): finisher × the damage vetas (Nudo, Vidrio).</summary>
-        public float PunchEnemyDamage => PunchFinisherMult * PunchDamageMult;
+        public float PunchEnemyDamage => KnucklePunch(1f) * PunchFinisherMult * PunchDamageMult;
+        /// <summary>Nudillos de magma (economia-y-mejoras.md § 11.3): a punch of base damage <paramref name="baseDamage"/>
+        /// (the target's units: 1 hit on a small enemy, punchDamage on a guardian) with the levels bought.</summary>
+        public float KnucklePunch(float baseDamage) => GolemUpgrades.Damage(baseDamage, KnuckleLevel, shopCfg.knuckles);
         /// <summary>Vetas (Eco del puño): whole hits a small enemy loses to the punch being resolved.</summary>
         public int PunchEnemyHits => PunchCombo.EnemyHits(punchFinisher, vetaCatalog?.rules.comboFinisherDamage ?? 1f);
         /// <summary>Vetas (Eco del puño): extra knockback (m/s) of the punch being resolved on a small enemy (0 if not a finisher).</summary>
         public float FinisherKnockback => punchFinisher ? vetaCatalog?.rules.comboKnockback ?? 0f : 0f;
         /// <summary>An enemy or a boss took damage from the punch being resolved (counts for the chain).</summary>
-        public void NotePunchLanded() => punchLanded = true;
+        public void NotePunchLanded() { punchLanded = true; KnuckleCoreGain(); }
+
+        // Nudillos de magma: every landed hit (punch, stomp) feeds the chest core a little ("pegar más es curarse antes").
+        void KnuckleCoreGain()
+        {
+            float g = GolemUpgrades.HitCoreGain(KnuckleLevel, shopCfg.knuckles);
+            if (core == null || g <= 0f || core.Gathering) return;
+            if (core.Gain(g)) Sfx(recCfg.sounds.full, giant.transform.position, recCfg.sounds.fullVolume);
+        }
 
         void BeginPunch()
         {
@@ -1470,6 +1545,7 @@ namespace Nucleo.World
         public void OnBossDefeated()
         {
             state.SetFlag(room.Def.id + ":boss");
+            int coreGiven = GuardianCores.Reconcile(state); // economia-y-mejoras.md § 11.3: one núcleo de guardián per boss
             Sfx("boss_defeat", guardian.transform.position);
             var am = Nucleo.Audio.NucleoAudio.Current;
             am?.SetMusic(null, 2f);
@@ -1497,7 +1573,8 @@ namespace Nucleo.World
                     var al = (AltarEntity)e;
                     SpawnRelics(room.Def, al.RelicPoint, al.RelicPoint + Vector3.up * 5f, true);
                 }
-            Say(guardian is ForestGuardian ? "La guardiana se tumba. La cornamenta florece." : "El guardián se derrumba. La corrupción lo abandona.", 4f);
+            Say((guardian is ForestGuardian ? "La guardiana se tumba. La cornamenta florece." : "El guardián se derrumba. La corrupción lo abandona.")
+                + (coreGiven > 0 ? " Te deja su núcleo: tu amigo sabrá trabajarlo." : ""), coreGiven > 0 ? 5f : 4f);
             Save();
         }
 
@@ -1772,7 +1849,7 @@ namespace Nucleo.World
         /// <summary>The giant (the prologue's scenes chain it, lock it, read where it is).</summary>
         public GiantController Giant => giant;
         /// <summary>True while the game is paused or a screen is over it.</summary>
-        public bool Busy => paused || showMap || vetaScreen.Open || abilityPanel.Open || title.Open;
+        public bool Busy => paused || showMap || vetaScreen.Open || shopScreen.Open || abilityPanel.Open || title.Open;
         /// <summary>The room being played.</summary>
         public RoomView Room => room;
         /// <summary>The saved progress.</summary>
@@ -1958,8 +2035,8 @@ namespace Nucleo.World
             { mapScreen.Page = 1 - mapScreen.Page; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
             // After the pause the golem is locked only if something that locks it is still open (Esc used to close the
             // vetas screen AND open the pause in the same frame; the pause then restored a stale lock: stuck golem).
-            if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock); pauseUnlockFrame = -1; }
-            bool escUsedByScreen = vetaScreen.Open && !paused; // Esc closes the vetas screen; it does not also open the pause
+            if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || shopScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock); pauseUnlockFrame = -1; }
+            bool escUsedByScreen = (vetaScreen.Open || shopScreen.Open) && !paused; // Esc closes the vetas screen; it does not also open the pause
             if (!escUsedByScreen && ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame))) SetPaused(!paused);
             else if (paused) PauseChoose(pauseMenu.HandleInput());
             Time.timeScale = paused ? 0f : 1f;
@@ -1981,7 +2058,7 @@ namespace Nucleo.World
             VetaTick();
             ThrowTick();
             // Interact edges (E / pad north) are only recorded in free play; dialogue and the altar screen read their own.
-            if (giant.LastInput.interactPressed && talking == null && !vetaScreen.Open && !paused && !showMap) interactEdgeFrame = Time.frameCount;
+            if (giant.LastInput.interactPressed && talking == null && !vetaScreen.Open && !shopScreen.Open && !paused && !showMap) interactEdgeFrame = Time.frameCount;
             var pb = giant.BodyBounds;
             foreach (var e in room.Entities)
             {
@@ -2010,6 +2087,17 @@ namespace Nucleo.World
                 giant.Reconfigure(config);
                 giant.Motor.Abilities = state.Abilities;
                 state.health = loadout.MaxHealth;
+                Save();
+            }
+            // The friend's workshop (ShopScreen); QA timers open it and buy at given capture times.
+            if (shopOpenAt >= 0f && ShotClock >= shopOpenAt && shop != null) { shopOpenAt = -1f; OpenShop(); }
+            if (shopScreen.Open && shopBuyAt.Count > 0 && ShotClock >= shopBuyAt[0]) { shopBuyAt.RemoveAt(0); shopScreen.BuySelected(shop, state); }
+            bool shopAuto = shopScreen.Open && shopAutoCloseAt >= 0f && ShotClock >= shopAutoCloseAt;
+            if (shopAuto) { shopAutoCloseAt = -1f; shopScreen.Close(); }
+            if (!paused && shopScreen.Open && shopScreen.HandleInput(shop, state) || shopAuto)
+            {
+                giant.InputLocked = sceneLock;
+                interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
                 Save();
             }
             // The fight starts when the hero comes within sight of the boss, not on entering the room.
@@ -2216,6 +2304,7 @@ namespace Nucleo.World
             heartToast.Draw();
             PixelUi.End();
             if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, room.Def.name);
+            if (shopScreen.Open) shopScreen.Draw(shop, vetaCatalog, state);
             if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets, vetaCatalog);
             if (talking != null) { PixelUi.Begin(); DrawDialogue(PixelUi.Width, PixelUi.Height); PixelUi.End(); }
             if (abilityPanel.Open) abilityPanel.Draw();
@@ -2268,7 +2357,7 @@ namespace Nucleo.World
             }
             if (messageT > 0f && !string.IsNullOrEmpty(message)) DrawMessage(W, H);
             promptT -= Time.deltaTime;
-            bool free = talking == null && !vetaScreen.Open && !showMap && !paused && !abilityPanel.Open && InteractReady;
+            bool free = talking == null && !vetaScreen.Open && !shopScreen.Open && !showMap && !paused && !abilityPanel.Open && InteractReady;
             if (promptT > 0f && free && (!giant.Resting || promptKey != null))
             {
                 // A small amber crystal over the thing (follows the pixel camera), bobbing a pixel.
@@ -2602,7 +2691,7 @@ namespace Nucleo.World
                 return;
             }
             if ((giant.transform.position - routeAnchor).sqrMagnitude > 1f) { routeAnchor = giant.transform.position; routeStillT = now; }
-            if (talking != null || vetaScreen.Open) routeStillT = now; // reading is progress
+            if (talking != null || vetaScreen.Open || shopScreen.Open) routeStillT = now; // reading is progress
             // a boss losing health is progress too: a fight where the boss never moves keeps the pilot in one spot
             if (guardian != null) { if (guardian.Health < routeBossHealth - 0.01f) routeStillT = now; routeBossHealth = guardian.Health; } else routeBossHealth = float.MaxValue;
             if (now - routeStillT > RouteStillSeconds) RouteFail($"atascado en {id}: sin moverse {RouteStillSeconds:F0} s");

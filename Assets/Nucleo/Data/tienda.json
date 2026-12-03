@@ -1,0 +1,17 @@
+{
+  "_spec": "design/sistemas/economia-y-mejoras.md sections 3, 9 (steps 2-3), 11.3 and 12; fields: Assets/Nucleo/Scripts/Gameplay/Shop.cs (ShopConfig)",
+  "unlock": ["flag:dlg:hola"],
+  "items": [
+    { "id": "veta-raiz-tensa", "kind": "veta", "veta": "raiz_tensa", "prices": [120] },
+    { "id": "veta-eco-hondo", "kind": "veta", "veta": "eco_hondo", "prices": [150], "need": ["LIANAS"] },
+    { "id": "veta-corazon-de-vidrio", "kind": "veta", "veta": "corazon_de_vidrio", "prices": [260], "need": ["flag:G11:boss"] },
+    { "id": "grieta", "kind": "grieta", "name": "Grieta nueva", "desc": "Abre una grieta más en tu cuerpo: un hueco más para llevar vetas.", "prices": [150, 300, 500] },
+    { "id": "piedra-corazon", "kind": "corazon", "name": "Piedra de corazón", "desc": "Un trozo de corazón que encontró río arriba. Con varios, un corazón más.", "prices": [200, 350] },
+    { "id": "nudillos", "kind": "nudillos", "name": "Nudillos de magma", "desc": "Cada nivel: el puñetazo y el pisotón pegan uno más, y cada golpe que acierta llena más el núcleo del pecho." },
+    { "id": "coraza", "kind": "coraza", "name": "Coraza de basalto", "desc": "Cada nivel: los golpes fuertes quitan uno menos (nunca nada). Al recogerte, el primer golpe no te interrumpe." }
+  ],
+  "knuckles": { "maxLevel": 4, "damagePerLevel": 1.0, "coreGainPerHit": 0.04 },
+  "carapace": { "maxLevel": 4, "strongHit": 2, "reductionPerLevel": 1, "minDamage": 1, "steadyFromLevel": 1 },
+  "buySound": "amber_recover",
+  "refuseSound": "resist"
+}

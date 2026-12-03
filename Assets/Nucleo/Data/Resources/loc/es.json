@@ -12,7 +12,7 @@
   "ui.title.subtitle": "Bajar al corazón del mundo",
   "ui.title.new_game": "Nueva partida",
   "ui.title.erase_confirm": "Borrar: pulsa otra vez",
-  "ui.title.slot_stats": "{0} · fragmentos {1}/{2} · vetas {3}",
+  "ui.title.slot_stats": "{0} · esquirlas {1}/{2} · vetas {3}",
   "ui.title.controls": "W/S elegir · J / Intro empezar · Retroceso dos veces: borrar",
   "ui.title.language_hint": "Tab: {0}",
   "hud.toast.saved": "Guardado",
@@ -36,7 +36,7 @@
   "map.legend.passage": "Pasadizo",
   "map.progress.recovered": "Lo que has recuperado",
   "map.progress.memories": "Recuerdos",
-  "map.progress.core": "Núcleo",
+  "map.progress.core": "Esquirlas de memoria",
   "map.progress.vetas": "Vetas",
   "map.progress.vetas_none": "Ninguna. Se cambian en un altar, descansando."
 }

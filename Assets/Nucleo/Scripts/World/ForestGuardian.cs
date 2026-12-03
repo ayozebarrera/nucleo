@@ -155,7 +155,7 @@ namespace Nucleo.World
         {
             if (Defeated || st == State.Lying || game == null) return false;
             var zg = ZoneGame.Current;
-            float dmg = cfg.punchDamage * (zg != null ? zg.PunchDamageMult * zg.PunchFinisherMult : 1f); // vetas: Nudo, Vidrio, Eco del puño
+            float dmg = (zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage); // Nudillos de magma; vetas: Nudo, Vidrio, Eco del puño
             Health = Mathf.Max(0f, Health - dmg);
             zg?.NotePunchLanded();
             Debug.Log($"[ForestGuardian] punched -{dmg:F2} health={Health:F2}");
