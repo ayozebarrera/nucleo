@@ -19,6 +19,7 @@
   "c0d4cc"
  ],
  "water": "6fa8f0",
+ "waterLook": {"waveAmp": 0.06, "waveLength": 3, "waveSpeed": 1.1, "lineWidth": 0.1, "foamShare": 0.15, "foamSpeed": 0.3, "shoreFoam": 0.4, "causticGlow": 0.08, "causticScale": 1.2, "causticSpeed": 0.22, "causticDepth": 3, "shade": 0.25, "rippleGlow": 0.85, "rippleSpeed": 1.2, "rippleLife": 1.0},
  "leaf": "9790a6",
  "materials": [
   {

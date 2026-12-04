@@ -138,6 +138,8 @@ namespace Nucleo.World
         public string sun = "fff1d6"; public float sunIntensity = 1.2f;
         /// <summary>Sky of rooms open to the sky (RoomDef.sky): four colours, top to horizon, and how many stars.</summary>
         public string[] sky = Array.Empty<string>(); public int stars;
+        /// <summary>How this biome's deep water moves (waves, foam, caustics, shade, rings); absent keeps the defaults.</summary>
+        public Nucleo.Gameplay.WaterLook waterLook = new();
         /// <summary>Sky gradient (NucleoLight mode 8): room heights of the horizon|low, low|high and high|top band
         /// edges, then how ragged the edges are (m). Empty = no gradient (the far wall in the sky ramp).</summary>
         public float[] skySteps = Array.Empty<float>();
