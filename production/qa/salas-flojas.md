@@ -167,3 +167,17 @@ sala por nombre (`RoomView.HideParts`); no se usa al jugar.
 
 Lint de salas: `tools/design/check_rooms.sh` (ver el informe de la rama). Cambia también un poco la composición de
 otras salas con columnas (Ruinas, Hornos): una columna media ya no se coloca delante de una lejana.
+
+## Estado tras la tanda 5 (2026-12-04)
+
+Rama `salas-flojas-5`. Antes = esta rama sin cambios (main con la tanda 4, `Builds/galeria-s5/antes`), después =
+`Builds/galeria-s5/despues`. Parejas a zoom real en `production/qa/evidence/salas-flojas-5/{antes,despues}/` (F3, G10, L1,
+L12). No se han tocado las lianas trepables, el gólem ni WaterWake; ni celdas ni colisiones.
+
+| Sala | Estado | Causa y arreglo |
+|---|---|---|
+| L1, L12: picos sueltos del borde de luz | **Resuelto** | Ocultando capas (`-nucleoHideParts`) se vio que eran las matas grandes de `mid.bushes` de Lagos (`grass_large`, `grass_leafsLarge`): modelos anchos y planos que, girados, llegaban a 1,6 m del plano de juego aunque su centro estuviera en la banda media, dentro del borde de luz. Ahora una mata de `mid.bushes` hecha con modelo se aparta hacia atrás hasta que su frente queda a 4,3 m (`MidBushFront`, más allá del `rimMaxDepth` de todas las zonas). El borde de las plataformas no cambia. Afecta un poco a la colocación de las matas/piedras de la banda media en otras zonas (solo a las que se adelantaban). |
+| G10: pilares rectos | **Resuelto en parte** | Nuevo slot opcional `play.pillars` (`play.pillars@anegada`, `RoomView.Pillars.cs`): cada columna de roca de 1-2 celdas con aire a los dos lados se viste con bultos de roca con musgo (encima de la cara y en los costados, sobresalen como mucho 0,3 m), cojines de musgo y raíces. Los bordes ya no son rectos; el pilar sigue leyéndose oscuro (la Grieta es la zona más oscura). Además: la escena `anegada` de G10 se había perdido: la tanda 4 la puso en `Zones/grieta.json`, que el lint regenera desde `tools/design/salas_grieta.py`, así que volvían la hierba colgante y las lianas. Ahora está en el generador (`scene="anegada"`). Se probó dar relieve a la pared del canal con bloques de roca, pero bajo el brillo del agua se leían como adoquines: descartado. |
+| F3: fondo de humo liso | **Resuelto en parte** | Nuevo slot opcional `mid.forge` (`mid.forge@fragua`, `RoomView.Forge.cs`, material `forgeStone`): hornos de botella con chimenea hasta debajo de la bóveda (con anillo de hierro y boca encendida), yunques gigantes y crisoles con metal fundido en la banda media; detrás, resplandor naranja escalonado que sube desde detrás de la loma; humo en capas (bocanadas oscuras desde las chimeneas y bandas de humo que oscurecen a tres profundidades). Columnas de `mid.trees@fragua` de 1,6 a 0,7. Braseros de tamaños distintos (0,7-2 m) y halo más fuerte (`BrazierGlowK 1.3`). Exposición sin tocar (1,4). En la captura de entrada (arriba de la nave) se ven chimeneas oscuras y capas de humo; los hornos, yunques y crisoles quedan en la parte baja de la nave, fuera de ese encuadre. Las chimeneas lejanas aún se pierden algo en la bruma. |
+
+Pendiente de la revisión completa (no tocado en esta tanda): F4 (losas negras en la banda media), F6 y L7.

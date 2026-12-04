@@ -72,6 +72,9 @@ El mismo charco de luz, por sala, desde `Assets/Nucleo/Data/Resources/luz-salas.
   algo de luz cálida en las sombras, `lift 0.02`): la forja se lee sin aclarar el resto de los Hornos.
 - **F3 otra vez (salas-flojas-4)**: la exposición se queda en 1,4; la luz viene de las piezas: halos escalonados a lo largo
   de las coladas y en el charco donde caen y sobre los braseros (`fallGlow ff7a24`, `fallGlowK 0.4` en `hornos.json`).
+- **F3 otra vez (salas-flojas-5)**: la luz sale de piezas de forja (`mid.forge@fragua`): resplandor escalonado detrás de
+  hornos, yunques y crisoles, que recorta sus siluetas; bocas de horno y crisoles encendidos; humo en capas que oscurece.
+- Lagos (salas-flojas-5): las matas grandes de la banda media ya no llegan al borde de luz (`MidBushFront`).
 - Lagos (salas-flojas-4): el borde de luz superior llega solo a `rimMaxDepth 32.2` (antes 33,5), para que la cresta del
   suelo del fondo no dibuje líneas en zigzag.
 - Las columnas del fondo de Ruinas y Hornos son `proc:column` (`ProcMesh.RuinColumn`: diez caras, plinto, tambores con

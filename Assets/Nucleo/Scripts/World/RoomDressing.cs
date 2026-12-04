@@ -306,6 +306,9 @@ namespace Nucleo.World
             var shaft = Slot("back.shaft");
             if (shaft.density > 0f) BuildShaftWalls(shaft);
 
+            var forge = Slot("mid.forge");
+            if (forge.density > 0f) BuildForge(forge); // F3's kilns, anvils and crucibles, their fire and smoke (RoomView.Forge.cs)
+
             // far.trees: silhouettes in the haze.
             var ft = Slot("far.trees");
             int n = Mathf.RoundToInt(ft.density * Mathf.Max(3, Grid.W / 7));
@@ -357,7 +360,12 @@ namespace Nucleo.World
                 if (k < treeXs.Count * 2) { var tr = treeXs[k / 2]; x = tr.x + (k % 2 == 0 ? -1f : 1f) * (0.6f + 1.2f * H01(k, 1, 14)); z = Mathf.Max(BandDepth(0, 0f), tr.y - 0.4f); }
                 else { x = -3f + (Grid.W + 6f) * H01(k, 2, 14); z = BandDepth(0, H01(k, 3, 14)); }
                 if (!InSpan(mbu, x)) continue;
-                PutSlot(mbu, Pick(mbu, k), new Vector3(x, BandTop(0, x) - 0.3f, z), Size(mbu, H01(k, 4, 14)), k * 37f, k * 41 + 200);
+                string bm = Pick(mbu, k); float bh = Size(mbu, H01(k, 4, 14));
+                // a wide model (the Lagos' big grass clumps) reaches metres toward the play plane from its centre: pushed
+                // back so its front stays in the mid band, out of the play plane's rim of light (lone white peaks in L1
+                // and L12, salas-flojas-5)
+                if (!bm.StartsWith("proc:")) z = Mathf.Max(z, MidBushFront + ModelHalfExtents(bm, bh, MidBushYaw(mbu, k * 37f, k * 41 + 200)).y);
+                PutSlot(mbu, bm, new Vector3(x, BandTop(0, x) - 0.3f, z), bh, k * 37f, k * 41 + 200);
             }
 
             // mid.boulders: big mossy rocks behind the play plane.
@@ -492,6 +500,11 @@ namespace Nucleo.World
         float openingX = -100f, openingW;
 
         const float LampZ = 3.3f;
+
+        /// <summary>The nearest a mid.bushes model's front may come (m behind the play plane): past every zone's rim depth.</summary>
+        const float MidBushFront = 4.3f;
+        /// <summary>The turn <see cref="PutSlot"/> gives a model of slot <paramref name="s"/> (its own jitter when set).</summary>
+        float MidBushYaw(BiomeSlot s, float yaw, int k) => s.yawJitter >= 0f ? (H01(k, 7, 79) - 0.5f) * 2f * s.yawJitter : yaw;
 
         bool InSpan(BiomeSlot s, float x) => x >= s.xFrom * Grid.W - 3f && x <= s.xTo * Grid.W + 3f;
 
@@ -648,6 +661,8 @@ namespace Nucleo.World
         // ------------------------------------------------------------------ play edge and near
         /// <summary>Size (m) of a molten room's brazier glow.</summary>
         const float BrazierGlowSize = 3.4f;
+        /// <summary>A brazier's halo strength against the biome's fallGlowK.</summary>
+        const float BrazierGlowK = 1.3f;
 
         void BuildForeground()
         {
@@ -669,7 +684,9 @@ namespace Nucleo.World
                     PutModelMapped(bm, top + new Vector3(0, -0.05f, bz), bh, x * 41f, MapFor(bk));
                     // a brazier of a molten room (the forge) throws its fire's light round it (BiomeDef.fallGlow)
                     if (bm == "lab-brazier" && HasFallGlow)
-                        Put("BrazierGlow", Quad(BrazierGlowSize, BrazierGlowSize * 0.8f), FallGlowMat(0.8f), top + new Vector3(0f, bh * 0.9f, bz - 0.2f), false);
+                    {
+                        Put("BrazierGlow", Quad(BrazierGlowSize, BrazierGlowSize * 0.8f), FallGlowMat(BrazierGlowK), top + new Vector3(0f, bh * 0.9f, bz - 0.2f), false);
+                    }
                 }
                 else if (r < c)
                     PutModelMapped(Pick(ac, x), top + new Vector3(0, -0.05f, 1.0f), Size(ac, H01(x, y, 23)), x * 13f, MapFor(ac));
@@ -681,6 +698,7 @@ namespace Nucleo.World
             }
 
             BuildRunes();
+            BuildPillarSkin(); // mossy knobs and roots on thin rock pillars (RoomView.Pillars.cs)
 
             // near: dark shapes well in front. The rule (NearPlacement, design/arte/capas-de-vida.md): from every camera
             // position that shows it, a silhouette stays below the floor line of every column it covers, so it never
