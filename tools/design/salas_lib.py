@@ -55,13 +55,19 @@ Added for Los Hornos and Las Ruinas (docs/enemigos.md, "Enemigos de Los Hornos y
 
 The validator moves a 2x3 body cell by cell: walk, fall, jump up to 2 rows (5 from a live mushroom) and up to 5
 cells across, climb vines. With TREPAR (wall jump) any airborne body cell beside a solid cell (left or right)
-climbs like a vine. 'n' (high node) opens with LANZAR: the thrown stone purifies it from the floor. It emits observations (what each entrance reaches with the keys held), never verdicts.
+climbs like a vine. On a vine the body centres itself on the vine (ZoneGame: the climb pulls the body to the centre
+of the vine group unless rock blocks it), and a jump off a vine is weaker than one from the floor (GiantMotor.StepClimb):
+its rows and reach come from the game's own numbers (Assets/Nucleo/Data/giant-motor.json and the vine factor in
+GiantMotor.cs, read by _vine_jump()). 'n' (high node) opens with LANZAR: the thrown stone purifies it from the floor. It emits observations (what each entrance reaches with the keys held), never verdicts.
 
 The lint (lint(), end of file) lists the level bugs that kept coming back under "PROBLEMAS:" (vines ending in the air,
 floating blockers, forced damage, ledges inside vine shafts; purposeless corruption is printed but never counted).
 Gate: tools/design/check_rooms.sh runs the self-test (test_salas_lib.py) and the zone scripts (grieta, bosque, pueblo), and exits 1 on PROBLEMAS.
 """
 import json
+import math
+import os
+import re
 
 ROOMS = {}
 ACCEPT = {}   # rid -> {check: reason}; kept out of the zone JSON
@@ -159,6 +165,37 @@ def plug_key(rid):
                 best = (d, e["to"])
     return "TAPON:" + best[1] if best else None
 JUMP_ROWS, BOUNCE_ROWS, REACH = 2, 5, 5
+_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def _vine_jump(motor_json=None, motor_cs=None, giant_cs=None):
+    """The climbing numbers from the game's own files: (vine jump rise m, vine jump cells across, wall jump rise m,
+    headroom m). GiantMotor.StepClimb launches at JumpSpeed * f (f read from GiantMotor.cs), so a jump off a vine rises
+    jumpHeight * f² m; across: maxSpeed times the airtime back to the takeoff height (rise at Gravity, fall at
+    Gravity * fallGravityMult), plus the 2-cell body's spare width over the real one (it lands on a lip with less than
+    its whole width); a floor jump counted the same way gives REACH. Headroom: the validator's body is 3 rows, the game's
+    GiantController.BodySize is shorter, so a climbing body under a ceiling still has its feet that much higher."""
+    motor_json = motor_json or os.path.join(_ROOT, "Assets/Nucleo/Data/giant-motor.json")
+    motor_cs = motor_cs or os.path.join(_ROOT, "Assets/Nucleo/Scripts/Gameplay/GiantMotor.cs")
+    giant_cs = giant_cs or os.path.join(_ROOT, "Assets/Nucleo/Scripts/Movement/GiantController.cs")
+    m = json.load(open(motor_json, encoding="utf-8"))
+    cs = open(motor_cs, encoding="utf-8").read()
+    step = cs[cs.index("GiantEvents StepClimb("):]
+    f = float(re.search(r"c\.JumpSpeed \* ([0-9.]+)f", step).group(1))
+    body = re.search(r"BodySize = new\(([0-9.]+)f, ([0-9.]+)f\)", open(giant_cs, encoding="utf-8").read())
+    body_w, body_h = float(body.group(1)), float(body.group(2))
+    h, t = float(m["jumpHeight"]), float(m["timeToApex"])
+    g = 2 * h / (t * t)
+    v = g * t * f
+    rise = v * v / (2 * g)
+    air = v / g + math.sqrt(2 * rise / (g * float(m["fallGravityMult"])))
+    return rise, int(float(m["maxSpeed"]) * air + 2 - body_w), float(m.get("wallJumpHeight", h)), 3 - body_h
+
+
+try:
+    VINE_RISE_M, VINE_REACH, WALL_RISE_M, HEADROOM_M = _vine_jump()
+except (OSError, ValueError, KeyError, AttributeError):   # outside the project: the numbers of 2026-12-04
+    VINE_RISE_M, VINE_REACH, WALL_RISE_M, HEADROOM_M = 1.66, 5, 2.3, 0.7
 WATER = "~{^<>"                # deep water and currents (lagos-turquesa.md, "Modelo del validador")
 CURRENTS = {"^": (0, -1), "<": (-1, 0), ">": (1, 0)}
 
@@ -257,9 +294,32 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), gr
         Repeated wall jumps climb a single wall, so such cells play like a vine."""
         return trepar and any(0 <= y - dy < H and (cell_solid(x - 1, y - dy) or cell_solid(x + 2, y - dy)) for dy in (0, 1, 2))
 
+    vine_groups = [(set(cells), (min(c[0] for c in cells) + max(c[0] for c in cells) + 1) / 2)
+                   for _, cells in _groups(g, "v")]
+
+    def touch(x, y):
+        """A body cell over a vine cell (with LIANAS): the giant can grab it."""
+        return "LIANAS" in keys and any(0 <= x + dx < W and 0 <= y - dy < H and g[y - dy][x + dx] == "v"
+                                        for dx in (0, 1) for dy in (0, 1, 2))
+
+    def centred(x, y):
+        """Where the climb puts the body (ZoneGame: MoveTowards the centre of the vine group it touches, unless rock
+        blocks it): x itself if the body's 2 cells hold the centre line, else the nearest x that does."""
+        for cells, cx in vine_groups:
+            if any((x + dx, y - dy) in cells for dx in (0, 1) for dy in (0, 1, 2)):
+                if x < cx < x + 2:
+                    return x
+                fx = math.floor(cx)
+                t = min([fx - 1] if cx == fx else [fx - 1, fx], key=lambda c: abs(c - x))
+                return t if fits(t, y) else x   # blocked: it stays where it is, still climbing
+        return x
+
+    def grip(x, y):
+        """Climbing a vine (centred on it), not a wall."""
+        return touch(x, y) and centred(x, y) == x
+
     def vine(x, y):
-        return ("LIANAS" in keys and any(0 <= x + dx < W and 0 <= y - dy < H and g[y - dy][x + dx] == "v"
-                                         for dx in (0, 1) for dy in (0, 1, 2))) or (wall(x, y) and not grounded(x, y))
+        return grip(x, y) or (wall(x, y) and not grounded(x, y))
 
     def on_mushroom(x, y):
         return live_mushrooms and 0 <= y < H and any(0 <= x + dx < W and g[y][x + dx] == "m" and (x + dx, y) not in inert
@@ -272,12 +332,13 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), gr
         """Falls to the ground (or a vine). None if the fall goes through an avoided cell: the body would touch it."""
         if y is None:
             return None
-        while y + 1 < H and fits_raw(x, y + 1) and not grounded(x, y) and not vine(x, y) and not swim(x, y) \
+        while y + 1 < H and fits_raw(x, y + 1) and not grounded(x, y) and not vine(x, y) and not touch(x, y) \
+                and not swim(x, y) \
                 and not (bp and bounce_point(x, y)):
             y += 1
             if avoid and not fits(x, y):
                 return None
-        if not water and y + 1 < H and not grounded(x, y) and not vine(x, y) and \
+        if not water and y + 1 < H and not grounded(x, y) and not vine(x, y) and not touch(x, y) and \
                 any(0 <= x + dx < W and g[y + 1][x + dx] in WATER for dx in (0, 1)):
             return None        # fell into the water: the game puts the giant back on the last floor (LD1)
         return y
@@ -304,22 +365,40 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), gr
         st = stomp_through(x, y)
         if st is not None:
             out.append((x, st, "s"))
+        if touch(x, y) and not grip(x, y):
+            out.append((centred(x, y), y, "v"))     # grabbing the vine centres the body on it
         if grounded(x, y) or vine(x, y) or swim(x, y) or bounce_point(x, y):
             rise = BOUNCE_ROWS if (grounded(x, y) and on_mushroom(x, y)) else JUMP_ROWS
+            reach = REACH
+            if vine(x, y) and not grounded(x, y) and not swim(x, y) and not bounce_point(x, y):
+                # a jump while climbing: before it the feet climb as high as the vine or wall lets them, the top edge
+                # of its last cell (1 m above this cell) or, under a ceiling, the headroom of the shorter real body
+                slack = 0.0 if vine(x, y - 1) and fits(x, y - 1) else (1.0 if fits(x, y - 1) else HEADROOM_M)
+                if grip(x, y):       # off a vine (GiantMotor.StepClimb): weaker
+                    rise, reach = int(VINE_RISE_M + slack), VINE_REACH
+                elif slack == HEADROOM_M:
+                    rise = int(WALL_RISE_M + slack)
             if rise == BOUNCE_ROWS and swim(x, y):      # submerged mushroom: up to 5 rows above the surface (LD5)
                 s = y
                 while s - 1 >= 0 and wet(x, s - 1):
                     s -= 1
                 rise = (y - s) + BOUNCE_ROWS + 1
-            for dx in range(-REACH, REACH + 1):
+            for dx in range(-reach, reach + 1):
                 for up in range(1, rise + 1):
                     nx, ny = x + dx, y - up
                     # the arc must be free: rise in place, then move across at the top
                     if all(fits(x, y - k) for k in range(1, up + 1)) and all(fits(x + (dx * i) // max(1, abs(dx)), ny) for i in range(1, abs(dx) + 1)):
                         out.extend(p + ("j%d" % up,) for p in both(nx, ny))
+                    # the apex itself when the feet reach a top door's row (it exits there): the real arc moves across
+                    # while it rises, so it may rise k rows, cross, and rise the rest under the opening
+                    if ny <= 0 and fits(nx, 0) and any(
+                            all(fits(x, y - i) for i in range(1, k + 1))
+                            and all(fits(x + (dx * i) // max(1, abs(dx)), y - k) for i in range(1, abs(dx) + 1))
+                            and all(fits(nx, y - i) for i in range(k + 1, up + 1)) for k in range(up + 1)):
+                        out.append((nx, 0, "j%d" % up))
                 if dx != 0 and all(fits(x + (dx * i) // abs(dx), y - 1) for i in range(1, abs(dx) + 1)):
                     out.extend(p + ("J",) for p in both(x + dx, y - 1))
-        if vine(x, y) or swim(x, y):
+        if vine(x, y) or swim(x, y):              # climb (or swim) up and down
             for dy in (-1, 1):
                 if fits(x, y + dy):
                     out.append((x, y + dy, "v"))
@@ -333,6 +412,10 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), gr
                 doors.setdefault(ch, []).append((x, y))
 
     def near(cells, x, y):
+        if all(cy == 0 for _, cy in cells):
+            # A door in the ceiling (ZoneGame.CheckExits: 1.2 m above the feet past the room's top): the feet must get
+            # into the door's row, body under the opening; standing or hanging 1-3 rows below it is not leaving.
+            return y == 0 and any((x + dx, 0) in cells for dx in (0, 1))
         return any(cx - 2 <= x <= cx + 1 and y - 3 <= cy <= y + 1 for (cx, cy) in cells)
 
     out = {}
