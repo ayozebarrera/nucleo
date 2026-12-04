@@ -227,7 +227,7 @@ def main():
                 plan["legs"].append(leg)
             missing = sorted(group - {r for r, _, _ in legs})
             plan["missing"] = missing
-            path = os.path.join(out_dir, name + ".json")
+            path = os.path.abspath(os.path.join(out_dir, name + ".json"))
             json.dump(plan, open(path, "w"), separators=(",", ":"))
             kk = sorted(k for k in keys if ":" not in k)
             flags = sorted(k for k in keys if ":" in k) + [f"{r}:boss" for r in plan["group"] if ROOMS[r].get("boss")]

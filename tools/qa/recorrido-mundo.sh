@@ -30,6 +30,7 @@ pgrep -qf "$BIN" && { echo "this player is already running ($BIN); close it firs
 mkdir -p "$OUT/logs" "$OUT/capturas"
 while read -r plan room door keys flags; do
   [[ -z "$plan" || "$plan" == \#* ]] && continue
+  [[ "$plan" == /* ]] || plan="$ROOT/$plan"
   name="$(basename "$plan" .json)"; zone="${name%-*}"
   if [[ ${#ZONES[@]} -gt 0 ]] && [[ ! " ${ZONES[*]} " == *" $zone "* ]]; then continue; fi
   log="$OUT/logs/$name.log"; rm -f "${log:?}"

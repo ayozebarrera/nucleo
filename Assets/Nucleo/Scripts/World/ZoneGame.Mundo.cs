@@ -23,7 +23,7 @@ namespace Nucleo.World
         NavPilot MakeNavPilot()
         {
             string path = ArgValue("-nucleoPlan", "");
-            if (path == "" || !File.Exists(path)) { Debug.LogError($"[Mundo] no plan at '{path}'"); return null; }
+            if (path == "" || !File.Exists(path)) { Debug.LogError($"[Mundo] no plan at '{path}'"); StartCoroutine(QuitSoon(1f)); return null; }
             var plan = JsonUtility.FromJson<NavPilot.Plan>(File.ReadAllText(path));
             Debug.Log($"[Mundo] tramo {plan.name} ({plan.legs.Length} salas)");
             return new NavPilot(plan, () => room != null ? room.Def.id : null, () => giant.transform.position,

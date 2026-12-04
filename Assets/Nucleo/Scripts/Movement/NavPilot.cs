@@ -80,7 +80,7 @@ namespace Nucleo.Movement
 
         string lastRoom;
         // a jump under way: the cell it started from, the rows to rise and the landing cell
-        bool jumping; float jumpStart; int jumpUp, jumpTx; float jumpBaseY; bool jumpHop;
+        bool jumping, jumpMushroom; float jumpStart; int jumpUp, jumpTx; float jumpBaseY; bool jumpHop;
         // an action on an obstacle under way
         float actStart = -1f; char actChar; bool approaching; int actDir; int actX, actY;
         // stomp through under way
@@ -185,9 +185,12 @@ namespace Nucleo.Movement
                 float el = time - jumpStart;
                 float risen = p.y - jumpBaseY;
                 bool high = risen >= jumpUp - 0.15f;
-                i.jumpHeld = el < (jumpHop ? 0.25f : 0.5f); // a full jump (a cut one would not reach the ledge the validator counts on)
+                // a full jump (a cut one would not reach the ledge the validator counts on); on a live mushroom no press:
+                // standing on it launches the giant by itself
+                i.jumpHeld = !jumpMushroom && el < (jumpHop ? 0.25f : 0.5f);
                 float tx = jumpTx + 1f;
-                if (jumpHop || high || el > 0.42f) i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
+                // across as soon as it is off the floor: a wall on the way only stops it sideways, it keeps rising
+                if (jumpHop || high || risen > 0.6f || el > 0.42f) i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
                 if (inWater && !jumpHop) i.vertical = !high ? 1f : 0f; // never "up" beside a vine: it would grab it again
                 if (el > 0.2f && settled && (Mathf.Abs(tx - p.x) < 0.3f || el > 0.6f)) jumping = false;
                 if (el > 3f) jumping = false;
@@ -278,6 +281,7 @@ namespace Nucleo.Movement
         void StartJump(float time, Vector3 p, int sx, int sy, int nx, int up, bool hop)
         {
             jumping = true; jumpStart = time; jumpUp = Mathf.Max(1, up); jumpTx = nx; jumpBaseY = p.y; jumpHop = hop;
+            jumpMushroom = up >= 3 && (At(sx, sy) == 'm' || At(sx + 1, sy) == 'm');
             cellSince = time;
         }
 
