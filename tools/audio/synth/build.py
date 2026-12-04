@@ -36,6 +36,7 @@ import gen_criaturas as C  # noqa: E402
 import gen_jefes_musica as JM  # noqa: E402
 import gen_jefes_sfx as J  # noqa: E402
 import gen_zonas_musica as ZM  # noqa: E402
+import gen_agua_sfx as A  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(REPO, "Assets", "Audio")
@@ -212,6 +213,19 @@ JEFES = {
 }
 for nm, tgt in JEFES.items():
     add("Sfx", nm, getattr(J, nm), tgt)
+
+# Own sounds for the lake crab and medusa and for the root-network travel (gen_agua_sfx.py): tells at T_TELL like the other
+# enemy tells, attacks, hits and defeats at T_ACT (enemy_defeat's level), the crab's steps soft, the network's screen at
+# T_UI (select at ui_move's T_UI-2), sinking and waking at T_TELL (under rest, over door_transition).
+for v in range(3):
+    add("Sfx", f"cangrejo_step_{v+1}", lambda v=v: A.cangrejo_step(v), T_SOFT)
+AGUA = {
+    "tell_cangrejo": T_TELL, "cangrejo_pinch": T_ACT, "cangrejo_shell": T_ACT, "cangrejo_hit": T_ACT,
+    "cangrejo_defeat": T_ACT, "tell_medusa": T_TELL, "medusa_discharge": T_ACT, "medusa_hit": T_ACT,
+    "medusa_defeat": T_ACT, "raices_open": T_UI, "raices_select": T_UI - 2, "raices_sink": T_TELL, "raices_wake": T_TELL,
+}
+for nm, tgt in AGUA.items():
+    add("Sfx", nm, getattr(A, nm), tgt)
 
 LOOP_SR = SR_HALF = dsp.SR // 2   # Music and Ambience are stored at 22.05 kHz to keep Assets/Audio under ~25 MB
 
