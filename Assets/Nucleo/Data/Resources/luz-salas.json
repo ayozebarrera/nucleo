@@ -1,10 +1,15 @@
 {
- "note": "A room's own light inside its zone's light (design/arte/luz-zonas.md, 'Luz local'; branch arte-salas-dia, 2026-12-04). One LightPool per room (RoomView.Lights.cs); 'at' is room-local metres (x right, y up from the room's bottom) or, with follow, metres from the golem's feet. M5 (Aguas muertas, the water lift): the zone stays near black, but a small pale light goes with the golem (like a lantern in the dark parts of the reference) so he and the shaft round him read. R9 (Ruinas, the Sentinel's hall): the arena floor is lit in wide rings for the fight; the vault and the far colonnade stay in the zone's dusk.",
+ "note": "A room's own light inside its zone's light (design/arte/luz-zonas.md, 'Luz local'; branch arte-salas-dia, 2026-12-04). One LightPool per room (RoomView.Lights.cs); 'at' is room-local metres (x right, y up from the room's bottom) or, with follow, metres from the golem's feet. M5 (Aguas muertas, the water lift): the zone stays near black, but a small pale light goes with the golem (like a lantern in the dark parts of the reference) so he and the shaft round him read. R9 (Ruinas, the Sentinel's hall): the arena floor is lit in wide rings for the fight; the vault and the far colonnade stay in the zone's dusk. F3 (Hornos, the forge; salas-flojas-2): the whole hall glows with the forge, the zone's embers lifted so the columns, falls and braziers read.",
  "rooms": [
   {
    "room": "M5",
    "follow": true,
    "light": { "at": [0.0, 1.1, 0.0], "radius": [5.0, 4.4], "edge": 0.55, "exposure": 1.1, "lift": 0.004, "rim": 0.75, "rimGap": 0.4, "steps": 3, "color": "a8d4ec", "colorK": 0.15, "far": 0.3 }
+  },
+  {
+   "room": "F3",
+   "follow": false,
+   "light": { "at": [45.0, 13.0, 0.0], "radius": [46.0, 19.0], "edge": 0.55, "exposure": 1.4, "lift": 0.02, "rim": 0.6, "rimGap": 0.8, "steps": 3, "color": "ffb070", "colorK": 0.2, "far": 1.0 }
   },
   {
    "room": "R9",

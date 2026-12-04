@@ -178,7 +178,7 @@ float NucleoOpeningRim(float3 n, float3 positionWS, float k)
     float edge = 1.0 - abs(n.z);                                 // across the view = near the silhouette
     float facing = dot(normalize(n.xy + float2(0, 0.0001)), dir);
     float nearO = saturate(NucleoOpeningLight(positionWS, 3.0) * 2.0);
-    return step(0.55, facing * edge) * nearO * k;
+    return step(0.35, facing * edge) * nearO * k; // a band on the lit side, not a one-pixel line (salas-flojas-2)
 }
 
 // Far things fade into the haze, near things (in front of the play plane) sink into dark silhouettes.

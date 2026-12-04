@@ -310,11 +310,14 @@ namespace Nucleo.VisualTest
                 float y0 = pl + radius * 0.34f + d * dh;
                 // each drum slightly off the one below (the courses shifted when the city fell)
                 var off = new Vector2(Hash(d, 3, seed, 98), Hash(d, 4, seed, 98)) * radius * 0.008f;
-                float taper = 1f - 0.2f * (y0 / Mathf.Max(1f, height)); // entasis: narrower up the shaft
-                if (d > 0) rings.Add((y0, taper * 0.975f, false, false, off));   // worn joint groove, barely there
-                rings.Add((y0 + Mathf.Min(0.12f, dh * 0.1f), taper, false, true, off));
-                rings.Add((y0 + dh * 0.5f, taper * (1f + 0.02f * Hash(d, 5, seed, 98)), false, true, off));
-                rings.Add((y0 + dh - Mathf.Min(0.12f, dh * 0.1f), taper, false, d < drums - 1, off));
+                // entasis: narrower up the shaft, continuous along it (a taper fixed per drum stepped the silhouette at
+                // every joint into stacked boxes, salas-flojas-2 F5)
+                float Taper(float yy) => 1f - 0.2f * (yy / Mathf.Max(1f, height));
+                float ya = y0 + Mathf.Min(0.12f, dh * 0.1f), yb = y0 + dh * 0.5f, yc = y0 + dh - Mathf.Min(0.12f, dh * 0.1f);
+                if (d > 0) rings.Add((y0, Taper(y0) * 0.975f, false, false, off));   // worn joint groove, barely there
+                rings.Add((ya, Taper(ya), false, true, off));
+                rings.Add((yb, Taper(yb) * (1f + 0.02f * Hash(d, 5, seed, 98)), false, true, off));
+                rings.Add((yc, Taper(yc), false, d < drums - 1, off));
             }
             int levels = rings.Count;
             float breakTilt = (0.6f + 0.6f * H01(6, 0)) * radius, breakDir = H01(7, 0) * Mathf.PI * 2f;
@@ -351,7 +354,12 @@ namespace Nucleo.VisualTest
             float ty = rings[levels - 1].y - radius * 0.1f;
             v.Add(new Vector3(lastOff.x + lean * ty + radius * 0.2f * Hash(12, 0, seed, 98), ty, lastOff.y + leanZ * ty));
             for (int i = 0; i < sides; i++) t.AddRange(new[] { ring + i, tip, ring + (i + 1) % sides });
-            return Flat(v, t, "RuinColumn" + seed);
+            // smooth normals: the toon bands run down the shaft (lit side, mid, shadow side) and it reads as a round
+            // worn column; faceted, its few front faces took one flat value and it read as stacked boxes (salas-flojas-2)
+            var m = new Mesh { name = "RuinColumn" + seed };
+            m.SetVertices(v); m.SetTriangles(t, 0);
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
         }
 
         /// <summary>

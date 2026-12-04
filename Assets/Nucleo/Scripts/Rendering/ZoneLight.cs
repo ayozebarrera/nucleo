@@ -31,6 +31,10 @@ namespace Nucleo.Rendering
         public float contrast = 1f, pivot = 0.25f, shadowFloor = 0.5f, corruptDark;
         /// <summary>Rim colour (hex) and strength on top edges of the play plane; depth gap (m) that makes an edge, depth range (m).</summary>
         public string rim = "ffffff"; public float rimK, rimGap = 1f, rimMaxDepth = 33f, rimMinDepth = 28f;
+        /// <summary>The rim on the side of near things that faces the key (a wall's inner edge): strength against the top
+        /// rim (0.6 = the old fixed share, 0 = none) and width in low-res pixels (1 = a one-pixel line; wider is a lit band
+        /// in three steps, the light catching a rounded edge instead of a drawn outline; salas-flojas-2).</summary>
+        public float rimSide = 0.6f, rimSideWidth = 1f;
     }
 
     /// <summary>The zone light file: one light per biome.</summary>
@@ -121,7 +125,7 @@ namespace Nucleo.Rendering
         /// <summary>Pushes the light to the shader globals (null = no light for this zone).</summary>
         public static void Push(ZoneLightDef l)
         {
-            Shader.SetGlobalVector("_NucleoLight", new Vector4(l != null ? 1 : 0, 0, 0, 0));
+            Shader.SetGlobalVector("_NucleoLight", new Vector4(l != null ? 1 : 0, l?.rimSide ?? 0f, l != null ? Mathf.Clamp(l.rimSideWidth, 1f, 6f) : 1f, 0));
             if (l == null) return;
             Shader.SetGlobalVector("_NucleoLightKey", new Vector4(l.keyX, l.keyY, l.keyFalloff, Mathf.Max(1f, l.keySteps)));
             Shader.SetGlobalVector("_NucleoLightShaft", new Vector4(l.shaftStrength, l.shaftCount, l.shaftWidth, l.shaftNoOpening));

@@ -369,12 +369,7 @@
   },
   {
    "name": "column",
-   "colors": [
-    "1e1210",
-    "281814",
-    "321e18",
-    "3e261e"
-   ],
+   "colors": ["1a100c", "2e1c14", "4a2c1c", "6e4228"],
    "mask": "",
    "emission": "",
    "emissionK": 0,
@@ -386,12 +381,7 @@
   },
   {
    "name": "ruinMid",
-   "colors": [
-    "160e0c",
-    "1e1410",
-    "281a14",
-    "32221a"
-   ],
+   "colors": ["160e0c", "2a1a12", "422818", "5e3a22"],
    "mask": "",
    "emission": "",
    "emissionK": 0,
@@ -873,8 +863,8 @@
    "material": "",
    "leaves": "",
    "density": 3.0,
-   "minH": 1,
-   "maxH": 2,
+   "minH": 2.6,
+   "maxH": 3,
    "note": "F3, the forge: threads of molten metal falling from cracks in the vault behind the hall (the biome water colour); the room's anchor (salas-flojas: F3 was two thirds empty)",
    "yawJitter": -1.0,
    "skyOnly": false,

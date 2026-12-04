@@ -269,6 +269,9 @@ namespace Nucleo.Gameplay
         /// <summary>Share of the bright surface line broken into gaps (0 = one unbroken line from shore to shore): the
         /// light catches the surface in stretches, so a wide pool never reads as a ruled line (salas-flojas).</summary>
         public float lineBreak = 0f;
+        /// <summary>Share of agua.json's lit band under the surface this biome keeps (1 = all, 0 = none): black water has no
+        /// light reaching under its skin, and the band's flat top read as a ruled line under the surface (salas-flojas-2).</summary>
+        public float shallow = 1f;
 
         /// <summary>Problems in the values (empty when valid).</summary>
         public List<string> Validate()
@@ -284,6 +287,7 @@ namespace Nucleo.Gameplay
             if (shade < 0f || shade > 1f) e.Add("shade must be in [0,1]");
             if (rippleGlow < 0f || rippleSpeed <= 0f || rippleLife <= 0f) e.Add("ripples need glow >= 0, speed and life > 0");
             if (lineBreak < 0f || lineBreak > 0.9f) e.Add("lineBreak must be in [0,0.9]");
+            if (shallow < 0f || shallow > 1f) e.Add("shallow must be in [0,1]");
             return e;
         }
 
