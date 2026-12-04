@@ -102,6 +102,8 @@ namespace Nucleo.Gameplay
         public float wander = 1.5f, pause = 1.4f;
         /// <summary>Fly: seconds it flies away before it is out of sight; how steeply it climbs (vertical / horizontal).</summary>
         public float fleeTime = 1.6f, climb = 1.1f;
+        /// <summary>Fly "circle": height of its loop above the floor under it (m), between these.</summary>
+        public float altitudeMin = 5f, altitudeMax = 8f;
         /// <summary>Moth: the golem must stand still this long (s) within <see cref="attractRadius"/> (m) of its home.</summary>
         public float stillTime = 2f, attractRadius = 7f;
         /// <summary>Moth: orbit round the core (m) and how long a scatter lasts (s).</summary>

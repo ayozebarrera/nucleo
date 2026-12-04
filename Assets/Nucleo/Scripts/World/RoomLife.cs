@@ -132,8 +132,9 @@ namespace Nucleo.World
                 default:
                     if (sp.Circles)
                     {
-                        if (!sky) return null;
-                        var home = new Vector2(room.xMin + room.width * (0.15f + 0.7f * H(salt, 2)), room.yMin + room.height * (0.62f + 0.25f * H(salt, 3)));
+                        if (!sky || floors.Count == 0) return null;
+                        var f = PickFloor();
+                        var home = new Vector2(Mathf.Lerp(f.minX, f.maxX, H(salt, 2)), f.y + Mathf.Lerp(sp.altitudeMin, sp.altitudeMax, H(salt, 3)));
                         return isAir(home) ? new Critter(sp, home, home.x, home.x, salt) : null;
                     }
                     if (ceilings.Count == 0) return null;

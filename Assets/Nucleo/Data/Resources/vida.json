@@ -15,15 +15,15 @@
     "debrisCount": 40, "pebbles": 4, "stompScale": 1.5
   },
   "species": [
-    { "id": "escarabajo", "model": "escarabajo", "motion": "run", "size": 0.55, "measure": "z", "facingYaw": 108, "z": -0.7,
+    { "id": "escarabajo", "model": "escarabajo", "motion": "run", "size": 0.55, "measure": "z", "facingYaw": 108, "z": -0.95,
       "idleClip": "idle", "moveClip": "walk", "speed": 0.45, "fleeSpeed": 3.4, "fearRadius": 2.6, "calmRadius": 5.5, "calmTime": 2.5,
       "wander": 1.6, "pause": 1.6,
       "paint": [
-        { "material": "Shell", "shadow": "2a1d17", "mid": "5a3d2b", "light": "7f5738", "high": "b8813f" },
+        { "material": "Shell", "shadow": "3f3b45", "mid": "5f5a5c", "light": "837b75", "high": "a99f8f" },
         { "material": "Plate", "shadow": "26232c", "mid": "3f3b45", "light": "5f5a5c", "high": "837b75" },
-        { "material": "Material.001", "shadow": "7f5738", "mid": "b8813f", "light": "f5b45c", "high": "ffd89a", "emission": 0.25 },
+        { "material": "Material.001", "shadow": "7f5738", "mid": "b8813f", "light": "f5b45c", "high": "ffd89a", "emission": 0.6 },
         { "material": "*", "shadow": "110e17", "mid": "1c1924", "light": "3a2921", "high": "5a3d2b" } ] },
-    { "id": "escarabajo-brasa", "model": "escarabajo", "motion": "run", "size": 0.55, "measure": "z", "facingYaw": 108, "z": -0.7,
+    { "id": "escarabajo-brasa", "model": "escarabajo", "motion": "run", "size": 0.55, "measure": "z", "facingYaw": 108, "z": -0.95,
       "idleClip": "idle", "moveClip": "walk", "speed": 0.4, "fleeSpeed": 3.2, "fearRadius": 2.6, "calmRadius": 5.5, "calmTime": 3.0,
       "wander": 1.4, "pause": 1.8,
       "paint": [
@@ -31,7 +31,7 @@
         { "material": "Plate", "shadow": "26232c", "mid": "3f3b45", "light": "5f5a5c", "high": "837b75" },
         { "material": "Material.001", "shadow": "b8813f", "mid": "f5b45c", "light": "ffd89a", "high": "fff1c4", "emission": 0.6 },
         { "material": "*", "shadow": "110e17", "mid": "1c1924", "light": "3a2921", "high": "5a3d2b" } ] },
-    { "id": "cangrejito", "model": "cangrejo", "motion": "run", "size": 0.6, "measure": "x", "facingYaw": 150, "z": -0.7,
+    { "id": "cangrejito", "model": "cangrejo", "motion": "run", "size": 0.6, "measure": "x", "facingYaw": 150, "z": -0.95,
       "idleClip": "idle", "moveClip": "walk", "speed": 0.5, "fleeSpeed": 3.0, "fearRadius": 2.4, "calmRadius": 5.0, "calmTime": 2.5,
       "wander": 1.8, "pause": 1.4,
       "paint": [
@@ -45,9 +45,9 @@
       "idleClip": "fly", "moveClip": "fly", "perchClip": "hang", "speed": 1.0, "fleeSpeed": 4.2, "fearRadius": 3.2, "calmRadius": 6.0, "calmTime": 4.0,
       "fleeTime": 1.7, "climb": 0.7,
       "paint": [
-        { "material": "Main", "shadow": "1c1924", "mid": "2a1d17", "light": "3a2921", "high": "5a3d2b" },
-        { "material": "Belly", "shadow": "3a2921", "mid": "5a3d2b", "light": "7f5738", "high": "a6784b" },
-        { "material": "Black", "shadow": "110e17", "mid": "1c1924", "light": "26232c", "high": "3f3b45" },
+        { "material": "Main", "shadow": "3a2921", "mid": "5a3d2b", "light": "7f5738", "high": "a6784b" },
+        { "material": "Belly", "shadow": "5a3d2b", "mid": "7f5738", "light": "a6784b", "high": "c99e68" },
+        { "material": "Black", "shadow": "26232c", "mid": "3f3b45", "light": "5f5a5c", "high": "837b75" },
         { "material": "Eyes", "shadow": "7f5738", "mid": "b8813f", "light": "f5b45c", "high": "ffd89a", "emission": 0.5 },
         { "material": "*", "shadow": "2a1d17", "mid": "3a2921", "light": "5a3d2b", "high": "7f5738" } ] },
     { "id": "vencejo", "model": "murcielago", "motion": "fly", "perch": "circle", "size": 0.7, "measure": "y", "facingYaw": 160, "z": 0.6,
@@ -70,10 +70,10 @@
         { "material": "*", "shadow": "3a2921", "mid": "5a3d2b", "light": "7f5738", "high": "a6784b" } ] }
   ],
   "biomes": [
-    { "biome": "grieta", "debris": { "kind": "leaves", "colors": ["1d4a2c", "2b6b35", "3e8c3a", "5a3d2b"], "pebbleColors": ["3f3b45", "5f5a5c"] },
+    { "biome": "grieta", "debris": { "kind": "leaves", "colors": ["3e8c3a", "5b9b85", "84b9a0", "a6784b"], "pebbleColors": ["5f5a5c", "837b75"] },
       "life": [ { "species": "escarabajo", "per30m": 1.5 }, { "species": "murcielago", "per30m": 1.2, "where": "interior" },
                 { "species": "vencejo", "per30m": 2.0, "where": "sky" }, { "species": "polilla", "per30m": 3.0 } ] },
-    { "biome": "bosque", "debris": { "kind": "leaves", "colors": ["1d4a2c", "2b6b35", "3e8c3a", "7f5738"], "pebbleColors": ["3f3b45", "5f5a5c"] },
+    { "biome": "bosque", "debris": { "kind": "leaves", "colors": ["3e8c3a", "5b9b85", "84b9a0", "a6784b"], "pebbleColors": ["3f3b45", "5f5a5c"] },
       "life": [ { "species": "escarabajo", "per30m": 2.0 }, { "species": "polilla", "per30m": 3.0 },
                 { "species": "murcielago", "per30m": 1.0, "where": "interior" }, { "species": "vencejo", "per30m": 2.0, "where": "sky" } ] },
     { "biome": "sima", "debris": { "kind": "dust", "colors": ["3a2921", "5a3d2b", "8a7a5c"], "pebbleColors": ["26232c", "3f3b45"] },
