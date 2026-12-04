@@ -25,7 +25,7 @@ fila (`ZoneGame.CheckExits`), no estar 3 filas debajo. Autotests en `test_salas_
 
 Salas que el validador nuevo marcó y se corrigieron: **S7** (raíces bajo la puerta), **L10** (liana de 2 bajo el pozo),
 **G4** (las repisas a G13 se quedaban 0.5 m cortas y el último cruce era de 6 m: zigzag nuevo con una repisa bajo el
-hueco), **B6** (liana de 2 bajo la salida a F1). Capturas: `production/qa/evidence/lianas-validador/` (S7, L10, G4; B6 sin
+hueco), **B6** (liana de 2 bajo la salida a F1), **F8** (liana de 2 por el hueco de la repisa). Capturas: `production/qa/evidence/lianas-validador/` (S7, L10, G4; B6 sin
 captura nueva).
 
 Recorrido en juego (`Builds/recorrido-lianas*`):
@@ -39,7 +39,7 @@ Recorrido en juego (`Builds/recorrido-lianas*`):
 | Aguas | B9 y M6 OK; M2 atasco | M2: el piloto flota en la superficie y el campo le pide bucear. Piloto, sin corregir |
 | Hornos | B6 atasco; F3 1ª pasada atasco (2ª OK) | B6: el pisotón ya abre la raíz (piloto se centra sobre ella), luego no podía salir por la liana de 1 (sala, corregido después; no re-recorrido). F3: piloto |
 
-No recorrido tras la última corrección: B6 (liana nueva) en juego.
+No recorridas en juego tras la última corrección: B6 y F8 (lianas nuevas), M2 y el tramo 2 de Ruinas (atascos del piloto).
 
 ## Resultado por sala (pasada anterior)
 
