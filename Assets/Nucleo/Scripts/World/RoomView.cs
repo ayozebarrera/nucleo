@@ -106,6 +106,7 @@ namespace Nucleo.World
             }
             BuildEntities(state);
             BuildDecor(state);
+            BuildRoomLight(); // a dark room's own light pool (RoomView.Lights.cs, Resources/luz-salas.json)
         }
 
         // ------------------------------------------------------------------ rock
@@ -136,6 +137,13 @@ namespace Nucleo.World
             return new Vector2(dx, dy) * k;
         }
 
+        /// <summary>Rock at most this wide (cells, air at both sides) is a pillar: its face is shaded from its sides too.</summary>
+        const int PillarMaxWidth = 12;
+        /// <summary>Added to the side distance (m) so the ceiling moss fringe (longest about 0.92 m) never runs down a side.</summary>
+        const float PillarSideUnder = 1f;
+        /// <summary>How much of the distance to a pillar's side counts (under 1: even a pillar's middle keeps its boulders).</summary>
+        const float PillarSideK = 0.5f;
+
         void BuildRock()
         {
             var g = Grid;
@@ -152,13 +160,21 @@ namespace Nucleo.World
             const int Far = 30;
             int RockAbove(int x, int y) { int d = 0; while (d < Far && RockAt(x, y + 1 + d)) d++; return d; }
             int RockBelow(int x, int y) { int d = 0; while (d < Far && RockAt(x, y - 1 - d)) d++; return d; }
+            int RockSide(int x, int y, int dir) { int d = 0; while (d < Far && RockAt(x + dir * (1 + d), y)) d++; return d; }
             void Front(int x, int y, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
             {
                 int i = fverts.Count; fverts.Add(a); fverts.Add(b); fverts.Add(c); fverts.Add(d);
                 ftris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
                 float up = RockAbove(x, y), down = RockBelow(x, y);
-                // a, d are the bottom corners; b, c the top ones
-                fuv.Add(new Vector2(up + 1f, down)); fuv.Add(new Vector2(up, down + 1f)); fuv.Add(new Vector2(up, down + 1f)); fuv.Add(new Vector2(up + 1f, down));
+                // A pillar or hanging block with air at both sides (not a room's border wall): its mass is shaded by the
+                // distance to its sides too, so it shows its boulders near them instead of reading as a flat black void
+                // (L5's block, arte-salas-dia). Kept a little over the longest moss fringe, which only hangs under ceilings.
+                float sl = float.MaxValue, sr = float.MaxValue;
+                int l = RockSide(x, y, -1), r = RockSide(x, y, 1);
+                if (l + r + 1 <= PillarMaxWidth) { sl = Mathf.Min(l, r + 1f) * PillarSideK + PillarSideUnder; sr = Mathf.Min(l + 1f, r) * PillarSideK + PillarSideUnder; }
+                // a, d are the bottom corners; b, c the top ones (a, b on the left, c, d on the right)
+                fuv.Add(new Vector2(up + 1f, Mathf.Min(down, sl))); fuv.Add(new Vector2(up, Mathf.Min(down + 1f, sl)));
+                fuv.Add(new Vector2(up, Mathf.Min(down + 1f, sr))); fuv.Add(new Vector2(up + 1f, Mathf.Min(down, sr)));
             }
             for (int y = -2; y < g.H + 2; y++)
                 for (int x = -6; x < g.W + 6; x++)

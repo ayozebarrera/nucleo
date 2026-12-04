@@ -44,6 +44,9 @@ namespace Nucleo.Rendering
         public LightPoolDef Def;
         /// <summary>Fade (0-1), e.g. while the set appears.</summary>
         public float Strength = 1f;
+        /// <summary>If set, the pool's centre is moved here every frame before it is pushed (a light carried along, e.g.
+        /// round the golem in a dark shaft); null: the pool stays where it was placed.</summary>
+        public Func<Vector3> Follow;
 
         static LightPool active;
         PixelCameraRig rig;
@@ -63,6 +66,7 @@ namespace Nucleo.Rendering
         void LateUpdate()
         {
             if (active != this || Def == null || !Def.Valid) return;
+            if (Follow != null) transform.position = Follow();
             if (rig == null) rig = FindAnyObjectByType<PixelCameraRig>();
             var cam = rig != null ? rig.ColorCamera : null;
             if (cam == null || cam.targetTexture == null) { Clear(); return; }

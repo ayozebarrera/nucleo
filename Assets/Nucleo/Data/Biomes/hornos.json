@@ -491,7 +491,7 @@
   {
    "slot": "far.trees",
    "models": [
-    "pillar-stone"
+    "proc:column"
    ],
    "material": "column",
    "leaves": "",
@@ -547,9 +547,7 @@
   {
    "slot": "mid.trees",
    "models": [
-    "pillar-stone",
-    "wall-broken",
-    "pillar-stone"
+    "proc:column"
    ],
    "material": "ruinMid",
    "leaves": "",
@@ -563,8 +561,8 @@
   {
    "slot": "mid.bushes",
    "models": [
-    "template-wall-half",
-    "stone_largeA"
+    "stone_largeA",
+    "rock_largeD"
    ],
    "material": "ruinMid",
    "leaves": "",
@@ -578,7 +576,7 @@
   {
    "slot": "mid.boulders",
    "models": [
-    "gate-rock"
+    "proc:boulder"
    ],
    "material": "ruinMid",
    "leaves": "",

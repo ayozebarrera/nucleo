@@ -109,7 +109,9 @@ namespace Nucleo.VisualTest
         /// <param name="yawDeg">The turn about y the placed tree will get: the crown is flattened along the view axis
         /// (world z after that turn), not along the tree's own z, so a turned crown does not put one side nearer the
         /// camera than the other (see <see cref="CrownDepthKept"/>).</param>
-        public static SoftTree Tree(int seed, float height, string kind, float crownSize = 0f, float yawDeg = 0f)
+        /// <param name="branches">False: the trunk without its two branches (the canopy keeps its lobes), for a crown that
+        /// is placed and scaled on its own.</param>
+        public static SoftTree Tree(int seed, float height, string kind, float crownSize = 0f, float yawDeg = 0f, bool branches = true)
         {
             Vector3 viewAxis = Quaternion.Euler(0f, -yawDeg, 0f) * Vector3.forward; // world z, in the tree's space
             float H(int a) => Hash(a, seed, 71, 5);                  // [-1, 1]
@@ -147,7 +149,7 @@ namespace Nucleo.VisualTest
                     var p = Vector3.Lerp(from, tip, t); p.y += Mathf.Sin(t * Mathf.PI) * h * 0.03f;
                     br.Add(p);
                 }
-                bark.Tube(br, r0 * 0.5f, r0 * 0.22f, 5);
+                if (branches) bark.Tube(br, r0 * 0.5f, r0 * 0.22f, 5);
                 lobes.Add(to);
             }
             // canopy: one big central mass, the two branch lobes, and 2-3 lobes on top
@@ -263,6 +265,83 @@ namespace Nucleo.VisualTest
             m.SetVertices(v); m.SetTriangles(t, 0);
             m.RecalculateNormals(); m.RecalculateBounds();
             return m;
+        }
+
+        /// <summary>
+        /// A ruined column of the stone people (Ruinas, Hornos; arte-salas-dia 2026-12-04): a lathe of ten flat facets so
+        /// the toon ramp gives it a few clean vertical bands (round, never a box), standing on a stepped square-ish plinth,
+        /// its shaft built of drums that sit a little off one another with a worn groove at each joint, chips knocked out
+        /// of the edges, a slight lean, and a jagged break at the top (one side lower, the stump of the last drum). Base
+        /// at the origin, broken top at about <paramref name="height"/>; <paramref name="radius"/> is the shaft's radius.
+        /// Flat shaded, deterministic for a seed.
+        /// </summary>
+        public static Mesh RuinColumn(int seed, float height, float radius)
+        {
+            const int sides = 10;
+            var v = new List<Vector3>(); var t = new List<int>();
+            float H01(int a, int b) => Mathf.Abs(Hash(a, b, seed, 97));
+            float lean = 0.035f * Hash(seed, 1, 96, 1), leanZ = 0.02f * Hash(seed, 2, 96, 1);
+            // profile: (y, radius factor, chip allowed). Plinth: two square steps (a 4-lobed radius reads as a square
+            // block in the side view), a torus moulding, then drums up to the break.
+            var rings = new List<(float y, float r, bool square, bool chip, Vector2 off)>();
+            float pl = Mathf.Min(radius * 0.7f, height * 0.12f);
+            rings.Add((-0.3f, 1.55f, true, false, Vector2.zero));
+            rings.Add((pl * 0.55f, 1.55f, true, true, Vector2.zero));
+            rings.Add((pl * 0.55f, 1.35f, true, false, Vector2.zero));
+            rings.Add((pl, 1.35f, true, true, Vector2.zero));
+            rings.Add((pl, 1.16f, false, false, Vector2.zero));
+            rings.Add((pl + radius * 0.22f, 1.18f, false, true, Vector2.zero));
+            rings.Add((pl + radius * 0.34f, 1.0f, false, false, Vector2.zero));
+            float shaftTop = height - radius * 0.3f;
+            int drums = Mathf.Clamp(Mathf.RoundToInt((shaftTop - pl) / (radius * 4.5f)), 1, 5);
+            float dh = (shaftTop - pl - radius * 0.34f) / drums;
+            for (int d = 0; d < drums; d++)
+            {
+                float y0 = pl + radius * 0.34f + d * dh;
+                // each drum slightly off the one below (the courses shifted when the city fell)
+                var off = new Vector2(Hash(d, 3, seed, 98), Hash(d, 4, seed, 98)) * radius * 0.025f;
+                float taper = 1f - 0.12f * (y0 / Mathf.Max(1f, height)); // entasis: a little narrower up the shaft
+                if (d > 0) rings.Add((y0, taper * 0.94f, false, false, off));   // worn joint groove
+                rings.Add((y0 + Mathf.Min(0.12f, dh * 0.1f), taper, false, true, off));
+                rings.Add((y0 + dh * 0.5f, taper * (1f + 0.02f * Hash(d, 5, seed, 98)), false, true, off));
+                rings.Add((y0 + dh - Mathf.Min(0.12f, dh * 0.1f), taper, false, d < drums - 1, off));
+            }
+            int levels = rings.Count;
+            float breakTilt = (0.6f + 0.6f * H01(6, 0)) * radius, breakDir = H01(7, 0) * Mathf.PI * 2f;
+            for (int j = 0; j < levels; j++)
+            {
+                var (y, rf, square, chip, off) = rings[j];
+                bool top = j == levels - 1;
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = (i + 0.5f) / sides * Mathf.PI * 2f;
+                    float r = radius * rf;
+                    if (square) r /= Mathf.Max(Mathf.Abs(Mathf.Cos(a)), Mathf.Abs(Mathf.Sin(a))) * 1.18f; // round to square
+                    // a chip knocked out of an edge: about one vertex in five, deep enough to cut the silhouette
+                    if (chip && H01(i * 31 + j, 8) < 0.2f) r *= 0.72f + 0.12f * H01(i, j + 9);
+                    float yy = y;
+                    if (top)
+                    {
+                        // the break: a slanting, jagged edge, one side lower; and some vertices bitten further in
+                        yy += Mathf.Cos(a - breakDir) * breakTilt * 0.5f + Hash(i, 10, seed, 98) * radius * 0.35f;
+                        r *= 0.88f + 0.1f * H01(i, 11);
+                    }
+                    v.Add(new Vector3(Mathf.Cos(a) * r + off.x + lean * yy, yy, Mathf.Sin(a) * r + off.y + leanZ * yy));
+                }
+            }
+            for (int j = 0; j < levels - 1; j++)
+                for (int i = 0; i < sides; i++)
+                {
+                    int a = j * sides + i, b = j * sides + (i + 1) % sides, c = a + sides, d = b + sides;
+                    t.AddRange(new[] { a, c, b, b, c, d });
+                }
+            // the broken face: a low jagged cone into the core, so the top is rough stone, not a lid
+            int ring = (levels - 1) * sides, tip = v.Count;
+            var lastOff = rings[levels - 1].off;
+            float ty = rings[levels - 1].y - radius * 0.1f;
+            v.Add(new Vector3(lastOff.x + lean * ty + radius * 0.2f * Hash(12, 0, seed, 98), ty, lastOff.y + leanZ * ty));
+            for (int i = 0; i < sides; i++) t.AddRange(new[] { ring + i, tip, ring + (i + 1) % sides });
+            return Flat(v, t, "RuinColumn" + seed);
         }
 
         /// <summary>

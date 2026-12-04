@@ -1,0 +1,4 @@
+Galería 2026-12-04 14:56 (worktree 5f8bc44)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-arte-salas/Builds/macOS-test/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-arte-salas/tools/qa/arte-salas-dia-manifiesto.txt
+Lanzamientos: 4; capturas correctas: 7; fallidas: 0; tiempo: 30 s

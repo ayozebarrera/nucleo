@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Nucleo.Gameplay;
 using Nucleo.Movement;
 using Nucleo.Rendering;
@@ -1109,13 +1110,71 @@ namespace Nucleo.World
             if (state.Flag(Id)) { gameObject.SetActive(false); return; }
             solid = RoomView.SolidBox(transform, Cells);
             int s = Id.GetHashCode();
+            glyphMat = GlyphArt.Ink(kit.glyph, "1c1924", "26232c", "5f5a5c", "a99f8f");
+            if (Cells.width > Cells.height) { BuildFloorSeal(s); return; }
             Mesh("Slab", ProcMesh.Rock(s, new Vector3(Cells.width + 0.2f, Cells.height + 0.1f, 2.6f), 0, 0.03f), kit.rock, Vector3.zero);
             Mesh("Lintel", ProcMesh.Rock(s + 9, new Vector3(Cells.width + 1.0f, 0.5f, 2.9f), 0, 0.05f), kit.rock, new Vector3(0, Cells.height / 2f + 0.2f, 0));
             // The inscription's three signs (GlyphArt: the same as G9's mural and the friend's copies), carved down the face.
-            glyphMat = GlyphArt.Ink(kit.glyph, "1c1924", "26232c", "5f5a5c", "a99f8f");
             float sign = Mathf.Min(Cells.width * 0.42f, Cells.height * 0.26f);
             for (int i = 0; i < GlyphArt.Count; i++)
                 GlyphArt.Put(transform, "Glyph", i, new Vector2(sign, sign), glyphMat, new Vector3(0, (1 - i) * Cells.height * 0.3f, -1.34f));
+        }
+
+        /// <summary>Depth (m) of a floor seal's dressed slab, and the bevel of its edges.</summary>
+        const float SealDepth = 2.9f, SealBevel = 0.14f;
+
+        // A door in a floor (K5's seal of the Well, L3's hatch): a dressed stone lid set flush in the floor, not a boulder.
+        // An eight-sided block (bevelled edges, a few chips) of clean stone, no moss on it (a sign of the stone people,
+        // kept), with a rough stone at each end where it meets the cave floor, and the inscription's three signs in a row,
+        // centred on its face and as big as the face allows, so the player can read them standing over it.
+        void BuildFloorSeal(int s)
+        {
+            float w = Cells.width + 0.1f, h = Cells.height;
+            var stone = new Material(kit.mats != null && kit.mats.TryGetValue("stone", out var st) && st != null ? st : kit.rock);
+            stone.SetFloat("_MossAmount", 0f);
+            Mesh("Slab", SealSlab(s, w, h, SealDepth, SealBevel), stone, Vector3.zero);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var end = ProcMesh.Rock(s + 17 + side, new Vector3(0.8f, h + 0.25f, SealDepth + 0.2f), 0, 0.18f);
+                Mesh("SealEnd", end, kit.rock, new Vector3(side * (w * 0.5f + 0.15f), -0.08f, 0f));
+            }
+            float sign = Mathf.Min(h * 0.62f, w / (GlyphArt.Count * 1.5f));
+            float gap = Mathf.Min(sign * 1.45f, (w - 2f * SealBevel) / GlyphArt.Count);
+            for (int i = 0; i < GlyphArt.Count; i++)
+                GlyphArt.Put(transform, "Glyph", i, new Vector2(sign, sign), glyphMat, new Vector3((i - 1) * gap, -0.04f, -SealDepth * 0.5f - 0.02f));
+        }
+
+        // The seal's block: an octagon (a rectangle with bevelled corners) in x-y, extruded along z, its corners nudged a
+        // little and two of them chipped, flat shaded. Centred on the origin.
+        static Mesh SealSlab(int seed, float w, float h, float d, float bevel)
+        {
+            float hw = w * 0.5f, hh = h * 0.5f, hd = d * 0.5f;
+            var ring = new List<Vector2>
+            {
+                new(-hw + bevel, -hh), new(hw - bevel, -hh), new(hw, -hh + bevel), new(hw, hh - bevel),
+                new(hw - bevel, hh), new(-hw + bevel, hh), new(-hw, hh - bevel), new(-hw, -hh + bevel),
+            };
+            int n = ring.Count;
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int k = 0; k < 2; k++)
+                for (int i = 0; i < n; i++)
+                {
+                    var p = ring[i];
+                    float j = 0.03f * ProcMesh.Hash(i, k, 61, seed);
+                    // two worn corners of the top edge, one front, one back
+                    bool chip = p.y > 0f && ((k == 0 && i == 4) || (k == 1 && i == 6));
+                    v.Add(new Vector3(p.x + j, p.y - (chip ? bevel * 0.8f : 0f) + j * 0.5f, k == 0 ? -hd : hd));
+                }
+            int cf = v.Count; v.Add(new Vector3(0f, 0f, -hd));
+            int cb = v.Count; v.Add(new Vector3(0f, 0f, hd));
+            for (int i = 0; i < n; i++)
+            {
+                int a = i, b = (i + 1) % n;
+                t.AddRange(new[] { cf, b, a });                          // front face, toward the camera
+                t.AddRange(new[] { cb, n + a, n + b });                  // back face
+                t.AddRange(new[] { a, b, n + a, b, n + b, n + a });      // the side between front and back
+            }
+            return ProcMesh.Flat(v, t, "SealSlab" + seed);
         }
 
         void Update()

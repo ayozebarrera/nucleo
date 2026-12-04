@@ -204,14 +204,14 @@ Capturas de zona del recorrido (una por zona, `zona-*.png`): L11, M5, F1, S6, K1
 
 | Prioridad | Dónde | Qué |
 |---|---|---|
-| Media | K5, sello del Pozo (`atasco-k5-sello.png`) | La losa del sello se ve como un disco plano con hierba encima, no como piedra tallada, y los tres glifos salen diminutos y en su borde de abajo, medio fuera, sobre el hueco: `AncientDoorEntity` los reparte a lo alto (`Cells.height * 0.3`, tamaño `min(ancho*0.42, alto*0.26)`), y una puerta de suelo de 1 fila los deja de 0.26 m y apretados. Es lo que el jugador tiene que "leer" para entrar al Pozo |
-| Media | M5, Aguas muertas (`zona-aguas-M5.png`) | Sala casi negra fuera de la columna de agua; el agua es un bloque azul plano con rayas verticales y el gólem apenas se distingue dentro. Ilegible a zoom real |
-| Media | R9, Ruinas (`zona-ruinas-R9.png`) | Muy oscura; el fondo son bloques rectangulares lisos (pilares cuadrados), contra la regla "nada cuadrado" |
-| Baja | L5, Fondo del lago (`atasco-l5-*.png`) | La roca entre la cámara alta y el pasillo (cols 24-28) es un bloque casi negro sin textura: se lee como un vacío, no como roca |
-| Baja | F1, Hornos (`zona-hornos-F1.png`) | Detrás del gólem, rectángulos oscuros de fondo y un pilar de bloques apilados; se nota lo cuadrado |
+| Media (arreglado en arte-salas-dia) | K5, sello del Pozo (`atasco-k5-sello.png`) | La losa del sello se ve como un disco plano con hierba encima, no como piedra tallada, y los tres glifos salen diminutos y en su borde de abajo, medio fuera, sobre el hueco: `AncientDoorEntity` los reparte a lo alto (`Cells.height * 0.3`, tamaño `min(ancho*0.42, alto*0.26)`), y una puerta de suelo de 1 fila los deja de 0.26 m y apretados. Es lo que el jugador tiene que "leer" para entrar al Pozo |
+| Media (arreglado en arte-salas-dia) | M5, Aguas muertas (`zona-aguas-M5.png`) | Sala casi negra fuera de la columna de agua; el agua es un bloque azul plano con rayas verticales y el gólem apenas se distingue dentro. Ilegible a zoom real |
+| Media (arreglado en arte-salas-dia) | R9, Ruinas (`zona-ruinas-R9.png`) | Muy oscura; el fondo son bloques rectangulares lisos (pilares cuadrados), contra la regla "nada cuadrado" |
+| Baja (arreglado en arte-salas-dia) | L5, Fondo del lago (`atasco-l5-*.png`) | La roca entre la cámara alta y el pasillo (cols 24-28) es un bloque casi negro sin textura: se lee como un vacío, no como roca |
+| Baja (arreglado en arte-salas-dia) | F1, Hornos (`zona-hornos-F1.png`) | Detrás del gólem, rectángulos oscuros de fondo y un pilar de bloques apilados; se nota lo cuadrado |
 | Baja (arreglado en atascos-dia) | H1, Pozo (`zona-pozo-H1.png`) | A los 2.5 s de entrar (cayendo del sello) el gólem queda medio fuera por abajo de la pantalla: la cámara va por detrás en la caída |
 | Baja | B12 arriba (`atasco-b12-tapon.png`) | Con el gólem en la boca del techo la cámara no sube: sólo se le ven las piernas en el borde superior |
-| Baja | K1, Cornisa (`zona-cornisa-K1.png`) | Una rama suelta asoma en el borde izquierdo a media altura, sin tronco que la sostenga |
+| Baja (arreglado en arte-salas-dia) | K1, Cornisa (`zona-cornisa-K1.png`) | Una rama suelta asoma en el borde izquierdo a media altura, sin tronco que la sostenga |
 
 Sin texto con la fuente por defecto ni cajas que no sean PixelUi en lo que se vio (HUD, nombre de sala "Mirador",
 placa de "Pulsa ↑ para leer"). No se probaron menús ni la pantalla de controles nueva (fuera del recorrido).

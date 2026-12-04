@@ -49,6 +49,23 @@ exposición solo alrededor del campamento, para que se lea lo pequeño (tarros, 
   lado la tapaba su cuerpo.
 - Test: `Assets/Tests/EditMode/LightPoolTests.cs`. Capturas antes y después de cada fase: `production/qa/evidence/luz-g1/`.
 
+### Luz propia de una sala (arte-salas-dia, 2026-12-04)
+
+El mismo charco de luz, por sala, desde `Assets/Nucleo/Data/Resources/luz-salas.json` (`RoomView.Lights.cs`): un
+`LightPoolDef` fijo en la sala (`at` en metros de sala) o que va con el gólem (`follow`, `at` desde sus pies).
+
+- **M5 (Aguas muertas, el ascensor de agua)**: la zona sigue casi negra; una luz pálida pequeña (`a8d4ec`, exposición
+  `1.1`, `5 x 4.4` m) va con el gólem, como el farol de las zonas oscuras de la referencia, y su borde de luz lo recorta
+  dentro del agua.
+- **R9 (Ruinas, sala del Centinela)**: el suelo de la arena en anillos anchos (exposición `1.2`, `34 x 13` m centrado
+  bajo la pelea); la bóveda y la columnata del fondo se quedan en la penumbra de la zona.
+- Las columnas del fondo de Ruinas y Hornos son `proc:column` (`ProcMesh.RuinColumn`: diez caras, plinto, tambores con
+  junta gastada, mellas y la rotura arriba), no el pilar cuadrado del kit.
+- Lagos: la roca subió dos escalones en su misma familia (`rock`, `rockFront`, `rockDark`) para leerse como roca bajo la
+  luz de día; un pilar o bloque colgante con aire a los dos lados (L5) enseña sus bloques también junto a sus lados
+  (`RoomView.BuildRock`, `PillarMaxWidth`).
+- Capturas antes y después a zoom real: `production/qa/evidence/arte-salas-dia/`.
+
 ## Zonas previstas (sin bloque todavía)
 
 | Zona | Fuente | Plan |
