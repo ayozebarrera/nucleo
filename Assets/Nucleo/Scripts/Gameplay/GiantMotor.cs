@@ -206,6 +206,9 @@ namespace Nucleo.Gameplay
 
         /// <summary>Unlocked abilities (default: all, for the movement prototype).</summary>
         public GiantAbilities Abilities = GiantAbilities.All;
+        /// <summary>Multiplier on the run speed (1 = normal): set each frame by whatever slows the hero (El Ahogado's
+        /// puddles of drowned water, docs/enemigos.md "El Ahogado").</summary>
+        public float SpeedScale = 1f;
         /// <summary>Set by the caller before each step: the body overlaps a climbable vine.</summary>
         public bool TouchingVine;
         /// <summary>Set by the caller: the giant is in deep water (no stomp there, pisoton.md § 3.2).</summary>
@@ -305,7 +308,7 @@ namespace Nucleo.Gameplay
             bool punching = Action == GiantAction.PunchWindup || Action == GiantAction.PunchActive;
             bool locked = Action != GiantAction.Free && Action != GiantAction.PunchRecover && !punching;
             ev |= StepWall(input, locked, dt);
-            float want = locked ? 0f : Mathf.Clamp(input.move, -1f, 1f) * c.maxSpeed;
+            float want = locked ? 0f : Mathf.Clamp(input.move, -1f, 1f) * c.maxSpeed * Mathf.Clamp01(SpeedScale);
             float control = Grounded ? 1f : c.airControl;
             bool speedingUp = Mathf.Abs(want) > 0.01f && Mathf.Sign(want) == Mathf.Sign(Velocity.x == 0f ? want : Velocity.x) && Mathf.Abs(want) >= Mathf.Abs(Velocity.x);
             float rate = (speedingUp ? c.accel : c.decel) * control;
