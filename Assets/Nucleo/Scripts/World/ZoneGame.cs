@@ -2157,7 +2157,10 @@ namespace Nucleo.World
         /// <summary>The edge's data (the friend's arrival in G1 reads its timings).</summary>
         public StoryEdge EdgeConfig => storyScript?.edge ?? new StoryEdge();
 
-        /// <summary>True once (for the friend's entity in G1): he arrives riding on the golem's shoulder.</summary>
+        /// <summary>True while the friend's ride into G1 on the golem's shoulder is pending (not taken yet).</summary>
+        public bool PeekArrivalRide => arrivalRide;
+
+        /// <summary>Takes the arrival ride (true once).</summary>
         public bool TakeArrivalRide() { bool r = arrivalRide; arrivalRide = false; return r; }
 
         /// <summary>Loads a village room as a set of the told prologue (not visited, nothing saved).</summary>

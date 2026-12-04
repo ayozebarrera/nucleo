@@ -545,11 +545,11 @@
    "light": "noche",
    "camera": {
     "mode": "fixed",
-    "x": 9.0,
-    "x2": 9.0,
-    "y": 3.4,
-    "zoom": 15,
-    "push": 0.6
+    "x": 8.5,
+    "x2": 8.5,
+    "y": 3.1,
+    "zoom": 19,
+    "push": 0.7
    },
    "hold": true,
    "bars": "closed",
@@ -557,7 +557,7 @@
    "actors": [
     {
      "who": "giant",
-     "x": 7.6,
+     "x": 7.5,
      "pose": "sit",
      "face": 1
     }
@@ -565,9 +565,9 @@
    "props": [
     {
      "kind": "stone",
-     "x": 9.9,
+     "x": 9.0,
      "y": 0.0,
-     "z": -0.45,
+     "z": -0.5,
      "value": 1
     }
    ],

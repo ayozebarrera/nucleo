@@ -224,7 +224,6 @@ Ninguno de estos ficheros llama a `NucleoAudio` (búsqueda de `NucleoAudio` en `
 | Golpe a enemigo | `Enemy.cs:388` | Solo VFX `hit-spark`; el impacto lo cubre `punch_hit` solo si es puñetazo | revisar con el programador si `PunchConnected` cubre enemigos |
 | Puerta de glifos | `RoomEntities.cs:993`, `GlyphArt.cs` | Usa `gate_open` del jefe; ningún sonido al leer/activar los glifos | `glyph_wake` (campanilla de piedra, Re mayor): −22, 1,0; `gate_open` a 0,8 |
 | Campamento del amigo | `Friend.cs`, `FriendEntity` | Sin sonido propio (ni fuego, ni presencia) | `camp_fire` bucle en `SetAmbience2`: −31 integrado, 0,6 |
-| Guardias del prólogo | `Prologue.cs:101` (`GuardEntity`) | Sin pasos, sin alerta, sin derrota | `guard_step` (−26, 0,6), `guard_alert` (−21, 0,8) |
 | Carros del prólogo | `Prologue.cs:349` (`CartEntity`) | Solo `resist` 0,4 | `cart_roll` (bucle corto o one-shot −23, 0,8); `resist` a 0,8 |
 | Pantalla de título | `TitleScreen.cs` | Ni música ni UI | `SetMusic("prologue_theme")` y cablear `ui_move`/`ui_confirm` |
 | Pausa, mapa, veta, habilidades | `PauseMenu.cs`, `MapScreen.cs`, `VetaScreen.cs`, `AbilityPanel.cs` | Sin UI | cablear `ui_open`/`ui_move`/`ui_confirm` (ya existen) |

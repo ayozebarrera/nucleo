@@ -99,11 +99,14 @@ derecha; el pueblo **sube** en el fondo hacia el centro, donde está el campanar
 Una despedida: el pueblo queda atrás a la izquierda, delante la grieta y la noche abierta.
 
 - **Lectura de izquierda a derecha:** último tramo de muralla (x 0–4) con un farol → ladera de hierba con un camino de
-  tierra y un árbol torcido solo (x 8–14) → **el campamento del amigo** (x 16–23: una tienda pequeña, una hoguera
-  apagada con brasas, una mochila, un farol en el suelo) → **la boca de la grieta** (x 26–31, abajo) → el risco (x 33–39).
-- **La barrera:** el pueblo marca la grieta como prohibida: estacas torcidas con una cuerda de la que cuelgan piedras
-  pálidas y manojos de hierbas, y un cartel de aviso inclinado (x 24–26). Es lo más específico de la sala: cuenta el miedo
-  en un solo objeto.
+  tierra y un árbol torcido solo (x 8–14) → **la barrera de estacas** (x 17–18) → el labio de hierba donde esperan el
+  gólem (x 22) y el amigo (x 24,5) → **la boca de la grieta** (x 26–31, abajo) → el risco (x 33–39). **Sin campamento
+  arriba** (canon del 2026-12-04: el amigo baja con el gólem y vive en G1).
+- **La barrera:** el pueblo marca la grieta como prohibida: una empalizada de estacas afiladas en dos filas (x 17–18,
+  **sólida** y más alta que el salto del gólem: `E` en `salas_pueblo.py`), con un travesaño, una cuerda de la que
+  cuelgan piedras pálidas y manojos de hierbas, y un cartel de aviso del lado del pueblo. Detrás, en el camino, los
+  faroles quietos de los guardias. Es lo más específico de la sala: cuenta el miedo en un solo objeto y cierra la
+  vuelta atrás.
 - **La boca:** oscura, no negra plana: borde de roca con musgo y helechos que caen dentro, y un vaho **turquesa** que
   sube de abajo (el color de La Grieta, `2f7f7a`–`5fb3a3`): el hilo que une el pueblo con la cueva. Nada violeta.
   Luciérnagas alrededor de la boca.

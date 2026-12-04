@@ -77,9 +77,9 @@ namespace Nucleo.World
             crackLight = new GameObject("CrackLight").transform;
             crackLight.SetParent(room.transform, false);
             crackLight.localPosition = new Vector3(cx, y - 2.2f, 0.6f);
-            crackGlow = PrologueProps.Glow(room, "f5b45c", 0f);
-            PrologueProps.Part(crackLight, PrologueProps.Halo(4.5f), crackGlow, Vector3.zero);
-            crackMist = PrologueProps.Glow(room, "f2d27a", 0f);
+            crackGlow = PrologueProps.Glow(room, "f5b45c", 0f, 4f); // a ragged painted opening of light, not rings
+            PrologueProps.Part(crackLight, PrologueProps.Halo(3.6f), crackGlow, Vector3.zero);
+            crackMist = PrologueProps.Glow(room, "f2d27a", 0f, 4f);
             PrologueProps.Part(crackLight, PrologueProps.Halo(3f), crackMist, new Vector3(0f, 1.6f, -0.3f));
             lightK = -1f;
         }
@@ -94,8 +94,8 @@ namespace Nucleo.World
             {
                 lightK = Mathf.Min(1f, lightK + dt / 1.5f);
                 float f = 0.92f + 0.08f * Mathf.Sin(Time.time * 7f) * Mathf.Sin(Time.time * 3.1f);
-                crackGlow.SetFloat("_Intensity", 0.26f * Mathf.SmoothStep(0f, 1f, lightK) * f);
-                crackMist.SetFloat("_Intensity", 0.12f * Mathf.SmoothStep(0f, 1f, lightK) * f);
+                crackGlow.SetFloat("_Intensity", 0.15f * Mathf.SmoothStep(0f, 1f, lightK) * f);
+                crackMist.SetFloat("_Intensity", 0.06f * Mathf.SmoothStep(0f, 1f, lightK) * f);
             }
             if (flying != null)
             {
@@ -281,7 +281,7 @@ namespace Nucleo.World
     static class PrologueProps
     {
         /// <summary>A small brass lantern with a warm flame and a halo of <paramref name="halo"/> m.</summary>
-        public static GameObject Lantern(ZoneGame game, RoomView room, Transform parent, float halo)
+        public static GameObject Lantern(ZoneGame game, RoomView room, Transform parent, float halo, float glow = 0.3f)
         {
             var root = new GameObject("Lantern");
             root.transform.SetParent(parent, false);
@@ -291,16 +291,18 @@ namespace Nucleo.World
             Part(root.transform, ProcMesh.Rock(7, new Vector3(0.13f, 0.18f, 0.13f), 1, 0.04f), flame, Vector3.zero);
             Part(root.transform, ProcMesh.Rock(8, new Vector3(0.17f, 0.05f, 0.17f), 1, 0.04f), brass, new Vector3(0f, 0.11f, 0f));
             Part(root.transform, ProcMesh.Rock(9, new Vector3(0.15f, 0.04f, 0.15f), 1, 0.04f), brass, new Vector3(0f, -0.1f, 0f));
-            Part(root.transform, Halo(halo), Glow(room, "f5b45c", 0.3f), new Vector3(0f, 0f, 0.3f));
+            Part(root.transform, Halo(halo), Glow(room, "f5b45c", glow), new Vector3(0f, 0f, 0.3f));
             root.AddComponent<Flicker>();
             return root;
         }
 
-        /// <summary>The additive light material of the room's shafts, tinted.</summary>
-        public static Material Glow(RoomView room, string hex, float intensity)
+        /// <summary>The additive light material of the room's shafts, tinted; <paramref name="mode"/> is the shader's _Mote.</summary>
+        public static Material Glow(RoomView room, string hex, float intensity, float mode = 7f)
         {
+            // mode 7: the shader's stepped lamp glow (three flat steps, dithered edge); a smooth falloff (mode 2) snaps
+            // to the palette in coloured rings at low resolution
             var m = new Material(room.Kit.shaft);
-            m.SetColor("_Color", NucleoPalette.Hex(hex).linear); m.SetFloat("_Intensity", intensity); m.SetFloat("_Mote", 2f);
+            m.SetColor("_Color", NucleoPalette.Hex(hex).linear); m.SetFloat("_Intensity", intensity); m.SetFloat("_Mote", mode);
             return m;
         }
 

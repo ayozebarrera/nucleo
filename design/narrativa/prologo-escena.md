@@ -163,7 +163,8 @@ se mueven entre viñetas (los fundidos pasan por debajo de ellas). Solo se retir
 1. **Entrada (franjas puestas, sin control).** Fundido desde negro 0,6 s. El gólem quieto y respirando; el amigo de
    espaldas, mirando abajo. Al segundo, se vuelve.
 2. **Línea A** (Tu amigo): "Ya no puedo volver. Lo supe al soltarte." Avanza con botón.
-3. **Línea B** (Tu amigo) **(propuesta: la razón)**: "De niño me dejaron ahí abajo. No les debo nada." Avanza con botón.
+3. **Línea B** (Tu amigo): "No has hecho nada malo, y te han encerrado años." Avanza con botón. (La razón es la del
+   desarrollador, 2026-12-04: el gólem no ha hecho nada y le duele que lo hayan encerrado y experimentado con él.)
 4. **El farol.** El amigo **tira su farol a la grieta** (gesto de lanzar, el farol cae en arco por x 27–29 y se pierde
    abajo). 1,2 s después, `land` pequeño y lejano y **una luz cálida sube por la boca de la grieta** (luz puntual ámbar
    abajo, fuera de cuadro; el vaho turquesa se tiñe de ámbar en su base). Así hay luz al llegar.
@@ -213,46 +214,37 @@ Así no hay forma de bajar solo y el único gesto jugable es el que importa: sal
 | V9 | Tu amigo | ¡Por aquí! ¡Sígueme! | This way! Follow me! |
 | V10 | Tu amigo | Aquí te encontré. | This is where I found you. |
 | A | Tu amigo | Ya no puedo volver. Lo supe al soltarte. | I can't go back. I knew it when I set you free. |
-| B | Tu amigo | De niño me dejaron ahí abajo. No les debo nada. **(propuesta)** | When I was small they left me down there. I owe them nothing. |
+| B | Tu amigo | No has hecho nada malo, y te han encerrado años. | You've done nothing wrong, and they've locked you up for years. |
 | C | Tu amigo | Bajamos juntos. | We go down together. |
 
-9 frases, 66 palabras, ninguna de más de 10. Claves propuestas para `loc/{es,en}.json`: `prologue.v2`, `prologue.v6`
-… `prologue.v10`, `prologue.edge.a|b|c`, y los nombres `prologue.speaker.lab_m` ("Científico" / "Scientist"),
-`prologue.speaker.lab_f` ("Científica" / "Scientist"); `prologue.speaker` ("Tu amigo") se queda. **No las he añadido**
-a los archivos de idioma: serían claves huérfanas hasta que exista el guion nuevo; las `prologue.line.1..13` actuales
-se retiran cuando el nuevo `prologo-escena.json` las sustituya.
+9 frases, ninguna de más de 10 palabras (lo comprueba `StorySceneTests`). Claves en `loc/{es,en}.json`:
+`prologue.v2`, `prologue.v6` … `prologue.v10`, `prologue.edge.a|b|c`, los nombres `prologue.speaker.lab_m`
+("Científico" / "Scientist") y `prologue.speaker.lab_f` ("Científica" / "Scientist"); `prologue.speaker` ("Tu amigo")
+se queda. Las `prologue.line.1..13` se han retirado.
 
-**La razón del amigo (línea B, propuesta):** de niño, el pueblo bajaba a los críos a la grieta a por piedras que brillan
-(caben por las rendijas) y una vez **lo dejaron abajo**. Encaja con lo escrito: las piedras que le llevaba a la celda
-"eran de aquí" (`pide-piedra`, canon del 2026-12-03); sabe moverse por la grieta porque es explorador desde niño; y el
-**segundo recuerdo** (MEMORIA_2: "el amigo, pequeño, dormido sobre tu brazo de piedra", decidido el 2026-12-03) pasa a
-contar quién lo cuidó aquella vez. El amigo no lo sabe al decir la línea B; el jugador lo entiende al recuperar el
-recuerdo. No cambia ninguna línea existente. Arco del amigo: empieza con "No les debo nada" y acaba volviendo arriba a
-contarles quién era el gólem (`final.md`, plano 5).
+**La razón del amigo (línea B), decidida el 2026-12-04:** el gólem no ha hecho nada malo y al amigo le duele que lo
+hayan tenido años encerrado y experimentando con él. La historia de la infancia (el niño que dejaron en la grieta) **no
+se cuenta en el prólogo**: queda para los recuerdos.
 
-## Para programación (no he tocado código)
+## Para programación (hecho el 2026-12-04, rama `prologo-vinetas`)
 
-- **Retirar la lógica `amigo:arriba` / `amigo:abajo`** (`Camp.FriendUpFlag` / `FriendDownFlag` en `Camp.cs:90`,
-  duplicadas en `ZoneGame.cs:56`). Usos a cambiar:
-  - `RoomEntities.cs:430` (`FriendEntity.Build`, rama `away`: "solo el farol"): el amigo **se construye siempre** en
-    G1.
-  - `Camp.CampSet` (`Camp.cs:132`) y lo que dependa: la fase del campamento ya no depende de si está o no, sino de
-    **E0 frente a E1** (ver `campamento-y-peticiones.md` § 3.1). Propuesta: una sola bandera `campamento:montado`, que
-    se pone la primera vez que el gólem sale de G1 (el sitio de `ZoneGame.cs:989`, sin la condición de `FriendUpFlag`).
-  - `ZoneGame.cs:2285` (fin del prólogo): quitar `FriendUpFlag` y `"P3:campamento"`.
-  - `ZoneGame.cs:2199` (final): poner `campamento:montado` en vez de las dos banderas.
-  - Partidas guardadas con `amigo:arriba` sin `amigo:abajo` (el jugador aún no había salido de G1): cargan en E0 con
-    el amigo presente, que es lo correcto. Con `amigo:abajo`: tratar como `campamento:montado`.
-- **`PrologueStory`** (reproductor de planos) sirve para las viñetas: hacen falta fundido por viñeta, franjas de
-  cinemática, avance con botón y el "!" sobre el amigo; las señales de mover actores por puntos dejan de usarse.
-  `prologo-escena.json` se rehace con las 10 viñetas.
-- **El borde jugable** es P3 cargada como sala normal con una secuencia de entrada (pasos 1–6) y el amigo al hombro
-  durante el control. Mover la barrera de estacas en `salas_pueblo.py` (x 17–18, sólida) y pasar el lint de salas.
-- **El amigo al hombro en G1** hasta que se baja: un actor anclado al hombro (el ancla que ya usa `CampKit` para lo que
-  lleva el gólem).
-- **El set del título** (`Camped`, campamento arriba en el borde) contradice el canon nuevo: arriba nunca hubo
-  campamento. Recomiendo que el título pase a ser **el borde vacío de noche, con la barrera y la luz cálida del farol
-  subiendo desde la grieta** (lo decide arte; lo apunto aquí para que no se quede atrás).
+- **Banderas:** `amigo:arriba` / `amigo:abajo` sustituidas por una sola, `campamento:montado` (`Camp.SetUpFlag`), que se
+  pone la primera vez que el gólem entra en una sala que no es G1 ni del pueblo (`Camp.OnRoomEntered`). Las partidas
+  viejas se migran al cargar (`Camp.Migrate`): `amigo:abajo` → montado; sin ninguna de las dos pero con salas visitadas
+  fuera de G1 → montado; `amigo:arriba` sola → E0. El final pone `campamento:montado`.
+- **Amigo en G1:** `FriendEntity` lo construye siempre. E0: el farol encendido en x local 0,6, la mochila a la
+  izquierda y la piedra donde se sienta; sentado aunque el gólem esté cerca. E1: el campamento de siempre.
+- **Viñetas:** `PrologueStory` + `prologo-escena.json` (datos de escena, cámara con empuje, actores, poses, luz,
+  claves de texto). Franjas (`Letterbox`), avance con botón (`StoryAdvance`), "!" del kit (`mark_alert`), saltar
+  manteniendo 1 s. Sin aldeanos que corren ni guardias: borrados con su código, datos, tests y sonidos.
+- **Cámara de las viñetas:** la niebla y el oscurecimiento cercano se miden desde la cámara empujada, para que los
+  primeros planos no se hundan en el color de primer término.
+- **Borde jugable:** `PrologueEdge` (P3): barrera de estacas sólida en x 17–18 (`E` en `salas_pueblo.py`), líneas A/B/C,
+  farol a la grieta, luz cálida desde abajo, el amigo al hombro (`FriendRide`, el ancla `pickup.shoulder` del
+  campamento), franjas fuera, HUD dentro, aviso LIBRE. La puerta 9 se intercepta: fundido de caída y llegada a G1 con
+  el amigo al hombro, que se baja (0,5 s), anda a 2,4 m/s y se sienta (E0).
+- **Pendiente para arte:** el set del título (`Camped`, campamento arriba en el borde) contradice el canon; por decisión
+  del desarrollador el título **no se toca aquí** y se rehace aparte.
 
 ## Cambios de diálogo (`amigo.json` y `loc/en.json`)
 
@@ -273,14 +265,12 @@ vuelto el color") se dice en G1 y "arriba" es respecto al núcleo: se queda.
 Condiciones a quitar (programación): ninguna entrada de `amigo.json` usa `amigo:arriba` / `amigo:abajo`; solo el
 código de arriba.
 
-## Preguntas para el desarrollador
+## Decisiones del desarrollador (2026-12-04)
 
-1. **La razón del amigo (línea B):** "De niño me dejaron ahí abajo. No les debo nada." ¿Te vale como canon? Ata el
-   prólogo con el segundo recuerdo (el niño dormido sobre el brazo del gólem). Si no, alternativa más suave: "Me
-   echaron del laboratorio por defenderte." (solo explica la traición, no el daño antiguo).
-2. **¿Vuelve arriba en el final?** El plano 5 de `final.md` lo pone en el borde contando la leyenda al pueblo. Con el
-   canon nuevo es su único regreso, después del sacrificio. Recomiendo mantenerlo (cierra el arco de "no les debo
-   nada" a "les contaré quién eras"); la alternativa es acabar en G1, junto al altar.
+1. **Línea B:** su propia razón ("No has hecho nada malo, y te han encerrado años."). La infancia del amigo no sale en
+   el prólogo; queda para los recuerdos.
+2. **El final:** el regreso del amigo al borde se deja abierto, sin cambios en `final.md`.
+3. **El título:** no se toca en este trabajo; se rehace aparte.
 
 ## Historial
 
@@ -291,3 +281,4 @@ código de arriba.
   volver (`amigo:abajo`, "Al final he bajado").
 - 2026-12-04: el desarrollador lo rehace en viñetas quietas, añade la decisión de matar al gólem, el amigo como
   fugitivo que baja con él (al hombro, tras tirar su farol) y vive siempre en G1.
+- 2026-12-04 (tarde): implementado (rama `prologo-vinetas`); capturas en `production/qa/evidence/prologo-vinetas/`.

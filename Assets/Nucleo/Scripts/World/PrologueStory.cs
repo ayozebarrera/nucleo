@@ -479,7 +479,7 @@ namespace Nucleo.World
             foreach (var e in room.Entities) if (e is AltarEntity a) { altar = a; break; }
             if (altar == null) return;
             var at = room.transform.InverseTransformPoint(altar.WorldBounds.center);
-            altarGlow = PrologueProps.Glow(room, "f5b45c", 0.3f);
+            altarGlow = PrologueProps.Glow(room, "f5b45c", 0.3f, 2f); // the ending's look, unchanged
             var go = new GameObject("EndingAltarGlow");
             go.transform.SetParent(room.transform, false);
             go.transform.localPosition = at + new Vector3(0f, 0.5f, -0.3f);

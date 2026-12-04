@@ -442,6 +442,7 @@ namespace Nucleo.World
             var glow = new Material(kit.shaft);
             glow.SetColor("_Color", NucleoPalette.Hex("f5b45c").linear); glow.SetFloat("_Intensity", 0.35f); glow.SetFloat("_Mote", 2f);
             friend.Build(kit.coat, glow, camped, true);
+            arrivalPending = !camped && game != null && game.PeekArrivalRide;
             if (!camped && game != null) BuildE0(game);
             Debug.Log($"[Camp] friend in {room?.Def?.id}: {(camped ? "camp set up (E1)" : "first night (E0)")}");
             rideChecked = camped;
@@ -453,18 +454,25 @@ namespace Nucleo.World
         // left; the stone he sits on.
         void BuildE0(ZoneGame game)
         {
-            var lantern = PrologueProps.Lantern(game, room, home, 1.6f);
-            lantern.transform.localPosition = new Vector3(0.6f, 0.12f, -0.1f);
-            var leather = game.MakeToon("1c1924", "3a2921", "5a3d2b", "7f5738");
-            var canvas = game.MakeToon("3a2921", "5a3d2b", "7f5738", "a6784b");
-            var stone = game.MakeToon("26232c", "3f3b45", "5f5a5c", "837b75");
-            var pack = new GameObject("Pack").transform; pack.SetParent(home, false); pack.localPosition = new Vector3(-0.5f, 0f, 0.8f);
+            // the lantern in front of him, on the floor, big and bright enough to read as the camp's one light at the
+            // game's zoom (a hand lantern's 0.2 m is two pixels there)
+            var lantern = PrologueProps.Lantern(game, room, home, 1.7f, 0.5f);
+            lantern.transform.localPosition = new Vector3(0.6f, 0.2f, -0.35f);
+            lantern.transform.localScale = Vector3.one * 1.7f;
+            var leather = game.MakeToon("3a2921", "5a3d2b", "7f5738", "a6784b");
+            var canvas = game.MakeToon("5a3d2b", "7f5738", "a6784b", "c99e68");
+            var stone = game.MakeToon("3f3b45", "5f5a5c", "837b75", "a39d88");
+            // props sit on the friend's own depth or in front: further back the floor's raised back edge hides them
+            var pack = new GameObject("Pack").transform; pack.SetParent(home, false); pack.localPosition = new Vector3(-0.62f, 0f, -0.1f);
             PrologueProps.Part(pack, ProcMesh.Rock(461, new Vector3(0.5f, 0.6f, 0.38f), 1, 0.05f, 0.2f), canvas, new Vector3(0f, 0.3f, 0f));
             PrologueProps.Part(pack, ProcMesh.Rock(462, new Vector3(0.44f, 0.16f, 0.34f), 1, 0.05f), leather, new Vector3(0f, 0.6f, -0.02f));
             PrologueProps.Part(pack, ProcMesh.Rock(463, new Vector3(0.5f, 0.06f, 0.1f), 1, 0.05f), leather, new Vector3(0f, 0.34f, -0.2f));
             var seat = new GameObject("Seat").transform; seat.SetParent(home, false);
-            PrologueProps.Part(seat, ProcMesh.Rock(464, new Vector3(0.6f, 0.44f, 0.5f), 1, 0.06f, 0.3f), stone, new Vector3(0f, 0.2f, 0.08f));
+            PrologueProps.Part(seat, ProcMesh.Rock(464, new Vector3(0.7f, 0.44f, 0.5f), 1, 0.06f, 0.3f), stone, new Vector3(0.05f, 0.2f, 0.12f));
+            e0 = true;
+            friend.Seated = !arrivalPending; // E0: he sits by his lantern, even with the golem beside him
         }
+        bool e0, arrivalPending;
 
         float reach; bool reaching;
 
@@ -516,7 +524,7 @@ namespace Nucleo.World
             p.x = Mathf.MoveTowards(p.x, 0f, e.walkSpeed * Time.deltaTime);
             friend.WalkSpeed = Mathf.Abs(p.x) > 0.01f ? e.walkSpeed : 0f; friend.WalkDir = -Mathf.Sign(p.x);
             friend.transform.localPosition = p;
-            if (Mathf.Abs(p.x) <= 0.01f) { friend.transform.localPosition = Vector3.zero; friend.WalkSpeed = 0f; walkingHome = false; friend.FaceOverride = 0f; }
+            if (Mathf.Abs(p.x) <= 0.01f) { friend.transform.localPosition = Vector3.zero; friend.WalkSpeed = 0f; walkingHome = false; friend.FaceOverride = 0f; friend.Seated = e0; }
         }
         float arriveT;
 
