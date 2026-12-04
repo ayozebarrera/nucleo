@@ -127,7 +127,7 @@ r.save({"1": "L3.2", "2": "L3.6"}, gives=["AGUA"], light=True, mapxy=(18, 8),
 r = Room("L5", "Fondo del lago", 60, 26)
 r.carve(1, 1, 58, 24, "~").door_side("T", 18, 21, "1")   # all under water, down from L3's bottom
 r.fill(24, 1, 28, 15)                                   # the rock between the high chamber and the corridor
-r.put(23, 22, "y")                                      # eel 1: a hole at the foot of the chamber's right wall
+r.put(23, 24, "y")                                      # eel 1: a hole at the foot of the chamber's right wall
 r.put(44, 1, "y")                                       # eel 2: in the corridor roof
 r.put(46, 24, "z")                                      # a crab walking the bottom
 r.fill(55, 1, 57, 24)                                   # world C: the glass wall is gone (the Serpent lives past L12)
@@ -162,11 +162,11 @@ r.put(26, 15, "u").put(16, 13, "u")                     # jellyfish over the gap
 r.fill(27, 13, 39, 17).fill(27, 18, 27, 21).fill(39, 18, 39, 21)   # the big island; the cave under it is open low on both sides
 r.put(23, 16, "m").put(24, 16, "m")                     # the only dry mushroom: up to the big island
 r.put(33, 12, "z")                                      # crab on the big island (6 m of floor)
-r.put(29, 21, "y").put(35, 25, "K")                     # in the cave: an eel guarding Piel de roca
+r.put(28, 21, "y").put(35, 25, "K")                     # in the cave: an eel guarding Piel de roca
 r.fill(43, 17, 47, 21).put(46, 14, "u").put(44, 16, "z")   # the last islet: crab and jellyfish together
 r.fill(54, 13, 62, 26).door_side("R", 10, 12, "2")      # the right wall; its ledge 5 m above the water
 r.put(52, 25, "m")                                      # the submerged mushroom at the foot of the wall (LD5)
-r.put(45, 24, "y")                                      # an eel low by the wall, off the launch column
+r.put(45, 25, "y")                                      # an eel low by the wall, off the launch column
 r.save({"1": "L6.2", "2": "L12.1"}, gives=["VETA:piel_de_roca"], mapxy=(17, 12),
        note="El examen de la zona. Islotes bajos sobre el agua, medusas sobre los huecos; una seta lleva al islote "
             "grande (cangrejo); bajo él, una cueva sumergida con una anguila y Piel de roca. A la repisa de la pared "

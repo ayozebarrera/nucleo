@@ -40,6 +40,7 @@ cave(r, 1, 1, 138, 8, top=1, bottom=1, seed=2)
 flood(r, 1, 138, 3, 8)
 r.fill(30, 1, 33, 4).fill(60, 5, 63, 8).fill(95, 1, 98, 4).fill(120, 5, 123, 8)   # teeth: over, under, over, under
 r.put(74, 8, "z")
+r.put(36, 8, "y").put(95, 8, "y")                                     # eels in floor holes of two other pockets
 r.door_side("L", 5, 7, "1").door_side("R", 5, 7, "2")
 r.save({"1": "M1.2", "2": "M3.1"}, mapxy=(2, 10),
        note="Pasillo inundado muy largo y bajo, con bolsas de aire arriba y dientes de roca. Un cangrejo en el fondo, a mitad.")
@@ -62,6 +63,7 @@ flood(r, 1, 96, 9, 14)
 for x in (20, 45, 70):
     r.fill(x, 1, x, 8, "v")                                          # roots of the Bosque hanging into the water
 r.put(58, 14, "z")
+r.put(22, 14, "y")                                                    # an eel in the first floor pocket
 r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
 r.save({"1": "M3.2", "2": "M5.2"}, mapxy=(7, 10),
        note="Agua quieta bajo el Bosque; las raíces cuelgan hasta el agua (se trepan con LIANAS). Un cangrejo.")
@@ -79,7 +81,7 @@ r.save({"1": "B9.3", "2": "M4.2", "3": "M6.1"}, mapxy=(9, 10),
 r = Room("M6", "Lago muerto", 148, 12)
 cave(r, 1, 1, 146, 10, top=1, bottom=1, seed=6)
 flood(r, 1, 146, 4, 10)
-r.put(50, 2, "u").put(100, 10, "z")
+r.put(50, 2, "u").put(100, 10, "z").put(34, 10, "y")                  # ... and an eel in a floor pocket
 r.door_side("L", 7, 9, "1").door_side("R", 5, 7, "2")
 r.save({"1": "M5.3", "2": "L13.1"}, mapxy=(10, 11),
        note="Agua quieta y oscura bajo B10 y B11; sale a la galería ahogada (L13) y al fondo de los Lagos. Una medusa sobre el agua y un cangrejo en el fondo.")

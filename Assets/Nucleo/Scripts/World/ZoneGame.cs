@@ -134,14 +134,14 @@ namespace Nucleo.World
         // QA (captures): -nucleoHudHit / -nucleoHudHeal <s>, -nucleoBossBar <health>[,<ghost>[,<flash 0|1>]].
         float hudHitAt = -1f, hudHealAt = -1f; float[] bossBarArg; BossBarConfig bossBarCfg;
         float heartStonePickupAt = -1f; // -nucleoHeartStonePickup <s>: a forced pickup for captures
-        [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel, murcielagoModel, escoriaModel, centinelaModel, capatazModel, centinelaJefeModel, ahogadoModel, tentaculoModel;
+        [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel, cangrejoModel, medusaModel, anguilaModel, dracoModel, murcielagoModel, escoriaModel, centinelaModel, capatazModel, centinelaJefeModel, ahogadoModel, tentaculoModel;
         EnemyCatalog enemyCatalog = new();
 
         /// <summary>Tuning of the small enemies (Assets/Nucleo/Data/enemigos.json).</summary>
         public EnemyCatalog Enemies => enemyCatalog;
 
         /// <summary>The baked creature called <paramref name="name"/> ("larva", "polilla", "brote").</summary>
-        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, "escarabajo" => escarabajoModel, "murcielago" => murcielagoModel, "escoria" => escoriaModel, "centinela" => centinelaModel, "capataz" => capatazModel, "centinela_jefe" => centinelaJefeModel, "ahogado" => ahogadoModel, "tentaculo" => tentaculoModel, _ => null };
+        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, "escarabajo" => escarabajoModel, "cangrejo" => cangrejoModel, "medusa" => medusaModel, "anguila" => anguilaModel, "draco" => dracoModel, "murcielago" => murcielagoModel, "escoria" => escoriaModel, "centinela" => centinelaModel, "capataz" => capatazModel, "centinela_jefe" => centinelaJefeModel, "ahogado" => ahogadoModel, "tentaculo" => tentaculoModel, _ => null };
 
         /// <summary>A new toon material with the four ramp colours (hex), for entities that need their own copy (flashes).</summary>
         public Material NewToon(string shadow, string mid, string light, string high) => Toon(shadow, mid, light, high);
