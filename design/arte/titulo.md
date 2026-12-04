@@ -19,9 +19,14 @@ el desarrollador dio una dirección concreta, que es la versión vigente:
   de TELLUR y OF pequeño centrado entre las dos, sin adornos (se quitaron las barras junto a OF y la losa bajo TELLUR,
   captura `intermedio-logo-barras`). Trazos gruesos. Las dos palabras siguen la misma lógica: base recta, sin arco, con
   pequeñas irregularidades por letra (inclinación, altura y tamaño). El bloque entero lleva la misma rotación.
-- **Piedra limpia**, como la del gólem y las rocas del juego: superficies grandes con pocos planos (poco ruido,
-  diezmado fuerte), desconchones solo en los bordes y musgo contenido en lo alto de cada letra. Las letras redondas
-  (O, U, R) llevan un chaflán poco hondo para que el frente no se arrugue donde se juntan sus segmentos.
+- **Piedra limpia** (el desarrollador amplió la R: la cara frontal era un mosaico de triángulos claros y oscuros,
+  "en mi vida he visto piedras así"; captura `intermedio-recorte-R-mosaico`). Causa: remesh de vóxel, ruido y diezmado
+  dejaban la cara llena de triángulos con normales algo distintas, y con sombreado plano cada triángulo tomaba su propio
+  tono de la rampa. Ahora cada letra son prismas con chaflán fundidos con booleanas exactas (las redondas: contorno
+  menos contrapunzón), así que **la cara frontal es un solo plano** y da un solo tono. La piedra está en los bordes:
+  chaflán de anchura irregular alrededor de cada letra (los vértices del frente se mueven dentro de su plano), unos
+  pocos desconchones grandes y planos en los cantos exteriores, y el canto lateral más oscuro. Musgo solo arriba.
+  Recorte ampliado: `despues-recorte-R-ampliado`.
 - **Volumen:** canto de piedra hondo (0,55) y el bloque girado unos grados (7° desde abajo, 10° de lado) para que se
   vea la extrusión: la cara lateral, con su propia luz clave, sale más oscura que la frontal.
 - **Venas doradas del gólem** en la piedra: el mismo efecto que el gólem cuando coge energía (`_CrackGlow` de
@@ -61,11 +66,11 @@ logro en partida ("aviso discreto del logro LIBRE" del prólogo) **no está hech
   `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -noaudio --python-exit-code 1 -P tools/art/titulo_piedra.py`.
   Escribe `Assets/Art/Models/Titulo/Resources/titulo-letras.obj.txt` (formato `.obj.txt` del juego, lo lee `ObjLoader`).
   - Cada letra son unos pocos trazos (polígonos convexos en una celda de altura 1) escritos en el script, **sin
-    fuente**; extrusión con chaflán frontal irregular, fusión con remesh de vóxel, ruido de superficie, desconchones
-    planos en las aristas convexas y diezmado a facetas. Musgo (material `moss`) en caras hacia arriba, colgando un
-    poco por el frente y con cojines de musgo.
+    fuente**; extrusión con chaflán frontal irregular, fusión con booleanas exactas y unos pocos desconchones con
+    booleanas de diferencia. Musgo (material `moss`) solo en las caras hacia arriba cerca de lo alto de cada letra.
   - Logo: HEART al ancho de TELLUR, OF a escala 0,5 centrado; base recta (`ARCH` a cero), inclinación, altura y
-    tamaño un poco al azar por letra (`JITTER`), trazos de 0,28 x 0,25, canto de 0,55, ruido 0,003, diezmado 0,045.
+    tamaño un poco al azar por letra (`JITTER`), trazos de 0,28 x 0,25, canto de 0,55. Geometría limpia: booleanas
+    exactas, `dissolve_limit` para fundir caras coplanarias, normales recalculadas hacia fuera.
     El bloque (4,91 x 2,86) queda centrado en el origen. Determinista con `--seed` (7 por defecto); `--preview <dir>` deja un render de Workbench.
 - **Juego:** `TitleProps` (`Assets/Nucleo/Scripts/World/TitleProps.cs`) carga las letras y las sujeta a la rejilla
   640x360 (siguen a la cámara ya ajustada al texel, sin temblor). Van con `Nucleo/Toon` (rampas de la paleta) bajo su
