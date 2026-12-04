@@ -119,13 +119,32 @@ namespace Nucleo.Gameplay
         public float landSquashSoft = 0.07f, landSquashHeavy = 0.2f;
         /// <summary>Landing recovery (s) for a soft and for a heavy landing.</summary>
         public float landRecoverSoft = 0.2f, landRecoverHeavy = 0.38f;
-        /// <summary>Distance climbed per full hand-over-hand cycle (m): each hand grips once per cycle.</summary>
-        public float climbCycle = 1.5f;
         /// <summary>Breathing rate while hanging still (rad/s) and its depth (model units).</summary>
         public float hangBreathRate = 1.6f, hangBreath = 0.025f;
         /// <summary>On a vine: body yaw towards the vine plane (deg, 90 = back to the camera), the hands' distance
-        /// either side of the vine's centre (m, world) and how far in front of the chest they hold it (model units).</summary>
-        public float climbTurn = 50f, climbHandSpread = 0.3f, climbHandDepth = 0.45f;
+        /// either side of the vine's centre (m, world) and the farthest in depth the fists reach for the strands
+        /// (model units ahead of the body's root).</summary>
+        public float climbTurn = 75f, climbHandSpread = 0.1f, climbHandDepth = 0.95f;
+        /// <summary>How far the turned, hunched body reaches in depth ahead of its root (model units): the body steps in
+        /// towards the vine only while its chest stays in front of the strands.</summary>
+        public float climbChestDepth = 1.3f;
+        /// <summary>Hand-over-hand on a vine (model units, feet at -1.5): a hand takes a new grip at
+        /// <see cref="climbGripTop"/> (arm bent, never locked straight) and holds while the body rises past it, letting
+        /// go at <see cref="climbGripLow"/> (about the head) to reach above the other. Climbing down mirrors it.</summary>
+        public float climbGripTop = 2.0f, climbGripLow = 1.05f;
+        /// <summary>Hanging still, a hand held below this height (model units) re-grips above the head.</summary>
+        public float climbHangLow = 1.7f;
+        /// <summary>Time a free hand takes to reach for its next grip (s): the longer value at a slow climb, the shorter
+        /// at full speed (the reach must land before the other hand runs out of arm).</summary>
+        public float climbReachSlow = 0.3f, climbReachFast = 0.17f;
+        /// <summary>How much a shoulder rises (model units) with its hand fully overhead, and how far the free hand
+        /// swings off the vine towards the camera while it reaches (model units).</summary>
+        public float climbShrug = 0.13f, climbReachOff = 0.28f;
+        /// <summary>Body drop (model units) when a hand takes its weight on a new grip; it settles in about 0.2 s.</summary>
+        public float climbGripSag = 0.06f;
+        /// <summary>TREPAR: how far the visible body stands off the wall it slides down (m), so its hunched back and the
+        /// hand that claws the rock stay at the wall's face instead of sinking into it.</summary>
+        public float wallSlideOffset = 0.25f;
         /// <summary>Walk: torso bob depth (model units) and how far the arms trail the legs (rad).</summary>
         public float walkBob = 0.07f, armLag = 0.55f;
         /// <summary>Landing speed (m/s) at which the landing squash looks fully heavy. Visual only: the control lock uses

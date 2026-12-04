@@ -64,6 +64,12 @@ namespace Nucleo.VisualTest
             /// <summary>Direction the front elbow bends towards (facing space; the back arm mirrors it across the body).
             /// Zero = back, in the arm's side plane.</summary>
             public Vector3 elbowPole;
+            /// <summary>Direction the back elbow bends towards (facing space). Zero = the front pole mirrored across the
+            /// body; set it when the two arms must bend apart in a turned body (each elbow out to its own side).</summary>
+            public Vector3 backElbowPole;
+            /// <summary>Shoulder rise (model units) with the hand fully overhead: each shoulder lifts and tucks in towards
+            /// the neck in proportion to how high its own hand is (a climber's shrug). Zero = fixed shoulders.</summary>
+            public float shrug;
 
             /// <summary>Standing pose.</summary>
             public static GiantPose Idle => new() { lean = -8f, frontHand = IdleFront, backHand = IdleBack };
@@ -216,15 +222,24 @@ namespace Nucleo.VisualTest
             body.localRotation = Quaternion.Euler(0, 0, -p.lean);
             nearLeg.localRotation = Quaternion.Euler(0, 0, -(p.legSwing + p.legTuck));
             farLeg.localRotation = Quaternion.Euler(0, 0, p.legSwing - p.legTuck);
-            Solve(front, new Vector2(-p.frontHand.x, p.frontHand.y), p.frontHandZ, p.elbowPole);
-            Solve(back, new Vector2(-p.backHand.x, p.backHand.y), p.backHandZ, new Vector3(p.elbowPole.x, p.elbowPole.y, -p.elbowPole.z));
+            Vector3 backPole = p.backElbowPole != Vector3.zero ? p.backElbowPole : new Vector3(p.elbowPole.x, p.elbowPole.y, -p.elbowPole.z);
+            Solve(front, new Vector2(-p.frontHand.x, p.frontHand.y), p.frontHandZ, p.elbowPole, p.shrug);
+            Solve(back, new Vector2(-p.backHand.x, p.backHand.y), p.backHandZ, backPole, p.shrug);
         }
 
-        void Solve(Arm arm, Vector2 target, float dz, Vector3 pole)
+        void Solve(Arm arm, Vector2 target, float dz, Vector3 pole, float shrug)
         {
             Vector3 s3 = body.localPosition + body.localRotation * (new Vector3(Shoulder.x, Shoulder.y, 0) - new Vector3(Hip.x, Hip.y, 0));
             Vector2 s = new(s3.x, s3.y);
-            if (Mathf.Abs(dz) > 1e-4f || pole != Vector3.zero) { Solve3D(arm, new Vector3(s.x, s.y, arm.z), new Vector3(target.x, target.y, arm.z + dz), pole); return; }
+            float sz = arm.z;
+            if (shrug > 0f)
+            {
+                // The shoulder follows its hand up: none at shoulder height, all of it a little short of full reach.
+                float up = Smooth(0f, 0.85f * (UpperLen + ForeLen), target.y - s.y);
+                s.y += shrug * up;
+                sz -= Mathf.Sign(arm.z) * shrug * 0.4f * up; // and tucks in towards the neck
+            }
+            if (Mathf.Abs(dz) > 1e-4f || pole != Vector3.zero) { Solve3D(arm, new Vector3(s.x, s.y, sz), new Vector3(target.x, target.y, arm.z + dz), pole); return; }
             Vector2 d = target - s;
             float c = Mathf.Clamp(d.magnitude, 0.2f, UpperLen + ForeLen - 0.005f);
             Vector2 dir = d.normalized;
