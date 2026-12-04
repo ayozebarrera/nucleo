@@ -48,12 +48,25 @@ namespace Nucleo.World
         /// <summary>Places a model of the biome's slot <paramref name="slotId"/> (falls back to <paramref name="fallbackSlot"/>
         /// when the biome has none) at <paramref name="local"/> (room space), <paramref name="height"/> m tall. Null if
         /// the slot has no model.</summary>
-        public GameObject PutSlotModel(string slotId, string fallbackSlot, int pick, Vector3 local, float height, float yaw)
+        public GameObject PutSlotModel(string slotId, string fallbackSlot, int pick, Vector3 local, float height, float yaw, Material over = null)
         {
             var s = kit.biome?.Find(slotId);
             if (s == null || s.models == null || s.models.Length == 0) s = kit.biome?.Find(fallbackSlot);
             if (s == null || s.models == null || s.models.Length == 0) return null;
-            return PutModelMapped(s.models[Mathf.Abs(pick) % s.models.Length], local, height, yaw, MapFor(s));
+            return PutModelMapped(s.models[Mathf.Abs(pick) % s.models.Length], local, height, yaw, over != null ? _ => over : MapFor(s));
+        }
+
+        /// <summary>A copy of the slot's material recoloured with <paramref name="ramp"/> (shadow, mid, light, high) and a
+        /// faint glow of its light tone: young growth that reads against the zone's own darker plants.</summary>
+        public Material RampedSlotMaterial(string slotId, string[] ramp, float glow)
+        {
+            var s = kit.biome?.Find(slotId);
+            if (s == null || ramp == null || ramp.Length < 4) return null;
+            var m = new Material(M(s.material));
+            m.SetColor("_ColShadow", Nucleo.Rendering.NucleoPalette.Hex(ramp[0])); m.SetColor("_ColMid", Nucleo.Rendering.NucleoPalette.Hex(ramp[1]));
+            m.SetColor("_ColLight", Nucleo.Rendering.NucleoPalette.Hex(ramp[2])); m.SetColor("_ColHigh", Nucleo.Rendering.NucleoPalette.Hex(ramp[3]));
+            if (glow > 0f) m.SetColor("_Emission", Nucleo.Rendering.NucleoPalette.Hex(ramp[2]) * glow);
+            return m;
         }
 
         /// <summary>A small cloud of the room's fireflies over the whole room width at <paramref name="local"/>.</summary>

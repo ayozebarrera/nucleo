@@ -2683,6 +2683,31 @@
      "sway": 4
     }
    ]
+  },
+  {
+   "name": "pizarra",
+   "pieces": [
+    {
+     "model": "stone_largeA",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      1.2,
+      2.75,
+      0.3
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedra",
+     "mats": []
+    }
+   ]
   }
  ],
  "belt": [
@@ -2731,12 +2756,24 @@
  ],
  "extras": [
   {
+   "id": "pizarra",
+   "look": "pizarra",
+   "at": [
+    -0.55,
+    0,
+    2.85
+   ],
+   "need": [
+    "flag:G11:boss"
+   ]
+  },
+  {
    "id": "mesa",
    "look": "mesa",
    "at": [
-    2.1,
+    6.7,
     0,
-    1.8
+    1.6
    ],
    "need": [
     "flag:dlg:etapa-mesa"
@@ -2795,9 +2832,9 @@
    "id": "sitio",
    "look": "sitio",
    "at": [
-    1.8,
+    0.9,
     0,
-    0.75
+    1.3
    ],
    "need": [
     "flag:dlg:etapa-sitio"
@@ -2831,9 +2868,9 @@
    "id": "maceta",
    "look": "maceta",
    "at": [
-    2.2,
-    0,
-    0.9
+    6.95,
+    0.64,
+    1.6
    ],
    "need": [
     "flag:dlg:brizna-sima"
@@ -2887,5 +2924,6 @@
   "volume": 0.3,
   "radius": 1.6,
   "cooldown": 5.0
- }
+ },
+ "_growthLayout": "Positions checked at the game's zoom (production/qa/evidence/mundo-vivo-ac/): the doc's x 1.6-2.6 sits behind G1's rest altar, so the table (with the pot of the Sima on it) stands right of the seed's bush and the golem's seat behind the bedroll; the chalk map is drawn on a standing slab (no rock wall there at z 2.6). The slab shows from G11's fall, the chalk from tras-guardian."
 }

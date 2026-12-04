@@ -144,6 +144,10 @@ namespace Nucleo.Gameplay
         public string aliveRespawn = "always";
         /// <summary>Keep the ambient critters (vida.json) in corrupt rooms (the fauna branch's look); false would empty them.</summary>
         public bool corruptCritters = true;
+        /// <summary>Colour ramp of the sprouts (young growth: shadow, mid, light, high) and their faint glow.</summary>
+        public string[] sproutRamp = { "2b6b35", "5ea83f", "8ac74b", "b7df72" };
+        /// <summary>Glow of the sprouts' light tone.</summary>
+        public float sproutGlow = 0.25f;
         /// <summary>Per zone.</summary>
         public LivingZoneDef[] zones = Array.Empty<LivingZoneDef>();
 

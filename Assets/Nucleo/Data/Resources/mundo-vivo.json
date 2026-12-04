@@ -14,6 +14,8 @@
     { "name": "crecida", "rests": 3, "sprouts": 3, "sproutScale": 1.5,
       "slots": [ { "slot": "play.accents", "k": 1.3 }, { "slot": "air.fireflies", "k": 1.0 }, { "slot": "air.leaves", "k": 1.0 } ] }
   ],
+  "sproutRamp": ["2b6b35", "5ea83f", "8ac74b", "b7df72"],
+  "sproutGlow": 0.25,
   "alive": [ { "slot": "air.fireflies", "k": 1.3 } ],
   "bloom": { "delay": 0.8, "speed": 6.0, "flowerOpen": 0.4, "flowersPer10m": 3.0, "firefliesAt": 1.5, "firefliesFade": 3.0, "firefliesPer10m": 6.0, "sound": "room_bloom", "soundAt": 2.0, "volume": 0.35 },
   "zoneWave": { "delay": 2.0, "speed": 12.0, "width": 2.0, "musicFade": 4.0, "aliveAt": 3.0, "sound": "zone_heal", "volume": 0.45 },

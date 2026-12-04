@@ -13,7 +13,7 @@ namespace Nucleo.World
     /// </summary>
     public sealed class RoomRevival : MonoBehaviour
     {
-        RoomView room; LivingWorldConfig cfg;
+        RoomView room; LivingWorldConfig cfg; Material sproutMat;
         static readonly int IntensityId = Shader.PropertyToID("_Intensity");
 
         /// <summary>Dresses the room for its look: sprouts, and the reveal when due.</summary>
@@ -37,6 +37,7 @@ namespace Nucleo.World
         List<Transform> Sprouts(Vector2Int cell, int count, float scale)
         {
             var list = new List<Transform>();
+            sproutMat ??= room.RampedSlotMaterial("play.plants", cfg.sproutRamp, cfg.sproutGlow);
             for (int k = 0; k < count; k++)
             {
                 int x = Mathf.Clamp(cell.x + (k % 2 == 0 ? k / 2 : -(k / 2) - 1), 1, room.Grid.W - 2);
@@ -44,7 +45,7 @@ namespace Nucleo.World
                 if (ground < 0f) continue;
                 float jitter = Mathf.Abs(ProcMesh.Hash(cell.x, cell.y, k, 71));
                 float h = (0.3f + 0.2f * jitter) * scale;
-                var go = room.PutSlotModel("play.sprouts", "play.plants", cell.x + k, new Vector3(x + 0.5f, ground - 0.04f, -1.1f + 0.5f * jitter), h, k * 83f + cell.x * 31f);
+                var go = room.PutSlotModel("play.sprouts", "play.plants", cell.x + k, new Vector3(x + 0.5f, ground - 0.04f, -1.1f + 0.5f * jitter), h, k * 83f + cell.x * 31f, sproutMat);
                 if (go != null) { go.name = "Sprout"; list.Add(go.transform); }
             }
             return list;
