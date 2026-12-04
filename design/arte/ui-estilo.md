@@ -14,7 +14,15 @@ pantalla, menú, HUD, aviso o diálogo usa el mismo kit; nada se dibuja con la f
    - `Frame.Panel` para paneles grandes (pausa, vetas, mapa, título).
    - `Frame.Slab` / `Frame.SlabLit` para opciones y ranuras; la elegida lleva `SlabLit` y el cursor de cristal.
    - `Frame.Plaque` para avisos pequeños (HUD, "Pulsa E…", "Guardado").
-4. **Tipografía:** la fuente bitmap del kit. Escala 1 para texto normal, escala 2 para títulos de panel, escala mayor
+4. **Tipografía:** la fuente bitmap del kit, la **Tallada** (elegida por el desarrollador el 2026-12-04 entre tres
+   direcciones; comparativa en `production/qa/evidence/tipografia/index.html`). Inspirada en los glifos de las losas:
+   curvas cortadas en sesgo arriba a la izquierda y abajo a la derecha, pies en cuña, mayúsculas de 8 filas y
+   minúsculas de 6 en la misma celda de 11 (`PixelUi.LineHeight`; fila 8 = línea base). Cada letra está dibujada a mano
+   en `Assets/Nucleo/Data/Resources/font.txt` (formato en su cabecera; tildes como marcas compuestas) y PixelUi la
+   carga siempre; no hay otra fuente. Una letra nueva se añade ahí en el mismo estilo; `BitmapFontTests` falla si un
+   carácter de las tablas `loc` o de los datos del juego no está, y `tools/qa/fuente.py` saca la hoja de muestra
+   (`hoja`), lo que falta (`cobertura`) y los anchos frente a la 5x7 anterior (`anchos`: ninguna letra es más ancha,
+   así que ningún texto maquetado crece). Escala 1 para texto normal, escala 2 para títulos de panel, escala mayor
    solo para el título del juego y el cambio de zona.
 5. **Paleta del kit**, sin colores inventados por pantalla:
    - `Bone` para el texto;

@@ -1,5 +1,5 @@
-# Nucleo bitmap font a · Tallada (rama tipografia; design/arte/ui-estilo.md). Read by PixelUi (PixelUi.Fonts.cs)
-# when the player starts with -nucleoFont A; without the flag the game keeps the font built into PixelUi.cs.
+# Nucleo's bitmap font · Tallada (design/arte/ui-estilo.md § Tipografía). Read by PixelUi (BuildFont) at first
+# use: every text of the game is drawn with these glyphs; a character the file does not define draws as '?'.
 # Hand-authored for this game. Chisel cuts: bowls cut top-left and bottom-right, wedge feet, 8-row capitals.
 #
 # The cell is 11 rows (PixelUi.LineHeight): row 8 is the baseline, rows 9..10 the descender, rows above the letters are
@@ -9,7 +9,6 @@
 # "@ <char> <row>"         a glyph; its rows follow ('#' ink, '.' empty) from cell row <row> until a blank line.
 #                          "@ space <row>" sets the width of ' '. A name longer than one character is a mark (accent).
 # "+ <char> <base> <mark> [dx]"  a composed glyph: <base> with <mark> centred over it (shifted dx columns)
-# A character the file does not define is drawn with the built-in font.
 
 name Tallada
 top 1
@@ -834,6 +833,197 @@ top 1
 ##.##
 .###.
 ..#..
+
+@ / 1
+....#
+...#.
+...#.
+..#..
+..#..
+.#...
+.#...
+#....
+
+@ \ 1
+#....
+.#...
+.#...
+..#..
+..#..
+...#.
+...#.
+....#
+
+@ % 1
+##..#
+##..#
+...#.
+..#..
+..#..
+.#...
+#..##
+#..##
+
+@ + 4
+.#.
+###
+.#.
+
+@ = 4
+###
+...
+###
+
+@ < 3
+..##
+.##.
+##..
+.##.
+..##
+
+@ > 3
+##..
+.##.
+..##
+.##.
+##..
+
+@ › 3
+#..
+##.
+.##
+##.
+#..
+
+@ × 4
+#.#
+.#.
+#.#
+
+@ * 1
+#.#
+.#.
+#.#
+
+@ _ 9
+#####
+
+@ – 5
+####
+
+@ — 5
+######
+
+@ # 2
+.#.#.
+#####
+.#.#.
+.#.#.
+#####
+.#.#.
+
+@ $ 1
+..#..
+.####
+#.#..
+.###.
+..#.#
+..#.#
+####.
+..#..
+
+@ & 1
+.##..
+#..#.
+#.#..
+.#...
+#.#.#
+#..#.
+#..#.
+.##.#
+
+@ @ 2
+.###.
+#...#
+#.###
+#.#.#
+#.###
+#....
+.####
+
+@ [ 1
+##
+#.
+#.
+#.
+#.
+#.
+#.
+##
+
+@ ] 1
+##
+.#
+.#
+.#
+.#
+.#
+.#
+##
+
+@ ^ 1
+.#.
+#.#
+
+@ ` 1
+#.
+.#
+
+@ { 1
+..#
+.#.
+.#.
+#..
+.#.
+.#.
+.#.
+..#
+
+@ } 1
+#..
+.#.
+.#.
+..#
+.#.
+.#.
+.#.
+#..
+
+@ | 1
+#
+#
+#
+#
+#
+#
+#
+#
+#
+
+@ ~ 4
+.#.#
+#.#.
+
+@ Ö 0
+#...#
+.....
+..###
+.#..#
+#...#
+#...#
+#...#
+#..#.
+###..
 
 @ acute 0
 .#

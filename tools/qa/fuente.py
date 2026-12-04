@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Nucleo bitmap fonts outside Unity (rama tipografia): reads the same data PixelUi reads, so what it draws is the font.
+"""Nucleo's bitmap font outside Unity: reads the same data PixelUi reads (Assets/Nucleo/Data/Resources/font.txt), so
+what it draws is the game's font (Tallada, design/arte/ui-estilo.md § Tipografía).
 
-  fuente.py hoja <id> <out.png>   sample sheet of font <id> (actual | a | b | c), enlarged, in the kit's colours
-  fuente.py anchos                every loc string measured with each font against the current one (observations only)
+  fuente.py hoja <out.png>        sample sheet, enlarged x4, in the kit's colours
+  fuente.py anchos [rev]          every loc string measured with font.txt against the old 5x7 font as it was at git
+                                  <rev> (default 007ea97, the last commit with it built into PixelUi.cs): a glyph or a
+                                  string that grew could leave a laid-out box
+  fuente.py cobertura             characters of the loc tables and game data (Assets/Nucleo/Data/**/*.json) not in font.txt
 
-The current font is parsed from the Source table in PixelUi.cs; the others from Assets/Nucleo/Data/Resources/font-<id>.txt
-(format in the header of those files). Writes PNGs with zlib only (no PIL). Emits observations, never a verdict.
+Writes PNGs with zlib only (no PIL). Emits observations, never a verdict.
 """
-import json, os, re, struct, sys, zlib
+import glob, json, os, re, struct, subprocess, sys, zlib
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CELL = 11          # PixelUi.LineHeight
@@ -21,9 +24,10 @@ class Font:
         self.name = ""
 
 
-def load_actual():
-    f = Font(); f.name = "actual (5x7)"
-    src = open(os.path.join(ROOT, "Assets/Nucleo/Scripts/World/PixelUi.cs"), encoding="utf-8").read()
+def load_actual(rev="007ea97"):
+    f = Font(); f.name = "antigua 5x7 (" + rev + ")"
+    src = subprocess.run(["git", "-C", ROOT, "show", rev + ":Assets/Nucleo/Scripts/World/PixelUi.cs"],
+                         capture_output=True, text=True, check=True).stdout
     body = src[src.index("Source ="):src.index("static void BuildFont")]
     for m in re.finditer(r"\('(\\'|.)', \"([^\"]*)\"\)", body):
         c = m.group(1).replace("\\'", "'")
@@ -54,10 +58,9 @@ def _rows(s, row0):
     return {(x, y + row0) for y, r in enumerate(s.split("/")) for x, ch in enumerate(r) if ch == "#"}
 
 
-def load(fid):
-    if fid == "actual": return load_actual()
+def load():
     f = Font(); marks = {}
-    lines = open(os.path.join(RES, f"font-{fid}.txt"), encoding="utf-8").read().split("\n")
+    lines = open(os.path.join(RES, "font.txt"), encoding="utf-8").read().split("\n")
     i = 0
     while i < len(lines):
         ln = lines[i].rstrip("\r"); i += 1
@@ -80,8 +83,6 @@ def load(fid):
             bw, bpx = f.g[b]; mw, mpx = marks[mk]
             ox = (bw - mw + 1) // 2 + dx
             f.g[c] = (bw, set(bpx) | {(x + ox, y) for x, y in mpx if 0 <= x + ox < bw})
-    act = load_actual()
-    for c, v in act.g.items(): f.g.setdefault(c, v)   # PixelUi does the same: missing glyphs come from the current font
     return f
 
 
@@ -127,8 +128,9 @@ class Canvas:
 SAMPLE = [
     ("ABCDEFGHIJKLMNÑOPQRSTUVWXYZ", AMBER),
     ("abcdefghijklmnñopqrstuvwxyz", BONE),
-    ("0123456789  ÁÉÍÓÚ áéíóú üöÜ", BONE),
-    (".,:;!¡?¿-–—_·…()/'\"%+=›<>×*  ←↑↓→", BONE),
+    ("0123456789  ÁÉÍÓÚ áéíóú üöÜÖ", BONE),
+    ("#$&@[]\\^`{}|~  ←↑↓→", BONE),
+    (".,:;!¡?¿-–—_·…()/'\"%+=›<>×*", BONE),
     ("¿Quieres hablar? ¡Pulsa ↑ para hablar!", BONE),
     ("El gólem despertó bajo la Grieta; su núcleo", BONE),
     ("late ámbar entre raíces y losas antiguas.", BONE),
@@ -136,8 +138,8 @@ SAMPLE = [
 ]
 
 
-def hoja(fid, out):
-    f = load(fid)
+def hoja(out):
+    f = load()
     Z = 4                    # one font pixel = 4 sheet pixels (the 1x column) ... and 8 (the 2x column)
     lw = max(measure(f, s) for s, _ in SAMPLE)
     W = 8 + lw + 8
@@ -149,7 +151,7 @@ def hoja(fid, out):
     for s, col in SAMPLE:
         c.text(f, 8, y, s, col); y += CELL + 2
     y += 4
-    for s, col in SAMPLE[4:7]:
+    for s, col in SAMPLE[5:8]:
         c.text(f, 8, y, s[:len(s)], col, 2); y += 2 * (CELL + 2)
     # enlarge (nearest) by Z
     big = bytearray(W * Z * H * Z * 3)
@@ -161,22 +163,34 @@ def hoja(fid, out):
     print(out, W * Z, "x", H * Z)
 
 
-def anchos():
-    fonts = {k: load(k) for k in ("actual", "a", "b", "c") if k == "actual" or os.path.exists(os.path.join(RES, f"font-{k}.txt"))}
+def anchos(rev):
+    f, act = load(), load_actual(rev)
     strings = []
     for lang in ("es", "en"):
         d = json.load(open(os.path.join(RES, "loc", f"{lang}.json"), encoding="utf-8"))
         strings += [(f"{lang}:{k}", v) for k, v in d.items() if isinstance(v, str)]
-    act = fonts["actual"]
-    for k, f in fonts.items():
-        if k == "actual": continue
-        wider = [(measure(f, s) - measure(act, s), key, s) for key, s in strings if measure(f, s) > measure(act, s)]
-        per = [c for c in act.g if c in f.g and f.g[c][0] > act.g[c][0]]
-        tot_a = sum(measure(act, s) for _, s in strings); tot_f = sum(measure(f, s) for _, s in strings)
-        print(f"{k} ({f.name}): total width {tot_f / tot_a:.3f} of current; {len(wider)} strings wider; glyphs wider than current: {''.join(per) or '-'}")
-        for d, key, s in sorted(wider, reverse=True)[:12]: print(f"   +{d:3d}px  {key}: {s[:70]}")
+    wider = [(measure(f, s) - measure(act, s), key, s) for key, s in strings if measure(f, s) > measure(act, s)]
+    per = [c for c in act.g if c in f.g and f.g[c][0] > act.g[c][0]]
+    tot_a = sum(measure(act, s) for _, s in strings); tot_f = sum(measure(f, s) for _, s in strings)
+    print(f"{f.name} vs {act.name}: total width {tot_f / tot_a:.3f}; {len(wider)} strings wider; glyphs wider: {''.join(per) or '-'}")
+    for d, key, s in sorted(wider, reverse=True)[:12]: print(f"   +{d:3d}px  {key}: {s[:70]}")
+
+
+def cobertura():
+    f = load(); miss = {}
+    for path in glob.glob(os.path.join(ROOT, "Assets/Nucleo/Data/**/*.json"), recursive=True):
+        def walk(x, k=""):
+            if isinstance(x, str) and not k.startswith("_"):
+                for c in x:
+                    if c not in f.g and c not in "\n\t": miss.setdefault(c, f"{os.path.basename(path)}: {x[:60]}")
+            elif isinstance(x, dict): [walk(v, kk) for kk, v in x.items()]
+            elif isinstance(x, list): [walk(v, k) for v in x]
+        walk(json.load(open(path, encoding="utf-8")))
+    print(f"{len(f.g)} glyphs; {len(miss)} characters of the game texts not in font.txt")
+    for c, w in sorted(miss.items()): print(f"   {c!r}  {w}")
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "hoja": hoja(sys.argv[2], sys.argv[3])
-    elif sys.argv[1] == "anchos": anchos()
+    if sys.argv[1] == "hoja": hoja(sys.argv[2])
+    elif sys.argv[1] == "anchos": anchos(sys.argv[2] if len(sys.argv) > 2 else "007ea97")
+    elif sys.argv[1] == "cobertura": cobertura()

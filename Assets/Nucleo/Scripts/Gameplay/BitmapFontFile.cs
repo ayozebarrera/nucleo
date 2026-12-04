@@ -5,8 +5,8 @@ using System.Globalization;
 namespace Nucleo.Gameplay
 {
     /// <summary>
-    /// One of the kit's alternative bitmap fonts as text (Assets/Nucleo/Data/Resources/font-&lt;id&gt;.txt; rama
-    /// tipografia). Pure parsing, no Unity: <c>Nucleo.World.PixelUi</c> builds its atlas from the result. Every glyph is a
+    /// The kit's bitmap font as text (Assets/Nucleo/Data/Resources/font.txt, design/arte/ui-estilo.md § Tipografía).
+    /// Pure parsing, no Unity: <c>Nucleo.World.PixelUi</c> builds its atlas from the result. Every glyph is a
     /// bitmap in the kit's 11-row cell (row 8 the baseline); accents are separate marks composed over a base glyph.
     /// Format (also in the header of each file):
     /// <c>name &lt;text&gt;</c>, <c>top &lt;row&gt;</c> (cap-top row), <c>@ &lt;char&gt; &lt;row&gt;</c> followed by its
