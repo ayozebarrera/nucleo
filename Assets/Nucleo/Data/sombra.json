@@ -52,5 +52,10 @@
   "phaseSound": "sombra_phase", "phaseVolume": 1.0,
   "defeatSound": "sombra_defeat", "defeatVolume": 1.0,
   "shatterSound": "sombra_shatter", "shatterVolume": 0.9,
+  "crowd": { "hits": 2, "chainGap": 1.0, "closeRange": 2.2, "closeTime": 1.5, "telegraph": 0.5, "active": 0.15, "recover": 1.5,
+             "minFree": 0.6, "cooldown": 0.8, "reach": 2.4, "height": 1.4, "damage": 1,
+             "warnSound": "tell_sombra_stomp", "burstSound": "sombra_stomp", "warnVolume": 0.7, "burstVolume": 0.7,
+             "braced": true, "deflectSound": "ultimo_shield", "deflectVolume": 0.5 },
+
   "seed": 20261205
 }

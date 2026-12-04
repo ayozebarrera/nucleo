@@ -80,6 +80,8 @@ namespace Nucleo.World
             game = g; cfg = config ?? new ShadowConfig(); models = modelSet;
             floorY = feet.y; minX = arenaMin; maxX = arenaMax; doorX = coreDoorX;
             brain = new ShadowBrain(cfg, arenaMin, arenaMax, feet.x);
+            crowd = new CrowdGuardDriver(g, cfg.crowd, cfg.bodyWidth * 0.5f, "Shadow");
+            crowd.Guard.Forced = ZoneGame.QaArg("-nucleoBossAttack", "") == "crowd";
             brain.Stomped += OnStomped;
             brain.Thrown += OnThrown;
             brain.FloorMarked += OnFloorMarked;
@@ -249,9 +251,11 @@ namespace Nucleo.World
         bool ResolvePunch(int punchFacing)
         {
             if (Defeated || brain == null) return false;
+            if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
             var zg = ZoneGame.Current;
             float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
             bool beaten = brain.Hit(dmg);
+            crowd?.NoteHit();
             zg?.NotePunchLanded();
             flash = 0.12f;
             var at = new Vector3(brain.X - punchFacing * cfg.bodyWidth * 0.4f, floorY + brain.Lift + Mathf.Min(1.6f, cfg.height * 0.3f), 0f);
@@ -269,9 +273,12 @@ namespace Nucleo.World
             if (flip != null) flip.gameObject.SetActive(false);
         }
 
+        CrowdGuardDriver crowd;
+
         void BeginDefeat()
         {
             defeatT = 0f;
+            crowd?.Cancel();
             ClearAttacks();
             if (col != null) col.enabled = false;
             game.Shake(0.4f);
@@ -316,7 +323,7 @@ namespace Nucleo.World
             if (killAt > 0f && engaged && life >= killAt) { brain.Hit(1000f); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
 
             var hero = game.PlayerPosition;
-            brain.Tick(dt, hero.x);
+            if (!crowd.Tick(dt, brain.X, floorY + brain.Lift, (brain.State == ShadowState.Walk || brain.IsRecovering)) || brain.IsRecovering) brain.Tick(dt, hero.x); // his answer eats into a punish window, never into a walk
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
@@ -461,6 +468,25 @@ namespace Nucleo.World
                     p.squash = Mathf.Sin(life * 30f) * 0.008f * (1f - back);
                     g = brain.StateTime < end ? 0.7f + 0.3f * Mathf.Sin(life * 12f) : 0f;
                     break;
+                }
+            }
+            if (crowd.Busy)
+            {
+                // his answer to a hero at his feet (the giant's own slam, mirrored): both fists up, the dark crystals
+                // flare (the warning), then down onto the floor; a dark quake around him
+                float w = crowd.Warn;
+                bool warn = crowd.Guard.State == CrowdGuardState.Telegraph;
+                if (warn)
+                {
+                    p.lean = 8f * w; p.crouch = -0.1f * w;
+                    p.frontHand = Vector2.Lerp(p.frontHand, StoneGiant.RaisedHand, w); p.backHand = Vector2.Lerp(p.backHand, StoneGiant.RaisedHand + new Vector2(-0.3f, 0f), w);
+                    g = 0.4f + 0.6f * w;
+                }
+                else
+                {
+                    p.frontHand = StoneGiant.SlamHand; p.backHand = StoneGiant.SlamHand + new Vector2(-0.35f, 0f);
+                    p.lean = -26f; p.crouch = -0.25f; snappy = true;
+                    g = crowd.Guard.State == CrowdGuardState.Burst ? 1f : 0.3f;
                 }
             }
             if (!brain.IsActive && !brain.IsTelegraph && st != ShadowState.PunchRecover && st != ShadowState.StompRecover) hitThisAttack = false;
@@ -643,7 +669,7 @@ namespace Nucleo.World
         void PilotReport(ShadowState st)
         {
             int f = Time.frameCount;
-            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering, true, 0, minX, maxX, floorY, st.ToString(), brain.ShownPhase);
+            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering && !crowd.Busy, !crowd.Busy, 0, minX, maxX, floorY, st.ToString(), brain.ShownPhase);
             float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
             if (st is ShadowState.PunchTelegraph or ShadowState.Punch)
             {

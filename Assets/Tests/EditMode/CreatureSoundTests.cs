@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Nucleo.Tests
 {
     /// <summary>The newest creatures' own sounds (tools/audio/synth/gen_criaturas.py): every clip name the data json
-    /// wires for the root bat, escoria, centinela, Serpiente de cristal and El Capataz exists as a WAV in
+    /// wires for the root bat, escoria, centinela, Serpiente de cristal, El Capataz, cangrejo and medusa exists as a WAV in
     /// Assets/Audio/Sfx, is no longer a borrowed sound, and each new WAV is a sane one-shot (44.1 kHz mono 16-bit,
     /// 0.3-6 s, sample peak at or below -1 dBFS, RMS within the existing set's range). Nobody listened to them: these are
     /// the objective checks.</summary>
@@ -36,6 +36,11 @@ namespace Nucleo.Tests
                 ["capataz.raise"] = f.raiseSound, ["capataz.scrape"] = f.scrapeSound, ["capataz.slam"] = f.slamSound,
                 ["capataz.shock"] = f.shockSound, ["capataz.slagWarn"] = f.slagWarnSound, ["capataz.slagLand"] = f.slagLandSound,
                 ["capataz.cool"] = f.coolSound,
+                // lake crab and medusa (tools/audio/synth/gen_agua_sfx.py)
+                ["cangrejo.telegraph"] = cat.cangrejo.telegraphSound, ["cangrejo.attack"] = cat.cangrejo.attackSound,
+                ["cangrejo.deflect"] = cat.cangrejo.deflectSound, ["cangrejo.defeat"] = cat.cangrejo.defeatSound,
+                ["medusa.telegraph"] = cat.medusa.telegraphSound, ["medusa.attack"] = cat.medusa.attackSound,
+                ["medusa.defeat"] = cat.medusa.defeatSound,
             };
         }
 

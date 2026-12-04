@@ -83,9 +83,12 @@ por la cola al agujero y se estira con el alcance (la vista escala el modelo a l
 
 Modelos (Quaternius, CC0; `Assets/Art/CREDITS.md`): cangrejo = "Crab Enemy" aplanado y partido en caparazón, pinzas y
 patas; medusa = sombrero de "Mushroom" más cinco "Tentacle", compuesta y animada por `tools/art/compose_medusa.py`;
-anguila = "Piranha" estirada. Sonidos (enemigos.json, 2026-12-04): la anguila tiene los suyos (`tell_anguila`,
-`anguila_dart`); el cangrejo reutiliza `tell_escarabajo` y `ram`, la medusa `tell_polilla` (sin sonido de ataque).
-Ninguno escuchado. Dónde viven hoy en los Lagos: `design/zonas/lagos-turquesa.md`, "Construido (2026-12-04)". Evidencia: `production/qa/evidence/enemigos-agua/`.
+anguila = "Piranha" estirada. Sonidos (enemigos.json, 2026-12-04): los tres tienen los suyos. Anguila: `tell_anguila`,
+`anguila_dart`. Cangrejo (`tools/audio/synth/gen_agua_sfx.py`): `tell_cangrejo` (pinzas arriba, dos chasquidos),
+`cangrejo_pinch` (pellizco), `cangrejo_shell` (puñetazo que rebota, `deflectSound`), `cangrejo_defeat`. Medusa:
+`tell_medusa` (la luz se carga), `medusa_discharge` (el pulso; antes sonaba en silencio), `medusa_defeat`. Generados
+pero sin gancho en el código todavía: `cangrejo_step_1..3`, `cangrejo_hit`, `medusa_hit`
+(`production/qa/evidence/sonidos-agua/resumen.md`). Ninguno escuchado. Dónde viven hoy en los Lagos: `design/zonas/lagos-turquesa.md`, "Construido (2026-12-04)". Evidencia: `production/qa/evidence/enemigos-agua/`.
 
 ## Enemigo de La Cornisa (tools/design/salas_cornisa.py, K1, K3 y K5)
 

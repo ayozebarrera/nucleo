@@ -92,8 +92,12 @@ namespace Nucleo.Gameplay
         /// <summary>Delays (s) of <see cref="shockSound"/> after the slam and <see cref="coolSound"/> after the defeat hit.</summary>
         public float shockSoundDelay = 0.12f, coolSoundDelay = 0.4f;
 
+        /// <summary>His answer to a hero glued to him: a chain of punches or too long at his feet → he stamps the floor
+        /// around him (Gameplay/CrowdGuard.cs; Story: jefes-castigo).</summary>
+        public CrowdGuardConfig crowd = new();
+
         /// <summary>Every base telegraph, for checks.</summary>
-        public float[] Telegraphs => new[] { slamTelegraph, chargeTelegraph, slagWarn };
+        public float[] Telegraphs => new[] { slamTelegraph, chargeTelegraph, slagWarn, crowd.telegraph };
 
         /// <summary>The telegraph actually used: phase 2 shortens it, never below <see cref="EnemyCatalog.MinTelegraph"/>.</summary>
         public float Telegraph(float baseSeconds, bool phase2) =>
