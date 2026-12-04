@@ -1,10 +1,12 @@
 # Los finales (guion en viñetas, 2026-12-04)
 
 > Primera versión 2026-12-03 (rama `final`: un solo final, el de sacrificio, con movimiento guionizado). Rehecho el
-> 2026-12-04 por dos decisiones del desarrollador: **(1) el final tiene elección y su consecuencia se ve** (A: el gólem
-> se funde con el núcleo y el mundo se cura; B: no lo hace y el mundo queda condenado; en los dos el amigo vuelve
-> arriba a contar lo que ha hecho), y **(2) los dos finales van en viñetas como el prólogo** (planos quietos y vivos,
-> franjas, una frase por viñeta, avance con botón, saltar). Solo la elección en N3 es jugable.
+> 2026-12-04 por decisiones del desarrollador: **(1) el final tiene elección y su consecuencia se ve** (A: el gólem se
+> funde con el núcleo y el mundo se cura; B: no lo hace y el mundo queda condenado, el pueblo se lo buscó); **(2) los
+> dos finales van en viñetas como el prólogo** (planos quietos y vivos, franjas, una frase por viñeta, avance con
+> botón, saltar), y solo la elección en N3 es jugable; **(3) en los dos finales el amigo se queda en G1** (no sube al
+> pueblo ni al borde) y **está feliz por el gólem**: fue libre, hizo lo que quiso y aprendió cosas. La consecuencia en
+> el pueblo se ve en una viñeta sin él.
 > Fuentes: `design/concepto.md` § Historia, `design/narrativa/prologo-escena.md` (reglas de las viñetas, borde jugable),
 > `design/narrativa/campamento-y-peticiones.md` § 1 (el amigo vive en G1), `tools/design/salas_nucleo.py` (altar de N3).
 > Lo marcado **(propuesta)** es mío; lo demás es decisión del desarrollador o ya existe.
@@ -24,6 +26,8 @@ Diferencias con el prólogo:
   primera viñeta, así que saltar no cambia nada.
 - Nadie anda por guion: lo que en la versión de 2026-12-03 era movimiento (el gólem andando al altar, la cámara que se
   alejaba) ahora es la parte jugable o un corte entre viñetas.
+- **El amigo habla solo en las viñetas en que sale** (todas en G1). Las de N3 y la del pueblo van sin texto: la
+  consecuencia se ve, no se dice.
 
 ---
 
@@ -58,88 +62,96 @@ núcleo sube de brillo; **soltar antes cancela** y el gólem se levanta. Así na
 descansar. Al completarse los 2 s entran las franjas (0,5 s) y empieza el final A. Mismo aviso de botón que los demás
 altares, sin texto añadido.
 
-**B · Darse la vuelta (sobrevivir).** Con el altar despierto en esta visita, **salir por la puerta de N2**. Al cruzar
-la puerta, en lugar de cargar N2, entran las franjas y empieza el final B. Si el gólem sale sin haber despertado el
-altar, no pasa nada: es una salida normal.
+**B · Darse la vuelta (sobrevivir).** Con el altar despierto en esta visita, **salir por la puerta de N2**
+(**decidido por el desarrollador, 2026-12-04**). Al cruzar la puerta, en lugar de cargar N2, entran las franjas y
+empieza el final B. Si el gólem sale sin haber despertado el altar, no pasa nada: es una salida normal.
 
-**Qué pasa con la partida** (recomendación, en línea con Hollow Knight):
+**Qué pasa con la partida** (en línea con Hollow Knight):
 - La elección se registra y se guarda **antes** de la primera viñeta (`fin:sacrificio` o `fin:sobrevive`, más
   `fin:completado` y la llave `FINAL`): cerrar el juego durante la escena no la deshace.
-- Tras los créditos, el título. **Al cargar**, el gólem vuelve a su último descanso (N1) y puede seguir explorando; el
-  mundo jugable no cambia con el final (como en HK: el final se ve, no se vive) **(pregunta 2)**.
+- Tras los créditos, el título. **Al cargar**, el gólem vuelve a su último descanso (N1) y puede seguir explorando.
+  **El mundo jugable queda como está tras cualquier final** (**decidido por el desarrollador, 2026-12-04**): el final
+  se ve en viñetas, no se vive en las salas.
 - **Se puede ver el otro final:** volver a N3 y elegir lo contrario. El final A se reproduce cada vez que se elige
   (el gesto es deliberado, y se puede saltar); el B, **solo la primera vez** (salir de N3 es frecuente y repetirlo
   cansaría). Visto el B, la puerta de N3 vuelve a ser una puerta.
 - La ranura del título lleva un icono por final visto (ver "Para programación"): el progreso se lee en la marca.
 
-### 2. Final B: condenados (viñeta a viñeta, ~45 s + botón)
+### Tono del amigo en los dos finales
 
-**Quién sube.** **El gólem vuelve a G1 con el amigo, pero solo el amigo sube** al pueblo. Justificación: arriba es
-donde lo encadenaron y lo iban a abrir; subirlo sería entregarlo otra vez, y el amigo lo liberó precisamente para que
-no pasara. El que tiene algo que contar es el amigo (lo que hizo: soltarlo). Luego **vuelve abajo**, con él: es el
-eco del "Bajamos juntos" del prólogo, y deja al gólem acompañado y sin culpa. El castigo lo ve el pueblo, no el gólem.
+El amigo **está feliz por el gólem**. Lo liberó para que fuera libre, y lo ha sido: bajó, hizo lo que quiso, recordó y
+aprendió (los dibujos de la cuerda del toldo son la prueba). En A celebra que eligiera darse; en B celebra que vuelva.
+**Nunca reprocha nada al gólem.** En B la condena del pueblo **se ve** (viñeta sin él) y no se comenta con rencor. Las
+dos escenas comparten dos frases a propósito: lo que el amigo piensa del gólem no depende de lo que eligió.
 
-**Tono:** el gólem no ha fallado a nadie; el pueblo se lo buscó encadenando y abriendo a lo único que podía salvarlo.
-Triste, no amargo: la última imagen son dos luces juntas en un mundo gris.
+### 2. Final B: condenados (viñeta a viñeta, ~40 s + botón)
+
+**Quién está.** El gólem vuelve a G1 y el amigo le recibe. Nadie sube: arriba es donde lo encadenaron, y el amigo vive
+abajo desde el prólogo. El pueblo aparece en una sola viñeta, sin ellos.
+
+**Tono:** cálido. El gólem no ha fallado a nadie; el pueblo se lo buscó, y eso solo lo cuenta la imagen. La última
+imagen son dos luces juntas en un mundo gris, y el amigo contento de tenerlo cerca.
 
 **Música:** `ending_theme_gris` **(nuevo, sintetizado)**: el motivo del prólogo solo y lento, la respuesta sin
-campanas ni coro, y el motivo **sin resolver** (se queda en la dominante, La–Mi–Re… y silencio): la pregunta del
-prólogo queda abierta. Suena durante escena y créditos.
+campanas ni coro, y el motivo **sin resolver** (se queda en la dominante): la pregunta del mundo queda abierta, pero en
+mayor y sin disonancia, para que no suene a castigo del gólem. Suena durante escena y créditos.
 
 | # | Sala | Dura | Qué pasa | Frase (es / en) |
 |---|---|---|---|---|
 | B0 · Negro | — | 1,5 s | Las franjas ya han entrado al cruzar la puerta. Entra `ending_theme_gris` (fundido 2 s). | — |
-| B1 · La espalda | N3 | 5 s | Encuadre desde el altar: el gólem en la puerta, de espaldas, con la luz cálida de la puerta delante. El altar, al fondo, **se apaga** durante la viñeta (vivo); las raíces grises avanzan un palmo hacia la puerta. Sonido nuevo `altar_fade` (el pulso del altar que se pierde). | — |
-| B2 · Has vuelto | G1 | 6 s | El campamento con todo lo que ha crecido. El gólem sentado en su sitio; el amigo de pie junto al farol, mirándole. **Raíces grises bajan por las paredes** de G1; el altar K, apagado. | Has vuelto. No te voy a pedir nada más. / You came back. I won't ask you for anything else. |
-| B3 · Tu pecho | G1, primer plano | 5 s | La mano del amigo sobre el pecho del gólem; el núcleo late. Es lo único con color del plano junto al farol. | Nunca les debiste nada. Ni el corazón. / You never owed them anything. Not even your heart. |
-| B4 · Subir | P3, hora azul | 5 s | El amigo **solo** en el labio de la grieta, de cara al pueblo. Raíces grises salen de la boca de la grieta y trepan por la barrera de estacas; de los tres faroles de guardias del camino, uno ya está apagado. | Voy a contarles lo que hice. / I'm going to tell them what I did. |
-| B5 · El pueblo | P2, de lejos | 6 s | El pueblo visto desde el camino, abierto: **la corrupción gris ha subido hasta él**, raíces por las fachadas y los tejados, color apagado. Vivo: un farol se apaga durante la viñeta. El amigo pequeño, de espaldas, en el camino. | Encadenasteis al único que podía salvaros. / You chained the only one who could save you. |
-| B6 · Me quedo | G1 | 6 s | El campamento ya gris. El amigo sentado junto al gólem; **el farol y el núcleo del gólem son las dos únicas luces**. Se queda la imagen. | Ya se lo he dicho. Me quedo contigo. / I told them. I'm staying with you. |
+| B1 · La espalda | N3 | 5 s | Encuadre desde el altar: el gólem en la puerta, de espaldas, con la luz cálida de la puerta delante. El altar, al fondo, **se apaga** durante la viñeta (vivo); las raíces grises avanzan un palmo hacia la puerta. Sonido nuevo `altar_fade`. | — |
+| B2 · Has vuelto | G1 | 6 s | El campamento con todo lo que ha crecido. El gólem en su sitio; el amigo de pie junto al farol, sonriendo. **Raíces grises bajan por las paredes** de G1; el altar K, apagado. | ¡Has vuelto! Fuiste libre todo el camino. / You're back! You were free the whole way. |
+| B3 · Los dibujos | G1, primer plano | 5 s | El amigo junto a la cuerda del toldo, señalando los dibujos de los recuerdos del gólem. | Mira todo lo que aprendiste ahí abajo. / Look at everything you learned down there. |
+| B4 · El pueblo | P2, de lejos | 6 s | **Sin el amigo ni el gólem.** El pueblo visto desde el camino: **la corrupción gris ha subido hasta él**, raíces por las fachadas y los tejados, color apagado. Vivo: los faroles **se apagan uno a uno** durante la viñeta. | — |
+| B5 · Tu pecho | G1, primer plano | 5 s | La mano del amigo sobre el pecho del gólem; el núcleo late. Lo único con color junto al farol. | Nunca te has resistido. Esta vez decidiste tú. / You never fought back. This time, you chose. |
+| B6 · Dos luces | G1 | 6 s | El campamento ya gris. El amigo sentado junto al gólem, apoyado en él; **el farol y el núcleo son las dos únicas luces**. Se queda la imagen. | Aquí tienes sitio. Siempre lo tuviste. / There's a place here. There always was. |
 | B7 · Negro | — | 1,5 s | Negro → créditos. | — |
 
-Cinco frases, ninguna de más de 10 palabras en ninguna lengua. Ecos: B2 → `fin_cerca` ("aquí tienes sitio"); B3 →
-el título, *Heart of Tellur*, y la sustitución de "No les debo nada" (el amigo habla del gólem, no de sí mismo);
-B5 → el prólogo (las cadenas, "Matarte no arregla nada"); B6 → "Bajamos juntos".
+Cuatro frases, ninguna de más de 10 palabras en ninguna lengua. Ecos: B2 → el prólogo ("No eres malo. Te llevaré a
+donde te encontré": fue libre desde ahí); B3 → los dibujos del campamento (`campamento-y-peticiones.md` § 1); B5 →
+"Nunca te has resistido" (prólogo, viñeta 7), girado: resistirse no, elegir sí; B6 → `fin_cerca` ("aquí tienes sitio").
+B3 y B5 son las mismas frases que A7 y A8.
 
 **Créditos de B:** el mismo rollo con `ending_theme_gris`; solo cambia la última línea: "Gracias por volver con él." /
 "Thanks for coming back with him." (en A sigue "Gracias por bajar con él.").
 
-**Salas:** todo reusa N3, G1, P3 y P2. Lo nuevo es la corrupción gris en G1, P3 y P2 (la señal `room corrupt` ya
-existe para N3; hay que comprobar que sirve con los biomas `grieta` y del pueblo) y las raíces trepando por la barrera
-de P3 y por las fachadas de P2 (arte, mismo kit de raíces de la corrupción).
+**Salas:** todo reusa N3, G1 y P2. Lo nuevo es la corrupción gris en G1 y P2 (la señal `room corrupt` ya existe para
+N3; hay que comprobar que sirve con los biomas `grieta` y del pueblo), las raíces por las fachadas de P2 (mismo kit de
+raíces de la corrupción) y los faroles que se apagan.
 
 ### 3. Final A rehecho en viñetas (~50 s + botón)
 
 Cambios respecto al 2026-12-03: (a) viñetas en vez de movimiento: el gólem ya no anda al altar por guion (eso lo ha
-hecho el jugador) y la cámara no se aleja; (b) una frase por viñeta, así que G1 y P3 pasan de un plano de tres frases a
-tres viñetas cada uno; (c) la razón del amigo ya no es "No les debo nada" (no existe): **sabe que el gólem no hizo nada
-malo y le duele el encierro**, que es justo lo que dicen las frases 4–6. Las seis frases no cambian.
-(d) Ya **no es la única vez que el amigo vuelve arriba**: vuelve en los dos finales.
+hecho el jugador) y la cámara no se aleja; (b) una frase por viñeta; (c) **el amigo no sube al borde**: se queda en
+G1, y el pueblo curado se ve en una viñeta sin él; (d) tono **feliz por el gólem**: fuera "No vas a volver. Ya lo sé."
+y las frases de contar la leyenda (4–6); quedan la 1 y la 2, y entran tres nuevas.
 
-| # | Sala | Dura | Qué pasa | Frase |
+| # | Sala | Dura | Qué pasa | Frase (es / en) |
 |---|---|---|---|---|
 | A0 · Negro | — | 1,5 s | Las franjas ya han entrado al completar el gesto. Entra `ending_theme`. | — |
 | A1 · Encajado | N3 | 5 s | El gólem acurrucado sobre el altar (`Rest()`), el núcleo al máximo; la sala entera gris, las raíces tensas hacia él. Vivo: núcleo latiendo rápido, polvo. `altar_pickup`. | — |
 | A2 · La ola | N3 | 6 s | Mismo encuadre después de la **ola de purificación**: color y movimiento de vuelta, luz `alba`, motas de luz subiendo donde estaban las raíces. `purify_slam` al entrar. | — |
-| A3 · Hasta aquí arriba | G1 | 5 s | El campamento con todo lo que ha crecido, en color. El amigo de pie mirando abajo. | 1 · ¿Lo notas? Hasta aquí arriba ha vuelto el color. |
-| A4 · El altar late | G1, primer plano | 5 s | El altar K **late con la luz ámbar del gólem**; el amigo a su lado. | 2 · Ese altar late igual que tu pecho. |
-| A5 · El sitio vacío | G1 | 5 s | El amigo sentado junto al farol; al lado, el hueco donde se sentaba el gólem. | 3 · No vas a volver. Ya lo sé. |
-| A6 · El borde | P3, hora azul | 5 s | El amigo en el labio, de cara al pueblo, junto al vigía; la barrera de estacas detrás de él, sin raíces. | 4 · Les contaré quién eras. |
-| A7 · La leyenda | P3, más cerca | 5 s | El amigo hablando; el vigía escucha, el farol bajado. | 5 · Un gigante de piedra que nunca se resistió. |
-| A8 · Sentado | P3 | 6 s | El amigo sentado en el labio; desde la grieta sube la luz ámbar. | 6 · Y que bajó a darnos su corazón. |
+| A3 · El color | G1 | 5 s | El campamento con todo lo que ha crecido, en color. El amigo de pie mirando abajo, sonriendo. | ¿Lo notas? Hasta aquí arriba ha vuelto el color. / Feel it? Even up here, the colour is back. |
+| A4 · El altar late | G1, primer plano | 5 s | El altar K **late con la luz ámbar del gólem**; el amigo a su lado, con la mano cerca. | Ese altar late igual que tu pecho. / That altar beats just like your chest. |
+| A5 · El pueblo | P2, de lejos | 6 s | **Sin el amigo.** El pueblo visto desde el camino, **con color**: la ola llega hasta él, las raíces de los bordes se deshacen en motas, los faroles encendidos. Luz `alba`. | — |
+| A6 · Fuiste libre | G1 | 5 s | El amigo sentado junto al farol; al lado, el sitio del gólem, vacío y en color. Él sonríe. | Fuiste libre hasta el final. Me alegro mucho. / You were free to the end. I'm so glad. |
+| A7 · Los dibujos | G1, primer plano | 5 s | El amigo junto a la cuerda del toldo, mirando los dibujos de los recuerdos del gólem. | Mira todo lo que aprendiste ahí abajo. / Look at everything you learned down there. |
+| A8 · Compañía | G1 | 6 s | El amigo sentado, apoyado en el altar K, que late ámbar a su lado: le hace compañía. Se queda la imagen. | Nunca te has resistido. Esta vez decidiste tú. / You never fought back. This time, you chose. |
 | A9 · Negro | — | 1,5 s | Negro → créditos. | — |
 
-Ecos de A (sin cambios salvo la 4): 2 → "¿Ves ese altar? Brilla igual que tu pecho" (`amigo.json`) y la viñeta 5 del
-prólogo; 3 → "La cuelgo aquí. Para que sepas volver" (`trae-brujula`) y, ahora, `fin_cerca` ("aquí tienes sitio"):
-el sitio queda vacío; 4 → el amigo vuelve a los que le echaron a contar lo que hizo, sin rencor; 5 → "Nunca te has
-resistido" (prólogo, viñeta 7); 6 → el título.
+Cinco frases, ninguna de más de 10 palabras. Ecos: A3 y A4 como antes ("¿Ves ese altar? Brilla igual que tu pecho",
+`amigo.json`, y la viñeta 5 del prólogo); A6 → la huida del prólogo (lo soltó para esto); A7 → los dibujos;
+A8 → "Nunca te has resistido" (prólogo, viñeta 7), girado; el corazón del título lo cuenta la imagen (el altar que
+late con la luz del gólem). A7 y A8 son las mismas frases que B3 y B5.
 
 ### 4. Para programación (no he tocado código ni datos)
 
 - **Datos:** `final-escena.json` se rehace en el formato de viñetas de `prologo-escena.json` (A0–A9). Nuevo
-  `final-b-escena.json` (B0–B7). Las frases, `loc:` como ahora: claves `final.line.1..6` (A, sin cambios),
-  `final.b.line.1..5` (B) y `amigo.fin_cerca` (es/en, tablas de arriba). Créditos: misma `creditos.json` con la última
-  línea por final (`credits.last.a` / `credits.last.b`) **(propuesta)**.
+  `final-b-escena.json` (B0–B7). Frases con `loc:` como ahora. Claves **(propuesta)**: `final.line.1` y `final.line.2`
+  se quedan (A3, A4); `final.line.3..6` se borran; nuevas `final.a.free` (A6), `final.learned` (A7/B3, compartida),
+  `final.chose` (A8/B5, compartida), `final.b.back` (B2), `final.b.place` (B6) y `amigo.fin_cerca`. Créditos: misma
+  `creditos.json` con la última línea por final (`credits.last.a` / `credits.last.b`). El test de "ninguna frase de
+  más de 10 palabras" debe cubrir las nuevas claves.
 - **Banderas y llaves:** `fin:sacrificio` (A), `fin:sobrevive` (B); se mantienen `fin:completado` y la llave `FINAL`
   (cualquiera de los dos). Partidas guardadas con `FINAL` sin ninguna de las dos nuevas: tratar como `fin:sacrificio`
   (era el único final).
@@ -147,12 +159,14 @@ resistido" (prólogo, viñeta 7); 6 → el título.
   estado de sala "altar despierto" (radio 3 m, una vez por visita, no se guarda): latido sincronizado con el núcleo del
   gólem, raíces tensas, luz cálida en la puerta de N2. Gesto de **mantener 2 s** con cancelación al soltar → A. Cruzar
   la puerta de N2 con el altar despierto y sin `fin:sobrevive` → B. A se repite siempre que se elija; B solo una vez.
+- **Después del final:** nada del mundo jugable cambia; se carga en el último descanso (N1).
 - **Reproductor:** el mismo de las viñetas del prólogo (`PrologueStory` adaptado: fundidos, franjas, avance con botón,
-  `SkipHold`). Diferencia: las franjas entran al decidir y no salen; `onFinish` → créditos → título. Señales que dejan
-  de usarse en el final: `giant hide|show` y los movimientos de actor. Nuevas: `altar wake`, `altar fade`, `room
-  corrupt` en G1/P3/P2.
+  `SkipHold`). Diferencia: las franjas entran al decidir y no salen; `onFinish` → créditos → título. Dejan de usarse
+  en el final: `giant hide|show` y los movimientos de actor. Nuevas: `altar wake`, `altar fade`, `room corrupt` en
+  G1/P2, `room wave` en P2 (pueblo curado), faroles que se apagan (P2, B4). P3 ya no sale en los finales.
 - **Amigo:** entrada `fin_cerca` en `amigo.json`, condición: N2 derrotado y sin `fin:*`; última entrada de la partida.
-- **Audio (sintetizado):** `ending_theme_gris` (motivo sin resolver), `altar_fade`.
+  Poses nuevas para viñetas: sonriendo de pie, sentado apoyado (en el gólem / en el altar), señalando los dibujos.
+- **Audio (sintetizado):** `ending_theme_gris` (motivo sin resolver, en mayor), `altar_fade`.
 - **Título después de cada final** **(propuesta; lo decide arte)**: el set del título es el borde de P3 de noche.
   Tras A: color, barrera sin raíces, luz ámbar subiendo de la grieta. Tras B: raíces grises por la barrera y la boca,
   y la misma luz cálida subiendo (el farol y el gólem siguen ahí abajo). Si ha visto los dos, manda el último visto.
@@ -161,15 +175,12 @@ resistido" (prólogo, viñeta 7); 6 → el título.
 - **QA:** `-nucleoEnding [a|b] [scene|credits]` en lugar de `-nucleoEnding [scene|credits]`. Evidencia en
   `production/qa/evidence/final/`: una captura por viñeta de cada final y las dos variantes del título.
 
-### 5. Preguntas para el desarrollador
+### 5. Decisiones del desarrollador (2026-12-04)
 
-1. **Cómo se dispara B.** Propongo "salir por la puerta de N3 con el altar despierto": es inmediato pero se puede
-   hacer sin querer (acercarse, dudar y salir a explorar). La alternativa es que B empiece al **volver hasta el amigo
-   en G1** tras despertar el altar: más deliberado y con más peso (el gólem elige volver con él), pero es un paseo largo
-   entre la decisión y la escena. ¿Puerta de N3 (recomendado) o llegada a G1?
-2. **El mundo tras el final.** Recomiendo lo de Hollow Knight: el final se ve en viñetas y el mundo jugable no cambia
-   (se carga en N1 y se sigue explorando). La otra opción es que el mundo jugable muestre la consecuencia (todo curado
-   tras A, todo gris tras B), que es mucho más trabajo de salas y luz. ¿Sin cambios (recomendado) o con cambios?
+1. **B empieza al cruzar la puerta de N3** con el altar despierto (no al volver a G1).
+2. **El mundo jugable queda como está** tras cualquier final (como Hollow Knight).
+3. **El amigo se queda en G1 en los dos finales**; el pueblo se ve sin él.
+4. **El amigo está feliz por el gólem en los dos finales**; sin reproches; la condena del pueblo se ve, no se dice.
 
 ---
 
@@ -197,7 +208,7 @@ sonido: sintetizados por código · Letra e interfaz: dibujadas en código · Mo
   `prologue_theme`, luego la respuesta (La–Mi–Re–Fa#) con campanas sobre Re–Sol–Re, y por fin el motivo **resuelto en
   la tónica** (La–Mi–Fa#–Re) con coro: la pregunta abierta del prólogo se cierra. Acorde de Re mantenido al final.
 - **B:** `ending_theme_gris` (nuevo): mismo tempo; motivo y respuesta sin campanas ni coro; el motivo se corta antes de
-  resolver. La pregunta se queda abierta.
+  resolver, en mayor. La pregunta se queda abierta, sin sonar a castigo.
 
 ## Código (estado del 2026-12-03, a revisar con la sección 4)
 
@@ -214,13 +225,14 @@ sonido: sintetizados por código · Letra e interfaz: dibujadas en código · Mo
   la elección se lea; si N3 se rehace, la elección debe seguir siendo "delante el altar, detrás la luz del amigo".
 - **Créditos con nombres propios:** solo "Capua Studios". Los nombres de personas los decide el desarrollador
   (`PROJECT` en `tools/design/creditos.py`).
-- En P3 las viñetas son de noche (hora azul): el cielo de P3 lleva luna fija, y así los dos finales acaban donde empieza
-  el título.
-- La corrupción gris en el pueblo (B5) es la primera vez que la corrupción aparece arriba: arte debe confirmar que las
-  raíces se leen sobre fachadas y tejados.
+- La corrupción gris en el pueblo (B4) es la primera vez que la corrupción aparece arriba: arte debe confirmar que las
+  raíces se leen sobre fachadas y tejados. P2 "de lejos" necesita un encuadre abierto que hoy no existe (cámara fija
+  en el camino).
 
 ## Historial
 
 - 2026-12-03: un final (sacrificio), ~55 s, 6 planos con movimiento guionizado, en `final-escena.json` (rama `final`).
 - 2026-12-04 (mañana): revisado con el prólogo nuevo (el amigo baja con el gólem y vive en G1).
-- 2026-12-04: final con elección (A/B) y los dos en viñetas. Sustituye a lo anterior.
+- 2026-12-04: final con elección (A/B) y los dos en viñetas.
+- 2026-12-04 (tarde): el amigo se queda en G1 en los dos finales y está feliz por el gólem; el pueblo se ve sin él;
+  B empieza en la puerta de N3; el mundo jugable no cambia tras el final.

@@ -59,8 +59,8 @@ baja con él al centro de un planeta precioso que se muere para devolverle la vi
 - **El núcleo:** un ser oscuro absorbe la vida del planeta. Al derrotarlo o purificar el núcleo, este queda débil.
 - **El final:** solo fundiéndote con el núcleo (convertirte en parte de él, una piedra mística, un ser antiguo)
   salvarías a gente como tu amigo. **Final con elección (2026-12-04):** en N3, encajarte en el altar (el mundo se cura)
-  o darte la vuelta (el pueblo queda condenado: se lo buscó). En los dos tu amigo vuelve arriba a contar lo que hizo;
-  los dos finales van en viñetas. Guion: `design/narrativa/final.md`.
+  o darte la vuelta (el pueblo queda condenado: se lo buscó). En los dos tu amigo se queda en G1, feliz por ti: fuiste
+  libre. Los dos finales van en viñetas. Guion: `design/narrativa/final.md`.
 
 ## Estilo visual
 
