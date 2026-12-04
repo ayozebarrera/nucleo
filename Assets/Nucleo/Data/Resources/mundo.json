@@ -1,0 +1,47 @@
+{
+  "_spec": "design/arte/capas-de-vida.md, section 'El mundo se mueve solo'. Ambient events with no damage and no effect on play. Fields: Assets/Nucleo/Scripts/Gameplay/WorldMotion.cs (MotionConfig); view: Assets/Nucleo/Scripts/World/WorldMotion.cs. Times in s, distances in m, colours hex. 'biomes' lists biome ids ('*' all); 'every' and 'first' are [min, max] seconds (seeded per room).",
+  "zones": [
+    { "zone": "P", "depth": 0.0 }, { "zone": "K", "depth": 0.05 }, { "zone": "G", "depth": 0.2 }, { "zone": "B", "depth": 0.3 },
+    { "zone": "L", "depth": 0.4 }, { "zone": "M", "depth": 0.5 }, { "zone": "R", "depth": 0.55 }, { "zone": "S", "depth": 0.68 },
+    { "zone": "F", "depth": 0.76 }, { "zone": "H", "depth": 0.9 }, { "zone": "N", "depth": 1.0 }
+  ],
+  "wind": {
+    "_note": "Cornisa: every plant leans one way together (shader _NucleoGust), leaves and motes cross the view, the fog hurries",
+    "biomes": ["cornisa"], "cavesOnly": false, "every": [11, 19], "first": [4, 8],
+    "sound": "wind_gust", "volume": 0.8,
+    "attack": 0.9, "hold": 2.4, "release": 1.8,
+    "lean": 0.45, "flutter": 0.3, "frontSpeed": 16, "fogPush": 5,
+    "leaves": 34, "motes": 30, "carrySpeed": [7, 12],
+    "leafColors": ["3e8c3a", "5b9b85", "84b9a0", "a6784b"], "moteColors": ["c9c0b0", "e8e0c8", "a99f8f"]
+  },
+  "eruption": {
+    "_note": "Hornos: a jet of sparks and a glow rising up the molten falls (FallPool, ForgeGlow...), the room lit a little; else a spot on the back floor. Bubbling in the falls' pools",
+    "biomes": ["hornos"], "cavesOnly": false, "every": [13, 22], "first": [4, 9],
+    "sound": "eruption_far", "volume": 0.75,
+    "attack": 0.25, "hold": 0.8, "release": 2.2,
+    "sparks": 46, "sparkSpeed": [5, 9], "spread": 1.6, "gravity": 7,
+    "rise": 4, "glow": 0.55, "roomGlow": 0.07, "haloBoost": 0.6,
+    "sparkColors": ["ffd89a", "f5b45c", "ff7a24", "fff1c4"], "glowColor": "ff7a24",
+    "bubbleEvery": [0.6, 1.6], "bubbleBits": 5, "bubbleSpeed": 2.2,
+    "bubbleSound": "lava_bubble", "bubbleVolume": 0.45, "bubbleSoundShare": 0.35
+  },
+  "breath": {
+    "_note": "Lagos: the surface line and its glints rise and fall (shader _NucleoWaterBreath). Visual only: collision, water height and WaterWake are untouched",
+    "biomes": ["lagos"], "cavesOnly": false, "every": [1, 1], "first": [0, 0],
+    "period": 7.5, "amplitude": 0.07, "swell": 0.25, "glints": 0.7
+  },
+  "rockfall": {
+    "_note": "Caves: a few stones and dust falling far off behind the play plane, now and then, with a faint far sound",
+    "biomes": ["*"], "cavesOnly": true, "every": [14, 26], "first": [5, 12],
+    "sound": "rockfall_far", "volume": 0.4,
+    "pebbles": 8, "dust": 26, "z": [1.4, 2.2],
+    "pebbleColors": ["a99f8f", "c9c0b0", "837b75"], "dustColors": ["c9c0b0", "e8e0c8", "a99f8f"]
+  },
+  "heartbeat": {
+    "_note": "The Núcleo's heartbeat: emission of crystals and veins (shader _NucleoBeat) and lamp glows pulse, a faint shake (off with the Options' camera shake), a deep thump. Felt from depth 'start' down, full at depth 1",
+    "biomes": ["*"], "cavesOnly": false, "every": [5.2, 6.4], "first": [1.5, 3],
+    "sound": "core_heartbeat", "volume": 0.9, "minVolume": 0.25,
+    "start": 0.6, "curve": 1.2, "second": 0.32, "secondK": 0.6, "decay": 5,
+    "glow": 1.2, "color": "ff5a2a", "roomGlow": 0.22, "shake": 0.05, "shakeFrom": 0.5
+  }
+}

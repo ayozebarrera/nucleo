@@ -37,6 +37,7 @@ import gen_jefes_musica as JM  # noqa: E402
 import gen_jefes_sfx as J  # noqa: E402
 import gen_zonas_musica as ZM  # noqa: E402
 import gen_agua_sfx as A  # noqa: E402
+import gen_mundo_sfx as W  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(REPO, "Assets", "Audio")
@@ -227,6 +228,15 @@ AGUA = {
 }
 for nm, tgt in AGUA.items():
     add("Sfx", nm, getattr(A, nm), tgt)
+
+# The world moving on its own (gen_mundo_sfx.py, mundo.json): ambience, so under the action sounds; the distant
+# ones as quiet as the drips, the heartbeat (mostly sub) a little higher so its thump is felt.
+add("Sfx", "wind_gust", W.wind_gust, T_SOFT - 1)
+add("Sfx", "eruption_far", W.eruption_far, T_SOFT + 2)
+for v in range(3):
+    add("Sfx", f"lava_bubble_{v+1}", lambda v=v: W.lava_bubble(v), T_DRIP)
+    add("Sfx", f"rockfall_far_{v+1}", lambda v=v: W.rockfall_far(v), T_DRIP)
+add("Sfx", "core_heartbeat", W.core_heartbeat, T_STEP)
 
 LOOP_SR = SR_HALF = dsp.SR // 2   # Music and Ambience are stored at 22.05 kHz to keep Assets/Audio under ~25 MB
 
