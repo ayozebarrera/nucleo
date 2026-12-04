@@ -218,7 +218,7 @@ namespace Nucleo.World
         void SetCollider(float h)
         {
             col.size = new Vector3(cfg.bodyWidth, h, 3f);
-            col.transform.localPosition = new Vector3(0f, h * 0.5f, 0f);
+            col.transform.localPosition = new Vector3(0f, h * 0.5f, -Z); // on the hero's plane (the body is drawn behind it)
         }
 
         /// <summary>World point of a facing-space hand target (the front arm).</summary>

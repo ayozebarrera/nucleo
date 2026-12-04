@@ -179,6 +179,61 @@ volver a la sala yace frío y purificado, con la luz templada.
 Capturas (QA): `-nucleoBossAttack slam|charge` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota; `-nucleoBossHealth
 <h>` empieza el combate con esa vida (fase 2). Evidencias: `production/qa/evidence/capataz/`.
 
+## La Sombra del núcleo (jefe final, N2; `Assets/Nucleo/Data/sombra.json`)
+
+Lógica pura en `Assets/Nucleo/Scripts/Gameplay/ShadowLogic.cs` (`ShadowConfig`, `ShadowRules`, `ShadowBrain`; tests:
+`Assets/Tests/EditMode/ShadowLogicTests.cs`); vista en `Assets/Nucleo/Scripts/World/ShadowBoss.cs`. Sustituye al gólem
+guardián provisional de N2; la recompensa, la bandera `flag:N2:boss`, el núcleo de guardián y el paso a N3 (y al final)
+siguen igual (`ZoneGame.OnBossDefeated`).
+
+**Cuerpo** (`design/narrativa/final.md`: una sombra del gigante hecha de corrupción): el **propio gólem del jugador**
+(`StoneGiant`, modelo CC-BY "Golem" de Darwin Yamamoto, ya acreditado) a 6 m (2,5 × los 2,4 m del jugador), en violeta
+casi negro con **venas de corrupción** violeta que laten (`_CrackGlow` de NucleoToon), **cristales violeta-magenta** de
+Kenney `rock_tallA/B/C` (CC0) saliendo de la espalda, los hombros y los antebrazos (crecen al cambiar de fase), ojos y
+núcleo que brillan (Quaternius `Pebble_Round_1`), gotas de corrupción que caen de su cuerpo. Sin musgo: se distingue del
+jugador por el color (violeta frente a gris y verde) y el tamaño. Está 2,6 m por detrás del plano del héroe para que su
+brazo cercano no lo tape. Ninguna primitiva de Unity.
+
+**Imita los movimientos del jugador** con sus mismas poses (`StoneGiant.GiantPose`): puñetazo, pisotón, embestida y
+lanzar (orbes oscuros: la piedra lanzada del jugador, `ProcMesh.Rock`, con púas de cristal).
+
+Campos: `punchDamage` 2,2 (→ 46 puñetazos), `damage` 1 corazón, `phase2Health` 66, `phase3Health` 33, avisos ×0,92 / ×0,85
+y esperas ×0,85 / ×0,7 en fases 2 / 3 (avisos nunca por debajo de `EnemyCatalog.MinTelegraph`), `phaseShiftTime` 1,4
+(rugido al entrar en fase: no ataca), `defeatPurifyDelay` 3,2; cuerpo `height` 6, `bodyWidth` 2,8; paso `walkSpeed` 2,2,
+`keepDistance` 6, `firstAttackDelay` 1,5, `attackGap` 1,1; `seed`. Nunca el mismo ataque dos veces seguidas; el primer
+ataque de cada fase es el nuevo (embestida en la 2, o lanzar si el héroe está cerca; suelo en la 3).
+
+Fase 1 (100–66):
+- **Puñetazo** (`punch*`, a ≤ `punchRange` 7,5 m): echa el puño atrás y arriba, inclinado hacia atrás, con chispas en el
+  puño (aviso 0,8 s); se lanza `punchLunge` 2,4 m y golpea bajo, a la altura del héroe (caja `punchReach` 2,6 ×
+  `punchHeight` 2,6, 0,22 s). Respuesta: retroceder. Castigo: queda volcado con el puño en el suelo `punchRecover` 1,1 s.
+- **Pisotón** (`stomp*`): se agacha, brazos recogidos, el núcleo arde; en el suelo aparece la marca violeta de donde
+  caerá (el sitio del héroe al avisar) (aviso 0,9 s); salta (`stompApex` 3,6 m, `stompAir` 0,75 s, cae deprisa, pies
+  primero) y al caer suelta **dos ondas de cristal** (`shockSpeed` 8,5, alto 0,7, hasta 14 m). Respuesta: salir de la
+  marca y saltar la onda. Castigo: aplastado, manos en el suelo `stompRecover` 1,3 s.
+
+Fase 2 (66–33), además:
+- **Embestida** (`charge*`, a ≥ 5 m): se echa atrás con el hombro bajo y rasca el suelo (aviso 1 s) y cruza la sala a
+  `chargeSpeed` 12 m/s hasta 5 m más allá del héroe; caja de 1,8 m (se salta). Castigo 1,2 s (1,8 s si choca con el muro).
+- **Lanzar** (`throw*`, a ≥ 3 m): levanta la mano y un orbe oscuro crece en ella (aviso 0,9 s); lanza `throwCount` 3 orbes
+  (4 en fase 3) en arco sobre el héroe y a ±`throwSpacing` 3,2 m; cada uno marca su sitio en el suelo al salir y tarda
+  `throwFlight` 1,1 s (+0,12 s cada uno). Respuesta: ponerse entre marcas. Castigo `throwRecover` 1,1 s.
+
+Fase 3 (33–0), además: se **fragmenta** (trozos de su cuerpo se desprenden y flotan) y
+- **Suelo corrupto** (`floor*`): se arrodilla y clava los dos puños en el suelo (0,7 s); el suelo se divide en tramos de
+  `sectionWidth` 4 m y uno de cada dos (siempre el del héroe) **late en violeta** `floorWarn` 1,2 s; luego salen púas de
+  cristal (`spikeHeight` 1,2 m) durante `floorActive` 0,6 s. Los tramos seguros son igual de anchos. Él sigue arrodillado
+  todo ese tiempo y `floorRecover` 1,8 s más: la mayor ventana de castigo.
+
+Contacto: solo el puño al golpear, la caída del pisotón, la embestida, las ondas, los orbes y las púas; atravesarlo
+andando no hace daño. Derrota: se alza abriendo los brazos, sus venas pasan de violeta a luz cálida, los cristales salen
+volando, se hunde en sí mismo como una columna de luz y **motas de luz fluyen hacia la puerta del núcleo** (N3); a
+`defeatPurifyDelay` la purificación cierra el combate. Al volver a la sala no queda nada de la sombra.
+
+Capturas (QA): `-nucleoBossAttack punch|stomp|charge|throw|floor` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota;
+`-nucleoBossHealth <h>` empieza con esa vida (con el rugido de entrada en esa fase). Evidencias:
+`production/qa/evidence/jefe-final/` (idle, punch, stomp, charge, throw, shift, floor, defeat).
+
 ## Enemigos de Los Hornos y Las Ruinas
 
 Lógica pura en `Assets/Nucleo/Scripts/Gameplay/ZoneEnemyLogic.cs` (tests: `Assets/Tests/EditMode/ZoneEnemyLogicTests.cs`).

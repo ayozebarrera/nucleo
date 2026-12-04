@@ -2731,6 +2731,8 @@ namespace Nucleo.World
                 // G11 from its bottom door: walk into the arena and stand on the floor (with -nucleoInvulnerable, to watch the moves).
                 "jefe-ataques" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.ClimbTo, 3.4f), S(PilotGiantInput.Kind.GoTo, 12f), S(PilotGiantInput.Kind.JumpAt, 13.9f),
                                           S(PilotGiantInput.Kind.GoTo, 29f), S(PilotGiantInput.Kind.Wait, 60f) },
+                // N2 (with -nucleoInvulnerable): close in on La Sombra and keep punching it until it dissolves (the fight by punches).
+                "sombra" => SombraScript(),
                 // G11 after the guardian, with FUERZA (from B10; the ram also breaks the cracked exit wall): ram it, cross G12 and drop.
                 "embestida" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 31f), S(PilotGiantInput.Kind.Ram, 1f), S(PilotGiantInput.Kind.WalkTo, 50f),
                                        S(PilotGiantInput.Kind.WalkTo, 14.5f), S(PilotGiantInput.Kind.Wait, 3f) },
@@ -2784,6 +2786,19 @@ namespace Nucleo.World
                 "techo" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 22.6f), S(PilotGiantInput.Kind.WalkTo, 31f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 4f) },
                 _ => new(),
             };
+        }
+
+        // N2: La Sombra's fight by punches (run with -nucleoRoom N2 -nucleoInvulnerable): follow it, punch in threes.
+        static List<PilotGiantInput.Step> SombraScript()
+        {
+            var l = new List<PilotGiantInput.Step> { new(PilotGiantInput.Kind.Wait, 0.6f) };
+            for (int i = 0; i < 80; i++)
+            {
+                l.Add(new(PilotGiantInput.Kind.Follow, 2.4f));
+                for (int j = 0; j < 3; j++) l.Add(new(PilotGiantInput.Kind.Punch, 0f));
+            }
+            l.Add(new(PilotGiantInput.Kind.Wait, 8f));
+            return l;
         }
 
         // G11 from its bottom door (run with -nucleoRoom G11 -nucleoInvulnerable): climb in, chase the moving guardian,
