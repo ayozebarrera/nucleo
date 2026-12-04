@@ -103,7 +103,11 @@ namespace Nucleo.Gameplay
         public float defeatVolume = 0.8f;
 
         /// <summary>Every base telegraph, for checks.</summary>
-        public float[] Telegraphs => new[] { riseTelegraph, sweepTelegraph, spitTelegraph };
+        /// <summary>His answer to a hero glued to him: a chain of punches or too long at his feet → a short burst around
+        /// his body (Gameplay/CrowdGuard.cs; Story: jefes-castigo).</summary>
+        public CrowdGuardConfig crowd = new();
+
+        public float[] Telegraphs => new[] { riseTelegraph, sweepTelegraph, spitTelegraph, crowd.telegraph };
 
         /// <summary>The telegraph actually used: phase 2 shortens it, never below <see cref="EnemyCatalog.MinTelegraph"/>.</summary>
         public float Telegraph(float baseSeconds, bool phase2) =>

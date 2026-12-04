@@ -241,10 +241,12 @@ namespace Nucleo.Movement
             if (inWater && tag != StompThrough)
             {
                 // floating, the feet bob around a row: look past straight up/down steps to the next one that goes across
-                for (int k = 0; k < 4 && nx == sx && field.TryGetValue(Key(nx, ny), out var ahead) && ahead.dist > 0; k++)
-                { int px = nx; nx = ahead.nx; ny = ahead.ny; if (ahead.nx == px && ahead.ny == ny) break; }
+                (nx, ny) = Across(sx, nx, ny);
                 float ty = l.h - 1 - ny, tx = nx + 1f;
                 i.jumpHeld = Swim(time, p.y < ty + 0.05f);
+                // with the head out of the water a fresh press is a jump out of it (Agua.cs Swimmer): floating across at
+                // the surface keeps the jump held as it was, so the body bobs at the surface instead of hopping out
+                if (HeadOut(l, p) && ty < p.y + 0.6f) i.jumpHeld = prevJump && p.y < ty + 0.3f;
                 i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
                 // the way goes down (under a hanging wall): never rise, hold down
                 if (sy < ny || p.y > ty + 0.3f) { i.jumpHeld = false; i.vertical = -1f; }
@@ -252,10 +254,16 @@ namespace Nucleo.Movement
                 return i;
             }
             // floating at the surface (the body's centre just out of the water, so not "in" it) while the way dives:
-            // let go of everything and push down until the water takes the body again
+            // let go of everything and push down until the water takes the body again. When the way only steps down to
+            // swim across at the surface (the validator's float row), keep swimming across with the jump held as it was:
+            // releasing it here and pressing it again in the water would jump out (M2, ATASCO at (66,3))
             if (!inWater && !onGround && !onVine && tag == Climb && ny > sy && WaterBelow(l, sx, sy))
             {
-                i.vertical = -1f; i.move = 0f;
+                var (ax, ay) = Across(sx, nx, ny);
+                if (ay > sy) { i.vertical = -1f; i.move = 0f; return i; }
+                float tx = ax + 1f;
+                i.jumpHeld = prevJump;
+                i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
                 return i;
             }
             // TREPAR: a climb with no vine is a wall (salas_lib plays walls like vines): chained wall jumps
@@ -525,6 +533,21 @@ namespace Nucleo.Movement
         }
 
         // Water under the body's cell (the dive goes on in water).
+        // Floating, the feet bob around a row: past straight up/down steps of the field to the next one that goes across.
+        (int nx, int ny) Across(int sx, int nx, int ny)
+        {
+            for (int k = 0; k < 4 && nx == sx && field.TryGetValue(Key(nx, ny), out var ahead) && ahead.dist > 0; k++)
+            { int px = nx; nx = ahead.nx; ny = ahead.ny; if (ahead.nx == px && ahead.ny == ny) break; }
+            return (nx, ny);
+        }
+
+        // The swimmer's surface test (GiantController: water at the feet + body height − 0.2): the head is out of the water.
+        static bool HeadOut(Leg l, Vector3 p)
+        {
+            int row = l.h - 1 - Mathf.FloorToInt(p.y + 2.1f), x = Mathf.FloorToInt(p.x);
+            return row < 0 || row >= l.h || x < 0 || x >= l.w || !WaterCells.IsWater(l.grid[row][x]);
+        }
+
         static bool WaterBelow(Leg l, int sx, int sy)
         {
             for (int y = sy; y <= Mathf.Min(l.h - 1, sy + 2); y++)
