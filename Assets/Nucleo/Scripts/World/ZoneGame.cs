@@ -2539,7 +2539,13 @@ namespace Nucleo.World
                 amber = amberShown, amberFlash = amberFlashT > 0f,
             });
             // The boss bar (BossBar): -nucleoBossBar <health>[,<ghost>] shows it at that health in any room (captures).
-            if (bossBarArg != null) BossBar.DrawBar(W, H, room.Def.name, bossBarArg[0], bossBarArg[1], bossBarArg[2] > 0f, bossBarCfg.Marks(ArgValue("-nucleoBossBarRoom", room.Def.id)), bossBarCfg);
+            // -nucleoBossBarBreak <s>: with -nucleoBossBar, the bar breaks at s (captures of the defeat).
+            if (bossBarArg != null && float.TryParse(ArgValue("-nucleoBossBarBreak", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float breakAt) && ShotClock >= breakAt)
+            {
+                float bk = (ShotClock - breakAt) / Mathf.Max(0.1f, bossBarCfg.breakSeconds);
+                if (bk < 1f) BossBar.DrawBreak(W, H, room.Def.name, bk, bossBarCfg);
+            }
+            else if (bossBarArg != null) BossBar.DrawBar(W, H, room.Def.name, bossBarArg[0], bossBarArg[1], bossBarArg[2] > 0f, bossBarCfg.Marks(ArgValue("-nucleoBossBarRoom", room.Def.id)), bossBarCfg);
             else bossBar.Draw(W, H, guardian, room.Def.name, room.Def.id);
             if (roomTitleT > 0f)
             {

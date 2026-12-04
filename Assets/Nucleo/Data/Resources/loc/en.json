@@ -179,5 +179,8 @@
   "vetas.on": "set",
   "vetas.controls": "W/S choose · J set or remove · E or Space close",
   "inv.guardian.desc": "A healed guardian. It left its core.",
-  "inv.guardian.none": "A guardian still stands, somewhere."
+  "inv.guardian.none": "A guardian still stands, somewhere.",
+  "heart.toast.up": "Maximum life rises",
+  "heart.toast.one": "1 more for a heart",
+  "heart.toast.many": "{0} more for a heart"
 }

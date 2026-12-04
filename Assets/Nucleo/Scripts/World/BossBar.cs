@@ -92,9 +92,10 @@ namespace Nucleo.World
             PixelUi.Icon("boss_gem", Mathf.Round(mx + half + 6), ny + 1, false, alpha);
         }
 
-        // The break on defeat: a pale flash, then the two halves of the frame slide apart and fall while shards of the
-        // crystal fly up and go out (fixed directions: no randomness, captures repeat).
-        static void DrawBreak(float W, float H, string name, float k, BossBarConfig c)
+        /// <summary>The break on defeat, <paramref name="k"/> (0..1) into it: a pale flash, then the two halves of the
+        /// frame slide apart and fall while shards of the crystal fly up and go out (fixed directions: no randomness,
+        /// captures repeat). Used by <see cref="Draw"/> and by captures.</summary>
+        public static void DrawBreak(float W, float H, string name, float k, BossBarConfig c)
         {
             var r = BarRect(W, H, c);
             int bw = (int)r.width;

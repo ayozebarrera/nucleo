@@ -179,5 +179,8 @@
   "vetas.on": "puesta",
   "vetas.controls": "W/S elegir · J poner o quitar · E o Espacio cerrar",
   "inv.guardian.desc": "Un guardián curado. Dejó su núcleo.",
-  "inv.guardian.none": "Un guardián sigue en pie, en algún lugar."
+  "inv.guardian.none": "Un guardián sigue en pie, en algún lugar.",
+  "heart.toast.up": "La vida máxima sube",
+  "heart.toast.one": "Falta 1 para un corazón",
+  "heart.toast.many": "Faltan {0} para un corazón"
 }
