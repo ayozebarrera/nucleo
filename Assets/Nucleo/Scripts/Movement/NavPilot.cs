@@ -258,14 +258,17 @@ namespace Nucleo.Movement
                 }
                 case Climb:
                 {
-                    i.vertical = ny < sy ? 1f : ny > sy ? -1f : 0f;
+                    // a step across at the same height is the grab: holding up catches the vine and the game centres the
+                    // body on it (salas_lib: an off-centre touch moves to the centred cell)
+                    i.vertical = ny < sy ? 1f : ny > sy ? -1f : nx != sx ? 1f : 0f;
                     float tx = nx + 1f;
                     i.move = Mathf.Abs(tx - p.x) > 0.15f ? Mathf.Sign(tx - p.x) * (onVine ? 1f : 0.4f) : 0f;
                     if (stuck && !onVine && !inWater) StartJump(time, p, sx, sy, nx, 2, false);
                     break;
                 }
                 case Hop:
-                    StartJump(time, p, sx, sy, nx, 1, true);
+                    // a tapped hop carries ~3 m: a longer gap (the validator's hop reaches 5 cells) needs the full jump
+                    StartJump(time, p, sx, sy, nx, 1, Mathf.Abs(nx - sx) < 3);
                     break;
                 case StompThrough:
                     stompStart = time;
@@ -371,10 +374,18 @@ namespace Nucleo.Movement
                     if (el > 1.2f) actStart = -1f;
                     break;
                 case 'p':
+                {
+                    // over the middle of the dry-root span first: a stomp beside it lands on the rock (B6, 19 tries)
+                    int x0 = actX, x1 = actX;
+                    while (At(x0 - 1, actY) == 'p') x0--;
+                    while (At(x1 + 1, actY) == 'p') x1++;
+                    float mid = (x0 + x1 + 1) * 0.5f, fx = feet().x;
+                    if (el < 0.35f) i.move = Mathf.Abs(mid - fx) > 0.15f ? Mathf.Sign(mid - fx) * 0.5f : 0f;
                     i.jumpHeld = el < 0.3f;
                     if (el >= 0.35f) { i.vertical = -1f; i.punchPressed = el < 0.4f; }
                     if (el > 1.6f) actStart = -1f;
                     break;
+                }
                 default: // c D N a f M w: the purifying charge (a slam on a hatch; with AGUA it clears murky water, LD3)
                     float hold = actChar == 'D' ? 1.6f : 0.8f;
                     i.chargeHeld = el < hold;

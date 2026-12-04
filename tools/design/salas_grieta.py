@@ -98,10 +98,13 @@ r.carve(1, 2, 48, 11)
 r.fill(14, 2, 19, 2).fill(30, 2, 36, 3)
 r.door_side("L", 9, 11, "1").door_side("R", 9, 11, "2")
 # Rest room (decision 2026-12-03, rest altars live in their own rooms): the altar moved out to G13, above the entrance.
-# A floor step and three ledges 2 m apart, zigzagging over the entrance (none above another's take-off), climb to a hole
-# in the ceiling (no keys); the floor between the door and the crust stays walkable (the step is one hop).
+# A floor step and four ledges 2 m apart, zigzagging over the entrance (none above another's take-off), climb to a hole
+# in the ceiling (no keys); the floor between the door and the crust stays walkable (the step is one hop). The last
+# ledge sits under the hole: a ceiling door needs the feet in its row (ZoneGame.CheckExits). The old zigzag (step cols
+# 6-7, ledges rows 8/6/4 at cols 1-3, 8-9, 1-2) stopped 0.5 m short of the hole and its last crossing was 6 m
+# (lianas-validador, 2026-12-04).
 r.carve(1, 1, 9, 1)
-r.fill(6, 10, 7, 11).fill(1, 8, 3, 8).fill(8, 6, 9, 6).fill(1, 4, 2, 4)
+r.fill(7, 10, 8, 11).fill(3, 8, 4, 8).fill(8, 6, 9, 6).fill(2, 4, 3, 4).fill(1, 2, 2, 2)
 r.door_side("T", 1, 4, "3")
 r.fill(10, 2, 12, 11, "c")                        # crust column floor to ceiling: anchored, never a floating square
 r.fill(21, 2, 21, 11, "k")                        # cracked wall floor to ceiling (a punch breaks it all)
