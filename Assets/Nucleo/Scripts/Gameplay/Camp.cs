@@ -60,7 +60,7 @@ namespace Nucleo.Gameplay
     /// <summary>What the camp shows for a game state.</summary>
     public sealed class CampStage
     {
-        /// <summary>The friend is down in G1 with his camp (E1 on); false: only his lantern (E0).</summary>
+        /// <summary>The camp is set up (E1 on); false: E0, the friend by his lantern with his pack.</summary>
         public bool camp;
         /// <summary>Per jar of the config: full.</summary>
         public bool[] jars = Array.Empty<bool>();
@@ -86,8 +86,36 @@ namespace Nucleo.Gameplay
     /// <summary>The camp rules (campamento-y-peticiones.md § 3.1 and § 5).</summary>
     public static class Camp
     {
-        /// <summary>Flags of the friend's place in G1 (set by the prologue and by leaving G1 the first time).</summary>
-        public const string FriendUpFlag = "amigo:arriba", FriendDownFlag = "amigo:abajo";
+        /// <summary>The camp is set up (E1): put the first time the golem leaves G1 (design/narrativa/prologo-escena.md,
+        /// "Para programación"). Without it the friend sits by his lantern with his pack (E0): he is always in G1.</summary>
+        public const string SetUpFlag = "campamento:montado";
+        /// <summary>Flags of saves made before 2026-12-04, when the friend stayed up at the edge on the first visit
+        /// ("amigo:arriba") and came down once the golem had left G1 ("amigo:abajo"). Read only by <see cref="Migrate"/>.</summary>
+        public const string LegacyUpFlag = "amigo:arriba", LegacyDownFlag = "amigo:abajo";
+
+        /// <summary>Brings a save of before 2026-12-04 to the one flag: "amigo:abajo" (or, older still, a save that never
+        /// had the prologue and has been past G1) means the camp is set. "amigo:arriba" alone loads as E0, with the friend
+        /// there. Returns true if it changed the state.</summary>
+        public static bool Migrate(GameState state)
+        {
+            if (state == null || state.Flag(SetUpFlag)) return false;
+            bool set = state.Flag(LegacyDownFlag);
+            if (!set && !state.Flag(LegacyUpFlag))
+                foreach (var v in state.visited) if (LeavesCamp(v)) { set = true; break; }
+            if (set) state.SetFlag(SetUpFlag);
+            return set;
+        }
+
+        /// <summary>True if entering room <paramref name="roomId"/> means the golem has left G1: any room but G1 and the
+        /// village of the prologue (P1, P2...).</summary>
+        public static bool LeavesCamp(string roomId) =>
+            !string.IsNullOrEmpty(roomId) && roomId != "G1" && !(roomId.Length >= 2 && roomId[0] == 'P' && char.IsDigit(roomId[1]));
+
+        /// <summary>The golem entered <paramref name="roomId"/> in play: the first time it is out of G1 the camp is set up.</summary>
+        public static void OnRoomEntered(GameState state, string roomId)
+        {
+            if (state != null && LeavesCamp(roomId)) state.SetFlag(SetUpFlag);
+        }
 
         /// <summary>The flag a dialogue entry leaves once said.</summary>
         public static string SaidFlag(string entryId) => "dlg:" + entryId;
@@ -128,8 +156,8 @@ namespace Nucleo.Gameplay
             return id + (st.requests[i] == CampRequestState.Open ? ":open" : ":done");
         }
 
-        /// <summary>True if the friend's camp is set in G1: he came down, or the save never had him up at the edge.</summary>
-        public static bool CampSet(GameState state) => !state.Flag(FriendUpFlag) || state.Flag(FriendDownFlag);
+        /// <summary>True if the friend's camp is set up in G1 (E1); false: E0, him by his lantern.</summary>
+        public static bool CampSet(GameState state) => state.Flag(SetUpFlag);
 
         /// <summary>What the camp shows for <paramref name="state"/>. Pure: reads the state, changes nothing.</summary>
         public static CampStage Stage(GameState state, CampConfig cfg)

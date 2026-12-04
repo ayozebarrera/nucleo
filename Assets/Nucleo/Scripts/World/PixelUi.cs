@@ -138,7 +138,10 @@ namespace Nucleo.World
         /// <summary>The colour to hand IMGUI so that <paramref name="c"/> (sRGB) is what appears on screen.</summary>
         public static Color Out(Color c) { var l = c.linear; l.a = c.a; return l; }
 
-        static void Tint(Color c) => GUI.color = Out(c);
+        /// <summary>Alpha every drawing is multiplied by (1: as drawn). The HUD fades in with it after the cinema bars.</summary>
+        public static float Fade = 1f;
+
+        static void Tint(Color c) { var o = Out(c); o.a *= Fade; GUI.color = o; }
 
         static Color Get(Color[] px, int w, int h, int x, int y) => px[(h - 1 - y) * w + x];
 

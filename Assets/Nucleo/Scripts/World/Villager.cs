@@ -6,50 +6,43 @@ using static Nucleo.World.HumanKit;
 namespace Nucleo.World
 {
     /// <summary>
-    /// An ordinary person of the village (design/arte/pueblo.md, "la vida normal que el miedo no ha borrado"): the
-    /// friend's code-built low-poly human (<see cref="HumanKit"/>) made from a <see cref="HumanProfile"/> (height, build,
-    /// hair, clothes, palette, what they carry, how they walk). Its behaviour is a <see cref="VillagerBrain"/>: a routine
-    /// (a walk between two points, or a chore), and when the giant comes close they startle (a hop, a look) and hurry home
-    /// through the nearest door (driven by <see cref="VillagerCrowd"/>). They never raise the alarm and never collide.
-    /// Model space as the friend: feet at y = 0, facing +x; the whole body is scaled to the profile's height.
+    /// A person of the village in the prologue's vignettes (design/narrativa/prologo-escena.md: the laboratory's
+    /// scientists): the friend's code-built low-poly human (<see cref="HumanKit"/>) made from a <see cref="HumanProfile"/>
+    /// (height, build, hair, clothes, palette, what they carry). Held still in a pose ("stand", "crouch", "point", "hold"
+    /// a tablet, "flask" held out); alive only by breathing, a weight shift and blinking. Model space as the friend: feet
+    /// at y = 0, facing +x; the whole body is scaled to the profile's height.
     /// </summary>
     public sealed class Villager : MonoBehaviour
     {
-        const float ThreeQuarter = 32f, NominalHip = 0.88f;
+        const float ThreeQuarter = 32f, NominalHip = 0.88f, EyeShare = 0.93f;
 
         /// <summary>The look.</summary>
         public HumanProfile Profile { get; private set; }
-        /// <summary>The placement.</summary>
-        public VillagerPlacement Placement { get; private set; }
-        /// <summary>The state machine.</summary>
-        public VillagerBrain Brain { get; private set; }
-        /// <summary>Feet height of the street under them (room metres).</summary>
-        public float FloorY;
         /// <summary>Where the giant is (room-local feet), for the look.</summary>
         public Vector3 LookAt;
-        /// <summary>The door they go in through (set by the crowd), and the street depth they start from.</summary>
-        public VillagerCrowd.Door Door { get; set; }
+        /// <summary>The pose held: "stand", "crouch", "point", "hold", "flask".</summary>
+        public string PoseName = "stand";
         /// <summary>Eye height over the feet (m).</summary>
-        public float EyeHeight => Profile.height * (tune?.eyeShare ?? 0.93f);
+        public float EyeHeight => Profile.height * EyeShare;
+        /// <summary>Top of the head over the feet (m), for a mark over it.</summary>
+        public float HeadTop => Profile.height * 1.02f;
 
-        VillagerTuning tune;
         HumanGait gait;
         Transform body, hips, spine, neck, head, eyes, broom;
         Limb armA, armB, legA, legB;
         readonly List<Transform> hanging = new();
-        float scale = 1f, hipY, kL, t, walkPhase, walkK, yaw, headYaw, headPitch, blinkAt = 1.5f, seed;
-        float enterFromZ = float.NaN, enterFromY;
+        float scale = 1f, hipY, kL, t, yaw, headYaw, headPitch, blinkAt = 1.5f, seed, facing = 1f;
 
         static string[] Leather => new[] { "110e17", "1c1924", "3a2921", "5a3d2b" };
 
-        /// <summary>Builds the body from <paramref name="p"/> (any toon material as <paramref name="template"/>) and
-        /// starts the routine of <paramref name="pl"/>.</summary>
-        public void Build(Material template, HumanProfile p, VillagerPlacement pl, VillagerTuning tuning)
+        /// <summary>Builds the body from <paramref name="p"/> (any toon material as <paramref name="template"/>), facing
+        /// <paramref name="face"/> (+1 right), holding <paramref name="pose"/>; <paramref name="extra"/> overrides what
+        /// the profile carries ("" keeps it).</summary>
+        public void Build(Material template, HumanProfile p, float face, string pose, string extra = "")
         {
-            Profile = p; Placement = pl; tune = tuning ?? new VillagerTuning(); gait = p.gait ?? new HumanGait();
-            seed = (pl.x * 7.31f + pl.z * 3.7f) % 10f;
+            Profile = p; gait = p.gait ?? new HumanGait(); facing = face >= 0f ? 1f : -1f; PoseName = string.IsNullOrEmpty(pose) ? "stand" : pose;
+            seed = (transform.localPosition.x * 7.31f + transform.localPosition.z * 3.7f) % 10f;
             t = seed; blinkAt = seed + 1.5f;
-            Brain = new VillagerBrain(pl.x, pl.x2, !string.IsNullOrEmpty(pl.chore), pl.facing, gait, tune);
 
             var skin = Toon(template, p.skin);
             var hairM = Toon(template, p.hairColor);
@@ -94,10 +87,10 @@ namespace Nucleo.World
             Part(eyes, "EyeA", Box(new Vector3(0.008f, 0f, -0.048f), new Vector3(0.03f, 0.042f, 0.028f)), dark);
             Part(eyes, "EyeB", Box(new Vector3(0.008f, 0f, 0.048f), new Vector3(0.03f, 0.042f, 0.028f)), dark);
             Hair(p.hair, hairM, skin);
-            Prop(p.prop, template, prop, boots);
+            Prop(string.IsNullOrEmpty(extra) ? p.prop : extra, template, prop, boots);
 
-            yaw = YawFor(Brain.Facing);
-            Pose(0f);
+            yaw = YawFor(facing);
+            Pose();
         }
 
         Limb Leg(float side, float g, Material legs, Material boots)
@@ -238,6 +231,25 @@ namespace Nucleo.World
                     Part(l, "Base", Box(new Vector3(0f, -0.23f, 0f), new Vector3(0.11f, 0.03f, 0.11f)), leather);
                     break;
                 }
+                case "tablet":
+                {
+                    // the laboratory's tablet: a board with a pale sheet, held flat against the forearm
+                    var tb = Pivot("Tablet", armA.lower, new Vector3(0.02f, -0.22f, 0f));
+                    tb.localRotation = Quaternion.Euler(0f, 0f, 70f);
+                    Part(tb, "Board", Box(new Vector3(0f, 0f, 0f), new Vector3(0.3f, 0.025f, 0.24f)), prop);
+                    Part(tb, "Sheet", Box(new Vector3(0f, 0.016f, 0f), new Vector3(0.24f, 0.01f, 0.19f)), Toon(template, "a99f8f", "d8cfb8", "ece3cc", "fffbe3"));
+                    break;
+                }
+                case "flask":
+                {
+                    // the sample: a small flask glowing amber with the giant's core (the camp's jar, lit)
+                    var f = Hang("Flask");
+                    var glass = Toon(template, "d97a3e", "f5b45c", "f2d27a", "fffbe3", "f5b45c", 1.1f);
+                    glass.SetFloat("_CorruptImmune", 1f);
+                    Part(f, "Body", Loft(6, 0f, R(-0.2f, 0.06f, 0.06f), R(-0.08f, 0.06f, 0.06f), R(-0.04f, 0.03f, 0.03f)), glass);
+                    Part(f, "Neck", Loft(6, 0f, R(-0.04f, 0.025f, 0.025f), R(0f, 0.025f, 0.025f)), leather);
+                    break;
+                }
                 case "bucket":
                 {
                     var b = Hang("Bucket");
@@ -277,57 +289,26 @@ namespace Nucleo.World
 
         static float YawFor(float dir) => dir > 0 ? ThreeQuarter : 180f - ThreeQuarter;
 
-        /// <summary>Advances the animation by <paramref name="dt"/> seconds (the crowd steps the brain first).</summary>
-        public void Animate(float dt, float enterK, Vector3 doorAt)
+        void Update()
         {
             if (body == null) return;
+            float dt = Time.deltaTime;
             t += dt;
-            var st = Brain.Current;
-            float speed = Brain.Speed;
-            if (st == VillagerBrain.State.Enter) speed = gait.walkSpeed;
-            walkK = Mathf.MoveTowards(walkK, speed > 0.05f ? 1f : 0f, dt * 6f);
-            walkPhase += dt * speed * gait.cadence * Mathf.PI / Mathf.Max(0.3f, scale * kL);
-
-            // facing: along the walk, at the giant while startled, into the house when going in, away from us at the shutters
-            float want = YawFor(Brain.Facing);
-            if (st == VillagerBrain.State.Enter) want = -90f;
-            else if (st == VillagerBrain.State.Chore && (Placement.chore == "shutters" || Placement.chore == "laundry")) want = -60f;
-            yaw = Mathf.MoveTowardsAngle(yaw, want, dt * (st == VillagerBrain.State.Startle ? 900f : 300f));
-
-            // where they stand: the brain's x on their street; going in, they step from the street to the door
-            var p = transform.localPosition;
-            p.x = Brain.X;
-            if (st == VillagerBrain.State.Enter && Door != null)
-            {
-                if (float.IsNaN(enterFromZ)) { enterFromZ = p.z; enterFromY = FloorY; }
-                float k = Smooth(enterK);
-                p.x = Mathf.Lerp(Brain.X, doorAt.x, k);
-                p.z = Mathf.Lerp(enterFromZ, doorAt.z + 0.25f, k);
-                p.y = Mathf.Lerp(enterFromY, doorAt.y, k);
-            }
-            else p.y = FloorY;
-            transform.localPosition = p;
-
-            // the look: at the giant when startled or fleeing near him, else ahead (a little down for a chore)
+            yaw = Mathf.MoveTowardsAngle(yaw, YawFor(facing), dt * 300f);
+            // the look: at the giant, a little down when working with the hands
             Vector3 me = transform.localPosition;
             float dx = LookAt.x - me.x, dy = LookAt.y + 2f - (me.y + EyeHeight);
-            bool alarmed = st == VillagerBrain.State.Startle || (st == VillagerBrain.State.Flee && Mathf.Abs(dx) < 6f);
-            float wantPitch = alarmed ? Mathf.Clamp(Mathf.Atan2(dy, Mathf.Max(0.6f, Mathf.Abs(dx))) * Mathf.Rad2Deg, -10f, 45f) : (st == VillagerBrain.State.Chore ? -12f : -3f);
-            float wantYaw = alarmed && dx * Brain.Facing < 0f ? 60f : 0f;
-            if (st == VillagerBrain.State.Chore && Placement.chore == "watch") wantPitch = -16f;
-            headPitch = Mathf.Lerp(headPitch, wantPitch, 1f - Mathf.Exp(-dt * 8f));
-            headYaw = Mathf.Lerp(headYaw, wantYaw, 1f - Mathf.Exp(-dt * 8f));
-
+            float wantPitch = PoseName == "hold" || PoseName == "crouch" ? -14f : Mathf.Clamp(Mathf.Atan2(dy, Mathf.Max(0.6f, Mathf.Abs(dx))) * Mathf.Rad2Deg, -10f, 30f);
+            float wantYaw = dx * facing < 0f ? 50f : 0f;
+            headPitch = Mathf.Lerp(headPitch, wantPitch, 1f - Mathf.Exp(-dt * 6f));
+            headYaw = Mathf.Lerp(headYaw, wantYaw, 1f - Mathf.Exp(-dt * 6f));
             if (t > blinkAt) blinkAt = t + 2f + Mathf.Abs(Mathf.Sin(t * 12.9898f + seed)) * 3f;
-            eyes.localScale = new Vector3(1f, t > blinkAt - 0.12f ? 0.1f : (alarmed ? 1.35f : 1f), 1f);
-
-            body.gameObject.SetActive(st != VillagerBrain.State.Gone);
-            Pose(dt);
+            eyes.localScale = new Vector3(1f, t > blinkAt - 0.12f ? 0.1f : 1f, 1f);
+            Pose();
         }
 
-        void Pose(float dt)
+        void Pose()
         {
-            var st = Brain?.Current ?? VillagerBrain.State.Chore;
             float breath = Mathf.Sin(t * Mathf.PI * 2f / gait.breathSeconds);
             float shift = Mathf.Sin(t * Mathf.PI * 2f / gait.shiftSeconds);
             body.localRotation = Quaternion.Euler(0, yaw, 0);
@@ -337,69 +318,33 @@ namespace Nucleo.World
             float thighA = 3f + 7f * Mathf.Max(0f, shift), kneeA = -12f * Mathf.Max(0f, shift);
             float thighB = -2f + 7f * Mathf.Max(0f, -shift), kneeB = -12f * Mathf.Max(0f, -shift);
             float upA = 6f + breath * 1.5f, elA = 14f, upB = -4f + breath * 1.5f, elB = 18f;
-            float hipRoll = 2.5f * shift, twist = 0f;
-
-            // a chore, done standing
-            if (st == VillagerBrain.State.Chore)
+            float hipRoll = 2.5f * shift;
+            switch (PoseName)
             {
-                float c = t * Mathf.PI * 2f;
-                switch (Placement.chore)
-                {
-                    case "sweep": // short strokes side to side, bent a little, both hands on the broom
-                        float stroke = Mathf.Sin(c / 1.3f);
-                        lean -= 14f; twist = stroke * 10f;
-                        upA = 38f + stroke * 16f; elA = 40f; upB = 46f + stroke * 16f; elB = 52f;
-                        thighA = 10f; kneeA = -14f; thighB = -6f;
-                        break;
-                    case "shutters": // reaching up to a shutter, a push, a pause
-                    case "laundry":
-                        float reach = Mathf.Max(0f, Mathf.Sin(c / 3.2f));
-                        upA = Mathf.Lerp(20f, 150f, reach); elA = Mathf.Lerp(30f, 20f, reach) + Mathf.Sin(c * 1.4f) * 8f * reach;
-                        upB = Mathf.Lerp(10f, 140f, reach * 0.9f); elB = Mathf.Lerp(40f, 25f, reach);
-                        lean += 6f * reach;
-                        break;
-                    case "well": // hauling a rope hand over hand
-                        float pull = Mathf.Sin(c / 1.6f);
-                        lean -= 10f; upA = 60f + pull * 25f; elA = 50f - pull * 20f; upB = 60f - pull * 25f; elB = 50f + pull * 20f;
-                        break;
-                    case "watch": // standing, the lantern held forward a little
-                        upA = 24f; elA = 30f;
-                        break;
-                }
+                case "crouch": // down on the heels by the giant's arm, the flask held out in the near hand
+                    hy = hipY * 0.48f - 0.004f * breath; lean = -24f + breath;
+                    thighA = 96f; kneeA = -128f; thighB = 70f; kneeB = -120f; hipRoll = 0f;
+                    upA = 62f; elA = 40f; upB = 30f; elB = 70f;
+                    break;
+                case "point": // an arm out at the giant
+                    upA = 84f; elA = 6f; lean += 3f;
+                    break;
+                case "hold": // the tablet held up in front, the other hand writing on it
+                    upA = 34f; elA = 92f; upB = 30f; elB = 104f; lean -= 4f;
+                    break;
+                case "flask": // the flask held up to the light
+                    upA = 58f; elA = 64f;
+                    break;
+                case "lantern": // the lantern held forward a little
+                    upA = 24f; elA = 30f;
+                    break;
             }
-
-            // the cane goes forward with the hand
-            if (Profile != null && Profile.prop == "cane") { upA = 18f + 6f * Mathf.Sin(walkPhase); elA = 14f; }
+            if (Profile != null && Profile.prop == "cane") { upA = 18f; elA = 14f; }
             if (Profile != null && Profile.prop == "basket") { upA = Mathf.Max(upA, 4f); elA = Mathf.Max(elA, 70f); }
 
-            // the walk
-            float w = Smooth(walkK);
-            Walk(gait, walkPhase, out float wThighA, out float wThighB, out float wKneeA, out float wKneeB, out float wArmA, out float wArmB, out float dip);
-            thighA = Mathf.Lerp(thighA, wThighA, w); thighB = Mathf.Lerp(thighB, wThighB, w);
-            kneeA = Mathf.Lerp(kneeA, wKneeA, w); kneeB = Mathf.Lerp(kneeB, wKneeB, w);
-            bool caneOrBasket = Profile != null && (Profile.prop == "cane" || Profile.prop == "basket");
-            if (!caneOrBasket) { upA = Mathf.Lerp(upA, wArmA, w); elA = Mathf.Lerp(elA, gait.elbow, w); }
-            upB = Mathf.Lerp(upB, wArmB, w); elB = Mathf.Lerp(elB, gait.elbow, w);
-            hy += dip * w + gait.bounce * w * Mathf.Abs(Mathf.Sin(walkPhase));
-            bool fleeing = st == VillagerBrain.State.Flee || st == VillagerBrain.State.Held;
-            if (fleeing) lean -= 8f; // hurrying: leaning into it
-
-            // the startle: a hop with the hands up to the chest, looking at the giant
-            if (st == VillagerBrain.State.Startle)
-            {
-                float k = Brain.Progress * (tune.startleSeconds / 0.35f);
-                float hop = k < 1f ? Mathf.Sin(k * Mathf.PI) : 0f;
-                hy += tune.startleHop * hop;
-                lean += 8f;
-                upA = 50f; elA = 110f; upB = 44f; elB = 115f;
-                thighA = -6f + 10f * hop; kneeA = -20f * hop; thighB = 4f + 10f * hop; kneeB = -24f * hop;
-            }
-            // a held child reaches up to the parent's hand
-            if (st == VillagerBrain.State.Held) { upB = 70f; elB = 10f; }
-
             hips.localPosition = new Vector3(0.0f, hy, 0f);
-            hips.localRotation = Quaternion.Euler(hipRoll, twist * 0.4f, 0);
-            spine.localRotation = Quaternion.Euler(-hipRoll * 0.6f, twist, lean);
+            hips.localRotation = Quaternion.Euler(hipRoll, 0, 0);
+            spine.localRotation = Quaternion.Euler(-hipRoll * 0.6f, 0, lean);
             spine.localScale = new Vector3(1f, 1f + 0.012f * breath, 1f + 0.015f * breath);
             SetLimb(legA, thighA, kneeA, 2f);
             SetLimb(legB, thighB, kneeB, 2f);
@@ -408,12 +353,7 @@ namespace Nucleo.World
             float comp = -lean;
             neck.localRotation = Quaternion.Euler(0, headYaw * 0.4f, (headPitch + comp) * 0.4f + (gait.stoop > 0f ? gait.stoop * 0.3f : 0f));
             head.localRotation = Quaternion.Euler(0, headYaw * 0.6f, (headPitch + comp) * 0.6f);
-            if (broom != null)
-            {
-                // the broom slants down in front, its head on the ground
-                bool sweeping = st == VillagerBrain.State.Chore && Placement.chore == "sweep";
-                broom.localRotation = Quaternion.Euler(0, 0, sweeping ? -60f : -10f);
-            }
+            if (broom != null) broom.localRotation = Quaternion.Euler(0, 0, -10f);
         }
 
         void LateUpdate()

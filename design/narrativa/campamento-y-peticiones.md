@@ -467,3 +467,11 @@ columnas vacías de los bordes; el manantial se redibujó a 14), con centros a 1
 e inclinación en abanico (−2, −1, 1, 2), que deja al menos 1,5 px de cuerda entre hojas y las cuatro entre los palos.
 `CampTests`: qué dibujo cuelga cada `recuerdo-N` y que las hojas no se tocan ni pasan de los palos. Capturas antes y
 después en `production/qa/evidence/dibujos/`.
+
+### 10.2 E0 y la bandera única (2026-12-04, rama `prologo-vinetas`)
+
+| Paso | Estado | Notas |
+|---|---|---|
+| Bandera | **Hecho** | `campamento:montado` (`Camp.SetUpFlag`) sustituye a `amigo:arriba` / `amigo:abajo`: se pone la primera vez que el gólem sale de G1 (`Camp.OnRoomEntered`); las partidas viejas se migran al cargar (`Camp.Migrate`; tests en `CampTests.cs`) |
+| E0 | **Hecho y visto en captura** | El amigo está siempre en G1. En E0: el farol que tiró por la grieta, encendido, en x local 0,6; la mochila a la izquierda; sentado en una piedra aunque el gólem esté cerca (`FriendEntity.BuildE0`). Captura `production/qa/evidence/prologo-vinetas/g1d.png` |
+| Llegada | **Hecho** | La primera vez llega al hombro del gólem, se baja (0,5 s), anda a 2,4 m/s hasta el farol y se sienta (`g1a.png`) |

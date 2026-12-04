@@ -209,7 +209,12 @@ namespace Nucleo.Gameplay
             s.speaker = Resolve(s.speaker, lookup);
             foreach (var shot in s.shots ?? Array.Empty<StoryShot>())
                 foreach (var c in shot?.cues ?? Array.Empty<StoryCue>())
-                    if (c != null && (c.who == "line" || c.who == "toast")) c.text = Resolve(c.text, lookup);
+                    if (c != null && (c.who == "line" || c.who == "toast")) { c.text = Resolve(c.text, lookup); if (c.who == "line") c.id = Resolve(c.id, lookup); }
+            if (s.edge != null)
+            {
+                s.edge.speaker = Resolve(s.edge.speaker, lookup);
+                for (int i = 0; i < (s.edge.lines?.Length ?? 0); i++) s.edge.lines[i] = Resolve(s.edge.lines[i], lookup);
+            }
             return s;
         }
 

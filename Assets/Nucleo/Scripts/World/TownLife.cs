@@ -8,8 +8,8 @@ namespace Nucleo.World
     /// <summary>
     /// The small life and the story props of the village (design/arte/pueblo.md, blocks C-F): laundry lines between the
     /// street houses of the market terrace, the well, a cat on a garden wall, charms hanging from the doors and eaves,
-    /// chalk marks on the walls, the board with the giant's warning poster, and the stake barrier at the crack's edge in
-    /// P3. Everything stands behind the play plane (never on the walkable lane) and is built by code from the biome's
+    /// chalk marks on the walls, the board with the giant's warning poster, and the stake barrier that shuts the
+    /// village off from the crack's edge in P3 (its 'E' cells; the collision is <see cref="BarrierEntity"/>). Everything stands behind the play plane (never on the walkable lane) and is built by code from the biome's
     /// materials, as the brief allows for charms, laundry and the cat; the well's curb is the Kenney Fantasy Town
     /// fountain (CC0).
     /// </summary>
@@ -19,7 +19,6 @@ namespace Nucleo.World
         const float MarketFrom = 31f, MarketTo = 52f, LabStreetTo = 30f;
         const float WellX = 44.4f, WellZ = 1.7f, PosterX = 18.3f, PosterZ = 1.55f;
         const float CatWallX0 = 35.4f, CatWallX1 = 38.6f, CatWallZ = 2.05f, CatWallH = 1.05f;
-        const float BarrierX0 = 23.4f, BarrierX1 = 25.9f;
 
         void TownLife()
         {
@@ -422,41 +421,53 @@ namespace Nucleo.World
             Child("Note", Quad(0.2f, 0.16f), paper, new Vector3(w * 0.28f, lift + h * 0.2f, -0.04f), -6f);
         }
 
-        /// <summary>The barrier at the crack's edge in P3: crooked stakes, a sagging rope between their tops with pale
-        /// stones and herb bundles hanging from it, and a leaning warning sign with the giant on it.</summary>
+        /// <summary>The barrier on the village side of the crack's edge in P3 (design/narrativa/prologo-escena.md, "El
+        /// borde, jugable"), over its 'E' cells: a palisade of crooked, sharpened stakes in two staggered rows, taller than
+        /// the golem's jump, a sagging rope along their tops with pale stones and herb bundles hanging from it, and the
+        /// warning sign leaning against it toward the village (it warns those who come from there).</summary>
         void StakeBarrier()
         {
+            var cells = Grid.Cells(c => c == 'E');
+            if (cells.Count == 0) return;
+            var r = Nucleo.Gameplay.RoomGrid.Bounds(cells);
             var wood = M("prop.town_wood");
-            const int N = 6;
+            float ground = GroundAt(r.center.x), top = r.yMax;
+            int n = Mathf.Max(4, Mathf.RoundToInt(r.width / 0.26f));
             var tops = new List<Vector3>();
-            for (int i = 0; i < N; i++)
-            {
-                float x = Mathf.Lerp(BarrierX0, BarrierX1, (i + 0.5f * R01(i, 1, 591)) / N);
-                float z = 1.0f + 0.45f * R01(i, 2, 591), len = 1.0f + 0.35f * R01(i, 3, 591);
-                float lean = (R01(i, 4, 591) - 0.5f) * 22f;
-                var foot = new Vector3(x, GroundAt(x) - 0.25f, z);
-                var stake = Put("Stake", PrologueArt.Bar(len, 0.05f + 0.015f * R01(i, 5, 591), 592 + i), wood, foot, false);
-                stake.transform.localRotation = Quaternion.Euler(0f, 0f, lean);
-                var tip = Put("StakeTip", ProcMesh.Spike(seed + i, 0.16f, 0.055f), wood, Vector3.zero, false);
-                tip.transform.SetParent(stake.transform, false); tip.transform.localPosition = new Vector3(0f, len, 0f);
-                tops.Add(stake.transform.localPosition + stake.transform.localRotation * new Vector3(0f, len - 0.12f, 0f));
-            }
-            var pts = new List<Vector3>();
-            for (int i = 0; i + 1 < tops.Count; i++)
-                for (int s = 0; s < 6; s++)
+            for (int row = 0; row < 2; row++)
+                for (int i = 0; i < n; i++)
                 {
-                    float t = s / 6f;
-                    pts.Add(Vector3.Lerp(tops[i], tops[i + 1], t) + Vector3.down * 0.18f * 4f * t * (1f - t));
+                    int k = row * 31 + i;
+                    float x = Mathf.Lerp(r.xMin + 0.12f, r.xMax - 0.12f, (i + 0.5f * row) / (n - 0.5f)) + (R01(k, 1, 591) - 0.5f) * 0.08f;
+                    float z = (row == 0 ? -0.15f : 0.45f) + 0.15f * R01(k, 2, 591);
+                    float len = top - ground + 0.35f + 0.7f * R01(k, 3, 591) - row * 0.25f;
+                    float lean = (R01(k, 4, 591) - 0.5f) * 9f;
+                    var foot = new Vector3(x, ground - 0.3f, z);
+                    var stake = Put("Stake", PrologueArt.Bar(len, 0.07f + 0.025f * R01(k, 5, 591), 592 + k), wood, foot, false);
+                    stake.transform.localRotation = Quaternion.Euler(0f, 0f, lean);
+                    var tip = Put("StakeTip", ProcMesh.Spike(seed + k, 0.26f, 0.08f), wood, Vector3.zero, false);
+                    tip.transform.SetParent(stake.transform, false); tip.transform.localPosition = new Vector3(0f, len, 0f);
+                    if (row == 0) tops.Add(stake.transform.localPosition + stake.transform.localRotation * new Vector3(0f, len - 0.55f, -0.08f));
                 }
+            // a cross rail lashed low across the front row (it reads as a fence, not a row of spears)
+            var rail = new List<Vector3> { new(r.xMin - 0.1f, ground + 1.1f, -0.25f), new(r.xMax + 0.1f, ground + 1.3f, -0.25f) };
+            Put("BarrierRail", Ribbon(rail, 0.07f), wood, default, false);
+            var pts = new List<Vector3>();
+            for (int i = 0; i + 1 < tops.Count; i += 2)
+            {
+                var a = tops[i]; var b = tops[Mathf.Min(i + 2, tops.Count - 1)];
+                for (int s2 = 0; s2 < 6; s2++)
+                {
+                    float t = s2 / 6f;
+                    pts.Add(Vector3.Lerp(a, b, t) + Vector3.down * 0.16f * 4f * t * (1f - t));
+                }
+            }
             pts.Add(tops[tops.Count - 1]);
             Put("BarrierRope", Ribbon(pts, 0.03f), wood, default, false);
-            for (int i = 0; i + 1 < tops.Count; i++)
-            {
-                var mid = Vector3.Lerp(tops[i], tops[i + 1], 0.5f) + Vector3.down * 0.18f + new Vector3(0f, 0f, -0.03f);
-                Charm(mid, 600 + i);
-            }
-            // the warning sign leaning by the first stake, toward the village (it warns those who come from it)
-            NoticeBoard(new Vector3(BarrierX0 - 0.55f, GroundAt(BarrierX0) - 0.15f, 1.5f), 0.8f, 0.6f, 0.75f, 11f, 597);
+            for (int i = 0; i + 2 < tops.Count; i += 2)
+                Charm(Vector3.Lerp(tops[i], tops[i + 2], 0.5f) + new Vector3(0f, -0.16f, -0.04f), 600 + i);
+            // the warning sign, leaning on the palisade's village side
+            NoticeBoard(new Vector3(r.xMin - 0.6f, ground - 0.15f, 0.2f), 0.8f, 0.6f, 0.75f, 11f, 597);
         }
     }
 

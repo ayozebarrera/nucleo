@@ -33,6 +33,7 @@ Added for the prologue, El Pueblo (tools/design/salas_pueblo.py; all air for the
   G  a guard (patrols between the nearest 'h' on each side of its row; vision cone)
   h  a guard's patrol turn point          C  a cart to hide behind (push it with E)
   R  the bars of the giant's cell (solid until the friend opens them)
+  E  the stake barrier at the crack's edge (P3): always solid, taller than the golem's jump
 Added for the Lagos Turquesa (design/zonas/lagos-turquesa.md, LD1-LD11):
   ~  deep clean water. Without AGUA the body never stays in it (a fall into it sends the giant back to the last firm
      floor: not reach). With AGUA it moves through it in every direction like a vine; from it, a normal 2-row jump.
@@ -139,7 +140,7 @@ class Room:
 
 
 # ---------------------------------------------------------------- validation
-SOLID_ALWAYS = set("#")
+SOLID_ALWAYS = set("#E")   # E: the prologue's stake barrier (P3), never opens
 NEEDS = {"c": "PURIFICAR", "D": "CARGA", "F": "FUERZA", "k": None, "w": "AGUA", "M": "LOSA", "L": "LEER", "n": "LANZAR",
          "r": "CORAZON", "Q": "SELLO",  # Q: the Well's seal (LEER + the four memories; mundo-c.html H1)
          "p": "PISOTON"}   # p: dry-root floor, stomped through from above (pisoton.md 3.8)
