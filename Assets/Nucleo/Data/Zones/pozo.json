@@ -215,7 +215,9 @@
    "boss": false,
    "mapX": 26,
    "mapY": 2,
-   "note": "Caída larga por el Pozo, que atraviesa las Ruinas (se construyeron a su alrededor). Solo se baja. Dos murciélagos cuelgan bajo los rellanos rotos."
+   "note": "Caída larga por el Pozo, que atraviesa las Ruinas (se construyeron a su alrededor). Solo se baja. Dos murciélagos cuelgan bajo los rellanos rotos.",
+   "sky": false,
+   "scene": "pozo"
   }
  ]
 }

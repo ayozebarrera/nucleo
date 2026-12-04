@@ -617,9 +617,13 @@ namespace Nucleo.World
             Q(b, bb, bc, c); Q(ba, a, d, bd);
         }
 
+        /// <summary>Masonry: share of blocks that take two courses (a big stone among the courses; salas-flojas-3).</summary>
+        const float BigStoneShare = 0.16f;
+
         /// <summary>
         /// Stone courses over every cell where <paramref name="solid"/> holds, from (x0, y0) to (x1, y1), front face at
-        /// <paramref name="z"/>: rows of irregular height, blocks of varied width set a little in or out, each one its own
+        /// <paramref name="z"/>: rows of clearly irregular height, blocks of varied width set a little in or out, some big stones taking two
+        /// rows, each one its own
         /// of <paramref name="variants"/> materials (submeshes), so no two neighbours repeat.
         /// </summary>
         Mesh Masonry(System.Func<float, float, bool> solid, int x0, int y0, int x1, int y1, float z, float course, int salt, int variants)
@@ -627,42 +631,64 @@ namespace Nucleo.World
             var verts = new List<Vector3>(); var subs = new List<int>[variants];
             for (int i = 0; i < variants; i++) subs[i] = new List<int>();
             var tmpV = new List<Vector3>(); var tmpT = new List<int>();
-            float y = y0; int row = 0;
-            while (y < y1)
+            // the courses first (their heights), so a big stone can span two of them
+            var rowY = new List<float>(); var rowH = new List<float>();
+            for (float yy = y0; yy < y1; )
             {
-                float h = course * (0.75f + 0.5f * R01(row, salt, 1));
+                // courses of clearly different height (0.6-1.35 of the course; salas-flojas-3: at 0.75-1.25 the lab's walls
+                // read as a regular brick grid)
+                float hh = course * (0.6f + 0.75f * R01(rowY.Count, salt, 1));
+                rowY.Add(yy); rowH.Add(hh); yy += hh;
+            }
+            // x spans of the course above already taken by a big stone of this one
+            var taken = new List<Vector2>(); var takenNext = new List<Vector2>();
+            for (int row = 0; row < rowY.Count; row++)
+            {
+                float y = rowY[row], h = rowH[row];
                 float x = x0 - R01(row, salt, 2) * 0.6f; int col = 0;
                 while (x < x1)
                 {
-                    float w = course * (1.3f + 1.4f * R01(col, row, salt));
+                    // skip the part of this course a big stone from below already fills
+                    bool skipped = false;
+                    foreach (var t in taken) if (x >= t.x - 0.01f && x < t.y) { x = t.y; skipped = true; break; }
+                    if (skipped) continue;
+                    float w = course * (1.0f + 1.9f * R01(col, row, salt));
                     float xa = x, xb = x + w;
+                    // never run into a big stone further along the course
+                    foreach (var t in taken) if (t.x > xa && t.x < xb) xb = t.x;
+                    // a big stone: now and then a block takes this course and the next (ashlar set among the courses)
+                    bool big = row + 1 < rowY.Count && xb - xa > course * 1.1f && R01(col, row, salt + 9) < BigStoneShare;
+                    float bh = big ? h + rowH[row + 1] : h;
                     // only where the whole block is solid: sample its corners and middle
-                    float cy = y + h * 0.5f;
-                    bool ok = solid(xa + 0.05f, cy) && solid(xb - 0.05f, cy) && solid((xa + xb) * 0.5f, y + 0.05f) && solid((xa + xb) * 0.5f, y + h - 0.05f);
-                    if (!ok && w > course * 1.2f)
+                    float cy = y + bh * 0.5f;
+                    bool ok = solid(xa + 0.05f, cy) && solid(xb - 0.05f, cy) && solid((xa + xb) * 0.5f, y + 0.05f) && solid((xa + xb) * 0.5f, y + bh - 0.05f);
+                    if (!ok && big) { big = false; bh = h; cy = y + h * 0.5f; ok = solid(xa + 0.05f, cy) && solid(xb - 0.05f, cy) && solid((xa + xb) * 0.5f, y + 0.05f) && solid((xa + xb) * 0.5f, y + h - 0.05f); }
+                    if (!ok && xb - xa > course * 1.2f)
                     {
                         // try a half block before giving up (edges of openings)
-                        xb = x + w * 0.5f;
+                        xb = x + (xb - xa) * 0.5f;
                         ok = solid(xa + 0.05f, cy) && solid(xb - 0.05f, cy) && solid((xa + xb) * 0.5f, y + 0.05f) && solid((xa + xb) * 0.5f, y + h - 0.05f);
                     }
+                    if (xb <= xa + 0.05f) { x = xa + 0.05f; continue; }
                     if (ok)
                     {
                         const float gap = 0.035f;
                         float jz = (R01(col, row, salt + 3) - 0.5f) * 0.06f;
                         float sag = (R01(col, row, salt + 4) - 0.5f) * 0.04f;
                         tmpV.Clear(); tmpT.Clear();
-                        BevelBlock(tmpV, tmpT, new Vector3(xa + gap, y + gap + sag, z + jz), new Vector3(xb - gap, y + h - gap + sag, z + 0.3f), 0.04f + 0.03f * R01(col, row, salt + 5));
+                        BevelBlock(tmpV, tmpT, new Vector3(xa + gap, y + gap + sag, z + jz), new Vector3(xb - gap, y + bh - gap + sag, z + 0.3f), 0.04f + 0.03f * R01(col, row, salt + 5));
                         int sub = (int)(R01(col, row, salt + 6) * variants) % variants;
                         int b = verts.Count;
                         // tilt the face a hair so the toon light gives each block its own value
                         var tilt = Quaternion.Euler((R01(col, row, salt + 7) - 0.5f) * 6f, (R01(col, row, salt + 8) - 0.5f) * 8f, 0f);
-                        var c = new Vector3((xa + xb) * 0.5f, y + h * 0.5f, z);
+                        var c = new Vector3((xa + xb) * 0.5f, y + bh * 0.5f, z);
                         foreach (var p in tmpV) verts.Add(c + tilt * (p - c));
                         foreach (var i in tmpT) subs[sub].Add(b + i);
+                        if (big) takenNext.Add(new Vector2(xa, xb));
                     }
                     x = xb; col++;
                 }
-                y += h; row++;
+                taken = takenNext; takenNext = new List<Vector2>();
             }
             // flat shading: every triangle its own vertices
             var fv = new List<Vector3>(); var ft = new List<int>[variants];

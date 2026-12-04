@@ -33,7 +33,9 @@ for i, y in enumerate(range(20, 140, 12)):              # broken landings to bre
     x = 1 if i % 2 == 0 else 10
     r.fill(x, y, x + 4, y)
 r.put(3, 45, "s").put(12, 81, "s")                       # two bats hanging under broken landings
-r.save({"1": "H1.2", "2": "N1.1"}, mapxy=(26, 2),
+# scene "pozo" (salas-flojas-3): the shaft keeps its back band empty (Biomes/nucleo.json "@pozo"): rock masses and
+# crystals set on the band's ground floated in mid-air beside the broken landings
+r.save({"1": "H1.2", "2": "N1.1"}, mapxy=(26, 2), scene="pozo",
        note="Caída larga por el Pozo, que atraviesa las Ruinas (se construyeron a su alrededor). Solo se baja. Dos murciélagos cuelgan bajo los rellanos rotos.")
 
 

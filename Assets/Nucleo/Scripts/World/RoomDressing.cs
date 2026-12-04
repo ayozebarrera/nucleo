@@ -620,7 +620,8 @@ namespace Nucleo.World
         /// <summary>
         /// Places one item of a background slot. Model names starting with "proc:" are soft procedural shapes
         /// (proc:round, proc:tall, proc:lean trees; proc:bush; proc:boulder; proc:spire, a rock spire, proc:hang,
-        /// the same hanging from above the room, proc:arch, a rock arch, and proc:column, a ruined column) using the slot's material (bark, rock) and
+        /// the same hanging from above the room, proc:arch, a rock arch, proc:column, a ruined column, and proc:heart, a standing
+        /// glowing crystal cluster) using the slot's material (bark, rock) and
         /// leaves (canopy); anything else is a model from kit.models.
         /// </summary>
         GameObject PutSlot(BiomeSlot s, string name, Vector3 local, float height, float yaw, int k, float crown = 0f)
@@ -660,6 +661,13 @@ namespace Nucleo.World
                     go = Put("VaultCrystals", ProcMesh.CrystalCluster(sd, height * VaultCrystalShare), leaves,
                         new Vector3(local.x, Grid.H + 1.5f, local.z), false);
                     go.transform.localRotation = Quaternion.Euler(0f, turn, 180f);
+                    return go;
+                case "heart":
+                    // a crystal cluster of the giant's heart (the Pozo and the Núcleo, salas-flojas-3): standing on the
+                    // band's hill and glowing in the slot's leaves material, the light that rises from below at the end of
+                    // the descent (the hanging vault crystals of the Lagos never came down into these rooms' view)
+                    go = Put("HeartCrystals", ProcMesh.CrystalCluster(sd, height), leaves, local + new Vector3(0f, -0.2f, 0f), false);
+                    go.transform.localRotation = Quaternion.Euler(0f, turn, (H01(k, 8, 81) - 0.5f) * 14f);
                     return go;
                 case "column":
                     // a ruined column of the stone people (Ruinas, Hornos): round, worn, broken at its own height; the

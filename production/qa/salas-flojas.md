@@ -114,3 +114,36 @@ están en `production/qa/evidence/salas-flojas-2/{antes,despues}/`.
 Cambios globales a vigilar en el pase: el borde hacia la abertura es una banda en todas las zonas (umbral 0,35 en
 `NucleoOpeningRim`) y las paredes anchas sombrean sus bloques más hacia dentro. En la galería las demás zonas cambian menos
 de 1 punto de brillo medio.
+
+## Estado tras la tanda 3 (2026-12-04)
+
+Rama `salas-flojas-3`. Arreglado en el generador y en los datos. Galería con el mismo manifiesto, que ahora también captura
+G10 y las salas de Lagos que faltaban (`t01`-`t10`; **L9 no existe**: los Lagos son L1-L8 y L10-L13). Antes = main con la
+tanda 2 (`Builds/galeria-s3/antes`), después = esta rama (`Builds/galeria-s3/despues`); las parejas clave, a zoom real, están
+en `production/qa/evidence/salas-flojas-3/{antes,despues}/`. No se han tocado las lianas trepables, el gólem ni su agua.
+
+### Salas nuevas en la galería
+
+| # | Sala | PNG | Qué falla | Estado |
+|---|------|-----|-----------|--------|
+| 26 | Lagos L1, L2, L4, L11, L12 | `t03-L1.png`, `t04-L2.png`, `t05-L4.png`, `t02-L11.png`, `t09-L12.png` | Rectángulos oscuros colgando de cada techo y bajo las plataformas (el modelo `hanging_moss`). | **Resuelto**: `ceil.grass` de Lagos son hebras de alga (`Grass_Wispy_Tall`, `Grass_Common_Tall`, densidad 0,7). |
+| 27 | Lagos L1, L2, L10, L12, L13 | mismos | Líneas blancas en zigzag a ras del fondo: el borde de luz de las agujas (`midSpire`) y las hierbas grandes (`reedsMid`), del mismo tono que el fondo, así que solo se veía el contorno. | **Resuelto en parte**: bordes a 0,25 (`midSpire`), 0,3 (`farSpire`) y 0,12 (`reedsMid`). |
+| 28 | Grieta G10 | `t01-G10.png` | Columna clara recta de arriba abajo (la luz del pozo que baja de G2) y un amasijo de raíz colgando a la izquierda. | Pendiente (gravedad media; no se ha tocado). |
+| 29 | Lagos L5, L10, L13 | `t06-L5.png`, `t08-L10.png`, `t10-L13.png` | Se leen bien; L5 es una cámara bajo el agua muy plana. | Sin cambios. |
+
+### Tanda 3: salas pendientes
+
+| Sala / patrón | Estado | Qué se hizo |
+|---|---|---|
+| N2, N3: el Núcleo se parecía a la Grieta | **Resuelto** | El bioma `nucleo` heredaba la roca y la hierba por defecto (las de la Grieta) y vestía setas, flores y árboles muertos colgando. Ahora tiene rampas rojas propias, brasas en el suelo, dientes de roca oscura delante y cúmulos de cristal rojo-ámbar que brillan de pie en la banda media (`proc:heart`, nuevo en `RoomDressing.PutSlot`) y colgando del techo (`ceil.crystals`). N3 conserva lo que pide `design/narrativa/final.md`: el altar al fondo, la puerta de N2 detrás y las raíces de la sala; ya no hay árbol boca abajo (`ceil.roots` a 0). |
+| P1: ladrillo en cuadrícula regular | **Resuelto** | `PrologueSets.Masonry`: hiladas de altura claramente distinta (0,6-1,35 de la hilada), bloques de 1 a 2,9 de ancho y un 16 % de sillares grandes que ocupan dos hiladas. Afecta también al muro del jardín de P2 (mismo estilo). |
+| P1: columna de líneas blancas | **Resuelto en parte** | Es la reja de la celda (`CellBarsEntity`, jugable, sin cambios de función): los barrotes son el doble de gruesos (`BarRadius 0.085`), así que se lee el hierro oscuro con el borde de luna en su canto y no solo líneas. |
+| S1-S7: Sima sin luz desde abajo | **Resuelto en parte** | `mid.bushes` de la Sima son setas gigantes que brillan en verde (`midGlow`, emisión 0,55) detrás del plano de juego: S5 y S7 ganan la luz de la zona. En los pozos (S1, S3) el suelo de la banda queda bajo el encuadre y no cambian. |
+| Lagos: rectángulos colgando | **Resuelto** | Ver #26. |
+| F5: junta entre tambores | **Resuelto en parte** | `ProcMesh.RuinColumn` sin anillo de junta, sin desplazamiento entre tambores y sin mellas junto a las juntas. En la captura de F5 sigue viéndose un escalón en la columna de la derecha: parece una columna lejana que coincide en x con otra más cercana, no la junta. |
+| F3: forja marrón oscura | **Resuelto en parte** | La luz propia de F3 es más cálida y naranja (`colorK 0.45`, exposición 1,6, `luz-salas.json`). El cambio en la captura es pequeño: el fondo sigue siendo humo marrón. Hace falta una pieza de forja que brille (horno, crisol), no más luz. |
+| H2: casi negro y polígono flotante | **No resuelto** | Escena `pozo` con la banda de fondo vacía (`back.wall@pozo`, `mid.trees@pozo`, `mid.boulders@pozo`) y `rockBack` más clara, pero el polígono oscuro sigue en el mismo sitio: no es de esas capas (probablemente la masa de roca del encuadre vista por el pozo). Los lados siguen muy oscuros. |
+| G10 | Pendiente | Ver #28. |
+| Líneas en zigzag de Lagos | **Resuelto en parte** | Bajar el borde de `reedsMid`, `midSpire` y `farSpire` no las quita del todo en L1 y L12: queda por identificar qué silueta las dibuja. |
+
+Lint de salas: `tools/design/check_rooms.sh` sin PROBLEMAS (H2 solo cambia su `scene`).

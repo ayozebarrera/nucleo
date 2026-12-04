@@ -93,7 +93,7 @@
    "sway": 0,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.6,
+   "rim": 0.3,
    "band": "back"
   },
   {
@@ -110,7 +110,7 @@
    "sway": 0,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.7,
+   "rim": 0.25,
    "band": "mid"
   },
   {
@@ -127,7 +127,7 @@
    "sway": 0.15,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.5,
+   "rim": 0.12,
    "band": "mid"
   },
   {
@@ -547,15 +547,13 @@
   },
   {
    "slot": "ceil.grass",
-   "models": [
-    "hanging_moss"
-   ],
+   "models": ["Grass_Wispy_Tall", "Grass_Common_Tall"],
    "material": "algae",
    "leaves": "",
-   "density": 1.0,
+   "density": 0.7,
    "minH": 1,
    "maxH": 3,
-   "note": "hanging algae",
+   "note": "salas-flojas-3: hanging strands of algae (the hanging_moss model read as dark rectangles under every Lagos ceiling and platform, L1 L2 L4 L11 L12)",
    "yawJitter": -1,
    "keepHeight": false
   },

@@ -279,7 +279,7 @@ namespace Nucleo.VisualTest
         /// <summary>
         /// A ruined column of the stone people (Ruinas, Hornos; arte-salas-dia 2026-12-04): a lathe of ten flat facets so
         /// the toon ramp gives it a few clean vertical bands (round, never a box), standing on a stepped square-ish plinth,
-        /// its shaft built of drums that sit a little off one another with a worn groove at each joint, chips knocked out
+        /// its shaft built of drums that read as one round piece (no visible joint, salas-flojas-3), chips knocked out
         /// of the edges, a slight lean, and a jagged break at the top (one side lower, the stump of the last drum). Base
         /// at the origin, broken top at about <paramref name="height"/>; <paramref name="radius"/> is the shaft's radius.
         /// Flat shaded, deterministic for a seed.
@@ -309,15 +309,18 @@ namespace Nucleo.VisualTest
             {
                 float y0 = pl + radius * 0.34f + d * dh;
                 // each drum slightly off the one below (the courses shifted when the city fell)
-                var off = new Vector2(Hash(d, 3, seed, 98), Hash(d, 4, seed, 98)) * radius * 0.008f;
+                // (salas-flojas-3 F5: no shift any more; even a small one read as a joint between two stacked boxes)
+                var off = Vector2.zero;
                 // entasis: narrower up the shaft, continuous along it (a taper fixed per drum stepped the silhouette at
                 // every joint into stacked boxes, salas-flojas-2 F5)
                 float Taper(float yy) => 1f - 0.2f * (yy / Mathf.Max(1f, height));
                 float ya = y0 + Mathf.Min(0.12f, dh * 0.1f), yb = y0 + dh * 0.5f, yc = y0 + dh - Mathf.Min(0.12f, dh * 0.1f);
-                if (d > 0) rings.Add((y0, Taper(y0) * 0.975f, false, false, off));   // worn joint groove, barely there
-                rings.Add((ya, Taper(ya), false, true, off));
+                // no groove ring and no chips next to a joint (salas-flojas-3 F5): a notch cut at the same height on
+                // both sides of the shaft read as the seam of two stacked drums; chips stay mid-drum, where they read
+                // as wear on one round shaft
+                rings.Add((ya, Taper(ya), false, false, off));
                 rings.Add((yb, Taper(yb) * (1f + 0.02f * Hash(d, 5, seed, 98)), false, true, off));
-                rings.Add((yc, Taper(yc), false, d < drums - 1, off));
+                rings.Add((yc, Taper(yc), false, false, off));
             }
             int levels = rings.Count;
             float breakTilt = (0.6f + 0.6f * H01(6, 0)) * radius, breakDir = H01(7, 0) * Mathf.PI * 2f;

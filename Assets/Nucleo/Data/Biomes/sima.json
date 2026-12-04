@@ -186,6 +186,23 @@
    "rim": 0
   },
   {
+   "name": "midGlow",
+   "colors": [
+    "0e2a22",
+    "1f5a40",
+    "4fa070",
+    "9ce0a8"
+   ],
+   "mask": "",
+   "emission": "7cf08a",
+   "emissionK": 0.55,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.3,
+   "band": "mid"
+  },
+  {
    "name": "glowWarm",
    "colors": [
     "3a2921",
@@ -436,15 +453,13 @@
   },
   {
    "slot": "mid.bushes",
-   "models": [
-    "proc:bush"
-   ],
-   "material": "midLeaves",
-   "leaves": "midLeaves",
-   "density": 0.4,
-   "minH": 1.6,
-   "maxH": 3.2,
-   "note": "soft blob clumps on the back floor, around tree bases"
+   "models": ["mushroom_tanTall", "Mushroom_Common", "mushroom_tanTall"],
+   "material": "midGlow",
+   "leaves": "midGlow",
+   "density": 0.55,
+   "minH": 2.2,
+   "maxH": 4.6,
+   "note": "salas-flojas-3: giant glowing mushrooms behind the play plane, the Sima's light from below (the rounded bushes left the mid band dark and empty, S1 S3 S5 S7)"
   },
   {
    "slot": "mid.boulders",
