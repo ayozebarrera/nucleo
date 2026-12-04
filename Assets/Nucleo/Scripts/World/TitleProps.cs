@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Nucleo.World
 {
-    /// <summary>One material of the title's scene, by its name in the model ("usemtl").</summary>
+    /// <summary>One material of the title's letters, by its name in the model ("usemtl").</summary>
     [Serializable]
     public sealed class TitleMaterialDef
     {
@@ -14,51 +14,50 @@ namespace Nucleo.World
         public string name;
         /// <summary>Toon ramp (hex: shadow, mid, light, highlight), from the palette.</summary>
         public string[] ramp = { "26232c", "3f3b45", "5f5a5c", "837b75" };
-        /// <summary>Moss on up-facing faces by the shader (0 none) and its ramp (shadow, mid, light).</summary>
-        public float moss; public string[] mossRamp = { "1d4a2c", "2b6b35", "3e8c3a" };
-        /// <summary>Wind sway (Nucleo/Toon _Sway): parts named "sway_*" bend from their own base.</summary>
-        public float sway;
-        /// <summary>Drawn from both sides (grass blades).</summary>
-        public bool twoSided;
-        /// <summary>A little light of its own (hex, strength 0 = none): flowers catching the sun.</summary>
-        public string emission; public float emissionK;
     }
 
-    /// <summary>The title's look (Resources/titulo.json; plan in design/arte/titulo.md): one 3D scene held on the 640x360
-    /// grid in front of the blurred set, its materials, its own key light, and where the menu goes.</summary>
+    /// <summary>The title's look (Resources/titulo.json; plan in design/arte/titulo.md): the carved letters held on the
+    /// 640x360 grid in front of a blurred room of the game, their materials and own key light, and where the menu goes.</summary>
     [Serializable]
     public sealed class TitleLookDef
     {
         /// <summary>Designer note.</summary>
         public string note;
         /// <summary>Resources name of the scene's .obj.txt (without ".txt"), written by tools/art/titulo_piedra.py.</summary>
-        public string model = "titulo-ladera.obj";
-        /// <summary>Distance from the camera (m) to the model's origin (the letters' plane).</summary>
+        public string model = "titulo-letras.obj";
+        /// <summary>Distance from the camera (m) to the model's origin (the letters' block centre).</summary>
         public float distance = 14f;
         /// <summary>Grid size (px) of <see cref="unitsWide"/> model units.</summary>
         public float sizePx = 520f;
-        /// <summary>Model units that span <see cref="sizePx"/> (the letters' width).</summary>
-        public float unitsWide = 10f;
-        /// <summary>Grid point (px, y down) where the model's origin (the letters' bottom centre) sits.</summary>
-        public float[] pivotPx = { 320f, 74f };
+        /// <summary>Model units that span <see cref="sizePx"/> (the block's width) and the block's height in the same units.</summary>
+        public float unitsWide = 4.47f, unitsTall = 2.82f;
+        /// <summary>Grid point (px, y down) where the model's origin (the block's centre) sits.</summary>
+        public float[] pivotPx = { 320f, 100f };
         /// <summary>Rotation (degrees) of the model: x tips the top away from the camera.</summary>
         public float[] rotation = { 0f, 0f, 0f };
-        /// <summary>Own key light: world direction to the light (the late sun).</summary>
+        /// <summary>Own key light: world direction to the light.</summary>
         public float[] key = { -0.4f, 0.8f, -0.5f };
         /// <summary>Lit amount for the toon ramp's mid, light and highlight bands.</summary>
         public float[] bands = { 0.08f, 0.45f, 0.85f };
-        /// <summary>The scene's materials; a name not listed is drawn with the first.</summary>
+        /// <summary>The letters' materials; a name not listed is drawn with the first.</summary>
         public TitleMaterialDef[] materials = Array.Empty<TitleMaterialDef>();
-        /// <summary>Biome of the set behind (its sky, far layers, light block in luz-zonas.json).</summary>
-        public string biome = "titulo";
-        /// <summary>Pixels nearer than this (view m) are the scene: lit by its own key, not by the zone's light.</summary>
+        /// <summary>The room of the game drawn behind (its zone's biome and light), and the framing's centre in room metres
+        /// (none: the room's centre). <c>-nucleoTitleRoom ID[:x,y]</c> overrides both (QA, trying rooms).</summary>
+        public string room = "B6";
+        /// <summary>Framing centre (room metres); empty = the room's centre.</summary>
+        public float[] frame = Array.Empty<float>();
+        /// <summary>The camera's slow sideways drift (m) and its period (s).</summary>
+        public float driftAmplitude = 1.3f, driftPeriod = 28f;
+        /// <summary>Pixels nearer than this (view m) are the letters: lit by their own key, not by the zone's light.</summary>
         public float heroDepth = 22f;
-        /// <summary>The set behind: blurred from this view depth (m), over a disc of this radius (low px; 0 = sharp).</summary>
-        public float blurFrom = 24f, blurRadius = 2f;
+        /// <summary>The room behind: blurred from this view depth (m), over a disc of this radius (low px; 0 = sharp).</summary>
+        public float blurFrom = 16f, blurRadius = 2f;
+        /// <summary>Brightness of the blurred room (1 unchanged): a little darker so the letters and the menu stand out.</summary>
+        public float backBrightness = 0.8f;
         /// <summary>Grid gap (px) between the letters' bottom and the subtitle.</summary>
         public float subtitleGap = 4f;
-        /// <summary>The menu's first slot top (grid px) and the slots' spacing (px between slabs).</summary>
-        public float slotsTop = 104f, slotGap = 5f;
+        /// <summary>The menu's top (grid px, at least under the subtitle) and the slots' spacing (px between slabs).</summary>
+        public float menuTop = 200f, slotGap = 5f;
 
         /// <summary>Parses the json, or the defaults when it is missing or broken.</summary>
         public static TitleLookDef FromJson(string json)
@@ -70,9 +69,9 @@ namespace Nucleo.World
     }
 
     /// <summary>
-    /// The title's scene (design/arte/titulo.md): the carved stone letters sunk in a grassy slope with tufts, flowers and the
-    /// game's golem, rendered by the pixel rig with the toon shader under its own key light and held fixed on the grid while
-    /// the set behind drifts (and is blurred by the composite). Built once, shown while the title is open.
+    /// The title's letters (design/arte/titulo.md): HEART / OF / TELLUR carved in mossy stone (tools/art/titulo_piedra.py),
+    /// rendered by the pixel rig with the toon shader under their own key light and held fixed on the grid while the room
+    /// behind drifts (and is blurred by the composite). Built once, shown while the title is open.
     /// </summary>
     [DefaultExecutionOrder(1000)] // after PixelCameraRig.LateUpdate has snapped the camera this frame
     public sealed class TitleProps : MonoBehaviour
@@ -83,14 +82,14 @@ namespace Nucleo.World
         /// <summary>The look in use.</summary>
         public TitleLookDef Def { get; private set; }
         /// <summary>Grid y (px, from the top) of the letters' bottom: the subtitle goes under it.</summary>
-        public float LogoBottomPx => Def != null && Def.pivotPx != null && Def.pivotPx.Length > 1 ? Def.pivotPx[1] : 74f;
+        public float LogoBottomPx => Def == null ? 170f : Get(Def.pivotPx, 1) + Def.sizePx * Def.unitsTall / Mathf.Max(0.001f, Def.unitsWide) / 2f;
         /// <summary>The pixel rig whose camera the scene rides (set by the game).</summary>
         public PixelCameraRig Rig;
 
         Transform root;
         readonly List<Material> mats = new();
 
-        /// <summary>Builds the scene with <paramref name="toon"/> (Nucleo/Toon); a missing model leaves the title bare.</summary>
+        /// <summary>Builds the letters with <paramref name="toon"/> (Nucleo/Toon); a missing model leaves the title bare.</summary>
         public void Build(Shader toon)
         {
             var ta = Resources.Load<TextAsset>(Resource);
@@ -110,9 +109,7 @@ namespace Nucleo.World
             {
                 var go = new GameObject(p.Name);
                 go.transform.SetParent(pivot, false);
-                var mesh = p.Mesh;
-                if (p.Name.StartsWith("sway_", StringComparison.Ordinal)) mesh = FromBase(mesh, go.transform);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshFilter>().sharedMesh = p.Mesh;
                 var r = go.AddComponent<MeshRenderer>();
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 r.receiveShadows = false;
@@ -122,24 +119,11 @@ namespace Nucleo.World
             }
         }
 
-        // A swaying part's mesh moved so its origin is its base (bottom centre): the toon shader's sway bends it from there.
-        static Mesh FromBase(Mesh mesh, Transform t)
-        {
-            var b = mesh.bounds;
-            var origin = new Vector3(b.center.x, b.min.y, b.center.z);
-            var v = mesh.vertices;
-            for (int i = 0; i < v.Length; i++) v[i] -= origin;
-            mesh.vertices = v;
-            mesh.RecalculateBounds();
-            t.localPosition = origin;
-            return mesh;
-        }
-
-        /// <summary>Shows or hides the scene (and the composite's title treatment).</summary>
+        /// <summary>Shows or hides the letters (and the composite's title treatment).</summary>
         public void Show(bool on)
         {
             gameObject.SetActive(on);
-            Shader.SetGlobalVector("_NucleoTitle", on && Def != null ? new Vector4(Def.heroDepth, Def.blurFrom, Def.blurRadius, 0f) : Vector4.zero);
+            Shader.SetGlobalVector("_NucleoTitle", on && Def != null ? new Vector4(Def.heroDepth, Def.blurFrom, Def.blurRadius, Def.backBrightness) : Vector4.zero);
         }
 
         void OnDestroy()
@@ -157,19 +141,15 @@ namespace Nucleo.World
             var k = new Vector3(Get(Def.key, 0), Get(Def.key, 1), Get(Def.key, 2)).normalized;
             m.SetVector("_OwnKey", new Vector4(k.x, k.y, k.z, 1f));
             m.SetFloat("_CorruptImmune", 1f);
-            m.SetFloat("_MossAmount", md.moss);
-            m.SetColor("_MossShadow", Hex(Get(md.mossRamp, 0))); m.SetColor("_MossMid", Hex(Get(md.mossRamp, 1))); m.SetColor("_MossLight", Hex(Get(md.mossRamp, 2)));
-            if (md.sway > 0f) m.SetFloat("_Sway", md.sway);
-            if (md.twoSided) m.SetFloat("_Cull", 0f);
-            if (!string.IsNullOrEmpty(md.emission)) m.SetColor("_Emission", Hex(md.emission) * md.emissionK);
+            m.SetFloat("_MossAmount", 0f); // the moss is the model's own "moss" material
             mats.Add(m);
             return m;
         }
 
         void LateUpdate() => Place();
 
-        /// <summary>Holds the scene on the grid for the frame the rig has just snapped (runs after the rig's LateUpdate): it
-        /// rides the camera, so the set behind slides past it.</summary>
+        /// <summary>Holds the letters on the grid for the frame the rig has just snapped (runs after the rig's LateUpdate): it
+        /// rides the camera, so the room behind slides past it.</summary>
         public void Place()
         {
             var rig = Rig;

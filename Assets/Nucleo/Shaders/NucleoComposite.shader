@@ -48,7 +48,8 @@ Shader "Nucleo/Composite"
             int _NucleoBackCount;
             float4 _NucleoBackParams;   // x view depth (m) from which a pixel is background, y tolerance (weighted OKLab dist^2), z vignette spared
             // The title (TitleProps, design/arte/titulo.md): x view depth (m) nearer than which a pixel is a hero prop lit by its
-            // own key (no zone light), 0 = off; y view depth (m) from which the set behind is blurred; z blur radius (low px).
+            // own key (no zone light), 0 = off; y view depth (m) from which the set behind is blurred; z blur radius (low px); w the
+            // blurred set's brightness (0 = 1, unchanged).
             float4 _NucleoTitle;
 
             CBUFFER_START(UnityPerMaterial)
@@ -217,7 +218,7 @@ Shader "Nucleo/Composite"
                         acc += dq >= 0.999 ? Sky(q) : LOAD_TEXTURE2D(_NucleoColorTex, q).rgb;
                         wsum += 1;
                     }
-                    col = acc / max(wsum, 1);
+                    col = acc / max(wsum, 1) * (_NucleoTitle.w > 0 ? _NucleoTitle.w : 1.0); // and a little darker: the letters read on it
                 }
                 else if (dMe >= 0.999)
                 {

@@ -1,112 +1,27 @@
 {
-  "note": "The title's look (design/arte/titulo.md). One scene (tools/art/titulo_piedra.py: the carved letters sunk in a grassy slope, tufts, flowers, the game's golem) held on the 640x360 grid: its origin (the letters' bottom centre) at pivotPx, unitsWide model units spanning sizePx. Ramps are palette hex (shadow, mid, light, highlight). key = world direction to the scene's own light (late sun). The set behind uses biome 'titulo' (luz-zonas.json block 'titulo') and is blurred.",
-  "model": "titulo-ladera.obj",
+  "note": "The title's look (design/arte/titulo.md). The carved letters HEART / OF / TELLUR (tools/art/titulo_piedra.py, titulo-letras.obj) held on the 640x360 grid: the block's centre at pivotPx, unitsWide model units spanning sizePx. Ramps are palette hex (shadow, mid, light, highlight); key = world direction to the letters' own light. Behind: a room of the game (its zone's biome and light), framed at 'frame' (room metres; empty = its centre), drifting slowly and blurred from blurFrom (view m).",
+  "model": "titulo-letras.obj",
   "distance": 14,
-  "sizePx": 560,
-  "unitsWide": 10.2,
-  "pivotPx": [
-    320,
-    80
-  ],
-  "rotation": [
-    0,
-    0,
-    0
-  ],
-  "key": [
-    -0.35,
-    0.55,
-    -0.75
-  ],
-  "bands": [
-    0.12,
-    0.5,
-    0.9
-  ],
+  "sizePx": 256,
+  "unitsWide": 4.47,
+  "unitsTall": 2.82,
+  "pivotPx": [320, 105],
+  "rotation": [0, 0, 0],
+  "key": [-0.35, 0.55, -0.75],
+  "bands": [0.12, 0.5, 0.9],
   "materials": [
-    {
-      "name": "stone",
-      "ramp": [
-        "3f3b45",
-        "5f5a5c",
-        "837b75",
-        "a99f8f"
-      ]
-    },
-    {
-      "name": "moss",
-      "ramp": [
-        "1d4a2c",
-        "2b6b35",
-        "3e8c3a",
-        "5ea83f"
-      ]
-    },
-    {
-      "name": "grass",
-      "ramp": [
-        "2b6b35",
-        "3e8c3a",
-        "5ea83f",
-        "8ac74b"
-      ]
-    },
-    {
-      "name": "grass_dark",
-      "ramp": [
-        "1d4a2c",
-        "2b6b35",
-        "3e8c3a",
-        "5ea83f"
-      ]
-    },
-    {
-      "name": "tuft",
-      "ramp": [
-        "3e8c3a",
-        "5ea83f",
-        "8ac74b",
-        "b7df72"
-      ],
-      "sway": 0.6,
-      "twoSided": true
-    },
-    {
-      "name": "flower_a",
-      "ramp": [
-        "b45ad2",
-        "e86f7c",
-        "e89ab0",
-        "fffbe3"
-      ],
-      "sway": 0.6
-    },
-    {
-      "name": "flower_b",
-      "ramp": [
-        "d97a3e",
-        "f5b45c",
-        "f2d27a",
-        "fffbe3"
-      ],
-      "sway": 0.6
-    },
-    {
-      "name": "golem",
-      "ramp": [
-        "3f3b45",
-        "5f5a5c",
-        "837b75",
-        "a99f8f"
-      ],
-      "moss": 0.3
-    }
+    { "name": "stone", "ramp": ["3f3b45", "5f5a5c", "837b75", "a99f8f"] },
+    { "name": "moss", "ramp": ["1d4a2c", "2b6b35", "3e8c3a", "5ea83f"] }
   ],
-  "biome": "titulo",
-  "heroDepth": 22,
-  "blurFrom": 24,
+  "room": "B6",
+  "frame": [],
+  "driftAmplitude": 1.3,
+  "driftPeriod": 28,
+  "heroDepth": 16,
+  "blurFrom": 16,
   "blurRadius": 2,
+  "backBrightness": 0.72,
   "subtitleGap": 4,
-  "slotsTop": 104,
+  "menuTop": 208,
   "slotGap": 5
 }

@@ -220,6 +220,7 @@ namespace Nucleo.World
         readonly TitleScreen title = new();
         readonly PauseMenu pauseMenu = new();
         readonly OptionsScreen options = new();
+        readonly AchievementsScreen achievementsScreen = new();
         // The giant ignores input while paused; the lock is lifted a frame after closing so the confirm key never leaks.
         bool lockBeforePause; int pauseUnlockFrame = -1;
 
@@ -696,6 +697,8 @@ namespace Nucleo.World
                 // Evidence of the title: -nucleoTitleSelect <1-3> highlights a slot; -nucleoTitleStart <s> starts it.
                 if (int.TryParse(ArgValue("-nucleoTitleSelect", ""), out int pick)) title.Select(pick - 1);
                 titleAutoStart = float.Parse(ArgValue("-nucleoTitleStart", "-1"), CultureInfo.InvariantCulture);
+                // -nucleoTitlePage logros: the Achievements screen open over the title (slots: TitleScreen.Reset)
+                if (ArgValue("-nucleoTitlePage", "") == "logros") achievementsScreen.Show(title.SlotStates());
             }
             // -nucleoDoor <digit>: with -nucleoRoom, enter the room through that door (tools/qa/recorrido-mundo.sh)
             else if (startRoom != "") { var at = StartAt() ?? StartFeet(startRoom); LoadRoom(startRoom, at == null && Arg("-nucleoDoor") ? ArgValue("-nucleoDoor", null) : null, at); }
@@ -2475,8 +2478,11 @@ namespace Nucleo.World
                 // Unattended evidence: -nucleoTitleStart <s> chooses the highlighted slot at that capture time.
                 if (titleAutoStart >= 0f && ShotClock >= titleAutoStart) { title.Choose(title.Selected); titleAutoStart = -1f; }
                 if (options.Open) { title.TickFade(); options.HandleInput(); if (room != null) CaptureIfDue(); return; }
+                if (achievementsScreen.Open) { title.TickFade(); achievementsScreen.HandleInput(); if (room != null) CaptureIfDue(); return; }
                 int chosen = title.HandleInput();
                 if (chosen == TitleScreen.OpenOptions) options.Show();
+                else if (chosen == TitleScreen.OpenAchievements) achievementsScreen.Show(title.SlotStates());
+                else if (chosen == TitleScreen.QuitGame) { Debug.Log("[Zone] quit from the title"); Application.Quit(); }
                 else if (chosen >= 0 && room != null) { StartSlot(chosen); StartCoroutine(FadeFromBlack(0.7f)); }
                 if (room != null) CaptureIfDue();
                 return;
@@ -2621,7 +2627,7 @@ namespace Nucleo.World
 
         // ------------------------------------------------------------------ title set
         Light sunLight;
-        bool titleLook; float titleSetAt, titleAutoStart = -1f;
+        bool titleLook; float titleSetAt, titleAutoStart = -1f; Vector2 titleFrame;
         TitleProps titleProps; // the carved letters and the golem's head (design/arte/titulo.md)
 
         // The game comes out of the black the title faded into (no hard cut between the two).
@@ -2635,8 +2641,8 @@ namespace Nucleo.World
         /// <summary>True while the title is shown (the friend stays by his fire; the prologue scenes wait).</summary>
         public bool TitleOpen => title.Open;
 
-        // The set behind the title (TitleScreen.SetRoom): the friend's camp on the lip of La Grieta at blue hour, the
-        // golem curled up resting by the fire. Built for the title only; no enemies, no HUD, nothing saved.
+        // The set behind the title (design/arte/titulo.md): a room of the game as the player first finds it, in its zone's
+        // biome and light, blurred by the composite behind the carved letters; no golem and no enemies in it.
         void LoadTitleSet()
         {
             if (room != null) { room.gameObject.SetActive(false); Destroy(room.gameObject); }
@@ -2647,19 +2653,36 @@ namespace Nucleo.World
             ZoneLight.SetOverride(null, 0f); // a boss room's own light (El Capataz's cooled forge) goes with the room
             kit.biome = null; // re-apply the biome even if the zone's is the same
             EnsureTitleProps();
-            ApplyBiome(string.IsNullOrEmpty(titleProps.Def.biome) ? "grieta" : titleProps.Def.biome);
+            var look = titleProps.Def;
+            // QA (-nucleoTitleRoom ID[:x,y]): another room, and its framing centre, behind the title
+            string pick = ArgValue("-nucleoTitleRoom", look.room ?? "B6");
+            string[] parts = pick.Split(':');
+            ZoneDef setZone = null; RoomDef def = null;
+            foreach (var z in zones) if ((def = z.Find(parts[0])) != null) { setZone = z; break; }
+            if (def == null) { setZone = zones[0]; def = setZone.rooms[0]; Debug.LogWarning($"[Zone] title room {parts[0]} not found"); }
+            ApplyBiome(setZone.biome);
             TitleLook(true);
-            var def = TitleScreen.SetRoom();
             room = new GameObject("Room_" + def.id).AddComponent<RoomView>();
             room.Build(def, kit, new GameState());
+            foreach (var e in room.Entities) if (e is Nucleo.World.Enemies.Enemy || e is Nucleo.World.Enemies.EnjambreEnemy || e is BossSpawnEntity) e.gameObject.SetActive(false); // a still set
             RoomAudio(def);
             var ta = Nucleo.Audio.NucleoAudio.Current;
             if (ta != null) { ta.SetMusic(ta.Mix.titleMusic, 2.5f); ta.SetAmbience(ta.Mix.titleBed, ta.Mix.titleBedVolume, 2f); }
             roomTitleT = 0f;
 
-            giant.transform.position = new Vector3(TitleScreen.GolemSpot.x, TitleScreen.GolemSpot.y, 0f);
+            var g = room.Grid;
+            titleFrame = new Vector2(g.W * 0.5f, g.H * 0.5f);
+            if (look.frame != null && look.frame.Length >= 2 && parts.Length == 1) titleFrame = new Vector2(look.frame[0], look.frame[1]);
+            if (parts.Length > 1)
+            {
+                var xy = parts[1].Split(',');
+                if (xy.Length == 2 && float.TryParse(xy[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float fx)
+                    && float.TryParse(xy[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float fy))
+                    titleFrame = new Vector2(fx, fy);
+            }
+            // the golem (hidden while the title is open) rests on the floor under the framing, out of every hazard's way
+            giant.transform.position = new Vector3(titleFrame.x, TitleFloor(g, titleFrame), 0f);
             giant.Motor.Velocity = Vector2.zero;
-            giant.Motor.Face(1); // towards the fire
             Physics.SyncTransforms();
             giant.Rest();
             field.ResetField();
@@ -2669,23 +2692,30 @@ namespace Nucleo.World
             title.Reset();
             camPos = TitleCamera(); camVel = Vector3.zero;
             rig.Position = camPos;
-            Debug.Log("[Zone] title set");
+            Debug.Log($"[Zone] title set {def.id} frame {titleFrame}");
         }
 
-        // Blue hour over the set: a cold dim moon-sky light, deep teal haze, the crack's opening glowing pale blue, so the
-        // fire, the golem's core and the logo are the warm notes. Off restores the zone's look before a slot starts.
+        // The highest floor (feet, room metres) at or below the framing's centre in column x, or the centre itself.
+        static float TitleFloor(RoomGrid g, Vector2 at)
+        {
+            int x = Mathf.Clamp(Mathf.FloorToInt(at.x), 0, g.W - 1);
+            for (int y = Mathf.Min(g.H - 1, Mathf.FloorToInt(at.y)); y > 0; y--)
+                if (g.At(x, y) != '#' && g.At(x, y - 1) == '#') return y;
+            return at.y;
+        }
+
+        // The title's look on or off: the letters and the composite's blur; the golem hidden while it shows.
         void TitleLook(bool on)
         {
             if (on == titleLook) return;
             titleLook = on;
             EnsureTitleProps();
             titleProps.Show(on);
-            // the golem stands in the title's own scene: the one in the set would be a second golem
             if (giantVisual != null) giantVisual.gameObject.SetActive(!on);
             if (!on) kit.biome = null; // the next ApplyBiome restores the zone's haze, opening and leaves
         }
 
-        // The title's scene (TitleProps, design/arte/titulo.md): the letters sunk in a grassy slope, built once.
+        // The title's letters (TitleProps, design/arte/titulo.md), built once.
         void EnsureTitleProps()
         {
             if (titleProps != null) return;
@@ -2698,7 +2728,10 @@ namespace Nucleo.World
 
         Vector3 TitleCamera()
         {
-            Vector2 f = TitleScreen.FrameAt(Time.time - titleSetAt);
+            var look = titleProps != null ? titleProps.Def : null;
+            float amp = look?.driftAmplitude ?? 1.3f, period = Mathf.Max(1f, look?.driftPeriod ?? 28f);
+            float a = (Time.time - titleSetAt) * Mathf.PI * 2f / period;
+            Vector2 f = titleFrame + new Vector2(Mathf.Sin(a) * amp, Mathf.Sin(a * 0.5f + 1f) * 0.25f); // a slow breath sideways
             return new Vector3(f.x, f.y, 0f) - Quaternion.Euler(4f, 0f, 0f) * Vector3.forward * PlaneDistance;
         }
 
@@ -2786,7 +2819,7 @@ namespace Nucleo.World
         void OnGUI()
         {
             if (room == null) return;
-            if (title.Open) { title.Draw(!options.Open); options.Draw(); return; }
+            if (title.Open) { title.Draw(!options.Open && !achievementsScreen.Open); options.Draw(); achievementsScreen.Draw(); return; }
             if (ending != null && ending.Phase == EndingPhase.Credits && credits != null)
             {
                 PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), Color.black);

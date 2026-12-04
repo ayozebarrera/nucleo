@@ -9,8 +9,10 @@ using UnityEngine.InputSystem;
 namespace Nucleo.World
 {
     /// <summary>
-    /// The title: the game's name over the living cave and three save slots, each with its own progress (zone,
-    /// completion %, time, fragments). W/S choose, J/Enter/Space start, Backspace twice erases a slot.
+    /// The title (design/arte/titulo.md): the game's carved name over a blurred room of the game and a main menu of four
+    /// slabs (start, options, achievements, quit). "Start" opens the three save slots, each with its own progress (zone,
+    /// completion %, time, fragments, the endings seen). W/S choose, J/Enter/Space accept, Esc goes back to the menu,
+    /// Backspace twice erases a slot.
     /// </summary>
     public sealed class TitleScreen
     {
@@ -32,13 +34,15 @@ namespace Nucleo.World
         public TitleLookDef Look;
         /// <summary>Grid y (px) of the carved letters' bottom (TitleProps): the subtitle goes under it.</summary>
         public float LogoBottom = 70f;
-        /// <summary>QA (<c>-nucleoTitleNoMenu</c>): the composition alone, without slots, options or the controls line.</summary>
+        /// <summary>QA (<c>-nucleoTitleNoMenu</c>): the composition alone, without the menu or the controls line.</summary>
         public static bool NoMenu => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoTitleNoMenu") >= 0;
 
         readonly SlotInfo[] info = new SlotInfo[Slots];
         // Esquirlas de memoria in the world (Completion.Fragments over the zones), for each slot's "esquirlas n/total".
         int shardTotal;
         int sel, eraseArmed = -1, clicked = -1;
+        // The page shown: the main menu or the slots; the highlighted menu entry.
+        bool slotsPage; int menuSel;
         Vector2 lastMouse = new(-1f, -1f);
         // Seconds since the title was shown; the slot being left for (fading to black) and for how long.
         float shownT; int leaving = -1; float leaveT;
@@ -52,19 +56,34 @@ namespace Nucleo.World
         /// <summary>The line under the name, in the current language.</summary>
         public static string Subtitle => Loc.T("ui.title.subtitle");
 
-        /// <summary>Starts the title afresh (fade in from black, nothing being chosen). Call when it opens.</summary>
-        public void Reset() { shownT = 0f; leaving = -1; leaveT = 0f; eraseArmed = -1; clicked = -1; lastMouse = new Vector2(-1f, -1f); }
+        /// <summary>Starts the title afresh on the main menu (fade in from black, nothing being chosen). Call when it opens.
+        /// QA: <c>-nucleoTitlePage slots</c> opens on the slots.</summary>
+        public void Reset()
+        {
+            shownT = 0f; leaving = -1; leaveT = 0f; eraseArmed = -1; clicked = -1; lastMouse = new Vector2(-1f, -1f);
+            slotsPage = ZoneGame.QaArg("-nucleoTitlePage", "") == "slots"; menuSel = 0;
+        }
 
-        /// <summary>Highlights slot <paramref name="i"/> (0-based), as W/S would.</summary>
+        /// <summary>The main menu's entries, top to bottom.</summary>
+        public enum MenuItem { Start, Options, Achievements, Quit }
+        static readonly (string key, string icon)[] MenuEntries =
+        {
+            ("ui.title.start", "menu_start"), ("ui.title.options", "opt_gear"), ("ui.title.achievements", "menu_logros"), ("ui.title.quit", "menu_quit"),
+        };
+
+        /// <summary>True while the slots are shown (after "Start"); false on the main menu.</summary>
+        public bool SlotsPage => slotsPage;
+        /// <summary>The highlighted entry of the main menu.</summary>
+        public MenuItem MenuSelected => (MenuItem)menuSel;
+
+        /// <summary>Highlights slot <paramref name="i"/> (0-based), as W/S would on the slots page.</summary>
         public void Select(int i) { sel = Mathf.Clamp(i, 0, Slots - 1); eraseArmed = -1; }
 
         /// <summary>Chooses slot <paramref name="i"/>: the title fades to black and HandleInput then returns it.</summary>
         public void Choose(int i) { if (leaving < 0) { Select(i); heardSel = sel; leaving = sel; leaveT = 0f; Nucleo.Audio.NucleoAudio.Ui("ui_confirm"); } }
         int heardSel;
-        /// <summary>Index of the Options slab under the slots (selectable like a slot).</summary>
-        public const int OptionsItem = Slots;
-        /// <summary>What <see cref="HandleInput"/> returns when the player chose Options.</summary>
-        public const int OpenOptions = -2;
+        /// <summary>What <see cref="HandleInput"/> returns when the player chose Options, Achievements or Quit.</summary>
+        public const int OpenOptions = -2, OpenAchievements = -3, QuitGame = -4;
 
         /// <summary>The highlighted slot (0-based).</summary>
         public int Selected => sel;
@@ -76,53 +95,6 @@ namespace Nucleo.World
 
         /// <summary>Black over the whole title (0..1): the fade in, then the fade out once a slot is chosen.</summary>
         public float Black => Mathf.Max(1f - Smooth(shownT / FadeInSeconds), leaving >= 0 ? Smooth(leaveT / FadeOutSeconds) : 0f);
-
-        // ------------------------------------------------------------------ the set behind the title
-        /// <summary>Room id of the title's own set (never part of a zone, the map or a save).</summary>
-        public const string SetId = "TITULO";
-
-        /// <summary>
-        /// The set behind the title, built for the title only (independent of where a new game starts): open sky over far
-        /// green hills (biome "titulo"), seen blurred behind the title's scene (TitleProps). 1 char = 1 m.
-        /// </summary>
-        public static RoomDef SetRoom() => new()
-        {
-            id = SetId, name = "", light = true, exits = new ExitDef[0], gives = new string[0], note = "Title set",
-            grid = new[]
-            {
-                "........................................",
-                "........................................",
-                "........................................",
-                "........................................",
-                "........................................",
-                "........................................",
-                "........................................",
-                "........................................",
-                "........................................",
-                "........................................",
-                "........................................",
-                "........................................",
-                "........................................",
-                "########################################",
-                "########################################",
-                "########################################",
-                "########################################",
-            },
-        };
-
-        /// <summary>Where the golem rests in the set (room metres, feet): a few steps left of the camp fire, facing it.</summary>
-        public static readonly Vector2 GolemSpot = new(16.4f, 3f);
-        /// <summary>Centre of the set's framing (room metres) and how far the camera drifts each way (m) over its period (s).</summary>
-        public static readonly Vector2 FrameCenter = new(19.2f, 8.6f);
-        /// <summary>Camera drift amplitude (m) and period (s): a slow breath sideways, enough for the layers to slide.</summary>
-        public const float DriftAmplitude = 1.3f, DriftPeriod = 28f;
-
-        /// <summary>The camera's target on the play plane at time <paramref name="t"/> (s since the set was built).</summary>
-        public static Vector2 FrameAt(float t)
-        {
-            float a = t * Mathf.PI * 2f / DriftPeriod;
-            return FrameCenter + new Vector2(Mathf.Sin(a) * DriftAmplitude, Mathf.Sin(a * 0.5f + 1f) * 0.25f);
-        }
 
         /// <summary>File of slot <paramref name="i"/> (0-based).</summary>
         public static string SlotPath(int i) => Path.Combine(Application.persistentDataPath, $"nucleo-save-{i + 1}.json");
@@ -179,6 +151,14 @@ namespace Nucleo.World
             }
         }
 
+        /// <summary>The slots' saves as last read by <see cref="Refresh"/> (null for an empty slot).</summary>
+        public GameState[] SlotStates()
+        {
+            var s = new GameState[Slots];
+            for (int i = 0; i < Slots; i++) s[i] = info[i]?.State;
+            return s;
+        }
+
         /// <summary>Advances only the fade-in (the Options screen is over the title and takes the input).</summary>
         public void TickFade() => shownT += Time.deltaTime;
 
@@ -199,12 +179,41 @@ namespace Nucleo.World
             bool up = ControlKeys.MenuUp || (pad != null && pad.dpad.up.wasPressedThisFrame);
             bool down = ControlKeys.MenuDown || (pad != null && pad.dpad.down.wasPressedThisFrame);
             bool go = (kb != null && (ControlKeys.ConfirmKey || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
-            bool erase = (kb != null && (kb.backspaceKey.wasPressedThisFrame || kb.deleteKey.wasPressedThisFrame)) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
+            bool back = (kb != null && ControlKeys.BackKey) || (pad != null && pad.buttonEast.wasPressedThisFrame);
             bool lang = kb != null && kb.tabKey.wasPressedThisFrame;
             if (lang) { Loc.Cycle(); Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
-            if (up) { sel = (sel + Slots) % (Slots + 1); eraseArmed = -1; }
-            if (down) { sel = (sel + 1) % (Slots + 1); eraseArmed = -1; }
-            if (erase && sel < Slots && info[sel]?.State != null)
+            return slotsPage ? SlotsInput(up, down, go, back, kb, pad) : MenuInput(up, down, go);
+        }
+
+        // The main menu: the four slabs; returns what was chosen (see HandleInput).
+        int MenuInput(bool up, bool down, bool go)
+        {
+            int n = MenuEntries.Length;
+            if (up) menuSel = (menuSel + n - 1) % n;
+            if (down) menuSel = (menuSel + 1) % n;
+            if (clicked >= 0) { menuSel = clicked; clicked = -1; go = true; }
+            else if (menuSel != heardMenu) Nucleo.Audio.NucleoAudio.Ui("ui_move");
+            heardMenu = menuSel;
+            if (!go) return -1;
+            Nucleo.Audio.NucleoAudio.Ui("ui_confirm");
+            switch ((MenuItem)menuSel)
+            {
+                case MenuItem.Start: slotsPage = true; eraseArmed = -1; lastMouse = new Vector2(-1f, -1f); return -1;
+                case MenuItem.Options: return OpenOptions;
+                case MenuItem.Achievements: return OpenAchievements;
+                default: return QuitGame;
+            }
+        }
+        int heardMenu;
+
+        // The slots page: choose, erase, or go back to the menu.
+        int SlotsInput(bool up, bool down, bool go, bool back, Keyboard kb, Gamepad pad)
+        {
+            if (back) { slotsPage = false; eraseArmed = -1; clicked = -1; lastMouse = new Vector2(-1f, -1f); Nucleo.Audio.NucleoAudio.Ui("ui_move"); return -1; }
+            bool erase = (kb != null && (kb.backspaceKey.wasPressedThisFrame || kb.deleteKey.wasPressedThisFrame)) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
+            if (up) { sel = (sel + Slots - 1) % Slots; eraseArmed = -1; }
+            if (down) { sel = (sel + 1) % Slots; eraseArmed = -1; }
+            if (erase && info[sel]?.State != null)
             {
                 if (eraseArmed == sel)
                 {
@@ -217,8 +226,6 @@ namespace Nucleo.World
             else if (sel != heardSel) Nucleo.Audio.NucleoAudio.Ui("ui_move"); // keys or the mouse moved the highlight
             if (erase && eraseArmed >= 0) Nucleo.Audio.NucleoAudio.Ui("ui_open"); // armed: a second press erases
             heardSel = sel;
-
-            if (go && sel == OptionsItem) { Nucleo.Audio.NucleoAudio.Ui("ui_confirm"); return OpenOptions; }
             if (go) Choose(sel); // no hard cut: the slot starts once the screen has faded to black
             return -1;
         }
@@ -226,8 +233,8 @@ namespace Nucleo.World
         /// <summary>Draws the title on the game's pixel grid; a click on a slot is returned by the next HandleInput.</summary>
         public void Draw() => Draw(true);
 
-        /// <summary>Draws the title; with <paramref name="interactive"/> false (the Options screen is over it) the mouse
-        /// is ignored.</summary>
+        /// <summary>Draws the title; with <paramref name="interactive"/> false (Options or Achievements is over it) only
+        /// the name and subtitle are drawn and the mouse is ignored.</summary>
         public void Draw(bool interactive)
         {
             PixelUi.Begin();
@@ -238,13 +245,50 @@ namespace Nucleo.World
             float lw = PixelUi.Measure(Subtitle) + 24;
             PixelUi.CarvedLine(Mathf.Round(W / 2f - lw / 2f), sy + 14, lw);
             PixelUi.Crystal(Mathf.Round(W / 2f) - 3, sy + 11);
-            if (NoMenu) { PixelUi.End(); FadeOver(); return; }
-
-            const int w = 300, h = 36;
-            int gap = Mathf.RoundToInt(Look?.slotGap ?? 6f);
-            float x = Mathf.Round((W - w) / 2f), y = Mathf.Round(Mathf.Max(sy + 16, Look?.slotsTop ?? 0f));
+            if (NoMenu || !interactive) { PixelUi.End(); FadeOver(); return; }
+            float top = Mathf.Round(Mathf.Max(sy + 20, Look?.menuTop ?? 0f));
             var e = Event.current;
             bool moved = interactive && lastMouse.x >= 0f && e.mousePosition != lastMouse;
+            string hint;
+            if (slotsPage) { DrawSlots(W, top, e, interactive, moved); hint = ControlKeys.T("ui.title.controls"); }
+            else { DrawMenu(W, top, e, interactive, moved); hint = ControlKeys.T("ui.title.menu_controls") + " · " + Loc.T("ui.title.language_hint", Loc.NativeName(Loc.Language)); }
+            if (e.type == EventType.Repaint && interactive) lastMouse = e.mousePosition;
+            PixelUi.TextOutlinedCentered(W / 2f, H - 14, hint, PixelUi.Bone);
+            PixelUi.End();
+            FadeOver();
+        }
+
+        /// <summary>Main menu slab size and spacing (grid px).</summary>
+        public const int MenuW = 150, MenuH = 20, MenuGap = 4;
+
+        // The main menu: one slab per entry, its icon and its name, like the pause's slabs.
+        void DrawMenu(float W, float top, Event e, bool interactive, bool moved)
+        {
+            float x = Mathf.Round((W - MenuW) / 2f);
+            for (int i = 0; i < MenuEntries.Length; i++)
+            {
+                var r = new Rect(x, top + i * (MenuH + MenuGap), MenuW, MenuH);
+                if (interactive && r.Contains(e.mousePosition))
+                {
+                    if (moved && e.type == EventType.Repaint) menuSel = i;
+                    if (e.type == EventType.MouseDown && e.button == 0 && leaving < 0) { clicked = i; e.Use(); }
+                }
+                bool on = i == menuSel;
+                PixelUi.DrawFrame(r, on ? PixelUi.Frame.SlabLit : PixelUi.Frame.Slab, 50 + i);
+                if (on) PixelUi.Cursor(r.x - 3, r.center.y);
+                // the icon in its own column, the name centred in the slab
+                PixelUi.IconCentered(MenuEntries[i].icon, r.x + 14, Mathf.Round(r.center.y), brightness: on ? 1f : 0.8f);
+                PixelUi.Fill(new Rect(r.x + 27, r.y + 4, 1, MenuH - 8), PixelUi.Ink); // carved divider after the icon (as Options)
+                PixelUi.TextCentered(Mathf.Round((r.x + 28 + r.xMax) / 2f), r.y + 5, Loc.T(MenuEntries[i].key), on ? PixelUi.AmberLight : PixelUi.Bone);
+            }
+        }
+
+        // The three save slots.
+        void DrawSlots(float W, float top, Event e, bool interactive, bool moved)
+        {
+            const int w = 300, h = 36;
+            int gap = Mathf.RoundToInt(Look?.slotGap ?? 6f);
+            float x = Mathf.Round((W - w) / 2f), y = top;
             for (int i = 0; i < Slots; i++)
             {
                 var si = info[i];
@@ -284,28 +328,6 @@ namespace Nucleo.World
                 if (eraseArmed == i) PixelUi.Text(r.x + 30, r.y + 19, Loc.T("ui.title.erase_confirm"), PixelUi.Danger);
                 else PixelUi.Text(r.x + 30, r.y + 19, Loc.T("ui.title.slot_stats", Completion.Time(s.playTime), s.fragments, shardTotal, s.ownedVetas?.Count ?? 0), PixelUi.Dim);
             }
-            // The Options slab: the cog and its name, centred under the slots.
-            {
-                const int ow = 120, oh = 20;
-                var r = new Rect(Mathf.Round((W - ow) / 2f), y + Slots * (h + gap) + 2, ow, oh);
-                if (interactive && r.Contains(e.mousePosition))
-                {
-                    if (moved && e.type == EventType.Repaint && sel != OptionsItem) { sel = OptionsItem; eraseArmed = -1; }
-                    if (e.type == EventType.MouseDown && e.button == 0 && leaving < 0) { clicked = OptionsItem; e.Use(); }
-                }
-                bool on = sel == OptionsItem;
-                PixelUi.DrawFrame(r, on ? PixelUi.Frame.SlabLit : PixelUi.Frame.Slab, 44);
-                if (on) PixelUi.Cursor(r.x - 3, r.center.y);
-                string label = Loc.T("ui.title.options");
-                float tw = 13 + 6 + PixelUi.Measure(label), tx = Mathf.Round(r.center.x - tw / 2f);
-                PixelUi.IconCentered("opt_gear", tx + 6, Mathf.Round(r.center.y), brightness: on ? 1f : 0.8f);
-                PixelUi.Text(tx + 19, r.y + 5, label, on ? PixelUi.AmberLight : PixelUi.Bone);
-            }
-            if (e.type == EventType.Repaint && interactive) lastMouse = e.mousePosition;
-            // over the bright slope: Bone with the outline, so it reads on the grass
-            PixelUi.TextOutlinedCentered(W / 2f, H - 14, ControlKeys.T("ui.title.controls") + " · " + Loc.T("ui.title.language_hint", Loc.NativeName(Loc.Language)), PixelUi.Bone);
-            PixelUi.End();
-            FadeOver();
         }
 
         void FadeOver()

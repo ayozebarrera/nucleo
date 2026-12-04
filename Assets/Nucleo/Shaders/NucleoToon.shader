@@ -55,8 +55,6 @@ Shader "Nucleo/Toon"
         _FringeLength ("Moss fringe max length (m)", Float) = 0.6
         [Header(Own key light (hero props close to the camera, e.g. the title))]
         _OwnKey ("Own key: xyz world direction to the light, w 1 = on (no sun, no shadows, no haze or near darkening)", Vector) = (0,1,0,0)
-        _OwnRim ("Own key's rim: xyz world direction to a second light, w share of the facing that takes it (0 off)", Vector) = (0,1,0,0)
-        _OwnRimColor ("Own rim colour", Color) = (0.62,0.75,0.86,1)
     }
 
     HLSLINCLUDE
@@ -84,7 +82,7 @@ Shader "Nucleo/Toon"
         float _StoneAmount;
         float4 _RootColor, _RootLight;
         float _RootAmount, _FringeAmount, _FringeLength;
-        float4 _OwnKey, _OwnRim, _OwnRimColor;
+        float4 _OwnKey;
     CBUFFER_END
     TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
     // Leaf cards: the texture is only a silhouette; colour comes from the ramp (palette).
@@ -298,7 +296,7 @@ Shader "Nucleo/Toon"
                     return NucleoNormalOutput(n, i.positionWS, _NoOutline < 0.5);
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
-                bool own = _OwnKey.w > 0.5; // a hero prop lit by its own key (the title's letters and golem head)
+                bool own = _OwnKey.w > 0.5; // a hero prop lit by its own key (the title's letters)
                 float lit = own ? saturate(dot(n, normalize(_OwnKey.xyz))) : saturate(dot(n, light.direction)) * light.shadowAttenuation;
 
                 // Moss: up-facing faces, broken up by a coarse world-space hash so the edge is not a straight line.
@@ -310,8 +308,6 @@ Shader "Nucleo/Toon"
                 else c = lit < _BandMid ? _ColShadow.rgb : (lit < _BandLight ? _ColMid.rgb : (lit < _BandHigh ? _ColLight.rgb : _ColHigh.rgb));
                 if (_Detail > 0.5) c = RockFaceDetail(c, i.positionWS, i.uv, lit);
                 if (!own) c *= lerp(float3(1,1,1), light.color, 0.35);
-                // a hero prop's second light (the moon on the crown): one band of its colour where the face turns to it
-                else if (_OwnRim.w > 0.001 && dot(n, normalize(_OwnRim.xyz)) > 1.0 - _OwnRim.w) c = _OwnRimColor.rgb;
                 c += _Emission.rgb;
 
                 // Resting giant: the core's light leaks out through thin cracks that follow the body, pulsing slowly.

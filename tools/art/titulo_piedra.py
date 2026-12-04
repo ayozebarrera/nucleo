@@ -1,22 +1,19 @@
-"""Heart of Tellur: the title's carved stone letters and the golem's close-up head (design/arte/titulo.md).
+"""Heart of Tellur: the title's carved stone letters (design/arte/titulo.md).
 
 Run headless (never with a window):
   /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -noaudio --python-exit-code 1 \
       -P tools/art/titulo_piedra.py -- [--preview <dir>] [--seed N]
 
-Writes, in the game's own .obj.txt format (read at runtime by ObjLoader; one "o" per piece, "usemtl" per material):
-  Assets/Art/Models/Titulo/Resources/titulo-ladera.obj.txt   HEART OF TELLUR sunk in a grassy slope, with grass tufts
-                                                             ("sway_*", one object each), flowers and the game's golem
+Writes, in the game's own .obj.txt format (read at runtime by ObjLoader; one "o" per letter, "usemtl" per material):
+  Assets/Art/Models/Titulo/Resources/titulo-letras.obj.txt   HEART / OF / TELLUR in three centred lines
 
 No font is used: every letter is drawn here as a few chiselled strokes (convex polygons in a cap-height-1 cell), extruded
 with a chamfered front, fused with a voxel remesh, roughened with noise, chipped with flat planar cuts (desconchones) and
 decimated into flat facets. Moss: faces looking up, a ragged drape down the front under each top edge, and a few moss
-cushions on the tops ("moss" material). The letters stand on the crest of a steep grassy slope ("grass", "grass_dark")
-with tufts and flowers, and the game's golem (CC-BY 3.0, Darwin Yamamoto, see Assets/Art/CREDITS.md), mesh unchanged,
-small on the slope with its back to the camera ("golem").
+cushions on the tops ("moss" material; the rest is "stone"). The game draws the letters over a blurred room of La Grieta.
 
 Axes: built in Blender (x right, z up, the front faces -y); written as OBJ (x, z, -y), which ObjLoader turns into Unity
-(x right, y up, front faces -z, towards the camera). Units: letters have cap height 1.
+(x right, y up, front faces -z, towards the camera). Units: letters have cap height 1; the block is centred on the origin.
 Deterministic for a given --seed. Emits files and a one-line summary per file; it never judges the result.
 """
 import math
@@ -26,12 +23,11 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector, noise
+from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT_DIR = os.path.join(ROOT, "Assets", "Art", "Models", "Titulo", "Resources")
-GOLEM = os.path.join(ROOT, "Assets", "Art", "Models", "Golem", "Golem.obj.txt")
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 PREVIEW = ARGS[ARGS.index("--preview") + 1] if "--preview" in ARGS else None
@@ -43,8 +39,8 @@ SH = 0.20          # horizontal stroke height
 DEPTH = 0.34       # slab depth
 CHAMFER = (0.045, 0.08)   # front chamfer, random per letter (irregular bevel)
 GAP = 0.07         # letter spacing (tight: the developer asked for the letters closer, 2026-12-04)
-WORD = 0.34        # word spacing
-OF_SCALE = 0.56    # "OF" is small, raised to the middle of the line
+OF_SCALE = 0.56    # "OF" is small, on its own line between the two big words
+LEAD = 0.13        # gap between the three lines (tight: one compact block)
 VOXEL = 0.018      # remesh voxel (fuses the strokes, keeps the chamfers)
 ROUGH = 0.011      # surface noise amplitude
 CHIPS = (5, 9)     # planar chips per letter
@@ -305,13 +301,17 @@ def materials(ob, names):
 
 # ---------------------------------------------------------------------------------------------------------- letters
 def build_letters():
-    words = [("HEART", 1.0, 0.0), ("OF", OF_SCALE, (1 - OF_SCALE) * 0.5), ("TELLUR", 1.0, 0.0)]
+    """HEART / OF / TELLUR in three centred lines; the block's centre sits at the origin. Returns (pieces, width, height)."""
+    lines = [("HEART", 1.0), ("OF", OF_SCALE), ("TELLUR", 1.0)]
+    height = sum(s for _, s in lines) + LEAD * (len(lines) - 1)
     pieces = []
-    x = 0.0
     k = 0
-    for wi, (word, scale, lift) in enumerate(words):
-        if wi:
-            x += WORD * (0.7 if scale < 1 or words[wi - 1][1] < 1 else 1.0)
+    top = height / 2
+    width = 0.0
+    for word, scale in lines:
+        lift = top - scale
+        x = 0.0
+        line = []
         for li, ch in enumerate(word):
             if li:
                 x += GAP * scale
@@ -323,12 +323,15 @@ def build_letters():
                 prism(bm, p, x, scale, lift, ch_f)
             ob = new_object(f"L{k:02d}_{ch}", bm)
             materials(ob, ["stone", "moss"])
-            pieces.append((ob, scale, r, k))
+            line.append((ob, scale, r, k))
             x += w * scale
             k += 1
-    total = x
+        for ob, *_ in line:
+            ob.location.x -= x / 2  # each line centred on x = 0
+        pieces += line
+        width = max(width, x)
+        top = lift - LEAD
     for ob, scale, r, k in pieces:
-        ob.location.x -= total / 2  # centred on x = 0
         bpy.context.view_layer.objects.active = ob
         ob.select_set(True)
         bpy.ops.object.transform_apply(location=True)
@@ -347,158 +350,7 @@ def build_letters():
         ob.data.update()
         assign_moss(ob, k)
         tufts(ob, r, r.randint(*TUFTS), 0.045 * scale, k)
-    return [p[0] for p in pieces], total
-
-
-# ---------------------------------------------------------------------------------------------------------- the hill
-# The letters stand on the crest of a steep grassy slope facing the camera (y = 0 is the letters' plane, the slope comes
-# down towards the camera, -y); grass tufts with flowers, and the game's golem, small, standing on the slope with its back
-# to the camera, looking out past the letters.
-HILL_X = 6.6                 # half width of the hill (letters' units: cap height 1)
-HILL_FRONT = -4.2            # y of the slope's foot (towards the camera)
-HILL_BACK = 0.9              # y where the crest has fallen away behind the letters
-HILL_DROP = 5.6              # height of the slope, crest to foot
-SINK = 0.07                  # the letters' bases sunk below the crest
-CELL = 0.22                  # heightfield cell
-TUFT_COUNT = 420             # grass tufts (each a separate object, so it sways from its own base in the game)
-FLOWER_SHARE = 0.35          # tufts with a flower
-GOLEM_AT = (3.9, -1.5)       # x, y of the golem's feet on the slope
-GOLEM_H = 0.8                # the golem's height (letters' cap height 1)
-GOLEM_TURN = 200.0           # degrees about z: its back to the camera, turned a little so the snout shows
-
-
-def hill_z(x, y, crest_left, crest_right):
-    """Height of the hill: a flat crest under the letters falling to the sides, a steep slope down to the camera."""
-    side = 0.0
-    if x < crest_left:
-        side = (crest_left - x) ** 1.4 * 0.35
-    elif x > crest_right:
-        side = (x - crest_right) ** 1.4 * 0.35
-    z = -side
-    if y < 0:
-        t = min(1.0, -y / -HILL_FRONT)
-        z -= HILL_DROP * (t ** 1.35)
-    else:
-        z -= 1.2 * (y / HILL_BACK) ** 2
-    # rolling turf: low swells (they catch the sun in bands) and a little roughness
-    z += noise.noise(Vector((x * 0.32, y * 0.45, 7.0))) * 0.45 * min(1.0, max(0.0, -y) / 1.2)
-    z += noise.fractal(Vector((x * 0.7, y * 0.7, 3.0)), 0.5, 2.0, 3) * 0.03
-    return z
-
-
-def build_hill(total):
-    cl, cr = -total / 2 - 0.2, total / 2 + 0.2
-    nx = int(2 * HILL_X / CELL) + 1
-    ny = int((HILL_BACK - HILL_FRONT) / CELL) + 1
-    bm = bmesh.new()
-    grid = []
-    for j in range(ny):
-        y = HILL_FRONT + j * (HILL_BACK - HILL_FRONT) / (ny - 1)
-        row = []
-        for i in range(nx):
-            x = -HILL_X + i * 2 * HILL_X / (nx - 1)
-            row.append(bm.verts.new(Vector((x, y, hill_z(x, y, cl, cr)))))
-        grid.append(row)
-    for j in range(ny - 1):
-        for i in range(nx - 1):
-            # front faces look at the camera (-y) and up: counter-clockwise seen from above-front
-            bm.faces.new([grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]])
-    ob = new_object("hill", bm)
-    materials(ob, ["grass", "grass_dark"])
-    # darker patches: a slow noise picks the cells of the second grass ramp
-    for f in ob.data.polygons:
-        c = f.center
-        f.material_index = 1 if noise.noise(Vector((c.x * 0.3, c.y * 0.6, 11.0))) > 0.3 else 0
-    return ob, (cl, cr)
-
-
-def build_tufts(crest):
-    r = rng("tufts")
-    obs = []
-    cl, cr = crest
-    for k in range(TUFT_COUNT):
-        # more along the crest, in front of the letters' bases: they look set into the turf
-        if k < TUFT_COUNT * 0.4:
-            x, y = r.uniform(cl, cr), r.uniform(-0.6, -0.15)
-        else:
-            x, y = r.uniform(-HILL_X + 0.3, HILL_X - 0.3), r.uniform(HILL_FRONT + 0.2, 0.2)
-        if abs(x - GOLEM_AT[0]) < 0.35 and abs(y - GOLEM_AT[1]) < 0.35:
-            continue
-        base = Vector((x, y, hill_z(x, y, cl, cr) - 0.02))
-        bm = bmesh.new()
-        h = r.uniform(0.1, 0.2) if y > -0.7 else r.uniform(0.18, 0.4)  # short on the crest: the letters read
-        for b in range(r.randint(5, 8)):
-            a = r.uniform(0, math.tau)
-            off = Vector((math.cos(a), math.sin(a), 0)) * r.uniform(0.0, 0.07)
-            lean = Vector((r.uniform(-0.09, 0.09), r.uniform(-0.05, 0.05), 0))
-            w = r.uniform(0.022, 0.04)
-            p0 = base + off + Vector((-w, 0, 0)); p1 = base + off + Vector((w, 0, 0))
-            tip = base + off + lean + Vector((0, 0, h * r.uniform(0.6, 1.0)))
-            f = bm.faces.new([bm.verts.new(p0), bm.verts.new(p1), bm.verts.new(tip)])
-            f.material_index = 0
-        mats = ["tuft"]
-        if r.random() < FLOWER_SHARE:
-            kind = "flower_a" if r.random() < 0.55 else "flower_b"
-            mats.append(kind)
-            res = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=r.uniform(0.045, 0.065))
-            top = base + Vector((r.uniform(-0.04, 0.04), 0, h * 1.02))
-            for v in res["verts"]:
-                v.co = Vector((v.co.x, v.co.y, v.co.z * 0.7)) + top
-            for f in {f for v in res["verts"] for f in v.link_faces}:
-                f.material_index = 1
-        ob = new_object(f"sway_{k:03d}", bm)
-        materials(ob, mats)
-        obs.append(ob)
-    return obs
-
-
-# ---------------------------------------------------------------------------------------------------------- golem
-# The game's golem, its mesh unchanged: the parts StoneGiant uses (Golem.obj.txt, CC-BY 3.0, Darwin Yamamoto), the free
-# arm mirrored for the other side as the game does, only scaled uniformly and turned.
-GOLEM_DROPPED = {"part29", "part39", "part30", "part32", "part15", "part17", "part18", "part19", "part20", "part21",
-                 "part22", "part23", "part24", "part25", "part26", "part27"}
-GOLEM_ARM = {"part02", "part08", "part01", "part09", "part31", "part10"}
-
-
-def load_golem():
-    allv, faces, cur = [], [], None
-    for line in open(GOLEM, encoding="utf-8"):
-        t = line.split()
-        if not t:
-            continue
-        if t[0] == "o":
-            cur = t[1]
-        elif t[0] == "v":
-            allv.append(Vector((float(t[1]), float(t[2]), float(t[3]))))
-        elif t[0] == "f" and cur not in GOLEM_DROPPED:
-            faces.append((cur, [int(q.split("/")[0]) - 1 for q in t[1:]]))
-    bm = bmesh.new()
-
-    def add(idx, mirror):
-        vs = []
-        for i in idx:
-            p = allv[i]
-            # file (x, y, z), faces -x  ->  Blender (z, x, y): faces -y, up z (a rotation; the winding is kept)
-            q = Vector((p.z if not mirror else -p.z, p.x, p.y))
-            vs.append(bm.verts.new(q))
-        if mirror:
-            vs.reverse()
-        try:
-            bm.faces.new(vs)
-        except ValueError:
-            pass
-    for name, idx in faces:
-        add(idx, False)
-        if name in GOLEM_ARM:
-            add(idx, True)
-    zs = [v.co.z for v in bm.verts]
-    s = GOLEM_H / (max(zs) - min(zs))
-    rot = Matrix.Rotation(math.radians(GOLEM_TURN), 4, "Z")
-    for v in bm.verts:
-        v.co = rot @ ((v.co - Vector((0, 0, min(zs)))) * s)
-    ob = new_object("golem", bm)
-    materials(ob, ["golem"])
-    return ob
+    return [p[0] for p in pieces], width, height
 
 
 # ---------------------------------------------------------------------------------------------------------- export
@@ -535,7 +387,7 @@ def write_obj(path, obs, header):
 
 def preview(obs, name, cam_pos, target, lens):
     sc = bpy.context.scene
-    cols = {"stone": (0.52, 0.48, 0.46, 1), "moss": (0.24, 0.42, 0.21, 1), "grass": (0.3, 0.6, 0.2, 1), "grass_dark": (0.2, 0.45, 0.18, 1), "tuft": (0.45, 0.75, 0.25, 1), "flower_a": (0.9, 0.5, 0.6, 1), "flower_b": (0.95, 0.85, 0.4, 1), "golem": (0.45, 0.42, 0.44, 1)}
+    cols = {"stone": (0.52, 0.48, 0.46, 1), "moss": (0.24, 0.42, 0.21, 1)}
     for m in bpy.data.materials:
         m.diffuse_color = cols.get(m.name.split(".")[0], (1, 0, 1, 1))
     for o in sc.objects:
@@ -559,22 +411,14 @@ def preview(obs, name, cam_pos, target, lens):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    letters, total = build_letters()
-    for ob in letters:
-        ob.location.z -= SINK
-    hill, crest = build_hill(total)
-    tufts_ = build_tufts(crest)
-    golem = load_golem()
-    gx, gy = GOLEM_AT
-    golem.location = Vector((gx, gy, hill_z(gx, gy, *crest) - 0.03))
-    obs = letters + [hill, golem] + tufts_
-    bpy.context.view_layer.update()  # matrix_world must carry the locations set above before export
-    write_obj(os.path.join(OUT_DIR, "titulo-ladera.obj.txt"), obs,
-              f"the title: HEART OF TELLUR (cap height 1, width {total:.3f}) sunk in a grassy slope, tufts and the golem; "
-              "golem from Golem.obj.txt (\"Golem\" by Darwin Yamamoto, CC-BY 3.0)")
+    letters, width, height = build_letters()
+    bpy.context.view_layer.update()  # matrix_world must be current before export
+    write_obj(os.path.join(OUT_DIR, "titulo-letras.obj.txt"), letters,
+              f"the title: HEART / OF / TELLUR in three centred lines (cap height 1, block {width:.3f} x {height:.3f}, "
+              "centred on the origin)")
     if PREVIEW:
         os.makedirs(PREVIEW, exist_ok=True)
-        preview(obs, "ladera", Vector((0, -17, -2.2)), Vector((0, 0, -2.4)), 70)
+        preview(letters, "letras", Vector((0, -16, 0)), Vector((0, 0, 0)), 70)
 
 
 main()
