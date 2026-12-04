@@ -156,7 +156,13 @@ Shader "Nucleo/Light"
                 if (_Mote > 8.5)
                 {
                     float drain = 1.0 - 0.8 * NucleoCorruptionRaw(i.positionWS);
-                    if (_Mote > 11.5) return float4(_Color.rgb, 1); // water shade: multiply blend set by the material
+                    if (_Mote > 11.5)
+                    {
+                        // water shade: multiply blend set by the material; uv.y is the height above the rest line in the
+                        // top cell (cut along the undulating line, so the dark starts at the surface, not a ruled line)
+                        if (i.uv.y > -10.0 && i.uv.y > WaterWaveAt(i.positionWS.x) - _WaterWave.w * 0.5) discard;
+                        return float4(_Color.rgb, 1);
+                    }
                     if (_Mote > 10.5)
                     {
                         // a ring the giant spread: two short dashes running out along the (undulating) line, thinning

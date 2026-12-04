@@ -164,7 +164,11 @@ namespace Nucleo.World
         /// <summary>How much of the distance to a pillar's side counts (under 1: even a pillar's middle keeps its boulders).</summary>
         const float PillarSideK = 0.5f;
         /// <summary>Same as <see cref="PillarSideUnder"/> for a wide wall's side: its boulders start a little off the edge.</summary>
-        const float WallSideUnder = 1.2f;
+        const float WallSideUnder = 0.9f;
+        /// <summary>How fast a wide wall's boulders sink into the dark away from its side (metres of shading per cell): under
+        /// 1 the mass beside a shaft keeps its shape further in, so a narrow shaft has walls with volume instead of a
+        /// lit edge and black beyond (M0, M5, H2, salas-flojas-2).</summary>
+        const float WallSideK = 0.35f;
         /// <summary>Cells the camera sees across and up at the play plane (rounded up): how far the rock must reach.</summary>
         const int ViewCellsW = 32, ViewCellsH = 18;
 
@@ -200,7 +204,7 @@ namespace Nucleo.World
                 {
                     // A wall (a shaft's side, the mass beside a narrow room): its face near the air shows its boulders too,
                     // instead of a flat black band from the very edge (M0, M5, salas-flojas).
-                    sl = Mathf.Min(l, r + 1f) + WallSideUnder; sr = Mathf.Min(l + 1f, r) + WallSideUnder;
+                    sl = Mathf.Min(l, r + 1f) * WallSideK + WallSideUnder; sr = Mathf.Min(l + 1f, r) * WallSideK + WallSideUnder;
                 }
                 // a, d are the bottom corners; b, c the top ones (a, b on the left, c, d on the right)
                 fuv.Add(new Vector2(up + 1f, Mathf.Min(down, sl))); fuv.Add(new Vector2(up, Mathf.Min(down + 1f, sl)));

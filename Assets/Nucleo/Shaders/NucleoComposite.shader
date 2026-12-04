@@ -154,10 +154,18 @@ Shader "Nucleo/Composite"
                 if (!sky && !soft && dM < _NucleoLightRimP.y && dM > _NucleoLightRimP.z)
                 {
                     float up1 = abs(LoadN(p + int2(0, 1)).a) * NUCLEO_FAR, up2 = abs(LoadN(p + int2(0, 2)).a) * NUCLEO_FAR;
-                    float side = abs(LoadN(p + int2(u.x < _NucleoLightKey.x ? 1 : -1, 0)).a) * NUCLEO_FAR;
                     // in a warm pool the rim turns to the fire's colour, stronger, and catches smaller steps (small things read)
                     float gap = pool > 0.0 ? min(_NucleoLightRimP.x, _NucleoLightPoolE.w) : _NucleoLightRimP.x;
-                    float rimK = up1 - dM > gap ? 1.0 : (up2 - dM > gap ? 0.55 : (side - dM > gap ? 0.6 : 0.0));
+                    // the side facing the key: a band _NucleoLight.z pixels wide in three steps (full, 0.55, 0.25), so a wall's
+                    // edge catches the light with some body instead of a one-pixel drawn line; _NucleoLight.y its strength
+                    int sideDir = u.x < _NucleoLightKey.x ? 1 : -1, sideW = (int)_NucleoLight.z;
+                    float sideK = 0.0;
+                    [loop] for (int sk = 1; sk <= 6; sk++)
+                    {
+                        if (sk > sideW) break;
+                        if (abs(LoadN(p + int2(sideDir * sk, 0)).a) * NUCLEO_FAR - dM > gap) { float f = (sk - 1.0) / sideW; sideK = f < 0.34 ? 1.0 : (f < 0.67 ? 0.55 : 0.25); break; }
+                    }
+                    float rimK = up1 - dM > gap ? 1.0 : (up2 - dM > gap ? 0.55 : sideK * _NucleoLight.y);
                     float3 rimC = lerp(_NucleoLightRim.rgb, LightHue(_NucleoLightPoolC.rgb) * LightLum(_NucleoLightRim.rgb), saturate(pool * 2.0));
                     col = lerp(col, rimC * 1.15, rimK * lerp(_NucleoLightRim.a, max(_NucleoLightRim.a, _NucleoLightPoolE.z), pool));
                 }

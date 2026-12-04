@@ -57,6 +57,8 @@ namespace Nucleo.World
 
         // Height of the surface line's rest above the top water cell's floor (the line is drawn around it, see mode 9).
         const float SurfaceRest = 0.94f, BandBelow = 0.19f, BandAbove = 0.21f;
+        /// <summary>Shade uv.y of a cell that is all water (far under any surface line: the shader never cuts it).</summary>
+        const float ShadeFull = -50f;
 
         /// <summary>World y of the surface line's rest over the water at (or just under) <paramref name="world"/>, or null
         /// when there is no open surface there (no water, or water closed by rock).</summary>
@@ -107,8 +109,12 @@ namespace Nucleo.World
                     // volume under the undulating line itself); the shade stops under the lowest trough
                     float bodyTop = open ? y + SurfaceRest - BandBelow : y + 1f;
                     QuadUv(body, bodyT, bodyUv, x, y, 1f, bodyTop - y, Z, 0f, rest - y, rest - bodyTop);
-                    float shadeTop = open ? y + SurfaceRest - look.waveAmp - look.lineWidth * 0.5f : y + 1f;
-                    QuadUv(shade, shadeT, shadeUv, x, y, 1f, shadeTop - y, Z + 0.01f, 0f, 0f, 0f);
+                    // under an open surface the shade reaches up to the band's top and the shader cuts it along the
+                    // undulating line (uv.y = height above the rest line); elsewhere uv.y = ShadeFull, never cut. A flat
+                    // top under the trough drew a ruled line from wall to wall where the dark began (salas-flojas-2).
+                    float shadeTop = open ? y + SurfaceRest + BandAbove : y + 1f;
+                    if (open) QuadUv(shade, shadeT, shadeUv, x, y, 1f, shadeTop - y, Z + 0.01f, 0f, y - rest, shadeTop - rest);
+                    else QuadUv(shade, shadeT, shadeUv, x, y, 1f, shadeTop - y, Z + 0.01f, 0f, ShadeFull, ShadeFull);
                     if (open)
                     {
                         surface.Add(new Vector2Int(x, y));
@@ -128,7 +134,7 @@ namespace Nucleo.World
                         float depth = WaterCells.IsWater(WaterChar(x, y - 1)) ? a.shallowDepth : Mathf.Min(a.shallowDepth, 0.88f);
                         // two overlapping steps (half the glow each): brighter just under the line, fading below it
                         // the band's lower edge wanders (light reaching deeper in some places), never a ruled line
-                        if (a.shallowGlow > 0f)
+                        if (a.shallowGlow * look.shallow > 0f)
                         {
                             float k0 = ShallowReach(x, y), k1 = ShallowReach(x + 1, y);
                             Slant(shallow, shallowT, shallowUv, x, y + 0.88f - depth * k0, y + 0.88f - depth * k1, y + 0.78f, Z - 0.02f);
@@ -160,7 +166,7 @@ namespace Nucleo.World
             }
             Part("Body", ProcMesh.Flat(body, bodyT, "DeepWater", bodyUv), Water(tint, 10f, a.bodyGlow, a, look));
             if (top.Count > 0) Part("Surface", ProcMesh.Flat(top, topT, "WaterSurface", topUv), Water(tint, 9f, a.surfaceGlow, a, look));
-            if (shallow.Count > 0) Part("Shallow", ProcMesh.Flat(shallow, shallowT, "WaterShallow", shallowUv), Pulled(Glow(tint, a.shallowGlow * 0.5f), a));
+            if (shallow.Count > 0) Part("Shallow", ProcMesh.Flat(shallow, shallowT, "WaterShallow", shallowUv), Pulled(Glow(tint, a.shallowGlow * look.shallow * 0.5f), a));
             if (top.Count > 0 && look.rippleGlow > 0f)
             {
                 var rgo = Part("Ripples", new Mesh { name = "WaterRipples" }, Water(tint, 11f, 1f, a, look));
@@ -262,6 +268,7 @@ namespace Nucleo.World
                     drift.Add(go.transform, at, new Vector2(H01(c.x, c.y, 64) < 0.5f ? -1f : 1f, 0f), a.glintSpeed);
                 }
             }
+            BuildSurfaceBreaks(surface, tint);
             var lil = Slot("water.lilies");
             if (lil.density <= 0f) return;
             var mat = M(lil.material);
@@ -274,6 +281,114 @@ namespace Nucleo.World
                 var go = Part("Lily", pad, mat);
                 go.transform.localPosition = new Vector3(c.x + H01(c.x, c.y, 67), c.y + 0.97f, 0.35f + 0.8f * H01(c.x, c.y, 68));
             }
+        }
+
+        /// <summary>Gap (m) kept between a snag's top and the rock above the surface.</summary>
+        const float SnagHeadroom = 0.35f;
+
+        /// <summary>What breaks a wide surface so it never reads as one ruled band from wall to wall (salas-flojas-2,
+        /// optional slots outside the layer contract, only Aguas muertas defines them): "water.snags", drowned trunks,
+        /// reed tufts and stones standing in the water just behind the play plane (the overlay, pulled toward the camera,
+        /// darkens what is under the surface, so each one pierces the line), each with its broken reflection under it
+        /// (short pale dashes, shorter with depth: the pixel-art reflection); and "water.banks", low mud banks rising a
+        /// little out of the water further back (minH-maxH is their width), with reeds on them. Decoration only, no
+        /// colliders; rebuilt with the water.</summary>
+        void BuildSurfaceBreaks(List<Vector2Int> surface, Color tint)
+        {
+            var sn = Slot("water.snags"); var bk = Slot("water.banks");
+            if (sn.density <= 0f && bk.density <= 0f) return;
+            var open = new HashSet<Vector2Int>(surface);
+            var reflect = Pulled(Glow(Color.Lerp(tint, Color.white, 0.35f), 0.16f), kit.agua ?? new AguaConfig());
+            var rippling = waterGo.AddComponent<WaterStreaks>();
+            int k = 0;
+            foreach (var c in surface)
+            {
+                // runs of open surface, from their left end: each run is dressed once along its length
+                if (open.Contains(new Vector2Int(c.x - 1, c.y))) continue;
+                int x1 = c.x;
+                while (open.Contains(new Vector2Int(x1 + 1, c.y))) x1++;
+                int len = x1 - c.x + 1;
+                if (len < 5) continue;
+                float rest = c.y + SurfaceRest;
+                // snags: spaced along the run (never two side by side), clear of the shore foam at both ends
+                if (sn.density > 0f && sn.models.Length > 0)
+                {
+                    float step = Mathf.Lerp(9f, 5f, Mathf.Clamp01(sn.density - 0.5f));
+                    for (float x = c.x + 1.5f + 2.5f * H01(c.x, c.y, 81); x < x1 - 0.5f; x += step * (0.7f + 0.6f * H01(k, c.y, 82)), k++)
+                    {
+                        if (H01(k, c.y, 83) > Mathf.Min(1f, sn.density)) continue;
+                        int cx = Mathf.FloorToInt(x);
+                        int air = 0;
+                        while (c.y + 1 + air < Grid.H && !IsSolidish(Grid.At(cx, c.y + 1 + air)) && air < 12) air++;
+                        float room = air - (1f - SurfaceRest) - SnagHeadroom;
+                        string model = Pick(sn, k + c.y);
+                        float h = Size(sn, H01(k, c.y, 84));
+                        // how much stands above the water: a trunk shows its top half, a tuft or stone a little more
+                        float show = Mathf.Min(h * (0.45f + 0.25f * H01(k, c.y, 85)), room);
+                        if (show < 0.4f) continue;
+                        float z = 0.45f + 1.6f * H01(k, c.y, 86);
+                        var go = PutModelMapped(model, new Vector3(x, rest + show - h, z), h, (H01(k, c.y, 87) - 0.5f) * 80f, MapFor(sn));
+                        if (go == null) continue;
+                        go.transform.SetParent(waterGo.transform, true);
+                        float w = Mathf.Clamp(ModelHalfExtents(model, h, 0f).x * 1.2f, 0.35f, 1.6f);
+                        Reflection(x, rest, w, show, reflect, rippling, k);
+                    }
+                }
+                // banks: a low mound of mud breaking the line further back, one or two per wide run
+                if (bk.density > 0f && len >= 10)
+                {
+                    int n = Mathf.Max(1, Mathf.RoundToInt(bk.density * len / 22f));
+                    for (int b = 0; b < n; b++, k++)
+                    {
+                        float w = Size(bk, H01(k, c.y, 88));
+                        if (len < w + 3f) break;
+                        float x = Mathf.Lerp(c.x + w * 0.5f + 1f, x1 + 1f - w * 0.5f - 1f, (b + 0.2f + 0.6f * H01(k, c.y, 89)) / n);
+                        float rise = 0.18f + 0.3f * H01(k, c.y, 90), depth = w * (0.35f + 0.2f * H01(k, c.y, 91));
+                        float zb = 2.2f + 2.2f * H01(k, c.y, 92);
+                        var mound = Part("Bank", ProcMesh.SmoothRock(seed + k * 13 + c.y, new Vector3(w, rise * 2.6f, depth), 0.5f, 0), M(bk.material));
+                        mound.transform.localPosition = new Vector3(x, rest + rise - rise * 2.6f * 0.5f, zb);
+                        Reflection(x, rest, w * 0.4f, rise * 3f, reflect, rippling, k + 500);
+                        // reeds on the bank's crest
+                        string reed = Pick(bk, k);
+                        int tufts = 2 + Mathf.FloorToInt(3f * H01(k, c.y, 93));
+                        for (int t = 0; t < tufts; t++)
+                        {
+                            float rx = x + (H01(k, t, 94) - 0.5f) * w * 0.6f;
+                            var g = PutModelMapped(reed, new Vector3(rx, rest + rise * 0.6f, zb - depth * 0.2f), 0.7f + 0.8f * H01(k, t, 95), H01(k, t, 96) * 180f, MapFor(bk));
+                            if (g != null) g.transform.SetParent(waterGo.transform, true);
+                        }
+                    }
+                }
+            }
+        }
+
+        // A thing's broken reflection under the surface: 2-4 short pale dashes, narrower and fainter deeper down, drifting
+        // a little side to side (the pixel-art reflection of a still pool, not a mirror image).
+        void Reflection(float x, float rest, float halfW, float height, Material m, WaterStreaks drift, int k)
+        {
+            int rows = Mathf.Clamp(Mathf.RoundToInt(height * 2.2f), 2, 4);
+            for (int r = 0; r < rows; r++)
+            {
+                float y = rest - 0.16f - r * 0.2f;
+                float w = halfW * 2f * (1f - 0.22f * r) * (0.6f + 0.4f * H01(k, r, 97));
+                if (w < 0.15f) break;
+                var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
+                Quad(v, t, uv, -w / 2f, -0.03f, w, 0.06f, 0f);
+                var go = Part("Reflection", ProcMesh.Flat(v, t, "Reflection", uv), r == 0 ? m : FaintReflect(m, r));
+                var at = new Vector3(x + (H01(k, r, 98) - 0.5f) * halfW * 0.5f, y, AguaConfig.OverlayZ - 0.09f);
+                go.transform.localPosition = at;
+                drift.Add(go.transform, at, new Vector2(H01(k, r, 99) < 0.5f ? -1f : 1f, 0f) * 0.12f, 0.08f);
+            }
+        }
+
+        readonly Dictionary<(Material, int), Material> faint = new();
+        Material FaintReflect(Material m, int r)
+        {
+            if (faint.TryGetValue((m, r), out var f)) return f;
+            f = new Material(m);
+            f.SetFloat("_Intensity", m.GetFloat("_Intensity") * (r == 1 ? 0.65f : 0.4f));
+            faint[(m, r)] = f;
+            return f;
         }
 
         GameObject Part(string name, Mesh mesh, Material mat)

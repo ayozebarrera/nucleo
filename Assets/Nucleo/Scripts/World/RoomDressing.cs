@@ -93,7 +93,7 @@ namespace Nucleo.World
         const float RockMossPerFringe = 0.55f;
         /// <summary>How much of the boulders' shading survives deep in the rock mass (NucleoToon _DeepRock): dim domes
         /// instead of a flat black fill beside shafts and over halls (salas-flojas).</summary>
-        const float DeepRock = 0.32f;
+        const float DeepRock = 0.38f;
 
         // ------------------------------------------------------------------ back floor
         // Ground behind the room (back.floor), from the play plane's back edge to the far wall, so that everything in the
@@ -582,6 +582,8 @@ namespace Nucleo.World
                     PutModelMapped(Pick(stn, x), top + new Vector3(0, -0.15f, -1.3f), Size(stn, H01(x, y, 23)), x * 17f, MapFor(stn));
             }
 
+            BuildRunes();
+
             // near: dark shapes well in front. The rule (NearPlacement, design/arte/capas-de-vida.md): from every camera
             // position that shows it, a silhouette stays below the floor line of every column it covers, so it never
             // hides the giant or an enemy; in front of solid rock (the room's edges) it may stand taller.
@@ -666,6 +668,14 @@ namespace Nucleo.World
                     float ch = height * (0.6f + 0.4f * H01(k, 7, 80));
                     go = Put("RuinColumn", ProcMesh.RuinColumn(sd, ch, cr), M(s.material), local, false);
                     go.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
+                    // the stone people's runes (Ruinas, "mid.runes"): some drums carry a sign glowing turquoise
+                    var mr = Slot("mid.runes");
+                    if (mr.density > 0f && H01(k, 8, 80) < 0.5f * mr.density)
+                    {
+                        float sz = Mathf.Clamp(cr * 1.3f, 0.45f, 1.3f);
+                        GlyphArt.Put(transform, "ColumnRune", k, new Vector2(sz, sz), RuneInk(mr),
+                            local + new Vector3(0f, ch * (0.25f + 0.35f * H01(k, 9, 80)), -cr * 1.02f - 0.02f), (H01(k, 10, 80) - 0.5f) * 16f);
+                    }
                     return go;
                 case "arch":
                     go = Put("SoftArch", ProcMesh.Arch(sd, height), M(s.material), local, false);
@@ -683,6 +693,54 @@ namespace Nucleo.World
             }
             go.transform.localRotation = rot;
             return go;
+        }
+
+        Material runeInk;
+        /// <summary>The glowing ink of the stone people's runes: the slot's material colours (its ramp) and emission.</summary>
+        Material RuneInk(BiomeSlot s)
+        {
+            if (runeInk != null) return runeInk;
+            var src = M(s.material);
+            runeInk = GlyphArt.Ink(kit.glyph, "0e2a2a", "2a7a70", "5fd0c0", "c0f8f0");
+            foreach (var c in new[] { "_ColShadow", "_ColMid", "_ColLight", "_ColHigh", "_Emission" })
+                if (src.HasProperty(c)) runeInk.SetColor(c, src.GetColor(c));
+            if (runeInk.HasProperty("_Emission")) runeInk.SetColor("_Emission", runeInk.GetColor("_Emission") * RuneGlow);
+            return runeInk;
+        }
+
+        /// <summary>The runes glow brighter than the zone's other glowing things: they are its sign (salas-flojas-2).</summary>
+        const float RuneGlow = 1.8f;
+
+        /// <summary>Spacing (cells) between two fallen rune stones along the floor, at full density.</summary>
+        const float RuneStoneSpacing = 9f;
+
+        /// <summary>"play.runes" (optional slot outside the layer contract; the Ruinas, salas-flojas-2): fallen carved
+        /// blocks of the stone people lying just behind the play plane, each with one of the giants' signs cut in its
+        /// face and glowing (the slot's leaves material is the ink; its emission is the glow). Spaced along the floors
+        /// (never two together), decoration only.</summary>
+        void BuildRunes()
+        {
+            var s = Slot("play.runes");
+            if (s.density <= 0f || s.models.Length == 0) return;
+            var ink = RuneInk(Slot("mid.runes").density > 0f ? Slot("mid.runes") : s);
+            float next = 2f + 4f * H01(3, 1, 85);
+            int k = 0;
+            foreach (var f in floors)
+            {
+                if (f.x + 0.5f < next || IsSolidish(Grid.At(f.x, f.y + 1)) || Grid.At(f.x, f.y + 1) != '.') continue;
+                if (!IsRock(Grid.At(f.x - 1, f.y)) || !IsRock(Grid.At(f.x + 1, f.y))) continue; // not on a ledge's lip
+                next = f.x + RuneStoneSpacing / Mathf.Max(0.2f, s.density) * (0.7f + 0.6f * H01(f.x, f.y, 86));
+                string model = Pick(s, k + f.x);
+                float h = Size(s, H01(f.x, f.y, 87));
+                float yaw = (H01(f.x, f.y, 88) - 0.5f) * 30f;
+                float z = 1.0f + 0.8f * H01(f.x, f.y, 89);
+                var go = PutModelMapped(model, new Vector3(f.x + 0.5f, f.y + 0.95f, z), h, yaw, MapFor(s));
+                if (go == null) continue;
+                var half = ModelHalfExtents(model, h, yaw);
+                float sz = Mathf.Clamp(Mathf.Min(h * 0.7f, half.x * 1.3f), 0.35f, 1.0f);
+                GlyphArt.Put(transform, "Rune", k + f.y, new Vector2(sz, sz), ink, new Vector3(f.x + 0.5f, f.y + 0.95f + h * 0.45f, z - half.y - 0.03f), (H01(f.x, f.y, 90) - 0.5f) * 20f);
+                k++;
+            }
         }
 
         /// <summary>Half the extent along x (x) and z (y) of a kit model scaled to <paramref name="height"/> and turned by

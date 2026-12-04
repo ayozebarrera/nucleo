@@ -36,7 +36,7 @@
    "sway": 0.15,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.5,
+   "rim": 0.3,
    "band": "back"
   },
   {
@@ -331,7 +331,7 @@
    "sway": 0,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.6,
+   "rim": 0.3,
    "band": "back"
   },
   {
@@ -348,7 +348,7 @@
    "sway": 0.06,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.8,
+   "rim": 0.3,
    "band": "back"
   },
   {
@@ -370,46 +370,31 @@
   },
   {
    "name": "column",
-   "colors": [
-    "3a3a36",
-    "52524a",
-    "6e6c60",
-    "8c8878"
-   ],
+   "colors": ["5a5850", "7a776c", "9c978a", "c4bdac"],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.8,
+   "rim": 0.35,
    "band": "back"
   },
   {
    "name": "ruinMid",
-   "colors": [
-    "2a2c2a",
-    "3a3c38",
-    "4c4e48",
-    "605e56"
-   ],
+   "colors": ["3e3e3a", "58574f", "767368", "9a9584"],
    "mask": "",
    "emission": "",
    "emissionK": 0,
    "sway": 0,
    "moss": 0,
    "noOutline": true,
-   "rim": 0.7,
+   "rim": 0.35,
    "band": "mid"
   },
   {
    "name": "carved",
-   "colors": [
-    "30322e",
-    "48483f",
-    "625f52",
-    "807a68"
-   ],
+   "colors": ["4a4840", "6a675c", "8e8a7c", "b8b2a0"],
    "mask": "",
    "emission": "",
    "emissionK": 0,
@@ -631,7 +616,7 @@
    ],
    "material": "hangMoss",
    "leaves": "",
-   "density": 0.8,
+   "density": 0.3,
    "minH": 1,
    "maxH": 3,
    "note": "",
@@ -734,7 +719,7 @@
     "Pebble_Round_1",
     "Pebble_Round_2"
    ],
-   "material": "amber",
+   "material": "glow",
    "leaves": "",
    "density": 1.2,
    "minH": 0.18,
@@ -748,7 +733,7 @@
    "models": [
     "Pebble_Round_2"
    ],
-   "material": "amber",
+   "material": "glow",
    "leaves": "",
    "density": 1.0,
    "minH": 0.15,
@@ -863,7 +848,9 @@
    "note": "",
    "yawJitter": -1,
    "keepHeight": false
-  }
+  },
+  {"slot": "play.runes", "models": ["stone_largeA", "rock_largeD", "stone_largeB"], "material": "carved", "leaves": "", "density": 1.0, "minH": 0.9, "maxH": 1.6, "note": "salas-flojas-2: fallen carved blocks of the stone people just behind the play plane, a sign of the giants glowing turquoise on each (RoomView.BuildRunes)", "yawJitter": -1.0, "skyOnly": false, "keepHeight": false, "xFrom": 0.0, "xTo": 1.0},
+  {"slot": "mid.runes", "models": [], "material": "glow", "leaves": "", "density": 1.0, "minH": 1, "maxH": 2, "note": "salas-flojas-2: the runes' ink (material, emission) and how many of the columns carry one", "yawJitter": -1.0, "skyOnly": false, "keepHeight": false, "xFrom": 0.0, "xTo": 1.0}
  ],
  "grassDensity": 0.15,
  "rockMoss": 0.25,
