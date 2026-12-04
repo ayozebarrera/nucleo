@@ -303,5 +303,68 @@ namespace Nucleo.VisualTest
             m.RecalculateNormals(); m.RecalculateBounds();
             return m;
         }
+            /// <summary>
+        /// A crystal cluster (the Lagos' vault, lagos-dia 2026-12-04): one big six-sided prism with a pointed tip and a
+        /// ring of smaller ones leaning out of the same foot, all in one flat-shaded mesh, so the toon ramp gives each
+        /// facet one clean band and the cluster reads as one composed piece, not loose spikes. Base at the origin,
+        /// growing up (+y) to about <paramref name="height"/>; turned upside down it hangs from a ceiling. Kept shallow
+        /// in z (like <see cref="Spire"/>) so it keeps its silhouette in the side view. Deterministic for a seed.
+        /// </summary>
+        public static Mesh CrystalCluster(int seed, float height)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            void Prism(Vector3 foot, Vector3 dir, float len, float r, int sd)
+            {
+                dir.Normalize();
+                var side = Vector3.Cross(dir, Vector3.forward);
+                if (side.sqrMagnitude < 1e-4f) side = Vector3.right;
+                side.Normalize();
+                var fwd = Vector3.Cross(side, dir);
+                const int sides = 6;
+                float shoulder = len * (0.66f + 0.12f * Mathf.Abs(Hash(sd, 1, 7, 3)));
+                float twist = Hash(sd, 2, 7, 3) * 0.5f;
+                int b = v.Count;
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = (i + twist) / sides * Mathf.PI * 2f;
+                    var off = (side * Mathf.Cos(a) + fwd * Mathf.Sin(a)) * r;
+                    off.z *= CrystalDepthKept;
+                    v.Add(foot - dir * len * 0.15f + off * 0.85f);   // buried in the ceiling
+                    v.Add(foot + dir * shoulder + off);
+                }
+                int tip = v.Count;
+                v.Add(foot + dir * len);
+                void Tri(int x, int y, int z)
+                {
+                    // outward winding, whatever way the basis turned: the face looks away from the prism's axis
+                    Vector3 c = (v[x] + v[y] + v[z]) / 3f, axis = foot + dir * Vector3.Dot(c - foot, dir);
+                    if (Vector3.Dot(Vector3.Cross(v[y] - v[x], v[z] - v[x]), c - axis) < 0f) t.AddRange(new[] { x, z, y });
+                    else t.AddRange(new[] { x, y, z });
+                }
+                for (int i = 0; i < sides; i++)
+                {
+                    int lo = b + i * 2, hi = lo + 1, lo2 = b + (i + 1) % sides * 2, hi2 = lo2 + 1;
+                    Tri(lo, hi, lo2); Tri(hi, hi2, lo2); Tri(hi, tip, hi2);
+                }
+            }
+            // the big one, leaning a little
+            float lean = 0.18f * Hash(seed, 3, 95, 1);
+            Prism(Vector3.zero, new Vector3(lean, 1f, 0.1f * Hash(seed, 4, 95, 1)), height, height * 0.15f, seed);
+            // the ring: 4 to 6 smaller crystals out of the same foot, fanning out, longer on one side than the other
+            int n = 4 + Mathf.Abs(seed) % 3;
+            for (int k = 0; k < n; k++)
+            {
+                float a = (k + 0.35f * Hash(seed, k, 96, 2)) / n * Mathf.PI * 2f;
+                float spread = 0.45f + 0.55f * Mathf.Abs(Hash(seed, k, 97, 2));
+                float len = height * (0.3f + 0.42f * Mathf.Abs(Hash(seed, k, 98, 2))) * (Mathf.Cos(a) * lean > 0f ? 1.15f : 0.9f);
+                var foot = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a) * 0.5f) * height * 0.11f;
+                var dir = new Vector3(Mathf.Cos(a) * spread, 1f, Mathf.Sin(a) * spread * 0.4f);
+                Prism(foot, dir, len, len * (0.16f + 0.05f * Mathf.Abs(Hash(seed, k, 99, 2))), seed * 31 + k);
+            }
+            return Flat(v, t, "Crystals" + seed);
+        }
+
+        /// <summary>How much of its modelled depth (z) a crystal cluster keeps (see <see cref="CrownDepthKept"/>).</summary>
+        const float CrystalDepthKept = 0.55f;
     }
 }

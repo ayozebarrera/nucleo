@@ -12,7 +12,7 @@ arriba a la luz que sube desde abajo, cada vez más fuerte, hasta el propio núc
   teñidas, luces teñidas, oscurecer la corrupción, borde de luz (rim) en el plano de juego y exposición de zona.
 - Un bioma **sin bloque** se dibuja sin el pase de luz.
 - Test: `Assets/Tests/EditMode/ZoneLightTests.cs` (los biomas construidos tienen luz, rangos sanos, la Grieta más oscura
-  que el Bosque, el Pueblo sin haces).
+  que el Bosque, el Pueblo sin haces, los Lagos tan claros como el Bosque y el Núcleo oscuro).
 - Capturas de referencia: `production/qa/evidence/luz-zonas/` (P2, G1, G2, G7, B1, B3, B10, título, mapa).
 
 ## Zonas construidas
@@ -28,7 +28,7 @@ arriba a la luz que sube desde abajo, cada vez más fuerte, hasta el propio núc
 | **Las Ruinas** | Haces fríos entre columnas | Ciudad del pueblo de piedra: columnas y muros rotos de piedra clara, runas turquesa en piedras caídas | `exposure 0.6`, `shaftStrength 0.5` |
 | **Los Hornos** | Brasas que suben desde abajo | Forja del pueblo de piedra: humo marrón, pilares perdidos en la oscuridad, escoria que brilla en el suelo, chispas que suben. Sombra cálida (no morada). Decidido por mí siguiendo la línea elegida (2026-12-03, noche) | `exposure 0.85`, `colorK 0.85`, `keyY -0.15`, `shadow 2a0e06` |
 | **Aguas muertas** | Casi ninguna: el núcleo del gigante | Agua negra azulada, árboles muertos ahogados, niebla espesa; pocos destellos de alga azul pálido. Decidido por mí siguiendo la línea elegida (2026-12-03, noche) | `exposure 0.36`, `colorK 0.25`, `shaftStrength 0` |
-| **Lagos** | El agua turquesa y las setas, desde abajo | Caverna lacustre (arte-lagos, 2026-12-04): paleta de agua honda, del azul casi negro al turquesa; luz clave turquesa bien por debajo de la pantalla (`keyY -0.55`, 5 escalones, `keyFalloff 0.22`: un halo suave, no una cúpula que lave la escena), apertura tenue (0,12), sin haces; las sombras índigo de la dirección C (elegida el 2026-12-03) se quedan. Estalagmitas y estalactitas mojadas en la niebla, arcos de roca, juncos, algas colgando, setas turquesa que brillan, nenúfares sobre el agua honda; el agua más visible (`agua.json`: cuerpo 0,2, superficie 1,0, banda clara bajo la superficie en dos escalones y destellos que derivan; G10 y Aguas muertas comprobadas, capturas G10 y M1). Pocas esquirlas de ámbar: anuncian las Ruinas. Capturas: `production/qa/evidence/arte-lagos/` (antes y después) | `exposure 0.76`, `colorK 0.3`, `keyY -0.55`, `shadow 0c1440` |
+| **Lagos** | **De día bajo tierra** (2026-12-04, idea del desarrollador): una bóveda de cristales con luz propia | Como en los animes de mazmorras hondas con cristales en el techo: se viene de zonas oscuras (Aguas muertas, la Grieta) y de pronto hay mucha luz. Luz clave arriba (`keyY 1.2`) en blanco turquesa (`bff5ec`), haces que bajan de la bóveda (`shaftStrength 0.45`, 7), borde de luz claro; las sombras índigo de la dirección C se quedan (`shadow 142a5c`). Cúmulos de cristal compuestos (un cristal grande y 4–6 menores de un mismo pie, `ProcMesh.CrystalCluster`) colgando del techo de cada sala (`ceil.crystals`, emisivos, cada uno con su haz de luz debajo) y en la bóveda del fondo (`proc:crystal` en `far.trees` y `mid.trees`, material en `leaves`). Fondo un par de escalones más claro en la misma paleta turquesa (dos tonos claros nuevos en `backPalette`), haces del color del cristal (`rays c8fff4`), agua con más cáusticas (`causticGlow 0.16`, `shade 0.2`). Siguen las estalagmitas, arcos, juncos, setas y nenúfares de arte-lagos. Capturas: `production/qa/evidence/lagos-dia/` | `exposure 1.0`, `keyY 1.2`, `shaftStrength 0.45`, `colorK 0.45` |
 
 ## Luz local
 
@@ -56,5 +56,25 @@ exposición solo alrededor del campamento, para que se lea lo pequeño (tarros, 
 | **Ruinas** | Vetas de ámbar | Luz ámbar desde abajo que sale de las vetas; sombras frías para que el ámbar destaque. |
 | **Núcleo** | El propio núcleo | La luz más fuerte del juego, desde abajo; el final del descenso. |
 
-Luz desde abajo: basta con `keyY < 0` y sin haces (Sima, Hornos, Lagos); los haces siguen pensados para caer desde
+Luz desde abajo: basta con `keyY < 0` y sin haces (Sima, Hornos); los haces siguen pensados para caer desde
 arriba.
+
+## Lagos: de día bajo tierra (2026-12-04, idea del desarrollador)
+
+Aprobada por el desarrollador: los Lagos parecen "de día bajo tierra", como las mazmorras muy hondas de los animes con el
+techo lleno de cristales. Sustituye a la luz desde abajo de arte-lagos (que queda en el historial de git). El Núcleo se
+queda oscuro y la paleta turquesa elegida para los Lagos se mantiene (solo se aclaran sus escalones y se añaden dos tonos
+claros de la misma familia).
+
+- Luz: bloque `lagos` de `luz-zonas.json` (tabla de arriba).
+- Cristales: `ProcMesh.CrystalCluster` (un cristal grande y un anillo de 4–6 menores de un mismo pie, una sola malla de
+  caras planas: una pieza compuesta, no espigas sueltas). En el techo de las salas (`ceil.crystals` en `Biomes/lagos.json`):
+  solo en el techo de la sala (no bajo plataformas), separados ~9 celdas, como mucho el 42 % del hueco libre, entre 0,9 y
+  2,2 m detrás del plano de juego (el gólem pasa por delante), sin colisión; bajo cada uno un haz (`rays` del bioma). En la
+  bóveda del fondo: `proc:crystal` en `far.trees` y `mid.trees`, con el material de `leaves`.
+- Haces: el campo nuevo `rays` / `raysIntensity` del bioma tiñe los haces (`far.rays` y los de los cristales); sin él,
+  los de siempre (`d4e3a0`, 0,07).
+- Test: `ZoneLightTests` (Lagos tan claro como el Bosque, más que Grieta, Aguas y Núcleo; Núcleo ≤ 0,6) y `LakeLookTests`
+  (cúmulo de cristal y bóveda del bioma).
+- Capturas antes y después: `production/qa/evidence/lagos-dia/` (B11, L11, L1, L2, L3, L4, L5, L7, L8, G10, y M6 → L13
+  para el contraste al entrar desde Aguas muertas).
