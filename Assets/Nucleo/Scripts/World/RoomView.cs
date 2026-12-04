@@ -285,7 +285,7 @@ namespace Nucleo.World
                 float rad = Mathf.Max(r.width, r.height) * 0.5f + extra;
                 if (rad > bestCorrupt) { bestCorrupt = rad; CorruptCenter = new Vector3(r.center.x, r.center.y, 0.5f); CorruptRadius = rad; }
             }
-            foreach (char ch in "cDFkwMKNSXBAmLneobqgjzuyWsxdrtafGCRp")
+            foreach (char ch in "cDFkwMKNSXBAmLQneobqgjzuyWsxdrtafGCRp")
                 foreach (var cells in g.Groups(ch))
                 {
                     var r = RoomGrid.Bounds(cells);

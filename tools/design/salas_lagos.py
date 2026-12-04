@@ -212,7 +212,8 @@ r.save({"1": "M6.2", "2": "L5.3"}, mapxy=(14, 11),
 r = Room("L10", "Cueva de ecos", 40, 20)
 r.carve(1, 1, 38, 18).carve(1, 12, 38, 18, "~")         # dark cave: air above, flooded below (surface row 12)
 r.door_side("T", 2, 5, "1")                             # the well under L3's glyph door
-r.fill(7, 1, 8, 9).fill(6, 1, 6, 9, "v")                # a crystal rib with vines up to the well (the way out)
+r.fill(6, 1, 8, 9).fill(4, 1, 5, 9, "v")                # a crystal rib with vines up to the well (the way out),
+                                                        # right under it: the climb centres the body on the vines
 r.fill(16, 8, 21, 8)                                    # the crystal ledge the submerged mushroom throws you to
 r.put(13, 18, "m")                                      # the submerged mushroom (SETAS + AGUA)
 r.fill(25, 1, 25, 7, "v").fill(27, 4, 37, 4).put(33, 3, "K")   # vines up to the high ledge: fragment 6

@@ -1,0 +1,4 @@
+Galería 2026-12-04 08:53 (worktree e0018d3)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-lianas-validador/Builds/macOS-test/Nucleo.app
+Manifiesto: /private/tmp/claude-501/s/967113873994/scratchpad/manif.txt
+Lanzamientos: 3; capturas correctas: 3; fallidas: 0; tiempo: 20 s

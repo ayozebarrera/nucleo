@@ -87,8 +87,8 @@ r.save({"1": "S5.2", "2": "B13.2"}, mapxy=(6, 8),
 # ---------------------------------------------------------------- S7: the bottom (murky pool down to Aguas muertas)
 r = Room("S7", "Fondo de la sima", 24, 32)
 r.carve(1, 1, 22, 30).door_side("T", 6, 9, "1")
-r.fill(1, 6, 9, 6).fill(14, 14, 22, 14).fill(1, 22, 10, 22)   # ledges down
-r.fill(10, 1, 11, 25, "v")                               # roots back up to the door (no trap without AGUA)
+r.fill(1, 6, 7, 6).fill(14, 14, 22, 14).fill(1, 22, 7, 22)    # ledges down
+r.fill(8, 1, 9, 25, "v")              # roots back up to the door, right under it (the climb centres the body on them)
 r.carve(1, 26, 22, 26, "w").carve(1, 27, 22, 30, "~")
 r.door_side("B", 10, 13, "2")
 r.save({"1": "S4.2", "2": "M1.3"}, mapxy=(1, 9),

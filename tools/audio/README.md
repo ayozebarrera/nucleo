@@ -29,7 +29,7 @@ en los bucles), pico real ≤ −1 dBTP.
 
 Ficheros: `build.sh` (entrada), `synth/build.py` (lista de clips, objetivos de sonoridad, escritura), `synth/dsp.py`
 (filtros, envolventes, modelos modales, reverb, sonoridad), `synth/gen_sfx.py`, `synth/gen_voice.py`,
-`synth/gen_music.py` (música y ambientes).
+`synth/gen_music.py` (música y ambientes); recetas añadidas después: `gen_new.py`, `gen_bosses.py`, `gen_criaturas.py`, `gen_jefes_sfx.py`, `gen_jefes_musica.py`, `gen_zonas_musica.py`, `gen_agua_sfx.py`.
 
 ## El motivo
 
@@ -241,6 +241,18 @@ un barrido invertido delante y la voz magenta detrás; orbe, suelo corrupto, pú
 y 4 de la anguila y el draco (`tell_anguila`, `anguila_dart`, `tell_draco`, `draco_stoop`). Cableado por nombre y
 volumen en `centinela-jefe.json`, `ahogado.json`, `sombra.json` (campos `*Sound` / `*Volume`) y `enemigos.json`. Se
 siguen usando a propósito `crystal_fall` cuando estallan los cristales del Centinela y del Ahogado en la derrota.
+
+### Sonidos propios del cangrejo, la medusa y la red de raíces (2026-12-04, `synth/gen_agua_sfx.py`)
+
+El cangrejo dejó de usar `tell_escarabajo`, `ram` y `deep_reject`, y la medusa `tell_polilla` (su pulso sonaba en
+silencio). 16 recetas: `cangrejo_step_1..3` (tres patitas sobre piedra mojada), `tell_cangrejo` (pinzas arriba: crujido
+de caparazón y dos chasquidos), `cangrejo_pinch`, `cangrejo_shell` (puñetazo que rebota: golpe sordo y un anillo corto de
+litófono), `cangrejo_hit`, `cangrejo_defeat`; `tell_medusa` (la luz se carga: tono cálido y redondo que sube una cuarta
+con un latido que se acelera), `medusa_discharge` (la descarga: golpe de agua, florecer del tono, chisporroteo redondo
+y burbujas, nunca un zumbido eléctrico), `medusa_hit`, `medusa_defeat`; `raices_open`, `raices_select`, `raices_sink`,
+`raices_wake` (raíces que crujen, tierra, el zumbido en Re y los litófonos del altar). Cableado en `enemigos.json`
+(cangrejo y medusa). Sin gancho en el código todavía: pasos y golpes recibidos; la red de raíces vive en la rama
+`red-raices`. Detalle: `production/qa/evidence/sonidos-agua/resumen.md`.
 
 ### Música de jefe (2026-12-04, `synth/gen_jefes_musica.py`)
 

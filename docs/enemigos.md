@@ -48,7 +48,12 @@ Regla comprobada por tests (`Assets/Tests/EditMode/EnemyLogicTests.cs`): ningún
 
 Modelos: Quaternius (CC0) horneados con `tools/art/bake_creature.py` y adaptados con `tools/art/reshape_creature.py`
 (polilla: alas agrandadas a alas de polilla; brote: sin el sombrero; larva: más ancha y baja) a `Assets/Art/Models/Creatures/*.bytes`
-(créditos en `Assets/Art/CREDITS.md`). Leyenda de salas: `e` larva, `o` polilla, `b` brote, `q` escarabajo, `g` raíz, `j` enjambre, `z` cangrejo, `u` medusa, `s` murciélago de raíz, `x` escoria, `d` centinela (tools/design/salas_lib.py).
+(créditos en `Assets/Art/CREDITS.md`). Leyenda de salas: `e` larva, `o` polilla, `b` brote, `q` escarabajo, `g` raíz, `j` enjambre, `z` cangrejo, `u` medusa, `y` anguila, `W` draco de cornisa, `s` murciélago de raíz, `x` escoria, `d` centinela (tools/design/salas_lib.py).
+
+**Jefes (7 salas de jefe, al día 2026-12-04):** G11 Guardián de la grieta (gólem guardián, `guardian-grieta.json`),
+B10 Guardiana del bosque (`ForestGuardian`, `guardian-bosque.json`), L8 Serpiente de cristal, F6 El Capataz, R9 Último
+Centinela, M3 El Ahogado y N2 Sombra del núcleo (secciones abajo). Cada jefe vencido da un núcleo de guardián
+(`design/sistemas/economia-y-mejoras.md` § 12). Piloto de combates: `production/qa/jefes.md`.
 
 ## Enemigos de los Lagos (design/zonas/lagos-turquesa.md, "Enemigos de los Lagos: de uno en uno")
 
@@ -78,8 +83,12 @@ por la cola al agujero y se estira con el alcance (la vista escala el modelo a l
 
 Modelos (Quaternius, CC0; `Assets/Art/CREDITS.md`): cangrejo = "Crab Enemy" aplanado y partido en caparazón, pinzas y
 patas; medusa = sombrero de "Mushroom" más cinco "Tentacle", compuesta y animada por `tools/art/compose_medusa.py`;
-anguila = "Piranha" estirada. Sonidos de la anguila: reutiliza `tell_murcielago` y `murcielago_swoop` (pendiente de
-sonidos propios). Evidencia: `production/qa/evidence/enemigos-agua/`.
+anguila = "Piranha" estirada. Sonidos (enemigos.json, 2026-12-04): los tres tienen los suyos. Anguila: `tell_anguila`,
+`anguila_dart`. Cangrejo (`tools/audio/synth/gen_agua_sfx.py`): `tell_cangrejo` (pinzas arriba, dos chasquidos),
+`cangrejo_pinch` (pellizco), `cangrejo_shell` (puñetazo que rebota, `deflectSound`), `cangrejo_defeat`. Medusa:
+`tell_medusa` (la luz se carga), `medusa_discharge` (el pulso; antes sonaba en silencio), `medusa_defeat`. Generados
+pero sin gancho en el código todavía: `cangrejo_step_1..3`, `cangrejo_hit`, `medusa_hit`
+(`production/qa/evidence/sonidos-agua/resumen.md`). Ninguno escuchado. Dónde viven hoy en los Lagos: `design/zonas/lagos-turquesa.md`, "Construido (2026-12-04)". Evidencia: `production/qa/evidence/enemigos-agua/`.
 
 ## Enemigo de La Cornisa (tools/design/salas_cornisa.py, K1, K3 y K5)
 
@@ -92,8 +101,8 @@ debajo, nunca por encima); `followSpeed`, `leash` (lo sigue desde arriba a 3,2 m
 de su sitio); `alignRange` (avisa cuando está a 0,8 m de su vertical); `telegraph` (se inclina de morro y se enciende,
 0,65 s, quieto: el picado no gira, basta apartarse); `stoopSpeed`, `maxDrop` (picado vertical a 16 m/s hasta la roca o
 10 m); `recover` (aturdido donde cayó, 1,2 s: la ventana de castigo); `riseSpeed`, `cooldown` (sube a 4 m/s y espera
-1,4 s); `bobY`, `bobPeriod` (vaivén del viento, solo aspecto). Solo pica desde su altura. 2 golpes. Sonidos: reutiliza
-`tell_polilla` y `murcielago_swoop` (pendiente de sonidos propios).
+1,4 s); `bobY`, `bobPeriod` (vaivén del viento, solo aspecto). Solo pica desde su altura. 2 golpes. Sonidos propios:
+`tell_draco` y `draco_stoop` (sin escuchar).
 
 ## Enemigo de La Sima (tools/design/salas_sima.py, S2 y S4)
 
@@ -389,6 +398,23 @@ Modelos (CC0, `Assets/Art/CREDITS.md`): escoria = Quaternius "Green Spiky Blob" 
 esquirlas de brasa y el ojo fundido (`tools/art/reshape_creature.py --rename 2=Spikes`: las esquirlas venían con el
 mismo material que el blanco del ojo); centinela = Quaternius "Mech" (Animated Mech Pack, el de la abeja), sin la
 cabeza y antenas del piloto (`bake_creature.py --split Head=Drop`) y partido por huesos en cuerpo, piernas, pies y la
-cúpula (lente de runa) para pintarlo en piedra clara. Sonidos: reutilizan los ganchos existentes (`tell_brote`,
-`tell_escarabajo`, `ram`, `deep_reject`); sin sonido propio todavía.
+cúpula (lente de runa) para pintarlo en piedra clara. Sonidos propios (enemigos.json, 2026-12-04): escoria
+`tell_escoria` y `escoria_hop`; centinela `tell_centinela` y `centinela_kick` (sin escuchar).
+
+## Jefes de la Grieta y del bosque (G11 y B10)
+
+Datos: `Assets/Nucleo/Data/guardian-grieta.json` (G11) y `Assets/Nucleo/Data/guardian-bosque.json` (B10). No tienen
+sección propia más larga porque son anteriores al mundo C; resumen de lo que dicen los JSON (comprobado leyendo):
+
+- **G11, Guardián de la grieta** (gólem guardián, `Guardian`): `punchDamage` 1,6, dos fases (`phase2Health` 50, avisos
+  ×0,8, esperas ×0,65, anda ×1,5, combos 60 %). Ataques en los datos: martillazo con onda (`slam*`), lluvia
+  (`rain*`), barrido (`sweep*`), embestida (`charge*`), salto (`leap*`) y derrumbe (`cave*`, 5 bloques). Da la veta
+  *Corteza*. Música `boss_guardian` / `boss_guardian_2`.
+- **B10, Guardiana del bosque** (`ForestGuardian`, la cierva): `punchDamage` 1,6, tres fases (`phaseThresholds` 66 y
+  33). Ataques: embestida (`charge*`), raíz que corre por el suelo (`root*`), esporas que caen y flotan (`spore*`),
+  salto (`leap*`) y abanico de erupciones (`fan*`). Da SETAS y la veta *Zancada*. Música `boss_guardiana` /
+  `boss_guardiana_2`.
+
+Qué ataque se abre en cada fase está en el código (`Guardian.cs`, `ForestGuardian.cs`): sin comprobar aquí. Ninguno de
+los dos declara sus ataques al piloto de combates, así que no tienen datos en `production/qa/jefes.md`.
 

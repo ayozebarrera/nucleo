@@ -63,6 +63,7 @@ Reglas del puzzle (de `plan-v2.md` y del nivel de estilo):
 | MEMORIA_1 | recuerdo | G9 Santuario de la grieta | Grieta | sello final (1/4) |
 | CORAZÓN | estado de zona | B6, al curar el Corazón del bosque | Bosque | raíces dormidas del bosque (B4, B5) |
 | MEMORIA_2 | recuerdo | B8 Santuario del bosque (tras puerta de glifos) | Bosque | sello final (2/4) |
+| PISOTON | poder | B8 Santuario del bosque (altar, junto a MEMORIA_2) | Bosque | suelo de raíz seca (B3 → B4, galería baja de G4); rebota sobre espinas sin daño (`design/sistemas/pisoton.md`) |
 | SETAS | poder | B10, la Guardiana del bosque (cierva) | Bosque | toda seta gris de todas las zonas rebota |
 | AGUA | poder | L4 Manantial (mitad de los Lagos) | Lagos | agua honda (entrar, bucear, corrientes, setas sumergidas); la estera del agua turbia se purifica con ella, desde arriba o desde abajo |
 | MEMORIA_3 | recuerdo | L6 Santuario del lago | Lagos | sello final (3/4) |
@@ -70,6 +71,11 @@ Reglas del puzzle (de `plan-v2.md` y del nivel de estilo):
 | CARGA | poder | R4 Templo (mitad de las Ruinas; R3 si D7 = 7 salas) | Ruinas | raíces profundas (rojo oscuro) |
 | LANZAR | poder | El Último Centinela (jefe de las Ruinas) | Ruinas | nodos altos fuera de alcance |
 | MEMORIA_4 | recuerdo | El Último Centinela (D6) | Ruinas | sello final (4/4) |
+| TREPAR | poder | K6 Torre del viento (La Cornisa) | Cornisa | salto entre paredes: la torre R7 y la trampilla del Centinela (R9) en las Ruinas |
+
+> **Construido (2026-12-04), manda sobre esta tabla** (`tools/design/salas_*.py`): EMBESTIDA se llama **FUERZA** en el
+> juego y la da la Serpiente (L8); **CARGA** la da El Capataz (F6, Los Hornos); **LANZAR** la da El Ahogado (M3, Aguas
+> muertas); MEMORIA_4 sigue en el Último Centinela (R9). Ver § 14.
 
 Jefes: Guardián de la grieta (G11), Guardiana del bosque (B10), Serpiente de cristal (L8), Último Centinela (R9, o R7 con
 D7 = 7 salas), Sombra del núcleo (N2). Cada uno cierra su sala hasta vencerlo y abre la salida de su zona.
@@ -470,3 +476,16 @@ LANZAR (El Ahogado, M3), CARGA (El Capataz, F6), FUERZA (la Serpiente, L8), TREP
 usan de momento el gólem guardián. Diferencias con `grafo.json` (que sigue siendo el plano de intención): las Ruinas
 siguen el esquema de puertas de `salas_ruinas.py` (FUERZA en las puertas del pueblo y del taller, LEER en el templo,
 CARGA hacia la plaza, TREPAR en la torre y la trampilla del Centinela), y N1 -> N2 no pide LANZAR.
+
+## 14. Estado al día (2026-12-04)
+
+- **Jefes propios en todas las salas de jefe** (ya no usan el gólem guardián salvo G11): Serpiente de cristal (L8),
+  El Capataz (F6), Último Centinela (R9), El Ahogado (M3), Sombra del núcleo (N2); en el bosque, la Guardiana
+  (`ForestGuardian`, B10). Detalle en `docs/enemigos.md`. Índice por zona: `design/estado-del-mundo.md`.
+- **Poderes del juego** (`Completion.Abilities`, 10): PURIFICAR, LIANAS, LEER, FUERZA, SETAS, CARGA, PISOTON, TREPAR,
+  LANZAR, AGUA. CORAZON es estado de zona e INSCRIPCION un objeto: no cuentan como poder.
+- **% de completado** (`production/qa/revision.md`): cada cosa pesa lo mismo; hoy **130 cosas** = 83 salas (sin el
+  Pueblo) + 7 jefes + 10 poderes + 11 esquirlas de memoria + 19 vetas (16 en altares y 3 en el taller del amigo).
+  Cada una vale ~0,8 %. PISOTON y TREPAR faltaban en la lista; un test exige ahora que estén todos los del catálogo.
+  Todo es alcanzable según el validador; una partida al 100 % no se ha jugado (sin comprobar).
+- **Esquirlas de memoria:** 11 en las salas (`Inventory.ShardTotal`), no 7 como en § 9.
