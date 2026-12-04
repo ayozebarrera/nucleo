@@ -51,19 +51,24 @@
 
 ## 2. Arte de salas
 
-- **Salas flojas, tanda 5** **[en marcha]** (rama `salas-flojas-5`):
-  - el fondo de F3 debe leerse como una forja;
-  - el aspecto de los pilares de G10, que son jugables;
-  - los picos sueltos de luz en L1 y L12.
-- **Revisión completa de todas las salas**: hecha (`production/qa/revision-salas-5.md`). Regresión confirmada: las setas gigantes de la Sima son primitivas.
-- **Salas flojas, tanda 6** **[en marcha]** (rama `salas-flojas-6`):
+- Tandas 5 y 6: **HECHAS** y fusionadas. Lo que hicieron:
+  - Lagos sin picos de luz;
+  - pilares de G10 con forma orgánica;
+  - forja de F3 con hornos y chimeneas;
+  - pozos de Aguas muertas y de la Sima con paredes reales;
   - setas de la Sima con forma orgánica;
-  - pozos de Aguas muertas (M0, M5) con paredes reales, `back.shaft`;
-  - agua rectangular en M1, M2, M4 y M6;
-  - rocas facetadas en K3;
-  - R5 vacía y runas de Ruinas con manchas en cuadros;
-  - N2 vacía; distinguir Pozo y Núcleo.
-- La tanda 5 se amplía con F4, F6, L7 y la pared rectangular de G10.
+  - K3, Ruinas, N2, M1 y M2 arreglados.
+- **Salas flojas, tanda 7** **[en marcha]** (rama `salas-flojas-7`):
+  - columna de F3 con demasiado ruido;
+  - pared del canal de G10;
+  - losas en prisma de F4;
+  - F6 facetada;
+  - cajas de roca de L7;
+  - barras rectangulares de M4 (no se sabe qué las dibuja);
+  - haz de luz en el centro de R5;
+  - bóveda oscura de N2;
+  - distinguir el Pozo del Núcleo;
+  - arco de R8.
 
 ## 3. Builds y entrega
 
