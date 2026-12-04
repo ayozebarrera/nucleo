@@ -903,6 +903,7 @@ namespace Nucleo.World
             Accent('Á', 'A', Acute); Accent('É', 'E', Acute); Accent('Í', 'I', Acute); Accent('Ó', 'O', Acute); Accent('Ú', 'U', Acute);
             Accent('ñ', 'n', Tilde); Accent('Ñ', 'N', Tilde); Accent('ü', 'u', Dots); Accent('ö', 'o', Dots); Accent('Ü', 'U', Dots);
             glyphs['í'] = Shift(Parse(".#/#./../#./#./#./#./#."), -1); // í: the dot becomes the accent
+            ApplyFontFile(); // -nucleoFont A|B|C: an alternative font over these (PixelUi.Fonts.cs)
 
             // Atlas: one row, a column of padding between glyphs.
             int aw = 1;
@@ -1143,7 +1144,7 @@ namespace Nucleo.World
                     }
                     dist[x, y] = d;
                 }
-            int capTop = M + Top * R, capBottom = M + LineHeight * R;
+            int capTopTex = M + capTop * R, capBottom = M + LineHeight * R;
             var stonePx = new Color[tw * th]; var corePx = new Color[tw * th];
             Color hi = Hex("cfc5ae"), light = Hex("a99f8f"), mid = Hex("837b75"), low = Hex("5f5a5c"), dark = Hex("3f3b45"), shadow = Hex("110e17");
             for (int y = 0; y < th; y++)
@@ -1152,7 +1153,7 @@ namespace Nucleo.World
                     Color c = Color.clear;
                     if (on[x, y])
                     {
-                        float v = Mathf.InverseLerp(capTop, capBottom, y); // 0 at the cap top, 1 at the baseline
+                        float v = Mathf.InverseLerp(capTopTex, capBottom, y); // 0 at the cap top, 1 at the baseline
                         int d = dist[x, y];
                         if (d >= 4)
                         {
@@ -1214,7 +1215,7 @@ namespace Nucleo.World
                 Color c = Color.clear;
                 if (on[x, y])
                 {
-                    int row = y - 1 - Top; // 0 at the cap top
+                    int row = y - 1 - capTop; // 0 at the cap top
                     c = row < 0 ? AmberLight : grad[Mathf.Clamp(row, 0, grad.Length - 1)];
                 }
                 else
