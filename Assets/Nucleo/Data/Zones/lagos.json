@@ -541,7 +541,7 @@
     "#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#",
     "#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#",
     "#~~~~~~~~~~~~~~~~~~~~~~~~~~~B~~~~~~~~~~~~~~~~~~~~~~~~~~#",
-    "#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#",
+    "#~~~~~~~~~~~~~~~~~m~~~~~~~~~~~~~~~~~~~~~m~~~~~~~~~~~~~~#",
     "########################################################",
     "########################################################"
    ],
@@ -564,7 +564,7 @@
    "boss": true,
    "mapX": 20,
    "mapY": 12,
-   "note": "Jefe de los Lagos: la Serpiente de cristal (cuerpo por segmentos; docs/enemigos.md). Da Fuerza (embestida): la compuerta reforzada de la derecha lleva a las Ruinas."
+   "note": "Jefe de los Lagos: la Serpiente de cristal (cuerpo por segmentos; docs/enemigos.md). Da Fuerza (embestida): la compuerta reforzada de la derecha lleva a las Ruinas. A los dos islotes (5 m sobre el agua) se sube con la seta sumergida de su pie (LD5)."
   },
   {
    "id": "L13",

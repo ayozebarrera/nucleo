@@ -308,6 +308,7 @@ namespace Nucleo.World
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
+            if (BossHazards.Active) PilotReport(st);
 
             float k = brain.TelegraphProgress, g = 0f;
             float rec = brain.IsRecovering ? Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, brain.RecoverTime)) : 0f;
@@ -625,6 +626,33 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ attacks
+        // What the QA fight pilot reads (Gameplay/BossPilot.cs): where it takes a punch and what is about to hurt.
+        void PilotReport(ShadowState st)
+        {
+            int f = Time.frameCount;
+            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering, true, 0, minX, maxX, floorY, st.ToString(), brain.ShownPhase);
+            float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
+            if (st is ShadowState.PunchTelegraph or ShadowState.Punch)
+            {
+                float c0 = brain.PunchX, a = c0 - cfg.punchWidth * 0.5f, b = c0 + cfg.punchWidth * 0.5f;
+                if (st == ShadowState.PunchTelegraph) { if (brain.Facing > 0) b += cfg.punchLunge; else a -= cfg.punchLunge; }
+                BossHazards.Report(f, 1, new Rect(a, floorY, b - a, cfg.punchHeight), left, cfg.punchActive);
+            }
+            if (st is ShadowState.StompTelegraph or ShadowState.StompAir)
+            {
+                bool tel = st == ShadowState.StompTelegraph;
+                BossHazards.Report(f, 2, new Rect(brain.StompX - cfg.stompWidth * 0.5f, floorY, cfg.stompWidth, cfg.stompHeight + 1f),
+                    tel ? left + cfg.stompAir * 0.8f : Mathf.Max(0f, cfg.stompAir * 0.8f - brain.StateTime), 0.3f);
+                float wave = tel ? left + cfg.stompAir : Mathf.Max(0f, cfg.stompAir - brain.StateTime); // the two waves that will leave the landing
+                foreach (int dir in new[] { -1, 1 })
+                    BossHazards.Report(f, dir > 0 ? 4 : 3, new Rect(brain.StompX + dir * cfg.stompWidth * 0.5f - cfg.shockWidth * 0.5f, floorY, cfg.shockWidth, cfg.shockHeight),
+                        wave, 0.1f, dir * cfg.shockSpeed, float.NaN, true);
+            }
+            if (st is ShadowState.ChargeTelegraph or ShadowState.Charge)
+                BossHazards.Report(f, 5, new Rect(brain.X + brain.Facing * 0.3f - cfg.bodyWidth * 0.5f, floorY, cfg.bodyWidth, cfg.chargeHurtHeight),
+                    left, 0.1f, brain.Facing * cfg.chargeSpeed, brain.ChargeEndX + brain.Facing * (0.3f + cfg.bodyWidth * 0.5f));
+        }
+
         void OnStomped(float x)
         {
             Debug.Log($"[Shadow] stomp landed x={x:F1} t={Time.time:F2}");
@@ -778,6 +806,7 @@ namespace Nucleo.World
             }
             float k = Mathf.Clamp01((t - delay) / Mathf.Max(0.1f, flight - delay));
             var p = ShadowRules.OrbArc(from, toX, floor + r, apex, k);
+            BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(toX - r * 1.6f, floor, r * 3.2f, 2.6f), Mathf.Max(0f, flight - t - 0.15f), 0.3f);
             ball.position = new Vector3(p.x, p.y, -0.2f);
             ball.Rotate(0f, 0f, dt * 300f);
             if (mark != null) mark.localScale = new Vector3(0.8f + 0.2f * k, 0.5f + 0.5f * k * (0.6f + 0.4f * Mathf.Sin(t * 24f)), 1f);
@@ -816,6 +845,7 @@ namespace Nucleo.World
         void Update()
         {
             float dt = Time.deltaTime; t += dt;
+            if (t < warnT + activeT) BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(transform.position.x - w * 0.475f, floor, w * 0.95f, h), Mathf.Max(0f, warnT - t), activeT);
             if (t < warnT)
             {
                 float k = t / Mathf.Max(0.01f, warnT);

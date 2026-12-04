@@ -8,7 +8,7 @@
 
   "segments": 14, "segmentSpacing": 0.95, "tailScale": 0.3, "headSize": 1.75, "neckSize": 1.5,
 
-  "swimSpeed": 4.5, "swimDepth": 0.75, "swimBob": 0.35, "swimBobRate": 2.2, "keepDistance": 7, "rushSpeed": 13,
+  "swimSpeed": 4.5, "swimDepth": 0.75, "swimBob": 0.35, "swimBobRate": 2.2, "keepDistance": 7, "wakeDistance": 20, "rushSpeed": 13,
   "firstAttackDelay": 1.8, "attackGap": 1.5,
 
   "diveTelegraph": 1.0, "diveTime": 1.25, "diveLead": 1.6, "diveSpan": 9, "diveClear": 2.2, "diveMinApex": 3,

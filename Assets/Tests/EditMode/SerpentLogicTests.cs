@@ -64,6 +64,17 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void ShippedConfig_WakeDistance_ReachesTheBankTheHeroArrivesOn()
+        {
+            // the serpent waits at x = 28.5 (salas_lagos.py, 'B' at column 28); the hero walks the left bank toward its edge
+            const float spawnX = 28.5f;
+            var a = Arena();
+            float bankEdge = a.Ledges[0].X1;
+            Assert.Greater(Shipped().wakeDistance, spawnX - bankEdge + 1f, "it must wake before the hero reaches the water");
+            Assert.Less(Shipped().wakeDistance, spawnX - 1f, "not from the door itself");
+        }
+
+        [Test]
         public void SegmentScale_TapersFromNeckToTail()
         {
             var c = Shipped();

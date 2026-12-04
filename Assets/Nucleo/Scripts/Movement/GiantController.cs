@@ -233,6 +233,9 @@ namespace Nucleo.Movement
                 push = water.Value;
             }
             else if (InWater) { sink.Begin(); Motor.Velocity = sink.Velocity; }
+            // LD5: a submerged mushroom's launch lasts until the feet leave the water (the body's centre is already out)
+            else if (swimmer != null && swimmer.Launch > 0f && Motor.Velocity.y > 0f && WaterQuery != null && WaterQuery(transform.position + new Vector3(0f, 0.05f, 0f)).HasValue)
+                Motor.Velocity = new Vector2(Motor.Velocity.x, swimmer.Launch);
             else swimmer?.Reset();
             DimCore(sink != null ? sink.Glow : 1f);
             if (!wasInHitstop || Motor.Hitstop <= 0f) { MoveBody(Motor.Velocity * dt); if (push != Vector2.zero) MoveBody(push * dt); }

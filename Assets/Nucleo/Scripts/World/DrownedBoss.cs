@@ -397,6 +397,19 @@ namespace Nucleo.World
             return new Rect(b.min.x, b.min.y, b.size.x, b.size.y);
         }
 
+        // What the QA fight pilot reads (Gameplay/BossPilot.cs): where it takes a punch and what is about to hurt.
+        void PilotReport(DrownedState st)
+        {
+            int f = Time.frameCount;
+            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering, !brain.Submerged, 0, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
+            float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
+            if (st is DrownedState.RiseTelegraph or DrownedState.Rise)
+                BossHazards.Report(f, 1, new Rect(brain.RiseX - cfg.riseWidth * 0.5f, floorY, cfg.riseWidth, cfg.riseHeight), left, cfg.riseTime + 0.1f);
+            if (st == DrownedState.SweepTelegraph)
+                BossHazards.Report(f, 2, new Rect(Mathf.Min(brain.SweepX, brain.SweepX - brain.SweepDir * cfg.sweepWidth), floorY, cfg.sweepWidth, cfg.sweepHeight),
+                    left, 0.1f, brain.SweepDir * cfg.sweepSpeed, brain.X);
+        }
+
         void Hurt()
         {
             if (hitThisAttack) return;
@@ -435,6 +448,7 @@ namespace Nucleo.World
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
+            if (BossHazards.Active) PilotReport(st);
 
             float k = brain.TelegraphProgress, targetLean = 0f, glow = 0f, targetSink = 0f;
             float rec = brain.IsRecovering ? Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, brain.RecoverTime)) : 0f;
@@ -822,6 +836,7 @@ namespace Nucleo.World
                 p?.Tick(dt);
                 if (down >= 1f) { Destroy(tr.gameObject); row.RemoveAt(i); }
             }
+            if (!done) BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(Mathf.Min(front, front - dir * c.sweepWidth), floor, c.sweepWidth, c.sweepHeight), 0f, 0.1f, dir * c.sweepSpeed, end, true);
             if (!hit && !done && DrownedRules.Touches(front - dir * c.sweepWidth * 0.5f, floor, c.sweepWidth, c.sweepHeight, Hero()))
             {
                 hit = true; game.HurtPlayer(front - dir, c.damage);
@@ -851,6 +866,7 @@ namespace Nucleo.World
             var p = DrownedRules.GlobAt(from, to + new Vector2(0f, r), arc, k);
             transform.position = new Vector3(p.x, p.y, 0f);
                         if (body != null) body.localScale = new Vector3(1f + 0.12f * Mathf.Sin(t * 25f), 1f - 0.12f * Mathf.Sin(t * 25f), 1f);
+            BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(to.x - r - 0.2f, to.y, 2f * r + 0.4f, 2.6f), Mathf.Max(0f, flight - t - 0.15f), 0.2f);
             if (!hit && DrownedRules.Touches(p.x, p.y - r, r * 2f, r * 2f, Hero())) { hit = true; game.HurtPlayer(p.x, damage); }
             if (k >= 1f)
             {

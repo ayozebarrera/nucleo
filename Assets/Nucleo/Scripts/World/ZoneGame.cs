@@ -424,7 +424,7 @@ namespace Nucleo.World
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 1;
             // Fixed 1/60 s steps for captures and the route run: the same frames every run, whatever the machine's load.
-            if (Arg("-nucleoShots") || Arg("-nucleoTour") || ArgValue("-nucleoPilot", "") is "recorrido" or "prologo") Time.captureDeltaTime = 1f / 60f;
+            if (Arg("-nucleoShots") || Arg("-nucleoTour") || ArgValue("-nucleoPilot", "") is "recorrido" or "prologo" or "combate") Time.captureDeltaTime = 1f / 60f;
 
             zone = JsonUtility.FromJson<ZoneDef>(zoneFile.text);
             zones.Add(zone);
@@ -581,6 +581,17 @@ namespace Nucleo.World
                 src = route = new RoutePilot(RouteSegments(), () => room != null ? room.Def.id : null, () => giant.transform.position,
                     config.maxSpeed * config.maxSpeed / (2f * config.decel), () => guardian != null ? guardian.transform.position.x : giant.transform.position.x)
                 { Threat = RouteThreat, Facing = () => giant.Motor.Facing, Has = k => state.Has(k), Talking = () => talking != null };
+            else if (pilotName == "combate")
+            {
+                // tools/qa/jefes.sh: a boss fight played by BossPilotBrain from what the boss reports (BossHazards).
+                // -nucleoPilotReaction <s> (default 0.25) and -nucleoPilotCauto (punch only in the punish windows).
+                BossHazards.Reset(); BossHazards.Active = true;
+                var pc = new BossPilotConfig { runSpeed = config.maxSpeed, jumpHeight = config.jumpHeight, timeToApex = config.timeToApex, fallGravityMult = config.fallGravityMult,
+                    aggressive = !Arg("-nucleoPilotCauto") };
+                if (float.TryParse(ArgValue("-nucleoPilotReaction", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float react)) pc.reaction = Mathf.Max(0f, react);
+                src = fightPilot = new FightPilotInput(pc, () => giant.transform.position, () => giant.Motor.Grounded, () => giant.Motor.Facing,
+                    () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
+            }
             else if (pilotName == "prologo") { } // the told prologue plays by itself (PrologueStory); the device stays as skip input
             else if (pilotName == "enemigos")
             {
@@ -2340,6 +2351,7 @@ namespace Nucleo.World
             if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : guardian is ForemanBoss gf ? " " + gf.StateName + (gf.Phase2 ? " F2" : "") : guardian is WardenBoss gw ? " " + gw.StateName + (gw.Phase2 ? " F2" : "") : guardian is ShadowBoss gsh ? " " + gsh.StateName + " F" + gsh.Phase : guardian is DrownedBoss gd ? " " + gd.StateName + (gd.Phase2 ? " F2" : "") : "")}" : ""));
 
             if (route != null) RouteWatch();
+            if (fightPilot != null) FightWatch();
             ComboTick();
 
             // On a vine the body centres itself on the vine column (like a ladder), so shafts never catch a shoulder.
@@ -2398,8 +2410,10 @@ namespace Nucleo.World
             }
             // The fight starts when the hero comes within sight of the boss, not on entering the room.
             if (guardian != null && !guardian.Defeated && !guardian.Engaged
-                && Mathf.Abs(giant.transform.position.x - guardian.transform.position.x) < BossWakeDistance
-                && Mathf.Abs(giant.transform.position.y - guardian.transform.position.y) < 6f)
+                && (guardian is CrystalSerpent lakeBoss
+                    ? Mathf.Abs(giant.transform.position.x - guardian.transform.position.x) < lakeBoss.WakeDistance // on the bank or under water
+                    : Mathf.Abs(giant.transform.position.x - guardian.transform.position.x) < BossWakeDistance
+                      && Mathf.Abs(giant.transform.position.y - guardian.transform.position.y) < 6f))
             {
                 guardian.Engaged = true;
                 Debug.Log($"[Zone] boss engaged at hero x={giant.transform.position.x:F1}");
@@ -2794,6 +2808,12 @@ namespace Nucleo.World
                 // passive bounce (BeetleRules.IsStomp) lands the first hit. The ledge above (row 18) caps the rise of the bounce here.
                 // tools/qa/shots.sh production/qa/evidence/pisoton "1.70:pisoton-enemigo-1,1.76:pisoton-enemigo-2,1.80:pisoton-enemigo-3,1.90:pisoton-rebote-escarabajo,2.10:pisoton-enemigo-4"
                 //   -nucleoNewGame -nucleoPilot pisoton-enemigo -nucleoRoom B2 -nucleoFeet 28,22 -nucleoKeys PURIFICAR,LIANAS,LEER,PISOTON
+                // L8 (-nucleoKeys ...,SETAS,AGUA,CARGA -nucleoInvulnerable): off the left bank into the lake, sink onto the submerged
+                // mushroom at the foot of the left islet (column 18), ride the launch up beside the islet (top y = 15) and steer onto it.
+                "l8-islote" => new() { S(PilotGiantInput.Kind.Wait, 0.5f), S(PilotGiantInput.Kind.WalkTo, 18.5f), S(PilotGiantInput.Kind.WaitAbove, 12.5f),
+                                       S(PilotGiantInput.Kind.GoTo, 23f), S(PilotGiantInput.Kind.Wait, 8f) },
+                // L7 (-nucleoFeet 52,26, same keys): from the submerged mushroom at the foot of the right wall up to the boss ledge (top y = 15).
+                "l7-repisa" => new() { S(PilotGiantInput.Kind.WaitAbove, 12.5f), S(PilotGiantInput.Kind.GoTo, 57f), S(PilotGiantInput.Kind.Wait, 3f) },
                 "pisoton-enemigo" => new() { S(PilotGiantInput.Kind.Wait, 1.4f), S(PilotGiantInput.Kind.Stomp, 0.28f), S(PilotGiantInput.Kind.Wait, 3f) },
                 // TREPAR evidence (B11 -nucleoFeet 3,27 -nucleoKeys ...,TREPAR): walk into the left wall, then climb it by wall jumps.
                 "trepar" => new() { S(PilotGiantInput.Kind.Wait, 0.1f), S(PilotGiantInput.Kind.WallClimb, -7f), S(PilotGiantInput.Kind.Wait, 3f) },
@@ -2902,6 +2922,42 @@ namespace Nucleo.World
         // The watchdog fails the run (log "RECORRIDO FALLO: <motivo>", then quit) when the giant does not move for
         // RouteStillSeconds, stays in one room longer than RouteRoomSeconds, dies, or runs out of steps outside the goal.
         RoutePilot route;
+
+        // ------------------------------------------------------------------ boss fight pilot (tools/qa/jefes.sh)
+        // -nucleoPilot combate: one line "[Combate] ..." when the fight ends (the boss beaten, the hero dead, or
+        // FightLimitSeconds without either), then the player quits. The numbers are a floor, not a feel (BossPilot.cs).
+        FightPilotInput fightPilot;
+        const float FightLimitSeconds = 240f, FightIdleSeconds = 25f;
+        float fightStart = -1f, fightIdleFrom; int fightHp, fightHits, fightHp0; bool fightOver;
+
+        void FightWatch()
+        {
+            if (fightOver || room == null || t0 < 0f) return;
+            float now = Time.time;
+            if (guardian == null) { if (now - t0 > 5f) FightEnd("sin-jefe"); return; }
+            if (fightStart < 0f)
+            {
+                if (guardian.Engaged) { fightStart = now; fightHp = fightHp0 = state.health; }
+                else if (now - t0 > FightIdleSeconds) FightEnd("no-despierta");
+                return;
+            }
+            if (state.health < fightHp) fightHits += fightHp - state.health;
+            fightHp = state.health;
+            if (guardian.Defeated) FightEnd("victoria");
+            else if (dying || state.health <= 0) FightEnd("derrota");
+            else if (now - fightStart > FightLimitSeconds) FightEnd("tiempo");
+        }
+
+        void FightEnd(string result)
+        {
+            fightOver = true;
+            float secs = fightStart < 0f ? 0f : Time.time - fightStart;
+            Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "[Combate] sala={0} resultado={1} t={2:F1} vida_jefe={3:F0} corazones={4}/{5} golpes_recibidos={6} puñetazos={7} saltos={8} reaccion={9:F2} modo={10} fase={11} estado={12}",
+                room.Def.id, result, secs, guardian != null ? guardian.Health : -1f, Mathf.Max(0, state.health), fightHp0, fightHits,
+                fightPilot.Brain.Punches, fightPilot.Brain.Jumps, fightPilot.Config.reaction, fightPilot.Config.aggressive ? "atrevido" : "cauto", BossHazards.Phase, BossHazards.State));
+            StartCoroutine(QuitSoon(1.5f));
+        }
         string routeGoal = "B1", routeLabel = "RECORRIDO";
         const float RouteStillSeconds = 20f, RouteRoomSeconds = 150f, RouteDoneSeconds = 8f;
         string routeRoom; float routeRoomT, routeStillT, routeDoneT = -1f; Vector3 routeAnchor; bool routeOver;

@@ -136,7 +136,7 @@ ojos = Quaternius `Pebble_Round_1` en magenta de corrupción que brilla. Ninguna
 Campos: `punchDamage` (vida por puñetazo en la cabeza, 2,4 → 42 golpes), `damage` (1 corazón), `phase2Health` (50),
 `phase2TelegraphMult`, `phase2GapMult` (fase 2: avisos ×0,85 y esperas ×0,7; nunca por debajo de
 `EnemyCatalog.MinTelegraph`), `defeatPurifyDelay`; cuerpo `segments`, `segmentSpacing`, `tailScale`, `headSize`,
-`neckSize`; nado `swimSpeed`, `swimDepth`, `swimBob`, `swimBobRate`, `keepDistance`, `rushSpeed`; ritmo
+`neckSize`; nado `swimSpeed`, `swimDepth`, `swimBob`, `swimBobRate`, `keepDistance`, `rushSpeed`, `wakeDistance` (20 m en horizontal desde su sitio, a cualquier altura o profundidad: despierta al acercarse al borde de la orilla de llegada o al cruzar por el fondo); ritmo
 `firstAttackDelay`, `attackGap`; `seed` (sus elecciones se repiten igual cada partida).
 
 Ataques (nunca el mismo dos veces seguidas):

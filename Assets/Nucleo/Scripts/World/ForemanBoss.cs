@@ -411,6 +411,7 @@ namespace Nucleo.World
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
+            if (BossHazards.Active) PilotReport(st);
 
             float k = brain.TelegraphProgress, targetLean = 0f, glow = 0f;
             float rec = brain.IsRecovering ? Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, brain.RecoverTime)) : 0f;
@@ -535,6 +536,27 @@ namespace Nucleo.World
             }
         }
 
+        // What the QA fight pilot reads (Gameplay/BossPilot.cs): where he takes a punch and what is about to hurt.
+        void PilotReport(ForemanState st)
+        {
+            int f = Time.frameCount;
+            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering, true, 0, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
+            float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
+            if (st is ForemanState.SlamTelegraph or ForemanState.SlamFall)
+            {
+                bool tel = st == ForemanState.SlamTelegraph;
+                BossHazards.Report(f, 1, new Rect(brain.ImpactX - cfg.slamWidth * 0.5f, floorY, cfg.slamWidth, cfg.slamHeight),
+                    tel ? left + cfg.slamFall * 0.55f : Mathf.Max(0f, cfg.slamFall * 0.55f - brain.StateTime), 0.2f);
+                float wave = tel ? left + cfg.slamFall : Mathf.Max(0f, cfg.slamFall - brain.StateTime); // the two waves that will leave the impact
+                foreach (int dir in new[] { -1, 1 })
+                    BossHazards.Report(f, dir > 0 ? 3 : 2, new Rect(brain.ImpactX + dir * cfg.slamWidth * 0.5f - cfg.shockWidth * 0.5f, floorY, cfg.shockWidth, cfg.shockHeight),
+                        wave, 0.1f, dir * cfg.shockSpeed, float.NaN, true);
+            }
+            if (st is ForemanState.ChargeTelegraph or ForemanState.Charge)
+                BossHazards.Report(f, 4, new Rect(brain.X + brain.Facing * 0.3f - cfg.bodyWidth * 0.5f, floorY, cfg.bodyWidth, cfg.chargeHurtHeight),
+                    left, 0.1f, brain.Facing * cfg.chargeSpeed, brain.ChargeEndX + brain.Facing * (0.3f + cfg.bodyWidth * 0.5f));
+        }
+
         // ------------------------------------------------------------------ slam: impact and shockwaves
         void OnSlammed(float x)
         {
@@ -648,6 +670,7 @@ namespace Nucleo.World
             transform.localScale = Vector3.one * (1f - 0.35f * Mathf.Clamp01(run / Mathf.Max(0.1f, range))); // it wanes as it runs
             fxT -= dt;
             if (fxT <= 0f) { fxT = 0.16f; game.Fx.Play("dust-poof", new Vector3(p.x - dir * 0.3f, floor, 0f), 0.55f, dir < 0, -1.1f); }
+            BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(p.x - w * 0.5f, floor, w, h), 0f, 0.1f, dir * speed, float.NaN, true);
             if (!hit && ForemanRules.Touches(p.x, floor, w * transform.localScale.x, h, Hero())) { hit = true; game.HurtPlayer(p.x - dir, damage); }
             if (run >= range || p.x <= lo || p.x >= hi) Destroy(gameObject);
         }
@@ -685,6 +708,7 @@ namespace Nucleo.World
                 if (landedT >= 0.5f) Destroy(gameObject);
                 return;
             }
+            BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(p.x - w * 0.5f, floor, w, 3f), Mathf.Max(0f, wait - t) + Mathf.Max(0f, (y - floor - 2.6f) / speed), 0.3f);
             if (t < wait)
             {
                 // the warning: the mark pulses, dust trickles down from the spot in the ceiling, the lump trembles

@@ -62,8 +62,28 @@ namespace Nucleo.Tests
         public void Swim_MushroomLaunch_KeepsItsSpeedUnderWater()
         {
             var a = Cfg(); var s = new Swimmer(a);
-            var v = s.Step(new Vector2(0f, 12f), 0f, false, false, false, false, MaxSpeed, Gravity, JumpSpeed, Dt);
-            Assert.That(v.y, Is.EqualTo(12f - Gravity * a.gravityMult * Dt).Within(1e-3f));
+            // LD5: the launch reaches the surface at the speed the mushroom gave (the land motor takes gravity * dt each frame)
+            const float launch = 12f;
+            var v = new Vector2(0f, launch - Gravity * Dt);
+            for (int i = 0; i < 90; i++) { v = s.Step(v, 0f, false, false, false, false, MaxSpeed, Gravity, JumpSpeed, Dt); v.y -= Gravity * Dt; }
+            Assert.That(s.Launch, Is.EqualTo(launch).Within(1e-3f));
+            Assert.That(v.y + Gravity * Dt, Is.EqualTo(launch).Within(1e-3f));
+            s.Reset();
+            Assert.AreEqual(0f, s.Launch, "leaving the water ends it");
+        }
+
+        [Test]
+        public void Swim_MushroomLaunch_EndsAgainstRock_AndAJumpOutIsNotALaunch()
+        {
+            var a = Cfg(); var s = new Swimmer(a);
+            s.Step(new Vector2(0f, 12f), 0f, false, false, false, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            var v = s.Step(new Vector2(0f, -Gravity * Dt), 0f, false, false, false, false, MaxSpeed, Gravity, JumpSpeed, Dt); // the ceiling stopped it
+            Assert.AreEqual(0f, s.Launch);
+            Assert.That(v.y, Is.LessThan(0f));
+            var j = new Swimmer(a);
+            var out1 = j.Step(Vector2.zero, 0f, true, true, true, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            j.Step(out1, 0f, true, false, false, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            Assert.AreEqual(0f, j.Launch, "a jump out at the surface still feels the water");
         }
 
         [Test]

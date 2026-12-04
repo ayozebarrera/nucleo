@@ -70,6 +70,22 @@ El script sale con 1 si no hay `RECORRIDO OK`.
 Si un cambio de sala rompe el recorrido, se arregla el tramo de esa sala en `RouteSegments` (posiciones en
 coordenadas locales de la sala).
 
+## Combates de jefe: `tools/qa/jefes.sh`
+
+```
+tools/qa/jefes.sh [--out <dir>] [--reactions "0.2 0.3 0.45"] [--cauto] [sala ...]
+```
+
+Lanza el jugador oculto y mudo una vez por combate (`-nucleoPilot combate`) y deja en `<out>/combates.txt` una línea
+`[Combate]` por pelea: resultado (`victoria`, `derrota`, `tiempo`, `no-despierta`), duración, corazones, golpes
+recibidos, puñetazos y saltos. Por defecto los cinco jefes nuevos (L8, F6, R9, M3, N2), 5 corazones, sin vetas.
+
+El piloto (`Assets/Nucleo/Scripts/Gameplay/BossPilot.cs`, tests en `BossPilotTests`) **no es un jugador**: no mira la
+pantalla, lee lo que cada jefe declara (`BossHazards`: dónde va a doler, cuándo, y dónde se le pega). Se aparta
+andando, salta ondas y barridos y pega; `--cauto` pega solo en las ventanas de castigo; `-nucleoPilotReaction` es su
+tiempo de reacción. Sus números son un suelo ("¿se puede esquivar y castigar?"), no dicen cómo se siente la pelea. No
+entra en `pase.sh`. Resultados y lectura: `production/qa/jefes.md`.
+
 ## Ejemplo
 
 `production/qa/evidence/pase-ejemplo/`: la primera ejecución completa (hoja de contactos, resumen del recorrido y

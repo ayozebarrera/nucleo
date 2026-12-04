@@ -121,8 +121,13 @@ namespace Nucleo.Gameplay
         /// <summary>Creates a swimmer with the given tuning.</summary>
         public Swimmer(AguaConfig config) { a = config ?? throw new ArgumentNullException(nameof(config)); }
 
-        /// <summary>Forgets the jump out (on leaving the water or a respawn).</summary>
-        public void Reset() => JumpingOut = false;
+        /// <summary>Speed of a submerged mushroom's launch while it lasts (0 = none). LD5 (lagos-turquesa.md): the
+        /// mushroom throws the giant as if it stood at the surface, so the water does not slow the launch; the caller
+        /// keeps this speed until the feet are out of the water.</summary>
+        public float Launch { get; private set; }
+
+        /// <summary>Forgets the jump out and the launch (on leaving the water or a respawn).</summary>
+        public void Reset() { JumpingOut = false; Launch = 0f; }
 
         /// <summary>New body velocity in water. <paramref name="v"/>: velocity after the land motor's step;
         /// <paramref name="maxSpeed"/>, <paramref name="gravity"/>, <paramref name="jumpSpeed"/>: land tuning;
@@ -134,7 +139,10 @@ namespace Nucleo.Gameplay
             v.x = Mathf.MoveTowards(v.x, Mathf.Clamp(move, -1f, 1f) * maxSpeed * a.speedMult, a.accel * dt);
             if (jumpPressed && atSurface) { JumpingOut = true; v.y = jumpSpeed; return v; }
             if (groundJump && !atSurface) v.y = Mathf.Min(v.y, a.riseSpeed);
-            // A launch (a jump out, a mushroom) keeps its speed and only feels the lightened gravity.
+            // A submerged mushroom (LD5): the launch keeps its full speed to the surface; rock overhead ends it.
+            if (Launch > 0f) { if (v.y <= 0f) Launch = 0f; else { v.y = Launch; return v; } }
+            if (v.y > a.riseSpeed && !JumpingOut && !atSurface) { JumpingOut = true; Launch = v.y + gravity * dt; v.y = Launch; return v; } // + the land motor's step
+            // A jump out keeps its speed and only feels the lightened gravity.
             if (v.y > a.riseSpeed) { JumpingOut = true; v.y -= gravity * a.gravityMult * dt; return v; }
             if (JumpingOut && v.y > 0f) { v.y -= gravity * a.gravityMult * dt; return v; }
             JumpingOut = false;
