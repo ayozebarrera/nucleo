@@ -1072,6 +1072,32 @@ MwMM..MMwM
 .nnNNNNnn.
 NNNNNNNNNN
 
+# The spring water the friend's canteen brought back (campamento-y-peticiones.md 4.3): a clean drop.
+@ veta_agua_del_manantial outline lock over:veta_base:2:2
+....ee....
+...ecce...
+...cccc...
+..ceccCc..
+..ccccCc..
+.cecccCCc.
+.ccccCCCc.
+.cccCCCCc.
+..cCCCCc..
+...CCCC...
+
+# The friend's compass (campamento-y-peticiones.md 4.4): a brass ring, its needle lit.
+@ veta_rumbo outline lock over:veta_base:2:2
+...hhhh...
+..haaaah..
+.ha...cah.
+.ha..cc.h.
+.ha.wC.ah.
+.ha.R..ah.
+.haR...ah.
+..haaaah..
+...hhhh...
+..........
+
 # ---------------------------------------------------------------- options screen
 # Music: two beamed notes in amber.
 @ opt_music outline

@@ -419,3 +419,33 @@ Con esto el documento deja de ser propuesta en esos tres puntos; el resto sigue 
 | 5. `tools/qa/pase.sh` | Ver `production/qa/README.md` | |
 
 Necesitan modelo propio (hoy son apaños con piezas CC0 del repo): **toldo** (lona = `planks` con material de tela; cuerda = `planks` fina), **semilla** (un guijarro estirado), brazo del farolillo. Sonidos: se reutiliza `altar_pickup` para coger y para aparecer.
+
+### 10.1 Fases 2 y 3 (2026-12-04, rama `campamento-2`)
+
+| Paso | Estado | Notas |
+|---|---|---|
+| Reglas + tests EditMode | **Hecho** (676 tests en verde, 2026-12-04) | `Camp.cs`: una petición puede **prestar** una llave (`lent`: `CANTIMPLORA`) y **ocupar el sitio** de otra (`site`: el agua crece en el sitio de la semilla). `Camp.CarriedKey` (al hombro: la cantimplora vacía, luego llena), `Camp.LentAway` (en el cinto del amigo o no), `Camp.SiteLook` (qué se ve en cada sitio). `CampTests.cs`: cadena del agua, sin semilla no hay agua, la fuente solo llena con cantimplora y manando y una sola vez, la brújula entregada sin pedir, el tarro de las Ruinas, frases de ≤ 10 palabras, todo lo del campamento se puede decir con lo que da el mundo |
+| Diálogo | **Hecho** | `amigo.json`: entra `pide-agua` (semilla entregada + `SETAS`, da `CANTIMPLORA`, sin texto en pantalla: `silentKeys`) y **`brizna-ruinas`** (nueva, § 7 "reserva"): "Traes polvo de piedra tallada. ¿Es de tu casa?" (8). Inglés en `en.json` (`dlg.amigo.*`); `hud.verb.llenar` en los dos idiomas |
+| Recogible del agua | **Hecho** | L4, **x 25, fila 14**, en el peñasco a la derecha del manantial (`salas_lagos.py`; `pickups` admite ahora `verb`): pide `CANTIMPLORA` y `AGUA`; aviso "Pulsa E para llenar". Lint de salas de Lagos sin problemas |
+| Set del campamento | **Hecho** | `campamento.json`: tarro 3 (vidrio turquesa con una esquirla de cristal), tarro 4 (vidrio hueso con una piedra tallada pálida, brillo ámbar tenue), dibujos 3 (`manantial`) y 4 (`centinela`) en `CampArt`; la cuerda se reparte en cuatro (x −3,92 / −3,22 / −2,52 / −1,86); la brújula cuelga por fuera del palo izquierdo (x −4,5), para no taparla con el dibujo 1; P3 brote mustio (`agua:open`), P3' mata en flor con flores ámbar y luciérnagas de sala (`agua:done`, `fireflies` en el look); cantimplora colgada del hombro a la espalda con correa turquesa (vacía / llena con brillo turquesa) y en el cinto del amigo (`belt`, en sus caderas); P4 clavo y cordel (`brujula:open`), P4' brújula (guijarro de Kenney aplanado en disco de latón con brillo; la rueda del carro no se veía) con aguja turquesa que sigue al gigante (`CampAim`). Todo con piezas CC0 del repo y la paleta del kit |
+| Evidencia | **Hecho** | `production/qa/evidence/campamento-2/` (1920x1080, zoom real; `-nucleoNewGame -nucleoRoom -nucleoFeet -nucleoKeys -nucleoFlags`): f2a petición del agua abierta (brote mustio, cantimplora vacía colgada a la espalda del gólem: se lee la correa turquesa), f2b-f2c L4 con la cantimplora y el agua del manantial con luciérnagas, aviso "Pulsa E para llenar", f2d agua entregada (mata en flor ámbar, tarro 3, dibujo 3), f3a petición de la brújula (clavo vacío: casi no se ve, es a propósito un hueco), f3b brújula en el escondite de G1 (se ve el disco ámbar entre la hierba), f3c fase 3 completa (cuatro tarros, cuatro dibujos, brújula a la izquierda del palo con la aguja hacia el gólem). G1 está hoy mucho más oscuro que en las capturas de la fase 1: lo pequeño (clavo, cantimplora en el cinto del amigo) apenas se distingue; L4 sale con niebla morada |
+
+**Decidido por recomendación 2026-12-04:**
+
+- **Tarro 4 (T4):** se llena tras vencer al Último Centinela (`flag:R9:boss`, la "zona curada" de las Ruinas, que no tienen nodo con poder) y guarda **una piedra tallada** de la ciudad del gigante. Línea `brizna-ruinas` (arriba).
+- **Dibujo 4 (D4):** el Último Centinela de guardia, con lanza y escudo, visera encendida (el texto de `MEMORIA_4` en `mapa-progreso.json`). **Dibujo 3 (D3):** la propuesta del § 3.1: los suyos, con el núcleo encendido, bebiendo del manantial.
+- **Recompensa:** el cambio del campamento (la mata en flor con luciérnagas, la brújula que sigue al gigante) y, por la decisión de economía (`economia-y-mejoras.md` § 13.11: cada petición añade objetos al taller), una veta nueva en el taller del amigo por cada entrega: **Agua del manantial** (purificación: radio ×1,1, +0,25 de núcleo a carga completa; 180 de ámbar, tras `trae-agua`) y **Rumbo** (movimiento: velocidad ×1,08, coyote ×1,3; 200 de ámbar, tras `trae-brujula`). Solo datos (`vetas.json`, `tienda.json`, icono en `ui-sprites.txt`, textos es/en) y apuntadas en `vetas.md` § 3.5.
+- **La cantimplora no entra en el inventario:** se ve al hombro (regla 3) y vuelve al cinto del amigo; `AGUA_LIMPIA` tampoco.
+- **El agua ocupa el sitio de la semilla:** una sola planta (montículo → brote → brote mustio → mata en flor), no dos.
+- **`pide-agua` con solo semilla entregada + `SETAS`**, como dice el § 4.3: los Lagos ya están construidos y se alcanzan con las Setas.
+- **Brújula del mundo** (`item:BRUJULA`, en el escondite de G1): disco de latón con su aguja, brillo ámbar; faltaba su aspecto.
+
+Necesitan modelo propio (apaños con piezas CC0 del repo): **cantimplora** (`lab-flask` en cuero con correa = `planks` turquesa), **brújula** (`Pebble_Round_1` aplanado), clavo y aguja (`planks`). Sin probar jugando: llenar la cantimplora y subirla hasta el amigo, el giro de la aguja en movimiento y el aparecer de la mata (lo cubren los tests de reglas y las capturas quietas).
+
+**Pendiente (fases 2 y 3):** pase completo (`tools/qa/pase.sh`, lo lanza la sesión principal); probar jugando la cadena del agua y el giro de la aguja; modelos propios de cantimplora y brújula; si L4 con AGUA debería perder la niebla morada.
+
+**Luz del campamento (2026-12-04, rama `luz-g1`):** G1 sigue tan oscuro como la Grieta (decisión del desarrollador), pero
+el campamento tiene ya su propia luz: el fuego del amigo levanta la exposición en un charco cálido escalonado alrededor
+del campamento y da un borde de luz ámbar a lo pequeño (`light` en `campamento.json`; `design/arte/luz-zonas.md`, "Luz
+local"). La cantimplora del cinto se movió al lado de la cámara y brilla un poco. Capturas antes y después de las cinco
+fases en `production/qa/evidence/luz-g1/`. El clavo vacío sigue siendo una marca pequeña (ahora ámbar), a propósito.

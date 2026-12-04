@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Nucleo.World
 {
     /// <summary>
-    /// The drawings the friend hangs for each memory (campamento-y-peticiones.md § 3.1 D1, D2 and § 9): tiny pixel-art
+    /// The drawings the friend hangs for each memory (campamento-y-peticiones.md § 3.1 D1-D4 and § 9): tiny pixel-art
     /// pictures on the paper's own 16x20 grid, in the UI kit's palette (design/arte/ui-estilo.md: ink, amber, teal).
     /// At the game's zoom a sheet is 16x20 px, so each is line art, one pixel thick, with most of the paper left bare:
     /// filled shapes read as a stain at that size. '#' charcoal, 'a' amber, 't' teal.
@@ -63,6 +63,54 @@ namespace Nucleo.World
                 "..########......",
                 "..#......#......",
                 "..#......#......",
+                "................",
+                "................",
+                "................",
+            },
+            // MEMORIA_3 (§ 3.1 D3, the mural of L6): his people, cores lit, drinking from the spring that rises between them
+            ["manantial"] = new[]
+            {
+                "................",
+                "................",
+                "................",
+                "......t..t......",
+                ".......tt.......",
+                ".##....tt....##.",
+                ".##....tt....##.",
+                "..#....tt....#..",
+                ".#a#...tt...#a#.",
+                "#.#.#..tt..#.#.#",
+                "..#..#.tt.#..#..",
+                "..#....tt....#..",
+                ".#.#..tttt..#.#.",
+                ".#.#.tttttt.#.#.",
+                "################",
+                "....#tttttt#....",
+                ".....######.....",
+                "................",
+                "................",
+                "................",
+            },
+            // MEMORIA_4 (§ 3.1 D4): the last sentinel, still on guard with spear and shield, its visor lit
+            ["centinela"] = new[]
+            {
+                "................",
+                "............#...",
+                "...........###..",
+                "......####..#...",
+                "......#tt#..#...",
+                "......####..#...",
+                ".......##...#...",
+                "..#########.#...",
+                "..#.#.#aa#.##...",
+                "..#.#.#..#..#...",
+                "..#.#.#..#..#...",
+                "..###.####..#...",
+                "...#..#..#..#...",
+                "......#..#..#...",
+                "......#..#..#...",
+                ".....##..##.#...",
+                "...##########...",
                 "................",
                 "................",
                 "................",
@@ -131,16 +179,26 @@ namespace Nucleo.World
     /// </summary>
     public sealed class CampSet : MonoBehaviour
     {
-        RoomKit kit; GameState state; CampDirector camp;
-        Transform root; int version;
-        readonly Dictionary<string, (string look, GameObject go)> slots = new();
+        RoomKit kit; GameState state; CampDirector camp; RoomView room;
+        Transform root, hips; int version;
+        readonly Dictionary<string, (string look, GameObject go, GameObject swarm)> slots = new();
 
-        /// <summary>Builds the set for the current state.</summary>
-        public void Init(RoomKit roomKit, GameState gameState, CampDirector director)
+        /// <summary>Builds the set for the current state. <paramref name="roomView"/> (may be null) hosts the fireflies.</summary>
+        public void Init(RoomKit roomKit, GameState gameState, CampDirector director, RoomView roomView = null)
         {
-            kit = roomKit; state = gameState; camp = director;
+            kit = roomKit; state = gameState; camp = director; room = roomView;
+            hips = FindDeep(transform, "Hips");
             root = new GameObject("CampSet").transform;
             root.SetParent(transform, false);
+            // the fire's warm pool (on the root: hidden with the set at the title)
+            var lp = camp.View.light;
+            if (lp != null && lp.Valid)
+            {
+                var pool = new GameObject("CampLight").AddComponent<Nucleo.Rendering.LightPool>();
+                pool.Def = lp;
+                pool.transform.SetParent(root, false);
+                pool.transform.localPosition = CampView.V3(lp.at);
+            }
             Refresh(false);
             version = camp.Version;
         }
@@ -150,7 +208,12 @@ namespace Nucleo.World
             if (camp == null) return;
             var g = ZoneGame.Current;
             bool show = g == null || !g.TitleOpen; // the title's set is the night of the prologue: none of this
-            if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
+            if (root.gameObject.activeSelf != show)
+            {
+                root.gameObject.SetActive(show);
+                foreach (var s in slots.Values) if (s.swarm != null) s.swarm.SetActive(show);
+                if (slots.TryGetValue("belt", out var b) && b.go != null) b.go.SetActive(show);
+            }
             if (camp.Version != version) { version = camp.Version; Refresh(true); }
         }
 
@@ -163,27 +226,45 @@ namespace Nucleo.World
             for (int i = 0; i < st.drawings.Length && i < v.drawings.Length; i++)
                 changed |= Set("drawing" + i, st.camp && st.drawings[i] ? "drawing:" + c.drawings[i].art : null, CampView.V3(v.drawings[i].at), v.drawings[i], animate);
             for (int i = 0; i < st.requests.Length && i < v.requests.Length; i++)
-            {
-                string look = !st.camp || st.requests[i] == CampRequestState.Closed ? null : c.requests[i].id + (st.requests[i] == CampRequestState.Open ? ":open" : ":done");
-                changed |= Set("request" + i, look, CampView.V3(v.requests[i].at), null, animate);
-            }
+                changed |= Set("request" + i, Camp.SiteLook(st, c, i), CampView.V3(v.requests[i].at), null, animate);
+            // what the friend lent hangs at his belt while it is not away with the golem (§ 3.1 P3': the canteen comes back)
+            string belt = null;
+            foreach (var r in c.requests)
+                if (!string.IsNullOrEmpty(r.lent) && st.camp && !Camp.LentAway(state, r) && v.Look("belt:" + r.lent) != null) { belt = "belt:" + r.lent; break; }
+            Set("belt", hips != null ? belt : null, CampView.V3(v.belt), null, false, hips);
             if (changed && animate) Nucleo.Audio.NucleoAudio.Current?.Play(v.appearSound, transform.position, v.appearVolume);
             Debug.Log($"[Camp] {st}");
         }
 
-        bool Set(string slot, string look, Vector3 at, CampAnchorDef drawing, bool animate)
+        bool Set(string slot, string look, Vector3 at, CampAnchorDef drawing, bool animate, Transform parent = null)
         {
             slots.TryGetValue(slot, out var cur);
             if (cur.look == look) return false;
             if (cur.go != null) Destroy(cur.go);
-            GameObject go = null;
+            if (cur.swarm != null) Destroy(cur.swarm);
+            GameObject go = null, swarm = null;
             if (look != null)
             {
-                go = drawing != null ? Drawing(look, at, drawing) : CampKit.Build(camp.View, kit, root, look, at);
+                go = drawing != null ? Drawing(look, at, drawing) : CampKit.Build(camp.View, kit, parent != null ? parent : root, look, at);
                 if (go != null && animate) go.AddComponent<CampAppear>().seconds = camp.View.appearSeconds;
+                var def = camp.View.Look(look);
+                if (go != null && def != null && def.fireflies > 0 && room != null)
+                {
+                    // the room's own fireflies (the same as round a pickup), in the room's space
+                    var p = room.transform.InverseTransformPoint(go.transform.TransformPoint(CampView.V3(def.fireflyAt)));
+                    swarm = room.AddFireflyCluster(p, def.fireflies, def.fireflySpread);
+                    if (swarm != null && !root.gameObject.activeSelf) swarm.SetActive(false);
+                }
             }
-            slots[slot] = (look, go);
+            slots[slot] = (look, go, swarm);
             return true;
+        }
+
+        static Transform FindDeep(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            foreach (Transform c in t) { var f = FindDeep(c, name); if (f != null) return f; }
+            return null;
         }
 
         // A sheet hanging from the rope by a peg: `at` is where the peg bites the rope.

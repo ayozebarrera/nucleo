@@ -264,6 +264,30 @@
         { "stat": "recogerseTime", "op": "mul", "value": 0.8 },
         { "stat": "purifyCoreGain", "op": "add", "value": 0.25 }
       ]
+    },
+    {
+      "id": "agua_del_manantial",
+      "name": "Agua del manantial",
+      "desc": "El agua limpia corre por tus grietas: la onda llega un poco más lejos y purificar a carga completa llena un poco el núcleo.",
+      "style": "purificacion",
+      "cost": 1,
+      "where": "tienda",
+      "effects": [
+        { "stat": "purifyRadius", "op": "mul", "value": 1.1 },
+        { "stat": "purifyCoreGain", "op": "add", "value": 0.25 }
+      ]
+    },
+    {
+      "id": "rumbo",
+      "name": "Rumbo",
+      "desc": "Sabes por dónde volver: andas un poco más deprisa y el borde te espera un poco más.",
+      "style": "movimiento",
+      "cost": 1,
+      "where": "tienda",
+      "effects": [
+        { "stat": "maxSpeed", "op": "mul", "value": 1.08 },
+        { "stat": "coyoteTime", "op": "mul", "value": 1.3 }
+      ]
     }
   ]
 }

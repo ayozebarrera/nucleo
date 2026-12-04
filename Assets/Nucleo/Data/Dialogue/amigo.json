@@ -147,6 +147,17 @@
       ]
     },
     {
+      "id": "brizna-ruinas",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:R9:boss"
+      ],
+      "lines": [
+        "Traes polvo de piedra tallada. ¿Es de tu casa?"
+      ]
+    },
+    {
       "id": "pide-piedra",
       "once": true,
       "paced": true,
@@ -172,6 +183,19 @@
       ],
       "lines": [
         "Arriba ya no crece nada. Tráeme una semilla."
+      ]
+    },
+    {
+      "id": "pide-agua",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:dlg:trae-semilla",
+        "SETAS"
+      ],
+      "giveKey": "CANTIMPLORA",
+      "lines": [
+        "No crece. Toma mi cantimplora: agua limpia, si hay."
       ]
     },
     {

@@ -19,8 +19,8 @@
    ]
   },
   {
-   "said": "",
-   "fill": "",
+   "said": "brizna-lagos",
+   "fill": "cristal",
    "at": [
     -2.72,
     0.53,
@@ -28,8 +28,8 @@
    ]
   },
   {
-   "said": "",
-   "fill": "",
+   "said": "brizna-ruinas",
+   "fill": "tallada",
    "at": [
     -2.35,
     0.53,
@@ -42,7 +42,7 @@
    "said": "recuerdo-1",
    "art": "ciudad",
    "at": [
-    -3.85,
+    -3.92,
     1.83,
     0.93
    ],
@@ -52,11 +52,31 @@
    "said": "recuerdo-2",
    "art": "nino",
    "at": [
-    -3.02,
+    -3.22,
     1.83,
     0.93
    ],
    "tilt": -4
+  },
+  {
+   "said": "recuerdo-3",
+   "art": "manantial",
+   "at": [
+    -2.52,
+    1.83,
+    0.93
+   ],
+   "tilt": 2
+  },
+  {
+   "said": "recuerdo-4",
+   "art": "centinela",
+   "at": [
+    -1.86,
+    1.83,
+    0.93
+   ],
+   "tilt": -3
   }
  ],
  "requests": [
@@ -80,6 +100,30 @@
     5.3,
     0,
     0.7
+   ]
+  },
+  {
+   "id": "agua",
+   "key": "AGUA_LIMPIA",
+   "ask": "pide-agua",
+   "deliver": "trae-agua",
+   "lent": "CANTIMPLORA",
+   "site": "semilla",
+   "at": [
+    5.3,
+    0,
+    0.7
+   ]
+  },
+  {
+   "id": "brujula",
+   "key": "BRUJULA",
+   "ask": "pide-brujula",
+   "deliver": "trae-brujula",
+   "at": [
+    -4.5,
+    1.45,
+    0.9
    ]
   }
  ],
@@ -305,6 +349,182 @@
    ],
    "emission": "f5b45c",
    "glow": 0.35
+  },
+  {
+   "name": "vidrioTurquesa",
+   "ramp": [
+    "0e4f5c",
+    "168089",
+    "22a6a6",
+    "4fd0c4"
+   ],
+   "emission": "22a6a6",
+   "glow": 0.45
+  },
+  {
+   "name": "cristalTurquesa",
+   "ramp": [
+    "22a6a6",
+    "4fd0c4",
+    "a6eedf",
+    "fffbe3"
+   ],
+   "emission": "4fd0c4",
+   "glow": 0.8
+  },
+  {
+   "name": "vidrioHueso",
+   "ramp": [
+    "5f5a5c",
+    "837b75",
+    "b3a796",
+    "d9ccb4"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "piedraTallada",
+   "ramp": [
+    "837b75",
+    "b3a796",
+    "d9ccb4",
+    "f2e8d0"
+   ],
+   "emission": "f5b45c",
+   "glow": 0.25
+  },
+  {
+   "name": "hojaMustia",
+   "ramp": [
+    "5a4a2e",
+    "7f6a3a",
+    "a68f4f",
+    "c9b26a"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "follaje",
+   "ramp": [
+    "1d4a2c",
+    "2b6b35",
+    "3e8c3a",
+    "5ea83f"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "cuero",
+   "ramp": [
+    "3a2921",
+    "5a3d2b",
+    "7f5738",
+    "a6784b"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "correa",
+   "ramp": [
+    "0e4f5c",
+    "168089",
+    "22a6a6",
+    "4fd0c4"
+   ],
+   "emission": "22a6a6",
+   "glow": 0.35
+  },
+  {
+   "name": "aguaLuz",
+   "ramp": [
+    "22a6a6",
+    "4fd0c4",
+    "a6eedf",
+    "fffbe3"
+   ],
+   "emission": "4fd0c4",
+   "glow": 0.9
+  },
+  {
+   "name": "agujaLuz",
+   "ramp": [
+    "22a6a6",
+    "4fd0c4",
+    "a6eedf",
+    "fffbe3"
+   ],
+   "emission": "4fd0c4",
+   "glow": 1.0
+  },
+  {
+   "name": "florMata",
+   "ramp": [
+    "7f5738",
+    "d97a3e",
+    "f5b45c",
+    "f5b45c"
+   ],
+   "emission": "f5b45c",
+   "glow": 0.35
+  },
+  {
+   "name": "follajeVivo",
+   "ramp": [
+    "2b6b35",
+    "3e8c3a",
+    "5ea83f",
+    "8ac74b"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "tierraClara",
+   "ramp": [
+    "3a2921",
+    "5a3d2b",
+    "7f5738",
+    "a6784b"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "latonLuz",
+   "ramp": [
+    "d97a3e",
+    "f5b45c",
+    "f2d27a",
+    "fffbe3"
+   ],
+   "emission": "d97a3e",
+   "glow": 0.3
+  },
+  {
+   "name": "cueroClaro",
+   "ramp": [
+    "5a3d2b",
+    "7f5738",
+    "a6784b",
+    "c99e68"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "cueroCinto",
+   "ramp": [
+    "5a3d2b",
+    "7f5738",
+    "a6784b",
+    "c99e68"
+   ],
+   "emission": "c99e68",
+   "glow": 0.8
   }
  ],
  "looks": [
@@ -744,7 +964,7 @@
       0,
       0
      ],
-     "mat": "tierra",
+     "mat": "tierraClara",
      "mats": []
     },
     {
@@ -814,7 +1034,7 @@
       0,
       0
      ],
-     "mat": "tierra",
+     "mat": "tierraClara",
      "mats": []
     },
     {
@@ -941,6 +1161,734 @@
      "haloGlow": 0.2
     }
    ]
+  },
+  {
+   "name": "jar:cristal",
+   "pieces": [
+    {
+     "model": "lab-jar-round",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.28,
+      0.36,
+      0.28
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "vidrioTurquesa",
+     "mats": []
+    },
+    {
+     "model": "rock_tallA",
+     "at": [
+      0.02,
+      0.16,
+      0
+     ],
+     "size": [
+      0.1,
+      0.26,
+      0.08
+     ],
+     "rot": [
+      0,
+      0,
+      -10
+     ],
+     "mat": "cristalTurquesa",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "jar:tallada",
+   "pieces": [
+    {
+     "model": "lab-jar-round",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.28,
+      0.36,
+      0.28
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "vidrioHueso",
+     "mats": []
+    },
+    {
+     "model": "rock_smallC",
+     "at": [
+      0,
+      0.34,
+      0
+     ],
+     "size": [
+      0.18,
+      0.1,
+      0.14
+     ],
+     "rot": [
+      0,
+      20,
+      8
+     ],
+     "mat": "piedraTallada",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "agua:open",
+   "pieces": [
+    {
+     "model": "stone_largeA",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.75,
+      0.16,
+      0.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "tierraClara",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.17,
+      0.08,
+      0.14
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedra",
+     "mats": [],
+     "ring": 7,
+     "ringRadius": [
+      0.46,
+      0.3
+     ]
+    },
+    {
+     "model": "pillar-wood",
+     "at": [
+      0.24,
+      0.05,
+      0.05
+     ],
+     "size": [
+      0.04,
+      0.42,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      -8
+     ],
+     "mat": "maderaClara",
+     "mats": []
+    },
+    {
+     "model": "plant_flatShort",
+     "at": [
+      0.02,
+      0.12,
+      -0.05
+     ],
+     "size": [
+      0,
+      0.42,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      42
+     ],
+     "mat": "hojaMustia",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "agua:done",
+   "pieces": [
+    {
+     "model": "stone_largeA",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.75,
+      0.16,
+      0.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "tierraClara",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.17,
+      0.08,
+      0.14
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedra",
+     "mats": [],
+     "ring": 7,
+     "ringRadius": [
+      0.46,
+      0.3
+     ]
+    },
+    {
+     "model": "pillar-wood",
+     "at": [
+      0.24,
+      0.05,
+      0.05
+     ],
+     "size": [
+      0.04,
+      0.42,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      -8
+     ],
+     "mat": "maderaClara",
+     "mats": []
+    },
+    {
+     "model": "Bush_Common",
+     "at": [
+      -0.05,
+      0.06,
+      0.08
+     ],
+     "size": [
+      0,
+      0.7,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "follajeVivo",
+     "mats": []
+    },
+    {
+     "model": "Flower_4_Group",
+     "at": [
+      0.02,
+      0.1,
+      -0.02
+     ],
+     "size": [
+      0,
+      0.95,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "follajeVivo",
+     "mats": [
+      "Flowers=florMata",
+      "Leaves=follajeVivo"
+     ],
+     "sway": 3
+    },
+    {
+     "model": "Flower_3_Group",
+     "at": [
+      0,
+      0.06,
+      0
+     ],
+     "size": [
+      0,
+      0.4,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "follajeVivo",
+     "mats": [
+      "Flowers=florMata"
+     ],
+     "ring": 3,
+     "ringRadius": [
+      0.36,
+      0.18
+     ]
+    }
+   ],
+   "fireflies": 6,
+   "fireflySpread": 0.9,
+   "fireflyAt": [
+    0,
+    0.95,
+    -0.2
+   ]
+  },
+  {
+   "name": "brujula:open",
+   "pieces": [
+    {
+     "model": "planks",
+     "at": [
+      0,
+      0,
+      -0.05
+     ],
+     "size": [
+      0.05,
+      0.05,
+      0.12
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "hierro",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      0.02,
+      -0.24,
+      -0.08
+     ],
+     "size": [
+      0.015,
+      0.24,
+      0.015
+     ],
+     "rot": [
+      0,
+      0,
+      6
+     ],
+     "mat": "cuerda",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "brujula:done",
+   "pieces": [
+    {
+     "model": "planks",
+     "at": [
+      0,
+      0,
+      -0.05
+     ],
+     "size": [
+      0.05,
+      0.05,
+      0.12
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "hierro",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      0,
+      -0.23,
+      -0.06
+     ],
+     "size": [
+      0.015,
+      0.23,
+      0.015
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "cuerda",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0,
+      -0.41,
+      -0.06
+     ],
+     "size": [
+      0.36,
+      0.05,
+      0.36
+     ],
+     "rot": [
+      -90,
+      0,
+      0
+     ],
+     "mat": "latonLuz",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      0,
+      -0.41,
+      -0.13
+     ],
+     "size": [
+      0.04,
+      0.15,
+      0.02
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "agujaLuz",
+     "mats": [],
+     "aim": true,
+     "pulse": true,
+     "halo": "4fd0c4",
+     "haloRadius": 0.32,
+     "haloGlow": 0.15
+    }
+   ]
+  },
+  {
+   "name": "item:CANTIMPLORA",
+   "pieces": [
+    {
+     "model": "lab-flask",
+     "at": [
+      -0.66,
+      -1.02,
+      -0.05
+     ],
+     "size": [
+      0.3,
+      0.36,
+      0.3
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "cueroClaro",
+     "mats": [
+      "lab_glass=cueroClaro",
+      "lab_wax=maderaClara"
+     ]
+    },
+    {
+     "model": "planks",
+     "at": [
+      -0.62,
+      -0.68,
+      0
+     ],
+     "size": [
+      0.04,
+      0.9,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      -46
+     ],
+     "mat": "correa",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "shoulder:AGUA_LIMPIA",
+   "pieces": [
+    {
+     "model": "lab-flask",
+     "at": [
+      -0.66,
+      -1.02,
+      -0.05
+     ],
+     "size": [
+      0.3,
+      0.36,
+      0.3
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "cueroClaro",
+     "mats": [
+      "lab_glass=cueroClaro",
+      "lab_wax=aguaLuz"
+     ],
+     "pulse": true,
+     "halo": "4fd0c4",
+     "haloRadius": 0.45,
+     "haloGlow": 0.3
+    },
+    {
+     "model": "planks",
+     "at": [
+      -0.62,
+      -0.68,
+      0
+     ],
+     "size": [
+      0.04,
+      0.9,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      -46
+     ],
+     "mat": "correa",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "item:AGUA_LIMPIA",
+   "pieces": [
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.6,
+      0.1,
+      0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "aguaLuz",
+     "mats": [],
+     "pulse": true,
+     "halo": "4fd0c4",
+     "haloRadius": 0.6,
+     "haloGlow": 0.5
+    },
+    {
+     "model": "rock_tallA",
+     "at": [
+      0.12,
+      0.02,
+      0.04
+     ],
+     "size": [
+      0.06,
+      0.16,
+      0.05
+     ],
+     "rot": [
+      0,
+      0,
+      -12
+     ],
+     "mat": "cristalTurquesa",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "belt:CANTIMPLORA",
+   "pieces": [
+    {
+     "model": "lab-flask",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+        0.21,
+        0.28,
+        0.21
+       ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "cueroCinto",
+     "mats": [
+      "lab_glass=cueroCinto",
+      "lab_wax=maderaClara"
+     ]
+    },
+    {
+     "model": "planks",
+     "at": [
+      0,
+      0.2,
+      0
+     ],
+     "size": [
+      0.03,
+      0.14,
+      0.03
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "correa",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "item:BRUJULA",
+   "pieces": [
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0,
+      0.15,
+      0
+     ],
+     "size": [
+      0.3,
+      0.05,
+      0.3
+     ],
+     "rot": [
+      -90,
+      0,
+      0
+     ],
+     "mat": "latonLuz",
+     "mats": [],
+     "halo": "f5b45c",
+     "haloRadius": 0.45,
+     "haloGlow": 0.45,
+     "pulse": true
+    },
+    {
+     "model": "planks",
+     "at": [
+      0,
+      0.15,
+      -0.06
+     ],
+     "size": [
+      0.03,
+      0.11,
+      0.02
+     ],
+     "rot": [
+      0,
+      0,
+      -35
+     ],
+     "mat": "agujaLuz",
+     "mats": [],
+     "pulse": true
+    }
+   ]
   }
- ]
+ ],
+ "belt": [
+  -0.17,
+  -0.04,
+  -0.22
+ ],
+ "light": {
+  "at": [0.6, 1.0, 0.3],
+  "radius": [6.6, 2.8],
+  "edge": 0.35,
+  "exposure": 1.0,
+  "lift": 0.006,
+  "rim": 0.65,
+  "rimGap": 0.4,
+  "steps": 3,
+  "color": "f5b45c",
+  "colorK": 0.3,
+  "far": 0.15
+ }
 }

@@ -30,6 +30,25 @@ arriba a la luz que sube desde abajo, cada vez más fuerte, hasta el propio núc
 | **Aguas muertas** | Casi ninguna: el núcleo del gigante | Agua negra azulada, árboles muertos ahogados, niebla espesa; pocos destellos de alga azul pálido. Decidido por mí siguiendo la línea elegida (2026-12-03, noche) | `exposure 0.36`, `colorK 0.25`, `shaftStrength 0` |
 | **Lagos** | El agua turquesa y las setas, desde abajo | Caverna lacustre (arte-lagos, 2026-12-04): paleta de agua honda, del azul casi negro al turquesa; luz clave turquesa bien por debajo de la pantalla (`keyY -0.55`, 5 escalones, `keyFalloff 0.22`: un halo suave, no una cúpula que lave la escena), apertura tenue (0,12), sin haces; las sombras índigo de la dirección C (elegida el 2026-12-03) se quedan. Estalagmitas y estalactitas mojadas en la niebla, arcos de roca, juncos, algas colgando, setas turquesa que brillan, nenúfares sobre el agua honda; el agua más visible (`agua.json`: cuerpo 0,2, superficie 1,0, banda clara bajo la superficie en dos escalones y destellos que derivan; G10 y Aguas muertas comprobadas, capturas G10 y M1). Pocas esquirlas de ámbar: anuncian las Ruinas. Capturas: `production/qa/evidence/arte-lagos/` (antes y después) | `exposure 0.76`, `colorK 0.3`, `keyY -0.55`, `shadow 0c1440` |
 
+## Luz local
+
+Una zona oscura puede tener un sitio con su propia luz sin aclarar el resto (2026-12-04, rama `luz-g1`). Primer caso: el
+**campamento del amigo en G1**. La Grieta sigue igual de oscura (decisión del desarrollador); el fuego del amigo levanta la
+exposición solo alrededor del campamento, para que se lea lo pequeño (tarros, dibujos, clavo y brújula, cantimplora, mata).
+
+- Código: `LightPool` (`Assets/Nucleo/Scripts/Rendering/LightPool.cs`) empuja un charco de luz al composite
+  (`NucleoComposite.shader`, dentro de `ZoneLight`, antes de la exposición de zona). Un charco a la vez en pantalla.
+- Datos: `Assets/Nucleo/Data/campamento.json`, bloque `light` (lo crea `CampSet`, en el set del campamento: no sale en el
+  título ni con el amigo arriba). Sin bloque, no hay charco.
+- Aspecto: una elipse en anillos escalonados (`steps` 3, no un degradado: pixel art), plana por dentro y con borde
+  (`edge` 0,35); dentro, exposición `1.0` (la Grieta está a `0.32`), tinte ámbar `f5b45c` (`colorK 0.3`) y el borde de
+  luz del plano de juego pasa a ámbar y más fuerte (`rim 0.65`) y salta con escalones más pequeños (`rimGap 0.4` m): los
+  objetos pequeños ganan un contorno de luz de fuego. Detrás del plano de juego el charco casi no llega (`far 0.15`): el
+  fondo de la cueva sigue oscuro. Centro `x 0.6`, semiejes `6.6 x 2.8` m: del palo de la brújula a la mata.
+- La cantimplora en el cinto pasó al lado de la cámara (donde va el morral) y brilla un poco (`cueroCinto`): en el otro
+  lado la tapaba su cuerpo.
+- Test: `Assets/Tests/EditMode/LightPoolTests.cs`. Capturas antes y después de cada fase: `production/qa/evidence/luz-g1/`.
+
 ## Zonas previstas (sin bloque todavía)
 
 | Zona | Fuente | Plan |
