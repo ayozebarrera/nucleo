@@ -48,6 +48,11 @@ namespace Nucleo.World
             }
         }
 
+        /// <summary>The pixel sprite shader the effects use (other pixel-quad effects share it: RoomLife's debris).</summary>
+        public Shader SpriteShader => shader;
+        /// <summary>One low-res pixel at the play plane (world units).</summary>
+        public float Texel => texel;
+
         /// <summary>Planet-light motes rising out of <paramref name="area"/> (world): cleansing, sized to the area.
         /// <paramref name="rise"/> scales their speed and <paramref name="life"/> their lifetime (ash: slow and long).</summary>
         public void Motes(Bounds area, int count, Color[] palette, float z = -1.2f, int seed = 0, float rise = 1f, float life = 1f) =>

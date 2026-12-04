@@ -109,6 +109,9 @@ namespace Nucleo.VisualTest
         /// <summary>World height of the giant (for framing).</summary>
         public float Height => 2.7f * transform.lossyScale.y;
 
+        /// <summary>The glowing core on the chest (moths fly to it: RoomLife).</summary>
+        public Transform Core { get; private set; }
+
         /// <summary>Builds the giant from the golem parts. <paramref name="stone"/> is used for the near side, <paramref name="stoneDark"/> for the far arm.</summary>
         public void Build(TextAsset golemObj, Material stone, Material stoneDark, Material core)
         {
@@ -141,6 +144,7 @@ namespace Nucleo.VisualTest
             gem.transform.localPosition = new Vector3(-0.35f, 0.35f, -0.42f) - Hip;
             gem.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(77, new Vector3(0.22f, 0.26f, 0.12f), 0, 0.1f);
             gem.AddComponent<MeshRenderer>().sharedMaterial = core;
+            Core = gem.transform;
             Apply(GiantPose.Idle);
         }
 
