@@ -183,7 +183,7 @@ grandes. Basalto oscuro con **grietas de brasa** que laten (`_CrackGlow` de Nucl
 escoria** (Kenney `rock_largeB` con una esquirla de brasa) clavado al vértice del puño derecho; costra de escoria en el
 izquierdo. Se ve de tres cuartos hacia la cámara (`FacingYaw` 145°). Ninguna primitiva de Unity.
 
-Campos: `punchDamage` (2,8 → 36 puñetazos), `damage` (1 corazón), `phase2Health` (50), `phase2TelegraphMult` 0,85,
+Campos: `punchDamage` (2,8 → 36 puñetazos), `damage` (1 corazón: ondas y escoria), `slamHearts` 2 y `chargeHearts` 2 (el martillazo y la embestida, `economia-y-mejoras.md` § 13.3), `phase2Health` (50), `phase2TelegraphMult` 0,85,
 `phase2GapMult` 0,75 (avisos nunca por debajo de `EnemyCatalog.MinTelegraph`), `defeatPurifyDelay` 2,4; cuerpo `height`,
 `bodyWidth`; paso `walkSpeed` 1,8, `keepDistance` 4,5, `firstAttackDelay` 1,4, `attackGap` 1; `slamRange` 6,5 y
 `chargeMinDistance` 5 (qué ataque se abre según la distancia: si valen los dos, al azar y nunca el mismo dos veces
@@ -228,7 +228,7 @@ convertido en la **lente de runa**, cresta de piedra en el casco (Kenney `rock_t
 (Kenney `stone_largeA` con una runa de `rock_tallC`) en el brazo cercano a la cámara, costra de piedra en el otro puño y
 cristales violeta de corrupción en la espalda. Ninguna primitiva de Unity.
 
-Campos: `punchDamage` (3 → 34 puñetazos que entran), `damage` (1 corazón), `phase2Health` (50), `phase2TelegraphMult`
+Campos: `punchDamage` (3 → 34 puñetazos que entran), `damage` (1 corazón: rayo y pilares), `bashHearts` 2 y `leapHearts` 2 (el escudazo y el salto, § 13.3 de la economía), `phase2Health` (50), `phase2TelegraphMult`
 0,85, `phase2GapMult` 0,75, `defeatPurifyDelay` 3; cuerpo `height` 4,4, `bodyWidth` 1,9; paso `walkSpeed` 1,5,
 `keepDistance` 5, `firstAttackDelay` 1,5, `attackGap` 1,1; `turnDelay` 0,6, `aboveMargin` 0,4; `seed`. Camina solo por el
 suelo que lo sostiene (el foso de R9 queda fuera); su rayo llega hasta los muros de la sala.
@@ -278,7 +278,7 @@ brazo cercano no lo tape. Ninguna primitiva de Unity.
 **Imita los movimientos del jugador** con sus mismas poses (`StoneGiant.GiantPose`): puñetazo, pisotón, embestida y
 lanzar (orbes oscuros: la piedra lanzada del jugador, `ProcMesh.Rock`, con púas de cristal).
 
-Campos: `punchDamage` 2,2 (→ 46 puñetazos), `damage` 1 corazón, `phase2Health` 66, `phase3Health` 33, avisos ×0,92 / ×0,85
+Campos: `punchDamage` 2,2 (→ 46 puñetazos), `damage` 1 corazón (ondas, orbes y pinchos), `punchHearts`, `stompHearts` y `chargeHearts` 2 (puñetazo, pisotón y embestida, § 13.3 de la economía), `phase2Health` 66, `phase3Health` 33, avisos ×0,92 / ×0,85
 y esperas ×0,85 / ×0,7 en fases 2 / 3 (avisos nunca por debajo de `EnemyCatalog.MinTelegraph`), `phaseShiftTime` 1,4
 (rugido al entrar en fase: no ataca), `defeatPurifyDelay` 3,2; cuerpo `height` 6, `bodyWidth` 2,8; paso `walkSpeed` 2,2,
 `keepDistance` 6, `firstAttackDelay` 1,5, `attackGap` 1,1; `seed`. Nunca el mismo ataque dos veces seguidas; el primer
@@ -330,7 +330,7 @@ encorvado. Carne ahogada gris verdosa con la tripa más pálida, **ojos pálidos
 de corrupción en la espalda (los mismos que los enemigos), algas que cuelgan de la mandíbula y gotea siempre. Los
 tentáculos del barrido son Quaternius "Tentacle" (`tentaculo.bytes`) en violeta ahogado. Ninguna primitiva de Unity.
 
-Campos: `punchDamage` (2,6 → 39 puñetazos), `damage` (1 corazón), `phase2Health` (50), `phase2TelegraphMult` 0,85,
+Campos: `punchDamage` (2,6 → 39 puñetazos), `damage` (1 corazón: barrido y escupitajos), `riseHearts` 2 (al emerger bajo el gigante, § 13.3 de la economía), `phase2Health` (50), `phase2TelegraphMult` 0,85,
 `phase2GapMult` 0,7 (avisos nunca por debajo de `EnemyCatalog.MinTelegraph`), `defeatPurifyDelay` 2,6; cuerpo `height`,
 `bodyWidth`; paso `walkSpeed` 1,6, `keepDistance` 4, `firstAttackDelay` 1,2, `attackGap` 1; `spitMinDistance` 4 (la
 subida y el barrido siempre valen; elige al azar y nunca el mismo dos veces seguidas); `seed`.

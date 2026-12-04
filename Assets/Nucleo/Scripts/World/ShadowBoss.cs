@@ -305,11 +305,12 @@ namespace Nucleo.World
             return new Rect(b.min.x, b.min.y, b.size.x, b.size.y);
         }
 
-        void Hurt()
+        /// <summary>One hit per attack; <paramref name="hearts"/> from the attack's own number (§ 13.3).</summary>
+        void Hurt(int hearts)
         {
             if (hitThisAttack) return;
             hitThisAttack = true;
-            game.HurtPlayer(brain.X, cfg.damage);
+            game.HurtPlayer(brain.X, hearts);
         }
 
         // ------------------------------------------------------------------ frame
@@ -378,13 +379,13 @@ namespace Nucleo.World
                     // a low hook: the fist comes down and forward at the hero's height
                     p.frontHand = new Vector2(2.05f, -0.75f); p.lean = -30f; p.legSwing = 18f; p.crouch = -0.12f;
                     snappy = true; g = 1f;
-                    if (ShadowRules.Touches(brain.PunchX, floorY, cfg.punchWidth, cfg.punchHeight, HeroRect())) Hurt();
+                    if (ShadowRules.Touches(brain.PunchX, floorY, cfg.punchWidth, cfg.punchHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.punchHearts, cfg.damage));
                     break;
                 case ShadowState.PunchRecover:
                     // over-extended, the fist on the floor: the punish window
                     p.frontHand = Vector2.Lerp(new Vector2(2.0f, -1.3f), p.frontHand, rec * rec);
                     p.lean = Mathf.Lerp(-32f, -8f, rec * rec); p.legSwing = Mathf.Lerp(18f, 0f, rec); p.crouch = Mathf.Lerp(-0.16f, 0f, rec);
-                    if (brain.StateTime < 0.06f && ShadowRules.Touches(brain.PunchX, floorY, cfg.punchWidth, cfg.punchHeight, HeroRect())) Hurt();
+                    if (brain.StateTime < 0.06f && ShadowRules.Touches(brain.PunchX, floorY, cfg.punchWidth, cfg.punchHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.punchHearts, cfg.damage));
                     break;
                 case ShadowState.StompTelegraph:
                     // the pisotón's windup: crouched deep, arms wrapped, the core flaring
@@ -399,7 +400,7 @@ namespace Nucleo.World
                     p.legTuck = a < 0.6f ? 30f : 8f; p.legSwing = 0f; p.lean = -10f;
                     p.frontHand = new Vector2(0.35f, 0.3f); p.backHand = new Vector2(0.1f, 0.25f); p.squash = a < 0.6f ? 0f : -0.1f;
                     snappy = true; g = 1f;
-                    if (a > 0.8f && ShadowRules.Touches(brain.X, floorY + brain.Lift, cfg.stompWidth, cfg.stompHeight, HeroRect())) Hurt();
+                    if (a > 0.8f && ShadowRules.Touches(brain.X, floorY + brain.Lift, cfg.stompWidth, cfg.stompHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.stompHearts, cfg.damage));
                     break;
                 }
                 case ShadowState.StompRecover:
@@ -407,7 +408,7 @@ namespace Nucleo.World
                     p.squash = Mathf.Lerp(0.18f, 0f, rec); p.crouch = Mathf.Lerp(-0.3f, 0f, rec);
                     p.frontHand = Vector2.Lerp(new Vector2(1.2f, -1.4f), p.frontHand, rec); p.backHand = Vector2.Lerp(new Vector2(0.8f, -1.4f), p.backHand, rec);
                     p.lean = Mathf.Lerp(-28f, -8f, rec);
-                    if (brain.StateTime < 0.06f && ShadowRules.Touches(brain.X, floorY, cfg.stompWidth, cfg.stompHeight, HeroRect())) Hurt();
+                    if (brain.StateTime < 0.06f && ShadowRules.Touches(brain.X, floorY, cfg.stompWidth, cfg.stompHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.stompHearts, cfg.damage));
                     break;
                 case ShadowState.ChargeTelegraph:
                     // the embestida's windup: rears back, shoulder down, feet scraping
@@ -423,7 +424,7 @@ namespace Nucleo.World
                     snappy = true; g = 1f;
                     fxT -= dt;
                     if (fxT <= 0f) { fxT = 0.14f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * 1f, floorY, 0f), 1f, brain.Facing > 0, -1.1f); }
-                    if (ShadowRules.Touches(brain.X + brain.Facing * 0.3f, floorY, cfg.bodyWidth, cfg.chargeHurtHeight, HeroRect())) Hurt();
+                    if (ShadowRules.Touches(brain.X + brain.Facing * 0.3f, floorY, cfg.bodyWidth, cfg.chargeHurtHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.chargeHearts, cfg.damage));
                     break;
                 case ShadowState.ChargeRecover:
                     p.lean = (brain.ChargeCrash ? 10f : 5f) * (1f - rec) + Mathf.Sin(life * 7f) * 4f * (1f - rec) - 8f * rec;
