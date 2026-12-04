@@ -2709,7 +2709,7 @@ namespace Nucleo.World
             }
             if (messageT > 0f && !string.IsNullOrEmpty(message)) DrawMessage(W, H);
             promptT -= Time.deltaTime;
-            bool free = talking == null && !vetaScreen.Open && !shopScreen.Open && !showMap && !paused && !abilityPanel.Open && InteractReady;
+            bool free = talking == null && !vetaScreen.Open && !rootScreen.Open && !rootsTravelling && !shopScreen.Open && !showMap && !paused && !abilityPanel.Open && InteractReady;
             if (promptT > 0f && free && (!giant.Resting || promptKey != null))
             {
                 // A small amber crystal over the thing (follows the pixel camera), bobbing a pixel.
