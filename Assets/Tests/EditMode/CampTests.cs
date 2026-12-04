@@ -117,6 +117,51 @@ namespace Nucleo.Tests
             Assert.That(Camp.Stage(s, Config()).drawings, Is.EqualTo(new[] { true, true, false, false }));
             s.SetFlag("dlg:recuerdo-3");
             Assert.That(Camp.Stage(s, Config()).drawings, Is.EqualTo(new[] { true, true, true, false }));
+            s.SetFlag("dlg:recuerdo-4");
+            Assert.That(Camp.Stage(s, Config()).drawings, Is.EqualTo(new[] { true, true, true, true }));
+        }
+
+        [TestCase("recuerdo-1", 0)]
+        [TestCase("recuerdo-2", 1)]
+        [TestCase("recuerdo-3", 2)]
+        [TestCase("recuerdo-4", 3)]
+        public void Stage_EachMemoryHangsItsOwnDrawingOnly(string entry, int drawing)
+        {
+            var s = FirstReturn(); s.SetFlag("dlg:" + entry);
+            var expected = new bool[4]; expected[drawing] = true;
+            Assert.That(Camp.Stage(s, Config()).drawings, Is.EqualTo(expected));
+        }
+
+        /// <summary>The four sheets hang apart on the rope, between the awning's posts: at 16 px wide they touched (and
+        /// tilted into each other), so with three or four hung the rope read as two drawings (luz-g1 captures f2d, f3a).</summary>
+        [Test]
+        public void ShippedLayout_FourSheetsHangApartBetweenThePosts()
+        {
+            var v = new Nucleo.World.CampView();
+            JsonUtility.FromJsonOverwrite(Data("campamento.json"), v);
+            Assert.That(v.drawings.Length, Is.EqualTo(4));
+            var posts = Array.FindAll(v.Look("base").pieces, p => p.model == "pillar-wood");
+            Assert.That(posts.Length, Is.EqualTo(2), "the awning stands on two posts");
+            float left = Mathf.Min(posts[0].at[0], posts[1].at[0]), right = Mathf.Max(posts[0].at[0], posts[1].at[0]);
+
+            const float px = Nucleo.World.CampArt.Pixel;
+            float w = Nucleo.World.CampArt.W * px, h = Nucleo.World.CampArt.H * px;
+            float prevRight = float.NegativeInfinity;
+            foreach (var d in v.drawings)
+            {
+                // the sheet as CampSet hangs it: from the peg, its top 0.04 above, turned by its tilt round the peg
+                float rad = d.tilt * Mathf.Deg2Rad, cos = Mathf.Cos(rad), sin = Mathf.Sin(rad);
+                float min = float.PositiveInfinity, max = float.NegativeInfinity;
+                foreach (var (cx, cy) in new[] { (-w / 2, 0.04f), (w / 2, 0.04f), (-w / 2, 0.04f - h), (w / 2, 0.04f - h) })
+                {
+                    float x = d.at[0] + cx * cos - cy * sin;
+                    min = Mathf.Min(min, x); max = Mathf.Max(max, x);
+                }
+                Assert.That(min, Is.GreaterThan(left), $"sheet at x {d.at[0]} past the left post");
+                Assert.That(max, Is.LessThan(right), $"sheet at x {d.at[0]} past the right post");
+                Assert.That(min - prevRight, Is.GreaterThanOrEqualTo(1.5f * px), $"sheet at x {d.at[0]} touches its neighbour");
+                prevRight = max;
+            }
         }
 
         [Test]
