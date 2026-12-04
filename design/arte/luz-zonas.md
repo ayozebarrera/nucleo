@@ -25,10 +25,19 @@ arriba a la luz que sube desde abajo, cada vez más fuerte, hasta el propio núc
 | **Sima** | Setas que brillan desde abajo | Verde oscuro; luz clave bajo la pantalla (`keyY -0.25`), sin haces; raíces muertas colgando y esporas que suben. Decidido por mí siguiendo la línea elegida (2026-12-03, noche) | `exposure 0.55`, `colorK 0.55`, `shaftStrength 0` |
 | **El Pozo y El Núcleo** | Rojo desde el fondo: el corazón del gigante | Roca rojiza sin vegetación, vetas de ámbar, brasas que suben; el musgo de las caras de arriba es rojo oscuro (`moss`), no el verde de cueva por defecto | `exposure 0.6`, `keyY -0.35` |
 | **La Cornisa** | Atardecer frío y luna, al aire libre | Acantilado ventoso: cielo violeta a naranja, crestas con nieve, árboles sueltos doblados, viento que arrastra hojas. Sin casas del pueblo. Dentro de la piedra (K2 ermita, K6 torre, K8 ascensor): sillería oscura, columnas enteras rotas a distinta altura y luz por saeteras | `exposure 0.85`, luz cálida rasante `keyX 0.85` |
-| **Las Ruinas** | Haces fríos entre columnas | Ciudad del pueblo de piedra: columnas y muros rotos de piedra clara, runas turquesa en piedras caídas | `exposure 0.6`, `shaftStrength 0.5` |
+| **Las Ruinas** | Haces fríos entre columnas | Ciudad del pueblo de piedra: columnas y muros rotos de piedra clara, runas turquesa en piedras caídas | `exposure 0.68`, `shaftStrength 0.5`, borde lateral en banda (`rimSideWidth 5`) |
 | **Los Hornos** | Brasas que suben desde abajo | Forja del pueblo de piedra: humo marrón, pilares perdidos en la oscuridad, escoria que brilla en el suelo, chispas que suben. Sombra cálida (no morada). Decidido por mí siguiendo la línea elegida (2026-12-03, noche) | `exposure 0.85`, `colorK 0.85`, `keyY -0.15`, `shadow 2a0e06` |
-| **Aguas muertas** | Casi ninguna: el núcleo del gigante | Agua negra azulada, árboles muertos ahogados, niebla espesa; pocos destellos de alga azul pálido. Decidido por mí siguiendo la línea elegida (2026-12-03, noche) | `exposure 0.36`, `colorK 0.25`, `shaftStrength 0` |
+| **Aguas muertas** | Casi ninguna: el núcleo del gigante | Agua negra azulada, árboles muertos ahogados, niebla espesa; pocos destellos de alga azul pálido. Decidido por mí siguiendo la línea elegida (2026-12-03, noche). Tanda 2 de salas flojas (2026-12-04): se distinguen los planos (antes casi negro), troncos ahogados que rompen la superficie con su reflejo roto | `exposure 0.68` (antes 0.36), `keySteps 8`, `keyFalloff 0.3`, `colorK 0.35`, `shaftStrength 0`, `rimSideWidth 6` |
 | **Lagos** | **De día bajo tierra** (2026-12-04, idea del desarrollador): una bóveda de cristales con luz propia | Como en los animes de mazmorras hondas con cristales en el techo: se viene de zonas oscuras (Aguas muertas, la Grieta) y de pronto hay mucha luz. Luz clave arriba (`keyY 1.2`) en blanco turquesa (`bff5ec`), haces que bajan de la bóveda (`shaftStrength 0.45`, 7), borde de luz claro; las sombras índigo de la dirección C se quedan (`shadow 142a5c`). Cúmulos de cristal compuestos (un cristal grande y 4–6 menores de un mismo pie, `ProcMesh.CrystalCluster`) colgando del techo de cada sala (`ceil.crystals`, emisivos, cada uno con su haz de luz debajo) y en la bóveda del fondo (`proc:crystal` en `far.trees` y `mid.trees`, material en `leaves`). Fondo un par de escalones más claro en la misma paleta turquesa (dos tonos claros nuevos en `backPalette`), haces del color del cristal (`rays c8fff4`), agua con más cáusticas (`causticGlow 0.16`). Siguen las estalagmitas, arcos, juncos, setas y nenúfares de arte-lagos. Capturas: `production/qa/evidence/lagos-dia/` | `exposure 1.0`, `keyY 1.2`, `shaftStrength 0.45`, `colorK 0.45` |
+
+### Borde lateral en banda (salas-flojas-2, 2026-12-04)
+
+El borde de luz del lado de las cosas cercanas que mira a la luz clave (el borde interior de una pared, el lado de un
+saliente) era una línea de un píxel: en las zonas oscuras se leía como un contorno blanco dentado. Ahora cada zona elige
+su fuerza (`rimSide`, 0,6 por defecto, como antes) y su anchura en píxeles (`rimSideWidth`, 1 por defecto, como antes): con
+más de 1 es una banda en tres escalones (entero, 0,55 y 0,25), la luz que coge un canto redondeado. Lo usan Aguas muertas
+(6 px), las Ruinas (5), los Hornos (2) y el Núcleo (6). Las demás zonas no cambian. El borde hacia la abertura de
+las siluetas del fondo (`NucleoOpeningRim`) también es una banda y no una línea (umbral 0,35).
 
 ## Luz local
 
@@ -59,6 +68,8 @@ El mismo charco de luz, por sala, desde `Assets/Nucleo/Data/Resources/luz-salas.
   dentro del agua.
 - **R9 (Ruinas, sala del Centinela)**: el suelo de la arena en anillos anchos (exposición `1.2`, `34 x 13` m centrado
   bajo la pelea); la bóveda y la columnata del fondo se quedan en la penumbra de la zona.
+- **F3 (Hornos, la fragua; salas-flojas-2)**: toda la nave en anillos anchos (exposición `1.4`, `46 x 19` m, `far 1.0`,
+  algo de luz cálida en las sombras, `lift 0.02`): la forja se lee sin aclarar el resto de los Hornos.
 - Las columnas del fondo de Ruinas y Hornos son `proc:column` (`ProcMesh.RuinColumn`: diez caras, plinto, tambores con
   junta gastada, mellas y la rotura arriba), no el pilar cuadrado del kit.
 - Lagos: la roca subió dos escalones en su misma familia (`rock`, `rockFront`, `rockDark`) para leerse como roca bajo la

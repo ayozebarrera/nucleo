@@ -2151,9 +2151,7 @@
   },
   {
    "slot": "mid.trees@torre",
-   "models": [
-    "pillar-stone"
-   ],
+   "models": ["proc:column"],
    "material": "towerStone",
    "leaves": "",
    "density": 0,

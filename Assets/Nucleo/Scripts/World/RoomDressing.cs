@@ -372,7 +372,7 @@ namespace Nucleo.World
                 float fz = sceneFalls ? BandZ0[0] - 0.4f : BandDepth(0, H01(k, 3, 13));
                 float top = Grid.H + 1f, bottom = BandTop(0, x) - 0.3f;
                 var m = new Mesh { name = "Fall" };
-                float w = (0.35f + 0.3f * H01(k, 2, 13)) * (sceneFalls ? SceneFallWidth : 1f), len = top - bottom;
+                float w = (0.35f + 0.3f * H01(k, 2, 13)) * (sceneFalls ? SceneFallWidth * Mathf.Max(1f, mf.minH) : 1f), len = top - bottom; // minH: a scene's stream width factor (F3's molten metal pours, not threads)
                 // A ribbon, not a ruler: it leaves the crack narrow, widens as it falls and drifts sideways on the way.
                 int segs = Mathf.Max(2, Mathf.CeilToInt(len / FallSegment));
                 var fv = new Vector3[(segs + 1) * 2]; var fu = new Vector2[fv.Length]; var fi = new int[segs * 6];
@@ -668,12 +668,13 @@ namespace Nucleo.World
                     float ch = height * (0.6f + 0.4f * H01(k, 7, 80));
                     go = Put("RuinColumn", ProcMesh.RuinColumn(sd, ch, cr), M(s.material), local, false);
                     go.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
-                    // the stone people's runes (Ruinas, "mid.runes"): some drums carry a sign glowing turquoise
+                    // the stone people's runes (Ruinas, "mid.runes"): some drums carry a sign glowing turquoise (the root
+                    // sign: the doorway square and the core's ring read as interface icons up on a column)
                     var mr = Slot("mid.runes");
                     if (mr.density > 0f && H01(k, 8, 80) < 0.5f * mr.density)
                     {
-                        float sz = Mathf.Clamp(cr * 1.3f, 0.45f, 1.3f);
-                        GlyphArt.Put(transform, "ColumnRune", k, new Vector2(sz, sz), RuneInk(mr),
+                        float sz = Mathf.Clamp(cr * 1.0f, 0.4f, 0.8f);
+                        GlyphArt.Put(transform, "ColumnRune", 1, new Vector2(sz, sz), RuneInk(mr),
                             local + new Vector3(0f, ch * (0.25f + 0.35f * H01(k, 9, 80)), -cr * 1.02f - 0.02f), (H01(k, 10, 80) - 0.5f) * 16f);
                     }
                     return go;
@@ -709,7 +710,7 @@ namespace Nucleo.World
         }
 
         /// <summary>The runes glow brighter than the zone's other glowing things: they are its sign (salas-flojas-2).</summary>
-        const float RuneGlow = 1.8f;
+        const float RuneGlow = 1.5f;
 
         /// <summary>Spacing (cells) between two fallen rune stones along the floor, at full density.</summary>
         const float RuneStoneSpacing = 9f;
@@ -738,7 +739,7 @@ namespace Nucleo.World
                 if (go == null) continue;
                 var half = ModelHalfExtents(model, h, yaw);
                 float sz = Mathf.Clamp(Mathf.Min(h * 0.7f, half.x * 1.3f), 0.35f, 1.0f);
-                GlyphArt.Put(transform, "Rune", k + f.y, new Vector2(sz, sz), ink, new Vector3(f.x + 0.5f, f.y + 0.95f + h * 0.45f, z - half.y - 0.03f), (H01(f.x, f.y, 90) - 0.5f) * 20f);
+                GlyphArt.Put(transform, "Rune", 1 + (k + f.y) % 2, new Vector2(sz, sz), ink, new Vector3(f.x + 0.5f, f.y + 0.95f + h * 0.45f, z - half.y - 0.03f), (H01(f.x, f.y, 90) - 0.5f) * 20f);
                 k++;
             }
         }

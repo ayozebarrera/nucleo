@@ -92,3 +92,25 @@ antes y después, a zoom real, están en `production/qa/evidence/salas-flojas/{a
 | #7 G2 | **Resuelto en parte** | El cuenco ya no es una caja. Las manchas del fondo no se han tocado. |
 | Líneas blancas en Aguas | **Resuelto en parte** | El brillo del borde de Aguas es más tenue (`luz-zonas.json`) y el musgo colgante va sin contorno. Bajo el techo de M4 y M6 todavía quedan contornos dentados, ya poco visibles. |
 | Ruinas R1-R9, K2/K6/K8, P1, P3, N2, N3, B6, S1-S7 | Pendiente | No se han tocado en esta tanda. |
+
+## Estado tras la tanda 2 (2026-12-04)
+
+Rama `salas-flojas-2`. Arreglado en el generador y en los datos, no sala a sala. Galería con el mismo manifiesto
+(`tools/qa/galeria-salas-flojas.txt`): antes = main con la tanda 1, después = esta rama; las parejas clave, a zoom real,
+están en `production/qa/evidence/salas-flojas-2/{antes,despues}/`.
+
+| Sala / patrón | Estado | Qué se hizo |
+|---|---|---|
+| Aguas muertas M0-M6, casi negras | **Resuelto** | Luz de zona más alta (`exposure` 0,36 → 0,68) y en escalones finos (`keySteps 8`, `keyFalloff 0.3`): se acabó el arco del escalón de luz que cruzaba el agua. Brillo medio de M1-M6 de ~13 a ~27 (escala 0-255) y del 55-62 % de píxeles casi negros a 26-42 %. Sigue siendo la zona más oscura después de la Grieta y el Núcleo (`ZoneLightTests` en verde). |
+| Agua como franja recta de pared a pared | **Resuelto** | Troncos ahogados (`water.snags`, DeadTree CC0) de pie en el agua justo detrás del plano de juego: rompen la línea y su parte hundida se ve oscurecida bajo la superficie. Bajo cada uno, un reflejo roto de trazos pálidos que se acortan con la profundidad. Bancos bajos de barro con juncos más atrás (`water.banks`). La capa que oscurece el agua sigue la línea ondulada (antes tenía el borde recto bajo el valle de la ola) y Aguas no tiene la banda clara bajo la superficie (`waterLook.shallow 0`): eran las dos líneas rectas de lado a lado. |
+| Líneas blancas dentadas bajo el techo (M2, M4, M6) | **Resuelto** | Eran tres cosas: las estalactitas en piedra `carved` (su cara iluminada en gris claro), el borde lateral de un píxel en los salientes del techo y el borde hacia la abertura de las siluetas del fondo. Las estalactitas usan la piedra oscura `stalactite`; el borde lateral es una banda (`rimSide`, `rimSideWidth`, ver `design/arte/luz-zonas.md`) y el de la abertura también; los bordes de las siluetas de Aguas bajan a 0,2. |
+| Pozos estrechos M0, M5, H2 | **Resuelto en parte** | La pared de un pozo enseña sus bloques más hacia dentro (`WallSideK` 0,35 en `RoomView.BuildRock`) y la roca honda es algo más clara (`DeepRock` 0,38). El borde interior de cada pared coge la luz en una banda. En H2 los lados siguen siendo oscuros (es la roca roja del Pozo con poca luz), pero ya tienen forma. |
+| Ruinas R1-R9 | **Resuelto** | Piedra clara tallada (materiales `column`, `ruinMid` y `carved` más claros), runas turquesa que brillan en piedras caídas junto al camino (`play.runes`) y en algunas columnas (`mid.runes`), y destellos turquesa en el suelo en lugar de las manchas de arena (`play.accents` y `play.glow` con el material `glow`). Las columnas (`ProcMesh.RuinColumn`) tienen normales suaves: se leen redondas y no como cajas. R8 ya no tenía zigzag; la línea dentada de su pared era el borde de un píxel, ahora banda. Menos musgo colgando del techo (los rectángulos oscuros). |
+| F3, forja oscura | **Resuelto en parte** | Luz propia de la sala (`luz-salas.json`, F3: exposición 1,4 en toda la nave) y coladas de metal anchas (`mid.falls@fragua` `minH` como factor de anchura) en lugar de hilos. Brillo medio de 20 a 26. El fondo sigue siendo humo marrón; la liana trepable no se ha tocado. |
+| F5, columna escalonada | **Resuelto en parte** | El estrechamiento del fuste es continuo (antes cambiaba en cada tambor y escalonaba la silueta) y los materiales de columna de Hornos tienen más escalones de valor, así que la columna se ve redonda. Queda una junta entre tambores visible. |
+| K6, K8: columnas cuadradas con muescas | **Resuelto** | Las columnas de la torre son `proc:column` (redondas, de una pieza, rotas arriba o colgando de la bóveda) en lugar de `pillar-stone`. |
+| P1, N2, N3, S1-S7 | Pendiente | No se han tocado. La columna de líneas blancas de P1 es la entidad `R` del laboratorio (jugable): no se ha cambiado su aspecto. |
+
+Cambios globales a vigilar en el pase: el borde hacia la abertura es una banda en todas las zonas (umbral 0,35 en
+`NucleoOpeningRim`) y las paredes anchas sombrean sus bloques más hacia dentro. En la galería las demás zonas cambian menos
+de 1 punto de brillo medio.

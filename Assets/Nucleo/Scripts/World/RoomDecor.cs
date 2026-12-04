@@ -194,6 +194,8 @@ namespace Nucleo.World
         // material come from the room scene's "mid.trees" slot (pillar-stone, towerStone in Biomes/cornisa.json
         // "mid.trees@torre").
         const float TowerStorey = 8f, ColumnShaft = 1.05f;
+        /// <summary>Radius (m) of a procedural tower column (mid.trees@torre "proc:column").</summary>
+        const float TowerColumnRadius = 0.62f;
 
         void BuildTowerInside()
         {
@@ -283,6 +285,16 @@ namespace Nucleo.World
         /// end down).</summary>
         void TowerColumn(Transform root, string model, BiomeSlot slot, Vector3 foot, float length, float yaw, bool hanging, int salt)
         {
+            if (model == "proc:column")
+            {
+                // a round worn column of the stone people (ProcMesh.RuinColumn, smooth shaft, broken top): the kit's square
+                // pillar with its notched mouldings read as stacked boxes up the tower (salas-flojas-2, K6/K8)
+                var rc = Put(hanging ? "TowerColumnHanging" : "TowerColumn", ProcMesh.RuinColumn(seed * 7 + salt * 13 + 5, length, TowerColumnRadius),
+                    M(slot.material), foot, false);
+                rc.transform.SetParent(root, true);
+                rc.transform.localRotation = Quaternion.Euler(hanging ? 180f : 0f, yaw, 0f);
+                return;
+            }
             var mesh = ColumnMesh(model, length, out float scale, out float shaftHalf);
             if (mesh == null) return;
             var map = MapFor(slot);

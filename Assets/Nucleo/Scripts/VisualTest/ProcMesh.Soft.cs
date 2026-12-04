@@ -354,7 +354,12 @@ namespace Nucleo.VisualTest
             float ty = rings[levels - 1].y - radius * 0.1f;
             v.Add(new Vector3(lastOff.x + lean * ty + radius * 0.2f * Hash(12, 0, seed, 98), ty, lastOff.y + leanZ * ty));
             for (int i = 0; i < sides; i++) t.AddRange(new[] { ring + i, tip, ring + (i + 1) % sides });
-            return Flat(v, t, "RuinColumn" + seed);
+            // smooth normals: the toon bands run down the shaft (lit side, mid, shadow side) and it reads as a round
+            // worn column; faceted, its few front faces took one flat value and it read as stacked boxes (salas-flojas-2)
+            var m = new Mesh { name = "RuinColumn" + seed };
+            m.SetVertices(v); m.SetTriangles(t, 0);
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
         }
 
         /// <summary>
