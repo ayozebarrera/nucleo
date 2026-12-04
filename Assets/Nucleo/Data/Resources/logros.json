@@ -1,7 +1,476 @@
 {
-  "note": "The game's achievements (shown on the title's Achievements screen, AchievementsScreen). Earned when any save slot holds the flag or the key. Only these two are defined in the design (design/concepto.md; LIBRE in design/narrativa/prologo-escena.md). Texts: ach.<id>.name / ach.<id>.desc in loc/es.json and loc/en.json.",
+  "note": "The player's achievements (design/sistemas/logros.md): global, not per save. Each one is earned when all its conditions hold; types: flag, key, flags, anyFlag, achievements, counter (global, logros-perfil.json), stat (of the save; n -1 = the world's total), statMax. Texts: ach.<id>.name / ach.<id>.desc and ach.cat.<category> in loc/es.json and loc/en.json; icons in ui-sprites.txt. Hidden: no name until earned.",
+  "categories": [
+    "historia",
+    "jefes",
+    "coleccion",
+    "tonterias"
+  ],
+  "tuning": {
+    "stillFriendSeconds": 120.0,
+    "stillFriendRadius": 6.0,
+    "waterRearmSeconds": 1.5,
+    "toastSeconds": 3.2,
+    "toastSlideSeconds": 0.3,
+    "checkSeconds": 0.5,
+    "sound": "ach_unlock",
+    "soundVolume": 0.8
+  },
   "achievements": [
-    { "id": "LIBRE", "icon": "ach_libre", "flag": "P1:libre", "key": "", "source": "design/narrativa/prologo-escena.md (the last chain breaks)" },
-    { "id": "PURIFICADOR", "icon": "PURIFICAR", "flag": "", "key": "PURIFICAR", "source": "design/concepto.md (the friend teaches purifying)" }
+    {
+      "id": "LIBRE",
+      "category": "historia",
+      "icon": "ach_libre",
+      "hidden": true,
+      "all": [
+        {
+          "type": "flag",
+          "id": "P1:libre",
+          "ids": [],
+          "n": 1
+        }
+      ],
+      "source": "design/narrativa/prologo-escena.md (the last chain breaks)"
+    },
+    {
+      "id": "PURIFICADOR",
+      "category": "historia",
+      "icon": "PURIFICAR",
+      "hidden": true,
+      "all": [
+        {
+          "type": "key",
+          "id": "PURIFICAR",
+          "ids": [],
+          "n": 1
+        }
+      ],
+      "source": "design/concepto.md (the friend teaches purifying)"
+    },
+    {
+      "id": "SACRIFICIO",
+      "category": "historia",
+      "icon": "end_core",
+      "hidden": true,
+      "all": [
+        {
+          "type": "flag",
+          "id": "fin:sacrificio",
+          "ids": [],
+          "n": 1
+        }
+      ],
+      "source": "design/narrativa/final.md (ending A, become one with the altar)"
+    },
+    {
+      "id": "SOBREVIVE",
+      "category": "historia",
+      "icon": "end_lantern",
+      "hidden": true,
+      "all": [
+        {
+          "type": "flag",
+          "id": "fin:sobrevive",
+          "ids": [],
+          "n": 1
+        }
+      ],
+      "source": "design/narrativa/final.md (ending B, turn back)"
+    },
+    {
+      "id": "DOS_FINALES",
+      "category": "historia",
+      "icon": "ach_endings",
+      "hidden": true,
+      "all": [
+        {
+          "type": "achievements",
+          "ids": [
+            "SACRIFICIO",
+            "SOBREVIVE"
+          ],
+          "id": "",
+          "n": 1
+        }
+      ],
+      "source": "design/narrativa/final.md (the other ending can be seen)"
+    },
+    {
+      "id": "JEFE_G11",
+      "category": "jefes",
+      "icon": "ach_boss",
+      "hidden": false,
+      "all": [
+        {
+          "type": "flag",
+          "id": "G11:boss",
+          "ids": [],
+          "n": 1
+        }
+      ],
+      "source": "Assets/Nucleo/Data/Zones (G11 is a boss room; flag G11:boss)"
+    },
+    {
+      "id": "JEFE_B10",
+      "category": "jefes",
+      "icon": "ach_boss",
+      "hidden": false,
+      "all": [
+        {
+          "type": "flag",
+          "id": "B10:boss",
+          "ids": [],
+          "n": 1
+        }
+      ],
+      "source": "Assets/Nucleo/Data/Zones (B10 is a boss room; flag B10:boss)"
+    },
+    {
+      "id": "JEFE_L8",
+      "category": "jefes",
+      "icon": "ach_boss",
+      "hidden": false,
+      "all": [
+        {
+          "type": "flag",
+          "id": "L8:boss",
+          "ids": [],
+          "n": 1
+        }
+      ],
+      "source": "Assets/Nucleo/Data/Zones (L8 is a boss room; flag L8:boss)"
+    },
+    {
+      "id": "JEFE_F6",
+      "category": "jefes",
+      "icon": "ach_boss",
+      "hidden": false,
+      "all": [
+        {
+          "type": "flag",
+          "id": "F6:boss",
+          "ids": [],
+          "n": 1
+        }
+      ],
+      "source": "Assets/Nucleo/Data/Zones (F6 is a boss room; flag F6:boss)"
+    },
+    {
+      "id": "JEFE_R9",
+      "category": "jefes",
+      "icon": "ach_boss",
+      "hidden": false,
+      "all": [
+        {
+          "type": "flag",
+          "id": "R9:boss",
+          "ids": [],
+          "n": 1
+        }
+      ],
+      "source": "Assets/Nucleo/Data/Zones (R9 is a boss room; flag R9:boss)"
+    },
+    {
+      "id": "JEFE_M3",
+      "category": "jefes",
+      "icon": "ach_boss",
+      "hidden": false,
+      "all": [
+        {
+          "type": "flag",
+          "id": "M3:boss",
+          "ids": [],
+          "n": 1
+        }
+      ],
+      "source": "Assets/Nucleo/Data/Zones (M3 is a boss room; flag M3:boss)"
+    },
+    {
+      "id": "JEFE_N2",
+      "category": "jefes",
+      "icon": "ach_boss",
+      "hidden": false,
+      "all": [
+        {
+          "type": "flag",
+          "id": "N2:boss",
+          "ids": [],
+          "n": 1
+        }
+      ],
+      "source": "Assets/Nucleo/Data/Zones (N2 is a boss room; flag N2:boss)"
+    },
+    {
+      "id": "JEFE_INTACTO",
+      "category": "jefes",
+      "icon": "ach_intacto",
+      "hidden": false,
+      "all": [
+        {
+          "type": "counter",
+          "id": "jefe_intacto",
+          "n": 1,
+          "ids": []
+        }
+      ],
+      "source": "design/sistemas/logros.md (a boss defeated with no hit taken since it engaged)"
+    },
+    {
+      "id": "RECUERDOS",
+      "category": "coleccion",
+      "icon": "MEMORIA_1",
+      "hidden": false,
+      "all": [
+        {
+          "type": "stat",
+          "id": "memories",
+          "n": -1,
+          "ids": []
+        }
+      ],
+      "source": "Resources/mapa-progreso.json memories"
+    },
+    {
+      "id": "VETAS",
+      "category": "coleccion",
+      "icon": "ach_vetas",
+      "hidden": false,
+      "all": [
+        {
+          "type": "stat",
+          "id": "vetas",
+          "n": -1,
+          "ids": []
+        }
+      ],
+      "source": "Assets/Nucleo/Data/vetas.json (the whole catalogue)"
+    },
+    {
+      "id": "ESQUIRLAS",
+      "category": "coleccion",
+      "icon": "ach_shard",
+      "hidden": false,
+      "all": [
+        {
+          "type": "stat",
+          "id": "fragments",
+          "n": -1,
+          "ids": []
+        }
+      ],
+      "source": "design/sistemas/economia-y-mejoras.md § 11.2 (every FRAGMENTO in the rooms)"
+    },
+    {
+      "id": "CORAZONES",
+      "category": "coleccion",
+      "icon": "heart_stone",
+      "hidden": false,
+      "all": [
+        {
+          "type": "stat",
+          "id": "heartStones",
+          "n": -1,
+          "ids": []
+        }
+      ],
+      "source": "design/sistemas/piedras-de-corazon.md (every PIEDRA_CORAZON in the rooms)"
+    },
+    {
+      "id": "MAPA",
+      "category": "coleccion",
+      "icon": "ach_map",
+      "hidden": false,
+      "all": [
+        {
+          "type": "stat",
+          "id": "rooms",
+          "n": -1,
+          "ids": []
+        }
+      ],
+      "source": "every room of the map but the prologue's village (as Completion)"
+    },
+    {
+      "id": "PETICIONES",
+      "category": "coleccion",
+      "icon": "ach_amigo",
+      "hidden": false,
+      "all": [
+        {
+          "type": "flags",
+          "ids": [
+            "dlg:trae-piedra",
+            "dlg:trae-semilla",
+            "dlg:trae-agua",
+            "dlg:trae-brujula"
+          ],
+          "id": "",
+          "n": 1
+        }
+      ],
+      "source": "design/narrativa/campamento-y-peticiones.md § 4 (the deliver entries of campamento.json)"
+    },
+    {
+      "id": "MORIR_1",
+      "category": "tonterias",
+      "icon": "ach_rubble",
+      "hidden": false,
+      "all": [
+        {
+          "type": "counter",
+          "id": "muertes",
+          "n": 1,
+          "ids": []
+        }
+      ],
+      "source": "design/sistemas/logros.md"
+    },
+    {
+      "id": "MORIR_20",
+      "category": "tonterias",
+      "icon": "ach_rubble",
+      "hidden": false,
+      "all": [
+        {
+          "type": "counter",
+          "id": "muertes",
+          "n": 20,
+          "ids": []
+        }
+      ],
+      "source": "design/sistemas/logros.md"
+    },
+    {
+      "id": "AGUA_50",
+      "category": "tonterias",
+      "icon": "ach_splash",
+      "hidden": false,
+      "all": [
+        {
+          "type": "counter",
+          "id": "agua",
+          "n": 50,
+          "ids": []
+        }
+      ],
+      "source": "design/sistemas/logros.md (entering deep water, rearmed after tuning.waterRearmSeconds out of it)"
+    },
+    {
+      "id": "AIRE_100",
+      "category": "tonterias",
+      "icon": "ach_air",
+      "hidden": false,
+      "all": [
+        {
+          "type": "counter",
+          "id": "puno_aire",
+          "n": 100,
+          "ids": []
+        }
+      ],
+      "source": "design/sistemas/logros.md (a punch that hits nothing)"
+    },
+    {
+      "id": "QUIETO",
+      "category": "tonterias",
+      "icon": "ach_still",
+      "hidden": false,
+      "all": [
+        {
+          "type": "counter",
+          "id": "quieto_amigo",
+          "n": 1,
+          "ids": []
+        }
+      ],
+      "source": "design/sistemas/logros.md (tuning.stillFriendSeconds still beside the friend)"
+    },
+    {
+      "id": "ROMPER_50",
+      "category": "tonterias",
+      "icon": "ach_break",
+      "hidden": false,
+      "all": [
+        {
+          "type": "counter",
+          "id": "romper",
+          "n": 50,
+          "ids": []
+        }
+      ],
+      "source": "design/sistemas/logros.md (cracked walls, dry roots, cleansed corruption, the amber chunk)"
+    },
+    {
+      "id": "SIN_MORIR",
+      "category": "tonterias",
+      "icon": "ach_flawless",
+      "hidden": false,
+      "all": [
+        {
+          "type": "flag",
+          "id": "fin:completado",
+          "ids": [],
+          "n": 1
+        },
+        {
+          "type": "flag",
+          "id": "logros:partida-nueva",
+          "ids": [],
+          "n": 1
+        },
+        {
+          "type": "statMax",
+          "id": "deaths",
+          "n": 0,
+          "ids": []
+        }
+      ],
+      "source": "design/sistemas/logros.md (a save started with achievements, finished, no death)"
+    },
+    {
+      "id": "DESCANSOS",
+      "category": "tonterias",
+      "icon": "map_rest",
+      "hidden": false,
+      "all": [
+        {
+          "type": "stat",
+          "id": "rests",
+          "n": -1,
+          "ids": []
+        }
+      ],
+      "source": "design/sistemas/logros.md (rest at every altar 'S'; flag descanso:<room>)"
+    },
+    {
+      "id": "PESADO",
+      "category": "tonterias",
+      "icon": "ach_talk",
+      "hidden": false,
+      "all": [
+        {
+          "type": "counter",
+          "id": "hablar",
+          "n": 30,
+          "ids": []
+        }
+      ],
+      "source": "design/sistemas/logros.md (conversations started with the friend)"
+    },
+    {
+      "id": "APLASTAR",
+      "category": "tonterias",
+      "icon": "PISOTON",
+      "hidden": false,
+      "all": [
+        {
+          "type": "counter",
+          "id": "aplastar",
+          "n": 25,
+          "ids": []
+        }
+      ],
+      "source": "design/sistemas/logros.md (enemies bounced on with the Pisotón)"
+    }
   ]
 }
