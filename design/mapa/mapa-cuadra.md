@@ -77,3 +77,11 @@ encargo.
 
 `design/mapa/mapa-completo.html` (`tools/design/mapa_completo.py`) dibuja ahora el mundo tal como lo coloca la página
 Mundo (antes usaba un esquema de 2026-12-02 con zonas sin construir y ya no se podía generar).
+
+## Comprobado en el juego
+
+Capturas a zoom real de la página Mundo en `production/qa/evidence/mapa-cuadra/` (`tools/qa/mapa-cuadra-manifiesto.txt`):
+`mc-gb.png` (La Grieta y el Bosque, en B12: B12 justo debajo del agujero derecho de G7) y `mc-todo.png` (todo el mundo
+visitado). Al sacar la segunda salió un fallo que ya estaba en main: con el mundo entero visitado, la página Mundo
+recolocaba los nombres de zona en cada evento de interfaz y el juego iba a pocos fotogramas por segundo. Ahora la
+colocación se guarda hasta que cambian los nombres o las salas dibujadas (`MapScreen.DrawWorld`).
