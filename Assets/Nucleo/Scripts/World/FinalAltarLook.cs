@@ -92,7 +92,8 @@ namespace Nucleo.World
             if (orb != null && orb.GetComponent<Renderer>() is { } orbR) { orbMat = orbR.material; orbMat.SetFloat("_CorruptImmune", 1f); }
             // grey roots, all aimed at the altar: hanging from the roof's openings over it, and out of the walls along the
             // floor at both sides, behind the play plane; awake, each beat pulls them toward it
-            var mat = game.MakeToon("1c1924", "3f3b45", "5f5a5c", "837b75", 0f);
+            var mat = game.MakeToon("2a2630", "5a5660", "8a8590", "b8b2b0", 0f); // pale ash grey: reads on the red of the Núcleo
+            mat.SetFloat("_CorruptImmune", 1f);
             int n = Mathf.Max(0, cfg.roots);
             var top = new Vector3(at.x, g.H - 3f, 0f);
             for (int i = 0; i < n; i++)
@@ -108,7 +109,7 @@ namespace Nucleo.World
                 t.SetParent(transform, false);
                 t.localPosition = b;
                 t.localRotation = Quaternion.FromToRotation(Vector3.up, d.normalized);
-                PrologueProps.Part(t, ProcMesh.Strand(301 + i, len, 0.16f + 0.04f * (i % 2), 0.35f), mat, Vector3.zero);
+                PrologueProps.Part(t, ProcMesh.Strand(301 + i, len, 0.22f + 0.05f * (i % 2), 0.35f), mat, Vector3.zero);
                 roots.Add((t, b, d.normalized));
             }
         }

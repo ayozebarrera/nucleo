@@ -972,6 +972,7 @@ namespace Nucleo.World
 
         void LoadRoom(string id, string door, Vector2? feet, bool storySet = false)
         {
+            Shader.SetGlobalFloat("_NucleoStoryDrain", 0f); // a vignette's grey never outlives its room
             // An old save made at an altar that has since moved into a rest room of its own (decision 2026-12-03, G4 -> G13,
             // B4 -> B13): wake in that rest room, at its altar (QA placements keep the exact room).
             if (feet.HasValue && !Arg("-nucleoAt") && !Arg("-nucleoFeet"))
@@ -2252,6 +2253,7 @@ namespace Nucleo.World
 
         void BeginCredits()
         {
+            Shader.SetGlobalFloat("_NucleoStoryDrain", 0f);
             var data = StoryText.Localize(CreditsData.FromJson(creditsData != null ? creditsData.text : null).For(endingChoice), Loc.T);
             credits = new CreditsScreen(data, PixelUi.LowHeight);
             creditsSkip = new SkipHold(1f, 1f, 2f);

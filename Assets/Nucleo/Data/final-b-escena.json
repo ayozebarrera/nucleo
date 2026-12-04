@@ -263,7 +263,7 @@
   {
    "id": "B4-pueblo",
    "room": "P2",
-   "seconds": 6,
+   "seconds": 7.5,
    "fadeIn": 0.6,
    "fadeOut": 0.5,
    "light": "",
@@ -291,12 +291,30 @@
      "text": ""
     },
     {
+     "at": 0,
+     "who": "room",
+     "id": "",
+     "what": "grey",
+     "x": 0.0,
+     "value": 0.9,
+     "text": ""
+    },
+    {
+     "at": 0.3,
+     "who": "room",
+     "id": "",
+     "what": "roots-climb",
+     "x": 0.0,
+     "value": 4.0,
+     "text": ""
+    },
+    {
      "at": 0.8,
      "who": "room",
      "id": "",
      "what": "lamps-out",
      "x": 0.0,
-     "value": 4.5,
+     "value": 5.0,
      "text": ""
     }
    ]

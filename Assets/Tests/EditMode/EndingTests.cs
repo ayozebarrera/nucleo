@@ -355,6 +355,9 @@ namespace Nucleo.Tests.EditMode
             Assert.IsTrue(b1.cues.Any(c => c.who == "altar" && c.what == "fade"), "B1: the altar goes out behind him");
             Assert.IsTrue(b1.cues.Any(c => c.who == "sound" && c.text == "altar_fade"));
             Assert.IsTrue(s.shots.Where(x => x.room == "P2").SelectMany(x => x.cues).Any(c => c.who == "room" && c.what == "lamps-out"), "B4: the lanterns go out");
+            var b4 = s.shots.Where(x => x.room == "P2").SelectMany(x => x.cues).ToList();
+            Assert.IsTrue(b4.Any(c => c.who == "room" && c.what == "grey" && c.value >= 0.8f), "B4: the village drained to grey");
+            Assert.IsTrue(b4.Any(c => c.who == "room" && c.what == "roots-climb"), "B4: grey roots up the houses");
             CollectionAssert.AreEqual(new[] { "final.b.back", "final.learned", "final.chose", "final.b.place" }, LineKeys(s));
         }
 

@@ -34,6 +34,7 @@ Shader "Nucleo/Composite"
             #define MAX_PALETTE 96
             TEXTURE2D(_NucleoColorTex);
             TEXTURE2D(_NucleoNormalTex);
+            float _NucleoStoryDrain;    // 0..1: the frame drained to the corruption's grey (PrologueStory cue room grey)
             float4 _NucleoLowSize;      // xy low-res target size (incl. 1px margin), zw 1/size
             float4 _NucleoScreenMap;    // x scale (screen px per low px), y unused, zw origin in screen px
             float4 _NucleoSubOffset;    // xy sub-texel camera offset in low px, zw camera texel position (for sky drift)
@@ -228,6 +229,13 @@ Shader "Nucleo/Composite"
                 col *= 1.0 - _Vignette * vig * (back ? 1.0 - _NucleoBackParams.z : 1.0);
                 if (_PaletteOn > 0.5) col = SnapToPalette(col, back);
                 if (_NucleoLight.x > 0.5) col = ZoneLight(col, p, dMe * NUCLEO_FAR, dMe >= 0.999);
+                // a vignette drains the whole frame to the corruption's grey, sky included (ending B, the village)
+                if (_NucleoStoryDrain > 0.001)
+                {
+                    float l = dot(col, float3(0.299, 0.587, 0.114));
+                    float3 grey = l.xxx * float3(0.92, 0.88, 0.98) * 0.92;
+                    col = lerp(col, grey, saturate(_NucleoStoryDrain));
+                }
                 return float4(col, 1);
             }
             ENDHLSL
