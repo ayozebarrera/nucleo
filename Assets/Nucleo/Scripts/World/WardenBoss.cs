@@ -45,7 +45,7 @@ namespace Nucleo.World
         readonly List<GameObject> live = new();
         readonly List<Material> mats = new();
         readonly List<Pillar> pillars = new();
-        Material stone, helm, arms, legs, joints, lens, shieldMat, crystal, rune, runeFaint, statue, statueDark;
+        Material stone, helm, arms, legs, joints, lens, mask, shieldMat, crystal, rune, warn, statue, statueDark;
         Material[] runeOrder;
         float modelScale, floorY, minX, maxX, wallLo, wallHi, life, flash, defeatT = -1f, killAt = -1f, lean, yawDeg, fxT, hurtCd, sink;
         int punchFrame = -1;
@@ -106,13 +106,18 @@ namespace Nucleo.World
             legs = Carved("3f3b45", "5f5a5c", "837b75", "a99f8f", 0.45f);
             joints = Mat("26232c", "3f3b45", "5f5a5c", "837b75");
             shieldMat = Carved("4f4b52", "77716a", "9d9581", "c4baa0", 0.75f);
+            // the eye: one rune-eye carved into a stone brow (the model's goggles are re-cut as dark carved stone, so
+            // nothing reads as a robot visor); the eye is the one turquoise light on the face
             lens = Mat("168089", "22a6a6", "4fd0c4", "a6eedf"); lens.SetColor("_Emission", RuneCol * 0.8f);
+            mask = Carved("2a2730", "45414a", "655f62", "8a8278", 0.7f);
             rune = Mat("168089", "22a6a6", "4fd0c4", "a6eedf"); rune.SetColor("_Emission", RuneCol * 1.4f);
-            runeFaint = Mat("168089", "22a6a6", "4fd0c4", "a6eedf"); runeFaint.SetColor("_Emission", RuneCol * 0.5f);
+            // the beam's warning: the corruption's magenta (as the Sombra's marks), never the temple's turquoise, so it
+            // cannot be read as the floor's lit edge
+            warn = Mat("4a0a5a", "a01cb0", "e030d8", "ff80f0"); warn.SetColor("_Emission", NucleoPalette.Hex("e030d8") * 0.9f);
             crystal = Mat("1a0d1f", "4a2156", "9c3c9e", "f29be6"); crystal.SetColor("_Emission", NucleoPalette.Hex("9c3c9e") * 0.45f);
             statue = Mat("4a4648", "6e6964", "938b7c", "b4ab98");
             statueDark = Mat("2a272e", "403c44", "5a5558", "77716b");
-            runeOrder = new[] { lens, helm, arms, shieldMat, stone, legs };
+            runeOrder = new[] { lens, mask, helm, arms, shieldMat, stone, legs };
 
             pose = new GameObject("Pose").transform; pose.SetParent(transform, false);
             yaw = new GameObject("Facing").transform; yaw.SetParent(pose, false);
@@ -126,7 +131,7 @@ namespace Nucleo.World
             var mr = modelT.gameObject.AddComponent<MeshRenderer>();
             var shared = new Material[model.Materials.Length];
             for (int i = 0; i < shared.Length; i++)
-                shared[i] = model.Materials[i] switch { "Head" => helm, "Black" => lens, "ArmL" or "ArmR" => arms, "Legs" => legs, "Grey" => joints, _ => stone };
+                shared[i] = model.Materials[i] switch { "Head" => helm, "Black" => mask, "ArmL" or "ArmR" => arms, "Legs" => legs, "Grey" => joints, _ => stone };
             mr.sharedMaterials = shared;
             anim = new BakedPlayer(model, mf);
             anim.Play("Idle", true);
@@ -235,6 +240,27 @@ namespace Nucleo.World
             // A crest of carved stone on the helm (an old temple warden's).
             var (_, top) = Ends(Sub("Head"));
             if (top >= 0) Put(Pin(top, -1, Quaternion.identity), "rock_tallB", new Vector3(0.35f, 0.9f, 0.9f), Vector3.zero, Quaternion.Euler(0f, 90f, 0f), helm, true);
+            // The eye: an almond of rune light set in the stone brow, a dark slit across it (a carved eye, not a lens).
+            int black = Sub("Black");
+            if (black >= 0)
+            {
+                var tri = mesh.GetTriangles(black);
+                var c = Vector3.zero;
+                foreach (int v in tri) c += rest[v];
+                c /= Mathf.Max(1, tri.Length);
+                int eyeV = -1; float best = float.MinValue;
+                foreach (int v in tri)
+                {
+                    float score = rest[v].z - 0.6f * Mathf.Abs(rest[v].x - c.x) - 0.6f * Mathf.Abs(rest[v].y - c.y); // the front, the middle
+                    if (score > best) { best = score; eyeV = v; }
+                }
+                if (eyeV >= 0)
+                {
+                    var eye = Pin(eyeV, -1, Quaternion.identity);
+                    Put(eye, "Pebble_Round_1", new Vector3(0.64f, 0.2f, 0.42f), new Vector3(0f, 0.06f, 0f), Quaternion.identity, lens);
+                    Put(eye, "rock_tallC", new Vector3(0.09f, 0.1f, 0.36f), new Vector3(0f, 0.14f, 0f), Quaternion.identity, joints);
+                }
+            }
             // corrupt violet crystals breaking out of the back and shoulders
             var cand = new List<int>();
             float y0 = model.RestBounds.max.y - model.RestBounds.size.y * 0.55f;
@@ -285,8 +311,11 @@ namespace Nucleo.World
             go.AddComponent<MeshRenderer>().sharedMaterial = rune;
             go.SetActive(false);
             lineT = new GameObject("RuneLine").transform;
-            lineT.gameObject.AddComponent<MeshFilter>().sharedMesh = BeamMesh(4302, 1f, 0.5f);
-            lineT.gameObject.AddComponent<MeshRenderer>().sharedMaterial = runeFaint;
+            // the warning: a row of standing magenta rune shards as tall as the beam, at its height, lit one after another from the lens to the
+            // wall (as the Sombra's and the Capataz's marks: glowing stones that pulse), never a thin turquoise line
+            for (int i = 0; i < WarnStones; i++)
+                Put(lineT, "rock_tallC", new Vector3(0.3f, cfg.beamThickness * 0.9f, 0.3f), new Vector3((i + 0.5f) * WarnStep, 0f, 0f),
+                    Quaternion.Euler(0f, 47f * i, i % 2 == 0 ? 12f : -12f), warn);
             lineT.gameObject.SetActive(false);
             // the landing circle: a ring of rune stones on the floor
             circleT = new GameObject("RuneCircle").transform;
@@ -326,6 +355,29 @@ namespace Nucleo.World
                     tris.Add(a); tris.Add(b); tris.Add(c); tris.Add(b); tris.Add(d); tris.Add(c); // both faces
                 }
             return ProcMesh.Flat(verts, tris, "RuneBeam");
+        }
+
+        const int WarnStones = 40;
+        const float WarnStep = 1.1f;
+
+        // The warning row: placed as the beam, its stones lit outward over the first third of the telegraph, then pulsing
+        // faster as it comes (the same beat as the Sombra's marks).
+        void PlaceWarn(float k)
+        {
+            var r = brain.BeamRect(floorY);
+            float x0 = brain.Facing > 0 ? r.xMin : r.xMax;
+            lineT.position = new Vector3(x0, r.center.y, -1.2f);
+            lineT.rotation = Quaternion.Euler(0f, brain.Facing > 0 ? 0f : 180f, 0f);
+            lineT.localScale = Vector3.one;
+            float shown = r.width * Mathf.Clamp01(k * 3f);
+            for (int i = 0; i < lineT.childCount && i < WarnStones; i++)
+            {
+                var s = lineT.GetChild(i);
+                float x = (i + 0.5f) * WarnStep;
+                bool on = x <= shown;
+                s.gameObject.SetActive(on);
+                if (on) s.localScale = Vector3.one * (0.75f + 0.25f * k + 0.2f * Mathf.Sin(life * (10f + 18f * k) - i * 0.7f));
+            }
         }
 
         void PlaceBeam(Transform t, float thickness, float k)
@@ -416,7 +468,7 @@ namespace Nucleo.World
             foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
             {
                 var ms = r.sharedMaterials;
-                for (int i = 0; i < ms.Length; i++) ms[i] = ms[i] == joints || ms[i] == legs || ms[i] == lens ? statueDark : statue;
+                for (int i = 0; i < ms.Length; i++) ms[i] = ms[i] == joints || ms[i] == legs || ms[i] == lens || ms[i] == mask ? statueDark : statue;
                 r.sharedMaterials = ms;
             }
             foreach (var m in new[] { statue, statueDark })
@@ -598,7 +650,7 @@ namespace Nucleo.World
             if (lineT != null)
             {
                 lineT.gameObject.SetActive(line);
-                if (line) PlaceBeam(lineT, (0.07f + 0.07f * k) * (0.8f + 0.2f * Mathf.Sin(life * 45f)), Mathf.Clamp01(k * 3f));
+                if (line) PlaceWarn(k);
             }
             if (beamT != null)
             {
@@ -620,7 +672,7 @@ namespace Nucleo.World
         void Glow(float g, float lensK)
         {
             float flick = 0.85f + 0.15f * Mathf.Sin(life * 31f);
-            lens.SetColor("_Emission", RuneCol * (0.5f + 1.6f * lensK * flick));
+            lens.SetColor("_Emission", RuneCol * (0.9f + 1.4f * lensK * flick));
             rune.SetColor("_Emission", RuneCol * (1.2f + 0.8f * g * flick));
             crystal.SetColor("_Emission", Color.Lerp(NucleoPalette.Hex("9c3c9e") * 0.45f, NucleoPalette.Hex("d055c9") * 1.2f * flick, g));
             stone.SetFloat("_CrackGlow", 0.55f + 0.35f * g); arms.SetFloat("_CrackGlow", 0.6f + 0.4f * g); helm.SetFloat("_CrackGlow", 0.5f + 0.3f * g);

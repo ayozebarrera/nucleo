@@ -27,6 +27,9 @@ namespace Nucleo.Gameplay
         public float phase2TelegraphMult = 0.85f, phase2GapMult = 0.7f;
         /// <summary>After the last punch it sinks; the purification plays this long after.</summary>
         public float defeatPurifyDelay = 2.6f;
+        /// <summary>Once beaten it settles this deep into the grate (fraction of its height) and rests there, half out of
+        /// the water where its body still reads (the same depth when the room is loaded after the fight).</summary>
+        public float defeatSink = 0.06f;
 
         [Header("Body")]
         /// <summary>Height of the model (m) and the width of its body box.</summary>
