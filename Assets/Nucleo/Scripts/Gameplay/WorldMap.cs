@@ -6,8 +6,10 @@ namespace Nucleo.Gameplay
     /// <summary>
     /// The world page of the map: every room of every zone on one grid of cells, at its authored mapX/mapY (top-left
     /// cell, y down), covering cells sized from its grid (<see cref="CellW"/> x <see cref="CellH"/> tiles a cell, at
-    /// least one). A door sits on the cell of its edge nearest the door's middle; two linked rooms meet when their door
-    /// cells touch across that edge. Mirrored by tools/design/mapa_mundo.py, which reports the same findings for the
+    /// least one, and along an edge at least one per room its doors there lead to). A door sits on the cell of its edge
+    /// nearest the door's middle (doors to different rooms on one cell spread to neighbouring cells); two linked rooms
+    /// meet when their door cells touch across that edge. The map has to add up so the player does not get lost
+    /// (design/mapa/mapa-cuadra.md): every pair is in line, a drop straight below its hole, a side door at its height. Mirrored by tools/design/mapa_mundo.py, which reports the same findings for the
     /// room scripts (observations, never verdicts).
     /// </summary>
     public static class WorldMap
@@ -40,11 +42,36 @@ namespace Nucleo.Gameplay
             public Link(string a, string doorA, string b, string doorB, MapLayout.Edge edge) { this.a = a; this.doorA = doorA; this.b = b; this.doorB = doorB; this.edge = edge; }
         }
 
-        /// <summary>Size of <paramref name="room"/> in cells (at least 1x1).</summary>
+        /// <summary>Size of <paramref name="room"/> in cells: from its grid (at least 1x1), and along each edge at least as
+        /// many cells as rooms its doors on that edge lead to, so a drop to one room and a drop to another get a cell each
+        /// (design/mapa/mapa-cuadra.md).</summary>
         public static Vector2Int Cells(RoomDef room)
         {
             int w = room.grid[0].Length, h = room.grid.Length;
-            return new Vector2Int(Mathf.Max(1, Round(w / (float)CellW)), Mathf.Max(1, Round(h / (float)CellH)));
+            int cw = Mathf.Max(1, Round(w / (float)CellW)), ch = Mathf.Max(1, Round(h / (float)CellH));
+            foreach (var e in new[] { MapLayout.Edge.Left, MapLayout.Edge.Right, MapLayout.Edge.Top, MapLayout.Edge.Bottom })
+            {
+                var targets = new HashSet<string>();
+                foreach (var d in EdgeDoors(room, e)) targets.Add(d.to);
+                if (e == MapLayout.Edge.Top || e == MapLayout.Edge.Bottom) cw = Mathf.Max(cw, targets.Count);
+                else ch = Mathf.Max(ch, targets.Count);
+            }
+            return new Vector2Int(cw, ch);
+        }
+
+        /// <summary>Doors of <paramref name="room"/> on <paramref name="edge"/>, top to bottom / left to right: the door
+        /// digit, the room it leads to and its middle along the edge (in tiles).</summary>
+        public static List<(string door, string to, float mid)> EdgeDoors(RoomDef room, MapLayout.Edge edge)
+        {
+            var list = new List<(string door, string to, float mid)>();
+            if (room?.exits == null) return list;
+            foreach (var e in room.exits)
+            {
+                var d = MapLayout.DoorSpan(room, e.door);
+                if (d.edge == edge) list.Add((e.door, e.to, (d.from + d.to + 1) / 2f));
+            }
+            list.Sort((a, b) => a.mid != b.mid ? a.mid.CompareTo(b.mid) : string.CompareOrdinal(a.door, b.door));
+            return list;
         }
 
         // Python's round (half to even), so the C# and the checker agree on every size.
@@ -69,19 +96,30 @@ namespace Nucleo.Gameplay
         };
 
         /// <summary>Offset, inside <paramref name="room"/>, of the cell its door <paramref name="door"/> on
-        /// <paramref name="edge"/> sits on; a door not on that edge (a fall point) takes the edge's middle cell.</summary>
+        /// <paramref name="edge"/> sits on: the cell nearest the door's middle; doors to different rooms that land on one
+        /// cell are spread, in order, to neighbouring cells (doors to the same room may share one). A door not on that
+        /// edge (a fall point) takes the edge's middle cell.</summary>
         public static Vector2Int DoorCell(RoomDef room, string door, MapLayout.Edge edge)
         {
             var c = Cells(room);
             int w = room.grid[0].Length, h = room.grid.Length;
             bool side = edge == MapLayout.Edge.Left || edge == MapLayout.Edge.Right;
             int n = side ? c.y : c.x;
-            var d = MapLayout.DoorSpan(room, door);
-            int k = d.edge == edge ? Mathf.Min((int)((d.from + d.to + 1) / 2f * n / (side ? h : w)), n - 1) : (n - 1) / 2;
+            var ds = EdgeDoors(room, edge);
+            var k = new int[ds.Count];
+            for (int i = 0; i < ds.Count; i++) k[i] = Mathf.Min((int)(ds[i].mid * n / (side ? h : w)), n - 1);
+            for (int i = 1; i < ds.Count; i++) k[i] = Mathf.Max(k[i], k[i - 1] + (ds[i].to != ds[i - 1].to ? 1 : 0));
+            for (int i = ds.Count - 1; i >= 0; i--)
+            {
+                k[i] = i == ds.Count - 1 ? Mathf.Min(k[i], n - 1) : Mathf.Min(k[i], k[i + 1] - (ds[i].to != ds[i + 1].to ? 1 : 0));
+                k[i] = Mathf.Max(k[i], 0);
+            }
+            int at = (n - 1) / 2;
+            for (int i = 0; i < ds.Count; i++) if (ds[i].door == door) { at = k[i]; break; }
             return edge switch
             {
-                MapLayout.Edge.Left => new Vector2Int(0, k), MapLayout.Edge.Right => new Vector2Int(c.x - 1, k),
-                MapLayout.Edge.Top => new Vector2Int(k, 0), _ => new Vector2Int(k, c.y - 1),
+                MapLayout.Edge.Left => new Vector2Int(0, at), MapLayout.Edge.Right => new Vector2Int(c.x - 1, at),
+                MapLayout.Edge.Top => new Vector2Int(at, 0), _ => new Vector2Int(at, c.y - 1),
             };
         }
 

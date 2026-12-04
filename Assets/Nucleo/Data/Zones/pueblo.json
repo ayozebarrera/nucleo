@@ -31,8 +31,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 4,
-   "mapY": 1,
+   "mapX": -4,
+   "mapY": 2,
    "note": "Viñetas 1-8: la jaula, los experimentos, la piedra que brilla, la decisión y la noche en que el amigo lo suelta.",
    "sky": false,
    "scene": "celda"
@@ -73,8 +73,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 5,
-   "mapY": 1,
+   "mapX": -3,
+   "mapY": 2,
    "note": "Viñeta 9: el amigo señala la salida; al fondo, los faroles de los guardias.",
    "sky": true,
    "scene": "calles"
@@ -115,8 +115,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 7,
-   "mapY": 1,
+   "mapX": -1,
+   "mapY": 2,
    "note": "El borde: el amigo tira su farol, sube al hombro del gólem y el jugador salta a la grieta (G1).",
    "sky": true,
    "scene": "borde"

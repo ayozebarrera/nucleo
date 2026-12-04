@@ -23,7 +23,7 @@ r.carve(5, 0, 9, 4).door_side("T", 5, 9, "1")
 r.fill(4, 10, 10, 10)                                    # the landing under the Well
 r.put(20, 17, "S")
 r.door_side("R", 15, 17, "2")
-r.save({"1": "H2.2", "2": "N2.1"}, light=True, mapxy=(26, 9),
+r.save({"1": "H2.2", "2": "N2.1"}, light=True, mapxy=(26, 14),
        note="Al pie del Pozo: un último descanso antes del corazón del mundo.")
 
 # ---------------------------------------------------------------- N2: the Shadow of the Core (final boss)
@@ -32,7 +32,7 @@ cave(r, 1, 5, 58, 26, top=5, bottom=0, seed=62)
 r.carve(1, 23, 58, 26)
 r.put(30, 26, "B")
 r.door_side("L", 24, 26, "1").door_side("R", 24, 26, "2")
-r.save({"1": "N1.2", "2": "N3.1"}, boss=True, mapxy=(27, 9),
+r.save({"1": "N1.2", "2": "N3.1"}, boss=True, mapxy=(27, 14),
        note="Jefe final: La Sombra del núcleo (docs/enemigos.md), el propio gólem del jugador hecho de corrupción. Al caer se deshace en luz hacia la puerta del núcleo.")
 
 # ---------------------------------------------------------------- N3: the core
@@ -41,7 +41,7 @@ cave(r, 1, 3, 28, 15, top=3, bottom=0, seed=63)
 r.carve(1, 13, 28, 15)
 r.put(20, 15, "K")
 r.door_side("L", 13, 15, "1")
-r.save({"1": "N2.2"}, gives=["FINAL"], light=True, mapxy=(29, 9),
+r.save({"1": "N2.2"}, gives=["FINAL"], light=True, mapxy=(29, 14),
        note="El núcleo del mundo. El gigante lo purifica: final (la escena aún no existe).")
 
 
