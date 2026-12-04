@@ -43,6 +43,9 @@ namespace Nucleo.World
                     case "torre":
                         BuildTowerInside();
                         break;
+                    case "ventanas":
+                        BuildWindows(at);
+                        break;
                     default:
                         Debug.LogWarning($"[Room] {Def.id}: unknown decor '{d.kind}'");
                         break;
@@ -182,56 +185,181 @@ namespace Nucleo.World
             }
         }
 
-        // ------------------------------------------------------------------ inside the Wind Tower (K6, La Cornisa)
+        // ------------------------------------------------------------------ inside the Wind Tower (K6, K8; La Cornisa)
         // The biome slots stand on floors, so a 70 m shaft stayed bare above its foot. "torre": the tower's own masonry up
-        // its whole height, behind the play plane: one stone column per storey against each wall (some fallen, some only a
-        // broken stump: a ruin, not a stack of copies), and arrow slits on the back wall whose cold dusk light falls in
-        // slanting shafts across the tower. Models and material come from the room scene's "mid.trees" slot (pillar-stone,
-        // towerStone in Biomes/cornisa.json "mid.trees@torre").
-        const float TowerStorey = 8f;
+        // its whole height, behind the play plane. Against each wall one continuous carved column (one piece, no joints:
+        // a stack of one column per storey read as stacked clones): it rises from the floor to a broken top, and above a
+        // gap where its middle fell, its upper part still hangs from the vault, broken below. Each side breaks at its own
+        // height. Arrow slits on the back wall throw slanting shafts of cold dusk light across the tower. Model and
+        // material come from the room scene's "mid.trees" slot (pillar-stone, towerStone in Biomes/cornisa.json
+        // "mid.trees@torre").
+        const float TowerStorey = 8f, ColumnShaft = 1.05f;
 
         void BuildTowerInside()
         {
             var root = new GameObject("TowerInside").transform;
             root.SetParent(transform, false);
             var stone = Slot("mid.trees");
-            var map = MapFor(stone);
-            int storeys = Mathf.CeilToInt(Grid.H / TowerStorey);
-            for (int s = 0; s < storeys; s++)
-                for (int side = 0; side < 2; side++)
-                {
-                    float roll = Mathf.Abs(ProcMesh.Hash(s, side, 91, seed));
-                    if (roll < 0.18f) continue; // fallen: a gap in the colonnade
-                    bool stump = roll > 0.78f;  // broken: only the lower part stands
-                    float h = stump ? TowerStorey * (0.35f + 0.25f * Mathf.Abs(ProcMesh.Hash(s, side, 92, seed))) : TowerStorey + 0.2f;
-                    float x = side == 0 ? 2.4f : Grid.W - 2.4f;
-                    x += ProcMesh.Hash(s, side, 93, seed) * 0.4f;
-                    var go = PutModelMapped(Pick(stone, s * 2 + side), new Vector3(x, s * TowerStorey - 0.1f, 3.4f + side * 0.5f), h, s * 23f + side * 90f, map);
-                    if (go != null) go.transform.SetParent(root, true);
-                }
+            string model = Pick(stone, 0);
+            float vault = Grid.H + 0.5f;
+            for (int side = 0; side < 2; side++)
+            {
+                float x = (side == 0 ? 2.4f : Grid.W - 2.4f) + ProcMesh.Hash(side, 1, 93, seed) * 0.3f;
+                float z = 3.4f + side * 0.5f;
+                // where it broke: the left high, the right low (never level with each other), and how much fell
+                float brk = Grid.H * (side == 0 ? 0.5f : 0.3f) + Grid.H * 0.1f * H01(side, 2, 94);
+                float gap = 5f + 4f * H01(side, 3, 94);
+                TowerColumn(root, model, stone, new Vector3(x, -0.1f, z), brk, side * 90f + 12f, false, side * 2);
+                if (vault - brk - gap > 3f)
+                    TowerColumn(root, model, stone, new Vector3(x, vault, z), vault - brk - gap, side * 90f + 40f, true, side * 2 + 1);
+            }
+            // the stumps of the inner colonnade at the foot, deeper in, each broken at its own height
+            for (int k = 0; k < 2; k++)
+            {
+                float x = Grid.W * (0.3f + 0.4f * k) + ProcMesh.Hash(k, 1, 96, seed) * 0.8f;
+                TowerColumn(root, model, stone, new Vector3(x, -0.1f, 6.2f + 0.4f * k), 4.5f + 5f * H01(k, 2, 96), k * 50f + 25f, false, 10 + k);
+            }
             // arrow slits: every other storey, on alternate sides, a thin cold glow in the back wall and its shaft
+            int storeys = Mathf.CeilToInt(Grid.H / TowerStorey);
             for (int s = 1; s < storeys; s += 2)
             {
                 bool left = (s / 2) % 2 == 0;
-                float x = left ? 5.2f : Grid.W - 5.2f, y = s * TowerStorey + 4.2f;
-                var glow = new Material(kit.shaft);
-                glow.SetColor("_Color", NucleoPaletteHex("e8c49c").linear); glow.SetFloat("_Intensity", 0.6f); glow.SetFloat("_Mote", 2f);
-                Put("SlitGlow", Quad(0.9f, 3.2f), glow, new Vector3(x, y, 7.5f), false).transform.SetParent(root, true);
-                var core = new Material(kit.shaft);
-                core.SetColor("_Color", NucleoPaletteHex("fffbe3").linear); core.SetFloat("_Intensity", 0.9f); core.SetFloat("_Mote", 4f);
-                Put("Slit", Quad(0.28f, 2.2f), core, new Vector3(x, y, 7.4f), false).transform.SetParent(root, true);
-                var ray = new Material(kit.shaft);
-                ray.SetColor("_Color", NucleoPaletteHex("e8c49c").linear); ray.SetFloat("_Intensity", 0.12f);
-                float width = 1.1f, len = 14f;
-                var m = new Mesh { name = "SlitRay" };
-                m.vertices = new[] { new Vector3(-width / 2, 0, 0), new Vector3(width / 2, 0, 0), new Vector3(-width * 1.4f, -len, 0), new Vector3(width * 1.4f, -len, 0) };
-                m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
-                m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
-                m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(width * 3, len, 1));
-                var r = Put("SlitShaft", m, ray, new Vector3(x, y + 1f, 6.5f), false);
-                r.transform.localRotation = Quaternion.Euler(0, 0, left ? 28f : -28f);
-                r.transform.SetParent(root, true);
+                float y = s * TowerStorey + 4.2f;
+                // a slit on a landing's edge read as a lamp stuck to the rock: take the other wall, or leave it out
+                if (!SlitClear(left ? 5.2f : Grid.W - 5.2f, y)) left = !left;
+                if (!SlitClear(left ? 5.2f : Grid.W - 5.2f, y)) continue;
+                Slit(root, left ? 5.2f : Grid.W - 5.2f, y, left ? 28f : -28f, 14f);
             }
+        }
+
+        // "ventanas" (K2, the hermitage cut in the cliff): two narrow windows in the back wall either side of cell centre
+        // `at`, their cold dusk shafts leaning in towards the middle of the room.
+        void BuildWindows(Vector3 at)
+        {
+            var root = new GameObject("Windows").transform;
+            root.SetParent(transform, false);
+            for (int side = -1; side <= 1; side += 2)
+                Slit(root, at.x + side * 5.5f, at.y, side * -24f, 9f);
+        }
+
+        /// <summary>No rock within a cell or two of a slit at room (x, y), so its glow shows on the back wall.</summary>
+        bool SlitClear(float x, float y)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -2; dy <= 2; dy++)
+                    if (IsRock(Grid.At(Mathf.FloorToInt(x) + dx, Mathf.FloorToInt(y) + dy))) return false;
+            return true;
+        }
+
+        // One arrow slit at room (x, y): a bright core, its glow, and a long faint shaft falling from it at `lean` degrees.
+        void Slit(Transform root, float x, float y, float lean, float len)
+        {
+            var glow = new Material(kit.shaft);
+            glow.SetColor("_Color", NucleoPaletteHex("e8c49c").linear); glow.SetFloat("_Intensity", 0.6f); glow.SetFloat("_Mote", 2f);
+            Put("SlitGlow", Quad(0.9f, 3.2f), glow, new Vector3(x, y, 7.5f), false).transform.SetParent(root, true);
+            var core = new Material(kit.shaft);
+            core.SetColor("_Color", NucleoPaletteHex("fffbe3").linear); core.SetFloat("_Intensity", 0.9f); core.SetFloat("_Mote", 4f);
+            Put("Slit", Quad(0.28f, 2.2f), core, new Vector3(x, y, 7.4f), false).transform.SetParent(root, true);
+            var ray = new Material(kit.shaft);
+            ray.SetColor("_Color", NucleoPaletteHex("e8c49c").linear); ray.SetFloat("_Intensity", 0.12f);
+            const float width = 1.1f;
+            var m = new Mesh { name = "SlitRay" };
+            m.vertices = new[] { new Vector3(-width / 2, 0, 0), new Vector3(width / 2, 0, 0), new Vector3(-width * 1.4f, -len, 0), new Vector3(width * 1.4f, -len, 0) };
+            m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+            m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
+            m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(width * 3, len, 1));
+            var r = Put("SlitShaft", m, ray, new Vector3(x, y + 1f, 6.5f), false);
+            r.transform.localRotation = Quaternion.Euler(0, 0, lean);
+            r.transform.SetParent(root, true);
+        }
+
+        // Fractions of the column model's height (pillar-stone: plinth and base mouldings below ShaftFrom, the plain shaft
+        // up to ShaftTo, the capital above).
+        const float ShaftFrom = 0.44f, ShaftTo = 0.9f;
+
+        /// <summary>One carved column of <paramref name="length"/> m in one piece: the model's base kept at its own size,
+        /// its plain shaft stretched to the length (so no joint shows anywhere), its capital gone and a jagged lump of
+        /// broken stone at the break. Standing on <paramref name="foot"/>, or hanging from it (base in the vault, broken
+        /// end down).</summary>
+        void TowerColumn(Transform root, string model, BiomeSlot slot, Vector3 foot, float length, float yaw, bool hanging, int salt)
+        {
+            var mesh = ColumnMesh(model, length, out float scale, out float shaftHalf);
+            if (mesh == null) return;
+            var map = MapFor(slot);
+            var go = new GameObject(hanging ? "TowerColumnHanging" : "TowerColumn");
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = foot;
+            go.transform.localRotation = Quaternion.Euler(hanging ? 180f : 0f, yaw, 0f);
+            go.transform.localScale = Vector3.one * scale;
+            var parts = kit.parsed[model];
+            var mats = new Material[mesh.subMeshCount];
+            for (int k = 0; k < mats.Length; k++) mats[k] = map(k < parts[0].Materials.Count ? parts[0].Materials[k] : "");
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterials = mats;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // the break: an irregular lump of the same stone, a little wider than the shaft, leaning, sunk into the end
+            float w = shaftHalf * 2f * scale;
+            // (an unsubdivided rock: few big facets, so the break reads sharp, not a rounded cap)
+            var lump = ProcMesh.Rock(seed + 700 + salt * 13, new Vector3(w * 1.2f, w * (0.9f + 0.6f * H01(salt, 1, 95)), w * 1.1f), 0, 0.45f);
+            float end = foot.y + (hanging ? -length : length);
+            var l = Put("ColumnBreak", lump, mats[0], new Vector3(foot.x + (H01(salt, 2, 95) - 0.5f) * w * 0.3f, end, foot.z), false);
+            l.transform.localRotation = Quaternion.Euler((H01(salt, 3, 95) - 0.5f) * 40f, salt * 67f, (H01(salt, 4, 95) - 0.5f) * 50f);
+            l.transform.SetParent(root, true);
+        }
+
+        /// <summary>The slot's column model as one mesh <paramref name="length"/> m tall once scaled by
+        /// <paramref name="scale"/> (set so the shaft is ColumnShaft m wide): base unchanged, shaft stretched, capital
+        /// dropped. Null for a missing model.</summary>
+        Mesh ColumnMesh(string model, float length, out float scale, out float shaftHalf)
+        {
+            scale = 1f; shaftHalf = 0f;
+            if (string.IsNullOrEmpty(model) || !kit.models.TryGetValue(model, out TextAsset asset)) return null;
+            if (!kit.parsed.TryGetValue(model, out var parts)) { parts = ObjLoader.Load(asset.text, model); kit.parsed[model] = parts; }
+            var src = parts[0].Mesh;
+            Bounds b = src.bounds;
+            float L = b.size.y, y0 = ShaftFrom * L, y1 = ShaftTo * L, eps = L * 0.01f;
+            var sv = src.vertices; var sn = src.normals;
+            // the shaft's half width: the innermost vertex of the ring at the shaft's top (the capital's rim is wider)
+            shaftHalf = float.MaxValue;
+            foreach (var p in sv)
+                if (Mathf.Abs(p.y - b.min.y - y1) <= eps) shaftHalf = Mathf.Min(shaftHalf, Mathf.Max(Mathf.Abs(p.x - b.center.x), Mathf.Abs(p.z - b.center.z)));
+            if (shaftHalf == float.MaxValue || shaftHalf <= 0f) shaftHalf = b.extents.x * 0.6f;
+            scale = ColumnShaft * 0.5f / shaftHalf;
+            float k = Mathf.Max(0.05f, (length / scale - y0) / (y1 - y0));
+            var v = new Vector3[sv.Length];
+            for (int i = 0; i < sv.Length; i++)
+            {
+                float y = sv[i].y - b.min.y;
+                float ny = y <= y0 ? y : y0 + (Mathf.Min(y, y1) - y0) * k;
+                v[i] = new Vector3(sv[i].x - b.center.x, ny, sv[i].z - b.center.z);
+            }
+            var m = new Mesh { name = "Column_" + model };
+            m.vertices = v;
+            if (sn != null && sn.Length == sv.Length) m.normals = sn;
+            m.subMeshCount = src.subMeshCount;
+            for (int s = 0; s < src.subMeshCount; s++)
+            {
+                var t = src.GetTriangles(s); var keep = new List<int>(t.Length);
+                for (int i = 0; i < t.Length; i += 3)
+                {
+                    // drop the capital: anything above the shaft, and the capital's underside (flat at the shaft top,
+                    // wider than the shaft)
+                    bool above = false, allTop = true, anyWide = false;
+                    for (int c = 0; c < 3; c++)
+                    {
+                        var p = sv[t[i + c]]; float y = p.y - b.min.y;
+                        above |= y > y1 + eps;
+                        allTop &= Mathf.Abs(y - y1) <= eps;
+                        anyWide |= Mathf.Max(Mathf.Abs(p.x - b.center.x), Mathf.Abs(p.z - b.center.z)) > shaftHalf + eps;
+                    }
+                    if (above || (allTop && anyWide)) continue;
+                    keep.Add(t[i]); keep.Add(t[i + 1]); keep.Add(t[i + 2]);
+                }
+                m.SetTriangles(keep, s);
+            }
+            m.RecalculateBounds();
+            return m;
         }
 
         static Color NucleoPaletteHex(string hex) => Nucleo.Rendering.NucleoPalette.Hex(hex);

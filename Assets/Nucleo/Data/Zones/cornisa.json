@@ -77,7 +77,16 @@
    "boss": false,
    "mapX": 16,
    "mapY": 0,
-   "note": "Ermita del pueblo de piedra excavada en el acantilado: descanso. Por la ventana se ve el Pozo a lo lejos."
+   "note": "Ermita del pueblo de piedra excavada en el acantilado: descanso. Por la ventana se ve el Pozo a lo lejos.",
+   "sky": false,
+   "scene": "ermita",
+   "decor": [
+    {
+     "kind": "ventanas",
+     "x": 14,
+     "row": 7
+    }
+   ]
   },
   {
    "id": "K3",
@@ -437,7 +446,16 @@
    "boss": false,
    "mapX": 30,
    "mapY": 2,
-   "note": "Pozo del ascensor: baja hasta el tejado del Último Centinela (R9, se abre con las Ruinas)."
+   "note": "Pozo del ascensor: baja hasta el tejado del Último Centinela (R9, se abre con las Ruinas).",
+   "sky": false,
+   "scene": "torre",
+   "decor": [
+    {
+     "kind": "torre",
+     "x": 8,
+     "row": 25
+    }
+   ]
   }
  ]
 }

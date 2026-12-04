@@ -1,0 +1,4 @@
+Galería 2026-12-04 00:11 (worktree 5b93ba4)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-pulido-cornisa/Builds/macOS-test/Nucleo.app
+Manifiesto: /private/tmp/claude-501/-Users-abarrera-Developer-projects-personal-nucleo/1021d890-36c0-4ec3-9a37-99a5dbe6cfa5/scratchpad/man.txt
+Lanzamientos: 6; capturas correctas: 7; fallidas: 0; tiempo: 17 s

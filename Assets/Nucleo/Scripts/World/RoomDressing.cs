@@ -356,13 +356,19 @@ namespace Nucleo.World
             var mf = Slot("mid.falls");
             // a density of 2 or more is a room scene asking for its falls (B13's spring): never left out by the roll
             n = Mathf.RoundToInt(mf.density * Mathf.Max(1, Grid.W / 20) * (mf.density >= 2f || H01(4, 4, 13) > 0.3f ? 1 : 0));
+            // a scene's own falls are the room's feature, not a hint in the haze: at the biome's faint glow they fell
+            // under the palette's first step and never showed (B13), so they shine brighter and a little wider
+            bool sceneFalls = mf.density >= 2f;
+            var fallMat = kit.waterfall;
+            if (sceneFalls && n > 0) { fallMat = new Material(kit.waterfall); fallMat.SetFloat("_Intensity", SceneFallIntensity); }
             for (int k = 0; k < n; k++)
             {
                 float x = Grid.W * (k + 0.25f + 0.5f * H01(k, 1, 13)) / Mathf.Max(1, n);
-                float fz = BandDepth(0, H01(k, 3, 13));
+                // a scene's falls run just in front of the mid band (inside B13's dome the ribs' crowns hid them)
+                float fz = sceneFalls ? BandZ0[0] - 0.4f : BandDepth(0, H01(k, 3, 13));
                 float top = Grid.H + 1f, bottom = BandTop(0, x) - 0.3f;
                 var m = new Mesh { name = "Fall" };
-                float w = 0.35f + 0.3f * H01(k, 2, 13), len = top - bottom;
+                float w = (0.35f + 0.3f * H01(k, 2, 13)) * (sceneFalls ? SceneFallWidth : 1f), len = top - bottom;
                 // A ribbon, not a ruler: it leaves the crack narrow, widens as it falls and drifts sideways on the way.
                 int segs = Mathf.Max(2, Mathf.CeilToInt(len / FallSegment));
                 var fv = new Vector3[(segs + 1) * 2]; var fu = new Vector2[fv.Length]; var fi = new int[segs * 6];
@@ -379,13 +385,16 @@ namespace Nucleo.World
                 }
                 m.vertices = fv; m.uv = fu; m.triangles = fi;
                 m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(w + 2f * FallSway, len, 1));
-                Put("Fall", m, kit.waterfall, new Vector3(x, top, fz), false);
+                Put("Fall", m, fallMat, new Vector3(x, top, fz), false);
             }
         }
 
         /// <summary>mid.falls ribbon: length of a segment (m), width at the crack as a factor of the full width, width
         /// wobble per segment (same factor) and sideways drift (m) of the thread on its way down.</summary>
         const float FallSegment = 0.75f, FallTopWidth = 0.35f, FallWidthWobble = 0.12f, FallSway = 0.3f;
+
+        /// <summary>A room scene's own falls (mid.falls density 2 or more): glow intensity and width factor.</summary>
+        const float SceneFallIntensity = 0.6f, SceneFallWidth = 1.4f;
 
         float openingX = -100f, openingW;
 
