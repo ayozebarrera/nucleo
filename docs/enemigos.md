@@ -179,6 +179,54 @@ volver a la sala yace frío y purificado, con la luz templada.
 Capturas (QA): `-nucleoBossAttack slam|charge` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota; `-nucleoBossHealth
 <h>` empieza el combate con esa vida (fase 2). Evidencias: `production/qa/evidence/capataz/`.
 
+## El Último Centinela (jefe de Las Ruinas del gigante, R9; `Assets/Nucleo/Data/centinela-jefe.json`)
+
+Lógica pura en `Assets/Nucleo/Scripts/Gameplay/WardenLogic.cs` (`WardenConfig`, `WardenRules`, `WardenBrain`; tests:
+`Assets/Tests/EditMode/WardenLogicTests.cs`); vista en `Assets/Nucleo/Scripts/World/WardenBoss.cs`. Sustituye al gólem
+guardián provisional de R9; la recompensa (MEMORIA_4), la bandera `flag:R9:boss` y el núcleo de guardián siguen igual
+(`ZoneGame.OnBossDefeated`).
+
+**Cuerpo**: el último guardián del templo del gigante, el abuelo antiguo del centinela `d`: un vigía de piedra clara de
+4,4 m. Modelo CC0 animado: Quaternius "Animated Robot" (`Assets/Art/Models/Creatures/centinela_jefe.bytes`;
+`Assets/Art/CREDITS.md`), horneado con `bake_creature.py --rigid` (sus piezas van pegadas a los huesos sin piel), clips
+Idle, Punch, Walk, Death, Sit, No; casco reducido a la mitad y asentado sobre el torso, cuerpo estirado en alto
+(`reshape_creature.py --scale y=1.3`). Piedra tallada con **runas turquesa** que laten (`_CrackGlow` en turquesa), visor
+convertido en la **lente de runa**, cresta de piedra en el casco (Kenney `rock_tallB`), **escudo-torre** de losa del templo
+(Kenney `stone_largeA` con una runa de `rock_tallC`) en el brazo cercano a la cámara, costra de piedra en el otro puño y
+cristales violeta de corrupción en la espalda. Ninguna primitiva de Unity.
+
+Campos: `punchDamage` (3 → 34 puñetazos que entran), `damage` (1 corazón), `phase2Health` (50), `phase2TelegraphMult`
+0,85, `phase2GapMult` 0,75, `defeatPurifyDelay` 3; cuerpo `height` 4,4, `bodyWidth` 1,9; paso `walkSpeed` 1,5,
+`keepDistance` 5, `firstAttackDelay` 1,5, `attackGap` 1,1; `turnDelay` 0,6, `aboveMargin` 0,4; `seed`. Camina solo por el
+suelo que lo sostiene (el foso de R9 queda fuera); su rayo llega hasta los muros de la sala.
+
+**Escudo de runas**: de frente, el puñetazo rebota con una chispa y un golpe sordo (como el `d`). Entra por la **espalda**
+(el héroe pega mirando hacia donde mira él: atravesarle andando no hace daño y tarda `turnDelay` en girarse), desde
+**arriba** o en cualquier **castigo**.
+
+Ataques (nunca el mismo dos veces seguidas; cuáles se abren depende de la distancia):
+- **Rayo de runa** (`beam*`, desde `beamMinDistance` 3 m): la lente se carga y una **línea tenue** marca la altura del
+  rayo (aviso 1 s); el rayo corre de la lente al muro 0,45 s. **Bajo** (`beamLowBottom` 0,15, grosor 0,85): saltarlo.
+  **Alto** (`beamHighBottom` 2,55, por encima del héroe de pie, 2,3 m): quedarse en el suelo. Castigo: la lente se
+  recalienta y humea `beamRecover` 1,3 s.
+- **Golpe de escudo** (`bash*`, hasta `bashRange` 4,5 m): echa atrás el guantelete con las runas encendidas (aviso 0,8 s)
+  y embiste `bashLunge` 1,2 m (caja `bashWidth` 2,4 × `bashHeight` 2,8 a `bashReach` 2,2). Castigo `bashRecover` 1,1 s.
+- **Salto** (`leap*`, desde `leapMinDistance` 6 m): se agacha y un **círculo de runas** marca dónde caerá, sobre el héroe
+  (aviso 1 s); salta en arco (`leapTime` 0,75, `leapHeight` 4) y cae con caja `leapLandWidth` 3 × `leapLandHeight` 1,6.
+  Cae mirando hacia donde saltó: de espaldas al héroe que se apartó. Castigo agachado `leapRecover` 1,3 s.
+- **Pilares de runa** (fase 2, ≤ 50 %): planta el puño y despierta `pillarCount` 4 pilares de piedra (Kenney
+  `pillar-stone` con remate de runa) repartidos a `pillarMargin` 3,5 m de los muros (`awakenTime` 1,6 s, sin atacar).
+  Cada `pillarCycle` 6,5 s laten **en secuencia** (`pillarStagger` 0,7 s; el orden alterna de un lado al otro): cada uno
+  se enciende de abajo arriba (`pillarWarn` 0,9 s) y suelta un pulso de luz (`pillarPulseWidth` 2,6 × `pillarPulseHeight`
+  3,2, `pillarPulseTime` 0,3 s). Entre pilares quedan ~6,7 m para estar a salvo.
+
+Contacto: solo el rayo, el golpe, el salto (al caer) y los pulsos. Derrota: las runas se apagan **una a una** (lente,
+casco, brazos, escudo, cuerpo, piernas; `runeOutStep` 0,35 s, y con ellas los pilares), los cristales salen volando, se
+**arrodilla** y queda en **estatua** de piedra gris. Al volver a la sala sigue arrodillado, estatua.
+
+Capturas (QA): `-nucleoBossAttack beamlow|beamhigh|bash|leap` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota;
+`-nucleoBossHealth <h>` empieza con esa vida (fase 2). Evidencias: `production/qa/evidence/centinela-jefe/`.
+
 ## Enemigos de Los Hornos y Las Ruinas
 
 Lógica pura en `Assets/Nucleo/Scripts/Gameplay/ZoneEnemyLogic.cs` (tests: `Assets/Tests/EditMode/ZoneEnemyLogicTests.cs`).

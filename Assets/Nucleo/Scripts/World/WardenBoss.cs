@@ -293,9 +293,12 @@ namespace Nucleo.World
             for (int i = 0; i < 8; i++)
             {
                 float a = i / 8f * Mathf.PI * 2f;
-                Put(circleT, i % 2 == 0 ? "Pebble_Round_1" : "Pebble_Round_2", new Vector3(0.34f, 0.12f, 0.3f),
+                Put(circleT, i % 2 == 0 ? "Pebble_Round_1" : "Pebble_Round_2", new Vector3(0.5f, 0.18f, 0.45f),
                     new Vector3(Mathf.Cos(a) * cfg.leapLandWidth * 0.5f, 0f, Mathf.Sin(a) * 0.9f), Quaternion.Euler(0f, 40f * i, 0f), rune, true);
             }
+            // rune shards standing up at the circle's edges and middle, so the mark reads over the floor's lip
+            foreach (float sx in new[] { -0.5f, 0f, 0.5f })
+                Put(circleT, "rock_tallC", new Vector3(0.22f, sx == 0f ? 0.5f : 0.8f, 0.22f), new Vector3(sx * cfg.leapLandWidth, 0f, -0.9f), Quaternion.Euler(0f, 0f, -sx * 30f), rune, true);
             circleT.gameObject.SetActive(false);
             live.Add(beamT.gameObject); live.Add(lineT.gameObject); live.Add(circleT.gameObject);
         }
@@ -564,7 +567,7 @@ namespace Nucleo.World
             if (lineT != null)
             {
                 lineT.gameObject.SetActive(line);
-                if (line) PlaceBeam(lineT, 0.05f + 0.04f * k, Mathf.Clamp01(k * 3f));
+                if (line) PlaceBeam(lineT, (0.07f + 0.07f * k) * (0.8f + 0.2f * Mathf.Sin(life * 45f)), Mathf.Clamp01(k * 3f));
             }
             if (beamT != null)
             {
@@ -576,9 +579,9 @@ namespace Nucleo.World
                 circleT.gameObject.SetActive(circle);
                 if (circle)
                 {
-                    circleT.position = new Vector3(brain.LeapToX, floorY + 0.02f, 0f);
+                    circleT.position = new Vector3(brain.LeapToX, floorY + 0.02f, -0.3f);
                     circleT.localScale = Vector3.one * (0.7f + 0.3f * k + 0.05f * Mathf.Sin(life * 20f));
-                    circleT.Rotate(0f, Time.deltaTime * 90f, 0f);
+                    
                 }
             }
         }
