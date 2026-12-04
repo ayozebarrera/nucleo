@@ -304,7 +304,19 @@
    "boss": false,
    "mapX": 18,
    "mapY": 8,
-   "note": "El Manantial. Una seta sube al peñasco; purificar el manantial corrupto da AGUA y por la estera se ve huir una sombra larga de cristal (la Serpiente). Primer uso sin peligro: purificar la estera, bucear, la corriente fuerte de la fuente (con agua tranquila a los lados) y el túnel del fondo, con corriente suave, a L3 por debajo del lago. Sin enemigos."
+   "note": "El Manantial. Una seta sube al peñasco; purificar el manantial corrupto da AGUA y por la estera se ve huir una sombra larga de cristal (la Serpiente). Primer uso sin peligro: purificar la estera, bucear, la corriente fuerte de la fuente (con agua tranquila a los lados) y el túnel del fondo, con corriente suave, a L3 por debajo del lago. Sin enemigos.",
+   "pickups": [
+    {
+     "key": "AGUA_LIMPIA",
+     "x": 26,
+     "row": 14,
+     "needKeys": [
+      "CANTIMPLORA",
+      "AGUA"
+     ],
+     "verb": "llenar"
+    }
+   ]
   },
   {
    "id": "L5",

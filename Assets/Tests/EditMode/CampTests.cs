@@ -7,12 +7,13 @@ using UnityEngine;
 
 namespace Nucleo.Tests
 {
-    /// <summary>The friend's camp that grows (design/narrativa/campamento-y-peticiones.md, phase 1): what the camp shows
-    /// for a game state, the requests, and the "two camp conversations per visit" rule, over the shipped data.</summary>
+    /// <summary>The friend's camp that grows (design/narrativa/campamento-y-peticiones.md, phases 1 to 3): what the camp
+    /// shows for a game state, the requests (stone, seed, water, compass), and the "two camp conversations per visit"
+    /// rule, over the shipped data.</summary>
     public sealed class CampTests
     {
-        const string Stone = "PIEDRA_LUZ", Seed = "SEMILLA";
-        const int JarGrieta = 0, JarBosque = 1, ReqStone = 0, ReqSeed = 1;
+        const string Stone = "PIEDRA_LUZ", Seed = "SEMILLA", Water = "AGUA_LIMPIA", Canteen = "CANTIMPLORA", Compass = "BRUJULA";
+        const int JarGrieta = 0, JarBosque = 1, JarLagos = 2, JarRuinas = 3, ReqStone = 0, ReqSeed = 1, ReqWater = 2, ReqCompass = 3;
 
         static string Data(string rel) => File.ReadAllText(Path.Combine(Application.dataPath, "Nucleo/Data", rel));
         static DialogueDef Friend() => JsonUtility.FromJson<DialogueDef>(Data("Dialogue/amigo.json"));
@@ -49,12 +50,28 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void ShippedData_PhaseOne_FourJarsTwoDrawingsTwoRequests()
+        public void ShippedData_FourJarsFourDrawingsFourRequests()
         {
             var c = Config();
             Assert.That(c.jars.Length, Is.EqualTo(4), "four jars promise four zones (§ 3.2)");
-            Assert.That(c.drawings.Length, Is.EqualTo(2));
-            Assert.That(Array.ConvertAll(c.requests, r => r.key), Is.EqualTo(new[] { Stone, Seed }));
+            Assert.That(Array.ConvertAll(c.jars, j => j.said), Is.EqualTo(new[] { "brizna-grieta", "brizna-bosque", "brizna-lagos", "brizna-ruinas" }));
+            Assert.That(Array.ConvertAll(c.drawings, d => d.said), Is.EqualTo(new[] { "recuerdo-1", "recuerdo-2", "recuerdo-3", "recuerdo-4" }));
+            foreach (var d in c.drawings) Assert.That(Nucleo.World.CampArt.Has(d.art), Is.True, d.art);
+            Assert.That(Array.ConvertAll(c.requests, r => r.key), Is.EqualTo(new[] { Stone, Seed, Water, Compass }));
+            Assert.That(c.requests[ReqWater].lent, Is.EqualTo(Canteen));
+            Assert.That(c.requests[ReqWater].site, Is.EqualTo("semilla"), "the water grows the seed's sprout (§ 3.1 P3)");
+            Assert.That(c.silentKeys, Does.Contain(Canteen), "the canteen is not a power: no text (§ 6.3.4)");
+        }
+
+        [Test]
+        public void ShippedArt_EveryDrawingIsALineArtSheet()
+        {
+            foreach (var d in Config().drawings)
+            {
+                var rows = Nucleo.World.CampArt.Rows(d.art);
+                Assert.That(rows.Length, Is.EqualTo(Nucleo.World.CampArt.H), d.art);
+                foreach (var r in rows) Assert.That(r.Length, Is.EqualTo(Nucleo.World.CampArt.W), d.art);
+            }
         }
 
         [Test]
@@ -95,9 +112,11 @@ namespace Nucleo.Tests
         public void Stage_DrawingsHangOnePerMemoryTold()
         {
             var s = FirstReturn("MEMORIA_1", "MEMORIA_2"); s.SetFlag("dlg:recuerdo-1");
-            Assert.That(Camp.Stage(s, Config()).drawings, Is.EqualTo(new[] { true, false }));
+            Assert.That(Camp.Stage(s, Config()).drawings, Is.EqualTo(new[] { true, false, false, false }));
             s.SetFlag("dlg:recuerdo-2");
-            Assert.That(Camp.Stage(s, Config()).drawings, Is.EqualTo(new[] { true, true }));
+            Assert.That(Camp.Stage(s, Config()).drawings, Is.EqualTo(new[] { true, true, false, false }));
+            s.SetFlag("dlg:recuerdo-3");
+            Assert.That(Camp.Stage(s, Config()).drawings, Is.EqualTo(new[] { true, true, true, false }));
         }
 
         [Test]
@@ -198,10 +217,9 @@ namespace Nucleo.Tests
             Assert.That(visits, Is.EqualTo(3));
         }
 
-        [Test]
-        public void Dialogue_LaterPhases_CannotBeSaidWithWhatTheBuiltZonesGive()
+        /// <summary>Everything the world gives: keys and flags of rooms, altars and pickups, and keys given by the friend.</summary>
+        static HashSet<string> WorldGives()
         {
-            // § 6.2: the entries of phases 2 and 3 sit in the file harmlessly only if nothing built gives their keys
             var given = new HashSet<string>();
             foreach (var f in Directory.GetFiles(Path.Combine(Application.dataPath, "Nucleo/Data/Zones"), "*.json"))
                 foreach (var r in JsonUtility.FromJson<ZoneDef>(File.ReadAllText(f)).rooms)
@@ -209,27 +227,168 @@ namespace Nucleo.Tests
                     foreach (var k in r.gives ?? Array.Empty<string>()) given.Add(k);
                     foreach (var g in r.gifts ?? Array.Empty<GiftDef>()) foreach (var k in g.gives ?? Array.Empty<string>()) given.Add(k);
                     foreach (var p in r.pickups ?? Array.Empty<PickupDef>()) given.Add(p.key);
-                    given.Add("flag:" + r.id + ":boss");
+                    if (r.boss) given.Add("flag:" + r.id + ":boss");
                 }
-            var d = Friend();
-            // brizna-lagos (needs only AGUA) became sayable with the Lagos (L4 gives AGUA): it is the friend noticing the
-            // turquoise in the giant's cracks, meant for exactly then
-            Assert.That(given.Contains("AGUA"), Is.True, "the Lagos give AGUA");
-            // recuerdo-3 (needs MEMORIA_3) became sayable with the lake shrine (L6): the third memory is meant for then
-            Assert.That(given.Contains("MEMORIA_3"), Is.True, "the lake shrine gives MEMORIA_3");
-            // recuerdo-4 (needs MEMORIA_4) became sayable with the Ruinas of world C (R9, the Last Sentinel)
-            Assert.That(given.Contains("MEMORIA_4"), Is.True, "the Last Sentinel gives MEMORIA_4");
-            // pide-brujula / trae-brujula (after the Serpent, L8; the compass in G1's hideout) became sayable with world C
-            Assert.That(given.Contains("BRUJULA"), Is.True, "G1's hideout holds the compass");
-            foreach (var id in new[] { "trae-agua" })
+            foreach (var e in Friend().entries)
             {
-                var e = Array.Find(d.entries, x => x.id == id);
-                Assert.That(e, Is.Not.Null, id);
-                Assert.That(Array.Exists(e.needKeys, k => !given.Contains(k)), Is.True, $"{id} could be said today");
+                given.Add("flag:dlg:" + e.id);
+                if (!string.IsNullOrEmpty(e.giveKey)) given.Add(e.giveKey);
             }
-            // pide-agua (needs only the seed delivered and SETAS, both reachable today) would hand out the canteen with
-            // no lakes to fill it in: it waits for phase 2
-            Assert.That(Array.Exists(d.entries, x => x.id == "pide-agua"), Is.False);
+            return given;
+        }
+
+        [Test]
+        public void Dialogue_EveryCampEntry_CanBeSaidWithWhatTheWorldGives()
+        {
+            // phases 2 and 3 are built: no camp line waits on a key nothing gives (§ 6.2)
+            var given = WorldGives(); var c = Config();
+            var camp = new HashSet<string>();
+            foreach (var j in c.jars) camp.Add(j.said);
+            foreach (var d in c.drawings) camp.Add(d.said);
+            foreach (var r in c.requests) { camp.Add(r.ask); camp.Add(r.deliver); }
+            foreach (var id in camp)
+            {
+                var e = Array.Find(Friend().entries, x => x.id == id);
+                Assert.That(e, Is.Not.Null, id);
+                foreach (var k in e.needKeys) Assert.That(given.Contains(k), Is.True, $"{id} needs {k}, which nothing gives");
+            }
+            Assert.That(given.Contains("flag:R9:boss"), Is.True, "the Ruinas jar fills after the Last Sentinel");
+        }
+
+        [Test]
+        public void Water_IsAskedOnlyWithTheSeedPlantedAndTheMushrooms_AndLendsTheCanteen()
+        {
+            var d = Friend(); var s = FirstReturn("PURIFICAR", Seed); s.SetFlag("dlg:hola"); s.SetFlag("dlg:pide-piedra");
+            Assert.That(TalkUntilNothingNew(d, s), Is.EqualTo(new[] { "trae-semilla" }), "no SETAS: the lakes are out of reach");
+            s.Give("SETAS");
+            var said = TalkUntilNothingNew(d, s);
+            Assert.That(said, Is.EqualTo(new[] { "pide-agua" }));
+            Assert.That(s.Has(Canteen), Is.True, "he hands over his canteen");
+            Assert.That(TalkUntilNothingNew(d, s), Is.Empty, "asked once");
+        }
+
+        [Test]
+        public void Water_WithoutTheSeed_IsNeverAsked()
+        {
+            // § 4.3: if request 2 was not done, this one never comes, and nothing happens
+            var d = Friend(); var s = FirstReturn("PURIFICAR", "SETAS", "AGUA"); s.SetFlag("dlg:hola"); s.SetFlag("dlg:pide-piedra");
+            Assert.That(TalkUntilNothingNew(d, s), Does.Not.Contain("pide-agua"));
+            Assert.That(s.Has(Canteen), Is.False);
+        }
+
+        [Test]
+        public void Water_TheSpringFillsTheCanteenOnlyOnceItFlows_AndOnlyOnce()
+        {
+            var need = new[] { Canteen, "AGUA" };
+            var s = new GameState();
+            Assert.That(Camp.PickupAvailable(s, Water, need), Is.False, "no canteen");
+            s.Give("AGUA");
+            Assert.That(Camp.PickupAvailable(s, Water, need), Is.False, "the spring flows, but nothing to fill");
+            s = new GameState(); s.Give(Canteen);
+            Assert.That(Camp.PickupAvailable(s, Water, need), Is.False, "the canteen, but the spring is still corrupt");
+            s.Give("AGUA");
+            Assert.That(Camp.PickupAvailable(s, Water, need), Is.True);
+            s.Give(Water);
+            Assert.That(Camp.PickupAvailable(s, Water, need), Is.False, "AGUA_LIMPIA cannot be taken twice (§ 5)");
+        }
+
+        [Test]
+        public void Water_TheCanteenRidesEmptyThenFull_ThenGoesBackToTheBelt()
+        {
+            var c = Config(); var r = c.requests[ReqWater]; var s = FirstReturn(Seed); s.SetFlag("dlg:trae-semilla");
+            Assert.That(Camp.CarriedKey(s, r), Is.Null);
+            Assert.That(Camp.LentAway(s, r), Is.False, "at the friend's belt before he lends it");
+            s.SetFlag("dlg:pide-agua"); s.Give(Canteen);
+            Assert.That(Camp.CarriedKey(s, r), Is.EqualTo(Canteen), "the empty canteen on the shoulder");
+            Assert.That(Camp.LentAway(s, r), Is.True);
+            s.Give(Water);
+            Assert.That(Camp.CarriedKey(s, r), Is.EqualTo(Water), "filled at the spring");
+            Assert.That(Camp.Stage(s, c).carried[ReqWater], Is.True);
+            s.SetFlag("dlg:trae-agua");
+            Assert.That(Camp.CarriedKey(s, r), Is.Null, "delivered: off the shoulder");
+            Assert.That(Camp.LentAway(s, r), Is.False, "back at his belt");
+            Assert.That(Camp.Stage(s, c).carried, Is.All.False);
+        }
+
+        [Test]
+        public void Water_TakesOverTheSproutsSite_MoundSproutWiltedFlowering()
+        {
+            var c = Config(); var s = FirstReturn(Seed);
+            s.SetFlag("dlg:pide-semilla");
+            Assert.That(Camp.SiteLook(Camp.Stage(s, c), c, ReqSeed), Is.EqualTo("semilla:open"), "the mound");
+            s.SetFlag("dlg:trae-semilla");
+            Assert.That(Camp.SiteLook(Camp.Stage(s, c), c, ReqSeed), Is.EqualTo("semilla:done"), "the sprout");
+            Assert.That(Camp.SiteLook(Camp.Stage(s, c), c, ReqWater), Is.Null);
+            s.SetFlag("dlg:pide-agua"); s.Give(Canteen);
+            Assert.That(Camp.SiteLook(Camp.Stage(s, c), c, ReqSeed), Is.Null, "one plant, not two");
+            Assert.That(Camp.SiteLook(Camp.Stage(s, c), c, ReqWater), Is.EqualTo("agua:open"), "wilted");
+            s.Give(Water); s.SetFlag("dlg:trae-agua");
+            Assert.That(Camp.SiteLook(Camp.Stage(s, c), c, ReqSeed), Is.Null);
+            Assert.That(Camp.SiteLook(Camp.Stage(s, c), c, ReqWater), Is.EqualTo("agua:done"), "in flower, with fireflies");
+        }
+
+        [Test]
+        public void Water_FullChain_InTheDialogue()
+        {
+            var d = Friend(); var s = FirstReturn("PURIFICAR", "SETAS", Seed);
+            s.SetFlag("dlg:hola"); s.SetFlag("dlg:pide-piedra"); s.SetFlag("dlg:pide-semilla");
+            Assert.That(TalkUntilNothingNew(d, s), Is.EqualTo(new[] { "trae-semilla", "pide-agua" }));
+            s.Give("AGUA");
+            Assert.That(Camp.PickupAvailable(s, Water, new[] { Canteen, "AGUA" }), Is.True);
+            s.Give(Water);
+            Assert.That(TalkUntilNothingNew(d, s), Does.Contain("trae-agua"));
+            Assert.That(Camp.Stage(s, Config()).requests[ReqWater], Is.EqualTo(CampRequestState.Delivered));
+        }
+
+        [Test]
+        public void Compass_NailThenCompass_AndDeliveredWithoutAskingFillsItDirectly()
+        {
+            var c = Config(); var s = FirstReturn();
+            Assert.That(Camp.SiteLook(Camp.Stage(s, c), c, ReqCompass), Is.Null);
+            s.SetFlag("dlg:pide-brujula");
+            Assert.That(Camp.SiteLook(Camp.Stage(s, c), c, ReqCompass), Is.EqualTo("brujula:open"), "the empty nail");
+            s.Give(Compass);
+            Assert.That(Camp.Stage(s, c).carried[ReqCompass], Is.True);
+            s.SetFlag("dlg:trae-brujula");
+            Assert.That(Camp.SiteLook(Camp.Stage(s, c), c, ReqCompass), Is.EqualTo("brujula:done"));
+            // picked up in G1's hideout before he asks: he never asks, the compass just hangs there
+            var d = Friend(); var s2 = FirstReturn("PURIFICAR", Compass); s2.SetFlag("dlg:hola"); s2.SetFlag("L8:boss");
+            var said = new List<string>();
+            for (int v = 0; v < 6 && d.HasNews(s2); v++) said.AddRange(TalkUntilNothingNew(d, s2));
+            Assert.That(said, Does.Contain("trae-brujula"));
+            Assert.That(said, Does.Not.Contain("pide-brujula"));
+            Assert.That(Camp.SiteLook(Camp.Stage(s2, c), c, ReqCompass), Is.EqualTo("brujula:done"));
+        }
+
+        [Test]
+        public void Ruinas_JarFillsAfterTheLastSentinel_AndDrawingFourWithTheLastMemory()
+        {
+            var c = Config(); var d = Friend();
+            var s = FirstReturn("PURIFICAR", "MEMORIA_4"); s.SetFlag("dlg:hola"); s.SetFlag("dlg:pide-piedra"); s.SetFlag("R9:boss");
+            var said = TalkUntilNothingNew(d, s);
+            Assert.That(said, Is.EqualTo(new[] { "recuerdo-4", "brizna-ruinas" }));
+            var st = Camp.Stage(s, c);
+            Assert.That(st.jars[JarRuinas], Is.True);
+            Assert.That(st.drawings[3], Is.True);
+            Assert.That(st.jars[JarLagos], Is.False, "the lakes' jar waits for its own line");
+        }
+
+        [Test]
+        public void Validate_CatchesASiteThatPointsNowhere()
+        {
+            var c = Config();
+            c.requests[ReqWater].site = "nada";
+            Assert.That(c.Validate(Friend()), Has.Some.Contains("agua"));
+        }
+
+        [Test]
+        public void Lines_AreTenWordsAtMost()
+        {
+            foreach (var e in Friend().entries)
+                if (e.id.StartsWith("trae-", StringComparison.Ordinal) || e.id.StartsWith("pide-", StringComparison.Ordinal)
+                    || e.id.StartsWith("recuerdo-", StringComparison.Ordinal) || e.id.StartsWith("brizna-", StringComparison.Ordinal))
+                    foreach (var l in e.lines)
+                        Assert.That(l.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length, Is.LessThanOrEqualTo(10), e.id);
         }
 
         [Test]
@@ -254,9 +413,9 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void ShippedRooms_PlaceTheStoneInG4TheSeedInB4AndTheCompassInG1_OnAFloorInTheOpen()
+        public void ShippedRooms_PlaceTheStoneInG4TheSeedInB4TheWaterInL4AndTheCompassInG1_OnAFloorInTheOpen()
         {
-            var want = new Dictionary<string, string> { [Stone] = "G4", [Seed] = "B4", ["BRUJULA"] = "G1" };
+            var want = new Dictionary<string, string> { [Stone] = "G4", [Seed] = "B4", [Compass] = "G1", [Water] = "L4" };
             var found = new Dictionary<string, string>();
             foreach (var f in Directory.GetFiles(Path.Combine(Application.dataPath, "Nucleo/Data/Zones"), "*.json"))
                 foreach (var r in JsonUtility.FromJson<ZoneDef>(File.ReadAllText(f)).rooms)
@@ -268,6 +427,20 @@ namespace Nucleo.Tests
                         Assert.That(r.grid[p.row + 1][p.x], Is.EqualTo('#'), $"{p.key}: not on solid rock");
                     }
             Assert.That(found, Is.EqualTo(want));
+        }
+
+        [Test]
+        public void ShippedRooms_TheSpringWaterNeedsTheCanteenAndTheCuredSpring_AndIsFilled()
+        {
+            foreach (var r in JsonUtility.FromJson<ZoneDef>(Data("Zones/lagos.json")).rooms)
+                foreach (var p in r.pickups ?? Array.Empty<PickupDef>())
+                    if (p.key == Water)
+                    {
+                        Assert.That(p.needKeys, Is.EquivalentTo(new[] { Canteen, "AGUA" }));
+                        Assert.That(p.verb, Is.EqualTo("llenar"));
+                        return;
+                    }
+            Assert.Fail("no spring water in the Lagos");
         }
     }
 }

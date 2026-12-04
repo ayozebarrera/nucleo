@@ -104,7 +104,7 @@ class Room:
              decor=None, pickups=None, rest_room=""):
         """`rest_room` = id of the rest room that hangs off this room (decision 2026-12-03, rest altars live in their own
         rooms): an old save made at an altar this room no longer has wakes there instead (ZoneGame, RestRoomFallback).
-        `pickups` = [dict(key=..., x=..., row=..., needKeys=[...])]: a small item the golem picks up by hand at that
+        `pickups` = [dict(key=..., x=..., row=..., needKeys=[...], verb=...)]: a small item the golem picks up by hand at that
         cell (campamento-y-peticiones.md: the friend's requests); the cell must be open air over solid rock, so it never
         rests on a floor that can break or on a hazard. They open nothing (not part of the reachability analysis).
         `decor` = [dict(kind=..., x=..., row=...)]: set dressing the game builds at that cell, no gameplay ("mural":
@@ -132,7 +132,8 @@ class Room:
                 x, y = p["x"], p["row"]
                 assert self.g[y][x] == ".", f"{self.rid}: pickup {p['key']} at {x},{y} is not in open air"
                 assert self.g[y + 1][x] == "#", f"{self.rid}: pickup {p['key']} at {x},{y} is not on solid rock"
-            room["pickups"] = [dict(key=p["key"], x=p["x"], row=p["row"], needKeys=list(p.get("needKeys", ()))) for p in pickups]
+            room["pickups"] = [dict(key=p["key"], x=p["x"], row=p["row"], needKeys=list(p.get("needKeys", ())),
+                                    **({"verb": p["verb"]} if p.get("verb") else {})) for p in pickups]
         ROOMS[self.rid] = room
         ACCEPT[self.rid] = dict(accept or {})
 

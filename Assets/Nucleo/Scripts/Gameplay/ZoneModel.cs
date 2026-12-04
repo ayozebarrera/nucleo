@@ -67,6 +67,8 @@ namespace Nucleo.Gameplay
         public int row;
         /// <summary>Keys (or "flag:ID") needed for it to be there at all (the spring's water: CANTIMPLORA and AGUA).</summary>
         public string[] needKeys = Array.Empty<string>();
+        /// <summary>Prompt verb ("llenar" at the spring); empty: the pickups' usual one ("coger").</summary>
+        public string verb = "";
     }
 
     /// <summary>One piece of set dressing of a room: <c>kind</c> ("mural": a glyph mural in the back wall; "vista": the
