@@ -5,7 +5,8 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Nucleo.Gameplay",
-        "Nucleo.Runtime"
+        "Nucleo.Runtime",
+        "Nucleo.Editor"
     ],
     "includePlatforms": [
         "Editor"
