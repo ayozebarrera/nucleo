@@ -159,5 +159,80 @@ class LintTest(unittest.TestCase):
         self.assertNotIn("K", salas_lib.analyse("HN", KEYS | {"SETAS"})["1"][1])
         self.assertIn("K", salas_lib.analyse("HN", KEYS | {"SETAS", "LANZAR"})["1"][1])
 
+
+class VineModelTest(unittest.TestCase):
+    """The validator plays vines like the game (recorrido en juego 2026-12-04, S7): the climb centres the body on the
+    vine, a jump off a vine is the 85 % one of GiantMotor.StepClimb, and a ceiling door needs the feet in its row."""
+
+    def setUp(self):
+        salas_lib.ROOMS.clear()
+        salas_lib.ACCEPT.clear()
+
+    def test_vine_jump_comes_from_the_game_numbers(self):
+        # giant-motor.json jumpHeight 2.3 m, the vine factor 0.85 in GiantMotor.cs: 1.66 m, 1 row mid-vine, 2 from
+        # the top (the feet climb to its top edge first), 4.5 m across + the 2-cell body's spare 0.7 m: 5 cells
+        rise, reach, wall, head = salas_lib._vine_jump()
+        self.assertAlmostEqual(rise, 2.3 * 0.85 * 0.85, places=3)
+        self.assertEqual((int(rise), int(rise + 1.0), reach), (1, 2, 5))
+        self.assertAlmostEqual(head, 0.7, places=3)
+
+    def _door_over_vine(self, vine_cols):
+        r = room("T", h=14)
+        r.door_side("T", 6, 9, "3")
+        r.fill(vine_cols[0], 1, vine_cols[1], 10, "v")
+        r.save({})
+        return salas_lib.analyse("T", KEYS)["1"][0]
+
+    def test_vine_beside_a_ceiling_door_does_not_reach_it(self):   # S7 before the fix: roots at cols 10-11
+        self.assertNotIn("3", self._door_over_vine((10, 11)))
+
+    def test_vine_under_a_ceiling_door_reaches_it(self):           # S7 after the fix: roots at cols 8-9
+        self.assertIn("3", self._door_over_vine((8, 9)))
+
+    def test_standing_under_a_high_ceiling_door_is_not_leaving(self):
+        r = room("H", h=14)
+        r.door_side("T", 6, 9, "3").fill(1, 6, 9, 6)        # a ledge 5 rows under the door: a jump stops short
+        r.fill(10, 6, 12, 10, "v")
+        r.save({})
+        self.assertNotIn("3", salas_lib.analyse("H", KEYS)["1"][0])
+
+    def test_thin_vine_under_a_door_edge_does_not_climb_through(self):   # B6: a 1-wide vine at the door's edge
+        r = room("B", h=14)
+        r.door_side("T", 6, 9, "3")
+        r.fill(9, 1, 9, 10, "v")                              # centred, the 1.3 m body overlaps col 10 (rock above)
+        r.fill(10, 1, 12, 1)
+        r.save({})
+        self.assertNotIn("3", salas_lib.analyse("B", KEYS)["1"][0])
+
+    def _pillar_from_vine(self, x0):
+        r = room("P", h=14)
+        r.fill(3, 4, 4, 10, "v")                               # vine cols 3-4, top at row 4: the body hangs at x=3
+        r.fill(x0, 6, x0 + 4, 10)                              # a pillar, top at row 6 (stand at y=5)
+        r.save({})
+        seen = {}
+        salas_lib.analyse("P", KEYS, seen_out=seen)
+        return any(y == 5 and x0 - 1 <= x <= x0 + 4 for x, y in seen["1"])
+
+    def test_vine_jump_reaches_five_cells(self):
+        self.assertTrue(self._pillar_from_vine(9))
+
+    def test_vine_jump_does_not_reach_six_cells(self):
+        self.assertFalse(self._pillar_from_vine(10))
+
+    def _ledge_from_vine_top(self, top):
+        r = room("R", h=14)
+        r.fill(3, 6, 4, 10, "v")                               # vine top at row 6: the body hangs at (3, 6)
+        r.fill(7, top, 10, 10)                                 # a pillar 3 cells away, its top at row `top`
+        r.save({})
+        seen = {}
+        salas_lib.analyse("R", KEYS, seen_out=seen)
+        return any(y == top - 1 for x, y in seen["1"] if 6 <= x <= 10)
+
+    def test_vine_top_jump_rises_two_rows(self):             # 1.66 m from the vine's top edge: 2 rows up
+        self.assertTrue(self._ledge_from_vine_top(5))
+
+    def test_vine_top_jump_does_not_rise_three_rows(self):   # a floor jump would not either (2.3 m)
+        self.assertFalse(self._ledge_from_vine_top(4))
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

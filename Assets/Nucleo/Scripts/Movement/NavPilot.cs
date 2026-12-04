@@ -60,6 +60,11 @@ namespace Nucleo.Movement
         public Func<int> Facing;
         /// <summary>Optional: true while a dialogue is open (the pilot reads it to the end).</summary>
         public Func<bool> Talking;
+        /// <summary>Optional: the side (−1 / +1) of a wall the airborne body touches, 0 if none (GiantMotor.WallDir,
+        /// only set with TREPAR). Lets the pilot climb walls with chained wall jumps.</summary>
+        public Func<int> WallDir;
+        /// <summary>Optional: the body's vertical speed (m/s), for the status line.</summary>
+        public Func<float> VelocityY;
 
         /// <summary>Index of the leg being walked (−1 before the first room).</summary>
         public int LegIndex { get; private set; } = -1;
@@ -80,7 +85,7 @@ namespace Nucleo.Movement
 
         string lastRoom;
         // a jump under way: the cell it started from, the rows to rise and the landing cell
-        bool jumping, jumpMushroom; float jumpStart; int jumpUp, jumpTx; float jumpBaseY; bool jumpHop;
+        bool jumping, jumpMushroom, jumpVine; float jumpStart; int jumpUp, jumpTx; float jumpBaseY; bool jumpHop;
         // an action on an obstacle under way
         float actStart = -1f; char actChar; bool approaching; int actDir; int actX, actY;
         // stomp through under way
@@ -88,6 +93,8 @@ namespace Nucleo.Movement
         // stuck: same cell for a while -> a jump towards the next cell
         int lastCellKey = int.MinValue; float cellSince;
         float lastPunch = -9f, lastTalk = -9f;
+        // wall climbing (TREPAR): time of the last jump press and the side of the wall it pushed off
+        float wallPress = -9f; int wallLeft;
         bool prevJump, prevPunch, prevInteract, prevThrow, prevRam;
 
         /// <summary>Creates the pilot over a plan. <paramref name="feet"/> is the feet in room space (x right, y up);
@@ -190,9 +197,9 @@ namespace Nucleo.Movement
                 i.jumpHeld = !jumpMushroom && el < (jumpHop ? 0.25f : 0.5f);
                 float tx = jumpTx + 1f;
                 // across as soon as it is off the floor: a wall on the way only stops it sideways, it keeps rising
-                if (jumpHop || high || risen > 0.6f || el > 0.42f) i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
+                if (jumpHop || jumpVine || high || risen > 0.6f || el > 0.42f) i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
                 if (inWater && !jumpHop) i.vertical = !high ? 1f : 0f; // never "up" beside a vine: it would grab it again
-                if (el > 0.2f && settled && (Mathf.Abs(tx - p.x) < 0.3f || el > 0.6f)) jumping = false;
+                if (el > 0.2f && settled && (Mathf.Abs(tx - p.x) < 0.3f || el > 0.6f) && !(jumpVine && onVine && !onGround && el < 1.2f)) jumping = false;
                 if (el > 3f) jumping = false;
                 Status = $"salto ({bx},{by})->({jumpTx}) {el:F1}s";
                 return i;
@@ -208,7 +215,7 @@ namespace Nucleo.Movement
                 return i;
             }
             var (sx, sy, nx, ny, tag, dist) = step.Value;
-            Status = $"({sx},{sy})->({nx},{ny}) t{tag} d{dist}";
+            Status = $"({sx},{sy})->({nx},{ny}) t{tag} d{dist} {(onGround ? "g" : "")}{(onVine ? "v" : "")}{(inWater ? "w" : "")}{(WallDir != null && WallDir() != 0 ? "p" : "")} vy={(VelocityY != null ? VelocityY() : 0f):F1}";
 
             // stuck on one cell: a jump towards the next one
             int ck = Key(bx, by) * 7 + (onGround ? 1 : 0);
@@ -231,7 +238,7 @@ namespace Nucleo.Movement
 
             // in deep water with AGUA the giant swims: jump held rises, let go sinks (Agua.cs Swimmer); hold it while
             // the feet are under the next cell's height
-            if (inWater && tag != StompThrough && !stuck)
+            if (inWater && tag != StompThrough)
             {
                 // floating, the feet bob around a row: look past straight up/down steps to the next one that goes across
                 for (int k = 0; k < 4 && nx == sx && field.TryGetValue(Key(nx, ny), out var ahead) && ahead.dist > 0; k++)
@@ -239,9 +246,21 @@ namespace Nucleo.Movement
                 float ty = l.h - 1 - ny, tx = nx + 1f;
                 i.jumpHeld = Swim(time, p.y < ty + 0.05f);
                 i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
+                // the way goes down (under a hanging wall): never rise, hold down
+                if (sy < ny || p.y > ty + 0.3f) { i.jumpHeld = false; i.vertical = -1f; }
                 if (stuck) StartJump(time, p, sx, sy, nx, 2, false);
                 return i;
             }
+            // floating at the surface (the body's centre just out of the water, so not "in" it) while the way dives:
+            // let go of everything and push down until the water takes the body again
+            if (!inWater && !onGround && !onVine && tag == Climb && ny > sy && WaterBelow(l, sx, sy))
+            {
+                i.vertical = -1f; i.move = 0f;
+                return i;
+            }
+            // TREPAR: a climb with no vine is a wall (salas_lib plays walls like vines): chained wall jumps
+            if (WallDir != null && tag == Climb && ny <= sy && !onVine && !inWater && !VineAt(l, p) && SideWall(l, p) != 0)
+                return WallClimb(time, i, l, p, onGround);
 
             switch (tag)
             {
@@ -258,14 +277,17 @@ namespace Nucleo.Movement
                 }
                 case Climb:
                 {
-                    i.vertical = ny < sy ? 1f : ny > sy ? -1f : 0f;
+                    // a step across at the same height is the grab: holding up catches the vine and the game centres the
+                    // body on it (salas_lib: an off-centre touch moves to the centred cell)
+                    i.vertical = ny < sy ? 1f : ny > sy ? -1f : nx != sx ? 1f : 0f;
                     float tx = nx + 1f;
                     i.move = Mathf.Abs(tx - p.x) > 0.15f ? Mathf.Sign(tx - p.x) * (onVine ? 1f : 0.4f) : 0f;
                     if (stuck && !onVine && !inWater) StartJump(time, p, sx, sy, nx, 2, false);
                     break;
                 }
                 case Hop:
-                    StartJump(time, p, sx, sy, nx, 1, true);
+                    // a tapped hop carries ~3 m: a longer gap (the validator's hop reaches 5 cells) needs the full jump
+                    StartJump(time, p, sx, sy, nx, 1, Mathf.Abs(nx - sx) < 3);
                     break;
                 case StompThrough:
                     stompStart = time;
@@ -295,6 +317,8 @@ namespace Nucleo.Movement
         void StartJump(float time, Vector3 p, int sx, int sy, int nx, int up, bool hop)
         {
             jumping = true; jumpStart = time; jumpUp = Mathf.Max(1, up); jumpTx = nx; jumpBaseY = p.y; jumpHop = hop;
+            // off a vine the move goes from the take-off: a jump straight up the vine just catches it again (F3)
+            jumpVine = climbing() && !grounded();
             jumpMushroom = up >= 3 && (At(sx, sy) == 'm' || At(sx + 1, sy) == 'm');
             cellSince = time;
         }
@@ -371,10 +395,18 @@ namespace Nucleo.Movement
                     if (el > 1.2f) actStart = -1f;
                     break;
                 case 'p':
+                {
+                    // over the middle of the dry-root span first: a stomp beside it lands on the rock (B6, 19 tries)
+                    int x0 = actX, x1 = actX;
+                    while (At(x0 - 1, actY) == 'p') x0--;
+                    while (At(x1 + 1, actY) == 'p') x1++;
+                    float mid = (x0 + x1 + 1) * 0.5f, fx = feet().x;
+                    if (el < 0.35f) i.move = Mathf.Abs(mid - fx) > 0.15f ? Mathf.Sign(mid - fx) * 0.5f : 0f;
                     i.jumpHeld = el < 0.3f;
                     if (el >= 0.35f) { i.vertical = -1f; i.punchPressed = el < 0.4f; }
                     if (el > 1.6f) actStart = -1f;
                     break;
+                }
                 default: // c D N a f M w: the purifying charge (a slam on a hatch; with AGUA it clears murky water, LD3)
                     float hold = actChar == 'D' ? 1.6f : 0.8f;
                     i.chargeHeld = el < hold;
@@ -417,6 +449,8 @@ namespace Nucleo.Movement
                     // a vine under the body: climb it to its top (past the top the giant hops up through the opening);
                     // a jump off a vine is weaker than one from the floor
                     if ((onVine || VineAt(l, p)) && time - cellSince < 2.5f) { i.vertical = 1f; i.move = under || onVine ? 0f : Mathf.Sign(c - p.x); break; }
+                    if (WallDir != null && under && !onVine && !VineAt(l, p) && !inWater && SideWall(l, p) != 0 && (!grounded() || p.y < yBot - 2.5f))
+                        return WallClimb(time, i, l, p, grounded());
                     if (!under)
                     {
                         // not under the opening yet (the vine or the ledge is beside it): a jump across into it
@@ -431,6 +465,72 @@ namespace Nucleo.Movement
                     break;
             }
             return i;
+        }
+
+        // TREPAR, mantis claw model (GiantMotor.StepWall): airborne and pressing into a wall, a fresh jump press throws
+        // the body up and away. In a shaft the next wall is the other side (zigzag); beside a single wall the pilot
+        // presses back into it once the push-away lock is over (it re-grips higher). From the floor: a jump first.
+        GiantInput WallClimb(float time, GiantInput i, Leg l, Vector3 p, bool onGround)
+        {
+            int touch = WallDir();
+            float since = time - wallPress;
+            i.jumpHeld = since < 0.3f; // held to the apex: a released button cuts the wall jump
+            if (onGround)
+            {
+                if (since > 0.45f) { wallPress = time; i.jumpHeld = true; wallLeft = 0; }
+                i.move = SideWall(l, p);
+                Status = $"trepa suelo ({p.x:F1},{p.y:F1})";
+                return i;
+            }
+            if (touch != 0)
+            {
+                i.move = touch;
+                if (since > 0.36f) { wallPress = time; i.jumpHeld = true; wallLeft = touch; }
+            }
+            else if (wallLeft != 0)
+            {
+                // pushed off a wall: the far wall if it is close (a shaft), else back into the same one
+                bool shaft = WallWithin(l, p, -wallLeft, 4);
+                i.move = shaft || since < 0.16f ? -wallLeft : wallLeft;
+            }
+            else i.move = SideWall(l, p);
+            Status = $"trepa pared {touch} ({p.x:F1},{p.y:F1})";
+            return i;
+        }
+
+        // The side (−1 / +1) of the nearest solid grid wall within 3 m of the body at its rows (0 if none).
+        static int SideWall(Leg l, Vector3 p)
+        {
+            for (int d = 0; d <= 3; d++)
+            {
+                if (WallAt(l, p, -1, d)) return -1;
+                if (WallAt(l, p, 1, d)) return 1;
+            }
+            return 0;
+        }
+
+        static bool WallWithin(Leg l, Vector3 p, int side, int cells)
+        {
+            for (int d = 0; d <= cells; d++) if (WallAt(l, p, side, d)) return true;
+            return false;
+        }
+
+        // A solid column d cells beyond the body's side, over its middle row.
+        static bool WallAt(Leg l, Vector3 p, int side, int d)
+        {
+            int x = side < 0 ? Mathf.FloorToInt(p.x - 0.65f - 0.05f) - d : Mathf.FloorToInt(p.x + 0.65f + 0.05f) + d;
+            int row = l.h - 1 - Mathf.FloorToInt(p.y + 1.1f);
+            if (x < 0 || x >= l.w || row < 0 || row >= l.h) return false;
+            return l.grid[row][x] == '#';
+        }
+
+        // Water under the body's cell (the dive goes on in water).
+        static bool WaterBelow(Leg l, int sx, int sy)
+        {
+            for (int y = sy; y <= Mathf.Min(l.h - 1, sy + 2); y++)
+                for (int x = sx; x <= Mathf.Min(l.w - 1, sx + 1); x++)
+                    if (y >= 0 && x >= 0 && l.grid[y][x] == '~') return true;
+            return false;
         }
 
         // Swimming up: jump held, let go for a frame every half second (a fresh press at the surface jumps out of it).
