@@ -35,6 +35,12 @@ namespace Nucleo.Gameplay
         public float bodyGlow = 0.12f, surfaceGlow = 0.55f, streakGlow = 0.3f;
         /// <summary>Look: speed of the current streaks (m/s) per m/s of push, and their length (m).</summary>
         public float streakSpeedK = 0.5f, streakLength = 0.6f;
+        /// <summary>Look: extra glow of the band just under the surface (0 = none) and its depth (m): the water reads
+        /// lighter at the top, like a lit surface over deep water.</summary>
+        public float shallowGlow = 0f, shallowDepth = 1.2f;
+        /// <summary>Look: glow of the short glints drifting on the surface (0 = none), the share of surface cells with
+        /// one, and how fast they drift (m/s).</summary>
+        public float glintGlow = 0f, glintShare = 0.3f, glintSpeed = 0.12f;
         /// <summary>Which way the gentle current '{' of each room flows: toward (+1) or away from (-1) a door.</summary>
         public List<GentleFlow> gentleFlows = new();
 

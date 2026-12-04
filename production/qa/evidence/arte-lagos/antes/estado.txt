@@ -1,0 +1,4 @@
+Galería 2026-12-04 10:23 (worktree 00ef853)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-arte-lagos/Builds/macOS-test/Nucleo.app
+Manifiesto: /private/tmp/claude-501/s/967113873994/scratchpad/lagos.txt
+Lanzamientos: 1; capturas correctas: 1; fallidas: 0; tiempo: 7 s

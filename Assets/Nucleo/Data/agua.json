@@ -10,11 +10,16 @@
  "riseTime": 0.1,
  "gentleCurrent": 2.0,
  "strongCurrent": 6.0,
- "bodyGlow": 0.22,
- "surfaceGlow": 0.55,
+ "bodyGlow": 0.28,
+ "surfaceGlow": 1.0,
  "streakGlow": 0.3,
  "streakSpeedK": 0.5,
  "streakLength": 0.6,
+ "shallowGlow": 0.12,
+ "shallowDepth": 0.6,
+ "glintGlow": 0.7,
+ "glintShare": 0.3,
+ "glintSpeed": 0.12,
  "gentleFlows": [
   { "room": "L4", "door": "2", "sign": 1 },
   { "room": "L3", "door": "6", "sign": -1 }

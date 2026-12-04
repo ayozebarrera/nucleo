@@ -225,5 +225,83 @@ namespace Nucleo.VisualTest
             m.RecalculateNormals(); m.RecalculateBounds();
             return m;
         }
+
+        /// <summary>
+        /// A soft rock spire (a stalagmite; turned upside down, a stalactite) for the background bands: a lathe of a few
+        /// sides tapering from a flared foot to a blunt tip, with a slow lean and a little noise on the radius, smooth
+        /// normals. Base at the origin, tip at <paramref name="height"/>; <paramref name="radius"/> is the foot's radius.
+        /// Kept shallow in z (like the tree crowns) so the haze shades it as one silhouette, not a dark near side.
+        /// </summary>
+        public static Mesh Spire(int seed, float height, float radius)
+        {
+            const int sides = 8, levels = 9;
+            var v = new List<Vector3>(); var t = new List<int>();
+            float lean = 0.35f * radius * Hash(seed, 3, 91, 1);
+            for (int j = 0; j < levels; j++)
+            {
+                float u = j / (levels - 1f);
+                float r = radius * (0.12f + 0.88f * Mathf.Pow(1f - u, 1.15f)) * (1f + 0.35f * Mathf.Pow(1f - u, 6f));
+                float y = height * u - height * 0.08f;
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = (i + 0.25f * Hash(i, j, seed, 92)) / sides * Mathf.PI * 2f;
+                    float rr = r * (1f + 0.16f * Noise3(new Vector3(i * 0.7f, j * 0.9f, seed * 0.13f), seed));
+                    v.Add(new Vector3(Mathf.Cos(a) * rr + lean * u * u, y, Mathf.Sin(a) * rr * 0.6f));
+                }
+            }
+            int tip = v.Count;
+            v.Add(new Vector3(lean, height * 1.02f, 0f));
+            for (int j = 0; j < levels - 1; j++)
+                for (int i = 0; i < sides; i++)
+                {
+                    int a = j * sides + i, b = j * sides + (i + 1) % sides, c = a + sides, d = b + sides;
+                    t.AddRange(new[] { a, c, b, b, c, d });
+                }
+            int top = (levels - 1) * sides;
+            for (int i = 0; i < sides; i++) t.AddRange(new[] { top + i, tip, top + (i + 1) % sides });
+            var m = new Mesh { name = "Spire" + seed };
+            m.SetVertices(v); m.SetTriangles(t, 0);
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>
+        /// A soft rock arch (the water carved it) for the background bands: a thick tube swept up one leg, over a round
+        /// top and down the other, thicker at the feet, with a little noise on the radius, smooth normals. Base at the
+        /// origin, <paramref name="height"/> tall, about as wide as it is tall. Shallow in z like <see cref="Spire"/>.
+        /// </summary>
+        public static Mesh Arch(int seed, float height)
+        {
+            const int sides = 8;
+            float rt = height * 0.11f, rr = height * (0.3f + 0.06f * Hash(seed, 1, 93, 1)), leg = height - rr - rt;
+            var path = new List<Vector3>();
+            for (int j = 0; j <= 4; j++) path.Add(new Vector3(-rr, -height * 0.08f + (leg + height * 0.08f) * j / 4f, 0f));
+            for (int j = 1; j < 12; j++) { float a = Mathf.PI * (1f - j / 12f); path.Add(new Vector3(Mathf.Cos(a) * rr, leg + Mathf.Sin(a) * rr, 0f)); }
+            for (int j = 4; j >= 0; j--) path.Add(new Vector3(rr, -height * 0.08f + (leg + height * 0.08f) * j / 4f, 0f));
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int j = 0; j < path.Count; j++)
+            {
+                var tan = (path[Mathf.Min(j + 1, path.Count - 1)] - path[Mathf.Max(j - 1, 0)]).normalized;
+                var nrm = new Vector3(-tan.y, tan.x, 0f);
+                float u = j / (path.Count - 1f), foot = Mathf.Pow(Mathf.Abs(u - 0.5f) * 2f, 4f);
+                float r = rt * (0.85f + 0.55f * foot);
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = i / (float)sides * Mathf.PI * 2f;
+                    float n = 1f + 0.2f * Noise3(new Vector3(j * 0.45f, i * 0.8f, seed * 0.17f), seed);
+                    v.Add(path[j] + (nrm * Mathf.Cos(a) + Vector3.forward * Mathf.Sin(a) * 0.6f) * r * n);
+                }
+            }
+            for (int j = 0; j < path.Count - 1; j++)
+                for (int i = 0; i < sides; i++)
+                {
+                    int a = j * sides + i, b = j * sides + (i + 1) % sides, c = a + sides, d = b + sides;
+                    t.AddRange(new[] { a, b, c, b, d, c });
+                }
+            var m = new Mesh { name = "Arch" + seed };
+            m.SetVertices(v); m.SetTriangles(t, 0);
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
     }
 }
