@@ -363,6 +363,39 @@
    "noOutline": true,
    "rim": 0,
    "band": "far"
+  },
+  {
+   "name": "heartCrystal",
+   "colors": [
+    "3a0806",
+    "9a2010",
+    "f05a24",
+    "ffb070"
+   ],
+   "mask": "",
+   "emission": "ff6a2a",
+   "emissionK": 0.65,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.2,
+   "band": "mid"
+  },
+  {
+   "name": "coreCrystal",
+   "colors": [
+    "3a0806",
+    "9a2010",
+    "f05a24",
+    "ffb070"
+   ],
+   "mask": "",
+   "emission": "ff7a30",
+   "emissionK": 0.65,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
   }
  ],
  "slots": [
@@ -421,16 +454,17 @@
   {
    "slot": "mid.trees",
    "models": [
-    "rock_largeA",
-    "stone_largeA",
-    "rock_largeC"
+    "proc:heart",
+    "proc:spire",
+    "proc:heart"
    ],
    "material": "midBark",
-   "leaves": "midLeaves",
-   "density": 0.4,
-   "minH": 2,
-   "maxH": 4,
-   "note": "heart-stone masses"
+   "leaves": "heartCrystal",
+   "density": 1.0,
+   "minH": 3,
+   "maxH": 6.5,
+   "note": "salas-flojas-3: the giant's heart: glowing red-amber crystal clusters and dark rock spires behind the play plane (the CC0 boulders stretched to fill the room floated as dark polygons, H2, and left N2 empty)",
+   "keepHeight": true
   },
   {
    "slot": "mid.bushes",
@@ -511,10 +545,10 @@
    ],
    "material": "root",
    "leaves": "",
-   "density": 0.6,
+   "density": 0.0,
    "minH": 5,
    "maxH": 8,
-   "note": "dark veins hanging from the heart's vault"
+   "note": "salas-flojas-3: no dead trees hanging from the ceiling: one upside down read as a mistake (N3); the Pozo and the Núcleo have no vegetation"
   },
   {
    "slot": "ceil.moss",
@@ -587,27 +621,27 @@
   {
    "slot": "play.accents",
    "models": [
-    "Flower_3_Group",
-    "Flower_4_Group"
+    "Pebble_Round_1",
+    "Pebble_Round_2"
    ],
-   "material": "flowers",
+   "material": "glowWarm",
    "leaves": "",
-   "density": 1.5,
-   "minH": 0.4,
-   "maxH": 0.6,
-   "note": ""
+   "density": 1.0,
+   "minH": 0.18,
+   "maxH": 0.3,
+   "note": "salas-flojas-3: amber pebbles (no flowers this deep)"
   },
   {
    "slot": "play.glow",
    "models": [
-    "Mushroom_Common"
+    "Pebble_Round_2"
    ],
    "material": "glow",
    "leaves": "",
-   "density": 2.0,
-   "minH": 0.35,
-   "maxH": 0.85,
-   "note": "amber veins of the giant's heart"
+   "density": 1.6,
+   "minH": 0.15,
+   "maxH": 0.3,
+   "note": "salas-flojas-3: embers glowing on the floor instead of mushrooms"
   },
   {
    "slot": "play.stones",
@@ -626,16 +660,15 @@
   {
    "slot": "near.big",
    "models": [
-    "mushroom_tanTall",
-    "mushroom_tan",
-    "Mushroom_Laetiporus"
+    "rock_tallB",
+    "rock_tallC"
    ],
-   "material": "nearCap",
+   "material": "nearStone",
    "leaves": "",
-   "density": 0.8,
+   "density": 0.7,
    "minH": 2.5,
    "maxH": 4.0,
-   "note": ""
+   "note": "salas-flojas-3: dark rock teeth in front, no mushrooms (they belonged to the Sima and the Grieta)"
   },
   {
    "slot": "near.plants",
@@ -703,6 +736,46 @@
    "minH": 1,
    "maxH": 2,
    "note": ""
+  },
+  {
+   "slot": "ceil.crystals",
+   "models": [],
+   "material": "coreCrystal",
+   "leaves": "",
+   "density": 0.55,
+   "minH": 1.6,
+   "maxH": 3.2,
+   "note": "salas-flojas-3: glowing crystal stalactites of the heart hanging from the roof, each with its faint red light below (ProcMesh.CrystalCluster, as in the Lagos but red and sparser)"
+  },
+  {
+   "slot": "back.wall@pozo",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "salas-flojas-3: the Well (H2) is a 150 m shaft; what stands on the back band's ground floated beside the broken landings"
+  },
+  {
+   "slot": "mid.trees@pozo",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "salas-flojas-3: the Well (H2) is a 150 m shaft; what stands on the back band's ground floated beside the broken landings"
+  },
+  {
+   "slot": "mid.boulders@pozo",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "salas-flojas-3: the Well (H2) is a 150 m shaft; what stands on the back band's ground floated beside the broken landings"
   }
  ],
  "grassDensity": 0.0,
@@ -711,5 +784,38 @@
   "2a0806",
   "5a1a0e",
   "8a3016"
+ ],
+ "rays": "ff8a4a",
+ "raysIntensity": 0.06,
+ "rock": [
+  "1e0a08",
+  "3a1510",
+  "5a2218",
+  "7e3424"
+ ],
+ "rockFront": [
+  "1e0a08",
+  "3a1510",
+  "5a2218",
+  "7e3424"
+ ],
+ "rockBack": [
+  "140605",
+  "22100b",
+  "32160f",
+  "461e14"
+ ],
+ "rockDark": [
+  "140605",
+  "24100c",
+  "381810",
+  "52241a"
+ ],
+ "grass": [
+  "1a0806",
+  "2e100c",
+  "4a1a12",
+  "6a2618",
+  "9a3a20"
  ]
 }

@@ -95,6 +95,9 @@ namespace Nucleo.World
     public sealed class CellBarsEntity : RoomEntity
     {
         GameObject solid; Transform bars; float openT = -1f;
+        /// <summary>Thinnest bar's radius (m). At 0.045 only the moonlit rim of each bar showed: the gate read as a column
+        /// of white lines (salas-flojas P1); at this weight the dark iron itself reads, with the rim along its edge.</summary>
+        const float BarRadius = 0.085f;
         /// <summary>Flag set when the cell is open.</summary>
         public const string OpenFlag = "P1:celda";
 
@@ -117,7 +120,7 @@ namespace Nucleo.World
                 go.transform.SetParent(bars, false);
                 go.transform.localPosition = new Vector3(x, bottom, z);
                 go.transform.localRotation = Quaternion.Euler((r2 - 0.5f) * 3f, r1 * 90f, (r1 - 0.5f) * 2.5f);
-                go.AddComponent<MeshFilter>().sharedMesh = PrologueArt.Bar(h, 0.045f + 0.02f * r2, i);
+                go.AddComponent<MeshFilter>().sharedMesh = PrologueArt.Bar(h, BarRadius + 0.025f * r2, i);
                 go.AddComponent<MeshRenderer>().sharedMaterial = iron;
                 tops.Add(new Vector3(x, 0f, z));
             }
@@ -133,7 +136,7 @@ namespace Nucleo.World
                 go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, d.normalized);
                 go.transform.localPosition = mid - d * 0.5f;
                 go.transform.Rotate(0f, 0f, (k == 0 ? 2f : -3f), Space.Self);
-                go.AddComponent<MeshFilter>().sharedMesh = PrologueArt.Bar(d.magnitude + 0.1f, 0.04f, 20 + k, flat: true);
+                go.AddComponent<MeshFilter>().sharedMesh = PrologueArt.Bar(d.magnitude + 0.1f, BarRadius * 0.9f, 20 + k, flat: true);
                 go.AddComponent<MeshRenderer>().sharedMaterial = iron;
             }
             if (state.Flag(OpenFlag)) bars.localPosition = new Vector3(0f, Cells.height + 0.6f, 0f);
