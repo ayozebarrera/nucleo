@@ -119,12 +119,12 @@
   },
 
   "cangrejo": {
-    "size": 2.0,
+    "size": 2.4,
     "paint": [
-      { "material": "Shell", "shadow": "2f6f7a", "mid": "5fb3a3", "light": "9fe0cf", "high": "c9fff0", "emission": 0.15, "corrupt": false },
-      { "material": "Claws", "shadow": "0f2b2e", "mid": "17434a", "light": "2f7f7a", "high": "5fb3a3", "emission": 0, "corrupt": false },
-      { "material": "Legs", "shadow": "110e17", "mid": "1c1924", "light": "2f6f7a", "high": "3c7a6c", "emission": 0, "corrupt": false },
-      { "material": "Main", "shadow": "0f2b2e", "mid": "1f5f63", "light": "2f7f7a", "high": "5fb3a3", "emission": 0, "corrupt": false },
+      { "material": "Shell", "shadow": "17434a", "mid": "2f7f7a", "light": "5fb3a3", "high": "9fe0cf", "emission": 0.1, "corrupt": false },
+      { "material": "Claws", "shadow": "2f7f7a", "mid": "5fb3a3", "light": "9fe0cf", "high": "c9fff0", "emission": 0.1, "corrupt": false },
+      { "material": "Legs", "shadow": "17434a", "mid": "1f5f63", "light": "2f7f7a", "high": "5fb3a3", "emission": 0, "corrupt": false },
+      { "material": "Main", "shadow": "1f5f63", "mid": "2f7f7a", "light": "5fb3a3", "high": "9fe0cf", "emission": 0, "corrupt": false },
       { "material": "Main_Dark", "shadow": "110e17", "mid": "1c1924", "light": "2f6f7a", "high": "3c7a6c", "emission": 0, "corrupt": false },
       { "material": "Black", "shadow": "6b2d78", "mid": "9c3c9e", "light": "d055c9", "high": "f29be6", "emission": 0.5, "corrupt": true },
       { "material": "White", "shadow": "6b2d78", "mid": "9c3c9e", "light": "d055c9", "high": "f29be6", "emission": 0.5, "corrupt": true },
@@ -162,9 +162,9 @@
   "anguila": {
     "size": 4.0,
     "paint": [
-      { "material": "Piranha_Main", "shadow": "0a1f22", "mid": "0f2b2e", "light": "17434a", "high": "1f5f63", "emission": 0, "corrupt": false },
-      { "material": "Piranha_Light", "shadow": "17434a", "mid": "1f5f63", "light": "2f7f7a", "high": "5fb3a3", "emission": 0, "corrupt": false },
-      { "material": "Piranha_Fins", "shadow": "1a0d1f", "mid": "2e1636", "light": "4a2156", "high": "6b2d78", "emission": 0.25, "corrupt": true },
+      { "material": "Piranha_Main", "shadow": "1f5f63", "mid": "2f7f7a", "light": "5fb3a3", "high": "9fe0cf", "emission": 0.15, "corrupt": false },
+      { "material": "Piranha_Light", "shadow": "5fb3a3", "mid": "9fe0cf", "light": "c9fff0", "high": "f4faf4", "emission": 0.2, "corrupt": false },
+      { "material": "Piranha_Fins", "shadow": "6b2d78", "mid": "9c3c9e", "light": "d055c9", "high": "f29be6", "emission": 0.45, "corrupt": true },
       { "material": "Eyes", "shadow": "6b2d78", "mid": "9c3c9e", "light": "d055c9", "high": "f29be6", "emission": 0.6, "corrupt": true },
       { "material": "Piranha_Teeth", "shadow": "a99f8f", "mid": "cfc5ae", "light": "f4faf4", "high": "f4faf4", "emission": 0, "corrupt": false },
       { "material": "*", "shadow": "0a1f22", "mid": "0f2b2e", "light": "17434a", "high": "1f5f63", "emission": 0, "corrupt": false }
