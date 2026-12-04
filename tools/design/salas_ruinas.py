@@ -69,7 +69,7 @@ r.carve(24, 0, 27, 4).fill(25, 1, 26, 24, "v").door_side("T", 24, 27, "1")
 r.carve(13, 24, 14, 27, "L")                             # the temple's inner door: glyphs (LEER)
 r.fill(40, 1, 41, 27, "D")                              # deep roots over the way down to the plaza
 r.door_side("L", 25, 27, "2").door_side("R", 25, 27, "3")
-r.put(32, 27, "d")                                       # a centinela guarding the nave
+r.put(36, 27, "d")                                       # a centinela guarding the nave, back from where the roof door drops you
 r.save({"1": "R2.4", "2": "R5.1", "3": "R6.1"}, light=True, mapxy=(23, 13),
        note="Templo del pueblo de piedra. Una puerta de glifos al oeste (la cisterna); raíces profundas al este "
             "(la plaza, CARGA). Un centinela en la nave.")
