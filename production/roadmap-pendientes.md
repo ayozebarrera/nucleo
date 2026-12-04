@@ -1,0 +1,101 @@
+# Roadmap: lista de pendientes
+
+> Lista viva del juego. Se actualiza en cada hito, para no perder nada si se corta la sesión.
+> Última actualización: 2026-12-04.
+> Estados: **[en marcha]**, **[siguiente]**, **[cola]**, **[decide el desarrollador]**, **[jugar/escuchar]**.
+
+## 1. Más vida en el mundo (aprobado por el desarrollador el 2026-12-04, los 6 puntos)
+
+1. **El mundo reacciona al gólem** **[en marcha]** (rama `mundo-reacciona`):
+   - la vegetación se dobla a su paso y vuelve;
+   - caen polvo y hojas al aterrizar fuerte y con el pisotón;
+   - bichos pequeños huyen y vuelven;
+   - pájaros y murciélagos se espantan;
+   - polillas acuden a la luz del núcleo.
+
+   Los datos van en `vida.json`, pensado para ampliarlo con las especies de cada zona.
+2. **Purificar se nota en el mundo** **[cola]**:
+   - una sala purificada recupera vida poco a poco (flores, luciérnagas, agua clara);
+   - al vencer al jefe cambia toda la zona (luz, niebla, música, fauna).
+
+   Diseño hecho en `design/narrativa/mundo-vivo.md` (parte A): cada sala pasa por tres estados (corrupta, limpia y viva), y cada zona curada tiene su propia luz, niebla, música y fauna.
+3. **Fauna propia de cada zona, sin combate** **[cola, tras el punto 1]**:
+   - Lagos: peces y medusas pequeñas.
+   - Sima: murciélagos colgando.
+   - Hornos: salamandras.
+   - Aguas muertas: garzas de piedra.
+
+   Los modelos serán CC0 adaptados, con el contorno y la paleta del gólem.
+4. **Rastros de historia sin diálogo** **[cola]**:
+   - objetos perdidos de los aldeanos;
+   - inscripciones;
+   - ecos o siluetas del pasado al tocar un glifo.
+
+   Diseño hecho en `mundo-vivo.md` (parte B): 18 rastros (4 objetos, 6 inscripciones y 8 ecos). Cuentan para el porcentaje de completado.
+5. **El mundo se mueve solo** **[cola, tras el punto 3]**:
+   - ráfagas de viento en Cornisa;
+   - erupciones pequeñas en Hornos;
+   - el agua que respira en Lagos;
+   - piedras que caen a lo lejos;
+   - el latido del Núcleo, más fuerte cuanto más se baja.
+6. **El campamento evoluciona** **[cola]**:
+   - cambia con el porcentaje de completado y con lo que trae el gólem (dibujos, plantas, objetos de cada zona);
+   - el amigo comenta lo último que ha pasado.
+
+   Diseño hecho en `mundo-vivo.md` (parte C): etapas al 25, 50, 75 y 100 % y por hitos, y 14 líneas nuevas del amigo.
+
+## 2. Arte de salas
+
+- **Salas flojas, tanda 5** **[en marcha]** (rama `salas-flojas-5`):
+  - el fondo de F3 debe leerse como una forja;
+  - el aspecto de los pilares de G10, que son jugables;
+  - los picos sueltos de luz en L1 y L12.
+- **Revisión completa de todas las salas**: hecha (`production/qa/revision-salas-5.md`). Regresión confirmada: las setas gigantes de la Sima son primitivas.
+- **Salas flojas, tanda 6** **[en marcha]** (rama `salas-flojas-6`):
+  - setas de la Sima con forma orgánica;
+  - pozos de Aguas muertas (M0, M5) con paredes reales, `back.shaft`;
+  - agua rectangular en M1, M2, M4 y M6;
+  - rocas facetadas en K3;
+  - R5 vacía y runas de Ruinas con manchas en cuadros;
+  - N2 vacía; distinguir Pozo y Núcleo.
+- La tanda 5 se amplía con F4, F6, L7 y la pared rectangular de G10.
+
+## 3. Builds y entrega
+
+- **Rehacer la app del desarrollador** (`Builds/macOS`) con todo lo de main **[decide el desarrollador: avisar si está jugando]**.
+- Al rehacerla, dejarle un resumen de qué probar y escuchar.
+- **Borrar `Builds/macOS-recorrido` y `Builds/macOS-revision`**, copias temporales de unos 180 MB cada una **[decide el desarrollador]**: el borrado fue denegado una vez.
+
+## 4. Que juegue o escuche el desarrollador
+
+- **[jugar/escuchar]** Dificultad de los jefes y el tope de 2 golpes útiles por hueco.
+- **[jugar/escuchar]** Daño de los jefes durante sus ataques. Si las peleas deben durar más, es lo siguiente que hay que tocar.
+- **[jugar/escuchar]** Controles con mando real y remapeo del teclado.
+- **[jugar/escuchar]** Final: mantener pulsado para sacrificarse en el altar de N3, y el final B saliendo por la puerta.
+- **[jugar/escuchar]** Menú del título (Salir no está probado) y la pantalla de Logros; los avisos de logro durante la partida.
+- **[jugar/escuchar]** Música y sonidos sintetizados: ninguno está escuchado. Incluye el sonido `ach_unlock`.
+- **[jugar/escuchar]** Salpicadura del agua, ya rebajada: probada con test, no vista en el juego.
+- **[jugar/escuchar]** Escalada nueva del gólem (aprobada en capturas) y las lianas que ya no acaban en el aire.
+- **[jugar/escuchar]** El campamento: el amigo de pie o sentado.
+
+## 5. Decisiones abiertas
+
+- **[decide el desarrollador]** Nombre del ejecutable y del producto: sigue siendo "Nucleo" y el título es "Heart of Tellur". Renombrar movería las partidas guardadas, así que habría que migrarlas antes.
+- **[decide el desarrollador]** Logros: cerrada la lista de 29 (una sola rejilla, sin categorías). Falta decidir si hay más.
+
+- **[decide el desarrollador]** Mundo vivo, preguntas abiertas en `mundo-vivo.md`:
+  1. Canon: el pueblo bajaba niños con cuerdas a por piedras, y por eso el amigo estuvo abajo de niño.
+  2. Canon: H1 y N1 insinúan que el sacrificio ya ocurrió una vez y que el gólem fue el que subió.
+  3. Enemigos en salas curadas: (a) reaparecen como ahora, (b) reaparece la mitad (recomendada) o (c) no reaparecen.
+
+## 6. Hecho el 2026-12-04 (referencia)
+
+- Título: logo de piedra con las venas doradas y menú solo de texto.
+- Logros (29) y su aviso durante la partida.
+- Tipografía propia, la Tallada.
+- Lianas que ya no se cortan en el aire.
+- Escalada mano sobre mano.
+- Salas flojas, tandas 1–4.
+- Salpicadura del agua rebajada.
+- Pogo decidido: no existe antes del PISOTON.
+- Recorrido de todo el mundo: 96/96 salas sin atascos.
