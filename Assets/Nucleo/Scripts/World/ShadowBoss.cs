@@ -35,7 +35,9 @@ namespace Nucleo.World
         static readonly Dictionary<string, List<ObjLoader.Part>> meshCache = new();
         readonly List<Transform> crystals = new(), burstOnDefeat = new();
         readonly List<GameObject> live = new();
-        Material shade, shadeDark, crystal, eye, heart, orb, mark, glow;
+        Material shade, shadeDark, crystal, eye, eyeHalo, heart, orb, mark, glow;
+        static readonly Color EyeCol = new(0.82f, 0.19f, 1f); // d030ff, the corruption's magenta
+        const float EyeGlow = 0.6f;
         Transform heldOrb, stompMark;
         float floorY, minX, maxX, doorX, life, flash, defeatT = -1f, killAt = -1f, fxT, dripT, shardT, hurtCd, crystalGrow = 0.75f;
         int punchFrame = -1;
@@ -94,7 +96,11 @@ namespace Nucleo.World
             shadeDark = Mat("06020c", "160a26", "2a1440", "48225e");
             Veins(shadeDark, 0.45f);
             crystal = Mat("1a0640", "4a14a0", "7a28e0", "a858ff"); crystal.SetColor("_Emission", NucleoPalette.Hex("6a20ff") * 1.4f);
-            eye = Mat("e080ff", "f0a0ff", "f8d0ff", "ffffff"); eye.SetColor("_Emission", NucleoPalette.Hex("d070ff") * 4f);
+            // eyes: a saturated magenta ramp with a moderate glow. A pale, over-bright eye turns peach under the Núcleo's
+            // warm light (luz-zonas.json: the composite tints highlights warm), so the colour has to carry it, not the
+            // brightness; a dimmer halo stone behind each eye is the light it throws on the brow.
+            eye = Mat("3a0460", "6a10a0", "9420d0", "b438f0"); eye.SetColor("_Emission", EyeCol * EyeGlow);
+            eyeHalo = Mat("2a0640", "5a1080", "8a20b0", "b040d0"); eyeHalo.SetColor("_Emission", EyeCol * 0.3f);
             heart = Mat("3a0430", "a0147e", "ff3cc0", "ffb0f0"); heart.SetColor("_Emission", NucleoPalette.Hex("e02cb0") * 1.2f);
             orb = Mat("0a0412", "1e0c2e", "4a1a60", "c040b0"); orb.SetColor("_Emission", NucleoPalette.Hex("8a1c80") * 0.8f);
             mark = Mat("3a0c6a", "8a2cd0", "c060ff", "f0c0ff"); mark.SetColor("_Emission", NucleoPalette.Hex("a040ff") * 1.4f);
@@ -205,7 +211,12 @@ namespace Nucleo.World
             }
             // eyes: two glowing pebbles under the brow, the camera-side one in front
             foreach (float z in new[] { -0.2f, 0.2f })
-                Put(bodyPivot, "Pebble_Round_1", new Vector3(0.3f, 0.15f, 0.22f), new Vector3(-1.24f, 0.8f, z) - hip, Quaternion.Euler(0f, 0f, 15f), eye);
+            {
+                // set into the face under the brow, not on its front edge: an eye sticking out of the silhouette takes the
+                // Núcleo's warm rim light (luz-zonas.json "rim") and reads peach
+                Put(bodyPivot, "Pebble_Round_1", new Vector3(0.24f, 0.14f, 0.24f), new Vector3(-1.1f, 0.76f, z) - hip, Quaternion.Euler(0f, 0f, 15f), eye);
+                Put(bodyPivot, "Pebble_Round_2", new Vector3(0.34f, 0.24f, 0.2f), new Vector3(-1.06f, 0.76f, z + 0.07f) - hip, Quaternion.Euler(0f, 0f, 15f), eyeHalo);
+            }
             foreach (var t in crystals) t.localScale = Vector3.one * crystalGrow;
         }
 
@@ -485,7 +496,8 @@ namespace Nucleo.World
             float veins = 0.5f + 0.12f * (ph - 1) + 0.35f * g;
             shade.SetFloat("_CrackGlow", Mathf.Min(1f, veins)); shadeDark.SetFloat("_CrackGlow", Mathf.Min(1f, veins * 0.85f));
             crystal.SetColor("_Emission", NucleoPalette.Hex("6a20ff") * (1.3f + 1.4f * g * flick));
-            eye.SetColor("_Emission", NucleoPalette.Hex("d070ff") * (4f + 2f * g * flick));
+            eye.SetColor("_Emission", EyeCol * (EyeGlow + 0.3f * g * flick));
+            eyeHalo.SetColor("_Emission", EyeCol * (0.3f + 0.2f * g * flick));
             heart.SetColor("_Emission", NucleoPalette.Hex("e02cb0") * (0.9f * pulse + 1.6f * g));
             mark.SetColor("_Emission", NucleoPalette.Hex("a040ff") * (1.2f + 1.2f * Mathf.Abs(Mathf.Sin(life * 9f))));
             var fl = flash > 0f ? NucleoPalette.Hex("ffd0f4") * (flash / 0.12f) * 0.7f : Color.black;
@@ -740,7 +752,7 @@ namespace Nucleo.World
             shade.SetColor("_Emission", warm * (1.4f * k * k));
             shadeDark.SetColor("_Emission", warm * (1.0f * k * k));
             heart.SetColor("_Emission", Color.Lerp(NucleoPalette.Hex("e02cb0"), warm, k) * (1.5f + 2f * k));
-            eye.SetColor("_Emission", warm * 2.5f);
+            eye.SetColor("_Emission", warm * 2.5f); eyeHalo.SetColor("_Emission", warm * 1.2f);
             var p = shown;
             // it rears up and opens, like the roar, then sinks into itself
             float up = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, defeatT / 0.5f));

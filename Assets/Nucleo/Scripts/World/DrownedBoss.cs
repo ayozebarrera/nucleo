@@ -109,8 +109,9 @@ namespace Nucleo.World
             water = Mat("1e3a3c", "3d6a66", "6fa894", "b8e8cc"); water.SetColor("_Emission", NucleoPalette.Hex("6fc8a0") * 0.45f);
             glob = Mat("1e3a34", "4a8a78", "9fe0c0", "e0fff0"); glob.SetColor("_Emission", NucleoPalette.Hex("8fe0b8") * 0.8f);
             tentacle = Mat("2a1e30", "54405e", "866a8c", "b89cbc"); tentacle.SetColor("_Emission", NucleoPalette.Hex("6b2d78") * 0.35f);
-            clean = Mat("2a3430", "485650", "6e7c70", "98a494");
-            cleanBelly = Mat("38403a", "5a645a", "828c7e", "aab4a0");
+            // purified: the drowned grey-green washed clean, with deeper shadows so the resting body reads over the pale water
+            clean = Mat("182420", "3a5446", "6a8c72", "a4c09c");
+            cleanBelly = Mat("2e3a32", "5e7262", "92a88a", "c8d6b4");
 
             pose = new GameObject("Pose").transform; pose.SetParent(transform, false);
             yaw = new GameObject("Facing").transform; yaw.SetParent(pose, false);
@@ -350,7 +351,7 @@ namespace Nucleo.World
             corpse = true;
             if (col != null) col.enabled = false;
             foreach (var b in burstOnDefeat) if (b != null) b.gameObject.SetActive(false);
-            if (anim != null) { anim.Play("Death", false, true); anim.Seek(1f); sink = 0.25f; Place(); }
+            if (anim != null) { anim.Play("Death", false, true); anim.Seek(1f); sink = cfg.defeatSink; Place(); }
             Purify();
             ZoneLight.SetOverride(calmLight, 1f);
         }
@@ -758,8 +759,8 @@ namespace Nucleo.World
             if (t0 < fallAt && defeatT >= fallAt) { anim.Play("Death", false, true); anim.Speed = 0.7f; }
             anim.Tick(dt);
             lean = Mathf.MoveTowards(lean, 0f, dt * 60f);
-            // it sinks back into the pit, slowly, with a last boil of bubbles
-            sink = Mathf.Clamp01((defeatT - 1.1f) / 1.4f) * 1.1f;
+            // it settles into the grate, slowly, with a last boil of bubbles, and rests there in sight (not under the water)
+            sink = Mathf.Clamp01((defeatT - 1.1f) / 1.4f) * cfg.defeatSink;
             float tremble = defeatT < fallAt ? Mathf.Sin(defeatT * 90f) * 0.06f : 0f;
             transform.position = new Vector3(brain.X + tremble, floorY - sink * cfg.height, Z);
             pose.localRotation = Quaternion.identity;

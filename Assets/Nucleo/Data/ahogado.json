@@ -5,6 +5,7 @@
   "phase2TelegraphMult": 0.85,
   "phase2GapMult": 0.7,
   "defeatPurifyDelay": 2.6,
+  "defeatSink": 0.06,
 
   "height": 3.6, "bodyWidth": 2.4,
 
