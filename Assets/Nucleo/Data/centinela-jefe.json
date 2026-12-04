@@ -51,6 +51,6 @@
              "braced": true, "deflectSound": "ultimo_shield", "deflectVolume": 0.5 },
 
   "_rhythm": "jefes-ritmo: windowHits useful punches per punish window, then he pulls himself together; phase shifts clang off",
-  "rhythm": { "windowHits": 3, "shiftBraced": true },
+  "rhythm": { "windowHits": 2, "shiftBraced": true, "guardWhenSpent": true },
   "seed": 20261205
 }

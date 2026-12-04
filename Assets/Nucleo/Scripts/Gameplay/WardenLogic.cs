@@ -206,7 +206,8 @@ namespace Nucleo.Gameplay
     ///                                   same twice in a row)
     /// BeamTelegraph  → Beam → BeamRecover      BashTelegraph → Bash → BashRecover      LeapTelegraph → Leap → LeapRecover (Landed)
     /// *Recover       → Awaken         (phase 2 reached in the window: the window ends there)
-    /// *Recover       → Walk           (the punch that spends the window: Recomposed; rhythm.windowHits)
+    /// *Recover       → Walk           (the punch that spends the window: Recomposed; rhythm.windowHits; the window runs
+    ///                                   from the recover through the walk, composed until the next telegraph)
     /// *Recover / Awaken → Walk        (time over; the punish windows are the three recovers)
     /// any            → Defeated       (health 0; final)
     /// </code>
@@ -303,18 +304,20 @@ namespace Nucleo.Gameplay
             State != WardenState.Defeated && !Deflects && WardenRules.Takes(Facing, punchFacing, IsRecovering, fromAbove);
 
         /// <summary>True while every punch clangs off (the phase transition).</summary>
-        public bool Deflects => BossRhythm.ShiftDeflects(IsShifting, c.rhythm);
+        public bool Deflects => BossRhythm.Deflects(IsShifting, InOpening, window.Spent, c.rhythm);
+        /// <summary>True between two attacks (recovering or walking): the punches of this stretch fill one window.</summary>
+        public bool InOpening => IsRecovering || State == WardenState.Walk;
 
         /// <summary>A punch that landed: health goes down by <paramref name="amount"/>; returns true if that beat him.</summary>
         public bool Hit(float amount)
         {
             if (State == WardenState.Defeated || Deflects) return false;
-            bool inWindow = IsRecovering;
+            bool inWindow = InOpening;
             Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount));
             if (Health > 0f)
             {
                 if (inWindow && Phase2 && !PillarsAwake) Awaken();           // the phase changes now, not after the window
-                else if (inWindow && window.Note()) { ToWalk(); Recomposed?.Invoke(); }
+                else if (inWindow && window.Note()) { if (IsRecovering) ToWalk(); Recomposed?.Invoke(); }
                 return false;
             }
             Y = 0f;
@@ -404,6 +407,7 @@ namespace Nucleo.Gameplay
         void Awaken()
         {
             PillarsAwake = true;
+            window.Open();
             PillarXs = WardenRules.PillarXs(wallMin, wallMax, c.pillarCount, c.pillarMargin);
             pillarT = -(c.awakenTime + c.pillarFirstDelay);
             Enter(WardenState.Awaken);

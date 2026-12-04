@@ -258,7 +258,7 @@ namespace Nucleo.World
         {
             if (Defeated || brain == null) return false;
             if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
-            if (brain.Deflects) { crowd?.Clang(brain.X, floorY + cfg.height * 0.45f, punchFacing, "phase shift"); return true; }
+            if (brain.Deflects) { crowd?.Clang(brain.X, floorY + cfg.height * 0.45f, punchFacing, brain.IsShifting ? "phase shift" : "composed"); return true; }
             var zg = ZoneGame.Current;
             float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
             bool beaten = brain.Hit(dmg);

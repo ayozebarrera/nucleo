@@ -277,7 +277,8 @@ namespace Nucleo.Gameplay
     /// ThrowTelegraph  → ThrowRecover     (Thrown: the orbs leave)
     /// FloorTelegraph  → FloorRecover     (FloorMarked: sections pulse floorWarn, then spike floorActive)
     /// *Recover        → Shift            (the phase went up in the window: the window ends there)
-    /// *Recover        → Walk             (the punch that spends the window: Recomposed; rhythm.windowHits)
+    /// *Recover        → Walk             (the punch that spends the window: Recomposed; rhythm.windowHits; the window
+    ///                                     runs from the recover through the walk, composed until the next telegraph)
     /// *Recover        → Walk             (recover over: the punish window)
     /// any             → Defeated         (health 0; final)
     /// </code>
@@ -326,7 +327,9 @@ namespace Nucleo.Gameplay
         /// <summary>True while he changes phase (the roar): punches clang off (rhythm.shiftBraced).</summary>
         public bool IsShifting => State == ShadowState.Shift;
         /// <summary>True while every punch clangs off (the phase transition).</summary>
-        public bool Deflects => BossRhythm.ShiftDeflects(IsShifting, c.rhythm);
+        public bool Deflects => BossRhythm.Deflects(IsShifting, InOpening, window.Spent, c.rhythm);
+        /// <summary>True between two attacks (recovering or walking): the punches of this stretch fill one window.</summary>
+        public bool InOpening => IsRecovering || State == ShadowState.Walk;
         /// <summary>Punches landed in the current punish window.</summary>
         public int WindowHits => window.Hits;
         /// <summary>Where the pisotón lands (set when announced).</summary>
@@ -379,12 +382,12 @@ namespace Nucleo.Gameplay
         public bool Hit(float amount)
         {
             if (State == ShadowState.Defeated || Deflects) return false;
-            bool inWindow = IsRecovering;
+            bool inWindow = InOpening;
             Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount));
             if (Health > 0f)
             {
                 if (inWindow && Phase > ShownPhase) Shift();                  // the phase changes now, not after the window
-                else if (inWindow && window.Note()) { ToWalk(); Recomposed?.Invoke(); }
+                else if (inWindow && window.Note()) { if (IsRecovering) ToWalk(); Recomposed?.Invoke(); }
                 return false;
             }
             Lift = 0f;
@@ -505,6 +508,7 @@ namespace Nucleo.Gameplay
         void Shift()
         {
             ShownPhase = Phase; firstOfPhase = true;
+            window.Open();
             Enter(ShadowState.Shift);
             PhaseShifted?.Invoke(ShownPhase);
         }

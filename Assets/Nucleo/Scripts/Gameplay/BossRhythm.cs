@@ -7,7 +7,9 @@ using UnityEngine;
 // Decision (by recommendation, 2026-12-04; health NOT raised; light, fair, readable HK-style combat):
 //  1. Phase transitions are invulnerable: punches clang off with a spark and the existing rebound sound.
 //  2. Punish windows are a bit shorter and give at most windowHits useful punches; then the boss pulls himself together
-//     (the window ends at once and he walks again).
+//     (the window ends at once and he walks again). The pilot showed as many punches landing in the walk after a window
+//     as in the window itself, so the window is the whole opening between two attacks (recover + walk): once spent he is
+//     composed and punches clang off until his next telegraph.
 //  3. Punches during his telegraphs still count (developer's decision): untouched here.
 // Numbers: the "rhythm" block of each boss JSON. Pure data and rules, no scene access (unit-tested in BossRhythmTests).
 
@@ -18,9 +20,12 @@ namespace Nucleo.Gameplay
     public sealed class BossRhythmConfig
     {
         /// <summary>Useful punches per punish window; the punch that reaches it ends the window (0 = no limit).</summary>
-        public int windowHits = 3;
+        public int windowHits = 2;
         /// <summary>Punches during a phase transition clang off (no damage).</summary>
         public bool shiftBraced = true;
+        /// <summary>The window is the whole opening between two of his attacks (his recover and the walk after it). Once
+        /// it is spent he is composed: punches clang off until his next telegraph, where they count again.</summary>
+        public bool guardWhenSpent = true;
     }
 
     /// <summary>Counts the useful punches of one punish window (pure).</summary>
@@ -57,5 +62,13 @@ namespace Nucleo.Gameplay
 
         /// <summary>True if a punch during a phase transition clangs off.</summary>
         public static bool ShiftDeflects(bool shifting, BossRhythmConfig c) => shifting && (c == null || c.shiftBraced);
+
+        /// <summary>True if a punch clangs off: during a phase transition, or in the opening between attacks
+        /// (<paramref name="inOpening"/>: recovering or walking) once its window is <paramref name="spent"/>.</summary>
+        public static bool Deflects(bool shifting, bool inOpening, bool spent, BossRhythmConfig c)
+        {
+            c ??= new BossRhythmConfig();
+            return ShiftDeflects(shifting, c) || (c.guardWhenSpent && inOpening && spent);
+        }
     }
 }

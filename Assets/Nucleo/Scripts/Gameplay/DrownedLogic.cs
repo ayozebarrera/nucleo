@@ -221,7 +221,8 @@ namespace Nucleo.Gameplay
     /// SpitTelegraph  → Spit            (telegraph over: Spat with the targets) Spit  → SpitRecover (spit over)
     /// Wade / *Recover → Overflow       (phase 2 reached and not yet shown: PhaseShifted; in a window it ends there)
     /// Overflow       → Wade            (phaseShiftTime over; punches clang off meanwhile)
-    /// *Recover       → Wade            (the punch that spends the window: Recomposed; rhythm.windowHits)
+    /// *Recover       → Wade            (the punch that spends the window: Recomposed; rhythm.windowHits; the window runs
+    ///                                   from the recover through the wade, composed until the next telegraph)
     /// *Recover       → Wade            (recover over; the punish window)
     /// any            → Defeated        (health 0; final)
     /// </code>
@@ -267,7 +268,9 @@ namespace Nucleo.Gameplay
         /// <summary>True while it changes phase (the overflow): punches clang off (rhythm.shiftBraced).</summary>
         public bool IsShifting => State == DrownedState.Overflow;
         /// <summary>True while every punch clangs off (the phase transition).</summary>
-        public bool Deflects => BossRhythm.ShiftDeflects(IsShifting, c.rhythm);
+        public bool Deflects => BossRhythm.Deflects(IsShifting, InOpening, window.Spent, c.rhythm);
+        /// <summary>True between two attacks (recovering or wading): the punches of this stretch fill one window.</summary>
+        public bool InOpening => IsRecovering || State == DrownedState.Wade;
         /// <summary>Punches landed in the current punish window.</summary>
         public int WindowHits => window.Hits;
         /// <summary>Where it will come up (set when it has sunk).</summary>
@@ -321,12 +324,12 @@ namespace Nucleo.Gameplay
         {
             beaten = false;
             if (State == DrownedState.Defeated || Submerged || Deflects) return false;
-            bool inWindow = IsRecovering;
+            bool inWindow = InOpening;
             Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount));
             if (Health > 0f)
             {
                 if (inWindow && Phase2 && !overflowed) Overflow();             // the phase changes now, not after the window
-                else if (inWindow && window.Note()) { ToWade(); Recomposed?.Invoke(); }
+                else if (inWindow && window.Note()) { if (IsRecovering) ToWade(); Recomposed?.Invoke(); }
                 return true;
             }
             Enter(DrownedState.Defeated);
@@ -452,6 +455,7 @@ namespace Nucleo.Gameplay
         void Overflow()
         {
             overflowed = true;
+            window.Open();
             Enter(DrownedState.Overflow);
             PhaseShifted?.Invoke();
         }

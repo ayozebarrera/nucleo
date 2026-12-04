@@ -59,8 +59,9 @@ namespace Nucleo.Tests
         {
             foreach (var r in new[] { Warden().rhythm, Drowned().rhythm, Shadow().rhythm })
             {
-                Assert.AreEqual(3, r.windowHits);
+                Assert.AreEqual(2, r.windowHits);
                 Assert.IsTrue(r.shiftBraced);
+                Assert.IsTrue(r.guardWhenSpent);
             }
             Assert.AreEqual(1.4f, Drowned().phaseShiftTime, 1e-4f);
         }
@@ -70,6 +71,7 @@ namespace Nucleo.Tests
         public void Warden_WindowEndsOnTheThirdPunch()
         {
             var c = Warden();
+            c.rhythm.windowHits = 3; // the rule, not the shipped number (checked above)
             var b = WardenBrain(c); b.Forced = WardenAttack.BeamLow; b.Engage();
             int recomposed = 0; b.Recomposed += () => recomposed++;
             Run(() => b.State == WardenState.BeamRecover, () => b.Tick(Dt, 35f));
@@ -82,13 +84,36 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void Warden_PunchesOutsideTheWindow_DoNotSpendIt()
+        public void Warden_TheWalkAfterAWindow_IsTheSameWindow_ThenHeIsComposedUntilHisNextTelegraph()
         {
             var c = Warden();
-            var b = WardenBrain(c); b.Engage();
-            for (int i = 0; i < 6; i++) b.Hit(1f); // his back while walking (the decision: still counts)
-            Assert.AreEqual(WardenState.Walk, b.State);
-            Assert.AreEqual(94f, b.Health, 1e-4f);
+            c.rhythm.windowHits = 3; // the rule, not the shipped number (checked above)
+            var b = WardenBrain(c); b.Forced = WardenAttack.BeamLow; b.Engage();
+            Run(() => b.State == WardenState.BeamRecover, () => b.Tick(Dt, 35f));
+            b.Hit(1f);
+            Run(() => b.State == WardenState.Walk, () => b.Tick(Dt, 35f));
+            b.Hit(1f);
+            Assert.IsFalse(b.Deflects);
+            b.Hit(1f);
+            Assert.IsTrue(b.Deflects, "three in the opening: composed");
+            float h = b.Health;
+            Assert.IsFalse(b.Hit(1f));
+            Assert.AreEqual(h, b.Health, 1e-4f, "composed: the punch clangs off");
+            Run(() => b.State == WardenState.BeamTelegraph, () => b.Tick(Dt, 35f));
+            Assert.IsFalse(b.Deflects, "his telegraph: punches count again (developer's decision)");
+            b.Hit(1f);
+            Assert.AreEqual(h - 1f, b.Health, 1e-4f);
+            Run(() => b.State == WardenState.BeamRecover, () => b.Tick(Dt, 35f));
+            Assert.AreEqual(0, b.WindowHits, "a new window");
+            Assert.IsFalse(b.Deflects);
+        }
+
+        [Test]
+        public void GuardWhenSpent_Off_OnlyEndsTheRecover()
+        {
+            Assert.IsFalse(BossRhythm.Deflects(false, true, true, new BossRhythmConfig { guardWhenSpent = false }));
+            Assert.IsTrue(BossRhythm.Deflects(false, true, true, new BossRhythmConfig()));
+            Assert.IsFalse(BossRhythm.Deflects(false, false, true, new BossRhythmConfig()), "telegraphs never");
         }
 
         [Test]
@@ -115,6 +140,7 @@ namespace Nucleo.Tests
         public void Drowned_WindowEndsOnTheThirdPunch()
         {
             var c = Drowned();
+            c.rhythm.windowHits = 3; // the rule, not the shipped number (checked above)
             var b = DrownedBrain(c); b.Forced = DrownedAttack.Spit; b.Engage();
             int recomposed = 0; b.Recomposed += () => recomposed++;
             Run(() => b.State == DrownedState.SpitRecover, () => b.Tick(Dt, 32f));
@@ -160,6 +186,7 @@ namespace Nucleo.Tests
         public void Shadow_WindowEndsOnTheThirdPunch()
         {
             var c = Shadow();
+            c.rhythm.windowHits = 3; // the rule, not the shipped number (checked above)
             var b = ShadowBrain(c); b.Forced = ShadowAttack.Stomp; b.Engage();
             int recomposed = 0; b.Recomposed += () => recomposed++;
             Run(() => b.State == ShadowState.StompRecover, () => b.Tick(Dt, 33f));

@@ -341,7 +341,7 @@ namespace Nucleo.World
         {
             if (Defeated || brain == null) return false;
             if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
-            if (brain.Deflects) { crowd?.Clang(brain.X, floorY + cfg.height * 0.45f * (1f - sink), punchFacing, "phase shift"); return true; }
+            if (brain.Deflects) { crowd?.Clang(brain.X, floorY + cfg.height * 0.45f * (1f - sink), punchFacing, brain.IsShifting ? "phase shift" : "composed"); return true; }
             var zg = ZoneGame.Current;
             float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
             if (!brain.Hit(dmg, out bool beaten)) return false; // under the grate: the punch passes over it
@@ -572,9 +572,11 @@ namespace Nucleo.World
                     fxT -= dt;
                     if (fxT <= 0f)
                     {
-                        fxT = 0.09f;
-                        Splash(brain.X + Mathf.Sin(life * 17f) * cfg.bodyWidth, 0.9f);
-                        Bubble(brain.X + Mathf.Sin(life * 23f) * cfg.bodyWidth * 0.8f, 0.3f);
+                        // at its flanks, never over the body (the clang and the pose must read)
+                        fxT = 0.16f;
+                        float side = Mathf.Sin(life * 17f) >= 0f ? 1f : -1f;
+                        Splash(brain.X + side * cfg.bodyWidth * (0.75f + 0.25f * Mathf.Abs(Mathf.Sin(life * 9f))), 0.7f);
+                        Bubble(brain.X - side * cfg.bodyWidth * 0.8f, 0.25f);
                     }
                     break;
                 }
@@ -697,7 +699,7 @@ namespace Nucleo.World
             Debug.Log($"[Drowned] overflow (phase 2) t={Time.time:F2}");
             Sfx(cfg.phase2Sound, cfg.phase2Volume);
             game.Shake(0.3f);
-            game.Fx.Play("heavy-landing", new Vector3(brain.X, floorY, 0f), 1.4f, false, -1.1f);
+            Splash(brain.X - cfg.bodyWidth, 1.2f); Splash(brain.X + cfg.bodyWidth, 1.2f);
         }
 
         void OnRisen(float x)
