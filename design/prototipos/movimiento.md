@@ -72,8 +72,8 @@ y nombres en pantalla); las asignaciones se guardan en `settings.json` (`GameSet
 - **Pogo** (abajo + golpe en el aire rebota en pinchos y enemigos, como en HK): **ya existe**, es el pisotón
   (`design/sistemas/pisoton.md` § 3.6: rebota en enemigos, jefes, costra, raíces, espinas y la estera del agua turbia;
   las cadenas no tienen límite). Diferencia con HK: se desbloquea con el poder PISOTON y es una caída a plomo, no un
-  tajo hacia abajo. **Propuesta abierta** (no implementada): valorar si el golpe hacia abajo debe rebotar también antes
-  de tener el poder, como el pogo de HK desde el principio.
+  tajo hacia abajo. **Decidido por el desarrollador (2026-12-04):** no hay pogo antes del PISOTON. El gólem no ataca
+  hacia abajo, así que sin el poder no rebota; toda zona que pida rebotar (espinas, enemigos, costra) va después de B8.
 
 ## Valores ajustables (`Assets/Nucleo/Data/giant-motor.json`)
 
