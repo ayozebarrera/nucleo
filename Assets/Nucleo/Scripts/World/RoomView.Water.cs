@@ -76,7 +76,12 @@ namespace Nucleo.World
                         surface.Add(new Vector2Int(x, y));
                         // the lit band under the surface, never reaching past the water into the rock below
                         float depth = WaterCells.IsWater(WaterChar(x, y - 1)) ? a.shallowDepth : Mathf.Min(a.shallowDepth, 0.88f);
-                        if (a.shallowGlow > 0f) Quad(shallow, shallowT, shallowUv, x, y + 0.88f - depth, 1f, depth, -0.72f);
+                        // two overlapping steps (half the glow each): brighter just under the line, fading below it
+                        if (a.shallowGlow > 0f)
+                        {
+                            Quad(shallow, shallowT, shallowUv, x, y + 0.88f - depth, 1f, depth, -0.72f);
+                            Quad(shallow, shallowT, shallowUv, x, y + 0.88f - depth * 0.45f, 1f, depth * 0.45f, -0.72f);
+                        }
                     }
                     if (WaterCells.IsCurrent(c) && ((x + y) & 1) == 0)
                     {
@@ -90,7 +95,7 @@ namespace Nucleo.World
             var tint = kit.biome != null && ColorUtility.TryParseHtmlString("#" + kit.biome.water, out var bc) ? bc : new Color(0.4f, 0.9f, 0.85f);
             Part("Body", ProcMesh.Flat(body, bodyT, "DeepWater", bodyUv), Glow(tint, a.bodyGlow));
             if (top.Count > 0) Part("Surface", ProcMesh.Flat(top, topT, "WaterSurface", topUv), Glow(tint, a.surfaceGlow));
-            if (shallow.Count > 0) Part("Shallow", ProcMesh.Flat(shallow, shallowT, "WaterShallow", shallowUv), Glow(tint, a.shallowGlow));
+            if (shallow.Count > 0) Part("Shallow", ProcMesh.Flat(shallow, shallowT, "WaterShallow", shallowUv), Glow(tint, a.shallowGlow * 0.5f));
             BuildSurfaceLife(surface, a, tint);
             if (streaks.Count == 0) return;
             var sm = Glow(tint, a.streakGlow);

@@ -36,7 +36,8 @@ namespace Nucleo.Gameplay
         /// <summary>Look: speed of the current streaks (m/s) per m/s of push, and their length (m).</summary>
         public float streakSpeedK = 0.5f, streakLength = 0.6f;
         /// <summary>Look: extra glow of the band just under the surface (0 = none) and its depth (m): the water reads
-        /// lighter at the top, like a lit surface over deep water.</summary>
+        /// lighter at the top, like a lit surface over deep water. Drawn in two steps (the top part gets all of it, the
+        /// lower part half), so the band fades instead of ending in a hard edge.</summary>
         public float shallowGlow = 0f, shallowDepth = 1.2f;
         /// <summary>Look: glow of the short glints drifting on the surface (0 = none), the share of surface cells with
         /// one, and how fast they drift (m/s).</summary>
