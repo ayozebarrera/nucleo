@@ -63,6 +63,11 @@ namespace Nucleo.World
 
         string Controls => Loc.T(Page < 2 ? "map.controls_mark" : "map.controls_inventory");
 
+        /// <summary>True if a room holds an altar joined to the root network (red de raíces sanas): its rest mark
+        /// becomes the rooted flame. Set by the game; null: none.</summary>
+        public System.Func<string, bool> RootConnected;
+        string RestIcon(string roomId) => RootConnected != null && RootConnected(roomId) ? "map_root" : "map_rest";
+
         /// <summary>The glyph the next marker gets (0..MapMarkers.Glyphs-1).</summary>
         public int Glyph;
         // The cursor (game px), reset onto the giant's room whenever the page is shown anew; the well it lives in and
@@ -285,7 +290,7 @@ namespace Nucleo.World
                 foreach (var cells in grid.Groups('S'))
                 {
                     var c = Cell(RoomGrid.Bounds(cells)).center;
-                    PixelUi.IconCentered("map_rest", c.x, c.y);
+                    PixelUi.IconCentered(RestIcon(r.id), c.x, c.y);
                 }
                 // Veta Eco hondo: altars not yet taken show as small amber pips.
                 if (secrets)
@@ -424,7 +429,7 @@ namespace Nucleo.World
 
             // Rooms.
             string hereName = null;
-            bool rests = false, bosses = false;
+            bool rests = false, bosses = false, rootsShown = false;
             var named = new List<ZoneDef>();
             var anchors = new Dictionary<ZoneDef, List<Rect>>();
             var drawn = new Dictionary<string, Rect>();
@@ -462,7 +467,7 @@ namespace Nucleo.World
                     PixelUi.Fill(new Rect(box.xMax - 5, box.y + 1, 4, 4), PixelUi.Ink);
                     PixelUi.Fill(new Rect(box.xMax - 4, box.y + 2, 2, 2), corrupt);
                 }
-                if (WorldMap.HasRest(r)) { PixelUi.IconCentered("map_rest", box.center.x, box.center.y); rests = true; }
+                if (WorldMap.HasRest(r)) { string ic = RestIcon(r.id); PixelUi.IconCentered(ic, box.center.x, box.center.y); if (ic == "map_root") rootsShown = true; else rests = true; }
                 if (r.id == currentRoom)
                 {
                     hereName = Loc.RoomName(r);
@@ -494,6 +499,7 @@ namespace Nucleo.World
             // Legend: only the marks on screen.
             float lx = well.x, ly = panel.yMax - 21;
             if (rests) { PixelUi.Icon("map_rest", lx, ly + 3); string t = Loc.T("map.legend.rest"); PixelUi.Text(lx + 12, ly + 1, t, PixelUi.Bone); lx += 12 + PixelUi.Measure(t) + 16; }
+            if (rootsShown) { PixelUi.Icon("map_root", lx, ly + 2); string t = Loc.T("map.legend.root"); PixelUi.Text(lx + 12, ly + 1, t, PixelUi.Bone); lx += 12 + PixelUi.Measure(t) + 16; }
             if (bosses)
             {
                 PixelUi.Icon("map_guardian", lx, ly + 3);

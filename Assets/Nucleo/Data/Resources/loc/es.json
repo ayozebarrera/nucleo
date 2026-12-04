@@ -230,5 +230,10 @@
   "prologue.line.11": "Yo no puedo bajar contigo.",
   "prologue.line.12": "Me quedo aquí, a la entrada.",
   "prologue.line.13": "Vuelve y cuéntame lo que encuentres.",
-  "prologue.speaker": "Tu amigo"
+  "prologue.speaker": "Tu amigo",
+  "roots.title": "RED DE RAÍCES",
+  "roots.controls": "Flechas elegir · J viajar · Q vetas · E o Espacio cerrar",
+  "vetas.controls_roots": "W/S elegir · J poner o quitar · Q raíces · E o Espacio cerrar",
+  "say.roots.travel": "Las raíces sanas te llevan.",
+  "map.legend.root": "Raíz sana"
 }

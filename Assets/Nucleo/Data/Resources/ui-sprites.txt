@@ -185,6 +185,16 @@ ovvvvpppo
 .ara.
 sttdd
 
+# A rest altar joined to the root network (red de raíces sanas): the same flame, healthy roots running out under it.
+@ map_root outline
+...h...
+..hwa..
+..haa..
+..ara..
+.sttdd.
+MmgmgmM
+m..g..m
+
 # A guardian still standing: a shard of corruption.
 @ map_guardian outline
 ..V..
