@@ -480,7 +480,10 @@ namespace Nucleo.Gameplay
             if (!TouchingVine)
             {
                 SetAction(GiantAction.Free);
-                if (input.vertical > 0.5f) { Velocity = new Vector2(Facing * c.maxSpeed * 0.5f, c.climbTopHop); rising = true; }
+                // the hop over the top is not a jump: the jump button is not held while climbing, and a "rising" hop was
+                // cut to jumpCutMult on the next step (6.5 -> 2.9 m/s, 0.2 m), too little to leave by a ceiling door
+                // above the vine (B12 -> G7, atascos-dia)
+                if (input.vertical > 0.5f) { Velocity = new Vector2(Facing * c.maxSpeed * 0.5f, c.climbTopHop); rising = false; jumpCut = false; }
                 return ev;
             }
             if (Grounded && input.vertical < -0.5f) { SetAction(GiantAction.Free); return ev; }

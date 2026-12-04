@@ -912,7 +912,16 @@ namespace Nucleo.World
             Shader.SetGlobalVector("_NucleoOpeningColor", Hex(b.def.opening).linear); // haze and rim light toward the opening
             kit.leafFall.SetColor("_Color", Hex(b.def.leaf).linear);
             kit.waterfall.SetColor("_Color", Hex(b.def.water).linear);
+            // light shafts in the biome's own colour (the Lagos' crystals), else the cave's
+            var rays = string.IsNullOrEmpty(b.def.rays) ? DefaultRays : b.def.rays;
+            float raysK = string.IsNullOrEmpty(b.def.rays) ? DefaultRaysIntensity : b.def.raysIntensity;
+            kit.shaft.SetColor("_Color", Hex(rays).linear); kit.shaft.SetFloat("_Intensity", raysK);
+            if (kit.shaftDim != null) { kit.shaftDim.SetColor("_Color", Hex(rays).linear); kit.shaftDim.SetFloat("_Intensity", raysK * 0.5f); }
         }
+
+        /// <summary>The cave's light shafts (biomes without their own <c>rays</c>).</summary>
+        const string DefaultRays = "d4e3a0";
+        const float DefaultRaysIntensity = 0.07f;
 
         static readonly string[] DarkProps = { "_ColShadow", "_ColMid", "_ColLight", "_ColHigh", "_MossShadow", "_MossMid", "_MossLight", "_StoneShadow", "_StoneMid", "_StoneLight" };
         Color[] rockDarkDefault;
@@ -2705,7 +2714,7 @@ namespace Nucleo.World
             // the framing is shared with the near layer's placement rule (CameraFraming, NearPlacement)
             float x = g.W <= halfW * 2f ? g.W * 0.5f : Mathf.Clamp(p.x + look, halfW, g.W - halfW);
             x = FinalCameraX(x, p.x, halfW); // N3 with the altar awake: the altar ahead and the door behind, both in frame
-            float y = g.H <= halfH * 2f ? g.H * 0.5f : Mathf.Clamp(p.y + CameraFraming.Lift, halfH, g.H - halfH);
+            float y = g.H <= halfH * 2f ? g.H * 0.5f : Mathf.Clamp(p.y + CameraFraming.Lift - CameraFraming.FallLead(giant.Motor.Velocity.y), halfH, g.H - halfH);
             // the serpent's fight: keep the water surface in frame (its ripples are the telegraph of the dive)
             if (guardian is CrystalSerpent cs && cs.Engaged && !cs.Defeated) y = Mathf.Max(Mathf.Min(y, cs.FrameFloor + halfH), Mathf.Min(halfH, g.H - halfH));
             return new Vector3(x, y, 0f) - Quaternion.Euler(CameraFraming.PitchDegrees, 0f, 0f) * Vector3.forward * PlaneDistance;

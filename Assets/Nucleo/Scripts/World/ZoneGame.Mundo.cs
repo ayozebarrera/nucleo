@@ -31,7 +31,8 @@ namespace Nucleo.World
                 () => giant.Motor.Grounded, () => giant.Motor.Action == GiantAction.Climbing || giant.Motor.TouchingVine && !giant.Motor.Grounded,
                 () => giant.Motor.InDeepWater, NavSolid)
             { Threat = RouteThreat, Facing = () => giant.Motor.Facing, Talking = () => talking != null, WallDir = () => giant.Motor.WallDir,
-              VelocityY = () => giant.Motor.Velocity.y };
+              CanWallClimb = () => (giant.Motor.Abilities & GiantAbilities.WallJump) != 0,
+              Gripping = () => giant.Motor.Action == GiantAction.Climbing, VelocityY = () => giant.Motor.Velocity.y };
         }
 
         // Whether the grid cell (x, row 0 = top) of the current room holds a solid collider now (not the giant's own).

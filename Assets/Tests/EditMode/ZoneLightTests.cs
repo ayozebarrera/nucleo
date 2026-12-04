@@ -55,9 +55,20 @@ namespace Nucleo.Tests
             Assert.That(f.LightFor("pueblo").shaftStrength, Is.EqualTo(0f), "pueblo: soft moonlight, no shaft fan");
             var lagos = f.LightFor("lagos");
             Assert.That(lagos, Is.Not.Null, "lagos: the lake cavern");
-            Assert.That(lagos.shaftStrength, Is.EqualTo(0f), "lagos: still light, no shafts (look C, developer 2026-12-03)");
-            Assert.That(lagos.keyY, Is.LessThan(0f), "lagos: the turquoise light comes from the water below (arte-lagos, 2026-12-04)");
-            Assert.That(lagos.exposure, Is.LessThan(f.LightFor("bosque").exposure), "lagos: deeper than the last sun");
+            Assert.That(lagos.shaftStrength, Is.GreaterThan(0f), "lagos: shafts fall from the crystal vault (lagos-dia, 2026-12-04)");
+            Assert.That(lagos.keyY, Is.GreaterThan(1f), "lagos: the light comes from the vault above the screen, not from the water");
+        }
+
+        [Test]
+        public void LightData_LagosIsUndergroundByDay_AndTheNucleoStaysDark()
+        {
+            // the developer's idea (lagos-dia, 2026-12-04): coming from dark zones, the lakes are suddenly bright as day
+            var f = File();
+            float lagos = f.LightFor("lagos").exposure;
+            Assert.That(lagos, Is.EqualTo(f.LightFor("bosque").exposure).Within(0.1f), "lagos: as bright as the Bosque's last sun");
+            foreach (var dark in new[] { "grieta", "aguas", "nucleo" })
+                Assert.That(lagos, Is.GreaterThan(f.LightFor(dark).exposure + 0.2f), $"lagos: clearly brighter than {dark}");
+            Assert.That(f.LightFor("nucleo").exposure, Is.LessThanOrEqualTo(0.6f), "the Nucleo keeps its dark red light");
         }
 
         [Test]

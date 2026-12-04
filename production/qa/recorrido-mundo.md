@@ -107,6 +107,46 @@ Recorrido `aguas-1` (`Builds/agua-borde/mundo`): **13/13 OK**, M2 (1>2) en 26.9 
 Capturas: `production/qa/evidence/agua-borde/m2-flota-superficie.png` (flotando con la cabeza fuera) y
 `m2-cruza-hacia-puerta-2.png`. EditMode 640/640.
 
+## Pasada atascos-dia (2026-12-04)
+
+Story: atascos-dia. Rama `atascos-dia` (desde main `fbfcbcf`), build `tools/build/build-macos.sh --test`. Los 4 atascos
+de la pasada de la tarde y la cámara de H1, sala a sala, preguntando primero si un jugador también se quedaría.
+Planes de dos salas (la del atasco y la siguiente) en `Builds/atascos-dia/planes`; después, para ver regresiones de
+los cambios del juego (agua y lianas), los tramos completos de Lagos, Aguas, Sima, Cornisa y Hornos con los planes de
+la tarde. Excepciones: 0.
+
+**Atascos: 9/9 salas OK. Zonas tocadas: 75/75 OK** (Lagos, Aguas, Sima, Cornisa, Hornos). Tests EditMode 786/786.
+
+| Sala | Antes | Ahora | Causa | De quién |
+|---|---|---|---|---|
+| L5 (2>1) | ATASCO | OK 3.9 s (r4: 19.2 s) | Hundiéndose en agua profunda, mantener el salto no volvía a subir: la gravedad de caída del motor de tierra (21.7 × 1.7 = 37 m/s²) ganaba a la subida del nadador (35 m/s²) y el gólem bajaba hasta el fondo. Un jugador que suelta el salto un momento a media agua bajaba 20 m sin poder evitarlo | **Juego** (`Agua.cs Swimmer.Step` sube desde la velocidad de antes del paso del motor) |
+| B12 (1>2) | ATASCO | OK 15.9 s | (a) El salto sobre la cima de una liana iba marcado como salto "subiendo", y sin el botón de salto pulsado se cortaba al 45 % al paso siguiente: 0.2 m en vez de 1 m, corto para salir por la puerta del techo (los pies tienen que pasar de H − 1.2). Un jugador subiendo con ↑ se quedaba igual, botando bajo la boca. (b) El piloto entraba en trepa-paredes sin TREPAR | **Juego** (`GiantMotor.StepClimb`) y piloto (`CanWallClimb`) |
+| G12 (1>2) | ATASCO | OK 5.8 s | Tocar una liana en el aire no es agarrarla (hace falta ↑); el piloto contaba el toque como agarre, pulsaba salto (que en el aire no hace nada) y caía a B1. Un jugador con ↑ la agarra: comprobado en juego (`g12-agarra-liana.png`). No era 8fce220 (sólo tocó el piloto); el fallo estaba desde el primer piloto | Piloto (`Gripping`, espera a que el juego le centre en la liana) |
+| K5 (1>3) | ATASCO | OK 25.5 s | El piloto no miraba los sellos de suelo (L/Q) bajo los pies; ahora se pone en medio del sello y lo lee con ↑. La placa "Pulsa ↑ para leer" sale bien | Piloto |
+| H1 | gólem medio fuera por abajo al caer | dentro del encuadre | La cámara (SmoothDamp 0.22 s) se quedaba ~4.4 m detrás en una caída a 20 m/s. Ahora mira hacia abajo en caídas largas (`CameraFraming.FallLead`: desde 8 m/s, 0.3 s, máx. 4.5 m; los saltos normales casi no lo notan) | Juego (cámara) |
+
+Regresiones encontradas al repasar las zonas (todas del piloto, arregladas): B9 y S6 (tras el arreglo de G12 el
+piloto intentaba deslizarse por la liana, y el juego no desliza a un cuerpo agarrado: ahora espera 0.4 s al centrado
+y salta), M5 2>3 (con la subida arreglada el piloto metía la cabeza en la corriente ^ y ésta lo subía: no sube bajo
+una corriente ascendente cuando el camino va de lado), B3 (cayó en el foso de pinchos de cols 27-28; el validador
+despega desde lo alto de los pinchos como si fueran suelo, el juego no: ahora sale al escalón de roca de al lado y
+salta desde allí; además, un salto "subir 1 en el sitio" seguido de otro salto se hace de una vez).
+
+Lo de B12 que pedía mirar una persona:
+
+- El hueco del techo de B12 (cols 22-25) y el del suelo de G7 (cols 25-28) no tienen que coincidir en columnas: al
+  llegar por abajo el juego te deja de pie al lado del hueco (`RoomGrid.ArrivalPoint`, lado B), y así pasa
+  (`b12-llega-g7.png`). Lo que sí está torcido es el **mapa del mundo**: B12 en mapxy (6,5) y G7 en (11,1), cinco
+  celdas a un lado (`mapa_mundo.py`: "puerta torcida: B12.2 -> G7", una de las 9 observaciones conocidas). Sin tocar:
+  mover salas en el mapa es decisión de diseño.
+- La cámara en la boca del techo sigue sin subir más allá del techo de la sala (sólo se ven las piernas), pero ahora
+  dura unos fotogramas antes del cambio de sala (`b12-sale-por-techo.png`); ya no es un sitio donde quedarse.
+
+Capturas a zoom real en `production/qa/evidence/atascos-dia/`, miradas: `g12-agarra-liana.png` (agarrado a la liana
+sobre el pozo), `b12-sale-por-techo.png`, `b12-llega-g7.png`, `l5-boca-techo.png` (en la superficie bajo la puerta),
+`k5-lee-sello.png` (encima del sello con la placa), `h1-caida.png` y `h1-caida-suelo.png` (cayendo en H1, entero en
+pantalla). Visto de paso: L5 sigue muy oscura a la derecha (la roca casi negra de la tabla de la tarde).
+
 ## Pasada 2026-12-04 tarde
 
 Story: recorrido-dia. Build de pruebas de main `7773be7` (controles HK, ritmo de jefes, luz del campamento, audio
@@ -169,7 +209,7 @@ Capturas de zona del recorrido (una por zona, `zona-*.png`): L11, M5, F1, S6, K1
 | Media | R9, Ruinas (`zona-ruinas-R9.png`) | Muy oscura; el fondo son bloques rectangulares lisos (pilares cuadrados), contra la regla "nada cuadrado" |
 | Baja | L5, Fondo del lago (`atasco-l5-*.png`) | La roca entre la cámara alta y el pasillo (cols 24-28) es un bloque casi negro sin textura: se lee como un vacío, no como roca |
 | Baja | F1, Hornos (`zona-hornos-F1.png`) | Detrás del gólem, rectángulos oscuros de fondo y un pilar de bloques apilados; se nota lo cuadrado |
-| Baja | H1, Pozo (`zona-pozo-H1.png`) | A los 2.5 s de entrar (cayendo del sello) el gólem queda medio fuera por abajo de la pantalla: la cámara va por detrás en la caída |
+| Baja (arreglado en atascos-dia) | H1, Pozo (`zona-pozo-H1.png`) | A los 2.5 s de entrar (cayendo del sello) el gólem queda medio fuera por abajo de la pantalla: la cámara va por detrás en la caída |
 | Baja | B12 arriba (`atasco-b12-tapon.png`) | Con el gólem en la boca del techo la cámara no sube: sólo se le ven las piernas en el borde superior |
 | Baja | K1, Cornisa (`zona-cornisa-K1.png`) | Una rama suelta asoma en el borde izquierdo a media altura, sin tronco que la sostenga |
 

@@ -18,8 +18,20 @@ namespace Nucleo.Gameplay
         public const float Lift = 3.2f;
         /// <summary>Metres of world the camera shows vertically in play.</summary>
         public const float ViewHeight = 15f;
+        /// <summary>Falling faster than this (m/s) the camera starts to look down ahead of the giant.</summary>
+        public const float FallLeadFrom = 8f;
+        /// <summary>Seconds of fall the camera looks ahead past <see cref="FallLeadFrom"/> (the follow's smoothing is
+        /// 0.22 s, so a steady fall at maxFallSpeed lags about 4.4 m behind its target).</summary>
+        public const float FallLeadTime = 0.3f;
+        /// <summary>Most the camera looks down ahead of a fall (m).</summary>
+        public const float FallLeadMax = 4.5f;
         /// <summary>Screen aspect the framing is designed for.</summary>
         public const float Aspect = 16f / 9f;
+
+        /// <summary>How far (m) the camera centre drops below its usual <see cref="Lift"/> for a body falling at
+        /// <paramref name="vy"/> m/s: none for jumps and short drops, up to <see cref="FallLeadMax"/> in a long fall, so the
+        /// lagging follow keeps the giant on screen (H1, atascos-dia: it fell half out of the bottom edge).</summary>
+        public static float FallLead(float vy) => Mathf.Clamp((-vy - FallLeadFrom) * FallLeadTime, 0f, FallLeadMax);
 
         /// <summary>Half the width of the view on the play plane, metres.</summary>
         public static float HalfWidth(float viewHeight = ViewHeight) => viewHeight * Aspect * 0.5f;
