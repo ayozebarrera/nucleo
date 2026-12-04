@@ -4,8 +4,6 @@ using Nucleo.Gameplay;
 using Nucleo.Rendering;
 using Nucleo.VisualTest;
 using UnityEngine;
-using UnityEngine.Animations;
-using UnityEngine.Playables;
 
 namespace Nucleo.World
 {
@@ -92,230 +90,6 @@ namespace Nucleo.World
         }
     }
 
-    /// <summary>
-    /// 'G': a village guard in the told prologue (design/narrativa/prologo-escena.md). Quaternius' Knight (CC0) with its
-    /// own walk and idle clips and a lantern. No patrol, no cone, no catching: the story moves him
-    /// (<see cref="WalkTo"/>, <see cref="Face"/>, <see cref="RaiseLantern"/>), he follows the street's floor.
-    /// </summary>
-    public sealed class GuardEntity : RoomEntity
-    {
-        PrologueConfig.GuardTuning tune;
-        Transform body, model, lantern;
-        Material lanternGlow;
-        float x, floorY, facing = -1f, targetX = float.NaN, speed, yaw = -120f, animT, walkW, stepAcc, lift, liftWant, glowK = 1f;
-        PlayableGraph graph; AnimationMixerPlayable mixer; AnimationClipPlayable idle, walk;
-
-        /// <summary>Where he stands (room x), which way he faces (+1 right) and his floor (room y).</summary>
-        public float X => x;
-        /// <inheritdoc cref="X"/>
-        public float Facing => facing;
-        /// <inheritdoc cref="X"/>
-        public float FloorY => floorY;
-        /// <summary>True while walking to a point.</summary>
-        public bool Walking => !float.IsNaN(targetX);
-
-        /// <summary>Walks to room x <paramref name="to"/> at <paramref name="metresPerSecond"/> (≤ 0: his walking speed);
-        /// backs off (keeps facing) when <paramref name="backwards"/>.</summary>
-        public void WalkTo(float to, float metresPerSecond = 0f, bool backwards = false)
-        {
-            targetX = to; speed = metresPerSecond > 0f ? metresPerSecond : tune.walkSpeed; back = backwards;
-            if (!backwards && Mathf.Abs(to - x) > 0.01f) facing = Mathf.Sign(to - x);
-        }
-        bool back;
-
-        /// <summary>Turns to face +1 (right) or -1 (left).</summary>
-        public void Face(float dir) { if (dir != 0f) facing = Mathf.Sign(dir); }
-
-        /// <summary>Lantern up (0..1: hip to over the head) and its glow (0..1).</summary>
-        public void RaiseLantern(float k, float glow = 1f) { liftWant = Mathf.Clamp01(k); glowK = Mathf.Clamp01(glow); }
-
-        /// <summary>A shout (the alert clip).</summary>
-        public void Shout(float volume = -1f) =>
-            Nucleo.Audio.NucleoAudio.Current?.Play(tune.alertSound, transform.parent.TransformPoint(new Vector3(x, floorY + 1.6f, 0f)), volume >= 0f ? volume : tune.alertVolume);
-
-        /// <inheritdoc/>
-        protected override void Build()
-        {
-            var game = ZoneGame.Current;
-            tune = game != null ? game.Prologue.guard : new PrologueConfig.GuardTuning();
-            x = Cells.center.x; floorY = Cells.yMin;
-            body = new GameObject("Guard").transform;
-            body.SetParent(room.transform, false);
-            BuildModel(game);
-            // the lantern: a small brass box with a warm halo, held at the hip in front of him
-            lantern = new GameObject("Lantern").transform;
-            lantern.SetParent(body, false);
-            var brass = game != null ? game.MakeToon("3a2921", "7f5738", "d97a3e", "f5b45c") : kit.coat;
-            var flame = game != null ? game.MakeToon("f5b45c", "f2d27a", "fffbe3", "fffbe3") : kit.coat;
-            flame.SetFloat("_CorruptImmune", 1f);
-            var box = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(box.GetComponent<Collider>());
-            box.transform.SetParent(lantern, false); box.transform.localScale = new Vector3(0.16f, 0.22f, 0.16f);
-            box.GetComponent<MeshRenderer>().sharedMaterial = flame;
-            var cap = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(cap.GetComponent<Collider>());
-            cap.transform.SetParent(lantern, false); cap.transform.localPosition = new Vector3(0f, 0.14f, 0f); cap.transform.localScale = new Vector3(0.2f, 0.05f, 0.2f);
-            cap.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-            cap.GetComponent<MeshRenderer>().sharedMaterial = brass;
-            lanternGlow = new Material(kit.shaft);
-            lanternGlow.SetColor("_Color", NucleoPalette.Hex("f5b45c").linear); lanternGlow.SetFloat("_Mote", 2f); lanternGlow.SetFloat("_Intensity", 0.4f);
-            var halo = new GameObject("Halo");
-            halo.transform.SetParent(lantern, false); halo.transform.localPosition = new Vector3(0f, 0f, 0.3f);
-            halo.AddComponent<MeshFilter>().sharedMesh = HaloQuad(1.6f);
-            halo.AddComponent<MeshRenderer>().sharedMaterial = lanternGlow;
-            liftWant = lift = 0.25f;
-            Place(0f);
-        }
-
-        static Mesh HaloQuad(float size)
-        {
-            float h = size * 0.5f;
-            var m = new Mesh { name = "LanternHalo" };
-            m.vertices = new[] { new Vector3(-h, -h, 0), new Vector3(h, -h, 0), new Vector3(-h, h, 0), new Vector3(h, h, 0) };
-            m.uv = new[] { new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 0), new Vector2(1, 0) };
-            m.triangles = new[] { 0, 2, 1, 1, 2, 3 };
-            m.RecalculateBounds();
-            return m;
-        }
-
-        void BuildModel(ZoneGame game)
-        {
-            var prefab = game != null ? game.GuardModel : null;
-            if (prefab == null) { Debug.LogWarning("[Prologue] no guard model"); return; }
-            var inst = Instantiate(prefab, body);
-            model = inst.transform;
-            inst.name = "Knight";
-            // recolour: steel plates, dark leather boots, skin; anything else the dark red tabard of the watch
-            var steel = game.MakeToon("1a1b27", "2a2c3b", "3d4052", "5a5d70");
-            var leather = game.MakeToon("110e17", "1f171e", "2e2128", "3f2e30");
-            // the head and hands of the pack read as a pale orange dome at dusk: the watch wear a full helm and gauntlets
-            var skin = game.MakeToon("1c1d22", "3a3c44", "62646c", "8e9098");
-            var cloth = game.MakeToon("1c1220", "2e1a2a", "452436", "5e3040");
-            foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
-            {
-                var mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    string n = mats[i] != null ? mats[i].name.ToLowerInvariant() : "";
-                    mats[i] = n.Contains("armor") ? steel : n.Contains("boot") ? leather : n.Contains("skin") ? skin : cloth;
-                }
-                r.sharedMaterials = mats;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                if (r is SkinnedMeshRenderer sk) sk.updateWhenOffscreen = true;
-            }
-            // height: the rest pose's bounds
-            Bounds b = default; bool any = false;
-            foreach (var r in inst.GetComponentsInChildren<Renderer>(true)) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
-            float h = any ? b.size.y : 1f;
-            model.localScale *= tune.height / Mathf.Max(0.01f, h);
-            model.localPosition = Vector3.zero;
-            // the helmet of the pack (Helmet1) on the head bone
-            var head = FindBone(model, "head");
-            if (head != null)
-            {
-                // sized and set in world terms (the bone's own scale and axes are the rig's business): 0.36 m tall on a
-                // 1.8 m guard, upright like the body, its rim a little below the skull's base so it sits over the head
-                float L = Mathf.Max(0.0001f, head.lossyScale.y), k = tune.height / 1.8f;
-                var helm = game.MakeToon("0b0b12", "15151f", "262633", "3b3d4f"); // darker than the plates: a pale helmet read as a bald dome
-                var helmet = PrologueArt.Model(room.Kit, "knight-helmet", head, q => q == "DarkGrey" ? leather : helm, 0.34f * k / L);
-                if (helmet != null)
-                {
-                    helmet.transform.rotation = model.rotation;
-                    helmet.transform.position = head.position + Vector3.down * 0.03f * k; // the rim at the skull base: lower and the bare skull showed above it
-                }
-            }
-            var clips = game.GuardClips ?? new AnimationClip[0];
-            AnimationClip idleClip = null, walkClip = null;
-            foreach (var c in clips)
-            {
-                if (c == null) continue;
-                if (c.name.EndsWith("|Idle") || c.name == "Idle") idleClip = c;
-                if (c.name.EndsWith("|Walking") || c.name == "Walking") walkClip = c;
-            }
-            var anim = inst.GetComponentInChildren<Animator>();
-            if (anim == null) anim = inst.AddComponent<Animator>();
-            anim.applyRootMotion = false;
-            anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            if (idleClip == null || walkClip == null) { Debug.LogWarning($"[Prologue] guard clips missing ({clips.Length})"); return; }
-            graph = PlayableGraph.Create("Guard");
-            graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
-            mixer = AnimationMixerPlayable.Create(graph, 2);
-            idle = AnimationClipPlayable.Create(graph, idleClip);
-            walk = AnimationClipPlayable.Create(graph, walkClip);
-            idle.SetApplyFootIK(false); walk.SetApplyFootIK(false);
-            graph.Connect(idle, 0, mixer, 0); graph.Connect(walk, 0, mixer, 1);
-            var output = AnimationPlayableOutput.Create(graph, "Anim", anim);
-            output.SetSourcePlayable(mixer);
-            graph.Play();
-        }
-
-        static Transform FindBone(Transform root, string part)
-        {
-            foreach (var t in root.GetComponentsInChildren<Transform>(true))
-                if (t.name.ToLowerInvariant().Contains(part)) return t;
-            return null;
-        }
-
-        void OnDestroy() { if (graph.IsValid()) graph.Destroy(); }
-
-        float FloorAt(float px, float fromY)
-        {
-            var g = room.Grid; int cx = Mathf.FloorToInt(px);
-            for (int cy = Mathf.FloorToInt(fromY + 2.6f); cy >= 0; cy--)
-                if (cy < g.H && g.At(cx, cy) == '#' && g.At(cx, cy + 1) != '#') return cy + 1f;
-            return fromY;
-        }
-
-        void Update()
-        {
-            var game = ZoneGame.Current;
-            float dt = game != null && game.Busy ? 0f : Time.deltaTime;
-            bool moving = false;
-            if (!float.IsNaN(targetX))
-            {
-                float was = x;
-                x = Mathf.MoveTowards(x, targetX, speed * dt);
-                moving = dt > 0f;
-                stepAcc += Mathf.Abs(x - was);
-                if (stepAcc >= tune.stepEvery) { stepAcc = 0f; Nucleo.Audio.NucleoAudio.Current?.Play(tune.stepSound, room.transform.TransformPoint(new Vector3(x, floorY, 0f)), tune.stepVolume, 0.08f); }
-                if (Mathf.Abs(x - targetX) < 1e-3f) targetX = float.NaN;
-            }
-            float f = FloorAt(x, floorY);
-            floorY = Mathf.MoveTowards(floorY, f, dt * 8f);
-            Place(dt);
-            Animate(dt, moving);
-        }
-
-        void Place(float dt)
-        {
-            if (body == null) return;
-            body.localPosition = new Vector3(x, floorY, 0.25f);
-            float want = facing > 0f ? 120f : -120f; // 3/4 to the camera
-            yaw = dt <= 0f ? want : Mathf.MoveTowardsAngle(yaw, want, dt * 400f);
-            body.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            lift = dt <= 0f ? liftWant : Mathf.MoveTowards(lift, liftWant, dt * 1.6f);
-            if (lantern != null)
-            {
-                float k = tune.height / 1.8f;
-                lantern.localPosition = new Vector3(0.18f * k, Mathf.Lerp(0.8f, 2.0f, lift) * k + Mathf.Sin(Time.time * 2.3f) * 0.02f, 0.42f * k);
-                lantern.localRotation = Quaternion.Euler(0f, -yaw, 0f);
-                lanternGlow.SetFloat("_Intensity", 0.4f * glowK * (1f + 0.05f * Mathf.Sin(Time.time * 9f)));
-            }
-        }
-
-        void Animate(float dt, bool moving)
-        {
-            if (!graph.IsValid()) return;
-            walkW = Mathf.MoveTowards(walkW, moving ? 1f : 0f, dt * 4f);
-            mixer.SetInputWeight(0, 1f - walkW); mixer.SetInputWeight(1, walkW);
-            animT += dt;
-            // the clips do not loop by import: wrap their time by hand (walk paced to his speed; backwards when backing off)
-            var ic = idle.GetAnimationClip(); var wc = walk.GetAnimationClip();
-            idle.SetTime(animT % Mathf.Max(0.05f, ic.length));
-            float wt = (animT * Mathf.Max(0.5f, (speed > 0f ? speed : tune.walkSpeed) / 1.3f)) % Mathf.Max(0.05f, wc.length);
-            walk.SetTime(back ? wc.length - wt : wt);
-            graph.Evaluate(0f);
-        }
-    }
-
     /// <summary>'R': the iron bars of the giant's cell (P1). Solid until the friend unlocks them; then they slide up.
     /// Kenney's pole fence modules (CC0), each one turned and set a little differently.</summary>
     public sealed class CellBarsEntity : RoomEntity
@@ -366,6 +140,15 @@ namespace Nucleo.World
             else solid = RoomView.SolidBox(transform, Cells);
         }
 
+        /// <summary>A vignette's still: the bars up (open) or down (closed) at once, without touching the save.</summary>
+        public void Show(bool open)
+        {
+            openT = -1f;
+            bars.localPosition = new Vector3(0f, open ? Cells.height + 0.6f : 0f, 0f);
+            if (open && solid != null) { Destroy(solid); solid = null; }
+            else if (!open && solid == null) solid = RoomView.SolidBox(transform, Cells);
+        }
+
         /// <summary>Unlocks the cell: the bars rise into the ceiling.</summary>
         public void Open()
         {
@@ -384,5 +167,13 @@ namespace Nucleo.World
             bars.localPosition = new Vector3(0f, k * (Cells.height + 0.6f), 0f);
             if (k >= 1f) openT = -1f;
         }
+    }
+
+    /// <summary>'E': the stake barrier that shuts the crack's edge off from the village (P3): always solid, taller than the
+    /// golem's jump. What is seen is built with the village dressing (RoomView.StakeBarrier).</summary>
+    public sealed class BarrierEntity : RoomEntity
+    {
+        /// <inheritdoc/>
+        protected override void Build() => RoomView.SolidBox(transform, Cells);
     }
 }

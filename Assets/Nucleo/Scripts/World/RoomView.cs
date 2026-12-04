@@ -76,7 +76,7 @@ namespace Nucleo.World
             if (y < 0 && x >= 0 && x < g.W) return !Open(g.At(x, 0));
             return true;
         }
-        static bool IsSolidish(char c) => c == '#' || c == 'c' || c == 'D' || c == 'F' || c == 'k' || c == 'w' || c == 'M' || c == 'L' || c == 'Q' || c == 'n' || c == 'r' || c == 't' || c == 'p';
+        static bool IsSolidish(char c) => c == '#' || c == 'E' || c == 'c' || c == 'D' || c == 'F' || c == 'k' || c == 'w' || c == 'M' || c == 'L' || c == 'Q' || c == 'n' || c == 'r' || c == 't' || c == 'p';
 
         /// <summary>The zone's shared materials and models.</summary>
         public RoomKit Kit => kit;
@@ -285,7 +285,7 @@ namespace Nucleo.World
                 float rad = Mathf.Max(r.width, r.height) * 0.5f + extra;
                 if (rad > bestCorrupt) { bestCorrupt = rad; CorruptCenter = new Vector3(r.center.x, r.center.y, 0.5f); CorruptRadius = rad; }
             }
-            foreach (char ch in "cDFkwMKNSXBAmLQneobqgjzuyWsxdrtafGCRp")
+            foreach (char ch in "cDFkwMKNSXBAmLQneobqgjzuyWsxdrtafCRpE")
                 foreach (var cells in g.Groups(ch))
                 {
                     var r = RoomGrid.Bounds(cells);
@@ -329,8 +329,8 @@ namespace Nucleo.World
                         't' => go.AddComponent<PlugEntity>(),
                         'a' => go.AddComponent<SourceKnotEntity>(),
                         'f' => go.AddComponent<SourceKnotEntity>(),
-                        'G' => go.AddComponent<GuardEntity>(),
                         'R' => go.AddComponent<CellBarsEntity>(),
+                        'E' => go.AddComponent<BarrierEntity>(),
                         _ => go.AddComponent<BossSpawnEntity>(),
                     };
                     e.Init(this, kit, id, ch, r, state);

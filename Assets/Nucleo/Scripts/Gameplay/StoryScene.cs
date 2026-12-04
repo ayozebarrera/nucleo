@@ -26,6 +26,19 @@ namespace Nucleo.Gameplay
         public string music = "prologue_theme";
         /// <summary>The shots in order.</summary>
         public StoryShot[] shots = Array.Empty<StoryShot>();
+        /// <summary>Cinema bars over the whole scene (the prologue's vignettes); null or <c>px</c> 0: none (the ending).</summary>
+        public LetterboxDef letterbox;
+        /// <summary>A line appears this long after its cue (s): the vignette's text comes 0.8 s after the fade in.</summary>
+        public float textDelay;
+        /// <summary>Seconds a held vignette waits for the button before going on by itself (0: never; a tuning knob).</summary>
+        public float autoAdvance;
+        /// <summary>The people of the scene who are neither the giant nor the friend (the laboratory's scientists), by id.</summary>
+        public HumanProfile[] humans = Array.Empty<HumanProfile>();
+        /// <summary>The playable edge that follows the vignettes (prologue only; null in the ending).</summary>
+        public StoryEdge edge;
+
+        /// <summary>The human profile <paramref name="id"/>, or null.</summary>
+        public HumanProfile Human(string id) => Array.Find(humans ?? Array.Empty<HumanProfile>(), h => h != null && h.id == id);
 
         /// <summary>Seconds a line of <paramref name="text"/> stays on screen.</summary>
         public float LineSeconds(string text) => lineBase + linePerChar * (text?.Length ?? 0);
@@ -52,6 +65,161 @@ namespace Nucleo.Gameplay
         public StoryCamera camera = new();
         /// <summary>Timed cues (actors, sounds, lines).</summary>
         public StoryCue[] cues = Array.Empty<StoryCue>();
+        /// <summary>A vignette: after <see cref="seconds"/> minus its fade out the scene waits for the accept button (the
+        /// fade out runs after the press).</summary>
+        public bool hold;
+        /// <summary>The cell's bars in this shot: "open", "closed" or "" (as they are).</summary>
+        public string bars = "";
+        /// <summary>The giant's chain: "wrist" (from the wall to his wrist), "floor" (lying open on the floor) or "" (none).</summary>
+        public string chain = "";
+        /// <summary>Who stands where, in what pose: placed when the shot starts and held still (a vignette).</summary>
+        public StoryActor[] actors = Array.Empty<StoryActor>();
+        /// <summary>Things placed in the shot (the glowing stone, the flask, the guards' lanterns).</summary>
+        public StoryProp[] props = Array.Empty<StoryProp>();
+    }
+
+    /// <summary>One actor of a vignette, still in a pose (design/narrativa/prologo-escena.md, "Viñetas, no animación").</summary>
+    [Serializable]
+    public sealed class StoryActor
+    {
+        /// <summary>"giant", "friend" or "human" (with <see cref="id"/> a profile of <see cref="StoryScript.humans"/>).</summary>
+        public string who = "";
+        /// <summary>The human's profile id.</summary>
+        public string id = "";
+        /// <summary>Room x (m) and depth z (m, toward the back; 0 = the play plane).</summary>
+        public float x, z;
+        /// <summary>Facing: +1 right, -1 left (0: the actor's own).</summary>
+        public float face;
+        /// <summary>Giant: "rest" (curled), "sit" (sitting up, alert), "rising" (half up), "stand". Friend and humans:
+        /// "stand", "crouch", "reach" (an open hand), "point". </summary>
+        public string pose = "stand";
+        /// <summary>What it holds: "lantern" (in the hand), "lantern-ground" (on the floor beside it), "tablet", "flask".</summary>
+        public string prop = "";
+        /// <summary>Seconds after the line appears when a "!" pops over the head (negative: none).</summary>
+        public float mark = -1f;
+    }
+
+    /// <summary>A thing placed in a vignette.</summary>
+    [Serializable]
+    public sealed class StoryProp
+    {
+        /// <summary>"stone" (the small glowing stone), "flask" (the sample flask: <c>value</c> 1 lit, 0 empty),
+        /// "guards" (three guards' lanterns far off, swaying), "lantern" (a lantern on the floor).</summary>
+        public string kind = "";
+        /// <summary>Room x, y (≤ 0: on the floor) and depth z (m).</summary>
+        public float x, y, z;
+        /// <summary>A number: the flask lit; the stone beating with the core (1) or alone (0).</summary>
+        public float value;
+    }
+
+    /// <summary>The cinema bars (design/narrativa/prologo-escena.md, "Franjas de cinemática"): px on the 640x360 grid,
+    /// seconds to slide in, to slide out when the player gets control, and the HUD's fade after them.</summary>
+    [Serializable]
+    public sealed class LetterboxDef
+    {
+        /// <summary>Height of each bar (grid px).</summary>
+        public float px = 40f;
+        /// <summary>Slide in, slide out, HUD fade in (s).</summary>
+        public float inSeconds = 0.5f, outSeconds = 0.8f, hudSeconds = 0.4f;
+    }
+
+    /// <summary>The playable edge of P3 after the vignettes ("El borde, jugable"): where everyone stands, the friend's three
+    /// lines and the beats of the lantern and the climb onto the shoulder. Times in seconds, positions in room metres.</summary>
+    [Serializable]
+    public sealed class StoryEdge
+    {
+        /// <summary>The room.</summary>
+        public string room = "P3";
+        /// <summary>The giant's x and the friend's x on the lip.</summary>
+        public float giantX = 22f, friendX = 24.5f;
+        /// <summary>The friend's three lines (loc keys) and the speaker's name.</summary>
+        public string[] lines = Array.Empty<string>();
+        /// <summary>Speaker (loc key).</summary>
+        public string speaker = "loc:prologue.speaker";
+        /// <summary>Fade from black, the friend turns round, the least a line stays before the button moves it on.</summary>
+        public float fadeIn = 0.6f, turnAt = 1f, lineMin = 1.2f;
+        /// <summary>The lantern: the throw's flight, the delay to the far landing and the light coming up, its x landing.</summary>
+        public float throwSeconds = 0.9f, lightDelay = 1.2f, throwToX = 28.5f;
+        /// <summary>The climb onto the shoulder: the giant crouches, the friend climbs, the giant stands (total).</summary>
+        public float crouchSeconds = 0.4f, climbSeconds = 1.2f;
+        /// <summary>The fall into G1: fade to black during the fall, and the fade up on arrival.</summary>
+        public float fallFade = 1f, arrivalFade = 1.2f;
+        /// <summary>In G1: getting off the shoulder, then walking to the lantern (m/s).</summary>
+        public float dismountSeconds = 0.5f, walkSpeed = 2.4f;
+        /// <summary>The guards' lanterns behind the barrier (room x, Medio band).</summary>
+        public float[] guardLanterns = Array.Empty<float>();
+    }
+
+    /// <summary>
+    /// The cinema bars and the HUD under them, on their own clock (pure): <see cref="In"/> slides the bars in, <see cref="Out"/>
+    /// slides them out and then fades the HUD in. Used by the vignettes and the edge (ZoneGame draws them).
+    /// </summary>
+    public sealed class Letterbox
+    {
+        readonly LetterboxDef def;
+        float k, hud = 1f; int dir; // dir: +1 sliding in, -1 sliding out, 0 still
+
+        /// <summary>Makes one, bars out and HUD on.</summary>
+        public Letterbox(LetterboxDef d) { def = d ?? new LetterboxDef(); }
+
+        /// <summary>How far in the bars are (0 out .. 1 in).</summary>
+        public float Amount => k;
+        /// <summary>Height of each bar now (grid px).</summary>
+        public float Bar => Mathf.Round(def.px * Mathf.SmoothStep(0f, 1f, k));
+        /// <summary>The HUD's alpha (0 while the bars are in, fading up after they leave).</summary>
+        public float Hud => hud;
+        /// <summary>True while the bars are on screen at all.</summary>
+        public bool Shown => k > 0f;
+
+        /// <summary>Bars slide in (the HUD goes at once).</summary>
+        public void In() { dir = 1; hud = 0f; }
+        /// <summary>Bars in at once (a scene that starts under them).</summary>
+        public void Set() { dir = 0; k = 1f; hud = 0f; }
+        /// <summary>Bars slide out, then the HUD fades in.</summary>
+        public void Out() { dir = -1; }
+
+        /// <summary>Advances <paramref name="dt"/> seconds.</summary>
+        public void Tick(float dt)
+        {
+            if (dir > 0) { k = Mathf.Min(1f, k + dt / Mathf.Max(0.01f, def.inSeconds)); if (k >= 1f) dir = 0; }
+            else if (dir < 0)
+            {
+                if (k > 0f) k = Mathf.Max(0f, k - dt / Mathf.Max(0.01f, def.outSeconds));
+                else { hud = Mathf.Min(1f, hud + dt / Mathf.Max(0.01f, def.hudSeconds)); if (hud >= 1f) dir = 0; }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The button on a held vignette or an edge line ("Avance con botón"): pressing before <c>min</c> seconds only writes
+    /// the whole text at once; from <c>min</c> on the "go on" mark shows and a press moves on. After <c>auto</c> seconds
+    /// (0: never) it moves on by itself.
+    /// </summary>
+    public sealed class StoryAdvance
+    {
+        /// <summary>What a press did.</summary>
+        public enum Result { None, CompleteText, Next }
+
+        /// <summary>True once the text was completed by a press.</summary>
+        public bool TextForced { get; private set; }
+
+        /// <summary>A new vignette or line.</summary>
+        public void Reset() => TextForced = false;
+
+        /// <summary>True when the "go on" mark shows.</summary>
+        public static bool Ready(float local, float min) => local >= min;
+
+        /// <summary>The button was pressed at <paramref name="local"/> seconds into the vignette (<paramref name="textDone"/>:
+        /// the line is fully written or there is none).</summary>
+        public Result Press(float local, float min, bool textDone)
+        {
+            if (local >= min) return Result.Next;
+            if (!textDone && !TextForced) { TextForced = true; return Result.CompleteText; }
+            return Result.None;
+        }
+
+        /// <summary>True when a vignette waiting since <paramref name="min"/> goes on by itself at <paramref name="local"/>.</summary>
+        public static bool Auto(float local, float min, float auto) => auto > 0f && local >= min + auto;
     }
 
     /// <summary>
@@ -71,6 +239,8 @@ namespace Nucleo.Gameplay
         public float panStart, panSeconds;
         /// <summary>Dolly toward the plane (m) and its duration (0: the whole shot).</summary>
         public float push, pushSeconds;
+        /// <summary>A still dolly toward the plane (m) the shot starts at (a closer shot); the push adds to it.</summary>
+        public float zoom;
     }
 
     /// <summary>
@@ -172,23 +342,37 @@ namespace Nucleo.Gameplay
         }
 
         /// <summary>The line on screen at <paramref name="t"/> (null: none) and how long it has been on.</summary>
-        public string LineAt(float t, out float elapsed)
+        public string LineAt(float t, out float elapsed) => LineAt(t, out elapsed, out _);
+
+        /// <summary>The line on screen at <paramref name="t"/>, how long it has been on and who says it (the cue's
+        /// <c>id</c>, else the script's speaker). A line appears <see cref="StoryScript.textDelay"/> after its cue; in a
+        /// held vignette it stays to the shot's end.</summary>
+        public string LineAt(float t, out float elapsed, out string speaker)
         {
-            elapsed = 0f;
+            elapsed = 0f; speaker = null;
             string best = null; float bestAt = float.NegativeInfinity;
             for (int i = 0; i < starts.Length; i++)
             {
-                var cues = script.shots[i].cues;
-                if (cues == null) continue;
-                foreach (var c in cues)
+                var sh = script.shots[i];
+                if (sh.cues == null) continue;
+                foreach (var c in sh.cues)
                 {
                     if (c == null || c.who != "line") continue;
-                    float at = starts[i] + c.at;
-                    if (t >= at && t < at + script.LineSeconds(c.text) && at > bestAt) { best = c.text; bestAt = at; }
+                    float at = starts[i] + c.at + script.textDelay;
+                    float until = sh.hold ? starts[i] + sh.seconds : at + script.LineSeconds(c.text);
+                    if (t >= at && t < until && at > bestAt) { best = c.text; bestAt = at; speaker = string.IsNullOrEmpty(c.id) ? script.speaker : c.id; }
                 }
             }
             if (best != null) elapsed = t - bestAt;
             return best;
+        }
+
+        /// <summary>Where the clock stops in shot <paramref name="i"/> until the button (a held vignette: its end minus its
+        /// fade out); NaN when it does not wait.</summary>
+        public float HoldAt(int i)
+        {
+            var s = script.shots[i];
+            return s.hold ? starts[i] + Mathf.Max(0f, s.seconds - s.fadeOut) : float.NaN;
         }
 
         /// <summary>Black over the picture at <paramref name="t"/> (0 clear, 1 black) from the shots' fades.</summary>
@@ -223,9 +407,9 @@ namespace Nucleo.Gameplay
         public float CameraPush(int i, float local)
         {
             var s = script.shots[i]; var c = s.camera ?? new StoryCamera();
-            if (c.push == 0f) return 0f;
+            if (c.push == 0f) return c.zoom;
             float len = c.pushSeconds > 0f ? c.pushSeconds : s.seconds;
-            return c.push * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(local / Mathf.Max(0.01f, len)));
+            return c.zoom + c.push * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(local / Mathf.Max(0.01f, len)));
         }
 
         /// <summary>Problems of the script (lines that overlap or run past their shot, cues after the shot's end).</summary>
@@ -248,7 +432,7 @@ namespace Nucleo.Gameplay
                 {
                     if (c.at < lineEnd - 1e-4f) bad.Add($"{s.id}: line \"{c.text}\" starts before the previous one ends");
                     lineEnd = c.at + script.LineSeconds(c.text);
-                    if (lineEnd > s.seconds + 1e-4f) bad.Add($"{s.id}: line \"{c.text}\" runs past the shot's end");
+                    if (!s.hold && lineEnd > s.seconds + 1e-4f) bad.Add($"{s.id}: line \"{c.text}\" runs past the shot's end");
                 }
             }
             return bad;

@@ -46,10 +46,12 @@ namespace Nucleo.World
         /// (campamento-y-peticiones.md § 5 rule 3). Set by the room.</summary>
         public bool Greet;
         float greetT = 99f;
-        bool hasCamp = true;
+        bool waits = true;
         float walkPhase, walkK;
         /// <summary>Stays seated by the fire whatever the giant does (the title's set), and the fire's halo breathes.</summary>
         public bool Camped;
+        /// <summary>Held seated whatever the giant does (riding on the golem's shoulder in the prologue's edge).</summary>
+        public bool Seated;
         /// <summary>How he walks and stands (the defaults are his; shared with the villagers through HumanKit).</summary>
         public HumanGait Gait = HumanGait.Friend;
 
@@ -65,11 +67,16 @@ namespace Nucleo.World
         /// (may be null).</summary>
         public void Build(Material template, Material glow) => Build(template, glow, true);
 
-        /// <summary>Builds the friend, with his camp or without it (the prologue: he is on the move, standing).</summary>
-        public void Build(Material template, Material glow, bool camp)
+        /// <summary>Builds the friend, with his camp or without it (the prologue's vignettes: standing or crouching).</summary>
+        public void Build(Material template, Material glow, bool camp) => Build(template, glow, camp, camp);
+
+        /// <summary>Builds the friend, with his camp or without it. <paramref name="waitsSeated"/>: he sits while the
+        /// giant is away and stands up for it (at his camp, and in G1 before the camp is set up, E0); false: he stands,
+        /// or crouches when told (the prologue's vignettes).</summary>
+        public void Build(Material template, Material glow, bool camp, bool waitsSeated)
         {
-            hasCamp = camp;
-            if (!camp) { sitting = false; sitK = 0f; }
+            waits = waitsSeated;
+            if (!waits) { sitting = false; sitK = 0f; }
             // Palette ramps (shadow, mid, light, high), all from NucleoPalette.
             var coat = Toon(template, "3a2921", "5a3d2b", "7f5738", "d97a3e");
             var coatDark = Toon(template, "1c1924", "3a2921", "5a3d2b", "7f5738");
@@ -313,11 +320,11 @@ namespace Nucleo.World
 
             // Sit by the fire while the giant is away, stand when it comes close or talks to him.
             bool wasSitting = sitting;
-            if (Camped) sitting = true;
-            else if (!hasCamp) sitting = Crouch && !Talking && WalkSpeed < 0.05f;
-            else if (Talking || dist < StandNear) sitting = false;
+            if (Camped || Seated) sitting = true;
+            else if (!waits) sitting = Crouch && !Talking && WalkSpeed < 0.05f;
+            else if (WalkSpeed > 0.05f || Talking || dist < StandNear) sitting = false;
             else if (dist > SitFar) sitting = true;
-            if (wasSitting && !sitting && Greet && !Talking && hasCamp) greetT = 0f;
+            if (wasSitting && !sitting && Greet && !Talking && waits) greetT = 0f;
             greetT += dt;
             walkK = Mathf.MoveTowards(walkK, WalkSpeed > 0.05f ? 1f : 0f, dt * 5f);
             walkPhase += dt * WalkSpeed * Gait.cadence * Mathf.PI / 1.0f;
@@ -325,7 +332,7 @@ namespace Nucleo.World
 
             // Facing: towards the giant when standing (with a dead zone), towards the fire when seated.
             if (WalkSpeed > 0.05f) facing = WalkDir >= 0f ? 1f : -1f;
-            else if (!hasCamp) { if (Mathf.Abs(dx) > 0.35f) facing = Mathf.Sign(dx); }
+            else if (!waits) { if (Mathf.Abs(dx) > 0.35f) facing = Mathf.Sign(dx); }
             else if (!sitting && sitK < 0.5f) { if (Mathf.Abs(dx) > 0.35f) facing = Mathf.Sign(dx); }
             else if (sitK > 0.5f) facing = -1f;
             if (FaceOverride != 0f && WalkSpeed < 0.05f) facing = Mathf.Sign(FaceOverride);

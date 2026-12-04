@@ -416,38 +416,54 @@ namespace Nucleo.World
         public void Break() { state.SetFlag(Id); gameObject.SetActive(false); }
     }
 
-    /// <summary>'A' the friend's camp: he waits here; press interact (E) nearby to talk. Right after the told prologue
-    /// he is still up at the edge (design/narrativa/prologo-escena.md, "Decisiones tomadas"): the first time G1 shows only
-    /// the lantern he left; from the next visit he is here with his camp.</summary>
+    /// <summary>'A' the friend's place in G1: he is always here (design/narrativa/prologo-escena.md, the canon of
+    /// 2026-12-04); press interact (E) nearby to talk. Until the golem first leaves G1 it is E0: him by the lantern he
+    /// threw down the crack, his pack on the floor, sitting on a stone; then his camp is set up (E1, campamento:montado,
+    /// <see cref="Camp.CampSet"/>). On the first arrival he rides in on the golem's shoulder, gets down and walks to the
+    /// lantern (<see cref="FriendRide"/>).</summary>
     public sealed class FriendEntity : RoomEntity
     {
         Friend friend;
-        bool away;
+        Transform home;
+        FriendRide ride; bool rideChecked, walkingHome;
 
         /// <inheritdoc/>
         protected override void Build()
         {
-            away = state.Flag(ZoneGame.FriendUpFlag) && !state.Flag(ZoneGame.FriendDownFlag) && (ZoneGame.Current == null || !ZoneGame.Current.TitleOpen);
-            if (away)
-            {
-                // the empty camp site: a lantern on the ground, lit
-                var lamp = ZoneGame.Current != null ? ZoneGame.Current.MakeToon("f5b45c", "f2d27a", "fffbe3", "fffbe3") : kit.coat;
-                lamp.SetFloat("_CorruptImmune", 1f); lamp.SetColor("_Emission", NucleoPalette.Hex("f5b45c") * 0.8f);
-                var brass = ZoneGame.Current != null ? ZoneGame.Current.MakeToon("3a2921", "7f5738", "d97a3e", "f5b45c") : kit.coat;
-                float fy = -Cells.height * 0.5f;
-                Mesh("LanternLight", ProcMesh.Rock(7, new Vector3(0.14f, 0.2f, 0.14f), 1, 0.04f), lamp, new Vector3(0.6f, fy + 0.12f, 0.4f));
-                Mesh("LanternTop", ProcMesh.Rock(8, new Vector3(0.18f, 0.05f, 0.18f), 1, 0.04f), brass, new Vector3(0.6f, fy + 0.24f, 0.4f));
-                return;
-            }
+            var game = ZoneGame.Current;
+            bool title = game != null && game.TitleOpen;
+            bool camped = title || Camp.CampSet(state);
+            home = new GameObject("Home").transform;
+            home.SetParent(transform, false);
+            home.localPosition = new Vector3(0, -Cells.height * 0.5f, 0.6f);
             friend = new GameObject("Friend").AddComponent<Friend>();
-            friend.transform.SetParent(transform, false);
-            friend.transform.localPosition = new Vector3(0, -Cells.height * 0.5f, 0.6f);
+            friend.transform.SetParent(home, false);
             // Warm halo over his camp fire (same additive light shader as the shafts).
             var glow = new Material(kit.shaft);
             glow.SetColor("_Color", NucleoPalette.Hex("f5b45c").linear); glow.SetFloat("_Intensity", 0.35f); glow.SetFloat("_Mote", 2f);
-            friend.Build(kit.coat, glow);
+            friend.Build(kit.coat, glow, camped, true);
+            if (!camped && game != null) BuildE0(game);
+            Debug.Log($"[Camp] friend in {room?.Def?.id}: {(camped ? "camp set up (E1)" : "first night (E0)")}");
+            rideChecked = camped;
             // what grows around him (campamento-y-peticiones.md): only here in G1, never in the title's set
-            if (ZoneGame.Current != null) friend.gameObject.AddComponent<CampSet>().Init(kit, state, ZoneGame.Current.Camp, room);
+            if (game != null) home.gameObject.AddComponent<CampSet>().Init(kit, state, game.Camp, room);
+        }
+
+        // E0 (campamento-y-peticiones.md § 3.1): the lantern that fell first, lit, at local x 0.6; his pack behind on the
+        // left; the stone he sits on.
+        void BuildE0(ZoneGame game)
+        {
+            var lantern = PrologueProps.Lantern(game, room, home, 1.6f);
+            lantern.transform.localPosition = new Vector3(0.6f, 0.12f, -0.1f);
+            var leather = game.MakeToon("1c1924", "3a2921", "5a3d2b", "7f5738");
+            var canvas = game.MakeToon("3a2921", "5a3d2b", "7f5738", "a6784b");
+            var stone = game.MakeToon("26232c", "3f3b45", "5f5a5c", "837b75");
+            var pack = new GameObject("Pack").transform; pack.SetParent(home, false); pack.localPosition = new Vector3(-0.5f, 0f, 0.8f);
+            PrologueProps.Part(pack, ProcMesh.Rock(461, new Vector3(0.5f, 0.6f, 0.38f), 1, 0.05f, 0.2f), canvas, new Vector3(0f, 0.3f, 0f));
+            PrologueProps.Part(pack, ProcMesh.Rock(462, new Vector3(0.44f, 0.16f, 0.34f), 1, 0.05f), leather, new Vector3(0f, 0.6f, -0.02f));
+            PrologueProps.Part(pack, ProcMesh.Rock(463, new Vector3(0.5f, 0.06f, 0.1f), 1, 0.05f), leather, new Vector3(0f, 0.34f, -0.2f));
+            var seat = new GameObject("Seat").transform; seat.SetParent(home, false);
+            PrologueProps.Part(seat, ProcMesh.Rock(464, new Vector3(0.6f, 0.44f, 0.5f), 1, 0.06f, 0.3f), stone, new Vector3(0f, 0.2f, 0.08f));
         }
 
         float reach; bool reaching;
@@ -456,6 +472,7 @@ namespace Nucleo.World
         {
             var g = ZoneGame.Current;
             if (g == null || friend == null) return;
+            Arrival(g);
             friend.LookAt = g.PlayerPosition;
             friend.Talking = g.Talking;
             friend.TalkLine = g.TalkLine;
@@ -470,13 +487,46 @@ namespace Nucleo.World
             friend.Reach = reach;
         }
 
+        // The first arrival (prologo-escena.md, "Llegada a G1"): on the shoulder, down beside the golem, then to his lantern.
+        void Arrival(ZoneGame g)
+        {
+            if (!rideChecked)
+            {
+                rideChecked = true;
+                if (!g.TakeArrivalRide()) return;
+                ride = friend.gameObject.AddComponent<FriendRide>();
+                ride.Mount(g, friend, 0f);
+                arriveT = 0f;
+            }
+            var e = g.EdgeConfig;
+            if (ride != null)
+            {
+                arriveT += Time.deltaTime;
+                if (arriveT >= 0.3f && !walkingHome)
+                {
+                    var floor = g.PlayerPosition + new Vector3(1.1f, 0f, home.position.z - g.PlayerPosition.z);
+                    ride.Dismount(floor, e.dismountSeconds);
+                    walkingHome = true;
+                }
+                return;
+            }
+            if (!walkingHome) return;
+            var p = friend.transform.localPosition;
+            p.y = 0f; p.z = 0f;
+            p.x = Mathf.MoveTowards(p.x, 0f, e.walkSpeed * Time.deltaTime);
+            friend.WalkSpeed = Mathf.Abs(p.x) > 0.01f ? e.walkSpeed : 0f; friend.WalkDir = -Mathf.Sign(p.x);
+            friend.transform.localPosition = p;
+            if (Mathf.Abs(p.x) <= 0.01f) { friend.transform.localPosition = Vector3.zero; friend.WalkSpeed = 0f; walkingHome = false; friend.FaceOverride = 0f; }
+        }
+        float arriveT;
+
         /// <inheritdoc/>
         public override float Reach => 1.8f; // talk from in front of him, not only standing on top of him
 
         /// <inheritdoc/>
         public override void OnPlayerOverlap(ZoneGame game)
         {
-            if (away) return;
+            if (ride != null || walkingHome) return;
             if (game.TryTalk()) return;
             game.Prompt(WorldBounds.center + Vector3.up * 2.8f, Loc.T("hud.verb.talk"));
         }
