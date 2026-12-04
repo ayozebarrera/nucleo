@@ -250,7 +250,7 @@
           "ids": []
         }
       ],
-      "source": "design/sistemas/economia-y-mejoras.md § 11.2 (every FRAGMENTO in the rooms)"
+      "source": "design/sistemas/economia-y-mejoras.md section 11.2 (every FRAGMENTO in the rooms)"
     },
     {
       "id": "CORAZONES",
@@ -297,7 +297,7 @@
           "n": 1
         }
       ],
-      "source": "design/narrativa/campamento-y-peticiones.md § 4 (the deliver entries of campamento.json)"
+      "source": "design/narrativa/campamento-y-peticiones.md section 4 (the deliver entries of campamento.json)"
     },
     {
       "id": "DESCANSOS",
