@@ -19,31 +19,31 @@
    - polillas acuden a la luz del núcleo.
 
    Los datos van en `vida.json`, pensado para ampliarlo con las especies de cada zona.
-2. **Purificar se nota en el mundo** **[cola]**:
+2. **Purificar se nota en el mundo** **[en marcha]** (rama `mundo-vivo-ac`, junto con el punto 6; los enemigos reaparecen como hasta ahora hasta que decida el desarrollador):
    - una sala purificada recupera vida poco a poco (flores, luciérnagas, agua clara);
    - al vencer al jefe cambia toda la zona (luz, niebla, música, fauna).
 
    Diseño hecho en `design/narrativa/mundo-vivo.md` (parte A): cada sala pasa por tres estados (corrupta, limpia y viva), y cada zona curada tiene su propia luz, niebla, música y fauna.
-3. **Fauna propia de cada zona, sin combate** **[en marcha]** (rama `fauna-zonas`; también un pájaro CC0 de verdad):
+3. **Fauna propia de cada zona, sin combate**: **HECHO** y fusionado. Lo flojo: los peces se ven pálidos, el modelo de la ranita es pesado y faltan capturas de la salamandra en la pared y del Núcleo (rama `fauna-zonas`; también un pájaro CC0 de verdad):
    - Lagos: peces y medusas pequeñas.
    - Sima: murciélagos colgando.
    - Hornos: salamandras.
    - Aguas muertas: garzas de piedra.
 
    Los modelos serán CC0 adaptados, con el contorno y la paleta del gólem.
-4. **Rastros de historia sin diálogo** **[cola]**:
+4. **Rastros de historia sin diálogo** **[espera las decisiones de canon 1 y 2]**:
    - objetos perdidos de los aldeanos;
    - inscripciones;
    - ecos o siluetas del pasado al tocar un glifo.
 
    Diseño hecho en `mundo-vivo.md` (parte B): 18 rastros (4 objetos, 6 inscripciones y 8 ecos). Cuentan para el porcentaje de completado.
-5. **El mundo se mueve solo** **[cola, tras el punto 3]**:
+5. **El mundo se mueve solo** **[en marcha]** (rama `mundo-se-mueve`):
    - ráfagas de viento en Cornisa;
    - erupciones pequeñas en Hornos;
    - el agua que respira en Lagos;
    - piedras que caen a lo lejos;
    - el latido del Núcleo, más fuerte cuanto más se baja.
-6. **El campamento evoluciona** **[cola]**:
+6. **El campamento evoluciona** **[en marcha]** (rama `mundo-vivo-ac`; los objetos que vienen de los rastros esperan al punto 4):
    - cambia con el porcentaje de completado y con lo que trae el gólem (dibujos, plantas, objetos de cada zona);
    - el amigo comenta lo último que ha pasado.
 

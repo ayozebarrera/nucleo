@@ -93,7 +93,7 @@ namespace Nucleo.Tests
             var c = new Critter(Bat(), home, 10f, 10f, 4);
             Run(c, 0.1f, At(new Vector2(12f, 6f)));
             Assert.That(c.State, Is.EqualTo(CritterState.Flee));
-            Run(c, 0.5f, At(new Vector2(12f, 6f)));
+            Run(c, 0.7f, At(new Vector2(12f, 6f))); // after the short drop off its perch (Critter.DropTime)
             Assert.That(c.Pos.y, Is.GreaterThan(home.y));
             Assert.That(c.Pos.x, Is.LessThan(home.x), "away from the golem");
             Run(c, 1.2f, At(new Vector2(12f, 6f)));

@@ -68,6 +68,9 @@ namespace Nucleo.Gameplay
         Fly,
         /// <summary>Drifts round its home; drawn to the golem's core when it stands still, scattered when it moves.</summary>
         Moth,
+        /// <summary>Swims round its home inside its pool (fish, jellyfish); when the golem wades in near it, it darts to the
+        /// far bottom corner of the pool and waits there until the golem has left the water or gone far.</summary>
+        Swim,
     }
 
     /// <summary>One kind of small creature (vida.json "species").</summary>
@@ -78,10 +81,28 @@ namespace Nucleo.Gameplay
         public string id;
         /// <summary>Baked creature (Assets/Art/Models/Creatures/&lt;model&gt;.bytes).</summary>
         public string model;
-        /// <summary>"run", "fly" or "moth" (<see cref="CritterMotion"/>).</summary>
+        /// <summary>"run", "fly", "moth" or "swim" (<see cref="CritterMotion"/>).</summary>
         public string motion = "run";
-        /// <summary>Fly only: "hang" (from a ceiling cell, upside down) or "circle" (a lazy loop high in the room).</summary>
+        /// <summary>Fly only: "hang" (from a ceiling cell, upside down; drops off before it flies), "stand" (on a floor,
+        /// still, takes off when startled: herons), "circle" (a lazy loop high in an open room) or "cross" (a wide pass
+        /// back and forth at mid height, any room: a bat crossing a cave).</summary>
         public string perch = "hang";
+        /// <summary>Run only: "floor" (scuttles along a floor) or "wall" (clings to a wall and runs up and down it; its
+        /// ends are the cracks it hides in).</summary>
+        public string surface = "floor";
+        /// <summary>Run only: hop height (m) while it moves (frogs); 0 = it walks.</summary>
+        public float hop;
+        /// <summary>Fly "hang": how many hang together in one cluster (each still counts against the room cap).</summary>
+        public int cluster = 1;
+        /// <summary>Swim: it only takes fright when the golem is in the water (else the golem walking along the shore
+        /// would scare it too).</summary>
+        public bool fearInWater = true;
+        /// <summary>View only: a perched creature sways this many degrees (bats on their perch, so they read as alive and not
+        /// as roots); 0 = none.</summary>
+        public float sway;
+        /// <summary>View only: eyes (material "Eyes"/"Eye") flash every this many seconds on average (0 = never), for
+        /// <see cref="blinkTime"/> s at <see cref="blinkGlow"/> times their light colour.</summary>
+        public float blinkEvery, blinkTime = 0.35f, blinkGlow = 2.5f;
         /// <summary>Size (m) of the rest-pose extent named by <see cref="measure"/> ("x", "y", "z").</summary>
         public float size = 0.35f;
         /// <summary>Which rest-pose extent <see cref="size"/> sets.</summary>
@@ -114,9 +135,15 @@ namespace Nucleo.Gameplay
         public EnemyPaint[] paint = Array.Empty<EnemyPaint>();
 
         /// <summary>The motion parsed from <see cref="motion"/> (unknown = Run).</summary>
-        public CritterMotion Motion => motion switch { "fly" => CritterMotion.Fly, "moth" => CritterMotion.Moth, _ => CritterMotion.Run };
-        /// <summary>True for fly species that circle instead of hanging.</summary>
-        public bool Circles => perch == "circle";
+        public CritterMotion Motion => motion switch { "fly" => CritterMotion.Fly, "moth" => CritterMotion.Moth, "swim" => CritterMotion.Swim, _ => CritterMotion.Run };
+        /// <summary>True for fly species that keep flying at home ("circle" and "cross") instead of perching.</summary>
+        public bool Circles => perch == "circle" || perch == "cross";
+        /// <summary>True for fly species that hang from a ceiling.</summary>
+        public bool Hangs => Motion == CritterMotion.Fly && perch == "hang";
+        /// <summary>True for fly species that stand on a floor (and take off from it).</summary>
+        public bool Stands => Motion == CritterMotion.Fly && perch == "stand";
+        /// <summary>True for run species that live on a wall.</summary>
+        public bool OnWall => Motion == CritterMotion.Run && surface == "wall";
     }
 
     /// <summary>One species in a biome: how many per 30 m of room width and in which rooms.</summary>
@@ -127,7 +154,8 @@ namespace Nucleo.Gameplay
         public string species;
         /// <summary>Count per 30 m of room width (rounded; at least 1 if above 0).</summary>
         public float per30m = 1f;
-        /// <summary>"any", "sky" (rooms open to the sky) or "interior".</summary>
+        /// <summary>"any", "sky" (rooms open to the sky), "interior" or "water" (rooms with a pool; also the swimmers'
+        /// only rooms, whatever this says).</summary>
         public string where = "any";
     }
 
@@ -190,7 +218,11 @@ namespace Nucleo.Gameplay
 
         /// <summary>Creatures of each entry for a room <paramref name="width"/> m wide, in list order, never more than
         /// <see cref="maxCrittersPerRoom"/> in total; entries that do not fit the room (sky/interior) get 0.</summary>
-        public int[] Counts(LifeBiome b, float width, bool sky)
+        public int[] Counts(LifeBiome b, float width, bool sky) => Counts(b, width, sky, true);
+
+        /// <summary><see cref="Counts(LifeBiome,float,bool)"/> for a room that has (<paramref name="water"/>) a pool or not:
+        /// swimmers and "water" entries get 0 in a dry room.</summary>
+        public int[] Counts(LifeBiome b, float width, bool sky, bool water)
         {
             if (b == null) return Array.Empty<int>();
             var n = new int[b.life.Length];
@@ -199,6 +231,8 @@ namespace Nucleo.Gameplay
             {
                 var e = b.life[i];
                 if (e.per30m <= 0f || (e.where == "sky" && !sky) || (e.where == "interior" && sky)) continue;
+                var sp = Species(e.species);
+                if (!water && (e.where == "water" || (sp != null && sp.Motion == CritterMotion.Swim))) continue;
                 int want = Mathf.Max(1, Mathf.RoundToInt(e.per30m * width / 30f));
                 n[i] = Mathf.Min(want, left);
                 left -= n[i];
@@ -216,7 +250,10 @@ namespace Nucleo.Gameplay
             foreach (var s in species)
             {
                 if (string.IsNullOrEmpty(s.id) || string.IsNullOrEmpty(s.model)) e.Add("species without id or model");
-                if (s.motion != "run" && s.motion != "fly" && s.motion != "moth") e.Add($"species {s.id}: unknown motion '{s.motion}'");
+                if (s.motion != "run" && s.motion != "fly" && s.motion != "moth" && s.motion != "swim") e.Add($"species {s.id}: unknown motion '{s.motion}'");
+                if (s.motion == "fly" && s.perch != "hang" && s.perch != "stand" && s.perch != "circle" && s.perch != "cross") e.Add($"species {s.id}: unknown perch '{s.perch}'");
+                if (s.surface != "floor" && s.surface != "wall") e.Add($"species {s.id}: unknown surface '{s.surface}'");
+                if (s.cluster < 1 || s.cluster > 4) e.Add($"species {s.id}: cluster must be 1..4");
                 if (s.size <= 0f || s.fleeSpeed <= 0f || s.speed <= 0f) e.Add($"species {s.id}: size and speeds must be > 0");
                 if (s.calmRadius < s.fearRadius) e.Add($"species {s.id}: calmRadius below fearRadius (it would never calm down)");
             }
@@ -340,6 +377,8 @@ namespace Nucleo.Gameplay
         public Vector2 golem, core;
         /// <summary>Golem's speed (m/s) and how long it has been still (s).</summary>
         public float speed, stillFor;
+        /// <summary>True while the golem is in deep water (swimmers only take fright then).</summary>
+        public bool inWater;
     }
 
     /// <summary>What a creature is doing.</summary>
@@ -366,6 +405,12 @@ namespace Nucleo.Gameplay
     /// <item>Fly: Idle (perched) → Flee (scared: up and away for fleeTime) → Hidden → Return (calm, as above) → Idle.</item>
     /// <item>Moth: Idle (drifting) → Attracted (golem still for stillTime with its core within attractRadius of home) →
     /// Flee (the golem moves, or an impact) for scatterTime → Return → Idle.</item>
+    /// <item>Run on a wall ("surface": "wall"): as Run, along y; the wall's ends are its cracks.</item>
+    /// <item>Fly "hang": the Flee starts with a short drop off the perch (it lets go) before it flies. Fly "stand": Idle is
+    /// perfectly still on its floor; Flee is a take-off up and away.</item>
+    /// <item>Swim: Idle (swimming round home inside its pool) → Flee (the golem in the water within fearRadius, or an
+    /// impact heard) to the far bottom corner of the pool → Hidden → Return (golem out of the water, or beyond calmRadius
+    /// of home, for calmTime) → Idle.</item>
     /// </list>
     /// </summary>
     public sealed class Critter
@@ -374,8 +419,10 @@ namespace Nucleo.Gameplay
         public readonly LifeSpecies S;
         /// <summary>Home: a point on its floor (run), its perch (fly) or the centre of its drift (moth).</summary>
         public readonly Vector2 Home;
-        /// <summary>Run: the floor it walks on (x range).</summary>
+        /// <summary>Run on a floor: the floor it walks on (x range). Swim: its pool's x range.</summary>
         public readonly float MinX, MaxX;
+        /// <summary>Run on a wall: the wall it clings to (y range; its ends are its cracks). Swim: its pool's y range.</summary>
+        public readonly float MinY, MaxY;
         /// <summary>Where it is now.</summary>
         public Vector2 Pos;
         /// <summary>Its state.</summary>
@@ -387,19 +434,39 @@ namespace Nucleo.Gameplay
         /// <summary>Seconds in the current state.</summary>
         public float StateTime { get; private set; }
 
+        /// <summary>Seconds a hanging creature drops before it flies off (it lets go of its perch).</summary>
+        public const float DropTime = 0.3f;
+
         readonly int seed;
-        float calmFor, pauseLeft, clock, target;
-        Vector2 fleeVel;
+        float calmFor, pauseLeft, clock, target, hopDist;
+        Vector2 fleeVel, fleeTo;
 
         /// <summary>A creature of <paramref name="species"/> at <paramref name="home"/>; run species walk on
         /// [<paramref name="minX"/>, <paramref name="maxX"/>].</summary>
         public Critter(LifeSpecies species, Vector2 home, float minX, float maxX, int seed)
         {
             S = species; Home = home; MinX = Mathf.Min(minX, maxX); MaxX = Mathf.Max(minX, maxX); this.seed = seed;
+            MinY = MaxY = home.y;
             Pos = S.Motion == CritterMotion.Run ? home : DriftPoint(0f);
             target = home.x;
             pauseLeft = S.pause * Hash01(1);
         }
+
+        /// <summary>A creature that lives in an <paramref name="area"/> (world): a swimmer's pool (inner rect), or the
+        /// wall a wall-runner clings to (x = the wall face, y its run).</summary>
+        public Critter(LifeSpecies species, Vector2 home, Rect area, int seed)
+        {
+            S = species; Home = home; this.seed = seed;
+            MinX = area.xMin; MaxX = area.xMax; MinY = area.yMin; MaxY = area.yMax;
+            Pos = S.Motion == CritterMotion.Swim ? DriftPoint(0f) : home;
+            target = S.OnWall ? home.y : home.x;
+            pauseLeft = S.pause * Hash01(1);
+        }
+
+        // Position along its run (y on a wall, x on a floor) and the run's ends.
+        float Along(Vector2 p) => S.OnWall ? p.y : p.x;
+        float RunMin => S.OnWall ? MinY : MinX;
+        float RunMax => S.OnWall ? MaxY : MaxX;
 
         float Hash01(int k)
         {
@@ -425,7 +492,10 @@ namespace Nucleo.Gameplay
         {
             Enter(CritterState.Flee);
             float away = Pos.x >= golem.x ? 1f : -1f;
-            if (S.Motion == CritterMotion.Run) target = away > 0f ? MaxX : MinX;
+            if (S.Motion == CritterMotion.Run) target = (S.OnWall ? Pos.y >= golem.y : away > 0f) ? RunMax : RunMin;
+            else if (S.Motion == CritterMotion.Swim) // the far bottom corner, each one its own spot there (they do not stack)
+                fleeTo = new Vector2(away > 0f ? MaxX - Hash01(8) * Mathf.Min(1.5f, (MaxX - MinX) * 0.3f) : MinX + Hash01(8) * Mathf.Min(1.5f, (MaxX - MinX) * 0.3f),
+                                     MinY + Hash01(9) * Mathf.Min(0.6f, (MaxY - MinY) * 0.4f));
             else if (S.Motion == CritterMotion.Fly) fleeVel = new Vector2(away, S.climb).normalized * S.fleeSpeed;
             else
             {
@@ -440,9 +510,12 @@ namespace Nucleo.Gameplay
         Vector2 DriftPoint(float t)
         {
             if (S.Motion == CritterMotion.Fly && !S.Circles) return Home;
-            float w = (S.Motion == CritterMotion.Fly ? 0.5f : 1.3f) * (0.8f + 0.4f * Hash01(3));
+            float w = (S.Motion == CritterMotion.Fly ? 0.5f : S.Motion == CritterMotion.Swim ? 0.45f : 1.3f) * (0.8f + 0.4f * Hash01(3));
+            if (S.perch == "cross" && S.Motion == CritterMotion.Fly) w *= S.speed / Mathf.Max(0.5f, S.wander); // a wide pass at its own speed
             float ph = Hash01(4) * Mathf.PI * 2f;
-            return Home + new Vector2(S.wander * Mathf.Sin(w * t + ph), S.wander * 0.45f * Mathf.Sin(2f * (w * t + ph)));
+            var p = Home + new Vector2(S.wander * Mathf.Sin(w * t + ph), S.wander * (S.Motion == CritterMotion.Swim ? 0.3f : 0.45f) * Mathf.Sin(2f * (w * t + ph)));
+            if (S.Motion == CritterMotion.Swim) p = new Vector2(Mathf.Clamp(p.x, MinX, MaxX), Mathf.Clamp(p.y, MinY, MaxY));
+            return p;
         }
 
         /// <summary>One step of <paramref name="dt"/> s.</summary>
@@ -451,7 +524,8 @@ namespace Nucleo.Gameplay
             clock += dt; StateTime += dt;
             float toGolem = (Pos - g.golem).magnitude;
             float homeToGolem = (Home - g.golem).magnitude;
-            bool scaredNow = S.Motion != CritterMotion.Moth && toGolem < S.fearRadius;
+            bool scaredNow = S.Motion != CritterMotion.Moth && toGolem < S.fearRadius
+                && (S.Motion != CritterMotion.Swim || g.inWater || !S.fearInWater);
             switch (State)
             {
                 case CritterState.Idle:
@@ -463,6 +537,7 @@ namespace Nucleo.Gameplay
                     }
                     if (scaredNow) { Scare(g.golem); break; }
                     if (S.Motion == CritterMotion.Fly) { Drift(dt, DriftPoint(clock), S.speed); Moving = S.Circles; break; }
+                    if (S.Motion == CritterMotion.Swim) { Fly(dt, DriftPoint(clock), S.speed); Moving = true; break; }
                     Stroll(dt);
                     break;
                 case CritterState.Flee:
@@ -470,7 +545,18 @@ namespace Nucleo.Gameplay
                     {
                         Moving = true;
                         Walk(dt, target, S.fleeSpeed);
-                        if (Mathf.Abs(Pos.x - target) < 0.01f) Enter(CritterState.Hidden);
+                        if (Mathf.Abs(Along(Pos) - target) < 0.01f) { Pos = Settle(Pos); Enter(CritterState.Hidden); }
+                    }
+                    else if (S.Motion == CritterMotion.Swim)
+                    {
+                        Moving = true;
+                        Fly(dt, fleeTo, S.fleeSpeed);
+                        if ((Pos - fleeTo).sqrMagnitude < 0.0025f) Enter(CritterState.Hidden);
+                    }
+                    else if (S.Hangs && StateTime < DropTime)
+                    {
+                        Moving = true; // lets go: drops straight down, then flies
+                        Pos += Vector2.down * (S.fleeSpeed * 0.6f * dt);
                     }
                     else
                     {
@@ -485,8 +571,9 @@ namespace Nucleo.Gameplay
                 case CritterState.Hidden:
                     Moving = false;
                     // calm: the golem is far from home and, for a runner, not standing between it and home
-                    bool blocked = S.Motion == CritterMotion.Run && (g.golem.x - Pos.x) * (g.golem.x - Home.x) < 0f;
-                    calmFor = homeToGolem > S.calmRadius && !blocked ? calmFor + dt : 0f;
+                    bool blocked = S.Motion == CritterMotion.Run && (Along(g.golem) - Along(Pos)) * (Along(g.golem) - Along(Home)) < 0f;
+                    bool away = homeToGolem > S.calmRadius || (S.Motion == CritterMotion.Swim && S.fearInWater && !g.inWater);
+                    calmFor = away && !blocked ? calmFor + dt : 0f;
                     if (calmFor >= S.calmTime) Enter(CritterState.Return);
                     break;
                 case CritterState.Return:
@@ -494,14 +581,14 @@ namespace Nucleo.Gameplay
                     Moving = true;
                     if (S.Motion == CritterMotion.Run)
                     {
-                        Walk(dt, Home.x, S.speed * 1.5f);
-                        if (Mathf.Abs(Pos.x - Home.x) < 0.01f) { Enter(CritterState.Idle); target = Home.x; pauseLeft = S.pause; }
+                        Walk(dt, Along(Home), S.speed * 1.5f);
+                        if (Mathf.Abs(Along(Pos) - Along(Home)) < 0.01f) { Pos = Home; Enter(CritterState.Idle); target = Along(Home); pauseLeft = S.pause; }
                     }
                     else
                     {
                         var to = DriftPoint(clock);
                         Fly(dt, to, S.Motion == CritterMotion.Fly ? S.fleeSpeed * 0.6f : S.speed * 2f);
-                        if ((Pos - to).sqrMagnitude < 0.0025f) Enter(CritterState.Idle);
+                        if ((Pos - to).sqrMagnitude < 0.0025f) { if (!S.Circles && S.Motion == CritterMotion.Fly) Pos = Home; Enter(CritterState.Idle); }
                     }
                     break;
                 case CritterState.Attracted:
@@ -518,23 +605,34 @@ namespace Nucleo.Gameplay
         // Run: strolls between points near home, pausing at each.
         void Stroll(float dt)
         {
-            if (pauseLeft > 0f) { pauseLeft -= dt; Moving = false; return; }
+            if (pauseLeft > 0f) { pauseLeft -= dt; Moving = false; Pos = Settle(Pos); return; }
             Moving = true;
             Walk(dt, target, S.speed);
-            if (Mathf.Abs(Pos.x - target) < 0.01f)
+            if (Mathf.Abs(Along(Pos) - target) < 0.01f)
             {
                 int n = Mathf.FloorToInt(clock * 10f);
-                target = Mathf.Clamp(Home.x + (Hash01(n) * 2f - 1f) * S.wander, MinX, MaxX);
+                target = Mathf.Clamp(Along(Home) + (Hash01(n) * 2f - 1f) * S.wander, RunMin, RunMax);
                 pauseLeft = S.pause * (0.5f + Hash01(n + 1));
             }
         }
 
-        void Walk(float dt, float x, float speed)
+        // A hopper lands: back on its floor line.
+        Vector2 Settle(Vector2 p) { hopDist = 0f; return S.OnWall ? p : new Vector2(p.x, Home.y); }
+
+        // Along its run (x on a floor, y on a wall) towards a; a hopper bounces (hop m high, a hop every 4 hop heights).
+        void Walk(float dt, float a, float speed)
         {
-            x = Mathf.Clamp(x, MinX, MaxX);
-            float nx = Mathf.MoveTowards(Pos.x, x, speed * dt);
-            if (nx != Pos.x) Facing = nx > Pos.x ? 1 : -1;
-            Pos = new Vector2(nx, Home.y);
+            a = Mathf.Clamp(a, RunMin, RunMax);
+            float now = Along(Pos), na = Mathf.MoveTowards(now, a, speed * dt);
+            if (na != now) Facing = na > now ? 1 : -1;
+            if (S.OnWall) { Pos = new Vector2(Home.x, na); return; }
+            float y = Home.y;
+            if (S.hop > 0f)
+            {
+                hopDist += Mathf.Abs(na - now);
+                y += S.hop * Mathf.Abs(Mathf.Sin(Mathf.PI * hopDist / Mathf.Max(0.2f, S.hop * 4f)));
+            }
+            Pos = new Vector2(na, y);
         }
 
         void Drift(float dt, Vector2 to, float speed)
