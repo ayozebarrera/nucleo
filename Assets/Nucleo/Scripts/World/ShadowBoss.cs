@@ -86,6 +86,12 @@ namespace Nucleo.World
             brain.Thrown += OnThrown;
             brain.FloorMarked += OnFloorMarked;
             brain.PhaseShifted += OnPhaseShifted;
+            brain.Recomposed += () =>
+            {
+                // the window is spent: he shakes the blow off and walks again (Story: jefes-ritmo)
+                Debug.Log($"[Shadow] recomposed t={Time.time:F2}");
+                game.Fx.Play("dust-poof", new Vector3(brain.X, floorY, 0f), 1f, false, -1.1f);
+            };
             if (Enum.TryParse(ZoneGame.QaArg("-nucleoBossAttack", ""), true, out ShadowAttack fa)) brain.Forced = fa;
             float.TryParse(ZoneGame.QaArg("-nucleoBossKillAt", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out killAt);
             if (killAt <= 0f) killAt = -1f;
@@ -252,6 +258,7 @@ namespace Nucleo.World
         {
             if (Defeated || brain == null) return false;
             if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
+            if (brain.Deflects) { crowd?.Clang(brain.X, floorY + cfg.height * 0.45f, punchFacing, brain.IsShifting ? "phase shift" : "composed"); return true; }
             var zg = ZoneGame.Current;
             float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
             bool beaten = brain.Hit(dmg);
@@ -669,7 +676,7 @@ namespace Nucleo.World
         void PilotReport(ShadowState st)
         {
             int f = Time.frameCount;
-            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering && !crowd.Busy, !crowd.Busy, 0, minX, maxX, floorY, st.ToString(), brain.ShownPhase);
+            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering && !crowd.Busy, !crowd.Busy && !brain.Deflects, 0, minX, maxX, floorY, st.ToString(), brain.ShownPhase);
             float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
             if (st is ShadowState.PunchTelegraph or ShadowState.Punch)
             {

@@ -15,13 +15,13 @@
   "firstAttackDelay": 1.2, "attackGap": 1.0,
   "spitMinDistance": 4,
 
-  "sinkTime": 0.55, "riseTelegraph": 1.0, "riseTime": 0.22, "riseRecover": 1.6,
+  "sinkTime": 0.55, "riseTelegraph": 1.0, "riseTime": 0.22, "riseRecover": 1.3,
   "riseWidth": 2.4, "riseHeight": 3.2,
 
   "sweepTelegraph": 1.0, "sweepSpeed": 11, "sweepHeight": 1.1, "sweepWidth": 1.0, "sweepWallMargin": 1.2,
-  "sweepLinger": 0.35, "sweepRecover": 1.3,
+  "sweepLinger": 0.35, "sweepRecover": 1.05,
 
-  "spitTelegraph": 0.9, "spitTime": 0.3, "spitRecover": 1.1,
+  "spitTelegraph": 0.9, "spitTime": 0.3, "spitRecover": 1.0,
   "spitCount": 2, "spitCountPhase2": 3,
   "spitSpacing": 3.2, "spitFlight": 0.85, "spitArc": 2.2, "globRadius": 0.45,
 
@@ -47,5 +47,8 @@
              "warnSound": "tell_ahogado_sweep", "burstSound": "ahogado_sweep", "warnVolume": 0.7, "burstVolume": 0.7,
              "braced": true, "deflectSound": "ultimo_shield", "deflectVolume": 0.5 },
 
+  "phaseShiftTime": 1.4,
+  "_rhythm": "jefes-ritmo: windowHits useful punches per punish window, then he pulls himself together; phase shifts clang off",
+  "rhythm": { "windowHits": 2, "shiftBraced": true, "guardWhenSpent": true },
   "seed": 20261205
 }

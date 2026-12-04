@@ -590,7 +590,7 @@ namespace Nucleo.World
                 // -nucleoPilotReaction <s> (default 0.25) and -nucleoPilotCauto (punch only in the punish windows).
                 BossHazards.Reset(); BossHazards.Active = true;
                 var pc = new BossPilotConfig { runSpeed = config.maxSpeed, jumpHeight = config.jumpHeight, timeToApex = config.timeToApex, fallGravityMult = config.fallGravityMult,
-                    aggressive = !Arg("-nucleoPilotCauto") };
+                    aggressive = !Arg("-nucleoPilotCauto"), stubborn = Arg("-nucleoPilotTerco") };
                 if (float.TryParse(ArgValue("-nucleoPilotReaction", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float react)) pc.reaction = Mathf.Max(0f, react);
                 src = fightPilot = new FightPilotInput(pc, () => giant.transform.position, () => giant.Motor.Grounded, () => giant.Motor.Facing,
                     () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
