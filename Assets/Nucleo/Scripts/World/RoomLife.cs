@@ -134,9 +134,10 @@ namespace Nucleo.World
                     if (walls.Count == 0) return null;
                     var w = walls[Mathf.Min(walls.Count - 1, Mathf.FloorToInt(H(salt, 2) * walls.Count))];
                     float y = Mathf.Lerp(w.minY, w.maxY, 0.2f + 0.6f * H(salt, 3));
-                    foreach (var v in views) if ((v.brain.Home - new Vector2(w.x, y)).sqrMagnitude < 1f) return null;
+                    float x = w.x + w.side * 0.45f; // on the drawn face: the rock mesh bulges past its cell
+                    if (Taken(new Vector2(x, y), 1f)) return null;
                     placedSide = w.side;
-                    return new Critter(sp, new Vector2(w.x, y), new Rect(w.x, w.minY, 0f, w.maxY - w.minY), salt);
+                    return new Critter(sp, new Vector2(x, y), new Rect(x, w.minY, 0f, w.maxY - w.minY), salt);
                 }
                 case CritterMotion.Swim:
                 {

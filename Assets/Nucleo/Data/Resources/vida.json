@@ -1,5 +1,5 @@
 {
-  "_spec": "design/arte/capas-de-vida.md, section 'El mundo reacciona al golem'; fields: Assets/Nucleo/Scripts/Gameplay/WorldLife.cs (LifeConfig). A new species = an entry in 'species' + a line in a biome's 'life'.",
+  "_spec": "design/arte/capas-de-vida.md, section 'El mundo reacciona al golem'; fields: Assets/Nucleo/Scripts/Gameplay/WorldLife.cs (LifeConfig). A new species = an entry in 'species' + a line in a biome's 'life'. Fauna of each zone: same doc, 'Fauna propia de cada zona'.",
   "maxCrittersPerRoom": 8,
   "coreHeight": 1.5,
   "stillSpeed": 0.3,
@@ -15,7 +15,7 @@
     "debrisCount": 40, "pebbles": 4, "stompScale": 1.5
   },
   "species": [
-    { "id": "escarabajo", "model": "escarabajo", "motion": "run", "size": 0.8, "measure": "z", "facingYaw": 108, "z": -0.95,
+    { "id": "escarabajo", "model": "escarabajo", "motion": "run", "size": 0.8, "measure": "z", "facingYaw": 108, "z": -1.3,
       "idleClip": "idle", "moveClip": "walk", "speed": 0.45, "fleeSpeed": 3.4, "fearRadius": 2.6, "calmRadius": 5.5, "calmTime": 2.5,
       "wander": 1.6, "pause": 1.6,
       "paint": [
@@ -23,7 +23,7 @@
         { "material": "Plate", "shadow": "3f3b45", "mid": "5f5a5c", "light": "837b75", "high": "a99f8f", "emission": 0.1 },
         { "material": "Material.001", "shadow": "b8813f", "mid": "f5b45c", "light": "ffd89a", "high": "fff1c4", "emission": 1.0 },
         { "material": "*", "shadow": "1c1924", "mid": "3a2921", "light": "5a3d2b", "high": "7f5738" } ] },
-    { "id": "escarabajo-brasa", "model": "escarabajo", "motion": "run", "size": 0.8, "measure": "z", "facingYaw": 108, "z": -0.95,
+    { "id": "escarabajo-brasa", "model": "escarabajo", "motion": "run", "size": 0.8, "measure": "z", "facingYaw": 108, "z": -1.3,
       "idleClip": "idle", "moveClip": "walk", "speed": 0.4, "fleeSpeed": 3.2, "fearRadius": 2.6, "calmRadius": 5.5, "calmTime": 3.0,
       "wander": 1.4, "pause": 1.8,
       "paint": [
@@ -31,7 +31,7 @@
         { "material": "Plate", "shadow": "3f3b45", "mid": "5f5a5c", "light": "837b75", "high": "a99f8f", "emission": 0.1 },
         { "material": "Material.001", "shadow": "b8813f", "mid": "f5b45c", "light": "ffd89a", "high": "fff1c4", "emission": 1.0 },
         { "material": "*", "shadow": "110e17", "mid": "1c1924", "light": "3a2921", "high": "5a3d2b" } ] },
-    { "id": "cangrejito", "model": "cangrejo", "motion": "run", "size": 0.6, "measure": "x", "facingYaw": 150, "z": -0.95,
+    { "id": "cangrejito", "model": "cangrejo", "motion": "run", "size": 0.6, "measure": "x", "facingYaw": 150, "z": -1.3,
       "idleClip": "idle", "moveClip": "walk", "speed": 0.5, "fleeSpeed": 3.0, "fearRadius": 2.4, "calmRadius": 5.0, "calmTime": 2.5,
       "wander": 1.8, "pause": 1.4,
       "paint": [
@@ -41,7 +41,7 @@
         { "material": "Main", "shadow": "1f5f63", "mid": "2f7f7a", "light": "5fb3a3", "high": "9fe0cf" },
         { "material": "White", "shadow": "837b75", "mid": "a99f8f", "light": "c9c0b0", "high": "f2ead8" },
         { "material": "*", "shadow": "110e17", "mid": "1c1924", "light": "17434a", "high": "1f5f63" } ] },
-    { "id": "murcielago", "model": "murcielago", "motion": "fly", "perch": "hang", "size": 0.62, "measure": "y", "facingYaw": 160, "z": -0.4,
+    { "id": "murcielago", "model": "murcielago", "motion": "fly", "perch": "hang", "size": 0.78, "measure": "y", "facingYaw": 160, "z": -1.3,
       "idleClip": "fly", "moveClip": "fly", "perchClip": "hang", "speed": 1.0, "fleeSpeed": 4.2, "fearRadius": 3.2, "calmRadius": 6.0, "calmTime": 4.0,
       "fleeTime": 1.7, "climb": 0.7, "sway": 5, "blinkEvery": 4.0, "blinkGlow": 4.0,
       "paint": [
@@ -50,7 +50,7 @@
         { "material": "Black", "shadow": "26232c", "mid": "3f3b45", "light": "5f5a5c", "high": "837b75" },
         { "material": "Eyes", "shadow": "b8813f", "mid": "f5b45c", "light": "ffd89a", "high": "fff1c4", "emission": 0.4 },
         { "material": "*", "shadow": "3a2921", "mid": "5a3d2b", "light": "7f5738", "high": "a6784b" } ] },
-    { "id": "murcielago-racimo", "model": "murcielago", "motion": "fly", "perch": "hang", "cluster": 3, "size": 0.58, "measure": "y", "facingYaw": 160, "z": -0.4,
+    { "id": "murcielago-racimo", "model": "murcielago", "motion": "fly", "perch": "hang", "cluster": 3, "size": 0.78, "measure": "y", "facingYaw": 160, "z": -1.3,
       "idleClip": "fly", "moveClip": "fly", "perchClip": "hang", "speed": 1.0, "fleeSpeed": 4.4, "fearRadius": 3.4, "calmRadius": 6.5, "calmTime": 4.5,
       "fleeTime": 1.6, "climb": 0.8, "sway": 6, "blinkEvery": 3.0, "blinkGlow": 4.5,
       "paint": [
@@ -68,7 +68,7 @@
         { "material": "Black", "shadow": "26232c", "mid": "3f3b45", "light": "5f5a5c", "high": "837b75" },
         { "material": "Eyes", "shadow": "b8813f", "mid": "f5b45c", "light": "ffd89a", "high": "fff1c4", "emission": 0.6 },
         { "material": "*", "shadow": "3a2921", "mid": "5a3d2b", "light": "7f5738", "high": "a6784b" } ] },
-    { "id": "pajaro", "model": "pajaro", "motion": "fly", "perch": "circle", "size": 0.62, "measure": "z", "facingYaw": 100, "z": 0.6,
+    { "id": "pajaro", "model": "pajaro", "motion": "fly", "perch": "circle", "size": 0.8, "measure": "z", "facingYaw": 100, "z": 0.6,
       "idleClip": "fly", "moveClip": "fly", "speed": 1.2, "fleeSpeed": 5.0, "fearRadius": 4.0, "calmRadius": 7.0, "calmTime": 4.5,
       "wander": 3.0, "fleeTime": 1.8, "climb": 0.9,
       "paint": [
@@ -78,7 +78,7 @@
         { "material": "Beak", "shadow": "b8813f", "mid": "f5b45c", "light": "ffd89a", "high": "fff1c4", "emission": 0.2 },
         { "material": "Eye", "shadow": "110e17", "mid": "110e17", "light": "1c1924", "high": "26232c" },
         { "material": "*", "shadow": "3a2921", "mid": "5a3d2b", "light": "7f5738", "high": "a6784b" } ] },
-    { "id": "chova", "model": "pajaro", "motion": "fly", "perch": "circle", "size": 0.66, "measure": "z", "facingYaw": 100, "z": 0.6,
+    { "id": "chova", "model": "pajaro", "motion": "fly", "perch": "circle", "size": 0.8, "measure": "z", "facingYaw": 100, "z": 0.6,
       "idleClip": "fly", "moveClip": "fly", "speed": 1.4, "fleeSpeed": 5.2, "fearRadius": 4.0, "calmRadius": 7.0, "calmTime": 4.0,
       "wander": 3.5, "fleeTime": 1.8, "climb": 1.0,
       "paint": [
@@ -116,7 +116,7 @@
         { "material": "Under", "shadow": "5fb3a3", "mid": "9fe0cf", "light": "c9fff0", "high": "fff1c4", "emission": 0.8 },
         { "material": "Core", "shadow": "b8813f", "mid": "f5b45c", "light": "ffd89a", "high": "fff1c4", "emission": 1.5 },
         { "material": "*", "shadow": "5fb3a3", "mid": "9fe0cf", "light": "c9fff0", "high": "fff1c4", "emission": 0.8 } ] },
-    { "id": "salamandra", "model": "lagarto", "motion": "run", "size": 1.5, "measure": "z", "facingYaw": 105, "z": -0.95,
+    { "id": "salamandra", "model": "lagarto", "motion": "run", "size": 1.5, "measure": "z", "facingYaw": 105, "z": -1.3,
       "idleClip": "idle", "moveClip": "walk", "speed": 0.6, "fleeSpeed": 3.6, "fearRadius": 2.8, "calmRadius": 6.0, "calmTime": 3.0,
       "wander": 1.6, "pause": 1.8, "emission": 0.1,
       "paint": [
@@ -143,12 +143,12 @@
         { "material": "Spots", "shadow": "1f4529", "mid": "2f4438", "light": "3c7a6c", "high": "5b9b85" },
         { "material": "Eye", "shadow": "110e17", "mid": "110e17", "light": "1c1924", "high": "26232c" },
         { "material": "*", "shadow": "2f4438", "mid": "3c7a6c", "light": "5b9b85", "high": "84b9a0" } ] },
-    { "id": "ranita", "model": "ranita", "motion": "run", "hop": 0.22, "size": 0.45, "measure": "x", "facingYaw": 100, "z": -0.95,
+    { "id": "ranita", "model": "ranita", "motion": "run", "hop": 0.22, "size": 0.55, "measure": "x", "facingYaw": 100, "z": -1.3,
       "idleClip": "idle", "moveClip": "hop", "speed": 0.9, "fleeSpeed": 3.0, "fearRadius": 2.4, "calmRadius": 5.0, "calmTime": 2.5,
       "wander": 1.5, "pause": 2.2,
       "paint": [
-        { "material": "Green", "shadow": "1d4a2c", "mid": "2b6b35", "light": "3e8c3a", "high": "84b9a0", "emission": 0.15 },
-        { "material": "Yellow", "shadow": "a6784b", "mid": "c99e68", "light": "f2d27a", "high": "fff1c4", "emission": 0.15 },
+        { "material": "Green", "shadow": "b8813f", "mid": "f5b45c", "light": "ffd89a", "high": "fff1c4", "emission": 0.35 },
+        { "material": "Yellow", "shadow": "1c1924", "mid": "26232c", "light": "3f3b45", "high": "5f5a5c" },
         { "material": "Red", "shadow": "b8813f", "mid": "f5b45c", "light": "ffd89a", "high": "fff1c4", "emission": 0.4 },
         { "material": "Black", "shadow": "110e17", "mid": "1c1924", "light": "26232c", "high": "3f3b45" },
         { "material": "*", "shadow": "1d4a2c", "mid": "2b6b35", "light": "3e8c3a", "high": "84b9a0" } ] },
@@ -187,9 +187,9 @@
       "life": [ { "species": "lagartija", "per30m": 2.0 }, { "species": "escarabajo", "per30m": 1.0 },
                 { "species": "murcielago", "per30m": 1.2, "where": "interior" }, { "species": "polilla", "per30m": 1.0 } ] },
     { "biome": "cornisa", "debris": { "kind": "grit", "colors": ["837b75", "a99f8f", "c9c0b0"], "pebbleColors": ["5f5a5c", "837b75"] },
-      "life": [ { "species": "chova", "per30m": 3.0, "where": "sky" }, { "species": "escarabajo", "per30m": 1.0 }, { "species": "polilla", "per30m": 1.0 } ] },
+      "life": [ { "species": "chova", "per30m": 1.2, "where": "sky" }, { "species": "escarabajo", "per30m": 1.0 }, { "species": "polilla", "per30m": 1.0 } ] },
     { "biome": "pueblo", "debris": { "kind": "leaves", "colors": ["2b6b35", "3e8c3a", "7f5738"], "pebbleColors": ["3f3b45", "5f5a5c"] },
-      "life": [ { "species": "pajaro", "per30m": 2.0, "where": "sky" }, { "species": "escarabajo", "per30m": 1.0 }, { "species": "polilla", "per30m": 1.0 } ] },
+      "life": [ { "species": "pajaro", "per30m": 1.5, "where": "sky" }, { "species": "escarabajo", "per30m": 1.0 }, { "species": "polilla", "per30m": 1.0 } ] },
     { "biome": "*", "debris": { "kind": "dust", "colors": ["5a3d2b", "8a7a5c", "a99f8f"], "pebbleColors": ["3f3b45", "5f5a5c"] },
       "life": [ { "species": "escarabajo", "per30m": 1.0 }, { "species": "polilla", "per30m": 1.0 } ] }
   ]

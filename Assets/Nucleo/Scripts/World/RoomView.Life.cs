@@ -91,7 +91,7 @@ namespace Nucleo.World
                     int run = 0;
                     for (int y = 0; y <= Grid.H; y++)
                     {
-                        bool face = y < Grid.H && IsSolidish(Grid.At(x, y)) && x + side >= 0 && x + side < Grid.W
+                        bool face = y < Grid.H && Grid.At(x, y) == '#' && x + side >= 0 && x + side < Grid.W
                                     && !IsSolidish(Grid.At(x + side, y)) && Grid.At(x + side, y) != '~' && !IsSolidish(Grid.At(x + 2 * side, y));
                         if (face) { run++; continue; }
                         if (run >= 3)

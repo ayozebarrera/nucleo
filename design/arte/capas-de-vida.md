@@ -140,8 +140,8 @@ en `World/RoomLife.cs` (una por sala, nace y muere con ella), valores en `Assets
   cuando el gólem lleva 2,5 s lejos de su casa y no está en medio.
 - **Murciélagos y pájaros (`fly`).** Murciélagos colgados del techo en interiores; en salas abiertas al cielo,
   vencejos que dan vueltas a 5–8 m sobre el suelo. Se espantan (3–4 m o un golpe), salen volando hacia arriba y lejos y
-  vuelven a su sitio al rato. El vencejo usa el modelo del murciélago con otra paleta (no hay pájaro CC0 en el
-  proyecto todavía).
+  vuelven a su sitio al rato. En salas abiertas vuela ahora un pájaro de verdad (`pajaro`, ver la fauna de cada zona);
+  el vencejo que usaba el modelo del murciélago se ha quitado.
 - **Polillas (`moth`).** Revolotean en su sitio; si el gólem se queda quieto 2 s cerca, van a la luz de su núcleo y le
   dan vueltas; al moverse (o con un golpe) se dispersan y vuelven a su sitio.
 - **Modelos y paleta.** Las criaturas CC0 que ya usan los enemigos (`Assets/Art/Models/Creatures`, créditos en
@@ -150,7 +150,7 @@ en `World/RoomLife.cs` (una por sala, nace y muere con ella), valores en `Assets
 - **Límites.** Como mucho 8 criaturas por sala (`maxCrittersPerRoom`); cuántas de cada especie con `per30m` (por cada
   30 m de ancho) y dónde (`where`: `any`, `sky`, `interior`).
 
-**Añadir una especie** (la fauna propia de cada zona, encargo siguiente): una entrada en `species` (modelo, `motion`,
+**Añadir una especie**: una entrada en `species` (modelo, `motion`,
 tamaño, clips, paleta por material, radios y tiempos) y una línea en la `life` del bioma. Una forma nueva de moverse
 (nadar, colgar de una liana...) es un valor más de `CritterMotion` y su caso en `Critter.Tick`; la vista
 (`RoomLife.CritterView`) ya sirve para cualquier modelo horneado.
@@ -159,3 +159,34 @@ tamaño, clips, paleta por material, radios y tiempos) y una línea en la `life`
 `-nucleoLifeNear` (solo QA: vuelve a poner las criaturas de la sala alrededor de donde llega el gólem). Evidencia:
 `production/qa/evidence/mundo-reacciona/` (`grieta/`: polillas en el núcleo, paso entre plantas, bicho que huye,
 Pisotón con lo que cae del techo y el murciélago que se va, vuelven; `pueblo/`: vencejos dando vueltas y espantados).
+
+## Fauna propia de cada zona (2026-12-04)
+
+Mismo sistema (reglas en `WorldLife.cs`, vista en `RoomLife.cs`, datos en `vida.json`), solo ambiente: nadie hace daño.
+Tests: `Assets/Tests/EditMode/FaunaZonasTests.cs`. Tope: 8 criaturas por sala entre todas las especies.
+
+| Zona | Especie (`id`) | Modelo | Cómo vive |
+|---|---|---|---|
+| Lagos | `pez`, `medusita` | `pez` (Quaternius Fish, CC0), `medusa` | **Nadar** (`motion: swim`): dan vueltas por su poza (el cuerpo de la poza: las filas al menos al 60 % de la más ancha, no los pozos que la alimentan). Si el gólem entra en el agua a menos de `fearRadius`, se van a la esquina del fondo más lejana (cada uno a su hueco) y esperan; vuelven cuando el gólem sale del agua o se aleja. Desde la orilla no se asustan (`fearInWater`). El pez es ámbar (contra el turquesa del agua); la medusita, campana clara que brilla |
+| Sima | `murcielago-racimo`, `murcielago-cruce` | `murcielago` | **Racimos** de 3 (`cluster`) colgados del techo, delante de las raíces (z -1,3), vientre claro, **balanceo** leve (`sway`) y **ojos que brillan** un instante cada pocos segundos (`blinkEvery`): se leen como animales, no como raíces. Al asustarse **se sueltan** (caen 0,3 s, `Critter.DropTime`) y luego vuelan. Uno o dos **cruzan** la sala volando (`perch: cross`) a 3–4 m del suelo |
+| Hornos, Núcleo | `salamandra`, `salamandra-pared` | `lagarto` (propio) | Cuerpo oscuro con manchas y ojos ámbar que brillan. En el suelo y **en las paredes** (`surface: wall`: suben y bajan por la cara de roca, con la espalda hacia el aire); al acercarse el gólem **huyen a la grieta** del extremo de su pared o de su suelo y desaparecen en ella |
+| Aguas muertas | `garza` | `garza` (propio) | **Quieta** (`perch: stand`) en la orilla; si no hay orilla seca, vadea en el agua junto a una roca. Mira al agua de vez en cuando. A 4,5 m del gólem **levanta el vuelo** (lenta, hacia arriba y lejos) y al rato vuelve a posarse en su sitio |
+| Pueblo, salas abiertas | `pajaro` | `pajaro` (propio) | Pájaro pardo de pico ámbar que da vueltas alto y se espanta |
+| Cornisa | `chova` | `pajaro` | El mismo pájaro, negro con pico y patas ámbar |
+| Bosque | `ranita` | `ranita` (Quaternius Frog, CC0) | Ranita de ámbar con lomo oscuro que **salta** (`hop`: 0,22 m) al moverse y huye saltando |
+| Ruinas | `lagartija` | `lagarto` | Lagartija verde piedra en las paredes de roca (no en muros rompibles ni puertas) |
+
+- **Modelos propios.** No hay pájaro, garza ni lagarto CC0 animado en Quaternius ni Kenney (los de Poly Pizza son de
+  Google Poly, CC-BY y sin esqueleto). `tools/art/fauna_proc.py` los construye por código (elipsoides facetados, conos y
+  placas posados por piezas en cada fotograma) y los escribe en el formato horneado de las criaturas; el shader toon y la
+  paleta del juego hacen el resto. Créditos en `Assets/Art/CREDITS.md` y `creditos.json`.
+- **Legibilidad en salas oscuras.** Escarabajos más grandes (0,8 m), caparazón más claro con algo de brillo propio y
+  manchas ámbar a plena luz; los bichos de suelo van delante de la hierba del labio (z -1,3). Lo que cae del techo usa
+  tonos más claros en Sima, Ruinas, Cornisa, Lagos y Aguas.
+- **Datos nuevos de especie:** `swim` en `motion`; `perch` `stand` y `cross`; `surface` (`floor`/`wall`), `hop`,
+  `cluster`, `fearInWater`, `sway`, `blinkEvery`/`blinkTime`/`blinkGlow`; `where: water` en la vida del bioma. Las
+  pozas, las orillas y las caras de pared las calcula `RoomView.Life.cs` a partir de la rejilla.
+- **Evidencia** (build `--test`, zoom real): `production/qa/evidence/fauna-zonas/<zona>/` — `lagos/` (calma, el gólem
+  entra, huyen, escondidos), `sima/` (racimos, se sueltan, huyen), `hornos/`, `aguas/` (garzas, se alzan), `pueblo/`,
+  `cornisa/`, `bosque/`, `ruinas/` (lagartijas en la pared), `oscuras/` (Sima con Pisotón: restos). Captura con
+  `-nucleoRoom <sala> -nucleoAt x,y -nucleoPilot vida -nucleoLifeWalk <x> -nucleoLifeNear -nucleoKeys PISOTON,AGUA`.
