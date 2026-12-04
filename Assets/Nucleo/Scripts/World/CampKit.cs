@@ -132,8 +132,12 @@ namespace Nucleo.World
         public CampAnchorDef[] jars = Array.Empty<CampAnchorDef>(), drawings = Array.Empty<CampAnchorDef>(), requests = Array.Empty<CampAnchorDef>();
         /// <summary>Pickups and the shoulder.</summary>
         public CampPickupView pickup = new();
-        /// <summary>Where a lent thing hangs when it is back with the friend: local to his hips (Friend's "Hips").</summary>
+        /// <summary>Where a lent thing hangs when it is back with the friend: local to his hips (Friend's "Hips"; z &lt; 0 is
+        /// the camera side, where his satchel rides: on the far side the canteen was hidden by his body).</summary>
         public float[] belt = Array.Empty<float>();
+        /// <summary>The camp's own warm light (design/arte/luz-zonas.md, "Luz local"): the fire lifts the Grieta's exposure
+        /// round the camp so its small things read; null or no radius: none.</summary>
+        public LightPoolDef light;
 
         /// <summary>A look by name, or null.</summary>
         public CampLookDef Look(string name) => Array.Find(looks, l => l.name == name);
