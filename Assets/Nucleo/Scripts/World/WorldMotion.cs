@@ -370,7 +370,9 @@ namespace Nucleo.World
             Refire(rockClock, "rockfall");
             for (int attempt = 0; attempt < 6; attempt++)
             {
-                float x = view.x + (rng.Next() < 0.5f ? -1f : 1f) * rng.Range(2.5f, 9f);
+                float x = view.x + (rng.Next() < 0.5f ? -1f : 1f) * rng.Range(2.5f, 8f);
+                float lx = x - room.transform.position.x;
+                if (lx < 3f || lx > room.Grid.W - 3f) continue; // not against the room's edge (dark, half off the set)
                 if (Solid(new Vector3(x, view.y + 1f, 0f)) || Solid(new Vector3(x, view.y - 1f, 0f))) continue; // inside a wall: not seen
                 float? ceil = CeilingAbove(x, view.y + 1f);
                 float top = Mathf.Min(ceil ?? view.y + 6f, view.y + 6f); // from the top of the view at most: seen whole
