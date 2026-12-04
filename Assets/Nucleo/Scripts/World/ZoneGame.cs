@@ -126,6 +126,10 @@ namespace Nucleo.World
             Save();
         }
         readonly HeartStoneToast heartToast = new();
+        readonly HudLife hudLife = new();
+        readonly BossBar bossBar = new();
+        // QA (captures): -nucleoHudHit / -nucleoHudHeal <s>, -nucleoBossBar <health>[,<ghost>[,<flash 0|1>]].
+        float hudHitAt = -1f, hudHealAt = -1f; float[] bossBarArg; BossBarConfig bossBarCfg;
         float heartStonePickupAt = -1f; // -nucleoHeartStonePickup <s>: a forced pickup for captures
         [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel, murcielagoModel, escoriaModel, centinelaModel, capatazModel;
         EnemyCatalog enemyCatalog = new();
@@ -450,6 +454,7 @@ namespace Nucleo.World
             title.Open = !unattended || Arg("-nucleoTitle");
             state = !title.Open && !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
             mapScreen.Colors = MapColorsDef.FromJson(mapColorsData != null ? mapColorsData.text : null);
+            mapScreen.Inventory.KnuckleMax = shopCfg.knuckles.maxLevel; mapScreen.Inventory.CarapaceMax = shopCfg.carapace.maxLevel; mapScreen.Inventory.Hearts = heartCfg;
             mapScreen.Remember(state); // what the save already shows; anything forced below colours in on the map
             foreach (var k in ArgValue("-nucleoKeys", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Give(k.Trim());
             // -nucleoPurified G1,G3: every corruption of those rooms cleared (map captures before | after).
@@ -458,6 +463,19 @@ namespace Nucleo.World
             foreach (var f in ArgValue("-nucleoFlags", "").Split(";", StringSplitOptions.RemoveEmptyEntries)) state.SetFlag(f.Trim()); // ids contain commas
             foreach (var v in ArgValue("-nucleoVisited", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Visit(v.Trim());
             if (int.TryParse(ArgValue("-nucleoMap", ""), out int page)) { showMap = true; mapScreen.Page = page; }
+            // -nucleoInvSel <id|kind>: the inventory tile chosen (PURIFICAR, talon_de_roca, Shards, Amber...); -nucleoShards <n>:
+            // n esquirlas de memoria; -nucleoInv half|full: a save half way / with everything, for captures of the page.
+            if (Arg("-nucleoInvSel")) mapScreen.Inventory.Select(ArgValue("-nucleoInvSel", ""));
+            if (int.TryParse(ArgValue("-nucleoShards", ""), out int shardsArg)) state.fragments = Mathf.Max(0, shardsArg);
+            string invArg = ArgValue("-nucleoInv", "");
+            if (invArg is "half" or "full")
+            {
+                bool all = invArg == "full";
+                foreach (var k in (all ? "PURIFICAR,LIANAS,LEER,PISOTON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,INSCRIPCION,PIEDRA_LUZ,SEMILLA,BRUJULA,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4" : "PURIFICAR,LIANAS,LEER,PISOTON,SETAS,INSCRIPCION,PIEDRA_LUZ,MEMORIA_1,MEMORIA_2").Split(',')) state.Give(k);
+                state.fragments = all ? Inventory.ShardTotal(zones) : 5;
+                state.heartStones = all ? 5 : 2; state.amber = all ? 2480 : 312;
+                state.guardianCores = all ? 3 : 1; state.knuckleLevel = all ? 3 : 1; state.carapaceLevel = all ? 2 : 0; state.extraSlots = all ? 2 : 0;
+            }
             // -nucleoMarkers "G1:0.5:0.5:0;G3:1.2:0.4:2": map markers (room:u:v:glyph) for captures; -nucleoGlyph n: the chosen glyph.
             state.markers.AddRange(MapMarkers.Parse(ArgValue("-nucleoMarkers", "")));
             if (int.TryParse(ArgValue("-nucleoGlyph", ""), out int glyphArg)) mapScreen.Glyph = MapMarkers.Cycle(glyphArg, 0);
@@ -465,6 +483,15 @@ namespace Nucleo.World
             if (int.TryParse(ArgValue("-nucleoHeartStones", ""), out int stones)) state.heartStones = Mathf.Max(0, stones);
             HeartStones.Reconcile(state, heartCfg);
             heartStonePickupAt = float.Parse(ArgValue("-nucleoHeartStonePickup", "-1"), CultureInfo.InvariantCulture);
+            hudHitAt = float.Parse(ArgValue("-nucleoHudHit", "-1"), CultureInfo.InvariantCulture);
+            hudHealAt = float.Parse(ArgValue("-nucleoHudHeal", "-1"), CultureInfo.InvariantCulture);
+            if (Arg("-nucleoBossBar"))
+            {
+                var bb = ArgValue("-nucleoBossBar", "100").Split(',');
+                float bh = float.Parse(bb[0], CultureInfo.InvariantCulture);
+                bossBarArg = new[] { bh, bb.Length > 1 ? float.Parse(bb[1], CultureInfo.InvariantCulture) : bh, bb.Length > 2 ? float.Parse(bb[2], CultureInfo.InvariantCulture) : 0f };
+                bossBarCfg = BossBarConfig.FromJson(Resources.Load<TextAsset>("barra-jefe")?.text);
+            }
             // -nucleoAmber <n>: start carrying n amber; -nucleoAmberDrop <s>[,n]: n amber pop out ahead of the golem at s;
             // -nucleoDieAt <s>: the golem falls at s; -nucleoAmberChunk <dx>[,n]: a chunk with n amber dx m ahead (captures).
             if (int.TryParse(ArgValue("-nucleoAmber", ""), out int amberArg)) state.amber = Mathf.Max(0, amberArg);
@@ -2494,42 +2521,26 @@ namespace Nucleo.World
 
         void DrawHud(float W, float H)
         {
-            // Hearts: stone shells with an amber core, on a small carved plaque; the core gem to their left
-            // (recogerse.md § 3.9): fills bottom-up with the core's light, beats when full, blinks Dim when denied.
-            var hs = PixelUi.HeartSize;
-            int n = loadout.MaxHealth;
-            int rowH = Mathf.Max(hs.y, PixelUi.GemH), hx = 10 + PixelUi.GemW + 3;
-            // The heart the stones are forming (piedras-de-corazon.md § 8): after the hearts, only while there are loose stones.
-            int looseStones = HeartStones.Loose(state.heartStones, heartCfg), slots = n + (looseStones > 0 ? 1 : 0);
-            float plaqueW = PixelUi.GemW + 3 + slots * (hs.x + 2) + 6;
-            PixelUi.DrawFrame(new Rect(6, 6, plaqueW, rowH + 8), PixelUi.Frame.Plaque, n);
-            DrawAmberCounter(6 + plaqueW + 3, 6, rowH + 8);
-            if (core != null)
+            // The life piece (HudLife): the core vessel (recogerse.md § 3.9: fills with the core's light, beats when full,
+            // greys when denied), the hearts along its arm, the heart the stones are forming (piedras-de-corazon.md § 8)
+            // and the amber under it. QA: -nucleoHudHit <s> shows one heart less from s on, -nucleoHudHeal <s> one less
+            // until s (the shake and the glint, for captures; the state is not touched).
+            bool coreFull = core != null && core.IsFull && !core.Gathering;
+            int shownHealth = state.health;
+            if (hudHitAt >= 0f && ShotClock >= hudHitAt) shownHealth--;
+            if (hudHealAt >= 0f && ShotClock < hudHealAt) shownHealth--;
+            if (!showMap) hudLife.Draw(4, 4, new HudLife.View
             {
-                bool full = core.IsFull && !core.Gathering;
-                bool beat = full && Mathf.Repeat(Time.unscaledTime / Mathf.Max(0.1f, recCfg.coreFullPulse), 1f) < 0.5f;
-                PixelUi.CoreGem(10, 10 + (rowH - PixelUi.GemH) / 2, core.Fill, full, beat, Time.unscaledTime - gemDeniedAt < 0.25f);
-            }
-            for (int i = 0; i < n; i++) PixelUi.Heart(hx + i * (hs.x + 2), 10 + (rowH - hs.y) / 2, i < state.health);
-            if (looseStones > 0) PixelUi.HeartPart(hx + n * (hs.x + 2), 10 + (rowH - hs.y) / 2, looseStones, heartCfg.fragmentsPerHeart);
-            if (state.fragments > 0)
-            {
-                PixelUi.Crystal(9, 30 + rowH - hs.y);
-                PixelUi.Text(19, 28 + rowH - hs.y, "× " + state.fragments, PixelUi.AmberLight);
-            }
-            if (guardian != null && !guardian.Defeated && guardian.Engaged)
-            {
-                float bw = Mathf.Round(W * 0.4f), bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H - 22f);
-                PixelUi.TextCentered(W / 2f, by - 13, room.Def.name, PixelUi.Bone);
-                PixelUi.DrawFrame(new Rect(bx, by, bw, 10), PixelUi.Frame.Slab, 77);
-                var inner = new Rect(bx + 2, by + 2, bw - 4, 6);
-                PixelUi.Fill(inner, NucleoPalette.Hex("2a1430"));
-                Color c = NucleoPalette.Hex("d055c9");
-                float fw = Mathf.Round(inner.width * Mathf.Clamp01(guardian.Health / 100f));
-                PixelUi.Fill(new Rect(inner.x, inner.y, fw, inner.height), c);
-                PixelUi.Fill(new Rect(inner.x, inner.y, fw, 1), Color.Lerp(c, Color.white, 0.45f));
-                PixelUi.Fill(new Rect(inner.x, inner.yMax - 1, fw, 1), Color.Lerp(c, Color.black, 0.35f));
-            }
+                health = Mathf.Max(0, shownHealth), maxHealth = loadout.MaxHealth,
+                looseStones = HeartStones.Loose(state.heartStones, heartCfg), stonesPerHeart = heartCfg.fragmentsPerHeart,
+                hasCore = core != null, core = core != null ? core.Fill : 0f, coreFull = coreFull,
+                coreBeat = coreFull && Mathf.Repeat(Time.unscaledTime / Mathf.Max(0.1f, recCfg.coreFullPulse), 1f) < 0.5f,
+                coreDenied = Time.unscaledTime - gemDeniedAt < 0.25f,
+                amber = amberShown, amberFlash = amberFlashT > 0f,
+            });
+            // The boss bar (BossBar): -nucleoBossBar <health>[,<ghost>] shows it at that health in any room (captures).
+            if (bossBarArg != null) BossBar.DrawBar(W, H, room.Def.name, bossBarArg[0], bossBarArg[1], bossBarArg[2] > 0f, bossBarCfg.Marks(ArgValue("-nucleoBossBarRoom", room.Def.id)), bossBarCfg);
+            else bossBar.Draw(W, H, guardian, room.Def.name, room.Def.id);
             if (roomTitleT > 0f)
             {
                 var c = PixelUi.Bone; c.a = Mathf.Clamp01(roomTitleT);
@@ -2550,18 +2561,6 @@ namespace Nucleo.World
             if (toastT > 0f && !string.IsNullOrEmpty(toast)) DrawToast(H);
         }
 
-        // Amber (economia-y-mejoras.md § 2): a drop and the count on its own small plaque, beside the hearts. The number
-        // is Bone, AmberLight for a moment when it changes.
-        void DrawAmberCounter(float x, float y, float h)
-        {
-            string s = amberShown.ToString(CultureInfo.InvariantCulture);
-            var ds = PixelUi.AmberDropSize;
-            float w = 4 + ds.x + 3 + PixelUi.Measure(s) + 5;
-            PixelUi.DrawFrame(new Rect(x, y, w, h), PixelUi.Frame.Plaque, 41);
-            PixelUi.AmberDrop(x + 4, y + Mathf.Floor((h - ds.y) / 2f));
-            PixelUi.Text(x + 4 + ds.x + 3, y + Mathf.Floor((h - PixelUi.LineHeight) / 2f), s, amberFlashT > 0f ? PixelUi.AmberLight : PixelUi.Bone);
-        }
-
         // Ordinary messages (keys, boss down): small text on a plaque at the bottom centre. Only the end card is big.
         void DrawMessage(float W, float H)
         {
@@ -2577,7 +2576,7 @@ namespace Nucleo.World
             int tw = 0; foreach (var l in lines) tw = Mathf.Max(tw, PixelUi.Measure(l));
             float bw = tw + 20, bh = lines.Count * (PixelUi.LineHeight + 2) + 10;
             // Bottom centre, like the "Pulsa E" plaque; it sits just above that plaque when both show.
-            float bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H - bh - 12f - (promptT > 0f ? 22f : 0f) - (guardian != null && !guardian.Defeated && guardian.Engaged ? 26f : 0f));
+            float bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H - bh - 12f - (promptT > 0f ? 22f : 0f) - (bossBar.Showing || bossBarArg != null ? 34f : 0f));
             PixelUi.DrawFrame(new Rect(bx, by, bw, bh), PixelUi.Frame.Plaque, 31, a);
             PixelUi.TextWrapped(new Rect(bx + 10, by + 6, tw + 1, bh), message, c, 1, center: true, lineGap: 2);
         }

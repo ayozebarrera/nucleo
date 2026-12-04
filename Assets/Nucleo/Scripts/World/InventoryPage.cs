@@ -1,0 +1,219 @@
+using System.Collections.Generic;
+using System.Globalization;
+using Nucleo.Gameplay;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Nucleo.World
+{
+    /// <summary>
+    /// The inventory page of the map screen (design/arte/ui-estilo.md § Inventario): things are shown, not listed.
+    /// Left: the golem with the vetas set in its cracks on an arch round it, the nudillos and the coraza with their
+    /// levels as pips, the amber and the guardians' cores. Middle: one icon tile per power (not found: a dark carved
+    /// silhouette), the key items, the memory tablet that the esquirlas assemble piece by piece, the memories and the
+    /// heart the heart stones are forming. Right: the chosen tile's picture, name and one or two lines; the completion
+    /// in the corner. Arrows / WASD / pad move the cursor between tiles. Rules and layout in <see cref="Inventory"/>.
+    /// </summary>
+    public sealed class InventoryPage
+    {
+        /// <summary>Top levels of the nudillos and the coraza (tienda.json), and the heart-stone rules.</summary>
+        public int KnuckleMax = 4, CarapaceMax = 4;
+        /// <summary>Heart-stone rules (piedras-corazon.json).</summary>
+        public HeartStoneConfig Hearts = new();
+
+        MapProgressDef progress;
+        MapProgressDef Progress => progress ??= MapProgressDef.FromJson(Resources.Load<TextAsset>("mapa-progreso")?.text);
+
+        List<InvTile> tiles = new();
+        int sel = -1, shardTotal = -1;
+        List<(string id, string name)> bosses;
+        string wanted; // a tile asked for by id before the page was first drawn (captures)
+        float held; Vector2Int heldDir;
+        const float RepeatDelay = 0.32f, RepeatEvery = 0.11f;
+
+        /// <summary>Chooses the tile whose id or kind is <paramref name="what"/> ("PURIFICAR", "talon_de_roca",
+        /// "Shards", "Amber"…), for captures.</summary>
+        public void Select(string what) { wanted = what; }
+
+        /// <summary>Moves the cursor with the arrows / WASD / pad (inside Update, the page open).</summary>
+        public void HandleInput(float dt)
+        {
+            var kb = Keyboard.current; var pad = Gamepad.current;
+            var dir = Vector2Int.zero;
+            if (kb != null)
+            {
+                if (kb.leftArrowKey.isPressed || kb.aKey.isPressed) dir.x -= 1;
+                if (kb.rightArrowKey.isPressed || kb.dKey.isPressed) dir.x += 1;
+                if (kb.upArrowKey.isPressed || kb.wKey.isPressed) dir.y -= 1;
+                if (kb.downArrowKey.isPressed || kb.sKey.isPressed) dir.y += 1;
+            }
+            if (pad != null && dir == Vector2Int.zero)
+            {
+                var st = pad.leftStick.ReadValue(); var dp = pad.dpad.ReadValue();
+                var v = st.sqrMagnitude > dp.sqrMagnitude ? st : dp;
+                if (Mathf.Abs(v.x) > 0.5f) dir.x = v.x > 0 ? 1 : -1;
+                if (Mathf.Abs(v.y) > 0.5f) dir.y = v.y > 0 ? -1 : 1;
+            }
+            if (dir == Vector2Int.zero) { held = 0f; heldDir = dir; return; }
+            bool step = dir != heldDir;
+            if (step) held = 0f;
+            else
+            {
+                float before = held; held += dt;
+                step = held >= RepeatDelay && Mathf.FloorToInt((held - RepeatDelay) / RepeatEvery) != Mathf.FloorToInt((before - RepeatDelay) / RepeatEvery);
+            }
+            heldDir = dir;
+            if (!step || tiles.Count == 0) return;
+            int next = Inventory.Move(tiles, sel, dir.x, dir.y);
+            if (next != sel) { sel = next; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
+        }
+
+        /// <summary>Draws the page inside the map screen's <paramref name="panel"/> (between PixelUi.Begin and End).</summary>
+        public void Draw(Rect panel, GameState state, VetaCatalog catalog, IReadOnlyList<ZoneDef> world)
+        {
+            if (shardTotal < 0) { shardTotal = Inventory.ShardTotal(world); bosses = Inventory.BossRooms(world); }
+            var loadout = catalog != null ? new VetaLoadout(state, catalog) : null;
+            var input = new InventoryInput
+            {
+                state = state, progress = Progress,
+                slots = loadout?.Slots ?? 3, usedSlots = loadout?.UsedSlots ?? 0, maxSlots = catalog?.rules.maxSlots ?? 7,
+                knuckleMax = KnuckleMax, carapaceMax = CarapaceMax,
+                looseStones = HeartStones.Loose(state.heartStones, Hearts), stonesPerHeart = Hearts.fragmentsPerHeart,
+                shardTotal = shardTotal, bosses = bosses,
+            };
+            tiles = Inventory.Build(input);
+            Inventory.Layout(tiles, panel);
+            if (wanted != null)
+            {
+                for (int k = 0; k < tiles.Count; k++)
+                    if (string.Equals(tiles[k].id, wanted, System.StringComparison.OrdinalIgnoreCase) || string.Equals(tiles[k].kind.ToString(), wanted, System.StringComparison.OrdinalIgnoreCase)) { sel = k; break; }
+                wanted = null;
+            }
+            if (sel < 0 || sel >= tiles.Count) sel = Mathf.Max(0, Inventory.Find(tiles, InvKind.Ability));
+
+            // The three columns, parted by carved lines.
+            var (divL, divR) = Inventory.Dividers(panel);
+            float top = panel.y + 48, bottom = panel.yMax - 14;
+            foreach (float dx in new[] { divL, divR })
+            {
+                PixelUi.Fill(new Rect(dx, top, 1, bottom - top), PixelUi.Ink);
+                PixelUi.Fill(new Rect(dx + 1, top, 1, bottom - top), PixelUi.Hex("3d3a33"));
+            }
+
+            // The golem on its plinth.
+            var gc = Inventory.GolemCentre(panel);
+            PixelUi.CarvedLine(gc.x - 50, Mathf.Round(gc.y + Inventory.GolemH / 2f), 100);
+            PixelUi.IconCentered("golem", gc.x, gc.y);
+            // The arch its cracks sit on: a dotted groove from one to the next.
+            for (float a = 205f; a >= -25f; a -= 3.5f)
+            {
+                var p = new Vector2(Mathf.Round(gc.x + Inventory.ArcRx * Mathf.Cos(a * Mathf.Deg2Rad)), Mathf.Round(gc.y - Inventory.ArcRy * Mathf.Sin(a * Mathf.Deg2Rad)));
+                bool under = false;
+                foreach (var t in tiles)
+                    if ((t.kind is InvKind.Veta or InvKind.FreeSlot or InvKind.LockedSlot) && new Rect(t.rect.x - 3, t.rect.y - 3, t.rect.width + 6, t.rect.height + 6).Contains(p)) { under = true; break; }
+                if (under) continue;
+                PixelUi.Fill(new Rect(p.x, p.y, 2, 2), PixelUi.Ink);
+                PixelUi.Fill(new Rect(p.x + 1, p.y + 1, 1, 1), PixelUi.Hex("3d3a33"));
+            }
+            // The carved lines between the middle column's bands.
+            int powerRows = 0; foreach (var t in tiles) if (t.kind == InvKind.Ability) powerRows++;
+            powerRows = (powerRows + 4) / 5;
+            float bandY = Inventory.BandY(panel, powerRows), mid = Mathf.Round((divL + divR) / 2f);
+            foreach (float ly in new[] { bandY - 13, bandY + 2 * (Inventory.TileSize + Inventory.Gap) + 16 })
+            {
+                PixelUi.CarvedLine(divL + 24, ly, divR - divL - 48);
+                PixelUi.Crystal(mid - 3, ly - 3, true);
+            }
+
+            for (int k = 0; k < tiles.Count; k++) DrawTile(tiles[k], k == sel, k);
+            PixelUi.TileCursor(tiles[sel].rect);
+            DrawChosen(panel, divR, tiles[sel], input);
+
+            string done = Loc.T("inv.completion", Completion.Percent(state, world ?? new List<ZoneDef>(), catalog?.vetas.Length ?? 0));
+            PixelUi.TextRight(panel.xMax - 16, panel.yMax - 22, done, PixelUi.Dim);
+        }
+
+        void DrawTile(InvTile t, bool chosen, int seed)
+        {
+            var r = t.rect;
+            float cx = r.center.x, cy = r.center.y;
+            // A crack not opened yet is no tile: only the dark socket where it will be.
+            if (t.kind == InvKind.LockedSlot) { PixelUi.Slot(Mathf.Round(cx - PixelUi.SlotSize / 2f), Mathf.Round(cy - PixelUi.SlotSize / 2f), PixelUi.SlotLook.Empty); return; }
+            PixelUi.Tile(r, chosen, seed);
+            switch (t.kind)
+            {
+                case InvKind.Shards:
+                    PixelUi.Tablet(Mathf.Round(cx - PixelUi.TabletSize.x / 2f), Mathf.Round(cy - PixelUi.TabletSize.y / 2f), SpriteSheet.PiecesShown(t.count, t.of, PixelUi.TabletPieces));
+                    PixelUi.TextCentered(cx, r.yMax + 2, t.count.ToString(CultureInfo.InvariantCulture) + " / " + t.of.ToString(CultureInfo.InvariantCulture), t.count > 0 ? PixelUi.AmberLight : PixelUi.Dim);
+                    break;
+                case InvKind.HeartStones:
+                {
+                    var hs = PixelUi.HeartSize;
+                    PixelUi.HeartPart(Mathf.Round(cx - hs.x / 2f), Mathf.Round(cy - hs.y / 2f), t.count, t.of);
+                    Pips(cx, r.yMax + 3, t.count, t.of);
+                    break;
+                }
+                case InvKind.FreeSlot: PixelUi.IconCentered("slot_free", cx, cy); break;
+                default: PixelUi.IconCentered(t.icon, cx, cy, !t.owned); break;
+            }
+            switch (t.kind)
+            {
+                case InvKind.Knuckles: case InvKind.Carapace: Pips(cx, r.yMax + 3, t.count, t.of); break;
+                case InvKind.Amber: PixelUi.Text(r.xMax + 5, r.y + 8, t.count.ToString(CultureInfo.InvariantCulture), PixelUi.AmberLight); break;
+                case InvKind.Cores: PixelUi.Text(r.xMax + 5, r.y + 8, "× " + t.count.ToString(CultureInfo.InvariantCulture), t.count > 0 ? PixelUi.Bone : PixelUi.Dim); break;
+            }
+        }
+
+        static void Pips(float cx, float y, int lit, int of)
+        {
+            int step = PixelUi.PipSize + 1, w = of * step - 1;
+            float x = Mathf.Round(cx - w / 2f);
+            for (int k = 0; k < of; k++) PixelUi.Pip(x + k * step, y, k < lit);
+        }
+
+        // The right column: the chosen tile's picture on a plinth of its own, its name, and one or two lines.
+        void DrawChosen(Rect panel, float divR, InvTile t, InventoryInput input)
+        {
+            float x0 = divR + 12, x1 = panel.xMax - 16, w = x1 - x0, cx = Mathf.Round((x0 + x1) / 2f), y = panel.y + 54;
+            var box = new Rect(cx - 28, y, 56, 56);
+            PixelUi.DrawFrame(box, PixelUi.Frame.TileLit, 91);
+            if (t.kind == InvKind.Shards) PixelUi.Tablet(Mathf.Round(box.center.x - PixelUi.TabletSize.x / 2f), Mathf.Round(box.center.y - PixelUi.TabletSize.y / 2f), SpriteSheet.PiecesShown(t.count, t.of, PixelUi.TabletPieces));
+            else if (t.kind == InvKind.HeartStones) { var hs = PixelUi.HeartSize; PixelUi.HeartPart(Mathf.Round(box.center.x - hs.x / 2f), Mathf.Round(box.center.y - hs.y / 2f), t.count, t.of); }
+            else if (t.kind == InvKind.LockedSlot) PixelUi.Slot(Mathf.Round(box.center.x - PixelUi.SlotSize / 2f), Mathf.Round(box.center.y - PixelUi.SlotSize / 2f), PixelUi.SlotLook.Empty);
+            else PixelUi.IconScaled(t.icon, box.center.x, box.center.y, 2, !t.owned);
+            y = box.yMax + 8;
+
+            bool hidden = !t.owned && (t.kind is InvKind.Ability or InvKind.KeyItem or InvKind.Memory or InvKind.Guardian);
+            string name = hidden ? Loc.T("inv.unknown.name") : t.label ?? Loc.T(t.textKey + ".name"), desc, extra = null;
+            if (hidden) desc = Loc.T(t.kind == InvKind.Guardian ? "inv.guardian.none" : "inv.unknown.desc");
+            else switch (t.kind)
+            {
+                case InvKind.Knuckles: case InvKind.Carapace:
+                    desc = Loc.T(t.textKey + (t.count > 0 ? ".desc" : ".none"));
+                    if (t.count > 0) extra = Loc.T("inv.level", t.count, t.of);
+                    break;
+                case InvKind.Cores: desc = Loc.T(t.textKey + (t.count > 0 ? ".desc" : ".none")); break;
+                case InvKind.Shards:
+                    desc = Loc.T(t.textKey + (t.count <= 0 ? ".none" : t.count >= t.of ? ".full" : ".desc"));
+                    extra = Loc.T("inv.count", t.count, t.of);
+                    break;
+                case InvKind.HeartStones:
+                    desc = Loc.T(t.textKey + ".desc", t.of);
+                    extra = Loc.T("inv.count", t.count, t.of);
+                    break;
+                default: desc = Loc.T(t.textKey + ".desc"); break;
+            }
+            foreach (var line in PixelUi.WrapBalanced(name, (int)w))
+            {
+                PixelUi.TextCentered(cx, y, line, hidden ? PixelUi.Dim : PixelUi.Amber);
+                y += PixelUi.LineHeight + 1;
+            }
+            y += 3;
+            PixelUi.CarvedLine(x0 + 10, y, w - 20);
+            PixelUi.Crystal(cx - 3, y - 3, hidden);
+            y += 9;
+            y += PixelUi.TextWrapped(new Rect(x0, y, w, 120), desc, hidden ? PixelUi.Dim : PixelUi.Bone, 1, int.MaxValue, true, 2);
+            if (extra != null) PixelUi.TextCentered(cx, y + 5, extra, PixelUi.AmberLight);
+        }
+    }
+}
