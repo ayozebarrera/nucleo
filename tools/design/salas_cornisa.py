@@ -41,7 +41,9 @@ cave(r, 1, 3, 28, 13, top=2, bottom=0, seed=32)
 r.carve(1, 11, 28, 13)
 r.put(14, 13, "S")
 r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
-r.save({"1": "K1.2", "2": "K3.1"}, light=True, mapxy=(16, 0),
+# A rock-cut hermitage of the stone people (scene "ermita", Biomes/cornisa.json): carved back wall and columns, fallen
+# masonry, and two narrow windows whose dusk light leans in over the rest stone.
+r.save({"1": "K1.2", "2": "K3.1"}, light=True, mapxy=(16, 0), scene="ermita", decor=[dict(kind="ventanas", x=14, row=7)],
        note="Ermita del pueblo de piedra excavada en el acantilado: descanso. Por la ventana se ve el Pozo a lo lejos.")
 
 # ---------------------------------------------------------------- K3: the high ledge
@@ -110,7 +112,8 @@ r.save({"1": "K6.2", "2": "K8.1"}, sky=True, mapxy=(28, 2),
 r = Room("K8", "Ascensor bajo", 16, 50)
 r.carve(1, 1, 14, 48).door_side("L", 2, 4, "1")
 r.fill(1, 5, 5, 5).fill(8, 1, 9, 48, "v").door_side("B", 6, 9, "2")
-r.save({"1": "K7.2", "2": "R9.2"}, mapxy=(30, 2),
+# Under the tower and of the same masonry (scene and decor "torre"): broken columns up both walls, slit light.
+r.save({"1": "K7.2", "2": "R9.2"}, mapxy=(30, 2), scene="torre", decor=[dict(kind="torre", x=8, row=25)],
        note="Pozo del ascensor: baja hasta el tejado del Último Centinela (R9, se abre con las Ruinas).")
 
 
