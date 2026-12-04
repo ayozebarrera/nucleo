@@ -196,6 +196,14 @@ class VineModelTest(unittest.TestCase):
         r.save({})
         self.assertNotIn("3", salas_lib.analyse("H", KEYS)["1"][0])
 
+    def test_thin_vine_under_a_door_edge_does_not_climb_through(self):   # B6: a 1-wide vine at the door's edge
+        r = room("B", h=14)
+        r.door_side("T", 6, 9, "3")
+        r.fill(9, 1, 9, 10, "v")                              # centred, the 1.3 m body overlaps col 10 (rock above)
+        r.fill(10, 1, 12, 1)
+        r.save({})
+        self.assertNotIn("3", salas_lib.analyse("B", KEYS)["1"][0])
+
     def _pillar_from_vine(self, x0):
         r = room("P", h=14)
         r.fill(3, 4, 4, 10, "v")                               # vine cols 3-4, top at row 4: the body hangs at x=3

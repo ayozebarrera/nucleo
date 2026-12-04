@@ -374,10 +374,18 @@ namespace Nucleo.Movement
                     if (el > 1.2f) actStart = -1f;
                     break;
                 case 'p':
+                {
+                    // over the middle of the dry-root span first: a stomp beside it lands on the rock (B6, 19 tries)
+                    int x0 = actX, x1 = actX;
+                    while (At(x0 - 1, actY) == 'p') x0--;
+                    while (At(x1 + 1, actY) == 'p') x1++;
+                    float mid = (x0 + x1 + 1) * 0.5f, fx = feet().x;
+                    if (el < 0.35f) i.move = Mathf.Abs(mid - fx) > 0.15f ? Mathf.Sign(mid - fx) * 0.5f : 0f;
                     i.jumpHeld = el < 0.3f;
                     if (el >= 0.35f) { i.vertical = -1f; i.punchPressed = el < 0.4f; }
                     if (el > 1.6f) actStart = -1f;
                     break;
+                }
                 default: // c D N a f M w: the purifying charge (a slam on a hatch; with AGUA it clears murky water, LD3)
                     float hold = actChar == 'D' ? 1.6f : 0.8f;
                     i.chargeHeld = el < hold;

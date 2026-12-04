@@ -314,6 +314,18 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), gr
                 return t if fits(t, y) else x   # blocked: it stays where it is, still climbing
         return x
 
+    def straddle(x, y):
+        """On a 1-wide vine the centred body (1.3 m) straddles three cells, more than the validator's two: the other
+        centred x, which must stay free for the climb to go on (None: not such a vine, or rock already holds the body
+        off the centre at this height)."""
+        if water and swim(x, y) or not grip(x, y):
+            return None
+        for cells, cx in vine_groups:
+            if cx != math.floor(cx) and any((x + dx, y - dy) in cells for dx in (0, 1) for dy in (0, 1, 2)):
+                o = math.floor(cx) - 1 if x == math.floor(cx) else math.floor(cx)
+                return o if fits(o, y) else None
+        return None
+
     def grip(x, y):
         """Climbing a vine (centred on it), not a wall."""
         return touch(x, y) and centred(x, y) == x
@@ -383,24 +395,28 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), gr
                 while s - 1 >= 0 and wet(x, s - 1):
                     s -= 1
                 rise = (y - s) + BOUNCE_ROWS + 1
+            other = straddle(x, y)                     # off a 1-wide vine the centred body rises over 3 cells
+            rises = lambda k: fits(x, y - k) and (other is None or fits(other, y - k))
             for dx in range(-reach, reach + 1):
                 for up in range(1, rise + 1):
                     nx, ny = x + dx, y - up
                     # the arc must be free: rise in place, then move across at the top
-                    if all(fits(x, y - k) for k in range(1, up + 1)) and all(fits(x + (dx * i) // max(1, abs(dx)), ny) for i in range(1, abs(dx) + 1)):
+                    if all(rises(k) for k in range(1, up + 1)) and all(fits(x + (dx * i) // max(1, abs(dx)), ny) for i in range(1, abs(dx) + 1)):
                         out.extend(p + ("j%d" % up,) for p in both(nx, ny))
                     # the apex itself when the feet reach a top door's row (it exits there): the real arc moves across
                     # while it rises, so it may rise k rows, cross, and rise the rest under the opening
                     if ny <= 0 and fits(nx, 0) and any(
-                            all(fits(x, y - i) for i in range(1, k + 1))
+                            all(rises(i) for i in range(1, k + 1))
                             and all(fits(x + (dx * i) // max(1, abs(dx)), y - k) for i in range(1, abs(dx) + 1))
                             and all(fits(nx, y - i) for i in range(k + 1, up + 1)) for k in range(up + 1)):
                         out.append((nx, 0, "j%d" % up))
-                if dx != 0 and all(fits(x + (dx * i) // abs(dx), y - 1) for i in range(1, abs(dx) + 1)):
+                if dx != 0 and (other is None or rises(1)) and \
+                        all(fits(x + (dx * i) // abs(dx), y - 1) for i in range(1, abs(dx) + 1)):
                     out.extend(p + ("J",) for p in both(x + dx, y - 1))
         if vine(x, y) or swim(x, y):              # climb (or swim) up and down
+            other = straddle(x, y)
             for dy in (-1, 1):
-                if fits(x, y + dy):
+                if fits(x, y + dy) and (other is None or fits(other, y + dy)):
                     out.append((x, y + dy, "v"))
         return [p for p in out if p[1] is not None]
 

@@ -16,7 +16,32 @@ piloto `NavPilot.cs`, `-nucleoPilot mundo -nucleoPlan <json>`, `-nucleoDoor <d>`
   30 s sin acercarse a la puerta o 90 s en total se marca ATASCO y el tramo sigue en la siguiente sala del plan.
 - Excepciones: 0 en todos los logs revisados.
 
-## Resultado por sala
+## Pasada lianas-validador (2026-12-04)
+
+Validador (`tools/design/salas_lib.py`) ajustado al juego: la liana centra el cuerpo (ZoneGame), el salto desde liana
+sale de `GiantMotor.StepClimb` + `giant-motor.json` (1.66 m: 1 fila a media liana, 2 desde su borde superior, 5 celdas
+de alcance), una liana de 1 de ancho deja el cuerpo (1.3 m) sobre 3 celdas, y una puerta de techo pide los pies en su
+fila (`ZoneGame.CheckExits`), no estar 3 filas debajo. Autotests en `test_salas_lib.py`.
+
+Salas que el validador nuevo marcó y se corrigieron: **S7** (raíces bajo la puerta), **L10** (liana de 2 bajo el pozo),
+**G4** (las repisas a G13 se quedaban 0.5 m cortas y el último cruce era de 6 m: zigzag nuevo con una repisa bajo el
+hueco), **B6** (liana de 2 bajo la salida a F1). Capturas: `production/qa/evidence/lianas-validador/` (S7, L10, G4; B6 sin
+captura nueva).
+
+Recorrido en juego (`Builds/recorrido-lianas*`):
+
+| Zona | Resultado | Notas |
+|---|---|---|
+| Cornisa | 9/9 | tras corregir: el sello `Q` de K5 nunca se construía (`RoomView`: faltaba en la lista de entidades) y se caía a H1 sin los cuatro recuerdos; la puerta derecha de K5 tenía el suelo una fila alto (el cuerpo daba con el dintel). Piloto: agarra la liana al centrarse y salta entero los huecos largos (G12, K4) |
+| Ruinas | 11/12 | R2 (tramo 2, salida por arriba con TREPAR): el piloto no encadena saltos de pared. Piloto |
+| Pozo | 3/3 | |
+| Núcleo | 4/4 | |
+| Aguas | B9 y M6 OK; M2 atasco | M2: el piloto flota en la superficie y el campo le pide bucear. Piloto, sin corregir |
+| Hornos | B6 atasco; F3 1ª pasada atasco (2ª OK) | B6: el pisotón ya abre la raíz (piloto se centra sobre ella), luego no podía salir por la liana de 1 (sala, corregido después; no re-recorrido). F3: piloto |
+
+No recorrido tras la última corrección: B6 (liana nueva) en juego.
+
+## Resultado por sala (pasada anterior)
 
 Fuentes: `Builds/recorrido-mundo/r2` (build con las correcciones hasta el agua) y `r4` (Lagos con nado y la puerta de
 glifos del suelo corregida). "Piloto" = el fallo es del piloto, no de la sala; "Sala" = fallo real de la sala o del juego.
@@ -72,9 +97,10 @@ de Sima salvo B12 (salida superior por el tapón: atasco del piloto, ya corregid
 
 1. **L3, puerta de glifos en el suelo** (juego): no se podía leer de pie encima. Corregido en `RoomEntities.cs`
    (`AncientDoorEntity`: una puerta más ancha que alta admite los pies hasta 0.6 m sobre su tapa).
-2. **S7, sin salida sin AGUA** (sala): ver tabla; anotado, sin corregir (cambia el aspecto de la sala).
-3. **Diferencia del modelo**: el validador da al salto desde liana 2 filas y deja el cuerpo medio fuera de la liana;
-   el juego centra el cuerpo en la liana y salta un 85 %. Puede haber más casos como S7 en salas no recorridas.
+2. **S7, sin salida sin AGUA** (sala): corregido en la pasada lianas-validador (raíces bajo la puerta).
+3. **Diferencia del modelo**: corregida en el validador (ver arriba); encontró además L10, G4 y B6.
+4. **Pendiente del modelo**: las puertas laterales siguen contando como tocadas a 2 celdas aunque el cuerpo no quepa
+   (K5 lo escondía); un barrido de puertas laterales con suelo interior elevado no encontró más casos.
 
 ## Pendiente
 

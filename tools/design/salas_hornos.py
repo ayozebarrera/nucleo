@@ -101,7 +101,7 @@ r.save({"1": "F3.3", "2": "F8.1"}, mapxy=(13, 6),
 # ---------------------------------------------------------------- F8: the slag well (down to L3)
 r = Room("F8", "Pozo de escoria", 14, 30)
 r.carve(1, 1, 12, 28).door_side("L", 2, 4, "1").door_side("B", 4, 7, "2")
-r.fill(1, 5, 5, 5).fill(6, 1, 6, 27, "v")
+r.fill(1, 5, 5, 5).fill(6, 1, 7, 27, "v")   # 2 wide: centred on a 1-wide vine the body hit the shelf
 r.save({"1": "F7.2", "2": "L3.7"}, mapxy=(15, 6),
        note="Baja al lago grande (L3): sobre sus lianas, el nodo alto que se abre con LANZAR.")
 
