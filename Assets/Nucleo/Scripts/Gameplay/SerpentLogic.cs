@@ -55,6 +55,19 @@ namespace Nucleo.Gameplay
         /// <summary>Seed of its choices (the same fight every run).</summary>
         public int seed = 20261203;
 
+        [Header("Sounds (Assets/Audio/Sfx clip names and volumes; tools/audio/synth/gen_criaturas.py)")]
+        /// <summary>Telegraph of every attack (crystal plates rattling).</summary>
+        public string tellSound = "tell_serpiente";
+        /// <summary>Breaking the water when it leaps out to dive.</summary>
+        public string diveSound = "serpiente_dive";
+        /// <summary>The crystal sweep.</summary>
+        public string sweepSound = "serpiente_sweep";
+        /// <summary>Each shard spat.</summary>
+        public string spitSound = "serpiente_spit";
+        /// <summary>Volumes of <see cref="tellSound"/>, <see cref="diveSound"/> (the leap), the smaller splashes (back in,
+        /// retreat; also <see cref="diveSound"/>), <see cref="sweepSound"/> and <see cref="spitSound"/>.</summary>
+        public float tellVolume = 0.7f, diveVolume = 0.9f, splashVolume = 0.5f, sweepVolume = 0.9f, spitVolume = 0.5f;
+
         /// <summary>Every base telegraph, for checks.</summary>
         public float[] Telegraphs => new[] { diveTelegraph, sweepTelegraph, spitTelegraph };
 

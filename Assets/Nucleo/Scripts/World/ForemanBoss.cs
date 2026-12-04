@@ -351,6 +351,7 @@ namespace Nucleo.World
             if (col != null) col.enabled = false;
             game.Shake(0.35f);
             Sfx("boss_slam", 0.8f);
+            Nucleo.Audio.NucleoAudio.Current?.PlayAfter(cfg.coolSoundDelay, cfg.coolSound, transform.position, cfg.coolVolume);
             anim.Play("Hit", false, true);
         }
 
@@ -510,15 +511,15 @@ namespace Nucleo.World
                 case ForemanState.SlamTelegraph:
                     Debug.Log($"[Foreman] telegraph slam t={Time.time:F2} tel={brain.TelegraphTime:F2} impact={brain.ImpactX:F1}");
                     anim.Play("Slam", false, true); anim.Speed = 0f;
-                    Sfx("tell_escarabajo", 0.8f);
+                    Sfx(cfg.raiseSound, cfg.raiseVolume);
                     break;
                 case ForemanState.ChargeTelegraph:
                     Debug.Log($"[Foreman] telegraph charge t={Time.time:F2} tel={brain.TelegraphTime:F2} end={brain.ChargeEndX:F1} crash={brain.ChargeCrash}");
-                    Sfx("tell_brote", 0.8f);
+                    Sfx(cfg.scrapeSound, cfg.scrapeVolume);
                     break;
                 case ForemanState.Charge:
                     Debug.Log($"[Foreman] charge t={Time.time:F2}");
-                    Sfx("ram", 1f); game.Shake(0.08f);
+                    Sfx(cfg.chargeSound, cfg.chargeVolume); game.Shake(0.08f);
                     break;
                 case ForemanState.ChargeRecover:
                     Debug.Log($"[Foreman] dazed t={Time.time:F2} crash={brain.ChargeCrash}");
@@ -539,7 +540,8 @@ namespace Nucleo.World
         {
             Debug.Log($"[Foreman] slam impact x={x:F1} t={Time.time:F2}");
             game.Shake(0.25f);
-            Sfx("boss_slam", 0.9f);
+            Sfx(cfg.slamSound, cfg.slamVolume);
+            Nucleo.Audio.NucleoAudio.Current?.PlayAfter(cfg.shockSoundDelay, cfg.shockSound, transform.position, cfg.shockVolume);
             game.Fx.Play("heavy-landing", new Vector3(x, floorY, 0f), 1.6f, false, -1.1f);
             game.Fx.Play("boss-quake", new Vector3(x, floorY, 0f), 1.2f, false, -1.1f);
             float half = cfg.slamWidth * 0.5f;
@@ -571,10 +573,12 @@ namespace Nucleo.World
                 for (int j = 0; j < 5; j++) // a splash of molten drips the width of the lump
                     Put(mark, j % 2 == 0 ? "Pebble_Round_2" : "Pebble_Round_1", new Vector3(0.5f - 0.06f * j, 0.16f, 0.42f), new Vector3((j - 2) * cfg.slagWidth * 0.22f, 0f, -0.15f + 0.08f * j), Quaternion.Euler(0f, 47f * j, 0f), ember, true);
                 var lump = Put(go.transform, "rock_largeA", new Vector3(cfg.slagWidth, cfg.slagWidth * 0.9f, cfg.slagWidth), Vector3.zero, Quaternion.Euler(0f, 37f * i, 180f), slag);
-                go.AddComponent<ForemanSlag>().Init(game, lump, mark, cfg.slagWarn + i * cfg.slagStagger, ceil - 0.2f, floorY, cfg.slagFallSpeed, cfg.slagWidth, cfg.damage);
+                var drop = go.AddComponent<ForemanSlag>();
+                drop.landSound = cfg.slagLandSound; drop.landVolume = cfg.slagLandVolume;
+                drop.Init(game, lump, mark, cfg.slagWarn + i * cfg.slagStagger, ceil - 0.2f, floorY, cfg.slagFallSpeed, cfg.slagWidth, cfg.damage);
                 live.Add(go);
             }
-            Sfx("crystal_fall", 0.4f);
+            Sfx(cfg.slagWarnSound, cfg.slagWarnVolume);
         }
 
         // ------------------------------------------------------------------ defeat
@@ -657,6 +661,11 @@ namespace Nucleo.World
     {
         ZoneGame game; Transform lump, mark; float wait, top, floor, speed, w, t, fxT, landedT = -1f, y; int damage; bool hit;
 
+        /// <summary>Sound of the lump landing and its volume (<see cref="ForemanConfig.slagLandSound"/>).</summary>
+        public string landSound = "escoria_land";
+        /// <summary>Volume of <see cref="landSound"/>.</summary>
+        public float landVolume = 0.6f;
+
         /// <summary>Hangs the lump at <paramref name="ceiling"/>; it falls after <paramref name="warn"/> s.</summary>
         public void Init(ZoneGame zg, Transform lumpT, Transform markT, float warn, float ceiling, float floorY, float fallSpeed, float width, int hearts)
         {
@@ -704,7 +713,7 @@ namespace Nucleo.World
             if (mark != null) mark.gameObject.SetActive(false);
             game.Fx.Play("heavy-landing", new Vector3(x, floor, 0f), 1f, false, -1.1f);
             game.Fx.Play("hit-spark", new Vector3(x, floor + 0.4f, 0f), 1f, false, -1.3f);
-            Nucleo.Audio.NucleoAudio.Current?.Play("crystal_fall", new Vector3(x, floor, 0f), 0.5f);
+            if (!string.IsNullOrEmpty(landSound)) Nucleo.Audio.NucleoAudio.Current?.Play(landSound, new Vector3(x, floor, 0f), landVolume);
             game.Shake(0.06f);
         }
 

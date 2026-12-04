@@ -24,5 +24,10 @@
   "coolColor": "ffc890", "coolColorK": 0.55, "coolShadow": "2a1a12", "coolShadowK": 0.45,
   "coolRim": "ffd6a0", "coolRimK": 0.45, "coolExposure": 1.0, "coolContrast": 1.12, "coolFade": 3,
 
+  "raiseSound": "capataz_raise", "scrapeSound": "capataz_scrape", "chargeSound": "ram", "slamSound": "capataz_slam",
+  "shockSound": "capataz_shockwave", "slagWarnSound": "capataz_slag_whistle", "slagLandSound": "escoria_land", "coolSound": "capataz_cool",
+  "raiseVolume": 0.8, "scrapeVolume": 0.8, "chargeVolume": 1, "slamVolume": 0.9, "shockVolume": 0.6,
+  "slagWarnVolume": 0.6, "slagLandVolume": 0.6, "coolVolume": 0.8, "shockSoundDelay": 0.12, "coolSoundDelay": 0.4,
+
   "seed": 20261204
 }

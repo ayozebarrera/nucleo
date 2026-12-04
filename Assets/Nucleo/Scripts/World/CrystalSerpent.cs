@@ -415,13 +415,13 @@ namespace Nucleo.World
                 case SerpentState.SweepTelegraph:
                 case SerpentState.SpitTelegraph:
                     Debug.Log($"[Serpent] telegraph {s} t={Time.time:F2} tel={brain.TelegraphTime:F2}");
-                    Sfx("tell_escarabajo", 0.7f);
+                    Sfx(cfg.tellSound, cfg.tellVolume);
                     break;
                 case SerpentState.DiveLeap:
-                    Splash(brain.DiveFrom.x, 2.2f); Sfx("ram", 0.9f); game.Shake(0.12f);
+                    Splash(brain.DiveFrom.x, 2.2f, cfg.diveVolume); game.Shake(0.12f);
                     break;
                 case SerpentState.SweepActive:
-                    Sfx("punch_swing", 1f);
+                    Sfx(cfg.sweepSound, cfg.sweepVolume);
                     break;
                 case SerpentState.Rest:
                     if (lastState == SerpentState.DiveLeap) Splash(brain.DiveTo.x, 2f);
@@ -433,11 +433,11 @@ namespace Nucleo.World
             }
         }
 
-        void Splash(float x, float scale)
+        void Splash(float x, float scale, float volume = -1f)
         {
             game.Fx.Play("drip-splash", new Vector3(x, arena.Surface, 0f), scale, false, -1.1f);
             game.Fx.Play("drip-splash", new Vector3(x + 0.8f, arena.Surface, 0f), scale * 0.7f, true, -1.1f);
-            Sfx("land_heavy", 0.45f); // no water-splash clip yet: the heavy landing, soft
+            Sfx(cfg.diveSound, volume >= 0f ? volume : cfg.splashVolume);
         }
 
         void Glow(float g)
@@ -461,7 +461,7 @@ namespace Nucleo.World
             Put(go.transform, "rock_tallC", new Vector3(0.32f, 0.85f, 0.32f), new Vector3(0f, -0.4f, 0f), Quaternion.identity, crown, true);
             go.AddComponent<SerpentShard>().Init(game, v, cfg.spitGravity, cfg.shardRadius, cfg.damage, arena.Surface, solidAt);
             live.Add(go);
-            Sfx("crystal_fall", 0.4f);
+            Sfx(cfg.spitSound, cfg.spitVolume);
             game.Fx.Play("hit-spark", new Vector3(mouth.x, mouth.y, 0f), 0.7f, false, -1.3f);
         }
 

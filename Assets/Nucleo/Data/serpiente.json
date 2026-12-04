@@ -19,5 +19,8 @@
   "spitCount": 3, "phase2SpitCount": 5, "spitInterval": 0.16, "spitSpread": 1.7, "spitFlight": 0.85, "spitGravity": 22, "shardRadius": 0.35,
 
   "restTime": 1.5, "restAbove": 0.9, "restOut": 1.4, "retreatTime": 0.6,
+  "tellSound": "tell_serpiente", "diveSound": "serpiente_dive", "sweepSound": "serpiente_sweep", "spitSound": "serpiente_spit",
+  "tellVolume": 0.7, "diveVolume": 0.9, "splashVolume": 0.5, "sweepVolume": 0.9, "spitVolume": 0.5,
+
   "seed": 20261203
 }

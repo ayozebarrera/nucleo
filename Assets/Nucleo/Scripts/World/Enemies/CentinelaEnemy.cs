@@ -20,6 +20,7 @@ namespace Nucleo.World.Enemies
         CentinelaTuning C;
         SentinelBrain brain;
         float floorY, lean, lunge, yawDeg;
+        bool wasTurning;
         int floorRow;
 
         /// <inheritdoc/>
@@ -59,6 +60,9 @@ namespace Nucleo.World.Enemies
             var p = pose.position;
             var g = game.PlayerBounds;
             var entered = brain.Tick(dt, new Vector2(p.x, floorY), new Vector2(g.center.x, g.min.y));
+            bool turning = brain.State == GuardState.Turning;
+            if (turning && !wasTurning) Sound(C.turnSound, C.turnVolume);
+            wasTurning = turning;
             float targetLean = 0f, targetLunge = 0f;
             switch (brain.Cycle.Phase)
             {

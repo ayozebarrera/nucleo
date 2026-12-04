@@ -65,6 +65,29 @@ namespace Nucleo.Gameplay
         /// <summary>Seed of his choices (the same fight every run).</summary>
         public int seed = 20261204;
 
+        [Header("Sounds (Assets/Audio/Sfx clip names and volumes; tools/audio/synth/gen_criaturas.py)")]
+        /// <summary>Slam telegraph: the hammer raised (roar and creak).</summary>
+        public string raiseSound = "capataz_raise";
+        /// <summary>Charge telegraph: he paws the floor.</summary>
+        public string scrapeSound = "capataz_scrape";
+        /// <summary>The charge starting.</summary>
+        public string chargeSound = "ram";
+        /// <summary>The hammer hitting the floor.</summary>
+        public string slamSound = "capataz_slam";
+        /// <summary>The slag waves rolling out (after <see cref="shockSoundDelay"/>).</summary>
+        public string shockSound = "capataz_shockwave";
+        /// <summary>Phase 2: the slag rain marked (whistles from the ceiling).</summary>
+        public string slagWarnSound = "capataz_slag_whistle";
+        /// <summary>Each slag lump landing.</summary>
+        public string slagLandSound = "escoria_land";
+        /// <summary>Defeat: he cools (after <see cref="coolSoundDelay"/>).</summary>
+        public string coolSound = "capataz_cool";
+        /// <summary>Volumes of the sounds above, in the same order.</summary>
+        public float raiseVolume = 0.8f, scrapeVolume = 0.8f, chargeVolume = 1f, slamVolume = 0.9f, shockVolume = 0.6f,
+            slagWarnVolume = 0.6f, slagLandVolume = 0.6f, coolVolume = 0.8f;
+        /// <summary>Delays (s) of <see cref="shockSound"/> after the slam and <see cref="coolSound"/> after the defeat hit.</summary>
+        public float shockSoundDelay = 0.12f, coolSoundDelay = 0.4f;
+
         /// <summary>Every base telegraph, for checks.</summary>
         public float[] Telegraphs => new[] { slamTelegraph, chargeTelegraph, slagWarn };
 
