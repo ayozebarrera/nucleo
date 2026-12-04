@@ -169,7 +169,10 @@ namespace Nucleo.Tests.EditMode
         [Test]
         public void ShippedScene_HasThirteenShots_ThirteenLines_AndNoTimingProblems()
         {
-            var script = StoryScript.FromJson(File.ReadAllText("Assets/Nucleo/Data/prologo-escena.json"));
+            // the lines are loc: keys (StoryText); a line's time depends on its length, so time the Spanish text
+            var es = LocTable.ParseFlatJson(File.ReadAllText("Assets/Nucleo/Data/Resources/loc/es.json"));
+            var script = StoryText.Localize(StoryScript.FromJson(File.ReadAllText("Assets/Nucleo/Data/prologo-escena.json")), k => es.TryGetValue(k, out var v) ? v : "MISSING:" + k);
+            Assert.IsFalse(script.shots.Any(sh => sh.cues.Any(c => c.text != null && c.text.StartsWith("MISSING:"))), "a prologue key is missing from es.json");
             var t = new StoryTimeline(script);
             Assert.AreEqual(13, t.Count);
             Assert.AreEqual(13, script.shots.Sum(sh => sh.cues.Count(c => c.who == "line")));

@@ -11,13 +11,14 @@ namespace Nucleo.Gameplay
     public static class Completion
     {
         /// <summary>The abilities that count (keys that change how the giant moves or purifies).</summary>
-        public static readonly string[] Abilities = { "PURIFICAR", "LIANAS", "LEER", "FUERZA", "SETAS", "CARGA", "LANZAR", "AGUA" };
+        public static readonly string[] Abilities = { "PURIFICAR", "LIANAS", "LEER", "FUERZA", "SETAS", "CARGA", "PISOTON", "TREPAR", "LANZAR", "AGUA" };
 
         /// <summary>The prologue (El Pueblo) is played once on the way in: it does not count towards completion.</summary>
         public const string PrologueZone = "P";
 
-        /// <summary>Core fragments in the whole game.</summary>
-        public const int Fragments = 7;
+        /// <summary>Esquirlas de memoria in <paramref name="zones"/>: counted from the room altars and gifts
+        /// (<see cref="Inventory.ShardTotal"/>), never hand-kept (it was a constant 7 while the world had 11).</summary>
+        public static int Fragments(IEnumerable<ZoneDef> zones) => Inventory.ShardTotal(zones);
 
         /// <summary>Percentage 0–100 (floored) of <paramref name="s"/> over the given zones and veta count.</summary>
         public static int Percent(GameState s, IEnumerable<ZoneDef> zones, int vetaCount)
@@ -34,7 +35,8 @@ namespace Nucleo.Gameplay
                 }
             }
             foreach (var a in Abilities) { total++; if (s.Has(a)) have++; }
-            total += Fragments; have += Math.Min(Fragments, Math.Max(0, s.fragments));
+            int shards = Fragments(zones);
+            total += shards; have += Math.Min(shards, Math.Max(0, s.fragments));
             total += Math.Max(0, vetaCount); have += Math.Min(Math.Max(0, vetaCount), s.ownedVetas?.Count ?? 0);
             return total == 0 ? 0 : (int)Math.Floor(100.0 * have / total);
         }

@@ -19,7 +19,8 @@ namespace Nucleo.Tests
             var es = Load("es"); var en = Load("en");
             var onlyEs = new List<string>(); var onlyEn = new List<string>();
             foreach (var k in es.Keys) if (!en.ContainsKey(k)) onlyEs.Add(k);
-            foreach (var k in en.Keys) if (!es.ContainsKey(k)) onlyEn.Add(k);
+            // data text (room, zone, dialogue, ability) has its Spanish in the data files: only en carries those keys
+            foreach (var k in en.Keys) if (!es.ContainsKey(k) && !DataText.IsDataKey(k)) onlyEn.Add(k);
             Assert.IsEmpty(onlyEs, "missing in en: " + string.Join(", ", onlyEs));
             Assert.IsEmpty(onlyEn, "missing in es: " + string.Join(", ", onlyEn));
         }
@@ -55,6 +56,77 @@ namespace Nucleo.Tests
                 }
             Assert.Greater(seen, 20, "the scan found almost no Loc.T calls");
             Assert.IsEmpty(missing, string.Join("\n", missing));
+        }
+
+        static List<(string key, string text)> ShippedDataTexts()
+        {
+            var zones = new List<ZoneDef>();
+            foreach (var f in Directory.GetFiles(Path.Combine(Application.dataPath, "Nucleo/Data/Zones"), "*.json"))
+                zones.Add(JsonUtility.FromJson<ZoneDef>(File.ReadAllText(f)));
+            var dialogues = new List<(string, DialogueDef)>();
+            foreach (var f in Directory.GetFiles(Path.Combine(Application.dataPath, "Nucleo/Data/Dialogue"), "*.json"))
+                dialogues.Add((Path.GetFileNameWithoutExtension(f), JsonUtility.FromJson<DialogueDef>(File.ReadAllText(f))));
+            var abilities = AbilityCatalog.FromJson(File.ReadAllText(Path.Combine(Application.dataPath, "Nucleo/Data/abilities.json")));
+            return DataText.Texts(zones, dialogues, abilities);
+        }
+
+        [Test]
+        public void DataTexts_EveryRoomZoneLineAndAbility_HasEnglish_AndNoStaleKeys()
+        {
+            var es = Load("es"); var en = Load("en");
+            var texts = ShippedDataTexts();
+            Assert.Greater(texts.Count, 150, "the scan found almost no data text");
+            var keys = new HashSet<string>(); var missing = new List<string>(); var inEs = new List<string>();
+            foreach (var (k, t) in texts)
+            {
+                keys.Add(k);
+                if (!en.TryGetValue(k, out var v) || string.IsNullOrEmpty(v)) missing.Add(k + " (" + t + ")");
+                if (es.ContainsKey(k)) inEs.Add(k);
+            }
+            var stale = new List<string>();
+            foreach (var k in en.Keys) if (DataText.IsDataKey(k) && !keys.Contains(k)) stale.Add(k);
+            Assert.IsEmpty(missing, "missing in en: " + string.Join(", ", missing));
+            Assert.IsEmpty(inEs, "data text duplicated in es.json (the data file is the Spanish): " + string.Join(", ", inEs));
+            Assert.IsEmpty(stale, "en keys of data that no longer exists: " + string.Join(", ", stale));
+        }
+
+        [Test]
+        public void DataFiles_EveryLocPrefixedKey_ExistsInBothTables()
+        {
+            var es = Load("es"); var en = Load("en");
+            var rx = new Regex(@"""loc:([^""]+)""");
+            var missing = new List<string>(); int seen = 0;
+            foreach (var f in Directory.GetFiles(Path.Combine(Application.dataPath, "Nucleo/Data"), "*.json", SearchOption.AllDirectories))
+                foreach (Match m in rx.Matches(File.ReadAllText(f)))
+                {
+                    seen++;
+                    string k = m.Groups[1].Value;
+                    if (!es.ContainsKey(k)) missing.Add("es: " + k);
+                    if (!en.ContainsKey(k)) missing.Add("en: " + k);
+                }
+            Assert.Greater(seen, 20, "the scan found almost no loc: keys");
+            Assert.IsEmpty(missing, string.Join(", ", missing));
+        }
+
+        [Test]
+        public void Code_BuiltKeys_ExistInBothTables()
+        {
+            var es = Load("es"); var en = Load("en");
+            var keys = new List<string> { "say.defeat.core", "hud.verb.coger" };
+            foreach (var d in new[] { "forest", "serpent", "foreman", "warden", "shadow", "drowned", "guardian" }) keys.Add("say.defeat." + d);
+            foreach (var k in new[] { "INSCRIPCION", "MEMORIA_1", "MEMORIA_2", "MEMORIA_3", "MEMORIA_4", "FRAGMENTO", "CORAZON" }) keys.Add("say.key." + k);
+            foreach (var k in keys) { Assert.IsTrue(es.ContainsKey(k), "es: " + k); Assert.IsTrue(en.ContainsKey(k), "en: " + k); }
+        }
+
+        [Test]
+        public void DataText_LocalizeDialogue_UsesKeysAndFallsBack()
+        {
+            var e = new DialogueEntry { id = "hola", giveKey = "X", lines = new[] { "uno", "dos" } };
+            var en = new Dictionary<string, string> { [DataText.LineKey("amigo", "hola", 0)] = "one" };
+            var l = DataText.Localize(e, "amigo", (k, fb) => en.TryGetValue(k, out var v) ? v : fb);
+            CollectionAssert.AreEqual(new[] { "one", "dos" }, l.lines);
+            Assert.AreEqual("X", l.giveKey);
+            CollectionAssert.AreEqual(new[] { "uno", "dos" }, e.lines, "the source entry is left alone");
         }
 
         static LocTable Sample(List<string> missed = null)

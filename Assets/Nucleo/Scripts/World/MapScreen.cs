@@ -179,7 +179,7 @@ namespace Nucleo.World
 
         void DrawMap(Rect panel, ZoneDef zone, GameState state, string currentRoom, Vector2 giantLocal, bool secrets)
         {
-            PixelUi.TextCentered(panel.center.x, panel.y + 43, zone.name, PixelUi.Amber);
+            PixelUi.TextCentered(panel.center.x, panel.y + 43, Loc.ZoneName(zone), PixelUi.Amber);
             // The map is carved on a sunken slab of dark stone inside the panel (PixelUi.Well).
             var well = new Rect(panel.x + 16, panel.y + 58, panel.width - 32, panel.height - 58 - 26);
             PixelUi.Well(well, 1);
@@ -481,14 +481,14 @@ namespace Nucleo.World
             // Zone names of the zones already entered, in their colour on an ink plaque, right beside one of their own
             // rooms, covering no room and no other name, nearer their zone than any other (MapLabels).
             var lz = new List<MapLabels.Zone>();
-            foreach (var z in named) lz.Add(new MapLabels.Zone { size = new Vector2(PixelUi.Measure(z.name) + 4, 11), anchors = anchors[z] });
+            foreach (var z in named) lz.Add(new MapLabels.Zone { size = new Vector2(PixelUi.Measure(Loc.ZoneName(z)) + 4, 11), anchors = anchors[z] });
             var lr = new List<(int, Rect)>();
             foreach (var kv in drawn) lr.Add((zoneOf.TryGetValue(kv.Key, out var oz) ? named.IndexOf(oz) : -1, kv.Value));
             var picks = MapLabels.Place(lz, lr, new Rect(well.x + 2, well.y + 2, well.width - 4, well.height - 4));
             for (int i = 0; i < named.Count; i++)
             {
                 PixelUi.Fill(picks[i], new Color(PixelUi.Ink.r, PixelUi.Ink.g, PixelUi.Ink.b, 0.85f));
-                PixelUi.Text(picks[i].x + 2, picks[i].y, named[i].name, ZoneColor(named[i]));
+                PixelUi.Text(picks[i].x + 2, picks[i].y, Loc.ZoneName(named[i]), ZoneColor(named[i]));
             }
             DrawMarkers(panel, well, state, drawn, currentRoom != null && drawn.TryGetValue(currentRoom, out var hb) ? hb.center : well.center);
             // Legend: only the marks on screen.

@@ -21,14 +21,16 @@ namespace Nucleo.World
         {
             /// <summary>Null when empty.</summary>
             public GameState State;
-            /// <summary>Zone name of the save room, completion percent.</summary>
-            public string Zone; public int Percent;
+            /// <summary>Zone of the save room (its name is localized when drawn), completion percent.</summary>
+            public ZoneDef Zone; public int Percent;
         }
 
         /// <summary>True while the title is shown.</summary>
         public bool Open;
 
         readonly SlotInfo[] info = new SlotInfo[Slots];
+        // Esquirlas de memoria in the world (Completion.Fragments over the zones), for each slot's "esquirlas n/total".
+        int shardTotal;
         int sel, eraseArmed = -1, clicked = -1;
         Vector2 lastMouse = new(-1f, -1f);
         // Seconds since the title was shown; the slot being left for (fading to black) and for how long.
@@ -128,6 +130,7 @@ namespace Nucleo.World
         /// <summary>Reads the three slots.</summary>
         public void Refresh(IList<ZoneDef> zones, int vetaCount)
         {
+            shardTotal = Completion.Fragments(zones);
             for (int i = 0; i < Slots; i++)
             {
                 var si = new SlotInfo();
@@ -137,9 +140,7 @@ namespace Nucleo.World
                     {
                         si.State = GameState.FromJson(File.ReadAllText(SlotPath(i)));
                         si.Percent = Completion.Percent(si.State, zones, vetaCount);
-                        foreach (var z in zones) if (z.Find(si.State.saveRoom) != null) si.Zone = z.name;
-                        // a completed game (design/narrativa/final.md): "Fin · <zone>"
-                        if (EndingRules.Completed(si.State)) si.Zone = Loc.T("ui.title.completed", si.Zone ?? "—");
+                        foreach (var z in zones) if (z.Find(si.State.saveRoom) != null) si.Zone = z;
                     }
                 }
                 catch (System.Exception e) { Debug.LogWarning($"[Title] slot {i + 1}: {e.Message}"); si.State = null; }
@@ -237,10 +238,13 @@ namespace Nucleo.World
                     continue;
                 }
                 var s = si.State;
-                PixelUi.Text(r.x + 30, r.y + 5, si.Zone ?? "—", name);
+                // a completed game (design/narrativa/final.md): "Fin · <zone>"
+                string zoneName = si.Zone != null ? Loc.ZoneName(si.Zone) : "—";
+                if (EndingRules.Completed(s)) zoneName = Loc.T("ui.title.completed", zoneName);
+                PixelUi.Text(r.x + 30, r.y + 5, zoneName, name);
                 PixelUi.TextRight(r.xMax - 10, r.y + 5, $"{si.Percent} %", PixelUi.Amber);
                 if (eraseArmed == i) PixelUi.Text(r.x + 30, r.y + 19, Loc.T("ui.title.erase_confirm"), PixelUi.Danger);
-                else PixelUi.Text(r.x + 30, r.y + 19, Loc.T("ui.title.slot_stats", Completion.Time(s.playTime), s.fragments, Completion.Fragments, s.ownedVetas?.Count ?? 0), PixelUi.Dim);
+                else PixelUi.Text(r.x + 30, r.y + 19, Loc.T("ui.title.slot_stats", Completion.Time(s.playTime), s.fragments, shardTotal, s.ownedVetas?.Count ?? 0), PixelUi.Dim);
             }
             if (e.type == EventType.Repaint) lastMouse = e.mousePosition;
             PixelUi.TextCentered(W / 2f, H - 16, Loc.T("ui.title.controls") + " · " + Loc.T("ui.title.language_hint", Loc.NativeName(Loc.Language)), PixelUi.Dim);

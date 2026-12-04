@@ -274,14 +274,55 @@ namespace Nucleo.World
             return ProcMesh.Flat(v, t, "PoolBody");
         }
 
+        /// <summary>The murk floating on clean water: a straight water line on top, a soft rolling underside (a column
+        /// every 0.125 m) with a few rounded tongues sinking 0.25 to 0.8 m into the water below, and the surface running back.</summary>
+        static Mesh FilmBody(float hw, float hh, float top, int seed)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            const float Z = -1.58f;
+            int n = Mathf.Max(4, Mathf.RoundToInt(hw * 8f));
+            // a soft, rolling underside (two slow waves) with a few rounded tongues of murk sinking into the water
+            int nd = 1 + Mathf.RoundToInt(hw * 0.5f);
+            float ph = U(0, 9, 31, seed) * 6.28f;
+            float Bottom(int i)
+            {
+                float x = -hw + 2f * hw * i / n;
+                float b = -hh + 0.22f + 0.12f * Mathf.Sin(x * 0.9f + ph) + 0.07f * Mathf.Sin(x * 2.3f + ph * 1.7f);
+                for (int d = 0; d < nd; d++)
+                {
+                    float xc = Mathf.Lerp(-hw + 1f, hw - 1f, (d + 0.2f + 0.6f * U(d, 1, 32, seed)) / nd), w = 0.35f + 0.5f * U(d, 2, 32, seed);
+                    b -= (0.25f + 0.55f * U(d, 3, 32, seed)) * Mathf.Exp(-((x - xc) / w) * ((x - xc) / w));
+                }
+                return Mathf.Min(b, top - 0.2f);
+            }
+            for (int i = 0; i <= n; i++)
+            {
+                float x = -hw + 2f * hw * i / n;
+                v.Add(new Vector3(x, top, Z)); v.Add(new Vector3(x, Bottom(i), Z));
+            }
+            for (int i = 0; i < n; i++)
+            {
+                int a = i * 2, b = a + 2; // a: top i, a+1: bottom i
+                t.Add(a); t.Add(b); t.Add(b + 1);
+                t.Add(a); t.Add(b + 1); t.Add(a + 1);
+            }
+            int s0 = v.Count;
+            v.Add(new Vector3(-hw, top, Z)); v.Add(new Vector3(hw, top, Z)); v.Add(new Vector3(hw, top, 1.6f)); v.Add(new Vector3(-hw, top, 1.6f));
+            t.Add(s0); t.Add(s0 + 3); t.Add(s0 + 2); t.Add(s0); t.Add(s0 + 2); t.Add(s0 + 1);
+            return ProcMesh.Flat(v, t, "PoolFilm");
+        }
+
         /// <summary>The murky pool: a still, near-black teal body flush with the floor (the golem stands on its surface),
         /// a few pale streaks of sheen and two or three bubbles on the surface, dead roots and sludge at its banks reaching
         /// over the surface and down the rock face, and bank stones overlapping the edges so the pool has no clean
-        /// rectangular border. Returns (body, sheen, dead roots + sludge, bank stones).</summary>
-        public static (Mesh body, Mesh sheen, Mesh dead, Mesh banks) BuildPool(float width, float height, int seed, bool[] anc)
+        /// rectangular border. Returns (body, sheen, dead roots + sludge, bank stones).
+        /// <para>With <paramref name="overWater"/> (the mat lies on deeper clean water, L4's spring basin) the pool is a
+        /// layer of murk floating on that water: no rock bank behind it, a ragged underside with drips of murk sinking into
+        /// the clear water and dead roots trailing down from it, so it never reads as a black slab with a straight edge.</para></summary>
+        public static (Mesh body, Mesh sheen, Mesh dead, Mesh banks) BuildPool(float width, float height, int seed, bool[] anc, bool overWater = false)
         {
             float hw = width * 0.5f, hh = height * 0.5f, top = hh - 0.03f;
-            var body = PoolBody(hw, hh, top, seed, anc);
+            var body = overWater ? FilmBody(hw, hh, top, seed) : PoolBody(hw, hh, top, seed, anc);
             // sheen: thin flat streaks lying on the surface, of different lengths, never evenly spaced
             var sheen = new List<CombineInstance>();
             int ns = 2 + Mathf.RoundToInt(width * 0.5f);
@@ -328,6 +369,19 @@ namespace Nucleo.World
                 var p = new Vector3((left ? -hw : hw) + (left ? 1f : -1f) * sz * 0.4f, top, -1.5f + 2.4f * U(k, 2, 8, seed));
                 tg.AddTube(new List<Vector3> { p - Vector3.right * sz * 0.5f, p, p + Vector3.right * sz * 0.5f }, sz * 0.22f, sz * 0.15f, 0, seed + 400 + k);
             }
+            if (overWater)
+            {
+                // dead roots trailing down from the underside into the clear water, of different lengths, never a comb
+                int nr = 2 + Mathf.RoundToInt(width * 0.45f);
+                for (int i = 0; i < nr; i++, k++)
+                {
+                    float x = Mathf.Lerp(-hw + 0.6f, hw - 0.6f, (i + 0.2f + 0.6f * U(k, 1, 16, seed)) / nr);
+                    float len = 0.6f + 1.8f * U(k, 2, 16, seed) * U(k, 3, 16, seed), r = 0.035f + 0.04f * U(k, 4, 16, seed);
+                    var pts = new List<Vector3>();
+                    for (int q = 0; q <= 5; q++) { float t = q / 5f; pts.Add(new Vector3(x + H(k, 5, 16, seed) * 0.5f * t + Mathf.Sin(t * 5f + k) * 0.08f, -hh + 0.25f - len * t, -1.62f)); }
+                    tg.AddTube(pts, r, 0.01f, 0, seed + 500 + k);
+                }
+            }
             var dead = tg.Finish("PoolDeadRoots");
             // bank stones: overlap the sides and the bottom of the pool's face, of very different sizes
             var banks = new List<CombineInstance>();
@@ -360,8 +414,8 @@ namespace Nucleo.World
                     Stone(new Vector3(Mathf.Lerp(-hw + 0.5f, hw - 0.5f, (i + 0.15f + 0.7f * U(i, 4, 15, seed)) / n), -hh + 0.1f * U(i, 4, 11, seed), -1.62f), sz);
                 }
             }
-            // the dark rock bank behind the water face, filling the cells (just under the surface)
-            banks.Add(new CombineInstance { mesh = CorruptRoots.Box(hw, hh, -1.5f, 1.6f, 0.1f), transform = Matrix4x4.identity });
+            // the dark rock bank behind the water face, filling the cells (just under the surface); none over water
+            if (!overWater) banks.Add(new CombineInstance { mesh = CorruptRoots.Box(hw, hh, -1.5f, 1.6f, 0.1f), transform = Matrix4x4.identity });
             var bankAll = new Mesh { name = "PoolBanks" }; bankAll.CombineMeshes(banks.ToArray(), true, true);
             return (body, sheenMesh, dead, bankAll);
         }

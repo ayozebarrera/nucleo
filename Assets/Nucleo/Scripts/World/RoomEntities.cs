@@ -325,8 +325,12 @@ namespace Nucleo.World
             // Murky water, opened much later with AGUA: it must read as water, not as crust to purify (nivel-de-estilo.md
             // rule 3). A still near-black teal surface flush with the floor, sheen and bubbles, dead roots and sludge at
             // the banks, bank stones over its edges.
-            var (body, sheen, dead, banks) = LockLooks.BuildPool(Cells.width, Cells.height, Id.GetHashCode() & 0x7fffff, CorruptRoots.Anchored(room.Grid, Cells));
-            Mesh("Water", body, kit.water, Vector3.zero);
+            // L4: a mat lying on the spring's clean water is murk floating on it, not a pool sunk in rock (LockLooks).
+            int below = Mathf.RoundToInt(Cells.yMin) - 1, wet = 0, n = 0;
+            for (int x = Mathf.RoundToInt(Cells.xMin); x < Mathf.RoundToInt(Cells.xMax); x++, n++) if (WaterCells.IsWater(room.Grid.At(x, below))) wet++;
+            bool overWater = n > 0 && wet * 2 >= n;
+            var (body, sheen, dead, banks) = LockLooks.BuildPool(Cells.width, Cells.height, Id.GetHashCode() & 0x7fffff, CorruptRoots.Anchored(room.Grid, Cells), overWater);
+            Mesh("Water", body, overWater ? kit.waterMurk : kit.water, Vector3.zero);
             Mesh("Sheen", sheen, kit.waterSheen, Vector3.zero);
             Mesh("DeadRoots", dead, kit.deadRoot, Vector3.zero);
             Mesh("Banks", banks, kit.rockDark, Vector3.zero);

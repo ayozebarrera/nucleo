@@ -104,7 +104,7 @@ namespace Nucleo.World
             float px = Mathf.Round((W - PanelW) / 2f), py = Mathf.Round((H - ph) / 2f) - 10;
             var panel = new Rect(px, py, PanelW, ph);
             PixelUi.DrawFrame(panel, PixelUi.Frame.Panel, 61, alpha);
-            float y = PixelUi.PanelHeading(panel, "NUEVO PODER") + 8;
+            float y = PixelUi.PanelHeading(panel, Loc.T("ui.ability.heading")) + 8;
             // The name on a lit slab with the crystal cursor, like a chosen option.
             int nw = PixelUi.Measure(d.name) + 40;
             var slab = new Rect(Mathf.Round(px + (PanelW - nw) / 2f), y, nw, 18);
@@ -116,7 +116,7 @@ namespace Nucleo.World
             y += descH + 12;
             ControlLine(px + PanelW / 2f, y);
             // Help under the panel, in Dim.
-            if (AcceptsInput) PixelUi.TextCentered(W / 2f, py + ph + 10, $"Pulsa {(DeviceGiantInput.UsingGamepad ? "A" : "E")} para continuar", PixelUi.Dim);
+            if (AcceptsInput) PixelUi.TextCentered(W / 2f, py + ph + 10, Loc.T("ui.ability.continue", DeviceGiantInput.UsingGamepad ? "A" : "E"), PixelUi.Dim);
         }
 
         // "[K] mantén y suelta": the key on a small plaque, amber; then what to do, in Bone. Passive powers: only the text.
