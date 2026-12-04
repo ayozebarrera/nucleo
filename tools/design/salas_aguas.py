@@ -53,7 +53,7 @@ r.fill(10, 31, 33, 31)
 r.put(22, 30, "B")
 r.door_side("L", 28, 30, "1").door_side("R", 28, 30, "2")
 r.save({"1": "M2.2", "2": "M4.1"}, gives=["LANZAR"], boss=True, mapxy=(6, 9),
-       note="Jefe de Aguas muertas (provisional: el gólem guardián). Da Lanzar: purificar a distancia los nodos altos.")
+       note="Jefe de Aguas muertas: El Ahogado (docs/enemigos.md). Sube del pozo bajo la rejilla. Da Lanzar: purificar a distancia los nodos altos.")
 
 # ---------------------------------------------------------------- M4: still water with roots
 r = Room("M4", "Remanso de raíces", 98, 16)

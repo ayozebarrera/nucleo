@@ -226,7 +226,7 @@
    "boss": true,
    "mapX": 6,
    "mapY": 9,
-   "note": "Jefe de Aguas muertas (provisional: el gólem guardián). Da Lanzar: purificar a distancia los nodos altos."
+   "note": "Jefe de Aguas muertas: El Ahogado (docs/enemigos.md). Sube del pozo bajo la rejilla. Da Lanzar: purificar a distancia los nodos altos."
   },
   {
    "id": "M4",

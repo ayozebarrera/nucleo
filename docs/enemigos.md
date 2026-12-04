@@ -179,6 +179,53 @@ volver a la sala yace frío y purificado, con la luz templada.
 Capturas (QA): `-nucleoBossAttack slam|charge` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota; `-nucleoBossHealth
 <h>` empieza el combate con esa vida (fase 2). Evidencias: `production/qa/evidence/capataz/`.
 
+## El Ahogado (jefe de Aguas muertas, M3; `Assets/Nucleo/Data/ahogado.json`)
+
+Lógica pura en `Assets/Nucleo/Scripts/Gameplay/DrownedLogic.cs` (`DrownedConfig`, `DrownedRules`, `DrownedBrain`; tests:
+`Assets/Tests/EditMode/DrownedLogicTests.cs`); vista en `Assets/Nucleo/Scripts/World/DrownedBoss.cs`. Sustituye al gólem
+guardián provisional de M3; la recompensa (LANZAR), la bandera `flag:M3:boss` y el núcleo de guardián siguen igual
+(`ZoneGame.OnBossDefeated`).
+
+**Cuerpo**: algo que se ahogó hace mucho en las salas inundadas del gigante y que la corrupción tomó; vive en el pozo
+inundado bajo la rejilla de la arena. Modelo CC0 animado: Quaternius "Frog" (`Assets/Art/Models/Creatures/ahogado.bytes`;
+`Assets/Art/CREDITS.md`), horneado con sus clips (Idle, Walk, Punch→Slam, Duck, Jump, Land, Death, Hit, Weapon→Spit), con la
+tripa hinchada (`--bone-scale Abdomen=1.18`) y el cuerpo más ancho y hondo (`reshape_creature.py --scale`), 3,6 m de alto,
+encorvado. Carne ahogada gris verdosa con la tripa más pálida, **ojos pálidos verde agua que brillan**, cristales violeta
+de corrupción en la espalda (los mismos que los enemigos), algas que cuelgan de la mandíbula y gotea siempre. Los
+tentáculos del barrido son Quaternius "Tentacle" (`tentaculo.bytes`) en violeta ahogado. Ninguna primitiva de Unity.
+
+Campos: `punchDamage` (2,6 → 39 puñetazos), `damage` (1 corazón), `phase2Health` (50), `phase2TelegraphMult` 0,85,
+`phase2GapMult` 0,7 (avisos nunca por debajo de `EnemyCatalog.MinTelegraph`), `defeatPurifyDelay` 2,6; cuerpo `height`,
+`bodyWidth`; paso `walkSpeed` 1,6, `keepDistance` 4, `firstAttackDelay` 1,2, `attackGap` 1; `spitMinDistance` 4 (la
+subida y el barrido siempre valen; elige al azar y nunca el mismo dos veces seguidas); `seed`.
+
+Ataques:
+- **Subida** (`sink*`, `rise*`): se deja caer por la rejilla (`sinkTime` 0,55 s; mientras está sumergido los puñetazos
+  pasan por encima), y donde va a salir —bajo el héroe, dentro del pozo— **hierven burbujas y salpicaduras** cada vez más
+  anchas (aviso `riseTelegraph` 1 s); revienta hacia arriba con los brazos en alto (`riseTime` 0,22 s, caja `riseWidth`
+  2,4 × `riseHeight` 3,2). Respuesta: apartarse de las burbujas. Castigo: se queda colgado sobre la rejilla, cabeza abajo,
+  boqueando `riseRecover` 1,6 s.
+- **Barrido** (`sweep*`): levanta los brazos para golpear la rejilla; en el muro del lado del héroe el agua hierve y asoma
+  la punta de un tentáculo (aviso 1 s). Luego **una fila de tentáculos azota el suelo desde ese muro hacia él**
+  (`sweepSpeed` 11 m/s, frente de `sweepHeight` 1,1 m: se salta), llega por la espalda del héroe. Castigo: doblado
+  `sweepRecover` 1,3 s.
+- **Escupitajo** (`spit*`): la garganta se hincha de luz verde pálida y se echa atrás (aviso 0,9 s), y escupe 2 gotas de
+  agua ahogada (3 en fase 2) en arco (`spitFlight` 0,85 s, `spitArc` 2,2 m) alrededor del héroe (`spitSpacing` 3,2 m). Cada
+  gota deja un **charco** (`puddleWidth` 2,2 m, `puddleTime` 4 s, 5,5 s en fase 2) que **frena la carrera** a
+  `puddleSlow` ×0,6 mientras se pisa (`GiantMotor.SpeedScale`); en el aire no frena, y nunca hace daño. Castigo
+  `spitRecover` 1,1 s.
+- **Fase 2** (≤ 50 %): el pozo rebosa: cada subida tira dos charcos a los lados (`risePuddleSpread` 3 m), escupe 3 gotas,
+  avisos ×0,85 y esperas ×0,7; los cristales brillan más.
+
+Contacto: solo la subida, el frente del barrido y las gotas en vuelo; atravesarle andando no hace daño. Derrota: se
+estremece, los cristales salen volando, cae y **se hunde despacio por la rejilla** entre burbujas; los charcos se secan y la
+luz verde ahogada se aclara a un agua tranquila (`calm*`, `ZoneLight.SetOverride` en `calmFade` 3 s). Al volver a la sala
+queda hundido en la rejilla, purificado, con la luz calmada.
+
+Capturas (QA): `-nucleoBossAttack rise|sweep|spit` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota;
+`-nucleoBossHealth <h>` empieza en fase 2; `-nucleoFlags "M3:boss"` la sala ya vencida. Evidencias:
+`production/qa/evidence/ahogado/`.
+
 ## Enemigos de Los Hornos y Las Ruinas
 
 Lógica pura en `Assets/Nucleo/Scripts/Gameplay/ZoneEnemyLogic.cs` (tests: `Assets/Tests/EditMode/ZoneEnemyLogicTests.cs`).
