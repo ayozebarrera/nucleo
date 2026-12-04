@@ -88,6 +88,8 @@ namespace Nucleo.World
             game = g; cfg = config ?? new WardenConfig(); models = modelSet;
             floorY = feet.y; minX = arenaMin; maxX = arenaMax; wallLo = wallMin; wallHi = wallMax;
             brain = new WardenBrain(cfg, arenaMin, arenaMax, feet.x);
+            crowd = new CrowdGuardDriver(g, cfg.crowd, cfg.bodyWidth * 0.5f, "Warden");
+            crowd.Guard.Forced = ZoneGame.QaArg("-nucleoBossAttack", "") == "crowd";
             brain.SetBeamWalls(wallMin, wallMax);
             brain.PillarsRise += OnPillarsRise;
             brain.PillarWarn += i => { if (i < pillars.Count) { pillars[i].warnT = 0f; Sfx(cfg.pillarWarnSound, cfg.pillarWarnVolume); } };
@@ -417,6 +419,7 @@ namespace Nucleo.World
         bool ResolvePunch(Vector3 from, int punchFacing)
         {
             if (Defeated || brain == null) return false;
+            if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
             bool above = game.PlayerBounds.min.y > floorY + brain.Y + cfg.height - cfg.aboveMargin;
             if (!brain.Takes(punchFacing, above))
             {
@@ -432,6 +435,7 @@ namespace Nucleo.World
             var zg = ZoneGame.Current;
             float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
             bool beaten = brain.Hit(dmg);
+            crowd?.NoteHit();
             zg?.NotePunchLanded();
             flash = 0.12f;
             var hitAt = new Vector3(brain.X - punchFacing * cfg.bodyWidth * 0.4f, floorY + cfg.height * 0.45f, 0f);
@@ -442,6 +446,7 @@ namespace Nucleo.World
         }
 
         float shieldFlash;
+        CrowdGuardDriver crowd;
 
         /// <summary>The room is loaded after he was beaten: he kneels where he fell, a purified statue, no collision.</summary>
         public void MakeCorpse()
@@ -456,6 +461,7 @@ namespace Nucleo.World
         void BeginDefeat()
         {
             defeatT = 0f;
+            crowd?.Cancel();
             ClearAttacks();
             if (col != null) col.enabled = false;
             game.Shake(0.3f);
@@ -506,7 +512,7 @@ namespace Nucleo.World
         void PilotReport(WardenState st)
         {
             int f = Time.frameCount;
-            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering, true, -brain.Facing, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
+            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering && !crowd.Busy, !crowd.Busy, -brain.Facing, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
             float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
             if (st is WardenState.BeamTelegraph or WardenState.Beam)
                 BossHazards.Report(f, 1, brain.BeamRect(floorY), left, st == WardenState.Beam ? Mathf.Max(0.05f, cfg.beamTime - brain.StateTime) : cfg.beamTime);
@@ -542,7 +548,7 @@ namespace Nucleo.World
             if (killAt > 0f && engaged && life >= killAt) { brain.Hit(1000f); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
 
             var hero = game.PlayerPosition;
-            brain.Tick(dt, hero.x);
+            if (!crowd.Tick(dt, brain.X, floorY, (brain.State == WardenState.Walk || brain.IsRecovering))) brain.Tick(dt, hero.x);
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
@@ -624,6 +630,17 @@ namespace Nucleo.World
                     targetLean = 8f * (1f - rec);
                     if (brain.StateTime < 0.1f && WardenRules.Touches(brain.X, floorY, cfg.leapLandWidth, cfg.leapLandHeight, HeroRect())) Hurt(brain.X);
                     break;
+            }
+            if (crowd.Busy)
+            {
+                // his answer to a hero at his feet: he crouches, every rune and the lens flare turquoise (the warning),
+                // then drives his fists down; a rune burst runs along the floor around him
+                float w = crowd.Warn;
+                bool warn = crowd.Guard.State == CrowdGuardState.Telegraph;
+                anim.Play("Idle", true); anim.Speed = 0.2f;
+                targetLean = warn ? -8f * w : crowd.Guard.State == CrowdGuardState.Burst ? 12f : 4f;
+                glow = warn ? 0.4f + 0.6f * w : crowd.Guard.State == CrowdGuardState.Burst ? 1f : 0.3f;
+                lensGlow = warn ? 0.6f + 0.6f * w : 1f;
             }
             if (brain.IsTelegraph || st == WardenState.Walk) hitThisAttack = false;
             lean = Mathf.MoveTowards(lean, targetLean, dt * (brain.IsActive ? 200f : 80f));

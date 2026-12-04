@@ -134,7 +134,11 @@ namespace Nucleo.Gameplay
         public float shatterVolume = 0.9f;
 
         /// <summary>Every base telegraph (and the floor warning), for checks.</summary>
-        public float[] Telegraphs => new[] { punchTelegraph, stompTelegraph, chargeTelegraph, throwTelegraph, floorTelegraph + floorWarn };
+        /// <summary>His answer to a hero glued to him: a chain of punches or too long at his feet → a short burst around
+        /// his body (Gameplay/CrowdGuard.cs; Story: jefes-castigo).</summary>
+        public CrowdGuardConfig crowd = new();
+
+        public float[] Telegraphs => new[] { punchTelegraph, stompTelegraph, chargeTelegraph, throwTelegraph, floorTelegraph + floorWarn, crowd.telegraph };
 
         /// <summary>Telegraph multiplier of a phase (1..3).</summary>
         public float TelegraphMult(int phase) => phase >= 3 ? phase3TelegraphMult : phase == 2 ? phase2TelegraphMult : 1f;

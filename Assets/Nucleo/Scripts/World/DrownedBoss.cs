@@ -87,6 +87,8 @@ namespace Nucleo.World
             game = g; cfg = config ?? new DrownedConfig(); models = modelSet;
             floorY = feet.y; minX = arenaMin; maxX = arenaMax; pitMin = pitLo; pitMax = pitHi;
             brain = new DrownedBrain(cfg, arenaMin, arenaMax, pitLo, pitHi, feet.x);
+            crowd = new CrowdGuardDriver(g, cfg.crowd, cfg.bodyWidth * 0.5f, "Drowned");
+            crowd.Guard.Forced = ZoneGame.QaArg("-nucleoBossAttack", "") == "crowd";
             brain.Risen += OnRisen;
             brain.SweepStarted += OnSweep;
             brain.Spat += OnSpat;
@@ -332,9 +334,11 @@ namespace Nucleo.World
         bool ResolvePunch(int punchFacing)
         {
             if (Defeated || brain == null) return false;
+            if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
             var zg = ZoneGame.Current;
             float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
             if (!brain.Hit(dmg, out bool beaten)) return false; // under the grate: the punch passes over it
+            crowd?.NoteHit();
             zg?.NotePunchLanded();
             flash = 0.12f;
             var at = new Vector3(brain.X - punchFacing * cfg.bodyWidth * 0.4f, floorY + cfg.height * 0.45f * (1f - sink), 0f);
@@ -356,9 +360,12 @@ namespace Nucleo.World
             ZoneLight.SetOverride(calmLight, 1f);
         }
 
+        CrowdGuardDriver crowd;
+
         void BeginDefeat()
         {
             defeatT = 0f;
+            crowd?.Cancel();
             ClearAttacks();
             if (col != null) col.enabled = false;
             game.Shake(0.3f);
@@ -403,7 +410,7 @@ namespace Nucleo.World
         void PilotReport(DrownedState st)
         {
             int f = Time.frameCount;
-            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering, !brain.Submerged, 0, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
+            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering && !crowd.Busy, !brain.Submerged && !crowd.Busy, 0, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
             float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
             if (st is DrownedState.RiseTelegraph or DrownedState.Rise)
                 BossHazards.Report(f, 1, new Rect(brain.RiseX - cfg.riseWidth * 0.5f, floorY, cfg.riseWidth, cfg.riseHeight), left, cfg.riseTime + 0.1f);
@@ -446,7 +453,7 @@ namespace Nucleo.World
             if (killAt > 0f && engaged && life >= killAt) { brain.Kill(); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
 
             var hero = game.PlayerPosition;
-            brain.Tick(dt, hero.x);
+            if (!crowd.Tick(dt, brain.X, floorY, (brain.State == DrownedState.Wade || brain.IsRecovering))) brain.Tick(dt, hero.x);
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
@@ -550,6 +557,17 @@ namespace Nucleo.World
                     break;
             }
             if (st is not DrownedState.Sink and not DrownedState.RiseTelegraph and not DrownedState.Rise) sink = Mathf.MoveTowards(sink, 0f, dt * 3f);
+            if (crowd.Busy)
+            {
+                // his answer to a hero at his feet: he rears up dripping, the drowned glow swells in him (the warning),
+                // then slaps the water down all around him
+                float w = crowd.Warn;
+                bool warn = crowd.Guard.State == CrowdGuardState.Telegraph;
+                anim.Play("Idle", true); anim.Speed = 0.3f;
+                targetLean = warn ? -10f * w : crowd.Guard.State == CrowdGuardState.Burst ? 18f : 8f;
+                glow = warn ? 0.4f + 0.6f * w : crowd.Guard.State == CrowdGuardState.Burst ? 1f : 0.2f;
+                if (warn) Drip(0.12f);
+            }
             if (brain.IsTelegraph || st == DrownedState.Wade) hitThisAttack = false;
             col.enabled = !brain.Submerged;
             lean = Mathf.MoveTowards(lean, targetLean, dt * (st == DrownedState.Rise ? 240f : 90f));

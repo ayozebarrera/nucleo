@@ -29,5 +29,10 @@
   "raiseVolume": 0.8, "scrapeVolume": 0.8, "chargeVolume": 1, "slamVolume": 0.9, "shockVolume": 0.6,
   "slagWarnVolume": 0.6, "slagLandVolume": 0.6, "coolVolume": 0.8, "shockSoundDelay": 0.12, "coolSoundDelay": 0.4,
 
+  "crowd": { "hits": 3, "chainGap": 1.0, "closeRange": 2.2, "closeTime": 2.0, "telegraph": 0.5, "active": 0.15, "recover": 0.7,
+             "cooldown": 0.8, "reach": 2.4, "height": 1.4, "damage": 1,
+             "warnSound": "capataz_scrape", "burstSound": "capataz_slam", "warnVolume": 0.7, "burstVolume": 0.7,
+             "braced": true, "deflectSound": "ultimo_shield", "deflectVolume": 0.5 },
+
   "seed": 20261204
 }

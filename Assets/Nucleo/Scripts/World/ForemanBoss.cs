@@ -84,6 +84,8 @@ namespace Nucleo.World
             brain = new ForemanBrain(cfg, arenaMin, arenaMax, feet.x);
             brain.Slammed += OnSlammed;
             brain.SlagMarked += OnSlagMarked;
+            crowd = new CrowdGuardDriver(g, cfg.crowd, cfg.bodyWidth * 0.5f, "Foreman");
+            crowd.Guard.Forced = ZoneGame.QaArg("-nucleoBossAttack", "") == "crowd";
             if (Enum.TryParse(ZoneGame.QaArg("-nucleoBossAttack", ""), true, out ForemanAttack fa)) brain.Forced = fa;
             float.TryParse(ZoneGame.QaArg("-nucleoBossKillAt", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out killAt);
             if (killAt <= 0f) killAt = -1f;
@@ -320,9 +322,11 @@ namespace Nucleo.World
         bool ResolvePunch(int punchFacing)
         {
             if (Defeated || brain == null) return false;
+            if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
             var zg = ZoneGame.Current;
             float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
             bool beaten = brain.Hit(dmg);
+            crowd?.NoteHit();
             zg?.NotePunchLanded();
             flash = 0.12f;
             var at = new Vector3(brain.X - punchFacing * cfg.bodyWidth * 0.4f, floorY + cfg.height * 0.45f, 0f);
@@ -347,6 +351,7 @@ namespace Nucleo.World
         void BeginDefeat()
         {
             defeatT = 0f;
+            crowd?.Cancel();
             ClearAttacks();
             if (col != null) col.enabled = false;
             game.Shake(0.35f);
@@ -407,7 +412,7 @@ namespace Nucleo.World
             if (killAt > 0f && engaged && life >= killAt) { brain.Hit(1000f); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
 
             var hero = game.PlayerPosition;
-            brain.Tick(dt, hero.x);
+            if (!crowd.Tick(dt, brain.X, floorY, (brain.State == ForemanState.Walk || brain.IsRecovering))) brain.Tick(dt, hero.x);
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
@@ -463,6 +468,17 @@ namespace Nucleo.World
                     if (fxT <= 0f && rec < 0.8f) { fxT = 0.25f; game.Fx.Play("hit-spark", transform.position + new Vector3(Mathf.Sin(life * 9f) * 0.7f, cfg.height + 0.2f, 0f), 0.6f, Mathf.Cos(life * 9f) > 0f, -1.3f); }
                     break;
             }
+            if (crowd.Busy)
+            {
+                // his answer to a hero at his feet: he rears back, the cracks flare and he scrapes embers (the warning),
+                // then stamps; the floor quakes around him
+                float w = crowd.Warn;
+                anim.Play("Idle", true); anim.Speed = 0.2f;
+                bool warn = crowd.Guard.State == CrowdGuardState.Telegraph;
+                targetLean = warn ? -12f * w : crowd.Guard.State == CrowdGuardState.Burst ? 10f : 4f;
+                glow = warn ? 0.4f + 0.6f * w : crowd.Guard.State == CrowdGuardState.Burst ? 1f : 0.3f;
+                if (warn) Embers(0.12f, -1);
+            }
             if (!brain.IsActive && !brain.IsTelegraph && st != ForemanState.SlamRecover) hitThisAttack = false;
             if (brain.IsTelegraph) hitThisAttack = false;
             lean = Mathf.MoveTowards(lean, targetLean, dt * (st == ForemanState.SlamFall ? 240f : 90f));
@@ -473,6 +489,8 @@ namespace Nucleo.World
             Glow(glow);
             ZoneLight.SetOverride(null, 0f);
         }
+
+        CrowdGuardDriver crowd;
 
         void Embers(float every, int where)
         {
@@ -540,7 +558,7 @@ namespace Nucleo.World
         void PilotReport(ForemanState st)
         {
             int f = Time.frameCount;
-            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering, true, 0, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
+            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering && !crowd.Busy, !crowd.Busy, 0, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
             float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
             if (st is ForemanState.SlamTelegraph or ForemanState.SlamFall)
             {

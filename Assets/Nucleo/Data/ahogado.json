@@ -40,5 +40,10 @@
   "globSound": "ahogado_glob", "globVolume": 0.5,
   "phase2Sound": "ahogado_phase", "phase2Volume": 0.8,
   "defeatSound": "ahogado_defeat", "defeatVolume": 0.8,
+  "crowd": { "hits": 3, "chainGap": 1.0, "closeRange": 2.2, "closeTime": 2.0, "telegraph": 0.5, "active": 0.15, "recover": 0.7,
+             "cooldown": 0.8, "reach": 2.4, "height": 1.4, "damage": 1,
+             "warnSound": "tell_ahogado_sweep", "burstSound": "ahogado_sweep", "warnVolume": 0.7, "burstVolume": 0.7,
+             "braced": true, "deflectSound": "ultimo_shield", "deflectVolume": 0.5 },
+
   "seed": 20261205
 }
