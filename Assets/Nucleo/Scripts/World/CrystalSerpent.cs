@@ -281,6 +281,40 @@ namespace Nucleo.World
 
         Bounds HeadBounds => new(new Vector3(head.position.x, head.position.y, 0f), new Vector3(1.1f * H, 0.7f * H, 4f));
 
+        // What the QA fight pilot reads (Gameplay/BossPilot.cs): the head resting within reach, and what is about to
+        // hurt on the ledge the hero stands on (the pilot never leaves that ledge).
+        void PilotReport(SerpentState st)
+        {
+            int f = Time.frameCount;
+            var feet = (Vector2)game.PlayerPosition;
+            bool found = false; SerpentLedge lg = default;
+            foreach (var l in arena.Ledges)
+                if (feet.x >= l.X0 - 0.3f && feet.x <= l.X1 + 0.3f && l.Top <= feet.y + 0.6f && (!found || l.Top > lg.Top)) { lg = l; found = true; }
+            if (!found) return;
+            float lo = lg.X0 + (arena.EdgeFacesWater(lg, -1) ? 0.2f : 0f), hi = lg.X1 - (arena.EdgeFacesWater(lg, 1) ? 0.2f : 0f);
+            BossHazards.Target(f, headPos, 0.55f * H, st == SerpentState.Rest, false, 0, lo, hi, lg.Top, st.ToString(), brain.Phase2 ? 2 : 1);
+            float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
+            if (st is SerpentState.DiveTelegraph or SerpentState.DiveLeap)
+            {
+                float a = Mathf.Min(brain.DiveFrom.x, brain.DiveTo.x) - 1.3f, b = Mathf.Max(brain.DiveFrom.x, brain.DiveTo.x) + 1.3f;
+                BossHazards.Report(f, 1, new Rect(a, arena.Surface - 1f, b - a, brain.DiveApex + 3f), left, cfg.diveTime);
+            }
+            if (st is SerpentState.SweepTelegraph or SerpentState.SweepActive)
+            {
+                bool tel = st == SerpentState.SweepTelegraph;
+                float a = Mathf.Min(brain.SweepFromX, brain.SweepToX) - 0.6f * H, b = Mathf.Max(brain.SweepFromX, brain.SweepToX) + 0.6f * H;
+                BossHazards.Report(f, 2, new Rect(a, brain.SweepTop + cfg.sweepHeight - 0.35f * H, b - a, 0.7f * H),
+                    tel ? left + cfg.sweepTime * 0.2f : Mathf.Max(0f, cfg.sweepTime * 0.2f - brain.StateTime), cfg.sweepTime * 0.8f);
+            }
+            if (st == SerpentState.SpitActive)
+            {
+                // each shard is aimed at where the hero is when it leaves the mouth: the answer is to keep running, toward
+                // the side of the ledge with more room
+                bool goLeft = feet.x - lo > hi - feet.x;
+                BossHazards.Report(f, 3, goLeft ? new Rect(feet.x - 0.3f, lg.Top, hi + 2f - feet.x, 2.6f) : new Rect(lo - 2f, lg.Top, feet.x + 0.3f - lo + 2f, 2.6f), 0f, 0.2f, 0f, float.NaN, true);
+            }
+        }
+
         void BeginDefeat()
         {
             defeatT = 0f; deathHead = headPos;
@@ -342,6 +376,7 @@ namespace Nucleo.World
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
+            if (BossHazards.Active) PilotReport(st);
 
             // head
             if (st == SerpentState.Dormant)
@@ -545,6 +580,13 @@ namespace Nucleo.World
             v.y -= g * dt;
             var p = transform.position + new Vector3(v.x, v.y, 0f) * dt;
             transform.position = p; Face();
+            if (BossHazards.Active)
+            {
+                // where it will come down to the hero's height
+                var hb = game.PlayerBounds; Vector2 q = p, vv = v; float tt = 0f;
+                while (tt < 2f && (q.y > hb.min.y + 1.2f || vv.y > 0f)) { vv.y -= g * 0.02f; q += vv * 0.02f; tt += 0.02f; }
+                BossHazards.Report(Time.frameCount, GetInstanceID(), new Rect(q.x - radius - 0.3f, hb.min.y, 2f * radius + 0.6f, 2.6f), Mathf.Max(0f, tt - 0.1f), 0.2f);
+            }
             if (game.PlayerBounds.Intersects(new Bounds(new Vector3(p.x, p.y, 0f), new Vector3(radius * 2f, radius * 2f, 4f))))
             { game.HurtPlayer(p.x, damage); Break(true); return; }
             if (p.y < surface) { game.Fx.Play("drip-splash", new Vector3(p.x, surface, 0f), 0.9f, false, -1.1f); Destroy(gameObject); return; }

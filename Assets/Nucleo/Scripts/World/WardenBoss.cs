@@ -450,6 +450,36 @@ namespace Nucleo.World
             game.HurtPlayer(fromX, cfg.damage);
         }
 
+        // What the QA fight pilot reads (Gameplay/BossPilot.cs): where he takes a punch and what is about to hurt.
+        void PilotReport(WardenState st)
+        {
+            int f = Time.frameCount;
+            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering, true, -brain.Facing, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
+            float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
+            if (st is WardenState.BeamTelegraph or WardenState.Beam)
+                BossHazards.Report(f, 1, brain.BeamRect(floorY), left, st == WardenState.Beam ? Mathf.Max(0.05f, cfg.beamTime - brain.StateTime) : cfg.beamTime);
+            if (st is WardenState.BashTelegraph or WardenState.Bash)
+            {
+                float c0 = brain.X + brain.Facing * cfg.bashReach * 0.6f, a = c0 - cfg.bashWidth * 0.5f, b = c0 + cfg.bashWidth * 0.5f;
+                if (st == WardenState.BashTelegraph) { if (brain.Facing > 0) b += cfg.bashLunge; else a -= cfg.bashLunge; }
+                BossHazards.Report(f, 2, new Rect(a, floorY, b - a, cfg.bashHeight), left, cfg.bashTime);
+            }
+            if (st is WardenState.LeapTelegraph or WardenState.Leap)
+            {
+                bool tel = st == WardenState.LeapTelegraph;
+                float w = Mathf.Max(cfg.leapLandWidth, cfg.bodyWidth);
+                BossHazards.Report(f, 3, new Rect(brain.LeapToX - w * 0.5f, floorY, w, cfg.height),
+                    tel ? left + cfg.leapTime * 0.55f : Mathf.Max(0f, cfg.leapTime * 0.55f - brain.StateTime), 0.3f);
+            }
+            for (int i = 0; i < pillars.Count; i++)
+            {
+                var p = pillars[i];
+                if (p.warnT < 0f && p.pulseT < 0f) continue;
+                BossHazards.Report(f, 10 + i, new Rect(p.x - cfg.pillarPulseWidth * 0.5f, floorY, cfg.pillarPulseWidth, cfg.pillarPulseHeight),
+                    p.pulseT >= 0f ? 0f : Mathf.Max(0f, cfg.Telegraph(cfg.pillarWarn, true) - p.warnT), cfg.pillarPulseTime);
+            }
+        }
+
         // ------------------------------------------------------------------ frame
         void Update()
         {
@@ -464,6 +494,7 @@ namespace Nucleo.World
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
+            if (BossHazards.Active) PilotReport(st);
 
             float k = brain.TelegraphProgress, targetLean = 0f, glow = 0f, lensGlow = 0f;
             float rec = brain.IsRecovering ? Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, brain.RecoverTime)) : 0f;
