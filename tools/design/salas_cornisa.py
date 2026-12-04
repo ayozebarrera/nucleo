@@ -33,7 +33,7 @@ r.carve(60, 9, 64, 9, "X").fill(60, 9, 64, 9)
 r.put(80, 7, "o")
 r.put(58, 2, "W")                                        # the first cliff wyvern, alone over a wide ledge
 r.door_side("R", 5, 7, "2")
-r.save({"1": "G12.2", "2": "K2.1"}, sky=True, mapxy=(13, 0),
+r.save({"1": "G12.2", "2": "K2.1"}, sky=True, mapxy=(13, 0), scene="risco",
        note="Desde el Mirador (G12), una cornisa al aire libre: el primer cielo desde el Pueblo. Una polilla.")
 
 # ---------------------------------------------------------------- K2: the hermitage (rest)
@@ -54,7 +54,7 @@ for x in (40, 95, 140):
     r.carve(x, 7, x + 4, 7, "X").fill(x, 7, x + 4, 7)
 r.put(70, 5, "q").put(120, 5, "o").put(95, 1, "W")
 r.door_side("L", 4, 6, "1").door_side("R", 4, 6, "2")
-r.save({"1": "K2.2", "2": "K4.1"}, sky=True, mapxy=(17, 0),
+r.save({"1": "K2.2", "2": "K4.1"}, sky=True, mapxy=(17, 0), scene="llano",
        note="Larga y fina, al borde del vacío. Un escarabajo y una polilla.")
 
 # ---------------------------------------------------------------- K4: the broken bridge (and the drop into the Hornos)
@@ -77,7 +77,7 @@ r.fill(118, 7, 134, 8).carve(124, 7, 128, 11).fill(124, 8, 128, 8, "Q")   # the 
 r.door_side("B", 124, 128, "3")
 r.carve(135, 8, 138, 8)          # the path steps down to the door's sill: on row 8 the 2.3 m body hit its lintel
 r.door_side("L", 6, 8, "1").door_side("R", 6, 8, "2")
-r.save({"1": "K4.2", "2": "K6.1", "3": "H1.1"}, sky=True, mapxy=(23, 0),
+r.save({"1": "K4.2", "2": "K6.1", "3": "H1.1"}, sky=True, mapxy=(23, 0), scene="collado",
        note="Termina en el brocal: el sello del Pozo en el suelo (se abre con los cuatro recuerdos). Una larva y un "
             "escarabajo en la cornisa; un centinela del pueblo de piedra sigue guardando el sello.")
 

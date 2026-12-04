@@ -331,7 +331,9 @@ namespace Nucleo.World
             int below = Mathf.RoundToInt(Cells.yMin) - 1, wet = 0, n = 0;
             for (int x = Mathf.RoundToInt(Cells.xMin); x < Mathf.RoundToInt(Cells.xMax); x++, n++) if (WaterCells.IsWater(room.Grid.At(x, below))) wet++;
             bool overWater = n > 0 && wet * 2 >= n;
-            var (body, sheen, dead, banks) = LockLooks.BuildPool(Cells.width, Cells.height, Id.GetHashCode() & 0x7fffff, CorruptRoots.Anchored(room.Grid, Cells), overWater);
+            var (body, sheen, dead, banks) = LockLooks.BuildPool(Cells.width, Cells.height, Id.GetHashCode() & 0x7fffff, CorruptRoots.Anchored(room.Grid, Cells), overWater, false);
+            // the rock behind the pool is the room's own rock face (same soil band and boulders), not a dark box
+            if (!overWater) Mesh("Bed", LockLooks.PoolBed(Cells.width, Cells.height, -1.45f), kit.rockFront, Vector3.zero);
             Mesh("Water", body, overWater ? kit.waterMurk : kit.water, Vector3.zero);
             Mesh("Sheen", sheen, kit.waterSheen, Vector3.zero);
             Mesh("DeadRoots", dead, kit.deadRoot, Vector3.zero);
@@ -686,6 +688,8 @@ namespace Nucleo.World
             for (int i = 0; i <= sn; i++)
             {
                 float y = bottom + (seamTop - bottom) * i / sn, x = sx + ProcMesh.Hash(i, 9, 0, s) * 0.18f, hw = 0.07f + 0.05f * Mathf.Abs(ProcMesh.Hash(i, 10, 0, s));
+                // closed stretches pinch to nothing: the light shows through a few cracks, not along one rod
+                if (ProcMesh.Noise3(new Vector3(y * 0.9f, 11f, 0.5f), s + 9) < 0.05f) hw = 0f;
                 seam.Add(new Vector3(x - hw, y, 0f)); seam.Add(new Vector3(x + hw, y, 0f));
                 if (i > 0) { int q = i * 2; seamT.AddRange(new[] { q - 2, q, q - 1, q - 1, q, q + 1 }); }
             }
@@ -786,25 +790,37 @@ namespace Nucleo.World
             crustMat.SetColor("_CrackColor", NucleoPalette.Hex("9c3c9e")); crustMat.SetFloat("_MossAmount", 0.04f); // nothing grows on it
             coreMat = new Material(kit.crustGem);
             float crustTop = bottom + h * 0.75f;
-            // The core: a glowing seam zig-zagging down the front of the trunk, half hidden by the crust.
+            // The core: a glowing seam wandering down the front of the trunk, half hidden by the crust. It bends slowly
+            // and swells and pinches like a vein (a smooth curve, not a per-step zigzag: that read as a painted bolt).
             var seam = new System.Collections.Generic.List<Vector3>(); var seamT = new System.Collections.Generic.List<int>();
-            int sn = Mathf.CeilToInt((crustTop - bottom) / 0.3f);
+            int sn = Mathf.CeilToInt((crustTop - bottom) / 0.2f);
             for (int i = 0; i <= sn; i++)
             {
-                float y = bottom + (crustTop - bottom) * i / sn, x = Axis(y) + ProcMesh.Hash(i, 9, 0, s) * 0.35f, hw = 0.07f + 0.05f * Mathf.Abs(ProcMesh.Hash(i, 10, 0, s));
+                float y = bottom + (crustTop - bottom) * i / sn;
+                float x = Axis(y) + 0.22f * ProcMesh.Noise3(new Vector3(y * 0.45f, s * 0.01f, 3f), s) + 0.06f * Mathf.Sin(y * 2.3f + s);
+                float hw = 0.025f + 0.07f * Mathf.Abs(ProcMesh.Noise3(new Vector3(y * 0.9f, 7f, 0.5f), s + 5));
+                // closed stretches pinch to nothing: the light shows through a few cracks, not along one rod
+                if (ProcMesh.Noise3(new Vector3(y * 0.9f, 11f, 0.5f), s + 9) < 0.05f) hw = 0f;
                 seam.Add(new Vector3(x - hw, y, 0f)); seam.Add(new Vector3(x + hw, y, 0f));
                 if (i > 0) { int q = i * 2; seamT.AddRange(new[] { q - 2, q, q - 1, q - 1, q, q + 1 }); }
             }
             var core = Mesh("Core", ProcMesh.Flat(seam, seamT, "Seam"), coreMat, new Vector3(0f, 0f, -0.05f));
             core.transform.SetParent(crust.transform, true);
             // Crust clumps: uneven, overlapping, gripping the trunk from both sides, thicker near the floor.
-            int clumps = 9;
-            for (int j = 0; j < clumps; j++)
+            // Each clump differs in size, shape (some tall, some wide), tilt, depth and spacing, and the sides are rolled,
+            // not alternated: the old even ladder of same-size lumps read as stacked discs (salas-flojas, G6).
+            int clumps = 8;
+            float yc = bottom + 0.4f;
+            for (int j = 0; j < clumps && yc < crustTop - 0.2f; j++)
             {
-                float k = j / (float)(clumps - 1), y = Mathf.Lerp(bottom + 0.5f, crustTop - 0.4f, k) + 0.2f * ProcMesh.Hash(j, 11, 0, s);
-                float side = j % 2 == 0 ? -1f : 1f, big = Mathf.Lerp(1.25f, 0.7f, k);
-                var size = new Vector3((w * 0.5f + 0.4f * Mathf.Abs(ProcMesh.Hash(j, 12, 0, s))) * big, (0.8f + 0.5f * Mathf.Abs(ProcMesh.Hash(j, 13, 0, s))) * big, 1.5f * big);
-                var go = Mesh("Crust", ProcMesh.Rock(s + 60 + j, size, 1, 0.3f), crustMat, new Vector3(Axis(y) + side * w * (0.2f + 0.08f * ProcMesh.Hash(j, 14, 0, s)), y, 0.3f - 0.15f * (j % 3)));
+                float k = Mathf.InverseLerp(bottom, crustTop, yc), big = Mathf.Lerp(1.3f, 0.65f, k);
+                float y = yc;
+                float side = ProcMesh.Hash(j, 16, 0, s) < 0f ? -1f : 1f;
+                float tall = Mathf.Abs(ProcMesh.Hash(j, 13, 0, s));
+                var size = new Vector3((w * 0.35f + 0.55f * Mathf.Abs(ProcMesh.Hash(j, 12, 0, s))) * big, (0.6f + 1.1f * tall) * big, (1.1f + 0.6f * tall) * big);
+                yc += size.y * (0.45f + 0.3f * Mathf.Abs(ProcMesh.Hash(j, 11, 0, s)));
+                var go = Mesh("Crust", ProcMesh.Rock(s + 60 + j, size, 1, 0.3f), crustMat, new Vector3(Axis(y) + side * w * (0.1f + 0.2f * Mathf.Abs(ProcMesh.Hash(j, 14, 0, s))), y, 0.35f - 0.5f * Mathf.Abs(ProcMesh.Hash(j, 17, 0, s))),
+                    Quaternion.Euler(0f, j * 53f, side * (10f + 30f * Mathf.Abs(ProcMesh.Hash(j, 18, 0, s)))));
                 go.transform.SetParent(crust.transform, true);
                 var spike = Mesh("Shard", ProcMesh.Spike(s + 120 + j, (0.6f + 0.4f * Mathf.Abs(ProcMesh.Hash(j, 5, 0, s))) * big, 0.12f), kit.crustGem,
                     new Vector3(Axis(y) + side * (size.x * 0.5f + w * 0.15f), y + 0.1f, -0.3f), Quaternion.Euler(0, j * 40f, -side * (40f + 25f * Mathf.Abs(ProcMesh.Hash(j, 15, 0, s)))));

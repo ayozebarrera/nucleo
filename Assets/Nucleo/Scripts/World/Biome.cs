@@ -171,6 +171,12 @@ namespace Nucleo.World
         public BiomeGrove[] groves = Array.Empty<BiomeGrove>();
         /// <summary>Leafy material for ivy on the street's house fronts and the bushes at their feet ("" = none).</summary>
         public string ivy = "";
+        /// <summary>Colour (hex) of the fog banks drifting along the floor (air.fog); "" keeps the cave's pale teal. A zone
+        /// of another family sets its own, or the banks read as turquoise pools on its floor (Hornos, salas-flojas).</summary>
+        public string fogBank = "";
+        /// <summary>Ramp (shadow, mid, light, high) of the climbing vines' strands once alive; empty keeps the cave's green.
+        /// Their leaves take the biome's "fern" material: a zone's vines belong to it (burnt roots in Hornos).</summary>
+        public string[] vine = Array.Empty<string>();
 
         /// <summary>The slot with that id, or an empty one (density 0) so a missing slot is visible as nothing.</summary>
         public BiomeSlot Slot(string id) => Find(id) ?? new BiomeSlot { slot = id, density = 0f };

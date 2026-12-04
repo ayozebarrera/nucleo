@@ -74,3 +74,21 @@
 3. **Elementos de otra zona.** La hiedra verde y las charcas turquesa aparecen en Hornos. Hay que revisar los conjuntos de decorado de cada bioma.
 4. **Primitivas** (zigzag, cajas, discos). Afecta a G6, G11, B7, B11, B12, R8, F5, K2, K6 y K8.
 5. **Composición repetida.** Afecta a M2, M4 y M6, y a K1, K3, K5 y K7.
+
+## Estado tras la tanda 1 (2026-12-04)
+
+Arreglado en el generador, no sala a sala. Galería con el manifiesto `tools/qa/galeria-salas-flojas.txt`. Las capturas de
+antes y después, a zoom real, están en `production/qa/evidence/salas-flojas/{antes,despues}/`.
+
+| Patrón / sala | Estado | Qué se hizo |
+|---|---|---|
+| P1. Agua rectangular (M1, M2, M4, M6, L7, G2) | **Resuelto en parte** | Las orillas siguen el contorno de la roca con ruido (`RoomView.Water` ShoreWarp). La línea de superficie se rompe en tramos (`waterLook.lineBreak` por bioma). El borde inferior de la banda clara ondula. En G2 la charca turbia es un cuenco y no una caja. La superficie sigue siendo horizontal, como debe ser el agua quieta. |
+| P2. Negro plano (M0, M5, H2, G5…) | **Resuelto en parte** | La roca profunda ya no es plana (`_DeepRock` en NucleoToon) y la masa de roca cubre todo el encuadre de cualquier sala. Las paredes laterales tienen relieve (SideBulge). En los pozos estrechos (M5, H2) los lados siguen siendo oscuros a propósito, porque son roca y no fondo. |
+| P3. Vocabulario de otra zona (F1, F2, F7-F9) | **Resuelto** | Cada bioma da color a su niebla (`fogBank`) y a sus lianas de fondo (`vine`): en Hornos ya no hay charcas turquesa ni hiedra verde. Los restos verdes de Hornos y de Aguas se han recoloreado. |
+| P4. Primitivas (G6, G11, B10, F5, pilares en zigzag) | **Resuelto en parte** | Los pilares son orgánicos y lisos, sin zigzag (RoomSupports). En G6 los grumos del nodo son irregulares y la veta, rota. B10 tiene una copa con bultos. La columna en ruina tiene la base redonda. Las columnas de torre de K6 y K8 (`pillar-stone`) no se han tocado. |
+| P5. Composición repetida (M1/M2/M4/M6, K1/K3/K5) | **Resuelto** | Cada sala tiene su `scene` en el generador: arboleda, galeria, raices y lago en Aguas; risco, llano y collado en Cornisa. Cada una lleva su propio conjunto de árboles, rocas y fondo. |
+| #2 Losa de K1 | **Resuelto** | La fila tapa de las salas con cielo conserva el colisionador pero ya no se dibuja. |
+| #3 F3 vacía | **Resuelto en parte** | Escena `fragua`: columnata, agujas, coladas de metal y braseros. El cuadro sigue siendo oscuro. |
+| #7 G2 | **Resuelto en parte** | El cuenco ya no es una caja. Las manchas del fondo no se han tocado. |
+| Líneas blancas en Aguas | **Resuelto en parte** | El brillo del borde de Aguas es más tenue (`luz-zonas.json`) y el musgo colgante va sin contorno. Bajo el techo de M4 y M6 todavía quedan contornos dentados, ya poco visibles. |
+| Ruinas R1-R9, K2/K6/K8, P1, P3, N2, N3, B6, S1-S7 | Pendiente | No se han tocado en esta tanda. |

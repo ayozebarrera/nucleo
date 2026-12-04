@@ -45,24 +45,31 @@ namespace Nucleo.World
             if (verts.Count > 0) Put("Supports", ProcMesh.Flat(verts, tris, "Supports_" + Def.id), kit.rockDark);
         }
 
-        // An irregular hourglass column of stacked octagonal rings, from y0 (buried) to y1 (under the platform).
+        // A worn rock column from y0 (buried) to y1 (under the platform): a stalagmite and a stalactite grown into one,
+        // wide at both ends with a flared foot and crown, its waist and lean wandering smoothly with height (noise, not a
+        // per-ring roll: the old per-ring jitter read as a zigzag of stacked rings, salas-flojas pattern 4).
         void Pillar(List<Vector3> verts, List<int> tris, float cx, float y0, float y1, float width, int k)
         {
-            const int Sides = 8;
+            const int Sides = 10;
             float h = y1 - y0;
-            int rings = Mathf.Max(3, Mathf.CeilToInt(h / 0.8f) + 1);
+            int rings = Mathf.Max(5, Mathf.CeilToInt(h / 0.45f) + 1);
             int baseIndex = verts.Count;
+            float lean = 0.5f * width * ProcMesh.Hash(k, 1, 4, seed);
             for (int r = 0; r < rings; r++)
             {
                 float t = r / (float)(rings - 1);
-                float waist = Mathf.Pow(Mathf.Abs(2f * t - 1f), 1.6f);           // wide at both ends, narrow middle
-                float rad = width * 0.5f * (0.55f + 0.55f * waist) * (1f + 0.18f * ProcMesh.Hash(k, r, 3, seed));
-                float ox = 0.25f * ProcMesh.Hash(k, r, 5, seed) * width;
+                float waist = Mathf.Pow(Mathf.Abs(2f * t - 1f), 2.2f);          // wide at both ends, a long narrow middle
+                float flare = Mathf.Pow(1f - t, 8f) * 0.55f + Mathf.Pow(t, 10f) * 0.35f; // foot and crown spread out
+                float slow = ProcMesh.Noise3(new Vector3(k * 0.37f, t * h * 0.35f, 5f), seed);
+                float rad = width * 0.5f * (0.42f + 0.6f * waist + flare) * (1f + 0.24f * slow);
+                // the axis bends in a slow S, never jumps from ring to ring
+                float ox = lean * Mathf.Sin(t * Mathf.PI) + 0.2f * width * ProcMesh.Noise3(new Vector3(k * 0.53f, t * h * 0.22f, 9f), seed);
                 for (int s = 0; s < Sides; s++)
                 {
-                    float a = s * Mathf.PI * 2f / Sides + 0.3f * ProcMesh.Hash(k, r, s, seed);
-                    float jag = 1f + 0.22f * ProcMesh.Hash(k + s, r, 9, seed);
-                    verts.Add(new Vector3(cx + ox + Mathf.Cos(a) * rad * jag, y0 + h * t, PillarZ + Mathf.Sin(a) * rad * 0.8f * jag));
+                    float a = s * Mathf.PI * 2f / Sides;
+                    // ridges run down the column (water-worn flutes), so the toon bands are long and vertical
+                    float flute = 1f + 0.1f * ProcMesh.Noise3(new Vector3(s * 0.9f + k, t * h * 0.12f, 13f), seed);
+                    verts.Add(new Vector3(cx + ox + Mathf.Cos(a) * rad * flute, y0 + h * t, PillarZ + Mathf.Sin(a) * rad * 0.8f * flute));
                 }
             }
             for (int r = 0; r < rings - 1; r++)

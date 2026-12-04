@@ -234,7 +234,10 @@ namespace Nucleo.World
         }
 
         // The water seen from the front: a level top, and banks that bow in irregularly at the sides and bottom (a bowl
-        // in the rock, not the cell rectangle); behind it a dark rock bank fills the cells; the surface runs back flat.
+        // in the rock, not the cell rectangle); behind it the room's rock face (PoolBed); the surface runs back flat.
+        /// <summary>How far the murky pool's bowl is squashed toward its cells' box (0 a half-ellipse, 1 the box).</summary>
+        const float PoolBoxiness = 0.45f;
+
         static Mesh PoolBody(float hw, float hh, float top, int seed, bool[] anc)
         {
             var v = new List<Vector3>(); var t = new List<int>();
@@ -246,7 +249,7 @@ namespace Nucleo.World
                 // walk the outline from the top-left corner down, along the bottom, and up to the top-right corner
                 float u = i / (float)n, ang = Mathf.PI * u;
                 float x = -Mathf.Cos(ang) * hw, y = top - Mathf.Sin(ang) * (top + hh);
-                float bow = (anc[0] || anc[1] || anc[2] ? 1f : 0f) * (0.18f + 0.22f * Mathf.Abs(ProcMesh.Hash(i, 1, 21, seed)));
+                float bow = (anc[0] || anc[1] || anc[2] ? 1f : 0f) * (0.3f + 0.3f * (0.5f + 0.5f * ProcMesh.Noise3(new Vector3(u * 4f, 1f, 21f), seed)));
                 var dir = new Vector3(-x, -(y - top) * 0.6f, 0f).normalized; // inward
                 var p = new Vector3(x, y, Z) + (i == 0 || i == n ? Vector3.right * (i == 0 ? 0.08f : -0.08f) : dir * bow);
                 // corners rounded: keep inside the box
@@ -259,7 +262,8 @@ namespace Nucleo.World
                 var p = rim[i];
                 float sx = Mathf.Sign(p.x) * Mathf.Pow(Mathf.Abs(p.x) / hw, 0.55f) * (hw - 0.2f);
                 float sy = top - Mathf.Pow(Mathf.Clamp01((top - p.y) / (top + hh)), 0.6f) * (top + hh - 0.25f);
-                rim[i] = new Vector3(Mathf.Lerp(p.x, sx, 0.8f), Mathf.Lerp(p.y, sy, 0.8f), Z);
+                // only half way to the box (salas-flojas G2: at 0.8 the bowl read as the cell rectangle)
+                rim[i] = new Vector3(Mathf.Lerp(p.x, sx, PoolBoxiness), Mathf.Lerp(p.y, sy, PoolBoxiness), Z);
             }
             var c = new Vector3(0f, top - (top + hh) * 0.4f, Z);
             v.Add(c);
@@ -312,6 +316,30 @@ namespace Nucleo.World
             return ProcMesh.Flat(v, t, "PoolFilm");
         }
 
+        /// <summary>The rock face behind a murky pool, in the room rock's own material: a grid of quads whose uv carries the
+        /// depth below the floor's top (uv.x) and a large height over any underside (uv.y), so the toon shader paints the
+        /// same soil band and boulders as the rock round it and no dark box shows the cells' outline (salas-flojas G2).
+        /// Centred on the pool's cells, <paramref name="width"/> x <paramref name="height"/>, at depth <paramref name="z"/>.</summary>
+        public static Mesh PoolBed(float width, float height, float z)
+        {
+            float hw = width * 0.5f, hh = height * 0.5f;
+            int nx = Mathf.Max(1, Mathf.CeilToInt(width * 2f)), ny = Mathf.Max(1, Mathf.CeilToInt(height * 2f));
+            var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
+            for (int j = 0; j <= ny; j++)
+                for (int i = 0; i <= nx; i++)
+                {
+                    float x = -hw + width * i / nx, y = -hh + height * j / ny;
+                    v.Add(new Vector3(x, y, z)); uv.Add(new Vector2(hh - y, 99f));
+                }
+            for (int j = 0; j < ny; j++)
+                for (int i = 0; i < nx; i++)
+                {
+                    int a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+                    t.AddRange(new[] { a, c, d, a, d, b });
+                }
+            return ProcMesh.Flat(v, t, "PoolBed", uv);
+        }
+
         /// <summary>The murky pool: a still, near-black teal body flush with the floor (the golem stands on its surface),
         /// a few pale streaks of sheen and two or three bubbles on the surface, dead roots and sludge at its banks reaching
         /// over the surface and down the rock face, and bank stones overlapping the edges so the pool has no clean
@@ -319,7 +347,7 @@ namespace Nucleo.World
         /// <para>With <paramref name="overWater"/> (the mat lies on deeper clean water, L4's spring basin) the pool is a
         /// layer of murk floating on that water: no rock bank behind it, a ragged underside with drips of murk sinking into
         /// the clear water and dead roots trailing down from it, so it never reads as a black slab with a straight edge.</para></summary>
-        public static (Mesh body, Mesh sheen, Mesh dead, Mesh banks) BuildPool(float width, float height, int seed, bool[] anc, bool overWater = false)
+        public static (Mesh body, Mesh sheen, Mesh dead, Mesh banks) BuildPool(float width, float height, int seed, bool[] anc, bool overWater = false, bool backing = true)
         {
             float hw = width * 0.5f, hh = height * 0.5f, top = hh - 0.03f;
             var body = overWater ? FilmBody(hw, hh, top, seed) : PoolBody(hw, hh, top, seed, anc);
@@ -415,7 +443,7 @@ namespace Nucleo.World
                 }
             }
             // the dark rock bank behind the water face, filling the cells (just under the surface); none over water
-            if (!overWater) banks.Add(new CombineInstance { mesh = CorruptRoots.Box(hw, hh, -1.5f, 1.6f, 0.1f), transform = Matrix4x4.identity });
+            if (!overWater && backing) banks.Add(new CombineInstance { mesh = CorruptRoots.Box(hw, hh, -1.5f, 1.6f, 0.1f), transform = Matrix4x4.identity });
             var bankAll = new Mesh { name = "PoolBanks" }; bankAll.CombineMeshes(banks.ToArray(), true, true);
             return (body, sheenMesh, dead, bankAll);
         }

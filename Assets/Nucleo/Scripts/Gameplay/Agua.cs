@@ -260,6 +260,9 @@ namespace Nucleo.Gameplay
         public float shade = 0.2f;
         /// <summary>Glow of the rings spread by the giant (0 = none), their speed (m/s) and life (s).</summary>
         public float rippleGlow = 0.9f, rippleSpeed = 1.3f, rippleLife = 0.9f;
+        /// <summary>Share of the bright surface line broken into gaps (0 = one unbroken line from shore to shore): the
+        /// light catches the surface in stretches, so a wide pool never reads as a ruled line (salas-flojas).</summary>
+        public float lineBreak = 0f;
 
         /// <summary>Problems in the values (empty when valid).</summary>
         public List<string> Validate()
@@ -274,6 +277,7 @@ namespace Nucleo.Gameplay
             if (causticGlow < 0f || causticScale <= 0f || causticDepth <= 0f) e.Add("caustics need glow >= 0, scale and depth > 0");
             if (shade < 0f || shade > 1f) e.Add("shade must be in [0,1]");
             if (rippleGlow < 0f || rippleSpeed <= 0f || rippleLife <= 0f) e.Add("ripples need glow >= 0, speed and life > 0");
+            if (lineBreak < 0f || lineBreak > 0.9f) e.Add("lineBreak must be in [0,0.9]");
             return e;
         }
 

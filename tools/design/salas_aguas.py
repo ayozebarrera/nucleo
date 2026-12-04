@@ -17,6 +17,10 @@ BASE = {"PURIFICAR", "LIANAS", "LEER", "INSCRIPCION", "LOSA", "PISOTON", "CORAZO
 WATER = BASE | {"AGUA"}
 AFTER = WATER | {"LANZAR"}
 
+# Each wide room has its own dressing (scene, slots "<slot>@<scene>" in Biomes/aguas.json; salas-flojas): M1 a grove of
+# drowned trees, M2 a low gallery of eroded arches and spires, M4 the Bosque's roots hanging into the water, M6 an
+# open dead lake with a few big trees and rock needles.
+
 # ---------------------------------------------------------------- M0: the black canal down from G10
 r = Room("M0", "Canal negro", 14, 50)
 r.carve(1, 1, 12, 48, "~").door_side("T", 5, 8, "1").door_side("B", 5, 8, "2")
@@ -31,7 +35,7 @@ flood(r, 1, 58, 10, 20).carve(5, 1, 8, 9, "~").door_side("T", 5, 8, "1")
 r.fill(22, 6, 30, 9).put(35, 7, "u")                                  # a rock island in the air; a jellyfish over the water
 r.put(45, 20, "z")                                                    # a crab on the pond floor
 r.door_side("R", 14, 16, "2").carve(40, 0, 43, 9, "~").door_side("T", 40, 43, "3")   # the murky pool of La Sima (S7)
-r.save({"1": "M0.2", "2": "M2.1", "3": "S7.2"}, mapxy=(0, 11),
+r.save({"1": "M0.2", "2": "M2.1", "3": "S7.2"}, mapxy=(0, 11), scene="arboleda",
        note="Charca ancha: aire arriba, agua negra abajo. Un islote; una medusa sobre el agua y un cangrejo en el fondo.")
 
 # ---------------------------------------------------------------- M2: the long gallery
@@ -42,7 +46,7 @@ r.fill(30, 1, 33, 4).fill(60, 5, 63, 8).fill(95, 1, 98, 4).fill(120, 5, 123, 8) 
 r.put(74, 8, "z")
 r.put(36, 8, "y").put(95, 8, "y")                                     # eels in floor holes of two other pockets
 r.door_side("L", 5, 7, "1").door_side("R", 5, 7, "2")
-r.save({"1": "M1.2", "2": "M3.1"}, mapxy=(2, 11),
+r.save({"1": "M1.2", "2": "M3.1"}, mapxy=(2, 11), scene="galeria",
        note="Pasillo inundado muy largo y bajo, con bolsas de aire arriba y dientes de roca. Un cangrejo en el fondo, a mitad.")
 
 # ---------------------------------------------------------------- M3: the Drowned One (boss, LANZAR)
@@ -65,7 +69,7 @@ for x in (20, 45, 70):
 r.put(58, 14, "z")
 r.put(22, 14, "y")                                                    # an eel in the first floor pocket
 r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
-r.save({"1": "M3.2", "2": "M5.2"}, mapxy=(7, 11),
+r.save({"1": "M3.2", "2": "M5.2"}, mapxy=(7, 11), scene="raices",
        note="Agua quieta bajo el Bosque; las raíces cuelgan hasta el agua (se trepan con LIANAS). Un cangrejo.")
 
 # ---------------------------------------------------------------- M5: the chimney under B9 (the old L9)
@@ -83,7 +87,7 @@ cave(r, 1, 1, 146, 10, top=1, bottom=1, seed=6)
 flood(r, 1, 146, 4, 10)
 r.put(50, 2, "u").put(100, 10, "z").put(34, 10, "y")                  # ... and an eel in a floor pocket
 r.door_side("L", 7, 9, "1").door_side("R", 5, 7, "2")
-r.save({"1": "M5.3", "2": "L13.1"}, mapxy=(10, 11),
+r.save({"1": "M5.3", "2": "L13.1"}, mapxy=(10, 11), scene="lago",
        note="Agua quieta y oscura bajo B10 y B11; sale a la galería ahogada (L13) y al fondo de los Lagos. Una medusa sobre el agua y un cangrejo en el fondo.")
 
 
