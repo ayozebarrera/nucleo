@@ -25,7 +25,7 @@
  ],
  "litByKey": "CORAZON",
  "water": "3fe0d4",
- "waterLook": {"waveAmp": 0.08, "waveLength": 3.2, "waveSpeed": 1.4, "lineWidth": 0.1, "foamShare": 0.22, "foamSpeed": 0.4, "shoreFoam": 0.5, "causticGlow": 0.16, "causticScale": 1.2, "causticSpeed": 0.3, "causticDepth": 3.5, "shade": 0.2, "rippleGlow": 0.9, "rippleSpeed": 1.4, "rippleLife": 0.9},
+ "waterLook": {"waveAmp": 0.08, "waveLength": 3.2, "waveSpeed": 1.4, "lineWidth": 0.1, "foamShare": 0.22, "foamSpeed": 0.4, "shoreFoam": 0.5, "causticGlow": 0.16, "causticScale": 1.2, "causticSpeed": 0.3, "causticDepth": 3.5, "shade": 0.25, "rippleGlow": 0.9, "rippleSpeed": 1.4, "rippleLife": 0.9},
  "leaf": "4fa898",
  "materials": [
   {
