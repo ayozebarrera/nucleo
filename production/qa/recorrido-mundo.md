@@ -33,13 +33,13 @@ Recorrido en juego (`Builds/recorrido-lianas*`):
 | Zona | Resultado | Notas |
 |---|---|---|
 | Cornisa | 9/9 | tras corregir: el sello `Q` de K5 nunca se construía (`RoomView`: faltaba en la lista de entidades) y se caía a H1 sin los cuatro recuerdos; la puerta derecha de K5 tenía el suelo una fila alto (el cuerpo daba con el dintel). Piloto: agarra la liana al centrarse y salta entero los huecos largos (G12, K4) |
-| Ruinas | 11/12 | R2 (tramo 2, salida por arriba con TREPAR): el piloto no encadena saltos de pared. Piloto |
+| Ruinas | 12/12 | R2 (tramo 2, salida por arriba con TREPAR): piloto, corregido en la pasada piloto-r2 (10.7 s, 0 golpes) |
 | Pozo | 3/3 | |
 | Núcleo | 4/4 | |
 | Aguas | B9 y M6 OK; M2 atasco | M2: el piloto flota en la superficie y el campo le pide bucear. Piloto, corregido en la pasada agua-borde (13/13) |
 | Hornos | B6 atasco; F3 1ª pasada atasco (2ª OK) | B6: el pisotón ya abre la raíz (piloto se centra sobre ella), luego no podía salir por la liana de 1 (sala, corregido después; no re-recorrido). F3: piloto |
 
-No recorridas en juego tras la última corrección: B6 y F8 (lianas nuevas), M2 y el tramo 2 de Ruinas (atascos del piloto). B6, F8 y M2 (2>1) recorridas en la pasada piloto-atascos.
+No recorridas en juego tras la última corrección: B6 y F8 (lianas nuevas), M2 y el tramo 2 de Ruinas (atascos del piloto). B6, F8 y M2 (2>1) recorridas en la pasada piloto-atascos; el tramo 2 de Ruinas, en la pasada piloto-r2.
 
 ## Pasada piloto-atascos (2026-12-04)
 
@@ -61,6 +61,30 @@ Recorrido (`Builds/rec/run1`, tramos aguas-1, ruinas-2, hornos-1, planes nuevos 
 | F8 | OK (llegada) | |
 
 Ningún fallo de sala nuevo. EditMode 636/636.
+
+## Pasada piloto-r2 (2026-12-04): el pozo de la torre en R2
+
+**Del piloto, no de la sala.** Reproducido con la build de main (`Builds/r2/antes`): ATASCO a los 38 s en x=45, y=2.1,
+13 golpes, saltando en el sitio al pie del pozo. Traza (`NUCLEO_TRAZA=1 tools/qa/recorrido-mundo.sh`, nueva: una línea
+del piloto cada 0.2 s, `[Mundo] traza`): el pozo (x 44-47) empieza 4 m sobre la calle y el salto desde el suelo llega a
+2.3 m, así que la sonda de pared del juego (`GiantController.WallTouch`, caja del cuerpo menos 0.25 m: hasta 2.05 m sobre
+los pies) solo toca la pared en lo alto del salto, 0.35 m, y solo si el cuerpo se pega a ella. El piloto saltaba centrado
+(a 0.35 m de la pared, `pared=0` siempre), miraba la pared solo a media altura del cuerpo (nunca la veía) y al caer de
+la celda de trepa soltaba el salto (cortándolo).
+
+Piloto (`NavPilot.cs`): un salto cuyo destino el campo trepa como pared se pasa a la trepa en cuanto la pared queda a la
+altura de la cabeza, se arrima a ella sin soltar el salto, suelta un fotograma y pulsa el salto de pared; la pared se
+busca en las filas de la sonda del juego (tobillo, medio, cabeza); y la trepa sigue en el aire hasta posarse (o hasta
+una celda más cerca de la puerta que ya no trepa). Tests `NavPilotWallTests` (2).
+
+| Sala | Resultado | Notas |
+|---|---|---|
+| R2 (tramo 2) | OK, 10.7 s, 0 golpes | `Builds/r2/traza2`: 6 saltos de pared en zigzag (y de 2.8 a 13.3 en 2.2 s). R7 llegada OK |
+
+La sala se sube de verdad con TREPAR (`GiantMotor.StepWall`): el validador no la da por buena de más, aunque el primer
+agarre es justo (0.35 m de pared a la altura de la cabeza en lo alto del salto; un jugador tiene ~0.3 s para pegarse).
+Las `d` (x=30 y x=62, a 0.7 m/s) no están al pie del pozo: llegan solo si el gólem se queda abajo; dentro del pozo (4 m
+sobre la calle, `sightHeight` 2.5) no lo ven. No se mueven. Sin cambios en la sala (no hay capturas antes/después).
 
 ## Pasada agua-borde (2026-12-04): M2 de izquierda a derecha
 
@@ -145,8 +169,7 @@ de Sima salvo B12 (salida superior por el tapón: atasco del piloto, ya corregid
 
 ## Pendiente
 
-- Piloto: R2 tramo 2 (pie del pozo y trepa por pared sin probar). M2 de izquierda a derecha resuelto (pasada
-  agua-borde).
+- Piloto: R2 tramo 2 resuelto (pasada piloto-r2). M2 de izquierda a derecha resuelto (pasada agua-borde).
 
 - Re-ejecutar con la build actual: `tools/qa/recorrido-mundo.sh` (todas las zonas, ~1 h; planes en ~4 min, o
   `--planes Builds/recorrido-mundo/planes-v3` ya hechos con `-nucleoPurified`).

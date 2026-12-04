@@ -85,7 +85,7 @@ namespace Nucleo.Movement
 
         string lastRoom;
         // a jump under way: the cell it started from, the rows to rise and the landing cell
-        bool jumping, jumpMushroom, jumpVine; float jumpStart; int jumpUp, jumpTx; float jumpBaseY; bool jumpHop;
+        bool jumping, jumpMushroom, jumpVine, jumpWall; float jumpStart; int jumpUp, jumpTx; float jumpBaseY; bool jumpHop;
         // an action on an obstacle under way
         float actStart = -1f; char actChar; bool approaching; int actDir; int actX, actY;
         // stomp through under way
@@ -95,6 +95,9 @@ namespace Nucleo.Movement
         float lastPunch = -9f, lastTalk = -9f;
         // wall climbing (TREPAR): time of the last jump press and the side of the wall it pushed off
         float wallPress = -9f; int wallLeft;
+        // on a wall climb: it goes on, airborne, until the body lands, grabs a vine or swims (the field's cells under a
+        // shaft's foot are not wall cells, and dropping back to them mid-climb would cut the jump)
+        bool wallMode; int wallBest;
         bool prevJump, prevPunch, prevInteract, prevThrow, prevRam;
 
         /// <summary>Creates the pilot over a plan. <paramref name="feet"/> is the feet in room space (x right, y up);
@@ -111,6 +114,7 @@ namespace Nucleo.Movement
         {
             LegIndex = i; Deviation = null; lastRoom = CurrentLeg?.room; BuildField();
             jumping = false; actStart = -1f; stompStart = -1f; Obstacle = '\0'; ObstacleTries = 0; lastCellKey = int.MinValue;
+            wallMode = false;
         }
 
         void BuildField()
@@ -171,6 +175,7 @@ namespace Nucleo.Movement
             int bx = Mathf.RoundToInt(p.x - 1f), by = l.h - 1 - Mathf.RoundToInt(p.y);
             bool onGround = grounded(), onVine = climbing(), inWater = swimming();
             bool settled = onGround || onVine || inWater;
+            if (settled) wallMode = false;
 
             // the last room of the tramo: nothing more to do
             if (string.IsNullOrEmpty(l.exit)) { Status = $"fin ({bx},{by})"; return i; }
@@ -191,6 +196,14 @@ namespace Nucleo.Movement
             {
                 float el = time - jumpStart;
                 float risen = p.y - jumpBaseY;
+                // TREPAR: a floor jump whose landing cell the field climbs as a wall (no vine) hands over to the wall
+                // climb as soon as the wall is level with the body: pressed into it, a fresh press is the wall jump. A
+                // shaft over open floor (R2's tower foot) starts above the jump's apex, so the jump alone never lands there
+                if (jumpWall && !onGround && !onVine && !inWater && risen > 0.6f && SideWall(l, p, WallReachUp) != 0)
+                {
+                    jumping = false; wallLeft = 0; wallPress = -9f;
+                    return WallClimb(time, i, l, p, false);
+                }
                 bool high = risen >= jumpUp - 0.15f;
                 // a full jump (a cut one would not reach the ledge the validator counts on); on a live mushroom no press:
                 // standing on it launches the giant by itself
@@ -203,6 +216,19 @@ namespace Nucleo.Movement
                 if (el > 3f) jumping = false;
                 Status = $"salto ({bx},{by})->({jumpTx}) {el:F1}s";
                 return i;
+            }
+
+            if (wallMode && !string.IsNullOrEmpty(l.exit))
+            {
+                // the climb goes on while the field still climbs here, or the body slid back below its best cell; a cell
+                // nearer the exit that walks or jumps (over the top of the wall) ends it
+                var ws = Lookup(bx, by);
+                if (ws == null || ws.Value.tag == Climb || ws.Value.dist >= wallBest)
+                {
+                    if (ws != null) wallBest = Mathf.Min(wallBest, ws.Value.dist);
+                    return WallClimb(time, i, l, p, false);
+                }
+                wallMode = false;
             }
 
             var step = Lookup(bx, by);
@@ -316,6 +342,7 @@ namespace Nucleo.Movement
                         float ox0 = sx + 1f;
                         if (onGround && Mathf.Abs(ox0 - p.x) > 0.35f && !stuck) { i.move = Mathf.Sign(ox0 - p.x); break; }
                         StartJump(time, p, sx, sy, nx, tag - JumpBase, false);
+                        jumpWall = WallDir != null && WallClimbFrom(l, nx, ny);
                     }
                     break;
             }
@@ -326,7 +353,7 @@ namespace Nucleo.Movement
         {
             jumping = true; jumpStart = time; jumpUp = Mathf.Max(1, up); jumpTx = nx; jumpBaseY = p.y; jumpHop = hop;
             // off a vine the move goes from the take-off: a jump straight up the vine just catches it again (F3)
-            jumpVine = climbing() && !grounded();
+            jumpVine = climbing() && !grounded(); jumpWall = false;
             jumpMushroom = up >= 3 && (At(sx, sy) == 'm' || At(sx + 1, sy) == 'm');
             cellSince = time;
         }
@@ -480,6 +507,8 @@ namespace Nucleo.Movement
         // presses back into it once the push-away lock is over (it re-grips higher). From the floor: a jump first.
         GiantInput WallClimb(float time, GiantInput i, Leg l, Vector3 p, bool onGround)
         {
+            if (!wallMode && !onGround) wallBest = int.MaxValue;
+            wallMode = !onGround;
             int touch = WallDir();
             float since = time - wallPress;
             i.jumpHeld = since < 0.3f; // held to the apex: a released button cuts the wall jump
@@ -493,7 +522,12 @@ namespace Nucleo.Movement
             if (touch != 0)
             {
                 i.move = touch;
-                if (since > 0.36f) { wallPress = time; i.jumpHeld = true; wallLeft = touch; }
+                // a fresh press: still holding the floor jump that brought it here, let go for a frame first
+                if (since > 0.36f)
+                {
+                    if (prevJump && wallLeft == 0) i.jumpHeld = false;
+                    else { wallPress = time; i.jumpHeld = true; wallLeft = touch; }
+                }
             }
             else if (wallLeft != 0)
             {
@@ -501,20 +535,41 @@ namespace Nucleo.Movement
                 bool shaft = WallWithin(l, p, -wallLeft, 4);
                 i.move = shaft || since < 0.16f ? -wallLeft : wallLeft;
             }
-            else i.move = SideWall(l, p);
+            else
+            {
+                // handed over from a floor jump: keep it held (a released button cuts the rise) and lean into the wall
+                i.move = SideWall(l, p, WallReachUp);
+                i.jumpHeld = prevJump;
+            }
             Status = $"trepa pared {touch} ({p.x:F1},{p.y:F1})";
             return i;
         }
 
+        /// <summary>How far above the feet the pilot looks for a wall while a jump hands over to the wall climb (m):
+        /// a little over the game's wall probe (GiantController.WallTouch: the body box less 0.25 m top and bottom,
+        /// so up to 2.05 m), as the body is still rising.</summary>
+        const float WallReachUp = 2.5f;
+
         // The side (−1 / +1) of the nearest solid grid wall within 3 m of the body at its rows (0 if none).
-        static int SideWall(Leg l, Vector3 p)
+        static int SideWall(Leg l, Vector3 p, float top = 2f)
         {
             for (int d = 0; d <= 3; d++)
             {
-                if (WallAt(l, p, -1, d)) return -1;
-                if (WallAt(l, p, 1, d)) return 1;
+                if (WallAt(l, p, -1, d, top)) return -1;
+                if (WallAt(l, p, 1, d, top)) return 1;
             }
             return 0;
+        }
+
+        // The field climbs (cell x, row y) as a wall: its next step is up, a Climb, and no vine is there (salas_lib plays
+        // a wall beside an airborne body like a vine with TREPAR).
+        bool WallClimbFrom(Leg l, int x, int y)
+        {
+            if (!field.TryGetValue(Key(x, y), out var w) || w.tag != Climb || w.ny >= y) return false;
+            for (int row = y - 2; row <= y; row++)
+                for (int c = x; c <= x + 1; c++)
+                    if (At(c, row) == 'v') return false;
+            return true;
         }
 
         static bool WallWithin(Leg l, Vector3 p, int side, int cells)
@@ -523,13 +578,19 @@ namespace Nucleo.Movement
             return false;
         }
 
-        // A solid column d cells beyond the body's side, over its middle row.
-        static bool WallAt(Leg l, Vector3 p, int side, int d)
+        // A solid column d cells beyond the body's side, at the rows of the game's wall probe (GiantController.WallTouch:
+        // the body box less 0.25 m top and bottom), from the shin up to <paramref name="top"/> m above the feet. Only the
+        // middle row (as before) missed a wall that starts at the body's head: R2's tower shaft over the street.
+        static bool WallAt(Leg l, Vector3 p, int side, int d, float top = 2f)
         {
             int x = side < 0 ? Mathf.FloorToInt(p.x - 0.65f - 0.05f) - d : Mathf.FloorToInt(p.x + 0.65f + 0.05f) + d;
-            int row = l.h - 1 - Mathf.FloorToInt(p.y + 1.1f);
-            if (x < 0 || x >= l.w || row < 0 || row >= l.h) return false;
-            return l.grid[row][x] == '#';
+            if (x < 0 || x >= l.w) return false;
+            foreach (float up in new[] { 0.3f, 1.1f, top })
+            {
+                int row = l.h - 1 - Mathf.FloorToInt(p.y + up);
+                if (row >= 0 && row < l.h && l.grid[row][x] == '#') return true;
+            }
+            return false;
         }
 
         // Water under the body's cell (the dive goes on in water).

@@ -11,6 +11,7 @@
 # Usage: tools/qa/recorrido-mundo.sh [--app <Nucleo.app>] [--out <dir>] [--planes <dir>] [zone ...]
 #   --planes  plans already made (skips the planner, ~4 min); default <out>/planes, made if missing
 #   zone      lagos aguas hornos sima cornisa ruinas pozo nucleo (default: all)
+#   NUCLEO_TRAZA=1 in the environment: the pilot's line every 0.2 s in the logs ("[Mundo] traza")
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APP="$ROOT/Builds/macOS-test/Nucleo.app"; OUT="$ROOT/Builds/recorrido-mundo"; PLANES=""; ZONES=()
@@ -42,6 +43,7 @@ while read -r plan room door keys flags purified; do
         -nucleoKeys "$keys" -nucleoOut "$OUT/capturas" -logFile "$log")
   [[ "$flags" != "-" ]] && args+=(-nucleoFlags "$flags")
   [[ -n "${purified:-}" && "$purified" != "-" ]] && args+=(-nucleoPurified "$purified")
+  [[ -n "${NUCLEO_TRAZA:-}" ]] && args+=(-nucleoPilotTrace)
   start=$(date +%s)
   open -g -j -n "$APP" --args "${args[@]}"
   for _ in $(seq 1 40); do pgrep -qf "$BIN" && break; sleep 0.25; done
