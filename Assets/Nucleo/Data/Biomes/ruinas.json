@@ -1,7 +1,7 @@
 {
  "id": "ruinas",
  "name": "Ruinas del pueblo de piedra",
- "music": "theme_bosque",
+ "music": "theme_ruinas",
  "fog": "2a3a3a",
  "opening": "b8e0d0",
  "openingIntensity": 0.15,

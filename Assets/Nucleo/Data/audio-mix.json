@@ -6,12 +6,19 @@
   "campBed": "camp_fire", "campBedVolume": 0.6,
   "titleMusic": "prologue_theme", "titleBed": "title_night", "titleBedVolume": 0.8,
   "regenSound": "regen_tick", "regenVolume": 0.6,
-  "_music": "zone -> theme, room overrides (empty music = silence), boss room -> phase 1 / phase 2 (from boss phase phase2At); mezcla.md does not ask for silence in rest or altar rooms, so roomMusic is empty",
+  "_music": "zone -> theme, room overrides (empty music = silence), boss room -> phase 1 / phase 2 (from boss phase phase2At); mezcla.md does not ask for silence in rest or altar rooms, so roomMusic is empty; the zone key is the zone's biome (El Pozo uses the nucleo biome, so it plays theme_nucleo)",
   "defaultZoneMusic": "theme_grieta",
   "zoneMusic": [
     { "zone": "pueblo", "music": "prologue_theme" },
     { "zone": "grieta", "music": "theme_grieta" },
-    { "zone": "bosque", "music": "theme_bosque" }
+    { "zone": "bosque", "music": "theme_bosque" },
+    { "zone": "lagos", "music": "theme_lagos" },
+    { "zone": "hornos", "music": "theme_hornos" },
+    { "zone": "ruinas", "music": "theme_ruinas" },
+    { "zone": "aguas", "music": "theme_aguas" },
+    { "zone": "sima", "music": "theme_sima" },
+    { "zone": "cornisa", "music": "theme_cornisa" },
+    { "zone": "nucleo", "music": "theme_nucleo" }
   ],
   "roomMusic": [],
   "bossMusic": [

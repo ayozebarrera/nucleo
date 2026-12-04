@@ -35,6 +35,7 @@ import gen_bosses as B  # noqa: E402
 import gen_criaturas as C  # noqa: E402
 import gen_jefes_musica as JM  # noqa: E402
 import gen_jefes_sfx as J  # noqa: E402
+import gen_zonas_musica as ZM  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(REPO, "Assets", "Audio")
@@ -164,6 +165,9 @@ for nm in ("serpiente", "capataz", "centinela", "ahogado", "sombra"):
     add("Music", f"boss_{nm}", getattr(JM, f"boss_{nm}"), T_MUSIC, "integrated", True)
     add("Music", f"boss_{nm}_2", getattr(JM, f"boss_{nm}_2"), T_BOSS2, "integrated", True)
 add("Music", "boss_sombra_3", JM.boss_sombra_3, T_BOSS2 + 1.5, "integrated", True)
+# One exploration theme per zone that borrowed another's (gen_zonas_musica.py), at the zone-theme level.
+for nm in ZM.THEMES:
+    add("Music", f"theme_{nm}", getattr(ZM, f"theme_{nm}"), T_MUSIC, "integrated", True)
 
 
 # Own sounds for the newest creatures (gen_criaturas.py, docs/enemigos.md): tells at T_TELL like the other enemy tells,
