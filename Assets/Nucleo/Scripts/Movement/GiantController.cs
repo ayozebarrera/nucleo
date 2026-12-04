@@ -745,10 +745,10 @@ namespace Nucleo.Movement
             float hang = Mathf.InverseLerp(low, top, Mathf.Max(y[0], y[1]));
             p.crouch = -0.04f - 0.06f * hang - A.climbGripSag * climbSag * climbSag + breath * A.hangBreath;
             p.lean = -7f - 3f * (1f - hang) + breath * 1.2f;
-            // Feet against the vine, knees bent; the leg opposite the higher hand steps up (a ladder's contralateral beat).
+            // Knees a little bent towards the vine; the leg opposite the higher hand steps up (a ladder's contralateral beat).
             float beat = Mathf.Clamp((y[1] - y[0]) / range, -1f, 1f);
             p.legSwing = 12f * beat;
-            p.legTuck = 22f + 6f * Mathf.Abs(beat) * climbMove;
+            p.legTuck = 12f + 6f * Mathf.Abs(beat) * climbMove; // shallow: tucked deeper the feet sink into the vine's leaves
             return p;
         }
 

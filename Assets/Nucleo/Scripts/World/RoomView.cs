@@ -372,7 +372,7 @@ namespace Nucleo.World
 
         /// <summary>Depth (room z) of the plane the vine strands hang in; the climbing golem holds them there.</summary>
         public const float VineZ = 1.3f;
-        const float VineLeafBack = 0.4f;
+        const float VineLeafBack = 0.8f, VineLeafFlat = 0.2f;
 
         static readonly bool BareVines = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoBareVines") >= 0;
 
@@ -384,6 +384,7 @@ namespace Nucleo.World
             var holder = new GameObject("Vines").transform;
             holder.SetParent(transform, false);
             var mat = alive ? kit.plants : kit.cracked;
+            Transform leafLayer = null;
             foreach (var col in Grid.Groups('v'))
             {
                 var r = RoomGrid.Bounds(col);
@@ -415,18 +416,27 @@ namespace Nucleo.World
                     // QA (-nucleoBareVines): strands without leaves, to read the climbing golem's arms (golem-escalada)
                     if (!alive || BareVines) continue;
                     System.Func<string, Material> FoliageMap = _ => M("fern");
-                    // Leaves along the strand, alternating sides; denser near the top where it hangs from. They sit a little
-                    // behind the strands (VineLeafBack), so the climbing golem, whose hands close on the strands, stays in
-                    // front of the foliage instead of sinking into it (golem-escalada).
+                    // Leaves along the strand, alternating sides; denser near the top where it hangs from. They hang in a thin
+                    // layer just behind the strands (VineLeafBack, flattened to VineLeafFlat of their depth): the leaf
+                    // models are wide and rolled, and at full depth they reached 0.8 m in front of the strands, over the
+                    // climbing golem's back and arms. Flattened, the whole layer stays behind the deepest point of the
+                    // climbing body, so the golem always reads in front of the foliage (golem-escalada).
+                    if (leafLayer == null)
+                    {
+                        leafLayer = new GameObject("VineLeaves").transform;
+                        leafLayer.SetParent(holder, false);
+                        leafLayer.localPosition = new Vector3(0f, 0f, VineZ + VineLeafBack);
+                        leafLayer.localScale = new Vector3(1f, 1f, VineLeafFlat);
+                    }
                     int i = 0;
                     for (float y = r.yMax - 0.3f; y > r.yMin + 0.2f; y -= 0.45f + 0.25f * Mathf.Abs(ProcMesh.Hash((int)(x * 10), (int)(y * 10), 5, seed)), i++)
                     {
                         float side = (i % 2 == 0 ? 1f : -1f);
                         var bend = ProcMesh.StrandOffset(seed + (int)(x * 10), r.yMax - y, ProcMesh.StrandSwayClimbable);
                         var drift = hang * new Vector3(bend.x, 0f, bend.y); // the leaf follows the strand's curve
-                        var leaf = PutModelMapped(i % 3 == 0 ? "Clover_1" : "Plant_7", new Vector3(x + side * 0.08f + drift.x, y, VineZ + VineLeafBack + side * 0.1f + drift.z), 0.32f + 0.12f * Mathf.Abs(ProcMesh.Hash(i, (int)(x * 10), 6, seed)), 0f, FoliageMap);
+                        var leaf = PutModelMapped(i % 3 == 0 ? "Clover_1" : "Plant_7", new Vector3(x + side * 0.08f + drift.x, y, side * 0.1f + drift.z), 0.32f + 0.12f * Mathf.Abs(ProcMesh.Hash(i, (int)(x * 10), 6, seed)), 0f, FoliageMap);
                         if (leaf == null) continue;
-                        leaf.transform.SetParent(holder, true);
+                        leaf.transform.SetParent(leafLayer, false); // same local position and size, in the thin layer
                         leaf.transform.localRotation = Quaternion.Euler(0f, x * 70f + i * 50f, side * 60f);
                     }
                 }

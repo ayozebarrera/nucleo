@@ -36,7 +36,12 @@ pose de escalada es procedural (`GiantController.ClimbPose`). Lo que estaba mal,
 - **Liana**: el cuerpo gira de espaldas (75°) y centra los hombros en la liana; en una liana de dos celdas cada mano
   coge su par de cuerdas (`RoomView.VineWidth`). El cuerpo encorvado es hondo (~1,3 unidades por delante de la raíz),
   así que no se mete en la liana: los puños llegan hasta 0,95 unidades, justo delante de las cuerdas.
-- **Hojas de la liana** 0,4 m por detrás de las cuerdas (`VineLeafBack`): antes tapaban el cuerpo del gólem al trepar.
+- **Hojas de la liana** en una capa fina detrás de las cuerdas (`RoomView`: `VineLeafBack` 0,8 m, aplastada en
+  profundidad a `VineLeafFlat` 0,2). Los modelos de hoja son anchos e inclinados y a profundidad completa llegaban
+  0,8 m por delante de las cuerdas, encima de la espalda y los brazos del gólem; ahora toda la capa queda detrás del
+  punto más hondo del cuerpo trepando, así que el gólem siempre se lee delante del follaje. Las rodillas van menos
+  metidas hacia la liana (`legTuck` 12°) para que los pies no se hundan en las hojas. Vista sin gólem, la liana sigue
+  igual de frondosa (se comprobó en las capturas a zoom real).
 - **Pared**: la mano de atrás va a la cara de la pared (borde de la caja del cuerpo), el codo hacia delante y abajo, y
   el cuerpo visible se separa 0,25 m de la roca (`wallSlideOffset`). Sin verificar del todo: el piloto de TREPAR
   apenas desliza (salta cada 0,6 s) y en las capturas el cambio casi no se ve.
