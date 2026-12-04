@@ -1,7 +1,9 @@
 # Economía, comprador y mejoras del gigante (propuesta)
 
 > **Estado:** fase 1 (ámbar) y fase 2 (el taller del amigo, núcleos de guardián, esquirlas de memoria) construidas; ver
-> § 12. Marcadores y ecos del mapa (§ 6) y el equilibrio por zonas (§ 9.5) siguen pendientes.
+> § 12. Marcadores gratis del mapa: construidos (`MapMarkers.cs`). Ecos del mapa (§ 6) y el equilibrio por zonas
+> (§ 9.5) siguen sin construir. **No quedan preguntas abiertas:** todas están respondidas en § 11 (el desarrollador) o
+> en § 13 ("decidido por recomendación 2026-12-04", para que él lo revise).
 >
 > **Origen:** el desarrollador, 2026-12-03: "hay que implementar la moneda del juego y un comprador, que puede ser tu
 > amigo", "mejoras en el personaje como el ataque", "jefes que te den algún fragmento para mejorar el ataque y
@@ -106,11 +108,13 @@ gigante necesita para ir más hondo.
 4. **Marcadores y ecos en el mapa.**
 5. **Equilibrio:** daño y vida de los enemigos por zona, pensado para quien llega con 0, 2 o 4 mejoras.
 
-## 10. Preguntas para el desarrollador
+## 10. Preguntas para el desarrollador (respondidas)
 
-1. ¿Al morir se recupera el ámbar entero (propuesta), o solo una parte?
-2. ¿"FRAGMENTO" de hoy pasa a ser "esquirla de memoria"?
-3. ¿Mejoras de puño y piedra a elegir (propuesta), o fijas por jefe?
+1. ¿Al morir se recupera el ámbar entero, o solo una parte? → **Respondida en § 11.1** (entero; si mueres otra vez
+   antes de recogerlo, se pierde).
+2. ¿"FRAGMENTO" de hoy pasa a ser "esquirla de memoria"? → **Sí, § 11.2.**
+3. ¿Mejoras de puño y piedra a elegir, o fijas por jefe? → **§ 11.3:** núcleo de guardián por jefe, cambiado al
+   amigo por un nivel de Nudillos de magma o Coraza de basalto. El reparto de 12 fragmentos de § 4 queda superado.
 
 ## 11. Decisiones del desarrollador (2026-12-03, noche)
 
@@ -176,4 +180,45 @@ Pruebas: `Assets/Tests/EditMode/ShopTests.cs`. Evidencia: `production/qa/evidenc
    `-nucleoShopBought id,...`, `-nucleoCores <n>`, `-nucleoKnuckles <n>`, `-nucleoCarapace <n>`.
 
 **Pendiente:** Tinta de glifo y Farolillo (§ 3, van con el mapa, § 6); que la lista crezca con cada petición cumplida
-(ya admite condiciones `need`); efectos de compra (el amigo tallando) y su voz al vender.
+(ya admite condiciones `need`); efectos de compra (el amigo tallando) y su voz al vender. Lo que se hace con cada uno:
+§ 13.
+
+## 13. Decisiones por recomendación (2026-12-04)
+
+El desarrollador pidió no dejar preguntas abiertas: en cada una se toma la opción recomendada, coherente con sus
+decisiones (combate ligero estilo Hollow Knight, morir sin consecuencia, sin ayudas por ahora). Cada línea está marcada
+para que la revise; cambiar cualquiera es barato (todo está en datos o sin construir).
+
+1. **Claves internas sin renombrar** (§ 12.1): `FRAGMENTO` y `GameState.fragments` se quedan; solo cambia el texto.
+   Por qué: renombrar obliga a migrar partidas sin ganar nada visible. *Decidido por recomendación 2026-12-04.*
+2. **Vida en corazones enteros, sin medios** (§ 12.2): la Coraza quita 1 por nivel a los golpes de 2 o más, nunca
+   menos de 1. Por qué: medios corazones cambian HUD y vida sin mejorar el combate. *Decidido por recomendación
+   2026-12-04.*
+3. **Qué pega 2** (§ 12.2 y § 9.5): los enemigos pequeños quitan siempre 1 en todo el mundo (lectura limpia, estilo
+   Hollow Knight); **los ataques grandes de los jefes de las zonas hondas** (Capataz, Centinela, Ahogado, Sombra)
+   quitan 2. Las zonas hondas se endurecen con más golpes por enemigo y mejores combinaciones, no con más daño de
+   contacto. Por qué: así la Coraza tiene uso real y encaja con la decisión de jefes que castigan quedarse pegado.
+   *Decidido por recomendación 2026-12-04.* Sin construir: hoy todos los jefes quitan 1 (`damage` 1 en sus JSON).
+4. **"+1 de daño" literal de los Nudillos** (§ 12.3): se queda; se mira en el equilibrio por zonas. Por qué: quien pelea
+   a los jefes debe notar la ventaja (§ 4). *Decidido por recomendación 2026-12-04.*
+5. **Embestida sin daño** (§ 12.4): sigue rompiendo muros y no hace daño; si algún día lo hace, usa
+   `ZoneGame.KnucklePunch`. Por qué: el combate ligero se apoya en puñetazo y pisotón; no hace falta un tercer golpe.
+   *Decidido por recomendación 2026-12-04.*
+6. **Topes 4 + 4 con 7 jefes** (§ 12.5): se quedan; no se pueden completar los dos objetos y elegir es parte del
+   diseño. *Decidido por recomendación 2026-12-04.*
+7. **Las esquirlas siguen abriendo grietas** (§ 12.6, `fragmentsPerSlot` 2), además de las que se compran. Por qué: no
+   quita nada a partidas existentes y premia explorar. *Decidido por recomendación 2026-12-04.*
+8. **Tinta de glifo** (§ 3): no es un objeto; los marcadores son gratis desde el principio (ya construido). Se quita de
+   la lista del taller. *Decidido por recomendación 2026-12-04.*
+9. **Farolillo** (§ 3): **no se hace por ahora.** Por qué: revelar salas no visitadas es una ayuda, y la decisión vigente
+   es "ayudas: no por ahora". *Decidido por recomendación 2026-12-04.*
+10. **Ecos del mapa** (§ 6): sí, gratis, cuando se vuelva al mapa (no antes del orden de trabajo vigente: S7 y
+    recorrido, jefes que castigan pegarse, economía). *Decidido por recomendación 2026-12-04.*
+11. **La lista del taller crece con las peticiones del amigo** (§ 3): sí, con condiciones `need` sobre banderas de
+    petición cumplida; 1–2 objetos por petición. *Decidido por recomendación 2026-12-04.*
+12. **Ámbar al morir** (§ 2 y § 11.1): una sola lasca en el mundo; morir antes de recogerla la pierde y deja la nueva.
+    Sin más castigo (sin sombra, sin perder compras). *Ya decidido por el desarrollador; construido (`AmberView.cs`).
+    Sin comprobar jugando.*
+13. **Huecos de veta** (§ 5): 3 al empezar + 3 comprados + 1 en un altar escondido de La Cornisa. Ese altar **no
+    existe** hoy (`salas_cornisa.py` solo da TREPAR): se añade con el equilibrio. *Decidido por recomendación
+    2026-12-04.*
