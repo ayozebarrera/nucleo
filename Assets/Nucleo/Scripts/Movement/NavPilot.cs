@@ -82,7 +82,7 @@ namespace Nucleo.Movement
         // a jump under way: the cell it started from, the rows to rise and the landing cell
         bool jumping; float jumpStart; int jumpUp, jumpTx; float jumpBaseY; bool jumpHop;
         // an action on an obstacle under way
-        float actStart = -1f; char actChar; int actDir; int actX, actY;
+        float actStart = -1f; char actChar; bool approaching; int actDir; int actX, actY;
         // stomp through under way
         float stompStart = -1f;
         // stuck: same cell for a while -> a jump towards the next cell
@@ -185,10 +185,10 @@ namespace Nucleo.Movement
                 float el = time - jumpStart;
                 float risen = p.y - jumpBaseY;
                 bool high = risen >= jumpUp - 0.15f;
-                i.jumpHeld = el < 0.45f && (!high || jumpHop || el < 0.12f);
+                i.jumpHeld = el < (jumpHop ? 0.25f : 0.5f); // a full jump (a cut one would not reach the ledge the validator counts on)
                 float tx = jumpTx + 1f;
                 if (jumpHop || high || el > 0.42f) i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
-                if (onVine || inWater) i.vertical = jumpUp > 0 && !high ? 1f : 0f;
+                if (inWater && !jumpHop) i.vertical = !high ? 1f : 0f; // never "up" beside a vine: it would grab it again
                 if (el > 0.2f && settled && (Mathf.Abs(tx - p.x) < 0.3f || el > 0.6f)) jumping = false;
                 if (el > 3f) jumping = false;
                 Status = $"salto ({bx},{by})->({jumpTx}) {el:F1}s";
@@ -221,7 +221,7 @@ namespace Nucleo.Movement
                 {
                     if (oc != Obstacle) { Obstacle = oc; ObstacleTries = 0; }
                     ObstacleTries++;
-                    actStart = time; actChar = oc; actX = ox; actY = oy; actDir = ox + 0.5f >= p.x ? 1 : -1;
+                    actStart = time; approaching = true; actChar = oc; actX = ox; actY = oy; actDir = ox + 0.5f >= p.x ? 1 : -1;
                     return Act(time, i);
                 }
             }
@@ -256,6 +256,15 @@ namespace Nucleo.Movement
                 default:
                     if (tag >= JumpBase)
                     {
+                        // from a vine: climb to the landing height first, then a hop across (a jump off a vine is weaker
+                        // than the validator's 2 rows)
+                        if (onVine && !onGround)
+                        {
+                            float ty = l.h - 1 - ny;
+                            if (p.y < ty + 0.4f && !stuck) { i.vertical = 1f; break; }
+                            StartJump(time, p, sx, sy, nx, 1, true);
+                            break;
+                        }
                         // line up under the take-off cell first (the validator rises in place, then crosses at the top)
                         float ox0 = sx + 1f;
                         if (onGround && Mathf.Abs(ox0 - p.x) > 0.35f && !stuck) { i.move = Mathf.Sign(ox0 - p.x); break; }
@@ -313,6 +322,15 @@ namespace Nucleo.Movement
 
         GiantInput Act(float time, GiantInput i)
         {
+            if (approaching)
+            {
+                // a wall to punch, ram or read: walk up to it first (the field's next cell may be a jump away)
+                var p = feet();
+                float gap = Mathf.Abs(actX + 0.5f - p.x) - 0.5f - 0.65f;
+                if ("kFLQ".IndexOf(actChar) >= 0 && gap > 0.25f && time - actStart < 2.5f)
+                { i.move = actDir; Status = $"hacia '{actChar}' ({actX},{actY})"; return i; }
+                approaching = false; actStart = time;
+            }
             float el = time - actStart;
             switch (actChar)
             {
@@ -352,28 +370,62 @@ namespace Nucleo.Movement
         GiantInput Leave(GiantInput i, Leg l, Vector3 p, bool onVine, bool inWater, float time)
         {
             Status = $"sale por {l.exit} ({l.side})";
+            DoorSpan(l, out float x0, out float x1, out float yTop, out float yBot);
+            float c = (x0 + x1) * 0.5f;
+            bool under = p.x - 0.65f >= x0 - 0.2f && p.x + 0.65f <= x1 + 0.2f;
             switch (l.side)
             {
-                case "L": i.move = -1f; break;
-                case "R": i.move = 1f; break;
-                case "B": i.vertical = -1f; i.move = DoorDir(l, p); break;
+                case "L":
+                case "R":
+                {
+                    i.move = l.side == "L" ? -1f : 1f;
+                    // a door higher than the feet: jump into it
+                    bool low = p.y < yBot - 0.4f;
+                    if ((low || time - cellSince > 1.5f) && (grounded() || onVine || inWater)) StartJump(time, p, 0, 0, l.side == "L" ? -3 : l.w + 1, 2, false);
+                    break;
+                }
+                case "B":
+                    i.vertical = -1f; i.move = Mathf.Abs(c - p.x) > 0.3f ? Mathf.Sign(c - p.x) : 0f;
+                    break;
                 case "T":
-                    i.vertical = 1f; i.move = DoorDir(l, p);
-                    if (!onVine && !inWater && grounded() && time - cellSince > 0.6f) StartJump(time, p, Mathf.RoundToInt(p.x - 1f), 0, Mathf.RoundToInt(p.x - 1f), 2, false);
+                    // a vine under the body: climb it to its top (past the top the giant hops up through the opening);
+                    // a jump off a vine is weaker than one from the floor
+                    if ((onVine || VineAt(l, p)) && time - cellSince < 2.5f) { i.vertical = 1f; i.move = under || onVine ? 0f : Mathf.Sign(c - p.x); break; }
+                    if (!under)
+                    {
+                        // not under the opening yet (the vine or the ledge is beside it): a jump across into it
+                        i.move = Mathf.Sign(c - p.x);
+                        if (onVine || grounded() || inWater) StartJump(time, p, 0, 0, Mathf.RoundToInt(c - 1f), 2, false);
+                    }
+                    else
+                    {
+                        i.vertical = 1f;
+                        if (!onVine && !inWater && grounded() && time - cellSince > 0.4f) StartJump(time, p, 0, 0, Mathf.RoundToInt(c - 1f), 2, false);
+                    }
                     break;
             }
             return i;
         }
 
-        static float DoorDir(Leg l, Vector3 p)
+        // A vine cell overlapping the body (room space feet p).
+        static bool VineAt(Leg l, Vector3 p)
         {
-            float sum = 0f; int n = 0;
+            int x0 = Mathf.FloorToInt(p.x - 0.6f), x1 = Mathf.FloorToInt(p.x + 0.6f);
+            int r1 = l.h - 1 - Mathf.FloorToInt(p.y), r0 = r1 - 2;
+            for (int row = Mathf.Max(0, r0); row <= Mathf.Min(l.h - 1, r1); row++)
+                for (int x = Mathf.Max(0, x0); x <= Mathf.Min(l.w - 1, x1); x++)
+                    if (l.grid[row][x] == 'v') return true;
+            return false;
+        }
+
+        // The exit door's cells: x from x0 to x1 (room space) and the top of the highest one (y up).
+        static void DoorSpan(Leg l, out float x0, out float x1, out float yTop, out float yBot)
+        {
+            x0 = float.MaxValue; x1 = float.MinValue; yTop = float.MinValue; yBot = float.MaxValue;
             for (int row = 0; row < l.h; row++)
                 for (int x = 0; x < l.w; x++)
-                    if (l.grid[row][x] == l.exit[0]) { sum += x + 0.5f; n++; }
-            if (n == 0) return 0f;
-            float c = sum / n;
-            return Mathf.Abs(c - p.x) > 0.3f ? Mathf.Sign(c - p.x) : 0f;
+                    if (l.grid[row][x] == l.exit[0]) { x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x + 1f); yTop = Mathf.Max(yTop, l.h - row); yBot = Mathf.Min(yBot, l.h - 1 - row); }
+            if (x0 > x1) { x0 = x1 = l.w * 0.5f; yTop = yBot = 0f; }
         }
 
         GiantInput Edges(GiantInput i)

@@ -193,7 +193,12 @@ def main():
     want = sys.argv[2:] or ZONES
     os.makedirs(out_dir, exist_ok=True)
     load()
-    sph = spheres()
+    cache = os.path.join(out_dir, "esferas.json")   # the world walk is the slow part (~3 min): kept beside the plans
+    if os.path.exists(cache):
+        sph = [(frozenset(k), set(o), {tuple(x) for x in sn}) for k, o, sn in json.load(open(cache))]
+    else:
+        sph = spheres()
+        json.dump([(sorted(k), sorted(o), sorted(sn)) for k, o, sn in sph], open(cache, "w"))
     lines = []
     for z in want:
         n = 0

@@ -172,6 +172,9 @@ def solid(ch, keys):
     return False
 
 
+_TAG_RANK = {"w": 0, "v": 1, "c": 2, "s": 3, "J": 4, "j": 5}
+
+
 def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), graph_out=None):
     """Reach from every door (and from every cell of the chars in `probes`, e.g. "N" = after purifying the node).
     `graph_out`: a dict filled with every move explored, {(x, y): {(nx, ny): tag}} (tag "w" walk or fall, "j1"/"j2"/..
@@ -355,7 +358,10 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), gr
             for n3 in moves(*p):
                 n = n3[:2]
                 if graph_out is not None and 0 <= n[0] < W and 0 <= n[1] < H:
-                    graph_out.setdefault(p, {}).setdefault(n, n3[2])
+                    tags = graph_out.setdefault(p, {})     # the plainest way wins (walk, climb... before a jump)
+                    if n not in tags or _TAG_RANK.get(n3[2][0], 9) < _TAG_RANK.get(tags[n][0], 9) or \
+                            (n3[2][0] == tags[n][0] == "j" and n3[2] < tags[n]):
+                        tags[n] = n3[2]
                 if n not in seen and 0 <= n[0] < W and 0 <= n[1] < H:
                     seen.add(n)
                     q.append(n)
