@@ -21,7 +21,7 @@ Reglas: `design/arte/ui-estilo.md`. Las capturas se rehacen con `capturar.sh <ca
 | Título | `TitleScreen` | `ui-titulo.png` | Letras de piedra, ranuras `Slab` | Sin cambios (ver nota) |
 | Prólogo | `PrologueStory` | `ui-prologo.png` | Fuente del kit | Sin cambios |
 | Créditos | `CreditsScreen` | `ui-creditos.png` | Fuente del kit, línea tallada | Sin cambios |
-| Poder nuevo | `AbilityPanel` | sin captura nueva (no hay piloto que lo abra) | Panel del kit | Sin cambios; no recapturado |
+| Poder nuevo | `AbilityPanel` | `ui-poder-nuevo.png` (de la galería del pase, `m01-G1-panel-purificar`) | Panel del kit | Sin cambios |
 
 Nada usa la fuente ni las cajas por defecto de Unity (`GUI.Label`, `GUI.Box`, `GUIStyle`, Canvas: ninguna aparición
 en `Assets/Nucleo/Scripts`).
