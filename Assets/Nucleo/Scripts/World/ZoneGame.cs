@@ -27,13 +27,14 @@ namespace Nucleo.World
         [SerializeField] TextAsset[] extraZones, biomeFiles;
         readonly Dictionary<string, (BiomeDef def, Dictionary<string, Material> mats)> biomes = new();
         readonly List<ZoneDef> zones = new();
-        [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue, vetasData, guardianConfig, forestGuardianConfig, serpentConfig, foremanConfig, wardenConfig, shadowConfig;
+        [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue, vetasData, guardianConfig, forestGuardianConfig, serpentConfig, foremanConfig, wardenConfig, shadowConfig, drownedConfig;
         GuardianConfig guardianTuning;
         ForestGuardianConfig forestGuardianTuning;
         SerpentConfig serpentTuning;
         ForemanConfig foremanTuning;
         WardenConfig wardenTuning;
         ShadowConfig shadowTuning;
+        DrownedConfig drownedTuning;
         VetaCatalog vetaCatalog;
         VetaLoadout loadout;
         [SerializeField] TextAsset abilitiesData;
@@ -129,14 +130,14 @@ namespace Nucleo.World
         }
         readonly HeartStoneToast heartToast = new();
         float heartStonePickupAt = -1f; // -nucleoHeartStonePickup <s>: a forced pickup for captures
-        [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel, murcielagoModel, escoriaModel, centinelaModel, capatazModel, centinelaJefeModel;
+        [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel, murcielagoModel, escoriaModel, centinelaModel, capatazModel, centinelaJefeModel, ahogadoModel, tentaculoModel;
         EnemyCatalog enemyCatalog = new();
 
         /// <summary>Tuning of the small enemies (Assets/Nucleo/Data/enemigos.json).</summary>
         public EnemyCatalog Enemies => enemyCatalog;
 
         /// <summary>The baked creature called <paramref name="name"/> ("larva", "polilla", "brote").</summary>
-        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, "escarabajo" => escarabajoModel, "murcielago" => murcielagoModel, "escoria" => escoriaModel, "centinela" => centinelaModel, "capataz" => capatazModel, "centinela_jefe" => centinelaJefeModel, _ => null };
+        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, "escarabajo" => escarabajoModel, "murcielago" => murcielagoModel, "escoria" => escoriaModel, "centinela" => centinelaModel, "capataz" => capatazModel, "centinela_jefe" => centinelaJefeModel, "ahogado" => ahogadoModel, "tentaculo" => tentaculoModel, _ => null };
 
         /// <summary>A new toon material with the four ramp colours (hex), for entities that need their own copy (flashes).</summary>
         public Material NewToon(string shadow, string mid, string light, string high) => Toon(shadow, mid, light, high);
@@ -319,6 +320,10 @@ namespace Nucleo.World
         public Vector3 PlayerPosition => giant.transform.position;
         /// <summary>World bounds of the giant's body.</summary>
         public Bounds PlayerBounds => giant.BodyBounds;
+        /// <summary>True while the hero stands on the floor.</summary>
+        public bool PlayerGrounded => giant != null && giant.Motor.Grounded;
+        /// <summary>Multiplies the hero's run speed (El Ahogado's puddles; 1 = normal).</summary>
+        public void SetPlayerSpeedScale(float k) { if (giant != null) giant.Motor.SpeedScale = k; }
 
         /// <summary>The giant's velocity (m/s).</summary>
         public Vector2 PlayerVelocity => giant.Motor.Velocity;
@@ -447,6 +452,7 @@ namespace Nucleo.World
             foremanTuning = ForemanConfig.FromJson(foremanConfig != null ? foremanConfig.text : null);
             wardenTuning = WardenConfig.FromJson(wardenConfig != null ? wardenConfig.text : null);
             shadowTuning = ShadowConfig.FromJson(shadowConfig != null ? shadowConfig.text : null);
+            drownedTuning = DrownedConfig.FromJson(drownedConfig != null ? drownedConfig.text : null);
             Loc.MigrateSaveFolder();
             TitleScreen.MigrateLegacy();
             savePath = TitleScreen.SlotPath(0);
@@ -1035,6 +1041,10 @@ namespace Nucleo.World
                     {
                         guardian = shadow; // N2: La Sombra del núcleo, the final boss (docs/enemigos.md, "La Sombra del núcleo")
                     }
+                    else if (zone.biome == "aguas" && SpawnDrowned(spawn[0]) is DrownedBoss drowned)
+                    {
+                        guardian = drowned; // M3: El Ahogado (docs/enemigos.md, "El Ahogado")
+                    }
                     else
                     {
                         guardian = SpawnGolemGuardian(spawn[0], gs, gd, warn);
@@ -1064,6 +1074,11 @@ namespace Nucleo.World
                 {
                     gone.MakeCorpse(); // beaten before: nothing is left of the shadow, its light went into the core
                     guardian = gone;
+                }
+                else if (spawn.Count > 0 && zone.biome == "aguas" && SpawnDrowned(spawn[0]) is DrownedBoss calm)
+                {
+                    calm.MakeCorpse(); // beaten before: it rests half sunk in the grate, purified; the water light calm
+                    guardian = calm;
                 }
                 else if (spawn.Count > 0)
                 {
@@ -1145,6 +1160,32 @@ namespace Nucleo.World
             var s = new GameObject("Sombra").AddComponent<ShadowBoss>();
             s.Build(this, shadowTuning, golemModel, kit.models, new Vector2(x, y), Mathf.Max(1f, Mathf.Floor(lo)), Mathf.Min(g.W - 1f, Mathf.Floor(hi) + 1f), door);
             return s;
+        }
+
+        // The drowned one: it crouches on the grate under 'B'; the arena is the room between its side walls, the pit the
+        // run of water cells under the floor below it (tools/design/salas_aguas.py, M3).
+        DrownedBoss SpawnDrowned(Vector2Int spawn)
+        {
+            if (ahogadoModel == null) return null;
+            var g = room.Grid;
+            float x = spawn.x + 0.5f, y = spawn.y;
+            float lo = x, hi = x;
+            while (lo > 0f && !SolidCell(g.At(Mathf.FloorToInt(lo) - 1, spawn.y))) lo -= 1f;
+            while (hi < g.W && !SolidCell(g.At(Mathf.FloorToInt(hi) + 1, spawn.y))) hi += 1f;
+            float pitLo = x - 4f, pitHi = x + 4f;
+            for (int py = spawn.y - 1; py >= 0; py--)
+            {
+                if (g.At(spawn.x, py) != '~') continue;
+                int a = spawn.x, b = spawn.x;
+                while (g.At(a - 1, py) == '~') a--;
+                while (g.At(b + 1, py) == '~') b++;
+                pitLo = a; pitHi = b + 1f;
+                break;
+            }
+            var d = new GameObject("Ahogado").AddComponent<DrownedBoss>();
+            d.Build(this, drownedTuning, ahogadoModel, tentaculoModel, kit.models, new Vector2(x, y), Mathf.Max(1f, Mathf.Floor(lo)), Mathf.Min(g.W - 1f, Mathf.Floor(hi) + 1f),
+                pitLo, pitHi, ZoneLight.Load()?.LightFor(zone.biome));
+            return d;
         }
 
         Guardian SpawnGolemGuardian(Vector2Int spawn, Material stone, Material stoneDark, Material warn)
@@ -1697,7 +1738,7 @@ namespace Nucleo.World
                     var al = (AltarEntity)e;
                     SpawnRelics(room.Def, al.RelicPoint, al.RelicPoint + Vector3.up * 5f, true);
                 }
-            Say((guardian is ForestGuardian ? "La guardiana se tumba. La cornamenta florece." : guardian is CrystalSerpent ? "La serpiente se quiebra y se hunde. El lago se aclara." : guardian is ForemanBoss ? "El Capataz se enfría y se agrieta. La fragua se templa." : guardian is WardenBoss ? "Las runas del Centinela se apagan. Se arrodilla y queda en piedra." : guardian is ShadowBoss ? "La sombra se deshace en luz. La luz vuelve al núcleo." : "El guardián se derrumba. La corrupción lo abandona.")
+            Say((guardian is ForestGuardian ? "La guardiana se tumba. La cornamenta florece." : guardian is CrystalSerpent ? "La serpiente se quiebra y se hunde. El lago se aclara." : guardian is ForemanBoss ? "El Capataz se enfría y se agrieta. La fragua se templa." : guardian is WardenBoss ? "Las runas del Centinela se apagan. Se arrodilla y queda en piedra." : guardian is ShadowBoss ? "La sombra se deshace en luz. La luz vuelve al núcleo." : guardian is DrownedBoss ? "El Ahogado se hunde en el pozo. El agua se aclara y se calma." : "El guardián se derrumba. La corrupción lo abandona.")
                 + (coreGiven > 0 ? " Te deja su núcleo: tu amigo sabrá trabajarlo." : ""), coreGiven > 0 ? 5f : 4f);
             Save();
         }
@@ -2269,7 +2310,7 @@ namespace Nucleo.World
             else if (paused) PauseChoose(pauseMenu.HandleInput());
             Time.timeScale = paused ? 0f : 1f;
             if (room == null) return;
-            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : guardian is ForemanBoss gf ? " " + gf.StateName + (gf.Phase2 ? " F2" : "") : guardian is WardenBoss gw ? " " + gw.StateName + (gw.Phase2 ? " F2" : "") : guardian is ShadowBoss gsh ? " " + gsh.StateName + " F" + gsh.Phase : "")}" : ""));
+            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : guardian is ForemanBoss gf ? " " + gf.StateName + (gf.Phase2 ? " F2" : "") : guardian is WardenBoss gw ? " " + gw.StateName + (gw.Phase2 ? " F2" : "") : guardian is ShadowBoss gsh ? " " + gsh.StateName + " F" + gsh.Phase : guardian is DrownedBoss gd ? " " + gd.StateName + (gd.Phase2 ? " F2" : "") : "")}" : ""));
 
             if (route != null) RouteWatch();
             ComboTick();
@@ -2341,7 +2382,7 @@ namespace Nucleo.World
             // Boss music phase 2 at the boss's phase change, started at the same position (audio-mix.json bossMusic).
             if (guardian != null && guardian.Engaged && !guardian.Defeated)
             {
-                int bossPh = guardian is ForestGuardian musicDoe ? musicDoe.Phase : guardian is Guardian musicGolem && musicGolem.Phase2 ? 1 : guardian is CrystalSerpent musicSerpent && musicSerpent.Phase2 ? 1 : guardian is ForemanBoss musicForeman && musicForeman.Phase2 ? 1 : guardian is WardenBoss musicWarden && musicWarden.Phase2 ? 1 : guardian is ShadowBoss musicShadow && musicShadow.Phase >= 2 ? 1 : 0;
+                int bossPh = guardian is ForestGuardian musicDoe ? musicDoe.Phase : guardian is Guardian musicGolem && musicGolem.Phase2 ? 1 : guardian is CrystalSerpent musicSerpent && musicSerpent.Phase2 ? 1 : guardian is ForemanBoss musicForeman && musicForeman.Phase2 ? 1 : guardian is WardenBoss musicWarden && musicWarden.Phase2 ? 1 : guardian is ShadowBoss musicShadow && musicShadow.Phase >= 2 ? 1 : guardian is DrownedBoss musicDrowned && musicDrowned.Phase2 ? 1 : 0;
                 if (bossPh != bossMusicPhase)
                 {
                     bossMusicPhase = bossPh;
