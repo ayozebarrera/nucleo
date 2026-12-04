@@ -41,7 +41,11 @@ Added for the Lagos Turquesa (design/zonas/lagos-turquesa.md, LD1-LD11):
      calm column of ~ beside it, lint "corriente-sin-columna")
   w  murky water becomes ~ with AGUA (the root mat retracts, LD3)
   A mushroom 'm' under water (a submerged mushroom, LD5) launches the body up to 5 rows above the surface.
-  y anguila de las pozas, u medusa de luz, z cangrejo de cristal (air for the validator)
+  y anguila de las pozas, u medusa de luz, z cangrejo de cristal (air for the validator). Put 'y' in a water cell that
+    touches rock (wall, floor or roof): that is its hole (lint "anguila-sin-roca").
+Added for La Cornisa (docs/enemigos.md, "Enemigo de La Cornisa"):
+  W  draco de cornisa (air; put it high in open sky, 4 m or more over the ledge it guards: it follows the golem from
+     above and stoops straight down; 2 hits)
 Added for La Sima (tools/design/salas_sima.py; docs/enemigos.md, "Enemigo de La Sima"):
   s  murciélago de raíz (air; put it in the air cell right under a ceiling: it hangs there, wakes when the golem
      passes below and swoops in an arc; 1 hit)
@@ -132,7 +136,7 @@ SOLID_ALWAYS = set("#")
 NEEDS = {"c": "PURIFICAR", "D": "CARGA", "F": "FUERZA", "k": None, "w": "AGUA", "M": "LOSA", "L": "LEER", "n": "LANZAR",
          "r": "CORAZON", "Q": "SELLO",  # Q: the Well's seal (LEER + the four memories; mundo-c.html H1)
          "p": "PISOTON"}   # p: dry-root floor, stomped through from above (pisoton.md 3.8)
-DANGER = "eobqgjyuzsxdXB"   # enemies (e o b q g j y u z s x d), thorns X and a boss B: never in a room with a rest altar 'S'
+DANGER = "eobqgjyuzsxdWXB"   # enemies (e o b q g j y u z s x d W), thorns X and a boss B: never in a room with a rest altar 'S'
 SPECIALS = "KNSBaf"     # points the reach report lists (altars, nodes, rest, boss, feeders, plug sources)
 
 
@@ -407,6 +411,7 @@ BLOCKERS += "rt"
 AIRLIKE |= set("afqgj")
 AIRLIKE |= set("~{^<>yuz")   # Lagos Turquesa: water, currents and the lake enemies
 AIRLIKE |= set("s")          # La Sima: the root bat (hangs from the ceiling)
+AIRLIKE |= set("W")          # La Cornisa: the cliff wyvern (rides the wind)
 AIRLIKE |= set("xd")          # Los Hornos (escoria) and Las Ruinas (centinela)
 
 
@@ -525,6 +530,12 @@ def lint_static(rid):
         if not any(all(at(x, y) in "~{" for x, y in side) for side in sides):
             found.append(("corriente-sin-columna", f"corriente '{ch}' {_fmt(cells)} sin una columna de agua tranquila "
                                                    f"al lado (LD4: no hay pasos de un solo sentido en el agua)"))
+    # An eel lives in a hole: its cell touches rock (wall, floor or roof).
+    for y, row in enumerate(g):
+        for x, ch in enumerate(row):
+            if ch == "y" and not any(0 <= y + dy < len(g) and 0 <= x + dx < len(row) and g[y + dy][x + dx] == "#"
+                                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                found.append(("anguila-sin-roca", f"anguila 'y' en ({x},{y}) sin roca al lado (vive en un agujero)"))
     # Rest rooms hold no danger (developer decision 2026-12-03, like Hollow Knight benches): a room with a rest altar 'S'
     # must have no enemy, thorns or boss.
     if any("S" in row for row in g):

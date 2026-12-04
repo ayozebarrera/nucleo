@@ -33,3 +33,46 @@ pantalla, menú, HUD, aviso o diálogo usa el mismo kit; nada se dibuja con la f
 8. **Tamaño de los mensajes:** los avisos son pequeños (placa). Lo grande se reserva al título y al cambio de zona.
 9. **Verificación:** cada pantalla nueva o tocada lleva una captura retenida en `production/qa/evidence/` y se compara
    con la pausa (`PauseMenu.cs`), que es la pantalla de referencia.
+
+## Piezas de la marca (2026-12-04)
+
+Todo lo que sigue se dibuja con el kit; ninguna pantalla define marcos, colores ni iconos propios.
+
+10. **Dibujos en datos:** los iconos y piezas de la interfaz son píxel a píxel, escritos a mano como texto en
+    `Assets/Nucleo/Data/Resources/ui-sprites.txt` (una paleta de un carácter por color y un dibujo por nombre; el
+    formato está en la cabecera del archivo). `SpriteSheet` los lee y `PixelUi.Icon` los dibuja. Un icono nuevo se
+    añade ahí, con la paleta del archivo y la marca `outline` (contorno `Ink` de 1 px); nunca como textura suelta.
+11. **HUD de vida** (`HudLife`): una sola pieza, sin panel detrás, arriba a la izquierda.
+    - El núcleo del gólem es una vasija redonda en un aro de piedra con musgo; se llena con la carga del núcleo.
+    - Del aro sale un brazo de piedra hacia la derecha; cada corazón va engastado en su montura sobre el brazo. Un
+      corazón perdido deja la montura oscura y agrietada. El corazón en formación va el último.
+    - El ámbar (gota y número con contorno) cuelga bajo el brazo, junto a la vasija. Sin placa.
+    - Al recibir un golpe la pieza tiembla 0,32 s y el corazón perdido se ve pálido un instante; al recuperar un
+      corazón lo cruza un destello. El último corazón late.
+    - Todas las partes llevan contorno `Ink` para leerse sobre cualquier bioma. No se dibuja con el mapa abierto.
+12. **Barra de jefe** (`BossBar`): la misma para todos los jefes; se dibuja desde `IZoneBoss` (vida, en combate,
+    derrotado), así que un jefe nuevo no tiene que hacer nada.
+    - Marco de piedra con musgo y dos remates con una gema ámbar; dentro, un cristal de corrupción violeta que se
+      vacía hacia la izquierda y se agrieta según baja la vida.
+    - El daño reciente queda un momento en un tono pálido y luego se escurre; el golpe da un destello corto.
+    - Una muesca de piedra marca cada cambio de fase; se apaga al cruzarla. Los umbrales van por sala en
+      `Assets/Nucleo/Data/Resources/barra-jefe.json` (por defecto, una al 50 %).
+    - El nombre va encima, con contorno, entre dos cristales de corrupción. Al caer el jefe la barra se parte en dos y
+      cae.
+13. **Losetas de icono** (`PixelUi.Tile`, `PixelUi.TileCursor`): un objeto, una loseta.
+    - 26 px para objetos, 22 px para las grietas y los guardianes, 44 px en el taller (icono a escala 2).
+    - Lo que aún no se tiene es su silueta tallada en oscuro (`Icon(..., locked: true)`), sin nombre.
+    - La elegida lleva la loseta encendida y las cuatro esquinas ámbar del cursor. El texto (nombre y una o dos
+      líneas) solo aparece para la elegida, en la columna o la placa de descripción.
+    - Los niveles se cuentan con puntos (`PixelUi.Pip`) bajo la loseta; el precio va debajo, con la gota de ámbar o el
+      cristal de núcleo. Escala 2 solo para enseñar un único objeto (el elegido, el taller).
+14. **Inventario** (`InventoryPage`, tercera pestaña del mapa): a la izquierda el gólem con sus grietas en arco, los
+    nudillos, la coraza, el ámbar y los núcleos; en el centro los poderes, los objetos, la losa de la memoria (se
+    recompone trozo a trozo con las esquirlas), los recuerdos, el corazón en formación y los guardianes; a la derecha
+    la descripción. El porcentaje va pequeño, abajo a la derecha.
+15. **Mapa** (Zona y Mundo): el mapa va tallado en un lecho de piedra oscura hundido (`PixelUi.Well`), no sobre negro
+    liso. Las salas son bloques de piedra con sombra, canto claro arriba y a la izquierda y canto oscuro abajo y a la
+    derecha. Las marcas son iconos del archivo de dibujos: `map_rest` (descanso), `map_guardian` (guardián en pie),
+    `map_golem` (el gólem). Los colores de zona y de bloqueo no cambian.
+16. **Textos:** todo texto de interfaz sale de `Loc.T` (`Resources/loc/es.json` y `en.json`); los nombres que vienen de
+    datos (vetas, objetos del taller) usan `Loc.Or` con el dato como reserva.

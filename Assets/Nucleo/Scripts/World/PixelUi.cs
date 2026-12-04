@@ -10,7 +10,7 @@ namespace Nucleo.World
     /// core, crystals, arrows) and a proportional 5x7 bitmap font with the Spanish letters are generated in code at
     /// first use (point filtered, no mipmaps); no image files.
     /// </summary>
-    public static class PixelUi
+    public static partial class PixelUi
     {
         /// <summary>Height of the game's low-res grid; the UI scale is the screen height over this, rounded.</summary>
         public const int LowHeight = 360;
@@ -28,6 +28,10 @@ namespace Nucleo.World
             SlabLit,
             /// <summary>Small HUD plaque, no cracks.</summary>
             Plaque,
+            /// <summary>Item tile (inventory, workshop): a dark carved recess for an icon, no cracks.</summary>
+            Tile,
+            /// <summary>The chosen item tile: amber groove, a warmer recess.</summary>
+            TileLit,
         }
 
         // ------------------------------------------------------------------ palette
@@ -155,6 +159,21 @@ namespace Nucleo.World
                 }
                 GUI.color = Color.white;
             }
+
+            // The <paramref name="w"/> x H part that starts <paramref name="from"/> pixels in, drawn at x, y.
+            public void DrawPart(float x, float y, int from, int w, float alpha = 1f, float brightness = 1f)
+            {
+                from = Mathf.Clamp(from, 0, W); w = Mathf.Clamp(w, 0, W - from);
+                if (w <= 0) return;
+                var r = new Rect(Mathf.Round(x), Mathf.Round(y), w, H);
+                var uv = new Rect(from / (float)W, 0f, w / (float)W, 1f);
+                foreach (var (mask, c) in Layers)
+                {
+                    Tint(new Color(c.r * brightness, c.g * brightness, c.b * brightness, c.a * alpha));
+                    GUI.DrawTextureWithTexCoords(r, mask, uv);
+                }
+                GUI.color = Color.white;
+            }
         }
 
         static Art Upload(Color[] px, int w, int h)
@@ -181,7 +200,7 @@ namespace Nucleo.World
 
         static Art MakeFrame(int w, int h, Frame style, int seed)
         {
-            bool panel = style == Frame.Panel, lit = style == Frame.SlabLit;
+            bool panel = style == Frame.Panel, lit = style == Frame.SlabLit || style == Frame.TileLit, tile = style == Frame.Tile || style == Frame.TileLit;
             int chamfer = panel ? 3 : 2;
             int bevel = panel ? 2 : 1;          // stone band width inside the outline
             int groove = panel || lit ? 1 : 0;   // dark (or amber) line between bevel and fill
@@ -190,6 +209,7 @@ namespace Nucleo.World
             Color light = Hex("9a9480"), mid = Hex("6e6a5a"), dark = Hex("45423a"), darker = Hex("2f2d28");
             Color fillA = Hex("16201d"), fillB = Hex("1a2622"), fillC = Hex("121a17"), speck = Hex("24332d");
             if (lit) { fillA = Hex("1d2a25"); fillB = Hex("213029"); fillC = Hex("18231f"); }
+            if (tile) { fillA = Hex(lit ? "2a2118" : "141a18"); fillB = Hex(lit ? "2e241a" : "161d1a"); fillC = Hex(lit ? "251d15" : "111615"); speck = fillB; }
             Color grooveC = lit ? AmberDeep : Hex("0d1210");
 
             var px = new Color[w * h];
@@ -230,7 +250,7 @@ namespace Nucleo.World
             }
 
             // Amber cracks: short random walks that start in the bevel and bite into the fill.
-            if (style != Frame.Plaque)
+            if (style != Frame.Plaque && !tile)
             {
                 Color core = panel || lit ? Amber : Hex("7a4a2a"), edge = panel || lit ? AmberDeep : Hex("4a3020");
                 int cracks = panel ? 2 + (w + h) / 140 : 1 + (w > 120 ? 1 : 0);
@@ -437,11 +457,29 @@ namespace Nucleo.World
         }
 
         /// <summary>A stone heart, amber-cored when <paramref name="full"/>, dark and cracked when empty.</summary>
-        public static void Heart(float x, float y, bool full)
+        public static void Heart(float x, float y, bool full, float brightness = 1f)
         {
             heartFull ??= Sprite(HeartRows);
             heartEmpty ??= Sprite(HeartRows, empty: true);
-            DrawSprite(full ? heartFull : heartEmpty, x, y);
+            var t = full ? heartFull : heartEmpty;
+            t.Draw(new Rect(Mathf.Round(x), Mathf.Round(y), t.W, t.H), 1f, brightness);
+        }
+
+        static Art heartFlash, glint;
+        static readonly string[] GlintRows = { "..w..", "..w..", "wwwww", "..w..", "..w.." };
+
+        /// <summary>A heart caught in a flash (just lost, just regained): its core pale, almost white.</summary>
+        public static void HeartFlash(float x, float y)
+        {
+            heartFlash ??= Sprite(Swap(HeartRows, "ahr", "wwh"));
+            DrawSprite(heartFlash, x, y);
+        }
+
+        /// <summary>A 5x5 pale star (the glint of a heart filling again), centred two pixels in from x, y.</summary>
+        public static void Glint(float x, float y, float alpha = 1f)
+        {
+            glint ??= Sprite(GlintRows);
+            DrawSprite(glint, x - 2, y - 2, alpha);
         }
 
         static readonly Dictionary<int, Art> heartParts = new();

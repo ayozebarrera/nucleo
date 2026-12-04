@@ -45,6 +45,30 @@ namespace Nucleo.Gameplay
         public float pulseRadius = 2f;
     }
 
+    /// <summary>Anguila de las pozas ('y'; the own enemy of Aguas muertas, also in the Lagos): hidden in a hole under the
+    /// water; when the golem comes near, two eyes light up in the hole (telegraph), it darts out straight along a strip one
+    /// metre high, hangs stretched out a moment (the punish window) and slides back in. In its hole nothing touches it.</summary>
+    [Serializable]
+    public sealed class AnguilaTuning : EnemyTuning
+    {
+        /// <summary>It telegraphs when the golem's body comes closer than this to its hole (m).</summary>
+        public float triggerRange = 4f;
+        /// <summary>The eyes in the hole (the telegraph, 0.6 s by the spec).</summary>
+        public float telegraph = 0.6f;
+        /// <summary>How far it darts out of the hole (m; less when rock is nearer) and how long the dart takes.</summary>
+        public float lungeLength = 4f, lungeTime = 0.28f;
+        /// <summary>Height of the strip it darts along (m): the golem always fits over or under it.</summary>
+        public float stripHeight = 1f;
+        /// <summary>Stretched out and spent after the dart (the punish window, 0.8 s by the spec).</summary>
+        public float extended = 0.8f;
+        /// <summary>Speed it slides back into its hole (m/s), and the wait in the hole before it can strike again.</summary>
+        public float retreatSpeed = 3.5f, cooldown = 1.2f;
+        /// <summary>How far its snout shows out of the hole while it lurks (m): the eyes the player reads.</summary>
+        public float lurkOut = 0.35f;
+        /// <summary>Ripples: motes around the hole during the telegraph, per second.</summary>
+        public float rippleRate = 14f;
+    }
+
     /// <summary>Phases of the jellyfish's light cycle.</summary>
     public enum JellyPhase { Calm, Glow, Pulse }
 
@@ -159,5 +183,109 @@ namespace Nucleo.Gameplay
             float y0 = body.min.y, y1 = body.min.y + height;
             return golem.max.x > x0 && golem.min.x < x1 && golem.max.y > y0 && golem.min.y < y1;
         }
+    }
+
+    /// <summary>The eel's rules as pure functions.</summary>
+    public static class EelRules
+    {
+        /// <summary>The telegraph actually used (never under <see cref="EnemyCatalog.MinTelegraph"/>).</summary>
+        public static float Telegraph(AnguilaTuning t) => Mathf.Max(EnemyCatalog.MinTelegraph, t.telegraph);
+
+        /// <summary>True when the nearest point of the golem's body <paramref name="golem"/> is closer to the hole than
+        /// <c>triggerRange</c>.</summary>
+        public static bool Triggers(AnguilaTuning t, Vector2 hole, Vector2 golem) =>
+            (golem - hole).sqrMagnitude < t.triggerRange * t.triggerRange;
+
+        /// <summary>Side it darts to (+1 right, −1 left). A hole in a wall only opens one way: with less than a metre of
+        /// water on one side it goes to the other; with water on both (a hole in the floor or the roof) toward the golem.</summary>
+        public static int Direction(float freeLeft, float freeRight, float golemDx)
+        {
+            bool left = freeLeft >= 1f, right = freeRight >= 1f;
+            if (left != right) return right ? 1 : -1;
+            return golemDx >= 0f ? 1 : -1;
+        }
+
+        /// <summary>How far the dart goes: the tuning's length, cut short by the water there is on that side.</summary>
+        public static float Length(AnguilaTuning t, float free) => Mathf.Max(0f, Mathf.Min(t.lungeLength, free));
+
+        /// <summary>Reach (m out of the hole) at <paramref name="k"/> (0..1) of the dart: fast out, easing at the end.</summary>
+        public static float Dart(float length, float k)
+        {
+            k = Mathf.Clamp01(k);
+            return length * (1f - (1f - k) * (1f - k));
+        }
+    }
+
+    /// <summary>
+    /// The eel's decisions and how far it is out of its hole. An <see cref="AttackCycle"/>: Ready (hidden) → Telegraph
+    /// (eyes in the hole; the side is fixed here) → Active (the dart) → Recover (stretched out, spent) → Cooldown (slides
+    /// back, then waits inside) → Ready. It is only <see cref="Out"/> (touchable, hittable) from the dart until it is back
+    /// in. A hit during the dart cuts it short (it slides back); it only strikes again from inside its hole.
+    /// </summary>
+    public sealed class EelBrain
+    {
+        readonly AnguilaTuning t;
+        readonly float freeLeft, freeRight;
+        float length;
+
+        /// <summary>The attack rhythm.</summary>
+        public AttackCycle Cycle { get; }
+        /// <summary>The mouth of its hole.</summary>
+        public Vector2 Hole { get; }
+        /// <summary>Side it darts to (+1 right, −1 left).</summary>
+        public int Dir { get; private set; }
+        /// <summary>How far its snout is out of the hole (m), 0 when hidden.</summary>
+        public float Reach { get; private set; }
+        /// <summary>Its snout.</summary>
+        public Vector2 Head => Hole + new Vector2(Dir * Reach, 0f);
+        /// <summary>True while it is out of the hole: it hurts on touch and can be hit.</summary>
+        public bool Out => Reach > 0.05f;
+        /// <summary>Length of the current (or last) dart.</summary>
+        public float Length => length;
+
+        /// <summary>Creates the brain in its hole with the water there is on each side of it (m) and an optional first wait.</summary>
+        public EelBrain(AnguilaTuning tuning, Vector2 hole, float freeLeft, float freeRight, float startDelay = 0f)
+        {
+            t = tuning; Hole = hole; this.freeLeft = freeLeft; this.freeRight = freeRight;
+            Dir = EelRules.Direction(freeLeft, freeRight, 1f);
+            Cycle = new AttackCycle(EelRules.Telegraph(t), Mathf.Max(0.05f, t.lungeTime), t.extended, t.cooldown, startDelay);
+        }
+
+        /// <summary>Advances time with the nearest point of the golem's body <paramref name="golem"/>. Returns the phase
+        /// entered this tick (or null).</summary>
+        public AttackPhase? Tick(float dt, Vector2 golem)
+        {
+            var entered = Cycle.Tick(dt);
+            switch (Cycle.Phase)
+            {
+                case AttackPhase.Ready:
+                    if (Reach > 0f) { Retreat(dt); break; }
+                    if (EelRules.Triggers(t, Hole, golem))
+                    {
+                        Dir = EelRules.Direction(freeLeft, freeRight, golem.x - Hole.x);
+                        length = EelRules.Length(t, Dir > 0 ? freeRight : freeLeft);
+                        Cycle.Begin();
+                        return AttackPhase.Telegraph;
+                    }
+                    break;
+                case AttackPhase.Telegraph:
+                    Reach = 0f;
+                    break;
+                case AttackPhase.Active:
+                    Reach = EelRules.Dart(length, Cycle.Elapsed / Mathf.Max(0.05f, t.lungeTime));
+                    break;
+                case AttackPhase.Recover:
+                    break; // stretched out where the dart ended
+                case AttackPhase.Cooldown:
+                    Retreat(dt);
+                    break;
+            }
+            return entered;
+        }
+
+        void Retreat(float dt) => Reach = Mathf.MoveTowards(Reach, 0f, Mathf.Max(0.1f, t.retreatSpeed) * dt);
+
+        /// <summary>A hit that did not defeat it: a dart in progress is cut short and it slides back.</summary>
+        public void OnHit() { Cycle.Cancel(); }
     }
 }

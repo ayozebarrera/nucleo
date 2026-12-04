@@ -177,5 +177,126 @@ namespace Nucleo.Tests
             Assert.IsTrue(JellyRules.PulseReaches(new Vector3(2.4f, 0f, 0f), golem, 2f));
             Assert.IsFalse(JellyRules.PulseReaches(new Vector3(2.6f, 0f, 0f), golem, 2f));
         }
+
+        // ---------------------------------------------------------------- eel
+        static void Run(EelBrain b, float seconds, Vector2 golem)
+        {
+            for (float t = 0f; t < seconds - 1e-4f; t += Dt) b.Tick(Dt, golem);
+        }
+
+        [Test]
+        public void ShippedConfig_Eel_MatchesSpec()
+        {
+            var a = Shipped().anguila;
+            Assert.AreEqual(2, a.hits);
+            Assert.AreEqual(1, a.damage);
+            Assert.AreEqual(4f, a.triggerRange, 1e-4f);
+            Assert.AreEqual(4f, a.lungeLength, 1e-4f);
+            Assert.AreEqual(1f, a.stripHeight, 1e-4f);
+            Assert.AreEqual(0.6f, a.telegraph, 1e-4f);
+            Assert.AreEqual(0.8f, a.extended, 1e-4f);
+            Assert.GreaterOrEqual(EelRules.Telegraph(a), EnemyCatalog.MinTelegraph);
+            Assert.IsNotEmpty(a.paint);
+        }
+
+        [Test]
+        public void Eel_Direction_AwayFromItsWall_ElseTowardTheGolem()
+        {
+            Assert.AreEqual(1, EelRules.Direction(0.4f, 6f, -3f), "wall on the left: it opens right");
+            Assert.AreEqual(-1, EelRules.Direction(6f, 0.4f, 3f), "wall on the right: it opens left");
+            Assert.AreEqual(-1, EelRules.Direction(6f, 6f, -3f), "floor hole: toward the golem");
+            Assert.AreEqual(1, EelRules.Direction(6f, 6f, 3f));
+        }
+
+        [Test]
+        public void Eel_Length_IsCutByTheWaterThereIs()
+        {
+            var a = Shipped().anguila;
+            Assert.AreEqual(a.lungeLength, EelRules.Length(a, 8f), 1e-4f);
+            Assert.AreEqual(2.4f, EelRules.Length(a, 2.4f), 1e-4f);
+            Assert.AreEqual(0f, EelRules.Dart(4f, 0f), 1e-4f);
+            Assert.AreEqual(4f, EelRules.Dart(4f, 1f), 1e-4f);
+            Assert.Greater(EelRules.Dart(4f, 0.5f), 2f, "fast out, easing at the end");
+        }
+
+        [Test]
+        public void Eel_GolemFar_StaysHidden()
+        {
+            var a = Shipped().anguila;
+            var b = new EelBrain(a, Vector2.zero, 8f, 8f);
+            Run(b, 2f, new Vector2(a.triggerRange + 0.5f, 0f));
+            Assert.AreEqual(AttackPhase.Ready, b.Cycle.Phase);
+            Assert.IsFalse(b.Out);
+            Assert.AreEqual(0f, b.Reach, 1e-4f);
+        }
+
+        [Test]
+        public void Eel_GolemNear_Eyes_ThenDart_ThenExtended_ThenBackInItsHole()
+        {
+            var a = Shipped().anguila;
+            var b = new EelBrain(a, Vector2.zero, 8f, 8f);
+            var golem = new Vector2(-3f, 0.5f);
+            Assert.AreEqual(AttackPhase.Telegraph, b.Tick(Dt, golem));
+            Assert.AreEqual(-1, b.Dir);
+            Run(b, a.telegraph - 2 * Dt, golem);
+            Assert.AreEqual(AttackPhase.Telegraph, b.Cycle.Phase, "the eyes last the whole telegraph");
+            Assert.IsFalse(b.Out, "nothing touches it in its hole");
+            Run(b, 3 * Dt, golem);
+            Assert.AreEqual(AttackPhase.Active, b.Cycle.Phase);
+            Run(b, a.lungeTime + Dt, golem);
+            Assert.AreEqual(AttackPhase.Recover, b.Cycle.Phase);
+            Assert.AreEqual(a.lungeLength, b.Reach, 0.3f);
+            Assert.IsTrue(b.Out);
+            Assert.AreEqual(-b.Reach, b.Head.x, 1e-4f, "straight along its strip");
+            Assert.AreEqual(0f, b.Head.y, 1e-4f);
+            float reach = b.Reach;
+            Run(b, a.extended - 4 * Dt, golem);
+            Assert.AreEqual(AttackPhase.Recover, b.Cycle.Phase, "stretched out the whole punish window");
+            Assert.AreEqual(reach, b.Reach, 1e-4f);
+            Run(b, a.cooldown + a.lungeLength / a.retreatSpeed + 0.4f, new Vector2(20f, 0f));
+            Assert.AreEqual(AttackPhase.Ready, b.Cycle.Phase);
+            Assert.IsFalse(b.Out);
+        }
+
+        [Test]
+        public void Eel_DirectionIsFixedAtTheTelegraph()
+        {
+            var a = Shipped().anguila;
+            var b = new EelBrain(a, Vector2.zero, 8f, 8f);
+            b.Tick(Dt, new Vector2(3f, 0f));
+            Assert.AreEqual(1, b.Dir);
+            Run(b, a.telegraph + a.lungeTime, new Vector2(-3f, 0f));
+            Assert.AreEqual(1, b.Dir, "it does not turn once the eyes are lit");
+        }
+
+        [Test]
+        public void Eel_HitWhileDarting_SlidesBack_AndOnlyStrikesAgainFromInside()
+        {
+            var a = Shipped().anguila;
+            var b = new EelBrain(a, Vector2.zero, 8f, 8f);
+            var golem = new Vector2(3f, 0f);
+            b.Tick(Dt, golem);
+            Run(b, a.telegraph + a.lungeTime * 0.5f, golem);
+            Assert.AreEqual(AttackPhase.Active, b.Cycle.Phase);
+            b.OnHit();
+            Assert.AreEqual(AttackPhase.Cooldown, b.Cycle.Phase);
+            float before = b.Reach;
+            Run(b, 0.2f, golem);
+            Assert.Less(b.Reach, before);
+            for (float t = 0f; t < 4f; t += Dt)
+                if (b.Tick(Dt, golem) == AttackPhase.Telegraph) { Assert.AreEqual(0f, b.Reach, 1e-4f); return; }
+            Assert.Fail("it never struck again");
+        }
+
+        [Test]
+        public void Eel_WallHole_DartsOnlyIntoTheWater_AndNoFurtherThanIt()
+        {
+            var a = Shipped().anguila;
+            var b = new EelBrain(a, Vector2.zero, 0.4f, 2.4f);
+            b.Tick(Dt, new Vector2(-0.5f, 2f)); // the golem above and a little behind
+            Assert.AreEqual(1, b.Dir);
+            Run(b, a.telegraph + a.lungeTime + Dt, new Vector2(-0.5f, 2f));
+            Assert.AreEqual(2.4f, b.Reach, 0.2f);
+        }
     }
 }

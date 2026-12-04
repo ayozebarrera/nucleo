@@ -5,10 +5,11 @@ namespace Nucleo.World.Enemies
 {
     /// <summary>
     /// 'z' Cangrejo de cristal (design/zonas/lagos-turquesa.md, "Enemigos de los Lagos": "lo contrario del escarabajo").
-    /// Model: the beetle's (Quaternius "Spider", CC0, already rebuilt for the escarabajo; see Assets/Art/CREDITS.md),
-    /// reused and recoloured crystal turquoise in enemigos.json (no crab model in the project). It walks sideways between
-    /// two edges, on shores, ledges and the lake bottom alike (face to the camera, legs stepping left and right). When the
-    /// golem comes within <see cref="CangrejoTuning.triggerRange"/> it turns side on and raises its claws (telegraph,
+    /// Model: Quaternius "Crab Enemy" (CC0, Assets/Art/CREDITS.md), flattened and widened into a real crab and split
+    /// by region into shell, claws and legs (tools/art/reshape_creature.py --carve) so enemigos.json paints the dome as
+    /// turquoise crystal, with violet corruption on its horns. It walks sideways between two edges, on shores, ledges
+    /// and the lake bottom alike (face to the camera, legs stepping left and right). When the
+    /// golem comes within <see cref="CangrejoTuning.triggerRange"/> it turns toward it and raises its claws (telegraph,
     /// ≥ 0.5 s), then pinches ahead. Its crystal shell is on top: landing on it (or a Pisotón) only bounces the golem off
     /// with a spark, and punches bounce too, except from the front while it recovers from the pinch. 3 hits.
     /// <para>Attack cycle (<see cref="CrabBrain"/>): Ready (walk) → Telegraph (claws up) → Active (pinch) → Recover
@@ -24,11 +25,11 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override EnemyTuning Tuning(EnemyCatalog c) => c.cangrejo;
         /// <inheritdoc/>
-        protected override string ModelName => "escarabajo";
+        protected override string ModelName => "cangrejo";
         /// <inheritdoc/>
-        protected override float Measure(Bounds rest) => rest.size.z;
+        protected override float Measure(Bounds rest) => rest.size.x; // claw to claw
         /// <inheritdoc/>
-        protected override float FacingYaw => 100f; // side on while it attacks
+        protected override float FacingYaw => 125f; // three quarters toward the golem while it attacks: both claws stay in view
         /// <inheritdoc/>
         protected override (int count, float length) Growths => (2, 0.22f);
         /// <inheritdoc/>
@@ -84,8 +85,8 @@ namespace Nucleo.World.Enemies
                     break;
                 }
                 case AttackPhase.Active:
-                    if (entered == AttackPhase.Active) { Sound(T.attackSound, T.attackVolume); anim.Play("walk", true); game.Shake(0.04f); }
-                    anim.Speed = 3f; glow = 1f; targetRear = -8f; targetLunge = 0.35f;
+                    if (entered == AttackPhase.Active) { Sound(T.attackSound, T.attackVolume); anim.Play("attack", false, true); game.Shake(0.04f); }
+                    anim.Speed = 2f; glow = 1f; targetRear = -8f; targetLunge = 0.35f;
                     if (CrabRules.PinchReaches(HurtBounds, brain.Facing, g, C.pinchReach, C.pinchHeight)) game.HurtPlayer(HurtBounds.center.x, T.damage);
                     break;
                 case AttackPhase.Recover:
@@ -99,8 +100,8 @@ namespace Nucleo.World.Enemies
             Face(brain.Facing);
             rear = Mathf.MoveTowards(rear, targetRear, dt * 120f);
             lunge = Mathf.MoveTowards(lunge, targetLunge, dt * 4f);
-            // face to the camera while it walks sideways; side on (claws toward the golem) while it attacks
-            float wantYaw = sideOn ? brain.Facing * FacingYaw : 180f - 18f * brain.Facing;
+            // face to the camera while it walks sideways; turned toward the golem (claws first) while it attacks
+            float wantYaw = sideOn ? brain.Facing * FacingYaw : 180f - 14f * brain.Facing;
             yawDeg = Mathf.MoveTowardsAngle(yawDeg, wantYaw, dt * 900f);
             yaw.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
             float shake = brain.Cycle.Phase == AttackPhase.Telegraph ? 0.03f * Mathf.Sin(Time.time * 60f) : 0f;

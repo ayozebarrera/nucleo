@@ -66,8 +66,9 @@ namespace Nucleo.World
             int slots = loadout.Slots, used = loadout.UsedSlots;
             bool flicker = Time.unscaledTime - refusedT < 0.5f && Mathf.Repeat(Time.unscaledTime * 8f, 1f) < 0.5f;
             float gy = y + 5, ix = px + 24, iw = pw - 48;
-            PixelUi.Text(ix, gy, "Grietas", PixelUi.Bone);
-            float sx = ix + PixelUi.Measure("Grietas") + 10;
+            string cracks = Loc.T("vetas.cracks");
+            PixelUi.Text(ix, gy, cracks, PixelUi.Bone);
+            float sx = ix + PixelUi.Measure(cracks) + 10;
             for (int i = 0; i < slots; i++)
                 PixelUi.Slot(sx + i * (PixelUi.SlotSize + 4), gy + 1,
                     i < used ? PixelUi.SlotLook.Filled : flicker ? PixelUi.SlotLook.Flash : PixelUi.SlotLook.Empty);
@@ -79,8 +80,9 @@ namespace Nucleo.World
             int cur = Mathf.Clamp(sel, 0, Mathf.Max(0, owned.Count - 1));
             int first = Mathf.Clamp(cur - visible / 2, 0, Mathf.Max(0, owned.Count - visible));
             if (owned.Count == 0)
-                PixelUi.TextWrapped(new Rect(ix, listTop + 4, iw, 40), "Aún no has encontrado ninguna veta.", PixelUi.Dim);
-            int puestaW = PixelUi.Measure("puesta");
+                PixelUi.TextWrapped(new Rect(ix, listTop + 4, iw, 40), Loc.T("vetas.none"), PixelUi.Dim);
+            string onText = Loc.T("vetas.on");
+            int puestaW = PixelUi.Measure(onText);
             for (int i = first; i < owned.Count && i < first + visible; i++)
             {
                 var v = catalog.Find(owned[i]);
@@ -88,11 +90,13 @@ namespace Nucleo.World
                 bool on = loadout.IsEquipped(v.id), fits = on || loadout.CanEquip(v.id, true) == VetaResult.Ok, chosen = i == cur;
                 var r = new Rect(ix, listTop + (i - first) * (RowH + RowGap), iw, RowH);
                 PixelUi.DrawFrame(r, chosen ? PixelUi.Frame.SlabLit : PixelUi.Frame.Slab, 40 + i);
-                PixelUi.Text(r.x + 8, r.y + 4, v.name, chosen ? PixelUi.AmberLight : fits ? PixelUi.Bone : PixelUi.Dim);
+                // Its rune stone, then its name.
+                PixelUi.Icon("veta_" + v.id, r.x + 4, r.y + 2, false, 1f, fits ? 1f : 0.55f);
+                PixelUi.Text(r.x + 25, r.y + 5, Loc.Or("veta." + v.id + ".name", v.name), chosen ? PixelUi.AmberLight : fits ? PixelUi.Bone : PixelUi.Dim);
                 float right = r.xMax - 8;
-                if (on) PixelUi.TextRight(right, r.y + 4, "puesta", PixelUi.Teal);
+                if (on) PixelUi.TextRight(right, r.y + 5, onText, PixelUi.Teal);
                 float pipX = right - puestaW - 8 - v.cost * (PixelUi.PipSize + 2) + 2;
-                for (int k = 0; k < v.cost; k++) PixelUi.Pip(pipX + k * (PixelUi.PipSize + 2), r.y + 7, on);
+                for (int k = 0; k < v.cost; k++) PixelUi.Pip(pipX + k * (PixelUi.PipSize + 2), r.y + 8, on);
                 if (chosen) PixelUi.Cursor(r.x - 3, r.center.y);
             }
             float arrowX = px + pw / 2f - 3;
@@ -106,19 +110,19 @@ namespace Nucleo.World
                 if (v != null)
                 {
                     // Sized to the text, sitting on the panel's floor (the list keeps its room for the tallest one).
-                    int lines = Mathf.Clamp(PixelUi.Wrap(v.desc, (int)iw - 16).Count, 1, 3);
+                    string vName = Loc.Or("veta." + v.id + ".name", v.name), vDesc = Loc.Or("veta." + v.id + ".desc", v.desc);
+                    int lines = Mathf.Clamp(PixelUi.Wrap(vDesc, (int)iw - 16).Count, 1, 3);
                     int h = 21 + lines * (PixelUi.LineHeight + 1) + 2;
                     var plaque = new Rect(ix, plaqueTop + PlaqueH - h, iw, h);
                     PixelUi.DrawFrame(plaque, PixelUi.Frame.Plaque, 3);
-                    PixelUi.Text(plaque.x + 8, plaque.y + 5, v.name, PixelUi.Amber);
-                    PixelUi.TextWrapped(new Rect(plaque.x + 8, plaque.y + 19, plaque.width - 16, h - 20), v.desc, PixelUi.Bone);
+                    PixelUi.Text(plaque.x + 8, plaque.y + 5, vName, PixelUi.Amber);
+                    PixelUi.TextWrapped(new Rect(plaque.x + 8, plaque.y + 19, plaque.width - 16, h - 20), vDesc, PixelUi.Bone);
                 }
             }
-            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, Controls, PixelUi.Dim);
+            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, Loc.T("vetas.controls"), PixelUi.Dim);
             PixelUi.End();
         }
 
-        const string Controls = "W/S elegir · J poner o quitar · E o Espacio cerrar";
-        const int PanelW = 300, PanelMaxH = 320, RowH = 18, RowGap = 2, PlaqueH = 62;
+        const int PanelW = 300, PanelMaxH = 320, RowH = 20, RowGap = 2, PlaqueH = 62;
     }
 }

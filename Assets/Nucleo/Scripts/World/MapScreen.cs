@@ -6,10 +6,10 @@ using UnityEngine.InputSystem;
 namespace Nucleo.World
 {
     /// <summary>
-    /// The map and progress overlay (M / Tab; Q/E or LB/RB switch pages: zone, world, progress). Zone: visited rooms drawn with their real
+    /// The map and inventory overlay (M / Tab; Q/E or LB/RB switch pages: zone, world, inventory). Zone: visited rooms drawn with their real
     /// shape, rooms seen through a door but not entered as dim outlines, laid out from the real door geometry (MapLayout), things still blocking the way marked with the
-    /// colour of what removes them, rest altars, and where the giant is. Progress: abilities, memories, fragments,
-    /// vetas. World: every zone on one grid (WorldMap, from the rooms' mapX/mapY), each room a block in its zone's colour
+    /// colour of what removes them, rest altars, and where the giant is. Inventory: <see cref="InventoryPage"/>.
+    /// World: every zone on one grid (WorldMap, from the rooms' mapX/mapY), each room a block in its zone's colour
     /// once purified, rest altars, living guardians and where the giant is, the names of the zones already entered.
     /// No words explain the blockers: the legend only names colours of things the player has already met.
     /// On the zone and world pages a cursor places free markers (economia-y-mejoras.md § 6; rules in MapMarkers): arrows /
@@ -18,16 +18,16 @@ namespace Nucleo.World
     /// </summary>
     public sealed class MapScreen
     {
-        /// <summary>0 zone map, 1 world map, 2 progress.</summary>
+        /// <summary>0 zone map, 1 world map, 2 inventory.</summary>
         public int Page;
 
         /// <summary>Number of pages.</summary>
         public const int Pages = 3;
 
-        MapProgressDef progress;
-        MapProgressDef Progress => progress ??= MapProgressDef.FromJson(Resources.Load<TextAsset>("mapa-progreso")?.text);
+        /// <summary>The third page: the inventory (the golem, what it wears and what it has found).</summary>
+        public readonly InventoryPage Inventory = new();
 
-        readonly Dictionary<string, Texture2D> shapes = new();
+        readonly Dictionary<string, (Texture2D fill, Texture2D light, Texture2D shade)> shapes = new();
 
         /// <summary>Map colours and the colouring effect (Assets/Nucleo/Data/mapa-color.json).</summary>
         public MapColorsDef Colors = new();
@@ -61,7 +61,7 @@ namespace Nucleo.World
             ('k', "d97a3e", "map.legend.cracked_wall"), ('w', "4a2156", "map.legend.murky_water"), ('M', "f2d27a", "map.legend.trapdoor"),
         };
 
-        string Controls => Loc.T(Page < 2 ? "map.controls_mark" : "map.controls");
+        string Controls => Loc.T(Page < 2 ? "map.controls_mark" : "map.controls_inventory");
 
         /// <summary>The glyph the next marker gets (0..MapMarkers.Glyphs-1).</summary>
         public int Glyph;
@@ -73,10 +73,11 @@ namespace Nucleo.World
         const float MarkerRadius = 6f;
 
         /// <summary>Reads the marker controls (inside Update, map open): moves the cursor, picks the glyph, asks for a
-        /// place/remove (done on the next repaint, where the rooms are known). Nothing on the progress page.</summary>
+        /// place/remove (done on the next repaint, where the rooms are known). On the inventory page the same keys
+        /// move its tile cursor.</summary>
         public void HandleInput(float dt)
         {
-            if (Page >= 2) return;
+            if (Page >= 2) { Inventory.HandleInput(dt); return; }
             var kb = Keyboard.current; var pad = Gamepad.current;
             var dir = Vector2.zero;
             if (kb != null)
@@ -144,9 +145,9 @@ namespace Nucleo.World
                 PixelUi.MarkerGlyph(g, box.center.x, box.center.y, g == Glyph ? 1f : 0.4f);
             }
         }
-        static string[] Tabs => new[] { Loc.T("map.tab.map"), Loc.T("map.tab.world"), Loc.T("map.tab.progress") };
+        static string[] Tabs => new[] { Loc.T("map.tab.map"), Loc.T("map.tab.world"), Loc.T("map.tab.inventory") };
         const int TabW = 84, TabH = 18, TabGap = 10;
-        static readonly Color StoneLight = PixelUi.Hex("a39d88"), StoneDark = PixelUi.Hex("3d3a33");
+        static readonly Color StoneLight = PixelUi.Hex("a39d88");
 
         /// <summary>Draws the overlay (inside OnGUI), on the <see cref="PixelUi"/> kit.</summary>
         public void Draw(ZoneDef zone, GameState state, string currentRoom, Vector2 giantLocal, bool secrets = false, VetaCatalog catalog = null,
@@ -171,7 +172,7 @@ namespace Nucleo.World
             Page = ((Page % Pages) + Pages) % Pages;
             if (Page == 0) DrawMap(panel, zone, state, currentRoom, giantLocal, secrets);
             else if (Page == 1) DrawWorld(panel, zone, world, state, currentRoom, giantLocal);
-            else DrawProgress(panel, state, catalog, abilities);
+            else Inventory.Draw(panel, state, catalog, world != null && world.Count > 0 ? world : new[] { zone });
             PixelUi.TextCentered(panel.center.x, panel.yMax + 6, Controls, PixelUi.Dim);
             PixelUi.End();
         }
@@ -179,10 +180,9 @@ namespace Nucleo.World
         void DrawMap(Rect panel, ZoneDef zone, GameState state, string currentRoom, Vector2 giantLocal, bool secrets)
         {
             PixelUi.TextCentered(panel.center.x, panel.y + 43, zone.name, PixelUi.Amber);
-            // The map sits in a dark carved well inside the panel.
+            // The map is carved on a sunken slab of dark stone inside the panel (PixelUi.Well).
             var well = new Rect(panel.x + 16, panel.y + 58, panel.width - 32, panel.height - 58 - 26);
-            PixelUi.Fill(well, PixelUi.Ink);
-            PixelUi.Outline(well, StoneDark);
+            PixelUi.Well(well, 1);
 
             var byId = new Dictionary<string, RoomDef>();
             foreach (var r in zone.rooms) byId[r.id] = r;
@@ -256,7 +256,14 @@ namespace Nucleo.World
                 // Muted stone when visited; the zone's colour once cured (colouring in once); the giant's blinking point
                 // and the teal name say where he is.
                 var tone = look == MapRoomState.Purified ? Color.Lerp(muted, pure, Colouring(zone, r, zc, reopened)) : muted;
-                PixelUi.Mask(rect, Shape(r), tone);
+                // A carved stone tile: its shadow on the bed, the room in its tone, light on the rims that face up and
+                // left, shade on the ones that face down and right.
+                var shape = Shape(r);
+                float px1 = 1f / k * Mathf.Max(1, Mathf.RoundToInt(k / 2f));
+                PixelUi.Mask(new Rect(rect.x + px1, rect.y + px1, rect.width, rect.height), shape.fill, new Color(PixelUi.Ink.r, PixelUi.Ink.g, PixelUi.Ink.b, 0.8f));
+                PixelUi.Mask(rect, shape.fill, tone);
+                PixelUi.Mask(rect, shape.light, Color.Lerp(tone, PixelUi.Bone, 0.4f));
+                PixelUi.Mask(rect, shape.shade, Color.Lerp(tone, PixelUi.Ink, 0.5f));
                 if (look == MapRoomState.Corrupt)
                 {
                     // Something still corrupt in here: a magenta corner mark with an ink rim (top right, inside the room).
@@ -274,11 +281,11 @@ namespace Nucleo.World
                         if (state.Flag(id)) continue;
                         PixelUi.Fill(Cell(RoomGrid.Bounds(cells)), PixelUi.Hex(b.color)); // the colour of the thing in the world
                     }
-                // Rest altars: an amber crystal.
+                // Rest altars: a flame of core light on its stone.
                 foreach (var cells in grid.Groups('S'))
                 {
                     var c = Cell(RoomGrid.Bounds(cells)).center;
-                    PixelUi.Crystal(c.x - 3, c.y - 3);
+                    PixelUi.IconCentered("map_rest", c.x, c.y);
                 }
                 // Veta Eco hondo: altars not yet taken show as small amber pips.
                 if (secrets)
@@ -288,20 +295,18 @@ namespace Nucleo.World
                             var c = Cell(RoomGrid.Bounds(cells)).center;
                             PixelUi.Pip(c.x - 2, c.y - 2, true);
                         }
-                // Boss still there: a corruption-magenta mark with an ink rim.
+                // Boss still there: a shard of corruption.
                 if (r.boss && !state.Flag(r.id + ":boss"))
                     foreach (var cells in grid.Groups('B'))
                     {
                         var c = Cell(RoomGrid.Bounds(cells)).center;
-                        PixelUi.Fill(new Rect(c.x - 3, c.y - 3, 7, 7), PixelUi.Ink);
-                        PixelUi.Fill(new Rect(c.x - 2, c.y - 2, 5, 5), PixelUi.Hex("d055c9"));
+                        PixelUi.IconCentered("map_guardian", c.x, c.y);
                     }
-                // The giant: a blinking pale-amber point.
+                // The giant: his mossy head, blinking.
                 if (here && Mathf.Repeat(Time.unscaledTime, 1f) < 0.7f)
                 {
                     float gx = rect.x + giantLocal.x * s, gy = rect.y + (grid.H - giantLocal.y - 1.5f) * s;
-                    PixelUi.Fill(new Rect(gx - 2, gy - 2, 5, 5), PixelUi.Ink);
-                    PixelUi.Fill(new Rect(gx - 1, gy - 1, 3, 3), PixelUi.AmberLight);
+                    PixelUi.IconCentered("map_golem", gx, gy);
                 }
             }
             // Passages (design/progresion-y-mapa.md): a door pair the layout could not draw joined (a shortcut closing a
@@ -357,8 +362,7 @@ namespace Nucleo.World
         {
             PixelUi.TextCentered(panel.center.x, panel.y + 43, Loc.T("map.world.title"), PixelUi.Amber);
             var well = new Rect(panel.x + 16, panel.y + 58, panel.width - 32, panel.height - 58 - 26);
-            PixelUi.Fill(well, PixelUi.Ink);
-            PixelUi.Outline(well, StoneDark);
+            PixelUi.Well(well, 1);
             if (world == null || world.Count == 0) world = new[] { zone };
 
             var byId = WorldMap.Index(world);
@@ -436,14 +440,21 @@ namespace Nucleo.World
                 al.Add(box);
                 var look = MapRooms.State(r, state, true, MapRooms.ZoneCured(Colors.Find(z.zone), state));
                 var tone = look == MapRoomState.Purified ? ZoneColor(z) : muted;
+                // A carved stone block: its shadow on the bed, a lit top and left edge, a shaded bottom and right one.
+                PixelUi.Fill(new Rect(box.x + 1, box.y + 1, box.width, box.height), new Color(PixelUi.Ink.r, PixelUi.Ink.g, PixelUi.Ink.b, 0.8f));
                 PixelUi.Fill(box, tone);
                 PixelUi.Outline(box, Color.Lerp(tone, PixelUi.Ink, 0.45f));
+                if (box.width >= 4 && box.height >= 4)
+                {
+                    var lit = Color.Lerp(tone, PixelUi.Bone, 0.4f);
+                    PixelUi.Fill(new Rect(box.x, box.y, box.width - 1, 1), lit);
+                    PixelUi.Fill(new Rect(box.x, box.y + 1, 1, box.height - 2), lit);
+                }
                 bool bossAlive = r.boss && !state.Flag(r.id + ":boss");
                 if (bossAlive)
                 {
-                    // Guardian still there: the corruption-magenta mark with an ink rim, in the middle of the room.
-                    PixelUi.Fill(new Rect(Mathf.Round(box.center.x) - 3, Mathf.Round(box.center.y) - 3, 7, 7), PixelUi.Ink);
-                    PixelUi.Fill(new Rect(Mathf.Round(box.center.x) - 2, Mathf.Round(box.center.y) - 2, 5, 5), corrupt);
+                    // Guardian still there: the shard of corruption, in the middle of the room.
+                    PixelUi.IconCentered("map_guardian", box.center.x, box.center.y);
                     bosses = true;
                 }
                 else if (look == MapRoomState.Corrupt)
@@ -451,7 +462,7 @@ namespace Nucleo.World
                     PixelUi.Fill(new Rect(box.xMax - 5, box.y + 1, 4, 4), PixelUi.Ink);
                     PixelUi.Fill(new Rect(box.xMax - 4, box.y + 2, 2, 2), corrupt);
                 }
-                if (WorldMap.HasRest(r)) { PixelUi.Crystal(Mathf.Round(box.center.x) - 3, Mathf.Round(box.center.y) - 3); rests = true; }
+                if (WorldMap.HasRest(r)) { PixelUi.IconCentered("map_rest", box.center.x, box.center.y); rests = true; }
                 if (r.id == currentRoom)
                 {
                     hereName = r.name;
@@ -465,8 +476,7 @@ namespace Nucleo.World
                 float gx = box.x + Mathf.Clamp01(giantLocal.x / here.grid[0].Length) * box.width;
                 float gy = box.y + Mathf.Clamp01(1f - (giantLocal.y + 1.5f) / here.grid.Length) * box.height;
                 gx = Mathf.Clamp(Mathf.Round(gx), box.x + 2, box.xMax - 3); gy = Mathf.Clamp(Mathf.Round(gy), box.y + 2, box.yMax - 3);
-                PixelUi.Fill(new Rect(gx - 2, gy - 2, 5, 5), PixelUi.Ink);
-                PixelUi.Fill(new Rect(gx - 1, gy - 1, 3, 3), PixelUi.AmberLight);
+                PixelUi.IconCentered("map_golem", gx, gy);
             }
             // Zone names of the zones already entered, in their colour on an ink plaque, right beside one of their own
             // rooms, covering no room and no other name, nearer their zone than any other (MapLabels).
@@ -483,10 +493,10 @@ namespace Nucleo.World
             DrawMarkers(panel, well, state, drawn, currentRoom != null && drawn.TryGetValue(currentRoom, out var hb) ? hb.center : well.center);
             // Legend: only the marks on screen.
             float lx = well.x, ly = panel.yMax - 21;
-            if (rests) { PixelUi.Crystal(lx, ly + 3); string t = Loc.T("map.legend.rest"); PixelUi.Text(lx + 12, ly + 1, t, PixelUi.Bone); lx += 12 + PixelUi.Measure(t) + 16; }
+            if (rests) { PixelUi.Icon("map_rest", lx, ly + 3); string t = Loc.T("map.legend.rest"); PixelUi.Text(lx + 12, ly + 1, t, PixelUi.Bone); lx += 12 + PixelUi.Measure(t) + 16; }
             if (bosses)
             {
-                PixelUi.Fill(new Rect(lx, ly + 3, 8, 8), PixelUi.Ink); PixelUi.Fill(new Rect(lx + 1, ly + 4, 6, 6), corrupt);
+                PixelUi.Icon("map_guardian", lx, ly + 3);
                 string t = Loc.T("map.legend.guardian"); PixelUi.Text(lx + 12, ly + 1, t, PixelUi.Bone); lx += 12 + PixelUi.Measure(t) + 16;
             }
             if (passages) { PixelUi.Passage(lx + 4, ly + 7, PixelUi.Bone); string t = Loc.T("map.legend.passage"); PixelUi.Text(lx + 13, ly + 1, t, PixelUi.Bone); lx += 13 + PixelUi.Measure(t) + 16; }
@@ -503,65 +513,28 @@ namespace Nucleo.World
             MapLayout.Edge.Top => MapLayout.Edge.Bottom, MapLayout.Edge.Bottom => MapLayout.Edge.Top, _ => e,
         };
 
-        // Progress: the powers in two lines each (name, how) on the left; memories, core and vetas on the right.
-        void DrawProgress(Rect panel, GameState state, VetaCatalog catalog, AbilityCatalog abilities)
-        {
-            float colW = Mathf.Floor((panel.width - 64f) / 2f);
-            float x = panel.x + 24, w = colW, y = panel.y + 46;
-            void Heading(string t) { PixelUi.Text(x, y, t, PixelUi.Amber); PixelUi.CarvedLine(x, y + 12, w); y += 17; }
-
-            Heading(Loc.T("map.progress.recovered"));
-            foreach (var a in Progress.Rows(abilities))
-            {
-                bool has = state.Has(a.key);
-                PixelUi.Crystal(x + 2, y + 2, !has);
-                if (has)
-                {
-                    PixelUi.Text(x + 14, y, a.name, PixelUi.Bone);
-                    PixelUi.Text(x + 14, y + 11, a.how, PixelUi.Dim);
-                    y += 24;
-                }
-                else { PixelUi.Text(x + 14, y, "· · ·", PixelUi.Dim); y += 13; }
-            }
-
-            x = panel.x + 40 + colW; y = panel.y + 46;
-            Heading(Loc.T("map.progress.memories"));
-            foreach (var m in Progress.memories)
-            {
-                bool has = state.Has(m.key);
-                PixelUi.Pip(x + 2, y + 3, has);
-                PixelUi.Text(x + 14, y, has ? m.text : "· · ·", has ? PixelUi.Bone : PixelUi.Dim);
-                y += 13;
-            }
-            y += 6;
-            Heading(Loc.T("map.progress.core"));
-            for (int i = 0; i < 7; i++) PixelUi.Slot(x + 14 + i * (PixelUi.SlotSize + 4), y + 1, i < state.fragments ? PixelUi.SlotLook.Filled : PixelUi.SlotLook.Empty);
-            y += 18;
-            y += 6;
-            Heading(Loc.T("map.progress.vetas"));
-            var names = new List<string>();
-            if (state.equippedVetas != null)
-                foreach (var id in state.equippedVetas) names.Add(catalog?.Find(id)?.name ?? id);
-            if (names.Count > 0) PixelUi.TextWrapped(new Rect(x + 14, y, w - 14, 48), string.Join(" · ", names), PixelUi.Teal);
-            else PixelUi.TextWrapped(new Rect(x + 14, y, w - 14, 48), Loc.T("map.progress.vetas_none"), PixelUi.Dim);
-        }
-
-        // The room's walkable space as a white mask (rock transparent), with a darker rim so shapes read.
-        Texture2D Shape(RoomDef r)
+        // The room's walkable space as white masks (rock transparent): the fill (a solid rim, a fainter inside, so the
+        // shape reads), the rim cells that face up or left (lit) and the ones that face down or right (shaded).
+        (Texture2D fill, Texture2D light, Texture2D shade) Shape(RoomDef r)
         {
             if (shapes.TryGetValue(r.id, out var t)) return t;
             int w = r.grid[0].Length, h = r.grid.Length;
-            t = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[w * h];
+            Texture2D New() => new(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[w * h]; var lp = new Color32[w * h]; var sp = new Color32[w * h];
+            bool Rock(int gx, int row) => gx < 0 || row < 0 || gx >= w || row >= h || r.grid[row][gx] == '#';
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
-                    char c = r.grid[h - 1 - y][x];
-                    bool air = c != '#';
-                    bool rim = air && (x == 0 || y == 0 || x == w - 1 || y == h - 1 || r.grid[h - 1 - y][x - 1] == '#' || r.grid[h - 1 - y][x + 1] == '#' || r.grid[h - y][x] == '#' || r.grid[h - 2 - y][x] == '#');
-                    px[y * w + x] = air ? (rim ? new Color32(255, 255, 255, 255) : new Color32(200, 200, 200, 150)) : new Color32(0, 0, 0, 0);
+                    int row = h - 1 - y; // grid rows run top-down, texture rows bottom-up
+                    if (Rock(x, row)) continue;
+                    bool up = Rock(x, row - 1), left = Rock(x - 1, row), down = Rock(x, row + 1), right = Rock(x + 1, row);
+                    bool rim = up || left || down || right;
+                    px[y * w + x] = rim ? new Color32(255, 255, 255, 255) : new Color32(200, 200, 200, 150);
+                    if (up || left) lp[y * w + x] = new Color32(255, 255, 255, 255);
+                    else if (down || right) sp[y * w + x] = new Color32(255, 255, 255, 255);
                 }
-            t.SetPixels32(px); t.Apply();
+            t = (New(), New(), New());
+            t.Item1.SetPixels32(px); t.Item1.Apply(); t.Item2.SetPixels32(lp); t.Item2.Apply(); t.Item3.SetPixels32(sp); t.Item3.Apply();
             shapes[r.id] = t;
             return t;
         }

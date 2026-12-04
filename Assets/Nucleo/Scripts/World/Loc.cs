@@ -69,6 +69,15 @@ namespace Nucleo.World
         /// <summary>Text of <paramref name="key"/> formatted with <paramref name="args"/> (<c>{0}</c>, <c>{1}</c>...).</summary>
         public static string T(string key, params object[] args) { Ensure(); return table.Format(lang, key, args); }
 
+        /// <summary>Text of <paramref name="key"/> in the current language (else in Spanish), or
+        /// <paramref name="fallback"/> when no table has it; never warns (for keys built from data ids).</summary>
+        public static string Or(string key, string fallback)
+        {
+            Ensure();
+            if (table.Table(lang) is { } t && t.TryGetValue(key, out var s)) return s;
+            return table.Table(LocTable.BaseLanguage) is { } b && b.TryGetValue(key, out s) ? s : fallback;
+        }
+
         /// <summary>A language's own name ("Español", "English"), the same in every language.</summary>
         public static string NativeName(string code) => T("lang.name." + code);
 
