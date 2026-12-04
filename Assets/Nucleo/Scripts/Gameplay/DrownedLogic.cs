@@ -27,6 +27,9 @@ namespace Nucleo.Gameplay
         public float phase2Health = 50f;
         /// <summary>Phase 2: telegraphs and gaps are multiplied by these (telegraphs never below the minimum).</summary>
         public float phase2TelegraphMult = 0.85f, phase2GapMult = 0.7f;
+        /// <summary>Phase 2 begins with the pit overflowing: it rears up roaring this long, every punch clanging off
+        /// (Story: jefes-ritmo).</summary>
+        public float phaseShiftTime = 1.4f;
         /// <summary>After the last punch it sinks; the purification plays this long after.</summary>
         public float defeatPurifyDelay = 2.6f;
         /// <summary>Once beaten it settles this deep into the grate (fraction of its height) and rests there, half out of
@@ -44,17 +47,17 @@ namespace Nucleo.Gameplay
         public float spitMinDistance = 4f;
 
         [Header("Rise (sinks into the pit, bubbles where it will come up under the hero, bursts up through the grate)")]
-        public float sinkTime = 0.55f, riseTelegraph = 1.0f, riseTime = 0.22f, riseRecover = 1.6f;
+        public float sinkTime = 0.55f, riseTelegraph = 1.0f, riseTime = 0.22f, riseRecover = 1.3f;
         /// <summary>The box it hurts as it bursts up (width, height).</summary>
         public float riseWidth = 2.4f, riseHeight = 3.2f;
 
         [Header("Sweep (a drowned tentacle lashes along the floor from the far wall toward it: jump the front)")]
         public float sweepTelegraph = 1.0f, sweepSpeed = 11f, sweepHeight = 1.1f, sweepWidth = 1.0f, sweepWallMargin = 1.2f;
         /// <summary>How long the tentacles stay up behind the front, and the punish window after.</summary>
-        public float sweepLinger = 0.35f, sweepRecover = 1.3f;
+        public float sweepLinger = 0.35f, sweepRecover = 1.05f;
 
         [Header("Spit (the throat swells pale green; globs of drowned water in an arc; they leave slowing puddles)")]
-        public float spitTelegraph = 0.9f, spitTime = 0.3f, spitRecover = 1.1f;
+        public float spitTelegraph = 0.9f, spitTime = 0.3f, spitRecover = 1.0f;
         public int spitCount = 2, spitCountPhase2 = 3;
         /// <summary>Distance between glob landing spots, flight time, arc height over the higher end, glob radius.</summary>
         public float spitSpacing = 3.2f, spitFlight = 0.85f, spitArc = 2.2f, globRadius = 0.45f;
@@ -108,6 +111,9 @@ namespace Nucleo.Gameplay
         /// <summary>His answer to a hero glued to him: a chain of punches or too long at his feet → a short burst around
         /// his body (Gameplay/CrowdGuard.cs; Story: jefes-castigo).</summary>
         public CrowdGuardConfig crowd = new();
+        /// <summary>The fight's rhythm: the overflow into phase 2 is invulnerable and each punish window gives at most
+        /// a few punches (Gameplay/BossRhythm.cs; Story: jefes-ritmo).</summary>
+        public BossRhythmConfig rhythm = new();
 
         public float[] Telegraphs => new[] { riseTelegraph, sweepTelegraph, spitTelegraph, crowd.telegraph };
 
@@ -198,7 +204,7 @@ namespace Nucleo.Gameplay
     }
 
     /// <summary>Its states.</summary>
-    public enum DrownedState { Dormant, Wade, Sink, RiseTelegraph, Rise, RiseRecover, SweepTelegraph, Sweep, SweepRecover, SpitTelegraph, Spit, SpitRecover, Defeated }
+    public enum DrownedState { Dormant, Wade, Sink, RiseTelegraph, Rise, RiseRecover, SweepTelegraph, Sweep, SweepRecover, SpitTelegraph, Spit, SpitRecover, Overflow, Defeated }
 
     /// <summary>Its attacks.</summary>
     public enum DrownedAttack { Rise, Sweep, Spit }
@@ -213,6 +219,9 @@ namespace Nucleo.Gameplay
     /// Rise           → RiseRecover     (rise over: Risen; phase 2 also two puddles)
     /// SweepTelegraph → Sweep           (telegraph over: SweepStarted)         Sweep → SweepRecover (front reached it + linger)
     /// SpitTelegraph  → Spit            (telegraph over: Spat with the targets) Spit  → SpitRecover (spit over)
+    /// Wade / *Recover → Overflow       (phase 2 reached and not yet shown: PhaseShifted; in a window it ends there)
+    /// Overflow       → Wade            (phaseShiftTime over; punches clang off meanwhile)
+    /// *Recover       → Wade            (the punch that spends the window: Recomposed; rhythm.windowHits)
     /// *Recover       → Wade            (recover over; the punish window)
     /// any            → Defeated        (health 0; final)
     /// </code>
@@ -226,7 +235,8 @@ namespace Nucleo.Gameplay
         readonly List<DrownedPuddle> puddles = new();
         float nextAttack, tel, recover;
         DrownedAttack lastAttack;
-        bool hasLast;
+        bool hasLast, overflowed;
+        readonly PunishWindow window;
 
         /// <summary>Feet x.</summary>
         public float X { get; private set; }
@@ -254,6 +264,12 @@ namespace Nucleo.Gameplay
         public bool Submerged => State is DrownedState.Sink or DrownedState.RiseTelegraph;
         /// <summary>Length of the current recover (s).</summary>
         public float RecoverTime => recover;
+        /// <summary>True while it changes phase (the overflow): punches clang off (rhythm.shiftBraced).</summary>
+        public bool IsShifting => State == DrownedState.Overflow;
+        /// <summary>True while every punch clangs off (the phase transition).</summary>
+        public bool Deflects => BossRhythm.ShiftDeflects(IsShifting, c.rhythm);
+        /// <summary>Punches landed in the current punish window.</summary>
+        public int WindowHits => window.Hits;
         /// <summary>Where it will come up (set when it has sunk).</summary>
         public float RiseX { get; private set; }
         /// <summary>The sweep: where it starts and which way it runs (set when it is announced).</summary>
@@ -269,6 +285,10 @@ namespace Nucleo.Gameplay
 
         /// <summary>It burst up through the grate at x.</summary>
         public event Action<float> Risen;
+        /// <summary>Phase 2 begins: the pit overflows (the roar).</summary>
+        public event Action PhaseShifted;
+        /// <summary>The punch that spent a punish window: it pulls itself together and wades again.</summary>
+        public event Action Recomposed;
         /// <summary>The sweep starts running (start x, direction).</summary>
         public event Action<float, int> SweepStarted;
         /// <summary>It spat globs toward these spots.</summary>
@@ -281,6 +301,7 @@ namespace Nucleo.Gameplay
         public DrownedBrain(DrownedConfig config, float arenaMinX, float arenaMaxX, float pitMinX, float pitMaxX, float x)
         {
             c = config ?? new DrownedConfig(); rng = new System.Random(c.seed);
+            window = new PunishWindow(c.rhythm);
             arenaMin = arenaMinX; arenaMax = Mathf.Max(arenaMinX, arenaMaxX);
             float half = c.bodyWidth * 0.5f;
             minX = arenaMin + half; maxX = Mathf.Max(minX, arenaMax - half);
@@ -299,9 +320,15 @@ namespace Nucleo.Gameplay
         public bool Hit(float amount, out bool beaten)
         {
             beaten = false;
-            if (State == DrownedState.Defeated || Submerged) return false;
+            if (State == DrownedState.Defeated || Submerged || Deflects) return false;
+            bool inWindow = IsRecovering;
             Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount));
-            if (Health > 0f) return true;
+            if (Health > 0f)
+            {
+                if (inWindow && Phase2 && !overflowed) Overflow();             // the phase changes now, not after the window
+                else if (inWindow && window.Note()) { ToWade(); Recomposed?.Invoke(); }
+                return true;
+            }
             Enter(DrownedState.Defeated);
             puddles.Clear();
             beaten = true;
@@ -347,6 +374,7 @@ namespace Nucleo.Gameplay
             {
                 case DrownedState.Wade:
                 {
+                    if (Phase2 && !overflowed) { Overflow(); break; }
                     Face(heroX);
                     if (Mathf.Abs(heroX - X) > c.keepDistance + 0.3f) X = Mathf.Clamp(X + Facing * c.walkSpeed * dt, minX, maxX);
                     nextAttack -= dt;
@@ -404,16 +432,29 @@ namespace Nucleo.Gameplay
                 case DrownedState.RiseRecover:
                 case DrownedState.SweepRecover:
                 case DrownedState.SpitRecover:
-                    if (StateTime >= recover)
-                    {
-                        Enter(DrownedState.Wade);
-                        nextAttack = c.attackGap * (Phase2 ? c.phase2GapMult : 1f);
-                    }
+                    if (Phase2 && !overflowed) Overflow();
+                    else if (StateTime >= recover) ToWade();
+                    break;
+                case DrownedState.Overflow:
+                    if (StateTime >= c.phaseShiftTime) { ToWade(); nextAttack = Mathf.Min(nextAttack, 0.5f); }
                     break;
             }
         }
 
-        void Recover(float t, DrownedState s) { recover = t; Enter(s); }
+        void Recover(float t, DrownedState s) { recover = t; window.Open(); Enter(s); }
+
+        void ToWade()
+        {
+            Enter(DrownedState.Wade);
+            nextAttack = c.attackGap * (Phase2 ? c.phase2GapMult : 1f);
+        }
+
+        void Overflow()
+        {
+            overflowed = true;
+            Enter(DrownedState.Overflow);
+            PhaseShifted?.Invoke();
+        }
 
         void Face(float heroX) { if (Mathf.Abs(heroX - X) > 0.3f) Facing = heroX >= X ? 1 : -1; }
 

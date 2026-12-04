@@ -1,0 +1,61 @@
+using System;
+using UnityEngine;
+
+// The rhythm of the deep floor bosses (Story: jefes-ritmo; production/qa/jefes.md, "Ritmo de los jefes"). With the bold
+// fight pilot the Centinela (R9), el Ahogado (M3) and la Sombra (N2) still fell in 25–31 s even after CrowdGuard: most of
+// the damage went into their punish windows, and the Centinela gave away ~5 free punches while waking for phase 2.
+// Decision (by recommendation, 2026-12-04; health NOT raised; light, fair, readable HK-style combat):
+//  1. Phase transitions are invulnerable: punches clang off with a spark and the existing rebound sound.
+//  2. Punish windows are a bit shorter and give at most windowHits useful punches; then the boss pulls himself together
+//     (the window ends at once and he walks again).
+//  3. Punches during his telegraphs still count (developer's decision): untouched here.
+// Numbers: the "rhythm" block of each boss JSON. Pure data and rules, no scene access (unit-tested in BossRhythmTests).
+
+namespace Nucleo.Gameplay
+{
+    /// <summary>Tuning of a boss's fight rhythm. Lives as the <c>rhythm</c> block of each boss JSON.</summary>
+    [Serializable]
+    public sealed class BossRhythmConfig
+    {
+        /// <summary>Useful punches per punish window; the punch that reaches it ends the window (0 = no limit).</summary>
+        public int windowHits = 3;
+        /// <summary>Punches during a phase transition clang off (no damage).</summary>
+        public bool shiftBraced = true;
+    }
+
+    /// <summary>Counts the useful punches of one punish window (pure).</summary>
+    public sealed class PunishWindow
+    {
+        readonly BossRhythmConfig c;
+
+        /// <summary>Punches landed in the current window.</summary>
+        public int Hits { get; private set; }
+
+        /// <summary>A counter with this tuning (null: defaults).</summary>
+        public PunishWindow(BossRhythmConfig config) { c = config ?? new BossRhythmConfig(); }
+
+        /// <summary>True once the window has given every punch it gives.</summary>
+        public bool Spent => BossRhythm.WindowSpent(Hits, c.windowHits);
+
+        /// <summary>A new window opens (the boss starts recovering).</summary>
+        public void Open() => Hits = 0;
+
+        /// <summary>A punch landed in the window; returns true if that punch spent it (the boss pulls himself together).</summary>
+        public bool Note()
+        {
+            Hits++;
+            return Spent;
+        }
+    }
+
+    /// <summary>Rules shared by the bosses (pure).</summary>
+    public static class BossRhythm
+    {
+        /// <summary>True if <paramref name="hits"/> punches spend a window that gives <paramref name="max"/> (0 or less:
+        /// never).</summary>
+        public static bool WindowSpent(int hits, int max) => max > 0 && hits >= max;
+
+        /// <summary>True if a punch during a phase transition clangs off.</summary>
+        public static bool ShiftDeflects(bool shifting, BossRhythmConfig c) => shifting && (c == null || c.shiftBraced);
+    }
+}
