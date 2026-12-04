@@ -5,6 +5,19 @@
   "maxPacedPerVisit": 2,
   "entries": [
     {
+      "id": "fin_cerca",
+      "once": true,
+      "needKeys": [
+        "flag:N2:boss"
+      ],
+      "lackKeys": [
+        "flag:fin:completado"
+      ],
+      "lines": [
+        "Hagas lo que hagas abajo, aquí tienes sitio."
+      ]
+    },
+    {
       "id": "hola",
       "once": true,
       "lines": [

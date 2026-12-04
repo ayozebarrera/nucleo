@@ -1,0 +1,38 @@
+{
+ "_doc": "The choice in N3 (design/narrativa/final.md § 1): the altar wakes at wakeRadius m; hold interact holdSeconds s for A; leave by the door of N2 with it awake for B.",
+ "wakeRadius": 3.0,
+ "holdSeconds": 2.0,
+ "beatSeconds": 1.6,
+ "wakeSeconds": 1.2,
+ "altarColor": "f5b45c",
+ "altarHalo": 4.2,
+ "altarIntensity": 0.6,
+ "doorColor": "f2d27a",
+ "doorHalo": 7.0,
+ "doorIntensity": 0.55,
+ "roots": 6,
+ "rootPull": 0.35,
+ "kneelFrom": 0.25,
+ "kneelTo": 1.0,
+ "barsSeconds": 0.5,
+ "doorLight": {
+  "at": [
+   0,
+   0,
+   0
+  ],
+  "radius": [
+   5.5,
+   4.0
+  ],
+  "edge": 0.6,
+  "exposure": 1.25,
+  "lift": 0.006,
+  "rim": 0.5,
+  "rimGap": 0.4,
+  "steps": 3,
+  "color": "f2d27a",
+  "colorK": 0.5,
+  "far": 0.2
+ }
+}
