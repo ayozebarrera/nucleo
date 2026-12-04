@@ -112,5 +112,28 @@ namespace Nucleo.Tests
             Assert.That(outHit.HasValue && outHit.Value.splash, Is.True, "climbing out splashes too");
             Assert.That(outHit.Value.strength, Is.LessThan(0.5f), "softly");
         }
+
+        [Test]
+        public void Wake_HoppingAlongTheSurface_SplashesOnceThenOnlyRings()
+        {
+            // Arrange: the shipped tuning (agua.json), the golem out of the water
+            var a = new AguaConfig { splashMinSpeed = 3f, splashCooldown = 0.7f, splashExit = 0.45f };
+            var w = new WaterWake(); w.Configure(a);
+            w.Step(false, false, Vector2.zero, 0.016f);
+            // Act: five hops in and out every 0.25 s at 5 m/s
+            int splashes = 0;
+            for (int i = 0; i < 10; i++)
+            {
+                for (int f = 0; f < 7; f++) w.Step(i % 2 == 1, false, Vector2.zero, 1f / 60f);
+                var h = w.Step(i % 2 == 0, false, new Vector2(0f, i % 2 == 0 ? -5f : 5f), 1f / 60f);
+                if (h.HasValue && h.Value.splash) splashes++;
+            }
+            // Assert: one splash per ~0.7 s, not one per crossing; a gentle step in is only a ring
+            Assert.That(splashes, Is.InRange(2, 4), "hops splash at most every splashCooldown");
+            var calm = new WaterWake(); calm.Configure(a);
+            calm.Step(false, false, Vector2.zero, 0.016f);
+            var slow = calm.Step(true, false, new Vector2(0f, -1.5f), 0.016f);
+            Assert.That(slow.HasValue && !slow.Value.splash, Is.True, "wading in slowly only rings");
+        }
     }
 }
