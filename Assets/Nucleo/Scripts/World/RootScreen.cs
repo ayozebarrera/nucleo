@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Nucleo.Gameplay;
+using Nucleo.Movement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -46,14 +47,14 @@ namespace Nucleo.World
         {
             if (!Open) return Result.None;
             var kb = Keyboard.current; var pad = Gamepad.current;
-            bool prev = (kb != null && (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame))
+            bool prev = (kb != null && (ControlKeys.MenuUp || ControlKeys.MenuLeft))
                 || (pad != null && (pad.dpad.up.wasPressedThisFrame || pad.dpad.left.wasPressedThisFrame));
-            bool next = (kb != null && (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame))
+            bool next = (kb != null && (ControlKeys.MenuDown || ControlKeys.MenuRight))
                 || (pad != null && (pad.dpad.down.wasPressedThisFrame || pad.dpad.right.wasPressedThisFrame));
-            bool act = (kb != null && (kb.jKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame);
+            bool act = (kb != null && (ControlKeys.ConfirmKey || kb.enterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame);
             bool back = Time.frameCount > shownFrame + 1 && ((kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame)));
-            bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) || (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame))
-                || (Time.frameCount > shownFrame + 1 && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame)));
+            bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || ControlKeys.BackKey)) || (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame))
+                || (Time.frameCount > shownFrame + 1 && ControlKeys.Pressed(GameAction.Interact));
             int n = dests.Count;
             if (n > 0 && (prev || next)) { sel = (sel + (prev ? n - 1 : 1)) % n; Nucleo.Audio.NucleoAudio.Ui(SelectSound); }
             if (act && n > 0) return Confirm();
@@ -121,7 +122,7 @@ namespace Nucleo.World
                 PixelUi.Text(plaque.x + 30, plaque.y + 6, Loc.ZoneName(zone), PixelUi.Amber);
                 PixelUi.Text(plaque.x + 30, plaque.y + 20, Loc.RoomName(room), PixelUi.Bone);
             }
-            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, Loc.T("roots.controls"), PixelUi.Dim);
+            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, ControlKeys.T("roots.controls"), PixelUi.Dim);
             PixelUi.End();
         }
 

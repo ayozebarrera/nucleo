@@ -634,6 +634,7 @@ namespace Nucleo.World
                     new(PilotGiantInput.Kind.JumpAt, 24f), new(PilotGiantInput.Kind.WalkTo, 46f), new(PilotGiantInput.Kind.Wait, 3f),
                 }, () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel));
             }
+            playerDriven = src == device;
             giant.Init(config, src, giantVisual, scale, 1);
             giant.Clock = () => t0 < 0f ? -1f : Time.time - t0;
             giant.Motor.Abilities = state.Abilities;
@@ -712,10 +713,17 @@ namespace Nucleo.World
             if (!title.Open && Arg("-nucleoEnding")) StartEnding(ArgValue("-nucleoEnding", "scene") == "credits" ? EndingPhase.Credits : EndingPhase.Scene);
             if (tour.Count > 0) StartCoroutine(Tour());
             SettingsStore.ApplyDisplayAtStart();
-            // Evidence of the Options screen: -nucleoOptions <row 0-5> opens it (over the title with -nucleoTitle, over
+            // Evidence of the Options screen: -nucleoOptions <row 0-6> opens it (over the title with -nucleoTitle, over
             // the running game with -nucleoPause) with that row chosen.
             if (Arg("-nucleoOptions") && int.TryParse(ArgValue("-nucleoOptions", "0"), out int optRow))
-                options.Show((OptionsScreen.Row)Mathf.Clamp(optRow, 0, 5));
+                options.Show((OptionsScreen.Row)Mathf.Clamp(optRow, 0, 6));
+            // -nucleoControlsScreen [pad|wait]: Options › Controls (keyboard tab; the pad tab; waiting for a new key).
+            if (Arg("-nucleoControlsScreen"))
+            {
+                string how = ArgValue("-nucleoControlsScreen", "");
+                options.Show(OptionsScreen.Row.Controls);
+                if (how == "wait") options.Controls.ShowWaiting(GameAction.Jump); else options.Controls.Show(how == "pad");
+            }
         }
 
         void OnDestroy() { device?.Dispose(); if (Current == this) Current = null; }
@@ -2304,12 +2312,62 @@ namespace Nucleo.World
             fade = 0f;
         }
 
-        /// <summary>The name of the interact button for prompts: E, or Y when the last input came from a gamepad.</summary>
-        public static string InteractKey => DeviceGiantInput.UsingGamepad ? "Y" : "E";
-        /// <summary>The move keys for prompts: A D, or the stick on a gamepad.</summary>
-        public static string MoveKey => DeviceGiantInput.UsingGamepad ? "el stick" : "A D";
-        /// <summary>The jump key for prompts: Espacio, or A on a gamepad.</summary>
-        public static string JumpKey => DeviceGiantInput.UsingGamepad ? "A" : "Espacio";
+        /// <summary>The interact key for "Pulsa … para hablar": up in the classic (Hollow Knight) layout, as in HK; the
+        /// interact key (E) in the alternative one; Y on a gamepad. Follows the player's rebinding (ControlKeys).</summary>
+        public static string InteractKey => !DeviceGiantInput.UsingGamepad && ControlKeys.Layout == ControlLayout.Classic
+            ? ControlKeys.Label(GameAction.Up) : ControlKeys.Label(GameAction.Interact);
+
+        // ------------------------------------------------------------------ controles (design/prototipos/movimiento.md)
+        // Map: a tap opens it and leaves it open (the full map) until the map key, Esc or B; holding the key past
+        // MapHoldSeconds makes it a quick look that closes on release (Hollow Knight). Inventory opens the map on its
+        // inventory page. Pages: Q / E, or LT / RT / RB on a pad (LB is the map itself).
+        const float MapHoldSeconds = 0.35f;
+        float mapOpenedAt = -1f; bool mapFromHold; int mapClosedFrame = -10;
+        bool MapKeysFree => !paused && !options.Open && !vetaScreen.Open && !rootScreen.Open && !shopScreen.Open && talking == null && !rootsTravelling;
+
+        void MapKeys(Keyboard kb, Gamepad pad)
+        {
+            if (!MapKeysFree) { mapFromHold = false; return; }
+            bool mapDown = ControlKeys.Pressed(GameAction.Map), invDown = ControlKeys.Pressed(GameAction.Inventory);
+            if (mapDown || invDown)
+            {
+                const int InvPage = MapScreen.Pages - 1;
+                bool wantInv = invDown && !mapDown;
+                if (!showMap) { showMap = true; mapScreen.Page = wantInv ? InvPage : 0; mapOpenedAt = Time.unscaledTime; mapFromHold = mapDown; Nucleo.Audio.NucleoAudio.Ui("ui_open"); }
+                else if (wantInv && mapScreen.Page != InvPage) { mapScreen.Page = InvPage; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
+                else CloseMap();
+                return;
+            }
+            if (!showMap) return;
+            if (mapFromHold && !ControlKeys.Held(GameAction.Map))
+            {
+                mapFromHold = false;
+                if (Time.unscaledTime - mapOpenedAt >= MapHoldSeconds) { CloseMap(); return; } // a quick look
+            }
+            if (ControlKeys.Pressed(GameAction.Pause) || (pad != null && pad.buttonEast.wasPressedThisFrame)) { CloseMap(); return; }
+            bool back = (kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.leftTrigger.wasPressedThisFrame);
+            bool fwd = (kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && (pad.rightShoulder.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame));
+            if (back || fwd)
+            {
+                mapScreen.Page = (mapScreen.Page + (back ? MapScreen.Pages - 1 : 1)) % MapScreen.Pages;
+                Nucleo.Audio.NucleoAudio.Ui("ui_move");
+            }
+        }
+
+        void CloseMap() { showMap = false; mapFromHold = false; mapClosedFrame = frames; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
+
+        // Up interacts (Hollow Knight): only on the frame up goes down, with something interactable in reach last frame,
+        // standing on the ground and not walking, so looking up, aiming a throw and climbing a vine keep working.
+        float lastVertical; bool playerDriven;
+        bool UpInteracts()
+        {
+            var i = giant.LastInput;
+            bool edge = i.vertical > 0.5f && lastVertical <= 0.5f;
+            lastVertical = i.vertical;
+            if (!edge || giant.ScriptInput != null || !playerDriven) return false; // pilots press interact themselves
+            var m = giant.Motor;
+            return Time.frameCount - interactNearFrame <= 1 && m.Grounded && m.Action == GiantAction.Free && Mathf.Abs(i.move) < 0.1f;
+        }
 
         /// <summary>Camera shake.</summary>
         public void Shake(float amount) { shake = Mathf.Max(shake, amount); shakeT = 0f; }
@@ -2365,23 +2423,16 @@ namespace Nucleo.World
             }
             // The button that closed the panel never leaks into the game: the golem is freed a frame later.
             if (panelUnlockFrame >= 0 && frames >= panelUnlockFrame) { giant.InputLocked = false; panelUnlockFrame = -1; interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown; }
-            if ((kb != null && (kb.tabKey.wasPressedThisFrame || kb.mKey.wasPressedThisFrame)) || (pad != null && pad.selectButton.wasPressedThisFrame)) { showMap = !showMap; Nucleo.Audio.NucleoAudio.Ui(showMap ? "ui_open" : "ui_move"); }
-            if (showMap && ((kb != null && (kb.qKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) || (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))))
-            {
-                // Q / LB back, E / RB forward, round the zone, world and progress pages.
-                bool back = (kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.leftShoulder.wasPressedThisFrame);
-                mapScreen.Page = (mapScreen.Page + (back ? MapScreen.Pages - 1 : 1)) % MapScreen.Pages;
-                Nucleo.Audio.NucleoAudio.Ui("ui_move");
-            }
+            MapKeys(kb, pad);
             // With the map open the golem stands still: the move keys drive the marker cursor.
             if (giant != null) giant.MapHeld = showMap;
             if (showMap) mapScreen.HandleInput(Time.unscaledDeltaTime);
             // After the pause the golem is locked only if something that locks it is still open (Esc used to close the
             // vetas screen AND open the pause in the same frame; the pause then restored a stale lock: stuck golem).
             if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || rootScreen.Open || shopScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock); pauseUnlockFrame = -1; }
-            bool escUsedByScreen = (vetaScreen.Open || rootScreen.Open || shopScreen.Open) && !paused; // Esc closes the vetas screen; it does not also open the pause
+            bool escUsedByScreen = (vetaScreen.Open || rootScreen.Open || shopScreen.Open || mapClosedFrame == frames) && !paused; // Esc closes the vetas screen (or the map); it does not also open the pause
             if (options.Open) options.HandleInput(); // the Options screen over the pause takes the input (Esc closes it, not the pause)
-            else if (!escUsedByScreen && ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame))) SetPaused(!paused);
+            else if (!escUsedByScreen && ControlKeys.Pressed(GameAction.Pause)) SetPaused(!paused);
             else if (paused) PauseChoose(pauseMenu.HandleInput());
             Time.timeScale = paused ? 0f : 1f;
             if (room == null) return;
@@ -2404,7 +2455,7 @@ namespace Nucleo.World
             VetaTick();
             ThrowTick();
             // Interact edges (E / pad north) are only recorded in free play; dialogue and the altar screen read their own.
-            if (giant.LastInput.interactPressed && talking == null && !vetaScreen.Open && !rootScreen.Open && !shopScreen.Open && !paused && !showMap) interactEdgeFrame = Time.frameCount;
+            if ((giant.LastInput.interactPressed || UpInteracts()) && talking == null && !vetaScreen.Open && !rootScreen.Open && !shopScreen.Open && !paused && !showMap) interactEdgeFrame = Time.frameCount;
             var pb = giant.BodyBounds;
             foreach (var e in room.Entities)
             {
@@ -2781,7 +2832,7 @@ namespace Nucleo.World
             PixelUi.DrawFrame(new Rect(x + 14, y - 8, nw, 17), PixelUi.Frame.SlabLit, 9);
             PixelUi.Text(x + 22, y - 5, speaker, PixelUi.AmberLight);
             PixelUi.TextWrapped(new Rect(x + 14, y + 14, w - 28, h - 26), line, PixelUi.Bone, 1, shown, lineGap: 2);
-            PixelUi.TextRight(x + w - 24, y + h - 17, Loc.T("hud.dialogue.next", InteractKey), PixelUi.Dim);
+            PixelUi.TextRight(x + w - 24, y + h - 17, Loc.T("hud.dialogue.next", ControlKeys.Label(GameAction.Interact)), PixelUi.Dim);
             // Continue: a blinking amber arrow once the line is fully written.
             if (shown >= line.Length && Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.55f) PixelUi.ArrowDown(x + w - 19, y + h - 14);
         }

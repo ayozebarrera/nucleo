@@ -25,8 +25,14 @@ namespace Nucleo.World
 
         static GameSettings Load()
         {
-            try { return GameSettings.FromJson(File.Exists(FilePath) ? File.ReadAllText(FilePath) : null); }
-            catch (Exception e) { Debug.LogWarning("[Settings] load: " + e.Message); return new GameSettings(); }
+            GameSettings s;
+            try { s = GameSettings.FromJson(File.Exists(FilePath) ? File.ReadAllText(FilePath) : null); }
+            catch (Exception e) { Debug.LogWarning("[Settings] load: " + e.Message); s = new GameSettings(); }
+            // -nucleoControls hk|wasd: the layout for this run (captures of both); unattended runs never save it.
+            var a = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(a, "-nucleoControls");
+            if (i >= 0 && i + 1 < a.Length) { s.controls = a[i + 1]; s.bindings.Clear(); s.Clamp(); }
+            return s;
         }
 
         /// <summary>Writes <see cref="Current"/> to settings.json (not in unattended runs).</summary>

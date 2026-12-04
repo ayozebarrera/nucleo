@@ -190,6 +190,15 @@ namespace Nucleo.World
             hips = FindDeep(transform, "Hips");
             root = new GameObject("CampSet").transform;
             root.SetParent(transform, false);
+            // the fire's warm pool (on the root: hidden with the set at the title)
+            var lp = camp.View.light;
+            if (lp != null && lp.Valid)
+            {
+                var pool = new GameObject("CampLight").AddComponent<Nucleo.Rendering.LightPool>();
+                pool.Def = lp;
+                pool.transform.SetParent(root, false);
+                pool.transform.localPosition = CampView.V3(lp.at);
+            }
             Refresh(false);
             version = camp.Version;
         }

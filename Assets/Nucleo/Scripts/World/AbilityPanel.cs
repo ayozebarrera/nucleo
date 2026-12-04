@@ -50,7 +50,7 @@ namespace Nucleo.World
             if (!Open) return false;
             t += dt;
             var kb = Keyboard.current; var pad = Gamepad.current;
-            bool go = (kb != null && (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.jKey.wasPressedThisFrame
+            bool go = (kb != null && (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || ControlKeys.ConfirmKey
                                       || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
                       || (pad != null && pad.buttonSouth.wasPressedThisFrame);
             if ((go && AcceptsInput) || (AutoClose > 0f && t >= AutoClose)) { Open = false; Nucleo.Audio.NucleoAudio.Ui("ui_confirm"); return true; }
@@ -116,14 +116,14 @@ namespace Nucleo.World
             y += descH + 12;
             ControlLine(px + PanelW / 2f, y);
             // Help under the panel, in Dim.
-            if (AcceptsInput) PixelUi.TextCentered(W / 2f, py + ph + 10, Loc.T("ui.ability.continue", DeviceGiantInput.UsingGamepad ? "A" : "E"), PixelUi.Dim);
+            if (AcceptsInput) PixelUi.TextCentered(W / 2f, py + ph + 10, Loc.T("ui.ability.continue", ControlKeys.ConfirmLabel), PixelUi.Dim);
         }
 
         // "[K] mantén y suelta": the key on a small plaque, amber; then what to do, in Bone. Passive powers: only the text.
         void ControlLine(float cx, float y)
         {
             var d = Ability;
-            string key = DeviceGiantInput.UsingGamepad ? d.controlPad : d.control;
+            string key = ControlKeys.Text(DeviceGiantInput.UsingGamepad ? d.controlPad : d.control); // "{charge}" → the bound key
             string act = d.action ?? "";
             int sp = PixelUi.Measure("a a") - PixelUi.Measure("aa");
             if (string.IsNullOrEmpty(key)) { PixelUi.TextCentered(cx, y + 3, act, PixelUi.Bone); return; }

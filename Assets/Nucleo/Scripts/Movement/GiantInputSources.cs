@@ -12,42 +12,55 @@ namespace Nucleo.Movement
         GiantInput Read(float time);
     }
 
-    /// <summary>Keyboard and gamepad through the Input System (design/prototipos/movimiento.md, controls table).</summary>
+    /// <summary>Keyboard and gamepad through the Input System (design/prototipos/movimiento.md, "Controles"). The actions
+    /// are built from <see cref="ControlMap"/> (layout and the player's rebinding) and rebuilt when
+    /// <see cref="ControlKeys.Version"/> changes. One action per verb with every key and button bound to it, so
+    /// combinations (down + punch, jump + punch, a direction + punch) are just several actions down at once.</summary>
     public sealed class DeviceGiantInput : IGiantInputSource, System.IDisposable
     {
-        readonly InputAction move, jump, punch, charge, vertical, ram, interact, throwStone;
+        InputAction move, jump, punch, charge, vertical, ram, interact, throwStone;
+        int builtVersion = -1;
 
         /// <summary>True when the last button or stick the player touched was on a gamepad (prompts show pad glyphs).</summary>
         public static bool UsingGamepad { get; private set; }
 
         /// <summary>Creates and enables the actions.</summary>
-        public DeviceGiantInput()
+        public DeviceGiantInput() { Build(); }
+
+        static InputAction Button(string name, GameAction a)
         {
-            move = new InputAction("Move", InputActionType.Value);
-            move.AddCompositeBinding("1DAxis").With("Negative", "<Keyboard>/a").With("Positive", "<Keyboard>/d");
-            move.AddCompositeBinding("1DAxis").With("Negative", "<Keyboard>/leftArrow").With("Positive", "<Keyboard>/rightArrow");
-            move.AddBinding("<Gamepad>/leftStick/x");
-            move.AddBinding("<Gamepad>/dpad/x");
-            jump = new InputAction("Jump", InputActionType.Button);
-            jump.AddBinding("<Keyboard>/space"); jump.AddBinding("<Gamepad>/buttonSouth");
-            punch = new InputAction("Punch", InputActionType.Button);
-            punch.AddBinding("<Keyboard>/j"); punch.AddBinding("<Gamepad>/buttonWest");
-            charge = new InputAction("Charge", InputActionType.Button);
-            charge.AddBinding("<Keyboard>/k"); charge.AddBinding("<Gamepad>/buttonEast"); charge.AddBinding("<Gamepad>/rightTrigger");
-            vertical = new InputAction("Vertical", InputActionType.Value);
-            vertical.AddCompositeBinding("1DAxis").With("Negative", "<Keyboard>/s").With("Positive", "<Keyboard>/w");
-            vertical.AddCompositeBinding("1DAxis").With("Negative", "<Keyboard>/downArrow").With("Positive", "<Keyboard>/upArrow");
-            vertical.AddBinding("<Gamepad>/leftStick/y");
-            vertical.AddBinding("<Gamepad>/dpad/y");
-            ram = new InputAction("Ram", InputActionType.Button);
-            ram.AddBinding("<Keyboard>/l"); ram.AddBinding("<Keyboard>/leftShift"); ram.AddBinding("<Gamepad>/rightShoulder");
-            // Interact (talk, rest, read): E on the keyboard, the north face button (Y / triangle) on a pad — south, west
-            // and east are already jump, punch and charge.
-            interact = new InputAction("Interact", InputActionType.Button);
-            interact.AddBinding("<Keyboard>/e"); interact.AddBinding("<Gamepad>/buttonNorth");
-            // Throw (LANZAR): I on the keyboard (above K, beside J/L), the left trigger on a pad (free in play).
-            throwStone = new InputAction("Throw", InputActionType.Button);
-            throwStone.AddBinding("<Keyboard>/i"); throwStone.AddBinding("<Gamepad>/leftTrigger");
+            var act = new InputAction(name, InputActionType.Button);
+            foreach (var k in ControlMap.Keys(ControlKeys.Settings, a)) act.AddBinding("<Keyboard>/" + k);
+            string p = ControlMap.Pad(ControlKeys.Settings, a);
+            if (!string.IsNullOrEmpty(p)) act.AddBinding("<Gamepad>/" + p);
+            return act;
+        }
+
+        static InputAction Axis(string name, GameAction negative, GameAction positive, string stick, string dpad)
+        {
+            var act = new InputAction(name, InputActionType.Value);
+            var c = act.AddCompositeBinding("1DAxis");
+            foreach (var k in ControlMap.Keys(ControlKeys.Settings, negative)) c.With("Negative", "<Keyboard>/" + k);
+            foreach (var k in ControlMap.Keys(ControlKeys.Settings, positive)) c.With("Positive", "<Keyboard>/" + k);
+            act.AddBinding(stick);
+            act.AddBinding(dpad);
+            return act;
+        }
+
+        void Build()
+        {
+            if (all != null) foreach (var a in all) a.Dispose();
+            all = null;
+            builtVersion = ControlKeys.Version;
+            move = Axis("Move", GameAction.Left, GameAction.Right, "<Gamepad>/leftStick/x", "<Gamepad>/dpad/x");
+            vertical = Axis("Vertical", GameAction.Down, GameAction.Up, "<Gamepad>/leftStick/y", "<Gamepad>/dpad/y");
+            jump = Button("Jump", GameAction.Jump);
+            punch = Button("Punch", GameAction.Punch);
+            charge = Button("Charge", GameAction.Charge);
+            ram = Button("Ram", GameAction.Ram);
+            // Interact (talk, rest, read): E / Y; up also interacts when something is in reach (ZoneGame, as in HK).
+            interact = Button("Interact", GameAction.Interact);
+            throwStone = Button("Throw", GameAction.Throw);
             foreach (var a in All) a.Enable();
         }
 
@@ -68,6 +81,7 @@ namespace Nucleo.Movement
         /// <inheritdoc/>
         public GiantInput Read(float time)
         {
+            if (builtVersion != ControlKeys.Version) Build();
             TrackDevice();
             return new GiantInput
             {

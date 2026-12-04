@@ -4,32 +4,32 @@
       "key": "PURIFICAR",
       "name": "Purificar",
       "description": "Golpeas el suelo y una onda de luz deshace la costra morada y devuelve la vida a lo que toca.",
-      "control": "K",
-      "controlPad": "B",
+      "control": "{charge}",
+      "controlPad": "{charge}",
       "action": "mantén y suelta"
     },
     {
       "key": "LIANAS",
       "name": "Lianas",
       "description": "Las lianas vuelven a crecer. Trepa por ellas para llegar a los pasos altos de la grieta.",
-      "control": "W/S",
-      "controlPad": "Stick arriba/abajo",
+      "control": "{up}/{down}",
+      "controlPad": "Stick {up}/{down}",
       "action": "trepar"
     },
     {
       "key": "LEER",
       "name": "Glifos",
       "description": "Reconoces los glifos antiguos. Las puertas con estas marcas se abren para ti.",
-      "control": "E",
-      "controlPad": "Y",
+      "control": "{interact}",
+      "controlPad": "{interact}",
       "action": "junto a una puerta antigua"
     },
     {
       "key": "FUERZA",
       "name": "Embestida",
       "description": "La guardiana del bosque te deja su fuerza. Rompe las paredes reforzadas con grietas ámbar: embistes hacia donde miras.",
-      "control": "L o Mayús",
-      "controlPad": "RB",
+      "control": "{ram}",
+      "controlPad": "{ram}",
       "action": "embestir"
     },
     {
@@ -44,32 +44,32 @@
       "key": "CARGA",
       "name": "Purificación profunda",
       "description": "El corazón del bosque late otra vez y tu núcleo aprende su latido: aguantas la carga más tiempo y llegas a lo profundo. Una carga completa deshace las raíces viejas y oscuras que antes solo se encogían.",
-      "control": "K",
-      "controlPad": "B",
+      "control": "{charge}",
+      "controlPad": "{charge}",
       "action": "mantén hasta el final y suelta"
     },
     {
       "key": "PISOTON",
       "name": "Pisotón",
       "description": "Caes a plomo con todo tu peso. Rebotas en enemigos y raíces corruptas, y rompes los suelos de raíz seca.",
-      "control": "S + J",
-      "controlPad": "Abajo + X",
+      "control": "{down} + {punch}",
+      "controlPad": "{down} + {punch}",
       "action": "en el aire"
     },
     {
       "key": "TREPAR",
       "name": "Trepar",
       "description": "Tus dedos de piedra muerden la roca. Contra una pared resbalas despacio, y saltas de ella hacia arriba; salto a salto subes por cualquier muro.",
-      "control": "A/D contra la pared + Espacio",
-      "controlPad": "Stick contra la pared + A",
+      "control": "{left}/{right} contra la pared + {jump}",
+      "controlPad": "Stick contra la pared + {jump}",
       "action": "en el aire, junto a una pared"
     },
     {
       "key": "LANZAR",
       "name": "Lanzar",
       "description": "Arrancas una piedra de tu cuerpo y la cargas de luz. Lánzala: donde golpea un nodo alto, lo purifica aunque esté fuera de tu alcance.",
-      "control": "I (W + I hacia arriba)",
-      "controlPad": "LT (arriba + LT hacia arriba)",
+      "control": "{throw} ({up} + {throw} hacia arriba)",
+      "controlPad": "{throw} ({up} + {throw} hacia arriba)",
       "action": "lanzar la piedra"
     }
   ]

@@ -1,3 +1,4 @@
+using Nucleo.Movement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -51,10 +52,10 @@ namespace Nucleo.World
         public Choice HandleInput()
         {
             var kb = Keyboard.current; var pad = Gamepad.current;
-            bool up = (kb != null && (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)) || (pad != null && pad.dpad.up.wasPressedThisFrame);
-            bool down = (kb != null && (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)) || (pad != null && pad.dpad.down.wasPressedThisFrame);
-            bool go = (kb != null && (kb.jKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
-            bool back = pad != null && pad.buttonEast.wasPressedThisFrame;
+            bool up = ControlKeys.MenuUp || (pad != null && pad.dpad.up.wasPressedThisFrame);
+            bool down = ControlKeys.MenuDown || (pad != null && pad.dpad.down.wasPressedThisFrame);
+            bool go = (kb != null && (ControlKeys.ConfirmKey || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+            bool back = ControlKeys.Back;
             if (up) sel = (sel + ItemCount - 1) % ItemCount;
             if (down) sel = (sel + 1) % ItemCount;
             if (sel != heardSel) { heardSel = sel; Nucleo.Audio.NucleoAudio.Ui("ui_move"); } // keys or the mouse moved it
@@ -97,7 +98,7 @@ namespace Nucleo.World
                 if (on) PixelUi.Cursor(r.x - 3, r.center.y);
             }
             if (e.type == EventType.Repaint) lastMouse = e.mousePosition;
-            PixelUi.TextCentered(W / 2f, py + ph + 10, Loc.T("ui.pause.controls"), PixelUi.Dim);
+            PixelUi.TextCentered(W / 2f, py + ph + 10, ControlKeys.T("ui.pause.controls"), PixelUi.Dim);
             PixelUi.End();
         }
     }

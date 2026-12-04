@@ -442,4 +442,10 @@ Necesitan modelo propio (hoy son apaños con piezas CC0 del repo): **toldo** (lo
 
 Necesitan modelo propio (apaños con piezas CC0 del repo): **cantimplora** (`lab-flask` en cuero con correa = `planks` turquesa), **brújula** (`Pebble_Round_1` aplanado), clavo y aguja (`planks`). Sin probar jugando: llenar la cantimplora y subirla hasta el amigo, el giro de la aguja en movimiento y el aparecer de la mata (lo cubren los tests de reglas y las capturas quietas).
 
-**Pendiente (fases 2 y 3):** pase completo (`tools/qa/pase.sh`, lo lanza la sesión principal); probar jugando la cadena del agua y el giro de la aguja; modelos propios de cantimplora y brújula; decidir si G1 debe estar tan oscuro como hoy (lo pequeño del campamento casi no se ve) y si L4 con AGUA debería perder la niebla morada.
+**Pendiente (fases 2 y 3):** pase completo (`tools/qa/pase.sh`, lo lanza la sesión principal); probar jugando la cadena del agua y el giro de la aguja; modelos propios de cantimplora y brújula; si L4 con AGUA debería perder la niebla morada.
+
+**Luz del campamento (2026-12-04, rama `luz-g1`):** G1 sigue tan oscuro como la Grieta (decisión del desarrollador), pero
+el campamento tiene ya su propia luz: el fuego del amigo levanta la exposición en un charco cálido escalonado alrededor
+del campamento y da un borde de luz ámbar a lo pequeño (`light` en `campamento.json`; `design/arte/luz-zonas.md`, "Luz
+local"). La cantimplora del cinto se movió al lado de la cámara y brilla un poco. Capturas antes y después de las cinco
+fases en `production/qa/evidence/luz-g1/`. El clavo vacío sigue siendo una marca pequeña (ahora ámbar), a propósito.

@@ -96,6 +96,11 @@ Shader "Nucleo/Composite"
             // ---- Per-zone light (ZoneLight / Resources/luz-zonas.json, plan in design/arte/luz-zonas.md). _NucleoLight.x: 1 = the
             // current biome has a light block; 0 = none (nothing below runs). Values all come from data.
             float4 _NucleoLight, _NucleoLightKey, _NucleoLightShaft, _NucleoLightShaftFar, _NucleoLightWarm, _NucleoLightCool, _NucleoLightGrade, _NucleoLightRim, _NucleoLightRimP;
+            // Local warm pool (LightPool, e.g. the friend's camp in G1): xy centre and zw radii in low-res pixels; P: exposure at the
+            // centre, steps, share on the far background, strength (0 = none); C: tint (linear) and its strength; E.x: share of the
+            // radius that fades (the inside is flat full light), E.y: warm light added to the darks (firelight fills the shadows),
+            // E.z: rim strength at full pool, E.w: depth step (m) that makes a rim inside the pool.
+            float4 _NucleoLightPool, _NucleoLightPoolP, _NucleoLightPoolC, _NucleoLightPoolE;
             float LightHash(float n) { return frac(sin(n * 12.9898) * 43758.5453); }
             float LightNoise(float x) { float i = floor(x), f = frac(x); f = f * f * (3 - 2 * f); return lerp(LightHash(i), LightHash(i + 1), f); }
             float LightLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
@@ -128,14 +133,28 @@ Shader "Nucleo/Composite"
                 col = lerp(col, LightHue(_NucleoLightCool.rgb) * nl, sh * _NucleoLightCool.a);
                 col = lerp(col, LightHue(_NucleoLightWarm.rgb) * nl, hi * _NucleoLightWarm.a);
                 col *= 1.0 - _NucleoLightGrade.z * corr;                                          // corruption: light taken away
-                col *= _NucleoLightShaftFar.z;                                                    // zone exposure (deeper = darker)
+                // a local warm pool (a camp's fire) lifts the exposure back in stepped rings: the zone stays dark round it
+                float pool = 0.0;
+                if (_NucleoLightPoolP.w > 0.001 && !sky)
+                {
+                    float2 dp = (float2(p) + 0.5 - _NucleoLightPool.xy) / max(_NucleoLightPool.zw, 1.0);
+                    float ps = _NucleoLightPoolP.y;
+                    pool = floor(saturate((1.0 - length(dp)) / max(_NucleoLightPoolE.x, 0.05)) * ps + 0.5) / ps;
+                    pool *= (dM > _NucleoLightRimP.y ? _NucleoLightPoolP.z : 1.0) * _NucleoLightPoolP.w; // behind the play plane: less
+                    col = lerp(col, LightHue(_NucleoLightPoolC.rgb) * LightLum(col), pool * _NucleoLightPoolC.a);
+                }
+                col *= lerp(_NucleoLightShaftFar.z, max(_NucleoLightShaftFar.z, _NucleoLightPoolP.x), pool); // zone exposure (deeper = darker)
+                col += _NucleoLightPoolC.rgb * (_NucleoLightPoolE.y * pool);
                 // warm rim on the top edge of near things (golem, playable ground)
                 if (!sky && dM < _NucleoLightRimP.y && dM > _NucleoLightRimP.z)
                 {
                     float up1 = abs(LoadN(p + int2(0, 1)).a) * NUCLEO_FAR, up2 = abs(LoadN(p + int2(0, 2)).a) * NUCLEO_FAR;
                     float side = abs(LoadN(p + int2(u.x < _NucleoLightKey.x ? 1 : -1, 0)).a) * NUCLEO_FAR;
-                    float rimK = up1 - dM > _NucleoLightRimP.x ? 1.0 : (up2 - dM > _NucleoLightRimP.x ? 0.55 : (side - dM > _NucleoLightRimP.x ? 0.6 : 0.0));
-                    col = lerp(col, _NucleoLightRim.rgb * 1.15, rimK * _NucleoLightRim.a);
+                    // in a warm pool the rim turns to the fire's colour, stronger, and catches smaller steps (small things read)
+                    float gap = pool > 0.0 ? min(_NucleoLightRimP.x, _NucleoLightPoolE.w) : _NucleoLightRimP.x;
+                    float rimK = up1 - dM > gap ? 1.0 : (up2 - dM > gap ? 0.55 : (side - dM > gap ? 0.6 : 0.0));
+                    float3 rimC = lerp(_NucleoLightRim.rgb, LightHue(_NucleoLightPoolC.rgb) * LightLum(_NucleoLightRim.rgb), saturate(pool * 2.0));
+                    col = lerp(col, rimC * 1.15, rimK * lerp(_NucleoLightRim.a, max(_NucleoLightRim.a, _NucleoLightPoolE.z), pool));
                 }
                 return col;
             }

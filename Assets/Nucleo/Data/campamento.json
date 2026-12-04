@@ -514,6 +514,17 @@
    ],
    "emission": "",
    "glow": 0
+  },
+  {
+   "name": "cueroCinto",
+   "ramp": [
+    "5a3d2b",
+    "7f5738",
+    "a6784b",
+    "c99e68"
+   ],
+   "emission": "c99e68",
+   "glow": 0.8
   }
  ],
  "looks": [
@@ -1774,18 +1785,18 @@
       0
      ],
      "size": [
-      0.16,
-      0.22,
-      0.16
-     ],
+        0.21,
+        0.28,
+        0.21
+       ],
      "rot": [
       0,
       0,
       0
      ],
-     "mat": "cueroClaro",
+     "mat": "cueroCinto",
      "mats": [
-      "lab_glass=cueroClaro",
+      "lab_glass=cueroCinto",
       "lab_wax=maderaClara"
      ]
     },
@@ -1863,8 +1874,21 @@
   }
  ],
  "belt": [
-  0.04,
-  -0.06,
-  0.2
- ]
+  -0.17,
+  -0.04,
+  -0.22
+ ],
+ "light": {
+  "at": [0.6, 1.0, 0.3],
+  "radius": [6.6, 2.8],
+  "edge": 0.35,
+  "exposure": 1.0,
+  "lift": 0.006,
+  "rim": 0.65,
+  "rimGap": 0.4,
+  "steps": 3,
+  "color": "f5b45c",
+  "colorK": 0.3,
+  "far": 0.15
+ }
 }

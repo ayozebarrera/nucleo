@@ -86,3 +86,9 @@ Todo lo que sigue se dibuja con el kit; ninguna pantalla define marcos, colores 
     `opt_gem_off`) entre flechas; pantalla y sacudida son dos losetas de icono, la vigente encendida; el idioma va
     entre flechas. Solo la opción elegida se nombra, bajo las losas. Se guarda en `settings.json` (`GameSettings`) y
     se aplica al momento; `-nucleoMute` manda sobre los volúmenes.
+19. **Controles** (`ControlsScreen`, desde la losa de Controles de Opciones): el mismo panel; arriba dos losetas de
+    icono (teclado, mando), debajo una losa por acción en dos columnas con su icono (`ctl_*`, o el del poder para
+    purificar, embestida y lanzar) y la tecla en ámbar sobre una placa; "Restablecer" y "Volver" al pie. Solo la acción
+    elegida se nombra, bajo las losas. Una tecla repetida pone las dos placas en `Danger` y la línea de abajo ofrece
+    intercambiarlas. Toda tecla que se nombra en pantalla sale de `ControlKeys` (fichas `{jump}`, `{charge}`… en los
+    textos), nunca escrita a mano.

@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 namespace Nucleo.World
 {
     // ------------------------------------------------------------------ red de raíces: pulido (design/sistemas/red-raices.md)
-    // Resting at a connected altar the HUD offers the network beside the "Pulsa E" plaque (root icon + Q / LB) and that
+    // Resting at a connected altar the HUD offers the network beside the "Pulsa E" plaque (root icon + Q / RB) and that
     // key opens it straight away. The trip: healthy roots grow out of the cracks round the curled golem, it sinks into the
     // rock with them and the screen goes black; at the destination the fade clears while the roots grow out of the altar,
     // the golem rises from the rock and the roots go back. Timing: RootTravelAnim (sinkSeconds / emergeSeconds in
@@ -21,16 +21,16 @@ namespace Nucleo.World
         static readonly Color[] RootMotes = { new Color(0.612f, 0.769f, 0.416f), new Color(0.373f, 0.604f, 0.306f), new Color(0.949f, 0.824f, 0.478f) };
 
         /// <summary>The key that opens the network from a rest, for the current device.</summary>
-        static string RootsKey => DeviceGiantInput.UsingGamepad ? "LB" : "Q";
+        static string RootsKey => DeviceGiantInput.UsingGamepad ? "RB" : "Q"; // LB is the map
 
-        // Q / LB while resting free at a connected altar opens the network (the altar screen keeps its own way in).
+        // Q / RB while resting free at a connected altar opens the network (the altar screen keeps its own way in).
         void RootsRestKey()
         {
             if (!giant.Resting && giant.SinkDepth != 0f && !rootsTravelling) giant.SinkDepth = 0f; // never left sunk
             if (paused || showMap || rootsTravelling || vetaScreen.Open || rootScreen.Open || shopScreen.Open || talking != null || abilityPanel.Open) return;
             if (restingAt == null || !giant.Resting || Time.time - restStartedAt <= 0.6f || !InteractReady) return;
             var kb = Keyboard.current; var pad = Gamepad.current;
-            bool key = (kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.leftShoulder.wasPressedThisFrame);
+            bool key = (kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.rightShoulder.wasPressedThisFrame);
             if (key && RootsOffered) OpenRoots();
         }
 

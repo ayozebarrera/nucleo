@@ -1,5 +1,6 @@
 using Nucleo.Audio;
 using Nucleo.Gameplay;
+using Nucleo.Movement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -7,8 +8,9 @@ namespace Nucleo.World
 {
     /// <summary>
     /// The Options screen, opened from the pause and from the title: a carved stone panel (the pause's composition) with
-    /// one slab per option, each led by its icon. Music and effects are sliders of ten amber gems; the display mode and
-    /// the camera shake are pairs of icon tiles; the language steps between arrows. Only the chosen row is named, in the
+    /// one slab per option, each led by its icon. Music and effects are sliders of ten amber gems; the display mode,
+    /// the camera shake and the controls layout are pairs of icon tiles (confirm on the controls opens the rebinding
+    /// screen, ControlsScreen); the language steps between arrows. Only the chosen row is named, in the
     /// line under the slabs. W/S or the d-pad choose, A/D or the arrows change (held: repeats), J / Enter / A toggle,
     /// Esc / B / Start close; the mouse points, clicks a gem, an arrow or a tile and drags a slider.
     /// Every change is saved (<see cref="SettingsStore"/>) and applied at once (the mixer reads the gains every frame).
@@ -29,15 +31,17 @@ namespace Nucleo.World
             Language,
             /// <summary>Camera shake on or off.</summary>
             Shake,
+            /// <summary>Keyboard layout (Hollow Knight or WASD); confirm opens the rebinding screen.</summary>
+            Controls,
             /// <summary>Close the screen.</summary>
             Back,
         }
 
-        const int RowCount = 6;
+        const int RowCount = 7;
         const int RowW = 200, RowH = 22, RowGap = 4;
         const int Pip0 = 47, PipPitch = 9;           // first gem's x inside the row, gem spacing
         const float RepeatDelay = 0.35f, RepeatEvery = 0.07f;
-        static readonly string[] RowIcons = { "opt_music", "opt_sfx", "opt_display", "opt_lang", "opt_camera", "opt_back" };
+        static readonly string[] RowIcons = { "opt_music", "opt_sfx", "opt_display", "opt_lang", "opt_camera", "opt_controls", "opt_back" };
 
         int sel, heardSel;
         Vector2 lastMouse = new(-1f, -1f);
@@ -47,6 +51,9 @@ namespace Nucleo.World
 
         /// <summary>True while the screen is shown.</summary>
         public bool Open { get; private set; }
+
+        /// <summary>Options › Controls (rebinding), opened from the Controls row.</summary>
+        public readonly ControlsScreen Controls = new();
 
         /// <summary>The highlighted row.</summary>
         public Row Selected => (Row)sel;
@@ -59,7 +66,7 @@ namespace Nucleo.World
         }
 
         /// <summary>Closes the screen.</summary>
-        public void Close() { if (!Open) return; Open = false; NucleoAudio.Ui("ui_confirm"); }
+        public void Close() { if (!Open) return; Open = false; Controls.Close(); NucleoAudio.Ui("ui_confirm"); }
 
         static GameSettings S => SettingsStore.Current;
 
@@ -71,15 +78,16 @@ namespace Nucleo.World
         public void HandleInput()
         {
             if (!Open) return;
+            if (Controls.Open) { Controls.HandleInput(); return; }
             var kb = Keyboard.current; var pad = Gamepad.current;
-            bool up = (kb != null && (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame));
-            bool down = (kb != null && (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame));
-            bool leftNow = (kb != null && (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame));
-            bool rightNow = (kb != null && (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame));
-            bool leftHeld = (kb != null && (kb.aKey.isPressed || kb.leftArrowKey.isPressed)) || (pad != null && (pad.dpad.left.isPressed || pad.leftStick.left.isPressed));
-            bool rightHeld = (kb != null && (kb.dKey.isPressed || kb.rightArrowKey.isPressed)) || (pad != null && (pad.dpad.right.isPressed || pad.leftStick.right.isPressed));
-            bool go = (kb != null && (kb.jKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
-            bool back = (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame));
+            bool up = ControlKeys.MenuUp || (pad != null && (pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame));
+            bool down = ControlKeys.MenuDown || (pad != null && (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame));
+            bool leftNow = ControlKeys.MenuLeft || (pad != null && (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame));
+            bool rightNow = ControlKeys.MenuRight || (pad != null && (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame));
+            bool leftHeld = ControlKeys.MenuLeftHeld || (pad != null && (pad.dpad.left.isPressed || pad.leftStick.left.isPressed));
+            bool rightHeld = ControlKeys.MenuRightHeld || (pad != null && (pad.dpad.right.isPressed || pad.leftStick.right.isPressed));
+            bool go = (kb != null && (ControlKeys.ConfirmKey || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+            bool back = (kb != null && ControlKeys.BackKey) || (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame));
 
             if (back) { Close(); return; }
             if (up) sel = (sel + RowCount - 1) % RowCount;
@@ -112,6 +120,7 @@ namespace Nucleo.World
         bool Confirm(Row r)
         {
             if (r == Row.Back) { Close(); return true; }
+            if (r == Row.Controls) { Controls.Show(DeviceGiantInput.UsingGamepad); return false; }
             Change(r, 1);
             return false;
         }
@@ -128,6 +137,9 @@ namespace Nucleo.World
                 case Row.Display: SettingsStore.SetFullscreen(!Full); changed = true; break;
                 case Row.Language: Loc.Cycle(dir); changed = true; break;
                 case Row.Shake: S.cameraShake = !S.cameraShake; SettingsStore.Save(); changed = true; break;
+                case Row.Controls:
+                    S.controls = Classic ? GameSettings.ControlsAlternative : GameSettings.ControlsClassic;
+                    SettingsStore.Save(); ControlKeys.Changed(); changed = true; break;
             }
             if (changed) NucleoAudio.Ui("ui_move");
         }
@@ -142,7 +154,10 @@ namespace Nucleo.World
         {
             if (r == Row.Display && first != Full) Change(r, 1);
             if (r == Row.Shake && first != S.cameraShake) Change(r, 1);
+            if (r == Row.Controls && first != Classic) Change(r, 1);
         }
+
+        static bool Classic => ControlMap.Layout(S) == ControlLayout.Classic;
 
         /// <summary>The name (and value) of a row, shown under the slabs for the chosen one.</summary>
         public static string Describe(Row r) => r switch
@@ -152,6 +167,7 @@ namespace Nucleo.World
             Row.Display => Full ? Loc.T("ui.options.fullscreen") : Loc.T("ui.options.window"),
             Row.Language => Loc.T("ui.options.language", Loc.NativeName(Loc.Language)),
             Row.Shake => S.cameraShake ? Loc.T("ui.options.shake_on") : Loc.T("ui.options.shake_off"),
+            Row.Controls => Loc.T("ui.options.controls_row", Loc.T(Classic ? "ui.options.layout.classic" : "ui.options.layout.alternative")),
             _ => Loc.T("ui.options.back"),
         };
 
@@ -159,6 +175,7 @@ namespace Nucleo.World
         public void Draw()
         {
             if (!Open) return;
+            if (Controls.Open) { Controls.Draw(); return; }
             PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.01f, 0.02f, 0.02f, 0.62f));
             PixelUi.Begin();
             float W = PixelUi.Width, H = PixelUi.Height;
@@ -190,6 +207,7 @@ namespace Nucleo.World
                     case Row.Music: case Row.Sfx: DrawSlider(r, row, on, e, press, drag); break;
                     case Row.Display: DrawPair(r, row, "opt_full", "opt_window", Full, e, press); break;
                     case Row.Shake: DrawPair(r, row, "opt_shake", "opt_still", S.cameraShake, e, press); break;
+                    case Row.Controls: DrawPair(r, row, "ctl_hk", "ctl_wasd", Classic, e, press); break;
                     case Row.Language:
                         DrawArrows(r, row, e, press);
                         PixelUi.TextCentered(Mathf.Round((r.x + 37 + ArrowRight(r)) / 2f), r.y + 6, Loc.NativeName(Loc.Language), on ? PixelUi.AmberLight : PixelUi.Bone);
@@ -209,7 +227,7 @@ namespace Nucleo.World
             PixelUi.TextCentered(px + pw / 2f, dy, Describe(Selected), PixelUi.AmberLight);
             if (NucleoAudio.Muted && (Selected == Row.Music || Selected == Row.Sfx))
                 PixelUi.TextCentered(px + pw / 2f, dy + 13, Loc.T("ui.options.muted"), PixelUi.Dim);
-            PixelUi.TextCentered(W / 2f, py + ph + 10, Loc.T("ui.options.controls"), PixelUi.Dim);
+            PixelUi.TextCentered(W / 2f, py + ph + 10, ControlKeys.T("ui.options.controls"), PixelUi.Dim);
             PixelUi.End();
         }
 
