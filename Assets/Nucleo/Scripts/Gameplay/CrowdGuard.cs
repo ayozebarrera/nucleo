@@ -27,6 +27,9 @@ namespace Nucleo.Gameplay
         public float closeTime = 2.6f;
         /// <summary>The warning (never below <see cref="EnemyCatalog.MinTelegraph"/>), the burst, the boss recovering.</summary>
         public float telegraph = 0.5f, active = 0.15f, recover = 0.7f;
+        /// <summary>The boss must have been free this long before the answer starts (never straight after one of his own
+        /// attacks, while the hero is still jumping its shockwave).</summary>
+        public float minFree = 0.6f;
         /// <summary>After a burst, seconds before the counters count again.</summary>
         public float cooldown = 1.5f;
         /// <summary>The burst reaches this far past each side of his body (m) and this high from the floor (jump it).</summary>
@@ -48,7 +51,7 @@ namespace Nucleo.Gameplay
     /// <summary>
     /// Counts how much the hero crowds a boss and runs the answer. Transitions (explicit):
     /// <code>
-    /// Idle      → Telegraph (armed: chain ≥ hits or close ≥ closeTime, and the boss is free: canStart)
+    /// Idle      → Telegraph (armed: chain ≥ hits or close ≥ closeTime, and the boss free for minFree: canStart)
     /// Telegraph → Burst     (telegraph over)
     /// Burst     → Recover   (active over)
     /// Recover   → Idle      (recover over; cooldown starts)
@@ -58,7 +61,7 @@ namespace Nucleo.Gameplay
     public sealed class CrowdGuard
     {
         readonly CrowdGuardConfig c;
-        float clock, lastHit = -99f, close, cool;
+        float clock, lastHit = -99f, close, cool, free;
 
         /// <summary>Current phase.</summary>
         public CrowdGuardState State { get; private set; } = CrowdGuardState.Idle;
@@ -112,10 +115,11 @@ namespace Nucleo.Gameplay
             switch (State)
             {
                 case CrowdGuardState.Idle:
+                    free = canStart ? free + dt : 0f;
                     if (cool > 0f) { cool -= dt; close = 0f; Chain = 0; return false; }
                     close = heroGap <= c.closeRange ? close + dt : 0f;
                     if (clock - lastHit > c.chainGap) Chain = 0;
-                    if (canStart && Armed) { Enter(CrowdGuardState.Telegraph); Chain = 0; close = 0f; return true; }
+                    if (canStart && free >= c.minFree && Armed) { Enter(CrowdGuardState.Telegraph); Chain = 0; close = 0f; return true; }
                     return false;
                 case CrowdGuardState.Telegraph:
                     if (StateTime >= TelegraphTime) Enter(CrowdGuardState.Burst);

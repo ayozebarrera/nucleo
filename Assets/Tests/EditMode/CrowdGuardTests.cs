@@ -12,7 +12,7 @@ namespace Nucleo.Tests
         const float Dt = 1f / 60f;
         const float Far = 10f;
 
-        static CrowdGuardConfig Cfg() => new() { hits = 5, chainGap = 0.9f, closeRange = 2.2f, closeTime = 2.6f, telegraph = 0.5f, active = 0.15f, recover = 0.7f, cooldown = 1.5f, reach = 2.4f, height = 1.4f };
+        static CrowdGuardConfig Cfg() => new() { hits = 5, chainGap = 0.9f, closeRange = 2.2f, closeTime = 2.6f, telegraph = 0.5f, active = 0.15f, recover = 0.7f, cooldown = 1.5f, minFree = 0f, reach = 2.4f, height = 1.4f };
 
         static void Run(CrowdGuard g, float seconds, float gap, bool free)
         {
@@ -93,6 +93,17 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void Armed_WaitsUntilTheBossHasBeenFreeForMinFree()
+        {
+            var c = Cfg(); c.minFree = 0.6f;
+            var g = new CrowdGuard(c) { Forced = true };
+            Run(g, 0.5f, Far, true);
+            Assert.AreEqual(CrowdGuardState.Idle, g.State, "just out of his own attack");
+            Run(g, 0.2f, Far, true);
+            Assert.AreEqual(CrowdGuardState.Telegraph, g.State);
+        }
+
+        [Test]
         public void Disabled_NeverAnswers()
         {
             var c = Cfg(); c.enabled = false;
@@ -134,7 +145,7 @@ namespace Nucleo.Tests
             Assert.IsTrue(c.enabled);
             Assert.GreaterOrEqual(c.telegraph, EnemyCatalog.MinTelegraph);
             Assert.That(c.telegraph, Is.InRange(0.4f, 0.7f), "a short, readable warning (~0.5 s)");
-            Assert.GreaterOrEqual(c.hits, 3);
+            Assert.GreaterOrEqual(c.hits, 2);
             Assert.IsTrue(c.braced, "punches clang off while he answers");
             Assert.Greater(c.closeTime, 1f);
             Assert.AreEqual(1, c.damage);

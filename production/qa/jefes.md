@@ -64,27 +64,32 @@ Modo cauto (pega solo en las ventanas de castigo), reacción 0,30, una pelea por
 
 ## Castigo por quedarse pegado (rama jefes-castigo, 2026-12-04)
 
-Decisión: no subir vidas; cada jefe de suelo (F6, R9, M3, N2) responde a quien se le pega (`Gameplay/CrowdGuard.cs`,
-bloque `crowd` de cada json). Se arma con 3 puñetazos seguidos (huecos ≤ 1 s) o 2 s a menos de 2,2 m de su cuerpo; se
-dispara en cuanto el jefe está libre (andando o en su ventana de castigo, nunca a mitad de un ataque suyo). Aviso de 0,5 s
-en el lenguaje de cada uno (Capataz: se echa atrás, grietas y ascuas; Centinela: runas y lente turquesa; Ahogado: se
-yergue goteando, brillo ahogado; Sombra: puños arriba, cristales). Luego una onda baja alrededor (2,4 m por lado, 1,4 m de
-alto: se salta o se huye), 1 corazón con retroceso. Durante aviso, onda y recuperación (≈1,35 s) está **en guardia**: los
-puñetazos rebotan (chispa y `ultimo_shield`). Enfriamiento 0,8 s. El piloto lo lee como peligro (informe id 90) y no pega
-mientras el jefe está en guardia.
+Decisión (por recomendación, 2026-12-04): no subir vidas. Cada jefe de suelo (F6, R9, M3, N2) responde a quien se le
+pega (`Gameplay/CrowdGuard.cs`, bloque `crowd` de cada json):
 
-Atrevido, reacción 0,30, una pelea por jefe (`Builds/jefes-castigo/c/combates.txt`):
+- **Se arma** con **2 puñetazos seguidos** (huecos ≤ 1 s) o **1,5 s** a menos de 2,2 m de su cuerpo. Los puñetazos durante
+  los avisos de sus ataques normales **sí cuentan** (pegar en el aviso es arriesgado y legítimo).
+- **Se dispara** cuando el jefe lleva 0,6 s libre (andando o en su ventana de castigo; nunca a mitad de un ataque suyo ni
+  justo al acabarlo, cuando el héroe aún salta la onda). Si salta en la ventana, se come lo que quede de ella.
+- **Aviso de 0,5 s** en el lenguaje de cada uno: Capataz se echa atrás y rasca ascuas; Centinela se agacha con runas y
+  lente turquesa; Ahogado se yergue goteando; Sombra sube los puños y brillan los cristales.
+- **Onda** baja alrededor (2,4 m por lado, 1,4 m de alto: se salta o se huye), 1 corazón con retroceso.
+- **En guardia** durante aviso, onda y recuperación (Capataz 1,0 s; los otros 1,5 s): los puñetazos rebotan (chispa y
+  `ultimo_shield`). Enfriamiento 0,8 s.
+- El piloto lo lee como peligro (informe id 90) y no pega mientras el jefe está en guardia.
+
+Atrevido, reacción 0,30, una pelea por jefe (`Builds/jefes-castigo/f` y `g`):
 
 | Jefe | Antes | Ahora | Golpes recibidos |
 |---|---|---|---|
-| Capataz F6 | 20 s | 27,6 s | 1 |
-| Centinela R9 | 14 s | 24,7 s | 0 |
-| Ahogado M3 | 17 s | 23,8 s | 0 |
-| Sombra N2 | 20 s | 27,2 s | 1 |
+| Capataz F6 | 20 s | 43,1 s | 0 |
+| Centinela R9 | 14 s | 25,2 s | 1 |
+| Ahogado M3 | 17 s | 30,7 s | 1 |
+| Sombra N2 | 20 s | 30,8 s | 1 |
 
-**No llega al objetivo orientativo de 40–90 s.** Las peleas se alargan un 40–75 % pero el piloto, con información
-perfecta, sale siempre a tiempo. Casi todo el daño sigue entrando durante los avisos de los ataques propios del jefe y
-en sus ventanas, no en "andando". Primera tanda (sin guardia, 5 golpes): mismo tiempo y 1–3 golpes recibidos. Palancas
-siguientes, sin probar: `hits` 2, `recover` más largo, `closeTime` 1,2, o que los puñetazos durante los avisos de sus
-propios ataques no cuenten (decisión de diseño). Capturas del aviso: `production/qa/evidence/jefes-castigo/` (solo he
-mirado la del Capataz; las otras tres se eligieron por el registro de tiempos, sin comprobar a ojo).
+**Solo el Capataz entra en 35–60 s.** En los otros tres casi todo el daño entra durante los avisos y golpes de sus
+ataques normales (que cuentan, por decisión) y, en el Centinela, en su despertar de fase 2 (5 puñetazos libres). Alargar
+la recuperación de 1,0 a 1,5 s solo sumó 2–3 s. Una tanda intermedia en la que la onda podía salir justo al caer el
+martillo mató al piloto en el Capataz (caía de saltar la onda encima de la otra): de ahí `minFree`.
+
+Capturas del aviso, miradas a zoom real: `production/qa/evidence/jefes-castigo/`.

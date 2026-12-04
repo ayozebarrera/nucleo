@@ -453,7 +453,7 @@ namespace Nucleo.World
             if (killAt > 0f && engaged && life >= killAt) { brain.Kill(); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
 
             var hero = game.PlayerPosition;
-            if (!crowd.Tick(dt, brain.X, floorY, (brain.State == DrownedState.Wade || brain.IsRecovering))) brain.Tick(dt, hero.x);
+            if (!crowd.Tick(dt, brain.X, floorY, (brain.State == DrownedState.Wade || brain.IsRecovering)) || brain.IsRecovering) brain.Tick(dt, hero.x); // his answer eats into a punish window, never into a walk
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
