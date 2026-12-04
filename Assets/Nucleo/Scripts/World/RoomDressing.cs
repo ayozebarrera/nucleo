@@ -614,7 +614,7 @@ namespace Nucleo.World
         /// <summary>
         /// Places one item of a background slot. Model names starting with "proc:" are soft procedural shapes
         /// (proc:round, proc:tall, proc:lean trees; proc:bush; proc:boulder; proc:spire, a rock spire, proc:hang,
-        /// the same hanging from above the room, and proc:arch, a rock arch) using the slot's material (bark, rock) and
+        /// the same hanging from above the room, proc:arch, a rock arch, and proc:column, a ruined column) using the slot's material (bark, rock) and
         /// leaves (canopy); anything else is a model from kit.models.
         /// </summary>
         GameObject PutSlot(BiomeSlot s, string name, Vector3 local, float height, float yaw, int k, float crown = 0f)
@@ -654,6 +654,14 @@ namespace Nucleo.World
                     go = Put("VaultCrystals", ProcMesh.CrystalCluster(sd, height * VaultCrystalShare), leaves,
                         new Vector3(local.x, Grid.H + 1.5f, local.z), false);
                     go.transform.localRotation = Quaternion.Euler(0f, turn, 180f);
+                    return go;
+                case "column":
+                    // a ruined column of the stone people (Ruinas, Hornos): round, worn, broken at its own height; the
+                    // slot's size range sets the break, the shaft is about a tenth as wide as the column is tall
+                    float cr = Mathf.Clamp(height * (0.075f + 0.03f * H01(k, 6, 80)), 0.35f, 1.3f);
+                    float ch = height * (0.6f + 0.4f * H01(k, 7, 80));
+                    go = Put("RuinColumn", ProcMesh.RuinColumn(sd, ch, cr), M(s.material), local, false);
+                    go.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
                     return go;
                 case "arch":
                     go = Put("SoftArch", ProcMesh.Arch(sd, height), M(s.material), local, false);

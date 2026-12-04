@@ -1,0 +1,4 @@
+Galería 2026-12-04 14:39 (worktree ff47979)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-arte-salas/Builds/antes/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-arte-salas/tools/qa/arte-salas-dia-manifiesto.txt
+Lanzamientos: 7; capturas correctas: 7; fallidas: 0; tiempo: 45 s

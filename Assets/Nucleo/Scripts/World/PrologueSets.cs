@@ -275,8 +275,10 @@ namespace Nucleo.World
                 int top = doorTop + 1;
                 while (top < Grid.H && IsSolidish(Grid.At(side, top))) top++;
                 float from = doorTop + 1, dir = side == 0 ? 1f : -1f;
-                var t = ProcMesh.Tree(seed * 7 + side + 901, top - doorBot + EdgeTreeRise, "round");
-                // the trunk: behind the giant, from the ground of the door up into the crown
+                var t = ProcMesh.Tree(seed * 7 + side + 901, top - doorBot + EdgeTreeRise, "round", 0f, 0f, false);
+                // the trunk: behind the giant, from the ground of the door up into the crown; bare of its two branches,
+                // which reached for the lobes of a crown this tree no longer has (the crown below is rescaled to cover the
+                // column) and stuck out past it as a loose stick (K1, recorrido-dia)
                 Put("EdgeTrunk", t.Trunk, M("midBark"), new Vector3(side + 0.5f + dir * EdgeTrunkInset, doorBot - 0.15f, EdgeTrunkZ), false);
                 // the crown: in front of the column, scaled to cover it from just under its foot to over its top
                 Bounds cb = t.Canopy.bounds;
