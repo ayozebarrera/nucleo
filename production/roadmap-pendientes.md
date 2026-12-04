@@ -6,7 +6,12 @@
 
 ## 1. Más vida en el mundo (aprobado por el desarrollador el 2026-12-04, los 6 puntos)
 
-1. **El mundo reacciona al gólem** **[en marcha]** (rama `mundo-reacciona`):
+1. **El mundo reacciona al gólem**: **HECHO** y fusionado. Lo flojo:
+   - los vencejos usan el modelo del murciélago;
+   - los escarabajos y los restos se ven poco en lo oscuro;
+   - los murciélagos colgados se confunden con raíces.
+
+   Estas tres cosas se arreglan dentro del punto 3, la fauna de cada zona. Lo que hace:
    - la vegetación se dobla a su paso y vuelve;
    - caen polvo y hojas al aterrizar fuerte y con el pisotón;
    - bichos pequeños huyen y vuelven;
@@ -19,7 +24,7 @@
    - al vencer al jefe cambia toda la zona (luz, niebla, música, fauna).
 
    Diseño hecho en `design/narrativa/mundo-vivo.md` (parte A): cada sala pasa por tres estados (corrupta, limpia y viva), y cada zona curada tiene su propia luz, niebla, música y fauna.
-3. **Fauna propia de cada zona, sin combate** **[cola, tras el punto 1]**:
+3. **Fauna propia de cada zona, sin combate** **[en marcha]** (rama `fauna-zonas`; también un pájaro CC0 de verdad):
    - Lagos: peces y medusas pequeñas.
    - Sima: murciélagos colgando.
    - Hornos: salamandras.
