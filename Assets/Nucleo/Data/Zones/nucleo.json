@@ -99,7 +99,7 @@
    "boss": true,
    "mapX": 27,
    "mapY": 9,
-   "note": "Jefe final (provisional: el gólem guardián). Una sombra del gigante hecha de corrupción."
+   "note": "Jefe final: La Sombra del núcleo (docs/enemigos.md), el propio gólem del jugador hecho de corrupción. Al caer se deshace en luz hacia la puerta del núcleo."
   },
   {
    "id": "N3",

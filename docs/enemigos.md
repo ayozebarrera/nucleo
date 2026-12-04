@@ -227,6 +227,108 @@ casco, brazos, escudo, cuerpo, piernas; `runeOutStep` 0,35 s, y con ellas los pi
 Capturas (QA): `-nucleoBossAttack beamlow|beamhigh|bash|leap` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota;
 `-nucleoBossHealth <h>` empieza con esa vida (fase 2). Evidencias: `production/qa/evidence/centinela-jefe/`.
 
+## La Sombra del núcleo (jefe final, N2; `Assets/Nucleo/Data/sombra.json`)
+
+Lógica pura en `Assets/Nucleo/Scripts/Gameplay/ShadowLogic.cs` (`ShadowConfig`, `ShadowRules`, `ShadowBrain`; tests:
+`Assets/Tests/EditMode/ShadowLogicTests.cs`); vista en `Assets/Nucleo/Scripts/World/ShadowBoss.cs`. Sustituye al gólem
+guardián provisional de N2; la recompensa, la bandera `flag:N2:boss`, el núcleo de guardián y el paso a N3 (y al final)
+siguen igual (`ZoneGame.OnBossDefeated`).
+
+**Cuerpo** (`design/narrativa/final.md`: una sombra del gigante hecha de corrupción): el **propio gólem del jugador**
+(`StoneGiant`, modelo CC-BY "Golem" de Darwin Yamamoto, ya acreditado) a 6 m (2,5 × los 2,4 m del jugador), en violeta
+casi negro con **venas de corrupción** violeta que laten (`_CrackGlow` de NucleoToon), **cristales violeta-magenta** de
+Kenney `rock_tallA/B/C` (CC0) saliendo de la espalda, los hombros y los antebrazos (crecen al cambiar de fase), ojos y
+núcleo que brillan (Quaternius `Pebble_Round_1`), gotas de corrupción que caen de su cuerpo. Sin musgo: se distingue del
+jugador por el color (violeta frente a gris y verde) y el tamaño. Está 2,6 m por detrás del plano del héroe para que su
+brazo cercano no lo tape. Ninguna primitiva de Unity.
+
+**Imita los movimientos del jugador** con sus mismas poses (`StoneGiant.GiantPose`): puñetazo, pisotón, embestida y
+lanzar (orbes oscuros: la piedra lanzada del jugador, `ProcMesh.Rock`, con púas de cristal).
+
+Campos: `punchDamage` 2,2 (→ 46 puñetazos), `damage` 1 corazón, `phase2Health` 66, `phase3Health` 33, avisos ×0,92 / ×0,85
+y esperas ×0,85 / ×0,7 en fases 2 / 3 (avisos nunca por debajo de `EnemyCatalog.MinTelegraph`), `phaseShiftTime` 1,4
+(rugido al entrar en fase: no ataca), `defeatPurifyDelay` 3,2; cuerpo `height` 6, `bodyWidth` 2,8; paso `walkSpeed` 2,2,
+`keepDistance` 6, `firstAttackDelay` 1,5, `attackGap` 1,1; `seed`. Nunca el mismo ataque dos veces seguidas; el primer
+ataque de cada fase es el nuevo (embestida en la 2, o lanzar si el héroe está cerca; suelo en la 3).
+
+Fase 1 (100–66):
+- **Puñetazo** (`punch*`, a ≤ `punchRange` 7,5 m): echa el puño atrás y arriba, inclinado hacia atrás, con chispas en el
+  puño (aviso 0,8 s); se lanza `punchLunge` 2,4 m y golpea bajo, a la altura del héroe (caja `punchReach` 2,6 ×
+  `punchHeight` 2,6, 0,22 s). Respuesta: retroceder. Castigo: queda volcado con el puño en el suelo `punchRecover` 1,1 s.
+- **Pisotón** (`stomp*`): se agacha, brazos recogidos, el núcleo arde; en el suelo aparece la marca violeta de donde
+  caerá (el sitio del héroe al avisar) (aviso 0,9 s); salta (`stompApex` 3,6 m, `stompAir` 0,75 s, cae deprisa, pies
+  primero) y al caer suelta **dos ondas de cristal** (`shockSpeed` 8,5, alto 0,7, hasta 14 m). Respuesta: salir de la
+  marca y saltar la onda. Castigo: aplastado, manos en el suelo `stompRecover` 1,3 s.
+
+Fase 2 (66–33), además:
+- **Embestida** (`charge*`, a ≥ 5 m): se echa atrás con el hombro bajo y rasca el suelo (aviso 1 s) y cruza la sala a
+  `chargeSpeed` 12 m/s hasta 5 m más allá del héroe; caja de 1,8 m (se salta). Castigo 1,2 s (1,8 s si choca con el muro).
+- **Lanzar** (`throw*`, a ≥ 3 m): levanta la mano y un orbe oscuro crece en ella (aviso 0,9 s); lanza `throwCount` 3 orbes
+  (4 en fase 3) en arco sobre el héroe y a ±`throwSpacing` 3,2 m; cada uno marca su sitio en el suelo al salir y tarda
+  `throwFlight` 1,1 s (+0,12 s cada uno). Respuesta: ponerse entre marcas. Castigo `throwRecover` 1,1 s.
+
+Fase 3 (33–0), además: se **fragmenta** (trozos de su cuerpo se desprenden y flotan) y
+- **Suelo corrupto** (`floor*`): se arrodilla y clava los dos puños en el suelo (0,7 s); el suelo se divide en tramos de
+  `sectionWidth` 4 m y uno de cada dos (siempre el del héroe) **late en violeta** `floorWarn` 1,2 s; luego salen púas de
+  cristal (`spikeHeight` 1,2 m) durante `floorActive` 0,6 s. Los tramos seguros son igual de anchos. Él sigue arrodillado
+  todo ese tiempo y `floorRecover` 1,8 s más: la mayor ventana de castigo.
+
+Contacto: solo el puño al golpear, la caída del pisotón, la embestida, las ondas, los orbes y las púas; atravesarlo
+andando no hace daño. Derrota: se alza abriendo los brazos, sus venas pasan de violeta a luz cálida, los cristales salen
+volando, se hunde en sí mismo como una columna de luz y **motas de luz fluyen hacia la puerta del núcleo** (N3); a
+`defeatPurifyDelay` la purificación cierra el combate. Al volver a la sala no queda nada de la sombra.
+
+Capturas (QA): `-nucleoBossAttack punch|stomp|charge|throw|floor` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota;
+`-nucleoBossHealth <h>` empieza con esa vida (con el rugido de entrada en esa fase). Evidencias:
+`production/qa/evidence/jefe-final/` (idle, punch, stomp, charge, throw, shift, floor, defeat).
+
+## El Ahogado (jefe de Aguas muertas, M3; `Assets/Nucleo/Data/ahogado.json`)
+
+Lógica pura en `Assets/Nucleo/Scripts/Gameplay/DrownedLogic.cs` (`DrownedConfig`, `DrownedRules`, `DrownedBrain`; tests:
+`Assets/Tests/EditMode/DrownedLogicTests.cs`); vista en `Assets/Nucleo/Scripts/World/DrownedBoss.cs`. Sustituye al gólem
+guardián provisional de M3; la recompensa (LANZAR), la bandera `flag:M3:boss` y el núcleo de guardián siguen igual
+(`ZoneGame.OnBossDefeated`).
+
+**Cuerpo**: algo que se ahogó hace mucho en las salas inundadas del gigante y que la corrupción tomó; vive en el pozo
+inundado bajo la rejilla de la arena. Modelo CC0 animado: Quaternius "Frog" (`Assets/Art/Models/Creatures/ahogado.bytes`;
+`Assets/Art/CREDITS.md`), horneado con sus clips (Idle, Walk, Punch→Slam, Duck, Jump, Land, Death, Hit, Weapon→Spit), con la
+tripa hinchada (`--bone-scale Abdomen=1.18`) y el cuerpo más ancho y hondo (`reshape_creature.py --scale`), 3,6 m de alto,
+encorvado. Carne ahogada gris verdosa con la tripa más pálida, **ojos pálidos verde agua que brillan**, cristales violeta
+de corrupción en la espalda (los mismos que los enemigos), algas que cuelgan de la mandíbula y gotea siempre. Los
+tentáculos del barrido son Quaternius "Tentacle" (`tentaculo.bytes`) en violeta ahogado. Ninguna primitiva de Unity.
+
+Campos: `punchDamage` (2,6 → 39 puñetazos), `damage` (1 corazón), `phase2Health` (50), `phase2TelegraphMult` 0,85,
+`phase2GapMult` 0,7 (avisos nunca por debajo de `EnemyCatalog.MinTelegraph`), `defeatPurifyDelay` 2,6; cuerpo `height`,
+`bodyWidth`; paso `walkSpeed` 1,6, `keepDistance` 4, `firstAttackDelay` 1,2, `attackGap` 1; `spitMinDistance` 4 (la
+subida y el barrido siempre valen; elige al azar y nunca el mismo dos veces seguidas); `seed`.
+
+Ataques:
+- **Subida** (`sink*`, `rise*`): se deja caer por la rejilla (`sinkTime` 0,55 s; mientras está sumergido los puñetazos
+  pasan por encima), y donde va a salir —bajo el héroe, dentro del pozo— **hierven burbujas y salpicaduras** cada vez más
+  anchas (aviso `riseTelegraph` 1 s); revienta hacia arriba con los brazos en alto (`riseTime` 0,22 s, caja `riseWidth`
+  2,4 × `riseHeight` 3,2). Respuesta: apartarse de las burbujas. Castigo: se queda colgado sobre la rejilla, cabeza abajo,
+  boqueando `riseRecover` 1,6 s.
+- **Barrido** (`sweep*`): levanta los brazos para golpear la rejilla; en el muro del lado del héroe el agua hierve y asoma
+  la punta de un tentáculo (aviso 1 s). Luego **una fila de tentáculos azota el suelo desde ese muro hacia él**
+  (`sweepSpeed` 11 m/s, frente de `sweepHeight` 1,1 m: se salta), llega por la espalda del héroe. Castigo: doblado
+  `sweepRecover` 1,3 s.
+- **Escupitajo** (`spit*`): la garganta se hincha de luz verde pálida y se echa atrás (aviso 0,9 s), y escupe 2 gotas de
+  agua ahogada (3 en fase 2) en arco (`spitFlight` 0,85 s, `spitArc` 2,2 m) alrededor del héroe (`spitSpacing` 3,2 m). Cada
+  gota deja un **charco** (`puddleWidth` 2,2 m, `puddleTime` 4 s, 5,5 s en fase 2) que **frena la carrera** a
+  `puddleSlow` ×0,6 mientras se pisa (`GiantMotor.SpeedScale`); en el aire no frena, y nunca hace daño. Castigo
+  `spitRecover` 1,1 s.
+- **Fase 2** (≤ 50 %): el pozo rebosa: cada subida tira dos charcos a los lados (`risePuddleSpread` 3 m), escupe 3 gotas,
+  avisos ×0,85 y esperas ×0,7; los cristales brillan más.
+
+Contacto: solo la subida, el frente del barrido y las gotas en vuelo; atravesarle andando no hace daño. Derrota: se
+estremece, los cristales salen volando, cae y **se hunde despacio por la rejilla** entre burbujas; los charcos se secan y la
+luz verde ahogada se aclara a un agua tranquila (`calm*`, `ZoneLight.SetOverride` en `calmFade` 3 s). Al volver a la sala
+queda hundido en la rejilla, purificado, con la luz calmada.
+
+Capturas (QA): `-nucleoBossAttack rise|sweep|spit` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota;
+`-nucleoBossHealth <h>` empieza en fase 2; `-nucleoFlags "M3:boss"` la sala ya vencida. Evidencias:
+`production/qa/evidence/ahogado/`.
+
 ## Enemigos de Los Hornos y Las Ruinas
 
 Lógica pura en `Assets/Nucleo/Scripts/Gameplay/ZoneEnemyLogic.cs` (tests: `Assets/Tests/EditMode/ZoneEnemyLogicTests.cs`).

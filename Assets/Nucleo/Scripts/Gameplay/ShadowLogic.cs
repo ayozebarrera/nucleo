@@ -1,0 +1,470 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+// La Sombra del núcleo, the final boss (room N2, the heart of the world): a shadow of the giant made of corruption, the
+// player's own golem 2.5 times bigger, echoing his moves (punch, pisotón, embestida, lanzar). design/narrativa/final.md;
+// design/concepto.md "Decisión de combate (2026-12-02, tarde)": a light, responsive fight won by punching, every attack
+// telegraphed (>= EnemyCatalog.MinTelegraph), 1 heart per hit, a clear punish window after every attack. Three phases by
+// health. Numbers: Assets/Nucleo/Data/sombra.json (docs/enemigos.md, "La Sombra del núcleo"). Pure data and rules, no
+// scene access (unit-tested in ShadowLogicTests).
+
+namespace Nucleo.Gameplay
+{
+    /// <summary>Every gameplay number of La Sombra. Times in seconds, distances in metres, speeds in m/s. Defaults match
+    /// the shipped JSON so a missing file still gives a playable fight.</summary>
+    [Serializable]
+    public sealed class ShadowConfig
+    {
+        [Header("Health and phases")]
+        /// <summary>Health lost per punch (of 100).</summary>
+        public float punchDamage = 2.2f;
+        /// <summary>Hearts every hit takes.</summary>
+        public int damage = 1;
+        /// <summary>Health at or below which phase 2 (charge, thrown orbs) and phase 3 (the floor corrupts) start.</summary>
+        public float phase2Health = 66f, phase3Health = 33f;
+        /// <summary>Telegraph multipliers in phases 2 and 3 (never below the minimum).</summary>
+        public float phase2TelegraphMult = 0.92f, phase3TelegraphMult = 0.85f;
+        /// <summary>Gap multipliers between attacks in phases 2 and 3.</summary>
+        public float phase2GapMult = 0.85f, phase3GapMult = 0.7f;
+        /// <summary>The shift into a new phase: he roars and the corruption grows (no attack meanwhile).</summary>
+        public float phaseShiftTime = 1.4f;
+        /// <summary>After the last punch he dissolves into light; the purification plays this long after.</summary>
+        public float defeatPurifyDelay = 3.2f;
+
+        [Header("Body")]
+        /// <summary>Height (m; the player's golem is 2.4) and the width of his body box.</summary>
+        public float height = 6f, bodyWidth = 2.8f;
+
+        [Header("Walk")]
+        public float walkSpeed = 2.2f, keepDistance = 6f;
+        /// <summary>Wait before the first attack and between attacks (after the punish window).</summary>
+        public float firstAttackDelay = 1.5f, attackGap = 1.1f;
+
+        [Header("Punch (the player's punch, mirrored: fist pulled back, then a lunge and a low hook)")]
+        /// <summary>The punch is open within this distance of the hero.</summary>
+        public float punchRange = 7.5f;
+        public float punchTelegraph = 0.8f, punchActive = 0.22f, punchRecover = 1.1f;
+        /// <summary>He lunges this far forward as he throws it; the fist's hurt box reaches this far past his front and is
+        /// this wide and tall (from the floor).</summary>
+        public float punchLunge = 2.4f, punchReach = 2.6f, punchWidth = 2.4f, punchHeight = 2.6f;
+
+        [Header("Pisotón (crouches, the core flares; leaps onto the hero's spot; shockwaves both ways)")]
+        public float stompTelegraph = 0.9f, stompAir = 0.75f, stompRecover = 1.3f;
+        /// <summary>Height of the leap (m): he rises for most of it and drops fast, feet first, like the player's pisotón.</summary>
+        public float stompApex = 3.6f;
+        /// <summary>Hurt box under him as he lands (width, height).</summary>
+        public float stompWidth = 3.2f, stompHeight = 2f;
+        public float shockSpeed = 8.5f, shockHeight = 0.7f, shockWidth = 0.9f, shockRange = 14f;
+
+        [Header("Embestida (phase 2+: rears back shoulder-down, then runs across the room)")]
+        public float chargeMinDistance = 5f;
+        public float chargeTelegraph = 1.0f, chargeSpeed = 12f, chargeOvershoot = 5f, chargeWallMargin = 1.6f;
+        /// <summary>Height of his hurt box while he runs (the hero jumps over it; jump ≈ 2.3 m).</summary>
+        public float chargeHurtHeight = 1.8f;
+        public float chargeRecover = 1.2f, chargeCrashRecover = 1.8f;
+
+        [Header("Lanzar (phase 2+: a dark orb grows in his raised hand; he throws corruption orbs that arc onto the hero)")]
+        public float throwMinDistance = 3f;
+        public float throwTelegraph = 0.9f, throwRecover = 1.1f;
+        /// <summary>Orbs per throw (phase 2 / phase 3), spacing of their landing spots around the hero, flight time, and the
+        /// radius that hurts.</summary>
+        public int throwCount = 3, throwCountPhase3 = 4;
+        public float throwSpacing = 3.2f, throwFlight = 1.1f, throwStagger = 0.12f, orbRadius = 0.6f;
+
+        [Header("Corrupted floor (phase 3: kneels, fists in the floor; floor sections pulse, then spike)")]
+        public float floorTelegraph = 0.7f, floorWarn = 1.2f, floorActive = 0.6f, floorRecover = 1.8f;
+        /// <summary>Section width (safe sections between are as wide) and the spikes' height.</summary>
+        public float sectionWidth = 4f, spikeHeight = 1.2f;
+
+        /// <summary>Seed of his choices (the same fight every run).</summary>
+        public int seed = 20261205;
+
+        /// <summary>Every base telegraph (and the floor warning), for checks.</summary>
+        public float[] Telegraphs => new[] { punchTelegraph, stompTelegraph, chargeTelegraph, throwTelegraph, floorTelegraph + floorWarn };
+
+        /// <summary>Telegraph multiplier of a phase (1..3).</summary>
+        public float TelegraphMult(int phase) => phase >= 3 ? phase3TelegraphMult : phase == 2 ? phase2TelegraphMult : 1f;
+
+        /// <summary>Gap multiplier of a phase (1..3).</summary>
+        public float GapMult(int phase) => phase >= 3 ? phase3GapMult : phase == 2 ? phase2GapMult : 1f;
+
+        /// <summary>The telegraph actually used in <paramref name="phase"/>, never below <see cref="EnemyCatalog.MinTelegraph"/>.</summary>
+        public float Telegraph(float baseSeconds, int phase) => Mathf.Max(EnemyCatalog.MinTelegraph, baseSeconds * TelegraphMult(phase));
+
+        /// <summary>Parses the JSON (fields left out keep their defaults).</summary>
+        public static ShadowConfig FromJson(string json)
+        {
+            var c = new ShadowConfig();
+            if (!string.IsNullOrEmpty(json)) JsonUtility.FromJsonOverwrite(json, c);
+            return c;
+        }
+    }
+
+    /// <summary>Geometry of the fight (pure).</summary>
+    public static class ShadowRules
+    {
+        /// <summary>Phase (1..3) for <paramref name="health"/>.</summary>
+        public static int PhaseFor(float health, ShadowConfig c) => health <= c.phase3Health ? 3 : health <= c.phase2Health ? 2 : 1;
+
+        /// <summary>Where the charge ends: past the hero by <paramref name="overshoot"/>, stopped <paramref name="margin"/>
+        /// from the wall.</summary>
+        public static float ChargeEnd(float fromX, float heroX, float overshoot, float minX, float maxX, float margin)
+        {
+            int dir = heroX >= fromX ? 1 : -1;
+            return Mathf.Clamp(heroX + dir * overshoot, minX + margin, maxX - margin);
+        }
+
+        /// <summary>True if a charge ending at <paramref name="endX"/> runs into the wall (it was clamped).</summary>
+        public static bool ChargeCrashes(float endX, float minX, float maxX, float margin) =>
+            endX <= minX + margin + 0.01f || endX >= maxX - margin - 0.01f;
+
+        /// <summary>Landing spots of the orbs: <paramref name="count"/> centres <paramref name="spacing"/> apart, the first on
+        /// the hero, the rest alternating behind and ahead of him; all kept inside the arena.</summary>
+        public static float[] OrbSpots(float heroX, int count, float spacing, float minX, float maxX)
+        {
+            count = Mathf.Max(0, count);
+            var xs = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                int k = (i + 1) / 2, sign = i % 2 == 1 ? -1 : 1;
+                xs[i] = Mathf.Clamp(heroX + sign * k * spacing, minX + 0.5f, maxX - 0.5f);
+            }
+            return xs;
+        }
+
+        /// <summary>The corrupted floor sections [x0, x1] for a pattern: the arena split in sections of
+        /// <paramref name="width"/>, every other one (starting with <paramref name="parity"/>) corrupts, so the safe ones are
+        /// just as wide.</summary>
+        public static List<Vector2> FloorSections(float minX, float maxX, float width, int parity)
+        {
+            var list = new List<Vector2>();
+            width = Mathf.Max(0.5f, width);
+            int n = Mathf.Max(1, Mathf.FloorToInt((maxX - minX) / width));
+            float w = (maxX - minX) / n; // stretched to fill the arena exactly
+            for (int i = 0; i < n; i++)
+                if ((i & 1) == (parity & 1)) list.Add(new Vector2(minX + i * w, minX + (i + 1) * w));
+            return list;
+        }
+
+        /// <summary>Parity of the floor pattern that leaves the hero standing on a corrupted section (he has to move).</summary>
+        public static int ParityUnder(float heroX, float minX, float maxX, float width)
+        {
+            width = Mathf.Max(0.5f, width);
+            int n = Mathf.Max(1, Mathf.FloorToInt((maxX - minX) / width));
+            float w = (maxX - minX) / n;
+            int i = Mathf.Clamp(Mathf.FloorToInt((heroX - minX) / w), 0, n - 1);
+            return i & 1;
+        }
+
+        /// <summary>Position on the orb's arc from <paramref name="from"/> to the floor at <paramref name="toX"/>, k in [0,1].</summary>
+        public static Vector2 OrbArc(Vector2 from, float toX, float floorY, float apex, float k)
+        {
+            k = Mathf.Clamp01(k);
+            float x = Mathf.Lerp(from.x, toX, k);
+            float y = Mathf.Lerp(from.y, floorY, k) + apex * 4f * k * (1f - k);
+            return new Vector2(x, y);
+        }
+
+        /// <summary>Feet height of the pisotón's leap at k in [0,1]: up over the first 65 %, then a fast drop to 0.</summary>
+        public static float LeapLift(float k, float apex)
+        {
+            k = Mathf.Clamp01(k);
+            if (k < 0.65f) return apex * Mathf.Sin(k / 0.65f * Mathf.PI * 0.5f);
+            float f = (k - 0.65f) / 0.35f;
+            return apex * (1f - f * f);
+        }
+
+        /// <summary>Shockwave front <paramref name="t"/> s after leaving <paramref name="startX"/>.</summary>
+        public static float WaveX(float startX, int dir, float speed, float t) => startX + dir * speed * Mathf.Max(0f, t);
+
+        /// <summary>True if the box centred on x (bottom at <paramref name="bottom"/>, w × h) touches the hero's box.</summary>
+        public static bool Touches(float x, float bottom, float w, float h, Rect hero) =>
+            new Rect(x - w * 0.5f, bottom, w, h).Overlaps(hero);
+    }
+
+    /// <summary>His states.</summary>
+    public enum ShadowState
+    {
+        Dormant, Walk, Shift,
+        PunchTelegraph, Punch, PunchRecover,
+        StompTelegraph, StompAir, StompRecover,
+        ChargeTelegraph, Charge, ChargeRecover,
+        ThrowTelegraph, ThrowRecover,
+        FloorTelegraph, FloorRecover,
+        Defeated
+    }
+
+    /// <summary>His attacks.</summary>
+    public enum ShadowAttack { Punch, Stomp, Charge, Throw, Floor }
+
+    /// <summary>
+    /// La Sombra's mind (no scene access). Transitions (explicit):
+    /// <code>
+    /// Dormant         → Walk             (Engage)
+    /// Walk            → Shift            (the phase went up since he last showed it; once per phase)
+    /// Shift           → Walk             (phaseShiftTime over; the first attack of the new phase is its new move)
+    /// Walk            → *Telegraph       (timer out; options by distance and phase, never the same twice in a row)
+    /// PunchTelegraph  → Punch            → PunchRecover   (Punched at the lunge)
+    /// StompTelegraph  → StompAir         → StompRecover   (Stomped on landing: shockwaves)
+    /// ChargeTelegraph → Charge           → ChargeRecover  (reached ChargeEndX or 4 s)
+    /// ThrowTelegraph  → ThrowRecover     (Thrown: the orbs leave)
+    /// FloorTelegraph  → FloorRecover     (FloorMarked: sections pulse floorWarn, then spike floorActive)
+    /// *Recover        → Walk             (recover over: the punish window)
+    /// any             → Defeated         (health 0; final)
+    /// </code>
+    /// </summary>
+    public sealed class ShadowBrain
+    {
+        readonly ShadowConfig c;
+        readonly float minX, maxX, wallMin, wallMax;
+        readonly System.Random rng;
+        float nextAttack, tel, airFrom, punchFrom;
+        ShadowAttack lastAttack;
+        bool hasLast, firstOfPhase;
+        int floorParity;
+
+        /// <summary>Feet x.</summary>
+        public float X { get; private set; }
+        /// <summary>Feet height above the floor (the pisotón's leap).</summary>
+        public float Lift { get; private set; }
+        /// <summary>+1 facing right, -1 left.</summary>
+        public int Facing { get; private set; } = -1;
+        /// <summary>Current state.</summary>
+        public ShadowState State { get; private set; } = ShadowState.Dormant;
+        /// <summary>Seconds in the current state.</summary>
+        public float StateTime { get; private set; }
+        /// <summary>Health in [0, 100].</summary>
+        public float Health { get; private set; } = 100f;
+        /// <summary>Phase from health (1..3).</summary>
+        public int Phase => ShadowRules.PhaseFor(Health, c);
+        /// <summary>The phase he has shown (the Shift plays when <see cref="Phase"/> gets ahead of it).</summary>
+        public int ShownPhase { get; private set; } = 1;
+        /// <summary>Length of the current telegraph (s).</summary>
+        public float TelegraphTime => tel;
+        /// <summary>Progress of the current telegraph in [0, 1] (0 outside one).</summary>
+        public float TelegraphProgress => IsTelegraph ? Mathf.Clamp01(StateTime / Mathf.Max(0.01f, tel)) : 0f;
+        /// <summary>True while an attack is being announced.</summary>
+        public bool IsTelegraph => State is ShadowState.PunchTelegraph or ShadowState.StompTelegraph or ShadowState.ChargeTelegraph
+            or ShadowState.ThrowTelegraph or ShadowState.FloorTelegraph;
+        /// <summary>True while his body hurts (the lunge, the landing, the run).</summary>
+        public bool IsActive => State is ShadowState.Punch or ShadowState.StompAir or ShadowState.Charge;
+        /// <summary>True in the punish window after an attack.</summary>
+        public bool IsRecovering => State is ShadowState.PunchRecover or ShadowState.StompRecover or ShadowState.ChargeRecover
+            or ShadowState.ThrowRecover or ShadowState.FloorRecover;
+        /// <summary>Length of the current recover (s).</summary>
+        public float RecoverTime { get; private set; }
+        /// <summary>Where the pisotón lands (set when announced).</summary>
+        public float StompX { get; private set; }
+        /// <summary>The charge's end, and whether it ends against the wall.</summary>
+        public float ChargeEndX { get; private set; }
+        /// <summary>See <see cref="ChargeEndX"/>.</summary>
+        public bool ChargeCrash { get; private set; }
+        /// <summary>Centre of the fist's hurt box during the punch.</summary>
+        public float PunchX => X + Facing * (c.bodyWidth * 0.5f + c.punchReach * 0.5f);
+        /// <summary>Forces every attack to be this one (captures).</summary>
+        public ShadowAttack? Forced;
+
+        /// <summary>The pisotón landed at x (shockwaves leave both ways).</summary>
+        public event Action<float> Stomped;
+        /// <summary>The orbs leave toward these floor spots.</summary>
+        public event Action<float[]> Thrown;
+        /// <summary>The floor corrupts in these sections (x0, x1): they pulse for floorWarn, then spike for floorActive.</summary>
+        public event Action<List<Vector2>> FloorMarked;
+        /// <summary>The phase went up (2 or 3): the roar.</summary>
+        public event Action<int> PhaseShifted;
+
+        /// <summary>A brain at <paramref name="x"/> in the arena [<paramref name="arenaMin"/>, <paramref name="arenaMax"/>]
+        /// (inner wall faces; his feet keep half his body inside).</summary>
+        public ShadowBrain(ShadowConfig config, float arenaMin, float arenaMax, float x)
+        {
+            c = config ?? new ShadowConfig(); rng = new System.Random(c.seed);
+            wallMin = arenaMin; wallMax = Mathf.Max(arenaMin, arenaMax);
+            float half = c.bodyWidth * 0.5f;
+            minX = wallMin + half; maxX = Mathf.Max(minX, wallMax - half);
+            X = Mathf.Clamp(x, minX, maxX); nextAttack = c.firstAttackDelay;
+        }
+
+        /// <summary>The hero came close: the fight starts.</summary>
+        public void Engage() { if (State == ShadowState.Dormant) Enter(ShadowState.Walk); }
+
+        /// <summary>Starts the fight at <paramref name="health"/> (captures of later phases). With
+        /// <paramref name="phaseShown"/> that phase counts as shown; without it the shift into it plays first.</summary>
+        public void SetHealth(float health, bool phaseShown = true)
+        {
+            if (State == ShadowState.Defeated) return;
+            Health = Mathf.Clamp(health, 0.01f, 100f);
+            if (phaseShown) ShownPhase = Phase;
+        }
+
+        /// <summary>A punch: health goes down by <paramref name="amount"/>; returns true if that beat him.</summary>
+        public bool Hit(float amount)
+        {
+            if (State == ShadowState.Defeated) return false;
+            Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount));
+            if (Health > 0f) return false;
+            Lift = 0f;
+            Enter(ShadowState.Defeated);
+            return true;
+        }
+
+        void Enter(ShadowState s) { State = s; StateTime = 0f; }
+
+        float Tel(float b) => tel = c.Telegraph(b, Phase);
+
+        /// <summary>The attacks open with the hero at <paramref name="heroX"/> in the current phase; never the same twice in
+        /// a row when more than one is open.</summary>
+        public List<ShadowAttack> Options(float heroX)
+        {
+            float d = Mathf.Abs(heroX - X);
+            int ph = Phase;
+            var o = new List<ShadowAttack>();
+            if (d <= c.punchRange) o.Add(ShadowAttack.Punch);
+            o.Add(ShadowAttack.Stomp);
+            if (ph >= 2 && d >= c.chargeMinDistance) o.Add(ShadowAttack.Charge);
+            if (ph >= 2 && d >= c.throwMinDistance) o.Add(ShadowAttack.Throw);
+            if (ph >= 3) o.Add(ShadowAttack.Floor);
+            if (hasLast && o.Count > 1) o.Remove(lastAttack);
+            return o;
+        }
+
+        /// <summary>Advances the mind by <paramref name="dt"/>; <paramref name="heroX"/> is the hero's feet x.</summary>
+        public void Tick(float dt, float heroX)
+        {
+            StateTime += dt;
+            switch (State)
+            {
+                case ShadowState.Walk:
+                {
+                    if (Phase > ShownPhase)
+                    {
+                        ShownPhase = Phase; firstOfPhase = true;
+                        Enter(ShadowState.Shift);
+                        PhaseShifted?.Invoke(ShownPhase);
+                        break;
+                    }
+                    Face(heroX);
+                    float d = Mathf.Abs(heroX - X);
+                    if (d > c.keepDistance + 0.3f) X = Mathf.Clamp(X + Facing * c.walkSpeed * dt, minX, maxX);
+                    nextAttack -= dt;
+                    if (nextAttack <= 0f) Begin(Choose(heroX), heroX);
+                    break;
+                }
+                case ShadowState.Shift:
+                    if (StateTime >= c.phaseShiftTime) { Enter(ShadowState.Walk); nextAttack = 0.4f; }
+                    break;
+                case ShadowState.PunchTelegraph:
+                    if (StateTime >= tel) { punchFrom = X; Enter(ShadowState.Punch); }
+                    break;
+                case ShadowState.Punch:
+                {
+                    float k = Mathf.Clamp01(StateTime / Mathf.Max(0.01f, c.punchActive));
+                    X = Mathf.Clamp(punchFrom + Facing * c.punchLunge * Mathf.Sqrt(k), minX, maxX);
+                    if (StateTime >= c.punchActive) Recover(c.punchRecover, ShadowState.PunchRecover);
+                    break;
+                }
+                case ShadowState.StompTelegraph:
+                    if (StateTime >= tel) { airFrom = X; Enter(ShadowState.StompAir); }
+                    break;
+                case ShadowState.StompAir:
+                {
+                    float k = Mathf.Clamp01(StateTime / Mathf.Max(0.05f, c.stompAir));
+                    X = Mathf.Lerp(airFrom, StompX, Mathf.SmoothStep(0f, 1f, k));
+                    Lift = ShadowRules.LeapLift(k, c.stompApex);
+                    if (StateTime >= c.stompAir)
+                    {
+                        X = StompX; Lift = 0f;
+                        Stomped?.Invoke(X);
+                        Recover(c.stompRecover, ShadowState.StompRecover);
+                    }
+                    break;
+                }
+                case ShadowState.ChargeTelegraph:
+                    if (StateTime >= tel) Enter(ShadowState.Charge);
+                    break;
+                case ShadowState.Charge:
+                {
+                    float step = c.chargeSpeed * dt;
+                    X = Mathf.Abs(ChargeEndX - X) <= step ? ChargeEndX : X + Facing * step;
+                    if (Mathf.Approximately(X, ChargeEndX) || StateTime > 4f)
+                        Recover(ChargeCrash ? c.chargeCrashRecover : c.chargeRecover, ShadowState.ChargeRecover);
+                    break;
+                }
+                case ShadowState.ThrowTelegraph:
+                    if (StateTime >= tel)
+                    {
+                        Thrown?.Invoke(ShadowRules.OrbSpots(heroX, Phase >= 3 ? c.throwCountPhase3 : c.throwCount, c.throwSpacing, wallMin, wallMax));
+                        Recover(c.throwRecover, ShadowState.ThrowRecover);
+                    }
+                    break;
+                case ShadowState.FloorTelegraph:
+                    if (StateTime >= tel)
+                    {
+                        FloorMarked?.Invoke(ShadowRules.FloorSections(wallMin, wallMax, c.sectionWidth, floorParity));
+                        // he stays kneeling, fists in the floor, while the floor warns and spikes, and a moment after
+                        Recover(c.floorWarn + c.floorActive + c.floorRecover, ShadowState.FloorRecover);
+                    }
+                    break;
+                case ShadowState.PunchRecover:
+                case ShadowState.StompRecover:
+                case ShadowState.ChargeRecover:
+                case ShadowState.ThrowRecover:
+                case ShadowState.FloorRecover:
+                    if (StateTime >= RecoverTime)
+                    {
+                        Enter(ShadowState.Walk);
+                        nextAttack = c.attackGap * c.GapMult(Phase);
+                    }
+                    break;
+            }
+        }
+
+        void Recover(float t, ShadowState s) { RecoverTime = t; Enter(s); }
+
+        void Face(float heroX) { if (Mathf.Abs(heroX - X) > 0.3f) Facing = heroX >= X ? 1 : -1; }
+
+        ShadowAttack Choose(float heroX)
+        {
+            if (Forced is ShadowAttack f) return f;
+            var o = Options(heroX);
+            if (firstOfPhase)
+            {
+                // the first attack of a new phase is its new move: the charge (2), the floor (3)
+                firstOfPhase = false;
+                var intro = ShownPhase >= 3 ? ShadowAttack.Floor : ShadowAttack.Charge;
+                if (intro != ShadowAttack.Charge || Mathf.Abs(heroX - X) >= c.chargeMinDistance) return intro;
+                return ShadowAttack.Throw;
+            }
+            return o[rng.Next(o.Count)];
+        }
+
+        void Begin(ShadowAttack a, float heroX)
+        {
+            lastAttack = a; hasLast = true;
+            Face(heroX);
+            switch (a)
+            {
+                case ShadowAttack.Punch:
+                    Tel(c.punchTelegraph); Enter(ShadowState.PunchTelegraph);
+                    break;
+                case ShadowAttack.Stomp:
+                    StompX = Mathf.Clamp(heroX, minX, maxX);
+                    Tel(c.stompTelegraph); Enter(ShadowState.StompTelegraph);
+                    break;
+                case ShadowAttack.Charge:
+                    ChargeEndX = ShadowRules.ChargeEnd(X, heroX, c.chargeOvershoot, wallMin, wallMax, c.chargeWallMargin + c.bodyWidth * 0.5f);
+                    ChargeCrash = ShadowRules.ChargeCrashes(ChargeEndX, wallMin, wallMax, c.chargeWallMargin + c.bodyWidth * 0.5f);
+                    if (Mathf.Abs(ChargeEndX - X) > 0.1f) Facing = ChargeEndX > X ? 1 : -1;
+                    Tel(c.chargeTelegraph); Enter(ShadowState.ChargeTelegraph);
+                    break;
+                case ShadowAttack.Throw:
+                    Tel(c.throwTelegraph); Enter(ShadowState.ThrowTelegraph);
+                    break;
+                case ShadowAttack.Floor:
+                    floorParity = ShadowRules.ParityUnder(heroX, wallMin, wallMax, c.sectionWidth);
+                    Tel(c.floorTelegraph); Enter(ShadowState.FloorTelegraph);
+                    break;
+            }
+        }
+    }
+}

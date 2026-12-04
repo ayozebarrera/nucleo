@@ -79,7 +79,7 @@ con coro: la pregunta abierta del prólogo se cierra. Acorde de Re mantenido al 
 
 - **Final con elección** (`concepto.md`: sacrificarse o sobrevivir): no está. Se construye el final de sacrificio, que es
   el que la historia escrita sostiene; la elección queda para cuando exista el jefe final.
-- **N2, el jefe final**, sigue siendo el gólem guardián genérico; no se ha tocado. El final no depende de él.
+- **N2, el jefe final**: hecho (2026-12-04), La Sombra del núcleo (`docs/enemigos.md`): el gólem del jugador hecho de corrupción; al caer se deshace en luz que fluye hacia la puerta del núcleo. El final no depende de él.
 - **N3** es una sala de bloques con un altar genérico: no hay "corazón del mundo" modelado; la sala se ve como una cueva
   de La Grieta (bioma `grieta`). El gólem se acurruca sobre el altar en vez de fundirse con un núcleo.
 - **Créditos con nombres propios:** solo "Capua Studios" (el `companyName` del proyecto). Los nombres de personas los

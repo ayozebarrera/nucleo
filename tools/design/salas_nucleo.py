@@ -33,7 +33,7 @@ r.carve(1, 23, 58, 26)
 r.put(30, 26, "B")
 r.door_side("L", 24, 26, "1").door_side("R", 24, 26, "2")
 r.save({"1": "N1.2", "2": "N3.1"}, boss=True, mapxy=(27, 9),
-       note="Jefe final (provisional: el gólem guardián). Una sombra del gigante hecha de corrupción.")
+       note="Jefe final: La Sombra del núcleo (docs/enemigos.md), el propio gólem del jugador hecho de corrupción. Al caer se deshace en luz hacia la puerta del núcleo.")
 
 # ---------------------------------------------------------------- N3: the core
 r = Room("N3", "El núcleo", 30, 18)

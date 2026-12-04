@@ -33,6 +33,8 @@ namespace Nucleo.Gameplay
     {
         /// <summary>Powers, in order.</summary>
         public ProgressAbility[] abilities = Array.Empty<ProgressAbility>();
+        /// <summary>Keys of the things carried for someone (inscription, light stone, seed, compass), in order.</summary>
+        public string[] keyItems = Array.Empty<string>();
         /// <summary>Memories, in order.</summary>
         public ProgressMemory[] memories = Array.Empty<ProgressMemory>();
 

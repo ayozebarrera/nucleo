@@ -1,0 +1,15 @@
+{
+  "_doc": "The boss health bar (BossBar.cs, design/arte/ui-estilo.md): where the phase marks stand, per boss room (health 0-100 at which the boss changes phase; they mirror each boss's own config: guardian-grieta.json phase2Health, guardian-bosque.json phaseThresholds, serpiente.json, capataz.json). A room not listed gets defaultMarks. Timings in seconds.",
+  "defaultMarks": [50],
+  "rooms": [
+    { "room": "G11", "marks": [50] },
+    { "room": "B10", "marks": [66, 33] },
+    { "room": "L8", "marks": [50] },
+    { "room": "F6", "marks": [50] }
+  ],
+  "widthFraction": 0.4,
+  "hitFlash": 0.12,
+  "drainDelay": 0.25,
+  "drainPerSecond": 60,
+  "breakSeconds": 1.1
+}

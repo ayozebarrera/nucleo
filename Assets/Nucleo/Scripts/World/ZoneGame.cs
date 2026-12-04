@@ -27,12 +27,14 @@ namespace Nucleo.World
         [SerializeField] TextAsset[] extraZones, biomeFiles;
         readonly Dictionary<string, (BiomeDef def, Dictionary<string, Material> mats)> biomes = new();
         readonly List<ZoneDef> zones = new();
-        [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue, vetasData, guardianConfig, forestGuardianConfig, serpentConfig, foremanConfig, wardenConfig;
+        [SerializeField] TextAsset zoneFile, golemModel, motorConfig, friendDialogue, vetasData, guardianConfig, forestGuardianConfig, serpentConfig, foremanConfig, wardenConfig, shadowConfig, drownedConfig;
         GuardianConfig guardianTuning;
         ForestGuardianConfig forestGuardianTuning;
         SerpentConfig serpentTuning;
         ForemanConfig foremanTuning;
         WardenConfig wardenTuning;
+        ShadowConfig shadowTuning;
+        DrownedConfig drownedTuning;
         VetaCatalog vetaCatalog;
         VetaLoadout loadout;
         [SerializeField] TextAsset abilitiesData;
@@ -127,15 +129,19 @@ namespace Nucleo.World
             Save();
         }
         readonly HeartStoneToast heartToast = new();
+        readonly HudLife hudLife = new();
+        readonly BossBar bossBar = new();
+        // QA (captures): -nucleoHudHit / -nucleoHudHeal <s>, -nucleoBossBar <health>[,<ghost>[,<flash 0|1>]].
+        float hudHitAt = -1f, hudHealAt = -1f; float[] bossBarArg; BossBarConfig bossBarCfg;
         float heartStonePickupAt = -1f; // -nucleoHeartStonePickup <s>: a forced pickup for captures
-        [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel, murcielagoModel, escoriaModel, centinelaModel, capatazModel, centinelaJefeModel;
+        [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel, murcielagoModel, escoriaModel, centinelaModel, capatazModel, centinelaJefeModel, ahogadoModel, tentaculoModel;
         EnemyCatalog enemyCatalog = new();
 
         /// <summary>Tuning of the small enemies (Assets/Nucleo/Data/enemigos.json).</summary>
         public EnemyCatalog Enemies => enemyCatalog;
 
         /// <summary>The baked creature called <paramref name="name"/> ("larva", "polilla", "brote").</summary>
-        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, "escarabajo" => escarabajoModel, "murcielago" => murcielagoModel, "escoria" => escoriaModel, "centinela" => centinelaModel, "capataz" => capatazModel, "centinela_jefe" => centinelaJefeModel, _ => null };
+        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, "escarabajo" => escarabajoModel, "murcielago" => murcielagoModel, "escoria" => escoriaModel, "centinela" => centinelaModel, "capataz" => capatazModel, "centinela_jefe" => centinelaJefeModel, "ahogado" => ahogadoModel, "tentaculo" => tentaculoModel, _ => null };
 
         /// <summary>A new toon material with the four ramp colours (hex), for entities that need their own copy (flashes).</summary>
         public Material NewToon(string shadow, string mid, string light, string high) => Toon(shadow, mid, light, high);
@@ -318,6 +324,10 @@ namespace Nucleo.World
         public Vector3 PlayerPosition => giant.transform.position;
         /// <summary>World bounds of the giant's body.</summary>
         public Bounds PlayerBounds => giant.BodyBounds;
+        /// <summary>True while the hero stands on the floor.</summary>
+        public bool PlayerGrounded => giant != null && giant.Motor.Grounded;
+        /// <summary>Multiplies the hero's run speed (El Ahogado's puddles; 1 = normal).</summary>
+        public void SetPlayerSpeedScale(float k) { if (giant != null) giant.Motor.SpeedScale = k; }
 
         /// <summary>The giant's velocity (m/s).</summary>
         public Vector2 PlayerVelocity => giant.Motor.Velocity;
@@ -445,6 +455,8 @@ namespace Nucleo.World
             serpentTuning = SerpentConfig.FromJson(serpentConfig != null ? serpentConfig.text : null);
             foremanTuning = ForemanConfig.FromJson(foremanConfig != null ? foremanConfig.text : null);
             wardenTuning = WardenConfig.FromJson(wardenConfig != null ? wardenConfig.text : null);
+            shadowTuning = ShadowConfig.FromJson(shadowConfig != null ? shadowConfig.text : null);
+            drownedTuning = DrownedConfig.FromJson(drownedConfig != null ? drownedConfig.text : null);
             Loc.MigrateSaveFolder();
             TitleScreen.MigrateLegacy();
             savePath = TitleScreen.SlotPath(0);
@@ -452,6 +464,7 @@ namespace Nucleo.World
             title.Open = !unattended || Arg("-nucleoTitle");
             state = !title.Open && !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
             mapScreen.Colors = MapColorsDef.FromJson(mapColorsData != null ? mapColorsData.text : null);
+            mapScreen.Inventory.KnuckleMax = shopCfg.knuckles.maxLevel; mapScreen.Inventory.CarapaceMax = shopCfg.carapace.maxLevel; mapScreen.Inventory.Hearts = heartCfg;
             mapScreen.Remember(state); // what the save already shows; anything forced below colours in on the map
             foreach (var k in ArgValue("-nucleoKeys", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Give(k.Trim());
             // -nucleoPurified G1,G3: every corruption of those rooms cleared (map captures before | after).
@@ -460,6 +473,19 @@ namespace Nucleo.World
             foreach (var f in ArgValue("-nucleoFlags", "").Split(";", StringSplitOptions.RemoveEmptyEntries)) state.SetFlag(f.Trim()); // ids contain commas
             foreach (var v in ArgValue("-nucleoVisited", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Visit(v.Trim());
             if (int.TryParse(ArgValue("-nucleoMap", ""), out int page)) { showMap = true; mapScreen.Page = page; }
+            // -nucleoInvSel <id|kind>: the inventory tile chosen (PURIFICAR, talon_de_roca, Shards, Amber...); -nucleoShards <n>:
+            // n esquirlas de memoria; -nucleoInv half|full: a save half way / with everything, for captures of the page.
+            if (Arg("-nucleoInvSel")) mapScreen.Inventory.Select(ArgValue("-nucleoInvSel", ""));
+            if (int.TryParse(ArgValue("-nucleoShards", ""), out int shardsArg)) state.fragments = Mathf.Max(0, shardsArg);
+            string invArg = ArgValue("-nucleoInv", "");
+            if (invArg is "half" or "full")
+            {
+                bool all = invArg == "full";
+                foreach (var k in (all ? "PURIFICAR,LIANAS,LEER,PISOTON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,INSCRIPCION,PIEDRA_LUZ,SEMILLA,BRUJULA,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4" : "PURIFICAR,LIANAS,LEER,PISOTON,SETAS,INSCRIPCION,PIEDRA_LUZ,MEMORIA_1,MEMORIA_2").Split(',')) state.Give(k);
+                state.fragments = all ? Inventory.ShardTotal(zones) : 5;
+                state.heartStones = all ? 5 : 2; state.amber = all ? 2480 : 312;
+                state.guardianCores = all ? 3 : 1; state.knuckleLevel = all ? 3 : 1; state.carapaceLevel = all ? 2 : 0; state.extraSlots = all ? 2 : 0;
+            }
             // -nucleoMarkers "G1:0.5:0.5:0;G3:1.2:0.4:2": map markers (room:u:v:glyph) for captures; -nucleoGlyph n: the chosen glyph.
             state.markers.AddRange(MapMarkers.Parse(ArgValue("-nucleoMarkers", "")));
             if (int.TryParse(ArgValue("-nucleoGlyph", ""), out int glyphArg)) mapScreen.Glyph = MapMarkers.Cycle(glyphArg, 0);
@@ -467,6 +493,15 @@ namespace Nucleo.World
             if (int.TryParse(ArgValue("-nucleoHeartStones", ""), out int stones)) state.heartStones = Mathf.Max(0, stones);
             HeartStones.Reconcile(state, heartCfg);
             heartStonePickupAt = float.Parse(ArgValue("-nucleoHeartStonePickup", "-1"), CultureInfo.InvariantCulture);
+            hudHitAt = float.Parse(ArgValue("-nucleoHudHit", "-1"), CultureInfo.InvariantCulture);
+            hudHealAt = float.Parse(ArgValue("-nucleoHudHeal", "-1"), CultureInfo.InvariantCulture);
+            if (Arg("-nucleoBossBar"))
+            {
+                var bb = ArgValue("-nucleoBossBar", "100").Split(',');
+                float bh = float.Parse(bb[0], CultureInfo.InvariantCulture);
+                bossBarArg = new[] { bh, bb.Length > 1 ? float.Parse(bb[1], CultureInfo.InvariantCulture) : bh, bb.Length > 2 ? float.Parse(bb[2], CultureInfo.InvariantCulture) : 0f };
+                bossBarCfg = BossBarConfig.FromJson(Resources.Load<TextAsset>("barra-jefe")?.text);
+            }
             // -nucleoAmber <n>: start carrying n amber; -nucleoAmberDrop <s>[,n]: n amber pop out ahead of the golem at s;
             // -nucleoDieAt <s>: the golem falls at s; -nucleoAmberChunk <dx>[,n]: a chunk with n amber dx m ahead (captures).
             if (int.TryParse(ArgValue("-nucleoAmber", ""), out int amberArg)) state.amber = Mathf.Max(0, amberArg);
@@ -1029,6 +1064,14 @@ namespace Nucleo.World
                     {
                         guardian = warden; // R9: El Último Centinela (docs/enemigos.md, "El Último Centinela")
                     }
+                    else if (zone.biome == "nucleo" && SpawnShadow(spawn[0]) is ShadowBoss shadow)
+                    {
+                        guardian = shadow; // N2: La Sombra del núcleo, the final boss (docs/enemigos.md, "La Sombra del núcleo")
+                    }
+                    else if (zone.biome == "aguas" && SpawnDrowned(spawn[0]) is DrownedBoss drowned)
+                    {
+                        guardian = drowned; // M3: El Ahogado (docs/enemigos.md, "El Ahogado")
+                    }
                     else
                     {
                         guardian = SpawnGolemGuardian(spawn[0], gs, gd, warn);
@@ -1053,6 +1096,16 @@ namespace Nucleo.World
                 {
                     kneeling.MakeCorpse(); // beaten before: he kneels where he fell, a statue, his runes out
                     guardian = kneeling;
+                }
+                else if (spawn.Count > 0 && zone.biome == "nucleo" && SpawnShadow(spawn[0]) is ShadowBoss gone)
+                {
+                    gone.MakeCorpse(); // beaten before: nothing is left of the shadow, its light went into the core
+                    guardian = gone;
+                }
+                else if (spawn.Count > 0 && zone.biome == "aguas" && SpawnDrowned(spawn[0]) is DrownedBoss calm)
+                {
+                    calm.MakeCorpse(); // beaten before: it rests half sunk in the grate, purified; the water light calm
+                    guardian = calm;
                 }
                 else if (spawn.Count > 0)
                 {
@@ -1112,6 +1165,54 @@ namespace Nucleo.World
             var w = new GameObject("UltimoCentinela").AddComponent<WardenBoss>();
             w.Build(this, wardenTuning, centinelaJefeModel, kit.models, new Vector2(spawn.x + 0.5f, y), lo, hi + 1f, wlo, whi + 1f);
             return w;
+        }
+
+        // The final boss: it stands on the floor under 'B'; the arena is the room between its side walls; its light flows,
+        // when it dissolves, to the door of the core (the exit to N3, the room's right door).
+        ShadowBoss SpawnShadow(Vector2Int spawn)
+        {
+            if (golemModel == null) return null;
+            var g = room.Grid;
+            float x = spawn.x + 0.5f, y = spawn.y;
+            float lo = x, hi = x;
+            while (lo > 1f && !SolidCell(g.At(Mathf.FloorToInt(lo) - 1, spawn.y))) lo -= 1f;
+            while (hi < g.W - 1f && !SolidCell(g.At(Mathf.FloorToInt(hi) + 1, spawn.y))) hi += 1f;
+            float door = g.W - 1f;
+            foreach (var e in room.Def.exits)
+                if (e.to != null && e.to.StartsWith("N3"))
+                {
+                    var cells = g.Cells(c => c == e.door[0]);
+                    if (cells.Count > 0) door = RoomGrid.Bounds(cells).center.x;
+                }
+            var s = new GameObject("Sombra").AddComponent<ShadowBoss>();
+            s.Build(this, shadowTuning, golemModel, kit.models, new Vector2(x, y), Mathf.Max(1f, Mathf.Floor(lo)), Mathf.Min(g.W - 1f, Mathf.Floor(hi) + 1f), door);
+            return s;
+        }
+
+        // The drowned one: it crouches on the grate under 'B'; the arena is the room between its side walls, the pit the
+        // run of water cells under the floor below it (tools/design/salas_aguas.py, M3).
+        DrownedBoss SpawnDrowned(Vector2Int spawn)
+        {
+            if (ahogadoModel == null) return null;
+            var g = room.Grid;
+            float x = spawn.x + 0.5f, y = spawn.y;
+            float lo = x, hi = x;
+            while (lo > 0f && !SolidCell(g.At(Mathf.FloorToInt(lo) - 1, spawn.y))) lo -= 1f;
+            while (hi < g.W && !SolidCell(g.At(Mathf.FloorToInt(hi) + 1, spawn.y))) hi += 1f;
+            float pitLo = x - 4f, pitHi = x + 4f;
+            for (int py = spawn.y - 1; py >= 0; py--)
+            {
+                if (g.At(spawn.x, py) != '~') continue;
+                int a = spawn.x, b = spawn.x;
+                while (g.At(a - 1, py) == '~') a--;
+                while (g.At(b + 1, py) == '~') b++;
+                pitLo = a; pitHi = b + 1f;
+                break;
+            }
+            var d = new GameObject("Ahogado").AddComponent<DrownedBoss>();
+            d.Build(this, drownedTuning, ahogadoModel, tentaculoModel, kit.models, new Vector2(x, y), Mathf.Max(1f, Mathf.Floor(lo)), Mathf.Min(g.W - 1f, Mathf.Floor(hi) + 1f),
+                pitLo, pitHi, ZoneLight.Load()?.LightFor(zone.biome));
+            return d;
         }
 
         Guardian SpawnGolemGuardian(Vector2Int spawn, Material stone, Material stoneDark, Material warn)
@@ -1664,7 +1765,7 @@ namespace Nucleo.World
                     var al = (AltarEntity)e;
                     SpawnRelics(room.Def, al.RelicPoint, al.RelicPoint + Vector3.up * 5f, true);
                 }
-            Say((guardian is ForestGuardian ? "La guardiana se tumba. La cornamenta florece." : guardian is CrystalSerpent ? "La serpiente se quiebra y se hunde. El lago se aclara." : guardian is ForemanBoss ? "El Capataz se enfría y se agrieta. La fragua se templa." : guardian is WardenBoss ? "Las runas del Centinela se apagan. Se arrodilla y queda en piedra." : "El guardián se derrumba. La corrupción lo abandona.")
+            Say((guardian is ForestGuardian ? "La guardiana se tumba. La cornamenta florece." : guardian is CrystalSerpent ? "La serpiente se quiebra y se hunde. El lago se aclara." : guardian is ForemanBoss ? "El Capataz se enfría y se agrieta. La fragua se templa." : guardian is WardenBoss ? "Las runas del Centinela se apagan. Se arrodilla y queda en piedra." : guardian is ShadowBoss ? "La sombra se deshace en luz. La luz vuelve al núcleo." : guardian is DrownedBoss ? "El Ahogado se hunde en el pozo. El agua se aclara y se calma." : "El guardián se derrumba. La corrupción lo abandona.")
                 + (coreGiven > 0 ? " Te deja su núcleo: tu amigo sabrá trabajarlo." : ""), coreGiven > 0 ? 5f : 4f);
             Save();
         }
@@ -2236,7 +2337,7 @@ namespace Nucleo.World
             else if (paused) PauseChoose(pauseMenu.HandleInput());
             Time.timeScale = paused ? 0f : 1f;
             if (room == null) return;
-            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : guardian is ForemanBoss gf ? " " + gf.StateName + (gf.Phase2 ? " F2" : "") : guardian is WardenBoss gw ? " " + gw.StateName + (gw.Phase2 ? " F2" : "") : "")}" : ""));
+            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : guardian is ForemanBoss gf ? " " + gf.StateName + (gf.Phase2 ? " F2" : "") : guardian is WardenBoss gw ? " " + gw.StateName + (gw.Phase2 ? " F2" : "") : guardian is ShadowBoss gsh ? " " + gsh.StateName + " F" + gsh.Phase : guardian is DrownedBoss gd ? " " + gd.StateName + (gd.Phase2 ? " F2" : "") : "")}" : ""));
 
             if (route != null) RouteWatch();
             ComboTick();
@@ -2308,7 +2409,7 @@ namespace Nucleo.World
             // Boss music phase 2 at the boss's phase change, started at the same position (audio-mix.json bossMusic).
             if (guardian != null && guardian.Engaged && !guardian.Defeated)
             {
-                int bossPh = guardian is ForestGuardian musicDoe ? musicDoe.Phase : guardian is Guardian musicGolem && musicGolem.Phase2 ? 1 : guardian is CrystalSerpent musicSerpent && musicSerpent.Phase2 ? 1 : guardian is ForemanBoss musicForeman && musicForeman.Phase2 ? 1 : guardian is WardenBoss musicWarden && musicWarden.Phase2 ? 1 : 0;
+                int bossPh = guardian is ForestGuardian musicDoe ? musicDoe.Phase : guardian is Guardian musicGolem && musicGolem.Phase2 ? 1 : guardian is CrystalSerpent musicSerpent && musicSerpent.Phase2 ? 1 : guardian is ForemanBoss musicForeman && musicForeman.Phase2 ? 1 : guardian is WardenBoss musicWarden && musicWarden.Phase2 ? 1 : guardian is ShadowBoss musicShadow && musicShadow.Phase >= 2 ? 1 : guardian is DrownedBoss musicDrowned && musicDrowned.Phase2 ? 1 : 0;
                 if (bossPh != bossMusicPhase)
                 {
                     bossMusicPhase = bossPh;
@@ -2523,42 +2624,32 @@ namespace Nucleo.World
 
         void DrawHud(float W, float H)
         {
-            // Hearts: stone shells with an amber core, on a small carved plaque; the core gem to their left
-            // (recogerse.md § 3.9): fills bottom-up with the core's light, beats when full, blinks Dim when denied.
-            var hs = PixelUi.HeartSize;
-            int n = loadout.MaxHealth;
-            int rowH = Mathf.Max(hs.y, PixelUi.GemH), hx = 10 + PixelUi.GemW + 3;
-            // The heart the stones are forming (piedras-de-corazon.md § 8): after the hearts, only while there are loose stones.
-            int looseStones = HeartStones.Loose(state.heartStones, heartCfg), slots = n + (looseStones > 0 ? 1 : 0);
-            float plaqueW = PixelUi.GemW + 3 + slots * (hs.x + 2) + 6;
-            PixelUi.DrawFrame(new Rect(6, 6, plaqueW, rowH + 8), PixelUi.Frame.Plaque, n);
-            DrawAmberCounter(6 + plaqueW + 3, 6, rowH + 8);
-            if (core != null)
+            // The life piece (HudLife): the core vessel (recogerse.md § 3.9: fills with the core's light, beats when full,
+            // greys when denied), the hearts along its arm, the heart the stones are forming (piedras-de-corazon.md § 8)
+            // and the amber under it. QA: -nucleoHudHit <s> shows one heart less from s on, -nucleoHudHeal <s> one less
+            // until s (the shake and the glint, for captures; the state is not touched).
+            bool coreFull = core != null && core.IsFull && !core.Gathering;
+            int shownHealth = state.health;
+            if (hudHitAt >= 0f && ShotClock >= hudHitAt) shownHealth--;
+            if (hudHealAt >= 0f && ShotClock < hudHealAt) shownHealth--;
+            if (!showMap) hudLife.Draw(4, 4, new HudLife.View
             {
-                bool full = core.IsFull && !core.Gathering;
-                bool beat = full && Mathf.Repeat(Time.unscaledTime / Mathf.Max(0.1f, recCfg.coreFullPulse), 1f) < 0.5f;
-                PixelUi.CoreGem(10, 10 + (rowH - PixelUi.GemH) / 2, core.Fill, full, beat, Time.unscaledTime - gemDeniedAt < 0.25f);
-            }
-            for (int i = 0; i < n; i++) PixelUi.Heart(hx + i * (hs.x + 2), 10 + (rowH - hs.y) / 2, i < state.health);
-            if (looseStones > 0) PixelUi.HeartPart(hx + n * (hs.x + 2), 10 + (rowH - hs.y) / 2, looseStones, heartCfg.fragmentsPerHeart);
-            if (state.fragments > 0)
+                health = Mathf.Max(0, shownHealth), maxHealth = loadout.MaxHealth,
+                looseStones = HeartStones.Loose(state.heartStones, heartCfg), stonesPerHeart = heartCfg.fragmentsPerHeart,
+                hasCore = core != null, core = core != null ? core.Fill : 0f, coreFull = coreFull,
+                coreBeat = coreFull && Mathf.Repeat(Time.unscaledTime / Mathf.Max(0.1f, recCfg.coreFullPulse), 1f) < 0.5f,
+                coreDenied = Time.unscaledTime - gemDeniedAt < 0.25f,
+                amber = amberShown, amberFlash = amberFlashT > 0f,
+            });
+            // The boss bar (BossBar): -nucleoBossBar <health>[,<ghost>] shows it at that health in any room (captures).
+            // -nucleoBossBarBreak <s>: with -nucleoBossBar, the bar breaks at s (captures of the defeat).
+            if (bossBarArg != null && float.TryParse(ArgValue("-nucleoBossBarBreak", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float breakAt) && ShotClock >= breakAt)
             {
-                PixelUi.Crystal(9, 30 + rowH - hs.y);
-                PixelUi.Text(19, 28 + rowH - hs.y, "× " + state.fragments, PixelUi.AmberLight);
+                float bk = (ShotClock - breakAt) / Mathf.Max(0.1f, bossBarCfg.breakSeconds);
+                if (bk < 1f) BossBar.DrawBreak(W, H, room.Def.name, bk, bossBarCfg);
             }
-            if (guardian != null && !guardian.Defeated && guardian.Engaged)
-            {
-                float bw = Mathf.Round(W * 0.4f), bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H - 22f);
-                PixelUi.TextCentered(W / 2f, by - 13, room.Def.name, PixelUi.Bone);
-                PixelUi.DrawFrame(new Rect(bx, by, bw, 10), PixelUi.Frame.Slab, 77);
-                var inner = new Rect(bx + 2, by + 2, bw - 4, 6);
-                PixelUi.Fill(inner, NucleoPalette.Hex("2a1430"));
-                Color c = NucleoPalette.Hex("d055c9");
-                float fw = Mathf.Round(inner.width * Mathf.Clamp01(guardian.Health / 100f));
-                PixelUi.Fill(new Rect(inner.x, inner.y, fw, inner.height), c);
-                PixelUi.Fill(new Rect(inner.x, inner.y, fw, 1), Color.Lerp(c, Color.white, 0.45f));
-                PixelUi.Fill(new Rect(inner.x, inner.yMax - 1, fw, 1), Color.Lerp(c, Color.black, 0.35f));
-            }
+            else if (bossBarArg != null) BossBar.DrawBar(W, H, room.Def.name, bossBarArg[0], bossBarArg[1], bossBarArg[2] > 0f, bossBarCfg.Marks(ArgValue("-nucleoBossBarRoom", room.Def.id)), bossBarCfg);
+            else bossBar.Draw(W, H, guardian, room.Def.name, room.Def.id);
             if (roomTitleT > 0f)
             {
                 var c = PixelUi.Bone; c.a = Mathf.Clamp01(roomTitleT);
@@ -2579,18 +2670,6 @@ namespace Nucleo.World
             if (toastT > 0f && !string.IsNullOrEmpty(toast)) DrawToast(H);
         }
 
-        // Amber (economia-y-mejoras.md § 2): a drop and the count on its own small plaque, beside the hearts. The number
-        // is Bone, AmberLight for a moment when it changes.
-        void DrawAmberCounter(float x, float y, float h)
-        {
-            string s = amberShown.ToString(CultureInfo.InvariantCulture);
-            var ds = PixelUi.AmberDropSize;
-            float w = 4 + ds.x + 3 + PixelUi.Measure(s) + 5;
-            PixelUi.DrawFrame(new Rect(x, y, w, h), PixelUi.Frame.Plaque, 41);
-            PixelUi.AmberDrop(x + 4, y + Mathf.Floor((h - ds.y) / 2f));
-            PixelUi.Text(x + 4 + ds.x + 3, y + Mathf.Floor((h - PixelUi.LineHeight) / 2f), s, amberFlashT > 0f ? PixelUi.AmberLight : PixelUi.Bone);
-        }
-
         // Ordinary messages (keys, boss down): small text on a plaque at the bottom centre. Only the end card is big.
         void DrawMessage(float W, float H)
         {
@@ -2606,7 +2685,7 @@ namespace Nucleo.World
             int tw = 0; foreach (var l in lines) tw = Mathf.Max(tw, PixelUi.Measure(l));
             float bw = tw + 20, bh = lines.Count * (PixelUi.LineHeight + 2) + 10;
             // Bottom centre, like the "Pulsa E" plaque; it sits just above that plaque when both show.
-            float bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H - bh - 12f - (promptT > 0f ? 22f : 0f) - (guardian != null && !guardian.Defeated && guardian.Engaged ? 26f : 0f));
+            float bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H - bh - 12f - (promptT > 0f ? 22f : 0f) - (bossBar.Showing || bossBarArg != null ? 34f : 0f));
             PixelUi.DrawFrame(new Rect(bx, by, bw, bh), PixelUi.Frame.Plaque, 31, a);
             PixelUi.TextWrapped(new Rect(bx + 10, by + 6, tw + 1, bh), message, c, 1, center: true, lineGap: 2);
         }
@@ -2727,6 +2806,8 @@ namespace Nucleo.World
                 // G11 from its bottom door: walk into the arena and stand on the floor (with -nucleoInvulnerable, to watch the moves).
                 "jefe-ataques" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.ClimbTo, 3.4f), S(PilotGiantInput.Kind.GoTo, 12f), S(PilotGiantInput.Kind.JumpAt, 13.9f),
                                           S(PilotGiantInput.Kind.GoTo, 29f), S(PilotGiantInput.Kind.Wait, 60f) },
+                // N2 (with -nucleoInvulnerable): close in on La Sombra and keep punching it until it dissolves (the fight by punches).
+                "sombra" => SombraScript(),
                 // G11 after the guardian, with FUERZA (from B10; the ram also breaks the cracked exit wall): ram it, cross G12 and drop.
                 "embestida" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 31f), S(PilotGiantInput.Kind.Ram, 1f), S(PilotGiantInput.Kind.WalkTo, 50f),
                                        S(PilotGiantInput.Kind.WalkTo, 14.5f), S(PilotGiantInput.Kind.Wait, 3f) },
@@ -2780,6 +2861,19 @@ namespace Nucleo.World
                 "techo" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 22.6f), S(PilotGiantInput.Kind.WalkTo, 31f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 4f) },
                 _ => new(),
             };
+        }
+
+        // N2: La Sombra's fight by punches (run with -nucleoRoom N2 -nucleoInvulnerable): follow it, punch in threes.
+        static List<PilotGiantInput.Step> SombraScript()
+        {
+            var l = new List<PilotGiantInput.Step> { new(PilotGiantInput.Kind.Wait, 0.6f) };
+            for (int i = 0; i < 80; i++)
+            {
+                l.Add(new(PilotGiantInput.Kind.Follow, 2.4f));
+                for (int j = 0; j < 3; j++) l.Add(new(PilotGiantInput.Kind.Punch, 0f));
+            }
+            l.Add(new(PilotGiantInput.Kind.Wait, 8f));
+            return l;
         }
 
         // G11 from its bottom door (run with -nucleoRoom G11 -nucleoInvulnerable): climb in, chase the moving guardian,
