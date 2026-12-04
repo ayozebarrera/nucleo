@@ -66,7 +66,7 @@ namespace Nucleo.World
         {
             var g = Grid;
             static bool Open(char c) => char.IsDigit(c) || c == 'v';
-            if (x >= 0 && y >= 0 && x < g.W && y < g.H) return IsRock(g.At(x, y));
+            if (x >= 0 && y >= 0 && x < g.W && y < g.H) return IsRock(g.At(x, y)) && !Lid(x, y);
             // under the open sky the world beyond a side edge is rock only where the edge cell is: above a village
             // wall it is air (the old rule raised a dark rock column over the wall, read as a cut trunk)
             if (x < 0 && y >= 0 && y < g.H) return Def.sky ? IsRock(g.At(0, y)) : !Open(g.At(0, y));
@@ -76,6 +76,10 @@ namespace Nucleo.World
             if (y < 0 && x >= 0 && x < g.W) return !Open(g.At(x, 0));
             return true;
         }
+        /// <summary>The lid of a room open to the sky: a top-row rock cell over air. It keeps its collider (the room's
+        /// roof) but is not drawn, so no slab of rock crosses the open sky (K1, K3, K5; salas-flojas).</summary>
+        bool Lid(int x, int y) => Def.sky && y == Grid.H - 1 && IsRock(Grid.At(x, y)) && !IsRock(Grid.At(x, y - 1));
+
         static bool IsSolidish(char c) => c == '#' || c == 'E' || c == 'c' || c == 'D' || c == 'F' || c == 'k' || c == 'w' || c == 'M' || c == 'L' || c == 'Q' || c == 'n' || c == 'r' || c == 't' || c == 'p';
 
         /// <summary>The zone's shared materials and models.</summary>
@@ -116,8 +120,24 @@ namespace Nucleo.World
             float nx = ProcMesh.Hash(cx, cy, layer, seed) * 0.22f;
             float ny = ProcMesh.Hash(cx, cy, layer + 7, seed) * 0.12f;
             float nz = ProcMesh.Hash(cx, cy, layer + 13, seed) * 0.35f;
-            var round = CornerRounding(cx, cy);
+            var round = CornerRounding(cx, cy) + SideBulge(cx, cy);
             return new Vector3(cx + nx + round.x, cy + ny + round.y, z + nz);
+        }
+
+        /// <summary>How far (m) a straight rock side swells and sinks along its length, and an underside along its own.</summary>
+        const float WallBulge = 0.3f, UndersideBulge = 0.14f;
+
+        // A wall or an underside running straight for several cells wanders in and out slowly (smooth noise along it), so
+        // a block or a shaft's side reads as worn rock, not a ruled edge (L7's blocks, M0's walls; salas-flojas). Walkable
+        // tops never move: the floor must stay where the golem's feet are.
+        Vector2 SideBulge(int cx, int cy)
+        {
+            bool a = RockAt(cx - 1, cy - 1), b = RockAt(cx, cy - 1), c = RockAt(cx - 1, cy), d = RockAt(cx, cy);
+            if (a == c && b == d && a != b) // a vertical side: rock on one side, air on the other, above and below
+                return new Vector2(WallBulge * ProcMesh.Noise3(new Vector3(cx * 0.21f, cy * 0.33f, 17f), seed), 0f);
+            if (a == b && c == d && c && !a) // an underside: rock above, air below
+                return new Vector2(0f, UndersideBulge * ProcMesh.Noise3(new Vector3(cx * 0.37f, cy * 0.21f, 23f), seed));
+            return Vector2.zero;
         }
 
         // Rounded silhouettes where the rock meets the air: an outer corner (one rock cell of the four around it) is
@@ -143,6 +163,10 @@ namespace Nucleo.World
         const float PillarSideUnder = 1f;
         /// <summary>How much of the distance to a pillar's side counts (under 1: even a pillar's middle keeps its boulders).</summary>
         const float PillarSideK = 0.5f;
+        /// <summary>Same as <see cref="PillarSideUnder"/> for a wide wall's side: its boulders start a little off the edge.</summary>
+        const float WallSideUnder = 1.2f;
+        /// <summary>Cells the camera sees across and up at the play plane (rounded up): how far the rock must reach.</summary>
+        const int ViewCellsW = 32, ViewCellsH = 18;
 
         void BuildRock()
         {
@@ -169,15 +193,24 @@ namespace Nucleo.World
                 // A pillar or hanging block with air at both sides (not a room's border wall): its mass is shaded by the
                 // distance to its sides too, so it shows its boulders near them instead of reading as a flat black void
                 // (L5's block, arte-salas-dia). Kept a little over the longest moss fringe, which only hangs under ceilings.
-                float sl = float.MaxValue, sr = float.MaxValue;
+                float sl, sr;
                 int l = RockSide(x, y, -1), r = RockSide(x, y, 1);
                 if (l + r + 1 <= PillarMaxWidth) { sl = Mathf.Min(l, r + 1f) * PillarSideK + PillarSideUnder; sr = Mathf.Min(l + 1f, r) * PillarSideK + PillarSideUnder; }
+                else
+                {
+                    // A wall (a shaft's side, the mass beside a narrow room): its face near the air shows its boulders too,
+                    // instead of a flat black band from the very edge (M0, M5, salas-flojas).
+                    sl = Mathf.Min(l, r + 1f) + WallSideUnder; sr = Mathf.Min(l + 1f, r) + WallSideUnder;
+                }
                 // a, d are the bottom corners; b, c the top ones (a, b on the left, c, d on the right)
                 fuv.Add(new Vector2(up + 1f, Mathf.Min(down, sl))); fuv.Add(new Vector2(up, Mathf.Min(down + 1f, sl)));
                 fuv.Add(new Vector2(up, Mathf.Min(down + 1f, sr))); fuv.Add(new Vector2(up + 1f, Mathf.Min(down, sr)));
             }
-            for (int y = -2; y < g.H + 2; y++)
-                for (int x = -6; x < g.W + 6; x++)
+            // The rock reaches past the room as far as the camera can see around a narrow or low room: the mass beside
+            // a shaft (M0, M5) and over a low hall is rock with shape, never the void behind it (salas-flojas).
+            int mx = Mathf.Max(6, (ViewCellsW - g.W) / 2 + 6), my = Mathf.Max(2, (ViewCellsH - g.H) / 2 + 4);
+            for (int y = -my; y < g.H + my; y++)
+                for (int x = -mx; x < g.W + mx; x++)
                 {
                     bool solid = RockAt(x, y);
                     if (!solid) continue;

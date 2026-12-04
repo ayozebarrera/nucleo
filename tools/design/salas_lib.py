@@ -114,7 +114,7 @@ class Room:
         `gifts` = {(x, row): [keys]}: what the altar 'K' at that cell gives, instead of the room's `gives` (a room with
         more than one altar, or an altar besides its node). `sky`: open to the night sky (no rock above the top row;
         outdoor rooms of the prologue). `scene`: the scripted scene the game runs in the room (prologue: "celda", "calles",
-        "borde"; see Assets/Nucleo/Data/prologo.json)."""
+        "borde"; see Assets/Nucleo/Data/prologo.json), or the room's own dressing ("<slot>@<scene>" slots of its biome)."""
         room = dict(id=self.rid, name=self.name, grid=["".join(r) for r in self.g],
                     exits=[dict(door=d, to=t.split(".")[0], toDoor=t.split(".")[1]) for d, t in exits.items()],
                     gives=list(gives), light=light, boss=boss, mapX=mapxy[0], mapY=mapxy[1], note=note)

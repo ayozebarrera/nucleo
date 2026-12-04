@@ -127,10 +127,12 @@ namespace Nucleo.World
                         // the lit band under the surface, never reaching past the water into the rock below
                         float depth = WaterCells.IsWater(WaterChar(x, y - 1)) ? a.shallowDepth : Mathf.Min(a.shallowDepth, 0.88f);
                         // two overlapping steps (half the glow each): brighter just under the line, fading below it
+                        // the band's lower edge wanders (light reaching deeper in some places), never a ruled line
                         if (a.shallowGlow > 0f)
                         {
-                            Quad(shallow, shallowT, shallowUv, x, y + 0.88f - depth, 1f, depth - 0.1f, Z - 0.02f);
-                            Quad(shallow, shallowT, shallowUv, x, y + 0.88f - depth * 0.45f, 1f, depth * 0.45f - 0.1f, Z - 0.02f);
+                            float k0 = ShallowReach(x, y), k1 = ShallowReach(x + 1, y);
+                            Slant(shallow, shallowT, shallowUv, x, y + 0.88f - depth * k0, y + 0.88f - depth * k1, y + 0.78f, Z - 0.02f);
+                            Slant(shallow, shallowT, shallowUv, x, y + 0.88f - depth * 0.45f * k0, y + 0.88f - depth * 0.45f * k1, y + 0.78f, Z - 0.02f);
                         }
                     }
                     if (WaterCells.IsCurrent(c) && ((x + y) & 1) == 0)
@@ -140,6 +142,9 @@ namespace Nucleo.World
                     }
                 }
             if (body.Count == 0) return;
+            // the water's edges follow the rock's own worn outline (not the grid's straight cell sides): a shore, not a box
+            foreach (var list in new[] { body, shade, top, shallow })
+                for (int i = 0; i < list.Count; i++) list[i] = ShoreWarp(list[i]);
             waterGo = new GameObject("DeepWater");
             waterGo.transform.SetParent(transform, false);
             var tint = kit.biome != null && ColorUtility.TryParseHtmlString("#" + kit.biome.water, out var bc) ? bc : new Color(0.4f, 0.9f, 0.85f);
@@ -178,6 +183,37 @@ namespace Nucleo.World
             }
         }
 
+        /// <summary>Sideways wobble (m) of a water edge that meets air instead of rock (a falling column's sides).</summary>
+        const float AirEdgeWobble = 0.14f;
+
+        // Moves a vertex of the water's cell quads onto the rock's front outline where the cell edge meets rock (the
+        // same noisy, rounded corners as BuildRock), so the water ends where the rock visibly begins; a side meeting
+        // air wobbles a little. Vertices off the cell edges (glints, the band's inner points) stay where they are.
+        Vector3 ShoreWarp(Vector3 v)
+        {
+            int ix = Mathf.RoundToInt(v.x);
+            if (Mathf.Abs(v.x - ix) > 1e-4f) return v;
+            int iy = Mathf.FloorToInt(v.y + 1e-4f);
+            float fy = v.y - iy;
+            bool onRow = fy < 1e-4f;
+            bool RockRow(int r) => RockAt(ix - 1, r) || RockAt(ix, r);
+            if (onRow && (RockRow(iy) || RockRow(iy - 1)))
+            {
+                var c = Corner(ix, iy, ZFront, 0);
+                return new Vector3(c.x, c.y, v.z);
+            }
+            if (!onRow && RockRow(iy))
+            {
+                float x0 = Corner(ix, iy, ZFront, 0).x, x1 = Corner(ix, iy + 1, ZFront, 0).x;
+                return new Vector3(Mathf.Lerp(x0, x1, fy), v.y, v.z);
+            }
+            // water beside air (a column falling through a hall): a slow wobble instead of a ruled line
+            bool wl = WaterCells.IsWater(WaterChar(ix - 1, iy)), wr = WaterCells.IsWater(WaterChar(ix, iy));
+            if (wl == wr) return v;
+            float w0 = ProcMesh.Hash(ix, iy, 71, seed), w1 = ProcMesh.Hash(ix, iy + 1, 71, seed);
+            return new Vector3(v.x + Mathf.Lerp(w0, w1, fy) * AirEdgeWobble, v.y, v.z);
+        }
+
         bool IsOpenSurface(int x, int y) => WaterCells.IsWater(WaterChar(x, y)) && !WaterCells.IsWater(WaterChar(x, y + 1)) && !IsSolidish(Grid.At(x, y + 1));
 
         // A water layer of the light shader (modes 9-12) with this biome's look, pulled toward the camera.
@@ -190,7 +226,7 @@ namespace Nucleo.World
             m.SetVector("_WaterWave", new Vector4(w.waveAmp, w.waveLength, w.waveSpeed, w.lineWidth));
             m.SetVector("_WaterLife", new Vector4(a.bodyGlow, w.foamShare, w.foamSpeed, w.shoreFoam));
             m.SetVector("_WaterCaustic", new Vector4(w.causticGlow, w.causticScale, w.causticSpeed, w.causticDepth));
-            m.SetVector("_WaterRing", new Vector4(w.rippleGlow, w.rippleSpeed, w.rippleLife, 0f));
+            m.SetVector("_WaterRing", new Vector4(w.rippleGlow, w.rippleSpeed, w.rippleLife, w.lineBreak));
             m.SetColor("_WaterFoam", Color.Lerp(c, Color.white, 0.7f));
             return Pulled(m, a);
         }
@@ -258,6 +294,18 @@ namespace Nucleo.World
             m.SetColor("_Color", c);
             m.SetFloat("_Intensity", intensity);
             return m;
+        }
+
+        /// <summary>Share (0.3-1) of the lit band's depth that reaches down at cell edge x of a surface row.</summary>
+        float ShallowReach(int x, int y) => 0.65f + 0.35f * ProcMesh.Noise3(new Vector3(x * 0.45f, y * 0.3f, 31f), seed);
+
+        // A one-cell-wide quad from x to x+1 whose bottom edge runs from yb0 to yb1, top at yt (flat glow uvs).
+        static void Slant(List<Vector3> v, List<int> t, List<Vector2> uv, float x, float yb0, float yb1, float yt, float z)
+        {
+            int i = v.Count;
+            v.Add(new Vector3(x, Mathf.Min(yb0, yt), z)); v.Add(new Vector3(x + 1, Mathf.Min(yb1, yt), z)); v.Add(new Vector3(x + 1, yt, z)); v.Add(new Vector3(x, yt, z));
+            for (int k = 0; k < 4; k++) uv.Add(new Vector2(0.5f, 0.5f));
+            t.Add(i); t.Add(i + 2); t.Add(i + 1); t.Add(i); t.Add(i + 3); t.Add(i + 2);
         }
 
         static void Quad(List<Vector3> v, List<int> t, List<Vector2> uv, float x, float y, float w, float h, float z)

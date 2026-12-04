@@ -37,7 +37,7 @@
    "mapY": 0,
    "note": "Desde el Mirador (G12), una cornisa al aire libre: el primer cielo desde el Pueblo. Una polilla.",
    "sky": true,
-   "scene": ""
+   "scene": "risco"
   },
   {
    "id": "K2",
@@ -120,7 +120,7 @@
    "mapY": 0,
    "note": "Larga y fina, al borde del vacío. Un escarabajo y una polilla.",
    "sky": true,
-   "scene": ""
+   "scene": "llano"
   },
   {
    "id": "K4",
@@ -212,7 +212,7 @@
    "mapY": 0,
    "note": "Termina en el brocal: el sello del Pozo en el suelo (se abre con los cuatro recuerdos). Una larva y un escarabajo en la cornisa; un centinela del pueblo de piedra sigue guardando el sello.",
    "sky": true,
-   "scene": ""
+   "scene": "collado"
   },
   {
    "id": "K6",

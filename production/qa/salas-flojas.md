@@ -1,0 +1,94 @@
+# Salas flojas: revisión de arte (diagnóstico)
+
+> 2026-12-04, rama `salas-flojas`. Solo es un diagnóstico: no se ha tocado código ni datos, y no se ha lanzado el juego.
+> Se lee junto a `design/arte/nivel-de-estilo.md`, `design/arte/auditoria-salas.md` (causas C1-C12) y
+> `design/arte/luz-zonas.md`.
+> **Rehecha** solo con la galería nueva de main de hoy. Las entradas basadas en `mundo-c` se han quitado, porque esas
+> capturas eran anteriores al arte de Sima, Aguas muertas, Hornos, Lagos, Cornisa, Ruinas, Pozo y Núcleo.
+
+## Material revisado
+
+- Todas las capturas, a zoom real (1920x1080), con una lectura de cada PNG:
+  - `Builds/galeria-salas/todas/`: Pueblo, Grieta y Bosque. Los momentos de interfaz `m01`-`m09` no se han revisado, porque no son salas.
+  - `Builds/galeria-salas/mundo/`: Sima, Aguas muertas, Hornos, Lagos, Cornisa, Ruinas, Pozo y Núcleo.
+- Las rutas de la tabla son relativas a `/Users/abarrera/Developer/projects/personal/nucleo/Builds/galeria-salas/`.
+- Salas que no están en la galería y que, por tanto, no se han visto:
+  - G10;
+  - las salas de Lagos L1, L2, L4, L5 y L9-L13.
+- Salas que están bien y sirven de referencia:
+  - P2;
+  - G7 y G12;
+  - B1, B4, B5, B8 y B9;
+  - F6;
+  - L8;
+  - K4, que es la mejor referencia de Cornisa;
+  - N1;
+  - H1, con reservas.
+
+## Lista priorizada (peores primero, máximo 25)
+
+### Gravedad alta
+
+| # | Sala | PNG | Qué falla | Arreglo |
+|---|------|-----|-----------|---------|
+| 1 | Aguas muertas M1, M2, M4, M6 | `mundo/m09-M1.png`, `m10-M2.png`, `m12-M4.png`, `m14-M6.png` | El agua es un rectángulo con una sola línea recta de lado a lado. Hay líneas verticales blancas dentadas que parecen fallos, y las cuatro salas tienen casi la misma composición. | Dar al agua una orilla irregular y reflejos rotos, quitar las líneas blancas y dar a cada sala un ancla propia (árbol ahogado, raíz, barca). |
+| 2 | Cornisa K1, K3, K5 | `mundo/m28-K1.png`, `m30-K3.png`, `m32-K5.png` | Una losa de tierra recta cruza el cielo abierto. Las copas translúcidas flotan, y se repiten las mismas rocas y el mismo árbol muerto (también en K7). | Quitar la losa del cielo, apoyar las copas en su tronco y variar el conjunto de cada sala tomando K4 como modelo. |
+| 3 | Hornos F3 | `mundo/m17-F3.png` | Dos tercios de la pantalla son vacío marrón, y cuelga la liana verde de la Grieta. | Componer una forja (yunque, chimenea, brasas al fondo) y cambiar la liana por cadena o raíz quemada. |
+| 4 | Aguas muertas M0, M5 | `mundo/m08-M0.png`, `m13-M5.png` | Son pozos con el 50 % de la pantalla negro a los lados. | Llenar los lados con roca y árboles ahogados en capas oscuras, nunca negro plano. |
+| 5 | Lagos L7 | `mundo/m26-L7.png` | Dos bloques de roca rectangulares están metidos en agua rectangular. | Convertirlos en rocas CC0 redondeadas y dar a la orilla un contorno irregular. |
+| 6 | Grieta G6 | `todas/s05-G6.png` | El pilar del nodo son discos iguales apilados con un rayo pintado, y las lianas son rectas (C11, C9). | Usar un pilar CC0 único, con grietas que brillan, y lianas curvas. |
+| 7 | Grieta G2 | `todas/s02-G2.png` | El agua es un rectángulo negro de bordes rectos, y las manchas del fondo se solapan (C7). | Hacer el agua con orilla y reflejo, y fundir las manchas en un solo plano de roca. |
+| 8 | Hornos F1, F2, F7, F8, F9 | `mundo/m15-F1.png`, `m16-F2.png`, `m22-F7.png`, `m23-F8.png`, `m21-F9.png` | Hay hiedra verde de la Grieta y charcas turquesa (F1, F2, F9) en una zona marrón con brasas. F7 tiene además un cuadrado oscuro dentro de la charca (x525 y800). | Poner cadenas o raíces quemadas y hacer las charcas de metal fundido (ámbar), y quitar el cuadrado de F7. |
+| 9 | Bosque B10 (jefe) | `todas/s23-B10.png` | La copa es un rectángulo redondeado con una franja diagonal, en la sala del jefe. | Sustituirla por una copa CC0 con contorno orgánico. |
+| 10 | Ruinas R1-R9 | `mundo/m36-R1.png` ... `m44-R9.png` | Es una cueva verde azulada oscura con columnas rectangulares apagadas, pilares en zigzag (R8) y manchas de suelo color arena. No hay piedra clara ni runas turquesa. | Aplicar la identidad de la zona: columnas claras CC0, runas turquesa que emiten luz y nada de manchas de arena. |
+
+### Gravedad media
+
+| # | Sala | PNG | Qué falla | Arreglo |
+|---|------|-----|-----------|---------|
+| 11 | Pueblo P1 | `todas/s00a-P1.png` | La rejilla de ladrillos es regular, y una columna blanca dentada en el centro parece un fallo de render. | Quitar la columna blanca y romper la rejilla con ladrillos de tamaños distintos y musgo. |
+| 12 | Cornisa K6, K8, K2 | `mundo/m33-K6.png`, `m35-K8.png`, `m29-K2.png` | Las columnas son cuadradas con muescas, el fondo es plano y vacío, y hay óvalos brillantes flotando (K2, K8). | Poner rocas o pinos CC0 en su lugar, un cielo de atardecer en capas y quitar los óvalos. |
+| 13 | Hornos F5 | `mundo/m20-F5.png` | Hay pilares de cajas cuadradas apiladas. | Cambiarlos por un horno o chimenea CC0 de una sola pieza. |
+| 14 | Pozo H2 | `mundo/m46-H2.png` | Es un pozo con el 50 % de la pantalla negro a los lados, y hay un polígono oscuro flotando en medio. | Poner roca roja en capas a los lados y quitar el polígono, o apoyarlo en la pared. |
+| 15 | Grieta G5 | `todas/s06-G5.png` | El 60 % del cuadro es casi negro. | Añadir fondo compuesto (roca, raíces y luz cenital). |
+| 16 | Sima S1 | `mundo/m01-S1.png` | El tercio izquierdo es negro puro, los planos son cuadriláteros planos y apenas hay brillo desde abajo. | Poner setas que brillen desde abajo y verde oscuro en capas donde ahora hay negro. |
+| 17 | Pilares en zigzag G11, B7, B12, B11 | `todas/s10-G11.png`, `s19-B7.png`, `s13-B12.png`, `s21-B11.png` | Son pilares en zigzag hechos con primitivas (C11). B11 tiene además un árbol que parece una piruleta. | Usar troncos o rocas CC0 y una copa irregular. |
+| 18 | Bosque B6 | `todas/s18-B6.png` | El tercio del techo es negro y vacío, y hay un hueco negro abajo a la derecha. | Poner copas cerradas en el techo y raíces o maleza abajo. |
+| 19 | Núcleo N2 | `mundo/m48-N2.png` | Los dos tercios superiores están vacíos y apagados, con una losa plana como único elemento. | Componer el lugar: venas rojas que brillen desde abajo y estalactitas. |
+| 20 | Pueblo P3 | `todas/s00c-P3.png` | Hay tres postes astillados casi iguales (clones) y un carro que flota en la cima. | Variar los postes (altura, giro, uno caído) y apoyar el carro en el suelo. |
+
+### Gravedad baja
+
+| # | Sala | PNG | Qué falla | Arreglo |
+|---|------|-----|-----------|---------|
+| 21 | Grieta G3, G4, G8, G9 | `todas/s03-G3.png`, `s04-G4.png`, `s08-G8.png`, `s09-G9.png` | Las franjas negras ocupan un tercio del cuadro. Además: G3 tiene dos líneas verticales rectas y una mesa sobre palos, G4 un bloque flotante, G8 un techo plano y G9 una estela con forma de huevo. | Rellenar las franjas con capas de roca y sustituir cada pieza primitiva por una CC0. |
+| 22 | Bosque B2, B3 | `todas/s14-B2.png`, `s15-B3.png` | B2 tiene una franja diagonal en las copas y una copa con agujero. B3 tiene manchas planas solapadas y un altar de losas sueltas. | Usar copas CC0 enteras y un altar de una sola pieza. |
+| 23 | Lagos L6, L3 | `mundo/m25-L6.png`, `m24-L3.png` | L6 tiene estalactitas rectangulares, una columna de agua recta y una piedra-huevo. L3 tiene un fondo recargado y una mancha roja sobre la enredadera. | Hacer las estalactitas cónicas y la cascada irregular, y limpiar el fondo de L3. |
+| 24 | Sima S3, S5, S7 | `mundo/m03-S3.png`, `m05-S5.png`, `m07-S7.png` | Hay vacíos amplios: el cuarto derecho de S3 en negro, los dos tercios superiores de S5 vacíos y S7 vacía. | Poner setas que brillen y raíces colgando para llenar el cuadro. |
+| 25 | Núcleo N3 | `mundo/m49-N3.png` | Un árbol cuelga boca abajo del techo y parece un error, y las raíces onduladas tienen forma de tubo. | Darle la vuelta al árbol o convertirlo en raíz colgante, y dar grosor variable a las raíces. |
+
+## Patrones transversales (arreglar una vez, mejora muchas salas)
+
+1. **Agua rectangular con línea recta.** Afecta a M1, M2, M4, M6, G2 y L7. Un solo componente de orilla irregular lo arregla todo.
+2. **Negro plano a los lados o arriba.** Afecta a M0, M5, H2, G5, G3, G4, G8, G9, S1, S3 y B6. Necesita una regla de relleno por capas en lugar del negro.
+3. **Elementos de otra zona.** La hiedra verde y las charcas turquesa aparecen en Hornos. Hay que revisar los conjuntos de decorado de cada bioma.
+4. **Primitivas** (zigzag, cajas, discos). Afecta a G6, G11, B7, B11, B12, R8, F5, K2, K6 y K8.
+5. **Composición repetida.** Afecta a M2, M4 y M6, y a K1, K3, K5 y K7.
+
+## Estado tras la tanda 1 (2026-12-04)
+
+Arreglado en el generador, no sala a sala. Galería con el manifiesto `tools/qa/galeria-salas-flojas.txt`. Las capturas de
+antes y después, a zoom real, están en `production/qa/evidence/salas-flojas/{antes,despues}/`.
+
+| Patrón / sala | Estado | Qué se hizo |
+|---|---|---|
+| P1. Agua rectangular (M1, M2, M4, M6, L7, G2) | **Resuelto en parte** | Las orillas siguen el contorno de la roca con ruido (`RoomView.Water` ShoreWarp). La línea de superficie se rompe en tramos (`waterLook.lineBreak` por bioma). El borde inferior de la banda clara ondula. En G2 la charca turbia es un cuenco y no una caja. La superficie sigue siendo horizontal, como debe ser el agua quieta. |
+| P2. Negro plano (M0, M5, H2, G5…) | **Resuelto en parte** | La roca profunda ya no es plana (`_DeepRock` en NucleoToon) y la masa de roca cubre todo el encuadre de cualquier sala. Las paredes laterales tienen relieve (SideBulge). En los pozos estrechos (M5, H2) los lados siguen siendo oscuros a propósito, porque son roca y no fondo. |
+| P3. Vocabulario de otra zona (F1, F2, F7-F9) | **Resuelto** | Cada bioma da color a su niebla (`fogBank`) y a sus lianas de fondo (`vine`): en Hornos ya no hay charcas turquesa ni hiedra verde. Los restos verdes de Hornos y de Aguas se han recoloreado. |
+| P4. Primitivas (G6, G11, B10, F5, pilares en zigzag) | **Resuelto en parte** | Los pilares son orgánicos y lisos, sin zigzag (RoomSupports). En G6 los grumos del nodo son irregulares y la veta, rota. B10 tiene una copa con bultos. La columna en ruina tiene la base redonda. Las columnas de torre de K6 y K8 (`pillar-stone`) no se han tocado. |
+| P5. Composición repetida (M1/M2/M4/M6, K1/K3/K5) | **Resuelto** | Cada sala tiene su `scene` en el generador: arboleda, galeria, raices y lago en Aguas; risco, llano y collado en Cornisa. Cada una lleva su propio conjunto de árboles, rocas y fondo. |
+| #2 Losa de K1 | **Resuelto** | La fila tapa de las salas con cielo conserva el colisionador pero ya no se dibuja. |
+| #3 F3 vacía | **Resuelto en parte** | Escena `fragua`: columnata, agujas, coladas de metal y braseros. El cuadro sigue siendo oscuro. |
+| #7 G2 | **Resuelto en parte** | El cuenco ya no es una caja. Las manchas del fondo no se han tocado. |
+| Líneas blancas en Aguas | **Resuelto en parte** | El brillo del borde de Aguas es más tenue (`luz-zonas.json`) y el musgo colgante va sin contorno. Bajo el techo de M4 y M6 todavía quedan contornos dentados, ya poco visibles. |
+| Ruinas R1-R9, K2/K6/K8, P1, P3, N2, N3, B6, S1-S7 | Pendiente | No se han tocado en esta tanda. |

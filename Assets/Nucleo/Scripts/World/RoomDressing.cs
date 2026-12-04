@@ -46,7 +46,7 @@ namespace Nucleo.World
             for (int y = 0; y < Grid.H; y++)
                 for (int x = 0; x < Grid.W; x++)
                 {
-                    if (!IsRock(Grid.At(x, y))) continue;
+                    if (!IsRock(Grid.At(x, y)) || Lid(x, y)) continue;
                     char up = y + 1 < Grid.H ? Grid.At(x, y + 1) : '#';
                     char down = y > 0 ? Grid.At(x, y - 1) : '#';
                     if (y + 1 < Grid.H && !IsSolidish(up) && !char.IsDigit(up)) floors.Add(new Vector2Int(x, y));
@@ -88,8 +88,12 @@ namespace Nucleo.World
             m.SetFloat("_FringeAmount", cm.density); m.SetFloat("_FringeLength", cm.maxH);
             // moss on the boulder tops (and, above 0.5, on the soil's stones) follows the biome's moss: the forest is mossier
             m.SetFloat("_MossAmount", cm.density * RockMossPerFringe);
+            m.SetFloat("_DeepRock", DeepRock);
         }
         const float RockMossPerFringe = 0.55f;
+        /// <summary>How much of the boulders' shading survives deep in the rock mass (NucleoToon _DeepRock): dim domes
+        /// instead of a flat black fill beside shafts and over halls (salas-flojas).</summary>
+        const float DeepRock = 0.32f;
 
         // ------------------------------------------------------------------ back floor
         // Ground behind the room (back.floor), from the play plane's back edge to the far wall, so that everything in the
@@ -749,7 +753,7 @@ namespace Nucleo.World
             float dd = Slot("air.drips").density;
             for (int x = 1; x < Grid.W - 1; x++)
                 for (int y = Grid.H - 2; y > 4; y--)
-                    if (IsRock(Grid.At(x, y + 1)) && !IsRock(Grid.At(x, y)) && !IsRock(Grid.At(x, y - 1)) && !IsRock(Grid.At(x, y - 2)))
+                    if (IsRock(Grid.At(x, y + 1)) && !Lid(x, y + 1) && !IsRock(Grid.At(x, y)) && !IsRock(Grid.At(x, y - 1)) && !IsRock(Grid.At(x, y - 2)))
                     { if (ProcMesh.Hash(x, y, 5, seed) > 1f - 0.45f * dd) sources.Add(new Vector2(x + 0.5f, y + 0.9f)); break; }
             // Where a drop lands comes from this room's own grid, not from physics: colliders of the room being left (or
             // not yet synced) once made drops stop in mid-air right after a room change.

@@ -186,7 +186,9 @@
    "boss": false,
    "mapX": 13,
    "mapY": 5,
-   "note": "Taller del pueblo de piedra: yunques, crisoles, gólems a medio hacer. Dos escorias enfriándose sobre los yunques."
+   "note": "Taller del pueblo de piedra: yunques, crisoles, gólems a medio hacer. Dos escorias enfriándose sobre los yunques.",
+   "sky": false,
+   "scene": "fragua"
   },
   {
    "id": "F4",

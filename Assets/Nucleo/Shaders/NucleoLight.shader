@@ -29,7 +29,7 @@ Shader "Nucleo/Light"
         _WaterWave ("Wave: amplitude m, length m, speed, line width m", Vector) = (0.05,3,1.2,0.1)
         _WaterLife ("Volume glow, foam share, foam drift m/s, shore foam m", Vector) = (0.2,0.18,0.35,0.45)
         _WaterCaustic ("Caustics: glow, lines per m, drift, fade depth m", Vector) = (0.12,0.9,0.25,4)
-        _WaterRing ("Rings: glow, speed m/s, life s, unused", Vector) = (0.9,1.3,0.9,0)
+        _WaterRing ("Rings: glow, speed m/s, life s; w share of the surface line broken into gaps", Vector) = (0.9,1.3,0.9,0)
         _WaterFoam ("Foam colour", Color) = (0.85,1,0.95,1)
     }
     SubShader
@@ -189,6 +189,10 @@ Shader "Nucleo/Light"
                     if (atShore) lw *= 1.8;
                     if (d > lw * 0.5) discard; // air
                     if (d < -lw * 0.5) return float4(_Color.rgb * WaterVolume(i.positionWS, -i.uv.y) * drain, 1); // under the line
+                    // broken line: in some stretches the light does not catch the surface (still, slowly shifting),
+                    // so a wide pool shows glints and gaps instead of one ruled line from shore to shore
+                    if (!atShore && _WaterRing.w > 0.0 && NucleoValueNoise(float3(i.positionWS.x * 0.55 + _Time.y * 0.05, 2.5, 11.0)) < 0.2 + 0.6 * _WaterRing.w)
+                        return float4(_Color.rgb * WaterVolume(i.positionWS, max(0.0, -i.uv.y)) * drain, 1);
                     float fleck = NucleoValueNoise(float3(i.positionWS.x * 2.2 - _Time.y * _WaterLife.z * 2.2, 0.5, 5.0));
                     bool foam = atShore || fleck > 1.0 - _WaterLife.y;
                     float3 c = foam ? _WaterFoam.rgb * max(_Intensity, 0.6) : _Color.rgb * _Intensity;

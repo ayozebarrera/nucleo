@@ -920,6 +920,9 @@ namespace Nucleo.World
             kit.opening.SetColor("_Color", Hex(b.def.opening).linear); kit.opening.SetFloat("_Intensity", b.def.openingIntensity);
             Shader.SetGlobalVector("_NucleoOpeningColor", Hex(b.def.opening).linear); // haze and rim light toward the opening
             kit.leafFall.SetColor("_Color", Hex(b.def.leaf).linear);
+            // each zone's own fog banks and vines (salas-flojas): the cave's teal and green only where they belong
+            kit.fog.SetColor("_Color", Hex(string.IsNullOrEmpty(bd.fogBank) ? DefaultFogBank : bd.fogBank).linear);
+            Ramp(kit.plants, bd.vine, CaveVine, 0f);
             kit.waterfall.SetColor("_Color", Hex(b.def.water).linear);
             // light shafts in the biome's own colour (the Lagos' crystals), else the cave's
             var rays = string.IsNullOrEmpty(b.def.rays) ? DefaultRays : b.def.rays;
@@ -927,6 +930,10 @@ namespace Nucleo.World
             kit.shaft.SetColor("_Color", Hex(rays).linear); kit.shaft.SetFloat("_Intensity", raysK);
             if (kit.shaftDim != null) { kit.shaftDim.SetColor("_Color", Hex(rays).linear); kit.shaftDim.SetFloat("_Intensity", raysK * 0.5f); }
         }
+
+        /// <summary>The cave's fog banks and vine strands (biomes without their own <c>fogBank</c>, <c>vine</c>).</summary>
+        const string DefaultFogBank = "9fd8c8";
+        static readonly string[] CaveVine = { "1d4a2c", "2b6b35", "3e8c3a", "8ac74b" };
 
         /// <summary>The cave's light shafts (biomes without their own <c>rays</c>).</summary>
         const string DefaultRays = "d4e3a0";

@@ -47,7 +47,7 @@ r.fill(18, 24, 26, 24).fill(36, 20, 46, 20).fill(56, 24, 64, 24)   # anvils
 r.put(41, 19, "x").put(60, 23, "x")                     # escorias cooling on the anvils
 r.carve(40, 27, 43, 31)
 r.door_side("L", 5, 7, "1").door_side("R", 26, 28, "2").door_side("B", 40, 43, "3")
-r.save({"1": "F2.2", "2": "F4.1", "3": "F7.1"}, light=True, mapxy=(13, 5),
+r.save({"1": "F2.2", "2": "F4.1", "3": "F7.1"}, scene="fragua", light=True, mapxy=(13, 5),
        note="Taller del pueblo de piedra: yunques, crisoles, gólems a medio hacer. Dos escorias enfriándose sobre los yunques.")
 
 # ---------------------------------------------------------------- F4: the stone belt

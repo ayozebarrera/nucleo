@@ -55,6 +55,7 @@ Shader "Nucleo/Toon"
         _RootAmount ("Roots (0..1)", Range(0,1)) = 0.5
         _FringeAmount ("Moss fringe under ceilings (0..1)", Range(0,1)) = 0.5
         _FringeLength ("Moss fringe max length (m)", Float) = 0.6
+        _DeepRock ("Boulders deep in the mass (0 flat shadow, 0.3 dim domes)", Range(0,0.6)) = 0
         [Header(Own key light (hero props close to the camera, e.g. the title))]
         _OwnKey ("Own key: xyz world direction to the light, w 1 = on (no sun, no shadows, no haze or near darkening)", Vector) = (0,1,0,0)
     }
@@ -84,7 +85,7 @@ Shader "Nucleo/Toon"
         float4 _StoneShadow, _StoneMid, _StoneLight;
         float _StoneAmount;
         float4 _RootColor, _RootLight;
-        float _RootAmount, _FringeAmount, _FringeLength;
+        float _RootAmount, _FringeAmount, _FringeLength, _DeepRock;
         float4 _OwnKey;
     CBUFFER_END
     TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
@@ -210,6 +211,9 @@ Shader "Nucleo/Toon"
     {
         float edgeDist = min(below, under);
         float near = 1.0 - saturate((edgeDist - 0.6) / 3.2);          // 1 near the air, 0 deep in the mass
+        // deep in the mass the boulders stay as dim domes (their lit caps one step up) instead of a flat black fill:
+        // the rock beside a shaft or over a hall keeps its shape (salas-flojas)
+        near = max(near, _DeepRock);
         if (near <= 0.0) return _ColShadow.rgb;
         // warp: boulder outlines bend and wander instead of running straight between cell centres
         float2 warp = float2(NucleoValueNoise(float3(q * 0.45, 41.0)), NucleoValueNoise(float3(q * 0.45, 43.0))) - 0.5;

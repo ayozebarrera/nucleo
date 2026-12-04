@@ -58,10 +58,10 @@
   {
    "name": "midLeaves",
    "colors": [
-    "0b1f19",
-    "0e251e",
-    "143026",
-    "1c3e31"
+    "160e0c",
+    "1e1410",
+    "281a14",
+    "32221a"
    ],
    "mask": "",
    "emission": "",
@@ -75,10 +75,10 @@
   {
    "name": "boulder",
    "colors": [
-    "0b1f19",
-    "0e251e",
-    "143026",
-    "1c3e31"
+    "160e0c",
+    "1e1410",
+    "281a14",
+    "32221a"
    ],
    "mask": "",
    "emission": "",
@@ -92,10 +92,10 @@
   {
    "name": "stalactite",
    "colors": [
-    "0a1713",
-    "182622",
-    "2a3d37",
-    "476055"
+    "1a1210",
+    "2a1c16",
+    "3c2820",
+    "56382a"
    ],
    "mask": "",
    "emission": "",
@@ -108,10 +108,10 @@
   {
    "name": "fern",
    "colors": [
-    "0e2927",
-    "1a4334",
-    "276049",
-    "399761"
+    "100806",
+    "1e0e08",
+    "34180c",
+    "7a3814"
    ],
    "mask": "leaf",
    "emission": "",
@@ -124,10 +124,10 @@
   {
    "name": "bush",
    "colors": [
-    "1a4334",
-    "1a4334",
-    "276049",
-    "347e5a"
+    "1a100c",
+    "241610",
+    "2e1c14",
+    "3a2418"
    ],
    "mask": "bush",
    "emission": "",
@@ -140,10 +140,10 @@
   {
    "name": "hangGrass",
    "colors": [
-    "0e2927",
-    "1a4334",
-    "276049",
-    "347e5a"
+    "1a100c",
+    "241610",
+    "2e1c14",
+    "3a2418"
    ],
    "mask": "grass",
    "emission": "",
@@ -156,10 +156,10 @@
   {
    "name": "flowers",
    "colors": [
-    "285127",
-    "5161e3",
-    "3bf03d",
-    "59ef66"
+    "3a1408",
+    "c84a14",
+    "ff8a2a",
+    "ffd08a"
    ],
    "mask": "flower",
    "emission": "",
@@ -188,10 +188,10 @@
   {
    "name": "glowWarm",
    "colors": [
-    "1f341e",
-    "2fd229",
-    "3cf343",
-    "59ef66"
+    "3a1408",
+    "c84a14",
+    "ff8a2a",
+    "ffd08a"
    ],
    "mask": "",
    "emission": "f5b45c",
@@ -220,10 +220,10 @@
   {
    "name": "nearDark",
    "colors": [
-    "050b0a",
-    "091411",
-    "0e1c18",
-    "152b27"
+    "0a0605",
+    "100a08",
+    "16100c",
+    "1c1410"
    ],
    "mask": "leaf",
    "emission": "",
@@ -253,10 +253,10 @@
   {
    "name": "nearCap",
    "colors": [
-    "091411",
-    "152b27",
-    "2a4942",
-    "557268"
+    "0a0605",
+    "100a08",
+    "16100c",
+    "1c1410"
    ],
    "mask": "",
    "emission": "",
@@ -269,10 +269,10 @@
   {
    "name": "root",
    "colors": [
-    "0d180d",
-    "152714",
-    "1f341e",
-    "285127"
+    "140a06",
+    "24120a",
+    "3a1c10",
+    "4a2414"
    ],
    "mask": "",
    "emission": "",
@@ -491,14 +491,16 @@
   {
    "slot": "far.trees",
    "models": [
-    "proc:column"
+    "proc:spire",
+    "proc:column",
+    "proc:hang"
    ],
    "material": "column",
    "leaves": "",
    "density": 1.0,
    "minH": 14,
    "maxH": 22,
-   "note": "the forge's great pillars, lost in smoke",
+   "note": "Lejos: spires and broken columns lost in the dark, stalactites from the vault (salas-flojas: never one repeated column)",
    "yawJitter": 8,
    "keepHeight": true
   },
@@ -547,14 +549,16 @@
   {
    "slot": "mid.trees",
    "models": [
-    "proc:column"
+    "proc:spire",
+    "proc:column",
+    "proc:spire"
    ],
    "material": "ruinMid",
    "leaves": "",
    "density": 0.9,
    "minH": 7,
    "maxH": 12,
-   "note": "broken columns and walls",
+   "note": "Medio: rock spires rising out of the forge floor between the stone people's columns",
    "yawJitter": 10,
    "keepHeight": true
   },
@@ -774,7 +778,8 @@
   {
    "slot": "near.big",
    "models": [
-    "pillar-stone"
+    "rock_tallB",
+    "rock_tallC"
    ],
    "material": "nearStone",
    "leaves": "",
@@ -861,6 +866,91 @@
    "note": "",
    "yawJitter": -1,
    "keepHeight": false
+  },
+  {
+   "slot": "mid.falls@fragua",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 3.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "F3, the forge: threads of molten metal falling from cracks in the vault behind the hall (the biome water colour); the room's anchor (salas-flojas: F3 was two thirds empty)",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": false,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "mid.trees@fragua",
+   "models": [
+    "proc:column",
+    "proc:spire",
+    "proc:column"
+   ],
+   "material": "ruinMid",
+   "leaves": "",
+   "density": 1.6,
+   "minH": 8,
+   "maxH": 14,
+   "note": "F3: the forge's colonnade and spires, close together",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": false,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "back.wall@fragua",
+   "models": [],
+   "material": "backWall",
+   "leaves": "",
+   "density": 1.3,
+   "minH": 5,
+   "maxH": 10,
+   "note": "F3: the far forge wall in masses",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": false,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "mid.boulders@fragua",
+   "models": [
+    "proc:boulder"
+   ],
+   "material": "ruinMid",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 2.5,
+   "maxH": 4.5,
+   "note": "F3: heaps of cooled slag",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": false,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "play.back@fragua",
+   "models": [
+    "lab-brazier",
+    "stone_largeA",
+    "Rock_Medium_1"
+   ],
+   "material": "carved",
+   "leaves": "",
+   "density": 0.9,
+   "minH": 0.9,
+   "maxH": 1.4,
+   "note": "F3: the stone people's braziers among the stones",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": false,
+   "xFrom": 0.0,
+   "xTo": 1.0
   }
  ],
  "grassDensity": 0.05,
@@ -900,5 +990,12 @@
   "1a1f3c",
   "2a2f50",
   "3c4166"
+ ],
+ "fogBank": "7a3814",
+ "vine": [
+  "140a06",
+  "24120a",
+  "3a1c10",
+  "6a3416"
  ]
 }

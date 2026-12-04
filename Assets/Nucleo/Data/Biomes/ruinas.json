@@ -562,7 +562,7 @@
   {
    "slot": "mid.bushes",
    "models": [
-    "template-wall-half",
+    "rock_largeD",
     "stone_largeA"
    ],
    "material": "ruinMid",
@@ -775,7 +775,8 @@
   {
    "slot": "near.big",
    "models": [
-    "pillar-stone"
+    "rock_tallB",
+    "rock_tallC"
    ],
    "material": "nearStone",
    "leaves": "",

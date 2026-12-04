@@ -126,7 +126,9 @@
    "boss": false,
    "mapX": 0,
    "mapY": 11,
-   "note": "Charca ancha: aire arriba, agua negra abajo. Un islote; una medusa sobre el agua y un cangrejo en el fondo."
+   "note": "Charca ancha: aire arriba, agua negra abajo. Un islote; una medusa sobre el agua y un cangrejo en el fondo.",
+   "sky": false,
+   "scene": "arboleda"
   },
   {
    "id": "M2",
@@ -160,7 +162,9 @@
    "boss": false,
    "mapX": 2,
    "mapY": 11,
-   "note": "Pasillo inundado muy largo y bajo, con bolsas de aire arriba y dientes de roca. Un cangrejo en el fondo, a mitad."
+   "note": "Pasillo inundado muy largo y bajo, con bolsas de aire arriba y dientes de roca. Un cangrejo en el fondo, a mitad.",
+   "sky": false,
+   "scene": "galeria"
   },
   {
    "id": "M3",
@@ -266,7 +270,9 @@
    "boss": false,
    "mapX": 7,
    "mapY": 11,
-   "note": "Agua quieta bajo el Bosque; las raíces cuelgan hasta el agua (se trepan con LIANAS). Un cangrejo."
+   "note": "Agua quieta bajo el Bosque; las raíces cuelgan hasta el agua (se trepan con LIANAS). Un cangrejo.",
+   "sky": false,
+   "scene": "raices"
   },
   {
    "id": "M5",
@@ -377,7 +383,9 @@
    "boss": false,
    "mapX": 10,
    "mapY": 11,
-   "note": "Agua quieta y oscura bajo B10 y B11; sale a la galería ahogada (L13) y al fondo de los Lagos. Una medusa sobre el agua y un cangrejo en el fondo."
+   "note": "Agua quieta y oscura bajo B10 y B11; sale a la galería ahogada (L13) y al fondo de los Lagos. Una medusa sobre el agua y un cangrejo en el fondo.",
+   "sky": false,
+   "scene": "lago"
   }
  ]
 }

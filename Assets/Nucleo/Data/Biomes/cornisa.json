@@ -2466,7 +2466,7 @@
   {
    "slot": "mid.trees@ermita",
    "models": [
-    "pillar-stone"
+    "proc:column"
    ],
    "material": "towerStone",
    "leaves": "",
@@ -2515,6 +2515,176 @@
    "maxH": 0.8,
    "note": "worn flagstones",
    "yawJitter": -1
+  },
+  {
+   "slot": "mid.trees@risco",
+   "models": [
+    "TwistedTree_2",
+    "proc:lean"
+   ],
+   "material": "house",
+   "leaves": "groveLeaves",
+   "density": 0.45,
+   "minH": 4,
+   "maxH": 7,
+   "note": "K1: windswept twisted trees on the crag; salas-flojas: each wide room its own anchor, not one composition repeated",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": true,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "mid.boulders@risco",
+   "models": [
+    "proc:boulder"
+   ],
+   "material": "prop",
+   "leaves": "",
+   "density": 1.1,
+   "minH": 1.4,
+   "maxH": 2.4,
+   "note": "K1: a scatter of small weathered boulders on the crag, not the two big ones of the other rooms",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": false,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "mid.trees@llano",
+   "models": [
+    "DeadTree_1",
+    "DeadTree_3"
+   ],
+   "material": "house",
+   "leaves": "",
+   "density": 0.35,
+   "minH": 4,
+   "maxH": 7,
+   "note": "K3: a bare plateau with a couple of dead trees",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": true,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "mid.boulders@llano",
+   "models": [
+    "rock_largeB",
+    "rock_largeC",
+    "rock_largeA"
+   ],
+   "material": "prop",
+   "leaves": "",
+   "density": 0.7,
+   "minH": 2.4,
+   "maxH": 3.6,
+   "note": "K3: low weathered rocks",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": false,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "mid.bushes@llano",
+   "models": [
+    "proc:bush"
+   ],
+   "material": "prop",
+   "leaves": "",
+   "density": 0.8,
+   "minH": 0.6,
+   "maxH": 1.1,
+   "note": "K3: heather clumps",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": false,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "mid.trees@collado",
+   "models": [
+    "TwistedTree_4",
+    "proc:lean",
+    "TwistedTree_1"
+   ],
+   "material": "house",
+   "leaves": "groveLeaves",
+   "density": 0.5,
+   "minH": 5,
+   "maxH": 8,
+   "note": "K5: the pass: a twisted wood before the tower",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": true,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "mid.boulders@collado",
+   "models": [
+    "proc:spire"
+   ],
+   "material": "prop",
+   "leaves": "",
+   "density": 0.4,
+   "minH": 3,
+   "maxH": 5.5,
+   "note": "K5: a few rock spires",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": false,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "far.trees@risco",
+   "models": [],
+   "material": "treeSil",
+   "leaves": "",
+   "density": 0,
+   "minH": 6,
+   "maxH": 10,
+   "note": "no far crowns floating in the haze over the open crag (salas-flojas K1)",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": true,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "far.trees@llano",
+   "models": [],
+   "material": "treeSil",
+   "leaves": "",
+   "density": 0,
+   "minH": 6,
+   "maxH": 10,
+   "note": "no far crowns floating in the haze over the open crag (salas-flojas K1)",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": true,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "far.trees@collado",
+   "models": [],
+   "material": "treeSil",
+   "leaves": "",
+   "density": 0,
+   "minH": 6,
+   "maxH": 10,
+   "note": "no far crowns floating in the haze over the open crag (salas-flojas K1)",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": true,
+   "xFrom": 0.0,
+   "xTo": 1.0
   }
  ],
  "moss": [

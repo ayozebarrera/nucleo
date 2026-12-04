@@ -165,6 +165,15 @@ namespace Nucleo.VisualTest
                 var p = crown + new Vector3(Mathf.Sin(a) * rc.x * 0.75f, Mathf.Cos(a) * rc.y * 0.7f, 0.25f * rc.z * H(14 + k));
                 leaves.Blob(p, rc * (0.5f + 0.12f * H(17 + k)), seed + 7 + k, crown, 0.55f, 0.3f);
             }
+            // small clumps breaking the rim at uneven angles: the lobes alone could merge into one smooth capsule (a
+            // tall crown read as a rounded rectangle, salas-flojas B10), these keep the outline leafy and irregular
+            int rimN = 3 + (H(20) > 0f ? 1 : 0);
+            for (int k = 0; k < rimN; k++)
+            {
+                float a = (k + 0.5f) / rimN * Mathf.PI * 2f + 0.9f * H(21 + k);
+                var p = crown + new Vector3(Mathf.Cos(a) * rc.x * 1.05f, Mathf.Sin(a) * rc.y * 0.95f - rc.y * 0.1f, 0.2f * rc.z * H(26 + k));
+                leaves.Blob(p, rc * (0.3f + 0.12f * Mathf.Abs(H(31 + k))), seed + 13 + k, crown, 0.55f, 0.35f);
+            }
             // the crown keeps its volume shading (normals above) but only a fraction of its depth: see CrownDepthKept
             leaves.Squash(crown, viewAxis, CrownDepthKept);
             return new SoftTree { Trunk = bark.ToMesh("SoftTrunk" + seed), Canopy = leaves.ToMesh("SoftCanopy" + seed), Height = full };
@@ -285,10 +294,11 @@ namespace Nucleo.VisualTest
             // block in the side view), a torus moulding, then drums up to the break.
             var rings = new List<(float y, float r, bool square, bool chip, Vector2 off)>();
             float pl = Mathf.Min(radius * 0.7f, height * 0.12f);
-            rings.Add((-0.3f, 1.55f, true, false, Vector2.zero));
-            rings.Add((pl * 0.55f, 1.55f, true, true, Vector2.zero));
-            rings.Add((pl * 0.55f, 1.35f, true, false, Vector2.zero));
-            rings.Add((pl, 1.35f, true, true, Vector2.zero));
+            // the plinth is a worn round base (a square one stepped the silhouette into stacked boxes, salas-flojas F5)
+            rings.Add((-0.3f, 1.5f, false, false, Vector2.zero));
+            rings.Add((pl * 0.45f, 1.48f, false, true, Vector2.zero));
+            rings.Add((pl * 0.75f, 1.32f, false, false, Vector2.zero));
+            rings.Add((pl, 1.24f, false, true, Vector2.zero));
             rings.Add((pl, 1.16f, false, false, Vector2.zero));
             rings.Add((pl + radius * 0.22f, 1.18f, false, true, Vector2.zero));
             rings.Add((pl + radius * 0.34f, 1.0f, false, false, Vector2.zero));
@@ -299,9 +309,9 @@ namespace Nucleo.VisualTest
             {
                 float y0 = pl + radius * 0.34f + d * dh;
                 // each drum slightly off the one below (the courses shifted when the city fell)
-                var off = new Vector2(Hash(d, 3, seed, 98), Hash(d, 4, seed, 98)) * radius * 0.025f;
-                float taper = 1f - 0.12f * (y0 / Mathf.Max(1f, height)); // entasis: a little narrower up the shaft
-                if (d > 0) rings.Add((y0, taper * 0.94f, false, false, off));   // worn joint groove
+                var off = new Vector2(Hash(d, 3, seed, 98), Hash(d, 4, seed, 98)) * radius * 0.008f;
+                float taper = 1f - 0.2f * (y0 / Mathf.Max(1f, height)); // entasis: narrower up the shaft
+                if (d > 0) rings.Add((y0, taper * 0.975f, false, false, off));   // worn joint groove, barely there
                 rings.Add((y0 + Mathf.Min(0.12f, dh * 0.1f), taper, false, true, off));
                 rings.Add((y0 + dh * 0.5f, taper * (1f + 0.02f * Hash(d, 5, seed, 98)), false, true, off));
                 rings.Add((y0 + dh - Mathf.Min(0.12f, dh * 0.1f), taper, false, d < drums - 1, off));
