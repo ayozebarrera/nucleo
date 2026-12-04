@@ -21,7 +21,7 @@ namespace Nucleo.World
     /// <c>-nucleoKeys PURIFICAR,LIANAS</c> grants keys; <c>-nucleoAt x,y</c> starts with the feet there; <c>-nucleoShots</c>/<c>-nucleoOut</c> capture and quit;
     /// <c>-nucleoScene movimiento|visual</c> opens the prototypes.
     /// </summary>
-    public sealed class ZoneGame : MonoBehaviour
+    public sealed partial class ZoneGame : MonoBehaviour
     {
         [SerializeField] Shader toonShader, grassShader, compositeShader, lightShader;
         [SerializeField] TextAsset[] extraZones, biomeFiles;
@@ -425,7 +425,7 @@ namespace Nucleo.World
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 1;
             // Fixed 1/60 s steps for captures and the route run: the same frames every run, whatever the machine's load.
-            if (Arg("-nucleoShots") || Arg("-nucleoTour") || ArgValue("-nucleoPilot", "") is "recorrido" or "prologo" or "combate") Time.captureDeltaTime = 1f / 60f;
+            if (Arg("-nucleoShots") || Arg("-nucleoTour") || ArgValue("-nucleoPilot", "") is "recorrido" or "prologo" or "combate" or "mundo") Time.captureDeltaTime = 1f / 60f;
 
             zone = JsonUtility.FromJson<ZoneDef>(zoneFile.text);
             zones.Add(zone);
@@ -593,6 +593,7 @@ namespace Nucleo.World
                 src = fightPilot = new FightPilotInput(pc, () => giant.transform.position, () => giant.Motor.Grounded, () => giant.Motor.Facing,
                     () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
             }
+            else if (pilotName == "mundo") src = (IGiantInputSource)(nav = MakeNavPilot()) ?? device; // tools/qa/recorrido-mundo.sh
             else if (pilotName == "prologo") { } // the told prologue plays by itself (PrologueStory); the device stays as skip input
             else if (pilotName == "enemigos")
             {
@@ -700,7 +701,8 @@ namespace Nucleo.World
                 if (int.TryParse(ArgValue("-nucleoTitleSelect", ""), out int pick)) title.Select(pick - 1);
                 titleAutoStart = float.Parse(ArgValue("-nucleoTitleStart", "-1"), CultureInfo.InvariantCulture);
             }
-            else if (startRoom != "") LoadRoom(startRoom, null, StartAt() ?? StartFeet(startRoom));
+            // -nucleoDoor <digit>: with -nucleoRoom, enter the room through that door (tools/qa/recorrido-mundo.sh)
+            else if (startRoom != "") { var at = StartAt() ?? StartFeet(startRoom); LoadRoom(startRoom, at == null && Arg("-nucleoDoor") ? ArgValue("-nucleoDoor", null) : null, at); }
             else LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             // -nucleoPilot prologo watches the told prologue from start to finish; -nucleoStorySkip skips it at once
             if (!title.Open && (pilotName == "prologo" || Arg("-nucleoStorySkip"))) StartStory(Arg("-nucleoStorySkip"));
@@ -1664,7 +1666,7 @@ namespace Nucleo.World
             if (giant != null && giant.Motor.StompGrace > 0f) // pisoton.md § 3.6 stompGrace
             { if (Unattended) Debug.Log($"[Zone] hit ignored (stompGrace {giant.Motor.StompGrace:F2}) y={giant.transform.position.y:F2} hp={state.health}"); return; }
             // -nucleoInvulnerable (unattended checks only): the hit is logged, not taken
-            if (Arg("-nucleoInvulnerable")) { if (Time.time - lastHurt > 1f) { lastHurt = Time.time; Debug.Log($"[Zone] hit (invulnerable) room={room.Def.id} from x={fromX:F1} at x={giant.transform.position.x:F1} y={giant.transform.position.y:F1}"); } return; }
+            if (Arg("-nucleoInvulnerable")) { if (Time.time - lastHurt > 1f) { lastHurt = Time.time; NavHit(); Debug.Log($"[Zone] hit (invulnerable) room={room.Def.id} from x={fromX:F1} at x={giant.transform.position.x:F1} y={giant.transform.position.y:F1}"); } return; }
             giant.TakeHit(fromX, amount); lastHurt = Time.time;
             if (Unattended) Debug.Log($"[Zone] hurt from x={fromX:F1} at x={giant.transform.position.x:F1} y={giant.transform.position.y:F2} {giant.Motor.Action} hp={state.health}");
         }
@@ -1963,6 +1965,7 @@ namespace Nucleo.World
             Sfx("death", giant.transform.position);
             Debug.Log("[Zone] died; back to " + state.saveRoom);
             if (route != null) RouteFail($"muerte en {room.Def.id}");
+            if (nav != null) Debug.Log($"[Mundo] muerte en {room.Def.id}");
             for (float t = 0; t < 0.6f; t += Time.deltaTime) { fade = t / 0.6f; yield return null; }
             state.health = loadout.MaxHealth;
             core?.FillToMax();
@@ -2383,6 +2386,7 @@ namespace Nucleo.World
             if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : guardian is ForemanBoss gf ? " " + gf.StateName + (gf.Phase2 ? " F2" : "") : guardian is WardenBoss gw ? " " + gw.StateName + (gw.Phase2 ? " F2" : "") : guardian is ShadowBoss gsh ? " " + gsh.StateName + " F" + gsh.Phase : guardian is DrownedBoss gd ? " " + gd.StateName + (gd.Phase2 ? " F2" : "") : "")}" : ""));
 
             if (route != null) RouteWatch();
+            if (nav != null) MundoWatch();
             if (fightPilot != null) FightWatch();
             ComboTick();
 

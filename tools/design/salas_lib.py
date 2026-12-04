@@ -172,8 +172,14 @@ def solid(ch, keys):
     return False
 
 
-def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
+_TAG_RANK = {"w": 0, "v": 1, "c": 2, "s": 3, "J": 4, "j": 5}
+
+
+def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), graph_out=None):
     """Reach from every door (and from every cell of the chars in `probes`, e.g. "N" = after purifying the node).
+    `graph_out`: a dict filled with every move explored, {(x, y): {(nx, ny): tag}} (tag "w" walk or fall, "j1"/"j2"/..
+    a jump up that many rows then across, "J" a hop across a gap, "v" climb or swim, "s" stomp through, "c" current);
+    the in-game route pilot (tools/qa/recorrido_mundo_plan.py) follows it.
     The body never overlaps a cell whose char is in `avoid` (e.g. "X": crossing without touching the thorns).
     `inert`: mushroom cells that do not bounce (to ask what one mushroom adds)."""
     rm = ROOMS[rid]
@@ -290,14 +296,14 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
             cx, cy = cur
             for mx, my in ((cx, cy), (cy, cx), (-cy, -cx)):
                 if (mx, my) != (0, 0) and fits(x + mx, y + my):
-                    out.append((x + mx, land(x + mx, y + my)))
+                    out.append((x + mx, land(x + mx, y + my), "c"))
             return [p for p in out if p[1] is not None]
         for dx in (-1, 1):
             if fits(x + dx, y):
-                out.extend(both(x + dx, y))
+                out.extend(p + ("w",) for p in both(x + dx, y))
         st = stomp_through(x, y)
         if st is not None:
-            out.append((x, st))
+            out.append((x, st, "s"))
         if grounded(x, y) or vine(x, y) or swim(x, y) or bounce_point(x, y):
             rise = BOUNCE_ROWS if (grounded(x, y) and on_mushroom(x, y)) else JUMP_ROWS
             if rise == BOUNCE_ROWS and swim(x, y):      # submerged mushroom: up to 5 rows above the surface (LD5)
@@ -310,13 +316,13 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
                     nx, ny = x + dx, y - up
                     # the arc must be free: rise in place, then move across at the top
                     if all(fits(x, y - k) for k in range(1, up + 1)) and all(fits(x + (dx * i) // max(1, abs(dx)), ny) for i in range(1, abs(dx) + 1)):
-                        out.extend(both(nx, ny))
+                        out.extend(p + ("j%d" % up,) for p in both(nx, ny))
                 if dx != 0 and all(fits(x + (dx * i) // abs(dx), y - 1) for i in range(1, abs(dx) + 1)):
-                    out.extend(both(x + dx, y - 1))
+                    out.extend(p + ("J",) for p in both(x + dx, y - 1))
         if vine(x, y) or swim(x, y):
             for dy in (-1, 1):
                 if fits(x, y + dy):
-                    out.append((x, y + dy))
+                    out.append((x, y + dy, "v"))
         return [p for p in out if p[1] is not None]
 
     doors = {}
@@ -349,7 +355,13 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset()):
         seen, q = set(starts), list(starts)
         while q:
             p = q.pop()
-            for n in moves(*p):
+            for n3 in moves(*p):
+                n = n3[:2]
+                if graph_out is not None and 0 <= n[0] < W and 0 <= n[1] < H:
+                    tags = graph_out.setdefault(p, {})     # the plainest way wins (walk, climb... before a jump)
+                    if n not in tags or _TAG_RANK.get(n3[2][0], 9) < _TAG_RANK.get(tags[n][0], 9) or \
+                            (n3[2][0] == tags[n][0] == "j" and n3[2] < tags[n]):
+                        tags[n] = n3[2]
                 if n not in seen and 0 <= n[0] < W and 0 <= n[1] < H:
                     seen.add(n)
                     q.append(n)
