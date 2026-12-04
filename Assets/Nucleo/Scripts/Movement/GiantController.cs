@@ -93,6 +93,9 @@ namespace Nucleo.Movement
         public float SceneCurl = -1f;
         /// <summary>Scene glow through the cracks (0..1, the larger of this and the rest glow).</summary>
         public float SceneGlow;
+        /// <summary>How far (m) the visible body is sunk into the rock below its feet (the root network trip); the body
+        /// itself, its collisions and the camera stay where they are.</summary>
+        public float SinkDepth;
 
         /// <summary>Curls up into a stone and rests until the player moves.</summary>
         public void Rest() { Resting = true; restT = 0f; Motor.Velocity = Vector2.zero; }
@@ -555,7 +558,7 @@ namespace Nucleo.Movement
             shown.elbowPole = Vector3.Lerp(shown.elbowPole, p.elbowPole, b);
             shown.turn = Mathf.Lerp(shown.turn, p.turn, 1f - Mathf.Exp(-dt * TurnSharpness)); // the heavy body turns a bit slower
             shown.squash = p.squash; // squash curves are already continuous; smoothing would eat the fast crouch
-            giant.transform.localPosition = visualBase + new Vector3(0f, holdY / Mathf.Max(1e-4f, transform.lossyScale.y), 0f);
+            giant.transform.localPosition = visualBase + new Vector3(0f, (holdY - SinkDepth) / Mathf.Max(1e-4f, transform.lossyScale.y), 0f);
             giant.Apply(shown);
             // Invulnerable after a hit: the body blinks (hard on/off, reads at the pixel scale).
             bool visible = Invulnerable <= 0f || Mathf.Repeat(Invulnerable * A.hurtBlinkRate, 1f) < 0.5f;

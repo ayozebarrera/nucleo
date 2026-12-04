@@ -2663,7 +2663,7 @@ namespace Nucleo.World
             heartToast.Draw();
             PixelUi.End();
             if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, Loc.RoomName(room.Def));
-            if (rootScreen.Open) rootScreen.Draw(state, zones, room.Def.id);
+            if (rootScreen.Open) rootScreen.Draw(state, zones, room.Def.id, mapScreen);
             if (shopScreen.Open) shopScreen.Draw(shop, vetaCatalog, state);
             if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets, vetaCatalog, zones, abilityCatalog);
             if (talking != null) { PixelUi.Begin(); DrawDialogue(PixelUi.Width, PixelUi.Height); PixelUi.End(); }
@@ -2718,7 +2718,7 @@ namespace Nucleo.World
                 PixelUi.Crystal(Mathf.Round(sp.x) - 3, Mathf.Round(sp.y) - 3 + bob);
                 DrawPrompt(W, H, promptVerb);
             }
-            else if (free && restingAt != null && giant.Resting && Time.time - restStartedAt > 0.6f) DrawPrompt(W, H, Loc.T("hud.verb.vetas"));
+            else if (free && restingAt != null && giant.Resting && Time.time - restStartedAt > 0.6f) DrawRootsHint(DrawPrompt(W, H, Loc.T("hud.verb.vetas")));
             if (toastT > 0f && !string.IsNullOrEmpty(toast)) DrawToast(H);
         }
 
@@ -2742,8 +2742,8 @@ namespace Nucleo.World
             PixelUi.TextWrapped(new Rect(bx + 10, by + 6, tw + 1, bh), message, c, 1, center: true, lineGap: 2);
         }
 
-        // "Pulsa E para hablar": a small stone plaque at the bottom centre, the button in amber.
-        void DrawPrompt(float W, float H, string verb)
+        // "Pulsa E para hablar": a small stone plaque at the bottom centre, the button in amber. Returns where it went.
+        Rect DrawPrompt(float W, float H, string verb)
         {
             string head = Loc.T("hud.prompt.press"), key = promptKey ?? InteractKey, tail = Loc.T("hud.prompt.to", verb);
             int sp = PixelUi.Measure("a a") - PixelUi.Measure("aa"); // the width of a space in the bitmap font
@@ -2755,6 +2755,7 @@ namespace Nucleo.World
             PixelUi.Text(x, y, head, PixelUi.Bone); x += wHead;
             PixelUi.Text(x, y, key, PixelUi.AmberLight); x += wKey;
             PixelUi.Text(x, y, tail, PixelUi.Bone);
+            return new Rect(bx, by, bw, bh);
         }
 
         // "Guardado": a small plaque in the bottom-left corner with a crystal, fading out.
