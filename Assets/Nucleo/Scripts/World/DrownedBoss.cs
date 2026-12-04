@@ -419,11 +419,12 @@ namespace Nucleo.World
                     left, 0.1f, brain.SweepDir * cfg.sweepSpeed, brain.X);
         }
 
-        void Hurt()
+        /// <summary>One hit per attack; <paramref name="hearts"/> from the attack's own number (§ 13.3).</summary>
+        void Hurt(int hearts)
         {
             if (hitThisAttack) return;
             hitThisAttack = true;
-            game.HurtPlayer(brain.X, cfg.damage);
+            game.HurtPlayer(brain.X, hearts);
         }
 
         /// <summary>A splash of drowned water (and a few bubbles) at x on the floor.</summary>
@@ -506,14 +507,14 @@ namespace Nucleo.World
                     sink = 1.05f * (1f - r) * (1f - r);
                     anim.Play("Jump", false); anim.Speed = 1.2f;
                     targetLean = -10f; glow = 1f;
-                    if (DrownedRules.Touches(brain.X, floorY, cfg.riseWidth, cfg.riseHeight, HeroRect())) Hurt();
+                    if (DrownedRules.Touches(brain.X, floorY, cfg.riseWidth, cfg.riseHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.riseHearts, cfg.damage));
                     break;
                 }
                 case DrownedState.RiseRecover:
                     // hangs over the grate, head down, gasping: the punish window
                     anim.Play("Idle", true); anim.Speed = 1.6f;
                     targetLean = 26f * (1f - rec * rec);
-                    if (brain.StateTime < 0.08f && DrownedRules.Touches(brain.X, floorY, cfg.riseWidth, cfg.riseHeight, HeroRect())) Hurt();
+                    if (brain.StateTime < 0.08f && DrownedRules.Touches(brain.X, floorY, cfg.riseWidth, cfg.riseHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.riseHearts, cfg.damage));
                     Drip(0.15f);
                     break;
                 case DrownedState.SweepTelegraph:

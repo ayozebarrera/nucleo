@@ -271,5 +271,45 @@ namespace Nucleo.Tests
             Assert.That(GolemUpgrades.SteadyGather(1, false, c), Is.True);
             Assert.That(GolemUpgrades.SteadyGather(1, true, c), Is.False, "only the first hit");
         }
+
+        // ---------------------------------------------------------------- § 13 (decided by recommendation 2026-12-04)
+
+        [Test] public void RequestItems_AppearOnlyOnceTheFriendsRequestIsFulfilled() // § 13.11
+        {
+            var shop = FileShop();
+            var s = Trader(1000);
+            var luz = Item(shop, "veta-luz-de-piedra"); var brote = Item(shop, "veta-brote");
+            Assert.That(shop.Visible(s), Has.No.Member(luz).And.No.Member(brote));
+            Assert.That(shop.CanBuy(s, luz), Is.EqualTo(ShopResult.Hidden));
+            s.SetFlag(Camp.SaidFlag("pide-piedra")); // asked is not enough
+            Assert.That(shop.Visible(s), Has.No.Member(luz));
+            s.SetFlag(Camp.SaidFlag("trae-piedra"));
+            Assert.That(shop.Visible(s), Has.Member(luz).And.No.Member(brote));
+            s.SetFlag(Camp.SaidFlag("trae-semilla"));
+            Assert.That(shop.Visible(s), Has.Member(luz).And.Member(brote));
+            Assert.That(shop.CanBuy(s, brote), Is.EqualTo(ShopResult.Ok));
+        }
+
+        [Test] public void EveryRequestOfTheCamp_AddsOneOrTwoItems() // § 13.11 "1-2 objetos por petición"
+        {
+            var cfg = FileConfig();
+            var camp = CampConfig.FromJson(Data("campamento.json"));
+            Assert.That(camp.requests, Is.Not.Empty);
+            foreach (var r in camp.requests)
+            {
+                string flag = "flag:" + Camp.SaidFlag(r.deliver);
+                int n = cfg.items.Count(i => i.need.Contains(flag));
+                Assert.That(n, Is.InRange(1, 2), r.id);
+            }
+        }
+
+        [Test] public void NoGlyphInkNorLantern_OnTheList() // § 13.8 (markers are free), § 13.9 (no Farolillo for now)
+        {
+            foreach (var i in FileConfig().items)
+            {
+                string text = (i.id + " " + i.name).ToLowerInvariant();
+                Assert.That(text, Does.Not.Contain("tinta").And.Not.Contain("glifo").And.Not.Contain("farol"), i.id);
+            }
+        }
     }
 }

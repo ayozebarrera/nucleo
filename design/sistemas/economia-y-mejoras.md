@@ -48,8 +48,8 @@ gigante necesita para ir más hondo.
 | **Vetas** (las pasivas: nuestras "charms") | Las que hoy solo están en altares, más otras que solo vende él | 80–300 |
 | **Grieta nueva** | +1 hueco para llevar vetas (hoy: `extraSlots`) | 150 · 300 · 500 |
 | **Piedra de corazón** | Un trozo; cuatro hacen un corazón (ya existe) | 200 (2 de las 8 se venden; el resto se encuentran) |
-| **Tinta de glifo** | Marcadores de mapa con forma (§ 6) | Gratis: la primera vez que hablas con él |
-| **Farolillo** | Revela en el mapa las salas vecinas por las que aún no has pasado | 120 |
+| ~~**Tinta de glifo**~~ | Marcadores de mapa con forma (§ 6). **No es objeto:** los marcadores son gratis (§ 13.8) | — |
+| ~~**Farolillo**~~ | Revela en el mapa las salas vecinas por las que aún no has pasado. **No se hace por ahora** (§ 13.9) | — |
 
 ## 4. Los jefes: **fragmentos de núcleo**
 
@@ -179,8 +179,8 @@ Pruebas: `Assets/Tests/EditMode/ShopTests.cs`. Evidencia: `production/qa/evidenc
    poderes. Banderas de captura: `-nucleoShop <s>`, `-nucleoShopSel <n>`, `-nucleoShopBuy <s>,...`,
    `-nucleoShopBought id,...`, `-nucleoCores <n>`, `-nucleoKnuckles <n>`, `-nucleoCarapace <n>`.
 
-**Pendiente:** Tinta de glifo y Farolillo (§ 3, van con el mapa, § 6); que la lista crezca con cada petición cumplida
-(ya admite condiciones `need`); efectos de compra (el amigo tallando) y su voz al vender. Lo que se hace con cada uno:
+**Pendiente:** ~~Tinta de glifo y Farolillo~~ (resuelto en § 13.8 y § 13.9); ~~que la lista crezca con cada petición
+cumplida~~ (construido, § 13.11); efectos de compra (el amigo tallando) y su voz al vender. Lo que se hace con cada uno:
 § 13.
 
 ## 13. Decisiones por recomendación (2026-12-04)
@@ -198,7 +198,7 @@ para que la revise; cambiar cualquiera es barato (todo está en datos o sin cons
    Hollow Knight); **los ataques grandes de los jefes de las zonas hondas** (Capataz, Centinela, Ahogado, Sombra)
    quitan 2. Las zonas hondas se endurecen con más golpes por enemigo y mejores combinaciones, no con más daño de
    contacto. Por qué: así la Coraza tiene uso real y encaja con la decisión de jefes que castigan quedarse pegado.
-   *Decidido por recomendación 2026-12-04.* Sin construir: hoy todos los jefes quitan 1 (`damage` 1 en sus JSON).
+   *Decidido por recomendación 2026-12-04.* **Construido** (rama `economia-13`): ver «Construido» al final de esta sección.
 4. **"+1 de daño" literal de los Nudillos** (§ 12.3): se queda; se mira en el equilibrio por zonas. Por qué: quien pelea
    a los jefes debe notar la ventaja (§ 4). *Decidido por recomendación 2026-12-04.*
 5. **Embestida sin daño** (§ 12.4): sigue rompiendo muros y no hace daño; si algún día lo hace, usa
@@ -209,16 +209,44 @@ para que la revise; cambiar cualquiera es barato (todo está en datos o sin cons
 7. **Las esquirlas siguen abriendo grietas** (§ 12.6, `fragmentsPerSlot` 2), además de las que se compran. Por qué: no
    quita nada a partidas existentes y premia explorar. *Decidido por recomendación 2026-12-04.*
 8. **Tinta de glifo** (§ 3): no es un objeto; los marcadores son gratis desde el principio (ya construido). Se quita de
-   la lista del taller. *Decidido por recomendación 2026-12-04.*
+   la lista del taller. *Decidido por recomendación 2026-12-04.* **Comprobado:** el taller nunca la vendió (`tienda.json`);
+   una prueba lo vigila.
 9. **Farolillo** (§ 3): **no se hace por ahora.** Por qué: revelar salas no visitadas es una ayuda, y la decisión vigente
    es "ayudas: no por ahora". *Decidido por recomendación 2026-12-04.*
 10. **Ecos del mapa** (§ 6): sí, gratis, cuando se vuelva al mapa (no antes del orden de trabajo vigente: S7 y
     recorrido, jefes que castigan pegarse, economía). *Decidido por recomendación 2026-12-04.*
 11. **La lista del taller crece con las peticiones del amigo** (§ 3): sí, con condiciones `need` sobre banderas de
-    petición cumplida; 1–2 objetos por petición. *Decidido por recomendación 2026-12-04.*
+    petición cumplida; 1–2 objetos por petición. *Decidido por recomendación 2026-12-04.* **Construido** (rama
+    `economia-13`): ver «Construido».
 12. **Ámbar al morir** (§ 2 y § 11.1): una sola lasca en el mundo; morir antes de recogerla la pierde y deja la nueva.
     Sin más castigo (sin sombra, sin perder compras). *Ya decidido por el desarrollador; construido (`AmberView.cs`).
     Sin comprobar jugando.*
 13. **Huecos de veta** (§ 5): 3 al empezar + 3 comprados + 1 en un altar escondido de La Cornisa. Ese altar **no
     existe** hoy (`salas_cornisa.py` solo da TREPAR): se añade con el equilibrio. *Decidido por recomendación
     2026-12-04.*
+
+### Construido (rama `economia-13`, 2026-12-04)
+
+- **§ 13.3, qué pega 2.** Cada ataque grande lleva su número en el JSON de su jefe; el resto de sus peligros sigue con
+  `damage` 1. El Capataz (`capataz.json`): martillazo `slamHearts` 2 y embestida `chargeHearts` 2 (ondas y escoria, 1).
+  El Centinela (`centinela-jefe.json`): escudazo `bashHearts` 2 y salto `leapHearts` 2 (rayo y pilares, 1). El Ahogado
+  (`ahogado.json`): emerger bajo el gigante `riseHearts` 2 (barrido de tentáculos y escupitajos, 1). La Sombra
+  (`sombra.json`): puñetazo `punchHearts`, pisotón `stompHearts` y embestida `chargeHearts` 2 (ondas, orbes y pinchos,
+  1). Guardianes de La Grieta y del bosque, Serpiente y enemigos pequeños siguen en 1. Regla pura:
+  `Assets/Nucleo/Scripts/Gameplay/BossDamage.cs` (0 en un ataque = el `damage` del jefe); se aplica en `ForemanBoss`,
+  `WardenBoss`, `DrownedBoss` y `ShadowBoss`. La Coraza convierte esos 2 en 1 desde el nivel 1. Pruebas:
+  `Assets/Tests/EditMode/BossDamageTests.cs`. *Elección por recomendación, para revisar:* qué ataque cuenta como
+  "grande" (los cuerpo a cuerpo del jefe; lo que se esquiva saltando o viene de lejos queda en 1). **Sin comprobar
+  jugando** contra los jefes: solo pruebas y datos.
+- **§ 13.8 y § 13.9.** Ni Tinta de glifo ni Farolillo están en la lista; una prueba (`ShopTests`) lo vigila.
+- **§ 13.11, la lista crece con las peticiones.** Una veta nueva por petición, solo en el taller (`where: tienda`),
+  con efectos que ya existen (sin código): **Luz de la piedra** (140, tras `trae-piedra`; purificación, coste 1: radio
+  ×1,15 y carga ×0,85) y **Brote** (160, tras `trae-semilla`; defensa, coste 1: recogerse ×0,8 y +0,25 de núcleo al
+  purificar a carga completa). Condición `need: flag:dlg:trae-*` en `tienda.json`; textos en `loc/es.json` y `en.json`;
+  iconos en `ui-sprites.txt`; filas en `vetas.md` § 3.5. Pruebas: aparecen solo tras la entrega (pedir no basta) y cada
+  petición de `campamento.json` añade 1–2 objetos. *Elección por recomendación, para revisar:* qué vetas, efectos y
+  precios. Evidencia a zoom real: `production/qa/evidence/economia-13/` (taller sin peticiones, con la piedra, con las
+  dos).
+- **Sin construir, como manda § 13:** ecos del mapa (§ 13.10, al volver al mapa), el altar escondido de La Cornisa
+  (§ 13.13, con el equilibrio) y el endurecimiento de las zonas hondas por golpes por enemigo (§ 13.3, con el
+  equilibrio).

@@ -395,11 +395,12 @@ namespace Nucleo.World
             return new Rect(b.min.x, b.min.y, b.size.x, b.size.y);
         }
 
-        void Hurt()
+        /// <summary>One hit per attack; <paramref name="hearts"/> from the attack's own number (§ 13.3).</summary>
+        void Hurt(int hearts)
         {
             if (hitThisAttack) return;
             hitThisAttack = true;
-            game.HurtPlayer(brain.X, cfg.damage);
+            game.HurtPlayer(brain.X, hearts);
         }
 
         // ------------------------------------------------------------------ frame
@@ -439,13 +440,13 @@ namespace Nucleo.World
                 case ForemanState.SlamFall:
                     anim.Seek(0.55f + 0.27f * Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, cfg.slamFall)));
                     targetLean = 12f; glow = 1f;
-                    if (brain.StateTime > cfg.slamFall * 0.55f && ForemanRules.Touches(brain.ImpactX, floorY, cfg.slamWidth, cfg.slamHeight, HeroRect())) Hurt();
+                    if (brain.StateTime > cfg.slamFall * 0.55f && ForemanRules.Touches(brain.ImpactX, floorY, cfg.slamWidth, cfg.slamHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.slamHearts, cfg.damage));
                     break;
                 case ForemanState.SlamRecover:
                     // bent over, the fists in the floor; he straightens slowly at the end
                     anim.Seek(0.82f + 0.17f * rec * rec);
                     targetLean = 12f * (1f - rec); glow = Mathf.Lerp(0.8f, 0f, rec);
-                    if (brain.StateTime < 0.08f && ForemanRules.Touches(brain.ImpactX, floorY, cfg.slamWidth, cfg.slamHeight, HeroRect())) Hurt();
+                    if (brain.StateTime < 0.08f && ForemanRules.Touches(brain.ImpactX, floorY, cfg.slamWidth, cfg.slamHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.slamHearts, cfg.damage));
                     break;
                 case ForemanState.ChargeTelegraph:
                     // scrapes his feet like a bull: the walk in place, fast, crouched back; embers and dust kicked behind
@@ -458,7 +459,7 @@ namespace Nucleo.World
                     targetLean = 34f; glow = 1f;
                     fxT -= dt;
                     if (fxT <= 0f) { fxT = 0.16f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * 0.8f, floorY, 0f), 0.8f, brain.Facing > 0, -1.1f); }
-                    if (ForemanRules.Touches(brain.X + brain.Facing * 0.3f, floorY, cfg.bodyWidth, cfg.chargeHurtHeight, HeroRect())) Hurt();
+                    if (ForemanRules.Touches(brain.X + brain.Facing * 0.3f, floorY, cfg.bodyWidth, cfg.chargeHurtHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.chargeHearts, cfg.damage));
                     break;
                 case ForemanState.ChargeRecover:
                     // dazed: rocks back and sways; a crash into the wall stuns him longer
