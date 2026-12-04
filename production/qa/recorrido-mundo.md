@@ -36,7 +36,7 @@ Recorrido en juego (`Builds/recorrido-lianas*`):
 | Ruinas | 11/12 | R2 (tramo 2, salida por arriba con TREPAR): el piloto no encadena saltos de pared. Piloto |
 | Pozo | 3/3 | |
 | Núcleo | 4/4 | |
-| Aguas | B9 y M6 OK; M2 atasco | M2: el piloto flota en la superficie y el campo le pide bucear. Piloto, sin corregir |
+| Aguas | B9 y M6 OK; M2 atasco | M2: el piloto flota en la superficie y el campo le pide bucear. Piloto, corregido en la pasada agua-borde (13/13) |
 | Hornos | B6 atasco; F3 1ª pasada atasco (2ª OK) | B6: el pisotón ya abre la raíz (piloto se centra sobre ella), luego no podía salir por la liana de 1 (sala, corregido después; no re-recorrido). F3: piloto |
 
 No recorridas en juego tras la última corrección: B6 y F8 (lianas nuevas), M2 y el tramo 2 de Ruinas (atascos del piloto). B6, F8 y M2 (2>1) recorridas en la pasada piloto-atascos.
@@ -54,13 +54,33 @@ Recorrido (`Builds/rec/run1`, tramos aguas-1, ruinas-2, hornos-1, planes nuevos 
 | Sala | Resultado | Notas |
 |---|---|---|
 | M2 (2>1) | OK, 71 s | antes atasco; lento pero cruza |
-| M2 (1>2) | ATASCO 90 s | piloto: queda en (66,3) con `vy=-4.3`, sin suelo ni agua ni liana y sin bajar de y=6.3: el cuerpo se sostiene en la superficie (centro fuera del agua). Sin resolver; mirar cómo el juego trata el cuerpo a medio salir del agua |
+| M2 (1>2) | ATASCO 90 s | piloto: queda en (66,3) con `vy=-4.3`, sin suelo ni agua ni liana y sin bajar de y=6.3. Resuelto en la pasada agua-borde: era del piloto (ver abajo) |
 | R2 (tramo 2) | ATASCO | piloto: no llega a la parte de pared; se queda saltando en (44,11) al pie del pozo (el campo pide `j2` a (44,10), y 13 golpes de la `d`). La trepa por pared no se llegó a probar en juego |
 | F3 | OK (17.2 s y 8.8 s) | |
 | B6 | OK, 18.8 s | liana de 2 corregida: sala buena |
 | F8 | OK (llegada) | |
 
 Ningún fallo de sala nuevo. EditMode 636/636.
+
+## Pasada agua-borde (2026-12-04): M2 de izquierda a derecha
+
+**Del piloto, no del juego.** Traza fotograma a fotograma colocando el gólem en M2 (`-nucleoRoom M2 -nucleoAt
+119,6.5`): no estaba suspendido, rebotaba. El campo pide en la superficie "bajar una fila y saltar en horizontal a la
+fila de flotar" ((66,3)→(66,4)→(71,3)). Con el centro fuera del agua el piloto soltaba el salto y empujaba abajo con
+`move=0`; al volver a entrar el centro, lo pulsaba otra vez, y un salto pulsado con la cabeza fuera es un salto fuera
+del agua (`Swimmer`, LD2, como está diseñado): subía a 10 m/s, daba en el techo (y=9) y caía, en un ciclo de ~0.5 s
+que la muestra del atasco veía como `vy=-4.3` en y≈6.3. Sin pulsar nada el cuerpo se hunde (lo mismo en la traza),
+así que un jugador no puede quedarse flotando ni atascado en el borde.
+
+Arreglo en `NavPilot.cs`: flotando (cabeza fuera) y con el camino cruzando a la misma fila, el piloto mantiene el salto
+como estaba (nunca una pulsación nueva) y nada en horizontal; sólo empuja abajo cuando el camino de verdad bucea
+(pared colgante). Tests `NavPilotTests` (4). La línea `[Zone]` del log del piloto lleva ahora `vy`, `g`/`w` y el
+estado del piloto. Juego (`GiantController`, `Swimmer`) sin cambios: nadar, bucear, salir por la orilla y la seta
+sumergida de L7/L8 no se tocan.
+
+Recorrido `aguas-1` (`Builds/agua-borde/mundo`): **13/13 OK**, M2 (1>2) en 26.9 s y M2 (2>1) en 26.3 s (antes 71 s).
+Capturas: `production/qa/evidence/agua-borde/m2-flota-superficie.png` (flotando con la cabeza fuera) y
+`m2-cruza-hacia-puerta-2.png`. EditMode 640/640.
 
 ## Resultado por sala (pasada anterior)
 
@@ -125,8 +145,8 @@ de Sima salvo B12 (salida superior por el tapón: atasco del piloto, ya corregid
 
 ## Pendiente
 
-- Piloto: M2 de izquierda a derecha (flota sin bajar, ver pasada piloto-atascos) y R2 tramo 2 (pie del pozo y
-  trepa por pared sin probar).
+- Piloto: R2 tramo 2 (pie del pozo y trepa por pared sin probar). M2 de izquierda a derecha resuelto (pasada
+  agua-borde).
 
 - Re-ejecutar con la build actual: `tools/qa/recorrido-mundo.sh` (todas las zonas, ~1 h; planes en ~4 min, o
   `--planes Builds/recorrido-mundo/planes-v3` ya hechos con `-nucleoPurified`).
