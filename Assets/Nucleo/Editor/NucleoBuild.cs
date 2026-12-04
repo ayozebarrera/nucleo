@@ -86,6 +86,7 @@ namespace Nucleo.EditorTools
             so.FindProperty("foremanConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/capataz.json");
             so.FindProperty("wardenConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/centinela-jefe.json");
             so.FindProperty("centinelaJefeModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Art/Models/Creatures/centinela_jefe.bytes");
+            so.FindProperty("shadowConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/sombra.json");
             so.FindProperty("spriteShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoSprite.shader");
             const string Q = "Assets/Art/Models/QuaterniusNature/Textures/";
             so.FindProperty("leafMask").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(Q + "Leaves.png");
