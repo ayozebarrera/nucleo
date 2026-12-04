@@ -9,6 +9,7 @@ open: melancholic but hopeful. Every track is built from it:
   boss_guardian  - the motif twisted: A - Eb - D - Bb (tritone reach, minor-6 end) in D Phrygian over stone drums, 96 BPM, 60 s.
   prologue_theme - the motif alone, slowed (onsets 0, 2, 4, 8), almost nothing under it, 64 BPM, 60 s.
   ending_theme   - the motif answered and resolved on the tonic (the ending), 60 BPM, 60 s.
+  ending_theme_gris - ending B: the motif and its answer bare, cut short on the dominant (unresolved, in major), 60 BPM, 60 s.
 """
 import numpy as np
 
@@ -257,6 +258,35 @@ def ending_theme():
     mix_at(out, _stereo(choir(mf(66), 4 * bar, r, vowel="oo", voices=4, attack=4.0, release=4.0)) * 0.05, 8 * bar, wrap=True)
     mix_at(out, _stereo(choir(mf(62), 3 * bar, r, vowel="oo", voices=4, attack=2.0, release=5.0)) * 0.06, 12 * bar, wrap=True)
     return _verb(lp(out, 8000), r, rt=5.5, wet=0.5, damp=3500)
+
+
+# ================================================================== ending_theme_gris
+def ending_theme_gris():
+    """60 s, 60 BPM, 15 bars (design/narrativa/final.md, ending B). The same road as ending_theme with nothing added and
+    no answer given: bars 1-4 the motif alone on the lithophone, slow (onsets 0, 2, 4, 8); bars 5-8 the answer
+    (A - E - D - F#) bare, without bells; bars 9-12 the motif again, cut short on the dominant (A - E - D - A) instead of
+    resolving; bars 13-15 an A major chord held (the dominant, in major, no dissonance): the world's question stays open,
+    without sounding like the golem's punishment. No choir, no bells, a faint warm pad. Mostly space, the long stone
+    reverb."""
+    r = rng(9200)
+    beat = 60.0 / 60.0
+    bar = 4 * beat
+    L = 15 * bar
+    out = _buf(L)
+    slow = (0.0, 2.0, 4.0, 8.0)
+    lit = lambda f, rr: litho(f, 6.0, rr, decay=2.4)
+    _place_motif(out, MOTIF, 1 * beat, beat, r, lit, 0.55, -0.1, slow)
+    _place_motif(out, (69, 76, 74, 78), 4 * bar + beat, beat, r, lit, 0.45, 0.1, slow)
+    _place_motif(out, (69, 76, 74, 69), 8 * bar + beat, beat, r, lit, 0.5, 0.0, slow)        # stays on the dominant
+
+    def chord(notes, t0, dur, gain, att=3.0, rel=4.0):
+        for m in notes:
+            mix_at(out, _stereo(pad_note(mf(m), dur, r, att, rel, harm=4)) * gain, t0, wrap=True)
+    chord((38, 50, 57, 62), 4 * bar, 2 * bar, 0.04)          # D
+    chord((43, 50, 55, 59), 6 * bar, 2 * bar, 0.04)          # G
+    chord((38, 50, 54, 57), 8 * bar, 4 * bar, 0.045)         # D
+    chord((45, 52, 57, 61, 64), 12 * bar, 3 * bar - 0.5, 0.05, 2.0, 5.0)   # A major, held: unresolved, not dark
+    return _verb(lp(out, 7000), r, rt=5.5, wet=0.5, damp=3200)
 
 
 # ================================================================== ambience

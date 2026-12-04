@@ -53,6 +53,47 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void CrystalCluster_HasTheAskedHeight_IsOnePiece_AndIsDeterministic()
+        {
+            const float h = 3f;
+            var m = ProcMesh.CrystalCluster(11, h);
+            Assert.That(m.bounds.max.y, Is.EqualTo(h).Within(h * 0.1f), "the big crystal sets the height");
+            Assert.That(m.bounds.min.y, Is.LessThan(0f), "the foot is buried in the ceiling");
+            Assert.That(m.bounds.size.x, Is.InRange(h * 0.3f, h * 1.5f), "a cluster, not a lone spike nor a fan wider than tall");
+            Assert.That(m.bounds.size.z, Is.LessThan(m.bounds.size.x), "shallow in z: it keeps its silhouette from the side");
+            Assert.That(m.triangles.Length / 3, Is.GreaterThanOrEqualTo(18 * 5), "the big crystal and at least four around it");
+            Assert.That(ProcMesh.CrystalCluster(11, h).vertices, Is.EqualTo(m.vertices), "same seed, same cluster");
+            Assert.That(ProcMesh.CrystalCluster(12, h).vertices, Is.Not.EqualTo(m.vertices), "another seed, another cluster");
+            foreach (var nn in m.normals) Assert.That(nn.sqrMagnitude, Is.EqualTo(1f).Within(0.01f), "flat facets, no degenerate triangle");
+        }
+
+        [Test]
+        public void LagosBiome_HasACrystalVault_ThatGlows_AndPaleShafts()
+        {
+            // lagos-dia (2026-12-04, the developer's idea): underground by day under a vault of crystals
+            var b = JsonUtility.FromJson<BiomeDef>(File.ReadAllText(DataPath("Biomes/lagos.json")));
+            var cc = b.Find("ceil.crystals");
+            Assert.That(cc, Is.Not.Null, "crystal clusters hang from the rooms' roof");
+            Assert.That(cc.density, Is.GreaterThan(0f));
+            Assert.That(cc.minH, Is.LessThanOrEqualTo(cc.maxH));
+            foreach (var slot in new[] { "far.trees", "mid.trees" })
+            {
+                var s = b.Slot(slot);
+                Assert.That(s.models, Has.Some.EqualTo("proc:crystal"), $"{slot}: crystal clusters in the vault");
+                Assert.That(System.Array.Exists(b.materials, m => m.name == s.leaves), Is.True, $"{slot}: the crystals' material '{s.leaves}' is defined");
+            }
+            foreach (var name in new[] { cc.material, b.Slot("far.trees").leaves, b.Slot("mid.trees").leaves })
+            {
+                var m = System.Array.Find(b.materials, x => x.name == name);
+                Assert.That(m.emission, Is.Not.Empty, $"{name}: the crystals have their own light");
+                Assert.That(m.emissionK, Is.InRange(0.05f, 0.6f), $"{name}: glow, not a white blot");
+            }
+            Assert.That(ColorUtility.TryParseHtmlString("#" + b.rays, out _), Is.True, "the shafts take the crystals' colour");
+            Assert.That(b.raysIntensity, Is.InRange(0.02f, 0.2f), "faint shafts: the golem stays in front of them");
+            Assert.That(b.waterLook.Validate(), Is.Empty, "the lakes' water look stays valid");
+        }
+
+        [Test]
         public void AguaLook_IsReadable()
         {
             var a = AguaConfig.FromJson(File.ReadAllText(DataPath("agua.json")));

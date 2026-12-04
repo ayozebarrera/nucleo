@@ -2,30 +2,33 @@
  "speaker": "loc:final.speaker",
  "lineBase": 1.2,
  "linePerChar": 0.07,
- "skipHold": 1.0,
- "skipLock": 1.0,
- "skipHide": 2.0,
+ "skipHold": 1,
+ "skipLock": 1,
+ "skipHide": 2,
  "skipFade": 0.6,
- "endBlack": 0.5,
+ "endBlack": 0.3,
  "arrivalFade": 1.2,
  "music": "ending_theme",
+ "textDelay": 0.8,
+ "autoAdvance": 0,
+ "letterbox": {
+  "px": 40,
+  "inSeconds": 0.5,
+  "outSeconds": 0.8,
+  "hudSeconds": 0.4
+ },
  "shots": [
   {
-   "id": "1-altar",
-   "room": "N3",
-   "seconds": 8.0,
-   "fadeIn": 0.8,
-   "fadeOut": 0.0,
-   "light": "",
+   "id": "A0-negro",
+   "room": "",
+   "seconds": 1.5,
    "camera": {
     "mode": "fixed",
-    "x": 17.0,
-    "x2": 17.0,
-    "y": -1.0,
-    "panStart": 0,
-    "panSeconds": 0,
-    "push": 2.0,
-    "pushSeconds": 0.0
+    "x": 0,
+    "x2": 0,
+    "y": -1,
+    "zoom": 0,
+    "push": 0
    },
    "cues": [
     {
@@ -34,9 +37,41 @@
      "id": "",
      "what": "set",
      "x": 0.0,
-     "value": 2.0,
+     "value": 2,
      "text": "ending_theme"
-    },
+    }
+   ]
+  },
+  {
+   "id": "A1-encajado",
+   "room": "N3",
+   "seconds": 5,
+   "fadeIn": 0.6,
+   "fadeOut": 0.5,
+   "light": "",
+   "camera": {
+    "mode": "fixed",
+    "x": 18.5,
+    "x2": 18.5,
+    "y": 5.5,
+    "zoom": 9,
+    "push": 1.0
+   },
+   "hold": true,
+   "bars": "",
+   "chain": "",
+   "actors": [
+    {
+     "who": "giant",
+     "x": 20.5,
+     "z": 0.0,
+     "face": -1,
+     "pose": "rest",
+     "prop": "bright"
+    }
+   ],
+   "props": [],
+   "cues": [
     {
      "at": 0,
      "who": "room",
@@ -48,98 +83,115 @@
     },
     {
      "at": 0,
-     "who": "giant",
+     "who": "altar",
      "id": "",
-     "what": "place",
-     "x": 16.0,
-     "value": 1.0,
-     "text": ""
-    },
-    {
-     "at": 0.3,
-     "who": "giant",
-     "id": "",
-     "what": "walk",
-     "x": 19.3,
-     "value": 0.3,
-     "text": ""
-    },
-    {
-     "at": 1.0,
-     "who": "giant",
-     "id": "",
-     "what": "glow",
-     "x": 0.0,
-     "value": 0.5,
-     "text": ""
-    },
-    {
-     "at": 4.2,
-     "who": "giant",
-     "id": "",
-     "what": "rest",
+     "what": "wake",
      "x": 0.0,
      "value": 0.0,
      "text": ""
     },
     {
-     "at": 4.6,
-     "who": "giant",
-     "id": "",
-     "what": "glow",
-     "x": 0.0,
-     "value": 1.0,
-     "text": ""
-    },
-    {
-     "at": 5.0,
+     "at": 0.6,
      "who": "sound",
      "id": "",
      "what": "play",
-     "x": 19.5,
+     "x": 20.5,
      "value": 0.8,
      "text": "altar_pickup"
     }
    ]
   },
   {
-   "id": "2-ola",
+   "id": "A1b",
+   "room": "",
+   "seconds": 0.3,
+   "camera": {
+    "mode": "fixed",
+    "x": 0,
+    "x2": 0,
+    "y": -1,
+    "zoom": 0,
+    "push": 0
+   },
+   "cues": []
+  },
+  {
+   "id": "A2-ola",
    "room": "N3",
-   "seconds": 9.0,
-   "fadeIn": 0.0,
-   "fadeOut": 2.0,
+   "seconds": 6,
+   "fadeIn": 0.6,
+   "fadeOut": 0.5,
    "light": "",
    "camera": {
     "mode": "fixed",
-    "x": 17.0,
-    "x2": 17.0,
-    "y": -1.0,
-    "panStart": 0,
-    "panSeconds": 0,
-    "push": -5.0,
-    "pushSeconds": 8.0
+    "x": 17,
+    "x2": 17,
+    "y": 6,
+    "zoom": 2,
+    "push": 1.0
    },
+   "hold": true,
+   "bars": "",
+   "chain": "",
+   "actors": [
+    {
+     "who": "giant",
+     "x": 20.5,
+     "z": 0.0,
+     "face": -1,
+     "pose": "rest",
+     "prop": "bright"
+    }
+   ],
+   "props": [],
    "cues": [
     {
-     "at": 0.3,
+     "at": 0,
      "who": "room",
      "id": "",
-     "what": "wave",
-     "x": 19.5,
-     "value": 40.0,
+     "what": "corrupt",
+     "x": 0.0,
+     "value": 0.0,
      "text": ""
     },
     {
-     "at": 0.3,
+     "at": 0,
+     "who": "altar",
+     "id": "",
+     "what": "wake",
+     "x": 0.0,
+     "value": 0.0,
+     "text": ""
+    },
+    {
+     "at": 0.5,
+     "who": "room",
+     "id": "",
+     "what": "wave",
+     "x": 20.5,
+     "value": 40,
+     "text": ""
+    },
+    {
+     "at": 0.5,
      "who": "sound",
      "id": "",
      "what": "play",
-     "x": 19.5,
+     "x": 20.5,
      "value": 0.9,
      "text": "purify_slam"
     },
     {
-     "at": 0.8,
+     "at": 0.9,
+     "who": "altar",
+     "id": "",
+     "what": "clear",
+     "x": 0.0,
+     "value": 0.0,
+     "text": ""
+    },
+    {
+     "at": 1.0,
      "who": "light",
      "id": "",
      "what": "alba",
@@ -150,47 +202,49 @@
    ]
   },
   {
-   "id": "3-negro",
+   "id": "A2b",
    "room": "",
-   "seconds": 1.2,
+   "seconds": 0.3,
+   "camera": {
+    "mode": "fixed",
+    "x": 0,
+    "x2": 0,
+    "y": -1,
+    "zoom": 0,
+    "push": 0
+   },
    "cues": []
   },
   {
-   "id": "4-campamento",
+   "id": "A3-color",
    "room": "G1",
-   "seconds": 17.0,
-   "fadeIn": 1.5,
-   "fadeOut": 1.5,
-   "light": "",
+   "seconds": 5,
+   "fadeIn": 0.6,
+   "fadeOut": 0.5,
+   "light": "alba",
    "camera": {
     "mode": "fixed",
-    "x": 9.0,
-    "x2": 9.0,
-    "y": -1.0,
-    "panStart": 0,
-    "panSeconds": 0,
-    "push": 0.0,
-    "pushSeconds": 0.0
+    "x": 9.5,
+    "x2": 9.5,
+    "y": 7,
+    "zoom": 4,
+    "push": 1.0
    },
+   "hold": true,
+   "bars": "",
+   "chain": "",
+   "actors": [
+    {
+     "who": "friend",
+     "x": 9.2,
+     "z": 0.0,
+     "face": 1,
+     "pose": "stand",
+     "prop": ""
+    }
+   ],
+   "props": [],
    "cues": [
-    {
-     "at": 0,
-     "who": "giant",
-     "id": "",
-     "what": "place",
-     "x": 14.0,
-     "value": 0.0,
-     "text": ""
-    },
-    {
-     "at": 0,
-     "who": "giant",
-     "id": "",
-     "what": "hide",
-     "x": 0.0,
-     "value": 0.0,
-     "text": ""
-    },
     {
      "at": 0,
      "who": "room",
@@ -201,25 +255,80 @@
      "text": ""
     },
     {
-     "at": 1.5,
+     "at": 0.3,
      "who": "room",
      "id": "",
      "what": "wave",
-     "x": 14.0,
-     "value": 40.0,
+     "x": 14,
+     "value": 40,
      "text": ""
     },
     {
-     "at": 1.5,
+     "at": 0.3,
      "who": "sound",
      "id": "",
      "what": "play",
-     "x": 14.0,
-     "value": 0.5,
+     "x": 14,
+     "value": 0.4,
      "text": "purify_slam"
     },
     {
-     "at": 2.4,
+     "at": 0.0,
+     "who": "line",
+     "id": "",
+     "what": "",
+     "x": 0.0,
+     "value": 0.0,
+     "text": "loc:final.line.1"
+    }
+   ]
+  },
+  {
+   "id": "A3b",
+   "room": "",
+   "seconds": 0.3,
+   "camera": {
+    "mode": "fixed",
+    "x": 0,
+    "x2": 0,
+    "y": -1,
+    "zoom": 0,
+    "push": 0
+   },
+   "cues": []
+  },
+  {
+   "id": "A4-altar",
+   "room": "G1",
+   "seconds": 5,
+   "fadeIn": 0.6,
+   "fadeOut": 0.5,
+   "light": "alba",
+   "camera": {
+    "mode": "fixed",
+    "x": 14,
+    "x2": 14,
+    "y": 5.6,
+    "zoom": 15,
+    "push": 0.8
+   },
+   "hold": true,
+   "bars": "",
+   "chain": "",
+   "actors": [
+    {
+     "who": "friend",
+     "x": 12.6,
+     "z": 0.0,
+     "face": 1,
+     "pose": "reach",
+     "prop": ""
+    }
+   ],
+   "props": [],
+   "cues": [
+    {
+     "at": 0,
      "who": "altar",
      "id": "",
      "what": "glow",
@@ -228,120 +337,74 @@
      "text": ""
     },
     {
-     "at": 1.8,
-     "who": "light",
-     "id": "",
-     "what": "alba",
-     "x": 0.0,
-     "value": 0.0,
-     "text": ""
-    },
-    {
-     "at": 4.0,
-     "who": "line",
-     "id": "",
-     "what": "",
-     "x": 0.0,
-     "value": 0.0,
-     "text": "loc:final.line.1"
-    },
-    {
-     "at": 9.0,
+     "at": 0.0,
      "who": "line",
      "id": "",
      "what": "",
      "x": 0.0,
      "value": 0.0,
      "text": "loc:final.line.2"
-    },
-    {
-     "at": 13.0,
-     "who": "line",
-     "id": "",
-     "what": "",
-     "x": 0.0,
-     "value": 0.0,
-     "text": "loc:final.line.3"
     }
    ]
   },
   {
-   "id": "5-borde",
-   "room": "P3",
-   "seconds": 18.0,
-   "fadeIn": 1.5,
-   "fadeOut": 2.5,
-   "light": "hora-azul",
+   "id": "A4b",
+   "room": "",
+   "seconds": 0.3,
    "camera": {
     "mode": "fixed",
-    "x": 20.0,
-    "x2": 20.0,
-    "y": -1.0,
-    "panStart": 0,
-    "panSeconds": 0,
-    "push": 3.0,
-    "pushSeconds": 0.0
+    "x": 0,
+    "x2": 0,
+    "y": -1,
+    "zoom": 0,
+    "push": 0
    },
+   "cues": []
+  },
+  {
+   "id": "A5-pueblo",
+   "room": "P2",
+   "seconds": 6,
+   "fadeIn": 0.6,
+   "fadeOut": 0.5,
+   "light": "",
+   "camera": {
+    "mode": "fixed",
+    "x": 40,
+    "x2": 40,
+    "y": 7,
+    "zoom": -8,
+    "push": 1.0
+   },
+   "hold": true,
+   "bars": "",
+   "chain": "",
+   "actors": [],
+   "props": [],
    "cues": [
     {
      "at": 0,
-     "who": "giant",
+     "who": "room",
      "id": "",
-     "what": "place",
-     "x": 27.0,
-     "value": 0.0,
-     "text": ""
-    },
-    {
-     "at": 0,
-     "who": "giant",
-     "id": "",
-     "what": "hide",
+     "what": "corrupt",
      "x": 0.0,
      "value": 0.0,
      "text": ""
     },
     {
-     "at": 0,
-     "who": "friend",
+     "at": 0.6,
+     "who": "room",
      "id": "",
-     "what": "place",
-     "x": 21.0,
-     "value": 1.0,
+     "what": "wave",
+     "x": 78,
+     "value": 95,
      "text": ""
     },
     {
-     "at": 2.0,
-     "who": "line",
+     "at": 1.2,
+     "who": "light",
      "id": "",
-     "what": "",
-     "x": 0.0,
-     "value": 0.0,
-     "text": "loc:final.line.4"
-    },
-    {
-     "at": 6.0,
-     "who": "line",
-     "id": "",
-     "what": "",
-     "x": 0.0,
-     "value": 0.0,
-     "text": "loc:final.line.5"
-    },
-    {
-     "at": 11.0,
-     "who": "line",
-     "id": "",
-     "what": "",
-     "x": 0.0,
-     "value": 0.0,
-     "text": "loc:final.line.6"
-    },
-    {
-     "at": 15.0,
-     "who": "friend",
-     "id": "",
-     "what": "sit",
+     "what": "alba",
      "x": 0.0,
      "value": 0.0,
      "text": ""
@@ -349,9 +412,191 @@
    ]
   },
   {
-   "id": "6-negro",
+   "id": "A5b",
+   "room": "",
+   "seconds": 0.3,
+   "camera": {
+    "mode": "fixed",
+    "x": 0,
+    "x2": 0,
+    "y": -1,
+    "zoom": 0,
+    "push": 0
+   },
+   "cues": []
+  },
+  {
+   "id": "A6-libre",
+   "room": "G1",
+   "seconds": 5,
+   "fadeIn": 0.6,
+   "fadeOut": 0.5,
+   "light": "alba",
+   "camera": {
+    "mode": "fixed",
+    "x": 8,
+    "x2": 8,
+    "y": 6,
+    "zoom": 9,
+    "push": 0.8
+   },
+   "hold": true,
+   "bars": "",
+   "chain": "",
+   "actors": [
+    {
+     "who": "friend",
+     "x": 6.9,
+     "z": 0.0,
+     "face": 1,
+     "pose": "sit",
+     "prop": ""
+    }
+   ],
+   "props": [],
+   "cues": [
+    {
+     "at": 0.0,
+     "who": "line",
+     "id": "",
+     "what": "",
+     "x": 0.0,
+     "value": 0.0,
+     "text": "loc:final.a.free"
+    }
+   ]
+  },
+  {
+   "id": "A6b",
+   "room": "",
+   "seconds": 0.3,
+   "camera": {
+    "mode": "fixed",
+    "x": 0,
+    "x2": 0,
+    "y": -1,
+    "zoom": 0,
+    "push": 0
+   },
+   "cues": []
+  },
+  {
+   "id": "A7-dibujos",
+   "room": "G1",
+   "seconds": 5,
+   "fadeIn": 0.6,
+   "fadeOut": 0.5,
+   "light": "alba",
+   "camera": {
+    "mode": "fixed",
+    "x": 4.6,
+    "x2": 4.6,
+    "y": 5.2,
+    "zoom": 16,
+    "push": 0.7
+   },
+   "hold": true,
+   "bars": "",
+   "chain": "",
+   "actors": [
+    {
+     "who": "friend",
+     "x": 5.6,
+     "z": 0.0,
+     "face": -1,
+     "pose": "point",
+     "prop": ""
+    }
+   ],
+   "props": [],
+   "cues": [
+    {
+     "at": 0.0,
+     "who": "line",
+     "id": "",
+     "what": "",
+     "x": 0.0,
+     "value": 0.0,
+     "text": "loc:final.learned"
+    }
+   ]
+  },
+  {
+   "id": "A7b",
+   "room": "",
+   "seconds": 0.3,
+   "camera": {
+    "mode": "fixed",
+    "x": 0,
+    "x2": 0,
+    "y": -1,
+    "zoom": 0,
+    "push": 0
+   },
+   "cues": []
+  },
+  {
+   "id": "A8-compania",
+   "room": "G1",
+   "seconds": 6,
+   "fadeIn": 0.6,
+   "fadeOut": 0.5,
+   "light": "alba",
+   "camera": {
+    "mode": "fixed",
+    "x": 13.8,
+    "x2": 13.8,
+    "y": 5.8,
+    "zoom": 12,
+    "push": 0.8
+   },
+   "hold": true,
+   "bars": "",
+   "chain": "",
+   "actors": [
+    {
+     "who": "friend",
+     "x": 13.3,
+     "z": 0.0,
+     "face": 1,
+     "pose": "sit",
+     "prop": ""
+    }
+   ],
+   "props": [],
+   "cues": [
+    {
+     "at": 0,
+     "who": "altar",
+     "id": "",
+     "what": "glow",
+     "x": 0.0,
+     "value": 0.0,
+     "text": ""
+    },
+    {
+     "at": 0.0,
+     "who": "line",
+     "id": "",
+     "what": "",
+     "x": 0.0,
+     "value": 0.0,
+     "text": "loc:final.chose"
+    }
+   ]
+  },
+  {
+   "id": "A9-negro",
    "room": "",
    "seconds": 1.5,
+   "camera": {
+    "mode": "fixed",
+    "x": 0,
+    "x2": 0,
+    "y": -1,
+    "zoom": 0,
+    "push": 0
+   },
    "cues": []
   }
  ]

@@ -2,9 +2,11 @@
  "id": "lagos",
  "name": "Lagos Turquesa",
  "music": "theme_lagos",
- "fog": "1c4a58",
- "opening": "5fb8b0",
- "openingIntensity": 0.12,
+ "fog": "2a6a76",
+ "opening": "8fe0d8",
+ "openingIntensity": 0.18,
+ "rays": "c8fff4",
+ "raysIntensity": 0.09,
  "backPalette": [
   "040812",
   "060f1c",
@@ -17,20 +19,73 @@
   "27687a",
   "34808c",
   "4c9ea2",
-  "7cc4bc"
+  "7cc4bc",
+  "a4e0d8",
+  "d4f8f2"
  ],
  "litByKey": "CORAZON",
  "water": "3fe0d4",
- "waterLook": {"waveAmp": 0.08, "waveLength": 3.2, "waveSpeed": 1.4, "lineWidth": 0.1, "foamShare": 0.22, "foamSpeed": 0.4, "shoreFoam": 0.5, "causticGlow": 0.1, "causticScale": 1.2, "causticSpeed": 0.3, "causticDepth": 3.5, "shade": 0.25, "rippleGlow": 0.9, "rippleSpeed": 1.4, "rippleLife": 0.9},
+ "waterLook": {"waveAmp": 0.08, "waveLength": 3.2, "waveSpeed": 1.4, "lineWidth": 0.1, "foamShare": 0.22, "foamSpeed": 0.4, "shoreFoam": 0.5, "causticGlow": 0.16, "causticScale": 1.2, "causticSpeed": 0.3, "causticDepth": 3.5, "shade": 0.25, "rippleGlow": 0.9, "rippleSpeed": 1.4, "rippleLife": 0.9},
  "leaf": "4fa898",
  "materials": [
   {
+   "name": "crystal",
+   "colors": [
+    "0f4650",
+    "2a8c90",
+    "7fe0d8",
+    "d8fff8"
+   ],
+   "mask": "",
+   "emission": "5ff0e0",
+   "emissionK": 0.18,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0,
+   "band": ""
+  },
+  {
+   "name": "farCrystal",
+   "colors": [
+    "1f5466",
+    "34808c",
+    "7cc4bc",
+    "d4f8f2"
+   ],
+   "mask": "",
+   "emission": "5ff0e0",
+   "emissionK": 0.3,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "far"
+  },
+  {
+   "name": "midCrystal",
+   "colors": [
+    "102a3e",
+    "27687a",
+    "7cc4bc",
+    "a4e0d8"
+   ],
+   "mask": "",
+   "emission": "5ff0e0",
+   "emissionK": 0.25,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "mid"
+  },
+  {
    "name": "farSpire",
    "colors": [
-    "194458",
-    "1f5466",
     "27687a",
-    "34808c"
+    "34808c",
+    "4c9ea2",
+    "7cc4bc"
    ],
    "mask": "",
    "emission": "",
@@ -44,10 +99,10 @@
   {
    "name": "midSpire",
    "colors": [
-    "091726",
-    "0c2032",
-    "102a3e",
-    "14364a"
+    "14364a",
+    "194458",
+    "1f5466",
+    "27687a"
    ],
    "mask": "",
    "emission": "",
@@ -61,10 +116,10 @@
   {
    "name": "reedsMid",
    "colors": [
-    "091726",
-    "0c2032",
     "102a3e",
-    "194458"
+    "14364a",
+    "194458",
+    "27687a"
    ],
    "mask": "",
    "emission": "",
@@ -78,10 +133,10 @@
   {
    "name": "backFloor",
    "colors": [
-    "060f1c",
-    "091726",
     "0c2032",
-    "102a3e"
+    "102a3e",
+    "14364a",
+    "194458"
    ],
    "mask": "",
    "emission": "",
@@ -95,10 +150,10 @@
   {
    "name": "backWall",
    "colors": [
-    "0c2032",
-    "102a3e",
-    "14364a",
-    "194458"
+    "194458",
+    "1f5466",
+    "27687a",
+    "34808c"
    ],
    "mask": "",
    "emission": "",
@@ -112,10 +167,10 @@
   {
    "name": "farWall",
    "colors": [
-    "1f5466",
     "27687a",
     "34808c",
-    "4c9ea2"
+    "4c9ea2",
+    "7cc4bc"
    ],
    "mask": "",
    "emission": "",
@@ -129,10 +184,10 @@
   {
    "name": "column",
    "colors": [
-    "14364a",
     "194458",
     "1f5466",
-    "27687a"
+    "27687a",
+    "34808c"
    ],
    "mask": "",
    "emission": "",
@@ -336,16 +391,16 @@
    "slot": "far.trees",
    "models": [
     "proc:spire",
+    "proc:crystal",
     "proc:hang",
-    "proc:spire",
-    "proc:hang"
+    "proc:crystal"
    ],
    "material": "farSpire",
-   "leaves": "",
+   "leaves": "farCrystal",
    "density": 1.4,
    "minH": 10,
    "maxH": 18,
-   "note": "the lake cavern in the mist: stalagmites rising from the far shore and wet stalactites hanging from the vault",
+   "note": "the lake cavern in the mist: stalagmites rising from the far shore, wet stalactites and glowing crystal clusters (proc:crystal, in the leaves material) hanging from the vault (lagos-dia: underground by day)",
    "yawJitter": -1,
    "keepHeight": false
   },
@@ -401,15 +456,15 @@
    "slot": "mid.trees",
    "models": [
     "proc:spire",
-    "proc:hang",
+    "proc:crystal",
     "proc:spire"
    ],
    "material": "midSpire",
-   "leaves": "",
+   "leaves": "midCrystal",
    "density": 1.0,
    "minH": 6,
    "maxH": 11,
-   "note": "closer spires and stalactites of the cavern, darker",
+   "note": "closer spires and crystal clusters of the vault, darker",
    "yawJitter": -1,
    "keepHeight": false
   },
@@ -459,10 +514,22 @@
    "models": [],
    "material": "stalactite",
    "leaves": "",
-   "density": 0.9,
+   "density": 0.55,
    "minH": 0.8,
    "maxH": 2.6,
    "note": "wet stalactites: a bright glint on the high band",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "ceil.crystals",
+   "models": [],
+   "material": "crystal",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 2.6,
+   "maxH": 4.8,
+   "note": "the crystal vault (lagos-dia, 2026-12-04, developer's idea): big glowing clusters hanging from the room's roof, each with a shaft of its light below (rays)",
    "yawJitter": -1,
    "keepHeight": false
   },
@@ -736,16 +803,16 @@
  "grassDensity": 0.35,
  "rockMoss": 0.25,
  "rock": [
-  "0c141e",
-  "1a2836",
-  "2a4050",
-  "466270"
+  "0e1824",
+  "1e3040",
+  "304a5c",
+  "527480"
  ],
  "rockFront": [
-  "0c141e",
-  "1a2836",
-  "2a4050",
-  "466270"
+  "0e1824",
+  "1e3040",
+  "304a5c",
+  "527480"
  ],
  "rockBack": [
   "060f1c",
@@ -766,9 +833,9 @@
   "5fb0a0"
  ],
  "rockDark": [
-  "06101a",
-  "0c1c2a",
-  "14303e",
-  "1e4454"
+  "08141f",
+  "102438",
+  "1a3a50",
+  "284e64"
  ]
 }

@@ -565,6 +565,8 @@ namespace Nucleo.World
         /// <inheritdoc/>
         public override void OnPlayerOverlap(ZoneGame game)
         {
+            // the altar of N3 is not touched but chosen: hold interact at it (design/narrativa/final.md § 1)
+            if (game.IsFinalAltar(this)) { game.FinalAltarReach(this); return; }
             if (state.Flag(Id)) return;
             state.SetFlag(Id);
             if (orb != null) Destroy(orb);

@@ -462,6 +462,7 @@ namespace Nucleo.World
                     if (len > 1f) Liana(new Vector3(x + 0.5f, y + 0.1f, H01(x, y, 39) < 0.7f ? 1.25f : -1.5f), len, li, x * 13 + y);
                 }
             }
+            CeilingCrystals();
             // ceil.roots: a few huge roots coming out of the ceiling.
             var ro = Slot("ceil.roots");
             int n = Mathf.RoundToInt(ro.density * Mathf.Max(1, Grid.W / 22));
@@ -472,6 +473,61 @@ namespace Nucleo.World
                 var g = PutModelMapped(Pick(ro, k), new Vector3(c.x + 0.5f, c.y + 1.2f, 2.4f + 1.5f * H01(k, 2, 40)), Size(ro, H01(k, 3, 40)), k * 71f, MapFor(ro));
                 if (g != null) g.transform.localRotation = Quaternion.Euler(180f, k * 71f, 0f);
             }
+        }
+
+        /// <summary>Height share of a vault crystal cluster against the slot's spire size (proc:crystal).</summary>
+        const float VaultCrystalShare = 0.6f;
+
+        /// <summary>ceil.crystals (optional slot; the Lagos by day, lagos-dia 2026-12-04): big glowing crystal clusters
+        /// hanging from the room's roof, each a composed piece (<see cref="ProcMesh.CrystalCluster"/>), spaced along the
+        /// roof (never two side by side), just behind the play plane so the golem passes in front, and under each one a
+        /// shaft of its light falling to the ground (the biome's ray colour). Decoration only: no colliders.</summary>
+        void CeilingCrystals()
+        {
+            var cs = Slot("ceil.crystals");
+            if (cs.density <= 0f || ceilings.Count == 0) return;
+            // the roof: ceiling cells with only rock above them (not the underside of a platform)
+            var roof = new List<Vector2Int>();
+            foreach (var c in ceilings)
+            {
+                bool top = true;
+                for (int yy = c.y + 1; yy < Grid.H && top; yy++) top = IsRock(Grid.At(c.x, yy));
+                if (top && c.x > 0 && c.x < Grid.W - 1) roof.Add(c);
+            }
+            roof.Sort((a, b) => a.x.CompareTo(b.x));
+            float gap = CrystalSpacing / cs.density, next = 1f + gap * 0.4f * H01(1, 2, 150);
+            int k = 0;
+            foreach (var c in roof)
+            {
+                if (c.x < next) continue;
+                float clear = c.y - GroundBelow(c.x, c.y);
+                float len = Mathf.Min(Size(cs, H01(c.x, c.y, 151)), clear * CrystalClearShare);
+                if (len < cs.minH * 0.6f) continue;
+                float z = CrystalZ0 + (CrystalZ1 - CrystalZ0) * H01(c.x, c.y, 152);
+                var top = new Vector3(c.x + 0.5f, c.y + 0.35f, z);
+                var go = Put("CeilingCrystals", ProcMesh.CrystalCluster(seed * 13 + c.x * 7 + c.y, len), M(cs.material), top, false);
+                go.transform.localRotation = Quaternion.Euler(180f, (H01(c.x, c.y, 153) - 0.5f) * 50f, (H01(c.x, c.y, 154) - 0.5f) * 16f);
+                if (kit.shaft != null && clear > len + 1.5f) CrystalRay(top + new Vector3(0f, -len * 0.7f, CrystalRayBehind), clear - len * 0.7f, len, k);
+                next = c.x + gap * (0.8f + 0.5f * H01(c.x, c.y, 155));
+                k++;
+            }
+        }
+
+        /// <summary>ceil.crystals: cells between clusters (at density 1), share of the free height a cluster may take,
+        /// depth range (m behind the play plane) and how far behind its cluster the shaft of light falls.</summary>
+        const float CrystalSpacing = 9f, CrystalClearShare = 0.42f, CrystalZ0 = 0.9f, CrystalZ1 = 2.2f, CrystalRayBehind = 0.4f;
+
+        // A shaft of a crystal's light: a quad from under the cluster to the ground, widening a little on its way down.
+        void CrystalRay(Vector3 top, float len, float size, int k)
+        {
+            float w = size * (0.55f + 0.25f * H01(k, 1, 156));
+            var m = new Mesh { name = "CrystalRay" };
+            m.vertices = new[] { new Vector3(-w / 2, 0, 0), new Vector3(w / 2, 0, 0), new Vector3(-w * 0.8f, -len, 0), new Vector3(w * 0.8f, -len, 0) };
+            m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+            m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
+            m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(w * 2, len, 1));
+            var go = Put("CrystalRay", m, kit.shaft, top, false);
+            go.transform.localRotation = Quaternion.Euler(0, 0, (H01(k, 2, 156) - 0.5f) * 8f);
         }
 
         float GroundBelow(int x, int y)
@@ -591,6 +647,14 @@ namespace Nucleo.World
                         kind == "hang" ? new Vector3(local.x, Grid.H + 1.5f, local.z) : local, false);
                     if (kind == "hang") { go.transform.localRotation = Quaternion.Euler(0f, turn, 180f); return go; }
                     break;
+                case "crystal":
+                    // a crystal cluster of the vault (the Lagos by day, lagos-dia): hanging from above the room's ceiling
+                    // into the haze, in the slot's leaves material (its glowing crystal); a little shorter than the
+                    // spires so the vault reads as clusters, not a second row of stalactites
+                    go = Put("VaultCrystals", ProcMesh.CrystalCluster(sd, height * VaultCrystalShare), leaves,
+                        new Vector3(local.x, Grid.H + 1.5f, local.z), false);
+                    go.transform.localRotation = Quaternion.Euler(0f, turn, 180f);
+                    return go;
                 case "arch":
                     go = Put("SoftArch", ProcMesh.Arch(sd, height), M(s.material), local, false);
                     go.transform.localRotation = Quaternion.Euler(0f, turn * 0.3f, 0f);

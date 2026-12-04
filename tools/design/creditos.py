@@ -49,7 +49,9 @@ def main():
               {"kind": "small", "text": "loc:final.credits.no_ai"},
               {"kind": "gap", "text": ""}, {"kind": "gap", "text": ""},
               {"kind": "heading", "text": "loc:final.credits.thanks"}]
-    data = {"speed": 22.0, "startDelay": 1.0, "endHold": 4.0, "fadeOut": 1.2, "music": "", "lines": lines}
+    data = {"speed": 22.0, "startDelay": 1.0, "endHold": 4.0, "fadeOut": 1.2, "music": "",
+            # ending B (design/narrativa/final.md, "Créditos de B"): its own music and last line
+            "musicB": "ending_theme_gris", "lastB": "loc:final.credits.thanks_b", "lines": lines}
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
         f.write("\n")
