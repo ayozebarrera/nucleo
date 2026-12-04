@@ -62,13 +62,27 @@ namespace Nucleo.World
             var body = new List<Vector3>(); var bodyT = new List<int>(); var bodyUv = new List<Vector2>();
             var top = new List<Vector3>(); var topT = new List<int>(); var topUv = new List<Vector2>();
             var streaks = new List<(Vector3 at, Vector2 dir, float speed)>();
+            var shallow = new List<Vector3>(); var shallowT = new List<int>(); var shallowUv = new List<Vector2>();
+            var surface = new List<Vector2Int>();
             for (int y = 0; y < Grid.H; y++)
                 for (int x = 0; x < Grid.W; x++)
                 {
                     char c = WaterChar(x, y);
                     if (!WaterCells.IsWater(c)) continue;
                     Quad(body, bodyT, bodyUv, x, y, 1f, 1f, -0.7f);
-                    if (!WaterCells.IsWater(WaterChar(x, y + 1)) && !IsSolidish(Grid.At(x, y + 1))) Quad(top, topT, topUv, x, y + 0.88f, 1f, 0.12f, -0.75f);
+                    if (!WaterCells.IsWater(WaterChar(x, y + 1)) && !IsSolidish(Grid.At(x, y + 1)))
+                    {
+                        Quad(top, topT, topUv, x, y + 0.88f, 1f, 0.12f, -0.75f);
+                        surface.Add(new Vector2Int(x, y));
+                        // the lit band under the surface, never reaching past the water into the rock below
+                        float depth = WaterCells.IsWater(WaterChar(x, y - 1)) ? a.shallowDepth : Mathf.Min(a.shallowDepth, 0.88f);
+                        // two overlapping steps (half the glow each): brighter just under the line, fading below it
+                        if (a.shallowGlow > 0f)
+                        {
+                            Quad(shallow, shallowT, shallowUv, x, y + 0.88f - depth, 1f, depth, -0.72f);
+                            Quad(shallow, shallowT, shallowUv, x, y + 0.88f - depth * 0.45f, 1f, depth * 0.45f, -0.72f);
+                        }
+                    }
                     if (WaterCells.IsCurrent(c) && ((x + y) & 1) == 0)
                     {
                         var push = WaterCells.Current(c, a, c == '{' ? GentleAt(x, y, a) : Vector2.zero);
@@ -81,6 +95,8 @@ namespace Nucleo.World
             var tint = kit.biome != null && ColorUtility.TryParseHtmlString("#" + kit.biome.water, out var bc) ? bc : new Color(0.4f, 0.9f, 0.85f);
             Part("Body", ProcMesh.Flat(body, bodyT, "DeepWater", bodyUv), Glow(tint, a.bodyGlow));
             if (top.Count > 0) Part("Surface", ProcMesh.Flat(top, topT, "WaterSurface", topUv), Glow(tint, a.surfaceGlow));
+            if (shallow.Count > 0) Part("Shallow", ProcMesh.Flat(shallow, shallowT, "WaterShallow", shallowUv), Glow(tint, a.shallowGlow * 0.5f));
+            BuildSurfaceLife(surface, a, tint);
             if (streaks.Count == 0) return;
             var sm = Glow(tint, a.streakGlow);
             var drift = waterGo.AddComponent<WaterStreaks>();
@@ -93,6 +109,40 @@ namespace Nucleo.World
                 var go = Part("Streak", ProcMesh.Flat(v, t, "Streak", uv), sm);
                 go.transform.localPosition = s.at;
                 drift.Add(go.transform, s.at, s.dir, s.speed);
+            }
+        }
+
+        // Glints drifting on the surface (agua.json) and the biome's floating pads ("water.lilies", a slot outside the
+        // layer contract: only the Lagos define it). Children of the water, so opening murky water rebuilds them too.
+        void BuildSurfaceLife(List<Vector2Int> surface, AguaConfig a, Color tint)
+        {
+            if (a.glintGlow > 0f)
+            {
+                var gm = Glow(Color.Lerp(tint, Color.white, 0.45f), a.glintGlow);
+                var drift = waterGo.AddComponent<WaterStreaks>();
+                foreach (var c in surface)
+                {
+                    if (H01(c.x, c.y, 61) >= a.glintShare) continue;
+                    var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
+                    float w = 0.25f + 0.35f * H01(c.x, c.y, 62);
+                    Quad(v, t, uv, -w / 2f, -0.03f, w, 0.06f, 0f);
+                    var at = new Vector3(c.x + 0.5f, c.y + 0.62f - 0.3f * H01(c.x, c.y, 63), -0.78f);
+                    var go = Part("Glint", ProcMesh.Flat(v, t, "Glint", uv), gm);
+                    go.transform.localPosition = at;
+                    drift.Add(go.transform, at, new Vector2(H01(c.x, c.y, 64) < 0.5f ? -1f : 1f, 0f), a.glintSpeed);
+                }
+            }
+            var lil = Slot("water.lilies");
+            if (lil.density <= 0f) return;
+            var mat = M(lil.material);
+            foreach (var c in surface)
+            {
+                if (H01(c.x, c.y, 65) >= 0.18f * lil.density) continue;
+                // a flat round pad lying on the surface, just behind the play plane so the golem swims in front of it
+                float w = Size(lil, H01(c.x, c.y, 66));
+                var pad = ProcMesh.SmoothRock(seed + c.x * 17 + c.y, new Vector3(w, 0.09f, w * 0.75f), 0.5f, 0);
+                var go = Part("Lily", pad, mat);
+                go.transform.localPosition = new Vector3(c.x + H01(c.x, c.y, 67), c.y + 0.97f, 0.35f + 0.8f * H01(c.x, c.y, 68));
             }
         }
 

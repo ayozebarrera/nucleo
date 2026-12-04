@@ -18,6 +18,7 @@ namespace Nucleo.World
         const float MundoStillSeconds = 14f, MundoRoomSeconds = 90f;
         NavPilot.Leg navCur; int navBest; float navBestT;
         const float MundoNoProgressSeconds = 30f;
+        bool navTrace = Arg("-nucleoPilotTrace"); float navTraceT;
         int navLeg = -1, navHits; float navLegT, navStillT; Vector3 navAnchor; bool navOver, navShot; int navCaptureLeg = -1;
 
         NavPilot MakeNavPilot()
@@ -67,6 +68,14 @@ namespace Nucleo.World
             }
             var leg = nav.CurrentLeg;
             if (leg == null) return;
+            // -nucleoPilotTrace: the pilot's line every 0.2 s (telling a pilot stop from a room one)
+            if (navTrace && now - navTraceT >= 0.2f)
+            {
+                navTraceT = now;
+                var gp = giant.transform.position;
+                Debug.Log(string.Format(CultureInfo.InvariantCulture, "[Mundo] traza t={0:F1} x={1:F2} y={2:F2} pared={3} {4}",
+                    now - navLegT, gp.x, gp.y, giant.Motor.WallDir, nav.Status));
+            }
             if (leg.shot && !navShot && now - navLegT > 2.5f)
             {
                 navShot = true;

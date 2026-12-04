@@ -29,6 +29,10 @@ namespace Nucleo.Gameplay
         public string openSound = "raices_open", selectSound = "raices_select", sinkSound = "raices_sink", wakeSound = "raices_wake";
         /// <summary>Altars, in screen order.</summary>
         public RootAltarDef[] altars = Array.Empty<RootAltarDef>();
+        /// <summary>The trip's look (s): roots grow round the curled golem and it sinks into the rock (<c>sinkSeconds</c>,
+        /// the fade to black starting near its end), then it rises out of the destination altar as the fade clears
+        /// (<c>emergeSeconds</c>). <see cref="RootTravelAnim"/>.</summary>
+        public float sinkSeconds = 1.1f, emergeSeconds = 1.2f;
 
         /// <summary>Parses the JSON (empty network on null/empty/bad text).</summary>
         public static RootNetworkDef FromJson(string json)

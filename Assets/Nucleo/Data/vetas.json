@@ -240,6 +240,30 @@
       "effects": [
         { "stat": "punchDamage", "op": "mul", "value": 1.5 }
       ]
+    },
+    {
+      "id": "luz_de_piedra",
+      "name": "Luz de la piedra",
+      "desc": "La piedra del farolillo late contigo: la luz llega un poco más lejos y el núcleo carga antes.",
+      "style": "purificacion",
+      "cost": 1,
+      "where": "tienda",
+      "effects": [
+        { "stat": "purifyRadius", "op": "mul", "value": 1.15 },
+        { "stat": "chargeTime", "op": "mul", "value": 0.85 }
+      ]
+    },
+    {
+      "id": "brote",
+      "name": "Brote",
+      "desc": "Algo verde crece en las grietas: al recogerte el cuerpo se cierra antes, y purificar a carga completa llena un poco el núcleo.",
+      "style": "defensa",
+      "cost": 1,
+      "where": "tienda",
+      "effects": [
+        { "stat": "recogerseTime", "op": "mul", "value": 0.8 },
+        { "stat": "purifyCoreGain", "op": "add", "value": 0.25 }
+      ]
     }
   ]
 }

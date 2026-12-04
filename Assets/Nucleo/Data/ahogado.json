@@ -1,6 +1,8 @@
 {
   "punchDamage": 2.6,
   "damage": 1,
+  "_hearts": "economia-y-mejoras.md § 13.3: the big attacks take 2 hearts, the rest of the hazards take damage (1)",
+  "riseHearts": 2,
   "phase2Health": 50,
   "phase2TelegraphMult": 0.85,
   "phase2GapMult": 0.7,

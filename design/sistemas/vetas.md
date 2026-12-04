@@ -87,6 +87,8 @@ Dos tipos, y una veta puede tener varios efectos:
 | `aliento` | Aliento de la grieta | movimiento | 2 | Salto ×1,2 (2,3 → 2,76 m); control aéreo ×1,1; margen de borde ×1,5 | Más gravedad: el salto es más alto y más seco | **G1** escondite del techo, tras las raíces profundas (CARGA, vuelta; D9) |
 | `alud` | Alud | movimiento | 1 | Embestida un 50 % más larga (3,9 → 5,85 m) | 0,45 s sin poder parar ni girar | **B3** nicho tras la raíz reforzada (EMBESTIDA, vuelta; D9) |
 | `nudo_de_raiz` | Nudo de raíz | combate | 2 | Puño ×1,5 de daño | — (caro: 2 grietas por un solo número) | **B5** nicho tras las raíces profundas del techo (CARGA, vuelta; D9) |
+| `luz_de_piedra` | Luz de la piedra | purificación | 1 | Radio de purificación ×1,15; carga ×0,85 | — (suave: un poco de *Onda ancha* y de *Latido breve* sin su pega) | **Taller del amigo**, 140 de ámbar, tras cumplir su petición de la piedra (`economia-y-mejoras.md` § 13.11) |
+| `brote` | Brote | defensa | 1 | Recogerse ×0,8; purificar a carga completa llena +0,25 de núcleo | — (la mitad de *Quietud* y de *Savia* a la vez, por 1 grieta) | **Taller del amigo**, 160 de ámbar, tras cumplir su petición de la semilla (§ 13.11) |
 
 En La Grieta (3 grietas, 4 de coste entre las tres) ya hay que elegir: Corteza + Latido breve, Corteza + Enjambre, o
 Latido breve + Enjambre con una grieta libre.

@@ -70,6 +70,12 @@ entera desde la orilla, sin subir a los islotes. Sin comprobar jugando a mano.
 **Recorrido en juego** (`production/qa/recorrido-mundo.md`): las 12 salas se cruzaron con el piloto. Arreglado de
 paso: la puerta de glifos del suelo de L3 (hacia L10) no se leía estando encima.
 
+**Aspecto (arte-lagos, 2026-12-04):** la zona dejó de parecer el bosque o las Ruinas. Caverna lacustre en azul de agua
+honda y turquesa, con la luz subiendo del agua y de las setas; estalagmitas, estalactitas mojadas y arcos de roca en la
+niebla (`proc:spire`, `proc:hang`, `proc:arch`); juncos, algas y nenúfares (`water.lilies`) en vez de helechos y
+flores; agua más legible. Detalle y valores en `design/arte/luz-zonas.md`; capturas en
+`production/qa/evidence/arte-lagos/`.
+
 ## Identidad y ritmo
 
 Lagos y corrientes bajo una bóveda de cristal turquesa. Es la zona del **agua que no se puede tocar y luego sí**: la

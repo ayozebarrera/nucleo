@@ -183,5 +183,23 @@ namespace Nucleo.Gameplay
 
         /// <summary>True when the room has a rest altar ('S' in its grid).</summary>
         public static bool HasRest(RoomDef r) => r?.grid != null && System.Array.Exists(r.grid, row => row.IndexOf('S') >= 0);
+
+        /// <summary>Where the rest altar sits in <paramref name="r"/>, as a fraction of the room (x from the left, y from the
+        /// top, 0..1): the middle of its 'S' cells. Null when the room has none. The root network screen puts the altar
+        /// there on the room's block.</summary>
+        public static Vector2? RestPoint(RoomDef r)
+        {
+            if (r?.grid == null || r.grid.Length == 0) return null;
+            int h = r.grid.Length, w = 0, n = 0; float sx = 0f, sy = 0f;
+            for (int row = 0; row < h; row++)
+            {
+                var line = r.grid[row] ?? "";
+                w = Mathf.Max(w, line.Length);
+                for (int x = 0; x < line.Length; x++)
+                    if (line[x] == 'S') { sx += x + 0.5f; sy += row + 0.5f; n++; }
+            }
+            if (n == 0 || w == 0) return null;
+            return new Vector2(sx / n / w, sy / n / h);
+        }
     }
 }

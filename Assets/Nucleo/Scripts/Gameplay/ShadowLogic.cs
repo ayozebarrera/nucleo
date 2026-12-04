@@ -5,7 +5,7 @@ using UnityEngine;
 // La Sombra del núcleo, the final boss (room N2, the heart of the world): a shadow of the giant made of corruption, the
 // player's own golem 2.5 times bigger, echoing his moves (punch, pisotón, embestida, lanzar). design/narrativa/final.md;
 // design/concepto.md "Decisión de combate (2026-12-02, tarde)": a light, responsive fight won by punching, every attack
-// telegraphed (>= EnemyCatalog.MinTelegraph), 1 heart per hit, a clear punish window after every attack. Three phases by
+// telegraphed (>= EnemyCatalog.MinTelegraph), 1 heart per hit (2 for the big attacks, economia-y-mejoras.md § 13.3), a clear punish window after every attack. Three phases by
 // health. Numbers: Assets/Nucleo/Data/sombra.json (docs/enemigos.md, "La Sombra del núcleo"). Pure data and rules, no
 // scene access (unit-tested in ShadowLogicTests).
 
@@ -19,8 +19,14 @@ namespace Nucleo.Gameplay
         [Header("Health and phases")]
         /// <summary>Health lost per punch (of 100).</summary>
         public float punchDamage = 2.2f;
-        /// <summary>Hearts every hit takes.</summary>
+        /// <summary>Hearts every hit takes (the small hazards; the big attacks have their own below).</summary>
         public int damage = 1;
+        /// <summary>Hearts the lunging punch takes (economia-y-mejoras.md § 13.3: big attacks of the deep bosses take 2; 0 = <see cref="damage"/>).</summary>
+        public int punchHearts = 2;
+        /// <summary>Hearts the stomp takes (his falling body and the landing, not its shockwaves) (economia-y-mejoras.md § 13.3: big attacks of the deep bosses take 2; 0 = <see cref="damage"/>).</summary>
+        public int stompHearts = 2;
+        /// <summary>Hearts the charge takes (economia-y-mejoras.md § 13.3: big attacks of the deep bosses take 2; 0 = <see cref="damage"/>).</summary>
+        public int chargeHearts = 2;
         /// <summary>Health at or below which phase 2 (charge, thrown orbs) and phase 3 (the floor corrupts) start.</summary>
         public float phase2Health = 66f, phase3Health = 33f;
         /// <summary>Telegraph multipliers in phases 2 and 3 (never below the minimum).</summary>

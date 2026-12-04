@@ -5,7 +5,7 @@ using UnityEngine;
 // El Ahogado, boss of Aguas muertas (room M3, gives LANZAR): something that drowned long ago in the giant's flooded halls
 // and was taken by the corruption; it lives in the drowned pit under the arena's grate. design/concepto.md "Decisión de
 // combate (2026-12-02, tarde)": a light, responsive fight won by punching, no purifying mid-fight, every attack
-// telegraphed (>= EnemyCatalog.MinTelegraph), 1 heart per hit, a clear punish window after every attack. Numbers:
+// telegraphed (>= EnemyCatalog.MinTelegraph), 1 heart per hit (2 for the big attacks, economia-y-mejoras.md § 13.3), a clear punish window after every attack. Numbers:
 // Assets/Nucleo/Data/ahogado.json (docs/enemigos.md, "El Ahogado"). Pure data and rules, no scene access (unit-tested in
 // DrownedLogicTests).
 
@@ -19,8 +19,10 @@ namespace Nucleo.Gameplay
         [Header("Health")]
         /// <summary>Health lost per punch (of 100).</summary>
         public float punchDamage = 2.6f;
-        /// <summary>Hearts every hit takes.</summary>
+        /// <summary>Hearts every hit takes (the small hazards; the big attacks have their own below).</summary>
         public int damage = 1;
+        /// <summary>Hearts the rise takes (bursting up out of the grate under the hero) (economia-y-mejoras.md § 13.3: big attacks of the deep bosses take 2; 0 = <see cref="damage"/>).</summary>
+        public int riseHearts = 2;
         /// <summary>Health at or below which phase 2 starts (the pit overflows: its rise throws puddles, it spits more).</summary>
         public float phase2Health = 50f;
         /// <summary>Phase 2: telegraphs and gaps are multiplied by these (telegraphs never below the minimum).</summary>
