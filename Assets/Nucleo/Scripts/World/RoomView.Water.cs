@@ -95,6 +95,10 @@ namespace Nucleo.World
             var shallow = new List<Vector3>(); var shallowT = new List<int>(); var shallowUv = new List<Vector2>();
             var surface = new List<Vector2Int>();
             const float Z = AguaConfig.OverlayZ;
+            // a narrow shaft of water cut in the rock (G10's well down from G2) is drawn deeper and with less glow, or it
+            // read as a straight column of light from top to bottom (waterLook.channelShade, salas-flojas-4)
+            var chBody = new List<Vector3>(); var chBodyT = new List<int>(); var chBodyUv = new List<Vector2>();
+            var chShade = new List<Vector3>(); var chShadeT = new List<int>(); var chShadeUv = new List<Vector2>();
             for (int y = 0; y < Grid.H; y++)
                 for (int x = 0; x < Grid.W; x++)
                 {
@@ -108,6 +112,12 @@ namespace Nucleo.World
                     // the top cell under an open surface leaves its upper part to the surface band (which draws the
                     // volume under the undulating line itself); the shade stops under the lowest trough
                     float bodyTop = open ? y + SurfaceRest - BandBelow : y + 1f;
+                    if (look.channelShade > 0f && !open && InRockChannel(x, y))
+                    {
+                        QuadUv(chBody, chBodyT, chBodyUv, x, y, 1f, 1f, Z, 0f, rest - y, rest - y - 1f);
+                        QuadUv(chShade, chShadeT, chShadeUv, x, y, 1f, 1f, Z + 0.01f, 0f, ShadeFull, ShadeFull);
+                        continue;
+                    }
                     QuadUv(body, bodyT, bodyUv, x, y, 1f, bodyTop - y, Z, 0f, rest - y, rest - bodyTop);
                     // under an open surface the shade reaches up to the band's top and the shader cuts it along the
                     // undulating line (uv.y = height above the rest line); elsewhere uv.y = ShadeFull, never cut. A flat
@@ -147,9 +157,9 @@ namespace Nucleo.World
                         if (push != Vector2.zero) streaks.Add((new Vector3(x + 0.5f, y + 0.5f, Z - 0.1f), push.normalized, push.magnitude * a.streakSpeedK));
                     }
                 }
-            if (body.Count == 0) return;
+            if (body.Count == 0 && chBody.Count == 0) return;
             // the water's edges follow the rock's own worn outline (not the grid's straight cell sides): a shore, not a box
-            foreach (var list in new[] { body, shade, top, shallow })
+            foreach (var list in new[] { body, shade, top, shallow, chBody, chShade })
                 for (int i = 0; i < list.Count; i++) list[i] = ShoreWarp(list[i]);
             waterGo = new GameObject("DeepWater");
             waterGo.transform.SetParent(transform, false);
@@ -164,7 +174,17 @@ namespace Nucleo.World
                 sm0.renderQueue = 3005;
                 Part("Shade", ProcMesh.Flat(shade, shadeT, "WaterShade", shadeUv), sm0);
             }
-            Part("Body", ProcMesh.Flat(body, bodyT, "DeepWater", bodyUv), Water(tint, 10f, a.bodyGlow, a, look));
+            if (chBody.Count > 0)
+            {
+                var cs = Water(tint, 12f, 1f, a, look);
+                cs.SetColor("_Color", Color.Lerp(Color.white, tint * 0.8f, look.channelShade));
+                cs.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.DstColor);
+                cs.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.Zero);
+                cs.renderQueue = ChannelShadeQueue; // after the light shafts (Transparent+10): the well's shaft of light dims in it
+                Part("ChannelShade", ProcMesh.Flat(chShade, chShadeT, "WaterChannelShade", chShadeUv), cs);
+                Part("ChannelBody", ProcMesh.Flat(chBody, chBodyT, "WaterChannel", chBodyUv), Water(tint, 10f, a.bodyGlow * ChannelGlow, a, look));
+            }
+            if (body.Count > 0) Part("Body", ProcMesh.Flat(body, bodyT, "DeepWater", bodyUv), Water(tint, 10f, a.bodyGlow, a, look));
             if (top.Count > 0) Part("Surface", ProcMesh.Flat(top, topT, "WaterSurface", topUv), Water(tint, 9f, a.surfaceGlow, a, look));
             if (shallow.Count > 0) Part("Shallow", ProcMesh.Flat(shallow, shallowT, "WaterShallow", shallowUv), Pulled(Glow(tint, a.shallowGlow * look.shallow * 0.5f), a));
             if (top.Count > 0 && look.rippleGlow > 0f)
@@ -188,6 +208,24 @@ namespace Nucleo.World
                 drift.Add(go.transform, s.at, s.dir, s.speed);
             }
         }
+
+        // the row's run of water through (x, y) ends against rock on both sides (a channel cut in the rock, not a falling
+        // column of water in the air, whose look stays as it was)
+        bool InRockChannel(int x, int y)
+        {
+            int x0 = x, x1 = x;
+            while (x0 > 0 && WaterCells.IsWater(WaterChar(x0 - 1, y))) x0--;
+            while (x1 < Grid.W - 1 && WaterCells.IsWater(WaterChar(x1 + 1, y))) x1++;
+            if (x1 - x0 + 1 > ChannelMaxWidth || !IsSolidish(Grid.At(x0 - 1, y)) || !IsSolidish(Grid.At(x1 + 1, y))) return false;
+            for (int k = 1; k <= 3; k++) if (!WaterCells.IsWater(WaterChar(x, y - k))) return false;
+            return true;
+        }
+
+        /// <summary>A water channel (waterLook.channelShade): widest run (cells) and its glow against the body's.</summary>
+        const int ChannelMaxWidth = 6;
+        const float ChannelGlow = 0.35f;
+        /// <summary>Render queue of a channel's shade: after the shafts of light (NucleoLight, Transparent+10).</summary>
+        const int ChannelShadeQueue = 3012;
 
         /// <summary>Sideways wobble (m) of a water edge that meets air instead of rock (a falling column's sides).</summary>
         const float AirEdgeWobble = 0.14f;

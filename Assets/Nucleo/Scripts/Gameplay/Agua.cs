@@ -269,6 +269,10 @@ namespace Nucleo.Gameplay
         /// <summary>Share of the bright surface line broken into gaps (0 = one unbroken line from shore to shore): the
         /// light catches the surface in stretches, so a wide pool never reads as a ruled line (salas-flojas).</summary>
         public float lineBreak = 0f;
+        /// <summary>A narrow shaft of water cut in the rock (a run of at most 6 cells between rock, with water 3 cells
+        /// below): how much it darkens what is behind it, as <c>shade</c> (0 = drawn like the rest). G10's well down from
+        /// G2 read as a straight column of light (salas-flojas-4).</summary>
+        public float channelShade = 0f;
         /// <summary>Share of agua.json's lit band under the surface this biome keeps (1 = all, 0 = none): black water has no
         /// light reaching under its skin, and the band's flat top read as a ruled line under the surface (salas-flojas-2).</summary>
         public float shallow = 1f;

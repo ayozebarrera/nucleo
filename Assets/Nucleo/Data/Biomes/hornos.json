@@ -5,6 +5,8 @@
  "fog": "5a2412",
  "opening": "ffb070",
  "openingIntensity": 0.35,
+ "fallGlow": "ff7a24",
+ "fallGlowK": 0.4,
  "backPalette": [
   "0c0606",
   "160a08",
