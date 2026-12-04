@@ -1,6 +1,11 @@
 {
- "note": "A room's own light inside its zone's light (design/arte/luz-zonas.md, 'Luz local'; branch arte-salas-dia, 2026-12-04). One LightPool per room (RoomView.Lights.cs); 'at' is room-local metres (x right, y up from the room's bottom) or, with follow, metres from the golem's feet. M5 (Aguas muertas, the water lift): the zone stays near black, but a small pale light goes with the golem (like a lantern in the dark parts of the reference) so he and the shaft round him read. R9 (Ruinas, the Sentinel's hall): the arena floor is lit in wide rings for the fight; the vault and the far colonnade stay in the zone's dusk. F3 (Hornos, the forge; salas-flojas-2): the whole hall glows with the forge, the zone's embers lifted so the columns, falls and braziers read. F3 again (salas-flojas-3): hotter and more orange (colorK 0.45, exposure kept at the 1.4 ceiling of RoomArtDayTests), so the forge reads as fire light and not brown smoke.",
+ "note": "A room's own light inside its zone's light (design/arte/luz-zonas.md, 'Luz local'; branch arte-salas-dia, 2026-12-04). One LightPool per room (RoomView.Lights.cs); 'at' is room-local metres (x right, y up from the room's bottom) or, with follow, metres from the golem's feet. M5 (Aguas muertas, the water lift): the zone stays near black, but a small pale light goes with the golem (like a lantern in the dark parts of the reference) so he and the shaft round him read. R9 (Ruinas, the Sentinel's hall): the arena floor is lit in wide rings for the fight; the vault and the far colonnade stay in the zone's dusk. F3 (Hornos, the forge; salas-flojas-2): the whole hall glows with the forge, the zone's embers lifted so the columns, falls and braziers read. F3 again (salas-flojas-3): hotter and more orange (colorK 0.45, exposure kept at the 1.4 ceiling of RoomArtDayTests), so the forge reads as fire light and not brown smoke. N2 (the heart's hall, salas-flojas-6): the heart's red glow fills the hall so its rock masses and crystal clusters read; the vault stays dark.",
  "rooms": [
+  {
+   "room": "N2",
+   "follow": false,
+   "light": { "at": [30.0, 9.0, 0.0], "radius": [34.0, 17.0], "edge": 0.55, "exposure": 1.3, "lift": 0.02, "rim": 0.6, "rimGap": 0.8, "steps": 3, "color": "ff7a3a", "colorK": 0.4, "far": 1.0 }
+  },
   {
    "room": "M5",
    "follow": true,

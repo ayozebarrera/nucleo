@@ -67,7 +67,9 @@
    "boss": false,
    "mapX": -2,
    "mapY": 4,
-   "note": "Pozo bajo G3. Arriba, una pared agrietada que solo se ve desde aquí: atajo Bosque → Grieta."
+   "note": "Pozo bajo G3. Arriba, una pared agrietada que solo se ve desde aquí: atajo Bosque → Grieta.",
+   "sky": false,
+   "scene": "pozo"
   },
   {
    "id": "S2",
@@ -196,7 +198,9 @@
    "boss": false,
    "mapX": 2,
    "mapY": 6,
-   "note": "Pozo alto y fino con setas en las paredes. La primera vez se baja cayendo; subir pide SETAS."
+   "note": "Pozo alto y fino con setas en las paredes. La primera vez se baja cayendo; subir pide SETAS.",
+   "sky": false,
+   "scene": "pozo"
   },
   {
    "id": "S4",
@@ -368,7 +372,9 @@
    "boss": false,
    "mapX": 1,
    "mapY": 9,
-   "note": "Poza de agua turbia que baja a Aguas muertas (AGUA)."
+   "note": "Poza de agua turbia que baja a Aguas muertas (AGUA).",
+   "sky": false,
+   "scene": "pozo"
   }
  ]
 }

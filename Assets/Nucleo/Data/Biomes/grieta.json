@@ -874,6 +874,21 @@
    "yawJitter": -1
   },
   {
+   "models": [],
+   "material": "",
+   "leaves": "bush",
+   "density": 1.0,
+   "minH": 1.5,
+   "maxH": 3.5,
+   "note": "G10 (salas-flojas-5): the channel's straight pillars dressed as Grieta rock, mossy knobs, moss and roots; cells and colliders unchanged (RoomView.Pillars.cs)",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": false,
+   "xFrom": 0.0,
+   "xTo": 1.0,
+   "slot": "play.pillars@anegada"
+  },
+  {
    "slot": "play.plants@descanso",
    "models": [
     "Fern_1",

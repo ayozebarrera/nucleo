@@ -399,7 +399,7 @@
    "emission": "",
    "emissionK": 0,
    "sway": 0,
-   "moss": 0.3,
+   "moss": 0,
    "noOutline": false,
    "rim": 0,
    "band": ""
@@ -700,10 +700,7 @@
   },
   {
    "slot": "play.back",
-   "models": [
-    "stone_largeA",
-    "Rock_Medium_1"
-   ],
+   "models": ["Rock_Medium_1", "Rock_Medium_2"],
    "material": "carved",
    "leaves": "",
    "density": 0.6,
@@ -849,8 +846,13 @@
    "yawJitter": -1,
    "keepHeight": false
   },
-  {"slot": "play.runes", "models": ["stone_largeA", "rock_largeD", "stone_largeB"], "material": "carved", "leaves": "", "density": 1.0, "minH": 0.9, "maxH": 1.6, "note": "salas-flojas-2: fallen carved blocks of the stone people just behind the play plane, a sign of the giants glowing turquoise on each (RoomView.BuildRunes)", "yawJitter": -1.0, "skyOnly": false, "keepHeight": false, "xFrom": 0.0, "xTo": 1.0},
-  {"slot": "mid.runes", "models": [], "material": "glow", "leaves": "", "density": 1.0, "minH": 1, "maxH": 2, "note": "salas-flojas-2: the runes' ink (material, emission) and how many of the columns carry one", "yawJitter": -1.0, "skyOnly": false, "keepHeight": false, "xFrom": 0.0, "xTo": 1.0}
+  {"slot": "play.runes", "models": ["rock_largeD", "Rock_Medium_2", "Rock_Medium_3"], "material": "carved", "leaves": "", "density": 1.0, "minH": 0.9, "maxH": 1.6, "note": "salas-flojas-2: fallen carved blocks of the stone people just behind the play plane, a sign of the giants glowing turquoise on each (RoomView.BuildRunes)", "yawJitter": -1.0, "skyOnly": false, "keepHeight": false, "xFrom": 0.0, "xTo": 1.0},
+  {"slot": "mid.runes", "models": [], "material": "glow", "leaves": "", "density": 1.0, "minH": 1, "maxH": 2, "note": "salas-flojas-2: the runes' ink (material, emission) and how many of the columns carry one", "yawJitter": -1.0, "skyOnly": false, "keepHeight": false, "xFrom": 0.0, "xTo": 1.0},
+  {"slot": "back.wall@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: the cistern (R5) is a tall shaft; its back band's ground is far below the view"},
+  {"slot": "mid.trees@pozo", "models": ["proc:column"], "material": "ruinMid", "leaves": "", "density": 2.6, "minH": 8, "maxH": 12, "note": "salas-flojas-6: the cistern (R5) is a hall of columns rising out of the flooded floor; every other one grows to the vault (TallInTallRoom)"},
+  {"slot": "mid.boulders@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: see back.wall@pozo"},
+  {"slot": "mid.bushes@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: see back.wall@pozo"},
+  {"slot": "back.shaft@pozo", "models": ["proc:column", "proc:arch", "proc:column"], "material": "ruinMid", "leaves": "glow", "density": 1.0, "minH": 3.0, "maxH": 5.5, "note": "salas-flojas-6: the cistern (R5) was two thirds empty: its walls are now worked stone masses out of both sides at a few depths, with broken columns and arches of the stone people standing on some (RoomDressing.BuildShaftWalls)"}
  ],
  "grassDensity": 0.15,
  "rockMoss": 0.25,

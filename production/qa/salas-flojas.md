@@ -167,3 +167,40 @@ sala por nombre (`RoomView.HideParts`); no se usa al jugar.
 
 Lint de salas: `tools/design/check_rooms.sh` (ver el informe de la rama). Cambia también un poco la composición de
 otras salas con columnas (Ruinas, Hornos): una columna media ya no se coloca delante de una lejana.
+
+## Estado tras la tanda 6 (2026-12-04)
+
+Rama `salas-flojas-6`, sobre la revisión `production/qa/revision-salas-5.md`. Antes = main con la tanda 4
+(`Builds/galeria-rev/salas`), después = esta rama (`Builds/galeria-s6/d3`). Las parejas a zoom real están en
+`production/qa/evidence/salas-flojas-6/{antes,despues}/`. Hornos, G10 y Lagos no se han tocado (otra rama), ni las lianas
+trepables, el gólem ni WaterWake. Todo lo nuevo del generador va detrás de un dato por bioma (por defecto, el aspecto de
+antes): `proc:mushroom`, los modelos de `back.shaft`, `softStalactites` y `waterLook.throughDoors`, `streakBubbles` e
+`isletFoot`.
+
+| Sala | Estado | Qué se hizo |
+|---|---|---|
+| Sima S2, S4, S5, S6: setas-primitiva | **Resuelto** | Las setas gigantes son un modelo por código (`ProcMesh.Mushroom`, `proc:mushroom`): sombrero en cúpula con borde ondulado que cae, láminas debajo, pie curvado y más grueso en la base, motas que brillan. Sombrero en tres pasos de la paleta (`mushCap`), pie que brilla pálido (`mushStem`), motas (`mushSpot`). El obelisco de S5 era una de las setas viejas y ya no está. El hueco oscuro entre sombrero y pie era la cresta oscura de la banda media pasando por delante del pie: las setas del suelo del fondo se colocan ahora al frente de la banda (`MushroomMaxZ`), y el pie entra en el sombrero con un cuello ensanchado y un collar bajo las láminas (`mushGills`, valor medio). No hay seta CC0 en el repo con más detalle que los conos de Kenney. |
+| Aguas M0, M5: pozo azul vacío | **Resuelto** | Escena `pozo` (`salas_aguas.py`) con `back.shaft@pozo`: masas de roca húmeda (`wetRock`) a varias alturas y profundidades, y árboles muertos ahogados que salen de las paredes hacia el centro. Sin las siluetas lejanas ni los haces de luz (la «U» y los polígonos claros). La corriente de M5 son hileras de burbujas de tamaño y separación desiguales (`streakBubbles`), no trazos de lluvia. |
+| Aguas M2: borde izquierdo vertical | **Resuelto** | Era la puerta lateral: el agua acababa en la columna de la puerta. Con `throughDoors` la puerta junto al agua se dibuja como agua. |
+| Aguas M1: roca moteada flotando | **Resuelto** | El islote lleva un pie de roca hasta el fondo justo detrás del plano de juego (`isletFoot`, sin colisión). |
+| Aguas M2, M4: estalactitas | **Resuelto en parte** | Las estalactitas de Aguas son conos redondos (`softStalactites`, `ProcMesh.Spire`) y el musgo colgante rectangular (`hanging_moss`) son hebras. Las barras de M4 siguen: no son estalactitas, ni musgo, ni árboles, ni soportes ni la roca frontal (comprobado ocultando capas con `-nucleoHideParts`); queda por identificar. |
+| Pozos de la Sima S1, S3, S7 | **Resuelto** | Escena `pozo` con `back.shaft@pozo`: masas de roca con setas gigantes que brillan en algunas. |
+| Pozos de la Grieta | Sin cambios | No hay pozos en la Grieta aparte de G10 (de la otra rama). |
+| Cornisa K3: rocas facetadas gigantes | **Resuelto** | `mid.boulders@llano` son `proc:boulder` redondeadas y más pequeñas (1,2-2,1 m). |
+| Ruinas R5: vacío y losas translúcidas | **Resuelto en parte** | Escena `pozo` (la cisterna): masas de piedra trabajada en las paredes con columnas y arcos encima, y columnas que suben del suelo inundado. Las losas de cantos rectos (`stone_largeA/B` en `play.back` y `play.runes`) son rocas redondeadas opacas. El centro sigue dominado por el haz de luz. |
+| Ruinas R4, R6, R8, R9: manchas en cuadros | **Resuelto** | Era el musgo del material `carved` (un hash por cubos de 0,2 m en el shader): `moss 0` en Ruinas. Las piedras tienen un tono uniforme con su runa. El arco de R8 no se ha tocado. |
+| Núcleo N2: dos tercios vacíos | **Resuelto en parte** | Escena `corazon`: masas de roca roja con un lado iluminado (`heartRock`), agujas que cuelgan de la bóveda, cúmulos de cristal grandes con otros pequeños a sus pies, más brasas y una luz propia roja (`luz-salas.json`, exposición 1,3). La bóveda sigue oscura. |
+| Pozo y Núcleo parecidos | Pendiente | No se ha tocado. |
+## Estado tras la tanda 5 (2026-12-04)
+
+Rama `salas-flojas-5`. Antes = esta rama sin cambios (main con la tanda 4, `Builds/galeria-s5/antes`), después =
+`Builds/galeria-s5/despues`. Parejas a zoom real en `production/qa/evidence/salas-flojas-5/{antes,despues}/` (F3, G10, L1,
+L12). No se han tocado las lianas trepables, el gólem ni WaterWake; ni celdas ni colisiones.
+
+| Sala | Estado | Causa y arreglo |
+|---|---|---|
+| L1, L12: picos sueltos del borde de luz | **Resuelto** | Ocultando capas (`-nucleoHideParts`) se vio que eran las matas grandes de `mid.bushes` de Lagos (`grass_large`, `grass_leafsLarge`): modelos anchos y planos que, girados, llegaban a 1,6 m del plano de juego aunque su centro estuviera en la banda media, dentro del borde de luz. Ahora una mata de `mid.bushes` hecha con modelo se aparta hacia atrás hasta que su frente queda a 4,3 m (`MidBushFront`, más allá del `rimMaxDepth` de todas las zonas). El borde de las plataformas no cambia. Afecta un poco a la colocación de las matas/piedras de la banda media en otras zonas (solo a las que se adelantaban). |
+| G10: pilares rectos | **Resuelto en parte** | Nuevo slot opcional `play.pillars` (`play.pillars@anegada`, `RoomView.Pillars.cs`): cada columna de roca de 1-2 celdas con aire a los dos lados se viste con bultos de roca con musgo (encima de la cara y en los costados, sobresalen como mucho 0,3 m), cojines de musgo y raíces. Los bordes ya no son rectos; el pilar sigue leyéndose oscuro (la Grieta es la zona más oscura). Además: la escena `anegada` de G10 se había perdido: la tanda 4 la puso en `Zones/grieta.json`, que el lint regenera desde `tools/design/salas_grieta.py`, así que volvían la hierba colgante y las lianas. Ahora está en el generador (`scene="anegada"`). Se probó dar relieve a la pared del canal con bloques de roca, pero bajo el brillo del agua se leían como adoquines: descartado. |
+| F3: fondo de humo liso | **Resuelto en parte** | Nuevo slot opcional `mid.forge` (`mid.forge@fragua`, `RoomView.Forge.cs`, material `forgeStone`): hornos de botella con chimenea hasta debajo de la bóveda (con anillo de hierro y boca encendida), yunques gigantes y crisoles con metal fundido en la banda media; detrás, resplandor naranja escalonado que sube desde detrás de la loma; humo en capas (bocanadas oscuras desde las chimeneas y bandas de humo que oscurecen a tres profundidades). Columnas de `mid.trees@fragua` de 1,6 a 0,7. Braseros de tamaños distintos (0,7-2 m) y halo más fuerte (`BrazierGlowK 1.3`). Exposición sin tocar (1,4). En la captura de entrada (arriba de la nave) se ven chimeneas oscuras y capas de humo; los hornos, yunques y crisoles quedan en la parte baja de la nave, fuera de ese encuadre. Las chimeneas lejanas aún se pierden algo en la bruma. |
+
+Pendiente de la revisión completa (no tocado en esta tanda): F4 (losas negras en la banda media), F6 y L7.
