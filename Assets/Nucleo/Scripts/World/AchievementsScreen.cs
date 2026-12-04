@@ -23,7 +23,7 @@ namespace Nucleo.World
         /// <summary>Tile size and gap (game px), as the inventory's.</summary>
         public const int TileSize = Inventory.TileSize, Gap = Inventory.Gap;
         /// <summary>Height of a group's label over its row, and the space under the row.</summary>
-        public const int LabelH = 12, RowGap = 8;
+        public const int LabelH = 15, RowGap = 8;
         /// <summary>Width of the right column (the chosen achievement).</summary>
         public const int SideW = 156;
 

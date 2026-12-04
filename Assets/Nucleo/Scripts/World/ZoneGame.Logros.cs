@@ -40,6 +40,18 @@ namespace Nucleo.World
             if (!string.IsNullOrEmpty(achToastArg))
                 achToastAt = float.Parse(ArgValue("-nucleoAchToastAt", "1"), CultureInfo.InvariantCulture);
             foreach (var w in Validate(AchievementStore.List)) Debug.LogWarning("[Achievements] logros.json: " + w);
+            if (!title.Open) AchievementsPrime();
+        }
+
+        /// <summary>A save was just loaded (or forced by QA arguments): what it already holds goes into the profile without a
+        /// notice. Only what happens from here on is news (an old save does not greet the player with a burst of notices,
+        /// and a capture started with keys does not show one in its corner).</summary>
+        void AchievementsPrime()
+        {
+            if (state == null) return;
+            achCheckT = 0f;
+            int n = Achievements.Evaluate(AchievementStore.List, new AchievementContext(state, AchievementStore.Current, AchWorld)).Count;
+            if (n > 0) { Debug.Log($"[Achievements] {n} already held by the save"); AchievementStore.Save(); }
         }
 
         static System.Collections.Generic.IEnumerable<string> Validate(AchievementList l)

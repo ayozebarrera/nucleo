@@ -1,0 +1,6 @@
+# Logros (design/sistemas/logros.md): la pantalla del título y el aviso en partida. Formato en tools/qa/galeria-todas.txt.
+lg01-pantalla|G1||1.5|-nucleoTitle -nucleoTitlePage logros -nucleoAchSelect MORIR_20 -nucleoAchGot LIBRE,PURIFICADOR,JEFE_G11,JEFE_B10,MORIR_1,QUIETO,RECUERDOS -nucleoAchCount muertes=12,agua=31,puno_aire=64,romper=18,hablar=9
+lg02-pantalla-oculto|G1||1.5|-nucleoTitle -nucleoTitlePage logros -nucleoAchSelect SACRIFICIO -nucleoAchGot LIBRE,PURIFICADOR,JEFE_G11 -nucleoAchCount muertes=3
+lg03-pantalla-en|G1||1.5|-nucleoTitle -nucleoTitlePage logros -nucleoAchSelect JEFE_G11 -nucleoLang en -nucleoAchGot LIBRE,PURIFICADOR,JEFE_G11,MORIR_1 -nucleoAchCount muertes=12,agua=31
+lg04-aviso-G1|G1||0.8,1.6,3.5|-nucleoAchToast MORIR_20 -nucleoAchToastAt 0.6
+lg05-aviso-B2-en|B2|PURIFICAR,LIANAS|1.6|-nucleoAchToast JEFE_INTACTO -nucleoAchToastAt 1.0 -nucleoLang en

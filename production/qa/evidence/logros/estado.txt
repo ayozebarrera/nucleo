@@ -1,0 +1,4 @@
+Galería 2026-12-04 16:38 (worktree 1e1c9ea)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-logros/Builds/macOS-test/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-logros/tools/qa/galeria-logros.txt
+Lanzamientos: 3; capturas correctas: 3; fallidas: 0; tiempo: 15 s

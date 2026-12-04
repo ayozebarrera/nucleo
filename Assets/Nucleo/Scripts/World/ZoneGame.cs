@@ -232,6 +232,7 @@ namespace Nucleo.World
             bool fresh = !File.Exists(savePath);
             state = fresh ? new GameState { saveRoom = "P1" } : GameState.FromJson(File.ReadAllText(savePath));
             if (fresh) state.SetFlag(Achievements.TrackedFlag); // logros.md: its death count is whole ("sin morir")
+            AchievementsPrime(); // logros.md: what the save already holds is no news
             Nucleo.Gameplay.Camp.Migrate(state); // a save of before 2026-12-04: "amigo:abajo" is the camp set up
             EndingRules.Migrate(state); // a save of the one ending (before 2026-12-04): FINAL is ending A seen
             mapScreen.Remember(state);
@@ -701,7 +702,7 @@ namespace Nucleo.World
                 if (int.TryParse(ArgValue("-nucleoTitleSelect", ""), out int pick)) title.Select(pick - 1);
                 titleAutoStart = float.Parse(ArgValue("-nucleoTitleStart", "-1"), CultureInfo.InvariantCulture);
                 // -nucleoTitlePage logros: the Achievements screen open over the title (slots: TitleScreen.Reset)
-                if (ArgValue("-nucleoTitlePage", "") == "logros") achievementsScreen.Show(title.SlotStates(), AchWorld);
+                if (ArgValue("-nucleoTitlePage", "") == "logros") { achievementsScreen.Show(title.SlotStates(), AchWorld); achievementsScreen.Select(ArgValue("-nucleoAchSelect", "")); } // -nucleoAchSelect ID: the chosen one
             }
             // -nucleoDoor <digit>: with -nucleoRoom, enter the room through that door (tools/qa/recorrido-mundo.sh)
             else if (startRoom != "") { var at = StartAt() ?? StartFeet(startRoom); LoadRoom(startRoom, at == null && Arg("-nucleoDoor") ? ArgValue("-nucleoDoor", null) : null, at); }
