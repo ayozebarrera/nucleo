@@ -1074,7 +1074,9 @@ namespace Nucleo.World
             var feet = game.PlayerPosition;
             var b = WorldBounds;
             float dx = Mathf.Max(0f, Mathf.Abs(feet.x - b.center.x) - b.extents.x - 0.65f);
-            bool near = dx <= 1.5f && feet.y >= b.min.y - 0.5f && feet.y <= b.max.y;
+            // a door in a floor (wider than tall, L3's hatch to L10) is read standing on it: the feet rest a skin above its top
+            float top = b.max.y + (b.size.x > b.size.y ? 0.6f : 0f);
+            bool near = dx <= 1.5f && feet.y >= b.min.y - 0.5f && feet.y <= top;
             glyphMat.SetColor("_Emission", near ? NucleoPalette.Hex("f5b45c") * 0.6f : Color.black);
             if (near) game.Prompt(new Vector3(b.center.x, b.max.y + 0.8f, b.center.z), Loc.T("hud.verb.read"));
             if (near && game.InteractPressed())

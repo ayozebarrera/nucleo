@@ -9,7 +9,7 @@ graph_out): for every body cell the next cell towards the exit door and how to g
 The game follows it (NavPilot.cs); it never plans by itself.
 
 Writes one JSON per tramo into <out>/<zone>-<n>.json and prints one line per tramo:
-  <file> <start room> <start door> <keys,comma> <flags;semicolon>
+  <file> <start room> <start door> <keys,comma> <flags;semicolon> <purified rooms,comma>
 Observations only.
 
 Usage: python3 tools/qa/recorrido_mundo_plan.py <out dir> [zone ...]
@@ -203,7 +203,10 @@ def main():
     for z in want:
         n = 0
         shot_done = False
-        for keys, opened, seen in sph:
+        for si, (keys, opened, seen) in enumerate(sph):
+            # the world as the keys left it: every room of the earlier spheres purified (their nodes healed, crusts
+            # gone), as a save at that point would have it (-nucleoPurified)
+            before = sorted({r for _, o, _ in sph[:si] for r in o if not r.startswith("P")})
             group = {r for r in opened if ZONE_OF.get(r) == z}
             if not group:
                 continue
@@ -233,7 +236,7 @@ def main():
             flags = sorted(k for k in keys if ":" in k) + [f"{r}:boss" for r in plan["group"] if ROOMS[r].get("boss")]
             # bosses on the way (other rooms of the tour): beaten too, they are tools/qa/jefes.sh's
             flags += [f"{r}:boss" for r, _, _ in legs if ROOMS[r].get("boss") and f"{r}:boss" not in flags]
-            lines.append(f"{path} {start[0]} {start[1]} {','.join(kk)} {';'.join(flags) or '-'}")
+            lines.append(f"{path} {start[0]} {start[1]} {','.join(kk)} {';'.join(flags) or '-'} {','.join(before) or '-'}")
             print(f"# {name}: {' '.join(f'{r}({e}>{x or '-'})' for r, e, x in legs)}"
                   + (f"  SIN ENTRAR: {' '.join(missing)}" if missing else ""), file=sys.stderr)
     print("\n".join(lines))

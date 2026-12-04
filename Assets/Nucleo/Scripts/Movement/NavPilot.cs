@@ -220,13 +220,27 @@ namespace Nucleo.Movement
             // something solid in the game where the validator expects a way: open it
             if (Blocked(sx, sy, nx, ny, out int ox, out int oy, out char oc))
             {
-                if (oc != '\0' && "cDNafnkFLQMp".IndexOf(oc) >= 0)
+                if (oc != '\0' && "cDNafnkFLQMpw".IndexOf(oc) >= 0)
                 {
                     if (oc != Obstacle) { Obstacle = oc; ObstacleTries = 0; }
                     ObstacleTries++;
                     actStart = time; approaching = true; actChar = oc; actX = ox; actY = oy; actDir = ox + 0.5f >= p.x ? 1 : -1;
                     return Act(time, i);
                 }
+            }
+
+            // in deep water with AGUA the giant swims: jump held rises, let go sinks (Agua.cs Swimmer); hold it while
+            // the feet are under the next cell's height
+            if (inWater && tag != StompThrough && !stuck)
+            {
+                // floating, the feet bob around a row: look past straight up/down steps to the next one that goes across
+                for (int k = 0; k < 4 && nx == sx && field.TryGetValue(Key(nx, ny), out var ahead) && ahead.dist > 0; k++)
+                { int px = nx; nx = ahead.nx; ny = ahead.ny; if (ahead.nx == px && ahead.ny == ny) break; }
+                float ty = l.h - 1 - ny, tx = nx + 1f;
+                i.jumpHeld = Swim(time, p.y < ty + 0.05f);
+                i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
+                if (stuck) StartJump(time, p, sx, sy, nx, 2, false);
+                return i;
             }
 
             switch (tag)
@@ -361,7 +375,7 @@ namespace Nucleo.Movement
                     if (el >= 0.35f) { i.vertical = -1f; i.punchPressed = el < 0.4f; }
                     if (el > 1.6f) actStart = -1f;
                     break;
-                default: // c D N a f M: the purifying charge (a slam on a hatch)
+                default: // c D N a f M w: the purifying charge (a slam on a hatch; with AGUA it clears murky water, LD3)
                     float hold = actChar == 'D' ? 1.6f : 0.8f;
                     i.chargeHeld = el < hold;
                     if (el > hold + 1.2f) actStart = -1f;
@@ -376,6 +390,14 @@ namespace Nucleo.Movement
             Status = $"sale por {l.exit} ({l.side})";
             DoorSpan(l, out float x0, out float x1, out float yTop, out float yBot);
             float c = (x0 + x1) * 0.5f;
+            if (inWater && l.side != "B")
+            {
+                // swimming: up to the door's height (a top door: all the way), across to it
+                bool up = l.side == "T" || p.y < yBot + 0.1f;
+                i.jumpHeld = Swim(time, up);
+                i.move = l.side == "L" ? -1f : l.side == "R" ? 1f : Mathf.Abs(c - p.x) > 0.3f ? Mathf.Sign(c - p.x) : 0f;
+                return i;
+            }
             bool under = p.x - 0.65f >= x0 - 0.2f && p.x + 0.65f <= x1 + 0.2f;
             switch (l.side)
             {
@@ -410,6 +432,9 @@ namespace Nucleo.Movement
             }
             return i;
         }
+
+        // Swimming up: jump held, let go for a frame every half second (a fresh press at the surface jumps out of it).
+        static bool Swim(float time, bool up) => up && (time % 0.5f) > 0.04f;
 
         // A vine cell overlapping the body (room space feet p).
         static bool VineAt(Leg l, Vector3 p)

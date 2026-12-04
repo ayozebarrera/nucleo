@@ -28,7 +28,7 @@ fi
 pgrep -qf "$BIN" && { echo "this player is already running ($BIN); close it first"; exit 2; }
 "$(dirname "$0")/identidad-unica.sh" "$APP"
 mkdir -p "$OUT/logs" "$OUT/capturas"
-while read -r plan room door keys flags; do
+while read -r plan room door keys flags purified; do
   [[ -z "$plan" || "$plan" == \#* ]] && continue
   [[ "$plan" == /* ]] || plan="$ROOT/$plan"
   name="$(basename "$plan" .json)"; zone="${name%-*}"
@@ -41,6 +41,7 @@ while read -r plan room door keys flags; do
         -nucleoRoom "$room" -nucleoDoor "$door" -nucleoPilot mundo -nucleoPlan "$plan" -nucleoInvulnerable
         -nucleoKeys "$keys" -nucleoOut "$OUT/capturas" -logFile "$log")
   [[ "$flags" != "-" ]] && args+=(-nucleoFlags "$flags")
+  [[ -n "${purified:-}" && "$purified" != "-" ]] && args+=(-nucleoPurified "$purified")
   start=$(date +%s)
   open -g -j -n "$APP" --args "${args[@]}"
   for _ in $(seq 1 40); do pgrep -qf "$BIN" && break; sleep 0.25; done
