@@ -59,8 +59,8 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 7,
-   "mapY": 6,
+   "mapX": 5,
+   "mapY": 3,
    "note": "Llegada. Se cae desde G12; las lianas del pozo suben de vuelta. A la izquierda, la puerta antigua (LEER) y una seta gris: con SETAS lanza al paso alto de la masa de raíces, que da al pasillo alto de B12.",
    "gifts": [
     {
@@ -133,8 +133,8 @@
    ],
    "light": false,
    "boss": false,
-   "mapX": 6,
-   "mapY": 5,
+   "mapX": 4,
+   "mapY": 2,
    "note": "Tras la puerta antigua: el mural, el fragmento 3 en las repisas y, arriba, la fuente del tapón de raíz que cierra el suelo de G7. Purificarla retrae el tapón: atajo al campamento por las lianas. El paso alto de B1 entra al pie de una chimenea de lianas que sube al pasillo alto."
   },
   {
@@ -189,7 +189,7 @@
    "light": false,
    "boss": false,
    "mapX": 8,
-   "mapY": 6,
+   "mapY": 3,
    "note": "Cruce y el escarabajo (el tocón es el sitio seguro). Con SETAS: seta del suelo -> repisa -> seta de la repisa -> las lianas del hueco de las copas -> B7. A la derecha, raíces agrietadas (golpe)."
   },
   {
@@ -240,7 +240,7 @@
    "light": false,
    "boss": false,
    "mapX": 9,
-   "mapY": 6,
+   "mapY": 3,
    "note": "Escarabajos con terreno; espinas que se saltan. Las lianas del agujero suben a una repisa alta (veta Manos de musgo) con la puerta de glifos al santuario. Raíz reforzada en la pared izquierda: nicho (EMBESTIDA; la veta D9 está por decidir).",
    "gifts": [
     {
@@ -310,7 +310,7 @@
    "light": true,
    "boss": false,
    "mapX": 9,
-   "mapY": 5,
+   "mapY": 2,
    "note": "Calma. Segundo recuerdo y descanso. Se llega desde la puerta de glifos de B3: un pozo de lianas, un túnel de raíces bajo el santuario y el agujero del suelo; la puerta de las copas (B7) queda en alto: solo se usa viniendo de B7 con SETAS."
   },
   {
@@ -778,7 +778,7 @@
    "light": false,
    "boss": false,
    "mapX": 8,
-   "mapY": 5,
+   "mapY": 2,
    "note": "De copa en copa con SETAS; el fragmento 4 en la copa alta. Caer solo cuesta volver a trepar."
   }
  ]

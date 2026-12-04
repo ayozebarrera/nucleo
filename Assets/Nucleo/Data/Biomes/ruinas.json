@@ -492,7 +492,7 @@
   {
    "slot": "far.trees",
    "models": [
-    "pillar-stone"
+    "proc:column"
    ],
    "material": "column",
    "leaves": "",
@@ -548,9 +548,7 @@
   {
    "slot": "mid.trees",
    "models": [
-    "pillar-stone",
-    "wall-broken",
-    "pillar-stone"
+    "proc:column"
    ],
    "material": "ruinMid",
    "leaves": "",

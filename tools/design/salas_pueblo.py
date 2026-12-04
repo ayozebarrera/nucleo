@@ -25,7 +25,7 @@ r.put(3, 10, "P")                                     # the giant, chained, on t
 r.fill(11, 2, 11, 10, "R")                            # the cell bars, floor to ceiling
 r.fill(21, 9, 34, 10)                                 # the dais: one 2 m jump up to the door
 r.door_side("R", 6, 8, "1")
-r.save({"1": "P2.1"}, mapxy=(4, 1), scene="celda",
+r.save({"1": "P2.1"}, mapxy=(-4, 2), scene="celda",
        note="Viñetas 1-8: la jaula, los experimentos, la piedra que brilla, la decisión y la noche en que el amigo lo suelta.")
 
 # ---------------------------------------------------------------- P2: the streets at dusk (vignette 9)
@@ -36,7 +36,7 @@ r.fill(0, 5, 0, 10).fill(77, 0, 77, 10)               # town wall on the left, t
 r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
 r.fill(31, 12, 52, 13)                                # the market terrace (2 m step up)
 r.fill(62, 8, 76, 9)                                  # the gate arch (anchored to the tower), 4 m clear under it
-r.save({"1": "P1.1", "2": "P3.1"}, mapxy=(5, 1), sky=True, scene="calles",
+r.save({"1": "P1.1", "2": "P3.1"}, mapxy=(-3, 2), sky=True, scene="calles",
        note="Viñeta 9: el amigo señala la salida; al fondo, los faroles de los guardias.")
 
 # ---------------------------------------------------------------- P3: the edge of the crack
@@ -50,7 +50,7 @@ r.door_side("L", 9, 11, "1")
 r.fill(33, 6, 39, 11).fill(36, 3, 39, 5)             # the cliff beyond the crack
 r.fill(17, 8, 18, 11, "E")                            # the stake barrier: the village side is shut
 r.carve(26, 12, 31, 15).door_side("B", 26, 31, "9")   # the crack: down into La Grieta
-r.save({"1": "P2.2", "9": "G1.P"}, mapxy=(7, 1), sky=True, scene="borde",
+r.save({"1": "P2.2", "9": "G1.P"}, mapxy=(-1, 2), sky=True, scene="borde",
        note="El borde: el amigo tira su farol, sube al hombro del gólem y el jugador salta a la grieta (G1).")
 
 

@@ -74,7 +74,7 @@
    "light": false,
    "boss": false,
    "mapX": 0,
-   "mapY": 8,
+   "mapY": 9,
    "note": "Pozo inundado y negro que sigue al lago oscuro de G10 hacia abajo. Solo alumbra el núcleo del gigante."
   },
   {
@@ -125,7 +125,7 @@
    "light": false,
    "boss": false,
    "mapX": 0,
-   "mapY": 10,
+   "mapY": 11,
    "note": "Charca ancha: aire arriba, agua negra abajo. Un islote; una medusa sobre el agua y un cangrejo en el fondo."
   },
   {
@@ -159,7 +159,7 @@
    "light": false,
    "boss": false,
    "mapX": 2,
-   "mapY": 10,
+   "mapY": 11,
    "note": "Pasillo inundado muy largo y bajo, con bolsas de aire arriba y dientes de roca. Un cangrejo en el fondo, a mitad."
   },
   {
@@ -225,7 +225,7 @@
    "light": false,
    "boss": true,
    "mapX": 6,
-   "mapY": 9,
+   "mapY": 10,
    "note": "Jefe de Aguas muertas: El Ahogado (docs/enemigos.md). Sube del pozo bajo la rejilla. Da Lanzar: purificar a distancia los nodos altos."
   },
   {
@@ -265,7 +265,7 @@
    "light": false,
    "boss": false,
    "mapX": 7,
-   "mapY": 10,
+   "mapY": 11,
    "note": "Agua quieta bajo el Bosque; las raíces cuelgan hasta el agua (se trepan con LIANAS). Un cangrejo."
   },
   {

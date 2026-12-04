@@ -9,7 +9,7 @@
 <style>
 /* VOICE work: a design map the developer decides from, calm and exact
    IDEA the game's own pause-screen map, carved stone panel with amber cracks, blown up to the whole world
-   PICTURE every room at its real size; built rooms solid in their zone colour, unbuilt ones dashed; pick a power to see where it is won and where it is asked for
+   PICTURE every room on its world-page cells (mapxy, as the game draws it); built rooms solid in their zone colour, unbuilt ones dashed; pick a power to see where it is won and where it is asked for
    COLOUR ink #0b0e0d ground, bone text, amber for "se consigue", danger pink for "se pide", zone colours from mapa-color.json
    TYPE Pixelify Sans (the kit's bitmap feel) for titles + Work Sans for text
    LAYOUT title and power strip across the top, map full width, room panel and the power table below; on a phone the map scrolls sideways */
@@ -63,12 +63,12 @@ ul.dec{margin:0;padding-left:20px}ul.dec li{margin:6px 0}
 <body>
 <header class="band">
   <h1>Mapa completo de Nucleo</h1>
-  <p class="lede" id="lede">Todo el mundo en una página: <b>las salas construidas</b>, a su tamaño y en su sitio real, y <b>las zonas sin construir</b>, con borde discontinuo y colocadas a mano a partir de los documentos de diseño. Pulsa un poder para ver dónde se consigue (en ámbar) y dónde se pide (con borde rosa). Pulsa una sala para ver su ficha.</p>
+  <p class="lede" id="lede">Todo el mundo en una página, <b>como lo dibuja la página Mundo del mapa del juego</b>: cada sala en sus celdas, pegada a las salas a las que lleva (la de abajo justo debajo del hueco, la de al lado a la altura de la puerta). Las líneas unen puertas que no quedan contiguas. Pulsa un poder para ver dónde se consigue (en ámbar) y dónde se pide (con borde rosa). Pulsa una sala para ver su ficha.</p>
   <div class="keys" id="keys" role="group" aria-label="Poderes y llaves"></div>
 </header>
 <section class="band" style="padding-top:0">
   <div class="mapwrap"><div class="fig" id="fig"><svg id="map" role="img" aria-label="Mapa del mundo"></svg></div></div>
-  <div class="legend"><span class="g">se consigue aquí</span><span class="n">se pide aquí</span><span class="p">sin construir (propuesta)</span><span class="s">altar de descanso</span></div>
+  <div class="legend"><span class="g">se consigue aquí</span><span class="n">se pide aquí</span><span class="s">altar de descanso</span></div>
 </section>
 <section class="band cols" style="padding-top:0">
   <div class="card" id="room"><h3>Elige una sala</h3><p class="meta">Pulsa una sala del mapa para ver qué da, qué pide y su nota de diseño.</p></div>
@@ -92,8 +92,8 @@ ul.dec{margin:0;padding-left:20px}ul.dec li{margin:6px 0}
 const D = __DATA__;
 const ORDER = ["PURIFICAR","LIANAS","INSCRIPCION","LEER","LOSA","PISOTON","TAPON:B12","CORAZON","SETAS","AGUA","FUERZA","CARGA","LANZAR"];
 const NAME = {PURIFICAR:"Purificar",LIANAS:"Lianas",INSCRIPCION:"Inscripción",LEER:"Leer",LOSA:"Losa de G8",PISOTON:"Pisotón","TAPON:B12":"Tapón de B12",CORAZON:"Corazón",SETAS:"Setas",AGUA:"Agua",FUERZA:"Embestida",CARGA:"Carga",LANZAR:"Lanzar"};
-const ZC = {P:"#e0b86a",G:"#8fd06a",B:"#5fd6c0",L:"#6fb7e0",R:"#c9a27a",N:"#d055c9"};
-const ZN = {P:"Pueblo",G:"La Grieta",B:"Bosque Hundido",L:"Lagos Turquesa",R:"Ruinas",N:"El Núcleo"};
+const ZC = D.zc;
+const ZN = D.zn;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const byId = Object.fromEntries(D.rooms.map(r => [r.id, r]));
 const keys = ORDER.filter(k => D.keys[k] || D.rooms.some(r => r.gives.includes(k)));
@@ -124,7 +124,7 @@ const draw = () => {
   svg.innerHTML = s;
 };
 const roomCard = id => { const r = byId[id]; const el = document.getElementById("room");
-  el.innerHTML = `<h3>${esc(r.id)} · ${esc(r.name)}</h3><p class="meta">${esc(ZN[r.zone])} · ${r.built ? `construida, ${r.w}×${r.h} m` : "sin construir (propuesta)"}${r.rest ? " · altar de descanso" : ""}${r.boss ? " · jefe" : ""}</p>`
+  el.innerHTML = `<h3>${esc(r.id)} · ${esc(r.name)}</h3><p class="meta">${esc(ZN[r.zone])} · ${r.built ? `${r.tw}×${r.th} m` : "sin construir (propuesta)"}${r.rest ? " · altar de descanso" : ""}${r.boss ? " · jefe" : ""}</p>`
    + `<p>${r.gives.length ? r.gives.map(g => `<span class="tag g">da ${esc(NAME[g] || g.replace("VETA:", "veta ").replace("_", " ").toLowerCase())}</span>`).join("") : "<span class=\"tag\">no da nada</span>"}</p>`
    + `<p>${r.needs.length ? r.needs.map(n => `<span class="tag n">pide ${esc(NAME[n] || n)}</span>`).join("") : "<span class=\"tag\">no pide ningún poder</span>"}</p>`
    + (r.note ? `<p>${esc(r.note)}</p>` : ""); };

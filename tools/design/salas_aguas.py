@@ -21,7 +21,7 @@ AFTER = WATER | {"LANZAR"}
 r = Room("M0", "Canal negro", 14, 50)
 r.carve(1, 1, 12, 48, "~").door_side("T", 5, 8, "1").door_side("B", 5, 8, "2")
 r.fill(1, 12, 6, 14).fill(7, 24, 12, 26).fill(1, 36, 6, 38)        # rock teeth: swim round them
-r.save({"1": "G10.2", "2": "M1.1"}, mapxy=(0, 8),
+r.save({"1": "G10.2", "2": "M1.1"}, mapxy=(0, 9),
        note="Pozo inundado y negro que sigue al lago oscuro de G10 hacia abajo. Solo alumbra el núcleo del gigante.")
 
 # ---------------------------------------------------------------- M1: the black pond (where the canal comes out)
@@ -31,7 +31,7 @@ flood(r, 1, 58, 10, 20).carve(5, 1, 8, 9, "~").door_side("T", 5, 8, "1")
 r.fill(22, 6, 30, 9).put(35, 7, "u")                                  # a rock island in the air; a jellyfish over the water
 r.put(45, 20, "z")                                                    # a crab on the pond floor
 r.door_side("R", 14, 16, "2").carve(40, 0, 43, 9, "~").door_side("T", 40, 43, "3")   # the murky pool of La Sima (S7)
-r.save({"1": "M0.2", "2": "M2.1", "3": "S7.2"}, mapxy=(0, 10),
+r.save({"1": "M0.2", "2": "M2.1", "3": "S7.2"}, mapxy=(0, 11),
        note="Charca ancha: aire arriba, agua negra abajo. Un islote; una medusa sobre el agua y un cangrejo en el fondo.")
 
 # ---------------------------------------------------------------- M2: the long gallery
@@ -42,7 +42,7 @@ r.fill(30, 1, 33, 4).fill(60, 5, 63, 8).fill(95, 1, 98, 4).fill(120, 5, 123, 8) 
 r.put(74, 8, "z")
 r.put(36, 8, "y").put(95, 8, "y")                                     # eels in floor holes of two other pockets
 r.door_side("L", 5, 7, "1").door_side("R", 5, 7, "2")
-r.save({"1": "M1.2", "2": "M3.1"}, mapxy=(2, 10),
+r.save({"1": "M1.2", "2": "M3.1"}, mapxy=(2, 11),
        note="Pasillo inundado muy largo y bajo, con bolsas de aire arriba y dientes de roca. Un cangrejo en el fondo, a mitad.")
 
 # ---------------------------------------------------------------- M3: the Drowned One (boss, LANZAR)
@@ -53,7 +53,7 @@ r.carve(10, 31, 33, 37, "~")                                         # a drowned
 r.fill(10, 31, 33, 31)
 r.put(22, 30, "B")
 r.door_side("L", 28, 30, "1").door_side("R", 28, 30, "2")
-r.save({"1": "M2.2", "2": "M4.1"}, gives=["LANZAR"], boss=True, mapxy=(6, 9),
+r.save({"1": "M2.2", "2": "M4.1"}, gives=["LANZAR"], boss=True, mapxy=(6, 10),
        note="Jefe de Aguas muertas: El Ahogado (docs/enemigos.md). Sube del pozo bajo la rejilla. Da Lanzar: purificar a distancia los nodos altos.")
 
 # ---------------------------------------------------------------- M4: still water with roots
@@ -65,7 +65,7 @@ for x in (20, 45, 70):
 r.put(58, 14, "z")
 r.put(22, 14, "y")                                                    # an eel in the first floor pocket
 r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
-r.save({"1": "M3.2", "2": "M5.2"}, mapxy=(7, 10),
+r.save({"1": "M3.2", "2": "M5.2"}, mapxy=(7, 11),
        note="Agua quieta bajo el Bosque; las raíces cuelgan hasta el agua (se trepan con LIANAS). Un cangrejo.")
 
 # ---------------------------------------------------------------- M5: the chimney under B9 (the old L9)

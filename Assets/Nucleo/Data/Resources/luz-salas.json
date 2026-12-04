@@ -1,0 +1,15 @@
+{
+ "note": "A room's own light inside its zone's light (design/arte/luz-zonas.md, 'Luz local'; branch arte-salas-dia, 2026-12-04). One LightPool per room (RoomView.Lights.cs); 'at' is room-local metres (x right, y up from the room's bottom) or, with follow, metres from the golem's feet. M5 (Aguas muertas, the water lift): the zone stays near black, but a small pale light goes with the golem (like a lantern in the dark parts of the reference) so he and the shaft round him read. R9 (Ruinas, the Sentinel's hall): the arena floor is lit in wide rings for the fight; the vault and the far colonnade stay in the zone's dusk.",
+ "rooms": [
+  {
+   "room": "M5",
+   "follow": true,
+   "light": { "at": [0.0, 1.1, 0.0], "radius": [5.0, 4.4], "edge": 0.55, "exposure": 1.1, "lift": 0.004, "rim": 0.75, "rimGap": 0.4, "steps": 3, "color": "a8d4ec", "colorK": 0.15, "far": 0.3 }
+  },
+  {
+   "room": "R9",
+   "follow": false,
+   "light": { "at": [30.0, 5.0, 0.0], "radius": [34.0, 13.0], "edge": 0.5, "exposure": 1.2, "lift": 0.004, "rim": 0.7, "rimGap": 0.8, "steps": 3, "color": "b0f0e0", "colorK": 0.12, "far": 0.7 }
+  }
+ ]
+}
