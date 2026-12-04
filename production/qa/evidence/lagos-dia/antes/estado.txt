@@ -1,0 +1,4 @@
+Galería 2026-12-04 13:12 (worktree 7fe2838)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-lagos-dia/Builds/macOS-test/Nucleo.app
+Manifiesto: /private/tmp/claude-501/s/967113873994/scratchpad/lagosdia/man.txt
+Lanzamientos: 4; capturas correctas: 10; fallidas: 0; tiempo: 38 s

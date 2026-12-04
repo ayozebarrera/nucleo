@@ -118,6 +118,9 @@ namespace Nucleo.World
         /// <summary>Background palette (hex): everything behind the play plane snaps to it, one hue family for every
         /// depth band (design/arte/capas-de-vida.md). Empty = the full palette.</summary>
         public string[] backPalette = Array.Empty<string>();
+        /// <summary>Colour (hex) and strength of the light shafts (far.rays, and the rays under ceil.crystals); empty
+        /// keeps the cave's warm green shafts (the Lagos by day: the crystals' pale turquoise, lagos-dia).</summary>
+        public string rays = ""; public float raysIntensity = 0.07f;
         /// <summary>Opening glow strength.</summary>
         public float openingIntensity = 0.32f;
         /// <summary>Optional 4-band ramps (shadow, mid, light, high) of the room rock, its front faces and the far wall;

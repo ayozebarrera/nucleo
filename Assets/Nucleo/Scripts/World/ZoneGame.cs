@@ -902,7 +902,16 @@ namespace Nucleo.World
             Shader.SetGlobalVector("_NucleoOpeningColor", Hex(b.def.opening).linear); // haze and rim light toward the opening
             kit.leafFall.SetColor("_Color", Hex(b.def.leaf).linear);
             kit.waterfall.SetColor("_Color", Hex(b.def.water).linear);
+            // light shafts in the biome's own colour (the Lagos' crystals), else the cave's
+            var rays = string.IsNullOrEmpty(b.def.rays) ? DefaultRays : b.def.rays;
+            float raysK = string.IsNullOrEmpty(b.def.rays) ? DefaultRaysIntensity : b.def.raysIntensity;
+            kit.shaft.SetColor("_Color", Hex(rays).linear); kit.shaft.SetFloat("_Intensity", raysK);
+            if (kit.shaftDim != null) { kit.shaftDim.SetColor("_Color", Hex(rays).linear); kit.shaftDim.SetFloat("_Intensity", raysK * 0.5f); }
         }
+
+        /// <summary>The cave's light shafts (biomes without their own <c>rays</c>).</summary>
+        const string DefaultRays = "d4e3a0";
+        const float DefaultRaysIntensity = 0.07f;
 
         static readonly string[] DarkProps = { "_ColShadow", "_ColMid", "_ColLight", "_ColHigh", "_MossShadow", "_MossMid", "_MossLight", "_StoneShadow", "_StoneMid", "_StoneLight" };
         Color[] rockDarkDefault;

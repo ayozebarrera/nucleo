@@ -76,6 +76,12 @@ niebla (`proc:spire`, `proc:hang`, `proc:arch`); juncos, algas y nenúfares (`wa
 flores; agua más legible. Detalle y valores en `design/arte/luz-zonas.md`; capturas en
 `production/qa/evidence/arte-lagos/`.
 
+**De día bajo tierra (lagos-dia, 2026-12-04, idea del desarrollador):** la bóveda de cristal turquesa de "Identidad y
+ritmo" ya se ve: cúmulos de cristal con luz propia en el techo de cada sala y en la bóveda del fondo, haces que bajan de
+ellos y una luz tan clara como la del Bosque; se viene de zonas oscuras y de pronto hay mucha luz. Sustituye a la luz
+desde abajo de arte-lagos. Detalle en `design/arte/luz-zonas.md` § "Lagos: de día bajo tierra"; capturas en
+`production/qa/evidence/lagos-dia/`.
+
 ## Identidad y ritmo
 
 Lagos y corrientes bajo una bóveda de cristal turquesa. Es la zona del **agua que no se puede tocar y luego sí**: la
