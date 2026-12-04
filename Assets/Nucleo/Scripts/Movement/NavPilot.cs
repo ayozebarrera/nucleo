@@ -1,0 +1,391 @@
+using System;
+using System.Collections.Generic;
+using Nucleo.Gameplay;
+using UnityEngine;
+
+namespace Nucleo.Movement
+{
+    /// <summary>
+    /// The world-walk autopilot (<c>-nucleoPilot mundo</c>, tools/qa/recorrido-mundo.sh): follows a plan made by
+    /// tools/qa/recorrido_mundo_plan.py, one leg per room (entry door -> exit door). Each leg carries a flow field over
+    /// the room grid built from the room validator's body model (tools/design/salas_lib.py): for every body cell (left
+    /// column, feet row; row 0 = top) the next cell towards the exit and how the validator gets there (walk, jump N rows,
+    /// hop, climb or swim, stomp through, current). The pilot reads its cell, looks the next one up and drives the giant
+    /// there; when the next cell is still solid in the game (a crust, a cracked wall, a glyph door...) it uses the power
+    /// that opens it. It never plans by itself: a room it cannot cross is reported by the watchdog (ZoneGame).
+    /// </summary>
+    public sealed class NavPilot : IGiantInputSource
+    {
+        /// <summary>One room of the plan.</summary>
+        [Serializable]
+        public sealed class Leg
+        {
+            /// <summary>Room id, the door it is entered by, the door to leave by ("" for the last room), its side (L R T B).</summary>
+            public string room, entry, exit, side, zone;
+            /// <summary>Grid size.</summary>
+            public int w, h;
+            /// <summary>A boss room (the boss is set beaten by the plan's flags) / take the zone's capture here.</summary>
+            public bool boss, shot;
+            /// <summary>The room grid (rows, row 0 = top).</summary>
+            public string[] grid;
+            /// <summary>The flow field, six ints per cell: x, y, next x, next y, tag, distance.</summary>
+            public int[] cells;
+        }
+
+        /// <summary>A tramo: the legs in order.</summary>
+        [Serializable]
+        public sealed class Plan
+        {
+            /// <summary>Tramo name (zone-n) and its zone.</summary>
+            public string name, zone;
+            /// <summary>Rooms the tramo is meant to enter / the planner could not reach.</summary>
+            public string[] group, missing;
+            /// <summary>Legs in order.</summary>
+            public Leg[] legs;
+        }
+
+        /// <summary>Move tags (tools/qa/recorrido_mundo_plan.py TAGS; 10 + N = jump N rows up then across).</summary>
+        public const int Walk = 0, Hop = 1, Climb = 2, StompThrough = 3, Current = 4, JumpBase = 10;
+
+        readonly Plan plan;
+        readonly Func<string> room;
+        readonly Func<Vector3> feet;
+        readonly Func<bool> grounded, climbing, swimming;
+        readonly Func<int, int, bool> solidCell;
+        Dictionary<int, (int nx, int ny, int tag, int dist)> field;
+
+        /// <summary>Optional: side (−1 / +1) of an enemy within a punch, 0 if none (as <see cref="RoutePilot.Threat"/>).</summary>
+        public Func<int> Threat;
+        /// <summary>Optional: the giant's facing.</summary>
+        public Func<int> Facing;
+        /// <summary>Optional: true while a dialogue is open (the pilot reads it to the end).</summary>
+        public Func<bool> Talking;
+
+        /// <summary>Index of the leg being walked (−1 before the first room).</summary>
+        public int LegIndex { get; private set; } = -1;
+        /// <summary>The leg being walked, or null.</summary>
+        public Leg CurrentLeg => LegIndex >= 0 && LegIndex < plan.legs.Length ? plan.legs[LegIndex] : null;
+        /// <summary>A room the giant entered that the plan does not expect next (null when on plan).</summary>
+        public string Deviation { get; private set; }
+        /// <summary>The body cell, its next cell and tag, for logs.</summary>
+        public string Status { get; private set; } = "-";
+        /// <summary>The grid char of the last obstacle the pilot tried to open ('\0' if none) and how many tries.</summary>
+        public char Obstacle { get; private set; }
+        /// <summary>Tries on the current obstacle.</summary>
+        public int ObstacleTries { get; private set; }
+        /// <summary>The field distance of the body's cell to the exit (−1 when off the field).</summary>
+        public int Dist { get; private set; } = -1;
+        /// <summary>True when the body is on a cell the field does not know (the validator would not be there).</summary>
+        public bool OffField { get; private set; }
+
+        string lastRoom;
+        // a jump under way: the cell it started from, the rows to rise and the landing cell
+        bool jumping; float jumpStart; int jumpUp, jumpTx; float jumpBaseY; bool jumpHop;
+        // an action on an obstacle under way
+        float actStart = -1f; char actChar; int actDir; int actX, actY;
+        // stomp through under way
+        float stompStart = -1f;
+        // stuck: same cell for a while -> a jump towards the next cell
+        int lastCellKey = int.MinValue; float cellSince;
+        float lastPunch = -9f, lastTalk = -9f;
+        bool prevJump, prevPunch, prevInteract, prevThrow, prevRam;
+
+        /// <summary>Creates the pilot over a plan. <paramref name="feet"/> is the feet in room space (x right, y up);
+        /// <paramref name="solidCell"/>(x, row) tells whether that grid cell is solid in the game right now.</summary>
+        public NavPilot(Plan plan, Func<string> room, Func<Vector3> feet, Func<bool> grounded, Func<bool> climbing,
+            Func<bool> swimming, Func<int, int, bool> solidCell)
+        {
+            this.plan = plan; this.room = room; this.feet = feet; this.grounded = grounded; this.climbing = climbing;
+            this.swimming = swimming; this.solidCell = solidCell;
+        }
+
+        /// <summary>Moves on to leg <paramref name="i"/> (the watchdog skipping a room it could not cross).</summary>
+        public void JumpToLeg(int i)
+        {
+            LegIndex = i; Deviation = null; lastRoom = CurrentLeg?.room; BuildField();
+            jumping = false; actStart = -1f; stompStart = -1f; Obstacle = '\0'; ObstacleTries = 0; lastCellKey = int.MinValue;
+        }
+
+        void BuildField()
+        {
+            field = new Dictionary<int, (int, int, int, int)>();
+            var l = CurrentLeg;
+            if (l?.cells == null) return;
+            for (int i = 0; i + 5 < l.cells.Length; i += 6)
+                field[Key(l.cells[i], l.cells[i + 1])] = (l.cells[i + 2], l.cells[i + 3], l.cells[i + 4], l.cells[i + 5]);
+        }
+
+        static int Key(int x, int y) => x * 1000 + y;
+
+        char At(int x, int row)
+        {
+            var l = CurrentLeg;
+            if (l == null || row < 0 || row >= l.h || x < 0 || x >= l.w) return '#';
+            return l.grid[row][x];
+        }
+
+        /// <inheritdoc/>
+        public GiantInput Read(float time)
+        {
+            string r = room();
+            if (r != lastRoom)
+            {
+                lastRoom = r;
+                int found = -1;
+                if (LegIndex + 1 < plan.legs.Length && plan.legs[LegIndex + 1].room == r) found = LegIndex + 1;
+                if (found >= 0) JumpToLeg(found);
+                else if (CurrentLeg != null && CurrentLeg.room == r) Deviation = null; // back into the room being walked
+                else Deviation = r;
+            }
+            var input = Drive(time);
+            if (Talking != null && Talking())
+            {
+                input = new GiantInput { interactHeld = time - lastTalk >= 0.3f };
+                if (input.interactHeld) lastTalk = time;
+                input.interactPressed = input.interactHeld;
+            }
+            int side = Threat != null ? Threat() : 0;
+            if (side != 0 && !jumping && actStart < 0f && !input.chargeHeld && !(climbing() || swimming()))
+            {
+                input.move = Facing != null && Facing() == side ? 0f : side * 0.3f;
+                input.punchPressed = time - lastPunch >= 0.2f;
+                if (input.punchPressed) lastPunch = time;
+                input.jumpHeld = false;
+            }
+            return Edges(input);
+        }
+
+        GiantInput Drive(float time)
+        {
+            var i = new GiantInput();
+            var l = CurrentLeg;
+            if (l == null || Deviation != null) { Status = "sin tramo"; return i; }
+            var p = feet();
+            int bx = Mathf.RoundToInt(p.x - 1f), by = l.h - 1 - Mathf.RoundToInt(p.y);
+            bool onGround = grounded(), onVine = climbing(), inWater = swimming();
+            bool settled = onGround || onVine || inWater;
+
+            // the last room of the tramo: nothing more to do
+            if (string.IsNullOrEmpty(l.exit)) { Status = $"fin ({bx},{by})"; return i; }
+
+            // an action on an obstacle under way
+            if (actStart >= 0f) return Act(time, i);
+            // a stomp through dry roots
+            if (stompStart >= 0f)
+            {
+                float el = time - stompStart;
+                i.jumpHeld = el < 0.3f;
+                if (el >= 0.35f) { i.vertical = -1f; i.punchPressed = el < 0.4f; }
+                if (el > 1.6f) stompStart = -1f;
+                return i;
+            }
+            // a jump under way: rise, then across, until settled again
+            if (jumping)
+            {
+                float el = time - jumpStart;
+                float risen = p.y - jumpBaseY;
+                bool high = risen >= jumpUp - 0.15f;
+                i.jumpHeld = el < 0.45f && (!high || jumpHop || el < 0.12f);
+                float tx = jumpTx + 1f;
+                if (jumpHop || high || el > 0.42f) i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
+                if (onVine || inWater) i.vertical = jumpUp > 0 && !high ? 1f : 0f;
+                if (el > 0.2f && settled && (Mathf.Abs(tx - p.x) < 0.3f || el > 0.6f)) jumping = false;
+                if (el > 3f) jumping = false;
+                Status = $"salto ({bx},{by})->({jumpTx}) {el:F1}s";
+                return i;
+            }
+
+            var step = Lookup(bx, by);
+            OffField = step == null;
+            Dist = step == null ? -1 : step.Value.dist;
+            if (step == null)
+            {
+                // not a cell the validator would stand on (mid-fall, a ledge corner): keep falling / steering to the nearest
+                Status = $"fuera ({bx},{by})";
+                return i;
+            }
+            var (sx, sy, nx, ny, tag, dist) = step.Value;
+            Status = $"({sx},{sy})->({nx},{ny}) t{tag} d{dist}";
+
+            // stuck on one cell: a jump towards the next one
+            int ck = Key(bx, by) * 7 + (onGround ? 1 : 0);
+            if (ck != lastCellKey) { lastCellKey = ck; cellSince = time; }
+            bool stuck = time - cellSince > 3f;
+
+            if (dist == 0) return Leave(i, l, p, onVine, inWater, time);
+
+            // something solid in the game where the validator expects a way: open it
+            if (Blocked(sx, sy, nx, ny, out int ox, out int oy, out char oc))
+            {
+                if (oc != '\0' && "cDNafnkFLQMp".IndexOf(oc) >= 0)
+                {
+                    if (oc != Obstacle) { Obstacle = oc; ObstacleTries = 0; }
+                    ObstacleTries++;
+                    actStart = time; actChar = oc; actX = ox; actY = oy; actDir = ox + 0.5f >= p.x ? 1 : -1;
+                    return Act(time, i);
+                }
+            }
+
+            switch (tag)
+            {
+                case Walk:
+                case Current:
+                {
+                    float tx = nx + 1f;
+                    i.move = Mathf.Abs(tx - p.x) > 0.1f ? Mathf.Sign(tx - p.x) : 0f;
+                    if (tag == Current || inWater) i.vertical = ny < sy ? 1f : ny > sy ? -1f : 0f;
+                    // on a vine the body keeps centred on it: a sideways step off it is a small jump
+                    else if (onVine && !onGround && nx != sx) { StartJump(time, p, sx, sy, nx, 1, true); break; }
+                    if (stuck) StartJump(time, p, sx, sy, nx, 2, false);
+                    break;
+                }
+                case Climb:
+                {
+                    i.vertical = ny < sy ? 1f : ny > sy ? -1f : 0f;
+                    float tx = nx + 1f;
+                    i.move = Mathf.Abs(tx - p.x) > 0.15f ? Mathf.Sign(tx - p.x) * (onVine ? 1f : 0.4f) : 0f;
+                    if (stuck && !onVine && !inWater) StartJump(time, p, sx, sy, nx, 2, false);
+                    break;
+                }
+                case Hop:
+                    StartJump(time, p, sx, sy, nx, 1, true);
+                    break;
+                case StompThrough:
+                    stompStart = time;
+                    break;
+                default:
+                    if (tag >= JumpBase)
+                    {
+                        // line up under the take-off cell first (the validator rises in place, then crosses at the top)
+                        float ox0 = sx + 1f;
+                        if (onGround && Mathf.Abs(ox0 - p.x) > 0.35f && !stuck) { i.move = Mathf.Sign(ox0 - p.x); break; }
+                        StartJump(time, p, sx, sy, nx, tag - JumpBase, false);
+                    }
+                    break;
+            }
+            return i;
+        }
+
+        void StartJump(float time, Vector3 p, int sx, int sy, int nx, int up, bool hop)
+        {
+            jumping = true; jumpStart = time; jumpUp = Mathf.Max(1, up); jumpTx = nx; jumpBaseY = p.y; jumpHop = hop;
+            cellSince = time;
+        }
+
+        (int sx, int sy, int nx, int ny, int tag, int dist)? Lookup(int bx, int by)
+        {
+            if (field.TryGetValue(Key(bx, by), out var v)) return (bx, by, v.nx, v.ny, v.tag, v.dist);
+            (int, int, int, int, int, int)? best = null; int bestScore = int.MaxValue;
+            for (int dy = -1; dy <= 2; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    if (!field.TryGetValue(Key(bx + dx, by + dy), out var w)) continue;
+                    int score = (Mathf.Abs(dx) + Mathf.Abs(dy)) * 1000 + w.dist;
+                    if (score < bestScore) { bestScore = score; best = (bx + dx, by + dy, w.nx, w.ny, w.tag, w.dist); }
+                }
+            return best;
+        }
+
+        // The body at the next cell (and on the way along its row) overlaps something solid that the grid says opens.
+        bool Blocked(int sx, int sy, int nx, int ny, out int ox, out int oy, out char oc)
+        {
+            ox = oy = 0; oc = '\0';
+            int x0 = Mathf.Min(sx, nx), x1 = Mathf.Max(sx, nx) + 1;
+            int y0 = Mathf.Min(sy, ny) - 2, y1 = Mathf.Max(sy, ny);
+            // the cells under the feet too, for a stomp or a hatch (M, p) the way goes through
+            for (int y = y0; y <= y1 + 1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    char c = At(x, y);
+                    if (c == '#' || c == '.' ) continue;
+                    if ("cDNafnkFLQMptrw".IndexOf(c) < 0) continue;
+                    bool inBody = y <= y1 && ((x >= nx && x <= nx + 1 && y >= ny - 2 && y <= ny) || (y >= sy - 2 && y <= sy && x > Mathf.Min(sx, nx) + 1 && x < Mathf.Max(sx, nx)));
+                    bool under = y == y1 + 1 && (c == 'M' || c == 'p') && ny > sy;
+                    if (!inBody && !under && !(c is 'n' or 'N' or 'a' or 'f')) continue;
+                    if (c is 'N' or 'a' or 'f') { if (!inBody) continue; }
+                    if (!solidCell(x, y)) continue;
+                    ox = x; oy = y; oc = c;
+                    return true;
+                }
+            return false;
+        }
+
+        GiantInput Act(float time, GiantInput i)
+        {
+            float el = time - actStart;
+            switch (actChar)
+            {
+                case 'k':
+                    i.move = Facing != null && Facing() == actDir ? 0f : actDir * 0.3f;
+                    i.punchPressed = el > 0.1f && el % 0.35f < 0.05f;
+                    if (el > 1.3f) actStart = -1f;
+                    break;
+                case 'F':
+                    i.move = actDir; i.ramPressed = el > 0.05f && el < 0.1f;
+                    if (el > 1f) actStart = -1f;
+                    break;
+                case 'L': case 'Q':
+                    i.vertical = 1f; i.move = el < 0.3f ? actDir * 0.3f : 0f;
+                    i.interactPressed = el > 0.35f && el < 0.4f;
+                    if (el > 1.6f) actStart = -1f;
+                    break;
+                case 'n':
+                    i.vertical = 1f; i.throwPressed = el > 0.05f && el < 0.1f;
+                    if (el > 1.2f) actStart = -1f;
+                    break;
+                case 'p':
+                    i.jumpHeld = el < 0.3f;
+                    if (el >= 0.35f) { i.vertical = -1f; i.punchPressed = el < 0.4f; }
+                    if (el > 1.6f) actStart = -1f;
+                    break;
+                default: // c D N a f M: the purifying charge (a slam on a hatch)
+                    float hold = actChar == 'D' ? 1.6f : 0.8f;
+                    i.chargeHeld = el < hold;
+                    if (el > hold + 1.2f) actStart = -1f;
+                    break;
+            }
+            Status = $"abre '{actChar}' ({actX},{actY}) intento {ObstacleTries}";
+            return i;
+        }
+
+        GiantInput Leave(GiantInput i, Leg l, Vector3 p, bool onVine, bool inWater, float time)
+        {
+            Status = $"sale por {l.exit} ({l.side})";
+            switch (l.side)
+            {
+                case "L": i.move = -1f; break;
+                case "R": i.move = 1f; break;
+                case "B": i.vertical = -1f; i.move = DoorDir(l, p); break;
+                case "T":
+                    i.vertical = 1f; i.move = DoorDir(l, p);
+                    if (!onVine && !inWater && grounded() && time - cellSince > 0.6f) StartJump(time, p, Mathf.RoundToInt(p.x - 1f), 0, Mathf.RoundToInt(p.x - 1f), 2, false);
+                    break;
+            }
+            return i;
+        }
+
+        static float DoorDir(Leg l, Vector3 p)
+        {
+            float sum = 0f; int n = 0;
+            for (int row = 0; row < l.h; row++)
+                for (int x = 0; x < l.w; x++)
+                    if (l.grid[row][x] == l.exit[0]) { sum += x + 0.5f; n++; }
+            if (n == 0) return 0f;
+            float c = sum / n;
+            return Mathf.Abs(c - p.x) > 0.3f ? Mathf.Sign(c - p.x) : 0f;
+        }
+
+        GiantInput Edges(GiantInput i)
+        {
+            bool punch = i.punchPressed, interact = i.interactPressed, thr = i.throwPressed, ram = i.ramPressed;
+            i.jumpPressed = i.jumpHeld && !prevJump;
+            i.punchPressed = punch && !prevPunch;
+            i.interactPressed = interact && !prevInteract;
+            i.throwPressed = thr && !prevThrow;
+            i.ramPressed = ram && !prevRam;
+            prevJump = i.jumpHeld; prevPunch = punch; prevInteract = interact; prevThrow = thr; prevRam = ram;
+            return i;
+        }
+    }
+}
