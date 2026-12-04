@@ -54,6 +54,8 @@ namespace Nucleo.World
         public float haloRadius = 0.6f;
         /// <summary>Halo strength.</summary>
         public float haloGlow = 0.3f;
+        /// <summary>Turns in the picture plane so its +y points at the golem (the compass needle, § 3.1 P4').</summary>
+        public bool aim;
     }
 
     /// <summary>A named group of pieces: "base", "jar", "jar:musgo", "piedra:open", "item:SEMILLA"...</summary>
@@ -64,6 +66,12 @@ namespace Nucleo.World
         public string name = "";
         /// <summary>Pieces.</summary>
         public CampPieceDef[] pieces = Array.Empty<CampPieceDef>();
+        /// <summary>Fireflies that live round it (the flowering bush, § 3.1 P3'): how many (0: none)...</summary>
+        public int fireflies;
+        /// <summary>...their spread (m)...</summary>
+        public float fireflySpread = 0.6f;
+        /// <summary>...and the centre of the swarm, local to the look.</summary>
+        public float[] fireflyAt = Array.Empty<float>();
     }
 
     /// <summary>An anchor of the set, local to the friend (x right, y up, z to the back, as in Friend.cs).</summary>
@@ -124,6 +132,8 @@ namespace Nucleo.World
         public CampAnchorDef[] jars = Array.Empty<CampAnchorDef>(), drawings = Array.Empty<CampAnchorDef>(), requests = Array.Empty<CampAnchorDef>();
         /// <summary>Pickups and the shoulder.</summary>
         public CampPickupView pickup = new();
+        /// <summary>Where a lent thing hangs when it is back with the friend: local to his hips (Friend's "Hips").</summary>
+        public float[] belt = Array.Empty<float>();
 
         /// <summary>A look by name, or null.</summary>
         public CampLookDef Look(string name) => Array.Find(looks, l => l.name == name);
@@ -158,6 +168,26 @@ namespace Nucleo.World
         Quaternion rest; float seed;
         void Start() { rest = transform.localRotation; seed = transform.position.x * 1.7f; }
         void Update() => transform.localRotation = rest * Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 1.6f + seed) * degrees + Mathf.Sin(Time.time * 2.9f + seed) * degrees * 0.3f);
+    }
+
+    /// <summary>Turns a piece in the picture plane so its +y points at the golem: the compass needle that "always points
+    /// at the giant" (campamento-y-peticiones.md § 3.1 P4'). It swings there, a little late, like a real needle.</summary>
+    public sealed class CampAim : MonoBehaviour
+    {
+        /// <summary>Degrees per second it can turn at most.</summary>
+        public float speed = 240f;
+        Quaternion rest; bool started;
+        void Start() { rest = transform.localRotation; started = true; }
+        void LateUpdate()
+        {
+            var g = ZoneGame.Current;
+            if (!started || g == null || transform.parent == null) return;
+            Vector3 d = g.PlayerPosition + Vector3.up * 1.6f - transform.position; // at the chest, where the core is
+            if (d.x * d.x + d.y * d.y < 1e-4f) return;
+            float want = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f;
+            var target = Quaternion.Euler(0f, 0f, want);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, target, speed * Time.deltaTime);
+        }
     }
 
     /// <summary>A new thing of the camp appears: it grows from nothing in a moment (§ 3.2).</summary>
@@ -271,6 +301,7 @@ namespace Nucleo.World
                 cp.mat = inst; cp.full = inst.GetColor("_Emission"); cp.floor = view.pulseFloor;
             }
             if (p.sway > 0f) root.AddComponent<CampSway>().degrees = p.sway;
+            if (p.aim) root.AddComponent<CampAim>();
             if (!string.IsNullOrEmpty(p.halo) && kit.shaft != null)
             {
                 // the same additive light as the camp fire's halo
@@ -337,7 +368,7 @@ namespace Nucleo.World
         {
             if (giantVisual == null || kit == null) return;
             string keys = "";
-            foreach (var r in Config.requests) if (Camp.Carried(state, r)) keys += r.key + ",";
+            foreach (var r in Config.requests) if (Camp.CarriedKey(state, r) is { } k) keys += k + ",";
             if (keys == carriedKeys && (carried != null || keys == "")) return;
             carriedKeys = keys;
             if (carried != null) UnityEngine.Object.Destroy(carried);
@@ -348,8 +379,9 @@ namespace Nucleo.World
             carried.transform.localPosition = CampView.V3(View.pickup.shoulder);
             carried.transform.localScale = Vector3.one * View.pickup.shoulderScale;
             int n = 0;
+            // on the shoulder a thing may look other than lying in the world ("shoulder:AGUA_LIMPIA": the full canteen)
             foreach (var key in keys.Split(',', StringSplitOptions.RemoveEmptyEntries))
-                CampKit.Build(View, kit, carried.transform, "item:" + key, new Vector3(-0.28f * n++, 0f, 0f));
+                CampKit.Build(View, kit, carried.transform, View.Look("shoulder:" + key) != null ? "shoulder:" + key : "item:" + key, new Vector3(-0.28f * n++, 0f, 0f));
         }
     }
 
@@ -380,7 +412,8 @@ namespace Nucleo.World
         public override void OnPlayerOverlap(ZoneGame game)
         {
             if (item == null) return;
-            if (!game.InteractPressed()) { game.Prompt(WorldBounds.center + Vector3.up * 1.3f, Loc.Or("hud.verb." + view.verb, view.verb)); return; }
+            string verb = string.IsNullOrEmpty(Def.verb) ? view.verb : Def.verb;
+            if (!game.InteractPressed()) { game.Prompt(WorldBounds.center + Vector3.up * 1.3f, Loc.Or("hud.verb." + verb, verb)); return; }
             state.Give(Def.key);
             Nucleo.Audio.NucleoAudio.Current?.Play(view.sound, transform.position, view.volume);
             Destroy(item); item = null;

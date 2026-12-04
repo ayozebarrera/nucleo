@@ -447,7 +447,7 @@ namespace Nucleo.World
             glow.SetColor("_Color", NucleoPalette.Hex("f5b45c").linear); glow.SetFloat("_Intensity", 0.35f); glow.SetFloat("_Mote", 2f);
             friend.Build(kit.coat, glow);
             // what grows around him (campamento-y-peticiones.md): only here in G1, never in the title's set
-            if (ZoneGame.Current != null) friend.gameObject.AddComponent<CampSet>().Init(kit, state, ZoneGame.Current.Camp);
+            if (ZoneGame.Current != null) friend.gameObject.AddComponent<CampSet>().Init(kit, state, ZoneGame.Current.Camp, room);
         }
 
         float reach; bool reaching;
