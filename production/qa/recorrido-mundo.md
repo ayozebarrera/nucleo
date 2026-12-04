@@ -107,6 +107,75 @@ Recorrido `aguas-1` (`Builds/agua-borde/mundo`): **13/13 OK**, M2 (1>2) en 26.9 
 Capturas: `production/qa/evidence/agua-borde/m2-flota-superficie.png` (flotando con la cabeza fuera) y
 `m2-cruza-hacia-puerta-2.png`. EditMode 640/640.
 
+## Pasada 2026-12-04 tarde
+
+Story: recorrido-dia. Build de pruebas de main `7773be7` (controles HK, ritmo de jefes, luz del campamento, audio
+Compressed In Memory, campamento fases 2-3, red de raíces), `Builds/macOS-test/Nucleo.app` copiada con `cp -c` a
+`Builds/recorrido-dia/Nucleo.app` sin reconstruir. Orden: `NUCLEO_TRAZA=1 tools/qa/recorrido-mundo.sh --app
+Builds/recorrido-dia/Nucleo.app --out Builds/recorrido-dia/mundo` (planes nuevos, 12 tramos, todas las zonas). Sin
+peleas de jefes (los del camino van dados por vencidos). Excepciones: 0 en los 12 logs.
+
+**92/96 salas OK; 4 atascos, los 4 del piloto** (ninguno de sala ni de juego). Los cuatro se reproducen igual
+relanzando sólo esa sala con su plan (`Builds/recorrido-dia/atascos/<tramo>-<n>.log`, con traza y `-nucleoShots`).
+
+| Zona | Salas OK/total | s (suma) | Golpes | Atascos |
+|---|---|---|---|---|
+| Lagos (3 tramos) | 16/17 | 240.0 | 10 | L5 (2>1) |
+| Aguas | 13/13 | 165.0 | 4 | (M2 26.9 s y 26.3 s, como en agua-borde) |
+| Hornos (2 tramos) | 14/14 | 172.1 | 7 | |
+| Sima (incluye B13-B1, B12, G7-G3) | 21/22 | 216.6 | 12 | B12 (1>2) |
+| Cornisa | 8/9 | 126.2 | 6 | G12 (1>2, sala de entrada) |
+| Ruinas (2 tramos) | 14/14 | 110.1 | 3 | (R2 tramo 2 en 10.7 s, como en piloto-r2) |
+| Pozo | 2/3 | 59.7 | 1 | K5 (1>3, sala de entrada) |
+| Núcleo | 4/4 | 27.7 | 0 | |
+
+Atascos (capturas a zoom real en `production/qa/evidence/recorrido-dia/`, miradas):
+
+1. **L5 (2>1), Lagos: piloto.** La sala está toda bajo el agua y sale por la puerta del techo (cols 18-21) a L3. El
+   gólem sube nadando por x=19.9 hasta y≈22-24 (`sale por 1 (T)`), y en cuanto la cabeza asoma bajo la puerta (la fila
+   de la puerta no es agua: `HeadOut`) el piloto deja de pulsar el salto (`jumpHeld = prevJump && ...`, regla de la
+   pasada agua-borde) y se hunde los 20 m hasta el fondo; allí vuelve a nadar y repite el ciclo (traza: tres subidas de
+   y≈1 a y≈24 en 33 s, `vy` ±3.5). El juego no ha cambiado en el agua (`Agua.cs` sólo aspecto desde r4) y en r4 esta
+   misma sala pasó en 19.2 s: un jugador que sube con el salto y pulsa al asomar sale. Arreglo propuesto (piloto):
+   bajo una puerta de techo en agua, no aplicar la regla de "no volver a pulsar al flotar". Capturas
+   `atasco-l5-arriba.png` (bajo la puerta) y `atasco-l5-hundiendose.png` (en el fondo, de vuelta).
+2. **B12 (1>2), Sima: piloto.** Con `TAPON:B12` el tapón está abierto (es la misma bandera para el de G7, `WorldLocks.
+   PlugFlag`). El piloto sube la liana y en lo alto pasa a `trepa pared` (`NavPilot.Leave`, rama `WallDir`), que no
+   mira si se tiene TREPAR (el tramo de Sima no lo tiene): se queda 15 s saltando en el sitio en x=22.65, en el borde
+   izquierdo del hueco (cols 22-25; la liana acaba en cols 23-24), con la cabeza contra la roca (y no pasa de 32.7).
+   Arreglo propuesto: la trepa por pared sólo con TREPAR, y centrarse bajo la puerta (x≈24) antes del salto final.
+   Para mirar una persona: que el hueco del techo de B12 y el agujero del suelo de G7 (cols 25-28 en G7) casen en el
+   mundo; en la captura el claro de luz queda a la derecha del gólem. Capturas `atasco-b12-arriba.png` (saltando hacia
+   la liana del hueco) y `atasco-b12-tapon.png` (atascado: sólo asoman las piernas en el borde superior, la cámara
+   no sube más allá del techo de la sala).
+3. **G12 (1>2), Cornisa: piloto.** Al cruzar el pozo de lianas del Mirador (cols 13-16, lianas en 14-15) el piloto
+   salta a la liana (`salto (12,6)->(14)`), no la agarra y cae por la puerta 9 a B1 en 2.4 s (`desvío`). El salto
+   entero del hueco o el agarre bastan (en la pasada lianas-validador pasó 9/9). Probable regresión del salto lateral
+   desde liana (8fce220). Capturas `atasco-g12-salto.png` y `atasco-g12-cae.png`. El resto de la Cornisa, 8/8.
+4. **K5 (1>3), Pozo: piloto.** El gólem llega a 2 m y se queda de pie sobre el sello `Q` del suelo (cols 124-128) 50 s.
+   El juego lo ofrece: la captura muestra la placa "Pulsa ↑ para leer" (PixelUi, con la tecla del esquema HK). El
+   piloto no lo abre porque `NavPilot.Blocked` sólo busca bajo los pies `M` y `p`, no una puerta de suelo `L`/`Q`
+   (estado `(124,7)->(125,11) t0`, `obstaculo=-x0`). Arreglo propuesto: añadir `L` y `Q` a lo que se mira bajo los
+   pies. Captura `atasco-k5-sello.png`.
+
+Capturas de zona del recorrido (una por zona, `zona-*.png`): L11, M5, F1, S6, K1, R9, H1, N1.
+
+### Cosas raras vistas en las capturas (sin arreglar)
+
+| Prioridad | Dónde | Qué |
+|---|---|---|
+| Media | K5, sello del Pozo (`atasco-k5-sello.png`) | La losa del sello se ve como un disco plano con hierba encima, no como piedra tallada, y los tres glifos salen diminutos y en su borde de abajo, medio fuera, sobre el hueco: `AncientDoorEntity` los reparte a lo alto (`Cells.height * 0.3`, tamaño `min(ancho*0.42, alto*0.26)`), y una puerta de suelo de 1 fila los deja de 0.26 m y apretados. Es lo que el jugador tiene que "leer" para entrar al Pozo |
+| Media | M5, Aguas muertas (`zona-aguas-M5.png`) | Sala casi negra fuera de la columna de agua; el agua es un bloque azul plano con rayas verticales y el gólem apenas se distingue dentro. Ilegible a zoom real |
+| Media | R9, Ruinas (`zona-ruinas-R9.png`) | Muy oscura; el fondo son bloques rectangulares lisos (pilares cuadrados), contra la regla "nada cuadrado" |
+| Baja | L5, Fondo del lago (`atasco-l5-*.png`) | La roca entre la cámara alta y el pasillo (cols 24-28) es un bloque casi negro sin textura: se lee como un vacío, no como roca |
+| Baja | F1, Hornos (`zona-hornos-F1.png`) | Detrás del gólem, rectángulos oscuros de fondo y un pilar de bloques apilados; se nota lo cuadrado |
+| Baja | H1, Pozo (`zona-pozo-H1.png`) | A los 2.5 s de entrar (cayendo del sello) el gólem queda medio fuera por abajo de la pantalla: la cámara va por detrás en la caída |
+| Baja | B12 arriba (`atasco-b12-tapon.png`) | Con el gólem en la boca del techo la cámara no sube: sólo se le ven las piernas en el borde superior |
+| Baja | K1, Cornisa (`zona-cornisa-K1.png`) | Una rama suelta asoma en el borde izquierdo a media altura, sin tronco que la sostenga |
+
+Sin texto con la fuente por defecto ni cajas que no sean PixelUi en lo que se vio (HUD, nombre de sala "Mirador",
+placa de "Pulsa ↑ para leer"). No se probaron menús ni la pantalla de controles nueva (fuera del recorrido).
+
 ## Resultado por sala (pasada anterior)
 
 Fuentes: `Builds/recorrido-mundo/r2` (build con las correcciones hasta el agua) y `r4` (Lagos con nado y la puerta de
@@ -171,8 +240,8 @@ de Sima salvo B12 (salida superior por el tapón: atasco del piloto, ya corregid
 ## Pendiente
 
 - Piloto: R2 tramo 2 resuelto (pasada piloto-r2). M2 de izquierda a derecha resuelto (pasada agua-borde).
+- Piloto (pasada 2026-12-04 tarde): L5 bajo la puerta del techo en agua, trepa por pared sin TREPAR en B12, agarre de
+  la liana del pozo en G12, abrir el sello `Q` del suelo en K5. Recorrido sin atascos del juego: 92/96.
 
-- Re-ejecutar con la build actual: `tools/qa/recorrido-mundo.sh` (todas las zonas, ~1 h; planes en ~4 min, o
-  `--planes Builds/recorrido-mundo/planes-v3` ya hechos con `-nucleoPurified`).
-- Cornisa, Ruinas, Pozo y Núcleo sin recorrer en juego; capturas sólo de Lagos, Aguas, Hornos y Sima
-  (`production/qa/evidence/recorrido-mundo/`).
+- Hecho en la pasada 2026-12-04 tarde: todas las zonas recorridas en juego con la build de main, capturas de las ocho en
+  `production/qa/evidence/recorrido-dia/`.
