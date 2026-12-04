@@ -647,6 +647,8 @@ namespace Nucleo.World
             giant.WaterDisturbed += OnWaterDisturbed;
             giant.CoreMaterial = coreMat;
             giant.VineCenterQuery = b => room != null ? room.VineCenterX(b) : null;
+            giant.VinePlaneZ = RoomView.VineZ; // rooms sit at z = 0
+            giant.VineWidthQuery = b => room != null ? room.VineWidth(b) : null;
             giant.StompFoot = OnStompFoot;
             giant.Landed += (speed, heavy) =>
             {
@@ -3078,6 +3080,11 @@ namespace Nucleo.World
                 // L7 (-nucleoFeet 52,26, same keys): from the submerged mushroom at the foot of the right wall up to the boss ledge (top y = 15).
                 "l7-repisa" => new() { S(PilotGiantInput.Kind.WaitAbove, 12.5f), S(PilotGiantInput.Kind.GoTo, 57f), S(PilotGiantInput.Kind.Wait, 3f) },
                 "pisoton-enemigo" => new() { S(PilotGiantInput.Kind.Wait, 1.4f), S(PilotGiantInput.Kind.Stomp, 0.28f), S(PilotGiantInput.Kind.Wait, 3f) },
+                // Climbing look (production/qa/evidence/golem-escalada; -nucleoRoom B1 -nucleoAt 21,6 -nucleoKeys LIANAS):
+                // up the vine, hang still, up again, then down and hang; "escalada-i" faces left on the vine first.
+                "escalada" or "escalada-i" => new() { S(PilotGiantInput.Kind.Wait, 0.8f), S(PilotGiantInput.Kind.ClimbTo, 4f),
+                    S(PilotGiantInput.Kind.Face, name == "escalada-i" ? -1f : 1f), S(PilotGiantInput.Kind.ClimbUp, 8f), S(PilotGiantInput.Kind.Wait, 2f),
+                    S(PilotGiantInput.Kind.ClimbUp, 13f), S(PilotGiantInput.Kind.ClimbDown, 1.8f), S(PilotGiantInput.Kind.Wait, 3f) },
                 // TREPAR evidence (B11 -nucleoFeet 3,27 -nucleoKeys ...,TREPAR): walk into the left wall, then climb it by wall jumps.
                 "trepar" => new() { S(PilotGiantInput.Kind.Wait, 0.1f), S(PilotGiantInput.Kind.WallClimb, -7f), S(PilotGiantInput.Kind.Wait, 3f) },
                 // LANZAR evidence (B6 -nucleoFeet 40,9 -nucleoKeys ...,LANZAR): turn left, throw ahead, then straight up into the

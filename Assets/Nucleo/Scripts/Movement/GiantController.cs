@@ -74,6 +74,12 @@ namespace Nucleo.Movement
         public Func<Bounds, bool> VineQuery;
         /// <summary>World x of the centre of the vine the body box touches (null: none). Climbing hands grip there.</summary>
         public Func<Bounds, float?> VineCenterQuery;
+        /// <summary>World width of the vine column the body box touches (null: none): on a two-cell vine each hand takes
+        /// its own strand pair.</summary>
+        public Func<Bounds, float?> VineWidthQuery;
+        /// <summary>World z of the plane the climbable vines hang in (NaN: unknown). While climbing, the visible body is
+        /// moved towards it so the hands close on the strands instead of holding the air in front of them.</summary>
+        public float VinePlaneZ = float.NaN;
         /// <summary>This frame's input (for world interactions such as resting).</summary>
         public GiantInput LastInput { get; private set; }
         /// <summary>While true the giant ignores input (dialogue).</summary>
@@ -117,7 +123,14 @@ namespace Nucleo.Movement
         // Animation state: jump anticipation/stretch, landing squash, climb cycle, walk follow-through.
         float jumpT = -1f, launchY; bool anticipate;
         float landT = -1f, landSquash, landRecover, landHeavy;
-        float climbPhase, climbMove; int lastGripHalf = int.MinValue;
+        float climbMove, climbW, climbSag;
+        // Hand-over-hand grips (index 0 = front/near hand, 1 = back/far hand): a holding hand keeps a world height on the
+        // vine; a reaching hand travels in body space from where it let go (model y) to its next grip.
+        readonly float[] gripWorldY = new float[2], reachT = new float[2], reachFrom = new float[2], reachTo = new float[2];
+        readonly bool[] reaching = new bool[2];
+        bool climbInit;
+        float wallW; // TREPAR: how far the visible body has stepped off the wall it slides down (0..1)
+        Vector2 climbShift; // visible body moved towards the vine while climbing (model units: lateral, depth)
         float prevVx, accelLean;
         float throwT = -1f; Vector2 throwAim;
         Vector3 visualBase;
@@ -461,12 +474,17 @@ namespace Nucleo.Movement
             }
             else if (!Motor.Grounded) landT = -1f;
 
-            // TREPAR: sliding down a wall, back to it: the back hand grips the rock behind, knees up against it.
+            // TREPAR: sliding down a wall, back to it: the back hand claws the rock behind at the wall's face (the body
+            // box edge: touching, never sunk in), its elbow bent forward and down, away from the rock; the front hand
+            // out for balance; knees up against the wall.
             if (Motor.WallSliding && Motor.Action == GiantAction.Free)
             {
-                p.backHand = new Vector2(-0.75f, 0.95f); p.frontHand = new Vector2(0.55f, 0.35f);
-                p.lean = 8f; p.legTuck = 20f; p.legSwing = -10f;
+                float wall = -(BodySize.x * 0.5f + A.wallSlideOffset) / Mathf.Max(0.1f, visualScale);
+                p.backHand = new Vector2(wall + 0.04f, 0.85f); p.frontHand = new Vector2(0.65f, 0.25f);
+                p.elbowPole = new Vector3(0.3f, -1f, -0.4f); p.backElbowPole = new Vector3(0.7f, -1f, 0.35f);
+                p.lean = 2f; p.legTuck = 20f; p.legSwing = -10f;
             }
+            wallW = Mathf.MoveTowards(wallW, Motor.WallSliding && Motor.Action == GiantAction.Free ? 1f : 0f, dt * 10f);
             // LANZAR: the front arm snaps out along the aim for a moment.
             if (throwT >= 0f)
             {
@@ -538,7 +556,8 @@ namespace Nucleo.Movement
                     break;
                 // HeavyLanding: drawn by the landing squash above (it outlasts the control lock).
             }
-            if (Motor.Action != GiantAction.Climbing) climbMove = 0f;
+            if (Motor.Action != GiantAction.Climbing) { climbMove = 0f; climbInit = false; }
+            climbW = Mathf.MoveTowards(climbW, Motor.Action == GiantAction.Climbing ? 1f : 0f, dt * 8f);
             if (Motor.Stomping)
             {
                 // Pisotón (pisoton.md § 3.9): its own pose from the windup on. Tucked into the stone like the rest curl
@@ -568,9 +587,17 @@ namespace Nucleo.Movement
             shown.frontHandZ = Mathf.Lerp(shown.frontHandZ, p.frontHandZ, b);
             shown.backHandZ = Mathf.Lerp(shown.backHandZ, p.backHandZ, b);
             shown.elbowPole = Vector3.Lerp(shown.elbowPole, p.elbowPole, b);
+            shown.backElbowPole = Vector3.Lerp(shown.backElbowPole, p.backElbowPole, b);
+            shown.shrug = Mathf.Lerp(shown.shrug, p.shrug, b);
             shown.turn = Mathf.Lerp(shown.turn, p.turn, 1f - Mathf.Exp(-dt * TurnSharpness)); // the heavy body turns a bit slower
             shown.squash = p.squash; // squash curves are already continuous; smoothing would eat the fast crouch
-            giant.transform.localPosition = visualBase + new Vector3(0f, (holdY - SinkDepth) / Mathf.Max(1e-4f, transform.lossyScale.y), 0f);
+            float ls = Mathf.Max(1e-4f, transform.lossyScale.y), fs = Motor.Facing == 0 ? 1f : Motor.Facing;
+            float vs = Mathf.Max(0.1f, visualScale) / ls;
+            // On a vine the visible body steps in towards the vine plane (and centres its shoulders on it); collisions stay.
+            float tw = Mathf.SmoothStep(0f, 1f, climbW);
+            // Sliding down a wall the hunched back would sink into the rock: the visible body stands off it a little.
+            float wallOff = A.wallSlideOffset * fs * Mathf.SmoothStep(0f, 1f, wallW) / ls;
+            giant.transform.localPosition = visualBase + new Vector3(climbShift.x * vs * fs * tw + wallOff, (holdY - SinkDepth) / ls, climbShift.y * vs * tw);
             giant.Apply(shown);
             // Invulnerable after a hit: the body blinks (hard on/off, reads at the pixel scale).
             bool visible = Invulnerable <= 0f || Mathf.Repeat(Invulnerable * A.hurtBlinkRate, 1f) < 0.5f;
@@ -598,66 +625,131 @@ namespace Nucleo.Movement
             legSwing = Mathf.Lerp(a.legSwing, b.legSwing, t), legTuck = Mathf.Lerp(a.legTuck, b.legTuck, t),
             squash = Mathf.Lerp(a.squash, b.squash, t), turn = Mathf.Lerp(a.turn, b.turn, t),
             frontHandZ = Mathf.Lerp(a.frontHandZ, b.frontHandZ, t), backHandZ = Mathf.Lerp(a.backHandZ, b.backHandZ, t),
-            elbowPole = Vector3.Lerp(a.elbowPole, b.elbowPole, t),
+            elbowPole = Vector3.Lerp(a.elbowPole, b.elbowPole, t), backElbowPole = Vector3.Lerp(a.backElbowPole, b.backElbowPole, t),
+            shrug = Mathf.Lerp(a.shrug, b.shrug, t),
         };
 
         /// <summary>
-        /// Hand-over-hand climb, hugging the vine: the body turns towards the vine plane (back three-quarters to the
-        /// camera) and both hands hold the vine column in front of the chest, either side of its centre (world x from
-        /// <see cref="VineCenterQuery"/>), one above the other — never spread sideways. The phase advances with the
-        /// distance climbed so the gripping hand stays fixed on the vine: it slides down in body space exactly as fast
-        /// as the body rises, while the other lets go and reaches up close to the vine; the knees stay bent into the
-        /// vine and the leg under the pulling hand pushes. Still on the vine: both hands above the head, breathing.
+        /// Hand-over-hand climb, hugging the vine (design/arte/golem-escalada.md): the body turns its back to the camera
+        /// towards the vine plane and steps in to it, shoulders centred on the vine. Each hand holds a fixed height on
+        /// the vine while the body rises past it (it slides down in body space exactly as fast as the body climbs) and
+        /// lets go at about the head to reach above the other hand, off the vine and back on; climbing down mirrors
+        /// it. Grips are kept in world space, so stopping leaves both hands where they hold and the heavy body hangs and
+        /// breathes under them. Elbows bend down and out to their own side, away from the vine; a shoulder rises with
+        /// its hand.
         /// </summary>
         StoneGiant.GiantPose ClimbPose(GiantAnimConfig A, float dt)
         {
             Vector2 v = Motor.Velocity;
-            float along = Mathf.Abs(v.y) >= Mathf.Abs(v.x) ? v.y : Mathf.Abs(v.x); // down the vine plays it backwards
-            float cycle = Mathf.Max(0.2f, A.climbCycle);
-            climbPhase += along / cycle * 2f * Mathf.PI * dt;
             climbMove = Mathf.MoveTowards(climbMove, v.sqrMagnitude > 0.09f ? 1f : 0f, dt * 5f);
-
-            float h = climbPhase / Mathf.PI;
-            int half = Mathf.FloorToInt(h);
-            float f = h - half;
-            if (half != lastGripHalf) { if (lastGripHalf != int.MinValue && climbMove > 0.3f) ClimbGrip?.Invoke(); lastGripHalf = half; }
-
-            // The vine's centre in the giant's own (pre-turn) x: the root is mirrored by facing and scaled.
             float s = Mathf.Max(0.1f, visualScale), facing = Motor.Facing == 0 ? 1f : Motor.Facing;
+            float turn = A.climbTurn, tr = turn * Mathf.Deg2Rad;
+            float top = A.climbGripTop, low = Mathf.Min(A.climbGripLow, top - 0.3f), range = top - low;
+
+            // The body's own reference (without this frame's visual shift): feet at model y = -1.5.
+            Vector3 root = transform.TransformPoint(visualBase);
+            float ToModelY(float worldY) => (worldY - root.y) / s - 1.5f;
+            float ToWorldY(float modelY) => root.y + (modelY + 1.5f) * s;
+
+            // Where the vine is, in the giant's own pre-turn x, and where its plane is in depth.
             float vine = 0f;
             if (VineCenterQuery != null && VineCenterQuery(BodyBounds) is float vx)
-                vine = Mathf.Clamp((vx - giant.transform.position.x) / (facing * s), -0.8f, 0.8f);
-            float spread = A.climbHandSpread / s, depth = A.climbHandDepth, turn = A.climbTurn;
-            // Elbows down and away from the vine (behind the hands, never pointing into the vine), a little out to the side.
-            Vector3 pole = new Vector3(Mathf.Sin(turn * Mathf.Deg2Rad) * 0.9f, -1f, 0.15f);
-            float frontSide = 1f, backSide = -1f; // after the turn the near (camera-side) shoulder sits on +x: each hand keeps its own side
+                vine = Mathf.Clamp((vx - root.x) / (facing * s), -0.8f, 0.8f);
+            // Shoulders centred on the vine: their mid point is the shoulders' forward x (about 0.4 with the lean) turned
+            // by the yaw.
+            float mid = 0.4f * Mathf.Cos(tr);
+            climbShift.x = Mathf.Clamp(vine - mid, -0.35f, 0.35f);
+            // In depth the hunched body is deep once turned (head and chest about climbChestDepth ahead of the root): it
+            // steps in only as far as keeps its chest in front of the strands, and the fists close on the strands' front
+            // (no further than climbHandDepth, the arms' comfortable reach).
+            float plane = float.IsNaN(VinePlaneZ) ? float.NaN : (VinePlaneZ - root.z) / s;
+            climbShift.y = float.IsNaN(plane) ? 0f : Mathf.Clamp(plane - A.climbChestDepth - 0.1f, 0f, 1f);
+            float tw = Mathf.SmoothStep(0f, 1f, climbW);
+            float vineL = vine - climbShift.x * tw; // the vine relative to the shifted body
+            float vineD = float.IsNaN(plane) ? A.climbHandDepth : Mathf.Min(A.climbHandDepth, plane - climbShift.y * tw - 0.12f);
 
-            const float Top = 2.2f; // past the arm's reach: the IK straightens the arm fully, hanging from the grip like a climber
-            float span = Mathf.Min(0.95f, cycle * 0.5f / s); // model units per half cycle
-            float reachE = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(f / 0.75f)); // the free hand gets there early, then waits
-            float gripY = Top - span * f;
-            float reachY = Mathf.Lerp(Top - span, Top, reachE);
-            float off = 0.12f * Mathf.Sin(Mathf.PI * reachE); // the free hand comes off the vine a little, towards the chest
-            bool frontGrips = (half & 1) == 0;
+            if (!climbInit)
+            {
+                // Takes the vine: the near hand high, the far one lower, both already holding.
+                climbInit = true;
+                gripWorldY[0] = ToWorldY(top - 0.1f); gripWorldY[1] = ToWorldY(top - 0.55f * range);
+                reaching[0] = reaching[1] = false;
+            }
 
-            var move = StoneGiant.GiantPose.Idle;
-            move.turn = turn; move.elbowPole = pole;
-            SetHand(ref move, true, turn, vine + frontSide * spread, frontGrips ? gripY : reachY, depth - (frontGrips ? 0f : off));
-            SetHand(ref move, false, turn, vine + backSide * spread, frontGrips ? reachY : gripY, depth - (frontGrips ? off : 0f));
-            move.crouch = -0.1f - 0.07f * (0.5f + 0.5f * Mathf.Cos(2f * Mathf.PI * f)); // hunched; sag on the new grip, pull through
-            move.lean = -10f + 2f * Mathf.Sin(climbPhase); // chest in to the vine, a small sway between grips
-            float push = Mathf.Sin(Mathf.PI * f);
-            move.legSwing = (frontGrips ? 1f : -1f) * 12f * push; // the leg under the pulling hand steps up and pushes
-            move.legTuck = 22f + 8f * push; // knees bent into the vine, feet against it below
+            float speed = Mathf.Abs(v.y) / s; // model units per second along the vine
+            float reachTime = Mathf.Lerp(A.climbReachSlow, A.climbReachFast, Mathf.Clamp01(speed / (config.climbSpeed / s)));
+            float[] rel = new float[2];
+            for (int h = 0; h < 2; h++)
+            {
+                if (reaching[h])
+                {
+                    reachT[h] += dt / Mathf.Max(0.05f, reachTime);
+                    if (reachT[h] >= 1f)
+                    {
+                        reaching[h] = false; gripWorldY[h] = ToWorldY(reachTo[h]);
+                        climbSag = 1f; ClimbGrip?.Invoke(); // the weight drops onto the new grip
+                    }
+                }
+                rel[h] = reaching[h] ? 0f : ToModelY(gripWorldY[h]);
+            }
+            // Let go of the hand that runs out of arm (only one hand travels at a time; the other always holds).
+            if (!reaching[0] && !reaching[1])
+            {
+                if (v.y > 0.05f)
+                {
+                    int lo = rel[0] <= rel[1] ? 0 : 1;
+                    if (rel[lo] < low) { reaching[lo] = true; reachT[lo] = 0f; reachFrom[lo] = rel[lo]; reachTo[lo] = top; }
+                }
+                else if (v.y < -0.05f)
+                {
+                    int hi = rel[0] >= rel[1] ? 0 : 1;
+                    if (rel[hi] > top) { reaching[hi] = true; reachT[hi] = 0f; reachFrom[hi] = rel[hi]; reachTo[hi] = low + 0.3f * range; }
+                }
+                else if (climbMove < 0.05f)
+                {
+                    // Still on the vine: a hand left low (after a climb down) takes a new grip above the head, so the body
+                    // hangs from both arms raised, never from a hand at the shoulder.
+                    int lo = rel[0] <= rel[1] ? 0 : 1;
+                    if (rel[lo] < A.climbHangLow) { reaching[lo] = true; reachT[lo] = 0f; reachFrom[lo] = rel[lo]; reachTo[lo] = top - (lo == 0 ? 0f : 0.2f); }
+                }
+            }
+            climbSag = Mathf.MoveTowards(climbSag, 0f, dt / 0.22f);
 
-            var hang = StoneGiant.GiantPose.Idle;
-            float breath = Mathf.Sin(clock * A.hangBreathRate);
-            hang.turn = turn; hang.elbowPole = pole;
-            SetHand(ref hang, true, turn, vine + frontSide * spread, Top + 0.02f, depth);
-            SetHand(ref hang, false, turn, vine + backSide * spread, Top - 0.12f, depth);
-            hang.crouch = -0.08f + breath * A.hangBreath; // the body hangs from the fixed hands and breathes
-            hang.lean = -8f + breath * 1.2f; hang.legTuck = 20f; hang.legSwing = 5f;
-            return Blend(hang, move, Mathf.SmoothStep(0f, 1f, climbMove));
+            var p = StoneGiant.GiantPose.Idle;
+            p.turn = turn; p.shrug = A.climbShrug;
+            // Elbows down and out to each arm's own side, a little back towards the camera (never into the vine):
+            // screen-lateral/depth directions turned into the body's facing space.
+            p.elbowPole = StoneGiant.TurnedHand(turn, 0.55f, -1f, -0.5f);
+            p.backElbowPole = StoneGiant.TurnedHand(turn, -0.55f, -1f, -0.5f);
+            // One strand pair per cell: on a wide vine each hand holds its own pair (the outer cell centres, at most 0.5 m
+            // out), on a single pair both hands hold it, just apart.
+            float vineWidth = VineWidthQuery != null && VineWidthQuery(BodyBounds) is float vw ? vw : 1f;
+            float spread = Mathf.Max(A.climbHandSpread, Mathf.Min(0.5f, (vineWidth - 1f) * 0.5f)) / s;
+            float[] y = new float[2];
+            for (int h = 0; h < 2; h++)
+            {
+                float side = h == 0 ? 1f : -1f, lat = vineL + side * spread, d = vineD - 0.04f;
+                if (reaching[h])
+                {
+                    // Off the vine towards the camera and a little out, then on again above (or below) the other hand.
+                    float e = Mathf.SmoothStep(0f, 1f, reachT[h]), arc = Mathf.Sin(Mathf.PI * e);
+                    y[h] = Mathf.Lerp(reachFrom[h], reachTo[h], e);
+                    d -= A.climbReachOff * arc; lat += side * 0.1f * arc;
+                }
+                else y[h] = Mathf.Clamp(rel[h], low - 0.3f, top + 0.15f); // past that the grip slides (never a locked arm)
+                SetHand(ref p, h == 0, turn, lat, y[h], d);
+            }
+
+            float breath = Mathf.Sin(clock * A.hangBreathRate) * (1f - climbMove);
+            // The weight hangs from the hands: lower when both are high, pulled in when one is low; a drop on each grip.
+            float hang = Mathf.InverseLerp(low, top, Mathf.Max(y[0], y[1]));
+            p.crouch = -0.04f - 0.06f * hang - A.climbGripSag * climbSag * climbSag + breath * A.hangBreath;
+            p.lean = -7f - 3f * (1f - hang) + breath * 1.2f;
+            // Knees a little bent towards the vine; the leg opposite the higher hand steps up (a ladder's contralateral beat).
+            float beat = Mathf.Clamp((y[1] - y[0]) / range, -1f, 1f);
+            p.legSwing = 12f * beat;
+            p.legTuck = 12f + 6f * Mathf.Abs(beat) * climbMove; // shallow: tucked deeper the feet sink into the vine's leaves
+            return p;
         }
 
         /// <summary>Puts a hand at a screen-lateral offset <paramref name="lateral"/> (giant-local x, before the turn),
