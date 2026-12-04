@@ -42,11 +42,73 @@ namespace Nucleo.World
                 for (int d = 1; d <= 3 && open; d++) open = !IsSolidish(Grid.At(c.x, c.y - d));
                 if (open) spots.Add(transform.TransformPoint(new Vector3(c.x + 0.5f, c.y, 0f)));
             }
+            // pools: connected water cells, as world rects (fish and jellyfish swim inside them)
+            var pools = new List<Rect>();
+            var shores = new List<Vector2>();
+            var seen = new HashSet<Vector2Int>();
+            for (int y = 0; y < Grid.H; y++)
+                for (int x = 0; x < Grid.W; x++)
+                {
+                    if (Grid.At(x, y) != '~' || !seen.Add(new Vector2Int(x, y))) continue;
+                    var cells = new List<Vector2Int>();
+                    var open = new Stack<Vector2Int>(); open.Push(new Vector2Int(x, y));
+                    while (open.Count > 0)
+                    {
+                        var c = open.Pop();
+                        cells.Add(c);
+                        // the surface: water with air over it; a shore if rock or a dry floor is right beside it
+                        char above = Grid.At(c.x, c.y + 1);
+                        if (above != '~' && !IsSolidish(above) && (IsSolidish(Grid.At(c.x - 1, c.y + 1)) || IsSolidish(Grid.At(c.x + 1, c.y + 1))
+                                                                   || IsSolidish(Grid.At(c.x - 1, c.y)) || IsSolidish(Grid.At(c.x + 1, c.y))))
+                            shores.Add(transform.TransformPoint(new Vector3(c.x + 0.5f, c.y + 1f, 0f)));
+                        foreach (var d in new[] { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down })
+                        {
+                            var n = c + d;
+                            if (n.x < 0 || n.y < 0 || n.x >= Grid.W || n.y >= Grid.H || Grid.At(n.x, n.y) != '~' || !seen.Add(n)) continue;
+                            open.Push(n);
+                        }
+                    }
+                    // the body of the pool: the rows at least 60 % as wide as its widest (not the shafts and inlets
+                    // that feed it, where a fish would swim through rock)
+                    var rows = new Dictionary<int, int>();
+                    foreach (var c in cells) rows[c.y] = rows.TryGetValue(c.y, out int n) ? n + 1 : 1;
+                    int widest = 0; foreach (var n in rows.Values) widest = Mathf.Max(widest, n);
+                    int x0 = int.MaxValue, x1 = int.MinValue, y0 = int.MaxValue, y1 = int.MinValue;
+                    foreach (var c in cells)
+                    {
+                        if (rows[c.y] < widest * 0.6f) continue;
+                        x0 = Mathf.Min(x0, c.x); x1 = Mathf.Max(x1, c.x); y0 = Mathf.Min(y0, c.y); y1 = Mathf.Max(y1, c.y);
+                    }
+                    var lo = transform.TransformPoint(new Vector3(x0, y0, 0f));
+                    var hi = transform.TransformPoint(new Vector3(x1 + 1, y1 + 1, 0f));
+                    if (hi.x - lo.x >= 2f && hi.y - lo.y >= 1f) pools.Add(Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y));
+                }
+            // wall faces: vertical runs of solid cells with dry air beside them (lizards and salamanders cling there)
+            var walls = new List<RoomLife.Wall>();
+            for (int side = -1; side <= 1; side += 2)
+                for (int x = 0; x < Grid.W; x++)
+                {
+                    int run = 0;
+                    for (int y = 0; y <= Grid.H; y++)
+                    {
+                        bool face = y < Grid.H && IsSolidish(Grid.At(x, y)) && x + side >= 0 && x + side < Grid.W
+                                    && !IsSolidish(Grid.At(x + side, y)) && Grid.At(x + side, y) != '~' && !IsSolidish(Grid.At(x + 2 * side, y));
+                        if (face) { run++; continue; }
+                        if (run >= 3)
+                        {
+                            float wx = side > 0 ? x + 1 : x;
+                            var lo = transform.TransformPoint(new Vector3(wx, y - run + 0.6f, 0f));
+                            var hi = transform.TransformPoint(new Vector3(wx, y - 0.6f, 0f));
+                            walls.Add(new RoomLife.Wall { x = lo.x, minY = lo.y, maxY = hi.y, side = side });
+                        }
+                        run = 0;
+                    }
+                }
             var go = new GameObject("Life");
             go.transform.SetParent(transform, false);
             Life = go.AddComponent<RoomLife>();
             var min = transform.TransformPoint(Vector3.zero);
-            Life.Init(game, cfg, biome, runs, spots, new Rect(min.x, min.y, Grid.W, Grid.H), Def.sky, seed,
+            Life.Init(game, cfg, biome, runs, spots, pools, shores, walls, new Rect(min.x, min.y, Grid.W, Grid.H), Def.sky, seed,
                 p => { var l = transform.InverseTransformPoint(p); return !IsSolidish(Grid.At(Mathf.FloorToInt(l.x), Mathf.FloorToInt(l.y))); });
         }
 

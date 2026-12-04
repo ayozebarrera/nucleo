@@ -131,7 +131,11 @@ namespace Nucleo.World
         public EnemyCatalog Enemies => enemyCatalog;
 
         /// <summary>The baked creature called <paramref name="name"/> ("larva", "polilla", "brote").</summary>
-        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, "escarabajo" => escarabajoModel, "cangrejo" => cangrejoModel, "medusa" => medusaModel, "anguila" => anguilaModel, "draco" => dracoModel, "murcielago" => murcielagoModel, "escoria" => escoriaModel, "centinela" => centinelaModel, "capataz" => capatazModel, "centinela_jefe" => centinelaJefeModel, "ahogado" => ahogadoModel, "tentaculo" => tentaculoModel, _ => null };
+        public TextAsset CreatureModel(string name) => name switch { "larva" => larvaModel, "polilla" => polillaModel, "brote" => broteModel, "escarabajo" => escarabajoModel, "cangrejo" => cangrejoModel, "medusa" => medusaModel, "anguila" => anguilaModel, "draco" => dracoModel, "murcielago" => murcielagoModel, "escoria" => escoriaModel, "centinela" => centinelaModel, "capataz" => capatazModel, "centinela_jefe" => centinelaJefeModel, "ahogado" => ahogadoModel, "tentaculo" => tentaculoModel, _ => FaunaModel(name) };
+
+        // Ambient fauna of each zone (Assets/Art/Models/Fauna/*.bytes, wired by NucleoBuild; design/arte/capas-de-vida.md).
+        [SerializeField] TextAsset[] faunaModels;
+        TextAsset FaunaModel(string name) { if (faunaModels != null) foreach (var t in faunaModels) if (t != null && t.name == name) return t; return null; }
 
         /// <summary>A new toon material with the four ramp colours (hex), for entities that need their own copy (flashes).</summary>
         public Material NewToon(string shadow, string mid, string light, string high) => Toon(shadow, mid, light, high);

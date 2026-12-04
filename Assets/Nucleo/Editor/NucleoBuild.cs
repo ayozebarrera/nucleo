@@ -74,6 +74,10 @@ namespace Nucleo.EditorTools
             so.FindProperty("audioMixData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/audio-mix.json");
             foreach (var c in new[] { "larva", "polilla", "brote", "escarabajo", "cangrejo", "medusa", "anguila", "draco", "murcielago", "escoria", "centinela", "capataz", "ahogado", "tentaculo" })
                 so.FindProperty(c + "Model").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Art/Models/Creatures/{c}.bytes");
+            var fauna = AssetDatabase.FindAssets("t:TextAsset", new[] { "Assets/Art/Models/Fauna" }).Select(AssetDatabase.GUIDToAssetPath).Where(p => p.EndsWith(".bytes")).OrderBy(p => p).ToArray();
+            var fp = so.FindProperty("faunaModels"); fp.arraySize = fauna.Length;
+            for (int i = 0; i < fauna.Length; i++) fp.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(fauna[i]);
+            Debug.Log($"[NucleoBuild] fauna models {fauna.Length}");
             so.FindProperty("guardianConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/guardian-grieta.json");
             so.FindProperty("forestGuardianConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/guardian-bosque.json");
             so.FindProperty("serpentConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/serpiente.json");

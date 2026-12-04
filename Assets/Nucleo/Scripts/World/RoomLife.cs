@@ -24,6 +24,8 @@ namespace Nucleo.World
     {
         /// <summary>A walkable floor run (world): top height and x range.</summary>
         public struct Floor { public float y, minX, maxX; }
+        /// <summary>A wall face (world): its x, its y run, and the side the air is on (+1 right, -1 left).</summary>
+        public struct Wall { public float x, minY, maxY; public int side; }
 
         static readonly int WakeId = Shader.PropertyToID("_NucleoWake"), GateId = Shader.PropertyToID("_NucleoWakeGate");
         readonly Vector4[] pack = new Vector4[WakeField.Count];
@@ -36,6 +38,9 @@ namespace Nucleo.World
         WakeField wake;
         StillWatch still;
         List<Vector2> ceilings;
+        List<Rect> pools;
+        List<Vector2> shores;
+        List<Wall> walls;
         System.Func<Vector3, bool> isAir;
         bool sky;
         int seed, impacts;
@@ -44,9 +49,10 @@ namespace Nucleo.World
         public IEnumerable<Critter> Critters { get { foreach (var v in views) yield return v.brain; } }
 
         /// <summary>Spawns the room's creatures and starts the wake.</summary>
-        public void Init(ZoneGame zone, LifeConfig config, LifeBiome lifeBiome, List<Floor> floors, List<Vector2> ceilingSpots, Rect room, bool openSky, int roomSeed, System.Func<Vector3, bool> air)
+        public void Init(ZoneGame zone, LifeConfig config, LifeBiome lifeBiome, List<Floor> floors, List<Vector2> ceilingSpots, List<Rect> waterPools, List<Vector2> waterShores, List<Wall> wallFaces, Rect room, bool openSky, int roomSeed, System.Func<Vector3, bool> air)
         {
             game = zone; cfg = config; biome = lifeBiome; ceilings = ceilingSpots; sky = openSky; seed = roomSeed; isAir = air;
+            pools = waterPools ?? new List<Rect>(); walls = wallFaces ?? new List<Wall>(); shores = waterShores ?? new List<Vector2>();
             wake = new WakeField(cfg.bend);
             still = new StillWatch(cfg.stillSpeed);
             allFloors = floors; roomRect = room; countWidth = room.width;
@@ -66,21 +72,24 @@ namespace Nucleo.World
             gathered = true;
             var floors = allFloors.FindAll(f => Mathf.Abs(f.y - g.y) < 0.6f && f.maxX > g.x - 6f && f.minX < g.x + 14f);
             for (int i = 0; i < floors.Count; i++) { var f = floors[i]; f.minX = Mathf.Max(f.minX, g.x - 6f); f.maxX = Mathf.Min(f.maxX, g.x + 14f); floors[i] = f; }
-            var spots = ceilings.FindAll(c => c.x > g.x - 3f && c.x < g.x + 12f && c.y < g.y + 9f);
+            var spots = ceilings.FindAll(c => c.x > g.x + 3.5f && c.x < g.x + 14f && c.y < g.y + 10.5f); // perches out of fright range
             foreach (var v in views) v.Remove();
             views.Clear();
             var keep = ceilings; ceilings = spots;
+            var keepPools = pools; pools = pools.FindAll(p => p.xMax > g.x - 6f && p.xMin < g.x + 16f && p.yMin < g.y + 6f && p.yMax > g.y - 12f);
+            var keepShores = shores; shores = shores.FindAll(p => p.x > g.x - 6f && p.x < g.x + 14f && Mathf.Abs(p.y - g.y) < 6f);
+            var keepWalls = walls; walls = walls.FindAll(w => w.x > g.x - 8f && w.x < g.x + 16f && w.minY < g.y + 6f && w.maxY > g.y - 1f);
             var r = roomRect; r.xMin = Mathf.Max(r.xMin, g.x - 4f); r.xMax = Mathf.Min(r.xMax, g.x + 14f);
             roomRect = r;
             Spawn(floors, spots);
-            ceilings = keep;
+            ceilings = keep; pools = keepPools; walls = keepWalls; shores = keepShores;
         }
 
         void Spawn(List<Floor> floors, List<Vector2> ceilingSpots)
         {
             var room = roomRect;
             if (biome == null) return;
-            var counts = cfg.Counts(biome, countWidth, sky);
+            var counts = cfg.Counts(biome, countWidth, sky, pools.Count > 0);
             float totalRun = 0f; foreach (var f in floors) totalRun += f.maxX - f.minX;
             int k = 0;
             for (int i = 0; i < counts.Length; i++)
@@ -95,7 +104,7 @@ namespace Nucleo.World
                     Critter c = null;
                     for (int attempt = 0; attempt < 6 && c == null; attempt++) c = Place(sp, floors, ceilingSpots, totalRun, room, k * 13 + attempt * 101);
                     if (c == null) continue;
-                    views.Add(new CritterView(transform, this, sp, model, c));
+                    views.Add(new CritterView(transform, this, sp, model, c, placedSide));
                 }
             }
             string list = ""; foreach (var v in views) list += $" {v.brain.S.id}@{v.brain.Home.x:F1},{v.brain.Home.y:F1}";
@@ -104,9 +113,14 @@ namespace Nucleo.World
 
         float H(int a, int b) => Mathf.Abs(ProcMesh.Hash(a, b, 41, seed));
 
+        bool Taken(Vector2 p, float r) { foreach (var v in views) if ((v.brain.Home - p).sqrMagnitude < r * r) return true; return false; }
+
+        int placedSide; // wall side of the last creature placed (0 = not on a wall)
+
         // A home for one creature, or null if this try found no place for it.
         Critter Place(LifeSpecies sp, List<Floor> floors, List<Vector2> ceilings, float totalRun, Rect room, int salt)
         {
+            placedSide = 0;
             Floor PickFloor()
             {
                 float r = H(salt, 1) * totalRun;
@@ -115,6 +129,26 @@ namespace Nucleo.World
             }
             switch (sp.Motion)
             {
+                case CritterMotion.Run when sp.OnWall:
+                {
+                    if (walls.Count == 0) return null;
+                    var w = walls[Mathf.Min(walls.Count - 1, Mathf.FloorToInt(H(salt, 2) * walls.Count))];
+                    float y = Mathf.Lerp(w.minY, w.maxY, 0.2f + 0.6f * H(salt, 3));
+                    foreach (var v in views) if ((v.brain.Home - new Vector2(w.x, y)).sqrMagnitude < 1f) return null;
+                    placedSide = w.side;
+                    return new Critter(sp, new Vector2(w.x, y), new Rect(w.x, w.minY, 0f, w.maxY - w.minY), salt);
+                }
+                case CritterMotion.Swim:
+                {
+                    if (pools.Count == 0) return null;
+                    var p = pools[Mathf.Min(pools.Count - 1, Mathf.FloorToInt(H(salt, 2) * pools.Count))];
+                    // inside: off the banks, under the surface, above the bed
+                    var inner = Rect.MinMaxRect(p.xMin + 0.5f, p.yMin + 0.35f, p.xMax - 0.5f, p.yMax - 0.6f);
+                    if (inner.width < 1f || inner.height < 0.3f) return null;
+                    var home = new Vector2(Mathf.Lerp(inner.xMin + sp.wander, inner.xMax - sp.wander, H(salt, 3)), Mathf.Lerp(inner.yMin, inner.yMax, 0.3f + 0.6f * H(salt, 4)));
+                    home.x = Mathf.Clamp(home.x, inner.xMin, inner.xMax);
+                    return new Critter(sp, home, inner, salt);
+                }
                 case CritterMotion.Run:
                 {
                     if (floors.Count == 0) return null;
@@ -132,14 +166,68 @@ namespace Nucleo.World
                 default:
                     if (sp.Circles)
                     {
-                        if (!sky || floors.Count == 0) return null;
+                        bool cross = sp.perch == "cross";
+                        if ((!sky && !cross) || floors.Count == 0) return null;
                         var f = PickFloor();
                         var home = new Vector2(Mathf.Lerp(f.minX, f.maxX, H(salt, 2)), f.y + Mathf.Lerp(sp.altitudeMin, sp.altitudeMax, H(salt, 3)));
-                        return isAir(home) ? new Critter(sp, home, home.x, home.x, salt) : null;
+                        if (!isAir(home)) return null;
+                        if (cross) // its whole pass must be open air
+                            for (int k = -4; k <= 4; k++) if (!isAir(home + new Vector2(sp.wander * k / 4f, 0f))) return null;
+                        return new Critter(sp, home, home.x, home.x, salt);
+                    }
+                    if (sp.Stands)
+                    {
+                        if (floors.Count == 0) return null;
+                        // on a shore if the room has water: the floor end nearest a pool's surface
+                        Vector2 best = default; float bestD = float.MaxValue;
+                        foreach (var f in floors)
+                            foreach (var p in pools)
+                            {
+                                if (Mathf.Abs(f.y - p.yMax) > 1.6f) continue;
+                                foreach (float x in new[] { f.minX + 0.6f, f.maxX - 0.6f })
+                                {
+                                    float d = x < p.xMin ? p.xMin - x : x > p.xMax ? x - p.xMax : 0f;
+                                    d += H(salt, Mathf.RoundToInt(x * 7f)) * 2f; // not always the same shore
+                                    if (d < bestD && d < 5f && !Taken(new Vector2(x, f.y), 1.5f)) { bestD = d; best = new Vector2(x, f.y); }
+                                }
+                            }
+                        if (bestD == float.MaxValue && shores.Count > 0)
+                        {
+                            // no dry bank by the water: it wades in the shallows by a rock (legs in the water)
+                            for (int k = 0; k < 4 && bestD == float.MaxValue; k++)
+                            {
+                                var p = shores[Mathf.Min(shores.Count - 1, Mathf.FloorToInt(H(salt, 5 + k) * shores.Count))];
+                                if (!Taken(p, 1.5f) && isAir(p + Vector2.up * 1.2f)) { best = p + Vector2.down * 0.3f; bestD = 0f; }
+                            }
+                        }
+                        if (bestD == float.MaxValue)
+                        {
+                            var f = PickFloor();
+                            best = new Vector2(Mathf.Lerp(f.minX + 0.6f, f.maxX - 0.6f, H(salt, 2)), f.y);
+                            if (Taken(best, 1.5f)) return null;
+                        }
+                        return new Critter(sp, best, best.x, best.x, salt);
                     }
                     if (ceilings.Count == 0) return null;
+                    // a cluster: beside the last of its kind while that one's group is not full
+                    if (sp.cluster > 1)
+                    {
+                        Critter anchor = null; int group = 0;
+                        foreach (var v in views)
+                            if (v.brain.S == sp) { if (anchor == null || (v.brain.Home - anchor.Home).sqrMagnitude > 1.44f) { anchor = v.brain; group = 0; } group++; }
+                        if (anchor != null && group < sp.cluster)
+                            for (int k = 1; k <= 4; k++)
+                            {
+                                float dx = (k % 2 == 1 ? 1f : -1f) * 0.32f * ((k + 1) / 2);
+                                var mate = new Vector2(anchor.Home.x + dx, anchor.Home.y - 0.06f * k);
+                                if (Taken(mate, 0.2f)) continue;
+                                foreach (var c in ceilings)
+                                    if (Mathf.Abs(c.x - mate.x) < 0.55f && Mathf.Abs(c.y - anchor.Home.y) < 0.1f)
+                                        return new Critter(sp, mate, mate.x, mate.x, salt);
+                            }
+                    }
                     var spot = ceilings[Mathf.Min(ceilings.Count - 1, Mathf.FloorToInt(H(salt, 2) * ceilings.Count))];
-                    foreach (var v in views) if ((v.brain.Home - spot).sqrMagnitude < 1f) return null; // not two on one perch
+                    if (Taken(spot, 1f)) return null; // not two on one perch
                     return new Critter(sp, spot, spot.x, spot.x, salt);
             }
         }
@@ -173,7 +261,7 @@ namespace Nucleo.World
             Shader.SetGlobalVectorArray(WakeId, pack);
             var b = cfg.bend;
             Shader.SetGlobalVector(GateId, new Vector4(b.zMin, b.zMax, b.nearWeight, b.maxBend));
-            var sense = new LifeSense { golem = feet + Vector2.up, core = game.GolemCore, speed = speed, stillFor = still.StillFor };
+            var sense = new LifeSense { golem = feet + Vector2.up, core = game.GolemCore, speed = speed, stillFor = still.StillFor, inWater = giant.InWater };
             foreach (var v in views) v.Tick(dt, sense);
         }
 
@@ -232,19 +320,25 @@ namespace Nucleo.World
             return c;
         }
 
-        /// <summary>One creature on screen: its baked model posed from its <see cref="Critter"/>.</summary>
+        /// <summary>One creature on screen: its baked model posed from its <see cref="Critter"/>. Hanging creatures hang
+        /// upside down and sway a little; wall-runners are turned so their back faces the air; eyes may flash.</summary>
         sealed class CritterView
         {
+            static readonly int EmissionId = Shader.PropertyToID("_Emission");
             public readonly Critter brain;
             readonly LifeSpecies s;
             readonly Transform pose, yaw;
             readonly BakedPlayer anim;
-            readonly float baseScale;
+            readonly float baseScale, wallRoll;
             readonly Transform model;
-            float shown = 1f, roll;
+            readonly MeshRenderer mr;
+            readonly int eyes = -1;
+            readonly Color eyeLight;
+            readonly MaterialPropertyBlock mpb;
+            float shown = 1f, roll, blinkIn, blinkLeft, phase;
             CritterState last;
 
-            public CritterView(Transform parent, RoomLife life, LifeSpecies species, BakedModel m, Critter c)
+            public CritterView(Transform parent, RoomLife life, LifeSpecies species, BakedModel m, Critter c, int wallSide)
             {
                 brain = c; s = species; last = c.State;
                 pose = new GameObject("Critter_" + s.id).transform; pose.SetParent(parent, false);
@@ -255,15 +349,22 @@ namespace Nucleo.World
                 baseScale = s.size / Mathf.Max(0.001f, extent);
                 model.localScale = Vector3.one * baseScale;
                 var mf = model.gameObject.AddComponent<MeshFilter>();
-                var mr = model.gameObject.AddComponent<MeshRenderer>();
+                mr = model.gameObject.AddComponent<MeshRenderer>();
                 var mats = new Material[m.Materials.Length];
-                for (int i = 0; i < mats.Length; i++) mats[i] = life.Paint(s, m.Materials[i]);
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    mats[i] = life.Paint(s, m.Materials[i]);
+                    if (m.Materials[i] == "Eyes" || m.Materials[i] == "Eye") { eyes = i; eyeLight = mats[i].GetColor(EmissionId); }
+                }
                 mr.sharedMaterials = mats;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 anim = new BakedPlayer(m, mf);
-                bool hang = s.Motion == CritterMotion.Fly && !s.Circles;
-                roll = hang ? 180f : 0f;
-                anim.Play(hang && !string.IsNullOrEmpty(s.perchClip) ? s.perchClip : (s.Motion == CritterMotion.Run ? s.idleClip : s.moveClip), true, true, Mathf.Abs(ProcMesh.Hash(c.Home.GetHashCode(), 1, 1, 1)));
+                // on a wall the creature's back points into the air: left-side air turns it +90 (back to -x), right -90
+                wallRoll = wallSide > 0 ? -90f : wallSide < 0 ? 90f : 0f;
+                roll = s.Hangs ? 180f : wallRoll;
+                phase = Mathf.Abs(ProcMesh.Hash(c.Home.GetHashCode(), 1, 1, 1));
+                if (s.blinkEvery > 0f && eyes >= 0) { mpb = new MaterialPropertyBlock(); blinkIn = s.blinkEvery * (0.3f + phase); }
+                anim.Play(s.Hangs && !string.IsNullOrEmpty(s.perchClip) ? s.perchClip : (s.Motion == CritterMotion.Run ? s.idleClip : s.moveClip), true, true, phase);
                 Place();
             }
 
@@ -274,28 +375,56 @@ namespace Nucleo.World
                 bool perched = s.Motion == CritterMotion.Fly && !s.Circles && brain.State == CritterState.Idle;
                 string clip = s.Motion == CritterMotion.Run
                     ? (brain.Moving ? (brain.State == CritterState.Flee && !string.IsNullOrEmpty(s.fleeClip) ? s.fleeClip : s.moveClip) : s.idleClip)
-                    : perched && !string.IsNullOrEmpty(s.perchClip) ? s.perchClip : s.moveClip;
+                    : perched && !string.IsNullOrEmpty(s.perchClip) ? s.perchClip
+                    : s.Motion == CritterMotion.Swim && !brain.Moving ? s.idleClip : s.moveClip;
                 anim.Play(clip, true);
                 anim.Speed = brain.State == CritterState.Flee ? 1.8f : 1f;
                 anim.Tick(dt);
-                // out of sight: shrinks into its crack (run) or away (fly); fades back in on the way home
-                bool gone = brain.State == CritterState.Hidden || (s.Motion == CritterMotion.Fly && brain.State == CritterState.Flee && brain.StateTime > s.fleeTime - 0.35f);
+                // out of sight: shrinks into its crack (run) or away (fly); fades back in on the way home. Swimmers stay
+                // in view, still, in the far corner of their pool.
+                bool gone = (brain.State == CritterState.Hidden && s.Motion != CritterMotion.Swim)
+                            || (s.Motion == CritterMotion.Fly && brain.State == CritterState.Flee && brain.StateTime > s.fleeTime - 0.35f);
                 shown = Mathf.MoveTowards(shown, gone ? 0f : 1f, dt * 4f);
-                // a hanging bat turns over as it drops off its perch and again in the last half metre home
-                float wantRoll = perched || (s.Motion == CritterMotion.Fly && !s.Circles && brain.State == CritterState.Return && (brain.Pos - brain.Home).sqrMagnitude < 0.25f) ? 180f : 0f;
+                // a hanging bat turns over once it has dropped off its perch and again in the last half metre home
+                bool upside = s.Hangs && (perched || (brain.State == CritterState.Flee && brain.StateTime < Critter.DropTime)
+                                          || (brain.State == CritterState.Return && (brain.Pos - brain.Home).sqrMagnitude < 0.25f));
+                float wantRoll = s.Hangs ? (upside ? 180f : 0f) : wallRoll;
                 roll = Mathf.MoveTowards(roll, wantRoll, 720f * dt);
+                Blink(dt);
                 Place();
+            }
+
+            // Eyes flash now and then (bats in the dark read as animals, not roots).
+            void Blink(float dt)
+            {
+                if (mpb == null) return;
+                if (blinkLeft > 0f)
+                {
+                    blinkLeft -= dt;
+                    if (blinkLeft <= 0f) { mpb.Clear(); mr.SetPropertyBlock(mpb, eyes); blinkIn = s.blinkEvery * (0.5f + Mathf.Repeat(phase * 7.31f + Time.time, 1f)); }
+                    return;
+                }
+                blinkIn -= dt;
+                if (blinkIn > 0f) return;
+                blinkLeft = s.blinkTime;
+                mpb.SetColor(EmissionId, eyeLight * s.blinkGlow + Color.white * 0.15f);
+                mr.SetPropertyBlock(mpb, eyes);
             }
 
             public void Remove() => Object.Destroy(pose.gameObject);
 
             void Place()
             {
-                var rot = Quaternion.Euler(0f, 0f, roll);
+                float r = roll;
+                if (s.sway > 0f && s.Motion == CritterMotion.Fly && !s.Circles && brain.State == CritterState.Idle)
+                    r += s.sway * Mathf.Sin(Time.time * (1.1f + 0.4f * phase) + phase * 6.28f); // a leaf-light sway on the perch
+                var rot = Quaternion.Euler(0f, 0f, r);
                 pose.SetPositionAndRotation(new Vector3(brain.Pos.x, brain.Pos.y, s.z), rot);
                 pose.gameObject.SetActive(shown > 0.01f);
                 model.localScale = Vector3.one * baseScale * shown;
-                int face = roll > 90f ? -brain.Facing : brain.Facing; // upside down, left and right swap
+                // upside down, left and right swap; on a wall, "forward" is up or down the wall
+                int face = roll > 90f ? -brain.Facing : brain.Facing;
+                if (wallRoll != 0f) face = wallRoll > 0f ? brain.Facing : -brain.Facing; // +90: local right is up
                 yaw.localRotation = Quaternion.Euler(0f, face > 0 ? s.facingYaw : -s.facingYaw, 0f);
             }
         }
