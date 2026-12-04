@@ -45,7 +45,7 @@ namespace Nucleo.Gameplay
         public float beamTelegraph = 1.0f, beamTime = 0.45f, beamRecover = 1.3f;
         /// <summary>Bottom and thickness of the low beam (over the floor) and of the high beam (over a standing hero,
         /// 2.3 m: it catches a jump).</summary>
-        public float beamLowBottom = 0f, beamHighBottom = 2.55f, beamThickness = 0.85f;
+        public float beamLowBottom = 0.15f, beamHighBottom = 2.55f, beamThickness = 0.85f;
         /// <summary>The beam starts this far ahead of his feet (the lens) and runs to the wall.</summary>
         public float beamStart = 0.9f;
         /// <summary>The beam is open from this distance to the hero on.</summary>
