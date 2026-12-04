@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using Nucleo.Gameplay;
 using Nucleo.Rendering;
+using Nucleo.Movement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -169,9 +170,9 @@ namespace Nucleo.World
                 return chosen;
             }
             var kb = Keyboard.current; var pad = Gamepad.current;
-            bool up = (kb != null && (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)) || (pad != null && pad.dpad.up.wasPressedThisFrame);
-            bool down = (kb != null && (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)) || (pad != null && pad.dpad.down.wasPressedThisFrame);
-            bool go = (kb != null && (kb.jKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+            bool up = ControlKeys.MenuUp || (pad != null && pad.dpad.up.wasPressedThisFrame);
+            bool down = ControlKeys.MenuDown || (pad != null && pad.dpad.down.wasPressedThisFrame);
+            bool go = (kb != null && (ControlKeys.ConfirmKey || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
             bool erase = (kb != null && (kb.backspaceKey.wasPressedThisFrame || kb.deleteKey.wasPressedThisFrame)) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
             bool lang = kb != null && kb.tabKey.wasPressedThisFrame;
             if (lang) { Loc.Cycle(); Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
@@ -277,7 +278,7 @@ namespace Nucleo.World
                 PixelUi.Text(tx + 19, r.y + 5, label, on ? PixelUi.AmberLight : PixelUi.Bone);
             }
             if (e.type == EventType.Repaint && interactive) lastMouse = e.mousePosition;
-            PixelUi.TextCentered(W / 2f, H - 16, Loc.T("ui.title.controls") + " · " + Loc.T("ui.title.language_hint", Loc.NativeName(Loc.Language)), PixelUi.Dim);
+            PixelUi.TextCentered(W / 2f, H - 16, ControlKeys.T("ui.title.controls") + " · " + Loc.T("ui.title.language_hint", Loc.NativeName(Loc.Language)), PixelUi.Dim);
             PixelUi.End();
             float black = Black;
             if (black > 0f) PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, black));

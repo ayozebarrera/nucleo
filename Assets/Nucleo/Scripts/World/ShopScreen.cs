@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using Nucleo.Gameplay;
+using Nucleo.Movement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -41,13 +42,13 @@ namespace Nucleo.World
         {
             var kb = Keyboard.current; var pad = Gamepad.current;
             int n = shop.Visible(state).Count;
-            bool up = (kb != null && (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame));
-            bool down = (kb != null && (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame));
-            bool left = (kb != null && (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame));
-            bool right = (kb != null && (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame));
-            bool act = (kb != null && (kb.jKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame);
-            bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) || (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame))
-                || (Time.frameCount > shownFrame + 1 && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame)));
+            bool up = ControlKeys.MenuUp || (pad != null && (pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame));
+            bool down = ControlKeys.MenuDown || (pad != null && (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame));
+            bool left = ControlKeys.MenuLeft || (pad != null && (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame));
+            bool right = ControlKeys.MenuRight || (pad != null && (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame));
+            bool act = (kb != null && (ControlKeys.ConfirmKey || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame);
+            bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || ControlKeys.BackKey)) || (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame))
+                || (Time.frameCount > shownFrame + 1 && ControlKeys.Pressed(GameAction.Interact));
             if (n > 0)
             {
                 int next = Inventory.GridMove(sel, n, Cols, (right ? 1 : 0) - (left ? 1 : 0), (down ? 1 : 0) - (up ? 1 : 0));
@@ -174,7 +175,7 @@ namespace Nucleo.World
                 PixelUi.TextWrapped(new Rect(plaque.x + 8, plaque.y + 19, plaque.width - 16, lines * (PixelUi.LineHeight + 1) + 2), desc, PixelUi.Bone);
                 if (showNote) PixelUi.Text(plaque.x + 8, plaque.yMax - PixelUi.LineHeight - 5, note, noteGood ? PixelUi.Teal : PixelUi.Dim);
             }
-            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, Loc.T("shop.controls"), PixelUi.Dim);
+            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, ControlKeys.T("shop.controls"), PixelUi.Dim);
             PixelUi.End();
         }
 

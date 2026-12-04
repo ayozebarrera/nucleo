@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using Nucleo.Gameplay;
+using Nucleo.Movement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -42,10 +43,10 @@ namespace Nucleo.World
             var dir = Vector2Int.zero;
             if (kb != null)
             {
-                if (kb.leftArrowKey.isPressed || kb.aKey.isPressed) dir.x -= 1;
-                if (kb.rightArrowKey.isPressed || kb.dKey.isPressed) dir.x += 1;
-                if (kb.upArrowKey.isPressed || kb.wKey.isPressed) dir.y -= 1;
-                if (kb.downArrowKey.isPressed || kb.sKey.isPressed) dir.y += 1;
+                if (ControlKeys.MenuLeftHeld) dir.x -= 1;
+                if (ControlKeys.MenuRightHeld) dir.x += 1;
+                if (ControlKeys.MenuUpHeld) dir.y -= 1;
+                if (ControlKeys.MenuDownHeld) dir.y += 1;
             }
             if (pad != null && dir == Vector2Int.zero)
             {
@@ -203,6 +204,7 @@ namespace Nucleo.World
                     break;
                 default: desc = Loc.T(t.textKey + ".desc"); break;
             }
+            desc = ControlKeys.Text(desc); // power texts name their keys as "{charge}", "{down} + {punch}"
             foreach (var line in PixelUi.WrapBalanced(name, (int)w))
             {
                 PixelUi.TextCentered(cx, y, line, hidden ? PixelUi.Dim : PixelUi.Amber);

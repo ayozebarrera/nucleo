@@ -115,6 +115,8 @@ namespace Nucleo.Tests
             var keys = new List<string> { "say.defeat.core", "hud.verb.coger" };
             foreach (var d in new[] { "forest", "serpent", "foreman", "warden", "shadow", "drowned", "guardian" }) keys.Add("say.defeat." + d);
             foreach (var k in new[] { "INSCRIPCION", "MEMORIA_1", "MEMORIA_2", "MEMORIA_3", "MEMORIA_4", "FRAGMENTO", "CORAZON" }) keys.Add("say.key." + k);
+            foreach (Nucleo.Gameplay.GameAction a in System.Enum.GetValues(typeof(Nucleo.Gameplay.GameAction))) keys.Add("action." + a); // ControlsScreen
+            foreach (var w in new[] { "space", "enter", "numpadEnter", "backspace", "leftShift", "rightShift", "leftCtrl", "rightCtrl", "leftAlt", "rightAlt" }) keys.Add("key." + w); // ControlKeys.Word
             foreach (var k in keys) { Assert.IsTrue(es.ContainsKey(k), "es: " + k); Assert.IsTrue(en.ContainsKey(k), "en: " + k); }
         }
 

@@ -1246,3 +1246,155 @@ DkkkD
 .DkD.
 .DDD.
 ..D..
+
+# Controls (OptionsScreen row and ControlsScreen, design/prototipos/movimiento.md "Controles").
+# Row icon: a bone keyboard with dark keys.
+@ opt_controls outline
+.bbbbbbbbb.
+.btbtbtbtb.
+.bbbbbbbbb.
+.btbtbtbtb.
+.bbbbbbbbb.
+.btbtttbtb.
+.bbbbbbbbb.
+.BBBBBBBBB.
+
+# Layout tiles: the arrow keys (classic, Hollow Knight) and WASD with a space bar (alternative).
+@ ctl_hk outline
+....bbb....
+....bhb....
+....bbb....
+bbb.bbb.bbb
+bhb.bab.bhb
+bbb.bbb.bbb
+BBB.BBB.BBB
+
+@ ctl_wasd outline
+...bbb.....
+...bhb.....
+...bbb.....
+bbbbbbbbb..
+bhbbhbbhb..
+bbbbbbbbb..
+...........
+bbbbbbbbbbb
+BBBBBBBBBBB
+
+# Device tabs.
+@ ctl_keyboard outline
+bbbbbbbbbbb
+btbtbtbtbtb
+bbbbbbbbbbb
+btbtbtbtbtb
+bbbbbbbbbbb
+bbtbtttbtbb
+BBBBBBBBBBB
+
+@ ctl_pad outline
+..bbbbbbb..
+.bbbbbbbbb.
+bbtbbbbbabb
+btttbbbahab
+bbtbbbbbabb
+bbbbbbbbbbb
+bbbb...bbbb
+.BB.....BB.
+
+# One icon per action (charge, ram and throw reuse the power icons PURIFICAR, FUERZA and LANZAR).
+@ ctl_jump outline
+.....h.....
+....hah....
+...haaah...
+..h.aaa.h..
+....aaa....
+....ara....
+....arr....
+...........
+sssssssssss
+ttttttttttt
+
+@ ctl_punch outline
+..bbbbb..h.
+.bbsbsbb.a.
+bbbbbbbbb..
+bsbbbbbbbah
+bbbbbbbbb..
+.bBBBBBb.a.
+..BBBBB..h.
+
+@ ctl_interact outline
+.bbbbbbbbb.
+bbbbbbbbbbb
+bbhbbhbbhbb
+bbbbbbbbbbb
+.BBBBBBBBB.
+..bB.......
+..B........
+
+@ ctl_map outline
+bbbbBBBbbbbB
+bhbbBBBbbbbB
+bbabBaBbbhbB
+bbbaBBaabbbB
+bbbbBBBbabbB
+bbbbBBBbbabB
+bbbbBBBbbbbB
+
+@ ctl_inventory outline
+....ttt....
+...t...t...
+.nnnnnnnnn.
+nnNnnnnnNnn
+nnnnnhnnnnn
+nnnnhahnnnn
+nnnnnhnnnnn
+nNnnnnnnnNn
+.NNNNNNNNN.
+
+@ ctl_up outline
+....h....
+...hah...
+..haaah..
+.haaaaah.
+...aaa...
+...aaa...
+...arr...
+...rrr...
+
+@ ctl_down outline
+...hhh...
+...aaa...
+...aaa...
+...aaa...
+.raaaaar.
+..raaar..
+...rar...
+....r....
+
+@ ctl_left outline
+...h.....
+..ha.....
+.haahhhh.
+haaaaaaa.
+.raaaaaa.
+..ra.....
+...r.....
+
+@ ctl_right outline
+.....h...
+.....ah..
+.hhhhaah.
+.aaaaaaah
+.aaaaaar.
+.....ar..
+.....r...
+
+@ ctl_reset outline
+...hhhh....
+.ha....ah..
+ha......a.h
+a.......aah
+a.......aa.
+ra.........
+.ra....ar..
+..rrrrr....

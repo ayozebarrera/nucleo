@@ -1,4 +1,5 @@
 using Nucleo.Gameplay;
+using Nucleo.Movement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -32,11 +33,11 @@ namespace Nucleo.World
         {
             var kb = Keyboard.current; var pad = Gamepad.current;
             int n = state.ownedVetas.Count;
-            bool up = (kb != null && (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)) || (pad != null && pad.dpad.up.wasPressedThisFrame);
-            bool down = (kb != null && (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)) || (pad != null && pad.dpad.down.wasPressedThisFrame);
-            bool act = (kb != null && (kb.jKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame);
-            bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) || (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame))
-                || (Time.frameCount > shownFrame + 1 && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame))); // interact opened it, interact closes it
+            bool up = ControlKeys.MenuUp || (pad != null && pad.dpad.up.wasPressedThisFrame);
+            bool down = ControlKeys.MenuDown || (pad != null && pad.dpad.down.wasPressedThisFrame);
+            bool act = (kb != null && (ControlKeys.ConfirmKey || kb.enterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame);
+            bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || ControlKeys.BackKey)) || (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame))
+                || (Time.frameCount > shownFrame + 1 && ControlKeys.Pressed(GameAction.Interact)); // interact opened it, interact closes it
             if (n > 0)
             {
                 if (up) sel = (sel + n - 1) % n;
@@ -50,7 +51,7 @@ namespace Nucleo.World
                     else Nucleo.Audio.NucleoAudio.Ui("ui_confirm");
                 }
             }
-            if (RootsOffered && Time.frameCount > shownFrame + 1 && ((kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))))
+            if (RootsOffered && Time.frameCount > shownFrame + 1 && ((kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.rightShoulder.wasPressedThisFrame)))
             { Open = false; WantsRoots = true; Nucleo.Audio.NucleoAudio.Ui("ui_move"); return true; }
             if (close) { Open = false; Nucleo.Audio.NucleoAudio.Ui("ui_move"); return true; }
 
@@ -127,7 +128,7 @@ namespace Nucleo.World
                     PixelUi.TextWrapped(new Rect(plaque.x + 8, plaque.y + 19, plaque.width - 16, h - 20), vDesc, PixelUi.Bone);
                 }
             }
-            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, Loc.T(RootsOffered ? "vetas.controls_roots" : "vetas.controls"), PixelUi.Dim);
+            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, ControlKeys.T(RootsOffered ? "vetas.controls_roots" : "vetas.controls"), PixelUi.Dim);
             PixelUi.End();
         }
 

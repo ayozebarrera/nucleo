@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Nucleo.Gameplay;
+using Nucleo.Movement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -61,7 +62,7 @@ namespace Nucleo.World
             ('k', "d97a3e", "map.legend.cracked_wall"), ('w', "4a2156", "map.legend.murky_water"), ('M', "f2d27a", "map.legend.trapdoor"),
         };
 
-        string Controls => Loc.T(Page < 2 ? "map.controls_mark" : "map.controls_inventory");
+        string Controls => ControlKeys.T(Page < 2 ? "map.controls_mark" : "map.controls_inventory");
 
         /// <summary>True if a room holds an altar joined to the root network (red de raíces sanas): its rest mark
         /// becomes the rooted flame. Set by the game; null: none.</summary>
@@ -87,10 +88,10 @@ namespace Nucleo.World
             var dir = Vector2.zero;
             if (kb != null)
             {
-                if (kb.leftArrowKey.isPressed || kb.aKey.isPressed) dir.x -= 1;
-                if (kb.rightArrowKey.isPressed || kb.dKey.isPressed) dir.x += 1;
-                if (kb.upArrowKey.isPressed || kb.wKey.isPressed) dir.y -= 1;
-                if (kb.downArrowKey.isPressed || kb.sKey.isPressed) dir.y += 1;
+                if (ControlKeys.MenuLeftHeld) dir.x -= 1;
+                if (ControlKeys.MenuRightHeld) dir.x += 1;
+                if (ControlKeys.MenuUpHeld) dir.y -= 1;
+                if (ControlKeys.MenuDownHeld) dir.y += 1;
             }
             if (pad != null)
             {
@@ -105,11 +106,11 @@ namespace Nucleo.World
             {
                 var digits = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key };
                 for (int i = 0; i < digits.Length; i++) if (digits[i].wasPressedThisFrame) pick = i;
-                if (kb.kKey.wasPressedThisFrame) pick = MapMarkers.Cycle(Glyph);
+                if (ControlKeys.KeyPressed(GameAction.Charge)) pick = MapMarkers.Cycle(Glyph);
             }
             if (pad != null && pad.buttonNorth.wasPressedThisFrame) pick = MapMarkers.Cycle(Glyph);
             if (pick >= 0 && pick != Glyph) { Glyph = pick; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
-            if ((kb != null && (kb.jKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame))
+            if ((kb != null && (ControlKeys.ConfirmKey || kb.enterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame))
                 togglePending = true;
         }
 

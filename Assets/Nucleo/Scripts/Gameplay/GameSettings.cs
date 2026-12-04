@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Nucleo.Gameplay
@@ -30,6 +31,14 @@ namespace Nucleo.Gameplay
         public string display = "";
         /// <summary>Camera shake on hits and bosses.</summary>
         public bool cameraShake = true;
+        /// <summary><see cref="controls"/> value for the Hollow Knight layout (the default).</summary>
+        public const string ControlsClassic = "hk";
+        /// <summary><see cref="controls"/> value for the WASD layout.</summary>
+        public const string ControlsAlternative = "wasd";
+        /// <summary>Keyboard layout: <see cref="ControlsClassic"/> or <see cref="ControlsAlternative"/> (ControlMap).</summary>
+        public string controls = ControlsClassic;
+        /// <summary>The keys and buttons the player rebound (ControlMap.Bind); empty: the presets.</summary>
+        public List<BindingOverride> bindings = new();
 
         /// <summary>Parses <paramref name="json"/> (fields left out keep their defaults; null, empty or broken JSON gives
         /// the defaults) and clamps it.</summary>
@@ -55,6 +64,10 @@ namespace Nucleo.Gameplay
             sfx = Math.Clamp(sfx, 0, Steps);
             language ??= "";
             if (display != Fullscreen && display != Windowed) display = "";
+            if (controls != ControlsClassic && controls != ControlsAlternative) controls = ControlsClassic;
+            bindings ??= new List<BindingOverride>();
+            bindings.RemoveAll(b => b == null || string.IsNullOrEmpty(b.control) || !Enum.TryParse(b.action, out GameAction _)
+                                    || (!b.pad && b.layout != nameof(ControlLayout.Classic) && b.layout != nameof(ControlLayout.Alternative)));
         }
 
         /// <summary>Moves the music notch by <paramref name="delta"/> (clamped); true when it changed.</summary>

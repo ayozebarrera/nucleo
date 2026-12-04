@@ -11,13 +11,69 @@ responde siempre en el mismo fotograma: el peso es de presentación, no de retra
 
 ## Mecánicas
 
-| Acción | Teclado | Mando | Qué hace |
+Las teclas de cada acción están en la sección **Controles** (más abajo); esta tabla dice qué hace cada una.
+
+| Acción | Qué hace |
+|---|---|
+| Andar | Acelera y frena con poca inercia; al girar, frena y vuelve a acelerar |
+| Saltar | Salto alto de lo que mide el gigante; soltar antes corta el salto; tiempo de coyote y búfer |
+| Golpe | Puñetazo al frente: rompe bloques agrietados, parada breve al acertar. Abajo + golpe en el aire es el **pisotón** (poder PISOTON) |
+| Concentrar y purificar | Mantener y soltar (el *Focus* de Hollow Knight): mientras se mantiene no se anda y la carga sube; al soltar golpea el suelo y una onda purifica con radio según la carga |
+| Embestida | El *dash*: embiste hacia donde mira (poder FUERZA) |
+| Lanzar | Lanza una piedra de luz; arriba + lanzar, hacia arriba (poder LANZAR) |
+| Interactuar | Hablar con el amigo, descansar en un altar (y, ya descansando, abrir las vetas), leer puertas antiguas. Aparece "Pulsa ↑ para …" (clásico) o "Pulsa E para …" (alternativo) abajo en el centro cuando se puede. En un diálogo, interactuar, saltar, golpe o Intro avanzan; al cerrar hay 0,4 s antes de poder volver a hablar. Mantener interactuar es Recogerse (recogerse.md) |
+| Mapa | Tocar: abre el mapa y se queda abierto (mapa completo) hasta volver a pulsar, Esc o B. Mantener más de 0,35 s: vistazo rápido que se cierra al soltar |
+| Inventario | Abre el mapa en la pestaña de inventario |
+| Pausa | Pausa (Esc / Start, fijo) |
+
+## Controles
+
+Decisión del desarrollador (2026-12-04): **los controles se basan en Hollow Knight**. Hay dos esquemas de teclado,
+elegibles en Opciones › Controles (por defecto el clásico), y cada acción se puede reasignar (como en HK: se elige la
+acción y se pulsa la tecla nueva). Todo vive en `ControlMap` (datos y reglas puras) y `ControlKeys` (lectura de teclas
+y nombres en pantalla); las asignaciones se guardan en `settings.json` (`GameSettings.controls` y `bindings`).
+
+| Acción | Clásico (Hollow Knight, por defecto) | Alternativo (WASD) | Mando (Xbox) |
 |---|---|---|---|
-| Andar | A/D o flechas | stick izquierdo | Acelera y frena con poca inercia; al girar, frena y vuelve a acelerar |
-| Saltar | Espacio | A / Cruz | Salto alto de lo que mide el gigante; soltar antes corta el salto; tiempo de coyote y búfer |
-| Golpe | J | X / Cuadrado | Puñetazo al frente: rompe bloques agrietados, parada breve al acertar |
-| Concentrar y purificar | K (mantener y soltar) | B / Círculo o gatillo derecho | Mientras se mantiene no se anda y la carga sube; al soltar golpea el suelo y una onda purifica con radio según la carga |
-| Interactuar | E | Y / Triángulo (botón norte) | Hablar con el amigo, descansar en un altar (y, ya descansando, abrir las vetas), leer puertas antiguas. Aparece "Pulsa E para …" abajo en el centro cuando se puede. Arriba ya no interactúa: solo trepa. En un diálogo, E, Espacio, J o Intro (A, X o Y en mando) avanzan; al cerrar hay 0,4 s antes de poder volver a hablar |
+| Andar / mirar / apuntar | ← → ↑ ↓ | A D W S (y las flechas) | stick izquierdo / cruceta |
+| Saltar | Z | Espacio | A |
+| Golpe | X | J | X |
+| Concentrar y purificar (mantener) | A (el *Focus* de HK) | K | B |
+| Embestida (el *dash*) | C | L (y Mayús) | RT |
+| Lanzar | S (el *Super Dash* de HK) | U | LT |
+| Interactuar | E, y ↑ cuando hay algo con lo que interactuar | E, y W cuando hay algo | Y, y stick arriba |
+| Mapa (mantener = vistazo, tocar = completo) | Tab | Tab (y M) | LB |
+| Inventario | I | I | View (Select) |
+| Pausa | Esc | Esc | Menu (Start) |
+
+- **Correspondencia con HK** (decidida por recomendación): saltar Z, golpe X, la carga de purificar en A como el Focus
+  (es una acción de mantener), embestida en C como el dash, lanzar en S, interactuar con arriba además de E, mapa Tab,
+  inventario I, pausa Esc. HK no tiene equivalente de "Quick Cast" ni de "Dream Nail" aquí: D queda libre.
+- **Arriba interactúa** solo en el fotograma en que se pulsa, con algo interactuable al alcance, de pie en el suelo y
+  sin andar (como en HK); así mirar arriba, apuntar el lanzamiento y trepar una liana siguen funcionando. Los pilotos
+  automáticos no usan esta regla (pulsan interactuar ellos).
+- **Alternativo**: el esquema de antes, con dos cambios por choque con el inventario: lanzar pasa de I a U, e I es el
+  inventario. M sigue abriendo el mapa.
+- **Menús**: las flechas eligen siempre (WASD solo en el alternativo, porque en el clásico A y S son de juego).
+  Aceptar: Z o Intro (clásico), J o Intro (alternativo), A en mando. Volver: X o Esc (clásico), Esc (alternativo), B.
+  Esc e Intro no se pueden reasignar.
+- **Mando**: las raíces se abren desde el descanso con RB (LB es el mapa); en el mapa las pestañas cambian con LT / RT
+  / RB (Q / E en teclado).
+- **Reasignar** (Opciones › Controles, pantalla `ControlsScreen`): pestañas Teclado / Mando, una losa por acción con
+  su icono y su tecla; "Restablecer" vuelve al preajuste del esquema (o del mando). Una tecla que ya usa otra acción no
+  se rechaza: las dos losas se ponen en rojo y se ofrece intercambiarlas (aceptar) o dejarlo así (volver). En mando
+  las direcciones (stick y cruceta) y la pausa son fijas.
+- **Avisos en pantalla**: todo texto que nombra una tecla (avisos "Pulsa … para …", ayudas al pie de los menús, panel
+  de poder nuevo, descripciones del inventario) usa fichas como `{charge}` o `{down} + {punch}` que se rellenan con la
+  tecla del esquema activo y del dispositivo en uso, incluida la reasignación. El prólogo no tiene avisos de tecla.
+- **Combinaciones**: cada verbo es una acción del Input System con todas sus teclas, así que dirección + golpe, salto
+  + golpe y abajo + golpe son varias acciones pulsadas a la vez, sin lecturas de teclas sueltas en el juego. (El
+  límite físico de teclas simultáneas de algunos teclados no se puede corregir por software.)
+- **Pogo** (abajo + golpe en el aire rebota en pinchos y enemigos, como en HK): **ya existe**, es el pisotón
+  (`design/sistemas/pisoton.md` § 3.6: rebota en enemigos, jefes, costra, raíces, espinas y la estera del agua turbia;
+  las cadenas no tienen límite). Diferencia con HK: se desbloquea con el poder PISOTON y es una caída a plomo, no un
+  tajo hacia abajo. **Propuesta abierta** (no implementada): valorar si el golpe hacia abajo debe rebotar también antes
+  de tener el poder, como el pogo de HK desde el principio.
 
 ## Valores ajustables (`Assets/Nucleo/Data/giant-motor.json`)
 
