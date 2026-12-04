@@ -270,7 +270,7 @@ namespace Nucleo.World
                     PixelUi.Fill(new Rect(rect.xMax - 7, rect.y + 1, 6, 6), PixelUi.Ink);
                     PixelUi.Fill(new Rect(rect.xMax - 6, rect.y + 2, 4, 4), corrupt);
                 }
-                if (here) hereName = r.name;
+                if (here) hereName = Loc.RoomName(r);
 
                 var grid = new RoomGrid(r.grid);
                 Rect Cell(Rect cells) => new(rect.x + cells.xMin * s, rect.y + (grid.H - cells.yMax) * s, Mathf.Max(1f, cells.width * s), Mathf.Max(1f, cells.height * s));
@@ -465,7 +465,7 @@ namespace Nucleo.World
                 if (WorldMap.HasRest(r)) { PixelUi.IconCentered("map_rest", box.center.x, box.center.y); rests = true; }
                 if (r.id == currentRoom)
                 {
-                    hereName = r.name;
+                    hereName = Loc.RoomName(r);
                     PixelUi.Outline(new Rect(box.x - 1, box.y - 1, box.width + 2, box.height + 2), PixelUi.Teal);
                 }
             }
