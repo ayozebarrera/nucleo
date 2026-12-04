@@ -12,6 +12,7 @@ namespace Nucleo.Tests
     /// rule, over the shipped data.</summary>
     public sealed class CampTests
     {
+        const string PrologueSeen = "prologo:visto";
         const string Stone = "PIEDRA_LUZ", Seed = "SEMILLA", Water = "AGUA_LIMPIA", Canteen = "CANTIMPLORA", Compass = "BRUJULA";
         const int JarGrieta = 0, JarBosque = 1, JarLagos = 2, JarRuinas = 3, ReqStone = 0, ReqSeed = 1, ReqWater = 2, ReqCompass = 3;
 
@@ -19,11 +20,11 @@ namespace Nucleo.Tests
         static DialogueDef Friend() => JsonUtility.FromJson<DialogueDef>(Data("Dialogue/amigo.json"));
         static CampConfig Config() => CampConfig.FromJson(Data("campamento.json"));
 
-        /// <summary>A save after the prologue, back in G1 for the first time: the friend is down, nothing said yet.</summary>
+        /// <summary>A save after the prologue, back in G1 for the first time: the camp is set up, nothing said yet.</summary>
         static GameState FirstReturn(params string[] keys)
         {
             var s = new GameState();
-            s.SetFlag(Camp.FriendUpFlag); s.SetFlag(Camp.FriendDownFlag);
+            s.SetFlag(PrologueSeen); s.SetFlag(Camp.SetUpFlag);
             foreach (var k in keys) s.Give(k);
             return s;
         }
@@ -75,10 +76,49 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void Stage_FirstArrival_OnlyTheLantern()
+        public void Stage_FirstArrival_IsE0_TheFriendByHisLantern()
         {
-            var s = new GameState(); s.SetFlag(Camp.FriendUpFlag);
+            var s = new GameState(); s.SetFlag(PrologueSeen); s.Visit("G1");
             Assert.That(Camp.Stage(s, Config()).camp, Is.False);
+        }
+
+        [Test]
+        public void LeavingG1_SetsTheCampUp_TheVillageAndG1DoNot()
+        {
+            var s = new GameState();
+            foreach (var r in new[] { "P1", "P2", "P3", "G1" }) Camp.OnRoomEntered(s, r);
+            Assert.That(Camp.CampSet(s), Is.False);
+            Camp.OnRoomEntered(s, "G2");
+            Assert.That(Camp.CampSet(s), Is.True);
+            Camp.OnRoomEntered(s, "G1");
+            Assert.That(Camp.CampSet(s), Is.True, "once set up it stays");
+        }
+
+        [Test]
+        public void Migrate_OldFriendDown_IsTheCampSetUp()
+        {
+            var s = new GameState(); s.SetFlag(Camp.LegacyUpFlag); s.SetFlag(Camp.LegacyDownFlag); s.Visit("G1");
+            Assert.That(Camp.Migrate(s), Is.True);
+            Assert.That(Camp.CampSet(s), Is.True);
+            Assert.That(Camp.Migrate(s), Is.False, "a second load changes nothing");
+        }
+
+        [Test]
+        public void Migrate_OldFriendUpOnly_LoadsInE0()
+        {
+            var s = new GameState(); s.SetFlag(Camp.LegacyUpFlag); s.Visit("G1");
+            Assert.That(Camp.Migrate(s), Is.False);
+            Assert.That(Camp.CampSet(s), Is.False);
+        }
+
+        [Test]
+        public void Migrate_SaveFromBeforeThePrologue_PastG1_HasTheCamp()
+        {
+            var s = new GameState(); s.Visit("G1"); s.Visit("G4");
+            Assert.That(Camp.Migrate(s), Is.True);
+            Assert.That(Camp.CampSet(s), Is.True);
+            var fresh = new GameState(); fresh.Visit("G1");
+            Assert.That(Camp.Migrate(fresh), Is.False, "a new game still in G1: E0");
         }
 
         [Test]

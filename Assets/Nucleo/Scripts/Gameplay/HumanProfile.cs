@@ -54,11 +54,9 @@ namespace Nucleo.Gameplay
         /// <summary>Clothes.</summary>
         public static readonly string[] Clothes = { "apron-skirt", "long-tunic", "vest-shirt", "shawl" };
         /// <summary>Props held in a hand (empty: none).</summary>
-        public static readonly string[] Props = { "", "basket", "broom", "lantern", "bucket", "sack", "cane" };
-        /// <summary>Chores done standing (empty: none).</summary>
-        public static readonly string[] Chores = { "", "sweep", "shutters", "well", "laundry", "watch" };
+        public static readonly string[] Props = { "", "basket", "broom", "lantern", "bucket", "sack", "cane", "tablet", "flask" };
 
-        /// <summary>Profile id (placements refer to it).</summary>
+        /// <summary>Profile id (the vignettes' actors refer to it).</summary>
         public string id = "";
         /// <summary>Height to the top of the head (m).</summary>
         public float height = 1.7f;

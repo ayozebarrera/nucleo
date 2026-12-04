@@ -59,7 +59,6 @@
     { "clip": "amber_pick", "max": 3 },
     { "clip": "amber_recover", "max": 1 },
     { "clip": "step_stone", "max": 3 },
-    { "clip": "guard_step", "max": 2 },
     { "clip": "drip", "max": 2 },
     { "clip": "ui_move", "max": 2 },
     { "clip": "door_close", "max": 2 },

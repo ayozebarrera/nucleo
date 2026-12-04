@@ -1424,3 +1424,16 @@ a.......aa.
 ra.........
 .ra....ar..
 ..rrrrr....
+
+# The "!" over the friend's head in the prologue's vignette 6 (prologo-escena.md): he has heard. Amber with a light edge.
+@ mark_alert outline
+.hh.
+haar
+haar
+haar
+haar
+.ar.
+.ar.
+....
+.hr.
+.ar.

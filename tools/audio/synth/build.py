@@ -104,8 +104,8 @@ add("Music", "prologue_theme", M.prologue_theme, T_PROLOGUE, "integrated", True)
 add("Music", "ending_theme", M.ending_theme, T_PROLOGUE, "integrated", True)
 
 # Added by the mix pass (design/audio/mezcla.md section 4): enemy tells -21 (T_ACT-2) played at 0.5-0.6 -> -25 in game;
-# enemy_defeat -19 at 0.6 -> -23.4; glyph_wake -22; heart_bloom -19; regen_tick -26; guard_step -26; guard_alert and
-# seed_spit -21; cart_roll -23; camp_fire -31 integrated; title_night as the other beds; theme_bosque like theme_grieta.
+# enemy_defeat -19 at 0.6 -> -23.4; glyph_wake -22; heart_bloom -19; regen_tick -26; seed_spit -21;
+# cart_roll -23; camp_fire -31 integrated; title_night as the other beds; theme_bosque like theme_grieta.
 T_TELL, T_CAMP = T_ACT - 2, -31.0
 for nm in ("polilla", "brote", "escarabajo", "raiz", "enjambre"):
     add("Sfx", f"tell_{nm}", getattr(N, f"tell_{nm}"), T_TELL)
@@ -121,9 +121,6 @@ add("Sfx", "heart_stone_full", N.heart_stone_full, T_ACT)
 for v in range(3):
     add("Sfx", f"amber_pick_{v+1}", lambda v=v: N.amber_pick(v), T_SOFT)
 add("Sfx", "amber_recover", N.amber_recover, T_ACT)
-for v in range(3):
-    add("Sfx", f"guard_step_{v+1}", lambda v=v: N.guard_step(v), T_SOFT)
-add("Sfx", "guard_alert", N.guard_alert, T_TELL)
 add("Sfx", "cart_roll", N.cart_roll, T_STEP)
 add("Ambience", "camp_fire", N.camp_fire, T_CAMP, "integrated", True)
 add("Ambience", "title_night", N.title_night, T_AMB, "integrated", True)
