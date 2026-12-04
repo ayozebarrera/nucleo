@@ -6,10 +6,10 @@ using UnityEngine;
 namespace Nucleo.World
 {
     // ------------------------------------------------------------------ red de raíces sanas (design/sistemas/red-raices.md)
-    // Resting at a connected altar, the altar screen offers the root network (Q / LB / RB); choosing an altar fades to
-    // black, the golem sinks into the rock and wakes curled up at the chosen altar. Data: Resources/red-raices.json;
+    // Resting at a connected altar, Q / LB (or the altar screen's Q / LB / RB) opens the root network; choosing an altar
+    // sinks the golem into the rock among healthy roots (ZoneGame.RaicesViaje.cs) and it rises curled up at the chosen altar. Data: Resources/red-raices.json;
     // rules: RootNetwork. QA: -nucleoRoots <s>[,sel[,delay]] curls the golem up at the room's altar at s, opens the
-    // network with destination 'sel' chosen and travels 'delay' s later (default 2.5).
+    // network with destination 'sel' chosen and travels 'delay' s later (default 2.5); -nucleoRootsOpen <s> opens it later.
     public sealed partial class ZoneGame
     {
         RootNetworkDef roots;
@@ -27,6 +27,9 @@ namespace Nucleo.World
 
         void RootsArgs()
         {
+            // -nucleoRootsOpen <s>: with -nucleoRoots, the golem only curls up at its time and the network opens at s
+            // (captures of the rest hint first).
+            rootsQaOpenAt = float.TryParse(ArgValue("-nucleoRootsOpen", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float o) ? o : -1f;
             var a = ArgValue("-nucleoRoots", "").Split(',');
             if (a[0] == "" || !float.TryParse(a[0], NumberStyles.Float, CultureInfo.InvariantCulture, out rootsQaAt)) { rootsQaAt = -1f; return; }
             rootsQaSel = a.Length > 1 && int.TryParse(a[1], out int s) ? s : 0;
@@ -45,6 +48,7 @@ namespace Nucleo.World
         // Called every frame from Update, after the altar screen.
         void RootsTick()
         {
+            RootsRestKey();
             if (rootsQaAt >= 0f && ShotClock >= rootsQaAt && room != null)
             {
                 rootsQaAt = -1f;
@@ -55,8 +59,13 @@ namespace Nucleo.World
                     giant.transform.position = new Vector3(altar.SeatX, altar.WorldBounds.min.y, 0f);
                     giant.Rest(); restingAt = altar; altar.SetResting(true); restStartedAt = Time.time;
                 }
-                if (RootsOffered) OpenRoots(rootsQaSel);
+                if (RootsOffered) { if (rootsQaOpenAt < 0f) OpenRoots(rootsQaSel); }
                 else Debug.Log($"[Raices] nothing to offer at {room.Def.id} (connected={RootConnected(room.Def.id)})");
+            }
+            if (rootsQaOpenAt >= 0f && ShotClock >= rootsQaOpenAt && rootsQaAt < 0f)
+            {
+                rootsQaOpenAt = -1f;
+                if (RootsOffered && !rootScreen.Open) OpenRoots(rootsQaSel);
             }
             if (rootsQaTravelAt >= 0f && ShotClock >= rootsQaTravelAt)
             {
@@ -89,7 +98,7 @@ namespace Nucleo.World
             Debug.Log($"[Raices] travel {from} -> {to.room} t={ShotClock:F2}");
             Nucleo.Audio.NucleoAudio.Ui(Roots.sinkSound);
             float outS = Mathf.Max(0.05f, Roots.fadeOut), inS = Mathf.Max(0.05f, Roots.fadeIn);
-            for (float t = 0; t < outS; t += Time.deltaTime) { fade = t / outS; yield return null; }
+            yield return RootSink(); // roots grow round the golem, it sinks into the rock, the screen goes black
             fade = 1f;
             if (restingAt != null) { restingAt.SetResting(false); restingAt = null; }
             LoadRoom(to.room, null, Vector2.zero);
@@ -102,7 +111,7 @@ namespace Nucleo.World
             state.saveRoom = to.room; state.saveX = giant.transform.position.x; state.saveY = giant.transform.position.y;
             state.health = loadout.MaxHealth; core?.FillToMax();
             Save();
-            for (float t = 0; t < inS; t += Time.deltaTime) { fade = 1f - t / inS; yield return null; }
+            yield return RootEmerge(); // the fade clears as the golem rises out of the altar with the roots
             fade = 0f;
             Nucleo.Audio.NucleoAudio.Ui(Roots.wakeSound);
             giant.InputLocked = false;

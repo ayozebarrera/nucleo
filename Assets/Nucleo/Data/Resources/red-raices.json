@@ -10,5 +10,7 @@
     { "zone": "G", "room": "G9", "needFlags": ["G11:boss"] },
     { "zone": "B", "room": "B8", "needFlags": ["B10:boss"] },
     { "zone": "L", "room": "L6", "needFlags": ["L8:boss"] }
-  ]
+  ],
+  "sinkSeconds": 1.1,
+  "emergeSeconds": 1.2
 }

@@ -10,7 +10,7 @@ arriba a la luz que sube desde abajo, cada vez más fuerte, hasta el propio núc
 - Código: `ZoneLight` / `ZoneLightDriver` (`Assets/Nucleo/Scripts/Rendering/`) empujan cada frame la luz del bioma actual
   al composite (`NucleoComposite.shader`, función `ZoneLight`): luz clave escalonada, haces opcionales, contraste, sombras
   teñidas, luces teñidas, oscurecer la corrupción, borde de luz (rim) en el plano de juego y exposición de zona.
-- Un bioma **sin bloque** se dibuja sin el pase de luz. Así quedan Lagos, Ruinas y Núcleo hasta que se construyan.
+- Un bioma **sin bloque** se dibuja sin el pase de luz.
 - Test: `Assets/Tests/EditMode/ZoneLightTests.cs` (los biomas construidos tienen luz, rangos sanos, la Grieta más oscura
   que el Bosque, el Pueblo sin haces).
 - Capturas de referencia: `production/qa/evidence/luz-zonas/` (P2, G1, G2, G7, B1, B3, B10, título, mapa).
@@ -28,15 +28,14 @@ arriba a la luz que sube desde abajo, cada vez más fuerte, hasta el propio núc
 | **Las Ruinas** | Haces fríos entre columnas | Ciudad del pueblo de piedra: columnas y muros rotos de piedra clara, runas turquesa en piedras caídas | `exposure 0.6`, `shaftStrength 0.5` |
 | **Los Hornos** | Brasas que suben desde abajo | Forja del pueblo de piedra: humo marrón, pilares perdidos en la oscuridad, escoria que brilla en el suelo, chispas que suben. Sombra cálida (no morada). Decidido por mí siguiendo la línea elegida (2026-12-03, noche) | `exposure 0.85`, `colorK 0.85`, `keyY -0.15`, `shadow 2a0e06` |
 | **Aguas muertas** | Casi ninguna: el núcleo del gigante | Agua negra azulada, árboles muertos ahogados, niebla espesa; pocos destellos de alga azul pálido. Decidido por mí siguiendo la línea elegida (2026-12-03, noche) | `exposure 0.36`, `colorK 0.25`, `shaftStrength 0` |
+| **Lagos** | El agua turquesa y las setas, desde abajo | Caverna lacustre (arte-lagos, 2026-12-04): paleta de agua honda, del azul casi negro al turquesa; luz clave turquesa bien por debajo de la pantalla (`keyY -0.55`, 5 escalones, `keyFalloff 0.22`: un halo suave, no una cúpula que lave la escena), apertura tenue (0,12), sin haces; las sombras índigo de la dirección C (elegida el 2026-12-03) se quedan. Estalagmitas y estalactitas mojadas en la niebla, arcos de roca, juncos, algas colgando, setas turquesa que brillan, nenúfares sobre el agua honda; el agua más visible (`agua.json`: cuerpo 0,2, superficie 1,0, banda clara bajo la superficie en dos escalones y destellos que derivan; G10 y Aguas muertas comprobadas, capturas G10 y M1). Pocas esquirlas de ámbar: anuncian las Ruinas. Capturas: `production/qa/evidence/arte-lagos/` (antes y después) | `exposure 0.76`, `colorK 0.3`, `keyY -0.55`, `shadow 0c1440` |
 
 ## Zonas previstas (sin bloque todavía)
 
 | Zona | Fuente | Plan |
 |---|---|---|
-| **Lagos** | Anochecer en ruinas ahogadas | Elegida la dirección C (2026-12-03): luz fría violeta desde arriba a la izquierda, sombras índigo, niebla, sin haces; destellos ámbar que anuncian las Ruinas. Más oscura que el Bosque (luminancia media ~0,24 frente a ~0,36 en B1/B2). |
 | **Ruinas** | Vetas de ámbar | Luz ámbar desde abajo que sale de las vetas; sombras frías para que el ámbar destaque. |
 | **Núcleo** | El propio núcleo | La luz más fuerte del juego, desde abajo; el final del descenso. |
 
-Las tres previstas necesitan luz desde abajo: la luz clave admite `keyY` fuera de la pantalla, pero los haces están
-pensados para caer desde arriba. Al construir Lagos habrá que comprobar si basta con `keyY < 0` o hace falta invertir los
-haces en el shader.
+Luz desde abajo: basta con `keyY < 0` y sin haces (Sima, Hornos, Lagos); los haces siguen pensados para caer desde
+arriba.

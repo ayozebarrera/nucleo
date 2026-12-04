@@ -54,8 +54,9 @@ namespace Nucleo.Tests
             Assert.That(f.LightFor("grieta").exposure, Is.LessThan(f.LightFor("bosque").exposure), "the grieta is penumbra");
             Assert.That(f.LightFor("pueblo").shaftStrength, Is.EqualTo(0f), "pueblo: soft moonlight, no shaft fan");
             var lagos = f.LightFor("lagos");
-            Assert.That(lagos, Is.Not.Null, "lagos: drowned ruins at dusk");
-            Assert.That(lagos.shaftStrength, Is.EqualTo(0f), "lagos: still dusk light, no shafts (look C, developer 2026-12-03)");
+            Assert.That(lagos, Is.Not.Null, "lagos: the lake cavern");
+            Assert.That(lagos.shaftStrength, Is.EqualTo(0f), "lagos: still light, no shafts (look C, developer 2026-12-03)");
+            Assert.That(lagos.keyY, Is.LessThan(0f), "lagos: the turquoise light comes from the water below (arte-lagos, 2026-12-04)");
             Assert.That(lagos.exposure, Is.LessThan(f.LightFor("bosque").exposure), "lagos: deeper than the last sun");
         }
 

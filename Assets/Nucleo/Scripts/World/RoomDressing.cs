@@ -557,7 +557,8 @@ namespace Nucleo.World
         /// <paramref name="height"/>; <paramref name="map"/> chooses a material per source material name.</summary>
         /// <summary>
         /// Places one item of a background slot. Model names starting with "proc:" are soft procedural shapes
-        /// (proc:round, proc:tall, proc:lean trees; proc:bush; proc:boulder) using the slot's material (bark, rock) and
+        /// (proc:round, proc:tall, proc:lean trees; proc:bush; proc:boulder; proc:spire, a rock spire, proc:hang,
+        /// the same hanging from above the room, and proc:arch, a rock arch) using the slot's material (bark, rock) and
         /// leaves (canopy); anything else is a model from kit.models.
         /// </summary>
         GameObject PutSlot(BiomeSlot s, string name, Vector3 local, float height, float yaw, int k, float crown = 0f)
@@ -581,6 +582,19 @@ namespace Nucleo.World
                 case "bush":
                     go = Put("SoftBush", ProcMesh.Bush(sd, height), leaves, local, false);
                     break;
+                case "spire":
+                case "hang":
+                    // a rock spire (the Lagos' cavern): standing on the band's hill, or hanging from above the room's
+                    // ceiling down into the haze (a wet stalactite of the far vault)
+                    float sr = height * (0.12f + 0.06f * H01(k, 6, 78));
+                    go = Put(kind == "hang" ? "SoftStalactite" : "SoftSpire", ProcMesh.Spire(sd, height, sr), M(s.material),
+                        kind == "hang" ? new Vector3(local.x, Grid.H + 1.5f, local.z) : local, false);
+                    if (kind == "hang") { go.transform.localRotation = Quaternion.Euler(0f, turn, 180f); return go; }
+                    break;
+                case "arch":
+                    go = Put("SoftArch", ProcMesh.Arch(sd, height), M(s.material), local, false);
+                    go.transform.localRotation = Quaternion.Euler(0f, turn * 0.3f, 0f);
+                    return go;
                 case "boulder":
                     float w = height * (1.1f + 0.5f * H01(k, 6, 77));
                     go = Put("SoftBoulder", ProcMesh.SmoothRock(sd, new Vector3(w, height, w * 0.8f), 0.3f, 5), M(s.material), local + Vector3.up * height * 0.35f, false);
