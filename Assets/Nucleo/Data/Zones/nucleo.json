@@ -44,7 +44,7 @@
    "light": true,
    "boss": false,
    "mapX": 26,
-   "mapY": 14,
+   "mapY": 9,
    "note": "Al pie del Pozo: un último descanso antes del corazón del mundo."
   },
   {
@@ -98,7 +98,7 @@
    "light": false,
    "boss": true,
    "mapX": 27,
-   "mapY": 14,
+   "mapY": 9,
    "note": "Jefe final: La Sombra del núcleo (docs/enemigos.md), el propio gólem del jugador hecho de corrupción. Al caer se deshace en luz hacia la puerta del núcleo."
   },
   {
@@ -137,7 +137,7 @@
    "light": true,
    "boss": false,
    "mapX": 29,
-   "mapY": 14,
+   "mapY": 9,
    "note": "El núcleo del mundo. El gigante lo purifica: final (la escena aún no existe)."
   }
  ]

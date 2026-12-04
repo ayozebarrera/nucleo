@@ -105,8 +105,10 @@ def door_cell(room, door, s):
     """Offset (cx, cy) of the cell of <room> its door on side s sits on (an off-edge door: the middle of side s)."""
     cw, ch = cells(room)
     k = edge_cells(room, s).get(door)
-    if k is None:
-        k = ((ch if s in "LR" else cw) - 1) // 2
+    if k is None:  # a door no exit names: the cell nearest its middle; a fall point: the edge's middle cell
+        sp = ml.door_span(room["grid"], door) if door else None
+        n, length = (ch, ml.size(room)[1]) if s in "LR" else (cw, ml.size(room)[0])
+        k = min(int((sp[1] + sp[2] + 1) / 2 * n / length), n - 1) if sp and sp[0] == s else (n - 1) // 2
     return {"L": (0, k), "R": (cw - 1, k), "T": (k, 0), "B": (k, ch - 1)}[s]
 
 
@@ -302,6 +304,20 @@ class Search:
                     grew = True
         return moved
 
+    def group(self, pos, i, size):
+        """Up to <size> rooms of i's zone reached from i through pairs that meet."""
+        group, edge = {i}, [i]
+        while edge and len(group) < size:
+            j = edge.pop()
+            for l in self.nb[j]:
+                o = l[2] if l[0] == j else l[0]
+                if o not in group and self.rooms[o]["zone"] == self.rooms[i]["zone"] and self.state(pos, l)[:2] == (0, 0):
+                    group.add(o)
+                    edge.append(o)
+                    if len(group) >= size:
+                        break
+        return group
+
     def cost(self, pos):
         occ = set()
         for i in self.ids:
@@ -380,15 +396,27 @@ class Search:
             temp = 6.0 * (1 - t / iters) + 0.05
             i = rnd.choice(self.ids)
             if rnd.random() < 0.3 and self.nb[i]:
-                a, da, b, db, s = rnd.choice(self.nb[i])
-                e = expected(self.rooms, pos, a, da, b, db, s) if b == i else expected(self.rooms, pos, b, db, a, da, OPP[s])
-                old = pos[i]
-                pos[i] = e
-                if (e == old or not all(self.valid(pos, q) for q in self.nb[i])
-                        or any(o != i and self.over(pos[o], o, e, i) for o in self.ids)):
-                    pos[i] = old
+                # jump: i (and, half the time, the rooms of its zone joined to it by pairs that meet) moves to where one
+                # of the group's pairs to the outside wants it, if every pair stays in line and nothing overlaps
+                group = self.group(pos, i, rnd.randint(2, 6)) if rnd.random() < 0.5 else {i}
+                outs = [l for j in group for l in self.nb[j] if (l[0] in group) != (l[2] in group)]
+                if not outs:
                     continue
-                moved, back = {i}, (old[0] - e[0], old[1] - e[1])
+                a, da, b, db, s = rnd.choice(outs)
+                j = b if b in group else a
+                e = expected(self.rooms, pos, a, da, b, db, s) if b == j else expected(self.rooms, pos, b, db, a, da, OPP[s])
+                d = (e[0] - pos[j][0], e[1] - pos[j][1])
+                if d == (0, 0):
+                    continue
+                for k in group:
+                    pos[k] = (pos[k][0] + d[0], pos[k][1] + d[1])
+                touched = {l for k in group for l in self.nb[k]}
+                if (not all(self.valid(pos, q) for q in touched)
+                        or any(o not in group and self.over(pos[o], o, pos[k], k) for k in group for o in self.ids)):
+                    for k in group:
+                        pos[k] = (pos[k][0] - d[0], pos[k][1] - d[1])
+                    continue
+                moved, back = group, (-d[0], -d[1])
             else:
                 d = rnd.choice(steps)
                 moved = self.push(pos, i, d)

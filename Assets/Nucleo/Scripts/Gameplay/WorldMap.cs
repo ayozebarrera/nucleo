@@ -114,7 +114,9 @@ namespace Nucleo.Gameplay
                 k[i] = i == ds.Count - 1 ? Mathf.Min(k[i], n - 1) : Mathf.Min(k[i], k[i + 1] - (ds[i].to != ds[i + 1].to ? 1 : 0));
                 k[i] = Mathf.Max(k[i], 0);
             }
-            int at = (n - 1) / 2;
+            // A door no exit names (or a fall point) sits on the cell nearest its middle, or the edge's middle cell.
+            var own = MapLayout.DoorSpan(room, door);
+            int at = own.edge == edge ? Mathf.Min((int)((own.from + own.to + 1) / 2f * n / (side ? h : w)), n - 1) : (n - 1) / 2;
             for (int i = 0; i < ds.Count; i++) if (ds[i].door == door) { at = k[i]; break; }
             return edge switch
             {

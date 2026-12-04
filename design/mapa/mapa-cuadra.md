@@ -32,12 +32,12 @@ puertas a salas distintas caen en la misma celda se reparten en orden a las celd
 
 ## Resultado (2026-12-04)
 
-97 conexiones: **79 se tocan, 18 en línea más lejos, 0 desalineadas, 0 solapes.** Todas las bajadas quedan en la
+97 conexiones: **80 se tocan, 17 en línea más lejos, 0 desalineadas, 0 solapes.** Todas las bajadas quedan en la
 misma columna que su hueco; todas las puertas laterales, a su altura.
 
 ## Lo que no cuadra del todo, y por qué
 
-Las 18 conexiones que quedan "más lejos" están en su línea (misma columna o misma fila) pero no pegadas. No se pueden
+Las 17 conexiones que quedan "más lejos" están en su línea (misma columna o misma fila) pero no pegadas. No se pueden
 pegar todas: el mundo tiene bucles, y las salas reales de un bucle no cierran sobre la rejilla de celdas (por ejemplo,
 el bucle G2-G3-G4-G6-G7-G8 sube y baja con salas de tamaños distintos). Al cerrar el bucle una de sus puertas tiene que
 estirarse. La búsqueda elige estirar la que menos estorba y mantiene el hueco vacío (la barra nunca pasa por debajo de
@@ -62,7 +62,6 @@ otra sala, para que no parezca que la puerta lleva a otra).
 | L3.5 → L5 (suelo) | 2 | L5 (2 celdas) dejaría a L10 sin sitio bajo el otro agujero de L3; L10 va pegado y L5 una fila más abajo |
 | R4.3 → R6 (lateral) | 4 | bucle Ruinas-Lagos-Hornos-Cornisa (R4-R2-…-K8-R9-R8-R6) |
 | K8.2 → R9 (suelo) | 7 | el mismo bucle |
-| N1.1 → H2 (techo) | 6 | el Pozo baja al Núcleo: el Núcleo cuelga bajo las Ruinas y queda 5 celdas por debajo del fondo del pozo |
 
 Otra observación que queda: **G10 suelta** (no toca ninguna sala de La Grieta). G10 baja de G2 y sale a las Aguas
 muertas (M0), así que queda entre la Sima y las Aguas.
