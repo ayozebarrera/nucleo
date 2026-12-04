@@ -1,8 +1,8 @@
 # Lagos Turquesa (L1–L10): especificación del hito M4 (propuesta, 2026-12-02)
 
-> Estado: **propuesta** para el hito M4. Mismo formato que `design/zonas/bosque-hundido-m3.md`. No hay salas
-> construidas: esto dice qué construir en un futuro `tools/design/salas_lagos.py` (mismo DSL y validador,
-> `tools/design/salas_lib.py`). Grafo del juego, catálogo de cerrojos y esferas: `design/mapa/puzzle-del-mundo.md`
+> Estado (2026-12-04): **construida** en `tools/design/salas_lagos.py` (12 salas). Lo construido manda; las diferencias
+> con esta propuesta están en "Construido (2026-12-04)", justo debajo de las decisiones. Mismo DSL y validador
+> (`tools/design/salas_lib.py`). Grafo del juego, catálogo de cerrojos y esferas: `design/mapa/puzzle-del-mundo.md`
 > (D1–D10 aprobadas; este documento añade las aristas de los Lagos allí). Decisiones de combate y de ritmo de poderes:
 > `design/concepto.md`. Reglas de arte: `design/arte/nivel-de-estilo.md`. Vetas: `design/sistemas/vetas.md`.
 > La Grieta: `design/zonas/la-grieta.md` (G10 Lago oscuro se especifica aquí, porque se construye con los Lagos).
@@ -24,6 +24,51 @@ LD1–LD10: el desarrollador las revisó una a una y eligió la opción recomend
 | LD9 | ¿Qué abre la Cascada muerta (L2)? | **Presa de costra en lo alto:** la corrupción embalsó el río y mató la cascada. Purificarla abre el paso al cauce (→ L3) y **la cascada vuelve a caer** por la garganta (cambio visible, sonido de agua). Repaso de PURIFICAR con propósito. | Sin presa: la garganta es solo una subida con setas. |
 | LD10 | Fases de la Serpiente. | **Dos** (cambio al 50 %), como la jefa del bosque en espíritu: sin nodos ni aturdimientos, avisos ≥ 0,6 s (≥ 0,5 s en fase 2), como mucho dos ataques seguidos. | Tres fases (66/33 %): más largo; el combate ya dura 60–90 s. |
 | LD11 | Letras nuevas del DSL. | `~` agua honda (limpia); `^` `<` `>` corriente fuerte (dentro del agua); `{` corriente suave (dirección en la nota de la sala); `y` anguila de las pozas, `u` medusa de luz, `z` cangrejo de cristal. Una seta `m` con agua encima es una **seta sumergida** (el validador lo deduce). | Otras letras; da igual mientras no choquen con las de `salas_lib.py`. |
+
+## Construido (2026-12-04)
+
+Fuente: `tools/design/salas_lagos.py`, `Assets/Nucleo/Data/serpiente.json`, `production/qa/revision.md`,
+`production/qa/recorrido-mundo.md`. Donde esto choca con el resto del documento, manda esto.
+
+**Salas (12):** L11 Remanso (descanso), L1, L2, L3, L4, L5, L6, L7, L12 Antesala (descanso), L8, L10 y L13 Galería
+ahogada. **L9 no existe**: la puerta 3 de L5 da a L13 (L5 ↔ M6 de Aguas muertas, 96×10, una anguila y un cangrejo).
+L3 y L4 están volteadas respecto a los bocetos. L4 mide 40×48; L6 40×27; L8 56×30; L10 40×20.
+
+**Descansos:** en salas propias (decisión 2026-12-03): L11 (entre B11 y L1, en vez de L1), L6 (santuario) y L12 (entre
+la repisa de L7 y L8, en vez de en la repisa). LD8 queda así.
+
+**Poderes y mundo C:** L8 da **FUERZA** (la "EMBESTIDA" de este documento) y su compuerta lleva a R1. La pared de
+cristal L5 ↔ L8 (LD6) **ya no existe** (la Serpiente vive pasada L12): L5 no tiene atajo a L8. L6 tiene **raíces
+profundas** (CARGA, que da El Capataz en Los Hornos) al fondo, hacia L7, y L3 un nodo alto hacia F8 (Hornos). LD7 ("ni
+Carga ni Lanzar en los Lagos") ya no se cumple del todo.
+
+**Enemigos, dónde están hoy:**
+
+| Sala | Anguilas (`y`) | Otros |
+|---|---|---|
+| L5 | una a ras del fondo al pie de la roca de la cámara alta (col. 23, fila 24); otra en el techo del pasillo (col. 44, fila 1) | cangrejo en el fondo (col. 46) |
+| L7 | una en la cueva bajo el islote grande, guardando *Piel de roca* (col. 28, fila 21); otra baja junto a la pared derecha (col. 45, fila 25), a 7 columnas de la seta sumergida (col. 52), fuera de su columna de lanzamiento | 3 medusas, 2 cangrejos |
+| L13 | una en el suelo (col. 56) | cangrejo (col. 82) |
+
+Son las posiciones del script hoy; dónde estaban antes de moverlas no se ha comprobado leyendo. Cumplen la regla de la
+zona (ninguna anguila en la vertical de una seta sumergida). Sin comprobar jugando: pegar a los enemigos nuevos.
+
+**Seta sumergida (LD5):** el lanzamiento **conserva su velocidad hasta salir del agua** (antes el agua lo frenaba y el
+tope quedaba unos 5 m sobre el fondo, sin salir). Comprobado en juego en L7 y L8 (pies en y=15). **Decisión del
+desarrollador (2026-12-04, mañana): se queda así.** Es la única subida a la repisa del jefe en L7.
+
+**L8, arena:** 56×30; orillas hasta x 10 y desde x 46; dos islotes de 7 m (x 20–26 y 32–38) a **5 m** sobre el agua
+(el diseño pedía peñascos a 2 m; se dejó a 5 m porque la pelea y sus capturas están hechas a esa altura). A cada islote
+se sube con una **seta sumergida** en su pie exterior (cols. 18 y 40); el lint lo exige. **`wakeDistance` 20**
+(`serpiente.json`), solo en horizontal: despierta al acercarse al borde de la orilla (antes 13 m, y no despertaba).
+
+**La Serpiente implementada** no es la del boceto de "Movimientos": salto, barrido y escupitajo, descanso aturdido de
+1,5 s tras cada ataque (solo entonces se le pega, en la cabeza), `punchDamage` 2,4 (~42 puñetazos) y dos fases (50 %).
+Ver `docs/enemigos.md`. Piloto (`production/qa/jefes.md`): 136–146 s, más que los 60–90 s de este documento; se gana
+entera desde la orilla, sin subir a los islotes. Sin comprobar jugando a mano.
+
+**Recorrido en juego** (`production/qa/recorrido-mundo.md`): las 12 salas se cruzaron con el piloto. Arreglado de
+paso: la puerta de glifos del suelo de L3 (hacia L10) no se leía estando encima.
 
 ## Identidad y ritmo
 
@@ -344,8 +389,8 @@ seta 5 filas; caída libre; cuerpo 2×3. Las filas exactas se fijan al construir
   37–40) a 2 m sobre la superficie. Al pie de cada peñasco, una **seta sumergida** (salir rápido del agua). La puerta 1
   baja de la repisa de L7 a la orilla izquierda. En la pared derecha, sobre la orilla, la **compuerta reforzada** (`F`,
   sillares labrados del pueblo del gigante) → R1: se ve durante todo el combate.
-- **Construida (2026-12-04):** 56×30; las orillas llegan a x 11 y desde x 46; los peñascos son dos islotes de 7 m
-  (x 20–27 y 32–39) a **5 m** sobre el agua, no a 2 m, y a cada uno se sube con la **seta sumergida** de su pie exterior
+- **Construida (2026-12-04):** 56×30; las orillas llegan a x 10 y desde x 46; los peñascos son dos islotes de 7 m
+  (x 20–26 y 32–38) a **5 m** sobre el agua, no a 2 m, y a cada uno se sube con la **seta sumergida** de su pie exterior
   (columnas 18 y 40), como a la repisa de L7. La serpiente despierta al acercarse al borde de la orilla (20 m en
   horizontal, a cualquier profundidad). La pelea implementada (salto, barrido, escupitajo) está en `docs/enemigos.md`.
 - **La sala se cierra** al entrar; se abre al vencer. Morir devuelve al descanso de L7 (una sala).
