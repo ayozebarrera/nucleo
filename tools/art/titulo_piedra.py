@@ -34,20 +34,26 @@ PREVIEW = ARGS[ARGS.index("--preview") + 1] if "--preview" in ARGS else None
 SEED = int(ARGS[ARGS.index("--seed") + 1]) if "--seed" in ARGS else 7
 
 # ---------------------------------------------------------------------------------------------------------- tuning
-S = 0.23           # vertical stroke width (cap height 1)
-SH = 0.20          # horizontal stroke height
-DEPTH = 0.34       # slab depth
+S = 0.28           # vertical stroke width (cap height 1): heavy, a logo rather than a typeface (2026-12-04)
+SH = 0.25          # horizontal stroke height
+DEPTH = 0.55       # slab depth: the stone's edge shows from the title's slightly low, turned view
 CHAMFER = (0.045, 0.08)   # front chamfer, random per letter (irregular bevel)
-GAP = 0.07         # letter spacing (tight: the developer asked for the letters closer, 2026-12-04)
-OF_SCALE = 0.56    # "OF" is small, on its own line between the two big words
-LEAD = 0.13        # gap between the three lines (tight: one compact block)
+GAP = 0.06         # letter spacing (tight: the developer asked for the letters closer, 2026-12-04)
+WIDEN = 1.12       # glyph cells widened so the heavier strokes keep their counters open
+OF_SCALE = 0.5     # "OF" is small, between two stone bars that join HEART and TELLUR into one piece
+LEAD = 0.07        # gap between the lines (one compact block)
+ARCH = (0.10, 0.05, 0.0)  # how much each line (HEART, OF + bars, TELLUR) bows up in the middle (cap heights)
+JITTER = (2.5, 0.025, 0.035)  # per letter: tilt (degrees), vertical shift, size (share): carved by hand, never ruled
+BAR_H = 0.18       # the bars beside OF (cap heights)
+PLINTH = (0.17, 0.14)     # the slab TELLUR stands on: height, overhang each side
 VOXEL = 0.018      # remesh voxel (fuses the strokes, keeps the chamfers)
 ROUGH = 0.011      # surface noise amplitude
 CHIPS = (5, 9)     # planar chips per letter
 DECIMATE = 0.06    # share of faces kept: flat chiselled facets
 MOSS_UP = 0.55     # faces whose normal z passes this (with noise) are moss
 DRAPE = (0.05, 0.16)      # moss hanging down the front under a top edge (min, max)
-TUFTS = (2, 5)     # moss cushions per letter
+TUFTS = (0, 2)     # moss cushions per letter
+MOSS_BAND = 0.3    # moss only within this of a piece's top (cap heights)
 
 
 def rng(tag):
@@ -115,6 +121,12 @@ def glyph(ch):
         leg = [(w * 0.30, 0.48), (w * 0.30 + S * 1.05, 0.48), (w, 0), (w - S * 1.12, 0)]
         return w, [rect(0, 0, S, 1)] + bowl + [leg]
     raise ValueError(ch)
+
+
+def wide_glyph(ch):
+    """glyph() widened by WIDEN (x only): the heavy strokes keep open counters."""
+    w, polys = glyph(ch)
+    return w * WIDEN, [[(x * WIDEN, y) for x, y in p] for p in polys]
 
 
 def inset(poly, d):
@@ -300,43 +312,85 @@ def materials(ob, names):
 
 
 # ---------------------------------------------------------------------------------------------------------- letters
+def piece(name, polys, chamfer, scale, at, tilt, mats=("stone", "moss")):
+    """An object from convex polygons (local cell, x centred on 0, base on 0) scaled, tilted about its base centre
+    (degrees, in the letters' plane) and moved to at = (x, z)."""
+    bm = bmesh.new()
+    for p in polys:
+        prism(bm, p, 0.0, 1.0, 0.0, chamfer)
+    ob = new_object(name, bm)
+    materials(ob, list(mats))
+    ob.scale = (scale, scale, scale)
+    ob.rotation_euler = (0.0, math.radians(tilt), 0.0)  # about y: the front faces -y
+    ob.location = (at[0], 0.0, at[1])
+    bpy.context.view_layer.update()
+    bpy.context.view_layer.objects.active = ob
+    ob.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    ob.select_set(False)
+    return ob
+
+
+def arch(u, k):
+    """Height and slope of a line bowed up by k in the middle; u in -1..1 across the line (half width 1)."""
+    return k * (1 - u * u), -2 * k * u
+
+
+def line_width(word, scale):
+    return sum(wide_glyph(ch)[0] for ch in word) * scale + GAP * scale * (len(word) - 1)
+
+
 def build_letters():
-    """HEART / OF / TELLUR in three centred lines; the block's centre sits at the origin. Returns (pieces, width, height)."""
-    lines = [("HEART", 1.0), ("OF", OF_SCALE), ("TELLUR", 1.0)]
-    height = sum(s for _, s in lines) + LEAD * (len(lines) - 1)
-    pieces = []
+    """The logo: HEART / bar OF bar / TELLUR on a plinth, one compact piece centred on the origin. HEART is scaled to
+    TELLUR's width; every line bows a little and every letter is tilted, lifted and sized by hand (JITTER).
+    Returns (pieces, width, height)."""
+    width = line_width("TELLUR", 1.0)
+    s_heart = width / line_width("HEART", 1.0)
+    lines = [("HEART", s_heart, ARCH[0]), ("OF", OF_SCALE, ARCH[1]), ("TELLUR", 1.0, ARCH[2])]
+    plinth_h, overhang = PLINTH
+    height = s_heart + LEAD + OF_SCALE + LEAD + 1.0 + plinth_h * 0.6
+    pieces = []  # (object, scale, rng, k)
     k = 0
     top = height / 2
-    width = 0.0
-    for word, scale in lines:
+    half = width / 2
+    for word, scale, bow in lines:
         lift = top - scale
-        x = 0.0
-        line = []
+        wl = line_width(word, scale)
+        x = -wl / 2
         for li, ch in enumerate(word):
             if li:
                 x += GAP * scale
-            w, polys = glyph(ch)
+            w, polys = wide_glyph(ch)
             r = rng(f"L{k}")
-            bm = bmesh.new()
-            ch_f = r.uniform(*CHAMFER)
-            for p in polys:
-                prism(bm, p, x, scale, lift, ch_f)
-            ob = new_object(f"L{k:02d}_{ch}", bm)
-            materials(ob, ["stone", "moss"])
-            line.append((ob, scale, r, k))
+            cx = x + w * scale / 2
+            u = cx / half
+            dz, slope = arch(u, bow * scale)
+            tilt = -math.degrees(math.atan(slope / half)) * 0.9 + r.uniform(-JITTER[0], JITTER[0])
+            sc = scale * (1 + r.uniform(-JITTER[2], JITTER[2]))
+            z = lift + dz + r.uniform(-JITTER[1], JITTER[1]) * scale
+            polys = [[(px - w / 2, py) for px, py in p] for p in polys]
+            pieces.append((piece(f"L{k:02d}_{ch}", polys, r.uniform(*CHAMFER), sc, (cx, z), tilt), scale, r, k))
             x += w * scale
             k += 1
-        for ob, *_ in line:
-            ob.location.x -= x / 2  # each line centred on x = 0
-        pieces += line
-        width = max(width, x)
+        if word == "OF":
+            # two stone bars from the block's edges to OF, at its mid-height, following the bow
+            for side in (-1, 1):
+                r = rng(f"bar{side}")
+                x0, x1 = wl / 2 + GAP * 2, half - 0.02
+                cx = side * (x0 + x1) / 2
+                dz, slope = arch(cx / half, bow * scale)
+                bar = [rect(-(x1 - x0) / 2, 0, (x1 - x0) / 2, BAR_H)]
+                tilt = -math.degrees(math.atan(slope / half)) * 0.9 + r.uniform(-1, 1)
+                ob = piece(f"B{k:02d}", bar, r.uniform(*CHAMFER), 1.0, (cx, lift + scale / 2 - BAR_H / 2 + dz), tilt)
+                pieces.append((ob, 0.7, r, k))
+                k += 1
         top = lift - LEAD
+    # the plinth TELLUR stands on (its letters' bases sink into it a little)
+    r = rng("plinth")
+    slab = [[(-half - overhang, 0), (half + overhang, 0), (half + overhang * 0.6, plinth_h), (-half - overhang * 0.6, plinth_h)]]
+    pieces.append((piece("P_plinth", slab, 0.05, 1.0, (0.0, top + LEAD - plinth_h * 0.6), r.uniform(-0.6, 0.6)), 1.0, r, k))
     for ob, scale, r, k in pieces:
-        bpy.context.view_layer.objects.active = ob
-        ob.select_set(True)
-        bpy.ops.object.transform_apply(location=True)
-        ob.select_set(False)
-        apply_mod(ob, "REMESH", mode="VOXEL", voxel_size=VOXEL * scale, use_smooth_shade=False)
+        apply_mod(ob, "REMESH", mode="VOXEL", voxel_size=VOXEL * max(scale, 0.7), use_smooth_shade=False)
         roughen(ob, ROUGH * scale, 9.0 / scale, k)
         bm = bmesh.new()
         bm.from_mesh(ob.data)
@@ -348,9 +402,11 @@ def build_letters():
         bm.free()
         apply_mod(ob, "DECIMATE", decimate_type="COLLAPSE", ratio=DECIMATE)
         ob.data.update()
-        assign_moss(ob, k)
+        # moss only on the top of each piece: lower ledges (the L's foot, the E's bars) stay stone, so the letters read
+        top_z = max(v.co.z for v in ob.data.vertices)
+        assign_moss(ob, k, min_z=top_z - MOSS_BAND * max(scale, 0.7))
         tufts(ob, r, r.randint(*TUFTS), 0.045 * scale, k)
-    return [p[0] for p in pieces], width, height
+    return [p[0] for p in pieces], width + 2 * overhang, height
 
 
 # ---------------------------------------------------------------------------------------------------------- export
@@ -414,11 +470,11 @@ def main():
     letters, width, height = build_letters()
     bpy.context.view_layer.update()  # matrix_world must be current before export
     write_obj(os.path.join(OUT_DIR, "titulo-letras.obj.txt"), letters,
-              f"the title: HEART / OF / TELLUR in three centred lines (cap height 1, block {width:.3f} x {height:.3f}, "
-              "centred on the origin)")
+              f"the title logo: HEART / OF between bars / TELLUR on a plinth (cap height 1, block {width:.3f} x "
+              f"{height:.3f}, centred on the origin)")
     if PREVIEW:
         os.makedirs(PREVIEW, exist_ok=True)
-        preview(letters, "letras", Vector((0, -16, 0)), Vector((0, 0, 0)), 70)
+        preview(letters, "letras", Vector((3.2, -16, -2.4)), Vector((0, 0, 0)), 70)
 
 
 main()

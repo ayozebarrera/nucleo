@@ -14,6 +14,12 @@ namespace Nucleo.World
         public string name;
         /// <summary>Toon ramp (hex: shadow, mid, light, highlight), from the palette.</summary>
         public string[] ramp = { "26232c", "3f3b45", "5f5a5c", "837b75" };
+        /// <summary>Golden veins: the golem's light through the cracks (Nucleo/Toon _CrackGlow, 0 none), their colour and
+        /// pulse (x speed rad/s, y depth 0-1, z sharpness), the same effect as the golem gathering energy.</summary>
+        public float crackGlow; public string crackColor = "f5b45c";
+        /// <summary>How much the stone darkens around the veins (the golem's 0.45 turns the title's grey olive once
+        /// snapped to the palette, so the letters keep their stone).</summary>
+        public float crackDarken = 0.1f; public float[] crackPulse = { 1.745f, 0.6f, 2f };
     }
 
     /// <summary>The title's look (Resources/titulo.json; plan in design/arte/titulo.md): the carved letters held on the
@@ -142,6 +148,13 @@ namespace Nucleo.World
             m.SetVector("_OwnKey", new Vector4(k.x, k.y, k.z, 1f));
             m.SetFloat("_CorruptImmune", 1f);
             m.SetFloat("_MossAmount", 0f); // the moss is the model's own "moss" material
+            if (md.crackGlow > 0f)
+            {
+                m.SetFloat("_CrackGlow", md.crackGlow);
+                m.SetColor("_CrackColor", Hex(md.crackColor));
+                m.SetFloat("_CrackDarken", md.crackDarken);
+                m.SetVector("_CrackPulse", new Vector4(Get(md.crackPulse, 0), Get(md.crackPulse, 1), Get(md.crackPulse, 2), 0f));
+            }
             mats.Add(m);
             return m;
         }

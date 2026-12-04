@@ -1461,45 +1461,6 @@ tsstttddd
 .nnnnnn.
 ..NNNN..
 
-# The title's main menu (TitleScreen): start (down into the world), achievements (a medal), quit (a lit doorway).
-@ menu_start outline
-....hha....
-....haa....
-....haa....
-.hh.haa.rr.
-..haaaaar..
-...haaar...
-....har....
-.....r.....
-...........
-sstttttddd.
-.sttdddDD..
-
-@ menu_logros outline
-.u.....U.
-.uu...UU.
-..uu.UU..
-...uUU...
-...hha...
-..hwhaa..
-.hwhaaar.
-.haaaarr.
-.haaarrR.
-..arrrR..
-...rRR...
-
-@ menu_quit outline
-..sssssss..
-.ssDDDDDtt.
-.sDDhhaDDt.
-.sDhwaarDt.
-.sDhaaarDt.
-.sDhaaarDt.
-.sDhaarrDt.
-.sDhaarRDt.
-.sDDDDDDDt.
-sssttttdddd
-
 # Achievements (AchievementsScreen, Resources/logros.json). LIBRE: the cell's last chain, broken (PURIFICADOR uses PURIFICAR).
 @ ach_libre outline lock
 .sst.......

@@ -66,10 +66,7 @@ namespace Nucleo.World
 
         /// <summary>The main menu's entries, top to bottom.</summary>
         public enum MenuItem { Start, Options, Achievements, Quit }
-        static readonly (string key, string icon)[] MenuEntries =
-        {
-            ("ui.title.start", "menu_start"), ("ui.title.options", "opt_gear"), ("ui.title.achievements", "menu_logros"), ("ui.title.quit", "menu_quit"),
-        };
+        static readonly string[] MenuEntries = { "ui.title.start", "ui.title.options", "ui.title.achievements", "ui.title.quit" };
 
         /// <summary>True while the slots are shown (after "Start"); false on the main menu.</summary>
         public bool SlotsPage => slotsPage;
@@ -258,28 +255,31 @@ namespace Nucleo.World
             FadeOver();
         }
 
-        /// <summary>Main menu slab size and spacing (grid px).</summary>
-        public const int MenuW = 150, MenuH = 20, MenuGap = 4;
+        /// <summary>Main menu: width of an entry's hit area and the spacing between entries (grid px).</summary>
+        public const int MenuW = 150, MenuStep = 18;
 
-        // The main menu: one slab per entry, its icon and its name, like the pause's slabs.
+        // The main menu (developer decision 2026-12-04): text only, no slabs or icons. The kit's font with its ink outline
+        // so it reads on the room; the chosen entry in amber between two crystals, the rest in bone.
         void DrawMenu(float W, float top, Event e, bool interactive, bool moved)
         {
-            float x = Mathf.Round((W - MenuW) / 2f);
             for (int i = 0; i < MenuEntries.Length; i++)
             {
-                var r = new Rect(x, top + i * (MenuH + MenuGap), MenuW, MenuH);
+                string label = Loc.T(MenuEntries[i]);
+                float y = top + i * MenuStep;
+                var r = new Rect(Mathf.Round((W - MenuW) / 2f), y - 3, MenuW, MenuStep);
                 if (interactive && r.Contains(e.mousePosition))
                 {
                     if (moved && e.type == EventType.Repaint) menuSel = i;
                     if (e.type == EventType.MouseDown && e.button == 0 && leaving < 0) { clicked = i; e.Use(); }
                 }
                 bool on = i == menuSel;
-                PixelUi.DrawFrame(r, on ? PixelUi.Frame.SlabLit : PixelUi.Frame.Slab, 50 + i);
-                if (on) PixelUi.Cursor(r.x - 3, r.center.y);
-                // the icon in its own column, the name centred in the slab
-                PixelUi.IconCentered(MenuEntries[i].icon, r.x + 14, Mathf.Round(r.center.y), brightness: on ? 1f : 0.8f);
-                PixelUi.Fill(new Rect(r.x + 27, r.y + 4, 1, MenuH - 8), PixelUi.Ink); // carved divider after the icon (as Options)
-                PixelUi.TextCentered(Mathf.Round((r.x + 28 + r.xMax) / 2f), r.y + 5, Loc.T(MenuEntries[i].key), on ? PixelUi.AmberLight : PixelUi.Bone);
+                PixelUi.TextOutlinedCentered(W / 2f, y, label, on ? PixelUi.AmberLight : PixelUi.Bone);
+                if (on)
+                {
+                    float half = Mathf.Round(PixelUi.Measure(label) / 2f);
+                    PixelUi.Crystal(Mathf.Round(W / 2f - half) - 14, y + 3);
+                    PixelUi.Crystal(Mathf.Round(W / 2f + half) + 8, y + 3);
+                }
             }
         }
 

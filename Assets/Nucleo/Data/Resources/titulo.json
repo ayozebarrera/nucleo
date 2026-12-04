@@ -1,16 +1,16 @@
 {
-  "note": "The title's look (design/arte/titulo.md). The carved letters HEART / OF / TELLUR (tools/art/titulo_piedra.py, titulo-letras.obj) held on the 640x360 grid: the block's centre at pivotPx, unitsWide model units spanning sizePx. Ramps are palette hex (shadow, mid, light, highlight); key = world direction to the letters' own light. Behind: a room of the game (its zone's biome and light), framed at 'frame' (room metres; empty = its centre), drifting slowly and blurred from blurFrom (view m).",
+  "note": "The title's look (design/arte/titulo.md). The carved logo HEART / OF between bars / TELLUR on a plinth (tools/art/titulo_piedra.py, titulo-letras.obj) held on the 640x360 grid: the block's centre at pivotPx, unitsWide model units spanning sizePx. Ramps are palette hex (shadow, mid, light, highlight); key = world direction to the letters' own light; rotation turns the logo a few degrees so its stone edge shows; crackGlow = the golem's golden veins, pulsing with the core (period 3.6 s). Behind: a room of the game (its zone's biome and light), framed at 'frame' (room metres; empty = its centre), drifting slowly and blurred from blurFrom (view m).",
   "model": "titulo-letras.obj",
   "distance": 14,
-  "sizePx": 256,
-  "unitsWide": 4.47,
-  "unitsTall": 2.82,
+  "sizePx": 290,
+  "unitsWide": 5.19,
+  "unitsTall": 2.84,
   "pivotPx": [320, 105],
-  "rotation": [0, 0, 0],
+  "rotation": [7, 10, 0],
   "key": [-0.35, 0.55, -0.75],
   "bands": [0.12, 0.5, 0.9],
   "materials": [
-    { "name": "stone", "ramp": ["3f3b45", "5f5a5c", "837b75", "a99f8f"] },
+    { "name": "stone", "ramp": ["4a4650", "6e6a5a", "a39d88", "c8bfa8"], "crackGlow": 0.5, "crackDarken": 0.08, "crackColor": "f5b45c", "crackPulse": [1.745, 0.6, 2] },
     { "name": "moss", "ramp": ["1d4a2c", "2b6b35", "3e8c3a", "5ea83f"] }
   ],
   "room": "B6",
