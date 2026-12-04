@@ -1,5 +1,12 @@
 # Prólogo: guion gráfico (decidido el 2026-12-02)
 
+> **OBSOLETO (2026-12-04).** Historia de la idea, no se construye. El guion vigente es
+> `design/narrativa/prologo-escena.md` (viñetas quietas + salto jugable en el borde). Obsoleto en concreto: el prólogo
+> jugable, las tres noches jugadas, el pueblo de noche, "él se queda atrás" y "en brazos", y el momento 15 (el amigo
+> **no** monta campamento arriba: baja con el gólem, al hombro, y vive en G1). Se conserva como eco en el canon nuevo:
+> la piedra que brilla, el tono callado, el tiempo contado con la luz, "Te llevaré a donde te encontré" y llevar al amigo
+> encima (ahora al hombro).
+
 > 2026-12-02. Fuente: `design/concepto.md` § Historia. Objetivo: que el inicio sea **elegante y bonito**, no mecánico.
 > Nada de esto está construido; se revisa aquí primero.
 

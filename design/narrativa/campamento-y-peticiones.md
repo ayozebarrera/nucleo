@@ -12,7 +12,12 @@
 
 ## 1. La idea
 
-En la despedida del prólogo el amigo dice: "Vuelve y cuéntame lo que encuentres". Pero **el gigante no habla**. Lo
+> **Cambio del 2026-12-04** (`prologo-escena.md`): el amigo baja con el gólem en el prólogo (al hombro, tras tirar su
+> farol a la grieta) y **vive siempre en G1**, desde la primera llegada. Ya no hay despedida arriba ni "primera llegada
+> sin él". Es un fugitivo: ha elegido al gólem frente a su pueblo y no puede volver. Lo de abajo se ha corregido.
+
+El amigo se queda en la entrada, junto a la luz ("Yo me quedo aquí, junto a la luz", `hola`), y el gólem vuelve a él
+una y otra vez. Pero **el gigante no habla**. Lo
 que sube pegado a su cuerpo, lo que recuerda y lo que el amigo le pide es su manera de contar. El campamento es esa
 conversación hecha objetos, y de paso es la pantalla de progreso puesta en el mundo.
 
@@ -29,9 +34,11 @@ da poder, vida ni llaves.
 
 ## 2. Qué existe hoy (para no duplicar)
 
-- **Primera llegada a G1:** solo un farol encendido en el suelo (`FriendEntity`, con `amigo:arriba` y sin
-  `amigo:abajo`). El amigo no está.
-- **Desde la primera vez que el gigante sale de G1** (`amigo:abajo`): el amigo y su campamento, construidos por código
+- **Primera llegada a G1 (canon del 2026-12-04):** el amigo está, recién bajado del hombro del gólem, sentado junto
+  al farol que tiró a la grieta, con su mochila (E0). **Hoy el código aún hace lo de antes** (solo el farol, con
+  `amigo:arriba` sin `amigo:abajo`): esa lógica se retira, ver `prologo-escena.md`, "Para programación".
+- **Desde la primera vez que el gigante sale de G1** (hoy `amigo:abajo`; propuesta: `campamento:montado`): el
+  campamento montado con lo que llevaba en la mochila, construido por código
   en `Friend.BuildCamp` y `BuildGlyphWork`: cajón-asiento, hoguera con halo, petate, cajón de muestras con tres tarros
   pequeños y un farol, la losa con los tres signos en tiza, dos páginas clavadas, dos piedras con signos y una hoja
   suelta.
@@ -55,8 +62,8 @@ llaves están en `puzzle-del-mundo.md` § 2).
 
 | # | Momento | Disparador | Qué aparece | Dónde (local al amigo) | Con qué se construye |
 |---|---|---|---|---|---|
-| E0 | Primera llegada | `amigo:arriba` sin `amigo:abajo` (existe) | Solo el farol en el suelo | x 0,6 | Ya hecho |
-| E1 | Primera vuelta | `amigo:abajo` (existe) | El campamento de hoy, más: **el toldo** (lona a un agua sobre dos palos, abierta hacia la cámara), **una cuerda** entre los palos, vacía, y **la repisa** (un tablón sobre dos piedras) con **cuatro tarros vacíos** | Toldo: palos en x −4,3 y x −1,5, z 1,0, altura 2,1; la lona cae hacia atrás hasta z 2,3. Cuerda a y 1,85. Repisa: x −3,6 a −2,2, y 0,5, z 1,5. Tarros en x −3,45 / −3,08 / −2,72 / −2,35 | Toldo: **modelo nuevo** (por código, al estilo del petate y el cajón: dos palos, una lona, una cuerda), o una tienda CC0 si se prefiere (el Survival Kit que cita `prologo-escena.md` no está en el repo y no lo he abierto). Tablón y piedras: cajas y `ProcMesh.Rock` como el resto. Tarros: el tarro del cajón de muestras, a 0,28 × 0,36 m (7 × 9 px), con material de vidrio apagado |
+| E0 | Primera llegada | sin `campamento:montado` (nuevo; sustituye a `amigo:arriba` sin `amigo:abajo`) | **El amigo**, sentado junto al farol que cayó primero, y su **mochila** en el suelo. Nada más: acaban de llegar | Farol x 0,6; mochila x −0,5, z 0,8 | Farol y amigo: ya hechos (hoy el amigo falta: quitar la rama `away` de `FriendEntity`). Mochila: la del Survival Kit si se descarga, o un saco por código como el petate |
+| E1 | Primera vuelta | `campamento:montado` (hoy `amigo:abajo`; se pone al salir de G1 la primera vez) | El campamento de hoy, más: **el toldo** (lona a un agua sobre dos palos, abierta hacia la cámara), **una cuerda** entre los palos, vacía, y **la repisa** (un tablón sobre dos piedras) con **cuatro tarros vacíos** | Toldo: palos en x −4,3 y x −1,5, z 1,0, altura 2,1; la lona cae hacia atrás hasta z 2,3. Cuerda a y 1,85. Repisa: x −3,6 a −2,2, y 0,5, z 1,5. Tarros en x −3,45 / −3,08 / −2,72 / −2,35 | Toldo: **modelo nuevo** (por código, al estilo del petate y el cajón: dos palos, una lona, una cuerda), o una tienda CC0 si se prefiere (el Survival Kit que cita `prologo-escena.md` no está en el repo y no lo he abierto). Tablón y piedras: cajas y `ProcMesh.Rock` como el resto. Tarros: el tarro del cajón de muestras, a 0,28 × 0,36 m (7 × 9 px), con material de vidrio apagado |
 | T1 | La Grieta curada | `dlg:brizna-grieta` (la entrada pide `LIANAS`; existe) | Tarro 1: **musgo con un brote de liana**, verde vivo | Tarro 1 | El mismo tarro con relleno emisivo verde y una hoja (una caja inclinada) asomando |
 | T2 | El bosque curado | `dlg:brizna-bosque` (pide `CORAZON`; existe) | Tarro 2: **una flor ámbar** del Corazón | Tarro 2 | Relleno ámbar; la flor, de `Assets/Art/Models/KenneyNature` si hay una que sirva (no he abierto el pack) o cuatro pétalos por código |
 | T3 | Los lagos curados | `dlg:brizna-lagos` (pide `AGUA`; M4) | Tarro 3: **una esquirla de cristal turquesa** | Tarro 3 | `ProcMesh.Spike` emisivo turquesa |
@@ -86,8 +93,9 @@ llaves están en `puzzle-del-mundo.md` § 2).
 - **El gesto de los recuerdos:** al decir una entrada `recuerdo-N` el amigo pone la mano en el pecho del gigante (el
   parámetro `Reach` de `Friend`, el gesto de la despedida) y el núcleo se enciende un instante. Así "ve" lo que el
   gigante recordó y lo dibuja. Es propuesta (§ 8).
-- **El set del título** (`Camped`, el campamento arriba en el borde) no lleva nada de esto: es la noche del prólogo.
-  Lo nuevo se construye solo en G1, desde `FriendEntity`.
+- **El set del título** (`Camped`, el campamento arriba en el borde) no lleva nada de esto. Con el canon del
+  2026-12-04 arriba nunca hubo campamento: se recomienda que el título pase a ser el borde vacío con la luz del farol
+  subiendo de la grieta (decide arte; `prologo-escena.md`). Lo nuevo se construye solo en G1, desde `FriendEntity`.
 
 ### 3.3 Fases de construcción
 
@@ -126,7 +134,7 @@ nuevas son `PIEDRA_LUZ`, `SEMILLA`, `CANTIMPLORA`, `AGUA_LIMPIA` y `BRUJULA`.
 
 ### 4.3 El agua (Lagos Turquesa)
 
-- **Qué cuenta:** de él. No puede bajar, así que baja su cantimplora. Y lo que cura el mundo de abajo cura lo de arriba.
+- **Qué cuenta:** de él. No se mueve de la entrada, así que baja su cantimplora. Y lo que cura el mundo de abajo cura lo de arriba.
 - **Pide:** "No crece. Toma mi cantimplora: agua limpia, si hay." (9). Con la semilla plantada y las Setas
   (`flag:dlg:trae-semilla` y `SETAS`: los Lagos ya se alcanzan). La entrada da la llave `CANTIMPLORA`.
 - **Objeto:** agua del manantial en su cantimplora. Llave `AGUA_LIMPIA`.
@@ -360,7 +368,9 @@ Fase 1 (lo que se puede construir ya): 8 líneas, 64 palabras. Referencia: el pr
 
 - El campamento cambia con lo que subes; 3–4 peticiones pequeñas, algo de cada zona.
 - Sin moneda, sin tienda, sin tablón de encargos; morir no tiene consecuencia.
-- El amigo no baja ni es jugable; no está en G1 la primera vez (solo su farol) y su campamento aparece después.
+- ~~El amigo no baja ni es jugable; no está en G1 la primera vez (solo su farol) y su campamento aparece después.~~
+  **Sustituido el 2026-12-04:** el amigo baja con el gólem en el prólogo y vive siempre en G1 (nunca en otras zonas);
+  está desde la primera llegada (E0) y monta el campamento al salir el gólem por primera vez (E1). Sigue sin ser jugable.
 - Casi sin texto; solo habla el amigo; tono callado y cálido.
 - De la referencia que aprobó: recuerdos como dibujos colgados, un tarro con algo de cada zona curada, las piedras del
   prólogo que vuelven como luz, ningún "trae 10".

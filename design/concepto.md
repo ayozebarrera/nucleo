@@ -45,11 +45,13 @@ baja con él al centro de un planeta precioso que se muere para devolverle la vi
   laboratorio por miedo y lo estudian.
 - **El amigo:** el explorador que te encontró no está de acuerdo con cómo te tratan; te lleva comida, te entretiene, te
   intenta conocer. Ve que nunca te resistes.
-- **El giro:** descubren que tu sangre purifica la corrupción y quieren usarte para salvarse ellos. La corrupción
-  crece; temen el fin del mundo.
-- **La huida:** una noche tu amigo te libera ("Te llevaré a donde te encontré, tal vez encuentres el camino a tu
-  hogar"). *Logro LIBRE.* Te guía fuera del pueblo; los guardias despiertan y os alcanzan; él se queda para que huyas,
-  pero tú lo coges y huis juntos.
+- **El giro:** te sacan muestras (tu luz cura la corrupción), pero el núcleo del mundo se muere y tienen prisa:
+  deciden matarte para buscar la solución dentro de ti. Tu amigo lo oye desde la puerta.
+- **La huida (2026-12-04):** al atardecer tu amigo te libera ("Nunca te has resistido. Matarte no arregla nada.";
+  "No eres malo. Te llevaré a donde te encontré."). *Logro LIBRE.* Huis por las calles con los faroles de los
+  guardias detrás. En el borde de la grieta sabe que ha traicionado a su pueblo y no puede volver; además, su pueblo le
+  hizo daño (**propuesta:** de niño lo dejaron abajo, en la grieta). Tira su farol a la grieta, se sube a tu hombro y
+  bajáis juntos. Guion: `design/narrativa/prologo-escena.md`.
 - **La cueva:** la grieta donde te encontraron está bloqueada por la corrupción, peor que antes. Se desbloquea la
   mecánica de purificar y abres el camino. *Logro PURIFICADOR.* Empieza la bajada.
 - **La bajada:** sectores cada vez más profundos; restos de tu pueblo; recuperas la memoria. Pregunta abierta: ¿subiste
@@ -100,7 +102,8 @@ baja con él al centro de un planeta precioso que se muere para devolverle la vi
 
 - **Descanso (guardado):** nada de bancos. El gigante se acurruca como una roca y se ilumina por dentro: la luz ámbar del
   núcleo sale por las grietas del cuerpo. Se descansa en grietas del suelo que laten con esa luz; pocas por zona.
-- **El amigo:** no te sigue. **Espera en un campamento arriba** (entrada de La Grieta, junto a un descanso) y se usa con
+- **El amigo:** no te sigue. **Vive en un campamento en G1** (entrada de La Grieta, junto a un descanso; desde el
+  2026-12-04 baja contigo en el prólogo y está ahí desde la primera llegada; nunca va a otras zonas) y se usa con
   **conversaciones**: reacciona a lo que traes, da pistas y cuenta la historia; descifra lo que le llevas (p. ej. una
   inscripción del santuario → te enseña a leer los glifos, llave LEER). (Se descartó "lanzar al amigo", 2026-12-02.)
 - **Jefes con barra de vida:** se les quita vida a golpes; al 66 % y al 33 % quedan aturdidos y exponen un nodo que hay que
@@ -215,8 +218,9 @@ El desarrollador nota que se desbloquea demasiado y demasiado rápido (5 poderes
 
 ## Decisiones sobre la visión (2026-12-02, noche)
 
-- **El amigo no es jugable y no baja:** se queda siempre arriba, en su campamento junto al pueblo, a la entrada de
-  La Grieta. Allí se vuelve a hablar con él (enseña a leer). Se descarta el "amigo jugable a ratos".
+- **El amigo no es jugable:** vive en su campamento a la entrada de La Grieta (G1). Allí se vuelve a hablar con él
+  (enseña a leer). Se descarta el "amigo jugable a ratos". (El "no baja / siempre arriba" de aquí quedó sustituido el
+  2026-12-04: baja con el gólem en el prólogo y no sale de G1.)
 - **Dos poderes en Lagos y en Ruinas** (uno a mitad y otro del jefe); se revisa si no funciona.
 - **Jefes:** Guardián de la grieta, Guardiana del bosque (cierva), **la Serpiente de cristal** (Lagos: la guardiana del
   manantial, cristalizada por dentro), **el Último Centinela** (Ruinas: un gigante de piedra del pueblo del gólem que
@@ -233,6 +237,20 @@ El desarrollador nota que se desbloquea demasiado y demasiado rápido (5 poderes
   solos, frases cortas en pantalla con la caja de diálogo de PixelUi. Se puede saltar (mantener una tecla), dura ~2 min.
 - Sin sigilo ni conos jugables: los guardias y los vecinos que huyen son parte de la escena.
 - Al terminar, el gigante baja a la grieta y la partida empieza en G1.
+
+## Prólogo en viñetas y el amigo fugitivo (2026-12-04; decide el desarrollador)
+
+- **Sustituye a la escena animada de arriba.** Viñetas quietas compuestas con el motor en P1/P2/P3 (fundido desde
+  negro y a negro, sin movimientos guionizados ni vecinos), "vivas" (respiración, núcleo, polvo, faroles, empuje lento
+  de cámara), una frase por viñeta, avance con botón, saltable, **franjas de cinemática** que se retiran cuando empieza
+  a jugarse.
+- Secuencia: el gólem solo en la jaula → humanos experimentando → solo → el amigo y la piedra que brilla → los humanos
+  deciden matarlo para buscar la solución (el amigo lo oye, "!") → el amigo lo libera → huida por la calle (solo los
+  dos, faroles de guardias al fondo) → el borde.
+- **Final jugable en el borde:** izquierda cerrada por la barrera de estacas; el amigo tira su farol a la grieta y
+  **bajan juntos**, él al hombro del gólem (al hombro: propuesta por recomendación del desarrollador).
+- **El amigo vive siempre en G1**, desde la primera llegada; nunca va a otras zonas. Es un fugitivo: ha elegido al
+  gólem frente a su pueblo. Guion completo: `design/narrativa/prologo-escena.md`.
 
 ## Puzzle del mundo aprobado (2026-12-02, tarde; decide el líder por delegación del desarrollador)
 
