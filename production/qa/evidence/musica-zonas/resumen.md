@@ -1,38 +1,56 @@
-# Música por zona y por jefe: verificación (2026-12-02)
+# Música de exploración por zona (rama musica-zonas, 2026-12-04)
 
-**No se ha escuchado nada.** Todo lo de abajo son medidas sobre los WAV y líneas del log del juego (oculto y en
-silencio, `-nucleoMute -nucleoAudioLog`). Que suene bien, que el cambio de fase caiga a tempo de verdad y que los
-temas encajen con la zona está **sin comprobar de oído**.
+**Nada de esto se ha escuchado** (no se puede oír desde aquí): solo medidas de los WAV y registro de eventos
+(`-nucleoAudioLog`) en partidas ocultas y mudas (`open -g -j`, `-nucleoMute`). Todo sintetizado por código
+(`tools/audio/synth/gen_zonas_musica.py`, semillas fijas), sin muestras ni IA generativa.
 
-## Temas
-| Uso | Clip | Estado |
-|---|---|---|
-| Pueblo (P1–P3) | `prologue_theme` | ya existía, se mantiene |
-| La Grieta (G1–G12) | `theme_grieta` | ya existía (litófono de piedra, Si menor/Re), se mantiene |
-| Bosque Hundido (B1–B12) | `theme_bosque` | ya existía (kalimba, litófono de madera), se mantiene |
-| Guardián de la Grieta (G11) | `boss_guardian` → `boss_guardian_2` | fase 1 existía; fase 2 nueva (taiko en cada compás, ostinato una octava arriba, litófono ámbar, coro alto disonante) |
-| Guardiana del Bosque (B10) | `boss_guardiana` → `boss_guardiana_2` | nuevos: 100 BPM, Mi menor, tambores de madera, log drum, respiración grave, kalimba, motivo en menor; fase 2 añade tambor grave, shaker, cuerdas graves y campanas turquesa |
+## Qué faltaba
+Lagos, Hornos, Ruinas y Aguas muertas sonaban con `theme_bosque`; La Sima, El Núcleo y El Pozo (bioma `nucleo`) con
+`theme_grieta` (por defecto); La Cornisa con `prologue_theme` (el del pueblo y el título). Siete temas nuevos:
+`theme_lagos`, `theme_hornos`, `theme_ruinas`, `theme_aguas`, `theme_sima`, `theme_cornisa`, `theme_nucleo` (este
+lo comparten Núcleo y Pozo, que usan el mismo bioma). Carácter de cada uno: `tools/audio/README.md`. Todos sobre el
+motivo (5, 2', 1', 6) con su respuesta, misma paleta y estructura que `theme_grieta`/`theme_bosque`.
 
-Cada pareja comparte rejilla, duración y capas de fase 1 (misma semilla), así que la fase 2 arranca en la misma
-posición de reproducción (`timeSamples`) con un fundido de 0,3 s.
+Asignación: `Assets/Nucleo/Data/audio-mix.json` `zoneMusic` y el campo `music` de `Biomes/*.json` (coinciden).
 
-## WAV (tools/audio/synth/check_music.py, ver wavs.txt)
-- Duración: pares iguales (60,00 s y 38,40 s; mismas muestras).
-- Integrado: fase 1 −20,0 LUFS (como `theme_grieta`/`theme_bosque`), fase 2 −18,5 LUFS (1,5 dB más, a propósito).
-  Pico verdadero ≤ −1,4 dBTP.
-- Costura del bucle: el salto entre la última y la primera muestra es 0,13–0,34 veces el percentil 99,9 de los saltos
-  normales del propio clip (igual que `title_night`, 0,34). No se distingue de la música; no se ve clic.
-  La RMS de los primeros 5 ms es mayor en los temas de jefe porque el compás 1 empieza con golpe de tambor (esperado).
+## Medidas (`check_music.py`, completas en `medidas.md`)
+| Clip | Dur. (s) | LUFS int. | dBTP | Costura / p99,9 |
+|---|---|---|---|---|
+| `theme_lagos` | 34,29 | −20,0 | −5,9 | 0,06 |
+| `theme_hornos` | 36,00 | −20,0 | −4,3 | 0,16 |
+| `theme_ruinas` | 37,89 | −20,0 | −5,8 | 0,05 |
+| `theme_aguas` | 41,14 | −20,0 | −5,1 | 0,10 |
+| `theme_sima` | 34,29 | −20,0 | −5,7 | 0,02 |
+| `theme_cornisa` | 33,88 | −20,0 | −6,8 | 0,17 |
+| `theme_nucleo` | 36,00 | −20,0 | −2,8 | 0,14 |
+Sin recorte (pico verdadero ≤ −2,8 dBTP), mismo nivel que `theme_grieta`/`theme_bosque`, costura dentro de los saltos
+normales de la propia música (< 1). En la primera versión `theme_aguas` salía limitada 6 dB: los lechos de ruido marrón
+llevaban deriva infrasónica (< 20 Hz, distinta en cada canal) que se comía el margen; ahora todo pasa por un paso alto
+circular a 30 Hz y el lecho de la ciénaga está más bajo.
 
-## En el juego (recorrido-musica.log, piloto `recorrido`)
-- G1: `theme_grieta`. G11: `boss engaged` → `boss_guardian` (t=152,1); rugido de fase 2 a t≈166,5 → `boss_guardian_2`
-  (t=166,8); victoria → música fuera (t=180,5) → `theme_grieta` vuelve tras 4,0 s de silencio (t=184,5).
-  B1: `theme_bosque` (t=218,9). `RECORRIDO OK`.
-- B10: lanzado con `-nucleoRoom B10 -nucleoPilot mirador`, pero el piloto no se acerca lo bastante a la Guardiana y la
-  pelea no empieza (b10-musica.log): **la música de la Guardiana y su fase 2 no se han comprobado en el juego**, solo
-  el código (mismo camino que G11) y el test de `AudioMix.BossMusicFor`.
+## Tamaño
+12 compases por tema (no 16): 33,9–41,1 s, 22,05 kHz estéreo, +22 MB en total. `Assets/Audio` pasa de ~105 a ~127 MB
+en el repositorio (WAV). En la build, la música ya se importaba en Vorbis (calidad 1,0); ahora toda la música (26
+clips) va a calidad 0,7, que en Vorbis no suele dar pérdida apreciable (sin escuchar). Load Type sin tocar
+(Decompress On Load): pasar la música a Compressed In Memory ahorraría RAM, queda propuesto.
 
-## Datos
-`Assets/Nucleo/Data/audio-mix.json`: `zoneMusic`, `roomMusic` (vacío: mezcla.md no pide silencio en salas de
-descanso ni altares), `bossMusic` (G11 y B10, `phase2At` 1: en la Guardiana, la primera bajada de fase, 66 %),
-fundidos y `victorySilence`.
+## Tests
+`Assets/Tests/EditMode/ZoneMusicTests.cs` (3): cada zona (por su bioma) tiene un tema propio, que existe, no es de jefe
+ni prestado de otra zona, y el bioma coincide con `audio-mix.json`; tras vencer a cada uno de los 7 jefes vuelve el tema
+de su zona (nunca `theme_bosque` fuera del Bosque); los 7 temas son bucles estéreo de 30–45 s sin recorte, con costura
+limpia, importados en Vorbis 0,7. `tools/qa/run-tests.sh`: **619/619 OK**.
+
+## Partidas ocultas y mudas (`partidas/`, build `Builds/macOS-test`)
+- Entrada en zona (`-nucleoRoom`): L1 `theme_lagos`, F1 `theme_hornos`, R1 `theme_ruinas`, M0 `theme_aguas`, S1
+  `theme_sima`, K1 `theme_cornisa`, N1 y H1 `theme_nucleo`. Sin excepciones.
+- Vuelta tras jefe (`-nucleoBossKillAt 5`): M3 `boss_ahogado` → apagada 7,6 s → `theme_aguas` 11,6 s; L8
+  `boss_serpiente` → apagada 6,8 s → `theme_lagos` 10,8 s. F6 no despertó al Capataz en esta partida (sonó
+  `theme_hornos`); la vuelta de F6 y del resto la cubre el test con la tabla real.
+
+## Pase (`tools/qa/pase.sh --out Builds/pase-musica-zonas`)
+Todo OK: lint de salas, tests, build, galerías, comparación, recorrido G1 → B1 (llegada t=218, 5 golpes en G11, como
+antes) y prólogo (G1 t=122,5). La comparación solo difiere 0,0–0,5 % (mapa 1,6 %, igual que en el pase anterior, por
+la build "antes" de main más vieja); la rama no toca nada visual.
+
+## Sin comprobar
+Cómo suena: timbre, si el carácter de cada zona se reconoce al oído, si el bucle de ~35 s cansa, y si Vorbis 0,7 se nota.
