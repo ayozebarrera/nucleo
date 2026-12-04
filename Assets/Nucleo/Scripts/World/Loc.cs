@@ -78,6 +78,15 @@ namespace Nucleo.World
             return table.Table(LocTable.BaseLanguage) is { } b && b.TryGetValue(key, out s) ? s : fallback;
         }
 
+        /// <summary>A room's name in the current language (data text, <see cref="DataText"/>); also a boss's name.</summary>
+        public static string RoomName(RoomDef r) => r == null ? "" : Or(DataText.RoomKey(r.id), r.name ?? r.id);
+
+        /// <summary>A zone's name in the current language (data text, <see cref="DataText"/>).</summary>
+        public static string ZoneName(ZoneDef z) => z == null ? "" : Or(DataText.ZoneKey(z.zone), z.name ?? z.zone);
+
+        /// <summary>The friend's dialogue file id (Assets/Nucleo/Data/Dialogue/amigo.json).</summary>
+        public const string FriendDialogue = "amigo";
+
         /// <summary>A language's own name ("Español", "English"), the same in every language.</summary>
         public static string NativeName(string code) => T("lang.name." + code);
 

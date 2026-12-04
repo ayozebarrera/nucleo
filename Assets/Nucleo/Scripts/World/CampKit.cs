@@ -380,7 +380,7 @@ namespace Nucleo.World
         public override void OnPlayerOverlap(ZoneGame game)
         {
             if (item == null) return;
-            if (!game.InteractPressed()) { game.Prompt(WorldBounds.center + Vector3.up * 1.3f, view.verb); return; }
+            if (!game.InteractPressed()) { game.Prompt(WorldBounds.center + Vector3.up * 1.3f, Loc.Or("hud.verb." + view.verb, view.verb)); return; }
             state.Give(Def.key);
             Nucleo.Audio.NucleoAudio.Current?.Play(view.sound, transform.position, view.volume);
             Destroy(item); item = null;

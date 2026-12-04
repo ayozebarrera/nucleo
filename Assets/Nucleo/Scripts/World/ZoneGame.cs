@@ -190,14 +190,14 @@ namespace Nucleo.World
             }
         }
         static float viewHeight;
-        static readonly Dictionary<string, string> KeyNames = new()
+        // What the altar says when it gives a key (loc "say.key.<KEY>"; FRAGMENTO is the esquirla de memoria,
+        // economia-y-mejoras.md § 11.2: the key keeps its old name for saves and rooms). Unknown keys say the key,
+        // except world flags such as "MURO:S1" (a wall opened from behind), which say nothing (null).
+        static string KeyName(string k)
         {
-            ["INSCRIPCION"] = "Una inscripción antigua: los mismos signos, una y otra vez.",
-            ["MEMORIA_2"] = "Un recuerdo: el amigo, pequeño, dormido sobre tu brazo de piedra…",
-            ["MEMORIA_1"] = "Un recuerdo: una ciudad de piedra, muy abajo…",
-            ["FRAGMENTO"] = "Una esquirla de memoria.", // economia-y-mejoras.md § 11.2 (the key keeps its old name: saves, rooms)
-            [WorldLocks.Heart] = "El corazón del bosque late otra vez. La luz vuelve al bosque.",
-        };
+            string s = Loc.Or("say.key." + k, null);
+            return s ?? (k != null && k.Contains(":") ? null : k);
+        }
 
         ZoneDef zone;
         GameState state;
@@ -753,6 +753,7 @@ namespace Nucleo.World
                 // Murky water (AGUA, much later): a still, near-black teal pool, never the crust's lilac.
                 water = Toon("050d0b", "0b1a12", "0f2b2e", "17434a"),
                 waterSheen = Toon("17434a", "2f7f7a", "5fb3a3", "9fe0cf"),
+                waterMurk = Toon("0b1a12", "0f2b2e", "17434a", "1f5f63"),
                 deadRoot = Toon("1b120e", "2a1d17", "3a2921", "5a3d2b"),
                 crackSeam = Toon("7f3a1e", "d97a3e", "f5b45c", "f5b45c"),
                 band = Toon("0b0a0f", "1c1924", "3f3b45", "837b75"),
@@ -809,7 +810,7 @@ namespace Nucleo.World
             kit.dormantVein = Toon("3f3b45", "5a3d2b", "8a4a2a", "d97a3e"); kit.dormantVein.SetFloat("_CrackGlow", 0.3f); kit.dormantVein.SetColor("_CrackColor", Hex("d97a3e")); kit.dormantVein.SetVector("_CrackPulse", breath);
             kit.awake = Toon("3a2921", "5a3d2b", "8a6a4a", "c9a36a", 0.35f); kit.awake.SetFloat("_CrackGlow", 0.7f); kit.awake.SetColor("_CrackColor", Hex("f5b45c")); kit.awake.SetColor("_Emission", Hex("8a4a2a") * 0.25f);
             kit.plugWood = Toon("1b120e", "2a1d16", "3a2921", "5a3d2b"); kit.plugWood.SetFloat("_CrackGlow", 0.18f); kit.plugWood.SetColor("_CrackColor", Hex("4a2156")); kit.plugWood.SetVector("_CrackPulse", breath);
-            foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.rootDeepKnot, kit.rootBark, kit.water, kit.waterSheen, kit.deadRoot, kit.crackSeam, kit.band, kit.dormant, kit.dormantVein, kit.awake, kit.plugWood }) m.SetFloat("_CorruptImmune", 1);
+            foreach (var m in new[] { kit.root, kit.rootDeep, kit.rootKnot, kit.rootMass, kit.rootDeepKnot, kit.rootBark, kit.water, kit.waterMurk, kit.waterSheen, kit.deadRoot, kit.crackSeam, kit.band, kit.dormant, kit.dormantVein, kit.awake, kit.plugWood }) m.SetFloat("_CorruptImmune", 1);
             kit.altar.SetColor("_Emission", Hex("f5b45c") * 0.8f);
             kit.moon.SetColor("_Emission", Hex("9fb4e8") * 0.9f); kit.moon.SetFloat("_NoOutline", 1f); kit.moon.SetFloat("_CorruptImmune", 1f);
             kit.save.SetColor("_Emission", Hex("22a6a6") * 0.5f);
@@ -1272,7 +1273,7 @@ namespace Nucleo.World
             }
             if (best == null) return;
             var exit = Array.Find(room.Def.exits, x => x.door == best);
-            if (exit.to == "FIN" || FindRoom(exit.to, false) == null) { if (!finished) { finished = true; Say("Continuará…", 99f, true); Save(); } return; }
+            if (exit.to == "FIN" || FindRoom(exit.to, false) == null) { if (!finished) { finished = true; Say(Loc.T("say.to_be_continued"), 99f, true); Save(); } return; }
             StartCoroutine(Transition(exit.to, exit.toDoor));
         }
 
@@ -1317,8 +1318,8 @@ namespace Nucleo.World
                 if (k == HeartStones.Key) { CollectHeartStone(giant.transform.position); continue; }
                 if (loadout.Give(k))
                 {
-                    if (VetaLoadout.IsVetaKey(k, out var vid)) lines.Add($"Una veta: {vetaCatalog.Find(vid)?.name ?? vid}. Se pone en un altar, descansando.");
-                    else lines.Add(KeyNames.TryGetValue(k, out var n) ? n : k);
+                    if (VetaLoadout.IsVetaKey(k, out var vid)) lines.Add(Loc.T("say.altar.veta", Loc.Or("veta." + vid + ".name", vetaCatalog.Find(vid)?.name ?? vid)));
+                    else if (KeyName(k) is { } said) lines.Add(said);
                 }
             }
             if (relicAt.HasValue) SpawnRelics(def, relicAt.Value, relicFrom ?? relicAt.Value, true);
@@ -1393,7 +1394,7 @@ namespace Nucleo.World
             Fx.Play("rest-glow", (world ?? giant.transform.position) + Vector3.down * 0.6f, 1f, false, -1.3f);
             Shake(0.08f);
             giant.InputLocked = true; panelUnlockFrame = -1;
-            abilityPanel.Show(def, world.HasValue ? WorldToScreen(world.Value) / PixelUi.Scale : null);
+            abilityPanel.Show(DataText.Localize(def, Loc.Or), world.HasValue ? WorldToScreen(world.Value) / PixelUi.Scale : null);
         }
 
         /// <summary>True while a conversation with the friend is open.</summary>
@@ -1408,7 +1409,7 @@ namespace Nucleo.World
             if (!InteractPressed()) return false;
             var e = dialogue.Pick(state, camp.Paced);
             if (e == null || e.lines.Length == 0) return false;
-            talking = e; talkLine = 0; talkInputBlock = 0.35f; talkChars = 0f;
+            talking = DataText.Localize(e, Loc.FriendDialogue, Loc.Or); talkLine = 0; talkInputBlock = 0.35f; talkChars = 0f;
             SpeakLine();
             Debug.Log($"[Zone] talk start t={Time.time - t0:F2} lines={e.lines.Length}");
             giant.InputLocked = true;
@@ -1468,7 +1469,7 @@ namespace Nucleo.World
             {
                 giant.Motor.Abilities = state.Abilities;
                 if (abilityCatalog.IsAbility(said.giveKey)) OpenAbilityPanel(said.giveKey, null); // LEER: learned from the friend, no relic
-                else if (!camp.Silent(said.giveKey)) Say(KeyNames.TryGetValue(said.giveKey, out var n) ? n : said.giveKey, 4f);
+                else if (!camp.Silent(said.giveKey)) { if (KeyName(said.giveKey) is { } named) Say(named, 4f); }
             }
             Save();
             // economia-y-mejoras.md § 3 / § 9.2: "una página más en su diálogo". With nothing new left to tell (a hint or
@@ -1776,8 +1777,8 @@ namespace Nucleo.World
                     var al = (AltarEntity)e;
                     SpawnRelics(room.Def, al.RelicPoint, al.RelicPoint + Vector3.up * 5f, true);
                 }
-            Say((guardian is ForestGuardian ? "La guardiana se tumba. La cornamenta florece." : guardian is CrystalSerpent ? "La serpiente se quiebra y se hunde. El lago se aclara." : guardian is ForemanBoss ? "El Capataz se enfría y se agrieta. La fragua se templa." : guardian is WardenBoss ? "Las runas del Centinela se apagan. Se arrodilla y queda en piedra." : guardian is ShadowBoss ? "La sombra se deshace en luz. La luz vuelve al núcleo." : guardian is DrownedBoss ? "El Ahogado se hunde en el pozo. El agua se aclara y se calma." : "El guardián se derrumba. La corrupción lo abandona.")
-                + (coreGiven > 0 ? " Te deja su núcleo: tu amigo sabrá trabajarlo." : ""), coreGiven > 0 ? 5f : 4f);
+            string defeat = guardian is ForestGuardian ? "say.defeat.forest" : guardian is CrystalSerpent ? "say.defeat.serpent" : guardian is ForemanBoss ? "say.defeat.foreman" : guardian is WardenBoss ? "say.defeat.warden" : guardian is ShadowBoss ? "say.defeat.shadow" : guardian is DrownedBoss ? "say.defeat.drowned" : "say.defeat.guardian";
+            Say(Loc.T(defeat) + (coreGiven > 0 ? " " + Loc.T("say.defeat.core") : ""), coreGiven > 0 ? 5f : 4f);
             Save();
         }
 
@@ -2100,7 +2101,7 @@ namespace Nucleo.World
             if (story != null) Destroy(story);
             story = gameObject.AddComponent<PrologueStory>();
             giant.InputLocked = false; sceneLock = false;
-            story.Init(this, StoryScript.FromJson(storyData != null ? storyData.text : null), prologue, skipAtOnce);
+            story.Init(this, StoryText.Localize(StoryScript.FromJson(storyData != null ? storyData.text : null), Loc.T), prologue, skipAtOnce);
             giant.ScriptInput = story.GiantInput;
         }
 
@@ -2627,7 +2628,7 @@ namespace Nucleo.World
             DrawHud(PixelUi.Width, PixelUi.Height);
             heartToast.Draw();
             PixelUi.End();
-            if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, room.Def.name);
+            if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, Loc.RoomName(room.Def));
             if (shopScreen.Open) shopScreen.Draw(shop, vetaCatalog, state);
             if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets, vetaCatalog, zones, abilityCatalog);
             if (talking != null) { PixelUi.Begin(); DrawDialogue(PixelUi.Width, PixelUi.Height); PixelUi.End(); }
@@ -2660,14 +2661,15 @@ namespace Nucleo.World
             if (bossBarArg != null && float.TryParse(ArgValue("-nucleoBossBarBreak", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float breakAt) && ShotClock >= breakAt)
             {
                 float bk = (ShotClock - breakAt) / Mathf.Max(0.1f, bossBarCfg.breakSeconds);
-                if (bk < 1f) BossBar.DrawBreak(W, H, room.Def.name, bk, bossBarCfg);
+                if (bk < 1f) BossBar.DrawBreak(W, H, Loc.RoomName(room.Def), bk, bossBarCfg);
             }
-            else if (bossBarArg != null) BossBar.DrawBar(W, H, room.Def.name, bossBarArg[0], bossBarArg[1], bossBarArg[2] > 0f, bossBarCfg.Marks(ArgValue("-nucleoBossBarRoom", room.Def.id)), bossBarCfg);
-            else bossBar.Draw(W, H, guardian, room.Def.name, room.Def.id);
+            else if (bossBarArg != null) BossBar.DrawBar(W, H, Loc.RoomName(room.Def), bossBarArg[0], bossBarArg[1], bossBarArg[2] > 0f, bossBarCfg.Marks(ArgValue("-nucleoBossBarRoom", room.Def.id)), bossBarCfg);
+            else bossBar.Draw(W, H, guardian, Loc.RoomName(room.Def), room.Def.id);
             if (roomTitleT > 0f)
             {
-                var c = PixelUi.Bone; c.a = Mathf.Clamp01(roomTitleT);
-                PixelUi.TextCentered(W / 2f, 24, room.Def.name, c, 2);
+                // The room's name, no box: the kit's ink rim and pixel drop shadow (PixelUi.TextOutlined,
+                // design/arte/ui-estilo.md) so it reads on light backgrounds too (the mushroom glade, the lakes' sky).
+                PixelUi.TextOutlinedCentered(W / 2f, 24, Loc.RoomName(room.Def), PixelUi.Bone, 2, Mathf.Clamp01(roomTitleT));
             }
             if (messageT > 0f && !string.IsNullOrEmpty(message)) DrawMessage(W, H);
             promptT -= Time.deltaTime;
@@ -2737,9 +2739,10 @@ namespace Nucleo.World
             float w = Mathf.Round(Mathf.Min(W - 40f, 440f)), h = 64f, x = Mathf.Round((W - w) / 2f), y = Mathf.Round(H - h - 10f);
             PixelUi.DrawFrame(new Rect(x, y, w, h), PixelUi.Frame.Panel, 5);
             // The speaker's name on a lit slab over the top edge.
-            int nw = PixelUi.Measure(dialogue.speaker) + 16;
+            string speaker = Loc.Or(DataText.SpeakerKey(Loc.FriendDialogue), dialogue.speaker);
+            int nw = PixelUi.Measure(speaker) + 16;
             PixelUi.DrawFrame(new Rect(x + 14, y - 8, nw, 17), PixelUi.Frame.SlabLit, 9);
-            PixelUi.Text(x + 22, y - 5, dialogue.speaker, PixelUi.AmberLight);
+            PixelUi.Text(x + 22, y - 5, speaker, PixelUi.AmberLight);
             PixelUi.TextWrapped(new Rect(x + 14, y + 14, w - 28, h - 26), line, PixelUi.Bone, 1, shown, lineGap: 2);
             PixelUi.TextRight(x + w - 24, y + h - 17, Loc.T("hud.dialogue.next", InteractKey), PixelUi.Dim);
             // Continue: a blinking amber arrow once the line is fully written.

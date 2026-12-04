@@ -184,7 +184,7 @@ namespace Nucleo.World
             y = box.yMax + 8;
 
             bool hidden = !t.owned && (t.kind is InvKind.Ability or InvKind.KeyItem or InvKind.Memory or InvKind.Guardian);
-            string name = hidden ? Loc.T("inv.unknown.name") : t.label ?? Loc.T(t.textKey + ".name"), desc, extra = null;
+            string name = hidden ? Loc.T("inv.unknown.name") : t.kind == InvKind.Guardian && t.label != null ? Loc.Or(DataText.RoomKey(t.id), t.label) : t.label ?? Loc.T(t.textKey + ".name"), desc, extra = null;
             if (hidden) desc = Loc.T(t.kind == InvKind.Guardian ? "inv.guardian.none" : "inv.unknown.desc");
             else switch (t.kind)
             {

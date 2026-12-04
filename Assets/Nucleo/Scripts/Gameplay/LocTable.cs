@@ -154,4 +154,83 @@ namespace Nucleo.Gameplay
             return list;
         }
     }
+
+    /// <summary>
+    /// Localization of text that lives in data files (room and zone names, dialogue lines, the "new power" panel).
+    /// The data file is the Spanish source (tools/design/salas_*.py write the zones); the English table carries the
+    /// translation under a key built from the data's ids, and a missing key falls back to the data's own text. Spanish
+    /// therefore never duplicates these keys: they are the only keys allowed in <c>en.json</c> alone (LocTests).
+    /// </summary>
+    public static class DataText
+    {
+        /// <summary>Key prefixes of data text.</summary>
+        public const string Room = "room.", Zone = "zone.", Dialogue = "dlg.", Ability = "ability.";
+
+        /// <summary>The prefixes, for the table checks.</summary>
+        public static readonly string[] Prefixes = { Room, Zone, Dialogue, Ability };
+
+        /// <summary>Fields of an ability that the panel shows.</summary>
+        public static readonly string[] AbilityFields = { "name", "description", "control", "controlPad", "action" };
+
+        /// <summary>True if <paramref name="key"/> is a data-text key.</summary>
+        public static bool IsDataKey(string key)
+        {
+            foreach (var p in Prefixes) if (key != null && key.StartsWith(p, StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        /// <summary>Key of a room's name (also the boss bar's name in a boss room).</summary>
+        public static string RoomKey(string id) => Room + id;
+        /// <summary>Key of a zone's name.</summary>
+        public static string ZoneKey(string zone) => Zone + zone;
+        /// <summary>Key of line <paramref name="i"/> of entry <paramref name="entry"/> of dialogue file <paramref name="file"/>.</summary>
+        public static string LineKey(string file, string entry, int i) => Dialogue + file + "." + entry + "." + i.ToString(CultureInfo.InvariantCulture);
+        /// <summary>Key of the speaker's name of dialogue file <paramref name="file"/>.</summary>
+        public static string SpeakerKey(string file) => Dialogue + file + ".speaker";
+        /// <summary>Key of field <paramref name="field"/> of ability <paramref name="key"/>.</summary>
+        public static string AbilityKey(string key, string field) => Ability + key + "." + field;
+
+        /// <summary>A copy of <paramref name="e"/> with its lines looked up through <paramref name="or"/> (key, fallback).</summary>
+        public static DialogueEntry Localize(DialogueEntry e, string file, Func<string, string, string> or)
+        {
+            if (e == null || or == null) return e;
+            var lines = new string[e.lines?.Length ?? 0];
+            for (int i = 0; i < lines.Length; i++) lines[i] = string.IsNullOrEmpty(e.id) ? e.lines[i] : or(LineKey(file, e.id, i), e.lines[i]);
+            return new DialogueEntry { id = e.id, needKeys = e.needKeys, lackKeys = e.lackKeys, once = e.once, giveKey = e.giveKey, paced = e.paced, lines = lines };
+        }
+
+        /// <summary>A copy of <paramref name="d"/> with every shown field looked up through <paramref name="or"/>.</summary>
+        public static AbilityDef Localize(AbilityDef d, Func<string, string, string> or)
+        {
+            if (d == null || or == null) return d;
+            string F(string field, string v) => string.IsNullOrEmpty(v) ? v : or(AbilityKey(d.key, field), v);
+            return new AbilityDef { key = d.key, name = F("name", d.name), description = F("description", d.description), control = F("control", d.control), controlPad = F("controlPad", d.controlPad), action = F("action", d.action) };
+        }
+
+        /// <summary>Every data text (key, Spanish source text) of the given data: what the English table must cover.</summary>
+        public static List<(string key, string text)> Texts(IEnumerable<ZoneDef> zones, IEnumerable<(string file, DialogueDef def)> dialogues, AbilityCatalog abilities)
+        {
+            var list = new List<(string, string)>();
+            foreach (var z in zones ?? Array.Empty<ZoneDef>())
+            {
+                if (z == null) continue;
+                list.Add((ZoneKey(z.zone), z.name));
+                foreach (var r in z.rooms ?? Array.Empty<RoomDef>()) if (r != null && !string.IsNullOrEmpty(r.name)) list.Add((RoomKey(r.id), r.name));
+            }
+            foreach (var (file, def) in dialogues ?? Array.Empty<(string, DialogueDef)>())
+            {
+                if (def == null) continue;
+                if (!string.IsNullOrEmpty(def.speaker)) list.Add((SpeakerKey(file), def.speaker));
+                foreach (var e in def.entries ?? Array.Empty<DialogueEntry>())
+                    for (int i = 0; i < (e?.lines?.Length ?? 0); i++) list.Add((LineKey(file, e.id, i), e.lines[i]));
+            }
+            foreach (var a in abilities?.abilities ?? Array.Empty<AbilityDef>())
+            {
+                if (a == null) continue;
+                string[] v = { a.name, a.description, a.control, a.controlPad, a.action };
+                for (int i = 0; i < v.Length; i++) if (!string.IsNullOrEmpty(v[i])) list.Add((AbilityKey(a.key, AbilityFields[i]), v[i]));
+            }
+            return list;
+        }
+    }
 }

@@ -16,6 +16,8 @@ namespace Nucleo.World
         /// <summary>Later locks and breakable walls: the murky pool's surface sheen and the dead roots/sludge at its banks,
         /// the glowing amber seams of a cracked wall and the ancient bands of a reinforced one.</summary>
         public Material waterSheen, deadRoot, crackSeam, band, crackedWall;
+        /// <summary>Murk floating on clean water (L4): the murky pool's teal one step lighter, so it reads as water.</summary>
+        public Material waterMurk;
         /// <summary>Grass, light and spores.</summary>
         public Material grass, shaft, shaftDim, mote, fog, drip;
         /// <summary>Vegetation and depth materials.</summary>

@@ -11,7 +11,7 @@ namespace Nucleo.Tests
             zone = "T", name = "Test",
             rooms = new[]
             {
-                new RoomDef { id = "T1", grid = new[] { "#" } },
+                new RoomDef { id = "T1", grid = new[] { "#" }, gives = new[] { Inventory.ShardKey } },
                 new RoomDef { id = "T2", grid = new[] { "#" }, boss = true },
             },
         };
@@ -25,7 +25,7 @@ namespace Nucleo.Tests
         [Test]
         public void Percent_EverythingDone_IsHundred()
         {
-            var s = new GameState { fragments = Completion.Fragments };
+            var s = new GameState { fragments = Completion.Fragments(new[] { Zone() }) };
             s.Visit("T1"); s.Visit("T2"); s.SetFlag("T2:boss");
             foreach (var a in Completion.Abilities) s.Give(a);
             s.ownedVetas.Add("a"); s.ownedVetas.Add("b");
@@ -33,12 +33,26 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void Percent_OneRoomOfTwentyItems_IsFive()
+        public void Percent_OneRoomOfSixteenItems_IsSix()
         {
-            // items: 2 rooms + 1 boss + 8 abilities + 7 fragments + 2 vetas = 20
+            // items: 2 rooms + 1 boss + 10 abilities + 1 esquirla + 2 vetas = 16; 1/16 = 6.25 %
             var s = new GameState();
             s.Visit("T1");
-            Assert.That(Completion.Percent(s, new[] { Zone() }, 2), Is.EqualTo(5));
+            Assert.That(Completion.Percent(s, new[] { Zone() }, 2), Is.EqualTo(6));
+        }
+
+        [Test]
+        public void Fragments_CountsTheWorldsEsquirlas_NotAConstant()
+        {
+            Assert.That(Completion.Fragments(new[] { Zone() }), Is.EqualTo(1));
+            Assert.That(Completion.Fragments(null), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Abilities_CoverEveryCatalogAbility()
+        {
+            var catalog = AbilityCatalog.FromJson(System.IO.File.ReadAllText("Assets/Nucleo/Data/abilities.json"));
+            foreach (var a in catalog.abilities) CollectionAssert.Contains(Completion.Abilities, a.key, a.key + " is missing from Completion.Abilities");
         }
 
         [Test]

@@ -1,5 +1,5 @@
 {
- "speaker": "Tu amigo",
+ "speaker": "loc:prologue.speaker",
  "lineBase": 1.2,
  "linePerChar": 0.07,
  "skipHold": 1,
@@ -138,7 +138,7 @@
     {
      "at": 7.4,
      "who": "line",
-     "text": "Hola. Te he traído esto."
+     "text": "loc:prologue.line.1"
     }
    ]
   },
@@ -212,12 +212,12 @@
     {
      "at": 2.0,
      "who": "line",
-     "text": "Dicen que eres peligroso."
+     "text": "loc:prologue.line.2"
     },
     {
      "at": 5.6,
      "who": "line",
-     "text": "Nunca te has resistido."
+     "text": "loc:prologue.line.3"
     }
    ]
   },
@@ -285,12 +285,12 @@
     {
      "at": 1.0,
      "who": "line",
-     "text": "Brillan como tú."
+     "text": "loc:prologue.line.4"
     },
     {
      "at": 4.0,
      "who": "line",
-     "text": "Tu sangre cura la corrupción."
+     "text": "loc:prologue.line.5"
     },
     {
      "at": 6.6,
@@ -312,7 +312,7 @@
     {
      "at": 8.0,
      "who": "line",
-     "text": "Mañana vienen a por ti."
+     "text": "loc:prologue.line.6"
     },
     {
      "at": 11,
@@ -421,7 +421,7 @@
     {
      "at": 9.0,
      "who": "toast",
-     "text": "Libre"
+     "text": "loc:hud.toast.free"
     },
     {
      "at": 9.2,
@@ -431,7 +431,7 @@
     {
      "at": 9.3,
      "who": "line",
-     "text": "Te llevaré a donde te encontré."
+     "text": "loc:prologue.line.7"
     },
     {
      "at": 10.0,
@@ -544,7 +544,7 @@
     {
      "at": 3.0,
      "who": "line",
-     "text": "¡No pares!"
+     "text": "loc:prologue.line.8"
     },
     {
      "at": 3.5,
@@ -709,7 +709,7 @@
     {
      "at": 9.3,
      "who": "line",
-     "text": "Vamos."
+     "text": "loc:prologue.line.9"
     },
     {
      "at": 10.0,
@@ -775,7 +775,7 @@
     {
      "at": 7.5,
      "who": "line",
-     "text": "Aquí te encontré."
+     "text": "loc:prologue.line.10"
     }
    ]
   },
@@ -805,12 +805,12 @@
     {
      "at": 2.4,
      "who": "line",
-     "text": "Yo no puedo bajar contigo."
+     "text": "loc:prologue.line.11"
     },
     {
      "at": 5.8,
      "who": "line",
-     "text": "Me quedo aquí, a la entrada."
+     "text": "loc:prologue.line.12"
     },
     {
      "at": 9.0,
@@ -848,7 +848,7 @@
     {
      "at": 10.2,
      "who": "line",
-     "text": "Vuelve y cuéntame lo que encuentres."
+     "text": "loc:prologue.line.13"
     },
     {
      "at": 13.95,

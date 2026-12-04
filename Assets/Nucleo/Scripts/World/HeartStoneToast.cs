@@ -41,7 +41,7 @@ namespace Nucleo.World
             var panel = Panel;
             bool heart = Result == HeartStoneResult.Heart;
             PixelUi.DrawFrame(panel, PixelUi.Frame.Panel, 61, a);
-            float y = PixelUi.PanelHeading(panel, heart ? "CORAZÓN NUEVO" : "PIEDRA DE CORAZÓN") + 4;
+            float y = PixelUi.PanelHeading(panel, Loc.T(heart ? "heart.toast.title_new" : "heart.toast.title_stone")) + 4;
             var hs = PixelUi.HeartSize;
             float cx = panel.x + panel.width / 2f;
             if (heart) PixelUi.Heart(Mathf.Round(cx - hs.x / 2f), y, true);
