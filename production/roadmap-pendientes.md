@@ -18,7 +18,7 @@
    - una sala purificada recupera vida poco a poco (flores, luciérnagas, agua clara);
    - al vencer al jefe cambia toda la zona (luz, niebla, música, fauna).
 
-   El diseño se está escribiendo en `design/narrativa/mundo-vivo.md` (parte A).
+   Diseño hecho en `design/narrativa/mundo-vivo.md` (parte A): cada sala pasa por tres estados (corrupta, limpia y viva), y cada zona curada tiene su propia luz, niebla, música y fauna.
 3. **Fauna propia de cada zona, sin combate** **[cola, tras el punto 1]**:
    - Lagos: peces y medusas pequeñas.
    - Sima: murciélagos colgando.
@@ -31,7 +31,7 @@
    - inscripciones;
    - ecos o siluetas del pasado al tocar un glifo.
 
-   Diseño en `mundo-vivo.md` (parte B).
+   Diseño hecho en `mundo-vivo.md` (parte B): 18 rastros (4 objetos, 6 inscripciones y 8 ecos). Cuentan para el porcentaje de completado.
 5. **El mundo se mueve solo** **[cola, tras el punto 3]**:
    - ráfagas de viento en Cornisa;
    - erupciones pequeñas en Hornos;
@@ -42,7 +42,7 @@
    - cambia con el porcentaje de completado y con lo que trae el gólem (dibujos, plantas, objetos de cada zona);
    - el amigo comenta lo último que ha pasado.
 
-   Diseño en `mundo-vivo.md` (parte C).
+   Diseño hecho en `mundo-vivo.md` (parte C): etapas al 25, 50, 75 y 100 % y por hitos, y 14 líneas nuevas del amigo.
 
 ## 2. Arte de salas
 
@@ -82,6 +82,11 @@
 
 - **[decide el desarrollador]** Nombre del ejecutable y del producto: sigue siendo "Nucleo" y el título es "Heart of Tellur". Renombrar movería las partidas guardadas, así que habría que migrarlas antes.
 - **[decide el desarrollador]** Logros: cerrada la lista de 29 (una sola rejilla, sin categorías). Falta decidir si hay más.
+
+- **[decide el desarrollador]** Mundo vivo, preguntas abiertas en `mundo-vivo.md`:
+  1. Canon: el pueblo bajaba niños con cuerdas a por piedras, y por eso el amigo estuvo abajo de niño.
+  2. Canon: H1 y N1 insinúan que el sacrificio ya ocurrió una vez y que el gólem fue el que subió.
+  3. Enemigos en salas curadas: (a) reaparecen como ahora, (b) reaparece la mitad (recomendada) o (c) no reaparecen.
 
 ## 6. Hecho el 2026-12-04 (referencia)
 
