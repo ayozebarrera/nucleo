@@ -218,29 +218,7 @@ def regen_tick():
 
 
 # ------------------------------------------------------------------ prologue (village, night)
-def guard_step(v):
-    """A guard's boot on the cobbles: small, leathery and dry (a human next to a stone giant)."""
-    r = rng(6000 + v)
-    dur = 0.3
-    n = samples(dur)
-    x = _thump(n, r, 260 + 20 * v, 120, 0.018, 3500, 1.0) * 0.6
-    x += bp(white(n, r), 1500, 6000) * env_ad(n, 0.002, 0.03) * 0.25
-    return _finish(x, r, 0.08)
-
-
-def guard_alert():
-    """The guard spots the giant: a sharp intake, a metal clank of his gear and a short brass-like alarm note."""
-    r = rng(6100)
-    dur = 1.0
-    n = samples(dur)
-    x = sweep_bp(white(n, r), [(0, 800), (0.15, 1500)], [(0, 3000), (0.15, 5000)]) * env_points(n, [(0, 0), (0.08, 0.5), (0.16, 0)]) * 0.5
-    clank = modal(samples(0.4), [(r.uniform(700, 900), 1.0, 0.08), (r.uniform(1900, 2300), 0.6, 0.06), (3150, 0.3, 0.04)], r,
-                  strike_noise=0.6, strike_lp=7000)
-    mix_at(x, clank * 0.5, 0.12)
-    t = np.arange(samples(0.6)) / SR
-    note = additive(np.full(len(t), mf(64)), 8, lambda k: 1 / k, r) * env_points(len(t), [(0, 0), (0.04, 1), (0.4, 0.7), (0.6, 0)])
-    mix_at(x, bp(note, 200, 3500) * 0.3, 0.2)
-    return _finish(x, r, 0.15)
+# (the guards' steps and alert were removed with the guards, 2026-12-04: the prologue is still vignettes)
 
 
 def cart_roll():

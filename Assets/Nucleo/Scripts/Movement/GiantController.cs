@@ -144,12 +144,16 @@ namespace Nucleo.Movement
         public bool Sinking => sink != null && sink.Active;
         /// <summary>Raised when the water puts the giant back on firm floor (no damage).</summary>
         public event Action WaterReturned;
+        /// <summary>Raised when the giant disturbs the surface (agua-viva): at the body's centre, true for a splash
+        /// (breaking through, in or out) or false for a ring while swimming at the surface, and a strength 0-1.</summary>
+        public event Action<Vector3, bool, float> WaterDisturbed;
+        readonly WaterWake wake = new();
 
         /// <summary>Sets the water tuning (agua.json).</summary>
         public void SetAgua(AguaConfig config) { agua = config; swimmer = new Swimmer(config); sink = new WaterSink(config); }
 
         /// <summary>A new room or a placement: forgets the firm floor and returns here until a new one is stood on.</summary>
-        public void ResetWater(Vector3 feet) { floor.Clear(); arrival = feet; swimmer?.Reset(); }
+        public void ResetWater(Vector3 feet) { floor.Clear(); arrival = feet; swimmer?.Reset(); wake.Reset(); }
 
         /// <summary>Falling below this height (m) respawns the giant on the last safe ground.</summary>
         public float KillY = -2.5f;
@@ -270,6 +274,13 @@ namespace Nucleo.Movement
                 Purified?.Invoke(giant.ImpactPoint, Motor.PurifyRadius, Motor.Charge);
             }
             Animate(dt);
+            if (agua != null && WaterQuery != null)
+            {
+                // the torso is at the surface when the water reaches the chest but not the top of the head
+                bool torso = InWater && WaterQuery(Center + Vector3.up * (BodySize.y * 0.4f)) == null;
+                var hit = wake.Step(InWater, torso, Motor.Velocity, dt);
+                if (hit.HasValue) WaterDisturbed?.Invoke(Center, hit.Value.splash, hit.Value.strength);
+            }
         }
 
         // LD1: the cold water puts the core out while sinking.

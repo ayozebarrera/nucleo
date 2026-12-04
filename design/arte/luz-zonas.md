@@ -38,8 +38,8 @@ exposición solo alrededor del campamento, para que se lea lo pequeño (tarros, 
 
 - Código: `LightPool` (`Assets/Nucleo/Scripts/Rendering/LightPool.cs`) empuja un charco de luz al composite
   (`NucleoComposite.shader`, dentro de `ZoneLight`, antes de la exposición de zona). Un charco a la vez en pantalla.
-- Datos: `Assets/Nucleo/Data/campamento.json`, bloque `light` (lo crea `CampSet`, en el set del campamento: no sale en el
-  título ni con el amigo arriba). Sin bloque, no hay charco.
+- Datos: `Assets/Nucleo/Data/campamento.json`, bloque `light` (lo crea `CampSet`, en el set del campamento de G1: no sale en
+  el título; desde 2026-12-04 el amigo está siempre en G1, también en E0, con el farol que tiró por la grieta). Sin bloque, no hay charco.
 - Aspecto: una elipse en anillos escalonados (`steps` 3, no un degradado: pixel art), plana por dentro y con borde
   (`edge` 0,35); dentro, exposición `1.0` (la Grieta está a `0.32`), tinte ámbar `f5b45c` (`colorK 0.3`) y el borde de
   luz del plano de juego pasa a ámbar y más fuerte (`rim 0.65`) y salta con escalones más pequeños (`rimGap 0.4` m): los

@@ -58,8 +58,9 @@ baja con él al centro de un planeta precioso que se muere para devolverle la vi
   huyendo del peligro a pedir ayuda y caíste inconsciente? ¿Pasó tanto tiempo que todos los tuyos murieron?
 - **El núcleo:** un ser oscuro absorbe la vida del planeta. Al derrotarlo o purificar el núcleo, este queda débil.
 - **El final:** solo fundiéndote con el núcleo (convertirte en parte de él, una piedra mística, un ser antiguo)
-  salvarías a gente como tu amigo. **Final con elección:** sacrificarte y salvarlos, o sobrevivir y que mueran. Tu amigo
-  es testigo y vuelve para contar la leyenda.
+  salvarías a gente como tu amigo. **Final con elección (2026-12-04):** en N3, encajarte en el altar (el mundo se cura)
+  o darte la vuelta (el pueblo queda condenado: se lo buscó). En los dos tu amigo se queda en G1, feliz por ti: fuiste
+  libre. Los dos finales van en viñetas. Guion: `design/narrativa/final.md`.
 
 ## Estilo visual
 

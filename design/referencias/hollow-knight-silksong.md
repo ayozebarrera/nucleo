@@ -15,7 +15,7 @@
 
 Cómo leer las tablas: **Ellos** = qué hace cada juego y por qué funciona. **Nucleo hoy** = lo que ya tenemos.
 **Adaptación** = la versión que encaja con nuestra identidad: un gólem que *parece* pesado y *responde* al instante,
-purificar como corazón del juego (las raíces se contraen), el amigo que espera arriba, el mundo que recupera el color.
+purificar como corazón del juego (las raíces se contraen), el amigo que vive en G1, a la entrada de la cueva, el mundo que recupera el color.
 **No tomar / sería copia** = lo que hay que dejar y por qué.
 
 ---

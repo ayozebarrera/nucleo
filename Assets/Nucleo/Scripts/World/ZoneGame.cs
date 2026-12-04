@@ -43,29 +43,18 @@ namespace Nucleo.World
         /// <summary>Deep water and AGUA tuning (Assets/Nucleo/Data/agua.json).</summary>
         [SerializeField] TextAsset aguaData;
         AguaConfig agua;
-        // The playable prologue, El Pueblo (Assets/Nucleo/Data/prologo.json; rooms in tools/design/salas_pueblo.py).
-        [SerializeField] TextAsset prologueData;
-        // The told prologue's shots (Assets/Nucleo/Data/prologo-escena.json; design/narrativa/prologo-escena.md).
+        // The told prologue's vignettes (Assets/Nucleo/Data/prologo-escena.json; design/narrativa/prologo-escena.md).
         [SerializeField] TextAsset storyData;
         PrologueStory story;
+        // The playable edge of P3 after the vignettes (PrologueEdge.cs), and the script it came from.
+        PrologueEdge edge; StoryScript storyScript;
+        // The friend rides on the golem's shoulder into G1 (the first arrival): his entity gets down at once.
+        bool arrivalRide;
+        /// <summary>The cinema bars and the HUD's fade after them (the prologue's vignettes and its edge).</summary>
+        public Letterbox Cinema { get; private set; } = new(null);
         // The ending (design/narrativa/final.md): its shots (final-escena.json) and the credits roll (creditos.json).
         [SerializeField] TextAsset endingData, creditsData;
         EndingFlow ending; CreditsScreen credits; SkipHold creditsSkip; float creditsT;
-        /// <summary>Flags of the friend's camp in G1: up at the edge on the first visit (set by the prologue), down at the
-        /// entrance from the next one (set on leaving G1).</summary>
-        public const string FriendUpFlag = "amigo:arriba", FriendDownFlag = "amigo:abajo";
-        // The village guards: Quaternius' Knight (CC0), rigged, with its clips (Idle, Walking...).
-        [SerializeField] GameObject guardModel;
-        [SerializeField] AnimationClip[] guardClips;
-
-        /// <summary>The guard model (rigged) and its animation clips.</summary>
-        public GameObject GuardModel => guardModel;
-        /// <summary>The guard's clips.</summary>
-        public AnimationClip[] GuardClips => guardClips;
-        PrologueConfig prologue = new();
-
-        /// <summary>Tuning and lines of the prologue.</summary>
-        public PrologueConfig Prologue => prologue;
         // Small enemies (design/mapa/plan-v2.md, "Enemigos"): tuning and the baked CC0 creatures (Assets/Art/Models/Creatures).
         [SerializeField] TextAsset recogerseData;
         /// <summary>pisoton.json (design/sistemas/pisoton.md § 7).</summary>
@@ -240,6 +229,7 @@ namespace Nucleo.World
             // An empty slot is a new game: it starts with the prologue (old saves keep their own save room).
             bool fresh = !File.Exists(savePath);
             state = fresh ? new GameState { saveRoom = "P1" } : GameState.FromJson(File.ReadAllText(savePath));
+            Nucleo.Gameplay.Camp.Migrate(state); // a save of before 2026-12-04: "amigo:abajo" is the camp set up
             mapScreen.Remember(state);
             HeartStones.Reconcile(state, heartCfg); // a save from other data: the hearts its stones owe
             Shop.Ensure(state); GuardianCores.Reconcile(state); // a save from before the shop: lists, and the cores its bosses owe
@@ -434,7 +424,6 @@ namespace Nucleo.World
             baseConfig = config;
             vetaCatalog = vetasData != null ? VetaCatalog.FromJson(vetasData.text) : new VetaCatalog();
             abilityCatalog = AbilityCatalog.FromJson(abilitiesData != null ? abilitiesData.text : null);
-            prologue = PrologueConfig.FromJson(prologueData != null ? prologueData.text : null);
             enemyCatalog = EnemyCatalog.FromJson(enemiesData != null ? enemiesData.text : null);
             recCfg = RecogerseConfig.FromJson(recogerseData != null ? recogerseData.text : null);
             stompCfg = StompConfig.FromJson(pisotonData != null ? pisotonData.text : null);
@@ -464,6 +453,7 @@ namespace Nucleo.World
             bool unattended = Arg("-nucleoNewGame") || Arg("-nucleoRoom") || Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour");
             title.Open = !unattended || Arg("-nucleoTitle");
             state = !title.Open && !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
+            Nucleo.Gameplay.Camp.Migrate(state);
             mapScreen.RootConnected = RootConnected;
             mapScreen.Colors = MapColorsDef.FromJson(mapColorsData != null ? mapColorsData.text : null);
             mapScreen.Inventory.KnuckleMax = shopCfg.knuckles.maxLevel; mapScreen.Inventory.CarapaceMax = shopCfg.carapace.maxLevel; mapScreen.Inventory.Hearts = heartCfg;
@@ -538,9 +528,8 @@ namespace Nucleo.World
             sun.transform.rotation = Quaternion.Euler(58f, 28f, 0f);
             sunLight = sun;
             Shader.SetGlobalVector("_NucleoFogColor", Hex("5fb3a3").linear);
-            Shader.SetGlobalVector("_NucleoFogParams", new Vector4(PlaneDistance + 2f, PlaneDistance + 18f, 0.85f, 0.4f));
             Shader.SetGlobalVector("_NucleoNearColor", Hex("0b1a12").linear);
-            Shader.SetGlobalVector("_NucleoNearParams", new Vector4(PlaneDistance - 1.8f, PlaneDistance - 5f, 0.93f, 0f));
+            DepthPlane(PlaneDistance);
 
             BuildKit();
             ZoneLight.Install(gameObject, () => kit?.biome?.id); // light per zone (Resources/luz-zonas.json); a biome without a light block gets none
@@ -647,6 +636,7 @@ namespace Nucleo.World
             giant.SetAgua(agua);
             giant.WaterQuery = p => room != null ? room.WaterAt(p) : null;
             giant.HasAgua = () => state.Has("AGUA");
+            giant.WaterDisturbed += OnWaterDisturbed;
             giant.CoreMaterial = coreMat;
             giant.VineCenterQuery = b => room != null ? room.VineCenterX(b) : null;
             giant.StompFoot = OnStompFoot;
@@ -985,8 +975,8 @@ namespace Nucleo.World
                 }
             }
             var def = FindRoom(id) ?? zone.rooms[0];
-            // the friend goes down to the entrance of La Grieta once the giant has left G1 the first time
-            if (!storySet && def.id != "G1" && state.Flag(FriendUpFlag)) state.SetFlag(FriendDownFlag);
+            // the friend's camp is set up once the golem has left G1 the first time (prologo-escena.md, "Para programación")
+            if (!storySet) Nucleo.Gameplay.Camp.OnRoomEntered(state, def.id);
             enteredBy = door;
             groundTrail.Clear(); amberChunk = null; // the old chunk goes with the old room
             // Off at once (Destroy waits for the end of the frame): the old room's colliders must not catch anything of the new one.
@@ -1256,7 +1246,7 @@ namespace Nucleo.World
             return golem;
         }
 
-        static bool SolidCell(char c) => c == '#' || "FcDkwMLnrt".IndexOf(c) >= 0;
+        static bool SolidCell(char c) => c == '#' || "FcDkwMLnrtE".IndexOf(c) >= 0;
 
         /// <summary>Top of the first solid cell at or below <paramref name="y"/> in the column of <paramref name="x"/> (room metres).</summary>
         float SurfaceBelow(float x, float y)
@@ -1293,6 +1283,7 @@ namespace Nucleo.World
             if (best == null) return;
             var exit = Array.Find(room.Def.exits, x => x.door == best);
             if (exit.to == "FIN" || FindRoom(exit.to, false) == null) { if (!finished) { finished = true; Say(Loc.T("say.to_be_continued"), 99f, true); Save(); } return; }
+            if (edge != null) { if (exit.to == "G1") StartCoroutine(EdgeFall()); return; } // the prologue's edge: only down
             StartCoroutine(Transition(exit.to, exit.toDoor));
         }
 
@@ -2142,9 +2133,36 @@ namespace Nucleo.World
             if (story != null) Destroy(story);
             story = gameObject.AddComponent<PrologueStory>();
             giant.InputLocked = false; sceneLock = false;
-            story.Init(this, StoryText.Localize(StoryScript.FromJson(storyData != null ? storyData.text : null), Loc.T), prologue, skipAtOnce);
+            storyScript = StoryText.Localize(StoryScript.FromJson(storyData != null ? storyData.text : null), Loc.T);
+            Cinema = new Letterbox(storyScript.letterbox);
+            story.Init(this, storyScript, skipAtOnce);
             giant.ScriptInput = story.GiantInput;
         }
+
+        float depthPlane = -1f;
+        // The depth globals of the atmosphere for a camera <paramref name="d"/> metres from the play plane.
+        void DepthPlane(float d)
+        {
+            if (Mathf.Abs(d - depthPlane) < 0.01f) return;
+            depthPlane = d;
+            Shader.SetGlobalVector("_NucleoFogParams", new Vector4(d + 2f, d + 18f, 0.85f, 0.4f));
+            Shader.SetGlobalVector("_NucleoNearParams", new Vector4(d - 1.8f, d - 5f, 0.93f, 0f));
+        }
+
+        /// <summary>A world point in the 640x360 grid's coordinates (marks drawn over the picture).</summary>
+        public Vector2 GridPoint(Vector3 world) => WorldToScreen(world) / PixelUi.Scale;
+
+        /// <summary>The golem's shoulder (world): where what it carries rides, and the friend in the prologue's edge.</summary>
+        public Vector3 ShoulderPoint => giantVisual != null ? giantVisual.transform.TransformPoint(CampView.V3(camp.View.pickup.shoulder)) : giant.transform.position + Vector3.up * 2.4f;
+
+        /// <summary>The edge's data (the friend's arrival in G1 reads its timings).</summary>
+        public StoryEdge EdgeConfig => storyScript?.edge ?? new StoryEdge();
+
+        /// <summary>True while the friend's ride into G1 on the golem's shoulder is pending (not taken yet).</summary>
+        public bool PeekArrivalRide => arrivalRide;
+
+        /// <summary>Takes the arrival ride (true once).</summary>
+        public bool TakeArrivalRide() { bool r = arrivalRide; arrivalRide = false; return r; }
 
         /// <summary>Loads a village room as a set of the told prologue (not visited, nothing saved).</summary>
         public void StoryRoom(string id) => LoadRoom(id, null, null, true);
@@ -2196,7 +2214,7 @@ namespace Nucleo.World
         public void StartEnding(EndingPhase phase)
         {
             EndingRules.MarkCompleted(state);
-            state.SetFlag(FriendUpFlag); state.SetFlag(FriendDownFlag); // his camp is down at the entrance of G1
+            state.SetFlag(Nucleo.Gameplay.Camp.SetUpFlag); // his camp stands at the entrance of G1
             Save();
             talking = null; showMap = false; restingAt = null; paused = false;
             ending = new EndingFlow(phase);
@@ -2206,7 +2224,8 @@ namespace Nucleo.World
             story = gameObject.AddComponent<PrologueStory>();
             giant.InputLocked = false; sceneLock = false;
             var script = StoryText.Localize(StoryScript.FromJson(endingData != null ? endingData.text : null), Loc.T);
-            story.Init(this, script, prologue, false, EndingSceneEnded);
+            Cinema = new Letterbox(null);
+            story.Init(this, script, false, EndingSceneEnded);
             giant.ScriptInput = story.GiantInput;
         }
 
@@ -2275,16 +2294,59 @@ namespace Nucleo.World
             Shake(0.2f);
         }
 
-        /// <summary>The end of the told prologue (watched or skipped): the state it leaves (free, the friend's camp up at
-        /// the edge, the scene seen) and the game starts in G1, the giant curled up where he fell.</summary>
-        public void EndStory(bool skipped, float arrivalFade)
+        /// <summary>The end of the vignettes (watched or skipped): the state they leave (free, the cell open, the scene
+        /// seen; nothing saved yet) and the playable edge of P3 (PrologueEdge). Skipped: it opens at the moment the
+        /// player gets control, the friend already on the shoulder (prologo-escena.md, "Saltar").</summary>
+        public void EndStory(bool skipped)
         {
             giant.ScriptInput = null; giant.SceneCurl = -1f; giant.SceneGlow = 0f;
             CoreGlow(0f);
             giant.gameObject.SetActive(true);
-            foreach (var f in new[] { "P1:libre", CellBarsEntity.OpenFlag, "P3:campamento", PrologueStory.SeenFlag, FriendUpFlag }) state.SetFlag(f);
-            if (skipped) Toast(Loc.T("hud.toast.free"));
+            foreach (var f in new[] { "P1:libre", CellBarsEntity.OpenFlag, PrologueStory.SeenFlag }) state.SetFlag(f);
             if (story != null) { Destroy(story); story = null; }
+            var e = storyScript?.edge ?? new StoryEdge();
+            LoadRoom(e.room, null, null, true);
+            var a = Nucleo.Audio.NucleoAudio.Current;
+            if (a != null) { a.SetMusic(storyScript?.music ?? "prologue_theme", 1f); a.SetAmbience("title_night", 0.5f, 2f); }
+            if (edge != null) Destroy(edge);
+            edge = gameObject.AddComponent<PrologueEdge>();
+            edge.Init(this, e, skipped);
+            camPos = CameraTarget(); camVel = Vector3.zero; rig.Position = camPos;
+            StartCoroutine(FadeFromBlack(Mathf.Max(0.05f, e.fadeIn)));
+            Debug.Log($"[Recorrido] sala {e.room} t={Time.time - t0:F2}");
+        }
+
+        /// <summary>The edge handed the golem to the player: the prologue's pilot walks it to the crack and jumps.</summary>
+        public void EdgeControl()
+        {
+            if (ArgValue("-nucleoPilot", "") != "prologo") return;
+            PilotGiantInput.Step S(PilotGiantInput.Kind k, float v = 0f) => new(k, v);
+            giant.ScriptInput = new PilotGiantInput(new List<PilotGiantInput.Step> { S(PilotGiantInput.Kind.Wait, 1.2f), S(PilotGiantInput.Kind.JumpAt, 24.6f), S(PilotGiantInput.Kind.WalkTo, 29f), S(PilotGiantInput.Kind.Wait, 6f) },
+                () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel));
+        }
+
+        // The golem went down the crack with the friend on its shoulder: black during the fall, the far heavy landing in
+        // the black, then G1.
+        IEnumerator EdgeFall()
+        {
+            exitCooldown = 99f;
+            var e = edge.Config;
+            edge.Fall();
+            Debug.Log($"[Edge] jump into the crack t={Time.time - t0:F2}");
+            for (float t = 0; t < e.fallFade; t += Time.deltaTime) { fade = t / e.fallFade; yield return null; }
+            fade = 1f;
+            Sfx("land_heavy", giant.transform.position, 0.4f);
+            for (float t = 0; t < 0.4f; t += Time.deltaTime) yield return null;
+            ArriveInG1(e.arrivalFade);
+        }
+
+        /// <summary>The first arrival in G1 (prologo-escena.md, "Llegada a G1"): the golem curled up in its 'P' with the
+        /// friend on its shoulder, who gets down and sits by the lantern that fell first (camp E0). The first save.</summary>
+        public void ArriveInG1(float arrivalFade)
+        {
+            giant.ScriptInput = null; giant.SceneCurl = -1f;
+            if (edge != null) { Destroy(edge); edge = null; }
+            arrivalRide = true;
             state.saveRoom = "G1";
             LoadRoom("G1", null, null);
             state.saveX = giant.transform.position.x; state.saveY = giant.transform.position.y;
@@ -2400,6 +2462,7 @@ namespace Nucleo.World
                 CaptureIfDue();
                 return;
             }
+            Cinema.Tick(Time.deltaTime);
             if (StoryActive)
             {
                 // the told prologue: no pause, no map, no play; any key held skips it
@@ -2407,6 +2470,12 @@ namespace Nucleo.World
                 story.Tick(Time.deltaTime);
                 CaptureIfDue();
                 return;
+            }
+            if (edge != null)
+            {
+                edge.Tick(Time.deltaTime);
+                // the guided part of the edge: no pause, no map, no play
+                if (edge.Guided) { Time.timeScale = 1f; CaptureIfDue(); return; }
             }
             if (!paused && state != null) state.playTime += Time.unscaledDeltaTime;
             heartToast.Tick(Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime);
@@ -2628,6 +2697,10 @@ namespace Nucleo.World
             if (rig == null || room == null) return;
             if (StoryActive) { var st = story.CameraTarget(out bool smooth); camPos = smooth ? Vector3.SmoothDamp(camPos, st, ref camVel, 0.22f) : st; if (!smooth) camVel = Vector3.zero; }
             else camPos = title.Open && titleLook ? TitleCamera() : Vector3.SmoothDamp(camPos, CameraTarget(), ref camVel, 0.22f);
+            // the haze and the near darkening are measured from the play plane: a story camera pushed in (or pulled
+            // back) carries them with it, or a close-up would sink the whole set into the near silhouette colour
+            float fwdZ = (rig.Rotation * Vector3.forward).z;
+            DepthPlane(StoryActive && fwdZ > 0.01f ? -camPos.z / fwdZ : PlaneDistance);
             shakeT += Time.deltaTime;
             float a = SettingsStore.Current.cameraShake ? shake * Mathf.Exp(-shakeT * 9f) : 0f; // Options: camera shake off
             rig.Position = camPos + rig.Rotation * new Vector3(Mathf.Sin(shakeT * 71f), Mathf.Sin(shakeT * 53f + 1f), 0f) * a;
@@ -2704,15 +2777,21 @@ namespace Nucleo.World
             {
                 if (story.Black > 0f) PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0, 0, 0, story.Black));
                 PixelUi.Begin();
-                if (toastT > 0f && !string.IsNullOrEmpty(toast)) DrawToast(PixelUi.Height);
-                story.DrawGui(PixelUi.Width, PixelUi.Height);
+                PrologueStory.DrawBars(PixelUi.Width, PixelUi.Height, Cinema.Bar);
+                story.DrawGui(PixelUi.Width, PixelUi.Height, Cinema.Bar);
                 PixelUi.End();
                 return;
             }
-            PixelUi.Begin();
-            DrawHud(PixelUi.Width, PixelUi.Height);
-            heartToast.Draw();
-            PixelUi.End();
+            // under the cinema bars there is no HUD; it fades in after they slide out (prologo-escena.md, "Franjas")
+            if (Cinema.Hud > 0f)
+            {
+                PixelUi.Fade = Cinema.Hud;
+                PixelUi.Begin();
+                DrawHud(PixelUi.Width, PixelUi.Height);
+                heartToast.Draw();
+                PixelUi.End();
+                PixelUi.Fade = 1f;
+            }
             if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, Loc.RoomName(room.Def));
             if (rootScreen.Open) rootScreen.Draw(state, zones, room.Def.id, mapScreen);
             if (shopScreen.Open) shopScreen.Draw(shop, vetaCatalog, state);
@@ -2722,6 +2801,13 @@ namespace Nucleo.World
             if (options.Open) options.Draw();
             else if (paused || Arg("-nucleoPause")) pauseMenu.Draw(); // -nucleoPause: the menu over the running game, for screenshots
             if (fade > 0f) PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0, 0, 0, fade));
+            if (Cinema.Shown || edge != null)
+            {
+                PixelUi.Begin();
+                PrologueStory.DrawBars(PixelUi.Width, PixelUi.Height, Cinema.Bar);
+                edge?.DrawGui(PixelUi.Width, PixelUi.Height, Cinema.Bar);
+                PixelUi.End();
+            }
         }
 
         void DrawHud(float W, float H)
@@ -2890,6 +2976,9 @@ namespace Nucleo.World
                 // G6: purify the root (LIANAS), climb the vine to G7, walk to its save stone.
                 // Amber chunk evidence (-nucleoAmberChunk 2): look at the chunk, punch it once, watch the amber fly home.
                 "ambar" => new() { S(PilotGiantInput.Kind.Wait, 1.6f), S(PilotGiantInput.Kind.Punch), S(PilotGiantInput.Kind.Wait, 3f) },
+                // Underwater look (production/qa/evidence/agua-viva; -nucleoRoom L3 -nucleoAt 58,2 -nucleoKeys AGUA): stand on
+                // the lake bed facing right, then turn and stand facing left.
+                "agua-l3" => new() { S(PilotGiantInput.Kind.Wait, 3f), S(PilotGiantInput.Kind.WalkLeftTo, 56.5f), S(PilotGiantInput.Kind.Wait, 4f) },
                 "raiz" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 13f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.5f),
                                   S(PilotGiantInput.Kind.WalkTo, 25.6f), S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.WalkTo, 23f), S(PilotGiantInput.Kind.Wait, 2f) },
                 // B5 with PISOTON, WITHOUT -nucleoInvulnerable (pisoton.md § 3.4: thorns bounce, no damage): run to the thorn pit,
@@ -3192,7 +3281,8 @@ namespace Nucleo.World
 
         // ------------------------------------------------------------------ capture
         // Capture timeline: game seconds since start plus the seconds frozen under the ability panel.
-        float ShotClock => t0 < 0f ? 0f : Time.time - t0 + modalClock;
+        /// <summary>The capture clock (-nucleoShots times): game seconds since start plus the frozen ones.</summary>
+        public float ShotClock => t0 < 0f ? 0f : Time.time - t0 + modalClock;
 
         void ParseShots()
         {

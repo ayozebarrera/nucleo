@@ -20,6 +20,7 @@
  "glintGlow": 0.7,
  "glintShare": 0.3,
  "glintSpeed": 0.12,
+ "overlayPull": 1.0,
  "gentleFlows": [
   { "room": "L4", "door": "2", "sign": 1 },
   { "room": "L3", "door": "6", "sign": -1 }

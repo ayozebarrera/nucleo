@@ -42,6 +42,14 @@ namespace Nucleo.Gameplay
         /// <summary>Look: glow of the short glints drifting on the surface (0 = none), the share of surface cells with
         /// one, and how fast they drift (m/s).</summary>
         public float glintGlow = 0f, glintShare = 0.3f, glintSpeed = 0.12f;
+        /// <summary>Look: how far (m) the water's light layers are pulled toward the camera along each view ray. They are
+        /// authored at <see cref="OverlayZ"/> (so they keep their place on screen) but must be drawn in front of the
+        /// nearest part of anything standing in the water, or that part (the giant's near arm) shows dry.</summary>
+        public float overlayPull = 1f;
+        /// <summary>Look: depth (room z, toward the camera is negative) at which the water's layers are authored.</summary>
+        public const float OverlayZ = -0.7f;
+        /// <summary>Depth in front of the play plane (m, positive) that the water's layers cover once pulled.</summary>
+        public float CoveredDepth => -OverlayZ + overlayPull;
         /// <summary>Which way the gentle current '{' of each room flows: toward (+1) or away from (-1) a door.</summary>
         public List<GentleFlow> gentleFlows = new();
 
@@ -67,6 +75,7 @@ namespace Nucleo.Gameplay
             if (riseTime <= 0f) e.Add("riseTime must be > 0");
             if (gentleCurrent <= 0f) e.Add("gentleCurrent must be > 0");
             if (strongCurrent <= gentleCurrent) e.Add("strongCurrent must be > gentleCurrent");
+            if (overlayPull < 0f || overlayPull > 3f) e.Add("overlayPull must be in [0,3]");
             foreach (var f in gentleFlows)
                 if (string.IsNullOrEmpty(f.room) || string.IsNullOrEmpty(f.door) || (f.sign != 1 && f.sign != -1))
                     e.Add("gentleFlows entries need room, door and sign ±1");
@@ -113,6 +122,21 @@ namespace Nucleo.Gameplay
             var d = (door - cell) * sign;
             if (d.sqrMagnitude < 1e-4f) return Vector2.zero;
             return Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? new Vector2(Mathf.Sign(d.x), 0f) : new Vector2(0f, Mathf.Sign(d.y));
+        }
+
+        /// <summary>Row of the top water cell of the column <paramref name="x"/> through <paramref name="y"/> when that
+        /// water has an open surface (the cell above it is neither water nor <paramref name="solid"/>), or null (no
+        /// water there, or water closed by a ceiling). Starts up to <paramref name="below"/> rows under <paramref name="y"/>
+        /// when the cell itself is not water (a body just out of the water looks down for the surface it left).</summary>
+        public static int? SurfaceRow(Func<int, int, char> at, Func<char, bool> solid, int x, int y, int below = 2)
+        {
+            int start = y;
+            while (!IsWater(at(x, start)) && start > y - below) start--;
+            if (!IsWater(at(x, start))) return null;
+            int top = start;
+            for (int guard = 0; IsWater(at(x, top + 1)) && guard < 512; guard++) top++;
+            char above = at(x, top + 1);
+            return solid(above) ? null : top;
         }
     }
 
@@ -212,5 +236,101 @@ namespace Nucleo.Gameplay
 
         /// <summary>Forgets the floor (a new room).</summary>
         public void Clear() => Point = null;
+    }
+
+    /// <summary>How a biome's water moves (Biomes/*.json "waterLook"; agua-viva, 2026-12-04). Read by the water's light
+    /// material (Nucleo/Light modes 9-11): the surface line undulates and carries foam, the volume shows slow caustic
+    /// lines near the surface and darkens what is under it, rings spread where the giant breaks the surface.</summary>
+    [Serializable]
+    public sealed class WaterLook
+    {
+        /// <summary>Surface wave height (m, half the swing), length (m) and speed (rad/s of the main wave).</summary>
+        public float waveAmp = 0.05f, waveLength = 3f, waveSpeed = 1.2f;
+        /// <summary>Thickness of the bright surface line (m).</summary>
+        public float lineWidth = 0.1f;
+        /// <summary>Share of the line covered by moving foam flecks (0-1) and their drift (m/s).</summary>
+        public float foamShare = 0.18f, foamSpeed = 0.35f;
+        /// <summary>Width (m) of the foam that laps against the shore where the surface meets rock (0 = none).</summary>
+        public float shoreFoam = 0.45f;
+        /// <summary>Glow of the caustic lines in the volume (0 = none), their size (lines per m) and drift (per s), and
+        /// the depth under the surface where they have faded out (m).</summary>
+        public float causticGlow = 0.12f, causticScale = 0.9f, causticSpeed = 0.25f, causticDepth = 4f;
+        /// <summary>How much the water darkens and tints what is under it (0 = only the additive glow, 1 = the water
+        /// colour multiplies everything).</summary>
+        public float shade = 0.2f;
+        /// <summary>Glow of the rings spread by the giant (0 = none), their speed (m/s) and life (s).</summary>
+        public float rippleGlow = 0.9f, rippleSpeed = 1.3f, rippleLife = 0.9f;
+
+        /// <summary>Problems in the values (empty when valid).</summary>
+        public List<string> Validate()
+        {
+            var e = new List<string>();
+            if (waveAmp < 0f || waveAmp > 0.25f) e.Add("waveAmp must be in [0,0.25] m");
+            if (waveLength <= 0.2f) e.Add("waveLength must be > 0.2 m");
+            if (waveSpeed < 0f) e.Add("waveSpeed must be >= 0");
+            if (lineWidth <= 0f || lineWidth > 0.4f) e.Add("lineWidth must be in (0,0.4] m");
+            if (foamShare < 0f || foamShare > 1f) e.Add("foamShare must be in [0,1]");
+            if (shoreFoam < 0f) e.Add("shoreFoam must be >= 0");
+            if (causticGlow < 0f || causticScale <= 0f || causticDepth <= 0f) e.Add("caustics need glow >= 0, scale and depth > 0");
+            if (shade < 0f || shade > 1f) e.Add("shade must be in [0,1]");
+            if (rippleGlow < 0f || rippleSpeed <= 0f || rippleLife <= 0f) e.Add("ripples need glow >= 0, speed and life > 0");
+            return e;
+        }
+
+        /// <summary>Height of the surface line above its rest (m) at world <paramref name="x"/> and time
+        /// <paramref name="t"/>: the same two waves the light shader draws (mode 9), never past <see cref="waveAmp"/>.</summary>
+        public float SurfaceOffset(float x, float t)
+        {
+            float k = 2f * Mathf.PI / Mathf.Max(0.2f, waveLength);
+            return waveAmp * (0.65f * Mathf.Sin(x * k + t * waveSpeed) + 0.35f * Mathf.Sin(x * k * 2.3f - t * waveSpeed * 1.6f + 1.3f));
+        }
+
+        /// <summary>Radius (m) of a ring <paramref name="age"/> seconds old, or null once it has faded.</summary>
+        public float? RippleRadius(float age, float strength) =>
+            age < 0f || age > rippleLife * (0.7f + 0.6f * Mathf.Clamp01(strength)) ? null : 0.15f + age * rippleSpeed;
+    }
+
+    /// <summary>What the giant does to the surface: a splash when it breaks through (in or out, strength from its vertical
+    /// speed), and small rings while it swims or bobs with its torso at the surface. Pure: the caller asks each frame.</summary>
+    public sealed class WaterWake
+    {
+        /// <summary>Seconds between rings while swimming at the surface, and while floating still there.</summary>
+        public float swimEvery = 0.3f, idleEvery = 1.1f;
+        /// <summary>Vertical speed (m/s) that makes a full-strength splash.</summary>
+        public float fullSplashSpeed = 8f;
+        bool wasIn, started; float t;
+
+        /// <summary>A disturbance to draw: a splash (breaking the surface) or a ring, and how strong (0-1).</summary>
+        public readonly struct Hit
+        {
+            /// <summary>True when the body broke through the surface (in or out).</summary>
+            public readonly bool splash;
+            /// <summary>Strength 0-1.</summary>
+            public readonly float strength;
+            /// <summary>Creates a hit.</summary>
+            public Hit(bool splash, float strength) { this.splash = splash; this.strength = strength; }
+        }
+
+        /// <summary>Steps the wake. <paramref name="inWater"/>: the body's centre is in water; <paramref name="atSurface"/>:
+        /// the torso is at the surface (the surface crosses the upper body); <paramref name="v"/>: body velocity (m/s).
+        /// The first call only learns where the body is (arriving in a room in water is no splash).</summary>
+        public Hit? Step(bool inWater, bool atSurface, Vector2 v, float dt)
+        {
+            if (!started) { started = true; wasIn = inWater; t = 0f; return null; }
+            if (inWater != wasIn)
+            {
+                wasIn = inWater; t = 0f;
+                return new Hit(true, Mathf.Clamp(Mathf.Abs(v.y) / Mathf.Max(0.1f, fullSplashSpeed), 0.25f, 1f));
+            }
+            if (!inWater || !atSurface) { t = 0f; return null; }
+            t += dt;
+            bool moving = Mathf.Abs(v.x) > 0.5f;
+            if (t < (moving ? swimEvery : idleEvery)) return null;
+            t = 0f;
+            return new Hit(false, moving ? 0.55f : 0.3f);
+        }
+
+        /// <summary>Forgets the last state (room change, respawn): the next step only learns again.</summary>
+        public void Reset() { started = false; t = 0f; }
     }
 }
