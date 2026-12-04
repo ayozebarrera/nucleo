@@ -211,11 +211,13 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ far and mid
-        /// <summary>Far band columns of this room: x and half width reach (m), so a mid column keeps clear of them.</summary>
+        /// <summary>Far band columns and spires of this room: x and half width reach (m), so a mid column keeps clear of them.</summary>
         readonly List<Vector2> farColumns = new List<Vector2>();
         /// <summary>Room x clearance (m) between a mid column's and a far column's sides; covers their parallax drift.</summary>
         const float ColumnGap = 1.2f;
         /// <summary>Half width (m) a proc:column of this slot height may take, plinth included (see PutSlot "column").</summary>
+        /// <summary>Half width (m) of a far spire or hanging spire against its height (its widest end, see PutSlot).</summary>
+        const float SpireReachK = 0.15f;
         static float ColumnReach(float height) => Mathf.Clamp(height * 0.105f, 0.35f, 1.3f) * 1.4f;
 
         void BuildBackdrop()
@@ -316,6 +318,7 @@ namespace Nucleo.World
                 var (th, crown) = TallInTallRoom(h, baseY, 0.95f, k % 2 == 0 && !ft.keepHeight);
                 string fm = Pick(ft, k);
                 if (fm == "proc:column") farColumns.Add(new Vector2(x, ColumnReach(th)));
+                else if (fm == "proc:hang" || fm == "proc:spire") farColumns.Add(new Vector2(x, th * SpireReachK));
                 PutSlot(ft, fm, new Vector3(x, baseY, z), th, k * 61f, k * 31 + 900, crown);
             }
 

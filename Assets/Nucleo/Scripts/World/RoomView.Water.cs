@@ -99,6 +99,7 @@ namespace Nucleo.World
             // read as a straight column of light from top to bottom (waterLook.channelShade, salas-flojas-4)
             var chBody = new List<Vector3>(); var chBodyT = new List<int>(); var chBodyUv = new List<Vector2>();
             var chShade = new List<Vector3>(); var chShadeT = new List<int>(); var chShadeUv = new List<Vector2>();
+            var chBack = new List<Vector3>(); var chBackT = new List<int>();
             for (int y = 0; y < Grid.H; y++)
                 for (int x = 0; x < Grid.W; x++)
                 {
@@ -116,6 +117,16 @@ namespace Nucleo.World
                     {
                         QuadUv(chBody, chBodyT, chBodyUv, x, y, 1f, 1f, Z, 0f, rest - y, rest - y - 1f);
                         QuadUv(chShade, chShadeT, chShadeUv, x, y, 1f, 1f, Z + 0.01f, 0f, ShadeFull, ShadeFull);
+                        // the well's back: rock just behind the water, so the cave's light shafts (drawn by the composite
+                        // on whatever is far behind) no longer fall through it as a straight column of light
+                        int bi = chBack.Count;
+                        for (int q = 0; q < 4; q++)
+                        {
+                            int cx = x + (q == 1 || q == 2 ? 1 : 0), cy = y + (q >= 2 ? 1 : 0);
+                            chBack.Add(new Vector3(cx + ProcMesh.Hash(cx, cy, 71, seed) * 0.2f, cy + ProcMesh.Hash(cx, cy, 72, seed) * 0.2f,
+                                ChannelBackZ + ProcMesh.Hash(cx, cy, 73, seed) * 0.45f));
+                        }
+                        chBackT.AddRange(new[] { bi, bi + 3, bi + 1, bi + 1, bi + 3, bi + 2 });
                         continue;
                     }
                     QuadUv(body, bodyT, bodyUv, x, y, 1f, bodyTop - y, Z, 0f, rest - y, rest - bodyTop);
@@ -176,6 +187,7 @@ namespace Nucleo.World
             }
             if (chBody.Count > 0)
             {
+                Part("ChannelBack", ProcMesh.Flat(chBack, chBackT, "WaterChannelBack"), kit.rockDark != null ? kit.rockDark : kit.rock);
                 var cs = Water(tint, 12f, 1f, a, look);
                 cs.SetColor("_Color", Color.Lerp(Color.white, tint * 0.8f, look.channelShade));
                 cs.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.DstColor);
@@ -226,6 +238,8 @@ namespace Nucleo.World
         const float ChannelGlow = 0.35f;
         /// <summary>Render queue of a channel's shade: after the shafts of light (NucleoLight, Transparent+10).</summary>
         const int ChannelShadeQueue = 3012;
+        /// <summary>Depth (m behind the play plane) of a channel's back wall of rock.</summary>
+        const float ChannelBackZ = 1.8f;
 
         /// <summary>Sideways wobble (m) of a water edge that meets air instead of rock (a falling column's sides).</summary>
         const float AirEdgeWobble = 0.14f;

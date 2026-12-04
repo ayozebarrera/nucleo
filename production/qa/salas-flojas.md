@@ -147,3 +147,23 @@ en `production/qa/evidence/salas-flojas-3/{antes,despues}/`. No se han tocado la
 | Líneas en zigzag de Lagos | **Resuelto en parte** | Bajar el borde de `reedsMid`, `midSpire` y `farSpire` no las quita del todo en L1 y L12: queda por identificar qué silueta las dibuja. |
 
 Lint de salas: `tools/design/check_rooms.sh` sin PROBLEMAS (H2 solo cambia su `scene`).
+
+## Estado tras la tanda 4 (2026-12-04)
+
+Rama `salas-flojas-4`. Antes = main con la tanda 3 (`Builds/galeria-s4/antes`), después = esta rama
+(`Builds/galeria-s4/despues`, y `Builds/galeria-s4/d4` para G10, F3 y F5 tras la última corrección). Las parejas clave, a
+zoom real, están en `production/qa/evidence/salas-flojas-4/{antes,despues}/`. No se han tocado las lianas trepables, el
+gólem ni su agua (WaterWake). Para el diagnóstico se añadió un flag de QA, `-nucleoHideParts A,B`, que oculta capas de la
+sala por nombre (`RoomView.HideParts`); no se usa al jugar.
+
+| Sala | Estado | Causa y arreglo |
+|---|---|---|
+| H2: lados casi negros y polígono oscuro | **Resuelto** | Ocultando capas (`FarWall`) se vio que el polígono y las bandas verticales eran la pared lejana (`FarWall`): en un pozo de 150 filas era lo único que había detrás, y su sombreado por escalones se leía como polígonos flotando. Nuevo slot opcional `back.shaft` (`RoomDressing.BuildShaftWalls`, `back.shaft@pozo` en `nucleo.json`): masas de roca roja que salen de las dos paredes a varias profundidades de arriba abajo, una segunda pared más brumosa detrás y cúmulos de cristal del corazón que brillan en algunas. El pozo tiene paredes con volumen y luz. |
+| P1: columna de líneas blancas | **Resuelto** | Era la reja de la celda (`CellBarsEntity`, jugable). Siete barrotes martillados casi de canto se solapaban y solo se veía el borde de luna. Ahora es una reja girada hacia la cámara: cinco barrotes rectos y lisos (`PrologueArt.Rod`), dos pletinas con remaches y una cerradura (`PrologueArt.Plate`). Misma función y mismo colisionador. |
+| G10: columna clara y amasijo colgando | **Resuelto en parte** | La columna clara eran los haces de luz de la zona cayendo por el canal de agua entre dos pilares rectos. El canal de agua (`waterLook.channelShade` de la Grieta, solo afecta a G10) tiene ahora pared de roca detrás y una capa que oscurece el agua y la luz. El amasijo eran lianas con hojas y hierba colgante a contraluz: la escena `anegada` de G10 las quita y deja estalactitas y más fleco de musgo. Los pilares del canal siguen siendo rectos (son la geometría jugable). |
+| F3: forja marrón | **Resuelto en parte** | Sin tocar la exposición (1,4): las coladas de la fragua dan luz propia, un halo escalonado a lo largo de cada colada y un charco de luz donde caen, y los braseros llevan su halo (`fallGlow`/`fallGlowK` en `hornos.json`, solo en salas con coladas de escena). Se lee como fuego vivo; el fondo sigue siendo humo marrón. |
+| F5: escalón en la columna | **Resuelto** | Eran dos piezas superpuestas: una columna de la banda media justo delante de una aguja colgante de la banda lejana. Una columna media se aparta ahora de las columnas y agujas lejanas (`farColumns`, `ColumnGap`). |
+| L1, L12: líneas blancas en zigzag | **Resuelto en parte** | Era el borde de luz superior del composite (`rimMaxDepth`), que también pintaba la cresta del suelo del fondo y los bultos bajos justo detrás del plano de juego. En Lagos el borde llega ahora a 32,2 m (antes 33,5): las plataformas lo conservan. Queda algún pico suelto en L1 y L12. |
+
+Lint de salas: `tools/design/check_rooms.sh` (ver el informe de la rama). Cambia también un poco la composición de
+otras salas con columnas (Ruinas, Hornos): una columna media ya no se coloca delante de una lejana.
