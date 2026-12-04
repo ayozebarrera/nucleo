@@ -27,6 +27,10 @@ namespace Nucleo.Gameplay
         public float fadeIn = 0.7f;
         /// <summary>Altars, in screen order.</summary>
         public RootAltarDef[] altars = Array.Empty<RootAltarDef>();
+        /// <summary>The trip's look (s): roots grow round the curled golem and it sinks into the rock (<c>sinkSeconds</c>,
+        /// the fade to black starting near its end), then it rises out of the destination altar as the fade clears
+        /// (<c>emergeSeconds</c>). <see cref="RootTravelAnim"/>.</summary>
+        public float sinkSeconds = 1.1f, emergeSeconds = 1.2f;
 
         /// <summary>Parses the JSON (empty network on null/empty/bad text).</summary>
         public static RootNetworkDef FromJson(string json)

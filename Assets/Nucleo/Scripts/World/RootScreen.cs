@@ -6,10 +6,10 @@ using UnityEngine.InputSystem;
 namespace Nucleo.World
 {
     /// <summary>
-    /// The root network screen (design/sistemas/red-raices.md): opened from the altar screen (Q / LB / RB) while resting
-    /// at a connected altar. A small world map in the map's language: the rooms already visited as dim blocks, every
-    /// connected altar as a rooted flame, the golem's altar with its head, healthy roots running from it to each
-    /// destination. Arrows choose, J travels, Q goes back to the vetas, E / Space / Esc close. Only the chosen altar has
+    /// The root network screen (design/sistemas/red-raices.md): opened resting at a connected altar (Q / LB straight from
+    /// the rest, or from the altar screen with Q / LB / RB). The World page's map (<see cref="MapScreen.DrawWorldRooms"/>:
+    /// the visited rooms with their real shape and place), every connected altar as a rooted flame where its altar is,
+    /// the golem's altar with its head, healthy roots growing from it to each destination. Arrows choose, J travels, Q goes back to the vetas, E / Space / Esc close. Only the chosen altar has
     /// words: its zone and its room.
     /// </summary>
     public sealed class RootScreen
@@ -67,9 +67,13 @@ namespace Nucleo.World
             return Result.Travel;
         }
 
-        /// <summary>Draws the screen (inside OnGUI) on the <see cref="PixelUi"/> kit.</summary>
-        public void Draw(GameState state, IList<ZoneDef> zones, string fromRoom)
+        /// <summary>Draws the screen (inside OnGUI) on the <see cref="PixelUi"/> kit. The little world is the World page's
+        /// own (<see cref="MapScreen.DrawWorldRooms"/>: every visited room with its real size and place, in its zone's
+        /// colour once purified), without the map's marks; on it, the connected altars where their altar really is in
+        /// the room, and the roots growing from the golem's altar to each destination as the screen opens.</summary>
+        public void Draw(GameState state, IReadOnlyList<ZoneDef> zones, string fromRoom, MapScreen map)
         {
+            if (drawnFor != shownFrame) { drawnFor = shownFrame; openedAt = Time.unscaledTime; }
             PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.01f, 0.02f, 0.02f, 0.55f));
             PixelUi.Begin();
             float W = PixelUi.Width, H = PixelUi.Height;
@@ -79,82 +83,79 @@ namespace Nucleo.World
             PixelUi.DrawFrame(panel, PixelUi.Frame.Panel, 11);
             float top = PixelUi.PanelHeading(panel, Loc.T("roots.title"));
 
-            // The well: a dark recess holding the little world.
-            var well = new Rect(px + 20, top + 4, pw - 40, ph - (top - py) - 4 - PlaqueH - 16);
-            PixelUi.DrawFrame(well, PixelUi.Frame.Tile, 5);
-
-            // World bounds from every room of the zones the network can reach (the village is not on the map).
-            int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
-            var rooms = new Dictionary<string, RoomDef>();
-            var zoneOf = new Dictionary<string, ZoneDef>();
-            foreach (var z in zones)
-            {
-                if (z?.rooms == null || z.zone == Completion.PrologueZone) continue;
-                foreach (var r in z.rooms)
-                {
-                    rooms[r.id] = r; zoneOf[r.id] = z;
-                    minX = Mathf.Min(minX, r.mapX); maxX = Mathf.Max(maxX, r.mapX);
-                    minY = Mathf.Min(minY, r.mapY); maxY = Mathf.Max(maxY, r.mapY);
-                }
-            }
-            if (minX > maxX) { PixelUi.End(); return; }
-            float cell = Mathf.Floor(Mathf.Min((well.width - 24) / (maxX - minX + 1), (well.height - 24) / (maxY - minY + 1)));
-            float ox = Mathf.Round(well.center.x - cell * (maxX - minX + 1) / 2f), oy = Mathf.Round(well.center.y - cell * (maxY - minY + 1) / 2f);
-            Vector2 At(RoomDef r) => new(ox + (r.mapX - minX + 0.5f) * cell, oy + (r.mapY - minY + 0.5f) * cell);
-
-            // Rooms visited: dim stone blocks, like the world page before it colours in.
-            var stone = PixelUi.Hex("3d3a33");
-            foreach (var r in rooms.Values)
-                if (state.visited.Contains(r.id))
-                {
-                    var c = At(r);
-                    PixelUi.Fill(new Rect(Mathf.Round(c.x - cell / 2f + 1), Mathf.Round(c.y - cell / 2f + 1), cell - 2, cell - 2), stone);
-                }
-
-            // Roots from the golem's altar to every destination, then the altars on top.
-            rooms.TryGetValue(fromRoom ?? "", out var from);
-            if (from != null)
-                for (int i = 0; i < dests.Count; i++)
-                    if (rooms.TryGetValue(dests[i].room, out var to)) Root(At(from), At(to), i == sel);
-            for (int i = 0; i < dests.Count; i++)
-                if (rooms.TryGetValue(dests[i].room, out var r)) PixelUi.IconCentered("map_root", At(r).x, At(r).y);
-            if (from != null) { var c = At(from); PixelUi.IconCentered("map_root", c.x, c.y); PixelUi.IconCentered("map_golem", c.x, c.y - 9); }
+            // The well: the map's sunken stone bed holding the little world.
+            var well = new Rect(px + 16, top + 4, pw - 32, ph - (top - py) - 4 - PlaqueH - 14);
+            PixelUi.Well(well, 1);
+            var world = map != null && zones != null ? map.DrawWorldRooms(well, zones, state, fromRoom, false) : null;
             var chosen = Chosen;
-            if (chosen != null && rooms.TryGetValue(chosen.room, out var cr)) PixelUi.MapCursor(At(cr).x, At(cr).y);
+            if (world != null)
+            {
+                Vector2? At(string id)
+                {
+                    if (id == null || !world.byId.TryGetValue(id, out var r)) return null;
+                    var box = world.Box(r);
+                    var f = WorldMap.RestPoint(r) ?? new Vector2(0.5f, 0.5f);
+                    return new Vector2(Mathf.Round(box.x + f.x * box.width), Mathf.Round(box.y + f.y * box.height));
+                }
+                // Roots from the golem's altar to every destination, growing out as the screen opens; then the altars.
+                float grow = Mathf.Clamp01((Time.unscaledTime - openedAt) / GrowSeconds);
+                var from = At(fromRoom);
+                if (from != null)
+                    for (int i = 0; i < dests.Count; i++)
+                        if (At(dests[i].room) is Vector2 to) Root(from.Value, to, i == sel, grow, i);
+                for (int i = 0; i < dests.Count; i++)
+                    if (At(dests[i].room) is Vector2 d) PixelUi.IconCentered("map_root", d.x, d.y);
+                if (from != null) { var c = from.Value; PixelUi.IconCentered("map_root", c.x, c.y); PixelUi.IconCentered("map_golem", c.x, c.y - 9); }
+                if (chosen != null && At(chosen.room) is Vector2 cc) PixelUi.MapCursor(cc.x, cc.y);
+            }
 
             // The chosen altar on a plaque: its zone in amber, its room in bone.
-            var plaque = new Rect(px + 20, py + ph - PlaqueH - 10, pw - 40, PlaqueH);
+            var plaque = new Rect(px + 16, py + ph - PlaqueH - 10, pw - 32, PlaqueH);
             PixelUi.DrawFrame(plaque, PixelUi.Frame.Plaque, 3);
-            if (chosen != null && rooms.TryGetValue(chosen.room, out var room))
+            if (chosen != null && world != null && world.byId.TryGetValue(chosen.room, out var room) && world.zoneOf.TryGetValue(room.id, out var zone))
             {
                 PixelUi.IconCentered("map_root", plaque.x + 16, plaque.center.y);
-                PixelUi.Text(plaque.x + 30, plaque.y + 6, Loc.ZoneName(zoneOf[room.id]), PixelUi.Amber);
+                PixelUi.Text(plaque.x + 30, plaque.y + 6, Loc.ZoneName(zone), PixelUi.Amber);
                 PixelUi.Text(plaque.x + 30, plaque.y + 20, Loc.RoomName(room), PixelUi.Bone);
             }
             PixelUi.TextCentered(px + pw / 2f, py + ph + 6, Loc.T("roots.controls"), PixelUi.Dim);
             PixelUi.End();
         }
 
-        // A healthy root between two altars: a 2 px green line with a lighter core, wavering a little; the chosen one lit.
-        static void Root(Vector2 a, Vector2 b, bool lit)
+        // A healthy root between two altars: a 3 px dark green line with a lighter core, wavering a little, with short
+        // rootlets off it; the chosen one lit. <paramref name="grow"/> (0..1) draws it out from the golem's altar.
+        static void Root(Vector2 a, Vector2 b, bool lit, float grow, int seed)
         {
             var dark = PixelUi.Hex("2f5d3a"); var mid = PixelUi.Hex(lit ? "9cc46a" : "5f9a4e");
             float len = Vector2.Distance(a, b); int steps = Mathf.Max(1, Mathf.CeilToInt(len));
-            var n = len > 0f ? new Vector2(-(b - a).y, (b - a).x) / len : Vector2.zero;
-            for (int k = 0; k <= steps; k++)
+            int shown = Mathf.RoundToInt(steps * Mathf.SmoothStep(0f, 1f, grow));
+            var dir = len > 0f ? (b - a) / len : Vector2.zero;
+            var n = new Vector2(-dir.y, dir.x);
+            Vector2 P(float t) => Vector2.Lerp(a, b, t) + n * (Mathf.Sin(t * Mathf.PI * 3f + seed) * 2f * Mathf.Sin(t * Mathf.PI));
+            for (int k = 0; k <= shown; k++)
             {
-                float t = k / (float)steps;
-                var p = Vector2.Lerp(a, b, t) + n * (Mathf.Sin(t * Mathf.PI * 3f) * 2f);
+                var p = P(k / (float)steps);
                 PixelUi.Fill(new Rect(Mathf.Round(p.x) - 1, Mathf.Round(p.y) - 1, 3, 3), dark);
             }
-            for (int k = 0; k <= steps; k++)
+            // Rootlets: every ~14 px a 3-4 px spur off alternate sides, once the root has passed there.
+            for (int k = 10; k < shown - 6; k += 14)
             {
-                float t = k / (float)steps;
-                var p = Vector2.Lerp(a, b, t) + n * (Mathf.Sin(t * Mathf.PI * 3f) * 2f);
+                var p = P(k / (float)steps); float side = ((k / 14 + seed) & 1) == 0 ? 1f : -1f;
+                for (int j = 2; j <= 4; j++)
+                {
+                    var q = p + n * side * j + dir * (j - 1);
+                    PixelUi.Fill(new Rect(Mathf.Round(q.x), Mathf.Round(q.y), 1, 1), dark);
+                }
+            }
+            for (int k = 0; k <= shown; k++)
+            {
+                var p = P(k / (float)steps);
                 PixelUi.Fill(new Rect(Mathf.Round(p.x), Mathf.Round(p.y), 1, 1), mid);
             }
         }
 
-        const int PanelW = 420, PanelH = 300, PlaqueH = 34;
+        int drawnFor = -100; float openedAt;
+        const float GrowSeconds = 0.5f;
+        const int PanelW = 600, PanelH = 316, PlaqueH = 34;
     }
 }

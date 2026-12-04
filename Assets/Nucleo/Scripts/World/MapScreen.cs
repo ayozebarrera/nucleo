@@ -360,18 +360,36 @@ namespace Nucleo.World
             }
         }
 
-        // The world page: every zone on one grid of cells (WorldMap). A room is a block over its cells, one pixel in from
-        // each side so neighbours read apart; joined doors bridge the gutter, doors the grid cannot join show the passage
-        // mark at the visited end. Muted stone when visited, the zone's colour once purified, a dim outline when only seen.
-        void DrawWorld(Rect panel, ZoneDef zone, IReadOnlyList<ZoneDef> world, GameState state, string currentRoom, Vector2 giantLocal)
+        /// <summary>What <see cref="DrawWorldRooms"/> drew: the room boxes by id (visited and seen), the zones entered and
+        /// their room boxes (for the names), the marks shown (for the legend) and the current room's name.</summary>
+        public sealed class WorldBlocks
         {
-            PixelUi.TextCentered(panel.center.x, panel.y + 43, Loc.T("map.world.title"), PixelUi.Amber);
-            var well = new Rect(panel.x + 16, panel.y + 58, panel.width - 32, panel.height - 58 - 26);
-            PixelUi.Well(well, 1);
-            if (world == null || world.Count == 0) world = new[] { zone };
+            /// <summary>Every room of the world by id, and its zone.</summary>
+            public Dictionary<string, RoomDef> byId; public readonly Dictionary<string, ZoneDef> zoneOf = new();
+            /// <summary>Boxes drawn (game px), by room id.</summary>
+            public readonly Dictionary<string, Rect> drawn = new();
+            /// <summary>Zones with a visited room, in drawing order, and their visited boxes.</summary>
+            public readonly List<ZoneDef> named = new(); public readonly Dictionary<ZoneDef, List<Rect>> anchors = new();
+            /// <summary>Marks drawn (only with marks on).</summary>
+            public bool rests, bosses, rootsShown, passages;
+            /// <summary>Name of the current room, if drawn.</summary>
+            public string hereName;
+            /// <summary>The box of any room of the world (drawn or not), on this layout.</summary>
+            public System.Func<RoomDef, Rect> Box;
+            /// <summary>A zone's purified colour.</summary>
+            public System.Func<ZoneDef, Color> ZoneColor;
+        }
 
-            var byId = WorldMap.Index(world);
-            var zoneOf = new Dictionary<string, ZoneDef>();
+        /// <summary>The world as the World page draws it, fitted into <paramref name="well"/>: every zone on one grid
+        /// (WorldMap: the rooms' real size and place), doors as bars, each visited room a carved stone block in its zone's
+        /// colour once purified, rooms seen through a door as dim outlines, the current room outlined in teal. With
+        /// <paramref name="marks"/> it also draws the passage, guardian, corruption and rest marks. Shared with the root
+        /// network screen (<see cref="RootScreen"/>, marks off). Null if the world is empty.</summary>
+        public WorldBlocks DrawWorldRooms(Rect well, IReadOnlyList<ZoneDef> world, GameState state, string currentRoom, bool marks)
+        {
+            var w = new WorldBlocks();
+            var byId = w.byId = WorldMap.Index(world);
+            var zoneOf = w.zoneOf;
             foreach (var z in world) if (z?.rooms != null) foreach (var r in z.rooms) zoneOf[r.id] = z;
             var seen = new HashSet<string>();
             foreach (var r in byId.Values)
@@ -381,15 +399,15 @@ namespace Nucleo.World
             // The whole world sets the scale (as in Hollow Knight: the map does not zoom as it fills in). A cell keeps the
             // as tall as fits, never taller than wide, at whole game pixels.
             var b = WorldMap.Bounds(world);
-            if (b.width <= 0 || b.height <= 0) return;
+            if (b.width <= 0 || b.height <= 0) return null;
             var (cw, ch, ox, oy) = WorldMap.Layout(b, well);
             Rect Cells(RectInt r) => new(ox + (r.x - b.x) * cw, oy + (r.y - b.y) * ch, r.width * cw, r.height * ch);
             Rect Box(RoomDef r) { var c = Cells(WorldMap.Rect(r)); return new Rect(c.x + 1, c.y + 1, c.width - 2, c.height - 2); }
             Color muted = PixelUi.Hex(Colors.muted), corrupt = PixelUi.Hex(Colors.corrupt);
             Color ZoneColor(ZoneDef z) { var zc = Colors.Find(z.zone); return zc != null ? PixelUi.Hex(zc.purified) : StoneLight; }
+            w.Box = Box; w.ZoneColor = ZoneColor;
 
             // Doors: a bar across the gutter (or the whole gap, for a door in line further away) once either end is visited.
-            bool passages = false;
             foreach (var l in WorldMap.Links(world))
             {
                 bool va = state.visited.Contains(l.a), vb = state.visited.Contains(l.b);
@@ -412,6 +430,7 @@ namespace Nucleo.World
                     continue;
                 }
                 // A door the grid cannot join (a shortcut, a fall): the passage mark on the edge of each visited end.
+                if (!marks) continue;
                 foreach (var (room, door, edge, visited) in new[] { (ra, l.doorA, l.edge, va), (rb, l.doorB, Flip(l.edge), vb) })
                 {
                     if (!visited) continue;
@@ -423,16 +442,12 @@ namespace Nucleo.World
                         MapLayout.Edge.Bottom => new Vector2(c.center.x, bx.yMax), _ => new Vector2(c.center.x, bx.y),
                     };
                     PixelUi.Passage(at.x, at.y, PixelUi.Bone);
-                    passages = true;
+                    w.passages = true;
                 }
             }
 
             // Rooms.
-            string hereName = null;
-            bool rests = false, bosses = false, rootsShown = false;
-            var named = new List<ZoneDef>();
-            var anchors = new Dictionary<ZoneDef, List<Rect>>();
-            var drawn = new Dictionary<string, Rect>();
+            var named = w.named; var anchors = w.anchors; var drawn = w.drawn;
             foreach (var r in byId.Values)
             {
                 bool visited = state.visited.Contains(r.id);
@@ -456,24 +471,44 @@ namespace Nucleo.World
                     PixelUi.Fill(new Rect(box.x, box.y + 1, 1, box.height - 2), lit);
                 }
                 bool bossAlive = r.boss && !state.Flag(r.id + ":boss");
-                if (bossAlive)
+                if (marks && bossAlive)
                 {
                     // Guardian still there: the shard of corruption, in the middle of the room.
                     PixelUi.IconCentered("map_guardian", box.center.x, box.center.y);
-                    bosses = true;
+                    w.bosses = true;
                 }
-                else if (look == MapRoomState.Corrupt)
+                else if (marks && look == MapRoomState.Corrupt)
                 {
                     PixelUi.Fill(new Rect(box.xMax - 5, box.y + 1, 4, 4), PixelUi.Ink);
                     PixelUi.Fill(new Rect(box.xMax - 4, box.y + 2, 2, 2), corrupt);
                 }
-                if (WorldMap.HasRest(r)) { string ic = RestIcon(r.id); PixelUi.IconCentered(ic, box.center.x, box.center.y); if (ic == "map_root") rootsShown = true; else rests = true; }
+                if (marks && WorldMap.HasRest(r)) { string ic = RestIcon(r.id); PixelUi.IconCentered(ic, box.center.x, box.center.y); if (ic == "map_root") w.rootsShown = true; else w.rests = true; }
                 if (r.id == currentRoom)
                 {
-                    hereName = Loc.RoomName(r);
+                    w.hereName = Loc.RoomName(r);
                     PixelUi.Outline(new Rect(box.x - 1, box.y - 1, box.width + 2, box.height + 2), PixelUi.Teal);
                 }
             }
+            return w;
+        }
+
+        // The world page: every zone on one grid of cells (WorldMap). A room is a block over its cells, one pixel in from
+        // each side so neighbours read apart; joined doors bridge the gutter, doors the grid cannot join show the passage
+        // mark at the visited end. Muted stone when visited, the zone's colour once purified, a dim outline when only seen.
+        void DrawWorld(Rect panel, ZoneDef zone, IReadOnlyList<ZoneDef> world, GameState state, string currentRoom, Vector2 giantLocal)
+        {
+            PixelUi.TextCentered(panel.center.x, panel.y + 43, Loc.T("map.world.title"), PixelUi.Amber);
+            var well = new Rect(panel.x + 16, panel.y + 58, panel.width - 32, panel.height - 58 - 26);
+            PixelUi.Well(well, 1);
+            if (world == null || world.Count == 0) world = new[] { zone };
+            var w = DrawWorldRooms(well, world, state, currentRoom, true);
+            if (w == null) return;
+            var byId = w.byId; var zoneOf = w.zoneOf; var drawn = w.drawn; var named = w.named; var anchors = w.anchors;
+            bool rests = w.rests, bosses = w.bosses, rootsShown = w.rootsShown, passages = w.passages;
+            string hereName = w.hereName;
+            Rect Box(RoomDef r) => w.Box(r);
+            Color ZoneColor(ZoneDef z) => w.ZoneColor(z);
+
             // The giant: the same blinking pale-amber point as on the zone page, where he is in his room.
             if (currentRoom != null && byId.TryGetValue(currentRoom, out var here) && Mathf.Repeat(Time.unscaledTime, 1f) < 0.7f)
             {
