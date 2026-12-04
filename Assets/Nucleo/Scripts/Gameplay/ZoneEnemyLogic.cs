@@ -27,6 +27,14 @@ namespace Nucleo.Gameplay
         public float emberWidth = 1.6f, emberHeight = 0.5f, emberLife = 1.6f;
         /// <summary>After landing it rolls back this far (m) off its embers, so they show (and the golem sees the gap).</summary>
         public float recoil = 1.2f;
+        /// <summary>Sound of the landing (wet slag splat and sizzle) and its volume.</summary>
+        public string landSound = "escoria_land";
+        /// <summary>Volume of <see cref="landSound"/>.</summary>
+        public float landVolume = 0.5f;
+        /// <summary>Sound of the ember patch starting to burn (soft crackle) and its volume.</summary>
+        public string emberSound = "escoria_embers";
+        /// <summary>Volume of <see cref="emberSound"/>.</summary>
+        public float emberVolume = 0.5f;
     }
 
     /// <summary>Centinela ('d', Las Ruinas): a stone guardian of the colonnades. It walks its stretch with its stone
@@ -42,6 +50,10 @@ namespace Nucleo.Gameplay
         public float sightRange = 7f, sightHeight = 2.5f;
         /// <summary>How long turning round takes (s): it is open from both sides meanwhile.</summary>
         public float turnTime = 0.7f;
+        /// <summary>Sound when it starts turning round (stone pivot grinding) and its volume.</summary>
+        public string turnSound = "centinela_turn";
+        /// <summary>Volume of <see cref="turnSound"/>.</summary>
+        public float turnVolume = 0.5f;
         /// <summary>It kicks when the golem is in front and closer than this (m, from its centre).</summary>
         public float attackRange = 2.4f;
         /// <summary>The raised leg (telegraph, ≥ 0.4 s) and the kick.</summary>

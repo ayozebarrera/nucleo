@@ -211,3 +211,17 @@ falta activar nada en el importador, el componente pone `loop = true`.
 
 Nota: el audio no se ha escuchado (no se puede oír desde aquí). Se ha comprobado de forma numérica: formato, sonoridad,
 picos, costura de los bucles y espectrogramas de `theme_grieta` y `purify_slam`.
+
+### Sonidos propios de las criaturas nuevas (2026-12-04, `synth/gen_criaturas.py`)
+
+El murciélago de raíz, la escoria, el centinela, la Serpiente de cristal y El Capataz dejaron de tomar prestados
+`tell_escarabajo`, `tell_brote`, `tell_polilla`, `ram`, `punch_swing`, `land_heavy`, `deep_reject` y `crystal_fall`.
+Veinte recetas nuevas (`tell_murcielago`, `murcielago_swoop`, `tell_escoria`, `escoria_hop`, `escoria_land`,
+`escoria_embers`, `centinela_turn`, `tell_centinela`, `centinela_kick`, `centinela_tink`, `tell_serpiente`,
+`serpiente_dive`, `serpiente_sweep`, `serpiente_spit`, `capataz_raise`, `capataz_slam`, `capataz_shockwave`,
+`capataz_scrape`, `capataz_slag_whistle`, `capataz_cool`), cableadas por nombre y volumen en `enemigos.json`
+(`telegraphSound`, `attackSound`, `deflectSound`, y los nuevos `landSound`/`emberSound` de la escoria y `turnSound` del
+centinela), `serpiente.json` (`tellSound`, `diveSound`, `sweepSound`, `spitSound` y volúmenes) y `capataz.json`
+(`raiseSound`, `scrapeSound`, `chargeSound`, `slamSound`, `shockSound`, `slagWarnSound`, `slagLandSound`, `coolSound`,
+volúmenes y retardos). Todas terminan en un paso bajo suave (4,5–7 kHz) y un paso alto a 35 Hz. Sin escuchar:
+`synth/analyse_sfx.py` mide pico, RMS, bandas y envolvente; resumen en `production/qa/evidence/sonidos-jefes/resumen.md`.

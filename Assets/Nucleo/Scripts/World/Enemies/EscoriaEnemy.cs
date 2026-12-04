@@ -118,6 +118,8 @@ namespace Nucleo.World.Enemies
             go.transform.SetParent(room.transform, true);
             go.transform.position = at;
             go.AddComponent<EmberPatch>().Light(game, E, at, seed);
+            Sound(E.landSound, E.landVolume);
+            Sound(E.emberSound, E.emberVolume);
             Debug.Log($"[Enemy] {name} embers x={at.x:F1} t={Time.time:F2}");
         }
 

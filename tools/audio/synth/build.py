@@ -32,6 +32,7 @@ import gen_voice as V  # noqa: E402
 import gen_music as M  # noqa: E402
 import gen_new as N  # noqa: E402
 import gen_bosses as B  # noqa: E402
+import gen_criaturas as C  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(REPO, "Assets", "Audio")
@@ -157,6 +158,30 @@ add("Music", "boss_guardian_2", B.boss_guardian_2, T_BOSS2, "integrated", True)
 add("Music", "boss_guardiana", B.boss_guardiana, T_MUSIC, "integrated", True)
 add("Music", "boss_guardiana_2", B.boss_guardiana_2, T_BOSS2, "integrated", True)
 
+
+# Own sounds for the newest creatures (gen_criaturas.py, docs/enemigos.md): tells at T_TELL like the other enemy tells,
+# attacks and impacts at T_ACT, the bosses' big hits at T_BIG, quiet details (embers, the centinela's turn and tink) at
+# T_STEP/T_SOFT. The wired volume in the data json brings them down to the in-game levels of the sounds they replace.
+add("Sfx", "tell_murcielago", C.tell_murcielago, T_TELL)
+add("Sfx", "murcielago_swoop", C.murcielago_swoop, T_TELL)
+add("Sfx", "tell_escoria", C.tell_escoria, T_TELL)
+add("Sfx", "escoria_hop", C.escoria_hop, T_TELL)
+add("Sfx", "escoria_land", C.escoria_land, T_ACT)
+add("Sfx", "escoria_embers", C.escoria_embers, T_SOFT)
+add("Sfx", "centinela_turn", C.centinela_turn, T_STEP)
+add("Sfx", "tell_centinela", C.tell_centinela, T_TELL)
+add("Sfx", "centinela_kick", C.centinela_kick, T_ACT)
+add("Sfx", "centinela_tink", C.centinela_tink, T_TELL)
+add("Sfx", "tell_serpiente", C.tell_serpiente, T_TELL)
+add("Sfx", "serpiente_dive", C.serpiente_dive, T_ACT)
+add("Sfx", "serpiente_sweep", C.serpiente_sweep, T_ACT)
+add("Sfx", "serpiente_spit", C.serpiente_spit, T_TELL)
+add("Sfx", "capataz_raise", C.capataz_raise, T_ACT)
+add("Sfx", "capataz_slam", C.capataz_slam, T_BIG)
+add("Sfx", "capataz_shockwave", C.capataz_shockwave, T_ACT)
+add("Sfx", "capataz_scrape", C.capataz_scrape, T_TELL)
+add("Sfx", "capataz_slag_whistle", C.capataz_slag_whistle, T_TELL)
+add("Sfx", "capataz_cool", C.capataz_cool, T_ACT)
 
 LOOP_SR = SR_HALF = dsp.SR // 2   # Music and Ambience are stored at 22.05 kHz to keep Assets/Audio under ~25 MB
 
