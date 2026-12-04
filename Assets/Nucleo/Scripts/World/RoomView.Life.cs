@@ -20,6 +20,7 @@ namespace Nucleo.World
             var cfg = game != null ? game.LifeCfg : null;
             var biome = cfg != null && kit.biome != null ? cfg.Biome(kit.biome.id) : null;
             if (cfg == null) return;
+            if (kit.look != null) biome = kit.look.LifeOf(biome); // mundo-vivo.md A.3: an alive room adds its zone's fauna
             // floor runs: contiguous walkable tops at the same height, dry (no water over them) with head room
             var runs = new List<RoomLife.Floor>();
             var tops = new HashSet<Vector2Int>(floors);

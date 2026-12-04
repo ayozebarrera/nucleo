@@ -17,7 +17,8 @@ namespace Nucleo.World
             // a room scene can override a slot ("near.plants@borde"): the village's streets and its edge differ
             var s = kit.biome == null ? null : (!string.IsNullOrEmpty(Def.scene) ? kit.biome.Find(id + "@" + Def.scene) : null) ?? kit.biome.Find(id);
             if (s == null) return new BiomeSlot { slot = id, density = 0f };
-            return s.skyOnly && !Def.sky ? new BiomeSlot { slot = id, density = 0f, material = s.material, minH = s.minH, maxH = s.maxH } : s;
+            if (s.skyOnly && !Def.sky) return new BiomeSlot { slot = id, density = 0f, material = s.material, minH = s.minH, maxH = s.maxH };
+            return kit.look != null ? kit.look.Scaled(s, id) : s; // mundo-vivo.md: corrupt / clean stage / alive densities
         }
 
         Material M(string name) => !string.IsNullOrEmpty(name) && kit.mats.TryGetValue(name, out var m) ? m : kit.rock;

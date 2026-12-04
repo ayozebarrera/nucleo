@@ -35,6 +35,8 @@ namespace Nucleo.World
         public Material leafFall, waterfall;
         /// <summary>Deep water tuning and look (agua.json).</summary>
         public Nucleo.Gameplay.AguaConfig agua;
+        /// <summary>The room's life state for the next build (design/narrativa/mundo-vivo.md): slot densities and fauna; null = as the biome says.</summary>
+        public RoomLook look;
     }
 
     /// <summary>

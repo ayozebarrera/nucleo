@@ -55,7 +55,10 @@
    "rimK": 0.45,
    "rimGap": 1.2,
    "rimMaxDepth": 33.5,
-   "rimMinDepth": 28.4
+   "rimMinDepth": 28.4,
+   "cured": {
+    "shaftStrength": 0.4
+   }
   },
   {
    "biome": "bosque",
@@ -83,7 +86,10 @@
    "rimK": 0.85,
    "rimGap": 1.2,
    "rimMaxDepth": 33.5,
-   "rimMinDepth": 28.4
+   "rimMinDepth": 28.4,
+   "cured": {
+    "shaftStrength": 0.7
+   }
   },
   {
    "biome": "lagos",
@@ -141,7 +147,10 @@
    "rim": "5a7088",
    "rimK": 0.4,
    "rimSide": 0.55,
-   "rimSideWidth": 6
+   "rimSideWidth": 6,
+   "cured": {
+    "exposure": 0.78
+   }
   },
   {
    "biome": "hornos",
@@ -171,7 +180,10 @@
    "rim": "ffa860",
    "rimK": 0.8,
    "rimSide": 0.45,
-   "rimSideWidth": 2
+   "rimSideWidth": 2,
+   "cured": {
+    "colorK": 0.95
+   }
   },
   {
    "biome": "cornisa",
@@ -199,7 +211,11 @@
    "rimK": 0.7,
    "rimGap": 1.2,
    "rimMaxDepth": 33.5,
-   "rimMinDepth": 28.4
+   "rimMinDepth": 28.4,
+   "cured": {
+    "color": "f6bc84",
+    "colorK": 0.66
+   }
   },
   {
    "biome": "ruinas",
@@ -229,7 +245,10 @@
    "rim": "b0f0e0",
    "rimK": 0.55,
    "rimSide": 0.5,
-   "rimSideWidth": 5
+   "rimSideWidth": 5,
+   "cured": {
+    "color": "b4e0c5"
+   }
   },
   {
    "biome": "nucleo",
@@ -259,7 +278,10 @@
    "rim": "ff8a50",
    "rimK": 0.8,
    "rimSide": 0.45,
-   "rimSideWidth": 6
+   "rimSideWidth": 6,
+   "cured": {
+    "exposure": 0.7
+   }
   },
   {
    "biome": "sima",
@@ -287,7 +309,11 @@
    "rimK": 0.55,
    "rimGap": 1.2,
    "rimMaxDepth": 33.5,
-   "rimMinDepth": 28.4
+   "rimMinDepth": 28.4,
+   "cured": {
+    "exposure": 0.62
+   }
   }
- ]
+ ],
+ "noteCured": "cured: the zone once its boss is cured (design/narrativa/mundo-vivo.md A.3), only the values that change (exposure, shaftStrength, colorK, rimK, color). Grieta keeps exposure 0.32 (developer: it stays dark): only its thin shafts grow. Lagos changes no zone light (its crystals' glow is the biome's). Hornos: warmer braziers read as more warm light. Ruinas: cold shafts warmed ~15% toward amber. Nucleo applies to N1/N2 only (N3 never changes; El Pozo, same biome, is never cured)."
 }

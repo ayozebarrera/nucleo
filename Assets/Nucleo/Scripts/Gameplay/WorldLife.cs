@@ -181,6 +181,17 @@ namespace Nucleo.Gameplay
         public LifeDebris debris = new();
         /// <summary>Species living here.</summary>
         public LifeEntry[] life = Array.Empty<LifeEntry>();
+        /// <summary>Species that come once the zone is cured, in its alive rooms (design/narrativa/mundo-vivo.md A.3, "air.fauna").</summary>
+        public LifeEntry[] cured = Array.Empty<LifeEntry>();
+
+        /// <summary>This biome's life in an alive room: the cured species first (the room's cap fills in list order), then the rest.</summary>
+        public LifeBiome Alive()
+        {
+            if (cured == null || cured.Length == 0) return this;
+            var all = new LifeEntry[cured.Length + life.Length];
+            cured.CopyTo(all, 0); life.CopyTo(all, cured.Length);
+            return new LifeBiome { biome = biome, debris = debris, life = all };
+        }
     }
 
     /// <summary>vida.json.</summary>
@@ -258,7 +269,7 @@ namespace Nucleo.Gameplay
                 if (s.calmRadius < s.fearRadius) e.Add($"species {s.id}: calmRadius below fearRadius (it would never calm down)");
             }
             foreach (var b in biomes)
-                foreach (var l in b.life)
+                foreach (var l in b.cured == null ? b.life : b.Alive().life)
                     if (Species(l.species) == null) e.Add($"biome {b.biome}: unknown species '{l.species}'");
             return e;
         }
