@@ -25,6 +25,8 @@ namespace Nucleo.Gameplay
         public float fadeOut = 0.6f;
         /// <summary>Fade back after waking (s).</summary>
         public float fadeIn = 0.7f;
+        /// <summary>Sounds (Assets/Audio/Sfx clip names; tools/audio/synth/gen_agua_sfx.py): screen opens, cursor moves, the golem sinks into the roots, it wakes at the destination.</summary>
+        public string openSound = "raices_open", selectSound = "raices_select", sinkSound = "raices_sink", wakeSound = "raices_wake";
         /// <summary>Altars, in screen order.</summary>
         public RootAltarDef[] altars = Array.Empty<RootAltarDef>();
 
