@@ -17,8 +17,14 @@ namespace Nucleo.World
         int sel;
         float refusedT = -10f;
 
+        /// <summary>True while resting at a connected root altar with somewhere to go: Q / LB / RB open the root
+        /// network (<see cref="RootScreen"/>).</summary>
+        public bool RootsOffered;
+        /// <summary>Set on the frame the screen closed to open the root network instead.</summary>
+        public bool WantsRoots { get; private set; }
+
         /// <summary>Shows the screen.</summary>
-        public void Show() { Open = true; sel = 0; shownFrame = Time.frameCount; Nucleo.Audio.NucleoAudio.Ui("ui_open"); }
+        public void Show() { Open = true; WantsRoots = false; sel = 0; shownFrame = Time.frameCount; Nucleo.Audio.NucleoAudio.Ui("ui_open"); }
         int shownFrame = -10;
 
         /// <summary>Reads input; returns true on the frame the screen closes.</summary>
@@ -44,6 +50,8 @@ namespace Nucleo.World
                     else Nucleo.Audio.NucleoAudio.Ui("ui_confirm");
                 }
             }
+            if (RootsOffered && Time.frameCount > shownFrame + 1 && ((kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))))
+            { Open = false; WantsRoots = true; Nucleo.Audio.NucleoAudio.Ui("ui_move"); return true; }
             if (close) { Open = false; Nucleo.Audio.NucleoAudio.Ui("ui_move"); return true; }
 
             return false;
@@ -119,7 +127,7 @@ namespace Nucleo.World
                     PixelUi.TextWrapped(new Rect(plaque.x + 8, plaque.y + 19, plaque.width - 16, h - 20), vDesc, PixelUi.Bone);
                 }
             }
-            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, Loc.T("vetas.controls"), PixelUi.Dim);
+            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, Loc.T(RootsOffered ? "vetas.controls_roots" : "vetas.controls"), PixelUi.Dim);
             PixelUi.End();
         }
 
