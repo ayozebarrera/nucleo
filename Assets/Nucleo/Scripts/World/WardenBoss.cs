@@ -90,7 +90,7 @@ namespace Nucleo.World
             brain = new WardenBrain(cfg, arenaMin, arenaMax, feet.x);
             brain.SetBeamWalls(wallMin, wallMax);
             brain.PillarsRise += OnPillarsRise;
-            brain.PillarWarn += i => { if (i < pillars.Count) { pillars[i].warnT = 0f; Sfx("glyph_wake", 0.6f); } };
+            brain.PillarWarn += i => { if (i < pillars.Count) { pillars[i].warnT = 0f; Sfx(cfg.pillarWarnSound, cfg.pillarWarnVolume); } };
             brain.PillarPulse += OnPillarPulse;
             brain.Landed += OnLanded;
             if (Enum.TryParse(ZoneGame.QaArg("-nucleoBossAttack", ""), true, out WardenAttack fa)) brain.Forced = fa;
@@ -371,7 +371,7 @@ namespace Nucleo.World
                 // the rune shield: a spark and a deep reject (like the 'd')
                 var at = new Vector3(brain.X + brain.Facing * cfg.bodyWidth * 0.55f, Mathf.Clamp(from.y, floorY + 0.6f, floorY + 2.4f), 0f);
                 game.Fx.Play("hit-spark", at, 1.1f, punchFacing < 0, -1.3f);
-                Sfx("deep_reject", 0.45f);
+                Sfx(cfg.shieldSound, cfg.shieldVolume);
                 game.Shake(0.05f);
                 shieldFlash = 0.15f;
                 Debug.Log($"[Warden] deflect (front) state={brain.State}");
@@ -407,7 +407,7 @@ namespace Nucleo.World
             ClearAttacks();
             if (col != null) col.enabled = false;
             game.Shake(0.3f);
-            Sfx("boss_slam", 0.7f);
+            Sfx(cfg.defeatSound, cfg.defeatVolume);
             anim.Play("Idle", true); anim.Speed = 0f;
         }
 
@@ -636,26 +636,26 @@ namespace Nucleo.World
             {
                 case WardenState.BeamTelegraph:
                     Debug.Log($"[Warden] telegraph beam {(brain.BeamHigh ? "high" : "low")} t={Time.time:F2} tel={brain.TelegraphTime:F2}");
-                    Sfx("glyph_wake", 0.8f);
+                    if (brain.BeamHigh) Sfx(cfg.beamHighTellSound, cfg.beamHighTellVolume); else Sfx(cfg.beamLowTellSound, cfg.beamLowTellVolume);
                     break;
                 case WardenState.Beam:
                     Debug.Log($"[Warden] beam t={Time.time:F2}");
-                    Sfx("boss_shockwave", 0.8f); game.Shake(0.1f);
+                    Sfx(cfg.beamSound, cfg.beamVolume); game.Shake(0.1f);
                     break;
                 case WardenState.BashTelegraph:
                     Debug.Log($"[Warden] telegraph bash t={Time.time:F2} tel={brain.TelegraphTime:F2}");
-                    Sfx("tell_escarabajo", 0.8f);
+                    Sfx(cfg.bashTellSound, cfg.bashTellVolume);
                     break;
                 case WardenState.Bash:
-                    Sfx("ram", 0.9f); game.Shake(0.1f);
+                    Sfx(cfg.bashSound, cfg.bashVolume); game.Shake(0.1f);
                     break;
                 case WardenState.LeapTelegraph:
                     Debug.Log($"[Warden] telegraph leap t={Time.time:F2} tel={brain.TelegraphTime:F2} to={brain.LeapToX:F1}");
-                    Sfx("tell_brote", 0.8f);
+                    Sfx(cfg.leapTellSound, cfg.leapTellVolume);
                     break;
                 case WardenState.Awaken:
                     Debug.Log($"[Warden] awaken (phase 2) t={Time.time:F2}");
-                    Sfx("boss_rain_warning", 0.9f); game.Shake(0.2f);
+                    Sfx(cfg.awakenSound, cfg.awakenVolume); game.Shake(0.2f);
                     break;
                 case WardenState.BeamRecover:
                 case WardenState.BashRecover:
@@ -669,7 +669,7 @@ namespace Nucleo.World
         {
             Debug.Log($"[Warden] landed x={x:F1} t={Time.time:F2}");
             game.Shake(0.3f);
-            Sfx("land_heavy", 1f);
+            Sfx(cfg.landSound, cfg.landVolume);
             game.Fx.Play("heavy-landing", new Vector3(x, floorY, 0f), 1.6f, false, -1.1f);
             game.Fx.Play("boss-quake", new Vector3(x, floorY, 0f), 1.1f, false, -1.1f);
         }
@@ -678,6 +678,7 @@ namespace Nucleo.World
         void OnPillarsRise(float[] xs)
         {
             Debug.Log($"[Warden] pillars rise {string.Join(",", Array.ConvertAll(xs, v => v.ToString("F1")))}");
+            Sfx(cfg.pillarsRiseSound, cfg.pillarsRiseVolume);
             for (int i = 0; i < xs.Length; i++)
             {
                 var m = Carved("4f4b52", "77716a", "9d9581", "c4baa0", 0.7f);
@@ -703,7 +704,7 @@ namespace Nucleo.World
             if (i >= pillars.Count) return;
             var p = pillars[i];
             p.pulseT = 0f; p.warnT = -1f; p.hit = false;
-            Sfx("boss_shockwave", 0.6f); game.Shake(0.08f);
+            Sfx(cfg.pillarPulseSound, cfg.pillarPulseVolume); game.Shake(0.08f);
             game.Fx.Play("boss-quake", new Vector3(p.x, floorY, 0f), 1f, false, -1.1f);
         }
 
@@ -754,7 +755,7 @@ namespace Nucleo.World
                     m.SetVector("_CrackPulse", Vector4.zero);
                     var at3 = transform.position + Vector3.up * cfg.height * (0.9f - i * 0.15f);
                     game.Fx.Play("hit-spark", new Vector3(at3.x, at3.y, 0f), 0.8f, i % 2 == 0, -1.3f);
-                    Sfx("glyph_wake", 0.35f);
+                    Sfx(cfg.runeOutSound, cfg.runeOutVolume);
                     if (i < pillars.Count && pillars[i].m != null) { pillars[i].m.SetFloat("_CrackGlow", 0.2f); pillars[i].m.SetColor("_CrackColor", NucleoPalette.Hex("2a3a3a")); }
                 }
             }
@@ -782,7 +783,7 @@ namespace Nucleo.World
             pose.localRotation = Quaternion.Euler(0f, 0f, -lean * brain.Facing);
             Face(brain.Facing);
             PlacePins();
-            if (t0 < 1.8f && defeatT >= 1.8f) { game.Shake(0.2f); Sfx("land_heavy", 0.8f); game.Fx.Play("heavy-landing", new Vector3(brain.X, floorY, 0f), 1.4f, false, -1.1f); }
+            if (t0 < 1.8f && defeatT >= 1.8f) { game.Shake(0.2f); Sfx(cfg.kneelSound, cfg.kneelVolume); game.Fx.Play("heavy-landing", new Vector3(brain.X, floorY, 0f), 1.4f, false, -1.1f); }
             // and turns to a statue
             if (t0 < cfg.defeatPurifyDelay && defeatT >= cfg.defeatPurifyDelay)
             {

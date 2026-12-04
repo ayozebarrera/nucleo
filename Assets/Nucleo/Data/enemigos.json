@@ -175,7 +175,7 @@
     "bodyWidth": 4.0, "bodyHeight": 0.9, "bodyY": 0,
     "triggerRange": 4, "telegraph": 0.6, "lungeLength": 4, "lungeTime": 0.28, "stripHeight": 1,
     "extended": 0.8, "retreatSpeed": 3.5, "cooldown": 1.2, "lurkOut": 0.35, "rippleRate": 14,
-    "telegraphSound": "tell_murcielago", "attackSound": "murcielago_swoop", "defeatSound": "enemy_defeat",
+    "telegraphSound": "tell_anguila", "attackSound": "anguila_dart", "defeatSound": "enemy_defeat",
     "telegraphVolume": 0.6, "attackVolume": 0.5, "defeatVolume": 0.6
   },
   "draco": {
@@ -195,7 +195,7 @@
     "sightRange": 9, "sightDepth": 9, "followSpeed": 3.2, "leash": 8, "alignRange": 0.8,
     "telegraph": 0.65, "stoopSpeed": 16, "maxDrop": 10, "recover": 1.2, "riseSpeed": 4, "cooldown": 1.4,
     "bobY": 0.35, "bobPeriod": 2.4,
-    "telegraphSound": "tell_polilla", "attackSound": "murcielago_swoop", "defeatSound": "enemy_defeat",
+    "telegraphSound": "tell_draco", "attackSound": "draco_stoop", "defeatSound": "enemy_defeat",
     "telegraphVolume": 0.6, "attackVolume": 0.5, "defeatVolume": 0.6
   },
   "murcielago": {

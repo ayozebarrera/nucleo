@@ -112,8 +112,11 @@ namespace Nucleo.Gameplay
         public ZoneMusic[] zoneMusic = Array.Empty<ZoneMusic>();
         /// <summary>Per-room overrides (room id to theme); an entry with an empty music means silence in that room.</summary>
         public RoomMusic[] roomMusic = Array.Empty<RoomMusic>();
-        /// <summary>Boss room to its two themes: phase 1 when the fight starts, phase 2 from boss phase <c>phase2At</c>.</summary>
+        /// <summary>Boss room to its themes: phase 1 when the fight starts, phase 2 from boss phase <c>phase2At</c>, and an
+        /// optional phase 3 from <c>phase3At</c> (La Sombra).</summary>
         public BossMusic[] bossMusic = Array.Empty<BossMusic>();
+        /// <summary>Theme for a boss room that has no <see cref="bossMusic"/> entry.</summary>
+        public string fallbackBossMusic = "boss_guardian";
         /// <summary>Crossfades (s): entering a zone, the fight starting, the phase change (played at the same position,
         /// so the switch lands on the beat), and the theme coming back after a won fight.</summary>
         public float zoneMusicFade = 2.5f, bossMusicFade = 0.5f, bossPhaseFade = 0.3f, victoryFade = 3f;
@@ -135,9 +138,11 @@ namespace Nucleo.Gameplay
         [Serializable]
         public sealed class BossMusic
         {
-            public string room = "", phase1 = "", phase2 = "";
+            public string room = "", phase1 = "", phase2 = "", phase3 = "";
             /// <summary>Boss phase index (0 = start) from which phase2 plays.</summary>
             public int phase2At = 1;
+            /// <summary>Boss phase index from which phase3 plays (only when <c>phase3</c> is set).</summary>
+            public int phase3At = 2;
         }
 
         /// <summary>The theme for <paramref name="room"/> of <paramref name="zone"/>: a room override first (empty =
@@ -155,13 +160,15 @@ namespace Nucleo.Gameplay
         }
 
         /// <summary>The boss theme for <paramref name="room"/> at boss phase <paramref name="phase"/>, or null when the
-        /// room has no entry. Phase 2 falls back to phase 1 when it is not set.</summary>
+        /// room has no entry. Phase 2 falls back to phase 1 when it is not set; phase 3 (when set) plays from
+        /// <c>phase3At</c>, never before phase 2.</summary>
         public string BossMusicFor(string room, int phase)
         {
             if (bossMusic == null || string.IsNullOrEmpty(room)) return null;
             foreach (var b in bossMusic)
             {
                 if (b == null || !string.Equals(b.room, room, StringComparison.Ordinal)) continue;
+                if (!string.IsNullOrEmpty(b.phase3) && phase >= Math.Max(Math.Max(1, b.phase2At) + 1, b.phase3At)) return b.phase3;
                 return phase >= Math.Max(1, b.phase2At) && !string.IsNullOrEmpty(b.phase2) ? b.phase2 : b.phase1;
             }
             return null;
@@ -196,5 +203,58 @@ namespace Nucleo.Gameplay
             return Mathf.Lerp(corruptionNearVolume, corruptionFarVolume, k);
         }
 
+    }
+
+    /// <summary>The boss-fight music, decided frame to frame (pure; ZoneGame applies what it returns). The fight starts
+    /// with the room's phase-1 theme (<see cref="Start"/>); each frame <see cref="Phase"/> gets the boss's phase index
+    /// and returns the theme to switch to (played from the same position, so it lands on the beat) only when it
+    /// changes; <see cref="Victory"/> ends the fight and returns the zone theme that comes back after the silence.
+    /// design/audio/mezcla.md, "Musica por zona y por jefe"; data: audio-mix.json bossMusic.</summary>
+    public sealed class BossMusicTracker
+    {
+        readonly AudioMix mix;
+        string room, track;
+        int phase;
+
+        /// <summary>A tracker reading <paramref name="mix"/>'s bossMusic table.</summary>
+        public BossMusicTracker(AudioMix mix) { this.mix = mix ?? new AudioMix(); }
+
+        /// <summary>True between <see cref="Start"/> and <see cref="Victory"/>/<see cref="Reset"/>.</summary>
+        public bool Active { get; private set; }
+
+        /// <summary>The theme playing for the fight (null when not active).</summary>
+        public string Track => Active ? track : null;
+
+        /// <summary>The fight in <paramref name="bossRoom"/> starts: its phase-1 theme (or the fallback).</summary>
+        public string Start(string bossRoom)
+        {
+            room = bossRoom; phase = 0; Active = true;
+            track = mix.BossMusicFor(room, 0) ?? mix.fallbackBossMusic;
+            return track;
+        }
+
+        /// <summary>The boss is at phase index <paramref name="bossPhase"/> (0 = start). Returns the theme to switch to
+        /// when that changes the track, else null (same phase, same track, or no fight).</summary>
+        public string Phase(int bossPhase)
+        {
+            if (!Active || bossPhase == phase) return null;
+            phase = bossPhase;
+            var next = mix.BossMusicFor(room, bossPhase);
+            if (string.IsNullOrEmpty(next) || string.Equals(next, track, StringComparison.Ordinal)) return null;
+            track = next;
+            return next;
+        }
+
+        /// <summary>The boss fell: the fight ends; returns the zone theme for the room (it comes back after
+        /// <see cref="AudioMix.victorySilence"/>).</summary>
+        public string Victory(string zone, string biomeMusic)
+        {
+            var r = room;
+            Reset();
+            return mix.ZoneMusicFor(zone, r, biomeMusic);
+        }
+
+        /// <summary>Forget the fight (the hero died or left the room).</summary>
+        public void Reset() { Active = false; track = null; phase = 0; }
     }
 }

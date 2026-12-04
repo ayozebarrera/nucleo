@@ -944,6 +944,7 @@ namespace Nucleo.World
             bool camp = System.Array.Exists(def.grid, r => r.IndexOf('A') >= 0); // the friend's camp fire
             corruptBed = !camp && !water && corrupt;
             corruptBedAt = 0f;
+            bossMusic?.Reset(); // a new room: any fight left behind is over for the music
             if (camp) a.SetAmbience2(a.Mix.campBed, a.Mix.campBedVolume, 1.5f);
             else if (water) a.SetAmbience2("water_flow", 0.5f, 1.5f); // mezcla.md 5.2: 0.7 -> 0.5 (second bed <= -35)
             else if (corrupt) a.SetAmbience2("corruption_hum", a.Mix.CorruptionVolume(NearestCorruption()), 1.5f);
@@ -1753,7 +1754,11 @@ namespace Nucleo.World
             Sfx("boss_defeat", guardian.transform.position);
             var am = Nucleo.Audio.NucleoAudio.Current;
             am?.SetMusic(null, 2f);
-            am?.SetMusicAfter(am.Mix.victorySilence, am.Mix.ZoneMusicFor(zone.biome, room.Def.id, kit.biome?.music), am.Mix.victoryFade);
+            if (am != null)
+            {
+                var back = bossMusic != null && bossMusic.Active ? bossMusic.Victory(zone.biome, kit.biome?.music) : am.Mix.ZoneMusicFor(zone.biome, room.Def.id, kit.biome?.music);
+                am.SetMusicAfter(am.Mix.victorySilence, back, am.Mix.victoryFade);
+            }
             // The closing purification (design/concepto.md, "Decisión de combate"): a cleansing wave from the boss's body
             // clears the room's corruption; nothing is asked of the player.
             var bossAt = guardian.transform.position + Vector3.up * 2f;
@@ -1975,15 +1980,32 @@ namespace Nucleo.World
         readonly List<GameObject> bossGates = new();
         /// <summary>Horizontal distance (m) at which a waiting boss notices the hero.</summary>
         const float BossWakeDistance = 13f;
-        int bossMusicPhase;
+        /// <summary>The fight's music (phase 1, the switches at the boss's phase changes, the theme after victory).</summary>
+        BossMusicTracker bossMusic;
+
+        /// <summary>The boss's phase index for the music (0 = start): La Sombra has three, the others two.</summary>
+        static int BossMusicPhaseOf(IZoneBoss g) => g switch
+        {
+            ForestGuardian doe => doe.Phase,
+            Guardian golem => golem.Phase2 ? 1 : 0,
+            CrystalSerpent serpent => serpent.Phase2 ? 1 : 0,
+            ForemanBoss foreman => foreman.Phase2 ? 1 : 0,
+            WardenBoss warden => warden.Phase2 ? 1 : 0,
+            ShadowBoss shadow => Mathf.Max(0, shadow.Phase - 1),
+            DrownedBoss drowned => drowned.Phase2 ? 1 : 0,
+            _ => 0,
+        };
 
         // Boss rooms close every exit with fallen rock once the fight starts, and open them when it ends.
         void LockBossRoom()
         {
             Sfx("gate_close", giant.transform.position);
             var am = Nucleo.Audio.NucleoAudio.Current;
-            bossMusicPhase = 0;
-            am?.SetMusic(am.Mix.BossMusicFor(room.Def.id, 0) ?? "boss_guardian", am.Mix.bossMusicFade);
+            if (am != null)
+            {
+                bossMusic = new BossMusicTracker(am.Mix);
+                am.SetMusic(bossMusic.Start(room.Def.id), am.Mix.bossMusicFade);
+            }
             var g = room.Grid;
             foreach (var e in room.Def.exits)
             {
@@ -2421,17 +2443,12 @@ namespace Nucleo.World
                 Sfx("boss_slam", guardian.transform.position, 0.8f);
                 if (bossGates.Count == 0) LockBossRoom();
             }
-            // Boss music phase 2 at the boss's phase change, started at the same position (audio-mix.json bossMusic).
-            if (guardian != null && guardian.Engaged && !guardian.Defeated)
+            // Boss music: the next phase's theme at the boss's phase change, started at the same position (audio-mix.json bossMusic).
+            if (guardian != null && guardian.Engaged && !guardian.Defeated && bossMusic != null)
             {
-                int bossPh = guardian is ForestGuardian musicDoe ? musicDoe.Phase : guardian is Guardian musicGolem && musicGolem.Phase2 ? 1 : guardian is CrystalSerpent musicSerpent && musicSerpent.Phase2 ? 1 : guardian is ForemanBoss musicForeman && musicForeman.Phase2 ? 1 : guardian is WardenBoss musicWarden && musicWarden.Phase2 ? 1 : guardian is ShadowBoss musicShadow && musicShadow.Phase >= 2 ? 1 : guardian is DrownedBoss musicDrowned && musicDrowned.Phase2 ? 1 : 0;
-                if (bossPh != bossMusicPhase)
-                {
-                    bossMusicPhase = bossPh;
-                    var phaseAudio = Nucleo.Audio.NucleoAudio.Current;
-                    var track = phaseAudio?.Mix.BossMusicFor(room.Def.id, bossPh);
-                    if (track != null) phaseAudio.SetMusic(track, phaseAudio.Mix.bossPhaseFade, sync: true);
-                }
+                var track = bossMusic.Phase(BossMusicPhaseOf(guardian));
+                var phaseAudio = Nucleo.Audio.NucleoAudio.Current;
+                if (track != null && phaseAudio != null) phaseAudio.SetMusic(track, phaseAudio.Mix.bossPhaseFade, sync: true);
             }
             if (!paused) UpdateDialogue();
             CheckExits();

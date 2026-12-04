@@ -32,5 +32,23 @@
   "floorTelegraph": 0.7, "floorWarn": 1.2, "floorActive": 0.6, "floorRecover": 1.8,
   "sectionWidth": 4, "spikeHeight": 1.2,
 
+  "_sounds": "gen_jefes_sfx.py clip names and volumes",
+  "punchTellSound": "tell_sombra_punch", "punchTellVolume": 0.8,
+  "punchSound": "sombra_punch", "punchVolume": 1.0,
+  "stompTellSound": "tell_sombra_stomp", "stompTellVolume": 1.0,
+  "stompJumpSound": "sombra_jump", "stompJumpVolume": 0.9,
+  "stompSound": "sombra_stomp", "stompVolume": 1.0,
+  "chargeTellSound": "tell_sombra_charge", "chargeTellVolume": 0.9,
+  "chargeSound": "sombra_charge", "chargeVolume": 1.0,
+  "crashSound": "sombra_crash", "crashVolume": 1.0,
+  "throwTellSound": "tell_sombra_throw", "throwTellVolume": 0.8,
+  "throwSound": "sombra_throw", "throwVolume": 1.0,
+  "orbSound": "sombra_orb", "orbVolume": 0.6,
+  "floorTellSound": "tell_sombra_floor", "floorTellVolume": 0.9,
+  "floorSound": "sombra_floor", "floorVolume": 0.8,
+  "spikesSound": "sombra_spikes", "spikesVolume": 0.6,
+  "phaseSound": "sombra_phase", "phaseVolume": 1.0,
+  "defeatSound": "sombra_defeat", "defeatVolume": 1.0,
+  "shatterSound": "sombra_shatter", "shatterVolume": 0.9,
   "seed": 20261205
 }

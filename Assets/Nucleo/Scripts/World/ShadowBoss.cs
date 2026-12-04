@@ -264,7 +264,7 @@ namespace Nucleo.World
             ClearAttacks();
             if (col != null) col.enabled = false;
             game.Shake(0.4f);
-            Sfx("resist", 1f);
+            Sfx(cfg.defeatSound, cfg.defeatVolume);
             Debug.Log($"[Shadow] defeated t={Time.time:F2}");
         }
 
@@ -587,40 +587,40 @@ namespace Nucleo.World
             {
                 case ShadowState.PunchTelegraph:
                     Debug.Log($"[Shadow] telegraph punch t={Time.time:F2} tel={brain.TelegraphTime:F2}");
-                    Sfx("tell_escarabajo", 0.8f);
+                    Sfx(cfg.punchTellSound, cfg.punchTellVolume);
                     break;
                 case ShadowState.Punch:
-                    Sfx("punch_swing", 1f);
+                    Sfx(cfg.punchSound, cfg.punchVolume);
                     break;
                 case ShadowState.StompTelegraph:
                     Debug.Log($"[Shadow] telegraph stomp t={Time.time:F2} tel={brain.TelegraphTime:F2} at={brain.StompX:F1}");
-                    Sfx("stomp_windup", 1f);
+                    Sfx(cfg.stompTellSound, cfg.stompTellVolume);
                     stompMark = Mark(brain.StompX, cfg.stompWidth);
                     break;
                 case ShadowState.StompAir:
-                    Sfx("jump", 0.9f);
+                    Sfx(cfg.stompJumpSound, cfg.stompJumpVolume);
                     break;
                 case ShadowState.ChargeTelegraph:
                     Debug.Log($"[Shadow] telegraph charge t={Time.time:F2} tel={brain.TelegraphTime:F2} end={brain.ChargeEndX:F1} crash={brain.ChargeCrash}");
-                    Sfx("tell_brote", 0.9f);
+                    Sfx(cfg.chargeTellSound, cfg.chargeTellVolume);
                     break;
                 case ShadowState.Charge:
-                    Sfx("ram", 1f); game.Shake(0.08f);
+                    Sfx(cfg.chargeSound, cfg.chargeVolume); game.Shake(0.08f);
                     break;
                 case ShadowState.ChargeRecover:
                     if (brain.ChargeCrash)
                     {
-                        game.Shake(0.3f); Sfx("land_heavy", 1f);
+                        game.Shake(0.3f); Sfx(cfg.crashSound, cfg.crashVolume);
                         game.Fx.Play("wall-break", new Vector3(brain.X + brain.Facing * cfg.bodyWidth * 0.6f, floorY + 2.5f, 0f), 1.4f, brain.Facing < 0, -1.2f);
                     }
                     break;
                 case ShadowState.ThrowTelegraph:
                     Debug.Log($"[Shadow] telegraph throw t={Time.time:F2} tel={brain.TelegraphTime:F2}");
-                    Sfx("charge_loop", 0.6f);
+                    Sfx(cfg.throwTellSound, cfg.throwTellVolume);
                     break;
                 case ShadowState.FloorTelegraph:
                     Debug.Log($"[Shadow] telegraph floor t={Time.time:F2} tel={brain.TelegraphTime:F2}");
-                    Sfx("boss_rain_warning", 0.9f);
+                    Sfx(cfg.floorTellSound, cfg.floorTellVolume);
                     break;
             }
         }
@@ -657,7 +657,7 @@ namespace Nucleo.World
         {
             Debug.Log($"[Shadow] stomp landed x={x:F1} t={Time.time:F2}");
             game.Shake(0.3f);
-            Sfx("stomp_land", 1f); Sfx("boss_slam", 0.7f);
+            Sfx(cfg.stompSound, cfg.stompVolume);
             game.Fx.Play("heavy-landing", new Vector3(x, floorY, 0f), 2f, false, -1.1f);
             game.Fx.Play("boss-quake", new Vector3(x, floorY, 0f), 1.3f, false, -1.1f);
             float half = cfg.stompWidth * 0.5f;
@@ -677,7 +677,7 @@ namespace Nucleo.World
         void OnThrown(float[] xs)
         {
             Debug.Log($"[Shadow] throw {string.Join(",", Array.ConvertAll(xs, v => v.ToString("F1")))} t={Time.time:F2}");
-            Sfx("seed_spit", 1f);
+            Sfx(cfg.throwSound, cfg.throwVolume);
             var from = heldOrb != null ? heldOrb.position : transform.position + Vector3.up * cfg.height;
             for (int i = 0; i < xs.Length; i++)
             {
@@ -686,7 +686,9 @@ namespace Nucleo.World
                 var ball = DarkOrb(go.transform, 910 + i, cfg.orbRadius * 1.8f);
                 var m = Mark(xs[i], cfg.orbRadius * 2.2f);
                 m.SetParent(go.transform, true);
-                go.AddComponent<ShadowOrb>().Init(game, ball, m, new Vector2(from.x, from.y), xs[i], floorY, cfg.throwFlight + i * cfg.throwStagger,
+                var orb = go.AddComponent<ShadowOrb>();
+                orb.burstSound = cfg.orbSound; orb.burstVolume = cfg.orbVolume;
+                orb.Init(game, ball, m, new Vector2(from.x, from.y), xs[i], floorY, cfg.throwFlight + i * cfg.throwStagger,
                     i * cfg.throwStagger, cfg.orbRadius, cfg.damage, 3.5f + 0.6f * i);
                 live.Add(go);
             }
@@ -695,7 +697,7 @@ namespace Nucleo.World
         void OnFloorMarked(List<Vector2> sections)
         {
             Debug.Log($"[Shadow] floor {sections.Count} sections t={Time.time:F2}");
-            game.Shake(0.2f); Sfx("boss_slam", 0.8f);
+            game.Shake(0.2f); Sfx(cfg.floorSound, cfg.floorVolume);
             game.Fx.Play("boss-quake", new Vector3(brain.X, floorY, 0f), 1.4f, false, -1.1f);
             foreach (var s in sections)
             {
@@ -711,7 +713,9 @@ namespace Nucleo.World
                     Put(spikes, j % 3 == 0 ? "rock_tallA" : j % 3 == 1 ? "rock_tallB" : "rock_tallC", new Vector3(0.45f, h, 0.45f),
                         new Vector3((j - (n - 1) * 0.5f) * w / n, 0f, -0.2f + 0.15f * (j % 3)), Quaternion.Euler(0f, 37f * j, (j % 2 == 0 ? 8f : -10f)), crystal, true);
                 }
-                go.AddComponent<ShadowFloor>().Init(game, warn, spikes, cfg.floorWarn, cfg.floorActive, w, cfg.spikeHeight, floorY, cfg.damage);
+                var sec = go.AddComponent<ShadowFloor>();
+                sec.burstSound = cfg.spikesSound; sec.burstVolume = cfg.spikesVolume;
+                sec.Init(game, warn, spikes, cfg.floorWarn, cfg.floorActive, w, cfg.spikeHeight, floorY, cfg.damage);
                 live.Add(go);
             }
         }
@@ -720,7 +724,7 @@ namespace Nucleo.World
         {
             Debug.Log($"[Shadow] phase {phase} t={Time.time:F2}");
             game.Shake(0.35f);
-            Sfx("resist", 1f); Sfx("crystal_fall", 0.8f);
+            Sfx(cfg.phaseSound, cfg.phaseVolume);
             game.Fx.Play("node-break", transform.position + Vector3.up * cfg.height * 0.75f, 1.6f, false, -1.2f);
         }
 
@@ -760,7 +764,7 @@ namespace Nucleo.World
                 }
                 crystals.Clear();
                 game.Fx.Play("node-break", transform.position + Vector3.up * cfg.height * 0.7f, 1.8f, false, -1.2f);
-                Sfx("crystal_fall", 0.9f);
+                Sfx(cfg.shatterSound, cfg.shatterVolume);
             }
             // motes of light leave the body and flow to the core's door
             fxT -= dt;
@@ -787,6 +791,8 @@ namespace Nucleo.World
     public sealed class ShadowOrb : MonoBehaviour
     {
         ZoneGame game; Transform ball, mark; Vector2 from; float toX, floor, flight, delay, r, apex, t, burstT = -1f; int damage; bool hit;
+        /// <summary>Clip and volume of the burst (sombra.json orbSound / orbVolume).</summary>
+        public string burstSound = "sombra_orb"; public float burstVolume = 0.6f;
 
         /// <summary>Starts the orb.</summary>
         public void Init(ZoneGame zg, Transform ballT, Transform markT, Vector2 start, float targetX, float floorY, float flightTime, float wait, float radius, int hearts, float arcApex)
@@ -817,7 +823,7 @@ namespace Nucleo.World
                 ball.gameObject.SetActive(false);
                 if (mark != null) mark.gameObject.SetActive(false);
                 game.Fx.Play("node-break", new Vector3(toX, floor + 0.5f, 0f), 0.9f, false, -1.2f);
-                Nucleo.Audio.NucleoAudio.Current?.Play("crystal_fall", new Vector3(toX, floor, 0f), 0.5f);
+                Nucleo.Audio.NucleoAudio.Current?.Play(burstSound, new Vector3(toX, floor, 0f), burstVolume);
             }
         }
 
@@ -834,6 +840,8 @@ namespace Nucleo.World
     public sealed class ShadowFloor : MonoBehaviour
     {
         ZoneGame game; Transform warn, spikes; float warnT, activeT, w, h, floor, t; int damage; bool hit, burst;
+        /// <summary>Clip and volume of the spikes bursting out (sombra.json spikesSound / spikesVolume).</summary>
+        public string burstSound = "sombra_spikes"; public float burstVolume = 0.6f;
 
         /// <summary>Starts the section.</summary>
         public void Init(ZoneGame zg, Transform warnMark, Transform spikesT, float warnTime, float activeTime, float width, float height, float floorY, int hearts)
@@ -859,7 +867,7 @@ namespace Nucleo.World
                 burst = true;
                 warn.gameObject.SetActive(false);
                 game.Fx.Play("wall-break", new Vector3(transform.position.x, floor + 0.4f, 0f), 0.8f, false, -1.2f);
-                Nucleo.Audio.NucleoAudio.Current?.Play("crystal_fall", transform.position, 0.45f);
+                Nucleo.Audio.NucleoAudio.Current?.Play(burstSound, transform.position, burstVolume);
             }
             float a = t - warnT;
             float up = Mathf.Clamp01(a / 0.08f), down = Mathf.Clamp01((a - activeT) / 0.3f);

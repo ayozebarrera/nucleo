@@ -16,8 +16,14 @@
   "roomMusic": [],
   "bossMusic": [
     { "room": "G11", "phase1": "boss_guardian", "phase2": "boss_guardian_2", "phase2At": 1 },
-    { "room": "B10", "phase1": "boss_guardiana", "phase2": "boss_guardiana_2", "phase2At": 1 }
+    { "room": "B10", "phase1": "boss_guardiana", "phase2": "boss_guardiana_2", "phase2At": 1 },
+    { "room": "L8", "phase1": "boss_serpiente", "phase2": "boss_serpiente_2", "phase2At": 1 },
+    { "room": "F6", "phase1": "boss_capataz", "phase2": "boss_capataz_2", "phase2At": 1 },
+    { "room": "R9", "phase1": "boss_centinela", "phase2": "boss_centinela_2", "phase2At": 1 },
+    { "room": "M3", "phase1": "boss_ahogado", "phase2": "boss_ahogado_2", "phase2At": 1 },
+    { "room": "N2", "phase1": "boss_sombra", "phase2": "boss_sombra_2", "phase2At": 1, "phase3": "boss_sombra_3", "phase3At": 2 }
   ],
+  "fallbackBossMusic": "boss_guardian",
   "zoneMusicFade": 2.5, "bossMusicFade": 0.5, "bossPhaseFade": 0.3, "victoryFade": 3.0, "victorySilence": 4.0,
   "defaultMaxInstances": 4,
   "limits": [

@@ -27,5 +27,21 @@
 
   "runeOutStep": 0.35,
 
+  "_sounds": "gen_jefes_sfx.py clip names and volumes",
+  "shieldSound": "ultimo_shield", "shieldVolume": 0.45,
+  "beamLowTellSound": "tell_ultimo_beam_low", "beamLowTellVolume": 0.8,
+  "beamHighTellSound": "tell_ultimo_beam_high", "beamHighTellVolume": 0.8,
+  "beamSound": "ultimo_beam", "beamVolume": 0.8,
+  "bashTellSound": "tell_ultimo_bash", "bashTellVolume": 0.8,
+  "bashSound": "ultimo_bash", "bashVolume": 0.9,
+  "leapTellSound": "tell_ultimo_leap", "leapTellVolume": 0.8,
+  "landSound": "ultimo_land", "landVolume": 1.0,
+  "awakenSound": "ultimo_awaken", "awakenVolume": 0.9,
+  "pillarsRiseSound": "ultimo_pillars_rise", "pillarsRiseVolume": 0.8,
+  "pillarWarnSound": "ultimo_pillar_warn", "pillarWarnVolume": 0.6,
+  "pillarPulseSound": "ultimo_pillar_pulse", "pillarPulseVolume": 0.6,
+  "defeatSound": "ultimo_defeat", "defeatVolume": 0.8,
+  "runeOutSound": "ultimo_rune_out", "runeOutVolume": 0.5,
+  "kneelSound": "ultimo_kneel", "kneelVolume": 0.8,
   "seed": 20261205
 }
