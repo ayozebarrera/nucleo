@@ -231,6 +231,8 @@ namespace Nucleo.World
             // An empty slot is a new game: it starts with the prologue (old saves keep their own save room).
             bool fresh = !File.Exists(savePath);
             state = fresh ? new GameState { saveRoom = "P1" } : GameState.FromJson(File.ReadAllText(savePath));
+            if (fresh) state.SetFlag(Achievements.TrackedFlag); // logros.md: its death count is whole ("sin morir")
+            AchievementsPrime(); // logros.md: what the save already holds is no news
             Nucleo.Gameplay.Camp.Migrate(state); // a save of before 2026-12-04: "amigo:abajo" is the camp set up
             EndingRules.Migrate(state); // a save of the one ending (before 2026-12-04): FINAL is ending A seen
             mapScreen.Remember(state);
@@ -359,7 +361,7 @@ namespace Nucleo.World
             switch (StompRules.Outcome(won))
             {
                 case StompOutcome.Bounce:
-                    if (won == StompSurface.Enemy) { hitEnemy.StompSquash(StompRules.SquashScale(stompCfg.enemySquash, stompCfg.enemySquashWiden), stompCfg.enemySquashTime, stompCfg.enemySquashFlash); giant.Motor.RegisterHit(stompCfg.stompHitstop); Shake(stompCfg.shakeEnemy); Sfx("punch_hit", at); Fx.Play("hit-spark", at, 1f, false, -1.25f); }
+                    if (won == StompSurface.Enemy) { CountAchievement("aplastar"); hitEnemy.StompSquash(StompRules.SquashScale(stompCfg.enemySquash, stompCfg.enemySquashWiden), stompCfg.enemySquashTime, stompCfg.enemySquashFlash); giant.Motor.RegisterHit(stompCfg.stompHitstop); Shake(stompCfg.shakeEnemy); Sfx("punch_hit", at); Fx.Play("hit-spark", at, 1f, false, -1.25f); }
                     else { Shake(stompCfg.shakeRoot); Fx.Play("dust-poof", at, 0.6f); }
                     Sfx(snd.bounce, at, snd.bounceVolume);
                     giant.Motor.StompBounce(giant.LastInput.jumpHeld);
@@ -367,6 +369,7 @@ namespace Nucleo.World
                     break;
                 case StompOutcome.BreakThrough:
                     if (dry != null) dry.Break(); else if (breakable != null) breakable.gameObject.SetActive(false);
+                    CountAchievement("romper");
                     Physics.SyncTransforms();
                     Shake(stompCfg.shakeBreak); Sfx(snd.@break, at, snd.breakVolume);
                     Fx.Play("heavy-landing", at); Fx.Play("dust-poof", at + Vector3.down * 0.6f, 1.2f);
@@ -468,6 +471,7 @@ namespace Nucleo.World
                 foreach (var z in zones) { var rd = z.Find(id.Trim()); if (rd != null) foreach (var f in MapRooms.CureFlags(rd)) state.SetFlag(f); }
             foreach (var f in ArgValue("-nucleoFlags", "").Split(";", StringSplitOptions.RemoveEmptyEntries)) state.SetFlag(f.Trim()); // ids contain commas
             foreach (var v in ArgValue("-nucleoVisited", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Visit(v.Trim());
+            AchievementsInit(); // design/sistemas/logros.md: QA arguments of the profile and the notice
             if (int.TryParse(ArgValue("-nucleoMap", ""), out int page)) { showMap = true; mapScreen.Page = page; }
             // -nucleoInvSel <id|kind>: the inventory tile chosen (PURIFICAR, talon_de_roca, Shards, Amber...); -nucleoShards <n>:
             // n esquirlas de memoria; -nucleoInv half|full: a save half way / with everything, for captures of the page.
@@ -667,7 +671,7 @@ namespace Nucleo.World
                 if (ev.HasFlag(GiantEvents.StompLanded)) OnStompLanded();
                 if (ev.HasFlag(GiantEvents.PunchHitFrame)) { Sfx("punch_swing", giant.transform.position, 0.8f); BeginPunch(); }
             };
-            giant.PunchResolved += (p, _) => EndPunch(p);
+            giant.PunchResolved += (p, any) => { if (!any) CountAchievement("puno_aire"); EndPunch(p); }; // logros.md: a punch at nothing
             // LANZAR (the thrown stone) and TREPAR (wall jump): tuning in Resources/lanzar.json and giant-motor.json.
             lanzar = LanzarConfig.FromJson(Resources.Load<TextAsset>("lanzar")?.text);
             foreach (var err in lanzar.Validate()) Debug.LogWarning("[Zone] lanzar.json: " + err);
@@ -679,7 +683,7 @@ namespace Nucleo.World
             stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
             giant.SteadyHit = () => core != null && core.Gathering && GolemUpgrades.SteadyGather(CarapaceLevel, gatherHitSpent, shopCfg.carapace);
             giant.Struck += hurts => { if (hurts || recCfg.interruptWhileInvulnerable) struck = true; };
-            giant.Hurt += amount => { combo.Reset(); lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); HurtFlash(); if (state.Damage(GolemUpgrades.DamageTaken(loadout.Modifiers().ScaleDamage(amount), CarapaceLevel, shopCfg.carapace))) StartCoroutine(Die()); }; // Coraza de basalto (§ 11.3)
+            giant.Hurt += amount => { achFight.Hit(); combo.Reset(); lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); HurtFlash(); if (state.Damage(GolemUpgrades.DamageTaken(loadout.Modifiers().ScaleDamage(amount), CarapaceLevel, shopCfg.carapace))) StartCoroutine(Die()); }; // Coraza de basalto (§ 11.3)
 
             dialogue = friendDialogue != null ? JsonUtility.FromJson<DialogueDef>(friendDialogue.text) : new DialogueDef();
             camp.Load(campData != null ? campData.text : null);
@@ -698,7 +702,7 @@ namespace Nucleo.World
                 if (int.TryParse(ArgValue("-nucleoTitleSelect", ""), out int pick)) title.Select(pick - 1);
                 titleAutoStart = float.Parse(ArgValue("-nucleoTitleStart", "-1"), CultureInfo.InvariantCulture);
                 // -nucleoTitlePage logros: the Achievements screen open over the title (slots: TitleScreen.Reset)
-                if (ArgValue("-nucleoTitlePage", "") == "logros") achievementsScreen.Show(title.SlotStates());
+                if (ArgValue("-nucleoTitlePage", "") == "logros") { achievementsScreen.Show(title.SlotStates(), AchWorld); achievementsScreen.Select(ArgValue("-nucleoAchSelect", "")); } // -nucleoAchSelect ID: the chosen one
             }
             // -nucleoDoor <digit>: with -nucleoRoom, enter the room through that door (tools/qa/recorrido-mundo.sh)
             else if (startRoom != "") { var at = StartAt() ?? StartFeet(startRoom); LoadRoom(startRoom, at == null && Arg("-nucleoDoor") ? ArgValue("-nucleoDoor", null) : null, at); }
@@ -1443,6 +1447,7 @@ namespace Nucleo.World
             var e = dialogue.Pick(state, camp.Paced);
             if (e == null || e.lines.Length == 0) return false;
             talking = DataText.Localize(e, Loc.FriendDialogue, Loc.Or); talkLine = 0; talkInputBlock = 0.35f; talkChars = 0f;
+            CountAchievement("hablar");
             SpeakLine();
             Debug.Log($"[Zone] talk start t={Time.time - t0:F2} lines={e.lines.Length}");
             giant.InputLocked = true;
@@ -1549,6 +1554,7 @@ namespace Nucleo.World
             Sfx("rest", giant.transform.position);
             Fx.Play("rest-glow", new Vector3(altar.SeatX, giant.transform.position.y, 0f), 1f, false, -0.9f);
             state.saveRoom = roomId; state.saveX = giant.transform.position.x; state.saveY = feet.y;
+            state.SetFlag(Achievements.RestFlagPrefix + roomId); // logros.md: rested at every altar
             state.health = loadout.MaxHealth;
             Save();
             Toast(Loc.T("hud.toast.saved")); Debug.Log($"[Zone] rest t={Time.time - t0:F2}");
@@ -1782,6 +1788,7 @@ namespace Nucleo.World
         public void OnBossDefeated()
         {
             state.SetFlag(room.Def.id + ":boss");
+            AchievementBossDown(); // logros.md: a boss without a hit
             int coreGiven = GuardianCores.Reconcile(state); // economia-y-mejoras.md § 11.3: one núcleo de guardián per boss
             Sfx("boss_defeat", guardian.transform.position);
             var am = Nucleo.Audio.NucleoAudio.Current;
@@ -1895,6 +1902,7 @@ namespace Nucleo.World
         /// node or a big crust gives 5-10 amber (§ 2).</summary>
         public void OnCorruptionCleansed(RoomEntity e)
         {
+            CountAchievement("romper"); // logros.md: corruption broken counts among the things broken
             int n = Amber.CleanseDrop(state, e.Id, e.Kind, Mathf.RoundToInt(e.Cells.width * e.Cells.height), amberCfg, UnityEngine.Random.value);
             if (n <= 0) return;
             Debug.Log($"[Zone] amber {n} from {e.Id} t={ShotClock:F2}");
@@ -1907,6 +1915,7 @@ namespace Nucleo.World
             int n = Amber.Recover(state);
             var at = c.transform.position + Vector3.up * 0.5f;
             c.Break(facing);
+            CountAchievement("romper");
             amberChunk = null;
             Debug.Log($"[Zone] amber chunk recovered {n} amber={state.amber} t={ShotClock:F2}");
             if (n > 0) amberDrops.Spawn(at, n, amberCfg, frames);
@@ -1979,6 +1988,7 @@ namespace Nucleo.World
         {
             if (dying) yield break; // a second lethal hit during the fade must not leave a second (empty) chunk
             dying = true;
+            AchievementDied();
             if (room != null && !IsVillageRoom(room.Def.id))
             {
                 var spot = DeathSpot();
@@ -2481,12 +2491,13 @@ namespace Nucleo.World
                 if (achievementsScreen.Open) { title.TickFade(); achievementsScreen.HandleInput(); if (room != null) CaptureIfDue(); return; }
                 int chosen = title.HandleInput();
                 if (chosen == TitleScreen.OpenOptions) options.Show();
-                else if (chosen == TitleScreen.OpenAchievements) achievementsScreen.Show(title.SlotStates());
+                else if (chosen == TitleScreen.OpenAchievements) achievementsScreen.Show(title.SlotStates(), AchWorld);
                 else if (chosen == TitleScreen.QuitGame) { Debug.Log("[Zone] quit from the title"); Application.Quit(); }
                 else if (chosen >= 0 && room != null) { StartSlot(chosen); StartCoroutine(FadeFromBlack(0.7f)); }
                 if (room != null) CaptureIfDue();
                 return;
             }
+            AchievementsFrame(); // the achievements' check and notice run in play, the told scenes and the credits
             if (ending != null && ending.Phase == EndingPhase.Credits)
             {
                 Time.timeScale = 1f;
@@ -2573,6 +2584,7 @@ namespace Nucleo.World
             OrbTick();
             AmberTick();
             RecogerseTick();
+            AchievementsSense();
             FinalTick();
             if (restingAt != null && !giant.Resting) { restingAt.SetResting(false); restingAt = null; }
             // Pressing interact again while resting opens the altar screen (vetas).
@@ -2817,6 +2829,12 @@ namespace Nucleo.World
 
         // Everything here is drawn on the 640x360 game grid through PixelUi (one UI pixel = one game pixel).
         void OnGUI()
+        {
+            DrawGui();
+            DrawAchievementToast(); // logros.md: over everything but the title, in a corner
+        }
+
+        void DrawGui()
         {
             if (room == null) return;
             if (title.Open) { title.Draw(!options.Open && !achievementsScreen.Open); options.Draw(); achievementsScreen.Draw(); return; }

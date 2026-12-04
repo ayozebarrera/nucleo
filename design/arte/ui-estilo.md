@@ -92,3 +92,8 @@ Todo lo que sigue se dibuja con el kit; ninguna pantalla define marcos, colores 
     elegida se nombra, bajo las losas. Una tecla repetida pone las dos placas en `Danger` y la línea de abajo ofrece
     intercambiarlas. Toda tecla que se nombra en pantalla sale de `ControlKeys` (fichas `{jump}`, `{charge}`… en los
     textos), nunca escrita a mano.
+20. **Logros** (`AchievementsScreen` en el título, `AchievementToast` en partida; `design/sistemas/logros.md`): la
+    pantalla es el panel de la pausa con una sola rejilla de losetas de icono (sin grupos ni encabezados) y el elegido a la derecha como en el
+    inventario (icono a escala 2, nombre, descripción, progreso "12 / 20"); los ocultos sin conseguir son una piedra
+    con "?" (`ach_hidden`). El aviso es una placa (`Frame.Plaque`) arriba a la derecha con el icono en su loseta,
+    "Logro conseguido" en `Dim` y el nombre en `AmberLight`; entra y sale deslizándose, ~3 s, sin tapar el HUD.

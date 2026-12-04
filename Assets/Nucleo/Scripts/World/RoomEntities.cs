@@ -97,6 +97,7 @@ namespace Nucleo.World
             var b = WorldBounds;
             Nucleo.Audio.NucleoAudio.Current?.Play("wall_break", b.center);
             ZoneGame.Current?.Fx.Play("wall-break", new Vector3(b.center.x, b.min.y, 0f), 1f, facing < 0);
+            ZoneGame.Current?.CountAchievement("romper"); // design/sistemas/logros.md: a wall broken
             int seed = Id.GetHashCode() & 0xffff;
             for (int i = 0; i < 16; i++)
             {

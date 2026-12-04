@@ -123,6 +123,8 @@ add("Sfx", "heart_stone_full", N.heart_stone_full, T_ACT)
 for v in range(3):
     add("Sfx", f"amber_pick_{v+1}", lambda v=v: N.amber_pick(v), T_SOFT)
 add("Sfx", "amber_recover", N.amber_recover, T_ACT)
+# Achievements (design/sistemas/logros.md): the notice is a soft cue, like the loose heart stone.
+add("Sfx", "ach_unlock", N.ach_unlock, T_SOFT)
 add("Sfx", "cart_roll", N.cart_roll, T_STEP)
 add("Ambience", "camp_fire", N.camp_fire, T_CAMP, "integrated", True)
 add("Ambience", "title_night", N.title_night, T_AMB, "integrated", True)

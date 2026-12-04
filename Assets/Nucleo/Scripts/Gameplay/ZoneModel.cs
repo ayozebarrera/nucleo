@@ -249,6 +249,9 @@ namespace Nucleo.Gameplay
         /// <summary>Free map markers the player placed (economia-y-mejoras.md § 6); rules in <see cref="MapMarkers"/>.
         /// Saves from before markers load with none (<see cref="FromJson"/>).</summary>
         public List<MapMarker> markers = new();
+        /// <summary>Times the golem died in this save (design/sistemas/logros.md: "sin morir"); whole only in saves with
+        /// <see cref="Achievements.TrackedFlag"/>, older ones load with 0.</summary>
+        public int deaths;
         /// <summary>Room and room-space position of the last save stone.</summary>
         public string saveRoom = "G1";
         /// <summary>Save position (room space, feet).</summary>
