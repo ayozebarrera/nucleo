@@ -46,6 +46,12 @@ namespace Nucleo.Gameplay
         /// authored at <see cref="OverlayZ"/> (so they keep their place on screen) but must be drawn in front of the
         /// nearest part of anything standing in the water, or that part (the giant's near arm) shows dry.</summary>
         public float overlayPull = 1f;
+        /// <summary>Splash (agua-viva, toned down 2026-12-04 at the developer's request: "demasiado" hopping along the
+        /// surface): vertical speed (m/s) below which breaking the surface only rings, seconds between two splashes, the
+        /// share of strength a splash has climbing out, the splash sheet's scale at strength 0 and 1, and the strength
+        /// from which a second, smaller sheet joins it.</summary>
+        public float splashMinSpeed = 3f, splashCooldown = 0.7f, splashExit = 0.45f,
+            splashScaleMin = 0.45f, splashScaleMax = 0.95f, splashDoubleAt = 0.9f;
         /// <summary>Look: depth (room z, toward the camera is negative) at which the water's layers are authored.</summary>
         public const float OverlayZ = -0.7f;
         /// <summary>Depth in front of the play plane (m, positive) that the water's layers cover once pulled.</summary>
@@ -306,7 +312,17 @@ namespace Nucleo.Gameplay
         public float swimEvery = 0.3f, idleEvery = 1.1f;
         /// <summary>Vertical speed (m/s) that makes a full-strength splash.</summary>
         public float fullSplashSpeed = 8f;
-        bool wasIn, started; float t;
+        /// <summary>Below this vertical speed (m/s) breaking the surface is only a ring; seconds between two splashes
+        /// (the ones in between are rings); share of strength climbing out.</summary>
+        public float minSplashSpeed = 0f, splashCooldown = 0f, exitShare = 1f;
+        bool wasIn, started; float t, since = 999f;
+
+        /// <summary>Takes the splash tuning from agua.json.</summary>
+        public void Configure(AguaConfig a)
+        {
+            if (a == null) return;
+            minSplashSpeed = a.splashMinSpeed; splashCooldown = a.splashCooldown; exitShare = a.splashExit;
+        }
 
         /// <summary>A disturbance to draw: a splash (breaking the surface) or a ring, and how strong (0-1).</summary>
         public readonly struct Hit
@@ -324,11 +340,17 @@ namespace Nucleo.Gameplay
         /// The first call only learns where the body is (arriving in a room in water is no splash).</summary>
         public Hit? Step(bool inWater, bool atSurface, Vector2 v, float dt)
         {
-            if (!started) { started = true; wasIn = inWater; t = 0f; return null; }
+            if (!started) { started = true; wasIn = inWater; t = 0f; since = 999f; return null; }
+            since += dt;
             if (inWater != wasIn)
             {
                 wasIn = inWater; t = 0f;
-                return new Hit(true, Mathf.Clamp(Mathf.Abs(v.y) / Mathf.Max(0.1f, fullSplashSpeed), 0.25f, 1f));
+                float speed = Mathf.Abs(v.y);
+                // a slow crossing, or one right after another splash (hopping along the surface), only rings
+                if (speed < minSplashSpeed || since < splashCooldown) return new Hit(false, 0.35f);
+                since = 0f;
+                float k = Mathf.Clamp(speed / Mathf.Max(0.1f, fullSplashSpeed), 0.25f, 1f);
+                return new Hit(true, inWater ? k : k * exitShare);
             }
             if (!inWater || !atSurface) { t = 0f; return null; }
             t += dt;
@@ -339,6 +361,6 @@ namespace Nucleo.Gameplay
         }
 
         /// <summary>Forgets the last state (room change, respawn): the next step only learns again.</summary>
-        public void Reset() { started = false; t = 0f; }
+        public void Reset() { started = false; t = 0f; since = 999f; }
     }
 }

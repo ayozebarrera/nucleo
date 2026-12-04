@@ -12,9 +12,10 @@ namespace Nucleo.World
             if (room == null || !(room.SurfaceAt(at) is float surface)) return;
             room.Ripple(at, strength);
             if (!splash) return;
-            float scale = Mathf.Lerp(0.8f, 1.6f, strength);
+            var a = agua ?? new Nucleo.Gameplay.AguaConfig();
+            float scale = Mathf.Lerp(a.splashScaleMin, a.splashScaleMax, strength);
             Fx?.Play("drip-splash", new Vector3(at.x, surface, 0f), scale, false, -1.1f);
-            if (strength > 0.5f) Fx?.Play("drip-splash", new Vector3(at.x + 0.6f, surface, 0f), scale * 0.7f, true, -1.1f);
+            if (strength >= a.splashDoubleAt) Fx?.Play("drip-splash", new Vector3(at.x + 0.6f, surface, 0f), scale * 0.7f, true, -1.1f);
         }
     }
 }

@@ -163,7 +163,7 @@ namespace Nucleo.Movement
         readonly WaterWake wake = new();
 
         /// <summary>Sets the water tuning (agua.json).</summary>
-        public void SetAgua(AguaConfig config) { agua = config; swimmer = new Swimmer(config); sink = new WaterSink(config); }
+        public void SetAgua(AguaConfig config) { agua = config; swimmer = new Swimmer(config); sink = new WaterSink(config); wake.Configure(config); }
 
         /// <summary>A new room or a placement: forgets the firm floor and returns here until a new one is stood on.</summary>
         public void ResetWater(Vector3 feet) { floor.Clear(); arrival = feet; swimmer?.Reset(); wake.Reset(); }

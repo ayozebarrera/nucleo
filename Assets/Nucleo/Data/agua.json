@@ -21,6 +21,12 @@
  "glintShare": 0.3,
  "glintSpeed": 0.12,
  "overlayPull": 1.0,
+ "splashMinSpeed": 3.0,
+ "splashCooldown": 0.7,
+ "splashExit": 0.45,
+ "splashScaleMin": 0.45,
+ "splashScaleMax": 0.95,
+ "splashDoubleAt": 0.9,
  "gentleFlows": [
   { "room": "L4", "door": "2", "sign": 1 },
   { "room": "L3", "door": "6", "sign": -1 }
