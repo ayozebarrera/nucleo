@@ -229,6 +229,7 @@ namespace Nucleo.World
         readonly MapScreen mapScreen = new();
         readonly TitleScreen title = new();
         readonly PauseMenu pauseMenu = new();
+        readonly OptionsScreen options = new();
         // The giant ignores input while paused; the lock is lifted a frame after closing so the confirm key never leaks.
         bool lockBeforePause; int pauseUnlockFrame = -1;
 
@@ -706,6 +707,11 @@ namespace Nucleo.World
             // -nucleoEnding [scene|credits]: the ending at once (captures; design/narrativa/final.md)
             if (!title.Open && Arg("-nucleoEnding")) StartEnding(ArgValue("-nucleoEnding", "scene") == "credits" ? EndingPhase.Credits : EndingPhase.Scene);
             if (tour.Count > 0) StartCoroutine(Tour());
+            SettingsStore.ApplyDisplayAtStart();
+            // Evidence of the Options screen: -nucleoOptions <row 0-5> opens it (over the title with -nucleoTitle, over
+            // the running game with -nucleoPause) with that row chosen.
+            if (Arg("-nucleoOptions") && int.TryParse(ArgValue("-nucleoOptions", "0"), out int optRow))
+                options.Show((OptionsScreen.Row)Mathf.Clamp(optRow, 0, 5));
         }
 
         void OnDestroy() { device?.Dispose(); if (Current == this) Current = null; }
@@ -2075,7 +2081,7 @@ namespace Nucleo.World
         /// <summary>The giant (the prologue's scenes chain it, lock it, read where it is).</summary>
         public GiantController Giant => giant;
         /// <summary>True while the game is paused or a screen is over it.</summary>
-        public bool Busy => paused || showMap || vetaScreen.Open || shopScreen.Open || abilityPanel.Open || title.Open;
+        public bool Busy => paused || options.Open || showMap || vetaScreen.Open || shopScreen.Open || abilityPanel.Open || title.Open;
         /// <summary>The room being played.</summary>
         public RoomView Room => room;
         /// <summary>The saved progress.</summary>
@@ -2317,8 +2323,10 @@ namespace Nucleo.World
             {
                 // Unattended evidence: -nucleoTitleStart <s> chooses the highlighted slot at that capture time.
                 if (titleAutoStart >= 0f && ShotClock >= titleAutoStart) { title.Choose(title.Selected); titleAutoStart = -1f; }
+                if (options.Open) { title.TickFade(); options.HandleInput(); if (room != null) CaptureIfDue(); return; }
                 int chosen = title.HandleInput();
-                if (chosen >= 0 && room != null) { StartSlot(chosen); StartCoroutine(FadeFromBlack(0.7f)); }
+                if (chosen == TitleScreen.OpenOptions) options.Show();
+                else if (chosen >= 0 && room != null) { StartSlot(chosen); StartCoroutine(FadeFromBlack(0.7f)); }
                 if (room != null) CaptureIfDue();
                 return;
             }
@@ -2367,7 +2375,8 @@ namespace Nucleo.World
             // vetas screen AND open the pause in the same frame; the pause then restored a stale lock: stuck golem).
             if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || shopScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock); pauseUnlockFrame = -1; }
             bool escUsedByScreen = (vetaScreen.Open || shopScreen.Open) && !paused; // Esc closes the vetas screen; it does not also open the pause
-            if (!escUsedByScreen && ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame))) SetPaused(!paused);
+            if (options.Open) options.HandleInput(); // the Options screen over the pause takes the input (Esc closes it, not the pause)
+            else if (!escUsedByScreen && ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame))) SetPaused(!paused);
             else if (paused) PauseChoose(pauseMenu.HandleInput());
             Time.timeScale = paused ? 0f : 1f;
             if (room == null) return;
@@ -2561,7 +2570,7 @@ namespace Nucleo.World
             if (StoryActive) { var st = story.CameraTarget(out bool smooth); camPos = smooth ? Vector3.SmoothDamp(camPos, st, ref camVel, 0.22f) : st; if (!smooth) camVel = Vector3.zero; }
             else camPos = title.Open && titleLook ? TitleCamera() : Vector3.SmoothDamp(camPos, CameraTarget(), ref camVel, 0.22f);
             shakeT += Time.deltaTime;
-            float a = shake * Mathf.Exp(-shakeT * 9f);
+            float a = SettingsStore.Current.cameraShake ? shake * Mathf.Exp(-shakeT * 9f) : 0f; // Options: camera shake off
             rig.Position = camPos + rig.Rotation * new Vector3(Mathf.Sin(shakeT * 71f), Mathf.Sin(shakeT * 53f + 1f), 0f) * a;
             field.Apply(Time.time);
         }
@@ -2620,7 +2629,7 @@ namespace Nucleo.World
         void OnGUI()
         {
             if (room == null) return;
-            if (title.Open) { title.Draw(); return; }
+            if (title.Open) { title.Draw(!options.Open); options.Draw(); return; }
             if (ending != null && ending.Phase == EndingPhase.Credits && credits != null)
             {
                 PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), Color.black);
@@ -2650,7 +2659,8 @@ namespace Nucleo.World
             if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets, vetaCatalog, zones, abilityCatalog);
             if (talking != null) { PixelUi.Begin(); DrawDialogue(PixelUi.Width, PixelUi.Height); PixelUi.End(); }
             if (abilityPanel.Open) abilityPanel.Draw();
-            if (paused || Arg("-nucleoPause")) pauseMenu.Draw(); // -nucleoPause: the menu over the running game, for screenshots
+            if (options.Open) options.Draw();
+            else if (paused || Arg("-nucleoPause")) pauseMenu.Draw(); // -nucleoPause: the menu over the running game, for screenshots
             if (fade > 0f) PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0, 0, 0, fade));
         }
 
@@ -2779,6 +2789,7 @@ namespace Nucleo.World
             if (on == paused) return;
             paused = on;
             if (on) Nucleo.Audio.NucleoAudio.Ui("ui_open");
+            else if (options.Open) options.Close();
 
             if (on)
             {
@@ -2802,6 +2813,7 @@ namespace Nucleo.World
                     talking = null; showMap = false; restingAt = null;
                     LoadTitleSet();
                     break;
+                case PauseMenu.Choice.Options: options.Show(); break;
                 case PauseMenu.Choice.Prototype: SetPaused(false); SceneManager.LoadScene("MovementPrototype"); break;
                 case PauseMenu.Choice.Quit: Application.Quit(); break;
             }

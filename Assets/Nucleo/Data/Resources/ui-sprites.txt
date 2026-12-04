@@ -1037,3 +1037,178 @@ MmM.......
 .a..ra..r.
 ..rr..rr..
 ..........
+
+# ---------------------------------------------------------------- options screen
+# Music: two beamed notes in amber.
+@ opt_music outline
+...........
+...hhhhhhh.
+...haaaaaa.
+...a.....a.
+...a.....a.
+...a.....a.
+...a.....a.
+.hha...hha.
+haaa..haaa.
+aaar..aaar.
+.rr....rr..
+
+# Effects: a bone horn (speaker) with two amber sound waves.
+@ opt_sfx outline
+....bs.....
+...bbs...a.
+..bbbs.a..a
+bbbbbs..a.a
+bbbbbs..a.a
+BBBBBs..a.a
+BBBBBs..a.a
+..BBBs.a..a
+...BBs...a.
+....Bs.....
+
+# Fullscreen: a stone screen glowing edge to edge.
+@ opt_full outline
+sssssssssss
+shhhhhhhhhs
+shaaaaaaars
+shaaaaaaars
+shaaaaaaars
+shaaaaaaars
+shrrrrrrrrs
+sssssssssss
+....ttt....
+..ttttttt..
+
+# Window: the same screen, dark, with a small lit window in it.
+@ opt_window outline
+sssssssssss
+sDDDDDDDDDs
+sDhhhhhDDDs
+sDhaaarDDDs
+sDhaaarDDDs
+sDrrrrrDDDs
+sDDDDDDDDDs
+sssssssssss
+....ttt....
+..ttttttt..
+
+# Language: a bone speech bubble with carved words.
+@ opt_lang outline
+.bbbbbbbbb.
+bbbbbbbbbbB
+bbDDDbDDbbB
+bbbbbbbbbbB
+bbDDbDDDbbB
+bbbbbbbbbbB
+.BBbbBBBBB.
+...bB......
+..bB.......
+
+# Camera shake on: a boulder with amber tremor marks either side.
+@ opt_shake outline
+...ssst....
+a.ssbsstt.a
+..sssttdd..
+a.sssttdd.a
+..ssttddd..
+a.dtttddD.a
+...dddDD...
+ttttttttttt
+
+# Camera shake off: the same boulder at rest.
+@ opt_still outline
+...........
+...ssst....
+..ssbsstt..
+..sssttdd..
+..sssttdd..
+..ssttddd..
+..dtttddD..
+ttttttttttt
+
+# Back: an amber arrow turning round.
+@ opt_back outline
+...h.......
+..hah......
+.haaaaaaa..
+haaaaaaaaa.
+.rar....aar
+..r......ar
+.........ar
+........aar
+...raaaaar.
+...rrrrrr..
+
+# Options on the title: an amber cog.
+@ opt_gear outline
+....hha....
+.ha.haa.ar.
+.haaaaaaar.
+..aarrraa..
+hhaar.raarr
+haar...rarr
+hhaar.raarr
+..aarrraa..
+.raaaaaarr.
+.rr.arr.rr.
+....rrr....
+
+# Slider and value arrows.
+@ opt_left outline
+..h
+.ha
+haa
+.ra
+..r
+
+@ opt_right outline
+h..
+ah.
+aah
+ar.
+r..
+
+# Row icons of the display mode and the camera shake (the choices themselves are opt_full / opt_window and
+# opt_shake / opt_still).
+@ opt_display outline
+sssssssssss
+scccccccccs
+sceeccccccs
+scccccccccs
+scccccccccs
+sCCCCCCCCCs
+sssssssssss
+....ttt....
+..ttttttt..
+
+@ opt_camera outline
+...tt......
+.bbbbbbbbb.
+bbBcccBbbbB
+bbcceccbbbB
+bbcccccbhbB
+bbBcccBbbbB
+.BBBBBBBBB.
+
+# A notch of a volume slider: a lit amber crystal, or its dark socket.
+@ opt_gem_on outline
+..h..
+.hwa.
+.haa.
+hhaar
+haaar
+haarr
+.arr.
+.rrR.
+..R..
+
+@ opt_gem_off outline
+..t..
+.tDd.
+.DkD.
+tDkkD
+DkkkD
+DkkkD
+.DkD.
+.DDD.
+..D..

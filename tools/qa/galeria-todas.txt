@@ -52,3 +52,4 @@ m07-mapa-grieta|G7|PURIFICAR,LIANAS|1.5|-nucleoMap 0 -nucleoVisited G1,G2,G3,G4,
 m07b-mapa-grieta-purificada|G7|PURIFICAR,LIANAS|2.5|-nucleoMap 0 -nucleoVisited G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12 -nucleoPurified G1,G3,G4
 m08-menu-pausa|G2|PURIFICAR|1.5|-nucleoPause
 m09-titulo|G1||1.5|-nucleoTitle
+m08b-opciones|G2|PURIFICAR|1.5|-nucleoPause -nucleoOptions 0

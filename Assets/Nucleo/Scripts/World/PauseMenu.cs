@@ -21,8 +21,8 @@ namespace Nucleo.World
             LastSave,
             /// <summary>Back to the title.</summary>
             Title,
-            /// <summary>Switch the language (handled by the menu itself; never returned).</summary>
-            Language,
+            /// <summary>Open the Options screen (<see cref="OptionsScreen"/>: volumes, display, language, shake).</summary>
+            Options,
             /// <summary>Open the movement prototype scene.</summary>
             Prototype,
             /// <summary>Quit the game.</summary>
@@ -33,7 +33,7 @@ namespace Nucleo.World
         public static string[] Items => new[]
         {
             Loc.T("ui.pause.resume"), Loc.T("ui.pause.last_save"), Loc.T("ui.pause.title_screen"),
-            Loc.T("ui.pause.language", Loc.NativeName(Loc.Language)), Loc.T("ui.pause.prototype"), Loc.T("ui.pause.quit"),
+            Loc.T("ui.pause.options"), Loc.T("ui.pause.prototype"), Loc.T("ui.pause.quit"),
         };
         const int ItemCount = 6;
         const int ItemW = 168, ItemH = 18, ItemGap = 4;
@@ -57,18 +57,12 @@ namespace Nucleo.World
             bool back = pad != null && pad.buttonEast.wasPressedThisFrame;
             if (up) sel = (sel + ItemCount - 1) % ItemCount;
             if (down) sel = (sel + 1) % ItemCount;
-            bool left = (kb != null && (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)) || (pad != null && pad.dpad.left.wasPressedThisFrame);
-            bool right = (kb != null && (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)) || (pad != null && pad.dpad.right.wasPressedThisFrame);
-            if (sel == (int)Choice.Language && (left || right)) { Loc.Cycle(left ? -1 : 1); Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
             if (sel != heardSel) { heardSel = sel; Nucleo.Audio.NucleoAudio.Ui("ui_move"); } // keys or the mouse moved it
-            if (clicked != Choice.None) { var c = clicked; clicked = Choice.None; Nucleo.Audio.NucleoAudio.Ui("ui_confirm"); return Act(c); }
+            if (clicked != Choice.None) { var c = clicked; clicked = Choice.None; Nucleo.Audio.NucleoAudio.Ui("ui_confirm"); return c; }
             if (back) return Choice.Continue;
             if (go) Nucleo.Audio.NucleoAudio.Ui("ui_confirm");
-            return go ? Act((Choice)sel) : Choice.None;
+            return go ? (Choice)sel : Choice.None;
         }
-
-        // The language item acts in place: the menu stays open in the new language.
-        static Choice Act(Choice c) { if (c != Choice.Language) return c; Loc.Cycle(); return Choice.None; }
 
         /// <summary>Draws the menu (inside OnGUI). A mouse click is remembered and returned by the next HandleInput.</summary>
         public void Draw()
