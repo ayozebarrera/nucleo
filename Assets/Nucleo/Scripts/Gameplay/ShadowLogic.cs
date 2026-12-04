@@ -50,13 +50,13 @@ namespace Nucleo.Gameplay
         [Header("Punch (the player's punch, mirrored: fist pulled back, then a lunge and a low hook)")]
         /// <summary>The punch is open within this distance of the hero.</summary>
         public float punchRange = 7.5f;
-        public float punchTelegraph = 0.8f, punchActive = 0.22f, punchRecover = 1.1f;
+        public float punchTelegraph = 0.8f, punchActive = 0.22f, punchRecover = 1.0f;
         /// <summary>He lunges this far forward as he throws it; the fist's hurt box reaches this far past his front and is
         /// this wide and tall (from the floor).</summary>
         public float punchLunge = 2.4f, punchReach = 2.6f, punchWidth = 2.4f, punchHeight = 2.6f;
 
         [Header("Pisotón (crouches, the core flares; leaps onto the hero's spot; shockwaves both ways)")]
-        public float stompTelegraph = 0.9f, stompAir = 0.75f, stompRecover = 1.3f;
+        public float stompTelegraph = 0.9f, stompAir = 0.75f, stompRecover = 1.05f;
         /// <summary>Height of the leap (m): he rises for most of it and drops fast, feet first, like the player's pisotón.</summary>
         public float stompApex = 3.6f;
         /// <summary>Hurt box under him as he lands (width, height).</summary>
@@ -68,18 +68,18 @@ namespace Nucleo.Gameplay
         public float chargeTelegraph = 1.0f, chargeSpeed = 12f, chargeOvershoot = 5f, chargeWallMargin = 1.6f;
         /// <summary>Height of his hurt box while he runs (the hero jumps over it; jump ≈ 2.3 m).</summary>
         public float chargeHurtHeight = 1.8f;
-        public float chargeRecover = 1.2f, chargeCrashRecover = 1.8f;
+        public float chargeRecover = 1.0f, chargeCrashRecover = 1.45f;
 
         [Header("Lanzar (phase 2+: a dark orb grows in his raised hand; he throws corruption orbs that arc onto the hero)")]
         public float throwMinDistance = 3f;
-        public float throwTelegraph = 0.9f, throwRecover = 1.1f;
+        public float throwTelegraph = 0.9f, throwRecover = 1.0f;
         /// <summary>Orbs per throw (phase 2 / phase 3), spacing of their landing spots around the hero, flight time, and the
         /// radius that hurts.</summary>
         public int throwCount = 3, throwCountPhase3 = 4;
         public float throwSpacing = 3.2f, throwFlight = 1.1f, throwStagger = 0.12f, orbRadius = 0.6f;
 
         [Header("Corrupted floor (phase 3: kneels, fists in the floor; floor sections pulse, then spike)")]
-        public float floorTelegraph = 0.7f, floorWarn = 1.2f, floorActive = 0.6f, floorRecover = 1.8f;
+        public float floorTelegraph = 0.7f, floorWarn = 1.2f, floorActive = 0.6f, floorRecover = 1.45f;
         /// <summary>Section width (safe sections between are as wide) and the spikes' height.</summary>
         public float sectionWidth = 4f, spikeHeight = 1.2f;
 
@@ -143,6 +143,9 @@ namespace Nucleo.Gameplay
         /// <summary>His answer to a hero glued to him: a chain of punches or too long at his feet → a short burst around
         /// his body (Gameplay/CrowdGuard.cs; Story: jefes-castigo).</summary>
         public CrowdGuardConfig crowd = new();
+        /// <summary>The fight's rhythm: the phase shifts are invulnerable and each punish window gives at most a few
+        /// punches (Gameplay/BossRhythm.cs; Story: jefes-ritmo).</summary>
+        public BossRhythmConfig rhythm = new();
 
         public float[] Telegraphs => new[] { punchTelegraph, stompTelegraph, chargeTelegraph, throwTelegraph, floorTelegraph + floorWarn, crowd.telegraph };
 
@@ -273,6 +276,9 @@ namespace Nucleo.Gameplay
     /// ChargeTelegraph → Charge           → ChargeRecover  (reached ChargeEndX or 4 s)
     /// ThrowTelegraph  → ThrowRecover     (Thrown: the orbs leave)
     /// FloorTelegraph  → FloorRecover     (FloorMarked: sections pulse floorWarn, then spike floorActive)
+    /// *Recover        → Shift            (the phase went up in the window: the window ends there)
+    /// *Recover        → Walk             (the punch that spends the window: Recomposed; rhythm.windowHits; the window
+    ///                                     runs from the recover through the walk, composed until the next telegraph)
     /// *Recover        → Walk             (recover over: the punish window)
     /// any             → Defeated         (health 0; final)
     /// </code>
@@ -285,6 +291,7 @@ namespace Nucleo.Gameplay
         float nextAttack, tel, airFrom, punchFrom;
         ShadowAttack lastAttack;
         bool hasLast, firstOfPhase;
+        readonly PunishWindow window;
         int floorParity;
 
         /// <summary>Feet x.</summary>
@@ -317,6 +324,14 @@ namespace Nucleo.Gameplay
             or ShadowState.ThrowRecover or ShadowState.FloorRecover;
         /// <summary>Length of the current recover (s).</summary>
         public float RecoverTime { get; private set; }
+        /// <summary>True while he changes phase (the roar): punches clang off (rhythm.shiftBraced).</summary>
+        public bool IsShifting => State == ShadowState.Shift;
+        /// <summary>True while every punch clangs off (the phase transition).</summary>
+        public bool Deflects => BossRhythm.Deflects(IsShifting, InOpening, window.Spent, c.rhythm);
+        /// <summary>True between two attacks (recovering or walking): the punches of this stretch fill one window.</summary>
+        public bool InOpening => IsRecovering || State == ShadowState.Walk;
+        /// <summary>Punches landed in the current punish window.</summary>
+        public int WindowHits => window.Hits;
         /// <summary>Where the pisotón lands (set when announced).</summary>
         public float StompX { get; private set; }
         /// <summary>The charge's end, and whether it ends against the wall.</summary>
@@ -336,12 +351,15 @@ namespace Nucleo.Gameplay
         public event Action<List<Vector2>> FloorMarked;
         /// <summary>The phase went up (2 or 3): the roar.</summary>
         public event Action<int> PhaseShifted;
+        /// <summary>The punch that spent a punish window: he pulls himself together and walks again.</summary>
+        public event Action Recomposed;
 
         /// <summary>A brain at <paramref name="x"/> in the arena [<paramref name="arenaMin"/>, <paramref name="arenaMax"/>]
         /// (inner wall faces; his feet keep half his body inside).</summary>
         public ShadowBrain(ShadowConfig config, float arenaMin, float arenaMax, float x)
         {
             c = config ?? new ShadowConfig(); rng = new System.Random(c.seed);
+            window = new PunishWindow(c.rhythm);
             wallMin = arenaMin; wallMax = Mathf.Max(arenaMin, arenaMax);
             float half = c.bodyWidth * 0.5f;
             minX = wallMin + half; maxX = Mathf.Max(minX, wallMax - half);
@@ -363,9 +381,15 @@ namespace Nucleo.Gameplay
         /// <summary>A punch: health goes down by <paramref name="amount"/>; returns true if that beat him.</summary>
         public bool Hit(float amount)
         {
-            if (State == ShadowState.Defeated) return false;
+            if (State == ShadowState.Defeated || Deflects) return false;
+            bool inWindow = InOpening;
             Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount));
-            if (Health > 0f) return false;
+            if (Health > 0f)
+            {
+                if (inWindow && Phase > ShownPhase) Shift();                  // the phase changes now, not after the window
+                else if (inWindow && window.Note()) { if (IsRecovering) ToWalk(); Recomposed?.Invoke(); }
+                return false;
+            }
             Lift = 0f;
             Enter(ShadowState.Defeated);
             return true;
@@ -399,13 +423,7 @@ namespace Nucleo.Gameplay
             {
                 case ShadowState.Walk:
                 {
-                    if (Phase > ShownPhase)
-                    {
-                        ShownPhase = Phase; firstOfPhase = true;
-                        Enter(ShadowState.Shift);
-                        PhaseShifted?.Invoke(ShownPhase);
-                        break;
-                    }
+                    if (Phase > ShownPhase) { Shift(); break; }
                     Face(heroX);
                     float d = Mathf.Abs(heroX - X);
                     if (d > c.keepDistance + 0.3f) X = Mathf.Clamp(X + Facing * c.walkSpeed * dt, minX, maxX);
@@ -473,16 +491,27 @@ namespace Nucleo.Gameplay
                 case ShadowState.ChargeRecover:
                 case ShadowState.ThrowRecover:
                 case ShadowState.FloorRecover:
-                    if (StateTime >= RecoverTime)
-                    {
-                        Enter(ShadowState.Walk);
-                        nextAttack = c.attackGap * c.GapMult(Phase);
-                    }
+                    if (Phase > ShownPhase) Shift();
+                    else if (StateTime >= RecoverTime) ToWalk();
                     break;
             }
         }
 
-        void Recover(float t, ShadowState s) { RecoverTime = t; Enter(s); }
+        void Recover(float t, ShadowState s) { RecoverTime = t; window.Open(); Enter(s); }
+
+        void ToWalk()
+        {
+            Enter(ShadowState.Walk);
+            nextAttack = c.attackGap * c.GapMult(Phase);
+        }
+
+        void Shift()
+        {
+            ShownPhase = Phase; firstOfPhase = true;
+            window.Open();
+            Enter(ShadowState.Shift);
+            PhaseShifted?.Invoke(ShownPhase);
+        }
 
         void Face(float heroX) { if (Mathf.Abs(heroX - X) > 0.3f) Facing = heroX >= X ? 1 : -1; }
 

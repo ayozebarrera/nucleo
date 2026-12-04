@@ -46,7 +46,7 @@ namespace Nucleo.Gameplay
         public float aboveMargin = 0.4f;
 
         [Header("Rune beam (the lens charges, a faint line shows the path; low: jump it, high: stay on the floor)")]
-        public float beamTelegraph = 1.0f, beamTime = 0.45f, beamRecover = 1.3f;
+        public float beamTelegraph = 1.0f, beamTime = 0.45f, beamRecover = 1.05f;
         /// <summary>Bottom and thickness of the low beam (over the floor) and of the high beam (over a standing hero,
         /// 2.3 m: it catches a jump).</summary>
         public float beamLowBottom = 0.15f, beamHighBottom = 2.55f, beamThickness = 0.85f;
@@ -56,11 +56,11 @@ namespace Nucleo.Gameplay
         public float beamMinDistance = 3f;
 
         [Header("Shield bash (close: the rune gauntlet drawn back, then a lunge)")]
-        public float bashTelegraph = 0.8f, bashTime = 0.22f, bashRecover = 1.1f;
+        public float bashTelegraph = 0.8f, bashTime = 0.22f, bashRecover = 1.0f;
         public float bashRange = 4.5f, bashReach = 2.2f, bashWidth = 2.4f, bashHeight = 2.8f, bashLunge = 1.2f;
 
         [Header("Leap (crouches, a rune circle marks where he lands; he lands with his back to where he came from)")]
-        public float leapTelegraph = 1.0f, leapTime = 0.75f, leapHeight = 4f, leapRecover = 1.3f;
+        public float leapTelegraph = 1.0f, leapTime = 0.75f, leapHeight = 4f, leapRecover = 1.05f;
         public float leapMinDistance = 6f, leapLandWidth = 3f, leapLandHeight = 1.6f, leapWallMargin = 1.5f;
 
         [Header("Rune pillars (phase 2: he wakes stone pillars that pulse in sequence)")]
@@ -129,6 +129,9 @@ namespace Nucleo.Gameplay
         /// <summary>His answer to a hero glued to him: a chain of punches or too long at his feet → a short burst around
         /// his body (Gameplay/CrowdGuard.cs; Story: jefes-castigo).</summary>
         public CrowdGuardConfig crowd = new();
+        /// <summary>The fight's rhythm: the waking of the pillars is invulnerable and each punish window gives at most
+        /// a few punches (Gameplay/BossRhythm.cs; Story: jefes-ritmo).</summary>
+        public BossRhythmConfig rhythm = new();
 
         public float[] Telegraphs => new[] { beamTelegraph, bashTelegraph, leapTelegraph, pillarWarn, crowd.telegraph };
 
@@ -202,6 +205,9 @@ namespace Nucleo.Gameplay
     ///                                 | LeapTelegraph (hero ≥ leapMinDistance)  (random among the open ones, never the
     ///                                   same twice in a row)
     /// BeamTelegraph  → Beam → BeamRecover      BashTelegraph → Bash → BashRecover      LeapTelegraph → Leap → LeapRecover (Landed)
+    /// *Recover       → Awaken         (phase 2 reached in the window: the window ends there)
+    /// *Recover       → Walk           (the punch that spends the window: Recomposed; rhythm.windowHits; the window runs
+    ///                                   from the recover through the walk, composed until the next telegraph)
     /// *Recover / Awaken → Walk        (time over; the punish windows are the three recovers)
     /// any            → Defeated       (health 0; final)
     /// </code>
@@ -214,6 +220,7 @@ namespace Nucleo.Gameplay
         readonly float minX, maxX, wallMin, wallMax;
         readonly System.Random rng;
         float nextAttack, tel, behindT, pillarT;
+        readonly PunishWindow window;
         WardenAttack lastAttack;
         bool hasLast, pillarsReverse;
         readonly List<(float at, int i, bool pulse)> pillarQueue = new();
@@ -246,6 +253,10 @@ namespace Nucleo.Gameplay
         public bool IsActive => State is WardenState.Beam or WardenState.Bash or WardenState.Leap;
         /// <summary>True in a punish window (the shield is down: every punch lands).</summary>
         public bool IsRecovering => State is WardenState.BeamRecover or WardenState.BashRecover or WardenState.LeapRecover;
+        /// <summary>True while he changes phase (waking the pillars): punches clang off (rhythm.shiftBraced).</summary>
+        public bool IsShifting => State == WardenState.Awaken;
+        /// <summary>Punches landed in the current punish window.</summary>
+        public int WindowHits => window.Hits;
         /// <summary>Length of the current recover (s).</summary>
         public float RecoverTime { get; private set; }
         /// <summary>The beam of the current attack is the high one.</summary>
@@ -265,12 +276,15 @@ namespace Nucleo.Gameplay
         public event Action<int> PillarPulse;
         /// <summary>The leap landed at x.</summary>
         public event Action<float> Landed;
+        /// <summary>The punch that spent a punish window: he pulls himself together and walks again.</summary>
+        public event Action Recomposed;
 
         /// <summary>A brain standing at <paramref name="x"/> in the arena [<paramref name="arenaMin"/>, <paramref name="arenaMax"/>]
         /// (wall faces or the edges of his floor; his feet keep half his body width inside).</summary>
         public WardenBrain(WardenConfig config, float arenaMin, float arenaMax, float x)
         {
             c = config ?? new WardenConfig(); rng = new System.Random(c.seed);
+            window = new PunishWindow(c.rhythm);
             wallMin = arenaMin; wallMax = Mathf.Max(arenaMin, arenaMax);
             float half = c.bodyWidth * 0.5f;
             minX = arenaMin + half; maxX = Mathf.Max(minX, arenaMax - half);
@@ -287,14 +301,25 @@ namespace Nucleo.Gameplay
         /// <summary>True if a punch thrown facing <paramref name="punchFacing"/> lands (the shield blocks the front);
         /// <paramref name="fromAbove"/> when the hero's fist is over his top.</summary>
         public bool Takes(int punchFacing, bool fromAbove) =>
-            State != WardenState.Defeated && WardenRules.Takes(Facing, punchFacing, IsRecovering, fromAbove);
+            State != WardenState.Defeated && !Deflects && WardenRules.Takes(Facing, punchFacing, IsRecovering, fromAbove);
+
+        /// <summary>True while every punch clangs off (the phase transition).</summary>
+        public bool Deflects => BossRhythm.Deflects(IsShifting, InOpening, window.Spent, c.rhythm);
+        /// <summary>True between two attacks (recovering or walking): the punches of this stretch fill one window.</summary>
+        public bool InOpening => IsRecovering || State == WardenState.Walk;
 
         /// <summary>A punch that landed: health goes down by <paramref name="amount"/>; returns true if that beat him.</summary>
         public bool Hit(float amount)
         {
-            if (State == WardenState.Defeated) return false;
+            if (State == WardenState.Defeated || Deflects) return false;
+            bool inWindow = InOpening;
             Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount));
-            if (Health > 0f) return false;
+            if (Health > 0f)
+            {
+                if (inWindow && Phase2 && !PillarsAwake) Awaken();           // the phase changes now, not after the window
+                else if (inWindow && window.Note()) { if (IsRecovering) ToWalk(); Recomposed?.Invoke(); }
+                return false;
+            }
             Y = 0f;
             Enter(WardenState.Defeated);
             pillarQueue.Clear();
@@ -365,12 +390,13 @@ namespace Nucleo.Gameplay
                 case WardenState.BeamRecover:
                 case WardenState.BashRecover:
                 case WardenState.LeapRecover:
-                    if (StateTime >= RecoverTime) ToWalk();
+                    if (Phase2 && !PillarsAwake) Awaken();
+                    else if (StateTime >= RecoverTime) ToWalk();
                     break;
             }
         }
 
-        void Recover(WardenState s, float time) { RecoverTime = time; Enter(s); }
+        void Recover(WardenState s, float time) { RecoverTime = time; window.Open(); Enter(s); }
 
         void ToWalk()
         {
@@ -381,6 +407,7 @@ namespace Nucleo.Gameplay
         void Awaken()
         {
             PillarsAwake = true;
+            window.Open();
             PillarXs = WardenRules.PillarXs(wallMin, wallMax, c.pillarCount, c.pillarMargin);
             pillarT = -(c.awakenTime + c.pillarFirstDelay);
             Enter(WardenState.Awaken);

@@ -92,6 +92,9 @@ namespace Nucleo.Gameplay
         public float punchReach = 1.6f;
         /// <summary>Punch outside the punish windows too.</summary>
         public bool aggressive = true;
+        /// <summary>Captures only (-nucleoPilotTerco): punch whenever in reach, even while the boss is guarded, to show
+        /// the punches clanging off (Story: jefes-ritmo).</summary>
+        public bool stubborn;
         /// <summary>Distance from the target the cautious pilot waits at between windows (m).</summary>
         public float waitDistance = 3.5f;
         /// <summary>The hero: run speed, jump height, time to the apex, fall gravity multiplier, half width, height.</summary>
@@ -245,7 +248,7 @@ namespace Nucleo.Gameplay
         PilotOrder Attack(PilotSense s, PilotOrder o, List<Vector2> blocked, float lo, float hi, bool stay)
         {
             if (!s.hasTarget) return o;
-            bool counts = s.open || (s.always && c.aggressive);
+            bool counts = s.open || (s.always && c.aggressive) || c.stubborn;
             // which side to stand on: the one asked for outside a window, else the side the hero is on
             int side = !s.open && s.side != 0 ? s.side : (s.heroX >= s.targetX ? 1 : -1);
             bool sideOk = s.open || s.side == 0 || (s.heroX - s.targetX) * s.side > 0f;

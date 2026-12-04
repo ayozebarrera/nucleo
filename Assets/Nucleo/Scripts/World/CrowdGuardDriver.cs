@@ -37,11 +37,18 @@ namespace Nucleo.World
         public bool Deflect(float bossX, float y, int punchFacing)
         {
             if (!Guard.Braced) return false;
-            game.Fx.Play("hit-spark", new Vector3(bossX - punchFacing * bodyHalf * 1.1f, y, 0f), 1f, punchFacing < 0, -1.3f);
+            Clang(bossX, y, punchFacing, $"braced, crowd {Guard.State}");
+            return true;
+        }
+
+        /// <summary>A punch that clangs off his body (braced, or a phase transition: Gameplay/BossRhythm.cs): a spark on
+        /// the side it came from, the rebound sound (<c>crowd.deflectSound</c>) and a small shake; no damage.</summary>
+        public void Clang(float bossX, float y, int punchFacing, string why)
+        {
+            game.Fx.Play("hit-spark", new Vector3(bossX - punchFacing * bodyHalf * 1.1f, y, 0f), 1.2f, punchFacing < 0, -1.3f);
             Sfx(Guard.Config.deflectSound, Guard.Config.deflectVolume, bossX, y);
             game.Shake(0.04f);
-            Debug.Log($"[{tag}] deflect (braced, crowd {Guard.State})");
-            return true;
+            Debug.Log($"[{tag}] deflect ({why})");
         }
 
         /// <summary>Stops it (defeat).</summary>

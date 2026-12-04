@@ -95,6 +95,7 @@ namespace Nucleo.World
             brain.PillarWarn += i => { if (i < pillars.Count) { pillars[i].warnT = 0f; Sfx(cfg.pillarWarnSound, cfg.pillarWarnVolume); } };
             brain.PillarPulse += OnPillarPulse;
             brain.Landed += OnLanded;
+            brain.Recomposed += () => Recomposed("Warden");
             if (Enum.TryParse(ZoneGame.QaArg("-nucleoBossAttack", ""), true, out WardenAttack fa)) brain.Forced = fa;
             float.TryParse(ZoneGame.QaArg("-nucleoBossKillAt", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out killAt);
             if (killAt <= 0f) killAt = -1f;
@@ -420,6 +421,7 @@ namespace Nucleo.World
         {
             if (Defeated || brain == null) return false;
             if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
+            if (brain.Deflects) { crowd?.Clang(brain.X, floorY + cfg.height * 0.45f, punchFacing, brain.IsShifting ? "phase shift" : "composed"); shieldFlash = 0.15f; return true; }
             bool above = game.PlayerBounds.min.y > floorY + brain.Y + cfg.height - cfg.aboveMargin;
             if (!brain.Takes(punchFacing, above))
             {
@@ -447,6 +449,13 @@ namespace Nucleo.World
 
         float shieldFlash;
         CrowdGuardDriver crowd;
+
+        /// <summary>The punch that spent a punish window: he shakes the blow off and walks again (Story: jefes-ritmo).</summary>
+        void Recomposed(string tag)
+        {
+            Debug.Log($"[{tag}] recomposed t={Time.time:F2}");
+            game.Fx.Play("dust-poof", new Vector3(brain.X, floorY, 0f), 1f, false, -1.1f);
+        }
 
         /// <summary>The room is loaded after he was beaten: he kneels where he fell, a purified statue, no collision.</summary>
         public void MakeCorpse()
@@ -513,7 +522,7 @@ namespace Nucleo.World
         void PilotReport(WardenState st)
         {
             int f = Time.frameCount;
-            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering && !crowd.Busy, !crowd.Busy, -brain.Facing, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
+            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering && !crowd.Busy, !crowd.Busy && !brain.Deflects, -brain.Facing, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
             float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
             if (st is WardenState.BeamTelegraph or WardenState.Beam)
                 BossHazards.Report(f, 1, brain.BeamRect(floorY), left, st == WardenState.Beam ? Mathf.Max(0.05f, cfg.beamTime - brain.StateTime) : cfg.beamTime);

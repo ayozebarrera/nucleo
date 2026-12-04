@@ -93,3 +93,49 @@ la recuperación de 1,0 a 1,5 s solo sumó 2–3 s. Una tanda intermedia en la q
 martillo mató al piloto en el Capataz (caía de saltar la onda encima de la otra): de ahí `minFree`.
 
 Capturas del aviso, miradas a zoom real: `production/qa/evidence/jefes-castigo/`.
+
+## Ritmo de los jefes (rama jefes-ritmo, 2026-12-04)
+
+Decisión (por recomendación, 2026-12-04): sin subir vidas, combate estilo Hollow Knight justo y legible, en el
+Centinela (R9), el Ahogado (M3) y la Sombra (N2) (`Gameplay/BossRhythm.cs`, bloque `rhythm` de cada json):
+
+1. **Cambios de fase invulnerables.** Centinela al despertar los pilares (1,6 s), Sombra en su rugido (1,4 s) y el
+   Ahogado en un estado nuevo, el **desborde** (1,4 s, `phaseShiftTime`: se yergue con el brillo ahogado a tope, agua
+   hirviendo a sus flancos, `ahogado_phase`). Los golpes rebotan con chispa y el sonido de rebote existente
+   (`crowd.deflectSound`, `ultimo_shield`). Si la vida cruza el umbral dentro de una ventana, la ventana se corta ahí
+   y el cambio de fase empieza en el acto (antes el Centinela regalaba el resto de la ventana y ~5 puñetazos más).
+2. **Ventanas más cortas y con tope.** Recuperaciones recortadas ~20 % sin bajar de 1 s (el suelo que fijan sus tests):
+   Centinela 1,05 / 1,0 / 1,05; Ahogado 1,3 / 1,05 / 1,0; Sombra 1,0 / 1,05 / 1,0 / 1,0 / 1,45 (choque 1,45).
+   Cada ventana da **2 puñetazos útiles** (`windowHits`); el que la agota la cierra y el jefe **se recompone** (polvo o
+   salpicadura a sus pies) y vuelve a andar. La primera tanda mostró tantos puñetazos al jefe **andando** justo después
+   de la ventana como dentro de ella, así que la ventana es todo el hueco entre dos ataques (recuperación + paseo):
+   agotada, el jefe queda en guardia y los golpes rebotan (`guardWhenSpent`) **hasta su siguiente aviso**.
+3. **Pegar durante los avisos sigue contando** (decisión del desarrollador): no se ha tocado; los avisos no gastan la
+   ventana ni rebotan.
+
+El piloto lo lee: no pega mientras el jefe cambia de fase o está recompuesto. El Capataz no cambia.
+
+Atrevido, reacción 0,30, una pelea por jefe (`Builds/jefes-ritmo/final`, no versionado):
+
+| Jefe | Castigo (antes) | Tope 3 por ventana | Ahora (tope 2, hueco entero) | Golpes recibidos | Puñetazos |
+|---|---|---|---|---|---|
+| Capataz F6 | 43,1 s | 43,1 s | **43,1 s** (sin cambios) | 0 | 46 |
+| Centinela R9 | 25,2 s | 28,3 s | **37,4 s** | 0 | 36 |
+| Ahogado M3 | 30,7 s | 33,3 s | **40,5 s** | 2 | 41 |
+| Sombra N2 | 30,8 s | 37,8 s | **46,0 s** | 1 | 50 |
+
+**Los cuatro entran en 35–60 s.** El Centinela gana sin recibir golpe (el piloto esquiva perfecto). Dónde entra ahora el
+daño (puñetazos por estado del jefe):
+
+- Centinela: aviso de embestida 12, paseo 9, ventana 6, **durante la embestida** 6 (por la espalda).
+- Ahogado: **durante el barrido** 16 (el tentáculo corre por el suelo y el cuerpo queda quieto), aviso del barrido 9,
+  paseo 7, ventanas 6.
+- Sombra: paseo 13, avisos 24, ventanas 6.
+
+Lo que queda abierto: los puñetazos durante el ataque en curso (barrido del Ahogado, embestida del Centinela) cuentan
+como los de los avisos; si se quieren más largas esas dos peleas, es la palanca siguiente (decisión de diseño). Los
+tiempos son del piloto, que pega en cuanto puede y esquiva con información perfecta: un suelo, no la pelea de una
+persona. No se ha repetido el piloto cauto (antes la Sombra ya lo mataba; con ventanas topadas será más largo).
+
+Captura del rebote en el rugido de la Sombra, mirada a zoom real:
+`production/qa/evidence/jefes-ritmo/sombra-N2-fase-rebote.png` (chispa en el puño del gólem, anillo del rugido).

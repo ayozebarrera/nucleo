@@ -50,7 +50,6 @@ namespace Nucleo.World
         int punchFrame = -1, mouthV = -1;
         bool punchResult, engaged, hitThisAttack, corpse;
         DrownedState lastState = DrownedState.Dormant;
-        bool phase2Heard;
         ZoneLightDef calmLight;
         Transform tellTip;
         BakedPlayer tellAnim;
@@ -93,6 +92,13 @@ namespace Nucleo.World
             brain.SweepStarted += OnSweep;
             brain.Spat += OnSpat;
             brain.PuddleMade += x => Splash(x, 0.9f);
+            brain.PhaseShifted += OnOverflow;
+            brain.Recomposed += () =>
+            {
+                // the window is spent: it shakes the blow off and wades again (Story: jefes-ritmo)
+                Debug.Log($"[Drowned] recomposed t={Time.time:F2}");
+                Splash(brain.X, 0.9f);
+            };
             if (Enum.TryParse(ZoneGame.QaArg("-nucleoBossAttack", ""), true, out DrownedAttack fa)) brain.Forced = fa;
             float.TryParse(ZoneGame.QaArg("-nucleoBossKillAt", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out killAt);
             if (killAt <= 0f) killAt = -1f;
@@ -335,6 +341,7 @@ namespace Nucleo.World
         {
             if (Defeated || brain == null) return false;
             if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
+            if (brain.Deflects) { crowd?.Clang(brain.X, floorY + cfg.height * 0.45f * (1f - sink), punchFacing, brain.IsShifting ? "phase shift" : "composed"); return true; }
             var zg = ZoneGame.Current;
             float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
             if (!brain.Hit(dmg, out bool beaten)) return false; // under the grate: the punch passes over it
@@ -410,7 +417,7 @@ namespace Nucleo.World
         void PilotReport(DrownedState st)
         {
             int f = Time.frameCount;
-            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering && !crowd.Busy, !brain.Submerged && !crowd.Busy, 0, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
+            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering && !crowd.Busy, !brain.Submerged && !crowd.Busy && !brain.Deflects, 0, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
             float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
             if (st is DrownedState.RiseTelegraph or DrownedState.Rise)
                 BossHazards.Report(f, 1, new Rect(brain.RiseX - cfg.riseWidth * 0.5f, floorY, cfg.riseWidth, cfg.riseHeight), left, cfg.riseTime + 0.1f);
@@ -458,7 +465,6 @@ namespace Nucleo.World
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
-            if (brain.Phase2 && !phase2Heard && st != DrownedState.Defeated) { phase2Heard = true; Sfx(cfg.phase2Sound, cfg.phase2Volume); }
             if (BossHazards.Active) PilotReport(st);
 
             float k = brain.TelegraphProgress, targetLean = 0f, glow = 0f, targetSink = 0f;
@@ -556,6 +562,24 @@ namespace Nucleo.World
                     anim.Play("Idle", true); anim.Speed = 1.2f;
                     targetLean = 14f * (1f - rec);
                     break;
+                case DrownedState.Overflow:
+                {
+                    // phase 2: the pit overflows. It rears up roaring, the drowned glow full, water boiling up all
+                    // around it; punches clang off its body (Story: jefes-ritmo)
+                    float a = Mathf.Clamp01(brain.StateTime / Mathf.Max(0.1f, cfg.phaseShiftTime));
+                    anim.Play("Idle", true); anim.Speed = 0.3f;
+                    targetLean = -16f * Mathf.Sin(a * Mathf.PI); glow = 1f;
+                    fxT -= dt;
+                    if (fxT <= 0f)
+                    {
+                        // at its flanks, never over the body (the clang and the pose must read)
+                        fxT = 0.16f;
+                        float side = Mathf.Sin(life * 17f) >= 0f ? 1f : -1f;
+                        Splash(brain.X + side * cfg.bodyWidth * (0.75f + 0.25f * Mathf.Abs(Mathf.Sin(life * 9f))), 0.7f);
+                        Bubble(brain.X - side * cfg.bodyWidth * 0.8f, 0.25f);
+                    }
+                    break;
+                }
             }
             if (st is not DrownedState.Sink and not DrownedState.RiseTelegraph and not DrownedState.Rise) sink = Mathf.MoveTowards(sink, 0f, dt * 3f);
             if (crowd.Busy)
@@ -670,6 +694,14 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ attacks
+        void OnOverflow()
+        {
+            Debug.Log($"[Drowned] overflow (phase 2) t={Time.time:F2}");
+            Sfx(cfg.phase2Sound, cfg.phase2Volume);
+            game.Shake(0.3f);
+            Splash(brain.X - cfg.bodyWidth, 1.2f); Splash(brain.X + cfg.bodyWidth, 1.2f);
+        }
+
         void OnRisen(float x)
         {
             Debug.Log($"[Drowned] risen x={x:F1} t={Time.time:F2}");

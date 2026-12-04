@@ -15,23 +15,23 @@
   "firstAttackDelay": 1.5, "attackGap": 1.1,
 
   "punchRange": 7.5,
-  "punchTelegraph": 0.8, "punchActive": 0.22, "punchRecover": 1.1,
+  "punchTelegraph": 0.8, "punchActive": 0.22, "punchRecover": 1.0,
   "punchLunge": 2.4, "punchReach": 2.6, "punchWidth": 2.4, "punchHeight": 2.6,
 
-  "stompTelegraph": 0.9, "stompAir": 0.75, "stompRecover": 1.3, "stompApex": 3.6,
+  "stompTelegraph": 0.9, "stompAir": 0.75, "stompRecover": 1.05, "stompApex": 3.6,
   "stompWidth": 3.2, "stompHeight": 2.0,
   "shockSpeed": 8.5, "shockHeight": 0.7, "shockWidth": 0.9, "shockRange": 14,
 
   "chargeMinDistance": 5,
   "chargeTelegraph": 1.0, "chargeSpeed": 12, "chargeOvershoot": 5, "chargeWallMargin": 1.6,
-  "chargeHurtHeight": 1.8, "chargeRecover": 1.2, "chargeCrashRecover": 1.8,
+  "chargeHurtHeight": 1.8, "chargeRecover": 1.0, "chargeCrashRecover": 1.45,
 
   "throwMinDistance": 3,
-  "throwTelegraph": 0.9, "throwRecover": 1.1,
+  "throwTelegraph": 0.9, "throwRecover": 1.0,
   "throwCount": 3, "throwCountPhase3": 4,
   "throwSpacing": 3.2, "throwFlight": 1.1, "throwStagger": 0.12, "orbRadius": 0.6,
 
-  "floorTelegraph": 0.7, "floorWarn": 1.2, "floorActive": 0.6, "floorRecover": 1.8,
+  "floorTelegraph": 0.7, "floorWarn": 1.2, "floorActive": 0.6, "floorRecover": 1.45,
   "sectionWidth": 4, "spikeHeight": 1.2,
 
   "_sounds": "gen_jefes_sfx.py clip names and volumes",
@@ -57,5 +57,7 @@
              "warnSound": "tell_sombra_stomp", "burstSound": "sombra_stomp", "warnVolume": 0.7, "burstVolume": 0.7,
              "braced": true, "deflectSound": "ultimo_shield", "deflectVolume": 0.5 },
 
+  "_rhythm": "jefes-ritmo: windowHits useful punches per punish window, then he pulls himself together; phase shifts clang off",
+  "rhythm": { "windowHits": 2, "shiftBraced": true, "guardWhenSpent": true },
   "seed": 20261205
 }

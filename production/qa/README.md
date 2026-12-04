@@ -86,6 +86,9 @@ andando, salta ondas y barridos y pega; `--cauto` pega solo en las ventanas de c
 tiempo de reacción. Sus números son un suelo ("¿se puede esquivar y castigar?"), no dicen cómo se siente la pelea. No
 entra en `pase.sh`. Resultados y lectura: `production/qa/jefes.md`.
 
+Para capturas, `-nucleoPilotTerco` hace que el piloto pegue siempre que llega, aunque el jefe esté en guardia (para ver
+los golpes rebotar en un cambio de fase). No sirve para medir peleas.
+
 ## Ejemplo
 
 `production/qa/evidence/pase-ejemplo/`: la primera ejecución completa (hoja de contactos, resumen del recorrido y
