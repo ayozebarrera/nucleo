@@ -776,7 +776,8 @@
    "minH": 1,
    "maxH": 2,
    "note": "salas-flojas-3: the Well (H2) is a 150 m shaft; what stands on the back band's ground floated beside the broken landings"
-  }
+  },
+  {"slot": "back.shaft@pozo", "models": [], "material": "backWall", "leaves": "heartCrystal", "density": 1.0, "minH": 3.5, "maxH": 6.0, "note": "H2 (salas-flojas-4): the well's own walls behind the play plane, top to bottom (RoomDressing.BuildShaftWalls)"}
  ],
  "grassDensity": 0.0,
  "rockMoss": 0.0,

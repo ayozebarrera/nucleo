@@ -123,6 +123,10 @@ namespace Nucleo.World
         public string rays = ""; public float raysIntensity = 0.07f;
         /// <summary>Opening glow strength.</summary>
         public float openingIntensity = 0.32f;
+        /// <summary>Molten falls (salas-flojas-4, F3 the forge): colour (hex) and strength of the stepped additive glow
+        /// round a room scene's own falls (mid.falls density 2 or more) and over its braziers; empty = none. Point light
+        /// on screen instead of raising the room's exposure (capped at 1.4 by RoomArtDayTests).</summary>
+        public string fallGlow = ""; public float fallGlowK = 0f;
         /// <summary>Optional 4-band ramps (shadow, mid, light, high) of the room rock, its front faces and the far wall;
         /// empty keeps the cave's (La Grieta). <c>rockMoss</c> &lt; 0 keeps the default moss.</summary>
         public string[] rock = Array.Empty<string>(), rockFront = Array.Empty<string>(), rockBack = Array.Empty<string>();

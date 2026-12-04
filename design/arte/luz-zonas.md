@@ -70,6 +70,10 @@ El mismo charco de luz, por sala, desde `Assets/Nucleo/Data/Resources/luz-salas.
   bajo la pelea); la bóveda y la columnata del fondo se quedan en la penumbra de la zona.
 - **F3 (Hornos, la fragua; salas-flojas-2)**: toda la nave en anillos anchos (exposición `1.4`, `46 x 19` m, `far 1.0`,
   algo de luz cálida en las sombras, `lift 0.02`): la forja se lee sin aclarar el resto de los Hornos.
+- **F3 otra vez (salas-flojas-4)**: la exposición se queda en 1,4; la luz viene de las piezas: halos escalonados a lo largo
+  de las coladas y en el charco donde caen y sobre los braseros (`fallGlow ff7a24`, `fallGlowK 0.4` en `hornos.json`).
+- Lagos (salas-flojas-4): el borde de luz superior llega solo a `rimMaxDepth 32.2` (antes 33,5), para que la cresta del
+  suelo del fondo no dibuje líneas en zigzag.
 - Las columnas del fondo de Ruinas y Hornos son `proc:column` (`ProcMesh.RuinColumn`: diez caras, plinto, tambores con
   junta gastada, mellas y la rotura arriba), no el pilar cuadrado del kit.
 - Lagos: la roca subió dos escalones en su misma familia (`rock`, `rockFront`, `rockDark`) para leerse como roca bajo la

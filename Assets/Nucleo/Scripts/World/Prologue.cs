@@ -66,6 +66,44 @@ namespace Nucleo.World
             return ProcMesh.Flat(v, t, "Bar");
         }
 
+        /// <summary>A straight round rod from its foot (origin) up <paramref name="len"/> m, smooth-shaded, with
+        /// <paramref name="sides"/> sides: a forged bar whose lit edge is one clean band (the cell gate, salas-flojas-4).</summary>
+        public static Mesh Rod(float len, float radius, int sides)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int j = 0; j < 2; j++)
+                for (int i = 0; i <= sides; i++)
+                {
+                    float a = i * Mathf.PI * 2f / sides;
+                    v.Add(new Vector3(Mathf.Cos(a) * radius, j * len, Mathf.Sin(a) * radius));
+                }
+            int row = sides + 1;
+            for (int i = 0; i < sides; i++) t.AddRange(new[] { i, i + row, i + 1, i + 1, i + row, i + 1 + row });
+            var m = new Mesh { name = "Rod" };
+            m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>A flat-shaded box centred on its origin (<paramref name="w"/> along x, <paramref name="h"/> along y,
+        /// <paramref name="d"/> along z): a strap, a rivet head or a lock plate.</summary>
+        public static Mesh Plate(float w, float h, float d)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            Vector3 e = new Vector3(w, h, d) * 0.5f;
+            void Face(Vector3 n, Vector3 u, Vector3 r)
+            {
+                int i = v.Count;
+                Vector3 c = Vector3.Scale(n, e);
+                Vector3 uu = Vector3.Scale(u, e), rr = Vector3.Scale(r, e);
+                v.Add(c - uu - rr); v.Add(c + uu - rr); v.Add(c + uu + rr); v.Add(c - uu + rr);
+                t.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+            }
+            Face(Vector3.back, Vector3.up, Vector3.right); Face(Vector3.forward, Vector3.up, Vector3.left);
+            Face(Vector3.up, Vector3.forward, Vector3.right); Face(Vector3.down, Vector3.back, Vector3.right);
+            Face(Vector3.left, Vector3.up, Vector3.back); Face(Vector3.right, Vector3.up, Vector3.forward);
+            return ProcMesh.Flat(v, t, "Plate");
+        }
+
         /// <summary>A flat-shaded ring (one chain link) in the XY plane, <paramref name="len"/> long.</summary>
         public static Mesh Link(float len, float thick)
         {
@@ -91,13 +129,18 @@ namespace Nucleo.World
     }
 
     /// <summary>'R': the iron bars of the giant's cell (P1). Solid until the friend unlocks them; then they slide up.
-    /// Kenney's pole fence modules (CC0), each one turned and set a little differently.</summary>
+    /// A forged gate turned mostly toward the camera (salas-flojas-4): five straight round bars, evenly spaced, through two
+    /// flat cross straps riveted at each bar and a lock plate, so it reads as a cell door and not as a column of lines.</summary>
     public sealed class CellBarsEntity : RoomEntity
     {
         GameObject solid; Transform bars; float openT = -1f;
-        /// <summary>Thinnest bar's radius (m). At 0.045 only the moonlit rim of each bar showed: the gate read as a column
-        /// of white lines (salas-flojas P1); at this weight the dark iron itself reads, with the rim along its edge.</summary>
-        const float BarRadius = 0.085f;
+        /// <summary>Bar radius (m). The old gate (seven hammered bars nearly edge-on, salas-flojas-3) overlapped into a
+        /// column of jagged moonlit lines; straight, smooth bars this thick show the dark iron with a clean rim.</summary>
+        const float BarRadius = 0.09f;
+        /// <summary>Bars of the gate, half its width across the view (m) and half its depth (m): the gate is turned about
+        /// 30 degrees from facing the camera, so the bars spread out across the cell instead of stacking.</summary>
+        const int BarCount = 5;
+        const float HalfWidth = 0.62f, HalfDepth = 0.3f;
         /// <summary>Flag set when the cell is open.</summary>
         public const string OpenFlag = "P1:celda";
 
@@ -107,40 +150,37 @@ namespace Nucleo.World
             bars = new GameObject("Bars").transform;
             bars.SetParent(transform, false);
             var iron = ZoneGame.Current != null ? ZoneGame.Current.MakeToon("110e17", "1c1924", "3f3b45", "5f5a5c") : kit.dark;
-            // a gate of forged bars seen a little from the side: seven uprights staggered across the cell's depth, each
-            // its own thickness, lean and kink, held by two crooked straps; ends buried in the floor and the vault
             float h = Cells.height + 0.6f, bottom = -Cells.height * 0.5f - 0.3f;
-            const int n = 7;
-            var tops = new List<Vector3>();
-            for (int i = 0; i < n; i++)
+            Vector3 Across(float u) => new Vector3(Mathf.Lerp(-HalfWidth, HalfWidth, u), 0f, Mathf.Lerp(-HalfDepth, HalfDepth, u));
+            for (int i = 0; i < BarCount; i++)
+                Part("Bar", PrologueArt.Rod(h, BarRadius, 8), iron, Across(i / (BarCount - 1f)) + Vector3.up * bottom, Quaternion.identity);
+            // the straps: flat iron across all the bars (a little past the outer ones), level, one low and one high
+            var a = Across(-0.06f); var b = Across(1.06f); var d = b - a;
+            float[] strapY = { -Cells.height * 0.5f + 0.9f, Cells.height * 0.5f - 1.1f };
+            foreach (float y in strapY)
             {
-                float u = i / (n - 1f), r1 = ProcMesh.Hash(i, 3, 7, 11), r2 = ProcMesh.Hash(i, 5, 2, 13);
-                float x = Mathf.Lerp(-0.38f, 0.38f, u) + (r1 - 0.5f) * 0.08f, z = Mathf.Lerp(-0.75f, 0.75f, u);
-                var go = new GameObject("Bar");
-                go.transform.SetParent(bars, false);
-                go.transform.localPosition = new Vector3(x, bottom, z);
-                go.transform.localRotation = Quaternion.Euler((r2 - 0.5f) * 3f, r1 * 90f, (r1 - 0.5f) * 2.5f);
-                go.AddComponent<MeshFilter>().sharedMesh = PrologueArt.Bar(h, BarRadius + 0.025f * r2, i);
-                go.AddComponent<MeshRenderer>().sharedMaterial = iron;
-                tops.Add(new Vector3(x, 0f, z));
+                var strap = Part("Strap", PrologueArt.Plate(d.magnitude, 0.2f, 0.07f), iron, (a + b) * 0.5f + Vector3.up * y, Quaternion.identity);
+                strap.transform.localRotation = Quaternion.FromToRotation(Vector3.right, d.normalized);
+                // a rivet where each bar crosses the strap, on the camera side
+                for (int i = 0; i < BarCount; i++)
+                    Part("Rivet", PrologueArt.Plate(0.09f, 0.09f, 0.05f), iron, Across(i / (BarCount - 1f)) + new Vector3(0f, y, -BarRadius - 0.03f), Quaternion.Euler(0f, 0f, 45f));
             }
-            for (int k = 0; k < 2; k++)
-            {
-                float y = k == 0 ? -Cells.height * 0.5f + 1.1f : Cells.height * 0.5f - 1.4f + ProcMesh.Hash(k, 1, 1, 5) * 0.3f;
-                var a = tops[0]; var b = tops[n - 1];
-                var go = new GameObject("Strap");
-                go.transform.SetParent(bars, false);
-                var mid = (a + b) * 0.5f; mid.y = y;
-                go.transform.localPosition = mid;
-                var d = b - a;
-                go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, d.normalized);
-                go.transform.localPosition = mid - d * 0.5f;
-                go.transform.Rotate(0f, 0f, (k == 0 ? 2f : -3f), Space.Self);
-                go.AddComponent<MeshFilter>().sharedMesh = PrologueArt.Bar(d.magnitude + 0.1f, BarRadius * 0.9f, 20 + k, flat: true);
-                go.AddComponent<MeshRenderer>().sharedMaterial = iron;
-            }
+            // the lock: a plate on the low strap by the cell's opening side, its keyhole a dark slot
+            var lockAt = Across(0.75f) + new Vector3(0f, strapY[0], -BarRadius - 0.05f);
+            Part("Lock", PrologueArt.Plate(0.26f, 0.32f, 0.08f), iron, lockAt, Quaternion.identity);
             if (state.Flag(OpenFlag)) bars.localPosition = new Vector3(0f, Cells.height + 0.6f, 0f);
             else solid = RoomView.SolidBox(transform, Cells);
+        }
+
+        GameObject Part(string name, Mesh mesh, Material m, Vector3 at, Quaternion rot)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(bars, false);
+            go.transform.localPosition = at;
+            go.transform.localRotation = rot;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = m;
+            return go;
         }
 
         /// <summary>A vignette's still: the bars up (open) or down (closed) at once, without touching the save.</summary>

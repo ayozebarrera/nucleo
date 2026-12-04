@@ -111,6 +111,18 @@ namespace Nucleo.World
             BuildEntities(state);
             BuildDecor(state);
             BuildRoomLight(); // a dark room's own light pool (RoomView.Lights.cs, Resources/luz-salas.json)
+            HideParts();
+        }
+
+        /// <summary>QA only: <c>-nucleoHideParts A,B</c> hides the room's direct children with those names, to find which
+        /// layer draws a shape seen in a capture (salas-flojas-4). Never set in play.</summary>
+        void HideParts()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            int i = System.Array.IndexOf(args, "-nucleoHideParts");
+            if (i < 0 || i + 1 >= args.Length) return;
+            var names = new HashSet<string>(args[i + 1].Split(','));
+            foreach (Transform c in transform) if (names.Contains(c.name)) c.gameObject.SetActive(false);
         }
 
         // ------------------------------------------------------------------ rock

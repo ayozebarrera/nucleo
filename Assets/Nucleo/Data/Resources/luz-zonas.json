@@ -98,7 +98,7 @@
    "shadowFloor": 0.55,
    "corruptDark": 0.55,
    "rimGap": 1.2,
-   "rimMaxDepth": 33.5,
+   "rimMaxDepth": 32.2,
    "rimMinDepth": 28.4,
    "shaftStrength": 0.45,
    "color": "bff5ec",

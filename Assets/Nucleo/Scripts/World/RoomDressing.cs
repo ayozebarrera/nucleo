@@ -211,8 +211,18 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ far and mid
+        /// <summary>Far band columns and spires of this room: x and half width reach (m), so a mid column keeps clear of them.</summary>
+        readonly List<Vector2> farColumns = new List<Vector2>();
+        /// <summary>Room x clearance (m) between a mid column's and a far column's sides; covers their parallax drift.</summary>
+        const float ColumnGap = 1.2f;
+        /// <summary>Half width (m) a proc:column of this slot height may take, plinth included (see PutSlot "column").</summary>
+        /// <summary>Half width (m) of a far spire or hanging spire against its height (its widest end, see PutSlot).</summary>
+        const float SpireReachK = 0.15f;
+        static float ColumnReach(float height) => Mathf.Clamp(height * 0.105f, 0.35f, 1.3f) * 1.4f;
+
         void BuildBackdrop()
         {
+            farColumns.Clear();
             FindSurfaces();
             BuildBackFloor();
             // each band's ground, in the band's material (Medio: the back floor's; Fondo: the back wall's)
@@ -293,6 +303,9 @@ namespace Nucleo.World
                 Put("BackWall", rock, M(bw.material), new Vector3(x, BandTop(1, x) + h * 0.15f, z), false);
             }
 
+            var shaft = Slot("back.shaft");
+            if (shaft.density > 0f) BuildShaftWalls(shaft);
+
             // far.trees: silhouettes in the haze.
             var ft = Slot("far.trees");
             int n = Mathf.RoundToInt(ft.density * Mathf.Max(3, Grid.W / 7));
@@ -303,7 +316,10 @@ namespace Nucleo.World
                 float z = BandDepth(1, H01(k, 2, 9));
                 float baseY = BandTop(1, x) - 0.6f, h = Size(ft, H01(k, 3, 9));
                 var (th, crown) = TallInTallRoom(h, baseY, 0.95f, k % 2 == 0 && !ft.keepHeight);
-                PutSlot(ft, Pick(ft, k), new Vector3(x, baseY, z), th, k * 61f, k * 31 + 900, crown);
+                string fm = Pick(ft, k);
+                if (fm == "proc:column") farColumns.Add(new Vector2(x, ColumnReach(th)));
+                else if (fm == "proc:hang" || fm == "proc:spire") farColumns.Add(new Vector2(x, th * SpireReachK));
+                PutSlot(ft, fm, new Vector3(x, baseY, z), th, k * 61f, k * 31 + 900, crown);
             }
 
             // mid.trees: closer, with real colour, standing on the lowest ground of their column.
@@ -318,7 +334,16 @@ namespace Nucleo.World
                 // trunk base buried in the band's own hill, never standing on air
                 float baseY = BandTop(0, x) - 0.6f;
                 var (th, crown) = TallInTallRoom(Size(mt, H01(k, 3, 11)), baseY, 0.88f, k % 2 == 1 && !mt.keepHeight);
-                PutSlot(mt, Pick(mt, k + 3), new Vector3(x, baseY, z), th, k * 83f, k * 37 + 400, crown);
+                string mm = Pick(mt, k + 3);
+                // a column never stands just in front of a far one: their outlines merged into one column with a step
+                // in its side (F5, salas-flojas-4); it moves aside along the floor instead
+                if (mm == "proc:column")
+                    foreach (var fc in farColumns)
+                    {
+                        float need = fc.y + ColumnReach(th) + ColumnGap;
+                        if (Mathf.Abs(x - fc.x) < need) { x = fc.x + (x >= fc.x ? need : -need); baseY = BandTop(0, x) - 0.6f; }
+                    }
+                PutSlot(mt, mm, new Vector3(x, baseY, z), th, k * 83f, k * 37 + 400, crown);
                 treeXs.Add(new Vector2(x, z));
             }
 
@@ -390,12 +415,76 @@ namespace Nucleo.World
                 m.vertices = fv; m.uv = fu; m.triangles = fi;
                 m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(w + 2f * FallSway, len, 1));
                 Put("Fall", m, fallMat, new Vector3(x, top, fz), false);
+                if (sceneFalls && HasFallGlow)
+                {
+                    // the pour lights the hall round it: a tall stepped halo along the stream and a hot pool where it lands
+                    float endX = x + ProcMesh.StrandOffset(seed + 500 + k, len, FallSway).x;
+                    Put("FallHalo", Quad(w * FallHaloWidth, len * 0.9f), FallGlowMat(FallHaloK), new Vector3((x + endX) * 0.5f, bottom + len * 0.45f, fz + 0.3f), false);
+                    Put("FallPool", Quad(FallPoolSize * 1.6f, FallPoolSize), FallGlowMat(1f), new Vector3(endX, bottom + 0.6f, fz - 0.3f), false);
+                }
             }
         }
 
         /// <summary>mid.falls ribbon: length of a segment (m), width at the crack as a factor of the full width, width
         /// wobble per segment (same factor) and sideways drift (m) of the thread on its way down.</summary>
         const float FallSegment = 0.75f, FallTopWidth = 0.35f, FallWidthWobble = 0.12f, FallSway = 0.3f;
+
+        /// <summary>back.shaft (optional slot; the Pozo, salas-flojas-4): the walls of a deep shaft seen behind the play
+        /// plane, from below the room to above it. The well used to show only the far wall through its whole height: one
+        /// field of toon bands, read as dark polygons floating in the shaft and black sides. Now rock masses jut out of
+        /// both sides at a few depths, leaving the middle open, with a hazier second wall further back, and some carry a
+        /// cluster of the heart's glowing crystal (the slot's leaves) catching the red light that rises from below.</summary>
+        void BuildShaftWalls(BiomeSlot sh)
+        {
+            float step = ShaftStep / sh.density;
+            var glow = M(string.IsNullOrEmpty(sh.leaves) ? sh.material : sh.leaves);
+            var deep = kit.mats != null && kit.mats.ContainsKey("farWall") ? kit.mats["farWall"] : kit.rockBack;
+            int rows = Mathf.CeilToInt((Grid.H + 8f) / step);
+            for (int r = 0; r < rows; r++)
+                for (int side = 0; side < 2; side++)
+                {
+                    int k = r * 2 + side;
+                    float y = -4f + r * step + step * 0.5f * H01(k, 1, 160);
+                    float h = Size(sh, H01(k, 2, 160)), w = h * (1.2f + 0.5f * H01(k, 3, 160));
+                    float reach = ShaftReach * (0.6f + 0.6f * H01(k, 4, 160)); // how far the mass juts out into the shaft
+                    float x = side == 0 ? reach - w * 0.5f : Grid.W - reach + w * 0.5f;
+                    float z = Mathf.Lerp(ShaftZ0, ShaftZ1, H01(k, 5, 160));
+                    Put("ShaftWall", ProcMesh.SmoothRock(seed + k * 17 + 3, new Vector3(w, h, w * 0.7f), 0.3f, 6), M(sh.material), new Vector3(x, y, z), false);
+                    if (H01(k, 6, 160) < ShaftGlowShare)
+                    {
+                        float dir = side == 0 ? 1f : -1f;
+                        var go = Put("ShaftCrystals", ProcMesh.CrystalCluster(seed * 5 + k, h * ShaftCrystalShare), glow,
+                            new Vector3(x + dir * w * 0.32f, y + h * 0.3f, z - w * 0.25f), false);
+                        go.transform.localRotation = Quaternion.Euler(0f, H01(k, 7, 160) * 60f, -dir * (15f + 25f * H01(k, 8, 160)));
+                    }
+                }
+            // the second wall, further back: two masses a row at the sides and now and then one across the middle
+            float deepStep = step * 1.5f;
+            int deepRows = Mathf.CeilToInt((Grid.H + 8f) / deepStep);
+            for (int r = 0; r < deepRows; r++)
+                for (int c = 0; c < 3; c++)
+                {
+                    int k = 500 + r * 3 + c;
+                    if (c == 1 && H01(k, 9, 161) > ShaftDeepMiddle) continue;
+                    float h = Size(sh, H01(k, 2, 161)) * 1.4f, w = h * (1.3f + 0.5f * H01(k, 3, 161));
+                    float x = c == 0 ? -1f + 2f * H01(k, 1, 161) : c == 2 ? Grid.W + 1f - 2f * H01(k, 1, 161) : Grid.W * (0.35f + 0.3f * H01(k, 1, 161));
+                    float y = -4f + r * deepStep + deepStep * 0.6f * H01(k, 4, 161);
+                    Put("ShaftDeep", ProcMesh.SmoothRock(seed + k * 19, new Vector3(w, h, w * 0.6f), 0.3f, 6), deep,
+                        new Vector3(x, y, ShaftDeepZ + 2.5f * H01(k, 5, 161)), false);
+                }
+        }
+
+        /// <summary>back.shaft: rows of wall masses (m apart at density 1), how far a mass juts into the shaft from its
+        /// side (m), its depth range, the share of masses with crystals and their size against the mass, the second
+        /// wall's depth and the chance of a mass across its middle.</summary>
+        const float ShaftStep = 3.4f, ShaftReach = 3.2f, ShaftZ0 = 2.8f, ShaftZ1 = 5.5f, ShaftGlowShare = 0.4f,
+            ShaftCrystalShare = 0.38f, ShaftDeepZ = 10.5f, ShaftDeepMiddle = 0.45f;
+
+        /// <summary>Molten falls' light (BiomeDef.fallGlow): halo width as a factor of the stream's, its strength against
+        /// the pool's, and the landing pool's height (m).</summary>
+        const float FallHaloWidth = 7f, FallHaloK = 0.45f, FallPoolSize = 3.2f;
+        bool HasFallGlow => kit.biome != null && !string.IsNullOrEmpty(kit.biome.fallGlow) && kit.biome.fallGlowK > 0f;
+        Material FallGlowMat(float k) => StepGlow(kit.biome.fallGlowK * k, kit.biome.fallGlow);
 
         /// <summary>A room scene's own falls (mid.falls density 2 or more): glow intensity and width factor.</summary>
         const float SceneFallIntensity = 0.6f, SceneFallWidth = 1.4f;
@@ -557,6 +646,9 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ play edge and near
+        /// <summary>Size (m) of a molten room's brazier glow.</summary>
+        const float BrazierGlowSize = 3.4f;
+
         void BuildForeground()
         {
             var pl = Slot("play.plants"); var bk = Slot("play.back"); var ac = Slot("play.accents"); var gl = Slot("play.glow"); var stn = Slot("play.stones");
@@ -572,7 +664,13 @@ namespace Nucleo.World
                 if (r < a)
                     PutModelMapped(Pick(pl, x + y), top + new Vector3(0, -0.05f, -1.5f - 0.4f * H01(x, y, 22)), Size(pl, H01(x, y, 23)), x * 53f, MapFor(pl));
                 else if (r < b)
-                    PutModelMapped(Pick(bk, x * 7 + y), top + new Vector3(0, -0.05f, 1.2f + 0.3f * H01(x, y, 22)), Size(bk, H01(x, y, 23)), x * 41f, MapFor(bk));
+                {
+                    string bm = Pick(bk, x * 7 + y); float bz = 1.2f + 0.3f * H01(x, y, 22), bh = Size(bk, H01(x, y, 23));
+                    PutModelMapped(bm, top + new Vector3(0, -0.05f, bz), bh, x * 41f, MapFor(bk));
+                    // a brazier of a molten room (the forge) throws its fire's light round it (BiomeDef.fallGlow)
+                    if (bm == "lab-brazier" && HasFallGlow)
+                        Put("BrazierGlow", Quad(BrazierGlowSize, BrazierGlowSize * 0.8f), FallGlowMat(0.8f), top + new Vector3(0f, bh * 0.9f, bz - 0.2f), false);
+                }
                 else if (r < c)
                     PutModelMapped(Pick(ac, x), top + new Vector3(0, -0.05f, 1.0f), Size(ac, H01(x, y, 23)), x * 13f, MapFor(ac));
                 else if (r < d)
