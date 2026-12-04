@@ -25,8 +25,17 @@ namespace Nucleo.World
         char WaterChar(int x, int y)
         {
             char c = Grid.At(x, y);
+            // only while the water is drawn (waterLook.throughDoors): a side door next to water is water to the eye
+            if (drawingThroughDoors && char.IsDigit(c) && (x == 0 || x == Grid.W - 1))
+            {
+                char inner = Grid.At(x == 0 ? 1 : Grid.W - 2, y);
+                if (WaterCells.IsWater(inner == 'w' && openedWater.Contains(new Vector2Int(x == 0 ? 1 : Grid.W - 2, y)) ? '~' : inner)) return '~';
+            }
             return c == 'w' && openedWater.Contains(new Vector2Int(x, y)) ? '~' : c;
         }
+
+        /// <summary>Set only while <see cref="BuildWater"/> runs for a biome with waterLook.throughDoors.</summary>
+        bool drawingThroughDoors;
 
         /// <summary>Push of the current at a world point (zero in still water), or null when the point is not water.</summary>
         public Vector2? WaterAt(Vector3 world)
@@ -88,6 +97,13 @@ namespace Nucleo.World
             ripples = null;
             var a = kit?.agua ?? new AguaConfig();
             var look = kit?.biome?.waterLook ?? new WaterLook();
+            drawingThroughDoors = look.throughDoors;
+            try { BuildWaterMeshes(a, look); }
+            finally { drawingThroughDoors = false; }
+        }
+
+        void BuildWaterMeshes(AguaConfig a, WaterLook look)
+        {
             var body = new List<Vector3>(); var bodyT = new List<int>(); var bodyUv = new List<Vector2>();
             var shade = new List<Vector3>(); var shadeT = new List<int>(); var shadeUv = new List<Vector2>();
             var top = new List<Vector3>(); var topT = new List<int>(); var topUv = new List<Vector2>();
@@ -213,13 +229,38 @@ namespace Nucleo.World
             {
                 var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
                 bool vertical = Mathf.Abs(s.dir.y) > 0.5f;
-                float w = vertical ? 0.07f : a.streakLength, h = vertical ? a.streakLength : 0.07f;
-                Quad(v, t, uv, -w / 2f, -h / 2f, w, h, 0f);
+                if (look.streakBubbles) BubbleTrail(v, t, uv, s.dir, s.at, a.streakLength);
+                else
+                {
+                    float w = vertical ? 0.07f : a.streakLength, h = vertical ? a.streakLength : 0.07f;
+                    Quad(v, t, uv, -w / 2f, -h / 2f, w, h, 0f);
+                }
                 var go = Part("Streak", ProcMesh.Flat(v, t, "Streak", uv), sm);
                 go.transform.localPosition = s.at;
                 drift.Add(go.transform, s.at, s.dir, s.speed);
             }
         }
+
+        // A current's trail of bubbles (waterLook.streakBubbles): three to six of uneven size, the biggest leading, at
+        // uneven gaps and drifting a little sideways, over about the streak's length; never one straight dash.
+        void BubbleTrail(List<Vector3> v, List<int> t, List<Vector2> uv, Vector2 dir, Vector3 at, float length)
+        {
+            var side = new Vector2(-dir.y, dir.x);
+            int sx = Mathf.FloorToInt(at.x * 3.1f), sy = Mathf.FloorToInt(at.y * 2.7f);
+            int n = 3 + (int)(Mathf.Abs(ProcMesh.Hash(sx, sy, 81, seed)) * 3.99f);
+            float along = length * (0.35f + 0.3f * Mathf.Abs(ProcMesh.Hash(sx, sy, 82, seed)));
+            for (int i = 0; i < n; i++)
+            {
+                float k = i / (float)n;
+                float size = BubbleSize * (1f - 0.55f * k) * (0.7f + 0.6f * Mathf.Abs(ProcMesh.Hash(sx + i, sy, 83, seed)));
+                var p = -dir * along * k * (0.8f + 0.4f * Mathf.Abs(ProcMesh.Hash(sx, sy + i, 84, seed)))
+                        + side * BubbleDrift * ProcMesh.Hash(sx + i, sy + i, 85, seed);
+                Quad(v, t, uv, p.x - size / 2f, p.y - size / 2f, size, size, 0f);
+            }
+        }
+
+        /// <summary>waterLook.streakBubbles: size of the leading bubble (m) and the trail's sideways drift (m).</summary>
+        const float BubbleSize = 0.13f, BubbleDrift = 0.12f;
 
         // the row's run of water through (x, y) ends against rock on both sides (a channel cut in the rock, not a falling
         // column of water in the air, whose look stays as it was)

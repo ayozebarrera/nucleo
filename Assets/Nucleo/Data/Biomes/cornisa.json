@@ -2569,17 +2569,13 @@
   },
   {
    "slot": "mid.boulders@llano",
-   "models": [
-    "rock_largeB",
-    "rock_largeC",
-    "rock_largeA"
-   ],
+   "models": ["proc:boulder"],
    "material": "prop",
    "leaves": "",
-   "density": 0.7,
-   "minH": 2.4,
-   "maxH": 3.6,
-   "note": "K3: low weathered rocks",
+   "density": 0.9,
+   "minH": 1.2,
+   "maxH": 2.1,
+   "note": "K3: low weathered rocks salas-flojas-6: smooth rounded boulders, smaller, instead of the faceted Kenney rocks that read as two giant prisms before the sky (K3)",
    "yawJitter": -1.0,
    "skyOnly": false,
    "keepHeight": false,

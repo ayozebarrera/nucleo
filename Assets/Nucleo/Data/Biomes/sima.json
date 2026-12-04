@@ -21,6 +21,8 @@
  "waterLook": {"waveAmp": 0.065, "waveLength": 2.6, "waveSpeed": 1.4, "lineWidth": 0.1, "foamShare": 0.18, "foamSpeed": 0.4, "shoreFoam": 0.4, "causticGlow": 0.09, "causticScale": 1.3, "causticSpeed": 0.25, "causticDepth": 3, "shade": 0.22, "rippleGlow": 0.9, "rippleSpeed": 1.3, "rippleLife": 0.9},
  "leaf": "3f7a4a",
  "materials": [
+  {"name": "mushGills", "colors": ["4a8f6c", "4a8f6c", "6fb68a", "6fb68a"], "mask": "", "emission": "2f6e58", "emissionK": 0.3, "sway": 0, "moss": 0, "noOutline": true, "rim": 0, "band": "mid", "note": "salas-flojas-6: the gills under the cap, a mid value of the palette even in shadow"},
+  {"name": "mushStem", "colors": ["1a443c", "2f6e58", "6fb68a", "9fe0a8"], "mask": "", "emission": "4fa070", "emissionK": 0.35, "sway": 0, "moss": 0, "noOutline": false, "rim": 0.3, "band": "mid", "note": "salas-flojas-6: the giant mushrooms' pale glowing stem (a dark one sank into the haze and the caps floated)"},
   {
    "name": "treeSil",
    "colors": [
@@ -185,6 +187,8 @@
    "noOutline": false,
    "rim": 0
   },
+  {"name": "mushCap", "colors": ["1a443c", "2f6e58", "4a8f6c", "6fb68a"], "mask": "", "emission": "1a443c", "emissionK": 0.2, "sway": 0, "moss": 0, "noOutline": false, "rim": 0.35, "band": "mid", "note": "salas-flojas-6: the giant mushrooms' cap and stem (proc:mushroom), a calm toon ramp of three steps of the palette; the light is in the gills and spots"},
+  {"name": "mushSpot", "colors": ["4a8f6c", "9fe0a8", "c8f5cf", "e6ffd8"], "mask": "", "emission": "9cf0a8", "emissionK": 1.0, "sway": 0, "moss": 0, "noOutline": true, "rim": 0, "band": "mid", "note": "salas-flojas-6: the glowing spots on the giant mushrooms' caps"},
   {
    "name": "midGlow",
    "colors": [
@@ -453,13 +457,13 @@
   },
   {
    "slot": "mid.bushes",
-   "models": ["mushroom_tanTall", "Mushroom_Common", "mushroom_tanTall"],
-   "material": "midGlow",
+   "models": ["proc:mushroom"],
+   "material": "mushCap",
    "leaves": "midGlow",
    "density": 0.55,
-   "minH": 2.2,
-   "maxH": 4.6,
-   "note": "salas-flojas-3: giant glowing mushrooms behind the play plane, the Sima's light from below (the rounded bushes left the mid band dark and empty, S1 S3 S5 S7)"
+   "minH": 2.4,
+   "maxH": 5.0,
+   "note": "salas-flojas-3: giant glowing mushrooms behind the play plane, the Sima's light from below (the rounded bushes left the mid band dark and empty, S1 S3 S5 S7). salas-flojas-6: built as an organic mushroom (ProcMesh.Mushroom: wavy cap, gills, curved stem, glowing spots) instead of the cone-and-cylinder models that read as primitives"
   },
   {
    "slot": "mid.boulders",
@@ -719,6 +723,11 @@
    "minH": 1,
    "maxH": 2,
    "note": ""
-  }
+  },
+  {"slot": "back.wall@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: the Sima's shafts (S1 S3 S7) keep their back band's ground empty: what stood on it floated beside the landings far above"},
+  {"slot": "mid.trees@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: see back.wall@pozo"},
+  {"slot": "mid.boulders@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: see back.wall@pozo"},
+  {"slot": "mid.bushes@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: see back.wall@pozo; the mushrooms grow out of the shaft's walls instead (back.shaft@pozo)"},
+  {"slot": "back.shaft@pozo", "models": ["proc:mushroom"], "material": "backWall", "leaves": "midGlow", "density": 1.0, "minH": 3.0, "maxH": 5.5, "note": "salas-flojas-6: the Sima's shafts (S1 S3 S7) get the Pozo's walls (RoomDressing.BuildShaftWalls): mossy rock masses out of both sides at a few depths, and giant glowing mushrooms growing on some, the zone's light from the walls"}
  ]
 }

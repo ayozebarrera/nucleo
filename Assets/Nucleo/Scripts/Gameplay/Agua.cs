@@ -276,6 +276,15 @@ namespace Nucleo.Gameplay
         /// <summary>Share of agua.json's lit band under the surface this biome keeps (1 = all, 0 = none): black water has no
         /// light reaching under its skin, and the band's flat top read as a ruled line under the surface (salas-flojas-2).</summary>
         public float shallow = 1f;
+        /// <summary>The water runs on through the doors at the room's sides (salas-flojas-6): a door cell next to water is
+        /// drawn as water, so a flooded passage does not end in a straight vertical edge at the door (M2). Default: off.</summary>
+        public bool throughDoors;
+        /// <summary>The current's streaks are trails of bubbles of uneven size and spacing instead of straight dashes
+        /// (salas-flojas-6: M5's rising current read as straight rain). Default: the dashes.</summary>
+        public bool streakBubbles;
+        /// <summary>An islet standing in the water (rock touching no edge of the room) gets a foot of rock down to the
+        /// bottom behind the play plane, instead of floating on the surface (M1, salas-flojas-6). Default: off.</summary>
+        public bool isletFoot;
 
         /// <summary>Problems in the values (empty when valid).</summary>
         public List<string> Validate()

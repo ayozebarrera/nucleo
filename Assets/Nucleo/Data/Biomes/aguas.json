@@ -19,9 +19,11 @@
   "a6bccb"
  ],
  "water": "3d5a70",
- "waterLook": {"waveAmp": 0.06, "waveLength": 4.5, "waveSpeed": 0.6, "lineWidth": 0.08, "foamShare": 0.06, "foamSpeed": 0.12, "shoreFoam": 0.25, "causticGlow": 0.04, "causticScale": 0.9, "causticSpeed": 0.12, "causticDepth": 2, "shade": 0.65, "rippleGlow": 0.7, "rippleSpeed": 0.9, "rippleLife": 1.3, "lineBreak": 0.45, "shallow": 0},
+ "waterLook": {"waveAmp": 0.06, "waveLength": 4.5, "waveSpeed": 0.6, "lineWidth": 0.08, "foamShare": 0.06, "foamSpeed": 0.12, "shoreFoam": 0.25, "causticGlow": 0.04, "causticScale": 0.9, "causticSpeed": 0.12, "causticDepth": 2, "shade": 0.65, "rippleGlow": 0.7, "rippleSpeed": 0.9, "rippleLife": 1.3, "lineBreak": 0.45, "shallow": 0, "throughDoors": true, "streakBubbles": true, "isletFoot": true},
+ "softStalactites": true,
  "leaf": "4a5a52",
  "materials": [
+  {"name": "wetRock", "colors": ["0c141c", "16222e", "263848", "4a6072"], "mask": "", "emission": "", "emissionK": 0, "sway": 0, "moss": 0, "noOutline": true, "rim": 0.5, "band": "back", "note": "salas-flojas-6: the wet rock of the flooded shafts' walls (back.shaft@pozo, M0 M5): a lit wet edge over the dark"},
   {
    "name": "treeSil",
    "colors": [
@@ -1123,7 +1125,14 @@
    "keepHeight": false,
    "xFrom": 0.0,
    "xTo": 1.0
-  }
+  },
+  {"slot": "back.wall@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: the flooded shafts (M0 M5) keep their back band's ground empty: what stood on it floated beside the rock teeth far above"},
+  {"slot": "mid.trees@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: see back.wall@pozo"},
+  {"slot": "mid.boulders@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: see back.wall@pozo"},
+  {"slot": "mid.bushes@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: see back.wall@pozo"},
+  {"slot": "far.trees@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: the far silhouettes stood at the bottom of the shaft and read as a flat U shape behind the water (M5)"},
+  {"slot": "back.shaft@pozo", "models": ["DeadTree_2", "DeadTree_3", "DeadTree_1"], "material": "wetRock", "leaves": "midBark", "density": 1.0, "minH": 3.0, "maxH": 5.5, "note": "salas-flojas-6: the flooded shafts (M0 M5) get the Pozo's walls (RoomDressing.BuildShaftWalls): wet rock masses out of both sides at a few depths and drowned dead trees jutting out of some of them toward the middle"},
+  {"slot": "far.rays@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: no straight shafts of light crossing the flooded shafts (M0 M5): they read as flat polygons under the water"}
  ],
  "grassDensity": 0.2,
  "rockMoss": 0.1,

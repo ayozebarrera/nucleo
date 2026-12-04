@@ -75,7 +75,9 @@
    "boss": false,
    "mapX": 0,
    "mapY": 9,
-   "note": "Pozo inundado y negro que sigue al lago oscuro de G10 hacia abajo. Solo alumbra el núcleo del gigante."
+   "note": "Pozo inundado y negro que sigue al lago oscuro de G10 hacia abajo. Solo alumbra el núcleo del gigante.",
+   "sky": false,
+   "scene": "pozo"
   },
   {
    "id": "M1",
@@ -347,7 +349,9 @@
    "boss": false,
    "mapX": 9,
    "mapY": 10,
-   "note": "La antigua L9: ascensor de agua bajo la poza turbia de B9. La corriente sube; la mitad izquierda está tranquila para bajar."
+   "note": "La antigua L9: ascensor de agua bajo la poza turbia de B9. La corriente sube; la mitad izquierda está tranquila para bajar.",
+   "sky": false,
+   "scene": "pozo"
   },
   {
    "id": "M6",
