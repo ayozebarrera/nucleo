@@ -393,7 +393,7 @@
    "gives": [],
    "light": false,
    "boss": false,
-   "mapX": 24,
+   "mapX": 27,
    "mapY": 13,
    "note": "La plaza del pueblo, llena de corrupción: dos centinelas. Al fondo, la persiana del taller."
   },
@@ -458,7 +458,7 @@
    "light": false,
    "boss": false,
    "mapX": 29,
-   "mapY": 6,
+   "mapY": 12,
    "note": "Taller de los gólems pequeños. La trampilla del techo solo se alcanza trepando por las paredes."
   },
   {
@@ -518,7 +518,7 @@
    "light": false,
    "boss": true,
    "mapX": 29,
-   "mapY": 4,
+   "mapY": 10,
    "note": "Jefe de las Ruinas (provisional: el gólem guardián). Da el cuarto recuerdo. Por la pared del fondo, una cadena sube al ascensor de La Cornisa (K8): atajo de vuelta."
   }
  ]

@@ -91,7 +91,7 @@ r.carve(1, 15, 68, 17)
 r.put(25, 17, "d").put(45, 17, "d")                     # two centinelas on the square
 r.fill(62, 1, 63, 17, "F")                              # the workshop's shutter (FUERZA)
 r.door_side("L", 15, 17, "1").door_side("R", 15, 17, "2")
-r.save({"1": "R4.3", "2": "R8.1"}, mapxy=(24, 13),
+r.save({"1": "R4.3", "2": "R8.1"}, mapxy=(27, 13),
        note="La plaza del pueblo, llena de corrupción: dos centinelas. Al fondo, la persiana del taller.")
 
 # ---------------------------------------------------------------- R8: the workshop (the climb to the Sentinel)
@@ -100,7 +100,7 @@ r.carve(1, 1, 28, 38)
 r.carve(1, 36, 28, 38).door_side("L", 36, 38, "1")
 r.fill(10, 30, 18, 30).fill(4, 22, 10, 22)
 r.carve(24, 0, 27, 1).door_side("T", 24, 27, "2")        # the hatch to the Sentinel's hall, high over the floor
-r.save({"1": "R6.2", "2": "R9.1"}, mapxy=(29, 6),
+r.save({"1": "R6.2", "2": "R9.1"}, mapxy=(29, 12),
        note="Taller de los gólems pequeños. La trampilla del techo solo se alcanza trepando por las paredes.")
 
 # ---------------------------------------------------------------- R9: the Last Sentinel (boss, MEMORIA_4)
@@ -111,7 +111,7 @@ r.carve(20, 31, 23, 33).door_side("B", 20, 23, "1")
 r.fill(18, 31, 25, 31).carve(20, 31, 23, 31)
 r.put(40, 30, "B")
 r.carve(52, 0, 55, 6).fill(53, 1, 54, 30, "v").door_side("T", 52, 55, "2")
-r.save({"1": "R8.2", "2": "K8.2"}, gives=["MEMORIA_4"], boss=True, mapxy=(29, 4),
+r.save({"1": "R8.2", "2": "K8.2"}, gives=["MEMORIA_4"], boss=True, mapxy=(29, 10),
        note="Jefe de las Ruinas (provisional: el gólem guardián). Da el cuarto recuerdo. Por la pared del fondo, "
             "una cadena sube al ascensor de La Cornisa (K8): atajo de vuelta.")
 

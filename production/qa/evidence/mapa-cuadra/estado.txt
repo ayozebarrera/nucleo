@@ -1,0 +1,4 @@
+Galería 2026-12-04 14:17 (worktree b3e8de2)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-mapa/Builds/macOS-test/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-mapa/tools/qa/mapa-cuadra-manifiesto.txt
+Lanzamientos: 2; capturas correctas: 2; fallidas: 0; tiempo: 20 s

@@ -34,6 +34,8 @@ namespace Nucleo.World
         public MapColorsDef Colors = new();
         // The state as last shown: a room purified since then colours in once (grey to its zone's colour) when the map opens.
         GameState shownState;
+        // The world page's zone names, kept until the names or the rooms drawn change (DrawWorld).
+        string labelKey; Rect[] labelPicks;
         readonly MapColouring colouring = new();
         // The map's own clock (s): one step per drawn frame, the capture step in unattended captures (MapColouring.Step),
         // so the colouring is the same at a capture's "2.5 s" as after 2.5 s of play. OnGUI runs several times a frame.
@@ -525,7 +527,14 @@ namespace Nucleo.World
             foreach (var z in named) lz.Add(new MapLabels.Zone { size = new Vector2(PixelUi.Measure(Loc.ZoneName(z)) + 4, 11), anchors = anchors[z] });
             var lr = new List<(int, Rect)>();
             foreach (var kv in drawn) lr.Add((zoneOf.TryGetValue(kv.Key, out var oz) ? named.IndexOf(oz) : -1, kv.Value));
-            var picks = MapLabels.Place(lz, lr, new Rect(well.x + 2, well.y + 2, well.width - 4, well.height - 4));
+            // Placing the names tries every spot around every room: with the whole world drawn that is far too slow to
+            // redo on every GUI event, so it is kept until what it depends on changes (the names, the rooms drawn).
+            var sb = new System.Text.StringBuilder().Append(well).Append('|');
+            foreach (var z in lz) sb.Append(z.size.x).Append(',').Append(z.anchors.Count).Append(';');
+            foreach (var (zi, r) in lr) sb.Append(zi).Append(r.x).Append(',').Append(r.y).Append(';');
+            string key = sb.ToString();
+            if (key != labelKey) { labelPicks = MapLabels.Place(lz, lr, new Rect(well.x + 2, well.y + 2, well.width - 4, well.height - 4)); labelKey = key; }
+            var picks = labelPicks;
             for (int i = 0; i < named.Count; i++)
             {
                 PixelUi.Fill(picks[i], new Color(PixelUi.Ink.r, PixelUi.Ink.g, PixelUi.Ink.b, 0.85f));

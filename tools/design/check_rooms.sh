@@ -11,7 +11,11 @@
 #   descanso-con-peligro   a room with a rest altar S that also has enemies (e o b q g j y u z x d), thorns X or a boss B
 #                          (decision 2026-12-03: rest altars live in their own rooms, like Hollow Knight benches)
 #   solape en el mapa     two rooms overlap once laid out from their doors (tools/design/mapa_layout.py; printed, never fails)
-#   mapa del mundo        rooms on the same world cell or doors that do not meet at their mapxy (tools/design/mapa_mundo.py; printed)
+#   mapa del mundo        the world page at the rooms' mapxy (tools/design/mapa_mundo.py): FAILS on two rooms on the same
+#                         cell ("solape"), a floor/ceiling door whose other end is not straight below/above it ("bajada
+#                         desalineada"), a side door whose other end is not at its height ("puerta a otra altura") or
+#                         not on its side ("puerta al revés") — design/mapa/mapa-cuadra.md; a pair in line but further
+#                         apart ("puerta lejos") and a room away from its zone ("zona suelta") are printed, never fail
 #   corrupción-sin-propósito  crust whose purifying opens nothing / thorns no path passes (printed, never fails)
 # A room keeps a finding on purpose with save(..., accept={"check": "reason"}): printed as "aceptado", not counted.
 #
@@ -39,7 +43,16 @@ done
 # are printed as observations to fix in salas_*.py; they do not fail the gate yet (the current rooms have several).
 echo "== mapa (geometría real)"
 python3 -I tools/design/mapa_layout.py Assets/Nucleo/Data/Zones/*.json | sed 's/^  /  observación /'
-# The world page (WorldMap / mapa_mundo.py): every room at its mapxy; overlaps and doors that do not meet, observations.
+# The world page (WorldMap / mapa_mundo.py): every room at its mapxy. The map has to add up so the player does not get
+# lost (design/mapa/mapa-cuadra.md): overlaps and door pairs out of line fail; doors further apart are observations.
 echo "== mapa del mundo (mapxy)"
-python3 -I tools/design/mapa_mundo.py | sed 's/^  /  observación /'
+world="$(python3 -I tools/design/mapa_mundo.py)" || fail=1
+echo "$world" | head -1
+bad="$(echo "$world" | grep -E "^  (solape|bajada desalineada|puerta a otra altura|puerta al revés):" || true)"
+if [[ -n "$bad" ]]; then
+  echo "PROBLEMAS: mapa del mundo"
+  echo "$bad"
+  fail=1
+fi
+echo "$world" | grep -E "^  (puerta lejos|zona suelta):" | sed 's/^  /  observación /' || true
 exit $fail
