@@ -495,11 +495,12 @@ namespace Nucleo.World
             return new Rect(b.min.x, b.min.y, b.size.x, b.size.y);
         }
 
-        void Hurt(float fromX)
+        /// <summary>One hit per attack; <paramref name="hearts"/> from the attack's own number (§ 13.3).</summary>
+        void Hurt(float fromX, int hearts)
         {
             if (hitThisAttack) return;
             hitThisAttack = true;
-            game.HurtPlayer(fromX, cfg.damage);
+            game.HurtPlayer(fromX, hearts);
         }
 
         // What the QA fight pilot reads (Gameplay/BossPilot.cs): where he takes a punch and what is about to hurt.
@@ -581,7 +582,7 @@ namespace Nucleo.World
                 case WardenState.Beam:
                     lensGlow = 1.3f; glow = 0.8f; targetLean = brain.BeamHigh ? -4f : 8f;
                     showBeam = true;
-                    if (brain.BeamRect(floorY).Overlaps(HeroRect())) Hurt(brain.X);
+                    if (brain.BeamRect(floorY).Overlaps(HeroRect())) Hurt(brain.X, cfg.damage);
                     break;
                 case WardenState.BeamRecover:
                     // the lens overheats: it flickers and smokes; the shield arm hangs (open)
@@ -598,7 +599,7 @@ namespace Nucleo.World
                 case WardenState.Bash:
                     anim.Seek(0.35f + 0.35f * Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, cfg.bashTime)));
                     glow = 1f; lensGlow = 1f; targetLean = 14f;
-                    if (WardenRules.Touches(brain.X + brain.Facing * cfg.bashReach * 0.6f, floorY, cfg.bashWidth, cfg.bashHeight, HeroRect())) Hurt(brain.X);
+                    if (WardenRules.Touches(brain.X + brain.Facing * cfg.bashReach * 0.6f, floorY, cfg.bashWidth, cfg.bashHeight, HeroRect())) Hurt(brain.X, BossDamage.Hearts(cfg.bashHearts, cfg.damage));
                     break;
                 case WardenState.BashRecover:
                     anim.Seek(0.7f + 0.3f * rec);
@@ -615,14 +616,14 @@ namespace Nucleo.World
                     anim.Play("Sit", false); anim.Seek(1f - Mathf.Sin(lk * Mathf.PI)); anim.Speed = 0f;
                     glow = 1f; lensGlow = 1f; targetLean = 18f * (1f - lk) - 6f;
                     showCircle = true;
-                    if (lk > 0.55f && WardenRules.Touches(brain.X, floorY + brain.Y, cfg.bodyWidth, cfg.height, HeroRect())) Hurt(brain.X);
+                    if (lk > 0.55f && WardenRules.Touches(brain.X, floorY + brain.Y, cfg.bodyWidth, cfg.height, HeroRect())) Hurt(brain.X, BossDamage.Hearts(cfg.leapHearts, cfg.damage));
                     break;
                 }
                 case WardenState.LeapRecover:
                     // landed heavy, crouched, his back to where he leapt from
                     anim.Play("Sit", false); anim.Seek(1f - rec); anim.Speed = 0f;
                     targetLean = 8f * (1f - rec);
-                    if (brain.StateTime < 0.1f && WardenRules.Touches(brain.X, floorY, cfg.leapLandWidth, cfg.leapLandHeight, HeroRect())) Hurt(brain.X);
+                    if (brain.StateTime < 0.1f && WardenRules.Touches(brain.X, floorY, cfg.leapLandWidth, cfg.leapLandHeight, HeroRect())) Hurt(brain.X, BossDamage.Hearts(cfg.leapHearts, cfg.damage));
                     break;
             }
             if (brain.IsTelegraph || st == WardenState.Walk) hitThisAttack = false;

@@ -4,7 +4,7 @@ using UnityEngine;
 
 // El Capataz, boss of Los Hornos (room F6, gives CARGA): the corrupted foreman of the forge of the stone people, a brute
 // that hammers. design/concepto.md "Decisión de combate (2026-12-02, tarde)": a light, responsive fight won by punching,
-// no purifying mid-fight, every attack telegraphed (>= EnemyCatalog.MinTelegraph), 1 heart per hit, a clear punish window
+// no purifying mid-fight, every attack telegraphed (>= EnemyCatalog.MinTelegraph), 1 heart per hit (2 for the big attacks, economia-y-mejoras.md § 13.3), a clear punish window
 // after every attack. Numbers: Assets/Nucleo/Data/capataz.json (docs/enemigos.md, "El Capataz"). Pure data and rules, no
 // scene access (unit-tested in ForemanLogicTests).
 
@@ -18,8 +18,12 @@ namespace Nucleo.Gameplay
         [Header("Health")]
         /// <summary>Health lost per punch (of 100).</summary>
         public float punchDamage = 2.8f;
-        /// <summary>Hearts every hit takes.</summary>
+        /// <summary>Hearts every hit takes (the small hazards; the big attacks have their own below).</summary>
         public int damage = 1;
+        /// <summary>Hearts the slam takes (the hammer's impact box, not its shockwaves) (economia-y-mejoras.md § 13.3: big attacks of the deep bosses take 2; 0 = <see cref="damage"/>).</summary>
+        public int slamHearts = 2;
+        /// <summary>Hearts the shoulder-down charge takes (economia-y-mejoras.md § 13.3: big attacks of the deep bosses take 2; 0 = <see cref="damage"/>).</summary>
+        public int chargeHearts = 2;
         /// <summary>Health at or below which phase 2 starts (slams bring slag down from the ceiling).</summary>
         public float phase2Health = 50f;
         /// <summary>Phase 2: telegraphs and gaps are multiplied by these (telegraphs never below the minimum).</summary>
