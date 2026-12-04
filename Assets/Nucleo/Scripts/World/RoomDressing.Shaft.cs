@@ -21,8 +21,13 @@ namespace Nucleo.World
             var glow = M(string.IsNullOrEmpty(s.leaves) ? s.material : s.leaves);
             var spots = kit.mats != null && kit.mats.TryGetValue(MushroomSpotMaterial, out var sp) ? sp : glow;
             var stem = kit.mats != null && kit.mats.TryGetValue(MushroomStemMaterial, out var sm) ? sm : glow;
+            // the gills in a mid value even in shadow (lit from above they took the ramp's darkest step: a black gap)
+            var gills = kit.mats != null && kit.mats.TryGetValue(MushroomGillMaterial, out var gm) ? gm : stem;
+            // on the back floor they stand at the front of the mid band: deeper in it, the band's dark ridge crossed the
+            // stem under the cap and the cap read as floating over a gap (S5, salas-flojas-6)
+            if (s.slot == "mid.bushes" && local.z > MushroomMaxZ) { local.z = MushroomMaxZ; local.y = BackFloorAt(local.x, local.z) - 0.3f; }
             var go = Put("GiantMushroom", ProcMesh.Mushroom(seed * 7 + k, height), body, local + Vector3.down * 0.15f, false);
-            go.GetComponent<MeshRenderer>().sharedMaterials = new[] { body, stem, stem != glow ? stem : glow, spots }; // the gills glow like the stem
+            go.GetComponent<MeshRenderer>().sharedMaterials = new[] { body, stem, gills, spots };
             go.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
             return go;
         }
@@ -30,7 +35,9 @@ namespace Nucleo.World
         /// <summary>Biome material of the giant mushrooms' cap and stem (proc:mushroom).</summary>
         const string MushroomCapMaterial = "mushCap";
         /// <summary>Biome materials of the giant mushrooms' stem and spots (absent = the gills' glow).</summary>
-        const string MushroomStemMaterial = "mushStem";
+        /// <summary>Deepest a giant mushroom of the back floor stands (m behind the play plane).</summary>
+        const float MushroomMaxZ = 3.4f;
+        const string MushroomStemMaterial = "mushStem", MushroomGillMaterial = "mushGills";
         const string MushroomSpotMaterial = "mushSpot";
 
         /// <summary>back.shaft: what grows on a wall mass. With no models, a cluster of the heart's glowing crystal (the

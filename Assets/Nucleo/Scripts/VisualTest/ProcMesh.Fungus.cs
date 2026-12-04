@@ -18,7 +18,9 @@ namespace Nucleo.VisualTest
             float H(int a, int b) => Mathf.Abs(Hash(a, b, seed, 131));
             float capR = height * (0.3f + 0.12f * H(1, 0));
             float capH = capR * (0.42f + 0.3f * H(2, 0));
-            float stemH = height - capH * 0.75f;
+            float stemH = height - capH * 0.75f;            // where the cap sits
+            float stemTop = stemH + capH * StemIntoCap;            // the stem runs on well inside the cap (no gap under it)
+            float collarY = stemH - capH * 0.5f;                    // the ring just under the gills
             float rs = capR * (0.15f + 0.06f * H(3, 0));
             float bend = height * 0.14f * Hash(4, 0, seed, 131);
             float tilt = Mathf.Atan2(2f * bend, stemH) * Mathf.Rad2Deg * 0.8f + 6f * Hash(5, 0, seed, 131);
@@ -28,13 +30,16 @@ namespace Nucleo.VisualTest
 
             // ---- body: stem then cap top, smooth (one vertex list, two submeshes)
             var bv = new List<Vector3>(); var bt = new List<int>(); var stemT = new List<int>();
-            const int stemRings = 7;
+            const int stemRings = 15;
             for (int j = 0; j < stemRings; j++)
             {
                 float u = j / (stemRings - 1f);
+                float y = stemTop * u - (j == 0 ? height * 0.05f : 0f);
                 float r = rs * (1f + 1.1f * Mathf.Pow(1f - u, 3f)) * (1f + 0.12f * Mathf.Sin(u * 9f + phase) * (1f - u));
-                float y = stemH * u - (j == 0 ? height * 0.05f : 0f);
-                float cx = bend * u * u;
+                // a collar where the stem meets the gills, and a neck that flares into the cap
+                float dc = (y - collarY) / (capH * 0.3f);
+                r *= 1f + CollarFlare * Mathf.Exp(-dc * dc) + 0.7f * Mathf.Pow(Mathf.Clamp01((y - collarY) / (stemTop - collarY)), 2f);
+                float cx = bend * Mathf.Min(1f, y / stemH) * Mathf.Min(1f, y / stemH);
                 for (int i = 0; i < sides; i++)
                 {
                     float a = i / (float)sides * Mathf.PI * 2f;
@@ -43,7 +48,7 @@ namespace Nucleo.VisualTest
                 }
             }
             var stemAxis = new List<Vector3>();
-            for (int j = 0; j < stemRings; j++) { float u = j / (stemRings - 1f); stemAxis.Add(new Vector3(bend * u * u, stemH * u, 0f)); }
+            for (int j = 0; j < stemRings; j++) { float u = j / (stemRings - 1f); float yy = stemTop * u, w = Mathf.Min(1f, yy / stemH); stemAxis.Add(new Vector3(bend * w * w, yy, 0f)); }
             for (int j = 0; j < stemRings - 1; j++)
                 for (int i = 0; i < sides; i++)
                 {
@@ -142,6 +147,10 @@ namespace Nucleo.VisualTest
 
         /// <summary>How much of its modelled depth (z) a giant mushroom keeps (see <see cref="CrownDepthKept"/>).</summary>
         const float FungusDepth = 0.7f;
+
+        /// <summary>How far the stem runs on inside the cap (share of the cap's height) and how much the collar under the
+        /// gills swells the stem (salas-flojas-6: the caps read as floating over a dark gap).</summary>
+        const float StemIntoCap = 0.45f, CollarFlare = 0.45f;
 
         // A triangle wound so its face looks away from <paramref name="inside"/>.
         static void TriOut(List<Vector3> v, List<int> t, int a, int b, int c, Vector3 inside)
