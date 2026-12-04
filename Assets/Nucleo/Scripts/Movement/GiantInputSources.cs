@@ -153,7 +153,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -289,6 +289,14 @@ namespace Nucleo.Movement
                 case Kind.Throw:
                     // LANZAR: aim (value 1 = up, 0 = ahead) and press throw once.
                     i.vertical = s.value; i.throwPressed = el > 0.05f && el < 0.1f; done = el > 0.4f;
+                    break;
+                case Kind.Face:
+                    // turn to face sign(value) with a tap of the stick (on a vine: a few cm sideways)
+                    i.move = Mathf.Sign(s.value) * 0.3f; done = el > 0.06f;
+                    break;
+                case Kind.ClimbUp:
+                    // hold straight up (no sideways nudge, the facing stays) until the feet are above value or 6 s pass
+                    i.vertical = 1f; done = position().y >= s.value || el > 6f;
                     break;
                 case Kind.ClimbDown:
                     // hold down for value seconds (down a vine, out through a bottom door)
