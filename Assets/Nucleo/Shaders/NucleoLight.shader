@@ -2,6 +2,10 @@
 // Shaft mode: a quad, uv.y 0 at the source and 1 at the far end; soft edges across uv.x; slow breathing.
 // Mote mode: quads whose four corners share a centre (uv1.xyz) and a seed (uv1.w); each is a camera-facing billboard
 // drifting on its own slow loop. Both discard in the rig's normal pass so they never draw outlines.
+// Water modes (agua-viva): 9 surface band (undulating line, moving foam, shore foam, the volume's light under the
+// line), 10 water volume (flat glow + caustic lines fading with depth), 11 rings where the giant breaks the surface,
+// 12 water shade (a flat colour meant for a multiply blend). Their quads can be pulled toward the camera (_Pull) so they
+// cover whatever stands in the water without moving on screen.
 // Target: URP 17 (Unity 6.6), transparent queue, desktop. No keywords.
 Shader "Nucleo/Light"
 {
@@ -21,6 +25,12 @@ Shader "Nucleo/Light"
         _SkyLow ("Sky, low", Color) = (0.62,0.75,0.66,1)
         _SkyHorizon ("Sky, horizon", Color) = (0.95,0.77,0.54,1)
         _SkySteps ("Sky steps (room y: horizon|low, low|high, high|top; w ragged edge m)", Vector) = (6,9,13,0.6)
+        [Header(Water (modes 9 to 12))] _Pull ("Pull toward the camera along the view ray (m)", Float) = 0
+        _WaterWave ("Wave: amplitude m, length m, speed, line width m", Vector) = (0.05,3,1.2,0.1)
+        _WaterLife ("Volume glow, foam share, foam drift m/s, shore foam m", Vector) = (0.2,0.18,0.35,0.45)
+        _WaterCaustic ("Caustics: glow, lines per m, drift, fade depth m", Vector) = (0.12,0.9,0.25,4)
+        _WaterRing ("Rings: glow, speed m/s, life s, unused", Vector) = (0.9,1.3,0.9,0)
+        _WaterFoam ("Foam colour", Color) = (0.85,1,0.95,1)
     }
     SubShader
     {
@@ -39,11 +49,12 @@ Shader "Nucleo/Light"
             #include "NucleoCommon.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Color, _HaloInner, _HaloOuter, _SkyTop, _SkyHigh, _SkyLow, _SkyHorizon, _SkySteps;
-                float _Intensity, _Mote, _MoteSize, _Drift;
+                float4 _WaterWave, _WaterLife, _WaterCaustic, _WaterRing, _WaterFoam;
+                float _Intensity, _Mote, _MoteSize, _Drift, _Pull;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 center : TEXCOORD1; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 positionWS : TEXCOORD1; float seed : TEXCOORD2; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 positionWS : TEXCOORD1; float seed : TEXCOORD2; float2 extra : TEXCOORD3; };
             // Falling leaves: each quad falls through _Drift metres on its own loop, swaying, turning slowly.
             static const float LeafFallSpeed = 0.35; // m/s at seed 0
             static const float LeafSway = 0.6;       // m
@@ -52,6 +63,7 @@ Shader "Nucleo/Light"
             {
                 Varyings o;
                 float3 p;
+                o.extra = v.center.xy;
                 if (_Mote > 2.5 && _Mote < 3.5) // falling leaves (mode 4, the opening, is a plain quad)
                 {
                     float s = v.center.w;
@@ -98,6 +110,12 @@ Shader "Nucleo/Light"
                 }
                 o.positionWS = p;
                 o.uv = v.uv;
+                // Pulled along the view ray: same place on screen, nearer in depth (the water covers what stands in it).
+                if (_Pull > 0.0)
+                {
+                    float3 toCam = unity_OrthoParams.w > 0.5 ? UNITY_MATRIX_V[2].xyz : normalize(_WorldSpaceCameraPos - p);
+                    p += toCam * _Pull;
+                }
                 o.positionCS = TransformWorldToHClip(p);
                 return o;
             }
@@ -109,10 +127,73 @@ Shader "Nucleo/Light"
                 return (floor(u) + step(lerp(0.38, 0.62, dz), f)) / n;
             }
 
+            // Surface line height above its rest (m) at world x: two waves (WaterLook.SurfaceOffset is the same formula).
+            float WaterWaveAt(float x)
+            {
+                float k = 6.2831853 / max(0.2, _WaterWave.y), w = _WaterWave.z, t = _Time.y;
+                return _WaterWave.x * (0.65 * sin(x * k + t * w) + 0.35 * sin(x * k * 2.3 - t * w * 1.6 + 1.3));
+            }
+
+            // The volume's light at a point `depth` metres under the surface: a flat glow plus thin caustic lines (a
+            // value-noise contour, cut hard so the palette keeps them as lines) that drift and fade with depth.
+            float WaterVolume(float3 p, float depth)
+            {
+                float s = _WaterCaustic.y, t = _Time.y * _WaterCaustic.z;
+                float n = NucleoValueNoise(float3(p.x * s + t * 0.6, p.y * s * 1.7 - t * 0.3, t));
+                n = 0.6 * n + 0.4 * NucleoValueNoise(float3(p.x * s * 2.1 - t * 0.4, p.y * s * 2.9, 3.0 + t * 0.7));
+                float ln = step(abs(n - 0.5), 0.02);
+                // broken into short dashes, so they read as glints of light, not a drawn net
+                ln *= step(0.45, NucleoValueNoise(float3(p.x * s * 3.0, p.y * s * 3.0, t * 1.3 + 7.0)));
+                float fade = saturate(1.0 - depth / max(0.1, _WaterCaustic.w));
+                fade = fade > 0.66 ? 1.0 : (fade > 0.33 ? 0.6 : (fade > 0.0 ? 0.3 : 0.0)); // three flat steps
+                return _WaterLife.x + _WaterCaustic.x * ln * fade;
+            }
+
             float4 frag(Varyings i) : SV_Target
             {
                 if (NucleoIsNormalPass()) discard;
                 float a;
+                if (_Mote > 8.5)
+                {
+                    float drain = 1.0 - 0.8 * NucleoCorruptionRaw(i.positionWS);
+                    if (_Mote > 11.5) return float4(_Color.rgb, 1); // water shade: multiply blend set by the material
+                    if (_Mote > 10.5)
+                    {
+                        // a ring the giant spread: two short dashes running out along the (undulating) line, thinning
+                        // and fading in flat steps; extra.x birth time, extra.y strength, uv metres from the centre
+                        float age = _Time.y - i.extra.x, st = saturate(i.extra.y);
+                        float life = _WaterRing.z * (0.7 + 0.6 * st);
+                        if (age < 0.0 || age > life) discard;
+                        float k = age / life;
+                        float r = 0.15 + age * _WaterRing.y;
+                        float dy = i.uv.y - WaterWaveAt(i.positionWS.x);
+                        float hw = (0.22 + 0.3 * st) * (1.0 - k);
+                        float outer = step(abs(abs(i.uv.x) - r), hw) * step(abs(dy), _WaterWave.w * 0.6);
+                        float inner = step(abs(abs(i.uv.x) - r * 0.55), hw * 0.6) * step(abs(dy + 0.05), _WaterWave.w * 0.45) * step(0.35, 1.0 - k);
+                        float on = max(outer, inner * 0.6);
+                        if (on <= 0.0) discard;
+                        float fadeStep = k < 0.4 ? 1.0 : (k < 0.75 ? 0.6 : 0.3);
+                        return float4(lerp(_Color.rgb, _WaterFoam.rgb, 0.6) * _WaterRing.x * on * fadeStep * drain, 1);
+                    }
+                    if (_Mote > 9.5)
+                    {
+                        // the volume; uv.y carries the depth under the surface of this column (m)
+                        return float4(_Color.rgb * WaterVolume(i.positionWS, max(0.0, i.uv.y)) * drain, 1);
+                    }
+                    // surface band: uv.y height above the rest line (m), uv.x distance to the shore (m)
+                    float h = WaterWaveAt(i.positionWS.x);
+                    float d = i.uv.y - h;
+                    float lw = _WaterWave.w;
+                    float shore = _WaterLife.w * (0.75 + 0.25 * sin(_Time.y * 2.1 + i.positionWS.x * 3.0));
+                    bool atShore = i.uv.x < shore;
+                    if (atShore) lw *= 1.8;
+                    if (d > lw * 0.5) discard; // air
+                    if (d < -lw * 0.5) return float4(_Color.rgb * WaterVolume(i.positionWS, -i.uv.y) * drain, 1); // under the line
+                    float fleck = NucleoValueNoise(float3(i.positionWS.x * 2.2 - _Time.y * _WaterLife.z * 2.2, 0.5, 5.0));
+                    bool foam = atShore || fleck > 1.0 - _WaterLife.y;
+                    float3 c = foam ? _WaterFoam.rgb * max(_Intensity, 0.6) : _Color.rgb * _Intensity;
+                    return float4(c * drain, 1);
+                }
                 if (_Mote > 7.5)
                 {
                     // dusk sky (uv carries room-space x, y): a continuous ramp horizon -> low -> high -> top that the

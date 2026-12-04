@@ -55,50 +55,116 @@ namespace Nucleo.World
             return Vector2.zero;
         }
 
+        // Height of the surface line's rest above the top water cell's floor (the line is drawn around it, see mode 9).
+        const float SurfaceRest = 0.94f, BandBelow = 0.19f, BandAbove = 0.21f;
+
+        /// <summary>World y of the surface line's rest over the water at (or just under) <paramref name="world"/>, or null
+        /// when there is no open surface there (no water, or water closed by rock).</summary>
+        public float? SurfaceAt(Vector3 world)
+        {
+            if (Grid == null) return null;
+            var l = transform.InverseTransformPoint(world);
+            int x = Mathf.FloorToInt(l.x);
+            int? row = WaterCells.SurfaceRow(WaterChar, IsSolidish, x, Mathf.FloorToInt(l.y), 3);
+            if (row == null) return null;
+            return transform.TransformPoint(new Vector3(l.x, row.Value + SurfaceRest, 0f)).y;
+        }
+
+        /// <summary>Spreads a ring on the surface over <paramref name="world"/> (strength 0-1). No-op without a surface there.</summary>
+        public void Ripple(Vector3 world, float strength)
+        {
+            if (ripples == null || !(SurfaceAt(world) is float sy)) return;
+            var l = transform.InverseTransformPoint(new Vector3(world.x, sy, world.z));
+            ripples.Spawn(new Vector2(l.x, l.y), strength);
+        }
+
+        WaterRipples ripples;
+
         void BuildWater()
         {
             if (waterGo != null) Destroy(waterGo);
+            ripples = null;
             var a = kit?.agua ?? new AguaConfig();
+            var look = kit?.biome?.waterLook ?? new WaterLook();
             var body = new List<Vector3>(); var bodyT = new List<int>(); var bodyUv = new List<Vector2>();
+            var shade = new List<Vector3>(); var shadeT = new List<int>(); var shadeUv = new List<Vector2>();
             var top = new List<Vector3>(); var topT = new List<int>(); var topUv = new List<Vector2>();
             var streaks = new List<(Vector3 at, Vector2 dir, float speed)>();
             var shallow = new List<Vector3>(); var shallowT = new List<int>(); var shallowUv = new List<Vector2>();
             var surface = new List<Vector2Int>();
+            const float Z = AguaConfig.OverlayZ;
             for (int y = 0; y < Grid.H; y++)
                 for (int x = 0; x < Grid.W; x++)
                 {
                     char c = WaterChar(x, y);
                     if (!WaterCells.IsWater(c)) continue;
-                    Quad(body, bodyT, bodyUv, x, y, 1f, 1f, -0.7f);
-                    if (!WaterCells.IsWater(WaterChar(x, y + 1)) && !IsSolidish(Grid.At(x, y + 1)))
+                    // depth of this cell under its column's surface (rest line), for the caustics' fade
+                    int topRow = y;
+                    while (WaterCells.IsWater(WaterChar(x, topRow + 1)) && topRow < Grid.H) topRow++;
+                    float rest = topRow + SurfaceRest;
+                    bool open = !WaterCells.IsWater(WaterChar(x, y + 1)) && !IsSolidish(Grid.At(x, y + 1));
+                    // the top cell under an open surface leaves its upper part to the surface band (which draws the
+                    // volume under the undulating line itself); the shade stops under the lowest trough
+                    float bodyTop = open ? y + SurfaceRest - BandBelow : y + 1f;
+                    QuadUv(body, bodyT, bodyUv, x, y, 1f, bodyTop - y, Z, 0f, rest - y, rest - bodyTop);
+                    float shadeTop = open ? y + SurfaceRest - look.waveAmp - look.lineWidth * 0.5f : y + 1f;
+                    QuadUv(shade, shadeT, shadeUv, x, y, 1f, shadeTop - y, Z + 0.01f, 0f, 0f, 0f);
+                    if (open)
                     {
-                        Quad(top, topT, topUv, x, y + 0.88f, 1f, 0.12f, -0.75f);
                         surface.Add(new Vector2Int(x, y));
+                        // the band: uv.x = distance to the shore (m) at each corner, uv.y = height above the rest line
+                        int x0 = x, x1 = x;
+                        while (IsOpenSurface(x0 - 1, y)) x0--;
+                        while (IsOpenSurface(x1 + 1, y)) x1++;
+                        float dl = Mathf.Min(x - x0, x1 + 1 - x), dr = Mathf.Min(x + 1 - x0, x1 - x);
+                        int i = top.Count;
+                        float yb = y + SurfaceRest - BandBelow, yt = y + SurfaceRest + BandAbove;
+                        top.Add(new Vector3(x, yb, Z - 0.05f)); top.Add(new Vector3(x + 1, yb, Z - 0.05f));
+                        top.Add(new Vector3(x + 1, yt, Z - 0.05f)); top.Add(new Vector3(x, yt, Z - 0.05f));
+                        topUv.Add(new Vector2(dl, -BandBelow)); topUv.Add(new Vector2(dr, -BandBelow));
+                        topUv.Add(new Vector2(dr, BandAbove)); topUv.Add(new Vector2(dl, BandAbove));
+                        topT.Add(i); topT.Add(i + 2); topT.Add(i + 1); topT.Add(i); topT.Add(i + 3); topT.Add(i + 2);
                         // the lit band under the surface, never reaching past the water into the rock below
                         float depth = WaterCells.IsWater(WaterChar(x, y - 1)) ? a.shallowDepth : Mathf.Min(a.shallowDepth, 0.88f);
                         // two overlapping steps (half the glow each): brighter just under the line, fading below it
                         if (a.shallowGlow > 0f)
                         {
-                            Quad(shallow, shallowT, shallowUv, x, y + 0.88f - depth, 1f, depth, -0.72f);
-                            Quad(shallow, shallowT, shallowUv, x, y + 0.88f - depth * 0.45f, 1f, depth * 0.45f, -0.72f);
+                            Quad(shallow, shallowT, shallowUv, x, y + 0.88f - depth, 1f, depth - 0.1f, Z - 0.02f);
+                            Quad(shallow, shallowT, shallowUv, x, y + 0.88f - depth * 0.45f, 1f, depth * 0.45f - 0.1f, Z - 0.02f);
                         }
                     }
                     if (WaterCells.IsCurrent(c) && ((x + y) & 1) == 0)
                     {
                         var push = WaterCells.Current(c, a, c == '{' ? GentleAt(x, y, a) : Vector2.zero);
-                        if (push != Vector2.zero) streaks.Add((new Vector3(x + 0.5f, y + 0.5f, -0.8f), push.normalized, push.magnitude * a.streakSpeedK));
+                        if (push != Vector2.zero) streaks.Add((new Vector3(x + 0.5f, y + 0.5f, Z - 0.1f), push.normalized, push.magnitude * a.streakSpeedK));
                     }
                 }
             if (body.Count == 0) return;
             waterGo = new GameObject("DeepWater");
             waterGo.transform.SetParent(transform, false);
             var tint = kit.biome != null && ColorUtility.TryParseHtmlString("#" + kit.biome.water, out var bc) ? bc : new Color(0.4f, 0.9f, 0.85f);
-            Part("Body", ProcMesh.Flat(body, bodyT, "DeepWater", bodyUv), Glow(tint, a.bodyGlow));
-            if (top.Count > 0) Part("Surface", ProcMesh.Flat(top, topT, "WaterSurface", topUv), Glow(tint, a.surfaceGlow));
-            if (shallow.Count > 0) Part("Shallow", ProcMesh.Flat(shallow, shallowT, "WaterShallow", shallowUv), Glow(tint, a.shallowGlow * 0.5f));
+            if (look.shade > 0f)
+            {
+                // what is under the water takes its colour: a multiply layer drawn before the glow
+                var sm0 = Water(tint, 12f, 1f, a, look);
+                sm0.SetColor("_Color", Color.Lerp(Color.white, tint * 0.8f, look.shade));
+                sm0.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.DstColor);
+                sm0.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.Zero);
+                sm0.renderQueue = 3005;
+                Part("Shade", ProcMesh.Flat(shade, shadeT, "WaterShade", shadeUv), sm0);
+            }
+            Part("Body", ProcMesh.Flat(body, bodyT, "DeepWater", bodyUv), Water(tint, 10f, a.bodyGlow, a, look));
+            if (top.Count > 0) Part("Surface", ProcMesh.Flat(top, topT, "WaterSurface", topUv), Water(tint, 9f, a.surfaceGlow, a, look));
+            if (shallow.Count > 0) Part("Shallow", ProcMesh.Flat(shallow, shallowT, "WaterShallow", shallowUv), Pulled(Glow(tint, a.shallowGlow * 0.5f), a));
+            if (top.Count > 0 && look.rippleGlow > 0f)
+            {
+                var rgo = Part("Ripples", new Mesh { name = "WaterRipples" }, Water(tint, 11f, 1f, a, look));
+                ripples = rgo.AddComponent<WaterRipples>();
+                ripples.Init(rgo.GetComponent<MeshFilter>(), Z - 0.07f);
+            }
             BuildSurfaceLife(surface, a, tint);
             if (streaks.Count == 0) return;
-            var sm = Glow(tint, a.streakGlow);
+            var sm = Pulled(Glow(tint, a.streakGlow), a);
             var drift = waterGo.AddComponent<WaterStreaks>();
             foreach (var s in streaks)
             {
@@ -112,13 +178,41 @@ namespace Nucleo.World
             }
         }
 
+        bool IsOpenSurface(int x, int y) => WaterCells.IsWater(WaterChar(x, y)) && !WaterCells.IsWater(WaterChar(x, y + 1)) && !IsSolidish(Grid.At(x, y + 1));
+
+        // A water layer of the light shader (modes 9-12) with this biome's look, pulled toward the camera.
+        Material Water(Color c, float mode, float intensity, AguaConfig a, WaterLook w)
+        {
+            var m = new Material(kit.waterfall);
+            m.SetFloat("_Mote", mode);
+            m.SetColor("_Color", c);
+            m.SetFloat("_Intensity", intensity);
+            m.SetVector("_WaterWave", new Vector4(w.waveAmp, w.waveLength, w.waveSpeed, w.lineWidth));
+            m.SetVector("_WaterLife", new Vector4(a.bodyGlow, w.foamShare, w.foamSpeed, w.shoreFoam));
+            m.SetVector("_WaterCaustic", new Vector4(w.causticGlow, w.causticScale, w.causticSpeed, w.causticDepth));
+            m.SetVector("_WaterRing", new Vector4(w.rippleGlow, w.rippleSpeed, w.rippleLife, 0f));
+            m.SetColor("_WaterFoam", Color.Lerp(c, Color.white, 0.7f));
+            return Pulled(m, a);
+        }
+
+        static Material Pulled(Material m, AguaConfig a) { m.SetFloat("_Pull", a.overlayPull); return m; }
+
+        // A quad whose uv.y runs from uvBottom to uvTop (bottom - top edges); uv.x = u.
+        static void QuadUv(List<Vector3> v, List<int> t, List<Vector2> uv, float x, float y, float w, float h, float z, float u, float uvBottom, float uvTop)
+        {
+            int i = v.Count;
+            v.Add(new Vector3(x, y, z)); v.Add(new Vector3(x + w, y, z)); v.Add(new Vector3(x + w, y + h, z)); v.Add(new Vector3(x, y + h, z));
+            uv.Add(new Vector2(u, uvBottom)); uv.Add(new Vector2(u, uvBottom)); uv.Add(new Vector2(u, uvTop)); uv.Add(new Vector2(u, uvTop));
+            t.Add(i); t.Add(i + 2); t.Add(i + 1); t.Add(i); t.Add(i + 3); t.Add(i + 2);
+        }
+
         // Glints drifting on the surface (agua.json) and the biome's floating pads ("water.lilies", a slot outside the
         // layer contract: only the Lagos define it). Children of the water, so opening murky water rebuilds them too.
         void BuildSurfaceLife(List<Vector2Int> surface, AguaConfig a, Color tint)
         {
             if (a.glintGlow > 0f)
             {
-                var gm = Glow(Color.Lerp(tint, Color.white, 0.45f), a.glintGlow);
+                var gm = Pulled(Glow(Color.Lerp(tint, Color.white, 0.45f), a.glintGlow), a);
                 var drift = waterGo.AddComponent<WaterStreaks>();
                 foreach (var c in surface)
                 {
@@ -126,7 +220,7 @@ namespace Nucleo.World
                     var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
                     float w = 0.25f + 0.35f * H01(c.x, c.y, 62);
                     Quad(v, t, uv, -w / 2f, -0.03f, w, 0.06f, 0f);
-                    var at = new Vector3(c.x + 0.5f, c.y + 0.62f - 0.3f * H01(c.x, c.y, 63), -0.78f);
+                    var at = new Vector3(c.x + 0.5f, c.y + 0.62f - 0.3f * H01(c.x, c.y, 63), AguaConfig.OverlayZ - 0.08f);
                     var go = Part("Glint", ProcMesh.Flat(v, t, "Glint", uv), gm);
                     go.transform.localPosition = at;
                     drift.Add(go.transform, at, new Vector2(H01(c.x, c.y, 64) < 0.5f ? -1f : 1f, 0f), a.glintSpeed);
@@ -191,6 +285,49 @@ namespace Nucleo.World
                 float k = Mathf.Repeat(now * s.speed + s.phase, 1f) - 0.5f;
                 s.t.localPosition = s.at + (Vector3)(s.dir * k);
             }
+        }
+    }
+
+    /// <summary>Rings on the surface (light shader mode 11): a ring buffer of quads in one mesh; each carries its birth
+    /// time and strength, the shader grows and fades it, so the mesh only changes when a ring is spawned.</summary>
+    public sealed class WaterRipples : MonoBehaviour
+    {
+        const int Max = 12;
+        const float HalfW = 1.8f, HalfH = 0.4f;
+        MeshFilter mf; Mesh mesh; float z; int next;
+        readonly Vector3[] v = new Vector3[Max * 4];
+        readonly Vector2[] uv = new Vector2[Max * 4];
+        readonly List<Vector4> born = new(new Vector4[Max * 4]);
+
+        /// <summary>Sets the mesh up (all rings dead).</summary>
+        public void Init(MeshFilter filter, float depth)
+        {
+            mf = filter; z = depth;
+            mesh = new Mesh { name = "WaterRipples" };
+            mesh.MarkDynamic();
+            var t = new int[Max * 6];
+            for (int k = 0; k < Max; k++)
+            {
+                born[k * 4] = born[k * 4 + 1] = born[k * 4 + 2] = born[k * 4 + 3] = new Vector4(-100f, 0f, 0f, 0f);
+                int i = k * 4, j = k * 6;
+                t[j] = i; t[j + 1] = i + 2; t[j + 2] = i + 1; t[j + 3] = i; t[j + 4] = i + 3; t[j + 5] = i + 2;
+            }
+            mesh.vertices = v; mesh.uv = uv; mesh.SetUVs(1, born); mesh.triangles = t;
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1e4f);
+            mf.sharedMesh = mesh;
+        }
+
+        /// <summary>A ring centred at room-local <paramref name="at"/> (on the surface's rest line), strength 0-1.</summary>
+        public void Spawn(Vector2 at, float strength)
+        {
+            if (mesh == null) return;
+            int i = next * 4; next = (next + 1) % Max;
+            v[i] = new Vector3(at.x - HalfW, at.y - HalfH, z); v[i + 1] = new Vector3(at.x + HalfW, at.y - HalfH, z);
+            v[i + 2] = new Vector3(at.x + HalfW, at.y + HalfH, z); v[i + 3] = new Vector3(at.x - HalfW, at.y + HalfH, z);
+            uv[i] = new Vector2(-HalfW, -HalfH); uv[i + 1] = new Vector2(HalfW, -HalfH); uv[i + 2] = new Vector2(HalfW, HalfH); uv[i + 3] = new Vector2(-HalfW, HalfH);
+            var b = new Vector4(Time.timeSinceLevelLoad, Mathf.Clamp01(strength), 0f, 0f);
+            for (int k = 0; k < 4; k++) born[i + k] = b;
+            mesh.vertices = v; mesh.uv = uv; mesh.SetUVs(1, born);
         }
     }
 }

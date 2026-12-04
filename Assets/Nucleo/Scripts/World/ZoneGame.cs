@@ -647,6 +647,7 @@ namespace Nucleo.World
             giant.SetAgua(agua);
             giant.WaterQuery = p => room != null ? room.WaterAt(p) : null;
             giant.HasAgua = () => state.Has("AGUA");
+            giant.WaterDisturbed += OnWaterDisturbed;
             giant.CoreMaterial = coreMat;
             giant.VineCenterQuery = b => room != null ? room.VineCenterX(b) : null;
             giant.StompFoot = OnStompFoot;
@@ -2890,6 +2891,9 @@ namespace Nucleo.World
                 // G6: purify the root (LIANAS), climb the vine to G7, walk to its save stone.
                 // Amber chunk evidence (-nucleoAmberChunk 2): look at the chunk, punch it once, watch the amber fly home.
                 "ambar" => new() { S(PilotGiantInput.Kind.Wait, 1.6f), S(PilotGiantInput.Kind.Punch), S(PilotGiantInput.Kind.Wait, 3f) },
+                // Underwater look (production/qa/evidence/agua-viva; -nucleoRoom L3 -nucleoAt 58,2 -nucleoKeys AGUA): stand on
+                // the lake bed facing right, then turn and stand facing left.
+                "agua-l3" => new() { S(PilotGiantInput.Kind.Wait, 3f), S(PilotGiantInput.Kind.WalkLeftTo, 56.5f), S(PilotGiantInput.Kind.Wait, 4f) },
                 "raiz" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 13f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.5f),
                                   S(PilotGiantInput.Kind.WalkTo, 25.6f), S(PilotGiantInput.Kind.ClimbTo, 30f), S(PilotGiantInput.Kind.Wait, 1f), S(PilotGiantInput.Kind.WalkTo, 23f), S(PilotGiantInput.Kind.Wait, 2f) },
                 // B5 with PISOTON, WITHOUT -nucleoInvulnerable (pisoton.md § 3.4: thorns bounce, no damage): run to the thorn pit,
