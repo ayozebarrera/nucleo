@@ -326,6 +326,8 @@ namespace Nucleo.Movement
                     {
                         // touching a vine in the air without holding it: up grabs it (a jump press would do nothing)
                         if (!Holding) { i.vertical = 1f; break; }
+                        // still on the same vine (the grab caught it off-centre): slide across it, no hop off
+                        if (VineCell(nx, ny)) break;
                         StartJump(time, p, sx, sy, nx, 1, true); break;
                     }
                     if (stuck) StartJump(time, p, sx, sy, nx, 2, false);
@@ -647,6 +649,9 @@ namespace Nucleo.Movement
         static bool Swim(float time, bool up) => up && (time % 0.5f) > 0.04f;
 
         // A vine cell overlapping the body (room space feet p).
+        // The body's cells at (x, row) hold a vine.
+        bool VineCell(int x, int row) => At(x, row) == 'v' || At(x + 1, row) == 'v';
+
         // The landing column of a jump (the body's two cells from x) holds a vine somewhere.
         bool VineColumn(int x)
         {

@@ -58,11 +58,24 @@ namespace Nucleo.Tests
         [Test]
         public void HoldingAVine_StepAcross_StillHopsOff()
         {
-            var p = Pilot(VineGrid, "R", new[] { 5, 5, 6, 5, NavPilot.Walk, 4, 6, 5, 9, 5, NavPilot.Hop, 3 });
-            feet = new Vector3(6f, 2.2f); grounded = false; touching = false; holding = true;
+            // on the vine's centre, the field steps off it to the right
+            var p = Pilot(VineGrid, "R", new[] { 6, 5, 8, 5, NavPilot.Walk, 3 });
+            feet = new Vector3(7f, 2.2f); grounded = false; touching = false; holding = true;
             p.Read(0f);                                    // the hop starts
             var i = p.Read(0.05f);
             Assert.IsTrue(i.jumpPressed, "held, a sideways step off the vine is a small jump");
+        }
+
+        [Test]
+        public void HoldingAVineOffCentre_StepOntoItsCentre_SlidesWithoutHoppingOff()
+        {
+            // G12: the grab caught the vine at its left edge (cell 5) and the field's next cell (6) is the vine itself
+            var p = Pilot(VineGrid, "R", new[] { 5, 5, 6, 5, NavPilot.Walk, 4, 6, 5, 9, 5, NavPilot.Hop, 3 });
+            feet = new Vector3(6.4f, 2.2f); grounded = false; touching = false; holding = true;
+            GiantInput i = default;
+            for (int k = 0; k < 5; k++) i = p.Read(k * 0.05f);
+            Assert.IsFalse(i.jumpHeld, "no jump off the vine it is moving onto");
+            Assert.Greater(i.move, 0f, "slides across to the vine's centre");
         }
 
         [Test]
