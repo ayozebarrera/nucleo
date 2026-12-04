@@ -1,7 +1,7 @@
 {
  "id": "aguas",
  "name": "Aguas muertas",
- "music": "theme_bosque",
+ "music": "theme_aguas",
  "fog": "1b2430",
  "opening": "8fa6b8",
  "openingIntensity": 0.06,
