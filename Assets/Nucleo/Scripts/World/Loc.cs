@@ -23,10 +23,6 @@ namespace Nucleo.World
         static LocTable table;
         static string lang;
 
-        [Serializable] sealed class Settings { public string language; }
-
-        static string SettingsPath => Path.Combine(Application.persistentDataPath, "settings.json");
-
         static void Ensure()
         {
             if (table != null) return;
@@ -51,13 +47,8 @@ namespace Nucleo.World
 
         static string SavedLanguage()
         {
-            try
-            {
-                if (!File.Exists(SettingsPath)) return null;
-                var s = JsonUtility.FromJson<Settings>(File.ReadAllText(SettingsPath));
-                return s != null && Array.IndexOf(Languages, s.language) >= 0 ? s.language : null;
-            }
-            catch (Exception e) { Debug.LogWarning("[Loc] settings: " + e.Message); return null; }
+            var l = SettingsStore.Current.language;
+            return Array.IndexOf(Languages, l) >= 0 ? l : null;
         }
 
         /// <summary>The current language code ("es" or "en").</summary>
@@ -96,8 +87,8 @@ namespace Nucleo.World
             Ensure();
             if (code == lang || !table.Has(code)) return;
             lang = code;
-            try { File.WriteAllText(SettingsPath, JsonUtility.ToJson(new Settings { language = code })); }
-            catch (Exception e) { Debug.LogWarning("[Loc] save settings: " + e.Message); }
+            SettingsStore.Current.language = code;
+            SettingsStore.Save();
             LanguageChanged?.Invoke();
         }
 

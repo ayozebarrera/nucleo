@@ -54,6 +54,10 @@ namespace Nucleo.World
         /// <summary>Chooses slot <paramref name="i"/>: the title fades to black and HandleInput then returns it.</summary>
         public void Choose(int i) { if (leaving < 0) { Select(i); heardSel = sel; leaving = sel; leaveT = 0f; Nucleo.Audio.NucleoAudio.Ui("ui_confirm"); } }
         int heardSel;
+        /// <summary>Index of the Options slab under the slots (selectable like a slot).</summary>
+        public const int OptionsItem = Slots;
+        /// <summary>What <see cref="HandleInput"/> returns when the player chose Options.</summary>
+        public const int OpenOptions = -2;
 
         /// <summary>The highlighted slot (0-based).</summary>
         public int Selected => sel;
@@ -148,7 +152,8 @@ namespace Nucleo.World
             }
         }
 
-        /// <summary>Reads input and advances the fades; returns the chosen slot (0-based) once the screen is black, or -1.</summary>
+        /// <summary>Reads input and advances the fades; returns the chosen slot (0-based) once the screen is black,
+        /// <see cref="OpenOptions"/> when the Options slab was chosen, or -1.</summary>
         public int HandleInput()
         {
             float dt = Time.deltaTime;
@@ -167,9 +172,9 @@ namespace Nucleo.World
             bool erase = (kb != null && (kb.backspaceKey.wasPressedThisFrame || kb.deleteKey.wasPressedThisFrame)) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
             bool lang = kb != null && kb.tabKey.wasPressedThisFrame;
             if (lang) { Loc.Cycle(); Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
-            if (up) { sel = (sel + Slots - 1) % Slots; eraseArmed = -1; }
-            if (down) { sel = (sel + 1) % Slots; eraseArmed = -1; }
-            if (erase && info[sel]?.State != null)
+            if (up) { sel = (sel + Slots) % (Slots + 1); eraseArmed = -1; }
+            if (down) { sel = (sel + 1) % (Slots + 1); eraseArmed = -1; }
+            if (erase && sel < Slots && info[sel]?.State != null)
             {
                 if (eraseArmed == sel)
                 {
@@ -183,12 +188,17 @@ namespace Nucleo.World
             if (erase && eraseArmed >= 0) Nucleo.Audio.NucleoAudio.Ui("ui_open"); // armed: a second press erases
             heardSel = sel;
 
+            if (go && sel == OptionsItem) { Nucleo.Audio.NucleoAudio.Ui("ui_confirm"); return OpenOptions; }
             if (go) Choose(sel); // no hard cut: the slot starts once the screen has faded to black
             return -1;
         }
 
         /// <summary>Draws the title on the game's pixel grid; a click on a slot is returned by the next HandleInput.</summary>
-        public void Draw()
+        public void Draw() => Draw(true);
+
+        /// <summary>Draws the title; with <paramref name="interactive"/> false (the Options screen is over it) the mouse
+        /// is ignored.</summary>
+        public void Draw(bool interactive)
         {
             PixelUi.Begin();
             float W = PixelUi.Width, H = PixelUi.Height;
@@ -215,12 +225,12 @@ namespace Nucleo.World
             const int w = 300, h = 36, gap = 6;
             float x = Mathf.Round((W - w) / 2f), y = Mathf.Round(sy + 26);
             var e = Event.current;
-            bool moved = lastMouse.x >= 0f && e.mousePosition != lastMouse;
+            bool moved = interactive && lastMouse.x >= 0f && e.mousePosition != lastMouse;
             for (int i = 0; i < Slots; i++)
             {
                 var si = info[i];
                 var r = new Rect(x, y + i * (h + gap), w, h);
-                if (r.Contains(e.mousePosition))
+                if (interactive && r.Contains(e.mousePosition))
                 {
                     if (moved && e.type == EventType.Repaint && sel != i) { sel = i; eraseArmed = -1; }
                     if (e.type == EventType.MouseDown && e.button == 0 && leaving < 0) { clicked = i; e.Use(); }
@@ -246,7 +256,24 @@ namespace Nucleo.World
                 if (eraseArmed == i) PixelUi.Text(r.x + 30, r.y + 19, Loc.T("ui.title.erase_confirm"), PixelUi.Danger);
                 else PixelUi.Text(r.x + 30, r.y + 19, Loc.T("ui.title.slot_stats", Completion.Time(s.playTime), s.fragments, shardTotal, s.ownedVetas?.Count ?? 0), PixelUi.Dim);
             }
-            if (e.type == EventType.Repaint) lastMouse = e.mousePosition;
+            // The Options slab: the cog and its name, centred under the slots.
+            {
+                const int ow = 120, oh = 20;
+                var r = new Rect(Mathf.Round((W - ow) / 2f), y + Slots * (h + gap) + 2, ow, oh);
+                if (interactive && r.Contains(e.mousePosition))
+                {
+                    if (moved && e.type == EventType.Repaint && sel != OptionsItem) { sel = OptionsItem; eraseArmed = -1; }
+                    if (e.type == EventType.MouseDown && e.button == 0 && leaving < 0) { clicked = OptionsItem; e.Use(); }
+                }
+                bool on = sel == OptionsItem;
+                PixelUi.DrawFrame(r, on ? PixelUi.Frame.SlabLit : PixelUi.Frame.Slab, 44);
+                if (on) PixelUi.Cursor(r.x - 3, r.center.y);
+                string label = Loc.T("ui.title.options");
+                float tw = 13 + 6 + PixelUi.Measure(label), tx = Mathf.Round(r.center.x - tw / 2f);
+                PixelUi.IconCentered("opt_gear", tx + 6, Mathf.Round(r.center.y), brightness: on ? 1f : 0.8f);
+                PixelUi.Text(tx + 19, r.y + 5, label, on ? PixelUi.AmberLight : PixelUi.Bone);
+            }
+            if (e.type == EventType.Repaint && interactive) lastMouse = e.mousePosition;
             PixelUi.TextCentered(W / 2f, H - 16, Loc.T("ui.title.controls") + " · " + Loc.T("ui.title.language_hint", Loc.NativeName(Loc.Language)), PixelUi.Dim);
             PixelUi.End();
             float black = Black;

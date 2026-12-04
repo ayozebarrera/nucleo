@@ -32,6 +32,12 @@ namespace Nucleo.Audio
             set { muted = value; AudioListener.volume = value ? 0f : 1f; }
         }
 
+        /// <summary>The player's music gain from the Options screen (0..1; 0 under <see cref="Muted"/>, the flag wins).
+        /// Read every frame, so a slider moves the playing music at once.</summary>
+        public static float UserMusic => Nucleo.World.SettingsStore.Current.MusicOut(muted);
+        /// <summary>The player's effects gain (one-shots, loops, ambience, voices, menu sounds); 0 under <see cref="Muted"/>.</summary>
+        public static float UserSfx => Nucleo.World.SettingsStore.Current.SfxOut(muted);
+
         [Tooltip("Gain applied to every one-shot.")] public float sfxVolume = 1f;
         [Tooltip("Gain applied to the music deck.")] public float musicVolume = 0.55f;
         [Tooltip("Gain applied to both ambience layers.")] public float ambienceVolume = 0.8f;
@@ -147,7 +153,7 @@ namespace Nucleo.Audio
         {
             var clip = Pick(name);
             if (clip == null) return;
-            PlayClip(name, clip, at, volume * sfxVolume, pitchJitter, spatialBlend);
+            PlayClip(name, clip, at, volume * sfxVolume * UserSfx, pitchJitter, spatialBlend);
         }
 
         /// <summary>A menu sound (ui_open, ui_move, ui_confirm): pure 2D, no pitch change; plays while the game is paused.</summary>
@@ -155,7 +161,7 @@ namespace Nucleo.Audio
         {
             var clip = Pick(name);
             if (clip == null) return;
-            PlayClip(name, clip, Vector3.zero, volume * sfxVolume, 0f, 0f);
+            PlayClip(name, clip, Vector3.zero, volume * sfxVolume * UserSfx, 0f, 0f);
         }
 
         /// <summary><see cref="PlayUi"/> on the current instance (nothing without one). Menus call this.</summary>
@@ -301,11 +307,12 @@ namespace Nucleo.Audio
             bool ducked = talking || Time.unscaledTime < duckUntil;
             duckLevel = mix.DuckStep(duckLevel, ducked, dt);
             if (ducked && !duckLogged && logPlays) { duckLogged = true; Debug.Log($"[NucleoAudio] duck music x{mix.duckGain:F2} ({(talking ? "voice" : "cue")}) t={Time.time:F2}"); }
-            music?.Tick(dt, musicVolume * duckLevel);
-            ambience?.Tick(dt, ambienceVolume);
-            ambience2?.Tick(dt, ambienceVolume);
-            foreach (var l in loops.Values) l.Tick(dt, 1f);
-            if (voice != null) foreach (var v in voice) v.Tick(dt, 1f);
+            float userSfx = UserSfx;
+            music?.Tick(dt, musicVolume * duckLevel * UserMusic);
+            ambience?.Tick(dt, ambienceVolume * userSfx);
+            ambience2?.Tick(dt, ambienceVolume * userSfx);
+            foreach (var l in loops.Values) l.Tick(dt, userSfx);
+            if (voice != null) foreach (var v in voice) v.Tick(dt, userSfx);
         }
 
         void EnsureSources()
