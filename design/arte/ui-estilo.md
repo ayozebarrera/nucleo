@@ -75,4 +75,9 @@ Todo lo que sigue se dibuja con el kit; ninguna pantalla define marcos, colores 
     derecha. Las marcas son iconos del archivo de dibujos: `map_rest` (descanso), `map_guardian` (guardián en pie),
     `map_golem` (el gólem). Los colores de zona y de bloqueo no cambian.
 16. **Textos:** todo texto de interfaz sale de `Loc.T` (`Resources/loc/es.json` y `en.json`); los nombres que vienen de
-    datos (vetas, objetos del taller) usan `Loc.Or` con el dato como reserva.
+    datos (vetas, objetos del taller) usan `Loc.Or` con el dato como reserva. Los textos de datos con id (salas y
+    jefes, zonas, diálogo del amigo, panel de poder nuevo) tienen el español en el propio dato y el inglés en `en.json`
+    con claves `room.`, `zone.`, `dlg.`, `ability.` (`DataText`; `LocTests` falla si falta una). Las escenas contadas
+    (prólogo, final, créditos) usan `loc:clave` en su json.
+17. **Nombre de sala** (al entrar): sin placa, escala 2 en `Bone` con el contorno `Ink` y la sombra de píxel del kit
+    (`PixelUi.TextOutlinedCentered`), para leerse sobre fondos claros (claro de setas, cielo de los lagos).
