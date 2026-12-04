@@ -271,6 +271,9 @@ código de arriba.
    el prólogo; queda para los recuerdos.
 2. **El final:** el regreso del amigo al borde se deja abierto, sin cambios en `final.md`.
 3. **El título:** no se toca en este trabajo; se rehace aparte.
+4. **Postura al hablar:** la fija la viñeta (sentado, agachado, de pie) o, en el campamento, la distancia del gólem
+   (se levanta a saludarlo cuando llega, se sienta cuando se aleja). Hablar nunca lo levanta: solo el gesto del brazo y
+   el asentimiento. En E0 está sentado junto al farol también mientras habla.
 
 ## Historial
 

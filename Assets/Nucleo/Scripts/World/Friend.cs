@@ -321,8 +321,10 @@ namespace Nucleo.World
             // Sit by the fire while the giant is away, stand when it comes close or talks to him.
             bool wasSitting = sitting;
             if (Camped || Seated) sitting = true;
-            else if (!waits) sitting = Crouch && !Talking && WalkSpeed < 0.05f;
-            else if (WalkSpeed > 0.05f || Talking || dist < StandNear) sitting = false;
+            // the posture is set by the scene (vignettes: crouching or standing) or by the golem's distance (camp): talking
+            // never changes it, only the arm gesture and the nod play (prologo-escena.md, decided 2026-12-04)
+            else if (!waits) sitting = Crouch && WalkSpeed < 0.05f;
+            else if (WalkSpeed > 0.05f || dist < StandNear) sitting = false;
             else if (dist > SitFar) sitting = true;
             if (wasSitting && !sitting && Greet && !Talking && waits) greetT = 0f;
             greetT += dt;
