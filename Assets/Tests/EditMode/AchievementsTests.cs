@@ -294,7 +294,7 @@ namespace Nucleo.Tests.EditMode
                     Assert.IsTrue(table.ContainsKey($"ach.{a.id}.name") && table.ContainsKey($"ach.{a.id}.desc"), $"{lang}: texts of {a.id}");
                     Assert.IsFalse(string.IsNullOrWhiteSpace(table[$"ach.{a.id}.name"]), $"{lang}: name of {a.id}");
                 }
-                foreach (var c in list.categories) Assert.IsTrue(table.ContainsKey("ach.cat." + c), $"{lang}: category {c}");
+                foreach (var k in table.Keys) Assert.IsFalse(k.StartsWith("ach.cat."), $"{lang}: no group names on screen ({k})");
                 foreach (var k in new[] { "ui.achievements.toast", "ui.achievements.hidden.name", "ui.achievements.hidden.desc", "ui.achievements.progress" })
                     Assert.IsTrue(table.ContainsKey(k), $"{lang}: {k}");
             }
@@ -303,14 +303,13 @@ namespace Nucleo.Tests.EditMode
         }
 
         [Test]
-        public void DataFile_IdsUnique_CategoriesKnown_ConditionsValid()
+        public void DataFile_IdsUnique_ConditionsValid_StoryHidden()
         {
             var list = Data();
             var ids = new HashSet<string>();
             foreach (var a in list.achievements)
             {
                 Assert.IsTrue(ids.Add(a.id), $"duplicate {a.id}");
-                Assert.Contains(a.category, list.categories, $"{a.id}: category");
                 Assert.IsNotEmpty(a.all, $"{a.id}: conditions");
                 foreach (var c in a.all)
                 {
@@ -320,7 +319,8 @@ namespace Nucleo.Tests.EditMode
                     if (c.type == "achievements") foreach (var other in c.ids) Assert.IsNotNull(list.Find(other), $"{a.id}: asks for {other}");
                 }
             }
-            foreach (var a in list.achievements) if (a.category == "historia") Assert.IsTrue(a.hidden, $"{a.id}: story ones are hidden");
+            foreach (var id in new[] { "LIBRE", "PURIFICADOR", "SACRIFICIO", "SOBREVIVE", "DOS_FINALES" })
+                Assert.IsTrue(list.Find(id).hidden, $"{id}: the story ones are hidden");
         }
 
         [Test]

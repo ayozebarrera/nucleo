@@ -43,13 +43,13 @@ el desarrollador dio una dirección concreta, que es la versión vigente:
   - Logros abre la pantalla nueva (abajo).
   - Salir cierra el juego (`Application.Quit`).
   - Con Opciones o Logros abiertos, el título solo deja ver el logo (sin menú ni ayuda detrás).
-- **Logros** (`AchievementsScreen`): ver `design/sistemas/logros.md` (2026-12-04, rama `logros`): una fila de losetas
-  de icono por grupo y el elegido a la derecha, como el inventario. Los logros son del jugador (perfil global), no de
+- **Logros** (`AchievementsScreen`): ver `design/sistemas/logros.md` (2026-12-04, rama `logros`): una sola rejilla de
+  losetas de icono, sin grupos, y el elegido a la derecha, como el inventario. Los logros son del jugador (perfil global), no de
   una ranura.
 
 ### Logros que existen
 
-Desde la rama `logros` son 29 (historia, jefes, colección y tonterías), con aviso en partida; la lista, las condiciones
+Desde la rama `logros` son 29, en una sola rejilla sin grupos, con aviso en partida; la lista, las condiciones
 y el perfil están en `design/sistemas/logros.md`. Al principio solo había LIBRE (`P1:libre`) y PURIFICADOR
 (`PURIFICAR`); siguen igual.
 

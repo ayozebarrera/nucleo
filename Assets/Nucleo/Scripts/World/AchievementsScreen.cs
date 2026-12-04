@@ -9,7 +9,7 @@ namespace Nucleo.World
 {
     /// <summary>
     /// The title's Achievements screen (design/sistemas/logros.md, design/arte/ui-estilo.md rules 13 and 14): the pause's
-    /// panel with one row of icon tiles per group (Resources/logros.json categories), and on the right the chosen one, like
+    /// panel with one grid of icon tiles, no groups or headings (Resources/logros.json order), and on the right the chosen one, like
     /// the inventory: its picture at scale 2, its name, what earns it and how far it is ("12 / 20"). Not earned: the
     /// icon's dark carved silhouette; hidden (the story ones) and not earned: a carved "?" and "???". A thin amber line
     /// under a tile shows a counter on its way. The achievements are the player's profile (<see cref="AchievementStore"/>);
@@ -22,15 +22,14 @@ namespace Nucleo.World
 
         /// <summary>Tile size and gap (game px), as the inventory's.</summary>
         public const int TileSize = Inventory.TileSize, Gap = Inventory.Gap;
-        /// <summary>Height of a group's label over its row, and the space under the row.</summary>
-        public const int LabelH = 15, RowGap = 8;
+        /// <summary>Tiles per row, and the space under a row (room for the progress line and the cursor).</summary>
+        public const int Cols = 10, RowGap = 11;
         /// <summary>Width of the right column (the chosen achievement).</summary>
         public const int SideW = 156;
 
         AchievementList list;
         AchievementProfile profile;
-        readonly List<List<int>> rows = new(); // per category: indexes into list.achievements
-        readonly List<string> rowCat = new();
+        readonly List<List<int>> rows = new(); // the grid's rows: indexes into list.achievements
         bool[] earned = new bool[0];
         int[] have = new int[0], need = new int[0];
         int row, col, heardRow = -1, heardCol = -1;
@@ -61,15 +60,12 @@ namespace Nucleo.World
 
         void BuildRows()
         {
-            rows.Clear(); rowCat.Clear();
-            var cats = new List<string>(list.categories);
-            foreach (var a in list.achievements) if (a != null && !cats.Contains(a.category ?? "")) cats.Add(a.category ?? "");
-            foreach (var c in cats)
+            rows.Clear();
+            for (int i = 0; i < list.achievements.Length; i++)
             {
-                var r = new List<int>();
-                for (int i = 0; i < list.achievements.Length; i++) if (list.achievements[i] != null && (list.achievements[i].category ?? "") == c) r.Add(i);
-                if (r.Count == 0) continue;
-                rows.Add(r); rowCat.Add(c);
+                if (list.achievements[i] == null) continue;
+                if (rows.Count == 0 || rows[^1].Count >= Cols) rows.Add(new List<int>());
+                rows[^1].Add(i);
             }
         }
 
@@ -110,9 +106,6 @@ namespace Nucleo.World
         /// <summary>Loc key prefix of an achievement's texts.</summary>
         public static string AchievementKey(AchievementDef a) => "ach." + a.id;
 
-        /// <summary>Loc key of a group's label (data texts, checked by AchievementsTests).</summary>
-        public static string CategoryKey(string category) => "ach.cat." + category;
-
         /// <summary>Draws the panel over the title.</summary>
         public void Draw()
         {
@@ -123,7 +116,8 @@ namespace Nucleo.World
             int maxRow = 1; foreach (var r in rows) maxRow = Mathf.Max(maxRow, r.Count);
             int gridW = maxRow * TileSize + (maxRow - 1) * Gap;
             int pw = 20 + gridW + 18 + SideW + 14;
-            int ph = 48 + rows.Count * (LabelH + TileSize + RowGap) + 18;
+            int gridH = rows.Count * (TileSize + RowGap) - RowGap;
+            int ph = Mathf.Max(48 + gridH + 26, 232); // tall enough for the chosen one's column
             float px = Mathf.Round((W - pw) / 2f), py = Mathf.Round((H - ph) / 2f) - 8;
             var panel = new Rect(px, py, pw, ph);
             PixelUi.DrawFrame(panel, PixelUi.Frame.Panel, 7);
@@ -136,17 +130,16 @@ namespace Nucleo.World
 
             var e = Event.current;
             bool moved = lastMouse.x >= 0f && e.mousePosition != lastMouse;
-            float gx = px + 20, gy = py + 46;
+            float gx = px + 20, gy = Mathf.Round(py + 46 + (ph - 46 - 26 - gridH) / 2f);
             Rect chosenRect = default;
             for (int r = 0; r < rows.Count; r++)
             {
-                float ry = gy + r * (LabelH + TileSize + RowGap);
-                PixelUi.Text(gx, ry, Loc.T(CategoryKey(rowCat[r])), PixelUi.Dim);
+                float ry = gy + r * (TileSize + RowGap);
                 for (int c = 0; c < rows[r].Count; c++)
                 {
                     int i = rows[r][c];
                     var a = list.achievements[i];
-                    var t = new Rect(gx + c * (TileSize + Gap), ry + LabelH, TileSize, TileSize);
+                    var t = new Rect(gx + c * (TileSize + Gap), ry, TileSize, TileSize);
                     if (moved && e.type == EventType.Repaint && t.Contains(e.mousePosition)) { row = r; col = c; }
                     bool on = r == row && c == col;
                     if (on) chosenRect = t;

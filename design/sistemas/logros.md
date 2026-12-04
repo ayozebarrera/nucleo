@@ -2,7 +2,7 @@
 
 Encargo aprobado por el desarrollador: ampliar los dos logros que había (LIBRE, PURIFICADOR) y avisar al conseguirlos.
 Datos en `Assets/Nucleo/Data/Resources/logros.json`; reglas en `Assets/Nucleo/Scripts/Gameplay/Achievements.cs`;
-textos en `loc/es.json` y `loc/en.json` (`ach.<id>.name`, `ach.<id>.desc`, `ach.cat.<grupo>`); iconos en
+textos en `loc/es.json` y `loc/en.json` (`ach.<id>.name`, `ach.<id>.desc`); iconos en
 `ui-sprites.txt` (`ach_*`).
 
 ## Decisión: los logros son del jugador, no de la partida
@@ -56,20 +56,15 @@ comprueban (`checkSeconds` 0,5; además al moverse un contador), sonido y volume
 
 ## La lista (29)
 
-**Historia** (ocultos hasta conseguirlos: "Logro oculto", "???")
+Una sola rejilla, sin grupos ni encabezados (decisión del desarrollador, 2026-12-04: nada de categorías en pantalla),
+en este orden, el de `logros.json` (más o menos el orden de juego). Los marcados con * están ocultos hasta conseguirlos
+("Logro oculto", "???"): los de la historia.
 
 | Id | Nombre (es / en) | Se consigue | Icono |
 |---|---|---|---|
-| LIBRE | Libre / Free | bandera `P1:libre` | `ach_libre` |
-| PURIFICADOR | Purificador / Purifier | llave `PURIFICAR` | `PURIFICAR` |
-| SACRIFICIO | Fundirse / Become One | bandera `fin:sacrificio` | `end_core` |
-| SOBREVIVE | Darse la vuelta / Turn Back | bandera `fin:sobrevive` | `end_lantern` |
-| DOS_FINALES | Las dos caras / Both Sides | logros SACRIFICIO y SOBREVIVE | `ach_endings` |
-
-**Jefes**
-
-| Id | Nombre | Se consigue | Icono |
-|---|---|---|---|
+| LIBRE * | Libre / Free | bandera `P1:libre` | `ach_libre` |
+| PURIFICADOR * | Purificador / Purifier | llave `PURIFICAR` | `PURIFICAR` |
+| MORIR_1 | Primer tropiezo / First Stumble | `muertes` ≥ 1 | `ach_rubble` |
 | JEFE_G11 | Grieta en calma / Quiet Rift | `G11:boss` (Guardián de la grieta) | `ach_boss` |
 | JEFE_B10 | Bosque en paz / Forest at Peace | `B10:boss` (Guardiana del bosque) | `ach_boss` |
 | JEFE_L8 | Cristal roto / Shattered Glass | `L8:boss` (Serpiente de cristal) | `ach_boss` |
@@ -77,31 +72,23 @@ comprueban (`checkSeconds` 0,5; además al moverse un contador), sonido y volume
 | JEFE_R9 | Relevo de guardia / Changing of the Guard | `R9:boss` (Último Centinela) | `ach_boss` |
 | JEFE_M3 | Agua clara / Clear Water | `M3:boss` (El Ahogado) | `ach_boss` |
 | JEFE_N2 | Sin sombra / No Shadow | `N2:boss` (Sombra del núcleo, el jefe de N2) | `ach_boss` |
+| SACRIFICIO * | Fundirse / Become One | bandera `fin:sacrificio` | `end_core` |
+| SOBREVIVE * | Darse la vuelta / Turn Back | bandera `fin:sobrevive` | `end_lantern` |
+| DOS_FINALES * | Las dos caras / Both Sides | logros SACRIFICIO y SOBREVIVE | `ach_endings` |
 | JEFE_INTACTO | Ni un rasguño / Not a Scratch | contador `jefe_intacto` ≥ 1 | `ach_intacto` |
-
-**Colección**
-
-| Id | Nombre | Se consigue | Icono |
-|---|---|---|---|
 | RECUERDOS | Memoria de piedra / Stone Memory | todos los recuerdos | `MEMORIA_1` |
 | VETAS | Veteado / Fully Veined | todas las vetas | `ach_vetas` |
 | ESQUIRLAS | Losa entera / Whole Tablet | todas las esquirlas | `ach_shard` |
 | CORAZONES | Corazón de piedra / Heart of Stone | todas las piedras de corazón | `heart_stone` |
 | MAPA | Paso a paso / Every Step | todas las salas del mapa visitadas | `ach_map` |
 | PETICIONES | Buen amigo / Good Friend | `dlg:trae-piedra`, `-semilla`, `-agua`, `-brujula` (las 4 de `campamento.json`) | `ach_amigo` |
-
-**Tonterías**
-
-| Id | Nombre | Se consigue | Icono |
-|---|---|---|---|
-| MORIR_1 | Primer tropiezo / First Stumble | `muertes` ≥ 1 | `ach_rubble` |
+| DESCANSOS | Siesta de piedra / Stone Nap | descansar en todos los altares | `map_rest` |
+| SIN_MORIR | Ni una grieta / Not a Crack | `fin:completado` + `logros:partida-nueva` + `deaths` ≤ 0 | `ach_flawless` |
 | MORIR_20 | Montón de grava / Pile of Gravel | `muertes` ≥ 20 | `ach_rubble` |
 | AGUA_50 | La piedra no flota / Stones Don't Float | `agua` ≥ 50 | `ach_splash` |
 | AIRE_100 | Boxeo de sombras / Shadowboxing | `puno_aire` ≥ 100 | `ach_air` |
-| QUIETO | Buena compañía / Good Company | `quieto_amigo` ≥ 1 | `ach_still` |
 | ROMPER_50 | Manazas / Butterfingers | `romper` ≥ 50 | `ach_break` |
-| SIN_MORIR | Ni una grieta / Not a Crack | `fin:completado` + `logros:partida-nueva` + `deaths` ≤ 0 | `ach_flawless` |
-| DESCANSOS | Siesta de piedra / Stone Nap | descansar en todos los altares | `map_rest` |
+| QUIETO | Buena compañía / Good Company | `quieto_amigo` ≥ 1 | `ach_still` |
 | PESADO | Pesado / Heavy Company | `hablar` ≥ 30 ("pesado": de piedra y de insistente) | `ach_talk` |
 | APLASTAR | Pisapapeles / Paperweight | `aplastar` ≥ 25 | `PISOTON` |
 
@@ -120,7 +107,7 @@ piedra y el salto del motivo La4–Mi5–Fa#5 en litófono con una campanilla; f
 
 ## Pantalla de Logros (`AchievementsScreen`, desde el título)
 
-El panel de la pausa con una fila de losetas por grupo (Historia, Jefes, Colección, Tonterías) y, a la derecha, el
+El panel de la pausa con una sola rejilla de losetas (10 por fila, sin grupos ni encabezados) y, a la derecha, el
 elegido como en el inventario: su icono a escala 2, el nombre, cómo se consigue, el progreso ("12 / 20") y
 "Conseguido" / "Sin conseguir". Sin conseguir: la silueta tallada del icono; los ocultos, una piedra con "?" y "???".
 Una línea ámbar fina bajo la loseta marca un contador en camino. Flechas para moverse, ratón por encima, Esc / B /

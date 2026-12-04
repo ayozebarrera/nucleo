@@ -39,8 +39,6 @@ namespace Nucleo.Gameplay
     {
         /// <summary>Id, upper case (LIBRE, MORIR_20).</summary>
         public string id;
-        /// <summary>Its group on the screen (an id of <see cref="AchievementList.categories"/>).</summary>
-        public string category = "";
         /// <summary>Icon in ui-sprites.txt (its dark carved silhouette while not earned).</summary>
         public string icon;
         /// <summary>Hidden until earned (the story ones): no icon, no name, "???".</summary>
@@ -77,11 +75,9 @@ namespace Nucleo.Gameplay
     {
         /// <summary>Designer note.</summary>
         public string note;
-        /// <summary>The groups, in screen order (texts: <c>ach.cat.&lt;id&gt;</c>).</summary>
-        public string[] categories = Array.Empty<string>();
         /// <summary>Sensors and notice.</summary>
         public AchievementTuning tuning = new();
-        /// <summary>The achievements, in the order they are shown.</summary>
+        /// <summary>The achievements, in the order they are shown (one grid, no groups).</summary>
         public AchievementDef[] achievements = Array.Empty<AchievementDef>();
 
         /// <summary>Parses the json, or an empty list when it is missing or broken.</summary>
@@ -91,7 +87,6 @@ namespace Nucleo.Gameplay
             try
             {
                 var l = JsonUtility.FromJson<AchievementList>(json) ?? new AchievementList();
-                l.categories ??= Array.Empty<string>();
                 l.achievements ??= Array.Empty<AchievementDef>();
                 l.tuning ??= new AchievementTuning();
                 foreach (var a in l.achievements) if (a != null) a.all ??= Array.Empty<AchievementCondition>();
