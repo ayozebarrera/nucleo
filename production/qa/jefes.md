@@ -139,3 +139,15 @@ persona. No se ha repetido el piloto cauto (antes la Sombra ya lo mataba; con ve
 
 Captura del rebote en el rugido de la Sombra, mirada a zoom real:
 `production/qa/evidence/jefes-ritmo/sombra-N2-fase-rebote.png` (chispa en el puño del gólem, anillo del rugido).
+
+## Tras los controles Hollow Knight (2026-12-04, rama `dibujos-y-piloto`)
+
+Comprobado que el piloto sigue funcionando con el esquema nuevo (`ControlMap.cs` / `ControlKeys.cs`, preset HK por
+defecto): `tools/qa/jefes.sh --out Builds/jefes-hk --reactions 0.3 R9`, build de pruebas de la rama.
+
+| Jefe | Resultado | Tiempo | Golpes recibidos | Puñetazos | Saltos |
+|---|---|---|---|---|---|
+| Centinela R9 (atrevido, 0,30) | victoria | **37,4 s** (igual que en `jefes-ritmo`) | 0 | 36 | 7 |
+
+El piloto mete sus acciones por `FightPilotInput`, no por teclas, así que el cambio de esquema no le afecta; no hizo
+falta tocar nada. Solo se probó el Centinela.
