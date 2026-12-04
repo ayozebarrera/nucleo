@@ -26,13 +26,16 @@ namespace Nucleo.World
         List<RootAltarDef> dests = new();
         int sel, shownFrame = -10;
 
+        /// <summary>Clip names for opening the screen and moving the cursor (from red-raices.json).</summary>
+        public string OpenSound = "raices_open", SelectSound = "raices_select";
+
         /// <summary>Shows the screen with the trips offered.</summary>
         public void Show(List<RootAltarDef> destinations, int select = 0)
         {
             dests = destinations ?? new List<RootAltarDef>();
             sel = Mathf.Clamp(select, 0, Mathf.Max(0, dests.Count - 1));
             Open = true; shownFrame = Time.frameCount;
-            Nucleo.Audio.NucleoAudio.Ui("ui_open");
+            Nucleo.Audio.NucleoAudio.Ui(OpenSound);
         }
 
         /// <summary>Closes it without a choice.</summary>
@@ -52,7 +55,7 @@ namespace Nucleo.World
             bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) || (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame))
                 || (Time.frameCount > shownFrame + 1 && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame)));
             int n = dests.Count;
-            if (n > 0 && (prev || next)) { sel = (sel + (prev ? n - 1 : 1)) % n; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
+            if (n > 0 && (prev || next)) { sel = (sel + (prev ? n - 1 : 1)) % n; Nucleo.Audio.NucleoAudio.Ui(SelectSound); }
             if (act && n > 0) return Confirm();
             if (back) { Open = false; Nucleo.Audio.NucleoAudio.Ui("ui_move"); return Result.Back; }
             if (close) { Open = false; Nucleo.Audio.NucleoAudio.Ui("ui_move"); return Result.Close; }

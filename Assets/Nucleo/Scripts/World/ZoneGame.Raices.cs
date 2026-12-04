@@ -39,6 +39,7 @@ namespace Nucleo.World
 
         void OpenRoots(int select = 0)
         {
+            rootScreen.OpenSound = Roots.openSound; rootScreen.SelectSound = Roots.selectSound;
             rootScreen.Show(RootNetwork.Destinations(Roots, state, room.Def.id), select);
             giant.InputLocked = true;
             Debug.Log($"[Raices] open at {room.Def.id}: {rootScreen.Chosen?.room} t={ShotClock:F2}");
@@ -95,6 +96,7 @@ namespace Nucleo.World
             if (!RootNetwork.Travel(Roots, state, from, to)) { giant.InputLocked = false; yield break; }
             rootsTravelling = true; giant.InputLocked = true;
             Debug.Log($"[Raices] travel {from} -> {to.room} t={ShotClock:F2}");
+            Nucleo.Audio.NucleoAudio.Ui(Roots.sinkSound);
             float outS = Mathf.Max(0.05f, Roots.fadeOut), inS = Mathf.Max(0.05f, Roots.fadeIn);
             yield return RootSink(); // roots grow round the golem, it sinks into the rock, the screen goes black
             fade = 1f;
@@ -111,6 +113,7 @@ namespace Nucleo.World
             Save();
             yield return RootEmerge(); // the fade clears as the golem rises out of the altar with the roots
             fade = 0f;
+            Nucleo.Audio.NucleoAudio.Ui(Roots.wakeSound);
             giant.InputLocked = false;
             interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
             Toast(Loc.T("say.roots.travel"));

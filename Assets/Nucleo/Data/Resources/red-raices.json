@@ -2,6 +2,10 @@
   "note": "Red de raíces sanas (design/sistemas/red-raices.md): the main altar of each zone joins the network once every flag in needFlags is set (the zone's heart healed = its boss purified, '<room>:boss'). Order = order on the travel screen.",
   "fadeOut": 0.6,
   "fadeIn": 0.7,
+  "openSound": "raices_open",
+  "selectSound": "raices_select",
+  "sinkSound": "raices_sink",
+  "wakeSound": "raices_wake",
   "altars": [
     { "zone": "G", "room": "G9", "needFlags": ["G11:boss"] },
     { "zone": "B", "room": "B8", "needFlags": ["B10:boss"] },
