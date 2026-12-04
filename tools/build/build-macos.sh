@@ -15,5 +15,12 @@ set +e
 CODE=$?
 set -e
 grep -E "\[NucleoBuild\]|error CS|Shader error|shader error" "$LOG" || true
+# The test build is only for unattended QA runs: mark it as a background agent app (LSUIElement), so launching it never
+# takes focus from the developer or shows in the Dock. The developer's own build (Builds/macOS) is left as a normal app.
+if [[ $CODE -eq 0 && "${1:-}" == "--test" ]]; then
+  PL="$APPDIR/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Delete :LSUIElement" "$PL" >/dev/null 2>&1 || true
+  /usr/libexec/PlistBuddy -c "Add :LSUIElement bool true" "$PL"
+fi
 [[ $CODE -eq 0 ]] && du -sh "$APPDIR"
 exit $CODE

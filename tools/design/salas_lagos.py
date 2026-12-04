@@ -119,7 +119,7 @@ r.fill(12, 15, 27, 15).put(15, 14, "N").put(16, 14, "N").put(17, 14, "N")   # th
 mirror(r)
 r.save({"1": "L3.2", "2": "L3.6"}, gives=["AGUA"], light=True, mapxy=(18, 8),
        # the friend's canteen is filled at the spring's mouth, once it flows (campamento-y-peticiones.md 4.3)
-       pickups=[dict(key="AGUA_LIMPIA", x=26, row=14, needKeys=["CANTIMPLORA", "AGUA"], verb="llenar")],
+       pickups=[dict(key="AGUA_LIMPIA", x=25, row=14, needKeys=["CANTIMPLORA", "AGUA"], verb="llenar")],
        note="El Manantial. Una seta sube al peñasco; purificar el manantial corrupto da AGUA y por la estera se ve "
             "huir una sombra larga de cristal (la Serpiente). Primer uso sin peligro: purificar la estera, bucear, la "
             "corriente fuerte de la fuente (con agua tranquila a los lados) y el túnel del fondo, con corriente suave, "
