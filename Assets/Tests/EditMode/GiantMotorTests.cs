@@ -212,6 +212,25 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void Climb_LeavingTheTopHoldingUp_TheHopIsNotCutLikeAReleasedJump()
+        {
+            // B12 (atascos-dia): the hop was flagged as a rising jump, so with the jump button up it was cut on the next
+            // step and rose 0.2 m instead of climbTopHop²/2g
+            var c = Config();
+            var m = new GiantMotor(c) { TouchingVine = true };
+            m.Step(new GiantInput { vertical = 1f }, true, Dt);
+            m.TouchingVine = false;
+            float rise = 0f;
+            for (int i = 0; i < 120 && (i == 0 || m.Velocity.y > 0f); i++)
+            {
+                m.Step(new GiantInput { vertical = 1f }, false, Dt);
+                rise += System.Math.Max(0f, m.Velocity.y) * Dt;
+            }
+            float full = c.climbTopHop * c.climbTopHop / (2f * c.Gravity);
+            Assert.That(rise, Is.GreaterThan(full * 0.85f));
+        }
+
+        [Test]
         public void Climb_JumpPressed_PushesOff()
         {
             var m = new GiantMotor(Config()) { TouchingVine = true };

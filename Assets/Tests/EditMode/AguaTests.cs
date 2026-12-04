@@ -39,6 +39,41 @@ namespace Nucleo.Tests
             Assert.That(v.y, Is.EqualTo(a.riseSpeed).Within(1e-3f));
         }
 
+        // The giant's step as GiantController runs it: the land motor (with its gravity) and then the swimmer.
+        static void MotorAndSwimmer(GiantMotor m, Swimmer s, GiantMotorConfig c, bool held, int frames)
+        {
+            var input = new GiantInput { jumpHeld = held };
+            for (int i = 0; i < frames; i++)
+            {
+                float before = m.Velocity.y;
+                var ev = m.Step(input, false, Dt);
+                m.Velocity = s.Step(m.Velocity, 0f, held, false, false, ev.HasFlag(GiantEvents.Jumped), c.maxSpeed, c.Gravity,
+                    c.JumpSpeed, Dt, before);
+            }
+        }
+
+        [Test]
+        public void Swim_HoldingJumpWhileSinking_WithTheMotorsGravity_TurnsRoundAndRises()
+        {
+            // L5 (atascos-dia): let go under a ceiling door, the giant sank; holding again never turned it round, as the
+            // motor's falling gravity (×fallGravityMult) beat the swimmer's RiseAccel, and it went 20 m to the bottom.
+            var a = Cfg(); var c = new GiantMotorConfig(); var s = new Swimmer(a); var m = new GiantMotor(c);
+            Assert.Greater(c.Gravity * c.fallGravityMult, a.RiseAccel, "the case this test is about: falling gravity beats the rise");
+            m.Velocity = new Vector2(0f, -a.maxSinkSpeed);
+            int frames = Mathf.CeilToInt((a.riseTime * (1f + a.maxSinkSpeed / a.riseSpeed)) / Dt) + 2;
+            MotorAndSwimmer(m, s, c, true, frames);
+            Assert.That(m.Velocity.y, Is.EqualTo(a.riseSpeed).Within(1e-3f));
+        }
+
+        [Test]
+        public void Swim_ReleasedWithTheMotorsGravity_StillSinksAtTheCap()
+        {
+            var a = Cfg(); var c = new GiantMotorConfig(); var s = new Swimmer(a); var m = new GiantMotor(c);
+            m.Velocity = new Vector2(0f, a.riseSpeed);
+            MotorAndSwimmer(m, s, c, false, 120);
+            Assert.That(m.Velocity.y, Is.EqualTo(-a.maxSinkSpeed).Within(1e-3f));
+        }
+
         [Test]
         public void Swim_JumpPressedAtTheSurface_IsANormalJump()
         {
