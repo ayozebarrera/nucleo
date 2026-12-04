@@ -47,6 +47,9 @@ Shader "Nucleo/Composite"
             float4 _NucleoBackLin[MAX_BACK_PALETTE];
             int _NucleoBackCount;
             float4 _NucleoBackParams;   // x view depth (m) from which a pixel is background, y tolerance (weighted OKLab dist^2), z vignette spared
+            // The title (TitleProps, design/arte/titulo.md): x view depth (m) nearer than which a pixel is a hero prop lit by its
+            // own key (no zone light), 0 = off; y view depth (m) from which the set behind is blurred; z blur radius (low px).
+            float4 _NucleoTitle;
 
             CBUFFER_START(UnityPerMaterial)
                 float _DepthEdge, _NormalEdge, _OutlineDark, _CreaseLight, _PaletteOn, _Vignette;
@@ -108,7 +111,7 @@ Shader "Nucleo/Composite"
             float3 LightHue(float3 c) { return c / max(LightLum(c), 1e-3); }
 
             // Per-zone light: stepped key light from above, shafts, contrast, cool shadows / warm lights, corruption darkened, warm rim.
-            float3 ZoneLight(float3 col, int2 p, float dM, bool sky)
+            float3 ZoneLight(float3 col, int2 p, float dM, bool sky, bool soft)
             {
                 float2 u = (float2(p) + 0.5) / _NucleoLowSize.xy;
                 float2 d = float2((u.x - _NucleoLightKey.x) * _NucleoLowSize.x / _NucleoLowSize.y, u.y - _NucleoLightKey.y);
@@ -146,8 +149,8 @@ Shader "Nucleo/Composite"
                 }
                 col *= lerp(_NucleoLightShaftFar.z, max(_NucleoLightShaftFar.z, _NucleoLightPoolP.x), pool); // zone exposure (deeper = darker)
                 col += _NucleoLightPoolC.rgb * (_NucleoLightPoolE.y * pool);
-                // warm rim on the top edge of near things (golem, playable ground)
-                if (!sky && dM < _NucleoLightRimP.y && dM > _NucleoLightRimP.z)
+                // warm rim on the top edge of near things (golem, playable ground); none on the title's blurred set
+                if (!sky && !soft && dM < _NucleoLightRimP.y && dM > _NucleoLightRimP.z)
                 {
                     float up1 = abs(LoadN(p + int2(0, 1)).a) * NUCLEO_FAR, up2 = abs(LoadN(p + int2(0, 2)).a) * NUCLEO_FAR;
                     float side = abs(LoadN(p + int2(u.x < _NucleoLightKey.x ? 1 : -1, 0)).a) * NUCLEO_FAR;
@@ -198,7 +201,25 @@ Shader "Nucleo/Composite"
                 bool outline = nd.a >= 0;
                 float3 nMe = nd.rgb * 2 - 1;
 
-                if (dMe >= 0.999)
+                // The title's set: everything beyond the blur depth is averaged over a small disc of far pixels (the props
+                // in front stay sharp and keep their outline); the palette snap below keeps it pixel art.
+                int blurR = (int)_NucleoTitle.z;
+                if (blurR > 0 && (dMe >= 0.999 || dMe * NUCLEO_FAR > _NucleoTitle.y))
+                {
+                    float3 acc = 0; float wsum = 0;
+                    [loop] for (int by = -blurR; by <= blurR; by++)
+                    [loop] for (int bx = -blurR; bx <= blurR; bx++)
+                    {
+                        if (bx * bx + by * by > blurR * blurR + blurR) continue;
+                        int2 q = clamp(p + int2(bx, by), int2(0, 0), int2(_NucleoLowSize.xy) - 1);
+                        float dq = abs(LoadN(q).a);
+                        if (dq < 0.999 && dq * NUCLEO_FAR <= _NucleoTitle.y) continue; // a prop in front: not smeared in
+                        acc += dq >= 0.999 ? Sky(q) : LOAD_TEXTURE2D(_NucleoColorTex, q).rgb;
+                        wsum += 1;
+                    }
+                    col = acc / max(wsum, 1);
+                }
+                else if (dMe >= 0.999)
                 {
                     col = Sky(p);
                 }
@@ -228,7 +249,8 @@ Shader "Nucleo/Composite"
                 // snap turned the darkening into big rings
                 col *= 1.0 - _Vignette * vig * (back ? 1.0 - _NucleoBackParams.z : 1.0);
                 if (_PaletteOn > 0.5) col = SnapToPalette(col, back);
-                if (_NucleoLight.x > 0.5) col = ZoneLight(col, p, dMe * NUCLEO_FAR, dMe >= 0.999);
+                bool hero = _NucleoTitle.x > 0 && dMe * NUCLEO_FAR < _NucleoTitle.x; // lit by its own key, not the zone's
+                if (_NucleoLight.x > 0.5 && !hero) col = ZoneLight(col, p, dMe * NUCLEO_FAR, dMe >= 0.999, blurR > 0);
                 // a vignette drains the whole frame to the corruption's grey, sky included (ending B, the village)
                 if (_NucleoStoryDrain > 0.001)
                 {

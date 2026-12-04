@@ -1,0 +1,129 @@
+{
+  "note": "The title's look (design/arte/titulo.md). Props are held on the 640x360 grid (px, y down) at a depth in front of the set; pivot = the model's bottom centre. Ramps are palette hex (shadow, mid, light, highlight). key = world direction to each prop's own light. Models: tools/art/titulo_piedra.py.",
+  "letters": {
+    "model": "titulo-letras.obj",
+    "distance": 9,
+    "sizePx": 520,
+    "byHeight": false,
+    "pivotPx": [
+      320,
+      70
+    ],
+    "rotation": [
+      16,
+      0,
+      0
+    ],
+    "key": [
+      -0.35,
+      0.8,
+      -0.6
+    ],
+    "stone": [
+      "26232c",
+      "5f5a5c",
+      "837b75",
+      "a99f8f"
+    ],
+    "moss": [
+      "1d4a2c",
+      "2b6b35",
+      "3e8c3a",
+      "5ea83f"
+    ],
+    "bands": [
+      0.08,
+      0.4,
+      0.8
+    ],
+    "crackGlow": 0.0,
+    "breathPx": 0,
+    "rim": [
+      0.0,
+      1.0,
+      0.2
+    ],
+    "rimShare": 0.0,
+    "rimColor": "9fb4e8"
+  },
+  "head": {
+    "model": "titulo-cabeza.obj",
+    "distance": 5,
+    "sizePx": 300,
+    "byHeight": true,
+    "pivotPx": [
+      320,
+      440
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "key": [
+      -0.4,
+      -0.3,
+      -0.85
+    ],
+    "stone": [
+      "1c1924",
+      "3f3b45",
+      "837b75",
+      "c99e68"
+    ],
+    "moss": [
+      "1d4a2c",
+      "2b6b35",
+      "3e8c3a",
+      "3e8c3a"
+    ],
+    "bands": [
+      0.1,
+      0.45,
+      0.82
+    ],
+    "crackGlow": 0.0,
+    "crackSpeed": 1.745,
+    "crackDepth": 0.5,
+    "crackColor": "f5b45c",
+    "breathPx": 1,
+    "breathSeconds": 3.6,
+    "rim": [
+      0.25,
+      1.0,
+      0.35
+    ],
+    "rimShare": 0.3,
+    "rimColor": "6a84b8"
+  },
+  "eyes": {
+    "ramp": [
+      "d97a3e",
+      "f5b45c",
+      "f2d27a",
+      "fffbe3"
+    ],
+    "glow": "f5b45c",
+    "glowHigh": 1.1,
+    "glowLow": 0.7,
+    "blinkEvery": 6.5,
+    "blinkSeconds": 0.16
+  },
+  "light": {
+    "biome": "titulo",
+    "color": "d4e3a0",
+    "colorK": 0.2,
+    "exposure": 0.7,
+    "shadow": "1c2446",
+    "shadowK": 0.6,
+    "contrast": 1.15,
+    "rim": "c2c8b4",
+    "rimK": 0.0
+  },
+  "heroDepth": 16,
+  "blurFrom": 18,
+  "blurRadius": 2,
+  "subtitleGap": 4,
+  "slotsTop": 96,
+  "slotGap": 5
+}

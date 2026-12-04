@@ -28,6 +28,12 @@ namespace Nucleo.World
 
         /// <summary>True while the title is shown.</summary>
         public bool Open;
+        /// <summary>The title's look (Resources/titulo.json): where the menu goes under the carved letters.</summary>
+        public TitleLookDef Look;
+        /// <summary>Grid y (px) of the carved letters' bottom (TitleProps): the subtitle goes under it.</summary>
+        public float LogoBottom = 70f;
+        /// <summary>QA (<c>-nucleoTitleNoMenu</c>): the composition alone, without slots, options or the controls line.</summary>
+        public static bool NoMenu => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoTitleNoMenu") >= 0;
 
         readonly SlotInfo[] info = new SlotInfo[Slots];
         // Esquirlas de memoria in the world (Completion.Fragments over the zones), for each slot's "esquirlas n/total".
@@ -226,28 +232,17 @@ namespace Nucleo.World
         {
             PixelUi.Begin();
             float W = PixelUi.Width, H = PixelUi.Height;
-            // Dusk over the set: the sky darkest at the top (under the logo), clearing towards the camp at the bottom.
-            Color night = PixelUi.Hex("0a1f22");
-            const int Bands = 24;
-            for (int b = 0; b < Bands; b++)
-            {
-                float k = b / (Bands - 1f);
-                night.a = Mathf.Lerp(0.66f, 0.26f, Smooth(k * 1.1f));
-                float y0 = Mathf.Floor(b * H / Bands), y1 = b == Bands - 1 ? H : Mathf.Floor((b + 1) * H / Bands);
-                PixelUi.Fill(new Rect(0, y0, W, y1 - y0), night); // bands meet edge to edge: no doubled seams
-            }
-            float core = 0.5f + 0.5f * Mathf.Sin(shownT * Mathf.PI * 2f / CorePulsePeriod);
-            const int LogoScale = 1; // the carving is baked at 5 texels per font pixel: one texel, one game pixel
-            var logo = PixelUi.CarvedTitleSize(GameTitle, LogoScale);
-            PixelUi.CarvedTitle(W / 2f, 22, GameTitle, LogoScale, core);
-            float sy = 22 + logo.y + 2;
-            PixelUi.TextCentered(W / 2f, sy, Subtitle, PixelUi.Dim);
+            // The name is carved stone in the scene (TitleProps); the subtitle hangs under it, outlined to read over the set.
+            float sy = Mathf.Round(LogoBottom + (Look?.subtitleGap ?? 4f));
+            PixelUi.TextOutlinedCentered(W / 2f, sy, Subtitle, PixelUi.Bone);
             float lw = PixelUi.Measure(Subtitle) + 24;
             PixelUi.CarvedLine(Mathf.Round(W / 2f - lw / 2f), sy + 14, lw);
             PixelUi.Crystal(Mathf.Round(W / 2f) - 3, sy + 11);
+            if (NoMenu) { PixelUi.End(); FadeOver(); return; }
 
-            const int w = 300, h = 36, gap = 6;
-            float x = Mathf.Round((W - w) / 2f), y = Mathf.Round(sy + 26);
+            const int w = 300, h = 36;
+            int gap = Mathf.RoundToInt(Look?.slotGap ?? 6f);
+            float x = Mathf.Round((W - w) / 2f), y = Mathf.Round(Mathf.Max(sy + 16, Look?.slotsTop ?? 0f));
             var e = Event.current;
             bool moved = interactive && lastMouse.x >= 0f && e.mousePosition != lastMouse;
             for (int i = 0; i < Slots; i++)
@@ -307,8 +302,14 @@ namespace Nucleo.World
                 PixelUi.Text(tx + 19, r.y + 5, label, on ? PixelUi.AmberLight : PixelUi.Bone);
             }
             if (e.type == EventType.Repaint && interactive) lastMouse = e.mousePosition;
-            PixelUi.TextCentered(W / 2f, H - 16, ControlKeys.T("ui.title.controls") + " · " + Loc.T("ui.title.language_hint", Loc.NativeName(Loc.Language)), PixelUi.Dim);
+            // over the golem's face: outlined, so it reads on the stone
+            PixelUi.TextOutlinedCentered(W / 2f, H - 14, ControlKeys.T("ui.title.controls") + " · " + Loc.T("ui.title.language_hint", Loc.NativeName(Loc.Language)), PixelUi.Dim);
             PixelUi.End();
+            FadeOver();
+        }
+
+        void FadeOver()
+        {
             float black = Black;
             if (black > 0f) PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, black));
         }

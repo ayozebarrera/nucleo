@@ -2623,6 +2623,7 @@ namespace Nucleo.World
         Light sunLight;
         Color sunColor0, clear0; float sunIntensity0;
         bool titleLook; float titleSetAt, titleAutoStart = -1f;
+        TitleProps titleProps; // the carved letters and the golem's head (design/arte/titulo.md)
 
         // The game comes out of the black the title faded into (no hard cut between the two).
         IEnumerator FadeFromBlack(float seconds)
@@ -2648,6 +2649,7 @@ namespace Nucleo.World
             kit.biome = null; // re-apply the biome even if the zone's is the same, then tint it for the dusk
             ApplyBiome("grieta");
             TitleLook(true);
+            titleProps?.Show(true); // again: the override above was cleared with the room's
             var def = TitleScreen.SetRoom();
             room = new GameObject("Room_" + def.id).AddComponent<RoomView>();
             room.Build(def, kit, new GameState());
@@ -2681,6 +2683,16 @@ namespace Nucleo.World
             if (on == titleLook) return;
             titleLook = on;
             var cam = rig != null ? rig.ColorCamera : null;
+            if (titleProps == null && on)
+            {
+                titleProps = new GameObject("TitleProps").AddComponent<TitleProps>();
+                titleProps.Rig = rig;
+                titleProps.Build(toonShader);
+                title.Look = titleProps.Def;
+            }
+            titleProps?.Show(on);
+            // the golem is the face in front of the camera: the one resting in the set would be a second golem
+            if (giantVisual != null) giantVisual.gameObject.SetActive(!on);
             if (on)
             {
                 sunColor0 = sunLight.color; sunIntensity0 = sunLight.intensity;
