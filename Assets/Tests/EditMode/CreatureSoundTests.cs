@@ -50,7 +50,7 @@ namespace Nucleo.Tests
             }
         }
 
-        static (int rate, int channels, int bits, float[] x) ReadWav(string path)
+        internal static (int rate, int channels, int bits, float[] x) ReadWav(string path)
         {
             var b = File.ReadAllBytes(path);
             Assert.That(System.Text.Encoding.ASCII.GetString(b, 0, 4), Is.EqualTo("RIFF"), path);
@@ -73,7 +73,7 @@ namespace Nucleo.Tests
             return default;
         }
 
-        static (float peakDb, float rmsDb) Levels(float[] x)
+        internal static (float peakDb, float rmsDb) Levels(float[] x)
         {
             float peak = 0f;
             foreach (var v in x) peak = Mathf.Max(peak, Mathf.Abs(v));

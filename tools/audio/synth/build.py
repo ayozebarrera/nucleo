@@ -33,6 +33,8 @@ import gen_music as M  # noqa: E402
 import gen_new as N  # noqa: E402
 import gen_bosses as B  # noqa: E402
 import gen_criaturas as C  # noqa: E402
+import gen_jefes_musica as JM  # noqa: E402
+import gen_jefes_sfx as J  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(REPO, "Assets", "Audio")
@@ -157,6 +159,11 @@ T_BOSS2 = T_MUSIC + 1.5
 add("Music", "boss_guardian_2", B.boss_guardian_2, T_BOSS2, "integrated", True)
 add("Music", "boss_guardiana", B.boss_guardiana, T_MUSIC, "integrated", True)
 add("Music", "boss_guardiana_2", B.boss_guardiana_2, T_BOSS2, "integrated", True)
+# The other bosses' themes (gen_jefes_musica.py): same levels; La Sombra has a third phase another 1.5 dB hotter.
+for nm in ("serpiente", "capataz", "centinela", "ahogado", "sombra"):
+    add("Music", f"boss_{nm}", getattr(JM, f"boss_{nm}"), T_MUSIC, "integrated", True)
+    add("Music", f"boss_{nm}_2", getattr(JM, f"boss_{nm}_2"), T_BOSS2, "integrated", True)
+add("Music", "boss_sombra_3", JM.boss_sombra_3, T_BOSS2 + 1.5, "integrated", True)
 
 
 # Own sounds for the newest creatures (gen_criaturas.py, docs/enemigos.md): tells at T_TELL like the other enemy tells,
@@ -182,6 +189,25 @@ add("Sfx", "capataz_shockwave", C.capataz_shockwave, T_ACT)
 add("Sfx", "capataz_scrape", C.capataz_scrape, T_TELL)
 add("Sfx", "capataz_slag_whistle", C.capataz_slag_whistle, T_TELL)
 add("Sfx", "capataz_cool", C.capataz_cool, T_ACT)
+
+# Own sounds for the last three bosses, the anguila and the draco (gen_jefes_sfx.py): tells at T_TELL, attacks at T_ACT,
+# the big landings, emerge, stomp and defeats at T_BIG, small details (a rune going out, an orb, a glob) at T_SOFT/T_STEP.
+JEFES = {
+    "ultimo_shield": T_TELL, "tell_ultimo_beam_low": T_TELL, "tell_ultimo_beam_high": T_TELL, "ultimo_beam": T_ACT,
+    "tell_ultimo_bash": T_TELL, "ultimo_bash": T_ACT, "tell_ultimo_leap": T_TELL, "ultimo_land": T_BIG,
+    "ultimo_awaken": T_ACT, "ultimo_pillars_rise": T_ACT, "ultimo_pillar_warn": T_TELL, "ultimo_pillar_pulse": T_ACT,
+    "ultimo_defeat": T_BIG, "ultimo_rune_out": T_SOFT, "ultimo_kneel": T_ACT,
+    "tell_ahogado_rise": T_TELL, "ahogado_sink": T_ACT, "ahogado_emerge": T_BIG, "tell_ahogado_sweep": T_TELL,
+    "ahogado_sweep": T_ACT, "tell_ahogado_spit": T_TELL, "ahogado_spit": T_TELL, "ahogado_glob": T_STEP,
+    "ahogado_phase": T_ACT, "ahogado_defeat": T_BIG,
+    "tell_sombra_punch": T_TELL, "sombra_punch": T_ACT, "tell_sombra_stomp": T_TELL, "sombra_jump": T_ACT,
+    "sombra_stomp": T_BIG, "tell_sombra_charge": T_TELL, "sombra_charge": T_ACT, "sombra_crash": T_BIG,
+    "tell_sombra_throw": T_TELL, "sombra_throw": T_TELL, "sombra_orb": T_STEP, "tell_sombra_floor": T_TELL,
+    "sombra_floor": T_ACT, "sombra_spikes": T_STEP, "sombra_phase": T_ACT, "sombra_defeat": T_BIG, "sombra_shatter": T_ACT,
+    "tell_anguila": T_TELL, "anguila_dart": T_TELL, "tell_draco": T_TELL, "draco_stoop": T_TELL,
+}
+for nm, tgt in JEFES.items():
+    add("Sfx", nm, getattr(J, nm), tgt)
 
 LOOP_SR = SR_HALF = dsp.SR // 2   # Music and Ambience are stored at 22.05 kHz to keep Assets/Audio under ~25 MB
 

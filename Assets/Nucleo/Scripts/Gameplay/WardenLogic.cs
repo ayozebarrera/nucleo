@@ -74,6 +74,53 @@ namespace Nucleo.Gameplay
         /// <summary>Seed of his choices (the same fight every run).</summary>
         public int seed = 20261205;
 
+        [Header("Sounds (Assets/Audio/Sfx clip names and volumes; tools/audio/synth/gen_jefes_sfx.py)")]
+        /// <summary>A punch on the rune shield (front, or from below).</summary>
+        public string shieldSound = "ultimo_shield";
+        public float shieldVolume = 0.45f;
+        /// <summary>Low beam telegraph (the lens charging, darker).</summary>
+        public string beamLowTellSound = "tell_ultimo_beam_low";
+        public float beamLowTellVolume = 0.8f;
+        /// <summary>High beam telegraph (an octave up, brighter).</summary>
+        public string beamHighTellSound = "tell_ultimo_beam_high";
+        public float beamHighTellVolume = 0.8f;
+        /// <summary>The beam firing.</summary>
+        public string beamSound = "ultimo_beam";
+        public float beamVolume = 0.8f;
+        /// <summary>Shield bash telegraph.</summary>
+        public string bashTellSound = "tell_ultimo_bash";
+        public float bashTellVolume = 0.8f;
+        /// <summary>The shield bash.</summary>
+        public string bashSound = "ultimo_bash";
+        public float bashVolume = 0.9f;
+        /// <summary>Leap telegraph (servo whine).</summary>
+        public string leapTellSound = "tell_ultimo_leap";
+        public float leapTellVolume = 0.8f;
+        /// <summary>The leap landing.</summary>
+        public string landSound = "ultimo_land";
+        public float landVolume = 1f;
+        /// <summary>Phase 2: every rune lights.</summary>
+        public string awakenSound = "ultimo_awaken";
+        public float awakenVolume = 0.9f;
+        /// <summary>Phase 2: the rune pillars rise.</summary>
+        public string pillarsRiseSound = "ultimo_pillars_rise";
+        public float pillarsRiseVolume = 0.8f;
+        /// <summary>One pillar warning.</summary>
+        public string pillarWarnSound = "ultimo_pillar_warn";
+        public float pillarWarnVolume = 0.6f;
+        /// <summary>One pillar pulsing.</summary>
+        public string pillarPulseSound = "ultimo_pillar_pulse";
+        public float pillarPulseVolume = 0.6f;
+        /// <summary>Defeat: the rune power drains.</summary>
+        public string defeatSound = "ultimo_defeat";
+        public float defeatVolume = 0.8f;
+        /// <summary>Defeat: one rune going out.</summary>
+        public string runeOutSound = "ultimo_rune_out";
+        public float runeOutVolume = 0.5f;
+        /// <summary>Defeat: he kneels into a statue.</summary>
+        public string kneelSound = "ultimo_kneel";
+        public float kneelVolume = 0.8f;
+
         /// <summary>Every base telegraph, for checks.</summary>
         public float[] Telegraphs => new[] { beamTelegraph, bashTelegraph, leapTelegraph, pillarWarn };
 

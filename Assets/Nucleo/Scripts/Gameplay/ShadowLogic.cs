@@ -80,6 +80,59 @@ namespace Nucleo.Gameplay
         /// <summary>Seed of his choices (the same fight every run).</summary>
         public int seed = 20261205;
 
+        [Header("Sounds (Assets/Audio/Sfx clip names and volumes; tools/audio/synth/gen_jefes_sfx.py)")]
+        /// <summary>Punch telegraph.</summary>
+        public string punchTellSound = "tell_sombra_punch";
+        public float punchTellVolume = 0.8f;
+        /// <summary>The punch.</summary>
+        public string punchSound = "sombra_punch";
+        public float punchVolume = 1f;
+        /// <summary>Stomp telegraph.</summary>
+        public string stompTellSound = "tell_sombra_stomp";
+        public float stompTellVolume = 1f;
+        /// <summary>It jumps for the stomp.</summary>
+        public string stompJumpSound = "sombra_jump";
+        public float stompJumpVolume = 0.9f;
+        /// <summary>The stomp landing.</summary>
+        public string stompSound = "sombra_stomp";
+        public float stompVolume = 1f;
+        /// <summary>Charge telegraph.</summary>
+        public string chargeTellSound = "tell_sombra_charge";
+        public float chargeTellVolume = 0.9f;
+        /// <summary>The charge.</summary>
+        public string chargeSound = "sombra_charge";
+        public float chargeVolume = 1f;
+        /// <summary>The charge ending in the wall.</summary>
+        public string crashSound = "sombra_crash";
+        public float crashVolume = 1f;
+        /// <summary>Throw telegraph (gathering the orbs).</summary>
+        public string throwTellSound = "tell_sombra_throw";
+        public float throwTellVolume = 0.8f;
+        /// <summary>The orbs thrown.</summary>
+        public string throwSound = "sombra_throw";
+        public float throwVolume = 1f;
+        /// <summary>An orb bursting on the floor.</summary>
+        public string orbSound = "sombra_orb";
+        public float orbVolume = 0.6f;
+        /// <summary>Corrupted floor telegraph.</summary>
+        public string floorTellSound = "tell_sombra_floor";
+        public float floorTellVolume = 0.9f;
+        /// <summary>The floor sections marked.</summary>
+        public string floorSound = "sombra_floor";
+        public float floorVolume = 0.8f;
+        /// <summary>A floor section bursting into spikes.</summary>
+        public string spikesSound = "sombra_spikes";
+        public float spikesVolume = 0.6f;
+        /// <summary>Phase change.</summary>
+        public string phaseSound = "sombra_phase";
+        public float phaseVolume = 1f;
+        /// <summary>Defeat (it undoes into light).</summary>
+        public string defeatSound = "sombra_defeat";
+        public float defeatVolume = 1f;
+        /// <summary>Defeat: its crystals bursting off.</summary>
+        public string shatterSound = "sombra_shatter";
+        public float shatterVolume = 0.9f;
+
         /// <summary>Every base telegraph (and the floor warning), for checks.</summary>
         public float[] Telegraphs => new[] { punchTelegraph, stompTelegraph, chargeTelegraph, throwTelegraph, floorTelegraph + floorWarn };
 

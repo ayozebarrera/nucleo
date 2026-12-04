@@ -28,5 +28,16 @@
   "calmColor": "cfe8e0", "calmColorK": 0.5, "calmShadow": "16262a", "calmShadowK": 0.4,
   "calmRim": "d8f0e8", "calmRimK": 0.4, "calmExposure": 1.05, "calmContrast": 1.08, "calmFade": 3,
 
+  "_sounds": "gen_jefes_sfx.py clip names and volumes",
+  "sinkSound": "ahogado_sink", "sinkVolume": 0.7,
+  "riseTellSound": "tell_ahogado_rise", "riseTellVolume": 0.7,
+  "riseSound": "ahogado_emerge", "riseVolume": 0.8,
+  "sweepTellSound": "tell_ahogado_sweep", "sweepTellVolume": 0.7,
+  "sweepSound": "ahogado_sweep", "sweepVolume": 0.8,
+  "spitTellSound": "tell_ahogado_spit", "spitTellVolume": 0.7,
+  "spitSound": "ahogado_spit", "spitVolume": 0.7,
+  "globSound": "ahogado_glob", "globVolume": 0.5,
+  "phase2Sound": "ahogado_phase", "phase2Volume": 0.8,
+  "defeatSound": "ahogado_defeat", "defeatVolume": 0.8,
   "seed": 20261205
 }

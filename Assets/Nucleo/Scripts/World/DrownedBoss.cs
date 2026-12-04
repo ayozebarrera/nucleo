@@ -50,6 +50,7 @@ namespace Nucleo.World
         int punchFrame = -1, mouthV = -1;
         bool punchResult, engaged, hitThisAttack, corpse;
         DrownedState lastState = DrownedState.Dormant;
+        bool phase2Heard;
         ZoneLightDef calmLight;
         Transform tellTip;
         BakedPlayer tellAnim;
@@ -360,7 +361,7 @@ namespace Nucleo.World
             ClearAttacks();
             if (col != null) col.enabled = false;
             game.Shake(0.3f);
-            Sfx("boss_slam", 0.7f);
+            Sfx(cfg.defeatSound, cfg.defeatVolume);
             anim.Play("Hit", false, true);
         }
 
@@ -448,6 +449,7 @@ namespace Nucleo.World
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
+            if (brain.Phase2 && !phase2Heard && st != DrownedState.Defeated) { phase2Heard = true; Sfx(cfg.phase2Sound, cfg.phase2Volume); }
             if (BossHazards.Active) PilotReport(st);
 
             float k = brain.TelegraphProgress, targetLean = 0f, glow = 0f, targetSink = 0f;
@@ -620,16 +622,16 @@ namespace Nucleo.World
             {
                 case DrownedState.Sink:
                     Debug.Log($"[Drowned] sink t={Time.time:F2}");
-                    Sfx("splash", 0.7f);
+                    Sfx(cfg.sinkSound, cfg.sinkVolume);
                     break;
                 case DrownedState.RiseTelegraph:
                     Debug.Log($"[Drowned] telegraph rise t={Time.time:F2} tel={brain.TelegraphTime:F2} at={brain.RiseX:F1}");
-                    Sfx("tell_escarabajo", 0.7f);
+                    Sfx(cfg.riseTellSound, cfg.riseTellVolume);
                     break;
                 case DrownedState.SweepTelegraph:
                     Debug.Log($"[Drowned] telegraph sweep t={Time.time:F2} tel={brain.TelegraphTime:F2} from={brain.SweepX:F1} dir={brain.SweepDir}");
                     anim.Play("Slam", false, true); anim.Speed = 0f;
-                    Sfx("tell_brote", 0.7f);
+                    Sfx(cfg.sweepTellSound, cfg.sweepTellVolume);
                     break;
                 case DrownedState.Sweep:
                     if (tellTip != null) { live.Remove(tellTip.gameObject); Destroy(tellTip.gameObject); tellTip = null; tellAnim = null; }
@@ -637,7 +639,7 @@ namespace Nucleo.World
                 case DrownedState.SpitTelegraph:
                     Debug.Log($"[Drowned] telegraph spit t={Time.time:F2} tel={brain.TelegraphTime:F2}");
                     anim.Play("Spit", false, true); anim.Speed = 0f;
-                    Sfx("tell_polilla", 0.7f);
+                    Sfx(cfg.spitTellSound, cfg.spitTellVolume);
                     break;
                 case DrownedState.RiseRecover:
                 case DrownedState.SweepRecover:
@@ -652,7 +654,7 @@ namespace Nucleo.World
         {
             Debug.Log($"[Drowned] risen x={x:F1} t={Time.time:F2}");
             game.Shake(0.22f);
-            Sfx("boss_slam", 0.8f);
+            Sfx(cfg.riseSound, cfg.riseVolume);
             Splash(x - 0.8f, 1.5f); Splash(x + 0.8f, 1.5f);
             game.Fx.Play("heavy-landing", new Vector3(x, floorY, 0f), 1.4f, false, -1.1f);
             for (int i = 0; i < 6; i++) Bubble(x + (i - 2.5f) * 0.5f, 0.3f);
@@ -662,7 +664,7 @@ namespace Nucleo.World
         {
             Debug.Log($"[Drowned] sweep from={x:F1} dir={dir} t={Time.time:F2}");
             game.Shake(0.12f);
-            Sfx("ram", 0.8f);
+            Sfx(cfg.sweepSound, cfg.sweepVolume);
             var go = new GameObject("DrownedSweep");
             go.transform.position = new Vector3(x, floorY, 0f);
             go.AddComponent<DrownedSweep>().Init(game, this, x, dir, brain.X, cfg);
@@ -686,7 +688,7 @@ namespace Nucleo.World
         void OnSpat(float[] xs)
         {
             Debug.Log($"[Drowned] spit {string.Join(",", Array.ConvertAll(xs, v => v.ToString("F1")))} t={Time.time:F2}");
-            Sfx("splash", 0.6f);
+            Sfx(cfg.spitSound, cfg.spitVolume);
             var from = throat != null ? (Vector2)throat.position : new Vector2(brain.X, floorY + cfg.height * 0.7f);
             for (int i = 0; i < xs.Length; i++)
             {
@@ -703,6 +705,9 @@ namespace Nucleo.World
         }
 
         /// <summary>A glob landed: splash and a puddle.</summary>
+        /// <summary>The tuning (the globs read their landing sound from it).</summary>
+        internal DrownedConfig Cfg => cfg;
+
         internal void GlobLanded(float x)
         {
             if (brain == null || brain.State == DrownedState.Defeated) return;
@@ -872,7 +877,7 @@ namespace Nucleo.World
             {
                 game.Fx.Play("drip-splash", new Vector3(to.x, to.y, 0f), 1.1f, false, -1.1f);
                 game.Fx.Play("drip-splash", new Vector3(to.x + 0.4f, to.y, 0f), 0.8f, true, -1.1f);
-                Nucleo.Audio.NucleoAudio.Current?.Play("splash", new Vector3(to.x, to.y, 0f), 0.4f);
+                Nucleo.Audio.NucleoAudio.Current?.Play(boss.Cfg.globSound, new Vector3(to.x, to.y, 0f), boss.Cfg.globVolume);
                 boss.GlobLanded(to.x);
                 Destroy(gameObject);
             }

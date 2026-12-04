@@ -67,6 +67,38 @@ namespace Nucleo.Gameplay
         /// <summary>Seed of its choices (the same fight every run).</summary>
         public int seed = 20261205;
 
+        [Header("Sounds (Assets/Audio/Sfx clip names and volumes; tools/audio/synth/gen_jefes_sfx.py)")]
+        /// <summary>It sinks back into the pit.</summary>
+        public string sinkSound = "ahogado_sink";
+        public float sinkVolume = 0.7f;
+        /// <summary>Rise telegraph (bubbles boiling up).</summary>
+        public string riseTellSound = "tell_ahogado_rise";
+        public float riseTellVolume = 0.7f;
+        /// <summary>It bursts out of the pit.</summary>
+        public string riseSound = "ahogado_emerge";
+        public float riseVolume = 0.8f;
+        /// <summary>Sweep telegraph (the tentacle coils).</summary>
+        public string sweepTellSound = "tell_ahogado_sweep";
+        public float sweepTellVolume = 0.7f;
+        /// <summary>The tentacle row sweeping.</summary>
+        public string sweepSound = "ahogado_sweep";
+        public float sweepVolume = 0.8f;
+        /// <summary>Spit telegraph (the throat swells).</summary>
+        public string spitTellSound = "tell_ahogado_spit";
+        public float spitTellVolume = 0.7f;
+        /// <summary>The globs leaving its throat.</summary>
+        public string spitSound = "ahogado_spit";
+        public float spitVolume = 0.7f;
+        /// <summary>A glob landing (a puddle made).</summary>
+        public string globSound = "ahogado_glob";
+        public float globVolume = 0.5f;
+        /// <summary>Phase 2 starting.</summary>
+        public string phase2Sound = "ahogado_phase";
+        public float phase2Volume = 0.8f;
+        /// <summary>Defeat.</summary>
+        public string defeatSound = "ahogado_defeat";
+        public float defeatVolume = 0.8f;
+
         /// <summary>Every base telegraph, for checks.</summary>
         public float[] Telegraphs => new[] { riseTelegraph, sweepTelegraph, spitTelegraph };
 
