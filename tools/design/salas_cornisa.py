@@ -75,6 +75,7 @@ ledge(r, 1, 138, 8, 35)
 r.put(30, 2, "W").put(60, 7, "e").put(100, 7, "q").put(113, 7, "d")     # a stone-people centinela still guarding the seal
 r.fill(118, 7, 134, 8).carve(124, 7, 128, 11).fill(124, 8, 128, 8, "Q")   # the well mouth, closed by the seal
 r.door_side("B", 124, 128, "3")
+r.carve(135, 8, 138, 8)          # the path steps down to the door's sill: on row 8 the 2.3 m body hit its lintel
 r.door_side("L", 6, 8, "1").door_side("R", 6, 8, "2")
 r.save({"1": "K4.2", "2": "K6.1", "3": "H1.1"}, sky=True, mapxy=(23, 0),
        note="Termina en el brocal: el sello del Pozo en el suelo (se abre con los cuatro recuerdos). Una larva y un "
