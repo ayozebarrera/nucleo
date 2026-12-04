@@ -80,6 +80,7 @@ una celda más cerca de la puerta que ya no trepa). Tests `NavPilotWallTests` (2
 | Sala | Resultado | Notas |
 |---|---|---|
 | R2 (tramo 2) | OK, 10.7 s, 0 golpes | `Builds/r2/traza2`: 6 saltos de pared en zigzag (y de 2.8 a 13.3 en 2.2 s). R7 llegada OK |
+| aguas-1 (13 salas, regresión) | 13/13 OK | M2 26.9 s y 26.3 s; el paso a la trepa no se activa con un destino de nado |
 
 La sala se sube de verdad con TREPAR (`GiantMotor.StepWall`): el validador no la da por buena de más, aunque el primer
 agarre es justo (0.35 m de pared a la altura de la cabeza en lo alto del salto; un jugador tiene ~0.3 s para pegarse).

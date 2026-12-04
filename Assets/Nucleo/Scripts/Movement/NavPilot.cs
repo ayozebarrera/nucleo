@@ -561,14 +561,14 @@ namespace Nucleo.Movement
             return 0;
         }
 
-        // The field climbs (cell x, row y) as a wall: its next step is up, a Climb, and no vine is there (salas_lib plays
-        // a wall beside an airborne body like a vine with TREPAR).
+        // The field climbs (cell x, row y) as a wall: its next step is up, a Climb, and no vine or water is there
+        // (salas_lib plays a wall beside an airborne body like a vine with TREPAR; without it a Climb is a vine or a swim).
         bool WallClimbFrom(Leg l, int x, int y)
         {
             if (!field.TryGetValue(Key(x, y), out var w) || w.tag != Climb || w.ny >= y) return false;
             for (int row = y - 2; row <= y; row++)
                 for (int c = x; c <= x + 1; c++)
-                    if (At(c, row) == 'v') return false;
+                    if (At(c, row) == 'v' || WaterCells.IsWater(At(c, row))) return false; // a vine, or a swim up
             return true;
         }
 
