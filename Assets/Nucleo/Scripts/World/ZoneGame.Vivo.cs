@@ -27,6 +27,7 @@ namespace Nucleo.World
         {
             if (LivingWorld.Migrate(state, zones, LivingCfg)) Debug.Log($"[Vivo] old save migrated: {state.roomLife.Count} clean rooms loaded grown");
             livingFlagCount = -1;
+            CampStages();
         }
 
         /// <summary>QA arguments, after -nucleoPurified / -nucleoFlags have been applied.</summary>
@@ -48,6 +49,7 @@ namespace Nucleo.World
         void LivingBeforeBuild(RoomDef def, bool storySet)
         {
             var cfg = LivingCfg;
+            if (!storySet && def.id == "G1") CampStages(); // mundo-vivo.md C.5: checked on entering G1 and on loading
             roomLook = storySet ? new LivingWorld.Look(RoomLifeState.Clean, 0, 0, false) : LivingWorld.Enter(def, zone, state, cfg);
             kit.look = new RoomLook { Look = roomLook, Scales = LivingWorld.Scales(roomLook.Level, zone.zone, cfg), CorruptCritters = cfg.corruptCritters };
             zoneCuredHere = !storySet && LivingWorld.CuredHere(zone, def.id, state, cfg);
@@ -70,6 +72,14 @@ namespace Nucleo.World
             if (!LivingWorld.CuredHere(zone, def.id, state, LivingCfg)) return music;
             var cured = a.Mix.CuredMusicFor(zone.biome);
             return !string.IsNullOrEmpty(cured) && a.Has(cured) ? cured : music;
+        }
+
+        /// <summary>The camp's completion stages (mundo-vivo.md C.1): flags set once the percent is crossed, never removed.</summary>
+        void CampStages()
+        {
+            if (vetaCatalog == null || camp == null) return;
+            int pct = Completion.Percent(state, zones, vetaCatalog.vetas.Length);
+            foreach (var f in CampGrowth.UpdateStages(state, pct, camp.Config.stages)) Debug.Log($"[Vivo] camp stage {f} at {pct} %");
         }
 
         /// <summary>The zone light's cured share (ZoneLightDriver.CuredK).</summary>

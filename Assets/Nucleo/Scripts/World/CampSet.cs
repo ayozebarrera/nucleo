@@ -216,7 +216,22 @@ namespace Nucleo.World
                 if (slots.TryGetValue("belt", out var b) && b.go != null) b.go.SetActive(show);
             }
             if (camp.Version != version) { version = camp.Version; Refresh(true); }
+            Chime(g);
         }
+
+        float chimeAt = -99f;
+        // The chime sounds very softly when the golem passes close under it (mundo-vivo.md C.1, C3).
+        void Chime(ZoneGame g)
+        {
+            if (g == null || !show(g) || !slots.TryGetValue("x:carrillon", out var c) || c.go == null) return;
+            var ch = camp.View.chime;
+            if (ch == null || Time.time - chimeAt < ch.cooldown) return;
+            if (Mathf.Abs(g.PlayerPosition.x - c.go.transform.position.x) > ch.radius) return;
+            chimeAt = Time.time;
+            Nucleo.Audio.NucleoAudio.Current?.Play(ch.sound, c.go.transform.position, ch.volume);
+        }
+
+        static bool show(ZoneGame g) => !g.TitleOpen;
 
         void Refresh(bool animate)
         {
@@ -233,6 +248,10 @@ namespace Nucleo.World
             foreach (var r in c.requests)
                 if (!string.IsNullOrEmpty(r.lent) && st.camp && !Camp.LentAway(state, r) && v.Look("belt:" + r.lent) != null) { belt = "belt:" + r.lent; break; }
             Set("belt", hips != null ? belt : null, CampView.V3(v.belt), null, false, hips);
+            // mundo-vivo.md part C: what comes with the stages and the milestones, and the chalk map of the descent
+            foreach (var x in c.extras)
+                changed |= Set("x:" + x.id, CampGrowth.Shows(state, x) ? x.look : null, CampView.V3(x.at), null, animate);
+            changed |= SetChalk(animate);
             if (changed && animate) Nucleo.Audio.NucleoAudio.Current?.Play(v.appearSound, transform.position, v.appearVolume);
             Debug.Log($"[Camp] {st}");
         }
@@ -258,6 +277,41 @@ namespace Nucleo.World
                 }
             }
             slots[slot] = (look, go, swarm);
+            return true;
+        }
+
+        // The chalk map (C.2): drawn again only when what it shows changes (a band, the core).
+        bool SetChalk(bool animate)
+        {
+            var c = camp.Config.chalk;
+            string key = null;
+            if (CampGrowth.ChalkShown(state, c))
+            {
+                var bands = CampGrowth.ChalkBands(state, c, ZoneGame.Current != null ? ZoneGame.Current.LivingCfg : null);
+                key = "chalk:" + string.Join(",", System.Array.ConvertAll(bands, b => b ?? "-")) + (CampGrowth.ChalkCore(state, c) ? ":core" : "");
+            }
+            slots.TryGetValue("chalk", out var cur);
+            if (cur.look == key) return false;
+            if (cur.go != null) Destroy(cur.go);
+            GameObject go = null;
+            if (key != null)
+            {
+                var bands = CampGrowth.ChalkBands(state, c, ZoneGame.Current != null ? ZoneGame.Current.LivingCfg : null);
+                var size = new Vector2(c.width, c.height) * CampArt.Pixel;
+                go = new GameObject("ChalkMap");
+                go.transform.SetParent(root, false);
+                go.transform.localPosition = CampView.V3(c.at);
+                int n = 0;
+                foreach (var (mask, colour) in ChalkMap.Draw(c.width, c.height, bands, CampGrowth.ChalkCore(state, c)))
+                {
+                    // flat chalk with a faint glow of its own: under the awning's shade the lit ramp would swallow it
+                    var mat = GlyphArt.Ink(kit.coat, colour, colour, colour, colour, Nucleo.Rendering.NucleoPalette.Hex(colour) * 0.3f);
+                    mat.SetTexture("_MainTex", mask);
+                    GlyphArt.Put(go.transform, "Chalk" + n, -1, size, mat, new Vector3(size.x * 0.5f, -size.y * 0.5f, -0.005f * n++));
+                }
+                if (animate) go.AddComponent<CampAppear>().seconds = camp.View.appearSeconds;
+            }
+            slots["chalk"] = (key, go, null);
             return true;
         }
 

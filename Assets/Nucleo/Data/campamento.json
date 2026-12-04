@@ -525,6 +525,83 @@
    ],
    "emission": "c99e68",
    "glow": 0.8
+  },
+  {
+   "name": "estera",
+   "ramp": [
+    "3a1420",
+    "5a2430",
+    "8a3a3a",
+    "b8813f"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "esteraOcre",
+   "ramp": [
+    "5a3d2b",
+    "8a5a2a",
+    "b8813f",
+    "d9a85c"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "brasa",
+   "ramp": [
+    "7f2a14",
+    "d97a3e",
+    "f5b45c",
+    "fffbe3"
+   ],
+   "emission": "f5b45c",
+   "glow": 1.1
+  },
+  {
+   "name": "algaLuz",
+   "ramp": [
+    "5f7f96",
+    "8fa6b8",
+    "bcd4e6",
+    "eef6ff"
+   ],
+   "emission": "bcd4e6",
+   "glow": 0.8
+  },
+  {
+   "name": "setaLuz",
+   "ramp": [
+    "168089",
+    "4fd0c4",
+    "f2d27a",
+    "fffbe3"
+   ],
+   "emission": "4fd0c4",
+   "glow": 0.9
+  },
+  {
+   "name": "pluma",
+   "ramp": [
+    "837b75",
+    "b3a796",
+    "d9ccb4",
+    "f2e8d0"
+   ],
+   "emission": "",
+   "glow": 0
+  },
+  {
+   "name": "maceta",
+   "ramp": [
+    "5a2a1a",
+    "7f3f24",
+    "a65a34",
+    "c9804a"
+   ],
+   "emission": "",
+   "glow": 0
   }
  ],
  "looks": [
@@ -1785,10 +1862,10 @@
       0
      ],
      "size": [
-        0.21,
-        0.28,
-        0.21
-       ],
+      0.21,
+      0.28,
+      0.21
+     ],
      "rot": [
       0,
       0,
@@ -1871,6 +1948,741 @@
      "pulse": true
     }
    ]
+  },
+  {
+   "name": "mesa",
+   "pieces": [
+    {
+     "model": "stone_largeA",
+     "at": [
+      -0.36,
+      0,
+      0
+     ],
+     "size": [
+      0.3,
+      0.58,
+      0.34
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedra",
+     "mats": []
+    },
+    {
+     "model": "stone_largeA",
+     "at": [
+      0.36,
+      0,
+      0
+     ],
+     "size": [
+      0.3,
+      0.58,
+      0.34
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "mat": "piedra",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      0,
+      0.58,
+      0
+     ],
+     "size": [
+      1.0,
+      0.06,
+      0.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "maderaClara",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      -0.22,
+      0.64,
+      -0.05
+     ],
+     "size": [
+      0.22,
+      0.02,
+      0.04
+     ],
+     "rot": [
+      0,
+      25,
+      0
+     ],
+     "mat": "hierro",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0.05,
+      0.64,
+      0.06
+     ],
+     "size": [
+      0.12,
+      0.04,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "madera",
+     "mats": []
+    },
+    {
+     "model": "lab-flask",
+     "at": [
+      0.3,
+      0.64,
+      0.02
+     ],
+     "size": [
+      0.1,
+      0.12,
+      0.1
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "laton",
+     "mats": [
+      "lab_glass=vidrio"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "lona-trasera",
+   "pieces": [
+    {
+     "model": "planks",
+     "at": [
+      0,
+      0.05,
+      0
+     ],
+     "size": [
+      2.75,
+      1.7,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "lona",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "estera",
+   "pieces": [
+    {
+     "model": "planks",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      1.2,
+      0.03,
+      0.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "estera",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      -0.3,
+      0.005,
+      0
+     ],
+     "size": [
+      0.12,
+      0.032,
+      0.52
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "esteraOcre",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      0.3,
+      0.005,
+      0
+     ],
+     "size": [
+      0.12,
+      0.032,
+      0.52
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "esteraOcre",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "flores-casa",
+   "pieces": [
+    {
+     "model": "Flower_3_Group",
+     "at": [
+      -0.5,
+      0,
+      0
+     ],
+     "size": [
+      0,
+      0.3,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "florAmbar",
+     "mats": [],
+     "sway": 5
+    },
+    {
+     "model": "Flower_4_Group",
+     "at": [
+      0.5,
+      0,
+      0.05
+     ],
+     "size": [
+      0,
+      0.26,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "florAmbar",
+     "mats": [],
+     "sway": 5
+    }
+   ]
+  },
+  {
+   "name": "carrillon",
+   "pieces": [
+    {
+     "model": "planks",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.6,
+      0.03,
+      0.03
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "madera",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      -0.24,
+      -0.24,
+      0
+     ],
+     "size": [
+      0.012,
+      0.24,
+      0.012
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "cuerda",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      -0.12,
+      -0.27999999999999997,
+      0
+     ],
+     "size": [
+      0.012,
+      0.27999999999999997,
+      0.012
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "cuerda",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      0.0,
+      -0.24,
+      0
+     ],
+     "size": [
+      0.012,
+      0.24,
+      0.012
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "cuerda",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      0.12,
+      -0.27999999999999997,
+      0
+     ],
+     "size": [
+      0.012,
+      0.27999999999999997,
+      0.012
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "cuerda",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      0.24,
+      -0.24,
+      0
+     ],
+     "size": [
+      0.012,
+      0.24,
+      0.012
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "cuerda",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      -0.24,
+      -0.33,
+      0
+     ],
+     "size": [
+      0.07,
+      0.09,
+      0.07
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedraLuz",
+     "mats": [],
+     "pulse": true
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      -0.12,
+      -0.37,
+      0
+     ],
+     "size": [
+      0.07,
+      0.09,
+      0.07
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedraLuz",
+     "mats": [],
+     "pulse": true
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0.0,
+      -0.33,
+      0
+     ],
+     "size": [
+      0.07,
+      0.09,
+      0.07
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedraLuz",
+     "mats": [],
+     "pulse": true
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0.12,
+      -0.37,
+      0
+     ],
+     "size": [
+      0.07,
+      0.09,
+      0.07
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedraLuz",
+     "mats": [],
+     "pulse": true
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0.24,
+      -0.33,
+      0
+     ],
+     "size": [
+      0.07,
+      0.09,
+      0.07
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedraLuz",
+     "mats": [],
+     "pulse": true
+    }
+   ]
+  },
+  {
+   "name": "sitio",
+   "pieces": [
+    {
+     "model": "stone_largeA",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      1.25,
+      0.34,
+      0.72
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedra",
+     "mats": []
+    },
+    {
+     "model": "stone_largeA",
+     "at": [
+      0,
+      0.27,
+      -0.02
+     ],
+     "size": [
+      0.8,
+      0.08,
+      0.44
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "luzApagada",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "cuenco",
+   "pieces": [
+    {
+     "model": "lab-bowl",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.34,
+      0.14,
+      0.34
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedra",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0,
+      0.08,
+      0
+     ],
+     "size": [
+      0.26,
+      0.03,
+      0.26
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "aguaLuz",
+     "mats": []
+    },
+    {
+     "model": "plant_flatShort",
+     "at": [
+      0.03,
+      0.08,
+      0
+     ],
+     "size": [
+      0,
+      0.16,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "algaLuz",
+     "mats": [],
+     "sway": 6
+    }
+   ]
+  },
+  {
+   "name": "brasa",
+   "pieces": [
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0,
+      0.02,
+      0
+     ],
+     "size": [
+      0.09,
+      0.06,
+      0.08
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "brasa",
+     "mats": [],
+     "ring": 4,
+     "ringRadius": [
+      0.13,
+      0.1
+     ],
+     "pulse": true
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0.02,
+      0.06,
+      -0.02
+     ],
+     "size": [
+      0.1,
+      0.08,
+      0.09
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "brasa",
+     "mats": [],
+     "pulse": true,
+     "halo": "f5b45c",
+     "haloRadius": 1.1,
+     "haloGlow": 0.28
+    }
+   ]
+  },
+  {
+   "name": "maceta",
+   "pieces": [
+    {
+     "model": "lab-bowl",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.3,
+      0.16,
+      0.3
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "maceta",
+     "mats": []
+    },
+    {
+     "model": "Mushroom_Common",
+     "at": [
+      0,
+      0.1,
+      0
+     ],
+     "size": [
+      0,
+      0.24,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "setaLuz",
+     "mats": [],
+     "pulse": true,
+     "halo": "4fd0c4",
+     "haloRadius": 0.5,
+     "haloGlow": 0.2
+    }
+   ]
+  },
+  {
+   "name": "pluma",
+   "pieces": [
+    {
+     "model": "Fern_1",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      0.1,
+      0.5,
+      0.03
+     ],
+     "rot": [
+      0,
+      0,
+      -28
+     ],
+     "mat": "pluma",
+     "mats": [],
+     "sway": 4
+    }
+   ]
   }
  ],
  "belt": [
@@ -1879,8 +2691,15 @@
   -0.22
  ],
  "light": {
-  "at": [0.6, 1.0, 0.3],
-  "radius": [6.6, 2.8],
+  "at": [
+   0.6,
+   1.0,
+   0.3
+  ],
+  "radius": [
+   6.6,
+   2.8
+  ],
   "edge": 0.35,
   "exposure": 1.0,
   "lift": 0.006,
@@ -1890,5 +2709,183 @@
   "color": "f5b45c",
   "colorK": 0.3,
   "far": 0.15
+ },
+ "_growth": "design/narrativa/mundo-vivo.md part C: 'stages' set campamento:etapa:N at 25/50/75/100 % of Completion; 'extras' show while every 'need' holds (keys or flag:<id>), each appearing when the friend finishes the line that tells it; 'chalk' is the map of the descent on the rock behind the awning (one band per cured zone, top to bottom, colours from mundo-vivo.json). Trails (RASTRO_*) wait for part B.",
+ "stages": [
+  {
+   "percent": 25,
+   "flag": "campamento:etapa:1"
+  },
+  {
+   "percent": 50,
+   "flag": "campamento:etapa:2"
+  },
+  {
+   "percent": 75,
+   "flag": "campamento:etapa:3"
+  },
+  {
+   "percent": 100,
+   "flag": "campamento:etapa:4"
+  }
+ ],
+ "extras": [
+  {
+   "id": "mesa",
+   "look": "mesa",
+   "at": [
+    2.1,
+    0,
+    1.8
+   ],
+   "need": [
+    "flag:dlg:etapa-mesa"
+   ]
+  },
+  {
+   "id": "lona",
+   "look": "lona-trasera",
+   "at": [
+    -2.9,
+    0,
+    2.3
+   ],
+   "need": [
+    "flag:dlg:etapa-casa"
+   ]
+  },
+  {
+   "id": "estera",
+   "look": "estera",
+   "at": [
+    -0.2,
+    0,
+    0.8
+   ],
+   "need": [
+    "flag:dlg:etapa-casa"
+   ]
+  },
+  {
+   "id": "flores",
+   "look": "flores-casa",
+   "at": [
+    5.3,
+    0,
+    0.9
+   ],
+   "need": [
+    "flag:dlg:etapa-casa",
+    "flag:dlg:trae-agua"
+   ]
+  },
+  {
+   "id": "carrillon",
+   "look": "carrillon",
+   "at": [
+    -1.3,
+    1.4,
+    1.0
+   ],
+   "need": [
+    "flag:dlg:etapa-hogar"
+   ]
+  },
+  {
+   "id": "sitio",
+   "look": "sitio",
+   "at": [
+    1.8,
+    0,
+    0.75
+   ],
+   "need": [
+    "flag:dlg:etapa-sitio"
+   ]
+  },
+  {
+   "id": "cuenco",
+   "look": "cuenco",
+   "at": [
+    -2.9,
+    0,
+    1.3
+   ],
+   "need": [
+    "flag:dlg:brizna-aguas"
+   ]
+  },
+  {
+   "id": "brasa",
+   "look": "brasa",
+   "at": [
+    -0.95,
+    0,
+    0.25
+   ],
+   "need": [
+    "flag:dlg:brizna-hornos"
+   ]
+  },
+  {
+   "id": "maceta",
+   "look": "maceta",
+   "at": [
+    2.2,
+    0,
+    0.9
+   ],
+   "need": [
+    "flag:dlg:brizna-sima"
+   ]
+  },
+  {
+   "id": "pluma",
+   "look": "pluma",
+   "at": [
+    -3.9,
+    2.0,
+    1.0
+   ],
+   "need": [
+    "flag:dlg:brizna-cornisa"
+   ]
+  }
+ ],
+ "chalk": {
+  "need": [
+   "flag:G11:boss"
+  ],
+  "orAny": [
+   "flag:dlg:tras-guardian",
+   "FUERZA"
+  ],
+  "core": [
+   "flag:N2:boss",
+   "flag:dlg:fin_cerca"
+  ],
+  "zones": [
+   "G",
+   "B",
+   "L",
+   "M",
+   "F",
+   "S",
+   "K",
+   "R"
+  ],
+  "at": [
+   -1.0,
+   3.0,
+   2.6
+  ],
+  "width": 22,
+  "height": 58
+ },
+ "chime": {
+  "sound": "chime_stones",
+  "volume": 0.3,
+  "radius": 1.6,
+  "cooldown": 5.0
  }
 }

@@ -110,6 +110,20 @@ namespace Nucleo.World
         public float shoulderScale = 1f;
     }
 
+    /// <summary>The chime's sound (campamento.json "chime").</summary>
+    [Serializable]
+    public sealed class CampChimeView
+    {
+        /// <summary>Sound, volume, how near the golem's centre passes (m, along x) and the least time between two.</summary>
+        public string sound = "chime_stones";
+        /// <summary>Volume.</summary>
+        public float volume = 0.3f;
+        /// <summary>Radius (m).</summary>
+        public float radius = 1.6f;
+        /// <summary>Cooldown (s).</summary>
+        public float cooldown = 5f;
+    }
+
     /// <summary>campamento.json as the view reads it (the rules read the same file as <see cref="CampConfig"/>).</summary>
     [Serializable]
     public sealed class CampView
@@ -138,6 +152,8 @@ namespace Nucleo.World
         /// <summary>The camp's own warm light (design/arte/luz-zonas.md, "Luz local"): the fire lifts the Grieta's exposure
         /// round the camp so its small things read; null or no radius: none.</summary>
         public LightPoolDef light;
+        /// <summary>The chime of glowing stones (mundo-vivo.md C.1, C3): its sound when the golem passes close.</summary>
+        public CampChimeView chime = new();
 
         /// <summary>A look by name, or null.</summary>
         public CampLookDef Look(string name) => Array.Find(looks, l => l.name == name);
