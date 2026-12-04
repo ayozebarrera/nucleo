@@ -15,6 +15,10 @@ Usage:
   --rename  INDEX=NAME renames a submesh (two submeshes the source gives the same material name, e.g. the spiky blob's
             eye white and its spikes, so the game can paint them apart).
   --scale   scales one axis of every frame about the model's centre line (x = 0 or z = 0; y about the floor, y = 0).
+  --carve   NAME=SOURCE:COND[&COND...]: triangles of submesh SOURCE whose rest-pose centre meets every COND move to a
+            new submesh NAME, so the game can paint that region on its own when the source gives it no material or bone
+            of its own (the crab's shell dome and its claws, all "Main" on one body bone). COND is an axis and a bound
+            in model units: "y>0.9", "x<-0.7", or "ax>0.7" for |x| > 0.7. Applied in order, after --rename and --drop.
   --still   CLIP@FRAME=NAME: a new one-frame clip NAME holding frame FRAME of CLIP (a pose the source has no clip for:
             the root bat's wings-down flight frame, hung upside down by the game, is its "hang").
 
@@ -176,6 +180,37 @@ def pull(subs, clips, material, r0, k):
     return len(vs)
 
 
+def carve(subs, clips, name, source, conds):
+    rest = clips[0][2][0]
+    tests = []
+    for c in conds:
+        op = ">" if ">" in c else "<"
+        ax, v = c.split(op)
+        tests.append((ax.startswith("a"), "xyz".index(ax[-1]), op, float(v)))
+
+    def inside(tri):
+        for mag, i, op, v in tests:
+            c = sum(rest[t][i] for t in tri) / 3.0
+            c = abs(c) if mag else c
+            if (c > v) != (op == ">"):
+                return False
+        return True
+    out, moved = [], []
+    for n, idx in subs:
+        if n != source:
+            out.append((n, idx)); continue
+        keep = []
+        for k in range(0, len(idx), 3):
+            (moved if inside(idx[k:k + 3]) else keep).extend(idx[k:k + 3])
+        out.append((n, keep))
+    for k, (n, idx) in enumerate(out):
+        if n == name:
+            out[k] = (n, idx + moved); break
+    else:
+        out.append((name, moved))
+    return [(n, idx) for n, idx in out if idx], len(moved) // 3
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("src"); ap.add_argument("dst")
@@ -185,6 +220,7 @@ def main():
     ap.add_argument("--pull", action="append", default=[])
     ap.add_argument("--still", action="append", default=[], help="CLIP@FRAME=NAME")
     ap.add_argument("--rename", action="append", default=[])
+    ap.add_argument("--carve", action="append", default=[], help="NAME=SOURCE:COND[&COND...]")
     a = ap.parse_args()
     subs, vc, clips = read(a.src)
     for rn in a.rename:
@@ -192,6 +228,11 @@ def main():
         subs[int(i)] = (name, subs[int(i)][1])
     if a.drop:
         subs, clips = drop(subs, clips, {int(x) for x in a.drop.split(",")})
+    for cv in a.carve:
+        name, rest = cv.split("=", 1)
+        source, conds = rest.split(":", 1)
+        subs, n = carve(subs, clips, name, source, conds.split("&"))
+        print(f"carve {name}: {n} triangles of {source}")
     for g in a.grow:
         mat, fac = g.split("=")
         f = [float(x) for x in fac.split(",")]

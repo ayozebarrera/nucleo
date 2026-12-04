@@ -5,9 +5,11 @@ using UnityEngine;
 namespace Nucleo.World.Enemies
 {
     /// <summary>
-    /// 'u' Medusa de luz (design/zonas/lagos-turquesa.md, "Enemigos de los Lagos"). Model: the moth's (Quaternius "Wasp",
-    /// CC0; see Assets/Art/CREDITS.md), reused head-on with its wings folded down like a bell and recoloured pale crystal
-    /// turquoise in enemigos.json (no jellyfish model in the project). It drifts up and down slowly over its home
+    /// 'u' Medusa de luz (design/zonas/lagos-turquesa.md, "Enemigos de los Lagos"). Model: a jellyfish built from two
+    /// CC0 pieces by tools/art/compose_medusa.py (Assets/Art/CREDITS.md): the cap of Quaternius' "Mushroom" as the bell
+    /// and five of Quaternius' "Tentacle" trailing under it, animated in code there (the bell beats, a wave runs down
+    /// each arm) and baked to the "swim" clip; painted pale crystal turquoise with violet frills in enemigos.json. The
+    /// pose root is the bell's rim: the bell above it, the arms below. It drifts up and down slowly over its home
     /// (<see cref="MedusaTuning.bobPeriod"/>) and hurts on touch. Every <see cref="MedusaTuning.interval"/> it glows
     /// brighter (telegraph, ≥ 0.4 s) and releases a light pulse of <see cref="MedusaTuning.pulseRadius"/> that hurts.
     /// 1 hit. Its clock is <see cref="JellyRules"/> (a per-instance offset, so two jellies never pulse together).
@@ -25,11 +27,11 @@ namespace Nucleo.World.Enemies
         /// <inheritdoc/>
         protected override EnemyTuning Tuning(EnemyCatalog c) => c.medusa;
         /// <inheritdoc/>
-        protected override string ModelName => "polilla";
+        protected override string ModelName => "medusa";
         /// <inheritdoc/>
-        protected override float Measure(Bounds rest) => rest.size.y;
+        protected override float Measure(Bounds rest) => rest.size.x; // the bell across
         /// <inheritdoc/>
-        protected override float FacingYaw => 80f; // head-on (like the moth): the wings fold across the screen like a bell
+        protected override float FacingYaw => 20f; // round: any side will do; a little turn so no arm hides straight behind another
         /// <inheritdoc/>
         protected override (int count, float length) Growths => (2, 0.2f);
 
@@ -44,7 +46,7 @@ namespace Nucleo.World.Enemies
             float h = Mathf.Abs(Nucleo.VisualTest.ProcMesh.Hash(seed, 3, 3, 3));
             clock = h * M.interval * 0.5f; // never two jellies in step
             bobPhase = h * M.bobPeriod;
-            anim.Play("fly", true, true, h);
+            anim.Play("swim", true, true, h);
             Face(1);
             pose.position = home;
         }
@@ -54,18 +56,18 @@ namespace Nucleo.World.Enemies
         {
             clock += dt;
             var phase = JellyRules.PhaseAt(M, clock);
-            anim.Play("fly", true);
+            anim.Play("swim", true);
             float scale = 1f;
             switch (phase)
             {
                 case JellyPhase.Calm:
                     glow = Mathf.MoveTowards(glow, 0f, dt * 3f);
-                    anim.Speed = 0.45f;
+                    anim.Speed = 0.6f;
                     break;
                 case JellyPhase.Glow:
                     if (last != JellyPhase.Glow) { Sound(T.telegraphSound, T.telegraphVolume); Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}"); }
                     float k = JellyRules.GlowProgress(M, clock);
-                    glow = k; scale = 1f - 0.12f * k; anim.Speed = 1.2f;
+                    glow = k; scale = 1f - 0.12f * k; anim.Speed = 1.6f;
                     break;
                 case JellyPhase.Pulse:
                     if (last != JellyPhase.Pulse)

@@ -133,6 +133,10 @@ namespace Nucleo.Gameplay
         public CangrejoTuning cangrejo = new() { hits = 3 };
         /// <summary>Medusa de luz (Lagos Turquesa, LakeEnemyLogic.cs).</summary>
         public MedusaTuning medusa = new() { hits = 1 };
+        /// <summary>Anguila de las pozas (Aguas muertas and the Lagos, LakeEnemyLogic.cs).</summary>
+        public AnguilaTuning anguila = new() { hits = 2 };
+        /// <summary>Draco de cornisa (La Cornisa, CornisaEnemyLogic.cs).</summary>
+        public DracoTuning draco = new() { hits = 2 };
         /// <summary>Murciélago de raíz (La Sima, SimaEnemyLogic.cs).</summary>
         public MurcielagoTuning murcielago = new() { hits = 1 };
         /// <summary>Escoria (Los Hornos, ZoneEnemyLogic.cs).</summary>
