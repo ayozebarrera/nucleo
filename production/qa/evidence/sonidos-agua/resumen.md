@@ -52,5 +52,6 @@ volúmenes), no en el código.
 
 - Cómo suena nada: timbre, si los dos chasquidos del aviso del cangrejo se leen como pinzas, si la descarga de la
   medusa se distingue de su aviso, la mezcla con `water_flow` y la música de los Lagos.
-- Que el juego compile y cargue los clips nuevos (no se abrió Unity) y los tests (`BossAudioTests` revisa otros clips).
+- Que el juego compile y cargue los clips nuevos (no se abrió Unity). `CreatureSoundTests` ahora incluye las 7 claves del
+  cangrejo y la medusa (existen, no son prestadas, one-shots sanos), pero **no se ha ejecutado**.
 - Si `raices_sink` (2,7 s) encaja con lo que dura de verdad el fundido y la carga de sala.
