@@ -134,6 +134,51 @@ fondo del lago. Mientras dura el combate la cámara baja para que se vea la supe
 Capturas (QA): `-nucleoBossAttack dive|sweep|spit` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota a los s segundos
 de despertar. Evidencias: `production/qa/evidence/serpiente/`.
 
+## El Capataz (jefe de Los Hornos, F6; `Assets/Nucleo/Data/capataz.json`)
+
+Lógica pura en `Assets/Nucleo/Scripts/Gameplay/ForemanLogic.cs` (`ForemanConfig`, `ForemanRules`, `ForemanBrain`; tests:
+`Assets/Tests/EditMode/ForemanLogicTests.cs`); vista en `Assets/Nucleo/Scripts/World/ForemanBoss.cs`. Sustituye al gólem
+guardián provisional de F6; la recompensa (CARGA en el altar), la bandera `flag:F6:boss` y el núcleo de guardián siguen
+igual (`ZoneGame.OnBossDefeated`).
+
+**Cuerpo**: el capataz corrupto de la forja del pueblo de piedra, un bruto de 4,4 m. Modelo CC0 animado: Quaternius
+"Giant" (`Assets/Art/Models/Creatures/capataz.bytes`; `Assets/Art/CREDITS.md`), horneado con sus clips (Idle, Attack→Slam,
+Run, Walk, Death, HitRecieve→Hit), partido por huesos en cabeza, brazos, piernas y cuerpo, con la cabeza más pequeña y
+brazos de bruto (`reshape_creature.py --grow Arms=1.1,1.3`), a media escala para que las grietas del shader salgan
+grandes. Basalto oscuro con **grietas de brasa** que laten (`_CrackGlow` de NucleoToon), ojos fundidos (Quaternius
+`Pebble_Round_1`), cristales violeta de corrupción en hombros y espalda (los mismos que los enemigos), y el **puño-maza de
+escoria** (Kenney `rock_largeB` con una esquirla de brasa) clavado al vértice del puño derecho; costra de escoria en el
+izquierdo. Se ve de tres cuartos hacia la cámara (`FacingYaw` 145°). Ninguna primitiva de Unity.
+
+Campos: `punchDamage` (2,8 → 36 puñetazos), `damage` (1 corazón), `phase2Health` (50), `phase2TelegraphMult` 0,85,
+`phase2GapMult` 0,75 (avisos nunca por debajo de `EnemyCatalog.MinTelegraph`), `defeatPurifyDelay` 2,4; cuerpo `height`,
+`bodyWidth`; paso `walkSpeed` 1,8, `keepDistance` 4,5, `firstAttackDelay` 1,4, `attackGap` 1; `slamRange` 6,5 y
+`chargeMinDistance` 5 (qué ataque se abre según la distancia: si valen los dos, al azar y nunca el mismo dos veces
+seguidas); `seed`.
+
+Ataques:
+- **Martillazo** (`slam*`): levanta los puños, el puño-maza brilla y suelta chispas (aviso 0,9 s), y los baja delante de
+  él (`slamReach` 2,4 m, caja `slamWidth` 2,6 × `slamHeight` 2,4, 0,18 s). Del golpe salen **dos ondas de escoria** por el
+  suelo, una a cada lado (`shockSpeed` 9 m/s, `shockHeight` 0,7 m, hasta `shockRange` 16 m). Respuesta: no estar bajo el
+  puño y saltar la onda. Castigo: se queda doblado con los puños en el suelo `slamRecover` 1,4 s.
+- **Embestida** (`charge*`): rasca el suelo con los pies como un toro, con polvo y brasas detrás (aviso 1 s), y cruza la
+  sala con el hombro por delante hasta `chargeOvershoot` 5 m más allá del héroe (parado a `chargeWallMargin` 1,6 m del
+  muro) a `chargeSpeed` 11 m/s; su caja de daño mide `chargeHurtHeight` 1,7 m (se salta por encima). Castigo: aturdido
+  `chargeRecover` 1,2 s, o `chargeCrashRecover` 1,8 s si se estrelló contra el muro.
+- **Escoria** (fase 2, ≤ 50 %): cada martillazo suelta escoria del techo sobre `slagCount` 3 puntos alrededor del héroe
+  (`slagSpacing` 3,4 m, bultos de `slagWidth` 1,3 m: huecos de 2,1 m para quedarse). Aviso: gotas fundidas y chispas en
+  el suelo, polvo que cae y el bulto que tiembla arriba (`slagWarn` 1 s, cada uno `slagStagger` 0,22 s después del
+  anterior); luego cae a `slagFallSpeed` 22 m/s.
+
+Contacto: solo el martillo al caer, las ondas, la embestida y la escoria; atravesarle andando no hace daño. Todo puñetazo
+cuenta (barra de vida). Derrota: se enfría (las grietas de brasa se apagan a fisuras oscuras), se agrieta (estallidos por
+el cuerpo), los cristales salen volando, cae, y la luz de la fragua pasa de brasa a un cálido más tranquilo
+(`cool*`, mezcla `ZoneLight.SetOverride` en `coolFade` 3 s). A `defeatPurifyDelay`, la purificación cierra el combate. Al
+volver a la sala yace frío y purificado, con la luz templada.
+
+Capturas (QA): `-nucleoBossAttack slam|charge` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota; `-nucleoBossHealth
+<h>` empieza el combate con esa vida (fase 2). Evidencias: `production/qa/evidence/capataz/`.
+
 ## Enemigos de Los Hornos y Las Ruinas
 
 Lógica pura en `Assets/Nucleo/Scripts/Gameplay/ZoneEnemyLogic.cs` (tests: `Assets/Tests/EditMode/ZoneEnemyLogicTests.cs`).

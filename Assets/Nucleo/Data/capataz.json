@@ -1,0 +1,28 @@
+{
+  "punchDamage": 2.8,
+  "damage": 1,
+  "phase2Health": 50,
+  "phase2TelegraphMult": 0.85,
+  "phase2GapMult": 0.75,
+  "defeatPurifyDelay": 2.4,
+
+  "height": 4.4, "bodyWidth": 2.2,
+
+  "walkSpeed": 1.8, "keepDistance": 4.5,
+  "firstAttackDelay": 1.4, "attackGap": 1.0,
+  "slamRange": 6.5, "chargeMinDistance": 5,
+
+  "slamTelegraph": 0.9, "slamFall": 0.18, "slamRecover": 1.4,
+  "slamReach": 2.4, "slamWidth": 2.6, "slamHeight": 2.4,
+  "shockSpeed": 9, "shockHeight": 0.7, "shockWidth": 0.9, "shockRange": 16,
+
+  "chargeTelegraph": 1.0, "chargeSpeed": 11, "chargeOvershoot": 5, "chargeWallMargin": 1.6,
+  "chargeHurtHeight": 1.7, "chargeRecover": 1.2, "chargeCrashRecover": 1.8,
+
+  "slagCount": 3, "slagSpacing": 3.4, "slagWidth": 1.3, "slagWarn": 1.0, "slagStagger": 0.22, "slagFallSpeed": 22,
+
+  "coolColor": "ffc890", "coolColorK": 0.55, "coolShadow": "2a1a12", "coolShadowK": 0.45,
+  "coolRim": "ffd6a0", "coolRimK": 0.45, "coolExposure": 1.0, "coolContrast": 1.12, "coolFade": 3,
+
+  "seed": 20261204
+}

@@ -17,7 +17,7 @@ namespace Nucleo.Rendering
         {
             var b = Biome?.Invoke();
             if (!string.IsNullOrEmpty(b)) biome = b;
-            ZoneLight.Push(File?.LightFor(biome));
+            ZoneLight.Push(ZoneLight.Apply(File?.LightFor(biome)));
         }
     }
 }

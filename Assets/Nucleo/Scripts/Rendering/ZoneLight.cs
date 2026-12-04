@@ -83,6 +83,34 @@ namespace Nucleo.Rendering
             return drv;
         }
 
+        static ZoneLightDef overrideDef;
+        static float overrideK;
+
+        /// <summary>Blends the zone's light toward <paramref name="light"/> by <paramref name="k"/> (0..1) until changed
+        /// (null clears it): a boss's room after the fight, e.g. El Capataz's forge cooling from ember to a warm glow.</summary>
+        public static void SetOverride(ZoneLightDef light, float k) { overrideDef = light; overrideK = light == null ? 0f : Mathf.Clamp01(k); }
+
+        /// <summary>The light to draw: <paramref name="b"/>, blended toward the override when one is set.</summary>
+        public static ZoneLightDef Apply(ZoneLightDef b) => b == null || overrideDef == null || overrideK <= 0f ? b : Blend(b, overrideDef, overrideK);
+
+        /// <summary><paramref name="a"/> blended toward <paramref name="b"/> by <paramref name="k"/>: colours, their
+        /// strengths, exposure and contrast (the rest stays <paramref name="a"/>'s).</summary>
+        public static ZoneLightDef Blend(ZoneLightDef a, ZoneLightDef b, float k)
+        {
+            var o = JsonUtility.FromJson<ZoneLightDef>(JsonUtility.ToJson(a));
+            k = Mathf.Clamp01(k);
+            o.color = LerpHex(a.color, b.color, k); o.shadow = LerpHex(a.shadow, b.shadow, k); o.rim = LerpHex(a.rim, b.rim, k);
+            o.colorK = Mathf.Lerp(a.colorK, b.colorK, k); o.shadowK = Mathf.Lerp(a.shadowK, b.shadowK, k); o.rimK = Mathf.Lerp(a.rimK, b.rimK, k);
+            o.exposure = Mathf.Lerp(a.exposure, b.exposure, k); o.contrast = Mathf.Lerp(a.contrast, b.contrast, k);
+            return o;
+        }
+
+        static string LerpHex(string a, string b, float k)
+        {
+            ColorUtility.TryParseHtmlString("#" + a, out var ca); ColorUtility.TryParseHtmlString("#" + b, out var cb);
+            return ColorUtility.ToHtmlStringRGB(Color.Lerp(ca, cb, k)).ToLowerInvariant();
+        }
+
         /// <summary>Hex colour to linear.</summary>
         public static Vector4 Lin(string hex)
         {

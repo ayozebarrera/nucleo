@@ -78,11 +78,12 @@ namespace Nucleo.EditorTools
             so.FindProperty("enemiesData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/enemigos.json");
             so.FindProperty("aguaData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/agua.json");
             so.FindProperty("audioMixData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/audio-mix.json");
-            foreach (var c in new[] { "larva", "polilla", "brote", "escarabajo", "murcielago", "escoria", "centinela" })
+            foreach (var c in new[] { "larva", "polilla", "brote", "escarabajo", "murcielago", "escoria", "centinela", "capataz" })
                 so.FindProperty(c + "Model").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Art/Models/Creatures/{c}.bytes");
             so.FindProperty("guardianConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/guardian-grieta.json");
             so.FindProperty("forestGuardianConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/guardian-bosque.json");
             so.FindProperty("serpentConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/serpiente.json");
+            so.FindProperty("foremanConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/capataz.json");
             so.FindProperty("spriteShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoSprite.shader");
             const string Q = "Assets/Art/Models/QuaterniusNature/Textures/";
             so.FindProperty("leafMask").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(Q + "Leaves.png");
