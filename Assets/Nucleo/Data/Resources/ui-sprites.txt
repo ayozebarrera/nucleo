@@ -1437,3 +1437,26 @@ haar
 ....
 .hr.
 .ar.
+
+# ---------------------------------------------------------------- the endings seen (title slot; design/narrativa/final.md)
+# Ending A: the golem's core lit, melted into the altar's stone.
+@ end_core outline
+...hhh...
+..hwwah..
+.hwwaaar.
+.hwaaaar.
+.haaarrr.
+..arrrR..
+.tsRRRdt.
+tsstttddd
+
+# Ending B: the friend's lantern, lit (the light that waited for him).
+@ end_lantern outline
+...NN...
+..N..N..
+.nnnnnn.
+.nhwwan.
+.nhwaan.
+.nhaarn.
+.nnnnnn.
+..NNNN..

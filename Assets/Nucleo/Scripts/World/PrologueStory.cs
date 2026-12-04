@@ -18,10 +18,11 @@ namespace Nucleo.World
     /// the accept button (<see cref="StoryAdvance"/>). Cinema bars frame it (<see cref="ZoneGame.Cinema"/>) and its one
     /// line is written over the bottom bar. Holding any key 1 s skips (<see cref="SkipHold"/>). At the end
     /// <see cref="ZoneGame.EndStory"/> opens the playable edge (PrologueEdge).
-    /// <para>The ending (design/narrativa/final.md) plays through the same player with its own script (final-escena.json,
-    /// no bars, timed lines in the dialogue box) and an <c>onFinish</c> callback. Its cues: giant place|walk|face|rest|
-    /// situp|wake|glow|hide|show; friend place|face|sit|stand|lantern|reach; room corrupt|wave; light; altar; sound;
-    /// music set|duck|ambience; line.</para>
+    /// <para>The two endings (design/narrativa/final.md, "Final con elección") play through the same player with their own
+    /// vignettes (final-escena.json, A; final-b-escena.json, B) and an <c>onFinish</c> callback; their bars came in when the
+    /// choice was made and stay. Their cues: room corrupt|wave|lamps-out (the village's lanterns go out one by one);
+    /// altar glow (G1's altar beats amber) | wake (N3's altar awake, the door's warm light) | fade (N3's altar goes out);
+    /// light; sound; music set|duck|ambience; line. Friend poses add "sit" (on a stone, leaning).</para>
     /// </summary>
     public sealed class PrologueStory : MonoBehaviour
     {
@@ -58,7 +59,9 @@ namespace Nucleo.World
         readonly List<Material> stoneMats = new(); bool stonesSync;
         readonly List<(Transform t, Vector3 home)> swaying = new();
         readonly List<Transform> links = new(); Vector3 chainA, chainB; bool chainOnWrist;
-        float glow, glowWant, coreBase;
+        float glow, glowWant, coreBase, corePeriod = 1.6f;
+        // the village's lanterns going out (ending B): each lamp's lights, the time it starts to go and its own intensity
+        readonly List<(Material m, float at, float from)> lampsOut = new();
         GameObject moonBeam;
         Transform markOn; float markHead, markAt = float.NaN;
 
@@ -110,6 +113,8 @@ namespace Nucleo.World
                 }
                 if (t >= holdAt - 1e-4f)
                 {
+                    // QA (-nucleoStoryShots): each vignette captured once, at its hold point, by its id
+                    if (ZoneGame.StoryShots && waitT == 0f) game.CaptureNamed(ShotId);
                     waitT += dt;
                     if (StoryAdvance.Auto(min + waitT, min, script.autoAdvance) || (ZoneGame.Unattended && waitT >= UnattendedWait)) released = true;
                 }
@@ -188,9 +193,12 @@ namespace Nucleo.World
             room = game.Room;
             Debug.Log($"[Recorrido] sala {id} t={t:F2}");
             friend = null; friendT = null; friendLantern = null; still = null; composed = -1; moonBeam = null;
-            altarGlow = null; links.Clear(); humans.Clear(); stoneMats.Clear(); swaying.Clear();
+            altarGlow = null; links.Clear(); humans.Clear(); stoneMats.Clear(); swaying.Clear(); lampsOut.Clear();
             bars = null;
             foreach (var e in room.Entities) if (e is CellBarsEntity b) bars = b;
+            // the camp's own friend steps out of the vignettes: the friend of each one is placed in its pose
+            foreach (var e in room.Entities)
+                if (e is FriendEntity fe) foreach (var f in fe.GetComponentsInChildren<Friend>(true)) f.gameObject.SetActive(false);
             drive.target = float.NaN;
             game.Giant.gameObject.SetActive(true);
         }
@@ -219,7 +227,7 @@ namespace Nucleo.World
             if (still != null) Destroy(still.gameObject);
             still = Root("Still_" + s.id);
             friend = null; friendT = null; friendLantern = null; humans.Clear(); stoneMats.Clear(); swaying.Clear(); links.Clear();
-            stonesSync = false; markOn = null; markAt = float.NaN; glowWant = 0f; glow = 0f;
+            stonesSync = false; markOn = null; markAt = float.NaN; glowWant = 0f; glow = 0f; corePeriod = 1.6f;
             var giant = game.Giant;
             giant.SceneGlow = 0f;
             StoryActor giantActor = null;
@@ -272,6 +280,7 @@ namespace Nucleo.World
                 default: giant.Wake(); giant.SceneCurl = -1f; coreBase = 0.3f; break;
             }
             if (a.prop == "dim") coreBase = 0.08f;
+            if (a.prop == "bright") { coreBase = 1f; corePeriod = 0.8f; } // ending A: the core at its brightest, beating fast
         }
 
         Transform PlaceFriend(StoryActor a)
@@ -280,7 +289,16 @@ namespace Nucleo.World
             friendT = friend.transform;
             friendT.SetParent(still, false);
             friendT.localPosition = new Vector3(a.x, FloorTop(a.x), 0.45f + a.z);
-            friend.Build(room.Kit.coat, null, false);
+            bool sit = a.pose == "sit";
+            friend.Build(room.Kit.coat, null, false, sit);
+            friend.Seated = sit;
+            if (sit)
+            {
+                // a low stone to sit on (the camp's seat in E0), on his own depth
+                var seat = Root("Seat", still);
+                seat.localPosition = friendT.localPosition + new Vector3(0.05f, 0f, 0.12f);
+                PrologueProps.Part(seat, ProcMesh.Rock(464, new Vector3(0.7f, 0.44f, 0.5f), 1, 0.06f, 0.3f), game.MakeToon("3f3b45", "5f5a5c", "837b75", "a39d88"), new Vector3(0f, 0.2f, 0f));
+            }
             friend.FaceOverride = a.face;
             friend.Crouch = a.pose == "crouch";
             friend.Reach = a.pose == "reach" ? 0.6f : a.pose == "point" ? 1f : 0f;
@@ -396,9 +414,15 @@ namespace Nucleo.World
                 case "room":
                     if (c.what == "corrupt") game.EndingCorrupt();
                     else if (c.what == "wave") game.EndingWave(c.x, c.value > 0f ? c.value : 30f);
+                    else if (c.what == "lamps-out") LampsOut(timeline.Start(shot) + c.at, c.value > 0f ? c.value : 4f);
                     break;
                 case "light": game.StoryLight(c.what); break;
-                case "altar": AltarGlow(); break;
+                case "altar":
+                    if (c.what == "wake") game.FinalLook?.WakeUp(true);
+                    else if (c.what == "fade") game.FinalLook?.FadeOut(c.value > 0f ? c.value : 4f);
+                    else if (c.what == "clear") game.FinalLook?.Clear(game.Fx);
+                    else AltarGlow();
+                    break;
                 case "friend": FriendCue(c); break;
                 case "sound":
                     audio?.Play(c.text, room.transform.TransformPoint(new Vector3(c.x != 0f ? c.x : Local(game.PlayerPosition).x, 1f, 0f)), c.value > 0f ? c.value : 1f);
@@ -469,6 +493,31 @@ namespace Nucleo.World
             var dustMat = PrologueProps.Glow(room, "c8d6f0", 0.9f);
             dustMat.SetFloat("_Mote", 1f); dustMat.SetFloat("_MoteSize", 0.05f); dustMat.SetFloat("_Drift", 0.35f);
             PrologueProps.Part(moonBeam.transform, dm, dustMat, Vector3.zero);
+        }
+
+        /// <summary>Ending B in the village (design/narrativa/final.md, B4): its street lanterns go out one by one, left to
+        /// right, over <paramref name="seconds"/> from scene time <paramref name="from"/>.</summary>
+        void LampsOut(float from, float seconds)
+        {
+            lampsOut.Clear();
+            var found = new List<(Renderer r, float x)>();
+            foreach (var r in room.GetComponentsInChildren<Renderer>(true))
+            {
+                string n = r.gameObject.name;
+                if (n != "LampHalo" && n != "LampPool" && n != "LampGlow" && n != "Moths" && n != "BellLantern") continue;
+                if (!r.sharedMaterial || !r.sharedMaterial.HasProperty("_Intensity")) continue;
+                found.Add((r, Local(r.bounds.center).x));
+            }
+            if (found.Count == 0) return;
+            float x0 = float.MaxValue, x1 = float.MinValue;
+            foreach (var (_, x) in found) { x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x); }
+            foreach (var (r, x) in found)
+            {
+                var m = r.material; // its own copy: each lamp goes out on its own
+                float u = x1 > x0 ? (x - x0) / (x1 - x0) : 0f;
+                lampsOut.Add((m, from + u * seconds * 0.8f, m.GetFloat("_Intensity")));
+            }
+            Debug.Log($"[Story] lamps out: {found.Count} lights over {seconds:F1} s");
         }
 
         /// <summary>The ending, in G1: the room's altar lights up with the golem's amber and beats like his core
@@ -543,7 +592,14 @@ namespace Nucleo.World
             }
             // the core: a slow beat in every vignette (dimmer when he has given up), beating with the stone when it is there
             glow = Mathf.MoveTowards(glow, glowWant, dt * (glowWant > glow ? 4f : 1.2f));
-            float beat = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 2f / 1.6f);
+            float beat = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 2f / corePeriod);
+            foreach (var (m, at, from) in lampsOut)
+            {
+                // a lamp gutters (two flickers) and goes out in about a second
+                float k = Mathf.Clamp01((t - at) / 1.1f);
+                float flick = k > 0f && k < 0.6f ? 0.6f + 0.4f * Mathf.Sin(t * 37f) : 1f;
+                m.SetFloat("_Intensity", from * (1f - Mathf.SmoothStep(0f, 1f, k)) * flick);
+            }
             if (altarGlow != null) altarGlow.SetFloat("_Intensity", 0.4f + 0.45f * beat);
             float core = composed >= 0 ? coreBase * (0.55f + 0.45f * beat) : 0f;
             game.CoreGlow(Mathf.Max(glow, Mathf.Max(core, stonesSync ? beat * 0.6f : 0f)));

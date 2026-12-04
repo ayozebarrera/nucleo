@@ -132,6 +132,9 @@ namespace Nucleo.World
             catch (System.Exception e) { Debug.LogWarning("[Title] migrate: " + e.Message); }
         }
 
+        // The endings' marks on a slot, in the order they are drawn.
+        static readonly (EndingChoice choice, string icon)[] EndIcons = { (EndingChoice.Sacrifice, "end_core"), (EndingChoice.Survive, "end_lantern") };
+
         /// <summary>Reads the three slots.</summary>
         public void Refresh(IList<ZoneDef> zones, int vetaCount)
         {
@@ -144,12 +147,29 @@ namespace Nucleo.World
                     if (File.Exists(SlotPath(i)))
                     {
                         si.State = GameState.FromJson(File.ReadAllText(SlotPath(i)));
+                        EndingRules.Migrate(si.State); // shown as the game will load it: the one old ending is A
                         si.Percent = Completion.Percent(si.State, zones, vetaCount);
                         foreach (var z in zones) if (z.Find(si.State.saveRoom) != null) si.Zone = z;
                     }
                 }
                 catch (System.Exception e) { Debug.LogWarning($"[Title] slot {i + 1}: {e.Message}"); si.State = null; }
                 info[i] = si;
+            }
+            // QA (-nucleoTitleEndings a,b): slots 1-3 shown, in memory only, as games that saw A, B, and both, resting in
+            // N1 (captures of the endings' marks; the player's files are never read for this or written)
+            var args = System.Environment.GetCommandLineArgs();
+            int qa = System.Array.IndexOf(args, "-nucleoTitleEndings");
+            if (qa >= 0)
+            {
+                string[][] sets = { new[] { "a" }, new[] { "b" }, new[] { "a", "b" } };
+                for (int i = 0; i < Slots && i < sets.Length; i++)
+                {
+                    var st = new GameState { saveRoom = "N1", playTime = 4 * 3600 + 1234 };
+                    foreach (var c in sets[i]) EndingRules.Choose(st, EndingRules.Parse(c));
+                    var si = new SlotInfo { State = st, Percent = Completion.Percent(st, zones, vetaCount) };
+                    foreach (var z in zones) if (z.Find(st.saveRoom) != null) si.Zone = z;
+                    info[i] = si;
+                }
             }
         }
 
@@ -252,10 +272,19 @@ namespace Nucleo.World
                     continue;
                 }
                 var s = si.State;
-                // a completed game (design/narrativa/final.md): "Fin · <zone>"
+                // a completed game (design/narrativa/final.md § 4): one icon per ending seen (the lit core = A, the
+                // lantern = B), then the zone of the last rest
                 string zoneName = si.Zone != null ? Loc.ZoneName(si.Zone) : "—";
-                if (EndingRules.Completed(s)) zoneName = Loc.T("ui.title.completed", zoneName);
-                PixelUi.Text(r.x + 30, r.y + 5, zoneName, name);
+                float zx = r.x + 30;
+                foreach (var (choice, icon) in EndIcons)
+                {
+                    if (!EndingRules.Seen(s, choice)) continue;
+                    var isz = PixelUi.IconSize(icon);
+                    PixelUi.Icon(icon, zx, Mathf.Round(r.y + 10 - isz.y / 2f), brightness: on ? 1f : 0.85f);
+                    zx += isz.x + 2;
+                }
+                if (zx > r.x + 30) zx += 3;
+                PixelUi.Text(zx, r.y + 5, zoneName, name);
                 PixelUi.TextRight(r.xMax - 10, r.y + 5, $"{si.Percent} %", PixelUi.Amber);
                 if (eraseArmed == i) PixelUi.Text(r.x + 30, r.y + 19, Loc.T("ui.title.erase_confirm"), PixelUi.Danger);
                 else PixelUi.Text(r.x + 30, r.y + 19, Loc.T("ui.title.slot_stats", Completion.Time(s.playTime), s.fragments, shardTotal, s.ownedVetas?.Count ?? 0), PixelUi.Dim);

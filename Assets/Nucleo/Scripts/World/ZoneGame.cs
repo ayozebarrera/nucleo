@@ -52,9 +52,10 @@ namespace Nucleo.World
         bool arrivalRide;
         /// <summary>The cinema bars and the HUD's fade after them (the prologue's vignettes and its edge).</summary>
         public Letterbox Cinema { get; private set; } = new(null);
-        // The ending (design/narrativa/final.md): its shots (final-escena.json) and the credits roll (creditos.json).
+        // The ending (design/narrativa/final.md): ending A's vignettes (final-escena.json; B's are in ZoneGame.Final.cs)
+        // and the credits roll (creditos.json).
         [SerializeField] TextAsset endingData, creditsData;
-        EndingFlow ending; CreditsScreen credits; SkipHold creditsSkip; float creditsT;
+        EndingFlow ending; CreditsScreen credits; SkipHold creditsSkip; float creditsT; bool creditsShot;
         // Small enemies (design/mapa/plan-v2.md, "Enemigos"): tuning and the baked CC0 creatures (Assets/Art/Models/Creatures).
         [SerializeField] TextAsset recogerseData;
         /// <summary>pisoton.json (design/sistemas/pisoton.md § 7).</summary>
@@ -230,6 +231,7 @@ namespace Nucleo.World
             bool fresh = !File.Exists(savePath);
             state = fresh ? new GameState { saveRoom = "P1" } : GameState.FromJson(File.ReadAllText(savePath));
             Nucleo.Gameplay.Camp.Migrate(state); // a save of before 2026-12-04: "amigo:abajo" is the camp set up
+            EndingRules.Migrate(state); // a save of the one ending (before 2026-12-04): FINAL is ending A seen
             mapScreen.Remember(state);
             HeartStones.Reconcile(state, heartCfg); // a save from other data: the hearts its stones owe
             Shop.Ensure(state); GuardianCores.Reconcile(state); // a save from before the shop: lists, and the cores its bosses owe
@@ -454,6 +456,7 @@ namespace Nucleo.World
             title.Open = !unattended || Arg("-nucleoTitle");
             state = !title.Open && !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
             Nucleo.Gameplay.Camp.Migrate(state);
+            EndingRules.Migrate(state);
             mapScreen.RootConnected = RootConnected;
             mapScreen.Colors = MapColorsDef.FromJson(mapColorsData != null ? mapColorsData.text : null);
             mapScreen.Inventory.KnuckleMax = shopCfg.knuckles.maxLevel; mapScreen.Inventory.CarapaceMax = shopCfg.carapace.maxLevel; mapScreen.Inventory.Hearts = heartCfg;
@@ -699,8 +702,15 @@ namespace Nucleo.World
             else LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
             // -nucleoPilot prologo watches the told prologue from start to finish; -nucleoStorySkip skips it at once
             if (!title.Open && (pilotName == "prologo" || Arg("-nucleoStorySkip"))) StartStory(Arg("-nucleoStorySkip"));
-            // -nucleoEnding [scene|credits]: the ending at once (captures; design/narrativa/final.md)
-            if (!title.Open && Arg("-nucleoEnding")) StartEnding(ArgValue("-nucleoEnding", "scene") == "credits" ? EndingPhase.Credits : EndingPhase.Scene);
+            // -nucleoEnding a|b [scene|credits]: that ending at once (captures; design/narrativa/final.md § 4, "QA")
+            if (!title.Open && Arg("-nucleoEnding"))
+            {
+                var av = Environment.GetCommandLineArgs(); int ai = Array.IndexOf(av, "-nucleoEnding");
+                string a1 = ai + 1 < av.Length ? av[ai + 1] : "", a2 = ai + 2 < av.Length ? av[ai + 2] : "";
+                var c = EndingRules.Parse(a1);
+                bool rollOnly = a1 == "credits" || a2 == "credits"; // "-nucleoEnding credits" (older captures) is A's roll
+                StartEnding(c == EndingChoice.None ? EndingChoice.Sacrifice : c, rollOnly ? EndingPhase.Credits : EndingPhase.Scene);
+            }
             if (tour.Count > 0) StartCoroutine(Tour());
             SettingsStore.ApplyDisplayAtStart();
             // Evidence of the Options screen: -nucleoOptions <row 0-6> opens it (over the title with -nucleoTitle, over
@@ -994,6 +1004,7 @@ namespace Nucleo.World
             camp.RefreshCarried(state, kit, giantVisual != null ? giantVisual.transform : null);
             if (!storySet) state.Visit(def.id);
             RoomAudio(def);
+            FinalRoomEntered(storySet);
             var hints = loadout?.Modifiers().secretHintRadius ?? 0f;
             if (hints > 0f)
                 foreach (var e in room.Entities)
@@ -1284,6 +1295,7 @@ namespace Nucleo.World
             var exit = Array.Find(room.Def.exits, x => x.door == best);
             if (exit.to == "FIN" || FindRoom(exit.to, false) == null) { if (!finished) { finished = true; Say(Loc.T("say.to_be_continued"), 99f, true); Save(); } return; }
             if (edge != null) { if (exit.to == "G1") StartCoroutine(EdgeFall()); return; } // the prologue's edge: only down
+            if (FinalExit()) return; // N3 with the altar awake: ending B instead of the next room
             StartCoroutine(Transition(exit.to, exit.toDoor));
         }
 
@@ -1320,11 +1332,10 @@ namespace Nucleo.World
         public void GiveRoomKeys(RoomDef def, Vector3? relicAt = null, Vector3? relicFrom = null, string[] gives = null)
         {
             var lines = new List<string>();
-            bool final = false;
             foreach (var k in gives ?? def.gives)
             {
                 if (abilityCatalog.IsAbility(k)) continue;
-                if (k == EndingRules.FinalKey) { final = !state.Has(k); continue; }
+                if (k == EndingRules.FinalKey) continue; // the final altar is chosen, not touched (ZoneGame.Final.cs)
                 if (k == HeartStones.Key) { CollectHeartStone(giant.transform.position); continue; }
                 if (loadout.Give(k))
                 {
@@ -1336,7 +1347,6 @@ namespace Nucleo.World
             if (lines.Count > 0) { Say(string.Join("\n", lines), 5f); Sfx("altar_pickup", giant.transform.position); Nucleo.Audio.NucleoAudio.Current?.Duck(AltarDuckSeconds); }
             Debug.Log("[Zone] keys " + string.Join(",", state.keys));
             Save();
-            if (final) StartEnding(EndingPhase.Scene);
         }
 
         /// <summary>The golem takes a heart stone (piedras-de-corazon.md § 3): counts it, raises max health when it
@@ -1978,7 +1988,7 @@ namespace Nucleo.World
 
         void Save()
         {
-            if (Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour")) return; // unattended runs never touch the player's save
+            if (Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour") || Arg("-nucleoStoryShots")) return; // unattended runs never touch the player's save
             try { File.WriteAllText(savePath, state.ToJson()); }
             catch (Exception e) { Debug.LogWarning("[Zone] save failed: " + e.Message); }
         }
@@ -2091,7 +2101,7 @@ namespace Nucleo.World
         /// <summary>The saved progress.</summary>
         public GameState State => state;
         /// <summary>True for unattended runs (pilots, captures): scripted lines advance by themselves.</summary>
-        public static bool Unattended => Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour");
+        public static bool Unattended => Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour") || Arg("-nucleoStoryShots");
         // A scene holding the giant (chained in the cell, a cut): kept across the pause.
         bool sceneLock;
         /// <summary>Locks or frees the giant for a scripted moment.</summary>
@@ -2209,22 +2219,24 @@ namespace Nucleo.World
         /// <summary>True while the ending plays (scene or credits).</summary>
         public bool EndingActive => ending != null;
 
-        /// <summary>Starts the ending at <paramref name="phase"/>: the save is marked completed at once (quitting during
-        /// the scene or the roll still counts), then the told scene, the credits and the title.</summary>
-        public void StartEnding(EndingPhase phase)
+        /// <summary>Starts ending <paramref name="choice"/> at <paramref name="phase"/>: the choice is saved at once (quitting
+        /// during the scene or the roll still counts), then its vignettes under the bars, the credits and the title.</summary>
+        public void StartEnding(EndingChoice choice, EndingPhase phase)
         {
-            EndingRules.MarkCompleted(state);
+            endingChoice = choice;
+            EndingRules.Choose(state, choice);
             state.SetFlag(Nucleo.Gameplay.Camp.SetUpFlag); // his camp stands at the entrance of G1
             Save();
             talking = null; showMap = false; restingAt = null; paused = false;
             ending = new EndingFlow(phase);
-            Debug.Log($"[Final] start at {phase} t={ShotClock:F2}");
+            Debug.Log($"[Final] start {choice} at {phase} t={ShotClock:F2}");
             if (phase == EndingPhase.Credits) { BeginCredits(); return; }
             if (story != null) Destroy(story);
             story = gameObject.AddComponent<PrologueStory>();
             giant.InputLocked = false; sceneLock = false;
-            var script = StoryText.Localize(StoryScript.FromJson(endingData != null ? endingData.text : null), Loc.T);
-            Cinema = new Letterbox(null);
+            var data = choice == EndingChoice.Survive ? endingBData : endingData;
+            var script = StoryText.Localize(StoryScript.FromJson(data != null ? data.text : null), Loc.T);
+            if (!Cinema.Shown) Cinema = new Letterbox(script.letterbox); // already in when the choice was made in play
             story.Init(this, script, false, EndingSceneEnded);
             giant.ScriptInput = story.GiantInput;
         }
@@ -2240,7 +2252,7 @@ namespace Nucleo.World
 
         void BeginCredits()
         {
-            var data = StoryText.Localize(CreditsData.FromJson(creditsData != null ? creditsData.text : null), Loc.T);
+            var data = StoryText.Localize(CreditsData.FromJson(creditsData != null ? creditsData.text : null).For(endingChoice), Loc.T);
             credits = new CreditsScreen(data, PixelUi.LowHeight);
             creditsSkip = new SkipHold(1f, 1f, 2f);
             creditsT = 0f;
@@ -2252,6 +2264,8 @@ namespace Nucleo.World
         void TickCredits(float dt)
         {
             creditsT += dt;
+            // QA: the roll's last line held at the centre, then quit (-nucleoStoryShots)
+            if (StoryShots && !creditsShot && creditsT >= credits.Roll.Duration - 2.4f) { creditsShot = true; CaptureNamed(endingChoice == EndingChoice.Survive ? "creditos-b" : "creditos-a", true); }
             if (creditsSkip.Tick(PrologueStory.AnyHeld(), dt) && ending.Fire(EndingEvent.CreditsSkipped))
             {
                 Debug.Log($"[Final] credits skipped t={ShotClock:F2}");
@@ -2263,7 +2277,8 @@ namespace Nucleo.World
 
         void EndingToTitle()
         {
-            ending = null; credits = null; creditsSkip = null;
+            ending = null; credits = null; creditsSkip = null; endingChoice = EndingChoice.None;
+            Cinema = new Letterbox(null); // the bars stayed in through the scene; the title has none
             giant.gameObject.SetActive(true);
             giant.ScriptInput = null;
             Save(); title.Refresh(zones, vetaCatalog.vetas.Length); title.Open = true; giant.InputLocked = true;
@@ -2541,6 +2556,7 @@ namespace Nucleo.World
             OrbTick();
             AmberTick();
             RecogerseTick();
+            FinalTick();
             if (restingAt != null && !giant.Resting) { restingAt.SetResting(false); restingAt = null; }
             // Pressing interact again while resting opens the altar screen (vetas).
             if (restingAt != null && giant.Resting && !vetaScreen.Open && !rootScreen.Open && !rootsTravelling && Time.time - restStartedAt > 0.6f && InteractReady && Time.frameCount - interactEdgeFrame <= 1)
@@ -2686,6 +2702,7 @@ namespace Nucleo.World
             float halfW = ViewHeight * 16f / 9f * 0.5f, halfH = ViewHeight * 0.5f;
             // the framing is shared with the near layer's placement rule (CameraFraming, NearPlacement)
             float x = g.W <= halfW * 2f ? g.W * 0.5f : Mathf.Clamp(p.x + look, halfW, g.W - halfW);
+            x = FinalCameraX(x, p.x, halfW); // N3 with the altar awake: the altar ahead and the door behind, both in frame
             float y = g.H <= halfH * 2f ? g.H * 0.5f : Mathf.Clamp(p.y + CameraFraming.Lift, halfH, g.H - halfH);
             // the serpent's fight: keep the water surface in frame (its ripples are the telegraph of the dive)
             if (guardian is CrystalSerpent cs && cs.Engaged && !cs.Defeated) y = Mathf.Max(Mathf.Min(y, cs.FrameFloor + halfH), Mathf.Min(halfH, g.H - halfH));
@@ -2975,6 +2992,11 @@ namespace Nucleo.World
             {
                 // G6: purify the root (LIANAS), climb the vine to G7, walk to its save stone.
                 // Amber chunk evidence (-nucleoAmberChunk 2): look at the chunk, punch it once, watch the amber fly home.
+                // The choice in N3 (production/qa/evidence/final-eleccion; -nucleoRoom N3 -nucleoAt 9,2): walk up to the
+                // altar (it wakes at 3 m) and stand at it; with -nucleoAltarHold <s> the hold makes ending A. "fin-b" turns
+                // round and walks out through the door of N2 with the altar awake: ending B.
+                "fin-a" => new() { S(PilotGiantInput.Kind.Wait, 1.5f), S(PilotGiantInput.Kind.WalkTo, 19.8f), S(PilotGiantInput.Kind.Wait, 30f) },
+                "fin-b" => new() { S(PilotGiantInput.Kind.Wait, 1.5f), S(PilotGiantInput.Kind.WalkTo, 18.5f), S(PilotGiantInput.Kind.Wait, 2.5f), S(PilotGiantInput.Kind.WalkLeftTo, -3f), S(PilotGiantInput.Kind.Wait, 30f) },
                 "ambar" => new() { S(PilotGiantInput.Kind.Wait, 1.6f), S(PilotGiantInput.Kind.Punch), S(PilotGiantInput.Kind.Wait, 3f) },
                 // Underwater look (production/qa/evidence/agua-viva; -nucleoRoom L3 -nucleoAt 58,2 -nucleoKeys AGUA): stand on
                 // the lake bed facing right, then turn and stand facing left.
@@ -3308,6 +3330,13 @@ namespace Nucleo.World
             shots.Sort((x, y) => x.t.CompareTo(y.t));
             if (string.IsNullOrEmpty(outDir)) outDir = Path.Combine(Application.persistentDataPath, "shots");
         }
+
+        /// <summary>QA (<c>-nucleoStoryShots</c>): a capture named <paramref name="name"/> at the end of this frame, into
+        /// <c>-nucleoOut</c>; <paramref name="quitAfter"/> quits the player once it is written.</summary>
+        public void CaptureNamed(string name, bool quitAfter = false) => StartCoroutine(Capture(Path.Combine(outDir, name + ".png"), quitAfter));
+
+        /// <summary>True when every held vignette is captured at its hold point (<c>-nucleoStoryShots</c>).</summary>
+        public static bool StoryShots => Arg("-nucleoStoryShots");
 
         void CaptureIfDue()
         {

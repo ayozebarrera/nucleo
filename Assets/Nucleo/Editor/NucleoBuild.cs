@@ -58,6 +58,7 @@ namespace Nucleo.EditorTools
             Debug.Log($"[NucleoBuild] extra zones {zoneFiles.Length}");
             so.FindProperty("storyData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/prologo-escena.json");
             so.FindProperty("endingData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/final-escena.json");
+            so.FindProperty("endingBData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/final-b-escena.json");
             so.FindProperty("creditsData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/creditos.json");
             so.FindProperty("vetasData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/vetas.json");
             so.FindProperty("abilitiesData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/abilities.json");

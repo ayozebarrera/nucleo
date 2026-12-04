@@ -4,6 +4,8 @@
  "endHold": 4.0,
  "fadeOut": 1.2,
  "music": "",
+ "musicB": "ending_theme_gris",
+ "lastB": "loc:final.credits.thanks_b",
  "lines": [
   {
    "kind": "title",

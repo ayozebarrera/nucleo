@@ -73,6 +73,7 @@ add("Sfx", "hurt", S.hurt, T_ACT)
 add("Sfx", "death", S.death, T_BIG)
 add("Sfx", "rest", S.rest, T_ACT)
 add("Sfx", "altar_pickup", S.altar_pickup, T_ACT)
+add("Sfx", "altar_fade", S.altar_fade, T_ACT)
 add("Sfx", "hatch_break", S.hatch_break, T_BIG)
 add("Sfx", "boss_slam", S.boss_slam, T_BIG)
 add("Sfx", "boss_shockwave", S.boss_shockwave, T_ACT)
@@ -102,6 +103,7 @@ add("Music", "theme_grieta", M.theme_grieta, T_MUSIC, "integrated", True)
 add("Music", "boss_guardian", M.boss_guardian, T_MUSIC, "integrated", True)
 add("Music", "prologue_theme", M.prologue_theme, T_PROLOGUE, "integrated", True)
 add("Music", "ending_theme", M.ending_theme, T_PROLOGUE, "integrated", True)
+add("Music", "ending_theme_gris", M.ending_theme_gris, T_PROLOGUE, "integrated", True)
 
 # Added by the mix pass (design/audio/mezcla.md section 4): enemy tells -21 (T_ACT-2) played at 0.5-0.6 -> -25 in game;
 # enemy_defeat -19 at 0.6 -> -23.4; glyph_wake -22; heart_bloom -19; regen_tick -26; seed_spit -21;

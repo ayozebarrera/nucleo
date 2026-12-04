@@ -382,6 +382,23 @@ def altar_pickup():
     return _finish(x, r, 0.3, 1.8, -52, 1.5, 0.3)
 
 
+def altar_fade():
+    """Ending B (design/narrativa/final.md, B1): the altar of N3 goes out behind the golem. altar_pickup's family turned
+    down: the motif's last notes falling on a dull lithophone (D - B - A), each softer and darker, over a low D hum that
+    sinks a little and fades. No dissonance: a light going out, not a punishment. About 3.8 s."""
+    r = rng(2610)
+    dur = 3.8
+    n = samples(dur)
+    x = np.zeros(n)
+    for i, (m, t) in enumerate(zip((74, 71, 69), (0.0, 0.55, 1.2))):
+        mix_at(x, lp(_litho(mf(m), 2.6, r, decay=1.4, strike=0.05), 3200 - 700 * i), t, 0.55 * 0.75 ** i)
+    t = np.arange(n) / SR
+    f = mf(50) * (1.0 - 0.03 * np.clip(t / dur, 0, 1))
+    hum = (np.sin(phase_from_freq(f)) + 0.35 * np.sin(phase_from_freq(f * 2.0))) * env_ar(n, 0.4, 2.6) * 0.16
+    x += hum * np.exp(-t / 1.6)
+    return _finish(x, r, 0.3, 1.8, -52, 1.5, 0.3)
+
+
 def hatch_break():
     """A hatch in the floor gives way under a slam: crack, a creak, a heavy drop and rubble below."""
     r = rng(2700)

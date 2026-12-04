@@ -4,28 +4,54 @@ using UnityEngine;
 
 namespace Nucleo.Gameplay
 {
+    /// <summary>The two endings (design/narrativa/final.md, "Final con elección"): A, the golem melts into the core
+    /// (sacrifice), or B, it turns round and walks out of N3 (survives).</summary>
+    public enum EndingChoice
+    {
+        /// <summary>No ending chosen.</summary>
+        None,
+        /// <summary>A: held interact 2 s at the altar of N3.</summary>
+        Sacrifice,
+        /// <summary>B: left N3 through the door of N2 with the altar awake (only the first time).</summary>
+        Survive,
+    }
+
     /// <summary>
-    /// The ending (design/narrativa/final.md): what starts it, what it leaves in the save and the order of its parts.
-    /// Pure rules, no Unity objects: the runtime is ZoneGame (StartEnding) with PrologueStory as the shot player and
-    /// CreditsScreen for the roll.
+    /// The ending (design/narrativa/final.md): the choice, what it leaves in the save and the order of its parts.
+    /// Pure rules, no Unity objects: the runtime is ZoneGame (ZoneGame.Final.cs, StartEnding) with PrologueStory as the
+    /// vignette player and CreditsScreen for the roll.
     /// </summary>
     public static class EndingRules
     {
-        /// <summary>The key the altar of N3 gives (tools/design/salas_nucleo.py): reaching it starts the ending.</summary>
+        /// <summary>The key of N3 (tools/design/salas_nucleo.py): it marks the room's altar as the final one, and the save
+        /// holds it once any ending has been chosen.</summary>
         public const string FinalKey = "FINAL";
-        /// <summary>Saved flag: the game has been completed (the ending was reached, watched or skipped).</summary>
+        /// <summary>Saved flag: the game has been completed (an ending was chosen, watched or skipped).</summary>
         public const string CompletedFlag = "fin:completado";
+        /// <summary>Saved flags of each ending seen: A (sacrifice) and B (survive).</summary>
+        public const string SacrificeFlag = "fin:sacrificio", SurviveFlag = "fin:sobrevive";
 
-        /// <summary>True when <paramref name="given"/> (the keys an altar or node just gave) contains the final key.</summary>
-        public static bool Starts(IEnumerable<string> given)
+        /// <summary>The flag of <paramref name="c"/> (null for None).</summary>
+        public static string Flag(EndingChoice c) => c switch
         {
-            if (given == null) return false;
-            foreach (var k in given) if (k == FinalKey) return true;
+            EndingChoice.Sacrifice => SacrificeFlag,
+            EndingChoice.Survive => SurviveFlag,
+            _ => null,
+        };
+
+        /// <summary>True when <paramref name="gives"/> (a room's keys) holds the final key: that room's altar is the final one.</summary>
+        public static bool IsFinalAltar(IEnumerable<string> gives)
+        {
+            if (gives == null) return false;
+            foreach (var k in gives) if (k == FinalKey) return true;
             return false;
         }
 
         /// <summary>True when the save has been completed.</summary>
         public static bool Completed(GameState s) => s != null && s.Flag(CompletedFlag);
+
+        /// <summary>True when ending <paramref name="c"/> has been seen in this save.</summary>
+        public static bool Seen(GameState s, EndingChoice c) => s != null && Flag(c) is { } f && s.Flag(f);
 
         /// <summary>Marks the save as completed (the final key and the flag). Idempotent.</summary>
         public static void MarkCompleted(GameState s)
@@ -34,12 +60,152 @@ namespace Nucleo.Gameplay
             s.Give(FinalKey);
             s.SetFlag(CompletedFlag);
         }
+
+        /// <summary>Records the choice <paramref name="c"/> (its flag, the completed flag and the final key). Called before
+        /// the first vignette: quitting during the scene does not undo it. Idempotent.</summary>
+        public static void Choose(GameState s, EndingChoice c)
+        {
+            if (s == null || c == EndingChoice.None) return;
+            s.SetFlag(Flag(c));
+            MarkCompleted(s);
+        }
+
+        /// <summary>A save of before 2026-12-04 (one ending, the sacrifice): <c>FINAL</c> or <c>fin:completado</c> without
+        /// either ending flag counts as A seen. Returns true if it changed the state.</summary>
+        public static bool Migrate(GameState s)
+        {
+            if (s == null || Seen(s, EndingChoice.Sacrifice) || Seen(s, EndingChoice.Survive)) return false;
+            if (!s.Has(FinalKey) && !s.Flag(CompletedFlag)) return false;
+            Choose(s, EndingChoice.Sacrifice);
+            return true;
+        }
+
+        /// <summary>Crossing the door of N3 starts ending B only with the altar awake in this visit and the first time
+        /// (B already seen: the door is a door again).</summary>
+        public static bool SurviveStarts(GameState s, bool altarAwake) => altarAwake && !Seen(s, EndingChoice.Survive);
+
+        /// <summary>Parses the QA choice of <c>-nucleoEnding a|b</c> ("a"/"sacrificio" A, "b"/"sobrevive" B).</summary>
+        public static EndingChoice Parse(string v) => (v ?? "").Trim().ToLowerInvariant() switch
+        {
+            "a" or "sacrificio" or "sacrifice" => EndingChoice.Sacrifice,
+            "b" or "sobrevive" or "survive" => EndingChoice.Survive,
+            _ => EndingChoice.None,
+        };
+    }
+
+    /// <summary>Tuning of the choice in N3 (Assets/Nucleo/Data/Resources/final-eleccion.json; design/narrativa/final.md
+    /// § 1). Every field has a default.</summary>
+    [Serializable]
+    public sealed class FinalChoiceConfig
+    {
+        /// <summary>The altar wakes when the golem comes this close (m, centre to feet).</summary>
+        public float wakeRadius = 3f;
+        /// <summary>Seconds interact must be held at the altar for A; letting go before cancels.</summary>
+        public float holdSeconds = 2f;
+        /// <summary>Seconds of one beat of the altar and the golem's core together.</summary>
+        public float beatSeconds = 1.6f;
+        /// <summary>Seconds the awakening takes to come up (glow, roots, the door's light).</summary>
+        public float wakeSeconds = 1.2f;
+        /// <summary>The altar's glow: colour, size (m) and intensity at the top of the beat.</summary>
+        public string altarColor = "f5b45c";
+        /// <summary>The altar's halo size (m) and its intensity at the top of the beat.</summary>
+        public float altarHalo = 4.2f, altarIntensity = 0.45f;
+        /// <summary>The door of N2 tinted with the lantern's warm light: colour, halo size (m), intensity.</summary>
+        public string doorColor = "f2a05c";
+        /// <summary>The door's halo size (m) and intensity.</summary>
+        public float doorHalo = 6f, doorIntensity = 0.35f;
+        /// <summary>Grey roots pulled toward the altar: how many, and how far a beat pulls them (m).</summary>
+        public int roots = 6;
+        /// <summary>How far each beat pulls the roots toward the altar (m).</summary>
+        public float rootPull = 0.35f;
+        /// <summary>The kneel: the golem's curl at the start of the hold and when it is complete (0 standing .. 1 curled).</summary>
+        public float kneelFrom = 0.25f, kneelTo = 1f;
+        /// <summary>Seconds the cinema bars take to slide in once the choice is made.</summary>
+        public float barsSeconds = 0.5f;
+
+        /// <summary>Parses the JSON text (defaults on null/empty).</summary>
+        public static FinalChoiceConfig FromJson(string json) => string.IsNullOrEmpty(json) ? new FinalChoiceConfig() : JsonUtility.FromJson<FinalChoiceConfig>(json);
+
+        /// <summary>Problems of the values (empty when fine).</summary>
+        public List<string> Validate()
+        {
+            var bad = new List<string>();
+            if (wakeRadius <= 0f) bad.Add("wakeRadius must be > 0");
+            if (holdSeconds <= 0f) bad.Add("holdSeconds must be > 0");
+            if (beatSeconds <= 0f) bad.Add("beatSeconds must be > 0");
+            if (kneelTo < kneelFrom) bad.Add("kneelTo must be >= kneelFrom");
+            return bad;
+        }
+    }
+
+    /// <summary>What happened to the hold at the altar this frame.</summary>
+    public enum AltarHoldEvent
+    {
+        /// <summary>Nothing new.</summary>
+        None,
+        /// <summary>The player started holding (the golem kneels).</summary>
+        Started,
+        /// <summary>Let go (or could no longer hold) before the end: the golem stands up.</summary>
+        Cancelled,
+        /// <summary>Held the whole time: ending A.</summary>
+        Completed,
+    }
+
+    /// <summary>
+    /// The altar of N3 in one visit (design/narrativa/final.md § 1): it wakes once when the golem comes within
+    /// <see cref="FinalChoiceConfig.wakeRadius"/> (not saved: a new visit is a new instance), and holding interact
+    /// <see cref="FinalChoiceConfig.holdSeconds"/> at it completes the choice A; letting go before cancels.
+    /// </summary>
+    public sealed class FinalAltar
+    {
+        readonly FinalChoiceConfig cfg;
+        bool holding;
+
+        /// <summary>True once awake in this visit.</summary>
+        public bool Awake { get; private set; }
+        /// <summary>Seconds held so far (0 when not holding).</summary>
+        public float Held { get; private set; }
+        /// <summary>The hold, 0..1.</summary>
+        public float Progress => Mathf.Clamp01(Held / Mathf.Max(0.01f, cfg.holdSeconds));
+        /// <summary>True while interact is being held at the altar.</summary>
+        public bool Holding => holding;
+        /// <summary>True once the hold completed (A chosen).</summary>
+        public bool Done { get; private set; }
+
+        /// <summary>A new visit.</summary>
+        public FinalAltar(FinalChoiceConfig c) { cfg = c ?? new FinalChoiceConfig(); }
+
+        /// <summary>The golem is <paramref name="distance"/> m from the altar; true on the frame it wakes.</summary>
+        public bool Near(float distance)
+        {
+            if (Awake || distance > cfg.wakeRadius) return false;
+            Awake = true;
+            return true;
+        }
+
+        /// <summary>Advances the hold <paramref name="dt"/> s. <paramref name="held"/>: interact is down;
+        /// <paramref name="canHold"/>: the golem is at the altar, on the ground and free to kneel.</summary>
+        public AltarHoldEvent Tick(bool held, bool canHold, float dt)
+        {
+            if (Done) return AltarHoldEvent.None;
+            if (!holding)
+            {
+                if (!held || !canHold) return AltarHoldEvent.None;
+                holding = true; Held = 0f;
+                Awake = true; // holding at the altar means standing at it
+                return AltarHoldEvent.Started;
+            }
+            if (!held || !canHold) { holding = false; Held = 0f; return AltarHoldEvent.Cancelled; }
+            Held += Mathf.Max(0f, dt);
+            if (Held >= cfg.holdSeconds - 1e-5f) { holding = false; Done = true; return AltarHoldEvent.Completed; }
+            return AltarHoldEvent.None;
+        }
     }
 
     /// <summary>The parts of the ending, in order.</summary>
     public enum EndingPhase
     {
-        /// <summary>The told scene (shots of final-escena.json).</summary>
+        /// <summary>The told scene (the vignettes of final-escena.json or final-b-escena.json).</summary>
         Scene,
         /// <summary>The credits roll (creditos.json).</summary>
         Credits,
@@ -113,11 +279,22 @@ namespace Nucleo.Gameplay
         public float fadeOut = 1.2f;
         /// <summary>Music of the roll ("" keeps the scene's).</summary>
         public string music = "";
+        /// <summary>Ending B: the roll's music and its last line (design/narrativa/final.md, "Créditos de B"); "" keeps A's.</summary>
+        public string musicB = "", lastB = "";
         /// <summary>The lines, top to bottom.</summary>
         public CreditLine[] lines = Array.Empty<CreditLine>();
 
         /// <summary>Parses the JSON text (defaults on null/empty).</summary>
         public static CreditsData FromJson(string json) => string.IsNullOrEmpty(json) ? new CreditsData() : JsonUtility.FromJson<CreditsData>(json);
+
+        /// <summary>The roll of ending <paramref name="c"/>: the same lines; for B its music and its last line. Returns this.</summary>
+        public CreditsData For(EndingChoice c)
+        {
+            if (c != EndingChoice.Survive) return this;
+            if (!string.IsNullOrEmpty(musicB)) music = musicB;
+            if (!string.IsNullOrEmpty(lastB) && lines != null && lines.Length > 0 && lines[lines.Length - 1] != null) lines[lines.Length - 1].text = lastB;
+            return this;
+        }
 
         /// <summary>Height in game pixels of a line of <paramref name="kind"/> (title: the logo's height).</summary>
         public static float Height(string kind, float titleHeight = 40f) => kind switch
