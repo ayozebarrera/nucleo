@@ -225,3 +225,40 @@ centinela), `serpiente.json` (`tellSound`, `diveSound`, `sweepSound`, `spitSound
 (`raiseSound`, `scrapeSound`, `chargeSound`, `slamSound`, `shockSound`, `slagWarnSound`, `slagLandSound`, `coolSound`,
 volúmenes y retardos). Todas terminan en un paso bajo suave (4,5–7 kHz) y un paso alto a 35 Hz. Sin escuchar:
 `synth/analyse_sfx.py` mide pico, RMS, bandas y envolvente; resumen en `production/qa/evidence/sonidos-jefes/resumen.md`.
+
+### Sonidos propios de los tres últimos jefes, la anguila y el draco (2026-12-04, `synth/gen_jefes_sfx.py`)
+
+El Último Centinela (R9), El Ahogado (M3) y La Sombra del núcleo (N2) dejaron de tomar prestados `glyph_wake`,
+`boss_shockwave`, `tell_escarabajo`, `tell_brote`, `tell_polilla`, `ram`, `land_heavy`, `boss_slam`,
+`boss_rain_warning`, `deep_reject`, `resist`, `punch_swing`, `jump`, `stomp_*`, `charge_loop`, `seed_spit` y
+`crystal_fall` (el Ahogado pedía además un `splash` que no existía: sonaba en silencio). 46 recetas: 15 `ultimo_*` /
+`tell_ultimo_*` (escudo rúnico, aviso de rayo bajo y alto distintos, rayo, escudazo, salto y aterrizaje, despertar de
+fase 2, pilares que suben, aviso y pulso de cada pilar, derrota, runa que se apaga, se arrodilla), 10 `ahogado_*` /
+`tell_ahogado_*` (hundirse, burbujas que suben, emerger, tentáculo que se enrosca y barre, garganta que se hincha,
+escupitajo, goterón que cae, fase 2, derrota), 17 `sombra_*` / `tell_sombra_*` (el eco corrupto del gólem: sus propias
+recetas `punch_swing`, `jump`, `ram`, `land_heavy`, `stomp_*`, `resist`, `death` más graves, con una copia desafinada,
+un barrido invertido delante y la voz magenta detrás; orbe, suelo corrupto, púas, fase y derrota que acaba en Re mayor)
+y 4 de la anguila y el draco (`tell_anguila`, `anguila_dart`, `tell_draco`, `draco_stoop`). Cableado por nombre y
+volumen en `centinela-jefe.json`, `ahogado.json`, `sombra.json` (campos `*Sound` / `*Volume`) y `enemigos.json`. Se
+siguen usando a propósito `crystal_fall` cuando estallan los cristales del Centinela y del Ahogado en la derrota.
+
+### Música de jefe (2026-12-04, `synth/gen_jefes_musica.py`)
+
+| Sala | Fase 1 / 2 (/ 3) | Tempo y tono | Qué es |
+|---|---|---|---|
+| L8 | `boss_serpiente`, `_2` | 90 BPM, Si m (Si m – Sol – La – Fa#), 42,7 s | Oleaje del lago, tambores de ola, arpegio de campanillas de cristal, el motivo en litófono. F2: contratiempo, sonajero, trémolo agudo, el motivo en coro |
+| F6 | `boss_capataz`, `_2` | 108 BPM, Do m con Reb frigio, 35,6 s | Rugido de horno, yunque de piedra en 2 y 4, bombos, el motivo en cuerdas graves. F2: martilleos, yunque a contratiempo, coro agudo |
+| R9 | `boss_centinela`, `_2` | 96 BPM, La m (La m – Fa – Sol – Mi), 40 s | Zumbido rúnico con trémolo de máquina, tictac de piedra, arpegio mecánico de cuartas, el motivo en tono rúnico. F2: el pulso de los pilares (golpes graves que suben), coro |
+| M3 | `boss_ahogado`, `_2` | 84 BPM, Fa m (Fa – Fa – Reb – Do), 45,7 s | Ciénaga grave con burbujas, tambor que croa, goteos que caen, el motivo en campana turbia. F2: taiko, goteos en semicorcheas, coro grave y brillo magenta |
+| N2 | `boss_sombra`, `_2`, `_3` | 100 BPM, los acordes de `theme_grieta` sobre un pedal de Re con la segunda menor, 38,4 s | El motivo del gólem en su litófono con una sombra desafinada, respondido por el motivo retorcido. F2: caja, taiko y el motivo retorcido en cuerdas. F3: redobles, coro disonante y los dos motivos a la vez |
+
+Como en `gen_bosses.py`, las fases de un jefe comparten rejilla y capas muestra a muestra (las extras salen de otro
+rng), así el cambio de fase arranca en la misma posición y cae a tiempo. Niveles: fase 1 −20 LUFS integrados, fase 2
+−18,5, fase 3 −17. G11 y B10 ya tenían tema (`boss_guardian`, `boss_guardiana`).
+
+En el juego: `audio-mix.json` `bossMusic` (sala → `phase1`, `phase2`/`phase2At`, y `phase3`/`phase3At` opcional) y
+`fallbackBossMusic`. `BossMusicTracker` (`AudioMix.cs`, lógica pura) decide: al cerrarse la sala con el jefe despierto
+suena la fase 1 (`bossMusicFade`); cuando el jefe cambia de fase, el tema de esa fase desde la misma posición
+(`bossPhaseFade`, `sync`); al vencerlo, silencio `victorySilence` y vuelve el tema de la zona (`victoryFade`); al
+cambiar de sala se olvida el combate. Tests: `Assets/Tests/EditMode/BossAudioTests.cs`. Sin escuchar: medidas en
+`production/qa/evidence/audio-jefes/`.
