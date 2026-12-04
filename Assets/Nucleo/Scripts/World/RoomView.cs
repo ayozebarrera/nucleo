@@ -388,30 +388,26 @@ namespace Nucleo.World
             foreach (var col in Grid.Groups('v'))
             {
                 var r = RoomGrid.Bounds(col);
-                // Vines that leave through a door keep going past the room edge, so the camera never sees them end in the air.
-                int cx = (int)r.xMin;
-                bool fromBelow = r.yMin <= 0f || char.IsDigit(Grid.At(cx, (int)r.yMin - 1));
-                if (fromBelow) r.yMin = -4f;
-                float climbTop = r.yMax;
                 // Two strands per cell, close together each side of the cell centre (a twisted pair, not four rulers).
                 int strands = Mathf.RoundToInt(r.width) * 2;
                 for (int n = 0; n < strands; n++)
                 {
                     float x = r.xMin + n / 2 + 0.5f + (n % 2 == 0 ? -1f : 1f) * ProcMesh.StrandPairGap;
-                    // A vine always hangs from something: the strand (visual only, the climbable cells stay the 'v'
-                    // ones) runs up its column to the first solid cell above, or out through a door past the edge.
-                    // A vine climbing up out of a hole in the floor is the climb back up: it ends where its climbable
-                    // cells end (what looks climbable must be climbable), never as a tall fake strand above.
-                    int ix = Mathf.FloorToInt(x), top = (int)climbTop;
-                    while (top < Grid.H && !IsSolidish(Grid.At(ix, top)) && !char.IsDigit(Grid.At(ix, top))) top++;
-                    bool doorAbove = top >= Grid.H || char.IsDigit(Grid.At(ix, top));
-                    r.yMax = doorAbove ? Grid.H + 4f : fromBelow ? climbTop : top;
+                    // A vine never ends in mid-air (Nucleo.Gameplay.VineSpan): the strand (visual only, the climbable
+                    // cells stay the 'v' ones) hangs from rock or leaves through a door, running on behind cells that
+                    // can disappear (a crust, a mechanism); it rests on the ground within reach, or ends in a tip.
+                    int ix = Mathf.FloorToInt(x), lo = int.MaxValue, hi = int.MinValue;
+                    foreach (var c in col) if (c.x == ix) { lo = Mathf.Min(lo, c.y); hi = Mathf.Max(hi, c.y); }
+                    if (lo > hi) continue;
+                    var span = VineSpan.Of(Grid, ix, lo, hi + 1);
+                    r.yMin = span.Bottom; r.yMax = span.Top;
+                    bool tip = span.BottomEnd == VineEnd.Tip;
                     var go = new GameObject("Vine");
                     go.transform.SetParent(holder, false);
                     go.transform.localPosition = new Vector3(x, r.yMax, VineZ);
                     var hang = Quaternion.Euler(180f, x * 40f, 0f);
                     go.transform.localRotation = hang;
-                    go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Strand(seed + (int)(x * 10), r.height + 0.3f, alive ? 0.06f : 0.05f, ProcMesh.StrandSwayClimbable);
+                    go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Strand(seed + (int)(x * 10), r.height + (tip ? 0f : 0.3f), alive ? 0.06f : 0.05f, ProcMesh.StrandSwayClimbable, tip ? VineTipLength : 0f);
                     go.AddComponent<MeshRenderer>().sharedMaterial = mat;
                     // QA (-nucleoBareVines): strands without leaves, to read the climbing golem's arms (golem-escalada)
                     if (!alive || BareVines) continue;
@@ -439,9 +435,26 @@ namespace Nucleo.World
                         leaf.transform.SetParent(leafLayer, false); // same local position and size, in the thin layer
                         leaf.transform.localRotation = Quaternion.Euler(0f, x * 70f + i * 50f, side * 60f);
                     }
+                    // A free end finishes in a small tuft of leaves, as a growing tip does.
+                    if (!tip) continue;
+                    for (int k = 0; k < VineTipLeaves; k++)
+                    {
+                        float side = k % 2 == 0 ? 1f : -1f, y = r.yMin + 0.12f + 0.16f * k;
+                        var bend = ProcMesh.StrandOffset(seed + (int)(x * 10), r.yMax - y, ProcMesh.StrandSwayClimbable);
+                        var drift = hang * new Vector3(bend.x, 0f, bend.y);
+                        var leaf = PutModelMapped(k == 1 ? "Clover_1" : "Plant_7", new Vector3(x + side * 0.06f + drift.x, y, 1.3f + side * 0.08f + drift.z), 0.26f + 0.05f * k, 0f, FoliageMap);
+                        if (leaf == null) continue;
+                        leaf.transform.SetParent(holder, true);
+                        leaf.transform.localRotation = Quaternion.Euler(0f, x * 70f + k * 120f, side * 70f);
+                    }
                 }
             }
         }
+
+        /// <summary>A climbable vine's free end (<see cref="VineEnd.Tip"/>): metres over which the strand thins to its
+        /// point, and the leaves of the tuft there (alive vines only).</summary>
+        const float VineTipLength = 0.35f;
+        const int VineTipLeaves = 3;
 
         /// <summary>True if the world-space box touches a 'v' cell of this room.</summary>
         public bool TouchesVine(Bounds world)

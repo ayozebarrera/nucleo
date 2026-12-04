@@ -117,15 +117,26 @@ namespace Nucleo.VisualTest
         /// at its anchor (y = 0) to <see cref="StrandTipScale"/> at its tip. Unlike <see cref="Spike"/> it does not
         /// taper to a point, so a long strand never thins below a low-res pixel and breaks into gaps that pop in and
         /// out as the camera moves.</summary>
-        public static Mesh Strand(int seed, float length, float radius, float sway)
+        public static Mesh Strand(int seed, float length, float radius, float sway) => Strand(seed, length, radius, sway, 0f);
+
+        /// <summary>Thickness, as a factor of the radius, at the very end of a strand with a natural tip.</summary>
+        public const float StrandPointScale = 0.2f;
+
+        /// <summary>As <see cref="Strand(int, float, float, float)"/>; with <paramref name="tipLength"/> &gt; 0 the last
+        /// metres thin on down to <see cref="StrandPointScale"/>: the natural end of a vine hanging free (short, so the
+        /// thinning never breaks a long strand into gaps).</summary>
+        public static Mesh Strand(int seed, float length, float radius, float sway, float tipLength)
         {
             const int sides = 4;
             int segs = Mathf.Max(2, Mathf.CeilToInt(length / 0.25f));
+            if (tipLength > 0f) segs += 2; // finer rings where it thins
             var v = new List<Vector3>(); var t = new List<int>();
             for (int i = 0; i <= segs; i++)
             {
                 float y = length * i / segs, k = i / (float)segs;
                 float r = radius * Mathf.Lerp(StrandTopScale, StrandTipScale, k);
+                if (tipLength > 0f && y > length - tipLength)
+                    r = radius * Mathf.Lerp(StrandTipScale, StrandPointScale, (y - (length - tipLength)) / tipLength);
                 var o = StrandOffset(seed, y, sway);
                 var c = new Vector3(o.x, y, o.y);
                 for (int j = 0; j < sides; j++)
