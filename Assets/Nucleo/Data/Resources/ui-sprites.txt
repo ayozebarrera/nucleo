@@ -1167,3 +1167,48 @@ ah.
 aah
 ar.
 r..
+
+# Row icons of the display mode and the camera shake (the choices themselves are opt_full / opt_window and
+# opt_shake / opt_still).
+@ opt_display outline
+sssssssssss
+scccccccccs
+sceeccccccs
+scccccccccs
+scccccccccs
+sCCCCCCCCCs
+sssssssssss
+....ttt....
+..ttttttt..
+
+@ opt_camera outline
+...tt......
+.bbbbbbbbb.
+bbBcccBbbbB
+bbcceccbbbB
+bbcccccbhbB
+bbBcccBbbbB
+.BBBBBBBBB.
+
+# A notch of a volume slider: a lit amber crystal, or its dark socket.
+@ opt_gem_on outline
+..h..
+.hwa.
+.haa.
+hhaar
+haaar
+haarr
+.arr.
+.rrR.
+..R..
+
+@ opt_gem_off outline
+..t..
+.tDd.
+.DkD.
+tDkkD
+DkkkD
+DkkkD
+.DkD.
+.DDD.
+..D..

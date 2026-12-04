@@ -2323,7 +2323,7 @@ namespace Nucleo.World
             {
                 // Unattended evidence: -nucleoTitleStart <s> chooses the highlighted slot at that capture time.
                 if (titleAutoStart >= 0f && ShotClock >= titleAutoStart) { title.Choose(title.Selected); titleAutoStart = -1f; }
-                if (options.Open) { options.HandleInput(); if (room != null) CaptureIfDue(); return; }
+                if (options.Open) { title.TickFade(); options.HandleInput(); if (room != null) CaptureIfDue(); return; }
                 int chosen = title.HandleInput();
                 if (chosen == TitleScreen.OpenOptions) options.Show();
                 else if (chosen >= 0 && room != null) { StartSlot(chosen); StartCoroutine(FadeFromBlack(0.7f)); }

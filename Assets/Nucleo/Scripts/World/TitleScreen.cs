@@ -152,6 +152,9 @@ namespace Nucleo.World
             }
         }
 
+        /// <summary>Advances only the fade-in (the Options screen is over the title and takes the input).</summary>
+        public void TickFade() => shownT += Time.deltaTime;
+
         /// <summary>Reads input and advances the fades; returns the chosen slot (0-based) once the screen is black,
         /// <see cref="OpenOptions"/> when the Options slab was chosen, or -1.</summary>
         public int HandleInput()

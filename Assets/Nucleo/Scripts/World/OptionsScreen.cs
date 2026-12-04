@@ -35,9 +35,9 @@ namespace Nucleo.World
 
         const int RowCount = 6;
         const int RowW = 200, RowH = 22, RowGap = 4;
-        const int Pip0 = 46, PipPitch = 9;           // first gem's x inside the row, gem spacing
+        const int Pip0 = 47, PipPitch = 9;           // first gem's x inside the row, gem spacing
         const float RepeatDelay = 0.35f, RepeatEvery = 0.07f;
-        static readonly string[] RowIcons = { "opt_music", "opt_sfx", "opt_full", "opt_lang", "opt_shake", "opt_back" };
+        static readonly string[] RowIcons = { "opt_music", "opt_sfx", "opt_display", "opt_lang", "opt_camera", "opt_back" };
 
         int sel, heardSel;
         Vector2 lastMouse = new(-1f, -1f);
@@ -192,7 +192,7 @@ namespace Nucleo.World
                     case Row.Shake: DrawPair(r, row, "opt_shake", "opt_still", S.cameraShake, e, press); break;
                     case Row.Language:
                         DrawArrows(r, row, e, press);
-                        PixelUi.TextCentered(r.x + 88, r.y + 6, Loc.NativeName(Loc.Language), on ? PixelUi.AmberLight : PixelUi.Bone);
+                        PixelUi.TextCentered(Mathf.Round((r.x + 37 + ArrowRight(r)) / 2f), r.y + 6, Loc.NativeName(Loc.Language), on ? PixelUi.AmberLight : PixelUi.Bone);
                         if (press && hover && !clickRow.HasValue) { clickRow = row; clickSet = -1; clickStep = 0; clickToggle = true; e.Use(); }
                         break;
                     case Row.Back:
@@ -219,9 +219,8 @@ namespace Nucleo.World
             int value = row == Row.Music ? S.music : S.sfx;
             float cy = Mathf.Round(r.center.y), x0 = r.x + Pip0;
             DrawArrows(r, row, e, press);
-            PixelUi.Fill(new Rect(x0 - 2, cy - 4, GameSettings.Steps * PipPitch, 9), new Color(0f, 0f, 0f, 0.35f));
             for (int k = 0; k < GameSettings.Steps; k++)
-                PixelUi.Pip(x0 + k * PipPitch, cy - 2, k < value);
+                PixelUi.Icon(k < value ? "opt_gem_on" : "opt_gem_off", x0 + k * PipPitch, cy - 5); // integer x: even gaps
             bool muted = NucleoAudio.Muted;
             PixelUi.TextRight(r.xMax - 8, r.y + 6, GameSettings.Percent(value) + " %", muted ? PixelUi.Dim : on ? PixelUi.Amber : PixelUi.Bone);
             // A press or a drag on the gems sets the value under the pointer (left of the first gem: silence).
@@ -238,7 +237,7 @@ namespace Nucleo.World
         void DrawArrows(Rect r, Row row, Event e, bool press)
         {
             float cy = Mathf.Round(r.center.y);
-            float lx = r.x + 37, rx = r.x + Pip0 + GameSettings.Steps * PipPitch + 4;
+            float lx = r.x + 37, rx = ArrowRight(r);
             PixelUi.IconCentered("opt_left", lx, cy);
             PixelUi.IconCentered("opt_right", rx, cy);
             if (!press) return;
@@ -246,11 +245,14 @@ namespace Nucleo.World
             else if (new Rect(rx - 5, r.y, 10, r.height).Contains(e.mousePosition)) { clickRow = row; clickSet = -1; clickStep = 1; clickToggle = false; e.Use(); }
         }
 
+        static float ArrowRight(Rect r) => r.x + Pip0 + GameSettings.Steps * PipPitch + 5;
+
         // Two icon tiles (display mode, camera shake); the one in force is lit, the other dimmed. A click picks one.
         void DrawPair(Rect r, Row row, string first, string second, bool firstOn, Event e, bool press)
         {
-            var a = new Rect(r.x + 40, r.y + 2, 30, r.height - 4);
-            var b = new Rect(r.x + 76, r.y + 2, 30, r.height - 4);
+            float mid = Mathf.Round((r.x + 37 + ArrowRight(r)) / 2f); // centred under the sliders' gems
+            var a = new Rect(mid - 33, r.y + 2, 30, r.height - 4);
+            var b = new Rect(mid + 3, r.y + 2, 30, r.height - 4);
             PixelUi.Tile(a, firstOn, 70 + (int)row);
             PixelUi.Tile(b, !firstOn, 72 + (int)row);
             PixelUi.IconCentered(first, a.center.x, a.center.y, brightness: firstOn ? 1f : 0.5f);
