@@ -13,7 +13,7 @@ tools/audio/build.sh                 # todo (crea tools/audio/.venv con numpy la
 tools/audio/build.sh step drip       # solo los clips cuyo nombre contiene alguna de esas palabras
 ```
 
-Tarda ~30 s. Escribe en `Assets/Audio/` y al final imprime el tamaño total (ahora **24,5 MB**). Las semillas son fijas:
+Tarda ~30 s. Escribe en `Assets/Audio/` y al final imprime el tamaño total (ahora **~127 MB**, sobre todo música). Las semillas son fijas:
 cada ejecución produce los mismos ficheros.
 
 | Carpeta | Formato |
@@ -262,3 +262,25 @@ suena la fase 1 (`bossMusicFade`); cuando el jefe cambia de fase, el tema de esa
 (`bossPhaseFade`, `sync`); al vencerlo, silencio `victorySilence` y vuelve el tema de la zona (`victoryFade`); al
 cambiar de sala se olvida el combate. Tests: `Assets/Tests/EditMode/BossAudioTests.cs`. Sin escuchar: medidas en
 `production/qa/evidence/audio-jefes/`.
+
+### Temas de exploración por zona (2026-12-04, `synth/gen_zonas_musica.py`)
+Lagos, Hornos, Ruinas y Aguas muertas sonaban con `theme_bosque`; La Sima, El Núcleo y El Pozo con `theme_grieta`
+(por defecto); La Cornisa con `prologue_theme` (el del pueblo). Siete temas nuevos, mismo estilo que `theme_grieta` y
+`theme_bosque` (el motivo en litófono y su respuesta, pad que cambia de acorde cada compás, ostinato escaso, brillos,
+reverb circular) más una capa propia de la zona. 12 compases (tres vueltas de cuatro acordes) en vez de 16 para no
+engordar `Assets/Audio`: 33,9–41,1 s, −20 LUFS integrados como los demás temas de zona.
+
+| Clip | Zona | Tempo, tono | Carácter |
+|---|---|---|---|
+| `theme_lagos` | Lagos Turquesa | 84 BPM, Re M (Remaj7 Sim9 Solmaj7 La6sus) | El lago que respira, pulsado en tresillos que ondula de lado a lado, gotas que suben, el motivo en litófono y campanilla de cristal |
+| `theme_hornos` | Los Hornos | 80 BPM, Do m (Dom Lab Fam Sol) | Rugido de horno y fuelle, yunque de piedra en el 1 y un martillo lejos, quintas graves de cuerda, chispas; el motivo (Sol Re Do Lab) en litófono oscuro y cuerdas graves |
+| `theme_ruinas` | Ruinas del gigante | 76 BPM, La m (Lam Fa Rem Mi) | Dron de coro, campana grave de piedra cada dos compases, relojería tenue; el motivo (Mi Si La Fa) en el tono rúnico del Centinela, respuesta en cuerdas |
+| `theme_aguas` | Aguas muertas | 70 BPM, Fa m (Fam Reb Sibm Do) | Lecho turbio con burbujas, pad que se desafina hacia abajo (estancado), goteos, tambor que croa; el motivo (Do Sol Fa Reb) en campana apagada y coro grave |
+| `theme_sima` | La Sima | 84 BPM, Mi m (Mim Do Lam Si) | Golpes huecos de raíz, dron grave; el motivo (Si Fa# Mi Do) en litófono con eco de ida y vuelta ("Grieta del eco"), respuesta en kalimba |
+| `theme_cornisa` | La Cornisa | 85 BPM, Sol M (Sol Mim Do Re) | Viento con ráfagas, campanillas de viento, arpa amplia; el motivo (Re La Sol Mi) en flauta y la respuesta en litófono |
+| `theme_nucleo` | El Núcleo y El Pozo (bioma `nucleo`) | 80 BPM, Re M sobre pedal de Re | Latido lento de piedra, coro cálido, el motivo en su forma original y la respuesta en el coro, un brillo magenta desafinado muy bajo |
+
+Todas las capas de ruido marrón pasan por un paso alto circular a 30 Hz (`_tone`): su deriva infrasónica, distinta en
+cada canal, se comía el margen. En el juego: `audio-mix.json` `zoneMusic` (la clave es el bioma de la zona) y el campo
+`music` de `Biomes/*.json`, que coinciden. Al vencer a un jefe vuelve `ZoneMusicFor(bioma)`: el tema de su zona.
+Importación: toda la música en Vorbis calidad 0,7 (antes 1,0); Load Type sin cambiar. Tests: `ZoneMusicTests.cs`.
