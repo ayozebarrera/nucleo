@@ -81,3 +81,8 @@ Todo lo que sigue se dibuja con el kit; ninguna pantalla define marcos, colores 
     (prólogo, final, créditos) usan `loc:clave` en su json.
 17. **Nombre de sala** (al entrar): sin placa, escala 2 en `Bone` con el contorno `Ink` y la sombra de píxel del kit
     (`PixelUi.TextOutlinedCentered`), para leerse sobre fondos claros (claro de setas, cielo de los lagos).
+18. **Opciones** (`OptionsScreen`, desde la pausa y desde el título): panel de la pausa con una losa por opción,
+    cada una con su icono (`opt_*` en el archivo de dibujos). Los volúmenes son diez cristales ámbar (`opt_gem_on` /
+    `opt_gem_off`) entre flechas; pantalla y sacudida son dos losetas de icono, la vigente encendida; el idioma va
+    entre flechas. Solo la opción elegida se nombra, bajo las losas. Se guarda en `settings.json` (`GameSettings`) y
+    se aplica al momento; `-nucleoMute` manda sobre los volúmenes.
