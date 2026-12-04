@@ -2621,7 +2621,6 @@ namespace Nucleo.World
 
         // ------------------------------------------------------------------ title set
         Light sunLight;
-        Color sunColor0, clear0; float sunIntensity0;
         bool titleLook; float titleSetAt, titleAutoStart = -1f;
         TitleProps titleProps; // the carved letters and the golem's head (design/arte/titulo.md)
 
@@ -2646,16 +2645,13 @@ namespace Nucleo.World
             if (guardian != null) Destroy(guardian.gameObject);
             guardian = null;
             ZoneLight.SetOverride(null, 0f); // a boss room's own light (El Capataz's cooled forge) goes with the room
-            kit.biome = null; // re-apply the biome even if the zone's is the same, then tint it for the dusk
-            ApplyBiome("grieta");
+            kit.biome = null; // re-apply the biome even if the zone's is the same
+            EnsureTitleProps();
+            ApplyBiome(string.IsNullOrEmpty(titleProps.Def.biome) ? "grieta" : titleProps.Def.biome);
             TitleLook(true);
-            titleProps?.Show(true); // again: the override above was cleared with the room's
             var def = TitleScreen.SetRoom();
             room = new GameObject("Room_" + def.id).AddComponent<RoomView>();
             room.Build(def, kit, new GameState());
-            // More fireflies over the camp and along the lip of the chasm.
-            room.AddFireflyCluster(new Vector3(TitleScreen.GolemSpot.x + 1f, TitleScreen.GolemSpot.y + 1.2f, 0.4f), 26, 6f);
-            room.AddFireflyCluster(new Vector3(26f, 4.5f, 1.2f), 18, 5f);
             RoomAudio(def);
             var ta = Nucleo.Audio.NucleoAudio.Current;
             if (ta != null) { ta.SetMusic(ta.Mix.titleMusic, 2.5f); ta.SetAmbience(ta.Mix.titleBed, ta.Mix.titleBedVolume, 2f); }
@@ -2682,33 +2678,22 @@ namespace Nucleo.World
         {
             if (on == titleLook) return;
             titleLook = on;
-            var cam = rig != null ? rig.ColorCamera : null;
-            if (titleProps == null && on)
-            {
-                titleProps = new GameObject("TitleProps").AddComponent<TitleProps>();
-                titleProps.Rig = rig;
-                titleProps.Build(toonShader);
-                title.Look = titleProps.Def;
-            }
-            titleProps?.Show(on);
-            // the golem is the face in front of the camera: the one resting in the set would be a second golem
+            EnsureTitleProps();
+            titleProps.Show(on);
+            // the golem stands in the title's own scene: the one in the set would be a second golem
             if (giantVisual != null) giantVisual.gameObject.SetActive(!on);
-            if (on)
-            {
-                sunColor0 = sunLight.color; sunIntensity0 = sunLight.intensity;
-                if (cam != null) clear0 = cam.backgroundColor;
-                sunLight.color = Hex("7dc0e8"); sunLight.intensity = 0.55f;
-                if (cam != null) cam.backgroundColor = Hex("0e4f5c");
-                Shader.SetGlobalVector("_NucleoFogColor", Hex("17434a").linear);
-                Shader.SetGlobalVector("_NucleoOpeningColor", Hex("7dc0e8").linear);
-                kit.opening.SetColor("_Color", Hex("a2d4ef").linear); kit.opening.SetFloat("_Intensity", 0.26f);
-            }
-            else
-            {
-                sunLight.color = sunColor0; sunLight.intensity = sunIntensity0;
-                if (cam != null) cam.backgroundColor = clear0;
-                kit.biome = null; // the next ApplyBiome restores haze, opening and leaves
-            }
+            if (!on) kit.biome = null; // the next ApplyBiome restores the zone's haze, opening and leaves
+        }
+
+        // The title's scene (TitleProps, design/arte/titulo.md): the letters sunk in a grassy slope, built once.
+        void EnsureTitleProps()
+        {
+            if (titleProps != null) return;
+            titleProps = new GameObject("TitleProps").AddComponent<TitleProps>();
+            titleProps.Rig = rig;
+            titleProps.Build(toonShader);
+            title.Look = titleProps.Def;
+            title.LogoBottom = titleProps.LogoBottomPx;
         }
 
         Vector3 TitleCamera()

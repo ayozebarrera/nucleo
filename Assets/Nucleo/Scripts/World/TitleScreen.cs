@@ -82,31 +82,31 @@ namespace Nucleo.World
         public const string SetId = "TITULO";
 
         /// <summary>
-        /// The set behind the title, built for the title only (independent of where a new game starts): the friend's camp
-        /// on the lip of La Grieta, the chasm opening on the right, a rock overhang framing the left. 1 char = 1 m.
+        /// The set behind the title, built for the title only (independent of where a new game starts): open sky over far
+        /// green hills (biome "titulo"), seen blurred behind the title's scene (TitleProps). 1 char = 1 m.
         /// </summary>
         public static RoomDef SetRoom() => new()
         {
             id = SetId, name = "", light = true, exits = new ExitDef[0], gives = new string[0], note = "Title set",
             grid = new[]
             {
-                "###########88888888888888888888888888888",
-                "########................................",
-                "#####...................................",
-                "##......................................",
-                "##......................................",
-                "##......................................",
-                "##......................................",
-                "#.......................................",
-                "#.......................................",
-                "#.......................................",
-                "#................................#######",
-                "#...............................########",
-                "#...............................########",
-                "#...................A...........########",
-                "##########################......########",
-                "##########################......########",
-                "##########################999999########",
+                "........................................",
+                "........................................",
+                "........................................",
+                "........................................",
+                "........................................",
+                "........................................",
+                "........................................",
+                "........................................",
+                "........................................",
+                "........................................",
+                "........................................",
+                "........................................",
+                "........................................",
+                "########################################",
+                "########################################",
+                "########################################",
+                "########################################",
             },
         };
 
@@ -302,8 +302,8 @@ namespace Nucleo.World
                 PixelUi.Text(tx + 19, r.y + 5, label, on ? PixelUi.AmberLight : PixelUi.Bone);
             }
             if (e.type == EventType.Repaint && interactive) lastMouse = e.mousePosition;
-            // over the golem's face: outlined, so it reads on the stone
-            PixelUi.TextOutlinedCentered(W / 2f, H - 14, ControlKeys.T("ui.title.controls") + " · " + Loc.T("ui.title.language_hint", Loc.NativeName(Loc.Language)), PixelUi.Dim);
+            // over the bright slope: Bone with the outline, so it reads on the grass
+            PixelUi.TextOutlinedCentered(W / 2f, H - 14, ControlKeys.T("ui.title.controls") + " · " + Loc.T("ui.title.language_hint", Loc.NativeName(Loc.Language)), PixelUi.Bone);
             PixelUi.End();
             FadeOver();
         }

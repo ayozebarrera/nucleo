@@ -280,6 +280,34 @@
    "rimGap": 1.2,
    "rimMaxDepth": 33.5,
    "rimMinDepth": 28.4
+  },
+  {
+   "biome": "titulo",
+   "color": "fff1d6",
+   "colorK": 0.35,
+   "keyX": 0.8,
+   "keyY": 1.1,
+   "keyFalloff": 0.25,
+   "keySteps": 4,
+   "exposure": 1.0,
+   "shaftStrength": 0.45,
+   "shaftCount": 6,
+   "shaftWidth": 0.22,
+   "shaftNoOpening": 0.8,
+   "shaftOnPlane": 0.3,
+   "shaftFar": 0.7,
+   "shaftFarDepth": 45,
+   "shadow": "2a5a58",
+   "shadowK": 0.45,
+   "contrast": 1.1,
+   "pivot": 0.2,
+   "shadowFloor": 0.6,
+   "corruptDark": 0.3,
+   "rim": "fff1d6",
+   "rimK": 0.0,
+   "rimGap": 1.2,
+   "rimMaxDepth": 33.5,
+   "rimMinDepth": 28.4
   }
  ]
 }

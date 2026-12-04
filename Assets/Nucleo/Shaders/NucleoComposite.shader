@@ -247,7 +247,9 @@ Shader "Nucleo/Composite"
                 bool back = _NucleoBackCount > 0 && dMe < 0.999 && dMe * NUCLEO_FAR > _NucleoBackParams.x;
                 // a biome may spare its background the vignette (_NucleoBackParams.z): on a wide flat sky the palette
                 // snap turned the darkening into big rings
-                col *= 1.0 - _Vignette * vig * (back ? 1.0 - _NucleoBackParams.z : 1.0);
+                // the title's scene is spared the vignette too: on its wide flat slope the snap turned it into a ring
+                bool heroV = _NucleoTitle.x > 0 && dMe * NUCLEO_FAR < _NucleoTitle.x;
+                col *= 1.0 - _Vignette * vig * (back ? 1.0 - _NucleoBackParams.z : 1.0) * (heroV ? 0.0 : 1.0);
                 if (_PaletteOn > 0.5) col = SnapToPalette(col, back);
                 bool hero = _NucleoTitle.x > 0 && dMe * NUCLEO_FAR < _NucleoTitle.x; // lit by its own key, not the zone's
                 if (_NucleoLight.x > 0.5 && !hero) col = ZoneLight(col, p, dMe * NUCLEO_FAR, dMe >= 0.999, blurR > 0);
