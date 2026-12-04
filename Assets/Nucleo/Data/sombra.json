@@ -9,12 +9,12 @@
 
   "height": 6.0, "bodyWidth": 2.8,
 
-  "walkSpeed": 2.2, "keepDistance": 4.0,
+  "walkSpeed": 2.2, "keepDistance": 6.0,
   "firstAttackDelay": 1.5, "attackGap": 1.1,
 
-  "punchRange": 6.5,
+  "punchRange": 7.5,
   "punchTelegraph": 0.8, "punchActive": 0.22, "punchRecover": 1.1,
-  "punchLunge": 1.6, "punchReach": 2.6, "punchWidth": 2.4, "punchHeight": 2.6,
+  "punchLunge": 2.4, "punchReach": 2.6, "punchWidth": 2.4, "punchHeight": 2.6,
 
   "stompTelegraph": 0.9, "stompAir": 0.75, "stompRecover": 1.3, "stompApex": 3.6,
   "stompWidth": 3.2, "stompHeight": 2.0,

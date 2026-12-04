@@ -37,17 +37,17 @@ namespace Nucleo.Gameplay
         public float height = 6f, bodyWidth = 2.8f;
 
         [Header("Walk")]
-        public float walkSpeed = 2.2f, keepDistance = 4f;
+        public float walkSpeed = 2.2f, keepDistance = 6f;
         /// <summary>Wait before the first attack and between attacks (after the punish window).</summary>
         public float firstAttackDelay = 1.5f, attackGap = 1.1f;
 
         [Header("Punch (the player's punch, mirrored: fist pulled back, then a lunge and a low hook)")]
         /// <summary>The punch is open within this distance of the hero.</summary>
-        public float punchRange = 6.5f;
+        public float punchRange = 7.5f;
         public float punchTelegraph = 0.8f, punchActive = 0.22f, punchRecover = 1.1f;
         /// <summary>He lunges this far forward as he throws it; the fist's hurt box reaches this far past his front and is
         /// this wide and tall (from the floor).</summary>
-        public float punchLunge = 1.6f, punchReach = 2.6f, punchWidth = 2.4f, punchHeight = 2.6f;
+        public float punchLunge = 2.4f, punchReach = 2.6f, punchWidth = 2.4f, punchHeight = 2.6f;
 
         [Header("Pisotón (crouches, the core flares; leaps onto the hero's spot; shockwaves both ways)")]
         public float stompTelegraph = 0.9f, stompAir = 0.75f, stompRecover = 1.3f;
@@ -288,12 +288,13 @@ namespace Nucleo.Gameplay
         /// <summary>The hero came close: the fight starts.</summary>
         public void Engage() { if (State == ShadowState.Dormant) Enter(ShadowState.Walk); }
 
-        /// <summary>Starts the fight at <paramref name="health"/> (captures of later phases): that phase counts as shown.</summary>
-        public void SetHealth(float health)
+        /// <summary>Starts the fight at <paramref name="health"/> (captures of later phases). With
+        /// <paramref name="phaseShown"/> that phase counts as shown; without it the shift into it plays first.</summary>
+        public void SetHealth(float health, bool phaseShown = true)
         {
             if (State == ShadowState.Defeated) return;
             Health = Mathf.Clamp(health, 0.01f, 100f);
-            ShownPhase = Phase;
+            if (phaseShown) ShownPhase = Phase;
         }
 
         /// <summary>A punch: health goes down by <paramref name="amount"/>; returns true if that beat him.</summary>

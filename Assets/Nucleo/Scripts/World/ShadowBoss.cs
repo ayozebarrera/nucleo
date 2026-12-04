@@ -22,7 +22,8 @@ namespace Nucleo.World
     /// </summary>
     public sealed class ShadowBoss : MonoBehaviour, IPunchable, IZoneBoss
     {
-        const float Z = 0.3f;
+        /// <summary>Depth of its feet behind the hero's plane: deep enough that its near arm passes behind the hero.</summary>
+        const float Z = 2.6f;
 
         ZoneGame game;
         ShadowConfig cfg;
@@ -58,8 +59,7 @@ namespace Nucleo.World
                 // -nucleoBossHealth <h>: start the fight at that health (captures of phases 2 and 3)
                 if (float.TryParse(ZoneGame.QaArg("-nucleoBossHealth", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var h) && h > 0f)
                 {
-                    brain.SetHealth(h);
-                    crystalGrow = CrystalSize(brain.Phase);
+                    brain.SetHealth(h, false); // the shift into that phase plays first (captures of the roar)
                 }
             }
         }
@@ -68,7 +68,7 @@ namespace Nucleo.World
         /// <summary>Name of the current state (logs and captures).</summary>
         public string StateName => corpse ? "Corpse" : brain != null ? brain.State.ToString() : "?";
 
-        static float CrystalSize(int phase) => phase >= 3 ? 1.3f : phase == 2 ? 1.05f : 0.75f;
+        static float CrystalSize(int phase) => phase >= 3 ? 1.15f : phase == 2 ? 0.98f : 0.75f;
 
         /// <summary>Builds it standing at <paramref name="feet"/>, facing left, in the arena [<paramref name="arenaMin"/>,
         /// <paramref name="arenaMax"/>]. <paramref name="coreDoorX"/> is the door to the core (where its light flows).</summary>
@@ -89,16 +89,16 @@ namespace Nucleo.World
 
             // Palette: the shadow of the golem in the corruption's violet (the same ramp as every corrupted creature),
             // veins of magenta light through it; the crystals and eyes in the corruption's magenta.
-            shade = Mat("06030c", "140a22", "26123a", "3e1e58");
-            Veins(shade, 0.55f);
-            shadeDark = Mat("040208", "0c0616", "1a0c2a", "2c1640");
+            shade = Mat("0a0414", "22103a", "3e1c5e", "6a3290");
+            Veins(shade, 0.7f);
+            shadeDark = Mat("06020c", "160a26", "2a1440", "48225e");
             Veins(shadeDark, 0.45f);
-            crystal = Mat("2a0626", "7a1666", "d03ca8", "ffa0ea"); crystal.SetColor("_Emission", NucleoPalette.Hex("b02c92") * 0.55f);
-            eye = Mat("ff5ad2", "ff8ae4", "ffc8f4", "fff0fc"); eye.SetColor("_Emission", NucleoPalette.Hex("ff6ad8") * 2.2f);
+            crystal = Mat("1a0640", "4a14a0", "7a28e0", "a858ff"); crystal.SetColor("_Emission", NucleoPalette.Hex("6a20ff") * 1.4f);
+            eye = Mat("e080ff", "f0a0ff", "f8d0ff", "ffffff"); eye.SetColor("_Emission", NucleoPalette.Hex("d070ff") * 4f);
             heart = Mat("3a0430", "a0147e", "ff3cc0", "ffb0f0"); heart.SetColor("_Emission", NucleoPalette.Hex("e02cb0") * 1.2f);
             orb = Mat("0a0412", "1e0c2e", "4a1a60", "c040b0"); orb.SetColor("_Emission", NucleoPalette.Hex("8a1c80") * 0.8f);
-            mark = Mat("5a0c4a", "c02c9a", "ff5ad2", "ffc0f0"); mark.SetColor("_Emission", NucleoPalette.Hex("ff3cc0") * 0.6f);
-            glow = Mat("d97a3e", "f5b45c", "f2d27a", "fffbe3"); glow.SetColor("_Emission", NucleoPalette.Hex("ffd890") * 1.6f);
+            mark = Mat("3a0c6a", "8a2cd0", "c060ff", "f0c0ff"); mark.SetColor("_Emission", NucleoPalette.Hex("a040ff") * 1.4f);
+            glow = Mat("f5b45c", "f2d27a", "fffbe3", "ffffff"); glow.SetColor("_Emission", NucleoPalette.Hex("ffe0a0") * 3f);
 
             flip = new GameObject("Flip").transform; flip.SetParent(transform, false);
             body = new GameObject("ShadowBody").AddComponent<StoneGiant>();
@@ -130,7 +130,7 @@ namespace Nucleo.World
         static void Veins(Material m, float k)
         {
             m.SetFloat("_CrackGlow", k);
-            m.SetColor("_CrackColor", NucleoPalette.Hex("e03cb4"));
+            m.SetColor("_CrackColor", NucleoPalette.Hex("b040ff"));
             m.SetVector("_CrackPulse", new Vector4(1.6f, 0.55f, 1.4f, 0f));
         }
 
@@ -205,7 +205,7 @@ namespace Nucleo.World
             }
             // eyes: two glowing pebbles under the brow, the camera-side one in front
             foreach (float z in new[] { -0.2f, 0.2f })
-                Put(bodyPivot, "Pebble_Round_1", new Vector3(0.12f, 0.07f, 0.1f), new Vector3(-1.2f, 0.82f, z) - hip, Quaternion.Euler(0f, 0f, 15f), eye);
+                Put(bodyPivot, "Pebble_Round_1", new Vector3(0.3f, 0.15f, 0.22f), new Vector3(-1.24f, 0.8f, z) - hip, Quaternion.Euler(0f, 0f, 15f), eye);
             foreach (var t in crystals) t.localScale = Vector3.one * crystalGrow;
         }
 
@@ -483,9 +483,10 @@ namespace Nucleo.World
             int ph = brain.ShownPhase;
             float veins = 0.5f + 0.12f * (ph - 1) + 0.35f * g;
             shade.SetFloat("_CrackGlow", Mathf.Min(1f, veins)); shadeDark.SetFloat("_CrackGlow", Mathf.Min(1f, veins * 0.85f));
-            crystal.SetColor("_Emission", NucleoPalette.Hex("b02c92") * (0.55f + 1.1f * g * flick));
-            eye.SetColor("_Emission", NucleoPalette.Hex("ff6ad8") * (2.0f + 1.5f * g * flick));
+            crystal.SetColor("_Emission", NucleoPalette.Hex("6a20ff") * (1.3f + 1.4f * g * flick));
+            eye.SetColor("_Emission", NucleoPalette.Hex("d070ff") * (4f + 2f * g * flick));
             heart.SetColor("_Emission", NucleoPalette.Hex("e02cb0") * (0.9f * pulse + 1.6f * g));
+            mark.SetColor("_Emission", NucleoPalette.Hex("a040ff") * (1.2f + 1.2f * Mathf.Abs(Mathf.Sin(life * 9f))));
             var fl = flash > 0f ? NucleoPalette.Hex("ffd0f4") * (flash / 0.12f) * 0.7f : Color.black;
             shade.SetColor("_Emission", fl); shadeDark.SetColor("_Emission", fl * 0.7f);
         }
@@ -537,12 +538,32 @@ namespace Nucleo.World
         {
             if (heldOrb == null)
             {
-                heldOrb = Put(null, "Pebble_Round_1", Vector3.one, at, Quaternion.identity, orb);
-                Put(heldOrb, "rock_tallC", new Vector3(0.35f, 0.9f, 0.35f), new Vector3(0f, 0.1f, 0f), Quaternion.Euler(0f, 0f, 20f), crystal, true);
+                heldOrb = DarkOrb(null, 900, 1f);
             }
             heldOrb.position = new Vector3(at.x, at.y, -0.2f);
             heldOrb.localScale = Vector3.one * size;
             heldOrb.Rotate(0f, 0f, Time.deltaTime * 140f);
+        }
+
+        // The player's thrown stone (StoneShot: a ProcMesh rock) turned to corruption: a dark rock with violet crystal
+        // spikes breaking out of it.
+        Transform DarkOrb(Transform parent, int seed, float size)
+        {
+            var t = new GameObject("DarkOrb").transform;
+            t.SetParent(parent, false);
+            t.localScale = Vector3.one * size;
+            t.gameObject.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(seed, Vector3.one, 1, 0.25f);
+            t.gameObject.AddComponent<MeshRenderer>().sharedMaterial = orb;
+            for (int i = 0; i < 5; i++)
+            {
+                var sp = new GameObject("Spike").transform;
+                sp.SetParent(t, false);
+                sp.localRotation = Quaternion.Euler(70f * i, 0f, 72f * i + 20f);
+                sp.localPosition = sp.localRotation * Vector3.up * 0.25f;
+                sp.gameObject.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(seed * 7 + i, 0.55f, 0.16f);
+                sp.gameObject.AddComponent<MeshRenderer>().sharedMaterial = crystal;
+            }
+            return t;
         }
 
         Transform Mark(float x, float width)
@@ -551,13 +572,13 @@ namespace Nucleo.World
             m.position = new Vector3(x, floorY, -0.1f);
             int n = Mathf.Max(3, Mathf.RoundToInt(width / 0.45f));
             for (int j = 0; j < n; j++)
-                Put(m, j % 2 == 0 ? "Pebble_Round_2" : "Pebble_Round_1", new Vector3(0.42f, 0.12f, 0.4f),
+                Put(m, j % 2 == 0 ? "Pebble_Round_2" : "Pebble_Round_1", new Vector3(0.5f, 0.07f, 0.5f),
                     new Vector3((j - (n - 1) * 0.5f) * width / n, 0f, -0.15f + 0.1f * (j % 3)), Quaternion.Euler(0f, 47f * j, 0f), mark, true);
             return m;
         }
 
         static void PulseMark(Transform m, float k) =>
-            m.localScale = new Vector3(1f, 0.6f + 1.2f * k + 0.3f * Mathf.Sin(Time.time * 24f), 1f);
+            m.localScale = new Vector3(0.8f + 0.2f * k, 0.5f + 0.5f * k * (0.6f + 0.4f * Mathf.Sin(Time.time * 24f)), 1f);
 
         void OnEnter(ShadowState s)
         {
@@ -634,9 +655,7 @@ namespace Nucleo.World
             {
                 var go = new GameObject("ShadowOrb");
                 go.transform.position = from;
-                var ball = Put(go.transform, "Pebble_Round_1", Vector3.one * cfg.orbRadius * 1.7f, Vector3.zero, Quaternion.identity, orb);
-                Put(ball, "rock_tallC", new Vector3(0.25f, 0.7f, 0.25f), new Vector3(0f, 0.1f, 0f), Quaternion.Euler(0f, 0f, 25f), crystal, true);
-                Put(ball, "rock_tallB", new Vector3(0.2f, 0.55f, 0.2f), new Vector3(0f, -0.05f, 0f), Quaternion.Euler(0f, 0f, 160f), crystal, true);
+                var ball = DarkOrb(go.transform, 910 + i, cfg.orbRadius * 1.8f);
                 var m = Mark(xs[i], cfg.orbRadius * 2.2f);
                 m.SetParent(go.transform, true);
                 go.AddComponent<ShadowOrb>().Init(game, ball, m, new Vector2(from.x, from.y), xs[i], floorY, cfg.throwFlight + i * cfg.throwStagger,
@@ -719,10 +738,10 @@ namespace Nucleo.World
             fxT -= dt;
             if (defeatT > 0.5f && defeatT < 3.0f && fxT <= 0f)
             {
-                fxT = 0.045f;
+                fxT = 0.03f;
                 float h = cfg.height * (1f - sink) * (0.15f + 0.8f * Mathf.Abs(Mathf.Sin(defeatT * 11.3f)));
                 var at = transform.position + new Vector3(Mathf.Sin(defeatT * 17.1f) * cfg.bodyWidth * 0.5f, h, -0.3f);
-                var mote = Put(null, "Pebble_Round_1", Vector3.one * (0.18f + 0.12f * Mathf.Abs(Mathf.Sin(defeatT * 5f))), at, Quaternion.identity, glow).gameObject;
+                var mote = Put(null, "Pebble_Round_1", Vector3.one * (0.3f + 0.18f * Mathf.Abs(Mathf.Sin(defeatT * 5f))), at, Quaternion.identity, glow).gameObject;
                 mote.AddComponent<ShadowMote>().Init(game, new Vector3(doorX, floorY + 1.6f, -0.3f), 1.6f + 0.5f * Mathf.Abs(Mathf.Sin(defeatT * 3.7f)), 2f + 3f * Mathf.Abs(Mathf.Cos(defeatT * 2.3f)));
                 live.Add(mote);
             }
@@ -761,7 +780,7 @@ namespace Nucleo.World
             var p = ShadowRules.OrbArc(from, toX, floor + r, apex, k);
             ball.position = new Vector3(p.x, p.y, -0.2f);
             ball.Rotate(0f, 0f, dt * 300f);
-            if (mark != null) mark.localScale = new Vector3(1f, 0.6f + 1.4f * k + 0.3f * Mathf.Sin(t * 24f), 1f);
+            if (mark != null) mark.localScale = new Vector3(0.8f + 0.2f * k, 0.5f + 0.5f * k * (0.6f + 0.4f * Mathf.Sin(t * 24f)), 1f);
             if (!hit && Near(p, r)) { hit = true; game.HurtPlayer(p.x, damage); }
             if (k >= 1f)
             {
@@ -801,7 +820,7 @@ namespace Nucleo.World
             {
                 float k = t / Mathf.Max(0.01f, warnT);
                 // pulses faster and taller as it nears
-                warn.localScale = new Vector3(1f, 0.5f + 1.6f * k + 0.5f * Mathf.Sin(t * (10f + 20f * k)), 1f);
+                warn.localScale = new Vector3(1f, 0.4f + 0.6f * (0.5f + 0.5f * Mathf.Sin(t * (10f + 20f * k))), 1f);
                 spikes.localScale = new Vector3(1f, 0.08f + 0.12f * k * Mathf.Abs(Mathf.Sin(t * 18f)), 1f); // tips showing
                 return;
             }
