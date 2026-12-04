@@ -1,0 +1,7 @@
+{
+  "note": "The game's achievements (shown on the title's Achievements screen, AchievementsScreen). Earned when any save slot holds the flag or the key. Only these two are defined in the design (design/concepto.md; LIBRE in design/narrativa/prologo-escena.md). Texts: ach.<id>.name / ach.<id>.desc in loc/es.json and loc/en.json.",
+  "achievements": [
+    { "id": "LIBRE", "icon": "ach_libre", "flag": "P1:libre", "key": "", "source": "design/narrativa/prologo-escena.md (the last chain breaks)" },
+    { "id": "PURIFICADOR", "icon": "PURIFICAR", "flag": "", "key": "PURIFICAR", "source": "design/concepto.md (the friend teaches purifying)" }
+  ]
+}

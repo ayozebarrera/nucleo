@@ -38,6 +38,8 @@ Shader "Nucleo/Toon"
         _CrackGlow ("Light through the cracks (0 off)", Range(0,1)) = 0
         _CrackColor ("Crack light colour", Color) = (1,0.75,0.35,1)
         _CrackPulse ("Crack pulse (x speed rad/s, y depth 0-1, z sharpness)", Vector) = (2.4,0.5,1,0)
+        _CrackDarken ("How much the stone darkens around the crack light (at full glow)", Range(0,1)) = 0.45
+        _CrackScale ("Crack pattern frequency (per object unit)", Float) = 5
         [Header(Surface detail (rock front faces))]
         _Detail ("Rock-face detail (0 off, 1 on; needs uv = depth below top, height above underside)", Float) = 0
         _SoilShadow ("Soil shadow", Color) = (0.1,0.07,0.05,1)
@@ -53,6 +55,8 @@ Shader "Nucleo/Toon"
         _RootAmount ("Roots (0..1)", Range(0,1)) = 0.5
         _FringeAmount ("Moss fringe under ceilings (0..1)", Range(0,1)) = 0.5
         _FringeLength ("Moss fringe max length (m)", Float) = 0.6
+        [Header(Own key light (hero props close to the camera, e.g. the title))]
+        _OwnKey ("Own key: xyz world direction to the light, w 1 = on (no sun, no shadows, no haze or near darkening)", Vector) = (0,1,0,0)
     }
 
     HLSLINCLUDE
@@ -72,6 +76,7 @@ Shader "Nucleo/Toon"
         float _CrackGlow;
         float4 _CrackColor;
         float4 _CrackPulse;
+        float _CrackDarken, _CrackScale;
         float4 _MainTex_ST;
         float _AlphaClip;
         float _Detail;
@@ -80,6 +85,7 @@ Shader "Nucleo/Toon"
         float _StoneAmount;
         float4 _RootColor, _RootLight;
         float _RootAmount, _FringeAmount, _FringeLength;
+        float4 _OwnKey;
     CBUFFER_END
     TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
     // Leaf cards: the texture is only a silhouette; colour comes from the ramp (palette).
@@ -293,7 +299,8 @@ Shader "Nucleo/Toon"
                     return NucleoNormalOutput(n, i.positionWS, _NoOutline < 0.5);
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
-                float lit = saturate(dot(n, light.direction)) * light.shadowAttenuation;
+                bool own = _OwnKey.w > 0.5; // a hero prop lit by its own key (the title's letters)
+                float lit = own ? saturate(dot(n, normalize(_OwnKey.xyz))) : saturate(dot(n, light.direction)) * light.shadowAttenuation;
 
                 // Moss: up-facing faces, broken up by a coarse world-space hash so the edge is not a straight line.
                 float mossNoise = Hash(i.positionWS * 5.0) * 0.25;
@@ -303,18 +310,18 @@ Shader "Nucleo/Toon"
                 if (moss) c = lit < _BandMid ? _MossShadow.rgb : (lit < _BandLight ? _MossMid.rgb : _MossLight.rgb);
                 else c = lit < _BandMid ? _ColShadow.rgb : (lit < _BandLight ? _ColMid.rgb : (lit < _BandHigh ? _ColLight.rgb : _ColHigh.rgb));
                 if (_Detail > 0.5) c = RockFaceDetail(c, i.positionWS, i.uv, lit);
-                c *= lerp(float3(1,1,1), light.color, 0.35);
+                if (!own) c *= lerp(float3(1,1,1), light.color, 0.35);
                 c += _Emission.rgb;
 
                 // Resting giant: the core's light leaks out through thin cracks that follow the body, pulsing slowly.
                 if (_CrackGlow > 0.001)
                 {
-                    float n = NucleoValueNoise(i.positionOS * 5.0);
+                    float n = NucleoValueNoise(i.positionOS * _CrackScale);
                     float crack = 1.0 - smoothstep(0.0, 0.05, abs(n - 0.5));
                     // x speed, y depth, z sharpness (1 = sine; higher = mostly dim with a slow, heavy swell)
                     float wave = pow(0.5 + 0.5 * sin(_Time.y * _CrackPulse.x), max(_CrackPulse.z, 0.01));
                     float pulse = 1.0 - _CrackPulse.y * (1.0 - wave);
-                    c = lerp(c, c * 0.55, _CrackGlow);                       // the stone darkens around the light
+                    c = lerp(c, c * (1.0 - _CrackDarken), _CrackGlow);                       // the stone darkens around the light
                     c += _CrackColor.rgb * crack * _CrackGlow * pulse * 1.6;
                 }
                 c = lerp(c, _FogColor.rgb, _FogAmount);
@@ -324,7 +331,7 @@ Shader "Nucleo/Toon"
                 // corruption first, then the haze over it: behind the play plane it is a quiet stain in the fog
                 float corrupt = NucleoCorruption(i.positionWS, i.positionCS.xy) * (1.0 - _CorruptImmune);
                 c = NucleoCorruptApplyDepth(c, i.positionWS, corrupt, i.positionCS.xy, NucleoBehindPlane(i.positionWS));
-                c = NucleoAtmosphere(c, i.positionWS);
+                if (!own) c = NucleoAtmosphere(c, i.positionWS);
                 c += NucleoPurifyRim(i.positionWS, i.positionCS.xy) * float3(0.9, 1.0, 0.85) * (1.0 - _CorruptImmune);
                 return float4(c, 1);
             }
