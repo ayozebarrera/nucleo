@@ -258,14 +258,17 @@ namespace Nucleo.Movement
                 }
                 case Climb:
                 {
-                    i.vertical = ny < sy ? 1f : ny > sy ? -1f : 0f;
+                    // a step across at the same height is the grab: holding up catches the vine and the game centres the
+                    // body on it (salas_lib: an off-centre touch moves to the centred cell)
+                    i.vertical = ny < sy ? 1f : ny > sy ? -1f : nx != sx ? 1f : 0f;
                     float tx = nx + 1f;
                     i.move = Mathf.Abs(tx - p.x) > 0.15f ? Mathf.Sign(tx - p.x) * (onVine ? 1f : 0.4f) : 0f;
                     if (stuck && !onVine && !inWater) StartJump(time, p, sx, sy, nx, 2, false);
                     break;
                 }
                 case Hop:
-                    StartJump(time, p, sx, sy, nx, 1, true);
+                    // a tapped hop carries ~3 m: a longer gap (the validator's hop reaches 5 cells) needs the full jump
+                    StartJump(time, p, sx, sy, nx, 1, Mathf.Abs(nx - sx) < 3);
                     break;
                 case StompThrough:
                     stompStart = time;
