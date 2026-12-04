@@ -21,7 +21,6 @@
   "ui.options.muted": "Silenciado por -nucleoMute",
   "ui.options.controls": "↑/↓ elegir · ←/→ cambiar · {confirm} aceptar · {back} volver",
   "ui.pause.controls": "{left}/{right} andar · {jump} saltar · {punch} golpe · {charge} purificar · {ram} embestida · {throw} lanzar · {up} hablar · {map} mapa · {inventory} inventario",
-  "ui.title.subtitle": "Bajar al corazón del mundo",
   "ui.title.new_game": "Nueva partida",
   "ui.title.erase_confirm": "Borrar: pulsa otra vez",
   "ui.title.slot_stats": "{0} · esquirlas {1}/{2} · vetas {3}",

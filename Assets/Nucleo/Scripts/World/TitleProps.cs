@@ -19,7 +19,9 @@ namespace Nucleo.World
         public float crackGlow; public string crackColor = "f5b45c";
         /// <summary>How much the stone darkens around the veins (the golem's 0.45 turns the title's grey olive once
         /// snapped to the palette, so the letters keep their stone).</summary>
-        public float crackDarken = 0.1f; public float[] crackPulse = { 1.745f, 0.6f, 2f };
+        public float crackDarken = 0.1f;
+        /// <summary>Vein pattern frequency per model unit (the golem's 5 reads as a tiled mosaic on letters this big).</summary>
+        public float crackScale = 2.5f; public float[] crackPulse = { 1.745f, 0.6f, 2f };
     }
 
     /// <summary>The title's look (Resources/titulo.json; plan in design/arte/titulo.md): the carved letters held on the
@@ -49,7 +51,7 @@ namespace Nucleo.World
         public TitleMaterialDef[] materials = Array.Empty<TitleMaterialDef>();
         /// <summary>The room of the game drawn behind (its zone's biome and light), and the framing's centre in room metres
         /// (none: the room's centre). <c>-nucleoTitleRoom ID[:x,y]</c> overrides both (QA, trying rooms).</summary>
-        public string room = "B6";
+        public string room = "B1";
         /// <summary>Framing centre (room metres); empty = the room's centre.</summary>
         public float[] frame = Array.Empty<float>();
         /// <summary>The camera's slow sideways drift (m) and its period (s).</summary>
@@ -60,9 +62,9 @@ namespace Nucleo.World
         public float blurFrom = 16f, blurRadius = 2f;
         /// <summary>Brightness of the blurred room (1 unchanged): a little darker so the letters and the menu stand out.</summary>
         public float backBrightness = 0.8f;
-        /// <summary>Grid gap (px) between the letters' bottom and the subtitle.</summary>
-        public float subtitleGap = 4f;
-        /// <summary>The menu's top (grid px, at least under the subtitle) and the slots' spacing (px between slabs).</summary>
+        /// <summary>Grid gap (px) between the letters' bottom and the menu.</summary>
+        public float menuGap = 16f;
+        /// <summary>The menu's top (grid px, at least menuGap under the letters) and the slots' spacing (px between slabs).</summary>
         public float menuTop = 200f, slotGap = 5f;
 
         /// <summary>Parses the json, or the defaults when it is missing or broken.</summary>
@@ -87,7 +89,7 @@ namespace Nucleo.World
 
         /// <summary>The look in use.</summary>
         public TitleLookDef Def { get; private set; }
-        /// <summary>Grid y (px, from the top) of the letters' bottom: the subtitle goes under it.</summary>
+        /// <summary>Grid y (px, from the top) of the letters' bottom: the menu goes under it.</summary>
         public float LogoBottomPx => Def == null ? 170f : Get(Def.pivotPx, 1) + Def.sizePx * Def.unitsTall / Mathf.Max(0.001f, Def.unitsWide) / 2f;
         /// <summary>The pixel rig whose camera the scene rides (set by the game).</summary>
         public PixelCameraRig Rig;
@@ -153,6 +155,7 @@ namespace Nucleo.World
                 m.SetFloat("_CrackGlow", md.crackGlow);
                 m.SetColor("_CrackColor", Hex(md.crackColor));
                 m.SetFloat("_CrackDarken", md.crackDarken);
+                m.SetFloat("_CrackScale", md.crackScale);
                 m.SetVector("_CrackPulse", new Vector4(Get(md.crackPulse, 0), Get(md.crackPulse, 1), Get(md.crackPulse, 2), 0f));
             }
             mats.Add(m);

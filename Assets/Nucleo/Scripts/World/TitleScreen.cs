@@ -32,7 +32,7 @@ namespace Nucleo.World
         public bool Open;
         /// <summary>The title's look (Resources/titulo.json): where the menu goes under the carved letters.</summary>
         public TitleLookDef Look;
-        /// <summary>Grid y (px) of the carved letters' bottom (TitleProps): the subtitle goes under it.</summary>
+        /// <summary>Grid y (px) of the carved letters' bottom (TitleProps): the menu goes under it.</summary>
         public float LogoBottom = 70f;
         /// <summary>QA (<c>-nucleoTitleNoMenu</c>): the composition alone, without the menu or the controls line.</summary>
         public static bool NoMenu => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoTitleNoMenu") >= 0;
@@ -53,8 +53,6 @@ namespace Nucleo.World
         public const float CorePulsePeriod = 3.6f;
         /// <summary>The game's name (developer decision 2026-12-03: "Heart of Tellur", the same in every language).</summary>
         public const string GameTitle = "HEART OF TELLUR";
-        /// <summary>The line under the name, in the current language.</summary>
-        public static string Subtitle => Loc.T("ui.title.subtitle");
 
         /// <summary>Starts the title afresh on the main menu (fade in from black, nothing being chosen). Call when it opens.
         /// QA: <c>-nucleoTitlePage slots</c> opens on the slots.</summary>
@@ -231,26 +229,22 @@ namespace Nucleo.World
         public void Draw() => Draw(true);
 
         /// <summary>Draws the title; with <paramref name="interactive"/> false (Options or Achievements is over it) only
-        /// the name and subtitle are drawn and the mouse is ignored.</summary>
+        /// the logo shows (no menu) and the mouse is ignored.</summary>
         public void Draw(bool interactive)
         {
             PixelUi.Begin();
             float W = PixelUi.Width, H = PixelUi.Height;
-            // The name is carved stone in the scene (TitleProps); the subtitle hangs under it, outlined to read over the set.
-            float sy = Mathf.Round(LogoBottom + (Look?.subtitleGap ?? 4f));
-            PixelUi.TextOutlinedCentered(W / 2f, sy, Subtitle, PixelUi.Bone);
-            float lw = PixelUi.Measure(Subtitle) + 24;
-            PixelUi.CarvedLine(Mathf.Round(W / 2f - lw / 2f), sy + 14, lw);
-            PixelUi.Crystal(Mathf.Round(W / 2f) - 3, sy + 11);
+            // The name is the carved logo in the scene (TitleProps); under it only the menu (developer decision 2026-12-04:
+            // no subtitle) and, at the foot, the keys in Dim.
             if (NoMenu || !interactive) { PixelUi.End(); FadeOver(); return; }
-            float top = Mathf.Round(Mathf.Max(sy + 20, Look?.menuTop ?? 0f));
+            float top = Mathf.Round(Mathf.Max(LogoBottom + (Look?.menuGap ?? 16f), Look?.menuTop ?? 0f));
             var e = Event.current;
             bool moved = interactive && lastMouse.x >= 0f && e.mousePosition != lastMouse;
             string hint;
             if (slotsPage) { DrawSlots(W, top, e, interactive, moved); hint = ControlKeys.T("ui.title.controls"); }
             else { DrawMenu(W, top, e, interactive, moved); hint = ControlKeys.T("ui.title.menu_controls") + " · " + Loc.T("ui.title.language_hint", Loc.NativeName(Loc.Language)); }
             if (e.type == EventType.Repaint && interactive) lastMouse = e.mousePosition;
-            PixelUi.TextOutlinedCentered(W / 2f, H - 14, hint, PixelUi.Bone);
+            PixelUi.TextOutlinedCentered(W / 2f, H - 14, hint, PixelUi.Dim);
             PixelUi.End();
             FadeOver();
         }

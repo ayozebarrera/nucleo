@@ -39,6 +39,7 @@ Shader "Nucleo/Toon"
         _CrackColor ("Crack light colour", Color) = (1,0.75,0.35,1)
         _CrackPulse ("Crack pulse (x speed rad/s, y depth 0-1, z sharpness)", Vector) = (2.4,0.5,1,0)
         _CrackDarken ("How much the stone darkens around the crack light (at full glow)", Range(0,1)) = 0.45
+        _CrackScale ("Crack pattern frequency (per object unit)", Float) = 5
         [Header(Surface detail (rock front faces))]
         _Detail ("Rock-face detail (0 off, 1 on; needs uv = depth below top, height above underside)", Float) = 0
         _SoilShadow ("Soil shadow", Color) = (0.1,0.07,0.05,1)
@@ -75,7 +76,7 @@ Shader "Nucleo/Toon"
         float _CrackGlow;
         float4 _CrackColor;
         float4 _CrackPulse;
-        float _CrackDarken;
+        float _CrackDarken, _CrackScale;
         float4 _MainTex_ST;
         float _AlphaClip;
         float _Detail;
@@ -315,7 +316,7 @@ Shader "Nucleo/Toon"
                 // Resting giant: the core's light leaks out through thin cracks that follow the body, pulsing slowly.
                 if (_CrackGlow > 0.001)
                 {
-                    float n = NucleoValueNoise(i.positionOS * 5.0);
+                    float n = NucleoValueNoise(i.positionOS * _CrackScale);
                     float crack = 1.0 - smoothstep(0.0, 0.05, abs(n - 0.5));
                     // x speed, y depth, z sharpness (1 = sine; higher = mostly dim with a slow, heavy swell)
                     float wave = pow(0.5 + 0.5 * sin(_Time.y * _CrackPulse.x), max(_CrackPulse.z, 0.01));

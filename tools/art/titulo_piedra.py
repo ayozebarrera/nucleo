@@ -40,20 +40,18 @@ DEPTH = 0.55       # slab depth: the stone's edge shows from the title's slightl
 CHAMFER = (0.045, 0.08)   # front chamfer, random per letter (irregular bevel)
 GAP = 0.06         # letter spacing (tight: the developer asked for the letters closer, 2026-12-04)
 WIDEN = 1.12       # glyph cells widened so the heavier strokes keep their counters open
-OF_SCALE = 0.5     # "OF" is small, between two stone bars that join HEART and TELLUR into one piece
-LEAD = 0.07        # gap between the lines (one compact block)
-ARCH = (0.10, 0.05, 0.0)  # how much each line (HEART, OF + bars, TELLUR) bows up in the middle (cap heights)
-JITTER = (2.5, 0.025, 0.035)  # per letter: tilt (degrees), vertical shift, size (share): carved by hand, never ruled
-BAR_H = 0.18       # the bars beside OF (cap heights)
-PLINTH = (0.17, 0.14)     # the slab TELLUR stands on: height, overhang each side
-VOXEL = 0.018      # remesh voxel (fuses the strokes, keeps the chamfers)
-ROUGH = 0.011      # surface noise amplitude
-CHIPS = (5, 9)     # planar chips per letter
-DECIMATE = 0.06    # share of faces kept: flat chiselled facets
+OF_SCALE = 0.5     # "OF" is small and centred between the two words, no ornament
+LEAD = 0.13        # gap between the lines (one compact block)
+ARCH = (0.0, 0.0, 0.0)  # how much each line (HEART, OF, TELLUR) bows up in the middle: none, a straight base for all
+JITTER = (1.5, 0.02, 0.03)  # per letter: tilt (degrees), vertical shift, size (share): carved by hand, never ruled
+VOXEL = 0.024      # remesh voxel (fuses the strokes, keeps the chamfers)
+ROUGH = 0.003      # surface noise amplitude
+CHIPS = (3, 5)     # planar chips per letter
+DECIMATE = 0.045   # share of faces kept: flat chiselled facets
 MOSS_UP = 0.55     # faces whose normal z passes this (with noise) are moss
-DRAPE = (0.05, 0.16)      # moss hanging down the front under a top edge (min, max)
-TUFTS = (0, 2)     # moss cushions per letter
-MOSS_BAND = 0.3    # moss only within this of a piece's top (cap heights)
+DRAPE = (0.02, 0.07)      # moss hanging down the front under a top edge (min, max)
+TUFTS = (0, 0)     # moss cushions per letter
+MOSS_BAND = 0.16   # moss only within this of a piece's top (cap heights)
 
 
 def rng(tag):
@@ -341,14 +339,13 @@ def line_width(word, scale):
 
 
 def build_letters():
-    """The logo: HEART / bar OF bar / TELLUR on a plinth, one compact piece centred on the origin. HEART is scaled to
-    TELLUR's width; every line bows a little and every letter is tilted, lifted and sized by hand (JITTER).
+    """The logo: HEART / OF / TELLUR, one compact piece centred on the origin. HEART is scaled to TELLUR's width; the
+    lines sit on straight bases and every letter is tilted, lifted and sized a little by hand (JITTER).
     Returns (pieces, width, height)."""
     width = line_width("TELLUR", 1.0)
     s_heart = width / line_width("HEART", 1.0)
     lines = [("HEART", s_heart, ARCH[0]), ("OF", OF_SCALE, ARCH[1]), ("TELLUR", 1.0, ARCH[2])]
-    plinth_h, overhang = PLINTH
-    height = s_heart + LEAD + OF_SCALE + LEAD + 1.0 + plinth_h * 0.6
+    height = s_heart + LEAD + OF_SCALE + LEAD + 1.0
     pieces = []  # (object, scale, rng, k)
     k = 0
     top = height / 2
@@ -369,26 +366,13 @@ def build_letters():
             sc = scale * (1 + r.uniform(-JITTER[2], JITTER[2]))
             z = lift + dz + r.uniform(-JITTER[1], JITTER[1]) * scale
             polys = [[(px - w / 2, py) for px, py in p] for p in polys]
-            pieces.append((piece(f"L{k:02d}_{ch}", polys, r.uniform(*CHAMFER), sc, (cx, z), tilt), scale, r, k))
+            # the round letters are rings of overlapping segments: a deep chamfer on each crumples their fronts where the
+            # segments meet, so they get a shallow one (one clean front plane)
+            ch_f = r.uniform(*CHAMFER) * (0.25 if ch in "ORU" else 1.0)
+            pieces.append((piece(f"L{k:02d}_{ch}", polys, ch_f, sc, (cx, z), tilt), scale, r, k))
             x += w * scale
             k += 1
-        if word == "OF":
-            # two stone bars from the block's edges to OF, at its mid-height, following the bow
-            for side in (-1, 1):
-                r = rng(f"bar{side}")
-                x0, x1 = wl / 2 + GAP * 2, half - 0.02
-                cx = side * (x0 + x1) / 2
-                dz, slope = arch(cx / half, bow * scale)
-                bar = [rect(-(x1 - x0) / 2, 0, (x1 - x0) / 2, BAR_H)]
-                tilt = -math.degrees(math.atan(slope / half)) * 0.9 + r.uniform(-1, 1)
-                ob = piece(f"B{k:02d}", bar, r.uniform(*CHAMFER), 1.0, (cx, lift + scale / 2 - BAR_H / 2 + dz), tilt)
-                pieces.append((ob, 0.7, r, k))
-                k += 1
         top = lift - LEAD
-    # the plinth TELLUR stands on (its letters' bases sink into it a little)
-    r = rng("plinth")
-    slab = [[(-half - overhang, 0), (half + overhang, 0), (half + overhang * 0.6, plinth_h), (-half - overhang * 0.6, plinth_h)]]
-    pieces.append((piece("P_plinth", slab, 0.05, 1.0, (0.0, top + LEAD - plinth_h * 0.6), r.uniform(-0.6, 0.6)), 1.0, r, k))
     for ob, scale, r, k in pieces:
         apply_mod(ob, "REMESH", mode="VOXEL", voxel_size=VOXEL * max(scale, 0.7), use_smooth_shade=False)
         roughen(ob, ROUGH * scale, 9.0 / scale, k)
@@ -406,7 +390,7 @@ def build_letters():
         top_z = max(v.co.z for v in ob.data.vertices)
         assign_moss(ob, k, min_z=top_z - MOSS_BAND * max(scale, 0.7))
         tufts(ob, r, r.randint(*TUFTS), 0.045 * scale, k)
-    return [p[0] for p in pieces], width + 2 * overhang, height
+    return [p[0] for p in pieces], width, height
 
 
 # ---------------------------------------------------------------------------------------------------------- export
@@ -470,7 +454,7 @@ def main():
     letters, width, height = build_letters()
     bpy.context.view_layer.update()  # matrix_world must be current before export
     write_obj(os.path.join(OUT_DIR, "titulo-letras.obj.txt"), letters,
-              f"the title logo: HEART / OF between bars / TELLUR on a plinth (cap height 1, block {width:.3f} x "
+              f"the title logo: HEART / OF / TELLUR (cap height 1, block {width:.3f} x "
               f"{height:.3f}, centred on the origin)")
     if PREVIEW:
         os.makedirs(PREVIEW, exist_ok=True)

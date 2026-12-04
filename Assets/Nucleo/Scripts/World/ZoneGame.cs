@@ -2655,7 +2655,7 @@ namespace Nucleo.World
             EnsureTitleProps();
             var look = titleProps.Def;
             // QA (-nucleoTitleRoom ID[:x,y]): another room, and its framing centre, behind the title
-            string pick = ArgValue("-nucleoTitleRoom", look.room ?? "B6");
+            string pick = ArgValue("-nucleoTitleRoom", look.room ?? "B1");
             string[] parts = pick.Split(':');
             ZoneDef setZone = null; RoomDef def = null;
             foreach (var z in zones) if ((def = z.Find(parts[0])) != null) { setZone = z; break; }

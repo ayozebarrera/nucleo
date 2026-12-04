@@ -6,24 +6,30 @@ Encargo del desarrollador: una pasada visual al título con letras de piedra en 
 descartadas (el gólem de frente en primerísimo plano; las letras en una ladera de césped con cielo y el gólem pequeño),
 el desarrollador dio una dirección concreta, que es la versión vigente:
 
-- **Fondo: una sala del juego, difuminada.** Se probaron cuatro (capturas `fondo-prueba-*`): La Grieta G1 (entrada) y
-  G4 (galería de cristales), Bosque Hundido B2 (claro de setas) y B6 (corazón del bosque). Se queda **B6**: la más verde
-  y llamativa, con el haz de luz del bosque detrás del nombre. G4 era la alternativa (más oscura y tranquila, se leía
-  igual de bien); G1 tenía objetos del campamento abajo a la derecha que distraían y B2 era demasiado claro para el menú.
+- **Fondo: una sala del juego, difuminada.** Primero se probaron cuatro (capturas `fondo-prueba-*`: G1, G4, B2, B6) y
+  se eligió B6. El desarrollador pidió después más luz y más verde: con el filtro menos oscuro se probaron B1, B2, B3,
+  B4, B6, B7, B8 y B11 (capturas `fondo-claro-*`, las más claras). Se queda **B1, Fondo del descenso**: el haz de luz
+  cae justo detrás del logo y abajo hay un claro de musgo verde; B4 y B11 eran parecidas pero con columnas oscuras que
+  partían el centro.
   La sala se ve como la encuentra el jugador, sin gólem ni enemigos, con su bioma y su luz de zona, a la deriva lenta
-  de lado, **difuminada** y un poco **oscurecida** (`backBrightness` 0,72) para que destaquen las letras y el menú.
+  de lado, **difuminada** y apenas **oscurecida** (`backBrightness` 0,92; antes 0,72); el logo y el texto se leen por su
+  contorno.
 - **Sin gólem** por ahora.
-- **Logo de piedra con musgo, no tipografía** (corrección del desarrollador: la primera versión de tres líneas "parecía
-  una simple tipografía"). Una sola pieza: HEART escalado al ancho de TELLUR; OF pequeño entre dos barras de piedra que
-  unen las dos palabras; TELLUR asentado sobre una losa. Trazos gruesos; cada línea se arquea un poco y cada letra va
-  algo inclinada, subida y de tamaño distinto (tallada a mano). Musgo solo en lo alto de cada pieza, para que se lean
-  los pies de las L y las barras de la E.
-- **Volumen:** canto de piedra hondo (0,55) y el logo girado unos grados (7° desde abajo, 10° de lado) para que se vea
-  la extrusión: la cara lateral, con su propia luz clave, sale más oscura que la frontal.
+- **Logo de piedra con musgo, no tipografía** (correcciones del desarrollador del 2026-12-04): HEART escalado al ancho
+  de TELLUR y OF pequeño centrado entre las dos, sin adornos (se quitaron las barras junto a OF y la losa bajo TELLUR,
+  captura `intermedio-logo-barras`). Trazos gruesos. Las dos palabras siguen la misma lógica: base recta, sin arco, con
+  pequeñas irregularidades por letra (inclinación, altura y tamaño). El bloque entero lleva la misma rotación.
+- **Piedra limpia**, como la del gólem y las rocas del juego: superficies grandes con pocos planos (poco ruido,
+  diezmado fuerte), desconchones solo en los bordes y musgo contenido en lo alto de cada letra. Las letras redondas
+  (O, U, R) llevan un chaflán poco hondo para que el frente no se arrugue donde se juntan sus segmentos.
+- **Volumen:** canto de piedra hondo (0,55) y el bloque girado unos grados (7° desde abajo, 10° de lado) para que se
+  vea la extrusión: la cara lateral, con su propia luz clave, sale más oscura que la frontal.
 - **Venas doradas del gólem** en la piedra: el mismo efecto que el gólem cuando coge energía (`_CrackGlow` de
-  `Nucleo/Toon`, color ámbar `f5b45c`), que late con el periodo del núcleo (3,6 s). La piedra apenas se oscurece
-  alrededor (`_CrackDarken` 0,08 en vez del 0,45 del gólem): con el valor del gólem el gris pasaba a verde oliva al
-  ajustarse a la paleta y las letras se leían peor (captura `intermedio-logo-venas-oscuras`).
+  `Nucleo/Toon`, color ámbar `f5b45c`), que late con el periodo del núcleo (3,6 s). Dos parámetros nuevos del shader,
+  con valores por defecto que dejan al gólem como estaba: `_CrackDarken` (en el título 0,08 en vez de 0,45: con el del
+  gólem el gris pasaba a verde oliva al ajustarse a la paleta, captura `intermedio-logo-venas-oscuras`) y
+  `_CrackScale` (2,5 en vez de 5: con el del gólem las venas formaban un mosaico denso).
+- **Sin subtítulo:** bajo el logo solo el menú; la ayuda de teclas, abajo, en `Dim`.
 - **Menú principal: solo texto** (corrección del desarrollador; antes eran losas con icono, captura
   `intermedio-menu-losas`): la fuente del kit con su contorno, la opción elegida en ámbar entre dos cristales, las demás
   en hueso, sin cajas. Empezar partida, Opciones, Logros, Salir.
@@ -31,7 +37,7 @@ el desarrollador dio una dirección concreta, que es la versión vigente:
   - Opciones abre la pantalla existente (`OptionsScreen`).
   - Logros abre la pantalla nueva (abajo).
   - Salir cierra el juego (`Application.Quit`).
-  - Con Opciones o Logros abiertos, el título solo dibuja el nombre y el subtítulo (sin menú ni ayuda detrás).
+  - Con Opciones o Logros abiertos, el título solo deja ver el logo (sin menú ni ayuda detrás).
 - **Logros** (`AchievementsScreen`): el panel de la pausa con una losa por logro: el icono en su loseta (silueta tallada
   oscura si no se tiene), nombre, cómo se consigue y "Conseguido" (`Teal`) o "Sin conseguir" (`Dim`); abajo "n de N".
   Un logro cuenta como conseguido si lo tiene cualquiera de las tres ranuras.
@@ -58,13 +64,13 @@ logro en partida ("aviso discreto del logro LIBRE" del prólogo) **no está hech
     fuente**; extrusión con chaflán frontal irregular, fusión con remesh de vóxel, ruido de superficie, desconchones
     planos en las aristas convexas y diezmado a facetas. Musgo (material `moss`) en caras hacia arriba, colgando un
     poco por el frente y con cojines de musgo.
-  - Logo: HEART al ancho de TELLUR, OF a escala 0,5 entre dos barras, TELLUR sobre una losa; arco por línea (`ARCH`),
-    inclinación, altura y tamaño al azar por letra (`JITTER`), trazos de 0,28 x 0,25, canto de 0,55. El bloque
-    (5,19 x 2,84) queda centrado en el origen. Determinista con `--seed` (7 por defecto); `--preview <dir>` deja un render de Workbench.
+  - Logo: HEART al ancho de TELLUR, OF a escala 0,5 centrado; base recta (`ARCH` a cero), inclinación, altura y
+    tamaño un poco al azar por letra (`JITTER`), trazos de 0,28 x 0,25, canto de 0,55, ruido 0,003, diezmado 0,045.
+    El bloque (4,91 x 2,86) queda centrado en el origen. Determinista con `--seed` (7 por defecto); `--preview <dir>` deja un render de Workbench.
 - **Juego:** `TitleProps` (`Assets/Nucleo/Scripts/World/TitleProps.cs`) carga las letras y las sujeta a la rejilla
   640x360 (siguen a la cámara ya ajustada al texel, sin temblor). Van con `Nucleo/Toon` (rampas de la paleta) bajo su
   **propia luz clave** (`_OwnKey`), sin la luz ni la niebla de la zona; `rotation` en `titulo.json` gira el logo y
-  `crackGlow`/`crackDarken`/`crackPulse` por material ponen las venas.
+  `crackGlow`/`crackDarken`/`crackScale`/`crackPulse` por material ponen las venas.
 - **Sala de fondo:** `ZoneGame.LoadTitleSet` construye la sala de `titulo.json` (`room`, encuadre `frame` o su centro)
   con el bioma de su zona, quita enemigos y deja al gólem oculto en el suelo bajo el encuadre.
 - **Composite** (`NucleoComposite.shader`, global `_NucleoTitle`): lo más cercano que `heroDepth` son las letras (sin luz
@@ -78,7 +84,8 @@ logro en partida ("aviso discreto del logro LIBRE" del prólogo) **no está hech
 - **Capturas:** `production/qa/evidence/titulo-piedra/`: `antes-*`, `fondo-prueba-*` (las cuatro salas),
   `despues-menu`, `despues-menu-en`, `despues-ranuras`, `despues-logros`, `despues-sin-menu`; e intermedias:
   `intermedio-logros-solapado` (el menú asomaba bajo Logros; corregido), `intermedio-menu-losas` (menú con losas,
-  sustituido por solo texto), `intermedio-logo-venas-oscuras` (venas con el oscurecido del gólem).
+  sustituido por solo texto), `intermedio-logo-venas-oscuras` (venas con el oscurecido del gólem),
+  `intermedio-logo-barras` (logo con barras, losa y HEART arqueado).
 
 ## Notas
 
