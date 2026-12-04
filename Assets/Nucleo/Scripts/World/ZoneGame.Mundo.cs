@@ -29,7 +29,8 @@ namespace Nucleo.World
             return new NavPilot(plan, () => room != null ? room.Def.id : null, () => giant.transform.position,
                 () => giant.Motor.Grounded, () => giant.Motor.Action == GiantAction.Climbing || giant.Motor.TouchingVine && !giant.Motor.Grounded,
                 () => giant.Motor.InDeepWater, NavSolid)
-            { Threat = RouteThreat, Facing = () => giant.Motor.Facing, Talking = () => talking != null };
+            { Threat = RouteThreat, Facing = () => giant.Motor.Facing, Talking = () => talking != null, WallDir = () => giant.Motor.WallDir,
+              VelocityY = () => giant.Motor.Velocity.y };
         }
 
         // Whether the grid cell (x, row 0 = top) of the current room holds a solid collider now (not the giant's own).
