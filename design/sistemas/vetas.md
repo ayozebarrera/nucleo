@@ -89,6 +89,8 @@ Dos tipos, y una veta puede tener varios efectos:
 | `nudo_de_raiz` | Nudo de raíz | combate | 2 | Puño ×1,5 de daño | — (caro: 2 grietas por un solo número) | **B5** nicho tras las raíces profundas del techo (CARGA, vuelta; D9) |
 | `luz_de_piedra` | Luz de la piedra | purificación | 1 | Radio de purificación ×1,15; carga ×0,85 | — (suave: un poco de *Onda ancha* y de *Latido breve* sin su pega) | **Taller del amigo**, 140 de ámbar, tras cumplir su petición de la piedra (`economia-y-mejoras.md` § 13.11) |
 | `brote` | Brote | defensa | 1 | Recogerse ×0,8; purificar a carga completa llena +0,25 de núcleo | — (la mitad de *Quietud* y de *Savia* a la vez, por 1 grieta) | **Taller del amigo**, 160 de ámbar, tras cumplir su petición de la semilla (§ 13.11) |
+| `agua_del_manantial` | Agua del manantial | purificación | 1 | Radio de purificación ×1,1; purificar a carga completa llena +0,25 de núcleo | — (más suave que *Luz de la piedra* y *Brote* juntas) | **Taller del amigo**, 180 de ámbar, tras cumplir su petición del agua (§ 13.11; decidido por recomendación 2026-12-04) |
+| `rumbo` | Rumbo | movimiento | 1 | Velocidad máxima ×1,08; margen del borde (coyote) ×1,3 | — (un poco de *Aliento* sin el salto) | **Taller del amigo**, 200 de ámbar, tras cumplir su petición de la brújula (§ 13.11; decidido por recomendación 2026-12-04) |
 
 En La Grieta (3 grietas, 4 de coste entre las tres) ya hay que elegir: Corteza + Latido breve, Corteza + Enjambre, o
 Latido breve + Enjambre con una grieta libre.

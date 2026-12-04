@@ -331,7 +331,7 @@ namespace Nucleo.Tests
         {
             var c = FileCatalog();
             Assert.That(c.Validate(), Is.Empty, string.Join("\n", c.Validate()));
-            Assert.That(c.vetas.Length, Is.InRange(12, 21)); // 19 + the two the friend sells after his requests (economia § 13.11)
+            Assert.That(c.vetas.Length, Is.InRange(12, 23)); // 19 + the four the friend sells after his requests (economia § 13.11)
             Assert.That(c.vetas.Select(v => v.id).Distinct().Count(), Is.EqualTo(c.vetas.Length));
         }
 

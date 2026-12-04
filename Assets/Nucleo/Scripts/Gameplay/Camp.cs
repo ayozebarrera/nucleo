@@ -4,7 +4,8 @@ using UnityEngine;
 
 // The friend's camp that grows (design/narrativa/campamento-y-peticiones.md): pure rules over GameState. What the camp
 // shows is read from the dialogue flags ("dlg:{id}") and the keys held; nothing here gives power, health or keys.
-// Data in Assets/Nucleo/Data/campamento.json. Phase 1: La Grieta and Bosque Hundido (§ 3.3).
+// Data in Assets/Nucleo/Data/campamento.json. Phase 1: La Grieta and Bosque Hundido; phase 2: the Lagos (jar 3, drawing
+// 3, the water in the friend's canteen); phase 3: the Ruinas (jar 4, drawing 4) and the compass (§ 3.3).
 namespace Nucleo.Gameplay
 {
     /// <summary>One jar of the shelf (§ 3.1 T1-T4): it fills when the friend has said <see cref="said"/>.</summary>
@@ -37,6 +38,12 @@ namespace Nucleo.Gameplay
         public string key = "";
         /// <summary>Dialogue entry that asks for it, and the one said on delivery.</summary>
         public string ask = "", deliver = "";
+        /// <summary>Key of something the friend lends for it (CANTIMPLORA, § 4.3): from the moment it is held until the
+        /// delivery it rides on the golem (empty, then filled with the item); empty: nothing lent.</summary>
+        public string lent = "";
+        /// <summary>Id of the request whose site this one takes over once asked (the water grows the seed's sprout,
+        /// § 3.1 P3); empty: a site of its own.</summary>
+        public string site = "";
     }
 
     /// <summary>Where a request stands (§ 5).</summary>
@@ -92,9 +99,34 @@ namespace Nucleo.Gameplay
         public static CampRequestState RequestState(GameState state, CampRequestDef r) =>
             Said(state, r.deliver) ? CampRequestState.Delivered : Said(state, r.ask) ? CampRequestState.Open : CampRequestState.Closed;
 
-        /// <summary>True while the golem carries the item of <paramref name="r"/>: key held and not delivered yet.</summary>
-        public static bool Carried(GameState state, CampRequestDef r) =>
-            !string.IsNullOrEmpty(r.key) && state.Has(r.key) && !Said(state, r.deliver);
+        /// <summary>True while the golem carries the item of <paramref name="r"/> (or what the friend lent for it): held
+        /// and not delivered yet.</summary>
+        public static bool Carried(GameState state, CampRequestDef r) => CarriedKey(state, r) != null;
+
+        /// <summary>What rides on the golem's shoulder for <paramref name="r"/>: the item's key once held, else the lent
+        /// key while held (the empty canteen), else null. Null once delivered.</summary>
+        public static string CarriedKey(GameState state, CampRequestDef r)
+        {
+            if (Said(state, r.deliver)) return null;
+            if (!string.IsNullOrEmpty(r.key) && state.Has(r.key)) return r.key;
+            if (!string.IsNullOrEmpty(r.lent) && state.Has(r.lent)) return r.lent;
+            return null;
+        }
+
+        /// <summary>True while what the friend lent for <paramref name="r"/> is away with the golem (not at his belt).</summary>
+        public static bool LentAway(GameState state, CampRequestDef r) =>
+            !string.IsNullOrEmpty(r.lent) && state.Has(r.lent) && !Said(state, r.deliver);
+
+        /// <summary>The look of request <paramref name="i"/>'s site for stage <paramref name="st"/>: "{id}:open",
+        /// "{id}:done", or null (no camp, not asked, or its site taken over by a later request that is under way).</summary>
+        public static string SiteLook(CampStage st, CampConfig cfg, int i)
+        {
+            if (!st.camp || i < 0 || i >= cfg.requests.Length || st.requests[i] == CampRequestState.Closed) return null;
+            var id = cfg.requests[i].id;
+            for (int j = 0; j < cfg.requests.Length; j++)
+                if (j != i && cfg.requests[j].site == id && st.requests[j] != CampRequestState.Closed) return null;
+            return id + (st.requests[i] == CampRequestState.Open ? ":open" : ":done");
+        }
 
         /// <summary>True if the friend's camp is set in G1: he came down, or the save never had him up at the edge.</summary>
         public static bool CampSet(GameState state) => !state.Flag(FriendUpFlag) || state.Flag(FriendDownFlag);
@@ -167,6 +199,9 @@ namespace Nucleo.Gameplay
                 if (string.IsNullOrEmpty(r.id) || string.IsNullOrEmpty(r.key)) e.Add("request without id or key");
                 if (!Has(r.ask)) e.Add($"request {r.id}: no dialogue entry '{r.ask}'");
                 if (!Has(r.deliver)) e.Add($"request {r.id}: no dialogue entry '{r.deliver}'");
+                if (!string.IsNullOrEmpty(r.lent) && r.lent == r.key) e.Add($"request {r.id}: lends its own item");
+                if (!string.IsNullOrEmpty(r.site) && (r.site == r.id || !Array.Exists(requests, x => x.id == r.site)))
+                    e.Add($"request {r.id}: no other request '{r.site}' to take the site of");
             }
             return e;
         }

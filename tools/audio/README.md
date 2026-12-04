@@ -13,7 +13,7 @@ tools/audio/build.sh                 # todo (crea tools/audio/.venv con numpy la
 tools/audio/build.sh step drip       # solo los clips cuyo nombre contiene alguna de esas palabras
 ```
 
-Tarda ~30 s. Escribe en `Assets/Audio/` y al final imprime el tamaño total (ahora **~127 MB**, sobre todo música). Las semillas son fijas:
+Tarda ~30 s. Escribe en `Assets/Audio/` y al final imprime el tamaño total (ahora **~129 MB**, sobre todo música; en la build ~15,5 MB en Vorbis). Las semillas son fijas:
 cada ejecución produce los mismos ficheros.
 
 | Carpeta | Formato |
@@ -133,9 +133,8 @@ una variante al azar sin repetir la anterior. `SetMusic`, `SetAmbience`/`SetAmbi
 pone `NucleoAudio.Muted = true` (`AudioListener.volume = 0`). `NucleoAudio.Create(clips)` crea el objeto ya
 inicializado; `NucleoAudio.Current` es la última instancia.
 
-Ajustes de importación recomendados en Unity: Music y Ambience con *Load Type* = Streaming (o Compressed In Memory) y
-*Compression* = Vorbis; Sfx y Voice cortos con *Decompress On Load*. Los bucles ya están cortados a la muestra: no hace
-falta activar nada en el importador, el componente pone `loop = true`.
+Los bucles ya están cortados a la muestra: no hace falta activar nada en el importador, el componente pone
+`loop = true`. La importación la fija una regla, no el Inspector: ver "Importación en Unity" más abajo.
 
 ## Qué evento dispara cada sonido (para cablearlo)
 
@@ -296,3 +295,54 @@ Todas las capas de ruido marrón pasan por un paso alto circular a 30 Hz (`_tone
 cada canal, se comía el margen. En el juego: `audio-mix.json` `zoneMusic` (la clave es el bioma de la zona) y el campo
 `music` de `Biomes/*.json`, que coinciden. Al vencer a un jefe vuelve `ZoneMusicFor(bioma)`: el tema de su zona.
 Importación: toda la música en Vorbis calidad 0,7 (antes 1,0); Load Type sin cambiar. Tests: `ZoneMusicTests.cs`.
+
+### Importación en Unity (2026-12-04, rama `audio-carga`)
+
+Regla por carpeta en `Assets/Nucleo/Editor/AudioImport.cs` (`AudioImportRules` + un `AssetPostprocessor`): cada vez que
+se importa o regenera un WAV de `Assets/Audio/` se le aplican estos ajustes, y los `.meta` del repositorio ya los
+llevan. Cambiar una regla: editar `AudioImportRules` y subir `AudioImport.Version` (reimporta el audio). Comprobar o
+reparar los `.meta`: menú *Nucleo > Audio > Apply import rules* o `-executeMethod Nucleo.EditorTools.AudioImport.ApplyAll`.
+Tests: `Assets/Tests/EditMode/AudioImportTests.cs` (las reglas y que todos los clips del repo las cumplen).
+
+| Carpeta | Load Type | Formato | Precarga | En segundo plano |
+|---|---|---|---|---|
+| `Music/` (26 bucles, 34–60 s, estéreo) | Compressed In Memory | Vorbis 0,7 | sí | no |
+| `Ambience/` (7 bucles mono) | Compressed In Memory | Vorbis 1,0 | sí | no |
+| `Sfx/`, `Voice/` (175 one-shots) | Decompress On Load | Vorbis 1,0 | sí | sí |
+
+Por qué:
+- **Música en Compressed In Memory y no Streaming.** Antes todo era *Decompress On Load* sin precarga: la primera vez
+  que sonaba un tema se descomprimía entero en el hilo principal (un tirón al entrar en una zona o en la sala de un
+  jefe, sin medir) y se quedaba en RAM como PCM: hasta ~94 MB tras recorrer el juego. Ahora la música ocupa su tamaño
+  Vorbis (~12 MB en total) y se decodifica al sonar (como mucho dos pistas, durante un fundido: coste de CPU pequeño).
+  Streaming ahorraría solo esos ~12 MB, pero lee del disco y el cambio de fase de los jefes arranca la pista nueva en
+  la muestra de la anterior (`timeSamples`, `SetMusic(..., sync: true)`), que con datos en memoria es exacto e inmediato.
+- **Precarga en todo.** Todos los clips los referencia `ZoneGame` en la escena: sin precarga, el primer `Play` de cada
+  uno cargaba (y descomprimía) en el hilo principal. Con precarga se cargan con la escena; los one-shots en segundo
+  plano (*Load In Background*), así no alargan la carga (~25 MB de PCM que antes también acababan en RAM al sonar).
+- **One-shots en Decompress On Load**: suenan muchos a la vez (pool de 16) y en PCM no cuestan CPU al reproducirse.
+
+Medidas (build de prueba `tools/build/build-macos.sh --test`, informe de build de Unity):
+
+| | Antes | Después |
+|---|---|---|
+| `Nucleo.app` (`du`) | 180 MB (184 444 KB) | 180 MB (184 444 KB), igual |
+| *Sounds* en la build | 15,5 MB (música 12,0, sfx 2,6, ambiente 0,7, voz 0,1) | 15,5 MB, igual |
+| RAM de audio (estimada) | crece al sonar cada clip, hasta ~124 MB (PCM: música 94, sfx 24, ambiente 4,8, voz 1,1) | ~38 MB fijos desde la carga (música 12 + ambiente 0,7 comprimidos, sfx y voz 25 en PCM) |
+
+El tamaño de la build no cambia: el *Load Type* no cambia los datos codificados, solo cómo se tienen en memoria. La RAM
+es una estimación por tamaños (PCM = tamaño del WAV; comprimido = tamaño en la build). El RSS del proceso en una
+partida oculta y muda de 25 s en L1 (`theme_lagos`) va de 126 a 492 MB en ambos casos (macOS comprime y libera memoria
+por su cuenta, y había otras partidas de QA abiertas): demasiado ruido para ver una diferencia de decenas de MB. Sin
+errores en el registro y la música, los lechos y los sonidos se disparan igual (`-nucleoAudioLog`). Sin comprobar: el
+tirón al entrar en una zona (no se mide el tiempo de fotograma) y que suene igual (no se puede escuchar).
+
+### Los WAV en el repositorio
+
+Se quedan como están (WAV en `Assets/Audio/`, ~129 MB). Medido con numpy en los 208 clips: no hay silencio que
+recortar (0 muestras nulas al principio o al final de los bucles, 1,4 KB en total), ninguna pista estéreo tiene los dos
+canales iguales (diferencia máxima entre canales 12 000–31 000 de 32 767) y música y ambiente ya están a 22,05 kHz.
+Reducir más sería perder calidad (frecuencia, bits o duración), y no se puede escuchar para decidirlo. Tampoco se
+regeneran en la build: haría falta Python con numpy en cualquier máquina que compile, los tests leen los WAV, el
+Editor quedaría sin sonido en un clon recién hecho y una versión distinta de numpy podría cambiar los ficheros.
+Para que no crezca: temas nuevos de 12 compases (~35 s), como los de zona; los one-shots ya son mono.

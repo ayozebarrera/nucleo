@@ -112,7 +112,7 @@ namespace Nucleo.Tests
         public void Code_BuiltKeys_ExistInBothTables()
         {
             var es = Load("es"); var en = Load("en");
-            var keys = new List<string> { "say.defeat.core", "hud.verb.coger" };
+            var keys = new List<string> { "say.defeat.core", "hud.verb.coger", "hud.verb.llenar" };
             foreach (var d in new[] { "forest", "serpent", "foreman", "warden", "shadow", "drowned", "guardian" }) keys.Add("say.defeat." + d);
             foreach (var k in new[] { "INSCRIPCION", "MEMORIA_1", "MEMORIA_2", "MEMORIA_3", "MEMORIA_4", "FRAGMENTO", "CORAZON" }) keys.Add("say.key." + k);
             foreach (var k in keys) { Assert.IsTrue(es.ContainsKey(k), "es: " + k); Assert.IsTrue(en.ContainsKey(k), "en: " + k); }
