@@ -139,9 +139,11 @@ namespace Nucleo.Gameplay
         /// <summary>New body velocity in water. <paramref name="v"/>: velocity after the land motor's step;
         /// <paramref name="maxSpeed"/>, <paramref name="gravity"/>, <paramref name="jumpSpeed"/>: land tuning;
         /// <paramref name="atSurface"/>: the head is out of the water; <paramref name="groundJump"/>: the motor just
-        /// jumped off the bottom (not at the surface), which is capped to the rising speed.</summary>
+        /// jumped off the bottom (not at the surface), which is capped to the rising speed; <paramref name="vyBefore"/>: the
+        /// vertical speed before the land motor's step (its gravity is not the swimmer's: holding jump rises from it, see
+        /// below).</summary>
         public Vector2 Step(Vector2 v, float move, bool jumpHeld, bool jumpPressed, bool atSurface, bool groundJump,
-            float maxSpeed, float gravity, float jumpSpeed, float dt)
+            float maxSpeed, float gravity, float jumpSpeed, float dt, float vyBefore = float.NegativeInfinity)
         {
             v.x = Mathf.MoveTowards(v.x, Mathf.Clamp(move, -1f, 1f) * maxSpeed * a.speedMult, a.accel * dt);
             if (jumpPressed && atSurface) { JumpingOut = true; v.y = jumpSpeed; return v; }
@@ -153,7 +155,11 @@ namespace Nucleo.Gameplay
             if (v.y > a.riseSpeed) { JumpingOut = true; v.y -= gravity * a.gravityMult * dt; return v; }
             if (JumpingOut && v.y > 0f) { v.y -= gravity * a.gravityMult * dt; return v; }
             JumpingOut = false;
-            if (jumpHeld) v.y = Mathf.MoveTowards(v.y, a.riseSpeed, a.RiseAccel * dt);
+            // Holding jump turns any sink into the rise within riseTime (LD2). It starts from the speed before the land
+            // motor's step: sinking, the motor's falling gravity (×fallGravityMult, 37 m/s²) is more than RiseAccel
+            // (35 m/s²), so a sink could never be turned round mid-water and the giant went down to the bottom (L5,
+            // recorrido atascos-dia). A jump off the bottom (above) is kept: it is the larger of the two.
+            if (jumpHeld) v.y = Mathf.MoveTowards(Mathf.Max(v.y, vyBefore), a.riseSpeed, a.RiseAccel * dt);
             else v.y = Mathf.Max(v.y - gravity * a.gravityMult * dt, -a.maxSinkSpeed);
             return v;
         }

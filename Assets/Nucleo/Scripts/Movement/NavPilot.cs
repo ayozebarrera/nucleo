@@ -63,8 +63,20 @@ namespace Nucleo.Movement
         /// <summary>Optional: the side (−1 / +1) of a wall the airborne body touches, 0 if none (GiantMotor.WallDir,
         /// only set with TREPAR). Lets the pilot climb walls with chained wall jumps.</summary>
         public Func<int> WallDir;
+        /// <summary>Optional: whether the giant has TREPAR now. The wall climb only runs with it: without it the pilot
+        /// would press into a wall and hop in place (B12, atascos-dia). Null = WallDir alone decides.</summary>
+        public Func<bool> CanWallClimb;
+        /// <summary>Optional: the giant actually holds a vine (GiantAction.Climbing), not just touches one in the air.
+        /// Touching is not holding: a jump press there does nothing and up is what grabs (G12, atascos-dia). Null = the
+        /// <c>climbing</c> test of the constructor.</summary>
+        public Func<bool> Gripping;
         /// <summary>Optional: the body's vertical speed (m/s), for the status line.</summary>
         public Func<float> VelocityY;
+
+        // The wall climb is on: the game reports walls and the giant has TREPAR.
+        bool Walls => WallDir != null && (CanWallClimb == null || CanWallClimb());
+        // Holding a vine (a jump press pushes off it), not only touching one.
+        bool Holding => Gripping != null ? Gripping() : climbing();
 
         /// <summary>Index of the leg being walked (−1 before the first room).</summary>
         public int LegIndex { get; private set; } = -1;
@@ -212,7 +224,12 @@ namespace Nucleo.Movement
                 // across as soon as it is off the floor: a wall on the way only stops it sideways, it keeps rising
                 if (jumpHop || jumpVine || high || risen > 0.6f || el > 0.42f) i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
                 if (inWater && !jumpHop) i.vertical = !high ? 1f : 0f; // never "up" beside a vine: it would grab it again
-                if (el > 0.2f && settled && (Mathf.Abs(tx - p.x) < 0.3f || el > 0.6f) && !(jumpVine && onVine && !onGround && el < 1.2f)) jumping = false;
+                // a jump onto a vine (the landing cell is one): touching it in the air is not holding it, up grabs it
+                // (GiantMotor: TouchingVine + up). Without it the body falls past the vine (G12's shaft, to B1)
+                if (!jumpVine && onVine && !Holding && !onGround && VineColumn(jumpTx)) i.vertical = 1f;
+                // settled on a vine means held: touching one in the air is still mid-jump
+                bool held = !onVine || onGround || Holding;
+                if (el > 0.2f && settled && held && (Mathf.Abs(tx - p.x) < 0.3f || el > 0.6f) && !(jumpVine && onVine && !onGround && el < 1.2f)) jumping = false;
                 if (el > 3f) jumping = false;
                 Status = $"salto ({bx},{by})->({jumpTx}) {el:F1}s";
                 return i;
@@ -293,7 +310,7 @@ namespace Nucleo.Movement
                 return i;
             }
             // TREPAR: a climb with no vine is a wall (salas_lib plays walls like vines): chained wall jumps
-            if (WallDir != null && tag == Climb && ny <= sy && !onVine && !inWater && !VineAt(l, p) && SideWall(l, p) != 0)
+            if (Walls && tag == Climb && ny <= sy && !onVine && !inWater && !VineAt(l, p) && SideWall(l, p) != 0)
                 return WallClimb(time, i, l, p, onGround);
 
             switch (tag)
@@ -305,7 +322,12 @@ namespace Nucleo.Movement
                     i.move = Mathf.Abs(tx - p.x) > 0.1f ? Mathf.Sign(tx - p.x) : 0f;
                     if (tag == Current || inWater) i.vertical = ny < sy ? 1f : ny > sy ? -1f : 0f;
                     // on a vine the body keeps centred on it: a sideways step off it is a small jump
-                    else if (onVine && !onGround && nx != sx) { StartJump(time, p, sx, sy, nx, 1, true); break; }
+                    else if (onVine && !onGround && nx != sx)
+                    {
+                        // touching a vine in the air without holding it: up grabs it (a jump press would do nothing)
+                        if (!Holding) { i.vertical = 1f; break; }
+                        StartJump(time, p, sx, sy, nx, 1, true); break;
+                    }
                     if (stuck) StartJump(time, p, sx, sy, nx, 2, false);
                     break;
                 }
@@ -342,7 +364,7 @@ namespace Nucleo.Movement
                         float ox0 = sx + 1f;
                         if (onGround && Mathf.Abs(ox0 - p.x) > 0.35f && !stuck) { i.move = Mathf.Sign(ox0 - p.x); break; }
                         StartJump(time, p, sx, sy, nx, tag - JumpBase, false);
-                        jumpWall = WallDir != null && WallClimbFrom(l, nx, ny);
+                        jumpWall = Walls && WallClimbFrom(l, nx, ny);
                     }
                     break;
             }
@@ -353,7 +375,7 @@ namespace Nucleo.Movement
         {
             jumping = true; jumpStart = time; jumpUp = Mathf.Max(1, up); jumpTx = nx; jumpBaseY = p.y; jumpHop = hop;
             // off a vine the move goes from the take-off: a jump straight up the vine just catches it again (F3)
-            jumpVine = climbing() && !grounded(); jumpWall = false;
+            jumpVine = Holding && !grounded(); jumpWall = false;
             jumpMushroom = up >= 3 && (At(sx, sy) == 'm' || At(sx + 1, sy) == 'm');
             cellSince = time;
         }
@@ -388,6 +410,10 @@ namespace Nucleo.Movement
                     if ("cDNafnkFLQMptrw".IndexOf(c) < 0) continue;
                     bool inBody = y <= y1 && ((x >= nx && x <= nx + 1 && y >= ny - 2 && y <= ny) || (y >= sy - 2 && y <= sy && x > Mathf.Min(sx, nx) + 1 && x < Mathf.Max(sx, nx)));
                     bool under = y == y1 + 1 && (c == 'M' || c == 'p') && ny > sy;
+                    // a floor glyph door (L, Q) between the feet and a cell below: the way goes down through it, it is
+                    // read standing on it (K5's seal, atascos-dia: the body cells never overlap it, so it went unseen)
+                    if ((c == 'L' || c == 'Q') && ny > sy && y > sy && y <= ny && x >= Mathf.Min(sx, nx) && x <= Mathf.Max(sx, nx) + 1)
+                        under = true;
                     if (!inBody && !under && !(c is 'n' or 'N' or 'a' or 'f')) continue;
                     if (c is 'N' or 'a' or 'f') { if (!inBody) continue; }
                     if (!solidCell(x, y)) continue;
@@ -484,7 +510,7 @@ namespace Nucleo.Movement
                     // a vine under the body: climb it to its top (past the top the giant hops up through the opening);
                     // a jump off a vine is weaker than one from the floor
                     if ((onVine || VineAt(l, p)) && time - cellSince < 2.5f) { i.vertical = 1f; i.move = under || onVine ? 0f : Mathf.Sign(c - p.x); break; }
-                    if (WallDir != null && under && !onVine && !VineAt(l, p) && !inWater && SideWall(l, p) != 0 && (!grounded() || p.y < yBot - 2.5f))
+                    if (Walls && under && !onVine && !VineAt(l, p) && !inWater && SideWall(l, p) != 0 && (!grounded() || p.y < yBot - 2.5f))
                         return WallClimb(time, i, l, p, grounded());
                     if (!under)
                     {
@@ -621,6 +647,16 @@ namespace Nucleo.Movement
         static bool Swim(float time, bool up) => up && (time % 0.5f) > 0.04f;
 
         // A vine cell overlapping the body (room space feet p).
+        // The landing column of a jump (the body's two cells from x) holds a vine somewhere.
+        bool VineColumn(int x)
+        {
+            var l = CurrentLeg;
+            if (l == null) return false;
+            for (int row = 0; row < l.h; row++)
+                if (At(x, row) == 'v' || At(x + 1, row) == 'v') return true;
+            return false;
+        }
+
         static bool VineAt(Leg l, Vector3 p)
         {
             int x0 = Mathf.FloorToInt(p.x - 0.6f), x1 = Mathf.FloorToInt(p.x + 0.6f);
