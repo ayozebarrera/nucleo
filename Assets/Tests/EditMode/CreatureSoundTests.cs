@@ -36,6 +36,11 @@ namespace Nucleo.Tests
                 ["capataz.raise"] = f.raiseSound, ["capataz.scrape"] = f.scrapeSound, ["capataz.slam"] = f.slamSound,
                 ["capataz.shock"] = f.shockSound, ["capataz.slagWarn"] = f.slagWarnSound, ["capataz.slagLand"] = f.slagLandSound,
                 ["capataz.cool"] = f.coolSound,
+                // lake crab and medusa (tools/audio/synth/gen_agua_sfx.py)
+                ["cangrejo.telegraph"] = cat.cangrejo.telegraphSound, ["cangrejo.attack"] = cat.cangrejo.attackSound,
+                ["cangrejo.deflect"] = cat.cangrejo.deflectSound, ["cangrejo.defeat"] = cat.cangrejo.defeatSound,
+                ["medusa.telegraph"] = cat.medusa.telegraphSound, ["medusa.attack"] = cat.medusa.attackSound,
+                ["medusa.defeat"] = cat.medusa.defeatSound,
             };
         }
 
