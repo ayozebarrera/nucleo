@@ -42,41 +42,41 @@
    "said": "recuerdo-1",
    "art": "ciudad",
    "at": [
-    -3.92,
+    -3.825,
     1.83,
     0.93
    ],
-   "tilt": 3
+   "tilt": -2
   },
   {
    "said": "recuerdo-2",
    "art": "nino",
    "at": [
-    -3.22,
+    -3.158,
     1.83,
     0.93
    ],
-   "tilt": -4
+   "tilt": -1
   },
   {
    "said": "recuerdo-3",
    "art": "manantial",
    "at": [
-    -2.52,
+    -2.492,
     1.83,
     0.93
    ],
-   "tilt": 2
+   "tilt": 1
   },
   {
    "said": "recuerdo-4",
    "art": "centinela",
    "at": [
-    -1.86,
+    -1.825,
     1.83,
     0.93
    ],
-   "tilt": -3
+   "tilt": 2
   }
  ],
  "requests": [

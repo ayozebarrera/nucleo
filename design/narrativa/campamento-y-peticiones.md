@@ -459,3 +459,11 @@ el campamento tiene ya su propia luz: el fuego del amigo levanta la exposición 
 del campamento y da un borde de luz ámbar a lo pequeño (`light` en `campamento.json`; `design/arte/luz-zonas.md`, "Luz
 local"). La cantimplora del cinto se movió al lado de la cámara y brilla un poco. Capturas antes y después de las cinco
 fases en `production/qa/evidence/luz-g1/`. El clavo vacío sigue siendo una marca pequeña (ahora ámbar), a propósito.
+
+**Dibujos que se juntaban (2026-12-04, rama `dibujos-y-piloto`):** con tres o cuatro dibujos colgados la cuerda se leía
+como dos: las hojas de 16 px de ancho con centros a 0,7 m (16,8 px) se tocaban y la inclinación alterna las juntaba aún
+más. La lógica estaba bien (`recuerdo-3` colgaba el tercero). Las hojas pasan a **14x20 px** (los dibujos pierden las
+columnas vacías de los bordes; el manantial se redibujó a 14), con centros a 16 px (x −3,825 / −3,158 / −2,492 / −1,825)
+e inclinación en abanico (−2, −1, 1, 2), que deja al menos 1,5 px de cuerda entre hojas y las cuatro entre los palos.
+`CampTests`: qué dibujo cuelga cada `recuerdo-N` y que las hojas no se tocan ni pasan de los palos. Capturas antes y
+después en `production/qa/evidence/dibujos/`.
