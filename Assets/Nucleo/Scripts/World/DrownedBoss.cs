@@ -836,7 +836,7 @@ namespace Nucleo.World
                 p?.Tick(dt);
                 if (down >= 1f) { Destroy(tr.gameObject); row.RemoveAt(i); }
             }
-            if (!done) BossHazards.Report(Time.frameCount, GetInstanceID(), new Rect(Mathf.Min(front, front - dir * c.sweepWidth), floor, c.sweepWidth, c.sweepHeight), 0f, 0.1f, dir * c.sweepSpeed, end, true);
+            if (!done) BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(Mathf.Min(front, front - dir * c.sweepWidth), floor, c.sweepWidth, c.sweepHeight), 0f, 0.1f, dir * c.sweepSpeed, end, true);
             if (!hit && !done && DrownedRules.Touches(front - dir * c.sweepWidth * 0.5f, floor, c.sweepWidth, c.sweepHeight, Hero()))
             {
                 hit = true; game.HurtPlayer(front - dir, c.damage);
@@ -866,7 +866,7 @@ namespace Nucleo.World
             var p = DrownedRules.GlobAt(from, to + new Vector2(0f, r), arc, k);
             transform.position = new Vector3(p.x, p.y, 0f);
                         if (body != null) body.localScale = new Vector3(1f + 0.12f * Mathf.Sin(t * 25f), 1f - 0.12f * Mathf.Sin(t * 25f), 1f);
-            BossHazards.Report(Time.frameCount, GetInstanceID(), new Rect(to.x - r - 0.2f, to.y, 2f * r + 0.4f, 2.6f), Mathf.Max(0f, flight - t - 0.15f), 0.2f);
+            BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(to.x - r - 0.2f, to.y, 2f * r + 0.4f, 2.6f), Mathf.Max(0f, flight - t - 0.15f), 0.2f);
             if (!hit && DrownedRules.Touches(p.x, p.y - r, r * 2f, r * 2f, Hero())) { hit = true; game.HurtPlayer(p.x, damage); }
             if (k >= 1f)
             {

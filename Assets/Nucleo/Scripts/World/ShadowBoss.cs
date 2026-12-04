@@ -806,7 +806,7 @@ namespace Nucleo.World
             }
             float k = Mathf.Clamp01((t - delay) / Mathf.Max(0.1f, flight - delay));
             var p = ShadowRules.OrbArc(from, toX, floor + r, apex, k);
-            BossHazards.Report(Time.frameCount, GetInstanceID(), new Rect(toX - r * 1.6f, floor, r * 3.2f, 2.6f), Mathf.Max(0f, flight - t - 0.15f), 0.3f);
+            BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(toX - r * 1.6f, floor, r * 3.2f, 2.6f), Mathf.Max(0f, flight - t - 0.15f), 0.3f);
             ball.position = new Vector3(p.x, p.y, -0.2f);
             ball.Rotate(0f, 0f, dt * 300f);
             if (mark != null) mark.localScale = new Vector3(0.8f + 0.2f * k, 0.5f + 0.5f * k * (0.6f + 0.4f * Mathf.Sin(t * 24f)), 1f);
@@ -845,7 +845,7 @@ namespace Nucleo.World
         void Update()
         {
             float dt = Time.deltaTime; t += dt;
-            if (t < warnT + activeT) BossHazards.Report(Time.frameCount, GetInstanceID(), new Rect(transform.position.x - w * 0.475f, floor, w * 0.95f, h), Mathf.Max(0f, warnT - t), activeT);
+            if (t < warnT + activeT) BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(transform.position.x - w * 0.475f, floor, w * 0.95f, h), Mathf.Max(0f, warnT - t), activeT);
             if (t < warnT)
             {
                 float k = t / Mathf.Max(0.01f, warnT);

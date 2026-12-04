@@ -187,12 +187,16 @@ r.carve(1, 4, 54, 27)
 r.carve(1, 20, 54, 27, "~")                             # a drowned arena: the serpent swims, the giant on the ledges
 r.fill(1, 19, 10, 19).fill(46, 19, 54, 19)              # the two banks (the doors' floors)
 r.fill(20, 15, 26, 15).fill(32, 15, 38, 15)             # two islets to fight from
+r.put(18, 27, "m").put(40, 27, "m")                     # a submerged mushroom at the outer foot of each islet (LD5): the way up
 r.put(28, 26, "B")
 r.door_side("L", 16, 18, "1").door_side("R", 16, 18, "2")
 r.fill(47, 4, 54, 15).fill(51, 16, 53, 18, "F")         # the reinforced gate of the Ruinas (rammed with FUERZA)
 r.save({"1": "L12.2", "2": "R1.1"}, gives=["FUERZA"], boss=True, mapxy=(20, 12),
+       accept={"seta-sin-uso": "una seta sumergida por islote: en la pelea se sube por el lado en que se ha caído; "
+                               "cada una sola ya da los dos islotes (se salta de uno a otro)"},
        note="Jefe de los Lagos: la Serpiente de cristal (cuerpo por segmentos; docs/enemigos.md). Da Fuerza "
-            "(embestida): la compuerta reforzada de la derecha lleva a las Ruinas.")
+            "(embestida): la compuerta reforzada de la derecha lleva a las Ruinas. A los dos islotes (5 m sobre el "
+            "agua) se sube con la seta sumergida de su pie (LD5).")
 
 # ---------------------------------------------------------------- L13: the drowned gallery (L9 <-> L5, under L1 and L2)
 r = Room("L13", "Galería ahogada", 96, 10)
@@ -242,6 +246,7 @@ def zone_checks():
         if not cond:
             found.append((rid, "llaves-de-zona", text))
 
+    from salas_lib import analyse as _a
     rooms, doors = walk(ARRIVE)
     lines.append(f"  [llegada] salas: {sorted(rooms)}")
     expect(("L1", "2") in doors, "L1", "la orilla lejana (L2) no se alcanza con SETAS")
@@ -261,7 +266,14 @@ def zone_checks():
     expect(("L8", "2") not in ddoors, "L8", "la compuerta de las Ruinas se cruza sin FUERZA")
     deep, ddoors = walk(WATER | {"CARGA", "FUERZA"}, ("L5", "1"))
     expect(("L8", "2") in ddoors, "L8", "con FUERZA la compuerta de las Ruinas no se abre")
-    from salas_lib import analyse as _a
+    # the two islets of the arena (stand at row 14) are reached with the keys of arrival, and only by their mushrooms
+    for col, name in ((22, "izquierdo"), (34, "derecho")):
+        def top(keys, col=col):
+            seen = set()
+            _a("L8", keys, seen_out=seen)
+            return any(col <= x <= col + 2 and 12 <= y <= 14 for x, y in seen)
+        expect(top(WATER | {"CARGA"}), "L8", f"el islote {name} de la arena no se alcanza desde la orilla")
+        expect(not top((WATER | {"CARGA"}) - {"SETAS"}), "L8", f"el islote {name} se alcanza sin su seta sumergida")
     expect("2" not in _a("L7", WATER - {"SETAS"})["1"][0], "L7", "la repisa del jefe se alcanza sin la seta sumergida")
     noset, ndoors = walk(ARRIVE - {"SETAS"})
     expect(("L2", "2") not in ndoors, "L2", "el cauce se alcanza sin SETAS")

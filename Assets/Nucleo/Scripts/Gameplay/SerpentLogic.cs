@@ -33,6 +33,9 @@ namespace Nucleo.Gameplay
 
         [Header("Swim (between attacks: the crest of plates breaks the surface)")]
         public float swimSpeed = 4.5f, swimDepth = 0.75f, swimBob = 0.35f, swimBobRate = 2.2f, keepDistance = 7f;
+        /// <summary>Horizontal distance (m) from its spawn at which it notices the hero, at any height or depth: the
+        /// whole lake is its arena (the bank the hero arrives on is 18 m away; lagos-turquesa.md L8).</summary>
+        public float wakeDistance = 20f;
         /// <summary>Speed of the head when it moves to the start of an attack or back under (fast, underwater).</summary>
         public float rushSpeed = 13f;
         /// <summary>Wait before the first attack and between attacks.</summary>

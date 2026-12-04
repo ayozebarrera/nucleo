@@ -62,6 +62,8 @@ namespace Nucleo.World
         public string StateName => corpse ? "Corpse" : brain != null ? brain.State.ToString() : "?";
 
         float H => cfg.headSize;
+        /// <summary>Horizontal distance at which it notices the hero, whatever the height (serpiente.json wakeDistance).</summary>
+        public float WakeDistance => cfg.wakeDistance;
 
         /// <summary>The lowest height the camera should show during the fight (a little under the water surface).</summary>
         public float FrameFloor => arena != null ? arena.Surface - 2.4f : 0f;
@@ -585,7 +587,7 @@ namespace Nucleo.World
                 // where it will come down to the hero's height
                 var hb = game.PlayerBounds; Vector2 q = p, vv = v; float tt = 0f;
                 while (tt < 2f && (q.y > hb.min.y + 1.2f || vv.y > 0f)) { vv.y -= g * 0.02f; q += vv * 0.02f; tt += 0.02f; }
-                BossHazards.Report(Time.frameCount, GetInstanceID(), new Rect(q.x - radius - 0.3f, hb.min.y, 2f * radius + 0.6f, 2.6f), Mathf.Max(0f, tt - 0.1f), 0.2f);
+                BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(q.x - radius - 0.3f, hb.min.y, 2f * radius + 0.6f, 2.6f), Mathf.Max(0f, tt - 0.1f), 0.2f);
             }
             if (game.PlayerBounds.Intersects(new Bounds(new Vector3(p.x, p.y, 0f), new Vector3(radius * 2f, radius * 2f, 4f))))
             { game.HurtPlayer(p.x, damage); Break(true); return; }

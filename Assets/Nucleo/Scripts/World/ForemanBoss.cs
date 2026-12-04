@@ -670,7 +670,7 @@ namespace Nucleo.World
             transform.localScale = Vector3.one * (1f - 0.35f * Mathf.Clamp01(run / Mathf.Max(0.1f, range))); // it wanes as it runs
             fxT -= dt;
             if (fxT <= 0f) { fxT = 0.16f; game.Fx.Play("dust-poof", new Vector3(p.x - dir * 0.3f, floor, 0f), 0.55f, dir < 0, -1.1f); }
-            BossHazards.Report(Time.frameCount, GetInstanceID(), new Rect(p.x - w * 0.5f, floor, w, h), 0f, 0.1f, dir * speed, float.NaN, true);
+            BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(p.x - w * 0.5f, floor, w, h), 0f, 0.1f, dir * speed, float.NaN, true);
             if (!hit && ForemanRules.Touches(p.x, floor, w * transform.localScale.x, h, Hero())) { hit = true; game.HurtPlayer(p.x - dir, damage); }
             if (run >= range || p.x <= lo || p.x >= hi) Destroy(gameObject);
         }
@@ -708,7 +708,7 @@ namespace Nucleo.World
                 if (landedT >= 0.5f) Destroy(gameObject);
                 return;
             }
-            BossHazards.Report(Time.frameCount, GetInstanceID(), new Rect(p.x - w * 0.5f, floor, w, 3f), Mathf.Max(0f, wait - t) + Mathf.Max(0f, (y - floor - 2.6f) / speed), 0.3f);
+            BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(p.x - w * 0.5f, floor, w, 3f), Mathf.Max(0f, wait - t) + Mathf.Max(0f, (y - floor - 2.6f) / speed), 0.3f);
             if (t < wait)
             {
                 // the warning: the mark pulses, dust trickles down from the spot in the ceiling, the lump trembles

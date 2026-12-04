@@ -139,7 +139,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -267,6 +267,10 @@ namespace Nucleo.Movement
                     // TREPAR: hold into the wall on side sign(value) for |value| seconds: slide for the first second, then
                     // jump every 0.6 s off the wall (the mantis-claw climb of a single wall).
                     i.move = Mathf.Sign(s.value); i.jumpHeld = el > 1f && ((el - 1f) % 0.6f) < 0.35f; done = el > Mathf.Abs(s.value);
+                    break;
+                case Kind.WaitAbove:
+                    // do nothing until the feet are above value (m): the top of a mushroom launch
+                    done = position().y > s.value || el > 20f;
                     break;
                 case Kind.Throw:
                     // LANZAR: aim (value 1 = up, 0 = ahead) and press throw once.
