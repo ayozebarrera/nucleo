@@ -81,7 +81,7 @@ r.fill(18, 5, 28, 5)
 r.carve(1, 26, 28, 38, "~")
 r.fill(10, 1, 11, 25, "v")
 r.put(14, 38, "K")
-r.save({"1": "R4.2"}, gives=["FRAGMENTO"], mapxy=(22, 13),
+r.save({"1": "R4.2"}, gives=["FRAGMENTO"], mapxy=(22, 13), scene="pozo",  # salas-flojas-6: back.shaft@pozo
        note="Cisterna del pueblo, inundada; en el fondo, un fragmento.")
 
 # ---------------------------------------------------------------- R6: the plaza

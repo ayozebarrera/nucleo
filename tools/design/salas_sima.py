@@ -26,7 +26,7 @@ r.fill(9, 5, 12, 5)                                      # the sill in front of 
 r.fill(3, 1, 4, 37, "v")                                 # roots the whole height
 for y in (12, 20, 28):
     r.fill(8, y, 12, y)                                  # ledges off the roots
-r.save({"1": "G3.4", "2": "S2.1"}, gives=["MURO:S1"], mapxy=(-2, 4),
+r.save({"1": "G3.4", "2": "S2.1"}, gives=["MURO:S1"], mapxy=(-2, 4), scene="pozo",  # salas-flojas-6: back.shaft@pozo
        note="Pozo bajo G3. Arriba, una pared agrietada que solo se ve desde aquí: atajo Bosque → Grieta.")
 
 # ---------------------------------------------------------------- S2: hanging roots over a void
@@ -52,7 +52,7 @@ for i, y in enumerate(range(51, 10, -4)):                 # ...and on ledges in 
     x = 7 if i % 2 == 0 else 2
     r.fill(x, y, x + 3, y).put(x + 1, y - 1, "m").put(x + 2, y - 1, "m")
 r.door_side("R", 52, 54, "2").door_side("L", 52, 54, "3")
-r.save({"1": "S2.2", "2": "S5.1", "3": "S4.1"}, mapxy=(2, 6),
+r.save({"1": "S2.2", "2": "S5.1", "3": "S4.1"}, mapxy=(2, 6), scene="pozo",  # salas-flojas-6: back.shaft@pozo
        note="Pozo alto y fino con setas en las paredes. La primera vez se baja cayendo; subir pide SETAS.")
 
 # ---------------------------------------------------------------- S4: the root nest
@@ -91,7 +91,7 @@ r.fill(1, 6, 7, 6).fill(14, 14, 22, 14).fill(1, 22, 7, 22)    # ledges down
 r.fill(8, 1, 9, 25, "v")              # roots back up to the door, right under it (the climb centres the body on them)
 r.carve(1, 26, 22, 26, "w").carve(1, 27, 22, 30, "~")
 r.door_side("B", 10, 13, "2")
-r.save({"1": "S4.2", "2": "M1.3"}, mapxy=(1, 9),
+r.save({"1": "S4.2", "2": "M1.3"}, mapxy=(1, 9), scene="pozo",  # salas-flojas-6: back.shaft@pozo
        note="Poza de agua turbia que baja a Aguas muertas (AGUA).")
 
 

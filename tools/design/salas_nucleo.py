@@ -32,7 +32,7 @@ cave(r, 1, 5, 58, 26, top=5, bottom=0, seed=62)
 r.carve(1, 23, 58, 26)
 r.put(30, 26, "B")
 r.door_side("L", 24, 26, "1").door_side("R", 24, 26, "2")
-r.save({"1": "N1.2", "2": "N3.1"}, boss=True, mapxy=(27, 9),
+r.save({"1": "N1.2", "2": "N3.1"}, boss=True, mapxy=(27, 9), scene="corazon",  # salas-flojas-6: the heart's hall ("@corazon" slots)
        note="Jefe final: La Sombra del núcleo (docs/enemigos.md), el propio gólem del jugador hecho de corrupción. Al caer se deshace en luz hacia la puerta del núcleo.")
 
 # ---------------------------------------------------------------- N3: the core

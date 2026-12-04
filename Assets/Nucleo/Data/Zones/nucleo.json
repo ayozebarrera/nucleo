@@ -99,7 +99,9 @@
    "boss": true,
    "mapX": 27,
    "mapY": 9,
-   "note": "Jefe final: La Sombra del núcleo (docs/enemigos.md), el propio gólem del jugador hecho de corrupción. Al caer se deshace en luz hacia la puerta del núcleo."
+   "note": "Jefe final: La Sombra del núcleo (docs/enemigos.md), el propio gólem del jugador hecho de corrupción. Al caer se deshace en luz hacia la puerta del núcleo.",
+   "sky": false,
+   "scene": "corazon"
   },
   {
    "id": "N3",

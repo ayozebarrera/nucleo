@@ -25,7 +25,7 @@ AFTER = WATER | {"LANZAR"}
 r = Room("M0", "Canal negro", 14, 50)
 r.carve(1, 1, 12, 48, "~").door_side("T", 5, 8, "1").door_side("B", 5, 8, "2")
 r.fill(1, 12, 6, 14).fill(7, 24, 12, 26).fill(1, 36, 6, 38)        # rock teeth: swim round them
-r.save({"1": "G10.2", "2": "M1.1"}, mapxy=(0, 9),
+r.save({"1": "G10.2", "2": "M1.1"}, mapxy=(0, 9), scene="pozo",  # salas-flojas-6: the shaft's walls (back.shaft@pozo)
        note="Pozo inundado y negro que sigue al lago oscuro de G10 hacia abajo. Solo alumbra el núcleo del gigante.")
 
 # ---------------------------------------------------------------- M1: the black pond (where the canal comes out)
@@ -77,7 +77,7 @@ r = Room("M5", "Chimenea", 14, 46)
 r.carve(1, 1, 12, 44, "~").door_side("T", 4, 7, "1")
 r.fill(7, 1, 12, 39, "^")                                            # strong current up; the left half is calm (LD4)
 r.door_side("L", 41, 43, "2").door_side("R", 41, 43, "3")
-r.save({"1": "B9.3", "2": "M4.2", "3": "M6.1"}, mapxy=(9, 10),
+r.save({"1": "B9.3", "2": "M4.2", "3": "M6.1"}, mapxy=(9, 10), scene="pozo",  # salas-flojas-6: back.shaft@pozo
        note="La antigua L9: ascensor de agua bajo la poza turbia de B9. La corriente sube; la mitad izquierda está "
             "tranquila para bajar.")
 

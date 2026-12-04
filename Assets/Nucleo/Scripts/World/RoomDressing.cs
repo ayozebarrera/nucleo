@@ -305,6 +305,7 @@ namespace Nucleo.World
 
             var shaft = Slot("back.shaft");
             if (shaft.density > 0f) BuildShaftWalls(shaft);
+            if (kit.biome != null && kit.biome.waterLook != null && kit.biome.waterLook.isletFoot) BuildIsletFeet();
 
             // far.trees: silhouettes in the haze.
             var ft = Slot("far.trees");
@@ -451,12 +452,7 @@ namespace Nucleo.World
                     float z = Mathf.Lerp(ShaftZ0, ShaftZ1, H01(k, 5, 160));
                     Put("ShaftWall", ProcMesh.SmoothRock(seed + k * 17 + 3, new Vector3(w, h, w * 0.7f), 0.3f, 6), M(sh.material), new Vector3(x, y, z), false);
                     if (H01(k, 6, 160) < ShaftGlowShare)
-                    {
-                        float dir = side == 0 ? 1f : -1f;
-                        var go = Put("ShaftCrystals", ProcMesh.CrystalCluster(seed * 5 + k, h * ShaftCrystalShare), glow,
-                            new Vector3(x + dir * w * 0.32f, y + h * 0.3f, z - w * 0.25f), false);
-                        go.transform.localRotation = Quaternion.Euler(0f, H01(k, 7, 160) * 60f, -dir * (15f + 25f * H01(k, 8, 160)));
-                    }
+                        ShaftPiece(sh, k, x, y, z, w, h, side == 0 ? 1f : -1f, glow); // RoomDressing.Shaft.cs
                 }
             // the second wall, further back: two masses a row at the sides and now and then one across the middle
             float deepStep = step * 1.5f;
@@ -538,8 +534,12 @@ namespace Nucleo.World
                 if (H01(x, y, 34) < 0.22f * st.density)
                 {
                     float len = Size(st, H01(x, y, 35));
-                    var go = Put("Stalactite", ProcMesh.Spike(seed + x * 31 + y, len, 0.18f + 0.1f * len), M(st.material),
-                        new Vector3(x + 0.5f, y + 0.1f, ProcMesh.Hash(x, y, 36, seed) * 1.3f), true);
+                    // a biome may ask for round tapering stalactites (BiomeDef.softStalactites): the faceted spikes read
+                    // as rectangular bars hanging from the roof in the Aguas (M4, salas-flojas-6)
+                    bool soft = kit.biome != null && kit.biome.softStalactites;
+                    var go = Put("Stalactite", soft ? ProcMesh.Spire(seed + x * 31 + y, len * 1.15f, (0.16f + 0.08f * len))
+                            : ProcMesh.Spike(seed + x * 31 + y, len, 0.18f + 0.1f * len), M(st.material),
+                        new Vector3(x + 0.5f, y + (soft ? 0.25f : 0.1f), ProcMesh.Hash(x, y, 36, seed) * 1.3f), true);
                     go.transform.localRotation = Quaternion.Euler(180f, x * 40f, 0f);
                 }
                 // hanging grass
@@ -718,8 +718,8 @@ namespace Nucleo.World
         /// <summary>
         /// Places one item of a background slot. Model names starting with "proc:" are soft procedural shapes
         /// (proc:round, proc:tall, proc:lean trees; proc:bush; proc:boulder; proc:spire, a rock spire, proc:hang,
-        /// the same hanging from above the room, proc:arch, a rock arch, proc:column, a ruined column, and proc:heart, a standing
-        /// glowing crystal cluster) using the slot's material (bark, rock) and
+        /// the same hanging from above the room, proc:arch, a rock arch, proc:column, a ruined column, proc:heart, a standing
+        /// glowing crystal cluster, and proc:mushroom, a giant glowing mushroom) using the slot's material (bark, rock) and
         /// leaves (canopy); anything else is a model from kit.models.
         /// </summary>
         GameObject PutSlot(BiomeSlot s, string name, Vector3 local, float height, float yaw, int k, float crown = 0f)
@@ -784,6 +784,8 @@ namespace Nucleo.World
                             local + new Vector3(0f, ch * (0.25f + 0.35f * H01(k, 9, 80)), -cr * 1.02f - 0.02f), (H01(k, 10, 80) - 0.5f) * 16f);
                     }
                     return go;
+                case "mushroom":
+                    return PutMushroom(s, local, height, k, turn);
                 case "arch":
                     go = Put("SoftArch", ProcMesh.Arch(sd, height), M(s.material), local, false);
                     go.transform.localRotation = Quaternion.Euler(0f, turn * 0.3f, 0f);
