@@ -344,6 +344,10 @@ seta 5 filas; caída libre; cuerpo 2×3. Las filas exactas se fijan al construir
   37–40) a 2 m sobre la superficie. Al pie de cada peñasco, una **seta sumergida** (salir rápido del agua). La puerta 1
   baja de la repisa de L7 a la orilla izquierda. En la pared derecha, sobre la orilla, la **compuerta reforzada** (`F`,
   sillares labrados del pueblo del gigante) → R1: se ve durante todo el combate.
+- **Construida (2026-12-04):** 56×30; las orillas llegan a x 11 y desde x 46; los peñascos son dos islotes de 7 m
+  (x 20–27 y 32–39) a **5 m** sobre el agua, no a 2 m, y a cada uno se sube con la **seta sumergida** de su pie exterior
+  (columnas 18 y 40), como a la repisa de L7. La serpiente despierta al acercarse al borde de la orilla (20 m en
+  horizontal, a cualquier profundidad). La pelea implementada (salto, barrido, escupitajo) está en `docs/enemigos.md`.
 - **La sala se cierra** al entrar; se abre al vencer. Morir devuelve al descanso de L7 (una sala).
 
 #### Movimientos (boceto)
