@@ -31,6 +31,7 @@ ledge(r, 1, 118, 8, 31)
 r.carve(1, 6, 4, 8).door_side("L", 6, 8, "1")
 r.carve(60, 9, 64, 9, "X").fill(60, 9, 64, 9)
 r.put(80, 7, "o")
+r.put(58, 2, "W")                                        # the first cliff wyvern, alone over a wide ledge
 r.door_side("R", 5, 7, "2")
 r.save({"1": "G12.2", "2": "K2.1"}, sky=True, mapxy=(13, 0),
        note="Desde el Mirador (G12), una cornisa al aire libre: el primer cielo desde el Pueblo. Una polilla.")
@@ -51,7 +52,7 @@ r = Room("K3", "Cornisa alta", 180, 8)
 ledge(r, 1, 178, 6, 33)
 for x in (40, 95, 140):
     r.carve(x, 7, x + 4, 7, "X").fill(x, 7, x + 4, 7)
-r.put(70, 5, "q").put(120, 5, "o")
+r.put(70, 5, "q").put(120, 5, "o").put(95, 1, "W")
 r.door_side("L", 4, 6, "1").door_side("R", 4, 6, "2")
 r.save({"1": "K2.2", "2": "K4.1"}, sky=True, mapxy=(17, 0),
        note="Larga y fina, al borde del vacío. Un escarabajo y una polilla.")
@@ -71,7 +72,7 @@ r.save({"1": "K3.2", "2": "K5.1", "3": "F9.2"}, sky=True, mapxy=(21, 0),
 # ---------------------------------------------------------------- K5: the ledge over the Well (the seal)
 r = Room("K5", "Cornisa del pozo", 140, 12)
 ledge(r, 1, 138, 8, 35)
-r.put(60, 7, "e").put(100, 7, "q").put(113, 7, "d")     # a stone-people centinela still guarding the seal
+r.put(30, 2, "W").put(60, 7, "e").put(100, 7, "q").put(113, 7, "d")     # a stone-people centinela still guarding the seal
 r.fill(118, 7, 134, 8).carve(124, 7, 128, 11).fill(124, 8, 128, 8, "Q")   # the well mouth, closed by the seal
 r.door_side("B", 124, 128, "3")
 r.door_side("L", 6, 8, "1").door_side("R", 6, 8, "2")

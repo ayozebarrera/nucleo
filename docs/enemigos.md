@@ -66,10 +66,34 @@ Valores: 3 golpes, 0,9 m/s, 3 m, aviso 0,5 s, pellizco 0,25 s y 1,3 m, recogida 
 (ciclo de luz, 4 s: calma, brillo, pulso); `telegraph` (brilla más, 0,6 s); `pulse` (lo que dura el pulso, 0,3 s);
 `pulseRadius` (2 m). Daña al tocarla; 1 golpe. Cada medusa lleva su propio desfase, nunca laten a la vez.
 
-Modelos (sin modelos nuevos; los del proyecto, recoloreados en enemigos.json): cangrejo = el del escarabajo
-(Quaternius "Spider", CC0) con caparazón turquesa cristal; medusa = el de la polilla (Quaternius "Wasp", CC0) de
-frente y en turquesa pálido. Ninguno de los dos es un cangrejo o una medusa de verdad: pendiente de un modelo CC0
-propio. `y` (anguila de las pozas) sigue sin implementar: RoomView no la coloca.
+`anguila` (`AnguilaTuning`, letra `y`, `AnguilaEnemy`; lógica `EelBrain`/`EelRules`): vive en una madriguera de roca
+alrededor de su celda, que tiene que tocar roca (pared, suelo o techo; lint `anguila-sin-roca`). `triggerRange` (avisa
+si el punto más cercano del cuerpo del gólem está a menos de esto del agujero, 4 m); `telegraph` (dos ojos se encienden
+en la madriguera, 0,6 s; el lado queda fijado aquí: hacia el agua si el agujero está en una pared, hacia el gólem si
+hay agua a los dos lados); `lungeLength`, `lungeTime` (dardo recto, 4 m o el agua que haya, 0,28 s); `stripHeight`
+(franja de 1 m: se pasa por encima o por debajo); `extended` (estirada y gastada, 0,8 s: la ventana de castigo);
+`retreatSpeed`, `cooldown` (se recoge a 3,5 m/s y espera 1,2 s dentro); `lurkOut`, `rippleRate` (motas del aviso).
+Dentro de la madriguera no se la toca ni hace daño; un golpe durante el dardo lo corta. 2 golpes. El cuerpo va sujeto
+por la cola al agujero y se estira con el alcance (la vista escala el modelo a lo largo).
+
+Modelos (Quaternius, CC0; `Assets/Art/CREDITS.md`): cangrejo = "Crab Enemy" aplanado y partido en caparazón, pinzas y
+patas; medusa = sombrero de "Mushroom" más cinco "Tentacle", compuesta y animada por `tools/art/compose_medusa.py`;
+anguila = "Piranha" estirada. Sonidos de la anguila: reutiliza `tell_murcielago` y `murcielago_swoop` (pendiente de
+sonidos propios). Evidencia: `production/qa/evidence/enemigos-agua/`.
+
+## Enemigo de La Cornisa (tools/design/salas_cornisa.py, K1, K3 y K5)
+
+Lógica pura en `Assets/Nucleo/Scripts/Gameplay/CornisaEnemyLogic.cs` (tests:
+`Assets/Tests/EditMode/CornisaEnemyLogicTests.cs`).
+
+`draco` (`DracoTuning`, letra `W`, `DracoEnemy`; modelo Quaternius "Dragon", CC0): monta el viento a la altura de su
+celda (ponerlo 4 m o más sobre la cornisa). `sightRange`, `sightDepth` (ve al gólem a menos de 9 m en x y hasta 9 m por
+debajo, nunca por encima); `followSpeed`, `leash` (lo sigue desde arriba a 3,2 m/s, más lento que el gólem, hasta 8 m
+de su sitio); `alignRange` (avisa cuando está a 0,8 m de su vertical); `telegraph` (se inclina de morro y se enciende,
+0,65 s, quieto: el picado no gira, basta apartarse); `stoopSpeed`, `maxDrop` (picado vertical a 16 m/s hasta la roca o
+10 m); `recover` (aturdido donde cayó, 1,2 s: la ventana de castigo); `riseSpeed`, `cooldown` (sube a 4 m/s y espera
+1,4 s); `bobY`, `bobPeriod` (vaivén del viento, solo aspecto). Solo pica desde su altura. 2 golpes. Sonidos: reutiliza
+`tell_polilla` y `murcielago_swoop` (pendiente de sonidos propios).
 
 ## Enemigo de La Sima (tools/design/salas_sima.py, S2 y S4)
 
@@ -339,8 +363,8 @@ dos escorias sobre los yunques; en las Ruinas la larva de R2, la polilla de R3 y
 polilla de R6 se quitó (ya hay dos centinelas). Fuera de su zona solo se usan donde encajan: un centinela guarda el sello
 del Pozo en K5 (La Cornisa es del pueblo de piedra), una escoria en el brocal del Pozo (H1) y dos murciélagos colgados bajo
 los rellanos rotos de H2 (cavidad natural). En Aguas muertas, cangrejos en el fondo y medusas sobre el agua (M1, M2, M6;
-la anguila `y` sigue sin implementar y ya no se coloca allí). La Cornisa conserva polillas, escarabajo, larva y brote:
-bichos de acantilado al aire libre.
+anguilas `y` en agujeros del fondo de M2, M4 y M6). La Cornisa conserva polillas, escarabajo, larva y brote, bichos de
+acantilado al aire libre, y tiene su enemigo propio: el draco de cornisa `W` (K1, K3 y K5).
 
 `escoria` (`EscoriaTuning`, letra `x`, `EscoriaEnemy`; Los Hornos): un terrón de escoria de la forja con esquirlas
 enfriadas en el lomo y un ojo fundido. Repta por su suelo (`speed`); si los pies del gólem están a menos de
