@@ -178,6 +178,21 @@ def heart_stone_full():
     return _fade_cut(_finish(x, r, 0.25, 1.6, -52, 0.9, 0.25), dur)
 
 
+def ach_unlock():
+    """An achievement earned (design/sistemas/logros.md): the notice in the corner. A soft stone knock, then the motif's
+    opening leap on the lithophone (A4 up to E5) with its answer F#5, and a small handbell over the last note: the
+    heart stone's family, brighter and shorter (about 1.6 s), so it reads as a reward without covering the game."""
+    r = rng(19700)
+    dur = 1.6
+    x = np.zeros(samples(dur))
+    knock = np.sin(phase_from_freq(np.geomspace(140, 90, samples(0.2)))) * env_exp(samples(0.2), 0.05)
+    mix_at(x, lp(knock, 1200) * 0.35, 0.0)
+    for i, (m, g) in enumerate(((69, 0.45), (76, 0.5), (78, 0.55))):
+        mix_at(x, _litho(mf(m), 1.0, r, decay=0.6, strike=0.1), 0.02 + 0.11 * i, g)
+    mix_at(x, bell(mf(90), 1.2, r, model=HANDBELL, decay_scale=0.8, strike=0.05), 0.24, 0.12)
+    return _fade_cut(_finish(x, r, 0.15, 1.1, -55, 0.5, 0.15), dur)
+
+
 def amber_pick(v):
     """A drop of amber reaching the golem (design/sistemas/economia-y-mejoras.md 2): a dry little click of hardened sap
     on stone and one short high lithophone note (D6, E6 or F#6 by variant), so a run of drops plays a tiny scale.

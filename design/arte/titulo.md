@@ -43,22 +43,15 @@ el desarrollador dio una dirección concreta, que es la versión vigente:
   - Logros abre la pantalla nueva (abajo).
   - Salir cierra el juego (`Application.Quit`).
   - Con Opciones o Logros abiertos, el título solo deja ver el logo (sin menú ni ayuda detrás).
-- **Logros** (`AchievementsScreen`): el panel de la pausa con una losa por logro: el icono en su loseta (silueta tallada
-  oscura si no se tiene), nombre, cómo se consigue y "Conseguido" (`Teal`) o "Sin conseguir" (`Dim`); abajo "n de N".
-  Un logro cuenta como conseguido si lo tiene cualquiera de las tres ranuras.
+- **Logros** (`AchievementsScreen`): ver `design/sistemas/logros.md` (2026-12-04, rama `logros`): una sola rejilla de
+  losetas de icono, sin grupos, y el elegido a la derecha, como el inventario. Los logros son del jugador (perfil global), no de
+  una ranura.
 
 ### Logros que existen
 
-El diseño solo define dos (no había sistema de logros en el código; se buscaron "logro", "achievement" y LIBRE):
-
-| Id | Dónde se define | Se consigue con | Icono |
-|---|---|---|---|
-| LIBRE | `design/narrativa/prologo-escena.md` (romper la última cadena) | bandera `P1:libre` | `ach_libre` (nuevo: cadena rota) |
-| PURIFICADOR | `design/concepto.md` (el amigo enseña a purificar) | llave `PURIFICAR` | `PURIFICAR` (el del poder) |
-
-Están en `Assets/Nucleo/Data/Resources/logros.json`; los textos, en `loc/es.json` y `loc/en.json` (`ach.<id>.name`,
-`ach.<id>.desc`). Un logro nuevo se añade ahí, sin tocar código, si se gana con una bandera o una llave. El aviso de
-logro en partida ("aviso discreto del logro LIBRE" del prólogo) **no está hecho**: solo la lista del título.
+Desde la rama `logros` son 29, en una sola rejilla sin grupos, con aviso en partida; la lista, las condiciones
+y el perfil están en `design/sistemas/logros.md`. Al principio solo había LIBRE (`P1:libre`) y PURIFICADOR
+(`PURIFICAR`); siguen igual.
 
 ## Método
 
