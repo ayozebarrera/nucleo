@@ -713,10 +713,17 @@ namespace Nucleo.World
             if (!title.Open && Arg("-nucleoEnding")) StartEnding(ArgValue("-nucleoEnding", "scene") == "credits" ? EndingPhase.Credits : EndingPhase.Scene);
             if (tour.Count > 0) StartCoroutine(Tour());
             SettingsStore.ApplyDisplayAtStart();
-            // Evidence of the Options screen: -nucleoOptions <row 0-5> opens it (over the title with -nucleoTitle, over
+            // Evidence of the Options screen: -nucleoOptions <row 0-6> opens it (over the title with -nucleoTitle, over
             // the running game with -nucleoPause) with that row chosen.
             if (Arg("-nucleoOptions") && int.TryParse(ArgValue("-nucleoOptions", "0"), out int optRow))
-                options.Show((OptionsScreen.Row)Mathf.Clamp(optRow, 0, 5));
+                options.Show((OptionsScreen.Row)Mathf.Clamp(optRow, 0, 6));
+            // -nucleoControlsScreen [pad|wait]: Options › Controls (keyboard tab; the pad tab; waiting for a new key).
+            if (Arg("-nucleoControlsScreen"))
+            {
+                string how = ArgValue("-nucleoControlsScreen", "");
+                options.Show(OptionsScreen.Row.Controls);
+                if (how == "wait") options.Controls.ShowWaiting(GameAction.Jump); else options.Controls.Show(how == "pad");
+            }
         }
 
         void OnDestroy() { device?.Dispose(); if (Current == this) Current = null; }
