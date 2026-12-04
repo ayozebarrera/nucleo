@@ -464,6 +464,7 @@ namespace Nucleo.World
             bool unattended = Arg("-nucleoNewGame") || Arg("-nucleoRoom") || Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour");
             title.Open = !unattended || Arg("-nucleoTitle");
             state = !title.Open && !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
+            mapScreen.RootConnected = RootConnected;
             mapScreen.Colors = MapColorsDef.FromJson(mapColorsData != null ? mapColorsData.text : null);
             mapScreen.Inventory.KnuckleMax = shopCfg.knuckles.maxLevel; mapScreen.Inventory.CarapaceMax = shopCfg.carapace.maxLevel; mapScreen.Inventory.Hearts = heartCfg;
             mapScreen.Remember(state); // what the save already shows; anything forced below colours in on the map
@@ -496,6 +497,7 @@ namespace Nucleo.World
             heartStonePickupAt = float.Parse(ArgValue("-nucleoHeartStonePickup", "-1"), CultureInfo.InvariantCulture);
             hudHitAt = float.Parse(ArgValue("-nucleoHudHit", "-1"), CultureInfo.InvariantCulture);
             hudHealAt = float.Parse(ArgValue("-nucleoHudHeal", "-1"), CultureInfo.InvariantCulture);
+            RootsArgs();
             if (Arg("-nucleoBossBar"))
             {
                 var bb = ArgValue("-nucleoBossBar", "100").Split(',');
@@ -2084,7 +2086,7 @@ namespace Nucleo.World
         /// <summary>The giant (the prologue's scenes chain it, lock it, read where it is).</summary>
         public GiantController Giant => giant;
         /// <summary>True while the game is paused or a screen is over it.</summary>
-        public bool Busy => paused || options.Open || showMap || vetaScreen.Open || shopScreen.Open || abilityPanel.Open || title.Open;
+        public bool Busy => paused || options.Open || showMap || vetaScreen.Open || rootScreen.Open || shopScreen.Open || abilityPanel.Open || title.Open;
         /// <summary>The room being played.</summary>
         public RoomView Room => room;
         /// <summary>The saved progress.</summary>
@@ -2376,8 +2378,8 @@ namespace Nucleo.World
             if (showMap) mapScreen.HandleInput(Time.unscaledDeltaTime);
             // After the pause the golem is locked only if something that locks it is still open (Esc used to close the
             // vetas screen AND open the pause in the same frame; the pause then restored a stale lock: stuck golem).
-            if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || shopScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock); pauseUnlockFrame = -1; }
-            bool escUsedByScreen = (vetaScreen.Open || shopScreen.Open) && !paused; // Esc closes the vetas screen; it does not also open the pause
+            if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || rootScreen.Open || shopScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock); pauseUnlockFrame = -1; }
+            bool escUsedByScreen = (vetaScreen.Open || rootScreen.Open || shopScreen.Open) && !paused; // Esc closes the vetas screen; it does not also open the pause
             if (options.Open) options.HandleInput(); // the Options screen over the pause takes the input (Esc closes it, not the pause)
             else if (!escUsedByScreen && ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame))) SetPaused(!paused);
             else if (paused) PauseChoose(pauseMenu.HandleInput());
@@ -2402,7 +2404,7 @@ namespace Nucleo.World
             VetaTick();
             ThrowTick();
             // Interact edges (E / pad north) are only recorded in free play; dialogue and the altar screen read their own.
-            if (giant.LastInput.interactPressed && talking == null && !vetaScreen.Open && !shopScreen.Open && !paused && !showMap) interactEdgeFrame = Time.frameCount;
+            if (giant.LastInput.interactPressed && talking == null && !vetaScreen.Open && !rootScreen.Open && !shopScreen.Open && !paused && !showMap) interactEdgeFrame = Time.frameCount;
             var pb = giant.BodyBounds;
             foreach (var e in room.Entities)
             {
@@ -2421,18 +2423,20 @@ namespace Nucleo.World
             RecogerseTick();
             if (restingAt != null && !giant.Resting) { restingAt.SetResting(false); restingAt = null; }
             // Pressing interact again while resting opens the altar screen (vetas).
-            if (restingAt != null && giant.Resting && !vetaScreen.Open && Time.time - restStartedAt > 0.6f && InteractReady && Time.frameCount - interactEdgeFrame <= 1)
-            { interactEdgeFrame = -10; vetaScreen.Show(); giant.InputLocked = true; }
+            if (restingAt != null && giant.Resting && !vetaScreen.Open && !rootScreen.Open && !rootsTravelling && Time.time - restStartedAt > 0.6f && InteractReady && Time.frameCount - interactEdgeFrame <= 1)
+            { interactEdgeFrame = -10; vetaScreen.RootsOffered = RootsOffered; vetaScreen.Show(); giant.InputLocked = true; }
             if (!paused && vetaScreen.Open && vetaScreen.HandleInput(loadout, state))
             {
-                giant.InputLocked = false;
+                giant.InputLocked = vetaScreen.WantsRoots;
                 interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
                 config = loadout.ApplyTo(baseConfig);
                 giant.Reconfigure(config);
                 giant.Motor.Abilities = state.Abilities;
                 state.health = loadout.MaxHealth;
                 Save();
+                if (vetaScreen.WantsRoots) OpenRoots();
             }
+            RootsTick();
             // The friend's workshop (ShopScreen); QA timers open it and buy at given capture times.
             if (shopOpenAt >= 0f && ShotClock >= shopOpenAt && shop != null) { shopOpenAt = -1f; OpenShop(); }
             if (shopScreen.Open && shopBuyAt.Count > 0 && ShotClock >= shopBuyAt[0]) { shopBuyAt.RemoveAt(0); shopScreen.BuySelected(shop, state); }
@@ -2659,6 +2663,7 @@ namespace Nucleo.World
             heartToast.Draw();
             PixelUi.End();
             if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, Loc.RoomName(room.Def));
+            if (rootScreen.Open) rootScreen.Draw(state, zones, room.Def.id);
             if (shopScreen.Open) shopScreen.Draw(shop, vetaCatalog, state);
             if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets, vetaCatalog, zones, abilityCatalog);
             if (talking != null) { PixelUi.Begin(); DrawDialogue(PixelUi.Width, PixelUi.Height); PixelUi.End(); }
@@ -2704,7 +2709,7 @@ namespace Nucleo.World
             }
             if (messageT > 0f && !string.IsNullOrEmpty(message)) DrawMessage(W, H);
             promptT -= Time.deltaTime;
-            bool free = talking == null && !vetaScreen.Open && !shopScreen.Open && !showMap && !paused && !abilityPanel.Open && InteractReady;
+            bool free = talking == null && !vetaScreen.Open && !rootScreen.Open && !rootsTravelling && !shopScreen.Open && !showMap && !paused && !abilityPanel.Open && InteractReady;
             if (promptT > 0f && free && (!giant.Resting || promptKey != null))
             {
                 // A small amber crystal over the thing (follows the pixel camera), bobbing a pixel.

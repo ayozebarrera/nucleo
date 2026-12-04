@@ -405,5 +405,10 @@
   "ability.LANZAR.description": "You tear a stone from your body and charge it with light. Throw it: wherever it hits a high node, it purifies it, even out of your reach.",
   "ability.LANZAR.control": "I (W + I to throw up)",
   "ability.LANZAR.controlPad": "LT (up + LT to throw up)",
-  "ability.LANZAR.action": "throw the stone"
+  "ability.LANZAR.action": "throw the stone",
+  "roots.title": "ROOT NETWORK",
+  "roots.controls": "Arrows choose · J travel · Q vetas · E or Space close",
+  "vetas.controls_roots": "W/S choose · J set or remove · Q roots · E or Space close",
+  "say.roots.travel": "The healthy roots carry you.",
+  "map.legend.root": "Healthy root"
 }
