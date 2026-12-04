@@ -55,7 +55,7 @@ namespace Nucleo.World
             }
             y += hs.y + 5;
             int missing = perHeart - loose;
-            string text = heart ? "La vida máxima sube" : missing == 1 ? "Falta 1 para un corazón" : $"Faltan {missing} para un corazón";
+            string text = heart ? Loc.T("heart.toast.up") : missing == 1 ? Loc.T("heart.toast.one") : Loc.T("heart.toast.many", missing);
             PixelUi.TextCentered(cx, y, text, heart ? PixelUi.AmberLight : PixelUi.Bone);
         }
 

@@ -10,7 +10,7 @@ namespace Nucleo.World
     /// The friend's workshop (design/sistemas/economia-y-mejoras.md § 3 and § 11.3): opened when a conversation with him
     /// ends with nothing new to tell. A panel on the right (the camp and the friend stay visible on the left, darkened),
     /// on the <see cref="PixelUi"/> kit like the altar screen: what the golem carries (amber, núcleos de guardián), the
-    /// list with prices, and a plaque with the chosen item's text. W/S or the pad choose, J/Enter/pad west buys,
+    /// items as icon tiles with their price, and a plaque with the chosen item's text. Arrows / WASD or the pad choose, J/Enter/pad west buys,
     /// Esc/Space/E/pad south or east closes. Rules in <see cref="Shop"/>; this only shows them and reads input.
     /// </summary>
     public sealed class ShopScreen
@@ -43,14 +43,15 @@ namespace Nucleo.World
             int n = shop.Visible(state).Count;
             bool up = (kb != null && (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame));
             bool down = (kb != null && (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame));
+            bool left = (kb != null && (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame));
+            bool right = (kb != null && (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame));
             bool act = (kb != null && (kb.jKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame);
             bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) || (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame))
                 || (Time.frameCount > shownFrame + 1 && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame)));
             if (n > 0)
             {
-                if (up) sel = (sel + n - 1) % n;
-                if (down) sel = (sel + 1) % n;
-                if (up || down) { Nucleo.Audio.NucleoAudio.Ui("ui_move"); note = null; }
+                int next = Inventory.GridMove(sel, n, Cols, (right ? 1 : 0) - (left ? 1 : 0), (down ? 1 : 0) - (up ? 1 : 0));
+                if (next != sel) { sel = next; Nucleo.Audio.NucleoAudio.Ui("ui_move"); note = null; }
                 if (act && Time.frameCount > shownFrame + 1) BuySelected(shop, state);
             }
             if (close) { Close(); return true; }
@@ -67,10 +68,10 @@ namespace Nucleo.World
             noteT = Time.unscaledTime; noteGood = r == ShopResult.Ok;
             note = r switch
             {
-                ShopResult.Ok => Shop.IsCoreItem(item.kind) ? "Lo engarza en tu cuerpo." : "Hecho. Es tuyo.",
-                ShopResult.TooPoor => "Te falta ámbar.",
-                ShopResult.NoCore => "Hace falta un núcleo de guardián.",
-                ShopResult.SoldOut => "No le queda.",
+                ShopResult.Ok => Loc.T(Shop.IsCoreItem(item.kind) ? "shop.note.ok_core" : "shop.note.ok"),
+                ShopResult.TooPoor => Loc.T("shop.note.poor"),
+                ShopResult.NoCore => Loc.T("shop.note.no_core"),
+                ShopResult.SoldOut => Loc.T("shop.note.sold_out"),
                 _ => null,
             };
             if (r == ShopResult.Ok)
@@ -83,10 +84,19 @@ namespace Nucleo.World
             return r;
         }
 
-        static string Name(ShopItemDef i, VetaCatalog vetas) => i.kind == Shop.Veta ? vetas?.Find(i.veta)?.name ?? i.veta : i.name;
-        static string Desc(ShopItemDef i, VetaCatalog vetas) => i.kind == Shop.Veta ? vetas?.Find(i.veta)?.desc ?? "" : i.desc;
+        // Names and texts: the loc tables (veta.<id>.*, shop.item.<id>.*), else what the data file says.
+        static string Name(ShopItemDef i, VetaCatalog vetas) => i.kind == Shop.Veta ? Loc.Or("veta." + i.veta + ".name", vetas?.Find(i.veta)?.name ?? i.veta) : Loc.Or("shop.item." + i.id + ".name", i.name);
+        static string Desc(ShopItemDef i, VetaCatalog vetas) => i.kind == Shop.Veta ? Loc.Or("veta." + i.veta + ".desc", vetas?.Find(i.veta)?.desc ?? "") : Loc.Or("shop.item." + i.id + ".desc", i.desc);
 
-        /// <summary>Draws the screen (inside OnGUI), on the <see cref="PixelUi"/> kit.</summary>
+        /// <summary>The sprite that stands for a shop item.</summary>
+        public static string IconOf(ShopItemDef i) => i.kind switch
+        {
+            Shop.Veta => "veta_" + i.veta, Shop.Crack => "crack_slot", Shop.HeartStone => "heart_stone",
+            Shop.Knuckles => "knuckles", Shop.Carapace => "carapace", _ => "crack_slot",
+        };
+
+        /// <summary>Draws the screen (inside OnGUI), on the <see cref="PixelUi"/> kit: what the golem carries, one
+        /// icon tile per item with its price under it, and the chosen item's name and text on a plaque.</summary>
         public void Draw(Shop shop, VetaCatalog vetas, GameState state)
         {
             PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.01f, 0.02f, 0.02f, 0.4f));
@@ -96,74 +106,78 @@ namespace Nucleo.World
             float px = Mathf.Round(W - pw - 20), py = Mathf.Round((H - ph) / 2f) - 8;
             var panel = new Rect(px, py, pw, ph);
             PixelUi.DrawFrame(panel, PixelUi.Frame.Panel, 11);
-            float y = PixelUi.PanelHeading(panel, "EL TALLER");
-            float ix = px + 24, iw = pw - 48;
+            float y = PixelUi.PanelHeading(panel, Loc.T("shop.title"));
+            float ix = px + 24, iw = pw - 48, cx = px + pw / 2f;
 
-            // What the golem carries: amber and guardians' cores.
-            float gy = y + 5;
-            var ds = PixelUi.AmberDropSize;
-            PixelUi.AmberDrop(ix, gy);
-            PixelUi.Text(ix + ds.x + 4, gy + 1, state.amber.ToString(CultureInfo.InvariantCulture), PixelUi.Bone);
-            string cores = $"Núcleos de guardián {state.guardianCores}";
-            float cw = PixelUi.CrystalSize + 4 + PixelUi.Measure(cores);
-            PixelUi.Crystal(ix + iw - cw, gy + 2, state.guardianCores <= 0);
-            PixelUi.Text(ix + iw - cw + PixelUi.CrystalSize + 4, gy + 1, cores, state.guardianCores > 0 ? PixelUi.Bone : PixelUi.Dim);
+            // What the golem carries: the amber and the guardians' cores, each beside its picture.
+            float gy = y + 2;
+            var ap = PixelUi.IconSize("amber_pile"); var cp = PixelUi.IconSize("core_guardian");
+            PixelUi.Icon("amber_pile", ix, gy);
+            PixelUi.Text(ix + ap.x + 5, gy + 3, state.amber.ToString(CultureInfo.InvariantCulture), PixelUi.AmberLight);
+            string cores = "× " + state.guardianCores.ToString(CultureInfo.InvariantCulture);
+            PixelUi.TextRight(ix + iw, gy + 3, cores, state.guardianCores > 0 ? PixelUi.Bone : PixelUi.Dim);
+            PixelUi.Icon("core_guardian", ix + iw - PixelUi.Measure(cores) - 5 - cp.x, gy, state.guardianCores <= 0);
+            PixelUi.CarvedLine(ix, gy + ap.y + 5, iw);
 
             var list = shop.Visible(state);
-            float listTop = gy + 20, plaqueTop = py + ph - PlaqueH - 12;
-            int visible = Mathf.Max(1, Mathf.FloorToInt((plaqueTop - 10 - listTop) / (RowH + RowGap)));
             int cur = Mathf.Clamp(sel, 0, Mathf.Max(0, list.Count - 1));
-            int first = Mathf.Clamp(cur - visible / 2, 0, Mathf.Max(0, list.Count - visible));
-            if (list.Count == 0) PixelUi.TextWrapped(new Rect(ix, listTop + 4, iw, 40), "Aún no tiene nada para ti.", PixelUi.Dim);
-            for (int i = first; i < list.Count && i < first + visible; i++)
+            float gridTop = gy + ap.y + 14, plaqueTop = py + ph - PlaqueH - 12;
+            if (list.Count == 0) PixelUi.TextWrapped(new Rect(ix, gridTop + 4, iw, 40), Loc.T("shop.empty"), PixelUi.Dim);
+            float gx0 = Mathf.Round(cx - (Cols * (Tile + TileGap) - TileGap) / 2f);
+            var ds = PixelUi.AmberDropSize;
+            for (int i = 0; i < list.Count; i++)
             {
                 var it = list[i];
                 bool chosen = i == cur, sold = shop.SoldOut(state, it);
-                var r = new Rect(ix, listTop + (i - first) * (RowH + RowGap), iw, RowH);
-                PixelUi.DrawFrame(r, chosen ? PixelUi.Frame.SlabLit : PixelUi.Frame.Slab, 60 + i);
-                string label = Name(it, vetas);
-                if (Shop.IsCoreItem(it.kind)) label += $"  {Shop.Level(state, it.kind)}/{shop.MaxLevel(it.kind)}";
+                var r = new Rect(gx0 + i % Cols * (Tile + TileGap), gridTop + i / Cols * RowPitch, Tile, Tile);
+                PixelUi.Tile(r, chosen, 60 + i);
+                PixelUi.IconScaled(IconOf(it), r.center.x, r.center.y - (Shop.IsCoreItem(it.kind) ? 3 : 0), 2, false, sold ? 0.45f : 1f);
+                if (Shop.IsCoreItem(it.kind))
+                {
+                    // The level reached, as pips along the tile's foot.
+                    int max = shop.MaxLevel(it.kind), lvl = Shop.Level(state, it.kind), step = PixelUi.PipSize + 1;
+                    float pxs = Mathf.Round(r.center.x - (max * step - 1) / 2f);
+                    for (int k = 0; k < max; k++) PixelUi.Pip(pxs + k * step, r.yMax - 9, k < lvl);
+                }
                 bool afford = !sold && shop.CanBuy(state, it) == ShopResult.Ok;
-                PixelUi.Text(r.x + 8, r.y + 4, label, chosen ? PixelUi.AmberLight : sold ? PixelUi.Dim : PixelUi.Bone);
-                float right = r.xMax - 11; // clear of the slab's carved end
-                if (sold) PixelUi.TextRight(right, r.y + 4, "agotado", PixelUi.Dim);
+                float py2 = r.yMax + 3;
+                if (sold) PixelUi.TextCentered(r.center.x, py2, Loc.T("shop.sold_out"), PixelUi.Dim);
                 else if (Shop.IsCoreItem(it.kind))
                 {
-                    string p = "1";
-                    PixelUi.TextRight(right, r.y + 4, p, afford ? PixelUi.Bone : PixelUi.Dim);
-                    PixelUi.Crystal(right - PixelUi.Measure(p) - 3 - PixelUi.CrystalSize, r.y + 5, !afford);
+                    // Paid with a guardian's core: its small crystal and the count.
+                    float w = PixelUi.CrystalSize + 3 + PixelUi.Measure("1"), x0 = Mathf.Round(r.center.x - w / 2f);
+                    PixelUi.Crystal(x0, py2 + 2, !afford);
+                    PixelUi.Text(x0 + PixelUi.CrystalSize + 3, py2, "1", afford ? PixelUi.Bone : PixelUi.Dim);
                 }
                 else
                 {
                     string p = shop.Price(state, it).ToString(CultureInfo.InvariantCulture);
-                    PixelUi.TextRight(right, r.y + 4, p, afford ? PixelUi.Bone : PixelUi.Dim);
-                    PixelUi.AmberDrop(right - PixelUi.Measure(p) - 3 - ds.x, r.y + Mathf.Floor((RowH - ds.y) / 2f), !afford);
+                    float w = ds.x + 3 + PixelUi.Measure(p), x0 = Mathf.Round(r.center.x - w / 2f);
+                    PixelUi.AmberDrop(x0, py2 + 1, !afford);
+                    PixelUi.Text(x0 + ds.x + 3, py2, p, afford ? PixelUi.Bone : PixelUi.Dim);
                 }
-                if (chosen) PixelUi.Cursor(r.x - 3, r.center.y);
+                if (chosen) PixelUi.TileCursor(r);
             }
-            float arrowX = px + pw / 2f - 3;
-            if (first > 0) PixelUi.ArrowUp(arrowX, listTop - 7);
-            if (first + visible < list.Count) PixelUi.ArrowDown(arrowX, listTop + visible * (RowH + RowGap) - 1);
 
             // The chosen item on a plaque: its name, what it does, and the answer to the last purchase.
             if (list.Count > 0)
             {
                 var it = list[cur];
-                string desc = Desc(it, vetas);
+                string desc = Desc(it, vetas), name = Name(it, vetas);
+                if (Shop.IsCoreItem(it.kind)) name += "  " + Shop.Level(state, it.kind).ToString(CultureInfo.InvariantCulture) + "/" + shop.MaxLevel(it.kind).ToString(CultureInfo.InvariantCulture);
                 bool showNote = !string.IsNullOrEmpty(note) && Time.unscaledTime - noteT < 2.5f;
                 int lines = Mathf.Clamp(PixelUi.Wrap(desc, (int)iw - 16).Count, 1, 3);
                 int h = 21 + lines * (PixelUi.LineHeight + 1) + 2 + (showNote ? PixelUi.LineHeight + 3 : 0);
                 var plaque = new Rect(ix, plaqueTop + PlaqueH - h, iw, h);
                 PixelUi.DrawFrame(plaque, PixelUi.Frame.Plaque, 5);
-                PixelUi.Text(plaque.x + 8, plaque.y + 5, Name(it, vetas), PixelUi.Amber);
+                PixelUi.Text(plaque.x + 8, plaque.y + 5, name, PixelUi.Amber);
                 PixelUi.TextWrapped(new Rect(plaque.x + 8, plaque.y + 19, plaque.width - 16, lines * (PixelUi.LineHeight + 1) + 2), desc, PixelUi.Bone);
                 if (showNote) PixelUi.Text(plaque.x + 8, plaque.yMax - PixelUi.LineHeight - 5, note, noteGood ? PixelUi.Teal : PixelUi.Dim);
             }
-            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, Controls, PixelUi.Dim);
+            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, Loc.T("shop.controls"), PixelUi.Dim);
             PixelUi.End();
         }
 
-        const string Controls = "W/S elegir · J comprar · Esc o Espacio cerrar";
-        const int PanelW = 300, PanelMaxH = 320, RowH = 18, RowGap = 2, PlaqueH = 74;
+        const int PanelW = 300, PanelMaxH = 320, PlaqueH = 74, Cols = 4, Tile = 44, TileGap = 18, RowPitch = 68;
     }
 }
