@@ -274,7 +274,9 @@
    "boss": true,
    "mapX": 18,
    "mapY": 5,
-   "note": "Jefe de los Hornos: El Capataz (docs/enemigos.md). Da Carga profunda: limpia las raíces profundas."
+   "note": "Jefe de los Hornos: El Capataz (docs/enemigos.md). Da Carga profunda: limpia las raíces profundas.",
+   "sky": false,
+   "scene": "taller"
   },
   {
    "id": "F5",

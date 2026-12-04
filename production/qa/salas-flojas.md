@@ -204,3 +204,27 @@ L12). No se han tocado las lianas trepables, el gólem ni WaterWake; ni celdas n
 | F3: fondo de humo liso | **Resuelto en parte** | Nuevo slot opcional `mid.forge` (`mid.forge@fragua`, `RoomView.Forge.cs`, material `forgeStone`): hornos de botella con chimenea hasta debajo de la bóveda (con anillo de hierro y boca encendida), yunques gigantes y crisoles con metal fundido en la banda media; detrás, resplandor naranja escalonado que sube desde detrás de la loma; humo en capas (bocanadas oscuras desde las chimeneas y bandas de humo que oscurecen a tres profundidades). Columnas de `mid.trees@fragua` de 1,6 a 0,7. Braseros de tamaños distintos (0,7-2 m) y halo más fuerte (`BrazierGlowK 1.3`). Exposición sin tocar (1,4). En la captura de entrada (arriba de la nave) se ven chimeneas oscuras y capas de humo; los hornos, yunques y crisoles quedan en la parte baja de la nave, fuera de ese encuadre. Las chimeneas lejanas aún se pierden algo en la bruma. |
 
 Pendiente de la revisión completa (no tocado en esta tanda): F4 (losas negras en la banda media), F6 y L7.
+
+## Estado tras la tanda 7 (2026-12-04)
+
+Rama `salas-flojas-7`. Antes = main con las tandas 5 y 6 (`Builds/g7/antes`), después = esta rama (`Builds/g7/final`).
+Parejas a zoom real en `production/qa/evidence/salas-flojas-7/{antes,despues}/`. El manifiesto
+`tools/qa/galeria-salas-flojas.txt` captura ahora también la parte baja de F3 (`m17b-F3-baja`, `-nucleoFeet 48,29`). No se
+han tocado VineSpan (lo jugable de las lianas), el gólem, WaterWake ni la fauna (WorldLife/RoomLife/vida.json); ni celdas
+ni colisiones. `-nucleoHideParts` acepta ahora prefijos (`Nombre*`), oculta también hijos de las raíces de la escena y
+escribe en el log todos los nombres que ve (`[HideParts]`), para encontrar qué dibuja algo.
+
+| Sala | Estado | Causa y arreglo |
+|---|---|---|
+| F3: pilar de puntos naranjas | **Resuelto en parte** | No era una chimenea: es la liana trepable de la sala (celdas `v`), con decenas de hojitas que cada una llevaba su borde de luz naranja. Los Hornos tienen ahora pocas hojas y grandes en raíces quemadas algo más gruesas (`vineLeafStep 4`, `vineLeafSize 2.6`, `vineWidth 1.3` en `Biomes/hornos.json`; lo jugable no cambia). Se lee como masas oscuras con su borde, mucho menos moteado; arriba aún quedan algunos bordes sueltos. La parte baja de la nave (hornos, chimeneas, crisoles) ya tiene su captura: `m17b-F3-baja`. |
+| G10: rectángulo claro del canal | **Resuelto en parte** | Los lados del canal de agua tienen ahora masas de roca con musgo delante del agua, a alturas y salientes desiguales (`BuildChannelEdges` en `RoomView.Pillars.cs`, solo con `play.pillars` y `channelShade`): los bordes ya no son rectos. El relleno del canal sigue siendo más claro que la sala (es el agua iluminada). |
+| F4: losas negras en prisma | **Resuelto** | Eran `stone_largeA` y `rock_largeD` de `mid.bushes` (losas talladas planas). En los Hornos `mid.bushes` y `near.stones` son `proc:boulder` redondeadas; `play.back` usa rocas redondeadas. |
+| F6: rocas facetadas sobre marrón plano | **Resuelto** | Mismas losas (arriba), y F6 (el Capataz) tiene escena `taller` (`salas_hornos.py`): `mid.forge@taller` pone algún horno, yunque y crisol con su resplandor detrás, sin las coladas de F3. |
+| L7: islotes como cajas | **Resuelto** | `waterLook.isletRound 2.4` (Lagos): las esquinas del contorno de un islote rodeado de agua se redondean (abajo con radio 2,4 m, arriba con un tercio), solo hacia dentro, en el dibujo; la orilla del agua sigue al contorno nuevo (`ShoreWarp` usa `Corner`). |
+| M4: barras rectangulares | **Resuelto** | Ocultando capas por grupos: no eran columnas, cascadas, puertas, fondo, roca ni entidades; eran el modelo `hanging_moss` de `ceil.grass` (una lámina con el borde en escalones). En Aguas (y Hornos y Ruinas, que también lo usaban) el musgo colgante son hebras largas (`Grass_Wispy_Tall`, `Grass_Common_Tall`), como en los Lagos. |
+| R5: haz de luz en el centro | **Resuelto** | El brillo pálido central era la abertura lejana (`far.opening`); en la cisterna (`far.opening@pozo` y `far.rays@pozo` a 0) ya no está. El centro se compone con pisos de arcos del pueblo de piedra sobre repisas al fondo del pozo (`back.shaft` con `proc:arch`, `RoomDressing.BuildShaftWalls`). Queda un haz suave de la luz de zona. |
+| R8: el arco | **Resuelto** | El arco claro era el lado iluminado del pilar de roca que sostiene la plataforma (`Supports`), muy abierto en el pie. En las Ruinas (`supportColumns`) la plataforma se apoya en una columna tallada (`ProcMesh.RuinColumn`, material `carved`). |
+| N2: bóveda oscura | **Resuelto en parte** | La banda lejana del corazón cuelga cristal del corazón que brilla (`far.trees@corazon`, material `coreCrystal`) y hay el doble de cristales colgando del techo (`ceil.crystals@corazon`). La bóveda tiene ya luz y formas; el cristal grande de la izquierda pesa bastante en el cuadro. |
+| Pozo y Núcleo parecidos | **Resuelto en parte** | El Pozo comparte bioma con el Núcleo (cambiarlo movería la música). Ahora las salas del Pozo tienen luz propia terrosa y fría (`luz-salas.json`, H1 y H2, `b8a888`, `colorK 0.75`) y las masas del pozo son de roca parda con vetas de ámbar (`shaftRock`, `amberVein`); el Núcleo conserva el rojo vivo. El latido del Núcleo no se ha hecho. |
+
+Lint de salas: `tools/design/check_rooms.sh` (ver informe de la rama).

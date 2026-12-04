@@ -122,8 +122,26 @@ namespace Nucleo.World
             var args = System.Environment.GetCommandLineArgs();
             int i = System.Array.IndexOf(args, "-nucleoHideParts");
             if (i < 0 || i + 1 >= args.Length) return;
-            var names = new HashSet<string>(args[i + 1].Split(','));
-            foreach (Transform c in transform) if (names.Contains(c.name)) c.gameObject.SetActive(false);
+            var names = args[i + 1].Split(',');
+            // a name ending in '*' is a prefix; the room's children and every scene root (and their children) are matched,
+            // and the names seen are logged, so a shape drawn outside the room's own layers can be found too
+            bool Match(string n) { foreach (var p in names) if (p.EndsWith("*") ? n.StartsWith(p.TrimEnd('*')) : n == p) return true; return false; }
+            var seen = new System.Text.StringBuilder();
+            foreach (Transform c in transform) { seen.Append(c.name).Append(','); if (Match(c.name)) c.gameObject.SetActive(false); }
+            seen.Append(" | roots: ");
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            {
+                seen.Append(root.name).Append('[');
+                if (root != gameObject && Match(root.name) && !transform.IsChildOf(root.transform)) root.SetActive(false);
+                foreach (Transform c in root.transform)
+                {
+                    if (c == transform) continue;
+                    seen.Append(c.name).Append(',');
+                    if (Match(c.name) && !transform.IsChildOf(c)) c.gameObject.SetActive(false);
+                }
+                seen.Append("] ");
+            }
+            Debug.Log("[HideParts] " + seen);
         }
 
         // ------------------------------------------------------------------ rock
@@ -133,8 +151,70 @@ namespace Nucleo.World
             float nx = ProcMesh.Hash(cx, cy, layer, seed) * 0.22f;
             float ny = ProcMesh.Hash(cx, cy, layer + 7, seed) * 0.12f;
             float nz = ProcMesh.Hash(cx, cy, layer + 13, seed) * 0.35f;
-            var round = CornerRounding(cx, cy) + SideBulge(cx, cy);
+            var round = CornerRounding(cx, cy) + SideBulge(cx, cy) + IsletRounding(cx, cy);
             return new Vector3(cx + nx + round.x, cy + ny + round.y, z + nz);
+        }
+
+        Dictionary<Vector2Int, Vector2> isletRound;
+
+        // waterLook.isletRound (L7, salas-flojas-7): the outline corners of an islet (a block of rock touching no edge of
+        // the room, with water under or beside it) near a corner of its bounds are pulled in onto a quarter circle, wide
+        // at the bottom and small at the top, so it reads as a worn rock instead of a box. Corners only move inward.
+        Vector2 IsletRounding(int cx, int cy)
+        {
+            if (isletRound == null)
+            {
+                isletRound = new Dictionary<Vector2Int, Vector2>();
+                float rb = kit.biome != null ? kit.biome.waterLook.isletRound : 0f;
+                if (rb > 0f) FindIsletCorners(rb);
+            }
+            return isletRound.Count > 0 && isletRound.TryGetValue(new Vector2Int(cx, cy), out var o) ? o : Vector2.zero;
+        }
+
+        void FindIsletCorners(float rb)
+        {
+            var g = Grid;
+            var seen = new bool[g.W, g.H];
+            var stack = new Stack<Vector2Int>();
+            for (int y0 = 0; y0 < g.H; y0++)
+                for (int x0 = 0; x0 < g.W; x0++)
+                {
+                    if (seen[x0, y0] || !IsRock(g.At(x0, y0))) continue;
+                    var cells = new HashSet<Vector2Int>(); bool edge = false, wet = false;
+                    stack.Push(new Vector2Int(x0, y0)); seen[x0, y0] = true;
+                    while (stack.Count > 0)
+                    {
+                        var c = stack.Pop(); cells.Add(c);
+                        if (c.x == 0 || c.y == 0 || c.x == g.W - 1 || c.y == g.H - 1) edge = true;
+                        foreach (var d in new[] { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down })
+                        {
+                            var n = c + d;
+                            if (n.x < 0 || n.y < 0 || n.x >= g.W || n.y >= g.H) continue;
+                            if (Nucleo.Gameplay.WaterCells.IsWater(WaterChar(n.x, n.y))) wet = true;
+                            if (seen[n.x, n.y] || !IsRock(g.At(n.x, n.y))) continue;
+                            seen[n.x, n.y] = true; stack.Push(n);
+                        }
+                    }
+                    if (edge || !wet) continue;
+                    int minX = int.MaxValue, maxX = int.MinValue, minY = int.MaxValue, maxY = int.MinValue;
+                    foreach (var c in cells) { minX = Mathf.Min(minX, c.x); maxX = Mathf.Max(maxX, c.x + 1); minY = Mathf.Min(minY, c.y); maxY = Mathf.Max(maxY, c.y + 1); }
+                    float half = Mathf.Min(maxX - minX, maxY - minY) * 0.5f;
+                    float rLow = Mathf.Min(rb, half), rTop = Mathf.Min(Mathf.Max(0.6f, rb / 3f), half);
+                    for (int cy = minY; cy <= maxY; cy++)
+                        for (int cx = minX; cx <= maxX; cx++)
+                        {
+                            int n = 0;
+                            for (int dx = -1; dx <= 0; dx++) for (int dy = -1; dy <= 0; dy++) if (cells.Contains(new Vector2Int(cx + dx, cy + dy))) n++;
+                            if (n == 0 || n == 4) continue; // only the outline moves
+                            bool low = cy < (minY + maxY) * 0.5f;
+                            float r = low ? rLow : rTop;
+                            float ccx = cx < (minX + maxX) * 0.5f ? minX + r : maxX - r, ccy = low ? minY + r : maxY - r;
+                            var d = new Vector2(cx - ccx, cy - ccy);
+                            // in the corner's quadrant only, and only pulled in
+                            if ((cx < (minX + maxX) * 0.5f ? d.x >= 0f : d.x <= 0f) || (low ? d.y >= 0f : d.y <= 0f) || d.magnitude <= r) continue;
+                            isletRound[new Vector2Int(cx, cy)] = d.normalized * r - d;
+                        }
+                }
         }
 
         /// <summary>How far (m) a straight rock side swells and sinks along its length, and an underside along its own.</summary>
@@ -457,7 +537,7 @@ namespace Nucleo.World
                     go.transform.localPosition = new Vector3(x, r.yMax, VineZ);
                     var hang = Quaternion.Euler(180f, x * 40f, 0f);
                     go.transform.localRotation = hang;
-                    go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Strand(seed + (int)(x * 10), r.height + (tip ? 0f : 0.3f), alive ? 0.06f : 0.05f, ProcMesh.StrandSwayClimbable, tip ? VineTipLength : 0f);
+                    go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Strand(seed + (int)(x * 10), r.height + (tip ? 0f : 0.3f), (alive ? 0.06f : 0.05f) * VineWidthK, ProcMesh.StrandSwayClimbable, tip ? VineTipLength : 0f);
                     go.AddComponent<MeshRenderer>().sharedMaterial = mat;
                     // QA (-nucleoBareVines): strands without leaves, to read the climbing golem's arms (golem-escalada)
                     if (!alive || BareVines) continue;
@@ -475,12 +555,14 @@ namespace Nucleo.World
                         leafLayer.localScale = new Vector3(1f, 1f, VineLeafFlat);
                     }
                     int i = 0;
-                    for (float y = r.yMax - 0.3f; y > r.yMin + 0.2f; y -= 0.45f + 0.25f * Mathf.Abs(ProcMesh.Hash((int)(x * 10), (int)(y * 10), 5, seed)), i++)
+                    float leafStep = kit.biome != null ? kit.biome.vineLeafStep : 1f, leafSize = kit.biome != null ? kit.biome.vineLeafSize : 1f;
+                    if (leafStep > 0f)
+                    for (float y = r.yMax - 0.3f - 0.4f * (leafStep - 1f) * (n % 2); y > r.yMin + 0.2f; y -= (0.45f + 0.25f * Mathf.Abs(ProcMesh.Hash((int)(x * 10), (int)(y * 10), 5, seed))) * leafStep, i++)
                     {
                         float side = (i % 2 == 0 ? 1f : -1f);
                         var bend = ProcMesh.StrandOffset(seed + (int)(x * 10), r.yMax - y, ProcMesh.StrandSwayClimbable);
                         var drift = hang * new Vector3(bend.x, 0f, bend.y); // the leaf follows the strand's curve
-                        var leaf = PutModelMapped(i % 3 == 0 ? "Clover_1" : "Plant_7", new Vector3(x + side * 0.08f + drift.x, y, side * 0.1f + drift.z), 0.32f + 0.12f * Mathf.Abs(ProcMesh.Hash(i, (int)(x * 10), 6, seed)), 0f, FoliageMap);
+                        var leaf = PutModelMapped(i % 3 == 0 ? "Clover_1" : "Plant_7", new Vector3(x + side * 0.08f + drift.x, y, side * 0.1f + drift.z), (0.32f + 0.12f * Mathf.Abs(ProcMesh.Hash(i, (int)(x * 10), 6, seed))) * leafSize, 0f, FoliageMap);
                         if (leaf == null) continue;
                         leaf.transform.SetParent(leafLayer, false); // same local position and size, in the thin layer
                         leaf.transform.localRotation = Quaternion.Euler(0f, x * 70f + i * 50f, side * 60f);
@@ -504,6 +586,8 @@ namespace Nucleo.World
         /// <summary>A climbable vine's free end (<see cref="VineEnd.Tip"/>): metres over which the strand thins to its
         /// point, and the leaves of the tuft there (alive vines only).</summary>
         const float VineTipLength = 0.35f;
+        /// <summary>The biome's strand thickness against the cave's (BiomeDef.vineWidth).</summary>
+        float VineWidthK => kit.biome != null && kit.biome.vineWidth > 0f ? kit.biome.vineWidth : 1f;
         const int VineTipLeaves = 3;
 
         /// <summary>True if the world-space box touches a 'v' cell of this room.</summary>
