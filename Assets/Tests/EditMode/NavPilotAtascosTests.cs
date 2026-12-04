@@ -67,15 +67,18 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void HoldingAVineOffCentre_StepOntoItsCentre_SlidesWithoutHoppingOff()
+        public void JustGrabbedAVineOffCentre_WaitsForTheCentringBeforeHoppingOff()
         {
-            // G12: the grab caught the vine at its left edge (cell 5) and the field's next cell (6) is the vine itself
+            // G12: the grab caught the vine at its left edge (cell 5); the field's next cell (6) still touches the vine
             var p = Pilot(VineGrid, "R", new[] { 5, 5, 6, 5, NavPilot.Walk, 4, 6, 5, 9, 5, NavPilot.Hop, 3 });
             feet = new Vector3(6.4f, 2.2f); grounded = false; touching = false; holding = true;
-            GiantInput i = default;
-            for (int k = 0; k < 5; k++) i = p.Read(k * 0.05f);
-            Assert.IsFalse(i.jumpHeld, "no jump off the vine it is moving onto");
-            Assert.Greater(i.move, 0f, "slides across to the vine's centre");
+            var i = p.Read(0f);
+            i = p.Read(0.05f);
+            Assert.IsFalse(i.jumpHeld, "no jump off the vine it has just caught");
+            // a body the game cannot slide across (B9, S6): later the step is the hop off
+            p.Read(0.5f);
+            i = p.Read(0.55f);
+            Assert.IsTrue(i.jumpPressed, "after the centring wait, the hop");
         }
 
         [Test]
@@ -156,6 +159,45 @@ namespace Nucleo.Tests
             Assert.AreEqual('Q', p.Obstacle, "the seal under the feet is what blocks the way");
             var i = p.Read(2.05f);
             Assert.AreEqual(1f, i.vertical, "reads it with up, standing on it");
+        }
+
+        // ---------------------------------------------------------------- B3: a thorn floor between two blocks
+        // 12 x 8: blocks at cols 2..3 and 8..9 (rows 3..4), thorns at cols 4..5 (row 5), a rock step at cols 6..7 (row 5).
+        static readonly string[] ThornGrid =
+        {
+            "############",
+            "1..........#",
+            "1..........#",
+            "1.##....##.#",
+            "1.##....##.#",
+            "####XX######",
+            "############",
+            "############",
+        };
+
+        [Test]
+        public void StandingInThorns_TheFieldJumpsFromTheirTop_HopsOntoTheRockBesideFirst()
+        {
+            // the validator: (4,5) rises 1 row onto the thorns' top (4,4), then 2 rows over the block to the left
+            var p = Pilot(ThornGrid, "L", new[] { 4, 5, 4, 4, NavPilot.JumpBase + 1, 9, 4, 4, 1, 2, NavPilot.JumpBase + 2, 8 });
+            feet = new Vector3(5f, 2f); grounded = true; touching = false; holding = false;
+            p.Read(0f);
+            StringAssert.StartsWith("sale de pinchos (4,5)->(6)", p.Status);
+            var i = p.Read(0.05f);
+            Assert.IsTrue(i.jumpPressed, "a hop onto the step");
+            Assert.Greater(i.move, -0.01f, "towards the step on the right, not the jump over the block");
+        }
+
+        [Test]
+        public void AJumpStraightUpThenAcross_IsOneJumpToTheFarCell()
+        {
+            // no thorns: (6,4) rises 1 row in place, then jumps 2 rows across to (1,2); the pilot aims at (1) at once
+            var grid = (string[])ThornGrid.Clone();
+            var p = Pilot(grid, "L", new[] { 6, 4, 6, 3, NavPilot.JumpBase + 1, 9, 6, 3, 1, 2, NavPilot.JumpBase + 2, 8 });
+            feet = new Vector3(7f, 3f); grounded = true;
+            p.Read(0f);
+            p.Read(0.05f);
+            StringAssert.Contains("->(1)", p.Status);
         }
     }
 }

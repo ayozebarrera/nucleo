@@ -111,6 +111,8 @@ namespace Nucleo.Movement
         // shaft's foot are not wall cells, and dropping back to them mid-climb would cut the jump)
         bool wallMode; int wallBest;
         bool prevJump, prevPunch, prevInteract, prevThrow, prevRam;
+        // when the giant last caught a vine (−1 while not holding one)
+        float holdSince = -1f;
 
         /// <summary>Creates the pilot over a plan. <paramref name="feet"/> is the feet in room space (x right, y up);
         /// <paramref name="solidCell"/>(x, row) tells whether that grid cell is solid in the game right now.</summary>
@@ -187,6 +189,7 @@ namespace Nucleo.Movement
             int bx = Mathf.RoundToInt(p.x - 1f), by = l.h - 1 - Mathf.RoundToInt(p.y);
             bool onGround = grounded(), onVine = climbing(), inWater = swimming();
             bool settled = onGround || onVine || inWater;
+            if (Holding) { if (holdSince < 0f) holdSince = time; } else holdSince = -1f;
             if (settled) wallMode = false;
 
             // the last room of the tramo: nothing more to do
@@ -224,6 +227,7 @@ namespace Nucleo.Movement
                 // across as soon as it is off the floor: a wall on the way only stops it sideways, it keeps rising
                 if (jumpHop || jumpVine || high || risen > 0.6f || el > 0.42f) i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
                 if (inWater && !jumpHop) i.vertical = !high ? 1f : 0f; // never "up" beside a vine: it would grab it again
+                if (inWater && UpCurrentAbove(l, p)) i.jumpHeld = false; // M5: the current above lifts it, no rise
                 // a jump onto a vine (the landing cell is one): touching it in the air is not holding it, up grabs it
                 // (GiantMotor: TouchingVine + up). Without it the body falls past the vine (G12's shaft, to B1)
                 if (!jumpVine && onVine && !Holding && !onGround && VineColumn(jumpTx)) i.vertical = 1f;
@@ -293,6 +297,8 @@ namespace Nucleo.Movement
                 i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
                 // the way goes down (under a hanging wall): never rise, hold down
                 if (sy < ny || p.y > ty + 0.3f) { i.jumpHeld = false; i.vertical = -1f; }
+                // across under an up current (M5): rising puts the head in it and it carries the body up; stay low
+                if (ny >= sy && UpCurrentAbove(l, p)) i.jumpHeld = false;
                 if (stuck) StartJump(time, p, sx, sy, nx, 2, false);
                 return i;
             }
@@ -326,8 +332,10 @@ namespace Nucleo.Movement
                     {
                         // touching a vine in the air without holding it: up grabs it (a jump press would do nothing)
                         if (!Holding) { i.vertical = 1f; break; }
-                        // still on the same vine (the grab caught it off-centre): slide across it, no hop off
-                        if (VineCell(nx, ny)) break;
+                        // just grabbed, off-centre: the game centres the body on the vine, wait for it before a hop
+                        // (a hop the frame after the grab left the vine G12 had just caught). The game does not slide a
+                        // held body sideways, so after that a step whose cells still touch the vine is the hop off
+                        if (VineCell(nx, ny) && time - holdSince < 0.4f) { i.move = 0f; break; }
                         StartJump(time, p, sx, sy, nx, 1, true); break;
                     }
                     if (stuck) StartJump(time, p, sx, sy, nx, 2, false);
@@ -362,10 +370,28 @@ namespace Nucleo.Movement
                             StartJump(time, p, sx, sy, nx, 1, true);
                             break;
                         }
+                        // standing in thorns: the validator takes off from their top as if they were a floor, the game
+                        // does not hold the body there (B3's pit: 2.3 m jumps from the rock under them never cleared the
+                        // 3 m wall). Walk to the nearest firm floor beside them first, the field goes on from there
+                        if (onGround && !stuck && ThornsAt(sx, sy))
+                        {
+                            int fx = FirmBeside(sx, sy, out bool stepUp);
+                            if (fx >= 0)
+                            {
+                                if (stepUp) StartJump(time, p, sx, sy, fx, 1, true); // a 1 m step: a hop onto it
+                                else i.move = Mathf.Sign(fx + 1f - p.x);
+                                Status = $"sale de pinchos ({sx},{sy})->({fx})"; break;
+                            }
+                        }
                         // line up under the take-off cell first (the validator rises in place, then crosses at the top)
                         float ox0 = sx + 1f;
                         if (onGround && Mathf.Abs(ox0 - p.x) > 0.35f && !stuck) { i.move = Mathf.Sign(ox0 - p.x); break; }
-                        StartJump(time, p, sx, sy, nx, tag - JumpBase, false);
+                        // a jump straight up whose next step is another jump across: one jump for both (the
+                        // validator rises in steps; in game a rise in place lands back where it started, B3's thorn pit)
+                        int up = tag - JumpBase;
+                        if (nx == sx && field.TryGetValue(Key(nx, ny), out var then) && then.dist > 0 && then.tag >= JumpBase && then.nx != nx)
+                        { up += then.tag - JumpBase; nx = then.nx; ny = then.ny; }
+                        StartJump(time, p, sx, sy, nx, up, false);
                         jumpWall = Walls && WallClimbFrom(l, nx, ny);
                     }
                     break;
@@ -432,6 +458,17 @@ namespace Nucleo.Movement
                 // a wall to punch, ram or read: walk up to it first (the field's next cell may be a jump away)
                 var p = feet();
                 float gap = Mathf.Abs(actX + 0.5f - p.x) - 0.5f - 0.65f;
+                // a floor glyph door under the feet: over its middle (read from its edge it does not take, K5)
+                var l = CurrentLeg;
+                if (actChar is 'L' or 'Q' && l != null && actY > l.h - 1 - Mathf.RoundToInt(p.y))
+                {
+                    int x0 = actX, x1 = actX;
+                    while (At(x0 - 1, actY) == actChar) x0--;
+                    while (At(x1 + 1, actY) == actChar) x1++;
+                    float mid = (x0 + x1 + 1) * 0.5f;
+                    actDir = mid >= p.x ? 1 : -1;
+                    gap = Mathf.Abs(mid - p.x) - 0.05f;
+                }
                 if ("kFLQ".IndexOf(actChar) >= 0 && gap > 0.25f && time - actStart < 2.5f)
                 { i.move = actDir; Status = $"hacia '{actChar}' ({actX},{actY})"; return i; }
                 approaching = false; actStart = time;
@@ -649,6 +686,38 @@ namespace Nucleo.Movement
         static bool Swim(float time, bool up) => up && (time % 0.5f) > 0.04f;
 
         // A vine cell overlapping the body (room space feet p).
+        // Thorns in the body's feet cells.
+        bool ThornsAt(int x, int row) => At(x, row) == 'X' || At(x + 1, row) == 'X';
+
+        // The nearest column (body's left cell) within 4 of x whose feet cells at the row are rock with air above (a step
+        // up out of a thorn floor) or air over rock (the same level, no thorns); −1 if none.
+        int FirmBeside(int x, int row, out bool stepUp)
+        {
+            stepUp = false;
+            static bool Air(char c) => c != '#' && c != 'X';
+            for (int d = 1; d <= 4; d++)
+                foreach (int c in new[] { x - d, x + d })
+                {
+                    bool up = At(c, row) == '#' && At(c + 1, row) == '#' && Air(At(c, row - 1)) && Air(At(c + 1, row - 1)) && Air(At(c, row - 2)) && Air(At(c + 1, row - 2));
+                    bool level = Air(At(c, row)) && Air(At(c + 1, row)) && At(c, row + 1) == '#' && At(c + 1, row + 1) == '#';
+                    if (up || level) { stepUp = up; return c; }
+                }
+            return -1;
+        }
+
+        // An up current (^) just over the head (the next 1.5 m above the body): swimming up enters it.
+        static bool UpCurrentAbove(Leg l, Vector3 p)
+        {
+            int x0 = Mathf.FloorToInt(p.x - 0.6f), x1 = Mathf.FloorToInt(p.x + 0.6f);
+            for (float up = 2.4f; up <= 3.9f; up += 0.5f)
+            {
+                int row = l.h - 1 - Mathf.FloorToInt(p.y + up);
+                if (row < 0 || row >= l.h) continue;
+                for (int x = Mathf.Max(0, x0); x <= Mathf.Min(l.w - 1, x1); x++) if (l.grid[row][x] == '^') return true;
+            }
+            return false;
+        }
+
         // The body's cells at (x, row) hold a vine.
         bool VineCell(int x, int row) => At(x, row) == 'v' || At(x + 1, row) == 'v';
 
