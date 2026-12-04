@@ -20,7 +20,7 @@
 
   "spitTelegraph": 0.9, "spitTime": 0.3, "spitRecover": 1.1,
   "spitCount": 2, "spitCountPhase2": 3,
-  "spitSpacing": 3.2, "spitFlight": 0.85, "spitArc": 3.5, "globRadius": 0.45,
+  "spitSpacing": 3.2, "spitFlight": 0.85, "spitArc": 2.2, "globRadius": 0.45,
 
   "puddleWidth": 2.2, "puddleTime": 4, "puddleTimePhase2": 5.5, "puddleSlow": 0.6,
   "risePuddleSpread": 3,

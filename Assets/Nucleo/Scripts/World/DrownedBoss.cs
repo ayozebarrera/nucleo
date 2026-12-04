@@ -98,16 +98,16 @@ namespace Nucleo.World
 
             // Palette: waterlogged grey-green flesh (Biomes/aguas.json "boulder"/"stalactite"), a paler bloated belly,
             // pale drowned-green glowing eyes, corruption violet crystals (the same as every corrupted creature).
-            skin = Mat("10170f", "26322a", "3e4c40", "5e6e5a");
-            head = Mat("121a12", "2a382e", "445446", "667860");
-            belly = Mat("1e2622", "3c4840", "5e6a5c", "86927c");
+            skin = Mat("1e2a24", "3e5246", "667c68", "93a88e");
+            head = Mat("223028", "465c4e", "70886e", "9cb294");
+            belly = Mat("3a4640", "66766a", "94a28c", "c0ccb0");
             eyes = Mat("2a4a3a", "8fc8a8", "c8f0d4", "f0fff4"); eyes.SetColor("_Emission", NucleoPalette.Hex("b8f0cc") * 0.9f);
             pupils = Mat("060a08", "0c1410", "16201a", "22302a");
             crystal = Mat("1a0d1f", "4a2156", "9c3c9e", "f29be6"); crystal.SetColor("_Emission", NucleoPalette.Hex("9c3c9e") * 0.45f);
-            weed = Mat("0a1712", "13261c", "1f3a2a", "2e5038");
-            water = Mat("0c1a1c", "1e3a3c", "3d5a70", "8fb8b0"); water.SetColor("_Emission", NucleoPalette.Hex("4a8a78") * 0.25f);
+            weed = Mat("10241a", "1e3c2a", "30583c", "4a7a52");
+            water = Mat("1e3a3c", "3d6a66", "6fa894", "b8e8cc"); water.SetColor("_Emission", NucleoPalette.Hex("6fc8a0") * 0.45f);
             glob = Mat("1e3a34", "4a8a78", "9fe0c0", "e0fff0"); glob.SetColor("_Emission", NucleoPalette.Hex("8fe0b8") * 0.8f);
-            tentacle = Mat("120e18", "2a2232", "443a4a", "66586a");
+            tentacle = Mat("2a1e30", "54405e", "866a8c", "b89cbc"); tentacle.SetColor("_Emission", NucleoPalette.Hex("6b2d78") * 0.35f);
             clean = Mat("2a3430", "485650", "6e7c70", "98a494");
             cleanBelly = Mat("38403a", "5a645a", "828c7e", "aab4a0");
 
@@ -228,7 +228,9 @@ namespace Nucleo.World
                 if (mouthV >= 0)
                 {
                     throat = Pin(mouthV, -1, Quaternion.identity);
-                    var orb = Put(throat, "Pebble_Round_1", new Vector3(0.55f, 0.45f, 0.5f), Vector3.zero, Quaternion.identity, glob);
+                    var orb = new GameObject("Orb").transform; orb.SetParent(throat, false); orb.localPosition = new Vector3(0f, 0.45f, 0f);
+                    orb.gameObject.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(7000, new Vector3(0.7f, 0.65f, 0.65f), 2, 0.06f);
+                    orb.gameObject.AddComponent<MeshRenderer>().sharedMaterial = glob;
                     orb.gameObject.SetActive(false);
                 }
             }
@@ -252,32 +254,35 @@ namespace Nucleo.World
                     burstOnDefeat.Add(t);
                 }
             }
-            // drowned weed hanging off its forearms (the lowest arm vertices each side), swaying
-            if (armsSub >= 0)
+            // drowned weed hanging off its jaw: the lowest head vertices at the corners of the mouth, left and right
+            if (headSub >= 0)
             {
                 int lowR = -1, lowL = -1;
-                foreach (int v in mesh.GetTriangles(armsSub))
+                foreach (int v in mesh.GetTriangles(headSub))
                 {
                     var p = rest[v];
-                    if (p.x > 0f) { if (lowR < 0 || p.y < rest[lowR].y) lowR = v; }
-                    else if (lowL < 0 || p.y < rest[lowL].y) lowL = v;
+                    if (Mathf.Abs(p.x) < b.size.x * 0.05f) continue;
+                    if (p.x > 0f) { if (lowR < 0 || p.y - p.z * 0.3f < rest[lowR].y - rest[lowR].z * 0.3f) lowR = v; }
+                    else if (lowL < 0 || p.y - p.z * 0.3f < rest[lowL].y - rest[lowL].z * 0.3f) lowL = v;
                 }
                 int k = 0;
                 foreach (int v in new[] { lowR, lowL })
                 {
                     if (v < 0) continue;
                     var t = Pin(v, -1, Quaternion.identity);
+                    t.name = "WeedPin";
                     for (int j = 0; j < 3; j++)
                     {
                         var go = new GameObject("Weed");
                         go.transform.SetParent(t, false);
-                        go.transform.localPosition = new Vector3((j - 1) * 0.12f, 0.05f, 0.05f * j);
-                        go.transform.localRotation = Quaternion.Euler(180f + (j - 1) * 12f, 40f * j, 0f);
-                        go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Strand(6100 + k * 3 + j, 0.7f + 0.25f * ((j + k) % 3), 0.05f);
+                        go.transform.localPosition = new Vector3((j - 1) * 0.1f, 0f, 0.04f * j);
+                        go.transform.localRotation = Quaternion.Euler(180f + (j - 1) * 10f, 40f * j, 0f);
+                        go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Strand(6100 + k * 3 + j, 0.45f + 0.25f * ((j + k) % 3), 0.05f);
                         go.AddComponent<MeshRenderer>().sharedMaterial = weed;
                     }
                     k++;
                 }
+                Debug.Log($"[Drowned] weed at {(lowR >= 0 ? rest[lowR] : Vector3.zero)} {(lowL >= 0 ? rest[lowL] : Vector3.zero)} bounds={b}");
             }
             Debug.Log($"[Drowned] pins mouth={mouthV} crystals={burstOnDefeat.Count} scale={modelScale:F2} feet={transform.position} pit={pitMin:F0}..{pitMax:F0}");
         }
@@ -291,7 +296,7 @@ namespace Nucleo.World
                 var dir = from >= 0 ? anim.Vertex(v) - anim.Vertex(from) : anim.Normal(v);
                 if (dir.sqrMagnitude < 1e-6f) dir = Vector3.up;
                 // weed hangs down whatever the pose (its pin keeps world-down)
-                t.localRotation = t.name == "Pin" && t.childCount > 0 && t.GetChild(0).name == "Weed"
+                t.localRotation = t.name == "WeedPin"
                     ? Quaternion.Inverse(modelT.rotation) * Quaternion.Euler(Mathf.Sin(life * 1.7f + v) * 8f, 0f, Mathf.Sin(life * 1.3f + v) * 10f)
                     : Quaternion.FromToRotation(Vector3.up, dir.normalized) * twist;
             }
@@ -511,7 +516,7 @@ namespace Nucleo.World
                     {
                         var orb = throat.GetChild(0);
                         orb.gameObject.SetActive(true);
-                        orb.localScale = Vector3.one * (0.4f + 0.9f * k + 0.08f * Mathf.Sin(life * 30f));
+                        orb.localScale = Vector3.one * (0.5f + 1.1f * k + 0.1f * Mathf.Sin(life * 30f));
                     }
                     fxT -= dt;
                     if (fxT <= 0f && throat != null) { fxT = 0.18f; game.Fx.Play("drip-splash", new Vector3(throat.position.x, throat.position.y - 0.4f, 0f), 0.5f, false, -1.1f); }
@@ -568,7 +573,7 @@ namespace Nucleo.World
             }
             if (tellTip != null)
             {
-                tellTip.localScale = Vector3.one * TentacleScale() * (0.35f + 0.35f * k);
+                tellTip.localScale = Vector3.one * TentacleScale() * (0.5f + 0.5f * k);
                 tellAnim.Tick(Time.deltaTime * (1f + 2f * k));
             }
             fxT -= Time.deltaTime;
@@ -580,7 +585,7 @@ namespace Nucleo.World
             }
         }
 
-        float TentacleScale() => tentacleModel == null ? 1f : 1.45f / Mathf.Max(0.01f, tentacleModel.RestBounds.size.y);
+        float TentacleScale() => tentacleModel == null ? 1f : 1.7f / Mathf.Max(0.01f, tentacleModel.RestBounds.size.y);
 
         Transform NewTentacle(float x, out BakedPlayer player)
         {
@@ -656,13 +661,13 @@ namespace Nucleo.World
             player = null;
             if (tentacleModel == null) return null;
             var t = NewTentacle(x, out player);
-            player.Play("Attack", false, true);
+            player.Play("Idle", true, true, Mathf.Repeat(x * 0.37f, 1f));
             return t;
         }
 
         internal float SweepTentacleScale => TentacleScale();
 
-        internal void SweepSplash(float x) => Splash(x, 0.8f);
+        internal void SweepSplash(float x) => game.Fx.Play("drip-splash", new Vector3(x, floorY, 0f), 0.7f, x > brain.X, -1.1f);
 
         void OnSpat(float[] xs)
         {
@@ -673,7 +678,10 @@ namespace Nucleo.World
             {
                 var go = new GameObject("Glob");
                 go.transform.position = new Vector3(from.x, from.y, 0f);
-                var body = Put(go.transform, "Pebble_Round_1", new Vector3(0.75f, 0.6f, 0.65f), Vector3.zero, Quaternion.Euler(0f, 40f * i, 0f), glob);
+                // a round, wobbling drop of drowned water (a smooth boulder mesh in the glob colour)
+                var body = new GameObject("Drop").transform; body.SetParent(go.transform, false);
+                body.gameObject.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(7100 + i, new Vector3(0.9f, 0.8f, 0.85f), 2, 0.06f);
+                body.gameObject.AddComponent<MeshRenderer>().sharedMaterial = glob;
                 float flight = cfg.spitFlight * (1f + 0.12f * i);
                 go.AddComponent<DrownedGlob>().Init(game, this, body, from, new Vector2(xs[i], floorY), cfg.spitArc, flight, cfg.globRadius, cfg.damage);
                 live.Add(go);
@@ -707,8 +715,8 @@ namespace Nucleo.World
                 if (!on) continue;
                 var p = ps[i];
                 float dry = Mathf.Clamp01(p.life / 0.8f);
-                v.position = new Vector3(p.x, floorY - 0.02f, -0.3f);
-                v.localScale = new Vector3(p.width * (0.6f + 0.4f * dry), 0.1f, 1.6f * dry + 0.1f);
+                v.position = new Vector3(p.x, floorY - 0.06f, -0.5f);
+                v.localScale = new Vector3(p.width * (0.6f + 0.4f * dry), 0.22f * dry + 0.02f, 1.4f);
             }
             var hero = game.PlayerPosition;
             game.SetPlayerSpeedScale(DrownedRules.SpeedScale(hero.x, game.PlayerGrounded, ps, cfg.puddleSlow));
@@ -794,8 +802,6 @@ namespace Nucleo.World
                 var tr = boss.SweepTentacle(x, out var p);
                 if (tr != null)
                 {
-                    // leaning along the lash, so the tip stays low (sweepHeight) and points where it runs
-                    tr.rotation = Quaternion.Euler(0f, dir > 0 ? 0f : 180f, -38f);
                     row.Add((tr, p, t));
                 }
                 boss.SweepSplash(x);
@@ -807,7 +813,11 @@ namespace Nucleo.World
                 if (tr == null) { row.RemoveAt(i); continue; }
                 float age = t - born;
                 float up = Mathf.Clamp01(age / 0.1f), down = Mathf.Clamp01((age - c.sweepLinger - 0.15f) / 0.25f);
-                tr.localScale = Vector3.one * boss.SweepTentacleScale * Mathf.Max(0.01f, up * (1f - down));
+                // it whips up out of the grate leaning hard along the run, lashes upright, then flops and sinks
+                float lash = Mathf.Clamp01((age - 0.1f) / 0.25f);
+                tr.rotation = Quaternion.Euler(0f, dir > 0 ? 0f : 180f, -Mathf.Lerp(70f, 28f, lash) - 40f * down);
+                float sc = boss.SweepTentacleScale * Mathf.Max(0.01f, up * (1f - down));
+                tr.localScale = new Vector3(sc * 1.7f, sc, sc * 1.7f);
                 tr.position = new Vector3(tr.position.x, floor - 0.3f * (1f - up) - 0.8f * down, tr.position.z);
                 p?.Tick(dt);
                 if (down >= 1f) { Destroy(tr.gameObject); row.RemoveAt(i); }
@@ -828,7 +838,7 @@ namespace Nucleo.World
     /// splashes and leaves a puddle.</summary>
     public sealed class DrownedGlob : MonoBehaviour
     {
-        ZoneGame game; DrownedBoss boss; Transform body; Vector2 from, to; float arc, flight, r, t, fxT; int damage; bool hit;
+        ZoneGame game; DrownedBoss boss; Transform body; Vector2 from, to; float arc, flight, r, t; int damage; bool hit;
 
         /// <summary>Throws the glob.</summary>
         public void Init(ZoneGame zg, DrownedBoss b, Transform bodyT, Vector2 a, Vector2 target, float arcHeight, float time, float radius, int hearts)
@@ -840,9 +850,7 @@ namespace Nucleo.World
             float k = t / Mathf.Max(0.05f, flight);
             var p = DrownedRules.GlobAt(from, to + new Vector2(0f, r), arc, k);
             transform.position = new Vector3(p.x, p.y, 0f);
-            if (body != null) body.Rotate(0f, 0f, 400f * dt);
-            fxT -= dt;
-            if (fxT <= 0f) { fxT = 0.09f; game.Fx.Play("drip-splash", new Vector3(p.x, p.y - r, 0f), 0.35f, false, -1.1f); }
+                        if (body != null) body.localScale = new Vector3(1f + 0.12f * Mathf.Sin(t * 25f), 1f - 0.12f * Mathf.Sin(t * 25f), 1f);
             if (!hit && DrownedRules.Touches(p.x, p.y - r, r * 2f, r * 2f, Hero())) { hit = true; game.HurtPlayer(p.x, damage); }
             if (k >= 1f)
             {

@@ -52,7 +52,7 @@ namespace Nucleo.Gameplay
         public float spitTelegraph = 0.9f, spitTime = 0.3f, spitRecover = 1.1f;
         public int spitCount = 2, spitCountPhase2 = 3;
         /// <summary>Distance between glob landing spots, flight time, arc height over the higher end, glob radius.</summary>
-        public float spitSpacing = 3.2f, spitFlight = 0.85f, spitArc = 3.5f, globRadius = 0.45f;
+        public float spitSpacing = 3.2f, spitFlight = 0.85f, spitArc = 2.2f, globRadius = 0.45f;
 
         [Header("Puddles (drowned water on the floor: they slow, never hurt)")]
         /// <summary>Width, life (s, phase 2 longer), the hero's run speed inside (multiplier).</summary>
