@@ -100,7 +100,9 @@ Shader "Nucleo/Toon"
         float h = max(0, posWS.y - origin.y);
         float calm = 1.0 - NucleoCorruptionRaw(origin) * (1.0 - _CorruptImmune);
         float w = NucleoWindAt(origin) * _Sway * calm;
-        posWS.x += w * h * 0.08;
+        float wake = NucleoWakeAt(origin); // the golem walked through or landed near (RoomLife)
+        posWS.x += w * h * 0.08 + wake * h;
+        posWS.y -= abs(wake) * h * 0.35; // the stem keeps its length as it leans
         return posWS;
     }
 

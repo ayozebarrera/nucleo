@@ -118,3 +118,44 @@ shader (`NucleoToon`, `_Detail`): masas de roca tranquilas (bloques grandes redo
   y verde-turquesa, sin oliva ni amarillo). Evidencia: `production/qa/evidence/fondos-pase-4/`.
 - Los colores salen de la paleta global (`NucleoPalette`); un bioma nuevo añade su grupo de colores ahí.
 - Comprobar cada bioma con capturas a tamaño real en `production/qa/evidence/` frente a la imagen de referencia.
+
+## El mundo reacciona al gólem (2026-12-04)
+
+Ambiente, sin combate ni daño: el peso del gigante (pilar "el peso", `design/concepto.md`) se nota en lo que le rodea.
+Reglas puras en `Assets/Nucleo/Scripts/Gameplay/WorldLife.cs` (tests: `Assets/Tests/EditMode/WorldLifeTests.cs`), vista
+en `World/RoomLife.cs` (una por sala, nace y muere con ella), valores en `Assets/Nucleo/Data/Resources/vida.json`.
+
+- **Vegetación que cede.** Al andar, el gólem deja una estela (`WakeField`): cada 0,9 m un "empujón" en sus pies que es
+  un muelle amortiguado (0,9 Hz, amortiguación 0,22: se dobla hacia donde va, vuelve despacio y se pasa un poco). Un
+  aterrizaje fuerte o un Pisotón deja uno radial (las plantas se apartan del golpe y tiemblan). Son 16 vectores
+  globales que el shader suma por raíz de planta (`NucleoWakeAt` en `NucleoCommon.hlsl`): lo usan todos los materiales
+  de follaje con `sway` > 0 (`play.plants`, `play.back`, `play.accents`, `near.plants`, al 60 %) y la hierba del labio.
+  Lejos, Medio y Fondo (z > 2,2) no se doblan. Coste fijo, no depende del número de plantas.
+- **Peso.** Aterrizaje fuerte (`heavy` del motor o ≥ 12 m/s) y Pisotón (×1,5): cae lo que el bioma diga
+  (`debris`: hojas que revolotean, polvo, arenilla) de las celdas de techo que hay encima (hasta 9 m, ±4 m), y en
+  interiores unas piedrecitas que rebotan una vez. Un solo mesh de cuadros de píxel por golpe (máx. 80).
+- **Bichos que huyen (`run`).** Escarabajos de piedra con manchas ámbar (Grieta, Bosque, Ruinas, Sima, Cornisa,
+  Pueblo), escarabajos brasa (Hornos, Núcleo) y cangrejitos turquesa (Lagos, Aguas muertas): pasean por su suelo,
+  huyen corriendo al acercarse el gólem (2,6 m) o al oír un golpe (8 m), se esconden al final de su suelo y vuelven
+  cuando el gólem lleva 2,5 s lejos de su casa y no está en medio.
+- **Murciélagos y pájaros (`fly`).** Murciélagos colgados del techo en interiores; en salas abiertas al cielo,
+  vencejos que dan vueltas a 5–8 m sobre el suelo. Se espantan (3–4 m o un golpe), salen volando hacia arriba y lejos y
+  vuelven a su sitio al rato. El vencejo usa el modelo del murciélago con otra paleta (no hay pájaro CC0 en el
+  proyecto todavía).
+- **Polillas (`moth`).** Revolotean en su sitio; si el gólem se queda quieto 2 s cerca, van a la luz de su núcleo y le
+  dan vueltas; al moverse (o con un golpe) se dispersan y vuelven a su sitio.
+- **Modelos y paleta.** Las criaturas CC0 que ya usan los enemigos (`Assets/Art/Models/Creatures`, créditos en
+  `Assets/Art/CREDITS.md`) a escala pequeña (0,4–0,7 m), con colores vivos de la paleta del juego (piedra y ámbar del
+  gólem, turquesa en el agua), sin cristales de corrupción ni contorno propio.
+- **Límites.** Como mucho 8 criaturas por sala (`maxCrittersPerRoom`); cuántas de cada especie con `per30m` (por cada
+  30 m de ancho) y dónde (`where`: `any`, `sky`, `interior`).
+
+**Añadir una especie** (la fauna propia de cada zona, encargo siguiente): una entrada en `species` (modelo, `motion`,
+tamaño, clips, paleta por material, radios y tiempos) y una línea en la `life` del bioma. Una forma nueva de moverse
+(nadar, colgar de una liana...) es un valor más de `CritterMotion` y su caso en `Critter.Tick`; la vista
+(`RoomLife.CritterView`) ya sirve para cualquier modelo horneado.
+
+**QA.** `-nucleoPilot vida -nucleoLifeWalk <x> -nucleoKeys PISOTON` (quieto 5,5 s, anda hasta x, Pisotón, quieto) y
+`-nucleoLifeNear` (solo QA: vuelve a poner las criaturas de la sala alrededor de donde llega el gólem). Evidencia:
+`production/qa/evidence/mundo-reacciona/` (`grieta/`: polillas en el núcleo, paso entre plantas, bicho que huye,
+Pisotón con lo que cae del techo y el murciélago que se va, vuelven; `pueblo/`: vencejos dando vueltas y espantados).

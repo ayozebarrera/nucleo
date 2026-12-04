@@ -111,6 +111,7 @@ namespace Nucleo.World
             BuildEntities(state);
             BuildDecor(state);
             BuildRoomLight(); // a dark room's own light pool (RoomView.Lights.cs, Resources/luz-salas.json)
+            if (!IsLab) BuildLife(); // creatures, bending plants, impact debris (RoomView.Life.cs, Resources/vida.json)
             HideParts();
         }
 
