@@ -39,7 +39,28 @@ Recorrido en juego (`Builds/recorrido-lianas*`):
 | Aguas | B9 y M6 OK; M2 atasco | M2: el piloto flota en la superficie y el campo le pide bucear. Piloto, sin corregir |
 | Hornos | B6 atasco; F3 1ª pasada atasco (2ª OK) | B6: el pisotón ya abre la raíz (piloto se centra sobre ella), luego no podía salir por la liana de 1 (sala, corregido después; no re-recorrido). F3: piloto |
 
-No recorridas en juego tras la última corrección: B6 y F8 (lianas nuevas), M2 y el tramo 2 de Ruinas (atascos del piloto).
+No recorridas en juego tras la última corrección: B6 y F8 (lianas nuevas), M2 y el tramo 2 de Ruinas (atascos del piloto). B6, F8 y M2 (2>1) recorridas en la pasada piloto-atascos.
+
+## Pasada piloto-atascos (2026-12-04)
+
+Piloto (`NavPilot.cs`): en agua, si el camino baja (pared colgante) suelta el salto y pulsa abajo; flotando con el
+centro fuera del agua y el campo pidiendo bucear, empuja abajo; el salto desde una liana mueve de lado desde el
+despegue (antes subía recto y la volvía a agarrar: F3); con TREPAR, un `Climb` sin liana junto a una pared se hace con
+saltos de pared encadenados (zigzag en un pozo, re-agarre en una pared sola). La línea de estado del ATASCO lleva
+ahora `g`/`v`/`w`/`p` (suelo, liana, agua, pared) y `vy`.
+
+Recorrido (`Builds/rec/run1`, tramos aguas-1, ruinas-2, hornos-1, planes nuevos con B6 y F8 corregidas):
+
+| Sala | Resultado | Notas |
+|---|---|---|
+| M2 (2>1) | OK, 71 s | antes atasco; lento pero cruza |
+| M2 (1>2) | ATASCO 90 s | piloto: queda en (66,3) con `vy=-4.3`, sin suelo ni agua ni liana y sin bajar de y=6.3: el cuerpo se sostiene en la superficie (centro fuera del agua). Sin resolver; mirar cómo el juego trata el cuerpo a medio salir del agua |
+| R2 (tramo 2) | ATASCO | piloto: no llega a la parte de pared; se queda saltando en (44,11) al pie del pozo (el campo pide `j2` a (44,10), y 13 golpes de la `d`). La trepa por pared no se llegó a probar en juego |
+| F3 | OK (17.2 s y 8.8 s) | |
+| B6 | OK, 18.8 s | liana de 2 corregida: sala buena |
+| F8 | OK (llegada) | |
+
+Ningún fallo de sala nuevo. EditMode 636/636.
 
 ## Resultado por sala (pasada anterior)
 
@@ -103,6 +124,9 @@ de Sima salvo B12 (salida superior por el tapón: atasco del piloto, ya corregid
    (K5 lo escondía); un barrido de puertas laterales con suelo interior elevado no encontró más casos.
 
 ## Pendiente
+
+- Piloto: M2 de izquierda a derecha (flota sin bajar, ver pasada piloto-atascos) y R2 tramo 2 (pie del pozo y
+  trepa por pared sin probar).
 
 - Re-ejecutar con la build actual: `tools/qa/recorrido-mundo.sh` (todas las zonas, ~1 h; planes en ~4 min, o
   `--planes Builds/recorrido-mundo/planes-v3` ya hechos con `-nucleoPurified`).
