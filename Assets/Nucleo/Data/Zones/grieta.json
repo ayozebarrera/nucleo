@@ -578,7 +578,9 @@
    "boss": false,
    "mapX": 0,
    "mapY": 7,
-   "note": "La vuelta a casa con el AGUA. Pozo oscuro desde la poza de G2 a un lago negro con aire encima (polillas). El fragmento 5 en un islote a 2 m del agua. Un canal largo y tranquilo baja a la boca izquierda de L3. Solo alumbra el núcleo del gigante."
+   "note": "La vuelta a casa con el AGUA. Pozo oscuro desde la poza de G2 a un lago negro con aire encima (polillas). El fragmento 5 en un islote a 2 m del agua. Un canal largo y tranquilo baja a la boca izquierda de L3. Solo alumbra el núcleo del gigante.",
+   "sky": false,
+   "scene": "anegada"
   },
   {
    "id": "G11",

@@ -209,7 +209,7 @@ r.carve(1, 14, 32, 36, "~")                             # the black lake; the lo
 r.door_side("B", 14, 17, "2")                           # the canal goes on down: Aguas muertas (M0)
 r.fill(22, 12, 27, 18).put(25, 11, "K")                 # the islet, 2 m over the water: fragment 5
 r.put(5, 9, "o").put(30, 8, "o")                        # two moths over the water, never over the islet
-r.save({"1": "G2.3", "2": "M0.1"}, gives=["FRAGMENTO"], mapxy=(0, 7),
+r.save({"1": "G2.3", "2": "M0.1"}, gives=["FRAGMENTO"], mapxy=(0, 7), scene="anegada",
        note="La vuelta a casa con el AGUA. Pozo oscuro desde la poza de G2 a un lago negro con aire encima (polillas). "
             "El fragmento 5 en un islote a 2 m del agua. Un canal largo y tranquilo baja a la boca izquierda de L3. "
             "Solo alumbra el núcleo del gigante.")

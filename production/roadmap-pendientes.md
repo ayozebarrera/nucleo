@@ -6,7 +6,12 @@
 
 ## 1. Más vida en el mundo (aprobado por el desarrollador el 2026-12-04, los 6 puntos)
 
-1. **El mundo reacciona al gólem** **[en marcha]** (rama `mundo-reacciona`):
+1. **El mundo reacciona al gólem**: **HECHO** y fusionado. Lo flojo:
+   - los vencejos usan el modelo del murciélago;
+   - los escarabajos y los restos se ven poco en lo oscuro;
+   - los murciélagos colgados se confunden con raíces.
+
+   Estas tres cosas se arreglan dentro del punto 3, la fauna de cada zona. Lo que hace:
    - la vegetación se dobla a su paso y vuelve;
    - caen polvo y hojas al aterrizar fuerte y con el pisotón;
    - bichos pequeños huyen y vuelven;
@@ -18,8 +23,8 @@
    - una sala purificada recupera vida poco a poco (flores, luciérnagas, agua clara);
    - al vencer al jefe cambia toda la zona (luz, niebla, música, fauna).
 
-   El diseño se está escribiendo en `design/narrativa/mundo-vivo.md` (parte A).
-3. **Fauna propia de cada zona, sin combate** **[cola, tras el punto 1]**:
+   Diseño hecho en `design/narrativa/mundo-vivo.md` (parte A): cada sala pasa por tres estados (corrupta, limpia y viva), y cada zona curada tiene su propia luz, niebla, música y fauna.
+3. **Fauna propia de cada zona, sin combate** **[en marcha]** (rama `fauna-zonas`; también un pájaro CC0 de verdad):
    - Lagos: peces y medusas pequeñas.
    - Sima: murciélagos colgando.
    - Hornos: salamandras.
@@ -31,7 +36,7 @@
    - inscripciones;
    - ecos o siluetas del pasado al tocar un glifo.
 
-   Diseño en `mundo-vivo.md` (parte B).
+   Diseño hecho en `mundo-vivo.md` (parte B): 18 rastros (4 objetos, 6 inscripciones y 8 ecos). Cuentan para el porcentaje de completado.
 5. **El mundo se mueve solo** **[cola, tras el punto 3]**:
    - ráfagas de viento en Cornisa;
    - erupciones pequeñas en Hornos;
@@ -42,7 +47,7 @@
    - cambia con el porcentaje de completado y con lo que trae el gólem (dibujos, plantas, objetos de cada zona);
    - el amigo comenta lo último que ha pasado.
 
-   Diseño en `mundo-vivo.md` (parte C).
+   Diseño hecho en `mundo-vivo.md` (parte C): etapas al 25, 50, 75 y 100 % y por hitos, y 14 líneas nuevas del amigo.
 
 ## 2. Arte de salas
 
@@ -50,7 +55,15 @@
   - el fondo de F3 debe leerse como una forja;
   - el aspecto de los pilares de G10, que son jugables;
   - los picos sueltos de luz en L1 y L12.
-- **Revisión completa de todas las salas** después de las tandas 1–5 **[siguiente]**: hay una galería nueva en `Builds/galeria-rev/` y la lista está en `production/qa/salas-flojas.md`.
+- **Revisión completa de todas las salas**: hecha (`production/qa/revision-salas-5.md`). Regresión confirmada: las setas gigantes de la Sima son primitivas.
+- **Salas flojas, tanda 6** **[en marcha]** (rama `salas-flojas-6`):
+  - setas de la Sima con forma orgánica;
+  - pozos de Aguas muertas (M0, M5) con paredes reales, `back.shaft`;
+  - agua rectangular en M1, M2, M4 y M6;
+  - rocas facetadas en K3;
+  - R5 vacía y runas de Ruinas con manchas en cuadros;
+  - N2 vacía; distinguir Pozo y Núcleo.
+- La tanda 5 se amplía con F4, F6, L7 y la pared rectangular de G10.
 
 ## 3. Builds y entrega
 
@@ -74,6 +87,11 @@
 
 - **[decide el desarrollador]** Nombre del ejecutable y del producto: sigue siendo "Nucleo" y el título es "Heart of Tellur". Renombrar movería las partidas guardadas, así que habría que migrarlas antes.
 - **[decide el desarrollador]** Logros: cerrada la lista de 29 (una sola rejilla, sin categorías). Falta decidir si hay más.
+
+- **[decide el desarrollador]** Mundo vivo, preguntas abiertas en `mundo-vivo.md`:
+  1. Canon: el pueblo bajaba niños con cuerdas a por piedras, y por eso el amigo estuvo abajo de niño.
+  2. Canon: H1 y N1 insinúan que el sacrificio ya ocurrió una vez y que el gólem fue el que subió.
+  3. Enemigos en salas curadas: (a) reaparecen como ahora, (b) reaparece la mitad (recomendada) o (c) no reaparecen.
 
 ## 6. Hecho el 2026-12-04 (referencia)
 

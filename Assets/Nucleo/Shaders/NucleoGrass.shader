@@ -33,8 +33,9 @@ Shader "Nucleo/Grass"
         corruptRaw = NucleoCorruptionRaw(v.root);
         float h = p.y - v.root.y;
         float w = (NucleoWindAt(v.root) - 0.25) * _Bend * (1.0 - corruptRaw);
-        p.x += w * h * v.uv.x;
-        p.y -= abs(w) * h * v.uv.x * 0.25;
+        float wake = NucleoWakeAt(v.root); // the golem's wake parts the grass (RoomLife)
+        p.x += (w + wake * 2.0) * h * v.uv.x;
+        p.y -= (abs(w) * 0.25 + abs(wake) * 0.6) * h * v.uv.x;
         return p;
     }
     ENDHLSL
