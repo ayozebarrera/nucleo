@@ -170,7 +170,7 @@
       "life": [ { "species": "ranita", "per30m": 2.5 }, { "species": "polilla", "per30m": 2.5 }, { "species": "escarabajo", "per30m": 1.0 },
                 { "species": "murcielago", "per30m": 1.0, "where": "interior" }, { "species": "pajaro", "per30m": 2.0, "where": "sky" } ] },
     { "biome": "sima", "debris": { "kind": "dust", "colors": ["5a3d2b", "8a7a5c", "a99f8f"], "pebbleColors": ["5f5a5c", "837b75"] },
-      "life": [ { "species": "murcielago-racimo", "per30m": 3.0, "where": "interior" }, { "species": "murcielago-cruce", "per30m": 1.0 },
+      "life": [ { "species": "murcielago-racimo", "per30m": 1.5, "where": "interior" }, { "species": "murcielago-cruce", "per30m": 0.5 },
                 { "species": "escarabajo", "per30m": 1.0 }, { "species": "polilla", "per30m": 1.5 } ] },
     { "biome": "lagos", "debris": { "kind": "dust", "colors": ["5b9b85", "84b9a0", "a99f8f"], "pebbleColors": ["5f5a5c", "837b75"] },
       "life": [ { "species": "pez", "per30m": 2.0, "where": "water" }, { "species": "medusita", "per30m": 1.2, "where": "water" },
