@@ -152,6 +152,32 @@ float NucleoWindAt(float3 root)
     return (wave * 0.5 + 0.5 + gust * _NucleoWind.w) * _NucleoWind.x;
 }
 
+// ---- The golem's wake through the plants (globals set by RoomLife; design/arte/capas-de-vida.md, "El mundo reacciona
+// al gólem"). Each wake: xy world point, z its bend now (a damped spring evaluated on the CPU, Nucleo.Gameplay.WakeField),
+// w its radius (negative = radial: plants pushed away from the point). Gate: x zMin, y zMax, z near-band weight, w max
+// bend (0 = off). Same sum as WakeField.BendAt.
+#define NUCLEO_WAKES 16
+float4 _NucleoWake[NUCLEO_WAKES];
+float4 _NucleoWakeGate;
+
+float NucleoWakeAt(float3 root)
+{
+    if (_NucleoWakeGate.w <= 0 || root.z < _NucleoWakeGate.x || root.z > _NucleoWakeGate.y) return 0;
+    float b = 0;
+    [unroll] for (int i = 0; i < NUCLEO_WAKES; i++)
+    {
+        float4 k = _NucleoWake[i];
+        float r = max(abs(k.w), 0.001);
+        float2 d = root.xy - k.xy;
+        d.y *= 0.5; // taller than wide: near-band plants sink below the floor line
+        float q = saturate(1.0 - dot(d, d) / (r * r));
+        float s = k.w < 0 ? (d.x >= 0 ? 1.0 : -1.0) : 1.0;
+        b += k.z * s * q * q;
+    }
+    b = clamp(b, -_NucleoWakeGate.w, _NucleoWakeGate.w);
+    return root.z < -3.0 ? b * _NucleoWakeGate.z : b;
+}
+
 // ---- Atmosphere (globals set by the scene): depth layers like a painted 2D backdrop ----
 // How much a point sits in the opening's light: 1 at its centre, 0 beyond reach * radius.
 float NucleoOpeningLight(float3 positionWS, float reach)

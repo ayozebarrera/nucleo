@@ -389,6 +389,7 @@ namespace Nucleo.World
             var at = giant.transform.position;
             Shake(stompCfg.shakeGround); Sfx(stompCfg.sounds.land, at, stompCfg.sounds.landVolume);
             Fx.Play("heavy-landing", at, stompCfg.dustRadius / 2f);
+            room?.Life?.Stomp(at);
             float shock = loadout?.Modifiers().landingShockRadius ?? 0f;
             if (StompRules.ReleasesShock(StompOutcome.Land, giant.Motor.LastStompDrop, config.stompShockMinDrop, shock))
             {
@@ -653,6 +654,7 @@ namespace Nucleo.World
             giant.Landed += (speed, heavy) =>
             {
                 if (giant.Motor.Action == GiantAction.StompLand) return; // the stomp landing has its own response
+                room?.Life?.Landing(giant.transform.position, speed, heavy);
                 if (heavy)
                 {
                     Shake(0.12f + 0.01f * speed); Fx.Play("heavy-landing", giant.transform.position); Sfx("land_heavy", giant.transform.position);
@@ -675,6 +677,9 @@ namespace Nucleo.World
             };
             giant.PunchResolved += (p, any) => { if (!any) CountAchievement("puno_aire"); EndPunch(p); }; // logros.md: a punch at nothing
             // LANZAR (the thrown stone) and TREPAR (wall jump): tuning in Resources/lanzar.json and giant-motor.json.
+            // The world reacts to the golem (design/arte/capas-de-vida.md, "El mundo reacciona al gólem"): Resources/vida.json.
+            LifeCfg = LifeConfig.FromJson(Resources.Load<TextAsset>("vida")?.text);
+            foreach (var err in LifeCfg.Validate()) Debug.LogWarning("[Zone] vida.json: " + err);
             lanzar = LanzarConfig.FromJson(Resources.Load<TextAsset>("lanzar")?.text);
             foreach (var err in lanzar.Validate()) Debug.LogWarning("[Zone] lanzar.json: " + err);
             thrower = new StoneThrower(lanzar);
@@ -2126,6 +2131,11 @@ namespace Nucleo.World
         // ------------------------------------------------------------------ prologue hooks (Prologue.cs)
         /// <summary>The giant (the prologue's scenes chain it, lock it, read where it is).</summary>
         public GiantController Giant => giant;
+        /// <summary>vida.json: the world's reactions to the golem (RoomLife).</summary>
+        public LifeConfig LifeCfg { get; private set; }
+        /// <summary>World point of the golem's glowing core (moths fly to it).</summary>
+        public Vector3 GolemCore => giantVisual != null && giantVisual.Core != null ? giantVisual.Core.position
+            : (giant != null ? giant.transform.position : Vector3.zero) + Vector3.up * (LifeCfg?.coreHeight ?? 1.5f);
         /// <summary>True while the game is paused or a screen is over it.</summary>
         public bool Busy => paused || options.Open || showMap || vetaScreen.Open || rootScreen.Open || shopScreen.Open || abilityPanel.Open || title.Open;
         /// <summary>The room being played.</summary>
@@ -3052,6 +3062,8 @@ namespace Nucleo.World
         }
 
         // Segment scripts for unattended checks (positions are room-local x / y of the room the giant is in).
+        static float LifeWalkX() => float.TryParse(ArgValue("-nucleoLifeWalk", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float x) ? x : 20f;
+
         static List<PilotGiantInput.Step> PilotScript(string name)
         {
             var K = typeof(PilotGiantInput.Kind);
@@ -3065,6 +3077,11 @@ namespace Nucleo.World
                 // round and walks out through the door of N2 with the altar awake: ending B.
                 "fin-a" => new() { S(PilotGiantInput.Kind.Wait, 1.5f), S(PilotGiantInput.Kind.WalkTo, 19.8f), S(PilotGiantInput.Kind.Wait, 30f) },
                 "fin-b" => new() { S(PilotGiantInput.Kind.Wait, 1.5f), S(PilotGiantInput.Kind.WalkTo, 18.5f), S(PilotGiantInput.Kind.Wait, 2.5f), S(PilotGiantInput.Kind.WalkLeftTo, -3f), S(PilotGiantInput.Kind.Wait, 30f) },
+                // The world reacts (production/qa/evidence/mundo-reacciona; -nucleoKeys PISOTON -nucleoLifeWalk <x>): stand still
+                // (moths come to the core), walk to x through the plants (they bend, beetles flee), jump and stomp (debris,
+                // bats and birds startled), stand still again (they come back).
+                "vida" => new() { S(PilotGiantInput.Kind.Wait, 5.5f), S(PilotGiantInput.Kind.WalkTo, LifeWalkX()), S(PilotGiantInput.Kind.Wait, 0.4f),
+                                  S(PilotGiantInput.Kind.Stomp, 0.35f), S(PilotGiantInput.Kind.Wait, 12f) },
                 "ambar" => new() { S(PilotGiantInput.Kind.Wait, 1.6f), S(PilotGiantInput.Kind.Punch), S(PilotGiantInput.Kind.Wait, 3f) },
                 // Underwater look (production/qa/evidence/agua-viva; -nucleoRoom L3 -nucleoAt 58,2 -nucleoKeys AGUA): stand on
                 // the lake bed facing right, then turn and stand facing left.
