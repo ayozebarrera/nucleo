@@ -9,8 +9,11 @@ Usage:
                 beetle's domed wing case. The adaptation step for proportions that live in the skeleton.
   --bone-move   BONE=x,y,z added to a bone's translation in every frame (parent units): e.g. the body lowered onto
                 legs that were shortened.
+  --rigid       unskinned mesh nodes (pieces parented to a bone, as in Quaternius' Animated Robot) follow their node's
+                transform in every frame instead of staying at their raw positions; --split then counts the node itself
+                as the bone they ride.
   --split       BONE=MATERIAL[:SOURCE]: triangles whose vertices mostly ride BONE (or a bone under it), from submesh SOURCE
-                when given, move to their own submesh MATERIAL, so the
+                when given (BONE may be "#index" when the source repeats a node name), move to their own submesh MATERIAL, so the
                 game can paint that part on its own (the beetle's head armour). MATERIAL "Drop" removes them (with the
                 vertices only they used): e.g. the spider's middle back legs, so the bug keeps six.
 
@@ -126,13 +129,13 @@ def sample(times, values, interp, t, path):
     return tuple(x + (y - x) * k for x, y in zip(a, b))
 
 
-def split(subs, verts, joints, weights, skin_of, specs, byname, parent, skins, j):
+def split(subs, verts, joints, weights, skin_of, specs, byname, parent, skins, j, node_of=None, rigid=False):
     """Moves the triangles riding a bone (or its descendants) to their own submesh; "Drop" removes them."""
     target, only = {}, {}
     for spec in specs:
         b, mat = spec.split("=")
         mat, _, src = mat.partition(":")
-        target[byname[b]] = mat
+        target[int(b[1:]) if b.startswith("#") else byname[b]] = mat
         if src:
             only[mat] = src
 
@@ -146,7 +149,7 @@ def split(subs, verts, joints, weights, skin_of, specs, byname, parent, skins, j
     def vmat(v):
         sk = skin_of[v]
         if sk < 0:
-            return None
+            return owner(node_of[v]) if rigid and node_of else None
         acc = {}
         for k in range(4):
             if weights[v][k] > 0:
@@ -171,7 +174,7 @@ def split(subs, verts, joints, weights, skin_of, specs, byname, parent, skins, j
     keep = [(n, [remap[v] for v in idx]) for n, idx in keep]
     pick = lambda a: [a[v] for v in used]
     print("split:", ", ".join(f"{n} {len(i) // 3} tris" for n, i in keep), f"({len(verts) - len(used)} vertices dropped)")
-    return keep, pick(verts), pick(joints), pick(weights), pick(skin_of)
+    return keep, pick(verts), pick(joints), pick(weights), pick(skin_of), (pick(node_of) if node_of else node_of)
 
 
 def main():
@@ -181,6 +184,7 @@ def main():
     ap.add_argument("--bone-scale", action="append", default=[], help="BONE=factor")
     ap.add_argument("--split", action="append", default=[], help="BONE=MATERIAL[:SOURCE]")
     ap.add_argument("--bone-move", action="append", default=[], help="BONE=x,y,z (added to its translation, parent units)")
+    ap.add_argument("--rigid", action="store_true", help="unskinned mesh nodes follow their node's transform")
     args = ap.parse_args()
     j, binc = load(args.src)
     nodes = j["nodes"]
@@ -190,7 +194,7 @@ def main():
             parent[c] = i
 
     # every skinned primitive of every mesh node
-    subs, verts, joints, weights, skin_of = [], [], [], [], []
+    subs, verts, joints, weights, skin_of, node_of = [], [], [], [], [], []
     for ni, n in enumerate(nodes):
         if "mesh" not in n:
             continue
@@ -205,6 +209,7 @@ def main():
             raw = [tuple(0.0 if x != x else x for x in w) for w in raw]
             weights += [w if sum(w) > 0 else (1.0, 0.0, 0.0, 0.0) for w in raw]
             skin_of += [n.get("skin", -1)] * len(pos)
+            node_of += [ni] * len(pos)
             idx = accessor(j, binc, p["indices"]) if "indices" in p else list(range(len(pos)))
             flipped = []
             for k in range(0, len(idx), 3):
@@ -220,13 +225,13 @@ def main():
     bone_scale = {}
     for spec in args.bone_scale:
         b, f = spec.split("=")
-        bone_scale[byname[b]] = float(f)
+        bone_scale[int(b[1:]) if b.startswith("#") else byname[b]] = float(f)
     bone_move = {}
     for spec in args.bone_move:
         b, d = spec.split("=")
-        bone_move[byname[b]] = tuple(float(x) for x in d.split(","))
+        bone_move[int(b[1:]) if b.startswith("#") else byname[b]] = tuple(float(x) for x in d.split(","))
     if args.split:
-        subs, verts, joints, weights, skin_of = split(subs, verts, joints, weights, skin_of, args.split, byname, parent, skins, j)
+        subs, verts, joints, weights, skin_of, node_of = split(subs, verts, joints, weights, skin_of, args.split, byname, parent, skins, j, node_of, args.rigid)
 
     anims = {a["name"]: a for a in j.get("animations", [])}
     clips = []
@@ -267,9 +272,10 @@ def main():
                 return glob[i]
             jm = [[mul(g(jn), ibm[k]) for k, jn in enumerate(js)] for js, ibm in skins]
             out = []
-            for v, jn, w, sk in zip(verts, joints, weights, skin_of):
+            for v, jn, w, sk, nd in zip(verts, joints, weights, skin_of, node_of):
                 if sk < 0:
-                    out.append((-v[0], v[1], v[2])); continue
+                    p = xform(g(nd), v) if args.rigid else v
+                    out.append((-p[0], p[1], p[2])); continue
                 x = y = z = 0.0
                 tw = sum(w) or 1.0
                 for k in range(4):
