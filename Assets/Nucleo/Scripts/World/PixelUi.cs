@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Nucleo.Gameplay;
 using UnityEngine;
 
 namespace Nucleo.World
@@ -7,14 +8,15 @@ namespace Nucleo.World
     /// Pixel-art IMGUI kit shared by the HUD and the menus. Everything is drawn on the game's own 640x360 grid:
     /// <see cref="Begin"/> scales the GUI matrix by the same integer factor the pixel camera upscales with, so one UI
     /// pixel is exactly one game pixel. Frames (chiselled stone with amber cracks), icons (stone hearts with an amber
-    /// core, crystals, arrows) and a proportional 5x7 bitmap font with the Spanish letters are generated in code at
-    /// first use (point filtered, no mipmaps); no image files.
+    /// core, crystals, arrows) are generated in code or read from text data at first use (point filtered, no mipmaps);
+    /// no image files. The font is the proportional bitmap "Tallada" (8-row capitals, chisel-cut bowls, wedge feet),
+    /// hand-authored in Resources/font.txt.
     /// </summary>
     public static partial class PixelUi
     {
         /// <summary>Height of the game's low-res grid; the UI scale is the screen height over this, rounded.</summary>
         public const int LowHeight = 360;
-        /// <summary>Line advance of the font at scale 1, in game pixels (7 cap rows, 2 descender rows, 2 for accents).</summary>
+        /// <summary>Line advance of the font at scale 1, in game pixels (row 8 the baseline, 2 descender rows below; caps from row 1, accents above).</summary>
         public const int LineHeight = 11;
 
         /// <summary>Kinds of stone frame.</summary>
@@ -794,115 +796,19 @@ namespace Nucleo.World
 
         static Dictionary<char, Glyph> glyphs;
         static Texture2D atlas;
+        /// <summary>Cap-top row of the font in the cell (the baked titles shade from it).</summary>
+        static int capTop = 1;
 
-        // Rows 0..6 are the cap height (row 6 is the baseline row), 7..8 the descender. Rows are separated by '/'.
-        static readonly (char c, string rows)[] Source =
-        {
-            ('A', ".###./#...#/#...#/#####/#...#/#...#/#...#"),
-            ('B', "####./#...#/#...#/####./#...#/#...#/####."),
-            ('C', ".###./#...#/#..../#..../#..../#...#/.###."),
-            ('D', "####./#...#/#...#/#...#/#...#/#...#/####."),
-            ('E', "#####/#..../#..../####./#..../#..../#####"),
-            ('F', "#####/#..../#..../####./#..../#..../#...."),
-            ('G', ".###./#...#/#..../#.###/#...#/#...#/.####"),
-            ('H', "#...#/#...#/#...#/#####/#...#/#...#/#...#"),
-            ('I', "###/.#./.#./.#./.#./.#./###"),
-            ('J', "..##/...#/...#/...#/#..#/#..#/.##."),
-            ('K', "#...#/#..#./#.#../##.../#.#../#..#./#...#"),
-            ('L', "#..../#..../#..../#..../#..../#..../#####"),
-            ('M', "#...#/##.##/#.#.#/#.#.#/#...#/#...#/#...#"),
-            ('N', "#...#/##..#/##..#/#.#.#/#..##/#..##/#...#"),
-            ('O', ".###./#...#/#...#/#...#/#...#/#...#/.###."),
-            ('P', "####./#...#/#...#/####./#..../#..../#...."),
-            ('Q', ".###./#...#/#...#/#...#/#.#.#/#..#./.##.#"),
-            ('R', "####./#...#/#...#/####./#.#../#..#./#...#"),
-            ('S', ".####/#..../#..../.###./....#/....#/####."),
-            ('T', "#####/..#../..#../..#../..#../..#../..#.."),
-            ('U', "#...#/#...#/#...#/#...#/#...#/#...#/.###."),
-            ('V', "#...#/#...#/#...#/#...#/#...#/.#.#./..#.."),
-            ('W', "#...#/#...#/#...#/#.#.#/#.#.#/##.##/#...#"),
-            ('X', "#...#/#...#/.#.#./..#../.#.#./#...#/#...#"),
-            ('Y', "#...#/#...#/.#.#./..#../..#../..#../..#.."),
-            ('Z', "#####/....#/...#./..#../.#.../#..../#####"),
-            ('a', "..../..../.##./...#/.###/#..#/.###"),
-            ('b', "#.../#.../###./#..#/#..#/#..#/###."),
-            ('c', "..../..../.###/#.../#.../#.../.###"),
-            ('d', "...#/...#/.###/#..#/#..#/#..#/.###"),
-            ('e', "..../..../.##./#..#/####/#.../.###"),
-            ('f', ".##/#../###/#../#../#../#.."),
-            ('g', "..../..../.###/#..#/#..#/#..#/.###/...#/.##."),
-            ('h', "#.../#.../###./#..#/#..#/#..#/#..#"),
-            ('i', "#/./#/#/#/#/#"),
-            ('j', "..#/.../..#/..#/..#/..#/..#/..#/##."),
-            ('k', "#.../#.../#..#/#.#./##../#.#./#..#"),
-            ('l', "#./#./#./#./#./#./.#"),
-            ('m', "...../...../##.#./#.#.#/#.#.#/#.#.#/#.#.#"),
-            ('n', "..../..../###./#..#/#..#/#..#/#..#"),
-            ('o', "..../..../.##./#..#/#..#/#..#/.##."),
-            ('p', "..../..../###./#..#/#..#/#..#/###./#.../#..."),
-            ('q', "..../..../.###/#..#/#..#/#..#/.###/...#/...#"),
-            ('r', "..../..../#.##/##../#.../#.../#..."),
-            ('s', "..../..../.###/#.../.##./...#/###."),
-            ('t', ".#./.#./###/.#./.#./.#./..#"),
-            ('u', "..../..../#..#/#..#/#..#/#..#/.###"),
-            ('v', "...../...../#...#/#...#/#...#/.#.#./..#.."),
-            ('w', "...../...../#...#/#...#/#.#.#/#.#.#/.#.#."),
-            ('x', "..../..../#..#/#..#/.##./#..#/#..#"),
-            ('y', "..../..../#..#/#..#/#..#/#..#/.###/...#/.##."),
-            ('z', "..../..../####/...#/.##./#.../####"),
-            ('0', ".###./#...#/#..##/#.#.#/##..#/#...#/.###."),
-            ('1', ".#./##./.#./.#./.#./.#./###"),
-            ('2', ".###./#...#/....#/...#./..#../.#.../#####"),
-            ('3', "####./....#/....#/.###./....#/....#/####."),
-            ('4', "...#./..##./.#.#./#..#./#####/...#./...#."),
-            ('5', "#####/#..../####./....#/....#/#...#/.###."),
-            ('6', ".###./#..../#..../####./#...#/#...#/.###."),
-            ('7', "#####/....#/...#./..#../.#.../.#.../.#..."),
-            ('8', ".###./#...#/#...#/.###./#...#/#...#/.###."),
-            ('9', ".###./#...#/#...#/.####/....#/....#/.###."),
-            (' ', ".../.../.../.../.../.../..."),
-            ('.', "././././././#"),
-            (',', "../../../../../../.#/#."),
-            (':', "./././#/././#"),
-            (';', "../../../.#/../../.#/#."),
-            ('!', "#/#/#/#/#/./#"),
-            ('¡', "./././#/./#/#/#/#"),
-            ('?', ".###./#...#/....#/...#./..#../...../..#.."),
-            ('¿', "...../...../..#../...../..#../.#.../#..../#...#/.###."),
-            ('-', ".../.../.../###/.../.../..."),
-            ('–', "..../..../..../####/..../..../...."),
-            ('—', "....../....../....../######/....../....../......"),
-            ('_', "...../...../...../...../...../...../#####"),
-            ('·', "./././#/././."),
-            ('…', "...../...../...../...../...../...../#.#.#"),
-            ('(', ".#/#./#./#./#./#./.#"),
-            (')', "#./.#/.#/.#/.#/.#/#."),
-            ('/', "....#/...#./...#./..#../.#.../.#.../#...."),
-            ('\'', "#/#/././././."),
-            ('"', "#.#/#.#/.../.../.../.../..."),
-            ('%', "##..#/##..#/...#./..#../.#.../#..##/#..##"),
-            ('+', ".../.../.#./###/.#./.../..."),
-            ('=', ".../.../###/.../###/.../..."),
-            ('›', ".../#../.#./..#/.#./#../..."),
-            ('<', "..../...#/..#./.#../..#./...#/...."),
-            ('>', "..../#.../.#../..#./.#../#.../...."),
-            ('→', "...../..#../...#./#####/...#./..#../....."),
-            ('←', "...../..#../.#.../#####/.#.../..#../....."),
-            ('↑', "..#../.###./#.#.#/..#../..#../..#../..#.."),
-            ('↓', "..#../..#../..#../..#../#.#.#/.###./..#.."),
-            ('×', ".../.../#.#/.#./#.#/.../..."),
-            ('*', ".../#.#/.#./#.#/.../.../..."),
-        };
-
+        // The game's font, "Tallada" (design/arte/ui-estilo.md § Tipografía): hand-authored glyphs in
+        // Assets/Nucleo/Data/Resources/font.txt (format in its header), parsed by BitmapFontFile and packed in one atlas.
         static void BuildFont()
         {
             glyphs = new Dictionary<char, Glyph>();
-            foreach (var (c, rows) in Source) glyphs[c] = Parse(rows);
-            // Accented letters: the base glyph plus a mark in the rows above it.
-            Accent('á', 'a', Acute); Accent('é', 'e', Acute); Accent('ó', 'o', Acute); Accent('ú', 'u', Acute);
-            Accent('Á', 'A', Acute); Accent('É', 'E', Acute); Accent('Í', 'I', Acute); Accent('Ó', 'O', Acute); Accent('Ú', 'U', Acute);
-            Accent('ñ', 'n', Tilde); Accent('Ñ', 'N', Tilde); Accent('ü', 'u', Dots); Accent('ö', 'o', Dots); Accent('Ü', 'U', Dots);
-            glyphs['í'] = Shift(Parse(".#/#./../#./#./#./#./#."), -1); // í: the dot becomes the accent
+            var file = BitmapFontFile.Parse(Resources.Load<TextAsset>("font")?.text);
+            foreach (var kv in file.Glyphs) glyphs[kv.Key] = new Glyph { W = kv.Value.w, Px = kv.Value.ink };
+            capTop = file.Top;
+            if (!glyphs.ContainsKey('?')) glyphs['?'] = new Glyph { W = 3, Px = new bool[3, LineHeight] }; // no file: blank, never a crash
+            if (!glyphs.ContainsKey(' ')) glyphs[' '] = new Glyph { W = 3, Px = new bool[3, LineHeight] };
 
             // Atlas: one row, a column of padding between glyphs.
             int aw = 1;
@@ -920,52 +826,6 @@ namespace Nucleo.World
                 ax += g.W + 1;
             }
             atlas = Upload(px, aw, ah).Layers[0].mask; // white glyphs: a single mask
-        }
-
-        // Cell rows: 0..1 room for accents on capitals, 2..8 cap height, 9..10 descender.
-        const int Top = 2;
-
-        static Glyph Parse(string rows)
-        {
-            string[] r = rows.Split('/');
-            int w = 0;
-            foreach (var s in r) w = Mathf.Max(w, s.Length);
-            var g = new Glyph { W = w, Px = new bool[w, LineHeight] };
-            for (int y = 0; y < r.Length && y + Top < LineHeight; y++)
-                for (int x = 0; x < r[y].Length; x++)
-                    g.Px[x, y + Top] = r[y][x] == '#';
-            return g;
-        }
-
-        static Glyph Shift(Glyph g, int dy)
-        {
-            var n = new Glyph { W = g.W, Px = new bool[g.W, LineHeight] };
-            for (int y = 0; y < LineHeight; y++)
-                for (int x = 0; x < g.W; x++)
-                    if (g.Px[x, y] && y + dy >= 0 && y + dy < LineHeight) n.Px[x, y + dy] = true;
-            return n;
-        }
-
-        delegate void Mark(Glyph g, int baseRow);
-        static void Acute(Glyph g, int row) { int c = g.W / 2; Set(g, c + 1, row); Set(g, c, row + 1); }
-        static void Tilde(Glyph g, int row)
-        {
-            for (int x = 0; x < g.W; x++)
-            {
-                if (x % 2 == 1) Set(g, x, row);
-                else if (x < g.W - 1) Set(g, x, row + 1);
-            }
-        }
-        static void Dots(Glyph g, int row) { Set(g, 0, row + 1); Set(g, g.W - 1, row + 1); }
-        static void Set(Glyph g, int x, int y) { if (x >= 0 && x < g.W && y >= 0 && y < LineHeight) g.Px[x, y] = true; }
-
-        static void Accent(char c, char b, Mark mark)
-        {
-            var src = glyphs[b];
-            var g = new Glyph { W = src.W, Px = (bool[,])src.Px.Clone() };
-            bool upper = char.IsUpper(b);
-            mark(g, upper ? 0 : Top - 1); // capitals: rows 0..1; lowercase: rows 1..2 (the x-height starts at row 4)
-            glyphs[c] = g;
         }
 
         static Glyph G(char c)
@@ -1143,7 +1003,7 @@ namespace Nucleo.World
                     }
                     dist[x, y] = d;
                 }
-            int capTop = M + Top * R, capBottom = M + LineHeight * R;
+            int capTopTex = M + capTop * R, capBottom = M + LineHeight * R;
             var stonePx = new Color[tw * th]; var corePx = new Color[tw * th];
             Color hi = Hex("cfc5ae"), light = Hex("a99f8f"), mid = Hex("837b75"), low = Hex("5f5a5c"), dark = Hex("3f3b45"), shadow = Hex("110e17");
             for (int y = 0; y < th; y++)
@@ -1152,7 +1012,7 @@ namespace Nucleo.World
                     Color c = Color.clear;
                     if (on[x, y])
                     {
-                        float v = Mathf.InverseLerp(capTop, capBottom, y); // 0 at the cap top, 1 at the baseline
+                        float v = Mathf.InverseLerp(capTopTex, capBottom, y); // 0 at the cap top, 1 at the baseline
                         int d = dist[x, y];
                         if (d >= 4)
                         {
@@ -1214,7 +1074,7 @@ namespace Nucleo.World
                 Color c = Color.clear;
                 if (on[x, y])
                 {
-                    int row = y - 1 - Top; // 0 at the cap top
+                    int row = y - 1 - capTop; // 0 at the cap top
                     c = row < 0 ? AmberLight : grad[Mathf.Clamp(row, 0, grad.Length - 1)];
                 }
                 else
