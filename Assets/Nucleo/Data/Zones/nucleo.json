@@ -46,14 +46,15 @@
    "mapX": 26,
    "mapY": 9,
    "note": "Al pie del Pozo: un último descanso antes del corazón del mundo.",
+   "sky": false,
+   "scene": "antecamara",
    "rastros": [
     {
      "id": "18",
      "x": 30,
      "row": 17
     }
-   ],
-   "scene": "antecamara"
+   ]
   },
   {
    "id": "N2",
@@ -149,6 +150,7 @@
    "mapX": 29,
    "mapY": 9,
    "note": "El núcleo del mundo. El gigante lo purifica: final (la escena aún no existe).",
+   "sky": false,
    "scene": "latido"
   }
  ]
