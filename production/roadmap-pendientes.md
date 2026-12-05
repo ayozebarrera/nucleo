@@ -70,6 +70,9 @@
   - distinguir el Pozo del Núcleo;
   - arco de R8.
 
+- **Ampliar el campamento (G1)** **[cola, tras fusionar `mundo-vivo-ac`]**: pedido por el desarrollador el 2026-12-05.
+- **Revisar salas repetitivas y proponer salas más originales** **[en marcha]**: pedido por el desarrollador el 2026-12-05; el informe irá en `design/mapa/salas-repetitivas.md`.
+
 ## 3. Builds y entrega
 
 - **Rehacer la app del desarrollador** (`Builds/macOS`) con todo lo de main **[decide el desarrollador: avisar si está jugando]**.
