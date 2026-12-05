@@ -150,7 +150,9 @@ y su presencia. Solo se arregla lo que la auditoría vio programado:
   paralelas de anchos distintos (`ShaftFan`, NucleoShaft.hlsl); cada haz del mundo se desvía como mucho ±1,5°
   (`RayDirection`).
 - **Rayos de cristal cortos** (`crystalRayK` 1,6 × el tamaño del racimo) y solo con su cristal a la vista
-  (`_CrystalRayTop`: con el cristal por encima del encuadre no cae luz de la nada).
+  (`crystalRayInView`, `_CrystalRayTop`). **Excepción, Lagos:** los haces que bajan de los cristales del techo hasta el
+  suelo o el agua son petición del desarrollador (la luz de día en azul): allí `crystalRayK` 0 (hasta el suelo) y
+  `crystalRayInView` false (bajan también de cristales fuera de cuadro); solo se ordenan, paralelos a −12°.
 - **Se paran en el suelo.** Las franjas del composite no pintan nada más cerca que `shaftDepth` (31,5 m de vista, justo
   detrás del plano de juego): ni el suelo ni la tierra bajo él (`shaftNear` 0). El fondo y la banda media las conservan
   todas, como antes. `shaftDensity` 1,6 deja las franjas paralelas igual de juntas que el abanico de antes en pantalla.

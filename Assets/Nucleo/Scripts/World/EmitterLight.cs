@@ -424,6 +424,14 @@ namespace Nucleo.World
 
         /// <summary>A crystal's ray: as long as the room lets it fall, but never more than <paramref name="maxK"/> times
         /// the cluster's size (short: light near the crystal, not a beam to the floor).</summary>
-        public static float CrystalRayLength(float clear, float size, float maxK) => Mathf.Max(0f, Mathf.Min(clear, size * maxK));
+        public static float CrystalRayLength(float clear, float size, float maxK) => Mathf.Max(0f, maxK <= 0f ? clear : Mathf.Min(clear, size * maxK));
+
+        /// <summary>Whether the zone's crystal rays show only while their crystal is in view (luz-zonas.json crystalRayInView).</summary>
+        public static bool CrystalRayInView(string biome)
+        {
+            if (!loaded) { file = Nucleo.Rendering.ZoneLight.Load(); loaded = true; }
+            var l = file?.LightFor(biome);
+            return l != null ? l.crystalRayInView : true;
+        }
     }
 }

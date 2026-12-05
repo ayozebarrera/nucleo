@@ -10,3 +10,4 @@ e-rayos-bosque|B7|@B|0.8|3|-nucleoPurified B7 -nucleoLifeAge 3 -nucleoLifeNear -
 e-rayos-lagos|L1|@L|0.8|3|-nucleoFeet 30,14
 e-barrera|G11|@F|5.4|2|-nucleoAt 36,3 -nucleoBossIntroAt 1 -nucleoBossWake 40
 e-fragua-f3|F3|@F|0.8|9|-nucleoPilot guion -nucleoGuion WalkTo:70
+e-rayos-lagos-l3|L3|@L|0.8|3|-nucleoFeet 29,16

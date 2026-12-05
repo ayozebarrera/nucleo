@@ -152,7 +152,11 @@ namespace Nucleo.Tests
             float k = new ZoneLightDef().crystalRayK;
             Assert.That(RayDirection.CrystalRayLength(18f, 2f, k), Is.EqualTo(2f * k).Within(1e-5f), "not a beam to the floor");
             Assert.That(RayDirection.CrystalRayLength(1f, 2f, k), Is.EqualTo(1f), "never past the ground");
-            foreach (var l in File().lights) Assert.That(l.crystalRayK, Is.InRange(0.5f, 3f), l.biome);
+            Assert.That(RayDirection.CrystalRayLength(18f, 2f, 0f), Is.EqualTo(18f), "0: down to the floor");
+            foreach (var l in File().lights) Assert.That(l.crystalRayK == 0f || (l.crystalRayK >= 0.5f && l.crystalRayK <= 3f), Is.True, l.biome);
+            var lagos = File().LightFor("lagos");
+            Assert.That(lagos.crystalRayK, Is.EqualTo(0f), "Lagos: the ceiling crystals' shafts reach the floor (developer's request)");
+            Assert.That(lagos.crystalRayInView, Is.False, "Lagos: they pour from crystals above the frame too");
         }
 
         [Test]

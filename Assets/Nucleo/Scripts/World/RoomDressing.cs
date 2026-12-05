@@ -610,8 +610,9 @@ namespace Nucleo.World
             }
         }
 
-        // A shaft of a crystal's light: a short quad from under the cluster, widening a little on its way down, parallel to
-        // the room's other rays (RayDirection), shown only while its crystal is in view (NucleoLight _CrystalRayTop).
+        // A shaft of a crystal's light: a quad from under the cluster toward the ground (short where the zone says so:
+        // crystalRayK), widening a little on its way down, parallel to the room's other rays (RayDirection); where the zone
+        // says so, shown only while its crystal is in view (crystalRayInView, NucleoLight _CrystalRayTop).
         Material crystalRayMat;
 
         void CrystalRay(Vector3 top, float len, float size, int k)
@@ -624,7 +625,7 @@ namespace Nucleo.World
             m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
             m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
             m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(w * 2 + RoomView.ShaftSwayRoom, len, 1)); // room for the sway and parallax (ShaftLife)
-            if (crystalRayMat == null) { crystalRayMat = new Material(kit.shaft); crystalRayMat.SetFloat("_CrystalPulse", 1f); } // follows its cluster's pulse (CrystalLife)
+            if (crystalRayMat == null) { crystalRayMat = new Material(kit.shaft); crystalRayMat.SetFloat("_CrystalPulse", 1f); if (!RayDirection.CrystalRayInView(kit.biome?.id)) crystalRayMat.SetFloat("_CrystalRayTop", 1e6f); } // follows its cluster's pulse (CrystalLife)
             var go = Put("CrystalRay", m, crystalRayMat, top, false);
             go.transform.localRotation = Quaternion.Euler(0, 0, RayDirection.ShaftAngle(RayDirection.Tilt(kit.biome?.id), H01(k, 2, 156)));
         }

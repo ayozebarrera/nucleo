@@ -36,8 +36,12 @@ namespace Nucleo.Rendering
         /// <summary>How close the composite's parallel stripes sit (1 = one per π across, the old fan's spacing at the key;
         /// 1.6 matches the fan's spacing where it crossed the screen).</summary>
         public float shaftDensity = 1.6f;
-        /// <summary>Longest a crystal's ray falls, against its cluster's size (short: light near the crystal).</summary>
+        /// <summary>Longest a crystal's ray falls, against its cluster's size (short: light near the crystal); 0 = all the way
+        /// down to the floor (Lagos: the ceiling crystals' daylight, the developer's request).</summary>
         public float crystalRayK = 1.6f;
+        /// <summary>Crystal rays shown only while their crystal is in view (no light falling out of nowhere); false keeps
+        /// them always (Lagos: the shafts pour from crystals above the frame).</summary>
+        public bool crystalRayInView = true;
         /// <summary>Shadow tint (hex) and how far the darks are pulled to it.</summary>
         public string shadow = "ffffff"; public float shadowK;
         /// <summary>Luminance contrast around the pivot, darks keep at least shadowFloor of their luminance, corruption darkening.</summary>
