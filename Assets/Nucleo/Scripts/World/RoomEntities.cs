@@ -442,9 +442,8 @@ namespace Nucleo.World
             home.localPosition = new Vector3(0, -Cells.height * 0.5f, 0.6f);
             friend = new GameObject("Friend").AddComponent<Friend>();
             friend.transform.SetParent(home, false);
-            // Warm halo over his camp fire (same additive light shader as the shafts).
-            var glow = new Material(kit.shaft);
-            glow.SetColor("_Color", NucleoPalette.Hex("f5b45c").linear); glow.SetFloat("_Intensity", 0.35f); glow.SetFloat("_Mote", 2f);
+            // His camp fire's light: the flames' own shape grown in flat steps and a warm band on the ground (luces-emisor)
+            var glow = EmitterLight.Material(kit.shaft, "f5b45c", EmitterLight.Def("fire"));
             friend.Build(kit.coat, glow, camped, true);
             arrivalPending = !camped && game != null && game.PeekArrivalRide;
             if (!camped && game != null) BuildE0(game);

@@ -71,6 +71,14 @@ namespace Nucleo.Gameplay
         [Header("Leap (jumps over the hero to the other side, lands on a marked spot; short waves)")]
         public float leapWindup = 0.9f, leapTime = 1.0f, leapArc = 4.5f, leapLandRadius = 2.0f, leapMinDistance = 6f, leapRecover = 1.0f;
         public float landWaveLife = 0.9f;
+        /// <summary>Leap body language (look only; the windup, flight time, landing spot and damage above are the contract).
+        /// leapCrouch: the last seconds of the windup he sinks into a crouch, arms back; leapDip: the quick last dip before
+        /// the spring. leapRiseFrac: share of leapTime spent going up (the fall is a little faster). leapPeak: shape of
+        /// each half of the arc, 2 = parabola, lower = a sharper apex and a shorter hang (<see cref="LeapHangTime"/>).
+        /// leapSquash / leapSquashTime: the landing squash (fraction of height) and how long it takes to spring back.</summary>
+        public float leapCrouch = 0.3f, leapDip = 0.08f, leapRiseFrac = 0.55f, leapPeak = 1.5f, leapSquash = 0.2f, leapSquashTime = 0.4f;
+        /// <summary>Seconds his pose takes to blend into each new move's (no pose snaps between moves; look only).</summary>
+        public float poseBlend = 0.15f;
 
         [Header("Cave-in (phase 2: rocks from the ceiling in a sweep across the arena, gaps between them)")]
         public float caveWindup = 1.0f, caveStagger = 0.3f, caveSpacing = 4.5f, caveWidth = 1.4f, caveRecover = 1.2f;
@@ -102,6 +110,27 @@ namespace Nucleo.Gameplay
 
         /// <summary>A telegraph scaled for the phase (phase 2 is faster), never below <see cref="MinTelegraph"/>.</summary>
         public float Telegraph(float baseTime, bool phase2) => Mathf.Max(MinTelegraph, phase2 ? baseTime * phase2TelegraphMult : baseTime);
+
+        /// <summary>Height above the take-off floor at leap time fraction <paramref name="t"/> in [0, 1]: rises to
+        /// <see cref="leapArc"/> at <see cref="leapRiseFrac"/>, back to 0 at 1 (each half shaped by <see cref="leapPeak"/>).</summary>
+        public float LeapHeight(float t)
+        {
+            t = Mathf.Clamp01(t);
+            float r = Mathf.Clamp(leapRiseFrac, 0.2f, 0.8f), u = t < r ? 1f - t / r : (t - r) / (1f - r);
+            return leapArc * (1f - Mathf.Pow(u, Mathf.Max(1.05f, leapPeak)));
+        }
+
+        /// <summary>Vertical speed (m/s) of the leap at time fraction <paramref name="t"/> (positive going up).</summary>
+        public float LeapVerticalSpeed(float t)
+        {
+            t = Mathf.Clamp01(t);
+            float r = Mathf.Clamp(leapRiseFrac, 0.2f, 0.8f), p = Mathf.Max(1.05f, leapPeak), T = Mathf.Max(0.05f, leapTime);
+            if (t < r) return leapArc * p * Mathf.Pow(1f - t / r, p - 1f) / (r * T);
+            return -leapArc * p * Mathf.Pow((t - r) / (1f - r), p - 1f) / ((1f - r) * T);
+        }
+
+        /// <summary>Seconds the leap spends in its top tenth (above 90% of <see cref="leapArc"/>): the hang.</summary>
+        public float LeapHangTime => Mathf.Pow(0.1f, 1f / Mathf.Max(1.05f, leapPeak)) * leapTime;
 
         /// <summary>Every telegraph of the fight (base values), for checks.</summary>
         public float[] Telegraphs => new[] { slamWindup, rainWindup, sweepWindup, chargeWindup, leapWindup, caveWindup };

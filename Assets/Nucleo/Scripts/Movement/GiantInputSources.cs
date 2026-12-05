@@ -153,7 +153,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp, JumpTo }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp, JumpTo, JumpPunch }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -210,6 +210,12 @@ namespace Nucleo.Movement
                     i.jumpHeld = el < 0.4f;
                     if (Mathf.Abs(s.value - x) > 0.25f) i.move = Mathf.Sign(s.value - x);
                     done = el > 0.9f;
+                    break;
+                case Kind.JumpPunch:
+                    // jump toward sign(value) and punch |value| s after the takeoff, in the air (L8's knock-down captures)
+                    i.jumpPressed = el < 0.05f; i.jumpHeld = el < 0.4f; i.move = Mathf.Sign(s.value);
+                    i.punchPressed = el >= Mathf.Abs(s.value) && el < Mathf.Abs(s.value) + 0.05f;
+                    done = el > Mathf.Max(0.9f, Mathf.Abs(s.value) + 0.3f);
                     break;
                 case Kind.Stomp:
                     // Pisotón (pisoton.md 3.2): after value seconds, down + punch (the giant must be in the air by then)

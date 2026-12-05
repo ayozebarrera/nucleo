@@ -65,7 +65,7 @@ namespace Nucleo.World
             Prop("lab-jar-round", new Vector3(16.5f, tt, LabTableZ + 0.1f), 0.5f, 10f, map);
             Prop("lab-jar-square", new Vector3(16.9f, tt, LabTableZ - 0.1f), 0.36f, 40f, map);
             Prop("lab-flask", new Vector3(17.5f, tt, LabTableZ + 0.05f), 0.34f, 0f, map);
-            Prop("lab-candles", new Vector3(17.9f, tt, LabTableZ + 0.15f), 0.26f, 70f, map);
+            var candles = Prop("lab-candles", new Vector3(17.9f, tt, LabTableZ + 0.15f), 0.26f, 70f, map);
             Lamp(new Vector3(12.9f, floor + 4.6f, LabWallZ - 0.25f), 0);
             // the dais (x 21-34): a long table, a low shelf by the door, another lamp, a brazier
             Prop("lab-table-cross", new Vector3(24.6f, dais, LabTableZ), 1.05f, 180f, map);
@@ -77,10 +77,13 @@ namespace Nucleo.World
             Prop("lab-candle", new Vector3(26.05f, t2, LabTableZ - 0.1f), 0.28f, 0f, map);
             Prop("lab-shelf-low", new Vector3(31.6f, dais, LabShelfZ), 1.4f, 180f, map, out var low);
             ShelfLoad(low, new Vector3(31.6f, dais, LabShelfZ), 1.4f, 1.9f, 23);
-            Prop("lab-brazier", new Vector3(21.9f, dais, 1.2f), 0.32f, 0f, map);
+            var brazier = Prop("lab-brazier", new Vector3(21.9f, dais, 1.2f), 0.32f, 0f, map);
             Lamp(new Vector3(28.4f, dais + 3.6f, LabWallZ - 0.25f), 1);
-            Glow(new Vector3(21.9f, dais + 0.6f, 1.0f), 3.2f, 0.1f);
-            Glow(new Vector3(17.6f, tt + 0.5f, LabTableZ - 0.2f), 3f, 0.08f);
+            // the brazier's and the candles' light: their own shapes grown in flat steps behind them, and on the floor
+            // and the table under them (luces-emisor: no discs)
+            SilhouetteGlow("LampGlow", brazier, "brazier", LampColor, LabFireK, 0.3f);
+            GroundLight("LampPool", new Vector3(21.9f, dais, 0.9f), "brazier", LampColor, LabFireK, 0.5f);
+            SilhouetteGlow("LampGlow", candles, "flame", LampColor, LabFireK, 0.3f);
         }
 
         // ------------------------------------------------------------------ the village at night (P2, P3)
@@ -108,10 +111,13 @@ namespace Nucleo.World
             Put("SkyGradient", m, skyMat, default, false);
         }
 
-        // Tuning of the village lights (design/arte/pueblo.md, section 5): street lanterns give a round, dimmer pool and
-        // a halo on the wall in flat steps, never a cone (the guards' cones must stay the clearest light of the street).
-        const float LampHaloSize = 1.9f, LampHaloIntensity = 0.3f, LampPoolW = 2.4f, LampPoolH = 0.5f, LampPoolIntensity = 0.12f;
+        // Tuning of the village lights (design/arte/pueblo.md, section 5; luces-emisor): a street lantern's head glows as
+        // its own shape grown in flat steps and throws a low band of light on the ground at its foot, never a cone or a
+        // disc (the guards' cones must stay the clearest light of the street). Steps and rhythm: luz-zonas.json "lamp".
+        /// <summary>Where a lantern's head starts, as a share of its height (its glow is the shape above it).</summary>
+        const float LampHeadFrom = 0.72f;
         const int LampMoths = 3;
+        const string LampColor = "f5b45c";
 
         /// <summary>Low mist of the night village: the haze's cold blue, not the cave's green.</summary>
         Material NightFog()
@@ -121,14 +127,14 @@ namespace Nucleo.World
             return nightFogMat;
         }
 
-        /// <summary>The light of a street lantern standing at <paramref name="foot"/> (<paramref name="h"/> tall): a stepped
-        /// warm halo on the wall around its head that flickers, a flat round pool on the ground at its foot and a few
-        /// moths circling the flame.</summary>
-        void StreetLamp(Vector3 foot, float h, int k)
+        /// <summary>The light of a street lantern standing at <paramref name="foot"/> (<paramref name="h"/> tall): its head's
+        /// own shape grown in flat warm steps just behind it (the lit edge on what stands behind), flickering on its own
+        /// period, a low band of light on the ground at its foot and a few moths circling the flame.</summary>
+        void StreetLamp(Vector3 foot, float h, int k, GameObject lamp)
         {
             var head = foot + Vector3.up * (h * 0.86f);
-            Put("LampHalo", Quad(LampHaloSize, LampHaloSize), StepGlow(LampHaloIntensity), head + new Vector3(0f, 0f, 0.35f), false);
-            Put("LampPool", Quad(LampPoolW, LampPoolH), StepGlow(LampPoolIntensity), foot + new Vector3(0f, 0.12f, -0.2f), false);
+            if (lamp != null) SilhouetteGlow("LampHalo", lamp, "lamp", LampColor, 1f, 0.3f, foot.y + h * LampHeadFrom);
+            GroundLight("LampPool", foot + new Vector3(0f, 0.1f, -0.25f), "lamp", LampColor, 1f);
             if (mothMat == null)
             {
                 mothMat = new Material(kit.mote);
@@ -147,9 +153,13 @@ namespace Nucleo.World
             Put("Moths", m, mothMat, default, false);
         }
 
-        // Warm light in three flat steps that flickers (NucleoLight mode 7), additive.
+        /// <summary>The lab's turquoise window light; half-height (m, at the tower's 6.8 m) of its glowing storey; the bell's
+        /// lantern against a street lamp.</summary>
         const string LabGlowColor = "5fb3a3";
+        const float LabStorey = 0.9f, BellLanternK = 0.75f;
 
+        /// <summary>A round light in three flat steps that flickers (NucleoLight mode 7), additive. Kept for the Aguas
+        /// muertas (HaloMat) and the Núcleo's light from below (PutUnderglow); emitters glow from their shape (RoomView.Emitters.cs).</summary>
         Material StepGlow(float intensity, string hex = "f5b45c")
         {
             var m = new Material(kit.fog);
@@ -336,15 +346,18 @@ namespace Nucleo.World
                 {
                     // sized by the tower's height, not the model's units (kits differ in scale)
                     float k = l.height / 7.2f;
-                    Put("Bell", Lathe(new[] { new Vector2(0.04f, 0f), new Vector2(0.1f, -0.06f), new Vector2(0.14f, -0.3f), new Vector2(0.24f, -0.46f), new Vector2(0.001f, -0.46f) }, 10, k),
+                    var bellGo = Put("Bell", Lathe(new[] { new Vector2(0.04f, 0f), new Vector2(0.1f, -0.06f), new Vector2(0.14f, -0.3f), new Vector2(0.24f, -0.46f), new Vector2(0.001f, -0.46f) }, 10, k),
                         M("lab.lab_brass"), bell, false);
-                    Put("BellLantern", Quad(1.6f, 1.6f), StepGlow(0.22f), bell + new Vector3(0.25f * k, -0.2f * k, -0.3f), false);
+                    // the lantern by the bell lights the bell: its shape grown in the lamp's steps, behind it
+                    SilhouetteGlow("BellLantern", bellGo, "lamp", LampColor, BellLanternK, 0.25f);
                 }
                 if (NotePoint(go, l.model, "lab", out var labWin))
                 {
-                    // a soft turquoise halo on the lab's window storey: the village's only turquoise light, read from afar
+                    // the lab's window storey glows turquoise, the village's only turquoise light, read from afar: the
+                    // storey's own outline grown in flat steps (luces-emisor), not a disc
                     float k = l.height / 6.8f;
-                    Put("LabGlow", Quad(2.6f * k, 2.6f * k), StepGlow(0.5f, LabGlowColor), labWin + new Vector3(0f, 0f, -0.4f), false);
+                    var storey = EmitterLight.FrontPoints(go, transform).FindAll(q => Mathf.Abs(q.y - labWin.y) < LabStorey * k);
+                    SilhouetteGlow("LabGlow", storey, labWin.z - 0.4f, "window", LabGlowColor, 1f);
                 }
                 if (NotePoint(go, l.model, "pulley", out var pulley))
                 {
@@ -530,13 +543,13 @@ namespace Nucleo.World
             var iron = M("lab.lab_iron");
             var arm = Put("LampArm", PrologueArt.Bar(0.5f, 0.03f, 40 + k, flat: true), iron, at + new Vector3(0f, 0.05f, 0.2f), false);
             arm.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            PutModelMapped("lab-lantern", at + new Vector3(0f, -0.52f, -0.28f), 0.5f, 20f + k * 35f, LabMap());
-            Glow(at + new Vector3(0f, -0.3f, 0.15f), 4f, 0.07f);
+            var lantern = PutModelMapped("lab-lantern", at + new Vector3(0f, -0.52f, -0.28f), 0.5f, 20f + k * 35f, LabMap());
+            // its light on the wall: the lantern's own shape grown in the lamp's steps (luces-emisor), on the wall behind it
+            SilhouetteGlow("LampGlow", lantern, "lamp", LampColor, WallLampK, 0.45f);
         }
 
-        // Warm lamplight: an additive halo in three flat amber steps falling to nothing on whatever is behind it (a smooth
-        // blob snapped by the palette read as an opaque brown disc).
-        void Glow(Vector3 at, float size, float intensity) => Put("LampGlow", Quad(size * 0.55f, size * 0.55f), StepGlow(intensity * 3f), at, false);
+        /// <summary>A wall lamp's light against a street lantern's; the lab's brazier and candles against their kinds'.</summary>
+        const float WallLampK = 0.7f, LabFireK = 0.6f;
 
         // A ring set in the wall and a chain hanging from it, its last links lying on the floor.
         void WallChain(Vector3 ring, float len, int k)

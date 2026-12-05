@@ -4,7 +4,7 @@
 # Usage: tools/qa/auditoria-grabar.sh [--only <substring>]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APP="$ROOT/Builds/macOS-test/Nucleo.app"; MAN="$ROOT/tools/qa/auditoria-manifiesto.txt"; OUT="$ROOT/Builds/auditoria"; ONLY=""
+APP="$ROOT/Builds/macOS-test/Nucleo.app"; MAN="${MAN:-$ROOT/tools/qa/auditoria-manifiesto.txt}"; OUT="${OUT:-$ROOT/Builds/auditoria}"; ONLY=""
 [[ "${1:-}" == "--only" ]] && ONLY="$2"
 K_G=PURIFICAR; K_B=PURIFICAR,LIANAS; K_S=PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS
 K_M=$K_S,AGUA; K_F=$K_M,LANZAR; K_L=$K_F,CARGA; K_K=$K_L,FUERZA; K_R=$K_K,TREPAR
