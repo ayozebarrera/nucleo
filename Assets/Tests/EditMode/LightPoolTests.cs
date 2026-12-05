@@ -25,8 +25,10 @@ namespace Nucleo.Tests
             var grieta = ZoneLight.Load().LightFor("grieta");
             Assert.That(l.exposure, Is.GreaterThan(grieta.exposure), "the fire must lift the Grieta's exposure");
             Assert.That(l.exposure, Is.InRange(0.3f, 1.2f), "exposure in the same range as a zone's");
-            // local: the screen is ~26.7 m wide at the game's zoom; the pool is the camp, not the room
-            Assert.That(l.radius[0] * 2f, Is.LessThan(16f), "pool wider than the camp: it would light the whole Grieta");
+            // local: the screen is ~26.7 m wide at the game's zoom; the pool is the camp, not the room. Since
+            // campamento-grande the camp runs ~19 m (chalk slab on the west corner to the seed's bush), so the cap is
+            // 22 m: still clearly under one screen, the rest of G1 keeps the Grieta's light
+            Assert.That(l.radius[0] * 2f, Is.LessThan(22f), "pool wider than the camp: it would light the whole Grieta");
             Assert.That(l.edge, Is.InRange(0.05f, 1f));
             Assert.That(l.steps, Is.InRange(1f, 8f), "stepped rings, few: pixel art");
             Assert.That(l.colorK, Is.InRange(0f, 1f));
