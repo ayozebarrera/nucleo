@@ -48,8 +48,15 @@ namespace Nucleo.Gameplay
         /// <summary>Frame of the last <see cref="Target"/> call (-1 = never).</summary>
         public static int TargetFrame = -1;
 
+        /// <summary>Something flying at the hero that a punch sends back (La Sombra's copied crystal, jefes-mecanicas.md
+        /// N2): where it is and the frame it was last reported in (-1 = none).</summary>
+        public static Vector2 ParryAt; public static int ParryFrame = -1;
+
+        /// <summary>Reports a thing to punch back this frame.</summary>
+        public static void Parry(int frame, Vector2 at) { if (!Active) return; ParryAt = at; ParryFrame = frame; }
+
         /// <summary>Forgets everything (a new room).</summary>
-        public static void Reset() { list.Clear(); TargetFrame = -1; State = ""; Phase = 1; }
+        public static void Reset() { list.Clear(); TargetFrame = -1; ParryFrame = -1; State = ""; Phase = 1; }
 
         /// <summary>Reports a danger for this frame (replaces the one with the same id).</summary>
         public static void Report(int frame, int id, Rect area, float eta, float lasts = 0.1f, float vx = 0f, float endX = float.NaN, bool known = false)

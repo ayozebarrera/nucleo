@@ -381,3 +381,119 @@ saltadas), `crisol-fotogramas.png` y `embestida-fotogramas.png` (a tamaño real)
   limpio (más el rebote en el lomo). Falta probarlo con mando.
 - La cuña agachada pide piernas muy abiertas (el modelo tiene piernas de una pieza, sin rodilla): mirarlo con el
   desarrollador.
+
+## N2, La Sombra del núcleo: la copia
+
+Mecánica aprobada (roadmap 2b): en la fase 3 hay un momento en que **copia la última habilidad que usó el jugador**.
+Regla de "Ritmo del juego": aviso corto, movimiento rápido, ventana de castigo generosa.
+
+**Fantasía.** La Sombra es el propio gólem hecho corrupción. Al final del combate deja de imitarlo de lejos: lo
+**lee**. Se yergue, la luz ámbar del gólem le corre por las venas, la violeta se la traga, y le devuelve su propio
+movimiento, más grande y corrupto. El jugador aprende a **elegir** qué usa, porque sabe que se lo va a devolver; y el
+que lanza piedras descubre que la copia de su lanzamiento se puede devolver de un puñetazo.
+
+Lógica pura: `Assets/Nucleo/Scripts/Gameplay/ShadowMimic.cs` (`HeroAbility`, `HeroAbilityTrack`, `MimicRules`) y
+`ShadowLogic.cs` (`ShadowBrain`: estados `MimicRead`, `MimicTelegraph`, `MimicActive`, `MimicExposed`, `MimicStagger`);
+pruebas en `Assets/Tests/EditMode/ShadowMimicTests.cs`. Vista en `Assets/Nucleo/Scripts/World/ShadowBoss.cs`
+(`MimicPose`, `ShadowMimicStone`, `ShadowPurifyBurst`). El registro de habilidades vive en `ZoneGame` (`NoteAbility`,
+en `ZoneGame.Jefes.cs`) y se le pasa a la Sombra al nacer. Números en `Assets/Nucleo/Data/sombra.json` (`mimic*`).
+Su cuerpo es el gólem del jugador con poses procedurales (no tiene clips): cada copia usa la pose del gólem para esa
+habilidad (el ovillo del pisotón, la embestida, el golpe de purificar), con anticipación y continuación propias.
+
+### Reglas
+
+1. **Qué recuerda.** Cada vez que el gólem usa una habilidad, se anota: Pisotón (al empezar), Embestida (al arrancar),
+   Lanzar (cuando la piedra sale), Purificar / Purificación profunda (cuando el golpe toca el suelo), y también las que
+   no son de combate (Trepar al saltar de una pared, Lianas al agarrarse; Glifos y Setas existen en la regla pero no se
+   usan en N2). Se recuerda durante toda la partida: tras morir, la revancha copia lo último que hizo.
+2. **Qué copia.** La última habilidad **de combate**: Pisotón → pisotón copiado, Embestida → embestida copiada, Lanzar →
+   lanzamiento copiado, Purificar → purificación copiada. Si lo último fue Glifos, Lianas, Trepar o Setas, copia la de
+   combate usada antes. Si el gólem aún no ha usado ninguna, copia el pisotón (`mimicDefault`).
+3. **Cuándo.** Solo en la fase 3 (`mimicPhase`). El primer ataque de la fase sigue siendo el suelo corrupto; el
+   **segundo** es una copia (`mimicFirst` 2) y después una de cada tres (`mimicEvery` 3: ataques 2, 5, 8...).
+4. **El aviso: la lectura.** Todas las copias empiezan igual (`mimicRead` 0,3 s): se yergue, la cabeza arriba, los
+   brazos se abren, tiembla, y la luz **ámbar del gólem** le recorre las venas y los ojos; suena `tell_sombra_copia` (el
+   tintineo del gólem al revés, tragado por la voz violeta) y, encima, el sonido del gólem de esa misma habilidad. Luego
+   el preparatorio del movimiento copiado (la violeta se come el ámbar): aviso total 0,55–0,77 s en la fase 3.
+5. **Pisotón copiado** (2 corazones el cuerpo, 1 la ola). Se hace un ovillo (`mimicStompTelegraph` 0,35 s) con una mancha
+   violeta en el suelo que **sigue al gólem** hasta el despegue; sube recto `mimicStompApex` 6 m en 0,42 s, se queda hecho
+   una bola 0,14 s y cae a plomo, los pies por delante y los brazos arriba, en 0,16 s sobre la mancha (fija desde el
+   despegue). Al caer, **una ola alta** a cada lado (`mimicWaveHeight` 1,1 m, más que la de su pisotón normal, 0,7;
+   `mimicWaveSpeed` 10 m/s, toda la sala): **se salta**. Luego se queda con las piernas hundidas y las manos en el suelo
+   `mimicStompExposed` 1,6 s.
+6. **Embestida copiada** (2 corazones). Se enrosca y se aprieta en una **bola** tan baja como el gólem
+   (`mimicChargeBallHeight` 1,6 m en pantalla, escala `mimicChargeBallScale` 0,6) y gira sobre sí misma, cada vez más
+   rápido, levantando polvo (`mimicChargeTelegraph` 0,45 s); arranca rodando al 30 % de `mimicChargeSpeed` 14 m/s y
+   llega a la punta en 0,3 s; **no frena**: sigue `mimicChargeOvershoot` 3,5 m más allá del gólem (cerca: se castiga
+   sin perseguirla), y la bola se queda tirada, mareada, hasta que se desenrosca (`mimicChargeExposed` 1,8 s); si la
+   pared llega antes, choca y se queda aturdido (`mimicChargeCrashExposed` 2,2 s). Caja de golpe del tamaño de la bola
+   (`mimicChargeHurtHeight` 1,7 m × `mimicChargeHurtWidth` 2 m): **se salta**, y caer encima rebota sin daño
+   (`mimicChargeBackBand` 0,55 m, `mimicChargeBackHop` 9 m/s), como en F6. Cruza el foso pero nunca para dentro.
+7. **Lanzamiento copiado** (1 corazón). Se lleva la mano a la espalda, **se arranca uno de sus cristales** y lo echa atrás
+   (`mimicThrowTelegraph` 0,5 s); lo suelta bajo, de lado, y vuela recto al pecho del gólem a `mimicStoneSpeed` 11 m/s.
+   **Un puñetazo lo devuelve**: se llena de la luz ámbar del gólem y vuelve recto a su pecho a `mimicReflectSpeed`
+   20 m/s; le quita `mimicReflectDamage` 4 (casi dos puñetazos) y lo **tambalea** `mimicStaggerTime` 2 s (echado atrás,
+   luego doblado sobre el pecho, temblando). Si no se devuelve, se esquiva saltando o apartándose y la ventana es más
+   corta (`mimicThrowExposed` 1,1 s). Si el gólem está a menos de `mimicThrowRoom` 6,5 m, durante el aviso da un salto
+   atrás de hasta `mimicThrowBackstep` 3,5 m (nunca al foso: se para en su borde) y, si no tiene sitio, suelta el
+   cristal antes: siempre tiene al menos ~2,5 m de recorrido para que el puñetazo llegue.
+8. **Purificación copiada** (2 corazones). Los dos puños arriba, la luz de las grietas reuniéndose, se pone de puntillas
+   (`mimicPurifyTelegraph` 0,6 s) y los clava en el suelo: cristales violetas brotan uno tras otro desde sus puños hacia
+   fuera, a los dos lados, hasta `mimicPurifyReach` 5 m de su cuerpo (`mimicPurifySpeed` 22 m/s, `mimicPurifyHeight`
+   1,4 m, `mimicPurifyActive` 0,3 s cada uno). **Se sale** corriendo en el aviso (o se salta). Luego se queda con los
+   puños clavados `mimicPurifyExposed` 1,6 s.
+9. **Castigo.** Tras cada copia la ventana da `mimicWindowHits` 3 puñetazos útiles (la normal da 2) y su respuesta de
+   "pegado a él" (CrowdGuard) no salta en ella. Al tercero se recompone, como siempre.
+10. **Sin halos ni anillos.** Todo lo copiado es violeta de la corrupción (cristales, mancha, olas, polvo); el único
+    ámbar es la luz robada en la lectura y el cristal devuelto. Las chispas del cristal devuelto son trozos, no anillos.
+
+### Ritmo (fases 1–3, regla de velocidad)
+
+`firstAttackDelay` 1,0 s (antes 1,5), `attackGap` 0,75 s (1,1), `walkSpeed` 2,8 m/s (2,2); avisos: puñetazo 0,6 s (0,8),
+pisotón 0,65 s (0,9) con 0,65 s en el aire (0,75), embestida 0,7 s (1,0) a 13 m/s (12), lanzar 0,65 s (0,9), suelo
+corrupto 0,55 + 1,0 s (0,7 + 1,2). Las ventanas de castigo no cambian.
+
+### Números de referencia
+
+| Campo | Valor | Por qué |
+|---|---|---|
+| `mimicPhase` / `mimicFirst` / `mimicEvery` | 3 / 2 / 3 | se enseña en cuanto empieza la fase; luego, sin saturar |
+| `mimicRead` | 0,3 s | un pulso que se ve, distinto de todos sus avisos |
+| `mimicStompApex` / rise / hang / drop | 6 m / 0,42 / 0,14 / 0,16 s | 0,72 s desde que la mancha se fija: da para salir |
+| `mimicWaveHeight` / `mimicWaveSpeed` | 1,1 m / 10 m/s | salto del gólem 2,3 m; más alta que la normal: se lee como "la tuya" |
+| `mimicChargeSpeed` / `mimicChargeOvershoot` | 14 m/s / 3,5 m | rápida; la bola se para a un paso del gólem (prueba `CopiedCharge_StopsCloseEnough_ToPunishWithoutAChase`) |
+| `mimicChargeBallHeight` / `mimicChargeHurtHeight` | 1,6 / 1,7 m | la bola que se ve es la que golpea; el salto (2,3 m) la pasa (prueba `CopiedCharge_RollsLowEnough_ThatAJumpClearsTheBall`) |
+| `mimicStoneSpeed` / `mimicReflectSpeed` | 11 / 20 m/s | se ve venir; vuelve rápido |
+| `mimicReflectDamage` / `mimicStaggerTime` | 4 / 2 s | el premio grande: devolverla vale más que esquivarla |
+| `mimicPurifyReach` / `mimicPurifyTelegraph` | 5 m / 0,6 s | desde sus pies se sale corriendo (6,5 m/s) en el aviso |
+| `mimic*Exposed` | 1,1–2,2 s | ventanas generosas, 3 puñetazos |
+
+### Casos límite
+
+- **Nada que copiar:** pisotón (`mimicDefault`). Si lo último fue Trepar o Lianas, la de combate anterior.
+- **Cristal devuelto** durante su rugido de fase o con él en el aire: no le hace nada (se deshace al llegar). Si le
+  quita la última vida, muere ahí.
+- **Foso abierto** (fase 3): el pisotón copiado nunca cae en el foso; la embestida lo cruza; el salto atrás del
+  lanzamiento se para en el borde.
+- **Derrota a mitad de una copia:** todo lo suyo (cristal, olas, púas) desaparece con él; la muerte es la de siempre.
+- QA: `-nucleoBossAttack mimic` fuerza copias; `-nucleoPilot combate -nucleoGuion "Wait:0.3,Stomp:0.35"` hace que el
+  gólem use una habilidad y luego pelea el piloto (`GuionThenInput`); el piloto devuelve el cristal con un puñetazo
+  (`BossHazards.Parry`). `-nucleoBossHealth 32` empieza en la fase 3 (con rugido).
+
+### Pruebas
+
+`production/qa/evidence/n2-mecanica/` (todas sin `-nucleoInvulnerable`): `copia-pisoton.mp4` (lee, se hace bola, cae;
+el gólem salta la ola y castiga), `copia-embestida.mp4` (sin invulnerabilidad: primero un golpe, el gólem quieto; luego la bola rueda y el gólem la salta limpio y castiga; `embestida-bola-fotogramas.png`),
+`copia-lanzar.mp4` (el piloto devuelve el cristal tres veces: tambaleo y castigo), `copia-purificar.mp4` (la primera
+la esquiva saliendo; la segunda le alcanza: 2 corazones), `fase3.mp4` (fase 3 sin forzar: rugido, suelo corrupto, y
+la copia del pisotón como segundo ataque), `copia-fotogramas.png` (arriba el pisotón, abajo el lanzamiento).
+
+### Pendiente de comprobar (N2)
+
+- Sensación a mano (solo pruebas, pilotos y grabaciones). Sonido nuevo `tell_sombra_copia` sintetizado y medido, sin
+  escuchar; los ecos usan los sonidos del gólem.
+- Cristal devuelto a quemarropa aligerado (destello 0,08 s, una sola rotura pequeña, chispas espaciadas en el
+  aturdimiento) y rugido de cambio de fase sin anillo: esquirlas de cristal violeta saltan de su lomo y caen
+  (`devolucion-limpia-fotogramas.png`, `rugido-fase-fotogramas.png`). La nube de polvo del rugido es grande: mirar en juego.
+- La bola es una escala del cuerpo (0,6): mirar con el desarrollador si se lee como "la Sombra hecha bola". El rebote sobre
+  la bola está en código y es el mismo de F6, pero no se ha grabado.

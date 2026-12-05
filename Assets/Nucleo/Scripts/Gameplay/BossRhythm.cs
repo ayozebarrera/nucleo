@@ -35,15 +35,20 @@ namespace Nucleo.Gameplay
 
         /// <summary>Punches landed in the current window.</summary>
         public int Hits { get; private set; }
+        int max = -1;
 
         /// <summary>A counter with this tuning (null: defaults).</summary>
         public PunishWindow(BossRhythmConfig config) { c = config ?? new BossRhythmConfig(); }
 
         /// <summary>True once the window has given every punch it gives.</summary>
-        public bool Spent => BossRhythm.WindowSpent(Hits, c.windowHits);
+        public bool Spent => BossRhythm.WindowSpent(Hits, max >= 0 ? max : c.windowHits);
 
         /// <summary>A new window opens (the boss starts recovering).</summary>
-        public void Open() => Hits = 0;
+        public void Open() { Hits = 0; max = -1; }
+
+        /// <summary>A new window that gives <paramref name="hits"/> punches instead of the usual (a bigger opening, such
+        /// as La Sombra exposed after a copy).</summary>
+        public void Open(int hits) { Hits = 0; max = Math.Max(0, hits); }
 
         /// <summary>A punch landed in the window; returns true if that punch spent it (the boss pulls himself together).</summary>
         public bool Note()
