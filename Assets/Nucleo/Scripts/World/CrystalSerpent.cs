@@ -56,6 +56,13 @@ namespace Nucleo.World
         public bool Defeated => corpse || (brain != null && brain.State == SerpentState.Defeated);
         /// <inheritdoc/>
         public bool Engaged { get => engaged; set { engaged = value; if (value) brain?.Engage(); } }
+        /// <inheritdoc/>
+        public BossStageDef Stage => cfg?.stage ?? new BossStageDef();
+        /// <inheritdoc/>
+        public float IntroRoar { get; set; } = -1f;
+        /// <inheritdoc/>
+        public Vector3 Focus => head != null ? new Vector3(head.position.x, head.position.y, 0f) : transform.position;
+        bool introSplash;
         /// <summary>True in phase 2.</summary>
         public bool Phase2 => brain != null && brain.Phase2;
         /// <summary>Name of the current state (logs and captures).</summary>
@@ -381,7 +388,14 @@ namespace Nucleo.World
             if (BossHazards.Active) PilotReport(st);
 
             // head
-            if (st == SerpentState.Dormant)
+            if (st == SerpentState.Dormant && IntroRoar > 0f)
+            {
+                // the intro: the head bursts out of the lake towards the hero's bank and rears back over the water
+                var up = new Vector2(Mathf.Lerp(home.x, pp.x, 0.3f), arena.Surface + 3.2f);
+                headPos = Vector2.SmoothDamp(headPos, up, ref headVel, 0.28f, 30f, dt);
+                if (!introSplash && headPos.y > arena.Surface - 0.4f) { introSplash = true; Splash(headPos.x, 2.4f); }
+            }
+            else if (st == SerpentState.Dormant)
             {
                 var coil = home + new Vector2(Mathf.Sin(life * 0.5f) * 3.5f, Mathf.Sin(life * 1.1f) * 0.5f);
                 headPos = Vector2.SmoothDamp(headPos, coil, ref headVel, 0.6f, 2.2f, dt);
@@ -407,6 +421,10 @@ namespace Nucleo.World
                     look = toHero; jawOpen = 40f; break;
                 case SerpentState.Rest:
                     look = new Vector2(headFacing, -0.35f); jawOpen = 12f; break; // dazed, chin on the ledge
+                case SerpentState.Dormant when IntroRoar > 0f:
+                    // the intro's roar: rears back, the jaw wide, shaking
+                    look = Vector2.Lerp(look, new Vector2(Mathf.Sign(pp.x - headPos.x) * 0.45f, 0.9f), IntroRoar);
+                    jawOpen = Mathf.Lerp(jawOpen, 40f + Mathf.Sin(life * 40f) * 3f, IntroRoar); break;
             }
             headRot = Quaternion.Slerp(headRot == Quaternion.identity ? Orient(look, ref headFacing) : headRot, Orient(look, ref headFacing), 1f - Mathf.Exp(-dt * 14f));
             head.position = new Vector3(headPos.x, headPos.y, Z);
@@ -425,7 +443,7 @@ namespace Nucleo.World
                     game.Fx.Play("drip-splash", new Vector3(brain.DiveFrom.x + jitter, arena.Surface, 0f), 1.1f + k, jitter < 0f, -1.1f);
                 }
             }
-            Glow(brain.IsTelegraph ? 0.35f + 0.65f * k : brain.IsActive ? 1f : 0f);
+            Glow(brain.IsTelegraph ? 0.35f + 0.65f * k : brain.IsActive ? 1f : st == SerpentState.Dormant ? Mathf.Max(0f, IntroRoar) : 0f);
 
             // contact: the head while it is up; the whole body during an attack
             if (!brain.IsActive && !brain.IsTelegraph) hitThisAttack = false;

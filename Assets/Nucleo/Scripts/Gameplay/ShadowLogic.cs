@@ -170,6 +170,10 @@ namespace Nucleo.Gameplay
         /// <summary>The telegraph actually used in <paramref name="phase"/>, never below <see cref="EnemyCatalog.MinTelegraph"/>.</summary>
         public float Telegraph(float baseSeconds, int phase) => Mathf.Max(EnemyCatalog.MinTelegraph, baseSeconds * TelegraphMult(phase));
 
+        /// <summary>The shared intro, title card, death beat and barriers (<see cref="BossStageDef"/>; docs/enemigos.md,
+        /// "Entrada, muerte y barreras de los jefes").</summary>
+        public BossStageDef stage = new();
+
         /// <summary>Parses the JSON (fields left out keep their defaults).</summary>
         public static ShadowConfig FromJson(string json)
         {

@@ -85,6 +85,10 @@ namespace Nucleo.Gameplay
             return Mathf.Lerp(1f, tailScale, Mathf.Pow(t, 0.85f));
         }
 
+        /// <summary>The shared intro, title card, death beat and barriers (<see cref="BossStageDef"/>; docs/enemigos.md,
+        /// "Entrada, muerte y barreras de los jefes").</summary>
+        public BossStageDef stage = new();
+
         /// <summary>Parses the JSON (fields left out keep their defaults).</summary>
         public static SerpentConfig FromJson(string json)
         {

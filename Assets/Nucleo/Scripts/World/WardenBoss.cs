@@ -62,6 +62,12 @@ namespace Nucleo.World
         /// <inheritdoc/>
         public bool Defeated => corpse || (brain != null && brain.State == WardenState.Defeated);
         /// <inheritdoc/>
+        public BossStageDef Stage => cfg?.stage ?? new BossStageDef();
+        /// <inheritdoc/>
+        public float IntroRoar { get; set; } = -1f;
+        /// <inheritdoc/>
+        public Vector3 Focus => transform.position + Vector3.up * ((cfg?.height ?? 4.4f) * 0.6f);
+        /// <inheritdoc/>
         public bool Engaged
         {
             get => engaged;
@@ -570,6 +576,15 @@ namespace Nucleo.World
             sink = 0f;
             switch (st)
             {
+                case WardenState.Dormant when IntroRoar > 0f:
+                {
+                    // the intro: he wakes, the shield gauntlet drawn back (the bash's windup), every rune and the lens ablaze
+                    float rk = IntroRoar;
+                    anim.Play("Punch", false); anim.Seek(0.35f * Mathf.Sqrt(rk)); anim.Speed = 0f;
+                    glow = rk; lensGlow = rk; targetLean = -7f * rk;
+                    Sparks(0.12f, LensPos());
+                    break;
+                }
                 case WardenState.Dormant:
                     anim.Play("Idle", true); anim.Speed = 0.5f;
                     break;

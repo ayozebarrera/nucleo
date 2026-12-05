@@ -24,6 +24,14 @@ namespace Nucleo.World
         GameObject gameObject { get; }
         /// <summary>The boss's transform (feet).</summary>
         Transform transform { get; }
+        /// <summary>The shared intro, title card, death beat and barriers: its JSON's <c>stage</c> block
+        /// (<see cref="BossStageDef"/>, docs/enemigos.md "Entrada, muerte y barreras de los jefes").</summary>
+        BossStageDef Stage { get; }
+        /// <summary>The intro's roar: 0..1 how far into its roar pose (each boss uses its own raised windup or bellow);
+        /// negative: no intro (its own idle). ZoneGame sets it every frame while the intro runs, before Engaged.</summary>
+        float IntroRoar { get; set; }
+        /// <summary>The boss's visual centre (world): the intro's camera frames it, the death burst comes out of it.</summary>
+        Vector3 Focus { get; }
     }
 
     /// <summary>
@@ -87,6 +95,9 @@ namespace Nucleo.World
 
         State st = State.Idle, leapNext;
         float stateT, nextAttack, flash, groundOffset, gaitPhase, dustT, fanClock, leapExtra;
+        // QA (captures): -nucleoBossKillAt <s> fells her s seconds after she wakes; -nucleoBossHealth <h> wakes her at h.
+        float killAt = -1f, awakeT;
+        bool qaHealthSet;
         int facing = -1, phase, fans, chargeDir;
         /// <summary>Current fight phase (0 at the start; rises at each health threshold of the config).</summary>
         public int Phase => phase;
@@ -111,6 +122,12 @@ namespace Nucleo.World
         public bool Defeated => st == State.Defeated;
         /// <inheritdoc/>
         public bool Engaged { get; set; }
+        /// <inheritdoc/>
+        public BossStageDef Stage => cfg?.stage ?? new BossStageDef();
+        /// <inheritdoc/>
+        public float IntroRoar { get; set; } = -1f;
+        /// <inheritdoc/>
+        public Vector3 Focus => BodyBounds.center + Vector3.up * 0.5f;
         /// <summary>World bounds of her body (torso, haunch, chest).</summary>
         public Bounds BodyBounds => torso != null ? RawBodyBounds() : new Bounds(transform.position + Vector3.up * 2f, new Vector3(4f, 3f, 2f));
 
@@ -269,6 +286,7 @@ namespace Nucleo.World
             if (game == null) return;
             float dt = Time.deltaTime;
             stateT += dt; flash -= dt;
+            if (Engaged && st != State.Lying && st != State.Defeated && Health > 0f) QaTick(dt);
             Vector3 player = game.PlayerPosition;
             Vector3 pos = transform.position;
             var target = new DoePose { head = Mathf.Sin(Time.time * 1.1f) * 3f };
@@ -280,7 +298,19 @@ namespace Nucleo.World
             {
                 case State.Idle:
                 {
-                    if (!Engaged) break; // dormant: grazes in place until the hero comes close
+                    if (!Engaged)
+                    {
+                        // dormant: grazes in place until the hero comes close; the intro's bellow rears her up on the
+                        // hind legs (the root attack's rise) with the antlers shaking, turned to the hero
+                        if (IntroRoar > 0f)
+                        {
+                            float rk = IntroRoar;
+                            facing = player.x >= pos.x ? 1 : -1;
+                            target.pitch = 22f * rk; target.frontFold = 0.5f * rk; target.neck = 14f * rk; target.backFold = 0.15f * rk;
+                            target.head = -12f * rk; target.shake = rk;
+                        }
+                        break;
+                    }
                     int side = player.x >= pos.x ? 1 : -1;
                     float want = Mathf.Clamp(player.x - side * cfg.keepDistance, minX, maxX);
                     float d = want - pos.x;
@@ -409,6 +439,20 @@ namespace Nucleo.World
         }
 
         bool Crossed(float mark, float dt) => stateT >= mark && stateT - dt < mark;
+
+        // -nucleoBossHealth / -nucleoBossKillAt (captures), counted from her wake.
+        void QaTick(float dt)
+        {
+            if (!qaHealthSet)
+            {
+                qaHealthSet = true;
+                if (float.TryParse(ZoneGame.QaArg("-nucleoBossHealth", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var h) && h > 0f)
+                    Health = Mathf.Min(Health, h);
+                float.TryParse(ZoneGame.QaArg("-nucleoBossKillAt", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out killAt);
+            }
+            awakeT += dt;
+            if (killAt > 0f && awakeT >= killAt) { Health = 0f; Fall(); }
+        }
         static float Pulse(float t, float a, float b) => t < a || t > b ? 0f : Mathf.Sin((t - a) / (b - a) * Mathf.PI);
 
         void Scrape()

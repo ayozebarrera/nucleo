@@ -59,6 +59,12 @@ namespace Nucleo.World
         /// <inheritdoc/>
         public bool Defeated => corpse || (brain != null && brain.State == DrownedState.Defeated);
         /// <inheritdoc/>
+        public BossStageDef Stage => cfg?.stage ?? new BossStageDef();
+        /// <inheritdoc/>
+        public float IntroRoar { get; set; } = -1f;
+        /// <inheritdoc/>
+        public Vector3 Focus => transform.position + Vector3.up * ((cfg?.height ?? 3.6f) * 0.6f);
+        /// <inheritdoc/>
         public bool Engaged
         {
             get => engaged;
@@ -471,6 +477,16 @@ namespace Nucleo.World
             float rec = brain.IsRecovering ? Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, brain.RecoverTime)) : 0f;
             switch (st)
             {
+                case DrownedState.Dormant when IntroRoar > 0f:
+                {
+                    // the intro: it straightens out of its hunch and lifts its arms high (the sweep's windup), the throat
+                    // and crystals glowing, water pouring off it
+                    float rk = IntroRoar;
+                    anim.Play("Slam", false); anim.Seek(0.4f * Mathf.Sqrt(rk)); anim.Speed = 0f;
+                    targetLean = Mathf.Lerp(10f, -8f, rk); glow = rk;
+                    Drip(0.15f);
+                    break;
+                }
                 case DrownedState.Dormant:
                     anim.Play("Idle", true); anim.Speed = 0.5f;
                     targetLean = 10f; // hunched, still

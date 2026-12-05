@@ -380,5 +380,19 @@
   "press.trailer.habilidades": "Domina 10 habilidades",
   "press.trailer.rastros": "Descubre 18 rastros\nde una historia sin palabras",
   "press.trailer.jefes": "Enfréntate a 7 jefes",
-  "press.trailer.mundo": "Purifica un mundo que despierta"
+  "press.trailer.mundo": "Purifica un mundo que despierta",
+  "boss.G11.name": "GUARDIÁN DE LA GRIETA",
+  "boss.G11.sub": "Un gólem antiguo, tomado por la corrupción",
+  "boss.B10.name": "GUARDIANA DEL BOSQUE",
+  "boss.B10.sub": "Cierva de raíces del bosque hundido",
+  "boss.L8.name": "SERPIENTE DE CRISTAL",
+  "boss.L8.sub": "Reina del lago turquesa",
+  "boss.M3.name": "EL AHOGADO",
+  "boss.M3.sub": "Lo que se hundió hace mucho",
+  "boss.R9.name": "EL ÚLTIMO CENTINELA",
+  "boss.R9.sub": "Guardián del templo del gigante",
+  "boss.F6.name": "EL CAPATAZ",
+  "boss.F6.sub": "Corrupto de la forja",
+  "boss.N2.name": "LA SOMBRA DEL NÚCLEO",
+  "boss.N2.sub": "Tu propio reflejo, hecho corrupción"
 }

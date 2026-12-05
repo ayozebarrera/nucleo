@@ -44,5 +44,21 @@
   "crucibleCycle": 7, "crucibleWarn": 1.2, "crucibleBurn": 2.6, "crucibleOffset": 0.5, "crucibleHearts": 1, "crucibleHeat": 1.4,
   "crucibleWarnSound": "lava_bubble_1", "crucibleBurnSound": "lava_bubble_3", "crucibleWarnVolume": 0.5, "crucibleBurnVolume": 0.6,
 
-  "seed": 20261204
+  "seed": 20261204,
+
+  "stage": {
+    "title": "boss.F6.name", "subtitle": "boss.F6.sub",
+    "roarSound": "boss_roar_stone", "roarVolume": 1,
+    "introSeconds": 2.8, "roarAt": 0.7, "roarEnd": 2.2, "roarShake": 0.45,
+    "cameraIn": 0.6, "cameraOut": 0.5, "cameraBias": 0.75,
+    "titleAt": 0.85, "titleHold": 1.25, "titleFade": 0.3,
+    "barsPx": 34, "barsIn": 0.35, "barsOut": 0.45,
+    "shortSeconds": 0.8, "shortRoarAt": 0.1, "shortShake": 0.3,
+    "hitstop": 0.15, "slowSeconds": 0.6, "slowScale": 0.3, "slowEase": 0.15,
+    "flashPeak": 0.5, "flashSeconds": 0.4, "flashSteps": 3,
+    "deathShake": 0.6, "deathBoom": "boss_death_boom",
+    "burstAt": 0.78, "burstShards": 16, "burstMotes": 80, "burstSpread": 1.98,
+    "palette": ["141010", "3a2a24", "ff6a1a", "ffb060", "ffd27a"],
+    "barriersOpenAt": 0.9, "barrierRise": 0.35, "barrierSink": 0.35
+  }
 }

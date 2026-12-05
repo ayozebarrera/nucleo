@@ -39,6 +39,7 @@ import gen_zonas_musica as ZM  # noqa: E402
 import gen_agua_sfx as A  # noqa: E402
 import gen_mundo_sfx as W  # noqa: E402
 import gen_mundo_vivo as MV  # noqa: E402
+import gen_jefes_intro as JI  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(REPO, "Assets", "Audio")
@@ -238,6 +239,15 @@ for v in range(3):
     add("Sfx", f"lava_bubble_{v+1}", lambda v=v: W.lava_bubble(v), T_DRIP)
     add("Sfx", f"rockfall_far_{v+1}", lambda v=v: W.rockfall_far(v), T_DRIP)
 add("Sfx", "core_heartbeat", W.core_heartbeat, T_STEP)
+
+# The bosses' shared stage (gen_jefes_intro.py, docs/enemigos.md "Entrada, muerte y barreras de los jefes"): the intro
+# roars and the death boom as loud as the big hits, the burst and the barrier slam as actions, the barrier sinking softer.
+JEFES_INTRO = {
+    "boss_roar_stone": T_BIG, "boss_roar_beast": T_BIG, "boss_roar_shadow": T_BIG, "boss_death_boom": T_BIG,
+    "boss_burst": T_ACT, "barrier_slam": T_ACT, "barrier_open": T_TELL,
+}
+for nm, tgt in JEFES_INTRO.items():
+    add("Sfx", nm, getattr(JI, nm), tgt)
 
 LOOP_SR = SR_HALF = dsp.SR // 2   # Music and Ambience are stored at 22.05 kHz to keep Assets/Audio under ~25 MB
 

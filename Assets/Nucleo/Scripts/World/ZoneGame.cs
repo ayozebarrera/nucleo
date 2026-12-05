@@ -124,6 +124,8 @@ namespace Nucleo.World
         // QA (captures): -nucleoHudHit / -nucleoHudHeal <s>, -nucleoBossBar <health>[,<ghost>[,<flash 0|1>]].
         float hudHitAt = -1f, hudHealAt = -1f; float[] bossBarArg; BossBarConfig bossBarCfg;
         float heartStonePickupAt = -1f; // -nucleoHeartStonePickup <s>: a forced pickup for captures
+        float bossIntroAtArg; // -nucleoBossIntroAt <s>: the boss stays asleep until that capture time (ZoneGame.Jefes.cs)
+        float bossWakeArg; // -nucleoBossWake <m>: the boss notices the hero from this far (captures of the barriers by a door)
         [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel, cangrejoModel, medusaModel, anguilaModel, dracoModel, murcielagoModel, escoriaModel, centinelaModel, capatazModel, centinelaJefeModel, ahogadoModel, tentaculoModel;
         EnemyCatalog enemyCatalog = new();
 
@@ -502,6 +504,8 @@ namespace Nucleo.World
             if (int.TryParse(ArgValue("-nucleoHeartStones", ""), out int stones)) state.heartStones = Mathf.Max(0, stones);
             HeartStones.Reconcile(state, heartCfg);
             heartStonePickupAt = float.Parse(ArgValue("-nucleoHeartStonePickup", "-1"), CultureInfo.InvariantCulture);
+            bossIntroAtArg = float.Parse(ArgValue("-nucleoBossIntroAt", "0"), CultureInfo.InvariantCulture);
+            bossWakeArg = float.Parse(ArgValue("-nucleoBossWake", "0"), CultureInfo.InvariantCulture);
             hudHitAt = float.Parse(ArgValue("-nucleoHudHit", "-1"), CultureInfo.InvariantCulture);
             hudHealAt = float.Parse(ArgValue("-nucleoHudHeal", "-1"), CultureInfo.InvariantCulture);
             RootsArgs();
@@ -1053,7 +1057,7 @@ namespace Nucleo.World
             groundTrail.Clear(); amberChunk = null; // the old chunk goes with the old room
             // Off at once (Destroy waits for the end of the frame): the old room's colliders must not catch anything of the new one.
             if (room != null) { room.gameObject.SetActive(false); Destroy(room.gameObject); }
-            bossGates.Clear();
+            BossStageReset(); // docs/enemigos.md "Entrada, muerte y barreras": no intro, no death beat, no barriers carried over
             combo.Reset();
             relics.Clear(); // children of the old room
             if (guardian != null) Destroy(guardian.gameObject);
@@ -1210,6 +1214,7 @@ namespace Nucleo.World
                     guardian = golem;
                 }
             }
+            BuildBarriers(def); // every exit of a boss room, open until the fight engages
             // The prologue's scripted scenes (the cell, the streets, the edge of the crack).
             sceneLock = false;
             giant.InputLocked = talking != null;
@@ -1881,7 +1886,7 @@ namespace Nucleo.World
             // mezcla.md 3.2.1: lower and later than boss_defeat, so the two D-major sweeps do not mask each other's motif.
             Nucleo.Audio.NucleoAudio.Current?.PlayAfter(0.8f, "purify_slam", bossAt, 0.6f);
             field.Strike(bossAt, Time.time, 14f);
-            UnlockBossRoom();
+            OpenBarriersForGood();
             foreach (var e in room.Entities)
                 if (e is AltarEntity)
                 {
@@ -2096,7 +2101,6 @@ namespace Nucleo.World
         string toast; float toastT;
         const float ToastSeconds = 1.5f, ToastFade = 0.4f;
         SaveEntity restingAt;
-        readonly List<GameObject> bossGates = new();
         /// <summary>Horizontal distance (m) at which a waiting boss notices the hero.</summary>
         const float BossWakeDistance = 13f;
         /// <summary>The fight's music (phase 1, the switches at the boss's phase changes, the theme after victory).</summary>
@@ -2114,64 +2118,6 @@ namespace Nucleo.World
             DrownedBoss drowned => drowned.Phase2 ? 1 : 0,
             _ => 0,
         };
-
-        // Boss rooms close every exit with fallen rock once the fight starts, and open them when it ends.
-        void LockBossRoom()
-        {
-            Sfx("gate_close", giant.transform.position);
-            var am = Nucleo.Audio.NucleoAudio.Current;
-            if (am != null)
-            {
-                bossMusic = new BossMusicTracker(am.Mix);
-                am.SetMusic(bossMusic.Start(room.Def.id), am.Mix.bossMusicFade);
-            }
-            var g = room.Grid;
-            foreach (var e in room.Def.exits)
-            {
-                var cells = g.Cells(c => c == e.door[0]);
-                var r = RoomGrid.Bounds(cells);
-                char side = g.DoorSide(e.door[0]);
-                // fill the door and one cell inwards
-                if (side == 'L') r.xMax += 1; if (side == 'R') r.xMin -= 1; if (side == 'B') r.yMax += 2; if (side == 'T') r.yMin -= 1;
-                var go = new GameObject("BossGate");
-                go.transform.SetParent(room.transform, false);
-                go.transform.localPosition = new Vector3(r.center.x, r.center.y, 0f);
-                var col = new GameObject("Solid"); col.transform.SetParent(go.transform, false); col.transform.localPosition = new Vector3(0, 0, 0.5f);
-                col.AddComponent<BoxCollider>().size = new Vector3(r.width, r.height, 3f);
-                for (int i = 0; i < 4; i++)
-                {
-                    var rock = new GameObject("Rock");
-                    rock.transform.SetParent(go.transform, false);
-                    rock.transform.localPosition = new Vector3(ProcMesh.Hash(i, 1, 0, 77) * r.width * 0.3f, -r.height * 0.5f + (i + 0.5f) * r.height / 4f, 0f);
-                    rock.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(700 + i, new Vector3(r.width + 0.6f, r.height / 4f + 0.5f, 2.6f), 1, 0.2f);
-                    rock.AddComponent<MeshRenderer>().sharedMaterial = kit.rockDark;
-                }
-                bossGates.Add(go);
-            }
-            Shake(0.25f);
-        }
-
-        void UnlockBossRoom()
-        {
-            Sfx("gate_open", giant.transform.position);
-            foreach (var go in bossGates)
-            {
-                if (go == null) continue;
-                // Only the rocks fly off as chunks. The gate's "Solid" collider must die with the gate: detaching every
-                // child (as before) left it in the doorway, so after the fight the bottom door (vines to G7) and the
-                // right exit stayed walled by invisible colliders.
-                var rocks = new List<Transform>();
-                foreach (Transform rock in go.transform) if (rock.GetComponent<MeshRenderer>() != null) rocks.Add(rock);
-                foreach (var rock in rocks)
-                {
-                    rock.SetParent(room.transform, true);
-                    rock.gameObject.AddComponent<Chunk>().velocity = new Vector3(UnityEngine.Random.Range(-3f, 3f), UnityEngine.Random.Range(2f, 6f), 0f);
-                }
-                foreach (var c in go.GetComponentsInChildren<Collider>()) c.enabled = false;
-                Destroy(go);
-            }
-            bossGates.Clear();
-        }
 
         /// <summary>
         /// Marks something the giant can interact with: a small crystal over it and, at the bottom centre, "Pulsa E para
@@ -2631,7 +2577,7 @@ namespace Nucleo.World
             if (options.Open) options.HandleInput(); // the Options screen over the pause takes the input (Esc closes it, not the pause)
             else if (!escUsedByScreen && ControlKeys.Pressed(GameAction.Pause)) SetPaused(!paused);
             else if (paused) PauseChoose(pauseMenu.HandleInput());
-            Time.timeScale = paused ? 0f : 1f;
+            Time.timeScale = paused ? 0f : BossTimeScale; // a boss's killing blow: hitstop and slow motion (ZoneGame.Jefes.cs)
             if (room == null) return;
             if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (nav != null ? $" vy={giant.Motor.Velocity.y:F1}{(giant.Motor.Grounded ? " g" : "")}{(giant.InWater ? " w" : "")} piloto={nav.Status}" : "") + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : guardian is ForemanBoss gf ? " " + gf.StateName + (gf.Phase2 ? " F2" : "") : guardian is WardenBoss gw ? " " + gw.StateName + (gw.Phase2 ? " F2" : "") : guardian is ShadowBoss gsh ? " " + gsh.StateName + " F" + gsh.Phase : guardian is DrownedBoss gd ? " " + gd.StateName + (gd.Phase2 ? " F2" : "") : "")}" : ""));
 
@@ -2699,20 +2645,20 @@ namespace Nucleo.World
                 interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
                 Save();
             }
-            // The fight starts when the hero comes within sight of the boss, not on entering the room.
-            if (guardian != null && !guardian.Defeated && !guardian.Engaged
+            // The fight starts when the hero comes within sight of the boss, not on entering the room: first the intro
+            // (ZoneGame.Jefes.cs), the fight at its end. -nucleoBossIntroAt <s> keeps the boss asleep until s (captures).
+            if (guardian != null && !guardian.Defeated && !guardian.Engaged && bossIntro == null && !dying
+                && ShotClock >= bossIntroAtArg
                 && (guardian is CrystalSerpent lakeBoss
-                    ? Mathf.Abs(giant.transform.position.x - guardian.transform.position.x) < lakeBoss.WakeDistance // on the bank or under water
-                    : Mathf.Abs(giant.transform.position.x - guardian.transform.position.x) < BossWakeDistance
+                    ? Mathf.Abs(giant.transform.position.x - guardian.transform.position.x) < Mathf.Max(lakeBoss.WakeDistance, bossWakeArg) // on the bank or under water
+                    : Mathf.Abs(giant.transform.position.x - guardian.transform.position.x) < Mathf.Max(BossWakeDistance, bossWakeArg)
                       && Mathf.Abs(giant.transform.position.y - guardian.transform.position.y) < 6f))
             {
-                guardian.Engaged = true;
-                Debug.Log($"[Zone] boss engaged at hero x={giant.transform.position.x:F1}");
-                Sfx("boss_slam", guardian.transform.position, 0.8f);
-                if (bossGates.Count == 0) LockBossRoom();
+                BeginBossIntro();
             }
+            BossStageTick();
             // Boss music: the next phase's theme at the boss's phase change, started at the same position (audio-mix.json bossMusic).
-            if (guardian != null && guardian.Engaged && !guardian.Defeated && bossMusic != null)
+            if (guardian != null && guardian.Engaged && !guardian.Defeated && guardian.Health > 0f && bossDeath == null && bossMusic != null)
             {
                 var track = bossMusic.Phase(BossMusicPhaseOf(guardian));
                 var phaseAudio = Nucleo.Audio.NucleoAudio.Current;
@@ -2744,7 +2690,7 @@ namespace Nucleo.World
         void LoadTitleSet()
         {
             if (room != null) { room.gameObject.SetActive(false); Destroy(room.gameObject); }
-            bossGates.Clear();
+            BossStageReset();
             relics.Clear();
             if (guardian != null) Destroy(guardian.gameObject);
             guardian = null;
@@ -2848,6 +2794,12 @@ namespace Nucleo.World
             var g = room.Grid;
             Vector3 p = giant.transform.position;
             float look = giant.Motor.Facing * 2.0f;
+            // a boss's intro: the camera eases over to frame the boss (ZoneGame.Jefes.cs)
+            if (BossIntroFraming(out float introK, out var introFocus))
+            {
+                p = Vector3.Lerp(p, introFocus - Vector3.up * CameraFraming.Lift, introK);
+                look *= 1f - introK;
+            }
             float halfW = ViewHeight * 16f / 9f * 0.5f, halfH = ViewHeight * 0.5f;
             // the framing is shared with the near layer's placement rule (CameraFraming, NearPlacement)
             float x = g.W <= halfW * 2f ? g.W * 0.5f : Mathf.Clamp(p.x + look, halfW, g.W - halfW);
@@ -2990,6 +2942,8 @@ namespace Nucleo.World
                 edge?.DrawGui(PixelUi.Width, PixelUi.Height, Cinema.Bar);
                 PixelUi.End();
             }
+            if (bossIntro != null) { PixelUi.Begin(); DrawBossTitle(PixelUi.Width, PixelUi.Height); PixelUi.End(); } // the boss's title card
+            DrawBossFlash(); // the killing blow's flash
             DrawCaptionOver(); // -nucleoCaptionOver (ZoneGame.Grabacion.cs)
         }
 
