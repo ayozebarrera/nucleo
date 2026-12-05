@@ -16,7 +16,7 @@
    - **Entrada:** la cámara se centra en el jefe y entran las franjas de cine. Ruge con sacudida y aparece su nombre grande con un subtítulo. Son 2–3 s sin control y la música arranca con el rugido. La revancha tiene una entrada corta.
    - **Muerte:** congelado breve, cámara lenta, destello, sacudida y silencio de la música. El jefe revienta en fragmentos y luz, y luego vienen su derrota y la purificación.
    - **Barreras:** el combate cierra la sala con algo de la zona (raíces, rejas o rocas). Solo está cerrada con el jefe vivo y el combate en marcha. Al vencerlo se abre para siempre. Si el gólem muere o se recarga la partida, se reinicia abierta y se vuelve a cerrar al empezar el combate.
-2b. **Mecánica propia de cada jefe** **[cola, aprobado 2026-12-05]**: primero la revisa game-designer, para los números y para no romper lo que ya funciona.
+2b. **Mecánica propia de cada jefe** **[en marcha, rama jefes-mecanicas]**: primero la revisa game-designer, para los números y para no romper lo que ya funciona.
    - **G11:** los bloques del derrumbe sirven de plataformas temporales; el núcleo queda expuesto tras el martillazo y un golpe ahí hace daño doble.
    - **B10:** en fase 2 brotan setas en la arena para esquivar el abanico y caerle encima.
    - **L8:** en fase 2 se rompe un islote; pegarle en la cabeza en el aire la derriba.
@@ -24,7 +24,7 @@
    - **F6:** si su embestida pasa por un crisol lleno, se quema y queda aturdido.
    - **R9:** los pilares de la fase 2 sirven de plataformas para atacarle desde arriba.
    - **N2:** en la fase 3, un momento en que copia la última habilidad que usó el jugador.
-2c. **Arte del final** **[cola, aprobado 2026-12-05; después de los jefes]**:
+2c. **Arte del final** **[HECHO 2026-12-05, fusionado]**:
    - **N3:** el corazón del gigante, enorme en el fondo, latiendo en rojo y ámbar, con venas de luz por las paredes y luz que sube desde abajo. El latido del núcleo, en su punto más fuerte.
    - **N1:** que se lea; ahora está casi negra.
    - **Pozo (H):** más pardo y ceniza, con brasas pequeñas, para que el rojo del Núcleo sea un salto.
