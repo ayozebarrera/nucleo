@@ -16,7 +16,7 @@
    - **Entrada:** la cámara se centra en el jefe y entran las franjas de cine. Ruge con sacudida y aparece su nombre grande con un subtítulo. Son 2–3 s sin control y la música arranca con el rugido. La revancha tiene una entrada corta.
    - **Muerte:** congelado breve, cámara lenta, destello, sacudida y silencio de la música. El jefe revienta en fragmentos y luz, y luego vienen su derrota y la purificación.
    - **Barreras:** el combate cierra la sala con algo de la zona (raíces, rejas o rocas). Solo está cerrada con el jefe vivo y el combate en marcha. Al vencerlo se abre para siempre. Si el gólem muere o se recarga la partida, se reinicia abierta y se vuelve a cerrar al empezar el combate.
-2b. **Mecánica propia de cada jefe** **[G11 y B10 HECHOS y fusionados 2026-12-05; quedan L8, M3, F6, R9, N2, uno por tanda, tras el corazón de N3]**: primero la revisa game-designer, para los números y para no romper lo que ya funciona.
+2b. **Mecánica propia de cada jefe** **[G11, B10 y L8 HECHOS y fusionados 2026-12-05; M3 en marcha (rama m3-mecanica): el desarrollador descartó la subida del agua; ahora rana rápida con saltos, panzazo, escupitajo y resbalón en sus propios charcos, con el modelo completo y clips nuevos de Blender; quedan F6, R9 y N2]**: primero la revisa game-designer, para los números y para no romper lo que ya funciona.
    - **G11:** los bloques del derrumbe sirven de plataformas temporales; el núcleo queda expuesto tras el martillazo y un golpe ahí hace daño doble. **Hecho** y fusionado (design/combate/jefes-mecanicas.md; pruebas en production/qa/evidence/jefes-mecanicas/); falta probarlo a mano.
    - **B10:** en fase 2 brotan setas en la arena para esquivar el abanico y caerle encima. **Hecho** y fusionado (caerle encima tras rebotar la hace tropezar); falta probarlo a mano.
    - **L8:** en fase 2 se rompe un islote; pegarle en la cabeza en el aire la derriba. **Hecho** en la rama `l8-mecanica` (design/combate/jefes-mecanicas.md; pruebas en production/qa/evidence/l8-mecanica/); falta probarlo a mano.
@@ -34,6 +34,12 @@
    2. Luz que sale de las grietas y del contorno, escalonada, sin halos circulares.
    3. Pocas venas gruesas con jerarquía, por las grietas de la roca, que laten en onda desde el centro.
    4. Menos piezas, con el mismo lenguaje que la Sombra y los cristales del Núcleo.
+2e. **Auditoría de lo que se ve «programado»** **[HECHA 2026-12-05: production/qa/evidence/auditoria/auditoria.md, 16 hallazgos]**. Arreglos por tandas:
+   - Salto de G11 como ascensor: **HECHO** y fusionado.
+   - Halos redondos, Fragua en diana y rayos cruzados: **[en marcha, rama luces-emisor]**. Los rayos se conservan: solo una dirección por sala y sin tapar la tierra.
+   - Ambiente bajo el agua (burbujas, lodo, cáusticas, superficie desde abajo, medusas dentro del agua y prueba de distorsión del gólem): **[en marcha, rama bajo-agua]**.
+   - Después: venas de corrupción (4), muertes de jefe y efectos por zona (6 y 7), mesas clonadas y fondos (8, 14), serpiente rígida y cabeza que atraviesa islotes (12).
+   - Regla del proyecto: la velocidad (docs/preferencias-desarrollador.md).
 3. **Hoja de biomas** **[cola]**: una imagen vertical con todas las zonas y biomas (no todas las salas). Una captura por zona, apiladas de arriba abajo en orden de profundidad, para revisar la luz y retocar zonas. Se manda al móvil.
 4. **Rehacer el tráiler** **[espera: después de todo lo anterior y de que el desarrollador vea la hoja de biomas]**, con la luz y los jefes nuevos: el mismo guion y la música C. `trailer.mp4` queda fuera de git (ya hay 4 versiones en el historial).
 
