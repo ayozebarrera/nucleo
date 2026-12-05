@@ -551,6 +551,9 @@ namespace Nucleo.World
             BuildKit();
             var zl = ZoneLight.Install(gameObject, () => kit?.biome?.id); // light per zone (Resources/luz-zonas.json); a biome without a light block gets none
             if (zl != null) { zl.CuredK = LivingLightK; zl.StateScale = LivingStateLight; } // mundo-vivo.md A.3: the "cured" block once the zone is cured; the light by room state
+            // the shafts move a little with the camera and sway on their own (luz-zonas.json "shaftLife"); less motion
+            // when the player turned the camera shake off (the game's motion-comfort option)
+            if (zl != null) { zl.ShaftCamera = ShaftCamera; zl.ReduceMotion = () => !SettingsStore.Current.cameraShake; }
             if (audioClips != null && audioClips.Length > 0) Nucleo.Audio.NucleoAudio.Create(audioClips, transform, AudioMix.FromJson(audioMixData != null ? audioMixData.text : null));
             Fx = gameObject.AddComponent<Fx>();
             Fx.Init(spriteShader, fxSheets ?? new Texture2D[0], fxMeta ?? new TextAsset[0], ViewHeight / 360f);
@@ -2817,6 +2820,16 @@ namespace Nucleo.World
             float a = (Time.time - titleSetAt) * Mathf.PI * 2f / period;
             Vector2 f = titleFrame + new Vector2(Mathf.Sin(a) * amp, Mathf.Sin(a * 0.5f + 1f) * 0.25f); // a slow breath sideways
             return new Vector3(f.x, f.y, 0f) - Quaternion.Euler(4f, 0f, 0f) * Vector3.forward * PlaneDistance;
+        }
+
+        /// <summary>For the shafts' parallax (ShaftLife): where the camera looks on the play plane, from the room's
+        /// centre (xy, m), and the view's world size there (zw, m).</summary>
+        Vector4 ShaftCamera()
+        {
+            float vh = ViewHeight, vw = vh * Screen.width / Mathf.Max(1f, Screen.height);
+            if (rig == null || room == null || room.Grid == null) return new Vector4(0f, 0f, vw, vh);
+            var look = rig.Position + rig.Rotation * Vector3.forward * PlaneDistance;
+            return new Vector4(look.x - room.Grid.W * 0.5f, look.y - room.Grid.H * 0.5f, vw, vh);
         }
 
         Vector3 CameraTarget()

@@ -1,5 +1,16 @@
 {
  "note": "Light per zone (developer chose round-3 B, 2026-12-03): the game's normal look. One block per biome id; a biome without a block is drawn without the light pass (ruinas, nucleo come later, plan in design/arte/luz-zonas.md). Colours hex, depths in metres from the camera (play plane = 30). Pueblo: soft silver moonlight, no shafts. Grieta: cracks in the ceiling, penumbra, the darkest. Bosque: the last sunlight. Lagos: underground by day (lagos-dia, 2026-12-04, developer's idea): a vault of glowing crystals lights the lake cavern from above as brightly as the Bosque, pale turquoise shafts falling from it, indigo shadows kept from look C (developer chose C 2026-12-03).",
+ "noteShaftLife": "Living shafts (luz-rayos, 2026-12-05, design/arte/luz-zonas.md 'Haces vivos'): the shafts move a little with the camera and on their own. parallax: share of the camera's offset (m) the light's foot slides by, against the camera (0 = still on screen); parallaxMax: most it slides (m); sway: peak sway about the top (degrees); periodMin/periodMax: range of each shaft's sway and breath periods (s), out of step; breath: intensity +- share; moteGlow: extra brightness of the motes crossing a shaft; reducedMotion: factor on parallax and sway with the camera shake option off. A biome's own shaftLife block replaces only the values it sets.",
+ "shaftLife": {
+  "parallax": 0.12,
+  "parallaxMax": 3,
+  "sway": 0.8,
+  "periodMin": 6,
+  "periodMax": 12,
+  "breath": 0.15,
+  "moteGlow": 1.5,
+  "reducedMotion": 0
+ },
  "lights": [
   {
    "biome": "pueblo",
@@ -58,6 +69,11 @@
    "rimMinDepth": 28.4,
    "cured": {
     "shaftStrength": 0.4
+   },
+   "shaftLife": {
+    "sway": 0.6,
+    "breath": 0.12,
+    "periodMin": 8
    }
   },
   {
@@ -89,6 +105,10 @@
    "rimMinDepth": 28.4,
    "cured": {
     "shaftStrength": 0.7
+   },
+   "shaftLife": {
+    "sway": 1.0,
+    "breath": 0.18
    }
   },
   {
@@ -117,7 +137,12 @@
    "shadowK": 0.55,
    "contrast": 1.3,
    "rim": "c8fff0",
-   "rimK": 0.8
+   "rimK": 0.8,
+   "shaftLife": {
+    "breath": 0.2,
+    "periodMin": 7,
+    "periodMax": 11
+   }
   },
   {
    "biome": "aguas",

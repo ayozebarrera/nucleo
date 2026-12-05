@@ -1,5 +1,7 @@
 // Nucleo — additive light: god-ray shafts and floating motes (spores) for cave atmosphere.
-// Shaft mode: a quad, uv.y 0 at the source and 1 at the far end; soft edges across uv.x; slow breathing.
+// Shaft mode: a quad, uv.y 0 at the source (the object's origin) and 1 at the far end; soft edges across uv.x; slow
+// breathing; alive (NucleoShaft.hlsl, ShaftLife) it sways about its top, its foot slides a little against the camera and
+// the motes (mode 1) crossing the zone's fan catch the light.
 // Mote mode: quads whose four corners share a centre (uv1.xyz) and a seed (uv1.w); each is a camera-facing billboard
 // drifting on its own slow loop. Both discard in the rig's normal pass so they never draw outlines.
 // Water modes (agua-viva): 9 surface band (undulating line, moving foam, shore foam, the volume's light under the
@@ -47,6 +49,7 @@ Shader "Nucleo/Light"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "NucleoCommon.hlsl"
+            #include "NucleoShaft.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Color, _HaloInner, _HaloOuter, _SkyTop, _SkyHigh, _SkyLow, _SkyHorizon, _SkySteps;
                 float4 _WaterWave, _WaterLife, _WaterCaustic, _WaterRing, _WaterFoam;
@@ -102,11 +105,27 @@ Shader "Nucleo/Light"
                     float3 right = UNITY_MATRIX_V[0].xyz, up = UNITY_MATRIX_V[1].xyz;
                     p = c + (right * (v.uv.x - 0.5) + up * (v.uv.y - 0.5)) * _MoteSize;
                     o.seed = s;
+                    // a mote crossing one of the zone's shafts (the composite's fan) catches the light (ShaftLife)
+                    o.extra = float2(0, 0);
+                    if (ShaftAlive() && _NucleoShaftView.x > 0.0)
+                    {
+                        float4 cc = TransformWorldToHClip(c);
+                        float2 su = cc.xy / cc.w * float2(0.5, 0.5 * _ProjectionParams.x) + 0.5;
+                        float3 fan = ShaftFan(su, _ScreenParams.x / _ScreenParams.y);
+                        o.extra.x = fan.x * fan.y * fan.z * saturate(_NucleoLightShaft.x * 2.0) * _NucleoShaftView.x;
+                    }
                 }
                 else
                 {
                     p = TransformObjectToWorld(v.positionOS.xyz);
                     o.seed = 0;
+                    if (_Mote < 0.5 && ShaftAlive())
+                    {
+                        // a shaft (mode 0): sways about its top and its foot slides a little against the camera
+                        float3 top = TransformObjectToWorld(float3(0, 0, 0));
+                        o.seed = top.x * 1.37 + top.y * 0.71 + top.z * 2.3;
+                        p = ShaftQuadVertex(p, top, v.uv.y, o.seed);
+                    }
                 }
                 o.positionWS = p;
                 o.uv = v.uv;
@@ -311,13 +330,14 @@ Shader "Nucleo/Light"
                     // firefly: a dot that breathes and sometimes goes dark
                     float2 d = i.uv - 0.5;
                     float blink = saturate(sin(_Time.y * (0.7 + frac(i.seed * 13.0)) + i.seed * 40.0) * 1.6);
-                    a = saturate(1.0 - dot(d, d) * 4.0) * blink;
+                    a = saturate(1.0 - dot(d, d) * 4.0) * blink * (1.0 + i.extra.x);
                 }
                 else
                 {
                     float across = sin(i.uv.x * PI);
                     float along = (1.0 - i.uv.y) * saturate(i.uv.y * 6.0);
-                    float breathe = 0.85 + 0.15 * sin(_Time.y * 0.6 + i.positionWS.x);
+                    // alive (ShaftLife): its own slow breath; still: the old ripple along x
+                    float breathe = ShaftAlive() ? 0.925 * ShaftBreath(i.seed) : 0.85 + 0.15 * sin(_Time.y * 0.6 + i.positionWS.x);
                     a = across * across * along * breathe;
                 }
                 // Light is drained where the world is corrupted.

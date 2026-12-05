@@ -37,6 +37,9 @@ namespace Nucleo.Rendering
         public float rimSide = 0.6f, rimSideWidth = 1f;
         /// <summary>The zone once cured (design/narrativa/mundo-vivo.md A.3): only the values that change; none = no change.</summary>
         public ZoneLightCured cured = new();
+        /// <summary>The shafts' motion in this biome: only the values it sets replace the file's global block
+        /// (<see cref="ShaftLifeDef"/>; design/arte/luz-zonas.md "Haces vivos").</summary>
+        public ShaftLifeDef shaftLife = new();
     }
 
     /// <summary>The "cured" block of a biome's light: each value replaces the zone's own once its zone is cured; a
@@ -60,6 +63,12 @@ namespace Nucleo.Rendering
         public string note;
         /// <summary>One light per biome. A biome without an entry gets no light.</summary>
         public ZoneLightDef[] lights = Array.Empty<ZoneLightDef>();
+        /// <summary>The shafts' motion everywhere (parallax with the camera, sway, breath, motes lit in a shaft); a biome's
+        /// own block overrides it value by value.</summary>
+        public ShaftLifeDef shaftLife = new();
+
+        /// <summary>The shafts' motion for <paramref name="biome"/>: its block over the global one over the defaults.</summary>
+        public ShaftLifeDef ShaftLifeFor(string biome) => ShaftLifeDef.Resolve(shaftLife, LightFor(biome)?.shaftLife);
 
         /// <summary>The light of that biome, or null (no light block: the zone is drawn without the light pass).</summary>
         public ZoneLightDef LightFor(string biome)

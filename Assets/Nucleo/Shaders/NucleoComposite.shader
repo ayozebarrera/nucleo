@@ -5,6 +5,7 @@
 // every pixel to the limited palette (nearest in OKLab). Pixels behind the play plane snap to the biome's background
 // palette instead (one hue family for every depth band, design/arte/capas-de-vida.md) unless the full palette is clearly
 // closer (fireflies, rays, warm accents keep their colour).
+// The zone light's shafts move with the camera and on their own (NucleoShaft.hlsl, ShaftLife).
 // Target: URP 17 (Unity 6.6), any. Cost: one quad, 5 point loads + a palette loop per screen pixel. No variants.
 Shader "Nucleo/Composite"
 {
@@ -30,6 +31,7 @@ Shader "Nucleo/Composite"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "NucleoCommon.hlsl"
+            #include "NucleoShaft.hlsl"
 
             #define MAX_PALETTE 96
             TEXTURE2D(_NucleoColorTex);
@@ -100,7 +102,7 @@ Shader "Nucleo/Composite"
 
             // ---- Per-zone light (ZoneLight / Resources/luz-zonas.json, plan in design/arte/luz-zonas.md). _NucleoLight.x: 1 = the
             // current biome has a light block; 0 = none (nothing below runs). Values all come from data.
-            float4 _NucleoLight, _NucleoLightKey, _NucleoLightShaft, _NucleoLightShaftFar, _NucleoLightWarm, _NucleoLightCool, _NucleoLightGrade, _NucleoLightRim, _NucleoLightRimP;
+            float4 _NucleoLight, _NucleoLightShaftFar, _NucleoLightWarm, _NucleoLightCool, _NucleoLightGrade, _NucleoLightRim, _NucleoLightRimP;
             // Local warm pool (LightPool, e.g. the friend's camp in G1): xy centre and zw radii in low-res pixels; P: exposure at the
             // centre, steps, share on the far background, strength (0 = none); C: tint (linear) and its strength; E.x: share of the
             // radius that fades (the inside is flat full light), E.y: warm light added to the darks (firelight fills the shadows),
@@ -121,14 +123,13 @@ Shader "Nucleo/Composite"
                 float lum0 = LightLum(col);
                 float corr = saturate((max(col.r, col.b) - col.g) * 6.0) * (1.0 - smoothstep(0.03, 0.2, lum0));
                 col *= lerp(1.0 - _NucleoLightKey.z, 1.0 + _NucleoLightKey.z * 0.5, keyB);
-                // light shafts fanning down from the key (weaker on the play plane, weaker without an opening)
-                float a = atan2(d.x, -d.y);
-                float stripe = frac(a / 3.14159 * _NucleoLightShaft.y + LightNoise(a * 5.0) * 0.6);
-                float along = floor(saturate(1.2 - dist / 1.35) * 3.0 + 0.5) / 3.0;
+                // light shafts fanning down from the key (weaker on the play plane, weaker without an opening); alive
+                // (NucleoShaft.hlsl): the key slides a little against the camera, the stripes sway and breathe
+                float3 fan = ShaftFan(u, _NucleoLowSize.x / _NucleoLowSize.y);
                 float onPlane = !sky && dM < _NucleoLightRimP.y ? _NucleoLightGrade.w : 1.0;
                 float opened = _NucleoOpening.w > 0.001 ? 1.0 : _NucleoLightShaft.w;
                 float far = sky || dM > _NucleoLightShaftFar.y ? _NucleoLightShaftFar.x : 1.0;    // spare the far background
-                float shaft = (stripe < _NucleoLightShaft.z ? 1.0 : 0.0) * along * _NucleoLightShaft.x * onPlane * opened * far;
+                float shaft = fan.x * fan.y * fan.z * _NucleoLightShaft.x * onPlane * opened * far;
                 col += _NucleoLightWarm.rgb * shaft * 0.22;
                 // contrast around the pivot, then split tone
                 float lum = LightLum(col), piv = _NucleoLightGrade.y;
