@@ -590,6 +590,28 @@ def sombra_spikes():
     return _soft(_finish(x, r, 0.14), 5000)
 
 
+def tell_sombra_copia():
+    """La copia (jefes-mecanicas.md, N2): it reads the golem's move. The golem's own warm stone chime played backwards and
+    sucked in (the echo arriving first), then the same chime lower and detuned with the magenta voice rising under it:
+    the golem's light swallowed by the corruption. Short: the move's own wind-up follows at once."""
+    r = rng(44450)
+    dur = 0.55
+    n = samples(dur)
+    chime = np.zeros(n)
+    for i, m in enumerate((67, 71, 74)):
+        mix_at(chime, _litho(mf(m), 0.5, r, decay=0.35, strike=0.04) * 0.2, 0.01 * i)
+    x = np.zeros(samples(0.9))
+    rev = chime[::-1] * np.linspace(0, 1, len(chime)) ** 2
+    mix_at(x, rev * 0.8, 0.0)
+    low = _resample(chime, 0.8)
+    mix_at(x, low[:samples(0.5)] * 0.7, 0.3)
+    m = samples(0.55)
+    t = np.arange(m) / SR
+    mix_at(x, _magenta(0.55, r, 380, 1.3) * env_points(m, [(0, 0), (0.15, 1), (0.55, 0)]) * 0.3, 0.3)
+    x += lp(shaped_noise(len(x), r, -6), 220) * env_points(len(x), [(0, 0), (0.3, 1), (0.9, 0)]) * 0.25
+    return _soft(_finish(x, r, 0.16, 1.2), 5000)
+
+
 def sombra_phase():
     """It changes phase: the golem's resist echoed, a crystal growth crackle and the magenta voice swelling and falling
     (replaces resist + crystal_fall)."""

@@ -37,6 +37,17 @@ namespace Nucleo.World
         float RealDt => Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;
 
         // A new room (or the title set): no intro, no death beat, the old barriers gone with the old room.
+        // La copia (design/combate/jefes-mecanicas.md, N2): the golem's abilities as he uses them, for La Sombra to copy
+        // in phase 3. Kept for the session (a retry after a death remembers what the golem did last).
+        readonly HeroAbilityTrack heroAbilities = new();
+
+        void NoteAbility(HeroAbility a)
+        {
+            var before = heroAbilities.Last;
+            heroAbilities.Note(a);
+            if (a != before && Arg("-nucleoPilot")) Debug.Log($"[Zone] ability {a} t={Time.time:F2} (copy: {heroAbilities.LastCombat})");
+        }
+
         void BossStageReset()
         {
             if (bossIntro != null)
