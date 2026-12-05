@@ -72,8 +72,12 @@
 
 - **Ampliar el campamento (G1)**: **HECHO** y fusionado. G1 pasa a 58 de ancho, con un rincón alto para el mapa de tiza. Se ajustaron las tomas de los finales y las rutas del piloto: pedido por el desarrollador el 2026-12-05.
 - **Salas repetitivas**: revisión hecha en `design/mapa/salas-repetitivas.md`. Las zonas del Mundo C salen de cuatro plantillas: pozo de liana, pozo vacío, pasillo plano y caja.
-  - Tanda A **[en marcha]** (rama `salas-originales-a`): F2, K8, F8 y K6.
-  - Tanda B: K3, S5, F4 y M2.
+  - Tanda A: **HECHA** y fusionada:
+    - F2, «El tiro de la fragua»;
+    - F8, «Embudo de escoria»;
+    - K6, «La torre sin escalera»;
+    - K8, «El ascensor de contrapeso».
+  - Tanda B **[en marcha]** (rama `salas-originales-b`): K3, S5, F4 y M2.
   - Tanda C: S3, H2, R6 y L11/L12.
   - Tanda D: arenas de jefe, 5 salas nuevas opcionales y mecánicas nuevas (viento, losas que se hunden), que antes pasan por game-designer.
   - Decisiones R1–R4 tomadas con la opción recomendada:
