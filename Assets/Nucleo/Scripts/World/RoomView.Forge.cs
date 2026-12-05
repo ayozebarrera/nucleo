@@ -11,16 +11,31 @@ namespace Nucleo.World
     /// below the band's hill (so their outlines are cut dark against it), each kiln mouth and crucible burns, and
     /// layered smoke (darkening puffs from the chimneys and drifting bands at three depths) breaks the haze into layers.
     /// Decoration only: no colliders. Colours: the biome's <c>fallGlow</c>; the slot's material for the stone.
+    /// The light follows the molten shapes (luces-emisor; the audit's "diana"): a kiln's mouth is an arch of fire with its
+    /// own outline grown on the kiln's face and a spill on the ground; a crucible's lip holds a crusted surface of molten
+    /// metal with heat shimmering up from it; the fire behind rises along the hill's own ridge. No discs, no rings.
     /// </summary>
     public sealed partial class RoomView
     {
         /// <summary>Kiln radius against its height; anvil and crucible heights against the slot's size.</summary>
         const float KilnRadiusK = 0.15f, AnvilK = 0.3f, CrucibleK = 0.26f;
-        /// <summary>The glow behind the forge pieces: spacing (m), size (m), depth behind the mid band's back (m),
-        /// how high its centre sits over the band's hill (m) and its strength against the biome's fallGlowK.</summary>
-        const float ForgeGlowStep = 8f, ForgeGlowW = 15f, ForgeGlowH = 9f, ForgeGlowBack = 0.9f, ForgeGlowRise = 0.6f, ForgeGlowK = 1.1f;
-        /// <summary>Kiln mouth and crucible fire strength against the biome's fallGlowK.</summary>
-        const float MouthK = 2.4f, MouthHaloK = 0.8f, CrucibleFireK = 2.0f;
+        /// <summary>The glow behind the forge pieces: depth behind the mid band's back (m), how far under the ridge it starts
+        /// (m) and the ridge's sampling step (m). Its rise above the ridge and strength: luz-zonas.json "forge".</summary>
+        const float ForgeGlowBack = 0.9f, ForgeGlowUnder = 1.5f, ForgeGlowStep = 1.2f;
+        /// <summary>A kiln's mouth (against the kiln's radius): half-width and height of its arch, its sill over the
+        /// kiln's foot (share of its height).</summary>
+        const float MouthHalfW = 0.5f, MouthH = 0.85f, MouthSill = 0.13f;
+        /// <summary>The arch of a kiln's mouth (units of its half-width; x right, y up from the sill): a little pointed, never
+        /// a semicircle. Counter-clockwise from the sill's left end.</summary>
+        static readonly Vector2[] MouthArch = { new(-1f, 0f), new(1f, 0f), new(1f, 0.5f), new(0.8f, 0.8f), new(0.42f, 0.98f), new(0f, 1.06f), new(-0.42f, 0.98f), new(-0.8f, 0.8f), new(-1f, 0.5f) };
+        /// <summary>Molten metal seen from the side at a lip or a landing: a flat six-sided lens (units of its half-width and
+        /// half-height), counter-clockwise; its crust is the lens grown, its hot heart the lens shrunk.</summary>
+        static readonly Vector2[] MoltenLens = { new(-1f, 0f), new(-0.62f, -0.55f), new(0.58f, -0.5f), new(1f, 0f), new(0.66f, 0.55f), new(-0.55f, 0.5f) };
+        /// <summary>A lens's half-height against its half-width; the crust's growth and the hot heart's size (shares).</summary>
+        const float LensFlat = 0.16f, CrustGrow = 0.22f, HotShare = 0.5f;
+        /// <summary>Heat over a crucible: strands, how high (against the crucible's radius) and their width (m).</summary>
+        const int HeatStrands = 4;
+        const float HeatRise = 2.6f, HeatWidth = 0.09f;
         /// <summary>Chimney smoke: puffs per chimney, puff size (m), rise (m), how much a puff darkens what is behind it.</summary>
         const int SmokePuffs = 9;
         /// <summary>How far under the room's top a kiln chimney ends (m; up to 3 m lower at random).</summary>
@@ -53,9 +68,9 @@ namespace Nucleo.World
                         float top = Mathf.Max(h, Grid.H - ChimneyUnder - 3f * H01(k, 5, 170) - baseY);
                         var go = Put("ForgeKiln", Kiln(r, h, top), stone, new Vector3(x, baseY, z), false);
                         go.transform.localRotation = Quaternion.Euler(0f, 12f * H01(k, 4, 170), 0f);
-                        // the firing mouth low on its front, and its light round it
-                        Put("KilnHalo", Quad(r * 4.2f, r * 3.2f), FallGlowMat(MouthHaloK), new Vector3(x, baseY + 0.24f * h, z - r * 1.3f), false);
-                        Put("KilnMouth", Quad(r * 1.1f, r * 0.8f), FallGlowMat(MouthK), new Vector3(x, baseY + 0.2f * h, z - r * 1.25f), false);
+                        // the firing mouth low on its front: an arch of fire, its outline grown on the kiln's face, its spill
+                        // on the ground in front
+                        KilnMouth(new Vector3(x, baseY + MouthSill * h, z - r * 1.25f), r * MouthHalfW, r * MouthH, new Vector3(x, baseY + 0.5f, z - r * 1.4f));
                         chimneys.Add(new Vector3(x, baseY + top, z));
                         break;
                     }
@@ -66,19 +81,26 @@ namespace Nucleo.World
                     case "proc:crucible":
                     {
                         float ch = h * CrucibleK, cr = ch * 0.62f;
-                        Put("ForgeCrucible", Crucible(cr, ch), stone, new Vector3(x, baseY + 0.3f, z), false);
-                        // the molten metal at its lip and the light it throws up
-                        Put("CrucibleFire", Quad(cr * 2.2f, cr * 0.5f), FallGlowMat(CrucibleFireK), new Vector3(x, baseY + 0.3f + ch, z - cr * 0.3f), false);
-                        Put("CrucibleHalo", Quad(cr * 5f, cr * 3.6f), FallGlowMat(MouthHaloK), new Vector3(x, baseY + 0.3f + ch, z + 0.2f), false);
+                        var crucible = Put("ForgeCrucible", Crucible(cr, ch), stone, new Vector3(x, baseY + 0.3f, z), false);
+                        // the molten metal at its lip, crusted at the edge; its light on the crucible's own outline and the
+                        // heat shimmering up from the mouth
+                        var lip = new Vector3(x, baseY + 0.3f + ch, z - cr * 0.3f);
+                        Molten("CrucibleMelt", lip, cr * 0.95f);
+                        SilhouetteGlow("CrucibleGlow", crucible, "crucible", kit.biome.fallGlow, kit.biome.fallGlowK, 0.3f, baseY + 0.3f + ch * 0.45f);
+                        Heat(lip + new Vector3(0f, 0.05f, 0.1f), cr * 0.7f, cr * HeatRise);
                         break;
                     }
                 }
             }
 
-            // the fire behind them, glowing up from below the band's hill: their outlines read dark against it
+            // the fire behind them, glowing up from below the band's hill along its own ridge: their outlines read dark
+            // against it (the light is on the rock, not discs in the air)
             float gz = BandZ1[0] + ForgeGlowBack;
-            for (float x = -4f + ForgeGlowStep * 0.5f * H01(1, 1, 171); x < Grid.W + 4f; x += ForgeGlowStep * (0.8f + 0.4f * H01((int)x, 2, 171)))
-                Put("ForgeGlow", Quad(ForgeGlowW, ForgeGlowH), FallGlowMat(ForgeGlowK), new Vector3(x, BandTop(0, x) + ForgeGlowRise, gz), false);
+            var ridge = new List<Vector2>();
+            for (float x = -6f; x < Grid.W + 6f + ForgeGlowStep; x += ForgeGlowStep) ridge.Add(new Vector2(x, BandTop(0, x)));
+            var fdef = EmitterLight.Def("forge");
+            Put("ForgeGlow", EmitterLight.Ridge(ridge, ForgeGlowUnder, fdef, EmitterLight.Rhythm(new Vector3(0f, 0f, gz), fdef), seed + 171),
+                EmitterMat("forge", kit.biome.fallGlow, kit.biome.fallGlowK), new Vector3(0f, 0f, gz), false);
 
             // layered smoke: dark puffs rising from the chimneys, and drifting bands at three depths that dim the haze
             if (chimneys.Count > 0) Put("ForgeSmoke", PuffMesh(chimneys, SmokePuffs, 173, "ForgeSmoke"), SmokeMat(5f, SmokeDark, SmokeSize, SmokeRise), default, false);
@@ -87,6 +109,59 @@ namespace Nucleo.World
                 for (float x = -6f + SmokeBandStep * H01(b, 1, 174); x < Grid.W + 6f; x += SmokeBandStep * (0.75f + 0.5f * H01(b, (int)x, 175)))
                     Put("SmokeBand", Quad(SmokeBandW * (0.8f + 0.4f * H01(b, (int)x, 176)), SmokeBandH), band,
                         new Vector3(x, Grid.H * SmokeBandY[b] + 1.6f * (H01(b, (int)x, 177) - 0.5f), SmokeBandZ[b]), false);
+        }
+
+        /// <summary>A kiln's mouth: the arch at <paramref name="sill"/> (its sill's middle), <paramref name="halfW"/> wide each
+        /// side and <paramref name="h"/> high, in the molten colours (the fire bed hottest), its outline grown on the kiln's
+        /// face in the "kiln" steps, and the fire's light on the ground at <paramref name="spill"/>.</summary>
+        void KilnMouth(Vector3 sill, float halfW, float h, Vector3 spill)
+        {
+            var def = EmitterLight.Def("kiln");
+            var arch = new Vector2[MouthArch.Length];
+            for (int i = 0; i < arch.Length; i++) arch[i] = new Vector2(MouthArch[i].x * halfW, MouthArch[i].y * h);
+            var c = new Vector2(0f, h * 0.45f);
+            var rhythm = EmitterLight.Rhythm(sill, def);
+            string[] col = MoltenColors();
+            Put("KilnMouth", EmitterLight.Flat(arch, c, rhythm), EmitterMat("kiln", col[1], 1f, true), sill, false);
+            // the fire bed: the arch's lower part, hottest
+            var bed = new Vector2[arch.Length];
+            for (int i = 0; i < bed.Length; i++) bed[i] = new Vector2(arch[i].x * 0.7f, arch[i].y * 0.42f);
+            Put("KilnFire", EmitterLight.Flat(bed, new Vector2(0f, h * 0.2f), rhythm), EmitterMat("kiln", col[0], 1f, true), sill + new Vector3(0f, 0f, -0.02f), false);
+            Put("KilnGlow", EmitterLight.Glow(arch, c, def, rhythm), EmitterMat("kiln", kit.biome.fallGlow, kit.biome.fallGlowK), sill + new Vector3(0f, 0f, 0.05f), false);
+            GroundLight("KilnSpill", spill, "kiln", kit.biome.fallGlow, kit.biome.fallGlowK, halfW * 2f);
+        }
+
+        /// <summary>Molten metal seen from the side at <paramref name="at"/>, <paramref name="halfW"/> m each side: a flat
+        /// lens in the surface colour, its crust round it a step darker and a hot streak in its heart (exact palette colours,
+        /// opaque).</summary>
+        void Molten(string name, Vector3 at, float halfW)
+        {
+            var def = EmitterLight.Def("molten");
+            var lens = new Vector2[MoltenLens.Length];
+            for (int i = 0; i < lens.Length; i++) lens[i] = new Vector2(MoltenLens[i].x * halfW, MoltenLens[i].y * halfW * LensFlat);
+            var rhythm = EmitterLight.Rhythm(at, def);
+            string[] col = MoltenColors();
+            var crust = Nucleo.VisualTest.ProcMesh.Dilate(lens, halfW * LensFlat * CrustGrow * 2f);
+            Put(name + "Crust", EmitterLight.Flat(crust, Vector2.zero, rhythm), EmitterMat("molten", col[2], 1f, true), at + new Vector3(0f, 0f, 0.02f), false);
+            Put(name, EmitterLight.Flat(lens, Vector2.zero, rhythm), EmitterMat("molten", col[1], 1f, true), at, false);
+            var hot = new Vector2[lens.Length];
+            for (int i = 0; i < hot.Length; i++) hot[i] = new Vector2(lens[i].x * HotShare + halfW * 0.12f, lens[i].y * HotShare);
+            Put(name + "Hot", EmitterLight.Flat(hot, new Vector2(halfW * 0.12f, 0f), rhythm), EmitterMat("molten", col[0], 1f, true), at + new Vector3(0f, 0f, -0.02f), false);
+        }
+
+        /// <summary>Heat shimmering up from a mouth at <paramref name="at"/>: faint strands swaying in a wave that runs up.</summary>
+        void Heat(Vector3 at, float halfW, float h)
+        {
+            var def = EmitterLight.Def("heat");
+            Put("ForgeHeat", EmitterLight.Shimmer(halfW, h, HeatStrands, HeatWidth, EmitterLight.Rhythm(at, def), 1f, seed + Mathf.RoundToInt(at.x * 13f)),
+                EmitterMat("heat", kit.biome.fallGlow, kit.biome.fallGlowK), at, false);
+        }
+
+        /// <summary>The molten colours (hottest, surface, crust) of luz-zonas.json "molten", or the forge's palette ramp.</summary>
+        string[] MoltenColors()
+        {
+            var c = EmitterLight.Def("molten").colors;
+            return c != null && c.Length >= 3 ? c : new[] { "ffd08a", "f0963a", "7a3814" };
         }
 
         /// <summary>A darkening smoke material (NucleoLight mode <paramref name="mode"/>: 5 rising puffs, 2 a soft bank):

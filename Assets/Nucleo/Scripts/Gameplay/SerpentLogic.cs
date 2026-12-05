@@ -55,6 +55,36 @@ namespace Nucleo.Gameplay
         [Header("Rest (after every attack the head lies on a ledge, dazed: the punish window)")]
         public float restTime = 1.5f, restAbove = 0.9f, restOut = 1.4f, retreatTime = 0.6f;
 
+        [Header("Knock-down (design/combate/jefes-mecanicas.md, L8): a punch on the head while she is in the air")]
+        /// <summary>The head counts as in the air during the dive's leap with its centre at least this high over the water.</summary>
+        public float knockMinAbove = 0.6f;
+        /// <summary>The fall: the head pops up this much (m) and comes down under this gravity (m/s², heavier than the
+        /// shards' so it drops like stone).</summary>
+        public float knockPop = 0.7f, knockGravity = 30f;
+        /// <summary>A ledge edge facing the water within this (m, horizontal) of the head catches her chin; farther, she
+        /// flops on the water.</summary>
+        public float knockReach = 5f;
+        /// <summary>Stunned: how long she lies there and the damage multiplier of punches on the head meanwhile (the
+        /// fall included).</summary>
+        public float stunTime = 1.2f, stunMult = 2f;
+        /// <summary>Where the head lies: on a ledge's lip (centre this far above its top and in from its edge, the
+        /// neck draped over the edge into the water), or afloat (centre this far above the surface).</summary>
+        public float stunAbove = 0.55f, stunIn = 0.6f, stunFloat = 0.35f;
+        /// <summary>The last seconds of the stun, she gathers herself (the head lifts and shakes): the anticipation of the
+        /// retreat.</summary>
+        public float stunRecover = 0.3f;
+
+        [Header("Islet break (phase 2; design/combate/jefes-mecanicas.md, L8)")]
+        /// <summary>True: in phase 2 one islet cracks and breaks.</summary>
+        public bool isletBreak = true;
+        /// <summary>The warning (cracks, crumble shake, grit) and how long the pieces take to fall out of sight.</summary>
+        public float isletWarn = 1.0f, isletFall = 2.2f;
+        /// <summary>Pieces it breaks into.</summary>
+        public int isletPieces = 3;
+        /// <summary>The hero counts as on an islet (so that one is spared) when its feet are within this (m) of its sides
+        /// and between its top and this far above it.</summary>
+        public float isletHeroMargin = 1.0f, isletHeroAbove = 4.5f;
+
         /// <summary>Seed of its choices (the same fight every run).</summary>
         public int seed = 20261203;
 
@@ -171,6 +201,45 @@ namespace Nucleo.Gameplay
             return x > OpenMinX && x < OpenMaxX;
         }
 
+        /// <summary>True for an islet: a ledge with open water at both of its edges (not a bank).</summary>
+        public bool IsIslet(SerpentLedge l) => EdgeFacesWater(l, -1) && EdgeFacesWater(l, 1);
+
+        /// <summary>The islets, left to right.</summary>
+        public List<SerpentLedge> Islets()
+        {
+            var o = new List<SerpentLedge>();
+            foreach (var l in Ledges) if (IsIslet(l)) o.Add(l);
+            return o;
+        }
+
+        /// <summary>Forgets a ledge (an islet that breaks): no attack aims at it and no rest lies on it from now on.</summary>
+        public bool RemoveLedge(SerpentLedge l)
+        {
+            int i = Ledges.FindIndex(p => p.X0 == l.X0 && p.X1 == l.X1 && p.Top == l.Top);
+            if (i < 0) return false;
+            Ledges.RemoveAt(i);
+            return true;
+        }
+
+        /// <summary>Where a falling head comes to rest near <paramref name="head"/>: on the lip of the nearest ledge edge
+        /// that faces the water within <paramref name="reach"/> m and is not above the head (centre <paramref name="above"/>
+        /// over its top and <paramref name="inward"/> in from the edge), else afloat on the water under it.
+        /// <paramref name="side"/> is the edge's side (-1 left, +1 right; 0 afloat) and <paramref name="edge"/> its x and
+        /// top.</summary>
+        public Vector2 FallPoint(Vector2 head, float reach, float above, float inward, float afloat, out int side, out Vector2 edge)
+        {
+            Vector2 best = new(ClampOpen(head.x, 1f), Surface + afloat); float bestD = float.MaxValue;
+            side = 0; edge = new Vector2(best.x, Surface);
+            foreach (var l in Ledges)
+                foreach (int s in new[] { -1, 1 })
+                {
+                    if (!EdgeFacesWater(l, s) || l.Top > head.y + 0.5f) continue;
+                    float ex = s < 0 ? l.X0 : l.X1, x = ex - s * Mathf.Min(inward, l.Width * 0.5f), d = Mathf.Abs(x - head.x);
+                    if (d <= reach && d < bestD) { bestD = d; best = new Vector2(x, l.Top + above); side = s; edge = new Vector2(ex, l.Top); }
+                }
+            return best;
+        }
+
         /// <summary>Clamps x into open water, <paramref name="margin"/> from its ends.</summary>
         public float ClampOpen(float x, float margin = 1f) => Mathf.Clamp(x, OpenMinX + margin, OpenMaxX - margin);
 
@@ -254,6 +323,35 @@ namespace Nucleo.Gameplay
             }
         }
 
+        /// <summary>The body settles onto <paramref name="path"/> (a polyline from the head back): every trail point
+        /// moves <paramref name="k"/> (0..1) of the way to the point of the path at the same distance from the head (past
+        /// the path's end, straight on along its last leg). Knocked down, nothing holds the body up: it drapes where it
+        /// fell.</summary>
+        public void Drape(IReadOnlyList<Vector2> path, float k)
+        {
+            if (path == null || path.Count < 2 || k <= 0f) return;
+            k = Mathf.Clamp01(k);
+            float s = 0f;
+            for (int i = 1; i < trail.Count; i++)
+            {
+                s += Vector2.Distance(trail[i - 1], trail[i]);
+                trail[i] = Vector2.Lerp(trail[i], PathAt(path, s), k);
+            }
+        }
+
+        /// <summary>The point <paramref name="s"/> m along <paramref name="path"/> (straight on past its end).</summary>
+        public static Vector2 PathAt(IReadOnlyList<Vector2> path, float s)
+        {
+            for (int i = 1; i < path.Count; i++)
+            {
+                float d = Vector2.Distance(path[i - 1], path[i]);
+                if (s <= d || i == path.Count - 1)
+                    return d > 1e-5f ? path[i - 1] + (path[i] - path[i - 1]) / d * s : path[i - 1];
+                s -= d;
+            }
+            return path[path.Count - 1];
+        }
+
         /// <summary>The point <paramref name="distance"/> m behind the head along the trail, and the direction the body
         /// runs there (toward the head).</summary>
         public Vector2 At(float distance, out Vector2 forward)
@@ -276,7 +374,7 @@ namespace Nucleo.Gameplay
     }
 
     /// <summary>The serpent's states.</summary>
-    public enum SerpentState { Dormant, Swim, DiveTelegraph, DiveLeap, SweepTelegraph, SweepActive, SpitTelegraph, SpitActive, Rest, Retreat, Defeated }
+    public enum SerpentState { Dormant, Swim, DiveTelegraph, DiveLeap, SweepTelegraph, SweepActive, SpitTelegraph, SpitActive, Rest, Retreat, Defeated, Knocked, Stunned }
 
     /// <summary>The serpent's attacks.</summary>
     public enum SerpentAttack { Dive, Sweep, Spit }
@@ -290,6 +388,8 @@ namespace Nucleo.Gameplay
     /// SweepTelegraph → SweepActive     (telegraph over)        SweepActive → Rest   (swing over)
     /// SpitTelegraph  → SpitActive      (telegraph over)        SpitActive  → Rest   (all shards out)
     /// Rest           → Retreat         (rest over)             Retreat     → Swim   (back under)
+    /// DiveLeap       → Knocked         (a punch on the head in the air, <see cref="TryKnockDown"/>)
+    /// Knocked        → Stunned         (the fall is over)      Stunned     → Retreat (stun over)
     /// any            → Defeated        (health 0; final)
     /// </code>
     /// </summary>
@@ -301,7 +401,7 @@ namespace Nucleo.Gameplay
         float nextAttack, tel, swimT;
         int sweepSide, shardsOut;
         SerpentAttack lastAttack = SerpentAttack.Spit;
-        bool hasLast;
+        bool hasLast, retreatFromLip;
 
         /// <summary>Current state and the time spent in it.</summary>
         public SerpentState State { get; private set; } = SerpentState.Dormant;
@@ -341,6 +441,43 @@ namespace Nucleo.Gameplay
         public Vector2 RestAt { get; private set; }
         /// <summary>Forces every attack to be this one (captures).</summary>
         public SerpentAttack? Forced;
+        /// <summary>The knock-down: where the head was hit, where it comes to rest, its launch velocity and the fall's length.</summary>
+        public Vector2 KnockFrom { get; private set; }
+        /// <summary>See <see cref="KnockFrom"/>.</summary>
+        public Vector2 KnockTo { get; private set; }
+        /// <summary>See <see cref="KnockFrom"/>.</summary>
+        public Vector2 KnockVelocity { get; private set; }
+        /// <summary>See <see cref="KnockFrom"/>.</summary>
+        public float KnockTime { get; private set; }
+        /// <summary>True if the knocked head came down on the water (not on a ledge's lip).</summary>
+        public bool KnockAfloat { get; private set; }
+        /// <summary>The ledge edge the head fell on: its side (-1 left, +1 right; 0 afloat) and its x and top.</summary>
+        public int KnockSide { get; private set; }
+        /// <summary>See <see cref="KnockSide"/>.</summary>
+        public Vector2 KnockEdge { get; private set; }
+
+        /// <summary>Where the body lies while she is stunned, from the head back: on a ledge, along the lip to its edge,
+        /// over it and down into the water, then away under the surface; afloat, just under the surface behind the head
+        /// (away from <paramref name="facing"/>, the way the snout points).</summary>
+        public List<Vector2> DrapePath(int facing)
+        {
+            float under = arena.Surface - 0.7f;
+            if (KnockSide == 0)
+                return new List<Vector2> { KnockTo, new(KnockTo.x - facing * 1.6f, arena.Surface - 0.25f), new(KnockTo.x - facing * 9f, under) };
+            int o = KnockSide; float ex = KnockEdge.x, top = KnockEdge.y;
+            return new List<Vector2>
+            {
+                KnockTo, new(ex + o * 0.15f, top + 0.3f), new(ex + o * 0.75f, top - 0.8f), new(ex + o * 1.05f, Mathf.Min(top - 1.8f, under + 0.3f)),
+                new(ex + o * 1.3f, under), new(ex + o * 9f, under - 0.3f),
+            };
+        }
+        /// <summary>True while she is down (falling or stunned): punches on the head do <see cref="SerpentConfig.stunMult"/>.</summary>
+        public bool Vulnerable => State is SerpentState.Knocked or SerpentState.Stunned;
+        /// <summary>Multiplier of the damage a punch on the head does now.</summary>
+        public float DamageMult => Vulnerable ? c.stunMult : 1f;
+        /// <summary>0..1 through the gathering at the end of the stun (0 before it, outside the stun).</summary>
+        public float RecoverProgress => State == SerpentState.Stunned && c.stunRecover > 0f
+            ? Mathf.Clamp01((StateTime - (c.stunTime - c.stunRecover)) / c.stunRecover) : 0f;
 
         /// <summary>A shard to spit this frame: from the mouth toward the target.</summary>
         public event Action<Vector2> Spit;
@@ -355,14 +492,47 @@ namespace Nucleo.Gameplay
         /// <summary>The hero came close: the fight starts.</summary>
         public void Engage() { if (State == SerpentState.Dormant) Enter(SerpentState.Swim); }
 
-        /// <summary>A punch on the head: health goes down by <paramref name="amount"/>; returns true if that beat it.</summary>
+        /// <summary>A punch on the head: health goes down by <paramref name="amount"/> times <see cref="DamageMult"/>
+        /// (more while she is down); returns true if that beat it.</summary>
         public bool Hit(float amount)
         {
             if (State == SerpentState.Defeated) return false;
-            Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount));
+            Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount) * DamageMult);
             if (Health > 0f) return false;
             Enter(SerpentState.Defeated);
             return true;
+        }
+
+        /// <summary>QA (captures): the fight starts at this health (phase 2 below <see cref="SerpentConfig.phase2Health"/>).</summary>
+        public void StartAt(float health) { if (State != SerpentState.Defeated) Health = Mathf.Clamp(health, 1f, 100f); }
+
+        /// <summary>True while the head is in the air: the dive's leap, its centre <see cref="SerpentConfig.knockMinAbove"/>
+        /// over the water.</summary>
+        public bool Airborne(Vector2 head) => State == SerpentState.DiveLeap && head.y >= arena.Surface + c.knockMinAbove;
+
+        /// <summary>A punch landed on the head at <paramref name="head"/> (call after <see cref="Hit"/>): if she is in the air
+        /// she is knocked down and true is returned. The head pops up <see cref="SerpentConfig.knockPop"/> and falls under
+        /// <see cref="SerpentConfig.knockGravity"/> onto the nearest ledge lip within reach, or onto the water.</summary>
+        public bool TryKnockDown(Vector2 head)
+        {
+            if (!Airborne(head)) return false;
+            KnockFrom = head;
+            KnockTo = arena.FallPoint(head, c.knockReach, c.stunAbove, c.stunIn, c.stunFloat, out int side, out var edge);
+            KnockAfloat = side == 0; KnockSide = side; KnockEdge = edge;
+            float g = Mathf.Max(1f, c.knockGravity);
+            float apex = Mathf.Max(KnockFrom.y, KnockTo.y) + Mathf.Max(0f, c.knockPop);
+            float up = Mathf.Sqrt(2f * (apex - KnockFrom.y) / g), down = Mathf.Sqrt(2f * (apex - KnockTo.y) / g);
+            KnockTime = Mathf.Max(0.1f, up + down);
+            KnockVelocity = new Vector2((KnockTo.x - KnockFrom.x) / KnockTime, g * up);
+            Enter(SerpentState.Knocked);
+            return true;
+        }
+
+        /// <summary>Point of the knocked head's fall <paramref name="t"/> s after the hit (a true parabola under gravity).</summary>
+        public Vector2 KnockPoint(float t)
+        {
+            t = Mathf.Clamp(t, 0f, KnockTime);
+            return KnockFrom + KnockVelocity * t + 0.5f * Mathf.Max(1f, c.knockGravity) * t * t * Vector2.down;
         }
 
         void Enter(SerpentState s) { State = s; StateTime = 0f; }
@@ -443,12 +613,26 @@ namespace Nucleo.Gameplay
                     if (StateTime >= c.restTime) Enter(SerpentState.Retreat);
                     break;
                 case SerpentState.Retreat:
-                    HeadTarget = new Vector2(arena.ClampOpen(head.x, 0.5f), arena.Surface - 1.6f);
+                    // off a lip she fell on: first out over the edge (never down through the rock), then under
+                    if (retreatFromLip && StateTime < c.retreatTime * 0.45f)
+                        HeadTarget = new Vector2(KnockEdge.x + KnockSide * 1.4f, KnockEdge.y + 0.7f);
+                    else HeadTarget = new Vector2(arena.ClampOpen(head.x, 0.5f), arena.Surface - 1.6f);
                     if (StateTime >= c.retreatTime)
                     {
+                        retreatFromLip = false;
                         Enter(SerpentState.Swim);
                         nextAttack = c.attackGap * (Phase2 ? c.phase2GapMult : 1f);
                     }
+                    break;
+                case SerpentState.Knocked:
+                    HeadExact = true;
+                    HeadTarget = KnockPoint(StateTime);
+                    if (StateTime >= KnockTime) { HeadTarget = KnockTo; Enter(SerpentState.Stunned); }
+                    break;
+                case SerpentState.Stunned:
+                    HeadExact = true;
+                    HeadTarget = KnockTo;
+                    if (StateTime >= c.stunTime) { retreatFromLip = KnockSide != 0; Enter(SerpentState.Retreat); }
                     break;
                 case SerpentState.Defeated:
                     HeadTarget = head; HeadSpeed = 0f;
@@ -532,6 +716,88 @@ namespace Nucleo.Gameplay
                 for (float d = c.spitMinDistance; d <= c.spitMaxDistance; d += 0.5f)
                     if (arena.ClearAbove(px + s * d)) return px + s * d;
             return arena.ClampOpen(px + side * c.spitMinDistance, 1.5f);
+        }
+    }
+    /// <summary>Life of the islet that breaks: Whole → Warning (cracks, shaking, grit; still solid) → Falling (no
+    /// longer solid; the pieces fall into the lake) → Gone.</summary>
+    public enum IsletPhase { Whole, Warning, Falling, Gone }
+
+    /// <summary>
+    /// L8's islet break (design/combate/jefes-mecanicas.md, L8): when phase 2 has begun and the serpent is under water
+    /// (swimming between attacks, so her head never rests on it), one islet cracks for <see cref="SerpentConfig.isletWarn"/>
+    /// s and breaks. Never the islet the hero is on or over (it waits while every islet is taken); of the rest, the one
+    /// nearest the hero (the break happens where they look). At the warning the islet leaves the arena's ledges, so no
+    /// sweep, rest or knock-down aims at it. Pure rules (SerpentLogicTests); the view is CrystalSerpent / IsletBreakView.
+    /// </summary>
+    public sealed class SerpentIsletBreak
+    {
+        readonly SerpentConfig c;
+        readonly SerpentArena arena;
+        readonly List<SerpentLedge> islets;
+        bool calledOff;
+
+        /// <summary>The islets of the arena when the fight began, left to right.</summary>
+        public IReadOnlyList<SerpentLedge> Islets => islets;
+        /// <summary>Index in <see cref="Islets"/> of the one that breaks, or -1 before it is chosen.</summary>
+        public int Target { get; private set; } = -1;
+        /// <summary>Where the break is.</summary>
+        public IsletPhase Phase { get; private set; } = IsletPhase.Whole;
+        /// <summary>Seconds in the current phase.</summary>
+        public float T { get; private set; }
+        /// <summary>True while the chosen islet still holds the hero up (whole or cracking).</summary>
+        public bool Solid => Phase is IsletPhase.Whole or IsletPhase.Warning;
+        /// <summary>0..1 through the warning (1 once falling).</summary>
+        public float CrackK => Phase == IsletPhase.Warning ? Mathf.Clamp01(T / Mathf.Max(0.01f, c.isletWarn)) : Phase >= IsletPhase.Falling ? 1f : 0f;
+
+        /// <summary>The break for <paramref name="arena"/>, tuned by <paramref name="config"/>.</summary>
+        public SerpentIsletBreak(SerpentConfig config, SerpentArena arena)
+        {
+            c = config ?? new SerpentConfig(); this.arena = arena;
+            islets = arena != null ? arena.Islets() : new List<SerpentLedge>();
+        }
+
+        /// <summary>True if the feet at <paramref name="feet"/> are on or over islet <paramref name="l"/>.</summary>
+        public bool HeroOn(SerpentLedge l, Vector2 feet) =>
+            feet.x >= l.X0 - c.isletHeroMargin && feet.x <= l.X1 + c.isletHeroMargin && feet.y >= l.Top - 0.5f && feet.y <= l.Top + c.isletHeroAbove;
+
+        /// <summary>The islet to break with the hero's feet at <paramref name="feet"/>: the nearest one they are not on, or -1.</summary>
+        public int Choose(Vector2 feet)
+        {
+            int best = -1; float bestD = float.MaxValue;
+            for (int i = 0; i < islets.Count; i++)
+            {
+                var l = islets[i];
+                if (HeroOn(l, feet)) continue;
+                float d = Mathf.Abs((l.X0 + l.X1) * 0.5f - feet.x);
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>Advances the break. <paramref name="phase2"/>: the fight is in phase 2; <paramref name="serpentUnder"/>:
+        /// her head is under water (swimming); <paramref name="defeated"/>: a break still cracking is called off.
+        /// Returns true on the frame the warning starts.</summary>
+        public bool Tick(float dt, bool phase2, bool serpentUnder, Vector2 feet, bool defeated = false)
+        {
+            T += dt;
+            switch (Phase)
+            {
+                case IsletPhase.Whole:
+                    if (!c.isletBreak || calledOff || defeated || !phase2 || !serpentUnder || islets.Count == 0) break;
+                    int i = Choose(feet);
+                    if (i < 0) break;
+                    Target = i; Phase = IsletPhase.Warning; T = 0f;
+                    arena.RemoveLedge(islets[i]);
+                    return true;
+                case IsletPhase.Warning:
+                    if (defeated) { Phase = IsletPhase.Whole; T = 0f; calledOff = true; break; } // called off for good (Target stays: the cracked islet)
+                    if (T >= c.isletWarn) { Phase = IsletPhase.Falling; T = 0f; }
+                    break;
+                case IsletPhase.Falling:
+                    if (T >= c.isletFall) { Phase = IsletPhase.Gone; T = 0f; }
+                    break;
+            }
+            return false;
         }
     }
 }

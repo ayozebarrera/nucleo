@@ -169,7 +169,9 @@ namespace Nucleo.Tests
             Assert.IsFalse(h.IsPeak("N2")); Assert.IsFalse(h.IsPeak("N1")); Assert.IsFalse(h.IsPeak(""));
             Assert.AreEqual(2, h.peakEvery.Length);
             Assert.Less(h.peakEvery[1], h.every[0], "more often than anywhere else");
-            Assert.Greater(h.peakGlow, 1f); Assert.GreaterOrEqual(h.peakRoomGlow, 1f);
+            Assert.Greater(h.peakGlow, 1f);
+            // no round glow round the golem on the beat: it read as a second, stray heartbeat (developer 2026-12-05)
+            Assert.AreEqual(0f, h.roomGlow); Assert.AreEqual(0f, h.peakRoomGlow);
         }
 
         [Test]

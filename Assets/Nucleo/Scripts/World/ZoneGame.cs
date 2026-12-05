@@ -886,8 +886,8 @@ namespace Nucleo.World
             kit.mote.SetColor("_Color", Hex("d4e3a0").linear); kit.mote.SetFloat("_Intensity", 0.9f);
             kit.mote.SetColor("_Color", Hex("c8f07a").linear); kit.mote.SetFloat("_Intensity", 1.2f);
             kit.mote.SetFloat("_Mote", 1f); kit.mote.SetFloat("_MoteSize", 0.13f); kit.mote.SetFloat("_Drift", 0.9f);
-            relicHalo = new Material(lightShader);
-            relicHalo.SetColor("_Color", Hex("f5b45c").linear); relicHalo.SetFloat("_Intensity", 0.45f); relicHalo.SetFloat("_Mote", 2f);
+            // a relic's light grows from its own shape and breathes slowly (luces-emisor; luz-zonas.json "relic")
+            relicHalo = EmitterLight.Material(new Material(lightShader), "f5b45c", EmitterLight.Def("relic"));
             kit.fog = new Material(lightShader);
             kit.fog.SetColor("_Color", Hex("9fd8c8").linear); kit.fog.SetFloat("_Intensity", 0.09f); kit.fog.SetFloat("_Mote", 2f);
             kit.drip = new Material(lightShader);

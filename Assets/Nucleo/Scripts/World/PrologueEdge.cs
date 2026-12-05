@@ -280,7 +280,9 @@ namespace Nucleo.World
     /// <summary>Little things of the prologue's sets built by code: the brass lantern with its halo, the additive glow.</summary>
     static class PrologueProps
     {
-        /// <summary>A small brass lantern with a warm flame and a halo of <paramref name="halo"/> m.</summary>
+        /// <summary>A small brass lantern with a warm flame; its light is its own shape grown in the lamp's flat steps
+        /// (luces-emisor), <paramref name="halo"/> m across scaling the steps (1.4 the lamp's own), flickering on its own
+        /// period.</summary>
         public static GameObject Lantern(ZoneGame game, RoomView room, Transform parent, float halo, float glow = 0.3f)
         {
             var root = new GameObject("Lantern");
@@ -291,9 +293,23 @@ namespace Nucleo.World
             Part(root.transform, ProcMesh.Rock(7, new Vector3(0.13f, 0.18f, 0.13f), 1, 0.04f), flame, Vector3.zero);
             Part(root.transform, ProcMesh.Rock(8, new Vector3(0.17f, 0.05f, 0.17f), 1, 0.04f), brass, new Vector3(0f, 0.11f, 0f));
             Part(root.transform, ProcMesh.Rock(9, new Vector3(0.15f, 0.04f, 0.15f), 1, 0.04f), brass, new Vector3(0f, -0.1f, 0f));
-            Part(root.transform, Halo(halo), Glow(room, "f5b45c", glow), new Vector3(0f, 0f, 0.3f));
-            root.AddComponent<Flicker>();
+            var def = EmitterLight.Def("lamp");
+            EmitterLight.GlowUnder(root.transform, Emitter(room, "lamp", "f5b45c", glow / 0.3f), def, 0.3f, ++lanternSalt * 7919, halo / LanternHalo);
             return root;
+        }
+
+        /// <summary>The halo size (m) a lantern's lamp steps are written for.</summary>
+        const float LanternHalo = 1.4f;
+        /// <summary>Each lantern's own rhythm (they are built before they are placed).</summary>
+        static int lanternSalt;
+
+        /// <summary>The emitter light (NucleoLight mode 13) of <paramref name="kind"/> in that colour, at a share of its strength.</summary>
+        public static Material Emitter(RoomView room, string kind, string hex, float k)
+        {
+            var def = EmitterLight.Def(kind);
+            var m = EmitterLight.Material(room.Kit.shaft, hex, def);
+            m.SetFloat("_Intensity", def.intensity * k);
+            return m;
         }
 
         /// <summary>The additive light material of the room's shafts, tinted; <paramref name="mode"/> is the shader's _Mote.</summary>
@@ -327,16 +343,5 @@ namespace Nucleo.World
             return m;
         }
 
-        /// <summary>A lantern's halo that breathes like a flame.</summary>
-        public sealed class Flicker : MonoBehaviour
-        {
-            Material halo; float seed, base0;
-            void Start()
-            {
-                var r = GetComponentsInChildren<MeshRenderer>();
-                halo = r[r.Length - 1].material; base0 = halo.GetFloat("_Intensity"); seed = transform.position.x;
-            }
-            void Update() { if (halo != null) halo.SetFloat("_Intensity", base0 * (0.82f + 0.12f * Mathf.Sin(Time.time * 9f + seed) + 0.06f * Mathf.Sin(Time.time * 21f + seed * 2f))); }
-        }
     }
 }

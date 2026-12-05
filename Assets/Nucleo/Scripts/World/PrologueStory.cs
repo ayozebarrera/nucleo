@@ -345,8 +345,10 @@ namespace Nucleo.World
                     var mat = game.MakeToon("0e4f5c", "22a6a6", "4fd0c4", "f2d27a");
                     mat.SetFloat("_CorruptImmune", 1f);
                     PrologueProps.Part(go, ProcMesh.Rock(31, new Vector3(0.2f, 0.14f, 0.18f), 1, 0.1f), mat, Vector3.zero);
-                    var halo = PrologueProps.Glow(room, "4fd0c4", 0.22f);
-                    PrologueProps.Part(go, PrologueProps.Halo(0.9f), halo, new Vector3(0f, 0.05f, 0.25f));
+                    // its light is the stone's own shape grown in flat steps (luces-emisor); its strength is driven below
+                    var halo = PrologueProps.Emitter(room, "stone", "4fd0c4", 1f);
+                    halo.SetFloat("_Intensity", 0.22f);
+                    EmitterLight.GlowUnder(go, halo, EmitterLight.Def("stone"), 0.25f, Mathf.RoundToInt(p.x * 10f));
                     stoneMats.Add(mat); stoneMats.Add(halo);
                     stonesSync = p.value > 0f;
                     break;
@@ -361,7 +363,7 @@ namespace Nucleo.World
                     if (p.value > 0f) glass.SetColor("_Emission", NucleoPalette.Hex("f5b45c") * 0.8f);
                     PrologueProps.Part(go, ProcMesh.Rock(51, new Vector3(0.16f, 0.2f, 0.16f), 1, 0.04f), glass, new Vector3(0f, 0.1f, 0f));
                     PrologueProps.Part(go, ProcMesh.Rock(52, new Vector3(0.07f, 0.1f, 0.07f), 1, 0.04f), glass, new Vector3(0f, 0.24f, 0f));
-                    if (p.value > 0f) PrologueProps.Part(go, PrologueProps.Halo(0.8f), PrologueProps.Glow(room, "f5b45c", 0.25f), new Vector3(0f, 0.12f, 0.2f));
+                    if (p.value > 0f) EmitterLight.GlowUnder(go, PrologueProps.Emitter(room, "stone", "f5b45c", 1f), EmitterLight.Def("stone"), 0.2f, Mathf.RoundToInt(p.x * 10f) + 1);
                     break;
                 }
                 case "lantern":
@@ -698,7 +700,7 @@ namespace Nucleo.World
                 stoneMats[i].SetColor("_Emission", NucleoPalette.Hex("4fd0c4") * 0.6f * k);
                 stoneMats[i + 1].SetFloat("_Intensity", 0.22f * k);
             }
-            // lanterns (their flames breathe on their own, PrologueProps.Flicker): the far ones are carried and sway
+            // lanterns (their flames flicker on their own periods, EmitterLight): the far ones are carried and sway
             for (int i = 0; i < swaying.Count; i++)
             {
                 var (tr, home) = swaying[i];

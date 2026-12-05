@@ -1,4 +1,4 @@
-# Mecánicas propias de los jefes: G11 y B10
+# Mecánicas propias de los jefes: G11, B10 y L8
 
 Decisión del desarrollador (2026-12-05): cada jefe tiene su propia mecánica, al estilo de Hollow Knight (patrones como
 los de las Mantis Lords, plataformas que aparecen para ayudar a esquivar). Esta nota cubre los dos primeros jefes, los
@@ -117,9 +117,77 @@ raíces y se le cae encima.
 - Muerte del gólem: la sala se recarga y las setas se van con la jefa.
 - `-nucleoBossAttack charge|root|spore|leap` fuerza un ataque (capturas); `-nucleoBossHealth 60` empieza en la fase 2.
 
+## L8, Serpiente de cristal: el islote que se rompe y el golpe en el aire
+
+**Fantasía.** Herida, la serpiente arrastra el lago consigo: uno de los islotes se agrieta y se hunde. Pero cuando salta
+fuera del agua queda expuesta: el gólem que la espera en un islote y le acierta en la cabeza en pleno salto la tumba
+sobre la roca, y ahí la castiga.
+
+Todo vive en `serpiente.json` (`SerpentConfig`); reglas puras en `SerpentLogic.cs` (`SerpentIsletBreak`,
+`SerpentBrain.TryKnockDown`, `SerpentChain.Drape`; pruebas en `SerpentLogicTests`); vista en `CrystalSerpent.cs`,
+`IsletBreakView.cs` y `RoomView.Islets.cs` (la sala suelta el islote como piezas sin que nada se mueva).
+
+### Reglas
+
+1. **Se rompe un islote, una vez.** Con la fase 2 ya empezada (`phase2Health` 50) y la serpiente nadando bajo el agua
+   (nunca mientras su cabeza descansa en un borde), se agrieta **un** islote (`isletBreak`). Nunca el islote en el que
+   está el gólem ni sobre el que salta (`isletHeroMargin` 1 m a los lados, hasta `isletHeroAbove` 4,5 m por encima);
+   de los demás, el más cercano al gólem (se rompe donde mira). Si todos están ocupados, espera.
+2. **Aviso.** `isletWarn` 1,0 s: grietas de luz del cristal del lago (turquesa, en tres pasos, como todo brillo del
+   juego) bajan en zigzag por la cara del islote donde se partirá, tiembla cada vez más y se hunde un poco, y caen
+   piedrecitas de su panza al agua. Sigue siendo sólido durante el aviso. Desde el primer instante deja de contar para
+   la serpiente: ni barrido, ni descanso, ni caída aturdida sobre él.
+3. **Se rompe.** Deja de ser sólido y se parte en `isletPieces` 3 trozos (con sus hierbas, setas y raíces): el del medio
+   cae primero y los de fuera se vuelcan hacia dentro, todos con gravedad, una salpicadura al tocar el agua, frenados y
+   hundiéndose fuera de la vista; el pilar se rinde y se hunde. Nada queda flotando ni nubes de polvo colgadas.
+   `isletFall` 2,2 s después ya no queda nada.
+4. **Arena transitable.** En L8 el gólem tiene AGUA (nada) y SETAS: si estaba encima cuando cae (porque saltó durante el
+   aviso), cae 5 m al agua sin daño y nada. Las dos orillas, el otro islote (con su seta sumergida) y las dos puertas
+   siguen igual; la seta sumergida del islote roto lanza hacia arriba como siempre y se vuelve a caer al agua.
+5. **Golpe en el aire: la derriba.** Mientras salta (el arco del salto, `DiveLeap`) con el centro de la cabeza a
+   `knockMinAbove` 0,6 m o más sobre el agua, un puñetazo en la cabeza la derriba (una vez por salto). El puñetazo que la
+   derriba hace daño normal; destello, chispas, sacudida.
+6. **Caída con peso.** La cabeza da un respingo de `knockPop` 0,7 m y cae en parábola con `knockGravity` 30 m/s², el
+   hocico hacia abajo, hasta el **borde** con agua más cercano a `knockReach` 5 m (la cabeza queda **sobre la roca**,
+   `stunIn` 0,6 m dentro del borde, `stunAbove` 0,55 m sobre él, y el cuello cuelga por el borde hasta el agua); si no
+   hay ninguno, cae **de panza al agua** (`stunFloat` 0,35 m sobre la superficie, el cuerpo flotando detrás). Al llegar:
+   golpe de piedra (sacudida, `land_heavy`, polvo de aterrizaje) o gran salpicadura, y el cráneo se aplasta un instante.
+7. **Aturdida.** `stunTime` 1,2 s en el suelo: la cabeza abajo, la mandíbula floja, los ojos apagados que parpadean, un
+   temblor que se va apagando. No hace daño por contacto. Los puñetazos en la cabeza hacen **×`stunMult` 2** (también
+   durante la caída). Los últimos `stunRecover` 0,3 s se recompone (levanta la cabeza y la sacude: la anticipación) y
+   vuelve al agua; si estaba sobre un borde, sale primero por fuera del borde (nunca atraviesa la roca).
+
+### Números de referencia
+
+| Campo | Valor | Por qué |
+|---|---|---|
+| `isletBreak` / `isletWarn` / `isletFall` / `isletPieces` | true / 1,0 s / 2,2 s / 3 | aviso de ~1 s pedido; trozos que se leen |
+| `isletHeroMargin` / `isletHeroAbove` | 1 m / 4,5 m | "sobre el islote" incluye el salto (2,3 m) y el rebote de seta |
+| `knockMinAbove` | 0,6 m | "en el aire": la cabeza fuera del agua, no al asomar |
+| `knockPop` / `knockGravity` | 0,7 m / 30 m/s² | respingo y caída pesada (~0,5 s desde un islote) |
+| `knockReach` | 5 m | de un islote o una orilla casi siempre cae en un borde, a mano del gólem |
+| `stunTime` / `stunMult` / `stunRecover` | 1,2 s / ×2 / 0,3 s | como el tropiezo de B10; da para 2–3 puñetazos dobles |
+| `stunAbove` / `stunIn` / `stunFloat` | 0,55 / 0,6 / 0,35 m | la barbilla en la roca, alcanzable con un puñetazo normal |
+
+### Casos límite
+
+- El gólem está en el islote elegido cuando acaba el aviso (saltó a él durante el aviso): cae con los trozos al agua,
+  sin daño, y nada (AGUA). Nunca se elige el islote en el que está al empezar.
+- Vencida mientras el islote se agrieta: la rotura se anula (se queda entero, las grietas se apagan). Si ya caía,
+  termina de caer.
+- Muerte del gólem o recarga: la sala se reconstruye entera, con los dos islotes. La sala vencida también los tiene.
+- Golpe en el aire lejos de todo borde: cae al agua, flotando; un gólem que nada a su lado puede pegarle.
+- Golpe con la cabeza aún al ras del agua (por debajo de `knockMinAbove`): daño normal, sin derribo.
+- QA: `-nucleoBossHealth <h>` (ahora también en L8) empieza con esa vida (45: fase 2, el islote se agrieta enseguida);
+  `-nucleoBossAttack dive|sweep|spit`; el piloto `guion` tiene el paso nuevo `JumpPunch:<s>` (saltar y pegar en el
+  aire a los s segundos; signo = dirección).
+- Pruebas: `production/qa/evidence/l8-mecanica/` (`isla.mp4`, `cabeza.mp4` y capturas).
+
 ## Pendiente de comprobar
 
 - Sensación a mano (solo pilotos y capturas). Audio de los efectos nuevos (clips existentes, sin escuchar).
+- L8: el golpe en el aire solo se probó con el piloto (el gólem en el islote, la cabeza pasando a su lado); el salto
+  con puñetazo desde la orilla no llegó a acertar en las pruebas: la ventana desde la orilla es estrecha.
 
 ## M3, El Ahogado: la rana
 

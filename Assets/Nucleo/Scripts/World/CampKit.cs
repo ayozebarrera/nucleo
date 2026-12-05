@@ -324,26 +324,22 @@ namespace Nucleo.World
             if (p.aim) root.AddComponent<CampAim>();
             if (!string.IsNullOrEmpty(p.halo) && kit.shaft != null)
             {
-                // the same additive light as the camp fire's halo
-                var glow = new Material(kit.shaft);
-                glow.SetColor("_Color", NucleoPalette.Hex(p.halo).linear); glow.SetFloat("_Intensity", p.haloGlow); glow.SetFloat("_Mote", 2f);
-                float r = p.haloRadius;
-                var q = new Mesh { name = "CampHalo" };
-                q.vertices = new[] { new Vector3(-r, -r, 0), new Vector3(r, -r, 0), new Vector3(-r, r, 0), new Vector3(r, r, 0) };
-                q.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
-                q.triangles = new[] { 0, 2, 1, 1, 2, 3 };
-                var h = new GameObject("Halo");
-                h.transform.SetParent(parent, false);
-                h.transform.localPosition = at + new Vector3(0f, want.y * 0.5f, 0.15f);
-                h.AddComponent<MeshFilter>().sharedMesh = q;
-                h.AddComponent<MeshRenderer>().sharedMaterial = glow;
-                if (p.pulse)
+                // its light (luces-emisor): the piece's own shape grown in the camp's flat steps, just behind it (no disc);
+                // haloRadius (m) scales the steps against the 0.5 m they are written for
+                var def = EmitterLight.Def("camp");
+                var glow = EmitterLight.Material(kit.shaft, p.halo, def);
+                glow.SetFloat("_Intensity", p.haloGlow * def.intensity);
+                var h = EmitterLight.GlowUnder(root.transform, glow, def, 0.15f, Mathf.RoundToInt((at.x + at.y * 3f) * 17f), p.haloRadius / CampGlowRadius);
+                if (h != null && p.pulse)
                 {
                     var hp = h.AddComponent<CampPulse>();
-                    hp.mat = glow; hp.prop = "_Intensity"; hp.fullF = p.haloGlow; hp.floor = view.pulseFloor;
+                    hp.mat = glow; hp.prop = "_Intensity"; hp.fullF = p.haloGlow * def.intensity; hp.floor = view.pulseFloor;
                 }
             }
         }
+
+        /// <summary>The halo radius (m) the camp's glow steps (luz-zonas.json "camp") are written for.</summary>
+        const float CampGlowRadius = 0.5f;
     }
 
     /// <summary>The camp's state in the running game: its data, the count of camp conversations of this visit, and the
