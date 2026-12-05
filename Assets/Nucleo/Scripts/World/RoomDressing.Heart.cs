@@ -62,7 +62,7 @@ namespace Nucleo.World
         /// <summary>The beat's pulse: speed (m/s); along the grooves and joints, the share toward white-hot and the band's
         /// width (m); on the crystal and the glow behind (reds to amber, ambers to white), share and width (m: the flush
         /// lingers); on the veins.</summary>
-        const float WaveSpeed = 11f, SeamWave = 0.9f, SeamWaveWidth = 3f, FlushWave = -0.6f, FlushWidth = 4.5f, WaveVein = 0.8f, VeinWaveWidth = 2.6f;
+        const float WaveSpeed = 6f, SeamWave = 0.9f, SeamWaveWidth = 3f, FlushWave = -0.6f, FlushWidth = 4.5f, WaveVein = 0.8f, VeinWaveWidth = 2.6f;
 
         /// <summary>Veins: glow radius (m) at the root of a trunk and of a branch; the crack's dark lips against the glow;
         /// how much the glow thins to its tip; the crack's jog (degrees) along each leg; branches' turn (degrees) and
@@ -187,7 +187,7 @@ namespace Nucleo.World
                     Vector2[] g = { new(side * GrooveX, dir * RingOut * 0.9f), new(side * GrooveX, dir * far) };
                     HP("PillarGrooveLip", ProcMesh.Ribbon(g, RingOut * R, GrooveLipW, c + new Vector3(0f, 0f, zg + 0.01f), R), lip);
                     HP("PillarGroove", ProcMesh.Ribbon(g, RingOut * R, GrooveW, c + new Vector3(0f, 0f, zg), R),
-                        Pulse(HeartFlat(LightAmber), SeamWave, SeamWaveWidth, true));
+                        Pulse(HeartFlat(LightRed), WaveVein, SeamWaveWidth, true)); // red at rest: the beat's white band runs clearly down and up them
                 }
             }
 
