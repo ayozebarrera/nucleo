@@ -6,7 +6,7 @@
 
 ## 0. Cola actual (2026-12-05, tarde)
 
-1. **Rayos de luz que se mueven** **[en marcha]** (rama `luz-rayos`): sutiles pero visibles. Paralaje con la cámara, balanceo, respiración y polvo que cruza el haz.
+1. **Rayos de luz que se mueven** **[HECHO 2026-12-05, fusionado; aprobado por el desarrollador]**: sutiles pero visibles. Paralaje con la cámara, balanceo, respiración y polvo que cruza el haz.
 1b. **Arte por zonas** **[en marcha, rama arte-zonas, aprobado 2026-12-05]**: la regla es que a más profundidad, más oscuridad, con dos bolsas de luz como respiro (Bosque y Lagos).
    - **Grieta:** exposición de 0,32 a unos 0,55, con algo más de fuerza en los rayos.
    - **Bosque:** no se toca.
