@@ -403,6 +403,10 @@ namespace Nucleo.World
         // ------------------------------------------------------------------ light
         // far.rays: soft shafts falling from the opening, set between the mid trees and the far trees (z 7-11) so the
         // mid layer cuts them; rooms with the light flag get four brighter ones, the rest two faint ones.
+        /// <summary>Extra width (m) of a shaft quad's bounds: its foot slides and sways in the shader (ShaftLife), so
+        /// it is not culled at the screen's edge while part of it still shows.</summary>
+        public const float ShaftSwayRoom = 12f;
+
         void BuildLight(bool lit)
         {
             int count = lit ? 4 : 2;
@@ -417,7 +421,7 @@ namespace Nucleo.World
                 m.vertices = new[] { new Vector3(-width / 2, 0, 0), new Vector3(width / 2, 0, 0), new Vector3(-width * 0.9f, -len, 0), new Vector3(width * 0.9f, -len, 0) };
                 m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
                 m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
-                m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(width * 2, len, 1));
+                m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(width * 2 + ShaftSwayRoom, len, 1)); // room for the sway and parallax (ShaftLife)
                 var go = Put("LightShaft", m, mat, new Vector3(x, Grid.H + 2f, z), false);
                 go.transform.localRotation = Quaternion.Euler(0, 0, -12f - 5f * H01(k, 4, 88));
             }

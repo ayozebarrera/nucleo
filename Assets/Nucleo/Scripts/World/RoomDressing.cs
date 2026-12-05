@@ -649,7 +649,7 @@ namespace Nucleo.World
             m.vertices = new[] { new Vector3(-w / 2, 0, 0), new Vector3(w / 2, 0, 0), new Vector3(-w * 0.8f, -len, 0), new Vector3(w * 0.8f, -len, 0) };
             m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
             m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
-            m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(w * 2, len, 1));
+            m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(w * 2 + RoomView.ShaftSwayRoom, len, 1)); // room for the sway and parallax (ShaftLife)
             var go = Put("CrystalRay", m, kit.shaft, top, false);
             go.transform.localRotation = Quaternion.Euler(0, 0, (H01(k, 2, 156) - 0.5f) * 8f);
         }

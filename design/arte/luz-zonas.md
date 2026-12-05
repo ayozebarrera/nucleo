@@ -113,3 +113,29 @@ claros de la misma familia).
   (cúmulo de cristal y bóveda del bioma).
 - Capturas antes y después: `production/qa/evidence/lagos-dia/` (B11, L11, L1, L2, L3, L4, L5, L7, L8, G10, y M6 → L13
   para el contraste al entrar desde Aguas muertas).
+
+## Haces vivos (luz-rayos, 2026-12-05, petición del desarrollador)
+
+Los haces ya no están pegados a la pantalla: se mueven un poco con la cámara y tienen vida propia. Todo en el shader
+(`Assets/Nucleo/Shaders/NucleoShaft.hlsl`), sin transforms por frame; los valores en `luz-zonas.json`, bloque global
+`shaftLife` y un bloque `shaftLife` por bioma que solo sustituye lo que pone (`ShaftLifeDef`, `ShaftLife.cs`).
+
+- **Paralaje** (`parallax`, `parallaxMax`): el abanico de la luz de zona (composite) desliza su origen contra la cámara
+  una fracción de lo que la cámara se aleja del centro de la sala (tope suave, tanh, para que en salas largas no se pare
+  en seco). Los haces del mundo (far.rays, rayos de cristal, aspilleras, rayos de luna; modo 0 de NucleoLight) dejan el
+  extremo alto anclado y su pie se desliza contra la cámara (tope duro): se leen como luz que entra desde el techo.
+- **Balanceo** (`sway`, grados de pico) con periodos por haz entre `periodMin` y `periodMax` (6–12 s), desfasados.
+- **Respiración** (`breath`): ±15 % de intensidad por haz, también desfasada. La media de los haces del mundo es la de
+  antes; el abanico respira alrededor de su valor de siempre.
+- **Motas** (`moteGlow`): las luciérnagas/esporas (modo 1) que cruzan una franja del abanico brillan más.
+- **Menos movimiento** (`reducedMotion`): con la opción de temblor de cámara apagada, paralaje y balanceo se multiplican
+  por este factor (0 = quietos); la respiración y las motas siguen (son luz, no movimiento). No hay una opción propia de
+  "reducir movimiento": se usa la de temblor de cámara.
+- **Polvo delante de la fuente** (`streak`, `streakSpeed`, `streakLength`, `drift`): franjas suaves de sombra (y alguna
+  de más luz) que bajan despacio por cada haz, y líneas finas a lo largo que derivan de lado. Se ven con la cámara quieta.
+  Con menos movimiento se paran (queda la sombra).
+- Segunda pasada (2026-12-05, el desarrollador: "sutil, pero que se note un poquito más, sin pasarse"): global parallax
+  0.28, parallaxMax 4.5 m, sway 1.8°, breath ±20 %, moteGlow 2.5, streak 0.3 (0.8 m/s, 2.5 m), drift 0.04.
+- Ajuste por bioma: Grieta más quieta (sway 1.4, breath 0.18, periodos 8–12), Bosque más vivo (sway 2.0, breath 0.22),
+  Lagos respiración algo más marcada (0.22, 7–11 s).
+- Las cascadas que usan el mismo shader en modo 0 llevan `_ShaftStill` = 1 y no se mueven.

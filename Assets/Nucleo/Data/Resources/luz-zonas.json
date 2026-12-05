@@ -1,5 +1,20 @@
 {
  "note": "Light per zone (developer chose round-3 B, 2026-12-03): the game's normal look. One block per biome id; a biome without a block is drawn without the light pass (ruinas, nucleo come later, plan in design/arte/luz-zonas.md). Colours hex, depths in metres from the camera (play plane = 30). Pueblo: soft silver moonlight, no shafts. Grieta: cracks in the ceiling, penumbra, the darkest. Bosque: the last sunlight. Lagos: underground by day (lagos-dia, 2026-12-04, developer's idea): a vault of glowing crystals lights the lake cavern from above as brightly as the Bosque, pale turquoise shafts falling from it, indigo shadows kept from look C (developer chose C 2026-12-03).",
+ "noteShaftLife": "Living shafts (luz-rayos, 2026-12-05, design/arte/luz-zonas.md 'Haces vivos'): the shafts move a little with the camera and on their own. parallax: share of the camera's offset (m) the light's foot slides by, against the camera (0 = still on screen); parallaxMax: most it slides (m); sway: peak sway about the top (degrees); periodMin/periodMax: range of each shaft's sway and breath periods (s), out of step; breath: intensity +- share; moteGlow: extra brightness of the motes crossing a shaft; streak: strength of the soft dust bands running down each shaft (streakSpeed m/s, streakLength m), drift: sideways drift of the shaft's inner lines (widths/s), both seen with the camera still; 2nd pass 2026-12-05 (developer: subtle, but a little more noticeable); reducedMotion: factor on parallax and sway with the camera shake option off. A biome's own shaftLife block replaces only the values it sets.",
+ "shaftLife": {
+  "parallax": 0.28,
+  "parallaxMax": 4.5,
+  "sway": 1.8,
+  "periodMin": 6,
+  "periodMax": 12,
+  "breath": 0.2,
+  "moteGlow": 2.5,
+  "streak": 0.3,
+  "streakSpeed": 0.8,
+  "streakLength": 2.5,
+  "drift": 0.04,
+  "reducedMotion": 0
+ },
  "lights": [
   {
    "biome": "pueblo",
@@ -58,6 +73,11 @@
    "rimMinDepth": 28.4,
    "cured": {
     "shaftStrength": 0.4
+   },
+   "shaftLife": {
+    "sway": 1.4,
+    "breath": 0.18,
+    "periodMin": 8
    }
   },
   {
@@ -89,6 +109,10 @@
    "rimMinDepth": 28.4,
    "cured": {
     "shaftStrength": 0.7
+   },
+   "shaftLife": {
+    "sway": 2.0,
+    "breath": 0.22
    }
   },
   {
@@ -117,7 +141,12 @@
    "shadowK": 0.55,
    "contrast": 1.3,
    "rim": "c8fff0",
-   "rimK": 0.8
+   "rimK": 0.8,
+   "shaftLife": {
+    "breath": 0.22,
+    "periodMin": 7,
+    "periodMax": 11
+   }
   },
   {
    "biome": "aguas",

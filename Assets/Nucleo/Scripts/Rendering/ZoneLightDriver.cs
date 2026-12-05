@@ -14,6 +14,11 @@ namespace Nucleo.Rendering
         public Func<float> CuredK;
         /// <summary>Factors on (colorK, shaftStrength, rimK) by the room's life state (mundo-vivo.md A); null = none.</summary>
         public Func<Vector3> StateScale;
+        /// <summary>Where the camera looks (xy: offset from the room's centre on the play plane, m) and the view's size (zw,
+        /// m), for the shafts' parallax; null = the shafts keep still on screen.</summary>
+        public Func<Vector4> ShaftCamera;
+        /// <summary>True when the player asked for less motion (ShaftLifeDef.reducedMotion applies); null = never.</summary>
+        public Func<bool> ReduceMotion;
 
         string biome, curedBiome; float curedAt = -1f; ZoneLightDef curedLight;
         ZoneLightDef scaledFrom, scaledLight; Vector3 scaledBy;
@@ -36,7 +41,23 @@ namespace Nucleo.Rendering
                 if (scaledFrom != light || scaledBy != sk) { scaledLight = ZoneLight.Scale(light, sk); scaledFrom = light; scaledBy = sk; }
                 light = scaledLight;
             }
-            ZoneLight.Push(ZoneLight.Apply(light));
+            var drawn = ZoneLight.Apply(light);
+            ZoneLight.Push(drawn);
+            PushShafts(drawn);
+        }
+
+        string shaftBiome; ShaftLifeDef shaftDef, shaftDrawn; bool shaftReduced;
+
+        // The shafts' motion (ShaftLife): resolved once per biome, the camera pushed every frame.
+        void PushShafts(ZoneLightDef drawn)
+        {
+            if (File == null || ShaftCamera == null) { ShaftLife.Push(null, Vector2.zero, Vector2.one, false); return; }
+            bool reduce = ReduceMotion != null && ReduceMotion();
+            if (shaftDef == null || shaftBiome != biome || reduce != shaftReduced)
+            { shaftDef = File.ShaftLifeFor(biome); shaftBiome = biome; shaftReduced = reduce; shaftDrawn = ShaftLife.Effective(shaftDef, reduce); }
+            var cam = ShaftCamera();
+            bool fan = drawn != null && drawn.shaftStrength > 0f;
+            ShaftLife.Push(shaftDrawn, new Vector2(cam.x, cam.y), new Vector2(cam.z, cam.w), fan);
         }
     }
 }
