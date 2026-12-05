@@ -78,7 +78,8 @@
     "sway": 1.4,
     "breath": 0.18,
     "periodMin": 8
-   }
+   },
+   "shaftTilt": -14
   },
   {
    "biome": "bosque",
@@ -113,7 +114,8 @@
    "shaftLife": {
     "sway": 2.0,
     "breath": 0.22
-   }
+   },
+   "shaftTilt": -15
   },
   {
    "biome": "lagos",
@@ -146,7 +148,8 @@
     "breath": 0.22,
     "periodMin": 7,
     "periodMax": 11
-   }
+   },
+   "shaftTilt": -12
   },
   {
    "biome": "aguas",
@@ -179,7 +182,8 @@
    "rimSideWidth": 6,
    "cured": {
     "exposure": 0.8
-   }
+   },
+   "shaftTilt": -12
   },
   {
    "biome": "hornos",
@@ -277,7 +281,8 @@
    "rimSideWidth": 5,
    "cured": {
     "color": "b4e0c5"
-   }
+   },
+   "shaftTilt": -13
   },
   {
    "biome": "pozo",
@@ -378,5 +383,351 @@
    }
   }
  ],
- "noteCured": "cured: the zone once its boss is cured (design/narrativa/mundo-vivo.md A.3), only the values that change (exposure, shaftStrength, colorK, rimK, color). Grieta keeps exposure 0.6 (arte-zonas 2026-12-05: a cold cave penumbra, darker than the Bosque, not darker than deeper zones): only its thin shafts grow. Lagos changes no zone light (its crystals' glow is the biome's). Hornos: warmer braziers read as more warm light. Ruinas: cold shafts warmed ~15% toward amber. Nucleo applies to N1/N2 only (N3 never changes; El Pozo, same biome, is never cured)."
+ "noteCured": "cured: the zone once its boss is cured (design/narrativa/mundo-vivo.md A.3), only the values that change (exposure, shaftStrength, colorK, rimK, color). Grieta keeps exposure 0.6 (arte-zonas 2026-12-05: a cold cave penumbra, darker than the Bosque, not darker than deeper zones): only its thin shafts grow. Lagos changes no zone light (its crystals' glow is the biome's). Hornos: warmer braziers read as more warm light. Ruinas: cold shafts warmed ~15% toward amber. Nucleo applies to N1/N2 only (N3 never changes; El Pozo, same biome, is never cured).",
+ "noteEmitters": "Light from the emitter (luces-emisor, 2026-12-05, design/arte/luz-zonas.md 'Luz desde el emisor'): no round halos. Each kind's glow is its emitter's own silhouette grown by 'steps' (m, inner first), each step adding 'gains' (stacked, times 'intensity'); poolHalfWidth/poolHeight/poolSteps/poolGains: the low band of light it throws on the ground at its foot (none without steps). rhythm: steady, flame (quick, irregular), crystal (its cluster's pulse), breath (slow, uneven), molten (slow swells); each emitter draws its own period within period +- periodSpread and its own phase; depth: how far the light dips (share), dipSteps: in how many flat steps. sway: the heat's shimmer (m). colors: opaque surfaces, hottest first (exact palette colours: the forge's background ramp). shaftTilt (per biome, degrees, a shaft's Euler z; negative: foot to the left): the one direction of every ray in the zone; shaftDepth (view m, default 37 = 7 m behind the play plane): the composite's stripes light nothing nearer (the mid band's trees, the floor and the earth under it), shaftNear the share they keep there.",
+ "emitters": [
+  {
+   "kind": "lamp",
+   "steps": [
+    0.06,
+    0.16,
+    0.3
+   ],
+   "gains": [
+    0.16,
+    0.1,
+    0.06
+   ],
+   "intensity": 1,
+   "poolHalfWidth": 1.2,
+   "poolHeight": 0.22,
+   "poolSteps": [
+    0.55,
+    1.0
+   ],
+   "poolGains": [
+    0.06,
+    0.05
+   ],
+   "rhythm": "flame",
+   "period": 1.1,
+   "periodSpread": 0.35,
+   "depth": 0.18,
+   "dipSteps": 2
+  },
+  {
+   "kind": "fire",
+   "steps": [
+    0.06,
+    0.14,
+    0.26
+   ],
+   "gains": [
+    0.2,
+    0.13,
+    0.08
+   ],
+   "intensity": 1,
+   "poolHalfWidth": 1.3,
+   "poolHeight": 0.26,
+   "poolSteps": [
+    0.5,
+    1.0
+   ],
+   "poolGains": [
+    0.08,
+    0.06
+   ],
+   "rhythm": "flame",
+   "period": 0.7,
+   "periodSpread": 0.3,
+   "depth": 0.25,
+   "dipSteps": 3
+  },
+  {
+   "kind": "flame",
+   "steps": [
+    0.04,
+    0.1
+   ],
+   "gains": [
+    0.2,
+    0.12
+   ],
+   "intensity": 1,
+   "rhythm": "flame",
+   "period": 0.8,
+   "periodSpread": 0.4,
+   "depth": 0.2,
+   "dipSteps": 2
+  },
+  {
+   "kind": "brazier",
+   "steps": [
+    0.08,
+    0.22,
+    0.4
+   ],
+   "gains": [
+    0.6,
+    0.4,
+    0.3
+   ],
+   "intensity": 1,
+   "poolHalfWidth": 1.3,
+   "poolHeight": 0.25,
+   "poolSteps": [
+    0.5,
+    1.0
+   ],
+   "poolGains": [
+    0.35,
+    0.25
+   ],
+   "rhythm": "flame",
+   "period": 0.9,
+   "periodSpread": 0.35,
+   "depth": 0.2,
+   "dipSteps": 2
+  },
+  {
+   "kind": "crystal",
+   "steps": [
+    0.12,
+    0.3
+   ],
+   "gains": [
+    0.6,
+    0.4
+   ],
+   "intensity": 1,
+   "rhythm": "crystal",
+   "depth": 0.35
+  },
+  {
+   "kind": "window",
+   "steps": [
+    0.1,
+    0.25
+   ],
+   "gains": [
+    0.3,
+    0.2
+   ],
+   "intensity": 1,
+   "rhythm": "breath",
+   "period": 5,
+   "periodSpread": 0.4,
+   "depth": 0.15,
+   "dipSteps": 2
+  },
+  {
+   "kind": "stone",
+   "steps": [
+    0.05,
+    0.13
+   ],
+   "gains": [
+    0.6,
+    0.4
+   ],
+   "intensity": 0.25,
+   "rhythm": "steady"
+  },
+  {
+   "kind": "camp",
+   "steps": [
+    0.05,
+    0.12,
+    0.22
+   ],
+   "gains": [
+    0.5,
+    0.3,
+    0.2
+   ],
+   "intensity": 1,
+   "rhythm": "breath",
+   "period": 2.6,
+   "periodSpread": 0.4,
+   "depth": 0.15,
+   "dipSteps": 2
+  },
+  {
+   "kind": "relic",
+   "steps": [
+    0.08,
+    0.2,
+    0.36
+   ],
+   "gains": [
+    0.22,
+    0.14,
+    0.09
+   ],
+   "intensity": 1,
+   "rhythm": "breath",
+   "period": 3.4,
+   "periodSpread": 0.3,
+   "depth": 0.2,
+   "dipSteps": 2
+  },
+  {
+   "kind": "barrier",
+   "steps": [
+    0.1,
+    0.28
+   ],
+   "gains": [
+    0.6,
+    0.4
+   ],
+   "intensity": 1,
+   "poolHalfWidth": 1.6,
+   "poolHeight": 0.5,
+   "poolSteps": [
+    0.55,
+    1.0
+   ],
+   "poolGains": [
+    0.6,
+    0.4
+   ],
+   "rhythm": "steady"
+  },
+  {
+   "kind": "kiln",
+   "steps": [
+    0.06,
+    0.18
+   ],
+   "gains": [
+    0.8,
+    0.5
+   ],
+   "intensity": 1,
+   "poolHalfWidth": 1.0,
+   "poolHeight": 0.3,
+   "poolSteps": [
+    0.6,
+    1.0
+   ],
+   "poolGains": [
+    0.6,
+    0.4
+   ],
+   "rhythm": "flame",
+   "period": 1.4,
+   "periodSpread": 0.35,
+   "depth": 0.2,
+   "dipSteps": 2
+  },
+  {
+   "kind": "molten",
+   "rhythm": "molten",
+   "period": 3,
+   "periodSpread": 0.4,
+   "depth": 0.12,
+   "dipSteps": 1,
+   "colors": [
+    "ffd08a",
+    "f0963a",
+    "7a3814"
+   ]
+  },
+  {
+   "kind": "crucible",
+   "steps": [
+    0.08,
+    0.2
+   ],
+   "gains": [
+    0.7,
+    0.45
+   ],
+   "intensity": 1,
+   "rhythm": "molten",
+   "period": 2.5,
+   "periodSpread": 0.4,
+   "depth": 0.15,
+   "dipSteps": 2
+  },
+  {
+   "kind": "heat",
+   "intensity": 0.25,
+   "rhythm": "breath",
+   "period": 1.6,
+   "periodSpread": 0.4,
+   "depth": 0.3,
+   "dipSteps": 2,
+   "sway": 0.12
+  },
+  {
+   "kind": "pour",
+   "steps": [
+    0.12,
+    0.35,
+    0.7
+   ],
+   "gains": [
+    0.7,
+    0.45,
+    0.25
+   ],
+   "intensity": 1,
+   "poolHalfWidth": 1.4,
+   "poolHeight": 0.35,
+   "poolSteps": [
+    0.5,
+    1.0
+   ],
+   "poolGains": [
+    0.6,
+    0.4
+   ],
+   "rhythm": "molten",
+   "period": 2,
+   "periodSpread": 0.3,
+   "depth": 0.15,
+   "dipSteps": 2
+  },
+  {
+   "kind": "forge",
+   "steps": [
+    1.4,
+    3.2
+   ],
+   "gains": [
+    0.6,
+    0.45
+   ],
+   "intensity": 1,
+   "rhythm": "molten",
+   "period": 6,
+   "periodSpread": 0.3,
+   "depth": 0.12,
+   "dipSteps": 2
+  },
+  {
+   "kind": "eruption",
+   "steps": [
+    0.25,
+    0.6
+   ],
+   "gains": [
+    0.6,
+    0.4
+   ],
+   "intensity": 1,
+   "poolSteps": [
+    0.5,
+    1.0
+   ],
+   "poolGains": [
+    0.6,
+    0.4
+   ],
+   "rhythm": "steady"
+  }
+ ]
 }

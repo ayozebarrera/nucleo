@@ -29,7 +29,7 @@ namespace Nucleo.World
         /// <summary>Merged meshes of the room that run across islets: their islet triangles are cut out.</summary>
         static readonly HashSet<string> MergedIsletLayers = new() { "Rock", "RockFront", "Grass", "Supports" };
         /// <summary>Room children never taken with an islet: moving life, water, air and light.</summary>
-        static readonly HashSet<string> KeepInRoom = new() { "Life", "DeepWater", "Fall", "Fog", "Drips", "Fireflies", "LightShaft", "CrystalRay", "CrystalHalo", "Col", "Vines" };
+        static readonly HashSet<string> KeepInRoom = new() { "Life", "DeepWater", "Fall", "Fog", "Drips", "Fireflies", "LightShaft", "CrystalRay", "CrystalGlow", "Col", "Vines" };
 
         /// <summary>
         /// Takes the islet at <paramref name="cells"/> out of the room as <paramref name="pieces"/> loose pieces: every

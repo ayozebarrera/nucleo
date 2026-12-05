@@ -387,8 +387,8 @@ namespace Nucleo.World
                     // a street lantern stands on the back floor in front of the houses' band (never behind a house)
                     z = LampZ;
                     var foot = new Vector3(x, BackFloorAt(x, z) - 0.1f, z);
-                    PutSlot(mb, model, foot, h, k * 47f, k * 43 + 600);
-                    StreetLamp(foot, h, k);
+                    var lamp = PutSlot(mb, model, foot, h, k * 47f, k * 43 + 600);
+                    StreetLamp(foot, h, k, lamp);
                     continue;
                 }
                 PutSlot(mb, model, new Vector3(x, BandTop(0, x) - h * 0.3f, z), h, k * 47f, k * 43 + 600);
@@ -430,10 +430,16 @@ namespace Nucleo.World
                 Put("Fall", m, fallMat, new Vector3(x, top, fz), false);
                 if (sceneFalls && HasFallGlow)
                 {
-                    // the pour lights the hall round it: a tall stepped halo along the stream and a hot pool where it lands
+                    // the pour lights the hall from its own shape (luces-emisor): the stream's ribbon grown sideways in flat
+                    // steps behind it, and where it lands a crusted pool of molten metal with its light on the ground
                     float endX = x + ProcMesh.StrandOffset(seed + 500 + k, len, FallSway).x;
-                    Put("FallHalo", Quad(w * FallHaloWidth, len * 0.9f), FallGlowMat(FallHaloK), new Vector3((x + endX) * 0.5f, bottom + len * 0.45f, fz + 0.3f), false);
-                    Put("FallPool", Quad(FallPoolSize * 1.6f, FallPoolSize), FallGlowMat(1f), new Vector3(endX, bottom + 0.6f, fz - 0.3f), false);
+                    var left = new List<Vector2>(); var right = new List<Vector2>();
+                    for (int i = 0; i <= segs; i++) { left.Add(fv[i * 2]); right.Add(fv[i * 2 + 1]); }
+                    var pdef = EmitterLight.Def("pour");
+                    var at = new Vector3(x, top, fz + 0.3f);
+                    Put("FallGlow", EmitterLight.Strip(left, right, pdef, EmitterLight.Rhythm(at, pdef)), EmitterMat("pour", kit.biome.fallGlow, kit.biome.fallGlowK), at, false);
+                    Molten("FallMelt", new Vector3(endX, bottom + 0.3f, fz - 0.3f), FallPoolHalfW);
+                    GroundLight("FallPool", new Vector3(endX, bottom + 0.3f, fz - 0.35f), "pour", kit.biome.fallGlow, kit.biome.fallGlowK, FallPoolHalfW);
                 }
             }
             BuildMist(); // air.mist: layered mist between the planes (Aguas muertas, RoomDressing.Drowned.cs)
@@ -508,11 +514,10 @@ namespace Nucleo.World
         const float ShaftStep = 3.4f, ShaftReach = 3.2f, ShaftZ0 = 2.8f, ShaftZ1 = 5.5f, ShaftGlowShare = 0.4f,
             ShaftCrystalShare = 0.38f, ShaftDeepZ = 10.5f, ShaftDeepMiddle = 0.45f;
 
-        /// <summary>Molten falls' light (BiomeDef.fallGlow): halo width as a factor of the stream's, its strength against
-        /// the pool's, and the landing pool's height (m).</summary>
-        const float FallHaloWidth = 7f, FallHaloK = 0.45f, FallPoolSize = 3.2f;
+        /// <summary>Molten falls' light (BiomeDef.fallGlow): half-width (m) of the molten pool where a pour lands. The glow's
+        /// steps and strength: luz-zonas.json "pour".</summary>
+        const float FallPoolHalfW = 1.3f;
         bool HasFallGlow => kit.biome != null && !string.IsNullOrEmpty(kit.biome.fallGlow) && kit.biome.fallGlowK > 0f;
-        Material FallGlowMat(float k) => StepGlow(kit.biome.fallGlowK * k, kit.biome.fallGlow);
 
         /// <summary>A room scene's own falls (mid.falls density 2 or more): glow intensity and width factor.</summary>
         const float SceneFallIntensity = 0.6f, SceneFallWidth = 1.4f;
@@ -605,11 +610,14 @@ namespace Nucleo.World
             }
         }
 
-        // A shaft of a crystal's light: a quad from under the cluster to the ground, widening a little on its way down.
+        // A shaft of a crystal's light: a short quad from under the cluster, widening a little on its way down, parallel to
+        // the room's other rays (RayDirection), shown only while its crystal is in view (NucleoLight _CrystalRayTop).
         Material crystalRayMat;
 
         void CrystalRay(Vector3 top, float len, float size, int k)
         {
+            len = RayDirection.CrystalRayLength(len, size, RayDirection.CrystalRayK(kit.biome?.id));
+            if (len < 0.5f) return;
             float w = size * (0.55f + 0.25f * H01(k, 1, 156));
             var m = new Mesh { name = "CrystalRay" };
             m.vertices = new[] { new Vector3(-w / 2, 0, 0), new Vector3(w / 2, 0, 0), new Vector3(-w * 0.8f, -len, 0), new Vector3(w * 0.8f, -len, 0) };
@@ -618,7 +626,7 @@ namespace Nucleo.World
             m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(w * 2 + RoomView.ShaftSwayRoom, len, 1)); // room for the sway and parallax (ShaftLife)
             if (crystalRayMat == null) { crystalRayMat = new Material(kit.shaft); crystalRayMat.SetFloat("_CrystalPulse", 1f); } // follows its cluster's pulse (CrystalLife)
             var go = Put("CrystalRay", m, crystalRayMat, top, false);
-            go.transform.localRotation = Quaternion.Euler(0, 0, (H01(k, 2, 156) - 0.5f) * 8f);
+            go.transform.localRotation = Quaternion.Euler(0, 0, RayDirection.ShaftAngle(RayDirection.Tilt(kit.biome?.id), H01(k, 2, 156)));
         }
 
         float GroundBelow(int x, int y)
@@ -644,10 +652,8 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ play edge and near
-        /// <summary>Size (m) of a molten room's brazier glow.</summary>
-        const float BrazierGlowSize = 3.4f;
-        /// <summary>A brazier's halo strength against the biome's fallGlowK.</summary>
-        const float BrazierGlowK = 1.3f;
+        /// <summary>Where a brazier's bowl starts, as a share of its height (its glow is the bowl's own shape grown).</summary>
+        const float BrazierBowlFrom = 0.45f;
 
         void BuildForeground()
         {
@@ -666,11 +672,13 @@ namespace Nucleo.World
                 else if (r < b)
                 {
                     string bm = Pick(bk, x * 7 + y); float bz = 1.2f + 0.3f * H01(x, y, 22), bh = Size(bk, H01(x, y, 23));
-                    PutModelMapped(bm, top + new Vector3(0, -0.05f, bz), bh, x * 41f, MapFor(bk));
-                    // a brazier of a molten room (the forge) throws its fire's light round it (BiomeDef.fallGlow)
-                    if (bm == "lab-brazier" && HasFallGlow)
+                    var bgo = PutModelMapped(bm, top + new Vector3(0, -0.05f, bz), bh, x * 41f, MapFor(bk));
+                    // a brazier of a molten room (the forge) glows as its bowl's own shape grown in flat steps, and throws its
+                    // fire's light on the ground at its foot (BiomeDef.fallGlow; luces-emisor)
+                    if (bm == "lab-brazier" && HasFallGlow && bgo != null)
                     {
-                        Put("BrazierGlow", Quad(BrazierGlowSize, BrazierGlowSize * 0.8f), FallGlowMat(BrazierGlowK), top + new Vector3(0f, bh * 0.9f, bz - 0.2f), false);
+                        SilhouetteGlow("BrazierGlow", bgo, "brazier", kit.biome.fallGlow, kit.biome.fallGlowK, 0.25f, top.y + bh * BrazierBowlFrom);
+                        GroundLight("BrazierPool", top + new Vector3(0f, -0.05f, bz - 0.4f), "brazier", kit.biome.fallGlow, kit.biome.fallGlowK);
                     }
                 }
                 else if (r < c)

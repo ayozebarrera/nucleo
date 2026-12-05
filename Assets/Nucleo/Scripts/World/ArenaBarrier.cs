@@ -130,9 +130,9 @@ namespace Nucleo.World
                 var heart = Group("Core", new Vector3(cx, r.yMin + h * 0.38f, -0.85f));
                 Piece(heart, "Cluster", ProcMesh.CrystalCluster(seed * 3 + 5, 1.15f, 4), core, Vector3.zero, 0f);
                 parts.Add((heart, Vector3.one, 2, 0.35f));
-                Glow("CoreGlow", new Vector3(cx, r.yMin + h * 0.45f, -1.0f), new Vector2(w * 2.2f, h * 1.1f), "d055c9", 1.0f, kit);
-                Glow("RimGlow", new Vector3(inner, r.yMin + h * 0.5f, -0.95f), new Vector2(1.6f, h * 1.2f), "f29be6", 0.9f, kit);
-                Glow("Spill", new Vector3(inner + dirIn * 1.4f, r.yMin, -1.2f), new Vector2(4.8f, 1.6f), "9c3c9e", 1.0f, kit);
+                Glow("CoreGlow", Points(heart), -0.75f, "d055c9", 1.0f, kit);
+                Glow("RimGlow", Points(grow, "Rim", "RimSpike"), -0.66f, "f29be6", 0.9f, kit);
+                Spill(new Vector3(inner + dirIn * 1.2f, r.yMin, -1.2f), SpillHalfW, "9c3c9e", 1.0f, kit);
             }
             else
             {
@@ -162,9 +162,11 @@ namespace Nucleo.World
                 var heart = Group("Core", new Vector3(r.center.x, cy, -0.85f));
                 Piece(heart, "Cluster", ProcMesh.CrystalCluster(seed * 3 + 5, Mathf.Min(1.1f, th * 0.9f), 4), core, new Vector3(0f, -face * th * 0.35f, 0f), face > 0 ? 0f : 180f);
                 parts.Add((heart, Vector3.one, 2, 0.4f));
-                Glow("CoreGlow", new Vector3(r.center.x, cy, -1.0f), new Vector2(w * 1.3f, th * 1.6f), "d055c9", 1.0f, kit);
-                Glow("RimGlow", new Vector3(r.center.x, cy + face * th * 0.5f, -0.95f), new Vector2(w * 1.3f, 1.2f), "f29be6", 0.9f, kit);
-                Glow("Spill", new Vector3(r.center.x, cy + face * th * 0.5f, -1.2f), new Vector2(w + 3.6f, 1.8f), "9c3c9e", 1.0f, kit);
+                Glow("CoreGlow", Points(heart), -0.75f, "d055c9", 1.0f, kit);
+                var rims = new List<Vector2>();
+                foreach (var part in parts) if (part.t != null && part.t.name == "Half") rims.AddRange(Points(part.t, "Rim", "RimSpike"));
+                Glow("RimGlow", rims, -0.66f, "f29be6", 0.9f, kit);
+                if (side == 'B') Spill(new Vector3(r.center.x, r.yMax, -1.2f), w * 0.5f + SpillHalfW, "9c3c9e", 1.0f, kit);
             }
             Apply();
             SetVisible(false);
@@ -217,18 +219,45 @@ namespace Nucleo.World
             return go.transform;
         }
 
-        // a flat stepped light (NucleoLight mode 7, additive), faded in with the barrier
-        void Glow(string name, Vector3 at, Vector2 size, string hex, float intensity, RoomKit kit)
+        /// <summary>Half-width (m) of the light a wall barrier throws on the floor at its foot (beyond the wall's own).</summary>
+        const float SpillHalfW = 1.6f;
+
+        /// <summary>The front points (x, y in the barrier's look space) of the meshes under <paramref name="t"/>, only those
+        /// named <paramref name="names"/> if any are given.</summary>
+        List<Vector2> Points(Transform t, params string[] names)
+        {
+            var pts = new List<Vector2>();
+            foreach (var mf in t.GetComponentsInChildren<MeshFilter>())
+            {
+                if (names.Length > 0 && System.Array.IndexOf(names, mf.name) < 0) continue;
+                pts.AddRange(EmitterLight.FrontPoints(mf.sharedMesh, look.worldToLocalMatrix * mf.transform.localToWorldMatrix));
+            }
+            return pts;
+        }
+
+        // the light of a piece (luces-emisor): its own outline grown in the barrier's flat steps at depth z, additive
+        // (NucleoLight mode 13), faded in with the barrier; never a disc
+        void Glow(string name, List<Vector2> pts, float z, string hex, float intensity, RoomKit kit)
+        {
+            if (kit.fog == null || pts.Count < 3) return;
+            var def = EmitterLight.Def("barrier");
+            var outline = EmitterLight.Silhouette(pts, out var c);
+            var at = new Vector3(c.x, c.y, z);
+            Add(name, EmitterLight.Glow(EmitterLight.Around(outline, c), Vector2.zero, def, EmitterLight.Rhythm(at, def)), at, hex, intensity * def.intensity, def, kit);
+        }
+
+        // the barrier's light on the floor at its foot: a low ragged band, not an ellipse
+        void Spill(Vector3 foot, float halfW, string hex, float intensity, RoomKit kit)
         {
             if (kit.fog == null) return;
-            var m = new Material(kit.fog);
-            m.SetColor("_Color", NucleoPalette.Hex(hex).linear); m.SetFloat("_Intensity", 0f); m.SetFloat("_Mote", 7f);
-            var mesh = new Mesh { name = "BarrierGlow" };
-            float hx = size.x * 0.5f, hy = size.y * 0.5f;
-            mesh.vertices = new[] { new Vector3(-hx, -hy, 0), new Vector3(hx, -hy, 0), new Vector3(-hx, hy, 0), new Vector3(hx, hy, 0) };
-            mesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
-            mesh.triangles = new[] { 0, 2, 1, 1, 2, 3 };
-            mesh.RecalculateBounds();
+            var def = EmitterLight.Def("barrier");
+            Add("Spill", EmitterLight.Pool(halfW, def.poolHeight, def, EmitterLight.Rhythm(foot, def), 77), foot, hex, intensity * def.intensity, def, kit);
+        }
+
+        void Add(string name, Mesh mesh, Vector3 at, string hex, float intensity, Nucleo.Rendering.EmitterLightDef def, RoomKit kit)
+        {
+            var m = EmitterLight.Material(kit.fog, hex, def);
+            m.SetFloat("_Intensity", 0f);
             var go = new GameObject(name);
             go.transform.SetParent(look, false);
             go.transform.localPosition = at;
