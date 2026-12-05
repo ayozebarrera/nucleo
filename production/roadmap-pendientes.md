@@ -29,6 +29,11 @@
    - **N1:** que se lea; ahora está casi negra.
    - **Pozo (H):** más pardo y ceniza, con brasas pequeñas, para que el rojo del Núcleo sea un salto.
    - **N2:** se queda como está.
+2d. **Rehacer el corazón de N3** **[siguiente, tras las mecánicas de G11/B10; aprobado 2026-12-05]**: al desarrollador le parece aleatorio y mal conectado (círculos de halo solapados, venas al azar, piezas sueltas).
+   1. Primero, 2–3 bocetos de silueta para que el desarrollador elija (geoda partida encajada en la roca, costillas ordenadas).
+   2. Luz que sale de las grietas y del contorno, escalonada, sin halos circulares.
+   3. Pocas venas gruesas con jerarquía, por las grietas de la roca, que laten en onda desde el centro.
+   4. Menos piezas, con el mismo lenguaje que la Sombra y los cristales del Núcleo.
 3. **Hoja de biomas** **[cola]**: una imagen vertical con todas las zonas y biomas (no todas las salas). Una captura por zona, apiladas de arriba abajo en orden de profundidad, para revisar la luz y retocar zonas. Se manda al móvil.
 4. **Rehacer el tráiler** **[espera: después de todo lo anterior y de que el desarrollador vea la hoja de biomas]**, con la luz y los jefes nuevos: el mismo guion y la música C. `trailer.mp4` queda fuera de git (ya hay 4 versiones en el historial).
 
