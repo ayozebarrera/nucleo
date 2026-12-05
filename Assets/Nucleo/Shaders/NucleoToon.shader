@@ -101,8 +101,9 @@ Shader "Nucleo/Toon"
         float calm = 1.0 - NucleoCorruptionRaw(origin) * (1.0 - _CorruptImmune);
         float w = NucleoWindAt(origin) * _Sway * calm;
         float wake = NucleoWakeAt(origin); // the golem walked through or landed near (RoomLife)
-        posWS.x += w * h * 0.08 + wake * h;
-        posWS.y -= abs(wake) * h * 0.35; // the stem keeps its length as it leans
+        float gust = NucleoGustAt(origin) * saturate(_Sway * 2.5) * calm; // a gust (WorldMotion)
+        posWS.x += w * h * 0.08 + wake * h + gust * h;
+        posWS.y -= (abs(wake) * 0.35 + abs(gust) * 0.3) * h; // the stem keeps its length as it leans
         return posWS;
     }
 
@@ -317,7 +318,9 @@ Shader "Nucleo/Toon"
                 else c = lit < _BandMid ? _ColShadow.rgb : (lit < _BandLight ? _ColMid.rgb : (lit < _BandHigh ? _ColLight.rgb : _ColHigh.rgb));
                 if (_Detail > 0.5) c = RockFaceDetail(c, i.positionWS, i.uv, lit);
                 if (!own) c *= lerp(float3(1,1,1), light.color, 0.35);
-                c += _Emission.rgb;
+                // heartbeat (WorldMotion): what glows glows a little more and reddens, without washing out its facets
+                float beatK = _NucleoBeat.w * saturate(dot(_Emission.rgb, 3.0));
+                c = c * (1.0 + _NucleoBeat.rgb * beatK * 0.45) + _Emission.rgb * (1.0 + 0.3 * _NucleoBeat.w);
 
                 // Resting giant: the core's light leaks out through thin cracks that follow the body, pulsing slowly.
                 if (_CrackGlow > 0.001)

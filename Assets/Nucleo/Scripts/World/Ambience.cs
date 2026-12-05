@@ -10,6 +10,9 @@ namespace Nucleo.World
         float width;
         readonly List<(Transform t, float speed)> banks = new();
 
+        /// <summary>Extra drift (m/s, signed) every bank takes now: a gust (WorldMotion, Cornisa). 0 at rest.</summary>
+        public static float Push;
+
         /// <summary>Collects the child banks; <paramref name="roomWidth"/> is where they wrap.</summary>
         public void Init(float roomWidth)
         {
@@ -23,7 +26,7 @@ namespace Nucleo.World
             foreach (var (t, speed) in banks)
             {
                 var p = t.localPosition;
-                p.x += speed * Time.deltaTime;
+                p.x += (speed + Push) * Time.deltaTime;
                 if (p.x > width + 6f) p.x = -6f;
                 if (p.x < -6f) p.x = width + 6f;
                 t.localPosition = p;

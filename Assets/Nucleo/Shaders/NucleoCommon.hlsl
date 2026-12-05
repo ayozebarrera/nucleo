@@ -152,6 +152,22 @@ float NucleoWindAt(float3 root)
     return (wave * 0.5 + 0.5 + gust * _NucleoWind.w) * _NucleoWind.x;
 }
 
+// ---- A gust (globals set by Nucleo.World.WorldMotion; design/arte/capas-de-vida.md, "El mundo se mueve solo"):
+// x lean at full gust (m of tip offset per m of height, signed: + right), y flutter share, z the front's world x,
+// w direction (+1 / -1). Plants the front has passed lean together; none ahead of it. Same as MotionCurves.LeanAt.
+float4 _NucleoGust;
+
+float NucleoGustAt(float3 root)
+{
+    if (_NucleoGust.x == 0) return 0;
+    float on = saturate(_NucleoGust.w * (_NucleoGust.z - root.x) * 0.25);
+    float flutter = 1.0 + _NucleoGust.y * sin(_Time.y * 6.0 + root.x * 1.3 + root.z * 0.7);
+    return _NucleoGust.x * on * flutter;
+}
+
+// ---- The Núcleo's heartbeat (WorldMotion): rgb the tint, w the pulse now (0 none). Brightens what glows.
+float4 _NucleoBeat;
+
 // ---- The golem's wake through the plants (globals set by RoomLife; design/arte/capas-de-vida.md, "El mundo reacciona
 // al gólem"). Each wake: xy world point, z its bend now (a damped spring evaluated on the CPU, Nucleo.Gameplay.WakeField),
 // w its radius (negative = radial: plants pushed away from the point). Gate: x zMin, y zMax, z near-band weight, w max

@@ -190,3 +190,41 @@ Tests: `Assets/Tests/EditMode/FaunaZonasTests.cs`. Tope: 8 criaturas por sala en
   entra, huyen, escondidos), `sima/` (racimos, se sueltan, huyen), `hornos/`, `aguas/` (garzas, se alzan), `pueblo/`,
   `cornisa/`, `bosque/`, `ruinas/` (lagartijas en la pared), `oscuras/` (Sima con Pisotón: restos). Captura con
   `-nucleoRoom <sala> -nucleoAt x,y -nucleoPilot vida -nucleoLifeWalk <x> -nucleoLifeNear -nucleoKeys PISOTON,AGUA`.
+
+## El mundo se mueve solo (2026-12-04)
+
+Eventos de ambiente que no necesitan al gólem: nadie hace daño y no tocan el juego (ni colisión, ni altura del agua,
+ni enemigos, ni `WaterWake`). Reglas puras en `Assets/Nucleo/Scripts/Gameplay/WorldMotion.cs` (temporizadores con
+semilla por sala y visita, envolventes, intensidad por profundidad; tests `Assets/Tests/EditMode/WorldMotionTests.cs`),
+vista en `World/WorldMotion.cs` (se arranca sola con la escena, sigue a `ZoneGame.Room` y empieza de cero en cada sala),
+valores en `Assets/Nucleo/Data/Resources/mundo.json` (qué biomas, cada cuánto `every`/`first`, sonido y volumen).
+
+| Dónde | Evento | Cómo se ve | Sonido |
+|---|---|---|---|
+| Cornisa | **Ráfaga** (`wind`, cada 11–19 s) | Un frente que cruza la sala a 16 m/s: toda planta con `sway` y la hierba se inclinan juntas hacia el mismo lado (`lean` 0,45 m por m de altura, con temblor), hojas y motas en trazos cruzan la vista, la niebla corre más (`fogPush`) | `wind_gust` |
+| Hornos | **Erupción** (`eruption`, cada 13–22 s) | Chorro de chispas desde el charco de una colada o un crisol (`FallPool`, `ForgeGlow`, `CrucibleFire`, `KilnMouth`; si no hay, un punto del suelo del fondo), un resplandor que sube por la colada, los halos de esa colada brillan más y la sala toma un poco de luz | `eruption_far` |
+| Hornos | **Burbujeo** (cada 0,6–1,6 s) | Gotas de metal que saltan en los charcos de las coladas | `lava_bubble_1..3` (35 %) |
+| Lagos | **El agua respira** (`breath`, continuo) | La línea de la superficie sube y baja 7 cm en 7,5 s (con un oleaje más corto encima), los reflejos brillan más arriba; nenúfares y destellos suben y bajan con ella. Solo shader (`_NucleoWaterBreath` en `WaterWaveAt`) y transformaciones sin colisión | — |
+| Cuevas (todas las salas sin cielo) | **Piedras que caen** (`rockfall`, cada 14–26 s) | Polvo y unas piedrecitas que caen detrás del plano de juego (z 1,4–2,2), desde el techo (como mucho desde lo alto de la vista) hasta el suelo, rebotan y levantan un poco de polvo | `rockfall_far_1..3`, muy bajo |
+| Núcleo, Pozo, Hornos, Sima | **Latido** (`heartbeat`, cada 5,2–6,4 s) | Doble pulso (lub-dub, 0,32 s) rojo-ámbar: lo que brilla (cristales, venas, braseros) brilla un poco más y enrojece, los halos escalonados laten y la sala toma una luz roja; vibración de cámara muy suave solo desde intensidad 0,5 | `core_heartbeat`, más fuerte cuanto más hondo |
+
+- **Profundidad.** `zones` da a cada zona (letra de sus salas) una profundidad 0–1: Pueblo 0, Cornisa 0,05, Grieta 0,2,
+  Bosque 0,3, Lagos 0,4, Aguas 0,5, Ruinas 0,55, Sima 0,68, Hornos 0,76, Pozo 0,9, Núcleo 1. El latido se siente desde
+  `start` 0,6: intensidad `((d − 0,6) / 0,4)^1,2` → Sima 0,14, Hornos 0,33, Pozo 0,71, Núcleo 1. Volumen de `minVolume`
+  a `volume` según esa intensidad.
+- **Accesibilidad.** La vibración del latido pasa por `ZoneGame.Shake`, que respeta la opción "vibración de cámara"
+  (`cameraShake`); con `shake: 0` en `mundo.json` se quita del todo. No hay otra opción de "reducir movimiento" en el juego.
+- **Coste.** Un solo mesh de cuadros de píxel por sala (`MotionBits`, como mucho 160 vivos), dos o tres quads de luz
+  aditiva y cuatro vectores globales (`_NucleoGust`, `_NucleoBeat`, `_NucleoWaterBreath`, más `FogDrift.Push`). Nada por
+  planta ni por material.
+- **Shaders.** `NucleoCommon.hlsl` (`NucleoGustAt`, mismo cálculo que `MotionCurves.LeanAt`), `NucleoToon` (`ApplySway`
+  y la emisión), `NucleoGrass` (la hierba), `NucleoLight` (línea del agua, cáusticas, halo escalonado).
+- **Sonido.** Sintetizado por código en `tools/audio/synth/gen_mundo_sfx.py` (registrado en `build.py`; se regenera con
+  `tools/audio/build.sh step wind_gust eruption_far lava_bubble rockfall_far core_heartbeat`). Volumen de ambiente:
+  ráfaga −27 LUFS, erupción −24, burbujas y piedras −30 (como las gotas), latido −23 (casi todo grave).
+- **QA.** `-nucleoWorldEvent wind|eruption|rockfall|heartbeat` (separados por comas) lanza ese evento a los 2 s de entrar
+  en la sala y luego cada 6 s (`-nucleoWorldEventAt <s>`, `-nucleoWorldEventEvery <s>`); el registro dice
+  `[Mundo] room ...` y `[Mundo] <evento> ...`. Evidencia (build `--test`, zoom real):
+  `production/qa/evidence/mundo-se-mueve/<zona>/` — `cornisa/` (K2: calma y ráfaga), `hornos/` (F3: erupción en el
+  crisol), `lagos/` (L1 junto a la poza: `respira-1` arriba, `respira-2` abajo), `sima/` y `grieta/` (piedras que caen),
+  `nucleo/` (N2: calma y latido) y `pozo/` (H1, latido más débil).

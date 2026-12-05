@@ -127,11 +127,15 @@ Shader "Nucleo/Light"
                 return (floor(u) + step(lerp(0.38, 0.62, dz), f)) / n;
             }
 
-            // Surface line height above its rest (m) at world x: two waves (WaterLook.SurfaceOffset is the same formula).
+            // The lake breathing (WorldMotion, Lagos): x the line's offset (m), y extra caustic glints. Visual only.
+            float4 _NucleoWaterBreath;
+
+            // Surface line height above its rest (m) at world x: two waves (WaterLook.SurfaceOffset is the same formula,
+            // without the breath, which is only seen).
             float WaterWaveAt(float x)
             {
                 float k = 6.2831853 / max(0.2, _WaterWave.y), w = _WaterWave.z, t = _Time.y;
-                return _WaterWave.x * (0.65 * sin(x * k + t * w) + 0.35 * sin(x * k * 2.3 - t * w * 1.6 + 1.3));
+                return _NucleoWaterBreath.x + _WaterWave.x * (0.65 * sin(x * k + t * w) + 0.35 * sin(x * k * 2.3 - t * w * 1.6 + 1.3));
             }
 
             // The volume's light at a point `depth` metres under the surface: a flat glow plus thin caustic lines (a
@@ -146,7 +150,7 @@ Shader "Nucleo/Light"
                 ln *= step(0.45, NucleoValueNoise(float3(p.x * s * 3.0, p.y * s * 3.0, t * 1.3 + 7.0)));
                 float fade = saturate(1.0 - depth / max(0.1, _WaterCaustic.w));
                 fade = fade > 0.66 ? 1.0 : (fade > 0.33 ? 0.6 : (fade > 0.0 ? 0.3 : 0.0)); // three flat steps
-                return _WaterLife.x + _WaterCaustic.x * ln * fade;
+                return _WaterLife.x + _WaterCaustic.x * (1.0 + _NucleoWaterBreath.y) * ln * fade;
             }
 
             float4 frag(Varyings i) : SV_Target
@@ -247,7 +251,7 @@ Shader "Nucleo/Light"
                     float3 o = TransformObjectToWorld(float3(0, 0, 0));
                     float ph = o.x * 1.7 + o.y * 3.1;
                     float flick = 0.85 + 0.15 * saturate(0.5 + 0.5 * sin(_Time.y * 7.3 + ph) * sin(_Time.y * 2.9 + ph * 1.3));
-                    return float4(_Color.rgb * _Intensity * lit * flick, 1);
+                    return float4(_Color.rgb * _Intensity * lit * flick * (1.0 + _NucleoBeat.w * 0.6), 1); // heartbeat (WorldMotion)
                 }
                 if (_Mote > 5.5)
                 {
