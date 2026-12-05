@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Nucleo.Gameplay;
+using Nucleo.Rendering;
 using Nucleo.VisualTest;
 using UnityEngine;
 
@@ -55,6 +56,10 @@ namespace Nucleo.World
             solid.size = new Vector3(r.width, r.height, 3f);
             solid.enabled = false;
             var stone = kit.rock != null ? kit.rock : kit.rockDark;
+            // the corruption's crystals, a step brighter than the crusts' gem so they glow against the dark doorway
+            var gem = g.NewToon("4a2156", "6b2d78", "9c3c9e", "d055c9");
+            gem.SetColor("_Emission", NucleoPalette.Hex("6b2d78") * 0.7f);
+            gem.SetFloat("_CorruptImmune", 1f);
             string[] tall = { "rock_tallA", "rock_tallB", "rock_tallC" };
             if (side == 'L' || side == 'R')
             {
@@ -66,8 +71,12 @@ namespace Nucleo.World
                     float h = r.height * hs[i];
                     var bar = Bar(room, tall[(seed + i) % 3], new Vector3(x, r.yMin - 0.15f, zs[i]), h, 25f + 70f * i + seed * 13f, stone);
                     if (bar == null) continue;
-                    Crystal(bar, seed * 7 + i, new Vector3(0.18f, 0.12f, -0.3f), 0.55f + 0.15f * i, Quaternion.Euler(0f, 0f, -18f + 12f * i), kit.crustGem);
-                    Crystal(bar, seed * 7 + i + 31, new Vector3(-0.1f, 0.55f + 0.1f * i, -0.25f), 0.4f, Quaternion.Euler(0f, 0f, 24f), kit.crustGem);
+                    // corruption crystals jutting out of the bar towards the camera (they make the bars read as the
+                    // corruption's, not as the room's rock): one low, one high, one at the tip
+                    float lean = side == 'L' ? 1f : -1f;
+                    Crystal(bar, seed * 7 + i, new Vector3(x + 0.15f * lean, r.yMin + 0.35f * h, -0.9f), 0.85f + 0.15f * i, -30f * lean + 14f * i, gem);
+                    Crystal(bar, seed * 7 + i + 31, new Vector3(x - 0.12f * lean, r.yMin + 0.62f * h, -0.85f), 0.6f, 28f * lean, gem);
+                    Crystal(bar, seed * 7 + i + 57, new Vector3(x, r.yMin + 0.92f * h, -0.7f), 0.5f, 8f * lean - 10f * i, gem);
                     bars.Add((bar, bar.localScale, 0.05f * i));
                 }
                 // a clutch of corruption at the foot of the bars
@@ -77,7 +86,7 @@ namespace Nucleo.World
                 var cluster = new GameObject("Crystals");
                 cluster.transform.SetParent(foot, false);
                 cluster.AddComponent<MeshFilter>().sharedMesh = ProcMesh.CrystalCluster(seed * 3 + 5, 0.9f, 3);
-                cluster.AddComponent<MeshRenderer>().sharedMaterial = kit.crustGem;
+                cluster.AddComponent<MeshRenderer>().sharedMaterial = gem;
                 bars.Add((foot, Vector3.one, 0.1f));
             }
             else
@@ -94,7 +103,9 @@ namespace Nucleo.World
                         var bar = Bar(room, tall[(seed + row * 2 + s) % 3], new Vector3(x, y0 + dy * row + 0.12f * s, row == 0 ? 0.2f : -0.3f), len, 40f * s + 15f * row, stone);
                         if (bar == null) continue;
                         bar.localRotation = Quaternion.Euler(0f, 0f, -90f * dir) * bar.localRotation;
-                        Crystal(bar, seed * 11 + row * 2 + s, new Vector3(0.1f, 0.35f, -0.3f), 0.45f, Quaternion.Euler(0f, 0f, 20f), kit.crustGem);
+                        float tip = s == 0 ? r.xMin + len * 0.75f : r.xMax - len * 0.75f, y = y0 + dy * row + 0.12f * s;
+                        Crystal(bar, seed * 11 + row * 2 + s, new Vector3(tip, y + 0.25f, -0.9f), 0.7f, -dir * 35f, gem);
+                        Crystal(bar, seed * 11 + row * 2 + s + 41, new Vector3(Mathf.Lerp(x, tip, 0.4f), y - 0.2f, -0.85f), 0.5f, 180f + dir * 25f, gem);
                         bars.Add((bar, bar.localScale, 0.04f * (row * 2 + s)));
                     }
             }
@@ -111,15 +122,16 @@ namespace Nucleo.World
             return go.transform;
         }
 
-        static void Crystal(Transform bar, int seed, Vector3 local, float length, Quaternion rot, Material mat)
+        // A crystal at room-space point <paramref name="at"/> tilted <paramref name="tilt"/> degrees in the picture's plane,
+        // a child of the bar (so it grows and sinks with it) placed while the bar is at full size.
+        static void Crystal(Transform bar, int seed, Vector3 at, float length, float tilt, Material mat)
         {
             var c = new GameObject("Crystal");
-            c.transform.SetParent(bar, false);
-            // the bar's scale is uniform (model height to metres): undo it so the crystal keeps its size in metres
-            float s = Mathf.Max(0.01f, bar.localScale.y);
-            c.transform.localPosition = local / s;
-            c.transform.localRotation = rot;
-            c.transform.localScale = Vector3.one / s;
+            var parent = bar.parent;
+            c.transform.SetParent(parent, false);
+            c.transform.localPosition = at;
+            c.transform.localRotation = Quaternion.Euler(0f, 0f, tilt);
+            c.transform.SetParent(bar, true);
             c.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(seed, length, length * 0.22f);
             c.AddComponent<MeshRenderer>().sharedMaterial = mat;
         }

@@ -125,6 +125,7 @@ namespace Nucleo.World
         float hudHitAt = -1f, hudHealAt = -1f; float[] bossBarArg; BossBarConfig bossBarCfg;
         float heartStonePickupAt = -1f; // -nucleoHeartStonePickup <s>: a forced pickup for captures
         float bossIntroAtArg; // -nucleoBossIntroAt <s>: the boss stays asleep until that capture time (ZoneGame.Jefes.cs)
+        float bossWakeArg; // -nucleoBossWake <m>: the boss notices the hero from this far (captures of the barriers by a door)
         [SerializeField] TextAsset audioMixData, enemiesData, larvaModel, polillaModel, broteModel, escarabajoModel, cangrejoModel, medusaModel, anguilaModel, dracoModel, murcielagoModel, escoriaModel, centinelaModel, capatazModel, centinelaJefeModel, ahogadoModel, tentaculoModel;
         EnemyCatalog enemyCatalog = new();
 
@@ -504,6 +505,7 @@ namespace Nucleo.World
             HeartStones.Reconcile(state, heartCfg);
             heartStonePickupAt = float.Parse(ArgValue("-nucleoHeartStonePickup", "-1"), CultureInfo.InvariantCulture);
             bossIntroAtArg = float.Parse(ArgValue("-nucleoBossIntroAt", "0"), CultureInfo.InvariantCulture);
+            bossWakeArg = float.Parse(ArgValue("-nucleoBossWake", "0"), CultureInfo.InvariantCulture);
             hudHitAt = float.Parse(ArgValue("-nucleoHudHit", "-1"), CultureInfo.InvariantCulture);
             hudHealAt = float.Parse(ArgValue("-nucleoHudHeal", "-1"), CultureInfo.InvariantCulture);
             RootsArgs();
@@ -2648,8 +2650,8 @@ namespace Nucleo.World
             if (guardian != null && !guardian.Defeated && !guardian.Engaged && bossIntro == null && !dying
                 && ShotClock >= bossIntroAtArg
                 && (guardian is CrystalSerpent lakeBoss
-                    ? Mathf.Abs(giant.transform.position.x - guardian.transform.position.x) < lakeBoss.WakeDistance // on the bank or under water
-                    : Mathf.Abs(giant.transform.position.x - guardian.transform.position.x) < BossWakeDistance
+                    ? Mathf.Abs(giant.transform.position.x - guardian.transform.position.x) < Mathf.Max(lakeBoss.WakeDistance, bossWakeArg) // on the bank or under water
+                    : Mathf.Abs(giant.transform.position.x - guardian.transform.position.x) < Mathf.Max(BossWakeDistance, bossWakeArg)
                       && Mathf.Abs(giant.transform.position.y - guardian.transform.position.y) < 6f))
             {
                 BeginBossIntro();

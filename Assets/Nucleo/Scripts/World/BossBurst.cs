@@ -23,7 +23,9 @@ namespace Nucleo.World
             var stone = game.NewToon(p[0], p[1], p[2], p[3]);
             var glow = game.NewToon(p[1], p[2], p[3], p[4]);
             glow.SetColor("_Emission", NucleoPalette.Hex(p[4]) * 0.9f);
-            stone.SetColor("_Emission", NucleoPalette.Hex(p[2]) * 0.25f);
+            stone.SetColor("_Emission", NucleoPalette.Hex(p[2]) * 0.35f);
+            // the room's corruption grade would grey them out: they are the boss's own colours
+            glow.SetFloat("_CorruptImmune", 1f); stone.SetFloat("_CorruptImmune", 1f);
             int n = Mathf.Max(0, s.burstShards);
             for (int i = 0; i < n; i++)
             {
@@ -32,7 +34,7 @@ namespace Nucleo.World
                 var go = new GameObject("BossShard");
                 go.transform.position = center + dir * s.burstSpread * 0.25f + new Vector3(0f, 0f, -0.4f + 0.3f * ProcMesh.Hash(i, 5, 0, 13));
                 bool crystal = i % 3 != 0;
-                float size = 0.22f + 0.22f * Mathf.Abs(ProcMesh.Hash(i, 7, 0, 17));
+                float size = 0.32f + 0.3f * Mathf.Abs(ProcMesh.Hash(i, 7, 0, 17));
                 go.AddComponent<MeshFilter>().sharedMesh = crystal
                     ? ProcMesh.Spike(400 + i, size * 2.2f, size * 0.45f)
                     : ProcMesh.Rock(500 + i, Vector3.one * size * 1.6f, 1, 0.25f);

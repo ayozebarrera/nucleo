@@ -442,3 +442,39 @@ sección propia más larga porque son anteriores al mundo C; resumen de lo que d
 Qué ataque se abre en cada fase está en el código (`Guardian.cs`, `ForestGuardian.cs`): sin comprobar aquí. Ninguno de
 los dos declara sus ataques al piloto de combates, así que no tienen datos en `production/qa/jefes.md`.
 
+
+## Entrada, muerte y barreras de los jefes
+
+Un sistema común a los siete jefes (G11, B10, L8, M3, R9, F6, N2). La lógica pura está en
+`Assets/Nucleo/Scripts/Gameplay/BossStage.cs` (probada en `Assets/Tests/EditMode/BossStageTests.cs`), y la parte de
+juego en `ZoneGame.Jefes.cs`, `ArenaBarrier.cs` y `BossBurst.cs`. Cada jefe pone sus números en el bloque `"stage"` de su
+JSON (`BossStageDef`); los valores por defecto están en esa clase.
+
+- **Entrada larga** (primera vez). Cuando el jefe ve al gólem: el gólem se queda quieto `introSeconds` (2,8 s), la
+  cámara se acerca para encuadrar al jefe (`cameraBias`) y entran las barras de cine. En `roarAt` (0,7 s) el jefe
+  hace la pose de rugido (`IntroRoar` de `IZoneBoss`), suena el rugido sintetizado (`boss_roar_stone|beast|shadow`),
+  la cámara tiembla (opción de temblor respetada) y **arranca la música del jefe**. Entre 0,85 y 2,4 s aparece el
+  rótulo PixelUi: nombre grande en ámbar, subtítulo y línea tallada con cristal (claves `boss.<sala>.name` y
+  `.sub` en es/en). Al final salen las barras y empieza el combate (`Engaged`). La IA, la barra de vida y el piloto
+  esperan a que termine.
+- **Entrada corta** (revancha). Si ya se ha visto (bandera `BOSSINTRO:<sala>` en la partida, que también cubre
+  reintentar tras morir): un rugido de 0,8 s sin rótulo ni barras de cine.
+- **Muerte** (golpe final). Parón de 0,15 s, cámara lenta de 0,6 s a 0,3x, destello blanco escalonado (más suave sin
+  temblor de cámara) y temblor fuerte. La música se corta sobre `boss_death_boom` y, en `burstAt`, el cuerpo
+  estalla (`boss_burst`): esquirlas de piedra y cristal en la `palette` del jefe y motas de luz. Después siguen la
+  animación de derrota de cada jefe y `OnBossDefeated`, sin cambios.
+- **Barreras** (`ArenaBarrierRules`). Cada salida de la sala del jefe (`exits`, incluidos los pozos de G11 y R9)
+  se cierra con barrotes de roca (`rock_tall` de Kenney, CC0) con cristales de corrupción. En las puertas laterales
+  crecen desde el suelo; en los pozos, como dientes desde las dos paredes. Al cerrarse suenan `barrier_slam`, sale
+  polvo y hay un temblor pequeño. Solo están cerradas mientras el jefe vive y el combate ha empezado. Si el gólem
+  está dentro de una puerta, esa barrera espera (Waiting) a que salga, así que nunca queda atrapado ni se cierra
+  antes de que empiece el combate. Al caer el jefe se hunden (`barrier_open`, en `barriersOpenAt` de la muerte) y
+  no vuelven a cerrarse. Si el gólem muere se recarga la sala y todo vuelve a empezar; al cargar una partida, las
+  barreras están abiertas.
+- **QA**:
+  - `-nucleoBossIntro long|short` fuerza el tipo de entrada.
+  - `-nucleoBossIntroAt <s>` retrasa el despertar.
+  - `-nucleoBossWake <m>` hace que el jefe despierte desde más lejos.
+  - `-nucleoBossKillAt` y `-nucleoBossHealth` ya valen para los siete jefes.
+  - Manifiesto: `tools/qa/jefes-intro-manifiesto.txt`.
+  - Pruebas: `production/qa/evidence/jefes-intro/`.
