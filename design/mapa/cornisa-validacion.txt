@@ -3,7 +3,10 @@ Llaves de zona
   ok  K4: el hueco del puente cae a los Hornos
   ok  K5: el sello no se abre sin los recuerdos
   ok  K1: de la torre se vuelve a G12
-  ok  K6: del ascensor se vuelve a subir la torre
+  ok  K6: sin TREPAR la torre no se sube (la sala lo enseña)
+  ok  K6: desde el ascensor se llega a la reliquia sin TREPAR
+  ok  K6: con TREPAR se vuelve a subir la torre
+  ok  K8: del tejado del Centinela se sube por el canal del contrapeso
   ok  K5: con los cuatro recuerdos se abre el Pozo
 Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   K1   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
@@ -19,7 +22,7 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   K5   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
   K5   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3']  especiales []
   K6   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['K']
-  K6   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['K']
+  K6   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['2']  especiales ['K']
   K7   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
   K7   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
   K8   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
@@ -27,6 +30,8 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   K5   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SELLO,SETAS,TREPAR] desde 1: puertas ['1', '2', '3']  especiales []
   K5   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SELLO,SETAS,TREPAR] desde 2: puertas ['1', '2', '3']  especiales []
   K5   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SELLO,SETAS,TREPAR] desde 3: puertas ['1', '2', '3']  especiales []
+  K6   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS,TREPAR] desde 1: puertas ['1', '2']  especiales ['K']
+  K6   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS,TREPAR] desde 2: puertas ['1', '2']  especiales ['K']
 
 Escrito Assets/Nucleo/Data/Zones/cornisa.json: 8 salas
 

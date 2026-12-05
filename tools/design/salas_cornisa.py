@@ -11,7 +11,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from salas_forma import cave  # noqa: E402
+from salas_forma import cave, sketch  # noqa: E402
 from salas_lib import ROOMS, Room, analyse, report  # noqa: E402
 
 BASE = {"PURIFICAR", "LIANAS", "LEER", "INSCRIPCION", "LOSA", "PISOTON", "CORAZON", "SETAS", "AGUA", "LANZAR", "CARGA",
@@ -81,24 +81,40 @@ r.save({"1": "K4.2", "2": "K6.1", "3": "H1.1"}, sky=True, mapxy=(23, 0), scene="
        note="Termina en el brocal: el sello del Pozo en el suelo (se abre con los cuatro recuerdos). Una larva y un "
             "escarabajo en la cornisa; un centinela del pueblo de piedra sigue guardando el sello.")
 
-# ---------------------------------------------------------------- K6: the Wind Tower (TREPAR)
-r = Room("K6", "Torre del viento", 18, 70)
-r.carve(1, 1, 16, 68).door_side("L", 3, 5, "1")
-r.fill(1, 6, 6, 6)                                       # the landing by the door
-r.fill(11, 1, 12, 68, "v")                               # ivy up the tower (the way back until the wall jump)
-for y in range(12, 66, 8):
-    r.fill(13, y, 16, y)
-r.put(4, 68, "K")                                        # the relic, at the foot of the tower
-r.door_side("R", 66, 68, "2")
-r.fill(13, 65, 16, 65).fill(15, 66, 16, 68, "c")         # the stone lift's door, sealed by crust
+# ---------------------------------------------------------------- K6: the tower without a stair (TREPAR; salas-repetitivas.md P2)
+# The room that gives the wall jump teaches it. The ivy only reaches halfway down, to a landing; past it the stair is
+# gone and the golem drops down the stairwell to the ground floor, where the relic waits by the lift's door (the way on
+# to K7 needs no TREPAR). The way back up to K5 is the first climb between walls: the 4-wide stairwell from the lift's
+# lintel to the landing, short and with floor under it, never thorns. Without TREPAR the ground floor still holds both
+# the relic and the way out, so nobody is shut in.
+r = Room("K6", "La torre sin escalera", 18, 70)
+sketch(r, [
+    "##################",   # 0
+] + ["#.......vv.......#"] * 5 + [   # 1-5   door 1 (left, rows 3-5); the ivy from the vault
+    "#######.vv.......#",   # 6     the landing by the door
+] + ["#.......vv.......#"] * 7 + [   # 7-13
+    "#.......vv....####",   # 14    a step left of the broken stair
+] + ["#.......vv.......#"] * 15 + [   # 15-29
+    "#.......vv....####",   # 30    another step of the broken stair
+] + ["#.......vv.......#"] * 15 + [   # 31-45 the ivy ends on the landing
+] + ["#############....#"] * 10 + [   # 46-55 the landing and the masonry under it; the stairwell on the right
+] + ["#..........##....#"] * 6 + [   # 56-61 the ground floor; the stairwell's inner wall
+] + ["#................#"] * 3 + [   # 62-64
+    "#............#####",   # 65    the lift's lintel: the stairwell's first step up
+] + ["#..............cc#"] * 3 + [   # 66-68 the lift's door, sealed by crust (door 2, right)
+    "##################",   # 69
+])
+r.put(4, 68, "K")                                        # the relic, on the ground floor under a slit's light
+r.door_side("L", 3, 5, "1").door_side("R", 66, 68, "2")
 # Inside a ruined stone tower (scene "torre": its own slots in Biomes/cornisa.json): carved columns and a broken
-# inner wall, the broken stair left on the landings, a fallen arch at the foot, dusk light through the slits, and
-# the stone people's glyph panels on two landings and behind the relic.
+# inner wall, the broken stair left on the steps, dusk light through the slits, and the stone people's glyph panels on
+# the landing and behind the relic.
 r.save({"1": "K5.2", "2": "K7.1"}, gives=["TREPAR"], mapxy=(27, 0), light=True, scene="torre",
-       decor=[dict(kind="torre", x=9, row=35), dict(kind="mural", x=14, row=27), dict(kind="mural", x=14, row=51), dict(kind="mural", x=8, row=68)],
-       note="Final de La Cornisa: el interior de una torre de piedra en ruinas (columnas, escalera rota en los "
-            "rellanos, un arco caído al pie, luz por las saeteras) con la reliquia del salto por paredes abajo; al pie, "
-            "la puerta del ascensor de piedra (costra).")
+       decor=[dict(kind="torre", x=9, row=35), dict(kind="mural", x=15, row=29), dict(kind="mural", x=4, row=45),
+              dict(kind="mural", x=8, row=68)],
+       note="La torre sin escalera: la hiedra solo baja hasta un rellano a media torre; de ahí se cae por el hueco de "
+            "la escalera a la planta baja, donde está la reliquia del salto por paredes junto a la puerta del ascensor "
+            "(costra). Volver a La Cornisa es la primera subida entre paredes, por el hueco de 4 de ancho.")
 
 # ---------------------------------------------------------------- K7: the wind ledges
 r = Room("K7", "Repisas del viento", 60, 14)
@@ -110,14 +126,41 @@ r.door_side("R", 9, 11, "2")
 r.save({"1": "K6.2", "2": "K8.1"}, sky=True, mapxy=(28, 2),
        note="Repisas al viento bajo la torre. Un brote.")
 
-# ---------------------------------------------------------------- K8: the low lift (down to the Ruinas)
-r = Room("K8", "Ascensor bajo", 16, 50)
-r.carve(1, 1, 14, 48).door_side("L", 2, 4, "1")
-r.fill(1, 5, 5, 5).fill(8, 1, 9, 48, "v").door_side("B", 6, 9, "2")
+# ---------------------------------------------------------------- K8: the counterweight lift (down to the Ruinas; P3)
+# The lift is broken and the golem is the counterweight: the shaft is three rotten decks of dry root over four
+# chambers, and the Pisotón breaks them one by one (each stays broken). In the chambers: a wyvern that came in by a
+# slit, the fallen cage of the lift (a slanted heap), and at the bottom the hole over the Sentinel's roof (R9). Beside
+# the shaft runs the counterweight's channel with its chain, from the bottom chamber to a sill by the door: the way up
+# from R9 (the shortcut back), and a slow way down for whoever does not stomp.
+r = Room("K8", "El ascensor de contrapeso", 16, 50)
+sketch(r, [
+    "################",   # 0
+    "#.........##.vv#",   # 1   the counterweight's chain, from the vault
+    "#............vv#",   # 2   door 1 (left, rows 2-4); the sill opens onto the channel
+    "#............vv#",   # 3
+    "#............vv#",   # 4
+    "########..##.vv#",   # 5   the landing by the door, the gap down to the first deck, the sill
+] + ["#.........##.vv#"] * 6 + [   # 6-11  chamber 1
+    "#ppppppppp##.vv#",   # 12  deck 1 (dry root: the Pisotón breaks it)
+] + ["#.........##.vv#"] * 11 + [   # 13-23 chamber 2: a wyvern came in by a slit
+    "#ppppppppp##.vv#",   # 24  deck 2
+] + ["#.........##.vv#"] * 7 + [   # 25-31 chamber 3: the fallen cage
+    "#.........##.vv#",   # 32
+    "##........##.vv#",   # 33
+    "###.......##.vv#",   # 34
+    "####......##.vv#",   # 35
+    "#ppppppppp##.vv#",   # 36  deck 3
+] + ["#.........##.vv#"] * 8 + [   # 37-44 chamber 4
+] + ["#............vv#"] * 4 + [   # 45-48 the channel opens into chamber 4
+    "################",   # 49  door 2 (floor, cols 6-9): the hole over R9's roof
+])
+r.put(5, 16, "W")                                        # the wyvern, high in chamber 2
+r.door_side("L", 2, 4, "1").door_side("B", 6, 9, "2")
 # Under the tower and of the same masonry (scene and decor "torre"): broken columns up both walls, slit light.
 r.save({"1": "K7.2", "2": "R9.2"}, mapxy=(30, 2), scene="torre", decor=[dict(kind="torre", x=8, row=25)],
-       note="Pozo del ascensor: baja hasta el tejado del Último Centinela (R9, se abre con las Ruinas).")
-
+       note="El ascensor de contrapeso: el ascensor está roto y el gólem es el contrapeso; baja rompiendo con el "
+            "Pisotón tres descansillos de raíz seca, cámara a cámara (un draco, la jaula caída). Al lado, el canal del "
+            "contrapeso con su cadena: la subida desde el tejado del Último Centinela (R9).")
 
 def zone_checks():
     found, lines = [], []
@@ -146,13 +189,16 @@ def zone_checks():
     expect(("K5", "3") not in d, "K5", "el sello no se abre sin los recuerdos")
     expect(("K1", "1") in walk(BASE, ("K5", "2")), "K1", "de la torre se vuelve a G12")
     e = walk(BASE, ("K7", "1"))
-    expect(("K6", "1") in e, "K6", "del ascensor se vuelve a subir la torre")
+    expect(("K6", "1") not in e, "K6", "sin TREPAR la torre no se sube (la sala lo enseña)")
+    expect("K" in analyse("K6", BASE)["2"][1], "K6", "desde el ascensor se llega a la reliquia sin TREPAR")
+    expect(("K6", "1") in walk(AFTER, ("K7", "1")), "K6", "con TREPAR se vuelve a subir la torre")
+    expect(("K8", "1") in walk(BASE, ("K8", "2")), "K8", "del tejado del Centinela se sube por el canal del contrapeso")
     expect(("K5", "3") in walk(END, ("K1", "1")), "K5", "con los cuatro recuerdos se abre el Pozo")
     return found, lines
 
 
 def main():
-    plan = [(rid, BASE) for rid in ROOMS] + [("K5", END)]
+    plan = [(rid, BASE) for rid in ROOMS] + [("K5", END), ("K6", AFTER)]
     extra, lines = zone_checks()
     print("Llaves de zona")
     print("\n".join(lines))

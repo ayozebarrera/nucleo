@@ -432,7 +432,7 @@
    "proposal": true
   },
   "K6": {
-   "name": "Torre del viento",
+   "name": "La torre sin escalera",
    "zone": "K",
    "proposal": true,
    "gives": [
@@ -445,7 +445,7 @@
    "proposal": true
   },
   "K8": {
-   "name": "Ascensor bajo",
+   "name": "El ascensor de contrapeso",
    "zone": "K",
    "proposal": true
   },
@@ -465,7 +465,7 @@
    "proposal": true
   },
   "F2": {
-   "name": "Chimenea de humo",
+   "name": "El tiro de la fragua",
    "zone": "F",
    "proposal": true
   },
@@ -501,7 +501,7 @@
    "proposal": true
   },
   "F8": {
-   "name": "Pozo de escoria",
+   "name": "Embudo de escoria",
    "zone": "F",
    "proposal": true
   },
@@ -1130,7 +1130,15 @@
    "K5",
    "K6",
    [],
-   "mundo C (design/mapa/mundo-c.html)"
+   "oneway: se baja por la hiedra y el hueco de la escalera (K6, La torre sin escalera; design/mapa/salas-repetitivas.md P2)"
+  ],
+  [
+   "K6",
+   "K5",
+   [
+    "TREPAR"
+   ],
+   "oneway: la vuelta es la primera subida entre paredes; K6 da TREPAR en la planta baja (salas-repetitivas.md P2)"
   ],
   [
    "K6",
