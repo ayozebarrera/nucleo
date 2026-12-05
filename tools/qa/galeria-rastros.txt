@@ -13,8 +13,8 @@ r09-eco-K2|K2|PURIFICAR,LIANAS,LEER|2.4|-nucleoFeet 18,13 -nucleoRastro 14@1.0
 r10-eco-R2|R2|PURIFICAR,LIANAS,LEER|2.4|-nucleoFeet 80,12 -nucleoRastro 15@1.0
 r11-eco-H1|H1|PURIFICAR,LIANAS,LEER|2.4|-nucleoFeet 29,13 -nucleoRastro 17@1.0
 r12-eco-dormido-M1|M1|PURIFICAR,LIANAS,LEER,AGUA|1.5|-nucleoFeet 27,5
-r13-campamento|G1|PURIFICAR|2.5|-nucleoAt 11,3 -nucleoFlags campamento:montado;dlg:rastro-farol;dlg:rastro-muneco;dlg:rastro-cuerda;dlg:rastro-cometa -nucleoRastros 4,11,12,13
+r13-campamento|G1|PURIFICAR|2.5|-nucleoAt 19,3 -nucleoFlags campamento:montado;dlg:rastro-farol;dlg:rastro-muneco;dlg:rastro-cuerda;dlg:rastro-cometa -nucleoRastros 4,11,12,13
 r14-inventario|G1|PURIFICAR,LIANAS,LEER|1.5|-nucleoMap 2 -nucleoInvSel RASTRO_MUNECO -nucleoRastros 4,11,3,5,1,6,7
 r15-inventario-ecos|G1|PURIFICAR,LIANAS,LEER|1.5|-nucleoMap 2 -nucleoInvSel ecos -nucleoRastros 4,11,3,5,1,6,7
 r16-objeto-K3|K3|PURIFICAR,LIANAS,LEER,TREPAR|1.5|-nucleoFeet 156,8
-r17-losa-N1|N1|PURIFICAR,LIANAS,LEER,LANZAR|2.0|-nucleoFeet 27,17 -nucleoRastro 18@1.5
+r17-losa-N1|N1|PURIFICAR,LIANAS,LEER,LANZAR|2.0|-nucleoFeet 29,17 -nucleoRastro 18@1.5

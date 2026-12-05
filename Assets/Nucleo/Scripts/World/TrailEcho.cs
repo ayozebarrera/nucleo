@@ -49,7 +49,7 @@ namespace Nucleo.World
                 if (a == null) continue;
                 var f = new Figure { def = a, root = new GameObject("Figure_" + a.model).transform };
                 f.root.SetParent(transform, false);
-                f.root.localPosition = new Vector3(a.dx, a.dy, 0.55f + a.dz);
+                f.root.localPosition = new Vector3(a.dx, a.dy, 0.3f + a.dz); // just behind the play plane: in front of the room's dressing
                 f.root.localRotation = Quaternion.Euler(0f, 0f, a.roll * (a.facing >= 0f ? 1f : -1f));
                 float side = a.facing >= 0f ? 1f : -1f;
                 if (a.model is "golem" or "arm")
@@ -121,6 +121,8 @@ namespace Nucleo.World
         {
             var mat = game.MakeToon(s, m, l, h);
             mat.SetFloat("_NoOutline", 1f); mat.SetFloat("_CorruptImmune", 1f);
+            // lit by their own key: the zone's light, haze and shadows do not tint them (the same amber everywhere)
+            mat.SetVector("_OwnKey", new Vector4(0.35f, 0.8f, -0.5f, 1f));
             mat.SetColor("_Emission", emission);
             return mat;
         }

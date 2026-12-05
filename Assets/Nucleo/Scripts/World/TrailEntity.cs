@@ -49,12 +49,13 @@ namespace Nucleo.World
         {
             if (!Trails.ObjectThere(state, Def) || game.Camp == null) { gameObject.SetActive(false); return; }
             item = CampKit.Build(game.Camp.View, kit, transform, "item:" + Def.key, new Vector3(0f, Floor, Cfg.objects.z));
+            if (item != null) item.transform.localScale = Vector3.one * Mathf.Max(0.1f, Cfg.objects.scale);
             // the glint: a small four-pointed spark of core light over the object, shown a frame or two now and then
             var mat = game.MakeToon("f2d27a", "fffbe3", "fffbe3", "ffffff");
             mat.SetColor("_Emission", NucleoPalette.Hex("f5b45c") * 1.6f); mat.SetFloat("_NoOutline", 1f); mat.SetFloat("_CorruptImmune", 1f);
             glint = new GameObject("Glint");
             glint.transform.SetParent(transform, false);
-            glint.transform.localPosition = new Vector3(0.05f, Floor + 0.32f, Cfg.objects.z - 0.25f);
+            glint.transform.localPosition = new Vector3(0.05f, Floor + 0.32f * Cfg.objects.scale, Cfg.objects.z - 0.25f);
             foreach (var (w, h) in new[] { (0.26f, 0.05f), (0.05f, 0.26f) })
             {
                 var bar = new GameObject("Spark");

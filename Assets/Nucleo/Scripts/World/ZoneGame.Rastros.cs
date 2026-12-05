@@ -98,7 +98,7 @@ namespace Nucleo.World
             var lines = string.IsNullOrEmpty(line) ? new System.Collections.Generic.List<string>() : PixelUi.Wrap(line, maxW);
             int tw = 0; foreach (var l in lines) tw = Mathf.Max(tw, PixelUi.Measure(l));
             float bw = Mathf.Max(rowW, tw) + 28, bh = 14 + sign + (lines.Count > 0 ? 10 + lines.Count * (PixelUi.LineHeight + 2) : 0) + 12;
-            float bx = Mathf.Round((W - bw) / 2f), by = Mathf.Round(H - bh - 40f);
+            float bx = Mathf.Round((W - bw) / 2f), by = 52f; // high, under the room's name: the slab and the golem stay in sight
             float a = Mathf.Clamp01(inscriptionT * 6f);
             PixelUi.DrawFrame(new Rect(bx, by, bw, bh), PixelUi.Frame.Plaque, 57, a);
             float gx = Mathf.Round(bx + (bw - rowW) / 2f), gy = by + 13;

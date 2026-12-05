@@ -134,6 +134,8 @@ namespace Nucleo.Gameplay
         public float saySeconds = 3.5f;
         /// <summary>Depth of the object (z, in front of the play plane like the requests' pickups).</summary>
         public float z = -0.7f;
+        /// <summary>Size in the rooms over its camp look (lying in the grass it has to read at the game's zoom).</summary>
+        public float scale = 1.6f;
     }
 
     /// <summary>The slabs (B.1).</summary>
