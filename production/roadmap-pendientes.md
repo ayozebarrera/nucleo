@@ -12,7 +12,7 @@
    - **Bosque:** no se toca.
    - **Lagos:** bóveda de muchos cristales acumulados en el techo, cada uno con su luz, y de ellos salen los rayos.
    - **Aguas muertas:** rework completo (salas del gigante hundidas, niebla por capas, algas que brillan, brillo lejano de la superficie).
-2. **Jefes con inicio y fin** **[en marcha, rama jefes-intro]**:
+2. **Jefes con inicio y fin** **[HECHO 2026-12-05, fusionado; sin oír los sonidos, revancha sin probar a mano]**:
    - **Entrada:** la cámara se centra en el jefe y entran las franjas de cine. Ruge con sacudida y aparece su nombre grande con un subtítulo. Son 2–3 s sin control y la música arranca con el rugido. La revancha tiene una entrada corta.
    - **Muerte:** congelado breve, cámara lenta, destello, sacudida y silencio de la música. El jefe revienta en fragmentos y luz, y luego vienen su derrota y la purificación.
    - **Barreras:** el combate cierra la sala con algo de la zona (raíces, rejas o rocas). Solo está cerrada con el jefe vivo y el combate en marcha. Al vencerlo se abre para siempre. Si el gólem muere o se recarga la partida, se reinicia abierta y se vuelve a cerrar al empezar el combate.
