@@ -2893,6 +2893,7 @@ namespace Nucleo.World
         void DrawGui()
         {
             if (room == null) return;
+            if (DrawCaptionCard()) return; // -nucleoCaption (ZoneGame.Grabacion.cs)
             if (title.Open) { title.Draw(!options.Open && !achievementsScreen.Open); options.Draw(); achievementsScreen.Draw(); return; }
             if (ending != null && ending.Phase == EndingPhase.Credits && credits != null)
             {
@@ -3211,6 +3212,8 @@ namespace Nucleo.World
                 "costra" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 22.6f), S(PilotGiantInput.Kind.WalkTo, 35.2f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 4f) },
                 // G1: purify under the deep roots of the ceiling (they twitch and tighten without CARGA, contract with it).
                 "techo" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 22.6f), S(PilotGiantInput.Kind.WalkTo, 31f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 4f) },
+                // Trailer shots (tools/press/trailer.sh): any steps from the command line, -nucleoGuion "Wait:0.5,WalkTo:30,Stomp:0.4".
+                "guion" => ParseGuion(ArgValue("-nucleoGuion", "")),
                 _ => new(),
             };
         }

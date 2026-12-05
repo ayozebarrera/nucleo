@@ -1,0 +1,32 @@
+# Planos del tráiler (tools/press/trailer.sh), en orden de montaje. Una línea por plano:
+#   plano|nombre|sala|llaves|desde|segundos|argumentos extra
+#   rotulo|nombre|clave loc|segundos            (tarjeta con la fuente pixel del juego, -nucleoCaption)
+#   titulo|nombre|||desde|segundos              (pantalla de título sin menú, -nucleoTitle -nucleoTitleNoMenu)
+# llaves: @G @B @S @M @F @L @K @R @H (los poderes con los que se llega a cada zona, ver trailer.sh).
+# desde/segundos: tiempo de captura en que empieza la grabación y cuánto dura (30 fps). Todos sin HUD e invulnerables.
+# Pilotos: -nucleoPilot guion -nucleoGuion "Wait:0.3,WalkTo:40,..." (pasos de PilotGiantInput.Kind) o los del juego.
+# --- Arranque tranquilo: el pueblo de noche, el borde de la grieta
+plano|01-pueblo|P2||0.8|4.0|-nucleoFeet 11,13 -nucleoPilot guion -nucleoGuion Wait:0.4,WalkTo:42
+plano|02-borde|P3||0.8|3.5|-nucleoFeet 8,11 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkTo:19
+rotulo|r1|press.trailer.1|2.2
+plano|03-campamento|G1|@G|1.0|3.5|-nucleoAt 19,3 -nucleoFlags campamento:montado;G11:boss -nucleoRastros 4,11,12,13 -nucleoPilot campamento
+# --- Crece: zonas y habilidades
+plano|04-bosque|B2|@B|0.8|3.5|-nucleoPurified B2 -nucleoLifeAge 3 -nucleoFlags B10:boss -nucleoLifeNear -nucleoFeet 28,22 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkTo:48
+plano|05-lagos|L4|@L|1.0|3.5|-nucleoPurified L4 -nucleoLifeAge 3 -nucleoFlags L8:boss -nucleoLifeNear -nucleoFeet 18,14 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkTo:32
+plano|06-embestida|G4|@K|0.8|3.0|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoFlags G11:boss -nucleoFeet 30,11 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkLeftTo:27,Ram:1,Wait:2
+plano|07-hornos|F3|@F|0.8|3.5|-nucleoFeet 27,30 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkTo:40,Stomp:0.3,Wait:0.4,WalkTo:55
+plano|08-cornisa|K1|@K|0.8|3.5|-nucleoFeet 36,8 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkTo:70
+plano|09-ruinas|R3|@R|0.8|3.0|-nucleoPurified R3 -nucleoLifeAge 3 -nucleoFlags R9:boss -nucleoLifeNear -nucleoFeet 8,34 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkTo:30
+plano|10-caida-h2|H2|@H|0.6|4.0|-nucleoFeet 10,107 -nucleoPilot guion -nucleoGuion Wait:0.4,WalkLeftTo:3,Wait:8
+rotulo|r2|press.trailer.2|2.2
+# --- Clímax: jefes, el eco, el Núcleo
+plano|11-capataz|F6|@F|1.5|4.5|-nucleoFeet 20,24 -nucleoPilot combate
+plano|12-serpiente|L8|@L|3.0|3.5|-nucleoPilot combate
+plano|13-sombra|N2|@H|3.0|4.0|-nucleoPilot combate
+plano|14-eco|G13|@G|0.6|2.5|-nucleoFeet 11,8 -nucleoRastro 1@0.8
+rotulo|r3|press.trailer.3|2.4
+# --- Cierre: la sala que florece, la ola de zona, la vista de K9 y el título
+plano|15-florece|L3|@L|0.5|4.5|-nucleoBloomAt 1.0 -nucleoFeet 46,21
+plano|16-ola|G4|@G|2.4|3.0|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 30,11
+plano|17-k9|K9|@K|1.5|4.0|-nucleoFeet 27,20 -nucleoSit 1
+titulo|18-titulo|||1.0|5.5|

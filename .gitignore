@@ -178,3 +178,7 @@ $RECYCLE.BIN/
 # Unity/IDE generated (nucleo)
 .vscode/
 *.slnx
+
+# Press: the English and vertical trailers are rebuilt with tools/press/trailer.sh (too big for git)
+production/press/trailer-en.mp4
+production/press/trailer-vertical.mp4
