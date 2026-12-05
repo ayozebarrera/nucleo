@@ -131,6 +131,12 @@ namespace Nucleo.Gameplay
         public float orbitRadius = 0.45f, scatterTime = 1.2f;
         /// <summary>Own light of every material, as a fraction of its light colour (moths glow faintly).</summary>
         public float emission;
+        /// <summary>View only (fauna-2, reading in the dark): a thin shell drawn behind the body in this colour (hex; empty
+        /// = none), <see cref="edgeWidth"/> m wide and glowing at <see cref="edgeGlow"/> times its colour, so a small
+        /// creature keeps its outline against dark rock, roots or water.</summary>
+        public string edge = "";
+        /// <summary>Width (m, world) of the <see cref="edge"/> shell, and its own light.</summary>
+        public float edgeWidth = 0.025f, edgeGlow = 0.6f;
         /// <summary>Colours per source material (same ramps as enemigos.json; living colours only).</summary>
         public EnemyPaint[] paint = Array.Empty<EnemyPaint>();
 
@@ -267,6 +273,7 @@ namespace Nucleo.Gameplay
                 if (s.cluster < 1 || s.cluster > 4) e.Add($"species {s.id}: cluster must be 1..4");
                 if (s.size <= 0f || s.fleeSpeed <= 0f || s.speed <= 0f) e.Add($"species {s.id}: size and speeds must be > 0");
                 if (s.calmRadius < s.fearRadius) e.Add($"species {s.id}: calmRadius below fearRadius (it would never calm down)");
+                if (!string.IsNullOrEmpty(s.edge) && (s.edgeWidth <= 0f || s.edgeWidth > 0.2f)) e.Add($"species {s.id}: edgeWidth must be in (0, 0.2] m");
             }
             foreach (var b in biomes)
                 foreach (var l in b.cured == null ? b.life : b.Alive().life)

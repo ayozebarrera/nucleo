@@ -247,6 +247,19 @@ namespace Nucleo.World
             return m;
         }
 
+        /// <summary>The <see cref="LifeSpecies.edge"/> shell's material (back faces pushed out; cached per species, owned by
+        /// the room), or null when the species has none.</summary>
+        internal Material Edge(LifeSpecies sp)
+        {
+            if (string.IsNullOrEmpty(sp.edge)) return null;
+            if (paints.TryGetValue(sp.id + "/#edge", out var cached)) return cached;
+            var m = game.NewToon(sp.edge, sp.edge, sp.edge, sp.edge);
+            m.SetFloat("_CorruptImmune", 1f); m.SetFloat("_Cull", 1f); m.SetFloat("_HullWidth", sp.edgeWidth);
+            m.SetColor("_Emission", NucleoPalette.Hex(sp.edge) * sp.edgeGlow);
+            owned.Add(m); paints[sp.id + "/#edge"] = m;
+            return m;
+        }
+
         void Update()
         {
             var giant = game != null ? game.Giant : null;
@@ -333,6 +346,7 @@ namespace Nucleo.World
             readonly float baseScale, wallRoll;
             readonly Transform model;
             readonly MeshRenderer mr;
+            readonly MeshFilter mf, edgeFilter;
             readonly int eyes = -1;
             readonly Color eyeLight;
             readonly MaterialPropertyBlock mpb;
@@ -349,7 +363,7 @@ namespace Nucleo.World
                 float extent = s.measure == "x" ? rb.size.x : s.measure == "y" ? rb.size.y : rb.size.z;
                 baseScale = s.size / Mathf.Max(0.001f, extent);
                 model.localScale = Vector3.one * baseScale;
-                var mf = model.gameObject.AddComponent<MeshFilter>();
+                mf = model.gameObject.AddComponent<MeshFilter>();
                 mr = model.gameObject.AddComponent<MeshRenderer>();
                 var mats = new Material[m.Materials.Length];
                 for (int i = 0; i < mats.Length; i++)
@@ -360,12 +374,26 @@ namespace Nucleo.World
                 mr.sharedMaterials = mats;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 anim = new BakedPlayer(m, mf);
+                var edgeMat = life.Edge(s);
+                if (edgeMat != null)
+                {
+                    // the light edge: the same frames again as a back-face shell pushed out (Enemy's hull, always on)
+                    var hull = new GameObject("Edge");
+                    hull.transform.SetParent(model, false);
+                    edgeFilter = hull.AddComponent<MeshFilter>();
+                    var hr = hull.AddComponent<MeshRenderer>();
+                    var hm = new Material[mats.Length];
+                    for (int i = 0; i < hm.Length; i++) hm[i] = edgeMat;
+                    hr.sharedMaterials = hm;
+                    hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
                 // on a wall the creature's back points into the air: left-side air turns it +90 (back to -x), right -90
                 wallRoll = wallSide > 0 ? -90f : wallSide < 0 ? 90f : 0f;
                 roll = s.Hangs ? 180f : wallRoll;
                 phase = Mathf.Abs(ProcMesh.Hash(c.Home.GetHashCode(), 1, 1, 1));
                 if (s.blinkEvery > 0f && eyes >= 0) { mpb = new MaterialPropertyBlock(); blinkIn = s.blinkEvery * (0.3f + phase); }
                 anim.Play(s.Hangs && !string.IsNullOrEmpty(s.perchClip) ? s.perchClip : (s.Motion == CritterMotion.Run ? s.idleClip : s.moveClip), true, true, phase);
+                if (edgeFilter != null) edgeFilter.sharedMesh = mf.sharedMesh;
                 Place();
             }
 
@@ -381,6 +409,7 @@ namespace Nucleo.World
                 anim.Play(clip, true);
                 anim.Speed = brain.State == CritterState.Flee ? 1.8f : 1f;
                 anim.Tick(dt);
+                if (edgeFilter != null) edgeFilter.sharedMesh = mf.sharedMesh;
                 // out of sight: shrinks into its crack (run) or away (fly); fades back in on the way home. Swimmers stay
                 // in view, still, in the far corner of their pool.
                 bool gone = (brain.State == CritterState.Hidden && s.Motion != CritterMotion.Swim)
