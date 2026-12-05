@@ -464,13 +464,24 @@ JSON (`BossStageDef`); los valores por defecto están en esa clase.
   estalla (`boss_burst`): esquirlas de piedra y cristal en la `palette` del jefe y motas de luz. Después siguen la
   animación de derrota de cada jefe y `OnBossDefeated`, sin cambios.
 - **Barreras** (`ArenaBarrierRules`). Cada salida de la sala del jefe (`exits`, incluidos los pozos de G11 y R9)
-  se cierra con barrotes de roca (`rock_tall` de Kenney, CC0) con cristales de corrupción. En las puertas laterales
-  crecen desde el suelo; en los pozos, como dientes desde las dos paredes. Al cerrarse suenan `barrier_slam`, sale
-  polvo y hay un temblor pequeño. Solo están cerradas mientras el jefe vive y el combate ha empezado. Si el gólem
-  está dentro de una puerta, esa barrera espera (Waiting) a que salga, así que nunca queda atrapado ni se cierra
-  antes de que empiece el combate. Al caer el jefe se hunden (`barrier_open`, en `barriersOpenAt` de la muerte) y
-  no vuelven a cerrarse. Si el gólem muere se recarga la sala y todo vuelve a empezar; al cargar una partida, las
-  barreras están abiertas.
+  se sella con una puerta de arena al estilo Hollow Knight. Es un muro macizo que llena todo el hueco de la puerta:
+  - una losa oscura de roca corrupta y barrotes densos (`rock_tall` de Kenney, CC0) en violeta oscuro, con cristales
+    de corrupción;
+  - un núcleo violeta que late en tres escalones;
+  - un borde brillante del lado de la arena;
+  - luz violeta escalonada derramada en el suelo de delante (NucleoLight, modo 7).
+
+  En las puertas laterales sube desde el suelo. En los pozos, una celosía crece desde las dos paredes y se cierra en el
+  borde del suelo. Sube o baja en 0,35 s (`barrierRise`, `barrierSink`), con golpe, polvo y un temblor pequeño. Se
+  dibuja delante de la roca de primer plano, proyectada sobre los mismos rayos de cámara que el plano de juego: tapa
+  la puerta en pantalla aunque esté en el borde y las jambas no la ocultan. El colisionador está en el plano de juego.
+  Si una puerta queda detrás de un muro rompible (`k` o `F`, la puerta derecha de G11), la barrera se pone del lado
+  de la arena de ese muro y con su altura.
+
+  Solo están cerradas mientras el jefe vive y el combate ha empezado. Si el gólem está dentro de una puerta, esa
+  barrera espera a que salga (Waiting), así que nunca queda atrapado ni se cierra antes de que empiece el combate. Al
+  caer el jefe se hunden (`barrier_open`, en `barriersOpenAt` de la muerte) y no vuelven a cerrarse. Si el gólem
+  muere se recarga la sala y todo vuelve a empezar; al cargar una partida, las barreras están abiertas.
 - **QA**:
   - `-nucleoBossIntro long|short` fuerza el tipo de entrada.
   - `-nucleoBossIntroAt <s>` retrasa el despertar.

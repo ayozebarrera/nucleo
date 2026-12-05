@@ -50,6 +50,9 @@ namespace Nucleo.World
         }
 
         // After the boss is spawned: a barrier per exit, all open (a load, a retry after dying: always open).
+        /// <summary>The pixel rig's colour camera (the one that draws the world), or null before it exists.</summary>
+        internal Camera WorldCamera => rig != null ? rig.ColorCamera : null;
+
         void BuildBarriers(RoomDef def)
         {
             barriers.Clear();
@@ -64,6 +67,7 @@ namespace Nucleo.World
                 if (side == '?') { Debug.LogWarning($"[Jefe] {def.id}: door {e.door} on no edge, no barrier"); continue; }
                 var b = new GameObject("ArenaBarrier_" + e.door).AddComponent<ArenaBarrier>();
                 b.Build(this, room, kit, r, side, 17 + 5 * i++, stage);
+                Debug.Log($"[Jefe] barrier door {e.door} side {side} cells x {r.xMin}-{r.xMax} y {r.yMin}-{r.yMax}");
                 barriers.Add(b);
             }
             barrierRules = new ArenaBarrierRules(barriers.Count);

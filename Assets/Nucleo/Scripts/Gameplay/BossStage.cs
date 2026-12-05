@@ -63,7 +63,7 @@ namespace Nucleo.Gameplay
         public float barriersOpenAt = 0.9f;
 
         /// <summary>Barriers: seconds the bars take to rise (a slam) and to sink back when the arena opens.</summary>
-        public float barrierRise = 0.28f, barrierSink = 0.7f;
+        public float barrierRise = 0.35f, barrierSink = 0.35f;
 
         /// <summary>Every problem with the numbers (empty when fine).</summary>
         public List<string> Validate()

@@ -1,4 +1,4 @@
-Galería 2026-12-05 16:27 (worktree 60ede49)
+Galería 2026-12-05 16:44 (worktree fd9ff13)
 App: /Users/abarrera/Developer/projects/personal/nucleo-wt-jefes/Builds/macOS-test/Nucleo.app
 Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-jefes/tools/qa/jefes-intro-manifiesto.txt
-Lanzamientos: 3; capturas correctas: 12; fallidas: 0; tiempo: 14 s
+Lanzamientos: 6; capturas correctas: 18; fallidas: 0; tiempo: 22 s

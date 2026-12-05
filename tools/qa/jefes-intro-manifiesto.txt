@@ -19,7 +19,9 @@ f6-c-muerte|F6|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA
 n2-c-muerte|N2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|6.12,6.22,6.4,7.2|-nucleoAt 18,3 -nucleoBossIntroAt 1 -nucleoBossKillAt 6.5 -nucleoInvulnerable
 # --- barreras junto a una puerta (-nucleoBossWake: el jefe despierta de lejos): cerradas en combate (5 s), al caer el jefe
 #     se hunden (golpe ~6,0 s; 6,3) y quedan abiertas (9 s)
-g11-b-barrera-derecha|G11|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5,6.35,9|-nucleoAt 44,3 -nucleoBossIntroAt 1 -nucleoBossWake 40 -nucleoBossKillAt 2.2 -nucleoInvulnerable
-g11-b-barrera-pozo|G11|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5,6.35,9|-nucleoAt 9,3 -nucleoBossIntroAt 1 -nucleoBossWake 40 -nucleoBossKillAt 2.2 -nucleoInvulnerable
-f6-b-barrera|F6|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5,6.35,9|-nucleoAt 5.5,3 -nucleoBossIntroAt 1 -nucleoBossWake 40 -nucleoBossKillAt 6.5 -nucleoInvulnerable
-n2-b-barrera|N2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5,6.35,9|-nucleoAt 5.5,3 -nucleoBossIntroAt 1 -nucleoBossWake 40 -nucleoBossKillAt 6.5 -nucleoInvulnerable
+g11-b-barrera-derecha|G11|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5,6.35,9|-nucleoAt 36,3 -nucleoBossIntroAt 1 -nucleoBossWake 40 -nucleoInvulnerable -nucleoBossKillAt 2.2
+g11-b-barrera-pozo|G11|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5,6.35,9|-nucleoAt 14,3 -nucleoBossIntroAt 1 -nucleoBossWake 40 -nucleoInvulnerable -nucleoBossKillAt 2.2
+f6-b-barrera|F6|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5,6.35,9|-nucleoAt 10,3 -nucleoBossIntroAt 1 -nucleoBossWake 40 -nucleoInvulnerable -nucleoBossKillAt 6.5
+n2-b-barrera|N2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5,6.35,9|-nucleoAt 10,3 -nucleoBossIntroAt 1 -nucleoBossWake 40 -nucleoInvulnerable -nucleoBossKillAt 6.5
+r9-b-barrera-pozo|R9|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5,6.35,9|-nucleoAt 29,3 -nucleoBossIntroAt 1 -nucleoBossWake 40 -nucleoInvulnerable -nucleoBossKillAt 6.5
+m3-b-barrera|M3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5,6.35,9|-nucleoAt 10,9 -nucleoBossIntroAt 1 -nucleoBossWake 40 -nucleoInvulnerable -nucleoBossKillAt 6.5

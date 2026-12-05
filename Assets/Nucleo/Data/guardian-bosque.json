@@ -36,6 +36,6 @@
     "deathShake": 0.6, "deathBoom": "boss_death_boom",
     "burstAt": 0.78, "burstShards": 16, "burstMotes": 80, "burstSpread": 1.6,
     "palette": ["2a2418", "4a3d26", "6e5c3a", "8f7a4e", "f29be6"],
-    "barriersOpenAt": 0.9, "barrierRise": 0.28, "barrierSink": 0.7
+    "barriersOpenAt": 0.9, "barrierRise": 0.35, "barrierSink": 0.35
   }
 }
