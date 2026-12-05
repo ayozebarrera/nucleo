@@ -209,7 +209,22 @@ el cuerpo), los cristales salen volando, cae, y la luz de la fragua pasa de bras
 (`cool*`, mezcla `ZoneLight.SetOverride` en `coolFade` 3 s). A `defeatPurifyDelay`, la purificación cierra el combate. Al
 volver a la sala yace frío y purificado, con la luz templada.
 
-Capturas (QA): `-nucleoBossAttack slam|charge` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota; `-nucleoBossHealth
+**Arena con forma** (`design/mapa/salas-repetitivas.md` P10, tanda D): F6 tiene **dos crisoles** hundidos en el suelo
+(1 m, a los lados; `ForemanBoss` los lee de la fila del suelo con `Gameplay/ArenaFloor.cs`) y una **pasarela alta** en
+medio, colgada de dos cadenas, 5 m sobre el suelo (pasa por debajo; libra la embestida y las ondas, no la escoria del
+techo). Los crisoles se llenan de escoria fundida y se vacían a **ritmo fijo** mientras dura el combate
+(`ForemanRules.Crucible`): cada `crucibleCycle` 7 s, `crucibleWarn` 1,2 s de aviso (burbujas, chispas, el brillo
+sube) y `crucibleBurn` 2,6 s quemando (`crucibleHearts` 1, hasta `crucibleHeat` 1,4 m sobre su fondo; echa hacia el
+centro); el segundo empieza `crucibleOffset` 0,5 ciclos después: se alternan, nunca queman a la vez. Fríos antes de
+empezar y después de vencerle. Él no pisa los crisoles (su suelo es el de entre ellos).
+- **Empujón** (`shove*`, a ≤ `shoveRange` 3,6 m): clava los pies con el hombro bajo, echándose atrás (aviso 0,8 s) y
+  empuja con el hombro (`shoveLunge` 1,2 m, caja `shoveReach` 2 × `shoveHeight` 2,4, 0,22 s). Sin corazones: lanza al
+  gólem `shoveSpeed` 12 m/s hacia fuera (hacia los crisoles) y `shoveLift` 3,5 hacia arriba. **Plantado** (en el suelo
+  y sin andar: el stick por debajo de `plantedDeadZone` 0,2) el gólem no se mueve: el Capataz rebota en su peso y queda
+  aturdido `shoveBlockedRecover` 1,9 s (castigo largo; si empuja, `shoveRecover` 0,8 s). Respuesta: quedarse quieto, o
+  saltar lejos del crisol.
+
+Capturas (QA): `-nucleoBossAttack slam|charge|shove` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota; `-nucleoBossHealth
 <h>` empieza el combate con esa vida (fase 2). Evidencias: `production/qa/evidence/capataz/`.
 
 ## El Último Centinela (jefe de Las Ruinas del gigante, R9; `Assets/Nucleo/Data/centinela-jefe.json`)
@@ -310,6 +325,15 @@ Contacto: solo el puño al golpear, la caída del pisotón, la embestida, las on
 andando no hace daño. Derrota: se alza abriendo los brazos, sus venas pasan de violeta a luz cálida, los cristales salen
 volando, se hunde en sí mismo como una columna de luz y **motas de luz fluyen hacia la puerta del núcleo** (N3); a
 `defeatPurifyDelay` la purificación cierra el combate. Al volver a la sala no queda nada de la sombra.
+
+**El suelo del núcleo** (`design/mapa/salas-repetitivas.md` P10, tanda D): en medio de N2 hay un foso de 6 m y 2 de
+hondo bajo **tres losas** que `ShadowBoss` pone encima (la losa `M` comparte bandera con todas, `mech:G2-G8`: la rotura
+va en código). Al **pasar a la fase 3** (`floorBreakPhase` 3, `ShadowBrain.FloorBroke`) las rompe con el rugido: caen
+al foso, abajo se ve el **resplandor rojo del núcleo** y él salta a la orilla más cercana (`pitLeapApex` 2,6 m). La fase
+3 se pelea en **dos orillas**: andando y con el puñetazo se para en el borde (`ShadowRules.KeepBank`); la embestida
+cruza el foso (una zancada para él) y ni ella ni el pisotón acaban dentro (`ShadowRules.OffPit`). El foso abierto quema
+(`pitHearts` 1 hasta `pitHeat` 1,2 m sobre su fondo; echa hacia la orilla): se salta o se sale trepando (2 m). Vencida,
+el foso queda abierto con el resplandor cálido. Captura: `-nucleoBossHealth 25` (la rotura con el rugido).
 
 Capturas (QA): `-nucleoBossAttack punch|stomp|charge|throw|floor` fuerza un ataque; `-nucleoBossKillAt <s>` la derrota;
 `-nucleoBossHealth <h>` empieza con esa vida (con el rugido de entrada en esa fase). Evidencias:

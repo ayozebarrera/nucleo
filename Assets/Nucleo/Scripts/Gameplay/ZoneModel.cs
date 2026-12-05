@@ -55,6 +55,28 @@ namespace Nucleo.Gameplay
         /// <summary>The rest room hanging off this room (salas_lib.py save(rest_room=...)): an old save made at an altar
         /// this room no longer has wakes there (<see cref="RestRooms.WakeRoom"/>). Empty: none.</summary>
         public string restRoom;
+        /// <summary>A place to sit or lie down (salas_lib.py save(seat=...); design/mapa/salas-repetitivas.md § 3, N1 and N3):
+        /// pressing down beside it the golem settles there; null: none.</summary>
+        public SeatDef seat;
+    }
+
+    /// <summary>A seat of a room (design/mapa/salas-repetitivas.md § 3): the giant's seat over the world (K9, the camera
+    /// opens toward the view) or the empty mould (F10, lying in it the prologue's heartbeat sounds). No reward: nothing
+    /// is given or saved. Cell (<c>x</c>, <c>row</c> from the top) is where the feet go.</summary>
+    [Serializable]
+    public sealed class SeatDef
+    {
+        /// <summary>Column and row (from the top) of the cell the golem settles in.</summary>
+        public int x, row;
+        /// <summary>How curled the golem is there (GiantController.SceneCurl: 0.5 sitting, 1 lying down).</summary>
+        public float curl = 0.5f;
+        /// <summary>Sound played on settling (Assets/Audio/Sfx), and again every <see cref="beat"/> s while there (0: once).</summary>
+        public string sound = "";
+        public float beat;
+        /// <summary>Camera offset (m, x right and y up) while settled, eased in over <see cref="viewTime"/> s.</summary>
+        public float viewX, viewY, viewTime = 2.5f;
+        /// <summary>Prompt verb (loc key under hud.verb.*).</summary>
+        public string verb = "sit";
     }
 
     /// <summary>One small pickup of a room: an item of its own key resting on the floor of cell (<c>x</c>, <c>row</c>

@@ -59,5 +59,7 @@
 
   "_rhythm": "jefes-ritmo: windowHits useful punches per punish window, then he pulls himself together; phase shifts clang off",
   "rhythm": { "windowHits": 2, "shiftBraced": true, "guardWhenSpent": true },
-  "seed": 20261205
+  "seed": 20261205,
+  "_p10": "salas-repetitivas.md P10: the three slabs over N2's pit break on the shift into floorBreakPhase; the open pit burns",
+  "floorBreakPhase": 3, "pitLeapApex": 2.6, "pitHearts": 1, "pitHeat": 1.2, "slabsSound": "hatch_break", "slabsVolume": 1
 }

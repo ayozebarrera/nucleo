@@ -102,7 +102,7 @@ class Room:
         return self
 
     def save(self, exits, gives=(), light=False, boss=False, mapxy=(0, 0), note="", accept=None, gifts=None, sky=False, scene="",
-             decor=None, pickups=None, rest_room="", rastros=None):
+             decor=None, pickups=None, rest_room="", rastros=None, seat=None):
         """`rest_room` = id of the rest room that hangs off this room (decision 2026-12-03, rest altars live in their own
         rooms): an old save made at an altar this room no longer has wakes there instead (ZoneGame, RestRoomFallback).
         `pickups` = [dict(key=..., x=..., row=..., needKeys=[...], verb=...)]: a small item the golem picks up by hand at that
@@ -145,6 +145,13 @@ class Room:
                 assert self.g[y][x] in ".~", f"{self.rid}: rastro {t['id']} at {x},{y} is not in open air or water"
                 assert self.g[y + 1][x] == "#", f"{self.rid}: rastro {t['id']} at {x},{y} is not on solid rock"
             room["rastros"] = [dict(id=str(t["id"]), x=t["x"], row=t["row"]) for t in rastros]
+        if seat:
+            # `seat` = dict(x=..., row=..., curl=..., sound=..., beat=..., viewX=..., viewY=..., verb=...): a place to sit or
+            # lie down (salas-repetitivas.md § 3, N1 and N3; RoomDef.seat). Open air over solid rock; it opens nothing.
+            x, y = seat["x"], seat["row"]
+            assert self.g[y][x] == ".", f"{self.rid}: seat at {x},{y} is not in open air"
+            assert self.g[y + 1][x] == "#", f"{self.rid}: seat at {x},{y} is not on solid rock"
+            room["seat"] = dict(seat)
         ROOMS[self.rid] = room
         ACCEPT[self.rid] = dict(accept or {})
 

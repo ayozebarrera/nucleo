@@ -36,5 +36,13 @@
              "warnSound": "capataz_scrape", "burstSound": "capataz_slam", "warnVolume": 0.7, "burstVolume": 0.7,
              "braced": true, "deflectSound": "ultimo_shield", "deflectVolume": 0.5 },
 
+  "_p10": "salas-repetitivas.md P10: the shove toward the crucibles (a planted golem does not budge: he staggers) and the crucibles' fixed rhythm",
+  "shoveRange": 3.6, "shoveTelegraph": 0.8, "shoveActive": 0.22, "shoveRecover": 0.8, "shoveBlockedRecover": 1.9,
+  "shoveLunge": 1.2, "shoveReach": 2.0, "shoveHeight": 2.4, "shoveSpeed": 12, "shoveLift": 3.5, "plantedDeadZone": 0.2,
+  "shoveTellSound": "capataz_scrape", "shoveSound": "ram", "shoveBlockedSound": "wall_break",
+  "shoveTellVolume": 0.7, "shoveVolume": 0.8, "shoveBlockedVolume": 0.7,
+  "crucibleCycle": 7, "crucibleWarn": 1.2, "crucibleBurn": 2.6, "crucibleOffset": 0.5, "crucibleHearts": 1, "crucibleHeat": 1.4,
+  "crucibleWarnSound": "lava_bubble_1", "crucibleBurnSound": "lava_bubble_3", "crucibleWarnVolume": 0.5, "crucibleBurnVolume": 0.6,
+
   "seed": 20261204
 }

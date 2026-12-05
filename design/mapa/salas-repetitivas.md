@@ -417,3 +417,36 @@ buenas).
   The Singing Crack, "Caída por el corte de las Ruinas" / The Fall Through the Ruins, "La plaza de los balcones" / The
   Square of Balconies; y los de la tanda A que faltaban: The Forge Flue (F2), Slag Funnel (F8), The Tower Without Stairs
   (K6), The Counterweight Lift (K8). L11 y L12 conservan nombre.
+
+## 5.3 Tanda D hecha (2026-12-05)
+
+Rama `salas-originales-d`. P10 (las dos arenas con forma) y dos de las salas nuevas opcionales de § 3. Solo letras del
+DSL que ya existen (R1): lo que no existe como letra (crisoles a ritmo, losas que se rompen por fase, el asiento) va en
+código y datos, leído de la geometría de la sala. Conexiones y `gives` de F6 y N2 sin cambios. Puertas nuevas: K3.3
+(techo, sobre el risco) → K9, y F5.3 (derecha, tras las raíces profundas) → F10; las de hoy no se mueven. Lint en verde,
+`grafo.py` sin trampas. Capturas en `production/qa/evidence/salas-originales-d/` (manifiesto
+`tools/qa/galeria-salas-originales-d.txt`).
+
+| Sala | Ahora | Qué cambia en el juego |
+|---|---|---|
+| **F6 El Capataz** | Dos crisoles hundidos en el suelo a los lados (1 m) y una pasarela alta en medio colgada de dos cadenas (5 m sobre el suelo). | Los crisoles se llenan de escoria y queman a ritmo fijo y alterno (7 s de ciclo, 1,2 s de aviso, 2,6 s quemando). Ataque nuevo, el **empujón**: el Capataz echa al gólem hacia los crisoles; **plantado** (en el suelo, sin andar) no se mueve y el Capataz rebota y queda aturdido 1,9 s. Él no pisa los crisoles. La pasarela libra la embestida y las ondas, no la escoria. Datos en `capataz.json`; `docs/enemigos.md`. |
+| **N2 Sombra del núcleo** | Un foso de 6 × 2 m en el centro bajo tres losas de roca del corazón (las pone `ShadowBoss`). | Al pasar a la fase 3 la Sombra rompe las losas con el rugido y salta a una orilla; abajo, el resplandor rojo del núcleo. La fase 3 es en dos orillas: andando se para en el borde, la embestida cruza, el pisotón nunca cae dentro; el foso quema (1 corazón) y se sale trepando. Vencida, el foso queda abierto y cálido. Datos en `sombra.json`. |
+| **K9 El asiento del gigante** (nueva, § 3 N1) | Arriba de K3: una seta en lo alto del risco lanza por una boca del techo a la cima de La Cornisa, con un banco de roca y su respaldo al borde y el mundo abajo (decor `vista`). | Pulsando abajo junto al banco el gólem se sienta y la cámara sube hacia la vista (`RoomDef.seat`, `ZoneGame.Asiento.cs`). Sin enemigos ni premio. |
+| **F10 El molde vacío** (nueva, § 3 N3) | Tras las raíces profundas de F5 (CARGA): una casa de fundición con la forma del gólem hundida en el suelo. | Pulsando abajo en el molde el gólem se tumba y suena el latido (`core_heartbeat`, cada 1,6 s). Sin texto ni premio. |
+
+**Desviaciones (anotadas, decididas por recomendación):**
+
+- **Sin losa `M` en N2**: todas comparten bandera (`mech:G2-G8`); la rotura es de `ShadowBoss` por fase. El validador
+  ve el foso abierto (el peor caso: se salta o se sale de él).
+- **Crisoles y losas leídos de la sala**: los huecos de la fila del suelo de la arena (`Gameplay/ArenaFloor.cs`), sin
+  una segunda lista de coordenadas.
+- **"Plantado" = en el suelo y sin andar** (stick por debajo de 0,2). Se puede golpear plantado.
+- **Ids**: las salas nuevas de § 3 se llaman K9 y F10 (N1–N3 ya son del Núcleo).
+- **K9: la cámara sube y se desplaza dentro de la sala**, no se aleja: no hay un encuadre de "mundo entero" que
+  reutilizar; lo que se ve es el fondo de cielo de La Cornisa y el decor `vista` (el suelo de atrás que se hunde). Las
+  zonas concretas (Grieta, Bosque, Lagos, humo de los Hornos) pedirían arte nuevo de fondo.
+- **F10: el latido es `core_heartbeat`** (el del Núcleo, el que suena en las zonas hondas); el prólogo no tiene un
+  clip de latido propio (su núcleo late en luz). **No comprobado de oído.**
+- **N4 "La ventana del lago" no se hizo** (demasiado cara para esta tanda): la ventana de cristal con la serpiente
+  pasando fuera antes de vencerla y los peces después pide un fondo nuevo animado ligado al estado del mundo. Queda
+  como propuesta.

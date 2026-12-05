@@ -66,6 +66,34 @@ namespace Nucleo.Gameplay
         public string coolColor = "ffc890", coolShadow = "2a1a12", coolRim = "ffd6a0";
         public float coolColorK = 0.55f, coolShadowK = 0.45f, coolRimK = 0.45f, coolExposure = 1.0f, coolContrast = 1.12f, coolFade = 3f;
 
+        [Header("Shove (salas-repetitivas.md P10: shoulder-first push toward the crucibles; a planted golem does not budge)")]
+        /// <summary>The shove is open within this distance of the hero (feet to feet).</summary>
+        public float shoveRange = 3.6f;
+        /// <summary>Telegraph (he rears back, shoulder low), the shoulder's push, the recover after a push and the longer
+        /// stagger after bouncing off a planted golem (the punish window the weight earns).</summary>
+        public float shoveTelegraph = 0.8f, shoveActive = 0.22f, shoveRecover = 0.8f, shoveBlockedRecover = 1.9f;
+        /// <summary>How far he lunges with the shoulder, the push box ahead of his body (width, height) and the throw it gives
+        /// a golem that is not planted (m/s across, m/s up). No hearts: the crucible does the harm.</summary>
+        public float shoveLunge = 1.2f, shoveReach = 2.0f, shoveHeight = 2.4f, shoveSpeed = 12f, shoveLift = 3.5f;
+        /// <summary>Below this stick tilt a grounded golem counts as planted (standing his ground).</summary>
+        public float plantedDeadZone = 0.2f;
+        /// <summary>Sounds of the shove: telegraph, push, bounce off a planted golem.</summary>
+        public string shoveTellSound = "capataz_scrape", shoveSound = "ram", shoveBlockedSound = "wall_break";
+        /// <summary>Volumes of the shove sounds, in the same order.</summary>
+        public float shoveTellVolume = 0.7f, shoveVolume = 0.8f, shoveBlockedVolume = 0.7f;
+
+        [Header("Crucibles (salas-repetitivas.md P10: two basins in F6's floor fill with molten slag and empty at a fixed rhythm)")]
+        /// <summary>Length of one cycle (s); of it, the last <see cref="crucibleWarn"/> + <see cref="crucibleBurn"/> s are the
+        /// warning (bubbling, rising glow) and the burn. The second crucible runs <see cref="crucibleOffset"/> of a cycle
+        /// later (0.5: they alternate).</summary>
+        public float crucibleCycle = 7f, crucibleWarn = 1.2f, crucibleBurn = 2.6f, crucibleOffset = 0.5f;
+        /// <summary>Hearts the molten slag takes, and how high over the basin's floor it burns (m).</summary>
+        public int crucibleHearts = 1;
+        public float crucibleHeat = 1.4f;
+        /// <summary>Sounds: the bubbling (warning) and the slag pouring in (burn).</summary>
+        public string crucibleWarnSound = "lava_bubble_1", crucibleBurnSound = "lava_bubble_3";
+        public float crucibleWarnVolume = 0.5f, crucibleBurnVolume = 0.6f;
+
         /// <summary>Seed of his choices (the same fight every run).</summary>
         public int seed = 20261204;
 
@@ -97,7 +125,7 @@ namespace Nucleo.Gameplay
         public CrowdGuardConfig crowd = new();
 
         /// <summary>Every base telegraph, for checks.</summary>
-        public float[] Telegraphs => new[] { slamTelegraph, chargeTelegraph, slagWarn, crowd.telegraph };
+        public float[] Telegraphs => new[] { slamTelegraph, chargeTelegraph, slagWarn, shoveTelegraph, crucibleWarn, crowd.telegraph };
 
         /// <summary>The telegraph actually used: phase 2 shortens it, never below <see cref="EnemyCatalog.MinTelegraph"/>.</summary>
         public float Telegraph(float baseSeconds, bool phase2) =>
@@ -149,13 +177,53 @@ namespace Nucleo.Gameplay
         /// <summary>True if the box centred on x (bottom at <paramref name="bottom"/>, size w × h) touches the hero's box.</summary>
         public static bool Touches(float x, float bottom, float w, float h, Rect hero) =>
             new Rect(x - w * 0.5f, bottom, w, h).Overlaps(hero);
+
+        /// <summary>A golem standing his ground: on the floor and not walking (the stick under the dead zone). The shove
+        /// does not move him (salas-repetitivas.md P10: "the golem's weight is the answer").</summary>
+        public static bool Planted(bool grounded, float move, float deadZone) => grounded && Mathf.Abs(move) < deadZone;
+
+        /// <summary>State of crucible <paramref name="index"/> (0, 1) <paramref name="t"/> s into the fight: each cycle is
+        /// cold, then <c>crucibleWarn</c> s of warning, then <c>crucibleBurn</c> s burning; crucible 1 starts
+        /// <c>crucibleOffset</c> of a cycle later (cold until then). Before the fight (t &lt; 0) they are cold.</summary>
+        public static CrucibleState Crucible(float t, int index, ForemanConfig c)
+        {
+            if (t < 0f || c.crucibleCycle <= 0f) return CrucibleState.Cold;
+            float local = CycleTime(t, index, c);
+            float burnFrom = c.crucibleCycle - Mathf.Max(0f, c.crucibleBurn);
+            float warnFrom = burnFrom - Mathf.Max(0f, c.crucibleWarn);
+            return local >= burnFrom ? CrucibleState.Burning : local >= warnFrom ? CrucibleState.Warn : CrucibleState.Cold;
+        }
+
+        /// <summary>How full of molten slag crucible <paramref name="index"/> is, in [0, 1]: rises through the warning, full
+        /// while it burns, empty while cold (for its look).</summary>
+        public static float CrucibleFill(float t, int index, ForemanConfig c)
+        {
+            if (t < 0f || c.crucibleCycle <= 0f) return 0f;
+            float local = CycleTime(t, index, c);
+            float burnFrom = c.crucibleCycle - Mathf.Max(0f, c.crucibleBurn), warnFrom = burnFrom - Mathf.Max(0f, c.crucibleWarn);
+            if (local >= burnFrom) return 1f;
+            if (local >= warnFrom) return Mathf.Clamp01((local - warnFrom) / Mathf.Max(0.01f, c.crucibleWarn));
+            return 0f;
+        }
+
+        // Seconds into crucible index's own cycle; it starts index × crucibleOffset of a cycle after the fight (cold until
+        // then, so neither is burning when the fight begins).
+        static float CycleTime(float t, int index, ForemanConfig c)
+        {
+            float k = t / c.crucibleCycle - index * c.crucibleOffset;
+            if (k < 0f) return 0f;
+            return (k - Mathf.Floor(k)) * c.crucibleCycle;
+        }
     }
 
+    /// <summary>A crucible of F6: cold (walkable), warning (bubbling, it fills) or burning (molten slag: it hurts).</summary>
+    public enum CrucibleState { Cold, Warn, Burning }
+
     /// <summary>His states.</summary>
-    public enum ForemanState { Dormant, Walk, SlamTelegraph, SlamFall, SlamRecover, ChargeTelegraph, Charge, ChargeRecover, Defeated }
+    public enum ForemanState { Dormant, Walk, SlamTelegraph, SlamFall, SlamRecover, ChargeTelegraph, Charge, ChargeRecover, ShoveTelegraph, Shove, ShoveRecover, Defeated }
 
     /// <summary>His attacks.</summary>
-    public enum ForemanAttack { Slam, Charge }
+    public enum ForemanAttack { Slam, Charge, Shove }
 
     /// <summary>
     /// El Capataz's mind (no scene access): where he stands and what he does. Transitions (explicit):
@@ -165,7 +233,9 @@ namespace Nucleo.Gameplay
     ///                                     (both open: random, never the same twice in a row)
     /// SlamTelegraph   → SlamFall        (telegraph over)   SlamFall  → SlamRecover   (fall over: Slammed, phase 2 also SlagMarked)
     /// ChargeTelegraph → Charge          (telegraph over)   Charge    → ChargeRecover (reached ChargeEndX or chargeMaxTime)
-    /// SlamRecover / ChargeRecover → Walk (recover over; the punish window)
+    ///                                     | ShoveTelegraph (timer out, hero within shoveRange)
+    /// ShoveTelegraph  → Shove           (telegraph over)   Shove     → ShoveRecover  (shoveActive over; longer if BlockShove)
+    /// SlamRecover / ChargeRecover / ShoveRecover → Walk (recover over; the punish window)
     /// any             → Defeated        (health 0; final)
     /// </code>
     /// </summary>
@@ -174,7 +244,7 @@ namespace Nucleo.Gameplay
         readonly ForemanConfig c;
         readonly float minX, maxX;
         readonly System.Random rng;
-        float nextAttack, tel;
+        float nextAttack, tel, shoveFrom;
         ForemanAttack lastAttack;
         bool hasLast;
 
@@ -195,11 +265,15 @@ namespace Nucleo.Gameplay
         /// <summary>Progress of the current telegraph in [0, 1] (0 outside one).</summary>
         public float TelegraphProgress => IsTelegraph ? Mathf.Clamp01(StateTime / Mathf.Max(0.01f, tel)) : 0f;
         /// <summary>True while an attack is being announced.</summary>
-        public bool IsTelegraph => State is ForemanState.SlamTelegraph or ForemanState.ChargeTelegraph;
-        /// <summary>True while an attack hurts (the falling hammer, the run).</summary>
-        public bool IsActive => State is ForemanState.SlamFall or ForemanState.Charge;
+        public bool IsTelegraph => State is ForemanState.SlamTelegraph or ForemanState.ChargeTelegraph or ForemanState.ShoveTelegraph;
+        /// <summary>True while an attack hurts or pushes (the falling hammer, the run, the shoulder).</summary>
+        public bool IsActive => State is ForemanState.SlamFall or ForemanState.Charge or ForemanState.Shove;
         /// <summary>True in the punish window after an attack.</summary>
-        public bool IsRecovering => State is ForemanState.SlamRecover or ForemanState.ChargeRecover;
+        public bool IsRecovering => State is ForemanState.SlamRecover or ForemanState.ChargeRecover or ForemanState.ShoveRecover;
+        /// <summary>True if the current shove bounced off a planted golem (set by <see cref="BlockShove"/>).</summary>
+        public bool ShoveBlocked { get; private set; }
+        /// <summary>Centre x of the shoulder's push box (valid during the shove).</summary>
+        public float ShoveX => X + Facing * (c.bodyWidth * 0.5f + c.shoveReach * 0.5f);
         /// <summary>Length of the current recover (s).</summary>
         public float RecoverTime { get; private set; }
         /// <summary>Where the hammer lands (set when the slam is announced).</summary>
@@ -244,6 +318,17 @@ namespace Nucleo.Gameplay
 
         void Enter(ForemanState s) { State = s; StateTime = 0f; }
 
+        /// <summary>The shoulder met a planted golem: he bounces off and staggers (the stagger is the longer recover). Only
+        /// during the shove; once per shove.</summary>
+        public bool BlockShove()
+        {
+            if (State != ForemanState.Shove || ShoveBlocked) return false;
+            ShoveBlocked = true;
+            RecoverTime = c.shoveBlockedRecover;
+            Enter(ForemanState.ShoveRecover);
+            return true;
+        }
+
         float Tel(float b) => tel = c.Telegraph(b, Phase2);
 
         /// <summary>The attacks open with the hero's feet at <paramref name="heroX"/>; never the same twice in a row when
@@ -254,6 +339,7 @@ namespace Nucleo.Gameplay
             var o = new List<ForemanAttack>();
             if (d <= c.slamRange) o.Add(ForemanAttack.Slam);
             if (d >= c.chargeMinDistance) o.Add(ForemanAttack.Charge);
+            if (d <= c.shoveRange) o.Add(ForemanAttack.Shove);
             if (o.Count == 0) o.Add(ForemanAttack.Slam);
             if (hasLast && o.Count > 1) o.Remove(lastAttack);
             return o;
@@ -300,8 +386,19 @@ namespace Nucleo.Gameplay
                     }
                     break;
                 }
+                case ForemanState.ShoveTelegraph:
+                    if (StateTime >= tel) { shoveFrom = X; Enter(ForemanState.Shove); }
+                    break;
+                case ForemanState.Shove:
+                {
+                    float k = Mathf.Clamp01(StateTime / Mathf.Max(0.01f, c.shoveActive));
+                    X = Mathf.Clamp(shoveFrom + Facing * c.shoveLunge * Mathf.Sqrt(k), minX, maxX);
+                    if (StateTime >= c.shoveActive) { RecoverTime = c.shoveRecover; Enter(ForemanState.ShoveRecover); }
+                    break;
+                }
                 case ForemanState.SlamRecover:
                 case ForemanState.ChargeRecover:
+                case ForemanState.ShoveRecover:
                     if (StateTime >= RecoverTime)
                     {
                         Enter(ForemanState.Walk);
@@ -324,7 +421,13 @@ namespace Nucleo.Gameplay
         {
             lastAttack = a; hasLast = true;
             Face(heroX);
-            if (a == ForemanAttack.Slam)
+            if (a == ForemanAttack.Shove)
+            {
+                ShoveBlocked = false;
+                Tel(c.shoveTelegraph);
+                Enter(ForemanState.ShoveTelegraph);
+            }
+            else if (a == ForemanAttack.Slam)
             {
                 ImpactX = X + Facing * c.slamReach;
                 Tel(c.slamTelegraph);

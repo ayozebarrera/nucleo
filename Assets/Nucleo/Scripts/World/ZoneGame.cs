@@ -1218,9 +1218,18 @@ namespace Nucleo.World
             float lo = x, hi = x;
             while (lo > 0f && !SolidCell(g.At(Mathf.FloorToInt(lo) - 1, spawn.y))) lo -= 1f;
             while (hi < g.W && !SolidCell(g.At(Mathf.FloorToInt(hi) + 1, spawn.y))) hi += 1f;
+            float aMin = Mathf.Max(1f, Mathf.Floor(lo)), aMax = Mathf.Min(g.W - 1f, Mathf.Floor(hi) + 1f);
+            // The crucibles (salas-repetitivas.md P10): the basins sunk in the floor at each side. He keeps to the floor
+            // between them (he does not wade into molten slag); the golem can be pushed in.
+            var basins = new List<(float x0, float x1)>();
+            foreach (var gap in ArenaFloor.Gaps(cx => SolidCell(g.At(cx, spawn.y - 1)), (int)aMin, (int)aMax - 1))
+                basins.Add((gap.x0, gap.x1));
+            float fMin = aMin, fMax = aMax;
+            if (basins.Count >= 2) { fMin = basins[0].x1; fMax = basins[^1].x0; }
             var f = new GameObject("Capataz").AddComponent<ForemanBoss>();
-            f.Build(this, foremanTuning, capatazModel, kit.models, new Vector2(x, y), Mathf.Max(1f, Mathf.Floor(lo)), Mathf.Min(g.W - 1f, Mathf.Floor(hi) + 1f), CeilingAbove,
+            f.Build(this, foremanTuning, capatazModel, kit.models, new Vector2(x, y), fMin, fMax, CeilingAbove,
                 ZoneLight.Load()?.LightFor(zone.biome));
+            f.SetCrucibles(basins);
             return f;
         }
 
@@ -1260,7 +1269,17 @@ namespace Nucleo.World
                     if (cells.Count > 0) door = RoomGrid.Bounds(cells).center.x;
                 }
             var s = new GameObject("Sombra").AddComponent<ShadowBoss>();
-            s.Build(this, shadowTuning, golemModel, kit.models, new Vector2(x, y), Mathf.Max(1f, Mathf.Floor(lo)), Mathf.Min(g.W - 1f, Mathf.Floor(hi) + 1f), door);
+            float aMin = Mathf.Max(1f, Mathf.Floor(lo)), aMax = Mathf.Min(g.W - 1f, Mathf.Floor(hi) + 1f);
+            s.Build(this, shadowTuning, golemModel, kit.models, new Vector2(x, y), aMin, aMax, door);
+            // The core's slabs (salas-repetitivas.md P10): the pit in the arena's floor under the three slabs the Shadow
+            // breaks (tools/design/salas_nucleo.py N2). The run of air nearest the spawn.
+            var pits = ArenaFloor.Gaps(cx => SolidCell(g.At(cx, spawn.y - 1)), (int)aMin, (int)aMax - 1);
+            if (pits.Count > 0)
+            {
+                var pit = pits[0];
+                foreach (var p in pits) if (Mathf.Abs((p.x0 + p.x1) * 0.5f - x) < Mathf.Abs((pit.x0 + pit.x1) * 0.5f - x)) pit = p;
+                s.SetPit(pit.x0, pit.x1);
+            }
             return s;
         }
 
@@ -2620,6 +2639,7 @@ namespace Nucleo.World
             RecogerseTick();
             AchievementsSense();
             FinalTick();
+            SeatTick();
             if (restingAt != null && !giant.Resting) { restingAt.SetResting(false); restingAt = null; }
             // Pressing interact again while resting opens the altar screen (vetas).
             if (restingAt != null && giant.Resting && !vetaScreen.Open && !rootScreen.Open && !rootsTravelling && Time.time - restStartedAt > 0.6f && InteractReady && Time.frameCount - interactEdgeFrame <= 1)
@@ -2793,6 +2813,7 @@ namespace Nucleo.World
             float y = g.H <= halfH * 2f ? g.H * 0.5f : Mathf.Clamp(p.y + CameraFraming.Lift - CameraFraming.FallLead(giant.Motor.Velocity.y), halfH, g.H - halfH);
             // the serpent's fight: keep the water surface in frame (its ripples are the telegraph of the dive)
             if (guardian is CrystalSerpent cs && cs.Engaged && !cs.Defeated) y = Mathf.Max(Mathf.Min(y, cs.FrameFloor + halfH), Mathf.Min(halfH, g.H - halfH));
+            var seatXY = SeatCamera(x, y, halfW, halfH); x = seatXY.x; y = seatXY.y; // a room's seat: the view opens (K9)
             return new Vector3(x, y, 0f) - Quaternion.Euler(CameraFraming.PitchDegrees, 0f, 0f) * Vector3.forward * PlaneDistance;
         }
 

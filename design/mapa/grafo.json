@@ -509,6 +509,16 @@
    "name": "Respiradero",
    "zone": "F",
    "proposal": true
+  },
+  "K9": {
+   "name": "El asiento del gigante",
+   "zone": "K",
+   "proposal": true
+  },
+  "F10": {
+   "name": "El molde vacío",
+   "zone": "F",
+   "proposal": true
   }
  },
  "edges": [
@@ -1256,6 +1266,22 @@
    "F9",
    [],
    "oneway: caída de La Cornisa a los Hornos. mundo C v2 (design/mapa/mundo-c.html)"
+  ],
+  [
+   "K3",
+   "K9",
+   [
+    "SETAS"
+   ],
+   "salas-originales-d: sala opcional sin premio (salas-repetitivas.md § 3, N1)"
+  ],
+  [
+   "F5",
+   "F10",
+   [
+    "CARGA"
+   ],
+   "salas-originales-d: sala opcional sin premio, tras las raíces profundas (salas-repetitivas.md § 3, N3)"
   ]
  ]
 }

@@ -218,5 +218,90 @@ namespace Nucleo.Tests
             b.Tick(1f, 10f);
             Assert.AreEqual(ShadowState.Defeated, b.State);
         }
-    }
+    
+        // ---------------------------------------------------------------- P10: the core's slabs (N2)
+        // N2's pit as built by tools/design/salas_nucleo.py: cells 27..32 (world x 27..33) under the spawn at x = 30.5.
+        const float PitMin = 27f, PitMax = 33f;
+
+        [Test]
+        public void FloorBreaks_OnlyFromTheBreakPhase()
+        {
+            Assert.IsFalse(ShadowRules.FloorBreaks(1, 3));
+            Assert.IsFalse(ShadowRules.FloorBreaks(2, 3));
+            Assert.IsTrue(ShadowRules.FloorBreaks(3, 3));
+            Assert.IsFalse(ShadowRules.FloorBreaks(3, 0), "0 = never");
+            Assert.AreEqual(3, Shipped().floorBreakPhase);
+        }
+
+        [Test]
+        public void OffPit_AndKeepBank_KeepHisFeetOnTheBanks()
+        {
+            const float half = 1.4f;
+            Assert.AreEqual(20f, ShadowRules.OffPit(20f, PitMin, PitMax, half), 1e-4f, "on a bank: unchanged");
+            Assert.AreEqual(PitMin - half, ShadowRules.OffPit(28f, PitMin, PitMax, half), 1e-4f, "nearer the left bank");
+            Assert.AreEqual(PitMax + half, ShadowRules.OffPit(32.5f, PitMin, PitMax, half), 1e-4f, "nearer the right bank");
+            Assert.AreEqual(PitMin - half, ShadowRules.KeepBank(PitMin - half, 29f, PitMin, PitMax, half), 1e-4f, "walks up to the edge, not in");
+            Assert.AreEqual(PitMax + half, ShadowRules.KeepBank(40f, 30f, PitMin, PitMax, half), 1e-4f);
+            Assert.AreEqual(10f, ShadowRules.KeepBank(20f, 10f, PitMin, PitMax, half), 1e-4f, "away from the pit: free");
+        }
+
+        [Test]
+        public void Slabs_BreakOnTheShiftIntoPhase3_Once_AndHeLeapsToABank()
+        {
+            var c = Shipped();
+            var b = Brain(c, 30.5f);
+            b.SetPit(PitMin, PitMax);
+            int broke = 0;
+            b.FloorBroke += () => broke++;
+            b.Engage();
+            b.SetHealth(c.phase2Health - 1f, false);
+            RunUntil(b, ShadowState.Shift, 10f);
+            Assert.AreEqual(2, b.ShownPhase);
+            Assert.IsFalse(b.FloorBroken, "phase 2 does not break the floor");
+            Assert.AreEqual(0, broke);
+            RunUntil(b, ShadowState.Walk, 10f);
+            b.SetHealth(c.phase3Health - 1f, false);
+            RunUntil(b, ShadowState.Shift, 10f);
+            Assert.IsTrue(b.FloorBroken);
+            Assert.AreEqual(1, broke);
+            RunUntil(b, ShadowState.Walk, 10f);
+            float half = c.bodyWidth * 0.5f;
+            Assert.IsTrue(b.X <= PitMin - half + 1e-3f || b.X >= PitMax + half - 1e-3f, $"on a bank after the leap (x={b.X:F2})");
+            Assert.AreEqual(0f, b.Lift, 1e-4f);
+            // walking toward a hero across the pit he stops at the edge
+            float heroX = b.X < 30f ? 50f : 10f;
+            for (int i = 0; i < 600 && b.State == ShadowState.Walk; i++) b.Tick(1f / 60f, heroX);
+            Assert.IsTrue(b.X <= PitMin - half + 1e-3f || b.X >= PitMax + half - 1e-3f, $"still on a bank (x={b.X:F2})");
+            Assert.AreEqual(1, broke, "once");
+        }
+
+        [Test]
+        public void Slabs_StayWhole_WithoutAPit_OrWhenStartedInPhase3()
+        {
+            var c = Shipped();
+            var b = Brain(c, 30.5f);
+            b.Engage();
+            b.SetHealth(c.phase3Health - 1f, false);
+            RunUntil(b, ShadowState.Shift, 10f);
+            Assert.IsFalse(b.FloorBroken, "no pit, nothing breaks");
+            var d = Brain(c, 30.5f);
+            d.SetPit(PitMin, PitMax);
+            d.SetHealth(c.phase3Health - 1f);           // phase shown at once (no roar): the floor is already broken
+            Assert.IsTrue(d.FloorBroken);
+            Assert.IsTrue(d.X <= PitMin - c.bodyWidth * 0.5f + 1e-3f || d.X >= PitMax + c.bodyWidth * 0.5f - 1e-3f);
+        }
+
+        [Test]
+        public void Stomp_AfterTheBreak_NeverLandsInThePit()
+        {
+            var c = Shipped();
+            var b = Brain(c, 20f);
+            b.SetPit(PitMin, PitMax);
+            b.SetHealth(c.phase3Health - 1f);
+            b.Forced = ShadowAttack.Stomp; b.Engage();
+            RunUntil(b, ShadowState.StompTelegraph, 30f);
+            float half = c.bodyWidth * 0.5f;
+            Assert.IsTrue(b.StompX <= PitMin - half + 1e-3f || b.StompX >= PitMax + half - 1e-3f, $"stomp x={b.StompX:F2}");
+        }
+}
 }
