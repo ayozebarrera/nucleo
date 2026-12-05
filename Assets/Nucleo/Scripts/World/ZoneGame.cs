@@ -632,11 +632,12 @@ namespace Nucleo.World
             else if (Arg("-nucleoPilot"))
             {
                 // Unattended run of the first rooms (evidence): take the altar, purify the crust, cross to G2 and G3.
+                // G1 x positions follow its 58-wide layout (campamento-grande: everything right of the altar moved +14).
                 src = new PilotGiantInput(new List<PilotGiantInput.Step>
                 {
-                    new(PilotGiantInput.Kind.Wait, 0.6f), new(PilotGiantInput.Kind.WalkTo, 15f), new(PilotGiantInput.Kind.Wait, 1.5f),
-                    new(PilotGiantInput.Kind.JumpAt, 22.5f), new(PilotGiantInput.Kind.WalkTo, 34.5f), new(PilotGiantInput.Kind.Charge, 0.7f),
-                    new(PilotGiantInput.Kind.Wait, 1.6f), new(PilotGiantInput.Kind.WalkTo, 46f), new(PilotGiantInput.Kind.Wait, 0.8f),
+                    new(PilotGiantInput.Kind.Wait, 0.6f), new(PilotGiantInput.Kind.WalkTo, 29f), new(PilotGiantInput.Kind.Wait, 1.5f),
+                    new(PilotGiantInput.Kind.JumpAt, 36.5f), new(PilotGiantInput.Kind.WalkTo, 48.5f), new(PilotGiantInput.Kind.Charge, 0.7f),
+                    new(PilotGiantInput.Kind.Wait, 1.6f), new(PilotGiantInput.Kind.WalkTo, 60f), new(PilotGiantInput.Kind.Wait, 0.8f),
                     new(PilotGiantInput.Kind.JumpAt, 24f), new(PilotGiantInput.Kind.WalkTo, 46f), new(PilotGiantInput.Kind.Wait, 3f),
                 }, () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel));
             }
@@ -3279,8 +3280,8 @@ namespace Nucleo.World
             // the keys held on entering (RoutePilot: "room?KEY,!KEY").
             return new()
             {
-                // G1: take the altar (PURIFICAR), purify the crust, out right.
-                ["G1?!INSCRIPCION"] = new() { S(W, 0.6f), S(Wk, 15f), S(W, 1.5f), S(J, 22.5f), S(Wk, 34.5f), S(C, 0.7f), S(W, 1.6f), S(Wk, 46f) },
+                // G1 (58 wide since campamento-grande): take the altar (PURIFICAR), purify the crust, out right.
+                ["G1?!INSCRIPCION"] = new() { S(W, 0.6f), S(Wk, 29f), S(W, 1.5f), S(J, 36.5f), S(Wk, 48.5f), S(C, 0.7f), S(W, 1.6f), S(Wk, 60f) },
                 // G2: over the pool, out right to G3.
                 ["G2?!INSCRIPCION"] = new() { S(J, 24f), S(Wk, 46f) },
                 // G3: up the ledges, purify the crust, out right to G4 (the "galeria" pilot, first half).
@@ -3300,7 +3301,7 @@ namespace Nucleo.World
                 // G2 from the slab hole: down the vines, over the bump, out left to the camp (G1).
                 ["G2?INSCRIPCION,!LEER"] = new() { S(W, 1.2f), S(Go, 32.5f), S(JL, 1f), S(L, -6f) },
                 // G1: to the friend; he reads the inscription (LEER). Then back out right.
-                ["G1?INSCRIPCION,!LEER"] = new() { S(Go, 30.4f), S(JL, 1f), S(L, 7.6f), S(T, 5f), S(W, 1f), S(T, 5f), S(W, 1.5f), S(J, 22.5f), S(Wk, 46f) },
+                ["G1?INSCRIPCION,!LEER"] = new() { S(Go, 44.4f), S(JL, 1f), S(L, 14.6f), S(T, 5f), S(W, 1f), S(T, 5f), S(W, 1.5f), S(J, 36.5f), S(Wk, 60f) },
                 // G2 with LEER: over the bump, up the vines and a jump off their top into G8 through the open slab.
                 ["G2?LEER"] = new() { S(J, 24f), S(Go, 38.4f), S(Up, 15.5f), S(PilotGiantInput.Kind.Hop, 0.4f), S(Up, 30f) },
                 // G8 from the hole: climb out, out right to G7.
