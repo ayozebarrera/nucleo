@@ -563,6 +563,7 @@ namespace Nucleo.World
             if (audioClips != null && audioClips.Length > 0) Nucleo.Audio.NucleoAudio.Create(audioClips, transform, AudioMix.FromJson(audioMixData != null ? audioMixData.text : null));
             Fx = gameObject.AddComponent<Fx>();
             Fx.Init(spriteShader, fxSheets ?? new Texture2D[0], fxMeta ?? new TextAsset[0], ViewHeight / 360f);
+            InitUnderwater(); // bajo-agua: bubbles and silt instead of dust in flooded rooms
             Drips.Landed += p => { if (this != null) { Fx.Play("drip-splash", p, 0.5f, false, p.z); if (UnityEngine.Random.value < 0.35f) Sfx("drip", p, 0.7f); } }; // mezcla.md 5.2: 0.35 -> 0.7 (-33 LUFS)
             field = gameObject.AddComponent<CorruptionField>();
             field.WaveTau = config.waveTau;
@@ -684,11 +685,16 @@ namespace Nucleo.World
                 room?.Life?.Landing(giant.transform.position, speed, heavy);
                 if (heavy)
                 {
-                    Shake(0.12f + 0.01f * speed); Fx.Play("heavy-landing", giant.transform.position); Sfx("land_heavy", giant.transform.position);
+                    Shake(0.12f + 0.01f * speed); Sfx("land_heavy", giant.transform.position);
+                    if (!UnderwaterKick(Nucleo.Gameplay.WaterKick.Land, giant.transform.position, speed)) Fx.Play("heavy-landing", giant.transform.position);
                     float shock = loadout?.Modifiers().landingShockRadius ?? 0f; // veta: Peso de piedra
                     if (shock > 0f) foreach (var e in room.Entities) if (e.gameObject.activeInHierarchy) e.OnPurify(this, giant.transform.position, shock, 0.2f);
                 }
-                else { if (speed > 7f) Fx.Play("dust-poof", giant.transform.position, 0.5f); Sfx("land", giant.transform.position, Mathf.Clamp01(0.4f + speed / 14f)); }
+                else
+                {
+                    if (!UnderwaterKick(Nucleo.Gameplay.WaterKick.Land, giant.transform.position, speed) && speed > 7f) Fx.Play("dust-poof", giant.transform.position, 0.5f);
+                    Sfx("land", giant.transform.position, Mathf.Clamp01(0.4f + speed / 14f));
+                }
             };
             giant.PunchConnected += p => { Shake(0.1f); Sfx("punch_hit", p); Fx.Play("punch-hit", p, 1f, giant.Motor.Facing < 0, -1.2f); Fx.Play("hit-spark", p, 1f, false, -1.25f); };
             giant.RamStarted += () => { Shake(0.05f); Sfx("ram", giant.transform.position); Fx.Play("dust-poof", giant.transform.position, 0.5f, giant.Motor.Facing > 0); };
@@ -717,7 +723,7 @@ namespace Nucleo.World
             stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
             giant.SteadyHit = () => core != null && core.Gathering && GolemUpgrades.SteadyGather(CarapaceLevel, gatherHitSpent, shopCfg.carapace);
             giant.Struck += hurts => { if (hurts || recCfg.interruptWhileInvulnerable) struck = true; };
-            giant.Hurt += amount => { achFight.Hit(); combo.Reset(); lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); HurtFlash(); if (state.Damage(GolemUpgrades.DamageTaken(loadout.Modifiers().ScaleDamage(amount), CarapaceLevel, shopCfg.carapace))) StartCoroutine(Die()); }; // Coraza de basalto (§ 11.3)
+            giant.Hurt += amount => { UnderwaterKick(Nucleo.Gameplay.WaterKick.Hurt, giant.transform.position + Vector3.up * 1.4f, 1f); achFight.Hit(); combo.Reset(); lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); HurtFlash(); if (state.Damage(GolemUpgrades.DamageTaken(loadout.Modifiers().ScaleDamage(amount), CarapaceLevel, shopCfg.carapace))) StartCoroutine(Die()); }; // Coraza de basalto (§ 11.3)
 
             dialogue = friendDialogue != null ? JsonUtility.FromJson<DialogueDef>(friendDialogue.text) : new DialogueDef();
             camp.Load(campData != null ? campData.text : null);
@@ -923,6 +929,7 @@ namespace Nucleo.World
                     if (mask != null) { m.SetTexture("_MainTex", mask); m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cull", 0f); }
                     if (!string.IsNullOrEmpty(bm.emission)) m.SetColor("_Emission", Hex(bm.emission) * bm.emissionK);
                     if (bm.sway > 0f) m.SetFloat("_Sway", bm.sway);
+                    if (bm.current > 0f) m.SetFloat("_Current", bm.current);
                     if (bm.noOutline) m.SetFloat("_NoOutline", 1f);
                     if (bm.rim > 0f) m.SetFloat("_Rim", bm.rim);
                     if (bm.iris > 0f)
@@ -1072,6 +1079,7 @@ namespace Nucleo.World
             camp.OnRoom(); // a new visit: the count of camp conversations starts again
             LivingBeforeBuild(def, storySet); // mundo-vivo.md A: corrupt / clean stage / alive, before it is marked visited
             room.Build(def, kit, state);
+            UnderwaterRoom(); // bajo-agua: this room's bubbles, silt, specks and caustics
             // the giant's heart (N3, arte-final): its bright pixels keep their own colours, spared the zone light's grading
             var hd = room.HeartDepth;
             Shader.SetGlobalVector("_NucleoHeroGlow", hd.y > 0f ? new Vector4(PlaneDistance + hd.x, PlaneDistance + hd.y, 1f, HeroGlowLum) : Vector4.zero);
@@ -2656,6 +2664,7 @@ namespace Nucleo.World
                     giant.transform.position = new Vector3(nx, gp.y, gp.z);
             }
             FrameAudio();
+            FrameUnderwater();
             VetaTick();
             ThrowTick();
             // Interact edges (E / pad north) are only recorded in free play; dialogue and the altar screen read their own.
@@ -2894,7 +2903,7 @@ namespace Nucleo.World
             if (m.Grounded && m.Action == GiantAction.Free && !giant.Resting)
             {
                 stepDist += Mathf.Abs(m.Velocity.x) * Time.deltaTime;
-                if (stepDist > 1.25f) { stepDist = 0f; Sfx("step_stone", giant.transform.position, 0.55f + 0.45f * Mathf.Clamp01(Mathf.Abs(m.Velocity.x) / 5f)); }
+                if (stepDist > 1.25f) { stepDist = 0f; Sfx("step_stone", giant.transform.position, 0.55f + 0.45f * Mathf.Clamp01(Mathf.Abs(m.Velocity.x) / 5f)); UnderwaterKick(Nucleo.Gameplay.WaterKick.Step, giant.transform.position, 1f); }
             }
             else stepDist = 0.9f;
             CorruptionBed();

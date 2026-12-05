@@ -1012,7 +1012,7 @@
    "maxH": 34,
    "xFrom": 0.0,
    "xTo": 1.0,
-   "note": "arte-final: N1 almost black: veins of the heart's light come from the door of N2 (right) and lead toward it"
+   "note": "arte-final: N1 almost black; audit row 11: a few thick grooves of the heart (trunk and two branches, as in N3) converge on the door of N2 (right), thickest there, and the beat runs out from it along them"
   },
   {
    "slot": "air.underglow@antecamara",
@@ -1101,6 +1101,13 @@
     "e03a1a",
     "5a0a10",
     "0a0204"
+   ]
+  },
+  {
+   "scene": "antecamara",
+   "add": [
+    "fff0c0",
+    "e03a1a"
    ]
   }
  ]

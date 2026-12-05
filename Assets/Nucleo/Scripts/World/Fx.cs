@@ -48,6 +48,9 @@ namespace Nucleo.World
             }
         }
 
+        /// <summary>Bubbles and silt in flooded rooms (bajo-agua): when set, dust played under the water is replaced.</summary>
+        public UnderwaterFx Under;
+
         /// <summary>The pixel sprite shader the effects use (other pixel-quad effects share it: RoomLife's debris).</summary>
         public Shader SpriteShader => shader;
         /// <summary>One low-res pixel at the play plane (world units).</summary>
@@ -64,6 +67,8 @@ namespace Nucleo.World
         /// frames of the sheet, fading the last few out (keeps just the punchy start of a long sheet).</summary>
         public void Play(string name, Vector3 at, float scale = 1f, bool flip = false, float z = -1.0f, float speed = 1f, int frames = -1)
         {
+            // under the water the dust becomes bubbles and silt (bajo-agua), for every caller
+            if (Under != null && Under.Replace(name, at, scale)) return;
             if (!sheets.TryGetValue(name, out var s)) return;
             var go = new GameObject("Fx_" + name);
             var p = go.AddComponent<FxPlayback>();

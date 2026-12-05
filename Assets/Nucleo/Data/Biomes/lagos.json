@@ -66,13 +66,31 @@
   "causticGlow": 0.16,
   "causticScale": 1.2,
   "causticSpeed": 0.3,
-  "causticDepth": 3.5,
+  "causticDepth": 16.0,
   "shade": 0.25,
   "rippleGlow": 0.9,
   "rippleSpeed": 1.4,
   "rippleLife": 0.9,
   "lineBreak": 0.4,
-  "isletRound": 2.4
+  "isletRound": 2.4,
+  "sheetGlow": 0.8,
+  "sheetDepth": 0.45,
+  "sheetSpeed": 0.45
+ },
+ "underwater": {
+  "on": true,
+  "note": "bajo-agua 2026-12-05: being under the water, felt (Gameplay/Underwater.cs). Palette colours only.",
+  "bubbleColors": ["7cc4bc", "a4e0d8", "d4f8f2"],
+  "bubbleRise": 0.9, "bubbleRiseSpread": 0.4, "bubbleWobble": 0.06, "bubbleWobbleHz": 1.6, "bubbleLife": 4.0, "bubbleMax": 120,
+  "stepBubblesMin": 3, "stepBubblesMax": 4, "stepShare": 0.9,
+  "landBubblesPerSpeed": 1.0, "landBubblesMax": 12, "hitBubbles": 4, "hurtBubbles": 6, "dustBubbles": 5,
+  "idleEveryMin": 0.9, "idleEveryMax": 2.4, "idleBubblesMin": 3, "idleBubblesMax": 5,
+  "siltColors": ["0c2032", "102a3e", "091726"],
+  "siltLandSpeed": 2.5, "siltPerSpeed": 1.2, "siltBase": 5, "siltMax": 16, "siltStepShare": 0.3, "siltStepClumps": 2, "siltDust": 6,
+  "siltSpread": 1.1, "siltRise": 0.12, "siltDrag": 1.6, "siltLife": 2.8,
+  "motesPerCell": 0.03, "motesMax": 70, "moteColors": ["34808c", "4c9ea2", "7cc4bc"], "moteRise": 0.07, "moteSway": 0.18,
+  "causticGlow": 1.1, "causticScale": 0.32, "causticSpeed": 0.5, "causticDepth": 16.0, "causticColor": "4fd0c4",
+  "driftJellyMargin": 0.7
  },
  "leaf": "4fa898",
  "materials": [

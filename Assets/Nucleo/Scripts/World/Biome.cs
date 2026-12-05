@@ -18,6 +18,9 @@ namespace Nucleo.World
         public string emission = ""; public float emissionK;
         /// <summary>Wind sway amplitude.</summary>
         public float sway;
+        /// <summary>Hanging strands under water sway in a slow current (bajo-agua): sideways swing (m) per m below their
+        /// hanging point, a wave running down them (NucleoToon _Current). 0 = still.</summary>
+        public float current;
         /// <summary>Moss amount on top faces.</summary>
         public float moss;
         /// <summary>No outline (soft foliage).</summary>
@@ -192,6 +195,9 @@ namespace Nucleo.World
         public string[] sky = Array.Empty<string>(); public int stars;
         /// <summary>How this biome's deep water moves (waves, foam, caustics, shade, rings); absent keeps the defaults.</summary>
         public Nucleo.Gameplay.WaterLook waterLook = new();
+        /// <summary>Being under the water, felt (bajo-agua): bubbles, silt, caustics, specks. Off
+        /// unless the biome's json turns it on.</summary>
+        public Nucleo.Gameplay.UnderwaterLook underwater = new();
         /// <summary>Sky gradient (NucleoLight mode 8): room heights of the horizon|low, low|high and high|top band
         /// edges, then how ragged the edges are (m). Empty = no gradient (the far wall in the sky ramp).</summary>
         public float[] skySteps = Array.Empty<float>();

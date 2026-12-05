@@ -53,6 +53,8 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
 Escrito Assets/Nucleo/Data/Zones/lagos.json: 12 salas
 
 Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
+  aceptado    L7   medusa-sobre-agua: medusa 'u' en (26,15) en el aire justo encima del agua (va en la primera fila de agua, bajo la superficie)  -- las medusas de los Lagos van sobre los huecos entre islotes a propósito: obstáculos del salto (diseño L3/L7, lagos-turquesa.md)
+  aceptado    L10  medusa-sobre-agua: medusa 'u' en (31,9) en el aire justo encima del agua (va en la primera fila de agua, bajo la superficie)  -- las dos medusas de la cueva derivan por el aire a oscuras y alumbran las repisas (diseño L10)
   aceptado    L8   seta-sin-uso: seta cols 18-18 filas 27-27: rebotar en ella no lleva a ningún sitio nuevo (pasarla al fondo o darle un uso)  -- una seta sumergida por islote: en la pelea se sube por el lado en que se ha caído; cada una sola ya da los dos islotes (se salta de uno a otro)
   aceptado    L8   seta-sin-uso: seta cols 40-40 filas 27-27: rebotar en ella no lleva a ningún sitio nuevo (pasarla al fondo o darle un uso)  -- una seta sumergida por islote: en la pelea se sube por el lado en que se ha caído; cada una sola ya da los dos islotes (se salta de uno a otro)
   Sin PROBLEMAS (lianas al aire, bloqueos sin anclar, daño forzado, repisas en lianas).

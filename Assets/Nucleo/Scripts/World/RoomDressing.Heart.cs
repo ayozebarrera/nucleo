@@ -70,12 +70,17 @@ namespace Nucleo.World
         static readonly float[] VeinGlowR = { 0.3f, 0.17f };
         const float VeinLip = 1.6f, VeinTaper = 0.45f, VeinKink = 13f, BranchTurn = 38f, BranchShare = 0.36f, VeinComeForward = 2.2f;
 
-        /// <summary>back.veins in a room with no heart (N1): veins per unit of density, branch share, step and wander of
-        /// their walk, radius at the root and tip, how far forward (m) they come; depth of their source and how far inside
-        /// the room it is (m from the side the slot's span ends on: the door they come from).</summary>
-        const int VeinsPerDensity = 8;
-        const float VeinBranch = 0.6f, VeinStep = 0.9f, VeinWander = 0.55f, VeinR0 = 0.16f, VeinR1 = 0.06f, VeinForward = 3.2f;
-        const float VeinSourceZ = 6f, VeinSourceIn = 4f;
+        /// <summary>back.veins in a room with no heart (N1): trunks per unit of density; the fan of their headings (degrees
+        /// off level, taken in this order) and how far apart (m per degree) they leave the door; each trunk's legs (share
+        /// of its length, share of the fan's angle: they open out as they go) and the legs' jitter (degrees); their reach
+        /// against the slot's size; the trunk's glow radius at the door; the source's depth, height (share of the room)
+        /// and how far inside the room it is (m from the side the slot's span ends on: the door of N2; negative, beyond the
+        /// room's edge, so they meet behind the rock round the door).</summary>
+        const int VeinsPerDensity = 4;
+        static readonly float[] VeinFan = { -6f, 18f, -26f, 34f };
+        static readonly float[] VeinLegShare = { 0.18f, 0.3f, 0.3f, 0.22f }, VeinLegBend = { 0.3f, 0.9f, 1.5f, 1.9f };
+        const float VeinRootSpread = 0.06f, VeinLegJitter = 12f, VeinReach = 0.8f, VeinTrunkR = 0.34f;
+        const float VeinSourceZ = 6f, VeinSourceY = 0.55f, VeinSourceIn = -1.5f;
 
         /// <summary>air.underglow: wide flat glows on the floor behind the play plane (light rising from below):
         /// how many per 10 m of room at density 1, their size, depth range and strength.</summary>
@@ -290,50 +295,34 @@ namespace Nucleo.World
             }
         }
 
-        /// <summary>back.veins: glowing veins (the slot's material, its emission the light) running from the heart over
-        /// the rock, branching, coming forward a little; with no heart they come from the side the slot's span ends on
-        /// (N1: from the door of N2), spreading back across the room.</summary>
+        /// <summary>
+        /// back.veins in a room with no heart (N1, audit row 11): the heart's language carried out to the antechamber.
+        /// A few thick grooves (the heart's vein: dark lip, red light inside, trunk and two branches) converge on the door
+        /// of N2, the way to the heart: they leave from beside it, thickest there, and fan out across the room thinning
+        /// as they go. Every beat runs out along them from that door (NucleoToon _BeatWave from <see cref="heartAt"/>).
+        /// Authored legs, no random walk: each trunk keeps its heading and only jogs like a crack.
+        /// </summary>
         void PutVeins(BiomeSlot vs)
         {
-            var mat = M(vs.material);
-            int n = Mathf.Max(1, Mathf.RoundToInt(vs.density * VeinsPerDensity));
-            var holder = new GameObject("Veins").transform;
-            holder.SetParent(transform, false);
+            bool right = vs.xTo > 0.5f;
+            float sx = right ? Grid.W * vs.xTo - VeinSourceIn : Grid.W * vs.xFrom + VeinSourceIn;
+            heartAt = new Vector3(sx, Grid.H * VeinSourceY, VeinSourceZ); heartR = 0f;
+            heartHolder = new GameObject("Veins").transform;
+            heartHolder.SetParent(transform, false);
+            veinGlow = Pulse(HeartRamp(VeinLight, HeartKey, false), WaveVein, VeinWaveWidth, false);
+            veinLip = HeartRamp(HeartCage, StoneKey);
+            int n = Mathf.Clamp(Mathf.RoundToInt(vs.density * VeinsPerDensity), 1, VeinFan.Length);
+            float back = right ? 180f : 0f, mirror = right ? -1f : 1f;
             for (int i = 0; i < n; i++)
             {
-                Vector3 from; Vector2 dir; float zEnd;
-                if (hasHeart)
-                {
-                    float a = (i + 0.5f * H01(i, 1, 151)) / n * Mathf.PI * 2f + 0.3f;
-                    dir = new Vector2(Mathf.Cos(a) * 1.4f, Mathf.Sin(a)).normalized; // flatter: the room is wider than tall
-                    from = heartAt + new Vector3(dir.x, dir.y, 0f) * heartR * 0.85f;
-                    zEnd = heartAt.z - VeinForward * (0.5f + 0.5f * H01(i, 2, 151));
-                }
-                else
-                {
-                    bool right = vs.xTo > 0.5f;
-                    float sx = right ? Grid.W * vs.xTo - VeinSourceIn : Grid.W * vs.xFrom + VeinSourceIn;
-                    float sy = Mathf.Lerp(3f, Grid.H - 3f, H01(i, 3, 151));
-                    from = new Vector3(sx, sy, VeinSourceZ + 3f * H01(i, 4, 151));
-                    float a = (H01(i, 5, 151) - 0.5f) * 1.4f;
-                    dir = new Vector2((right ? -1f : 1f) * Mathf.Cos(a), Mathf.Sin(a));
-                    zEnd = from.z - VeinForward * 0.6f;
-                }
-                float len = Size(vs, H01(i, 6, 151));
-                var path = ProcMesh.VeinPath(seed * 23 + i, from, dir, len, VeinStep, VeinWander, zEnd);
-                var g = Put("Vein", ProcMesh.Vein(path, VeinR0, VeinR1), mat, Vector3.zero, false);
-                g.transform.SetParent(holder, true);
-                // a branch or two off the way
-                for (int b = 0; b < 2; b++)
-                {
-                    if (H01(i, 7 + b, 151) > VeinBranch) continue;
-                    int at = Mathf.Clamp(Mathf.RoundToInt(path.Count * (0.3f + 0.4f * H01(i, 9 + b, 151))), 1, path.Count - 2);
-                    float turn = (b == 0 ? 1f : -1f) * (0.5f + 0.4f * H01(i, 11 + b, 151));
-                    float ba = Mathf.Atan2(dir.y, dir.x) + turn;
-                    var bp = ProcMesh.VeinPath(seed * 29 + i * 3 + b, path[at], new Vector2(Mathf.Cos(ba), Mathf.Sin(ba)), len * 0.4f, VeinStep * 0.8f, VeinWander, path[at].z - 0.5f);
-                    var bg = Put("VeinBranch", ProcMesh.Vein(bp, VeinR0 * 0.7f, VeinR1), mat, Vector3.zero, false);
-                    bg.transform.SetParent(holder, true);
-                }
+                // the fan's slots taken from the middle out, so a low density keeps the level ones
+                float fan = VeinFan[i] * mirror;
+                float len = Size(vs, H01(i, 6, 151)) * VeinReach;
+                var legs = new Leg[VeinLegShare.Length];
+                for (int k = 0; k < legs.Length; k++)
+                    legs[k] = new Leg(len * VeinLegShare[k], back + fan * VeinLegBend[k] + (H01(i, 10 + k, 151) - 0.5f) * VeinLegJitter);
+                var from = heartAt + new Vector3(0f, VeinFan[i] * VeinRootSpread, 0f);
+                GrowVein(from, legs, 0, i % 2 == 0 ? 1 : -1, VeinKink, VeinComeForward, VeinTrunkR);
             }
         }
 

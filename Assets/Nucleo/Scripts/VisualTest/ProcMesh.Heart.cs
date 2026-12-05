@@ -43,27 +43,46 @@ namespace Nucleo.VisualTest
         }
 
         /// <summary>
-        /// The path of a vein: a jagged walk from <paramref name="from"/> heading along <paramref name="dir"/> (xy) for
-        /// <paramref name="length"/> m in steps of about <paramref name="step"/> m, turning up to <paramref name="wander"/>
-        /// radians a step (never back on itself), and moving in z from <paramref name="from"/>.z to
-        /// <paramref name="zEnd"/> (a vein leaving the heart comes forward over the rock). Deterministic for a seed.
+        /// A flat crack of light on a rock face (the corruption's veins, venas-corrupcion): a strip facing the camera at
+        /// depth <paramref name="z"/> along the polyline <paramref name="pts"/>, <paramref name="halfW"/> wide at each point
+        /// (mitred at the joints), closing to a point just past its last one. uv.x carries <paramref name="dist"/> (m along
+        /// the veins from their origin: the pulse runs out along it).
         /// </summary>
-        public static List<Vector3> VeinPath(int seed, Vector3 from, Vector2 dir, float length, float step, float wander, float zEnd)
+        public static Mesh VeinStrip(IReadOnlyList<Vector2> pts, IReadOnlyList<float> halfW, IReadOnlyList<float> dist, float z)
         {
-            var pts = new List<Vector3> { from };
-            float ang = Mathf.Atan2(dir.y, dir.x), a0 = ang;
-            int n = Mathf.Max(2, Mathf.CeilToInt(length / Mathf.Max(0.1f, step)));
-            var p = from;
-            for (int i = 1; i <= n; i++)
+            var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
+            int n = pts.Count;
+            if (n < 2) return new Mesh { name = "VeinStrip" };
+            for (int i = 0; i < n; i++)
             {
-                ang += Hash(seed, i, 140, 1) * wander;
-                ang = a0 + Mathf.Clamp(Mathf.DeltaAngle(a0 * Mathf.Rad2Deg, ang * Mathf.Rad2Deg) * Mathf.Deg2Rad, -1.1f, 1.1f);
-                float s = step * (0.75f + 0.5f * Mathf.Abs(Hash(seed, i, 141, 1)));
-                p += new Vector3(Mathf.Cos(ang) * s, Mathf.Sin(ang) * s, 0f);
-                p.z = Mathf.Lerp(from.z, zEnd, i / (float)n);
-                pts.Add(p);
+                var a = i > 0 ? (pts[i] - pts[i - 1]).normalized : Vector2.zero;
+                var b = i < n - 1 ? (pts[i + 1] - pts[i]).normalized : Vector2.zero;
+                var dir = (a + b).sqrMagnitude > 1e-6f ? (a + b).normalized : (b.sqrMagnitude > 0f ? b : a);
+                var side = new Vector2(-dir.y, dir.x);
+                // mitre: keep the strip's width across a bend
+                float k = 1f / Mathf.Max(0.5f, Vector2.Dot(side, new Vector2(-(b.sqrMagnitude > 0f ? b : a).y, (b.sqrMagnitude > 0f ? b : a).x)));
+                var p = pts[i];
+                v.Add(new Vector3(p.x + side.x * halfW[i] * k, p.y + side.y * halfW[i] * k, z));
+                v.Add(new Vector3(p.x - side.x * halfW[i] * k, p.y - side.y * halfW[i] * k, z));
+                uv.Add(new Vector2(dist[i], 0f)); uv.Add(new Vector2(dist[i], 0f));
             }
-            return pts;
+            // the tip: a point a little past the last one
+            var last = pts[n - 1]; var end = (pts[n - 1] - pts[n - 2]).normalized;
+            var tip = last + end * halfW[n - 1] * 2.5f;
+            v.Add(new Vector3(tip.x, tip.y, z)); uv.Add(new Vector2(dist[n - 1] + halfW[n - 1] * 2.5f, 0f));
+            void Tri(int i0, int i1, int i2)
+            {
+                // wound to face the camera (-z)
+                if (Vector3.Cross(v[i1] - v[i0], v[i2] - v[i0]).z > 0f) t.AddRange(new[] { i0, i2, i1 });
+                else t.AddRange(new[] { i0, i1, i2 });
+            }
+            for (int i = 0; i < n - 1; i++)
+            {
+                int l0 = i * 2, r0 = l0 + 1, l1 = l0 + 2, r1 = l0 + 3;
+                Tri(l0, r0, l1); Tri(l1, r0, r1);
+            }
+            Tri((n - 1) * 2, (n - 1) * 2 + 1, v.Count - 1);
+            return Flat(v, t, "VeinStrip", uv);
         }
     }
 }
