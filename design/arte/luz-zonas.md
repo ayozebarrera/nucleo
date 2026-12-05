@@ -389,3 +389,27 @@ luz. Como en el corazón de N3, la luz sale ahora de la forma del emisor y cae s
   Pozo y del Núcleo, el latido de N3 y la luz del altar final.
 - Capturas antes | después: `production/qa/evidence/luces-emisor/`.
 
+
+## Venas de la corrupción (venas-corrupcion, 2026-12-05; auditoría fila 4 y fila 11)
+Antes las venas eran isolíneas de un campo de ruido en `NucleoCommon.hlsl` (`step(abs(n1-0.5),0.02)`): a baja resolución
+se rompían en puntos magenta, como pistas de circuito, sin origen ni forma. Se quitaron del shader (el drenaje de color de
+la corrupción sigue igual) y ahora son geometría con el lenguaje de N3. Un solo estilo, sin flag.
+Segunda pasada tras la revisión del coordinador (la primera eran trazos rosa neón de grosor fijo, como un rotulador):
+- **Origen**: lo corrupto que sigue en pie (costra, nodo, raíz, espinas, agua turbia: `cDNXwnaf`) y el jefe sin vencer.
+  Como mucho 3 orígenes por sala, separados 7 m. Nacen justo bajo el pie del origen, a 0,5 m bajo la superficie que pisa el
+  jugador (no en la franja de tierra del borde inferior ni en el techo).
+- **Jerarquía**: por origen, un tronco a cada lado que sigue la roca bajo su superficie, dos ramas algo más hondas y una
+  ramita por rama, adelgazando claramente (hasta el 22 %). Los quiebros van en tramos irregulares de 2 a 5 pasos con
+  semilla, nunca una onda. Nunca a menos de 0,3 m del aire ni fuera de la sala (no cruzan siluetas) y nunca se cruzan.
+  En roca fina (la losa de M3 sobre el agua) solo una grieta corta con espolones, nunca una barra.
+- **Valor**: casi todo es grieta oscura: labio `1a0d1f` y cuerpo `4a2156`. Solo el tronco lleva un núcleo fino `d055c9`, y
+  solo en sus primeros 5 m desde el origen, adelgazando hasta desaparecer. Las ramitas son grietas oscuras sin pulso.
+- **Pulso**: sale del origen y viaja por troncos y ramas (`uv.x` = metros desde el origen), subiendo el cuerpo a `9c3c9e` y
+  `d055c9` en su frente; cada origen con su periodo (3,4–4,6 s) y su fase. Nada cerca del blanco: la gradación de zona
+  convertía `ffd6f7` en lavanda.
+- **Purificar**: solo se dibujan donde la sala sigue corrupta (NucleoToon `_CorruptVein`, el mismo campo que el drenaje),
+  así que la onda las borra y una sala limpia no tiene ninguna; lo ya purificado no hace crecer venas.
+- **N1** (fila 11): las vetas rojas ya no son un paseo aleatorio: 4 surcos gruesos del corazón (labio oscuro, tronco y dos
+  ramas, como en N3) convergen en la puerta de N2, más gruesos allí, y el latido sale de esa puerta y corre por ellos.
+Código: `CorruptVeins.cs` (crecimiento, lógica pura), `RoomView.Veins.cs`, `ProcMesh.VeinStrip`, `RoomDressing.Heart.PutVeins`.
+Datos: `Resources/venas-corrupcion.json`. Tests: `CorruptVeinsTests`. Capturas: `production/qa/evidence/venas-corrupcion/`.
