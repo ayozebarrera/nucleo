@@ -70,7 +70,7 @@ room("L10", "Cueva de ecos", 651, 236, 40, 20, "LEER + AGUA", "FRAGMENTO", "Bajo
 # ---------------------------------------------------------------- Los Hornos del gigante: the forge, between the Cornisa and the Lagos
 room("F1", "Boca del horno", 560, 96, 50, 16, "SETAS + LANZAR (nodo alto del techo de B6)", "",
      "Entrada desde el Corazón del bosque: el nodo alto de B6 deja de ser un nicho y abre la forja.")
-room("F2", "Chimenea de humo", 610, 10, 14, 100, "", "",
+room("F2", "El tiro de la fragua", 610, 10, 14, 100, "", "",
      "Pozo alto con corrientes de aire caliente hacia arriba (como las del agua, sin poder nuevo).")
 room("F3", "Fragua", 624, 36, 90, 32, "", "", "Taller del pueblo de piedra: yunques, crisoles, gólems a medio hacer.", shape="e")
 room("F4", "Cinta de piedra", 714, 60, 120, 8, "", "", "Pasillo largo y bajo: una cinta que mueve bloques.")
@@ -78,7 +78,7 @@ room("F5", "Moldes de los gólems", 834, 26, 60, 40, "", "FRAGMENTO",
      "El molde del que salió el gigante: aquí se cuenta qué es.", shape="e")
 room("F6", "El Capataz (jefe)", 760, 72, 64, 28, "", "CARGA", "Jefe de los Hornos: da Carga profunda.")
 room("F7", "Escoria", 640, 90, 60, 14, "", "", "")
-room("F8", "Pozo de escoria", 700, 100, 12, 26, "LANZAR (nodo alto sobre el Manantial)", "",
+room("F8", "Embudo de escoria", 700, 100, 12, 26, "LANZAR (nodo alto sobre el Manantial)", "",
      "Baja a L4: segunda entrada, desde los Lagos.")
 room("F9", "Respiradero", 894, 6, 16, 70, "", "",
      "Sube hacia La Cornisa (se baja desde K4; subir pide el salto por paredes). Se asoma al Pozo.")
@@ -89,10 +89,10 @@ room("K2", "Ermita del ascensor", 444, -40, 40, 24, "", "descanso", "Descanso y 
 room("K3", "Cornisa alta", 484, -30, 230, 6, "", "", "Larga y fina; viento que empuja.")
 room("K4", "Puente roto", 714, -38, 60, 16, "SETAS", "", "Se salta el hueco con setas en la pared.")
 room("K5", "Cornisa del pozo", 774, -30, 172, 6, "", "", "Termina en el brocal: se ve el Pozo bajar.")
-room("K6", "Torre del viento", 990, -36, 16, 140, "", "TREPAR (salto por paredes)",
+room("K6", "La torre sin escalera", 990, -36, 16, 140, "", "TREPAR (salto por paredes)",
      "Final de La Cornisa: una torre de viento con la reliquia del salto por paredes; dentro, un ascensor de piedra.")
 room("K7", "Repisas del viento", 1006, 98, 60, 14, "LIANAS", "", "")
-room("K8", "Ascensor bajo", 1066, 104, 16, 90, "PURIFICAR", "",
+room("K8", "El ascensor de contrapeso", 1066, 104, 16, 90, "PURIFICAR", "",
      "Baja hasta el tejado del Último Centinela (R9): atajo Ruinas ↔ Grieta.")
 # ---------------------------------------------------------------- El Pozo del gigante: only at the end
 room("H1", "Brocal", 946, -22, 42, 14, "LANZAR + los 4 recuerdos", "",

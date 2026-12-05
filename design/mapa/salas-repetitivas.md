@@ -8,6 +8,7 @@
 > (la revisión de arte ya hecha; esta es la de **forma y juego**). Capturas vistas a zoom real: B4
 > (`Builds/galeria-rev/salas/s16-B4.png`), F2, F4, K3, K8, H2, R8, M6 (`Builds/galeria-salas/mundo/`).
 > **No comprobado:** ninguna propuesta se ha pasado por el validador (`mundo_recorrido.py`) ni se ha jugado.
+> **Tanda A hecha (2026-12-05, rama `salas-originales-a`):** F2, F8, K6 y K8, ver § 5. Las demás siguen como propuesta.
 
 ## Decisiones pendientes (con la opción recomendada)
 
@@ -56,7 +57,7 @@ un enemigo recolocado; **alto** = entidad o mecánica nueva (pasa antes por game
 Todas conservan id de puertas, destinos, lado de cada puerta, lo que dan (`gives`), jefes y llaves exigidas. Los
 croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = suelo de raíz seca que rompe el PISOTON.
 
-### P1. F2 Chimenea de humo → "El tiro de la fragua" (alta · coste bajo)
+### P1. F2 Chimenea de humo → "El tiro de la fragua" (alta · coste bajo) — HECHO (§ 5)
 
 - **Idea:** la chimenea no es un pozo recto, es un **tiro en zigzag** que sube por tres hornos apagados; el humo
   caliente que sale de cada uno marca el camino.
@@ -85,7 +86,7 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
 - **Momento:** a mitad de subida, el cuadro enseña los tres hornos uno encima de otro con su resplandor ámbar en
   escalera, y arriba el primer reflejo de la Fragua.
 
-### P2. K6 Torre del viento → "La torre sin escalera" (alta · coste bajo-medio)
+### P2. K6 Torre del viento → "La torre sin escalera" (alta · coste bajo-medio) — HECHO (§ 5)
 
 - **Idea:** la sala que da TREPAR **enseña a trepar paredes**: se baja por una liana que se acaba, se coge el poder
   abajo y la vuelta es la primera subida entre paredes.
@@ -114,7 +115,7 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
   hasta arriba, con la luz del atardecer al fondo.
 - **Verificar:** que sin TREPAR el jugador nunca quede encerrado (el altar está en la misma planta que la salida).
 
-### P3. K8 Ascensor bajo → "El ascensor de contrapeso" (alta · coste bajo)
+### P3. K8 Ascensor bajo → "El ascensor de contrapeso" (alta · coste bajo) — HECHO con raíz seca `p` (§ 5)
 
 - **Idea:** el ascensor de la ermita está roto y el gólem **es el contrapeso**: baja rompiendo con su peso los
   descansillos de madera podrida.
@@ -236,7 +237,7 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
 
 ### Otras de la lista (si sobra tiempo)
 
-- **F8 Pozo de escoria** (1 → F7.2, 2 → L3.7): tres tramos cortos de liana desplazados (como P1, pero bajando) y un
+- **F8 Pozo de escoria** — HECHO como "Embudo de escoria" (§ 5). (1 → F7.2, 2 → L3.7): tres tramos cortos de liana desplazados (como P1, pero bajando) y un
   hueco que asoma al techo de L3, con el nodo alto `n` visto desde arriba. Coste bajo.
 - **F9 Respiradero** (1 → F5.2, 2 → K4.3, solo se baja): pozo con cadenas y moldes rotos colgando; caída con dos losas
   `M` y una cámara de moldes a media altura. Coste bajo.
@@ -273,9 +274,50 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
 
 ## Propuesta de tanda
 
-1. **Tanda A (pozos, coste bajo):** F2 → "El tiro de la fragua", K8 → "El ascensor de contrapeso", F8 en tramos,
+1. **Tanda A (pozos, coste bajo) — HECHA (§ 5):** F2 → "El tiro de la fragua", K8 → "El ascensor de contrapeso", F8 en tramos,
    K6 → "La torre sin escalera". Validar con `mundo_recorrido.py` y el lint; pase en juego de Hornos y Cornisa.
 2. **Tanda B (pasillos, coste bajo):** K3 → "La cornisa que se desmorona", S5 → "El puente que no aguanta" (tras
    resolver R4), F4 → "La cinta y los moldes", M2 → "El sifón".
 3. **Tanda C:** S3, H2, R6 y los descansos L11/L12.
 4. **Tanda D:** arenas de F6 y N2 con su programador; salas nuevas N1–N5; mecánicas nuevas si se aprueban.
+
+## 5. Tanda A hecha (2026-12-05)
+
+Rama `salas-originales-a`. Solo letras del DSL que ya existen (R1); mismas medidas, mismas puertas (id, destino, lado y
+celdas: no se movió ninguna, R2), mismo `mapxy`, mismo `gives`. Generadores: `tools/design/salas_hornos.py` (F2, F8) y
+`tools/design/salas_cornisa.py` (K6, K8), dibujadas con `sketch()` (`salas_forma.py`). Lint de salas en verde,
+`grafo.py` sin trampas. Capturas antes | después en `production/qa/evidence/salas-originales-a/`.
+
+| Sala | Ahora | Qué cambia en el juego |
+|---|---|---|
+| **F2 El tiro de la fragua** | Tiro en zigzag por tres hornos apagados: cadena a la derecha → salto desde la cadena a la boca del horno → seta del hogar que lanza al tramo siguiente, al otro lado; dos veces, y un último salto desde la cadena de arriba a la corona del horno alto, junto a la puerta. Escoria en el techo del primer horno. | Subir pide encadenar liana → salto → seta (sin SETAS no se sube; las dos setas tienen uso, lint `seta-sin-uso`). Bajar: las bocas de los hornos son los rellanos. |
+| **F8 Embudo de escoria** | Tres montones de escoria en zigzag; tres cadenas cortas, cada una colgada bajo el montón de arriba y pasando por el hueco del de abajo. Escoria viva en el montón del medio. | Bajando, cada montón deja caer al siguiente; subiendo desde L3, cadena → salto lateral al montón → cadena. Distinta de F2: sin setas, se camina y se cae. |
+| **K6 La torre sin escalera** | La hiedra baja solo hasta un rellano a media torre (fila 45); debajo, mampostería con el hueco de la escalera (4 de ancho entre la mampostería y la pared, y abierto a la planta baja en su último tramo) hasta el dintel del ascensor; la reliquia en la planta baja, junto a la puerta del ascensor (costra). Dos peldaños rotos de la escalera en la pared derecha. | Se baja cayendo por el hueco. **Sin TREPAR no se vuelve a K5**; la reliquia y la salida a K7 están en la misma planta (nadie queda encerrado). La vuelta es la primera subida entre paredes, ~19 filas, con suelo debajo. |
+| **K8 El ascensor de contrapeso** | Tres descansillos de raíz seca `p` sobre cuatro cámaras (un draco en la 2.ª, la jaula caída como montón inclinado en la 3.ª, el agujero sobre el tejado de R9 en la 4.ª). Al lado, el canal del contrapeso con su cadena, de la cámara de abajo a un alféizar junto a la puerta. | Bajar a pisotones, cámara a cámara (cada descansillo queda roto). El canal es la subida desde R9 (atajo de vuelta, sin tener que haber bajado antes) y una bajada lenta para quien no pisotea. |
+
+**Comprobado en el juego** (`tools/qa/recorrido-mundo.sh hornos cornisa ruinas`, piloto en juego, oculto y sin
+sonido): F2 se sube de F1 a F3 (25 s), K6 se baja de K5 a K7, F8 se entra desde F7; K8 se baja de K7 a R9 a pisotones,
+descansillo a descansillo (6 s; tramo de las Ruinas 14/14 sin atascos). Tres ajustes salidos del piloto: en F2 los bordes de los
+hornos quedan a 2 celdas de la cadena (el salto de 6 desde la liana fallaba en el juego aunque el validador lo daba
+por bueno) y en K8 el primer descansillo tiene una losa de piedra bajo el hueco de bajada (el piloto leía la caída
+sobre raíz seca como "ábrela desde arriba"), y en el propio piloto (`NavPilot.Blocked`, `Assets/Nucleo/Scripts/Movement/NavPilot.cs`):
+la raíz seca solo cuenta como "hay que abrirla" si está justo bajo los pies y el camino baja por ella; antes
+también contaba la que había bajo el punto de llegada de un salto, y el piloto pisoteaba la roca 19 veces. **No comprobado en el juego:** la subida de K6 con TREPAR, la subida de
+K8 por el canal desde R9 y la subida de F8 desde L3 (el validador las da por buenas; el piloto no las recorre).
+
+**Desviaciones respecto a la propuesta (anotadas, decididas por recomendación):**
+
+- **K8 usa raíz seca `p` (PISOTON), no la losa `M`.** Todas las `M` del juego comparten una sola bandera
+  (`MechanismEntity.SharedId = "mech:G2-G8"`, `RoomEntities.cs`): en K8 ya estarían abiertas al llegar (la de G8 se
+  abre antes) y no se podrían romper en serie. La raíz seca es la misma idea ("descansillos podridos que ceden con el
+  peso"), tiene bandera propia por tramo y queda rota. Usar `M` en serie pediría tocar `MechanismEntity` (fuera de R1).
+- **Sin esquirlas nuevas.** P1, P2 y P3 proponían nichos con una esquirla; una esquirla es un altar `K` con
+  `FRAGMENTO`, y añadir una cambia el total de coleccionables (inventario, logros, economía). Queda para decidir con
+  game-designer; las salas no tienen nichos vacíos.
+- **F2 sin el horno de suelo `p`.** Sin premio debajo, el hueco del pisotón no tenía propósito; F2 se queda con la
+  cadena liana → salto → seta, que es lo propio de la sala.
+- **Mapa del grafo:** la arista K5–K6 pasa a dos de un sentido (`design/mapa/grafo.json`): K5 → K6 sin llave, K6 → K5
+  con TREPAR (la da K6). `salas_cornisa.py` comprueba que sin TREPAR la torre no se sube, que desde el ascensor se
+  llega a la reliquia y que desde R9 se sube por el canal del contrapeso.
+- Nombres nuevos de sala en el mapa: "El tiro de la fragua", "Embudo de escoria", "La torre sin escalera", "El ascensor
+  de contrapeso".

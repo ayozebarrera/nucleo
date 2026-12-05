@@ -27,3 +27,14 @@ def flood(r, x0, x1, surface, y1):
             if r.g[y][x] == ".":
                 r.g[y][x] = "~"
     return r
+
+
+def sketch(r, rows, x0=0, y0=0):
+    """Paint a hand-drawn block of rows (salas_lib legend) at column x0, row y0; a space keeps the cell under it. For
+    rooms whose shape is drawn, not carved (design/mapa/salas-repetitivas.md: the Hornos and Cornisa shafts)."""
+    for dy, row in enumerate(rows):
+        assert x0 + len(row) <= r.w, f"{r.rid}: sketch row {y0 + dy} is {len(row)} wide"
+        for dx, ch in enumerate(row):
+            if ch != " ":
+                r.g[y0 + dy][x0 + dx] = ch
+    return r

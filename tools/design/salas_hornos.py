@@ -11,7 +11,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from salas_forma import cave  # noqa: E402
+from salas_forma import cave, sketch  # noqa: E402
 from salas_lib import ROOMS, Room, analyse, report  # noqa: E402
 
 BASE = {"PURIFICAR", "LIANAS", "LEER", "INSCRIPCION", "LOSA", "PISOTON", "CORAZON", "SETAS", "AGUA", "LANZAR"}
@@ -26,17 +26,46 @@ r.put(30, 12, "x")                                       # an escoria creeping o
 r.save({"1": "B6.2", "2": "F2.1"}, mapxy=(11, 7),
        note="Se sube desde el techo de B6 (el nodo alto, con LANZAR). Primer calor: hollín en el techo, una escoria.")
 
-# ---------------------------------------------------------------- F2: the smoke chimney
-r = Room("F2", "Chimenea de humo", 16, 60)
-r.carve(1, 1, 14, 58).door_side("L", 55, 57, "1").door_side("R", 2, 4, "2")
-r.fill(7, 1, 8, 58, "v")                                # chains of the forge hanging the whole height
-for i, y in enumerate(range(52, 6, -8)):                # landings off the chain, left and right in turn
-    r.fill(1, y, 5, y) if i % 2 == 0 else r.fill(10, y, 14, y)
-r.fill(10, 5, 14, 5)                                    # the top landing by the door
-r.put(3, 35, "x")                                       # an escoria on a landing (the chimney is built, not a cavity: no bat)
+# ---------------------------------------------------------------- F2: the forge's flue (design/mapa/salas-repetitivas.md P1)
+# Not a straight shaft: a flue that zigzags up past three cold kilns. Each stretch of chain ends under a kiln, so the
+# way on is a jump off the chain (weaker, _vine_jump) to the kiln's mouth, where a mushroom on the hearth launches the
+# golem to the next stretch on the other side: chain -> jump -> mushroom, twice, and a last jump off the top chain to
+# the crown of the highest kiln and the door to the Fragua. Going down, the kilns' mouths are the landings.
+r = Room("F2", "El tiro de la fragua", 16, 60)
+sketch(r, [
+    "################",   # 0
+    "###.vv.........#",   # 1   stretch 3: the chain hangs from the vault, on the left
+    "###.vv.........#",   # 2   door 2 (right, rows 2-4) over the crown of kiln 3
+    "###.vv.........#",   # 3
+    "###.vv.........#",   # 4
+    "###.vv..########",   # 5   kiln 3: its crown is the top landing (2 cells from the chain: in-game jump off a vine)
+] + ["###.vv..########"] * 13 + [   # 6-18
+    "#...vv..########",   # 19  the end of stretch 3 (the mushroom below reaches it)
+    "#.......########",   # 20  kiln 3's mouth: stretch 2 hangs from it
+] + ["#..........vv..#"] * 5 + [   # 21-25 stretch 2: the chain on the right
+    "#.m........vv..#",   # 26  kiln 2's hearth, a mushroom at its mouth
+    "#########..vv..#",   # 27  (the lip reaches 2 cells from the chain: the 6-cell jump missed in game, 2026-12-05)
+] + ["#####......vv..#"] * 7 + [   # 28-34 kiln 2's body
+    "#..........vv..#",   # 35
+    "#..........vv..#",   # 36
+    "#..........vv..#",   # 37
+    "#..........vv.x#",   # 38  an escoria on kiln 1's roof
+    "#........#######",   # 39  kiln 1's roof: stretch 2 stands on it, stretch 1 hangs from it
+    "#........#######",   # 40
+    "#..........vv..#",   # 41  stretch 1: the chain on the right
+    "#..........vv..#",   # 42
+    "#..m.......vv..#",   # 43  kiln 1's hearth, a mushroom at its mouth
+    "#########..vv..#",   # 44
+    "########...vv..#",   # 45
+    "########...vv..#",   # 46
+] + ["#..........vv..#"] * 12 + [   # 47-58 the foot of the flue (door 1, left, rows 55-57)
+    "################",   # 59
+])
+r.door_side("L", 55, 57, "1").door_side("R", 2, 4, "2")
 r.save({"1": "F1.2", "2": "F3.1"}, mapxy=(12, 5),
-       note="Pozo alto y fino: cadenas de la forja en el centro y rellanos a los lados. El aire caliente sube "
-            "(provisional: se trepa por las cadenas). Una escoria en un rellano.")
+       note="El tiro de la fragua: la chimenea sube en zigzag por tres hornos apagados. Cada tramo de cadena acaba bajo "
+            "un horno; se salta de la cadena a la boca del horno y la seta del hogar lanza al tramo siguiente, al otro "
+            "lado. Una escoria en el techo del primer horno.")
 
 # ---------------------------------------------------------------- F3: the forge
 r = Room("F3", "Fragua", 90, 32)
@@ -98,13 +127,43 @@ r.door_side("T", 10, 13, "1").door_side("R", 9, 11, "2")
 r.save({"1": "F3.3", "2": "F8.1"}, mapxy=(13, 6),
        note="Montones de escoria bajo la fragua. Una escoria viva.")
 
-# ---------------------------------------------------------------- F8: the slag well (down to L3)
-r = Room("F8", "Pozo de escoria", 14, 30)
-r.carve(1, 1, 12, 28).door_side("L", 2, 4, "1").door_side("B", 4, 7, "2")
-r.fill(1, 5, 5, 5).fill(6, 1, 7, 27, "v")   # 2 wide: centred on a 1-wide vine the body hit the shelf
+# ---------------------------------------------------------------- F8: the slag funnel (down to L3; salas-repetitivas.md)
+# Not a vine shaft: a switchback of slag heaps. Going down, each heap's open end drops to the next one, the other way
+# round; coming up from the lake, three short chains, each hanging under the heap above, lead from heap to heap. An
+# escoria on the middle heap. The floor's hole looks down on L3's high node.
+r = Room("F8", "Embudo de escoria", 14, 30)
+sketch(r, [
+    "##############",   # 0
+    "#.........vv.#",   # 1   chain 1 from the vault, through heap A's gap
+    "#.........vv.#",   # 2   door 1 (left, rows 2-4)
+    "#.........vv.#",   # 3
+    "#.........vv.#",   # 4
+    "#########.vv.#",   # 5   heap A (the way in)
+    "#######...vv.#",   # 6
+    "#.vv......vv.#",   # 7   chain 2 hangs under heap A, through heap B's gap
+    "#.vv......vv.#",   # 8
+    "#.vv......vv.#",   # 9
+    "#.vv......vv.#",   # 10
+    "#.vv......vv.#",   # 11
+    "#.vv...x..vv.#",   # 12  an escoria on heap B
+    "#.vv.#########",   # 13  heap B
+    "#.vv.##..vv..#",   # 14  chain 3 hangs under heap B, through heap C's gap
+    "#.vv.....vv..#",   # 15
+    "#.vv.....vv..#",   # 16
+    "#.vv.....vv..#",   # 17
+    "#.vv.....vv..#",   # 18
+    "#.vv.....vv..#",   # 19
+    "#.vv.....vv..#",   # 20
+    "########.vv..#",   # 21  heap C
+    "######...vv..#",   # 22
+] + ["#........vv..#"] * 6 + [   # 23-28 the foot: the hole down to L3 on the left
+    "##############",   # 29
+])
+r.door_side("L", 2, 4, "1").door_side("B", 4, 7, "2")
 r.save({"1": "F7.2", "2": "L3.7"}, mapxy=(16, 6),
-       note="Baja al lago grande (L3): sobre sus lianas, el nodo alto que se abre con LANZAR.")
-
+       note="Embudo de escoria: montones de escoria en zigzag; bajando, cada montón deja caer al siguiente, y subiendo "
+            "desde el lago tres cadenas cortas cuelgan bajo cada montón. Una escoria viva. Abajo, el agujero al lago grande "
+            "(L3): sobre sus lianas, el nodo alto que se abre con LANZAR.")
 
 def zone_checks():
     found, lines = [], []

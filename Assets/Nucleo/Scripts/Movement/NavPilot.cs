@@ -437,7 +437,9 @@ namespace Nucleo.Movement
                     if (c == '#' || c == '.' ) continue;
                     if ("cDNafnkFLQMptrw".IndexOf(c) < 0) continue;
                     bool inBody = y <= y1 && ((x >= nx && x <= nx + 1 && y >= ny - 2 && y <= ny) || (y >= sy - 2 && y <= sy && x > Mathf.Min(sx, nx) + 1 && x < Mathf.Max(sx, nx)));
-                    bool under = y == y1 + 1 && (c == 'M' || c == 'p') && ny > sy;
+                    // a hatch under the landing; dry root only right under the feet (a stomp through it): a fall or a
+                    // hop that lands ON dry root is a plain landing (K8's decks, salas-originales-a: 19 stomps on rock)
+                    bool under = ny > sy && ((c == 'M' && y == y1 + 1) || (c == 'p' && y == sy + 1 && x >= sx && x <= sx + 1));
                     // a floor glyph door (L, Q) between the feet and a cell below: the way goes down through it, it is
                     // read standing on it (K5's seal, atascos-dia: the body cells never overlap it, so it went unseen)
                     if ((c == 'L' || c == 'Q') && ny > sy && y > sy && y <= ny && x >= Mathf.Min(sx, nx) && x <= Mathf.Max(sx, nx) + 1)
