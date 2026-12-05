@@ -69,7 +69,14 @@
    "mapY": 4,
    "note": "Pozo bajo G3. Arriba, una pared agrietada que solo se ve desde aquí: atajo Bosque → Grieta.",
    "sky": false,
-   "scene": "pozo"
+   "scene": "pozo",
+   "rastros": [
+    {
+     "id": "11",
+     "x": 11,
+     "row": 11
+    }
+   ]
   },
   {
    "id": "S2",
@@ -113,7 +120,14 @@
    "boss": false,
    "mapX": -2,
    "mapY": 6,
-   "note": "Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo y un murciélago de raíz colgado entre dos raíces."
+   "note": "Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo y un murciélago de raíz colgado entre dos raíces.",
+   "rastros": [
+    {
+     "id": "12",
+     "x": 9,
+     "row": 5
+    }
+   ]
   },
   {
    "id": "S3",

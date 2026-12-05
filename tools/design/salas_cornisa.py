@@ -44,7 +44,7 @@ r.put(14, 13, "S")
 r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
 # A rock-cut hermitage of the stone people (scene "ermita", Biomes/cornisa.json): carved back wall and columns, fallen
 # masonry, and two narrow windows whose dusk light leans in over the rest stone.
-r.save({"1": "K1.2", "2": "K3.1"}, light=True, mapxy=(16, 0), scene="ermita", decor=[dict(kind="ventanas", x=14, row=7)],
+r.save({"1": "K1.2", "2": "K3.1"}, rastros=[dict(id="14", x=22, row=13)], light=True, mapxy=(16, 0), scene="ermita", decor=[dict(kind="ventanas", x=14, row=7)],
        note="Ermita del pueblo de piedra excavada en el acantilado: descanso. Por la ventana se ve el Pozo a lo lejos.")
 
 # ---------------------------------------------------------------- K3: the crumbling ledge (salas-repetitivas.md P5)
@@ -74,7 +74,7 @@ r.put(99, LO - 1, "m").put(100, LO - 1, "m")
 r.put(60, U - 1, "m").put(61, U - 1, "m")                # the mushroom up the crag
 r.put(36, 3, "o").put(80, 1, "W").put(93, LO - 1, "q")
 r.door_side("L", U - 3, U - 1, "1").door_side("R", U - 3, U - 1, "2")
-r.save({"1": "K2.2", "2": "K4.1"}, sky=True, mapxy=(17, 0), scene="llano",
+r.save({"1": "K2.2", "2": "K4.1"}, rastros=[dict(id="13", x=160, row=8)], sky=True, mapxy=(17, 0), scene="llano",
        accept={"seta-sin-uso": "la seta del primer hueco es la salida del camino bajo (se entra pisoteando la raíz "
                                "seca): sin ella se llega a las mismas celdas, pero no se vuelve"},
        note="La cornisa que se desmorona: arriba, el borde roto al aire (huecos cortos, un risco que se sube con una "

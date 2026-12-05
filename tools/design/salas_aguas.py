@@ -35,7 +35,7 @@ flood(r, 1, 58, 10, 20).carve(5, 1, 8, 9, "~").door_side("T", 5, 8, "1")
 r.fill(22, 6, 30, 9).put(35, 7, "u")                                  # a rock island in the air; a jellyfish over the water
 r.put(45, 20, "z")                                                    # a crab on the pond floor
 r.door_side("R", 14, 16, "2").carve(40, 0, 43, 9, "~").door_side("T", 40, 43, "3")   # the murky pool of La Sima (S7)
-r.save({"1": "M0.2", "2": "M2.1", "3": "S7.2"}, mapxy=(0, 11), scene="arboleda",
+r.save({"1": "M0.2", "2": "M2.1", "3": "S7.2"}, rastros=[dict(id="7", x=25, row=5)], mapxy=(0, 11), scene="arboleda",
        note="Charca ancha: aire arriba, agua negra abajo. Un islote; una medusa sobre el agua y un cangrejo en el fondo.")
 
 # ---------------------------------------------------------------- M2: the siphon (salas-repetitivas.md P8)
@@ -105,7 +105,7 @@ cave(r, 1, 1, 146, 10, top=1, bottom=1, seed=6)
 flood(r, 1, 146, 4, 10)
 r.put(50, 2, "u").put(100, 10, "z").put(34, 10, "y")                  # ... and an eel in a floor pocket
 r.door_side("L", 7, 9, "1").door_side("R", 5, 7, "2")
-r.save({"1": "M5.3", "2": "L13.1"}, mapxy=(10, 11), scene="lago",
+r.save({"1": "M5.3", "2": "L13.1"}, rastros=[dict(id="8", x=20, row=9)], mapxy=(10, 11), scene="lago",
        note="Agua quieta y oscura bajo B10 y B11; sale a la galería ahogada (L13) y al fondo de los Lagos. Una medusa sobre el agua y un cangrejo en el fondo.")
 
 

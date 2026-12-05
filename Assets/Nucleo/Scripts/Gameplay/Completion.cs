@@ -5,8 +5,9 @@ namespace Nucleo.Gameplay
 {
     /// <summary>
     /// How much of the game a save has seen, as a percentage (shown on each save slot). Every item weighs the same:
-    /// a room visited, an ability recovered, a core fragment, a veta found, a boss purified. Totals come from the zone
-    /// files and the vetas catalogue, so the number grows with the game instead of being hand-kept.
+    /// a room visited, an ability recovered, a core fragment, a veta found, a boss purified, a trace of history found
+    /// (design/narrativa/mundo-vivo.md B.4: taken, read with LEER, or its echo seen). Totals come from the zone files and
+    /// the vetas catalogue, so the number grows with the game instead of being hand-kept.
     /// </summary>
     public static class Completion
     {
@@ -38,6 +39,7 @@ namespace Nucleo.Gameplay
             int shards = Fragments(zones);
             total += shards; have += Math.Min(shards, Math.Max(0, s.fragments));
             total += Math.Max(0, vetaCount); have += Math.Min(Math.Max(0, vetaCount), s.ownedVetas?.Count ?? 0);
+            total += Trails.Total(zones); have += Trails.FoundCount(s, zones); // B.4: a save from before them has none found
             return total == 0 ? 0 : (int)Math.Floor(100.0 * have / total);
         }
 

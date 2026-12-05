@@ -119,7 +119,7 @@ r.carve(50, 34, 53, 34, "~").door_side("B", 50, 53, "5")
 mirror(r)
 r.carve(1, 26, 15, 28, "~")                             # an old canal mouth under the west shore, silted up (world C: G10 drains to Aguas muertas)
 r.door_side("R", 26, 28, "#")
-r.save({"1": "L2.2", "2": "L4.1", "4": "L10.1", "5": "L5.1", "6": "L4.2", "7": "F8.2"}, gives=["VETA:onda_ancha"],
+r.save({"1": "L2.2", "2": "L4.1", "4": "L10.1", "5": "L5.1", "6": "L4.2", "7": "F8.2"}, rastros=[dict(id="5", x=61, row=14)], gives=["VETA:onda_ancha"],
        light=True, mapxy=(16, 8),
        note="El centro de los Lagos. Primera visita: por encima, de islote en islote; a cada islote alto se sube con una "
             "seta desde uno bajo, en los dos sentidos. Dos medusas de luz sobre los huecos. Desde arriba se ve todo el "
@@ -269,7 +269,7 @@ r.fill(16, 8, 21, 8)                                    # the crystal ledge the 
 r.put(13, 18, "m")                                      # the submerged mushroom (SETAS + AGUA)
 r.fill(25, 1, 25, 7, "v").fill(27, 4, 37, 4).put(33, 3, "K")   # vines up to the high ledge: fragment 6
 r.put(12, 5, "u").put(31, 9, "u")                       # two light jellyfish drifting: the only light besides the core
-r.save({"1": "L3.4"}, gives=["FRAGMENTO"], mapxy=(17, 10),
+r.save({"1": "L3.4"}, rastros=[dict(id="6", x=19, row=7)], gives=["FRAGMENTO"], mapxy=(17, 10),
        note="El secreto de los Lagos tras la puerta de glifos sumergida. Cueva a oscuras: la luz es el núcleo y dos "
             "medusas que derivan (reventarlas apaga la luz). Seta sumergida a la repisa de cristal, lianas, repisa "
             "alta con el fragmento 6. Cada paso hace sonar los cristales.")

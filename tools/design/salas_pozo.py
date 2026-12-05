@@ -23,7 +23,7 @@ r.carve(20, 0, 24, 3).door_side("T", 20, 24, "1")
 r.fill(4, 14, 13, 14).fill(4, 11, 13, 11, "#")
 r.carve(30, 14, 34, 15).door_side("B", 30, 34, "2")
 r.put(8, 10, "x")                                        # an escoria on the brim ledge, glowing like the core below (off the roof door: no hit on entry)
-r.save({"1": "K5.3", "2": "H2.1"}, light=True, mapxy=(26, 1),
+r.save({"1": "K5.3", "2": "H2.1"}, rastros=[dict(id="17", x=25, row=13)], light=True, mapxy=(26, 1),
        note="Bajo el sello: el brocal del Pozo. Los glifos de las paredes cuentan los cuatro recuerdos. Abajo, la caída. Una escoria en el brocal.")
 
 # ---------------------------------------------------------------- H2: the fall through the Ruinas (salas-repetitivas.md P4)

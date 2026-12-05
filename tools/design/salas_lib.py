@@ -102,12 +102,16 @@ class Room:
         return self
 
     def save(self, exits, gives=(), light=False, boss=False, mapxy=(0, 0), note="", accept=None, gifts=None, sky=False, scene="",
-             decor=None, pickups=None, rest_room=""):
+             decor=None, pickups=None, rest_room="", rastros=None):
         """`rest_room` = id of the rest room that hangs off this room (decision 2026-12-03, rest altars live in their own
         rooms): an old save made at an altar this room no longer has wakes there instead (ZoneGame, RestRoomFallback).
         `pickups` = [dict(key=..., x=..., row=..., needKeys=[...], verb=...)]: a small item the golem picks up by hand at that
         cell (campamento-y-peticiones.md: the friend's requests); the cell must be open air over solid rock, so it never
         rests on a floor that can break or on a hazard. They open nothing (not part of the reachability analysis).
+        `rastros` = [dict(id=..., x=..., row=...)]: a trace of history at that cell (design/narrativa/mundo-vivo.md part B:
+        a lost object, an inscription slab or a glyph stone with an echo; what each one is lives in
+        Assets/Nucleo/Data/Resources/rastros.json under the same id). The cell is open air (or still water, for a slab on a
+        lake floor) over solid rock; it opens nothing and counts for the completion. The lint keeps them 3 m from danger.
         `decor` = [dict(kind=..., x=..., row=...)]: set dressing the game builds at that cell, no gameplay ("mural":
         glyph mural in the back wall; "vista": the view of the forest far below through the room's drop).
         `accept` = {check name: reason}: a lint observation the room keeps on purpose (printed, not counted).
@@ -135,6 +139,12 @@ class Room:
                 assert self.g[y + 1][x] == "#", f"{self.rid}: pickup {p['key']} at {x},{y} is not on solid rock"
             room["pickups"] = [dict(key=p["key"], x=p["x"], row=p["row"], needKeys=list(p.get("needKeys", ())),
                                     **({"verb": p["verb"]} if p.get("verb") else {})) for p in pickups]
+        if rastros:
+            for t in rastros:
+                x, y = t["x"], t["row"]
+                assert self.g[y][x] in ".~", f"{self.rid}: rastro {t['id']} at {x},{y} is not in open air or water"
+                assert self.g[y + 1][x] == "#", f"{self.rid}: rastro {t['id']} at {x},{y} is not on solid rock"
+            room["rastros"] = [dict(id=str(t["id"]), x=t["x"], row=t["row"]) for t in rastros]
         ROOMS[self.rid] = room
         ACCEPT[self.rid] = dict(accept or {})
 
@@ -656,6 +666,13 @@ def lint_static(rid):
         if bad:
             found.append(("descanso-con-peligro", f"sala con descanso 'S' y peligros {''.join(bad)} "
                                                    f"(los descansos van en su propia sala, sin enemigos ni espinas)"))
+    # Traces of history (mundo-vivo.md B.1): never within 3 m of a danger (an enemy, thorns, a boss).
+    for t in ROOMS[rid].get("rastros", ()):
+        near = sorted({at(xx, yy) for yy in range(t["row"] - 3, t["row"] + 4) for xx in range(t["x"] - 3, t["x"] + 4)
+                       if at(xx, yy) in DANGER})
+        if near:
+            found.append(("rastro-cerca-de-peligro", f"rastro {t['id']} en ({t['x']},{t['row']}) a menos de 3 m de "
+                                                     f"{''.join(near)}"))
     return found
 
 

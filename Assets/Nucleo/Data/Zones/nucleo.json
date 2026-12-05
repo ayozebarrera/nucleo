@@ -45,7 +45,14 @@
    "boss": false,
    "mapX": 26,
    "mapY": 9,
-   "note": "Al pie del Pozo: un último descanso antes del corazón del mundo."
+   "note": "Al pie del Pozo: un último descanso antes del corazón del mundo.",
+   "rastros": [
+    {
+     "id": "18",
+     "x": 30,
+     "row": 17
+    }
+   ]
   },
   {
    "id": "N2",
