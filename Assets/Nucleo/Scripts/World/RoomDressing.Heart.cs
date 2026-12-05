@@ -85,6 +85,10 @@ namespace Nucleo.World
         {
             hasHeart = false;
             var hs = Slot("far.heart");
+            // a designed proposal (-nucleoHeartVariant A|B|C, RoomDressing.HeartDesigns.cs) grows its own veins and
+            // needs no light from below: its light comes from the shape
+            string design = hs.density > 0f ? HeartVariant : "";
+            if (design.Length > 0) { PutHeartDesign(hs, design); return; }
             if (hs.density > 0f) PutHeart(hs);
             var vs = Slot("back.veins");
             if (vs.density > 0f) PutVeins(vs);

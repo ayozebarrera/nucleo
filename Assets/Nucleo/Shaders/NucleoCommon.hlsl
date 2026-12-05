@@ -167,6 +167,8 @@ float NucleoGustAt(float3 root)
 
 // ---- The Núcleo's heartbeat (WorldMotion): rgb the tint, w the pulse now (0 none). Brightens what glows.
 float4 _NucleoBeat;
+// The beat as a clock (corazon-n3): x seconds since the beat began (-1 none), y delay of the second thump, z its share, w strength.
+float4 _NucleoBeatClock;
 
 // ---- The golem's wake through the plants (globals set by RoomLife; design/arte/capas-de-vida.md, "El mundo reacciona
 // al gólem"). Each wake: xy world point, z its bend now (a damped spring evaluated on the CPU, Nucleo.Gameplay.WakeField),

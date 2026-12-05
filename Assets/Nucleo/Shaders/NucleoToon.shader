@@ -65,6 +65,9 @@ Shader "Nucleo/Toon"
         _IrisSteps ("Hue steps across the band", Float) = 5
         [Header(Own key light (hero props close to the camera, e.g. the title))]
         _OwnKey ("Own key: xyz world direction to the light, w 1 = on (no sun, no shadows, no haze or near darkening)", Vector) = (0,1,0,0)
+        [Header(Heartbeat wave (the giant heart, corazon n3))]
+        _BeatWave ("Wave out from the heart with each beat: x speed (m/s), y band width (m), z share up the ramp (positive: to white-hot; negative: reds to amber, ambers to white-hot), w 1 = on", Vector) = (0,0,0,0)
+        _BeatOrigin ("Wave origin in object space (the heart centre; heart meshes are built in room space)", Vector) = (0,0,0,0)
     }
 
     HLSLINCLUDE
@@ -97,6 +100,7 @@ Shader "Nucleo/Toon"
         float4 _OwnKey;
         float _Iris, _IrisSteps;
         float4 _IrisA, _IrisB, _IrisC;
+        float4 _BeatWave, _BeatOrigin;
     CBUFFER_END
     TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
     // Leaf cards: the texture is only a silhouette; colour comes from the ramp (palette).
@@ -342,6 +346,23 @@ Shader "Nucleo/Toon"
                 // heartbeat (WorldMotion): what glows glows a little more and reddens, without washing out its facets
                 float beatK = _NucleoBeat.w * saturate(dot(_Emission.rgb, 3.0));
                 c = c * (1.0 + _NucleoBeat.rgb * beatK * 0.45) + _Emission.rgb * (1.0 + 0.3 * _NucleoBeat.w);
+                // the giant's heart (corazon-n3): with each beat a band of light runs out from the heart along what carries it
+                // (its seams, the veins), in flat steps; the second thump sends a second, weaker band
+                if (_BeatWave.w > 0.5 && _NucleoBeatClock.x >= 0.0)
+                {
+                    float d = distance(i.positionOS.xy, _BeatOrigin.xy);
+                    float bw = max(_BeatWave.y, 0.1);
+                    float2 lag = float2(_NucleoBeatClock.x, _NucleoBeatClock.x - _NucleoBeatClock.y) * _BeatWave.x - d;
+                    float2 on = step(0.0, lag) * step(lag, bw);
+                    float2 band = on * (1.0 - floor(saturate(lag / bw) * 3.0) / 3.0); // 1, 2/3, 1/3: the front brightest
+                    float wave = (band.x + band.y * _NucleoBeatClock.z) * abs(_BeatWave.z) * saturate(_NucleoBeatClock.w);
+                    // up the heart's ramp (5a0a10, e03a1a, ffb040, fff0c0), never off it: brighter reds read pink and
+                    // brighter ambers yellow-green once the composite snaps them to the palette. z > 0 (the veins'
+                    // light): toward white-hot; z < 0 (the heart's pieces): reds toward amber, ambers toward white-hot
+                    float3 hot = float3(1.0, 0.871, 0.527), amber = float3(1.0, 0.434, 0.051);
+                    float3 to = _BeatWave.z > 0.0 || c.g > 0.12 ? hot : amber;
+                    c = lerp(c, to, saturate(wave));
+                }
 
                 // Resting giant: the core's light leaks out through thin cracks that follow the body, pulsing slowly.
                 if (_CrackGlow > 0.001)

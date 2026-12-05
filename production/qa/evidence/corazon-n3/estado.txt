@@ -1,0 +1,4 @@
+Galería 2026-12-05 19:28 (worktree b20fee7)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-corazon/Builds/macOS-test/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-corazon/tools/qa/corazon-n3-manifiesto.txt
+Lanzamientos: 12; capturas correctas: 20; fallidas: 0; tiempo: 24 s
