@@ -20,7 +20,7 @@
    - **G11:** los bloques del derrumbe sirven de plataformas temporales; el núcleo queda expuesto tras el martillazo y un golpe ahí hace daño doble. **Hecho** y fusionado (design/combate/jefes-mecanicas.md; pruebas en production/qa/evidence/jefes-mecanicas/); falta probarlo a mano.
    - **B10:** en fase 2 brotan setas en la arena para esquivar el abanico y caerle encima. **Hecho** y fusionado (caerle encima tras rebotar la hace tropezar); falta probarlo a mano.
    - **L8:** en fase 2 se rompe un islote; pegarle en la cabeza en el aire la derriba.
-   - **M3:** en fase 2 sube el agua y parte del combate es nadando.
+   - **M3:** en fase 2 sube el agua y parte del combate es nadando. **Hecho** en la rama `m3-mecanica` (mareas: sube, agua alta 11 s, baja, seco 9 s; nada bajo el agua y sale a embestir; design/combate/jefes-mecanicas.md; pruebas en production/qa/evidence/m3-mecanica/); falta probarlo a mano.
    - **F6:** si su embestida pasa por un crisol lleno, se quema y queda aturdido.
    - **R9:** los pilares de la fase 2 sirven de plataformas para atacarle desde arriba.
    - **N2:** en la fase 3, un momento en que copia la última habilidad que usó el jugador.

@@ -114,6 +114,9 @@ namespace Nucleo.Gameplay
         /// <summary>The fight's rhythm: the overflow into phase 2 is invulnerable and each punish window gives at most
         /// a few punches (Gameplay/BossRhythm.cs; Story: jefes-ritmo).</summary>
         public BossRhythmConfig rhythm = new();
+        /// <summary>M3's own mechanic: in phase 2 the arena floods in cycles and she fights from the water
+        /// (Gameplay/DrownedFlood.cs; design/combate/jefes-mecanicas.md, "M3").</summary>
+        public DrownedFloodConfig flood = new();
 
         public float[] Telegraphs => new[] { riseTelegraph, sweepTelegraph, spitTelegraph, crowd.telegraph };
 
@@ -231,6 +234,10 @@ namespace Nucleo.Gameplay
     /// any            → Defeated        (health 0; final)
     /// </code>
     /// Punches do nothing while it is under the grate (Sink, RiseTelegraph).
+    /// <para>M3's flood (<see cref="Tide"/>, only with <see cref="FloodAllowed"/>): the overflow starts the first rumble;
+    /// no attack starts while the level turns; with the water up she swims under the surface (Wade is submerged), her
+    /// options are the rise (a breach anywhere under the hero, longer exposed float after it) and the spit (no puddles);
+    /// the water drains only while she wades. Beaten, the water recedes for good.</para>
     /// </summary>
     public sealed class DrownedBrain
     {
@@ -266,7 +273,15 @@ namespace Nucleo.Gameplay
         /// <summary>True in the punish window after an attack.</summary>
         public bool IsRecovering => State is DrownedState.RiseRecover or DrownedState.SweepRecover or DrownedState.SpitRecover;
         /// <summary>True while it is under the grate (punches pass over it).</summary>
-        public bool Submerged => State is DrownedState.Sink or DrownedState.RiseTelegraph;
+        public bool Submerged => State is DrownedState.Sink or DrownedState.RiseTelegraph
+                                 || (State == DrownedState.Wade && Tide.Phase is TidePhase.Rising or TidePhase.High);
+        /// <summary>The arena's tide (M3's flood, phase 2; only with <see cref="FloodAllowed"/>).</summary>
+        public DrownedTide Tide { get; }
+        /// <summary>True when the hero can swim (AGUA): only then does phase 2 flood the arena. Without it the fight
+        /// stays dry (the water would sink the golem and put it back on a floor that is under water).</summary>
+        public bool FloodAllowed;
+        /// <summary>True while the water is up: her attacks are the water ones (breach, spit from the surface).</summary>
+        public bool Flooded => Tide.Flooded;
         /// <summary>Length of the current recover (s).</summary>
         public float RecoverTime => recover;
         /// <summary>True while it changes phase (the overflow): punches clang off (rhythm.shiftBraced).</summary>
@@ -302,6 +317,8 @@ namespace Nucleo.Gameplay
         public event Action<float[]> Spat;
         /// <summary>A puddle appeared at x.</summary>
         public event Action<float> PuddleMade;
+        /// <summary>The tide entered a new phase (the flood's look and sound).</summary>
+        public event Action<TidePhase> TideChanged;
 
         /// <summary>A brain standing at <paramref name="x"/> in the arena [<paramref name="arenaMinX"/>,
         /// <paramref name="arenaMaxX"/>] (wall faces) over the pit [<paramref name="pitMinX"/>, <paramref name="pitMaxX"/>].</summary>
@@ -314,6 +331,7 @@ namespace Nucleo.Gameplay
             minX = arenaMin + half; maxX = Mathf.Max(minX, arenaMax - half);
             pitMin = Mathf.Clamp(Mathf.Min(pitMinX, pitMaxX), arenaMin, arenaMax); pitMax = Mathf.Clamp(Mathf.Max(pitMinX, pitMaxX), arenaMin, arenaMax);
             X = Mathf.Clamp(x, minX, maxX); nextAttack = c.firstAttackDelay;
+            Tide = new DrownedTide(c.flood);
         }
 
         /// <summary>The hero came close: the fight starts.</summary>
@@ -338,12 +356,13 @@ namespace Nucleo.Gameplay
             }
             Enter(DrownedState.Defeated);
             puddles.Clear();
+            Tide.Recede();
             beaten = true;
             return true;
         }
 
         /// <summary>Beats it at once (captures).</summary>
-        public void Kill() { if (State != DrownedState.Defeated) { Health = 0f; puddles.Clear(); Enter(DrownedState.Defeated); } }
+        public void Kill() { if (State != DrownedState.Defeated) { Health = 0f; puddles.Clear(); Tide.Recede(); Enter(DrownedState.Defeated); } }
 
         void Enter(DrownedState s) { State = s; StateTime = 0f; }
 
@@ -353,7 +372,8 @@ namespace Nucleo.Gameplay
         public List<DrownedAttack> Options(float heroX)
         {
             float d = Mathf.Abs(heroX - X);
-            var o = new List<DrownedAttack> { DrownedAttack.Rise, DrownedAttack.Sweep };
+            // in deep water the tentacles under the grate would not read: she breaches and spits from the surface
+            var o = Flooded ? new List<DrownedAttack> { DrownedAttack.Rise } : new List<DrownedAttack> { DrownedAttack.Rise, DrownedAttack.Sweep };
             if (d >= c.spitMinDistance) o.Add(DrownedAttack.Spit);
             if (hasLast && o.Count > 1) o.Remove(lastAttack);
             return o;
@@ -362,6 +382,7 @@ namespace Nucleo.Gameplay
         /// <summary>A glob landed at x: a puddle (phase 2 lasts longer).</summary>
         public void AddPuddle(float x)
         {
+            if (Tide.Phase is TidePhase.Rising or TidePhase.High) return; // a glob that lands in the flood just splashes
             float w = c.puddleWidth;
             x = Mathf.Clamp(x, arenaMin + w * 0.5f, arenaMax - w * 0.5f);
             puddles.Add(new DrownedPuddle(x, w, Phase2 ? c.puddleTimePhase2 : c.puddleTime));
@@ -372,6 +393,7 @@ namespace Nucleo.Gameplay
         public void Tick(float dt, float heroX)
         {
             StateTime += dt;
+            TickTide(dt);
             for (int i = puddles.Count - 1; i >= 0; i--)
             {
                 var p = puddles[i]; p.life -= dt;
@@ -383,7 +405,11 @@ namespace Nucleo.Gameplay
                 {
                     if (Phase2 && !overflowed) { Overflow(); break; }
                     Face(heroX);
-                    if (Mathf.Abs(heroX - X) > c.keepDistance + 0.3f) X = Mathf.Clamp(X + Facing * c.walkSpeed * dt, minX, maxX);
+                    // under the water she swims, faster and closer; while the level turns she only follows
+                    bool swim = Tide.Phase is TidePhase.Rising or TidePhase.High;
+                    float keep = swim ? c.flood.swimKeep : c.keepDistance, speed = swim ? c.flood.swimSpeed : c.walkSpeed;
+                    if (Mathf.Abs(heroX - X) > keep + 0.3f) X = Mathf.Clamp(X + Facing * speed * dt, minX, maxX);
+                    if (Tide.Turning) break;
                     nextAttack -= dt;
                     if (nextAttack <= 0f) Begin(Choose(heroX), heroX);
                     break;
@@ -391,9 +417,10 @@ namespace Nucleo.Gameplay
                 case DrownedState.Sink:
                     if (StateTime >= c.sinkTime)
                     {
-                        RiseX = DrownedRules.RiseSpot(heroX, pitMin, pitMax, c.bodyWidth);
-                        X = RiseX; Face(heroX);
-                        Tel(c.riseTelegraph);
+                        // in deep water she swims anywhere: the breach comes up under the hero, inside the arena
+                        RiseX = Flooded ? DrownedRules.RiseSpot(heroX, arenaMin, arenaMax, c.bodyWidth) : DrownedRules.RiseSpot(heroX, pitMin, pitMax, c.bodyWidth);
+                        X = Mathf.Clamp(RiseX, minX, maxX); RiseX = X; Face(heroX);
+                        Tel(Flooded ? c.flood.breachTelegraph : c.riseTelegraph);
                         Enter(DrownedState.RiseTelegraph);
                     }
                     break;
@@ -404,8 +431,8 @@ namespace Nucleo.Gameplay
                     if (StateTime >= c.riseTime)
                     {
                         Risen?.Invoke(X);
-                        if (Phase2) { AddPuddle(X - c.risePuddleSpread); AddPuddle(X + c.risePuddleSpread); }
-                        Recover(c.riseRecover, DrownedState.RiseRecover);
+                        if (Phase2 && !Flooded) { AddPuddle(X - c.risePuddleSpread); AddPuddle(X + c.risePuddleSpread); }
+                        Recover(Flooded ? c.flood.breachRecover : c.riseRecover, DrownedState.RiseRecover);
                     }
                     break;
                 case DrownedState.SweepTelegraph:
@@ -448,6 +475,18 @@ namespace Nucleo.Gameplay
             }
         }
 
+        /// <summary>Advances only the tide (part of <see cref="Tick"/>; the view calls it alone while the mind is paused,
+        /// so the level never stops halfway, and after the defeat while the water drains).</summary>
+        public void TickTide(float dt)
+        {
+            switch (Tide.Tick(dt, State == DrownedState.Wade))
+            {
+                case TidePhase.Rising: puddles.Clear(); TideChanged?.Invoke(TidePhase.Rising); break; // the water washes them away
+                case TidePhase.High: nextAttack = Mathf.Min(nextAttack, c.flood.firstAttack); TideChanged?.Invoke(TidePhase.High); break;
+                case TidePhase p: TideChanged?.Invoke(p); break;
+            }
+        }
+
         void Recover(float t, DrownedState s) { recover = t; window.Open(); Enter(s); }
 
         void ToWade()
@@ -459,6 +498,7 @@ namespace Nucleo.Gameplay
         void Overflow()
         {
             overflowed = true;
+            if (FloodAllowed && !Tide.Started) { Tide.Begin(); TideChanged?.Invoke(TidePhase.Warning); } // the pit overflows: the first rumble
             window.Open();
             Enter(DrownedState.Overflow);
             PhaseShifted?.Invoke();
@@ -468,7 +508,7 @@ namespace Nucleo.Gameplay
 
         DrownedAttack Choose(float heroX)
         {
-            if (Forced is DrownedAttack f) return f;
+            if (Forced is DrownedAttack f) return Flooded && f == DrownedAttack.Sweep ? DrownedAttack.Rise : f;
             var o = Options(heroX);
             return o[rng.Next(o.Count)];
         }
