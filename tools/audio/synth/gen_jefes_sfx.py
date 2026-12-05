@@ -372,6 +372,64 @@ def ahogado_defeat():
     return _soft(_finish(x, r, 0.22, 1.6), 5000)
 
 
+def ahogado_hop():
+    """A hop (frog moveset, M3): a short wet spring off the floor, a throat blip and a splash under the feet."""
+    r = rng(43000)
+    dur = 0.45
+    n = samples(dur)
+    x = _thump(n, r, 160, 80, 0.035, 1800, 0.8) * 0.45
+    x += _slosh(n, r, [(0, 350), (dur, 250)], [(0, 3000), (dur, 1200)], [(0, 0), (0.01, 1), (0.15, 0.2), (dur, 0)]) * 0.35
+    m = samples(0.14)
+    mix_at(x, _croak(m, r, 110, 150, 30) * env_points(m, [(0, 0), (0.03, 1), (0.14, 0)]) * 0.3, 0.0)
+    return _soft(_finish(x, r, 0.12), 5500)
+
+
+def ahogado_land():
+    """She lands from a hop or a leap: a heavy wet slap on the stone and water thrown out to the sides."""
+    r = rng(43100)
+    dur = 0.6
+    n = samples(dur)
+    x = _thump(n, r, 120, 55, 0.06, 1500, 1.0) * 0.6
+    x += _slosh(n, r, [(0, 300), (dur, 150)], [(0, 3500), (dur, 900)], [(0, 0), (0.008, 1), (0.25, 0.25), (dur, 0)]) * 0.5
+    return _soft(_finish(x, r, 0.14, 1.0), 5500)
+
+
+def tell_ahogado_flop():
+    """She crouches for the belly-flop: a short croak swelling upward and the throat filling with air."""
+    r = rng(43200)
+    dur = 0.55
+    n = samples(dur)
+    x = _croak(n, r, 70, 120, 24) * env_points(n, [(0, 0), (0.4, 1), (dur, 0)]) * 0.5
+    x += _bubbles(dur, r, 5, (200, 320), (380, 600), 0.6, 0.2, (0.04, 0.1))
+    return _soft(_finish(x, r, 0.12), 5000)
+
+
+def ahogado_flop():
+    """The belly-flop lands: a deep wet boom, the belly slapping the stone and a wave of water thrown along the floor."""
+    r = rng(43300)
+    dur = 1.4
+    n = samples(dur)
+    x = _boom(r, dur, 75, 32, 0.32) * 0.85
+    x += _thump(n, r, 140, 50, 0.09, 1200, 1.0) * 0.5
+    x += _slosh(n, r, [(0, 250), (0.3, 180), (dur, 120)], [(0, 3800), (0.3, 1600), (dur, 500)], [(0, 0), (0.01, 1), (0.5, 0.35), (dur, 0)]) * 0.5
+    return _soft(_finish(x, r, 0.2, 1.3), 5500)
+
+
+def ahogado_slip():
+    """She lands on her own puddle and slips: a wet squeak of skin on stone, a skid, a flat slap on her back and a
+    winded croak."""
+    r = rng(43400)
+    dur = 1.1
+    n = samples(dur)
+    x = np.zeros(n)
+    mix_at(x, _squeak(r, 520, 0.16, 0.6) * 0.35, 0.0)
+    x += _slosh(n, r, [(0, 500), (0.25, 300), (dur, 200)], [(0, 4000), (0.25, 2000), (dur, 800)], [(0, 0), (0.02, 0.8), (0.22, 0.6), (0.3, 0), (dur, 0)]) * 0.4
+    mix_at(x, _thump(samples(0.4), r, 130, 60, 0.07, 1500, 1.0) * 0.6, 0.26)
+    m = samples(0.6)
+    mix_at(x, _croak(m, r, 95, 60, 20) * env_points(m, [(0, 0), (0.05, 1), (0.6, 0)]) * 0.35, 0.36)
+    return _soft(_finish(x, r, 0.14), 5500)
+
+
 # ================================================================== La Sombra del nucleo (N2): the golem, corrupted
 def _resample(x, ratio):
     """Play x at ratio of its speed (0.8 = lower and longer)."""

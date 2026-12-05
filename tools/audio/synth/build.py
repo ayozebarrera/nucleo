@@ -209,6 +209,7 @@ JEFES = {
     "tell_ahogado_rise": T_TELL, "ahogado_sink": T_ACT, "ahogado_emerge": T_BIG, "tell_ahogado_sweep": T_TELL,
     "ahogado_sweep": T_ACT, "tell_ahogado_spit": T_TELL, "ahogado_spit": T_TELL, "ahogado_glob": T_STEP,
     "ahogado_phase": T_ACT, "ahogado_defeat": T_BIG,
+    "ahogado_hop": T_STEP, "ahogado_land": T_ACT, "tell_ahogado_flop": T_TELL, "ahogado_flop": T_BIG, "ahogado_slip": T_ACT,
     "tell_sombra_punch": T_TELL, "sombra_punch": T_ACT, "tell_sombra_stomp": T_TELL, "sombra_jump": T_ACT,
     "sombra_stomp": T_BIG, "tell_sombra_charge": T_TELL, "sombra_charge": T_ACT, "sombra_crash": T_BIG,
     "tell_sombra_throw": T_TELL, "sombra_throw": T_TELL, "sombra_orb": T_STEP, "tell_sombra_floor": T_TELL,

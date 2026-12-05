@@ -1,8 +1,8 @@
 {
   "punchDamage": 2.6,
   "damage": 1,
-  "_hearts": "economia-y-mejoras.md § 13.3: the big attacks take 2 hearts, the rest of the hazards take damage (1)",
-  "riseHearts": 2,
+  "_hearts": "economia-y-mejoras.md § 13.3: the belly-flop's body takes 2 hearts; globs, flop waves and her landing on the hero take damage (1)",
+  "flopHearts": 2,
   "phase2Health": 50,
   "phase2TelegraphMult": 0.85,
   "phase2GapMult": 0.7,
@@ -11,32 +11,40 @@
 
   "height": 3.6, "bodyWidth": 2.4,
 
-  "walkSpeed": 1.6, "keepDistance": 4,
-  "firstAttackDelay": 1.2, "attackGap": 1.0,
-  "spitMinDistance": 4,
+  "_pace": "SPEED rule (docs/preferencias-desarrollador.md 'Ritmo del juego'): short tells, chained hops, seeded rhythm; the slip window stays generous",
+  "firstAttackDelay": 0.5, "poiseMin": 0.12, "poiseMax": 0.4, "skipMoveChance": 0.25,
+  "gravity": 38, "keepFromHero": 2.6, "preferMin": 4, "preferMax": 8,
 
-  "sinkTime": 0.55, "riseTelegraph": 1.0, "riseTime": 0.22, "riseRecover": 1.3,
-  "riseWidth": 2.4, "riseHeight": 3.2,
+  "hopCountMin": 2, "hopCountMax": 3, "hopCountMaxPhase2": 4,
+  "hopDistMin": 2, "hopDistMax": 4.2, "hopHeightMin": 0.8, "hopHeightMax": 1.9,
+  "hopCrouchMin": 0.08, "hopCrouchMax": 0.18, "hopLandMin": 0.06, "hopLandMax": 0.16,
+  "hopOverChance": 0.35, "hopOverHeight": 3.1,
 
-  "sweepTelegraph": 1.0, "sweepSpeed": 11, "sweepHeight": 1.1, "sweepWidth": 1.0, "sweepWallMargin": 1.2,
-  "sweepLinger": 0.35, "sweepRecover": 1.05,
+  "leapMinDistance": 10, "leapHeight": 4.6, "leapCrouch": 0.22, "leapLand": 0.24, "leapPastChance": 0.4,
 
-  "spitTelegraph": 0.9, "spitTime": 0.3, "spitRecover": 1.0,
-  "spitCount": 2, "spitCountPhase2": 3,
-  "spitSpacing": 3.2, "spitFlight": 0.85, "spitArc": 2.2, "globRadius": 0.45,
+  "flopTelegraph": 0.5, "flopHeight": 6.5, "flopTrack": 0.55,
+  "flopWidth": 3.2, "flopSlamHeight": 2.2, "flopRecover": 1.05,
+  "waveSpeed": 11, "waveHeight": 0.6, "waveWidth": 0.9, "waveRange": 11,
 
-  "puddleWidth": 2.2, "puddleTime": 4, "puddleTimePhase2": 5.5, "puddleSlow": 0.6,
-  "risePuddleSpread": 3,
+  "spitTelegraph": 0.5, "spitTime": 0.25, "spitRecover": 0.8,
+  "spitCount": 2, "spitCountPhase2": 3, "spitMinDistance": 4,
+  "spitSpacing": 3.2, "spitFlight": 0.7, "spitArc": 2.2, "globRadius": 0.45,
+
+  "puddleWidth": 2.4, "puddleTime": 7, "puddleTimePhase2": 9, "puddleSlow": 0.6,
+
+  "slipTime": 1.6, "slipDamageMult": 2, "slipHits": 4, "slipReach": 0.5,
 
   "calmColor": "cfe8e0", "calmColorK": 0.5, "calmShadow": "16262a", "calmShadowK": 0.4,
   "calmRim": "d8f0e8", "calmRimK": 0.4, "calmExposure": 1.05, "calmContrast": 1.08, "calmFade": 3,
 
   "_sounds": "gen_jefes_sfx.py clip names and volumes",
-  "sinkSound": "ahogado_sink", "sinkVolume": 0.7,
-  "riseTellSound": "tell_ahogado_rise", "riseTellVolume": 0.7,
-  "riseSound": "ahogado_emerge", "riseVolume": 0.8,
-  "sweepTellSound": "tell_ahogado_sweep", "sweepTellVolume": 0.7,
-  "sweepSound": "ahogado_sweep", "sweepVolume": 0.8,
+  "hopSound": "ahogado_hop", "hopVolume": 0.6,
+  "landSound": "ahogado_land", "landVolume": 0.7,
+  "leapSound": "ahogado_emerge", "leapVolume": 0.6,
+  "flopTellSound": "tell_ahogado_flop", "flopTellVolume": 0.7,
+  "flopSound": "ahogado_flop", "flopVolume": 0.9,
+  "slipSound": "ahogado_slip", "slipVolume": 0.8,
+  "riseSound": "ahogado_sink", "riseVolume": 0.5,
   "spitTellSound": "tell_ahogado_spit", "spitTellVolume": 0.7,
   "spitSound": "ahogado_spit", "spitVolume": 0.7,
   "globSound": "ahogado_glob", "globVolume": 0.5,
