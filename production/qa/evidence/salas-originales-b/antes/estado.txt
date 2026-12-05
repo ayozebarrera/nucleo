@@ -1,0 +1,4 @@
+Galería 2026-12-05 03:24 (worktree 1238886)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-origB/Builds/macOS-test/Nucleo.app
+Manifiesto: /private/tmp/claude-501/s/967113873994/scratchpad/antes.txt
+Lanzamientos: 9; capturas correctas: 9; fallidas: 0; tiempo: 70 s

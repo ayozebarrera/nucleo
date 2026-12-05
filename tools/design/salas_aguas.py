@@ -38,16 +38,34 @@ r.door_side("R", 14, 16, "2").carve(40, 0, 43, 9, "~").door_side("T", 40, 43, "3
 r.save({"1": "M0.2", "2": "M2.1", "3": "S7.2"}, mapxy=(0, 11), scene="arboleda",
        note="Charca ancha: aire arriba, agua negra abajo. Un islote; una medusa sobre el agua y un cangrejo en el fondo.")
 
-# ---------------------------------------------------------------- M2: the long gallery
-r = Room("M2", "Galería larga", 140, 10)
-cave(r, 1, 1, 138, 8, top=1, bottom=1, seed=2)
-flood(r, 1, 138, 3, 8)
-r.fill(30, 1, 33, 4).fill(60, 5, 63, 8).fill(95, 1, 98, 4).fill(120, 5, 123, 8)   # teeth: over, under, over, under
-r.put(74, 8, "z")
-r.put(36, 8, "y").put(95, 8, "y")                                     # eels in floor holes of two other pockets
-r.door_side("L", 5, 7, "1").door_side("R", 5, 7, "2")
+# ---------------------------------------------------------------- M2: the siphon (salas-repetitivas.md P8)
+# Not one more flat band of air over water: the gallery is a siphon, a run of U bends with air pockets at different
+# heights. (1) A high pocket by the door from the pond; (2) the roof dips under the water and the gallery drops to a
+# deep chamber, with a strong current along its floor pushing back towards the pond (its calm water above it, LD4) and
+# a small pocket high in its roof where a jellyfish lights the way; (3) a low tunnel with eels in their holes, roof and
+# floor; (4) the climb to the last pocket and the ledge by the Drowned One's grate.
+r = Room("M2", "El sifón", 140, 20)
+S = 5                                                    # the water's surface row
+r.carve(1, 1, 24, 12)                                    # (1) the high pocket over the door's pool
+r.carve(25, 9, 34, 17)                                   #     the first bend: the roof dips under the water
+r.carve(35, 7, 70, 17).carve(48, 3, 58, 6)               # (2) the deep chamber, a small pocket in its roof
+r.fill(62, 7, 66, 10)                                    #     a tooth from the roof
+r.carve(71, 12, 104, 16).fill(86, 12, 90, 13)            # (3) the low tunnel, its roof lower in the middle
+r.carve(105, 1, 138, 17)                                 # (4) the climb to the last pocket
+r.fill(113, 13, 120, 17).fill(121, 10, 128, 17).fill(129, S, 138, 17)   # its floor in steps up to the ledge
+r.fill(105, 1, 110, 8).fill(111, 1, 113, 4)              #     the roof's shoulder between tunnel and pocket
+flood(r, 1, 138, S, 18)
+for y in range(15, 18):
+    for x in range(38, 59):
+        r.g[y][x] = "<"                                  # the current along the chamber's floor, back to the pond
+r.put(80, 12, "y").put(97, 16, "y")                      # eels: one in the tunnel's roof, one in its floor
+r.put(53, 4, "u").put(44, 17, "z")                       # a jellyfish in the roof pocket, a crab on the chamber's floor
+r.door_side("L", 9, 11, "1").door_side("R", S - 3, S - 1, "2")
 r.save({"1": "M1.2", "2": "M3.1"}, mapxy=(2, 11), scene="galeria",
-       note="Pasillo inundado muy largo y bajo, con bolsas de aire arriba y dientes de roca. Un cangrejo en el fondo, a mitad.")
+       note="El sifón: una galería en U repetida. Bolsa de aire alta junto a la charca; el techo baja bajo el agua y "
+            "la galería cae a una cámara honda con una corriente en el fondo que empuja hacia atrás (arriba, agua "
+            "quieta) y una bolsa pequeña en el techo con una medusa; un túnel bajo con anguilas en sus agujeros; y la "
+            "subida a la última bolsa, junto a la reja del Ahogado.")
 
 # ---------------------------------------------------------------- M3: the Drowned One (boss, LANZAR)
 r = Room("M3", "El Ahogado", 44, 40)

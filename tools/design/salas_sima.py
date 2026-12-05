@@ -64,16 +64,33 @@ r.carve(6, 18, 9, 19).door_side("B", 6, 9, "2")
 r.save({"1": "S3.3", "2": "S7.1"}, mapxy=(1, 8),
        note="Cámara del enemigo propio de La Sima: dos murciélagos de raíz cuelgan del techo bajo.")
 
-# ---------------------------------------------------------------- S5: the root bridge
-r = Room("S5", "Puente de raíz", 122, 10)
-r.carve(1, 1, 120, 8).fill(1, 8, 120, 8)
-r.carve(20, 8, 100, 9, "X").fill(20, 9, 100, 9)          # thorns below the bridge: the void
-r.fill(20, 6, 100, 6)                                    # the root bridge
-r.carve(20, 7, 100, 7)
-r.put(60, 5, "e")
-r.door_side("L", 5, 7, "1").door_side("R", 3, 5, "2")
+# ---------------------------------------------------------------- S5: the bridge that does not hold (salas-repetitivas.md P7)
+# The root bridge gives under the golem: three rotten stretches of dry root (a stomp breaks them) and one stretch
+# broken for good, crossed by two short roots hanging from the vault. Under the bridge, the thorn pit with three safe
+# knots of root, one under each rotten stretch; with the Pisotón the thorns are a way (bounce over them, pisoton.md
+# 3.4) to the foot of the second hanging root, which climbs back to the bridge. Optional: the bridge and its roots need
+# no stomp (R4: the Sima is always reached with the Pisotón, and still no pogo is required).
+r = Room("S5", "El puente que no aguanta", 122, 18)
+BR, PIT = 8, 16                                          # the bridge's surface row, the pit's floor row
+r.carve(1, 2, 120, PIT - 1)
+for x0, x1 in ((9, 14), (38, 41), (61, 63), (100, 104)):
+    r.fill(x0, 2, x1, 2)                                 # knots of root in the vault
+r.fill(1, BR, 12, PIT).fill(109, BR, 120, PIT)           # the two banks
+r.fill(13, BR, 65, BR + 1).fill(77, BR, 108, BR + 1)     # the root bridge, broken between 66 and 76
+for x0 in (30, 55, 88):
+    r.fill(x0, BR, x0 + 2, BR + 1, "p")                  # rotten stretches: a stomp breaks them
+r.carve(13, PIT - 1, 108, PIT - 1, "X")                  # thorns over the pit floor...
+for x0, x1 in ((27, 35), (52, 60), (70, 76), (85, 93)):
+    r.carve(x0, PIT - 1, x1, PIT - 1, "#")               # ...but for knots of root: under each rotten stretch, and at
+                                                         # the foot of the second hanging root
+r.fill(68, 2, 69, BR + 2, "v")                           # two short roots over the broken stretch
+r.fill(73, 2, 74, PIT - 2, "v")                          # (the second one down to the pit: the way back up)
+r.put(45, 3, "s").put(96, BR - 1, "e")
+r.door_side("L", BR - 3, BR - 1, "1").door_side("R", BR - 3, BR - 1, "2")
 r.save({"1": "S3.2", "2": "S6.1"}, mapxy=(3, 8),
-       note="Pasillo largo y bajo bajo el Bosque: una raíz enorme hace de puente sobre espinas.")
+       note="El puente que no aguanta: la raíz-puente cede (tres tramos podridos que rompe el pisotón) y un tramo está "
+            "roto de verdad; se cruza por dos raíces cortas que cuelgan de la bóveda. Abajo, el foso de espinas con "
+            "tres nudos de raíz: con el pisotón se rebota sobre las espinas hasta la segunda raíz, que sube al puente.")
 
 # ---------------------------------------------------------------- S6: the low vault (into B13)
 r = Room("S6", "Bóveda baja", 68, 14)
