@@ -433,9 +433,18 @@ namespace Nucleo.World
                 float rad = Mathf.Max(r.width, r.height) * 0.5f + extra;
                 if (rad > bestCorrupt) { bestCorrupt = rad; CorruptCenter = new Vector3(r.center.x, r.center.y, 0.5f); CorruptRadius = rad; }
             }
+            // alive rooms bring back half their enemies (mundo-vivo.md, decision 3 of 2026-12-05; LivingWorld.EnemyReturns)
+            var lifeCfg = ZoneGame.Current != null ? ZoneGame.Current.LivingCfg : null;
+            var lifeState = kit.look != null ? kit.look.Look.State : RoomLifeState.Clean;
+            int enemyIndex = 0, enemiesSkipped = 0;
             foreach (char ch in "cDFkwMKNSXBAmLQneobqgjzuyWsxdrtafCRpE")
                 foreach (var cells in g.Groups(ch))
                 {
+                    if (lifeCfg != null && LivingWorld.CountsForRespawn(ch, lifeCfg))
+                    {
+                        bool back = LivingWorld.EnemyReturns(lifeState, ch, enemyIndex++, lifeCfg);
+                        if (!back) { enemiesSkipped++; continue; }
+                    }
                     var r = RoomGrid.Bounds(cells);
                     var first = cells[0];
                     string id = $"{Def.id}:{ch}:{first.x},{first.y}";
@@ -486,6 +495,7 @@ namespace Nucleo.World
                     if (ch == 'c' || ch == 'D' || ch == 'N' || ch == 'X' || ch == 'w' || ch == 'n') ConsiderCorruption(r, ch == 'N' ? 4f : 2.5f);
                     if (ch == 'B' && !state.Flag(Def.id + ":boss")) ConsiderCorruption(new Rect(r.center.x - 4, 0, 8, g.H), 4f);
                 }
+            if (enemiesSkipped > 0) Debug.Log($"[Vivo] {Def.id} alive: {enemiesSkipped} of {enemyIndex} enemies stay away");
             BuildWater();
             // small pickups (the friend's requests): data cells, not grid characters
             foreach (var p in Def.pickups ?? System.Array.Empty<PickupDef>())

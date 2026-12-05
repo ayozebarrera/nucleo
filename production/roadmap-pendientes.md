@@ -19,7 +19,7 @@
    - polillas acuden a la luz del núcleo.
 
    Los datos van en `vida.json`, pensado para ampliarlo con las especies de cada zona.
-2. **Purificar se nota en el mundo** **HECHO** y fusionado. Queda sin hacer: el anillo de la ola de zona, el agua que se aclara, los ecos en G1 y los ciervos del Bosque. Los cambios son sutiles (rama `mundo-vivo-ac`, junto con el punto 6; los enemigos reaparecen como hasta ahora hasta que decida el desarrollador):
+2. **Purificar se nota en el mundo** **HECHO** (rama `mundo-vivo-2`, sin fusionar): la mitad de enemigos en salas vivas, flores que se quedan y crecen, más luciérnagas y brotes, luz por estado, el agua que se aclara (Lagos y R5), el anillo de la ola de zona, los ecos en G1 y los ciervos del Bosque. Queda: sonidos propios (rumor) y escucharlo todo; el toldo de la Cornisa no se mece (sí los farolillos):
    - una sala purificada recupera vida poco a poco (flores, luciérnagas, agua clara);
    - al vencer al jefe cambia toda la zona (luz, niebla, música, fauna).
 

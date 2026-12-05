@@ -58,6 +58,9 @@ namespace Nucleo.World
             }
         }
 
+        /// <summary>Drops from now on are drawn with <paramref name="m"/> (mundo-vivo.md A.5: clear drops in the camp).</summary>
+        public void SetMaterial(Material m) { if (m != null) mat = m; }
+
         /// <summary>Raised when a drop lands (world point), for the drip sound.</summary>
         public static event System.Action<Vector3> Landed;
 

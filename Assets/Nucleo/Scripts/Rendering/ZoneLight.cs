@@ -138,6 +138,16 @@ namespace Nucleo.Rendering
             return o;
         }
 
+        /// <summary>A copy of <paramref name="a"/> with its warm-light share, shafts and rim scaled by
+        /// <paramref name="k"/> (x, y, z); exposure untouched. colorK and rimK stay within 0-1.</summary>
+        public static ZoneLightDef Scale(ZoneLightDef a, Vector3 k)
+        {
+            if (a == null) return null;
+            var o = JsonUtility.FromJson<ZoneLightDef>(JsonUtility.ToJson(a));
+            o.colorK = Mathf.Clamp01(a.colorK * k.x); o.shaftStrength = Mathf.Max(0f, a.shaftStrength * k.y); o.rimK = Mathf.Clamp01(a.rimK * k.z);
+            return o;
+        }
+
         static string LerpHex(string a, string b, float k)
         {
             ColorUtility.TryParseHtmlString("#" + a, out var ca); ColorUtility.TryParseHtmlString("#" + b, out var cb);

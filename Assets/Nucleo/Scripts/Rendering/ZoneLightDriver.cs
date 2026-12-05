@@ -12,8 +12,11 @@ namespace Nucleo.Rendering
         public Func<string> Biome;
         /// <summary>How cured the current zone's light is (0-1; mundo-vivo.md A.3); null = never.</summary>
         public Func<float> CuredK;
+        /// <summary>Factors on (colorK, shaftStrength, rimK) by the room's life state (mundo-vivo.md A); null = none.</summary>
+        public Func<Vector3> StateScale;
 
         string biome, curedBiome; float curedAt = -1f; ZoneLightDef curedLight;
+        ZoneLightDef scaledFrom, scaledLight; Vector3 scaledBy;
 
         void LateUpdate()
         {
@@ -26,6 +29,12 @@ namespace Nucleo.Rendering
                 // the cured light is a copy: made again only when the zone or the blend changes, not every frame
                 if (curedBiome != biome || !Mathf.Approximately(curedAt, k)) { curedLight = ZoneLight.Cure(light, k); curedBiome = biome; curedAt = k; }
                 light = curedLight;
+            }
+            var sk = StateScale != null ? StateScale() : Vector3.one;
+            if (light != null && sk != Vector3.one)
+            {
+                if (scaledFrom != light || scaledBy != sk) { scaledLight = ZoneLight.Scale(light, sk); scaledFrom = light; scaledBy = sk; }
+                light = scaledLight;
             }
             ZoneLight.Push(ZoneLight.Apply(light));
         }

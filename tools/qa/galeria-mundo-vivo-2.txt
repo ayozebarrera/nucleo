@@ -1,0 +1,22 @@
+# Mundo vivo 2 (design/narrativa/mundo-vivo.md parte A): una sala en corrupta / limpia (crecida) / viva, al zoom real.
+# Formato en galeria-todas.txt. -nucleoPurified fuerza la sala limpia; -nucleoLifeAge 3 la deja crecida (etapa 2);
+# la bandera del jefe de la zona la hace viva.
+v01-G4-1-corrupta|G4|PURIFICAR||
+v02-G4-2-limpia|G4|PURIFICAR||-nucleoPurified G4 -nucleoLifeAge 3
+v03-G4-3-viva|G4|PURIFICAR||-nucleoPurified G4 -nucleoLifeAge 3 -nucleoFlags G11:boss
+v04-L2-1-corrupta|L2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA||
+v05-L2-2-limpia|L2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA||-nucleoPurified L2 -nucleoLifeAge 3
+v06-L2-3-viva|L2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA||-nucleoPurified L2 -nucleoLifeAge 3 -nucleoFlags L8:boss
+# El agua que se aclara (A.2/A.3): L3 corrupta (turbia) y limpia (clara, cáusticas x1,5); R5 la cisterna; L3 aclarándose en vivo
+w01-L3-agua-turbia|L3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA||-nucleoFeet 46,21
+w02-L3-agua-clara|L3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA||-nucleoPurified L3 -nucleoLifeAge 3 -nucleoFeet 46,21
+w03-R5-cisterna|R5|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR||
+w04-L3-aclarandose|L3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA|2.0,4.5,7.0|-nucleoBloomAt 1.0 -nucleoFeet 46,21
+# Ola de zona (A.2): la bandera de cura de la zona a 1 s; el anillo sale 2 s después a 12 m/s (capturas a 3,2 / 3,5 / 3,9 s)
+z01-G4-ola-de-zona|G4|PURIFICAR|3.2,3.5,3.9|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0
+z02-L2-ola-de-zona|L2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA|3.3|-nucleoPurified L2 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0
+# Ecos en G1 (A.5): el campamento sin zonas curadas y con Bosque, Lagos, Aguas, Hornos, Sima y Cornisa curados
+e01-G1-sin-ecos|G1|PURIFICAR||-nucleoAt 19,3
+e02-G1-ecos|G1|PURIFICAR||-nucleoAt 19,3 -nucleoFlags B10:boss;L8:boss;M3:boss;F6:boss;zona:S:curada;zona:K:curada
+# Ciervos del Bosque curado (A.3): siluetas en la banda Lejos de B2 (una de cada dos salas vivas), con B10 vencido
+c01-B2-ciervos|B2|PURIFICAR,LIANAS||-nucleoPurified B2 -nucleoFlags B10:boss

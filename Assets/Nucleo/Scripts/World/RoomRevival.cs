@@ -17,11 +17,12 @@ namespace Nucleo.World
         static readonly int IntensityId = Shader.PropertyToID("_Intensity");
 
         /// <summary>Dresses the room for its look: sprouts, and the reveal when due.</summary>
-        public void Init(RoomView roomView, LivingWorldConfig config, LivingWorld.Look look, List<Vector2Int> curedCells, bool reduceMotion)
+        public void Init(RoomView roomView, LivingWorldConfig config, LivingWorld.Look look, List<Vector2Int> curedCells, bool reduceMotion, string zone = "")
         {
             room = roomView; cfg = config;
             var stage = LivingWorld.StageDef(look.Level, cfg);
             var grown = new List<Transform>();
+            grown.AddRange(Flowers(look.Level, cfg.Zone(zone)));
             if (stage != null && stage.sprouts > 0)
                 foreach (var c in curedCells) grown.AddRange(Sprouts(c, stage.sprouts, stage.sproutScale));
             if (look.Reveal && !reduceMotion && cfg.revealSeconds > 0f)
@@ -31,6 +32,39 @@ namespace Nucleo.World
                     if (t.name == "Fireflies" && t.TryGetComponent<Renderer>(out var r)) motes.Add(r);
                 StartCoroutine(Reveal(motes, grown, cfg.revealSeconds));
             }
+        }
+
+        // The flowers that stay (mundo-vivo-2): warm, faintly lit flowers spread over the open floor of a clean room, more
+        // with each stage and more again once the zone is alive. Deterministic per room; never two closer than `spacing`.
+        List<Transform> Flowers(int level, LivingZoneDef zd)
+        {
+            var list = new List<Transform>();
+            var f = cfg.flowers;
+            float k = zd != null ? zd.flowerK : 1f;
+            int n = Mathf.RoundToInt(f.Per10m(level) * k * room.Grid.W / 10f);
+            var floors = room.FloorCells;
+            if (n <= 0 || floors == null || floors.Count == 0) return list;
+            var models = zd != null && zd.flowerModels != null && zd.flowerModels.Length > 0 ? zd.flowerModels : f.models;
+            if (models == null || models.Length == 0) return list;
+            var ramp = zd != null && zd.flowerRamp != null && zd.flowerRamp.Length == 4 ? zd.flowerRamp : f.ramp;
+            var mat = room.FlowerMaterial(ramp, f.glow);
+            if (mat == null) return list;
+            var taken = new List<Vector2Int>();
+            for (int tries = 0; tries < n * 6 && list.Count < n; tries++)
+            {
+                var c = floors[Mathf.Abs(Mathf.FloorToInt(ProcMesh.Hash(tries, 13, 29, room.Grid.W) * 7919f)) % floors.Count];
+                if (c.y + 2 >= room.Grid.H || room.Grid.At(c.x, c.y + 1) != '.' || room.Grid.At(c.x, c.y + 2) != '.') continue;
+                bool near = false;
+                foreach (var t in taken) if (Mathf.Abs(t.x - c.x) < f.spacing && Mathf.Abs(t.y - c.y) < 2) { near = true; break; }
+                if (near) continue;
+                taken.Add(c);
+                float j = Mathf.Abs(ProcMesh.Hash(c.x, c.y, 3, 41));
+                float z = -0.55f - 0.6f * j; // in front of the play plane: behind it every pixel snaps to the band family (teal)
+                var go = room.PutNamedModel(models[(c.x + tries) % models.Length], new Vector3(c.x + 0.5f, c.y + 0.97f, z), Mathf.Lerp(f.minH, f.maxH, j), c.x * 53f + tries * 17f, mat);
+                if (go != null) { go.name = "LivingFlower"; list.Add(go.transform); }
+            }
+            Debug.Log($"[Vivo] {room.Def.id} flowers {list.Count}/{n} at " + string.Join(" ", taken.ConvertAll(t => t.x + "," + t.y)));
+            return list;
         }
 
         // 2-4 small leafy sprouts at the foot of a cured blockage (the new "play.sprouts" slot, else the biome's plants).

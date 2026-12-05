@@ -45,9 +45,94 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void EnemyRespawnHook_KeepsTodaysBehaviour()
+        public void EnemyRespawn_ShippedData_IsHalf_GateSentinelsKept()
         {
-            Assert.That(Cfg().aliveRespawn, Is.EqualTo("always"), "open question 3: enemies keep coming back until the developer decides");
+            var c = Cfg();
+            Assert.That(c.aliveRespawn, Is.EqualTo("half"), "decision 3 of 2026-12-05: half the enemies come back in alive rooms");
+            Assert.That(c.aliveRespawnKeep, Does.Contain("d"));
+        }
+
+        [Test]
+        public void EnemyRespawn_Half_InAliveRoom_KeepsEvenIndices()
+        {
+            var c = new LivingWorldConfig { aliveRespawn = "half", aliveRespawnKeep = "d" };
+            var back = new List<int>();
+            for (int i = 0; i < 5; i++) if (LivingWorld.EnemyReturns(RoomLifeState.Alive, 'e', i, c)) back.Add(i);
+            Assert.That(back, Is.EqualTo(new[] { 0, 2, 4 }), "half, rounded up, by even index");
+            Assert.That(LivingWorld.EnemyReturns(RoomLifeState.Alive, 'e', 0, c), Is.True, "a lone enemy still comes back");
+        }
+
+        [Test]
+        public void EnemyRespawn_Half_IsDeterministic()
+        {
+            var c = new LivingWorldConfig { aliveRespawn = "half" };
+            for (int i = 0; i < 8; i++)
+                Assert.That(LivingWorld.EnemyReturns(RoomLifeState.Alive, 'o', i, c), Is.EqualTo(LivingWorld.EnemyReturns(RoomLifeState.Alive, 'o', i, c)));
+        }
+
+        [Test]
+        public void EnemyRespawn_CorruptAndClean_KeepAll()
+        {
+            var c = new LivingWorldConfig { aliveRespawn = "half" };
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.That(LivingWorld.EnemyReturns(RoomLifeState.Corrupt, 'e', i, c), Is.True);
+                Assert.That(LivingWorld.EnemyReturns(RoomLifeState.Clean, 'e', i, c), Is.True);
+            }
+        }
+
+        [Test]
+        public void EnemyRespawn_KeptKinds_And_Always_BringAllBack()
+        {
+            var half = new LivingWorldConfig { aliveRespawn = "half", aliveRespawnKeep = "d" };
+            Assert.That(LivingWorld.CountsForRespawn('d', half), Is.False, "gate sentinels stay on guard");
+            Assert.That(LivingWorld.CountsForRespawn('B', half), Is.False, "bosses are not grid enemies");
+            Assert.That(LivingWorld.CountsForRespawn('c', half), Is.False, "corruption is not an enemy");
+            Assert.That(LivingWorld.EnemyReturns(RoomLifeState.Alive, 'd', 1, half), Is.True);
+            var always = new LivingWorldConfig { aliveRespawn = "always" };
+            Assert.That(LivingWorld.EnemyReturns(RoomLifeState.Alive, 'e', 1, always), Is.True);
+        }
+
+        [Test]
+        public void Water_ClearsOnlyWhereListed_MurkyWhileCorrupt()
+        {
+            var c = Cfg();
+            Assert.That(LivingWorld.WaterClarity(RoomLifeState.Corrupt, "L", "L3", c), Is.EqualTo(0f), "Lagos water is murky while the room is corrupt");
+            Assert.That(LivingWorld.WaterClarity(RoomLifeState.Clean, "L", "L3", c), Is.EqualTo(1f));
+            Assert.That(LivingWorld.WaterClarity(RoomLifeState.Alive, "L", "L3", c), Is.EqualTo(1f));
+            Assert.That(c.water.Applies("R", "R5"), Is.True, "the Ruinas cistern");
+            Assert.That(c.water.Applies("R", "R6"), Is.False);
+            Assert.That(LivingWorld.WaterClarity(RoomLifeState.Corrupt, "G", "G2", c), Is.EqualTo(1f), "elsewhere the water never changes");
+            Assert.That(c.water.clearCaustics, Is.EqualTo(1.5f), "A.3: caustics x1.5");
+            Assert.That(c.water.seconds, Is.EqualTo(4f), "A.2: clears in 4 s");
+        }
+
+        [Test]
+        public void Flowers_GrowWithTheLevel_NoneWhenCorrupt()
+        {
+            var f = Cfg().flowers;
+            Assert.That(f.Per10m(-1), Is.EqualTo(0f));
+            for (int lv = 0; lv < 3; lv++) Assert.That(f.Per10m(lv + 1), Is.GreaterThan(f.Per10m(lv)));
+            Assert.That(f.Per10m(LivingWorld.AliveLevel), Is.GreaterThan(f.Per10m(2)));
+            Assert.That(Cfg().Zone("N").flowerK, Is.EqualTo(0f), "the Núcleo gets no flowers");
+        }
+
+        [Test]
+        public void StateLight_NeverDarkensCleanRooms_CorruptKeepsTodaysLight()
+        {
+            var l = Cfg().stateLight;
+            Assert.That(l.corrupt.Identity, Is.True);
+            Assert.That(l.clean.shaftStrength, Is.GreaterThanOrEqualTo(1f));
+            Assert.That(l.alive.shaftStrength, Is.GreaterThanOrEqualTo(l.clean.shaftStrength));
+        }
+
+        [Test]
+        public void EnemyRespawn_UnknownMode_IsInvalid()
+        {
+            var c = new LivingWorldConfig { aliveRespawn = "none", stages = new[] { new LivingStageDef { rests = 0 } } };
+            Assert.That(c.Validate(), Has.Some.Contains("aliveRespawn"));
+            c.aliveRespawn = "half";
+            Assert.That(c.Validate(), Is.Empty);
         }
 
         [Test]
@@ -105,9 +190,22 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void ZonesWithoutBoss_NotCuredBeforeTheGolemHasBeenInEveryRoom()
+        {
+            var c = Cfg(); var a = new RoomDef { id = "S1", grid = new[] { "###", "#.#", "###" } }; var b = new RoomDef { id = "S2", grid = new[] { "###", "#.#", "###" } };
+            var z = ZoneOf("S", a, b); var s = new GameState();
+            Assert.That(LivingWorld.UpdateZoneFlags(new[] { z }, s, c), Is.Empty, "a zone with no corruption is not cured at the start of the game");
+            s.visited.Add("S1");
+            Assert.That(LivingWorld.UpdateZoneFlags(new[] { z }, s, c), Is.Empty);
+            s.visited.Add("S2");
+            Assert.That(LivingWorld.UpdateZoneFlags(new[] { z }, s, c), Is.EqualTo(new[] { "S" }));
+        }
+
+        [Test]
         public void ZonesWithoutBoss_CureWhenAllRoomsClean_AndStayCured()
         {
             var c = Cfg(); var a = CrustRoom("S1"); var b = CrustRoom("S2"); var z = ZoneOf("S", a, b); var s = new GameState();
+            s.visited.Add("S1"); s.visited.Add("S2");
             Cure(a, s);
             Assert.That(LivingWorld.UpdateZoneFlags(new[] { z }, s, c), Is.Empty);
             Cure(b, s);
@@ -186,13 +284,14 @@ namespace Nucleo.Tests
             Assert.That(corrupt["play.accents"], Is.EqualTo(0f), "Grieta's accents are flowers: closed");
             Assert.That(LivingWorld.Scales(-1, "F", c).ContainsKey("play.accents"), Is.False, "Hornos' accents are amber stones: they stay");
             Assert.That(LivingWorld.Scales(0, "G", c)["air.fireflies"], Is.EqualTo(0.5f));
-            Assert.That(LivingWorld.Scales(1, "G", c)["air.fireflies"], Is.EqualTo(0.8f));
-            Assert.That(LivingWorld.Scales(2, "G", c)["play.accents"], Is.EqualTo(1.3f));
+            // mundo-vivo-2 raised the doc's A.2 numbers so the stages read at the game's zoom (mundo-vivo.md, "Hecho: parte A completada")
+            Assert.That(LivingWorld.Scales(1, "G", c)["air.fireflies"], Is.EqualTo(1.0f));
+            Assert.That(LivingWorld.Scales(2, "G", c)["play.accents"], Is.EqualTo(1.5f));
             var alive = LivingWorld.Scales(LivingWorld.AliveLevel, "G", c);
-            Assert.That(alive["air.fireflies"], Is.EqualTo(1.3f).Within(1e-5f));
+            Assert.That(alive["air.fireflies"], Is.EqualTo(1.4f * 1.6f).Within(1e-5f));
             Assert.That(alive["air.fog"], Is.EqualTo(0.6f).Within(1e-5f));
             Assert.That(LivingWorld.StageDef(1, c).sprouts, Is.InRange(2, 4));
-            Assert.That(LivingWorld.StageDef(2, c).sproutScale, Is.EqualTo(1.5f));
+            Assert.That(LivingWorld.StageDef(2, c).sproutScale, Is.EqualTo(1.7f));
         }
 
         [Test]
