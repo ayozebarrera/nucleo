@@ -23,7 +23,7 @@ arriba a la luz que sube desde abajo, cada vez más fuerte, hasta el propio núc
 | **Grieta** | Grietas del techo | Penumbra fría de cueva; el gólem y las plataformas se leen por el borde de luz. arte-zonas (2026-12-05): era la zona más oscura del juego siendo la 2.ª menos honda; sube a 0,6 (igual que el Núcleo, por encima de la Sima) y los haces de las grietas del techo ganan fuerza (está cerca de la superficie) | `exposure 0.6` (antes 0.32), `colorK 0.18`, haces `0.38` (antes 0.25), `shaftWidth 0.15`, curada `0.5` |
 | **Bosque** | Último sol | Cálido, haces de luz dorada, borde ámbar | `exposure 1.0`, `shaftStrength 0.55`, `rimK 0.85` |
 | **Sima** | Setas que brillan desde abajo | Verde oscuro; luz clave bajo la pantalla (`keyY -0.25`), sin haces; raíces muertas colgando y esporas que suben. Decidido por mí siguiendo la línea elegida (2026-12-03, noche) | `exposure 0.55`, `colorK 0.55`, `shaftStrength 0` |
-| **El Pozo y El Núcleo** | Rojo desde el fondo: el corazón del gigante | Roca rojiza sin vegetación, vetas de ámbar, brasas que suben; el musgo de las caras de arriba es rojo oscuro (`moss`), no el verde de cueva por defecto. Salas flojas 3 (2026-12-04): la roca y la hierba tienen rampas rojas propias (`rock`, `rockFront`, `rockBack`, `rockDark`, `grass`; antes heredaban las de la Grieta), sin setas, flores ni árboles colgando; brasas en el suelo (`play.glow`, `play.accents`), cúmulos de cristal rojo que brillan de pie en la banda media (`proc:heart`, material `heartCrystal`) y colgando del techo (`ceil.crystals`, `coreCrystal`, con su luz roja debajo, `rays ff8a4a`). El Pozo (H2, escena `pozo`) deja vacía la banda de fondo | `exposure 0.6`, `keyY -0.35` |
+| **El Pozo y El Núcleo** | Rojo desde el fondo: el corazón del gigante | Roca rojiza sin vegetación, vetas de ámbar, brasas que suben; el musgo de las caras de arriba es rojo oscuro (`moss`), no el verde de cueva por defecto. Salas flojas 3 (2026-12-04): la roca y la hierba tienen rampas rojas propias (`rock`, `rockFront`, `rockBack`, `rockDark`, `grass`; antes heredaban las de la Grieta), sin setas, flores ni árboles colgando; brasas en el suelo (`play.glow`, `play.accents`), cúmulos de cristal rojo que brillan de pie en la banda media (`proc:heart`, material `heartCrystal`) y colgando del techo (`ceil.crystals`, `coreCrystal`, con su luz roja debajo, `rays ff8a4a`). El Pozo (H2, escena `pozo`) deja vacía la banda de fondo. **arte-final (2026-12-05)**: el Pozo pasa a su propio bioma de ceniza y N3 es el corazón del gigante, ver abajo | Núcleo `exposure 0.6`, `keyY -0.35`; Pozo `exposure 0.5` |
 | **La Cornisa** | Atardecer frío y luna, al aire libre | Acantilado ventoso: cielo violeta a naranja, crestas con nieve, árboles sueltos doblados, viento que arrastra hojas. Sin casas del pueblo. Dentro de la piedra (K2 ermita, K6 torre, K8 ascensor): sillería oscura, columnas enteras rotas a distinta altura y luz por saeteras | `exposure 0.85`, luz cálida rasante `keyX 0.85` |
 | **Las Ruinas** | Haces fríos entre columnas | Ciudad del pueblo de piedra: columnas y muros rotos de piedra clara, runas turquesa en piedras caídas | `exposure 0.68`, `shaftStrength 0.5`, borde lateral en banda (`rimSideWidth 5`) |
 | **Los Hornos** | Brasas que suben desde abajo | Forja del pueblo de piedra: humo marrón, pilares perdidos en la oscuridad, escoria que brilla en el suelo, chispas que suben. Sombra cálida (no morada). Decidido por mí siguiendo la línea elegida (2026-12-03, noche) | `exposure 0.85`, `colorK 0.85`, `keyY -0.15`, `shadow 2a0e06` |
@@ -238,3 +238,51 @@ identidad (agua negra azulada, poca luz, niebla) y se le da un motivo y profundi
 
 Capturas antes | después a zoom real (1920x1080, galería `tools/qa/arte-zonas-manifiesto.txt`):
 `production/qa/evidence/arte-zonas/` (`antes-despues-*.png`, `profundidad.png`, `cristal-detalle.png`).
+
+## Arte final: el Pozo de ceniza y el corazón del gigante (arte-final, 2026-12-05, aprobado por el desarrollador)
+
+El Pozo y el Núcleo se leían igual (roca roja oscura). Ahora el descenso da un salto: ceniza parda y gris en el Pozo, y
+al llegar al Núcleo el rojo intenso, con el corazón del gigante en N3 como clímax.
+
+### El Pozo (H1, H2): ceniza con brasas
+- Bioma propio `pozo` (`Biomes/pozo.json`; la zona H ya no usa `nucleo`). Roca y fondo pardo-grises (`backPalette`
+  `070605`…`8a7a68` más dos tonos de brasa `c8582a`, `ff9a48`; `rock 1a1714`…`665a4c`; niebla `1c1814`), sin cristales del
+  corazón (`ceil.crystals` 0, `mid.trees` solo agujas de roca de ceniza), guijarros de ceniza (`play.accents`), brasas
+  pequeñas en el suelo (`play.glow` 1,3) y en el aire (`air.fireflies` 1,6, `motes ff8a3a`). Las vetas de las paredes de
+  H2 (`amberVein`) quedan como brasa tenue (`emissionK 0.35`).
+- Luz: bloque `pozo` de `luz-zonas.json`: `exposure 0.5` (más hondo que la Sima, 0,55; por debajo del Núcleo, 0,6),
+  `color c89068`, `colorK 0.5`, sombras `140c0a`, borde `c8a888`. Los charcos de luz de H1 y H2 (`luz-salas.json`) no cambian.
+- Sigue sonando `theme_nucleo` (`audio-mix.json`, zona `pozo`); vida en `vida.json` (polvo de ceniza al golpear).
+
+### N3, el corazón del gigante (escena `latido`)
+Código: `RoomDressing.Heart.cs` (con `ProcMesh.Vein`/`VeinPath` en `ProcMesh.Heart.cs`). Todo procedural, sin primitivas.
+- **El corazón** (`far.heart@latido`, radio `minH 3.8`, en el 55–75 % del ancho, detrás del altar, a 12 m de fondo y a media
+  altura): núcleo brillante (`heartCore`, `5a1006`…`ffd08a`, emisión `ff6a24` 0,9) con 15 cristales que brotan en abanico
+  por arriba y los lados, una cuna de piedra que lo sostiene por abajo (`heartShell`, roca roja con emisión tenue `ff4a1c`
+  0,18: la piedra iluminada por dentro), cinco arterias de piedra (3 al techo, 2 al suelo) con una veta de luz encima, y
+  detrás dos discos de luz escalonada (modo 7: `ff4a1c` 0,45 y `ff7a30` 0,95) más un centro caliente `ffd08a` 0,38. Las
+  masas de la banda de fondo y las rocas de la banda media se apartan delante de él (`BeforeHeart`).
+- **Vetas de luz** (`back.veins@latido`, `heartVein`, emisión `ff6a2a` 1,2): 10 vetas que salen del corazón, quebradas y con
+  ramas, y vienen hacia delante sobre la roca, hasta las paredes y el techo.
+- **Luz desde abajo** (`air.underglow@latido`): halos anchos y planos escalonados detrás de la colina de la banda media (su
+  mitad inferior tapada: la luz sube de debajo del suelo). Sin bancos de niebla pálida en el suelo (`air.fog@latido` 0) y
+  más brasas (`air.fireflies@latido` 3).
+- **El latido, al máximo**: todo lo que brilla es emisivo o halo modo 7, así que late con `_NucleoBeat`. En `mundo.json`
+  (`heartbeat.peakRooms ["N3"]`) late más a menudo (`peakEvery 3–3,6 s`, en el resto 5,2–6,4), con más brillo
+  (`peakGlow 1.5`) y más rojo en la sala (`peakRoomGlow 1.8`); la sacudida sigue siendo la misma, leve.
+- Se conserva todo lo de juego: el altar K y su despertar, las raíces grises que tiran hacia él y la luz cálida de la puerta
+  (`FinalAltarLook`; por eso N3 no tiene charco de luz propio: un charco a la vez en pantalla).
+
+### N1 Antecámara (escena `antecamara`)
+Era casi negra. Charco de luz roja amplio hacia la puerta de N2 (`luz-salas.json`: `exposure 1.15`, `color ff6a34`,
+`colorK 0.35`, centro x 28), vetas de luz que vienen de la puerta de N2 y cruzan la sala hacia el jugador
+(`back.veins@antecamara`, 7 vetas de 20–34 m) y un resplandor bajo más débil que en N3 (`air.underglow@antecamara` 0,5,
+fuerza 0,6). Sigue más oscura que el clímax de N3.
+
+### N2
+Sin cambios (las nuevas ranuras son por escena y no tocan `corazon`); comprobado en las capturas antes | después.
+
+Capturas a zoom real (1920x1080, `tools/qa/arte-final-manifiesto.txt`): `production/qa/evidence/arte-final/`
+(`antes-despues-*.png`, `hoja-antes-despues.png`) y clip del latido `n3-latido.mp4` (12 s, 4 latidos). Tests:
+`ZoneLightTests` (el Pozo, ceniza, no más claro que la Sima ni el Núcleo), `WorldMotionTests` (el latido culmina en N3),
+`ZoneMusicTests` (el Pozo comparte el tema del Núcleo).

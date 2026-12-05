@@ -65,8 +65,10 @@ namespace Nucleo.Tests
             {
                 Assert.That(File.Exists(Path.Combine(MusicDir, kv.Value + ".wav")), Is.True, $"{kv.Key}: {kv.Value}.wav missing");
                 Assert.That(kv.Value.StartsWith("boss_", StringComparison.Ordinal), Is.False, $"{kv.Key}: plays a boss theme");
-                Assert.That(owner.TryGetValue(kv.Value, out var other), Is.False, $"{kv.Key} borrows {kv.Value} from {other}");
-                owner[kv.Value] = kv.Key;
+                // arte-final (2026-12-05): El Pozo has its own biome (ash) but keeps the Núcleo's theme, as it always had
+                string family = kv.Key == "pozo" ? "nucleo" : kv.Key;
+                Assert.That(owner.TryGetValue(kv.Value, out var other) && other != family, Is.False, $"{kv.Key} borrows {kv.Value} from {other}");
+                owner[kv.Value] = family;
             }
             foreach (var t in NewThemes) Assert.That(owner.ContainsKey(t), Is.True, $"{t} is assigned to no zone");
             Assert.That(themeOf["lagos"], Is.EqualTo("theme_lagos"));

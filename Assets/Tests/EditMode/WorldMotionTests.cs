@@ -161,6 +161,18 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void Shipped_Heartbeat_PeaksInTheHeartsRoom()
+        {
+            // arte-final (2026-12-05): N3 is the giant's heart: it beats more often there, and stronger
+            var h = Shipped().heartbeat;
+            Assert.IsTrue(h.IsPeak("N3"));
+            Assert.IsFalse(h.IsPeak("N2")); Assert.IsFalse(h.IsPeak("N1")); Assert.IsFalse(h.IsPeak(""));
+            Assert.AreEqual(2, h.peakEvery.Length);
+            Assert.Less(h.peakEvery[1], h.every[0], "more often than anywhere else");
+            Assert.Greater(h.peakGlow, 1f); Assert.GreaterOrEqual(h.peakRoomGlow, 1f);
+        }
+
+        [Test]
         public void Validate_FlagsBadRanges()
         {
             var c = new MotionConfig();

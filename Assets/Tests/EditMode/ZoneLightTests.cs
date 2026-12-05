@@ -76,6 +76,22 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void LightData_ThePozoIsDarkAsh_BelowTheSimaAndTheNucleo()
+        {
+            // arte-final (2026-12-05): El Pozo has its own biome (brown-grey ash), deeper than the Sima so no brighter;
+            // the Núcleo's heart light is the leap after it
+            var f = File();
+            var pozo = f.LightFor("pozo");
+            Assert.That(pozo, Is.Not.Null, "pozo: own light block");
+            Assert.That(pozo.exposure, Is.LessThanOrEqualTo(f.LightFor("sima").exposure), "pozo: deeper than the Sima");
+            Assert.That(pozo.exposure, Is.LessThanOrEqualTo(f.LightFor("nucleo").exposure), "pozo: the Núcleo's light is the leap");
+            Assert.That(f.LightFor("grieta").exposure, Is.GreaterThanOrEqualTo(pozo.exposure), "grieta: not darker than the Pozo");
+            Assert.That(ColorUtility.TryParseHtmlString("#" + pozo.color, out var c), Is.True);
+            Color.RGBToHSV(c, out _, out float sat, out _);
+            Assert.That(sat, Is.LessThan(0.6f), "pozo: ash, not the Núcleo's red");
+        }
+
+        [Test]
         public void LightFor_UnknownOrEmptyBiome_IsNoLight()
         {
             var f = File();
