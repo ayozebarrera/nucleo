@@ -58,8 +58,13 @@ namespace Nucleo.Gameplay
         public float chargeChainChance = 0.6f, chargeChainTelegraph = 0.4f;
         /// <summary>Shortest run worth a charge (m); shorter, he slams or shoves instead.</summary>
         public float chargeMinRun = 2f;
-        /// <summary>Height of his hurt box while he runs shoulder-down (the hero jumps over it; jump ≈ 2.3 m).</summary>
-        public float chargeHurtHeight = 1.7f;
+        /// <summary>His hurt box while he runs bent low like a bull (clip Charge: a flat wedge about 1.55 m tall and 3.4 m
+        /// long, the head and arms leading): height (m; the hero's jump is 2.3 m), length (m) and how far its centre sits
+        /// ahead of his feet (m).</summary>
+        public float chargeHurtHeight = 1.55f, chargeHurtWidth = 3f, chargeHurtAhead = 0.6f;
+        /// <summary>Landing on his back during the run: the band under the top of the hurt box where falling feet count as
+        /// landing on him (m), and the hop he throws the golem off with (m/s). No damage either way.</summary>
+        public float chargeBackBand = 0.55f, chargeBackHop = 9f;
         /// <summary>Dazed after the run (longer when he hits the wall): the punish window.</summary>
         public float chargeRecover = 1.2f, chargeCrashRecover = 1.8f;
 
@@ -198,6 +203,16 @@ namespace Nucleo.Gameplay
         /// <summary>Front of a shockwave <paramref name="t"/> s after leaving <paramref name="startX"/> toward
         /// <paramref name="dir"/>.</summary>
         public static float WaveX(float startX, int dir, float speed, float t) => startX + dir * speed * Mathf.Max(0f, t);
+
+        /// <summary>His hurt box while he charges, his feet at (<paramref name="x"/>, <paramref name="bottom"/>) facing
+        /// <paramref name="facing"/>.</summary>
+        public static Rect ChargeBox(ForemanConfig c, float x, int facing, float bottom) =>
+            new(x + facing * c.chargeHurtAhead - c.chargeHurtWidth * 0.5f, bottom, c.chargeHurtWidth, c.chargeHurtHeight);
+
+        /// <summary>The golem comes down on his back during the run: falling, over the box, the feet in the band just under
+        /// its top (or a hair above). Checked before the hurt, so a jump that comes down on him bounces off instead.</summary>
+        public static bool LandsOnBack(Rect box, Rect hero, float heroVy, float band) =>
+            heroVy < 0f && hero.xMax > box.xMin && hero.xMin < box.xMax && hero.yMin <= box.yMax + 0.1f && hero.yMin >= box.yMax - band;
 
         /// <summary>True if the box centred on x (bottom at <paramref name="bottom"/>, size w × h) touches the hero's box.</summary>
         public static bool Touches(float x, float bottom, float w, float h, Rect hero) =>

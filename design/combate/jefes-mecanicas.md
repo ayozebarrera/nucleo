@@ -293,7 +293,7 @@ y la escoria salpica hacia arriba y se derrama (la cubeta queda vacía).
 
 Lógica pura: `Assets/Nucleo/Scripts/Gameplay/ForemanLogic.cs` (`ForemanCrucibles` y `ForemanBrain`; pruebas en
 `Assets/Tests/EditMode/ForemanLogicTests.cs`); vista en `Assets/Nucleo/Scripts/World/ForemanBoss.cs`; números en
-`Assets/Nucleo/Data/capataz.json`. Clips nuevos del modelo (Paw, Skid, Burn) sobre el esqueleto original del "Giant" con
+`Assets/Nucleo/Data/capataz.json`. Clips nuevos del modelo (Lower, PawLow, Charge, Skid, Burn) sobre el esqueleto original del "Giant" con
 `tools/art/blender/giant_clips.py` (ver `Assets/Art/CREDITS.md`).
 
 ### Reglas
@@ -306,15 +306,23 @@ Lógica pura: `Assets/Nucleo/Scripts/Gameplay/ForemanLogic.cs` (`ForemanCrucible
    un chasquido.
 2. **Lleno se queda lleno** hasta que él cae dentro. Lleno quema al gólem que se meta (1 corazón y lo saca hacia el
    centro); mientras se llena, la cubeta se pisa sin daño.
-3. **Embestida (2 corazones).** Aviso `chargeTelegraph` 0,6 s: escarba como un toro (clip Paw: cabeza y hombros abajo, un
-   pie rascando atrás, polvo y brasas). Arranca a `chargeStartSpeed` 30 % de `chargeSpeed` 13 m/s y alcanza la punta en
-   `chargeAccel` 0,3 s (la zancada y la inclinación crecen con la velocidad). Corre hasta `chargeOvershoot` 5 m más allá
-   del gólem y frena los últimos `chargeSkid` 2,6 m derrapando (clip Skid: echado atrás sobre los talones, brazos
-   adelante, chispas y polvo de los pies); luego se asienta.
+3. **Embestida baja (2 corazones), que se salta.** Aviso `chargeTelegraph` 0,6 s: se agacha como un toro (clip Lower:
+   piernas abiertas adelante y atrás, torso plano, cabeza adelantada, brazos pegados a los costados como un ariete) y
+   escarba así (PawLow). Corre igual de bajo (clip Charge): su silueta mide unos 1,55 m en vez de 4,4 m, y su caja de daño
+   es esa cuña: `chargeHurtHeight` 1,55 m de alto, `chargeHurtWidth` 3 m de largo, centrada `chargeHurtAhead` 0,6 m por
+   delante de sus pies. El salto del gólem llega a 2,3 m: un salto a tiempo le pasa por encima con holgura. Arranca a
+   `chargeStartSpeed` 30 % de `chargeSpeed` 13 m/s y alcanza la punta en `chargeAccel` 0,3 s (la zancada se acelera con la
+   velocidad). Corre hasta `chargeOvershoot` 5 m más allá del gólem y frena los últimos `chargeSkid` 2,6 m derrapando sin
+   levantarse (clip Skid: el pie de delante clavado, chispas y polvo); solo cuando para se yergue.
+   **Caer sobre su lomo** (decisión 2026-12-05): si el gólem baja de un salto sobre la cuña mientras corre (cayendo, con
+   los pies en la franja `chargeBackBand` 0,55 m bajo el borde de arriba), rebota con un saltito `chargeBackHop` 9 m/s y no
+   recibe daño; la embestida queda gastada. Así un salto algo temprano o tardío no se castiga: la ventana real es más
+   ancha que la de pasar limpio.
 4. **Dónde para.** Si su recorrido llega al borde de un crisol que **no** está lleno, frena en el borde y se tambalea
    asomado (castigo normal, `chargeRecover` 1,2 s). Si el crisol **está lleno**, no frena: mete los pies en él. El final se
    recalcula en cada fotograma hasta que empieza a frenar, así que un crisol que se llena mientras corre también lo atrapa.
-5. **Se quema.** La escoria le salta encima (gotas fundidas por el aire, chispas, sacudida, su rugido), el crisol se vacía
+5. **Se quema.** La escoria le salta encima (pocas gotas fundidas, dos chispas, sacudida, su rugido; efectos pequeños
+   a propósito para que se lea él dentro del crisol), el crisol se vacía
    y él queda dentro, más bajo, `burnStun` 1,5 s: retrocede con los brazos arriba, se encorva dándose manotazos en las
    piernas, pisotea, echa humo (clip Burn estirado a la duración del aturdimiento). Los puñetazos hacen `burnDamageMult`
    ×2 y no hay respuesta de "pegado a él" mientras dura. Después sale trepando `burnClimb` 0,5 s (daño normal) y vuelve a
@@ -332,6 +340,8 @@ Lógica pura: `Assets/Nucleo/Scripts/Gameplay/ForemanLogic.cs` (`ForemanCrucible
 |---|---|---|
 | `chargeTelegraph` / `chargeChainTelegraph` | 0,6 / 0,4 s | corto y legible; la encadenada es un escarbado |
 | `chargeSpeed` / `chargeAccel` / `chargeStartSpeed` | 13 m/s / 0,3 s / 30 % | se ve arrancar; nada de velocidad lineal |
+| `chargeHurtHeight` / `chargeHurtWidth` / `chargeHurtAhead` | 1,55 / 3 / 0,6 m | la silueta agachada; el salto (2,3 m) pasa encima: ~0,46 s por encima de 1,55 m contra ~0,32 s que tarda en pasar (prueba `Charge_IsLowEnough_ThatAJumpClearsHisWholeLength`) |
+| `chargeBackBand` / `chargeBackHop` | 0,55 m / 9 m/s | caer sobre su lomo rebota sin daño |
 | `chargeSkid` | 2,6 m | el derrape se lee y deja ver la inercia que lo mete en el crisol |
 | `chargeMinRun` | 2 m | no embiste por menos (salvo hacia un crisol lleno) |
 | `crucibleFill` / `crucibleFillPhase2` | 6 / 4 s | uno lleno cada pocos ataques: da tiempo a cebar |
@@ -343,7 +353,8 @@ Lógica pura: `Assets/Nucleo/Scripts/Gameplay/ForemanLogic.cs` (`ForemanCrucible
 ### Casos límite
 
 - **El gólem junto al crisol** (en su suelo, al lado del borde): la inercia de la embestida lo lleva más allá del gólem y
-  dentro del crisol lleno; el gólem tiene que saltarla (altura de golpe 1,7 m) o recibir los 2 corazones.
+  dentro del crisol lleno; el gólem tiene que saltarla (altura de golpe 1,55 m) o recibir los 2 corazones. Si cae sobre
+  su lomo, rebota y sigue a salvo.
 - **El gólem en la repisa del otro lado** (entre el crisol y la pared): con el crisol lleno lo ceba sin riesgo; sin
   llenar, el Capataz frena en el borde y no le alcanza (esa repisa ya era un sitio seguro antes de este cambio).
 - **El gólem dentro de un crisol que se llena**: le quema (1 corazón) y lo saca; el llenado se ve venir 4–6 s.
@@ -351,16 +362,22 @@ Lógica pura: `Assets/Nucleo/Scripts/Gameplay/ForemanLogic.cs` (`ForemanCrucible
   (`ForemanCrucibles.Reset`). Derrotado, la escoria se enfría y baja.
 - **Derrota mientras se quema**: cae dentro de la cubeta, donde está.
 - `-nucleoBossAttack charge` fuerza la embestida; con `-nucleoAt 3,3` el gólem espera en la repisa izquierda y la
-  tercera embestida cae en el crisol lleno; `-nucleoBossHealth 45` empieza en la fase 2.
+  tercera embestida cae en el crisol lleno; `-nucleoBossHealth 45` empieza en la fase 2; `-nucleoCruciblesFull 1` empieza
+  con los crisoles llenos (capturas del cebo).
 
 ### Pruebas
 
-`production/qa/evidence/f6-mecanica/`: `crisol.mp4` (llenado, dos embestidas que frenan en el borde, la tercera al crisol
-lleno, quemadura, tres puñetazos dobles, salida), `embestida.mp4` (escarbado, arranque, derrape; el gólem la salta),
-`fase2.mp4` (embestida encadenada de vuelta, rellenado rápido, dos quemaduras), `crisol-fotogramas.png`.
+`production/qa/evidence/f6-mecanica/` (sin invulnerabilidad, con HUD): `embestida.mp4` (1: el gólem se queda quieto, la
+embestida le da: destello, retroceso, de 5 a 3 corazones; 2: la salta limpia; 3: cae sobre su lomo y rebota sin daño),
+`crisol.mp4` (cebo: el gólem junto al crisol lleno salta la embestida, el Capataz cae dentro, se quema y tres puñetazos
+×2 bajan su barra; luego sale trepando), `fase2.mp4` (fase 2: escarbado más corto y embestida encadenada de vuelta, las dos
+saltadas), `crisol-fotogramas.png` y `embestida-fotogramas.png` (a tamaño real).
 
 ### Pendiente de comprobar (F6)
 
 - Sensación a mano (solo pruebas, pilotos y grabaciones). Sonidos: se reutilizan clips existentes (`lava_bubble_*`,
   `capataz_raise`, `land_heavy`), sin escuchar.
-- En las grabaciones el piloto salta tarde y la embestida le atraviesa (invulnerable): no prueba que saltarla sea cómodo.
+- Saltarla a mano: el piloto la salta con un guion cronometrado; la holgura medida es de unos 7 fotogramas para pasar
+  limpio (más el rebote en el lomo). Falta probarlo con mando.
+- La cuña agachada pide piernas muy abiertas (el modelo tiene piernas de una pieza, sin rodilla): mirarlo con el
+  desarrollador.

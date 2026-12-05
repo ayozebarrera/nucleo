@@ -66,6 +66,48 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void Charge_IsLowEnough_ThatAJumpClearsHisWholeLength()
+        {
+            // The real jump (giant-motor.json): time the golem's feet spend above the charge's hurt box against the time
+            // his box takes to pass under a golem 1.2 m wide, at full speed (coming down on him is a bounce, not a hit).
+            var c = Shipped();
+            var m = JsonUtility.FromJson<GiantMotorConfig>(File.ReadAllText("Assets/Nucleo/Data/giant-motor.json"));
+            float g = m.Gravity, v = m.JumpSpeed, top = c.chargeHurtHeight;
+            Assert.Less(top, m.jumpHeight, "the box is under the jump's apex");
+            float up = (v - Mathf.Sqrt(v * v - 2f * g * top)) / g;                               // rising through the top
+            float down = m.timeToApex + Mathf.Sqrt(2f * (m.jumpHeight - top) / (g * m.fallGravityMult)); // falling back past it
+            float pass = (c.chargeHurtWidth + 1.2f) / c.chargeSpeed;
+            Assert.Greater(down - up, pass * 1.2f, "the airtime above him beats the time he takes to pass, with room to spare");
+            Assert.LessOrEqual(c.chargeHurtHeight, 1.6f, "he runs bent low (developer feedback 2026-12-05)");
+        }
+
+        [Test]
+        public void ChargeBox_SitsAheadOfHisFeet_OnTheSideHeFaces()
+        {
+            var c = Shipped();
+            var r = ForemanRules.ChargeBox(c, 20f, 1, 3f);
+            Assert.AreEqual(20f + c.chargeHurtAhead, r.center.x, 1e-4f);
+            Assert.AreEqual(3f, r.yMin, 1e-4f);
+            Assert.AreEqual(c.chargeHurtHeight, r.height, 1e-4f);
+            var l = ForemanRules.ChargeBox(c, 20f, -1, 3f);
+            Assert.AreEqual(20f - c.chargeHurtAhead, l.center.x, 1e-4f);
+        }
+
+        [Test]
+        public void LandingOnHisBack_OnlyWhenFallingOntoTheTop()
+        {
+            var c = Shipped();
+            var box = ForemanRules.ChargeBox(c, 20f, 1, 0f);
+            var onTop = new Rect(20f, box.yMax - 0.2f, 1f, 1.7f);
+            Assert.IsTrue(ForemanRules.LandsOnBack(box, onTop, -3f, c.chargeBackBand), "falling onto his back");
+            Assert.IsFalse(ForemanRules.LandsOnBack(box, onTop, 2f, c.chargeBackBand), "still rising: no");
+            Assert.IsFalse(ForemanRules.LandsOnBack(box, new Rect(20f, 0f, 1f, 1.7f), -3f, c.chargeBackBand), "on the floor in front of him: hit, not a landing");
+            Assert.IsFalse(ForemanRules.LandsOnBack(box, new Rect(20f, box.yMax + 0.5f, 1f, 1.7f), -3f, c.chargeBackBand), "still above him");
+            Assert.IsFalse(ForemanRules.LandsOnBack(box, new Rect(box.xMax + 0.1f, box.yMax - 0.2f, 1f, 1.7f), -3f, c.chargeBackBand), "beside him");
+            Assert.Greater(c.chargeBackHop, 0f);
+        }
+
+        [Test]
         public void SlagSpots_AreEvenlySpacedAroundTheHero_WithGapsToStandIn()
         {
             var c = Shipped();

@@ -490,10 +490,12 @@ namespace Nucleo.World
                     if (brain.StateTime < 0.08f && ForemanRules.Touches(brain.ImpactX, floorY, cfg.slamWidth, cfg.slamHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.slamHearts, cfg.damage));
                     break;
                 case ForemanState.ChargeTelegraph:
-                    // paws the floor like a bull (clip Paw: head and shoulders down, a foot scraping back), the cracks
-                    // heating; embers and dust kicked behind. The chained second charge paws once, faster.
-                    anim.Play("Paw", true); anim.Speed = brain.Chained ? 1.6f : 1.15f;
-                    targetLean = 4f * k; glow = 0.3f + 0.7f * k;
+                    // drops low like a bull (clip Lower: legs splayed, torso flat, head thrust forward, about 1.55 m tall)
+                    // and paws the floor in that pose (PawLow), the cracks heating; embers and dust kicked behind. The
+                    // chained second charge drops and paws faster.
+                    if (anim.ClipName == "Lower" && anim.Finished) anim.Play("PawLow", true);
+                    if (anim.ClipName == "PawLow") anim.Speed = brain.Chained ? 1.6f : 1.15f;
+                    glow = 0.3f + 0.7f * k;
                     Embers(0.12f - 0.06f * k, -1);
                     break;
                 case ForemanState.Charge:
@@ -507,20 +509,30 @@ namespace Nucleo.World
                         fxT -= dt;
                         if (fxT <= 0f)
                         {
-                            fxT = 0.06f;
-                            game.Fx.Play("dust-poof", new Vector3(brain.X + brain.Facing * 0.5f, floorY, 0f), 0.9f, brain.Facing < 0, -1.1f);
+                            fxT = 0.1f;
+                            game.Fx.Play("dust-poof", new Vector3(brain.X + brain.Facing * 1.2f, floorY, 0f), 0.6f, brain.Facing < 0, -1.1f);
                             game.Fx.Play("hit-spark", new Vector3(brain.X + brain.Facing * 0.7f, floorY + 0.15f, 0f), 0.6f, brain.Facing < 0, -1.3f);
                         }
                     }
                     else
                     {
-                        // runs shoulder-down, the stride and the lean growing with his speed
-                        anim.Play("Run", true); anim.Speed = 0.8f + 0.9f * v;
-                        targetLean = 3f + 7f * v; glow = 1f;
+                        // runs bent low (clip Charge), the gallop quickening with his speed; no lean: the pose is the lean
+                        anim.Play("Charge", true); anim.Speed = 0.8f + 0.9f * v;
+                        targetLean = 1.5f * v; glow = 1f;
                         fxT -= dt;
-                        if (fxT <= 0f) { fxT = 0.16f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * 0.8f, floorY, 0f), 0.8f, brain.Facing > 0, -1.1f); }
+                        if (fxT <= 0f) { fxT = 0.3f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * 1.6f, floorY, 0f), 0.55f, brain.Facing > 0, -1.1f); }
                     }
-                    if (ForemanRules.Touches(brain.X + brain.Facing * 0.3f, feetY, cfg.bodyWidth, cfg.chargeHurtHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.chargeHearts, cfg.damage));
+                    var box = ForemanRules.ChargeBox(cfg, brain.X, brain.Facing, feetY);
+                    if (!hitThisAttack && ForemanRules.LandsOnBack(box, HeroRect(), game.PlayerVelocity.y, cfg.chargeBackBand))
+                    {
+                        // came down on his back: the golem is thrown off with a hop, no harm either way (the run is spent)
+                        hitThisAttack = true;
+                        Debug.Log($"[Foreman] landed on his back t={Time.time:F2} x={game.PlayerPosition.x:F1}");
+                        game.StompBounce(cfg.chargeBackHop);
+                        game.Fx.Play("dust-poof", new Vector3(game.PlayerPosition.x, box.yMax, 0f), 0.7f);
+                        Sfx("land_heavy", 0.5f);
+                    }
+                    else if (box.Overlaps(HeroRect())) Hurt(BossDamage.Hearts(cfg.chargeHearts, cfg.damage));
                     break;
                 }
                 case ForemanState.Burn:
@@ -529,14 +541,14 @@ namespace Nucleo.World
                     // the stun); white-hot cracks, smoke and embers rising off him
                     float bk = Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, cfg.burnStun));
                     anim.Play("Burn", false); anim.Speed = 1.5f / Mathf.Max(0.3f, cfg.burnStun);
-                    targetLean = Mathf.Sin(life * 9f) * 3f * (1f - bk); glow = 1f - 0.5f * bk;
+                    targetLean = Mathf.Sin(life * 9f) * 3f * (1f - bk); glow = 0.7f - 0.3f * bk;
                     smokeT -= dt;
                     if (smokeT <= 0f)
                     {
-                        smokeT = 0.15f;
+                        smokeT = 0.3f;
                         float sx = brain.X + Mathf.Sin(life * 13f) * cfg.bodyWidth * 0.35f;
-                        game.Fx.Play("dust-poof", new Vector3(sx, feetY + cfg.height * (0.75f + 0.2f * Mathf.Abs(Mathf.Sin(life * 7f))), 0f), 0.55f, Mathf.Sin(life * 5f) > 0f, -1.1f);
-                        game.Fx.Play("hit-spark", new Vector3(brain.X - Mathf.Sin(life * 11f) * cfg.bodyWidth * 0.45f, feetY + 0.4f + 0.9f * Mathf.Abs(Mathf.Sin(life * 17f)), 0f), 0.7f, Mathf.Cos(life * 9f) > 0f, -1.3f);
+                        game.Fx.Play("dust-poof", new Vector3(sx, feetY + cfg.height * (0.85f + 0.15f * Mathf.Abs(Mathf.Sin(life * 7f))), 0f), 0.4f, Mathf.Sin(life * 5f) > 0f, -1.1f);
+                        if (Mathf.Sin(life * 23f) > 0f) game.Fx.Play("hit-spark", new Vector3(brain.X - Mathf.Sin(life * 11f) * cfg.bodyWidth * 0.45f, feetY + 0.4f + 0.9f * Mathf.Abs(Mathf.Sin(life * 17f)), 0f), 0.7f, Mathf.Cos(life * 9f) > 0f, -1.3f);
                     }
                     break;
                 }
@@ -545,7 +557,7 @@ namespace Nucleo.World
                     anim.Play("Walk", true); anim.Speed = 1.8f;
                     targetLean = 10f; glow = 0.4f;
                     smokeT -= dt;
-                    if (smokeT <= 0f) { smokeT = 0.25f; game.Fx.Play("dust-poof", new Vector3(brain.X, feetY + cfg.height * 0.85f, 0f), 0.5f, false, -1.1f); }
+                    if (smokeT <= 0f) { smokeT = 0.4f; game.Fx.Play("dust-poof", new Vector3(brain.X, feetY + cfg.height * 0.9f, 0f), 0.35f, false, -1.1f); }
                     break;
                 case ForemanState.ShoveTelegraph:
                     // digs his feet in, shoulder down, rearing back (salas-repetitivas.md P10)
@@ -594,7 +606,7 @@ namespace Nucleo.World
             feetY = FeetY(st);
             lean = Mathf.MoveTowards(lean, targetLean, dt * (st is ForemanState.SlamFall or ForemanState.Burn ? 240f : 90f));
             Face(brain.Facing);
-            SetCollider(st == ForemanState.Charge ? cfg.chargeHurtHeight + 0.6f : cfg.height);
+            SetCollider(st == ForemanState.Charge || st == ForemanState.ChargeTelegraph && anim.ClipName == "PawLow" ? cfg.chargeHurtHeight : cfg.height);
             anim.Tick(dt);
             Place();
             Glow(glow);
@@ -667,7 +679,7 @@ namespace Nucleo.World
                     break;
                 case ForemanState.ChargeTelegraph:
                     Debug.Log($"[Foreman] telegraph charge t={Time.time:F2} tel={brain.TelegraphTime:F2} end={brain.ChargeEndX:F1} crash={brain.ChargeCrash} plunge={brain.PlungeIndex} lip={brain.ChargeAtLip} chained={brain.Chained}");
-                    anim.Play("Paw", true, true);
+                    anim.Play("Lower", false, true); anim.Speed = brain.Chained ? 1.6f : 1f;
                     Sfx(cfg.scrapeSound, cfg.scrapeVolume);
                     break;
                 case ForemanState.Charge:
@@ -741,6 +753,7 @@ namespace Nucleo.World
             var sorted = new List<(float x0, float x1)>(basins);
             sorted.Sort((a, b) => a.x0.CompareTo(b.x0));
             brain?.SetCrucibles(sorted, roomMin, roomMax);
+            if (ZoneGame.QaArg("-nucleoCruciblesFull", "") == "1") brain?.Crucibles?.Tick(1000f, false); // captures: the bait from the first charge
             crucibleRoot = new GameObject("Crisoles");
             var lightSh = Shader.Find("Nucleo/Light");
             string[] col = EmitterLight.Def("molten").colors;
@@ -912,14 +925,15 @@ namespace Nucleo.World
             Nucleo.Audio.NucleoAudio.Current?.PlayAfter(0.12f, cfg.burnRoarSound, transform.position, cfg.burnRoarVolume);
             anim.Play("Burn", false, true);
             var at = new Vector3(brain.X, floorY, 0f);
-            game.Fx.Play("heavy-landing", at, 1.5f, false, -1.1f);
-            for (int k = 0; k < 4; k++)
-                game.Fx.Play("hit-spark", at + new Vector3((k - 1.5f) * 0.6f, 0.4f + 0.5f * k, 0f), 1.1f, k % 2 == 0, -1.3f);
-            // the splash: molten droplets thrown up around him and out over the lip
-            for (int k = 0; k < 12; k++)
+            // kept small so the moment reads (him in the slag), not the effects over him
+            game.Fx.Play("heavy-landing", at, 0.8f, false, -1.1f);
+            for (int k = 0; k < 2; k++)
+                game.Fx.Play("hit-spark", at + new Vector3((k - 0.5f) * 1.2f, 0.5f, 0f), 0.8f, k % 2 == 0, -1.3f);
+            // the splash: a few molten droplets thrown up around him and out over the lip
+            for (int k = 0; k < 7; k++)
             {
-                float u = (k + 0.5f) / 12f, sx = Mathf.Sin(k * 2.399f);
-                var d = Put(null, k % 2 == 0 ? "Pebble_Round_2" : "Pebble_Round_1", Vector3.one * (0.12f + 0.08f * Mathf.Abs(sx)), Vector3.zero, Quaternion.identity, ember);
+                float u = (k + 0.5f) / 7f, sx = Mathf.Sin(k * 2.399f);
+                var d = Put(null, k % 2 == 0 ? "Pebble_Round_2" : "Pebble_Round_1", Vector3.one * (0.09f + 0.06f * Mathf.Abs(sx)), Vector3.zero, Quaternion.identity, ember);
                 d.position = new Vector3(Mathf.Lerp(Mathf.Max(x0, brain.X - 1.4f), Mathf.Min(x1, brain.X + 1.4f), u), floorY - 0.2f, -0.2f);
                 d.gameObject.AddComponent<ForemanDebris>().Init(new Vector3(sx * 4.5f - brain.Facing * 1.5f, 7f + 5f * Mathf.Abs(Mathf.Cos(k * 1.7f)), 0f), floorY - BasinDepth);
                 live.Add(d.gameObject);
@@ -943,8 +957,8 @@ namespace Nucleo.World
                         wave, 0.1f, dir * cfg.shockSpeed, float.NaN, true);
             }
             if (st is ForemanState.ChargeTelegraph or ForemanState.Charge)
-                BossHazards.Report(f, 4, new Rect(brain.X + brain.Facing * 0.3f - cfg.bodyWidth * 0.5f, floorY, cfg.bodyWidth, cfg.chargeHurtHeight),
-                    left, 0.1f, brain.Facing * cfg.chargeSpeed, brain.ChargeEndX + brain.Facing * (0.3f + cfg.bodyWidth * 0.5f));
+                BossHazards.Report(f, 4, ForemanRules.ChargeBox(cfg, brain.X, brain.Facing, floorY),
+                    left, 0.1f, brain.Facing * cfg.chargeSpeed, brain.ChargeEndX + brain.Facing * (cfg.chargeHurtAhead + cfg.chargeHurtWidth * 0.5f));
         }
 
         // ------------------------------------------------------------------ slam: impact and shockwaves

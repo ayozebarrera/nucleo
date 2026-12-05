@@ -7,6 +7,7 @@ Usage:
     tools/art/bake_creature.py <out.glb> c1.bytes --clip "<armature>|Idle=Idle@8" --clip "...|Attack=Slam@12"
       --clip "...|Run=Run@12" --clip "...|Walk=Walk@10" --clip "...|Death=Death@12" --clip "...|HitRecieve=Hit@12"
       --clip Paw=Paw@20 --clip Skid=Skid@20 --clip Burn=Burn@20
+      --clip Lower=Lower@20 --clip PawLow=PawLow@20 --clip Charge=Charge@20
       --bone-scale Head=0.82 --split Leg.L=Legs --split Leg.R=Legs --split Head=Head --split Arm.L=Arms --split Arm.R=Arms
     tools/art/reshape_creature.py c1.bytes capataz.bytes --grow Arms=1.1,1.3 --scale x=0.5 --scale y=0.5 --scale z=0.5
   (that pipeline, without the three new clips, rebuilds the model shipped before them byte for byte) and check each clip
@@ -57,8 +58,39 @@ class GiantRig(fc.Rig):
 P = fc.P
 
 
+# The low pose's angles and offsets, found by baking and measuring the frames (top of the silhouette 1.55-1.8 m with
+# the arms' stride, body and head under 1.6 m; legs are single blocks, so only a wide splay brings the hips down).
+LOW_LEG = 65.0     # legs splayed fore and aft (deg)
+LOW_ROOT = 0.75    # the root dropped so the splayed feet stay on the floor (m, model units)
+LOW_BODY = 90.0    # torso pitched flat (deg)
+LOW_DROP = -0.08   # torso offset along the world up, before the pitch (m)
+LOW_HEAD = -55.0   # head tipped back up from the flat torso, to look ahead (deg)
+LOW_HEAD_UP = 0.6  # head moved up off the floor (along the torso's back axis before its pitch)
+LOW_ARM = 4.0      # arms laid forward along the flanks like a ram (deg)
+
+
+def low(stride=0.0, nod=0.0):
+    """The bull charge's low pose: legs splayed wide fore and aft, the torso flat between them, the head thrust forward,
+    the arms laid along the flanks so the whole wedge leads with the shoulders. stride swings the legs (and a little the
+    arms) about the stance; nod bobs the torso. Moves on a rotated bone's children are in the frame before the rotation,
+    hence the head's move along -z."""
+    return P(base=("Idle", 0.0), move={"Root": (0, -LOW_ROOT, 0), "Body": (0, -LOW_DROP - 0.04 * nod, 0),
+                                       "Head": (0, 0, -LOW_HEAD_UP)},
+             rot={"Body": [("pitch", LOW_BODY + 3 * nod)], "Head": [("pitch", LOW_HEAD)],
+                  "Arm.L": [("pitch", LOW_ARM - 1.5 * stride)], "Arm.R": [("pitch", LOW_ARM + 1.5 * stride)],
+                  "Leg.L": [("pitch", -LOW_LEG - 10 * stride)], "Leg.R": [("pitch", LOW_LEG - 10 * stride)]})
+
+
 def clips():
     C = {}
+    # The drop into the charge (telegraph, one shot): from standing, shoulders and head go down and forward, the legs
+    # spread fore and aft, until he is a low wedge of basalt aimed at the golem.
+    C["Lower"] = [dict(t=0.0, base=("Idle", 0.0)), dict(low(0.0, 1.0), t=0.16, ease="out"), dict(low(), t=0.25, ease="smooth")]
+    # The paw in the low pose (telegraph loop): the back foot scrapes, the torso rocks.
+    C["PawLow"] = [dict(low(0.0), t=0.0), dict(low(-0.9, 1.0), t=0.16, ease="in"), dict(low(0.0), t=0.32, ease="out")]
+    # The low run (charge loop): the wide stance gallops a little, the torso bobs, never rising.
+    C["Charge"] = [dict(low(1.0, 0.0), t=0.0), dict(low(0.0, 1.0), t=0.1), dict(low(-1.0, 0.0), t=0.2), dict(low(0.0, 1.0), t=0.3),
+                   dict(low(1.0, 0.0), t=0.4)]
     # The paw (charge telegraph, a loop): head and shoulders down like a bull, arms hanging forward, the left foot
     # braced ahead while the right one scrapes back along the floor and comes forward again.
     def paw(scrape, nod):
@@ -67,18 +99,19 @@ def clips():
                       "Arm.L": [("pitch", -28), ("roll", 12)], "Arm.R": [("pitch", -28), ("roll", -12)],
                       "Leg.L": [("pitch", -14)], "Leg.R": [("pitch", scrape)]})
     C["Paw"] = [dict(paw(-12, 0), t=0.0), dict(paw(34, 3), t=0.2, ease="in"), dict(paw(-12, 0), t=0.4, ease="out")]
-    # The skid at the end of the run: he leans back hard, the front leg braced ahead, the back one trailing, the arms
-    # thrown forward for balance; then the weight comes back over his feet.
-    skid = P(base=("Idle", 0.0), move={"Body": (0, -0.18, -0.12)},
-             rot={"Body": [("pitch", -16)], "Head": [("pitch", 12)],
-                  "Arm.L": [("pitch", -70), ("roll", 22)], "Arm.R": [("pitch", -55), ("roll", -28)],
-                  "Leg.L": [("pitch", -34)], "Leg.R": [("pitch", -14)]})
+    # The skid at the end of the run, still low: the front leg shoots further ahead and digs in, the back one comes in
+    # under him, the torso rocks back a little off the flat; only once he has stopped does the weight come back over
+    # his feet and he stands. The rise starts at 0.32 s, about when the skid (2.6 m from 13 m/s) is over.
+    skid = P(base=("Idle", 0.0), move={"Root": (0, -LOW_ROOT, 0), "Body": (0, -LOW_DROP, 0), "Head": (0, 0, -LOW_HEAD_UP)},
+             rot={"Body": [("pitch", LOW_BODY - 3)], "Head": [("pitch", LOW_HEAD + 6)],
+                  "Arm.L": [("pitch", LOW_ARM - 6)], "Arm.R": [("pitch", LOW_ARM - 2)],
+                  "Leg.L": [("pitch", -LOW_LEG - 12)], "Leg.R": [("pitch", LOW_LEG - 10)]})
     settle = P(base=("Idle", 0.0), move={"Body": (0, -0.1, 0.02)},
                rot={"Body": [("pitch", 8)], "Head": [("pitch", 4)], "Arm.L": [("pitch", -15)], "Arm.R": [("pitch", -12)],
                     "Leg.L": [("pitch", -12)], "Leg.R": [("pitch", 8)]})
-    C["Skid"] = [dict(t=0.0, base=("Run", 0.17)), dict(skid, t=0.1, ease="out"),
-                 dict(skid, t=0.28, rot=dict(skid["rot"], Body=[("pitch", -20)])),
-                 dict(settle, t=0.45, ease="smooth"), dict(t=0.6, base=("Idle", 0.0), ease="smooth")]
+    C["Skid"] = [dict(low(), t=0.0), dict(skid, t=0.12, ease="out"),
+                 dict(skid, t=0.32, rot=dict(skid["rot"], Body=[("pitch", LOW_BODY - 5)])),
+                 dict(settle, t=0.5, ease="smooth"), dict(t=0.65, base=("Idle", 0.0), ease="smooth")]
     # The burn: the slag splashes up his legs. He recoils up, arms flung high and head thrown back; then hunches over,
     # slapping at his legs, stamping one foot then the other; then straightens, shaking it off.
     recoil = P(base=("Idle", 0.0), move={"Body": (0, 0.03, -0.05)},
@@ -92,7 +125,7 @@ def clips():
                  rot={"Body": [("pitch", 26 * k), ("roll", (6 if side else -6) * k)], "Head": [("pitch", 10), ("yaw", 14 if side else -14)],
                       "Arm.L": [("pitch", a), ("roll", 20)], "Arm.R": [("pitch", b), ("roll", -20)],
                       "Leg.L": [("pitch", -30 if side else 6)], "Leg.R": [("pitch", 6 if side else -30)]})
-    C["Burn"] = [dict(t=0.0, base=("Run", 0.17)),
+    C["Burn"] = [dict(low(), t=0.0),
                  dict(recoil, t=0.14, ease="out"),
                  dict(recoil, t=0.3, rot=dict(recoil["rot"], Head=[("pitch", -34)])),
                  dict(flail(True), t=0.45, ease="in"),
