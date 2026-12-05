@@ -57,14 +57,16 @@
    "grid": [
     "##################",
     "##################",
-    "#................#",
-    "#................#",
-    "#................#",
+    "#######....#######",
+    "####..........####",
+    "##..............##",
     "#................#",
     "1................2",
     "1................2",
-    "1........S.......2",
-    "##################",
+    "1...S............2",
+    "#######......#####",
+    "#######~~##~~#####",
+    "#######~~##~~#####",
     "##################"
    ],
    "exits": [
@@ -84,7 +86,7 @@
    "boss": false,
    "mapX": 13,
    "mapY": 9,
-   "note": "Descanso a la entrada de los Lagos, en el túnel que baja de la sima de las setas: el rumor del agua delante, sin enemigos (decisión 2026-12-03: los descansos van en su propia sala)."
+   "note": "Descanso a la entrada de los Lagos, en el túnel que baja de la sima de las setas: una cueva baja sobre una poza quieta, un escalón por debajo de la orilla, con una piedra en medio (dos saltos cortos; caer al agua solo devuelve a la orilla). La luz del agua tiembla en el techo. Sin enemigos (decisión 2026-12-03: los descansos van en su propia sala)."
   },
   {
    "id": "L2",
@@ -493,13 +495,28 @@
    "grid": [
     "##################",
     "##################",
-    "#................#",
-    "#................#",
-    "#................#",
-    "#................#",
-    "1................2",
-    "1................2",
-    "1........S.......2",
+    "########..########",
+    "######......######",
+    "#####........#####",
+    "####...##.....####",
+    "###....vv........2",
+    "###....vv........2",
+    "###....vv........2",
+    "###....vv#########",
+    "###....vv#########",
+    "###....vv#########",
+    "###....vv.....####",
+    "###....vv.....####",
+    "###....vv.....####",
+    "######.vv.....####",
+    "###....vv.....####",
+    "###....vv.....####",
+    "##.....vv......###",
+    "#......vv.......##",
+    "#......vv.......##",
+    "1......vv........#",
+    "1......vv........#",
+    "1..........S.....#",
     "##################",
     "##################"
    ],
@@ -520,7 +537,14 @@
    "boss": false,
    "mapX": 19,
    "mapY": 12,
-   "note": "Descanso a una sala de la arena (LD8; decisión 2026-12-03: el descanso va en su propia sala). Del otro lado, el ruido del agua que no para."
+   "note": "Descanso a una sala de la arena (LD8): una antesala alta y estrecha. El altar al pie; una raíz sube por la pared hasta la puerta alta de la Serpiente, junto a una repisa con una piedra tallada (la serpiente enroscada en la fuente, como en el mural de L6). Del otro lado, el ruido del agua que no para.",
+   "decor": [
+    {
+     "kind": "mural",
+     "x": 4,
+     "row": 14
+    }
+   ]
   },
   {
    "id": "L8",

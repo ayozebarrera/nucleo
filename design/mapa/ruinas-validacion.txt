@@ -36,4 +36,5 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
 Escrito Assets/Nucleo/Data/Zones/ruinas.json: 9 salas
 
 Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
+  aceptado    R6   seta-sin-uso: seta cols 34-35 filas 20-20: rebotar en ella no lleva a ningún sitio nuevo (pasarla al fondo o darle un uso)  -- la seta de la fuente es el atajo del suelo a los balcones (y la subida tras caer sobre un centinela del lado derecho); la escalera de bloques llega a las mismas celdas, más lejos
   Sin PROBLEMAS (lianas al aire, bloqueos sin anclar, daño forzado, repisas en lianas).

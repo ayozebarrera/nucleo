@@ -14,6 +14,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from salas_forma import sketch  # noqa: E402
 from salas_lib import ROOMS, Room, analyse, report  # noqa: E402
 
 def mirror(r):
@@ -43,13 +44,31 @@ r.save({"1": "L11.2", "2": "L2.1"}, light=True, mapxy=(14, 9),
             "salta: quien cae se hunde y vuelve a la orilla sin daño (LD1). Una seta lanza al arco de roca sobre la cala "
             "y otra devuelve a él desde la otra orilla. El cangrejo de cristal vigila la orilla lejana. ")
 
-# ---------------------------------------------------------------- L11: rest room on the tunnel from B11
-r = Room("L11", "Remanso", 18, 11)
-r.carve(1, 2, 16, 8).door_side("L", 6, 8, "1").door_side("R", 6, 8, "2")
-r.put(9, 8, "S")
+# ---------------------------------------------------------------- L11: rest room on the tunnel from B11 (salas-repetitivas.md G)
+# Not a copy of L12 any more: the Remanso is a low cave over a backwater pool. The altar on the dry bank by the tunnel;
+# beyond it the pool, a step lower, with one stone in the middle (two short hops; a fall in only sends the giant back
+# to the bank, LD1: the first sight of the zone's water rule, harmless). The light comes off the water onto the roof.
+r = Room("L11", "Remanso", 18, 13)
+sketch(r, [
+    "##################",   # 0
+    "##################",
+    "#######....#######",   # 2  a crack in the vault
+    "####..........####",
+    "##..............##",
+    "#................#",   # 5
+    "1................2",   # 6  doors: the tunnel from B11 (left), on to L1 (right)
+    "1................2",
+    "1...S............2",   # 8  the altar on the near bank
+    "#######......#####",   # 9  the pool, a step under the banks
+    "#######~~##~~#####",   # 10 one stone in the middle
+    "#######~~##~~#####",
+    "##################",
+])
 r.save({"1": "B11.2", "2": "L1.1"}, light=True, mapxy=(13, 9),
-       note="Descanso a la entrada de los Lagos, en el túnel que baja de la sima de las setas: el rumor del agua "
-            "delante, sin enemigos (decisión 2026-12-03: los descansos van en su propia sala).")
+       note="Descanso a la entrada de los Lagos, en el túnel que baja de la sima de las setas: una cueva baja sobre una "
+            "poza quieta, un escalón por debajo de la orilla, con una piedra en medio (dos saltos cortos; caer al agua "
+            "solo devuelve a la orilla). La luz del agua tiembla en el techo. Sin enemigos (decisión 2026-12-03: los "
+            "descansos van en su propia sala).")
 
 # ---------------------------------------------------------------- L2: the dead waterfall (mushrooms upwards, the dam)
 r = Room("L2", "Cascada muerta", 30, 40)
@@ -175,13 +194,43 @@ r.save({"1": "L6.2", "2": "L12.1"}, gives=["VETA:piel_de_roca"], mapxy=(17, 12),
             "derecha, 5 m sobre el agua, solo llega la seta sumergida de su pie (LD5). La repisa da a la antesala "
             "(L12, descanso) y a la Serpiente.")
 
-# ---------------------------------------------------------------- L12: rest room before the serpent
-r = Room("L12", "Antesala", 18, 11)
-r.carve(1, 2, 16, 8).door_side("L", 6, 8, "1").door_side("R", 6, 8, "2")
-r.put(9, 8, "S")
-r.save({"1": "L7.2", "2": "L8.1"}, light=True, mapxy=(19, 12),
-       note="Descanso a una sala de la arena (LD8; decisión 2026-12-03: el descanso va en su propia sala). Del otro "
-            "lado, el ruido del agua que no para.")
+# ---------------------------------------------------------------- L12: rest room before the serpent (salas-repetitivas.md G)
+# Tall and narrow, not a copy of L11: the altar at the foot, then a long climb up a root to the high door of the arena,
+# past a carved stone on a ledge halfway (the town's glyphs; the serpent coiled in the spring, as in L6's mural). The
+# drop back from the arena's door is straight to the altar. No enemies (rest room).
+r = Room("L12", "Antesala", 18, 26)
+sketch(r, [
+    "##################",   # 0
+    "##################",
+    "########..########",   # 2  a slit of light high in the vault
+    "######......######",
+    "#####........#####",
+    "####...##.....####",   # 5  the root hangs from this knot of rock
+    "###....vv........2",   # 6  door to the Serpent (rows 6-8), on its sill
+    "###....vv........2",
+    "###....vv........2",
+    "###....vv#########",   # 9  the sill
+    "###....vv#########",
+    "###....vv#########",
+    "###....vv.....####",   # 12
+    "###....vv.....####",
+    "###....vv.....####",
+    "######.vv.....####",   # 15 the ledge of the carved stone
+    "###....vv.....####",
+    "###....vv.....####",
+    "##.....vv......###",
+    "#......vv.......##",
+    "#......vv.......##",   # 20
+    "1......vv........#",   # 21 door from L7 (rows 21-23)
+    "1......vv........#",
+    "1..........S.....#",   # 23 the altar at the foot
+    "##################",
+    "##################",
+])
+r.save({"1": "L7.2", "2": "L8.1"}, light=True, mapxy=(19, 12), decor=[dict(kind="mural", x=4, row=14)],
+       note="Descanso a una sala de la arena (LD8): una antesala alta y estrecha. El altar al pie; una raíz sube por la "
+            "pared hasta la puerta alta de la Serpiente, junto a una repisa con una piedra tallada (la serpiente "
+            "enroscada en la fuente, como en el mural de L6). Del otro lado, el ruido del agua que no para.")
 
 # ---------------------------------------------------------------- L8: the Crystal Serpent (boss, FUERZA)
 r = Room("L8", "Serpiente de cristal", 56, 30)

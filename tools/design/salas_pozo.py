@@ -9,7 +9,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from salas_forma import cave  # noqa: E402
+from salas_forma import cave, sketch  # noqa: E402
 from salas_lib import ROOMS, Room, analyse, report  # noqa: E402
 
 END = {"PURIFICAR", "LIANAS", "LEER", "INSCRIPCION", "LOSA", "PISOTON", "CORAZON", "SETAS", "AGUA", "LANZAR", "CARGA",
@@ -26,17 +26,55 @@ r.put(8, 10, "x")                                        # an escoria on the bri
 r.save({"1": "K5.3", "2": "H2.1"}, light=True, mapxy=(26, 1),
        note="Bajo el sello: el brocal del Pozo. Los glifos de las paredes cuentan los cuatro recuerdos. Abajo, la caída. Una escoria en el brocal.")
 
-# ---------------------------------------------------------------- H2: the Well
-r = Room("H2", "El Pozo", 16, 150)
-r.carve(1, 0, 14, 148).door_side("T", 5, 9, "1").door_side("B", 5, 9, "2")
-for i, y in enumerate(range(20, 140, 12)):              # broken landings to break the fall (and look at the Ruinas)
-    x = 1 if i % 2 == 0 else 10
-    r.fill(x, y, x + 4, y)
-r.put(3, 45, "s").put(12, 81, "s")                       # two bats hanging under broken landings
-# scene "pozo" (salas-flojas-3): the shaft keeps its back band empty (Biomes/nucleo.json "@pozo"): rock masses and
-# crystals set on the band's ground floated in mid-air beside the broken landings
+# ---------------------------------------------------------------- H2: the fall through the Ruinas (salas-repetitivas.md P4)
+# The last descent, the most watched moment of the game: five storeys instead of eleven equal landings. (1) The brim:
+# two broken landings that turn the fall left and right, a root bat under the first one's broken end. (2) The builders'
+# floor: an old deck of dry root across the whole shaft (stone where the fall lands, so the golem walks onto it and its
+# Pisotón breaks it). (3) The town inside: a gallery with a glyph stone in the middle and windows either side, then two
+# balconies with more windows, the way down between them. (4) The throat: rock teeth from alternate walls; the fall
+# weaves between them (or lands on one and walks off), a bat under the second. (5) The last 30 m, no ledges at all,
+# straight down to the Núcleo. Only down (R3): nothing climbs back.
+OPEN = "#" + "." * 14 + "#"
+NARROW = "###" + "." * 10 + "###"
+rows = ["#####.....######"]                                  # 0   the door from the brim (cols 5-9)
+rows += [OPEN] * 9                                           # 1-9
+rows += ["############...#"]                                 # 10  landing 1: broken at the right end
+rows += [OPEN] * 11                                          # 11-21
+rows += ["#...############"]                                 # 22  landing 2: broken at the left end
+rows += [OPEN] * 11                                          # 23-33
+rows += ["######ppppp#####"]                                 # 34  the builders' deck: stone under the drop, dry root
+rows += [OPEN] * 11                                          # 35-45
+rows += ["###..........###"]                                 # 46  the gallery: open at both ends
+rows += [OPEN] * 13                                          # 47-59
+rows += ["######....######"]                                 # 60  the two balconies, the way down between them
+rows += [OPEN] * 9                                           # 61-69
+rows += [NARROW] * 8                                         # 70-77  the throat narrows
+rows += ["#########....###"]                                 # 78  tooth 1 (left)
+rows += [NARROW] * 9                                         # 79-87
+rows += ["###....#########"]                                 # 88  tooth 2 (right)
+rows += [NARROW] * 9                                         # 89-97
+rows += ["#########....###"]                                 # 98  tooth 3 (left)
+rows += [NARROW] * 9                                         # 99-107
+rows += ["###....#########"]                                 # 108 tooth 4 (right)
+rows += [NARROW] * 6                                         # 109-114
+rows += [OPEN] * 31                                          # 115-145 the last 30 m: nothing to hold on to
+rows += ["##............##"] * 2                             # 146-147 the bottom closes in a little round the hole
+rows += ["###..........###"]                                 # 148
+rows += ["#####.....######"]                                 # 149 the hole down to the Núcleo (cols 5-9)
+r = Room("H2", "Caída por el corte de las Ruinas", 16, len(rows))
+sketch(r, rows)
+r.door_side("T", 5, 9, "1").door_side("B", 5, 9, "2")
+r.put(11, 11, "s")                                           # under landing 1's broken end: wakes as the golem drops past
+r.put(10, 89, "s")                                           # under tooth 2
+# scene "pozo" (salas-flojas-3): the shaft keeps its back band empty (Biomes/nucleo.json "@pozo"). Decor: a glyph stone
+# on the gallery floor (the town carved its story in the Well's walls) and windows in the back wall at the gallery and
+# the balconies (cold light from the town's streets falling in).
 r.save({"1": "H1.2", "2": "N1.1"}, mapxy=(26, 2), scene="pozo",
-       note="Caída larga por el Pozo, que atraviesa las Ruinas (se construyeron a su alrededor). Solo se baja. Dos murciélagos cuelgan bajo los rellanos rotos.")
+       decor=[dict(kind="mural", x=8, row=45), dict(kind="ventanas", x=8, row=41), dict(kind="ventanas", x=8, row=55)],
+       note="Caída por las Ruinas: el Pozo atraviesa el pueblo de piedra (se construyó a su alrededor). Dos rellanos "
+            "rotos, una tarima de raíz seca de pared a pared que cede al pisotón, la galería con una piedra de glifos y "
+            "ventanas, dos balcones, la garganta de dientes de roca y los últimos 30 m sin nada, hasta el Núcleo. Solo "
+            "se baja. Dos murciélagos de raíz.")
 
 
 def main():
