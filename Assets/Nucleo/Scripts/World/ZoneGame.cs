@@ -418,7 +418,7 @@ namespace Nucleo.World
         {
             // Unattended runs (pilots, captures) use a fixed seed so the bosses' random choices repeat: the route check must
             // give the same verdict every time for the same build.
-            if (Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour")) UnityEngine.Random.InitState(20261202);
+            if (Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour") || Recording) UnityEngine.Random.InitState(20261202);
             string scene = ArgValue("-nucleoScene", "");
             if (scene == "movimiento") { SceneManager.LoadScene("MovementPrototype"); return; }
             if (scene == "visual") { SceneManager.LoadScene("VisualTest"); return; }
@@ -427,7 +427,7 @@ namespace Nucleo.World
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 1;
             // Fixed 1/60 s steps for captures and the route run: the same frames every run, whatever the machine's load.
-            if (Arg("-nucleoShots") || Arg("-nucleoTour") || ArgValue("-nucleoPilot", "") is "recorrido" or "prologo" or "combate" or "mundo") Time.captureDeltaTime = 1f / 60f;
+            if (Arg("-nucleoShots") || Arg("-nucleoTour") || Recording || ArgValue("-nucleoPilot", "") is "recorrido" or "prologo" or "combate" or "mundo") Time.captureDeltaTime = 1f / 60f;
 
             zone = JsonUtility.FromJson<ZoneDef>(zoneFile.text);
             zones.Add(zone);
@@ -450,7 +450,7 @@ namespace Nucleo.World
             // -nucleoCore <0..1>: start with this much light in the core (captures)
             if (float.TryParse(ArgValue("-nucleoCore", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float coreArg)) core.Set(coreArg);
             // Unattended runs (pilots, captures) cannot press a button: the panel closes by itself.
-            if (Arg("-nucleoPilot") || Arg("-nucleoShots"))
+            if (Arg("-nucleoPilot") || Arg("-nucleoShots") || Recording)
                 abilityPanel.AutoClose = float.Parse(ArgValue("-nucleoPanelSeconds", "3"), CultureInfo.InvariantCulture);
             guardianTuning = GuardianConfig.FromJson(guardianConfig != null ? guardianConfig.text : null);
             forestGuardianTuning = ForestGuardianConfig.FromJson(forestGuardianConfig != null ? forestGuardianConfig.text : null);
@@ -462,7 +462,7 @@ namespace Nucleo.World
             Loc.MigrateSaveFolder();
             TitleScreen.MigrateLegacy();
             savePath = TitleScreen.SlotPath(0);
-            bool unattended = Arg("-nucleoNewGame") || Arg("-nucleoRoom") || Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour");
+            bool unattended = Arg("-nucleoNewGame") || Arg("-nucleoRoom") || Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour") || Recording;
             title.Open = !unattended || Arg("-nucleoTitle");
             state = !title.Open && !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
             Nucleo.Gameplay.Camp.Migrate(state);
@@ -736,6 +736,7 @@ namespace Nucleo.World
                 StartEnding(c == EndingChoice.None ? EndingChoice.Sacrifice : c, rollOnly ? EndingPhase.Credits : EndingPhase.Scene);
             }
             if (tour.Count > 0) StartCoroutine(Tour());
+            StartRecordingIfAsked(); // -nucleoRecord (ZoneGame.Grabacion.cs)
             SettingsStore.ApplyDisplayAtStart();
             // Evidence of the Options screen: -nucleoOptions <row 0-6> opens it (over the title with -nucleoTitle, over
             // the running game with -nucleoPause) with that row chosen.
@@ -2057,7 +2058,7 @@ namespace Nucleo.World
 
         void Save()
         {
-            if (Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour") || Arg("-nucleoStoryShots")) return; // unattended runs never touch the player's save
+            if (Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour") || Arg("-nucleoStoryShots") || Recording) return; // unattended runs never touch the player's save
             try { File.WriteAllText(savePath, state.ToJson()); }
             catch (Exception e) { Debug.LogWarning("[Zone] save failed: " + e.Message); }
         }
@@ -2175,7 +2176,7 @@ namespace Nucleo.World
         /// <summary>The saved progress.</summary>
         public GameState State => state;
         /// <summary>True for unattended runs (pilots, captures): scripted lines advance by themselves.</summary>
-        public static bool Unattended => Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour") || Arg("-nucleoStoryShots");
+        public static bool Unattended => Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour") || Arg("-nucleoStoryShots") || Recording;
         // A scene holding the giant (chained in the cell, a cut): kept across the pause.
         bool sceneLock;
         /// <summary>Locks or frees the giant for a scripted moment.</summary>
@@ -2914,7 +2915,7 @@ namespace Nucleo.World
                 return;
             }
             // under the cinema bars there is no HUD; it fades in after they slide out (prologo-escena.md, "Franjas")
-            if (Cinema.Hud > 0f)
+            if (Cinema.Hud > 0f && !NoHud) // -nucleoNoHud: press captures and the trailer
             {
                 PixelUi.Fade = Cinema.Hud;
                 PixelUi.Begin();

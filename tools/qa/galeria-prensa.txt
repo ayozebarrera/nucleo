@@ -1,0 +1,48 @@
+# Capturas de prensa (tools/qa/galeria.sh --manifest tools/qa/galeria-prensa.txt), 1920x1080 al zoom real, sin HUD
+# (-nucleoNoHud). Formato en galeria-todas.txt. Las elegidas se copian a production/press/capturas/NN-zona-descripcion.png.
+# Salas en estado vivo: -nucleoPurified <sala> -nucleoLifeAge 3 y la bandera del jefe de la zona; -nucleoLifeNear trae
+# la fauna alrededor del gólem. -nucleoFeet (columna, fila; fila 0 arriba) lo pone hacia el centro del encuadre.
+# --- Pueblo y Grieta (campamento con el amigo)
+01-pueblo-calles|P2||6|-nucleoNoHud -nucleoFeet 35,11
+02-pueblo-borde|P3||6|-nucleoNoHud -nucleoFeet 16,11
+03-grieta-campamento|G1|PURIFICAR|3|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoAt 19,3 -nucleoFlags campamento:montado;G11:boss -nucleoRastros 4,11,12,13
+04-grieta-cristales|G4|PURIFICAR|5|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoPurified G4 -nucleoLifeAge 3 -nucleoFlags G11:boss -nucleoFeet 30,11
+05-grieta-raiz-madre|G6|PURIFICAR|5|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoPurified G6 -nucleoLifeAge 3 -nucleoFlags G11:boss -nucleoFeet 18,11
+# --- Bosque Hundido
+06-bosque-claro|B2|PURIFICAR,LIANAS|8|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoPurified B2 -nucleoLifeAge 3 -nucleoFlags B10:boss -nucleoFeet 35,22
+07-bosque-arbol|B4|PURIFICAR,LIANAS|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoPurified B4 -nucleoLifeAge 3 -nucleoFlags B10:boss
+08-bosque-corazon|B6|PURIFICAR,LIANAS|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoFeet 14,19
+# --- Lagos Turquesa
+09-lagos-lago|L3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoPurified L3 -nucleoLifeAge 3 -nucleoFlags L8:boss -nucleoFeet 46,21
+10-lagos-manantial|L4|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoPurified L4 -nucleoLifeAge 3 -nucleoFlags L8:boss -nucleoFeet 18,14
+11-lagos-cascada|L2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoPurified L2 -nucleoLifeAge 3 -nucleoFlags L8:boss -nucleoFeet 15,37
+# --- Aguas muertas (una muerta, una curada)
+12-aguas-charca|M1|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear
+13b-aguas-lago-curado|M6|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoPurified M6 -nucleoLifeAge 3 -nucleoFlags M3:boss
+# --- Hornos
+14-hornos-fragua|F3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoFeet 45,29
+15-hornos-moldes|F5|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoFeet 30,35
+16-hornos-boca|F1|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR|4|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoAt 25.5,3
+# --- Sima
+17-sima-raices|S2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS|10|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear
+18-sima-nido|S4|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS|8|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoPurified S4 -nucleoLifeAge 3 -nucleoFlags zona:S:curada -nucleoFeet 20,17
+# --- Cornisa
+19-cornisa-vacio|K1|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoFeet 60,7
+20-cornisa-desmorona|K3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoFeet 56,4
+# --- Ruinas
+21-ruinas-calle|R2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoPurified R2 -nucleoLifeAge 3 -nucleoFlags R9:boss -nucleoFeet 45,12
+22-ruinas-vencejos|R3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5.5|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoPurified R3 -nucleoLifeAge 3 -nucleoFlags R9:boss -nucleoFeet 18,34
+23-ruinas-plaza|R6|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoFeet 37,13
+# --- Pozo
+24-pozo-brocal|H1|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,SELLO,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear
+25-pozo-galeria|H2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,SELLO,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4|4|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoFeet 5,45
+# --- Núcleo
+26-nucleo-antecamara|N1|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,SELLO,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4|6|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear
+27-nucleo-corazon|N3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,SELLO,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4|8|-nucleoNoHud -nucleoInvulnerable -nucleoLifeNear -nucleoFeet 15,15
+# --- Momentos
+30-jefe-capataz|F6|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR|2.6,4,5.5|-nucleoNoHud -nucleoInvulnerable -nucleoFeet 20,24 -nucleoBossHealth 40
+31-jefe-sombra|N2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,SELLO,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4|3|-nucleoNoHud -nucleoInvulnerable -nucleoFeet 20,26 -nucleoBossHealth 50
+32-eco-rastro-g1|G1|PURIFICAR,CARGA|2.4|-nucleoNoHud -nucleoFeet 48,6 -nucleoRastro 2@1.0
+33-sala-viva-ola|G4|PURIFICAR|3.3,3.6|-nucleoNoHud -nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 30,11
+34-vista-k9|K9|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA|6|-nucleoNoHud -nucleoFeet 27,20 -nucleoSit 1
+35-ola-de-zona|L2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA|3.3|-nucleoNoHud -nucleoPurified L2 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 15,37
