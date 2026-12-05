@@ -294,6 +294,23 @@ La primera versión se leía como un sol o una flor salmón, plana y apagada por
   Los cúmulos de cristal de la banda media quedan a la derecha (`mid.trees@latido`, 50–100 %).
 - Prueba del latido: `n3-latido.mp4` y `n3-latido-tira.png` (fotogramas antes, en y después de un latido).
 
+#### Tres propuestas del corazón (corazon-n3, 2026-12-05, pendiente de elegir)
+El desarrollador lo veía «aleatorio y mal conectado, circunferencias solapándose». Tres diseños de un solo objeto,
+simétricos y con proporciones escritas como datos (`RoomDressing.HeartDesigns.cs`, piezas en `ProcMesh.HeartDesign.cs`),
+elegibles con `-nucleoHeartVariant A|B|C` (sin el flag, el corazón actual):
+- **A Geoda partida**: semilla de piedra tallada partida en vertical por una grieta en zigzag; dentro, un cristal alto;
+  la luz sale por la grieta (labio ámbar) y por el contorno.
+- **B Corazón de piedra con costillas**: seis placas de piedra con costuras de luz (ámbar, blanco en el centro), en una
+  caja de tres pares de costillas y una columna simétricas; tres arterias de piedra con luz dentro.
+- **C Núcleo en el pilar**: la columna del gigante de suelo a techo, tambores tallados, un cristal engastado en un anillo
+  octogonal y un anillo exterior de ocho bloques con luz en las juntas; la luz baja y sube por dos acanaladuras.
+Reglas comunes: sin halos redondos (el brillo de fondo es el contorno crecido en 2–3 escalones); colores exactos de la
+rampa `fff0c0 → ffb040 → e03a1a → 5a0a10` y de la paleta de fondo (si no, el composite los tramea a rosa o verde); vetas
+como grietas con labio oscuro: 3–6 troncos, dos ramas por tronco y una ramita por rama; con cada latido una onda de luz
+sale del corazón por las vetas (`_NucleoBeatClock` de `WorldMotion`, `_BeatWave` de NucleoToon, 11 m/s, en 3 escalones;
+las piezas del corazón suben un paso de la rampa). La piedra va más clara de lo que se ve: la gradación de zona oscurece
+lo tenue (×0,6). Capturas, hoja y vídeos: `production/qa/evidence/corazon-n3/` (`tools/qa/corazon-n3-manifiesto.txt`).
+
 #### H1 (segunda pasada)
 Más brasas y más vivas (`play.glow` 3, 0,2–0,35 m, rampa `2a0804`…`ff8a30`, emisión `ff5a10` 0,9; `air.fireflies` 3,2),
 guijarros de ceniza más oscuros, y un resplandor bajo y cálido de brasas en un par de sitios (`air.underglow` del bioma
