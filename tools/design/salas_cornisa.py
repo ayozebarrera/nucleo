@@ -98,8 +98,8 @@ sketch(r, [
     "#.......vv....####",   # 30    another step of the broken stair
 ] + ["#.......vv.......#"] * 15 + [   # 31-45 the ivy ends on the landing
 ] + ["#############....#"] * 10 + [   # 46-55 the landing and the masonry under it; the stairwell on the right
-] + ["#..........##....#"] * 6 + [   # 56-61 the ground floor; the stairwell's inner wall
-] + ["#................#"] * 3 + [   # 62-64
+] + ["#..........##....#"] * 3 + [   # 56-58 the ground floor; the stub of the stairwell's inner wall
+] + ["#................#"] * 6 + [   # 59-64
     "#............#####",   # 65    the lift's lintel: the stairwell's first step up
 ] + ["#..............cc#"] * 3 + [   # 66-68 the lift's door, sealed by crust (door 2, right)
     "##################",   # 69
@@ -141,13 +141,14 @@ sketch(r, [
     "#............vv#",   # 4
     "########..##.vv#",   # 5   the landing by the door, the gap down to the first deck, the sill
 ] + ["#.........##.vv#"] * 6 + [   # 6-11  chamber 1
-    "#ppppppppp##.vv#",   # 12  deck 1 (dry root: the Pisotón breaks it)
+    "#pppppp#####.vv#",   # 12  deck 1 (dry root: the Pisotón breaks it), with a stone pad under the gap where the
+                          #     fall from the landing ends (the route pilot read a fall onto dry root as "open it")
 ] + ["#.........##.vv#"] * 11 + [   # 13-23 chamber 2: a wyvern came in by a slit
     "#ppppppppp##.vv#",   # 24  deck 2
 ] + ["#.........##.vv#"] * 7 + [   # 25-31 chamber 3: the fallen cage
     "#.........##.vv#",   # 32
-    "##........##.vv#",   # 33
-    "###.......##.vv#",   # 34
+    "#.........##.vv#",   # 33
+    "##........##.vv#",   # 34  the fallen cage, a low slanted heap against the wall
     "####......##.vv#",   # 35
     "#ppppppppp##.vv#",   # 36  deck 3
 ] + ["#.........##.vv#"] * 8 + [   # 37-44 chamber 4

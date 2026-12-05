@@ -292,8 +292,18 @@ celdas: no se movió ninguna, R2), mismo `mapxy`, mismo `gives`. Generadores: `t
 |---|---|---|
 | **F2 El tiro de la fragua** | Tiro en zigzag por tres hornos apagados: cadena a la derecha → salto desde la cadena a la boca del horno → seta del hogar que lanza al tramo siguiente, al otro lado; dos veces, y un último salto desde la cadena de arriba a la corona del horno alto, junto a la puerta. Escoria en el techo del primer horno. | Subir pide encadenar liana → salto → seta (sin SETAS no se sube; las dos setas tienen uso, lint `seta-sin-uso`). Bajar: las bocas de los hornos son los rellanos. |
 | **F8 Embudo de escoria** | Tres montones de escoria en zigzag; tres cadenas cortas, cada una colgada bajo el montón de arriba y pasando por el hueco del de abajo. Escoria viva en el montón del medio. | Bajando, cada montón deja caer al siguiente; subiendo desde L3, cadena → salto lateral al montón → cadena. Distinta de F2: sin setas, se camina y se cae. |
-| **K6 La torre sin escalera** | La hiedra baja solo hasta un rellano a media torre (fila 45); debajo, mampostería y el hueco de la escalera (4 de ancho) hasta el dintel del ascensor; la reliquia en la planta baja, junto a la puerta del ascensor (costra). Dos peldaños rotos de la escalera en la pared derecha. | Se baja cayendo por el hueco. **Sin TREPAR no se vuelve a K5**; la reliquia y la salida a K7 están en la misma planta (nadie queda encerrado). La vuelta es la primera subida entre paredes, ~19 filas, con suelo debajo. |
+| **K6 La torre sin escalera** | La hiedra baja solo hasta un rellano a media torre (fila 45); debajo, mampostería con el hueco de la escalera (4 de ancho entre la mampostería y la pared, y abierto a la planta baja en su último tramo) hasta el dintel del ascensor; la reliquia en la planta baja, junto a la puerta del ascensor (costra). Dos peldaños rotos de la escalera en la pared derecha. | Se baja cayendo por el hueco. **Sin TREPAR no se vuelve a K5**; la reliquia y la salida a K7 están en la misma planta (nadie queda encerrado). La vuelta es la primera subida entre paredes, ~19 filas, con suelo debajo. |
 | **K8 El ascensor de contrapeso** | Tres descansillos de raíz seca `p` sobre cuatro cámaras (un draco en la 2.ª, la jaula caída como montón inclinado en la 3.ª, el agujero sobre el tejado de R9 en la 4.ª). Al lado, el canal del contrapeso con su cadena, de la cámara de abajo a un alféizar junto a la puerta. | Bajar a pisotones, cámara a cámara (cada descansillo queda roto). El canal es la subida desde R9 (atajo de vuelta, sin tener que haber bajado antes) y una bajada lenta para quien no pisotea. |
+
+**Comprobado en el juego** (`tools/qa/recorrido-mundo.sh hornos cornisa ruinas`, piloto en juego, oculto y sin
+sonido): F2 se sube de F1 a F3 (25 s), K6 se baja de K5 a K7, F8 se entra desde F7; K8 se baja de K7 a R9 a pisotones,
+descansillo a descansillo (6 s; tramo de las Ruinas 14/14 sin atascos). Tres ajustes salidos del piloto: en F2 los bordes de los
+hornos quedan a 2 celdas de la cadena (el salto de 6 desde la liana fallaba en el juego aunque el validador lo daba
+por bueno) y en K8 el primer descansillo tiene una losa de piedra bajo el hueco de bajada (el piloto leía la caída
+sobre raíz seca como "ábrela desde arriba"), y en el propio piloto (`NavPilot.Blocked`, `Assets/Nucleo/Scripts/Movement/NavPilot.cs`):
+la raíz seca solo cuenta como "hay que abrirla" si está justo bajo los pies y el camino baja por ella; antes
+también contaba la que había bajo el punto de llegada de un salto, y el piloto pisoteaba la roca 19 veces. **No comprobado en el juego:** la subida de K6 con TREPAR, la subida de
+K8 por el canal desde R9 y la subida de F8 desde L3 (el validador las da por buenas; el piloto no las recorre).
 
 **Desviaciones respecto a la propuesta (anotadas, decididas por recomendación):**
 

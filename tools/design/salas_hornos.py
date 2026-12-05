@@ -38,13 +38,13 @@ sketch(r, [
     "###.vv.........#",   # 2   door 2 (right, rows 2-4) over the crown of kiln 3
     "###.vv.........#",   # 3
     "###.vv.........#",   # 4
-    "###.vv...#######",   # 5   kiln 3: its crown is the top landing
-] + ["###.vv...#######"] * 13 + [   # 6-18
-    "#...vv...#######",   # 19  the end of stretch 3 (the mushroom below reaches it)
-    "#........#######",   # 20  kiln 3's mouth: stretch 2 hangs from it
+    "###.vv..########",   # 5   kiln 3: its crown is the top landing (2 cells from the chain: in-game jump off a vine)
+] + ["###.vv..########"] * 13 + [   # 6-18
+    "#...vv..########",   # 19  the end of stretch 3 (the mushroom below reaches it)
+    "#.......########",   # 20  kiln 3's mouth: stretch 2 hangs from it
 ] + ["#..........vv..#"] * 5 + [   # 21-25 stretch 2: the chain on the right
     "#.m........vv..#",   # 26  kiln 2's hearth, a mushroom at its mouth
-    "#######....vv..#",   # 27
+    "#########..vv..#",   # 27  (the lip reaches 2 cells from the chain: the 6-cell jump missed in game, 2026-12-05)
 ] + ["#####......vv..#"] * 7 + [   # 28-34 kiln 2's body
     "#..........vv..#",   # 35
     "#..........vv..#",   # 36
