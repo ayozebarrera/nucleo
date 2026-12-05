@@ -42,8 +42,8 @@
     "biomes": ["*"], "cavesOnly": false, "every": [5.2, 6.4], "first": [1.5, 3],
     "sound": "core_heartbeat", "volume": 0.9, "minVolume": 0.25,
     "start": 0.6, "curve": 1.2, "second": 0.32, "secondK": 0.6, "decay": 5,
-    "glow": 1.2, "color": "ff5a2a", "roomGlow": 0.22, "shake": 0.05, "shakeFrom": 0.5,
+    "glow": 1.2, "color": "ff5a2a", "roomGlow": 0, "shake": 0.05, "shakeFrom": 0.5,
     "_peak": "arte-final (2026-12-05): N3 is the heart itself: it beats more often there, with more glow and more red on the room",
-    "peakRooms": ["N3"], "peakEvery": [3.0, 3.6], "peakGlow": 1.5, "peakRoomGlow": 1.8
+    "peakRooms": ["N3"], "peakEvery": [3.0, 3.6], "peakGlow": 1.15, "peakRoomGlow": 0
   }
 }

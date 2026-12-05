@@ -1,0 +1,35 @@
+# Auditoría visual (2026-12-05): tomas cortas grabadas con -nucleoRecord para buscar lo que se ve "programado".
+# Uso: tools/qa/auditoria-grabar.sh [--only <subcadena>]  -> Builds/auditoria/<nombre>/f00000.jpg (30 fps)
+# nombre|sala|llaves|desde(s)|segundos|argumentos extra   (llaves @G @B @S @M @F @L @K @R @H como tools/press/trailer.sh)
+# --- zonas: el gólem cruza la sala
+z-pueblo|P2||0.8|7|-nucleoFeet 3,13 -nucleoPilot guion -nucleoGuion JumpAt:29.5,WalkTo:52
+z-campamento|G1|@G|0.8|7|-nucleoFeet 7,15 -nucleoFlags campamento:montado;G11:boss -nucleoPilot guion -nucleoGuion WalkTo:37
+z-grieta|G2|@G|0.8|7|-nucleoFeet 2,13 -nucleoPilot guion -nucleoGuion JumpAt:7,WalkTo:25
+z-raiz|G6|@B|0.5|7|-nucleoFeet 33,11 -nucleoPilot guion -nucleoGuion WalkLeftTo:2
+z-bosque|B7|@B|0.6|7|-nucleoPurified B7 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags B10:boss -nucleoFeet 8,18 -nucleoPilot guion -nucleoGuion WalkTo:50
+z-setas|B2|@S|0.6|7|-nucleoPurified B2 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags B10:boss -nucleoFeet 22,22 -nucleoPilot guion -nucleoGuion WalkTo:31,WalkTo:46
+z-lagos|L1|@L|0.6|7|-nucleoFeet 19,14 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:24,WalkTo:44
+z-aguas|M6|@M|0.4|7|-nucleoFeet 26,10 -nucleoPilot guion -nucleoGuion WalkTo:42
+z-aguas-purif|M6|@M|0.4|6|-nucleoPurified M6 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags M3:boss -nucleoFeet 26,10 -nucleoPilot guion -nucleoGuion WalkTo:42
+z-hornos|F1|@F|0.6|7|-nucleoFeet 24,12 -nucleoPelea -nucleoPilot guion -nucleoGuion WalkTo:39
+z-hornos-pisoton|F7|@F|0.6|6|-nucleoFeet 25,12 -nucleoPilot guion -nucleoGuion JumpAt:33,Stomp:0.22,WalkTo:47
+z-sima|S2|@S|0.6|7|-nucleoFeet 24,16 -nucleoPelea -nucleoPilot guion -nucleoGuion WalkTo:54
+z-cornisa|K1|@K|0.6|7|-nucleoLifeNear -nucleoFeet 36,8 -nucleoPilot guion -nucleoGuion JumpAt:47.5,WalkTo:80
+z-ruinas|R2|@R|0.6|7|-nucleoFeet 33,12 -nucleoPilot guion -nucleoGuion WalkTo:62
+z-pozo|H1|@R|0.6|7|-nucleoPilot guion -nucleoGuion WalkTo:40
+z-nucleo|N1|@H|0.6|7|-nucleoPilot guion -nucleoGuion WalkTo:40
+z-ola|G4|@G|1.4|6|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 4,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:6.2,WalkTo:19.5
+z-florece|B6|@B|0.6|6|-nucleoBloomAt 0.9 -nucleoFeet 2,19 -nucleoPilot guion -nucleoGuion WalkTo:36
+# --- jefes: el piloto de combate
+j-g11|G11|@B|10.0|8|-nucleoPilot jefe-ataques
+j-b10|B10|PURIFICAR,LIANAS,CARGA|5.0|8|-nucleoPilot jefa
+j-l8|L8|@L|8.0|8|-nucleoPilot combate -nucleoPilotReaction 0.9 -nucleoPilotTerco
+j-m3|M3|@M|2.5|8|-nucleoPilot combate -nucleoPilotReaction 0.9 -nucleoPilotTerco
+j-f6|F6|@F|2.0|8|-nucleoFeet 20,24 -nucleoPilot combate -nucleoPilotReaction 0.9 -nucleoPilotTerco
+j-r9|R9|@R|2.5|8|-nucleoPilot combate -nucleoPilotReaction 0.9 -nucleoPilotTerco
+j-n2|N2|@H|2.5|8|-nucleoPilot combate -nucleoPilotReaction 0.9 -nucleoPilotTerco
+# --- momentos: entrada, muerte y barrera de jefe; purificar
+m-g11-entrada|G11|@F|0.8|4|-nucleoAt 28,3 -nucleoBossIntroAt 1 -nucleoBossIntro long
+m-f6-muerte|F6|@F|5.6|4|-nucleoAt 18,3 -nucleoBossIntroAt 1 -nucleoBossKillAt 6.5
+m-g11-barrera|G11|@F|5.4|4|-nucleoAt 36,3 -nucleoBossIntroAt 1 -nucleoBossWake 40 -nucleoBossKillAt 2.2
+m-costra|G1|@G|5.8|5|-nucleoPilot costra
