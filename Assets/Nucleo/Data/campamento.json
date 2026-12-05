@@ -3284,13 +3284,13 @@
    4.0
   ],
   "edge": 0.35,
-  "exposure": 1.0,
+  "exposure": 1.15,
   "lift": 0.006,
   "rim": 0.65,
   "rimGap": 0.4,
   "steps": 3,
   "color": "f5b45c",
-  "colorK": 0.3,
+  "colorK": 0.34,
   "far": 0.15
  },
  "_growth": "design/narrativa/mundo-vivo.md part C: 'stages' set campamento:etapa:N at 25/50/75/100 % of Completion; 'extras' show while every 'need' holds (keys or flag:<id>), each appearing when the friend finishes the line that tells it; 'chalk' is the map of the descent on the rock behind the awning (one band per cured zone, top to bottom, colours from mundo-vivo.json). The four objects of part B (RASTRO_*) show once the friend has talked about them (rastro-* lines); the same looks lie in the rooms.",

@@ -948,6 +948,7 @@ namespace Nucleo.World
             kit.opening.SetColor("_Color", Hex(b.def.opening).linear); kit.opening.SetFloat("_Intensity", b.def.openingIntensity);
             Shader.SetGlobalVector("_NucleoOpeningColor", Hex(b.def.opening).linear); // haze and rim light toward the opening
             kit.leafFall.SetColor("_Color", Hex(b.def.leaf).linear);
+            kit.mote.SetColor("_Color", Hex(string.IsNullOrEmpty(bd.motes) ? DefaultMotes : bd.motes).linear); // BiomeDef.motes
             // each zone's own fog banks and vines (salas-flojas): the cave's teal and green only where they belong
             kit.fog.SetColor("_Color", Hex(string.IsNullOrEmpty(bd.fogBank) ? DefaultFogBank : bd.fogBank).linear);
             Ramp(kit.plants, bd.vine, CaveVine, 0f);
@@ -959,6 +960,8 @@ namespace Nucleo.World
             if (kit.shaftDim != null) { kit.shaftDim.SetColor("_Color", Hex(rays).linear); kit.shaftDim.SetFloat("_Intensity", raysK * 0.5f); }
         }
 
+        /// <summary>The cave's fireflies (biomes without their own <c>motes</c>).</summary>
+        const string DefaultMotes = "c8f07a";
         /// <summary>The cave's fog banks and vine strands (biomes without their own <c>fogBank</c>, <c>vine</c>).</summary>
         const string DefaultFogBank = "9fd8c8";
         static readonly string[] CaveVine = { "1d4a2c", "2b6b35", "3e8c3a", "8ac74b" };

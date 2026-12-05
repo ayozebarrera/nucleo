@@ -3,8 +3,12 @@
  "name": "Aguas muertas",
  "music": "theme_aguas",
  "fog": "1b2430",
- "opening": "8fa6b8",
- "openingIntensity": 0.06,
+ "opening": "8fb0c8",
+ "openingIntensity": 0.14,
+ "openingHeight": 0.8,
+ "halo": "9fd6ee",
+ "haloK": 0.12,
+ "motes": "b8dcf0",
  "backPalette": [
   "05080c",
   "080d13",
@@ -526,21 +530,73 @@
    "noOutline": true,
    "rim": 0,
    "band": ""
+  },
+  {
+   "name": "drownedStone",
+   "colors": [
+    "34485a",
+    "4a6072",
+    "6f8696",
+    "a6bccb"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "back"
+  },
+  {
+   "name": "drownedMid",
+   "colors": [
+    "1d2c3a",
+    "263848",
+    "4a6072",
+    "6f8696"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.55,
+   "band": "mid"
+  },
+  {
+   "name": "algae",
+   "colors": [
+    "0f2a38",
+    "1f5a70",
+    "4fa0c0",
+    "8fd0e8"
+   ],
+   "mask": "",
+   "emission": "9fe0f5",
+   "emissionK": 0.45,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "band": ""
   }
  ],
  "slots": [
   {
    "slot": "far.trees",
    "models": [
-    "proc:lean",
-    "proc:tall"
+    "proc:hall",
+    "proc:column",
+    "proc:hall"
    ],
-   "material": "treeSil",
+   "material": "drownedStone",
    "leaves": "",
-   "density": 0.5,
+   "density": 1.0,
    "minH": 10,
-   "maxH": 18,
-   "note": "drowned dead trunks in the far dark",
+   "maxH": 16,
+   "note": "arte-zonas 2026-12-05: the drowned halls of the giant in the far dark, bays of columns and arches of the stone people sunk in the black water, in rhythm (proc:hall); the dead trunks stay in the mid band",
    "yawJitter": 8,
    "keepHeight": true
   },
@@ -552,7 +608,7 @@
    "density": 1.0,
    "minH": 1,
    "maxH": 2,
-   "note": ""
+   "note": "arte-zonas 2026-12-05: the surface far above (openingHeight 0.95): a faint pale glow at the top that rims the silhouettes"
   },
   {
    "slot": "far.rays",
@@ -595,10 +651,10 @@
    ],
    "material": "midBark",
    "leaves": "",
-   "density": 0.7,
+   "density": 0.5,
    "minH": 6,
    "maxH": 10,
-   "note": "dead trees standing in the black water",
+   "note": "dead trees standing in the black water, some with glowing algae (mid.algae)",
    "yawJitter": 10,
    "keepHeight": true
   },
@@ -620,15 +676,15 @@
   {
    "slot": "mid.boulders",
    "models": [
-    "gate-rock"
+    "proc:hall"
    ],
-   "material": "ruinMid",
+   "material": "drownedMid",
    "leaves": "",
-   "density": 0.4,
-   "minH": 3,
-   "maxH": 5,
-   "note": "",
-   "yawJitter": 8,
+   "density": 0.7,
+   "minH": 7,
+   "maxH": 11,
+   "note": "arte-zonas 2026-12-05: closer bays of the drowned halls, half sunk, darker; algae hang from their arches",
+   "yawJitter": -1,
    "keepHeight": false
   },
   {
@@ -865,10 +921,10 @@
    "models": [],
    "material": "",
    "leaves": "",
-   "density": 0.15,
+   "density": 0.7,
    "minH": 1,
    "maxH": 2,
-   "note": "",
+   "note": "arte-zonas 2026-12-05: slow pale motes drifting over the dead water (BiomeDef.motes)",
    "yawJitter": -1,
    "keepHeight": false
   },
@@ -905,6 +961,30 @@
    "minH": 1,
    "maxH": 2,
    "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "mid.algae",
+   "models": [],
+   "material": "algae",
+   "leaves": "",
+   "density": 0.7,
+   "minH": 1.2,
+   "maxH": 3.0,
+   "note": "arte-zonas 2026-12-05: pale-blue glowing algae hanging from the halls' arches and the drowned trunks (RoomView.AlgaeTuft), each tuft with a stepped halo (halo, haloK); density = share of trunks that carry some",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "air.mist",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 2.2,
+   "maxH": 4.0,
+   "note": "arte-zonas 2026-12-05: mist in three layers between the planes (RoomView.BuildMist), so each plane of the halls stands out of the one behind",
    "yawJitter": -1,
    "keepHeight": false
   },
@@ -981,15 +1061,15 @@
   {
    "slot": "far.trees@arboleda",
    "models": [
-    "proc:lean",
-    "proc:tall"
+    "proc:hall",
+    "proc:column"
    ],
-   "material": "treeSil",
+   "material": "drownedStone",
    "leaves": "",
    "density": 0.9,
    "minH": 10,
    "maxH": 18,
-   "note": "M1: more dead silhouettes behind the grove",
+   "note": "M1: the grove stands in front of the drowned halls (arte-zonas 2026-12-05)",
    "yawJitter": -1.0,
    "skyOnly": false,
    "keepHeight": false,
@@ -1048,15 +1128,16 @@
   {
    "slot": "far.trees@galeria",
    "models": [
+    "proc:hall",
     "proc:hang",
-    "proc:spire"
+    "proc:hall"
    ],
-   "material": "treeSil",
+   "material": "drownedStone",
    "leaves": "",
    "density": 0.9,
    "minH": 6,
    "maxH": 10,
-   "note": "M2: stalactites and spires in the haze",
+   "note": "M2: halls and stalactites in the haze (arte-zonas 2026-12-05)",
    "yawJitter": -1.0,
    "skyOnly": false,
    "keepHeight": false,
@@ -1154,14 +1235,15 @@
   {
    "slot": "mid.boulders@lago",
    "models": [
+    "proc:hall",
     "proc:spire"
    ],
-   "material": "ruinMid",
+   "material": "drownedMid",
    "leaves": "",
    "density": 0.8,
    "minH": 4,
    "maxH": 7,
-   "note": "M6: rock needles standing out of the lake",
+   "note": "M6: rock needles and a bay of the halls standing out of the lake (arte-zonas 2026-12-05)",
    "yawJitter": -1.0,
    "skyOnly": false,
    "keepHeight": false,
@@ -1186,14 +1268,15 @@
   {
    "slot": "far.trees@lago",
    "models": [
-    "proc:lean"
+    "proc:hall",
+    "proc:column"
    ],
-   "material": "treeSil",
+   "material": "drownedStone",
    "leaves": "",
-   "density": 0.3,
+   "density": 0.6,
    "minH": 10,
    "maxH": 16,
-   "note": "M6: the lake opens: few far trees",
+   "note": "M6: the lake opens on the far halls (arte-zonas 2026-12-05)",
    "yawJitter": -1.0,
    "skyOnly": false,
    "keepHeight": false,

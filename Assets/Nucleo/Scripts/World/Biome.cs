@@ -123,6 +123,15 @@ namespace Nucleo.World
         public string rays = ""; public float raysIntensity = 0.07f;
         /// <summary>Opening glow strength.</summary>
         public float openingIntensity = 0.32f;
+        /// <summary>Height of the far.opening glow in caves, as a share of the room's height (arte-zonas 2026-12-05: the
+        /// Aguas' surface far above sits at the top). Default 0.55, slightly above the middle.</summary>
+        public float openingHeight = 0.55f;
+        /// <summary>Colour (hex) and strength of the stepped halo round each glowing piece of the biome (arte-zonas
+        /// 2026-12-05: the Lagos' ceiling and vault crystals, the Aguas' algae); empty or 0 = no halos.</summary>
+        public string halo = ""; public float haloK = 0f;
+        /// <summary>Colour (hex) of the air's motes (air.fireflies); empty keeps the cave's green-yellow fireflies
+        /// (arte-zonas 2026-12-05: the Aguas' slow pale motes).</summary>
+        public string motes = "";
         /// <summary>Molten falls (salas-flojas-4, F3 the forge): colour (hex) and strength of the stepped additive glow
         /// round a room scene's own falls (mid.falls density 2 or more) and over its braziers; empty = none. Point light
         /// on screen instead of raising the room's exposure (capped at 1.4 by RoomArtDayTests).</summary>

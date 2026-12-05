@@ -277,7 +277,7 @@ namespace Nucleo.World
                 float gw = Mathf.Max(13f, Grid.W * 0.42f), gh = Mathf.Max(12f, Grid.H * 0.8f);
                 if (Def.sky) { gw = 11f; gh = 11f; }
                 openingX = Grid.W * (0.35f + 0.3f * H01(1, 2, 3)); openingW = gw;
-                float oy = Def.sky ? Grid.H * 0.92f : Grid.H * 0.55f; // in the open the glow is the moon, high in the sky
+                float oy = Def.sky ? Grid.H * 0.92f : Grid.H * (kit.biome != null ? kit.biome.openingHeight : 0.55f); // in the open the glow is the moon, high in the sky; in a cave BiomeDef.openingHeight
                 // under the sky the opening is the moon: a full disc and a soft round halo (PrologueSets.MoonMaterial)
                 if (Def.sky) Put("Moon", Quad(gw, gw), MoonMaterial(), new Vector3(openingX, oy, 15f), false);
                 else Put("Opening", Quad(gw, gh), kit.opening, new Vector3(openingX, oy, 15f), false);
@@ -349,6 +349,8 @@ namespace Nucleo.World
                         if (Mathf.Abs(x - fc.x) < need) { x = fc.x + (x >= fc.x ? need : -need); baseY = BandTop(0, x) - 0.6f; }
                     }
                 PutSlot(mt, mm, new Vector3(x, baseY, z), th, k * 83f, k * 37 + 400, crown);
+                // a drowned trunk may carry glowing algae (mid.algae, Aguas muertas)
+                if (!string.IsNullOrEmpty(mm) && !mm.StartsWith("proc:")) TrunkAlgae(new Vector3(x, baseY, z), th, z, k + 900, null);
                 treeXs.Add(new Vector2(x, z));
             }
 
@@ -433,6 +435,7 @@ namespace Nucleo.World
                     Put("FallPool", Quad(FallPoolSize * 1.6f, FallPoolSize), FallGlowMat(1f), new Vector3(endX, bottom + 0.6f, fz - 0.3f), false);
                 }
             }
+            BuildMist(); // air.mist: layered mist between the planes (Aguas muertas, RoomDressing.Drowned.cs)
         }
 
         /// <summary>mid.falls ribbon: length of a segment (m), width at the crack as a factor of the full width, width
@@ -599,48 +602,6 @@ namespace Nucleo.World
             }
         }
 
-        /// <summary>Height share of a vault crystal cluster against the slot's spire size (proc:crystal).</summary>
-        const float VaultCrystalShare = 0.6f;
-
-        /// <summary>ceil.crystals (optional slot; the Lagos by day, lagos-dia 2026-12-04): big glowing crystal clusters
-        /// hanging from the room's roof, each a composed piece (<see cref="ProcMesh.CrystalCluster"/>), spaced along the
-        /// roof (never two side by side), just behind the play plane so the golem passes in front, and under each one a
-        /// shaft of its light falling to the ground (the biome's ray colour). Decoration only: no colliders.</summary>
-        void CeilingCrystals()
-        {
-            var cs = Slot("ceil.crystals");
-            if (cs.density <= 0f || ceilings.Count == 0) return;
-            // the roof: ceiling cells with only rock above them (not the underside of a platform)
-            var roof = new List<Vector2Int>();
-            foreach (var c in ceilings)
-            {
-                bool top = true;
-                for (int yy = c.y + 1; yy < Grid.H && top; yy++) top = IsRock(Grid.At(c.x, yy));
-                if (top && c.x > 0 && c.x < Grid.W - 1) roof.Add(c);
-            }
-            roof.Sort((a, b) => a.x.CompareTo(b.x));
-            float gap = CrystalSpacing / cs.density, next = 1f + gap * 0.4f * H01(1, 2, 150);
-            int k = 0;
-            foreach (var c in roof)
-            {
-                if (c.x < next) continue;
-                float clear = c.y - GroundBelow(c.x, c.y);
-                float len = Mathf.Min(Size(cs, H01(c.x, c.y, 151)), clear * CrystalClearShare);
-                if (len < cs.minH * 0.6f) continue;
-                float z = CrystalZ0 + (CrystalZ1 - CrystalZ0) * H01(c.x, c.y, 152);
-                var top = new Vector3(c.x + 0.5f, c.y + 0.35f, z);
-                var go = Put("CeilingCrystals", ProcMesh.CrystalCluster(seed * 13 + c.x * 7 + c.y, len), M(cs.material), top, false);
-                go.transform.localRotation = Quaternion.Euler(180f, (H01(c.x, c.y, 153) - 0.5f) * 50f, (H01(c.x, c.y, 154) - 0.5f) * 16f);
-                if (kit.shaft != null && clear > len + 1.5f) CrystalRay(top + new Vector3(0f, -len * 0.7f, CrystalRayBehind), clear - len * 0.7f, len, k);
-                next = c.x + gap * (0.8f + 0.5f * H01(c.x, c.y, 155));
-                k++;
-            }
-        }
-
-        /// <summary>ceil.crystals: cells between clusters (at density 1), share of the free height a cluster may take,
-        /// depth range (m behind the play plane) and how far behind its cluster the shaft of light falls.</summary>
-        const float CrystalSpacing = 9f, CrystalClearShare = 0.42f, CrystalZ0 = 0.9f, CrystalZ1 = 2.2f, CrystalRayBehind = 0.4f;
-
         // A shaft of a crystal's light: a quad from under the cluster to the ground, widening a little on its way down.
         void CrystalRay(Vector3 top, float len, float size, int k)
         {
@@ -792,10 +753,8 @@ namespace Nucleo.World
                     // a crystal cluster of the vault (the Lagos by day, lagos-dia): hanging from above the room's ceiling
                     // into the haze, in the slot's leaves material (its glowing crystal); a little shorter than the
                     // spires so the vault reads as clusters, not a second row of stalactites
-                    go = Put("VaultCrystals", ProcMesh.CrystalCluster(sd, height * VaultCrystalShare), leaves,
-                        new Vector3(local.x, Grid.H + 1.5f, local.z), false);
-                    go.transform.localRotation = Quaternion.Euler(0f, turn, 180f);
-                    return go;
+                    // arte-zonas (2026-12-05): a group of clusters, some on a rock stalk, each with its halo (RoomDressing.Vault.cs)
+                    return PutVault(s, local, crown > 0f ? crown : height, k, turn); // a stretched pick keeps its own size
                 case "heart":
                     // a crystal cluster of the giant's heart (the Pozo and the Núcleo, salas-flojas-3): standing on the
                     // band's hill and glowing in the slot's leaves material, the light that rises from below at the end of
@@ -822,6 +781,9 @@ namespace Nucleo.World
                     return go;
                 case "mushroom":
                     return PutMushroom(s, local, height, k, turn);
+                case "hall":
+                    // a bay of a drowned hall of the giant (Aguas muertas, arte-zonas): RoomDressing.Drowned.cs
+                    return PutHall(s, local, crown > 0f ? crown : height, k, turn);
                 case "arch":
                     go = Put("SoftArch", ProcMesh.Arch(sd, height), M(s.material), local, false);
                     go.transform.localRotation = Quaternion.Euler(0f, turn * 0.3f, 0f);
