@@ -99,6 +99,24 @@ namespace Nucleo.World
             return true;
         }
 
+        // -nucleoInvTour "PURIFICAR@0.3,AGUA@0.7,TREPAR@1.1": the inventory cursor moves to each tile at that capture
+        // time (trailer shots of the inventory page, tools/press/trailer.sh). Ids or kinds, as -nucleoInvSel.
+        int invTourNext;
+        void InvTour()
+        {
+            string arg = ArgValue("-nucleoInvTour", "");
+            if (arg == "") return;
+            var parts = arg.Split(',');
+            if (invTourNext >= parts.Length) return;
+            var p = parts[invTourNext].Split('@');
+            float at = p.Length > 1 && float.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : 0f;
+            float t = ShotClock - float.Parse(ArgValue("-nucleoRecordFrom", "0"), CultureInfo.InvariantCulture);
+            if (t < at) return;
+            mapScreen.Inventory.Select(p[0].Trim());
+            Nucleo.Audio.NucleoAudio.Ui("ui_move");
+            invTourNext++;
+        }
+
         // Trailer captions over the running game (press, tools/press/trailer.sh). -nucleoCaptionOver <loc key>: a short
         // claim in the kit's amber title letters (PixelUi.Title, scale 2; a line break gives two lines) centred on the screen, with a carved line
         // and the crystal under it on a soft dark band so it reads on bright rooms; -nucleoCaptionIn <s>

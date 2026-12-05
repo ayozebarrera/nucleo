@@ -628,6 +628,14 @@ namespace Nucleo.World
                     S(PilotGiantInput.Kind.ClimbTo, 14.6f), S(PilotGiantInput.Kind.ClimbDown, 4f), S(PilotGiantInput.Kind.Wait, 0.8f), S(PilotGiantInput.Kind.Stomp, 0.4f), S(PilotGiantInput.Kind.Wait, 5f) },
                     () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel));
             }
+            else if (pilotName == "guion" && Arg("-nucleoPelea"))
+            {
+                // Trailer shots (tools/press/trailer.sh) with -nucleoPelea: the script's steps, fighting whatever small
+                // enemy comes within a punch on the way (RouteThreat), like a player would.
+                src = new RoutePilot(new Dictionary<string, List<PilotGiantInput.Step>> { [ArgValue("-nucleoRoom", "")] = ParseGuion(ArgValue("-nucleoGuion", "")) },
+                    () => room != null ? room.Def.id : null, () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel))
+                    { Threat = RouteThreat, Facing = () => giant.Motor.Facing };
+            }
             else if (pilotName != "" && !pilotName.StartsWith("-")) src = new PilotGiantInput(PilotScript(pilotName), () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel),
                 () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
             else if (Arg("-nucleoPilot"))
@@ -2934,6 +2942,7 @@ namespace Nucleo.World
             if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, Loc.RoomName(room.Def));
             if (rootScreen.Open) rootScreen.Draw(state, zones, room.Def.id, mapScreen);
             if (shopScreen.Open) shopScreen.Draw(shop, vetaCatalog, state);
+            if (showMap) InvTour();
             if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets, vetaCatalog, zones, abilityCatalog);
             if (talking != null) { PixelUi.Begin(); DrawDialogue(PixelUi.Width, PixelUi.Height); PixelUi.End(); }
             if (abilityPanel.Open) abilityPanel.Draw();

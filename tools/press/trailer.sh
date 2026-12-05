@@ -29,7 +29,7 @@ esac; shift; done
 PLAN="$ROOT/tools/press/trailer-planos.txt"
 WORK="$ROOT/Builds/press-tmp"; FRAMES="$WORK/frames"; SEG="$WORK/seg-$LANG_ARG"
 # shots that carry text are recorded per language
-fdir() { if [[ "$2" == *-nucleoCaptionOver* || "$2" == *-nucleoLabel* || "$2" == *-nucleoBossHud* ]]; then echo "$FRAMES/$1-$LANG_ARG"; else echo "$FRAMES/$1"; fi; }
+fdir() { if [[ "$2" == *-nucleoCaptionOver* || "$2" == *-nucleoLabel* || "$2" == *-nucleoBossHud* || "$2" == *-nucleoMap* ]]; then echo "$FRAMES/$1-$LANG_ARG"; else echo "$FRAMES/$1"; fi; }
 mkdir -p "$FRAMES" "$SEG" "$(dirname "$OUT")"
 BPM=60
 dur() { # "<n>b" -> seconds at the current section's BPM; plain seconds stay
@@ -131,7 +131,14 @@ MUS="$ROOT/Assets/Audio/Music"; inputs=(); filt=""; labels=""; i=0
 while read -r sname track off fin fout f0 f1; do
   s0=$(echo "$f0 / 30" | bc -l); len=$(echo "($f1 - $f0) / 30" | bc -l)
   tgt=-18; [[ "$sname" == b ]] && tgt=-15
-  "$FF" -nostdin -loglevel error -y -stream_loop -1 -ss "$off" -i "$MUS/$track.wav" -t "$len" -ac 2 -ar 48000 "$SEG/m-$sname.wav"
+  src="$MUS/$track.wav"
+  if [[ "$track" == @* ]]; then # a cue composed for the trailer (tools/audio/synth/gen_<name>.py), rendered here
+    src="$WORK/${track#@}.wav"
+    PYA="${NUCLEO_AUDIO_PY:-$ROOT/tools/audio/.venv/bin/python}"
+    [[ -x "$PYA" ]] || { echo "no numpy python at $PYA (tools/audio/build.sh creates it; or set NUCLEO_AUDIO_PY)"; exit 1; }
+    (cd "$ROOT/tools/audio/synth" && "$PYA" "gen_${track#@}.py" "$src")
+  fi
+  "$FF" -nostdin -loglevel error -y -stream_loop -1 -ss "$off" -i "$src" -t "$len" -ac 2 -ar 48000 "$SEG/m-$sname.wav"
   lufs=$("$FF" -nostdin -hide_banner -i "$SEG/m-$sname.wav" -af ebur128 -f null - 2>&1 | awk '/I:/{v=$2} END{print v}')
   gain=$(echo "$tgt - ($lufs)" | bc -l)
   ms=$(printf '%.0f' "$(echo "$s0 * 1000" | bc -l)")
