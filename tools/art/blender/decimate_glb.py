@@ -3,7 +3,7 @@ as eyes survive), keep skeleton, weights, materials and animations.
 blender -b -P decimate_glb.py -- <in.glb> <out.glb> <target_tris> [min_per_part] [collapse|nosym|unsubdiv:<n>]
 Seams are welded first (else the collapse shatters thin limbs) and every face split last (flat facets).
 
-The ranita (fauna-2): Quaternius "Frog" (Poly Pizza 9Z2V8fpazF, CC0), 4920 -> 475 triangles:
+The ranita (fauna-2): Quaternius "Frog" (Poly Pizza 9Z2V8fpazF, CC0), 4920 -> 471 triangles:
   /Applications/Blender.app/Contents/MacOS/Blender -b -P tools/art/blender/decimate_glb.py -- frog.glb frog-dec.glb 460
   tools/art/bake_creature.py frog-dec.glb Assets/Art/Models/Fauna/ranita.bytes \
       --clip "FrogArmature|Frog_Idle=idle@10" --clip "FrogArmature|Frog_Jump=hop@15"
