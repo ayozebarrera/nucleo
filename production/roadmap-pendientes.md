@@ -4,6 +4,24 @@
 > Última actualización: 2026-12-05.
 > Estados: **[en marcha]**, **[siguiente]**, **[cola]**, **[decide el desarrollador]**, **[jugar/escuchar]**.
 
+## 0. Cola actual (2026-12-05, tarde)
+
+1. **Rayos de luz que se mueven** **[en marcha]** (rama `luz-rayos`): sutiles pero visibles. Paralaje con la cámara, balanceo, respiración y polvo que cruza el haz.
+2. **Jefes con inicio y fin** **[siguiente]**:
+   - **Entrada:** la cámara se centra en el jefe y entran las franjas de cine. Ruge con sacudida y aparece su nombre grande con un subtítulo. Son 2–3 s sin control y la música arranca con el rugido. La revancha tiene una entrada corta.
+   - **Muerte:** congelado breve, cámara lenta, destello, sacudida y silencio de la música. El jefe revienta en fragmentos y luz, y luego vienen su derrota y la purificación.
+   - **Barreras:** el combate cierra la sala con algo de la zona (raíces, rejas o rocas). Solo está cerrada con el jefe vivo y el combate en marcha. Al vencerlo se abre para siempre. Si el gólem muere o se recarga la partida, se reinicia abierta y se vuelve a cerrar al empezar el combate.
+2b. **Mecánica propia de cada jefe** **[cola, aprobado 2026-12-05]**: primero la revisa game-designer, para los números y para no romper lo que ya funciona.
+   - **G11:** los bloques del derrumbe sirven de plataformas temporales; el núcleo queda expuesto tras el martillazo y un golpe ahí hace daño doble.
+   - **B10:** en fase 2 brotan setas en la arena para esquivar el abanico y caerle encima.
+   - **L8:** en fase 2 se rompe un islote; pegarle en la cabeza en el aire la derriba.
+   - **M3:** en fase 2 sube el agua y parte del combate es nadando.
+   - **F6:** si su embestida pasa por un crisol lleno, se quema y queda aturdido.
+   - **R9:** los pilares de la fase 2 sirven de plataformas para atacarle desde arriba.
+   - **N2:** en la fase 3, un momento en que copia la última habilidad que usó el jugador.
+3. **Hoja de biomas** **[cola]**: una imagen vertical con todas las zonas y biomas (no todas las salas). Una captura por zona, apiladas de arriba abajo en orden de profundidad, para revisar la luz y retocar zonas. Se manda al móvil.
+4. **Rehacer el tráiler** **[espera: después de todo lo anterior y de que el desarrollador vea la hoja de biomas]**, con la luz y los jefes nuevos: el mismo guion y la música C. `trailer.mp4` queda fuera de git (ya hay 4 versiones en el historial).
+
 ## 1. Más vida en el mundo (aprobado por el desarrollador el 2026-12-04, los 6 puntos)
 
 1. **El mundo reacciona al gólem**: **HECHO** y fusionado. Lo flojo:
