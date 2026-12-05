@@ -83,6 +83,46 @@
       ]
     },
     {
+      "id": "rastro-farol",
+      "once": true,
+      "needKeys": [
+        "RASTRO_FAROL"
+      ],
+      "lines": [
+        "Es de la primera bajada. Yo llevaba uno igual."
+      ]
+    },
+    {
+      "id": "rastro-muneco",
+      "once": true,
+      "needKeys": [
+        "RASTRO_MUNECO"
+      ],
+      "lines": [
+        "Esto lo tallé yo. Lo perdí aquí abajo, de pequeño."
+      ]
+    },
+    {
+      "id": "rastro-cuerda",
+      "once": true,
+      "needKeys": [
+        "RASTRO_CUERDA"
+      ],
+      "lines": [
+        "Con cuerdas así bajaban a los niños. A por piedras."
+      ]
+    },
+    {
+      "id": "rastro-cometa",
+      "once": true,
+      "needKeys": [
+        "RASTRO_COMETA"
+      ],
+      "lines": [
+        "Las veíamos caer al vacío. Nunca volvía ninguna."
+      ]
+    },
+    {
       "id": "recuerdo-1",
       "once": true,
       "paced": true,
@@ -168,6 +208,119 @@
       ],
       "lines": [
         "Traes polvo de piedra tallada. ¿Es de tu casa?"
+      ]
+    },
+    {
+      "id": "brizna-aguas",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:M3:boss"
+      ],
+      "lines": [
+        "Hueles a agua quieta. Pero hay algo que brilla."
+      ]
+    },
+    {
+      "id": "brizna-hornos",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:F6:boss"
+      ],
+      "lines": [
+        "Traes brasas encima. Mi fuego ya no se apaga."
+      ]
+    },
+    {
+      "id": "brizna-sima",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:zona:S:curada"
+      ],
+      "lines": [
+        "Tienes esporas en los hombros. Brillan como setas."
+      ]
+    },
+    {
+      "id": "brizna-cornisa",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:zona:K:curada"
+      ],
+      "lines": [
+        "¿Has visto el cielo? Traes una pluma."
+      ]
+    },
+    {
+      "id": "tras-guardiana",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:B10:boss"
+      ],
+      "lines": [
+        "Caen hojas doradas por la grieta. Del bosque, ¿no?"
+      ]
+    },
+    {
+      "id": "etapa-mesa",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:campamento:etapa:1"
+      ],
+      "lines": [
+        "He montado una mesa. Por si traes más cosas."
+      ]
+    },
+    {
+      "id": "etapa-casa",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:campamento:etapa:2"
+      ],
+      "lines": [
+        "Esto ya parece una casa. ¿A que sí?"
+      ]
+    },
+    {
+      "id": "etapa-hogar",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:campamento:etapa:3"
+      ],
+      "lines": [
+        "Ya casi no me acuerdo de arriba."
+      ]
+    },
+    {
+      "id": "etapa-sitio",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:campamento:etapa:4"
+      ],
+      "lines": [
+        "Te he hecho sitio. Por si algún día te quedas."
+      ]
+    },
+    {
+      "id": "peticiones-todas",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:dlg:trae-piedra",
+        "flag:dlg:trae-semilla",
+        "flag:dlg:trae-agua",
+        "flag:dlg:trae-brujula"
+      ],
+      "lines": [
+        "Ya no me falta nada. Solo que vuelvas."
       ]
     },
     {
@@ -293,8 +446,7 @@
         "FUERZA"
       ],
       "lines": [
-        "Has vuelto más fuerte. ¿Te acuerdas de esas paredes con vetas ámbar de la grieta?",
-        "Ahora quizá puedas abrirte paso por ellas."
+        "Gotea agua clara del techo. Antes goteaba negra."
       ],
       "once": true
     },

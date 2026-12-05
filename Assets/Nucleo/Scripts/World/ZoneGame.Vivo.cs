@@ -1,0 +1,135 @@
+using System.Collections;
+using System.Globalization;
+using Nucleo.Gameplay;
+using UnityEngine;
+
+namespace Nucleo.World
+{
+    // Purifying shows in the world (design/narrativa/mundo-vivo.md, part A): the glue between the rules (LivingWorld),
+    // the room build (RoomKit.look, RoomRevival), the zone light (ZoneLightDriver.CuredK) and the music. QA:
+    // -nucleoRests <n> (the rests counter), -nucleoLifeSeen <n> (rooms forced clean by -nucleoPurified were last seen at
+    // level n: -1 shows the reveal; default: their level, no reveal), -nucleoLifeAge <n> (they were cleaned n rests ago),
+    // -nucleoBloomAt <s> (cure the current room's corruption at s, to watch the live bloom).
+    public sealed partial class ZoneGame
+    {
+        LivingWorldConfig livingCfg;
+        /// <summary>The rules' data (mundo-vivo.json).</summary>
+        public LivingWorldConfig LivingCfg => livingCfg ??= LivingWorldConfig.FromJson(Resources.Load<TextAsset>("mundo-vivo")?.text);
+
+        LivingWorld.Look roomLook;
+        int livingFlagCount = -1;
+        bool zoneCuredHere;
+        float curedLightK, curedLightTarget, curedLightSpeed;
+        float bloomAt = -1f;
+
+        /// <summary>A save just loaded (or made): its records brought up to date (A.4, old saves load grown).</summary>
+        void LivingLoaded()
+        {
+            if (LivingWorld.Migrate(state, zones, LivingCfg)) Debug.Log($"[Vivo] old save migrated: {state.roomLife.Count} clean rooms loaded grown");
+            livingFlagCount = -1;
+            CampStages();
+        }
+
+        /// <summary>QA arguments, after -nucleoPurified / -nucleoFlags have been applied.</summary>
+        void LivingArgs(System.Collections.Generic.IEnumerable<string> purifiedRooms)
+        {
+            if (int.TryParse(ArgValue("-nucleoRests", ""), out int rests)) state.rests = Mathf.Max(0, rests);
+            bool seenArg = int.TryParse(ArgValue("-nucleoLifeSeen", ""), out int seen);
+            int.TryParse(ArgValue("-nucleoLifeAge", "0"), out int age);
+            foreach (var id in purifiedRooms)
+            {
+                state.roomLife.RemoveAll(m => m.room == id);
+                state.roomLife.Add(new LivingRoomMark { room = id, since = state.rests - Mathf.Max(0, age), seen = seenArg ? seen : 99 });
+            }
+            LivingWorld.UpdateZoneFlags(zones, state, LivingCfg);
+            bloomAt = float.Parse(ArgValue("-nucleoBloomAt", "-1"), CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Before a room is built: its life state goes on the kit (densities, fauna) and is recorded as seen.</summary>
+        void LivingBeforeBuild(RoomDef def, bool storySet)
+        {
+            var cfg = LivingCfg;
+            if (!storySet && def.id == "G1") CampStages(); // mundo-vivo.md C.5: checked on entering G1 and on loading
+            roomLook = storySet ? new LivingWorld.Look(RoomLifeState.Clean, 0, 0, false) : LivingWorld.Enter(def, zone, state, cfg);
+            kit.look = new RoomLook { Look = roomLook, Scales = LivingWorld.Scales(roomLook.Level, zone.zone, cfg), CorruptCritters = cfg.corruptCritters };
+            zoneCuredHere = !storySet && LivingWorld.CuredHere(zone, def.id, state, cfg);
+            curedLightK = curedLightTarget = zoneCuredHere ? 1f : 0f;
+            livingFlagCount = state.flags.Count;
+            if (!storySet) Debug.Log($"[Vivo] {def.id} {roomLook} rests={state.rests} zoneCured={zoneCuredHere}");
+        }
+
+        /// <summary>After the build: sprouts, the reveal.</summary>
+        void LivingAfterBuild()
+        {
+            kit.look = null; // the title's and the told scenes' sets are built without it
+            var rev = room.gameObject.AddComponent<RoomRevival>();
+            rev.Init(room, LivingCfg, roomLook, roomLook.State == RoomLifeState.Corrupt ? new System.Collections.Generic.List<Vector2Int>() : LivingWorld.CuredCells(room.Def, state), false);
+        }
+
+        /// <summary>The music of the zone, or its living variant once the zone is cured here (A.3; a missing clip keeps it).</summary>
+        string LivingMusic(Nucleo.Audio.NucleoAudio a, RoomDef def, string music)
+        {
+            if (!LivingWorld.CuredHere(zone, def.id, state, LivingCfg)) return music;
+            var cured = a.Mix.CuredMusicFor(zone.biome);
+            return !string.IsNullOrEmpty(cured) && a.Has(cured) ? cured : music;
+        }
+
+        /// <summary>The camp's completion stages (mundo-vivo.md C.1): flags set once the percent is crossed, never removed.</summary>
+        void CampStages()
+        {
+            if (vetaCatalog == null || camp == null) return;
+            int pct = Completion.Percent(state, zones, vetaCatalog.vetas.Length);
+            foreach (var f in CampGrowth.UpdateStages(state, pct, camp.Config.stages)) Debug.Log($"[Vivo] camp stage {f} at {pct} %");
+        }
+
+        /// <summary>The zone light's cured share (ZoneLightDriver.CuredK).</summary>
+        float LivingLightK() => curedLightK;
+
+        /// <summary>Every frame in play: the live bloom when the room's last corruption goes, the zone's cure when it comes.</summary>
+        void LivingTick()
+        {
+            if (room == null || state == null) return;
+            if (curedLightK != curedLightTarget) curedLightK = Mathf.MoveTowards(curedLightK, curedLightTarget, curedLightSpeed * Time.deltaTime);
+            if (bloomAt >= 0f && ShotClock >= bloomAt)
+            {
+                bloomAt = -1f;
+                foreach (var f in MapRooms.CureFlags(room.Def)) state.SetFlag(f);
+                foreach (var e in room.Entities) if ("cDNnaf".IndexOf(e.Kind) >= 0) e.gameObject.SetActive(false);
+                field.Radius = 0.001f; field.Apply(Time.time);
+            }
+            if (state.flags.Count == livingFlagCount) return;
+            livingFlagCount = state.flags.Count;
+            var cfg = LivingCfg;
+            foreach (var z in LivingWorld.UpdateZoneFlags(zones, state, cfg)) Debug.Log($"[Vivo] zone {z} cured: all its rooms are clean");
+            if (roomLook.State == RoomLifeState.Corrupt && !LivingWorld.Pending(room.Def, state))
+            {
+                LivingWorld.CleanedLive(state, room.Def.id);
+                roomLook = new LivingWorld.Look(RoomLifeState.Clean, 0, 0, false);
+                Debug.Log($"[Vivo] {room.Def.id} cleaned: bloom");
+                room.GetComponent<RoomRevival>()?.Bloom(new Vector2(room.CorruptCenter.x, room.CorruptCenter.y), cfg.bloom.sound, cfg.bloom.volume);
+            }
+            if (!zoneCuredHere && LivingWorld.CuredHere(zone, room.Def.id, state, cfg))
+            {
+                zoneCuredHere = true;
+                StartCoroutine(ZoneCureRoutine(cfg.zoneWave));
+            }
+        }
+
+        // The zone's cure in play (A.2, last table): after the boss's own wave, a sound, the music crosses to the living
+        // theme and the zone light warms over the same time. Rooms come alive when next entered (with the reveal).
+        IEnumerator ZoneCureRoutine(LivingZoneWaveDef w)
+        {
+            Debug.Log($"[Vivo] zone {zone.zone} cured in play");
+            yield return new WaitForSeconds(w.delay);
+            var a = Nucleo.Audio.NucleoAudio.Current;
+            if (a != null && a.Has(w.sound)) a.Play(w.sound, giant.transform.position, w.volume);
+            curedLightTarget = 1f; curedLightSpeed = 1f / Mathf.Max(0.05f, w.musicFade);
+            // a boss room's music comes back after the victory silence, already the living theme (OnBossDefeated)
+            if (a != null && !room.Def.boss)
+            {
+                var cured = a.Mix.CuredMusicFor(zone.biome);
+                if (!string.IsNullOrEmpty(cured) && a.Has(cured)) a.SetMusic(cured, w.musicFade);
+            }
+        }
+    }
+}

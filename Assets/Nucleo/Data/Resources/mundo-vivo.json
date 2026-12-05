@@ -1,0 +1,38 @@
+{
+  "_spec": "design/narrativa/mundo-vivo.md part A (purifying shows in the world); fields: Assets/Nucleo/Scripts/Gameplay/LivingWorld.cs (LivingWorldConfig). Densities are factors on the biome's own slot density (design/arte/capas-de-vida.md). Stage rests: rests at an altar since the room was cleaned. Zone order is the chalk map's, top to bottom (C.2).",
+  "revealSeconds": 2.0,
+  "_corrupt": "every corrupt room; the zones whose play.accents are flowers (G, B, S, K) close them too (their 'corrupt'). Where the accents are amber or rune stones (Lagos, Aguas, Hornos, Ruinas, Nucleo) they are the zone's own stone and stay.",
+  "corrupt": [
+    { "slot": "air.fireflies", "k": 0.0 },
+    { "slot": "air.leaves", "k": 0.0 }
+  ],
+  "stages": [
+    { "name": "recien", "rests": 0, "sprouts": 0, "sproutScale": 1.0,
+      "slots": [ { "slot": "play.accents", "k": 1.0 }, { "slot": "air.fireflies", "k": 0.5 }, { "slot": "air.leaves", "k": 0.5 } ] },
+    { "name": "brota", "rests": 1, "sprouts": 3, "sproutScale": 1.0,
+      "slots": [ { "slot": "play.accents", "k": 1.0 }, { "slot": "air.fireflies", "k": 0.8 }, { "slot": "air.leaves", "k": 0.5 } ] },
+    { "name": "crecida", "rests": 3, "sprouts": 3, "sproutScale": 1.5,
+      "slots": [ { "slot": "play.accents", "k": 1.3 }, { "slot": "air.fireflies", "k": 1.0 }, { "slot": "air.leaves", "k": 1.0 } ] }
+  ],
+  "sproutRamp": ["2b6b35", "5ea83f", "8ac74b", "b7df72"],
+  "sproutGlow": 0.25,
+  "alive": [ { "slot": "air.fireflies", "k": 1.3 } ],
+  "bloom": { "delay": 0.8, "speed": 6.0, "flowerOpen": 0.4, "flowersPer10m": 3.0, "firefliesAt": 1.5, "firefliesFade": 3.0, "firefliesPer10m": 6.0, "sound": "room_bloom", "soundAt": 2.0, "volume": 0.35 },
+  "zoneWave": { "delay": 2.0, "speed": 12.0, "width": 2.0, "musicFade": 4.0, "aliveAt": 3.0, "sound": "zone_heal", "volume": 0.45 },
+  "legacyRestsBack": 3,
+  "_aliveRespawn": "open question 3 of mundo-vivo.md (enemies in a cured zone): not decided; 'always' is today's behaviour, kept",
+  "aliveRespawn": "always",
+  "corruptCritters": true,
+  "zones": [
+    { "zone": "G", "corrupt": [ { "slot": "play.accents", "k": 0.0 } ], "cure": "flag", "flag": "G11:boss", "chalk": "8fd06a", "slots": [ { "slot": "air.fog", "k": 0.6 } ] },
+    { "zone": "B", "corrupt": [ { "slot": "play.accents", "k": 0.0 } ], "cure": "flag", "flag": "B10:boss", "chalk": "f5b45c", "slots": [ { "slot": "air.fog", "k": 0.5 } ] },
+    { "zone": "L", "cure": "flag", "flag": "L8:boss", "chalk": "4fd0c4", "slots": [ { "slot": "air.fog", "k": 0.5 } ] },
+    { "zone": "M", "cure": "flag", "flag": "M3:boss", "chalk": "a6c8e0", "slots": [ { "slot": "air.fog", "k": 0.7 } ] },
+    { "zone": "F", "cure": "flag", "flag": "F6:boss", "chalk": "f0963a", "slots": [] },
+    { "zone": "S", "corrupt": [ { "slot": "play.accents", "k": 0.0 } ], "cure": "allRooms", "flag": "zona:S:curada", "chalk": "b7df72", "slots": [] },
+    { "zone": "K", "corrupt": [ { "slot": "play.accents", "k": 0.0 } ], "cure": "allRooms", "flag": "zona:K:curada", "chalk": "f2e8d0", "slots": [] },
+    { "zone": "R", "cure": "flag", "flag": "R9:boss", "chalk": "d9ccb4", "slots": [] },
+    { "zone": "H", "cure": "never", "flag": "", "chalk": "", "slots": [] },
+    { "zone": "N", "cure": "flag", "flag": "N2:boss", "never": ["N3"], "chalk": "", "slots": [] }
+  ]
+}

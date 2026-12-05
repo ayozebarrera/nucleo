@@ -204,6 +204,12 @@ namespace Nucleo.Gameplay
         public CampRequestDef[] requests = Array.Empty<CampRequestDef>();
         /// <summary>Keys a dialogue entry gives without any text on screen (§ 6.3.4: the canteen is not a power).</summary>
         public string[] silentKeys = Array.Empty<string>();
+        /// <summary>Completion stages of the camp (mundo-vivo.md C.1).</summary>
+        public CampGrowthStageDef[] stages = Array.Empty<CampGrowthStageDef>();
+        /// <summary>Things that show by stage or milestone (C.1, C.2).</summary>
+        public CampExtraDef[] extras = Array.Empty<CampExtraDef>();
+        /// <summary>The chalk map of the descent (C.2).</summary>
+        public CampChalkDef chalk = new();
 
         /// <summary>Reads campamento.json (null/empty = an empty camp).</summary>
         public static CampConfig FromJson(string json)
@@ -212,6 +218,7 @@ namespace Nucleo.Gameplay
             if (!string.IsNullOrEmpty(json)) JsonUtility.FromJsonOverwrite(json, c);
             c.jars ??= Array.Empty<CampJarDef>(); c.drawings ??= Array.Empty<CampDrawingDef>();
             c.requests ??= Array.Empty<CampRequestDef>(); c.silentKeys ??= Array.Empty<string>();
+            c.stages ??= Array.Empty<CampGrowthStageDef>(); c.extras ??= Array.Empty<CampExtraDef>(); c.chalk ??= new CampChalkDef();
             return c;
         }
 

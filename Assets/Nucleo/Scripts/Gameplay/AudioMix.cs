@@ -110,6 +110,9 @@ namespace Nucleo.Gameplay
         public string defaultZoneMusic = "theme_grieta";
         /// <summary>Zone (biome id: pueblo, grieta, bosque) to its looping theme.</summary>
         public ZoneMusic[] zoneMusic = Array.Empty<ZoneMusic>();
+        /// <summary>The living variant of a zone's theme once the zone is cured (design/narrativa/mundo-vivo.md A.3): biome
+        /// to theme. A zone without one keeps its theme.</summary>
+        public ZoneMusic[] zoneMusicCured = Array.Empty<ZoneMusic>();
         /// <summary>Per-room overrides (room id to theme); an entry with an empty music means silence in that room.</summary>
         public RoomMusic[] roomMusic = Array.Empty<RoomMusic>();
         /// <summary>Boss room to its themes: phase 1 when the fight starts, phase 2 from boss phase <c>phase2At</c>, and an
@@ -157,6 +160,15 @@ namespace Nucleo.Gameplay
                 foreach (var e in zoneMusic)
                     if (e != null && string.Equals(e.zone, zone, StringComparison.Ordinal) && !string.IsNullOrEmpty(e.music)) return e.music;
             return !string.IsNullOrEmpty(biomeMusic) ? biomeMusic : defaultZoneMusic;
+        }
+
+        /// <summary>The living theme of <paramref name="zone"/> (a biome id) once cured, or null when it has none.</summary>
+        public string CuredMusicFor(string zone)
+        {
+            if (zoneMusicCured == null || string.IsNullOrEmpty(zone)) return null;
+            foreach (var e in zoneMusicCured)
+                if (e != null && string.Equals(e.zone, zone, StringComparison.Ordinal) && !string.IsNullOrEmpty(e.music)) return e.music;
+            return null;
         }
 
         /// <summary>The boss theme for <paramref name="room"/> at boss phase <paramref name="phase"/>, or null when the

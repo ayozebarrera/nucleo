@@ -238,6 +238,7 @@ namespace Nucleo.World
             if (fresh) state.SetFlag(Achievements.TrackedFlag); // logros.md: its death count is whole ("sin morir")
             AchievementsPrime(); // logros.md: what the save already holds is no news
             Nucleo.Gameplay.Camp.Migrate(state); // a save of before 2026-12-04: "amigo:abajo" is the camp set up
+            LivingLoaded(); // a save of before mundo-vivo: its clean rooms load grown
             EndingRules.Migrate(state); // a save of the one ending (before 2026-12-04): FINAL is ending A seen
             mapScreen.Remember(state);
             HeartStones.Reconcile(state, heartCfg); // a save from other data: the hearts its stones owe
@@ -476,6 +477,8 @@ namespace Nucleo.World
                 foreach (var z in zones) { var rd = z.Find(id.Trim()); if (rd != null) foreach (var f in MapRooms.CureFlags(rd)) state.SetFlag(f); }
             foreach (var f in ArgValue("-nucleoFlags", "").Split(";", StringSplitOptions.RemoveEmptyEntries)) state.SetFlag(f.Trim()); // ids contain commas
             foreach (var v in ArgValue("-nucleoVisited", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Visit(v.Trim());
+            LivingLoaded();
+            LivingArgs(System.Linq.Enumerable.Select(ArgValue("-nucleoPurified", "").Split(',', StringSplitOptions.RemoveEmptyEntries), x => x.Trim()));
             AchievementsInit(); // design/sistemas/logros.md: QA arguments of the profile and the notice
             if (int.TryParse(ArgValue("-nucleoMap", ""), out int page)) { showMap = true; mapScreen.Page = page; }
             // -nucleoInvSel <id|kind>: the inventory tile chosen (PURIFICAR, talon_de_roca, Shards, Amber...); -nucleoShards <n>:
@@ -545,7 +548,8 @@ namespace Nucleo.World
             DepthPlane(PlaneDistance);
 
             BuildKit();
-            ZoneLight.Install(gameObject, () => kit?.biome?.id); // light per zone (Resources/luz-zonas.json); a biome without a light block gets none
+            var zl = ZoneLight.Install(gameObject, () => kit?.biome?.id); // light per zone (Resources/luz-zonas.json); a biome without a light block gets none
+            if (zl != null) zl.CuredK = LivingLightK; // mundo-vivo.md A.3: the "cured" block once the zone is cured
             if (audioClips != null && audioClips.Length > 0) Nucleo.Audio.NucleoAudio.Create(audioClips, transform, AudioMix.FromJson(audioMixData != null ? audioMixData.text : null));
             Fx = gameObject.AddComponent<Fx>();
             Fx.Init(spriteShader, fxSheets ?? new Texture2D[0], fxMeta ?? new TextAsset[0], ViewHeight / 360f);
@@ -1001,7 +1005,7 @@ namespace Nucleo.World
             else if (water) a.SetAmbience2("water_flow", 0.5f, 1.5f); // mezcla.md 5.2: 0.7 -> 0.5 (second bed <= -35)
             else if (corrupt) a.SetAmbience2("corruption_hum", a.Mix.CorruptionVolume(NearestCorruption()), 1.5f);
             else a.SetAmbience2(null, 0f, 1.5f);
-            if (!(def.boss && !state.Flag(def.id + ":boss"))) a.SetMusic(a.Mix.ZoneMusicFor(zone.biome, def.id, bio?.music), a.Mix.zoneMusicFade); // audio-mix.json zoneMusic
+            if (!(def.boss && !state.Flag(def.id + ":boss"))) a.SetMusic(LivingMusic(a, def, a.Mix.ZoneMusicFor(zone.biome, def.id, bio?.music)), a.Mix.zoneMusicFade); // audio-mix.json zoneMusic (zoneMusicCured once cured)
         }
 
         void LoadRoom(string id, string door, Vector2? feet, bool storySet = false)
@@ -1035,7 +1039,9 @@ namespace Nucleo.World
             ApplyBiome(zone.biome);
             room = new GameObject("Room_" + def.id).AddComponent<RoomView>();
             camp.OnRoom(); // a new visit: the count of camp conversations starts again
+            LivingBeforeBuild(def, storySet); // mundo-vivo.md A: corrupt / clean stage / alive, before it is marked visited
             room.Build(def, kit, state);
+            LivingAfterBuild();
             camp.RefreshCarried(state, kit, giantVisual != null ? giantVisual.transform : null);
             if (!storySet) state.Visit(def.id);
             RoomAudio(def);
@@ -1573,6 +1579,7 @@ namespace Nucleo.World
             Fx.Play("rest-glow", new Vector3(altar.SeatX, giant.transform.position.y, 0f), 1f, false, -0.9f);
             state.saveRoom = roomId; state.saveX = giant.transform.position.x; state.saveY = feet.y;
             state.SetFlag(Achievements.RestFlagPrefix + roomId); // logros.md: rested at every altar
+            LivingWorld.Rest(state); // mundo-vivo.md A.2: clean rooms grow with the rests
             state.health = loadout.MaxHealth;
             Save();
             Toast(Loc.T("hud.toast.saved")); Debug.Log($"[Zone] rest t={Time.time - t0:F2}");
@@ -1814,7 +1821,7 @@ namespace Nucleo.World
             if (am != null)
             {
                 var back = bossMusic != null && bossMusic.Active ? bossMusic.Victory(zone.biome, kit.biome?.music) : am.Mix.ZoneMusicFor(zone.biome, room.Def.id, kit.biome?.music);
-                am.SetMusicAfter(am.Mix.victorySilence, back, am.Mix.victoryFade);
+                am.SetMusicAfter(am.Mix.victorySilence, LivingMusic(am, room.Def, back), am.Mix.victoryFade); // mundo-vivo.md: the living theme once cured
             }
             // The closing purification (design/concepto.md, "Decisión de combate"): a cleansing wave from the boss's body
             // clears the room's corruption; nothing is asked of the player.
@@ -2521,6 +2528,7 @@ namespace Nucleo.World
                 return;
             }
             AchievementsFrame(); // the achievements' check and notice run in play, the told scenes and the credits
+            LivingTick(); // mundo-vivo.md A.2: the live bloom of a room, the cure of a zone
             if (ending != null && ending.Phase == EndingPhase.Credits)
             {
                 Time.timeScale = 1f;

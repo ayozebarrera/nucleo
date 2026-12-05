@@ -38,6 +38,7 @@ import gen_jefes_sfx as J  # noqa: E402
 import gen_zonas_musica as ZM  # noqa: E402
 import gen_agua_sfx as A  # noqa: E402
 import gen_mundo_sfx as W  # noqa: E402
+import gen_mundo_vivo as MV  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(REPO, "Assets", "Audio")
@@ -268,6 +269,13 @@ def _write(folder, name, x):
     dsp.write_wav(path, x, bits=16, seed=zlib.crc32(name.encode()) % 100000, sr=sr)
     return path, sr
 
+
+# mundo-vivo.md A.3 / C.1: the living variant of each zone theme (as loud as its theme) and three soft one-shots.
+for _z in MV.THEMES:
+    add("Music", f"theme_{_z}_viva", lambda _z=_z: MV.theme_viva(_z), T_MUSIC, "integrated", True)
+add("Sfx", "room_bloom", MV.room_bloom, T_SOFT)
+add("Sfx", "zone_heal", MV.zone_heal, T_ACT)
+add("Sfx", "chime_stones", MV.chime_stones, T_SOFT)
 
 def render(i):
     folder, name, fn, target, mode, loop = E[i]

@@ -1,0 +1,270 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Nucleo.Gameplay;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Nucleo.Tests
+{
+    /// <summary>Purifying shows in the world (design/narrativa/mundo-vivo.md part A, C.5 point 5): room states, growth by
+    /// rests, zone cures and their exceptions, the save's records and the migration of old saves, over the shipped data.</summary>
+    public sealed class LivingWorldTests
+    {
+        static string Data(string rel) => File.ReadAllText(Path.Combine(Application.dataPath, "Nucleo/Data", rel));
+        static LivingWorldConfig Cfg() => LivingWorldConfig.FromJson(Data("Resources/mundo-vivo.json"));
+        static ZoneDef Zone(string file) => JsonUtility.FromJson<ZoneDef>(Data("Zones/" + file + ".json"));
+        static List<ZoneDef> AllZones()
+        {
+            var list = new List<ZoneDef>();
+            foreach (var f in Directory.GetFiles(Path.Combine(Application.dataPath, "Nucleo/Data/Zones"), "*.json"))
+                list.Add(JsonUtility.FromJson<ZoneDef>(File.ReadAllText(f)));
+            return list;
+        }
+
+        /// <summary>A room with one crust ('c') at x=3 and no boss: corrupt until its flag is set.</summary>
+        static RoomDef CrustRoom(string id = "T1") => new RoomDef
+        {
+            id = id,
+            grid = new[] { "#######", "#.....#", "#..c..#", "#######" },
+        };
+
+        static ZoneDef ZoneOf(string letter, params RoomDef[] rooms) => new ZoneDef { zone = letter, biome = "grieta", rooms = rooms };
+
+        static void Cure(RoomDef r, GameState s) { foreach (var f in MapRooms.CureFlags(r)) s.SetFlag(f); }
+
+        [Test]
+        public void ShippedData_IsValid()
+        {
+            var c = Cfg();
+            Assert.That(c.Validate(), Is.Empty);
+            Assert.That(c.stages.Length, Is.EqualTo(3));
+            Assert.That(c.stages[1].rests, Is.EqualTo(1));
+            Assert.That(c.stages[2].rests, Is.EqualTo(3));
+            Assert.That(c.revealSeconds, Is.EqualTo(2f));
+        }
+
+        [Test]
+        public void EnemyRespawnHook_KeepsTodaysBehaviour()
+        {
+            Assert.That(Cfg().aliveRespawn, Is.EqualTo("always"), "open question 3: enemies keep coming back until the developer decides");
+        }
+
+        [Test]
+        public void PendingCorruption_IsCorrupt_ThenCleanOnceCured()
+        {
+            var c = Cfg(); var r = CrustRoom(); var z = ZoneOf("G", r); var s = new GameState();
+            Assert.That(LivingWorld.State(r, z, s, c), Is.EqualTo(RoomLifeState.Corrupt));
+            Cure(r, s);
+            Assert.That(LivingWorld.State(r, z, s, c), Is.EqualTo(RoomLifeState.Clean));
+        }
+
+        [Test]
+        public void Alive_IsCleanPlusZoneCured()
+        {
+            var c = Cfg(); var r = CrustRoom(); var z = ZoneOf("G", r); var s = new GameState();
+            Cure(r, s);
+            Assert.That(LivingWorld.State(r, z, s, c), Is.EqualTo(RoomLifeState.Clean));
+            s.SetFlag("G11:boss");
+            Assert.That(LivingWorld.State(r, z, s, c), Is.EqualTo(RoomLifeState.Alive));
+        }
+
+        [Test]
+        public void PendingWins_InACuredZone()
+        {
+            var c = Cfg(); var r = CrustRoom(); var z = ZoneOf("G", r); var s = new GameState();
+            s.SetFlag("G11:boss");
+            Assert.That(LivingWorld.State(r, z, s, c), Is.EqualTo(RoomLifeState.Corrupt));
+            Assert.That(LivingWorld.CuredHere(z, r.id, s, c), Is.True, "light and music still follow the cured zone");
+        }
+
+        [Test]
+        public void N3_NeverComesAlive()
+        {
+            var c = Cfg();
+            var n3 = new RoomDef { id = "N3", grid = new[] { "####", "#..#", "####" } };
+            var n1 = new RoomDef { id = "N1", grid = new[] { "####", "#..#", "####" } };
+            var z = ZoneOf("N", n1, n3); var s = new GameState();
+            s.SetFlag("N2:boss");
+            Assert.That(LivingWorld.State(n1, z, s, c), Is.EqualTo(RoomLifeState.Alive));
+            Assert.That(LivingWorld.State(n3, z, s, c), Is.EqualTo(RoomLifeState.Clean));
+            Assert.That(LivingWorld.CuredHere(z, "N3", s, c), Is.False);
+        }
+
+        [Test]
+        public void Pozo_IsNeverCured()
+        {
+            var c = Cfg(); var s = new GameState();
+            foreach (var f in new[] { "N2:boss", "fin:completado", "H1:boss" }) s.SetFlag(f);
+            Assert.That(LivingWorld.ZoneCured("H", s, c), Is.False);
+            var h = AllZones().Find(z => z.zone == "H");
+            Assert.That(h, Is.Not.Null);
+            foreach (var r in h.rooms) Cure(r, s);
+            Assert.That(LivingWorld.UpdateZoneFlags(new[] { h }, s, c), Is.Empty);
+            Assert.That(LivingWorld.ZoneCured("H", s, c), Is.False);
+        }
+
+        [Test]
+        public void ZonesWithoutBoss_CureWhenAllRoomsClean_AndStayCured()
+        {
+            var c = Cfg(); var a = CrustRoom("S1"); var b = CrustRoom("S2"); var z = ZoneOf("S", a, b); var s = new GameState();
+            Cure(a, s);
+            Assert.That(LivingWorld.UpdateZoneFlags(new[] { z }, s, c), Is.Empty);
+            Cure(b, s);
+            Assert.That(LivingWorld.UpdateZoneFlags(new[] { z }, s, c), Is.EqualTo(new[] { "S" }));
+            Assert.That(s.Flag("zona:S:curada"), Is.True);
+            s.flags.RemoveAll(f => f.StartsWith("S1:"));
+            Assert.That(LivingWorld.ZoneCured("S", s, c), Is.True, "the flag is never taken away");
+        }
+
+        [Test]
+        public void Grieta_CureKeepsItsExposure()
+        {
+            var lights = JsonUtility.FromJson<Nucleo.Rendering.ZoneLightFile>(Data("Resources/luz-zonas.json"));
+            var g = lights.LightFor("grieta");
+            var cured = Nucleo.Rendering.ZoneLight.Cure(g, 1f);
+            Assert.That(cured.exposure, Is.EqualTo(g.exposure), "La Grieta stays dark (developer)");
+            Assert.That(cured.shaftStrength, Is.EqualTo(0.40f).Within(1e-4f));
+            var a = lights.LightFor("aguas");
+            Assert.That(Nucleo.Rendering.ZoneLight.Cure(a, 1f).exposure, Is.EqualTo(0.78f).Within(1e-4f));
+            Assert.That(Nucleo.Rendering.ZoneLight.Cure(a, 0f).exposure, Is.EqualTo(a.exposure));
+        }
+
+        [Test]
+        public void Stages_GrowWithRests()
+        {
+            var c = Cfg(); var r = CrustRoom(); var z = ZoneOf("G", r); var s = new GameState { rests = 5 };
+            Cure(r, s);
+            LivingWorld.CleanedLive(s, r.id);
+            Assert.That(LivingWorld.Stage(s, LivingWorld.Mark(s, r.id), c), Is.EqualTo(0));
+            LivingWorld.Rest(s);
+            Assert.That(LivingWorld.Stage(s, LivingWorld.Mark(s, r.id), c), Is.EqualTo(1));
+            LivingWorld.Rest(s);
+            Assert.That(LivingWorld.Stage(s, LivingWorld.Mark(s, r.id), c), Is.EqualTo(1));
+            LivingWorld.Rest(s);
+            Assert.That(LivingWorld.Stage(s, LivingWorld.Mark(s, r.id), c), Is.EqualTo(2));
+            LivingWorld.Rest(s); LivingWorld.Rest(s);
+            Assert.That(LivingWorld.Stage(s, LivingWorld.Mark(s, r.id), c), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Enter_RevealsOnlyWhenHigherThanSeen()
+        {
+            var c = Cfg(); var r = CrustRoom(); var z = ZoneOf("G", r); var s = new GameState();
+            Cure(r, s);
+            LivingWorld.CleanedLive(s, r.id);
+            s.Visit(r.id);
+            var look = LivingWorld.Enter(r, z, s, c);
+            Assert.That(look.Level, Is.EqualTo(0)); Assert.That(look.Reveal, Is.False);
+            LivingWorld.Rest(s);
+            look = LivingWorld.Enter(r, z, s, c);
+            Assert.That(look.Level, Is.EqualTo(1)); Assert.That(look.Reveal, Is.True);
+            look = LivingWorld.Enter(r, z, s, c);
+            Assert.That(look.Reveal, Is.False, "seen now: no second reveal");
+            s.SetFlag("G11:boss");
+            look = LivingWorld.Enter(r, z, s, c);
+            Assert.That(look.Level, Is.EqualTo(LivingWorld.AliveLevel)); Assert.That(look.Reveal, Is.True);
+        }
+
+        [Test]
+        public void RoomWithoutCorruption_CountsFromFirstVisit_WithoutReveal()
+        {
+            var c = Cfg(); var r = new RoomDef { id = "T9", grid = new[] { "####", "#..#", "####" } }; var z = ZoneOf("G", r);
+            var s = new GameState { rests = 4 };
+            var look = LivingWorld.Enter(r, z, s, c);
+            Assert.That(look.State, Is.EqualTo(RoomLifeState.Clean));
+            Assert.That(look.Reveal, Is.False);
+            Assert.That(LivingWorld.Mark(s, "T9").since, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void Scales_FollowTheTables()
+        {
+            var c = Cfg();
+            var corrupt = LivingWorld.Scales(-1, "G", c);
+            Assert.That(corrupt["air.fireflies"], Is.EqualTo(0f));
+            Assert.That(corrupt["play.accents"], Is.EqualTo(0f), "Grieta's accents are flowers: closed");
+            Assert.That(LivingWorld.Scales(-1, "F", c).ContainsKey("play.accents"), Is.False, "Hornos' accents are amber stones: they stay");
+            Assert.That(LivingWorld.Scales(0, "G", c)["air.fireflies"], Is.EqualTo(0.5f));
+            Assert.That(LivingWorld.Scales(1, "G", c)["air.fireflies"], Is.EqualTo(0.8f));
+            Assert.That(LivingWorld.Scales(2, "G", c)["play.accents"], Is.EqualTo(1.3f));
+            var alive = LivingWorld.Scales(LivingWorld.AliveLevel, "G", c);
+            Assert.That(alive["air.fireflies"], Is.EqualTo(1.3f).Within(1e-5f));
+            Assert.That(alive["air.fog"], Is.EqualTo(0.6f).Within(1e-5f));
+            Assert.That(LivingWorld.StageDef(1, c).sprouts, Is.InRange(2, 4));
+            Assert.That(LivingWorld.StageDef(2, c).sproutScale, Is.EqualTo(1.5f));
+        }
+
+        [Test]
+        public void OldSave_LoadsGrownWithoutReveal()
+        {
+            var c = Cfg(); var r = CrustRoom("G1"); var z = ZoneOf("G", r);
+            var old = new GameState { rests = 0 }; Cure(r, old); old.Visit(r.id);
+            // a save written before part A: no rests, no records, no version
+            string json = old.ToJson().Replace("\"lifeVersion\"", "\"_gone\"");
+            var s = GameState.FromJson(json);
+            Assert.That(s.lifeVersion, Is.EqualTo(0));
+            Assert.That(LivingWorld.Migrate(s, new[] { z }, c), Is.True);
+            var look = LivingWorld.Enter(r, z, s, c);
+            Assert.That(look.Stage, Is.EqualTo(2), "loads grown");
+            Assert.That(look.Reveal, Is.False, "no transition");
+            Assert.That(LivingWorld.Migrate(s, new[] { z }, c), Is.False, "once only");
+        }
+
+        [Test]
+        public void NewSave_NeedsNoMigration_AndRoundTrips()
+        {
+            var s = new GameState { rests = 7 };
+            s.roomLife.Add(new LivingRoomMark { room = "G3", since = 2, seen = 1 });
+            var back = GameState.FromJson(s.ToJson());
+            Assert.That(back.lifeVersion, Is.EqualTo(LivingWorld.Version));
+            Assert.That(back.rests, Is.EqualTo(7));
+            Assert.That(LivingWorld.Mark(back, "G3").since, Is.EqualTo(2));
+            Assert.That(LivingWorld.Migrate(back, new ZoneDef[0], Cfg()), Is.False);
+        }
+
+        [Test]
+        public void OldShippedSave_ShapedLikeBefore_Loads()
+        {
+            // the fields a save had on 2026-12-03, nothing of part A
+            const string json = "{\"keys\":[\"PURIFICAR\"],\"flags\":[],\"visited\":[\"G1\",\"G2\"],\"fragments\":0,\"health\":5,\"maxHealth\":5,\"saveRoom\":\"G1\",\"saveX\":3,\"saveY\":3}";
+            var s = GameState.FromJson(json);
+            Assert.That(s.lifeVersion, Is.EqualTo(0));
+            Assert.That(s.roomLife, Is.Not.Null);
+            var zones = AllZones();
+            Assert.DoesNotThrow(() => LivingWorld.Migrate(s, zones, Cfg()));
+            Assert.That(s.lifeVersion, Is.EqualTo(LivingWorld.Version));
+        }
+
+        [Test]
+        public void CuredCells_ComeFromTheCureIds()
+        {
+            var r = CrustRoom(); var s = new GameState();
+            Assert.That(LivingWorld.CuredCells(r, s), Is.Empty);
+            Cure(r, s);
+            var cells = LivingWorld.CuredCells(r, s);
+            Assert.That(cells.Count, Is.EqualTo(1));
+            Assert.That(cells[0], Is.EqualTo(new Vector2Int(3, 1)));
+        }
+
+        [Test]
+        public void CuredFauna_IsKnownAndOnlyInAliveRooms()
+        {
+            var life = LifeConfig.FromJson(Data("Resources/vida.json"));
+            Assert.That(life.Validate(), Is.Empty);
+            var g = life.Biome("grieta");
+            Assert.That(g.cured, Is.Not.Empty);
+            Assert.That(g.Alive().life[0].species, Is.EqualTo(g.cured[0].species));
+            Assert.That(Array.Exists(g.life, e => e.species == g.cured[0].species), Is.False, "not in the plain life");
+        }
+
+        [Test]
+        public void CuredMusic_HasAVariantPerCurableZone_NoneForTheCore()
+        {
+            var mix = AudioMix.FromJson(Data("audio-mix.json"));
+            foreach (var b in new[] { "grieta", "bosque", "lagos", "aguas", "hornos", "sima", "cornisa", "ruinas" })
+                Assert.That(mix.CuredMusicFor(b), Is.EqualTo("theme_" + b + "_viva"));
+            Assert.That(mix.CuredMusicFor("nucleo"), Is.Null);
+        }
+    }
+}

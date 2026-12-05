@@ -20,6 +20,17 @@
     { "zone": "cornisa", "music": "theme_cornisa" },
     { "zone": "nucleo", "music": "theme_nucleo" }
   ],
+  "_zoneMusicCured": "design/narrativa/mundo-vivo.md A.3: the living variant of each theme once its zone is cured (same tempo and key, one layer more; tools/audio/synth/gen_mundo_vivo.py). El Pozo and El Nucleo have none (the ending has its own music). A missing clip keeps the zone's theme.",
+  "zoneMusicCured": [
+    { "zone": "grieta", "music": "theme_grieta_viva" },
+    { "zone": "bosque", "music": "theme_bosque_viva" },
+    { "zone": "lagos", "music": "theme_lagos_viva" },
+    { "zone": "aguas", "music": "theme_aguas_viva" },
+    { "zone": "hornos", "music": "theme_hornos_viva" },
+    { "zone": "sima", "music": "theme_sima_viva" },
+    { "zone": "cornisa", "music": "theme_cornisa_viva" },
+    { "zone": "ruinas", "music": "theme_ruinas_viva" }
+  ],
   "roomMusic": [],
   "bossMusic": [
     { "room": "G11", "phase1": "boss_guardian", "phase2": "boss_guardian_2", "phase2At": 1 },

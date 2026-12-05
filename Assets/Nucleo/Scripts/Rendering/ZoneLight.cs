@@ -35,6 +35,21 @@ namespace Nucleo.Rendering
         /// rim (0.6 = the old fixed share, 0 = none) and width in low-res pixels (1 = a one-pixel line; wider is a lit band
         /// in three steps, the light catching a rounded edge instead of a drawn outline; salas-flojas-2).</summary>
         public float rimSide = 0.6f, rimSideWidth = 1f;
+        /// <summary>The zone once cured (design/narrativa/mundo-vivo.md A.3): only the values that change; none = no change.</summary>
+        public ZoneLightCured cured = new();
+    }
+
+    /// <summary>The "cured" block of a biome's light: each value replaces the zone's own once its zone is cured; a
+    /// negative number or an empty colour leaves it as it is (La Grieta keeps its exposure: it stays dark).</summary>
+    [Serializable]
+    public sealed class ZoneLightCured
+    {
+        /// <summary>Exposure, shaft strength, warm-light share, rim strength (negative: unchanged).</summary>
+        public float exposure = -1f, shaftStrength = -1f, colorK = -1f, rimK = -1f;
+        /// <summary>Light colour (hex; empty: unchanged).</summary>
+        public string color = "";
+        /// <summary>True if the block changes anything.</summary>
+        public bool Any => exposure >= 0f || shaftStrength >= 0f || colorK >= 0f || rimK >= 0f || !string.IsNullOrEmpty(color);
     }
 
     /// <summary>The zone light file: one light per biome.</summary>
@@ -106,6 +121,20 @@ namespace Nucleo.Rendering
             o.color = LerpHex(a.color, b.color, k); o.shadow = LerpHex(a.shadow, b.shadow, k); o.rim = LerpHex(a.rim, b.rim, k);
             o.colorK = Mathf.Lerp(a.colorK, b.colorK, k); o.shadowK = Mathf.Lerp(a.shadowK, b.shadowK, k); o.rimK = Mathf.Lerp(a.rimK, b.rimK, k);
             o.exposure = Mathf.Lerp(a.exposure, b.exposure, k); o.contrast = Mathf.Lerp(a.contrast, b.contrast, k);
+            return o;
+        }
+
+        /// <summary><paramref name="a"/> moved toward its own cured block by <paramref name="k"/> (0 = as it is, 1 = cured).</summary>
+        public static ZoneLightDef Cure(ZoneLightDef a, float k)
+        {
+            if (a == null || a.cured == null || !a.cured.Any || k <= 0f) return a;
+            var o = JsonUtility.FromJson<ZoneLightDef>(JsonUtility.ToJson(a));
+            var c = a.cured; k = Mathf.Clamp01(k);
+            if (c.exposure >= 0f) o.exposure = Mathf.Lerp(a.exposure, c.exposure, k);
+            if (c.shaftStrength >= 0f) o.shaftStrength = Mathf.Lerp(a.shaftStrength, c.shaftStrength, k);
+            if (c.colorK >= 0f) o.colorK = Mathf.Lerp(a.colorK, c.colorK, k);
+            if (c.rimK >= 0f) o.rimK = Mathf.Lerp(a.rimK, c.rimK, k);
+            if (!string.IsNullOrEmpty(c.color)) o.color = LerpHex(a.color, c.color, k);
             return o;
         }
 

@@ -252,6 +252,13 @@ namespace Nucleo.Gameplay
         /// <summary>Times the golem died in this save (design/sistemas/logros.md: "sin morir"); whole only in saves with
         /// <see cref="Achievements.TrackedFlag"/>, older ones load with 0.</summary>
         public int deaths;
+        /// <summary>Rests at an altar in this save: the world's "day" that a clean room grows with (mundo-vivo.md A.2).</summary>
+        public int rests;
+        /// <summary>Version of <see cref="roomLife"/> (<see cref="LivingWorld.Version"/>); a save without the field loads
+        /// as 0 and is migrated (<see cref="LivingWorld.Migrate"/>).</summary>
+        public int lifeVersion = LivingWorld.Version;
+        /// <summary>Per room found clean: when (in rests) and the last level shown (mundo-vivo.md A.4).</summary>
+        public List<LivingRoomMark> roomLife = new();
         /// <summary>Room and room-space position of the last save stone.</summary>
         public string saveRoom = "G1";
         /// <summary>Save position (room space, feet).</summary>
@@ -293,6 +300,9 @@ namespace Nucleo.Gameplay
         {
             var s = string.IsNullOrEmpty(json) ? new GameState() : JsonUtility.FromJson<GameState>(json);
             s.markers ??= new List<MapMarker>();
+            s.roomLife ??= new List<LivingRoomMark>();
+            // A save written before part A has no "lifeVersion": whatever the initialiser left, it needs the migration.
+            if (!string.IsNullOrEmpty(json) && !json.Contains("\"lifeVersion\"")) s.lifeVersion = 0;
             return s;
         }
     }
