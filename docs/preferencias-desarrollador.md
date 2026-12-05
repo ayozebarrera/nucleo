@@ -34,3 +34,7 @@ Traídas de The Pilgrim's Penance (proyecto hermano) el 2026-12-01. Aplican a to
 ## Marca y consistencia
 - El juego tiene una marca: toda la interfaz (HUD, menús, avisos, diálogos, vetas, mapa, título) usa el mismo kit de
   pixel art (`PixelUi`). Las reglas están en `design/arte/ui-estilo.md`. Nada con la fuente o las cajas por defecto de Unity.
+
+## Ritmo del juego (regla de todo el proyecto, 2026-12-05)
+- La clave es la **velocidad**: que el juego se sienta fresco y exija habilidad para esquivar y estar atento. Por eso al principio se aceleró el ataque básico del gólem.
+- Jefes y enemigos rápidos: avisos claros pero cortos, movimientos encadenados, ritmo variable. Nada de esperas largas ni de ataques torpes y lentos. Las ventanas para castigar sí pueden ser generosas.
