@@ -65,7 +65,7 @@ namespace Nucleo.Rendering
     [Serializable]
     public sealed class EmitterLightDef
     {
-        /// <summary>Kind: lamp, fire, crystal, relic, barrier, kiln, crucible, pour, brazier, forge, window.</summary>
+        /// <summary>Kind: lamp, fire, crystal, relic, barrier, kiln, crucible, pour, brazier, forge, window, algae, pod, jelly.</summary>
         public string kind;
         /// <summary>How far (m) the silhouette grows at each step, inner first (two or three steps).</summary>
         public float[] steps = { 0.08f, 0.2f };
@@ -88,6 +88,19 @@ namespace Nucleo.Rendering
         /// <summary>Its own opaque surface colours, hottest first (a kiln's mouth, molten metal and its crust): exact
         /// palette colours (the background palette's ramp in the forge).</summary>
         public string[] colors = Array.Empty<string>();
+        /// <summary>A glowing stalk (algae, a jelly's strands; halos-agua): the light's share in each flat band down the
+        /// stalk, root first (algae: brightest at the tips, the last is highest). Empty: one band.</summary>
+        public float[] along = Array.Empty<float>();
+        /// <summary>A glowing stalk: half-width (m) of the bright core drawn along it, and what the core adds.</summary>
+        public float coreWidth, coreGain;
+        /// <summary>A glowing stalk: how far (share of its period) each band's phase runs behind the one above it, so the
+        /// light's dip runs down the stalk as a ripple.</summary>
+        public float ripple;
+        /// <summary>A glowing stalk: how close (m) its tip must come to the surface below for a glint there (0 = never).</summary>
+        public float glintReach;
+        /// <summary>Light inside a body (a jelly's bell): the silhouette shrunk to each share, outer first, and what each
+        /// adds (stacked: the innermost is the brightest).</summary>
+        public float[] inner = Array.Empty<float>(), innerGains = Array.Empty<float>();
     }
 
     /// <summary>The "cured" block of a biome's light: each value replaces the zone's own once its zone is cured; a

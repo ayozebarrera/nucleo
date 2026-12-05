@@ -387,7 +387,7 @@
   }
  ],
  "noteCured": "cured: the zone once its boss is cured (design/narrativa/mundo-vivo.md A.3), only the values that change (exposure, shaftStrength, colorK, rimK, color). Grieta keeps exposure 0.6 (arte-zonas 2026-12-05: a cold cave penumbra, darker than the Bosque, not darker than deeper zones): only its thin shafts grow. Lagos changes no zone light (its crystals' glow is the biome's). Hornos: warmer braziers read as more warm light. Ruinas: cold shafts warmed ~15% toward amber. Nucleo applies to N1/N2 only (N3 never changes; El Pozo, same biome, is never cured).",
- "noteEmitters": "Light from the emitter (luces-emisor, 2026-12-05, design/arte/luz-zonas.md 'Luz desde el emisor'): no round halos. Each kind's glow is its emitter's own silhouette grown by 'steps' (m, inner first), each step adding 'gains' (stacked, times 'intensity'); poolHalfWidth/poolHeight/poolSteps/poolGains: the low band of light it throws on the ground at its foot (none without steps). rhythm: steady, flame (quick, irregular), crystal (its cluster's pulse), breath (slow, uneven), molten (slow swells); each emitter draws its own period within period +- periodSpread and its own phase; depth: how far the light dips (share), dipSteps: in how many flat steps. sway: the heat's shimmer (m). colors: opaque surfaces, hottest first (exact palette colours: the forge's background ramp). shaftTilt (per biome, degrees, a shaft's Euler z; negative: foot to the left): the one direction of every ray in the zone; shaftDepth (view m, default 31.5 = just behind the play plane, camera 30 m away): the composite's stripes light nothing nearer (the floor and the earth under it), shaftNear the share they keep there; shaftDensity (default 1.6): how close the parallel stripes sit, matching the old fan's spacing on screen. crystalRayK (default 1.6, x the cluster's size; 0 = down to the floor) and crystalRayInView (default true): Lagos keeps its ceiling crystals' long shafts, always shown (the developer's daylight in blue), only parallel.",
+ "noteEmitters": "Light from the emitter (luces-emisor, 2026-12-05, design/arte/luz-zonas.md 'Luz desde el emisor'): no round halos. Each kind's glow is its emitter's own silhouette grown by 'steps' (m, inner first), each step adding 'gains' (stacked, times 'intensity'); poolHalfWidth/poolHeight/poolSteps/poolGains: the low band of light it throws on the ground at its foot (none without steps). rhythm: steady, flame (quick, irregular), crystal (its cluster's pulse), breath (slow, uneven), molten (slow swells); each emitter draws its own period within period +- periodSpread and its own phase; depth: how far the light dips (share), dipSteps: in how many flat steps. sway: the heat's shimmer (m). colors: opaque surfaces, hottest first (exact palette colours: the forge's background ramp). shaftTilt (per biome, degrees, a shaft's Euler z; negative: foot to the left): the one direction of every ray in the zone; shaftDepth (view m, default 31.5 = just behind the play plane, camera 30 m away): the composite's stripes light nothing nearer (the floor and the earth under it), shaftNear the share they keep there; shaftDensity (default 1.6): how close the parallel stripes sit, matching the old fan's spacing on screen. crystalRayK (default 1.6, x the cluster's size; 0 = down to the floor) and crystalRayInView (default true): Lagos keeps its ceiling crystals' long shafts, always shown (the developer's daylight in blue), only parallel. Aguas muertas (halos-agua, 2026-12-05; no disc left there): 'algae' is a stalk's light, a core (coreWidth m each side, coreGain) down each strand in front of it and the strand grown by 'steps' behind it, cut into the flat bands of 'along' (root first: brightest at the tips), each band 'ripple' of a period behind the one above (the dip runs down the stalk), swaying in the strand's own current; a glint on the water line (pool*) where the strands cross it or their tips come within glintReach m. 'pod': the cluster's silhouette grown. 'jelly': the bell lit from inside (its outline shrunk to each share of 'inner', adding innerGains), its silhouette grown by 'steps' (shares of the bell's width) behind it, the strands' core faint ('along' fading to the tips). Colour: the biome's halo (a0f0d8, in its backPalette) at haloK.",
  "emitters": [
   {
    "kind": "lamp",
@@ -731,6 +731,92 @@
     0.4
    ],
    "rhythm": "steady"
+  },
+  {
+   "kind": "algae",
+   "steps": [
+    0.03,
+    0.08
+   ],
+   "gains": [
+    0.7,
+    0.35
+   ],
+   "intensity": 1,
+   "along": [
+    0.35,
+    0.6,
+    1.0
+   ],
+   "coreWidth": 0.022,
+   "coreGain": 1.6,
+   "ripple": 0.16,
+   "glintReach": 1.2,
+   "poolHalfWidth": 0.35,
+   "poolHeight": 0.12,
+   "poolSteps": [
+    0.5,
+    1.0
+   ],
+   "poolGains": [
+    0.7,
+    0.45
+   ],
+   "rhythm": "breath",
+   "period": 4.4,
+   "periodSpread": 0.35,
+   "depth": 0.35,
+   "dipSteps": 2
+  },
+  {
+   "kind": "pod",
+   "steps": [
+    0.06,
+    0.16
+   ],
+   "gains": [
+    1.0,
+    0.55
+   ],
+   "intensity": 1,
+   "rhythm": "breath",
+   "period": 3.2,
+   "periodSpread": 0.4,
+   "depth": 0.3,
+   "dipSteps": 2
+  },
+  {
+   "kind": "jelly",
+   "steps": [
+    0.08,
+    0.2
+   ],
+   "gains": [
+    0.8,
+    0.4
+   ],
+   "intensity": 1,
+   "inner": [
+    0.8,
+    0.45
+   ],
+   "innerGains": [
+    0.9,
+    1.2
+   ],
+   "along": [
+    0.8,
+    0.5,
+    0.25
+   ],
+   "coreWidth": 0.018,
+   "coreGain": 0.7,
+   "ripple": 0.12,
+   "rhythm": "breath",
+   "period": 3.6,
+   "periodSpread": 0.45,
+   "depth": 0.45,
+   "dipSteps": 2
   }
  ]
 }

@@ -385,7 +385,23 @@ luz. Como en el corazón de N3, la luz sale ahora de la forma del emisor y cae s
 - **Ritmo por material** (`rhythm`): llama (rápida, irregular), cristal (el pulso del racimo), respiración (lenta,
   desigual), metal fundido (oleadas lentas), fijo. Cada emisor saca su propio periodo (`period ± periodSpread`) y su
   fase de donde está: dos faroles nunca laten a la vez.
-- **Sin tocar**: Aguas muertas (algas, vainas, medusas: `HaloMat`, se rehace en su propia rama), el resplandor bajo del
-  Pozo y del Núcleo, el latido de N3 y la luz del altar final.
+- **Sin tocar**: el resplandor bajo del Pozo y del Núcleo, el latido de N3 y la luz del altar final (siguen con el modo
+  7; el latido de N3 ya lo aprobó el desarrollador).
 - Capturas antes | después: `production/qa/evidence/luces-emisor/`.
+
+**Aguas muertas (halos-agua, 2026-12-05, auditoría nº 2)**: ya no queda ningún disco en la zona (`HaloMat` borrado).
+Emisores `algae`, `pod` y `jelly` en `luz-zonas.json`; color el `halo` del bioma (`a0f0d8`, de su `backPalette`) a `haloK`.
+- **Algas** (`algae`): la luz vive en la hebra. Un núcleo claro por el centro de cada tallo (`coreWidth`, `coreGain`) y la
+  hebra crecida en dos escalones planos detrás (`steps`), cortado en 3 tramos (`along` 0,35 · 0,6 · 1): **más brillo en
+  las puntas**. Cada tramo va `ripple` de periodo por detrás del de arriba: la respiración baja por el tallo. La luz se
+  mece con la misma corriente que la hebra (NucleoLight `_Current`, la fórmula de NucleoToon). Donde el mechón cruza la
+  línea del agua, o se queda a menos de `glintReach` (1,2 m), un brillo bajo y roto sobre la línea (`pool*`), a la mitad
+  si solo se acerca. En el fondo lejano, sin luz propia (bajo un arco se leía como un ojo).
+- **Vainas** (`pod`): la silueta del racimo crecida en dos escalones, una por racimo.
+- **Medusas** (`mid.jellies`, `jelly`): una campana de verdad (cúpula blanda, plana por debajo) con luz por dentro (su
+  contorno encogido a 0,8 y 0,45 y bajado hacia el borde: dos escalones planos, lo más claro dentro), la silueta de la
+  campana crecida detrás en dos escalones (`steps` en partes del ancho) y las hebras con un núcleo tenue que se apaga hacia
+  la punta. Cada medusa, alga y vaina saca su periodo y su fase de donde está (`period ± periodSpread`). La medusa
+  enemiga no llevaba halo (brilla por sus partes), no cambia.
+- Capturas antes | después y clip: `production/qa/evidence/halos-agua/`.
 
