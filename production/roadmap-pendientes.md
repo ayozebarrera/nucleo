@@ -90,7 +90,7 @@
     - S5, «El puente que no aguanta»;
     - F4, «La cinta y los moldes»;
     - M2, «El sifón».
-  - Tanda D (rama `salas-originales-d`, sin fusionar): P10 hecho (F6 con crisoles a ritmo, pasarela y empujón que se
+  - Tanda D **HECHA** y fusionada: P10 hecho (F6 con crisoles a ritmo, pasarela y empujón que se
     para plantado; N2 con tres losas que la Sombra rompe en la fase 3 y foso con el resplandor del núcleo) y dos salas
     opcionales sin premio: K9 «El asiento del gigante» (arriba de K3) y F10 «El molde vacío» (tras las raíces de F5).
     **Pendiente:** N4 «La ventana del lago» (cara: fondo animado con la serpiente/peces); que el desarrollador juegue
@@ -105,7 +105,8 @@
     - caer sobre los centinelas;
     - K3 de K4 a K2;
     - el pogo de S5.
-  - Tanda D: arenas de jefe, 5 salas nuevas opcionales y mecánicas nuevas (viento, losas que se hunden), que antes pasan por game-designer.
+  - Para más adelante: las mecánicas nuevas (viento, losas que se hunden), que antes pasan por game-designer, y N2 «Nido de espinas» y N5 «Campanario», que tienen premio.
+  - K9 se movió a una repisa aparte: antes, al cruzar K3, la seta te lanzaba a K9 sin querer.
   - Decisiones R1–R4 tomadas con la opción recomendada:
     - solo con lo que ya existe;
     - las puertas se pueden mover dentro de su lado;
@@ -114,8 +115,7 @@
 
 ## 3. Builds y entrega
 
-- **Rehacer la app del desarrollador** (`Builds/macOS`) con todo lo de main **[decide el desarrollador: avisar si está jugando]**.
-- Al rehacerla, dejarle un resumen de qué probar y escuchar.
+- **App del desarrollador rehecha** el 2026-12-05 con main 4070657 (`Builds/macOS`), abierta oculta y comprobada con capturas.
 - **Borrar `Builds/macOS-recorrido` y `Builds/macOS-revision`**, copias temporales de unos 180 MB cada una **[decide el desarrollador]**: el borrado fue denegado una vez.
 
 - Disco: se borraron el DerivedData de Xcode y las copias viejas de Builds; quedan 25 GB libres. El swap ocupa 8 GB y se libera al reiniciar el Mac. Trabajar con un solo agente a la vez.
@@ -132,6 +132,18 @@
 - **[jugar/escuchar]** Escalada nueva del gólem (aprobada en capturas) y las lianas que ya no acaban en el aire.
 - **[jugar/escuchar]** El campamento: el amigo de pie o sentado.
 
+- **[jugar/escuchar]** Lo nuevo de la noche del 2026-12-05:
+  - Salas nuevas de las tandas A–C: F2, F8, K6, K8, K3, S5, F4, M2, S3, H2, R6, L11 y L12.
+  - Jefes:
+    - F6: crisoles y empujón; hay que ajustarlos y se leen poco.
+    - N2: el suelo se rompe en la fase 3.
+  - K9: sentarse con abajo.
+  - F10: tumbarse en el molde y escuchar el latido.
+  - Los 18 rastros: el eco de G13 se lee justo.
+  - Salas limpia y viva, y la mitad de enemigos en las vivas.
+  - El agua que se aclara, la ola de zona, los ecos en el campamento y los ciervos del Bosque.
+  - Vencejos de las Ruinas: no se vieron en las capturas.
+
 ## 5. Decisiones abiertas
 
 - **[decide el desarrollador]** Nombre del ejecutable y del producto: sigue siendo "Nucleo" y el título es "Heart of Tellur". Renombrar movería las partidas guardadas, así que habría que migrarlas antes.
@@ -140,7 +152,7 @@
 - Mundo vivo, preguntas decididas el 2026-12-05 (en `mundo-vivo.md`):
   1. A: no se da razón de por qué el amigo estuvo de niño en la grieta.
   2. B: no se insinúa que el sacrificio ya ocurrió.
-  3. C: en salas vivas reaparece la mitad de los enemigos (**[cola]**).
+  3. C: en salas vivas reaparece la mitad de los enemigos (**HECHO**).
 
 ## 6. Hecho el 2026-12-04 (referencia)
 
