@@ -246,5 +246,179 @@ namespace Nucleo.Tests
             Run(b, ref head, feet, 3f);
             Assert.AreEqual(SerpentState.Defeated, b.State);
         }
+
+        // ------------------------------------------------------------------ L8's own mechanic (jefes-mecanicas.md, L8)
+
+        [Test]
+        public void ShippedConfig_L8Mechanic_NumbersFromTheDesign()
+        {
+            var c = Shipped();
+            Assert.IsTrue(c.isletBreak);
+            Assert.AreEqual(1.0f, c.isletWarn, 1e-4f, "about 1 s of cracks before it breaks");
+            Assert.GreaterOrEqual(c.isletWarn, EnemyCatalog.MinTelegraph);
+            Assert.AreEqual(1.2f, c.stunTime, 1e-4f);
+            Assert.AreEqual(2f, c.stunMult, 1e-4f);
+            Assert.Less(c.stunRecover, c.stunTime);
+        }
+
+        [Test]
+        public void IsletBreak_WaitsForPhase2AndTheSerpentUnderWater()
+        {
+            var c = Shipped(); var a = Arena(); var br = new SerpentIsletBreak(c, a);
+            Assert.AreEqual(2, br.Islets.Count, "L8 has two islets");
+            var feet = new Vector2(5f, 11f); // on the left bank
+            for (int i = 0; i < 120; i++) br.Tick(1f / 60f, false, true, feet);
+            Assert.AreEqual(IsletPhase.Whole, br.Phase, "never in phase 1");
+            for (int i = 0; i < 120; i++) br.Tick(1f / 60f, true, false, feet);
+            Assert.AreEqual(IsletPhase.Whole, br.Phase, "never while her head is up (it could be resting on it)");
+            Assert.IsTrue(br.Tick(1f / 60f, true, true, feet));
+            Assert.AreEqual(IsletPhase.Warning, br.Phase);
+        }
+
+        [Test]
+        public void IsletBreak_SparesTheHerosIslet_BreaksTheNearestOther()
+        {
+            var c = Shipped();
+            var br = new SerpentIsletBreak(c, Arena());
+            Assert.AreEqual(0, br.Choose(new Vector2(5f, 11f)), "from the left bank: the left islet");
+            Assert.AreEqual(1, br.Choose(new Vector2(23f, 15f)), "standing on the left islet: the other one");
+            Assert.AreEqual(1, br.Choose(new Vector2(19.5f, 17f)), "jumping over the left islet's edge counts as on it");
+            Assert.AreEqual(0, br.Choose(new Vector2(35f, 15f)), "standing on the right islet: the left one");
+            Assert.AreEqual(0, br.Choose(new Vector2(23f, 6f)), "swimming under it is not standing on it");
+        }
+
+        [Test]
+        public void IsletBreak_TelegraphsThenFalls_AndLeavesTheArena()
+        {
+            var c = Shipped(); var a = Arena(); var br = new SerpentIsletBreak(c, a);
+            int before = a.Ledges.Count;
+            br.Tick(1f / 60f, true, true, new Vector2(5f, 11f));
+            Assert.AreEqual(before - 1, a.Ledges.Count, "no attack or rest aims at the cracking islet");
+            Assert.IsTrue(br.Solid, "still holds the hero up while it cracks");
+            float t = 0f;
+            while (br.Phase == IsletPhase.Warning && t < 5f) { br.Tick(1f / 60f, true, true, new Vector2(5f, 11f)); t += 1f / 60f; }
+            Assert.AreEqual(c.isletWarn, t, 0.05f, "the warning lasts isletWarn");
+            Assert.AreEqual(IsletPhase.Falling, br.Phase);
+            Assert.IsFalse(br.Solid);
+            for (int i = 0; i < 60 * 4; i++) br.Tick(1f / 60f, true, true, new Vector2(5f, 11f));
+            Assert.AreEqual(IsletPhase.Gone, br.Phase);
+            var b2 = new SerpentIsletBreak(c, Arena());
+            for (int i = 0; i < 60 * 10; i++) b2.Tick(1f / 60f, true, true, new Vector2(5f, 11f));
+            Assert.AreEqual(1, b2.Islets.Count - 1, "only one islet ever breaks");
+        }
+
+        [Test]
+        public void IsletBreak_CalledOffIfShesBeatenWhileItCracks()
+        {
+            var c = Shipped(); var br = new SerpentIsletBreak(c, Arena());
+            br.Tick(1f / 60f, true, true, new Vector2(5f, 11f));
+            br.Tick(1f / 60f, true, true, new Vector2(5f, 11f), defeated: true);
+            Assert.AreEqual(IsletPhase.Whole, br.Phase);
+            for (int i = 0; i < 300; i++) br.Tick(1f / 60f, true, true, new Vector2(5f, 11f), defeated: true);
+            Assert.AreEqual(IsletPhase.Whole, br.Phase);
+            Assert.IsTrue(br.Solid);
+        }
+
+        // Runs a forced dive until the head is in the air (the hero on the left islet, near its right edge).
+        static SerpentBrain DiveInTheAir(SerpentConfig c, out Vector2 head, Vector2 feet)
+        {
+            var b = new SerpentBrain(c, Arena(), new Vector2(33f, 9f)) { Forced = SerpentAttack.Dive };
+            var h = new Vector2(33f, 9f);
+            b.Engage();
+            Run(b, ref h, feet, 10f, x => x.State == SerpentState.DiveLeap && x.Airborne(x.HeadTarget));
+            head = h;
+            return b;
+        }
+
+        [Test]
+        public void KnockDown_OnlyInTheAir()
+        {
+            var c = Shipped();
+            var b = new SerpentBrain(c, Arena(), new Vector2(33f, 9f));
+            Assert.IsFalse(b.TryKnockDown(new Vector2(30f, 14f)), "not while swimming");
+            b = DiveInTheAir(c, out var head, new Vector2(26f, 15f));
+            Assert.AreEqual(SerpentState.DiveLeap, b.State);
+            Assert.IsFalse(b.Airborne(new Vector2(head.x, 10f + c.knockMinAbove - 0.1f)), "head still at the water");
+            Assert.IsTrue(b.TryKnockDown(head));
+            Assert.AreEqual(SerpentState.Knocked, b.State);
+            Assert.IsFalse(b.TryKnockDown(head), "once per leap");
+        }
+
+        [Test]
+        public void KnockDown_FallsUnderGravity_OntoTheNearestLip_ThenStunned()
+        {
+            var c = Shipped(); var feet = new Vector2(26f, 15f);
+            var b = DiveInTheAir(c, out var head, feet);
+            Run(b, ref head, feet, 0.25f); // higher in the arc
+            Assert.IsTrue(b.TryKnockDown(head));
+            Assert.IsFalse(b.KnockAfloat);
+            Assert.AreEqual(1, b.KnockSide, "the left islet's right edge is the nearest");
+            Assert.AreEqual(27f - c.stunIn, b.KnockTo.x, 1e-3f, "the head lies on the rock");
+            Assert.AreEqual(15f + c.stunAbove, b.KnockTo.y, 1e-3f);
+            Assert.AreEqual(head.x, b.KnockPoint(0f).x, 1e-3f);
+            Assert.AreEqual(b.KnockTo.x, b.KnockPoint(b.KnockTime).x, 1e-3f);
+            Assert.AreEqual(b.KnockTo.y, b.KnockPoint(b.KnockTime).y, 1e-3f);
+            float apex = Mathf.Max(head.y, b.KnockTo.y) + c.knockPop, top = float.MinValue;
+            for (float t = 0f; t <= b.KnockTime; t += 0.01f) top = Mathf.Max(top, b.KnockPoint(t).y);
+            Assert.AreEqual(apex, top, 0.02f, "a pop, then the fall");
+            float fall = 0f;
+            Run(b, ref head, feet, 3f, x => { fall += 1f / 60f; return x.State != SerpentState.Knocked; });
+            Assert.AreEqual(SerpentState.Stunned, b.State);
+            Assert.AreEqual(b.KnockTime, fall, 0.04f);
+            float stun = 0f;
+            Run(b, ref head, feet, 3f, x => { stun += 1f / 60f; return x.State != SerpentState.Stunned; });
+            Assert.AreEqual(c.stunTime, stun, 0.04f, "stunned for stunTime");
+            Assert.AreEqual(SerpentState.Retreat, b.State);
+            Run(b, ref head, feet, 3f, x => x.State == SerpentState.Swim);
+            Assert.AreEqual(SerpentState.Swim, b.State, "back to the fight");
+        }
+
+        [Test]
+        public void KnockDown_FarFromAnyLip_FlopsOnTheWater()
+        {
+            var c = Shipped(); var a = Arena();
+            var p = a.FallPoint(new Vector2(30f, 13f), c.knockReach, c.stunAbove, c.stunIn, c.stunFloat, out int side, out _);
+            Assert.AreEqual(0, side);
+            Assert.AreEqual(10f + c.stunFloat, p.y, 1e-3f);
+            Assert.AreEqual(30f, p.x, 1e-3f);
+        }
+
+        [Test]
+        public void Stunned_PunchesOnTheHeadDoMore_OnlyWhileDown()
+        {
+            var c = Shipped(); var feet = new Vector2(26f, 15f);
+            var b = DiveInTheAir(c, out var head, feet);
+            float h0 = b.Health;
+            b.Hit(c.punchDamage);
+            Assert.AreEqual(h0 - c.punchDamage, b.Health, 1e-3f, "the knocking punch is a normal one");
+            b.TryKnockDown(head);
+            Assert.IsTrue(b.Vulnerable);
+            float h1 = b.Health;
+            b.Hit(c.punchDamage);
+            Assert.AreEqual(h1 - c.punchDamage * c.stunMult, b.Health, 1e-3f, "x stunMult while she falls");
+            Run(b, ref head, feet, 3f, x => x.State == SerpentState.Stunned);
+            float h2 = b.Health;
+            b.Hit(c.punchDamage);
+            Assert.AreEqual(h2 - c.punchDamage * c.stunMult, b.Health, 1e-3f, "x stunMult while stunned");
+            Run(b, ref head, feet, 3f, x => x.State == SerpentState.Retreat);
+            Assert.IsFalse(b.Vulnerable);
+            float h3 = b.Health;
+            b.Hit(c.punchDamage);
+            Assert.AreEqual(h3 - c.punchDamage, b.Health, 1e-3f, "back to normal once she gets up");
+        }
+
+        [Test]
+        public void Chain_DrapesOntoAPath_AndPathAtWalksIt()
+        {
+            var path = new List<Vector2> { new(0f, 5f), new(2f, 5f), new(2f, 0f) };
+            Assert.AreEqual(new Vector2(1f, 5f), SerpentChain.PathAt(path, 1f));
+            Assert.AreEqual(new Vector2(2f, 2f), SerpentChain.PathAt(path, 5f));
+            Assert.AreEqual(-1f, SerpentChain.PathAt(path, 8f).y, 1e-4f, "straight on past its end");
+            var ch = new SerpentChain(new Vector2(0f, 5f), 6f, 0.1f, Vector2.left);
+            for (int i = 0; i < 30; i++) ch.Drape(path, 0.5f);
+            var p = ch.At(4f, out _);
+            Assert.AreEqual(2f, p.x, 0.15f, "the body hangs over the edge");
+            Assert.Less(p.y, 4f);
+        }
     }
 }

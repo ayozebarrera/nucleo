@@ -19,6 +19,11 @@
   "spitCount": 3, "phase2SpitCount": 5, "spitInterval": 0.16, "spitSpread": 1.7, "spitFlight": 0.85, "spitGravity": 22, "shardRadius": 0.35,
 
   "restTime": 1.5, "restAbove": 0.9, "restOut": 1.4, "retreatTime": 0.6,
+
+  "knockMinAbove": 0.6, "knockPop": 0.7, "knockGravity": 30, "knockReach": 5,
+  "stunTime": 1.2, "stunMult": 2, "stunAbove": 0.55, "stunIn": 0.6, "stunFloat": 0.35, "stunRecover": 0.3,
+
+  "isletBreak": true, "isletWarn": 1.0, "isletFall": 2.2, "isletPieces": 3, "isletHeroMargin": 1.0, "isletHeroAbove": 4.5,
   "tellSound": "tell_serpiente", "diveSound": "serpiente_dive", "sweepSound": "serpiente_sweep", "spitSound": "serpiente_spit",
   "tellVolume": 0.7, "diveVolume": 0.9, "splashVolume": 0.5, "sweepVolume": 0.9, "spitVolume": 0.5,
 
