@@ -12,7 +12,7 @@ namespace Nucleo.World
     /// (name and subtitle, PixelUi). The first meeting of a save plays the long one; a rematch the short one
     /// (<see cref="BossIntroRules"/>, flag <c>BOSSINTRO:&lt;room&gt;</c>).</item>
     /// <item>Death on the killing blow: hitstop, slow motion, a stepped white flash (softer with the camera shake off),
-    /// a strong shake, the music cut on a low boom, then the body bursts in its palette (<see cref="BossBurst"/>); the
+    /// a strong shake, the music cut on a low boom, then the body comes apart in its material (<see cref="BossBurst"/>); the
     /// boss's own defeat animation and <see cref="OnBossDefeated"/> follow unchanged.</item>
     /// <item>Barriers: every exit of the room sealed while the boss is there, alive and engaged
     /// (<see cref="ArenaBarrierRules"/>, <see cref="ArenaBarrier"/>).</item>
@@ -113,7 +113,13 @@ namespace Nucleo.World
             if (bossDeath != null && !paused)
             {
                 bossDeath.Tick(RealDt);
-                if (bossDeath.BurstFrame && guardian != null) { BossBurst.Spawn(this, guardian.Focus, guardian.Stage); Sfx("boss_burst", guardian.Focus, 1f); }
+                if (bossDeath.BurstFrame && guardian != null)
+                {
+                    // its fragments land on the arena floor (its feet) or plunge into the lake (L8)
+                    float water = guardian is CrystalSerpent cs ? cs.WaterSurface : float.NaN;
+                    BossBurst.Spawn(this, guardian.Focus, guardian.Stage, guardian.gameObject, guardian.transform.position.y, water);
+                    Sfx("boss_burst", guardian.Focus, 1f);
+                }
                 if (bossDeath.Done) { bossDeath = null; Debug.Log($"[Jefe] death beat over t={ShotClock:F2}"); }
             }
             TickBarriers();

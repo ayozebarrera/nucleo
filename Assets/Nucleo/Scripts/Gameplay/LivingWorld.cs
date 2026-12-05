@@ -244,7 +244,8 @@ namespace Nucleo.Gameplay
     {
         /// <summary>Wait after the boss's own cleansing wave, s.</summary>
         public float delay = 2f;
-        /// <summary>Speed of the ring (m/s) and its width in game pixels.</summary>
+        /// <summary>Speed of the wave along the ground (m/s) and (legacy, the old ring) its width in game pixels; its look
+        /// is fx-materiales.json healWave.</summary>
         public float speed = 12f, width = 2f;
         /// <summary>Music cross-fade to the living theme, s; the light blends over the same time.</summary>
         public float musicFade = 4f;
@@ -254,7 +255,7 @@ namespace Nucleo.Gameplay
         public string sound = "zone_heal";
         /// <summary>Its volume.</summary>
         public float volume = 0.45f;
-        /// <summary>Glow of the ring (light shader intensity).</summary>
+        /// <summary>Legacy: glow of the old ring (unused since the wave runs along the ground, audit row 6).</summary>
         public float ringGlow = 1.2f;
     }
 

@@ -165,17 +165,11 @@ namespace Nucleo.World
         {
             Debug.Log($"[Vivo] zone {zone.zone} cured in play");
             yield return new WaitForSeconds(w.delay);
-            // the ring of the zone's colour from the boss's body (or the golem when no boss cured it), to the screen's edge
-            var zd = LivingCfg.Zone(zone.zone);
-            string hex = zd == null ? "" : !string.IsNullOrEmpty(zd.waveColor) ? zd.waveColor : zd.chalk;
-            var col = ColorUtility.TryParseHtmlString("#" + (string.IsNullOrEmpty(hex) ? "f5e6b8" : hex), out var wc) ? wc : Color.white;
+            // the cure runs along the ground from the boss's body (or the golem when no boss cured it) both ways to the
+            // screen's edge, painting it in the zone material's heal colours (audit row 6: never a compass circle)
             var from = guardian != null && guardian.transform != null ? guardian.transform.position : giant.transform.position;
-            if (kit?.waterfall != null)
-            {
-                float px = ViewHeight / 360f; // metres per game pixel
-                float edge = ViewHeight * 0.5f * 16f / 9f * 1.15f;
-                ZoneWaveRing.Spawn(new Vector3(from.x, from.y + 1f, from.z - 0.5f), kit.waterfall, col, w.speed, w.width * px, edge, w.ringGlow);
-            }
+            float edge = ViewHeight * 0.5f * 16f / 9f * 1.15f;
+            ZoneWaveGround.Spawn(Fx, room, from, w.speed, edge, Fx.Zone?.heal, Fx.Materials.healWave);
             var a = Nucleo.Audio.NucleoAudio.Current;
             if (a != null && a.Has(w.sound)) a.Play(w.sound, giant.transform.position, w.volume);
             curedLightTarget = 1f; curedLightSpeed = 1f / Mathf.Max(0.05f, w.musicFade);

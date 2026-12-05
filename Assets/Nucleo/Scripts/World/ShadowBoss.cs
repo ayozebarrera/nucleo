@@ -911,7 +911,7 @@ namespace Nucleo.World
             Debug.Log($"[Shadow] phase {phase} t={Time.time:F2}");
             game.Shake(0.35f);
             Sfx(cfg.phaseSound, cfg.phaseVolume);
-            game.Fx.Play("node-break", transform.position + Vector3.up * cfg.height * 0.75f, 1.6f, false, -1.2f);
+            game.Fx.Burst(Stage.deathMaterial, new Vector3(transform.position.x, transform.position.y + cfg.height * 0.75f, -1.2f), 1.2f, floorY); // core rock and embers, not a ring (audit row 6)
         }
 
         // ------------------------------------------------------------------ defeat: it dissolves into light
@@ -949,7 +949,7 @@ namespace Nucleo.World
                     live.Add(b.gameObject);
                 }
                 crystals.Clear();
-                game.Fx.Play("node-break", transform.position + Vector3.up * cfg.height * 0.7f, 1.8f, false, -1.2f);
+                game.Fx.Burst(Stage.deathMaterial, new Vector3(transform.position.x, transform.position.y + cfg.height * 0.7f, -1.2f), 1.8f, floorY); // core rock and embers, not a ring (audit row 6)
                 Sfx(cfg.shatterSound, cfg.shatterVolume);
             }
             // motes of light leave the body and flow to the core's door
@@ -1008,7 +1008,7 @@ namespace Nucleo.World
                 burstT = 0f;
                 ball.gameObject.SetActive(false);
                 if (mark != null) mark.gameObject.SetActive(false);
-                game.Fx.Play("node-break", new Vector3(toX, floor + 0.5f, 0f), 0.9f, false, -1.2f);
+                game.Fx.Burst("nucleo", new Vector3(toX, floor + 0.5f, -1.2f), 0.9f, floor); // not a ring (audit row 6)
                 Nucleo.Audio.NucleoAudio.Current?.Play(burstSound, new Vector3(toX, floor, 0f), burstVolume);
             }
         }

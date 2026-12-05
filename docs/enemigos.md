@@ -489,8 +489,16 @@ JSON (`BossStageDef`); los valores por defecto están en esa clase.
   reintentar tras morir): un rugido de 0,8 s sin rótulo ni barras de cine.
 - **Muerte** (golpe final). Parón de 0,15 s, cámara lenta de 0,6 s a 0,3x, destello blanco escalonado (más suave sin
   temblor de cámara) y temblor fuerte. La música se corta sobre `boss_death_boom` y, en `burstAt`, el cuerpo
-  estalla (`boss_burst`): esquirlas de piedra y cristal en la `palette` del jefe y motas de luz. Después siguen la
-  animación de derrota de cada jefe y `OnBossDefeated`, sin cambios.
+  estalla (`boss_burst`, `BossBurst`): una muerte por jefe y material (`deathMaterial` del bloque `stage`, definido
+  en `fx-materiales.json`): G11 piedra que se agrieta, B10 corteza y hojas, L8 cristal que cae al agua, M3 lodo y
+  burbujas, F6 escoria que se enfría y se agrieta, R9 piedra tallada, N2 roca y núcleo. Los fragmentos usan los
+  materiales del propio jefe (o la rampa del material), caen con peso, rebotan en el suelo, se asientan y se
+  deshacen en bits de píxel; ningún anillo, nada se encoge. Con ellos, el golpe de luz (`BossFlare`, `bossFlare`
+  en `fx-materiales.json`): haces de luz que salen del cuerpo, una estrella dentada en tres tonos del material
+  (`flare`) que estalla en 0,08 s y se rompe a trozos, rayos que salen disparados, esquirlas brillantes, temblor y
+  parón cortos. Motas de luz en el color del jefe. Después siguen la
+  animación de derrota de cada jefe y `OnBossDefeated`; la purificación final ya no pinta la cúpula ni el anillo de
+  `purify-slam`, solo motas y un estallido del material de la zona.
 - **Barreras** (`ArenaBarrierRules`). Cada salida de la sala del jefe (`exits`, incluidos los pozos de G11 y R9)
   se sella con una puerta de arena al estilo Hollow Knight. Es un muro macizo que llena todo el hueco de la puerta:
   - una losa oscura de roca corrupta y barrotes densos (`rock_tall` de Kenney, CC0) en violeta oscuro, con cristales
@@ -501,6 +509,9 @@ JSON (`BossStageDef`); los valores por defecto están en esa clase.
 
   En las puertas laterales sube desde el suelo. En los pozos, una celosía crece desde las dos paredes y se cierra en el
   borde del suelo. Sube o baja en 0,35 s (`barrierRise`, `barrierSink`), con golpe, polvo y un temblor pequeño. Se
+  mueve por posición, nunca por escala: cada pieza se desliza dentro de la roca con su propio retraso y un plano de
+  recorte (`_ClipPlane` de NucleoToon) la corta en el borde de la roca; mientras se hunde suelta gravilla y polvo
+  (`barrier` en `fx-materiales.json`). Se
   dibuja delante de la roca de primer plano, proyectada sobre los mismos rayos de cámara que el plano de juego: tapa
   la puerta en pantalla aunque esté en el borde y las jambas no la ocultan. El colisionador está en el plano de juego.
   Si una puerta queda detrás de un muro rompible (`k` o `F`, la puerta derecha de G11), la barrera se pone del lado
