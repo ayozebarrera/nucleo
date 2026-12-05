@@ -50,9 +50,11 @@ r.save({"1": "K1.2", "2": "K3.1"}, light=True, mapxy=(16, 0), scene="ermita", de
 # ---------------------------------------------------------------- K3: the crumbling ledge (salas-repetitivas.md P5)
 # Not one more flat ledge (K1 and K5 are): the cliff path is broken in two heights and the golem picks one. Above, the
 # crumbling lip open to the sky: pieces of ledge over short gaps, a crag climbed with a mushroom (the wyvern hunts over
-# it) and the window, a wide break where the ledge fell and the valley shows below. Under the lip, hugging the cliff,
-# a low path out of the wind (a beetle in the window). Down: the dry-root stretches of the lip give way to a stomp, or
-# the window drops. Back up: a mushroom at the foot of each gap. Both doors are on the lip.
+# it; sheer towards door 1, a scree slope on the other side) and the window, a wide break where the ledge fell and the
+# valley shows below. Under the lip, hugging the cliff, a low path out of the wind (a beetle in the window). Down: the
+# dry-root stretches of the lip give way to a stomp, or the window drops. Back up: a mushroom at the foot of the first
+# gap and one at each side of the window. Both doors are on the lip. From door 1 the crag is climbed only with its
+# mushroom; from door 2 its scree slope walks up. K3 is the only Cornisa room with two heights (K1, K5: one ledge).
 r = Room("K3", "La cornisa que se desmorona", 180, 18)
 U, LO = 9, 14                                            # the lip's surface row and the low path's floor row
 r.carve(1, 1, 178, LO - 1)                               # sky over the lip, the low path under it
@@ -61,7 +63,8 @@ r.fill(14, U, 49, U + 1).fill(53, U, 86, U + 1)          # the lip: a slab with 
 r.fill(84, U, 86, LO - 1)                                # a buttress where the lip breaks: the low path ends here
 r.fill(101, U, 178, U + 1).fill(131, U, 178, LO - 1)     # past the window the lip again, solid cliff to door 2
 r.fill(22, U - 1, 24, U - 1)                             # a fallen stone on the lip
-r.fill(64, 4, 72, U - 1).fill(63, 6, 63, U - 1).fill(73, 6, 73, U - 1)   # the crag (sheer both sides)
+for y, x1 in ((4, 66), (5, 68), (6, 70), (7, 72), (8, 74)):
+    r.fill(63, y, x1, y)                                 # the crag: sheer towards door 1, a scree slope down the other side
 r.fill(146, U - 2, 148, U - 1).fill(145, U - 1, 149, U - 1)               # a cairn of the stone people
 for x0 in (30, 78, 117):
     r.fill(x0, U, x0 + 2, U + 1, "p")                    # dry root in the lip: a stomp breaks it, down to the low path
@@ -72,6 +75,8 @@ r.put(60, U - 1, "m").put(61, U - 1, "m")                # the mushroom up the c
 r.put(36, 3, "o").put(80, 1, "W").put(93, LO - 1, "q")
 r.door_side("L", U - 3, U - 1, "1").door_side("R", U - 3, U - 1, "2")
 r.save({"1": "K2.2", "2": "K4.1"}, sky=True, mapxy=(17, 0), scene="llano",
+       accept={"seta-sin-uso": "la seta del primer hueco es la salida del camino bajo (se entra pisoteando la raíz "
+                               "seca): sin ella se llega a las mismas celdas, pero no se vuelve"},
        note="La cornisa que se desmorona: arriba, el borde roto al aire (huecos cortos, un risco que se sube con una "
             "seta y donde caza el draco, y la ventana donde se cayó la cornisa y se ve el valle); debajo, pegado a la "
             "pared, un camino bajo al abrigo (un escarabajo). El pisotón rompe los tramos de raíz seca del borde y baja; "

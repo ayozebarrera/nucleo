@@ -50,7 +50,7 @@ r.carve(1, 1, 24, 12)                                    # (1) the high pocket o
 r.carve(25, 9, 34, 17)                                   #     the first bend: the roof dips under the water
 r.carve(35, 7, 70, 17).carve(48, 3, 58, 6)               # (2) the deep chamber, a small pocket in its roof
 r.fill(62, 7, 66, 10)                                    #     a tooth from the roof
-r.carve(71, 12, 104, 16).fill(86, 12, 90, 13)            # (3) the low tunnel, its roof lower in the middle
+r.carve(71, 12, 104, 16).fill(86, 12, 90, 12).fill(87, 13, 89, 13)   # (3) the low tunnel, its roof lower in the middle
 r.carve(105, 1, 138, 17)                                 # (4) the climb to the last pocket
 r.fill(113, 13, 120, 17).fill(121, 10, 128, 17).fill(129, S, 138, 17)   # its floor in steps up to the ledge
 r.fill(105, 1, 110, 8).fill(111, 1, 113, 4)              #     the roof's shoulder between tunnel and pocket
