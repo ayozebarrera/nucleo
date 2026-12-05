@@ -37,10 +37,10 @@ namespace Nucleo.Tests
             Assert.That(c.damage, Is.EqualTo(1));
         }
 
-        [Test] public void Ahogado_Rise2_SweepAndGlobs1()
+        [Test] public void Ahogado_Stomp2_WavesGlobsAndLandings1()
         {
             var c = DrownedConfig.FromJson(Data("ahogado.json"));
-            Assert.That(BossDamage.Hearts(c.riseHearts, c.damage), Is.EqualTo(2));
+            Assert.That(BossDamage.Hearts(c.stompHearts, c.damage), Is.EqualTo(2));
             Assert.That(c.damage, Is.EqualTo(1));
         }
 
