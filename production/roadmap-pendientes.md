@@ -77,8 +77,12 @@
     - F8, «Embudo de escoria»;
     - K6, «La torre sin escalera»;
     - K8, «El ascensor de contrapeso».
-  - Tanda B **[en marcha]** (rama `salas-originales-b`): K3, S5, F4 y M2.
-  - Tanda C: S3, H2, R6 y L11/L12.
+  - Tanda B: **HECHA** y fusionada:
+    - K3, «La cornisa que se desmorona»;
+    - S5, «El puente que no aguanta»;
+    - F4, «La cinta y los moldes»;
+    - M2, «El sifón».
+  - Tanda C **[en marcha]** (rama `salas-originales-c`): S3, H2, R6 y L11/L12.
   - Tanda D: arenas de jefe, 5 salas nuevas opcionales y mecánicas nuevas (viento, losas que se hunden), que antes pasan por game-designer.
   - Decisiones R1–R4 tomadas con la opción recomendada:
     - solo con lo que ya existe;
