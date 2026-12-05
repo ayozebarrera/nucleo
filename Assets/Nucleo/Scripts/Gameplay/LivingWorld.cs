@@ -85,6 +85,40 @@ namespace Nucleo.Gameplay
         public string[] flowerRamp = Array.Empty<string>();
         /// <summary>Factor on the number of flowers.</summary>
         public float flowerK = 1f;
+        /// <summary>Colour of its zone wave (hex; empty: its chalk colour, else a warm white).</summary>
+        public string waveColor = "";
+        /// <summary>What its cure changes in the camp's room (A.5).</summary>
+        public LivingEchoDef g1Echo = new();
+    }
+
+    /// <summary>What a cured zone changes in the camp's room (mundo-vivo.md A.5, "Eco en G1"). Kinds: "leaves" (motes
+    /// falling slowly over <see cref="height"/> m), "rise" (motes rising <see cref="height"/> m: spores, the fire's
+    /// sparks), "drops" (the room's ceiling drops take <see cref="color"/>), "loop" (a quiet sound loop while there),
+    /// "sway" (the camp's lanterns swing in a draught), "" (nothing: the zone has no echo or it lives elsewhere).</summary>
+    [Serializable]
+    public sealed class LivingEchoDef
+    {
+        /// <summary>Kind (see the class).</summary>
+        public string kind = "";
+        /// <summary>Colour (hex) of the motes or drops.</summary>
+        public string color = "";
+        /// <summary>Glow of the motes or drops (light shader intensity).</summary>
+        public float glow = 1f;
+        /// <summary>How many motes at once.</summary>
+        public int count = 6;
+        /// <summary>Where (room cells, x and height from the floor of the grid; "fire" in <see cref="at"/>: over the
+        /// camp's fire) and the spread (m) around it.</summary>
+        public float x, y, spread = 3f;
+        /// <summary>"" (x, y) or "fire" (the camp fire's light).</summary>
+        public string at = "";
+        /// <summary>Size of a mote (m) and the height it falls or rises over (m).</summary>
+        public float size = 0.12f, height = 6f;
+        /// <summary>For "loop": the sound and its volume; for "sway": the swing in degrees and its period (s).</summary>
+        public string sound = "";
+        /// <summary>Volume of the loop.</summary>
+        public float volume = 0.15f;
+        /// <summary>For "sway": swing in degrees and its period (s).</summary>
+        public float swing = 6f, period = 3.2f;
     }
 
     /// <summary>Flowers that stay in a clean room and grow with it (mundo-vivo-2: the change has to read at the game's
@@ -197,6 +231,8 @@ namespace Nucleo.Gameplay
         public string sound = "zone_heal";
         /// <summary>Its volume.</summary>
         public float volume = 0.45f;
+        /// <summary>Glow of the ring (light shader intensity).</summary>
+        public float ringGlow = 1.2f;
     }
 
     /// <summary>mundo-vivo.json.</summary>
@@ -230,6 +266,8 @@ namespace Nucleo.Gameplay
         public LivingFlowersDef flowers = new();
         /// <summary>The water that clears.</summary>
         public LivingWaterDef water = new();
+        /// <summary>The camp's room, where the cured zones echo (A.5).</summary>
+        public string echoRoom = "G1";
         /// <summary>The light by room state.</summary>
         public LivingStateLightDef stateLight = new();
         /// <summary>Colour ramp of the sprouts (young growth: shadow, mid, light, high) and their faint glow.</summary>
@@ -306,7 +344,7 @@ namespace Nucleo.Gameplay
             return CuredHere(zone, room.id, s, cfg) ? RoomLifeState.Alive : RoomLifeState.Clean;
         }
 
-        /// <summary>Sets the flag of every "allRooms" zone whose rooms are all clean (never removed). Returns the zones
+        /// <summary>Sets the flag of every "allRooms" zone whose rooms are all clean and visited (never removed). Returns the zones
         /// newly cured.</summary>
         public static List<string> UpdateZoneFlags(IEnumerable<ZoneDef> zones, GameState s, LivingWorldConfig cfg)
         {
@@ -316,7 +354,8 @@ namespace Nucleo.Gameplay
                 var z = cfg.Zone(zd.zone);
                 if (z == null || z.cure != "allRooms" || string.IsNullOrEmpty(z.flag) || s.Flag(z.flag)) continue;
                 bool all = zd.rooms != null && zd.rooms.Length > 0;
-                if (all) foreach (var r in zd.rooms) if (Pending(r, s)) { all = false; break; }
+                // clean AND been in: the Sima has no corruption at all, and was cured at the start of a new game (mundo-vivo-2)
+                if (all) foreach (var r in zd.rooms) if (Pending(r, s) || !s.visited.Contains(r.id)) { all = false; break; }
                 if (all) { s.SetFlag(z.flag); cured.Add(zd.zone); }
             }
             return cured;
@@ -451,6 +490,16 @@ namespace Nucleo.Gameplay
         /// where the water does not clear (<see cref="LivingWaterDef.Applies"/>).</summary>
         public static float WaterClarity(RoomLifeState st, string zone, string room, LivingWorldConfig cfg) =>
             cfg?.water == null || !cfg.water.Applies(zone, room) ? 1f : st == RoomLifeState.Corrupt ? 0f : 1f;
+
+        /// <summary>The echoes the camp's room shows (A.5): one per cured zone that has one, in the zones' order.</summary>
+        public static List<(string zone, LivingEchoDef echo)> Echoes(GameState s, LivingWorldConfig cfg)
+        {
+            var list = new List<(string, LivingEchoDef)>();
+            if (cfg?.zones == null) return list;
+            foreach (var z in cfg.zones)
+                if (z?.g1Echo != null && !string.IsNullOrEmpty(z.g1Echo.kind) && ZoneCured(z.zone, s, cfg)) list.Add((z.zone, z.g1Echo));
+            return list;
+        }
 
         /// <summary>The stage definition drawn for <paramref name="level"/> (null when corrupt).</summary>
         public static LivingStageDef StageDef(int level, LivingWorldConfig cfg) =>

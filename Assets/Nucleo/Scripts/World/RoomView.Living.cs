@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Nucleo.Gameplay;
+using Nucleo.VisualTest;
 using UnityEngine;
 
 namespace Nucleo.World
@@ -85,6 +86,31 @@ namespace Nucleo.World
         /// <paramref name="mat"/>. Null if the model is not in the kit.</summary>
         public GameObject PutNamedModel(string model, Vector3 local, float height, float yaw, Material mat) =>
             PutModelMapped(model, local, height, yaw, _ => mat);
+
+        /// <summary>A cloud of <paramref name="n"/> camera-facing motes of the light shader around <paramref name="local"/>
+        /// (room space), spread <paramref name="spread"/> (x, y) m, drawn with <paramref name="m"/> (its mode decides
+        /// how they move: 1 drift, 3 fall, 5 rise).</summary>
+        public GameObject AddMotes(Vector3 local, int n, Vector2 spread, Material m, int salt)
+        {
+            var mesh = MoteMesh(n, salt, 0f, 1f);
+            var v = mesh.vertices; var c = new List<Vector4>(); mesh.GetUVs(1, c);
+            for (int i = 0; i < v.Length; i++)
+            {
+                int k = i / 4;
+                var p = local + new Vector3(ProcMesh.Hash(k, 1, salt, seed) * spread.x, ProcMesh.Hash(k, 2, salt, seed) * spread.y, -0.6f + 0.4f * ProcMesh.Hash(k, 3, salt, seed));
+                v[i] = p; c[i] = new Vector4(p.x, p.y, p.z, c[i].w);
+            }
+            mesh.vertices = v; mesh.SetUVs(1, c);
+            mesh.bounds = new Bounds(local, new Vector3(spread.x * 2f + 4f, spread.y * 2f + 30f, 4f));
+            return Put("Motes", mesh, m, default, false);
+        }
+
+        /// <summary>The room's falling-leaf and mote materials (copies are made from them).</summary>
+        public Material LeafFallMaterial => kit.leafFall;
+        /// <summary>The room's light-shader material (motes, glows).</summary>
+        public Material LightMaterial => kit.waterfall;
+        /// <summary>The room's ceiling-drop material.</summary>
+        public Material DripMaterial => kit.drip;
 
         /// <summary>True if the biome's slot <paramref name="slotId"/> has models to place.</summary>
         public bool HasSlotModels(string slotId)

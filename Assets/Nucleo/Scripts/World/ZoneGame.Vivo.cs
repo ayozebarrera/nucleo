@@ -9,7 +9,8 @@ namespace Nucleo.World
     // the room build (RoomKit.look, RoomRevival), the zone light (ZoneLightDriver.CuredK) and the music. QA:
     // -nucleoRests <n> (the rests counter), -nucleoLifeSeen <n> (rooms forced clean by -nucleoPurified were last seen at
     // level n: -1 shows the reveal; default: their level, no reveal), -nucleoLifeAge <n> (they were cleaned n rests ago),
-    // -nucleoBloomAt <s> (cure the current room's corruption at s, to watch the live bloom).
+    // -nucleoBloomAt <s> (cure the current room's corruption at s, to watch the live bloom), -nucleoZoneCureAt <s> (set
+    // the zone's cure flag at s, to watch the zone wave).
     public sealed partial class ZoneGame
     {
         LivingWorldConfig livingCfg;
@@ -17,10 +18,10 @@ namespace Nucleo.World
         public LivingWorldConfig LivingCfg => livingCfg ??= LivingWorldConfig.FromJson(Resources.Load<TextAsset>("mundo-vivo")?.text);
 
         LivingWorld.Look roomLook;
-        int livingFlagCount = -1;
+        int livingFlagCount = -1, livingVisitCount = -1;
         bool zoneCuredHere;
         float curedLightK, curedLightTarget, curedLightSpeed;
-        float bloomAt = -1f;
+        float bloomAt = -1f, zoneCureAt = -1f;
         Vector3 stateLight = Vector3.one, stateLightTarget = Vector3.one; float stateLightSpeed = 1f;
 
         static Vector3 V(LivingLightScale k) => k == null ? Vector3.one : new Vector3(k.colorK, k.shaftStrength, k.rimK);
@@ -48,6 +49,7 @@ namespace Nucleo.World
             }
             LivingWorld.UpdateZoneFlags(zones, state, LivingCfg);
             bloomAt = float.Parse(ArgValue("-nucleoBloomAt", "-1"), CultureInfo.InvariantCulture);
+            zoneCureAt = float.Parse(ArgValue("-nucleoZoneCureAt", "-1"), CultureInfo.InvariantCulture);
         }
 
         /// <summary>Before a room is built: its life state goes on the kit (densities, fauna) and is recorded as seen.</summary>
@@ -69,6 +71,8 @@ namespace Nucleo.World
         /// <summary>After the build: sprouts, the reveal.</summary>
         void LivingAfterBuild()
         {
+            if (room.Def.id == LivingCfg.echoRoom && state != null && (title == null || !title.Open))
+                room.gameObject.AddComponent<CampEchoes>().Init(room, state, LivingCfg); // A.5: the camp notices the cured zones
             kit.look = null; // the title's and the told scenes' sets are built without it
             var rev = room.gameObject.AddComponent<RoomRevival>();
             rev.Init(room, LivingCfg, roomLook, roomLook.State == RoomLifeState.Corrupt ? new System.Collections.Generic.List<Vector2Int>() : LivingWorld.CuredCells(room.Def, state), false, zone.zone);
@@ -105,6 +109,17 @@ namespace Nucleo.World
                 foreach (var f in MapRooms.CureFlags(room.Def)) state.SetFlag(f);
                 foreach (var e in room.Entities) if ("cDNnaf".IndexOf(e.Kind) >= 0) e.gameObject.SetActive(false);
                 field.Radius = 0.001f; field.Apply(Time.time);
+            }
+            if (zoneCureAt >= 0f && ShotClock >= zoneCureAt)
+            {
+                zoneCureAt = -1f; // QA: the zone's cure flag set in play, to watch the zone wave
+                var zd = LivingCfg.Zone(zone.zone);
+                if (zd != null && !string.IsNullOrEmpty(zd.flag)) state.SetFlag(zd.flag);
+            }
+            if (state.visited.Count != livingVisitCount)
+            {
+                livingVisitCount = state.visited.Count; // the zones without a boss are cured once every room is clean and visited
+                foreach (var z in LivingWorld.UpdateZoneFlags(zones, state, LivingCfg)) Debug.Log($"[Vivo] zone {z} cured: all its rooms are clean and visited");
             }
             if (state.flags.Count == livingFlagCount) return;
             livingFlagCount = state.flags.Count;
@@ -147,6 +162,17 @@ namespace Nucleo.World
         {
             Debug.Log($"[Vivo] zone {zone.zone} cured in play");
             yield return new WaitForSeconds(w.delay);
+            // the ring of the zone's colour from the boss's body (or the golem when no boss cured it), to the screen's edge
+            var zd = LivingCfg.Zone(zone.zone);
+            string hex = zd == null ? "" : !string.IsNullOrEmpty(zd.waveColor) ? zd.waveColor : zd.chalk;
+            var col = ColorUtility.TryParseHtmlString("#" + (string.IsNullOrEmpty(hex) ? "f5e6b8" : hex), out var wc) ? wc : Color.white;
+            var from = guardian != null && guardian.transform != null ? guardian.transform.position : giant.transform.position;
+            if (kit?.waterfall != null)
+            {
+                float px = ViewHeight / 360f; // metres per game pixel
+                float edge = ViewHeight * 0.5f * 16f / 9f * 1.15f;
+                ZoneWaveRing.Spawn(new Vector3(from.x, from.y + 1f, from.z - 0.5f), kit.waterfall, col, w.speed, w.width * px, edge, w.ringGlow);
+            }
             var a = Nucleo.Audio.NucleoAudio.Current;
             if (a != null && a.Has(w.sound)) a.Play(w.sound, giant.transform.position, w.volume);
             curedLightTarget = 1f; curedLightSpeed = 1f / Mathf.Max(0.05f, w.musicFade);

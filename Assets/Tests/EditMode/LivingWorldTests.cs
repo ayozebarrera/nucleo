@@ -190,9 +190,22 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void ZonesWithoutBoss_NotCuredBeforeTheGolemHasBeenInEveryRoom()
+        {
+            var c = Cfg(); var a = new RoomDef { id = "S1", grid = new[] { "###", "#.#", "###" } }; var b = new RoomDef { id = "S2", grid = new[] { "###", "#.#", "###" } };
+            var z = ZoneOf("S", a, b); var s = new GameState();
+            Assert.That(LivingWorld.UpdateZoneFlags(new[] { z }, s, c), Is.Empty, "a zone with no corruption is not cured at the start of the game");
+            s.visited.Add("S1");
+            Assert.That(LivingWorld.UpdateZoneFlags(new[] { z }, s, c), Is.Empty);
+            s.visited.Add("S2");
+            Assert.That(LivingWorld.UpdateZoneFlags(new[] { z }, s, c), Is.EqualTo(new[] { "S" }));
+        }
+
+        [Test]
         public void ZonesWithoutBoss_CureWhenAllRoomsClean_AndStayCured()
         {
             var c = Cfg(); var a = CrustRoom("S1"); var b = CrustRoom("S2"); var z = ZoneOf("S", a, b); var s = new GameState();
+            s.visited.Add("S1"); s.visited.Add("S2");
             Cure(a, s);
             Assert.That(LivingWorld.UpdateZoneFlags(new[] { z }, s, c), Is.Empty);
             Cure(b, s);

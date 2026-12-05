@@ -12,3 +12,9 @@ w01-L3-agua-turbia|L3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SET
 w02-L3-agua-clara|L3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA||-nucleoPurified L3 -nucleoLifeAge 3 -nucleoFeet 46,21
 w03-R5-cisterna|R5|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR||
 w04-L3-aclarandose|L3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA|2.0,4.5,7.0|-nucleoBloomAt 1.0 -nucleoFeet 46,21
+# Ola de zona (A.2): la bandera de cura de la zona a 1 s; el anillo sale 2 s después a 12 m/s (capturas a 3,2 / 3,5 / 3,9 s)
+z01-G4-ola-de-zona|G4|PURIFICAR|3.2,3.5,3.9|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0
+z02-L2-ola-de-zona|L2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA|3.3|-nucleoPurified L2 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0
+# Ecos en G1 (A.5): el campamento sin zonas curadas y con Bosque, Lagos, Aguas, Hornos, Sima y Cornisa curados
+e01-G1-sin-ecos|G1|PURIFICAR||-nucleoAt 19,3
+e02-G1-ecos|G1|PURIFICAR||-nucleoAt 19,3 -nucleoFlags B10:boss;L8:boss;M3:boss;F6:boss;zona:S:curada;zona:K:curada
