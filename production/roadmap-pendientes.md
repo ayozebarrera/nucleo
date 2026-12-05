@@ -24,6 +24,11 @@
    - **F6:** si su embestida pasa por un crisol lleno, se quema y queda aturdido.
    - **R9:** los pilares de la fase 2 sirven de plataformas para atacarle desde arriba.
    - **N2:** en la fase 3, un momento en que copia la última habilidad que usó el jugador.
+2c. **Arte del final** **[cola, aprobado 2026-12-05; después de los jefes]**:
+   - **N3:** el corazón del gigante, enorme en el fondo, latiendo en rojo y ámbar, con venas de luz por las paredes y luz que sube desde abajo. El latido del núcleo, en su punto más fuerte.
+   - **N1:** que se lea; ahora está casi negra.
+   - **Pozo (H):** más pardo y ceniza, con brasas pequeñas, para que el rojo del Núcleo sea un salto.
+   - **N2:** se queda como está.
 3. **Hoja de biomas** **[cola]**: una imagen vertical con todas las zonas y biomas (no todas las salas). Una captura por zona, apiladas de arriba abajo en orden de profundidad, para revisar la luz y retocar zonas. Se manda al móvil.
 4. **Rehacer el tráiler** **[espera: después de todo lo anterior y de que el desarrollador vea la hoja de biomas]**, con la luz y los jefes nuevos: el mismo guion y la música C. `trailer.mp4` queda fuera de git (ya hay 4 versiones en el historial).
 
