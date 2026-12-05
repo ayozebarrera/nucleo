@@ -1,0 +1,4 @@
+Galería 2026-12-05 07:28 (worktree 5de8f84)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-fauna2/Builds/antes/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-fauna2/tools/qa/galeria-fauna-2.txt
+Lanzamientos: 11; capturas correctas: 13; fallidas: 0; tiempo: 90 s

@@ -1,7 +1,7 @@
 # Roadmap: lista de pendientes
 
 > Lista viva del juego. Se actualiza en cada hito, para no perder nada si se corta la sesión.
-> Última actualización: 2026-12-04.
+> Última actualización: 2026-12-05.
 > Estados: **[en marcha]**, **[siguiente]**, **[cola]**, **[decide el desarrollador]**, **[jugar/escuchar]**.
 
 ## 1. Más vida en el mundo (aprobado por el desarrollador el 2026-12-04, los 6 puntos)
@@ -11,7 +11,7 @@
    - los escarabajos y los restos se ven poco en lo oscuro;
    - los murciélagos colgados se confunden con raíces.
 
-   Estas tres cosas se arreglan dentro del punto 3, la fauna de cada zona. Lo que hace:
+   Estas tres cosas se arreglaron en el pulido del punto 3 (rama `fauna-2`). Lo que hace:
    - la vegetación se dobla a su paso y vuelve;
    - caen polvo y hojas al aterrizar fuerte y con el pisotón;
    - bichos pequeños huyen y vuelven;
@@ -24,7 +24,15 @@
    - al vencer al jefe cambia toda la zona (luz, niebla, música, fauna).
 
    Diseño hecho en `design/narrativa/mundo-vivo.md` (parte A): cada sala pasa por tres estados (corrupta, limpia y viva), y cada zona curada tiene su propia luz, niebla, música y fauna.
-3. **Fauna propia de cada zona, sin combate**: **HECHO** y fusionado. Lo flojo: los peces se ven pálidos, el modelo de la ranita es pesado y faltan capturas de la salamandra en la pared y del Núcleo (rama `fauna-zonas`; también un pájaro CC0 de verdad):
+3. **Fauna propia de cada zona, sin combate**: **HECHO** y fusionado; pulido en la rama `fauna-2` (sin fusionar):
+   peces con lomo oscuro, vientre ámbar y borde oscuro (ya no pálidos bajo el agua); peces de luz en ámbar saturado;
+   ranita reducida de 4.920 a 471 triángulos con Blender sin ventana (`tools/art/blender/decimate_glb.py`, misma silueta);
+   vencejos con modelo propio (alas en hoz, cola en horquilla, vuelo ladeado; `fauna_proc.py`) que cruzan la sala (antes no
+   salían: dar vueltas pide cielo abierto y ninguna sala de las Ruinas lo tiene); borde de luz (`edge` en `vida.json`) en
+   escarabajos, murciélagos, salamandras y lagartijas; murciélagos colgados y salamandras de pared más grandes, las de pared
+   delante de las lianas; restos más claros en Sima, Hornos y Núcleo. Evidencia: `production/qa/evidence/fauna-2/`
+   (`antes/`, `despues/`, manifiesto `tools/qa/galeria-fauna-2.txt`). Queda: no hay pájaro CC0 animado (el vencejo y el
+   pájaro siguen siendo propios, por código); mirar jugando los murciélagos colgados de la Sima y la fauna del Núcleo.
    - Lagos: peces y medusas pequeñas.
    - Sima: murciélagos colgando.
    - Hornos: salamandras.

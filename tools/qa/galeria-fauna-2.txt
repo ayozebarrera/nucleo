@@ -1,0 +1,19 @@
+# Fauna 2 (pulido de la fauna de ambiente, roadmap § 1 puntos 1 y 3): una captura por especie floja, al zoom real.
+# Formato en galeria-todas.txt. -nucleoLifeNear (solo QA) pone las criaturas de la sala alrededor de donde llega el gólem.
+# El gólem cae al entrar y el golpe las espanta: las capturas van a los 12 s, cuando ya han vuelto.
+# Lagos: peces en la poza de L4 (la del lado del gólem al llegar) y peces de luz (L4 viva, jefe L8 vencido)
+p01-L4-peces|L4|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA|4|-nucleoLifeNear -nucleoInvulnerable
+p02-L4-peces-luz|L4|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA|4|-nucleoLifeNear -nucleoInvulnerable -nucleoPurified L4 -nucleoLifeAge 3 -nucleoFlags L8:boss
+# Bosque: ranitas
+r01-B2-ranitas|B2|PURIFICAR,LIANAS|12|-nucleoLifeNear -nucleoInvulnerable
+# Ruinas vivas (jefe R9 vencido): vencejos que cruzan la sala
+v01-R3-vencejos|R3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5.3,5.6|-nucleoLifeNear -nucleoInvulnerable -nucleoPurified R3 -nucleoLifeAge 3 -nucleoFlags R9:boss
+# Sima: murciélagos colgados delante de las raíces, escarabajos en lo oscuro; Pisotón con restos
+o01-S2-murcielagos|S2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS|12|-nucleoLifeNear -nucleoInvulnerable
+o02-S3-oscuro|S3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS|12|-nucleoLifeNear -nucleoInvulnerable
+o03-S2-restos|S2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS|9.6,10.2|-nucleoLifeNear -nucleoInvulnerable -nucleoPilot vida
+# Hornos: salamandras en la pared; Núcleo: su fauna
+h01-F2-salamandras|F2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR|12|-nucleoLifeNear -nucleoInvulnerable
+h02-F3-salamandras|F3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|12|-nucleoLifeNear -nucleoInvulnerable
+n01-N2-fauna|N2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4|12|-nucleoLifeNear -nucleoInvulnerable
+n02-N3-fauna|N3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4|12|-nucleoLifeNear -nucleoInvulnerable

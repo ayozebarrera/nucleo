@@ -2,7 +2,7 @@
 """Builds Nucleo's own low-poly ambient fauna in code (no generative AI, no third-party mesh) and writes them as baked
 creatures (NVA1, the format of tools/art/bake_creature.py, read by Nucleo.World.Enemies.BakedCreature).
 
-Usage: tools/art/fauna_proc.py <out_dir>      writes pajaro.bytes, garza.bytes and lagarto.bytes
+Usage: tools/art/fauna_proc.py <out_dir>      writes pajaro.bytes, garza.bytes, lagarto.bytes and vencejo.bytes
 
 Why: there is no CC0 animated bird, heron or lizard in the packs the project uses (Quaternius, Kenney); the ones on
 Poly Pizza are CC-BY Google Poly scans without a skeleton. These are faceted shapes (low-res ellipsoids, cones, plates)
@@ -14,6 +14,7 @@ recolours them with the game's palette (design/arte/capas-de-vida.md, "Fauna pro
            fly (slow deep flaps, neck tucked, legs trailing).
   lagarto  a lizard / fire salamander: flat body, wedge head, three-part tail, splayed legs, dorsal spots (their own
            material, so the salamander's glow amber). Clips: idle (head lifts, tail curls), walk (diagonal legs, wiggle).
+  vencejo  a swift (fauna-2): slim body, forked tail, scythe wings in a crescent, flown banked. Clips: fly, glide.
 
 Modelled facing +x (Unity space, y up) and written facing +z, like the baked Quaternius creatures. Materials: Body, Belly, Wing, Beak, Eye, Legs, Spots.
 """
@@ -387,8 +388,51 @@ def lizard(path):
     bake(P, [("idle", 8, 24, idle), ("walk", 16, 8, walk)], path)
 
 
+# --- vencejo -------------------------------------------------------------------------------------------------------
+def swift(path):
+    """A swift (vencejo, Ruinas): slim cigar body, blunt head, forked tail and long scythe wings swept back in a crescent
+    (inner, middle and tip plates, each further back). Flown banked (rolled toward the camera), so from the side the
+    wings read as a sickle and not as a flat line. Clips: fly (quick shallow flicker), glide (crescent held)."""
+    P = {}
+    P["body"] = ellipsoid((0, 0, 0), (0.34, 0.1, 0.1), seg=8, rings=5, belly="Belly")
+    P["body"] += ellipsoid((0.3, 0.02, 0), (0.12, 0.09, 0.09), seg=7, rings=4)
+    P["body"] += cone((0.4, 0.01, 0), (0.48, 0.0, 0), 0.025, 4, "Beak")
+    P["body"] += box((0.36, 0.06, 0.07), (0.025, 0.022, 0.015), "Eye") + box((0.36, 0.06, -0.07), (0.025, 0.022, 0.015), "Eye")
+    # forked tail: two long outer points round a deep notch
+    P["tail"] = plate([(-0.28, 0.0, 0.04), (-0.66, 0.0, 0.17), (-0.48, 0.0, 0.0), (-0.66, 0.0, -0.17), (-0.28, 0.0, -0.04)], 0.025, "Wing")
+    for side, z in (("L", 1), ("R", -1)):
+        P["w1" + side] = plate([(0.14, 0.03, 0.08 * z), (0.12, 0.03, 0.42 * z), (-0.08, 0.03, 0.42 * z), (-0.1, 0.03, 0.08 * z)], 0.03, "Wing")
+        P["w2" + side] = plate([(0.12, 0.03, 0.42 * z), (0.0, 0.03, 0.78 * z), (-0.14, 0.03, 0.76 * z), (-0.08, 0.03, 0.42 * z)], 0.025, "Wing")
+        P["w3" + side] = plate([(0.0, 0.03, 0.78 * z), (-0.3, 0.03, 1.12 * z), (-0.4, 0.03, 1.16 * z), (-0.14, 0.03, 0.76 * z)], 0.02, "Wing")
+
+    BANK = 38.0
+
+    def pose(a1, a2, a3, bob=0.0, tail=0.0):
+        body = xf((0, 0, 0), (BANK, 0, 0), (0, bob, 0))
+        out = {"body": body, "tail": chain(xf((-0.28, 0, 0), (0, 0, tail)), body)}
+        for side, z in (("L", 1), ("R", -1)):
+            w1 = xf((0, 0.03, 0.08 * z), (a1 * z, 0, 0))
+            w2 = chain(xf((0, 0.03, 0.42 * z), (a2 * z, 0, 0)), w1)
+            w3 = chain(xf((0, 0.03, 0.78 * z), (a3 * z, 0, 0)), w2)
+            out["w1" + side] = chain(w1, body)
+            out["w2" + side] = chain(w2, body)
+            out["w3" + side] = chain(w3, body)
+        return out
+
+    def fly(t):
+        a = wave(t)
+        return pose(-28 * a, -14 * wave(t, 1, -0.1), -10 * wave(t, 1, -0.2), -0.02 * a, 3 * a)
+
+    def glide(t):
+        a = wave(t)
+        return pose(-6 + 3 * a, 4, 8, 0.01 * a, 0)
+
+    bake(P, [("fly", 22, 6, fly), ("glide", 6, 6, glide)], path)
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "Assets/Art/Models/Fauna"
     bird(out + "/pajaro.bytes")
     heron(out + "/garza.bytes")
     lizard(out + "/lagarto.bytes")
+    swift(out + "/vencejo.bytes")
