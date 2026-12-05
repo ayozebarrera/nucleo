@@ -1,0 +1,5 @@
+# corazon-n3 (2026-12-05): el corazón de piedra de N3 (propuesta B elegida). Formato: tools/qa/galeria-todas.txt.
+# nombre|sala|llaves|tiempos|argumentos extra
+n3-1-sala|N3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,SELLO,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4|4|-nucleoNoHud -nucleoInvulnerable
+n3-2-centro|N3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,SELLO,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4|4|-nucleoNoHud -nucleoInvulnerable -nucleoFeet 15,15
+n3-3-latido|N3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,SELLO,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4|3.07,3.35,3.75|-nucleoNoHud -nucleoInvulnerable -nucleoWorldEvent heartbeat -nucleoWorldEventAt 3 -nucleoWorldEventEvery 60

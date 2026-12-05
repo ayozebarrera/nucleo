@@ -26,6 +26,7 @@ namespace Nucleo.World
     public sealed class WorldMotion : MonoBehaviour
     {
         static readonly int GustId = Shader.PropertyToID("_NucleoGust"), BeatId = Shader.PropertyToID("_NucleoBeat"),
+            BeatClockId = Shader.PropertyToID("_NucleoBeatClock"),
             BreathId = Shader.PropertyToID("_NucleoWaterBreath"), IntensityId = Shader.PropertyToID("_Intensity");
         static readonly string[] SiteNames = { "FallPool", "ForgeGlow", "CrucibleFire", "KilnMouth" };
         static readonly string[] HaloNames = { "FallHalo", "FallPool", "KilnHalo", "KilnMouth", "CrucibleHalo", "CrucibleFire", "ForgeGlow" };
@@ -86,6 +87,7 @@ namespace Nucleo.World
         {
             Shader.SetGlobalVector(GustId, Vector4.zero);
             Shader.SetGlobalVector(BeatId, Vector4.zero);
+            Shader.SetGlobalVector(BeatClockId, new Vector4(-1f, 0f, 0f, 0f));
             Shader.SetGlobalVector(BreathId, Vector4.zero);
             FogDrift.Push = 0f;
         }
@@ -429,6 +431,8 @@ namespace Nucleo.World
             float b = MotionCurves.Beat(beatT, h.second, h.secondK, h.decay) * heart * h.glow * (peak ? h.peakGlow : 1f);
             var c = NucleoPalette.Hex(h.color).linear;
             Shader.SetGlobalVector(BeatId, new Vector4(c.r, c.g, c.b, b));
+            // the beat as a clock: the giant's heart sends a wave of light out along its veins (NucleoToon _BeatWave)
+            Shader.SetGlobalVector(BeatClockId, new Vector4(beatT, h.second, h.secondK, heart * h.glow * (peak ? h.peakGlow : 1f)));
             // the room takes a little red light with each beat (behind the play plane, round the golem)
             if (beatGlow == null && h.roomGlow > 0f) { (beatGlow, beatGlowMat) = GlowQuad("Heartbeat_glow", 36f, 22f); if (beatGlowMat != null) beatGlowMat.SetColor("_Color", NucleoPalette.Hex(h.color)); }
             if (beatGlow != null)
@@ -436,7 +440,7 @@ namespace Nucleo.World
                 beatGlow.transform.position = game.Giant.transform.position + new Vector3(0f, 2f, 1.6f);
                 beatGlowMat.SetFloat(IntensityId, h.roomGlow * (peak ? h.peakRoomGlow : 1f) * MotionCurves.Beat(beatT, h.second, h.secondK, h.decay) * heart);
             }
-            if (beatT > h.second + 2f) { beatT = -1f; Shader.SetGlobalVector(BeatId, Vector4.zero); if (beatGlowMat != null) beatGlowMat.SetFloat(IntensityId, 0f); }
+            if (beatT > h.second + 2f) { beatT = -1f; Shader.SetGlobalVector(BeatId, Vector4.zero); Shader.SetGlobalVector(BeatClockId, new Vector4(-1f, 0f, 0f, 0f)); if (beatGlowMat != null) beatGlowMat.SetFloat(IntensityId, 0f); }
         }
     }
 

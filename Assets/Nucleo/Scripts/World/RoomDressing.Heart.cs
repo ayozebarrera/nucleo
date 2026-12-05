@@ -1,59 +1,80 @@
 using System.Collections.Generic;
+using Nucleo.Rendering;
 using Nucleo.VisualTest;
 using UnityEngine;
 
 namespace Nucleo.World
 {
     /// <summary>
-    /// The heart of the giant (arte-final, 2026-12-05; design/arte/luz-zonas.md "El corazón del gigante"). N3, the last
-    /// room, read as a generic dark cave: now a huge core is embedded in the giant's rock in the far band. Second pass
-    /// (the first read as a flat salmon flower): a massive faceted mass with a few thick crystals, lit by its own key
-    /// toward the camera so its facets run in flat steps from white-yellow through amber and red to crimson, kept out of
-    /// the haze (NucleoToon _OwnKey) and of the far band's muted reds (the scene's own colours, BiomeDef.scenePalettes);
-    /// held in a ribcage of very dark carved rock ribs and a cradle, with dark stone in the crevices between its facets.
-    /// Its glows swell with each heartbeat in clear steps (NucleoLight _BeatSteps). Veins of light run from it over the
-    /// rock (back.veins), light rises from below (air.underglow), embers drift up. N1 uses the veins alone, coming from
-    /// the door of N2. Every piece is behind an optional slot (outside the layer contract).
+    /// The heart of the giant in N3 (corazon-n3, 2026-12-05, chosen by the developer among three proposals, "Núcleo en
+    /// el pilar"; design/arte/luz-zonas.md "El núcleo en el pilar"). One designed object, symmetric, its proportions
+    /// authored here as data (units of the radius): the giant's spine, a column of massive carved drums running from
+    /// below the floor to above the vault, and set in it at mid height a great faceted crystal held by two rings of
+    /// solid carved stone blocks with light in their joints. The light comes from the shape: the crystal, the joints, and
+    /// two grooves down the front of the column that carry it up into the vault and down into the floor, where a few
+    /// thick veins run on as glowing cracks in the rock (trunk, two branches). With each beat a pulse runs out from the
+    /// crystal along the grooves and then the veins (NucleoToon _BeatWave, WorldMotion _NucleoBeatClock). Every colour
+    /// is a step of the scene's palette, so nothing dithers at rest. N1 has the veins alone, coming from the door of N2
+    /// (back.veins without a heart). Every piece is behind an optional slot (outside the layer contract).
     /// </summary>
     public sealed partial class RoomView
     {
-        /// <summary>far.heart: depth of the heart's centre (m behind the play plane) and its height as a share of the room's.</summary>
-        const float HeartZ = 11f, HeartYShare = 0.5f;
-        /// <summary>far.heart: the faceted core's size against the radius (the slot's minH), its thick crystals (how many,
-        /// length range and thickness against the radius) and the dark stone set in its crevices.</summary>
-        const float HeartCoreK = 0.78f, HeartSpikeLen0 = 0.75f, HeartSpikeLen1 = 1.25f, HeartSpikeR = 0.2f;
-        const int HeartSpikes = 7, HeartCrevices = 4;
-        const float HeartCreviceK = 0.38f, HeartCreviceAt = 0.9f;
-        /// <summary>The core's own key (world direction to its light): toward the camera and a little up, so the facets
-        /// facing out are white-hot and those turned away crimson.</summary>
+        /// <summary>far.heart: depth of the heart's centre (m behind the play plane: in front of the far band's hill, so it
+        /// shows whole between the vault's front rock and the mid band), its height as a share of the room's, and its
+        /// radius against the slot's minH (the crystal in its rings about 40 % of the screen's height).</summary>
+        const float HeartZ = 8.4f, HeartYShare = 0.5f, HeartScale = 1f;
+        /// <summary>The heart's own key (world direction to its light): toward the camera and a little up.</summary>
         static readonly Vector4 HeartKey = new Vector4(0.15f, 0.35f, -1f, 1f);
-        /// <summary>The ribs' and the cradle's own key: from above, so the carved rock is dark with a lit top edge.</summary>
-        /// <summary>The core's toon band thresholds (mid, light, high; the default 0.08, 0.45, 0.85 left it mostly white).</summary>
-        static readonly Vector3 HeartBands = new Vector3(0.3f, 0.66f, 0.93f);
-        static readonly Vector4 RibKey = new Vector4(0.3f, 1f, -0.35f, 1f);
-        /// <summary>far.heart ribs: pairs, the span of the largest and its thickness against the radius, the share of the
-        /// half ring the largest reaches.</summary>
-        const int HeartRibPairs = 3;
-        const float HeartRibSpan = 2.0f, HeartRibTh = 0.17f, HeartRibReach = 0.62f;
-        /// <summary>far.heart: the stepped glows (size against the radius, strength, colour), from the outer crimson to the
-        /// white-hot centre, and how they swell with the beat (glow at full beat, growth of the quad, steps).</summary>
-        const float HeartGlowOut = 6.2f, HeartGlowMid = 3.6f, HeartGlowHot = 1.1f, HeartGlowOutK = 0.5f, HeartGlowMidK = 0.85f, HeartGlowHotK = 0.42f;
-        const string HeartGlowOutColor = "e03a1a", HeartGlowMidColor = "ffb040", HeartGlowHotColor = "fff0c0";
-        const float HeartBeatGlow = 1.2f, HeartBeatGrow = 0.12f, HeartBeatSteps = 3f;
-        /// <summary>far.heart: stone of the cradle under it (how many, distance from the centre and size against the radius).</summary>
-        const int HeartCradle = 3;
-        const float HeartCradleAt = 0.95f, HeartCradleK = 0.75f;
-        /// <summary>far.heart arteries: how many go up into the vault and down to the floor, their radius against the
-        /// heart's at the heart and at the far end.</summary>
-        const int HeartArteriesUp = 3, HeartArteriesDown = 2;
-        const float ArteryR0 = 0.2f, ArteryR1 = 0.1f;
+        /// <summary>The stone's own key: from the front and above, so the facets read in their steps and tops catch the edge.</summary>
+        static readonly Vector4 StoneKey = new Vector4(0.3f, 0.8f, -1f, 1f);
+        /// <summary>The stone's toon thresholds: lower than the default, so its big front facets take the lit step.</summary>
+        static readonly Vector3 StoneBands = new Vector3(0.05f, 0.3f, 0.8f);
 
-        /// <summary>back.veins: veins per unit of density, branch share, step and wander of their walk, radius at the
-        /// root and tip, how far forward (m) they come over the rock.</summary>
+        /// <summary>The heart's light, hottest first (the scene adds these to its palette, BiomeDef.scenePalettes).</summary>
+        const string LightHot = "fff0c0", LightAmber = "ffb040", LightRed = "e03a1a", LightDeep = "5a0a10";
+        /// <summary>The pillar's stone: dark, its facets turned up catching a red edge. The zone's grading darkens all
+        /// that is dim by about 0.6 (only bright light is spared), so the steps sit higher than they read.</summary>
+        static readonly string[] PillarStone = { "1a0808", "5e1e10", "7e2a12", "a63c16" };
+        /// <summary>The carved grooves' lips: darker than the column.</summary>
+        static readonly string[] HeartCage = { "100506", "1a0808", "34100c", "5e1e10" };
+        /// <summary>The crystal: crimson, red, amber, white-hot; its toon thresholds high, so only facets facing out are white.</summary>
+        static readonly string[] CoreRamp = { LightDeep, LightRed, LightAmber, LightHot };
+        static readonly Vector3 CoreBands = new Vector3(0.3f, 0.66f, 0.93f);
+        /// <summary>The veins' light: red, a step under the heart's seams, so the heart is clearly the brightest.</summary>
+        static readonly string[] VeinLight = { "34100c", "7e2a12", "e03a1a", "e03a1a" };
+
+        /// <summary>The column's drums from the crystal's rings outward (height, half-width, units; a dark joint between
+        /// each): a short collar, then massive bodies and thin discs, the last two repeating beyond the frame.</summary>
+        static readonly Vector2[] PillarDrums = { new(0.14f, 0.36f), new(0.46f, 0.46f), new(0.12f, 0.38f), new(0.5f, 0.45f), new(0.12f, 0.37f), new(0.54f, 0.44f) };
+        const float DrumGap = 0.035f, DrumLift = 0.16f, DrumDepth = 0.6f;
+        /// <summary>The crystal's rings of carved blocks (outer and inner radius, units; eight blocks each, the joints'
+        /// width), the outer ring turned half a block from the inner.</summary>
+        const float RingOut = 0.9f, RingIn = 0.7f, SocketOut = 0.65f, SocketIn = 0.45f, RingJoint = 0.045f;
+        /// <summary>The crystal (units): tall, eight-sided, its tips tucked under the socket's blocks.</summary>
+        static readonly Vector2[] CoreGem = { new(0f, 0.54f), new(0.25f, 0.29f), new(0.33f, 0f), new(0.25f, -0.29f), new(0f, -0.54f), new(-0.25f, -0.29f), new(-0.33f, 0f), new(-0.25f, 0.29f) };
+        /// <summary>The grooves down the column's front: their x (units), width of the light and of the carved lip.</summary>
+        const float GrooveX = 0.17f, GrooveW = 0.075f, GrooveLipW = 0.14f;
+        /// <summary>The silhouette's light behind the rings: grown by these steps (units), red then deep crimson.</summary>
+        static readonly float[] RingGlowSteps = { 0.1f, 0.22f };
+        /// <summary>How far (m) above and below the crystal the grooves' light turns out along the vault and the floor.</summary>
+        const float GrooveTurnUp = 5.2f, GrooveTurnDown = 4.6f;
+
+        /// <summary>The beat's pulse: speed (m/s); along the grooves and joints, the share toward white-hot and the band's
+        /// width (m); on the crystal and the glow behind (reds to amber, ambers to white), share and width (m: the flush
+        /// lingers); on the veins.</summary>
+        const float WaveSpeed = 11f, SeamWave = 0.9f, SeamWaveWidth = 3f, FlushWave = -0.6f, FlushWidth = 4.5f, WaveVein = 0.8f, VeinWaveWidth = 2.6f;
+
+        /// <summary>Veins: glow radius (m) at the root of a trunk and of a branch; the crack's dark lips against the glow;
+        /// how much the glow thins to its tip; the crack's jog (degrees) along each leg; branches' turn (degrees) and
+        /// share of what is left of their trunk; how far forward (m) a vein comes over the rock by its tip.</summary>
+        static readonly float[] VeinGlowR = { 0.3f, 0.17f };
+        const float VeinLip = 1.6f, VeinTaper = 0.45f, VeinKink = 13f, BranchTurn = 38f, BranchShare = 0.36f, VeinComeForward = 2.2f;
+
+        /// <summary>back.veins in a room with no heart (N1): veins per unit of density, branch share, step and wander of
+        /// their walk, radius at the root and tip, how far forward (m) they come; depth of their source and how far inside
+        /// the room it is (m from the side the slot's span ends on: the door they come from).</summary>
         const int VeinsPerDensity = 8;
         const float VeinBranch = 0.6f, VeinStep = 0.9f, VeinWander = 0.55f, VeinR0 = 0.16f, VeinR1 = 0.06f, VeinForward = 3.2f;
-        /// <summary>back.veins in a room with no heart: depth of their source and how far inside the room it is (m from the
-        /// side the slot's span ends on: the door they come from).</summary>
         const float VeinSourceZ = 6f, VeinSourceIn = 4f;
 
         /// <summary>air.underglow: wide flat glows on the floor behind the play plane (light rising from below):
@@ -62,6 +83,8 @@ namespace Nucleo.World
         const string UnderglowWarm = "ff4a1c", UnderglowHot = "ff7a30";
 
         Vector3 heartAt; float heartR; bool hasHeart;
+        Transform heartHolder;
+        Material veinGlow, veinLip;
 
         /// <summary>Depth range (m behind the play plane) of the giant's heart in this room, or zero with none: the
         /// composite spares its bright pixels the zone light's grading (ZoneGame, _NucleoHeroGlow).</summary>
@@ -70,134 +93,202 @@ namespace Nucleo.World
         const float HeartDepthK = 1.2f;
 
         /// <summary>True if a background mass at room x would stand in front of the heart (far.heart): the back wall's
-        /// masses and the mid band's boulders leave it in view.</summary>
+        /// masses and the mid band's boulders leave it and its rings in view.</summary>
         bool BeforeHeart(float x)
         {
             var hs = Slot("far.heart");
             if (hs.density <= 0f) return false;
             return Mathf.Abs(x - Grid.W * (hs.xFrom + hs.xTo) * 0.5f) < hs.minH * HeartClearK;
         }
-        /// <summary>Half-width of the clear view to the heart, against its radius.</summary>
-        const float HeartClearK = 1.4f;
+        /// <summary>Half-width of the clear view to the heart and its rings, against the slot's radius.</summary>
+        const float HeartClearK = 1.5f;
 
-        /// <summary>The heart, the veins and the light from below (each only where its slot asks).</summary>
+        /// <summary>The heart with its veins (N3), or veins alone (N1) and the light from below (each where its slot asks).</summary>
         void BuildHeart()
         {
             hasHeart = false;
             var hs = Slot("far.heart");
-            if (hs.density > 0f) PutHeart(hs);
+            if (hs.density > 0f) { PutHeart(hs); return; } // the heart grows its own veins; its light comes from the shape
             var vs = Slot("back.veins");
             if (vs.density > 0f) PutVeins(vs);
             var ug = Slot("air.underglow");
             if (ug.density > 0f) PutUnderglow(ug);
         }
 
-        /// <summary>A copy of a biome material lit by its own key (no sun, no haze: NucleoToon _OwnKey).</summary>
-        Material OwnLit(string name, Vector4 key)
+        GameObject HP(string n, Mesh m, Material mat)
         {
-            var m = new Material(M(name));
+            var g = Put(n, m, mat, Vector3.zero, false);
+            g.transform.SetParent(heartHolder, true);
+            return g;
+        }
+
+        /// <summary>A stepped ramp lit by its own key (no sun, no haze, no outline).</summary>
+        Material HeartRamp(string[] ramp, Vector4 key, bool stone = true)
+        {
+            var m = new Material(M("heartShell"));
+            string[] props = { "_ColShadow", "_ColMid", "_ColLight", "_ColHigh" };
+            for (int i = 0; i < 4; i++) m.SetColor(props[i], NucleoPalette.Hex(ramp[i]));
+            m.SetColor("_Emission", Color.black);
             m.SetVector("_OwnKey", key);
             m.SetFloat("_CorruptImmune", 1f);
+            m.SetFloat("_NoOutline", 1f);
+            if (stone) { m.SetFloat("_BandMid", StoneBands.x); m.SetFloat("_BandLight", StoneBands.y); m.SetFloat("_BandHigh", StoneBands.z); }
             return m;
         }
 
-        /// <summary>A stepped glow of the heart that swells with the beat in clear steps.</summary>
-        Material HeartGlow(float k, string hex)
+        /// <summary>One flat colour of the heart's light (all four bands one step).</summary>
+        Material HeartFlat(string hex) { var c = hex; return HeartRamp(new[] { c, c, c, c }, HeartKey, false); }
+
+        /// <summary>The beat's pulse on a material: <paramref name="k"/> &gt; 0 toward white-hot, &lt; 0 reds to amber;
+        /// along the seams (distance in uv.x) or out from the heart's centre.</summary>
+        Material Pulse(Material m, float k, float width, bool alongSeams)
         {
-            var m = StepGlow(k, hex);
-            m.SetFloat("_BeatSteps", HeartBeatSteps);
-            m.SetVector("_BeatSwell", new Vector4(HeartBeatGlow, HeartBeatGrow, 0f, 0f));
+            m.SetVector("_BeatWave", new Vector4(WaveSpeed, width, k, 1f));
+            m.SetVector("_BeatOrigin", new Vector4(heartAt.x, heartAt.y, heartAt.z, alongSeams ? 1f : 0f));
             return m;
         }
 
-        /// <summary>far.heart: the faceted core and its thick crystals (the slot's leaves material, own key), dark carved
-        /// stone in its crevices, a ribcage of rock ribs and a cradle (the slot's material, own key), arteries holding it,
-        /// and three stepped glows that swell with the beat.</summary>
+        /// <summary>far.heart: the pillar, its crystal in rings of carved blocks, its grooves of light and the veins.</summary>
         void PutHeart(BiomeSlot hs)
         {
-            var rib = OwnLit(hs.material, RibKey);
-            var core = OwnLit(string.IsNullOrEmpty(hs.leaves) ? hs.material : hs.leaves, HeartKey);
-            // the ramp's bands sit higher on the core: only the facets facing out are white-hot, then amber, red, crimson
-            core.SetFloat("_BandMid", HeartBands.x); core.SetFloat("_BandLight", HeartBands.y); core.SetFloat("_BandHigh", HeartBands.z);
-            float R = hs.minH;
-            float cx = Grid.W * (hs.xFrom + hs.xTo) * 0.5f;
-            var c = new Vector3(cx, Grid.H * HeartYShare, HeartZ);
-            heartAt = c; heartR = R; hasHeart = true;
-            var holder = new GameObject("GiantHeart").transform;
-            holder.SetParent(transform, false);
-            GameObject P(string n, Mesh m, Material mat, Vector3 at)
+            float R = hs.minH * HeartScale;
+            heartAt = new Vector3(Grid.W * (hs.xFrom + hs.xTo) * 0.5f, Grid.H * HeartYShare, HeartZ); heartR = R; hasHeart = true;
+            heartHolder = new GameObject("GiantHeart").transform;
+            heartHolder.SetParent(transform, false);
+            var c = heartAt;
+            var stone = HeartRamp(PillarStone, new Vector4(-0.45f, 0.8f, -0.75f, 1f));
+            var lip = HeartRamp(HeartCage, StoneKey);
+            veinGlow = Pulse(HeartRamp(VeinLight, HeartKey, false), WaveVein, VeinWaveWidth, false);
+            veinLip = lip;
+
+            // the column: massive drums from the rings to beyond the frame, up and down
+            float floorY = 0f, ceilY = Grid.H + 4f;
+            var drumFront = new List<float>();
+            for (int dir = -1; dir <= 1; dir += 2)
             {
-                var g = Put(n, m, mat, at, false);
-                g.transform.SetParent(holder, true);
-                return g;
+                float y = RingOut * 0.82f;
+                for (int i = 0; i < 40 && c.y + dir * y * R < ceilY && c.y + dir * y * R > floorY; i++)
+                {
+                    var d = PillarDrums[i < PillarDrums.Length ? i : PillarDrums.Length - 2 + (i - PillarDrums.Length) % 2];
+                    float h = d.x * 0.5f, w = d.y, ch = Mathf.Min(h, 0.1f);
+                    Vector2[] drum = { new(w, h - ch), new(w - ch, h), new(-w + ch, h), new(-w, h - ch), new(-w, -h + ch), new(-w + ch, -h), new(w - ch, -h), new(w, -h + ch) };
+                    HP("PillarDrum", ProcMesh.FacetSlab(drum, c + new Vector3(0f, dir * (y + h) * R, 0f), R, Vector2.zero, 0.62f, R * DrumLift * (d.x > 0.2f ? 1f : 0.7f), R * DrumDepth), stone);
+                    y += d.x + DrumGap;
+                }
             }
-            // glows: crimson wide behind, amber nearer, the white-hot centre in front of the core (the brightest point)
-            P("HeartGlowOut", Quad(R * HeartGlowOut, R * HeartGlowOut * 0.9f), HeartGlow(HeartGlowOutK, HeartGlowOutColor), c + new Vector3(0f, -R * 0.05f, 2.4f));
-            P("HeartGlowMid", Quad(R * HeartGlowMid, R * HeartGlowMid), HeartGlow(HeartGlowMidK, HeartGlowMidColor), c + new Vector3(0f, 0f, 1.5f));
-            // the core: a massive faceted mass (a boulder's flat facets, each one band of the stepped ramp)
-            var body = P("HeartCore", ProcMesh.Rock(seed * 5 + 1, new Vector3(R * 2f * HeartCoreK, R * 2.2f * HeartCoreK, R * 1.5f * HeartCoreK), 1, 0.2f), core, c);
-            body.transform.localRotation = Quaternion.Euler(8f, 20f, 10f);
-            // a few thick crystals out of it, fanned over the top and the sides (below, the cradle holds it)
-            for (int i = 0; i < HeartSpikes; i++)
+            // the grooves: carved down the column's front from the rings, light inside; uv.x is the way out from the
+            // crystal, so each beat pours down and up them
+            float zg = -R * (DrumLift + 0.02f);
+            for (int dir = -1; dir <= 1; dir += 2)
             {
-                float a = Mathf.Lerp(-35f, 215f, (i + 0.5f + 0.35f * (H01(i, 1, 150) - 0.5f)) / HeartSpikes);
-                float len = R * Mathf.Lerp(HeartSpikeLen0, HeartSpikeLen1, H01(i, 2, 150));
-                var dir = new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad), -0.25f).normalized;
-                var g = P("HeartSpike", ProcMesh.HeartPrism(seed * 13 + i * 7, len, R * HeartSpikeR * (0.8f + 0.4f * H01(i, 3, 150))), core, c + dir * R * 0.45f);
-                g.transform.localRotation = Quaternion.FromToRotation(Vector3.up, dir) * Quaternion.Euler(0f, H01(i, 4, 150) * 60f, 0f);
+                float far = (dir > 0 ? ceilY - c.y : c.y - floorY) / R;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector2[] g = { new(side * GrooveX, dir * RingOut * 0.9f), new(side * GrooveX, dir * far) };
+                    HP("PillarGrooveLip", ProcMesh.Ribbon(g, RingOut * R, GrooveLipW, c + new Vector3(0f, 0f, zg + 0.01f), R), lip);
+                    HP("PillarGroove", ProcMesh.Ribbon(g, RingOut * R, GrooveW, c + new Vector3(0f, 0f, zg), R),
+                        Pulse(HeartFlat(LightAmber), SeamWave, SeamWaveWidth, true));
+                }
             }
-            // dark carved stone set in the crevices between the crystals, over the core's rim
-            for (int i = 0; i < HeartCrevices; i++)
+
+            // light behind the rings: the octagon grown in two steps, then the joints' light (red between the outer blocks,
+            // amber between the inner ones and in the gap between the rings), white-hot round the crystal
+            string[] glow = { LightRed, LightDeep };
+            for (int i = glow.Length - 1; i >= 0; i--)
+                HP("PillarRingGlow", ProcMesh.FlatPoly(ProcMesh.Dilate(Octagon(RingOut, 22.5f), RingGlowSteps[i]), c + new Vector3(0f, 0f, R * (0.5f + i * 0.03f)), R),
+                    Pulse(HeartFlat(glow[i]), FlushWave, FlushWidth, true));
+            HP("PillarJointLight", ProcMesh.FlatPoly(Octagon(RingOut - 0.02f, 22.5f), c + new Vector3(0f, 0f, R * 0.3f), R), Pulse(HeartFlat(LightRed), FlushWave, FlushWidth, true));
+            HP("PillarJointLight", ProcMesh.FlatPoly(Octagon(RingIn + 0.01f, 22.5f), c + new Vector3(0f, 0f, R * 0.25f), R), Pulse(HeartFlat(LightAmber), SeamWave, SeamWaveWidth, true));
+            HP("PillarCoreLight", ProcMesh.FlatPoly(Octagon(SocketIn + 0.02f, 0f), c + new Vector3(0f, 0f, R * 0.05f), R), Pulse(HeartFlat(LightHot), SeamWave, SeamWaveWidth, true));
+            // the rings: eight solid carved blocks each
+            BlockRing(RingIn, RingOut, 22.5f, c + new Vector3(0f, 0f, -R * 0.02f), R, R * 0.16f, R * 0.3f, stone);
+            BlockRing(SocketIn, SocketOut, 0f, c + new Vector3(0f, 0f, -R * 0.12f), R, R * 0.2f, R * 0.3f, stone);
+            // the crystal: large, faceted, the brightest thing in the room
+            var core = HeartRamp(CoreRamp, HeartKey, false);
+            core.SetFloat("_BandMid", CoreBands.x); core.SetFloat("_BandLight", CoreBands.y); core.SetFloat("_BandHigh", CoreBands.z);
+            HP("PillarCore", ProcMesh.FacetSlab(CoreGem, c + new Vector3(0f, 0f, -R * 0.1f), R, new Vector2(0f, 0.08f), 0.55f, R * 0.2f, R * 0.2f),
+                Pulse(core, FlushWave, FlushWidth, true));
+
+            // veins: where the grooves meet the vault and the floor the light runs on out along the rock, four trunks
+            for (int dir = -1; dir <= 1; dir += 2)
             {
-                float a = Mathf.Lerp(-35f, 215f, (i + 1f) / (HeartCrevices + 1f)) * Mathf.Deg2Rad + (H01(i, 5, 150) - 0.5f) * 0.2f;
-                var dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
-                float s = R * HeartCreviceK * (0.8f + 0.4f * H01(i, 6, 150));
-                // at the core's rim between the crystals (set on its face they read as eyes)
-                var g = P("HeartCrevice", ProcMesh.Rock(seed * 17 + i, new Vector3(s * 1.2f, s * 0.7f, s * 0.8f), 1, 0.25f), rib, c + dir * R * HeartCreviceAt + new Vector3(0f, 0f, -R * 0.1f));
-                g.transform.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg - 90f);
-            }
-            // the ribcage: carved rock ribs rising from the cradle round both sides, partial arcs (never a closed ring),
-            // alternately in front of and behind the mass
-            for (int i = 0; i < HeartRibPairs * 2; i++)
-            {
-                int k = i / 2; bool left = i % 2 == 0;
-                float span = R * HeartRibSpan * (1f - 0.13f * k);
-                float th = R * HeartRibTh * (1f - 0.15f * k);
-                float reach = HeartRibReach - 0.08f * k;
-                var foot = new Vector3(c.x + (left ? -1f : 1f) * R * (0.1f + 0.1f * k), c.y - R * (1.05f - 0.12f * k), c.z + (k % 2 == 0 ? -R * 0.5f : R * 0.2f));
-                var g = P("HeartRib", ProcMesh.ArchRib(seed * 41 + i, span, th, reach), rib, foot);
-                // ArchRib rises from its origin over toward (span, 0): turned a quarter it is a "(" rising from its foot;
-                // mirrored, a ")"
-                var q = Quaternion.Euler(0f, 0f, 90f + (k - 1) * 14f);
-                g.transform.localRotation = left ? q : Quaternion.Euler(0f, 180f, 0f) * q;
-            }
-            // the cradle: the giant's rock it is embedded in, under it
-            for (int i = 0; i < HeartCradle; i++)
-            {
-                float a = Mathf.Lerp(-150f, -30f, (i + 0.5f) / HeartCradle + (H01(i, 12, 150) - 0.5f) * 0.12f) * Mathf.Deg2Rad;
-                var dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
-                float s = R * HeartCradleK * (0.85f + 0.3f * H01(i, 13, 150));
-                var g = P("HeartCradle", ProcMesh.Rock(seed * 37 + i, new Vector3(s * 1.5f, s * 0.8f, s * 0.9f), 1, 0.25f, 0.2f), rib,
-                    c + dir * R * HeartCradleAt + new Vector3(0f, 0f, -R * 0.3f));
-                g.transform.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg + 90f);
-            }
-            P("HeartHot", Quad(R * HeartGlowHot, R * HeartGlowHot), HeartGlow(HeartGlowHotK, HeartGlowHotColor), c + new Vector3(0f, R * 0.05f, -R * 1.1f));
-            // arteries: rock tubes from the vault and to the floor, each with a vein of light along it
-            var vein = M(Slot("back.veins").material);
-            for (int i = 0; i < HeartArteriesUp + HeartArteriesDown; i++)
-            {
-                bool up = i < HeartArteriesUp;
-                float spread = up ? (i - (HeartArteriesUp - 1) * 0.5f) * 0.55f : (i - HeartArteriesUp - 0.5f) * 0.9f;
-                var dir = new Vector2(spread, up ? 1f : -1f).normalized;
-                float len = up ? Grid.H + 3f - c.y : c.y - BandTop(1, c.x) + 2f;
-                var from = c + new Vector3(dir.x, dir.y, 0f) * R * 0.8f;
-                var path = ProcMesh.VeinPath(seed * 19 + i, from, dir, len / Mathf.Abs(dir.y), 1.4f, 0.25f, c.z + (up ? 0.5f : -0.4f));
-                P("HeartArtery", ProcMesh.Vein(path, R * ArteryR0, R * ArteryR1), rib, Vector3.zero);
-                for (int j = 0; j < path.Count; j++) path[j] += new Vector3(0f, 0f, -R * ArteryR0 * 0.8f);
-                P("ArteryVein", ProcMesh.Vein(path, VeinR0 * 1.2f, VeinR1 * 1.4f), vein, Vector3.zero);
+                float y = dir > 0 ? GrooveTurnUp : -GrooveTurnDown;
+                var legs = new[] { new Leg(1.2f, dir * 45f), new Leg(3.6f, dir * 8f), new Leg(4.2f, dir * 18f), new Leg(3.6f, dir * 4f) };
+                var legsM = new Leg[legs.Length]; for (int i = 0; i < legs.Length; i++) legsM[i] = legs[i].Mirror;
+                GrowVein(c + new Vector3(GrooveX * R, y, zg), legs, 0, -dir);
+                GrowVein(c + new Vector3(-GrooveX * R, y, zg), legsM, 0, dir);
             }
         }
 
+        /// <summary>A ring of eight solid carved blocks (radii in units), a joint between each where the light behind shows.</summary>
+        void BlockRing(float rIn, float rOut, float rot, Vector3 at, float R, float lift, float depth, Material m)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                float a0 = (i * 45f + rot) * Mathf.Deg2Rad, a1 = ((i + 1) * 45f + rot) * Mathf.Deg2Rad;
+                Vector2 o0 = new(Mathf.Cos(a0), Mathf.Sin(a0)), o1 = new(Mathf.Cos(a1), Mathf.Sin(a1));
+                var t = (o1 - o0).normalized * (RingJoint * 0.5f);
+                Vector2[] blk = { o0 * rIn + t, o1 * rIn - t, o1 * rOut - t, o0 * rOut + t };
+                var cen = (blk[0] + blk[1] + blk[2] + blk[3]) * 0.25f;
+                HP("PillarRingBlock", ProcMesh.FacetSlab(blk, at, R, cen, 0.45f, lift, depth, rOut * R), m);
+            }
+        }
+
+        static Vector2[] Octagon(float r, float rot)
+        {
+            var o = new Vector2[8];
+            for (int i = 0; i < 8; i++) { float a = (i * 45f + rot) * Mathf.Deg2Rad; o[i] = new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r); }
+            return o;
+        }
+
+        /// <summary>One straight leg of a vein: length (m) and heading (degrees, 0 = right, 90 = up).</summary>
+        readonly struct Leg
+        {
+            public readonly float len, ang;
+            public Leg(float len, float ang) { this.len = len; this.ang = ang; }
+            public Leg Mirror => new Leg(len, 180f - ang);
+        }
+
+        /// <summary>
+        /// A vein of the heart: a glowing crack in the rock (dark lips, light inside) along authored legs, each leg
+        /// jogging twice (cracks are never straight). A trunk puts two branches, at its first and third joints, one to
+        /// each side (<paramref name="hand"/> picks the first).
+        /// </summary>
+        void GrowVein(Vector3 from, Leg[] legs, int level, int hand, float kink = VeinKink, float zForward = VeinComeForward,
+            float glowR = -1f, float lipK = VeinLip)
+        {
+            float total = 0f; foreach (var l in legs) total += l.len;
+            var path = new List<Vector3> { from };
+            var joints = new List<(int at, float ang)>();
+            var p = from; float run = 0f;
+            float[] jog = { 1f, -1.2f, 0.4f }; // a crack's jogs along one leg: out, back past the line, settle
+            for (int i = 0; i < legs.Length; i++)
+                for (int s = 0; s < 3; s++)
+                {
+                    float a = (legs[i].ang + jog[s] * kink * hand * (level == 0 ? 1f : 0.7f)) * Mathf.Deg2Rad;
+                    float step = legs[i].len / 3f;
+                    p += new Vector3(Mathf.Cos(a) * step, Mathf.Sin(a) * step, 0f);
+                    run += step;
+                    p.z = from.z - zForward * (run / total);
+                    path.Add(p);
+                    if (s == 2 && i < legs.Length - 1) joints.Add((path.Count - 1, legs[i + 1].ang));
+                }
+            float r0 = glowR > 0f ? glowR : VeinGlowR[Mathf.Min(level, 1)];
+            float lr0 = r0 * lipK, r1 = r0 * VeinTaper;
+            HP("VeinLip", ProcMesh.Vein(path, lr0, lr0 * VeinTaper), veinLip);
+            var front = new List<Vector3>(path);
+            for (int j = 0; j < front.Count; j++) front[j] += new Vector3(0f, 0f, -(lr0 - r0 * 0.6f));
+            HP("VeinGlow", ProcMesh.Vein(front, r0, r1), veinGlow);
+            if (level >= 1) return; // trunk and branches only: no twigs
+            int side = hand;
+            for (int j = 0; j < joints.Count; j += 2)
+            {
+                float left = total; for (int k = 0; k <= j; k++) left -= legs[k].len;
+                float ang = joints[j].ang + side * BranchTurn, bl = Mathf.Max(2f, left * BranchShare);
+                GrowVein(path[joints[j].at], new[] { new Leg(bl * 0.5f, ang), new Leg(bl * 0.5f, ang + side * 12f) }, 1, side, kink, zForward * 0.4f);
+                side = -side;
+            }
+        }
 
         /// <summary>back.veins: glowing veins (the slot's material, its emission the light) running from the heart over
         /// the rock, branching, coming forward a little; with no heart they come from the side the slot's span ends on
