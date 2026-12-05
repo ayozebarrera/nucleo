@@ -5,10 +5,10 @@
  "fog": "2a6a76",
  "opening": "8fe0d8",
  "openingIntensity": 0.18,
- "rays": "c8fff4",
+ "rays": "c4f2ff",
  "raysIntensity": 0.12,
- "halo": "8ff8ea",
- "haloK": 0.3,
+ "halo": "b8f4ff",
+ "haloK": 0.22,
  "backPalette": [
   "040812",
   "060f1c",
@@ -23,7 +23,18 @@
   "4c9ea2",
   "7cc4bc",
   "a4e0d8",
-  "d4f8f2"
+  "d4f8f2",
+  "3a3a9a",
+  "4a5fd0",
+  "6f86e8",
+  "a8c0ff",
+  "ff7ad9",
+  "6fe8ff",
+  "7affc0",
+  "2c2c80",
+  "3a46b0",
+  "5468d8",
+  "8aa0f0"
  ],
  "litByKey": "CORAZON",
  "water": "3fe0d4",
@@ -51,53 +62,71 @@
   {
    "name": "crystal",
    "colors": [
-    "0f4650",
-    "2a8c90",
-    "7fe0d8",
-    "d8fff8"
+    "2c2c80",
+    "3a46b0",
+    "5468d8",
+    "8aa0f0"
    ],
    "mask": "",
-   "emission": "5ff0e0",
-   "emissionK": 0.4,
+   "emission": "6fe8ff",
+   "emissionK": 0.08,
    "sway": 0,
    "moss": 0,
-   "noOutline": false,
+   "noOutline": true,
    "rim": 0,
-   "band": ""
+   "band": "",
+   "iris": 1.0,
+   "irisColors": [
+    "ff7ad9",
+    "6fe8ff",
+    "7affc0"
+   ]
   },
   {
    "name": "farCrystal",
    "colors": [
-    "1f5466",
-    "34808c",
-    "7cc4bc",
-    "d4f8f2"
+    "2e3a8a",
+    "4256c0",
+    "6a80e0",
+    "a0b8f8"
    ],
    "mask": "",
-   "emission": "5ff0e0",
-   "emissionK": 0.4,
+   "emission": "6fe8ff",
+   "emissionK": 0.3,
    "sway": 0,
    "moss": 0,
    "noOutline": true,
    "rim": 0.6,
-   "band": "far"
+   "band": "far",
+   "iris": 0.8,
+   "irisColors": [
+    "ff7ad9",
+    "6fe8ff",
+    "7affc0"
+   ]
   },
   {
    "name": "midCrystal",
    "colors": [
-    "102a3e",
-    "27687a",
-    "7cc4bc",
-    "a4e0d8"
+    "32388e",
+    "4a5cc8",
+    "6f86e8",
+    "a8c0ff"
    ],
    "mask": "",
-   "emission": "5ff0e0",
-   "emissionK": 0.35,
+   "emission": "6fe8ff",
+   "emissionK": 0.15,
    "sway": 0,
    "moss": 0,
    "noOutline": true,
    "rim": 0.6,
-   "band": "mid"
+   "band": "mid",
+   "iris": 0.9,
+   "irisColors": [
+    "ff7ad9",
+    "6fe8ff",
+    "7affc0"
+   ]
   },
   {
    "name": "farSpire",

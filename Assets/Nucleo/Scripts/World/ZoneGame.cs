@@ -919,6 +919,11 @@ namespace Nucleo.World
                     if (bm.sway > 0f) m.SetFloat("_Sway", bm.sway);
                     if (bm.noOutline) m.SetFloat("_NoOutline", 1f);
                     if (bm.rim > 0f) m.SetFloat("_Rim", bm.rim);
+                    if (bm.iris > 0f)
+                    {
+                        m.SetFloat("_Iris", bm.iris);
+                        if (bm.irisColors.Length >= 3) { m.SetColor("_IrisA", Hex(bm.irisColors[0])); m.SetColor("_IrisB", Hex(bm.irisColors[1])); m.SetColor("_IrisC", Hex(bm.irisColors[2])); }
+                    }
                     // depth bands keep one hue family: moss is the ramp's own lighter steps, not the global green
                     if (!string.IsNullOrEmpty(bm.band))
                     { m.SetColor("_MossShadow", Hex(c[1])); m.SetColor("_MossMid", Hex(c[2])); m.SetColor("_MossLight", Hex(c[3])); }

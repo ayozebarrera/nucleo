@@ -30,6 +30,9 @@ namespace Nucleo.World
         const float VaultReach = 15f;
         const float VaultCrystalShare = 0.38f, VaultStalkShare = 0.3f, VaultDrop0 = 0.08f, VaultDrop1 = 0.25f, VaultRayShare = 0.5f;
 
+        /// <summary>Short stubby crystals at the foot of each Lagos cluster (the developer's reference, arte-zonas).</summary>
+        const int CrystalStubs = 3;
+
         readonly Dictionary<int, Material> haloMats = new Dictionary<int, Material>();
 
         bool HasHalo => kit.biome != null && !string.IsNullOrEmpty(kit.biome.halo) && kit.biome.haloK > 0f;
@@ -101,7 +104,7 @@ namespace Nucleo.World
 
         void RoofCluster(Material mat, Vector3 top, float len, int sd, int hx, int hy, float haloK)
         {
-            var go = Put("CeilingCrystals", ProcMesh.CrystalCluster(sd, len), mat, top, false);
+            var go = Put("CeilingCrystals", ProcMesh.CrystalCluster(sd, len, CrystalStubs), mat, top, false);
             go.transform.localRotation = Quaternion.Euler(180f, (H01(hx, hy, 153) - 0.5f) * 50f, (H01(hx, hy, 154) - 0.5f) * 16f);
             Halo(top + new Vector3(0f, -len * 0.45f, 0.3f), len * CrystalHaloSpan, haloK);
         }
@@ -133,7 +136,7 @@ namespace Nucleo.World
                 root.transform.localRotation = Quaternion.Euler(0f, turn, 180f);
                 tipY = vaultY - drop - 0.6f;
             }
-            var main = Put("VaultCrystals", ProcMesh.CrystalCluster(sd, size), leaves, new Vector3(local.x, tipY + 0.3f, local.z), false);
+            var main = Put("VaultCrystals", ProcMesh.CrystalCluster(sd, size, CrystalStubs), leaves, new Vector3(local.x, tipY + 0.3f, local.z), false);
             main.transform.localRotation = Quaternion.Euler(0f, turn, 180f);
             Halo(new Vector3(local.x, tipY - size * 0.45f, local.z + 0.4f), size * VaultHaloSpan, VaultHaloK);
             if (drop <= 0f) root = main;
@@ -146,7 +149,7 @@ namespace Nucleo.World
                 float dx = side * size * (0.3f + 0.35f * H01(k, 30 + i, 170)) * (1 + i / 2);
                 float y = drop > 0f ? tipY + size * (0.25f + 0.3f * H01(k, 36 + i, 170)) : vaultY;
                 var p = new Vector3(local.x + dx, y, local.z + (H01(k, 40 + i, 170) - 0.5f) * 1.2f);
-                var sat = Put("VaultCrystals", ProcMesh.CrystalCluster(sd * 3 + i + 1, sl), leaves, p, false);
+                var sat = Put("VaultCrystals", ProcMesh.CrystalCluster(sd * 3 + i + 1, sl, CrystalStubs), leaves, p, false);
                 sat.transform.localRotation = Quaternion.Euler(0f, turn + i * 40f, 180f + side * (drop > 0f ? 30f : 8f) * H01(k, 44 + i, 170));
                 Halo(p + new Vector3(0f, -sl * 0.5f, 0.4f), sl * VaultHaloSpan, VaultHaloK * CrystalSatHaloK);
             }

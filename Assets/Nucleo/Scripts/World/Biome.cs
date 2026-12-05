@@ -27,6 +27,10 @@ namespace Nucleo.World
         /// <summary>Depth band ("", "mid", "back", "far"; design/arte/capas-de-vida.md): a band material takes its moss
         /// from its own ramp (a lighter top in the same hue), so no band shows another band's green.</summary>
         public string band = "";
+        /// <summary>Iridescent edge light along the facets (NucleoToon _Iris; meshes from ProcMesh.FlatEdges, the Lagos'
+        /// crystals, arte-zonas 2026-12-05): strength (0 off) and the three hues (facets turned left, toward the camera,
+        /// turned right); empty keeps the shader's pink, cyan and mint.</summary>
+        public float iris; public string[] irisColors = Array.Empty<string>();
     }
 
     /// <summary>One slot of the layer contract (design/arte/capas-de-vida.md): which models, which material, how many.</summary>

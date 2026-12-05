@@ -57,6 +57,12 @@ Shader "Nucleo/Toon"
         _FringeAmount ("Moss fringe under ceilings (0..1)", Range(0,1)) = 0.5
         _FringeLength ("Moss fringe max length (m)", Float) = 0.6
         _DeepRock ("Boulders deep in the mass (0 flat shadow, 0.3 dim domes)", Range(0,0.6)) = 0
+        [Header(Iridescent facet edges)]
+        _Iris ("Edge light along the facets (0 off; needs barycentrics in the vertex colour, ProcMesh.FlatEdges)", Range(0,2)) = 0
+        _IrisA ("Edge light, facets turned left (pink)", Color) = (1,0.48,0.85,1)
+        _IrisB ("Edge light, facets toward the camera (cyan)", Color) = (0.44,0.91,1,1)
+        _IrisC ("Edge light, facets turned right (mint)", Color) = (0.48,1,0.75,1)
+        _IrisSteps ("Hue steps across the band", Float) = 5
         [Header(Own key light (hero props close to the camera, e.g. the title))]
         _OwnKey ("Own key: xyz world direction to the light, w 1 = on (no sun, no shadows, no haze or near darkening)", Vector) = (0,1,0,0)
     }
@@ -89,6 +95,8 @@ Shader "Nucleo/Toon"
         float4 _RootColor, _RootLight;
         float _RootAmount, _FringeAmount, _FringeLength, _DeepRock;
         float4 _OwnKey;
+        float _Iris, _IrisSteps;
+        float4 _IrisA, _IrisB, _IrisC;
     CBUFFER_END
     TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
     // Leaf cards: the texture is only a silhouette; colour comes from the ramp (palette).
@@ -287,14 +295,15 @@ Shader "Nucleo/Toon"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float3 smoothN : TEXCOORD2; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float3 positionOS : TEXCOORD2; float2 uv : TEXCOORD3; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float3 smoothN : TEXCOORD2; float4 color : COLOR; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float3 positionOS : TEXCOORD2; float2 uv : TEXCOORD3; float3 bary : TEXCOORD4; };
 
             Varyings vert(Attributes v)
             {
                 Varyings o;
                 o.positionOS = v.positionOS.xyz;
                 o.uv = v.uv;
+                o.bary = v.color.rgb;
                 float3 p = ApplySway(TransformObjectToWorld(v.positionOS.xyz));
                 // Outline hull: a back-face copy pushed out by a fixed world width along the welded (smooth) normal, so
                 // split hard-edge vertices move together and the shell has no cracks. Width in metres: ~1 game pixel.
@@ -344,6 +353,24 @@ Shader "Nucleo/Toon"
                     float pulse = 1.0 - _CrackPulse.y * (1.0 - wave);
                     c = lerp(c, c * (1.0 - _CrackDarken), _CrackGlow);                       // the stone darkens around the light
                     c += _CrackColor.rgb * crack * _CrackGlow * pulse * 1.6;
+                }
+                // Iridescent crystal (the Lagos, arte-zonas, after the developer's reference): the facets' edges catch a
+                // light whose hue runs, in flat steps, from pink on facets turned left through cyan to mint on facets
+                // turned right; a thin streak of the same light inside each facet near one edge; edge-on facets take a
+                // little of the hue. One low-res pixel wide (fwidth of the barycentrics baked by ProcMesh.FlatEdges).
+                if (_Iris > 0.001)
+                {
+                    float nx = mul((float3x3)UNITY_MATRIX_V, n).x;
+                    float steps = max(_IrisSteps, 2.0);
+                    float t = floor(saturate(nx * 0.75 + 0.5) * steps + 0.5) / steps; // 0.75: most facets reach the pink or the mint end
+                    float3 hue = t < 0.5 ? lerp(_IrisA.rgb, _IrisB.rgb, t * 2.0) : lerp(_IrisB.rgb, _IrisC.rgb, t * 2.0 - 1.0);
+                    float3 fw = max(fwidth(i.bary), 1e-4);
+                    float3 e3 = step(i.bary, fw * 1.05);
+                    float edge = max(e3.x, max(e3.y, e3.z));
+                    float streak = step(abs(i.bary.y - 0.16), fw.y * 0.5) * step(0.12, i.bary.x) * step(0.12, i.bary.z);
+                    float side = step(0.55, abs(nx));
+                    c = lerp(c, hue * 0.75 + c * 0.25, 0.3 * side * saturate(_Iris));
+                    c = lerp(c, hue * (0.9 + 0.3 * _Iris), saturate(max(edge, streak * 0.6) * _Iris));
                 }
                 c = lerp(c, _FogColor.rgb, _FogAmount);
                 // rim light toward the opening: one lighter band on the lit edge of background silhouettes
