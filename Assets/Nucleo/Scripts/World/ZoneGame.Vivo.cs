@@ -58,6 +58,8 @@ namespace Nucleo.World
             roomLook = storySet ? new LivingWorld.Look(RoomLifeState.Clean, 0, 0, false) : LivingWorld.Enter(def, zone, state, cfg);
             kit.look = new RoomLook { Look = roomLook, Scales = LivingWorld.Scales(roomLook.Level, zone.zone, cfg), CorruptCritters = cfg.corruptCritters };
             zoneCuredHere = !storySet && LivingWorld.CuredHere(zone, def.id, state, cfg);
+            if (!storySet && room != null && cfg.water.Applies(zone.zone, def.id))
+                room.SetWaterClears(cfg.water, LivingWorld.WaterClarity(roomLook.State, zone.zone, def.id, cfg)); // A.2: murky while corrupt
             curedLightK = curedLightTarget = zoneCuredHere ? 1f : 0f;
             stateLight = stateLightTarget = storySet ? Vector3.one : V(cfg.stateLight.For(roomLook.State));
             livingFlagCount = state.flags.Count;
@@ -115,6 +117,7 @@ namespace Nucleo.World
                 stateLightTarget = V(cfg.stateLight.clean);
                 stateLightSpeed = Mathf.Max(0.01f, (stateLightTarget - stateLight).magnitude) / Mathf.Max(0.05f, cfg.stateLight.blend);
                 Debug.Log($"[Vivo] {room.Def.id} cleaned: bloom");
+                if (room.WaterClarity < 1f) StartCoroutine(ClearWater(cfg.bloom.delay, cfg.water.seconds));
                 room.GetComponent<RoomRevival>()?.Bloom(new Vector2(room.CorruptCenter.x, room.CorruptCenter.y), cfg.bloom.sound, cfg.bloom.volume);
             }
             if (!zoneCuredHere && LivingWorld.CuredHere(zone, room.Def.id, state, cfg))
@@ -122,6 +125,20 @@ namespace Nucleo.World
                 zoneCuredHere = true;
                 StartCoroutine(ZoneCureRoutine(cfg.zoneWave));
             }
+        }
+
+        // The water clears in the live bloom (A.2): murky to clear over `seconds`, after the room's wave starts.
+        IEnumerator ClearWater(float delay, float seconds)
+        {
+            var r = room;
+            yield return new WaitForSeconds(delay);
+            float from = r != null ? r.WaterClarity : 1f;
+            for (float t = 0f; t < seconds && r != null && r == room; t += Time.deltaTime)
+            {
+                r.WaterClarity = Mathf.Lerp(from, 1f, t / Mathf.Max(0.01f, seconds));
+                yield return null;
+            }
+            if (r != null) r.WaterClarity = 1f;
         }
 
         // The zone's cure in play (A.2, last table): after the boss's own wave, a sound, the music crosses to the living

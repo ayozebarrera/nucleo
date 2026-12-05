@@ -13,6 +13,42 @@ namespace Nucleo.World
     {
         readonly HashSet<Vector2Int> openedWater = new();
         GameObject waterGo;
+        // the water that clears (mundo-vivo.md A.2): its materials and their clear values, and how clear it is now
+        readonly List<(Material m, Color color, Vector4 caustic)> waterLayers = new();
+        Material waterShadeMat; Color waterShadeTint; float waterShadeK;
+        LivingWaterDef waterClears; float waterClarity = 1f;
+
+        /// <summary>How clear the deep water is (0 murky, 1 clear; mundo-vivo.md A.2). Only where mundo-vivo.json's
+        /// water.where lists the room or its zone; elsewhere setting it does nothing.</summary>
+        public float WaterClarity
+        {
+            get => waterClarity;
+            set { waterClarity = Mathf.Clamp01(value); ApplyWaterClarity(); }
+        }
+
+        /// <summary>The murky/clear data of this room (set before the build), or null: the water never changes.</summary>
+        public void SetWaterClears(LivingWaterDef def, float clarity) { waterClears = def; waterClarity = Mathf.Clamp01(clarity); }
+
+        void ApplyWaterClarity()
+        {
+            if (waterClears == null) return;
+            float k = waterClarity;
+            var mud = ColorUtility.TryParseHtmlString("#" + waterClears.murkyTint, out var mc) ? mc : new Color(0.3f, 0.35f, 0.23f);
+            float caustic = Mathf.Lerp(waterClears.murkyCaustics, waterClears.clearCaustics, k);
+            float mudK = waterClears.murkyTintK * (1f - k);
+            foreach (var (m, color, cv) in waterLayers)
+            {
+                if (m == null) continue;
+                var c = Color.Lerp(color, mud, mudK); c.a = color.a;
+                m.SetColor("_Color", c);
+                m.SetVector("_WaterCaustic", new Vector4(cv.x * caustic, cv.y, cv.z, cv.w));
+            }
+            if (waterShadeMat != null)
+            {
+                float sk = Mathf.Clamp01(waterShadeK * Mathf.Lerp(waterClears.murkyShade, waterClears.clearShade, k));
+                waterShadeMat.SetColor("_Color", Color.Lerp(Color.white, Color.Lerp(waterShadeTint, mud, mudK) * 0.8f, sk));
+            }
+        }
 
         /// <summary>Opens murky water cells: from now on they are clean deep water (LD3).</summary>
         public void OpenWater(Rect cells)
@@ -189,6 +225,7 @@ namespace Nucleo.World
             foreach (var list in new[] { body, shade, top, shallow, chBody, chShade })
                 for (int i = 0; i < list.Count; i++) list[i] = ShoreWarp(list[i]);
             waterGo = new GameObject("DeepWater");
+            waterLayers.Clear(); waterShadeMat = null;
             waterGo.transform.SetParent(transform, false);
             var tint = kit.biome != null && ColorUtility.TryParseHtmlString("#" + kit.biome.water, out var bc) ? bc : new Color(0.4f, 0.9f, 0.85f);
             if (look.shade > 0f)
@@ -200,6 +237,7 @@ namespace Nucleo.World
                 sm0.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.Zero);
                 sm0.renderQueue = 3005;
                 Part("Shade", ProcMesh.Flat(shade, shadeT, "WaterShade", shadeUv), sm0);
+                waterShadeMat = sm0; waterShadeTint = tint; waterShadeK = look.shade;
             }
             if (chBody.Count > 0)
             {
@@ -212,8 +250,9 @@ namespace Nucleo.World
                 Part("ChannelShade", ProcMesh.Flat(chShade, chShadeT, "WaterChannelShade", chShadeUv), cs);
                 Part("ChannelBody", ProcMesh.Flat(chBody, chBodyT, "WaterChannel", chBodyUv), Water(tint, 10f, a.bodyGlow * ChannelGlow, a, look));
             }
-            if (body.Count > 0) Part("Body", ProcMesh.Flat(body, bodyT, "DeepWater", bodyUv), Water(tint, 10f, a.bodyGlow, a, look));
-            if (top.Count > 0) Part("Surface", ProcMesh.Flat(top, topT, "WaterSurface", topUv), Water(tint, 9f, a.surfaceGlow, a, look));
+            if (body.Count > 0) Part("Body", ProcMesh.Flat(body, bodyT, "DeepWater", bodyUv), Layer(Water(tint, 10f, a.bodyGlow, a, look)));
+            if (top.Count > 0) Part("Surface", ProcMesh.Flat(top, topT, "WaterSurface", topUv), Layer(Water(tint, 9f, a.surfaceGlow, a, look)));
+            ApplyWaterClarity();
             if (shallow.Count > 0) Part("Shallow", ProcMesh.Flat(shallow, shallowT, "WaterShallow", shallowUv), Pulled(Glow(tint, a.shallowGlow * look.shallow * 0.5f), a));
             if (top.Count > 0 && look.rippleGlow > 0f)
             {
@@ -328,6 +367,13 @@ namespace Nucleo.World
             m.SetVector("_WaterRing", new Vector4(w.rippleGlow, w.rippleSpeed, w.rippleLife, w.lineBreak));
             m.SetColor("_WaterFoam", Color.Lerp(c, Color.white, 0.7f));
             return Pulled(m, a);
+        }
+
+        // a water layer whose colour and caustics follow the clarity
+        Material Layer(Material m)
+        {
+            waterLayers.Add((m, m.GetColor("_Color"), m.GetVector("_WaterCaustic")));
+            return m;
         }
 
         static Material Pulled(Material m, AguaConfig a) { m.SetFloat("_Pull", a.overlayPull); return m; }

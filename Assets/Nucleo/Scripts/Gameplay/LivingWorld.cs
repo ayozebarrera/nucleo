@@ -109,6 +109,30 @@ namespace Nucleo.Gameplay
         public float Per10m(int level) => per10m == null || per10m.Length == 0 ? 0f : per10m[Mathf.Clamp(level + 1, 0, per10m.Length - 1)];
     }
 
+    /// <summary>The water that clears (mundo-vivo.md A.2/A.3): in the rooms listed, the deep water of a corrupt room is
+    /// murky (more shade, a muddy tint, dim caustics) and clears when the room is clean (caustics x1.5) over
+    /// <see cref="seconds"/> in the live bloom.</summary>
+    [Serializable]
+    public sealed class LivingWaterDef
+    {
+        /// <summary>Where: zone letters ("L") or room ids ("R5").</summary>
+        public string[] where = Array.Empty<string>();
+        /// <summary>Factor on the biome's water shade when murky and when clear.</summary>
+        public float murkyShade = 1.8f, clearShade = 0.8f;
+        /// <summary>Factor on the caustics' glow when murky and when clear (A.3: x1.5).</summary>
+        public float murkyCaustics = 0.3f, clearCaustics = 1.5f;
+        /// <summary>Muddy tint of murky water (hex) and how far the water colour goes to it.</summary>
+        public string murkyTint = "4f5a3a";
+        /// <summary>How far the water colour goes to the muddy tint.</summary>
+        public float murkyTintK = 0.5f;
+        /// <summary>Seconds to clear in the live bloom (A.2: 4).</summary>
+        public float seconds = 4f;
+
+        /// <summary>True if room <paramref name="room"/> of zone <paramref name="zone"/> has water that clears.</summary>
+        public bool Applies(string zone, string room) =>
+            where != null && (Array.IndexOf(where, zone) >= 0 || Array.IndexOf(where, room) >= 0);
+    }
+
     /// <summary>A factor on the zone light by room state (mundo-vivo-2: the light tells a clean room from a corrupt one).
     /// Multiplies the warm-light share, the shafts and the rim; exposure is never touched (La Grieta stays dark).</summary>
     [Serializable]
@@ -204,6 +228,8 @@ namespace Nucleo.Gameplay
         public bool corruptCritters = true;
         /// <summary>The flowers that stay in clean rooms.</summary>
         public LivingFlowersDef flowers = new();
+        /// <summary>The water that clears.</summary>
+        public LivingWaterDef water = new();
         /// <summary>The light by room state.</summary>
         public LivingStateLightDef stateLight = new();
         /// <summary>Colour ramp of the sprouts (young growth: shadow, mid, light, high) and their faint glow.</summary>
@@ -224,7 +250,7 @@ namespace Nucleo.Gameplay
             c.corrupt ??= Array.Empty<LivingSlotScale>(); c.stages ??= Array.Empty<LivingStageDef>();
             c.alive ??= Array.Empty<LivingSlotScale>(); c.zones ??= Array.Empty<LivingZoneDef>();
             c.bloom ??= new LivingBloomDef(); c.zoneWave ??= new LivingZoneWaveDef();
-            c.flowers ??= new LivingFlowersDef(); c.stateLight ??= new LivingStateLightDef();
+            c.flowers ??= new LivingFlowersDef(); c.stateLight ??= new LivingStateLightDef(); c.water ??= new LivingWaterDef();
             return c;
         }
 
@@ -420,6 +446,11 @@ namespace Nucleo.Gameplay
             if (!CountsForRespawn(kind, cfg)) return true;
             return index % 2 == 0;
         }
+
+        /// <summary>How clear the water of a room in state <paramref name="st"/> is: 0 murky (corrupt), 1 clear; always 1
+        /// where the water does not clear (<see cref="LivingWaterDef.Applies"/>).</summary>
+        public static float WaterClarity(RoomLifeState st, string zone, string room, LivingWorldConfig cfg) =>
+            cfg?.water == null || !cfg.water.Applies(zone, room) ? 1f : st == RoomLifeState.Corrupt ? 0f : 1f;
 
         /// <summary>The stage definition drawn for <paramref name="level"/> (null when corrupt).</summary>
         public static LivingStageDef StageDef(int level, LivingWorldConfig cfg) =>

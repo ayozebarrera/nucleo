@@ -94,6 +94,39 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void Water_ClearsOnlyWhereListed_MurkyWhileCorrupt()
+        {
+            var c = Cfg();
+            Assert.That(LivingWorld.WaterClarity(RoomLifeState.Corrupt, "L", "L3", c), Is.EqualTo(0f), "Lagos water is murky while the room is corrupt");
+            Assert.That(LivingWorld.WaterClarity(RoomLifeState.Clean, "L", "L3", c), Is.EqualTo(1f));
+            Assert.That(LivingWorld.WaterClarity(RoomLifeState.Alive, "L", "L3", c), Is.EqualTo(1f));
+            Assert.That(c.water.Applies("R", "R5"), Is.True, "the Ruinas cistern");
+            Assert.That(c.water.Applies("R", "R6"), Is.False);
+            Assert.That(LivingWorld.WaterClarity(RoomLifeState.Corrupt, "G", "G2", c), Is.EqualTo(1f), "elsewhere the water never changes");
+            Assert.That(c.water.clearCaustics, Is.EqualTo(1.5f), "A.3: caustics x1.5");
+            Assert.That(c.water.seconds, Is.EqualTo(4f), "A.2: clears in 4 s");
+        }
+
+        [Test]
+        public void Flowers_GrowWithTheLevel_NoneWhenCorrupt()
+        {
+            var f = Cfg().flowers;
+            Assert.That(f.Per10m(-1), Is.EqualTo(0f));
+            for (int lv = 0; lv < 3; lv++) Assert.That(f.Per10m(lv + 1), Is.GreaterThan(f.Per10m(lv)));
+            Assert.That(f.Per10m(LivingWorld.AliveLevel), Is.GreaterThan(f.Per10m(2)));
+            Assert.That(Cfg().Zone("N").flowerK, Is.EqualTo(0f), "the Núcleo gets no flowers");
+        }
+
+        [Test]
+        public void StateLight_NeverDarkensCleanRooms_CorruptKeepsTodaysLight()
+        {
+            var l = Cfg().stateLight;
+            Assert.That(l.corrupt.Identity, Is.True);
+            Assert.That(l.clean.shaftStrength, Is.GreaterThanOrEqualTo(1f));
+            Assert.That(l.alive.shaftStrength, Is.GreaterThanOrEqualTo(l.clean.shaftStrength));
+        }
+
+        [Test]
         public void EnemyRespawn_UnknownMode_IsInvalid()
         {
             var c = new LivingWorldConfig { aliveRespawn = "none", stages = new[] { new LivingStageDef { rests = 0 } } };
