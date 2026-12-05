@@ -563,6 +563,7 @@ namespace Nucleo.World
             if (audioClips != null && audioClips.Length > 0) Nucleo.Audio.NucleoAudio.Create(audioClips, transform, AudioMix.FromJson(audioMixData != null ? audioMixData.text : null));
             Fx = gameObject.AddComponent<Fx>();
             Fx.Init(spriteShader, fxSheets ?? new Texture2D[0], fxMeta ?? new TextAsset[0], ViewHeight / 360f);
+            Fx.LoadMaterials(Resources.Load<TextAsset>("fx-materiales")?.text); // audit rows 6-7: dust and sparks per zone material
             InitUnderwater(); // bajo-agua: bubbles and silt instead of dust in flooded rooms
             Drips.Landed += p => { if (this != null) { Fx.Play("drip-splash", p, 0.5f, false, p.z); if (UnityEngine.Random.value < 0.35f) Sfx("drip", p, 0.7f); } }; // mezcla.md 5.2: 0.35 -> 0.7 (-33 LUFS)
             field = gameObject.AddComponent<CorruptionField>();
@@ -912,6 +913,7 @@ namespace Nucleo.World
         void ApplyBiome(string id)
         {
             if (string.IsNullOrEmpty(id)) id = "grieta";
+            if (Fx != null && Fx.Materials.MaterialIdFor(id) != Fx.ZoneMaterial) Fx.SetBiome(id);
             if (kit.biome != null && kit.biome.id == id) return;
             if (!biomes.TryGetValue(id, out var b))
             {
@@ -1950,7 +1952,11 @@ namespace Nucleo.World
             // The closing purification (design/concepto.md, "Decisión de combate"): a cleansing wave from the boss's body
             // clears the room's corruption; nothing is asked of the player.
             var bossAt = guardian.transform.position + Vector3.up * 2f;
-            Fx.Play("purify-slam", bossAt, 1f, false, -1.0f, 2f, 10);
+            // light rising out of the body and a puff of the zone's material; the shader's wave does the clearing (audit
+            // row 6: the slam sheet's dome and ring are not played over a boss's death)
+            var gb = guardian.transform.position;
+            Fx.Motes(new Bounds(bossAt, new Vector3(3.2f, 3.2f, 0.6f)), 40, CrustEntity.CleanseMotes, -1.25f, 77, 1.3f, 1.3f);
+            Fx.Burst(Fx.ZoneMaterial, new Vector3(gb.x, gb.y + 0.3f, -1.2f), 1.6f, gb.y);
             // mezcla.md 3.2.1: lower and later than boss_defeat, so the two D-major sweeps do not mask each other's motif.
             Nucleo.Audio.NucleoAudio.Current?.PlayAfter(0.8f, "purify_slam", bossAt, 0.6f);
             field.Strike(bossAt, Time.time, 14f);

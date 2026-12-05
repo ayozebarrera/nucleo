@@ -41,6 +41,7 @@
     "flashPeak": 0.5, "flashSeconds": 0.4, "flashSteps": 3,
     "deathShake": 0.6, "deathBoom": "boss_death_boom",
     "burstAt": 0.78, "burstShards": 16, "burstMotes": 80, "burstSpread": 1.6,
+    "deathMaterial": "cristal-agua",
     "palette": ["0e2a2e", "1f6f73", "4fd0c4", "b8fff4", "d6fff8"],
     "barriersOpenAt": 0.9, "barrierRise": 0.35, "barrierSink": 0.35
   }

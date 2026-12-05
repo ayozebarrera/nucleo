@@ -660,7 +660,7 @@ namespace Nucleo.World
                 c.localPosition = at[i];
                 AddCrystal(c, 600 + i, Quaternion.Euler(0f, 0f, -50f - i * 12f), 1.2f + 0.2f * (i % 2), 0.32f);
             }
-            game.Fx.Play("node-break", transform.position + Vector3.up * 3.5f, 1f, false, -1.4f);
+            game.Fx.Burst("derrumbe", new Vector3(transform.position.x, transform.position.y + 3.5f, -1.4f), 1f, transform.position.y); // grit, not a ring (audit row 6)
         }
 
         // ------------------------------------------------------------------ open core and rubble blocks

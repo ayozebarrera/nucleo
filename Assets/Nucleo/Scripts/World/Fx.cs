@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Nucleo.Gameplay;
+using Nucleo.Rendering;
 using UnityEngine;
 
 namespace Nucleo.World
@@ -19,7 +21,9 @@ namespace Nucleo.World
     }
 
     /// <summary>Plays pixel effect sheets (pixelfx, MIT) as world quads at the game's pixel scale (one sheet pixel =
-    /// one low-res pixel at the play plane), anchored at their pivot.</summary>
+    /// one low-res pixel at the play plane), anchored at their pivot. The shared dust and spark sheets take the zone's
+    /// material (audit row 7, Data/Resources/fx-materiales.json): recoloured with its palette ramp and thrown with its
+    /// bits (ash and embers in the forge, leaves in the forest, crystal shards in the lakes, grit in the ruins...).</summary>
     public sealed class Fx : MonoBehaviour
     {
         readonly Dictionary<string, (Texture2D tex, FxMeta meta)> sheets = new();
@@ -51,6 +55,28 @@ namespace Nucleo.World
         /// <summary>Bubbles and silt in flooded rooms (bajo-agua): when set, dust played under the water is replaced.</summary>
         public UnderwaterFx Under;
 
+        /// <summary>Per-material effect settings (fx-materiales.json).</summary>
+        public FxMaterialsConfig Materials { get; private set; } = FxMaterialsConfig.FromJson(null);
+        /// <summary>The material of the zone being played (null: the sheets keep their own colours).</summary>
+        public FxMaterialDef Zone { get; private set; }
+        /// <summary>Id of <see cref="Zone"/>.</summary>
+        public string ZoneMaterial => Zone?.id ?? "";
+        int salt;
+
+        /// <summary>Loads the per-material settings (fx-materiales.json text).</summary>
+        public void LoadMaterials(string json)
+        {
+            Materials = FxMaterialsConfig.FromJson(json);
+            foreach (var e in Materials.Validate()) Debug.LogWarning("[Fx] fx-materiales.json: " + e);
+        }
+
+        /// <summary>The zone's biome changed: its material colours the shared sheets from now on.</summary>
+        public void SetBiome(string biome)
+        {
+            Zone = Materials.ForBiome(biome);
+            Debug.Log($"[Fx] biome {biome} -> material {ZoneMaterial}");
+        }
+
         /// <summary>The pixel sprite shader the effects use (other pixel-quad effects share it: RoomLife's debris).</summary>
         public Shader SpriteShader => shader;
         /// <summary>One low-res pixel at the play plane (world units).</summary>
@@ -73,6 +99,54 @@ namespace Nucleo.World
             var go = new GameObject("Fx_" + name);
             var p = go.AddComponent<FxPlayback>();
             p.Begin(s.tex, s.meta, shader, quad, new Vector3(at.x, at.y, z), texel * scale, flip, speed, frames);
+            var sheet = Materials.Sheet(name);
+            var ramp = FxMaterialsConfig.RampFor(Zone, sheet);
+            if (ramp != null) p.Ramp(ramp, sheet.lo, sheet.hi);
+            // the material's bits with it: dust settles on the ground it came from; sparks fly off the hit
+            if (Zone != null && sheet != null && !string.IsNullOrEmpty(sheet.bits))
+            {
+                bool dust = sheet.bits == "dust";
+                var defs = dust ? Zone.dustBits : Zone.sparkBits;
+                float k = Mathf.Clamp(scale, 0.4f, 2.2f);
+                Bits(defs, new Vector3(at.x, at.y + (dust ? texel * 2f : 0f), z - 0.02f), new Vector2(0.15f, 0.05f) * k, k, Mathf.Sqrt(k), flip ? -1f : 0f,
+                    dust ? at.y : float.NaN);
+            }
+        }
+
+        /// <summary>Throws bits of <paramref name="defs"/> at <paramref name="at"/> (world, its z kept): see
+        /// <see cref="FxBits.Spawn"/>. Under the water nothing (the bubbles and silt stand in).</summary>
+        public FxBits Bits(FxBitsDef[] defs, Vector3 at, Vector2 extents, float amount = 1f, float power = 1f, float away = 0f,
+            float floor = float.NaN, float water = float.NaN, float pixel = -1f) =>
+            FxBits.Spawn(defs, at, extents, amount, power, away, floor, water, pixel > 0f ? pixel : texel, shader, 977 + 31 * (salt++));
+
+        /// <summary>The material burst that stands in for the old ring sheet (node-break, retired by audit row 6): the
+        /// death bits of material <paramref name="material"/> (a boss's, from its stage) or the zone's dust and spark bits
+        /// when it has no death, out of <paramref name="at"/> over <paramref name="size"/> metres, settling on
+        /// <paramref name="floor"/>.</summary>
+        public void Burst(string material, Vector3 at, float size, float floor = float.NaN, float water = float.NaN)
+        {
+            var m = Materials.Material(material) ?? Zone;
+            if (m == null) return;
+            var ext = new Vector2(0.35f, 0.3f) * size;
+            if (m.death?.bits != null && m.death.bits.Length > 0)
+                Bits(m.death.bits, new Vector3(at.x, at.y, at.z), ext, Mathf.Clamp(size * 0.6f, 0.3f, 1f), Mathf.Clamp(size * 0.8f, 0.6f, 1.3f), 0f, floor, water);
+            else
+            {
+                Bits(m.dustBits, at, ext, size, 1f, 0f, floor, water);
+                Bits(m.sparkBits, at, ext, size, 1.2f, 0f, floor, water);
+            }
+        }
+
+        /// <summary>A splash of something falling into the water at <paramref name="at"/> (its y the surface): a ragged
+        /// crown of drops and foam flecks running along the surface (fx-materiales.json splash), never concentric
+        /// ellipses (audit row 6, L8). <paramref name="size"/> ~ the old sheet's scale.</summary>
+        public void Splash(Vector3 at, float size, float z = -1.1f)
+        {
+            var sp = Materials.splash;
+            float k = Mathf.Clamp(size, 0.4f, 2.4f);
+            var p = new Vector3(at.x, at.y, z);
+            Bits(new[] { sp.drops }, p + Vector3.up * texel, new Vector2(0.25f * k, 0.02f), Mathf.Clamp(k * 0.8f, 0.4f, 1.6f), Mathf.Sqrt(k), 0f, float.NaN, at.y - texel);
+            Bits(new[] { sp.foam }, p, new Vector2(0.35f * k, 0f), Mathf.Clamp(k * 0.8f, 0.4f, 1.6f), Mathf.Sqrt(k));
         }
     }
 
@@ -185,6 +259,14 @@ namespace Nucleo.World
             r.sharedMaterial = mat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             SetFrame(0);
+        }
+
+        /// <summary>Recolours the sheet with a palette ramp (dark to light, 2-5 colours) over its brightness window.</summary>
+        public void Ramp(string[] ramp, float lo, float hi)
+        {
+            int n = Mathf.Min(5, ramp.Length);
+            for (int i = 0; i < 5; i++) mat.SetColor("_Ramp" + i, NucleoPalette.Hex(ramp[Mathf.Min(i, n - 1)]));
+            mat.SetVector("_RampInfo", new Vector4(n, lo, hi, 0f));
         }
 
         void SetFrame(int i)

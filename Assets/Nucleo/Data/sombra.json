@@ -75,6 +75,7 @@
     "flashPeak": 0.5, "flashSeconds": 0.4, "flashSteps": 3,
     "deathShake": 0.6, "deathBoom": "boss_death_boom",
     "burstAt": 0.78, "burstShards": 22, "burstMotes": 80, "burstSpread": 2.7,
+    "deathMaterial": "nucleo-roto",
     "palette": ["0d0612", "2e1636", "9c3c9e", "d055c9", "fff1d6"],
     "barriersOpenAt": 0.9, "barrierRise": 0.35, "barrierSink": 0.35
   }

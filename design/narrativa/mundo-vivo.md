@@ -86,7 +86,7 @@ ajuste de "reducir movimiento", la transición dura 0.
 | t (s) | Qué pasa |
 |---|---|
 | 0 | La onda limpiadora del jefe (lo de hoy) |
-| 2,0 | **Ola de zona:** un anillo de luz del color de la zona sale del cuerpo del jefe a 12 m/s, fino (2 px), y se apaga en el borde de la pantalla. Sonido `zone_heal` (nuevo: un acorde largo del tema de la zona, 3 s) |
+| 2,0 | **Ola de zona:** un frente irregular sale del cuerpo del jefe a 12 m/s y corre **por el suelo** de la sala, pintándolo con los colores vivos de la zona (manchas, matas y brotes; `ZoneWaveGround`, `healWave` en `fx-materiales.json`). Sin anillo. Sonido `zone_heal` (nuevo: un acorde largo del tema de la zona, 3 s) |
 | 2,0–6,0 | La música cruza (4 s) de `theme_<zona>` a su variante viva (A.4) |
 | 3,0 | La sala del jefe pasa a viva (fauna con fundido de 3 s) |
 
@@ -466,8 +466,8 @@ Rama `mundo-vivo-2`. Capturas en `production/qa/evidence/mundo-vivo-2/` (manifie
   (`stateLight`, limpia x1,2 / viva x1,45; la exposición no se toca). Subir `colorK` grisaba las flores: descartado.
 - **Agua que se aclara (A.2/A.3):** `water` en `mundo-vivo.json` (Lagos entera y R5): turbia en sala corrupta (sombra x1,8,
   tinte barro, cáusticas x0,3), clara en limpia (cáusticas x1,5); en vivo se aclara en 4 s tras la ola.
-- **Ola de zona (A.2):** anillo fino (2 px) del color de la zona (`chalk`, o `waveColor`) desde el jefe a 12 m/s que se
-  apaga en el borde; la música ya cruzaba a la viva. QA `-nucleoZoneCureAt <s>`.
+- **Ola de zona (A.2):** frente irregular que corre por el suelo desde el jefe a 12 m/s y lo pinta con los colores
+  vivos de la zona (`ZoneWaveGround`; sustituye al anillo fino, auditoría fila 6); la música ya cruzaba a la viva. QA `-nucleoZoneCureAt <s>`.
 - **Ecos en G1 (A.5):** `g1Echo` por zona: B hojas doradas cayendo, L gotas turquesa, M rumor de agua (bucle
   `water_flow` muy bajo), F chispas sobre la hoguera, S esporas subiendo, K los farolillos se mecen. G, R: ninguno; N: el
   mapa de tiza (C.2). **Desviación:** en la Cornisa se mecen los farolillos, no el toldo (es de tablones).

@@ -14,13 +14,20 @@ namespace Nucleo.World
     /// arena, and a stepped violet light spills on the floor in front of it (NucleoLight mode 7).
     /// A side door grows up out of its floor. A shaft (a door in the floor or the ceiling) closes with a lattice that
     /// grows out of both walls and meets in the middle, its rim and spill on the arena's side.
-    /// It shuts in <c>barrierRise</c> s (slam, dust, a small shake) and sinks in <c>barrierSink</c> s. Whether it is
-    /// shut is decided by <see cref="ArenaBarrierRules"/>; this only shows it and owns the collider (on only while shut).
+    /// It shuts in <c>barrierRise</c> s (slam, dust, a small shake) and sinks in <c>barrierSink</c> s. Both ways it
+    /// SLIDES (audit row 6): each part travels along its own axis out of / into the rock (<see cref="BarrierSlide"/>),
+    /// cut where it enters the rock by the toon shader's clip plane (<c>_ClipPlane</c>, on per-part material copies), its
+    /// scale always 1; while it sinks its foot throws grit and dust of stone (fx-materiales.json <c>barrier</c>).
+    /// Whether it is shut is decided by <see cref="ArenaBarrierRules"/>; this only shows it and owns the collider (on
+    /// only while shut).
     /// </summary>
     public sealed class ArenaBarrier : MonoBehaviour
     {
-        // axis: 0 grows along local x, 1 along local y, 2 uniformly
-        readonly List<(Transform t, Vector3 full, int axis, float delay)> parts = new();
+        // each part: its place (look space), how far it travels to hide (look space), the rock line it hides behind
+        // (point and inward normal, look space), its start delay and its own materials (for its clip plane)
+        sealed class Part { public Transform t; public Vector3 home, travel, planeP, planeN; public float delay; public readonly List<Material> mats = new(); }
+        readonly List<Part> parts = new();
+        float debrisT; int debrisN;
         readonly List<(GameObject go, Material m, float full)> glows = new();
         readonly List<GameObject> shown = new();
         Material core;
@@ -125,11 +132,13 @@ namespace Nucleo.World
                 Piece(grow, "Rim", ProcMesh.Rock(seed + 9, new Vector3(0.18f, h * 0.96f, 0.3f), 1, 0.12f), rim, new Vector3(dirIn * (w * 0.5f - 0.05f), h * 0.48f, -0.6f), 0f);
                 for (int i = 0; i < 3; i++)
                     Piece(grow, "RimSpike", ProcMesh.Spike(seed * 13 + i, 0.55f, 0.12f), rim, new Vector3(dirIn * (w * 0.5f - 0.02f), h * (0.2f + 0.3f * i), -0.62f), dirIn * -70f);
-                parts.Add((grow, Vector3.one, 1, 0f));
+                float over = game?.Fx?.Materials.barrier.overTravel ?? 0.3f;
+                var floorLine = new Vector3(cx, r.yMin, 0f);
+                AddPart(grow, new Vector3(0f, h * 1.12f + over, 0f), floorLine, Vector3.up, 0f);
                 // the core: a crystal cluster at the wall's heart, pulsing
                 var heart = Group("Core", new Vector3(cx, r.yMin + h * 0.38f, -0.85f));
                 Piece(heart, "Cluster", ProcMesh.CrystalCluster(seed * 3 + 5, 1.15f, 4), core, Vector3.zero, 0f);
-                parts.Add((heart, Vector3.one, 2, 0.35f));
+                AddPart(heart, new Vector3(0f, h * 0.38f + 0.9f + over, 0f), floorLine, Vector3.up, 0.35f);
                 Glow("CoreGlow", Points(heart), -0.75f, "d055c9", 0.7f, kit);
                 Glow("RimGlow", Points(grow, "Rim"), -0.66f, "9c3c9e", 0.9f, kit); // the seam only: its spikes made a slab
                 Spill(new Vector3(inner + dirIn * 1.2f, r.yMin, -1.2f), SpillHalfW, "4a2156", 0.8f, kit);
@@ -157,11 +166,13 @@ namespace Nucleo.World
                     Piece(grow, "Rim", ProcMesh.Rock(seed + 9 + s, new Vector3(half * 1.05f, 0.18f, 0.3f), 1, 0.12f), rim, new Vector3(dir * half * 0.5f, face * (th * 0.5f - 0.04f), -0.6f), 0f);
                     for (int i = 0; i < 2; i++)
                         Piece(grow, "RimSpike", ProcMesh.Spike(seed * 13 + s * 3 + i, 0.5f, 0.12f), rim, new Vector3(dir * half * (0.3f + 0.4f * i), face * th * 0.5f, -0.62f), face > 0 ? dir * -20f : 180f + dir * 20f);
-                    parts.Add((grow, Vector3.one, 0, 0.04f * s));
+                    float over = game?.Fx?.Materials.barrier.overTravel ?? 0.3f;
+                    var wall = new Vector3(s == 0 ? r.xMin : r.xMax, cy, 0f);
+                    AddPart(grow, new Vector3(dir * (half * 1.15f + over), 0f, 0f), wall, new Vector3(dir, 0f, 0f), 0.04f * s);
                 }
                 var heart = Group("Core", new Vector3(r.center.x, cy, -0.85f));
                 Piece(heart, "Cluster", ProcMesh.CrystalCluster(seed * 3 + 5, Mathf.Min(1.1f, th * 0.9f), 4), core, new Vector3(0f, -face * th * 0.35f, 0f), face > 0 ? 0f : 180f);
-                parts.Add((heart, Vector3.one, 2, 0.4f));
+                AddPart(heart, new Vector3(w * 0.5f + 1f + (game?.Fx?.Materials.barrier.overTravel ?? 0.3f), 0f, 0f), new Vector3(r.xMin, cy, 0f), Vector3.right, 0.4f);
                 Glow("CoreGlow", Points(heart), -0.75f, "d055c9", 0.7f, kit);
                 var rims = new List<Vector2>();
                 foreach (var part in parts) if (part.t != null && part.t.name == "Half") rims.AddRange(Points(part.t, "Rim"));
@@ -187,6 +198,40 @@ namespace Nucleo.World
             t.localPosition = at;
             shown.Add(t.gameObject);
             return t;
+        }
+
+        // A sliding part: its renderers get their own copies of the materials, so each part has its own rock line.
+        void AddPart(Transform t, Vector3 travel, Vector3 planeP, Vector3 planeN, float delay)
+        {
+            var part = new Part { t = t, home = t.localPosition, travel = travel, planeP = planeP, planeN = planeN.normalized, delay = delay };
+            var copies = new Dictionary<Material, Material>();
+            foreach (var r in t.GetComponentsInChildren<Renderer>(true))
+            {
+                var ms = r.sharedMaterials;
+                for (int i = 0; i < ms.Length; i++)
+                {
+                    if (ms[i] == null) continue;
+                    if (!copies.TryGetValue(ms[i], out var c)) { c = new Material(ms[i]); copies[ms[i]] = c; part.mats.Add(c); if (ms[i] == core) cores.Add(c); }
+                    ms[i] = c;
+                }
+                r.sharedMaterials = ms;
+            }
+            parts.Add(part);
+        }
+
+        readonly List<Material> cores = new();
+
+        // Each part's rock line in the world (the look moves with the camera every frame).
+        void UpdateClip()
+        {
+            if (look == null) return;
+            foreach (var p in parts)
+            {
+                var n = look.TransformDirection(p.planeN).normalized;
+                var at = look.TransformPoint(p.planeP);
+                var plane = new Vector4(n.x, n.y, n.z, -Vector3.Dot(n, at));
+                foreach (var m in p.mats) m.SetVector("_ClipPlane", plane);
+            }
         }
 
         static GameObject Piece(Transform parent, string name, Mesh mesh, Material m, Vector3 local, float tilt)
@@ -309,7 +354,27 @@ namespace Nucleo.World
                 game?.Shake(0.22f);
                 game?.Fx.Play("hit-spark", at, 1.4f, side == 'L', -1.3f);
             }
+            if (target <= 0f && k > 0f && k < 1f && (debrisT -= dt) <= 0f) { debrisT = game?.Fx?.Materials.barrier.debrisEvery ?? 0.06f; Debris(); }
             if (k <= 0f && target <= 0f && prev > 0f) SetVisible(false);
+        }
+
+        // Grit and dust thrown from where the wall slides into the rock (its foot, or the walls of a shaft).
+        void Debris()
+        {
+            if (game == null || look == null) return;
+            var fx = game.Fx;
+            var m = fx.Materials.Material(fx.Materials.barrier.material) ?? fx.Zone;
+            if (m == null) return;
+            int i = debrisN++;
+            float h = Mathf.Abs(Nucleo.VisualTest.ProcMesh.Hash(i, 1, 0, 57));
+            bool wall = side == 'L' || side == 'R';
+            var local = wall ? new Vector3(Mathf.Lerp(area.xMin, area.xMax, h), area.yMin, 0f)
+                             : new Vector3(i % 2 == 0 ? area.xMin : area.xMax, Mathf.Lerp(area.yMin, area.yMax, h), 0f);
+            var at = look.TransformPoint(local);
+            float ratio = look.lossyScale.x;
+            fx.Bits(m.dustBits, at + new Vector3(0f, 0f, -0.15f), new Vector2(0.12f, 0.02f) * ratio, 0.7f, 0.8f * ratio, wall ? (h < 0.5f ? -1f : 1f) : (i % 2 == 0 ? 1f : -1f),
+                wall ? at.y : float.NaN, float.NaN, fx.Texel * ratio);
+            if (i % 3 == 0) fx.Play("dust-poof", at, 0.6f * ratio, h < 0.5f, at.z - 0.12f, 1.6f, 10);
         }
 
         void LateUpdate()
@@ -317,13 +382,14 @@ namespace Nucleo.World
             if (look == null || !(k > 0f || target > 0f)) return;
             var cam = game != null ? game.WorldCamera : null;
             var o = transform.position;
-            if (cam == null || cam.orthographic) { look.position = o + new Vector3(0f, 0f, Front); look.localScale = Vector3.one; return; }
+            if (cam == null || cam.orthographic) { look.position = o + new Vector3(0f, 0f, Front); look.localScale = Vector3.one; UpdateClip(); return; }
             var c = cam.transform.position;
             float d0 = o.z - c.z;
             if (d0 <= 0.5f) return;
             float ratio = Mathf.Clamp((o.z + Front - c.z) / d0, 0.1f, 1f);
             look.position = c + (o - c) * ratio;
             look.localScale = Vector3.one * ratio;
+            UpdateClip();
         }
 
         // the core's pulse in three flat steps (0, 0.5, 1), about once every 1.6 s
@@ -331,19 +397,20 @@ namespace Nucleo.World
 
         void Apply()
         {
-            const float c1 = 1.2f, c3 = c1 + 1f;
             foreach (var p in parts)
             {
                 if (p.t == null) continue;
-                float l = Mathf.Clamp01((k - p.delay) / Mathf.Max(0.05f, 1f - p.delay));
-                // shutting: ease-out with an overshoot (the slam); opening: ease-in back into the rock
-                float e = Mathf.Max(0.001f, target > 0f ? 1f + c3 * Mathf.Pow(l - 1f, 3f) + c1 * Mathf.Pow(l - 1f, 2f) : l * l);
-                p.t.localScale = p.axis == 0 ? new Vector3(e, 1f, 1f) : p.axis == 1 ? new Vector3(1f, e, 1f) : Vector3.one * Mathf.Min(1f, e);
+                // shutting: slides out of the rock, eased out with an overshoot (the slam); opening: slides back into
+                // it, gathering speed. Position only: the scale stays 1.
+                float e = BarrierSlide.Ease(k, p.delay, target > 0f);
+                p.t.localPosition = p.home + BarrierSlide.Offset(e, p.travel);
+                p.t.localScale = Vector3.one;
             }
+            UpdateClip();
             float pulse = Pulse;
-            if (core != null) core.SetColor("_Emission", coreColor * (0.7f + 0.9f * pulse));
+            foreach (var c in cores) c.SetColor("_Emission", coreColor * (0.7f + 0.9f * pulse));
             foreach (var gl in glows)
-                gl.m.SetFloat("_Intensity", gl.full * k * (gl.go.name == "CoreGlow" ? 0.6f + 0.4f * pulse : 1f));
+                gl.m.SetFloat("_Intensity", gl.full * k * k * (gl.go.name == "CoreGlow" ? 0.6f + 0.4f * pulse : 1f));
         }
     }
 }
