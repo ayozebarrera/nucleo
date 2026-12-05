@@ -1751,6 +1751,15 @@ namespace Nucleo.World
             if (giant != null && giant.Motor.StompGrace > 0f) // pisoton.md § 3.6 stompGrace
             { if (Unattended) Debug.Log($"[Zone] hit ignored (stompGrace {giant.Motor.StompGrace:F2}) y={giant.transform.position.y:F2} hp={state.health}"); return; }
             // -nucleoInvulnerable (unattended checks only): the hit is logged, not taken
+            // -nucleoTanque (trailer boss shots): with -nucleoInvulnerable the hit IS taken (knockback, flash, a heart
+            // lost on the HUD), but a hit that would kill refills the hearts first, so the shot never ends in a death.
+            if (Arg("-nucleoInvulnerable") && Arg("-nucleoTanque"))
+            {
+                if (state.health <= amount) state.health = loadout.MaxHealth;
+                giant.TakeHit(fromX, amount); lastHurt = Time.time;
+                Debug.Log($"[Zone] hurt (tanque) from x={fromX:F1} at x={giant.transform.position.x:F1} hp={state.health} clock={ShotClock:F2}");
+                return;
+            }
             if (Arg("-nucleoInvulnerable")) { if (Time.time - lastHurt > 1f) { lastHurt = Time.time; NavHit(); Debug.Log($"[Zone] hit (invulnerable) room={room.Def.id} from x={fromX:F1} at x={giant.transform.position.x:F1} y={giant.transform.position.y:F1}"); } return; }
             giant.TakeHit(fromX, amount); lastHurt = Time.time;
             if (Unattended) Debug.Log($"[Zone] hurt from x={fromX:F1} at x={giant.transform.position.x:F1} y={giant.transform.position.y:F2} {giant.Motor.Action} hp={state.health}");
@@ -2937,6 +2946,7 @@ namespace Nucleo.World
             {
                 PixelUi.Begin();
                 DrawBossBarHud(PixelUi.Width, PixelUi.Height);
+                if (Arg("-nucleoLifeHud")) DrawLifeHud(state.health, false);
                 PixelUi.End();
             }
             if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, Loc.RoomName(room.Def));
@@ -2961,6 +2971,20 @@ namespace Nucleo.World
 
         // The boss bar (BossBar): -nucleoBossBar <health>[,<ghost>] shows it at that health in any room (captures).
         // With -nucleoNoHud it is drawn only if -nucleoBossHud is given too (the trailer's boss shots).
+        // The hearts, the chest core and the amber (top left); the HUD and the trailer's boss shots (-nucleoLifeHud).
+        void DrawLifeHud(int shownHealth, bool coreFull)
+        {
+            hudLife.Draw(4, 4, new HudLife.View
+            {
+                health = Mathf.Max(0, shownHealth), maxHealth = loadout.MaxHealth,
+                looseStones = HeartStones.Loose(state.heartStones, heartCfg), stonesPerHeart = heartCfg.fragmentsPerHeart,
+                hasCore = core != null, core = core != null ? core.Fill : 0f, coreFull = coreFull,
+                coreBeat = coreFull && Mathf.Repeat(Time.unscaledTime / Mathf.Max(0.1f, recCfg.coreFullPulse), 1f) < 0.5f,
+                coreDenied = Time.unscaledTime - gemDeniedAt < 0.25f,
+                amber = amberShown, amberFlash = amberFlashT > 0f,
+            });
+        }
+
         void DrawBossBarHud(float W, float H)
         {
             // -nucleoBossBarBreak <s>: with -nucleoBossBar, the bar breaks at s (captures of the defeat).
@@ -2983,15 +3007,7 @@ namespace Nucleo.World
             int shownHealth = state.health;
             if (hudHitAt >= 0f && ShotClock >= hudHitAt) shownHealth--;
             if (hudHealAt >= 0f && ShotClock < hudHealAt) shownHealth--;
-            if (!showMap) hudLife.Draw(4, 4, new HudLife.View
-            {
-                health = Mathf.Max(0, shownHealth), maxHealth = loadout.MaxHealth,
-                looseStones = HeartStones.Loose(state.heartStones, heartCfg), stonesPerHeart = heartCfg.fragmentsPerHeart,
-                hasCore = core != null, core = core != null ? core.Fill : 0f, coreFull = coreFull,
-                coreBeat = coreFull && Mathf.Repeat(Time.unscaledTime / Mathf.Max(0.1f, recCfg.coreFullPulse), 1f) < 0.5f,
-                coreDenied = Time.unscaledTime - gemDeniedAt < 0.25f,
-                amber = amberShown, amberFlash = amberFlashT > 0f,
-            });
+            if (!showMap) DrawLifeHud(shownHealth, coreFull);
             DrawBossBarHud(W, H);
             if (roomTitleT > 0f)
             {

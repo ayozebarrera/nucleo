@@ -51,6 +51,7 @@ namespace Nucleo.World
             // The sounds the shot makes, frame by frame, for the trailer's mix (tools/press/trailer.sh): frame, clip,
             // mix volume and pan (-1 left .. 1 right, from where it plays on screen).
             var sounds = new System.Text.StringBuilder();
+            var pos = new System.Text.StringBuilder();
             void OnPlayed(string clip, float volume, Vector3 at)
             {
                 var cam = Camera.main;
@@ -63,6 +64,8 @@ namespace Nucleo.World
                 yield return new WaitForEndOfFrame();
                 odd = !odd;
                 if (!odd) continue; // 60 game frames per second, 30 recorded
+                if (giant != null) // the golem's feet per recorded frame (pos.tsv), so trailer.sh can flag a still golem
+                    pos.Append(string.Format(CultureInfo.InvariantCulture, "{0}\t{1:F2}\t{2:F2}\n", n, giant.transform.position.x, giant.transform.position.y));
                 var tex = ScreenCapture.CaptureScreenshotAsTexture();
                 File.WriteAllBytes(Path.Combine(dir, $"f{n:00000}.jpg"), tex.EncodeToJPG(95));
                 Destroy(tex);
@@ -70,6 +73,7 @@ namespace Nucleo.World
             }
             Nucleo.Audio.NucleoAudio.Played -= OnPlayed;
             File.WriteAllText(Path.Combine(dir, "sonidos.tsv"), sounds.ToString());
+            File.WriteAllText(Path.Combine(dir, "pos.tsv"), pos.ToString());
             Debug.Log($"[Zone] recorded {n} frames into {dir} room={room?.Def.id}");
             Application.Quit(0);
         }
