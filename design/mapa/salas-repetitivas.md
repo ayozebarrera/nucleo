@@ -1,0 +1,281 @@
+# Salas repetitivas y propuestas de salas más originales (revisión, 2026-12-05)
+
+> Encargo: "revisar si hay salas repetitivas o intentar generar algunas más originales".
+> Solo diagnóstico y propuesta: no toca código, datos ni generadores.
+> Fuentes leídas: rejillas de `Assets/Nucleo/Data/Zones/*.json` (las 83 salas jugables), `tools/design/salas_sima.py` y
+> las líneas `save()` de `salas_{aguas,hornos,cornisa,ruinas,pozo,nucleo}.py` (puertas y notas),
+> `design/mapa/puzzle-del-mundo.md` (§ 2–7, § 13–14), `design/estado-del-mundo.md`, `production/qa/salas-flojas.md`
+> (la revisión de arte ya hecha; esta es la de **forma y juego**). Capturas vistas a zoom real: B4
+> (`Builds/galeria-rev/salas/s16-B4.png`), F2, F4, K3, K8, H2, R8, M6 (`Builds/galeria-salas/mundo/`).
+> **No comprobado:** ninguna propuesta se ha pasado por el validador (`mundo_recorrido.py`) ni se ha jugado.
+
+## Decisiones pendientes (con la opción recomendada)
+
+| # | Pregunta | Recomendado | Alternativa |
+|---|---|---|---|
+| R1 | ¿Se rehacen las salas solo con letras que ya existen en el DSL o se añaden mecánicas nuevas (viento, plataformas que se hunden, cinta)? | **Primera tanda solo con lo que ya existe** (`p` suelo de raíz seca + PISOTON, `M` losa, `k`, `X` espinas, `m`, `~`, `{ ^ < >`, `D`, `n`, `F`, `L`, enemigos). Las mecánicas nuevas (viento de Cornisa, losas que se hunden por peso, cinta de los Hornos) van a una segunda tanda tras pasar por game-designer. | Meter ya viento y losas que se hunden: más originalidad, pero entidades nuevas, tests y riesgo de atascos del piloto. |
+| R2 | ¿Se pueden mover las puertas dentro de su lado de la sala? | **Sí, dentro del mismo lado**, comprobando la posición en el mapa (`mapa_layout.py`). Se conservan siempre id de puerta, destino y lado. | Puertas fijas al píxel: limita mucho las propuestas de pozos (K6, F9, H2). |
+| R3 | ¿El Pozo H2 sigue siendo "solo se baja"? | **Sí** (es el descenso final), pero con contenido: ventanas a las Ruinas y losas que se rompen con el peso. | Hacerlo de ida y vuelta (no aporta: tras N3 se acaba el juego). |
+| R4 | Pogo con PISOTON sobre espinas en La Sima (S5): ¿se puede entrar en la Sima sin PISOTON? | **Comprobarlo con el validador antes de construir.** Si se puede, el tramo de pogo es una ruta **opcional** (premio), nunca la única. | Exigir PISOTON para entrar en la Sima (cambia el puzzle: no recomendado sin revisar § 5 de `puzzle-del-mundo.md`). |
+
+## Resumen
+
+Las salas de **La Grieta, el Bosque y los Lagos** (hechas a mano, por zona) son variadas: cada una tiene una forma y un
+reto propio (G7 cruce, G10 lago oscuro, B6 tres alimentadoras, B12 doble pozo, L3 lago con islotes, L4 cuenca con
+corriente). El problema está en las zonas **levantadas en bloques del Mundo C** (Aguas, Hornos, Sima, Cornisa, Ruinas,
+Pozo, Núcleo): salen de cuatro plantillas, y con ellas se repite la forma, el encuadre y el reto.
+
+Las cuatro plantillas:
+
+1. **Pozo con liana central y repisas alternas cada 8 filas** (`#......vv......#`).
+2. **Pozo vacío con repisas alternas cada 7 filas** (sin liana: solo se cae).
+3. **Pasillo plano larguísimo y bajo** (8–12 filas, 100–180 columnas) con "dientes" en el techo cada ~30 columnas.
+4. **Caja vacía** (nave alta con 0–3 losas sueltas) para salas de paso y para casi todas las arenas de jefe.
+
+## 1. Salas repetitivas (grupos)
+
+Gravedad: **alta** = se juega y se ve igual que otra y no tiene reto propio; **media** = misma forma pero con algo
+propio; **baja** = parecido aceptable.
+
+| Grupo | Salas | Qué se repite | Gravedad |
+|---|---|---|---|
+| **A. Pozo de liana clónico** | F2 Chimenea de humo (16×60), K8 Ascensor bajo (16×50), F8 Pozo de escoria (14×30), K6 Torre del viento (18×70), S1 Boca de la sima (14×40), S7 Fondo de la sima | Rejilla casi idéntica: liana de 2 de ancho de arriba abajo y repisas de 5–6 celdas alternando lado cada 7–8 filas. Se juega igual: agarrarse y subir/bajar sin ninguna decisión. En pantalla, F2 y K8 son el mismo plano (liana en el centro, columnas a los lados) con otro color. K6 da TREPAR y no enseña a trepar paredes. | **Alta** |
+| **B. Pozo vacío de caída** | H2 El Pozo (16×150), F9 Respiradero (16×70), R7 Torre (14×60), M0 Canal negro (14×50, inundado), S3 Grieta del eco (14×56, setas en zigzag cada 4 filas) | Repisas alternas a intervalo fijo; R7 y H2 son además lisos. S3 repite 11 veces el mismo par "repisa + seta". M0 repite el mismo escalón de roca tres veces. | **Alta** (H2, F9, S3), media (R7: su reto, saltar paredes, es propio; M0: es corto y bajo el agua) |
+| **C. Pasillo plano** | K3 Cornisa alta (180×8), K1 Salida al vacío (120×10), K5 Cornisa del pozo (140×12), F4 Cinta de piedra (120×8), S5 Puente de raíz (122×10), M2 Galería larga (140×10), M6 Lago muerto (148×12), L13 Galería ahogada (96×10), M4 Remanso de raíces (98×16) | Andar (o nadar) a la derecha durante 2–4 pantallas con un enemigo en medio. K1, K3 y K5 comparten hasta el patrón del suelo (bloques de 15 cada ~30 columnas). M2, M4, M6 y L13 son la misma banda de aire sobre la misma banda de agua con dientes en el techo. El encuadre es siempre una franja horizontal fina (captura de F4 y K3: dos tercios del cuadro son roca o cielo vacío). | **Alta** (K3, F4, S5, M2), media (K1, K5, M6, M4, L13) |
+| **D. Arena-caja** | F6 El Capataz (60×28), N2 Sombra del núcleo (60×30), M3 El Ahogado (44×40), B10 Guardiana (60×24), R9 Último Centinela (60×34) | Rectángulo vacío con la `B` en el centro del suelo y una cresta de techo. F6 y N2 son casi la misma rejilla. Las peleas no usan el espacio (ni alturas, ni agua, ni suelo que cambie). | **Media-alta** (F6, N2), media (M3 tiene la poza; R9 la liana) |
+| **E. Nave de paso vacía** | F3 Fragua (90×32, tres losas), R8 Taller (30×40, dos losas), F1 Boca del horno, F7 Escoria, H1 Brocal, N1 Antecámara, N3 El núcleo, S4 Nido de raíz, S6 Bóveda baja | Caja grande con liana a un lado y 1–2 repisas: se cruza en línea recta. F1 y F7 son la misma sala (liana a la izquierda, suelo plano con dos bultos, salida a la derecha). | **Media** |
+| **F. Puertas del pueblo / Plaza** | R1 Puertas del pueblo, R6 Plaza | La misma sala: nave abierta, columna `FF` de suelo a techo junto a la salida derecha, centinelas en el suelo. | **Media-alta** (es el mismo cerrojo, FUERZA, con el mismo encuadre dos veces en la misma zona) |
+| **G. Descansos clónicos** | L11 Remanso = L12 Antesala (rejilla idéntica, 18×11); G13 ≈ B13 (16×11); K2 Ermita | L11 y L12 son copias exactas. | **Media** (L11/L12), baja (G13/B13: hueco pequeño de descanso, aceptable) |
+| **H. Bosque de lianas paralelas** | S2 Raíces colgantes (6 lianas idénticas cada 6 columnas), B4 Árbol hueco (dos lianas de 28 filas), G7 (dos lianas) | Cruzar de liana en liana a intervalo fijo. En B4 y G7 hay más cosas alrededor; en S2 es todo el reto. | Media (S2), baja (B4, G7) |
+| **I. Santuarios** | G9, B8, L6 | Sala plana con `S` y `K` en el suelo. Son lugares de calma y de recuerdo: está bien que se parezcan en el ritmo. | Baja |
+
+## 2. Propuestas para las 11 peores (por impacto/coste)
+
+Coste: **bajo** = solo rejilla en `salas_<zona>.py` con letras que ya existen; **medio** = rejilla + escena/decor o
+un enemigo recolocado; **alto** = entidad o mecánica nueva (pasa antes por game-designer, decisión R1).
+Todas conservan id de puertas, destinos, lado de cada puerta, lo que dan (`gives`), jefes y llaves exigidas. Los
+croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = suelo de raíz seca que rompe el PISOTON.
+
+### P1. F2 Chimenea de humo → "El tiro de la fragua" (alta · coste bajo)
+
+- **Idea:** la chimenea no es un pozo recto, es un **tiro en zigzag** que sube por tres hornos apagados; el humo
+  caliente que sale de cada uno marca el camino.
+- **Conexiones:** 1 → F1.2 (abajo izquierda), 2 → F3.1 (arriba derecha). Sin cambio de llaves (se llega con LANZAR,
+  se tienen LIANAS, SETAS, PISOTON).
+- **Forma:** tres tramos desplazados; cada tramo de liana **acaba en una repisa** y el siguiente empieza al otro lado,
+  así que hay que saltar desde la liana (salto más débil, `_vine_jump`) a una seta `m` en la boca de un horno que lanza
+  al tramo siguiente. Un horno tiene suelo `p`: con PISOTON se rompe y cae a un hueco con una escoria `x` dormida y
+  una esquirla (premio pequeño, opcional).
+
+```
+#######2222
+#....vv...#      tramo 3: liana a la izquierda
+#....vv####
+#..m.......#    <- boca de horno: seta lanza arriba
+####...vv..#     tramo 2: liana a la derecha
+#......vv..#
+#..pppp.vv.#    <- horno con suelo p (pisotón: nicho con esquirla)
+#......vv..#
+#.vv....m..#     tramo 1
+1.vv.......#
+###########
+```
+
+- **Lo propio:** encadenar liana → salto → seta. Ninguna otra chimenea mezcla las dos.
+- **Momento:** a mitad de subida, el cuadro enseña los tres hornos uno encima de otro con su resplandor ámbar en
+  escalera, y arriba el primer reflejo de la Fragua.
+
+### P2. K6 Torre del viento → "La torre sin escalera" (alta · coste bajo-medio)
+
+- **Idea:** la sala que da TREPAR **enseña a trepar paredes**: se baja por una liana que se acaba, se coge el poder
+  abajo y la vuelta es la primera subida entre paredes.
+- **Conexiones:** 1 → K5.2 (arriba izquierda), 2 → K7.1 (abajo derecha, tras la costra `cc`). `gives` TREPAR.
+- **Forma:** la liana baja solo la mitad de la torre y termina en un rellano (no en el aire: lint). Desde ahí se cae
+  a la planta baja, donde está el altar `K`. La salida a K7 sigue abajo (no hace falta TREPAR para seguir), pero
+  **volver a K5** pide subir saltando entre las dos paredes de un hueco de escalera de 4 de ancho: el primer examen,
+  corto y sin daño (abajo hay suelo, no espinas). Arriba del hueco, un nicho con una esquirla solo para quien ya sabe
+  trepar.
+
+```
+#....1...........#
+#....vv..........#   liana: solo la mitad de arriba
+#....vv....#######
+#....vv....#....##
+#....vv....#....##  <- hueco de escalera (4 de ancho): se sube con TREPAR
+#########..#....##
+#..........#....##
+#..........#....##
+#...K...........cc2
+##################
+```
+
+- **Lo propio:** es la única sala donde el jugador baja sin poder subir y el poder le devuelve el camino.
+- **Momento:** el altar abajo en un haz de luz de una saetera; al cogerlo, la cámara deja ver las dos paredes del hueco
+  hasta arriba, con la luz del atardecer al fondo.
+- **Verificar:** que sin TREPAR el jugador nunca quede encerrado (el altar está en la misma planta que la salida).
+
+### P3. K8 Ascensor bajo → "El ascensor de contrapeso" (alta · coste bajo)
+
+- **Idea:** el ascensor de la ermita está roto y el gólem **es el contrapeso**: baja rompiendo con su peso los
+  descansillos de madera podrida.
+- **Conexiones:** 1 → K7.2 (arriba), 2 → R9.2 (abajo, tejado del Último Centinela).
+- **Forma:** cuatro losas `M` (ceden a un golpe purificador desde arriba: ya existen) apiladas en el hueco, cada una
+  sobre una cámara distinta: una con un draco `W` que entra por una saetera, una con la jaula del ascensor caída
+  (repisa en diagonal), una con una esquirla a un lado (hay que salir del hueco, saltando, antes de romper la
+  siguiente). La liana se reduce a un trozo para volver de la última cámara a la penúltima.
+- **Lo propio:** bajar **a golpes**, cámara a cámara; ninguna otra sala usa la losa en serie.
+- **Momento:** al romper la última losa se ve, por primera vez, el tejado de las Ruinas y la cabeza del Centinela
+  debajo.
+- **Nota:** la losa es de un solo sentido; la vuelta R9 → K7 sigue existiendo por el tramo de liana y por las cámaras
+  ya abiertas (comprobar con el validador).
+
+### P4. H2 El Pozo → "Caída por el corte de las Ruinas" (alta · coste medio)
+
+- **Idea:** la caída al Núcleo atraviesa las Ruinas por dentro (la nota ya lo dice): que se **vea**.
+- **Conexiones:** 1 → H1.2 (arriba), 2 → N1.1 (abajo). Solo se baja (R3).
+- **Forma:** en lugar de 11 repisas iguales, cinco "pisos": (1) brocal con un murciélago `s`; (2) una losa `M` a mitad
+  de un piso que se rompe con el peso; (3) un tramo con ventanas laterales (decor `vista`) que enseñan salas ya
+  visitadas de las Ruinas (la calle de R2, el templo de R4); (4) un estrechamiento con raíces profundas `D`
+  ya limpias que hay que esquivar en caída; (5) los últimos 30 m sin repisas, en caída libre hacia la luz roja.
+- **Lo propio:** es la única caída larga con historia: el jugador ve el mundo que ha recorrido mientras cae.
+- **Momento:** las ventanas del piso 3 con la calle de las Ruinas al otro lado; la luz va de ámbar a rojo al bajar.
+
+### P5. K3 Cornisa alta → "La cornisa que se desmorona" (alta · coste bajo; versión con viento: alto)
+
+- **Idea:** la cornisa más larga deja de ser un llano: es un **acantilado roto en dos alturas** y el gólem decide
+  por dónde ir; su peso rompe los tramos de raíz seca.
+- **Conexiones:** 1 → K2.2, 2 → K4.1 (los dos a la misma altura que hoy).
+- **Forma:** ruta alta (rocas, el draco `W` encima, una seta `m` para cruzar un hueco) y ruta baja (pegada a la pared,
+  con salientes `p`: el PISOTON los rompe y abre un atajo hacia abajo). Dos huecos de vacío reales (caer devuelve al
+  último suelo firme, como el agua sin AGUA), no espinas. La cometa del pueblo (mundo-vivo, nº 13) en el árbol del
+  segundo hueco.
+
+```
+1......W.............................................2
+1...####...m....####............######...........#####
+######..####....####..pp....pp..######......pp...#####
+######..........................................######
+#####################.......###########.......########   <- vacío: devuelve al último suelo
+```
+
+- **Lo propio:** elegir altura en un sitio abierto, y el suelo que cede con el peso.
+- **Momento:** en el centro, los dos huecos dejan ver el valle entero (Bosque y Lagos muy abajo) con el atardecer.
+- **Versión alta (R1):** ráfagas de viento de izquierda a derecha que empujan al gólem en el aire y no en el suelo
+  (el gólem pesa: solo le mueve el viento cuando salta). Daría identidad a toda La Cornisa; necesita game-designer.
+
+### P6. F4 Cinta de piedra → "La cinta y los moldes" (alta · coste bajo; cinta móvil: alto)
+
+- **Idea:** el pasillo es la cinta que llevaba bloques a la Fragua: hay que **ir por debajo de la cinta** en tramos.
+- **Conexiones:** 1 → F3.2, 2 → F6.1 (jefe). Antes de CARGA (la da F6): unas raíces profundas `D` en la cinta son la
+  promesa que se abre a la vuelta.
+- **Forma:** dos carriles. Arriba la cinta (suelo con dos escorias `x`), abajo un foso de servicio más bajo y oscuro.
+  Tres tramos de cinta tienen suelo `p` (PISOTON baja al foso) y del foso se vuelve a subir por setas. Un tramo de
+  la cinta está tapado por `D`: con CARGA, a la vuelta, se abre un nicho con una veta o esquirla.
+- **Lo propio:** cambiar de carril rompiendo el suelo; la tensión de las escorias que saltan desde arriba al foso.
+- **Momento:** justo antes de la puerta del Capataz, la cinta pasa bajo un molde gigante colgado con la silueta del
+  gólem.
+- **Versión alta:** cinta que mueve al gólem hacia la izquierda; el peso le deja frenar plantado.
+
+### P7. S5 Puente de raíz → "El puente que no aguanta" (alta · coste bajo)
+
+- **Idea:** la raíz-puente cede bajo el gólem: hay tramos podridos que se rompen y abajo están las espinas.
+- **Conexiones:** 1 → S3.2 (izquierda), 2 → S6.1 (derecha).
+- **Forma:** el puente actual (fila 6) con tres tramos `p` y un tramo roto de verdad. Caer a las espinas hace daño;
+  con PISOTON se puede **rebotar sobre las espinas** (`pisoton.md`) por debajo del puente hasta un nicho bajo la raíz
+  con una esquirla. Arriba, el camino seguro: dos lianas cortas que cuelgan de raíces del techo sobre el tramo roto.
+- **Sin pogo antes del PISOTON:** la ruta de pogo es solo opcional y la de arriba no lo necesita (decisión R4).
+- **Lo propio:** el único sitio donde las espinas son un camino, no un castigo.
+- **Momento:** la raíz cruza un vacío ancho iluminado desde abajo por las setas verdes de la Sima; al romperse un
+  tramo, caen trozos a la luz.
+
+### P8. M2 Galería larga → "El sifón" (alta · coste bajo)
+
+- **Idea:** la galería inundada se convierte en un **sifón en U repetido de forma distinta**: bolsas de aire a alturas
+  distintas, una corriente que empuja hacia atrás y un tramo donde hay que bajar al fondo.
+- **Conexiones:** 1 → M1.2, 2 → M3.1 (El Ahogado). Pide AGUA como hoy.
+- **Forma:** 140 columnas en cuatro tramos: (1) bolsa de aire alta, (2) bajada a un fondo de 14 filas con una
+  corriente `<` y su columna de calma al lado (LD4), (3) un tramo de techo bajo con anguilas `y` en sus agujeros,
+  (4) una subida hacia la reja del Ahogado, donde se ve su sombra bajo la rejilla.
+- **Lo propio:** el ritmo respiración/inmersión; la corriente en contra obliga a buscar la columna tranquila.
+- **Momento:** el tramo 4: el agua se aclara y, al fondo, la silueta del Ahogado inmóvil, antes de la arena.
+
+### P9. R6 Plaza (y R1) → "La plaza de los balcones" (media-alta · coste medio)
+
+- **Idea:** separar R6 de R1: la Plaza es un sitio **con alturas** (fuente, soportales, balcones) y los dos centinelas
+  se vencen usando esa altura para caerles por detrás (su frente devuelve los golpes).
+- **Conexiones:** 1 → R4.3 (con CARGA, como hoy), 2 → R8.1 (persiana `FF`, FUERZA). R1 se queda como "puertas".
+- **Forma:** suelo con la fuente en el centro (un hueco con agua turbia `w` o limpia), dos balcones a 4 filas de altura
+  unidos por un arco, una seta en la fuente para subir. Un centinela patrulla bajo cada balcón. La persiana `FF` del
+  taller se queda, pero en un pórtico elevado, no de suelo a techo.
+- **Lo propio:** combate con altura; el peso del gólem al caer desde el balcón como forma de atacar por la espalda.
+- **Momento:** la fuente seca en el centro con la estatua de un gólem pequeño; luz turquesa de runas en los balcones.
+
+### P10. F6 El Capataz y N2 Sombra del núcleo → arenas con forma (media-alta · coste medio)
+
+- **Idea:** cada arena tiene **una pieza** que la pelea usa.
+  - **F6:** dos crisoles a los lados que se llenan y se vacían (zonas de suelo que queman a ritmo fijo), y una pasarela
+    alta en el centro. El Capataz empuja al gólem hacia los crisoles; el peso del gólem (no se le puede empujar
+    plantado) es la respuesta.
+  - **N2:** el suelo es el propio núcleo: tres losas `M` en el centro que la Sombra rompe en la fase 2 y dejan un foso
+    (la fase 3 se pelea en dos orillas). Así la sala cambia con las fases ya existentes.
+- **Conexiones:** sin cambios (F6: 1 → F4.2, 2 → F5.1, da CARGA; N2: 1 → N1.2, 2 → N3.1).
+- **Coste:** la geometría es barata; que el jefe use la pieza pide tocar su comportamiento (gameplay-programmer,
+  `docs/enemigos.md`).
+- **Momento:** N2, fase 3: el suelo roto deja ver el resplandor rojo del núcleo debajo de los dos.
+
+### P11. S3 Grieta del eco → "La grieta que canta" (alta · coste bajo)
+
+- **Idea:** el pozo de setas deja de ser 11 escalones iguales: tres tramos con tres reglas distintas.
+- **Conexiones:** 1 → S2.2 (arriba izquierda), 2 → S5.1 y 3 → S4.1 (abajo). Subir pide SETAS; bajar no.
+- **Forma:** (1) abajo, setas en zigzag como hoy pero solo 3; (2) en medio, una seta en el fondo de una repisa en
+  voladizo, que lanza a una pared de liana corta, y de la liana a otra seta (cadena seta → liana → seta); (3) arriba,
+  un estrechamiento con dos murciélagos `s` bajo el techo que despiertan al pasar: subir rápido. Un nicho lateral a
+  media altura con un eco (decor `mural`) del pueblo.
+- **Lo propio:** subir con ritmo cambiante en vez de repetir el mismo salto.
+- **Momento:** el tramo 2 se ve entero: la seta, la liana y la siguiente seta iluminadas en verde en diagonal.
+
+### Otras de la lista (si sobra tiempo)
+
+- **F8 Pozo de escoria** (1 → F7.2, 2 → L3.7): tres tramos cortos de liana desplazados (como P1, pero bajando) y un
+  hueco que asoma al techo de L3, con el nodo alto `n` visto desde arriba. Coste bajo.
+- **F9 Respiradero** (1 → F5.2, 2 → K4.3, solo se baja): pozo con cadenas y moldes rotos colgando; caída con dos losas
+  `M` y una cámara de moldes a media altura. Coste bajo.
+- **L11 / L12:** dejar de ser copias: L11 Remanso con una poza baja y luz de agua en el techo; L12 Antesala alta y
+  estrecha, con la serpiente de cristal tallada en la pared (anuncia el jefe). Coste bajo.
+- **F1 / F7:** F7 con montones de escoria a distintas alturas (suelo irregular) y una escoria viva que salta entre
+  ellos. Coste bajo.
+- **K1 / K5:** tras P5, aplicar a K1 una sola idea (un puente de piedra roto con seta) y a K5 el sello `Q` bien
+  enmarcado al final de una subida (que el brocal sea el punto más alto, no otro llano).
+
+## 3. Salas nuevas opcionales (variedad)
+
+| # | Sala | Dónde encaja | Llave | Qué es | Por qué da variedad |
+|---|---|---|---|---|---|
+| N1 | **El asiento del gigante** (vista) | Arriba de K3, por una repisa alta con seta | SETAS | Una roca con forma de asiento al borde del acantilado; el gólem se sienta (pulsar abajo) y la cámara se abre y enseña el mundo entero: Grieta, Bosque, Lagos, el humo de los Hornos, el Pozo. Sin enemigos ni premio. | Una pausa de contemplación en la zona más abierta; refuerza el mundo continuo. |
+| N2 | **Nido de espinas** (secreto) | Bajo S5, por el nicho de P7 | PISOTON | Cámara de espinas donde se cruza solo rebotando con el pisotón, cada rebote más alto; al final, una veta. | El primer "reto de habilidad" del pisotón, opcional y después de tenerlo. |
+| N3 | **El molde vacío** (historia) | Detrás de las raíces `D` de F5 (ya está la nota: "el molde de donde salió está tapado") | CARGA | Una sala pequeña con el molde exacto del gólem en el suelo; al tumbarse en él, se oye el latido del prólogo. Una esquirla de memoria. | Un momento narrativo sin texto, con el latido como eco del prólogo. |
+| N4 | **La ventana del lago** (vista) | Bolsa de aire bajo L5 Fondo del lago | AGUA | Una cámara de aire con una ventana de cristal grueso: se ve, por fuera, a la serpiente pasar (antes de vencerla) y después el agua limpia con peces. | Una sala que cambia con el estado del mundo; descanso bajo el agua. |
+| N5 | **Campanario de las Ruinas** (secreto) | Arriba de R7 Torre, por el techo | TREPAR + LANZAR | La campana del pueblo, corrupta: con una piedra lanzada desde abajo suena y abre el nodo `n`; desde arriba se ve el pozo H2 de lado. | Usa LANZAR fuera del camino y da un objetivo a la torre lisa. |
+
+## 4. Prioridad (impacto/coste)
+
+| Orden | Sala(s) | Impacto | Coste | Motivo |
+|---|---|---|---|---|
+| 1 | F2, K8, F8 (P1, P3, F8) | alto | bajo | Tres clones de la misma plantilla en el camino crítico; solo letras existentes. |
+| 2 | K6 (P2) | alto | bajo-medio | La sala del poder debe enseñar el poder. |
+| 3 | K3, S5, F4 (P5, P7, P6) | alto | bajo | Los pasillos planos más largos; versiones sin mecánicas nuevas. |
+| 4 | S3, M2 (P11, P8) | alto | bajo | Repetición literal (S3) y nado plano (M2) antes de un jefe. |
+| 5 | H2 (P4) | alto | medio | Es el descenso final: el momento más visto del juego. |
+| 6 | R6, L11/L12 (P9) | medio | bajo-medio | Clones dentro de la misma zona. |
+| 7 | F6, N2 (P10) | alto | medio-alto | Necesita tocar a los jefes. |
+| 8 | Salas nuevas N1–N5 | medio | medio | Después de quitar la repetición. |
+| 9 | Viento de Cornisa, cinta, losas que se hunden | alto | alto | Mecánicas nuevas: game-designer primero (R1). |
+
+## Propuesta de tanda
+
+1. **Tanda A (pozos, coste bajo):** F2 → "El tiro de la fragua", K8 → "El ascensor de contrapeso", F8 en tramos,
+   K6 → "La torre sin escalera". Validar con `mundo_recorrido.py` y el lint; pase en juego de Hornos y Cornisa.
+2. **Tanda B (pasillos, coste bajo):** K3 → "La cornisa que se desmorona", S5 → "El puente que no aguanta" (tras
+   resolver R4), F4 → "La cinta y los moldes", M2 → "El sifón".
+3. **Tanda C:** S3, H2, R6 y los descansos L11/L12.
+4. **Tanda D:** arenas de F6 y N2 con su programador; salas nuevas N1–N5; mecánicas nuevas si se aprueban.

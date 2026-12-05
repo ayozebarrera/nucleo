@@ -71,7 +71,16 @@
   - arco de R8.
 
 - **Ampliar el campamento (G1)** **[cola, tras fusionar `mundo-vivo-ac`]**: pedido por el desarrollador el 2026-12-05.
-- **Revisar salas repetitivas y proponer salas más originales** **[en marcha]**: pedido por el desarrollador el 2026-12-05; el informe irá en `design/mapa/salas-repetitivas.md`.
+- **Salas repetitivas**: revisión hecha en `design/mapa/salas-repetitivas.md`. Las zonas del Mundo C salen de cuatro plantillas: pozo de liana, pozo vacío, pasillo plano y caja.
+  - Tanda A **[siguiente, cuando haya disco]**: F2, K8, F8 y K6.
+  - Tanda B: K3, S5, F4 y M2.
+  - Tanda C: S3, H2, R6 y L11/L12.
+  - Tanda D: arenas de jefe, 5 salas nuevas opcionales y mecánicas nuevas (viento, losas que se hunden), que antes pasan por game-designer.
+  - Decisiones R1–R4 tomadas con la opción recomendada:
+    - solo con lo que ya existe;
+    - las puertas se pueden mover dentro de su lado;
+    - H2 sigue siendo solo de bajada;
+    - el pogo de S5 será opcional, después de comprobarlo con el validador.
 
 ## 3. Builds y entrega
 
