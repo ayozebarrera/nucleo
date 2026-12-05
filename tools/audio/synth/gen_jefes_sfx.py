@@ -394,8 +394,8 @@ def ahogado_land():
     return _soft(_finish(x, r, 0.14, 1.0), 5500)
 
 
-def tell_ahogado_flop():
-    """She crouches for the belly-flop: a short croak swelling upward and the throat filling with air."""
+def tell_ahogado_stomp():
+    """She crouches for the stomp: a short croak swelling upward and the throat filling with air."""
     r = rng(43200)
     dur = 0.55
     n = samples(dur)
@@ -404,8 +404,8 @@ def tell_ahogado_flop():
     return _soft(_finish(x, r, 0.12), 5000)
 
 
-def ahogado_flop():
-    """The belly-flop lands: a deep wet boom, the belly slapping the stone and a wave of water thrown along the floor."""
+def ahogado_stomp():
+    """The stomp lands: a deep wet boom, her feet slamming the stone and a wave of water thrown along the floor."""
     r = rng(43300)
     dur = 1.4
     n = samples(dur)

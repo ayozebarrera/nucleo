@@ -1,8 +1,8 @@
 {
   "punchDamage": 2.6,
   "damage": 1,
-  "_hearts": "economia-y-mejoras.md § 13.3: the belly-flop's body takes 2 hearts; globs, flop waves and her landing on the hero take damage (1)",
-  "flopHearts": 2,
+  "_hearts": "economia-y-mejoras.md § 13.3: the stomp's body takes 2 hearts; globs, stomp waves and her landing on the hero take damage (1)",
+  "stompHearts": 2,
   "phase2Health": 50,
   "phase2TelegraphMult": 0.85,
   "phase2GapMult": 0.7,
@@ -22,8 +22,8 @@
 
   "leapMinDistance": 10, "leapHeight": 4.6, "leapCrouch": 0.22, "leapLand": 0.24, "leapPastChance": 0.4,
 
-  "flopTelegraph": 0.5, "flopHeight": 6.5, "flopTrack": 0.55,
-  "flopWidth": 3.2, "flopSlamHeight": 2.2, "flopRecover": 1.05,
+  "stompTelegraph": 0.5, "stompHeight": 6.5, "stompTrack": 0.55,
+  "stompWidth": 3.2, "stompSlamHeight": 2.2, "stompRecover": 1.05,
   "waveSpeed": 11, "waveHeight": 0.6, "waveWidth": 0.9, "waveRange": 11,
 
   "spitTelegraph": 0.5, "spitTime": 0.25, "spitRecover": 0.8,
@@ -41,8 +41,8 @@
   "hopSound": "ahogado_hop", "hopVolume": 0.6,
   "landSound": "ahogado_land", "landVolume": 0.7,
   "leapSound": "ahogado_emerge", "leapVolume": 0.6,
-  "flopTellSound": "tell_ahogado_flop", "flopTellVolume": 0.7,
-  "flopSound": "ahogado_flop", "flopVolume": 0.9,
+  "stompTellSound": "tell_ahogado_stomp", "stompTellVolume": 0.7,
+  "stompSound": "ahogado_stomp", "stompVolume": 0.9,
   "slipSound": "ahogado_slip", "slipVolume": 0.8,
   "riseSound": "ahogado_sink", "riseVolume": 0.5,
   "spitTellSound": "tell_ahogado_spit", "spitTellVolume": 0.7,

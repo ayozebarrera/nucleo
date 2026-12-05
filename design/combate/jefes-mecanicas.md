@@ -129,12 +129,13 @@ inundación de la fase 2. Regla de todo el proyecto (`docs/preferencias-desarrol
 cortos, movimientos encadenados, ritmo variable; la ventana de castigo sí puede ser generosa.
 
 **Fantasía.** Una rana enorme, ahogada y corrompida, que no para quieta: brinca alrededor del gólem, cruza la sala de un
-salto y se le deja caer encima con la tripa. Lo que escupe se le vuelve en contra: si cae sobre su propio charco, resbala
-y queda panza arriba. El jugador que lo ve la **ceba**: se pone junto a un charco para que el panzazo acabe en él.
+salto y le cae encima de pie para aplastarlo con las patas. Lo que escupe se le vuelve en contra: si cae sobre su propio
+charco, resbala y queda panza arriba. El jugador que lo ve la **ceba**: se pone junto a un charco para que el pisotón
+acabe en él.
 
 Lógica pura: `Assets/Nucleo/Scripts/Gameplay/DrownedLogic.cs` (pruebas en `Assets/Tests/EditMode/DrownedLogicTests.cs`);
 vista en `Assets/Nucleo/Scripts/World/DrownedBoss.cs`; números en `Assets/Nucleo/Data/ahogado.json`. Clips nuevos del
-modelo (agachada, impulso, encogida en el aire, panzazo, resbalón, buche hinchado, escupitajo) hechos sobre el esqueleto
+modelo (agachada, impulso, encogida en el aire, bajada con las patas por delante, resbalón, buche hinchado, escupitajo) hechos sobre el esqueleto
 original con `tools/art/blender/frog_clips.py` (ver `Assets/Art/CREDITS.md`).
 
 ### Reglas
@@ -149,24 +150,28 @@ original con `tools/art/blender/frog_clips.py` (ver `Assets/Art/CREDITS.md`).
    Los saltitos **esquivan sus charcos** (cae en el borde): solo los saltos grandes la hacen resbalar.
 3. **Salto grande.** Si el gólem está a ≥ `leapMinDistance` 10 m, cruza la sala de un salto (`leapHeight` 4,6 m) y cae
    delante de él o, a veces (`leapPastChance` 40 %), pasada.
-4. **Cada salto se lee:** agachada que se hace más honda, impulso con las patas estiradas, arco parabólico (gravedad 38
-   m/s²) con el cuerpo inclinado según la pendiente y estirado, patas recogidas, caída aplastada con un temblor de
-   tripa y salpicadura; sombra bajo ella en el aire.
-5. **Panzazo (`flopHearts` 2 corazones).** Aviso `flopTelegraph` 0,5 s (se agacha del todo, tiembla, croa) y salta muy
-   alto (`flopHeight` 6,5 m, ~1,2 s en el aire). Una **mancha oscura** en el suelo marca dónde caerá: sigue al gólem
-   durante `flopTrack` 55 % del vuelo y luego se fija (le sale un borde claro y late). Al caer: golpe de cuerpo en
-   `flopWidth` 3,2 × `flopSlamHeight` 2,2 m y **dos olas** de agua que corren por el suelo (`waveSpeed` 11 m/s,
-   `waveHeight` 0,6 m, `waveRange` 11 m; 1 corazón; se saltan). Después queda tumbada boca abajo y se levanta:
-   `flopRecover` 1,05 s de castigo.
+4. **Cada salto se lee, y siempre derecha:** el cuerpo **nunca se inclina ni gira** en el aire (decisión del
+   desarrollador, 2026-12-05: el modelo inclinado y quieto quedaba fatal). La pose avanza con el arco (gravedad 38
+   m/s²), sin congelarse: agachada que se hace más honda, impulso con las patas estirándose (clip `Launch`), subida con
+   las rodillas recogidas (`Tuck`), y al bajar las patas traseras se estiran hacia el suelo buscando al gólem y los
+   brazos se abren para equilibrarse (`Descend`). Cae **de pie**: las rodillas se doblan con el golpe, tiembla la tripa,
+   salpica y se levanta; sombra bajo ella en el aire.
+5. **Pisotón (`stompHearts` 2 corazones).** Aviso `stompTelegraph` 0,5 s (se agacha del todo, tiembla, croa) y salta
+   muy alto (`stompHeight` 6,5 m, ~1,2 s en el aire) para caer de pie sobre el gólem, las patas por delante. Una **mancha oscura** en el suelo marca dónde caerá: sigue al gólem
+   durante `stompTrack` 55 % del vuelo y luego se fija (le sale un borde claro y late). Al caer: golpe en
+   `stompWidth` 3,2 × `stompSlamHeight` 2,2 m y **dos olas** de agua que corren por el suelo (`waveSpeed` 11 m/s,
+   `waveHeight` 0,6 m, `waveRange` 11 m; 1 corazón; se saltan). Después se queda de pie con las rodillas muy dobladas,
+   sin aire, y se endereza: `stompRecover` 1,05 s de castigo.
 6. **Escupitajo (1 corazón por bola).** Desde ≥ `spitMinDistance` 4 m: se le hincha el buche con luz verde pálida
    (`spitTelegraph` 0,5 s) y escupe `spitCount` 2 bolas (fase 2: abanico de `spitCountPhase2` 3) separadas 3,2 m y
    centradas en el gólem. Cada bola deja un **charco** (`puddleWidth` 2,4 m, `puddleTime` 7 s; fase 2 9 s) que frena
    la carrera del gólem en el suelo (`puddleSlow` 0,6). Los charcos se ven planos, del color del agua ahogada, en tres
    tonos (borde oscuro, centro, brillo) y **sin halo**.
-7. **Su mecánica: resbala en su charco.** Si cae de un salto grande o de un panzazo con los pies a menos de media
-   anchura + `slipReach` 0,5 m de un charco vivo, **resbala**: las patas se le van por delante, cae de espaldas y patalea
-   panza arriba `slipTime` 1,6 s. Ese charco se gasta. El panzazo que resbala no levanta olas (el charco se come el
-   golpe), aunque el golpe de cuerpo sigue doliendo si el gólem está debajo. Tumbada, los puñetazos hacen
+7. **Su mecánica: resbala en su charco.** Si cae de un salto grande o de un pisotón con los pies a menos de media
+   anchura + `slipReach` 0,5 m de un charco vivo, **resbala**: cae de pie sobre el charco, las patas se le van por delante, cae de espaldas (la única vez que
+   no está derecha, y se lee como un resbalón, no como un giro) y patalea
+   panza arriba `slipTime` 1,6 s. Ese charco se gasta. El pisotón que resbala no levanta olas (el charco se come el
+   golpe), aunque el golpe sigue doliendo si el gólem está debajo. Tumbada, los puñetazos hacen
    `slipDamageMult` ×2 y caben `slipHits` 4 (más que los 2 de la ventana normal); con el cuarto se levanta.
 8. **Fase 2 (≤ 50 % de vida).** Croa hinchando el buche `phaseShiftTime` 1,4 s (los puñetazos rebotan); después avisos
    ×0,85 (nunca por debajo de 0,4 s) y agachadas, caídas y pausas ×0,7; cadenas más largas; tres bolas.
@@ -180,27 +185,27 @@ original con `tools/art/blender/frog_clips.py` (ver `Assets/Art/CREDITS.md`).
 | `hopDist*` / `hopHeight*` | 2–4,2 m / 0,8–1,9 m | un salto dura 0,5–0,9 s con agachada y caída |
 | `keepFromHero` | 2,6 m | 1,2 m de su medio cuerpo + 0,65 del gólem + margen |
 | `leapMinDistance` / `leapHeight` | 10 m / 4,6 m | cruza media sala en ~1 s |
-| `flopTelegraph` / `flopHeight` / `flopTrack` | 0,5 s / 6,5 m / 55 % | ~0,5 s con la mancha fija para salir |
-| `flopRecover` | 1,05 s | castigo como el resto de jefes |
+| `stompTelegraph` / `stompHeight` / `stompTrack` | 0,5 s / 6,5 m / 55 % | ~0,5 s con la mancha fija para salir |
+| `stompRecover` | 1,05 s | castigo como el resto de jefes |
 | `waveHeight` | 0,6 m | el salto del gólem (2,3 m) la libra de sobra |
 | `spitTelegraph` / `spitFlight` | 0,5 / 0,7 s | la bola en el aire es su propio aviso |
-| `puddleTime` / `puddleTimePhase2` | 7 / 9 s | da tiempo a cebar uno o dos panzazos |
+| `puddleTime` / `puddleTimePhase2` | 7 / 9 s | da tiempo a cebar uno o dos pisotones |
 | `slipTime` / `slipDamageMult` / `slipHits` | 1,6 s / ×2 / 4 | el premio grande: generoso a propósito |
 
 ### Casos límite
 
-- El gólem se queda quieto sobre un charco: el panzazo cae ahí y ella resbala, pero el golpe de cuerpo le alcanza si
+- El gólem se queda quieto sobre un charco: el pisotón cae ahí y ella resbala, pero el golpe le alcanza si
   no sale de la mancha fija. Cebar es ponerse junto al charco y apartarse cuando la mancha se fija.
 - Dos charcos solapados: resbala en el más cercano; solo ese se gasta.
 - Un saltito que caería en un charco cae en su borde; si el borde está fuera de la sala, cae dentro, sin resbalar.
 - La fase 2 llega con un golpe mientras resbala: se levanta y croa (la fase manda).
 - Derrota en el aire: cae al suelo y se desploma; los charcos se secan.
 - **Barrido de tentáculos descartado:** no encaja con una rana y la amenaza a ras de suelo ya la ponen las olas del
-  panzazo. **Subida por la rejilla descartada:** el combate es en todo el suelo.
-- `-nucleoBossAttack flop|spit` fuerza un ataque; `-nucleoBossAttack spit,flop` los alterna (capturas del resbalón);
+  pisotón. **Subida por la rejilla descartada:** el combate es en todo el suelo.
+- `-nucleoBossAttack stomp|spit` fuerza un ataque; `-nucleoBossAttack spit,stomp` los alterna (capturas del resbalón);
   `-nucleoBossHealth 49` empieza en la fase 2.
 
 ### Pendiente de comprobar (M3)
 
 - Sensación a mano (solo pruebas, pilotos y capturas). Sonidos nuevos (`ahogado_hop`, `ahogado_land`,
-  `tell_ahogado_flop`, `ahogado_flop`, `ahogado_slip`) sintetizados y medidos, sin escuchar.
+  `tell_ahogado_stomp`, `ahogado_stomp`, `ahogado_slip`) sintetizados y medidos, sin escuchar.

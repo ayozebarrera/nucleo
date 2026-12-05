@@ -13,14 +13,14 @@ namespace Nucleo.World
     /// El Ahogado, boss of Aguas muertas (M3, gives LANZAR): something that drowned long ago in the giant's flooded halls
     /// and was taken by the corruption, now a huge waterlogged frog. Model: Quaternius "Frog" (CC0, Assets/Art/CREDITS.md)
     /// baked to vertex frames (Assets/Art/Models/Creatures/ahogado.bytes) with its own clips plus the frog clips keyframed
-    /// on the same rig (tools/art/blender/frog_clips.py: Crouch, Launch, Tuck, Flop, Slip, Swell, Spew), bloated and
+    /// on the same rig (tools/art/blender/frog_clips.py: Crouch, Launch, Tuck, Descend, Slip, Swell, Spew), bloated and
     /// recoloured waterlogged grey-green with pale glowing eyes, corrupt violet crystals on her back, weed at her jaw.
     /// Mind and numbers: <see cref="DrownedBrain"/>, Assets/Nucleo/Data/ahogado.json (design/combate/jefes-mecanicas.md,
     /// "M3 — El Ahogado: la rana").
     /// <para>She hops in quick seeded chains (crouch, spring, a parabola with the body pitched along it and stretched,
-    /// the landing squashed with a jiggle and a splash), leaps across the arena when the hero is far, belly-flops onto him
+    /// the landing squashed with a jiggle and a splash), leaps across the arena when the hero is far, stomps down on him feet first
     /// (a shadow on the floor follows him, then locks; the impact throws two waves along the floor: jump them) and spits
-    /// globs that leave puddles (they slow the run). Landing a leap or a flop on her own puddle she slips: feet out, on
+    /// globs that leave puddles (they slow the run). Landing a leap or a stomp on her own puddle she slips: feet out, on
     /// her back kicking, exposed, punches doing double damage. Phase 2: faster, longer chains, a fan of three globs.
     /// Defeat: she falls, the crystals burst, the drowned green light clears to calm water.</para>
     /// </summary>
@@ -30,7 +30,7 @@ namespace Nucleo.World
         const float Z = 0.3f;
         /// <summary>Yaw of her front (model +z) toward the way she faces, turned three-quarters to the camera.</summary>
         const float FacingYaw = 140f;
-        /// <summary>Depth of what lies on the floor (puddles, shadows, the flop's spot): toward the camera, on the floor's
+        /// <summary>Depth of what lies on the floor (puddles, shadows, the stomp's spot): toward the camera, on the floor's
         /// front lip, so the side view sees them.</summary>
         const float StainZ = -1f;
 
@@ -49,7 +49,7 @@ namespace Nucleo.World
         readonly List<Transform> puddleViews = new();
         readonly List<Material> mats = new();
         Material skin, belly, head, eyes, pupils, crystal, weed, water, glob, puddleDeep, puddleMid, puddleShine, shade, clean, cleanBelly;
-        float modelScale, floorY, minX, maxX, life, flash, defeatT = -1f, killAt = -1f, lean, yawDeg, fxT, sink, jigT = 9f, jigA, skid, upT, pivot;
+        float modelScale, floorY, minX, maxX, life, flash, defeatT = -1f, killAt = -1f, lean, yawDeg, fxT, sink, jigT = 9f, jigA, skid, upT;
         int punchFrame = -1, mouthV = -1;
         bool punchResult, engaged, corpse;
         DrownedState lastState = DrownedState.Dormant;
@@ -97,14 +97,14 @@ namespace Nucleo.World
             crowd = new CrowdGuardDriver(g, cfg.crowd, cfg.bodyWidth * 0.5f, "Drowned");
             string forced = ZoneGame.QaArg("-nucleoBossAttack", "");
             crowd.Guard.Forced = forced == "crowd";
-            // -nucleoBossAttack flop | spit | spit,flop (captures: one attack, or a cycle of them)
+            // -nucleoBossAttack stomp | spit | spit,stomp (captures: one attack, or a cycle of them)
             var cyc = new List<DrownedAttack>();
             foreach (var part in forced.Split(',', StringSplitOptions.RemoveEmptyEntries))
                 if (Enum.TryParse(part.Trim(), true, out DrownedAttack a)) cyc.Add(a);
             if (cyc.Count == 1) brain.Forced = cyc[0]; else if (cyc.Count > 1) brain.ForcedCycle = cyc.ToArray();
             brain.TookOff += OnTookOff;
             brain.Landed += OnLanded;
-            brain.Flopped += OnFlopped;
+            brain.Stomped += OnStomped;
             brain.Slipped += OnSlipped;
             brain.Spat += OnSpat;
             brain.PuddleMade += x => Splash(x, 0.9f);
@@ -137,7 +137,7 @@ namespace Nucleo.World
             puddleDeep = Mat("10201e", "1d3632", "2c4c46", "3e625a");
             puddleMid = Mat("1c3632", "33584f", "4f7c70", "6f9c8c");
             puddleShine = Mat("4f7c70", "7fae9c", "a8d4c0", "d4f0e0");
-            // the shadow of a jump and the flop's spot: a dark stain on the floor
+            // the shadow of a jump and the stomp's spot: a dark stain on the floor
             shade = Mat("05090a", "0a1214", "101a1c", "16221f");
             // purified: the drowned grey-green washed clean, with deeper shadows so the resting body reads over the pale water
             clean = Mat("182420", "3a5446", "6a8c72", "a4c09c");
@@ -161,13 +161,13 @@ namespace Nucleo.World
             mr.sharedMaterials = shared;
             anim = new BakedPlayer(model, mf);
             anim.Play("Idle", true);
-            foreach (var clip in new[] { "Crouch", "Launch", "Tuck", "Flop", "Slip", "Swell", "Spew" })
+            foreach (var clip in new[] { "Crouch", "Launch", "Tuck", "Descend", "Slip", "Swell", "Spew" })
                 if (!anim.Has(clip)) Debug.LogWarning("[Drowned] the model lacks the clip " + clip + " (tools/art/blender/frog_clips.py)");
             AddPins();
 
             shadow = Stain("JumpShadow", shade);
-            marker = Stain("FlopMark", shade);
-            markerRim = Stain("FlopRim", puddleMid);
+            marker = Stain("StompMark", shade);
+            markerRim = Stain("StompRim", puddleMid);
 
             var c = new GameObject("Body");
             c.transform.SetParent(transform, false);
@@ -179,7 +179,7 @@ namespace Nucleo.World
             Place();
         }
 
-        /// <summary>A flat stain on the floor (shadows, the flop's spot), hidden until used.</summary>
+        /// <summary>A flat stain on the floor (shadows, the stomp's spot), hidden until used.</summary>
         Transform Stain(string name, Material m)
         {
             var root = new GameObject(name).transform;
@@ -357,15 +357,11 @@ namespace Nucleo.World
             yaw.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
         }
 
-        /// <summary>Feet on the floor plus the jump; the body pitches about its middle in the air (<see cref="pivot"/>),
-        /// about its feet on the ground.</summary>
+        /// <summary>Feet on the floor plus the jump. A small lean about the feet on the ground only (rearing for the
+        /// spit, poised); in every jump she stays upright and the bones carry the pose.</summary>
         void Place()
         {
-            // tipped toward lying (the belly-flop), her middle comes down so the body rests on the floor, not over it
-            float drop = Mathf.Max(0f, pivot - cfg.height * 0.3f) * Mathf.Abs(Mathf.Sin(lean * Mathf.Deg2Rad));
-            transform.position = new Vector3(brain.X + skid, floorY + brain.Height - sink * cfg.height - drop, Z);
-            pose.localPosition = new Vector3(0f, pivot, 0f);
-            yaw.localPosition = new Vector3(0f, -pivot, 0f);
+            transform.position = new Vector3(brain.X + skid, floorY + brain.Height - sink * cfg.height, Z);
             pose.localRotation = Quaternion.Euler(0f, 0f, -lean * brain.Facing);
             PlacePins();
         }
@@ -444,7 +440,7 @@ namespace Nucleo.World
             game.Shake(0.3f);
             Sfx(cfg.defeatSound, cfg.defeatVolume);
             anim.Play("Hit", false, true); anim.Speed = 1f;
-            skid = 0f; pivot = 0f;
+            skid = 0f;
             if (shadow != null) shadow.gameObject.SetActive(false);
             if (marker != null) { marker.gameObject.SetActive(false); markerRim.gameObject.SetActive(false); }
         }
@@ -487,11 +483,11 @@ namespace Nucleo.World
             int f = Time.frameCount;
             bool open = (brain.IsRecovering || brain.IsSlipped) && !crowd.Busy;
             BossHazards.Target(f, new Vector2(brain.X + skid, floorY + brain.Height + 1.2f), cfg.bodyWidth * 0.5f, open, !crowd.Busy && !brain.Deflects, 0, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
-            if (st is DrownedState.FlopTelegraph or DrownedState.FlopAir)
+            if (st is DrownedState.StompTelegraph or DrownedState.StompAir)
             {
-                float eta = st == DrownedState.FlopTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) + DrownedRules.AirTime(cfg.flopHeight, cfg.gravity)
+                float eta = st == DrownedState.StompTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) + DrownedRules.AirTime(cfg.stompHeight, cfg.gravity)
                     : Mathf.Max(0f, brain.JumpAir * (1f - brain.JumpK));
-                BossHazards.Report(f, 1, new Rect(brain.FlopTargetX - cfg.flopWidth * 0.5f, floorY, cfg.flopWidth, cfg.flopSlamHeight), eta, 0.15f);
+                BossHazards.Report(f, 1, new Rect(brain.StompTargetX - cfg.stompWidth * 0.5f, floorY, cfg.stompWidth, cfg.stompSlamHeight), eta, 0.15f);
             }
             if (brain.IsMoving && brain.JumpPhase is DrownedJumpPhase.Crouch or DrownedJumpPhase.Air)
             {
@@ -534,9 +530,9 @@ namespace Nucleo.World
             lastState = st;
             if (BossHazards.Active) PilotReport(st);
 
-            float k = brain.TelegraphProgress, targetLean = 0f, glow = 0f, sy = 1f, targetPivot = 0f, targetSkid = 0f;
+            float k = brain.TelegraphProgress, targetLean = 0f, glow = 0f, sy = 1f, targetSkid = 0f;
             float rec = brain.IsRecovering ? Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, brain.RecoverTime)) : 0f;
-            bool lying = false, leanSnap = false;
+            bool lying = false;
             switch (st)
             {
                 case DrownedState.Dormant when IntroRoar > 0f:
@@ -560,40 +556,31 @@ namespace Nucleo.World
                     break;
                 case DrownedState.Hop:
                 case DrownedState.Leap:
-                    JumpPose(st == DrownedState.Leap, ref targetLean, ref sy, ref targetPivot);
-                    leanSnap = brain.JumpPhase == DrownedJumpPhase.Air;
+                    JumpPose(st == DrownedState.Leap, ref sy);
                     break;
-                case DrownedState.FlopTelegraph:
+                case DrownedState.StompTelegraph:
                 {
                     // the crouch deepens, trembling, the throat puffing; the spot appears under the hero
                     Show("Crouch", 0.35f + 0.65f * k);
                     sy = 1f - 0.1f * k;
-                    targetLean = 4f + 6f * k;
                     glow = 0.3f + 0.5f * k;
                     skidT = Mathf.Sin(life * 70f) * 0.04f * k;
                     break;
                 }
-                case DrownedState.FlopAir:
+                case DrownedState.StompAir:
                 {
-                    float a = brain.JumpK;
-                    if (a < 0.14f) Show("Launch", a / 0.14f);
-                    else Show("Flop", (a - 0.14f) / 0.86f);
-                    float v = brain.Velocity.y / Mathf.Max(0.1f, 4f * cfg.flopHeight / Mathf.Max(0.05f, brain.JumpAir));
-                    sy = 1f + 0.12f * Mathf.Abs(v);
-                    // nose up on the way up; she tips belly-down as she comes down on the spot
-                    targetLean = Mathf.Lerp(-18f, 80f, Smooth(0.35f, 0.95f, a));
-                    targetPivot = cfg.height * 0.42f;
-                    leanSnap = true; glow = 0.6f;
+                    // the stomp: the same upright leap, higher, the feet reaching down at the spot to crush him
+                    AirPose(brain.JumpK, true, cfg.stompHeight, ref sy);
+                    glow = 0.6f;
                     break;
                 }
-                case DrownedState.FlopRecover:
+                case DrownedState.StompRecover:
                 {
-                    // belly-down on the stone, splayed and winded, then she pushes up into a crouch (the punish window)
-                    lying = rec < 0.55f;
-                    if (lying) { Show("Flop", 1f); targetLean = 80f; targetPivot = cfg.height * 0.42f; }
-                    else { Show("Crouch", 1f - Smooth(0.55f, 1f, rec)); targetLean = 80f * (1f - Smooth(0.55f, 0.8f, rec)); targetPivot = cfg.height * 0.42f * (1f - Smooth(0.55f, 0.8f, rec)); }
-                    sy = 1f - 0.22f * Mathf.Clamp01(1f - brain.StateTime / 0.18f);
-                    leanSnap = brain.StateTime < 0.05f;
+                    // feet first on the stone: knees fold deep under the weight and she stays there, winded (the punish
+                    // window), then pushes back up
+                    float t = brain.StateTime;
+                    Show("Crouch", 0.85f * (t < 0.1f ? 0.6f + 0.4f * t / 0.1f : 1f - Smooth(0.6f, 1f, rec)));
+                    sy = 1f - 0.1f * Mathf.Clamp01(1f - t / 0.2f);
                     Drip(0.2f);
                     break;
                 }
@@ -664,8 +651,7 @@ namespace Nucleo.World
             modelT.localScale = new Vector3(sxz, sy, sxz) * modelScale;
             col.size = new Vector3(cfg.bodyWidth * (lying ? 1.3f : 1f), cfg.height * (lying ? 0.5f : 1f), 3f);
             col.transform.localPosition = new Vector3(0f, col.size.y * 0.5f, 0f);
-            lean = leanSnap ? targetLean : Mathf.MoveTowards(lean, targetLean, dt * 320f);
-            pivot = leanSnap ? targetPivot : Mathf.MoveTowards(pivot, targetPivot, dt * 12f);
+            lean = Mathf.MoveTowards(lean, targetLean, dt * 320f);
             skid = Mathf.MoveTowards(skid, targetSkid + skidT, dt * 6f); skidT = 0f;
             Face(brain.Facing);
             anim.Tick(dt);
@@ -678,9 +664,9 @@ namespace Nucleo.World
 
         float skidT;
 
-        /// <summary>The hop or leap: crouch (deepening), spring (stretched, legs firing), the arc (pitched along its
-        /// slope, legs tucked), the landing (squashed, the jiggle).</summary>
-        void JumpPose(bool big, ref float targetLean, ref float sy, ref float targetPivot)
+        /// <summary>The hop or leap, always upright: crouch (deepening), spring (legs firing), the arc (legs tucked
+        /// on the way up, then reaching down feet first, arms out for balance), the landing (knees folding, the jiggle).</summary>
+        void JumpPose(bool big, ref float sy)
         {
             float a = brain.JumpK;
             switch (brain.JumpPhase)
@@ -688,50 +674,56 @@ namespace Nucleo.World
                 case DrownedJumpPhase.Crouch:
                     Show("Crouch", (big ? 1f : 0.6f) * Mathf.Sqrt(a));
                     sy = 1f - (big ? 0.08f : 0.05f) * a;
-                    targetLean = big ? 8f * a : 4f * a;
                     break;
                 case DrownedJumpPhase.Air:
+                    AirPose(a, big, brain.JumpApex, ref sy);
+                    break;
+                case DrownedJumpPhase.Land:
                 {
-                    if (a < 0.16f) Show("Launch", a / 0.16f);
-                    else Show("Tuck", Mathf.Min(1f, (a - 0.16f) / 0.6f));
-                    float vmax = 4f * brain.JumpApex / Mathf.Max(0.05f, brain.JumpAir);
-                    float v = brain.Velocity.y / Mathf.Max(0.1f, vmax);
-                    sy = 1f + (big ? 0.14f : 0.1f) * Mathf.Abs(v) * (v > 0f ? 1f : 0.7f);
-                    // the body follows the arc: nose up as she rises, nose down as she drops
-                    float slope = Mathf.Atan2(brain.Velocity.y, Mathf.Abs(brain.Velocity.x) + 3f) * Mathf.Rad2Deg;
-                    targetLean = -slope * (big ? 0.55f : 0.45f);
-                    targetPivot = cfg.height * 0.42f;
+                    // feet first: the knees fold under the impact, then straighten
+                    float depth = big ? 0.75f : 0.55f;
+                    Show("Crouch", depth * (a < 0.2f ? 0.5f + 0.5f * a / 0.2f : 1f - Smooth(0.2f, 1f, a)));
+                    float hit = (1f - a) * (1f - a);
+                    sy = 1f - (big ? 0.08f : 0.06f) * hit;
                     break;
                 }
-                case DrownedJumpPhase.Land:
-                    Show("Land", 0.45f + 0.55f * a);
-                    float hit = (1f - a) * (1f - a);
-                    sy = 1f - (big ? 0.24f : 0.16f) * hit;
-                    targetLean = (big ? 10f : 6f) * (1f - a);
-                    break;
             }
         }
 
-        // the shadow under her in a jump; the flop's spot on the floor (it follows the hero, then locks and darkens)
+        /// <summary>The pose along the arc (<paramref name="a"/> 0..1 of the air time), advanced continuously so it
+        /// never freezes: Launch (legs extending), Tuck (rising, knees up), then Descend (the hind legs reaching down at
+        /// the target, the arms spreading). The body never pitches.</summary>
+        void AirPose(float a, bool big, float apex, ref float sy)
+        {
+            float launchEnd = 0.14f, descendFrom = big ? 0.42f : 0.48f;
+            if (a < launchEnd) Show("Launch", a / launchEnd);
+            else if (a < descendFrom) Show("Tuck", (a - launchEnd) / (descendFrom - launchEnd));
+            else Show("Descend", Mathf.Min(1f, (a - descendFrom) / (0.92f - descendFrom)));
+            float vmax = 4f * apex / Mathf.Max(0.05f, brain.JumpAir);
+            float v = brain.Velocity.y / Mathf.Max(0.1f, vmax);
+            sy = 1f + (big ? 0.08f : 0.06f) * Mathf.Abs(v);
+        }
+
+        // the shadow under her in a jump; the stomp's spot on the floor (it follows the hero, then locks and darkens)
         void UpdateStains(DrownedState st)
         {
             bool air = brain.Height > 0.05f;
-            shadow.gameObject.SetActive(air && st != DrownedState.FlopAir);
+            shadow.gameObject.SetActive(air && st != DrownedState.StompAir);
             if (air)
             {
                 float h = Mathf.Clamp01(brain.Height / 5f);
                 shadow.position = new Vector3(brain.X, floorY, StainZ);
                 shadow.localScale = new Vector3(cfg.bodyWidth * (1f - 0.45f * h), 0.16f, 1.2f * (1f - 0.45f * h));
             }
-            bool flop = st is DrownedState.FlopTelegraph or DrownedState.FlopAir;
-            marker.gameObject.SetActive(flop);
-            markerRim.gameObject.SetActive(flop && brain.FlopLocked);
-            if (flop)
+            bool stomp = st is DrownedState.StompTelegraph or DrownedState.StompAir;
+            marker.gameObject.SetActive(stomp);
+            markerRim.gameObject.SetActive(stomp && brain.StompLocked);
+            if (stomp)
             {
-                float g = st == DrownedState.FlopTelegraph ? 0.35f * brain.TelegraphProgress : 0.35f + 0.65f * brain.JumpK;
-                float w = cfg.flopWidth * (0.55f + 0.45f * g);
-                float pulse = brain.FlopLocked ? 1f + 0.05f * Mathf.Sin(life * 40f) : 1f;
-                marker.position = new Vector3(brain.FlopTargetX, floorY, StainZ);
+                float g = st == DrownedState.StompTelegraph ? 0.35f * brain.TelegraphProgress : 0.35f + 0.65f * brain.JumpK;
+                float w = cfg.stompWidth * (0.55f + 0.45f * g);
+                float pulse = brain.StompLocked ? 1f + 0.05f * Mathf.Sin(life * 40f) : 1f;
+                marker.position = new Vector3(brain.StompTargetX, floorY, StainZ);
                 marker.localScale = new Vector3(w * pulse, 0.24f, 1.5f * (0.55f + 0.45f * g));
                 markerRim.position = marker.position + new Vector3(0f, -0.02f, 0.05f);
                 markerRim.localScale = new Vector3(w * pulse + 0.45f, 0.2f, marker.localScale.z + 0.3f);
@@ -765,15 +757,15 @@ namespace Nucleo.World
                 case DrownedState.Wade:
                     if (from == DrownedState.Slipped) upT = 0.3f;
                     break;
-                case DrownedState.FlopTelegraph:
-                    Debug.Log($"[Drowned] telegraph flop t={Time.time:F2} tel={brain.TelegraphTime:F2} at={brain.FlopTargetX:F1}");
-                    Sfx(cfg.flopTellSound, cfg.flopTellVolume);
+                case DrownedState.StompTelegraph:
+                    Debug.Log($"[Drowned] telegraph stomp t={Time.time:F2} tel={brain.TelegraphTime:F2} at={brain.StompTargetX:F1}");
+                    Sfx(cfg.stompTellSound, cfg.stompTellVolume);
                     break;
                 case DrownedState.SpitTelegraph:
                     Debug.Log($"[Drowned] telegraph spit t={Time.time:F2} tel={brain.TelegraphTime:F2}");
                     Sfx(cfg.spitTellSound, cfg.spitTellVolume);
                     break;
-                case DrownedState.FlopRecover:
+                case DrownedState.StompRecover:
                 case DrownedState.SpitRecover:
                     Debug.Log($"[Drowned] recover (punish) {s} t={Time.time:F2}");
                     break;
@@ -783,7 +775,7 @@ namespace Nucleo.World
         // ------------------------------------------------------------------ events
         void OnTookOff(float from, float to, bool big)
         {
-            Debug.Log($"[Drowned] {(brain.State == DrownedState.FlopAir ? "flop" : big ? "leap" : "hop")} {from:F1}->{to:F1} apex={brain.JumpApex:F1} air={brain.JumpAir:F2} t={Time.time:F2}");
+            Debug.Log($"[Drowned] {(brain.State == DrownedState.StompAir ? "stomp" : big ? "leap" : "hop")} {from:F1}->{to:F1} apex={brain.JumpApex:F1} air={brain.JumpAir:F2} t={Time.time:F2}");
             if (big) Sfx(cfg.leapSound, cfg.leapVolume); else Sfx(cfg.hopSound, cfg.hopVolume);
             game.Fx.Play("dust-poof", new Vector3(from, floorY, 0f), big ? 1.1f : 0.7f, to < from, -1.1f);
             if (big) Splash(from, 0.9f);
@@ -800,21 +792,21 @@ namespace Nucleo.World
             if (DrownedRules.Touches(x, floorY, cfg.bodyWidth * 0.8f, cfg.height * 0.6f, HeroRect())) game.HurtPlayer(x, cfg.damage);
         }
 
-        void OnFlopped(float x, bool slipped)
+        void OnStomped(float x, bool slipped)
         {
-            Debug.Log($"[Drowned] flop lands x={x:F1} slipped={slipped} t={Time.time:F2}");
+            Debug.Log($"[Drowned] stomp lands x={x:F1} slipped={slipped} t={Time.time:F2}");
             game.Shake(slipped ? 0.18f : 0.3f);
-            Sfx(cfg.flopSound, cfg.flopVolume);
+            Sfx(cfg.stompSound, cfg.stompVolume);
             Jiggle(0.16f);
             game.Fx.Play("heavy-landing", new Vector3(x, floorY, 0f), 1.6f, false, -1.1f);
             Splash(x - 1f, 1.4f); Splash(x + 1f, 1.4f);
-            if (DrownedRules.Touches(x, floorY, cfg.flopWidth, cfg.flopSlamHeight, HeroRect())) game.HurtPlayer(x, BossDamage.Hearts(cfg.flopHearts, cfg.damage));
+            if (DrownedRules.Touches(x, floorY, cfg.stompWidth, cfg.stompSlamHeight, HeroRect())) game.HurtPlayer(x, BossDamage.Hearts(cfg.stompHearts, cfg.damage));
             if (slipped) return; // the puddle takes the blow: no waves
             game.Fx.Play("boss-quake", new Vector3(x, floorY, 0f), 1.1f, false, -1.1f);
-            float half = cfg.flopWidth * 0.5f;
+            float half = cfg.stompWidth * 0.5f;
             foreach (int dir in new[] { -1, 1 })
             {
-                var go = new GameObject("FlopWave");
+                var go = new GameObject("StompWave");
                 go.transform.position = new Vector3(x + dir * half, floorY, 0f);
                 // a crest of drowned water running low along the floor
                 Put(go.transform, "Pebble_Round_2", new Vector3(cfg.waveWidth, cfg.waveHeight * 1.2f, 0.9f), new Vector3(0f, 0f, 0f), Quaternion.Euler(0f, 0f, -dir * 22f), puddleMid, true);
@@ -951,7 +943,7 @@ namespace Nucleo.World
         }
     }
 
-    /// <summary>A wave of drowned water thrown along the floor by the belly-flop: runs low and hurts once on touching the
+    /// <summary>A wave of drowned water thrown along the floor by the stomp: runs low and hurts once on touching the
     /// hero (jump it); gone at the end of its run or at the walls.</summary>
     public sealed class DrownedWave : MonoBehaviour
     {

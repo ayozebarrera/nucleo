@@ -7,7 +7,7 @@ Usage:
   each clip by eye: blender -b -P tools/art/blender/preview_clip.py -- <out.glb> <Name> <strip.png> 10 -40
 
 The source's clips are a humanoid frog's (idle, walk, punch, jump, land, death...). The boss needs a frog's: a deep crouch
-before a leap, the launch, a tucked body in the air, the belly-flop's spread, the slip on her own puddle (feet out, belly
+before a leap, the launch, a tucked body in the air, the stomp's reach down, the slip on her own puddle (feet out, belly
 up, legs kicking, rolling back up), the throat swelling before the spit and the spit itself. Each clip is a list of keys;
 a key is a pose built on a frame of a source clip plus rotations of bones about the model's own axes (+Y up, +Z her
 front, so "pitch" +deg tips a bone's far end forward), moves and scales. Between keys the pose eases (slerp, smoothstep
@@ -31,6 +31,7 @@ import bake_creature as bc  # noqa: E402  (glb reading, sampling and 4x4 maths)
 
 FPS_OUT = 30.0
 # the crouch's arms: hands planted by the feet, never under the floor (checked on the baked frames)
+TUCK_ARM = float(os.environ.get("FROG_TUCK_ARM", "0"))
 ARM_UP, ARM_LO = float(os.environ.get("FROG_ARM_UP", "15")), float(os.environ.get("FROG_ARM_LO", "-60"))
 
 
@@ -282,28 +283,30 @@ def clips():
     C["Crouch"] = [dict(t=0.0, base=("Idle", 0.0)),
                    dict(crouch, t=0.16, ease="out"),
                    dict(crouch, t=0.3, move={"Body": (0, -0.47, -0.09)}, ease="smooth")]
-    # the launch: legs fire straight, trailing back, the body stretched along the leap, arms reaching
-    launch = P(base=("Idle", 0.0), feet="fk", move={"Body": (0, 0.06, 0)},
-               rot={"Body": [("pitch", 18)], "Torso": [("pitch", -8)], "Head": [("pitch", -12)],
+    # the launch: legs fire straight down and back, pushing off; the body stays upright, arms lifting
+    launch = P(base=("Idle", 0.0), feet="fk", move={"Body": (0, 0.08, 0)},
+               rot={"Torso": [("pitch", -6)], "Head": [("pitch", -12)],
                     "UpperLeg.L": [("pitch", 48)], "UpperLeg.R": [("pitch", 40)], "LowerLeg.L": [("pitch", 10)], "LowerLeg.R": [("pitch", 14)],
                     "UpperArm.L": [("pitch", -15), ("roll", 10)], "UpperArm.R": [("pitch", -15), ("roll", -10)]})
     C["Launch"] = [dict(crouch, t=0.0), dict(launch, t=0.1, ease="in"), dict(launch, t=0.18, rot=dict(launch["rot"], **legs_back))]
     # tucked in the air: knees up to the belly, arms drawn in, head forward
-    tuck = P(base=("Jump_Idle", 0.0), feet="fk",
+    tuck = P(base=("Idle", 0.0), feet="fk",
              rot={"UpperLeg.L": [("pitch", -70)], "UpperLeg.R": [("pitch", -62)], "LowerLeg.L": [("pitch", 115)], "LowerLeg.R": [("pitch", 108)],
-                  "Torso": [("pitch", 12)], "Head": [("pitch", 8)], "UpperArm.L": [("pitch", ARM_UP), ("roll", 8)], "UpperArm.R": [("pitch", 10), ("roll", -8)]})
+                  "Torso": [("pitch", 12)], "Head": [("pitch", 8)], "UpperArm.L": [("pitch", TUCK_ARM), ("roll", 8)], "UpperArm.R": [("pitch", TUCK_ARM), ("roll", -8)]})
     C["Tuck"] = [dict(launch, t=0.0), dict(tuck, t=0.14, ease="out"),
                  dict(tuck, t=0.4, rot=dict(tuck["rot"], **{"UpperLeg.L": [("pitch", -76)], "UpperLeg.R": [("pitch", -68)]})),
                  dict(tuck, t=0.6)]
-    # the belly-flop: spread wide in the air, belly down, arms and legs flung out
-    spread = P(base=("Idle", 0.0), feet="fk",
-               rot={"Body": [("pitch", 10)], "Head": [("pitch", -22)], "Torso": [("pitch", -8)],
-                    "UpperArm.L": [("roll", 45), ("pitch", 15)], "UpperArm.R": [("roll", -45), ("pitch", 15)],
-                    "LowerArm.L": [("roll", 20)], "LowerArm.R": [("roll", -20)],
-                    "UpperLeg.L": [("roll", 25), ("pitch", 30)], "UpperLeg.R": [("roll", -25), ("pitch", 30)],
-                    "LowerLeg.L": [("pitch", 35)], "LowerLeg.R": [("pitch", 35)]})
-    flutter = dict(spread, rot=dict(spread["rot"], **{"UpperArm.L": [("roll", 55), ("pitch", 25)], "UpperArm.R": [("roll", -55), ("pitch", 25)]}))
-    C["Flop"] = [dict(tuck, t=0.0), dict(spread, t=0.18, ease="out"), dict(flutter, t=0.36), dict(spread, t=0.54), dict(flutter, t=0.72), dict(spread, t=0.9)]
+    # the descent of every leap (the stomp): upright, the hind legs reaching straight down at the golem, feet first,
+    # the arms swinging out wide for balance, the head down at the target
+    def reach(k, arms):
+        return P(base=("Idle", 0.0), feet="fk", move={"Body": (0, 0.05 * k, 0)},
+                 rot={"Head": [("pitch", 14 * k)], "Torso": [("pitch", 4 * k)],
+                      "UpperLeg.L": [("pitch", 10 * k), ("roll", 6 * k)], "UpperLeg.R": [("pitch", 10 * k), ("roll", -6 * k)],
+                      "LowerLeg.L": [("pitch", -8 * k)], "LowerLeg.R": [("pitch", -8 * k)],
+                      "UpperArm.L": [("roll", arms), ("pitch", -10)], "UpperArm.R": [("roll", -arms), ("pitch", -10)],
+                      "LowerArm.L": [("roll", arms * 0.3)], "LowerArm.R": [("roll", -arms * 0.3)]})
+    C["Descend"] = [dict(tuck, t=0.0), dict(reach(0.5, 30), t=0.22, ease="out"), dict(reach(1.0, 55), t=0.45),
+                    dict(reach(1.0, 62), t=0.6)]
     # the slip on her own puddle: feet shoot out forward, she slams onto her back, legs kicking at the air, then rocks
     # forward and rolls back up onto her feet
     def back(kickL, kickR, arms, head=0.0):

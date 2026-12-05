@@ -5,8 +5,8 @@ using UnityEngine;
 // El Ahogado, boss of Aguas muertas (room M3, gives LANZAR): something that drowned long ago in the giant's flooded halls
 // and was taken by the corruption, now a huge waterlogged frog. design/combate/jefes-mecanicas.md "M3 — El Ahogado: la
 // rana" and design/concepto.md "Decisión de combate (2026-12-02, tarde)": a light, fast fight won by punching, every
-// attack telegraphed (>= EnemyCatalog.MinTelegraph), 1 heart per hit (2 for the belly-flop, economia-y-mejoras.md
-// § 13.3), a punish window after every attack. Her own mechanic: she slips on her own spit (bait the flop onto a puddle).
+// attack telegraphed (>= EnemyCatalog.MinTelegraph), 1 heart per hit (2 for the stomp, economia-y-mejoras.md
+// § 13.3), a punish window after every attack. Her own mechanic: she slips on her own spit (bait the stomp onto a puddle).
 // Numbers: Assets/Nucleo/Data/ahogado.json. Pure data and rules, no scene access (unit-tested in DrownedLogicTests).
 
 namespace Nucleo.Gameplay
@@ -19,11 +19,11 @@ namespace Nucleo.Gameplay
         [Header("Health")]
         /// <summary>Health lost per punch (of 100).</summary>
         public float punchDamage = 2.6f;
-        /// <summary>Hearts every hit takes (a glob, a flop shockwave, her landing on the hero); the flop has its own below.</summary>
+        /// <summary>Hearts every hit takes (a glob, a stomp shockwave, her landing on the hero); the stomp has its own below.</summary>
         public int damage = 1;
-        /// <summary>Hearts the belly-flop's body takes (economia-y-mejoras.md § 13.3: big attacks of the deep bosses take 2;
+        /// <summary>Hearts the stomp's body takes (economia-y-mejoras.md § 13.3: big attacks of the deep bosses take 2;
         /// 0 = <see cref="damage"/>).</summary>
-        public int flopHearts = 2;
+        public int stompHearts = 2;
         /// <summary>Health at or below which phase 2 starts (faster, longer hop chains, a fan of three globs).</summary>
         public float phase2Health = 50f;
         /// <summary>Phase 2: telegraphs and the crouches, landings and pauses between moves are multiplied by these
@@ -66,19 +66,19 @@ namespace Nucleo.Gameplay
         /// <summary>Chance the leap lands past the hero instead of in front of him.</summary>
         public float leapPastChance = 0.4f;
 
-        [Header("Belly-flop (high leap onto the hero; a shadow marks the spot; the impact throws two waves: jump them)")]
-        public float flopTelegraph = 0.5f, flopHeight = 6.5f;
+        [Header("Stomp (high leap, landing feet first on the hero; a shadow marks the spot; the impact throws two waves: jump them)")]
+        public float stompTelegraph = 0.5f, stompHeight = 6.5f;
         /// <summary>Fraction of the air time the spot follows the hero; then it locks.</summary>
-        public float flopTrack = 0.55f;
+        public float stompTrack = 0.55f;
         /// <summary>The body slam box at the impact (width, height), and the punish window after.</summary>
-        public float flopWidth = 3.2f, flopSlamHeight = 2.2f, flopRecover = 1.05f;
+        public float stompWidth = 3.2f, stompSlamHeight = 2.2f, stompRecover = 1.05f;
         /// <summary>The two shockwaves along the floor (speed, height, width, run).</summary>
         public float waveSpeed = 11f, waveHeight = 0.6f, waveWidth = 0.9f, waveRange = 11f;
 
         [Header("Spit (the throat swells; globs arc onto the hero and leave puddles)")]
         public float spitTelegraph = 0.5f, spitTime = 0.25f, spitRecover = 0.8f;
         public int spitCount = 2, spitCountPhase2 = 3;
-        /// <summary>The spit opens from this distance to the hero (the flop is always open).</summary>
+        /// <summary>The spit opens from this distance to the hero (the stomp is always open).</summary>
         public float spitMinDistance = 4f;
         /// <summary>Distance between glob landing spots, flight time, arc height over the higher end, glob radius.</summary>
         public float spitSpacing = 3.2f, spitFlight = 0.7f, spitArc = 2.2f, globRadius = 0.45f;
@@ -87,7 +87,7 @@ namespace Nucleo.Gameplay
         /// <summary>Width, life (s, phase 2 longer), the hero's run speed inside (multiplier).</summary>
         public float puddleWidth = 2.4f, puddleTime = 7f, puddleTimePhase2 = 9f, puddleSlow = 0.6f;
 
-        [Header("Slip (she lands from a leap or a flop on her own puddle: on her back, exposed)")]
+        [Header("Slip (she lands from a leap or a stomp on her own puddle: on her back, exposed)")]
         /// <summary>How long she lies exposed, the damage multiplier meanwhile, and how many punches it takes before she
         /// scrambles up (her own window, more generous than the rhythm's).</summary>
         public float slipTime = 1.6f, slipDamageMult = 2f;
@@ -112,12 +112,12 @@ namespace Nucleo.Gameplay
         /// <summary>The leap's take-off (water thrown up).</summary>
         public string leapSound = "ahogado_emerge";
         public float leapVolume = 0.6f;
-        /// <summary>Flop telegraph (the croak swelling as she crouches).</summary>
-        public string flopTellSound = "tell_ahogado_flop";
-        public float flopTellVolume = 0.7f;
-        /// <summary>The flop's impact.</summary>
-        public string flopSound = "ahogado_flop";
-        public float flopVolume = 0.9f;
+        /// <summary>Stomp telegraph (the croak swelling as she crouches).</summary>
+        public string stompTellSound = "tell_ahogado_stomp";
+        public float stompTellVolume = 0.7f;
+        /// <summary>The stomp's impact.</summary>
+        public string stompSound = "ahogado_stomp";
+        public float stompVolume = 0.9f;
         /// <summary>The slip on her own puddle.</summary>
         public string slipSound = "ahogado_slip";
         public float slipVolume = 0.8f;
@@ -148,7 +148,7 @@ namespace Nucleo.Gameplay
         public BossRhythmConfig rhythm = new();
 
         /// <summary>Every base telegraph, for checks.</summary>
-        public float[] Telegraphs => new[] { flopTelegraph, spitTelegraph, crowd.telegraph };
+        public float[] Telegraphs => new[] { stompTelegraph, spitTelegraph, crowd.telegraph };
 
         /// <summary>The telegraph actually used: phase 2 shortens it, never below <see cref="EnemyCatalog.MinTelegraph"/>.</summary>
         public float Telegraph(float baseSeconds, bool phase2) =>
@@ -239,12 +239,12 @@ namespace Nucleo.Gameplay
 
     /// <summary>Her states. Hop and Leap are moves (crouch → air → land, see <see cref="DrownedJumpPhase"/>); the attacks
     /// follow a move.</summary>
-    public enum DrownedState { Dormant, Wade, Hop, Leap, FlopTelegraph, FlopAir, FlopRecover, Slipped, SpitTelegraph, Spit, SpitRecover, Overflow, Defeated }
+    public enum DrownedState { Dormant, Wade, Hop, Leap, StompTelegraph, StompAir, StompRecover, Slipped, SpitTelegraph, Spit, SpitRecover, Overflow, Defeated }
 
     /// <summary>Her attacks.</summary>
-    public enum DrownedAttack { Flop, Spit }
+    public enum DrownedAttack { Stomp, Spit }
 
-    /// <summary>The part of a jump she is in (hops, leaps and the flop).</summary>
+    /// <summary>The part of a jump she is in (hops, leaps and the stomp).</summary>
     public enum DrownedJumpPhase { None, Crouch, Air, Land }
 
     /// <summary>
@@ -252,12 +252,12 @@ namespace Nucleo.Gameplay
     /// <code>
     /// Dormant        → Wade            (Engage)
     /// Wade           → Hop | Leap      (poise over: a chain of 2–3 hops, phase 2 up to 4; a leap when the hero is far)
-    ///                → FlopTelegraph | SpitTelegraph   (sometimes straight from the poise)
+    ///                → StompTelegraph | SpitTelegraph   (sometimes straight from the poise)
     /// Hop            → Hop             (next hop of the chain)  → the attack (chain over)
     /// Leap           → Slipped         (landed on a puddle)     → the attack (landed dry)
-    /// FlopTelegraph  → FlopAir         (crouch over: the spot follows the hero, then locks)
-    /// FlopAir        → Slipped         (landed on a puddle: Flopped(x, true), the puddle used up, no waves)
-    ///                → FlopRecover     (landed dry: Flopped(x, false), two shockwaves)
+    /// StompTelegraph  → StompAir         (crouch over: the spot follows the hero, then locks)
+    /// StompAir        → Slipped         (landed on a puddle: Stomped(x, true), the puddle used up, no waves)
+    ///                → StompRecover     (landed dry: Stomped(x, false), two shockwaves)
     /// SpitTelegraph  → Spit → SpitRecover (Spat with the targets; globs become puddles)
     /// Wade / *Recover / Slipped → Overflow (phase 2 reached and not yet shown: PhaseShifted)
     /// Overflow       → Wade            (phaseShiftTime over; punches clang off meanwhile)
@@ -276,7 +276,7 @@ namespace Nucleo.Gameplay
         readonly PunishWindow window, slipWindow;
         float nextAttack, tel, recover, phaseLen;
         DrownedAttack lastAttack, pending;
-        bool hasLast, overflowed, flopLocked;
+        bool hasLast, overflowed, stompLocked;
         int cycle;
 
         /// <summary>Feet x.</summary>
@@ -300,11 +300,11 @@ namespace Nucleo.Gameplay
         /// <summary>Progress of the current telegraph in [0, 1] (0 outside one).</summary>
         public float TelegraphProgress => IsTelegraph ? Mathf.Clamp01(StateTime / Mathf.Max(0.01f, tel)) : 0f;
         /// <summary>True while an attack is being announced.</summary>
-        public bool IsTelegraph => State is DrownedState.FlopTelegraph or DrownedState.SpitTelegraph;
-        /// <summary>True while an attack is under way (the flop in the air, the spit).</summary>
-        public bool IsActive => State is DrownedState.FlopAir or DrownedState.Spit;
+        public bool IsTelegraph => State is DrownedState.StompTelegraph or DrownedState.SpitTelegraph;
+        /// <summary>True while an attack is under way (the stomp in the air, the spit).</summary>
+        public bool IsActive => State is DrownedState.StompAir or DrownedState.Spit;
         /// <summary>True in the punish window after an attack.</summary>
-        public bool IsRecovering => State is DrownedState.FlopRecover or DrownedState.SpitRecover;
+        public bool IsRecovering => State is DrownedState.StompRecover or DrownedState.SpitRecover;
         /// <summary>True while she lies slipped on her back (exposed, punches do <see cref="DamageMult"/>).</summary>
         public bool IsSlipped => State == DrownedState.Slipped;
         /// <summary>True in a move (hop or leap).</summary>
@@ -344,10 +344,10 @@ namespace Nucleo.Gameplay
         public int ChainLength { get; private set; }
         /// <summary>See <see cref="ChainLength"/>.</summary>
         public int HopIndex { get; private set; }
-        /// <summary>Where the flop will land (follows the hero until <see cref="FlopLocked"/>).</summary>
-        public float FlopTargetX { get; private set; }
-        /// <summary>True once the flop's spot stops following the hero.</summary>
-        public bool FlopLocked => flopLocked;
+        /// <summary>Where the stomp will land (follows the hero until <see cref="StompLocked"/>).</summary>
+        public float StompTargetX { get; private set; }
+        /// <summary>True once the stomp's spot stops following the hero.</summary>
+        public bool StompLocked => stompLocked;
 
         /// <summary>Live puddles (they slow the hero; she slips on them).</summary>
         public IReadOnlyList<DrownedPuddle> Puddles => puddles;
@@ -356,12 +356,12 @@ namespace Nucleo.Gameplay
         /// <summary>Forces the attacks to cycle through these (captures; wins over <see cref="Forced"/>).</summary>
         public DrownedAttack[] ForcedCycle;
 
-        /// <summary>A jump starts (take-off x, landing x, big: leap or flop).</summary>
+        /// <summary>A jump starts (take-off x, landing x, big: leap or stomp).</summary>
         public event Action<float, float, bool> TookOff;
         /// <summary>A hop or leap landed dry at x (big: the leap).</summary>
         public event Action<float, bool> Landed;
-        /// <summary>The flop landed at x; true if it slipped on a puddle.</summary>
-        public event Action<float, bool> Flopped;
+        /// <summary>The stomp landed at x; true if it slipped on a puddle.</summary>
+        public event Action<float, bool> Stomped;
         /// <summary>She slipped at x (the puddle there is used up).</summary>
         public event Action<float> Slipped;
         /// <summary>Phase 2 begins (the roar).</summary>
@@ -435,7 +435,7 @@ namespace Nucleo.Gameplay
         public List<DrownedAttack> Options(float heroX)
         {
             float d = Mathf.Abs(heroX - X);
-            var o = new List<DrownedAttack> { DrownedAttack.Flop };
+            var o = new List<DrownedAttack> { DrownedAttack.Stomp };
             if (d >= c.spitMinDistance) o.Add(DrownedAttack.Spit);
             if (hasLast && o.Count > 1) o.Remove(lastAttack);
             return o;
@@ -471,25 +471,25 @@ namespace Nucleo.Gameplay
                 case DrownedState.Leap:
                     if (StepJump(dt)) Landing(heroX);
                     break;
-                case DrownedState.FlopTelegraph:
-                    FlopTargetX = Mathf.Clamp(heroX, minX, maxX);
+                case DrownedState.StompTelegraph:
+                    StompTargetX = Mathf.Clamp(heroX, minX, maxX);
                     Face(heroX);
                     if (StateTime >= tel)
                     {
-                        Enter(DrownedState.FlopAir);
-                        BeginJump(X, FlopTargetX, c.flopHeight, 0f, 0f);
+                        Enter(DrownedState.StompAir);
+                        BeginJump(X, StompTargetX, c.stompHeight, 0f, 0f);
                         JumpPhase = DrownedJumpPhase.Air; phaseT = 0f; phaseLen = JumpAir;
-                        TookOff?.Invoke(X, FlopTargetX, true);
+                        TookOff?.Invoke(X, StompTargetX, true);
                     }
                     break;
-                case DrownedState.FlopAir:
+                case DrownedState.StompAir:
                 {
-                    if (!flopLocked)
+                    if (!stompLocked)
                     {
-                        FlopTargetX = Mathf.Clamp(heroX, minX, maxX);
-                        if (phaseT >= c.flopTrack * JumpAir) flopLocked = true;
+                        StompTargetX = Mathf.Clamp(heroX, minX, maxX);
+                        if (phaseT >= c.stompTrack * JumpAir) stompLocked = true;
                     }
-                    JumpTo = FlopTargetX;
+                    JumpTo = StompTargetX;
                     phaseT += dt;
                     float k = Mathf.Clamp01(phaseT / Mathf.Max(0.01f, JumpAir));
                     float px = X;
@@ -500,9 +500,9 @@ namespace Nucleo.Gameplay
                     {
                         X = JumpTo; Height = 0f; Velocity = Vector2.zero; JumpPhase = DrownedJumpPhase.None;
                         int pi = DrownedRules.SlipOn(X, puddles, c.slipReach);
-                        Flopped?.Invoke(X, pi >= 0);
+                        Stomped?.Invoke(X, pi >= 0);
                         if (pi >= 0) Slip(pi);
-                        else { JumpPhase = DrownedJumpPhase.Land; phaseT = 0f; phaseLen = 0.2f; Recover(c.flopRecover, DrownedState.FlopRecover); }
+                        else { JumpPhase = DrownedJumpPhase.Land; phaseT = 0f; phaseLen = 0.2f; Recover(c.stompRecover, DrownedState.StompRecover); }
                     }
                     break;
                 }
@@ -518,7 +518,7 @@ namespace Nucleo.Gameplay
                 case DrownedState.Spit:
                     if (StateTime >= c.spitTime) Recover(c.spitRecover, DrownedState.SpitRecover);
                     break;
-                case DrownedState.FlopRecover:
+                case DrownedState.StompRecover:
                 case DrownedState.SpitRecover:
                     if (JumpPhase == DrownedJumpPhase.Land) { phaseT += dt; if (phaseT >= phaseLen) JumpPhase = DrownedJumpPhase.None; }
                     if (Phase2 && !overflowed) Overflow();
@@ -620,7 +620,7 @@ namespace Nucleo.Gameplay
             JumpFrom = from; JumpTo = to; JumpApex = apex; JumpAir = DrownedRules.AirTime(apex, c.gravity);
             JumpCrouch = crouch; JumpLand = land;
             JumpPhase = DrownedJumpPhase.Crouch; phaseT = 0f; phaseLen = crouch;
-            flopLocked = false;
+            stompLocked = false;
             if (Mathf.Abs(to - from) > 0.2f) Facing = to >= from ? 1 : -1;
         }
 
@@ -674,12 +674,12 @@ namespace Nucleo.Gameplay
             var a = pending;
             lastAttack = a; hasLast = true;
             Face(heroX);
-            if (a == DrownedAttack.Flop)
+            if (a == DrownedAttack.Stomp)
             {
-                Tel(c.flopTelegraph);
-                FlopTargetX = Mathf.Clamp(heroX, minX, maxX); flopLocked = false;
+                Tel(c.stompTelegraph);
+                StompTargetX = Mathf.Clamp(heroX, minX, maxX); stompLocked = false;
                 JumpPhase = DrownedJumpPhase.Crouch; phaseT = 0f; phaseLen = tel;
-                Enter(DrownedState.FlopTelegraph);
+                Enter(DrownedState.StompTelegraph);
             }
             else
             {

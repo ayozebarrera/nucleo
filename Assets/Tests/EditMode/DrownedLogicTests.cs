@@ -34,7 +34,7 @@ namespace Nucleo.Tests
             var c = Shipped();
             Assert.AreEqual(2.6f, c.punchDamage, 1e-4f);
             Assert.AreEqual(1, c.damage, "1 heart per hit");
-            Assert.AreEqual(2, BossDamage.Hearts(c.flopHearts, c.damage), "the flop's body is a big attack");
+            Assert.AreEqual(2, BossDamage.Hearts(c.stompHearts, c.damage), "the stomp's body is a big attack");
             Assert.AreEqual(50f, c.phase2Health, 1e-4f);
             Assert.AreEqual(2, c.spitCount);
             Assert.AreEqual(3, c.spitCountPhase2, "phase 2: a fan of three");
@@ -53,15 +53,15 @@ namespace Nucleo.Tests
                 Assert.LessOrEqual(t, 0.6f, "SPEED: readable but short tells");
             }
             Assert.GreaterOrEqual(c.spitFlight, EnemyCatalog.MinTelegraph, "a glob in the air is its own warning");
-            float locked = (1f - c.flopTrack) * DrownedRules.AirTime(c.flopHeight, c.gravity);
-            Assert.GreaterOrEqual(locked, EnemyCatalog.MinTelegraph, "once the flop's spot locks, there is time to leave it");
+            float locked = (1f - c.stompTrack) * DrownedRules.AirTime(c.stompHeight, c.gravity);
+            Assert.GreaterOrEqual(locked, EnemyCatalog.MinTelegraph, "once the stomp's spot locks, there is time to leave it");
         }
 
         [Test]
         public void PunishWindows_AreGenerous_TheWavesAreJumpable_ThePausesShort()
         {
             var c = Shipped();
-            Assert.GreaterOrEqual(c.flopRecover, 1f);
+            Assert.GreaterOrEqual(c.stompRecover, 1f);
             Assert.GreaterOrEqual(c.slipTime, 1.5f, "the slip is the big opening");
             Assert.GreaterOrEqual(c.slipHits, c.rhythm.windowHits * 2);
             Assert.Less(c.waveHeight, new GiantMotorConfig().jumpHeight * 0.6f, "the hero clears the waves with a jump");
@@ -198,39 +198,39 @@ namespace Nucleo.Tests
             Assert.AreEqual(0, slips, "only the big landings catch her");
         }
 
-        // ------------------------------------------------------------------ the flop and the slip
+        // ------------------------------------------------------------------ the stomp and the slip
         [Test]
-        public void Flop_FollowsTheHero_ThenLocks_AndLandsDryIntoItsWindow()
+        public void Stomp_FollowsTheHero_ThenLocks_AndLandsDryIntoItsWindow()
         {
             var c = Shipped();
-            var b = Brain(c, 24f); b.Forced = DrownedAttack.Flop; b.Engage();
-            float landed = float.NaN; bool slipped = true; b.Flopped += (x, s) => { landed = x; slipped = s; };
-            RunUntil(b, DrownedState.FlopAir, 30f);
-            Assert.AreEqual(DrownedState.FlopAir, b.State);
+            var b = Brain(c, 24f); b.Forced = DrownedAttack.Stomp; b.Engage();
+            float landed = float.NaN; bool slipped = true; b.Stomped += (x, s) => { landed = x; slipped = s; };
+            RunUntil(b, DrownedState.StompAir, 30f);
+            Assert.AreEqual(DrownedState.StompAir, b.State);
             float lockedAt = float.NaN;
-            while (b.State == DrownedState.FlopAir)
+            while (b.State == DrownedState.StompAir)
             {
-                float hero = b.FlopLocked ? 20f : 30f;       // the hero runs off once the spot locks
-                if (b.FlopLocked && float.IsNaN(lockedAt)) lockedAt = b.FlopTargetX;
+                float hero = b.StompLocked ? 20f : 30f;       // the hero runs off once the spot locks
+                if (b.StompLocked && float.IsNaN(lockedAt)) lockedAt = b.StompTargetX;
                 b.Tick(Dt, hero);
             }
             Assert.AreEqual(30f, lockedAt, 1e-3f);
             Assert.AreEqual(30f, landed, 1e-3f, "it lands where it locked, not on the fleeing hero");
             Assert.IsFalse(slipped);
-            Assert.AreEqual(DrownedState.FlopRecover, b.State);
+            Assert.AreEqual(DrownedState.StompRecover, b.State);
             Assert.IsTrue(b.InOpening);
         }
 
         [Test]
-        public void Flop_OntoHerOwnPuddle_Slips_UsesItUp_AndDoublesTheDamage()
+        public void Stomp_OntoHerOwnPuddle_Slips_UsesItUp_AndDoublesTheDamage()
         {
             var c = Shipped();
-            var b = Brain(c, 24f); b.Forced = DrownedAttack.Flop; b.Engage();
+            var b = Brain(c, 24f); b.Forced = DrownedAttack.Stomp; b.Engage();
             bool slipped = false; float used = float.NaN; int recomposed = 0;
-            b.Flopped += (x, s) => slipped = s;
+            b.Stomped += (x, s) => slipped = s;
             b.PuddleUsed += x => used = x;
             b.Recomposed += () => recomposed++;
-            RunUntil(b, DrownedState.FlopTelegraph, 30f);
+            RunUntil(b, DrownedState.StompTelegraph, 30f);
             b.AddPuddle(30.4f); b.AddPuddle(14f);
             RunUntil(b, DrownedState.Slipped, 30f, 5f);
             Assert.AreEqual(DrownedState.Slipped, b.State);
@@ -250,8 +250,8 @@ namespace Nucleo.Tests
         public void Slip_LastsItsTime_ThenSheIsUp()
         {
             var c = Shipped();
-            var b = Brain(c, 24f); b.Forced = DrownedAttack.Flop; b.Engage();
-            RunUntil(b, DrownedState.FlopTelegraph, 30f);
+            var b = Brain(c, 24f); b.Forced = DrownedAttack.Stomp; b.Engage();
+            RunUntil(b, DrownedState.StompTelegraph, 30f);
             b.AddPuddle(30f);
             RunUntil(b, DrownedState.Slipped, 30f, 5f);
             float t = RunUntil(b, DrownedState.Wade, 30f, 5f);
@@ -295,15 +295,15 @@ namespace Nucleo.Tests
         {
             var c = Shipped();
             var b = Brain(c, 20f); b.Engage();
-            CollectionAssert.AreEquivalent(new[] { DrownedAttack.Flop }, b.Options(21f), "close: no spit");
-            CollectionAssert.AreEquivalent(new[] { DrownedAttack.Flop, DrownedAttack.Spit }, b.Options(30f));
+            CollectionAssert.AreEquivalent(new[] { DrownedAttack.Stomp }, b.Options(21f), "close: no spit");
+            CollectionAssert.AreEquivalent(new[] { DrownedAttack.Stomp, DrownedAttack.Spit }, b.Options(30f));
             var seen = new List<DrownedAttack>();
             DrownedState prev = b.State;
             for (float t = 0f; t < 60f; t += Dt)
             {
                 b.Tick(Dt, b.X < 22f ? 32f : 12f);  // the hero keeps his distance
-                if (b.State != prev && b.State is DrownedState.FlopTelegraph or DrownedState.SpitTelegraph)
-                    seen.Add(b.State == DrownedState.FlopTelegraph ? DrownedAttack.Flop : DrownedAttack.Spit);
+                if (b.State != prev && b.State is DrownedState.StompTelegraph or DrownedState.SpitTelegraph)
+                    seen.Add(b.State == DrownedState.StompTelegraph ? DrownedAttack.Stomp : DrownedAttack.Spit);
                 prev = b.State;
             }
             Assert.Greater(seen.Count, 5);
@@ -316,16 +316,16 @@ namespace Nucleo.Tests
         public void ForcedCycle_RunsItsAttacksInOrder()
         {
             var c = Shipped();
-            var b = Brain(c, 20f); b.ForcedCycle = new[] { DrownedAttack.Spit, DrownedAttack.Flop }; b.Engage();
+            var b = Brain(c, 20f); b.ForcedCycle = new[] { DrownedAttack.Spit, DrownedAttack.Stomp }; b.Engage();
             var seen = new List<DrownedState>();
             DrownedState prev = b.State;
             for (float t = 0f; t < 30f && seen.Count < 4; t += Dt)
             {
                 b.Tick(Dt, 30f);
-                if (b.State != prev && b.State is DrownedState.FlopTelegraph or DrownedState.SpitTelegraph) seen.Add(b.State);
+                if (b.State != prev && b.State is DrownedState.StompTelegraph or DrownedState.SpitTelegraph) seen.Add(b.State);
                 prev = b.State;
             }
-            CollectionAssert.AreEqual(new[] { DrownedState.SpitTelegraph, DrownedState.FlopTelegraph, DrownedState.SpitTelegraph, DrownedState.FlopTelegraph }, seen);
+            CollectionAssert.AreEqual(new[] { DrownedState.SpitTelegraph, DrownedState.StompTelegraph, DrownedState.SpitTelegraph, DrownedState.StompTelegraph }, seen);
         }
 
         [Test]
