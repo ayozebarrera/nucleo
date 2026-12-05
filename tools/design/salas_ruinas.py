@@ -84,15 +84,32 @@ r.put(14, 38, "K")
 r.save({"1": "R4.2"}, gives=["FRAGMENTO"], mapxy=(22, 13), scene="pozo",  # salas-flojas-6: back.shaft@pozo
        note="Cisterna del pueblo, inundada; en el fondo, un fragmento.")
 
-# ---------------------------------------------------------------- R6: the plaza
-r = Room("R6", "Plaza", 70, 20)
-cave(r, 1, 3, 68, 17, top=3, bottom=0, seed=46)
-r.carve(1, 15, 68, 17)
-r.put(25, 17, "d").put(45, 17, "d")                     # two centinelas on the square
-r.fill(62, 1, 63, 17, "F")                              # the workshop's shutter (FUERZA)
-r.door_side("L", 15, 17, "1").door_side("R", 15, 17, "2")
-r.save({"1": "R4.3", "2": "R8.1"}, mapxy=(27, 13),
-       note="La plaza del pueblo, llena de corrupción: dos centinelas. Al fondo, la persiana del taller.")
+# ---------------------------------------------------------------- R6: the plaza of the balconies (salas-repetitivas.md P9)
+# Not R1 again (open nave, reinforced wall floor to ceiling, sentinels on the floor): a square with heights. In the
+# middle the fountain, deep clean water with a drowned mushroom that throws the golem up between the two balconies
+# (and a stair of fallen blocks up to the left one). The balconies run the whole square 4 m over the floor, open over the
+# fountain; a sentinel patrols under each: their front bounces punches, so the way to beat them is to drop on them from
+# the balcony, behind. The workshop's shutter (FUERZA) stands in a raised portico at the end of the right balcony.
+r = Room("R6", "La plaza de los balcones", 70, 22)
+cave(r, 1, 4, 68, 18, top=3, bottom=0, seed=46)
+r.carve(1, 11, 68, 18)                                   # room over the balconies and under them
+r.fill(5, 17, 7, 18).fill(8, 15, 9, 18).fill(10, 17, 11, 18)   # fallen blocks: a stair up to the left balcony, climbed
+                                                         # from the door or from under the balcony (never a trap)
+r.fill(12, 14, 32, 14)                                   # the left balcony
+r.fill(37, 14, 68, 14)                                   # the right balcony (the fountain open between them)
+r.fill(57, 1, 68, 9)                                     # the portico's roof...
+r.fill(62, 10, 63, 13, "F")                              # ...and the workshop's shutter under it (FUERZA)
+r.put(31, 18, "#").put(38, 18, "#")                      # the fountain's rim
+r.carve(32, 18, 37, 20, "~")                             # its basin, deep clean water (AGUA)
+r.put(34, 20, "m").put(35, 20, "m")                      # the drowned mushroom: up between the balconies (LD5)
+r.put(22, 18, "d").put(52, 18, "d")                      # a centinela under each balcony
+r.door_side("L", 16, 18, "1").door_side("R", 11, 13, "2")
+r.save({"1": "R4.3", "2": "R8.1"}, mapxy=(27, 13), decor=[dict(kind="mural", x=20, row=13)],
+       accept={"seta-sin-uso": "la seta de la fuente es el atajo del suelo a los balcones (y la subida tras caer sobre "
+                               "un centinela del lado derecho); la escalera de bloques llega a las mismas celdas, más lejos"},
+       note="La plaza de los balcones: la fuente en el centro (agua honda y una seta sumergida que lanza entre los dos "
+            "balcones), una escalera de bloques caídos al balcón izquierdo y la persiana del taller (FUERZA) en un "
+            "pórtico alto al final del balcón derecho. Un centinela bajo cada balcón: se les cae por detrás desde arriba.")
 
 # ---------------------------------------------------------------- R8: the workshop (the climb to the Sentinel)
 r = Room("R8", "Taller", 30, 40)

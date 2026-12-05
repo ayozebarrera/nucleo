@@ -284,7 +284,7 @@
    "zone": "R"
   },
   "R6": {
-   "name": "Forja",
+   "name": "La plaza de los balcones",
    "proposal": true,
    "zone": "R"
   },
@@ -339,7 +339,7 @@
    "proposal": true
   },
   "S3": {
-   "name": "Grieta del eco",
+   "name": "La grieta que canta",
    "zone": "S",
    "proposal": true
   },
@@ -455,7 +455,7 @@
    "proposal": true
   },
   "H2": {
-   "name": "El Pozo",
+   "name": "Caída por el corte de las Ruinas",
    "zone": "H",
    "proposal": true
   },

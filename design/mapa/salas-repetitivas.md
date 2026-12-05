@@ -9,7 +9,8 @@
 > (`Builds/galeria-rev/salas/s16-B4.png`), F2, F4, K3, K8, H2, R8, M6 (`Builds/galeria-salas/mundo/`).
 > **No comprobado:** ninguna propuesta se ha pasado por el validador (`mundo_recorrido.py`) ni se ha jugado.
 > **Tanda A hecha (2026-12-05, rama `salas-originales-a`):** F2, F8, K6 y K8, ver § 5.
-> **Tanda B hecha (2026-12-05, rama `salas-originales-b`):** K3, S5, F4 y M2, ver § 5.1. Las demás siguen como propuesta.
+> **Tanda B hecha (2026-12-05, rama `salas-originales-b`):** K3, S5, F4 y M2, ver § 5.1.
+> **Tanda C hecha (2026-12-05, rama `salas-originales-c`):** S3, H2, R6, L11 y L12, ver § 5.2. Las demás siguen como propuesta.
 
 ## Decisiones pendientes (con la opción recomendada)
 
@@ -131,7 +132,7 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
 - **Nota:** la losa es de un solo sentido; la vuelta R9 → K7 sigue existiendo por el tramo de liana y por las cámaras
   ya abiertas (comprobar con el validador).
 
-### P4. H2 El Pozo → "Caída por el corte de las Ruinas" (alta · coste medio)
+### P4. H2 El Pozo → "Caída por el corte de las Ruinas" (alta · coste medio) — HECHO (§ 5.2)
 
 - **Idea:** la caída al Núcleo atraviesa las Ruinas por dentro (la nota ya lo dice): que se **vea**.
 - **Conexiones:** 1 → H1.2 (arriba), 2 → N1.1 (abajo). Solo se baja (R3).
@@ -201,7 +202,7 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
 - **Lo propio:** el ritmo respiración/inmersión; la corriente en contra obliga a buscar la columna tranquila.
 - **Momento:** el tramo 4: el agua se aclara y, al fondo, la silueta del Ahogado inmóvil, antes de la arena.
 
-### P9. R6 Plaza (y R1) → "La plaza de los balcones" (media-alta · coste medio)
+### P9. R6 Plaza (y R1) → "La plaza de los balcones" (media-alta · coste medio) — HECHO (§ 5.2)
 
 - **Idea:** separar R6 de R1: la Plaza es un sitio **con alturas** (fuente, soportales, balcones) y los dos centinelas
   se vencen usando esa altura para caerles por detrás (su frente devuelve los golpes).
@@ -225,7 +226,7 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
   `docs/enemigos.md`).
 - **Momento:** N2, fase 3: el suelo roto deja ver el resplandor rojo del núcleo debajo de los dos.
 
-### P11. S3 Grieta del eco → "La grieta que canta" (alta · coste bajo)
+### P11. S3 Grieta del eco → "La grieta que canta" (alta · coste bajo) — HECHO (§ 5.2)
 
 - **Idea:** el pozo de setas deja de ser 11 escalones iguales: tres tramos con tres reglas distintas.
 - **Conexiones:** 1 → S2.2 (arriba izquierda), 2 → S5.1 y 3 → S4.1 (abajo). Subir pide SETAS; bajar no.
@@ -242,7 +243,7 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
   hueco que asoma al techo de L3, con el nodo alto `n` visto desde arriba. Coste bajo.
 - **F9 Respiradero** (1 → F5.2, 2 → K4.3, solo se baja): pozo con cadenas y moldes rotos colgando; caída con dos losas
   `M` y una cámara de moldes a media altura. Coste bajo.
-- **L11 / L12:** dejar de ser copias: L11 Remanso con una poza baja y luz de agua en el techo; L12 Antesala alta y
+- **L11 / L12:** HECHO (§ 5.2). Dejar de ser copias: L11 Remanso con una poza baja y luz de agua en el techo; L12 Antesala alta y
   estrecha, con la serpiente de cristal tallada en la pared (anuncia el jefe). Coste bajo.
 - **F1 / F7:** F7 con montones de escoria a distintas alturas (suelo irregular) y una escoria viva que salta entre
   ellos. Coste bajo.
@@ -279,7 +280,8 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
    K6 → "La torre sin escalera". Validar con `mundo_recorrido.py` y el lint; pase en juego de Hornos y Cornisa.
 2. **Tanda B (pasillos, coste bajo) — HECHA (§ 5.1):** K3 → "La cornisa que se desmorona", S5 → "El puente que no aguanta" (tras
    resolver R4), F4 → "La cinta y los moldes", M2 → "El sifón".
-3. **Tanda C:** S3, H2, R6 y los descansos L11/L12.
+3. **Tanda C — HECHA (§ 5.2):** S3 → "La grieta que canta", H2 → "Caída por el corte de las Ruinas", R6 → "La plaza de
+   los balcones" y los descansos L11/L12.
 4. **Tanda D:** arenas de F6 y N2 con su programador; salas nuevas N1–N5; mecánicas nuevas si se aprueban.
 
 ## 5. Tanda A hecha (2026-12-05)
@@ -367,3 +369,51 @@ y sigue (S5 OK en los dos sentidos). La parada del piloto en B1 (Bosque, tramo d
 esta tanda no toca. **No comprobado en el juego:** K3 de K4 a K2 (con el pisotón o la pedrera del risco), la ruta baja
 de K3, la ruta de pogo de S5 y la raíz seca del lado derecho de la prensa de F4 (el validador los da por buenos; el piloto no los recorre);
 el salto de la cinta rota de F4 se ha visto solo en el modelo.
+
+## 5.2 Tanda C hecha (2026-12-05)
+
+Rama `salas-originales-c`. Solo letras del DSL que ya existen (R1); mismos id, destino y lado de cada puerta (R2), mismo
+`mapxy`, mismo ancho, mismo `gives`; H2 sigue siendo de bajada (R3). Puertas movidas dentro de su lado (misma celda del
+mapa del mundo): S3.1 baja de las filas 3-5 a 9-11, R6.2 sube de 15-17 a 11-13 (el pórtico), L12.1 baja al pie y L12.2
+queda arriba. L11 (18×13) y L12 (18×26) son más altas, R6 pasa de 20 a 22 filas: siguen en una celda de alto. Generadores:
+`salas_sima.py` (S3), `salas_pozo.py` (H2), `salas_ruinas.py` (R6), `salas_lagos.py` (L11, L12), con `sketch()` donde la
+forma va dibujada. Lint en verde, `grafo.py` sin trampas, `mundo_recorrido.py` llega a todas las salas y al final.
+Capturas antes | después en `production/qa/evidence/salas-originales-c/` (manifiesto
+`tools/qa/galeria-salas-originales-c.txt`).
+
+| Sala | Ahora | Qué cambia en el juego |
+|---|---|---|
+| **S3 La grieta que canta** | Tres tramos. Abajo, tres setas en zigzag (suelo, repisa derecha, repisa izquierda). En medio, un voladizo con una seta al fondo, contra la pared, que lanza a una pared corta de raíces; de las raíces se salta abajo a otra seta, junto a un hueco con una piedra de glifos (decor `mural`). Arriba, la garganta: 5 m de ancho entre dos masas de roca, tres setas seguidas en muescas alternas y, a la salida, dos murciélagos de raíz bajo la bóveda. | Subir ya no es repetir el mismo salto: zigzag, luego seta → raíces → seta (las raíces acaban fuera del salto desde el voladizo: solo su seta llega), luego tres rebotes sin parar con los murciélagos despertando. Bajar sigue sin pedir SETAS (se cae de repisa en repisa). |
+| **H2 Caída por el corte de las Ruinas** | Cinco pisos. (1) El brocal: dos rellanos rotos que llevan la caída a un lado y a otro, un murciélago bajo el primero. (2) La tarima de los constructores: raíz seca de pared a pared, con piedra donde se cae (el piloto pisa la piedra y pisotea la raíz). (3) El pueblo por dentro: una galería con una piedra de glifos en medio y ventanas a los dos lados (decor `ventanas`), y debajo dos balcones con más ventanas y el paso entre ellos. (4) La garganta: cuatro dientes de roca de paredes alternas (un murciélago bajo el segundo). (5) Los últimos 30 m sin nada hasta el agujero del Núcleo. | El descenso tiene ritmo: caer, andar, pisotear, mirar, sortear y caer del todo. Se baja siempre (todo lleva abajo); con TREPAR, como antes, se podría volver a subir por las paredes. |
+| **R6 La plaza de los balcones** | La fuente en medio (agua limpia y honda, una seta sumergida que lanza entre los dos balcones), una escalera de bloques caídos al balcón izquierdo, dos balcones 4 m sobre el suelo abiertos sobre la fuente, un centinela bajo cada uno y la persiana del taller (FUERZA) en un pórtico alto al final del balcón derecho. Piedra de glifos en el balcón izquierdo. | Pelea con altura: el centinela devuelve los golpes de frente, y desde el balcón se le cae por detrás. La salida al taller pide subir (escalera o seta de la fuente). Ya no es la sala de R1 otra vez. |
+| **L11 Remanso** | Cueva baja sobre una poza quieta, un escalón por debajo de la orilla, con una piedra en medio; el altar en la orilla, junto al túnel de B11. | Dos saltos cortos sobre el agua (caer solo devuelve a la orilla, LD1: la regla del agua de la zona, sin daño). Sin enemigos ni espinas (sala de descanso). |
+| **L12 Antesala** | Alta y estrecha: el altar al pie, una raíz que cuelga de la bóveda hasta el suelo, una repisa con una piedra de glifos a media altura y la puerta de la Serpiente arriba, en su umbral. | Se sube por la raíz a la arena; de vuelta, la caída lleva al altar. Sin enemigos ni espinas (sala de descanso). |
+
+**Comprobado en el juego** (`tools/qa/recorrido-mundo.sh sima pozo ruinas lagos`, piloto en juego, oculto y sin
+sonido, invulnerable; 55 salas OK y una parada en B1, la misma de la tanda B, sala que esta tanda no toca): S3 de abajo a
+abajo (S5 ↔ S4, 2-3 s), R6 de R8 a R4 (14 s), L11 (3 s), L12 de L7 a la Serpiente (7,5 s). Con dos tramos a medida
+(`recorrido_mundo_plan.py` no los recorre): **S3 subiendo** de S5 a S2 (25 s, un golpe, de los murciélagos de la
+garganta) y **H2 de arriba abajo** de H1 a N1 (21 s, pisoteando la tarima). Ajuste salido de las capturas: la galería de
+H2 estaba dibujada al revés (hueco en medio y repisas en las paredes: se caía de la tarima a los balcones sin pisarla) y
+la raíz de L12 colgaba de un nudo de roca suelto en el aire; las dos corregidas y vueltas a ver.
+**No comprobado en el juego:** la seta de la fuente de R6 (el piloto va por los balcones y la escalera), caer sobre un
+centinela desde el balcón, la vuelta de L12 de la arena al altar y la caída de la poza de L11 (el validador las da por
+buenas).
+
+**Desviaciones respecto a la propuesta (anotadas, decididas por recomendación):**
+
+- **H2 sin losa `M`**: todas las `M` comparten bandera y ya están abiertas al llegar (como K8, § 5); la tarima es de raíz
+  seca `p`. Sin raíces profundas `D` en la garganta (con CARGA serían un muro que se rompe, no algo que se esquiva):
+  dientes de roca. Las "ventanas a las Ruinas" son el decor `ventanas` (rendijas de luz en la pared del fondo) y una
+  piedra de glifos; ver la calle de R2 o el templo de R4 por ellas pediría arte nuevo. La luz no pasa de ámbar a rojo
+  al bajar (una sala tiene una sola luz; sería código nuevo).
+- **R6 sin estatua** en la fuente (no hay decor de estatua) y con agua limpia (`~`): la seta sumergida necesita agua
+  para lanzar a la altura de los balcones. Lint aceptado (`seta-sin-uso`): la escalera llega a las mismas celdas; la
+  seta es el atajo desde el suelo.
+- **L12 sin la serpiente tallada**: el decor `mural` es la piedra de glifos del pueblo (la serpiente en la fuente está
+  en el mural de L6). Tallarla pediría arte nuevo.
+- **S3 sin coleccionables nuevos** (como en las tandas A y B): el hueco bajo la garganta tiene la piedra de glifos.
+- Nombres nuevos en el mapa (`grafo.json`; R6 figuraba ahí aún como "Forja") y en `loc/en.json`: "La grieta que canta" /
+  The Singing Crack, "Caída por el corte de las Ruinas" / The Fall Through the Ruins, "La plaza de los balcones" / The
+  Square of Balconies; y los de la tanda A que faltaban: The Forge Flue (F2), Slag Funnel (F8), The Tower Without Stairs
+  (K6), The Counterweight Lift (K8). L11 y L12 conservan nombre.

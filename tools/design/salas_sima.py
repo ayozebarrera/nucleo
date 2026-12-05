@@ -11,7 +11,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from salas_forma import cave  # noqa: E402
+from salas_forma import cave, sketch  # noqa: E402
 from salas_lib import ROOMS, Room, analyse, report  # noqa: E402
 
 EARLY = {"PURIFICAR", "LIANAS", "LEER", "INSCRIPCION", "LOSA", "PISOTON", "CORAZON"}
@@ -43,17 +43,77 @@ r.put(30, 13, "o").put(37, 2, "s")                     # a moth below, a root ba
 r.save({"1": "S1.2", "2": "S3.1"}, gives=["FRAGMENTO"], mapxy=(-2, 6),
        note="Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo y un murciélago de raíz colgado entre dos raíces.")
 
-# ---------------------------------------------------------------- S3: the echo crack (up needs SETAS)
-r = Room("S3", "Grieta del eco", 14, 56)
-r.carve(1, 1, 12, 54).door_side("L", 3, 5, "1")
-r.fill(1, 6, 4, 6)                                       # the ledge by the top door
-r.put(5, 54, "m").put(6, 54, "m")                       # a mushroom on the floor...
-for i, y in enumerate(range(51, 10, -4)):                 # ...and on ledges in zigzag up the crack
-    x = 7 if i % 2 == 0 else 2
-    r.fill(x, y, x + 3, y).put(x + 1, y - 1, "m").put(x + 2, y - 1, "m")
-r.door_side("R", 52, 54, "2").door_side("L", 52, 54, "3")
+# ---------------------------------------------------------------- S3: the crack that sings (salas-repetitivas.md P11)
+# Three stretches, three rules, instead of eleven equal steps. (1) Foot: three mushrooms in zigzag. (2) Middle, seen whole
+# in one frame: the mushroom at the back of an overhanging shelf launches to a short wall of roots; from the roots a jump
+# down onto the next mushroom, which throws the golem into (3) the throat: a narrow slot between two rock masses, three
+# mushrooms in a row up it (no stopping) and, at its mouth, two root bats under the vault that wake as it comes out. A
+# niche under the throat's floor keeps a glyph mural (the echo of the town). Up needs SETAS; down is a walk and a drop.
+r = Room("S3", "La grieta que canta", 14, 56)
+sketch(r, [
+    "##############",   # 0
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",   # 5  the vault over the throat's mouth
+    "#....s...s...#",   # 6  two root bats
+    "#............#",
+    "#............#",
+    "1............#",   # 9  door to S2 (rows 9-11), on the top of the left mass
+    "1............#",
+    "1............#",
+    "####.....#####",   # 12 the throat: cols 4-8 between the two masses
+    "####.....#####",
+    "####.....#####",
+    "####.....#####",
+    "####mm...#####",   # 16 third mushroom of the throat
+    "######...#####",
+    "####.....#####",
+    "####.....#####",
+    "####.....#####",   # 20
+    "####...mm#####",   # 21 second
+    "####...#######",
+    "####.....#####",
+    "####.....#####",
+    "####.....#####",
+    "####mm...#####",   # 26 first, on the throat's floor
+    "#######....vv#",   # 27 the roots hang from the right mass
+    "#..........vv#",   # 28 the mural niche under the throat's floor (cols 1-6)
+    "#..........vv#",
+    "#..........vv#",   # 30
+    "#......mm..vv#",   # 31 the mushroom the roots jump down to
+    "#########..vv#",   # 32
+    "#..........vv#",
+    "#............#",   # 34 the roots end out of a jump's reach from the shelf: only its mushroom gets there
+    "#............#",   # 35
+    "#............#",
+    "#............#",
+    "#............#",
+    "#..........mm#",   # 39 the mushroom at the back of the overhang
+    "#.....########",   # 40 the overhanging shelf
+    "#............#",
+    "#............#",
+    "#............#",
+    "#.mm.........#",   # 44
+    "######.......#",   # 45
+    "#............#",
+    "#............#",
+    "#............#",
+    "#......mm....#",   # 49
+    "#......#######",   # 50
+    "#............#",
+    "3............2",   # 52 doors to S4 (left) and S5 (right)
+    "3............2",
+    "3....mm......2",   # 54 the floor mushroom
+    "##############",
+])
 r.save({"1": "S2.2", "2": "S5.1", "3": "S4.1"}, mapxy=(2, 6), scene="pozo",  # salas-flojas-6: back.shaft@pozo
-       note="Pozo alto y fino con setas en las paredes. La primera vez se baja cayendo; subir pide SETAS.")
+       decor=[dict(kind="mural", x=3, row=31)],
+       note="La grieta que canta: tres tramos con tres reglas. Abajo, tres setas en zigzag; en medio, la seta del fondo "
+            "de un voladizo lanza a una pared de raíces y de las raíces se salta a otra seta; arriba, la garganta: tres "
+            "setas seguidas entre dos masas de roca y, a la salida, dos murciélagos de raíz. En el hueco bajo la "
+            "garganta, un mural del pueblo. Subir pide SETAS; bajar se hace cayendo.")
 
 # ---------------------------------------------------------------- S4: the root nest
 r = Room("S4", "Nido de raíz", 46, 20)
