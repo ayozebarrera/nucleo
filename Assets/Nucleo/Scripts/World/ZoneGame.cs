@@ -338,6 +338,18 @@ namespace Nucleo.World
         public Vector2 PlayerVelocity => giant.Motor.Velocity;
         /// <summary>The giant landed on an enemy (the beetle): it hops off at <paramref name="speed"/> m/s.</summary>
         public void StompBounce(float speed) => giant.Motor.Hop(speed);
+        /// <summary>The giant came down on a boss's head (R9, jefes-mecanicas.md): a Pisotón bounces as off an enemy (pisoton.md
+        /// § 3.6), a plain fall hops up at <paramref name="hopSpeed"/>; <paramref name="pushX"/> (m/s, 0 = none) throws it
+        /// sideways (shrugged off). Hitstop <paramref name="hitstop"/> s.</summary>
+        public void BossHeadBounce(float hopSpeed, float pushX, float hitstop)
+        {
+            if (giant == null) return;
+            var m = giant.Motor;
+            if (m.Stomping) { m.StompBounce(giant.LastInput.jumpHeld); Sfx(stompCfg.sounds.bounce, giant.transform.position, stompCfg.sounds.bounceVolume); }
+            else m.Hop(hopSpeed);
+            if (Mathf.Abs(pushX) > 0.01f) m.Velocity.x = pushX;
+            if (hitstop > 0f) m.RegisterHit(hitstop);
+        }
         /// <summary>True during the Pisotón's hang and plumb drop (the passive beetle bounce steps aside).</summary>
         public bool Stomping => giant != null && giant.Motor.Stomping;
         /// <summary>pisoton.json (design/sistemas/pisoton.md § 7).</summary>
@@ -2877,6 +2889,9 @@ namespace Nucleo.World
             float y = g.H <= halfH * 2f ? g.H * 0.5f : Mathf.Clamp(p.y + CameraFraming.Lift - CameraFraming.FallLead(giant.Motor.Velocity.y), halfH, g.H - halfH);
             // the serpent's fight: keep the water surface in frame (its ripples are the telegraph of the dive)
             if (guardian is CrystalSerpent cs && cs.Engaged && !cs.Defeated) y = Mathf.Max(Mathf.Min(y, cs.FrameFloor + halfH), Mathf.Min(halfH, g.H - halfH));
+            // R9's pillars: from a column top the golem bounces off the Centinela's head; the camera keeps his floor (and
+            // him) in frame instead of following the bounce up (jefes-mecanicas.md, R9)
+            if (guardian is WardenBoss wb && wb.Engaged && !wb.Defeated) y = Mathf.Max(Mathf.Min(y, wb.FrameFloor + halfH - 1.2f), Mathf.Min(halfH, g.H - halfH));
             var seatXY = SeatCamera(x, y, halfW, halfH); x = seatXY.x; y = seatXY.y; // a room's seat: the view opens (K9)
             return new Vector3(x, y, 0f) - Quaternion.Euler(CameraFraming.PitchDegrees, 0f, 0f) * Vector3.forward * PlaneDistance;
         }

@@ -45,6 +45,9 @@ namespace Nucleo.Gameplay
         /// <summary>A new window opens (the boss starts recovering).</summary>
         public void Open() => Hits = 0;
 
+        /// <summary>Ends the window at once, as if its last punch had landed (a stun that was its own window).</summary>
+        public void Spend() => Hits = Math.Max(Hits, Math.Max(1, c.windowHits));
+
         /// <summary>A punch landed in the window; returns true if that punch spent it (the boss pulls himself together).</summary>
         public bool Note()
         {

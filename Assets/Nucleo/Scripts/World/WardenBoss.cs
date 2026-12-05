@@ -21,8 +21,11 @@ namespace Nucleo.World
     /// above and every recover take them. Rune beam: the lens charges and a faint line shows its height (low: jump it;
     /// high: stay on the floor) → the beam runs to the wall; the lens overheats (punish). Bash: the gauntlet drawn back,
     /// the runes on it lit → a lunge with the shield (punish after). Leap: he crouches and a rune circle marks where he
-    /// lands → he lands with his back to the hero (punish). Phase 2: he wakes four rune pillars that pulse one after the
-    /// other. Defeat: the runes go out one by one, he kneels and is a statue.</para>
+    /// lands → he lands with his back to the hero (punish). Phase 2 (design/combate/jefes-mecanicas.md, R9): two rune
+    /// pillars grind up out of the floor, each with a fallen drum at its foot; they are platforms (and walls to him), they
+    /// pulse one after the other, and from a column top the hero can come down on his head (a fall or the Pisotón): he
+    /// reels, stunned, every punch ×2. A hero who camps on a column or hides behind one gets it cracked by his shield: it
+    /// crumbles and grinds up again later. Defeat: the runes go out one by one, he kneels and is a statue.</para>
     /// </summary>
     public sealed class WardenBoss : MonoBehaviour, IPunchable, IZoneBoss
     {
@@ -48,13 +51,17 @@ namespace Nucleo.World
         Material stone, helm, arms, legs, joints, lens, mask, shieldMat, crystal, rune, warn, statue, statueDark;
         Material[] runeOrder;
         float modelScale, floorY, minX, maxX, wallLo, wallHi, life, flash, defeatT = -1f, killAt = -1f, lean, yawDeg, fxT, hurtCd, sink;
+        float prevFeetY = float.NegativeInfinity, shakeOffT = -1f, headCd, stunFxT;
         int punchFrame = -1;
         bool punchResult, engaged, hitThisAttack, corpse;
         WardenState lastState = WardenState.Dormant;
 
         sealed class Pillar
         {
-            public Transform t; public Material m; public float x, rise, warnT = -1f, pulseT = -1f; public Transform burst; public bool hit;
+            public Transform t, body, floorMark, crack; public Material m; public float x, warnT = -1f, pulseT = -1f, fxT, debrisT;
+            public Transform burst; public bool hit; public BoxCollider colCol, stepCol; public int side, index;
+            public WardenPillarPhase last = WardenPillarPhase.Down;
+            public readonly List<Transform> seams = new(), floorSeams = new();
         }
 
         /// <inheritdoc/>
@@ -82,6 +89,8 @@ namespace Nucleo.World
         }
         /// <summary>True in phase 2.</summary>
         public bool Phase2 => brain != null && brain.Phase2;
+        /// <summary>The floor of his arena (room metres): the fight's camera keeps it in frame.</summary>
+        public float FrameFloor => floorY;
         /// <summary>Name of the current state (logs and captures).</summary>
         public string StateName => corpse ? "Corpse" : brain != null ? brain.State.ToString() : "?";
 
@@ -101,6 +110,8 @@ namespace Nucleo.World
             brain.PillarWarn += i => { if (i < pillars.Count) { pillars[i].warnT = 0f; Sfx(cfg.pillarWarnSound, cfg.pillarWarnVolume); } };
             brain.PillarPulse += OnPillarPulse;
             brain.Landed += OnLanded;
+            brain.PillarStruck += OnPillarStruck;
+            brain.Stunned += OnStunned;
             brain.Recomposed += () => Recomposed("Warden");
             if (Enum.TryParse(ZoneGame.QaArg("-nucleoBossAttack", ""), true, out WardenAttack fa)) brain.Forced = fa;
             float.TryParse(ZoneGame.QaArg("-nucleoBossKillAt", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out killAt);
@@ -442,15 +453,77 @@ namespace Nucleo.World
             }
             var zg = ZoneGame.Current;
             float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
+            float mult = brain.DamageMult;
             bool beaten = brain.Hit(dmg);
             crowd?.NoteHit();
             zg?.NotePunchLanded();
             flash = 0.12f;
             var hitAt = new Vector3(brain.X - punchFacing * cfg.bodyWidth * 0.4f, floorY + cfg.height * 0.45f, 0f);
-            game.Fx.Play("punch-hit", hitAt, 1.1f, punchFacing < 0, -1.3f);
-            Debug.Log($"[Warden] punched -{dmg:F2} health={brain.Health:F2} state={brain.State}");
+            game.Fx.Play("punch-hit", hitAt, mult > 1f ? 1.5f : 1.1f, punchFacing < 0, -1.3f);
+            if (mult > 1f) game.Fx.Play("hit-spark", hitAt + Vector3.up * 0.4f, 1.3f, punchFacing > 0, -1.3f);
+            Debug.Log($"[Warden] punched -{dmg * mult:F2} (x{mult:F0}) health={brain.Health:F2} state={brain.State}");
             if (beaten) BeginDefeat();
             return true;
+        }
+
+        // ------------------------------------------------------------------ from above: his head
+        /// <summary>The hero's feet came down on his head (a fall from a pillar or the Pisotón): stunned when it is ready
+        /// (a hit, ×2 from then on), a hit while he reels, or shrugged off (bounce sideways, no damage).</summary>
+        void CheckHead()
+        {
+            var b = game.PlayerBounds;
+            float feet = b.min.y, top = floorY + brain.Y + cfg.height;
+            float prev = prevFeetY; prevFeetY = feet;
+            if (headCd > 0f || corpse || defeatT >= 0f) return;
+            if (!WardenRules.LandsOnHead(b.center.x, b.extents.x, prev, feet, game.PlayerVelocity.y, brain.X, cfg.bodyWidth * 0.5f, top, cfg.headFrom, cfg.headBand)) return;
+            headCd = 0.12f;
+            var at = new Vector3(brain.X, top - 0.1f, -0.2f);
+            bool stomp = game.Stomping;
+            if (brain.HeadLanding())
+            {
+                crowd?.Cancel();
+                Debug.Log($"[Warden] head landing{(stomp ? " (stomp)" : "")}: stunned t={Time.time:F2}");
+                LandOnHead(at, stomp, "stun");
+                return;
+            }
+            if (brain.IsStunned && !brain.Deflects)
+            {
+                Debug.Log($"[Warden] head landing{(stomp ? " (stomp)" : "")} while stunned t={Time.time:F2}");
+                LandOnHead(at, stomp, "pogo");
+                return;
+            }
+            // shrugged off: the helm rings, he tosses the hero aside (away from his middle, or ahead of him)
+            int away = Mathf.Abs(b.center.x - brain.X) > 0.15f ? (b.center.x > brain.X ? 1 : -1) : brain.Facing;
+            game.BossHeadBounce(cfg.headHopSpeed * 0.8f, away * cfg.shrugPush, 0f);
+            game.Fx.Play("hit-spark", at, 1.1f, away < 0, -1.3f);
+            Sfx(cfg.shieldSound, cfg.shieldVolume);
+            shieldFlash = 0.15f;
+            Debug.Log($"[Warden] head landing shrugged off state={brain.State} t={Time.time:F2}");
+        }
+
+        void LandOnHead(Vector3 at, bool stomp, string why)
+        {
+            var zg = ZoneGame.Current;
+            float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult : cfg.punchDamage;
+            if (stomp && zg != null) dmg *= zg.StompCfg.stompDamageMult;
+            float mult = brain.DamageMult;
+            bool beaten = brain.Hit(dmg);
+            zg?.NotePunchLanded();
+            game.BossHeadBounce(cfg.headHopSpeed, 0f, why == "stun" ? 0.1f : 0.05f);
+            flash = 0.15f;
+            game.Shake(why == "stun" ? 0.3f : 0.15f);
+            game.Fx.Play("punch-hit", at, 1.5f, false, -1.3f);
+            game.Fx.Play("hit-spark", at + Vector3.up * 0.2f, 1.4f, true, -1.3f);
+            if (why == "stun") Sfx(cfg.stunSound, cfg.stunVolume);
+            else Sfx(cfg.shieldSound, cfg.shieldVolume * 0.6f);
+            Debug.Log($"[Warden] head hit ({why}) -{dmg * mult:F2} (x{mult:F0}) health={brain.Health:F2}");
+            if (beaten) BeginDefeat();
+        }
+
+        void OnStunned()
+        {
+            stunFxT = 0f;
+            game.Fx.Play("boss-quake", new Vector3(brain.X, floorY, 0f), 0.8f, false, -1.1f);
         }
 
         float shieldFlash;
@@ -528,7 +601,7 @@ namespace Nucleo.World
         void PilotReport(WardenState st)
         {
             int f = Time.frameCount;
-            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, brain.IsRecovering && !crowd.Busy, !crowd.Busy && !brain.Deflects, -brain.Facing, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
+            BossHazards.Target(f, new Vector2(brain.X, floorY + 1.2f), cfg.bodyWidth * 0.5f, (brain.IsRecovering || brain.IsStunned) && !crowd.Busy, !crowd.Busy && !brain.Deflects, -brain.Facing, minX, maxX, floorY, st.ToString(), brain.Phase2 ? 2 : 1);
             float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
             if (st is WardenState.BeamTelegraph or WardenState.Beam)
                 BossHazards.Report(f, 1, brain.BeamRect(floorY), left, st == WardenState.Beam ? Mathf.Max(0.05f, cfg.beamTime - brain.StateTime) : cfg.beamTime);
@@ -544,6 +617,11 @@ namespace Nucleo.World
                 float w = Mathf.Max(cfg.leapLandWidth, cfg.bodyWidth);
                 BossHazards.Report(f, 3, new Rect(brain.LeapToX - w * 0.5f, floorY, w, cfg.height),
                     tel ? left + cfg.leapTime * 0.55f : Mathf.Max(0f, cfg.leapTime * 0.55f - brain.StateTime), 0.3f);
+            }
+            if (st is WardenState.CrackTelegraph or WardenState.Crack)
+            {
+                float hx = brain.X + brain.Facing * (cfg.bodyWidth * 0.5f + cfg.crackHitWidth * 0.5f);
+                BossHazards.Report(f, 4, new Rect(hx - cfg.crackHitWidth * 0.5f, floorY, cfg.crackHitWidth, cfg.crackHitHeight), left, cfg.crackTime);
             }
             for (int i = 0; i < pillars.Count; i++)
             {
@@ -564,7 +642,12 @@ namespace Nucleo.World
             if (killAt > 0f && engaged && life >= killAt) { brain.Hit(1000f); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
 
             var hero = game.PlayerPosition;
-            if (!crowd.Tick(dt, brain.X, floorY, (brain.State == WardenState.Walk || brain.IsRecovering)) || brain.IsRecovering) brain.Tick(dt, hero.x); // his answer eats into a punish window, never into a walk
+            headCd -= dt;
+            CheckHead();
+            if (defeatT >= 0f) return;
+            var hb = game.PlayerBounds;
+            if (!crowd.Tick(dt, brain.X, floorY, (brain.State == WardenState.Walk || brain.IsRecovering)) || brain.IsRecovering || brain.IsStunned)
+                brain.Tick(dt, hero.x, hb.min.y - floorY, hb.extents.x); // his answer eats into a punish window, never into a walk
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
@@ -588,10 +671,67 @@ namespace Nucleo.World
                 case WardenState.Dormant:
                     anim.Play("Idle", true); anim.Speed = 0.5f;
                     break;
+                case WardenState.Walk when shakeOffT >= 0f && anim.Has("No"):
+                {
+                    // the follow-through of the stun: he shakes his head clear (the model's own "No"), then walks on
+                    if (anim.ClipName != "No") anim.Play("No", false, true);
+                    anim.Speed = 1.7f;
+                    shakeOffT += dt;
+                    targetLean = 3f * Mathf.Sin(shakeOffT * 9f) * Mathf.Max(0f, 1f - shakeOffT);
+                    if (anim.Finished || shakeOffT > 1.1f) shakeOffT = -1f;
+                    break;
+                }
                 case WardenState.Walk:
                 {
                     bool moving = Mathf.Abs(hero.x - brain.X) > cfg.keepDistance + 0.3f && (hero.x > brain.X) == (brain.Facing > 0);
-                    anim.Play(moving ? "Walk" : "Idle", true); anim.Speed = moving ? 0.8f : 0.8f;
+                    anim.Play(moving ? "Walk" : "Idle", true); anim.Speed = moving ? 1.25f : 0.8f;
+                    break;
+                }
+                case WardenState.CrackApproach:
+                    // he strides to the pillar, leaning into it
+                    anim.Play("Walk", true); anim.Speed = 1.8f;
+                    targetLean = 7f; glow = 0.3f; lensGlow = 0.5f;
+                    break;
+                case WardenState.CrackTelegraph:
+                    // the shield set against the pillar: the gauntlet drawn back (the bash's windup), runes lit, dust off the pillar
+                    anim.Play("Punch", false, brain.StateTime < 0.02f); anim.Seek(0.35f * Mathf.Sqrt(k)); anim.Speed = 0f;
+                    glow = 0.3f + 0.7f * k; lensGlow = 0.5f + 0.5f * k; targetLean = -8f * k;
+                    Sparks(0.2f - 0.1f * k, transform.position + new Vector3(-brain.Facing * 0.6f, cfg.height * 0.5f, 0f));
+                    break;
+                case WardenState.Crack:
+                {
+                    anim.Seek(0.35f + 0.35f * Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, cfg.crackTime)));
+                    glow = 1f; lensGlow = 1f; targetLean = 16f;
+                    float hx = brain.X + brain.Facing * (cfg.bodyWidth * 0.5f + cfg.crackHitWidth * 0.5f);
+                    if (WardenRules.Touches(hx, floorY, cfg.crackHitWidth, cfg.crackHitHeight, HeroRect())) Hurt(brain.X, cfg.damage);
+                    break;
+                }
+                case WardenState.CrackRecover:
+                    anim.Seek(0.7f + 0.3f * rec);
+                    targetLean = 16f * (1f - rec) * (1f - rec);
+                    break;
+                case WardenState.Stunned:
+                {
+                    // reeling: the helm rang, he staggers back (the model's own Death clip, only its first part: knees
+                    // buckling, arms dropping), sways dazed with his eye flickering, and in the last stunRecover rises back
+                    float st0 = brain.StateTime, rcv = Mathf.Max(0.05f, cfg.stunRecover), end = cfg.stunTime;
+                    const float Reel = 0.22f, Deep = 0.34f;
+                    float ph;
+                    if (st0 < Reel) { float u = st0 / Reel; ph = Deep * (1f - (1f - u) * (1f - u)); }                // fast back, easing out
+                    else if (st0 < end - rcv) ph = Deep - 0.04f + 0.04f * Mathf.Cos((st0 - Reel) * 5.5f);            // dazed sway
+                    else { float u = Mathf.Clamp01((st0 - (end - rcv)) / rcv); ph = Deep * (1f - u * u * (3f - 2f * u)); } // pulls himself up
+                    if (anim.Has("Death")) { anim.Play("Death", false); anim.Seek(ph); anim.Speed = 0f; }
+                    targetLean = -10f * (ph / Deep) + 3f * Mathf.Sin(st0 * 6f) * (st0 < end - rcv ? 1f : 0f);
+                    lensGlow = Mathf.Repeat(life * 7f, 1f) < 0.5f ? 0.05f : 0.6f; glow = 0.15f;
+                    stunFxT -= dt;
+                    if (stunFxT <= 0f && st0 < end - rcv)
+                    {
+                        // little rune sparks circling over the dented helm
+                        stunFxT = 0.12f;
+                        float a = life * 9f;
+                        game.Fx.Play("hit-spark", new Vector3(brain.X + Mathf.Cos(a) * 0.6f, floorY + cfg.height + 0.25f + Mathf.Sin(a) * 0.15f, -0.3f), 0.55f, Mathf.Cos(a) > 0f, -1.3f);
+                    }
+                    if (st0 + dt >= end) shakeOffT = 0f;
                     break;
                 }
                 case WardenState.Awaken:
@@ -667,8 +807,8 @@ namespace Nucleo.World
                 glow = warn ? 0.4f + 0.6f * w : crowd.Guard.State == CrowdGuardState.Burst ? 1f : 0.3f;
                 lensGlow = warn ? 0.6f + 0.6f * w : 1f;
             }
-            if (brain.IsTelegraph || st == WardenState.Walk) hitThisAttack = false;
-            lean = Mathf.MoveTowards(lean, targetLean, dt * (brain.IsActive ? 200f : 80f));
+            if (brain.IsTelegraph || st == WardenState.Walk || st == WardenState.CrackApproach) hitThisAttack = false;
+            lean = Mathf.MoveTowards(lean, targetLean, dt * (brain.IsActive || st == WardenState.Stunned ? 200f : 80f));
             Face(brain.Facing);
             anim.Tick(dt);
             Place();
@@ -726,8 +866,19 @@ namespace Nucleo.World
 
         void OnEnter(WardenState s)
         {
+            if (s != WardenState.Walk) shakeOffT = -1f;
             switch (s)
             {
+                case WardenState.CrackApproach:
+                    Debug.Log($"[Warden] crack approach pillar={brain.CrackTarget} t={Time.time:F2}");
+                    break;
+                case WardenState.CrackTelegraph:
+                    Debug.Log($"[Warden] telegraph crack pillar={brain.CrackTarget} t={Time.time:F2} tel={brain.TelegraphTime:F2}");
+                    Sfx(cfg.bashTellSound, cfg.bashTellVolume);
+                    break;
+                case WardenState.Stunned:
+                    Debug.Log($"[Warden] stunned t={Time.time:F2}");
+                    break;
                 case WardenState.BeamTelegraph:
                     Debug.Log($"[Warden] telegraph beam {(brain.BeamHigh ? "high" : "low")} t={Time.time:F2} tel={brain.TelegraphTime:F2}");
                     if (brain.BeamHigh) Sfx(cfg.beamHighTellSound, cfg.beamHighTellVolume); else Sfx(cfg.beamLowTellSound, cfg.beamLowTellVolume);
@@ -754,6 +905,7 @@ namespace Nucleo.World
                 case WardenState.BeamRecover:
                 case WardenState.BashRecover:
                 case WardenState.LeapRecover:
+                case WardenState.CrackRecover:
                     Debug.Log($"[Warden] recover (punish) {s} t={Time.time:F2}");
                     break;
             }
@@ -768,29 +920,85 @@ namespace Nucleo.World
             game.Fx.Play("boss-quake", new Vector3(x, floorY, 0f), 1.1f, false, -1.1f);
         }
 
-        // ------------------------------------------------------------------ phase 2: rune pillars
+        // ------------------------------------------------------------------ phase 2: rune pillars (platforms)
+        // Each pillar: a carved column with a capital slab on top (the standable top) and a fallen drum at its foot toward
+        // the middle of the arena (the step up), built once; it lives under the floor while down and grinds up out of it.
+        // Its two solid boxes follow the brain's rects (WardenPillarSet). Tells: the floor cracks with rune light and spurts
+        // dust before a rise; cracks race up the column before it crumbles.
         void OnPillarsRise(float[] xs)
         {
             Debug.Log($"[Warden] pillars rise {string.Join(",", Array.ConvertAll(xs, v => v.ToString("F1")))}");
-            Sfx(cfg.pillarsRiseSound, cfg.pillarsRiseVolume);
+            var set = brain.Pillars;
             for (int i = 0; i < xs.Length; i++)
             {
                 var m = Carved("4f4b52", "77716a", "9d9581", "c4baa0", 0.7f);
                 var root = new GameObject("RunePillar").transform;
-                root.position = new Vector3(xs[i], floorY, 1.1f);
-                Put(root, "pillar-stone", new Vector3(1.05f, 3.4f, 1.05f), Vector3.zero, Quaternion.Euler(0f, 20f * i, 0f), m, true);
-                Put(root, "Rock_Medium_1", new Vector3(1.5f, 0.6f, 1.4f), Vector3.zero, Quaternion.Euler(0f, 33f * i, 0f), m, true);
-                var cap = Put(root, "rock_tallC", new Vector3(0.4f, 0.8f, 0.4f), new Vector3(0f, 3.35f, 0f), Quaternion.identity, rune, true);
+                root.position = new Vector3(xs[i], floorY, Z);
+                var p = new Pillar { t = root, m = m, x = xs[i], index = i, side = set != null && i < set.Count ? set.Pillars[i].StepSide : 1 };
+                p.body = new GameObject("Body").transform; p.body.SetParent(root, false);
+                float w = cfg.pillarWidth, h = cfg.pillarHeight, cap = 0.32f;
+                // the column (Kenney's carved pillar: plinth, shaft, mouldings) and its capital slab: the top he stands on
+                Put(p.body, "pillar-stone", new Vector3(w * 0.82f, h - cap + 0.05f, w * 0.82f), Vector3.zero, Quaternion.Euler(0f, 15f + 20f * i, 0f), m, true);
+                Put(p.body, "stone_largeA", new Vector3(w * 1.06f, cap, w * 1.0f), new Vector3(0f, h - cap * 0.5f, 0f), Quaternion.Euler(0f, 6f * (i % 2 == 0 ? 1 : -1), 0f), m);
+                // a rune carved down the column's face: it is what lights for the warning and the pulse
+                Put(p.body, "rock_tallC", new Vector3(0.22f, h * 0.55f, 0.16f), new Vector3(0f, h * 0.22f, -w * 0.42f), Quaternion.identity, rune, true);
+                // the drum: a broken piece of an older column lying at its foot, a flat top to step on
+                float dx = p.side * (w * 0.5f + cfg.stepWidth * 0.5f);
+                var drum = new GameObject("Drum").transform; drum.SetParent(p.body, false);
+                drum.localPosition = new Vector3(dx, 0f, 0f);
+                // a drum of the same column, fallen on its side (it reads as a piece of the pillar, not a rock)
+                Put(drum, "pillar-stone", new Vector3(cfg.stepHeight * 1.05f, cfg.stepWidth * 1.02f, w * 0.85f), new Vector3(0f, cfg.stepHeight * 0.5f, 0.05f),
+                    Quaternion.Euler(8f * i, 0f, 90f), m);
+                PartMesh(drum, ProcMesh.Rock(4610 + i, new Vector3(0.6f, 0.45f, 0.7f), 1, 0.2f, 0.6f), m,
+                    new Vector3(-p.side * cfg.stepWidth * 0.1f, 0.2f, -0.75f), Quaternion.Euler(0f, 0f, 15f));
+                for (int k = 0; k < 2; k++) // loose stones at the foot
+                    PartMesh(p.body, ProcMesh.Rock(4620 + i * 3 + k, Vector3.one * (0.4f + 0.1f * k), 1, 0.25f), m,
+                        new Vector3(-p.side * (w * 0.55f + 0.2f * k), 0.18f, -0.75f + 0.5f * k), Quaternion.Euler(0f, 0f, 30f * k));
+                // cracks of his strike: rune light breaking out of the column's face, three steps up
+                p.crack = new GameObject("Cracks").transform; p.crack.SetParent(p.body, false);
+                for (int k = 0; k < 3; k++)
+                {
+                    var r = PartMesh(p.crack, ProcMesh.Spike(4630 + i * 5 + k, h * (0.38f + 0.08f * k), 0.08f), rune,
+                        new Vector3((k - 1) * w * 0.22f, h * (0.08f + 0.27f * k), -w * 0.47f), Quaternion.Euler(0f, 0f, (k % 2 == 0 ? 1 : -1) * (10f + 9f * k)));
+                    r.transform.localScale = new Vector3(1f, 0f, 1f);
+                    p.seams.Add(r.transform);
+                }
+                // the floor's tell: rune seams breaking the floor across the spot (lying flat, in front, three steps)
+                p.floorMark = new GameObject("FloorCracks").transform; p.floorMark.SetParent(root, false);
+                p.floorMark.localPosition = new Vector3(p.side * cfg.stepWidth * 0.5f, 0.03f, 0f);
+                for (int k = 0; k < 4; k++)
+                {
+                    var r = PartMesh(p.floorMark, ProcMesh.Spike(4650 + i * 7 + k, (w + cfg.stepWidth) * (0.28f + 0.06f * k), 0.07f), rune,
+                        new Vector3((k - 1.5f) * 0.5f, 0f, -0.9f + 0.3f * (k % 2)), Quaternion.Euler(0f, 0f, 90f + (k % 2 == 0 ? 1 : -1) * (12f + 14f * k)));
+                    r.transform.localScale = new Vector3(1f, 0f, 1f);
+                    p.floorSeams.Add(r.transform);
+                }
+                // the rune pulse
                 var burst = new GameObject("Pulse").transform; burst.SetParent(root, false);
+                burst.localPosition = new Vector3(0f, 0f, -0.2f);
                 burst.gameObject.AddComponent<MeshFilter>().sharedMesh = BeamMesh(4400 + i, 1f, 0.5f);
                 burst.gameObject.AddComponent<MeshRenderer>().sharedMaterial = rune;
                 burst.localRotation = Quaternion.Euler(0f, 0f, 90f);
                 burst.gameObject.SetActive(false);
-                pillars.Add(new Pillar { t = root, m = m, x = xs[i], burst = burst });
+                p.burst = burst;
+                // the solids (Default layer: the hero's ground), sized every frame from the brain's rects
+                p.colCol = new GameObject("ColumnSolid").AddComponent<BoxCollider>(); p.colCol.transform.SetParent(root, false);
+                p.stepCol = new GameObject("DrumSolid").AddComponent<BoxCollider>(); p.stepCol.transform.SetParent(root, false);
+                p.colCol.enabled = p.stepCol.enabled = false;
+                p.body.gameObject.SetActive(false);
+                pillars.Add(p);
                 live.Add(root.gameObject);
-                game.Fx.Play("dust-poof", new Vector3(xs[i], floorY, 0f), 1.2f, false, -1.1f);
-                _ = cap;
             }
+        }
+
+        static MeshRenderer PartMesh(Transform parent, Mesh mesh, Material mat, Vector3 at, Quaternion rot)
+        {
+            var go = new GameObject(mesh != null ? mesh.name : "Part");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = at; go.transform.localRotation = rot;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat;
+            return r;
         }
 
         void OnPillarPulse(int i)
@@ -802,14 +1010,79 @@ namespace Nucleo.World
             game.Fx.Play("boss-quake", new Vector3(p.x, floorY, 0f), 1f, false, -1.1f);
         }
 
+        void OnPillarStruck(int i)
+        {
+            if (i >= pillars.Count) return;
+            var p = pillars[i];
+            Debug.Log($"[Warden] pillar {i} struck t={Time.time:F2}");
+            Sfx(cfg.bashSound, cfg.bashVolume * 0.8f);
+            Sfx(cfg.pillarCrackSound, cfg.pillarCrackVolume);
+            game.Shake(0.18f);
+            float face = brain.X < p.x ? p.x - cfg.pillarWidth * 0.5f - (p.side < 0 ? cfg.stepWidth : 0f) : p.x + cfg.pillarWidth * 0.5f + (p.side > 0 ? cfg.stepWidth : 0f);
+            game.Fx.Play("hit-spark", new Vector3(face, floorY + 1.6f, -0.4f), 1.4f, brain.X > p.x, -1.3f);
+            game.Fx.Play("dust-poof", new Vector3(face, floorY + 1.2f, -0.4f), 1.1f, brain.X > p.x, -1.2f);
+        }
+
+        // A stone thrown off a pillar (grinding up, cracking or breaking apart): falls with gravity, puffs on the floor.
+        void Debris(Pillar p, Vector3 at, Vector3 v, float size, int seed)
+        {
+            var go = new GameObject("PillarDebris");
+            go.transform.position = at;
+            go.transform.rotation = Quaternion.Euler(seed * 37f, seed * 53f, seed * 71f);
+            go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(seed, Vector3.one * size, 1, 0.22f);
+            go.AddComponent<MeshRenderer>().sharedMaterial = p.m;
+            go.AddComponent<ForemanDebris>().Init(v, floorY);
+            live.Add(go);
+        }
+
         void UpdatePillars(float dt)
         {
-            foreach (var p in pillars)
+            var set = brain.Pillars;
+            for (int i = 0; i < pillars.Count; i++)
             {
-                if (p.t == null) continue;
-                p.rise = Mathf.MoveTowards(p.rise, 1f, dt / Mathf.Max(0.1f, cfg.awakenTime));
-                float e = 1f - (1f - p.rise) * (1f - p.rise);
-                p.t.localScale = new Vector3(1f, Mathf.Max(0.02f, e), 1f);
+                var p = pillars[i];
+                if (p.t == null || set == null || i >= set.Count) continue;
+                var bp = set.Pillars[i];
+                var ph = bp.Phase;
+                if (ph != p.last) OnPillarPhase(p, p.last, ph);
+                p.last = ph;
+                float k01 = set.Rise01(i), H = cfg.pillarHeight;
+                // the body rides up out of the floor (never scaled): grinding judder sideways while it rises
+                float judder = ph == WardenPillarPhase.Rising ? Mathf.Sin(life * 61f) * 0.035f * (1f - k01) : 0f;
+                float crackShake = ph == WardenPillarPhase.Cracking ? Mathf.Sin(life * 47f) * 0.05f * Mathf.Clamp01(bp.T / Mathf.Max(0.05f, cfg.pillarCrackWarn)) : 0f;
+                p.body.localPosition = new Vector3(judder + crackShake, -(1f - k01) * (H + 0.15f), 0f);
+                // solids
+                var col = set.Column(i); var stp = set.Step(i);
+                SetSolid(p.colCol, p.t, col, bp.Solid && col.height > 0.05f);
+                SetSolid(p.stepCol, p.t, stp, bp.Solid && stp.height > 0.05f);
+                // the floor's tell before a rise: seams in three steps, dust spurts and pebbles hopping
+                bool warnFloor = ph == WardenPillarPhase.Warn;
+                float wk = warnFloor ? Mathf.Clamp01(bp.T / Mathf.Max(0.05f, cfg.pillarRiseWarn)) : ph == WardenPillarPhase.Rising ? 1f - Mathf.Clamp01(bp.T / 0.25f) : 0f;
+                float wstep = Mathf.Ceil(wk * 3f) / 3f;
+                for (int k = 0; k < p.floorSeams.Count; k++) p.floorSeams[k].localScale = new Vector3(1f, wk > 0f && wstep >= (k + 1) / 4f - 0.01f ? 1f : 0f, 1f);
+                var (fa, fb) = set.Footprint(i);
+                p.fxT -= dt;
+                if ((warnFloor || ph == WardenPillarPhase.Rising) && p.fxT <= 0f)
+                {
+                    p.fxT = warnFloor ? 0.09f : 0.07f;
+                    float rx = Mathf.Lerp(fa, fb, Mathf.Repeat(life * 3.7f + i * 0.31f, 1f));
+                    game.Fx.Play("dust-poof", new Vector3(rx, floorY, -0.6f), warnFloor ? 0.45f + 0.3f * wk : 0.8f, Mathf.Sin(life * 13f) > 0f, -1.1f);
+                }
+                p.debrisT -= dt;
+                if (p.debrisT <= 0f)
+                {
+                    int seed = 4700 + Mathf.FloorToInt(life * 97f) % 400;
+                    float side = Mathf.Sin(life * 29f + i) > 0f ? 1f : -1f;
+                    if (warnFloor) { p.debrisT = 0.16f; Debris(p, new Vector3(Mathf.Lerp(fa, fb, 0.5f + 0.4f * side * Mathf.Sin(life * 7f)), floorY + 0.1f, -0.5f), new Vector3(side * 0.6f, 2.2f + wk, 0f), 0.16f, seed); }
+                    else if (ph == WardenPillarPhase.Rising) { p.debrisT = 0.11f; Debris(p, new Vector3(p.x + side * cfg.pillarWidth * 0.45f, floorY + H * k01, -0.4f), new Vector3(side * 1.6f, 1.2f, 0f), 0.2f + 0.08f * (seed % 3), seed); }
+                    else if (ph == WardenPillarPhase.Cracking) { p.debrisT = 0.08f; Debris(p, new Vector3(p.x + side * cfg.pillarWidth * 0.4f, floorY + H * (0.4f + 0.5f * Mathf.Repeat(life * 5f, 1f)), -0.5f), new Vector3(side * 1.2f, 0.6f, 0f), 0.15f, seed); }
+                    else p.debrisT = 0.1f;
+                }
+                // cracks race up the column (three steps) while it is struck
+                float ck = ph == WardenPillarPhase.Cracking ? Mathf.Clamp01(bp.T / Mathf.Max(0.05f, cfg.pillarCrackWarn)) : 0f;
+                float cstep = Mathf.Ceil(ck * 3f) / 3f;
+                for (int k = 0; k < p.seams.Count; k++) p.seams[k].localScale = new Vector3(1f, ck > 0f && cstep >= (k + 1) / 3f - 0.01f ? 1f : 0f, 1f);
+                // the rune pulse (only a standing pillar pulses)
                 float glow = 0.7f;
                 if (p.warnT >= 0f)
                 {
@@ -817,7 +1090,7 @@ namespace Nucleo.World
                     float k = Mathf.Clamp01(p.warnT / Mathf.Max(0.1f, cfg.Telegraph(cfg.pillarWarn, true)));
                     glow = 0.8f + 1.2f * k;
                     p.m.SetColor("_Emission", RuneCol * (0.15f + 0.5f * k) * (0.8f + 0.2f * Mathf.Sin(life * 40f)));
-                    if (Mathf.Repeat(p.warnT, 0.18f) < dt) game.Fx.Play("hit-spark", new Vector3(p.x + Mathf.Sin(life * 21f) * 0.4f, floorY + 3.4f * k, 0f), 0.6f, false, -1.3f);
+                    if (Mathf.Repeat(p.warnT, 0.18f) < dt) game.Fx.Play("hit-spark", new Vector3(p.x + Mathf.Sin(life * 21f) * 0.4f, floorY + cfg.pillarPulseHeight * k, 0f), 0.6f, false, -1.3f);
                 }
                 if (p.pulseT >= 0f)
                 {
@@ -829,7 +1102,65 @@ namespace Nucleo.World
                     if (k < 1f && !p.hit && WardenRules.Touches(p.x, floorY, cfg.pillarPulseWidth, cfg.pillarPulseHeight, HeroRect())) { p.hit = true; game.HurtPlayer(p.x, cfg.damage); }
                     if (k >= 1f) { p.pulseT = -1f; p.m.SetColor("_Emission", Color.black); }
                 }
+                if (ph == WardenPillarPhase.Cracking) glow = 1.2f + 0.8f * ck;
                 p.m.SetFloat("_CrackGlow", glow);
+            }
+        }
+
+        static void SetSolid(BoxCollider box, Transform root, Rect r, bool on)
+        {
+            box.enabled = on;
+            if (!on) return;
+            box.transform.position = new Vector3(r.center.x, root.position.y + r.height * 0.5f + (r.yMin - 0f), 0f);
+            box.size = new Vector3(r.width, Mathf.Max(0.01f, r.height), 3f);
+        }
+
+        void OnPillarPhase(Pillar p, WardenPillarPhase from, WardenPillarPhase to)
+        {
+            var (fa, fb) = brain.Pillars.Footprint(p.index);
+            switch (to)
+            {
+                case WardenPillarPhase.Warn:
+                    p.body.gameObject.SetActive(true);
+                    p.debrisT = 0f; p.fxT = 0f;
+                    game.Shake(0.06f);
+                    Sfx(cfg.pillarWarnSound, cfg.pillarWarnVolume * 0.8f);
+                    break;
+                case WardenPillarPhase.Rising:
+                    Debug.Log($"[Warden] pillar {p.index} rising t={Time.time:F2}");
+                    p.body.gameObject.SetActive(true);
+                    Sfx(cfg.pillarsRiseSound, cfg.pillarsRiseVolume);
+                    game.Shake(0.12f);
+                    game.Fx.Play("dust-poof", new Vector3(fa, floorY, -0.6f), 1.1f, true, -1.1f);
+                    game.Fx.Play("dust-poof", new Vector3(fb, floorY, -0.6f), 1.1f, false, -1.1f);
+                    break;
+                case WardenPillarPhase.Standing:
+                    game.Shake(0.1f);
+                    Sfx(cfg.landSound, cfg.landVolume * 0.35f);
+                    game.Fx.Play("dust-poof", new Vector3((fa + fb) * 0.5f, floorY, -0.6f), 1.2f, false, -1.1f);
+                    break;
+                case WardenPillarPhase.Crumbling:
+                {
+                    Debug.Log($"[Warden] pillar {p.index} crumbles t={Time.time:F2}");
+                    p.body.gameObject.SetActive(false);
+                    p.warnT = -1f; p.pulseT = -1f; p.burst.gameObject.SetActive(false);
+                    Sfx(cfg.pillarCrumbleSound, cfg.pillarCrumbleVolume);
+                    game.Shake(0.22f);
+                    // it breaks into drums and chunks that fall where they stood (the top ones a little outward)
+                    float H = cfg.pillarHeight;
+                    for (int k = 0; k < 6; k++)
+                    {
+                        float u = (k + 0.5f) / 6f, sx = (k % 2 == 0 ? 1f : -1f) * (0.3f + 0.15f * (k % 3));
+                        Debris(p, new Vector3(p.x + sx * cfg.pillarWidth * 0.4f, floorY + H * u, -0.2f), new Vector3(sx * (0.8f + 1.5f * u), 0.5f + 1.5f * u, 0f),
+                            0.55f + 0.25f * ((k + 1) % 2), 4800 + p.index * 11 + k);
+                    }
+                    float dxs = p.x + p.side * (cfg.pillarWidth * 0.5f + cfg.stepWidth * 0.5f);
+                    Debris(p, new Vector3(dxs, floorY + cfg.stepHeight * 0.6f, -0.2f), new Vector3(p.side * 1.2f, 1.4f, 0f), 0.7f, 4870 + p.index);
+                    for (int k = 0; k < 4; k++)
+                        game.Fx.Play("dust-poof", new Vector3(Mathf.Lerp(fa, fb, k / 3f), floorY + (k % 2) * 1.2f, -0.6f), 1.3f, k % 2 == 0, -1.1f);
+                    for (int k = 0; k < p.seams.Count; k++) p.seams[k].localScale = new Vector3(1f, 0f, 1f);
+                    break;
+                }
             }
         }
 
@@ -838,6 +1169,7 @@ namespace Nucleo.World
         {
             float t0 = defeatT; defeatT += dt;
             UpdateTells(false, false, false, 0f);
+            UpdatePillars(dt);
             // the runes go out one by one: lens, helm, arms, shield, body, legs (and the pillars with them)
             for (int i = 0; i < runeOrder.Length; i++)
             {

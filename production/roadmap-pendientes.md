@@ -22,7 +22,7 @@
    - **L8:** en fase 2 se rompe un islote; pegarle en la cabeza en el aire la derriba. **Hecho** en la rama `l8-mecanica` (design/combate/jefes-mecanicas.md; pruebas en production/qa/evidence/l8-mecanica/); falta probarlo a mano.
    - **M3:** en fase 2 sube el agua y parte del combate es nadando.
    - **F6:** si su embestida pasa por un crisol lleno, se quema y queda aturdido.
-   - **R9:** los pilares de la fase 2 sirven de plataformas para atacarle desde arriba.
+   - **R9:** los pilares de la fase 2 sirven de plataformas para atacarle desde arriba. **Hecho** en la rama `r9-mecanica` (columna con tambor caído; caerle en la cabeza lo aturde 1,5 s con ×2; parte el pilar donde se acampa y vuelve a subir; pruebas en production/qa/evidence/r9-mecanica/); falta probarlo a mano.
    - **N2:** en la fase 3, un momento en que copia la última habilidad que usó el jugador.
 2c. **Arte del final** **[HECHO 2026-12-05, fusionado]**:
    - **N3:** el corazón del gigante, enorme en el fondo, latiendo en rojo y ámbar, con venas de luz por las paredes y luz que sube desde abajo. El latido del núcleo, en su punto más fuerte.

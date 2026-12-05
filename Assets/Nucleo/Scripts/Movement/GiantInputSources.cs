@@ -153,7 +153,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp, JumpTo, JumpPunch }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp, JumpTo, JumpPunch, PounceBoss }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -217,6 +217,27 @@ namespace Nucleo.Movement
                     i.punchPressed = el >= Mathf.Abs(s.value) && el < Mathf.Abs(s.value) + 0.05f;
                     done = el > Mathf.Max(0.9f, Mathf.Abs(s.value) + 0.3f);
                     break;
+                case Kind.PounceBoss:
+                {
+                    // R9 (jefes-mecanicas.md): from a pillar top, wait (|value| s at most) until the boss is within
+                    // PounceReach, then jump at him steering over his head; value > 0: Pisotón once over him, value < 0:
+                    // just fall onto his head. Then keep over him (the bounces: a pogo) until done.
+                    float tx = targetX != null ? targetX() : x, d = tx - x;
+                    if (pounceAt < 0f)
+                    {
+                        if (Mathf.Abs(d) <= PounceReach || el > Mathf.Abs(s.value)) { if (pounceSeen < 0f) pounceSeen = time; }
+                        else pounceSeen = -1f;
+                        if (pounceSeen >= 0f && (time - pounceSeen >= PounceDelay || el > Mathf.Abs(s.value))) { pounceAt = time; pounceStomped = false; pounceSeen = -1f; }
+                        break;
+                    }
+                    float pe = time - pounceAt;
+                    i.jumpHeld = pe < 0.4f;
+                    if (Mathf.Abs(d) > 0.15f) i.move = Mathf.Sign(d) * Mathf.Clamp01(Mathf.Abs(d) / 0.8f);
+                    if (s.value > 0f && !pounceStomped && pe > 0.2f && Mathf.Abs(d) < 0.45f) { i.vertical = -1f; i.punchPressed = true; pounceStomped = true; }
+                    done = pe > PounceTime;
+                    if (done) pounceAt = -1f;
+                    break;
+                }
                 case Kind.Stomp:
                     // Pisotón (pisoton.md 3.2): after value seconds, down + punch (the giant must be in the air by then)
                     i.jumpPressed = el < 0.05f; i.jumpHeld = el < 0.3f; // from the ground it jumps first (in the air this is a no-op)
@@ -327,7 +348,11 @@ namespace Nucleo.Movement
             return Edges(i);
         }
 
-        float jumpTime = -1f, lastX = -1e9f;
+        float jumpTime = -1f, lastX = -1e9f, pounceAt = -1f;
+        bool pounceStomped;
+        /// <summary>PounceBoss: the boss is close enough to jump at (m), and how long the step lasts after the jump (s).</summary>
+        public float PounceReach = 5.6f, PounceTime = 0.9f, PounceDelay = 0.25f;
+        float pounceSeen = -1f;
         /// <summary>StompOver: how far before the target x the pilot hops (m).</summary>
         public float StompLead = 1.5f;
         int stompN; float stompAt, stompLastY;

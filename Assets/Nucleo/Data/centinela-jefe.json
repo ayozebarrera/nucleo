@@ -10,22 +10,33 @@
 
   "height": 4.4, "bodyWidth": 1.9,
 
-  "walkSpeed": 1.5, "keepDistance": 5,
-  "firstAttackDelay": 1.5, "attackGap": 1.1,
+  "_speed": "Ritmo del juego (docs/preferencias-desarrollador.md): short tells, quick gaps; before 1.5 / 1.5 / 1.1 / 1.0 / 0.8 / 1.0 / 1.6 / 0.9",
+  "walkSpeed": 2.4, "keepDistance": 5,
+  "firstAttackDelay": 0.9, "attackGap": 0.75,
   "turnDelay": 0.6, "aboveMargin": 0.4,
 
-  "beamTelegraph": 1.0, "beamTime": 0.45, "beamRecover": 1.05,
+  "beamTelegraph": 0.75, "beamTime": 0.45, "beamRecover": 1.05,
   "beamLowBottom": 0.15, "beamHighBottom": 2.55, "beamThickness": 0.85, "beamStart": 0.9, "beamMinDistance": 3,
 
-  "bashTelegraph": 0.8, "bashTime": 0.22, "bashRecover": 1.0,
+  "bashTelegraph": 0.6, "bashTime": 0.22, "bashRecover": 1.0,
   "bashRange": 4.5, "bashReach": 2.2, "bashWidth": 2.4, "bashHeight": 2.8, "bashLunge": 1.2,
 
-  "leapTelegraph": 1.0, "leapTime": 0.75, "leapHeight": 4, "leapRecover": 1.05,
+  "leapTelegraph": 0.75, "leapTime": 0.7, "leapHeight": 4, "leapRecover": 1.05,
   "leapMinDistance": 6, "leapLandWidth": 3, "leapLandHeight": 1.6, "leapWallMargin": 1.5,
 
-  "pillarCount": 4, "awakenTime": 1.6, "pillarMargin": 3.5,
-  "pillarFirstDelay": 1.2, "pillarCycle": 6.5, "pillarStagger": 0.7, "pillarWarn": 0.9, "pillarPulseTime": 0.3,
-  "pillarPulseWidth": 2.6, "pillarPulseHeight": 3.2,
+  "_pillars": "jefes-mecanicas.md R9: two pillars with a drum at their foot are platforms; his head is the weak spot from above",
+  "pillarCount": 2, "awakenTime": 1.4, "pillarMargin": 7,
+  "pillarSpots": [31, 52],
+  "pillarWidth": 1.8, "pillarHeight": 3.0, "stepWidth": 1.6, "stepHeight": 1.3,
+  "pillarRiseWarn": 0.45, "pillarRise": 0.9, "pillarRiseStagger": 0.3, "pillarRiseJolts": 4, "pillarRiseCatch": 0.25,
+  "pillarClear": 0.3, "standTolerance": 0.2,
+  "pillarCrackWarn": 0.35, "pillarCrumble": 0.5, "pillarReform": 5,
+  "campTime": 0.4, "crackApproachSpeed": 3.6, "crackApproachMax": 4, "crackReach": 0.35,
+  "crackTelegraph": 0.7, "crackTime": 0.18, "crackRecover": 0.9, "crackHitWidth": 2.2, "crackHitHeight": 2.6,
+  "headFrom": 0.1, "headBand": 0.9, "headHopSpeed": 9,
+  "stunTime": 1.5, "stunMult": 2, "stunRecover": 0.35, "stunCooldown": 3, "stunHits": 4, "shrugPush": 5,
+  "pillarFirstDelay": 1.0, "pillarCycle": 6.0, "pillarStagger": 0.6, "pillarWarn": 0.7, "pillarPulseTime": 0.3,
+  "pillarPulseWidth": 2.6, "pillarPulseHeight": 2.2,
 
   "runeOutStep": 0.35,
 
@@ -45,6 +56,9 @@
   "defeatSound": "ultimo_defeat", "defeatVolume": 0.8,
   "runeOutSound": "ultimo_rune_out", "runeOutVolume": 0.5,
   "kneelSound": "ultimo_kneel", "kneelVolume": 0.8,
+  "pillarCrackSound": "ultimo_pillar_crack", "pillarCrackVolume": 0.8,
+  "pillarCrumbleSound": "ultimo_pillar_crumble", "pillarCrumbleVolume": 0.8,
+  "stunSound": "ultimo_stun", "stunVolume": 0.9,
   "crowd": { "hits": 2, "chainGap": 1.0, "closeRange": 2.2, "closeTime": 1.5, "telegraph": 0.5, "active": 0.15, "recover": 1.5,
              "minFree": 0.6, "cooldown": 0.8, "reach": 2.4, "height": 1.4, "damage": 1,
              "warnSound": "tell_ultimo_bash", "burstSound": "ultimo_land", "warnVolume": 0.7, "burstVolume": 0.7,

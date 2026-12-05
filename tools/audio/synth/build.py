@@ -206,6 +206,7 @@ JEFES = {
     "tell_ultimo_bash": T_TELL, "ultimo_bash": T_ACT, "tell_ultimo_leap": T_TELL, "ultimo_land": T_BIG,
     "ultimo_awaken": T_ACT, "ultimo_pillars_rise": T_ACT, "ultimo_pillar_warn": T_TELL, "ultimo_pillar_pulse": T_ACT,
     "ultimo_defeat": T_BIG, "ultimo_rune_out": T_SOFT, "ultimo_kneel": T_ACT,
+    "ultimo_pillar_crack": T_ACT, "ultimo_pillar_crumble": T_ACT, "ultimo_stun": T_ACT,
     "tell_ahogado_rise": T_TELL, "ahogado_sink": T_ACT, "ahogado_emerge": T_BIG, "tell_ahogado_sweep": T_TELL,
     "ahogado_sweep": T_ACT, "tell_ahogado_spit": T_TELL, "ahogado_spit": T_TELL, "ahogado_glob": T_STEP,
     "ahogado_phase": T_ACT, "ahogado_defeat": T_BIG,

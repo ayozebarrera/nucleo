@@ -235,6 +235,55 @@ def ultimo_kneel():
     return _soft(_finish(x, r, 0.2, 1.4), 4800)
 
 
+def ultimo_pillar_crack():
+    """R9 phase 2: his shield strikes a pillar: a dull stone slab knock, then a dry crack running up the column
+    (three splits climbing in pitch) and a short groan of stone under strain."""
+    r = rng(41500)
+    dur = 0.9
+    n = samples(dur)
+    x = _thump(n, r, 140, 60, 0.07, 900, 1.0) * 0.8
+    knock = modal(samples(0.5), [(210.0, 1.0, 0.07), (380.0, 0.5, 0.04), (620.0, 0.3, 0.03)], r, strike_noise=0.6, strike_lp=2400)
+    mix_at(x, knock * 0.35, 0.0)
+    for i, (at, lo, hi) in enumerate(((0.05, 500, 4000), (0.14, 700, 5500), (0.24, 900, 7000))):
+        mix_at(x, _crack(r, 0.1, lo, hi) * (0.5 - 0.1 * i), at)
+    x += _grind(n, r, 90, 700, 30) * env_points(n, [(0, 0), (0.06, 0.7), (0.4, 0.3), (dur, 0)]) * 0.35
+    x += rubble(dur, r, 6, 0.35, 0.25, 300, 1800) * 0.2
+    return _soft(_finish(x, r, 0.16), 5500)
+
+
+def ultimo_pillar_crumble():
+    """A pillar breaks apart: a deep settling boom, heavy drums of stone tumbling and a long trickle of gravel."""
+    r = rng(41600)
+    dur = 1.5
+    n = samples(dur)
+    x = _boom(r, dur, 75, 32, 0.3) * 0.7
+    for at in (0.0, 0.18, 0.31, 0.5):
+        mix_at(x, _thump(samples(0.5), r, 120 + 30 * r.uniform(), 50, 0.08, 900, 1.0) * r.uniform(0.4, 0.7), at)
+    x += rubble(dur, r, 26, 0.35, 0.3, 200, 2000) * 0.45
+    x += _grind(n, r, 80, 600, 9) * env_points(n, [(0, 0), (0.05, 0.6), (0.5, 0.2), (dur, 0)]) * 0.25
+    return _soft(_finish(x, r, 0.2, 1.4), 5000)
+
+
+def ultimo_stun():
+    """The golem lands on his head: a hollow stone clonk of the helm, the rune hum stuttering and dipping a fifth (his
+    sight swims) and a short ringing."""
+    r = rng(41700)
+    dur = 1.4
+    n = samples(dur)
+    t = np.arange(n) / SR
+    clonk = modal(samples(0.9), [(180.0, 1.0, 0.12), (300.0, 0.6, 0.09), (470.0, 0.4, 0.06), (760.0, 0.2, 0.04)], r,
+                  strike_noise=0.7, strike_lp=3000)
+    x = np.zeros(n)
+    mix_at(x, clonk * 0.6, 0.0)
+    x += _thump(n, r, 160, 60, 0.06, 1000, 1.0) * 0.6
+    f = mf(45) * 2 ** (-(7 / 12) * np.clip((t - 0.1) / 0.5, 0, 1))
+    stutter = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 9 * t))
+    x += additive(f, 7, lambda k: 1 / k ** 1.3, r, detune_cents=10) * stutter * env_points(n, [(0, 0), (0.08, 1), (1.0, 0.3), (dur, 0)]) * 0.25
+    ring = np.sin(phase_from_freq(np.full(n, 1320.0))) * env_exp(n, 0.35) * 0.05
+    x += ring
+    return _soft(_finish(x, r, 0.18, 1.4), 5500)
+
+
 # ================================================================== El Ahogado (M3): a frog-tentacle of dead water
 def _croak(n, r, f0, f1, rate=28.0):
     """A low, wet frog croak: a pulse train (rate Hz) through two throat formants, pitch from f0 to f1."""
