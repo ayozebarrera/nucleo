@@ -19,7 +19,7 @@
    - polillas acuden a la luz del núcleo.
 
    Los datos van en `vida.json`, pensado para ampliarlo con las especies de cada zona.
-2. **Purificar se nota en el mundo** **[hecho en la rama `mundo-vivo-ac`; falta pasar `pase.sh` (bloqueado por disco) y fusionar]**. Queda sin hacer: el anillo de la ola de zona, el agua que se aclara, los ecos en G1 y los ciervos del Bosque. Los cambios son sutiles (rama `mundo-vivo-ac`, junto con el punto 6; los enemigos reaparecen como hasta ahora hasta que decida el desarrollador):
+2. **Purificar se nota en el mundo** **HECHO** y fusionado. Queda sin hacer: el anillo de la ola de zona, el agua que se aclara, los ecos en G1 y los ciervos del Bosque. Los cambios son sutiles (rama `mundo-vivo-ac`, junto con el punto 6; los enemigos reaparecen como hasta ahora hasta que decida el desarrollador):
    - una sala purificada recupera vida poco a poco (flores, luciérnagas, agua clara);
    - al vencer al jefe cambia toda la zona (luz, niebla, música, fauna).
 
@@ -37,13 +37,13 @@
    - ecos o siluetas del pasado al tocar un glifo.
 
    Diseño hecho en `mundo-vivo.md` (parte B): 18 rastros (4 objetos, 6 inscripciones y 8 ecos). Cuentan para el porcentaje de completado.
-5. **El mundo se mueve solo** **[hecho en la rama `mundo-se-mueve`; falta pasar `pase.sh` (bloqueado por disco) y fusionar]** (rama `mundo-se-mueve`):
+5. **El mundo se mueve solo** **HECHO** y fusionado (rama `mundo-se-mueve`):
    - ráfagas de viento en Cornisa;
    - erupciones pequeñas en Hornos;
    - el agua que respira en Lagos;
    - piedras que caen a lo lejos;
    - el latido del Núcleo, más fuerte cuanto más se baja.
-6. **El campamento evoluciona** **[hecho en la rama `mundo-vivo-ac`; falta pasar `pase.sh` y fusionar; arte debe revisar el campamento, que queda apretado]** (rama `mundo-vivo-ac`; los objetos que vienen de los rastros esperan al punto 4):
+6. **El campamento evoluciona** **HECHO** y fusionado (la ampliación de G1 está en marcha) (rama `mundo-vivo-ac`; los objetos que vienen de los rastros esperan al punto 4):
    - cambia con el porcentaje de completado y con lo que trae el gólem (dibujos, plantas, objetos de cada zona);
    - el amigo comenta lo último que ha pasado.
 
@@ -58,7 +58,7 @@
   - pozos de Aguas muertas y de la Sima con paredes reales;
   - setas de la Sima con forma orgánica;
   - K3, Ruinas, N2, M1 y M2 arreglados.
-- **Salas flojas, tanda 7** **[hecha en la rama; falta pasar `pase.sh` (bloqueado por disco)]** (rama `salas-flojas-7`):
+- **Salas flojas, tanda 7** **HECHA** y fusionada (rama `salas-flojas-7`):
   - columna de F3 con demasiado ruido;
   - pared del canal de G10;
   - losas en prisma de F4;
@@ -70,7 +70,7 @@
   - distinguir el Pozo del Núcleo;
   - arco de R8.
 
-- **Ampliar el campamento (G1)** **[cola, tras fusionar `mundo-vivo-ac`]**: pedido por el desarrollador el 2026-12-05.
+- **Ampliar el campamento (G1)** **[en marcha]** (rama `campamento-grande`): pedido por el desarrollador el 2026-12-05.
 - **Salas repetitivas**: revisión hecha en `design/mapa/salas-repetitivas.md`. Las zonas del Mundo C salen de cuatro plantillas: pozo de liana, pozo vacío, pasillo plano y caja.
   - Tanda A **[siguiente, cuando haya disco]**: F2, K8, F8 y K6.
   - Tanda B: K3, S5, F4 y M2.
@@ -88,7 +88,7 @@
 - Al rehacerla, dejarle un resumen de qué probar y escuchar.
 - **Borrar `Builds/macOS-recorrido` y `Builds/macOS-revision`**, copias temporales de unos 180 MB cada una **[decide el desarrollador]**: el borrado fue denegado una vez.
 
-- **[decide el desarrollador]** **Disco casi lleno** (7 GB libres; `pase.sh` exige 10): liberar unos 5 GB. ¿Se borran las copias viejas de Builds?
+- Disco: se borraron el DerivedData de Xcode y las copias viejas de Builds; quedan 25 GB libres. El swap ocupa 8 GB y se libera al reiniciar el Mac. Trabajar con un solo agente a la vez.
 
 ## 4. Que juegue o escuche el desarrollador
 
