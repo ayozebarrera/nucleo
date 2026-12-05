@@ -493,7 +493,10 @@ JSON (`BossStageDef`); los valores por defecto están en esa clase.
   en `fx-materiales.json`): G11 piedra que se agrieta, B10 corteza y hojas, L8 cristal que cae al agua, M3 lodo y
   burbujas, F6 escoria que se enfría y se agrieta, R9 piedra tallada, N2 roca y núcleo. Los fragmentos usan los
   materiales del propio jefe (o la rampa del material), caen con peso, rebotan en el suelo, se asientan y se
-  deshacen en bits de píxel; ningún anillo, nada se encoge. Motas de luz en el color del jefe. Después siguen la
+  deshacen en bits de píxel; ningún anillo, nada se encoge. Con ellos, el golpe de luz (`BossFlare`, `bossFlare`
+  en `fx-materiales.json`): haces de luz que salen del cuerpo, una estrella dentada en tres tonos del material
+  (`flare`) que estalla en 0,08 s y se rompe a trozos, rayos que salen disparados, esquirlas brillantes, temblor y
+  parón cortos. Motas de luz en el color del jefe. Después siguen la
   animación de derrota de cada jefe y `OnBossDefeated`; la purificación final ya no pinta la cúpula ni el anillo de
   `purify-slam`, solo motas y un estallido del material de la zona.
 - **Barreras** (`ArenaBarrierRules`). Cada salida de la sala del jefe (`exits`, incluidos los pozos de G11 y R9)
