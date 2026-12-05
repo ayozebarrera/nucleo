@@ -53,7 +53,7 @@ namespace Nucleo.Gameplay
         public float phase2ComboChance = 0.6f;
 
         [Header("Slam (shockwave along the floor; jump it)")]
-        public float slamWindup = 1.3f, slamRecover = 1.4f, slamRange = 9f;
+        public float slamWindup = 1.3f, slamRecover = 1.6f, slamRange = 9f;
         public float shockSpeed = 5.5f, shockLife = 3.5f, shockSize = 0.8f;
 
         [Header("Crystal rain (marked spots around the hero; walk out)")]
@@ -75,6 +75,30 @@ namespace Nucleo.Gameplay
         [Header("Cave-in (phase 2: rocks from the ceiling in a sweep across the arena, gaps between them)")]
         public float caveWindup = 1.0f, caveStagger = 0.3f, caveSpacing = 4.5f, caveWidth = 1.4f, caveRecover = 1.2f;
         public int caveCount = 5;
+
+        [Header("Cave-in blocks (design/combate/jefes-mecanicas.md, G11: the rocks stay as temporary platforms)")]
+        /// <summary>Size of the rubble block a cave-in rock leaves on the arena floor (m): the golem jumps 2.3 m, the slam
+        /// wave is <see cref="shockSize"/> tall.</summary>
+        public float caveBlockWidth = 1.6f, caveBlockHeight = 1.5f;
+        /// <summary>Life of a block from its landing; the last <c>caveCrumbleWarn</c> it cracks (telegraph), then it
+        /// crumbles in <c>caveCrumbleTime</c> (not solid any more).</summary>
+        public float caveBlockLife = 6f, caveCrumbleWarn = 1.5f, caveCrumbleTime = 0.3f;
+        /// <summary>No block within this distance of a door's barrier area (m).</summary>
+        public float caveDoorClear = 2f;
+        /// <summary>The n-th attack of the fight (1-based) is always the cave-in, unshifted (teaches the platforms; 0 = off).</summary>
+        public int caveTeachAt = 2;
+        /// <summary>Every cave-in is followed by a slam (the boss's pattern; counts as its combo).</summary>
+        public bool caveThenSlam = true;
+        /// <summary>The cave-in is in the attack pool from phase 1 (it used to be phase 2 only).</summary>
+        public bool caveInPhase1 = true;
+
+        [Header("Exposed core (after the slam he stays bent over; punches at the core do more)")]
+        /// <summary>Seconds of the slam's recover the core stays open (from the impact).</summary>
+        public float coreWindow = 1.6f;
+        /// <summary>Damage multiplier of a punch that reaches the open core, and how close the fist must get (m).</summary>
+        public float coreMult = 2f, coreRadius = 1.4f;
+        /// <summary>Seconds of the recover he stays fully bent over before rising.</summary>
+        public float slamBentHold = 1.0f;
 
         /// <summary>A telegraph scaled for the phase (phase 2 is faster), never below <see cref="MinTelegraph"/>.</summary>
         public float Telegraph(float baseTime, bool phase2) => Mathf.Max(MinTelegraph, phase2 ? baseTime * phase2TelegraphMult : baseTime);

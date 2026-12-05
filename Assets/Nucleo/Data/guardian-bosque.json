@@ -23,6 +23,10 @@
   "leapWindup": 1.2, "leapTime": 0.9, "leapArc": 3.5,
   "fanBursts": 2, "fanWindup": 1.2, "fanSpacing": 3, "eruptLife": 0.6, "fanGap": 0.8,
 
+  "setaFromPhase": 1, "setaSpots": [19.5, 29.5, 39.5], "setaWidth": 2.2, "setaHeight": 1.3,
+  "setaWarn": 1.2, "setaStagger": 0.35, "setaGrow": 0.35, "setaWilt": 0.8, "setaClear": 0.4,
+  "staggerTime": 1.0, "staggerCooldown": 5,
+
   "stage": {
     "title": "boss.B10.name", "subtitle": "boss.B10.sub",
     "roarSound": "boss_roar_beast", "roarVolume": 1,

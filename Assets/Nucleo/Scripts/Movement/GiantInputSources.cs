@@ -173,6 +173,7 @@ namespace Nucleo.Movement
         int index;
         float stepStart = -1f;
         bool prevJump, prevPunch, prevInteract, prevThrow;
+        float followX, followStuck;
 
         /// <summary>The step being executed, for logs.</summary>
         public string Current => index < steps.Count ? $"{steps[index].kind} {steps[index].value:F1}" : "done";
@@ -273,7 +274,13 @@ namespace Nucleo.Movement
                 {
                     // walk toward the moving target until within value m, then turn to face it (4 s cap)
                     float tx = targetX != null ? targetX() : x, d = tx - x;
-                    if (Mathf.Abs(d) > s.value + brakeDistance && el < 4f) i.move = Mathf.Sign(d);
+                    if (Mathf.Abs(d) > s.value + brakeDistance && el < 4f)
+                    {
+                        i.move = Mathf.Sign(d);
+                        // something low in the way (G11's cave-in blocks): no progress for 0.3 s, jump over it
+                        if (Mathf.Abs(x - followX) > 0.15f || el < 0.05f) { followX = x; followStuck = time; }
+                        i.jumpHeld = time - followStuck > 0.3f && (time - followStuck) % 0.9f >= 0.3f && (time - followStuck) % 0.9f < 0.6f;
+                    }
                     else { i.move = Mathf.Sign(d) * 0.3f; done = true; }
                     break;
                 }

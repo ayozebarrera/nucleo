@@ -42,13 +42,19 @@ namespace Nucleo.World
         const float BodyHeight = 4.4f, BodyWidth = 2.6f, BodyBack = 0.2f;
 
         GuardianConfig cfg;
+        GuardianArena arena;
         ZoneGame game;
         StoneGiant body;
         Transform flip;
         BoxCollider solid;
         readonly List<GameObject> live = new();
         readonly List<(float at, float x)> pendingRocks = new();
-        Material crystal, warn, clean, stoneDark;
+        Material crystal, warn, clean, stoneDark, crackMat, coreGlowMat;
+        // Rubble blocks of the cave-in (design/combate/jefes-mecanicas.md, G11): one body per GuardianArena block.
+        readonly Dictionary<CaveBlock, CaveBlockView> blockViews = new();
+        Transform coreGlow;
+        float coreHitFlash;
+        GuardianMove qaForced;
         Func<float, float, float> surfaceBelow, ceilingAbove;
         float floorY, leftX, rightX, minX, maxX;
         float stateT, nextAttack, flash, tel, walkPhase, stepAcc, chargeEndX, leapFromX, leapToX, roarGrow;
@@ -84,9 +90,17 @@ namespace Nucleo.World
         /// the first solid cell at or below y in column x; <paramref name="ceiling"/>(x, y) the bottom of the first one above.
         /// </summary>
         public void Build(ZoneGame g, GuardianConfig config, TextAsset golem, Material stone, Material stoneDarkMat, Material crystalMat, Material warnMat,
-            float floor, float roomLeft, float roomRight, Func<float, float, float> surface, Func<float, float, float> ceiling, Material cleanStone = null)
+            float floor, float roomLeft, float roomRight, Func<float, float, float> surface, Func<float, float, float> ceiling, Material cleanStone = null,
+            IEnumerable<(float x0, float x1)> doorZones = null, Material crackGlow = null, Material coreGlowMaterial = null)
         {
             cfg = config ?? new GuardianConfig();
+            arena = new GuardianArena(cfg, floor, doorZones);
+            crackMat = crackGlow ?? warnMat; coreGlowMat = coreGlowMaterial ?? crystalMat;
+            qaForced = ZoneGame.QaArg("-nucleoBossAttack", "") switch
+            {
+                "slam" => GuardianMove.Slam, "rain" => GuardianMove.Rain, "sweep" => GuardianMove.Sweep, "charge" => GuardianMove.Charge,
+                "leap" => GuardianMove.Leap, "cave" => GuardianMove.Cave, _ => GuardianMove.None,
+            };
             game = g; crystal = crystalMat; warn = warnMat; stoneDark = stoneDarkMat; floorY = floor; leftX = roomLeft; rightX = roomRight; clean = cleanStone;
             surfaceBelow = surface; ceilingAbove = ceiling;
             minX = Mathf.Max(cfg.arenaMinX, leftX + 2f); maxX = Mathf.Min(cfg.arenaMaxX, rightX - 2f);
@@ -109,7 +123,38 @@ namespace Nucleo.World
             solid.size = new Vector3(BodyWidth, BodyHeight, 3f);
             Face(-1);
             body.Apply(StoneGiant.GiantPose.Idle);
+            BuildCoreGlow();
         }
+
+        // The open core: a cracked cluster of pale magenta crystal on the chest gem, hidden until the slam opens it.
+        void BuildCoreGlow()
+        {
+            if (body.Core == null) return;
+            coreGlow = new GameObject("OpenCore").transform;
+            coreGlow.SetParent(body.Core, false);
+            var gem = new GameObject("CoreGem");
+            gem.transform.SetParent(coreGlow, false);
+            gem.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(611, new Vector3(0.42f, 0.5f, 0.3f), 1, 0.12f);
+            gem.AddComponent<MeshRenderer>().sharedMaterial = coreGlowMat;
+            for (int i = 0; i < 5; i++)
+            {
+                var c = new GameObject("CoreShard");
+                c.transform.SetParent(coreGlow, false);
+                float a = i * 72f + 18f;
+                c.transform.localRotation = Quaternion.Euler(0f, 0f, a);
+                c.transform.localPosition = Quaternion.Euler(0f, 0f, a) * new Vector3(0f, 0.12f, -0.05f);
+                c.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(620 + i, 0.32f + 0.06f * (i % 2), 0.07f);
+                c.AddComponent<MeshRenderer>().sharedMaterial = coreGlowMat;
+            }
+            coreGlow.gameObject.SetActive(false);
+        }
+
+        /// <summary>World position of the core (the chest gem), where the open-core punches land.</summary>
+        public Vector3 CorePosition => body != null && body.Core != null ? body.Core.position : transform.position + Vector3.up * 3f;
+        /// <summary>True while the core is open (after the slam).</summary>
+        public bool CoreOpen => arena != null && arena.CoreOpen(st == State.SlamRecover, stateT);
+        /// <summary>The cave-in blocks on the floor (captures, pilots).</summary>
+        public IReadOnlyList<CaveBlock> CaveBlocks => arena?.Blocks ?? (IReadOnlyList<CaveBlock>)Array.Empty<CaveBlock>();
 
         /// <summary>The room is loaded after the guardian was beaten: he kneels where he spawned, purified, without collision.</summary>
         public void MakeCorpse()
@@ -142,9 +187,18 @@ namespace Nucleo.World
             if (Defeated) return false;
             var zg = ZoneGame.Current;
             float dmg = (zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage); // Nudillos de magma; vetas: Nudo, Vidrio, Eco del puño
+            // The open core (jefes-mecanicas.md, G11 rule 9): a fist that reaches it after the slam does coreMult.
+            bool open = CoreOpen, atCore = arena.ReachesCore(from, CorePosition);
+            dmg = arena.PunchDamage(dmg, open, atCore);
+            if (open && atCore)
+            {
+                coreHitFlash = 0.18f;
+                game.Fx.Play("hit-spark", CorePosition, 1.4f, false, -1.4f);
+                Sfx("node_break", 0.5f);
+            }
             Health = Mathf.Max(0f, Health - dmg);
             zg?.NotePunchLanded();
-            Debug.Log($"[Guardian] punched -{dmg:F2} health={Health:F2}");
+            Debug.Log($"[Guardian] punched -{dmg:F2} health={Health:F2}" + (open ? (atCore ? " core" : " core-missed") : ""));
             flash = 0.12f;
             if (Health <= 0f) { Fall(); return true; }
             if (!phase2 && !phase2Pending && Health <= cfg.phase2Health) phase2Pending = true;
@@ -155,6 +209,7 @@ namespace Nucleo.World
         void Fall()
         {
             ClearAttacks();
+            arena.CrumbleAll();
             colliderWanted = false; solid.enabled = false;
             if (transform.position.y > floorY + 0.01f) transform.position = new Vector3(transform.position.x, floorY, transform.position.z);
             Enter(State.Defeated);
@@ -176,7 +231,7 @@ namespace Nucleo.World
         }
 
         // Hazards live at the scene root: when the room unloads (death, door) they must go with the boss.
-        void OnDestroy() => ClearAttacks();
+        void OnDestroy() { ClearAttacks(); foreach (var v in blockViews.Values) if (v != null) Destroy(v.gameObject); blockViews.Clear(); }
 
         void ClearAttacks() { foreach (var g in live) if (g != null) Destroy(g); live.Clear(); pendingRocks.Clear(); }
 
@@ -201,11 +256,25 @@ namespace Nucleo.World
             float end = Mathf.Clamp(player.x + dir * cfg.chargeOvershoot, minX, maxX);
             if ((end - x) * dir >= cfg.chargeMinRun && player.y < floorY + 1.5f) options.Add(State.ChargeWindup);
             if (Mathf.Abs(LeapTarget(player) - x) >= cfg.leapMinDistance * 0.5f) options.Add(State.LeapWindup);
-            if (phase2) options.Add(State.CaveWindup);
+            if (arena.CaveInPool(phase2)) options.Add(State.CaveWindup);
             if (options.Count > 1) options.RemoveAll(o => o == lastAttack);
             isCombo = false;
-            Begin(options[Random.Range(0, options.Count)], player);
+            // The teaching order (cave-in early, a slam after every cave-in) and the QA flag win over the free pick.
+            var forced = qaForced != GuardianMove.None ? qaForced : arena.Forced();
+            Begin(forced != GuardianMove.None ? StateFor(forced) : options[Random.Range(0, options.Count)], player);
         }
+
+        static State StateFor(GuardianMove m) => m switch
+        {
+            GuardianMove.Slam => State.SlamWindup, GuardianMove.Rain => State.RainWindup, GuardianMove.Sweep => State.SweepWindup,
+            GuardianMove.Charge => State.ChargeWindup, GuardianMove.Leap => State.LeapWindup, _ => State.CaveWindup,
+        };
+
+        static GuardianMove MoveFor(State s) => s switch
+        {
+            State.SlamWindup => GuardianMove.Slam, State.RainWindup => GuardianMove.Rain, State.SweepWindup => GuardianMove.Sweep,
+            State.ChargeWindup => GuardianMove.Charge, State.LeapWindup => GuardianMove.Leap, State.CaveWindup => GuardianMove.Cave, _ => GuardianMove.None,
+        };
 
         // Far hero: land on the hero. Near hero: over the hero, to the other side.
         float LeapTarget(Vector3 player)
@@ -220,6 +289,8 @@ namespace Nucleo.World
             float x = transform.position.x;
             int dir = player.x >= x ? 1 : -1;
             lastAttack = s; hitThisAttack = false;
+            bool teach = arena.TeachingCave || qaForced == GuardianMove.Cave;
+            arena.NoteBegun(MoveFor(s));
             Face(dir);
             switch (s)
             {
@@ -249,7 +320,7 @@ namespace Nucleo.World
                     tel = cfg.Telegraph(cfg.caveWindup, phase2);
                     Nucleo.Audio.NucleoAudio.Current?.Play("boss_rain_warning", transform.position, 1f);
                     // A row across the hero's side, falling from the guardian's side outward, with a random shift.
-                    float shift = Random.Range(-1f, 1f) * cfg.caveSpacing * 0.25f;
+                    float shift = teach ? 0f : Random.Range(-1f, 1f) * cfg.caveSpacing * 0.25f; // the taught one falls unshifted
                     int n = Mathf.Max(1, cfg.caveCount);
                     for (int i = 0; i < n; i++)
                     {
@@ -271,6 +342,11 @@ namespace Nucleo.World
         void EndAttack(State finished)
         {
             var player = game.PlayerPosition;
+            if (finished == State.CaveRecover)
+            {
+                arena.NoteCaveEnded();
+                if (arena.Forced() == GuardianMove.Slam) { isCombo = true; Begin(State.SlamWindup, player); return; }
+            }
             if (phase2 && !isCombo && Random.value < cfg.phase2ComboChance)
             {
                 float dist = Mathf.Abs(player.x - transform.position.x);
@@ -343,7 +419,8 @@ namespace Nucleo.World
                     }
                     break;
                 case State.SlamRecover:
-                    p = StoneGiant.StrikePose(2.0f + stateT, 2.0f);
+                    // bent over, fists on the floor, the core open (coreWindow); then he rises
+                    p = StoneGiant.StrikePose(2.0f + arena.BentPoseTime(stateT), 2.0f);
                     if (stateT > cfg.slamRecover) EndAttack(State.SlamRecover);
                     break;
                 case State.RainWindup:
@@ -481,6 +558,11 @@ namespace Nucleo.World
 
             if (flash > 0f) p.lean += 6f; // a small recoil when punched
             body.Apply(p);
+            UpdateCore(dt);
+            var bb = BodyBounds;
+            bool moving = (st == State.Idle && Mathf.Abs(vx) > 0f) || st == State.Charging || (st == State.Leaping && pos.y < floorY + cfg.caveBlockHeight);
+            arena.Tick(dt, b => game.PlayerBounds.Intersects(BlockBounds(b)), bb.min.x, bb.max.x, moving);
+            SyncBlocks(dt);
             // Solid only when wanted and not on top of the hero (after a charge or a leap he may land over him).
             if (st != State.Defeated) solid.enabled = colliderWanted && !game.PlayerBounds.Intersects(BodyBounds);
         }
@@ -518,6 +600,62 @@ namespace Nucleo.World
                 AddCrystal(c, 600 + i, Quaternion.Euler(0f, 0f, -50f - i * 12f), 1.2f + 0.2f * (i % 2), 0.32f);
             }
             game.Fx.Play("node-break", transform.position + Vector3.up * 3.5f, 1f, false, -1.4f);
+        }
+
+        // ------------------------------------------------------------------ open core and rubble blocks
+        void UpdateCore(float dt)
+        {
+            if (coreGlow == null) return;
+            bool open = CoreOpen && st != State.Defeated;
+            coreHitFlash -= dt;
+            coreGlow.gameObject.SetActive(open);
+            if (!open) return;
+            // opens with a pop, then beats (stepped, like the other pulsing cores), brighter on a hit
+            float k = Mathf.Clamp01(stateT / 0.15f), beat = Mathf.Floor((Mathf.Sin(stateT * 14f) * 0.5f + 0.5f) * 3f) / 3f;
+            float s = k * (1.25f + 0.2f * beat + (coreHitFlash > 0f ? 0.35f : 0f));
+            coreGlow.localScale = Vector3.one * s;
+            if (Crossed(0.02f, dt)) { game.Fx.Play("node-break", CorePosition, 0.9f, false, -1.4f); Sfx("glyph_wake", 0.4f); }
+        }
+
+        Bounds BlockBounds(CaveBlock b) => new(new Vector3(b.x, b.y + b.height * 0.5f, 0f), new Vector3(b.halfWidth * 2f, b.height, 2f));
+
+        // A cave-in rock reached the floor: it stays as a block if it may (on the arena floor, clear of doors and of him).
+        void RockLanded(GameObject rock, float x, float landY)
+        {
+            if (st == State.Defeated || arena == null) return;
+            var bb = BodyBounds;
+            if (!arena.CanSettle(x, landY, bb.min.x, bb.max.x)) return;
+            var probe = new CaveBlock { x = x, y = landY, halfWidth = cfg.caveBlockWidth * 0.5f, height = cfg.caveBlockHeight };
+            var b = arena.Settle(x, game.PlayerBounds.Intersects(BlockBounds(probe)));
+            if (rock != null) rock.SetActive(false); // the spike becomes the block
+            var v = new GameObject("CaveBlock").AddComponent<CaveBlockView>();
+            v.Build(b, stoneDark, crackMat, 700 + (int)(x * 7));
+            blockViews[b] = v;
+            game.Fx.Play("heavy-landing", new Vector3(x, landY, 0f), 1f);
+        }
+
+        void SyncBlocks(float dt)
+        {
+            if (blockViews.Count == 0) return;
+            List<CaveBlock> gone = null;
+            foreach (var kv in blockViews)
+            {
+                var b = kv.Key; var v = kv.Value;
+                if (v == null) continue;
+                bool wasSolid = v.Solid;
+                v.Show(b, arena.CrackK(b), dt);
+                if (b.phase == CaveBlockPhase.Crumbling && !v.Crumbled)
+                {
+                    v.Crumbled = true;
+                    game.Fx.Play("dust-poof", new Vector3(b.x, b.y + 0.4f, 0f), 1.3f);
+                    game.Fx.Play("wall-break", new Vector3(b.x, b.y + 0.7f, 0f), 0.8f);
+                    Nucleo.Audio.NucleoAudio.Current?.Play("wall_break", new Vector3(b.x, b.y, 0f), 0.45f);
+                }
+                if (wasSolid != v.Solid) Physics.SyncTransforms();
+                if (b.phase == CaveBlockPhase.Gone) (gone ??= new()).Add(b);
+            }
+            if (gone == null) return;
+            foreach (var b in gone) { if (blockViews[b] != null) Destroy(blockViews[b].gameObject); blockViews.Remove(b); }
         }
 
         // ------------------------------------------------------------------ hazards
@@ -594,7 +732,9 @@ namespace Nucleo.World
                 rock.transform.rotation = Quaternion.Euler(180f, 0, 0);
                 rock.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(700 + (int)(x * 7), 1.8f, cfg.caveWidth * 0.45f);
                 rock.AddComponent<MeshRenderer>().sharedMaterial = stoneDark;
-                rock.AddComponent<Hazard>().InitFalling(game, 0f, sy + 1.8f, new Vector3(cfg.caveWidth * 0.8f, 1.8f, 2f), cfg.damage, "crystal_fall");
+                var hz = rock.AddComponent<Hazard>();
+                hz.InitFalling(game, 0f, sy + 1.8f, new Vector3(cfg.caveWidth * 0.8f, 1.8f, 2f), cfg.damage, "crystal_fall");
+                hz.Landed = at => RockLanded(rock, x, sy);
                 live.Add(rock);
             }
         }
@@ -605,6 +745,8 @@ namespace Nucleo.World
     {
         ZoneGame game; Vector3 velocity, size = new(0.8f, 0.8f, 2f); float life, delay, landY = float.NegativeInfinity; float minX = float.NegativeInfinity, maxX = float.PositiveInfinity;
         bool falling, landed, hit; int damage = 1; string landSound; float landVolume = 0.8f;
+        /// <summary>Called once when a falling hazard lands (its position).</summary>
+        public Action<Vector3> Landed;
 
         /// <summary>Moving hazard (hurt box 0.8 m, 1 heart).</summary>
         public void Init(ZoneGame g, Vector3 v, float lifetime, float min, float max) { game = g; velocity = v; life = lifetime; minX = min; maxX = max; }
@@ -632,6 +774,7 @@ namespace Nucleo.World
                 {
                     // landed: harmless, it only lingers to shatter
                     landed = true;
+                    Landed?.Invoke(p);
                     if (landSound != null) Nucleo.Audio.NucleoAudio.Current?.Play(landSound, p, landVolume);
 
                     game.Fx.Play("dust-poof", new Vector3(p.x, landY - 1.8f, 0f), 0.8f);

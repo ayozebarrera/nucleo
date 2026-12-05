@@ -56,6 +56,20 @@ namespace Nucleo.Gameplay
         public int fanBursts = 2;
         public float fanWindup = 1.2f, fanSpacing = 3f, eruptLife = 0.6f, fanGap = 0.8f;
 
+        [Header("Arena mushrooms (design/combate/jefes-mecanicas.md, B10: setas sprout from phase 1 on)")]
+        /// <summary>First phase (0-based: 1 = below the first threshold) in which the mushrooms sprout.</summary>
+        public int setaFromPhase = 1;
+        /// <summary>Room x of each mushroom (fixed spots on the arena floor, between the stumps).</summary>
+        public float[] setaSpots = { 19.5f, 29.5f, 39.5f };
+        /// <summary>Cap width and cap-top height above the floor (m), like the 'm' mushrooms.</summary>
+        public float setaWidth = 2.2f, setaHeight = 1.3f;
+        /// <summary>Telegraph (ground bulge, spores), delay between spots, growth time, wilting at the end (s).</summary>
+        public float setaWarn = 1.2f, setaStagger = 0.35f, setaGrow = 0.35f, setaWilt = 0.8f;
+        /// <summary>Extra margin each side: a spot is free when neither the hero nor the doe is within it (m).</summary>
+        public float setaClear = 0.4f;
+        /// <summary>A punch from above after a mushroom bounce staggers her this long (s), at most once every cooldown.</summary>
+        public float staggerTime = 1.0f, staggerCooldown = 5f;
+
         /// <summary>Every telegraph of the fight, for checks.</summary>
         public float[] Telegraphs => new[] { chargeWindup, rootWindup, sporeWindup, leapWindup, fanWindup };
 

@@ -1156,7 +1156,8 @@ namespace Nucleo.World
                         var doe = new GameObject("ForestGuardian").AddComponent<ForestGuardian>();
                         doe.transform.position = new Vector3(spawn[0].x + 0.5f, spawn[0].y, 0f);
                         doe.Build(this, gs, gd, kit.crust, warn, Toon("2a2418", "4a3d26", "6e5c3a", "8f7a4e", 0.6f),
-                            spawn[0].y, 1f, g.W - 1f, ledges.ToArray(), Toon("8a4a2a", "d08a4a", "f5b45c", "ffe0a0"), forestGuardianTuning);
+                            spawn[0].y, 1f, g.W - 1f, ledges.ToArray(), Toon("8a4a2a", "d08a4a", "f5b45c", "ffe0a0"), forestGuardianTuning,
+                            kit.mushroomCap, kit.glowMushroom, kit.altar, kit.soil ?? kit.rock);
                         guardian = doe;
                     }
                     else if (zone.biome == "lagos" && SpawnSerpent(spawn[0]) is CrystalSerpent serpent)
@@ -1347,8 +1348,19 @@ namespace Nucleo.World
             var golem = new GameObject("Guardian").AddComponent<Guardian>();
             golem.transform.position = new Vector3(spawn.x + 0.5f, spawn.y, 0.3f);
             // floor = the spawn cell's bottom (the feet); hazards land on the first solid cell under them
-            golem.Build(this, guardianTuning, golemModel, stone, stoneDark, kit.crust, warn, spawn.y, 1f, room.Grid.W - 1f,
-                SurfaceBelow, CeilingAbove, Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.4f));
+            // The doors' barrier areas: no cave-in block forms near them (design/combate/jefes-mecanicas.md, G11 rule 4).
+            var doors = new List<(float, float)>();
+            if (room.Def.exits != null)
+                foreach (var e in room.Def.exits)
+                {
+                    if (string.IsNullOrEmpty(e.door)) continue;
+                    var r = ArenaBarrier.AreaFor(room.Grid, e.door[0], out char side);
+                    if (side != '?') doors.Add((r.xMin, r.xMax));
+                }
+            var crack = Toon("9c3c9e", "d055c9", "f29be6", "ffd6f7"); crack.SetFloat("_CorruptImmune", 1); crack.SetColor("_Emission", Hex("d055c9") * 1.1f);
+            var coreGlow = Toon("d055c9", "f29be6", "ffd6f7", "ffffff"); coreGlow.SetFloat("_CorruptImmune", 1); coreGlow.SetColor("_Emission", Hex("f29be6") * 1.6f);
+            golem.Build(this, guardianTuning, golemModel, stone, stoneDark, kit.crust, warn ?? crack, spawn.y, 1f, room.Grid.W - 1f,
+                SurfaceBelow, CeilingAbove, Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.4f), doors, crack, coreGlow);
             return golem;
         }
 
@@ -2586,7 +2598,7 @@ namespace Nucleo.World
             else if (paused) PauseChoose(pauseMenu.HandleInput());
             Time.timeScale = paused ? 0f : BossTimeScale; // a boss's killing blow: hitstop and slow motion (ZoneGame.Jefes.cs)
             if (room == null) return;
-            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (nav != null ? $" vy={giant.Motor.Velocity.y:F1}{(giant.Motor.Grounded ? " g" : "")}{(giant.InWater ? " w" : "")} piloto={nav.Status}" : "") + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : guardian is ForemanBoss gf ? " " + gf.StateName + (gf.Phase2 ? " F2" : "") : guardian is WardenBoss gw ? " " + gw.StateName + (gw.Phase2 ? " F2" : "") : guardian is ShadowBoss gsh ? " " + gsh.StateName + " F" + gsh.Phase : guardian is DrownedBoss gd ? " " + gd.StateName + (gd.Phase2 ? " F2" : "") : "")}" : ""));
+            if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (nav != null ? $" vy={giant.Motor.Velocity.y:F1}{(giant.Motor.Grounded ? " g" : "")}{(giant.InWater ? " w" : "")} piloto={nav.Status}" : "") + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : guardian is ForemanBoss gf ? " " + gf.StateName + (gf.Phase2 ? " F2" : "") : guardian is WardenBoss gw ? " " + gw.StateName + (gw.Phase2 ? " F2" : "") : guardian is ShadowBoss gsh ? " " + gsh.StateName + " F" + gsh.Phase : guardian is DrownedBoss gd ? " " + gd.StateName + (gd.Phase2 ? " F2" : "") : guardian is ForestGuardian gfo ? " " + gfo.StateName + " F" + gfo.Phase : "")}" : ""));
 
             if (route != null) RouteWatch();
             if (nav != null) MundoWatch();
