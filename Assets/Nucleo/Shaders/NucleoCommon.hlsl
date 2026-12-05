@@ -95,8 +95,9 @@ float NucleoPurifyRim(float3 p, float2 pixel)
 float NucleoPurifyRim(float3 p) { return NucleoPurifyRim(p, float2(0, 0)); }
 
 // Corruption is an infection of the world, not a layer on top of it: the colour is drained toward a cool,
-// desaturated violet (dithered in with the amount, so the border fades over several pixels), thin dark veins creep
-// ahead of the tint along every surface, and only at the core do the veins glow, pulsing slowly.
+// desaturated violet, dithered in with the amount so the border fades over several pixels. The veins are not drawn
+// here: they are geometry grown per room from where the corruption comes from (RoomView.Veins.cs, venas-corrupcion),
+// drawn only where this same field is still corrupt (NucleoToon _CorruptVein).
 float3 NucleoCorruptColor(float3 c) // the drained, violet-leaning base
 {
     float l = dot(c, float3(0.299, 0.587, 0.114));
@@ -106,19 +107,7 @@ float3 NucleoCorruptColor(float3 c) // the drained, violet-leaning base
 float3 NucleoCorruptApply(float3 c, float3 p, float a, float2 pixel)
 {
     if (a <= 0.002) return c;
-    float b = Bayer4(pixel);
-    float3 res = lerp(c, NucleoCorruptColor(c), step(b, smoothstep(0.2, 0.9, a)));
-    // Veins: thin isolines of a noise field; a second noise decides how far out each tendril reaches.
-    float n1 = NucleoValueNoise(p * 1.25);
-    float vein = step(abs(n1 - 0.5), 0.02);
-    float reach = NucleoValueNoise(p * 0.45 + 11.3);
-    vein *= step(0.08 + reach * 0.7, a);
-    float core = smoothstep(0.85, 1.0, a);
-    float pulse = 0.5 + 0.5 * sin(_Time.y * 1.7 - distance(p, _NucleoCorruptCenter.xyz) * 0.7);
-    float3 veinDark = lerp(c * 0.45, float3(0.066, 0.016, 0.092), 0.6);      // ~#4a2156 into the shade
-    float3 veinGlow = float3(0.33, 0.045, 0.34);                               // #9c3c9e
-    float3 veinC = lerp(veinDark, veinGlow, core * step(0.55, pulse) * step(b, 0.75));
-    return lerp(res, veinC, vein);
+    return lerp(c, NucleoCorruptColor(c), step(Bayer4(pixel), smoothstep(0.2, 0.9, a)));
 }
 float3 NucleoCorruptApply(float3 c, float3 p, float a) { return NucleoCorruptApply(c, p, a, float2(0, 0)); }
 
@@ -130,9 +119,8 @@ float NucleoBehindPlane(float3 positionWS)
     return saturate((d - (_NucleoFogParams.x - 1.0)) / NUCLEO_BACK_RANGE);
 }
 
-// Corruption by depth: on the play plane the full infection (drain, veins, glowing core); behind it only a softer,
-// desaturated drain with no veins, so background corruption reads as a quiet stain and the play plane stays the
-// readable one.
+// Corruption by depth: on the play plane the full drain; behind it a softer one, so background corruption reads as a
+// quiet stain and the play plane stays the readable one.
 float3 NucleoCorruptApplyDepth(float3 c, float3 p, float a, float2 pixel, float back)
 {
     if (a <= 0.002) return c;

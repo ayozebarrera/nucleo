@@ -432,6 +432,7 @@ namespace Nucleo.World
         {
             var g = Grid;
             float bestCorrupt = 0f;
+            veinCandidates.Clear();
             void ConsiderCorruption(Rect r, float extra)
             {
                 float rad = Mathf.Max(r.width, r.height) * 0.5f + extra;
@@ -498,8 +499,16 @@ namespace Nucleo.World
                     Entities.Add(e);
                     if (ch == 'c' || ch == 'D' || ch == 'N' || ch == 'X' || ch == 'w' || ch == 'n') ConsiderCorruption(r, ch == 'N' ? 4f : 2.5f);
                     if (ch == 'B' && !state.Flag(Def.id + ":boss")) ConsiderCorruption(new Rect(r.center.x - 4, 0, 8, g.H), 4f);
+                    // where the corruption's veins grow from: what is still corrupt, and the boss while unbeaten
+                    if (CorruptVeinGrowth.GrowsVeins(ch, ch == 'B' ? state.Flag(Def.id + ":boss") : !e.gameObject.activeSelf || state.Flag(id)))
+                    {
+                        veinCandidates.Add(new VeinOrigin(new Vector2(r.center.x, r.yMin), VeinPriority(ch))); // its foot: where it meets the rock
+                        // a tall one (G6's node, floor to vault) reaches the vault too: its head grows veins there
+                        if (r.height >= CorruptVeinConfig.Load().tallFeature) veinCandidates.Add(new VeinOrigin(new Vector2(r.center.x, r.yMax), VeinPriority(ch)));
+                    }
                 }
             if (enemiesSkipped > 0) Debug.Log($"[Vivo] {Def.id} alive: {enemiesSkipped} of {enemyIndex} enemies stay away");
+            BuildCorruptVeins(); // venas-corrupcion: from what is still corrupt (RoomView.Veins.cs, Resources/venas-corrupcion.json)
             BuildWater();
             // small pickups (the friend's requests): data cells, not grid characters
             foreach (var p in Def.pickups ?? System.Array.Empty<PickupDef>())

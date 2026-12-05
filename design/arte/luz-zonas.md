@@ -340,3 +340,23 @@ Capturas a zoom real (1920x1080, `tools/qa/arte-final-manifiesto.txt`): `product
 (`antes-despues-*.png`, `hoja-antes-despues.png`) y clip del latido `n3-latido.mp4` (12 s, 4 latidos). Tests:
 `ZoneLightTests` (el Pozo, ceniza, no más claro que la Sima ni el Núcleo), `WorldMotionTests` (el latido culmina en N3),
 `ZoneMusicTests` (el Pozo comparte el tema del Núcleo).
+
+## Venas de la corrupción (venas-corrupcion, 2026-12-05; auditoría fila 4 y fila 11)
+Antes las venas eran isolíneas de un campo de ruido en `NucleoCommon.hlsl` (`step(abs(n1-0.5),0.02)`): a baja resolución
+se rompían en puntos magenta, como pistas de circuito, sin origen ni forma. Se quitaron del shader (el drenaje de color de
+la corrupción sigue igual) y ahora son geometría con el lenguaje de N3. Un solo estilo, sin flag.
+- **Origen**: lo corrupto que sigue en pie (costra, nodo, raíz, espinas, agua turbia: `cDNXwnaf`) y el jefe sin vencer.
+  Como mucho 3 orígenes por sala, separados 7 m; un elemento alto (el nodo de G6) también desde su cabeza, en la bóveda.
+- **Jerarquía**: por origen, un tronco a cada lado que sigue la roca un poco bajo su superficie (suelos, paredes, techos),
+  dos ramas más hondas y una ramita por rama, adelgazando hasta la punta. Nunca a menos de 0,35 m del aire ni fuera de la
+  sala (no cruzan siluetas) y nunca se cruzan entre sí. En roca fina (la losa de M3 sobre el agua) solo una grieta corta.
+- **Aspecto**: labio oscuro `1a0d1f` y luz dentro `d055c9`; el pulso sube a `f29be6` y `ffd6f7` en su frente (pasos
+  exactos de `NucleoPalette.Corrupt`). Plano, con luz propia y sin contorno, justo delante de la cara de la roca.
+- **Pulso**: sale del origen y viaja por las venas (`uv.x` = metros desde el origen), cada origen con su periodo
+  (3,4–4,6 s) y su fase: las venas de una sala nunca laten a la vez.
+- **Purificar**: solo se dibujan donde la sala sigue corrupta (NucleoToon `_CorruptVein`, el mismo campo que el drenaje),
+  así que la onda las borra y una sala limpia no tiene ninguna; lo ya purificado no hace crecer venas.
+- **N1** (fila 11): las vetas rojas ya no son un paseo aleatorio: 4 surcos gruesos del corazón (labio oscuro, tronco y dos
+  ramas, como en N3) convergen en la puerta de N2, más gruesos allí, y el latido sale de esa puerta y corre por ellos.
+Código: `CorruptVeins.cs` (crecimiento, lógica pura), `RoomView.Veins.cs`, `ProcMesh.VeinStrip`, `RoomDressing.Heart.PutVeins`.
+Datos: `Resources/venas-corrupcion.json`. Tests: `CorruptVeinsTests`. Capturas: `production/qa/evidence/venas-corrupcion/`.
