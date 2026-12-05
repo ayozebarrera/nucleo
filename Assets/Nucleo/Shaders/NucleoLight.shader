@@ -25,6 +25,7 @@ Shader "Nucleo/Light"
         _MoteSize ("Mote size (m)", Float) = 0.05
         _CrystalPulse ("Modes 0 and 7: follows its crystal cluster's pulse (CrystalLife; 1 on the crystals' halos and shafts)", Float) = 0
         _Rhythm ("Mode 13: x rhythm (0 steady, 1 flame, 2 crystal, 3 breath, 4 molten), y depth of the dip (share), z steps of the dip, w heat sway (m)", Vector) = (0,0.25,3,0)
+        _Current ("Mode 13: the water current a glowing strand sways in (NucleoToon _Current, same wave; 0 off)", Float) = 0
         _CrystalRayTop ("Mode 0 crystal rays: shown only while their crystal (the quad's top) is this far inside the view's top (clip y)", Float) = 1.02
         _ShaftStill ("Mode 0 drawn still (1: a waterfall, not a light shaft; no ShaftLife motion)", Float) = 0
         _BeatSteps ("Mode 7: heartbeat in flat steps (0 = the smooth swell of every lamp; the giant's heart, arte-final)", Float) = 0
@@ -65,7 +66,7 @@ Shader "Nucleo/Light"
                 float4 _Color, _HaloInner, _HaloOuter, _SkyTop, _SkyHigh, _SkyLow, _SkyHorizon, _SkySteps;
                 float4 _WaterWave, _WaterLife, _WaterCaustic, _WaterRing, _WaterFoam, _WaterSheet;
                 float _Intensity, _Mote, _MoteSize, _Drift, _Pull, _ShaftStill, _CrystalPulse;
-                float _BeatSteps; float4 _BeatSwell; float4 _Rhythm; float _CrystalRayTop;
+                float _BeatSteps; float4 _BeatSwell; float4 _Rhythm; float _CrystalRayTop; float _Current;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 center : TEXCOORD1; };
@@ -153,6 +154,15 @@ Shader "Nucleo/Light"
                     float3 org = TransformObjectToWorld(float3(0, 0, 0));
                     float up = max(0.0, p.y - org.y);
                     p.x += _Rhythm.w * saturate(up) * sin(up * 3.1 - _Time.y * 2.6 + org.x * 1.7 + p.x * 0.9);
+                }
+                // a glowing strand's light (mode 13 with _Current; halos-agua): swayed by the same slow current as the strand
+                // it lives in (NucleoToon ApplySway), from the same origin, so the light never leaves its alga
+                if (_Mote > 12.5 && _Current > 0.0)
+                {
+                    float3 org = TransformObjectToWorld(float3(0, 0, 0));
+                    float h = max(0.0, org.y - p.y);
+                    float ph = _Time.y * 0.8 + org.x * 0.37 + org.z * 0.53 - h * 1.4;
+                    p.x += _Current * h * (0.7 * sin(ph) + 0.3 * sin(ph * 1.9 + 1.7));
                 }
                 // the giant's heart (mode 7 with _BeatSteps): each beat swells the glow's quad in flat steps round its centre
                 if (_Mote > 6.5 && _Mote < 7.5 && _BeatSteps > 0.5 && _BeatSwell.y > 0.0)

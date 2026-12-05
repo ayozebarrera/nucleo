@@ -7,21 +7,24 @@ namespace Nucleo.World
     /// <summary>
     /// The room's emitters' light (luces-emisor, 2026-12-05; design/arte/luz-zonas.md "Luz desde el emisor"): a lamp, a
     /// crystal cluster, a brazier glows as its own silhouette grown in flat steps (EmitterLight), and throws a low band of
-    /// light on the ground at its foot. Replaces the round three-ring halos (NucleoLight mode 7) everywhere but the Aguas
-    /// muertas (RoomDressing.Drowned.cs keeps HaloMat until its own rework).
+    /// light on the ground at its foot. Replaces the round three-ring halos (NucleoLight mode 7) on every emitter; the Aguas
+    /// muertas' algae, pods and jellies glow the same way (RoomDressing.Drowned.cs, halos-agua).
     /// </summary>
     public sealed partial class RoomView
     {
         readonly Dictionary<string, Material> emitterMats = new Dictionary<string, Material>();
 
         /// <summary>The emitter light material of that kind and colour at a share <paramref name="k"/> of its strength
-        /// (shared by every emitter of the room with the same values; each one's rhythm is in its mesh).</summary>
-        Material EmitterMat(string kind, string hex, float k = 1f, bool opaque = false)
+        /// (shared by every emitter of the room with the same values; each one's rhythm is in its mesh).
+        /// <paramref name="current"/>: the water current of the strand it lights (NucleoToon _Current), so the light sways
+        /// with it.</summary>
+        Material EmitterMat(string kind, string hex, float k = 1f, bool opaque = false, float current = 0f)
         {
-            string key = kind + "|" + hex + "|" + Mathf.RoundToInt(k * 100f) + (opaque ? "|o" : "");
+            string key = kind + "|" + hex + "|" + Mathf.RoundToInt(k * 100f) + (opaque ? "|o" : "") + (current > 0f ? "|c" + Mathf.RoundToInt(current * 1000f) : "");
             if (emitterMats.TryGetValue(key, out var m) && m != null) return m;
             var def = EmitterLight.Def(kind);
             m = EmitterLight.Material(kit.fog, hex, def, opaque);
+            if (current > 0f) m.SetFloat("_Current", current);
             if (!opaque) m.SetFloat("_Intensity", def.intensity * k);
             emitterMats[key] = m;
             return m;
