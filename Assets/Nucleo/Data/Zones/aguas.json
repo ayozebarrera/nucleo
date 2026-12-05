@@ -130,7 +130,14 @@
    "mapY": 11,
    "note": "Charca ancha: aire arriba, agua negra abajo. Un islote; una medusa sobre el agua y un cangrejo en el fondo.",
    "sky": false,
-   "scene": "arboleda"
+   "scene": "arboleda",
+   "rastros": [
+    {
+     "id": "7",
+     "x": 25,
+     "row": 5
+    }
+   ]
   },
   {
    "id": "M2",
@@ -399,7 +406,14 @@
    "mapY": 11,
    "note": "Agua quieta y oscura bajo B10 y B11; sale a la galería ahogada (L13) y al fondo de los Lagos. Una medusa sobre el agua y un cangrejo en el fondo.",
    "sky": false,
-   "scene": "lago"
+   "scene": "lago",
+   "rastros": [
+    {
+     "id": "8",
+     "x": 20,
+     "row": 9
+    }
+   ]
   }
  ]
 }

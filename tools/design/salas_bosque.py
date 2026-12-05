@@ -68,7 +68,7 @@ r.put(19, 5, "f").put(20, 5, "f")                       # the plug's source: a k
 r.fill(9, 23, 13, 23).fill(16, 21, 20, 21).fill(22, 19, 27, 19)   # ledges off the vines to the fragment
 r.put(25, 18, "K")
 r.put(16, 27, "o")                                      # a moth in the low hall, away from the vine wall
-r.save({"1": "B1.1", "2": "G7.5", "3": "B1.3"}, gives=["FRAGMENTO"], mapxy=(4, 2),
+r.save({"1": "B1.1", "2": "G7.5", "3": "B1.3"}, rastros=[dict(id="3", x=14, row=31)], gives=["FRAGMENTO"], mapxy=(4, 2),
        note="Tras la puerta antigua: el mural, el fragmento 3 en las repisas y, arriba, la fuente del tapón de raíz que "
             "cierra el suelo de G7. Purificarla retrae el tapón: atajo al campamento por las lianas. El paso alto de "
             "B1 entra al pie de una chimenea de lianas que sube al pasillo alto.")
@@ -161,7 +161,7 @@ r.carve(1, 2, 14, 9)
 r.fill(1, 2, 5, 2).fill(1, 3, 2, 3).fill(1, 4, 1, 4).fill(10, 2, 14, 2).fill(13, 3, 14, 3).fill(14, 4, 14, 4)   # the trunk's dome
 r.door_side("R", 7, 9, "1").door_side("L", 7, 9, "2")   # world C: west into La Sima (S6)
 r.put(5, 9, "S")
-r.save({"1": "B4.4", "2": "S6.2"}, light=True, mapxy=(8, 8), scene="descanso",
+r.save({"1": "B4.4", "2": "S6.2"}, rastros=[dict(id="4", x=9, row=9)], light=True, mapxy=(8, 8), scene="descanso",
        note="Descanso. Dentro del tronco hueco: una cúpula de madera, hilos de agua de un manantial bajando por "
             "dentro y setas que brillan alrededor del altar (escena 'descanso' de Biomes/bosque.json). Sin enemigos ni espinas.")
 

@@ -135,7 +135,14 @@
    "boss": false,
    "mapX": 4,
    "mapY": 2,
-   "note": "Tras la puerta antigua: el mural, el fragmento 3 en las repisas y, arriba, la fuente del tapón de raíz que cierra el suelo de G7. Purificarla retrae el tapón: atajo al campamento por las lianas. El paso alto de B1 entra al pie de una chimenea de lianas que sube al pasillo alto."
+   "note": "Tras la puerta antigua: el mural, el fragmento 3 en las repisas y, arriba, la fuente del tapón de raíz que cierra el suelo de G7. Purificarla retrae el tapón: atajo al campamento por las lianas. El paso alto de B1 entra al pie de una chimenea de lianas que sube al pasillo alto.",
+   "rastros": [
+    {
+     "id": "3",
+     "x": 14,
+     "row": 31
+    }
+   ]
   },
   {
    "id": "B2",
@@ -436,7 +443,14 @@
    "mapY": 8,
    "note": "Descanso. Dentro del tronco hueco: una cúpula de madera, hilos de agua de un manantial bajando por dentro y setas que brillan alrededor del altar (escena 'descanso' de Biomes/bosque.json). Sin enemigos ni espinas.",
    "sky": false,
-   "scene": "descanso"
+   "scene": "descanso",
+   "rastros": [
+    {
+     "id": "4",
+     "x": 9,
+     "row": 9
+    }
+   ]
   },
   {
    "id": "B5",

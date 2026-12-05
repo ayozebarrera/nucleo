@@ -2728,6 +2728,544 @@
      "mats": []
     }
    ]
+  },
+  {
+   "name": "item:RASTRO_FAROL",
+   "pieces": [
+    {
+     "model": "lab-lantern",
+     "at": [
+      0,
+      0.13,
+      0
+     ],
+     "size": [
+      0.28,
+      0.34,
+      0.28
+     ],
+     "rot": [
+      0,
+      25,
+      78
+     ],
+     "mat": "hierro",
+     "mats": [
+      "lab_glass=vidrioTurquesa",
+      "lab_flame=luzApagada",
+      "lab_wax=luzApagada",
+      "lab_brass=hierro"
+     ]
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0.2,
+      0,
+      0.05
+     ],
+     "size": [
+      0.08,
+      0.02,
+      0.06
+     ],
+     "rot": [
+      0,
+      40,
+      0
+     ],
+     "mat": "vidrioTurquesa",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      -0.22,
+      0,
+      -0.04
+     ],
+     "size": [
+      0.06,
+      0.02,
+      0.05
+     ],
+     "rot": [
+      0,
+      10,
+      0
+     ],
+     "mat": "vidrioTurquesa",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "item:RASTRO_MUNECO",
+   "pieces": [
+    {
+     "model": "planks",
+     "at": [
+      0,
+      0.12,
+      0
+     ],
+     "size": [
+      0.11,
+      0.2,
+      0.07
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "maderaClara",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0,
+      0.32,
+      0
+     ],
+     "size": [
+      0.1,
+      0.09,
+      0.08
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "maderaClara",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      -0.075,
+      0.1,
+      0
+     ],
+     "size": [
+      0.035,
+      0.17,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      -12
+     ],
+     "mat": "madera",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      0.075,
+      0.1,
+      0
+     ],
+     "size": [
+      0.035,
+      0.17,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      12
+     ],
+     "mat": "madera",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      -0.03,
+      0,
+      0
+     ],
+     "size": [
+      0.04,
+      0.1,
+      0.05
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "madera",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      0.03,
+      0,
+      0
+     ],
+     "size": [
+      0.04,
+      0.1,
+      0.05
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "madera",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0.02,
+      0.2,
+      -0.04
+     ],
+     "size": [
+      0.045,
+      0.04,
+      0.02
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "piedraLuz",
+     "mats": [],
+     "pulse": true,
+     "halo": "4fd0c4",
+     "haloRadius": 0.25,
+     "haloGlow": 0.25
+    }
+   ]
+  },
+  {
+   "name": "item:RASTRO_CUERDA",
+   "pieces": [
+    {
+     "model": "pillar-wood",
+     "at": [
+      0.12,
+      0,
+      0.05
+     ],
+     "size": [
+      0.05,
+      0.5,
+      0.05
+     ],
+     "rot": [
+      0,
+      0,
+      -6
+     ],
+     "mat": "maderaClara",
+     "mats": [
+      "town_stone=madera"
+     ]
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      -0.08,
+      0,
+      0
+     ],
+     "size": [
+      0.34,
+      0.05,
+      0.24
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "cuerda",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      -0.08,
+      0.045,
+      0
+     ],
+     "size": [
+      0.28,
+      0.045,
+      0.2
+     ],
+     "rot": [
+      0,
+      30,
+      0
+     ],
+     "mat": "cuerda",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      -0.08,
+      0.085,
+      0
+     ],
+     "size": [
+      0.2,
+      0.04,
+      0.15
+     ],
+     "rot": [
+      0,
+      60,
+      0
+     ],
+     "mat": "cuerda",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      0.12,
+      0.38,
+      -0.03
+     ],
+     "size": [
+      0.012,
+      0.14,
+      0.012
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "cuerda",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0.12,
+      0.29,
+      -0.04
+     ],
+     "size": [
+      0.05,
+      0.06,
+      0.04
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "vidrioHueso",
+     "mats": []
+    },
+    {
+     "model": "planks",
+     "at": [
+      0.17,
+      0.36,
+      -0.03
+     ],
+     "size": [
+      0.012,
+      0.1,
+      0.012
+     ],
+     "rot": [
+      0,
+      0,
+      15
+     ],
+     "mat": "cuerda",
+     "mats": []
+    },
+    {
+     "model": "Pebble_Round_1",
+     "at": [
+      0.19,
+      0.3,
+      -0.04
+     ],
+     "size": [
+      0.04,
+      0.05,
+      0.035
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "vidrioHueso",
+     "mats": []
+    }
+   ]
+  },
+  {
+   "name": "item:RASTRO_COMETA",
+   "pieces": [
+    {
+     "model": "planks",
+     "at": [
+      0,
+      0.15,
+      0
+     ],
+     "size": [
+      0.32,
+      0.32,
+      0.01
+     ],
+     "rot": [
+      0,
+      0,
+      45
+     ],
+     "mat": "estera",
+     "mats": [],
+     "sway": 5
+    },
+    {
+     "model": "planks",
+     "at": [
+      0,
+      0.15,
+      -0.006
+     ],
+     "size": [
+      0.17,
+      0.17,
+      0.01
+     ],
+     "rot": [
+      0,
+      0,
+      45
+     ],
+     "mat": "esteraOcre",
+     "mats": [],
+     "sway": 5
+    },
+    {
+     "model": "planks",
+     "at": [
+      0,
+      0.15,
+      -0.012
+     ],
+     "size": [
+      0.42,
+      0.015,
+      0.012
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "madera",
+     "mats": [],
+     "sway": 5
+    },
+    {
+     "model": "planks",
+     "at": [
+      0,
+      0.15,
+      -0.012
+     ],
+     "size": [
+      0.015,
+      0.44,
+      0.012
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "mat": "madera",
+     "mats": [],
+     "sway": 5
+    },
+    {
+     "model": "planks",
+     "at": [
+      0.05,
+      -0.08,
+      0
+     ],
+     "size": [
+      0.012,
+      0.24,
+      0.012
+     ],
+     "rot": [
+      0,
+      0,
+      -14
+     ],
+     "mat": "cuerda",
+     "mats": [],
+     "sway": 9
+    },
+    {
+     "model": "planks",
+     "at": [
+      0.03,
+      -0.04,
+      -0.01
+     ],
+     "size": [
+      0.05,
+      0.03,
+      0.01
+     ],
+     "rot": [
+      0,
+      0,
+      30
+     ],
+     "mat": "esteraOcre",
+     "mats": [],
+     "sway": 9
+    },
+    {
+     "model": "planks",
+     "at": [
+      0.08,
+      -0.15,
+      -0.01
+     ],
+     "size": [
+      0.05,
+      0.03,
+      0.01
+     ],
+     "rot": [
+      0,
+      0,
+      -30
+     ],
+     "mat": "estera",
+     "mats": [],
+     "sway": 9
+    }
+   ]
   }
  ],
  "belt": [
@@ -2755,7 +3293,7 @@
   "colorK": 0.3,
   "far": 0.15
  },
- "_growth": "design/narrativa/mundo-vivo.md part C: 'stages' set campamento:etapa:N at 25/50/75/100 % of Completion; 'extras' show while every 'need' holds (keys or flag:<id>), each appearing when the friend finishes the line that tells it; 'chalk' is the map of the descent on the rock behind the awning (one band per cured zone, top to bottom, colours from mundo-vivo.json). Trails (RASTRO_*) wait for part B.",
+ "_growth": "design/narrativa/mundo-vivo.md part C: 'stages' set campamento:etapa:N at 25/50/75/100 % of Completion; 'extras' show while every 'need' holds (keys or flag:<id>), each appearing when the friend finishes the line that tells it; 'chalk' is the map of the descent on the rock behind the awning (one band per cured zone, top to bottom, colours from mundo-vivo.json). The four objects of part B (RASTRO_*) show once the friend has talked about them (rastro-* lines); the same looks lie in the rooms.",
  "stages": [
   {
    "percent": 25,
@@ -2906,6 +3444,54 @@
    ],
    "need": [
     "flag:dlg:brizna-cornisa"
+   ]
+  },
+  {
+   "id": "rastro-farol",
+   "look": "item:RASTRO_FAROL",
+   "at": [
+    1.2,
+    0,
+    0.9
+   ],
+   "need": [
+    "flag:dlg:rastro-farol"
+   ]
+  },
+  {
+   "id": "rastro-muneco",
+   "look": "item:RASTRO_MUNECO",
+   "at": [
+    0.45,
+    0.45,
+    0.75
+   ],
+   "need": [
+    "flag:dlg:rastro-muneco"
+   ]
+  },
+  {
+   "id": "rastro-cuerda",
+   "look": "item:RASTRO_CUERDA",
+   "at": [
+    -4.6,
+    0,
+    1.1
+   ],
+   "need": [
+    "flag:dlg:rastro-cuerda"
+   ]
+  },
+  {
+   "id": "rastro-cometa",
+   "look": "item:RASTRO_COMETA",
+   "at": [
+    -2.9,
+    2.4,
+    2.0
+   ],
+   "need": [
+    "flag:dlg:rastro-cometa"
    ]
   }
  ],

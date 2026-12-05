@@ -76,7 +76,7 @@ r.fill(18, 24, 26, 24).fill(36, 20, 46, 20).fill(56, 24, 64, 24)   # anvils
 r.put(41, 19, "x").put(60, 23, "x")                     # escorias cooling on the anvils
 r.carve(40, 27, 43, 31)
 r.door_side("L", 5, 7, "1").door_side("R", 26, 28, "2").door_side("B", 40, 43, "3")
-r.save({"1": "F2.2", "2": "F4.1", "3": "F7.1"}, scene="fragua", light=True, mapxy=(13, 5),
+r.save({"1": "F2.2", "2": "F4.1", "3": "F7.1"}, rastros=[dict(id="10", x=22, row=23)], scene="fragua", light=True, mapxy=(13, 5),
        note="Taller del pueblo de piedra: yunques, crisoles, gólems a medio hacer. Dos escorias enfriándose sobre los yunques.")
 
 # ---------------------------------------------------------------- F4: the belt and the moulds (salas-repetitivas.md P6)
@@ -124,7 +124,7 @@ r.fill(44, 1, 45, 36, "D").put(57, 35, "K")            # the mould the giant cam
 r.carve(50, 1, 53, 6)
 r.fill(48, 6, 49, 6).fill(54, 6, 55, 6).fill(51, 1, 52, 35, "v")           # a chain up to the vent (the top door)
 r.door_side("L", 33, 35, "1").door_side("T", 50, 53, "2")
-r.save({"1": "F6.2", "2": "F9.1"}, gives=["FRAGMENTO"], mapxy=(20, 4),
+r.save({"1": "F6.2", "2": "F9.1"}, rastros=[dict(id="9", x=6, row=35)], gives=["FRAGMENTO"], mapxy=(20, 4),
        note="Los moldes de los gólems: aquí se cuenta qué es el gigante. El molde de donde salió está tapado por "
             "raíces profundas (se abre nada más ganar la Carga): fragmento.")
 

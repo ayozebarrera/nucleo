@@ -24,6 +24,8 @@ namespace Nucleo.World
 
         MapProgressDef progress;
         MapProgressDef Progress => progress ??= MapProgressDef.FromJson(Resources.Load<TextAsset>("mapa-progreso")?.text);
+        TrailConfig trails;
+        TrailConfig Trails => trails ??= TrailConfig.FromJson(Resources.Load<TextAsset>("rastros")?.text);
 
         List<InvTile> tiles = new();
         int sel = -1, shardTotal = -1;
@@ -82,6 +84,10 @@ namespace Nucleo.World
                 looseStones = HeartStones.Loose(state.heartStones, Hearts), stonesPerHeart = Hearts.fragmentsPerHeart,
                 shardTotal = shardTotal, bosses = bosses,
             };
+            // the traces of history (mundo-vivo.md B.4): the four lost objects, the slabs read and the echoes seen
+            foreach (var td in Trails.trails) if (td != null && td.Kind == TrailKind.Object && !string.IsNullOrEmpty(td.key)) input.traceObjects.Add(td.key);
+            (input.slabsRead, input.slabTotal) = Nucleo.Gameplay.Trails.Count(state, world, Trails, TrailKind.Inscription);
+            (input.echoesSeen, input.echoTotal) = Nucleo.Gameplay.Trails.Count(state, world, Trails, TrailKind.Echo);
             tiles = Inventory.Build(input);
             Inventory.Layout(tiles, panel);
             if (wanted != null)
@@ -162,6 +168,9 @@ namespace Nucleo.World
                 case InvKind.Knuckles: case InvKind.Carapace: Pips(cx, r.yMax + 3, t.count, t.of); break;
                 case InvKind.Amber: PixelUi.Text(r.xMax + 5, r.y + 8, t.count.ToString(CultureInfo.InvariantCulture), PixelUi.AmberLight); break;
                 case InvKind.Cores: PixelUi.Text(r.xMax + 5, r.y + 8, "× " + t.count.ToString(CultureInfo.InvariantCulture), t.count > 0 ? PixelUi.Bone : PixelUi.Dim); break;
+                case InvKind.Trace when t.of > 0:
+                    PixelUi.TextCentered(cx, r.yMax + 2, t.count.ToString(CultureInfo.InvariantCulture) + "/" + t.of.ToString(CultureInfo.InvariantCulture), t.count > 0 ? PixelUi.AmberLight : PixelUi.Dim);
+                    break;
             }
         }
 
@@ -184,7 +193,7 @@ namespace Nucleo.World
             else PixelUi.IconScaled(t.icon, box.center.x, box.center.y, 2, !t.owned);
             y = box.yMax + 8;
 
-            bool hidden = !t.owned && (t.kind is InvKind.Ability or InvKind.KeyItem or InvKind.Memory or InvKind.Guardian);
+            bool hidden = !t.owned && (t.kind is InvKind.Ability or InvKind.KeyItem or InvKind.Memory or InvKind.Guardian || t.kind == InvKind.Trace && t.of == 0);
             string name = hidden ? Loc.T("inv.unknown.name") : t.kind == InvKind.Guardian && t.label != null ? Loc.Or(DataText.RoomKey(t.id), t.label) : t.label ?? Loc.T(t.textKey + ".name"), desc, extra = null;
             if (hidden) desc = Loc.T(t.kind == InvKind.Guardian ? "inv.guardian.none" : "inv.unknown.desc");
             else switch (t.kind)
@@ -200,6 +209,10 @@ namespace Nucleo.World
                     break;
                 case InvKind.HeartStones:
                     desc = Loc.T(t.textKey + ".desc", t.of);
+                    extra = Loc.T("inv.count", t.count, t.of);
+                    break;
+                case InvKind.Trace when t.of > 0:
+                    desc = Loc.T(t.textKey + ".desc");
                     extra = Loc.T("inv.count", t.count, t.of);
                     break;
                 default: desc = Loc.T(t.textKey + ".desc"); break;

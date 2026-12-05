@@ -188,7 +188,14 @@
    "mapY": 5,
    "note": "Taller del pueblo de piedra: yunques, crisoles, gólems a medio hacer. Dos escorias enfriándose sobre los yunques.",
    "sky": false,
-   "scene": "fragua"
+   "scene": "fragua",
+   "rastros": [
+    {
+     "id": "10",
+     "x": 22,
+     "row": 23
+    }
+   ]
   },
   {
    "id": "F4",
@@ -352,7 +359,14 @@
    "boss": false,
    "mapX": 20,
    "mapY": 4,
-   "note": "Los moldes de los gólems: aquí se cuenta qué es el gigante. El molde de donde salió está tapado por raíces profundas (se abre nada más ganar la Carga): fragmento."
+   "note": "Los moldes de los gólems: aquí se cuenta qué es el gigante. El molde de donde salió está tapado por raíces profundas (se abre nada más ganar la Carga): fragmento.",
+   "rastros": [
+    {
+     "id": "9",
+     "x": 6,
+     "row": 35
+    }
+   ]
   },
   {
    "id": "F9",

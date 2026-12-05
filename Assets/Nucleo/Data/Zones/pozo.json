@@ -41,7 +41,14 @@
    "boss": false,
    "mapX": 26,
    "mapY": 1,
-   "note": "Bajo el sello: el brocal del Pozo. Los glifos de las paredes cuentan los cuatro recuerdos. Abajo, la caída. Una escoria en el brocal."
+   "note": "Bajo el sello: el brocal del Pozo. Los glifos de las paredes cuentan los cuatro recuerdos. Abajo, la caída. Una escoria en el brocal.",
+   "rastros": [
+    {
+     "id": "17",
+     "x": 25,
+     "row": 13
+    }
+   ]
   },
   {
    "id": "H2",

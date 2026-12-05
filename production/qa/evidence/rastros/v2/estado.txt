@@ -1,0 +1,4 @@
+Galería 2026-12-05 06:04 (worktree b5a5d4d)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-rastros/Builds/macOS-test/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-rastros/tools/qa/galeria-rastros.txt
+Lanzamientos: 17; capturas correctas: 21; fallidas: 0; tiempo: 60 s

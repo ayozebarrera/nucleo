@@ -1,0 +1,941 @@
+{
+ "_doc": "Rastros de historia sin diálogo (design/narrativa/mundo-vivo.md parte B y decisiones del 2026-12-05). Cada rastro: id (el mismo que en los datos de sala, tools/design/salas_<zona>.py save(rastros=...)), kind object|inscription|echo. Objetos: key (su aspecto es 'item:<key>' en campamento.json; textos say.key/inv.item en loc). Inscripciones: glyphs (signos de GlyphArt) y text (clave de loc). Ecos: actors (model golem|arm|human|child, pose de golemPoses o del aldeano, dx/dy/dz en metros desde la piedra, facing, scale, roll en grados, core/coreEnd el núcleo al empezar y al acabar) y stones (piedras que brillan en el suelo, x desde la piedra). Cuentan para el % con la bandera rastro:<id>.",
+ "echo": {
+  "fadeIn": 0.3,
+  "hold": 2.6,
+  "fadeOut": 0.6,
+  "coverage": 0.5,
+  "ramp": [
+   "8a4a26",
+   "b8612f",
+   "d97a3e",
+   "f5b45c"
+  ],
+  "glow": "f5b45c",
+  "glowK": 0.2,
+  "sound": "glyph_wake",
+  "volume": 0.6,
+  "wakeRadius": 4.0,
+  "motes": 18,
+  "breath": 0.012,
+  "breathSeconds": 2.2,
+  "saturation": 0.8
+ },
+ "objects": {
+  "glintEvery": 3.5,
+  "glintFrames": 2,
+  "verb": "coger",
+  "sound": "altar_pickup",
+  "volume": 0.5,
+  "saySeconds": 3.5,
+  "z": -1.25,
+  "scale": 1.9
+ },
+ "slabs": {
+  "readVerb": "leer",
+  "touchVerb": "tocar",
+  "boxSeconds": 6.0,
+  "readKey": "LEER",
+  "slab": [
+   1.1,
+   1.9,
+   0.3
+  ],
+  "stone": [
+   0.9,
+   1.15,
+   0.6
+  ],
+  "z": 0.9
+ },
+ "golemPoses": [
+  {
+   "name": "stand",
+   "lean": -8,
+   "crouch": 0,
+   "front": [
+    0.75,
+    -1.0
+   ],
+   "back": [
+    0.45,
+    -1.05
+   ],
+   "legTuck": 0,
+   "legSwing": 0,
+   "turn": 0
+  },
+  {
+   "name": "rest",
+   "lean": -48,
+   "crouch": -0.55,
+   "front": [
+    0.55,
+    -0.95
+   ],
+   "back": [
+    0.35,
+    -0.95
+   ],
+   "legTuck": 0,
+   "legSwing": 0,
+   "turn": 0
+  },
+  {
+   "name": "kneel",
+   "lean": -25,
+   "crouch": -0.45,
+   "front": [
+    1.0,
+    -1.2
+   ],
+   "back": [
+    0.6,
+    -1.1
+   ],
+   "legTuck": 0,
+   "legSwing": 0,
+   "turn": 0
+  },
+  {
+   "name": "reach",
+   "lean": -30,
+   "crouch": -0.35,
+   "front": [
+    2.1,
+    -1.3
+   ],
+   "back": [
+    0.4,
+    -1.0
+   ],
+   "legTuck": 0,
+   "legSwing": 0,
+   "turn": 0
+  },
+  {
+   "name": "sit",
+   "lean": 4,
+   "crouch": -0.75,
+   "front": [
+    0.85,
+    -1.0
+   ],
+   "back": [
+    0.55,
+    -1.0
+   ],
+   "legTuck": 70,
+   "legSwing": 0,
+   "turn": 0
+  },
+  {
+   "name": "carve",
+   "lean": -14,
+   "crouch": -0.75,
+   "front": [
+    1.25,
+    -1.15
+   ],
+   "back": [
+    0.9,
+    -1.05
+   ],
+   "legTuck": 70,
+   "legSwing": 0,
+   "turn": 0
+  },
+  {
+   "name": "bend",
+   "lean": -42,
+   "crouch": -0.2,
+   "front": [
+    1.5,
+    -1.05
+   ],
+   "back": [
+    1.1,
+    -0.95
+   ],
+   "legTuck": 0,
+   "legSwing": 0,
+   "turn": 0
+  },
+  {
+   "name": "lie",
+   "lean": -8,
+   "crouch": 0,
+   "front": [
+    0.5,
+    -0.6
+   ],
+   "back": [
+    0.4,
+    -0.7
+   ],
+   "legTuck": 0,
+   "legSwing": 0,
+   "turn": 0
+  },
+  {
+   "name": "raise",
+   "lean": -4,
+   "crouch": 0,
+   "front": [
+    0.35,
+    1.9
+   ],
+   "back": [
+    0.6,
+    -0.6
+   ],
+   "legTuck": 0,
+   "legSwing": 0,
+   "turn": 0
+  },
+  {
+   "name": "pull",
+   "lean": 14,
+   "crouch": -0.35,
+   "front": [
+    1.7,
+    0.25
+   ],
+   "back": [
+    1.5,
+    0.1
+   ],
+   "legTuck": 0,
+   "legSwing": 18,
+   "turn": 0
+  },
+  {
+   "name": "wave",
+   "lean": -6,
+   "crouch": 0,
+   "front": [
+    0.6,
+    1.7
+   ],
+   "back": [
+    0.45,
+    -1.05
+   ],
+   "legTuck": 0,
+   "legSwing": 0,
+   "turn": 0
+  },
+  {
+   "name": "lookdown",
+   "lean": -34,
+   "crouch": -0.12,
+   "front": [
+    0.95,
+    -1.1
+   ],
+   "back": [
+    0.55,
+    -1.0
+   ],
+   "legTuck": 0,
+   "legSwing": 0,
+   "turn": 0
+  },
+  {
+   "name": "sitwall",
+   "lean": 14,
+   "crouch": -0.8,
+   "front": [
+    0.6,
+    -0.95
+   ],
+   "back": [
+    0.4,
+    -0.95
+   ],
+   "legTuck": 80,
+   "legSwing": 0,
+   "turn": 0
+  }
+ ],
+ "humans": [
+  {
+   "id": "explorador",
+   "height": 1.76,
+   "build": 1.15,
+   "shoulders": 1.0,
+   "head": 1.0,
+   "legs": 0.52,
+   "hair": "bald-beard",
+   "clothes": "long-tunic",
+   "prop": "lantern",
+   "skin": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "hairColor": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "main": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "accent": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "lower": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "propColor": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   }
+  },
+  {
+   "id": "exploradora",
+   "height": 1.64,
+   "build": 0.95,
+   "shoulders": 1.0,
+   "head": 1.0,
+   "legs": 0.52,
+   "hair": "bun",
+   "clothes": "long-tunic",
+   "prop": "lantern",
+   "skin": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "hairColor": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "main": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "accent": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "lower": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "propColor": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   }
+  },
+  {
+   "id": "joven",
+   "height": 1.62,
+   "build": 0.9,
+   "shoulders": 1.0,
+   "head": 1.0,
+   "legs": 0.52,
+   "hair": "short",
+   "clothes": "vest-shirt",
+   "prop": "",
+   "skin": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "hairColor": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "main": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "accent": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "lower": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "propColor": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   }
+  },
+  {
+   "id": "nino",
+   "height": 1.05,
+   "build": 0.85,
+   "shoulders": 1.0,
+   "head": 1.35,
+   "legs": 0.44,
+   "hair": "short",
+   "clothes": "vest-shirt",
+   "prop": "",
+   "skin": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "hairColor": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "main": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "accent": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "lower": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   },
+   "propColor": {
+    "colors": [
+     "3d3a33",
+     "6e6a5a",
+     "8f8a78",
+     "b8ae94"
+    ]
+   }
+  }
+ ],
+ "childScale": 1.0,
+ "trails": [
+  {
+   "id": "1",
+   "zone": "G",
+   "room": "G13",
+   "kind": "echo",
+   "note": "Un niño acurrucado en el borde, con un farol; una mano enorme de piedra entra desde la derecha (el gigante arrodillado) y deja junto a él una piedra que brilla.",
+   "actors": [
+    {
+     "model": "child",
+     "pose": "crouch",
+     "profile": "nino",
+     "dx": -1.3,
+     "dy": 0,
+     "dz": 0,
+     "facing": 1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "lantern",
+     "roll": 0
+    },
+    {
+     "model": "golem",
+     "pose": "reach",
+     "profile": "",
+     "dx": 1.6,
+     "dy": 0,
+     "dz": 0.1,
+     "facing": -1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    }
+   ],
+   "stones": [
+    -0.5
+   ]
+  },
+  {
+   "id": "2",
+   "zone": "G",
+   "room": "G1",
+   "kind": "echo",
+   "note": "Tres exploradores con faroles alrededor del gólem acurrucado; el más joven, de rodillas, con la mano en su piedra.",
+   "actors": [
+    {
+     "model": "golem",
+     "pose": "rest",
+     "profile": "",
+     "dx": -2.6,
+     "dy": 0,
+     "dz": 0,
+     "facing": 1,
+     "scale": 1,
+     "core": 0.25,
+     "coreEnd": 0.25,
+     "prop": "",
+     "roll": 0
+    },
+    {
+     "model": "human",
+     "pose": "lantern",
+     "profile": "explorador",
+     "dx": -4.6,
+     "dy": 0,
+     "dz": 0,
+     "facing": 1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    },
+    {
+     "model": "human",
+     "pose": "crouch",
+     "profile": "joven",
+     "dx": -1.2,
+     "dy": 0,
+     "dz": 0,
+     "facing": -1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    },
+    {
+     "model": "human",
+     "pose": "lantern",
+     "profile": "exploradora",
+     "dx": 0.3,
+     "dy": 0,
+     "dz": 0.4,
+     "facing": -1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "zone": "B",
+   "room": "B12",
+   "kind": "inscription",
+   "glyphs": [
+    0,
+    1,
+    2,
+    2,
+    0
+   ],
+   "text": "rastro.3"
+  },
+  {
+   "id": "4",
+   "zone": "B",
+   "room": "B13",
+   "kind": "object",
+   "key": "RASTRO_MUNECO"
+  },
+  {
+   "id": "5",
+   "zone": "L",
+   "room": "L3",
+   "kind": "inscription",
+   "glyphs": [
+    2,
+    1,
+    2,
+    0
+   ],
+   "text": "rastro.5"
+  },
+  {
+   "id": "6",
+   "zone": "L",
+   "room": "L10",
+   "kind": "echo",
+   "note": "Dos gigantes sentados: uno talla glifos en una losa, el otro lo mira; sus núcleos laten a la vez.",
+   "actors": [
+    {
+     "model": "golem",
+     "pose": "carve",
+     "profile": "",
+     "dx": -1.4,
+     "dy": 0,
+     "dz": 0,
+     "facing": 1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    },
+    {
+     "model": "golem",
+     "pose": "sit",
+     "profile": "",
+     "dx": 1.5,
+     "dy": 0,
+     "dz": 0,
+     "facing": -1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "zone": "M",
+   "room": "M1",
+   "kind": "echo",
+   "note": "Un gigante hundido hasta el pecho, otro de rodillas en la orilla tirando de su brazo.",
+   "actors": [
+    {
+     "model": "golem",
+     "pose": "raise",
+     "profile": "",
+     "dx": -1.2,
+     "dy": -1.3,
+     "dz": 0,
+     "facing": 1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    },
+    {
+     "model": "golem",
+     "pose": "pull",
+     "profile": "",
+     "dx": 0.9,
+     "dy": 0,
+     "dz": 0,
+     "facing": -1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "zone": "M",
+   "room": "M6",
+   "kind": "inscription",
+   "glyphs": [
+    1,
+    1,
+    2,
+    0,
+    1
+   ],
+   "text": "rastro.8"
+  },
+  {
+   "id": "9",
+   "zone": "F",
+   "room": "F5",
+   "kind": "inscription",
+   "glyphs": [
+    2,
+    0,
+    1,
+    2,
+    1,
+    0
+   ],
+   "text": "rastro.9"
+  },
+  {
+   "id": "10",
+   "zone": "F",
+   "room": "F3",
+   "kind": "echo",
+   "note": "El Capataz inclinado sobre un gigante recién hecho, tendido en el yunque, poniéndole en el pecho una piedra que brilla.",
+   "actors": [
+    {
+     "model": "golem",
+     "pose": "lie",
+     "profile": "",
+     "dx": 1.5,
+     "dy": 0.75,
+     "dz": 0,
+     "facing": 1,
+     "scale": 1,
+     "core": 0,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 90
+    },
+    {
+     "model": "golem",
+     "pose": "bend",
+     "profile": "",
+     "dx": -1.7,
+     "dy": 0,
+     "dz": 0,
+     "facing": 1,
+     "scale": 1.25,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    }
+   ],
+   "stones": []
+  },
+  {
+   "id": "11",
+   "zone": "S",
+   "room": "S1",
+   "kind": "object",
+   "key": "RASTRO_CUERDA"
+  },
+  {
+   "id": "12",
+   "zone": "S",
+   "room": "S2",
+   "kind": "object",
+   "key": "RASTRO_FAROL"
+  },
+  {
+   "id": "13",
+   "zone": "K",
+   "room": "K3",
+   "kind": "object",
+   "key": "RASTRO_COMETA"
+  },
+  {
+   "id": "14",
+   "zone": "K",
+   "room": "K2",
+   "kind": "echo",
+   "note": "Dos centinelas de guardia: uno de pie; el otro sentado contra la pared, con el núcleo apagándose.",
+   "actors": [
+    {
+     "model": "golem",
+     "pose": "stand",
+     "profile": "",
+     "dx": -1.2,
+     "dy": 0,
+     "dz": 0,
+     "facing": 1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    },
+    {
+     "model": "golem",
+     "pose": "sitwall",
+     "profile": "",
+     "dx": 1.6,
+     "dy": 0,
+     "dz": 0,
+     "facing": -1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 0,
+     "prop": "",
+     "roll": 0
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "zone": "R",
+   "room": "R2",
+   "kind": "echo",
+   "note": "La calle viva: un gigante con un gólem pequeño sentado en el hombro; otro lo saluda con la mano abierta.",
+   "actors": [
+    {
+     "model": "golem",
+     "pose": "stand",
+     "profile": "",
+     "dx": -1.3,
+     "dy": 0,
+     "dz": 0,
+     "facing": 1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    },
+    {
+     "model": "golem",
+     "pose": "sit",
+     "profile": "",
+     "dx": -1.2,
+     "dy": 2.25,
+     "dz": -0.3,
+     "facing": 1,
+     "scale": 0.38,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    },
+    {
+     "model": "golem",
+     "pose": "wave",
+     "profile": "",
+     "dx": 1.8,
+     "dy": 0,
+     "dz": 0,
+     "facing": -1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    }
+   ]
+  },
+  {
+   "id": "16",
+   "zone": "R",
+   "room": "R4",
+   "kind": "inscription",
+   "glyphs": [
+    0,
+    2,
+    0,
+    2
+   ],
+   "text": "rastro.16"
+  },
+  {
+   "id": "17",
+   "zone": "H",
+   "room": "H1",
+   "kind": "echo",
+   "note": "Decisión 2026-12-05: un solo gigante mirando al pozo, nada más.",
+   "actors": [
+    {
+     "model": "golem",
+     "pose": "lookdown",
+     "profile": "",
+     "dx": -1.3,
+     "dy": 0,
+     "dz": 0,
+     "facing": -1,
+     "scale": 1,
+     "core": 1,
+     "coreEnd": 1,
+     "prop": "",
+     "roll": 0
+    }
+   ]
+  },
+  {
+   "id": "18",
+   "zone": "N",
+   "room": "N1",
+   "kind": "inscription",
+   "glyphs": [
+    2,
+    2,
+    1,
+    0,
+    2
+   ],
+   "text": "rastro.18"
+  }
+ ]
+}

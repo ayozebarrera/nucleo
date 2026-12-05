@@ -74,6 +74,13 @@
       "flag:L8:boss"
      ]
     }
+   ],
+   "rastros": [
+    {
+     "id": "2",
+     "x": 53,
+     "row": 6
+    }
    ]
   },
   {
@@ -302,7 +309,14 @@
    "mapY": 3,
    "note": "Descanso. Una gruta pequeña de musgo sobre la entrada de la galería: raíces colgando sobre el altar y cristal pálido detrás (escena 'descanso' de Biomes/grieta.json). Sin enemigos ni espinas.",
    "sky": false,
-   "scene": "descanso"
+   "scene": "descanso",
+   "rastros": [
+    {
+     "id": "1",
+     "x": 7,
+     "row": 8
+    }
+   ]
   },
   {
    "id": "G5",

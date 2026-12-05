@@ -26,7 +26,7 @@ r.fill(9, 5, 12, 5)                                      # the sill in front of 
 r.fill(3, 1, 4, 37, "v")                                 # roots the whole height
 for y in (12, 20, 28):
     r.fill(8, y, 12, y)                                  # ledges off the roots
-r.save({"1": "G3.4", "2": "S2.1"}, gives=["MURO:S1"], mapxy=(-2, 4), scene="pozo",  # salas-flojas-6: back.shaft@pozo
+r.save({"1": "G3.4", "2": "S2.1"}, rastros=[dict(id="11", x=11, row=11)], gives=["MURO:S1"], mapxy=(-2, 4), scene="pozo",  # salas-flojas-6: back.shaft@pozo
        note="Pozo bajo G3. Arriba, una pared agrietada que solo se ve desde aquí: atajo Bosque → Grieta.")
 
 # ---------------------------------------------------------------- S2: hanging roots over a void
@@ -40,7 +40,7 @@ for x in (15, 21, 27, 33, 39, 45):
 r.fill(50, 6, 58, 6).fill(48, 11, 50, 11).put(49, 10, "K")   # a ledge low under the last root: a memory shard
 r.door_side("R", 3, 5, "2")
 r.put(30, 13, "o").put(37, 2, "s")                     # a moth below, a root bat hanging between two roots
-r.save({"1": "S1.2", "2": "S3.1"}, gives=["FRAGMENTO"], mapxy=(-2, 6),
+r.save({"1": "S1.2", "2": "S3.1"}, rastros=[dict(id="12", x=9, row=5)], gives=["FRAGMENTO"], mapxy=(-2, 6),
        note="Bóveda ancha: raíces del techo al suelo, se cruza de una en una. Una polilla abajo y un murciélago de raíz colgado entre dos raíces.")
 
 # ---------------------------------------------------------------- S3: the crack that sings (salas-repetitivas.md P11)

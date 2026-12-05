@@ -86,6 +86,13 @@
      "x": 14,
      "row": 7
     }
+   ],
+   "rastros": [
+    {
+     "id": "14",
+     "x": 22,
+     "row": 13
+    }
    ]
   },
   {
@@ -130,7 +137,14 @@
    "mapY": 0,
    "note": "La cornisa que se desmorona: arriba, el borde roto al aire (huecos cortos, un risco que se sube con una seta y donde caza el draco, y la ventana donde se cayó la cornisa y se ve el valle); debajo, pegado a la pared, un camino bajo al abrigo (un escarabajo). El pisotón rompe los tramos de raíz seca del borde y baja; una seta al pie de cada hueco devuelve arriba.",
    "sky": true,
-   "scene": "llano"
+   "scene": "llano",
+   "rastros": [
+    {
+     "id": "13",
+     "x": 160,
+     "row": 8
+    }
+   ]
   },
   {
    "id": "K4",

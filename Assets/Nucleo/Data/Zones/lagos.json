@@ -232,7 +232,14 @@
    "boss": false,
    "mapX": 16,
    "mapY": 8,
-   "note": "El centro de los Lagos. Primera visita: por encima, de islote en islote; a cada islote alto se sube con una seta desde uno bajo, en los dos sentidos. Dos medusas de luz sobre los huecos. Desde arriba se ve todo el fondo: el canal a G10, la puerta de glifos a L10, la bajada a L5 y la boca del túnel del Manantial. Con AGUA se vuelve y se baja. Opcional: una seta en el islote 3 sube a la repisa de cristal con Onda ancha."
+   "note": "El centro de los Lagos. Primera visita: por encima, de islote en islote; a cada islote alto se sube con una seta desde uno bajo, en los dos sentidos. Dos medusas de luz sobre los huecos. Desde arriba se ve todo el fondo: el canal a G10, la puerta de glifos a L10, la bajada a L5 y la boca del túnel del Manantial. Con AGUA se vuelve y se baja. Opcional: una seta en el islote 3 sube a la repisa de cristal con Onda ancha.",
+   "rastros": [
+    {
+     "id": "5",
+     "x": 61,
+     "row": 14
+    }
+   ]
   },
   {
    "id": "L4",
@@ -675,7 +682,14 @@
    "boss": false,
    "mapX": 17,
    "mapY": 10,
-   "note": "El secreto de los Lagos tras la puerta de glifos sumergida. Cueva a oscuras: la luz es el núcleo y dos medusas que derivan (reventarlas apaga la luz). Seta sumergida a la repisa de cristal, lianas, repisa alta con el fragmento 6. Cada paso hace sonar los cristales."
+   "note": "El secreto de los Lagos tras la puerta de glifos sumergida. Cueva a oscuras: la luz es el núcleo y dos medusas que derivan (reventarlas apaga la luz). Seta sumergida a la repisa de cristal, lianas, repisa alta con el fragmento 6. Cada paso hace sonar los cristales.",
+   "rastros": [
+    {
+     "id": "6",
+     "x": 19,
+     "row": 7
+    }
+   ]
   }
  ]
 }

@@ -49,6 +49,9 @@ namespace Nucleo.Gameplay
         /// <summary>Small things lying in the room that the golem picks up by hand (salas_lib.py save(pickups=...);
         /// design/narrativa/campamento-y-peticiones.md § 4): the friend's requests.</summary>
         public PickupDef[] pickups;
+        /// <summary>Traces of history in the room (salas_lib.py save(rastros=...); design/narrativa/mundo-vivo.md part B):
+        /// where each one lies. What it is (object, inscription, echo) is in rastros.json under the same id.</summary>
+        public TrailPlaceDef[] rastros;
         /// <summary>The rest room hanging off this room (salas_lib.py save(rest_room=...)): an old save made at an altar
         /// this room no longer has wakes there (<see cref="RestRooms.WakeRoom"/>). Empty: none.</summary>
         public string restRoom;
@@ -69,6 +72,19 @@ namespace Nucleo.Gameplay
         public string[] needKeys = Array.Empty<string>();
         /// <summary>Prompt verb ("llenar" at the spring); empty: the pickups' usual one ("coger").</summary>
         public string verb = "";
+    }
+
+    /// <summary>Where one trace of history lies: its id in rastros.json and the cell (<c>x</c>, <c>row</c> from the top)
+    /// whose floor it rests on.</summary>
+    [Serializable]
+    public sealed class TrailPlaceDef
+    {
+        /// <summary>Trace id ("1".."18").</summary>
+        public string id;
+        /// <summary>Column of its cell.</summary>
+        public int x;
+        /// <summary>Row of its cell, from the top.</summary>
+        public int row;
     }
 
     /// <summary>One piece of set dressing of a room: <c>kind</c> ("mural": a glyph mural in the back wall; "vista": the

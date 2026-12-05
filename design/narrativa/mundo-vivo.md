@@ -396,3 +396,59 @@ mapa de tiza), luego el resto.
 1. **No se da razón de por qué el amigo estuvo de niño en la grieta.** Se usa la alternativa: «Cuerda del pueblo. Conozco este nudo.». La línea de las cuerdas y los niños se descarta.
 2. **H1 y N1 no tocan el precedente del sacrificio ni cómo llegó el gólem arriba.** N1 usa la alternativa neutra «El núcleo nos hizo. Lo cuidamos.». H1 muestra un solo gigante mirando al pozo.
 3. **Enemigos en salas vivas: reaparece la mitad** (opción b).
+
+## Hecho: rastros de historia (parte B), 2026-12-05
+
+Rama `rastros-historia`. La parte B construida con las decisiones del desarrollador de arriba, que mandan sobre B.3 y C.3.
+
+- **Datos.** `Assets/Nucleo/Data/Resources/rastros.json` (en `Resources`, como `mundo-vivo.json`, en vez de `Data/`): los
+  18 rastros (objetos con su llave `RASTRO_*`, losas con sus glifos y la clave de su frase `rastro.<id>`, ecos con sus
+  figuras), las poses del gólem para los ecos, los cuerpos humanos (formato de aldeano) y los tiempos del eco. La celda
+  de cada rastro va en los datos de sala: `save(rastros=[dict(id=..., x=..., row=...)])` en
+  `tools/design/salas_<zona>.py`; `save()` comprueba aire (o agua quieta: la losa del fondo de M6) sobre roca, y el lint
+  añade `rastro-cerca-de-peligro` (nada a menos de 3 m de un enemigo, espinas o jefe). Ninguna rejilla, puerta ni
+  progresión ha cambiado (comprobado sala a sala contra `main`); `grafo.py` sin trampas; `check_rooms.sh` en verde.
+- **Celdas movidas respecto a B.3** (la tabla era de antes de las tandas de salas): G1 x 53 fila 6 (x 47 es la `D` del
+  escondite; queda a la derecha del altar), L3 x 61 fila 14 (x 66 fila 19 es roca: va en la orilla alta derecha), M6
+  x 20 fila 9 (el fondo del lago), K3 x 160 fila 8 (sobre el suelo de la cornisa; sin árbol doblado), R4 x 29 (lejos del
+  centinela de x 36).
+- **Dónde está cada uno:** 1 eco G13 · 2 eco G1 (escondite, tras `CARGA`) · 3 losa B12 · 4 muñeco B13 · 5 losa L3 ·
+  6 eco L10 · 7 eco M1 · 8 losa M6 (bajo el agua) · 9 losa F5 · 10 eco F3 · 11 cuerda S1 · 12 farol S2 · 13 cometa K3 ·
+  14 eco K2 · 15 eco R2 · 16 losa R4 · 17 eco H1 (un solo gigante mirando al pozo) · 18 losa N1 («El núcleo nos hizo.
+  Lo cuidamos.»).
+- **Reglas** (`Assets/Nucleo/Scripts/Gameplay/Trails.cs`, puras): el objeto da su llave y cuenta al cogerlo; la losa
+  enseña los glifos siempre y la frase solo con `LEER`, y solo entonces cuenta; el eco solo se toca con la sala limpia
+  (la regla del mapa: sin corrupción pendiente) y cuenta la primera vez. Bandera `rastro:<id>`; nada se pierde al morir.
+- **Completado (B.4):** `Completion.Percent` suma los rastros de los datos de sala (el total sale de las salas, no a
+  mano): 130 → 148 cosas. Una partida guardada antes no tiene ninguna bandera `rastro:`: carga con 0 encontrados.
+- **En el mundo** (`TrailEntity`): objeto = su aspecto del campamento a escala 1,9, delante del plano de juego, con un destello ámbar de 2 fotogramas
+  cada 3,5 s, aviso «coger» y su frase en el aviso pequeño; losa = piedra con 4–6 glifos turquesa, aviso «leer», caja
+  del kit arriba con la fila de glifos (y la frase con `LEER`); piedra-glifo = piedra con el signo del núcleo, gris
+  mientras la sala está corrupta, ámbar y latiendo con el núcleo del gólem a ≤ 4 m cuando está limpia, aviso «tocar».
+- **Ecos** (`TrailEcho`): el modelo del gólem (gigantes) y el cuerpo de aldeano (humanos, niño) en un ámbar plano con
+  luz propia (no lo tiñe la luz de la zona), sin contorno, núcleos encendidos, dibujados como damero de píxeles: el
+  shader toon tiene ahora `_Coverage` (tramado ordenado 4x4 sobre los píxeles del render; 1 = todo, por defecto, así
+  que nada más cambia). 0,3 s de entrada, 2,6 s quietos respirando, 0,6 s de salida en motas. Sonido `glyph_wake` (el
+  despertar de glifos de siempre).
+- **Campamento:** los cuatro objetos están en `campamento.json` (`item:RASTRO_*` para la sala y para el campamento) y
+  salen como `extras` cuando el amigo ha dicho su `rastro-*`: farol junto a su farol, muñeco a su lado, cuerda en el
+  palo izquierdo, cometa en el caballete del toldo. `rastro-cuerda` dice ya «Cuerda del pueblo. Conozco este nudo.»
+  (`amigo.json` y `en.json`).
+- **Inventario:** fila nueva bajo los guardianes: los cuatro objetos (icono propio; elegido, su nombre y su frase) y dos
+  contadores con icono, losas leídas y ecos vistos (n/total). Iconos en `ui-sprites.txt` (dos colores nuevos de paleta:
+  vino `y`/`Y` para la cometa).
+- **QA:** `-nucleoRastro <id>@<s>` toca el rastro `<id>` de la sala a los `s` segundos (coge, lee, o reproduce el eco
+  aunque la piedra duerma); `-nucleoRastros all|<ids>` los da por encontrados al empezar. Galería:
+  `tools/qa/galeria-rastros.txt`; capturas en `production/qa/evidence/rastros/`.
+- **Pruebas EditMode:** `Assets/Tests/EditMode/TrailsTests.cs` (registro, losa sin `LEER`, eco repetido, eco dormido en
+  sala corrupta, % con el mismo peso, partida vieja sin rastros y vuelta por el guardado, 18 rastros 4/6/8 y su sala,
+  textos en los dos idiomas, decisiones del 2026-12-05 en los datos).
+
+**Desviaciones y pendiente.** B.4 pedía una fila de tres iconos; son seis (los cuatro objetos llevan su frase como
+descripción, que pedía B.1). En G13 es el gigante entero arrodillado tendiendo la mano desde la derecha, no solo el
+brazo (el brazo suelto no se leía a este zoom); el hueco es pequeño y el eco se lee justo. En F3 el
+Capataz es el gólem a escala 1,25, no el modelo del jefe. Sin hacer: el sonido nuevo `eco_glyph` (se usa
+`glyph_wake`), bajar un 20 % la saturación de la sala durante el eco (el dato está en `rastros.json`, el código no), las
+poses nuevas «mano tendida» y «tallar» como animación (son poses quietas del gólem en datos), el agua negra de M1 y el
+farol apagado junto al niño como objeto aparte. Lo que se mueve (destello, latido, motas, respiración) no se ve en una
+captura; el audio no se ha escuchado.

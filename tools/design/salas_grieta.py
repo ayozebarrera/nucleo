@@ -59,7 +59,7 @@ r.put(7, 15, "P").put(13, 15, "A").put(25, 15, "S").put(14 + DX, 15, "K")   # th
 r.fill(40 + DX, 11, 43 + DX, 12)                # top of the exit corridor
 r.fill(37 + DX, 8, 39 + DX, 15, "c")            # the crust that blocks the way, floor to ceiling
 r.carve(40 + DX, 13, 43 + DX, 15).door_side("R", 13, 15, "1")
-r.save({"1": "G2.1"}, gives=["PURIFICAR"], gifts={(14 + DX, 15): ["PURIFICAR"], (37 + DX, 6): ["VETA:aliento"]}, light=True,
+r.save({"1": "G2.1"}, rastros=[dict(id="2", x=53, row=6)], gives=["PURIFICAR"], gifts={(14 + DX, 15): ["PURIFICAR"], (37 + DX, 6): ["VETA:aliento"]}, light=True,
        mapxy=(-1, 3), decor=[dict(kind="mural", x=32 + DX, row=3)],
        pickups=[dict(key="BRUJULA", x=35 + DX, row=6, needKeys=["flag:L8:boss"])],   # the friend's compass (campamento 4.4)
        note="Tutorial: el altar enseña a purificar; la costra tapa la salida. Tras las raíces profundas del techo, el escondite donde el explorador encontró al gigante. A la izquierda, el campamento del amigo, con un rincón alto de piedra para el mapa de tiza.")
@@ -146,7 +146,7 @@ r.fill(1, 2, 3, 2).fill(1, 3, 1, 3).fill(12, 2, 14, 2).fill(13, 3, 14, 3).fill(1
 r.fill(6, 2, 7, 2)                                       # a lump of the ceiling where the roots come through
 r.carve(2, 9, 5, 9).door_side("B", 2, 5, "1")
 r.put(10, 8, "S")
-r.save({"1": "G4.3"}, light=True, mapxy=(2, 3), scene="descanso",
+r.save({"1": "G4.3"}, rastros=[dict(id="1", x=7, row=8)], light=True, mapxy=(2, 3), scene="descanso",
        note="Descanso. Una gruta pequeña de musgo sobre la entrada de la galería: raíces colgando sobre el altar y "
             "cristal pálido detrás (escena 'descanso' de Biomes/grieta.json). Sin enemigos ni espinas.")
 

@@ -23,7 +23,7 @@ r.carve(5, 0, 9, 4).door_side("T", 5, 9, "1")
 r.fill(4, 10, 10, 10)                                    # the landing under the Well
 r.put(20, 17, "S")
 r.door_side("R", 15, 17, "2")
-r.save({"1": "H2.2", "2": "N2.1"}, light=True, mapxy=(26, 9),
+r.save({"1": "H2.2", "2": "N2.1"}, rastros=[dict(id="18", x=30, row=17)], light=True, mapxy=(26, 9),
        note="Al pie del Pozo: un último descanso antes del corazón del mundo.")
 
 # ---------------------------------------------------------------- N2: the Shadow of the Core (final boss)

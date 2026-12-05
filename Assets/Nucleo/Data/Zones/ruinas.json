@@ -93,7 +93,14 @@
    "boss": false,
    "mapX": 22,
    "mapY": 12,
-   "note": "Calle larga de casas de piedra. En medio se abre el pie de la torre (solo se sube trepando por las paredes). Al fondo, escaleras hundidas bajan al templo. Dos centinelas."
+   "note": "Calle larga de casas de piedra. En medio se abre el pie de la torre (solo se sube trepando por las paredes). Al fondo, escaleras hundidas bajan al templo. Dos centinelas.",
+   "rastros": [
+    {
+     "id": "15",
+     "x": 84,
+     "row": 12
+    }
+   ]
   },
   {
    "id": "R3",
@@ -290,7 +297,14 @@
    "boss": false,
    "mapX": 23,
    "mapY": 13,
-   "note": "Templo del pueblo de piedra. Una puerta de glifos al oeste (la cisterna); raíces profundas al este (la plaza, CARGA). Un centinela en la nave."
+   "note": "Templo del pueblo de piedra. Una puerta de glifos al oeste (la cisterna); raíces profundas al este (la plaza, CARGA). Un centinela en la nave.",
+   "rastros": [
+    {
+     "id": "16",
+     "x": 29,
+     "row": 27
+    }
+   ]
   },
   {
    "id": "R5",

@@ -37,7 +37,7 @@ r.put(30, 12, "d").put(62, 12, "d")                     # two centinelas patroll
 r.fill(40, 1, 43, 8).fill(48, 1, 51, 8).carve(44, 0, 47, 9).door_side("T", 44, 47, "3")       # up into the tower: a sheer shaft (R7)
 r.door_side("L", 10, 12, "1").door_side("R", 10, 12, "2")
 r.door_side("B", 76, 79, "4")                            # down the old steps to the temple
-r.save({"1": "R1.2", "2": "R3.1", "3": "R7.1", "4": "R4.1"}, mapxy=(22, 12),
+r.save({"1": "R1.2", "2": "R3.1", "3": "R7.1", "4": "R4.1"}, rastros=[dict(id="15", x=84, row=12)], mapxy=(22, 12),
        note="Calle larga de casas de piedra. En medio se abre el pie de la torre (solo se sube trepando por las "
             "paredes). Al fondo, escaleras hundidas bajan al templo. Dos centinelas.")
 
@@ -70,7 +70,7 @@ r.carve(13, 24, 14, 27, "L")                             # the temple's inner do
 r.fill(40, 1, 41, 27, "D")                              # deep roots over the way down to the plaza
 r.door_side("L", 25, 27, "2").door_side("R", 25, 27, "3")
 r.put(36, 27, "d")                                       # a centinela guarding the nave, back from where the roof door drops you
-r.save({"1": "R2.4", "2": "R5.1", "3": "R6.1"}, light=True, mapxy=(23, 13),
+r.save({"1": "R2.4", "2": "R5.1", "3": "R6.1"}, rastros=[dict(id="16", x=29, row=27)], light=True, mapxy=(23, 13),
        note="Templo del pueblo de piedra. Una puerta de glifos al oeste (la cisterna); raíces profundas al este "
             "(la plaza, CARGA). Un centinela en la nave.")
 

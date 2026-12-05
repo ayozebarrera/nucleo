@@ -1,0 +1,20 @@
+# Rastros de historia (design/narrativa/mundo-vivo.md parte B), al zoom real. Formato en galeria-todas.txt.
+# -nucleoRastro <id>@<s> toca ese rastro de la sala a los s segundos (objeto cogido, losa leída, eco aunque duerma);
+# -nucleoRastros all|<ids> los da por encontrados antes de empezar (campamento, inventario).
+r01-objeto-B13|B13|PURIFICAR,LIANAS|1.0,2.6|-nucleoFeet 7,9 -nucleoRastro 4@2.0
+r02-losa-sin-leer-B12|B12|PURIFICAR,LIANAS|2.0|-nucleoFeet 12,31 -nucleoRastro 3@1.5
+r03-losa-leida-B12|B12|PURIFICAR,LIANAS,LEER|2.0|-nucleoFeet 12,31 -nucleoRastro 3@1.5
+r04-eco-G13|G13|PURIFICAR|0.9,1.15,2.3,3.9|-nucleoFeet 11,8 -nucleoRastro 1@0.8
+r05-eco-G1|G1|PURIFICAR,CARGA|2.4|-nucleoFeet 48,6 -nucleoRastro 2@1.0
+r06-eco-L10|L10|PURIFICAR,LIANAS,LEER,AGUA,SETAS|2.4|-nucleoFeet 23,7 -nucleoRastro 6@1.0
+r07-eco-M1|M1|PURIFICAR,LIANAS,LEER,AGUA|2.4|-nucleoFeet 29,5 -nucleoRastro 7@1.0
+r08-eco-F3|F3|PURIFICAR,LIANAS,LEER,AGUA|2.4|-nucleoFeet 26,23 -nucleoRastro 10@1.0
+r09-eco-K2|K2|PURIFICAR,LIANAS,LEER|2.4|-nucleoFeet 18,13 -nucleoRastro 14@1.0
+r10-eco-R2|R2|PURIFICAR,LIANAS,LEER|2.4|-nucleoFeet 80,12 -nucleoRastro 15@1.0
+r11-eco-H1|H1|PURIFICAR,LIANAS,LEER|2.4|-nucleoFeet 29,13 -nucleoRastro 17@1.0
+r12-eco-dormido-M1|M1|PURIFICAR,LIANAS,LEER,AGUA|1.5|-nucleoFeet 27,5
+r13-campamento|G1|PURIFICAR|2.5|-nucleoAt 19,3 -nucleoFlags campamento:montado;dlg:rastro-farol;dlg:rastro-muneco;dlg:rastro-cuerda;dlg:rastro-cometa -nucleoRastros 4,11,12,13
+r14-inventario|G1|PURIFICAR,LIANAS,LEER|1.5|-nucleoMap 2 -nucleoInvSel RASTRO_MUNECO -nucleoRastros 4,11,3,5,1,6,7
+r15-inventario-ecos|G1|PURIFICAR,LIANAS,LEER|1.5|-nucleoMap 2 -nucleoInvSel ecos -nucleoRastros 4,11,3,5,1,6,7
+r16-objeto-K3|K3|PURIFICAR,LIANAS,LEER,TREPAR|1.5|-nucleoFeet 156,8
+r17-losa-N1|N1|PURIFICAR,LIANAS,LEER,LANZAR|2.0|-nucleoFeet 29,17 -nucleoRastro 18@1.5
