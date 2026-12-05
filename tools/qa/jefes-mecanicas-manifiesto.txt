@@ -1,0 +1,17 @@
+# Mecánicas propias de G11 y B10 (design/combate/jefes-mecanicas.md). Formato: tools/qa/galeria-todas.txt.
+# Uso: tools/qa/galeria.sh --manifest tools/qa/jefes-mecanicas-manifiesto.txt --dest production/qa/evidence/jefes-mecanicas/capturas
+# G11: -nucleoBossAttack cave fuerza el derrumbe (sin desplazamiento) y el martillazo que le sigue; el guion sube al
+#      gólem a un bloque (31) o al bloque junto al guardián (35,3) y golpea el núcleo abierto.
+# B10: -nucleoBossHealth 60 empieza en la fase 2 (brotan las setas); -nucleoBossAttack charge; el guion rebota en la seta
+#      de 39,5, la cierva embiste por debajo y el gólem le cae encima (tropiezo).
+#
+# --- G11: los bloques del derrumbe como plataformas; la onda del martillazo pasa por debajo
+g11-a-bloques|G11|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|6.9,8.6,9.95,10.1,10.25|-nucleoAt 31,3 -nucleoBossIntroAt 1 -nucleoBossIntro short -nucleoInvulnerable -nucleoBossAttack cave -nucleoPilot guion -nucleoGuion Wait:5.2,WalkLeftTo:28.3,Wait:1.4,JumpTo:31,Wait:5
+# --- G11: el núcleo abierto tras el martillazo, el gólem en el bloque de al lado pegándole
+g11-b-nucleo|G11|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|9.4,9.55,9.75,10.0|-nucleoAt 31,3 -nucleoBossIntroAt 1 -nucleoBossIntro short -nucleoInvulnerable -nucleoBossAttack cave -nucleoPilot guion -nucleoGuion Wait:5.2,WalkLeftTo:28.3,Wait:1.0,JumpTo:31,JumpTo:35.3,Face:1,Wait:0.5,Punch,Wait:0.15,Punch,Wait:0.15,Punch,Wait:0.15,Punch,Wait:2
+# --- G11: los bloques se agrietan y se deshacen
+g11-c-grietas|G11|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|11.2,11.9,12.4|-nucleoAt 31,3 -nucleoBossIntroAt 1 -nucleoBossIntro short -nucleoInvulnerable -nucleoBossAttack cave -nucleoPilot guion -nucleoGuion Wait:5.2,WalkLeftTo:28.3,Wait:1.4,JumpTo:31,Wait:8
+# --- B10: brotan las setas (bulto de tierra y esporas, luego la seta)
+b10-a-brotan|B10|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,AGUA,LANZAR,CARGA,FUERZA,TREPAR|2.2,2.7,3.2,3.9|-nucleoAt 36.2,2 -nucleoBossIntroAt 1 -nucleoBossIntro short -nucleoBossWake 40 -nucleoBossHealth 60 -nucleoInvulnerable
+# --- B10: el gólem rebota en la seta, la cierva embiste por debajo, le cae encima y tropieza (sin HUD: la barra la taparía)
+b10-b-encima|B10|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5.95,6.1,8.3,8.5,8.7,9.0|-nucleoAt 36.2,2 -nucleoBossIntroAt 1 -nucleoBossIntro short -nucleoBossWake 40 -nucleoBossHealth 60 -nucleoBossAttack charge -nucleoInvulnerable -nucleoNoHud -nucleoPilot guion -nucleoGuion Wait:4.4,GoTo:39.5,Face:-1,Wait:2.6,WaitAbove:6.5,GoTo:42,Punch,Wait:0.05,Punch,Wait:0.05,Punch,Wait:0.05,Punch,Wait:0.05,Punch,Wait:0.05,Punch,Wait:0.05,Punch,Wait:0.05,Punch,Wait:0.05,Punch,Wait:0.05,Punch,Wait:0.05

@@ -16,9 +16,9 @@
    - **Entrada:** la cámara se centra en el jefe y entran las franjas de cine. Ruge con sacudida y aparece su nombre grande con un subtítulo. Son 2–3 s sin control y la música arranca con el rugido. La revancha tiene una entrada corta.
    - **Muerte:** congelado breve, cámara lenta, destello, sacudida y silencio de la música. El jefe revienta en fragmentos y luz, y luego vienen su derrota y la purificación.
    - **Barreras:** el combate cierra la sala con algo de la zona (raíces, rejas o rocas). Solo está cerrada con el jefe vivo y el combate en marcha. Al vencerlo se abre para siempre. Si el gólem muere o se recarga la partida, se reinicia abierta y se vuelve a cerrar al empezar el combate.
-2b. **Mecánica propia de cada jefe** **[en marcha, rama jefes-mecanicas]**: primero la revisa game-designer, para los números y para no romper lo que ya funciona.
-   - **G11:** los bloques del derrumbe sirven de plataformas temporales; el núcleo queda expuesto tras el martillazo y un golpe ahí hace daño doble.
-   - **B10:** en fase 2 brotan setas en la arena para esquivar el abanico y caerle encima.
+2b. **Mecánica propia de cada jefe** **[G11 y B10 HECHOS y fusionados 2026-12-05; quedan L8, M3, F6, R9, N2, uno por tanda, tras el corazón de N3]**: primero la revisa game-designer, para los números y para no romper lo que ya funciona.
+   - **G11:** los bloques del derrumbe sirven de plataformas temporales; el núcleo queda expuesto tras el martillazo y un golpe ahí hace daño doble. **Hecho** y fusionado (design/combate/jefes-mecanicas.md; pruebas en production/qa/evidence/jefes-mecanicas/); falta probarlo a mano.
+   - **B10:** en fase 2 brotan setas en la arena para esquivar el abanico y caerle encima. **Hecho** y fusionado (caerle encima tras rebotar la hace tropezar); falta probarlo a mano.
    - **L8:** en fase 2 se rompe un islote; pegarle en la cabeza en el aire la derriba.
    - **M3:** en fase 2 sube el agua y parte del combate es nadando.
    - **F6:** si su embestida pasa por un crisol lleno, se quema y queda aturdido.
@@ -29,7 +29,7 @@
    - **N1:** que se lea; ahora está casi negra.
    - **Pozo (H):** más pardo y ceniza, con brasas pequeñas, para que el rojo del Núcleo sea un salto.
    - **N2:** se queda como está.
-2d. **Rehacer el corazón de N3** **[siguiente, tras las mecánicas de G11/B10; aprobado 2026-12-05]**: al desarrollador le parece aleatorio y mal conectado (círculos de halo solapados, venas al azar, piezas sueltas).
+2d. **Rehacer el corazón de N3** **[en marcha, rama corazon-n3: propuestas A/B/C]**: al desarrollador le parece aleatorio y mal conectado (círculos de halo solapados, venas al azar, piezas sueltas).
    1. Primero, 2–3 bocetos de silueta para que el desarrollador elija (geoda partida encajada en la roca, costillas ordenadas).
    2. Luz que sale de las grietas y del contorno, escalonada, sin halos circulares.
    3. Pocas venas gruesas con jerarquía, por las grietas de la roca, que laten en onda desde el centro.

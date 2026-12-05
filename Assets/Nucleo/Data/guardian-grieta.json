@@ -19,7 +19,7 @@
   "phase2WalkMult": 1.5,
   "phase2ComboChance": 0.6,
 
-  "slamWindup": 1.3, "slamRecover": 1.4, "slamRange": 9,
+  "slamWindup": 1.3, "slamRecover": 1.6, "slamRange": 9,
   "shockSpeed": 5.5, "shockLife": 3.5, "shockSize": 0.8,
 
   "rainWindup": 1.3, "rainRecover": 0.8, "rainSpacing": 3, "rainHeight": 9, "rainCount": 3,
@@ -31,6 +31,10 @@
   "leapWindup": 0.9, "leapTime": 1.0, "leapArc": 4.5, "leapLandRadius": 2.0, "leapMinDistance": 6, "leapRecover": 1.0, "landWaveLife": 0.9,
 
   "caveWindup": 1.0, "caveStagger": 0.3, "caveSpacing": 4.5, "caveWidth": 1.4, "caveRecover": 1.2, "caveCount": 5,
+
+  "caveBlockWidth": 1.6, "caveBlockHeight": 1.5, "caveBlockLife": 6, "caveCrumbleWarn": 1.5, "caveCrumbleTime": 0.3,
+  "caveDoorClear": 2, "caveTeachAt": 2, "caveThenSlam": true, "caveInPhase1": true,
+  "coreWindow": 1.6, "coreMult": 2, "coreRadius": 1.4, "slamBentHold": 1.0,
 
   "stage": {
     "title": "boss.G11.name", "subtitle": "boss.G11.sub",
