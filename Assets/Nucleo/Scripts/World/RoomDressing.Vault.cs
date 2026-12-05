@@ -39,19 +39,9 @@ namespace Nucleo.World
         /// one plain cluster every CrystalSpacingPlain cells, as before arte-zonas.</summary>
         int Stubs => HasHalo ? CrystalStubs : 0;
 
-        readonly Dictionary<int, Material> haloMats = new Dictionary<int, Material>();
-
+        /// <summary>The biome glows (its <c>halo</c> colour at <c>haloK</c>): the Lagos' crystals and the Aguas' algae,
+        /// pods and jellies. Their light comes from their own shape (EmitterLight); no round halo is left.</summary>
         bool HasHalo => kit.biome != null && !string.IsNullOrEmpty(kit.biome.halo) && kit.biome.haloK > 0f;
-
-        /// <summary>The biome's stepped glow (NucleoLight mode 7: three flat rings) at a share of its strength. Only the
-        /// Aguas muertas' algae, pods and jellies still use it (RoomDressing.Drowned.cs, reworked on its own branch); the
-        /// crystals glow from their silhouette (<see cref="CrystalGlow"/>).</summary>
-        Material HaloMat(float k)
-        {
-            int key = Mathf.RoundToInt(k * 100f);
-            if (!haloMats.TryGetValue(key, out var m) || m == null) { haloMats[key] = m = StepGlow(kit.biome.haloK * k, kit.biome.halo); m.SetFloat("_CrystalPulse", 1f); } // breathes with its cluster (CrystalLife)
-            return m;
-        }
 
         /// <summary>A crystal cluster's light (luces-emisor): its own silhouette grown in the "crystal" steps, just behind it,
         /// breathing with its cluster. One per group: the smaller clusters round it have none.</summary>

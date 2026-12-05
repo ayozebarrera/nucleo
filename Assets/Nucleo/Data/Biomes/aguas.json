@@ -999,7 +999,7 @@
    "density": 0.7,
    "minH": 1.2,
    "maxH": 3.0,
-   "note": "arte-zonas 2026-12-05: pale-blue glowing algae hanging from the halls' arches and the drowned trunks (RoomView.AlgaeTuft), each tuft with a stepped halo (halo, haloK); density = share of trunks that carry some; 2nd pass: cyan-green, with glowing pods on the trunks (RoomView.Pods)",
+   "note": "arte-zonas 2026-12-05: pale-blue glowing algae hanging from the halls' arches and the drowned trunks (RoomView.AlgaeTuft), each tuft's light in its strands (halos-agua: luz-zonas.json emitter 'algae', colour halo at haloK; no disc); density = share of trunks that carry some; 2nd pass: cyan-green, with glowing pods on the trunks (RoomView.Pods)",
    "yawJitter": -1,
    "keepHeight": false
   },
@@ -1011,7 +1011,7 @@
    "density": 1.0,
    "minH": 0.6,
    "maxH": 1.1,
-   "note": "arte-zonas 2nd pass: a few big glowing jellyfish-like drifters in the mid band (RoomView.BuildJellies, JellyDrift): stepped halo and core, three glowing strands; minH-maxH the bell's width",
+   "note": "arte-zonas 2nd pass: a few big glowing jellyfish-like drifters in the mid band (RoomView.BuildJellies, JellyDrift): a bell lit from inside with its silhouette grown behind (halos-agua: emitter 'jelly'), three faintly glowing strands; minH-maxH the bell's width",
    "yawJitter": -1,
    "keepHeight": false
   },

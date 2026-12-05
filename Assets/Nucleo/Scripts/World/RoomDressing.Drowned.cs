@@ -9,8 +9,9 @@ namespace Nucleo.World
     /// Aguas muertas reworked (arte-zonas, 2026-12-05; developer: "no encaja con el resto del juego", it read as flat blue
     /// with a few dead trees). Its motif now is the drowned halls of the giant: half-sunken colonnades and broken arches
     /// of the stone people in the mid and far bands (proc:hall), layered mist between the planes (air.mist), pale-blue
-    /// glowing algae hanging from the arches and from the drowned trunks (mid.algae) with a stepped halo of the biome's
-    /// glow, slow pale motes, and the faint glow of the surface far above (BiomeDef.openingHeight) that rims silhouettes.
+    /// glowing algae hanging from the arches and from the drowned trunks (mid.algae) whose light lives in the strands
+    /// (halos-agua: a core down the stalk, no disc), slow pale motes, and the faint glow of the surface far above
+    /// (BiomeDef.openingHeight) that rims silhouettes.
     /// Every piece is behind a slot or biome datum: zones that do not ask for them keep their look.
     /// </summary>
     public sealed partial class RoomView
@@ -58,7 +59,8 @@ namespace Nucleo.World
             rib.transform.SetParent(holder.transform, true);
             // algae hanging from the arch: at the crown of a whole one, near the stump of a broken one, and off a column top
             var al = Slot("mid.algae");
-            // in the far band a halo round a tuft under an arch read as an eye in the dark (M3): only the strands glow there
+            // in the far band a halo round a tuft under an arch read as an eye in the dark (M3): only the strands' own
+            // emission there, no light of their own
             bool far = s.slot.StartsWith("far.");
             if (al.density > 0f)
             {
@@ -82,31 +84,68 @@ namespace Nucleo.World
             return holder;
         }
 
-        /// <summary>mid.algae: strands in a tuft (min, extra), their thickness, and the halo's size against the tuft's length.</summary>
+        /// <summary>mid.algae: strands in a tuft (min, extra) and their thickness.</summary>
         const int AlgaeStrandsMin = 3, AlgaeStrandsExtra = 3;
-        const float AlgaeStrandR = 0.035f, AlgaeHaloSpan = 1.3f;
+        const float AlgaeStrandR = 0.035f;
+        /// <summary>A strand's light (halos-agua): its core this far (m) in front of where it hangs, its grown glow this far
+        /// behind (the tuft's strands spread about 0.1 m in depth).</summary>
+        const float StalkCoreFront = 0.2f, StalkGlowBack = 0.25f;
 
-        /// <summary>A tuft of pale glowing algae hanging from <paramref name="at"/> (room space): a few strands of the
-        /// slot's material (its emission is the glow), a stepped halo of the biome's glow round them. Lengths from the
-        /// slot's size range.</summary>
-        void AlgaeTuft(BiomeSlot al, Vector3 at, int k, Transform parent, bool halo = true)
+        /// <summary>
+        /// A tuft of pale glowing algae hanging from <paramref name="at"/> (room space): a few strands of the slot's
+        /// material (its emission is their colour) and, if <paramref name="lit"/>, their own light (halos-agua; luz-zonas.json
+        /// emitter "algae"): a bright core down each stalk and the stalk grown in flat steps behind it, brightest toward the
+        /// tips, the dip running down the stalk, swaying with the strand in the current. Where the tuft reaches the water
+        /// line, a soft glint on it. Never a disc round the tuft. Lengths from the slot's size range.
+        /// </summary>
+        void AlgaeTuft(BiomeSlot al, Vector3 at, int k, Transform parent, bool lit = true)
         {
             var mat = M(al.material);
             float len = Size(al, H01(k, 1, 185));
             int n = AlgaeStrandsMin + Mathf.FloorToInt(H01(k, 2, 185) * (AlgaeStrandsExtra + 0.99f));
+            bool glow = lit && HasHalo && kit.fog != null;
+            var def = glow ? EmitterLight.Def("algae") : null;
+            float current = mat != null && mat.HasFloat("_Current") ? mat.GetFloat("_Current") : 0f;
+            var line = new List<Vector2>(); var hw = new List<float>();
+            float tip = at.y, left = at.x, right = at.x;
             for (int i = 0; i < n; i++)
             {
                 float l = len * (0.45f + 0.55f * H01(k, 10 + i, 185));
                 var p = at + new Vector3((i - (n - 1) * 0.5f) * 0.14f + (H01(k, 20 + i, 185) - 0.5f) * 0.1f, 0f, (H01(k, 30 + i, 185) - 0.5f) * 0.2f);
-                var go = Put("Algae", ProcMesh.Strand(seed + k * 7 + i, l, AlgaeStrandR, 0.12f, Mathf.Min(0.4f, l * 0.4f)), mat, p, false);
-                go.transform.localRotation = Quaternion.Euler(180f, i * 50f, 0f);
+                int sd = seed + k * 7 + i;
+                float tipL = Mathf.Min(0.4f, l * 0.4f);
+                var rot = Quaternion.Euler(180f, i * 50f, 0f);
+                var go = Put("Algae", ProcMesh.Strand(sd, l, AlgaeStrandR, 0.12f, tipL), mat, p, false);
+                go.transform.localRotation = rot;
                 if (parent != null) go.transform.SetParent(parent, true);
+                if (!glow) continue;
+                // the strand's own light, at the strand's own origin (the shader sways it with the same current)
+                EmitterLight.StrandLine(sd, l, AlgaeStrandR, 0.12f, tipL, rot, line, hw);
+                var lg = Put("AlgaeLight", EmitterLight.Stalk(line, hw, def, EmitterLight.Rhythm(p, def), -StalkCoreFront, StalkGlowBack),
+                    EmitterMat("algae", kit.biome.halo, kit.biome.haloK, false, current), p, false);
+                if (parent != null) lg.transform.SetParent(parent, true);
+                foreach (var q in line) { tip = Mathf.Min(tip, p.y + q.y); left = Mathf.Min(left, p.x + q.x); right = Mathf.Max(right, p.x + q.x); }
             }
-            if (halo && HasHalo)
-            {
-                var h = Put("AlgaeHalo", Quad(len * AlgaeHaloSpan, len * AlgaeHaloSpan), HaloMat(1f), at + new Vector3(0f, -len * 0.45f, 0.3f), false);
-                if (parent != null) h.transform.SetParent(parent, true);
-            }
+            if (glow) AlgaeGlint(def, at, tip, left, right, parent);
+        }
+
+        /// <summary>The soft glint where a tuft meets the water line (halos-agua): the first open surface under where it
+        /// hangs that the strands cross, or come within <c>def.glintReach</c> m of; a low ragged band of the tuft's light on
+        /// the line (EmitterLight.Pool), at half strength when the tips only come near it. None without water there.</summary>
+        void AlgaeGlint(Nucleo.Rendering.EmitterLightDef def, Vector3 at, float tip, float left, float right, Transform parent)
+        {
+            if (def.glintReach <= 0f || def.poolSteps == null || def.poolSteps.Length == 0 || Grid == null) return;
+            int x = Mathf.Clamp(Mathf.FloorToInt(at.x), 0, Grid.W - 1);
+            float? line = null;
+            for (int y = Mathf.Min(Grid.H - 1, Mathf.FloorToInt(at.y)); y >= 0; y--)
+                if (IsOpenSurface(x, y)) { line = y + SurfaceRest; break; }
+            if (!(line is float sy) || sy > at.y || tip > sy + def.glintReach) return;
+            float k = tip <= sy ? 1f : 0.5f;
+            float halfW = (right - left) * 0.5f + def.poolHalfWidth;
+            var foot = new Vector3((left + right) * 0.5f, sy - def.poolHeight * 0.4f, at.z);
+            var mesh = EmitterLight.Pool(halfW, def.poolHeight, def, EmitterLight.Rhythm(foot, def), seed + Mathf.RoundToInt(foot.x * 7f));
+            var g = Put("AlgaeGlint", mesh, EmitterMat("algae", kit.biome.halo, kit.biome.haloK * k), foot, false);
+            if (parent != null) g.transform.SetParent(parent, true);
         }
 
         /// <summary>Algae on a drowned trunk (mid.trees, water.snags): a tuft or two hanging from a branch, on some trunks.</summary>
@@ -126,52 +165,61 @@ namespace Nucleo.World
         }
 
         /// <summary>mid.algae: share of the algae-carrying trunks with a cluster of glowing pods, pods per cluster
-        /// (min, extra), their size (m) and the cluster's halo size (m).</summary>
-        const float AlgaePodShare = 0.6f, PodSize0 = 0.22f, PodSize1 = 0.42f, PodHalo = 2.4f;
+        /// (min, extra), their size (m), and how far (m) behind the cluster its light sits.</summary>
+        const float AlgaePodShare = 0.6f, PodSize0 = 0.22f, PodSize1 = 0.42f, PodGlowBack = 0.25f;
         const int PodsMin = 2, PodsExtra = 2;
 
-        /// <summary>A cluster of glowing pods (soft round blobs in the algae material, its emission the glow) with one
-        /// stepped halo round them: the lanterns of the drowned halls.</summary>
+        /// <summary>A cluster of glowing pods (soft round blobs in the algae material, its emission their colour), the
+        /// lanterns of the drowned halls. Their light (halos-agua; emitter "pod") is the cluster's own silhouette grown in
+        /// flat steps just behind it, with its own breath: one per cluster, never a disc.</summary>
         void Pods(BiomeSlot al, Vector3 at, int k, Transform parent)
         {
             var mat = M(al.material);
             int n = PodsMin + Mathf.FloorToInt(H01(k, 1, 187) * (PodsExtra + 0.99f));
+            var pts = new List<Vector2>();
             for (int i = 0; i < n; i++)
             {
                 float sz = Mathf.Lerp(PodSize0, PodSize1, H01(k, 2 + i, 187));
                 var p = at + new Vector3((H01(k, 10 + i, 187) - 0.5f) * 0.5f, (H01(k, 20 + i, 187) - 0.5f) * 0.5f, -0.05f * i);
-                var go = Put("GlowPod", ProcMesh.SmoothRock(seed + k * 13 + i, new Vector3(sz * 0.85f, sz, sz * 0.8f), 0.2f, 4), mat, p, false);
+                var mesh = ProcMesh.SmoothRock(seed + k * 13 + i, new Vector3(sz * 0.85f, sz, sz * 0.8f), 0.2f, 4);
+                var go = Put("GlowPod", mesh, mat, p, false);
                 if (parent != null) go.transform.SetParent(parent, true);
+                pts.AddRange(EmitterLight.FrontPoints(mesh, Matrix4x4.Translate(p)));
             }
-            if (HasHalo)
-            {
-                var h = Put("PodHalo", Quad(PodHalo, PodHalo), HaloMat(1.3f), at + new Vector3(0f, 0f, 0.25f), false);
-                if (parent != null) h.transform.SetParent(parent, true);
-            }
+            if (!HasHalo) return;
+            var g = SilhouetteGlow("PodGlow", pts, at.z + PodGlowBack, "pod", kit.biome.halo, kit.biome.haloK);
+            if (g != null && parent != null) g.transform.SetParent(parent, true);
         }
 
         /// <summary>mid.jellies: how many per metre of room width (at density 1), their depth range (m behind the play
-        /// plane), the bell's size range (m) and the tentacles' length against it.</summary>
-        const float JellyPerMetre = 1f / 11f, JellyZ0 = 2.6f, JellyZ1 = 6f, JellyTentacles = 1.5f;
+        /// plane), the tentacles' length against the bell's width, the bell's height against its width, and how far (m, as a
+        /// share of the width) the bell's inner light sits in front of it and its grown glow behind it.</summary>
+        const float JellyPerMetre = 1f / 11f, JellyZ0 = 2.6f, JellyZ1 = 6f, JellyTentacles = 1.5f, JellyBellH = 0.55f, JellyLightZ = 0.5f;
 
         /// <summary>mid.jellies (optional slot; Aguas muertas, arte-zonas 2nd pass): a few big glowing jellyfish-like
-        /// drifters in the mid band, each a stepped glow (an outer halo and a bright core, NucleoLight mode 7) with three
-        /// short glowing strands under it, bobbing and drifting slowly (<see cref="JellyDrift"/>). Size from the slot
-        /// (minH-maxH: the bell's width).</summary>
+        /// drifters in the mid band, bobbing and drifting slowly (<see cref="JellyDrift"/>): a soft bell in the algae
+        /// material with three short strands under it. Their light (halos-agua; emitter "jelly") is the bell's: lit from
+        /// inside in flat steps of its own shape, its silhouette grown in one or two flat steps behind it, the strands
+        /// glowing faintly along their length; each jelly on its own period and phase. No disc. Size from the slot (minH-maxH:
+        /// the bell's width).</summary>
         void BuildJellies()
         {
             var js = Slot("mid.jellies");
             if (js.density <= 0f || !HasHalo) return;
             var al = Slot("mid.algae");
             var mat = M(string.IsNullOrEmpty(js.material) ? al.material : js.material);
+            float current = mat != null && mat.HasFloat("_Current") ? mat.GetFloat("_Current") : 0f;
             int n = Mathf.Max(1, Mathf.RoundToInt(js.density * Grid.W * JellyPerMetre));
             // they drift in the water (bajo-agua): with a biome's underwater look, never above the room's lowest open
             // surface (they wrap round the whole room, so the lowest one holds everywhere); a room with no water has none
             var under = Underwater;
             float? surface = under != null ? LowestOpenSurface() : null;
             if (under != null && surface == null && !HasAnyWater()) return;
+            var def = EmitterLight.Def("jelly");
+            bool lit = kit.fog != null;
             var holder = new GameObject("Jellies").AddComponent<JellyDrift>();
             holder.transform.SetParent(transform, false);
+            var line = new List<Vector2>(); var hw = new List<float>();
             for (int i = 0; i < n; i++)
             {
                 float x = Grid.W * (i + 0.2f + 0.6f * H01(i, 1, 195)) / n;
@@ -189,14 +237,38 @@ namespace Nucleo.World
                 var jelly = new GameObject("Jelly");
                 jelly.transform.SetParent(holder.transform, false);
                 jelly.transform.localPosition = new Vector3(x, y, z);
-                Put("JellyHalo", Quad(sz * 2.6f, sz * 2.6f), HaloMat(1f), Vector3.zero, false).transform.SetParent(jelly.transform, false);
-                Put("JellyCore", Quad(sz * 0.9f, sz * 0.7f), HaloMat(2.5f), new Vector3(0f, 0.05f * sz, -0.05f), false).transform.SetParent(jelly.transform, false);
+                // the bell: a soft dome, flat underneath, its rim just over where the strands hang
+                var bellAt = new Vector3(0f, -0.1f * sz, 0f);
+                var bellMesh = ProcMesh.SmoothRock(seed + i * 31 + 5, new Vector3(sz, sz * JellyBellH * 2f, sz * 0.8f), 1f, 0);
+                Put("JellyBell", bellMesh, mat, bellAt, false).transform.SetParent(jelly.transform, false);
+                var rhythm = EmitterLight.Rhythm(new Vector3(x, y, z), def);
+                if (lit)
+                {
+                    var outline = EmitterLight.Silhouette(EmitterLight.FrontPoints(bellMesh, Matrix4x4.identity), out var c);
+                    var around = EmitterLight.Around(outline, c);
+                    var lm = EmitterMat("jelly", kit.biome.halo, kit.biome.haloK);
+                    var inner = Put("JellyInner", EmitterLight.Inner(around, Vector2.zero, def, rhythm, sz * 0.1f), lm, Vector3.zero, false);
+                    inner.transform.SetParent(jelly.transform, false);
+                    inner.transform.localPosition = bellAt + new Vector3(c.x, c.y, -sz * JellyLightZ);
+                    var glow = Put("JellyGlow", EmitterLight.Glow(around, Vector2.zero, def, rhythm, sz), lm, Vector3.zero, false);
+                    glow.transform.SetParent(jelly.transform, false);
+                    glow.transform.localPosition = bellAt + new Vector3(c.x, c.y, sz * JellyLightZ);
+                }
                 for (int t = 0; t < 3; t++)
                 {
                     float l = sz * JellyTentacles * (0.7f + 0.5f * H01(i, 10 + t, 195));
-                    var st = Put("JellyStrand", ProcMesh.Strand(seed + i * 5 + t, l, AlgaeStrandR, 0.15f, l * 0.4f), mat, new Vector3((t - 1) * sz * 0.22f, -sz * 0.15f, -0.1f), false);
-                    st.transform.localRotation = Quaternion.Euler(180f, t * 60f, 0f);
+                    int sd = seed + i * 5 + t;
+                    var rot = Quaternion.Euler(180f, t * 60f, 0f);
+                    var at = new Vector3((t - 1) * sz * 0.22f, -sz * 0.1f, -0.1f);
+                    var st = Put("JellyStrand", ProcMesh.Strand(sd, l, AlgaeStrandR, 0.15f, l * 0.4f), mat, at, false);
+                    st.transform.localRotation = rot;
                     st.transform.SetParent(jelly.transform, false);
+                    if (!lit) continue;
+                    // the strands glow faintly along their length, with the bell's breath, at the strand's own origin
+                    EmitterLight.StrandLine(sd, l, AlgaeStrandR, 0.15f, l * 0.4f, rot, line, hw);
+                    var sl = Put("JellyStrandLight", EmitterLight.Stalk(line, hw, def, rhythm, -StalkCoreFront, StalkGlowBack, false),
+                        EmitterMat("jelly", kit.biome.halo, kit.biome.haloK, false, current), at, false);
+                    sl.transform.SetParent(jelly.transform, false);
                 }
             }
             holder.Init(Grid.W, seed);
