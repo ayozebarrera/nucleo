@@ -13,6 +13,7 @@ namespace Nucleo.World
     /// <c>-nucleoRecord &lt;dir&gt; &lt;seconds&gt;</c> writes every second frame of the fixed 1/60 s capture clock as
     /// <c>dir/f00000.jpg</c>... (30 frames per game second, whatever the machine's speed) and quits after
     /// <c>seconds</c>; <c>-nucleoRecordFrom &lt;s&gt;</c> starts at that capture time (past the room's fade-in).
+    /// The world sounds of the shot go to <c>dir/sonidos.tsv</c> (frame, clip, volume, pan) for the trailer's mix.
     /// The game keeps its 1/60 s step so the pilots play exactly as in their QA runs.
     /// <c>-nucleoNoHud</c> hides the HUD (life, boss bar, room title, prompts, toasts); dialogue and cinema bars stay.
     /// <c>-nucleoCaption &lt;loc key&gt;</c> draws a trailer caption card instead of the game: the line in the kit's
@@ -47,6 +48,16 @@ namespace Nucleo.World
             while (t0 < 0f || ShotClock < from) yield return null;
             int total = Mathf.RoundToInt(seconds * 30f), n = 0;
             bool odd = false;
+            // The sounds the shot makes, frame by frame, for the trailer's mix (tools/press/trailer.sh): frame, clip,
+            // mix volume and pan (-1 left .. 1 right, from where it plays on screen).
+            var sounds = new System.Text.StringBuilder();
+            void OnPlayed(string clip, float volume, Vector3 at)
+            {
+                var cam = Camera.main;
+                float pan = cam != null ? Mathf.Clamp((cam.WorldToViewportPoint(at).x - 0.5f) * 2f, -1f, 1f) : 0f;
+                sounds.Append(string.Format(CultureInfo.InvariantCulture, "{0}\t{1}\t{2:F3}\t{3:F2}\n", n, clip, volume, pan));
+            }
+            Nucleo.Audio.NucleoAudio.Played += OnPlayed;
             while (n < total)
             {
                 yield return new WaitForEndOfFrame();
@@ -57,6 +68,8 @@ namespace Nucleo.World
                 Destroy(tex);
                 n++;
             }
+            Nucleo.Audio.NucleoAudio.Played -= OnPlayed;
+            File.WriteAllText(Path.Combine(dir, "sonidos.tsv"), sounds.ToString());
             Debug.Log($"[Zone] recorded {n} frames into {dir} room={room?.Def.id}");
             Application.Quit(0);
         }
@@ -87,8 +100,8 @@ namespace Nucleo.World
         }
 
         // Trailer captions over the running game (press, tools/press/trailer.sh). -nucleoCaptionOver <loc key>: a short
-        // claim in the kit's amber title letters (PixelUi.Title, scale 4 or as big as fits; a line break gives two lines) centred in the upper third, with a carved line
-        // and the crystal under it and a soft shade from the top edge so it reads on bright rooms; -nucleoCaptionIn <s>
+        // claim in the kit's amber title letters (PixelUi.Title, scale 2; a line break gives two lines) centred on the screen, with a carved line
+        // and the crystal under it on a soft dark band so it reads on bright rooms; -nucleoCaptionIn <s>
         // fades it in from the recording's start, -nucleoCaptionFor <s> fades it out after s seconds (0.25 s).
         // -nucleoLabel <loc key | @zone | @room>: a small bone label in the bottom-left corner (the zone, power or boss).
         void DrawCaptionOver()
@@ -113,18 +126,19 @@ namespace Nucleo.World
                 if (a > 0f)
                 {
                     var lines = Loc.T(key).Split('\n');
-                    int big = 4, widest = 0;
+                    int big = 2, widest = 0;
                     foreach (var l in lines) widest = Mathf.Max(widest, PixelUi.TitleSize(l, 1).x);
-                    while (big > 2 && widest * big > W - 40f) big--; // as big as fits
-                    var ts = new Vector2Int(widest * big, PixelUi.TitleSize("A", big).y * lines.Length);
-                    float y0 = 40f, bottom = y0 + ts.y + 40f;
-                    for (int i = 0; i < 24; i++) // the shade: 24 bands fading out downwards
+                    int lineH = PixelUi.TitleSize("A", big).y;
+                    var ts = new Vector2Int(widest * big, lineH * lines.Length);
+                    float y0 = Mathf.Round(H / 2f - (ts.y + 8f) / 2f);
+                    float band = ts.y + 44f, top = y0 - 18f;
+                    for (int i = 0; i < 24; i++) // the shade: a soft horizontal band, darkest in the middle
                     {
-                        float t0 = i / 24f;
-                        PixelUi.Fill(new Rect(0, Mathf.Round(t0 * bottom), W, Mathf.Ceil(bottom / 24f)), new Color(0f, 0f, 0f, 0.5f * (1f - t0) * a));
+                        float t0 = i / 23f, k = 1f - Mathf.Abs(t0 * 2f - 1f);
+                        PixelUi.Fill(new Rect(0, Mathf.Round(top + t0 * band), W, Mathf.Ceil(band / 24f)), new Color(0f, 0f, 0f, 0.55f * Mathf.Sqrt(k) * a));
                     }
-                    for (int i = 0; i < lines.Length; i++) PixelUi.Title(W / 2f, y0 + i * ts.y / lines.Length, lines[i], big, 1f, a);
-                    float ly = y0 + ts.y + 6, lw = Mathf.Max(ts.x * 0.5f, 80f), lx = Mathf.Round(W / 2f - lw / 2f);
+                    for (int i = 0; i < lines.Length; i++) PixelUi.Title(W / 2f, y0 + i * lineH, lines[i], big, 1f, a);
+                    float ly = y0 + ts.y + 4, lw = Mathf.Max(ts.x * 0.5f, 60f), lx = Mathf.Round(W / 2f - lw / 2f);
                     PixelUi.Fill(new Rect(lx, ly, lw, 1), new Color(PixelUi.Ink.r, PixelUi.Ink.g, PixelUi.Ink.b, a));
                     PixelUi.Fill(new Rect(lx, ly + 1, lw, 1), new Color(0.24f, 0.23f, 0.2f, a));
                     PixelUi.Crystal(Mathf.Round(W / 2f) - 3, ly - 3, false, a);

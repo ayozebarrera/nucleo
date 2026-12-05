@@ -4,7 +4,8 @@
 # at a time, and recorded with -nucleoRecord (30 fps frames, no HUD). The claims and the corner labels are drawn by the
 # game itself over the shot with the pixel kit (-nucleoCaptionOver, -nucleoLabel); the end card is the title screen
 # without its menu. ffmpeg cuts it all together and lays the game's synthesized tracks under it (tools/audio/synth; no
-# generative AI): one track per act, each starting on a "musica" line, the shots of an act cut on its beat ("<n>b").
+# generative AI): one track per act, each starting on a "musica" line, the shots of an act cut on its beat ("<n>b");
+# "sfx" lines lay one of the game's sound effects at that point (the title's hit).
 #
 # Usage: tools/press/trailer.sh [--app <Nucleo.app>] [--lang es|en] [--only <substring>] [--skip-record] [--keep]
 #                               [--out <file.mp4>] [--vertical]
@@ -82,7 +83,7 @@ fi
 # ------------------------------------------------------------------ edit
 # Each shot becomes a segment of an exact number of frames (its fades from fx); "negro" lines are black, silent gaps.
 # Music sections: <name> <track> <offset> <fade in> <fade out> <start frame> <end frame>.
-: > "$SEG/lista.txt"; : > "$SEG/musica.txt"; frames=0; BPM=60; cur=""
+: > "$SEG/lista.txt"; : > "$SEG/musica.txt"; : > "$SEG/sfx.txt"; : > "$SEG/montaje.txt"; frames=0; BPM=60; cur=""
 close_section() { [[ -n "$cur" ]] && echo "$cur $1" >> "$SEG/musica.txt"; cur=""; }
 while IFS='|' read -r kind name a b from secs fx extra; do
   [[ -z "$kind" || "$kind" == \#* ]] && continue
@@ -90,11 +91,13 @@ while IFS='|' read -r kind name a b from secs fx extra; do
   case "$kind" in
     musica)
       close_section "$frames"; BPM="$fx"; cur="$name $a $b $from $secs $frames"; continue ;;
+    sfx)
+      echo "$a $b $frames" >> "$SEG/sfx.txt"; continue ;;
     negro)
       close_section "$frames"
       n=$(printf '%.0f' "$(echo "$a * 30" | bc -l)")
       "$FF" -nostdin -loglevel error -y -f lavfi -i "color=c=black:s=1920x1080:r=30" -frames:v "$n" \
-        -vf format=yuv420p -c:v libx264 -preset slow -crf 21 -r 30 "$seg" ;;
+        -vf format=yuv420p -c:v libx264 -preset slow -crf 24 -tune animation -r 30 "$seg" ;;
     plano|titulo)
       dir="$(fdir "$name" "${extra:-}")"
       have=$(find "$dir" -name 'f*.jpg' 2>/dev/null | wc -l | tr -d ' ')
@@ -108,7 +111,8 @@ while IFS='|' read -r kind name a b from secs fx extra; do
       [[ "$fi_" != 0 ]] && vf="$vf,fade=t=in:st=0:d=$fi_"
       [[ "$fo" != 0 ]] && vf="$vf,fade=t=out:st=$(echo "$d - $fo" | bc -l):d=$fo"
       "$FF" -nostdin -loglevel error -y -framerate 30 -i "$dir/f%05d.jpg" -vf "$vf,format=yuv420p" \
-        -frames:v "$n" -c:v libx264 -preset slow -crf 21 -r 30 -an "$seg" ;;
+        -frames:v "$n" -c:v libx264 -preset slow -crf 24 -tune animation -r 30 -an "$seg"
+      echo "$dir $frames $n" >> "$SEG/montaje.txt" ;;
     *) continue ;;
   esac
   echo "file '$seg'" >> "$SEG/lista.txt"
@@ -137,8 +141,30 @@ while read -r sname track off fin fout f0 f1; do
   labels="$labels[s$i]"; i=$((i + 1))
   printf "  music %s: %s from %.2f s, %.2f s long, %s LUFS -> %s\n" "$sname" "$track" "$s0" "$len" "$lufs" "$tgt"
 done < "$SEG/musica.txt"
+while read -r fx_name fx_db f0; do # game sound effects on top (the title's hit)
+  ms=$(printf '%.0f' "$(echo "$f0 * 1000 / 30" | bc -l)")
+  inputs+=(-i "$ROOT/Assets/Audio/Sfx/$fx_name.wav")
+  filt="$filt[$i]aformat=channel_layouts=stereo,aresample=48000,volume=${fx_db}dB,adelay=${ms}|${ms}[s$i];"
+  labels="$labels[s$i]"; i=$((i + 1))
+  printf "  sfx %s at %.2f s (%s dB)\n" "$fx_name" "$(echo "$f0 / 30" | bc -l)" "$fx_db"
+done < "$SEG/sfx.txt"
 "$FF" -nostdin -loglevel error -y "${inputs[@]}" -filter_complex \
   "${filt}${labels}amix=inputs=$i:normalize=0:duration=longest,apad,atrim=0:$dur_all[m]" -map "[m]" -ar 48000 "$SEG/mix.wav"
+# The game's own sounds (tools/press/sonidos.py, from each shot's sonidos.tsv) under the music: the stem sits 8 dB below
+# the music's loudness and lightly ducks it on each hit; then the whole is normalised (two-pass, linear).
+python3 "$ROOT/tools/press/sonidos.py" "$SEG/montaje.txt" "$ROOT/Assets/Audio/Sfx" "$SEG"
+if [[ -s "$SEG/sfx-inputs.txt" ]]; then
+  sin=(); while read -r w; do sin+=(-i "$w"); done < "$SEG/sfx-inputs.txt"
+  "$FF" -nostdin -loglevel error -y "${sin[@]}" -/filter_complex "$SEG/sfx-filter.txt" -map "[sfx]" -ar 48000 -t "$dur_all" "$SEG/sfx.wav"
+  lm=$("$FF" -nostdin -hide_banner -i "$SEG/mix.wav" -af ebur128 -f null - 2>&1 | awk '/I:/{v=$2} END{print v}')
+  lsx=$("$FF" -nostdin -hide_banner -i "$SEG/sfx.wav" -af ebur128 -f null - 2>&1 | awk '/I:/{v=$2} END{print v}')
+  sg=$(echo "$lm - 8 - ($lsx)" | bc -l)
+  printf "  sfx stem %s LUFS, music %s LUFS -> sfx gain %.1f dB\n" "$lsx" "$lm" "$sg"
+  "$FF" -nostdin -loglevel error -y -i "$SEG/mix.wav" -i "$SEG/sfx.wav" -filter_complex \
+    "[1]apad,volume=${sg}dB,asplit[s1][s2];[0][s1]sidechaincompress=threshold=0.05:ratio=2.5:attack=5:release=250[md];\
+[md][s2]amix=inputs=2:normalize=0:duration=first[o]" -map "[o]" -ar 48000 "$SEG/mix2.wav"
+  mv "$SEG/mix2.wav" "$SEG/mix.wav"
+fi
 ln=$("$FF" -nostdin -hide_banner -i "$SEG/mix.wav" -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | tr -d ' "\t,')
 mi=$(sed -n 's/^input_i://p' <<< "$ln"); mtp=$(sed -n 's/^input_tp://p' <<< "$ln"); mlra=$(sed -n 's/^input_lra://p' <<< "$ln")
 mth=$(sed -n 's/^input_thresh://p' <<< "$ln"); moff=$(sed -n 's/^target_offset://p' <<< "$ln")
