@@ -82,7 +82,16 @@
     - S5, «El puente que no aguanta»;
     - F4, «La cinta y los moldes»;
     - M2, «El sifón».
-  - Tanda C **[en marcha]** (rama `salas-originales-c`): S3, H2, R6 y L11/L12.
+  - Tanda C: **HECHA** y fusionada:
+    - S3, «La grieta que canta»;
+    - H2, «Caída por el corte de las Ruinas»;
+    - R6, «La plaza de los balcones»;
+    - L11 y L12, que ya no son copias.
+  - Lo que no se ha comprobado jugando:
+    - la seta de la fuente de R6;
+    - caer sobre los centinelas;
+    - K3 de K4 a K2;
+    - el pogo de S5.
   - Tanda D: arenas de jefe, 5 salas nuevas opcionales y mecánicas nuevas (viento, losas que se hunden), que antes pasan por game-designer.
   - Decisiones R1–R4 tomadas con la opción recomendada:
     - solo con lo que ya existe;
