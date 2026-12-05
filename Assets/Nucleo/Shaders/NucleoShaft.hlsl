@@ -72,7 +72,7 @@ float2 ShaftKey()
 // The room's one direction of light (luces-emisor, design/arte/luz-zonas.md "Una sola dirección"): x the tilt (rad, the
 // Euler z of a world shaft: negative = the foot leans left, the light comes from the upper right), y the view depth (m)
 // nearer than which the composite's stripes do not light a pixel (the mid band's trees and the play plane stand in front
-// of the rays), z the share they keep there (0 = none), w unused.
+// of the rays), z the share they keep there (0 = none), w the stripes' density (stripes per π across).
 float4 _NucleoShaftDir;
 
 // The rays from the key at screen uv u (aspect = width / height of the target): parallel stripes of different widths, all
@@ -85,7 +85,7 @@ float3 ShaftFan(float2 u, float aspect)
     float tilt = _NucleoShaftDir.x;
     float2 down = float2(sin(tilt), -cos(tilt)), across = float2(cos(tilt), sin(tilt));
     float along = max(0.0, dot(d, down)), q = dot(d, across);
-    float n = _NucleoLightShaft.y;
+    float n = _NucleoLightShaft.y * max(0.1, _NucleoShaftDir.w);
     float breath = 1.0;
     if (ShaftAlive())
     {

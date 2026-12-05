@@ -384,7 +384,7 @@
   }
  ],
  "noteCured": "cured: the zone once its boss is cured (design/narrativa/mundo-vivo.md A.3), only the values that change (exposure, shaftStrength, colorK, rimK, color). Grieta keeps exposure 0.6 (arte-zonas 2026-12-05: a cold cave penumbra, darker than the Bosque, not darker than deeper zones): only its thin shafts grow. Lagos changes no zone light (its crystals' glow is the biome's). Hornos: warmer braziers read as more warm light. Ruinas: cold shafts warmed ~15% toward amber. Nucleo applies to N1/N2 only (N3 never changes; El Pozo, same biome, is never cured).",
- "noteEmitters": "Light from the emitter (luces-emisor, 2026-12-05, design/arte/luz-zonas.md 'Luz desde el emisor'): no round halos. Each kind's glow is its emitter's own silhouette grown by 'steps' (m, inner first), each step adding 'gains' (stacked, times 'intensity'); poolHalfWidth/poolHeight/poolSteps/poolGains: the low band of light it throws on the ground at its foot (none without steps). rhythm: steady, flame (quick, irregular), crystal (its cluster's pulse), breath (slow, uneven), molten (slow swells); each emitter draws its own period within period +- periodSpread and its own phase; depth: how far the light dips (share), dipSteps: in how many flat steps. sway: the heat's shimmer (m). colors: opaque surfaces, hottest first (exact palette colours: the forge's background ramp). shaftTilt (per biome, degrees, a shaft's Euler z; negative: foot to the left): the one direction of every ray in the zone; shaftDepth (view m, default 37 = 7 m behind the play plane): the composite's stripes light nothing nearer (the mid band's trees, the floor and the earth under it), shaftNear the share they keep there.",
+ "noteEmitters": "Light from the emitter (luces-emisor, 2026-12-05, design/arte/luz-zonas.md 'Luz desde el emisor'): no round halos. Each kind's glow is its emitter's own silhouette grown by 'steps' (m, inner first), each step adding 'gains' (stacked, times 'intensity'); poolHalfWidth/poolHeight/poolSteps/poolGains: the low band of light it throws on the ground at its foot (none without steps). rhythm: steady, flame (quick, irregular), crystal (its cluster's pulse), breath (slow, uneven), molten (slow swells); each emitter draws its own period within period +- periodSpread and its own phase; depth: how far the light dips (share), dipSteps: in how many flat steps. sway: the heat's shimmer (m). colors: opaque surfaces, hottest first (exact palette colours: the forge's background ramp). shaftTilt (per biome, degrees, a shaft's Euler z; negative: foot to the left): the one direction of every ray in the zone; shaftDepth (view m, default 31.5 = just behind the play plane, camera 30 m away): the composite's stripes light nothing nearer (the floor and the earth under it), shaftNear the share they keep there; shaftDensity (default 1.6): how close the parallel stripes sit, matching the old fan's spacing on screen.",
  "emitters": [
   {
    "kind": "lamp",
@@ -575,23 +575,23 @@
   {
    "kind": "barrier",
    "steps": [
-    0.1,
-    0.28
+    0.06,
+    0.16
    ],
    "gains": [
-    0.6,
-    0.4
+    0.35,
+    0.2
    ],
    "intensity": 1,
    "poolHalfWidth": 1.6,
-   "poolHeight": 0.5,
+   "poolHeight": 0.35,
    "poolSteps": [
     0.55,
     1.0
    ],
    "poolGains": [
-    0.6,
-    0.4
+    0.3,
+    0.2
    ],
    "rhythm": "steady"
   },

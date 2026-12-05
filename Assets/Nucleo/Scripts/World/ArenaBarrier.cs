@@ -130,9 +130,9 @@ namespace Nucleo.World
                 var heart = Group("Core", new Vector3(cx, r.yMin + h * 0.38f, -0.85f));
                 Piece(heart, "Cluster", ProcMesh.CrystalCluster(seed * 3 + 5, 1.15f, 4), core, Vector3.zero, 0f);
                 parts.Add((heart, Vector3.one, 2, 0.35f));
-                Glow("CoreGlow", Points(heart), -0.75f, "d055c9", 1.0f, kit);
-                Glow("RimGlow", Points(grow, "Rim", "RimSpike"), -0.66f, "f29be6", 0.9f, kit);
-                Spill(new Vector3(inner + dirIn * 1.2f, r.yMin, -1.2f), SpillHalfW, "9c3c9e", 1.0f, kit);
+                Glow("CoreGlow", Points(heart), -0.75f, "d055c9", 0.7f, kit);
+                Glow("RimGlow", Points(grow, "Rim"), -0.66f, "9c3c9e", 0.9f, kit); // the seam only: its spikes made a slab
+                Spill(new Vector3(inner + dirIn * 1.2f, r.yMin, -1.2f), SpillHalfW, "4a2156", 0.8f, kit);
             }
             else
             {
@@ -162,11 +162,11 @@ namespace Nucleo.World
                 var heart = Group("Core", new Vector3(r.center.x, cy, -0.85f));
                 Piece(heart, "Cluster", ProcMesh.CrystalCluster(seed * 3 + 5, Mathf.Min(1.1f, th * 0.9f), 4), core, new Vector3(0f, -face * th * 0.35f, 0f), face > 0 ? 0f : 180f);
                 parts.Add((heart, Vector3.one, 2, 0.4f));
-                Glow("CoreGlow", Points(heart), -0.75f, "d055c9", 1.0f, kit);
+                Glow("CoreGlow", Points(heart), -0.75f, "d055c9", 0.7f, kit);
                 var rims = new List<Vector2>();
-                foreach (var part in parts) if (part.t != null && part.t.name == "Half") rims.AddRange(Points(part.t, "Rim", "RimSpike"));
-                Glow("RimGlow", rims, -0.66f, "f29be6", 0.9f, kit);
-                if (side == 'B') Spill(new Vector3(r.center.x, r.yMax, -1.2f), w * 0.5f + SpillHalfW, "9c3c9e", 1.0f, kit);
+                foreach (var part in parts) if (part.t != null && part.t.name == "Half") rims.AddRange(Points(part.t, "Rim"));
+                Glow("RimGlow", rims, -0.66f, "9c3c9e", 0.9f, kit);
+                if (side == 'B') Spill(new Vector3(r.center.x, r.yMax, -1.2f), w * 0.5f + SpillHalfW, "4a2156", 0.8f, kit);
             }
             Apply();
             SetVisible(false);

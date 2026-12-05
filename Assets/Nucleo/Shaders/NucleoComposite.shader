@@ -133,7 +133,7 @@ Shader "Nucleo/Composite"
                 float onPlane = !sky && dM < _NucleoLightRimP.y ? _NucleoLightGrade.w : 1.0;
                 float opened = _NucleoOpening.w > 0.001 ? 1.0 : _NucleoLightShaft.w;
                 float far = sky || dM > _NucleoLightShaftFar.y ? _NucleoLightShaftFar.x : 1.0;    // spare the far background
-                float shaft = fan.x * fan.y * fan.z * _NucleoLightShaft.x * onPlane * opened * far * (sky ? 1.0 : ShaftDepthCut(dM)); // behind the mid band only
+                float shaft = fan.x * fan.y * fan.z * _NucleoLightShaft.x * onPlane * opened * far * (sky ? 1.0 : ShaftDepthCut(dM)); // not on the play plane nor the earth under it
                 col += _NucleoLightWarm.rgb * shaft * 0.22;
                 // contrast around the pivot, then split tone
                 float lum = LightLum(col), piv = _NucleoLightGrade.y;

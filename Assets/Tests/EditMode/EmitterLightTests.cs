@@ -156,12 +156,16 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void Rays_StopInFrontOfTheMidBand()
+        public void Rays_StopAtTheFloor_ButKeepTheBackground()
         {
-            // the composite's stripes light nothing nearer than 7 m behind the play plane (camera 30 m away): not the
-            // trees of the mid band, not the floor, not the earth under it
+            // the composite's stripes stop just behind the play plane (camera 30 m away): not on the floor nor the earth
+            // under it, but all of the mid band and the background up to the far cut keeps them (the developer likes them)
             foreach (var l in File().lights)
-                if (l.shaftStrength > 0f) Assert.That(l.shaftDepth, Is.GreaterThanOrEqualTo(34f), l.biome);
+                if (l.shaftStrength > 0f)
+                {
+                    Assert.That(l.shaftDepth, Is.InRange(30.5f, 33f), l.biome);
+                    Assert.That(l.shaftFarDepth - l.shaftDepth, Is.GreaterThan(4f), l.biome + ": room for the rays before the far cut");
+                }
         }
     }
 }

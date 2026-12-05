@@ -151,9 +151,10 @@ y su presencia. Solo se arregla lo que la auditoría vio programado:
   (`RayDirection`).
 - **Rayos de cristal cortos** (`crystalRayK` 1,6 × el tamaño del racimo) y solo con su cristal a la vista
   (`_CrystalRayTop`: con el cristal por encima del encuadre no cae luz de la nada).
-- **Se paran en el suelo.** Las franjas del composite viven a `shaftDepth` (37 m de vista, 7 m por detrás del plano de
-  juego): lo que está más cerca (los árboles de la banda media, el suelo, la tierra bajo el suelo) las tapa
-  (`shaftNear` 0). Los haces del mundo ya estaban a z 7–11 y la profundidad los tapa.
+- **Se paran en el suelo.** Las franjas del composite no pintan nada más cerca que `shaftDepth` (31,5 m de vista, justo
+  detrás del plano de juego): ni el suelo ni la tierra bajo él (`shaftNear` 0). El fondo y la banda media las conservan
+  todas, como antes. `shaftDensity` 1,6 deja las franjas paralelas igual de juntas que el abanico de antes en pantalla.
+  (Primera pasada con 37 m: se comía casi todos los rayos de Bosque y Lagos; corregido el mismo día.)
 - Tests: `EmitterLightTests` (una familia por zona, rayos de cristal cortos, profundidad de corte).
 
 ## Más hondo, más oscuro (arte-zonas, 2026-12-05, aprobado por el desarrollador)

@@ -29,9 +29,13 @@ namespace Nucleo.Rendering
         /// opening's shafts, the crystals' rays) is parallel at this tilt, degrees (a shaft's Euler z: negative, the foot
         /// leans left and the light comes from the upper right). Never two families crossing.</summary>
         public float shaftTilt = -14.5f;
-        /// <summary>The composite's stripes live at this view depth (m): anything nearer (the mid band's trees, the play
-        /// plane, the earth under the floor) stands in front of them and keeps only <see cref="shaftNear"/> of them. 0 = off.</summary>
-        public float shaftDepth = 37f, shaftNear;
+        /// <summary>The composite's stripes stop at this view depth (m): anything nearer (the play plane, the earth under
+        /// the floor; camera 30 m away) keeps only <see cref="shaftNear"/> of them, the background and the air in front of
+        /// it keep them all. 0 = off.</summary>
+        public float shaftDepth = 31.5f, shaftNear;
+        /// <summary>How close the composite's parallel stripes sit (1 = one per π across, the old fan's spacing at the key;
+        /// 1.6 matches the fan's spacing where it crossed the screen).</summary>
+        public float shaftDensity = 1.6f;
         /// <summary>Longest a crystal's ray falls, against its cluster's size (short: light near the crystal).</summary>
         public float crystalRayK = 1.6f;
         /// <summary>Shadow tint (hex) and how far the darks are pulled to it.</summary>
@@ -234,7 +238,7 @@ namespace Nucleo.Rendering
             Shader.SetGlobalVector("_NucleoLightGrade", new Vector4(l.contrast, l.pivot, l.corruptDark, l.shaftOnPlane));
             var r = Lin(l.rim); r.w = l.rimK; Shader.SetGlobalVector("_NucleoLightRim", r);
             Shader.SetGlobalVector("_NucleoLightRimP", new Vector4(l.rimGap, l.rimMaxDepth, l.rimMinDepth, l.shadowFloor));
-            Shader.SetGlobalVector("_NucleoShaftDir", new Vector4(l.shaftTilt * Mathf.Deg2Rad, Mathf.Max(0f, l.shaftDepth), Mathf.Clamp01(l.shaftNear), 0f));
+            Shader.SetGlobalVector("_NucleoShaftDir", new Vector4(l.shaftTilt * Mathf.Deg2Rad, Mathf.Max(0f, l.shaftDepth), Mathf.Clamp01(l.shaftNear), Mathf.Max(0.1f, l.shaftDensity)));
         }
     }
 }
