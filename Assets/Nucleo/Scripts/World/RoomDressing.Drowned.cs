@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Nucleo.Gameplay;
 using Nucleo.VisualTest;
 using UnityEngine;
 
@@ -164,6 +165,11 @@ namespace Nucleo.World
             var al = Slot("mid.algae");
             var mat = M(string.IsNullOrEmpty(js.material) ? al.material : js.material);
             int n = Mathf.Max(1, Mathf.RoundToInt(js.density * Grid.W * JellyPerMetre));
+            // they drift in the water (bajo-agua): with a biome's underwater look, never above the room's lowest open
+            // surface (they wrap round the whole room, so the lowest one holds everywhere); a room with no water has none
+            var under = Underwater;
+            float? surface = under != null ? LowestOpenSurface() : null;
+            if (under != null && surface == null && !HasAnyWater()) return;
             var holder = new GameObject("Jellies").AddComponent<JellyDrift>();
             holder.transform.SetParent(transform, false);
             for (int i = 0; i < n; i++)
@@ -173,6 +179,13 @@ namespace Nucleo.World
                 float ground = BackFloorAt(x, z);
                 float y = Mathf.Lerp(ground + 2.5f, Mathf.Max(ground + 3f, Grid.H - 3f), 0.2f + 0.6f * H01(i, 3, 195));
                 float sz = Size(js, H01(i, 4, 195));
+                if (surface is float sy)
+                {
+                    float top = UnderwaterRules.DriftJellyCeiling(sy, sz * 0.5f, JellyDrift.BobReach, under.driftJellyMargin);
+                    float low = ground + 1.2f;
+                    if (top < low) continue; // too shallow over the back floor here: no jelly
+                    y = Mathf.Lerp(low, top, 0.25f + 0.75f * H01(i, 3, 195));
+                }
                 var jelly = new GameObject("Jelly");
                 jelly.transform.SetParent(holder.transform, false);
                 jelly.transform.localPosition = new Vector3(x, y, z);
@@ -187,6 +200,15 @@ namespace Nucleo.World
                 }
             }
             holder.Init(Grid.W, seed);
+        }
+
+        // any water in the room (all of it closed by rock: the jellies drift anywhere in it)
+        bool HasAnyWater()
+        {
+            for (int y = 0; y < Grid.H; y++)
+                for (int x = 0; x < Grid.W; x++)
+                    if (WaterCells.IsWater(WaterChar(x, y))) return true;
+            return false;
         }
 
         /// <summary>air.mist: layers (m behind the play plane) of wide flat mist between the planes, their height
@@ -229,6 +251,8 @@ namespace Nucleo.World
     {
         readonly List<(Transform t, Vector3 home, float phase, float speed)> jellies = new();
         float width;
+        /// <summary>Highest a jelly rises over its home (m): the two sines of its bob at their peaks.</summary>
+        public const float BobReach = 0.75f;
 
         /// <summary>Collects the child jellies; <paramref name="roomWidth"/> is where they wrap.</summary>
         public void Init(float roomWidth, int seed)

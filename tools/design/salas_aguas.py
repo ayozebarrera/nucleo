@@ -32,11 +32,11 @@ r.save({"1": "G10.2", "2": "M1.1"}, mapxy=(0, 9), scene="pozo",  # salas-flojas-
 r = Room("M1", "Charca negra", 60, 22)
 cave(r, 1, 2, 58, 20, top=2, bottom=1, seed=1).carve(5, 1, 8, 3)
 flood(r, 1, 58, 10, 20).carve(5, 1, 8, 9, "~").door_side("T", 5, 8, "1")
-r.fill(22, 6, 30, 9).put(35, 7, "u")                                  # a rock island in the air; a jellyfish over the water
+r.fill(22, 6, 30, 9).put(35, 10, "u")                                 # a rock island in the air; a jellyfish just under the surface
 r.put(45, 20, "z")                                                    # a crab on the pond floor
 r.door_side("R", 14, 16, "2").carve(40, 0, 43, 9, "~").door_side("T", 40, 43, "3")   # the murky pool of La Sima (S7)
 r.save({"1": "M0.2", "2": "M2.1", "3": "S7.2"}, rastros=[dict(id="7", x=25, row=5)], mapxy=(0, 11), scene="arboleda",
-       note="Charca ancha: aire arriba, agua negra abajo. Un islote; una medusa sobre el agua y un cangrejo en el fondo.")
+       note="Charca ancha: aire arriba, agua negra abajo. Un islote; una medusa justo bajo la superficie y un cangrejo en el fondo.")
 
 # ---------------------------------------------------------------- M2: the siphon (salas-repetitivas.md P8)
 # Not one more flat band of air over water: the gallery is a siphon, a run of U bends with air pockets at different
@@ -59,12 +59,12 @@ for y in range(15, 18):
     for x in range(38, 59):
         r.g[y][x] = "<"                                  # the current along the chamber's floor, back to the pond
 r.put(80, 12, "y").put(97, 16, "y")                      # eels: one in the tunnel's roof, one in its floor
-r.put(53, 4, "u").put(44, 17, "z")                       # a jellyfish in the roof pocket, a crab on the chamber's floor
+r.put(53, S, "u").put(44, 17, "z")                       # a jellyfish just under the roof pocket's surface, a crab on the chamber's floor
 r.door_side("L", 9, 11, "1").door_side("R", S - 3, S - 1, "2")
 r.save({"1": "M1.2", "2": "M3.1"}, mapxy=(2, 11), scene="galeria",
        note="El sifón: una galería en U repetida. Bolsa de aire alta junto a la charca; el techo baja bajo el agua y "
             "la galería cae a una cámara honda con una corriente en el fondo que empuja hacia atrás (arriba, agua "
-            "quieta) y una bolsa pequeña en el techo con una medusa; un túnel bajo con anguilas en sus agujeros; y la "
+            "quieta) y una bolsa pequeña en el techo con una medusa justo bajo su superficie; un túnel bajo con anguilas en sus agujeros; y la "
             "subida a la última bolsa, junto a la reja del Ahogado.")
 
 # ---------------------------------------------------------------- M3: the Drowned One (boss, LANZAR)
@@ -103,10 +103,10 @@ r.save({"1": "B9.3", "2": "M4.2", "3": "M6.1"}, mapxy=(9, 10), scene="pozo",  # 
 r = Room("M6", "Lago muerto", 148, 12)
 cave(r, 1, 1, 146, 10, top=1, bottom=1, seed=6)
 flood(r, 1, 146, 4, 10)
-r.put(50, 2, "u").put(100, 10, "z").put(34, 10, "y")                  # ... and an eel in a floor pocket
+r.put(50, 4, "u").put(100, 10, "z").put(34, 10, "y")                  # a jellyfish just under the surface ... and an eel in a floor pocket
 r.door_side("L", 7, 9, "1").door_side("R", 5, 7, "2")
 r.save({"1": "M5.3", "2": "L13.1"}, rastros=[dict(id="8", x=20, row=9)], mapxy=(10, 11), scene="lago",
-       note="Agua quieta y oscura bajo B10 y B11; sale a la galería ahogada (L13) y al fondo de los Lagos. Una medusa sobre el agua y un cangrejo en el fondo.")
+       note="Agua quieta y oscura bajo B10 y B11; sale a la galería ahogada (L13) y al fondo de los Lagos. Una medusa justo bajo la superficie y un cangrejo en el fondo.")
 
 
 def zone_checks():

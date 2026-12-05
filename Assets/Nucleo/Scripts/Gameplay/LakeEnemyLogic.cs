@@ -43,6 +43,9 @@ namespace Nucleo.Gameplay
         public float telegraph = 0.6f, pulse = 0.3f;
         /// <summary>Radius of the light pulse around the body's centre (m).</summary>
         public float pulseRadius = 2f;
+        /// <summary>A jelly in the water floats just under its surface (bajo-agua): metres left between the top of the
+        /// bell and the surface at the top of its bob (the bell grazes it, never breaks it).</summary>
+        public float graze = 0.08f;
     }
 
     /// <summary>Anguila de las pozas ('y'; the own enemy of Aguas muertas, also in the Lagos): hidden in a hole under the
@@ -78,6 +81,12 @@ namespace Nucleo.Gameplay
         /// <summary>Vertical drift offset (m) at time <paramref name="t"/>: a sine of half-height <c>bobY</c> and period <c>bobPeriod</c>.</summary>
         public static float Bob(MedusaTuning m, float t) =>
             m.bobY * Mathf.Sin(t * Mathf.PI * 2f / Mathf.Max(0.1f, m.bobPeriod));
+
+        /// <summary>Home height (world y of the bell's rim) of a jelly in the water so that, at the top of its bob, the bell
+        /// (<paramref name="bellTop"/> m above the rim) stays <c>graze</c> under the surface at <paramref name="surfaceY"/>:
+        /// never higher than <paramref name="homeY"/> (a jelly placed deep stays deep), never out of the water.</summary>
+        public static float UnderSurface(MedusaTuning m, float homeY, float surfaceY, float bellTop) =>
+            Mathf.Min(homeY, surfaceY - Mathf.Max(0f, m.graze) - Mathf.Max(0f, bellTop) - Mathf.Abs(m.bobY));
 
         /// <summary>The telegraph actually used (never under <see cref="EnemyCatalog.MinTelegraph"/>).</summary>
         public static float Telegraph(MedusaTuning m) => Mathf.Max(EnemyCatalog.MinTelegraph, m.telegraph);

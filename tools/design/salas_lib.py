@@ -43,7 +43,9 @@ Added for the Lagos Turquesa (design/zonas/lagos-turquesa.md, LD1-LD11):
   w  murky water becomes ~ with AGUA (the root mat retracts, LD3)
   A mushroom 'm' under water (a submerged mushroom, LD5) launches the body up to 5 rows above the surface.
   y anguila de las pozas, u medusa de luz, z cangrejo de cristal (air for the validator). Put 'y' in a water cell that
-    touches rock (wall, floor or roof): that is its hole (lint "anguila-sin-roca").
+    touches rock (wall, floor or roof): that is its hole (lint "anguila-sin-roca"). A swimmer (y u z) inside water is
+    played and drawn as water. Put a jellyfish by a lake in its top water row, just under the surface (lint
+    "medusa-sobre-agua"; the Lagos keep theirs in the air over the gaps between islets on purpose).
 Added for La Cornisa (docs/enemigos.md, "Enemigo de La Cornisa"):
   W  draco de cornisa (air; put it high in open sky, 4 m or more over the ledge it guards: it follows the golem from
      above and stoops straight down; 2 hits)
@@ -661,6 +663,16 @@ def lint_static(rid):
         if not any(all(at(x, y) in "~{" for x, y in side) for side in sides):
             found.append(("corriente-sin-columna", f"corriente '{ch}' {_fmt(cells)} sin una columna de agua tranquila "
                                                    f"al lado (LD4: no hay pasos de un solo sentido en el agua)"))
+    # A jellyfish over water floats in the air above the lake (bajo-agua, 2026-12-05: M6 had one in the air strip over
+    # the water): one by the water goes in its top row, just under the surface (the game keeps its bell under it). The
+    # Lagos' jellies over the gaps between islets are aerial on purpose: those rooms accept it.
+    for y, row in enumerate(g):
+        for x, ch in enumerate(row):
+            wet = sum(at(x + dx, y + dy) in "~{^<>" for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if ch == "u" and wet < 2 and any(at(x, y + k) in "~{^<>w" for k in (1, 2, 3)) and \
+                    not any(at(x, y + k) == "#" for k in range(1, next(k for k in (1, 2, 3) if at(x, y + k) in "~{^<>w"))):
+                found.append(("medusa-sobre-agua", f"medusa 'u' en ({x},{y}) en el aire justo encima del agua "
+                                                   f"(va en la primera fila de agua, bajo la superficie)"))
     # An eel lives in a hole: its cell touches rock (wall, floor or roof).
     for y, row in enumerate(g):
         for x, ch in enumerate(row):

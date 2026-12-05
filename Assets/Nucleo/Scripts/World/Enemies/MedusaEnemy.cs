@@ -22,6 +22,8 @@ namespace Nucleo.World.Enemies
         MedusaTuning M;
         Vector3 home;
         float clock, bobPhase;
+        // under water (bajo-agua): the highest its home may be so the bell only grazes the surface; +inf in the air
+        float ceiling = float.PositiveInfinity;
         JellyPhase last;
 
         /// <inheritdoc/>
@@ -49,6 +51,18 @@ namespace Nucleo.World.Enemies
             anim.Play("swim", true, true, h);
             Face(1);
             pose.position = home;
+            // a jelly in the water floats just under its surface, the bell grazing it, never above it (M6 had one in the
+            // air strip over the lake); one over a gap between islets (the Lagos' arcs) keeps its place in the air
+            var cell = room.transform.TransformPoint(new Vector3(Cells.center.x, Cells.center.y, 0f));
+            if (room.WaterAt(cell) != null && room.SurfaceAt(cell) is float surface)
+            {
+                float bellTop = 0f;
+                foreach (var r in pose.GetComponentsInChildren<Renderer>()) bellTop = Mathf.Max(bellTop, r.bounds.max.y - home.y);
+                ceiling = JellyRules.UnderSurface(M, float.PositiveInfinity, surface, bellTop);
+                home.y = Mathf.Min(home.y, ceiling);
+                pose.position = home;
+                Debug.Log($"[Enemy] {name} in the water: surface {surface:F2}, bell {bellTop:F2} over its rim, home {home.y:F2}");
+            }
         }
 
         /// <inheritdoc/>
@@ -85,6 +99,7 @@ namespace Nucleo.World.Enemies
             }
             last = phase;
             if (knockT > 0f) home += (Vector3)(knock * dt);
+            home.y = Mathf.Min(home.y, ceiling); // a knock never lifts it out of the water
             pose.position = home + new Vector3(0f, JellyRules.Bob(M, clock + bobPhase), 0f);
             pose.localScale = Vector3.one * scale;
         }
