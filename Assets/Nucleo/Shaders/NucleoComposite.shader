@@ -127,13 +127,13 @@ Shader "Nucleo/Composite"
                 float lum0 = LightLum(col);
                 float corr = saturate((max(col.r, col.b) - col.g) * 6.0) * (1.0 - smoothstep(0.03, 0.2, lum0));
                 col *= lerp(1.0 - _NucleoLightKey.z, 1.0 + _NucleoLightKey.z * 0.5, keyB);
-                // light shafts fanning down from the key (weaker on the play plane, weaker without an opening); alive
+                // light shafts down from the key, parallel at the room's tilt (weaker without an opening; none in front of their depth); alive
                 // (NucleoShaft.hlsl): the key slides a little against the camera, the stripes sway and breathe
                 float3 fan = ShaftFan(u, _NucleoLowSize.x / _NucleoLowSize.y);
                 float onPlane = !sky && dM < _NucleoLightRimP.y ? _NucleoLightGrade.w : 1.0;
                 float opened = _NucleoOpening.w > 0.001 ? 1.0 : _NucleoLightShaft.w;
                 float far = sky || dM > _NucleoLightShaftFar.y ? _NucleoLightShaftFar.x : 1.0;    // spare the far background
-                float shaft = fan.x * fan.y * fan.z * _NucleoLightShaft.x * onPlane * opened * far;
+                float shaft = fan.x * fan.y * fan.z * _NucleoLightShaft.x * onPlane * opened * far * (sky ? 1.0 : ShaftDepthCut(dM)); // not on the play plane nor the earth under it
                 col += _NucleoLightWarm.rgb * shaft * 0.22;
                 // contrast around the pivot, then split tone
                 float lum = LightLum(col), piv = _NucleoLightGrade.y;

@@ -25,6 +25,23 @@ namespace Nucleo.Rendering
         public float shaftStrength, shaftCount = 8, shaftWidth = 0.3f, shaftNoOpening = 0.5f, shaftOnPlane = 0.4f;
         /// <summary>Shaft factor on the sky and the far background (deeper than shaftFarDepth m), so they do not wash it out.</summary>
         public float shaftFar = 1f, shaftFarDepth = 45f;
+        /// <summary>The room's one direction of light (luces-emisor): every ray in the zone (the composite's stripes, the
+        /// opening's shafts, the crystals' rays) is parallel at this tilt, degrees (a shaft's Euler z: negative, the foot
+        /// leans left and the light comes from the upper right). Never two families crossing.</summary>
+        public float shaftTilt = -14.5f;
+        /// <summary>The composite's stripes stop at this view depth (m): anything nearer (the play plane, the earth under
+        /// the floor; camera 30 m away) keeps only <see cref="shaftNear"/> of them, the background and the air in front of
+        /// it keep them all. 0 = off.</summary>
+        public float shaftDepth = 31.5f, shaftNear;
+        /// <summary>How close the composite's parallel stripes sit (1 = one per π across, the old fan's spacing at the key;
+        /// 1.6 matches the fan's spacing where it crossed the screen).</summary>
+        public float shaftDensity = 1.6f;
+        /// <summary>Longest a crystal's ray falls, against its cluster's size (short: light near the crystal); 0 = all the way
+        /// down to the floor (Lagos: the ceiling crystals' daylight, the developer's request).</summary>
+        public float crystalRayK = 1.6f;
+        /// <summary>Crystal rays shown only while their crystal is in view (no light falling out of nowhere); false keeps
+        /// them always (Lagos: the shafts pour from crystals above the frame).</summary>
+        public bool crystalRayInView = true;
         /// <summary>Shadow tint (hex) and how far the darks are pulled to it.</summary>
         public string shadow = "ffffff"; public float shadowK;
         /// <summary>Luminance contrast around the pivot, darks keep at least shadowFloor of their luminance, corruption darkening.</summary>
@@ -40,6 +57,37 @@ namespace Nucleo.Rendering
         /// <summary>The shafts' motion in this biome: only the values it sets replace the file's global block
         /// (<see cref="ShaftLifeDef"/>; design/arte/luz-zonas.md "Haces vivos").</summary>
         public ShaftLifeDef shaftLife = new();
+    }
+
+    /// <summary>One kind of emitter's light (luz-zonas.json "emitters"; World.EmitterLight): its silhouette grown in flat
+    /// steps, what each step adds, the light it throws on the ground, and its material's rhythm. Each emitter draws its own
+    /// period within <c>period ± periodSpread</c> and its own phase.</summary>
+    [Serializable]
+    public sealed class EmitterLightDef
+    {
+        /// <summary>Kind: lamp, fire, crystal, relic, barrier, kiln, crucible, pour, brazier, forge, window.</summary>
+        public string kind;
+        /// <summary>How far (m) the silhouette grows at each step, inner first (two or three steps).</summary>
+        public float[] steps = { 0.08f, 0.2f };
+        /// <summary>Light each step adds (stacked: the inner step is the sum of all).</summary>
+        public float[] gains = { 0.5f, 0.3f };
+        /// <summary>Overall strength (the material's intensity).</summary>
+        public float intensity = 1f;
+        /// <summary>The light on the ground: half-width and height (m) of the band at the emitter's foot, its steps (share
+        /// of the width, inner first) and what each adds. No steps: none.</summary>
+        public float poolHalfWidth = 1.2f, poolHeight = 0.18f;
+        public float[] poolSteps = Array.Empty<float>(), poolGains = Array.Empty<float>();
+        /// <summary>Rhythm of its material: steady, flame (quick, irregular), crystal (its cluster's pulse), breath (slow,
+        /// uneven), molten (slow swells).</summary>
+        public string rhythm = "steady";
+        /// <summary>Period (s), the share each emitter's own period may stray from it, the dip's depth (share of the light)
+        /// and its flat steps.</summary>
+        public float period = 1f, periodSpread = 0.3f, depth = 0.2f, dipSteps = 3f;
+        /// <summary>Heat over it: how far (m) the shimmer's strands sway (0 = none).</summary>
+        public float sway;
+        /// <summary>Its own opaque surface colours, hottest first (a kiln's mouth, molten metal and its crust): exact
+        /// palette colours (the background palette's ramp in the forge).</summary>
+        public string[] colors = Array.Empty<string>();
     }
 
     /// <summary>The "cured" block of a biome's light: each value replaces the zone's own once its zone is cured; a
@@ -66,6 +114,17 @@ namespace Nucleo.Rendering
         /// <summary>The shafts' motion everywhere (parallax with the camera, sway, breath, motes lit in a shaft); a biome's
         /// own block overrides it value by value.</summary>
         public ShaftLifeDef shaftLife = new();
+        /// <summary>The emitters' light (luces-emisor): how a lamp, a fire, a crystal, a relic, a barrier, the forge's
+        /// molten metal grow their glow from their own shape and the rhythm of their material.</summary>
+        public EmitterLightDef[] emitters = Array.Empty<EmitterLightDef>();
+
+        /// <summary>The emitter block of that kind, or null.</summary>
+        public EmitterLightDef EmitterFor(string kind)
+        {
+            if (emitters == null) return null;
+            foreach (var e in emitters) if (e != null && e.kind == kind) return e;
+            return null;
+        }
 
         /// <summary>The shafts' motion for <paramref name="biome"/>: its block over the global one over the defaults.</summary>
         public ShaftLifeDef ShaftLifeFor(string biome) => ShaftLifeDef.Resolve(shaftLife, LightFor(biome)?.shaftLife);
@@ -183,6 +242,7 @@ namespace Nucleo.Rendering
             Shader.SetGlobalVector("_NucleoLightGrade", new Vector4(l.contrast, l.pivot, l.corruptDark, l.shaftOnPlane));
             var r = Lin(l.rim); r.w = l.rimK; Shader.SetGlobalVector("_NucleoLightRim", r);
             Shader.SetGlobalVector("_NucleoLightRimP", new Vector4(l.rimGap, l.rimMaxDepth, l.rimMinDepth, l.shadowFloor));
+            Shader.SetGlobalVector("_NucleoShaftDir", new Vector4(l.shaftTilt * Mathf.Deg2Rad, Mathf.Max(0f, l.shaftDepth), Mathf.Clamp01(l.shaftNear), Mathf.Max(0.1f, l.shaftDensity)));
         }
     }
 }

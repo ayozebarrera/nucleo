@@ -53,15 +53,18 @@ namespace Nucleo.World
             Part("Chip", ProcMesh.Spike(s + 4, 0.13f, 0.05f), kit.save, new Vector3(-0.34f, -0.12f, 0f), Quaternion.Euler(0f, 0f, 30f));
             if (halo != null)
             {
-                var q = new Mesh { name = "RelicHalo" };
-                const float r = 1.1f;
-                q.vertices = new[] { new Vector3(-r, -r, 0), new Vector3(r, -r, 0), new Vector3(-r, r, 0), new Vector3(r, r, 0) };
-                q.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
-                q.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+                // its light (luces-emisor): the bipyramid's own outline grown in the relic's flat steps behind it, never a
+                // disc; it bobs with the relic but does not turn with the crystal
+                var def = EmitterLight.Def("relic");
+                var pts = new System.Collections.Generic.List<Vector2>();
+                foreach (var mf in crystal.GetComponentsInChildren<MeshFilter>())
+                    if (mf.name == "Up" || mf.name == "Down")
+                        pts.AddRange(EmitterLight.FrontPoints(mf.sharedMesh, Matrix4x4.TRS(mf.transform.localPosition, mf.transform.localRotation, Vector3.one)));
+                var outline = EmitterLight.Silhouette(pts, out var c);
                 var h = new GameObject("Halo");
                 h.transform.SetParent(transform, false);
-                h.transform.localPosition = new Vector3(0f, 0f, 0.4f);
-                h.AddComponent<MeshFilter>().sharedMesh = q;
+                h.transform.localPosition = new Vector3(c.x, c.y, 0.4f);
+                h.AddComponent<MeshFilter>().sharedMesh = EmitterLight.Glow(EmitterLight.Around(outline, c), Vector2.zero, def, EmitterLight.Rhythm(restAt, def));
                 h.AddComponent<MeshRenderer>().sharedMaterial = halo;
             }
             Update();

@@ -28,8 +28,9 @@ namespace Nucleo.World
         static readonly int GustId = Shader.PropertyToID("_NucleoGust"), BeatId = Shader.PropertyToID("_NucleoBeat"),
             BeatClockId = Shader.PropertyToID("_NucleoBeatClock"),
             BreathId = Shader.PropertyToID("_NucleoWaterBreath"), IntensityId = Shader.PropertyToID("_Intensity");
-        static readonly string[] SiteNames = { "FallPool", "ForgeGlow", "CrucibleFire", "KilnMouth" };
-        static readonly string[] HaloNames = { "FallHalo", "FallPool", "KilnHalo", "KilnMouth", "CrucibleHalo", "CrucibleFire", "ForgeGlow" };
+        static readonly string[] SiteNames = { "FallPool", "CrucibleMelt", "KilnMouth" };
+        // the forge's additive lights that brighten in an eruption (the opaque molten surfaces keep their palette colour)
+        static readonly string[] HaloNames = { "FallGlow", "FallPool", "KilnGlow", "KilnSpill", "CrucibleGlow" };
 
         MotionConfig cfg;
         RoomView room;
@@ -294,13 +295,41 @@ namespace Nucleo.World
                 at = new Vector3(x, FloorBelow(x, view.y + 2f), rng.Range(3f, 4.5f));
             }
             eruptAt = at; eruptT = 0f; sparksEmitted = 0f;
-            if (glow == null) (glow, glowMat) = GlowQuad("Eruption_glow", 2.4f, 3.4f);
-            if (roomGlow == null) (roomGlow, roomGlowMat) = GlowQuad("Eruption_room", 30f, 16f);
+            // the jet's light is a tongue of its own shape and the room's a band rising from the floor (luces-emisor: no discs)
+            if (glow == null) (glow, glowMat) = GlowShape("Eruption_glow", EruptionJet());
+            if (roomGlow == null) (roomGlow, roomGlowMat) = GlowShape("Eruption_room", EmitterLight.Pool(EruptionRoomHalfW, EruptionRoomH, EmitterLight.Def("eruption"), Vector2.zero, 5));
             var gc = NucleoPalette.Hex(d.glowColor);
             glowMat.SetColor("_Color", gc); roomGlowMat.SetColor("_Color", gc);
             Sound(d.sound, at, d.volume);
             Debug.Log($"[Mundo] eruption x={at.x:F1} y={at.y:F1} z={at.z:F1} t={Time.timeSinceLevelLoad:F2}");
             Refire(eruptClock, "eruption");
+        }
+
+        /// <summary>The eruption's room light: half-width and height (m) of the band it raises from the floor.</summary>
+        const float EruptionRoomHalfW = 13f, EruptionRoomH = 5f;
+        /// <summary>The eruption's jet (m, x right, y up from its foot), counter-clockwise: narrow at the mouth, a ragged
+        /// tongue above.</summary>
+        static readonly Vector2[] EruptionTongue = { new(-0.3f, 0f), new(0.3f, 0f), new(0.55f, 0.8f), new(0.42f, 1.7f), new(0.18f, 3f), new(-0.08f, 2.7f), new(-0.4f, 1.9f), new(-0.58f, 0.9f) };
+
+        static Mesh EruptionJet()
+        {
+            var def = EmitterLight.Def("eruption");
+            return EmitterLight.Glow(EruptionTongue, new Vector2(0f, 1.2f), def, Vector2.zero);
+        }
+
+        /// <summary>An emitter light (NucleoLight mode 13, steady: the eruption's envelope drives it) on a shaped mesh.</summary>
+        (GameObject, Material) GlowShape(string name, Mesh mesh)
+        {
+            var sh = Shader.Find("Nucleo/Light");
+            if (sh == null) { Debug.LogWarning("[Mundo] no Nucleo/Light shader"); return (null, null); }
+            var m = EmitterLight.Material(new Material(sh), "ffffff", EmitterLight.Def("eruption"));
+            m.SetFloat(IntensityId, 0f);
+            var go = new GameObject(name);
+            go.transform.SetParent(bits.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return (go, m);
         }
 
         (GameObject, Material) GlowQuad(string name, float w, float h)
@@ -346,9 +375,11 @@ namespace Nucleo.World
             float rise = Mathf.Clamp01(eruptT / span);
             if (glow != null)
             {
-                glow.transform.position = eruptAt + new Vector3(0f, 1.2f + d.rise * rise, -0.3f);
+                // the tongue stands on the floor where it erupts and grows up with the jet (no light hanging in the air)
+                glow.transform.position = eruptAt + new Vector3(0f, -0.1f, -0.3f);
+                glow.transform.localScale = new Vector3(1f, Mathf.Lerp(0.35f, 1f, rise), 1f);
                 glowMat.SetFloat(IntensityId, d.glow * e);
-                roomGlow.transform.position = new Vector3(eruptAt.x, eruptAt.y + 4f, Mathf.Max(1.5f, eruptAt.z - 1f));
+                roomGlow.transform.position = new Vector3(eruptAt.x, eruptAt.y - 0.3f, Mathf.Max(1.5f, eruptAt.z - 1f));
                 roomGlowMat.SetFloat(IntensityId, d.roomGlow * e);
             }
             // only the halos of the fall that erupts (a material shared further away is left alone)

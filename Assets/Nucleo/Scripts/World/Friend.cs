@@ -59,7 +59,6 @@ namespace Nucleo.World
         Limb armA, armB, legA, legB; // A: the -z side (camera side when facing +x), B: the +z side
         float t, sitK = 1f, yaw, facing = -1f, headYaw, headPitch, blinkAt = 2f, gestureT = 99f, lastYawTarget;
         int lastLine = -1, gestureKind;
-        Material glowMat; float glowBase;
         bool sitting = true, wasTalking;
 
         /// <summary>Builds the friend and his camp. <paramref name="template"/> is any toon material (its shader and settings are
@@ -219,17 +218,23 @@ namespace Nucleo.World
             flameB = Part(fire, "FlameCore", ProcMesh.Spike(431, 0.22f, 0.07f), fireIn); flameB.localPosition = new Vector3(0.02f, 0.08f, -0.06f);
             if (glow != null)
             {
-                var q = new Mesh { name = "FireGlow" };
-                const float r = 0.9f;
-                q.vertices = new[] { new Vector3(-r, -r, 0), new Vector3(r, -r, 0), new Vector3(-r, r, 0), new Vector3(r, r, 0) };
-                q.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
-                q.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+                // the fire's light (luces-emisor): the two flames' own outline grown in the fire's flat steps just behind
+                // them (a flame-shaped glow, never a dome), and a warm band on the ground round the stones
+                var def = EmitterLight.Def("fire");
+                var pts = EmitterLight.FrontPoints(flameA.GetComponent<MeshFilter>().sharedMesh, Matrix4x4.TRS(flameA.localPosition, Quaternion.identity, Vector3.one));
+                pts.AddRange(EmitterLight.FrontPoints(flameB.GetComponent<MeshFilter>().sharedMesh, Matrix4x4.TRS(flameB.localPosition, Quaternion.identity, Vector3.one)));
+                var outline = EmitterLight.Silhouette(pts, out var c);
+                var rhythm = EmitterLight.Rhythm(new Vector3(c.x + 3.1f, c.y, 0f), def);
                 var h = new GameObject("Glow");
                 h.transform.SetParent(fire, false);
-                h.transform.localPosition = new Vector3(0, 0.35f, 0.3f);
-                h.AddComponent<MeshFilter>().sharedMesh = q;
+                h.transform.localPosition = new Vector3(c.x, c.y, 0.3f);
+                h.AddComponent<MeshFilter>().sharedMesh = EmitterLight.Glow(EmitterLight.Around(outline, c), Vector2.zero, def, rhythm);
                 h.AddComponent<MeshRenderer>().sharedMaterial = glow;
-                glowMat = glow; glowBase = glow.HasProperty("_Intensity") ? glow.GetFloat("_Intensity") : 0f;
+                var g = new GameObject("GroundLight");
+                g.transform.SetParent(fire, false);
+                g.transform.localPosition = new Vector3(0f, 0f, -0.3f);
+                g.AddComponent<MeshFilter>().sharedMesh = EmitterLight.Pool(def.poolHalfWidth, def.poolHeight, def, rhythm, 430);
+                g.AddComponent<MeshRenderer>().sharedMaterial = glow;
             }
             // Bedroll behind on the right: a flat blanket with a stripe and the rolled end.
             var bed = Pivot("Bedroll", camp, new Vector3(0.85f, 0f, 0.7f));
@@ -365,8 +370,6 @@ namespace Nucleo.World
                 flameA.localScale = new Vector3(1f - f * 0.4f, 1f + f, 1f - f * 0.4f);
                 flameB.localScale = new Vector3(1f, 1f - f * 0.8f, 1f);
                 flameA.localRotation = Quaternion.Euler(0, t * 40f, Mathf.Sin(t * 5.1f) * 6f);
-                // At the title the halo breathes with the flames (a fire seen at dusk, not a lamp).
-                if (Camped && glowMat != null) glowMat.SetFloat("_Intensity", glowBase * (1.15f + f * 1.2f + Mathf.Sin(t * 2.1f) * 0.08f));
             }
             Pose(dt);
         }

@@ -140,6 +140,25 @@ Los haces ya no están pegados a la pantalla: se mueven un poco con la cámara y
   Lagos respiración algo más marcada (0.22, 7–11 s).
 - Las cascadas que usan el mismo shader en modo 0 llevan `_ShaftStill` = 1 y no se mueven.
 
+### Una sola dirección (luces-emisor, 2026-12-05, auditoría nº 1)
+Al desarrollador le gustan los rayos («Me gustan los rayos de luz, ahora sí»): se mantienen su aspecto, su movimiento
+y su presencia. Solo se arregla lo que la auditoría vio programado:
+- **Nada de X.** Había tres familias cruzándose: el abanico del composite (radial desde la clave), los haces de la
+  abertura (−12° a −17°) y los rayos de los cristales (casi verticales). Ahora todos los rayos de una zona son paralelos
+  al `shaftTilt` de su bloque (grados, el giro z de un haz; negativo: el pie va a la izquierda, la luz entra por arriba a
+  la derecha): Grieta −14, Bosque −15, Lagos −12, Aguas −12, Ruinas −13, el resto −14,5. El composite dibuja franjas
+  paralelas de anchos distintos (`ShaftFan`, NucleoShaft.hlsl); cada haz del mundo se desvía como mucho ±1,5°
+  (`RayDirection`).
+- **Rayos de cristal cortos** (`crystalRayK` 1,6 × el tamaño del racimo) y solo con su cristal a la vista
+  (`crystalRayInView`, `_CrystalRayTop`). **Excepción, Lagos:** los haces que bajan de los cristales del techo hasta el
+  suelo o el agua son petición del desarrollador (la luz de día en azul): allí `crystalRayK` 0 (hasta el suelo) y
+  `crystalRayInView` false (bajan también de cristales fuera de cuadro); solo se ordenan, paralelos a −12°.
+- **Se paran en el suelo.** Las franjas del composite no pintan nada más cerca que `shaftDepth` (31,5 m de vista, justo
+  detrás del plano de juego): ni el suelo ni la tierra bajo él (`shaftNear` 0). El fondo y la banda media las conservan
+  todas, como antes. `shaftDensity` 1,6 deja las franjas paralelas igual de juntas que el abanico de antes en pantalla.
+  (Primera pasada con 37 m: se comía casi todos los rayos de Bosque y Lagos; corregido el mismo día.)
+- Tests: `EmitterLightTests` (una familia por zona, rayos de cristal cortos, profundidad de corte).
+
 ## Más hondo, más oscuro (arte-zonas, 2026-12-05, aprobado por el desarrollador)
 
 Regla: cuanto más hondo, más oscuro, salvo dos respiros de luz a propósito: el **Bosque** (el último sol; no se toca) y los
@@ -340,3 +359,33 @@ Capturas a zoom real (1920x1080, `tools/qa/arte-final-manifiesto.txt`): `product
 (`antes-despues-*.png`, `hoja-antes-despues.png`) y clip del latido `n3-latido.mp4` (12 s, 4 latidos). Tests:
 `ZoneLightTests` (el Pozo, ceniza, no más claro que la Sima ni el Núcleo), `WorldMotionTests` (el latido culmina en N3),
 `ZoneMusicTests` (el Pozo comparte el tema del Núcleo).
+
+## Luz desde el emisor (luces-emisor, 2026-12-05, auditoría nº 2 y nº 3)
+La auditoría vio el mismo disco redondo de tres escalones con borde tramado (NucleoLight modo 7) en todo lo que emite
+luz. Como en el corazón de N3, la luz sale ahora de la forma del emisor y cae sobre lo que tiene cerca. Código:
+`EmitterLight.cs` (formas y ritmos puros, con tests), `RoomView.Emitters.cs`, modo 13 de NucleoLight. Datos:
+`luz-zonas.json`, bloque `emitters` (uno por tipo).
+- **Resplandor = silueta crecida.** La silueta frontal del emisor (sus vértices, por sectores de ángulo: las puntas de
+  un cristal siguen siendo puntas) crecida en 2 o 3 escalones planos (`steps`, m) que se suman (`gains`). Nunca un
+  círculo ni anillos apilados.
+- **Faroles y lámparas** (`lamp`): la cabeza del farol crecida, detrás de él (el borde iluminado de lo que tiene detrás),
+  y una banda baja de luz en el suelo a sus pies (`pool*`), no una elipse. Lámparas de pared, campana y velas igual.
+  La ventana del laboratorio (`window`): el contorno de su piso, turquesa.
+- **Hoguera del campamento (G1)** (`fire`): las dos llamas crecidas (forma de llama, no la semicúpula de antes) y una
+  banda cálida en el suelo; la luz en las caras sigue siendo la del charco local (`LightPool`).
+- **Cristales** (`crystal`): un resplandor con la silueta del racimo, uno por grupo (el racimo grande); los pequeños sin
+  halo. Respira con su racimo (`CrystalPulse`).
+- **Reliquias** (`relic`) y **barreras de jefe** (`barrier`): la bipirámide, el racimo del núcleo y la costura del borde
+  crecidos; la barrera echa una banda baja en el suelo.
+- **Fragua** (sin diana): la boca del horno es un arco de fuego (colores exactos del fondo `ffd08a`, `f0963a`) con su
+  contorno crecido en la cara del horno y luz en el suelo delante; el crisol tiene metal fundido en el labio (lente plana
+  con costra `7a3814` y veta caliente) y calor que tiembla hacia arriba (`heat`, `sway`); la colada es su propia cinta
+  crecida a los lados y acaba en un charco con costra; el fuego de detrás sube por la cresta de la colina (`forge`); la
+  erupción es una lengua que nace del suelo y una banda en el suelo, no discos en el aire.
+- **Ritmo por material** (`rhythm`): llama (rápida, irregular), cristal (el pulso del racimo), respiración (lenta,
+  desigual), metal fundido (oleadas lentas), fijo. Cada emisor saca su propio periodo (`period ± periodSpread`) y su
+  fase de donde está: dos faroles nunca laten a la vez.
+- **Sin tocar**: Aguas muertas (algas, vainas, medusas: `HaloMat`, se rehace en su propia rama), el resplandor bajo del
+  Pozo y del Núcleo, el latido de N3 y la luz del altar final.
+- Capturas antes | después: `production/qa/evidence/luces-emisor/`.
+

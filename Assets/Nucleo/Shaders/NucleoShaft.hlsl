@@ -69,28 +69,42 @@ float2 ShaftKey()
     return key + slide / _NucleoShaftView.yz;
 }
 
-// The fan from the key at screen uv u (aspect = width / height of the target): x 1 inside a stripe, y its fade along
-// (three steps), z its breath and dust bands (1 when still). The stripes sway about the key: their feet move, the top barely.
+// The room's one direction of light (luces-emisor, design/arte/luz-zonas.md "Una sola dirección"): x the tilt (rad, the
+// Euler z of a world shaft: negative = the foot leans left, the light comes from the upper right), y the view depth (m)
+// nearer than which the composite's stripes do not light a pixel (the mid band's trees and the play plane stand in front
+// of the rays), z the share they keep there (0 = none), w the stripes' density (stripes per π across).
+float4 _NucleoShaftDir;
+
+// The rays from the key at screen uv u (aspect = width / height of the target): parallel stripes of different widths, all
+// at the room's tilt, so they never cross the world shafts or each other. x 1 inside a stripe, y its fade along (three
+// steps), z its breath and dust bands (1 when still). The stripes sway about the opening: their feet move, the top barely.
 float3 ShaftFan(float2 u, float aspect)
 {
     float2 key = ShaftKey();
     float2 d = float2((u.x - key.x) * aspect, u.y - key.y);
-    float dist = length(d);
-    float a = atan2(d.x, -d.y);
-    float n = _NucleoLightShaft.y;
+    float tilt = _NucleoShaftDir.x;
+    float2 down = float2(sin(tilt), -cos(tilt)), across = float2(cos(tilt), sin(tilt));
+    float along = max(0.0, dot(d, down)), q = dot(d, across);
+    float n = _NucleoLightShaft.y * max(0.1, _NucleoShaftDir.w);
     float breath = 1.0;
     if (ShaftAlive())
     {
-        // a smooth warp of the angle: neighbouring stripes sway out of step, the two periods the range's bounds
+        // the feet sway out of step, the top barely: a slow shift across that grows along the ray
         float t = _Time.y * NUCLEO_TAU;
-        a += _NucleoShaftLife.x * (0.6 * sin(t / max(0.5, _NucleoShaftLife.y) + a * n * 0.7) + 0.4 * sin(t / max(0.5, _NucleoShaftLife.z) + a * n * 1.3 + 1.3));
+        q += _NucleoShaftLife.x * along * (0.6 * sin(t / max(0.5, _NucleoShaftLife.y) + q * n * 0.7) + 0.4 * sin(t / max(0.5, _NucleoShaftLife.z) + q * n * 1.3 + 1.3));
     }
-    float s = a / 3.14159 * n + ShaftNoise(a * 5.0) * 0.6;
-    if (ShaftAlive()) breath = ShaftBreath(floor(s) * 3.7 + 11.0);
+    float s = q / 3.14159 * n + ShaftNoise(q * 5.0) * 0.6;
+    float id = floor(s);
+    if (ShaftAlive()) breath = ShaftBreath(id * 3.7 + 11.0);
     float stripe = frac(s);
-    if (ShaftAlive()) breath *= ShaftStreak(dist * _NucleoShaftView.z, stripe / max(0.01, _NucleoLightShaft.z), floor(s));
-    float along = floor(saturate(1.2 - dist / 1.35) * 3.0 + 0.5) / 3.0;
-    return float3(stripe < _NucleoLightShaft.z ? 1.0 : 0.0, along, breath);
+    float width = _NucleoLightShaft.z * (0.55 + 0.9 * ShaftHash(id * 1.93 + 4.1)); // parallel, of different widths
+    if (ShaftAlive()) breath *= ShaftStreak(along * _NucleoShaftView.z, stripe / max(0.01, width), id);
+    float fade = floor(saturate(1.2 - along / 1.35) * 3.0 + 0.5) / 3.0;
+    return float3(stripe < width ? 1.0 : 0.0, fade, breath);
 }
+
+// How much of the rays a pixel at view depth dM (m) keeps: nothing nearer than the rays' depth (they pass behind the mid
+// band's trees and never over the earth under the floor), all of it behind.
+float ShaftDepthCut(float dM) { return _NucleoShaftDir.y > 0.0 && dM < _NucleoShaftDir.y ? _NucleoShaftDir.z : 1.0; }
 
 #endif

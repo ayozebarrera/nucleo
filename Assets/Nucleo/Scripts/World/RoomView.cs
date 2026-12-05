@@ -402,7 +402,8 @@ namespace Nucleo.World
 
         // ------------------------------------------------------------------ light
         // far.rays: soft shafts falling from the opening, set between the mid trees and the far trees (z 7-11) so the
-        // mid layer cuts them; rooms with the light flag get four brighter ones, the rest two faint ones.
+        // mid layer cuts them; rooms with the light flag get four brighter ones, the rest two faint ones. All parallel at
+        // the zone's tilt (RayDirection), like the composite's stripes and the crystals' rays.
         /// <summary>Extra width (m) of a shaft quad's bounds: its foot slides and sways in the shader (ShaftLife), so
         /// it is not culled at the screen's edge while part of it still shows.</summary>
         public const float ShaftSwayRoom = 12f;
@@ -411,6 +412,8 @@ namespace Nucleo.World
         {
             int count = lit ? 4 : 2;
             var mat = lit ? kit.shaft : (kit.shaftDim != null ? kit.shaftDim : kit.shaft);
+            // one direction per room (luces-emisor): every shaft parallel at the zone's tilt, of different widths
+            float tilt = RayDirection.Tilt(kit.biome?.id);
             for (int k = 0; k < count; k++)
             {
                 float u = count == 1 ? 0f : k / (count - 1f) - 0.5f;
@@ -423,7 +426,7 @@ namespace Nucleo.World
                 m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
                 m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(width * 2 + ShaftSwayRoom, len, 1)); // room for the sway and parallax (ShaftLife)
                 var go = Put("LightShaft", m, mat, new Vector3(x, Grid.H + 2f, z), false);
-                go.transform.localRotation = Quaternion.Euler(0, 0, -12f - 5f * H01(k, 4, 88));
+                go.transform.localRotation = Quaternion.Euler(0, 0, RayDirection.ShaftAngle(tilt, H01(k, 4, 88)));
             }
         }
 

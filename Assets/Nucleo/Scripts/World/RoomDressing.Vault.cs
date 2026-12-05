@@ -8,8 +8,8 @@ namespace Nucleo.World
     /// The Lagos' ceiling of light (arte-zonas, 2026-12-05; design/arte/luz-zonas.md "Lagos: de día bajo tierra"): the
     /// developer asked for many crystals accumulated on the roof, each with its own light, and the shafts coming out of
     /// them. The roof carries groups of clusters (a big one and two to four smaller ones round it, with rhythm along the
-    /// roof, not one evenly spaced row), each cluster with a stepped halo of the biome's glow (<see cref="BiomeDef.halo"/>)
-    /// and the big one of each group with its shaft of light falling to the ground. The far and mid bands' vault
+    /// roof, not one evenly spaced row); the big one of each group glows as its own silhouette grown in flat steps in the
+    /// biome's glow (<see cref="BiomeDef.halo"/>; luces-emisor: no round halos, one glow per group) and drops a short ray. The far and mid bands' vault
     /// (proc:crystal) is the same: groups hanging from the vault, some on a long rock stalk so the light comes down into
     /// view in tall rooms.
     /// </summary>
@@ -19,11 +19,11 @@ namespace Nucleo.World
         /// range (m behind the play plane) and how far behind its cluster the shaft of light falls.</summary>
         const float CrystalSpacing = 7f, CrystalSpacingPlain = 9f, CrystalClearShare = 0.42f, CrystalZ0 = 0.9f, CrystalZ1 = 2.2f, CrystalRayBehind = 0.4f;
         /// <summary>ceil.crystals groups: smaller clusters round the big one (min, extra), their size against it, how far
-        /// to the side they hang (cells per metre of the big one) and the halo's size against a cluster's length.</summary>
+        /// to the side they hang (cells per metre of the big one).</summary>
         const int CrystalSatMin = 2, CrystalSatExtra = 3;
-        const float CrystalSatSize0 = 0.35f, CrystalSatSize1 = 0.7f, CrystalSatReach = 0.55f, CrystalHaloSpan = 1.9f;
-        /// <summary>Halo strength of a group's smaller clusters and of a vault group in the far bands, against BiomeDef.haloK.</summary>
-        const float CrystalSatHaloK = 0.7f, VaultHaloK = 0.26f, VaultHaloSpan = 0.85f;
+        const float CrystalSatSize0 = 0.35f, CrystalSatSize1 = 0.7f, CrystalSatReach = 0.55f;
+        /// <summary>Glow strength of a vault group in the far bands, against the roof's (BiomeDef.haloK).</summary>
+        const float VaultHaloK = 0.26f;
         /// <summary>proc:crystal (the far and mid vault): cluster size against the slot's height, share of the groups on a
         /// rock stalk, the stalk's reach down the room (share of its height, min and max) and share of groups with a shaft.</summary>
         /// <summary>proc:crystal: highest a group hangs above its band's ground (m); higher, it comes down on a stalk.</summary>
@@ -43,7 +43,9 @@ namespace Nucleo.World
 
         bool HasHalo => kit.biome != null && !string.IsNullOrEmpty(kit.biome.halo) && kit.biome.haloK > 0f;
 
-        /// <summary>The biome's stepped glow (NucleoLight mode 7: three flat rings) at a share of its strength.</summary>
+        /// <summary>The biome's stepped glow (NucleoLight mode 7: three flat rings) at a share of its strength. Only the
+        /// Aguas muertas' algae, pods and jellies still use it (RoomDressing.Drowned.cs, reworked on its own branch); the
+        /// crystals glow from their silhouette (<see cref="CrystalGlow"/>).</summary>
         Material HaloMat(float k)
         {
             int key = Mathf.RoundToInt(k * 100f);
@@ -51,11 +53,12 @@ namespace Nucleo.World
             return m;
         }
 
-        /// <summary>A stepped halo of size <paramref name="size"/> centred at <paramref name="at"/> (room space).</summary>
-        void Halo(Vector3 at, float size, float k)
+        /// <summary>A crystal cluster's light (luces-emisor): its own silhouette grown in the "crystal" steps, just behind it,
+        /// breathing with its cluster. One per group: the smaller clusters round it have none.</summary>
+        void CrystalGlow(GameObject cluster, float k)
         {
-            if (!HasHalo || size <= 0.1f) return;
-            Put("CrystalHalo", Quad(size, size), HaloMat(k), at, false);
+            if (!HasHalo || cluster == null) return;
+            SilhouetteGlow("CrystalGlow", cluster, "crystal", kit.biome.halo, kit.biome.haloK * k, 0.35f);
         }
 
         /// <summary>ceil.crystals (optional slot; the Lagos by day): groups of glowing crystal clusters hanging from the
@@ -89,7 +92,7 @@ namespace Nucleo.World
                 if (len < cs.minH * 0.6f) continue;
                 float z = CrystalZ0 + (CrystalZ1 - CrystalZ0) * H01(c.x, c.y, 152);
                 var top = new Vector3(c.x + 0.5f, c.y + 0.35f, z);
-                RoofCluster(mat, top, len, seed * 13 + c.x * 7 + c.y, c.x, c.y, 1f);
+                RoofCluster(mat, top, len, seed * 13 + c.x * 7 + c.y, c.x, c.y, true);
                 if (kit.shaft != null && clear > len + 1.5f) CrystalRay(top + new Vector3(0f, -len * 0.7f, CrystalRayBehind), clear - len * 0.7f, len, k);
                 // the smaller ones round it, on the roof cells beside it, at their own depth
                 int n = vault ? CrystalSatMin + Mathf.FloorToInt(H01(c.x, c.y, 157) * (CrystalSatExtra + 0.99f)) : 0;
@@ -102,18 +105,18 @@ namespace Nucleo.World
                     float sl = Mathf.Min(len * Mathf.Lerp(CrystalSatSize0, CrystalSatSize1, H01(sx, i, 159)), sclear * CrystalClearShare);
                     if (sl < 0.5f) continue;
                     float sz = Mathf.Clamp(z + (H01(sx, i, 160) - 0.5f) * 1.2f, CrystalZ0 * 0.8f, CrystalZ1 + 0.4f);
-                    RoofCluster(mat, new Vector3(sx + 0.5f + (H01(sx, i, 161) - 0.5f) * 0.6f, sy + 0.35f, sz), sl, seed * 13 + sx * 7 + sy + i * 101, sx, sy + i, CrystalSatHaloK);
+                    RoofCluster(mat, new Vector3(sx + 0.5f + (H01(sx, i, 161) - 0.5f) * 0.6f, sy + 0.35f, sz), sl, seed * 13 + sx * 7 + sy + i * 101, sx, sy + i, false);
                 }
                 next = c.x + gap * (0.8f + 0.5f * H01(c.x, c.y, 155));
                 k++;
             }
         }
 
-        void RoofCluster(Material mat, Vector3 top, float len, int sd, int hx, int hy, float haloK)
+        void RoofCluster(Material mat, Vector3 top, float len, int sd, int hx, int hy, bool glow)
         {
             var go = Put("CeilingCrystals", ProcMesh.CrystalCluster(sd, len, Stubs), mat, top, false);
             go.transform.localRotation = Quaternion.Euler(180f, (H01(hx, hy, 153) - 0.5f) * 50f, (H01(hx, hy, 154) - 0.5f) * 16f);
-            Halo(top + new Vector3(0f, -len * 0.45f, 0.3f), len * CrystalHaloSpan, haloK);
+            if (glow) CrystalGlow(go, 1f);
         }
 
         /// <summary>proc:crystal: a group of the vault's glowing clusters at x, hanging from above the room's ceiling into
@@ -149,7 +152,7 @@ namespace Nucleo.World
             }
             var main = Put("VaultCrystals", ProcMesh.CrystalCluster(sd, size, Stubs), leaves, new Vector3(local.x, tipY + 0.3f, local.z), false);
             main.transform.localRotation = Quaternion.Euler(0f, turn, 180f);
-            Halo(new Vector3(local.x, tipY - size * 0.45f, local.z + 0.4f), size * VaultHaloSpan, VaultHaloK);
+            CrystalGlow(main, VaultHaloK);
             if (drop <= 0f) root = main;
             // the smaller ones: round the stalk's tip, or along the vault beside the big one
             int n = 3 + Mathf.FloorToInt(H01(k, 23, 170) * 2.99f);
@@ -163,8 +166,7 @@ namespace Nucleo.World
                 var p = new Vector3(local.x + dx, y, local.z + (H01(k, 40 + i, 170) - 0.5f) * 1.2f);
                 var sat = Put("VaultCrystals", ProcMesh.CrystalCluster(sd * 3 + i + 1, sl, Stubs), leaves, p, false);
                 sat.transform.localRotation = Quaternion.Euler(0f, turn + i * 40f, 180f + side * (drop > 0f ? 30f : 8f) * H01(k, 44 + i, 170));
-                // on a stalk the main cluster's halo is the group's one: a halo each made a pale disc (L8)
-                if (drop <= 0f) Halo(p + new Vector3(0f, -sl * 0.5f, 0.4f), sl * VaultHaloSpan, VaultHaloK * CrystalSatHaloK);
+                // the main cluster's glow is the group's one: a halo each made a pale disc (L8)
             }
             // a shaft of its light down to the band's ground
             if (kit.shaft != null && H01(k, 50, 170) < VaultRayShare)
@@ -188,7 +190,7 @@ namespace Nucleo.World
             float topY = local.y + h * 0.86f;
             var main = Put("VaultCrystals", ProcMesh.CrystalCluster(sd, size, Stubs), leaves, new Vector3(local.x, topY, local.z), false);
             main.transform.localRotation = Quaternion.Euler(0f, turn, (H01(k, 61, 170) - 0.5f) * 14f);
-            Halo(new Vector3(local.x, topY + size * 0.45f, local.z + 0.4f), size * VaultHaloSpan, VaultHaloK);
+            CrystalGlow(main, VaultHaloK);
             int n = 3 + Mathf.FloorToInt(H01(k, 23, 170) * 2.99f);
             for (int i = 0; i < n; i++)
             {
