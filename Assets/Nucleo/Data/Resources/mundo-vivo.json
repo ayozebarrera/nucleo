@@ -20,8 +20,9 @@
   "bloom": { "delay": 0.8, "speed": 6.0, "flowerOpen": 0.4, "flowersPer10m": 3.0, "firefliesAt": 1.5, "firefliesFade": 3.0, "firefliesPer10m": 6.0, "sound": "room_bloom", "soundAt": 2.0, "volume": 0.35 },
   "zoneWave": { "delay": 2.0, "speed": 12.0, "width": 2.0, "musicFade": 4.0, "aliveAt": 3.0, "sound": "zone_heal", "volume": 0.45 },
   "legacyRestsBack": 3,
-  "_aliveRespawn": "open question 3 of mundo-vivo.md (enemies in a cured zone): not decided; 'always' is today's behaviour, kept",
-  "aliveRespawn": "always",
+  "_aliveRespawn": "developer's decision 3 (2026-12-05): in an alive room half the enemies come back (even index in build order, rounded up); 'always' brings them all. aliveRespawnKeep: kinds that always come back (d: the gate sentinels). Bosses follow their own flags.",
+  "aliveRespawn": "half",
+  "aliveRespawnKeep": "d",
   "corruptCritters": true,
   "zones": [
     { "zone": "G", "corrupt": [ { "slot": "play.accents", "k": 0.0 } ], "cure": "flag", "flag": "G11:boss", "chalk": "8fd06a", "slots": [ { "slot": "air.fog", "k": 0.6 } ] },

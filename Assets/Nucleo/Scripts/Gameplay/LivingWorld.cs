@@ -139,9 +139,13 @@ namespace Nucleo.Gameplay
         public LivingZoneWaveDef zoneWave = new();
         /// <summary>An old save's clean rooms load this many rests back (A.4: they load grown, stage 2).</summary>
         public int legacyRestsBack = 3;
-        /// <summary>Enemies coming back in alive rooms (open question 3 of mundo-vivo.md, not decided): "always" is the
-        /// game's behaviour today and the only value read for now.</summary>
-        public string aliveRespawn = "always";
+        /// <summary>Enemies coming back in alive rooms (mundo-vivo.md, developer's decision 3 of 2026-12-05): "always" (every
+        /// enemy, as in corrupt and clean rooms) or "half" (the enemies of even index in the room's build order come back:
+        /// half, rounded up). Bosses are not enemies of the grid: they follow their own flags as always.</summary>
+        public string aliveRespawn = "half";
+        /// <summary>Enemy kinds (grid characters) that always come back, even with "half": the sentinels that keep the
+        /// village gates (R1, R6) stay on guard as today.</summary>
+        public string aliveRespawnKeep = "d";
         /// <summary>Keep the ambient critters (vida.json) in corrupt rooms (the fauna branch's look); false would empty them.</summary>
         public bool corruptCritters = true;
         /// <summary>Colour ramp of the sprouts (young growth: shadow, mid, light, high) and their faint glow.</summary>
@@ -175,7 +179,7 @@ namespace Nucleo.Gameplay
             foreach (var z in zones)
                 if (z.cure != "flag" && z.cure != "allRooms" && z.cure != "never") e.Add($"zone {z.zone}: unknown cure '{z.cure}'");
                 else if (z.cure != "never" && string.IsNullOrEmpty(z.flag) && string.IsNullOrEmpty(z.key)) e.Add($"zone {z.zone}: no flag or key");
-            if (aliveRespawn != "always") e.Add("aliveRespawn: only 'always' is built (open question 3)");
+            if (aliveRespawn != "always" && aliveRespawn != "half") e.Add($"aliveRespawn: unknown '{aliveRespawn}' (always, half)");
             return e;
         }
     }
@@ -334,6 +338,25 @@ namespace Nucleo.Gameplay
             if (cfg.stages.Length > 0) Mul(cfg.stages[Mathf.Clamp(level, 0, cfg.stages.Length - 1)].slots);
             if (level >= AliveLevel) { Mul(cfg.alive); Mul(cfg.Zone(zone)?.slots); }
             return d;
+        }
+
+        /// <summary>Grid characters of the small enemies (RoomView.BuildEntities builds them in this order of kinds).</summary>
+        public const string EnemyKinds = "eobqgjzuyWsxd";
+
+        /// <summary>True if <paramref name="kind"/> is a small enemy that takes part in the "half" rule (not one of
+        /// <see cref="LivingWorldConfig.aliveRespawnKeep"/>).</summary>
+        public static bool CountsForRespawn(char kind, LivingWorldConfig cfg) =>
+            EnemyKinds.IndexOf(kind) >= 0 && (cfg?.aliveRespawnKeep ?? "").IndexOf(kind) < 0;
+
+        /// <summary>Whether the enemy of kind <paramref name="kind"/> comes back when a room in state <paramref name="st"/>
+        /// is built (decision 3 of 2026-12-05). <paramref name="index"/> is its place among the room's enemies that take
+        /// part in the rule (<see cref="CountsForRespawn"/>), in build order: with "half", in an alive room only the even
+        /// ones come back (0, 2, 4...: half, rounded up, the same ones every time). Corrupt and clean rooms keep them all.</summary>
+        public static bool EnemyReturns(RoomLifeState st, char kind, int index, LivingWorldConfig cfg)
+        {
+            if (st != RoomLifeState.Alive || cfg == null || cfg.aliveRespawn != "half") return true;
+            if (!CountsForRespawn(kind, cfg)) return true;
+            return index % 2 == 0;
         }
 
         /// <summary>The stage definition drawn for <paramref name="level"/> (null when corrupt).</summary>

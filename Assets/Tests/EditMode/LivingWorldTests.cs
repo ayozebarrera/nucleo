@@ -45,9 +45,61 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void EnemyRespawnHook_KeepsTodaysBehaviour()
+        public void EnemyRespawn_ShippedData_IsHalf_GateSentinelsKept()
         {
-            Assert.That(Cfg().aliveRespawn, Is.EqualTo("always"), "open question 3: enemies keep coming back until the developer decides");
+            var c = Cfg();
+            Assert.That(c.aliveRespawn, Is.EqualTo("half"), "decision 3 of 2026-12-05: half the enemies come back in alive rooms");
+            Assert.That(c.aliveRespawnKeep, Does.Contain("d"));
+        }
+
+        [Test]
+        public void EnemyRespawn_Half_InAliveRoom_KeepsEvenIndices()
+        {
+            var c = new LivingWorldConfig { aliveRespawn = "half", aliveRespawnKeep = "d" };
+            var back = new List<int>();
+            for (int i = 0; i < 5; i++) if (LivingWorld.EnemyReturns(RoomLifeState.Alive, 'e', i, c)) back.Add(i);
+            Assert.That(back, Is.EqualTo(new[] { 0, 2, 4 }), "half, rounded up, by even index");
+            Assert.That(LivingWorld.EnemyReturns(RoomLifeState.Alive, 'e', 0, c), Is.True, "a lone enemy still comes back");
+        }
+
+        [Test]
+        public void EnemyRespawn_Half_IsDeterministic()
+        {
+            var c = new LivingWorldConfig { aliveRespawn = "half" };
+            for (int i = 0; i < 8; i++)
+                Assert.That(LivingWorld.EnemyReturns(RoomLifeState.Alive, 'o', i, c), Is.EqualTo(LivingWorld.EnemyReturns(RoomLifeState.Alive, 'o', i, c)));
+        }
+
+        [Test]
+        public void EnemyRespawn_CorruptAndClean_KeepAll()
+        {
+            var c = new LivingWorldConfig { aliveRespawn = "half" };
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.That(LivingWorld.EnemyReturns(RoomLifeState.Corrupt, 'e', i, c), Is.True);
+                Assert.That(LivingWorld.EnemyReturns(RoomLifeState.Clean, 'e', i, c), Is.True);
+            }
+        }
+
+        [Test]
+        public void EnemyRespawn_KeptKinds_And_Always_BringAllBack()
+        {
+            var half = new LivingWorldConfig { aliveRespawn = "half", aliveRespawnKeep = "d" };
+            Assert.That(LivingWorld.CountsForRespawn('d', half), Is.False, "gate sentinels stay on guard");
+            Assert.That(LivingWorld.CountsForRespawn('B', half), Is.False, "bosses are not grid enemies");
+            Assert.That(LivingWorld.CountsForRespawn('c', half), Is.False, "corruption is not an enemy");
+            Assert.That(LivingWorld.EnemyReturns(RoomLifeState.Alive, 'd', 1, half), Is.True);
+            var always = new LivingWorldConfig { aliveRespawn = "always" };
+            Assert.That(LivingWorld.EnemyReturns(RoomLifeState.Alive, 'e', 1, always), Is.True);
+        }
+
+        [Test]
+        public void EnemyRespawn_UnknownMode_IsInvalid()
+        {
+            var c = new LivingWorldConfig { aliveRespawn = "none", stages = new[] { new LivingStageDef { rests = 0 } } };
+            Assert.That(c.Validate(), Has.Some.Contains("aliveRespawn"));
+            c.aliveRespawn = "half";
+            Assert.That(c.Validate(), Is.Empty);
         }
 
         [Test]
