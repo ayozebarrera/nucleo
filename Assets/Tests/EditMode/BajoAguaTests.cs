@@ -8,8 +8,7 @@ using UnityEngine;
 namespace Nucleo.Tests
 {
     /// <summary>Being under the water, felt (bajo-agua, 2026-12-05): the caustics fade with depth in flat steps, bubbles
-    /// and silt follow their emission rules (none out of the water), the golem lets bubbles go at uneven times, his
-    /// wobble stays within a few whole pixels, the jellies stay under the surface (enemy and drifters), the swimmers'
+    /// and silt follow their emission rules (none out of the water), the golem lets bubbles go at uneven times, the jellies stay under the surface (enemy and drifters), the swimmers'
     /// cells are water, and the look's colours are the biome's palette.</summary>
     public sealed class BajoAguaTests
     {
@@ -125,35 +124,6 @@ namespace Nucleo.Tests
             float min = float.MaxValue, max = 0f;
             foreach (var g in gaps) { min = Mathf.Min(min, g); max = Mathf.Max(max, g); }
             Assert.That(max - min, Is.GreaterThan(1f), "never one steady beat");
-        }
-
-        // ---- the golem's wobble
-
-        [Test]
-        public void Wobble_StaysWithinItsPixels_OnWholePixels()
-        {
-            const float texel = 15f / 360f;
-            for (float y = 0f; y < 3f; y += 0.07f)
-                for (float t = 0f; t < 4f; t += 0.13f)
-                {
-                    float o = UnderwaterRules.Wobble(y, t, 1f, 1.4f, 2.2f, texel);
-                    Assert.That(Mathf.Abs(o), Is.LessThanOrEqualTo(texel + 1e-5f));
-                    float px = o / texel;
-                    Assert.That(Mathf.Abs(px - Mathf.Round(px)), Is.LessThan(1e-3f), "snapped to whole pixels");
-                }
-            Assert.That(UnderwaterRules.Wobble(1f, 1f, 0f, 1.4f, 2.2f, texel), Is.Zero, "strength 0 turns it off");
-        }
-
-        [Test]
-        public void WobblePixels_StrongerJustAfterTheSurface_ThenSteady_AndNoneOnLand()
-        {
-            var u = Look(); u.wobblePixels = 1f; u.splashWobblePixels = 2f; u.splashWobbleTime = 0.5f;
-            Assert.That(UnderwaterRules.WobblePixels(u, false, 0f), Is.Zero);
-            Assert.That(UnderwaterRules.WobblePixels(u, true, 0f), Is.EqualTo(2f));
-            Assert.That(UnderwaterRules.WobblePixels(u, true, 0.25f), Is.InRange(1f, 2f));
-            Assert.That(UnderwaterRules.WobblePixels(u, true, 3f), Is.EqualTo(1f));
-            u.wobblePixels = 0f; u.splashWobblePixels = 0f;
-            Assert.That(UnderwaterRules.WobblePixels(u, true, 3f), Is.Zero, "data strength 0 disables it");
         }
 
         // ---- jellies under the surface

@@ -26,7 +26,6 @@ Shader "Nucleo/Toon"
         _FogColor ("Haze colour", Color) = (0.58,0.82,0.94,1)
         _Sway ("Wind sway (foliage)", Range(0,1)) = 0
         _Current ("Slow water current on hanging strands (m of swing per m below the origin, 0 off)", Float) = 0
-        _WaterWobble ("Under water: x swing (m, whole pixels), y rad per m of height, z speed, w one pixel (m); x 0 off", Vector) = (0,0,0,0)
         _NoOutline ("Skip outlines", Float) = 0
         _CorruptImmune ("Ignore corruption", Float) = 0
         _Rim ("Rim light toward the room's opening (background shapes, 0 off)", Range(0,1)) = 0
@@ -87,7 +86,6 @@ Shader "Nucleo/Toon"
         float4 _FogColor;
         float _Sway, _NoOutline, _CorruptImmune, _Rim, _HullWidth;
         float _Current;
-        float4 _WaterWobble;
         float _CrackGlow;
         float4 _CrackColor;
         float4 _CrackPulse;
@@ -122,13 +120,6 @@ Shader "Nucleo/Toon"
     // Foliage sway: displaces vertices above the object's origin, scaled by height. Still when corrupted.
     float3 ApplySway(float3 posWS)
     {
-        // under the water (bajo-agua): the golem's outline wobbles sideways a pixel or two, the phase running up his
-        // height, snapped to whole pixels so he stays crisp
-        if (_WaterWobble.x > 0.0)
-        {
-            float off = _WaterWobble.x * sin(posWS.y * _WaterWobble.y + _Time.y * _WaterWobble.z);
-            posWS.x += round(off / max(_WaterWobble.w, 1e-4)) * _WaterWobble.w;
-        }
         // hanging strands under the water sway in a slow current: a wave running down from where they hang
         if (_Current > 0.0)
         {

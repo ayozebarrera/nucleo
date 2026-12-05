@@ -8,7 +8,7 @@ namespace Nucleo.Gameplay
     /// a biome's "underwater" block (Biomes/*.json). Bubbles instead of dust when the golem steps, lands, hits or is hit
     /// under water, and a few now and then from his body; slow silt clouds where things hit the floor; caustics from the
     /// surface on the floor, the rock and the golem, fading in flat steps with depth; drifting specks in the water; algae
-    /// swaying in a slow current; a slight wobble of the golem's outline. Colours are hex values of the biome's palette
+    /// swaying in a slow current. Colours are hex values of the biome's palette
     /// (the composite snaps everything to it). Off (<see cref="on"/> false) in biomes that do not ask for it.</summary>
     [Serializable]
     public sealed class UnderwaterLook
@@ -69,11 +69,6 @@ namespace Nucleo.Gameplay
         /// <summary>Hanging algae and strands sway in a slow current (m of sideways swing per m of length, 0 off).</summary>
         public float current = 0.08f;
 
-        /// <summary>The golem's outline wobbles under water: swing in game pixels (0 off), wave length along his height
-        /// (m) and speed (rad/s); entering or leaving the water a stronger swing for a moment (pixels, s).</summary>
-        public float wobblePixels = 1f, wobbleLength = 1.4f, wobbleSpeed = 2.2f;
-        public float splashWobblePixels = 2f, splashWobbleTime = 0.45f;
-
         /// <summary>The Aguas' drifting jellies of the mid band (RoomView.BuildJellies): metres kept between the top of
         /// their bob and the water surface (they read as under it).</summary>
         public float driftJellyMargin = 0.7f;
@@ -93,9 +88,6 @@ namespace Nucleo.Gameplay
             if (siltLife <= 0f || siltMax <= 0) e.Add("silt needs life and max > 0");
             if (motesPerCell < 0f || motesMax < 0 || motesMax > 200) e.Add("motes: perCell >= 0, max in [0,200]");
             if (causticGlow < 0f || causticScale <= 0f || causticDepth <= 0f) e.Add("caustics need glow >= 0, scale and depth > 0");
-            if (wobblePixels < 0f || wobblePixels > 3f || splashWobblePixels < 0f || splashWobblePixels > 4f)
-                e.Add("the golem's wobble stays within a few pixels (0-3, splash 0-4)");
-            if (wobbleLength <= 0.1f) e.Add("wobbleLength must be > 0.1 m");
             return e;
         }
     }
@@ -104,7 +96,7 @@ namespace Nucleo.Gameplay
     public enum WaterKick { Step, Land, Hit, Hurt, Dust }
 
     /// <summary>Pure rules of the underwater look (bajo-agua): the caustics' depth fade, how many bubbles and silt
-    /// clumps each event releases (none out of the water), the golem's wobble, where a jelly may float.</summary>
+    /// clumps each event releases (none out of the water), where a jelly may float.</summary>
     public static class UnderwaterRules
     {
         /// <summary>Strength (0-1) of the light from the surface at <paramref name="depth"/> metres under it, fading out
@@ -153,27 +145,6 @@ namespace Nucleo.Gameplay
                 case WaterKick.Dust: return Mathf.Min(u.siltMax, Mathf.Max(1, Mathf.RoundToInt(u.siltDust * Mathf.Clamp(strength, 0.2f, 2f))));
             }
             return 0;
-        }
-
-        /// <summary>Sideways offset (m) of the golem's outline at height <paramref name="y"/> and time
-        /// <paramref name="t"/>, snapped to whole pixels of <paramref name="texel"/> m, never past
-        /// <paramref name="pixels"/>: the same formula as NucleoToon's ApplyWaterWobble.</summary>
-        public static float Wobble(float y, float t, float pixels, float length, float speed, float texel)
-        {
-            if (pixels <= 0f || texel <= 0f) return 0f;
-            float k = 2f * Mathf.PI / Mathf.Max(0.1f, length);
-            float raw = pixels * texel * Mathf.Sin(y * k + t * speed);
-            return Mathf.Round(raw / texel) * texel;
-        }
-
-        /// <summary>Swing of the golem's wobble (pixels) <paramref name="sinceSplash"/> seconds after he broke the
-        /// surface: the stronger swing at first, easing down to the steady one; 0 out of the water.</summary>
-        public static float WobblePixels(UnderwaterLook u, bool inWater, float sinceSplash)
-        {
-            if (u == null || !u.on || !inWater) return 0f;
-            if (sinceSplash >= 0f && sinceSplash < u.splashWobbleTime)
-                return Mathf.Lerp(u.splashWobblePixels, u.wobblePixels, sinceSplash / Mathf.Max(0.01f, u.splashWobbleTime));
-            return u.wobblePixels;
         }
 
         /// <summary>Highest centre a drifting jelly of the mid band may have so that the top of its bob

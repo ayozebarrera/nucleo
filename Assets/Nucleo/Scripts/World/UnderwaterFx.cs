@@ -131,7 +131,7 @@ namespace Nucleo.World
         {
             if (bubbles.Length == 0 || !(ceiling?.Invoke(p) is float top)) return;
             float h = H(salt, nextB + 200);
-            int s = size > 0 ? size : h < 0.35f ? 1 : h < 0.8f ? 2 : 3;
+            int s = size > 0 ? size : h < 0.25f ? 1 : h < 0.7f ? 2 : 3;
             float rise = look.bubbleRise * (0.7f + 0.15f * s) * (1f + look.bubbleRiseSpread * (2f * H(salt, nextB + 300) - 1f));
             bubbles[nextB] = new Bubble
             {

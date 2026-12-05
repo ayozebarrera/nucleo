@@ -195,7 +195,7 @@ namespace Nucleo.World
         public string[] sky = Array.Empty<string>(); public int stars;
         /// <summary>How this biome's deep water moves (waves, foam, caustics, shade, rings); absent keeps the defaults.</summary>
         public Nucleo.Gameplay.WaterLook waterLook = new();
-        /// <summary>Being under the water, felt (bajo-agua): bubbles, silt, caustics, specks, the golem's wobble. Off
+        /// <summary>Being under the water, felt (bajo-agua): bubbles, silt, caustics, specks. Off
         /// unless the biome's json turns it on.</summary>
         public Nucleo.Gameplay.UnderwaterLook underwater = new();
         /// <summary>Sky gradient (NucleoLight mode 8): room heights of the horizon|low, low|high and high|top band
