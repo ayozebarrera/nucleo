@@ -69,6 +69,11 @@ Shader "Nucleo/Toon"
         [Header(Heartbeat wave (the giant heart, corazon n3))]
         _BeatWave ("Wave out from the heart with each beat: x speed (m/s), y band width (m), z share up the ramp (positive: to white-hot; negative: reds to amber, ambers to white-hot), w 1 = on", Vector) = (0,0,0,0)
         _BeatOrigin ("Wave origin in object space (the heart centre; heart meshes are built in room space); w 1 = distance from uv.x", Vector) = (0,0,0,0)
+        [Header(Corruption veins (venas corrupcion))]
+        _CorruptVein ("x 1 = drawn only where the room is still corrupt; y pulse speed (m/s), z band (m), w period (s; 0 no pulse). uv.x = m from the origin", Vector) = (0,0,0,0)
+        _VeinPhase ("Pulse phase (s): each origin its own", Float) = 0
+        _VeinWarm ("Pulse colour behind the front", Color) = (0.33,0.045,0.34,1)
+        _VeinHot ("Pulse colour at the front", Color) = (0.63,0.09,0.58,1)
     }
 
     HLSLINCLUDE
@@ -103,6 +108,8 @@ Shader "Nucleo/Toon"
         float _Iris, _IrisSteps;
         float4 _IrisA, _IrisB, _IrisC;
         float4 _BeatWave, _BeatOrigin;
+        float4 _CorruptVein, _VeinWarm, _VeinHot;
+        float _VeinPhase;
     CBUFFER_END
     TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
     // Leaf cards: the texture is only a silhouette; colour comes from the ramp (palette).
@@ -335,6 +342,10 @@ Shader "Nucleo/Toon"
             {
                 ClipLeaf(i.uv);
                 ClipCoverage(i.positionCS.xy);
+                // a corruption vein exists only where the room is still corrupt: the purification wave sweeps it away
+                // with the drain; it reaches a little past the drain into the zone's ragged border, thinning out there in
+                // a dither (both passes, so no ghost outline)
+                if (_CorruptVein.x > 0.5 && NucleoCorruptionRaw(i.positionWS) < 0.02 + 0.1 * Bayer4(i.positionCS.xy)) discard;
                 float3 n = normalize(i.normalWS);
                 if (_AlphaClip > 0.5 && !front) n = -n; // two-sided leaves
                 if (NucleoIsNormalPass())
@@ -380,6 +391,14 @@ Shader "Nucleo/Toon"
                     float3 hot = float3(1.0, 0.871, 0.527), amber = float3(1.0, 0.434, 0.051);
                     float3 to = _BeatWave.z > 0.0 || c.g > 0.12 ? hot : amber;
                     c = lerp(c, to, saturate(wave));
+                }
+
+                // corruption veins: a pulse runs out along them from their origin (uv.x = m from it), each origin on its own
+                // clock; two exact palette steps (behind the front, at the front), never a blend
+                if (_CorruptVein.w > 0.01)
+                {
+                    float lag = fmod(_Time.y + _VeinPhase, _CorruptVein.w) * _CorruptVein.y - i.uv.x;
+                    if (lag >= 0.0 && lag <= _CorruptVein.z) c = lag < _CorruptVein.z * 0.34 ? _VeinHot.rgb : _VeinWarm.rgb;
                 }
 
                 // Resting giant: the core's light leaks out through thin cracks that follow the body, pulsing slowly.
