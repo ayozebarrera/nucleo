@@ -153,7 +153,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp, JumpTo, SwimTo, Float }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp, JumpTo }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -275,15 +275,6 @@ namespace Nucleo.Movement
                 case Kind.GoTo:
                     // either direction; value = target x
                     if (Mathf.Abs(s.value - x) > brakeDistance) i.move = Mathf.Sign(s.value - x); else done = true;
-                    break;
-                case Kind.Float:
-                    // in deep water with AGUA: hold jump in place for value seconds (the head stays at the surface)
-                    i.jumpHeld = true; done = el >= s.value;
-                    break;
-                case Kind.SwimTo:
-                    // in deep water with AGUA: hold jump (keeps the head at the surface) and swim to x = value (either way)
-                    i.jumpHeld = true;
-                    if (Mathf.Abs(s.value - x) > 0.4f && el < 8f) i.move = Mathf.Sign(s.value - x); else done = true;
                     break;
                 case Kind.Follow:
                 {

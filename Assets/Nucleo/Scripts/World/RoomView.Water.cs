@@ -80,7 +80,7 @@ namespace Nucleo.World
             var l = transform.InverseTransformPoint(world);
             int x = Mathf.FloorToInt(l.x), y = Mathf.FloorToInt(l.y);
             char c = WaterChar(x, y);
-            if (!WaterCells.IsWater(c)) return InFlood(l) ? Vector2.zero : null; // a boss arena's raised water (RoomView.Flood.cs)
+            if (!WaterCells.IsWater(c)) return null;
             var a = kit?.agua;
             if (a == null) return Vector2.zero;
             return WaterCells.Current(c, a, c == '{' ? GentleAt(x, y, a) : Vector2.zero);
@@ -111,7 +111,6 @@ namespace Nucleo.World
         {
             if (Grid == null) return null;
             var l = transform.InverseTransformPoint(world);
-            if (FloodSurface(l) is float fl) return transform.TransformPoint(new Vector3(l.x, fl, 0f)).y;
             int x = Mathf.FloorToInt(l.x);
             int? row = WaterCells.SurfaceRow(WaterChar, IsSolidish, x, Mathf.FloorToInt(l.y), 3);
             if (row == null) return null;
@@ -121,7 +120,6 @@ namespace Nucleo.World
         /// <summary>Spreads a ring on the surface over <paramref name="world"/> (strength 0-1). No-op without a surface there.</summary>
         public void Ripple(Vector3 world, float strength)
         {
-            if (FloodRipple(world, strength)) return;
             if (ripples == null || !(SurfaceAt(world) is float sy)) return;
             var l = transform.InverseTransformPoint(new Vector3(world.x, sy, world.z));
             ripples.Spawn(new Vector2(l.x, l.y), strength);

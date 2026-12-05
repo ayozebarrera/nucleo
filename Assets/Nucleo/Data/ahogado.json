@@ -52,13 +52,6 @@
   "rhythm": { "windowHits": 2, "shiftBraced": true, "guardWhenSpent": true },
   "seed": 20261205,
 
-  "_flood": "jefes-mecanicas.md M3: phase 2 floods the arena in cycles (rumble, rise, deep water, drain, dry); she swims under and surfaces to strike",
-  "flood": { "depth": 3.2, "warn": 1.4, "rise": 2.6, "hold": 11, "drain": 2.4, "dry": 9, "firstAttack": 0.8,
-             "swimSpeed": 3.2, "swimKeep": 1.5, "swimDepth": 0.15, "swimLean": 62, "swimTall": 0.42, "slapBelow": 0.25,
-             "breachTelegraph": 1.1, "breachRecover": 1.9, "breachAbove": 1.0, "breachShow": 0.62, "floatShow": 0.42,
-             "pours": 2, "pourHeight": 8.5, "pourWidth": 0.55, "pourGlow": 0.35, "rumbleShake": 0.12, "rumbleRate": 2.5,
-             "rumbleSound": "eruption_far", "rumbleVolume": 0.8, "drainSound": "ahogado_sink", "drainVolume": 0.7 },
-
   "stage": {
     "title": "boss.M3.name", "subtitle": "boss.M3.sub",
     "roarSound": "boss_roar_beast", "roarVolume": 1,
