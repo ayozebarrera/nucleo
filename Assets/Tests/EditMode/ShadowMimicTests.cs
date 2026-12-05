@@ -244,6 +244,34 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void CopiedCharge_RollsLowEnough_ThatAJumpClearsTheBall()
+        {
+            // the real jump (giant-motor.json) against the ball he curls into: the feet's time above its box beats the
+            // time the box takes to pass under a golem 1.2 m wide, at full speed (landing on it is a bounce, not a hit)
+            var c = Shipped();
+            var m = UnityEngine.JsonUtility.FromJson<GiantMotorConfig>(System.IO.File.ReadAllText("Assets/Nucleo/Data/giant-motor.json"));
+            float g = m.Gravity, v = m.JumpSpeed, top = c.mimicChargeHurtHeight;
+            Assert.Less(top, m.jumpHeight);
+            float up = (v - UnityEngine.Mathf.Sqrt(v * v - 2f * g * top)) / g;
+            float down = m.timeToApex + UnityEngine.Mathf.Sqrt(2f * (m.jumpHeight - top) / (g * m.fallGravityMult));
+            float pass = (c.mimicChargeHurtWidth + 1.2f) / c.mimicChargeSpeed;
+            Assert.Greater(down - up, pass * 1.2f, "the airtime above the ball beats the time it takes to pass");
+            Assert.LessOrEqual(c.mimicChargeBallHeight, c.mimicChargeHurtHeight, "what is seen is not shorter than what hurts");
+            Assert.LessOrEqual(c.mimicChargeHurtHeight - c.mimicChargeBallHeight, 0.15f, "and the box hugs the ball");
+            Assert.LessOrEqual(c.mimicChargeHurtHeight, 1.7f, "low, like F6's charge (developer feedback 2026-12-05)");
+        }
+
+        [Test]
+        public void CopiedCharge_StopsCloseEnough_ToPunishWithoutAChase()
+        {
+            // a golem that jumped where the run was aimed lands next to where it stops: the ball's near side within a
+            // couple of strides, not across the arena
+            var c = Shipped();
+            Assert.LessOrEqual(c.mimicChargeOvershoot - c.mimicChargeHurtWidth * 0.5f - 0.3f, 2.4f, "a dash and a punch away");
+            Assert.Greater(c.mimicChargeOvershoot, c.mimicChargeHurtWidth * 0.5f + 0.6f, "but it does not stop on top of him");
+        }
+
+        [Test]
         public void CopiedThrow_PunchedBack_StaggersHimWithABiggerWindow()
         {
             var c = Shipped();

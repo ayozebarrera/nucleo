@@ -107,10 +107,17 @@ namespace Nucleo.Gameplay
 
         /// <summary>Copied embestida: scrape, then a run that starts at <see cref="mimicChargeStart"/> of its speed and
         /// reaches it in <see cref="mimicChargeAccel"/>. Like the golem's ram it does not brake: it runs
-        /// <see cref="mimicChargeOvershoot"/> past the golem and stumbles, or into the wall if that comes first.</summary>
-        public float mimicChargeTelegraph = 0.45f, mimicChargeSpeed = 14f, mimicChargeAccel = 0.3f, mimicChargeStart = 0.3f, mimicChargeOvershoot = 6f;
-        /// <summary>Height of his hurt box as he runs (jumped).</summary>
-        public float mimicChargeHurtHeight = 1.7f;
+        /// <see cref="mimicChargeOvershoot"/> past the golem and stumbles (close enough to punish without a chase), or into
+        /// the wall if that comes first.</summary>
+        public float mimicChargeTelegraph = 0.45f, mimicChargeSpeed = 14f, mimicChargeAccel = 0.3f, mimicChargeStart = 0.3f, mimicChargeOvershoot = 3.5f;
+        /// <summary>His hurt box as he rolls (jumped): he curls into a ball <see cref="mimicChargeBallHeight"/> tall, so the
+        /// box matches what the player sees.</summary>
+        public float mimicChargeHurtHeight = 1.7f, mimicChargeHurtWidth = 2.0f, mimicChargeBallHeight = 1.6f;
+        /// <summary>Scale of his balled body that makes it <see cref="mimicChargeBallHeight"/> tall on screen.</summary>
+        public float mimicChargeBallScale = 0.6f;
+        /// <summary>Coming down on the rolling ball: the feet within this band under its top bounce the golem off with
+        /// this hop speed, no damage (as on F6's charge).</summary>
+        public float mimicChargeBackBand = 0.55f, mimicChargeBackHop = 9f;
         /// <summary>Stumbled at the end of the run, and stuck in the wall, dazed (the punish windows, s).</summary>
         public float mimicChargeExposed = 1.8f, mimicChargeCrashExposed = 2.2f;
 

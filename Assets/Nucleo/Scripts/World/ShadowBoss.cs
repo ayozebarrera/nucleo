@@ -29,7 +29,10 @@ namespace Nucleo.World
         ShadowConfig cfg;
         ShadowBrain brain;
         StoneGiant body;
-        Transform flip, giantModel, bodyPivot;
+        Transform flip, giantModel, bodyPivot, rollPivot;
+        // the copied embestida: he curls into a ball as low as his hurt box and rolls (0 = standing, 1 = balled)
+        float rollBall, rollBallTarget, rollAngle, rollK = 1f;
+        Renderer[] bodyRenderers;
         BoxCollider col;
         IReadOnlyDictionary<string, TextAsset> models;
         static readonly Dictionary<string, List<ObjLoader.Part>> meshCache = new();
@@ -134,7 +137,8 @@ namespace Nucleo.World
 
             flip = new GameObject("Flip").transform; flip.SetParent(transform, false);
             body = new GameObject("ShadowBody").AddComponent<StoneGiant>();
-            body.transform.SetParent(flip, false);
+            rollPivot = new GameObject("Roll").transform; rollPivot.SetParent(flip, false);
+            body.transform.SetParent(rollPivot, false);
             float s = cfg.height / 2.7f;
             body.transform.localScale = new Vector3(-s, s, s); // faces -x with the flip at +1 (as the golem guardian)
             body.Build(golemObj, shade, shadeDark, heart);
@@ -666,6 +670,7 @@ namespace Nucleo.World
             shown = Blend(shown, p, b);
             body.Apply(shown);
             Face(brain.Facing);
+            Roll(dt);
             bool low = st == ShadowState.StompTelegraph || st == ShadowState.FloorRecover
                 || (st is ShadowState.MimicTelegraph or ShadowState.MimicExposed && brain.Mimic is MimicMove.Stomp or MimicMove.Purify);
             SetCollider(st == ShadowState.Charge || (st == ShadowState.MimicActive && brain.Mimic == MimicMove.Charge) ? cfg.chargeHurtHeight + 0.6f : low ? cfg.height * 0.75f : cfg.height);
@@ -675,6 +680,40 @@ namespace Nucleo.World
             Glow(g);
             Drip(dt);
             if (brain.ShownPhase >= 3) Fragment(dt);
+        }
+
+        /// <summary>The rolling ball's hurt box (on the floor, as tall as the ball the player sees).</summary>
+        Rect ChargeBallBox() => new(brain.X + brain.Facing * 0.3f - cfg.mimicChargeHurtWidth * 0.5f, floorY, cfg.mimicChargeHurtWidth, cfg.mimicChargeHurtHeight);
+
+        // The copied embestida's ball: the balled body is scaled by mimicChargeBallScale (measured on screen so the ball
+        // stands mimicChargeBallHeight tall: renderer bounds overstate it) and turned about its centre as it rolls.
+        // Unfolding it rolls on to upright.
+        void Roll(float dt)
+        {
+            rollBall = rollBallTarget >= rollBall ? rollBallTarget : Mathf.MoveTowards(rollBall, rollBallTarget, dt * 6f);
+            rollPivot.localPosition = Vector3.zero; rollPivot.localRotation = Quaternion.identity; rollPivot.localScale = Vector3.one;
+            if (rollBall <= 0.001f) { rollAngle = 0f; rollK = 1f; return; }
+            if (rollBallTarget < 1f && brain.State != ShadowState.MimicTelegraph)
+                rollAngle = Mathf.MoveTowards(rollAngle, Mathf.Ceil(rollAngle / 360f - 0.001f) * 360f, dt * 720f); // rolls on to upright
+            bodyRenderers ??= body.GetComponentsInChildren<Renderer>(true);
+            Bounds b = default; bool any = false;
+            foreach (var r in bodyRenderers)
+            {
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (any) b.Encapsulate(r.bounds); else { b = r.bounds; any = true; }
+            }
+            if (!any || b.size.y < 0.1f) return;
+            rollK = Mathf.Lerp(1f, cfg.mimicChargeBallScale, rollBall);
+            var c = flip.InverseTransformPoint(new Vector3(b.center.x, b.center.y, b.center.z)) * rollK;
+            var rot = Quaternion.Euler(0f, 0f, rollAngle); // facing is -x in the flip's space: + turns forward
+            rollPivot.localScale = Vector3.one * rollK;
+            rollPivot.localRotation = rot;
+            rollPivot.localPosition = c - rot * c;
+            // sit the ball on the floor (the turned pieces' bounds; it rolls on its underside, never floats)
+            float low = float.MaxValue;
+            foreach (var r in bodyRenderers)
+                if (r != null && r.enabled && r.gameObject.activeInHierarchy) low = Mathf.Min(low, r.bounds.min.y);
+            if (low < float.MaxValue) rollPivot.localPosition += Vector3.up * ((floorY + brain.Lift - low) * rollBall);
         }
 
         // ------------------------------------------------------------------ la copia (jefes-mecanicas.md N2)
@@ -687,6 +726,7 @@ namespace Nucleo.World
             var m = brain.Mimic;
             float vx = dt > 0f ? (brain.X - mimicPrevX) / dt : 0f; mimicPrevX = brain.X;
 
+            rollBallTarget = 0f;
             float target = st == ShadowState.MimicRead ? 1f : st == ShadowState.MimicTelegraph ? 1f - Mathf.SmoothStep(0f, 1f, t / Mathf.Max(0.05f, brain.MimicWindup)) : 0f;
             mimicAmber = Mathf.MoveTowards(mimicAmber, target, dt * (target > mimicAmber ? 12f : 4f));
             switch (st)
@@ -717,11 +757,10 @@ namespace Nucleo.World
                             p.legTuck = 12f * e;
                             break;
                         case MimicMove.Charge:
-                            // the bull's scrape: head and shoulders down, the back foot pawing the floor faster and faster
-                            p.lean = Mathf.Lerp(6f, -28f, e); p.crouch = -0.2f * e;
-                            p.legSwing = -10f * e + Mathf.Sin(life * (16f + 14f * k)) * 16f * e;
-                            p.frontHand = Vector2.Lerp(new Vector2(0.9f, 0.1f), new Vector2(1.15f, -0.25f), e);
-                            p.backHand = Vector2.Lerp(new Vector2(-0.2f, 0.1f), new Vector2(0.7f, -0.45f), e);
+                            // the golem's ram, his way: he curls up and crushes himself into a ball as low as the golem
+                            // (the hurt box), then grinds on the spot, spinning faster and faster, sparks off the floor
+                            rollBallTarget = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 0.5f));
+                            rollAngle += dt * 900f * Mathf.Clamp01((k - 0.35f) / 0.65f);
                             Scrape(0.12f - 0.06f * k);
                             break;
                         case MimicMove.Throw:
@@ -776,13 +815,21 @@ namespace Nucleo.World
                         }
                         case MimicMove.Charge:
                         {
-                            // the golem's ram, at a run: the stride quickens with the speed
-                            float sp = brain.MimicChargeSpeedNow / Mathf.Max(0.1f, cfg.mimicChargeSpeed);
-                            p.lean = -24f - 10f * sp; p.crouch = -0.12f; p.legSwing = Mathf.Sin(life * (14f + 20f * sp)) * (12f + 10f * sp);
-                            p.frontHand = new Vector2(1.4f, 0.2f); p.backHand = new Vector2(1.2f, 0.0f);
+                            // the ball rolls at the golem, low: a jump clears it, landing on it bounces off
+                            rollBallTarget = 1f;
+                            rollAngle += dt * brain.MimicChargeSpeedNow / Mathf.Max(0.3f, cfg.mimicChargeBallHeight * 0.5f) * Mathf.Rad2Deg;
                             fxT -= dt;
-                            if (fxT <= 0f) { fxT = 0.1f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * 1f, floorY, 0f), 1f, brain.Facing > 0, -1.1f); }
-                            if (ShadowRules.Touches(brain.X + brain.Facing * 0.3f, floorY, cfg.bodyWidth, cfg.mimicChargeHurtHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.chargeHearts, cfg.damage));
+                            if (fxT <= 0f) { fxT = 0.1f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * 0.8f, floorY, 0f), 0.8f, brain.Facing > 0, -1.1f); }
+                            var box = ChargeBallBox();
+                            if (!hitThisAttack && ForemanRules.LandsOnBack(box, HeroRect(), game.PlayerVelocity.y, cfg.mimicChargeBackBand))
+                            {
+                                hitThisAttack = true;
+                                Debug.Log($"[Shadow] landed on the ball t={Time.time:F2} x={game.PlayerPosition.x:F1}");
+                                game.StompBounce(cfg.mimicChargeBackHop);
+                                game.Fx.Play("dust-poof", new Vector3(game.PlayerPosition.x, box.yMax, 0f), 0.7f);
+                                Sfx("land_heavy", 0.5f);
+                            }
+                            else if (box.Overlaps(HeroRect())) Hurt(BossDamage.Hearts(cfg.chargeHearts, cfg.damage));
                             break;
                         }
                         case MimicMove.Throw:
@@ -815,6 +862,8 @@ namespace Nucleo.World
                         }
                         case MimicMove.Charge when !brain.MimicChargeCrash:
                         {
+                            // the ball rolls to a stop and lies there, dizzy, until he unfolds (the punish window)
+                            rollBallTarget = 1f - back;
                             // the run carries him on: he pitches forward onto his hands and knees and slides, then pushes up
                             float fall = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.25f));
                             q.lean = Mathf.Lerp(-34f, -42f, fall) + Mathf.Sin(life * 3.5f) * 2f; q.crouch = -0.38f * fall; q.squash = 0.08f * fall + shake;
@@ -825,7 +874,8 @@ namespace Nucleo.World
                         }
                         case MimicMove.Charge:
                         {
-                            // the head in the wall: thrown back by the blow, then slumped and swaying, dazed
+                            // the ball smashed into the wall: it lies dazed, then he unfolds slumped and swaying
+                            rollBallTarget = 1f - back;
                             float hitBack = Mathf.Clamp01(1f - t / 0.3f);
                             q.lean = Mathf.Lerp(-6f + Mathf.Sin(life * 5f) * 7f, 20f, hitBack); q.squash = 0.12f * hitBack + shake;
                             q.crouch = -0.14f; q.frontHand = new Vector2(0.5f, -1.2f + Mathf.Sin(life * 5f) * 0.08f); q.backHand = new Vector2(0.25f, -1.25f);
@@ -875,6 +925,14 @@ namespace Nucleo.World
                 float hop = Mathf.Abs(Mathf.Sin(life * 16f));
                 p.legSwing = -Mathf.Sin(life * 16f) * 22f; p.crouch -= 0.08f * hop; p.lean += 6f;
             }
+            if (rollBallTarget > 0f || rollBall > 0f)
+            {
+                // the ball: knees to the chest, head tucked, arms wrapped round the shins (the golem's curl)
+                var ball = StoneGiant.GiantPose.Idle;
+                ball.lean = -58f; ball.legTuck = 48f; ball.crouch = -0.12f; ball.squash = 0.05f;
+                ball.frontHand = new Vector2(0.6f, -0.85f); ball.backHand = new Vector2(0.4f, -0.9f);
+                p = Blend(p, ball, Mathf.Max(rollBallTarget, rollBall));
+            }
         }
 
         // The crystal torn off his back, held up in his hand during the copied lanzar's wind-up.
@@ -914,8 +972,8 @@ namespace Nucleo.World
                     break;
                 }
                 case MimicMove.Charge:
-                    BossHazards.Report(f, 43, new Rect(brain.X + brain.Facing * 0.3f - cfg.bodyWidth * 0.5f, floorY, cfg.bodyWidth, cfg.mimicChargeHurtHeight),
-                        left, 0.1f, brain.Facing * cfg.mimicChargeSpeed, brain.MimicChargeEndX + brain.Facing * (0.3f + cfg.bodyWidth * 0.5f));
+                    BossHazards.Report(f, 43, ChargeBallBox(),
+                        left, 0.1f, brain.Facing * cfg.mimicChargeSpeed, brain.MimicChargeEndX + brain.Facing * (0.3f + cfg.mimicChargeHurtWidth * 0.5f));
                     break;
                 case MimicMove.Purify:
                 {
@@ -1076,7 +1134,7 @@ namespace Nucleo.World
             dripT -= dt;
             if (dripT > 0f) return;
             dripT = 0.35f - 0.07f * brain.ShownPhase;
-            var at = transform.position + new Vector3(Mathf.Sin(life * 13.7f) * cfg.bodyWidth * 0.45f, cfg.height * (0.35f + 0.25f * Mathf.Abs(Mathf.Sin(life * 5.3f))), -0.4f);
+            var at = transform.position + new Vector3(Mathf.Sin(life * 13.7f) * cfg.bodyWidth * 0.45f, cfg.height * rollK * (0.35f + 0.25f * Mathf.Abs(Mathf.Sin(life * 5.3f))), -0.4f);
             var d = Put(null, "Pebble_Round_1", new Vector3(0.14f, 0.22f, 0.14f), at, Quaternion.identity, crystal).gameObject;
             d.AddComponent<ShadowDrip>().Init(game, floorY);
             live.Add(d);
@@ -1090,7 +1148,7 @@ namespace Nucleo.World
             if (shardT > 0f) return;
             shardT = 0.45f;
             float sx = Mathf.Sin(life * 7.3f);
-            var at = transform.position + new Vector3(sx * cfg.bodyWidth * 0.5f, cfg.height * (0.4f + 0.4f * Mathf.Abs(Mathf.Cos(life * 3.1f))), -0.3f);
+            var at = transform.position + new Vector3(sx * cfg.bodyWidth * 0.5f, cfg.height * rollK * (0.4f + 0.4f * Mathf.Abs(Mathf.Cos(life * 3.1f))), -0.3f);
             var go = Put(null, sx > 0f ? "Rock_Medium_2" : "Rock_Medium_3", new Vector3(0.5f, 0.4f, 0.45f), at, Quaternion.Euler(life * 90f, life * 50f, 0f), shade).gameObject;
             go.AddComponent<ShadowShard>().Init(new Vector3(sx * 1.2f, 1.6f, 0f));
             live.Add(go);

@@ -421,11 +421,14 @@ habilidad (el ovillo del pisotón, la embestida, el golpe de purificar), con ant
    despegue). Al caer, **una ola alta** a cada lado (`mimicWaveHeight` 1,1 m, más que la de su pisotón normal, 0,7;
    `mimicWaveSpeed` 10 m/s, toda la sala): **se salta**. Luego se queda con las piernas hundidas y las manos en el suelo
    `mimicStompExposed` 1,6 s.
-6. **Embestida copiada** (2 corazones). Escarba como un toro (`mimicChargeTelegraph` 0,45 s), arranca al 30 % de
-   `mimicChargeSpeed` 14 m/s y llega a la punta en 0,3 s; como la del gólem, **no frena**: sigue
-   `mimicChargeOvershoot` 6 m más allá del gólem y cae de bruces, deslizándose (`mimicChargeExposed` 1,8 s); si la pared
-   llega antes, se da contra ella y se queda aturdido, balanceándose (`mimicChargeCrashExposed` 2,2 s). Altura de golpe
-   `mimicChargeHurtHeight` 1,7 m: **se salta**, como la de F6. Cruza el foso corriendo pero nunca para dentro.
+6. **Embestida copiada** (2 corazones). Se enrosca y se aprieta en una **bola** tan baja como el gólem
+   (`mimicChargeBallHeight` 1,6 m en pantalla, escala `mimicChargeBallScale` 0,6) y gira sobre sí misma, cada vez más
+   rápido, levantando polvo (`mimicChargeTelegraph` 0,45 s); arranca rodando al 30 % de `mimicChargeSpeed` 14 m/s y
+   llega a la punta en 0,3 s; **no frena**: sigue `mimicChargeOvershoot` 3,5 m más allá del gólem (cerca: se castiga
+   sin perseguirla), y la bola se queda tirada, mareada, hasta que se desenrosca (`mimicChargeExposed` 1,8 s); si la
+   pared llega antes, choca y se queda aturdido (`mimicChargeCrashExposed` 2,2 s). Caja de golpe del tamaño de la bola
+   (`mimicChargeHurtHeight` 1,7 m × `mimicChargeHurtWidth` 2 m): **se salta**, y caer encima rebota sin daño
+   (`mimicChargeBackBand` 0,55 m, `mimicChargeBackHop` 9 m/s), como en F6. Cruza el foso pero nunca para dentro.
 7. **Lanzamiento copiado** (1 corazón). Se lleva la mano a la espalda, **se arranca uno de sus cristales** y lo echa atrás
    (`mimicThrowTelegraph` 0,5 s); lo suelta bajo, de lado, y vuela recto al pecho del gólem a `mimicStoneSpeed` 11 m/s.
    **Un puñetazo lo devuelve**: se llena de la luz ámbar del gólem y vuelve recto a su pecho a `mimicReflectSpeed`
@@ -458,7 +461,8 @@ corrupto 0,55 + 1,0 s (0,7 + 1,2). Las ventanas de castigo no cambian.
 | `mimicRead` | 0,3 s | un pulso que se ve, distinto de todos sus avisos |
 | `mimicStompApex` / rise / hang / drop | 6 m / 0,42 / 0,14 / 0,16 s | 0,72 s desde que la mancha se fija: da para salir |
 | `mimicWaveHeight` / `mimicWaveSpeed` | 1,1 m / 10 m/s | salto del gólem 2,3 m; más alta que la normal: se lee como "la tuya" |
-| `mimicChargeSpeed` / `mimicChargeOvershoot` | 14 m/s / 6 m | un toro; la caída de bruces queda a mano del gólem |
+| `mimicChargeSpeed` / `mimicChargeOvershoot` | 14 m/s / 3,5 m | rápida; la bola se para a un paso del gólem (prueba `CopiedCharge_StopsCloseEnough_ToPunishWithoutAChase`) |
+| `mimicChargeBallHeight` / `mimicChargeHurtHeight` | 1,6 / 1,7 m | la bola que se ve es la que golpea; el salto (2,3 m) la pasa (prueba `CopiedCharge_RollsLowEnough_ThatAJumpClearsTheBall`) |
 | `mimicStoneSpeed` / `mimicReflectSpeed` | 11 / 20 m/s | se ve venir; vuelve rápido |
 | `mimicReflectDamage` / `mimicStaggerTime` | 4 / 2 s | el premio grande: devolverla vale más que esquivarla |
 | `mimicPurifyReach` / `mimicPurifyTelegraph` | 5 m / 0,6 s | desde sus pies se sale corriendo (6,5 m/s) en el aviso |
@@ -479,7 +483,7 @@ corrupto 0,55 + 1,0 s (0,7 + 1,2). Las ventanas de castigo no cambian.
 ### Pruebas
 
 `production/qa/evidence/n2-mecanica/` (todas sin `-nucleoInvulnerable`): `copia-pisoton.mp4` (lee, se hace bola, cae;
-el gólem salta la ola y castiga), `copia-embestida.mp4` (escarba, carrera, el gólem la salta, cae de bruces, castigo),
+el gólem salta la ola y castiga), `copia-embestida.mp4` (sin invulnerabilidad: primero un golpe, el gólem quieto; luego la bola rueda y el gólem la salta limpio y castiga; `embestida-bola-fotogramas.png`),
 `copia-lanzar.mp4` (el piloto devuelve el cristal tres veces: tambaleo y castigo), `copia-purificar.mp4` (la primera
 la esquiva saliendo; la segunda le alcanza: 2 corazones), `fase3.mp4` (fase 3 sin forzar: rugido, suelo corrupto, y
 la copia del pisotón como segundo ataque), `copia-fotogramas.png` (arriba el pisotón, abajo el lanzamiento).
@@ -491,4 +495,5 @@ la copia del pisotón como segundo ataque), `copia-fotogramas.png` (arriba el pi
 - Cristal devuelto a quemarropa aligerado (destello 0,08 s, una sola rotura pequeña, chispas espaciadas en el
   aturdimiento) y rugido de cambio de fase sin anillo: esquirlas de cristal violeta saltan de su lomo y caen
   (`devolucion-limpia-fotogramas.png`, `rugido-fase-fotogramas.png`). La nube de polvo del rugido es grande: mirar en juego.
-- La copia de la embestida desde lejos deja al gólem a varios metros: hay que perseguirla para castigar.
+- La bola es una escala del cuerpo (0,6): mirar con el desarrollador si se lee como "la Sombra hecha bola". El rebote sobre
+  la bola está en código y es el mismo de F6, pero no se ha grabado.
