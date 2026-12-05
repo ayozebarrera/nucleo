@@ -86,6 +86,20 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void ShippedConfig_Leap_IsAnArcWithAShortHang_AndKeepsItsTiming()
+        {
+            var c = Shipped();
+            Assert.AreEqual(0f, c.LeapHeight(0f), 1e-4f);
+            Assert.AreEqual(0f, c.LeapHeight(1f), 1e-4f);
+            Assert.AreEqual(c.leapArc, c.LeapHeight(c.leapRiseFrac), 1e-3f);
+            Assert.LessOrEqual(c.LeapHangTime, 0.25f);                      // audit #5: no more hanging in the air
+            Assert.Greater(c.LeapVerticalSpeed(0.1f), 0f);
+            Assert.Less(c.LeapVerticalSpeed(0.9f), 0f);
+            Assert.That(c.leapCrouch, Is.InRange(0.25f, 0.35f));            // the anticipation fits inside the telegraph
+            Assert.Less(c.leapCrouch, c.Telegraph(c.leapWindup, true));
+        }
+
+        [Test]
         public void ForestConfig_PhaseFor_UnlocksAttacksAtThresholds()
         {
             var c = new ForestGuardianConfig { phaseThresholds = new[] { 66f, 33f } };

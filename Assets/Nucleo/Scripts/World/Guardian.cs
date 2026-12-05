@@ -64,6 +64,20 @@ namespace Nucleo.World
         int facing = -1, chargeDir;
         bool phase2, phase2Pending, colliderWanted = true, isCombo, hitThisAttack, crystalsGrown;
         State st = State.Idle, lastAttack = State.Idle;
+        // The pose last shown and the one shown when the current state began: each move blends in from it (cfg.poseBlend).
+        StoneGiant.GiantPose shown = StoneGiant.GiantPose.Idle, enterPose = StoneGiant.GiantPose.Idle;
+
+        // Leap keys (facing space; lean < 0 is forward). Like the hero golem's own jump (GiantController), scaled up:
+        // crouch with the arms swung back, a dip, push-off stretched with the arms thrown forward, a tuck at the apex,
+        // reach for the ground on the way down, fists to the floor on impact.
+        static readonly StoneGiant.GiantPose LeapReady = new() { lean = -12f, crouch = -0.08f, frontHand = new(0.85f, -0.9f), backHand = new(0.35f, -1.0f), legSwing = 4f };
+        static readonly StoneGiant.GiantPose LeapCrouched = new() { lean = -22f, crouch = -0.45f, squash = 0.1f, frontHand = new(-0.15f, -0.95f), backHand = new(-0.4f, -0.9f), legTuck = 10f, legSwing = 6f };
+        static readonly StoneGiant.GiantPose LeapDipped = new() { lean = -27f, crouch = -0.58f, squash = 0.16f, frontHand = new(-0.25f, -0.9f), backHand = new(-0.5f, -0.85f), legTuck = 14f, legSwing = 6f };
+        static readonly StoneGiant.GiantPose LeapPush = new() { lean = -6f, crouch = 0.05f, squash = -0.12f, frontHand = new(1.0f, 1.0f), backHand = new(0.7f, 1.2f), legSwing = -16f };
+        static readonly StoneGiant.GiantPose LeapTuck = new() { lean = -16f, crouch = 0.12f, squash = 0.03f, frontHand = new(1.1f, 0.2f), backHand = new(0.85f, 0.35f), legTuck = 48f, legSwing = 4f };
+        static readonly StoneGiant.GiantPose LeapReach = new() { lean = -18f, squash = -0.08f, frontHand = new(1.35f, 0.95f), backHand = new(1.0f, 1.1f), legTuck = -4f, legSwing = 10f };
+        static readonly StoneGiant.GiantPose LeapImpact = new() { lean = -24f, crouch = -0.2f, frontHand = new(1.6f, -1.2f), backHand = new(1.15f, -1.2f) };
+        static readonly StoneGiant.GiantPose LeapLanded = new() { lean = -24f, crouch = -0.5f, frontHand = StoneGiant.SlamHand, backHand = new(1.15f, -1.25f), legTuck = 6f };
 
         /// <summary>Health in [0, 100].</summary>
         public float Health { get; private set; } = 100f;
@@ -235,7 +249,17 @@ namespace Nucleo.World
 
         void ClearAttacks() { foreach (var g in live) if (g != null) Destroy(g); live.Clear(); pendingRocks.Clear(); }
 
-        void Enter(State s) { st = s; stateT = 0f; }
+        void Enter(State s) { st = s; stateT = 0f; enterPose = shown; }
+
+        static StoneGiant.GiantPose Blend(StoneGiant.GiantPose a, StoneGiant.GiantPose b, float t) => new()
+        {
+            lean = Mathf.Lerp(a.lean, b.lean, t), crouch = Mathf.Lerp(a.crouch, b.crouch, t),
+            frontHand = Vector2.Lerp(a.frontHand, b.frontHand, t), backHand = Vector2.Lerp(a.backHand, b.backHand, t),
+            legSwing = Mathf.Lerp(a.legSwing, b.legSwing, t), legTuck = Mathf.Lerp(a.legTuck, b.legTuck, t),
+            squash = Mathf.Lerp(a.squash, b.squash, t), turn = Mathf.Lerp(a.turn, b.turn, t),
+        };
+
+        static float Ease(float a, float b, float x) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((x - a) / Mathf.Max(1e-4f, b - a)));
 
         void Hurt(Bounds b)
         {
@@ -425,8 +449,11 @@ namespace Nucleo.World
                     if (stateT > cfg.slamRecover) EndAttack(State.SlamRecover);
                     break;
                 case State.RainWindup:
-                    p.frontHand = StoneGiant.RaisedHand; p.lean = 8f;
+                {
+                    float rk = Ease(0f, 0.3f, stateT);
+                    p.frontHand = Vector2.Lerp(StoneGiant.IdleFrontHand, StoneGiant.RaisedHand, rk); p.lean = Mathf.Lerp(-8f, 8f, rk);
                     if (stateT > tel + cfg.rainRecover) EndAttack(State.RainWindup);
+                }
                     break;
                 case State.SweepWindup:
                     p.frontHand = Vector2.Lerp(StoneGiant.IdleFrontHand, new Vector2(-0.9f, 0.3f), k);
@@ -464,6 +491,7 @@ namespace Nucleo.World
                     walkPhase += dt * 9f;
                     p.lean = -38f; p.crouch = -0.42f; p.frontHand = new Vector2(1.6f, -0.9f); p.backHand = new Vector2(0.2f, -0.9f);
                     p.legSwing = Mathf.Sin(walkPhase) * 26f;
+                    p.crouch -= Mathf.Abs(Mathf.Sin(walkPhase)) * 0.08f; // heavy strides, not a slide
                     Hurt(new Bounds(new Vector3(pos.x + chargeDir * 0.3f, floorY + cfg.chargeHurtHeight * 0.5f, 0f), new Vector3(BodyWidth, cfg.chargeHurtHeight, 2f)));
                     if ((pos.x + vx * dt - chargeEndX) * chargeDir >= 0f)
                     {
@@ -482,17 +510,32 @@ namespace Nucleo.World
                     if (stateT >= cfg.chargeRecover) EndAttack(State.ChargeRecover);
                     break;
                 case State.LeapWindup:
+                {
                     Face(leapToX >= pos.x ? 1 : -1);
-                    p.crouch = -0.45f * k; p.lean = Mathf.Lerp(-8f, -18f, k);
-                    p.frontHand = Vector2.Lerp(StoneGiant.IdleFrontHand, new Vector2(0.9f, -1.3f), k); p.backHand = Vector2.Lerp(StoneGiant.IdleBackHand, new Vector2(0.5f, -1.3f), k);
-                    if (stateT >= tel) { Enter(State.Leaping); colliderWanted = false; Sfx("jump", 1f); game.Fx.Play("dust-poof", new Vector3(pos.x, floorY, 0f), 1.2f); }
+                    // Anticipation: he settles with his eyes on the mark, then in the last cfg.leapCrouch s sinks deeper
+                    // and deeper with the arms swung back, and a last quick dip just before the spring.
+                    float crouchT = Mathf.Min(cfg.leapCrouch, tel * 0.6f), dipT = Mathf.Min(cfg.leapDip, crouchT * 0.5f);
+                    float sink = Mathf.Clamp01((stateT - (tel - crouchT)) / Mathf.Max(0.01f, crouchT - dipT));
+                    p = Blend(StoneGiant.GiantPose.Idle, LeapReady, Ease(0f, tel - crouchT, stateT));
+                    p = Blend(p, LeapCrouched, 1f - (1f - sink) * (1f - sink));
+                    p = Blend(p, LeapDipped, Ease(tel - dipT, tel, stateT));
+                    if (stateT >= tel) { Enter(State.Leaping); enterPose = LeapDipped; colliderWanted = false; Sfx("jump", 1f); game.Fx.Play("dust-poof", new Vector3(pos.x, floorY, 0f), 1.2f); }
                     break;
+                }
                 case State.Leaping:
                 {
-                    float t = Mathf.Clamp01(stateT / cfg.leapTime);
+                    // A real arc towards the mark: quick up, a short hang (cfg.LeapHangTime), a slightly faster fall.
+                    float t = Mathf.Clamp01(stateT / cfg.leapTime), r = Mathf.Clamp(cfg.leapRiseFrac, 0.2f, 0.8f);
                     pos.x = Mathf.Lerp(leapFromX, leapToX, t);
-                    pos.y = floorY + 4f * cfg.leapArc * t * (1f - t);
-                    p.frontHand = StoneGiant.RaisedHand; p.backHand = StoneGiant.IdleBackHand + new Vector2(-0.2f, 0.8f); p.crouch = 0.1f; p.legSwing = -10f;
+                    pos.y = floorY + cfg.LeapHeight(t);
+                    // push-off (stretched, arms thrown forward) → tucked at the apex → reaching down → fists to the floor
+                    p = Blend(LeapDipped, LeapPush, Ease(0f, 0.14f, t));
+                    p = Blend(p, LeapTuck, Ease(0.14f, r, t));
+                    p = Blend(p, LeapReach, Ease(r + 0.05f, 0.88f, t));
+                    p = Blend(p, LeapImpact, Ease(0.88f, 1f, t));
+                    // the body follows the arc's slope: chest up on the way up, pitched at the landing on the way down
+                    float vxS = Mathf.Max(1.5f, Mathf.Abs(leapToX - leapFromX) / Mathf.Max(0.05f, cfg.leapTime));
+                    p.lean += Mathf.Clamp(Mathf.Atan2(cfg.LeapVerticalSpeed(t), vxS) * Mathf.Rad2Deg * 0.25f, -14f, 14f);
                     if (t >= 1f)
                     {
                         pos.y = floorY;
@@ -500,25 +543,38 @@ namespace Nucleo.World
                         game.Shake(0.28f);
                         game.Fx.Play("heavy-landing", new Vector3(pos.x, floorY, 0f), 1.4f);
                         game.Fx.Play("boss-quake", new Vector3(pos.x, floorY, 0f), 1f);
+                        game.Fx.Play("dust-poof", new Vector3(pos.x + 1.5f, floorY, 0f), 1.3f, false);
+                        game.Fx.Play("dust-poof", new Vector3(pos.x - 1.5f, floorY, 0f), 1.3f, true);
                         Sfx("land_heavy", 1f); Sfx("boss_slam", 0.6f); // mezcla.md 5.2: the layers summed to -14 LUFS and masked "hurt"
                         Hurt(new Bounds(new Vector3(pos.x, floorY + 1.2f, 0f), new Vector3(cfg.leapLandRadius * 2f, 2.4f, 2f)));
                         SpawnShockwaves(pos.x + 1.6f, pos.x - 1.6f, cfg.landWaveLife);
                         Face(player.x >= pos.x ? 1 : -1);
-                        Enter(State.LeapRecover);
+                        Enter(State.LeapRecover); enterPose = LeapLanded;
                     }
                     break;
                 }
                 case State.LeapRecover:
-                    p.crouch = Mathf.Lerp(-0.4f, 0f, Mathf.Clamp01(stateT / cfg.leapRecover)); p.frontHand = StoneGiant.SlamHand; p.lean = -20f;
+                {
+                    // Landing: squashed flat on impact, fists on the floor, springs back with a small overshoot, then rises.
+                    float r = Mathf.Clamp01(stateT / cfg.leapRecover), u = stateT / Mathf.Max(0.05f, cfg.leapSquashTime);
+                    p = Blend(LeapLanded, StoneGiant.GiantPose.Idle, Ease(0.45f, 1f, r));
+                    p.crouch = Mathf.Lerp(LeapLanded.crouch, 0f, Ease(0f, 1f, r));
+                    float sq = u >= 1f ? 0f : (u < 0.1f ? u / 0.1f : 1f - Mathf.SmoothStep(0f, 1f, (u - 0.1f) / 0.9f)) - Mathf.Sin(Mathf.PI * Mathf.Clamp01((u - 0.55f) / 0.45f)) * 0.25f;
+                    p.squash = cfg.leapSquash * sq;
                     if (stateT >= cfg.leapRecover) EndAttack(State.LeapRecover);
                     break;
+                }
                 case State.CaveWindup:
+                {
                     // both fists up, then down on the floor at the end of the telegraph: the ceiling answers
-                    p.frontHand = k < 1f ? StoneGiant.RaisedHand : StoneGiant.SlamHand; p.backHand = k < 1f ? StoneGiant.RaisedHand + new Vector2(-0.3f, 0f) : StoneGiant.SlamHand;
-                    p.lean = k < 1f ? 10f : -26f; p.crouch = k < 1f ? 0f : -0.3f;
+                    // (raised over the first 40% of the telegraph, brought down in a quick 0.08 s smash at its end)
+                    var up = p; up.frontHand = StoneGiant.RaisedHand; up.backHand = StoneGiant.RaisedHand + new Vector2(-0.3f, 0f); up.lean = 10f;
+                    var down = p; down.frontHand = StoneGiant.SlamHand; down.backHand = StoneGiant.SlamHand; down.lean = -26f; down.crouch = -0.3f;
+                    p = Blend(Blend(p, up, Ease(0f, tel * 0.4f, stateT)), down, Mathf.Clamp01((stateT - tel) / 0.08f));
                     if (Crossed(tel, dt)) { game.Shake(0.3f); Sfx("boss_slam", 1f); game.Fx.Play("boss-quake", new Vector3(pos.x, floorY, 0f), 1f); }
                     if (pendingRocks.Count == 0 && stateT >= tel) Enter(State.CaveRecover);
                     break;
+                }
                 case State.CaveRecover:
                     p.frontHand = StoneGiant.SlamHand; p.lean = -20f; p.crouch = -0.2f;
                     if (stateT >= cfg.caveRecover) EndAttack(State.CaveRecover);
@@ -557,8 +613,12 @@ namespace Nucleo.World
             if (st != State.Leaping && st != State.Defeated) pos.x = Mathf.Clamp(pos.x + vx * dt, minX, maxX);
             transform.position = pos;
 
-            if (flash > 0f) p.lean += 6f; // a small recoil when punched
-            body.Apply(p);
+            // each move blends in from the pose shown when it began (no snaps); squash is already continuous
+            var sp = Blend(enterPose, p, cfg.poseBlend > 0f ? Ease(0f, cfg.poseBlend, stateT) : 1f);
+            sp.squash = p.squash;
+            shown = sp;
+            if (flash > 0f) sp.lean += 6f; // a small recoil when punched
+            body.Apply(sp);
             UpdateCore(dt);
             var bb = BodyBounds;
             bool moving = (st == State.Idle && Mathf.Abs(vx) > 0f) || st == State.Charging || (st == State.Leaping && pos.y < floorY + cfg.caveBlockHeight);
