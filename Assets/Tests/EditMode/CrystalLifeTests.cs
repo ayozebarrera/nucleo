@@ -45,10 +45,12 @@ namespace Nucleo.Tests
             var d = JsonUtility.FromJson<Nucleo.World.BiomeDef>(json).crystalLife;
             Assert.That(d.Any, Is.True);
             Assert.That(d.pulse, Is.InRange(0.15f, 0.25f), "pulse +-15-25 % (developer's request)");
-            Assert.That(d.periodMin, Is.GreaterThanOrEqualTo(3f));
-            Assert.That(d.periodMax, Is.LessThanOrEqualTo(6f));
-            Assert.That(d.glintEveryMin, Is.GreaterThanOrEqualTo(4f));
-            Assert.That(d.glintEveryMax, Is.LessThanOrEqualTo(8f));
+            // Slow, calm life (developer 2026-12-05: the first version felt too fast).
+            Assert.That(d.periodMin, Is.GreaterThanOrEqualTo(5f));
+            Assert.That(d.periodMax, Is.LessThanOrEqualTo(12f));
+            Assert.That(d.glintEveryMin, Is.GreaterThanOrEqualTo(6f));
+            Assert.That(d.glintEveryMax, Is.LessThanOrEqualTo(16f));
+            Assert.That(d.humRate, Is.LessThanOrEqualTo(4f), "no fast flicker");
         }
     }
 }

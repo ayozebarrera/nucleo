@@ -188,11 +188,11 @@ usadas por `NucleoToon` (`_Iris`) y por `NucleoLight` (halos modo 7 y haces de c
 | Parámetro | Valor | Qué hace |
 |---|---|---|
 | `pulse`, `pulseLevels` | 0,2, 2 | El brillo (emisión, aristas, halo) late ±20 % en 2 niveles planos por lado |
-| `periodMin`, `periodMax` | 3, 6 s | Periodo del latido, uno por cúmulo, desfasados |
-| `shimmerStep`, `shimmerSteps` | 1,6 s, 1 | La rampa rosa → cian → menta de las aristas se corre un escalón entero y vuelve, como luz que corre por las facetas |
-| `glint`, `glintEveryMin/Max` | 1, 4–8 s | Un destello: banda dura de 1–2 píxeles que sube por una familia de aristas de cada cúmulo |
-| `glintSpeed`, `glintBand`, `glintTravel` | 5 m/s, 0,08 m, 3 m | Velocidad, grosor y recorrido del destello (de la punta a la bóveda) |
-| `hum`, `humRate` | 0,06, 9 Hz | Zumbido: parpadeo de ±6 % en escalones en las aristas (la luz más viva) |
+| `periodMin`, `periodMax` | 6, 10 s (2026-12-05: el desarrollador lo vio muy rápido; todo a la mitad de velocidad y el zumbido casi quieto) | Periodo del latido, uno por cúmulo, desfasados |
+| `shimmerStep`, `shimmerSteps` | 3,5 s, 1 | La rampa rosa → cian → menta de las aristas se corre un escalón entero y vuelve, como luz que corre por las facetas |
+| `glint`, `glintEveryMin/Max` | 1, 8–14 s | Un destello: banda dura de 1–2 píxeles que sube por una familia de aristas de cada cúmulo |
+| `glintSpeed`, `glintBand`, `glintTravel` | 2,5 m/s, 0,08 m, 3 m | Velocidad, grosor y recorrido del destello (de la punta a la bóveda) |
+| `hum`, `humRate` | 0,02, 3 Hz | Zumbido: parpadeo de ±2 % en escalones en las aristas (la luz más viva) |
 | `rayFollow` | 0,5 | Parte del latido de su cúmulo que sigue cada haz de cristal (encima de su respiración de luz-rayos) |
 
 La malla no se mueve. Con menos movimiento (opción de vibración de cámara apagada, como `ShaftLife`) la luz queda quieta.
