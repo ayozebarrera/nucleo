@@ -299,4 +299,63 @@ float CrystalHum(float seed)
 // How much of its cluster's pulse a crystal's shaft follows.
 float CrystalRayPulse(float seed) { return lerp(1.0, CrystalPulse(seed), saturate(_NucleoCrystalHue.w)); }
 
+// ---- Under the water (bajo-agua; globals set by RoomView.Underwater): the room's water as a map, one texel per cell, the
+// value the room-space height of the surface over that cell (-1000: not water). NucleoToon throws the surface's caustics
+// on whatever is under it: the floor, the rock, the golem.
+TEXTURE2D(_NucleoWaterMap);
+float4 _NucleoWaterMapRect;  // xy the room's world origin, zw its size in cells (z 0: no map, no caustics)
+float4 _NucleoCaustic;       // x glow (0 off), y bands per m, z speed, w depth (m) where they have faded out
+float4 _NucleoCausticColor;  // linear (kept for other shaders; NucleoToon lifts its own ramp instead)
+
+// Metres under the water surface at p (world), or -1 when p is not in water.
+float NucleoWaterDepth(float3 p)
+{
+    if (_NucleoWaterMapRect.z < 0.5) return -1.0;
+    float2 cell = p.xy - _NucleoWaterMapRect.xy;
+    if (cell.x < 0.0 || cell.y < 0.0 || cell.x >= _NucleoWaterMapRect.z || cell.y >= _NucleoWaterMapRect.w) return -1.0;
+    float s = LOAD_TEXTURE2D(_NucleoWaterMap, int2(cell)).r;
+    if (s < -100.0) return -1.0;
+    return max(0.0, s + _NucleoWaterMapRect.y - p.y);
+}
+
+// The light from the surface fading with depth in three flat steps (UnderwaterRules.DepthFade is the same).
+float NucleoDepthFade(float depth, float fadeDepth)
+{
+    if (depth < 0.0) return 0.0;
+    float f = 1.0 - depth / max(0.1, fadeDepth);
+    return f > 0.66 ? 1.0 : (f > 0.33 ? 0.6 : (f > 0.0 ? 0.3 : 0.0));
+}
+
+// Caustic light (0, 0.5 or 1) at p: two families of warped waves crossing; where they cancel, a thin bright band, a
+// little wider a dimmer one round it. The pattern rides on x and on the depth into the scene (z), so on a floor it
+// spreads like light through a rippling surface and on a wall it runs in wavering bands; broken by a slow noise so
+// it never reads as a drawn net.
+float NucleoCausticBands(float3 p)
+{
+    float t = _Time.y * _NucleoCaustic.z, s = _NucleoCaustic.y * 6.2831853;
+    float2 q = float2(p.x + p.z * 0.45, p.z * 0.8 + p.y * 0.35) * s;
+    float w1 = sin(q.x + 1.3 * sin(q.y * 1.1 + t * 0.9) + t * 0.7);
+    float w2 = sin(-0.83 * q.x + 1.17 * q.y + 1.1 * sin(q.x * 1.6 - t * 0.6) - t * 0.55);
+    float v = abs(w1 + w2);
+    float band = v < 0.24 ? 1.0 : (v < 0.55 ? 0.5 : 0.0);
+    band *= step(0.32, NucleoValueNoise(float3(p.x * 0.7 + t * 0.1, p.y * 0.7, p.z * 0.7 + t * 0.15)));
+    return band;
+}
+
+// How much the surface's light lifts the lit amount at p (normal n), so a caustic band moves a face one step up its own
+// toon ramp (the floor's, the rock's, the golem's) instead of adding a colour that the palette would snap to some
+// other hue: bands on what faces up (the floor, the tops of rocks, the golem's shoulders), less on walls, nothing on
+// what faces down; fading with depth in flat steps; only on the play plane (behind it the snapped bands read as blobs).
+float NucleoCaustics(float3 p, float3 n)
+{
+    if (_NucleoCaustic.x <= 0.0) return 0.0;
+    float d = NucleoWaterDepth(p + float3(n.xy, 0.0) * 0.3);
+    if (d < 0.0) return 0.0;
+    float fade = NucleoDepthFade(d, _NucleoCaustic.w);
+    if (fade <= 0.0) return 0.0;
+    float facing = n.y > 0.45 ? 1.0 : (n.y > -0.3 ? 0.55 : 0.0);
+    float near = p.z < 1.6 ? 1.0 : 0.0;
+    return _NucleoCaustic.x * NucleoCausticBands(p) * fade * facing * near;
+}
+
 #endif

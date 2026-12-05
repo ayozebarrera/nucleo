@@ -25,6 +25,7 @@ Shader "Nucleo/Toon"
         _FogAmount ("Distance haze", Range(0,1)) = 0
         _FogColor ("Haze colour", Color) = (0.58,0.82,0.94,1)
         _Sway ("Wind sway (foliage)", Range(0,1)) = 0
+        _Current ("Slow water current on hanging strands (m of swing per m below the origin, 0 off)", Float) = 0
         _NoOutline ("Skip outlines", Float) = 0
         _CorruptImmune ("Ignore corruption", Float) = 0
         _Rim ("Rim light toward the room's opening (background shapes, 0 off)", Range(0,1)) = 0
@@ -84,6 +85,7 @@ Shader "Nucleo/Toon"
         float _FogAmount;
         float4 _FogColor;
         float _Sway, _NoOutline, _CorruptImmune, _Rim, _HullWidth;
+        float _Current;
         float _CrackGlow;
         float4 _CrackColor;
         float4 _CrackPulse;
@@ -118,6 +120,14 @@ Shader "Nucleo/Toon"
     // Foliage sway: displaces vertices above the object's origin, scaled by height. Still when corrupted.
     float3 ApplySway(float3 posWS)
     {
+        // hanging strands under the water sway in a slow current: a wave running down from where they hang
+        if (_Current > 0.0)
+        {
+            float3 o = TransformObjectToWorld(float3(0,0,0));
+            float h = max(0.0, o.y - posWS.y);
+            float ph = _Time.y * 0.8 + o.x * 0.37 + o.z * 0.53 - h * 1.4;
+            posWS.x += _Current * h * (0.7 * sin(ph) + 0.3 * sin(ph * 1.9 + 1.7));
+        }
         if (_Sway <= 0) return posWS;
         float3 origin = TransformObjectToWorld(float3(0,0,0));
         float h = max(0, posWS.y - origin.y);
@@ -333,6 +343,9 @@ Shader "Nucleo/Toon"
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 bool own = _OwnKey.w > 0.5; // a hero prop lit by its own key (the title's letters)
                 float lit = own ? saturate(dot(n, normalize(_OwnKey.xyz))) : saturate(dot(n, light.direction)) * light.shadowAttenuation;
+                // under the water (bajo-agua): the surface's caustics lift a face a step up its own ramp
+                float caustic = own ? 0.0 : NucleoCaustics(i.positionWS, n);
+                lit = saturate(lit + caustic * 0.5);
 
                 // Moss: up-facing faces, broken up by a coarse world-space hash so the edge is not a straight line.
                 float mossNoise = Hash(i.positionWS * 5.0) * 0.25;
@@ -342,6 +355,9 @@ Shader "Nucleo/Toon"
                 if (moss) c = lit < _BandMid ? _MossShadow.rgb : (lit < _BandLight ? _MossMid.rgb : _MossLight.rgb);
                 else c = lit < _BandMid ? _ColShadow.rgb : (lit < _BandLight ? _ColMid.rgb : (lit < _BandHigh ? _ColLight.rgb : _ColHigh.rgb));
                 if (_Detail > 0.5) c = RockFaceDetail(c, i.positionWS, i.uv, lit);
+                // the caustic band: toward the biome's caustic colour, a palette entry of the water's own family, so the
+                // composite keeps the hue (adding light to the floor's moss snapped it to teal and amber)
+                c = lerp(c, _NucleoCausticColor.rgb, saturate(caustic) * 0.75);
                 if (!own) c *= lerp(float3(1,1,1), light.color, 0.35);
                 // heartbeat (WorldMotion): what glows glows a little more and reddens, without washing out its facets
                 float beatK = _NucleoBeat.w * saturate(dot(_Emission.rgb, 3.0));

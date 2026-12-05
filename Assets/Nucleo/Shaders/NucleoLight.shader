@@ -43,6 +43,7 @@ Shader "Nucleo/Light"
         _WaterCaustic ("Caustics: glow, lines per m, drift, fade depth m", Vector) = (0.12,0.9,0.25,4)
         _WaterRing ("Rings: glow, speed m/s, life s; w share of the surface line broken into gaps", Vector) = (0.9,1.3,0.9,0)
         _WaterFoam ("Foam colour", Color) = (0.85,1,0.95,1)
+        _WaterSheet ("Surface seen from below: glow (0 off), depth m, drift speed", Vector) = (0,0.4,0.5,0)
     }
     SubShader
     {
@@ -62,7 +63,7 @@ Shader "Nucleo/Light"
             #include "NucleoShaft.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Color, _HaloInner, _HaloOuter, _SkyTop, _SkyHigh, _SkyLow, _SkyHorizon, _SkySteps;
-                float4 _WaterWave, _WaterLife, _WaterCaustic, _WaterRing, _WaterFoam;
+                float4 _WaterWave, _WaterLife, _WaterCaustic, _WaterRing, _WaterFoam, _WaterSheet;
                 float _Intensity, _Mote, _MoteSize, _Drift, _Pull, _ShaftStill, _CrystalPulse;
                 float _BeatSteps; float4 _BeatSwell; float4 _Rhythm; float _CrystalRayTop;
             CBUFFER_END
@@ -204,6 +205,20 @@ Shader "Nucleo/Light"
                 return _WaterLife.x + _WaterCaustic.x * (1.0 + _NucleoWaterBreath.y) * ln * fade;
             }
 
+            // The surface seen from below (bajo-agua): just under the undulating line a moving sheet of light, short
+            // bright dashes drifting both ways at two speeds, brighter right under the line and dimmer lower down (two
+            // flat steps), never one ruled line. `under` = metres under the moving line.
+            float WaterSheet(float3 p, float under)
+            {
+                if (_WaterSheet.x <= 0.0 || under < 0.0 || under > _WaterSheet.y) return 0.0;
+                float t = _Time.y * _WaterSheet.z;
+                float a = NucleoValueNoise(float3(p.x * 1.7 + t, under * 7.0, t * 0.9));
+                float b = NucleoValueNoise(float3(p.x * 3.3 - t * 1.4, under * 11.0 + 4.0, t * 1.3 + 2.0));
+                float n = a * 0.6 + b * 0.4;
+                float top = under < _WaterSheet.y * 0.4 ? 1.0 : 0.5;
+                return _WaterSheet.x * top * (n > 0.6 ? 1.0 : (n > 0.5 ? 0.45 : 0.0));
+            }
+
             // The rhythm of an emitter's light (mode 13): 1 at rest, dipping by up to _Rhythm.y in _Rhythm.z flat steps.
             // period (s) and phase (0-1) are the emitter's own (baked by EmitterLight.Rhythm), so no two lamps beat together.
             float EmitterRhythm(float period, float phase, float3 originWS)
@@ -259,8 +274,9 @@ Shader "Nucleo/Light"
                     }
                     if (_Mote > 9.5)
                     {
-                        // the volume; uv.y carries the depth under the surface of this column (m)
-                        return float4(_Color.rgb * WaterVolume(i.positionWS, max(0.0, i.uv.y)) * drain, 1);
+                        // the volume; uv.y carries the depth under the surface of this column (m), uv.x 1 under rock
+                        float sheet = i.uv.x < 0.5 ? WaterSheet(i.positionWS, i.uv.y + WaterWaveAt(i.positionWS.x)) : 0.0;
+                        return float4(_Color.rgb * (WaterVolume(i.positionWS, max(0.0, i.uv.y)) + sheet) * drain, 1);
                     }
                     // surface band: uv.y height above the rest line (m), uv.x distance to the shore (m)
                     float h = WaterWaveAt(i.positionWS.x);
@@ -270,7 +286,7 @@ Shader "Nucleo/Light"
                     bool atShore = i.uv.x < shore;
                     if (atShore) lw *= 1.8;
                     if (d > lw * 0.5) discard; // air
-                    if (d < -lw * 0.5) return float4(_Color.rgb * WaterVolume(i.positionWS, -i.uv.y) * drain, 1); // under the line
+                    if (d < -lw * 0.5) return float4(_Color.rgb * (WaterVolume(i.positionWS, -i.uv.y) + WaterSheet(i.positionWS, -d - lw * 0.5)) * drain, 1); // under the line
                     // broken line: in some stretches the light does not catch the surface (still, slowly shifting),
                     // so a wide pool shows glints and gaps instead of one ruled line from shore to shore
                     if (!atShore && _WaterRing.w > 0.0 && NucleoValueNoise(float3(i.positionWS.x * 0.55 + _Time.y * 0.05, 2.5, 11.0)) < 0.2 + 0.6 * _WaterRing.w)

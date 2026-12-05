@@ -67,6 +67,7 @@ namespace Nucleo.World
                 char inner = Grid.At(x == 0 ? 1 : Grid.W - 2, y);
                 if (WaterCells.IsWater(inner == 'w' && openedWater.Contains(new Vector2Int(x == 0 ? 1 : Grid.W - 2, y)) ? '~' : inner)) return '~';
             }
+            if (WaterCells.IsSwimmer(c)) return WaterCells.Filled(Grid.At, x, y); // a jelly, eel or crab in the lake
             return c == 'w' && openedWater.Contains(new Vector2Int(x, y)) ? '~' : c;
         }
 
@@ -136,6 +137,7 @@ namespace Nucleo.World
             drawingThroughDoors = look.throughDoors;
             try { BuildWaterMeshes(a, look); }
             finally { drawingThroughDoors = false; }
+            BuildUnderwater(); // the caustics' map (bajo-agua)
         }
 
         void BuildWaterMeshes(AguaConfig a, WaterLook look)
@@ -181,7 +183,9 @@ namespace Nucleo.World
                         chBackT.AddRange(new[] { bi, bi + 3, bi + 1, bi + 1, bi + 3, bi + 2 });
                         continue;
                     }
-                    QuadUv(body, bodyT, bodyUv, x, y, 1f, bodyTop - y, Z, 0f, rest - y, rest - bodyTop);
+                    // uv.x 1: water closed by rock above (no sheet of light under a surface there, bajo-agua)
+                    float closed = IsSolidish(Grid.At(x, topRow + 1)) ? 1f : 0f;
+                    QuadUv(body, bodyT, bodyUv, x, y, 1f, bodyTop - y, Z, closed, rest - y, rest - bodyTop);
                     // under an open surface the shade reaches up to the band's top and the shader cuts it along the
                     // undulating line (uv.y = height above the rest line); elsewhere uv.y = ShadeFull, never cut. A flat
                     // top under the trough drew a ruled line from wall to wall where the dark began (salas-flojas-2).
@@ -366,6 +370,7 @@ namespace Nucleo.World
             m.SetVector("_WaterCaustic", new Vector4(w.causticGlow, w.causticScale, w.causticSpeed, w.causticDepth));
             m.SetVector("_WaterRing", new Vector4(w.rippleGlow, w.rippleSpeed, w.rippleLife, w.lineBreak));
             m.SetColor("_WaterFoam", Color.Lerp(c, Color.white, 0.7f));
+            m.SetVector("_WaterSheet", new Vector4(w.sheetGlow, w.sheetDepth, w.sheetSpeed, 0f));
             return Pulled(m, a);
         }
 

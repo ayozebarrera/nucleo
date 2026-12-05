@@ -189,6 +189,7 @@ r.fill(54, 13, 62, 26).door_side("R", 10, 12, "2")      # the right wall; its le
 r.put(52, 25, "m")                                      # the submerged mushroom at the foot of the wall (LD5)
 r.put(45, 25, "y")                                      # an eel low by the wall, off the launch column
 r.save({"1": "L6.2", "2": "L12.1"}, gives=["VETA:piel_de_roca"], mapxy=(17, 12),
+       accept={"medusa-sobre-agua": "las medusas de los Lagos van sobre los huecos entre islotes a propósito: obstáculos del salto (diseño L3/L7, lagos-turquesa.md)"}, 
        note="El examen de la zona. Islotes bajos sobre el agua, medusas sobre los huecos; una seta lleva al islote "
             "grande (cangrejo); bajo él, una cueva sumergida con una anguila y Piel de roca. A la repisa de la pared "
             "derecha, 5 m sobre el agua, solo llega la seta sumergida de su pie (LD5). La repisa da a la antesala "
@@ -270,6 +271,7 @@ r.put(13, 18, "m")                                      # the submerged mushroom
 r.fill(25, 1, 25, 7, "v").fill(27, 4, 37, 4).put(33, 3, "K")   # vines up to the high ledge: fragment 6
 r.put(12, 5, "u").put(31, 9, "u")                       # two light jellyfish drifting: the only light besides the core
 r.save({"1": "L3.4"}, rastros=[dict(id="6", x=19, row=7)], gives=["FRAGMENTO"], mapxy=(17, 10),
+       accept={"medusa-sobre-agua": "las dos medusas de la cueva derivan por el aire a oscuras y alumbran las repisas (diseño L10)"}, 
        note="El secreto de los Lagos tras la puerta de glifos sumergida. Cueva a oscuras: la luz es el núcleo y dos "
             "medusas que derivan (reventarlas apaga la luz). Seta sumergida a la repisa de cristal, lianas, repisa "
             "alta con el fragmento 6. Cada paso hace sonar los cristales.")

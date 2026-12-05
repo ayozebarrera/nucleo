@@ -107,6 +107,20 @@ namespace Nucleo.Gameplay
         /// <summary>Clean deep water, gentle current and strong currents.</summary>
         public static bool IsWater(char c) => c == '~' || c == '{' || c == '^' || c == '<' || c == '>';
 
+        /// <summary>The lake creatures that live in the water (u jellyfish, y eel, z crab): their cell is water when the
+        /// water surrounds it (at least two of its four neighbours), so placing one in a lake leaves no dry hole in it.</summary>
+        public static bool IsSwimmer(char c) => c == 'u' || c == 'y' || c == 'z';
+
+        /// <summary>The character a cell is drawn and played as: a swimmer's cell inside water reads as still water
+        /// '~'; every other cell as itself.</summary>
+        public static char Filled(Func<int, int, char> at, int x, int y)
+        {
+            char c = at(x, y);
+            if (!IsSwimmer(c)) return c;
+            int n = (IsWater(at(x - 1, y)) ? 1 : 0) + (IsWater(at(x + 1, y)) ? 1 : 0) + (IsWater(at(x, y - 1)) ? 1 : 0) + (IsWater(at(x, y + 1)) ? 1 : 0);
+            return n >= 2 ? '~' : c;
+        }
+
         /// <summary>True for the current letters.</summary>
         public static bool IsCurrent(char c) => c == '{' || c == '^' || c == '<' || c == '>';
 
@@ -289,6 +303,9 @@ namespace Nucleo.Gameplay
         /// least the default rounding): a block of rock standing in water drew as a box with straight edges (L7,
         /// salas-flojas-7). Drawing only, the cells and colliders stay. 0 = off.</summary>
         public float isletRound;
+        /// <summary>The surface seen from below (bajo-agua): glow of the moving sheet of light just under the line (0 =
+        /// none), how deep it reaches (m) and how fast its dashes drift.</summary>
+        public float sheetGlow, sheetDepth = 0.4f, sheetSpeed = 0.5f;
 
         /// <summary>Problems in the values (empty when valid).</summary>
         public List<string> Validate()
