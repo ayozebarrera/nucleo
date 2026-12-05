@@ -86,8 +86,10 @@ raíces y se le cae encima.
    `setaWidth` 2,2 m), con el mismo enfriamiento. No son sólidas (como las setas `m`): ella pasa por detrás.
 5. **Sirven para esquivar.** El rebote libra la raíz que corre por el suelo (`root*`), las erupciones del abanico
    (`fan*`, fase 3) y la embestida.
-6. **Golpe desde arriba: tropiezo.** Tras rebotar en una seta y mientras sigue en el aire, el primer puñetazo que le da
-   con los pies del gólem por encima del centro de su cuerpo la hace **tropezar** `staggerTime` 1,0 s: se le doblan las
+6. **Golpe desde arriba: tropiezo.** Tras rebotar en una seta y mientras sigue en el aire, **caerle encima** (los pies
+   bajando sobre su lomo, dentro de `landBand` 0,9 m bajo su parte de arriba: cuenta como un puñetazo y el gólem sale
+   despedido hacia arriba a `landHopSpeed` 9 m/s, como del escarabajo; una vez por vuelo) o el primer puñetazo que le da
+   con los pies del gólem a la altura de su lomo o más arriba (como mucho `staggerAboveMargin` 1,2 m por debajo del centro de su cuerpo) la hace **tropezar** `staggerTime` 1,0 s: se le doblan las
    patas delanteras, el ataque que estaba preparando se cancela (sus marcas y raíces pendientes desaparecen; lo que ya
    ha salido sigue) y vuelve con `attackGap`. Solo en el suelo (no en la repisa ni en el salto) y como mucho una vez
    cada `staggerCooldown` 5 s. Un rebote solo da un tropiezo.
@@ -102,6 +104,7 @@ raíces y se le cae encima.
 | `setaWarn` / `setaStagger` / `setaGrow` | 1,2 / 0,35 / 0,35 s | aviso igual que sus ataques |
 | `setaClear` | 0,4 m | margen del sitio libre |
 | `staggerTime` / `staggerCooldown` | 1,0 / 5 s | premio claro sin bloqueo continuo |
+| `staggerAboveMargin` / `landBand` / `landHopSpeed` | 1,2 m / 0,9 m / 9 m/s | "desde arriba" generoso: el puñetazo del gólem es horizontal |
 
 ### Casos límite
 

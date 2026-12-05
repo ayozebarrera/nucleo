@@ -24,7 +24,7 @@ namespace Nucleo.World
         public bool Crumbled { get; set; }
 
         /// <summary>Builds the block for <paramref name="b"/> with <paramref name="stone"/> and the crack glow.</summary>
-        public void Build(CaveBlock b, Material stone, Material crack, int seed)
+        public void Build(CaveBlock b, Material stone, Material crack, int seed, Material crystal = null)
         {
             basePos = new Vector3(b.x, b.y, 0f);
             transform.position = basePos;
@@ -39,11 +39,15 @@ namespace Nucleo.World
                 Part(look, ProcMesh.Rock(seed + 3 + i, Vector3.one * (top ? 0.42f : 0.5f), 1, 0.25f), stone,
                     new Vector3(sx, top ? h - 0.02f : 0.18f, top ? 0.1f - i * 0.15f : -0.75f), Quaternion.Euler(0f, 0f, i * 37f));
             }
+            if (crystal != null) // corruption shards stuck in the rubble: it came down from the guardian's blow
+                for (int i = 0; i < 2; i++)
+                    Part(look, ProcMesh.Spike(seed + 30 + i, 0.55f - i * 0.12f, 0.13f), crystal,
+                        new Vector3((i == 0 ? -0.3f : 0.38f) * w, h * 0.92f, -0.2f + i * 0.3f), Quaternion.Euler(0f, 0f, i == 0 ? 24f : -32f));
             seams = new Transform[3];
             for (int i = 0; i < seams.Length; i++)
             {
-                var r = Part(look, ProcMesh.Spike(seed + 10 + i, h * 0.9f, 0.05f), crack,
-                    new Vector3((i - 1) * w * 0.28f, h * (0.2f + 0.15f * i), -0.85f), Quaternion.Euler(0f, 0f, 160f + i * 25f));
+                var r = Part(look, ProcMesh.Spike(seed + 10 + i, h * 0.85f, 0.09f), crack,
+                    new Vector3((i - 1) * w * 0.28f, h * (0.85f - 0.1f * i), -1.12f), Quaternion.Euler(0f, 0f, 170f + (i - 1) * 22f));
                 seams[i] = r.transform;
                 seams[i].localScale = new Vector3(1f, 0f, 1f);
             }

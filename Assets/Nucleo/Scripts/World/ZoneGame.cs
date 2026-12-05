@@ -1157,7 +1157,7 @@ namespace Nucleo.World
                         doe.transform.position = new Vector3(spawn[0].x + 0.5f, spawn[0].y, 0f);
                         doe.Build(this, gs, gd, kit.crust, warn, Toon("2a2418", "4a3d26", "6e5c3a", "8f7a4e", 0.6f),
                             spawn[0].y, 1f, g.W - 1f, ledges.ToArray(), Toon("8a4a2a", "d08a4a", "f5b45c", "ffe0a0"), forestGuardianTuning,
-                            kit.mushroomCap, kit.glowMushroom, kit.altar, kit.soil ?? kit.rock);
+                            Immune(kit.mushroomCap), Immune(kit.glowMushroom), kit.altar, kit.soil ?? kit.rock);
                         guardian = doe;
                     }
                     else if (zone.biome == "lagos" && SpawnSerpent(spawn[0]) is CrystalSerpent serpent)
@@ -1343,10 +1343,17 @@ namespace Nucleo.World
             return d;
         }
 
+        // A copy of a material the room's corruption does not tint (the living things of a boss's own mechanic).
+        static Material Immune(Material m)
+        {
+            if (m == null) return null;
+            var c = new Material(m); c.SetFloat("_CorruptImmune", 1); return c;
+        }
+
         Guardian SpawnGolemGuardian(Vector2Int spawn, Material stone, Material stoneDark, Material warn)
         {
             var golem = new GameObject("Guardian").AddComponent<Guardian>();
-            golem.transform.position = new Vector3(spawn.x + 0.5f, spawn.y, 0.3f);
+            golem.transform.position = new Vector3(spawn.x + 0.5f, spawn.y, 1.7f); // a step back: bent over (slam, core) his torso must not hide the hero in front
             // floor = the spawn cell's bottom (the feet); hazards land on the first solid cell under them
             // The doors' barrier areas: no cave-in block forms near them (design/combate/jefes-mecanicas.md, G11 rule 4).
             var doors = new List<(float, float)>();
@@ -1358,9 +1365,9 @@ namespace Nucleo.World
                     if (side != '?') doors.Add((r.xMin, r.xMax));
                 }
             var crack = Toon("9c3c9e", "d055c9", "f29be6", "ffd6f7"); crack.SetFloat("_CorruptImmune", 1); crack.SetColor("_Emission", Hex("d055c9") * 1.1f);
-            var coreGlow = Toon("d055c9", "f29be6", "ffd6f7", "ffffff"); coreGlow.SetFloat("_CorruptImmune", 1); coreGlow.SetColor("_Emission", Hex("f29be6") * 1.6f);
+            var coreGlow = Toon("6b2d78", "9c3c9e", "d055c9", "f29be6"); coreGlow.SetFloat("_CorruptImmune", 1); coreGlow.SetColor("_Emission", Hex("d055c9") * 1.0f);
             golem.Build(this, guardianTuning, golemModel, stone, stoneDark, kit.crust, warn ?? crack, spawn.y, 1f, room.Grid.W - 1f,
-                SurfaceBelow, CeilingAbove, Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.4f), doors, crack, coreGlow);
+                SurfaceBelow, CeilingAbove, Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.4f), doors, crack, coreGlow, kit.cracked);
             return golem;
         }
 

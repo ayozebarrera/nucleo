@@ -49,7 +49,7 @@ namespace Nucleo.World
         BoxCollider solid;
         readonly List<GameObject> live = new();
         readonly List<(float at, float x)> pendingRocks = new();
-        Material crystal, warn, clean, stoneDark, crackMat, coreGlowMat;
+        Material crystal, warn, clean, stoneDark, crackMat, coreGlowMat, blockMat;
         // Rubble blocks of the cave-in (design/combate/jefes-mecanicas.md, G11): one body per GuardianArena block.
         readonly Dictionary<CaveBlock, CaveBlockView> blockViews = new();
         Transform coreGlow;
@@ -91,11 +91,11 @@ namespace Nucleo.World
         /// </summary>
         public void Build(ZoneGame g, GuardianConfig config, TextAsset golem, Material stone, Material stoneDarkMat, Material crystalMat, Material warnMat,
             float floor, float roomLeft, float roomRight, Func<float, float, float> surface, Func<float, float, float> ceiling, Material cleanStone = null,
-            IEnumerable<(float x0, float x1)> doorZones = null, Material crackGlow = null, Material coreGlowMaterial = null)
+            IEnumerable<(float x0, float x1)> doorZones = null, Material crackGlow = null, Material coreGlowMaterial = null, Material rubble = null)
         {
             cfg = config ?? new GuardianConfig();
             arena = new GuardianArena(cfg, floor, doorZones);
-            crackMat = crackGlow ?? warnMat; coreGlowMat = coreGlowMaterial ?? crystalMat;
+            crackMat = crackGlow ?? warnMat; coreGlowMat = coreGlowMaterial ?? crystalMat; blockMat = rubble;
             qaForced = ZoneGame.QaArg("-nucleoBossAttack", "") switch
             {
                 "slam" => GuardianMove.Slam, "rain" => GuardianMove.Rain, "sweep" => GuardianMove.Sweep, "charge" => GuardianMove.Charge,
@@ -134,7 +134,7 @@ namespace Nucleo.World
             coreGlow.SetParent(body.Core, false);
             var gem = new GameObject("CoreGem");
             gem.transform.SetParent(coreGlow, false);
-            gem.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(611, new Vector3(0.42f, 0.5f, 0.3f), 1, 0.12f);
+            gem.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(611, new Vector3(0.6f, 0.7f, 0.4f), 1, 0.12f);
             gem.AddComponent<MeshRenderer>().sharedMaterial = coreGlowMat;
             for (int i = 0; i < 5; i++)
             {
@@ -142,8 +142,8 @@ namespace Nucleo.World
                 c.transform.SetParent(coreGlow, false);
                 float a = i * 72f + 18f;
                 c.transform.localRotation = Quaternion.Euler(0f, 0f, a);
-                c.transform.localPosition = Quaternion.Euler(0f, 0f, a) * new Vector3(0f, 0.12f, -0.05f);
-                c.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(620 + i, 0.32f + 0.06f * (i % 2), 0.07f);
+                c.transform.localPosition = Quaternion.Euler(0f, 0f, a) * new Vector3(0f, 0.2f, -0.1f);
+                c.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(620 + i, 0.36f + 0.1f * (i % 2), 0.09f);
                 c.AddComponent<MeshRenderer>().sharedMaterial = coreGlowMat;
             }
             coreGlow.gameObject.SetActive(false);
@@ -416,6 +416,7 @@ namespace Nucleo.World
                         game.Shake(0.2f); Sfx("boss_slam", 1f); Sfx("boss_shockwave", 0.55f);
                         game.Fx.Play("boss-quake", new Vector3(pos.x + facing * 2.5f, floorY, 0f), 1f);
                         Enter(State.SlamRecover);
+                        Debug.Log($"[Guardian] slam, core open at x={CorePosition.x:F1} y={CorePosition.y:F1}");
                     }
                     break;
                 case State.SlamRecover:
@@ -612,9 +613,9 @@ namespace Nucleo.World
             if (!open) return;
             // opens with a pop, then beats (stepped, like the other pulsing cores), brighter on a hit
             float k = Mathf.Clamp01(stateT / 0.15f), beat = Mathf.Floor((Mathf.Sin(stateT * 14f) * 0.5f + 0.5f) * 3f) / 3f;
-            float s = k * (1.25f + 0.2f * beat + (coreHitFlash > 0f ? 0.35f : 0f));
+            float s = k * (1.25f + 0.2f * beat + (coreHitFlash > 0f ? 0.4f : 0f));
             coreGlow.localScale = Vector3.one * s;
-            if (Crossed(0.02f, dt)) { game.Fx.Play("node-break", CorePosition, 0.9f, false, -1.4f); Sfx("glyph_wake", 0.4f); }
+            if (Crossed(0.02f, dt)) { game.Fx.Play("hit-spark", CorePosition, 1.1f, false, -1.4f); Sfx("glyph_wake", 0.4f); }
         }
 
         Bounds BlockBounds(CaveBlock b) => new(new Vector3(b.x, b.y + b.height * 0.5f, 0f), new Vector3(b.halfWidth * 2f, b.height, 2f));
@@ -629,7 +630,7 @@ namespace Nucleo.World
             var b = arena.Settle(x, game.PlayerBounds.Intersects(BlockBounds(probe)));
             if (rock != null) rock.SetActive(false); // the spike becomes the block
             var v = new GameObject("CaveBlock").AddComponent<CaveBlockView>();
-            v.Build(b, stoneDark, crackMat, 700 + (int)(x * 7));
+            v.Build(b, blockMat ?? stoneDark, crackMat, 700 + (int)(x * 7), crystal);
             blockViews[b] = v;
             game.Fx.Play("heavy-landing", new Vector3(x, landY, 0f), 1f);
         }
@@ -676,11 +677,18 @@ namespace Nucleo.World
             float lo = Mathf.Max(leftX, minX - 3f), hi = Mathf.Min(rightX, maxX + 2.5f); // they die against the step and the wall
             foreach (var (dir, x) in new[] { (1, Mathf.Max(rightStart, leftStart)), (-1, Mathf.Min(rightStart, leftStart)) })
             {
-                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Destroy(go.GetComponent<Collider>());
-                go.GetComponent<MeshRenderer>().sharedMaterial = crystal;
+                // a running ridge of crystal shards breaking out of the floor, leaning the way it runs (no primitives)
+                var go = new GameObject("SlamWave");
                 go.transform.position = new Vector3(x, floorY + cfg.shockSize * 0.5f, 0f);
-                go.transform.localScale = new Vector3(cfg.shockSize, cfg.shockSize, 2.5f);
+                for (int k = 0; k < 4; k++)
+                {
+                    var sh = new GameObject("Shard");
+                    sh.transform.SetParent(go.transform, false);
+                    sh.transform.localPosition = new Vector3(-dir * k * 0.22f, -cfg.shockSize * 0.5f, (k - 1.5f) * 0.35f);
+                    sh.transform.localRotation = Quaternion.Euler(0f, 0f, -dir * (18f + k * 10f));
+                    sh.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Spike(640 + k, cfg.shockSize * (1.3f - k * 0.2f), 0.22f);
+                    sh.AddComponent<MeshRenderer>().sharedMaterial = k % 2 == 0 && crackMat != null ? crackMat : crystal; // glowing shards lead
+                }
                 go.AddComponent<Hazard>().Init(game, new Vector3(dir * cfg.shockSpeed, 0, 0), life, lo, hi, new Vector3(cfg.shockSize, cfg.shockSize, 2f), cfg.damage);
                 live.Add(go);
             }

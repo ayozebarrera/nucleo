@@ -442,6 +442,34 @@ sección propia más larga porque son anteriores al mundo C; resumen de lo que d
 Qué ataque se abre en cada fase está en el código (`Guardian.cs`, `ForestGuardian.cs`): sin comprobar aquí. Ninguno de
 los dos declara sus ataques al piloto de combates, así que no tienen datos en `production/qa/jefes.md`.
 
+**Mecánicas propias (2026-12-05, `design/combate/jefes-mecanicas.md`).** Lógica pura en
+`Assets/Nucleo/Scripts/Gameplay/GuardianArena.cs` y `ForestArena.cs` (pruebas: `GuardianArenaTests`, `ForestArenaTests`);
+vistas `CaveBlockView.cs` y `SetaView.cs`. Todo daño nuevo, 1 corazón.
+
+- **G11, escombros y núcleo.** Cada roca del derrumbe que cae en el suelo de la arena se queda como **bloque** sólido
+  (`caveBlockWidth` 1,6 × `caveBlockHeight` 1,5 m; se sube de un salto y la onda del martillazo pasa por debajo) durante
+  `caveBlockLife` 6 s; el último `caveCrumbleWarn` 1,5 s se agrieta (vetas magenta en tres pasos, tiembla, suelta polvo)
+  y se deshace en `caveCrumbleTime` 0,3 s. Nunca atrapa: si cae sobre el gólem no es sólido hasta que sale; nunca dos
+  bloques en el mismo sitio; nada a menos de `caveDoorClear` 2 m de una barrera, en el pozo, sobre el pilar ni dentro del
+  guardián; si él anda, embiste o aterriza sobre uno, lo rompe; al vencerle se deshacen todos. El derrumbe va **siempre
+  seguido de un martillazo** (`caveThenSlam`), entra ya en la fase 1 (`caveInPhase1`) y el **segundo ataque** del combate
+  es un derrumbe sin desplazamiento (`caveTeachAt` 2). Tras el martillazo se queda doblado (`slamRecover` 1,6 s, del todo
+  doblado `slamBentHold` 1 s) con el **núcleo del pecho abierto** `coreWindow` 1,6 s: un cristal magenta que late; un
+  puñetazo que llega a menos de `coreRadius` 1,4 m hace ×`coreMult` 2. La onda del martillazo es ahora una cresta de
+  esquirlas de cristal (antes un cubo). El guardián está un paso más al fondo (z 1,7) para que su torso doblado no tape al
+  gólem.
+- **B10, setas.** Desde la fase 2 (`setaFromPhase` 1, ≤ 66 %) brotan setas vivas en `setaSpots` 19,5 · 29,5 · 39,5 (aviso
+  `setaWarn` 1,2 s: bulto de tierra y esporas; `setaStagger` 0,35 s entre ellas; crecen en `setaGrow` 0,35 s). Si el gólem
+  o la cierva ocupan el sitio (ancho `setaWidth` 2,2 + `setaClear` 0,4 m), esperan. Lanzan al gólem como la seta `m`
+  (aunque aún no tenga SETAS), no son sólidas y se marchitan al vencerla. **Desde arriba**: tras un rebote, caerle sobre el
+  lomo (`landBand` 0,9 m; cuenta como puñetazo y el gólem sale despedido a `landHopSpeed` 9 m/s) o pegarle con los pies a
+  menos de `staggerAboveMargin` 1,2 m bajo su centro la hace **tropezar** `staggerTime` 1 s (cancela el ataque que
+  preparaba; en el suelo, no en la repisa ni saltando; una vez por vuelo y cada `staggerCooldown` 5 s).
+- **QA.** `-nucleoBossAttack slam|rain|sweep|charge|leap|cave` (G11) y `charge|root|spore|leap` (B10) fuerzan un ataque;
+  `-nucleoBossHealth 60` empieza a B10 en la fase 2. Paso de guion nuevo `JumpTo:<x>` (salta y aterriza en x); el paso
+  `Follow` salta lo que le corta el paso. Manifiesto: `tools/qa/jefes-mecanicas-manifiesto.txt`. Pruebas:
+  `production/qa/evidence/jefes-mecanicas/` (capturas y un mp4 por jefe).
+
 
 ## Entrada, muerte y barreras de los jefes
 

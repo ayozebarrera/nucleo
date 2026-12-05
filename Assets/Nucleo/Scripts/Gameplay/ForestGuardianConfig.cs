@@ -69,6 +69,11 @@ namespace Nucleo.Gameplay
         public float setaClear = 0.4f;
         /// <summary>A punch from above after a mushroom bounce staggers her this long (s), at most once every cooldown.</summary>
         public float staggerTime = 1.0f, staggerCooldown = 5f;
+        /// <summary>"From above": the golem's feet at most this far below her body's centre (m).</summary>
+        public float staggerAboveMargin = 1.2f;
+        /// <summary>Falling onto her back after a bounce counts as a hit from above: feet within this band under her top (m),
+        /// and the golem hops off at <c>landHopSpeed</c> (m/s), like off the beetle.</summary>
+        public float landBand = 0.9f, landHopSpeed = 9f;
 
         /// <summary>Every telegraph of the fight, for checks.</summary>
         public float[] Telegraphs => new[] { chargeWindup, rootWindup, sporeWindup, leapWindup, fanWindup };

@@ -90,12 +90,28 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void LandingOnHerBack_AfterABounce_OncePerFlight()
+        {
+            var c = Shipped(); var a = new ForestArena(c);
+            const float top = 5f;
+            Assert.IsFalse(a.LandsOnHer(30f, 0.65f, top - 0.2f, -5f, 28f, 33f, top), "no bounce");
+            a.NoteBounce();
+            Assert.IsFalse(a.LandsOnHer(30f, 0.65f, top - 0.2f, 5f, 28f, 33f, top), "rising");
+            Assert.IsFalse(a.LandsOnHer(35f, 0.65f, top - 0.2f, -5f, 28f, 33f, top), "beside her");
+            Assert.IsFalse(a.LandsOnHer(30f, 0.65f, top - c.landBand - 0.1f, -5f, 28f, 33f, top), "below her back");
+            Assert.IsTrue(a.LandsOnHer(30f, 0.65f, top - 0.2f, -5f, 28f, 33f, top));
+            Assert.IsFalse(a.LandsOnHer(30f, 0.65f, top - 0.2f, -5f, 28f, 33f, top), "once per flight");
+            a.NoteBounce();
+            Assert.IsTrue(a.LandsOnHer(30f, 0.65f, top, -5f, 28f, 33f, top), "a new flight");
+        }
+
+        [Test]
         public void Stagger_FromAboveAfterABounce_OncePerFlightAndCooldown()
         {
             var c = Shipped(); var a = new ForestArena(c);
             Assert.IsFalse(a.TryStagger(6f, 4f, true), "no bounce, no stagger");
             a.NoteBounce();
-            Assert.IsFalse(a.TryStagger(3f, 4f, true), "feet below her centre");
+            Assert.IsFalse(a.TryStagger(4f - c.staggerAboveMargin - 0.1f, 4f, true), "feet well below her centre");
             Assert.IsFalse(a.TryStagger(6f, 4f, false), "on the ledge or leaping");
             Assert.IsTrue(a.TryStagger(6f, 4f, true));
             Assert.IsFalse(a.TryStagger(6f, 4f, true), "one per flight");

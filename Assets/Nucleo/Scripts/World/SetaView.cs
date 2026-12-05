@@ -12,7 +12,7 @@ namespace Nucleo.World
     public sealed class SetaView : MonoBehaviour
     {
         Transform bulge, plant, cap;
-        readonly Transform[] motes = new Transform[6];
+        readonly Transform[] motes = new Transform[9];
         float squashT = -1f, height;
         bool puffed, popped;
 
@@ -21,7 +21,7 @@ namespace Nucleo.World
         {
             height = capTop;
             transform.position = new Vector3(x, floorY, 0.1f);
-            bulge = Part(transform, ProcMesh.Rock(seed, new Vector3(width * 0.9f, 0.7f, 1.6f), 1, 0.25f, 0.9f), soilMat, Vector3.zero, Quaternion.identity).transform;
+            bulge = Part(transform, ProcMesh.Rock(seed, new Vector3(width * 1.1f, 0.95f, 1.8f), 1, 0.25f, 0.9f), soilMat, Vector3.zero, Quaternion.identity).transform;
             plant = new GameObject("Seta").transform;
             plant.SetParent(transform, false);
             Part(plant, ProcMesh.Rock(seed + 1, new Vector3(0.55f, capTop - 0.2f, 0.55f), 1, 0.1f), stemMat, new Vector3(0f, (capTop - 0.2f) * 0.5f, 0.1f), Quaternion.identity);
@@ -30,7 +30,7 @@ namespace Nucleo.World
                 Part(cap, ProcMesh.Rock(seed + 5 + i, new Vector3(0.2f, 0.09f, 0.2f), 0, 0.05f), spotMat,
                     new Vector3((i - 1.5f) * width * 0.22f, 0.3f, i % 2 == 0 ? -0.45f : 0.35f), Quaternion.identity);
             for (int i = 0; i < motes.Length; i++)
-                motes[i] = Part(transform, ProcMesh.Rock(seed + 20 + i, Vector3.one * 0.12f, 0, 0.2f), stemMat, Vector3.zero, Quaternion.identity).transform;
+                motes[i] = Part(transform, ProcMesh.Rock(seed + 20 + i, Vector3.one * 0.2f, 0, 0.2f), stemMat, Vector3.zero, Quaternion.identity).transform;
             Show(SetaPhase.Hidden, 0f, 0f, 0f);
         }
 
@@ -61,7 +61,7 @@ namespace Nucleo.World
                 motes[i].gameObject.SetActive(warning);
                 if (!warning) continue;
                 float u = Mathf.Repeat(Time.time * 0.7f + i / (float)motes.Length, 1f);
-                motes[i].localPosition = new Vector3(Mathf.Sin(i * 2.3f + u * 4f) * 0.7f, 0.2f + u * 2.2f, -0.3f + (i % 3) * 0.2f);
+                motes[i].localPosition = new Vector3(Mathf.Sin(i * 2.3f + u * 4f) * 0.9f, 0.3f + u * 2.6f, -0.6f + (i % 3) * 0.2f);
                 motes[i].localScale = Vector3.one * (1f - u) * 1.2f;
             }
             if (warning && !puffed && ZoneGame.Current != null) { puffed = true; ZoneGame.Current.Fx.Play("dust-poof", transform.position, 0.6f); }

@@ -33,7 +33,7 @@ namespace Nucleo.Gameplay
         readonly List<SetaSpot> spots = new();
         bool started, wilting;
         float staggerReadyAt = float.NegativeInfinity, clock;
-        bool airFromSeta, staggerUsed;
+        bool airFromSeta, staggerUsed, landedThisFlight;
 
         /// <summary>The mushroom spots, in the order of the config.</summary>
         public IReadOnlyList<SetaSpot> Spots => spots;
@@ -129,7 +129,22 @@ namespace Nucleo.Gameplay
 
         // ------------------------------------------------------------------ stagger from above
         /// <summary>The golem was launched by an arena mushroom: the next punch in this flight may stagger her.</summary>
-        public void NoteBounce() { airFromSeta = true; staggerUsed = false; }
+        public void NoteBounce() { airFromSeta = true; staggerUsed = false; landedThisFlight = false; }
+
+        /// <summary>
+        /// True once per flight if the golem, in the air after a mushroom bounce and falling (<paramref name="vy"/> &lt; 0),
+        /// comes down on her back: its feet (x ± <paramref name="halfWidth"/>) over her body [<paramref name="x0"/>,
+        /// <paramref name="x1"/>] and within <c>landBand</c> under her top. The view treats it as a hit from above and
+        /// hops the golem off.
+        /// </summary>
+        public bool LandsOnHer(float feetX, float halfWidth, float feetY, float vy, float x0, float x1, float top)
+        {
+            if (!airFromSeta || landedThisFlight || vy >= 0f) return false;
+            if (feetX + halfWidth <= x0 || feetX - halfWidth >= x1) return false;
+            if (feetY > top + 0.1f || feetY < top - cfg.landBand) return false;
+            landedThisFlight = true;
+            return true;
+        }
 
         /// <summary>The golem is on the ground again: the flight is over.</summary>
         public void NoteGrounded() => airFromSeta = false;
@@ -139,12 +154,12 @@ namespace Nucleo.Gameplay
 
         /// <summary>
         /// A punch landed on her. True (and the cooldown starts) if it staggers: in the air after a mushroom bounce, the
-        /// first hit of that flight, feet at or above her body's centre (<paramref name="feetY"/> ≥ <paramref name="bodyCenterY"/>),
+        /// first hit of that flight, feet at or above her body's centre less <c>staggerAboveMargin</c>,
         /// she can be interrupted (<paramref name="interruptible"/>: on the floor, not leaping) and the cooldown is over.
         /// </summary>
         public bool TryStagger(float feetY, float bodyCenterY, bool interruptible)
         {
-            if (!airFromSeta || staggerUsed || !interruptible || feetY < bodyCenterY || clock < staggerReadyAt) return false;
+            if (!airFromSeta || staggerUsed || !interruptible || feetY < bodyCenterY - cfg.staggerAboveMargin || clock < staggerReadyAt) return false;
             staggerUsed = true;
             staggerReadyAt = clock + cfg.staggerCooldown;
             return true;

@@ -1,0 +1,4 @@
+Galería 2026-12-05 18:50 (worktree eeae029)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-mec/Builds/macOS-test/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-mec/tools/qa/jefes-mecanicas-manifiesto.txt
+Lanzamientos: 5; capturas correctas: 22; fallidas: 0; tiempo: 23 s

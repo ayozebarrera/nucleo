@@ -271,6 +271,15 @@ namespace Nucleo.World
             setaCooldown -= dt;
             if (game.PlayerGrounded && setaCooldown < 0.15f) arena.NoteGrounded(); // not on the bounce's own frames
             var feet = game.PlayerPosition;
+            // Coming down on her back after a bounce: a hit from above (it may stagger her) and a hop off, like the beetle.
+            if (st != State.Lying && st != State.Defeated && arena.LandsOnHer(feet.x, pb.extents.x, feet.y, game.PlayerVelocity.y, bb.min.x, bb.max.x, bb.max.y))
+            {
+                Debug.Log($"[ForestGuardian] landed on from above x={feet.x:F1} y={feet.y:F2}");
+                OnPunched(feet, facing);
+                game.StompBounce(cfg.landHopSpeed);
+                game.Fx.Play("dust-poof", new Vector3(feet.x, bb.max.y, 0f), 0.8f);
+                Nucleo.Audio.NucleoAudio.Current?.Play("punch_hit", feet, 0.8f);
+            }
             for (int i = 0; i < arena.Spots.Count; i++)
             {
                 var s = arena.Spots[i];
@@ -525,7 +534,7 @@ namespace Nucleo.World
             {
                 qaHealthSet = true;
                 if (float.TryParse(ZoneGame.QaArg("-nucleoBossHealth", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var h) && h > 0f)
-                    Health = Mathf.Min(Health, h);
+                    { Health = Mathf.Min(Health, h); phase = Mathf.Max(phase, cfg.PhaseFor(Health)); }
                 float.TryParse(ZoneGame.QaArg("-nucleoBossKillAt", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out killAt);
             }
             awakeT += dt;
