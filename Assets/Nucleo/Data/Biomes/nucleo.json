@@ -452,37 +452,37 @@
   {
    "name": "heartShell",
    "colors": [
-    "4b1b15",
-    "722920",
-    "9b382b",
-    "c04a30"
+    "0a0204",
+    "1a0608",
+    "3a0e0c",
+    "6a1a12"
    ],
    "mask": "",
-   "emission": "ff4a1c",
-   "emissionK": 0.18,
-   "sway": 0,
-   "moss": 0,
-   "noOutline": true,
-   "rim": 0.8,
-   "band": "far",
-   "note": "arte-final: the cracked stone shell and arteries of the giant's heart (N3, RoomDressing.Heart.cs); a faint emission: the stone lit red by the core, and it beats"
-  },
-  {
-   "name": "heartCore",
-   "colors": [
-    "5a1006",
-    "c83a14",
-    "ff7a2a",
-    "ffd08a"
-   ],
-   "mask": "",
-   "emission": "ff6a24",
-   "emissionK": 0.9,
+   "emission": "",
+   "emissionK": 0,
    "sway": 0,
    "moss": 0,
    "noOutline": true,
    "rim": 0,
-   "note": "arte-final: the heart's core and the crystals bursting out of it; emissive, so it beats with _NucleoBeat"
+   "band": "far",
+   "note": "arte-final: the very dark carved rock of the heart's ribcage, cradle and arteries (lit by its own key from above)"
+  },
+  {
+   "name": "heartCore",
+   "colors": [
+    "5a0a10",
+    "e03a1a",
+    "ffb040",
+    "fff0c0"
+   ],
+   "mask": "",
+   "emission": "e03a1a",
+   "emissionK": 0.2,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "note": "arte-final: the heart's faceted core and thick crystals: stepped ramp crimson, red, amber, white-hot (own key toward the camera, no haze)"
   },
   {
    "name": "heartVein",
@@ -966,11 +966,11 @@
    "material": "heartShell",
    "leaves": "heartCore",
    "density": 1.0,
-   "minH": 3.8,
-   "maxH": 3.8,
-   "xFrom": 0.55,
-   "xTo": 0.75,
-   "note": "arte-final: N3's heart of the giant, far behind the altar (minH = radius); RoomDressing.Heart.cs"
+   "minH": 4.0,
+   "maxH": 4.0,
+   "xFrom": 0.22,
+   "xTo": 0.44,
+   "note": "arte-final: N3's heart of the giant (minH = radius), centred between the final altar's door-side roots and its roof roots so they frame it; RoomDressing.Heart.cs"
   },
   {
    "slot": "back.veins@latido",
@@ -1033,6 +1033,23 @@
    "minH": 1,
    "maxH": 2,
    "note": "arte-final: no pale fog banks on N3's floor: the heart's light rises from below there (air.underglow)"
+  },
+  {
+   "slot": "mid.trees@latido",
+   "models": [
+    "proc:heart",
+    "proc:spire",
+    "proc:heart"
+   ],
+   "material": "midBark",
+   "leaves": "heartCrystal",
+   "density": 1.0,
+   "minH": 3,
+   "maxH": 6.5,
+   "note": "arte-final: N3's crystal clusters and spires stand right of the heart, not over it",
+   "keepHeight": true,
+   "xFrom": 0.5,
+   "xTo": 1.0
   }
  ],
  "grassDensity": 0.0,
@@ -1074,5 +1091,17 @@
   "4a1a12",
   "6a2618",
   "9a3a20"
+ ],
+ "scenePalettes": [
+  {
+   "scene": "latido",
+   "add": [
+    "fff0c0",
+    "ffb040",
+    "e03a1a",
+    "5a0a10",
+    "0a0204"
+   ]
+  }
  ]
 }

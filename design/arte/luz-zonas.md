@@ -251,12 +251,12 @@ al llegar al Núcleo el rojo intenso, con el corazón del gigante en N3 como cl�
   pequeñas en el suelo (`play.glow` 1,3) y en el aire (`air.fireflies` 1,6, `motes ff8a3a`). Las vetas de las paredes de
   H2 (`amberVein`) quedan como brasa tenue (`emissionK 0.35`).
 - Luz: bloque `pozo` de `luz-zonas.json`: `exposure 0.5` (más hondo que la Sima, 0,55; por debajo del Núcleo, 0,6),
-  `color c89068`, `colorK 0.5`, sombras `140c0a`, borde `c8a888`. Los charcos de luz de H1 y H2 (`luz-salas.json`) no cambian.
+  `color c89068` (segunda pasada: `d07a40`, 0,55), `colorK 0.5`, sombras `140c0a`, borde `c8a888`. Los charcos de luz de H1 y H2 (`luz-salas.json`) no cambian.
 - Sigue sonando `theme_nucleo` (`audio-mix.json`, zona `pozo`); vida en `vida.json` (polvo de ceniza al golpear).
 
 ### N3, el corazón del gigante (escena `latido`)
 Código: `RoomDressing.Heart.cs` (con `ProcMesh.Vein`/`VeinPath` en `ProcMesh.Heart.cs`). Todo procedural, sin primitivas.
-- **El corazón** (`far.heart@latido`, radio `minH 3.8`, en el 55–75 % del ancho, detrás del altar, a 12 m de fondo y a media
+- **El corazón** (primera pasada; ver la segunda abajo) (`far.heart@latido`, radio `minH 3.8`, en el 55–75 % del ancho, detrás del altar, a 12 m de fondo y a media
   altura): núcleo brillante (`heartCore`, `5a1006`…`ffd08a`, emisión `ff6a24` 0,9) con 15 cristales que brotan en abanico
   por arriba y los lados, una cuna de piedra que lo sostiene por abajo (`heartShell`, roca roja con emisión tenue `ff4a1c`
   0,18: la piedra iluminada por dentro), cinco arterias de piedra (3 al techo, 2 al suelo) con una veta de luz encima, y
@@ -272,6 +272,33 @@ Código: `RoomDressing.Heart.cs` (con `ProcMesh.Vein`/`VeinPath` en `ProcMesh.He
   (`peakGlow 1.5`) y más rojo en la sala (`peakRoomGlow 1.8`); la sacudida sigue siendo la misma, leve.
 - Se conserva todo lo de juego: el altar K y su despertar, las raíces grises que tiran hacia él y la luz cálida de la puerta
   (`FinalAltarLook`; por eso N3 no tiene charco de luz propio: un charco a la vez en pantalla).
+
+#### Segunda pasada del corazón (2026-12-05, petición del coordinador)
+La primera versión se leía como un sol o una flor salmón, plana y apagada por la niebla. Ahora:
+- **Forma**: una masa facetada grande (`ProcMesh.Rock`) con solo 7 cristales gruesos (`ProcMesh.HeartPrism`, prismas de
+  seis caras), sujeta por costillas de roca tallada muy oscura que suben desde la cuna por los dos lados (`ProcMesh.ArchRib`,
+  arcos parciales: nunca un anillo cerrado), piedra oscura en las grietas del borde entre cristales, la cuna y las arterias.
+  Radio 4 m, a 11 m de fondo: ocupa en torno al 45 % del alto de pantalla.
+- **Rampa escalonada**: `heartCore` `5a0a10` → `e03a1a` → `ffb040` → `fff0c0` con luz propia hacia la cámara (NucleoToon
+  `_OwnKey`: sin sol, sin niebla) y las bandas del toon más altas (0,3 / 0,66 / 0,93), así que solo las caras de frente
+  son blanco-amarillas. Las costillas (`heartShell` `0a0204`…`6a1a12`) llevan luz propia desde arriba: oscuras con canto claro.
+- **Fuera de la paleta de fondo y de la gradación de zona**: la escena `latido` añade esos tonos a la paleta de fondo
+  (`scenePalettes` del bioma, `BiomeDef.BackPaletteFor`; cada sala empuja su propia paleta al cargar) y el composite deja
+  sin gradación de zona los píxeles brillantes del corazón (`_NucleoHeroGlow`: rango de profundidad del corazón, luminancia
+  lineal > 0,12), igual que los fragmentos de los jefes se libran del tinte de la corrupción. Es el punto más brillante de la sala.
+- **Latido visible**: los tres halos del corazón (`e03a1a` 0,5, `ffb040` 0,85, centro `fff0c0` 0,42) crecen con cada latido
+  en 3 escalones (NucleoLight `_BeatSteps 3`, `_BeatSwell` brillo +1,2 y tamaño +12 %; sin parpadeo). El resto de halos
+  del juego no cambian (`_BeatSteps 0`).
+- **Las raíces grises del altar** (`FinalAltarLook`, no se mueven) quedaban sobre el núcleo: el corazón pasa al 22–44 % del
+  ancho (centro x ≈ 10), entre las raíces del lado de la puerta y las que bajan del techo hacia el altar, que lo enmarcan.
+  Los cúmulos de cristal de la banda media quedan a la derecha (`mid.trees@latido`, 50–100 %).
+- Prueba del latido: `n3-latido.mp4` y `n3-latido-tira.png` (fotogramas antes, en y después de un latido).
+
+#### H1 (segunda pasada)
+Más brasas y más vivas (`play.glow` 3, 0,2–0,35 m, rampa `2a0804`…`ff8a30`, emisión `ff5a10` 0,9; `air.fireflies` 3,2),
+guijarros de ceniza más oscuros, y un resplandor bajo y cálido de brasas en un par de sitios (`air.underglow` del bioma
+`pozo`: color `c8582a` en `material`, fuerza 1,4, `lift` 1,6 m; H2 sin él, `air.underglow@pozo` 0). La luz del Pozo
+`color d07a40`, `colorK 0.55` (las brasas se leían crema). Sigue siendo ceniza oscura (`exposure 0.5`).
 
 ### N1 Antecámara (escena `antecamara`)
 Era casi negra. Charco de luz roja amplio hacia la puerta de N2 (`luz-salas.json`: `exposure 1.15`, `color ff6a34`,

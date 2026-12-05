@@ -21,6 +21,8 @@ Shader "Nucleo/Light"
         _MoteSize ("Mote size (m)", Float) = 0.05
         _CrystalPulse ("Modes 0 and 7: follows its crystal cluster's pulse (CrystalLife; 1 on the crystals' halos and shafts)", Float) = 0
         _ShaftStill ("Mode 0 drawn still (1: a waterfall, not a light shaft; no ShaftLife motion)", Float) = 0
+        _BeatSteps ("Mode 7: heartbeat in flat steps (0 = the smooth swell of every lamp; the giant's heart, arte-final)", Float) = 0
+        _BeatSwell ("Mode 7: glow added at full beat (0 = 0.6) and growth of the quad at full beat (share)", Vector) = (0,0,0,0)
         [Header(Moon (mode 6))] _HaloInner ("Moon halo, inner step", Color) = (0.25,0.35,0.55,1)
         _HaloOuter ("Moon halo, outer step", Color) = (0.18,0.26,0.44,1)
         _Drift ("Mote drift (m)", Float) = 0.6
@@ -56,6 +58,7 @@ Shader "Nucleo/Light"
                 float4 _Color, _HaloInner, _HaloOuter, _SkyTop, _SkyHigh, _SkyLow, _SkyHorizon, _SkySteps;
                 float4 _WaterWave, _WaterLife, _WaterCaustic, _WaterRing, _WaterFoam;
                 float _Intensity, _Mote, _MoteSize, _Drift, _Pull, _ShaftStill, _CrystalPulse;
+                float _BeatSteps; float4 _BeatSwell;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 center : TEXCOORD1; };
@@ -129,6 +132,12 @@ Shader "Nucleo/Light"
                         o.extra = float2(length(p - top), 0); // metres from the source (the dust bands run along it)
                         p = ShaftQuadVertex(p, top, v.uv.y, o.seed);
                     }
+                }
+                // the giant's heart (mode 7 with _BeatSteps): each beat swells the glow's quad in flat steps round its centre
+                if (_Mote > 6.5 && _Mote < 7.5 && _BeatSteps > 0.5 && _BeatSwell.y > 0.0)
+                {
+                    float3 org = TransformObjectToWorld(float3(0, 0, 0));
+                    p = org + (p - org) * (1.0 + _BeatSwell.y * floor(_NucleoBeat.w * _BeatSteps + 0.5) / _BeatSteps);
                 }
                 o.positionWS = p;
                 o.uv = v.uv;
@@ -274,7 +283,9 @@ Shader "Nucleo/Light"
                     float ph = o.x * 1.7 + o.y * 3.1;
                     float flick = 0.85 + 0.15 * saturate(0.5 + 0.5 * sin(_Time.y * 7.3 + ph) * sin(_Time.y * 2.9 + ph * 1.3));
                     if (_CrystalPulse > 0.5) flick *= CrystalPulse(CrystalSeed(o)); // a crystal's halo breathes with it
-                    return float4(_Color.rgb * _Intensity * lit * flick * (1.0 + _NucleoBeat.w * 0.6), 1); // heartbeat (WorldMotion)
+                    float bw = _NucleoBeat.w;
+                    if (_BeatSteps > 0.5) { bw = floor(bw * _BeatSteps + 0.5) / _BeatSteps; flick = 1.0; } // the heart: a clear thump, no flicker
+                    return float4(_Color.rgb * _Intensity * lit * flick * (1.0 + bw * (_BeatSwell.x > 0.0 ? _BeatSwell.x : 0.6)), 1); // heartbeat (WorldMotion)
                 }
                 if (_Mote > 5.5)
                 {

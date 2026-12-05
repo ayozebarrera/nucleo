@@ -86,9 +86,12 @@ namespace Nucleo.Tests
             Assert.That(pozo.exposure, Is.LessThanOrEqualTo(f.LightFor("sima").exposure), "pozo: deeper than the Sima");
             Assert.That(pozo.exposure, Is.LessThanOrEqualTo(f.LightFor("nucleo").exposure), "pozo: the Núcleo's light is the leap");
             Assert.That(f.LightFor("grieta").exposure, Is.GreaterThanOrEqualTo(pozo.exposure), "grieta: not darker than the Pozo");
+            // its light tints the embers' highlights (2nd pass: d07a40), but stays less saturated than the Núcleo's red
             Assert.That(ColorUtility.TryParseHtmlString("#" + pozo.color, out var c), Is.True);
+            Assert.That(ColorUtility.TryParseHtmlString("#" + f.LightFor("nucleo").color, out var nc), Is.True);
             Color.RGBToHSV(c, out _, out float sat, out _);
-            Assert.That(sat, Is.LessThan(0.6f), "pozo: ash, not the Núcleo's red");
+            Color.RGBToHSV(nc, out _, out float nsat, out _);
+            Assert.That(sat, Is.LessThan(nsat), "pozo: ash with embers, not the Núcleo's red");
         }
 
         [Test]
