@@ -2925,6 +2925,12 @@ namespace Nucleo.World
                 PixelUi.End();
                 PixelUi.Fade = 1f;
             }
+            else if (NoHud && Arg("-nucleoBossHud") && Cinema.Hud > 0f) // trailer: the boss bar alone, no life or prompts
+            {
+                PixelUi.Begin();
+                DrawBossBarHud(PixelUi.Width, PixelUi.Height);
+                PixelUi.End();
+            }
             if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, Loc.RoomName(room.Def));
             if (rootScreen.Open) rootScreen.Draw(state, zones, room.Def.id, mapScreen);
             if (shopScreen.Open) shopScreen.Draw(shop, vetaCatalog, state);
@@ -2941,6 +2947,21 @@ namespace Nucleo.World
                 edge?.DrawGui(PixelUi.Width, PixelUi.Height, Cinema.Bar);
                 PixelUi.End();
             }
+            DrawCaptionOver(); // -nucleoCaptionOver (ZoneGame.Grabacion.cs)
+        }
+
+        // The boss bar (BossBar): -nucleoBossBar <health>[,<ghost>] shows it at that health in any room (captures).
+        // With -nucleoNoHud it is drawn only if -nucleoBossHud is given too (the trailer's boss shots).
+        void DrawBossBarHud(float W, float H)
+        {
+            // -nucleoBossBarBreak <s>: with -nucleoBossBar, the bar breaks at s (captures of the defeat).
+            if (bossBarArg != null && float.TryParse(ArgValue("-nucleoBossBarBreak", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float breakAt) && ShotClock >= breakAt)
+            {
+                float bk = (ShotClock - breakAt) / Mathf.Max(0.1f, bossBarCfg.breakSeconds);
+                if (bk < 1f) BossBar.DrawBreak(W, H, Loc.RoomName(room.Def), bk, bossBarCfg);
+            }
+            else if (bossBarArg != null) BossBar.DrawBar(W, H, Loc.RoomName(room.Def), bossBarArg[0], bossBarArg[1], bossBarArg[2] > 0f, bossBarCfg.Marks(ArgValue("-nucleoBossBarRoom", room.Def.id)), bossBarCfg);
+            else bossBar.Draw(W, H, guardian, Loc.RoomName(room.Def), room.Def.id);
         }
 
         void DrawHud(float W, float H)
@@ -2962,15 +2983,7 @@ namespace Nucleo.World
                 coreDenied = Time.unscaledTime - gemDeniedAt < 0.25f,
                 amber = amberShown, amberFlash = amberFlashT > 0f,
             });
-            // The boss bar (BossBar): -nucleoBossBar <health>[,<ghost>] shows it at that health in any room (captures).
-            // -nucleoBossBarBreak <s>: with -nucleoBossBar, the bar breaks at s (captures of the defeat).
-            if (bossBarArg != null && float.TryParse(ArgValue("-nucleoBossBarBreak", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float breakAt) && ShotClock >= breakAt)
-            {
-                float bk = (ShotClock - breakAt) / Mathf.Max(0.1f, bossBarCfg.breakSeconds);
-                if (bk < 1f) BossBar.DrawBreak(W, H, Loc.RoomName(room.Def), bk, bossBarCfg);
-            }
-            else if (bossBarArg != null) BossBar.DrawBar(W, H, Loc.RoomName(room.Def), bossBarArg[0], bossBarArg[1], bossBarArg[2] > 0f, bossBarCfg.Marks(ArgValue("-nucleoBossBarRoom", room.Def.id)), bossBarCfg);
-            else bossBar.Draw(W, H, guardian, Loc.RoomName(room.Def), room.Def.id);
+            DrawBossBarHud(W, H);
             if (roomTitleT > 0f)
             {
                 // The room's name, no box: the kit's ink rim and pixel drop shadow (PixelUi.TextOutlined,

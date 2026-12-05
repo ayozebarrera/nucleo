@@ -1,24 +1,25 @@
 #!/usr/bin/env bash
 # Records and edits the Nucleo trailer (production/press/trailer.mp4, 1920x1080, 30 fps, H.264 + AAC).
 # Every shot of tools/press/trailer-planos.txt is played by the test build, hidden (open -g -j) and muted, one launch
-# at a time, and recorded with -nucleoRecord (30 fps frames, no HUD); caption cards are drawn by the game itself with the
-# pixel font (-nucleoCaption <loc key>), the end card is the title screen without its menu. ffmpeg cuts it all together
-# with short dips to black and lays one of the game's synthesized tracks under it (tools/audio/synth; no generative AI).
+# at a time, and recorded with -nucleoRecord (30 fps frames, no HUD). The claims and the corner labels are drawn by the
+# game itself over the shot with the pixel kit (-nucleoCaptionOver, -nucleoLabel); the end card is the title screen
+# without its menu. ffmpeg cuts it all together and lays the game's synthesized tracks under it (tools/audio/synth; no
+# generative AI): one track per act, each starting on a "musica" line, the shots of an act cut on its beat ("<n>b").
 #
 # Usage: tools/press/trailer.sh [--app <Nucleo.app>] [--lang es|en] [--only <substring>] [--skip-record] [--keep]
 #                               [--out <file.mp4>] [--vertical]
 #   --only         record only the shots whose name contains one of these (comma-separated) (the others reuse their earlier frames)
 #   --skip-record  edit from the frames already recorded
-#   --keep         keep the frames (default: deleted after the edit; they weigh ~0.45 MB each). Record and edit
-#                  Spanish with --keep, then --lang en --only r1,r2,r3 --out .../trailer-en.mp4 reuses the shots.
+#   --keep         keep the frames (default: deleted after the edit; they weigh ~0.45 MB each)
 #   --vertical     also write <out>-vertical.mp4 (1080x1920: the frame centred on a blurred copy of itself)
+# Shots with a claim, a label or the boss bar (-nucleoCaptionOver, -nucleoLabel, -nucleoBossHud) are recorded per language; the rest are shared.
 # Work files go to Builds/press-tmp (ignored by git). Emits files only; it never judges them.
 set -euo pipefail
 export LC_ALL=C # decimal points for bc, printf and ffmpeg
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APP="$ROOT/Builds/macOS-test/Nucleo.app"; LANG_ARG=es; ONLY=""; SKIP=0; KEEP=0; VERT=0
 OUT="$ROOT/production/press/trailer.mp4"
-FF=/opt/homebrew/bin/ffmpeg
+FF=/opt/homebrew/bin/ffmpeg; FP=/opt/homebrew/bin/ffprobe
 while [[ $# -gt 0 ]]; do case "$1" in
   --app) APP="$2"; shift;; --lang) LANG_ARG="$2"; shift;; --only) ONLY="$2"; shift;; --out) OUT="$2"; shift;;
   --skip-record) SKIP=1;; --keep) KEEP=1;; --vertical) VERT=1;;
@@ -26,9 +27,12 @@ while [[ $# -gt 0 ]]; do case "$1" in
 esac; shift; done
 PLAN="$ROOT/tools/press/trailer-planos.txt"
 WORK="$ROOT/Builds/press-tmp"; FRAMES="$WORK/frames"; SEG="$WORK/seg-$LANG_ARG"
-# shots and the title are shared by both languages; caption cards are recorded per language
-fdir() { if [[ "$1" == rotulo ]]; then echo "$FRAMES/$2-$LANG_ARG"; else echo "$FRAMES/$2"; fi; }
+# shots that carry text are recorded per language
+fdir() { if [[ "$2" == *-nucleoCaptionOver* || "$2" == *-nucleoLabel* || "$2" == *-nucleoBossHud* ]]; then echo "$FRAMES/$1-$LANG_ARG"; else echo "$FRAMES/$1"; fi; }
 mkdir -p "$FRAMES" "$SEG" "$(dirname "$OUT")"
+BPM=60
+dur() { # "<n>b" -> seconds at the current section's BPM; plain seconds stay
+  if [[ "$1" == *b ]]; then echo "${1%b} * 60 / $BPM" | bc -l; else echo "$1"; fi; }
 
 # The powers each zone is reached with (as in tools/qa/galeria-*.txt).
 K_G=PURIFICAR; K_B=PURIFICAR,LIANAS; K_S=PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS
@@ -51,78 +55,99 @@ if [[ $SKIP -eq 0 ]]; then
     for _ in $(seq 1 240); do pgrep -f "$PAT" >/dev/null || return 0; sleep 1; done
     pkill -f "$PAT" || true; sleep 1; echo "  hung, killed"
   }
-  while IFS='|' read -r kind name a b from secs extra; do
+  while IFS='|' read -r kind name a b from secs fx extra; do
     [[ -z "$kind" || "$kind" == \#* ]] && continue
+    [[ "$kind" == musica ]] && { BPM="$fx"; continue; }
+    [[ "$kind" == plano || "$kind" == titulo ]] || continue
     if [[ -n "$ONLY" ]]; then hit=0; IFS=, read -r -a wants <<< "$ONLY"; for w in "${wants[@]}"; do [[ "$name" == *"$w"* ]] && hit=1; done
       [[ $hit -eq 1 ]] || continue; fi
-    dir="$(fdir "$kind" "$name")"; rm -rf "${dir:?}"; mkdir -p "$dir"
+    dir="$(fdir "$name" "${extra:-}")"; rm -rf "${dir:?}"; mkdir -p "$dir"
     read -r -a ex <<< "${extra:-}"
+    rs=$(printf '%.3f' "$(echo "$(dur "$secs") + 0.2" | bc -l)")
     case "$kind" in
       plano)
-        echo "plano $name ($a, ${secs}s from ${from}s)"
+        echo "plano $name ($a, ${rs}s from ${from}s)"
         k="$(keys "$b")"; ka=(); [[ -n "$k" ]] && ka=(-nucleoKeys "$k")
         launch "$dir.log" -nucleoRoom "$a" ${ka[@]+"${ka[@]}"} -nucleoNoHud -nucleoInvulnerable ${ex[@]+"${ex[@]}"} \
-          -nucleoRecord "$dir" "$secs" -nucleoRecordFrom "$from" ;;
-      rotulo)
-        echo "rotulo $name ($a)"
-        launch "$dir.log" -nucleoRoom G1 -nucleoCaption "$a" -nucleoShots 1.0:card -nucleoOut "$dir" ;;
+          -nucleoRecord "$dir" "$rs" -nucleoRecordFrom "$from" ;;
       titulo)
         echo "titulo $name"
-        launch "$dir.log" -nucleoTitle -nucleoTitleNoMenu -nucleoNoHud -nucleoRecord "$dir" "$secs" -nucleoRecordFrom "$from" ;;
+        launch "$dir.log" -nucleoTitle -nucleoTitleNoMenu -nucleoNoHud -nucleoRecord "$dir" "$rs" -nucleoRecordFrom "$from" ;;
     esac
-    n=$(find "$dir" -name '*.jpg' -o -name '*.png' | wc -l | tr -d ' ')
+    n=$(find "$dir" -name '*.jpg' | wc -l | tr -d ' ')
     echo "  $n frames"
   done < "$PLAN"
 fi
 
 # ------------------------------------------------------------------ edit
-# Each shot becomes a segment with a short dip from and to black (0.15 s); cards fade in and out (0.4 s).
-: > "$SEG/lista.txt"; total=0; TA=""; TB=""
-while IFS='|' read -r kind name a b from secs extra; do
+# Each shot becomes a segment of an exact number of frames (its fades from fx); "negro" lines are black, silent gaps.
+# Music sections: <name> <track> <offset> <fade in> <fade out> <start frame> <end frame>.
+: > "$SEG/lista.txt"; : > "$SEG/musica.txt"; frames=0; BPM=60; cur=""
+close_section() { [[ -n "$cur" ]] && echo "$cur $1" >> "$SEG/musica.txt"; cur=""; }
+while IFS='|' read -r kind name a b from secs fx extra; do
   [[ -z "$kind" || "$kind" == \#* ]] && continue
-  dir="$(fdir "$kind" "$name")"; seg="$SEG/$name.mp4"
+  seg="$SEG/$name.mp4"
   case "$kind" in
+    musica)
+      close_section "$frames"; BPM="$fx"; cur="$name $a $b $from $secs $frames"; continue ;;
+    negro)
+      close_section "$frames"
+      n=$(printf '%.0f' "$(echo "$a * 30" | bc -l)")
+      "$FF" -nostdin -loglevel error -y -f lavfi -i "color=c=black:s=1920x1080:r=30" -frames:v "$n" \
+        -vf format=yuv420p -c:v libx264 -preset slow -crf 21 -r 30 "$seg" ;;
     plano|titulo)
-      n=$(find "$dir" -name 'f*.jpg' | wc -l | tr -d ' ')
-      [[ "$n" -gt 0 ]] || { echo "no frames for $name: skipped"; continue; }
-      want=$(printf '%.0f' "$(echo "$secs * 30" | bc -l)"); [[ "$want" -lt "$n" ]] && n=$want # shortened after recording
-      d=$(echo "$n / 30" | bc -l); fi_=0.15; fo=0.15
-      [[ "$kind" == titulo ]] && { fi_=0.8; fo=1.2; }
-      st=$(echo "$d - $fo" | bc -l)
-      "$FF" -nostdin -loglevel error -y -framerate 30 -i "$dir/f%05d.jpg" \
-        -vf "scale=1920:1080:flags=neighbor,fade=t=in:st=0:d=$fi_,fade=t=out:st=$st:d=$fo,format=yuv420p" \
-        -frames:v "$n" -c:v libx264 -preset slow -crf 19 -r 30 -an "$seg" ;;
-    rotulo)
-      d="$b"
-      [[ -f "$dir/card.png" ]] || { echo "no card for $name: skipped"; continue; }
-      st=$(echo "$d - 0.4" | bc -l)
-      "$FF" -nostdin -loglevel error -y -loop 1 -framerate 30 -t "$d" -i "$dir/card.png" \
-        -vf "scale=1920:1080:flags=neighbor,fade=t=in:st=0:d=0.4,fade=t=out:st=$st:d=0.4,format=yuv420p" \
-        -c:v libx264 -preset slow -crf 19 -r 30 -an "$seg" ;;
+      dir="$(fdir "$name" "${extra:-}")"
+      have=$(find "$dir" -name 'f*.jpg' 2>/dev/null | wc -l | tr -d ' ')
+      [[ "$have" -gt 0 ]] || { echo "no frames for $name: skipped"; continue; }
+      n=$(printf '%.0f' "$(echo "$(dur "$secs") * 30" | bc -l)")
+      [[ "$have" -lt "$n" ]] && { echo "  $name: only $have of $n frames, last one held"; }
+      d=$(echo "$n / 30" | bc -l); fi_=0; fo=0
+      [[ "$fx" =~ i([0-9.]+) ]] && fi_="${BASH_REMATCH[1]}"
+      [[ "$fx" =~ o([0-9.]+) ]] && fo="${BASH_REMATCH[1]}"
+      vf="scale=1920:1080:flags=neighbor,tpad=stop_mode=clone:stop=$n"
+      [[ "$fi_" != 0 ]] && vf="$vf,fade=t=in:st=0:d=$fi_"
+      [[ "$fo" != 0 ]] && vf="$vf,fade=t=out:st=$(echo "$d - $fo" | bc -l):d=$fo"
+      "$FF" -nostdin -loglevel error -y -framerate 30 -i "$dir/f%05d.jpg" -vf "$vf,format=yuv420p" \
+        -frames:v "$n" -c:v libx264 -preset slow -crf 21 -r 30 -an "$seg" ;;
     *) continue ;;
   esac
-  # the music changes on the second and third cards: the climax and the close
-  if [[ "$kind" == rotulo ]]; then if [[ -z "$TA" ]]; then TA=x; elif [[ "$TA" == x ]]; then TA="$total"; else TB="$total"; fi; fi
   echo "file '$seg'" >> "$SEG/lista.txt"
-  total=$(echo "$total + $d" | bc -l)
+  frames=$((frames + n))
 done < "$PLAN"
-printf "video %.1f s\n" "$total"
+close_section "$frames"
+printf "video %d frames (%.2f s)\n" "$frames" "$(echo "$frames / 30" | bc -l)"
+cat "$SEG/musica.txt"
 "$FF" -nostdin -loglevel error -y -f concat -safe 0 -i "$SEG/lista.txt" -c copy "$SEG/video.mp4"
-dur=$(/opt/homebrew/bin/ffprobe -v error -show_entries format=duration -of csv=p=0 "$SEG/video.mp4")
+dur_all=$(echo "$frames / 30" | bc -l)
 
-# Music: the Grieta theme (the four-note motif) for the calm start and the growth, crossfading into La Sombra's boss
-# theme for the climax, then the ending theme under the last shots and the title; 3 s fade out at the end.
-MUS="$ROOT/Assets/Audio/Music"
-[[ -n "$TB" && "$TA" != x ]] || { TA=$(echo "$dur * 0.55" | bc -l); TB=$(echo "$dur * 0.82" | bc -l); }
-t2=$(echo "$TA + 1.5" | bc -l); t3=$(echo "$TB - $TA + 3" | bc -l); t1=$(echo "$dur - $TB + 1.5" | bc -l)
-fo=$(echo "$dur - 3" | bc -l)
-"$FF" -nostdin -loglevel error -y -i "$MUS/theme_grieta.wav" -i "$MUS/boss_sombra.wav" -i "$MUS/ending_theme.wav" -filter_complex \
-  "[0]atrim=0:$t2,afade=t=in:d=1.5,aresample=48000[a];[1]atrim=0:$t3,aresample=48000[b];[2]atrim=0:$t1,aresample=48000[c];\
-[a][b]acrossfade=d=3[ab];[ab][c]acrossfade=d=3,atrim=0:$dur,afade=t=out:st=$fo:d=3,loudnorm=I=-16:TP=-1.5,aresample=48000[m]" \
-  -map "[m]" -ac 2 -c:a aac -b:a 192k "$SEG/music.m4a"
-"$FF" -nostdin -loglevel error -y -i "$SEG/video.mp4" -i "$SEG/music.m4a" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k \
+# Music: each section is its track from <offset>, trimmed to the section (looped if the section is longer), faded in
+# and out, levelled to a target loudness (calm acts -18 LUFS, the central act -15: louder on purpose, but no jump
+# beyond that) and placed at its start; the sum is normalised to -16 LUFS integrated (two-pass, linear).
+MUS="$ROOT/Assets/Audio/Music"; inputs=(); filt=""; labels=""; i=0
+while read -r sname track off fin fout f0 f1; do
+  s0=$(echo "$f0 / 30" | bc -l); len=$(echo "($f1 - $f0) / 30" | bc -l)
+  tgt=-18; [[ "$sname" == b ]] && tgt=-15
+  "$FF" -nostdin -loglevel error -y -stream_loop -1 -ss "$off" -i "$MUS/$track.wav" -t "$len" -ac 2 -ar 48000 "$SEG/m-$sname.wav"
+  lufs=$("$FF" -nostdin -hide_banner -i "$SEG/m-$sname.wav" -af ebur128 -f null - 2>&1 | awk '/I:/{v=$2} END{print v}')
+  gain=$(echo "$tgt - ($lufs)" | bc -l)
+  ms=$(printf '%.0f' "$(echo "$s0 * 1000" | bc -l)")
+  st=$(echo "$len - $fout" | bc -l)
+  inputs+=(-i "$SEG/m-$sname.wav")
+  filt="$filt[$i]volume=${gain}dB,afade=t=in:d=$fin,afade=t=out:st=$st:d=$fout,adelay=${ms}|${ms}[s$i];"
+  labels="$labels[s$i]"; i=$((i + 1))
+  printf "  music %s: %s from %.2f s, %.2f s long, %s LUFS -> %s\n" "$sname" "$track" "$s0" "$len" "$lufs" "$tgt"
+done < "$SEG/musica.txt"
+"$FF" -nostdin -loglevel error -y "${inputs[@]}" -filter_complex \
+  "${filt}${labels}amix=inputs=$i:normalize=0:duration=longest,apad,atrim=0:$dur_all[m]" -map "[m]" -ar 48000 "$SEG/mix.wav"
+ln=$("$FF" -nostdin -hide_banner -i "$SEG/mix.wav" -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | tr -d ' "\t,')
+mi=$(sed -n 's/^input_i://p' <<< "$ln"); mtp=$(sed -n 's/^input_tp://p' <<< "$ln"); mlra=$(sed -n 's/^input_lra://p' <<< "$ln")
+mth=$(sed -n 's/^input_thresh://p' <<< "$ln"); moff=$(sed -n 's/^target_offset://p' <<< "$ln")
+"$FF" -nostdin -loglevel error -y -i "$SEG/mix.wav" -af \
+  "loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=$mi:measured_TP=$mtp:measured_LRA=$mlra:measured_thresh=$mth:offset=$moff:linear=true,aresample=48000" \
+  -c:a aac -b:a 192k "$SEG/music.m4a"
+"$FF" -nostdin -loglevel error -y -i "$SEG/video.mp4" -i "$SEG/music.m4a" -map 0:v -map 1:a -c:v copy -c:a copy \
   -shortest -movflags +faststart "$OUT"
-echo "-> $OUT ($(du -h "$OUT" | cut -f1), $(/opt/homebrew/bin/ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT") s)"
+echo "-> $OUT ($(du -h "$OUT" | cut -f1), $($FP -v error -show_entries format=duration -of csv=p=0 "$OUT") s)"
 
 if [[ $VERT -eq 1 ]]; then
   V="${OUT%.mp4}-vertical.mp4"

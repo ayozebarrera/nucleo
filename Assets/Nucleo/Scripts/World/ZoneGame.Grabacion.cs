@@ -16,7 +16,10 @@ namespace Nucleo.World
     /// The game keeps its 1/60 s step so the pilots play exactly as in their QA runs.
     /// <c>-nucleoNoHud</c> hides the HUD (life, boss bar, room title, prompts, toasts); dialogue and cinema bars stay.
     /// <c>-nucleoCaption &lt;loc key&gt;</c> draws a trailer caption card instead of the game: the line in the kit's
-    /// pixel font (bone, scale 4) on black with the amber crystal under it (design/arte/ui-estilo.md).
+    /// amber title letters on black with the carved line and the crystal under it (design/arte/ui-estilo.md);
+    /// <c>-nucleoCaptionOver &lt;key&gt;</c> (with <c>-nucleoCaptionIn</c>, <c>-nucleoCaptionFor</c>) draws a claim over the game,
+    /// <c>-nucleoLabel</c> a small corner label.
+    /// <c>-nucleoBossHud</c> keeps the boss bar with <c>-nucleoNoHud</c>.
     /// <c>-nucleoPilot guion -nucleoGuion "Wait:0.5,WalkTo:30,Stomp:0.4"</c> plays any pilot steps.
     /// </summary>
     public sealed partial class ZoneGame
@@ -58,7 +61,9 @@ namespace Nucleo.World
             Application.Quit(0);
         }
     
-        // A caption card over the whole screen (trailer). True when it was drawn (nothing else is).
+        // A caption card over the whole screen (trailer). True when it was drawn (nothing else is). The first line in the
+        // kit's amber title letters (PixelUi.Title, scale 4), any further lines in bone under it, then a carved line with
+        // the amber crystal in its middle (the panel heading's composition, design/arte/ui-estilo.md rule 6).
         bool DrawCaptionCard()
         {
             string key = ArgValue("-nucleoCaption", "");
@@ -67,12 +72,65 @@ namespace Nucleo.World
             PixelUi.Begin();
             float W = PixelUi.Width, H = PixelUi.Height;
             var lines = Loc.T(key).Split('\n');
-            const int scale = 4;
-            float lh = (PixelUi.LineHeight + 2) * scale, y = Mathf.Round(H / 2f - lines.Length * lh / 2f - 6);
-            foreach (var line in lines) { PixelUi.TextOutlinedCentered(W / 2f, y, line, PixelUi.Bone, scale); y += lh; }
-            PixelUi.Crystal(Mathf.Round(W / 2f) - 3, y + 8);
+            const int big = 4, small = 2;
+            var ts = PixelUi.TitleSize(lines[0], big);
+            float subH = (lines.Length - 1) * (PixelUi.LineHeight + 3) * small;
+            float y = Mathf.Round(H / 2f - (ts.y + subH + 14) / 2f);
+            PixelUi.Title(W / 2f, y, lines[0], big);
+            y += ts.y + 4;
+            for (int i = 1; i < lines.Length; i++) { PixelUi.TextOutlinedCentered(W / 2f, y, lines[i], PixelUi.Bone, small); y += (PixelUi.LineHeight + 3) * small; }
+            float lw = Mathf.Max(ts.x * 0.6f, 120f);
+            PixelUi.CarvedLine(Mathf.Round(W / 2f - lw / 2f), y + 6, lw);
+            PixelUi.Crystal(Mathf.Round(W / 2f) - 3, y + 3);
             PixelUi.End();
             return true;
+        }
+
+        // Trailer captions over the running game (press, tools/press/trailer.sh). -nucleoCaptionOver <loc key>: a short
+        // claim in the kit's amber title letters (PixelUi.Title, scale 4 or as big as fits; a line break gives two lines) centred in the upper third, with a carved line
+        // and the crystal under it and a soft shade from the top edge so it reads on bright rooms; -nucleoCaptionIn <s>
+        // fades it in from the recording's start, -nucleoCaptionFor <s> fades it out after s seconds (0.25 s).
+        // -nucleoLabel <loc key | @zone | @room>: a small bone label in the bottom-left corner (the zone, power or boss).
+        void DrawCaptionOver()
+        {
+            string key = ArgValue("-nucleoCaptionOver", ""), label = ArgValue("-nucleoLabel", "");
+            if ((key == "" && label == "") || room == null) return;
+            float t = ShotClock - float.Parse(ArgValue("-nucleoRecordFrom", "0"), CultureInfo.InvariantCulture);
+            PixelUi.Begin();
+            float W = PixelUi.Width, H = PixelUi.Height;
+            if (label != "")
+            {
+                label = label == "@zone" ? Loc.ZoneName(zone) : label == "@room" ? Loc.RoomName(room.Def) : Loc.T(label);
+                PixelUi.Crystal(14, H - 27);
+                PixelUi.TextOutlined(26, H - 30, label, PixelUi.Bone, 2);
+            }
+            if (key != "")
+            {
+                float fadeIn = float.Parse(ArgValue("-nucleoCaptionIn", "0"), CultureInfo.InvariantCulture);
+                float hold = float.Parse(ArgValue("-nucleoCaptionFor", "0"), CultureInfo.InvariantCulture);
+                float a = fadeIn <= 0f ? 1f : Mathf.Clamp01(t / fadeIn);
+                if (hold > 0f) a *= Mathf.Clamp01((hold - t) / 0.25f);
+                if (a > 0f)
+                {
+                    var lines = Loc.T(key).Split('\n');
+                    int big = 4, widest = 0;
+                    foreach (var l in lines) widest = Mathf.Max(widest, PixelUi.TitleSize(l, 1).x);
+                    while (big > 2 && widest * big > W - 40f) big--; // as big as fits
+                    var ts = new Vector2Int(widest * big, PixelUi.TitleSize("A", big).y * lines.Length);
+                    float y0 = 40f, bottom = y0 + ts.y + 40f;
+                    for (int i = 0; i < 24; i++) // the shade: 24 bands fading out downwards
+                    {
+                        float t0 = i / 24f;
+                        PixelUi.Fill(new Rect(0, Mathf.Round(t0 * bottom), W, Mathf.Ceil(bottom / 24f)), new Color(0f, 0f, 0f, 0.5f * (1f - t0) * a));
+                    }
+                    for (int i = 0; i < lines.Length; i++) PixelUi.Title(W / 2f, y0 + i * ts.y / lines.Length, lines[i], big, 1f, a);
+                    float ly = y0 + ts.y + 6, lw = Mathf.Max(ts.x * 0.5f, 80f), lx = Mathf.Round(W / 2f - lw / 2f);
+                    PixelUi.Fill(new Rect(lx, ly, lw, 1), new Color(PixelUi.Ink.r, PixelUi.Ink.g, PixelUi.Ink.b, a));
+                    PixelUi.Fill(new Rect(lx, ly + 1, lw, 1), new Color(0.24f, 0.23f, 0.2f, a));
+                    PixelUi.Crystal(Mathf.Round(W / 2f) - 3, ly - 3, false, a);
+                }
+            }
+            PixelUi.End();
         }
 
         /// <summary>Pilot steps from text: "Kind:value" separated by commas (<see cref="PilotGiantInput.Kind"/> names).</summary>

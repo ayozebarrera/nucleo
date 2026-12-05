@@ -182,3 +182,5 @@ $RECYCLE.BIN/
 # Press: the English and vertical trailers are rebuilt with tools/press/trailer.sh (too big for git)
 production/press/trailer-en.mp4
 production/press/trailer-vertical.mp4
+production/press/trailer-v1.mp4
+production/press/trailer-movil.mp4

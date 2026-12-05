@@ -1,32 +1,52 @@
-# Planos del tráiler (tools/press/trailer.sh), en orden de montaje. Una línea por plano:
-#   plano|nombre|sala|llaves|desde|segundos|argumentos extra
-#   rotulo|nombre|clave loc|segundos            (tarjeta con la fuente pixel del juego, -nucleoCaption)
-#   titulo|nombre|||desde|segundos              (pantalla de título sin menú, -nucleoTitle -nucleoTitleNoMenu)
+# Planos del tráiler v2 (tools/press/trailer.sh), en orden de montaje. Una línea por elemento:
+#   musica|nombre|pista|desde|entrada|salida|bpm   empieza una sección de música en este punto del montaje (pista de
+#                                                  Assets/Audio/Music sin .wav, desde s, fundidos de entrada y salida en s)
+#   plano|nombre|sala|llaves|desde|duración|fx|argumentos extra
+#   negro|nombre|segundos                           negro y silencio (cierra la sección de música anterior)
+#   titulo|nombre|||desde|duración|fx               pantalla de título sin menú (-nucleoTitle -nucleoTitleNoMenu)
+# duración: segundos, o "<n>b" = n pulsos del bpm de la sección (los cortes caen en el compás).
+# fx: fundidos a negro del plano, "i<s>" de entrada, "o<s>" de salida (p. ej. i0.8o0.15); "-" = corte seco.
 # llaves: @G @B @S @M @F @L @K @R @H (los poderes con los que se llega a cada zona, ver trailer.sh).
-# desde/segundos: tiempo de captura en que empieza la grabación y cuánto dura (30 fps). Todos sin HUD e invulnerables.
-# Pilotos: -nucleoPilot guion -nucleoGuion "Wait:0.3,WalkTo:40,..." (pasos de PilotGiantInput.Kind) o los del juego.
-# --- Arranque tranquilo: el pueblo de noche, el borde de la grieta
-plano|01-pueblo|P2||0.8|4.0|-nucleoFeet 11,13 -nucleoPilot guion -nucleoGuion Wait:0.4,WalkTo:42
-plano|02-borde|P3||0.8|3.5|-nucleoFeet 8,11 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkTo:19
-rotulo|r1|press.trailer.1|2.2
-plano|03-campamento|G1|@G|1.0|3.5|-nucleoAt 19,3 -nucleoFlags campamento:montado;G11:boss -nucleoRastros 4,11,12,13 -nucleoPilot campamento
-# --- Crece: zonas y habilidades
-plano|04-bosque|B2|@B|0.8|3.5|-nucleoPurified B2 -nucleoLifeAge 3 -nucleoFlags B10:boss -nucleoLifeNear -nucleoFeet 28,22 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkTo:48
-plano|05-lagos|L4|@L|1.0|3.5|-nucleoPurified L4 -nucleoLifeAge 3 -nucleoFlags L8:boss -nucleoLifeNear -nucleoFeet 18,14 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkTo:32
-plano|06-embestida|G4|@K|0.8|3.0|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoFlags G11:boss -nucleoFeet 30,11 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkLeftTo:27,Ram:1,Wait:2
-plano|07-hornos|F3|@F|0.8|3.5|-nucleoFeet 27,30 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkTo:40,Stomp:0.3,Wait:0.4,WalkTo:55
-plano|08-cornisa|K1|@K|0.8|3.5|-nucleoFeet 36,8 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkTo:70
-plano|09-ruinas|R3|@R|0.8|3.0|-nucleoPurified R3 -nucleoLifeAge 3 -nucleoFlags R9:boss -nucleoLifeNear -nucleoFeet 8,34 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkTo:30
-plano|10-caida-h2|H2|@H|0.6|4.0|-nucleoFeet 10,107 -nucleoPilot guion -nucleoGuion Wait:0.4,WalkLeftTo:3,Wait:8
-rotulo|r2|press.trailer.2|2.2
-# --- Clímax: jefes, el eco, el Núcleo
-plano|11-capataz|F6|@F|1.5|4.5|-nucleoFeet 20,24 -nucleoPilot combate
-plano|12-serpiente|L8|@L|3.0|3.5|-nucleoPilot combate
-plano|13-sombra|N2|@H|3.0|4.0|-nucleoPilot combate
-plano|14-eco|G13|@G|0.6|2.5|-nucleoFeet 11,8 -nucleoRastro 1@0.8
-rotulo|r3|press.trailer.3|2.4
-# --- Cierre: la sala que florece, la ola de zona, la vista de K9 y el título
-plano|15-florece|L3|@L|0.5|4.5|-nucleoBloomAt 1.0 -nucleoFeet 46,21
-plano|16-ola|G4|@G|2.4|3.0|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 30,11
-plano|17-k9|K9|@K|1.5|4.0|-nucleoFeet 27,20 -nucleoSit 1
-titulo|18-titulo|||1.0|5.5|
+# desde: tiempo de captura en que empieza la grabación. Todos sin HUD e invulnerables.
+# Rótulos encima del juego: -nucleoCaptionOver <clave loc> (-nucleoCaptionIn/-nucleoCaptionFor), etiqueta pequeña en la
+# esquina: -nucleoLabel <clave | @zone | @room>. -nucleoBossHud deja la barra del jefe.
+#
+# --- Acto 1: arranque tranquilo, sin texto (tema de la Grieta, 64 BPM: 24 pulsos = 6 compases)
+musica|a|theme_grieta|0|1.5|1.2|64
+plano|01-pueblo|P2||0.8|5b|i1.0o0.15|-nucleoFeet 11,13 -nucleoPilot guion -nucleoGuion Wait:0.4,WalkTo:42
+plano|02-borde|P3||0.8|4b|i0.15o0.15|-nucleoFeet 8,11 -nucleoPilot guion -nucleoGuion Wait:0.3,WalkTo:19
+plano|03-campamento|G1|@G|1.0|4b|i0.15o0.15|-nucleoAt 19,3 -nucleoFlags campamento:montado;G11:boss -nucleoRastros 4,11,12,13 -nucleoPilot campamento
+plano|04-purifica|G4|@G|0.8|5b|i0.15o0.15|-nucleoFeet 30,11 -nucleoPilot guion -nucleoGuion Wait:0.2,WalkTo:33,Charge:1.4,Wait:3
+plano|05-raiz-madre|G6|@G|0.8|6b|i0.15o1.2|-nucleoPurified G6 -nucleoLifeAge 3 -nucleoFlags G11:boss -nucleoLifeNear -nucleoFeet 24,11 -nucleoPilot guion -nucleoGuion Wait:0.4,WalkLeftTo:19
+negro|n1|0.333
+# --- Acto 2: el contenido, al compás (Serpiente de cristal, fase 2, 90 BPM: 72 pulsos = 18 compases)
+musica|b|boss_serpiente_2|0|0|0.12|90
+plano|10-z-bosque|B4|@B|0.8|4b|-|-nucleoPurified B4 -nucleoLifeAge 3 -nucleoFlags B10:boss -nucleoLifeNear -nucleoCaptionOver press.trailer.zonas -nucleoCaptionIn 0.2 -nucleoCaptionFor 2.4 -nucleoLabel @zone
+plano|11-z-lagos|L3|@L|0.8|2b|-|-nucleoPurified L3 -nucleoLifeAge 3 -nucleoFlags L8:boss -nucleoLifeNear -nucleoFeet 46,21 -nucleoPilot guion -nucleoGuion WalkTo:54 -nucleoLabel @zone
+plano|12-z-aguas|M6|@M|0.8|2b|-|-nucleoPurified M6 -nucleoLifeAge 3 -nucleoFlags M3:boss -nucleoLifeNear -nucleoLabel @zone
+plano|13-z-hornos|F3|@F|0.8|2b|-|-nucleoLifeNear -nucleoFeet 45,29 -nucleoPilot guion -nucleoGuion WalkTo:52 -nucleoLabel @zone
+plano|14-z-sima|S4|@S|0.8|2b|-|-nucleoPurified S4 -nucleoLifeAge 3 -nucleoFlags zona:S:curada -nucleoLifeNear -nucleoFeet 20,17 -nucleoPilot guion -nucleoGuion WalkTo:27 -nucleoLabel @zone
+plano|15-z-cornisa|K1|@K|0.8|2b|-|-nucleoLifeNear -nucleoFeet 50,8 -nucleoPilot guion -nucleoGuion WalkTo:70 -nucleoLabel @zone
+plano|16-z-ruinas|R2|@R|0.8|2b|-|-nucleoPurified R2 -nucleoLifeAge 3 -nucleoFlags R9:boss -nucleoLifeNear -nucleoFeet 45,12 -nucleoPilot guion -nucleoGuion WalkTo:53 -nucleoLabel @zone
+plano|17-z-pozo|H2|@H|0.8|2b|-|-nucleoFeet 10,107 -nucleoPilot guion -nucleoGuion WalkLeftTo:3,Wait:8 -nucleoLabel @zone
+plano|18-z-nucleo|N1|@H|0.8|2b|-|-nucleoLifeNear -nucleoLabel @zone
+plano|20-enemigos|F4|@F|0.6|4b|-|-nucleoFeet 13,8 -nucleoPilot guion -nucleoGuion WalkTo:17,Punch,Wait:0.25,Punch,Wait:0.25,Punch,Wait:0.25,Punch,Wait:0.25,Punch
+plano|30-h-embestida|G12|@K|0.6|3b|-|-nucleoPurified G12 -nucleoLifeAge 3 -nucleoFlags G11:boss -nucleoFeet 22,8 -nucleoPilot guion -nucleoGuion WalkTo:25,Ram:1,Wait:2 -nucleoCaptionOver press.trailer.habilidades -nucleoCaptionFor 2.0 -nucleoLabel inv.power.FUERZA.name
+plano|31-h-trepar|K6|@R|0.8|3b|-|-nucleoFeet 15,64 -nucleoPilot guion -nucleoGuion WallClimb:4 -nucleoLabel inv.power.TREPAR.name
+plano|32-h-nadar|G10|@L|0.6|3b|-|-nucleoPurified G10 -nucleoLifeAge 3 -nucleoFlags G11:boss -nucleoLifeNear -nucleoFeet 6,13 -nucleoPilot guion -nucleoGuion ClimbDown:0.8,WalkTo:24 -nucleoLabel inv.power.AGUA.name
+plano|33-h-setas|B2|@S|0.6|3b|-|-nucleoPurified B2 -nucleoLifeAge 3 -nucleoFlags B10:boss -nucleoLifeNear -nucleoFeet 24,22 -nucleoPilot guion -nucleoGuion WalkTo:31,Wait:3 -nucleoLabel inv.power.SETAS.name
+plano|34-h-lianas|B3|@B|0.6|2b|-|-nucleoFeet 36,18 -nucleoPilot guion -nucleoGuion WalkTo:39,ClimbUp:60 -nucleoLabel inv.power.LIANAS.name
+plano|35-h-pisoton|F3|@F|0.8|2b|-|-nucleoFeet 27,30 -nucleoPilot guion -nucleoGuion WalkTo:31,Stomp:0.3,Wait:1 -nucleoLabel inv.power.PISOTON.name
+plano|40-rastro|K2|@K|0.8|8b|-|-nucleoFeet 18,13 -nucleoRastro 14@0.4 -nucleoCaptionOver press.trailer.rastros -nucleoCaptionIn 0.3 -nucleoCaptionFor 3.0
+plano|50-j-capataz|F6|@F|2.0|4b|-|-nucleoFeet 20,24 -nucleoPilot combate -nucleoBossHud -nucleoCaptionOver press.trailer.jefes -nucleoCaptionFor 2.2
+plano|51-j-serpiente|L8|@L|3.0|4b|-|-nucleoPilot combate -nucleoBossHud
+plano|53-j-centinela|R9|@R|2.5|4b|-|-nucleoPilot combate -nucleoBossHud -nucleoBossHealth 55
+plano|54-j-ahogado|M3|@M|2.5|4b|-|-nucleoPilot combate -nucleoBossHud -nucleoBossHealth 32
+plano|55-j-sombra|N2|@H|3.0|8b|-|-nucleoPilot combate -nucleoBossHud -nucleoBossHealth 36
+negro|n2|0.5
+# --- Acto 3: baja; el mundo despierta y el título (Lagos Turquesa vivo, 84 BPM: 28 pulsos = 7 compases)
+musica|c|theme_lagos_viva|0|0.6|3.0|84
+plano|60-florece|L3|@L|0.5|8b|i0.4o0.15|-nucleoBloomAt 1.0 -nucleoFeet 46,21 -nucleoCaptionOver press.trailer.mundo -nucleoCaptionIn 0.4 -nucleoCaptionFor 2.6
+plano|61-ola|G4|@G|2.4|4b|i0.15o0.15|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 30,11
+plano|62-final|B2|@B|0.8|8b|i0.15o0.6|-nucleoPurified B2 -nucleoLifeAge 3 -nucleoFlags B10:boss -nucleoLifeNear -nucleoFeet 27,22 -nucleoPilot guion -nucleoGuion Wait:0.6,WalkTo:35
+titulo|70-titulo|||1.0|8b|i0.8o1.5
