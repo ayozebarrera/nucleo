@@ -209,5 +209,29 @@ namespace Nucleo.Tests
                 Assert.That(n, Is.LessThanOrEqualTo(cfg.maxCrittersPerRoom), b.biome);
             }
         }
+
+        // fauna-2 (production/roadmap-pendientes.md section 1, point 3): what was weak is readable now
+        [Test]
+        public void VidaJson_Fauna2_SwiftsHaveTheirOwnModelAndCross_DarkFaunaHasALightEdge()
+        {
+            var cfg = LifeConfig.FromJson(File.ReadAllText("Assets/Nucleo/Data/Resources/vida.json"));
+            var swift = cfg.Species("vencejo-ruinas");
+            Assert.That(swift.model, Is.EqualTo("vencejo"), "the swift has its own scythe-winged model");
+            Assert.That(swift.perch, Is.EqualTo("cross"), "no Ruinas room has open sky: circling swifts never appeared");
+            foreach (var id in new[] { "escarabajo", "escarabajo-brasa", "murcielago-racimo", "salamandra-pared", "pez" })
+            {
+                var sp = cfg.Species(id);
+                Assert.That(sp.edge, Is.Not.Empty, id + " keeps an outline in the dark");
+                Assert.That(sp.edgeWidth, Is.GreaterThan(0f).And.LessThanOrEqualTo(0.2f), id);
+            }
+        }
+
+        [Test]
+        public void Validate_EdgeWithoutWidth_IsReported()
+        {
+            var sp = Fish(); sp.edge = "1c1924"; sp.edgeWidth = 0f;
+            var cfg = new LifeConfig { maxCrittersPerRoom = 8, species = new[] { sp } };
+            Assert.That(cfg.Validate(), Has.Some.Contains("edgeWidth"));
+        }
     }
 }
