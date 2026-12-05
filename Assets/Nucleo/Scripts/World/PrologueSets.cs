@@ -158,8 +158,9 @@ namespace Nucleo.World
         const string LabGlowColor = "5fb3a3";
         const float LabStorey = 0.9f, BellLanternK = 0.75f;
 
-        /// <summary>A round light in three flat steps that flickers (NucleoLight mode 7), additive. Kept for the Aguas
-        /// muertas (HaloMat) and the Núcleo's light from below (PutUnderglow); emitters glow from their shape (RoomView.Emitters.cs).</summary>
+        /// <summary>A round light in three flat steps that flickers (NucleoLight mode 7), additive. Kept only for the
+        /// Pozo's and the Núcleo's light from below (PutUnderglow); every emitter, the Aguas' algae, pods and jellies
+        /// included, glows from its shape (RoomView.Emitters.cs, EmitterLight).</summary>
         Material StepGlow(float intensity, string hex = "f5b45c")
         {
             var m = new Material(kit.fog);

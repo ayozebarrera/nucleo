@@ -37,6 +37,7 @@
 2e. **Auditoría de lo que se ve «programado»** **[HECHA 2026-12-05: production/qa/evidence/auditoria/auditoria.md, 16 hallazgos]**. Arreglos por tandas:
    - Salto de G11 como ascensor: **HECHO** y fusionado.
    - Halos redondos, Fragua en diana y rayos cruzados: **[en marcha, rama luces-emisor]**. Los rayos se conservan: solo una dirección por sala y sin tapar la tierra.
+   - Halos de Aguas muertas (algas con luz en el tallo y brillo en la línea del agua, vainas y medusas con luz de su silueta, cada una con su ritmo): **[hecho en la rama halos-agua, sin fusionar]**.
    - Ambiente bajo el agua (burbujas, lodo, cáusticas, superficie desde abajo, medusas dentro del agua y prueba de distorsión del gólem): **[en marcha, rama bajo-agua]**.
    - Después: venas de corrupción (4), muertes de jefe y efectos por zona (6 y 7), mesas clonadas y fondos (8, 14), serpiente rígida y cabeza que atraviesa islotes (12).
    - Regla del proyecto: la velocidad (docs/preferencias-desarrollador.md).

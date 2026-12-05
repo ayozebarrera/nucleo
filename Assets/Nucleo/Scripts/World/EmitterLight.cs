@@ -272,6 +272,105 @@ namespace Nucleo.World
             return Build("EmitterShimmer", v, uv, g, t);
         }
 
+        /// <summary>
+        /// The centre line and half-width of a hanging strand (<see cref="Nucleo.VisualTest.ProcMesh.Strand(int, float, float, float, float)"/>,
+        /// same arguments) seen from the front once turned by <paramref name="rot"/>: one point per ring of the strand,
+        /// from where it hangs (the origin) to its tip. The algae's light is drawn along it (halos-agua).
+        /// </summary>
+        public static void StrandLine(int seed, float length, float radius, float sway, float tipLength, Quaternion rot, List<Vector2> line, List<float> halfW)
+        {
+            line.Clear(); halfW.Clear();
+            int segs = Mathf.Max(2, Mathf.CeilToInt(length / 0.25f));
+            if (tipLength > 0f) segs += 2;
+            for (int i = 0; i <= segs; i++)
+            {
+                float y = length * i / segs, k = i / (float)segs;
+                float r = radius * Mathf.Lerp(Nucleo.VisualTest.ProcMesh.StrandTopScale, Nucleo.VisualTest.ProcMesh.StrandTipScale, k);
+                if (tipLength > 0f && y > length - tipLength)
+                    r = radius * Mathf.Lerp(Nucleo.VisualTest.ProcMesh.StrandTipScale, Nucleo.VisualTest.ProcMesh.StrandPointScale, (y - (length - tipLength)) / tipLength);
+                var o = Nucleo.VisualTest.ProcMesh.StrandOffset(seed, y, sway);
+                var c = rot * new Vector3(o.x, y, o.y);
+                line.Add(new Vector2(c.x, c.y)); halfW.Add(r);
+            }
+        }
+
+        /// <summary>The flat band (0 = root) of a stalk's segment <paramref name="seg"/> of <paramref name="segs"/>, cut
+        /// into <paramref name="bands"/>.</summary>
+        public static int StalkBand(int seg, int segs, int bands) => Mathf.Clamp(Mathf.FloorToInt((seg + 0.5f) / Mathf.Max(1, segs) * bands), 0, Mathf.Max(0, bands - 1));
+
+        /// <summary>A stalk band's phase: the emitter's own, run behind by <c>def.ripple</c> per band down the stalk.</summary>
+        public static float StalkPhase(float phase, int band, EmitterLightDef def) => Mathf.Repeat(phase + band * def.ripple, 1f);
+
+        /// <summary>
+        /// The light of a glowing stalk (an alga, a jelly's strand; halos-agua): the light lives in the strand itself, not
+        /// in a disc round it. A bright core <c>def.coreWidth</c> m to each side of its centre <paramref name="line"/> (at
+        /// depth <paramref name="coreZ"/>, in front of the strand) and, if <paramref name="grown"/>, the strand's own width
+        /// (<paramref name="halfW"/>) grown by each of <c>def.steps</c> (outer first, at <paramref name="glowZ"/>, behind
+        /// it). Cut down its length into the flat bands of <c>def.along</c> (each band's light a share, brightest at the
+        /// tips for algae), each band a step behind in phase (<c>def.ripple</c>), so the dip runs down the stalk.
+        /// </summary>
+        public static Mesh Stalk(IList<Vector2> line, IList<float> halfW, EmitterLightDef def, Vector2 rhythm, float coreZ, float glowZ, bool grown = true)
+        {
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var g = new List<Vector4>(); var t = new List<int>();
+            int rows = Mathf.Min(line.Count, halfW.Count);
+            if (rows < 2) return Build("EmitterStalk", v, uv, g, t);
+            int bands = def.along != null && def.along.Length > 0 ? def.along.Length : 1;
+            // each row's sideways normal (averaged over its two segments, so the quads meet without gaps)
+            var nrm = new Vector2[rows];
+            for (int r = 0; r < rows; r++)
+            {
+                var d = line[Mathf.Min(rows - 1, r + 1)] - line[Mathf.Max(0, r - 1)];
+                nrm[r] = d.sqrMagnitude < 1e-10f ? Vector2.right : new Vector2(-d.y, d.x).normalized;
+            }
+            void Layer(float extra, bool core, float gain, float z)
+            {
+                if (gain <= 0f) return;
+                for (int r = 0; r < rows - 1; r++)
+                {
+                    int band = StalkBand(r, rows - 1, bands);
+                    float share = def.along != null && def.along.Length > 0 ? def.along[band] : 1f;
+                    if (share <= 0f) continue;
+                    var ph = new Vector2(rhythm.x, StalkPhase(rhythm.y, band, def));
+                    int b = v.Count;
+                    for (int q = 0; q < 2; q++)
+                    {
+                        float w = core ? extra : halfW[r + q] + extra;
+                        var c = line[r + q]; var n = nrm[r + q] * w;
+                        v.Add(new Vector3(c.x - n.x, c.y - n.y, z)); v.Add(new Vector3(c.x + n.x, c.y + n.y, z));
+                        for (int k = 0; k < 2; k++) { uv.Add(ph); g.Add(new Vector4(gain * share, 0f, 0f, 0f)); }
+                    }
+                    t.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
+                }
+            }
+            int n0 = grown && def.steps != null ? def.steps.Length : 0;
+            for (int s = n0 - 1; s >= 0; s--)
+                Layer(def.steps[s], false, def.gains != null && s < def.gains.Length ? def.gains[s] : 0.3f, glowZ);
+            if (def.coreWidth > 0f) Layer(def.coreWidth, true, def.coreGain, coreZ);
+            return Build("EmitterStalk", v, uv, g, t);
+        }
+
+        /// <summary>
+        /// Light inside a body (a jelly's bell; halos-agua): its outline shrunk toward <paramref name="centre"/> to each
+        /// share of <c>def.inner</c> (outer first) and dropped by up to <paramref name="drop"/> m (the light sits low in the
+        /// bell), each a flat fan adding its <c>def.innerGains</c>: stacked, the middle of the bell is the brightest, in flat
+        /// steps of the bell's own shape.
+        /// </summary>
+        public static Mesh Inner(IList<Vector2> outline, Vector2 centre, EmitterLightDef def, Vector2 rhythm, float drop = 0f)
+        {
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var g = new List<Vector4>(); var t = new List<int>();
+            int n = def.inner == null ? 0 : def.inner.Length;
+            for (int s = 0; s < n; s++)
+            {
+                float k = def.inner[s], gain = def.innerGains != null && s < def.innerGains.Length ? def.innerGains[s] : 0.3f;
+                if (k <= 0f || gain <= 0f) continue;
+                var c = centre + Vector2.down * drop * (1f - k);
+                var o = new Vector2[outline.Count];
+                for (int i = 0; i < o.Length; i++) o[i] = c + (outline[i] - centre) * k;
+                Fan(o, c, gain, rhythm, v, uv, g, t);
+            }
+            return Build("EmitterInner", v, uv, g, t);
+        }
+
         static void Fan(IList<Vector2> o, Vector2 centre, float gain, Vector2 rhythm, List<Vector3> v, List<Vector2> uv, List<Vector4> g, List<int> t)
         {
             int b = v.Count;
