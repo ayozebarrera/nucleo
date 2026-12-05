@@ -111,10 +111,21 @@ r.save({"1": "F3.2", "2": "F6.1"}, mapxy=(15, 5),
 r = Room("F6", "El Capataz", 60, 28)
 cave(r, 1, 6, 58, 24, top=3, bottom=0, seed=6)
 r.carve(1, 20, 58, 24)
+# salas-repetitivas.md P10: an arena with a shape. Two crucibles sunk in the floor at the sides (1 m deep; ForemanBoss
+# reads them from this floor row: they fill with molten slag and empty at a fixed rhythm, he keeps to the floor between
+# them and shoves the golem toward them) and a high walkway in the middle, hung on two chains, 5 m over the floor (he
+# walks under it; out of reach of the charge and the slag waves, not of the slag from the vault).
+r.carve(5, 25, 10, 25).carve(49, 25, 54, 25)            # the crucibles
+r.fill(25, 19, 34, 19)                                  # the walkway
+r.fill(21, 7, 24, 7).fill(35, 7, 38, 7)                 # the chains' brackets in the vault
+r.fill(23, 8, 24, 24, "v").fill(35, 8, 36, 24, "v")     # the chains, from the vault to the floor, beside the walkway
 r.put(30, 24, "B")
 r.door_side("L", 22, 24, "1").door_side("R", 22, 24, "2")
 r.save({"1": "F4.2", "2": "F5.1"}, gives=["CARGA"], boss=True, mapxy=(18, 5), scene="taller",
-       note="Jefe de los Hornos: El Capataz (docs/enemigos.md). Da Carga profunda: limpia las raíces profundas.")
+       note="Jefe de los Hornos: El Capataz (docs/enemigos.md). Da Carga profunda: limpia las raíces profundas. "
+            "La fragua: dos crisoles hundidos en el suelo que se llenan de escoria fundida y se vacían a ritmo fijo, "
+            "y una pasarela alta en medio, colgada de dos cadenas. El Capataz empuja hacia los crisoles; plantado, el "
+            "gólem no se deja empujar.")
 
 # ---------------------------------------------------------------- F5: the moulds of the golems
 r = Room("F5", "Moldes de los gólems", 60, 40)
@@ -124,9 +135,25 @@ r.fill(44, 1, 45, 36, "D").put(57, 35, "K")            # the mould the giant cam
 r.carve(50, 1, 53, 6)
 r.fill(48, 6, 49, 6).fill(54, 6, 55, 6).fill(51, 1, 52, 35, "v")           # a chain up to the vent (the top door)
 r.door_side("L", 33, 35, "1").door_side("T", 50, 53, "2")
-r.save({"1": "F6.2", "2": "F9.1"}, rastros=[dict(id="9", x=6, row=35)], gives=["FRAGMENTO"], mapxy=(20, 4),
+r.door_side("R", 33, 35, "3")                          # salas-repetitivas.md § 3 (N3): on, behind the roots, to the empty mould
+r.save({"1": "F6.2", "2": "F9.1", "3": "F10.1"}, rastros=[dict(id="9", x=6, row=35)], gives=["FRAGMENTO"], mapxy=(20, 4),
        note="Los moldes de los gólems: aquí se cuenta qué es el gigante. El molde de donde salió está tapado por "
             "raíces profundas (se abre nada más ganar la Carga): fragmento.")
+
+# ---------------------------------------------------------------- F10: the empty mould (optional, no reward)
+# salas-repetitivas.md § 3, N3 "El molde vacío": past the deep roots of F5 (CARGA), the mould the giant came out of, a
+# hollow his shape in the floor of a small cast-house. Pressing down in it the golem lies down and the heartbeat sounds
+# (RoomDef.seat, ZoneGame.Asiento.cs). A moment without text; nothing to collect.
+r = Room("F10", "El molde vacío", 40, 22)
+cave(r, 1, 7, 38, 18, top=2, bottom=0, seed=10)
+r.carve(1, 14, 38, 18)
+r.carve(15, 19, 21, 19)                                # the mould: the golem's length sunk in the floor
+r.fill(13, 17, 14, 18).fill(22, 17, 23, 18)            # the mould's lips, cast in the same stone
+r.door_side("L", 16, 18, "1")
+r.save({"1": "F5.3"}, mapxy=(22, 5), scene="taller",
+       seat=dict(x=18, row=19, curl=1.0, sound="core_heartbeat", beat=1.6, viewX=0.0, viewY=0.0, verb="lie"),
+       note="El molde vacío: la casa de fundición del molde del gigante, su forma hundida en el suelo. Tumbándose en "
+            "él (abajo) se oye el latido. Sin texto ni premio.")
 
 # ---------------------------------------------------------------- F9: the vent (towards La Cornisa)
 r = Room("F9", "Respiradero", 16, 70)
@@ -215,7 +242,7 @@ def zone_checks():
 
 
 def main():
-    plan = [(rid, BASE) for rid in ("F1", "F2", "F3", "F4", "F6", "F7", "F8")] + [("F5", AFTER), ("F5", BASE), ("F9", AFTER)]
+    plan = [(rid, BASE) for rid in ("F1", "F2", "F3", "F4", "F6", "F7", "F8")] + [("F5", AFTER), ("F5", BASE), ("F9", AFTER), ("F10", AFTER)]
     extra, lines = zone_checks()
     print("Llaves de zona")
     print("\n".join(lines))

@@ -276,6 +276,7 @@ namespace Nucleo.World
         public void MakeCorpse()
         {
             corpse = true;
+            OpenPit(false); // beaten before: the slabs lie broken in the pit, the core's light warm (P10)
             if (col != null) col.enabled = false;
             if (flip != null) flip.gameObject.SetActive(false);
         }
@@ -293,7 +294,128 @@ namespace Nucleo.World
             Debug.Log($"[Shadow] defeated t={Time.time:F2}");
         }
 
-        void OnDestroy() => ClearAttacks();
+        void OnDestroy() { if (pitRoot != null) Destroy(pitRoot); ClearAttacks(); }
+
+        // ------------------------------------------------------------------ the core's slabs (salas-repetitivas.md P10)
+        // N2's floor is the core itself: three slabs over a pit in the middle of the arena. The shift into
+        // ShadowConfig.floorBreakPhase breaks them (ShadowBrain.FloorBroke): they fall in, the core's red glow shows below
+        // and the rest of the fight is on two banks; the open pit burns (ShadowConfig.pitHearts).
+        GameObject pitRoot;
+        readonly List<(Transform t, GameObject solid, Vector3 v, float spin)> slabs = new();
+        Material slabRock, coreMat;
+        float pitMin = float.NaN, pitMax = float.NaN, pitHurtCd, pitFallT = -1f;
+
+        /// <summary>The pit under the core's slabs, world x of its edges (read from the room's floor by ZoneGame). Builds the
+        /// three slabs over it (solid until the floor breaks) and the core's glow at its bottom.</summary>
+        public void SetPit(float x0, float x1)
+        {
+            if (x1 <= x0) return;
+            pitMin = x0; pitMax = x1;
+            brain.SetPit(x0, x1);
+            brain.FloorBroke += OnFloorBroke;
+            pitRoot = new GameObject("LosasDelNucleo");
+            // the heart's hall rock (Biomes/nucleo.json "heartRock"), the core's red light through its cracks
+            slabRock = Mat("2b0f0c", "4b1b15", "722920", "9b382b");
+            slabRock.SetFloat("_CrackGlow", 0.6f);
+            slabRock.SetColor("_CrackColor", NucleoPalette.Hex("ff3a1a"));
+            slabRock.SetVector("_CrackPulse", new Vector4(1.4f, 0.5f, 1.2f, 0f));
+            coreMat = Mat("3a0804", "a01a0c", "ff4a1a", "ffb080");
+            coreMat.SetColor("_Emission", NucleoPalette.Hex("ff3a1a") * 1.4f);
+            // the core showing at the bottom of the pit: glowing red stone, packed
+            var glowT = new GameObject("Nucleo").transform; glowT.SetParent(pitRoot.transform, false);
+            float w = x1 - x0;
+            glowT.position = new Vector3((x0 + x1) * 0.5f, floorY - 2f, 0f);
+            int n = Mathf.Max(3, Mathf.RoundToInt(w * 1.2f));
+            for (int i = 0; i < n; i++)
+            {
+                float u = (i + 0.5f) / n - 0.5f;
+                Put(glowT, i % 3 == 0 ? "Pebble_Round_1" : i % 3 == 1 ? "rock_smallA" : "Pebble_Round_2", new Vector3(w / n * 1.6f, 0.35f + 0.12f * (i % 3), 1.4f),
+                    new Vector3(u * w, 0f, 0.3f * (i % 2) - 0.1f), Quaternion.Euler(0f, 41f * i, 0f), coreMat, true);
+            }
+            int k = 0;
+            foreach (var (s0, s1) in ArenaFloor.Slabs(x0, x1, 3))
+            {
+                var t = new GameObject("Losa").transform; t.SetParent(pitRoot.transform, false);
+                t.position = new Vector3((s0 + s1) * 0.5f, floorY - 0.5f, 0f);
+                var m = new GameObject("Mesh"); m.transform.SetParent(t, false);
+                m.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(9100 + k, new Vector3(s1 - s0 + 0.08f, 1.05f, 2.8f), 1, 0.05f);
+                m.AddComponent<MeshRenderer>().sharedMaterial = slabRock;
+                var solid = new GameObject("Solid"); solid.transform.SetParent(t, false);
+                solid.transform.localPosition = new Vector3(0f, 0f, 0.5f);
+                solid.AddComponent<BoxCollider>().size = new Vector3(s1 - s0, 1f, 3f);
+                slabs.Add((t, solid, Vector3.zero, 0f));
+                k++;
+            }
+            Debug.Log($"[Shadow] pit {x0:F0}..{x1:F0} slabs={slabs.Count}");
+        }
+
+        void OnFloorBroke()
+        {
+            Debug.Log($"[Shadow] slabs break t={Time.time:F2}");
+            game.Shake(0.5f);
+            Nucleo.Audio.NucleoAudio.Current?.Play(cfg.slabsSound, new Vector3((pitMin + pitMax) * 0.5f, floorY, 0f), cfg.slabsVolume);
+            OpenPit(true);
+        }
+
+        /// <summary>Breaks the slabs: they drop into the pit (<paramref name="animate"/>) or lie broken at its bottom.</summary>
+        void OpenPit(bool animate)
+        {
+            for (int i = 0; i < slabs.Count; i++)
+            {
+                var (t, solid, _, _) = slabs[i];
+                if (solid != null) Destroy(solid);
+                if (animate)
+                {
+                    slabs[i] = (t, null, new Vector3((i - 1) * 0.6f, 1.6f + 0.5f * (i % 2), 0f), (i - 1) * 90f + 40f);
+                    game.Fx.Play("wall-break", t.position + Vector3.up * 0.3f, 1.3f, i % 2 == 0, -1.2f);
+                }
+                else
+                {
+                    // broken at the bottom, tilted, half sunk in the core's glow
+                    t.position = new Vector3(t.position.x, floorY - 1.75f, 0.6f);
+                    t.localRotation = Quaternion.Euler(0f, 0f, (i - 1) * 24f + 8f);
+                    t.localScale = new Vector3(0.8f, 0.7f, 0.8f);
+                    slabs[i] = (t, null, Vector3.zero, 0f);
+                }
+            }
+            if (animate) pitFallT = 0f;
+        }
+
+        void TickPit(float dt)
+        {
+            if (pitRoot == null) return;
+            pitHurtCd -= dt;
+            // the core pulses; warm and calm once the shadow is gone
+            bool calm = corpse || defeatT >= 0f;
+            var tint = calm ? NucleoPalette.Hex("ffb060") : NucleoPalette.Hex("ff3a1a");
+            coreMat.SetColor("_Emission", tint * ((brain.FloorBroken || corpse ? 1.6f : 0.9f) + 0.4f * Mathf.Sin(life * 2.3f)));
+            if (pitFallT >= 0f && pitFallT < 1.2f)
+            {
+                pitFallT += dt;
+                for (int i = 0; i < slabs.Count; i++)
+                {
+                    var (t, solid, v, spin) = slabs[i];
+                    v.y -= 30f * dt;
+                    var p = t.position + v * dt;
+                    float bottom = floorY - 1.75f;
+                    if (p.y < bottom) { p.y = bottom; v = Vector3.zero; spin = 0f; }
+                    t.position = p;
+                    t.localRotation *= Quaternion.Euler(0f, 0f, spin * dt);
+                    if (p.y <= bottom && t.localScale.x > 0.81f) t.localScale = new Vector3(0.8f, 0.7f, 0.8f);
+                    slabs[i] = (t, solid, v, spin);
+                }
+            }
+            if (calm || !brain.FloorBroken) return;
+            // the open pit burns: thrown back up toward the nearer bank
+            var heat = new Rect(pitMin, floorY - 2f, pitMax - pitMin, cfg.pitHeat);
+            if (BossHazards.Active) BossHazards.Report(Time.frameCount, 30, heat, 0f, 0.2f);
+            if (pitHurtCd <= 0f && heat.Overlaps(HeroRect()))
+            {
+                pitHurtCd = 0.5f;
+                game.HurtPlayer((pitMin + pitMax) * 0.5f, cfg.pitHearts);
+                game.Fx.Play("hit-spark", new Vector3(game.PlayerPosition.x, floorY - 1.6f, 0f), 1f, false, -1.3f);
+            }
+        }
 
         void ClearAttacks()
         {
@@ -326,6 +448,7 @@ namespace Nucleo.World
             if (game == null || brain == null || body == null || corpse) return;
             float dt = Time.deltaTime;
             life += dt; flash -= dt; hurtCd -= dt;
+            TickPit(dt);
             if (defeatT >= 0f) { UpdateDefeat(dt); return; }
             if (killAt > 0f && engaged && life >= killAt) { brain.Hit(1000f); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
 

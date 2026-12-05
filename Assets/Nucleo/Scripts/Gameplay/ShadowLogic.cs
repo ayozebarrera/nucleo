@@ -86,6 +86,18 @@ namespace Nucleo.Gameplay
         /// <summary>Seed of his choices (the same fight every run).</summary>
         public int seed = 20261205;
 
+        [Header("The core's floor (salas-repetitivas.md P10: N2's three slabs over the pit break when he shows this phase)")]
+        /// <summary>Phase whose shift breaks the slabs (0 = never). The fight after it is on two banks.</summary>
+        public int floorBreakPhase = 3;
+        /// <summary>Height (m) of his leap off the breaking slabs to the nearer bank during the shift.</summary>
+        public float pitLeapApex = 2.6f;
+        /// <summary>Hearts the core's heat takes in the open pit, and how high over the pit's bottom it burns (m).</summary>
+        public int pitHearts = 1;
+        public float pitHeat = 1.2f;
+        /// <summary>Sound of the slabs breaking.</summary>
+        public string slabsSound = "hatch_break";
+        public float slabsVolume = 1f;
+
         [Header("Sounds (Assets/Audio/Sfx clip names and volumes; tools/audio/synth/gen_jefes_sfx.py)")]
         /// <summary>Punch telegraph.</summary>
         public string punchTellSound = "tell_sombra_punch";
@@ -170,6 +182,28 @@ namespace Nucleo.Gameplay
     /// <summary>Geometry of the fight (pure).</summary>
     public static class ShadowRules
     {
+        /// <summary>True when a shift into <paramref name="shownPhase"/> breaks the core's slabs (P10: phase 3 by default).</summary>
+        public static bool FloorBreaks(int shownPhase, int breakPhase) => breakPhase > 0 && shownPhase >= breakPhase;
+
+        /// <summary>Feet x moved out of the pit [<paramref name="pitMin"/>, <paramref name="pitMax"/>] to the nearer bank,
+        /// keeping <paramref name="half"/> (half his body) on firm floor; x already on a bank is returned as is.</summary>
+        public static float OffPit(float x, float pitMin, float pitMax, float half)
+        {
+            float lo = pitMin - half, hi = pitMax + half;
+            if (x <= lo || x >= hi) return x;
+            return x - lo <= hi - x ? lo : hi;
+        }
+
+        /// <summary>A step from <paramref name="from"/> to <paramref name="to"/> that stays on the bank it started on (he
+        /// does not walk into the pit; the leap, the charge and the stomp cross it).</summary>
+        public static float KeepBank(float from, float to, float pitMin, float pitMax, float half)
+        {
+            float lo = pitMin - half, hi = pitMax + half;
+            if (from <= lo + 0.001f) return Mathf.Min(to, lo);
+            if (from >= hi - 0.001f) return Mathf.Max(to, hi);
+            return to;
+        }
+
         /// <summary>Phase (1..3) for <paramref name="health"/>.</summary>
         public static int PhaseFor(float health, ShadowConfig c) => health <= c.phase3Health ? 3 : health <= c.phase2Health ? 2 : 1;
 
@@ -270,6 +304,8 @@ namespace Nucleo.Gameplay
     /// Dormant         → Walk             (Engage)
     /// Walk            → Shift            (the phase went up since he last showed it; once per phase)
     /// Shift           → Walk             (phaseShiftTime over; the first attack of the new phase is its new move)
+    ///                                     (the shift into floorBreakPhase breaks N2's slabs: FloorBroke; he leaps to the
+    ///                                      nearer bank and keeps to the banks after: walk and punch stop at the edge)
     /// Walk            → *Telegraph       (timer out; options by distance and phase, never the same twice in a row)
     /// PunchTelegraph  → Punch            → PunchRecover   (Punched at the lunge)
     /// StompTelegraph  → StompAir         → StompRecover   (Stomped on landing: shockwaves)
@@ -293,6 +329,7 @@ namespace Nucleo.Gameplay
         bool hasLast, firstOfPhase;
         readonly PunishWindow window;
         int floorParity;
+        float pitMin = float.NaN, pitMax = float.NaN, leapFrom, leapTo;
 
         /// <summary>Feet x.</summary>
         public float X { get; private set; }
@@ -342,6 +379,13 @@ namespace Nucleo.Gameplay
         public float PunchX => X + Facing * (c.bodyWidth * 0.5f + c.punchReach * 0.5f);
         /// <summary>Forces every attack to be this one (captures).</summary>
         public ShadowAttack? Forced;
+        /// <summary>True when the arena has a pit under slabs (N2, <see cref="SetPit"/>).</summary>
+        public bool HasPit => !float.IsNaN(pitMin);
+        /// <summary>True once the slabs broke (from the shift into <see cref="ShadowConfig.floorBreakPhase"/> on): the
+        /// fight is on two banks.</summary>
+        public bool FloorBroken { get; private set; }
+        /// <summary>The slabs break (once).</summary>
+        public event Action FloorBroke;
 
         /// <summary>The pisotón landed at x (shockwaves leave both ways).</summary>
         public event Action<float> Stomped;
@@ -369,13 +413,29 @@ namespace Nucleo.Gameplay
         /// <summary>The hero came close: the fight starts.</summary>
         public void Engage() { if (State == ShadowState.Dormant) Enter(ShadowState.Walk); }
 
+        /// <summary>The pit under the core's slabs, world x of its edges (N2: read from the room, Gameplay/ArenaFloor.cs).</summary>
+        public void SetPit(float min, float max) { if (max > min) { pitMin = min; pitMax = max; } }
+
+        float Half => c.bodyWidth * 0.5f;
+
+        float Bank(float x) => FloorBroken ? Mathf.Clamp(ShadowRules.OffPit(x, pitMin, pitMax, Half), minX, maxX) : x;
+
+        float Step(float from, float to) => FloorBroken ? ShadowRules.KeepBank(from, to, pitMin, pitMax, Half) : to;
+
+        void BreakFloor()
+        {
+            if (!HasPit || FloorBroken || !ShadowRules.FloorBreaks(ShownPhase, c.floorBreakPhase)) return;
+            FloorBroken = true;
+            FloorBroke?.Invoke();
+        }
+
         /// <summary>Starts the fight at <paramref name="health"/> (captures of later phases). With
         /// <paramref name="phaseShown"/> that phase counts as shown; without it the shift into it plays first.</summary>
         public void SetHealth(float health, bool phaseShown = true)
         {
             if (State == ShadowState.Defeated) return;
             Health = Mathf.Clamp(health, 0.01f, 100f);
-            if (phaseShown) ShownPhase = Phase;
+            if (phaseShown) { ShownPhase = Phase; BreakFloor(); X = Bank(X); }
         }
 
         /// <summary>A punch: health goes down by <paramref name="amount"/>; returns true if that beat him.</summary>
@@ -426,13 +486,21 @@ namespace Nucleo.Gameplay
                     if (Phase > ShownPhase) { Shift(); break; }
                     Face(heroX);
                     float d = Mathf.Abs(heroX - X);
-                    if (d > c.keepDistance + 0.3f) X = Mathf.Clamp(X + Facing * c.walkSpeed * dt, minX, maxX);
+                    if (d > c.keepDistance + 0.3f) X = Step(X, Mathf.Clamp(X + Facing * c.walkSpeed * dt, minX, maxX));
                     nextAttack -= dt;
                     if (nextAttack <= 0f) Begin(Choose(heroX), heroX);
                     break;
                 }
                 case ShadowState.Shift:
-                    if (StateTime >= c.phaseShiftTime) { Enter(ShadowState.Walk); nextAttack = 0.4f; }
+                    if (!Mathf.Approximately(leapFrom, leapTo))
+                    {
+                        // the slabs give under him: he leaps to the nearer bank in the first half of the roar
+                        float k = Mathf.Clamp01(StateTime / Mathf.Max(0.05f, c.phaseShiftTime * 0.5f));
+                        X = Mathf.Lerp(leapFrom, leapTo, Mathf.SmoothStep(0f, 1f, k));
+                        Lift = ShadowRules.LeapLift(k, c.pitLeapApex);
+                        if (k >= 1f) { X = leapTo; Lift = 0f; leapFrom = leapTo; }
+                    }
+                    if (StateTime >= c.phaseShiftTime) { Lift = 0f; Enter(ShadowState.Walk); nextAttack = 0.4f; }
                     break;
                 case ShadowState.PunchTelegraph:
                     if (StateTime >= tel) { punchFrom = X; Enter(ShadowState.Punch); }
@@ -440,7 +508,7 @@ namespace Nucleo.Gameplay
                 case ShadowState.Punch:
                 {
                     float k = Mathf.Clamp01(StateTime / Mathf.Max(0.01f, c.punchActive));
-                    X = Mathf.Clamp(punchFrom + Facing * c.punchLunge * Mathf.Sqrt(k), minX, maxX);
+                    X = Step(punchFrom, Mathf.Clamp(punchFrom + Facing * c.punchLunge * Mathf.Sqrt(k), minX, maxX));
                     if (StateTime >= c.punchActive) Recover(c.punchRecover, ShadowState.PunchRecover);
                     break;
                 }
@@ -510,6 +578,9 @@ namespace Nucleo.Gameplay
             ShownPhase = Phase; firstOfPhase = true;
             window.Open();
             Enter(ShadowState.Shift);
+            leapFrom = leapTo = X;
+            BreakFloor();
+            if (FloorBroken) leapTo = Bank(X);
             PhaseShifted?.Invoke(ShownPhase);
         }
 
@@ -540,12 +611,13 @@ namespace Nucleo.Gameplay
                     Tel(c.punchTelegraph); Enter(ShadowState.PunchTelegraph);
                     break;
                 case ShadowAttack.Stomp:
-                    StompX = Mathf.Clamp(heroX, minX, maxX);
+                    StompX = Bank(Mathf.Clamp(heroX, minX, maxX));
                     Tel(c.stompTelegraph); Enter(ShadowState.StompTelegraph);
                     break;
                 case ShadowAttack.Charge:
                     ChargeEndX = ShadowRules.ChargeEnd(X, heroX, c.chargeOvershoot, wallMin, wallMax, c.chargeWallMargin + c.bodyWidth * 0.5f);
                     ChargeCrash = ShadowRules.ChargeCrashes(ChargeEndX, wallMin, wallMax, c.chargeWallMargin + c.bodyWidth * 0.5f);
+                    ChargeEndX = Bank(ChargeEndX); // he runs over the pit (a stride for him) but never stops in it
                     if (Mathf.Abs(ChargeEndX - X) > 0.1f) Facing = ChargeEndX > X ? 1 : -1;
                     Tel(c.chargeTelegraph); Enter(ShadowState.ChargeTelegraph);
                     break;

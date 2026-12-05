@@ -19,14 +19,17 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   F7   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
   F8   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
   F8   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
-  F5   [AGUA,CARGA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['K']
-  F5   [AGUA,CARGA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['K']
+  F5   [AGUA,CARGA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2', '3']  especiales ['K']
+  F5   [AGUA,CARGA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2', '3']  especiales ['K']
+  F5   [AGUA,CARGA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3']  especiales ['K']
   F5   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales []
-  F5   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['2']  especiales ['K']
+  F5   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['2', '3']  especiales ['K']
+  F5   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['2', '3']  especiales ['K']
   F9   [AGUA,CARGA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales []
   F9   [AGUA,CARGA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1']  especiales []
+  F10  [AGUA,CARGA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales []
 
-Escrito Assets/Nucleo/Data/Zones/hornos.json: 9 salas
+Escrito Assets/Nucleo/Data/Zones/hornos.json: 10 salas
 
 Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
   Sin PROBLEMAS (lianas al aire, bloqueos sin anclar, daño forzado, repisas en lianas).

@@ -103,6 +103,8 @@
   "hud.prompt.to": "para {0}",
   "hud.verb.talk": "hablar",
   "hud.verb.rest": "descansar",
+  "hud.verb.sit": "sentarse",
+  "hud.verb.lie": "tumbarse",
   "hud.verb.read": "leer",
   "hud.verb.vetas": "ver las vetas",
   "hud.dialogue.next": "{0}: seguir",

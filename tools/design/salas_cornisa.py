@@ -72,15 +72,33 @@ r.put(51, LO - 1, "m").put(52, LO - 1, "m")              # the low path's way ba
 r.put(87, LO - 1, "m").put(88, LO - 1, "m")              # the window: a mushroom up to each side
 r.put(99, LO - 1, "m").put(100, LO - 1, "m")
 r.put(60, U - 1, "m").put(61, U - 1, "m")                # the mushroom up the crag
+r.put(63, 3, "m").put(64, 3, "m")                        # salas-repetitivas.md § 3 (N1): a mushroom on top of the crag
+r.door_side("T", 65, 68, "3")                            # launches up past the lip of the vault to the giant's seat (K9)
 r.put(36, 3, "o").put(80, 1, "W").put(93, LO - 1, "q")
 r.door_side("L", U - 3, U - 1, "1").door_side("R", U - 3, U - 1, "2")
-r.save({"1": "K2.2", "2": "K4.1"}, rastros=[dict(id="13", x=160, row=8)], sky=True, mapxy=(17, 0), scene="llano",
+r.save({"1": "K2.2", "2": "K4.1", "3": "K9.1"}, rastros=[dict(id="13", x=160, row=8)], sky=True, mapxy=(17, 0), scene="llano",
        accept={"seta-sin-uso": "la seta del primer hueco es la salida del camino bajo (se entra pisoteando la raíz "
                                "seca): sin ella se llega a las mismas celdas, pero no se vuelve"},
        note="La cornisa que se desmorona: arriba, el borde roto al aire (huecos cortos, un risco que se sube con una "
             "seta y donde caza el draco, y la ventana donde se cayó la cornisa y se ve el valle); debajo, pegado a la "
             "pared, un camino bajo al abrigo (un escarabajo). El pisotón rompe los tramos de raíz seca del borde y baja; "
             "una seta al pie de cada hueco devuelve arriba.")
+
+# ---------------------------------------------------------------- K9: the giant's seat (optional, no reward)
+# salas-repetitivas.md § 3, N1 "El asiento del gigante": above K3, by the mushroom on top of the crag. The summit of La
+# Cornisa: a rock shaped like a seat at the edge of the cliff, the world far below (decor "vista": the back of the room
+# falls away). Pressing down at the seat the golem sits and the camera eases up toward the view (RoomDef.seat,
+# ZoneGame.Asiento.cs). No enemies, no reward, nothing to collect.
+r = Room("K9", "El asiento del gigante", 44, 22)
+r.carve(1, 1, 42, 20)
+r.fill(1, 14, 7, 20).fill(8, 17, 9, 20).fill(10, 19, 10, 20)    # the summit's rock, stepping down from the vault side
+r.fill(29, 19, 32, 20)                                           # the seat: a bench of rock...
+r.fill(33, 15, 34, 20).fill(35, 17, 35, 20)                      # ...and its back, a worn boulder
+r.door_side("B", 13, 16, "1")
+r.save({"1": "K3.3"}, sky=True, mapxy=(18, -1), decor=[dict(kind="vista", x=24, row=20)],
+       seat=dict(x=31, row=18, curl=0.5, viewX=5.0, viewY=2.5, viewTime=2.5, verb="sit"),
+       note="El asiento del gigante: la cima de La Cornisa, una roca con forma de asiento al borde del acantilado. "
+            "Pulsando abajo en ella el gólem se sienta y la cámara se abre hacia el mundo, abajo. Sin enemigos ni premio.")
 
 # ---------------------------------------------------------------- K4: the broken bridge (and the drop into the Hornos)
 r = Room("K4", "Puente roto", 60, 18)

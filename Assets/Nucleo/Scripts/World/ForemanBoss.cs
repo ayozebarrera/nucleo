@@ -46,8 +46,15 @@ namespace Nucleo.World
         Material basalt, head, arms, legs, slag, crystal, clean, cleanSlag, ember;
         float modelScale, floorY, minX, maxX, life, flash, defeatT = -1f, killAt = -1f, lean, yawDeg, fxT, lightK, hurtCd;
         int punchFrame = -1;
-        bool punchResult, engaged, hitThisAttack, corpse;
+        bool punchResult, engaged, hitThisAttack, corpse, shoveDone;
         ForemanState lastState = ForemanState.Dormant;
+        // The crucibles of F6 (salas-repetitivas.md P10): the basins in the floor, their molten slag and the fight clock
+        // that drives their fixed rhythm (ForemanRules.Crucible).
+        readonly List<(float x0, float x1)> crucibles = new();
+        readonly List<(Transform molten, Material mat)> crucibleLook = new();
+        CrucibleState[] crucibleState = Array.Empty<CrucibleState>();
+        GameObject crucibleRoot;
+        float fightT = -1f, crucibleHurtCd, crucibleFxT, cruFill;
         ZoneLightDef coolLight;
 
         /// <inheritdoc/>
@@ -383,7 +390,7 @@ namespace Nucleo.World
             ember.SetColor("_Emission", NucleoPalette.Hex("ff7a24") * 1.2f * (1f - k));
         }
 
-        void OnDestroy() { ClearAttacks(); if (!corpse && defeatT < 0f) ZoneLight.SetOverride(null, 0f); }
+        void OnDestroy() { if (crucibleRoot != null) Destroy(crucibleRoot); ClearAttacks(); if (!corpse && defeatT < 0f) ZoneLight.SetOverride(null, 0f); }
 
         void ClearAttacks() { foreach (var g in live) if (g != null) Destroy(g); live.Clear(); }
 
@@ -409,6 +416,7 @@ namespace Nucleo.World
             if (game == null || brain == null || anim == null || corpse) return;
             float dt = Time.deltaTime;
             life += dt; flash -= dt; hurtCd -= dt;
+            TickCrucibles(dt);
             if (defeatT >= 0f) { UpdateDefeat(dt); return; }
             if (killAt > 0f && engaged && life >= killAt) { brain.Hit(1000f); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
 
@@ -460,6 +468,28 @@ namespace Nucleo.World
                     fxT -= dt;
                     if (fxT <= 0f) { fxT = 0.16f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * 0.8f, floorY, 0f), 0.8f, brain.Facing > 0, -1.1f); }
                     if (ForemanRules.Touches(brain.X + brain.Facing * 0.3f, floorY, cfg.bodyWidth, cfg.chargeHurtHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.chargeHearts, cfg.damage));
+                    break;
+                case ForemanState.ShoveTelegraph:
+                    // digs his feet in, shoulder down, rearing back (salas-repetitivas.md P10)
+                    anim.Play("Walk", true); anim.Speed = 1.8f;
+                    targetLean = -12f * k; glow = 0.2f + 0.6f * k;
+                    Embers(0.2f - 0.1f * k, -1);
+                    break;
+                case ForemanState.Shove:
+                    anim.Play("Run", true); anim.Speed = 1.4f;
+                    targetLean = 30f; glow = 0.9f;
+                    ShoveContact();
+                    break;
+                case ForemanState.ShoveRecover:
+                    // after a push he straightens; bounced off a planted golem he reels back, dazed (the punish window)
+                    anim.Play("Idle", true); anim.Speed = 0.5f;
+                    if (brain.ShoveBlocked)
+                    {
+                        targetLean = -16f * (1f - rec) + Mathf.Sin(life * 8f) * 4f * (1f - rec);
+                        fxT -= dt;
+                        if (fxT <= 0f && rec < 0.8f) { fxT = 0.25f; game.Fx.Play("hit-spark", transform.position + new Vector3(Mathf.Sin(life * 9f) * 0.7f, cfg.height + 0.2f, 0f), 0.6f, Mathf.Cos(life * 9f) > 0f, -1.3f); }
+                    }
+                    else targetLean = 14f * (1f - rec);
                     break;
                 case ForemanState.ChargeRecover:
                     // dazed: rocks back and sways; a crash into the wall stuns him longer
@@ -552,7 +582,127 @@ namespace Nucleo.World
                 case ForemanState.SlamRecover:
                     Debug.Log($"[Foreman] recover (punish) t={Time.time:F2}");
                     break;
+                case ForemanState.ShoveTelegraph:
+                    shoveDone = false;
+                    Debug.Log($"[Foreman] telegraph shove t={Time.time:F2} tel={brain.TelegraphTime:F2} x={brain.X:F1} facing={brain.Facing}");
+                    Sfx(cfg.shoveTellSound, cfg.shoveTellVolume);
+                    break;
+                case ForemanState.Shove:
+                    Sfx(cfg.shoveSound, cfg.shoveVolume);
+                    break;
+                case ForemanState.ShoveRecover:
+                    Debug.Log($"[Foreman] shove over t={Time.time:F2} blocked={brain.ShoveBlocked}");
+                    break;
             }
+        }
+
+        // ------------------------------------------------------------------ shove (salas-repetitivas.md P10)
+        // The shoulder meets the golem once per shove: a planted golem (on the floor, not walking) does not budge and he
+        // bounces off it, dazed; otherwise the golem is thrown away from him, toward the crucibles. No hearts.
+        void ShoveContact()
+        {
+            if (shoveDone || !ForemanRules.Touches(brain.ShoveX, floorY, cfg.shoveReach, cfg.shoveHeight, HeroRect())) return;
+            shoveDone = true;
+            var giant = game.Giant;
+            if (giant == null) return;
+            bool planted = ForemanRules.Planted(giant.Motor.Grounded, giant.LastInput.move, cfg.plantedDeadZone);
+            var at = new Vector3(brain.ShoveX - brain.Facing * cfg.shoveReach * 0.4f, floorY + 1.4f, 0f);
+            if (planted && brain.BlockShove())
+            {
+                Debug.Log($"[Foreman] shove blocked (planted) t={Time.time:F2} hero={game.PlayerPosition.x:F1}");
+                game.Shake(0.22f);
+                Sfx(cfg.shoveBlockedSound, cfg.shoveBlockedVolume);
+                game.Fx.Play("hit-spark", at, 1.3f, brain.Facing < 0, -1.3f);
+                game.Fx.Play("dust-poof", new Vector3(game.PlayerPosition.x, floorY, 0f), 1f, brain.Facing > 0, -1.1f);
+                return;
+            }
+            Debug.Log($"[Foreman] shove pushed t={Time.time:F2} hero={game.PlayerPosition.x:F1} dir={brain.Facing}");
+            giant.Motor.Knockback(new Vector2(brain.Facing * cfg.shoveSpeed, cfg.shoveLift));
+            game.Shake(0.12f);
+            game.Fx.Play("dust-poof", at, 1.1f, brain.Facing > 0, -1.1f);
+        }
+
+        // ------------------------------------------------------------------ crucibles (salas-repetitivas.md P10)
+        /// <summary>The two basins sunk in F6's floor (world x of their edges, read from the room: Gameplay/ArenaFloor.cs).
+        /// They fill with molten slag and empty at a fixed rhythm while the fight lasts; cold before and after.</summary>
+        public void SetCrucibles(IList<(float x0, float x1)> basins)
+        {
+            crucibles.Clear(); crucibleLook.Clear();
+            if (crucibleRoot != null) Destroy(crucibleRoot);
+            if (basins == null || basins.Count == 0) return;
+            crucibleRoot = new GameObject("Crisoles");
+            foreach (var b in basins)
+            {
+                crucibles.Add(b);
+                float w = b.x1 - b.x0, cx = (b.x0 + b.x1) * 0.5f;
+                var root = new GameObject("Crisol").transform; root.SetParent(crucibleRoot.transform, false);
+                root.position = new Vector3(cx, floorY - 1f, 0f);
+                // the cold crust at the bottom: dark slag lumps the width of the basin
+                int n = Mathf.Max(2, Mathf.RoundToInt(w / 1.4f));
+                for (int i = 0; i < n; i++)
+                {
+                    float u = (i + 0.5f) / n - 0.5f;
+                    Put(root, i % 2 == 0 ? "rock_smallA" : "rock_largeA", new Vector3(w / n * 1.25f, 0.32f + 0.08f * (i % 3), 1.6f),
+                        new Vector3(u * w, 0f, 0.2f * (i % 2)), Quaternion.Euler(0f, 31f * i, 0f), cleanSlag, true);
+                }
+                // the molten slag: a flat glowing pool that rises with the fill
+                var mat = Mat("3a1408", "c84a14", "ff8a2a", "ffd08a");
+                mat.SetColor("_Emission", NucleoPalette.Hex("ff7a24") * 0.2f);
+                var pool = new GameObject("Molten").transform; pool.SetParent(root, false);
+                pool.gameObject.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(cx.GetHashCode(), new Vector3(w - 0.1f, 0.5f, 2.2f), 1, 0.06f);
+                pool.gameObject.AddComponent<MeshRenderer>().sharedMaterial = mat;
+                pool.gameObject.SetActive(false);
+                crucibleLook.Add((pool, mat));
+            }
+            crucibleState = new CrucibleState[crucibles.Count];
+            Debug.Log($"[Foreman] crucibles {string.Join(" ", crucibles.ConvertAll(c => $"{c.x0:F0}..{c.x1:F0}"))}");
+        }
+
+        void TickCrucibles(float dt)
+        {
+            if (crucibles.Count == 0) return;
+            bool live = engaged && defeatT < 0f && !corpse;
+            if (live) fightT = fightT < 0f ? 0f : fightT + dt;
+            crucibleHurtCd -= dt; crucibleFxT -= dt;
+            var hero = HeroRect();
+            float mid = (minX + maxX) * 0.5f;
+            int f = Time.frameCount;
+            for (int i = 0; i < crucibles.Count; i++)
+            {
+                var (x0, x1) = crucibles[i];
+                var st = live ? ForemanRules.Crucible(fightT, i, cfg) : CrucibleState.Cold;
+                float fill = live ? ForemanRules.CrucibleFill(fightT, i, cfg) : 0f;
+                var (pool, mat) = crucibleLook[i];
+                if (!live) fill = Mathf.MoveTowards(pool.gameObject.activeSelf ? Mathf.Clamp01((pool.localPosition.y - 0.05f) / 0.6f) : 0f, 0f, dt * 0.5f);
+                pool.gameObject.SetActive(fill > 0.01f);
+                pool.localPosition = new Vector3(0f, 0.05f + 0.6f * fill, 0f);
+                float flick = 0.85f + 0.15f * Mathf.Sin(life * 23f + i);
+                mat.SetColor("_Emission", NucleoPalette.Hex("ff7a24") * ((st == CrucibleState.Burning ? 2.2f : 0.3f + 1.2f * fill) * flick));
+                if (st != crucibleState[i])
+                {
+                    if (st == CrucibleState.Warn) Nucleo.Audio.NucleoAudio.Current?.Play(cfg.crucibleWarnSound, new Vector3((x0 + x1) * 0.5f, floorY, 0f), cfg.crucibleWarnVolume);
+                    if (st == CrucibleState.Burning) Nucleo.Audio.NucleoAudio.Current?.Play(cfg.crucibleBurnSound, new Vector3((x0 + x1) * 0.5f, floorY, 0f), cfg.crucibleBurnVolume);
+                    Debug.Log($"[Foreman] crucible {i} {st} t={Time.time:F2}");
+                    crucibleState[i] = st;
+                }
+                if (st != CrucibleState.Cold && crucibleFxT <= 0f)
+                    game.Fx.Play("hit-spark", new Vector3(Mathf.Lerp(x0 + 0.5f, x1 - 0.5f, 0.5f + 0.5f * Mathf.Sin(life * 3.7f + i * 2f)), floorY - 0.3f + 0.4f * fill, 0f), 0.5f + 0.4f * fill, Mathf.Sin(life * 11f) > 0f, -1.3f);
+                var burn = new Rect(x0, floorY - 1f, x1 - x0, cfg.crucibleHeat);
+                if (live && BossHazards.Active)
+                {
+                    float until = st == CrucibleState.Burning ? 0f : st == CrucibleState.Warn ? cfg.crucibleWarn * (1f - fill) : 99f;
+                    if (until < 5f) BossHazards.Report(f, 20 + i, burn, until, cfg.crucibleBurn);
+                }
+                if (st == CrucibleState.Burning && crucibleHurtCd <= 0f && burn.Overlaps(hero))
+                {
+                    crucibleHurtCd = 0.5f;
+                    float heroX = game.PlayerPosition.x;
+                    // thrown out toward the middle of the forge
+                    game.HurtPlayer(heroX < mid ? heroX - 1f : heroX + 1f, cfg.crucibleHearts);
+                    game.Fx.Play("hit-spark", new Vector3(heroX, floorY, 0f), 1f, false, -1.3f);
+                }
+            }
+            if (crucibleFxT <= 0f) crucibleFxT = 0.18f;
         }
 
         // What the QA fight pilot reads (Gameplay/BossPilot.cs): where he takes a punch and what is about to hurt.

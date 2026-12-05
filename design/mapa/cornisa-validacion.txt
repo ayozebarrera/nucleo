@@ -13,8 +13,10 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   K1   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
   K2   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['S']
   K2   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['S']
-  K3   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
-  K3   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
+  K3   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2', '3']  especiales []
+  K3   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2', '3']  especiales []
+  K3   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3']  especiales []
+  K9   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales []
   K4   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2', '3']  especiales []
   K4   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2', '3']  especiales []
   K4   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3']  especiales []
@@ -33,7 +35,7 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   K6   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS,TREPAR] desde 1: puertas ['1', '2']  especiales ['K']
   K6   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS,TREPAR] desde 2: puertas ['1', '2']  especiales ['K']
 
-Escrito Assets/Nucleo/Data/Zones/cornisa.json: 8 salas
+Escrito Assets/Nucleo/Data/Zones/cornisa.json: 9 salas
 
 Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
   aceptado    K3   seta-sin-uso: seta cols 51-52 filas 13-13: rebotar en ella no lleva a ningún sitio nuevo (pasarla al fondo o darle un uso)  -- la seta del primer hueco es la salida del camino bajo (se entra pisoteando la raíz seca): sin ella se llega a las mismas celdas, pero no se vuelve

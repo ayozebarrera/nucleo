@@ -204,7 +204,8 @@ namespace Nucleo.Tests
         {
             var c = Shipped();
             var b = Brain(c, 30f);
-            CollectionAssert.AreEqual(new[] { ForemanAttack.Slam }, b.Options(32f).ToArray());
+            CollectionAssert.AreEqual(new[] { ForemanAttack.Slam }, b.Options(34.5f).ToArray());
+            CollectionAssert.AreEqual(new[] { ForemanAttack.Slam, ForemanAttack.Shove }, b.Options(32f).ToArray(), "within shoveRange: the shove opens too");
             CollectionAssert.AreEqual(new[] { ForemanAttack.Charge }, b.Options(45f).ToArray());
             Assert.AreEqual(2, b.Options(24f).Count, "5-6.5 m: both open");
             b.Forced = ForemanAttack.Slam; b.Engage();
@@ -258,5 +259,76 @@ namespace Nucleo.Tests
             b = Brain(c, -5f);
             Assert.GreaterOrEqual(b.X, ArenaMin + c.bodyWidth * 0.5f - 1e-4f);
         }
-    }
+    
+        // ---------------------------------------------------------------- P10: the shove and the crucibles (F6)
+
+        [Test]
+        public void Planted_IsGroundedAndNotWalking()
+        {
+            Assert.IsTrue(ForemanRules.Planted(true, 0f, 0.2f));
+            Assert.IsTrue(ForemanRules.Planted(true, 0.19f, 0.2f));
+            Assert.IsFalse(ForemanRules.Planted(true, -0.5f, 0.2f), "walking");
+            Assert.IsFalse(ForemanRules.Planted(false, 0f, 0.2f), "in the air");
+        }
+
+        [Test]
+        public void Shove_Telegraphs_Pushes_AndRecoversShort()
+        {
+            var c = Shipped();
+            var b = Brain(c, 30f);
+            b.Forced = ForemanAttack.Shove; b.Engage();
+            RunUntil(b, ForemanState.ShoveTelegraph, 28f);
+            Assert.AreEqual(ForemanState.ShoveTelegraph, b.State);
+            Assert.GreaterOrEqual(b.TelegraphTime, EnemyCatalog.MinTelegraph);
+            RunUntil(b, ForemanState.Shove, 28f);
+            Assert.IsTrue(b.IsActive);
+            Assert.Less(b.ShoveX, b.X, "the shoulder pushes toward the hero (left)");
+            RunUntil(b, ForemanState.ShoveRecover, 28f);
+            Assert.IsFalse(b.ShoveBlocked);
+            Assert.AreEqual(c.shoveRecover, b.RecoverTime, 1e-4f);
+        }
+
+        [Test]
+        public void Shove_BlockedByAPlantedGolem_StaggersHimLonger_OncePerShove()
+        {
+            var c = Shipped();
+            Assert.Greater(c.shoveBlockedRecover, c.shoveRecover, "the weight earns a longer punish window");
+            var b = Brain(c, 30f);
+            Assert.IsFalse(b.BlockShove(), "only during the shove");
+            b.Forced = ForemanAttack.Shove; b.Engage();
+            RunUntil(b, ForemanState.Shove, 28f);
+            Assert.IsTrue(b.BlockShove());
+            Assert.AreEqual(ForemanState.ShoveRecover, b.State);
+            Assert.IsTrue(b.ShoveBlocked);
+            Assert.AreEqual(c.shoveBlockedRecover, b.RecoverTime, 1e-4f);
+            Assert.IsFalse(b.BlockShove(), "once per shove");
+            RunUntil(b, ForemanState.ShoveTelegraph, 28f);
+            Assert.IsFalse(b.ShoveBlocked, "a new shove starts unblocked");
+        }
+
+        [Test]
+        public void Crucibles_BurnAtAFixedRhythm_AndAlternate()
+        {
+            var c = Shipped();
+            float cyc = c.crucibleCycle, burnFrom = cyc - c.crucibleBurn, warnFrom = burnFrom - c.crucibleWarn;
+            Assert.AreEqual(CrucibleState.Cold, ForemanRules.Crucible(-1f, 0, c), "cold before the fight");
+            Assert.AreEqual(CrucibleState.Cold, ForemanRules.Crucible(0f, 0, c));
+            Assert.AreEqual(CrucibleState.Cold, ForemanRules.Crucible(warnFrom - 0.01f, 0, c));
+            Assert.AreEqual(CrucibleState.Warn, ForemanRules.Crucible(warnFrom + 0.01f, 0, c));
+            Assert.AreEqual(CrucibleState.Burning, ForemanRules.Crucible(burnFrom + 0.01f, 0, c));
+            Assert.AreEqual(CrucibleState.Burning, ForemanRules.Crucible(cyc - 0.01f, 0, c));
+            Assert.AreEqual(CrucibleState.Cold, ForemanRules.Crucible(cyc + 0.01f, 0, c), "the rhythm repeats");
+            Assert.AreEqual(ForemanRules.Crucible(burnFrom + 0.3f, 0, c), ForemanRules.Crucible(burnFrom + 0.3f + 3f * cyc, 0, c));
+            // the second crucible runs crucibleOffset of a cycle later: with 0.5 they never burn together
+            Assert.AreEqual(0.5f, c.crucibleOffset, 1e-4f);
+            Assert.AreEqual(CrucibleState.Cold, ForemanRules.Crucible(0.2f, 1, c), "the second starts cold, half a cycle later");
+            Assert.AreEqual(CrucibleState.Burning, ForemanRules.Crucible(0.5f * cyc + burnFrom + 0.1f, 1, c));
+            for (float t = 0f; t < 2f * cyc; t += 0.05f)
+                Assert.IsFalse(ForemanRules.Crucible(t, 0, c) == CrucibleState.Burning && ForemanRules.Crucible(t, 1, c) == CrucibleState.Burning, $"both burning at t={t:F2}");
+            Assert.AreEqual(1f, ForemanRules.CrucibleFill(burnFrom + 0.1f, 0, c), 1e-4f);
+            Assert.AreEqual(0f, ForemanRules.CrucibleFill(0.1f, 0, c), 1e-4f);
+            Assert.AreEqual(0.5f, ForemanRules.CrucibleFill(warnFrom + c.crucibleWarn * 0.5f, 0, c), 1e-3f);
+            Assert.GreaterOrEqual(c.crucibleWarn, EnemyCatalog.MinTelegraph, "the burn is announced");
+        }
+}
 }
