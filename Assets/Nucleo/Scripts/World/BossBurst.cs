@@ -60,6 +60,17 @@ namespace Nucleo.World
                 hot.SetFloat("_CorruptImmune", 1f);
             }
 
+            var fl = cfg.bossFlare ?? new FxBossFlareDef();
+            var fc = d.flare != null && d.flare.Length >= 3 ? d.flare : new FxDeathDef().flare;
+            // the energy of the old burst: glowing shards in the flare's light, flung harder than the heavy pieces
+            Material glow = null;
+            if (hot == null)
+            {
+                glow = game.NewToon(fc[0], fc[0], fc[1], fc[2]);
+                glow.SetColor("_Emission", NucleoPalette.Hex(fc[1]) * 0.9f);
+                glow.SetFloat("_CorruptImmune", 1f);
+            }
+
             float spread = s.burstSpread;
             int n = Mathf.Clamp(d.count, 0, 18);
             for (int i = 0; i < n; i++)
@@ -82,13 +93,14 @@ namespace Nucleo.World
                 go.AddComponent<MeshFilter>().sharedMesh = b.mesh;
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                mr.sharedMaterial = hot != null ? hot : own.Count > 0 && i % 4 != 3 ? own[i % own.Count] : ramp;
+                bool glowing = glow != null && i % 3 == 1;
+                mr.sharedMaterial = hot != null ? hot : glowing ? glow : own.Count > 0 && i % 4 != 3 ? own[i % own.Count] : ramp;
                 b.rend = mr;
                 b.cold = hot != null ? (own.Count > 0 ? own[i % own.Count] : ramp) : null;
                 b.coolAt = hot != null ? d.coolAt * (0.8f + 0.6f * h3) : -1f;
                 go.transform.rotation = Quaternion.Euler(30f * h4, 40f * h1, a * Mathf.Rad2Deg - 90f);
                 // heavier pieces fly slower
-                float speed = d.speed * (spread / 2.2f) * (0.55f + 0.7f * (1f - h3 * 0.6f)) * (0.8f + 0.4f * h2);
+                float speed = d.speed * fl.debrisPower * (spread / 2.2f) * (0.55f + 0.7f * (1f - h3 * 0.6f)) * (0.8f + 0.4f * h2) * (glowing ? 1.35f : 1f);
                 b.v = dir * speed;
                 b.spin = new Vector3(h1, ProcMesh.Hash(i, 2, 0, 3), h4) * (d.shape == "spike" ? 520f : 300f);
                 b.g = d.gravity;
@@ -98,10 +110,14 @@ namespace Nucleo.World
                 b.floorY = floor; b.waterY = d.sinks ? water : float.NaN;
                 b.game = game; b.def = d; b.material = matId; b.crumbles = i % 3 == 0;
             }
+            // the punch: light bursting out of the body (jagged star, beams, rays), a short shake and hit-stop
+            BossFlare.Spawn(fl, fc, new Vector3(center.x, center.y, -1.5f), spread / 2.2f, game.Fx.Texel, game.Fx.SpriteShader, 61 + matId.Length);
+            game.Shake(fl.shake);
+            if (fl.hitStop > 0f) game.HitStop(fl.hitStop);
             game.Fx.Burst(matId, new Vector3(center.x, center.y, -1.3f), spread, floor, d.sinks ? water : float.NaN);
             game.Fx.Play("hit-spark", center, 2f, true, -1.35f);
             var light = new[] { NucleoPalette.Hex(p[4]), NucleoPalette.Hex(p[3]), Color.white };
-            game.Fx.Motes(new Bounds(center, new Vector3(spread * 2.2f, spread * 2f, 0.6f)), s.burstMotes, light, -1.25f, 41, 1.6f, 1.2f);
+            game.Fx.Motes(new Bounds(center, new Vector3(spread * 2.2f, spread * 2f, 0.6f)), Mathf.RoundToInt(s.burstMotes * fl.motes), light, -1.25f, 41, 1.6f, 1.2f);
             Debug.Log($"[BossBurst] {matId}: {n} fragments ({(own.Count > 0 ? own.Count + " own materials" : "ramp")}) floor {floor:F2} water {water:F2}");
         }
 
