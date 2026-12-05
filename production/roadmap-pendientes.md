@@ -31,7 +31,7 @@
    - Aguas muertas: garzas de piedra.
 
    Los modelos serán CC0 adaptados, con el contorno y la paleta del gólem.
-4. **Rastros de historia sin diálogo** **[espera las decisiones de canon 1 y 2]**:
+4. **Rastros de historia sin diálogo** **[cola de esta noche; canon decidido: no se dice por qué el amigo estuvo de niño en la grieta y no hay precedente del sacrificio]**:
    - objetos perdidos de los aldeanos;
    - inscripciones;
    - ecos o siluetas del pasado al tocar un glifo.
@@ -107,10 +107,10 @@
 - **[decide el desarrollador]** Nombre del ejecutable y del producto: sigue siendo "Nucleo" y el título es "Heart of Tellur". Renombrar movería las partidas guardadas, así que habría que migrarlas antes.
 - **[decide el desarrollador]** Logros: cerrada la lista de 29 (una sola rejilla, sin categorías). Falta decidir si hay más.
 
-- **[decide el desarrollador]** Mundo vivo, preguntas abiertas en `mundo-vivo.md`:
-  1. Canon: el pueblo bajaba niños con cuerdas a por piedras, y por eso el amigo estuvo abajo de niño.
-  2. Canon: H1 y N1 insinúan que el sacrificio ya ocurrió una vez y que el gólem fue el que subió.
-  3. Enemigos en salas curadas: (a) reaparecen como ahora, (b) reaparece la mitad (recomendada) o (c) no reaparecen.
+- Mundo vivo, preguntas decididas el 2026-12-05 (en `mundo-vivo.md`):
+  1. A: no se da razón de por qué el amigo estuvo de niño en la grieta.
+  2. B: no se insinúa que el sacrificio ya ocurrió.
+  3. C: en salas vivas reaparece la mitad de los enemigos (**[cola]**).
 
 ## 6. Hecho el 2026-12-04 (referencia)
 
