@@ -29,6 +29,8 @@
   "chargeWindup": 1.1, "chargeSpeed": 9, "chargeRecover": 1.4, "chargeOvershoot": 4, "chargeMinRun": 6, "chargeHurtHeight": 1.5,
 
   "leapWindup": 0.9, "leapTime": 1.0, "leapArc": 4.5, "leapLandRadius": 2.0, "leapMinDistance": 6, "leapRecover": 1.0, "landWaveLife": 0.9,
+  "leapCrouch": 0.3, "leapDip": 0.08, "leapRiseFrac": 0.55, "leapPeak": 1.5, "leapSquash": 0.2, "leapSquashTime": 0.4,
+  "poseBlend": 0.15,
 
   "caveWindup": 1.0, "caveStagger": 0.3, "caveSpacing": 4.5, "caveWidth": 1.4, "caveRecover": 1.2, "caveCount": 5,
 
