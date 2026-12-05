@@ -202,10 +202,10 @@ r = Room("L12", "Antesala", 18, 26)
 sketch(r, [
     "##################",   # 0
     "##################",
-    "########..########",   # 2  a slit of light high in the vault
-    "######......######",
-    "#####........#####",
-    "####...##.....####",   # 5  the root hangs from this knot of rock
+    "###########..#####",   # 2  a slit of light high in the vault, over the arena's door
+    "##########....####",
+    "#########.....####",
+    "#########.....####",   # 5  the root hangs from the vault
     "###....vv........2",   # 6  door to the Serpent (rows 6-8), on its sill
     "###....vv........2",
     "###....vv........2",

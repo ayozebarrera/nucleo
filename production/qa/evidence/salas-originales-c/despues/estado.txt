@@ -1,0 +1,4 @@
+Galería 2026-12-05 05:22 (worktree fef7ad4)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-origC/Builds/macOS-test/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-origC/tools/qa/galeria-salas-originales-c.txt
+Lanzamientos: 18; capturas correctas: 18; fallidas: 0; tiempo: 69 s
