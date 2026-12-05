@@ -1253,8 +1253,9 @@ namespace Nucleo.World
             while (lo > 0f && !SolidCell(g.At(Mathf.FloorToInt(lo) - 1, spawn.y))) lo -= 1f;
             while (hi < g.W && !SolidCell(g.At(Mathf.FloorToInt(hi) + 1, spawn.y))) hi += 1f;
             float aMin = Mathf.Max(1f, Mathf.Floor(lo)), aMax = Mathf.Min(g.W - 1f, Mathf.Floor(hi) + 1f);
-            // The crucibles (salas-repetitivas.md P10): the basins sunk in the floor at each side. He keeps to the floor
-            // between them (he does not wade into molten slag); the golem can be pushed in.
+            // The crucibles (salas-repetitivas.md P10, jefes-mecanicas.md F6): the basins sunk in the floor at each side. He
+            // keeps to the floor between them, unless his charge runs him into a full one (he burns); the golem can be
+            // pushed in.
             var basins = new List<(float x0, float x1)>();
             foreach (var gap in ArenaFloor.Gaps(cx => SolidCell(g.At(cx, spawn.y - 1)), (int)aMin, (int)aMax - 1))
                 basins.Add((gap.x0, gap.x1));
@@ -1263,7 +1264,7 @@ namespace Nucleo.World
             var f = new GameObject("Capataz").AddComponent<ForemanBoss>();
             f.Build(this, foremanTuning, capatazModel, kit.models, new Vector2(x, y), fMin, fMax, CeilingAbove,
                 ZoneLight.Load()?.LightFor(zone.biome));
-            f.SetCrucibles(basins);
+            f.SetCrucibles(basins, aMin, aMax);
             return f;
         }
 
