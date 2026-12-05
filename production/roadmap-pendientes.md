@@ -29,7 +29,7 @@
    - **N1:** que se lea; ahora está casi negra.
    - **Pozo (H):** más pardo y ceniza, con brasas pequeñas, para que el rojo del Núcleo sea un salto.
    - **N2:** se queda como está.
-2d. **Rehacer el corazón de N3** **[en marcha, rama corazon-n3: propuestas A/B/C]**: al desarrollador le parece aleatorio y mal conectado (círculos de halo solapados, venas al azar, piezas sueltas).
+2d. **Rehacer el corazón de N3** **[HECHO 2026-12-05, fusionado: elegida C, núcleo en el pilar]**: al desarrollador le parece aleatorio y mal conectado (círculos de halo solapados, venas al azar, piezas sueltas).
    1. Primero, 2–3 bocetos de silueta para que el desarrollador elija (geoda partida encajada en la roca, costillas ordenadas).
    2. Luz que sale de las grietas y del contorno, escalonada, sin halos circulares.
    3. Pocas venas gruesas con jerarquía, por las grietas de la roca, que laten en onda desde el centro.
