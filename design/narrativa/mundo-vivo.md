@@ -390,3 +390,9 @@ mapa de tiza), luego el resto.
    he tocado porque es de combate y ritmo, no de narrativa. Opciones: (a) dejarlo como está; (b) en salas vivas
    reaparece la mitad; (c) en salas vivas no reaparecen, salvo los propios de la zona que no son "corrompidos". Mi
    recomendación es la (b), pero lo decide diseño de juego contigo.
+
+## Decisiones del desarrollador (2026-12-05)
+
+1. **No se da razón de por qué el amigo estuvo de niño en la grieta.** Se usa la alternativa: «Cuerda del pueblo. Conozco este nudo.». La línea de las cuerdas y los niños se descarta.
+2. **H1 y N1 no tocan el precedente del sacrificio ni cómo llegó el gólem arriba.** N1 usa la alternativa neutra «El núcleo nos hizo. Lo cuidamos.». H1 muestra un solo gigante mirando al pozo.
+3. **Enemigos en salas vivas: reaparece la mitad** (opción b).
