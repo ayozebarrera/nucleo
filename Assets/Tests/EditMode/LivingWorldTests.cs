@@ -222,7 +222,9 @@ namespace Nucleo.Tests
             var g = lights.LightFor("grieta");
             var cured = Nucleo.Rendering.ZoneLight.Cure(g, 1f);
             Assert.That(cured.exposure, Is.EqualTo(g.exposure), "La Grieta stays dark (developer)");
-            Assert.That(cured.shaftStrength, Is.EqualTo(0.40f).Within(1e-4f));
+            // arte-zonas (2026-12-05): the crack shafts rose to 0.38, cured 0.5 (the cure still only grows the shafts)
+            Assert.That(cured.shaftStrength, Is.EqualTo(0.50f).Within(1e-4f));
+            Assert.That(cured.shaftStrength, Is.GreaterThan(g.shaftStrength));
             var a = lights.LightFor("aguas");
             Assert.That(Nucleo.Rendering.ZoneLight.Cure(a, 1f).exposure, Is.EqualTo(0.78f).Within(1e-4f));
             Assert.That(Nucleo.Rendering.ZoneLight.Cure(a, 0f).exposure, Is.EqualTo(a.exposure));
