@@ -273,7 +273,7 @@ Código: `RoomDressing.Heart.cs` (con `ProcMesh.Vein`/`VeinPath` en `ProcMesh.He
 - Se conserva todo lo de juego: el altar K y su despertar, las raíces grises que tiran hacia él y la luz cálida de la puerta
   (`FinalAltarLook`; por eso N3 no tiene charco de luz propio: un charco a la vez en pantalla).
 
-#### Segunda pasada del corazón (2026-12-05, petición del coordinador)
+#### Segunda pasada del corazón (2026-12-05, petición del coordinador; sustituida por «El núcleo en el pilar»)
 La primera versión se leía como un sol o una flor salmón, plana y apagada por la niebla. Ahora:
 - **Forma**: una masa facetada grande (`ProcMesh.Rock`) con solo 7 cristales gruesos (`ProcMesh.HeartPrism`, prismas de
   seis caras), sujeta por costillas de roca tallada muy oscura que suben desde la cuna por los dos lados (`ProcMesh.ArchRib`,
@@ -294,22 +294,32 @@ La primera versión se leía como un sol o una flor salmón, plana y apagada por
   Los cúmulos de cristal de la banda media quedan a la derecha (`mid.trees@latido`, 50–100 %).
 - Prueba del latido: `n3-latido.mp4` y `n3-latido-tira.png` (fotogramas antes, en y después de un latido).
 
-#### Tres propuestas del corazón (corazon-n3, 2026-12-05, pendiente de elegir)
-El desarrollador lo veía «aleatorio y mal conectado, circunferencias solapándose». Tres diseños de un solo objeto,
-simétricos y con proporciones escritas como datos (`RoomDressing.HeartDesigns.cs`, piezas en `ProcMesh.HeartDesign.cs`),
-elegibles con `-nucleoHeartVariant A|B|C` (sin el flag, el corazón actual):
-- **A Geoda partida**: semilla de piedra tallada partida en vertical por una grieta en zigzag; dentro, un cristal alto;
-  la luz sale por la grieta (labio ámbar) y por el contorno.
-- **B Corazón de piedra con costillas**: seis placas de piedra con costuras de luz (ámbar, blanco en el centro), en una
-  caja de tres pares de costillas y una columna simétricas; tres arterias de piedra con luz dentro.
-- **C Núcleo en el pilar**: la columna del gigante de suelo a techo, tambores tallados, un cristal engastado en un anillo
-  octogonal y un anillo exterior de ocho bloques con luz en las juntas; la luz baja y sube por dos acanaladuras.
-Reglas comunes: sin halos redondos (el brillo de fondo es el contorno crecido en 2–3 escalones); colores exactos de la
-rampa `fff0c0 → ffb040 → e03a1a → 5a0a10` y de la paleta de fondo (si no, el composite los tramea a rosa o verde); vetas
-como grietas con labio oscuro: 3–6 troncos, dos ramas por tronco y una ramita por rama; con cada latido una onda de luz
-sale del corazón por las vetas (`_NucleoBeatClock` de `WorldMotion`, `_BeatWave` de NucleoToon, 11 m/s, en 3 escalones;
-las piezas del corazón suben un paso de la rampa). La piedra va más clara de lo que se ve: la gradación de zona oscurece
-lo tenue (×0,6). Capturas, hoja y vídeos: `production/qa/evidence/corazon-n3/` (`tools/qa/corazon-n3-manifiesto.txt`).
+#### El núcleo en el pilar (corazon-n3, 2026-12-05, elegido por el desarrollador)
+El desarrollador veía el corazón anterior «aleatorio y mal conectado, circunferencias solapándose». Se hicieron tres
+propuestas (A geoda partida, B corazón de piedra con costillas, C núcleo en el pilar; `hoja-propuestas.png`); eligió C
+(B se leía como un corazón infantil). Es el único corazón: el anterior y las variantes se borraron, sin flag.
+Código: `RoomDressing.Heart.cs` (piezas en `ProcMesh.HeartDesign.cs`: `FacetSlab`, `FlatPoly`, `Ribbon`, `Dilate`).
+- **Forma**: un objeto simétrico con proporciones escritas como datos (unidades del radio, `minH` 4). La columna del
+  gigante, tambores macizos tallados (cuerpo y disco alternos, juntas oscuras) que siguen por encima de la bóveda y por
+  debajo del suelo; a media altura, un cristal grande facetado sujeto por dos anillos de ocho bloques de piedra maciza
+  (el exterior girado medio bloque), con luz en las juntas: roja entre los de fuera, ámbar entre los de dentro y en el
+  hueco entre anillos, blanca alrededor del cristal. Cristal y anillos: ~40 % del alto de pantalla.
+- **Profundidad**: a 8,4 m (antes 11), delante de la colina de la banda de fondo, para que se vea entero entre la roca
+  delantera de la bóveda y la banda media. Sigue entre las raíces del altar (22–44 % del ancho).
+- **Luz desde la forma**: nada de halos redondos. Detrás de los anillos, el octógono crecido en dos escalones (rojo,
+  carmesí). Dos acanaladuras de luz ámbar con labio oscuro bajan y suben por la columna; donde llegan a la bóveda y al
+  suelo siguen como 4 vetas gruesas (grieta con labio oscuro, tronco y dos ramas, sin ramitas), rojas: un paso por
+  debajo del cristal, que es lo más brillante de la sala.
+- **Colores exactos de la paleta** (`fff0c0`, `ffb040`, `e03a1a`, `5a0a10` y la paleta de fondo): un color intermedio se
+  tramea a rosa o verde en el composite. La piedra va un paso más clara de lo que se ve (la gradación de zona oscurece lo
+  tenue ×0,6).
+- **Latido** (mismo ritmo, pico en N3): `WorldMotion` publica `_NucleoBeatClock` (tiempo desde el latido, segundo golpe,
+  fuerza) y NucleoToon `_BeatWave`/`_BeatOrigin` hace correr una onda en 3 escalones: desde el cristal por las
+  acanaladuras (distancia en `uv.x`, no un anillo) y luego por las vetas (11 m/s). El cristal, las juntas y el brillo de
+  detrás suben un paso de la rampa (rojo a ámbar, ámbar a blanco), nunca fuera de ella.
+- N1 (vetas que vienen de la puerta de N2) y el resplandor bajo del Pozo no cambian.
+Capturas antes | después (`tools/qa/corazon-n3-manifiesto.txt`): `production/qa/evidence/corazon-n3/`
+(`hoja-antes-despues.png`, `antes-despues-*.png`, `latido.mp4`).
 
 #### H1 (segunda pasada)
 Más brasas y más vivas (`play.glow` 3, 0,2–0,35 m, rampa `2a0804`…`ff8a30`, emisión `ff5a10` 0,9; `air.fireflies` 3,2),

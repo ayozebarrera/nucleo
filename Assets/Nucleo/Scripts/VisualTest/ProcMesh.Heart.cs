@@ -43,40 +43,6 @@ namespace Nucleo.VisualTest
         }
 
         /// <summary>
-        /// A single thick crystal of the giant's heart (arte-final second pass: fewer, thicker spikes than a cluster): a
-        /// six-sided prism from a buried foot (y below 0) through a shoulder to a blunt point at <paramref name="length"/>,
-        /// slightly twisted, flat-shaded so each facet takes one band of the toon ramp. Base at the origin, along +y.
-        /// </summary>
-        public static Mesh HeartPrism(int seed, float length, float radius)
-        {
-            const int sides = 6;
-            var v = new List<Vector3>(); var t = new List<int>();
-            float tw = Hash(seed, 1, 160, 1) * 0.5f, shoulder = length * (0.6f + 0.1f * Mathf.Abs(Hash(seed, 2, 160, 1)));
-            for (int i = 0; i < sides; i++)
-            {
-                float a = (i + tw) / sides * Mathf.PI * 2f;
-                var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a) * 0.7f) * radius;
-                v.Add(o * 0.8f + Vector3.down * length * 0.2f);
-                v.Add(o * (1f + 0.12f * Hash(seed, i, 161, 1)) + Vector3.up * shoulder);
-            }
-            int tip = v.Count;
-            v.Add(new Vector3(radius * 0.15f * Hash(seed, 3, 160, 1), length, 0f));
-            for (int i = 0; i < sides; i++)
-            {
-                int lo = i * 2, hi = lo + 1, lo2 = (i + 1) % sides * 2, hi2 = lo2 + 1;
-                void Tri(int x, int y, int z)
-                {
-                    // outward winding whatever way the ring turned: the face looks away from the axis
-                    Vector3 c = (v[x] + v[y] + v[z]) / 3f;
-                    if (Vector3.Dot(Vector3.Cross(v[y] - v[x], v[z] - v[x]), new Vector3(c.x, 0f, c.z)) < 0f) t.AddRange(new[] { x, z, y });
-                    else t.AddRange(new[] { x, y, z });
-                }
-                Tri(lo, lo2, hi); Tri(hi, lo2, hi2); Tri(hi, hi2, tip);
-            }
-            return Flat(v, t, "HeartPrism" + seed);
-        }
-
-        /// <summary>
         /// The path of a vein: a jagged walk from <paramref name="from"/> heading along <paramref name="dir"/> (xy) for
         /// <paramref name="length"/> m in steps of about <paramref name="step"/> m, turning up to <paramref name="wander"/>
         /// radians a step (never back on itself), and moving in z from <paramref name="from"/>.z to

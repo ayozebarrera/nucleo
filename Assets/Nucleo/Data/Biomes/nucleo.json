@@ -970,7 +970,7 @@
    "maxH": 4.0,
    "xFrom": 0.22,
    "xTo": 0.44,
-   "note": "arte-final: N3's heart of the giant (minH = radius), centred between the final altar's door-side roots and its roof roots so they frame it; RoomDressing.Heart.cs"
+   "note": "corazon-n3: N3's heart of the giant, the core in the giant's spine (minH = radius), centred between the final altar's door-side roots and its roof roots so they frame it; it grows its own veins, so back.veins@latido and air.underglow@latido are unused while it stands; RoomDressing.Heart.cs"
   },
   {
    "slot": "back.veins@latido",

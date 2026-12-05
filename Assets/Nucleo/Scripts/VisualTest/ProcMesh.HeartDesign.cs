@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Nucleo.VisualTest
 {
     /// <summary>
-    /// Hand-authored pieces of the giant's heart proposals (corazon-n3, 2026-12-05; design/arte/luz-zonas.md "Tres
-    /// propuestas"). Every shape is an authored outline (in units of the heart's radius) turned into flat-shaded facets,
+    /// Hand-authored pieces of the giant's heart (corazon-n3, 2026-12-05; design/arte/luz-zonas.md "El corazón
+    /// de piedra"). Every shape is an authored outline (in units of the heart's radius) turned into flat-shaded facets,
     /// so the toon ramp gives each facet one flat band: no noise, no scatter. Meshes are built in the space of the caller
     /// (room space), so a shader can measure distances from the heart in object space (NucleoToon _BeatWave).
     /// </summary>
@@ -15,9 +15,9 @@ namespace Nucleo.VisualTest
         /// A faceted slab from an outline: the outline at z 0, a ring pulled toward <paramref name="apex"/> (share
         /// <paramref name="ring"/>) and raised toward the camera (-z), and the apex raised by <paramref name="lift"/>; its
         /// sides run back by <paramref name="depth"/>. Outline and apex in units, scaled by <paramref name="scale"/>
-        /// about <paramref name="at"/>.
+        /// about <paramref name="at"/>. uv.x is <paramref name="uvDist"/> everywhere (when the heartbeat reaches the slab).
         /// </summary>
-        public static Mesh FacetSlab(IList<Vector2> outline, Vector3 at, float scale, Vector2 apex, float ring, float lift, float depth)
+        public static Mesh FacetSlab(IList<Vector2> outline, Vector3 at, float scale, Vector2 apex, float ring, float lift, float depth, float uvDist = 0f)
         {
             var v = new List<Vector3>(); var t = new List<int>();
             int n = outline.Count;
@@ -35,7 +35,8 @@ namespace Nucleo.VisualTest
                 var outv = new Vector3(mid.x, mid.y, 0f);
                 Tri(v, t, i, j, bk + j, outv); Tri(v, t, i, bk + j, bk + i, outv);
             }
-            return Flat(v, t, "FacetSlab");
+            var uv = new List<Vector2>(); foreach (var _ in v) uv.Add(new Vector2(uvDist, 0f));
+            return Flat(v, t, "FacetSlab", uv);
         }
 
         /// <summary>A flat polygon facing the camera (fan from its centroid; the outline must be star-shaped from it).</summary>
@@ -50,30 +51,27 @@ namespace Nucleo.VisualTest
         }
 
         /// <summary>
-        /// A carved stone ring of <paramref name="sides"/> straight sides (never round): outer edge, a raised ridge between
-        /// the edges, inner edge, so each side shows two bevels in two bands. Radii in m, rotated by <paramref name="rot"/>
-        /// degrees, sides running back by <paramref name="depth"/>.
+        /// A flat ribbon of light along a polyline (a seam of the heart), <paramref name="width"/> units wide, facing the
+        /// camera. uv.x carries the distance (m) along the seam network from the heart's centre: <paramref name="startDist"/>
+        /// at its first point, growing along it (NucleoToon _BeatWave with _BeatOrigin.w 1: the pulse runs along it).
         /// </summary>
-        public static Mesh CarvedRing(int sides, float rOut, float rIn, float lift, float depth, Vector3 at, float rot)
+        public static Mesh Ribbon(IList<Vector2> pts, float startDist, float width, Vector3 at, float scale)
         {
-            var v = new List<Vector3>(); var t = new List<int>();
-            Vector3 P(float r, int i, float z)
+            var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
+            float run = startDist;
+            for (int i = 0; i < pts.Count; i++)
             {
-                float a = (i / (float)sides * 360f + rot) * Mathf.Deg2Rad;
-                return at + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z);
+                if (i > 0) run += Vector2.Distance(pts[i], pts[i - 1]) * scale;
+                var d = (i < pts.Count - 1 ? pts[i + 1] - pts[i] : pts[i] - pts[i - 1]).normalized;
+                var n = new Vector2(-d.y, d.x) * (width * 0.5f);
+                v.Add(at + new Vector3((pts[i].x + n.x) * scale, (pts[i].y + n.y) * scale, 0f));
+                v.Add(at + new Vector3((pts[i].x - n.x) * scale, (pts[i].y - n.y) * scale, 0f));
+                uv.Add(new Vector2(run, 0f)); uv.Add(new Vector2(run, 1f));
+                if (i == 0) continue;
+                int a = (i - 1) * 2;
+                Tri(v, t, a, a + 2, a + 1, Vector3.back); Tri(v, t, a + 1, a + 2, a + 3, Vector3.back);
             }
-            float rMid = (rOut + rIn) * 0.5f;
-            for (int i = 0; i < sides; i++) { v.Add(P(rOut, i, 0f)); v.Add(P(rMid, i, -lift)); v.Add(P(rIn, i, 0f)); v.Add(P(rOut, i, depth)); v.Add(P(rIn, i, depth)); }
-            for (int i = 0; i < sides; i++)
-            {
-                int a = i * 5, b = (i + 1) % sides * 5;
-                Tri(v, t, a, b, b + 1, Vector3.back); Tri(v, t, a, b + 1, a + 1, Vector3.back);
-                Tri(v, t, a + 1, b + 1, b + 2, Vector3.back); Tri(v, t, a + 1, b + 2, a + 2, Vector3.back);
-                var mid = (v[a] + v[b]) * 0.5f - at; mid.z = 0f;
-                Tri(v, t, a, b, b + 3, mid); Tri(v, t, a, b + 3, a + 3, mid);
-                Tri(v, t, a + 2, b + 2, b + 4, -mid); Tri(v, t, a + 2, b + 4, a + 4, -mid);
-            }
-            return Flat(v, t, "CarvedRing");
+            return Flat(v, t, "Ribbon", uv);
         }
 
         /// <summary>The outline grown outward by <paramref name="d"/> units (negative shrinks it), mitred at the corners.</summary>
@@ -94,15 +92,6 @@ namespace Nucleo.VisualTest
                 r[i] = q + m * (d / k);
             }
             return r;
-        }
-
-        /// <summary>A right half (top to bottom, x ≥ 0) mirrored into a whole outline (counter-clockwise).</summary>
-        public static Vector2[] Mirrored(IList<Vector2> rightHalf)
-        {
-            var r = new List<Vector2>();
-            for (int i = rightHalf.Count - 1; i >= 0; i--) r.Add(rightHalf[i]);
-            for (int i = 1; i < rightHalf.Count - 1; i++) r.Add(new Vector2(-rightHalf[i].x, rightHalf[i].y));
-            return r.ToArray();
         }
 
         static void Tri(List<Vector3> v, List<int> t, int a, int b, int c, Vector3 outward)

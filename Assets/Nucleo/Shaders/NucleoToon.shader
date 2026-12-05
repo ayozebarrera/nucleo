@@ -67,7 +67,7 @@ Shader "Nucleo/Toon"
         _OwnKey ("Own key: xyz world direction to the light, w 1 = on (no sun, no shadows, no haze or near darkening)", Vector) = (0,1,0,0)
         [Header(Heartbeat wave (the giant heart, corazon n3))]
         _BeatWave ("Wave out from the heart with each beat: x speed (m/s), y band width (m), z share up the ramp (positive: to white-hot; negative: reds to amber, ambers to white-hot), w 1 = on", Vector) = (0,0,0,0)
-        _BeatOrigin ("Wave origin in object space (the heart centre; heart meshes are built in room space)", Vector) = (0,0,0,0)
+        _BeatOrigin ("Wave origin in object space (the heart centre; heart meshes are built in room space); w 1 = distance from uv.x", Vector) = (0,0,0,0)
     }
 
     HLSLINCLUDE
@@ -350,7 +350,9 @@ Shader "Nucleo/Toon"
                 // (its seams, the veins), in flat steps; the second thump sends a second, weaker band
                 if (_BeatWave.w > 0.5 && _NucleoBeatClock.x >= 0.0)
                 {
-                    float d = distance(i.positionOS.xy, _BeatOrigin.xy);
+                    // w 1: the distance is carried in uv.x (m along the heart's seams from its centre, or a plate's
+                    // distance), so inside the heart the pulse runs along the seams, never as a ring across it
+                    float d = _BeatOrigin.w > 0.5 ? i.uv.x : distance(i.positionOS.xy, _BeatOrigin.xy);
                     float bw = max(_BeatWave.y, 0.1);
                     float2 lag = float2(_NucleoBeatClock.x, _NucleoBeatClock.x - _NucleoBeatClock.y) * _BeatWave.x - d;
                     float2 on = step(0.0, lag) * step(lag, bw);
