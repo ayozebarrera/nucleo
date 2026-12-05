@@ -65,7 +65,7 @@ cave(r, 1, 6, 58, 24, top=3, bottom=0, seed=6)
 r.carve(1, 20, 58, 24)
 r.put(30, 24, "B")
 r.door_side("L", 22, 24, "1").door_side("R", 22, 24, "2")
-r.save({"1": "F4.2", "2": "F5.1"}, gives=["CARGA"], boss=True, mapxy=(18, 5),
+r.save({"1": "F4.2", "2": "F5.1"}, gives=["CARGA"], boss=True, mapxy=(18, 5), scene="taller",
        note="Jefe de los Hornos: El Capataz (docs/enemigos.md). Da Carga profunda: limpia las raíces profundas.")
 
 # ---------------------------------------------------------------- F5: the moulds of the golems

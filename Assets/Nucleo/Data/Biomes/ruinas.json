@@ -19,7 +19,23 @@
   "c0d4cc"
  ],
  "water": "6fa8f0",
- "waterLook": {"waveAmp": 0.06, "waveLength": 3, "waveSpeed": 1.1, "lineWidth": 0.1, "foamShare": 0.15, "foamSpeed": 0.3, "shoreFoam": 0.4, "causticGlow": 0.08, "causticScale": 1.2, "causticSpeed": 0.22, "causticDepth": 3, "shade": 0.25, "rippleGlow": 0.85, "rippleSpeed": 1.2, "rippleLife": 1.0},
+ "waterLook": {
+  "waveAmp": 0.06,
+  "waveLength": 3,
+  "waveSpeed": 1.1,
+  "lineWidth": 0.1,
+  "foamShare": 0.15,
+  "foamSpeed": 0.3,
+  "shoreFoam": 0.4,
+  "causticGlow": 0.08,
+  "causticScale": 1.2,
+  "causticSpeed": 0.22,
+  "causticDepth": 3,
+  "shade": 0.25,
+  "rippleGlow": 0.85,
+  "rippleSpeed": 1.2,
+  "rippleLife": 1.0
+ },
  "leaf": "9790a6",
  "materials": [
   {
@@ -370,7 +386,12 @@
   },
   {
    "name": "column",
-   "colors": ["5a5850", "7a776c", "9c978a", "c4bdac"],
+   "colors": [
+    "5a5850",
+    "7a776c",
+    "9c978a",
+    "c4bdac"
+   ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
@@ -382,7 +403,12 @@
   },
   {
    "name": "ruinMid",
-   "colors": ["3e3e3a", "58574f", "767368", "9a9584"],
+   "colors": [
+    "3e3e3a",
+    "58574f",
+    "767368",
+    "9a9584"
+   ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
@@ -394,7 +420,12 @@
   },
   {
    "name": "carved",
-   "colors": ["4a4840", "6a675c", "8e8a7c", "b8b2a0"],
+   "colors": [
+    "4a4840",
+    "6a675c",
+    "8e8a7c",
+    "b8b2a0"
+   ],
    "mask": "",
    "emission": "",
    "emissionK": 0,
@@ -612,7 +643,7 @@
   {
    "slot": "ceil.grass",
    "models": [
-    "hanging_moss"
+    "Grass_Wispy_Tall"
    ],
    "material": "hangMoss",
    "leaves": "",
@@ -700,7 +731,10 @@
   },
   {
    "slot": "play.back",
-   "models": ["Rock_Medium_1", "Rock_Medium_2"],
+   "models": [
+    "Rock_Medium_1",
+    "Rock_Medium_2"
+   ],
    "material": "carved",
    "leaves": "",
    "density": 0.6,
@@ -846,13 +880,113 @@
    "yawJitter": -1,
    "keepHeight": false
   },
-  {"slot": "play.runes", "models": ["rock_largeD", "Rock_Medium_2", "Rock_Medium_3"], "material": "carved", "leaves": "", "density": 1.0, "minH": 0.9, "maxH": 1.6, "note": "salas-flojas-2: fallen carved blocks of the stone people just behind the play plane, a sign of the giants glowing turquoise on each (RoomView.BuildRunes)", "yawJitter": -1.0, "skyOnly": false, "keepHeight": false, "xFrom": 0.0, "xTo": 1.0},
-  {"slot": "mid.runes", "models": [], "material": "glow", "leaves": "", "density": 1.0, "minH": 1, "maxH": 2, "note": "salas-flojas-2: the runes' ink (material, emission) and how many of the columns carry one", "yawJitter": -1.0, "skyOnly": false, "keepHeight": false, "xFrom": 0.0, "xTo": 1.0},
-  {"slot": "back.wall@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: the cistern (R5) is a tall shaft; its back band's ground is far below the view"},
-  {"slot": "mid.trees@pozo", "models": ["proc:column"], "material": "ruinMid", "leaves": "", "density": 2.6, "minH": 8, "maxH": 12, "note": "salas-flojas-6: the cistern (R5) is a hall of columns rising out of the flooded floor; every other one grows to the vault (TallInTallRoom)"},
-  {"slot": "mid.boulders@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: see back.wall@pozo"},
-  {"slot": "mid.bushes@pozo", "models": [], "material": "", "density": 0.0, "minH": 1, "maxH": 2, "note": "salas-flojas-6: see back.wall@pozo"},
-  {"slot": "back.shaft@pozo", "models": ["proc:column", "proc:arch", "proc:column"], "material": "ruinMid", "leaves": "glow", "density": 1.0, "minH": 3.0, "maxH": 5.5, "note": "salas-flojas-6: the cistern (R5) was two thirds empty: its walls are now worked stone masses out of both sides at a few depths, with broken columns and arches of the stone people standing on some (RoomDressing.BuildShaftWalls)"}
+  {
+   "slot": "play.runes",
+   "models": [
+    "rock_largeD",
+    "Rock_Medium_2",
+    "Rock_Medium_3"
+   ],
+   "material": "carved",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.9,
+   "maxH": 1.6,
+   "note": "salas-flojas-2: fallen carved blocks of the stone people just behind the play plane, a sign of the giants glowing turquoise on each (RoomView.BuildRunes)",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": false,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "mid.runes",
+   "models": [],
+   "material": "glow",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "salas-flojas-2: the runes' ink (material, emission) and how many of the columns carry one",
+   "yawJitter": -1.0,
+   "skyOnly": false,
+   "keepHeight": false,
+   "xFrom": 0.0,
+   "xTo": 1.0
+  },
+  {
+   "slot": "back.wall@pozo",
+   "models": [],
+   "material": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "salas-flojas-6: the cistern (R5) is a tall shaft; its back band's ground is far below the view"
+  },
+  {
+   "slot": "mid.trees@pozo",
+   "models": [
+    "proc:column"
+   ],
+   "material": "ruinMid",
+   "leaves": "",
+   "density": 2.6,
+   "minH": 8,
+   "maxH": 12,
+   "note": "salas-flojas-6: the cistern (R5) is a hall of columns rising out of the flooded floor; every other one grows to the vault (TallInTallRoom)"
+  },
+  {
+   "slot": "mid.boulders@pozo",
+   "models": [],
+   "material": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "salas-flojas-6: see back.wall@pozo"
+  },
+  {
+   "slot": "mid.bushes@pozo",
+   "models": [],
+   "material": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "salas-flojas-6: see back.wall@pozo"
+  },
+  {
+   "slot": "back.shaft@pozo",
+   "models": [
+    "proc:column",
+    "proc:arch",
+    "proc:column"
+   ],
+   "material": "ruinMid",
+   "leaves": "glow",
+   "density": 1.0,
+   "minH": 3.0,
+   "maxH": 5.5,
+   "note": "salas-flojas-6: the cistern (R5) was two thirds empty: its walls are now worked stone masses out of both sides at a few depths, with broken columns and arches of the stone people standing on some (RoomDressing.BuildShaftWalls)"
+  },
+  {
+   "slot": "far.opening@pozo",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "salas-flojas-7: the cistern (R5) has no glow or shafts filling its middle"
+  },
+  {
+   "slot": "far.rays@pozo",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "salas-flojas-7: the cistern (R5) has no glow or shafts filling its middle"
+  }
  ],
  "grassDensity": 0.15,
  "rockMoss": 0.25,
@@ -891,5 +1025,6 @@
   "1a1f3c",
   "2a2f50",
   "3c4166"
- ]
+ ],
+ "supportColumns": true
 }

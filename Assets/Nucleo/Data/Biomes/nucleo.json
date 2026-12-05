@@ -20,7 +20,24 @@
  "water": "c84a20",
  "leaf": "5a1a10",
  "materials": [
-  {"name": "heartRock", "colors": ["2b0f0c", "4b1b15", "722920", "9b382b"], "mask": "", "emission": "", "emissionK": 0, "sway": 0, "moss": 0, "noOutline": true, "rim": 0.6, "band": "back", "note": "N2 (salas-flojas-6): red rock of the heart's hall with a lit side, so the masses read with volume and not as dark blots"},
+  {
+   "name": "heartRock",
+   "colors": [
+    "2b0f0c",
+    "4b1b15",
+    "722920",
+    "9b382b"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "back",
+   "note": "N2 (salas-flojas-6): red rock of the heart's hall with a lit side, so the masses read with volume and not as dark blots"
+  },
   {
    "name": "treeSil",
    "colors": [
@@ -397,6 +414,40 @@
    "moss": 0,
    "noOutline": false,
    "rim": 0
+  },
+  {
+   "name": "shaftRock",
+   "colors": [
+    "1a1412",
+    "2a211c",
+    "3d3028",
+    "55443a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "back"
+  },
+  {
+   "name": "amberVein",
+   "colors": [
+    "3a2208",
+    "8a5a18",
+    "e0a040",
+    "ffe0a0"
+   ],
+   "mask": "",
+   "emission": "ffb040",
+   "emissionK": 0.6,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.2,
+   "band": "mid"
   }
  ],
  "slots": [
@@ -778,13 +829,85 @@
    "maxH": 2,
    "note": "salas-flojas-3: the Well (H2) is a 150 m shaft; what stands on the back band's ground floated beside the broken landings"
   },
-  {"slot": "back.shaft@pozo", "models": [], "material": "backWall", "leaves": "heartCrystal", "density": 1.0, "minH": 3.5, "maxH": 6.0, "note": "H2 (salas-flojas-4): the well's own walls behind the play plane, top to bottom (RoomDressing.BuildShaftWalls)"},
-  {"slot": "far.trees@corazon", "models": ["proc:hang", "proc:spire", "proc:hang"], "material": "heartRock", "density": 1.1, "minH": 11, "maxH": 19, "note": "N2 (salas-flojas-6): the heart's hall was two thirds dark and empty; red rock with volume hangs from the vault and rises from the floor far behind"},
-  {"slot": "back.wall@corazon", "models": [], "material": "heartRock", "density": 1.6, "minH": 7, "maxH": 13, "note": "N2 (salas-flojas-6): bigger red rock masses framing the hall"},
-  {"slot": "mid.trees@corazon", "models": ["proc:heart", "proc:spire", "proc:heart", "proc:heart"], "material": "boulder", "leaves": "heartCrystal", "density": 1.8, "minH": 4, "maxH": 8, "keepHeight": true, "note": "N2 (salas-flojas-6): big clusters of the heart's amber crystal and red rock spires along the hall, like N3"},
-  {"slot": "mid.bushes@corazon", "models": ["proc:heart"], "material": "boulder", "leaves": "heartCrystal", "density": 1.1, "minH": 1.2, "maxH": 2.6, "note": "N2 (salas-flojas-6): small clusters round the feet of the big ones: the crystals grow in groups"},
-  {"slot": "ceil.crystals@corazon", "models": [], "material": "coreCrystal", "density": 1.0, "minH": 2.0, "maxH": 4.0, "note": "N2 (salas-flojas-6): more crystals hanging from the vault"},
-  {"slot": "air.fireflies@corazon", "models": [], "material": "", "density": 2.6, "minH": 1, "maxH": 2, "note": "N2 (salas-flojas-6): more embers in the air"}
+  {
+   "slot": "back.shaft@pozo",
+   "models": [],
+   "material": "shaftRock",
+   "leaves": "amberVein",
+   "density": 1.0,
+   "minH": 3.5,
+   "maxH": 6.0,
+   "note": "H2 (salas-flojas-4): the well's own walls behind the play plane, top to bottom (RoomDressing.BuildShaftWalls) salas-flojas-7: the Pozo is colder and earthier than the Nucleo: umber rock masses with amber veins of crystal; the vivid red stays in the Nucleo"
+  },
+  {
+   "slot": "far.trees@corazon",
+   "models": [
+    "proc:hang",
+    "proc:hang",
+    "proc:spire",
+    "proc:hang"
+   ],
+   "material": "coreCrystal",
+   "density": 1.1,
+   "minH": 8,
+   "maxH": 14,
+   "note": "salas-flojas-7: N2's vault stayed dark: the far band hangs glowing heart crystal from the vault (and a spire or two rising), seen through the haze"
+  },
+  {
+   "slot": "back.wall@corazon",
+   "models": [],
+   "material": "heartRock",
+   "density": 1.6,
+   "minH": 7,
+   "maxH": 13,
+   "note": "N2 (salas-flojas-6): bigger red rock masses framing the hall"
+  },
+  {
+   "slot": "mid.trees@corazon",
+   "models": [
+    "proc:heart",
+    "proc:spire",
+    "proc:heart",
+    "proc:heart"
+   ],
+   "material": "boulder",
+   "leaves": "heartCrystal",
+   "density": 1.8,
+   "minH": 4,
+   "maxH": 8,
+   "keepHeight": true,
+   "note": "N2 (salas-flojas-6): big clusters of the heart's amber crystal and red rock spires along the hall, like N3"
+  },
+  {
+   "slot": "mid.bushes@corazon",
+   "models": [
+    "proc:heart"
+   ],
+   "material": "boulder",
+   "leaves": "heartCrystal",
+   "density": 1.1,
+   "minH": 1.2,
+   "maxH": 2.6,
+   "note": "N2 (salas-flojas-6): small clusters round the feet of the big ones: the crystals grow in groups"
+  },
+  {
+   "slot": "ceil.crystals@corazon",
+   "models": [],
+   "material": "coreCrystal",
+   "density": 2.2,
+   "minH": 2.2,
+   "maxH": 4.6,
+   "note": "salas-flojas-7: N2's vault stayed dark: twice the hanging heart crystals, larger, each with its red light under it"
+  },
+  {
+   "slot": "air.fireflies@corazon",
+   "models": [],
+   "material": "",
+   "density": 2.6,
+   "minH": 1,
+   "maxH": 2,
+   "note": "N2 (salas-flojas-6): more embers in the air"
+  }
  ],
  "grassDensity": 0.0,
  "rockMoss": 0.0,

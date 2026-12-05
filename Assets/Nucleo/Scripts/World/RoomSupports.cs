@@ -40,6 +40,14 @@ namespace Nucleo.World
                     float cx = b.center.x;
                     float ground = GroundBelow(Mathf.FloorToInt(cx), (int)b.yMin);
                     if (b.yMin - ground < 0.6f) continue;
+                    if (kit.biome != null && kit.biome.supportColumns && kit.mats != null && kit.mats.TryGetValue("carved", out var carved))
+                    {
+                        // the stone people's column under it (Ruinas): straight, with its base and capital
+                        float top = b.yMin + 0.3f, foot = ground - 0.4f;
+                        Put("Supports", ProcMesh.RuinColumn(seed + comp.Count + x * 31 + y * 7, top - foot, Mathf.Clamp(b.width * 0.12f, 0.45f, 0.75f)),
+                            carved, new Vector3(cx + 0.6f * ProcMesh.Hash(x, y, 3, seed), foot, PillarZ), false);
+                        continue;
+                    }
                     Pillar(verts, tris, cx, ground - 0.6f, b.yMin + 0.4f, Mathf.Clamp(b.width * 0.6f, 1.4f, 3f), comp.Count + x * 31 + y * 7);
                 }
             if (verts.Count > 0) Put("Supports", ProcMesh.Flat(verts, tris, "Supports_" + Def.id), kit.rockDark);

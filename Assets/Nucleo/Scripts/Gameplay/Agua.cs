@@ -285,6 +285,10 @@ namespace Nucleo.Gameplay
         /// <summary>An islet standing in the water (rock touching no edge of the room) gets a foot of rock down to the
         /// bottom behind the play plane, instead of floating on the surface (M1, salas-flojas-6). Default: off.</summary>
         public bool isletFoot;
+        /// <summary>Radius (m, cells) to which an islet's lower corners are rounded (its top corners take a third, at
+        /// least the default rounding): a block of rock standing in water drew as a box with straight edges (L7,
+        /// salas-flojas-7). Drawing only, the cells and colliders stay. 0 = off.</summary>
+        public float isletRound;
 
         /// <summary>Problems in the values (empty when valid).</summary>
         public List<string> Validate()

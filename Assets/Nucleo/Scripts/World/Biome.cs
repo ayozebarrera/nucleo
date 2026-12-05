@@ -184,6 +184,14 @@ namespace Nucleo.World
         /// <summary>Ramp (shadow, mid, light, high) of the climbing vines' strands once alive; empty keeps the cave's green.
         /// Their leaves take the biome's "fern" material: a zone's vines belong to it (burnt roots in Hornos).</summary>
         public string[] vine = Array.Empty<string>();
+        /// <summary>Climbing vines' leaves: spacing and size against the cave's (1), and the strands' thickness. Small
+        /// leaves at the cave's spacing, each with its rim of light, read as a column of orange speckle in the forge (F3,
+        /// salas-flojas-7): Hornos has few, larger leaves on thicker burnt roots. 0 spacing = no leaves.</summary>
+        public float vineLeafStep = 1f, vineLeafSize = 1f, vineWidth = 1f;
+        /// <summary>Floating platforms stand on a carved column of the stone people (ProcMesh.RuinColumn, the biome's
+        /// "carved" material) instead of a worn rock pillar, whose flared lit side read as a pale arc falling from the
+        /// platform to the floor (R8, salas-flojas-7). Default: the rock pillar.</summary>
+        public bool supportColumns;
 
         /// <summary>The slot with that id, or an empty one (density 0) so a missing slot is visible as nothing.</summary>
         public BiomeSlot Slot(string id) => Find(id) ?? new BiomeSlot { slot = id, density = 0f };

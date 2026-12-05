@@ -476,11 +476,28 @@ namespace Nucleo.World
                     Put("ShaftDeep", ProcMesh.SmoothRock(seed + k * 19, new Vector3(w, h, w * 0.6f), 0.3f, 6), deep,
                         new Vector3(x, y, ShaftDeepZ + 2.5f * H01(k, 5, 161)), false);
                 }
+            // a shaft whose pieces include arches (the Ruinas' cistern, R5, salas-flojas-7) gets its middle composed: tiers
+            // of the stone people's arches on ledges up the back of the shaft, so the eye finds a built place instead of
+            // an empty dark centre
+            if (System.Array.IndexOf(sh.models, "proc:arch") >= 0)
+            {
+                int t = 0;
+                for (float y = 1f + 3f * H01(1, 1, 163); y < Grid.H + 2f; y += ShaftArchStep * (0.85f + 0.3f * H01(t, 2, 163)), t++)
+                {
+                    float x = Grid.W * 0.5f + (H01(t, 3, 163) - 0.5f) * 5f, z = ShaftDeepZ - 2.5f + 1.2f * H01(t, 4, 163);
+                    float ah = ShaftArchH * (0.8f + 0.4f * H01(t, 5, 163));
+                    Put("ShaftLedge", ProcMesh.SmoothRock(seed + t * 23 + 900, new Vector3(ah * 1.25f, 2.4f, 3f), 0.3f, 6), deep,
+                        new Vector3(x, y - 0.9f, z + 0.4f), false);
+                    PutSlot(sh, "proc:arch", new Vector3(x, y, z), ah, 0f, t * 17 + 900);
+                }
+            }
         }
 
         /// <summary>back.shaft: rows of wall masses (m apart at density 1), how far a mass juts into the shaft from its
         /// side (m), its depth range, the share of masses with crystals and their size against the mass, the second
         /// wall's depth and the chance of a mass across its middle.</summary>
+        /// <summary>back.shaft with arches: height between tiers of the middle's arches (m) and an arch's height (m).</summary>
+        const float ShaftArchStep = 11f, ShaftArchH = 6.5f;
         const float ShaftStep = 3.4f, ShaftReach = 3.2f, ShaftZ0 = 2.8f, ShaftZ1 = 5.5f, ShaftGlowShare = 0.4f,
             ShaftCrystalShare = 0.38f, ShaftDeepZ = 10.5f, ShaftDeepMiddle = 0.45f;
 

@@ -1,3 +1,4 @@
+using Nucleo.Gameplay;
 using Nucleo.VisualTest;
 using UnityEngine;
 
@@ -36,6 +37,45 @@ namespace Nucleo.World
                     if (y - y0 >= PillarMinRun) DressPillar(ps, x + w * 0.5f, w, y0, y, rockMat, mossMat, rootMat);
                 }
             }
+            BuildChannelEdges(ps, rockMat, mossMat);
+        }
+
+        /// <summary>Channel edges: knob spacing (m), how far a knob reaches over the water (m) and its depth range in front
+        /// of the water's overlay (m).</summary>
+        const float ChannelKnobStep = 0.42f, ChannelKnobReach = 0.75f, ChannelKnobZ0 = -0.95f, ChannelKnobZ1 = -1.4f;
+
+        // The sides of a water channel cut in the rock (G10, waterLook.channelShade): the lit water ended in two straight
+        // vertical lines down the pillars' inner faces and read as a pale rectangle behind the golem (salas-flojas-7).
+        // Mossy knobs now overlap the line in front of the water, at uneven heights and reaches, so each side is ragged.
+        void BuildChannelEdges(BiomeSlot ps, Material rockMat, Material mossMat)
+        {
+            var look = kit.biome != null ? kit.biome.waterLook : null;
+            if (look == null || look.channelShade <= 0f) return;
+            for (int x = 0; x < Grid.W; x++)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    int y = 0;
+                    while (y < Grid.H)
+                    {
+                        bool Edge(int yy) => WaterCells.IsWater(WaterChar(x, yy)) && InRockChannel(x, yy) && IsSolidish(Grid.At(x + side, yy));
+                        if (!Edge(y)) { y++; continue; }
+                        int y0 = y;
+                        while (y < Grid.H && Edge(y)) y++;
+                        float ex = side < 0 ? x : x + 1; // the rock's face along this run
+                        int salt = x * 37 + side * 11 + y0 * 131, k = 0;
+                        for (float yy = y0 - 0.3f + 0.3f * H01(salt, 1, 194); yy < y + 0.2f; yy += ChannelKnobStep * (0.6f + 0.8f * H01(salt, k, 195)), k++)
+                        {
+                            float kw = 0.7f + 0.7f * H01(salt, k, 196), kh = 0.7f + 0.6f * H01(salt, k, 197);
+                            float reach = 0.08f + ChannelKnobReach * H01(salt, k, 198);
+                            var at = new Vector3(ex - side * (reach - kw * 0.5f), yy, Mathf.Lerp(ChannelKnobZ0, ChannelKnobZ1, H01(salt, k, 199)));
+                            var knob = Put("ChannelKnob", ProcMesh.SmoothRock(seed + salt * 5 + k * 19, new Vector3(kw, kh, kw * 0.7f), 0.35f, 5), rockMat, at, false);
+                            knob.transform.localRotation = Quaternion.Euler(0f, 0f, side * (6f + 18f * H01(salt, k, 200)));
+                            if (H01(salt, k, 201) < PillarMossShare * 0.6f)
+                                Put("ChannelMoss", ProcMesh.Bush(seed + salt + k * 7, 0.4f + 0.25f * H01(salt, k, 202)), mossMat,
+                                    at + new Vector3(-side * 0.08f, kh * 0.4f, -0.12f), false);
+                        }
+                    }
+                }
         }
 
         /// <summary>Width (1 or 2) of a pillar whose left edge is cell (x, y): rock with air at both sides; 0 otherwise.</summary>
