@@ -284,13 +284,14 @@ namespace Nucleo.Tests
             Assert.That(corrupt["play.accents"], Is.EqualTo(0f), "Grieta's accents are flowers: closed");
             Assert.That(LivingWorld.Scales(-1, "F", c).ContainsKey("play.accents"), Is.False, "Hornos' accents are amber stones: they stay");
             Assert.That(LivingWorld.Scales(0, "G", c)["air.fireflies"], Is.EqualTo(0.5f));
-            Assert.That(LivingWorld.Scales(1, "G", c)["air.fireflies"], Is.EqualTo(0.8f));
-            Assert.That(LivingWorld.Scales(2, "G", c)["play.accents"], Is.EqualTo(1.3f));
+            // mundo-vivo-2 raised the doc's A.2 numbers so the stages read at the game's zoom (mundo-vivo.md, "Hecho: parte A completada")
+            Assert.That(LivingWorld.Scales(1, "G", c)["air.fireflies"], Is.EqualTo(1.0f));
+            Assert.That(LivingWorld.Scales(2, "G", c)["play.accents"], Is.EqualTo(1.5f));
             var alive = LivingWorld.Scales(LivingWorld.AliveLevel, "G", c);
-            Assert.That(alive["air.fireflies"], Is.EqualTo(1.3f).Within(1e-5f));
+            Assert.That(alive["air.fireflies"], Is.EqualTo(1.4f * 1.6f).Within(1e-5f));
             Assert.That(alive["air.fog"], Is.EqualTo(0.6f).Within(1e-5f));
             Assert.That(LivingWorld.StageDef(1, c).sprouts, Is.InRange(2, 4));
-            Assert.That(LivingWorld.StageDef(2, c).sproutScale, Is.EqualTo(1.5f));
+            Assert.That(LivingWorld.StageDef(2, c).sproutScale, Is.EqualTo(1.7f));
         }
 
         [Test]
