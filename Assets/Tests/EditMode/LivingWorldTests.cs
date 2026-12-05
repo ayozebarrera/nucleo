@@ -226,7 +226,7 @@ namespace Nucleo.Tests
             Assert.That(cured.shaftStrength, Is.EqualTo(0.50f).Within(1e-4f));
             Assert.That(cured.shaftStrength, Is.GreaterThan(g.shaftStrength));
             var a = lights.LightFor("aguas");
-            Assert.That(Nucleo.Rendering.ZoneLight.Cure(a, 1f).exposure, Is.EqualTo(0.78f).Within(1e-4f));
+            Assert.That(Nucleo.Rendering.ZoneLight.Cure(a, 1f).exposure, Is.EqualTo(0.80f).Within(1e-4f)); // arte-zonas 2nd pass: 0.72 -> 0.8 cured
             Assert.That(Nucleo.Rendering.ZoneLight.Cure(a, 0f).exposure, Is.EqualTo(a.exposure));
         }
 

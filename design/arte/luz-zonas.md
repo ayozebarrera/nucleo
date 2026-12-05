@@ -27,7 +27,7 @@ arriba a la luz que sube desde abajo, cada vez más fuerte, hasta el propio núc
 | **La Cornisa** | Atardecer frío y luna, al aire libre | Acantilado ventoso: cielo violeta a naranja, crestas con nieve, árboles sueltos doblados, viento que arrastra hojas. Sin casas del pueblo. Dentro de la piedra (K2 ermita, K6 torre, K8 ascensor): sillería oscura, columnas enteras rotas a distinta altura y luz por saeteras | `exposure 0.85`, luz cálida rasante `keyX 0.85` |
 | **Las Ruinas** | Haces fríos entre columnas | Ciudad del pueblo de piedra: columnas y muros rotos de piedra clara, runas turquesa en piedras caídas | `exposure 0.68`, `shaftStrength 0.5`, borde lateral en banda (`rimSideWidth 5`) |
 | **Los Hornos** | Brasas que suben desde abajo | Forja del pueblo de piedra: humo marrón, pilares perdidos en la oscuridad, escoria que brilla en el suelo, chispas que suben. Sombra cálida (no morada). Decidido por mí siguiendo la línea elegida (2026-12-03, noche) | `exposure 0.85`, `colorK 0.85`, `keyY -0.15`, `shadow 2a0e06` |
-| **Aguas muertas** | Casi ninguna: el núcleo del gigante | Agua negra azulada, árboles muertos ahogados, niebla espesa; pocos destellos de alga azul pálido. Decidido por mí siguiendo la línea elegida (2026-12-03, noche). Tanda 2 de salas flojas (2026-12-04): se distinguen los planos (antes casi negro), troncos ahogados que rompen la superficie con su reflejo roto Rehecha en arte-zonas (2026-12-05), ver abajo | `exposure 0.68` (antes 0.36), `keySteps 8`, `keyFalloff 0.3`, `colorK 0.35`, `shaftStrength 0`, `rimSideWidth 6` |
+| **Aguas muertas** | Casi ninguna: el núcleo del gigante | Agua negra azulada, árboles muertos ahogados, niebla espesa; pocos destellos de alga azul pálido. Decidido por mí siguiendo la línea elegida (2026-12-03, noche). Tanda 2 de salas flojas (2026-12-04): se distinguen los planos (antes casi negro), troncos ahogados que rompen la superficie con su reflejo roto Rehecha en arte-zonas (2026-12-05), ver abajo | `exposure 0.72` (antes 0.36, 0.68), `keySteps 8`, `keyFalloff 0.3`, `colorK 0.35`, `shaftStrength 0.2` (3 haces desde la superficie), `rimSideWidth 6` |
 | **Lagos** | **De día bajo tierra** (2026-12-04, idea del desarrollador): una bóveda de cristales con luz propia | Como en los animes de mazmorras hondas con cristales en el techo: se viene de zonas oscuras (Aguas muertas, la Grieta) y de pronto hay mucha luz. Luz clave arriba (`keyY 1.2`) en blanco turquesa (`bff5ec`), haces que bajan de la bóveda (`shaftStrength 0.45`, 7), borde de luz claro; las sombras índigo de la dirección C se quedan (`shadow 142a5c`). Cúmulos de cristal compuestos (un cristal grande y 4–6 menores de un mismo pie, `ProcMesh.CrystalCluster`) colgando del techo de cada sala (`ceil.crystals`, emisivos, cada uno con su haz de luz debajo) y en la bóveda del fondo (`proc:crystal` en `far.trees` y `mid.trees`, material en `leaves`). Fondo un par de escalones más claro en la misma paleta turquesa (dos tonos claros nuevos en `backPalette`), haces del color del cristal (`rays c8fff4`), agua con más cáusticas (`causticGlow 0.16`). Siguen las estalagmitas, arcos, juncos, setas y nenúfares de arte-lagos. Capturas: `production/qa/evidence/lagos-dia/`. arte-zonas (2026-12-05): bóveda densa de cristales iridiscentes, ver abajo | `exposure 1.08` (antes 1.0), `keyY 1.2`, `shaftStrength 0.5` (antes 0.45), `colorK 0.45` |
 
 ### Borde lateral en banda (salas-flojas-2, 2026-12-04)
@@ -174,6 +174,31 @@ el juego): `production/qa/evidence/arte-zonas/referencia-cristal.jpg`. La versi�
   para que los cristales del fondo no se pierdan al ajustarse a ella.
 - Los haces y halos toman el blanco cian del cristal (`rays c4f2ff`, `raysIntensity` 0,12). `exposure` 1,08.
 - Los biomas sin `halo` (el Núcleo, con sus cristales rojos en el techo) siguen como antes: un cúmulo cada 9 celdas.
+- **Segunda pasada (L8)**: los cúmulos del fondo flotaban (la estalactita, del color pálido del cristal, se perdía en la
+  bruma) y sus halos eran discos grandes. Ahora la estalactita es de roca oscura mojada (material `vaultStalk`,
+  `060f1c`…`1f5466`, más gruesa: `VaultStalkR 0.12`, 1,1–2,2 m) y entra en el cúmulo; los cúmulos menores se agarran a su
+  punta; un solo halo por grupo, más pequeño (`VaultHaloK 0.26`, `VaultHaloSpan 0.85`).
+
+#### Cristales que vibran (petición del desarrollador, 2026-12-05)
+"Que el ambiente se sienta vivo, como que vibran". Todo en el shader y en escalones (nunca un fundido suave), con la fase de
+cada cúmulo sacada de su `x` (el cúmulo, su halo y su haz están en la misma `x` y laten juntos). Datos: bloque
+`crystalLife` del bioma (`lagos.json`; `Nucleo.Rendering.CrystalLifeDef`); funciones en `NucleoCommon.hlsl` (`Crystal*`),
+usadas por `NucleoToon` (`_Iris`) y por `NucleoLight` (halos modo 7 y haces de cristal, `_CrystalPulse 1`).
+
+| Parámetro | Valor | Qué hace |
+|---|---|---|
+| `pulse`, `pulseLevels` | 0,2, 2 | El brillo (emisión, aristas, halo) late ±20 % en 2 niveles planos por lado |
+| `periodMin`, `periodMax` | 3, 6 s | Periodo del latido, uno por cúmulo, desfasados |
+| `shimmerStep`, `shimmerSteps` | 1,6 s, 1 | La rampa rosa → cian → menta de las aristas se corre un escalón entero y vuelve, como luz que corre por las facetas |
+| `glint`, `glintEveryMin/Max` | 1, 4–8 s | Un destello: banda dura de 1–2 píxeles que sube por una familia de aristas de cada cúmulo |
+| `glintSpeed`, `glintBand`, `glintTravel` | 5 m/s, 0,08 m, 3 m | Velocidad, grosor y recorrido del destello (de la punta a la bóveda) |
+| `hum`, `humRate` | 0,06, 9 Hz | Zumbido: parpadeo de ±6 % en escalones en las aristas (la luz más viva) |
+| `rayFollow` | 0,5 | Parte del latido de su cúmulo que sigue cada haz de cristal (encima de su respiración de luz-rayos) |
+
+La malla no se mueve. Con menos movimiento (opción de vibración de cámara apagada, como `ShaftLife`) la luz queda quieta.
+Sin bloque o todo a 0: cristales quietos (el Núcleo). Tests: `CrystalLifeTests`. Pruebas: clip
+`production/qa/evidence/arte-zonas/cristales-vivos-L1.mp4` (techo de L1, 10 s) y tira de fotogramas
+`cristales-vivos-tira.png` (latido y deslizamiento del tono cada 0,4 s; ampliado 2x, un destello subiendo por una arista).
 
 ### Aguas muertas: los salones ahogados del gigante
 El desarrollador: "no encaja con el resto del juego" (se leía como azul plano con cuatro árboles muertos). Se conserva su
@@ -194,6 +219,22 @@ identidad (agua negra azulada, poca luz, niebla) y se le da un motivo y profundi
 - **La superficie, muy arriba**: el resplandor del fondo (`far.opening`) sube a `openingHeight 0.8` y algo más fuerte
   (0,14) y recorta las siluetas desde arriba.
 - Exposición sin cambios (0,68): entre los Lagos (1,08) y las Ruinas (0,68), como pide su profundidad.
+
+**Segunda pasada (2026-12-05)**: seguía plana y turbia. Con la idea de Fog Canyon / Royal Waterways de Hollow Knight:
+
+- **Contraluz de bruma fría**: el resplandor del fondo pasa a `a8c8e0` (`openingIntensity` 0,35, `openingHeight` 0,55) y el
+  muro del fondo a la rampa pálida (`farWall 4a6a84`…`a8c8e0`); los salones ahora son oscuros (`drownedStone 0a1118`…`263848`,
+  `drownedMid 080d13`…`1d2c3a`) y se leen como siluetas contra la bruma. Niebla `34506a`. `backPalette` + 8 tonos (rampa
+  pálida y verde cian de las algas).
+- **Bioluminiscencia verde cian pálida** (`algae 0f3a34`…`c0fff0`, emisión `a0f0d8` 0,6; `halo a0f0d8`, `haloK` 0,25):
+  mechones en los arcos y troncos; **vainas que brillan** como farolillos en los troncos (60 %, 2–3 bolas blandas y un halo,
+  `RoomView.Pods`); **medusas** grandes y lentas en la banda media (`mid.jellies`: halo y núcleo escalonados, tres hebras;
+  ~1 cada 11 m, suben y bajan y derivan despacio, `JellyDrift`).
+- **Luz bajo el agua**: cáusticas más vivas (`causticGlow` 0,04 → 0,12, `causticDepth` 4) y tres haces pálidos desde las
+  aberturas de la superficie (`shaftStrength` 0,2, `shaftCount` 3, `shaftWidth` 0,14; el sistema de haces vivos).
+- **Pozos M0 y M5**: columnas de los salones sobre las masas de las paredes entre los árboles (`back.shaft@pozo`
+  `proc:column`) y algas con vainas en ellas (`RoomView.ShaftAlgae`).
+- `exposure` 0,68 → 0,72 (curada 0,8): sigue más oscura que los Lagos (1,08) y negro azulada.
 
 Capturas antes | después a zoom real (1920x1080, galería `tools/qa/arte-zonas-manifiesto.txt`):
 `production/qa/evidence/arte-zonas/` (`antes-despues-*.png`, `profundidad.png`, `cristal-detalle.png`).

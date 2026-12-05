@@ -19,6 +19,7 @@ Shader "Nucleo/Light"
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 1
         _MoteSize ("Mote size (m)", Float) = 0.05
+        _CrystalPulse ("Modes 0 and 7: follows its crystal cluster's pulse (CrystalLife; 1 on the crystals' halos and shafts)", Float) = 0
         _ShaftStill ("Mode 0 drawn still (1: a waterfall, not a light shaft; no ShaftLife motion)", Float) = 0
         [Header(Moon (mode 6))] _HaloInner ("Moon halo, inner step", Color) = (0.25,0.35,0.55,1)
         _HaloOuter ("Moon halo, outer step", Color) = (0.18,0.26,0.44,1)
@@ -54,7 +55,7 @@ Shader "Nucleo/Light"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Color, _HaloInner, _HaloOuter, _SkyTop, _SkyHigh, _SkyLow, _SkyHorizon, _SkySteps;
                 float4 _WaterWave, _WaterLife, _WaterCaustic, _WaterRing, _WaterFoam;
-                float _Intensity, _Mote, _MoteSize, _Drift, _Pull, _ShaftStill;
+                float _Intensity, _Mote, _MoteSize, _Drift, _Pull, _ShaftStill, _CrystalPulse;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 center : TEXCOORD1; };
@@ -272,6 +273,7 @@ Shader "Nucleo/Light"
                     float3 o = TransformObjectToWorld(float3(0, 0, 0));
                     float ph = o.x * 1.7 + o.y * 3.1;
                     float flick = 0.85 + 0.15 * saturate(0.5 + 0.5 * sin(_Time.y * 7.3 + ph) * sin(_Time.y * 2.9 + ph * 1.3));
+                    if (_CrystalPulse > 0.5) flick *= CrystalPulse(CrystalSeed(o)); // a crystal's halo breathes with it
                     return float4(_Color.rgb * _Intensity * lit * flick * (1.0 + _NucleoBeat.w * 0.6), 1); // heartbeat (WorldMotion)
                 }
                 if (_Mote > 5.5)
@@ -342,6 +344,7 @@ Shader "Nucleo/Light"
                     float breathe = ShaftAlive() && _ShaftStill < 0.5 ? 0.925 * ShaftBreath(i.seed) : 0.85 + 0.15 * sin(_Time.y * 0.6 + i.positionWS.x);
                     bool living = ShaftAlive() && _ShaftStill < 0.5;
                     if (living) breathe *= ShaftStreak(i.extra.x, i.uv.x, i.seed);
+                    if (_CrystalPulse > 0.5) breathe *= CrystalRayPulse(CrystalSeed(TransformObjectToWorld(float3(0, 0, 0))));
                     a = across * across * along * breathe;
                 }
                 // Light is drained where the world is corrupted.

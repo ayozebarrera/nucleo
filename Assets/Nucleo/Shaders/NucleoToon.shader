@@ -363,6 +363,14 @@ Shader "Nucleo/Toon"
                     float nx = mul((float3x3)UNITY_MATRIX_V, n).x;
                     float steps = max(_IrisSteps, 2.0);
                     float t = floor(saturate(nx * 0.75 + 0.5) * steps + 0.5) / steps; // 0.75: most facets reach the pink or the mint end
+                    // alive (CrystalLife, NucleoCommon.hlsl): the ramp slides a whole step or two now and then, mirrored
+                    // at its ends; the glow pulses in flat levels; the edges hum; a glint runs up one family of edges
+                    float3 orgWS = TransformObjectToWorld(float3(0, 0, 0));
+                    float cseed = CrystalSeed(orgWS);
+                    t += CrystalShimmer(cseed) / steps;
+                    t = 1.0 - abs(1.0 - abs(t));
+                    float pulse = CrystalPulse(cseed);
+                    c += _Emission.rgb * (pulse - 1.0);
                     float3 hue = t < 0.5 ? lerp(_IrisA.rgb, _IrisB.rgb, t * 2.0) : lerp(_IrisB.rgb, _IrisC.rgb, t * 2.0 - 1.0);
                     float3 fw = max(fwidth(i.bary), 1e-4);
                     float3 e3 = step(i.bary, fw * 1.05);
@@ -370,7 +378,9 @@ Shader "Nucleo/Toon"
                     float streak = step(abs(i.bary.y - 0.16), fw.y * 0.5) * step(0.12, i.bary.x) * step(0.12, i.bary.z);
                     float side = step(0.55, abs(nx));
                     c = lerp(c, hue * 0.75 + c * 0.25, 0.3 * side * saturate(_Iris));
-                    c = lerp(c, hue * (0.9 + 0.3 * _Iris), saturate(max(edge, streak * 0.6) * _Iris));
+                    c = lerp(c, hue * (0.9 + 0.3 * _Iris) * pulse * CrystalHum(cseed), saturate(max(edge, streak * 0.6) * _Iris));
+                    float glint = e3.x * CrystalGlint(cseed, orgWS.y - i.positionWS.y);
+                    c = lerp(c, lerp(_IrisB.rgb, float3(1, 1, 1), 0.6) * 1.3, saturate(glint));
                 }
                 c = lerp(c, _FogColor.rgb, _FogAmount);
                 // rim light toward the opening: one lighter band on the lit edge of background silhouettes

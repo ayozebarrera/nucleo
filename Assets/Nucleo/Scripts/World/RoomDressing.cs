@@ -436,6 +436,7 @@ namespace Nucleo.World
                 }
             }
             BuildMist(); // air.mist: layered mist between the planes (Aguas muertas, RoomDressing.Drowned.cs)
+            BuildJellies(); // mid.jellies: glowing drifters in the mid band (Aguas muertas)
         }
 
         /// <summary>mid.falls ribbon: length of a segment (m), width at the crack as a factor of the full width, width
@@ -603,6 +604,8 @@ namespace Nucleo.World
         }
 
         // A shaft of a crystal's light: a quad from under the cluster to the ground, widening a little on its way down.
+        Material crystalRayMat;
+
         void CrystalRay(Vector3 top, float len, float size, int k)
         {
             float w = size * (0.55f + 0.25f * H01(k, 1, 156));
@@ -611,7 +614,8 @@ namespace Nucleo.World
             m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
             m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
             m.bounds = new Bounds(new Vector3(0, -len / 2, 0), new Vector3(w * 2 + RoomView.ShaftSwayRoom, len, 1)); // room for the sway and parallax (ShaftLife)
-            var go = Put("CrystalRay", m, kit.shaft, top, false);
+            if (crystalRayMat == null) { crystalRayMat = new Material(kit.shaft); crystalRayMat.SetFloat("_CrystalPulse", 1f); } // follows its cluster's pulse (CrystalLife)
+            var go = Put("CrystalRay", m, crystalRayMat, top, false);
             go.transform.localRotation = Quaternion.Euler(0, 0, (H01(k, 2, 156) - 0.5f) * 8f);
         }
 

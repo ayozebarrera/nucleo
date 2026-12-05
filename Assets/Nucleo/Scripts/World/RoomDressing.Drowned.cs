@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Nucleo.VisualTest;
 using UnityEngine;
 
@@ -119,6 +120,73 @@ namespace Nucleo.World
                 float dx = (H01(k, 5 + i, 186) - 0.5f) * height * 0.25f;
                 AlgaeTuft(al, new Vector3(foot.x + dx, y, z - 0.25f), k * 3 + i + 700, parent);
             }
+            // glowing pods clinging to the trunk lower down, like lanterns (arte-zonas 2nd pass)
+            if (H01(k, 7, 186) < AlgaePodShare) Pods(al, new Vector3(foot.x + (H01(k, 8, 186) - 0.5f) * 0.4f, foot.y + height * (0.25f + 0.2f * H01(k, 9, 186)), z - 0.3f), k + 900, parent);
+        }
+
+        /// <summary>mid.algae: share of the algae-carrying trunks with a cluster of glowing pods, pods per cluster
+        /// (min, extra), their size (m) and the cluster's halo size (m).</summary>
+        const float AlgaePodShare = 0.6f, PodSize0 = 0.22f, PodSize1 = 0.42f, PodHalo = 2.4f;
+        const int PodsMin = 2, PodsExtra = 2;
+
+        /// <summary>A cluster of glowing pods (soft round blobs in the algae material, its emission the glow) with one
+        /// stepped halo round them: the lanterns of the drowned halls.</summary>
+        void Pods(BiomeSlot al, Vector3 at, int k, Transform parent)
+        {
+            var mat = M(al.material);
+            int n = PodsMin + Mathf.FloorToInt(H01(k, 1, 187) * (PodsExtra + 0.99f));
+            for (int i = 0; i < n; i++)
+            {
+                float sz = Mathf.Lerp(PodSize0, PodSize1, H01(k, 2 + i, 187));
+                var p = at + new Vector3((H01(k, 10 + i, 187) - 0.5f) * 0.5f, (H01(k, 20 + i, 187) - 0.5f) * 0.5f, -0.05f * i);
+                var go = Put("GlowPod", ProcMesh.SmoothRock(seed + k * 13 + i, new Vector3(sz * 0.85f, sz, sz * 0.8f), 0.2f, 4), mat, p, false);
+                if (parent != null) go.transform.SetParent(parent, true);
+            }
+            if (HasHalo)
+            {
+                var h = Put("PodHalo", Quad(PodHalo, PodHalo), HaloMat(1.3f), at + new Vector3(0f, 0f, 0.25f), false);
+                if (parent != null) h.transform.SetParent(parent, true);
+            }
+        }
+
+        /// <summary>mid.jellies: how many per metre of room width (at density 1), their depth range (m behind the play
+        /// plane), the bell's size range (m) and the tentacles' length against it.</summary>
+        const float JellyPerMetre = 1f / 11f, JellyZ0 = 2.6f, JellyZ1 = 6f, JellyTentacles = 1.5f;
+
+        /// <summary>mid.jellies (optional slot; Aguas muertas, arte-zonas 2nd pass): a few big glowing jellyfish-like
+        /// drifters in the mid band, each a stepped glow (an outer halo and a bright core, NucleoLight mode 7) with three
+        /// short glowing strands under it, bobbing and drifting slowly (<see cref="JellyDrift"/>). Size from the slot
+        /// (minH-maxH: the bell's width).</summary>
+        void BuildJellies()
+        {
+            var js = Slot("mid.jellies");
+            if (js.density <= 0f || !HasHalo) return;
+            var al = Slot("mid.algae");
+            var mat = M(string.IsNullOrEmpty(js.material) ? al.material : js.material);
+            int n = Mathf.Max(1, Mathf.RoundToInt(js.density * Grid.W * JellyPerMetre));
+            var holder = new GameObject("Jellies").AddComponent<JellyDrift>();
+            holder.transform.SetParent(transform, false);
+            for (int i = 0; i < n; i++)
+            {
+                float x = Grid.W * (i + 0.2f + 0.6f * H01(i, 1, 195)) / n;
+                float z = Mathf.Lerp(JellyZ0, JellyZ1, H01(i, 2, 195));
+                float ground = BackFloorAt(x, z);
+                float y = Mathf.Lerp(ground + 2.5f, Mathf.Max(ground + 3f, Grid.H - 3f), 0.2f + 0.6f * H01(i, 3, 195));
+                float sz = Size(js, H01(i, 4, 195));
+                var jelly = new GameObject("Jelly");
+                jelly.transform.SetParent(holder.transform, false);
+                jelly.transform.localPosition = new Vector3(x, y, z);
+                Put("JellyHalo", Quad(sz * 2.6f, sz * 2.6f), HaloMat(1f), Vector3.zero, false).transform.SetParent(jelly.transform, false);
+                Put("JellyCore", Quad(sz * 0.9f, sz * 0.7f), HaloMat(2.5f), new Vector3(0f, 0.05f * sz, -0.05f), false).transform.SetParent(jelly.transform, false);
+                for (int t = 0; t < 3; t++)
+                {
+                    float l = sz * JellyTentacles * (0.7f + 0.5f * H01(i, 10 + t, 195));
+                    var st = Put("JellyStrand", ProcMesh.Strand(seed + i * 5 + t, l, AlgaeStrandR, 0.15f, l * 0.4f), mat, new Vector3((t - 1) * sz * 0.22f, -sz * 0.15f, -0.1f), false);
+                    st.transform.localRotation = Quaternion.Euler(180f, t * 60f, 0f);
+                    st.transform.SetParent(jelly.transform, false);
+                }
+            }
+            holder.Init(Grid.W, seed);
         }
 
         /// <summary>air.mist: layers (m behind the play plane) of wide flat mist between the planes, their height
@@ -152,6 +220,41 @@ namespace Nucleo.World
                 }
             }
             holder.Init(Grid.W);
+        }
+    }
+
+    /// <summary>The Aguas' jellyfish-like drifters (RoomView.BuildJellies): each child bobs on a slow sine and drifts
+    /// sideways, wrapping round the room. No physics, no gameplay.</summary>
+    public sealed class JellyDrift : MonoBehaviour
+    {
+        readonly List<(Transform t, Vector3 home, float phase, float speed)> jellies = new();
+        float width;
+
+        /// <summary>Collects the child jellies; <paramref name="roomWidth"/> is where they wrap.</summary>
+        public void Init(float roomWidth, int seed)
+        {
+            width = roomWidth;
+            int i = 0;
+            foreach (Transform c in transform)
+            {
+                float h = Mathf.Abs(ProcMesh.Hash(i, 3, 197, seed));
+                jellies.Add((c, c.localPosition, h * 6.28f, (0.12f + 0.15f * h) * (i % 2 == 0 ? 1f : -1f)));
+                i++;
+            }
+        }
+
+        void Update()
+        {
+            float t = Time.time;
+            for (int i = 0; i < jellies.Count; i++)
+            {
+                var (tr, home, ph, sp) = jellies[i];
+                float x = home.x + sp * t;
+                x = Mathf.Repeat(x + 6f, width + 12f) - 6f;
+                // a pulse: rises a little faster than it sinks
+                float bob = Mathf.Sin(t * 0.55f + ph) * 0.6f + Mathf.Sin(t * 1.1f + ph * 1.7f) * 0.15f;
+                tr.localPosition = new Vector3(x, home.y + bob, home.z);
+            }
         }
     }
 }

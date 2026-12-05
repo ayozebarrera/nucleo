@@ -23,11 +23,14 @@ namespace Nucleo.World
         const int CrystalSatMin = 2, CrystalSatExtra = 3;
         const float CrystalSatSize0 = 0.35f, CrystalSatSize1 = 0.7f, CrystalSatReach = 0.55f, CrystalHaloSpan = 1.9f;
         /// <summary>Halo strength of a group's smaller clusters and of a vault group in the far bands, against BiomeDef.haloK.</summary>
-        const float CrystalSatHaloK = 0.7f, VaultHaloK = 0.4f, VaultHaloSpan = 1.4f;
+        const float CrystalSatHaloK = 0.7f, VaultHaloK = 0.26f, VaultHaloSpan = 0.85f;
         /// <summary>proc:crystal (the far and mid vault): cluster size against the slot's height, share of the groups on a
         /// rock stalk, the stalk's reach down the room (share of its height, min and max) and share of groups with a shaft.</summary>
         /// <summary>proc:crystal: highest a group hangs above its band's ground (m); higher, it comes down on a stalk.</summary>
         const float VaultReach = 15f;
+        /// <summary>proc:crystal: a stalk's foot radius against its length, and the biome material of the stalks.</summary>
+        const float VaultStalkR = 0.12f;
+        const string VaultStalkMaterial = "vaultStalk";
         const float VaultCrystalShare = 0.38f, VaultStalkShare = 0.3f, VaultDrop0 = 0.08f, VaultDrop1 = 0.25f, VaultRayShare = 0.5f;
 
         /// <summary>Short stubby crystals at the foot of each Lagos cluster (the developer's reference, arte-zonas).</summary>
@@ -44,7 +47,7 @@ namespace Nucleo.World
         Material HaloMat(float k)
         {
             int key = Mathf.RoundToInt(k * 100f);
-            if (!haloMats.TryGetValue(key, out var m) || m == null) haloMats[key] = m = StepGlow(kit.biome.haloK * k, kit.biome.halo);
+            if (!haloMats.TryGetValue(key, out var m) || m == null) { haloMats[key] = m = StepGlow(kit.biome.haloK * k, kit.biome.halo); m.SetFloat("_CrystalPulse", 1f); } // breathes with its cluster (CrystalLife)
             return m;
         }
 
@@ -135,8 +138,12 @@ namespace Nucleo.World
             float tipY = vaultY;
             if (drop > 0f)
             {
-                float r = Mathf.Clamp(drop * 0.09f, 0.45f, 1.6f);
-                root = Put("VaultStalk", ProcMesh.Spire(sd, drop + 1.5f, r), M(s.material), new Vector3(local.x, vaultY, local.z), false);
+                // a dark wet rock stem (biome material "vaultStalk" when it has one): in the slot's pale spire colour it sank
+                // into the haze and the clusters read as floating in mid-air (L8, arte-zonas 2nd pass)
+                float r = Mathf.Clamp(drop * VaultStalkR, 1.1f, 2.2f);
+                var stalkMat = kit.mats != null && kit.mats.TryGetValue(VaultStalkMaterial, out var vs) ? vs : M(s.material);
+                // it runs on into the cluster, so where the crystals hang it is still a stem and not its needle tip
+                root = Put("VaultStalk", ProcMesh.Spire(sd, drop + 1.5f + size * 0.9f, r), stalkMat, new Vector3(local.x, vaultY, local.z), false);
                 root.transform.localRotation = Quaternion.Euler(0f, turn, 180f);
                 tipY = vaultY - drop - 0.6f;
             }
@@ -150,12 +157,14 @@ namespace Nucleo.World
             {
                 float side = i % 2 == 0 ? -1f : 1f;
                 float sl = size * Mathf.Lerp(CrystalSatSize0, CrystalSatSize1, H01(k, 24 + i, 170));
-                float dx = side * size * (0.3f + 0.35f * H01(k, 30 + i, 170)) * (1 + i / 2);
-                float y = drop > 0f ? tipY + size * (0.25f + 0.3f * H01(k, 36 + i, 170)) : vaultY;
+                // on a stalk they cling round its tip (spread wide they floated beside it); on the vault they spread along it
+                float dx = drop > 0f ? side * size * (0.12f + 0.12f * H01(k, 30 + i, 170)) : side * size * (0.3f + 0.35f * H01(k, 30 + i, 170)) * (1 + i / 2);
+                float y = drop > 0f ? tipY + size * (0.1f + 0.25f * H01(k, 36 + i, 170)) : vaultY;
                 var p = new Vector3(local.x + dx, y, local.z + (H01(k, 40 + i, 170) - 0.5f) * 1.2f);
                 var sat = Put("VaultCrystals", ProcMesh.CrystalCluster(sd * 3 + i + 1, sl, Stubs), leaves, p, false);
                 sat.transform.localRotation = Quaternion.Euler(0f, turn + i * 40f, 180f + side * (drop > 0f ? 30f : 8f) * H01(k, 44 + i, 170));
-                Halo(p + new Vector3(0f, -sl * 0.5f, 0.4f), sl * VaultHaloSpan, VaultHaloK * CrystalSatHaloK);
+                // on a stalk the main cluster's halo is the group's one: a halo each made a pale disc (L8)
+                if (drop <= 0f) Halo(p + new Vector3(0f, -sl * 0.5f, 0.4f), sl * VaultHaloSpan, VaultHaloK * CrystalSatHaloK);
             }
             // a shaft of its light down to the band's ground
             if (kit.shaft != null && H01(k, 50, 170) < VaultRayShare)

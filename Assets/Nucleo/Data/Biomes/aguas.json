@@ -2,12 +2,12 @@
  "id": "aguas",
  "name": "Aguas muertas",
  "music": "theme_aguas",
- "fog": "1b2430",
- "opening": "8fb0c8",
- "openingIntensity": 0.14,
- "openingHeight": 0.8,
- "halo": "9fd6ee",
- "haloK": 0.12,
+ "fog": "34506a",
+ "opening": "a8c8e0",
+ "openingIntensity": 0.35,
+ "openingHeight": 0.55,
+ "halo": "a0f0d8",
+ "haloK": 0.25,
  "motes": "b8dcf0",
  "backPalette": [
   "05080c",
@@ -20,7 +20,15 @@
   "34485a",
   "4a6072",
   "6f8696",
-  "a6bccb"
+  "a6bccb",
+  "4a6a84",
+  "6f8ea8",
+  "8aaac4",
+  "a8c8e0",
+  "3fa898",
+  "6fd8c0",
+  "a0f0d8",
+  "c0fff0"
  ],
  "water": "3d5a70",
  "waterLook": {
@@ -31,10 +39,10 @@
   "foamShare": 0.06,
   "foamSpeed": 0.12,
   "shoreFoam": 0.25,
-  "causticGlow": 0.04,
+  "causticGlow": 0.12,
   "causticScale": 0.9,
   "causticSpeed": 0.12,
-  "causticDepth": 2,
+  "causticDepth": 4,
   "shade": 0.65,
   "rippleGlow": 0.7,
   "rippleSpeed": 0.9,
@@ -398,10 +406,10 @@
   {
    "name": "farWall",
    "colors": [
-    "16222e",
-    "1a2834",
-    "1e2e3a",
-    "223440"
+    "4a6a84",
+    "6f8ea8",
+    "8aaac4",
+    "a8c8e0"
    ],
    "mask": "",
    "emission": "",
@@ -534,10 +542,27 @@
   {
    "name": "drownedStone",
    "colors": [
-    "34485a",
-    "4a6072",
-    "6f8696",
-    "a6bccb"
+    "0a1118",
+    "0f1820",
+    "16222e",
+    "263848"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.7,
+   "band": "back"
+  },
+  {
+   "name": "drownedMid",
+   "colors": [
+    "080d13",
+    "0c131b",
+    "111a24",
+    "1d2c3a"
    ],
    "mask": "",
    "emission": "",
@@ -546,36 +571,19 @@
    "moss": 0,
    "noOutline": true,
    "rim": 0.6,
-   "band": "back"
-  },
-  {
-   "name": "drownedMid",
-   "colors": [
-    "1d2c3a",
-    "263848",
-    "4a6072",
-    "6f8696"
-   ],
-   "mask": "",
-   "emission": "",
-   "emissionK": 0,
-   "sway": 0,
-   "moss": 0,
-   "noOutline": true,
-   "rim": 0.55,
    "band": "mid"
   },
   {
    "name": "algae",
    "colors": [
-    "0f2a38",
-    "1f5a70",
-    "4fa0c0",
-    "8fd0e8"
+    "0f3a34",
+    "2a7a6a",
+    "6fd8c0",
+    "c0fff0"
    ],
    "mask": "",
-   "emission": "9fe0f5",
-   "emissionK": 0.45,
+   "emission": "a0f0d8",
+   "emissionK": 0.6,
    "sway": 0,
    "moss": 0,
    "noOutline": true,
@@ -608,7 +616,7 @@
    "density": 1.0,
    "minH": 1,
    "maxH": 2,
-   "note": "arte-zonas 2026-12-05: the surface far above (openingHeight 0.95): a faint pale glow at the top that rims the silhouettes"
+   "note": "arte-zonas 2nd pass: a pale cold mist backlight behind the halls (opening a8c8e0 at 0.55 of the height, far wall in the pale ramp), so the drowned arches read as dark silhouettes against it"
   },
   {
    "slot": "far.rays",
@@ -972,7 +980,19 @@
    "density": 0.7,
    "minH": 1.2,
    "maxH": 3.0,
-   "note": "arte-zonas 2026-12-05: pale-blue glowing algae hanging from the halls' arches and the drowned trunks (RoomView.AlgaeTuft), each tuft with a stepped halo (halo, haloK); density = share of trunks that carry some",
+   "note": "arte-zonas 2026-12-05: pale-blue glowing algae hanging from the halls' arches and the drowned trunks (RoomView.AlgaeTuft), each tuft with a stepped halo (halo, haloK); density = share of trunks that carry some; 2nd pass: cyan-green, with glowing pods on the trunks (RoomView.Pods)",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "mid.jellies",
+   "models": [],
+   "material": "algae",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.6,
+   "maxH": 1.1,
+   "note": "arte-zonas 2nd pass: a few big glowing jellyfish-like drifters in the mid band (RoomView.BuildJellies, JellyDrift): stepped halo and core, three glowing strands; minH-maxH the bell's width",
    "yawJitter": -1,
    "keepHeight": false
   },
@@ -1331,8 +1351,9 @@
   {
    "slot": "back.shaft@pozo",
    "models": [
+    "proc:column",
     "DeadTree_2",
-    "DeadTree_3",
+    "proc:column",
     "DeadTree_1"
    ],
    "material": "wetRock",
@@ -1340,7 +1361,7 @@
    "density": 1.0,
    "minH": 3.0,
    "maxH": 5.5,
-   "note": "salas-flojas-6: the flooded shafts (M0 M5) get the Pozo's walls (RoomDressing.BuildShaftWalls): wet rock masses out of both sides at a few depths and drowned dead trees jutting out of some of them toward the middle"
+   "note": "salas-flojas-6: the flooded shafts (M0 M5) get the Pozo's walls (RoomDressing.BuildShaftWalls): wet rock masses out of both sides at a few depths and drowned dead trees jutting out of some of them toward the middle arte-zonas 2nd pass: drowned columns of the halls stand on the wall masses between the trees, with glowing algae and pods (mid.algae)"
   },
   {
    "slot": "far.rays@pozo",

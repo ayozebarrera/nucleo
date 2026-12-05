@@ -136,6 +136,9 @@ namespace Nucleo.World
         /// <summary>Colour (hex) of the air's motes (air.fireflies); empty keeps the cave's green-yellow fireflies
         /// (arte-zonas 2026-12-05: the Aguas' slow pale motes).</summary>
         public string motes = "";
+        /// <summary>How the biome's iridescent crystals live (arte-zonas 2026-12-05, the Lagos "vibrate"): pulse, shimmer,
+        /// glint and hum, all stepped (Nucleo.Rendering.CrystalLifeDef). Absent or all zero: the crystals are still.</summary>
+        public Nucleo.Rendering.CrystalLifeDef crystalLife = new();
         /// <summary>Molten falls (salas-flojas-4, F3 the forge): colour (hex) and strength of the stepped additive glow
         /// round a room scene's own falls (mid.falls density 2 or more) and over its braziers; empty = none. Point light
         /// on screen instead of raising the room's exposure (capped at 1.4 by RoomArtDayTests).</summary>

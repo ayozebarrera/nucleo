@@ -7,6 +7,23 @@
  "openingIntensity": 0.18,
  "rays": "c4f2ff",
  "raysIntensity": 0.12,
+ "crystalLife": {
+  "pulse": 0.2,
+  "periodMin": 3.0,
+  "periodMax": 6.0,
+  "pulseLevels": 2,
+  "shimmerStep": 1.6,
+  "shimmerSteps": 1,
+  "glint": 1.0,
+  "glintEveryMin": 4.0,
+  "glintEveryMax": 8.0,
+  "glintSpeed": 5.0,
+  "glintBand": 0.08,
+  "glintTravel": 3.0,
+  "hum": 0.06,
+  "humRate": 9.0,
+  "rayFollow": 0.5
+ },
  "halo": "b8f4ff",
  "haloK": 0.22,
  "backPalette": [
@@ -433,6 +450,23 @@
    "noOutline": true,
    "rim": 0,
    "band": ""
+  },
+  {
+   "name": "vaultStalk",
+   "colors": [
+    "060f1c",
+    "0c2032",
+    "14364a",
+    "1f5466"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.45,
+   "band": "far"
   }
  ],
  "slots": [

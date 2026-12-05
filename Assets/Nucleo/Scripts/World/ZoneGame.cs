@@ -2561,6 +2561,8 @@ namespace Nucleo.World
         void Update()
         {
             frames++;
+            // the crystals' light (biome json "crystalLife"), still when the player asks for less motion
+            Nucleo.Rendering.CrystalLife.Push(kit?.biome?.crystalLife, !SettingsStore.Current.cameraShake);
             if (frames == 30) t0 = Time.time;
             exitCooldown -= Time.deltaTime; messageT -= Time.deltaTime; roomTitleT -= Time.deltaTime; toastT -= Time.deltaTime;
             var kb = Keyboard.current; var pad = Gamepad.current;
