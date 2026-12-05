@@ -224,8 +224,8 @@
    "light": "alba",
    "camera": {
     "mode": "fixed",
-    "x": 9.5,
-    "x2": 9.5,
+    "x": 16.5,
+    "x2": 16.5,
     "y": 7,
     "zoom": 4,
     "push": 1.0
@@ -236,7 +236,7 @@
    "actors": [
     {
      "who": "friend",
-     "x": 9.2,
+     "x": 16.2,
      "z": 0.0,
      "face": 1,
      "pose": "stand",
@@ -259,7 +259,7 @@
      "who": "room",
      "id": "",
      "what": "wave",
-     "x": 14,
+     "x": 28,
      "value": 40,
      "text": ""
     },
@@ -268,7 +268,7 @@
      "who": "sound",
      "id": "",
      "what": "play",
-     "x": 14,
+     "x": 28,
      "value": 0.4,
      "text": "purify_slam"
     },
@@ -306,8 +306,8 @@
    "light": "alba",
    "camera": {
     "mode": "fixed",
-    "x": 14,
-    "x2": 14,
+    "x": 28,
+    "x2": 28,
     "y": 5.6,
     "zoom": 15,
     "push": 0.8
@@ -318,7 +318,7 @@
    "actors": [
     {
      "who": "friend",
-     "x": 12.6,
+     "x": 26.6,
      "z": 0.0,
      "face": 1,
      "pose": "reach",
@@ -434,8 +434,8 @@
    "light": "alba",
    "camera": {
     "mode": "fixed",
-    "x": 8,
-    "x2": 8,
+    "x": 15,
+    "x2": 15,
     "y": 6,
     "zoom": 9,
     "push": 0.8
@@ -446,7 +446,7 @@
    "actors": [
     {
      "who": "friend",
-     "x": 6.9,
+     "x": 13.9,
      "z": 0.0,
      "face": 1,
      "pose": "sit",
@@ -489,8 +489,8 @@
    "light": "alba",
    "camera": {
     "mode": "fixed",
-    "x": 4.6,
-    "x2": 4.6,
+    "x": 11.6,
+    "x2": 11.6,
     "y": 5.2,
     "zoom": 16,
     "push": 0.7
@@ -501,7 +501,7 @@
    "actors": [
     {
      "who": "friend",
-     "x": 5.6,
+     "x": 12.6,
      "z": 0.0,
      "face": -1,
      "pose": "point",
@@ -544,8 +544,8 @@
    "light": "alba",
    "camera": {
     "mode": "fixed",
-    "x": 13.8,
-    "x2": 13.8,
+    "x": 27.8,
+    "x2": 27.8,
     "y": 5.8,
     "zoom": 12,
     "push": 0.8
@@ -556,7 +556,7 @@
    "actors": [
     {
      "who": "friend",
-     "x": 13.3,
+     "x": 27.3,
      "z": 0.0,
      "face": 1,
      "pose": "sit",
