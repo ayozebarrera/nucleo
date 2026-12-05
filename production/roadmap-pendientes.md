@@ -31,7 +31,7 @@
    - Aguas muertas: garzas de piedra.
 
    Los modelos serán CC0 adaptados, con el contorno y la paleta del gólem.
-4. **Rastros de historia sin diálogo** **[cola de esta noche; canon decidido: no se dice por qué el amigo estuvo de niño en la grieta y no hay precedente del sacrificio]**:
+4. **Rastros de historia sin diálogo** **HECHO** y fusionado (rama `rastros-historia`): 18 rastros, que suben el completado de 130 a 148; los objetos llegan al campamento. Queda sin hacer: el sonido propio del eco, desaturar la sala durante el eco y animar las poses. Hay que mirar jugando el eco de G13. Lo que se pedía:
    - objetos perdidos de los aldeanos;
    - inscripciones;
    - ecos o siluetas del pasado al tocar un glifo.
