@@ -1,0 +1,9 @@
+# Mundo vivo 2 (design/narrativa/mundo-vivo.md parte A): una sala en corrupta / limpia (crecida) / viva, al zoom real.
+# Formato en galeria-todas.txt. -nucleoPurified fuerza la sala limpia; -nucleoLifeAge 3 la deja crecida (etapa 2);
+# la bandera del jefe de la zona la hace viva.
+v01-G4-1-corrupta|G4|PURIFICAR||
+v02-G4-2-limpia|G4|PURIFICAR||-nucleoPurified G4 -nucleoLifeAge 3
+v03-G4-3-viva|G4|PURIFICAR||-nucleoPurified G4 -nucleoLifeAge 3 -nucleoFlags G11:boss
+v04-L2-1-corrupta|L2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA||
+v05-L2-2-limpia|L2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA||-nucleoPurified L2 -nucleoLifeAge 3
+v06-L2-3-viva|L2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA||-nucleoPurified L2 -nucleoLifeAge 3 -nucleoFlags L8:boss

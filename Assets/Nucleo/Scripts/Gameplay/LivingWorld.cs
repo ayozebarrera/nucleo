@@ -77,6 +77,60 @@ namespace Nucleo.Gameplay
         public LivingSlotScale[] slots = Array.Empty<LivingSlotScale>();
         /// <summary>Chalk colour of its band on the friend's map (hex; empty: no band), mundo-vivo.md C.2.</summary>
         public string chalk = "";
+        /// <summary>The living flowers of its clean rooms (A.3 "Sala limpia"): their models (empty: the shared
+        /// <see cref="LivingFlowersDef.models"/>), their colour ramp (empty: the shared one) and a factor on how many
+        /// (0: none, e.g. the Núcleo).</summary>
+        public string[] flowerModels = Array.Empty<string>();
+        /// <summary>Colour ramp of its flowers (shadow, mid, light, high); empty: the shared one.</summary>
+        public string[] flowerRamp = Array.Empty<string>();
+        /// <summary>Factor on the number of flowers.</summary>
+        public float flowerK = 1f;
+    }
+
+    /// <summary>Flowers that stay in a clean room and grow with it (mundo-vivo-2: the change has to read at the game's
+    /// zoom, not only during the live bloom). Count per 10 m of room width by level (corrupt, stage 0, 1, 2, alive).</summary>
+    [Serializable]
+    public sealed class LivingFlowersDef
+    {
+        /// <summary>Models (flower cards drawn with the game's flower material).</summary>
+        public string[] models = { "Flower_3_Group", "Flower_4_Group" };
+        /// <summary>Count per 10 m of room width: [corrupt, stage 0, stage 1, stage 2, alive].</summary>
+        public float[] per10m = { 0f, 1.5f, 2.5f, 3.5f, 4.5f };
+        /// <summary>Height range, m.</summary>
+        public float minH = 0.5f, maxH = 0.85f;
+        /// <summary>Colour ramp (shadow, mid, light, high) and the glow of its light tone (they read in the dark zones).</summary>
+        public string[] ramp = { "5a3d2b", "e8775a", "f2a65a", "f7d98a" };
+        /// <summary>Glow of the light tone.</summary>
+        public float glow = 0.35f;
+        /// <summary>Minimum gap between two flowers, in cells (no stacked clones).</summary>
+        public int spacing = 3;
+
+        /// <summary>Flowers per 10 m at <paramref name="level"/> (-1 corrupt .. 3 alive).</summary>
+        public float Per10m(int level) => per10m == null || per10m.Length == 0 ? 0f : per10m[Mathf.Clamp(level + 1, 0, per10m.Length - 1)];
+    }
+
+    /// <summary>A factor on the zone light by room state (mundo-vivo-2: the light tells a clean room from a corrupt one).
+    /// Multiplies the warm-light share, the shafts and the rim; exposure is never touched (La Grieta stays dark).</summary>
+    [Serializable]
+    public sealed class LivingLightScale
+    {
+        /// <summary>Factors on colorK, shaftStrength and rimK.</summary>
+        public float colorK = 1f, shaftStrength = 1f, rimK = 1f;
+        /// <summary>True if it changes nothing.</summary>
+        public bool Identity => Mathf.Approximately(colorK, 1f) && Mathf.Approximately(shaftStrength, 1f) && Mathf.Approximately(rimK, 1f);
+    }
+
+    /// <summary>The light factors per state: corrupt rooms keep today's light; clean and alive rooms warm up.</summary>
+    [Serializable]
+    public sealed class LivingStateLightDef
+    {
+        /// <summary>Per state.</summary>
+        public LivingLightScale corrupt = new(), clean = new(), alive = new();
+        /// <summary>Seconds to blend when the state changes in play (the live bloom).</summary>
+        public float blend = 3f;
+
+        /// <summary>The factors of <paramref name="st"/>.</summary>
+        public LivingLightScale For(RoomLifeState st) => st == RoomLifeState.Alive ? alive : st == RoomLifeState.Clean ? clean : corrupt;
     }
 
     /// <summary>The live moment a room is cleaned (A.2, first table): timings and speeds.</summary>
@@ -148,6 +202,10 @@ namespace Nucleo.Gameplay
         public string aliveRespawnKeep = "d";
         /// <summary>Keep the ambient critters (vida.json) in corrupt rooms (the fauna branch's look); false would empty them.</summary>
         public bool corruptCritters = true;
+        /// <summary>The flowers that stay in clean rooms.</summary>
+        public LivingFlowersDef flowers = new();
+        /// <summary>The light by room state.</summary>
+        public LivingStateLightDef stateLight = new();
         /// <summary>Colour ramp of the sprouts (young growth: shadow, mid, light, high) and their faint glow.</summary>
         public string[] sproutRamp = { "2b6b35", "5ea83f", "8ac74b", "b7df72" };
         /// <summary>Glow of the sprouts' light tone.</summary>
@@ -166,6 +224,7 @@ namespace Nucleo.Gameplay
             c.corrupt ??= Array.Empty<LivingSlotScale>(); c.stages ??= Array.Empty<LivingStageDef>();
             c.alive ??= Array.Empty<LivingSlotScale>(); c.zones ??= Array.Empty<LivingZoneDef>();
             c.bloom ??= new LivingBloomDef(); c.zoneWave ??= new LivingZoneWaveDef();
+            c.flowers ??= new LivingFlowersDef(); c.stateLight ??= new LivingStateLightDef();
             return c;
         }
 
@@ -179,6 +238,9 @@ namespace Nucleo.Gameplay
             foreach (var z in zones)
                 if (z.cure != "flag" && z.cure != "allRooms" && z.cure != "never") e.Add($"zone {z.zone}: unknown cure '{z.cure}'");
                 else if (z.cure != "never" && string.IsNullOrEmpty(z.flag) && string.IsNullOrEmpty(z.key)) e.Add($"zone {z.zone}: no flag or key");
+            if (flowers.per10m == null || flowers.per10m.Length != 5) e.Add("flowers.per10m: five values (corrupt, stage 0, 1, 2, alive)");
+            if (flowers.ramp == null || flowers.ramp.Length != 4) e.Add("flowers.ramp: four colours");
+            foreach (var z in zones) if (z.flowerRamp != null && z.flowerRamp.Length != 0 && z.flowerRamp.Length != 4) e.Add($"zone {z.zone}: flowerRamp needs four colours");
             if (aliveRespawn != "always" && aliveRespawn != "half") e.Add($"aliveRespawn: unknown '{aliveRespawn}' (always, half)");
             return e;
         }

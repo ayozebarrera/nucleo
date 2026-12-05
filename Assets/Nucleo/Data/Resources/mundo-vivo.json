@@ -9,14 +9,22 @@
   "stages": [
     { "name": "recien", "rests": 0, "sprouts": 0, "sproutScale": 1.0,
       "slots": [ { "slot": "play.accents", "k": 1.0 }, { "slot": "air.fireflies", "k": 0.5 }, { "slot": "air.leaves", "k": 0.5 } ] },
-    { "name": "brota", "rests": 1, "sprouts": 3, "sproutScale": 1.0,
-      "slots": [ { "slot": "play.accents", "k": 1.0 }, { "slot": "air.fireflies", "k": 0.8 }, { "slot": "air.leaves", "k": 0.5 } ] },
-    { "name": "crecida", "rests": 3, "sprouts": 3, "sproutScale": 1.5,
-      "slots": [ { "slot": "play.accents", "k": 1.3 }, { "slot": "air.fireflies", "k": 1.0 }, { "slot": "air.leaves", "k": 1.0 } ] }
+    { "name": "brota", "rests": 1, "sprouts": 3, "sproutScale": 1.4,
+      "slots": [ { "slot": "play.accents", "k": 1.2 }, { "slot": "air.fireflies", "k": 1.0 }, { "slot": "air.leaves", "k": 0.7 } ] },
+    { "name": "crecida", "rests": 3, "sprouts": 4, "sproutScale": 1.7,
+      "slots": [ { "slot": "play.accents", "k": 1.5 }, { "slot": "air.fireflies", "k": 1.4 }, { "slot": "air.leaves", "k": 1.0 } ] }
   ],
-  "sproutRamp": ["2b6b35", "5ea83f", "8ac74b", "b7df72"],
+  "sproutRamp": ["1d4a2c", "2b7a3a", "4aa04a", "7cc860"],
   "sproutGlow": 0.25,
-  "alive": [ { "slot": "air.fireflies", "k": 1.3 } ],
+  "_alive": "mundo-vivo-2: the doc's x1.3 on top of the last stage read as nothing at the game's zoom; x1.6 (x2.2 over the biome)",
+  "alive": [ { "slot": "air.fireflies", "k": 1.6 } ],
+  "_flowers": "mundo-vivo-2: flowers that stay in a clean room and grow with it, so the change reads at the game's zoom (before, only the live bloom placed any). per10m = [corrupt, stage 0, 1, 2, alive] per 10 m of room width; a zone may use other models, ramp or factor (flowerModels, flowerRamp, flowerK). Glow of the light tone: the palette snap at the zones' low exposure turned unlit warm petals beige (v1/v2 captures); they stand in front of the play plane (behind it everything snaps to the teal band family).",
+  "flowers": { "models": ["Flower_3_Group", "Flower_4_Group"], "per10m": [0.0, 1.2, 2.0, 3.0, 4.2], "minH": 0.9, "maxH": 1.4,
+    "ramp": ["4a2a20", "f0604a", "ff9a4a", "ffd070"], "glow": 0.7, "spacing": 3 },
+  "_stateLight": "mundo-vivo-2: factors on the zone light (warm-light share colorK, shafts, rim) by room state. Corrupt keeps today's light; clean and alive warm up. Exposure is never touched (La Grieta stays dark: developer's decision). colorK stays 1: the zone light colours are pale and pulling more to them greyed the flowers (checked in the v1 captures).",
+  "stateLight": { "corrupt": { "colorK": 1.0, "shaftStrength": 1.0, "rimK": 1.0 },
+    "clean": { "colorK": 1.0, "shaftStrength": 1.2, "rimK": 1.15 },
+    "alive": { "colorK": 1.0, "shaftStrength": 1.45, "rimK": 1.3 }, "blend": 3.0 },
   "bloom": { "delay": 0.8, "speed": 6.0, "flowerOpen": 0.4, "flowersPer10m": 3.0, "firefliesAt": 1.5, "firefliesFade": 3.0, "firefliesPer10m": 6.0, "sound": "room_bloom", "soundAt": 2.0, "volume": 0.35 },
   "zoneWave": { "delay": 2.0, "speed": 12.0, "width": 2.0, "musicFade": 4.0, "aliveAt": 3.0, "sound": "zone_heal", "volume": 0.45 },
   "legacyRestsBack": 3,
@@ -27,13 +35,15 @@
   "zones": [
     { "zone": "G", "corrupt": [ { "slot": "play.accents", "k": 0.0 } ], "cure": "flag", "flag": "G11:boss", "chalk": "8fd06a", "slots": [ { "slot": "air.fog", "k": 0.6 } ] },
     { "zone": "B", "corrupt": [ { "slot": "play.accents", "k": 0.0 } ], "cure": "flag", "flag": "B10:boss", "chalk": "f5b45c", "slots": [ { "slot": "air.fog", "k": 0.5 } ] },
-    { "zone": "L", "cure": "flag", "flag": "L8:boss", "chalk": "4fd0c4", "slots": [ { "slot": "air.fog", "k": 0.5 } ] },
-    { "zone": "M", "cure": "flag", "flag": "M3:boss", "chalk": "a6c8e0", "slots": [ { "slot": "air.fog", "k": 0.7 } ] },
-    { "zone": "F", "cure": "flag", "flag": "F6:boss", "chalk": "f0963a", "slots": [] },
+    { "zone": "L", "cure": "flag", "flag": "L8:boss", "chalk": "4fd0c4", "slots": [ { "slot": "air.fog", "k": 0.5 } ],
+      "flowerRamp": ["2f5a4a", "d8608c", "f09ab8", "ffe0ea"], "_flowers": "pink lily tones" },
+    { "zone": "M", "cure": "flag", "flag": "M3:boss", "chalk": "a6c8e0", "slots": [ { "slot": "air.fog", "k": 0.7 } ],
+      "flowerRamp": ["2a4a5a", "6f9ed8", "a8c8f0", "e4eefa"], "flowerK": 0.7 },
+    { "zone": "F", "cure": "flag", "flag": "F6:boss", "chalk": "f0963a", "slots": [], "flowerK": 0.0 },
     { "zone": "S", "corrupt": [ { "slot": "play.accents", "k": 0.0 } ], "cure": "allRooms", "flag": "zona:S:curada", "chalk": "b7df72", "slots": [] },
     { "zone": "K", "corrupt": [ { "slot": "play.accents", "k": 0.0 } ], "cure": "allRooms", "flag": "zona:K:curada", "chalk": "f2e8d0", "slots": [] },
-    { "zone": "R", "cure": "flag", "flag": "R9:boss", "chalk": "d9ccb4", "slots": [] },
-    { "zone": "H", "cure": "never", "flag": "", "chalk": "", "slots": [] },
-    { "zone": "N", "cure": "flag", "flag": "N2:boss", "never": ["N3"], "chalk": "", "slots": [] }
+    { "zone": "R", "cure": "flag", "flag": "R9:boss", "chalk": "d9ccb4", "slots": [], "flowerRamp": ["3a5a3a", "e8c050", "f6dc80", "fff4c8"], "flowerK": 0.7 },
+    { "zone": "H", "cure": "never", "flag": "", "chalk": "", "slots": [], "flowerK": 0.0 },
+    { "zone": "N", "cure": "flag", "flag": "N2:boss", "never": ["N3"], "chalk": "", "slots": [], "flowerK": 0.0 }
   ]
 }

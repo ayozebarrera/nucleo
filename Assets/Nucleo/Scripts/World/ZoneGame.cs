@@ -550,7 +550,7 @@ namespace Nucleo.World
 
             BuildKit();
             var zl = ZoneLight.Install(gameObject, () => kit?.biome?.id); // light per zone (Resources/luz-zonas.json); a biome without a light block gets none
-            if (zl != null) zl.CuredK = LivingLightK; // mundo-vivo.md A.3: the "cured" block once the zone is cured
+            if (zl != null) { zl.CuredK = LivingLightK; zl.StateScale = LivingStateLight; } // mundo-vivo.md A.3: the "cured" block once the zone is cured; the light by room state
             if (audioClips != null && audioClips.Length > 0) Nucleo.Audio.NucleoAudio.Create(audioClips, transform, AudioMix.FromJson(audioMixData != null ? audioMixData.text : null));
             Fx = gameObject.AddComponent<Fx>();
             Fx.Init(spriteShader, fxSheets ?? new Texture2D[0], fxMeta ?? new TextAsset[0], ViewHeight / 360f);

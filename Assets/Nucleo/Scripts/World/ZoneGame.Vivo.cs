@@ -21,6 +21,11 @@ namespace Nucleo.World
         bool zoneCuredHere;
         float curedLightK, curedLightTarget, curedLightSpeed;
         float bloomAt = -1f;
+        Vector3 stateLight = Vector3.one, stateLightTarget = Vector3.one; float stateLightSpeed = 1f;
+
+        static Vector3 V(LivingLightScale k) => k == null ? Vector3.one : new Vector3(k.colorK, k.shaftStrength, k.rimK);
+        /// <summary>The zone light's factors for the room's state (ZoneLightDriver.StateScale).</summary>
+        Vector3 LivingStateLight() => stateLight;
 
         /// <summary>A save just loaded (or made): its records brought up to date (A.4, old saves load grown).</summary>
         void LivingLoaded()
@@ -54,6 +59,7 @@ namespace Nucleo.World
             kit.look = new RoomLook { Look = roomLook, Scales = LivingWorld.Scales(roomLook.Level, zone.zone, cfg), CorruptCritters = cfg.corruptCritters };
             zoneCuredHere = !storySet && LivingWorld.CuredHere(zone, def.id, state, cfg);
             curedLightK = curedLightTarget = zoneCuredHere ? 1f : 0f;
+            stateLight = stateLightTarget = storySet ? Vector3.one : V(cfg.stateLight.For(roomLook.State));
             livingFlagCount = state.flags.Count;
             if (!storySet) Debug.Log($"[Vivo] {def.id} {roomLook} rests={state.rests} zoneCured={zoneCuredHere}");
         }
@@ -63,7 +69,7 @@ namespace Nucleo.World
         {
             kit.look = null; // the title's and the told scenes' sets are built without it
             var rev = room.gameObject.AddComponent<RoomRevival>();
-            rev.Init(room, LivingCfg, roomLook, roomLook.State == RoomLifeState.Corrupt ? new System.Collections.Generic.List<Vector2Int>() : LivingWorld.CuredCells(room.Def, state), false);
+            rev.Init(room, LivingCfg, roomLook, roomLook.State == RoomLifeState.Corrupt ? new System.Collections.Generic.List<Vector2Int>() : LivingWorld.CuredCells(room.Def, state), false, zone.zone);
         }
 
         /// <summary>The music of the zone, or its living variant once the zone is cured here (A.3; a missing clip keeps it).</summary>
@@ -90,6 +96,7 @@ namespace Nucleo.World
         {
             if (room == null || state == null) return;
             if (curedLightK != curedLightTarget) curedLightK = Mathf.MoveTowards(curedLightK, curedLightTarget, curedLightSpeed * Time.deltaTime);
+            if (stateLight != stateLightTarget) stateLight = Vector3.MoveTowards(stateLight, stateLightTarget, stateLightSpeed * Time.deltaTime);
             if (bloomAt >= 0f && ShotClock >= bloomAt)
             {
                 bloomAt = -1f;
@@ -105,6 +112,8 @@ namespace Nucleo.World
             {
                 LivingWorld.CleanedLive(state, room.Def.id);
                 roomLook = new LivingWorld.Look(RoomLifeState.Clean, 0, 0, false);
+                stateLightTarget = V(cfg.stateLight.clean);
+                stateLightSpeed = Mathf.Max(0.01f, (stateLightTarget - stateLight).magnitude) / Mathf.Max(0.05f, cfg.stateLight.blend);
                 Debug.Log($"[Vivo] {room.Def.id} cleaned: bloom");
                 room.GetComponent<RoomRevival>()?.Bloom(new Vector2(room.CorruptCenter.x, room.CorruptCenter.y), cfg.bloom.sound, cfg.bloom.volume);
             }

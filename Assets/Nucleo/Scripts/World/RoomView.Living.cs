@@ -69,6 +69,30 @@ namespace Nucleo.World
             return m;
         }
 
+        /// <summary>A copy of the game's flower material (masked flower cards) with <paramref name="ramp"/> (stem, petal
+        /// shadow, petal, petal light) and a glow of the petal tone.</summary>
+        public Material FlowerMaterial(string[] ramp, float glow)
+        {
+            if (kit.flowers == null || ramp == null || ramp.Length < 4) return null;
+            var m = new Material(kit.flowers);
+            m.SetColor("_ColShadow", Nucleo.Rendering.NucleoPalette.Hex(ramp[0])); m.SetColor("_ColMid", Nucleo.Rendering.NucleoPalette.Hex(ramp[1]));
+            m.SetColor("_ColLight", Nucleo.Rendering.NucleoPalette.Hex(ramp[2])); m.SetColor("_ColHigh", Nucleo.Rendering.NucleoPalette.Hex(ramp[3]));
+            if (glow > 0f) m.SetColor("_Emission", Nucleo.Rendering.NucleoPalette.Hex(ramp[1]) * glow);
+            return m;
+        }
+
+        /// <summary>Places model <paramref name="model"/> at <paramref name="local"/> (room space), every part drawn with
+        /// <paramref name="mat"/>. Null if the model is not in the kit.</summary>
+        public GameObject PutNamedModel(string model, Vector3 local, float height, float yaw, Material mat) =>
+            PutModelMapped(model, local, height, yaw, _ => mat);
+
+        /// <summary>True if the biome's slot <paramref name="slotId"/> has models to place.</summary>
+        public bool HasSlotModels(string slotId)
+        {
+            var s = kit.biome?.Find(slotId);
+            return s != null && s.models != null && s.models.Length > 0;
+        }
+
         /// <summary>A small cloud of the room's fireflies over the whole room width at <paramref name="local"/>.</summary>
         public GameObject AddFireflies(Vector3 local, int n, float spread) => AddFireflyCluster(local, n, spread);
 
