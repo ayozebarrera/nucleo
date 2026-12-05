@@ -23,6 +23,14 @@ namespace Nucleo.World
             new[] { "...#...", "...#...", "..###..", ".#.#.#.", "#..#..#", "..#.#..", ".#...#." },
             new[] { "..###..", ".#...#.", "#..#..#", "#.###.#", "#..#..#", ".#...#.", "..###.." },
         };
+        /// <summary>True where sign <paramref name="sign"/> has ink at (<paramref name="col"/>, <paramref name="row"/>
+        /// from the top), 7x7: the slabs' box draws the same signs in the kit (mundo-vivo.md B.1).</summary>
+        public static bool Pixel(int sign, int col, int row)
+        {
+            int i = ((sign % Count) + Count) % Count;
+            return row >= 0 && row < 7 && col >= 0 && col < 7 && Signs[i][row][col] == '#';
+        }
+
         const int Cell = 9; // 7 px sign + 1 px clear border on each side (no bleeding between signs)
 
         static Texture2D sheet, paper;

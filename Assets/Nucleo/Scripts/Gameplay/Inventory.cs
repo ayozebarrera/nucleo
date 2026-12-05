@@ -33,6 +33,9 @@ namespace Nucleo.Gameplay
         HeartStones,
         /// <summary>A guardian of the world (id = its room): healed or still standing.</summary>
         Guardian,
+        /// <summary>A trace of history (mundo-vivo.md B.4): one of the villagers' lost objects (id = its key), or the
+        /// count of slabs read or echoes seen (id "losas" / "ecos", count of of).</summary>
+        Trace,
     }
 
     /// <summary>One selectable tile of the inventory page.</summary>
@@ -73,6 +76,11 @@ namespace Nucleo.Gameplay
         public int shardTotal;
         /// <summary>The guardians' rooms (id and name), in world order.</summary>
         public List<(string id, string name)> bosses = new();
+        /// <summary>The traces of history (mundo-vivo.md B.4): the lost objects' keys in order, and the slabs read and
+        /// echoes seen of their totals. No objects and no totals: no row.</summary>
+        public List<string> traceObjects = new();
+        /// <summary>Slabs read with LEER and echoes seen, each of its total.</summary>
+        public int slabsRead, slabTotal, echoesSeen, echoTotal;
     }
 
     /// <summary>
@@ -146,6 +154,10 @@ namespace Nucleo.Gameplay
             t.Add(new InvTile { kind = InvKind.HeartStones, icon = "heart_stone", textKey = "inv.piedras", owned = i.looseStones > 0 || s.heartStones > 0, count = Math.Max(0, i.looseStones), of = Math.Max(1, i.stonesPerHeart) });
             foreach (var (id, name) in i.bosses ?? new List<(string, string)>())
                 t.Add(new InvTile { kind = InvKind.Guardian, id = id, label = name, icon = "core_guardian", textKey = "inv.guardian", owned = s.Flag(id + GuardianCores.BossSuffix) });
+            foreach (var k in i.traceObjects ?? new List<string>())
+                if (!string.IsNullOrEmpty(k)) t.Add(new InvTile { kind = InvKind.Trace, id = k, icon = k, textKey = "inv.item." + k, owned = s.Has(k) });
+            if (i.slabTotal > 0) t.Add(new InvTile { kind = InvKind.Trace, id = "losas", icon = "rastro_losa", textKey = "inv.rastro.losas", owned = i.slabsRead > 0, count = i.slabsRead, of = i.slabTotal });
+            if (i.echoTotal > 0) t.Add(new InvTile { kind = InvKind.Trace, id = "ecos", icon = "rastro_eco", textKey = "inv.rastro.ecos", owned = i.echoesSeen > 0, count = i.echoesSeen, of = i.echoTotal });
             return t;
         }
 
@@ -194,16 +206,22 @@ namespace Nucleo.Gameplay
             var golem = GolemCentre(panel);
             var (divL, divR) = Dividers(panel);
             float midX = Mathf.Round((divL + divR) / 2f);
-            int cracks = 0, powers = 0, items = 0, memories = 0;
+            int cracks = 0, powers = 0, items = 0, memories = 0, guards = 0, traces = 0;
             foreach (var t in tiles)
             {
                 if (t.kind is InvKind.Veta or InvKind.FreeSlot or InvKind.LockedSlot) cracks++;
                 else if (t.kind == InvKind.Ability) powers++;
+                else if (t.kind == InvKind.Guardian) guards++;
+                else if (t.kind == InvKind.Trace) traces++;
             }
             var arc = Arc(cracks, golem, ArcRx, ArcRy);
             int perRow = 5, rows = (powers + perRow - 1) / perRow, step = TileSize + Gap;
             float powersY = panel.y + 58, bandY = BandY(panel, rows);
-            int ci = 0, pi = 0, gi = 0;
+            int ci = 0, pi = 0, gi = 0, ti = 0;
+            // the traces' row (mundo-vivo.md B.4): under the heart and the guardians, centred in the middle column
+            float gx0Row = divL + 14 + TileSize + 16; int gperLine = Math.Max(1, (int)((divR - 12 - gx0Row + 3) / (SlotTile + 3)));
+            int guardLines = Math.Max(1, (guards + gperLine - 1) / gperLine);
+            float traceY = bandY + 2 * step + 34 + guardLines * (SlotTile + 3) + 8, traceX0 = Mathf.Round(midX - (traces * step - Gap) / 2f);
             foreach (var t in tiles)
             {
                 switch (t.kind)
@@ -234,6 +252,8 @@ namespace Nucleo.Gameplay
                         float gx0 = divL + 14 + TileSize + 16; int gstep = SlotTile + 3, perLine = Math.Max(1, (int)((divR - 12 - gx0 + 3) / gstep));
                         t.rect = new Rect(gx0 + gi % perLine * gstep, bandY + 2 * step + 34 + gi / perLine * gstep, SlotTile, SlotTile); gi++; break;
                     }
+                    case InvKind.Trace:
+                        t.rect = new Rect(traceX0 + ti * step, traceY, TileSize, TileSize); ti++; break;
                 }
             }
         }

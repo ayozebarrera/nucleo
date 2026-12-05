@@ -33,6 +33,7 @@ Shader "Nucleo/Toon"
         [Header(Cutout foliage)]
         _MainTex ("Alpha mask (leaf cards)", 2D) = "white" {}
         _AlphaClip ("Clip by the mask's alpha (0 off)", Float) = 0
+        _Coverage ("Share of pixels drawn, ordered dither (1 all; the echoes of the past at 0.5: a pixel checker)", Range(0,1)) = 1
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         [Header(Inner light)]
         _CrackGlow ("Light through the cracks (0 off)", Range(0,1)) = 0
@@ -80,6 +81,7 @@ Shader "Nucleo/Toon"
         float _CrackDarken, _CrackScale;
         float4 _MainTex_ST;
         float _AlphaClip;
+        float _Coverage;
         float _Detail;
         float4 _SoilShadow, _SoilMid, _SoilLight, _SoilDepth;
         float4 _StoneShadow, _StoneMid, _StoneLight;
@@ -91,6 +93,15 @@ Shader "Nucleo/Toon"
     TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
     // Leaf cards: the texture is only a silhouette; colour comes from the ramp (palette).
     void ClipLeaf(float2 uv) { if (_AlphaClip > 0.5 && SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).a < 0.5) discard; }
+    // Pixel-art transparency (the echoes of mundo-vivo.md B.2): a 4x4 ordered dither on the render target's pixels, so
+    // half coverage is an exact checker and the way in and out fills and empties it, never a soft alpha.
+    static const float NucleoBayer4[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+    void ClipCoverage(float2 pixel)
+    {
+        if (_Coverage >= 0.999) return;
+        uint2 p = uint2(pixel) & 3;
+        if ((NucleoBayer4[p.y * 4 + p.x] + 0.5) / 16.0 >= _Coverage) discard;
+    }
 
     // Foliage sway: displaces vertices above the object's origin, scaled by height. Still when corrupted.
     float3 ApplySway(float3 posWS)
@@ -300,6 +311,7 @@ Shader "Nucleo/Toon"
             float4 frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
                 ClipLeaf(i.uv);
+                ClipCoverage(i.positionCS.xy);
                 float3 n = normalize(i.normalWS);
                 if (_AlphaClip > 0.5 && !front) n = -n; // two-sided leaves
                 if (NucleoIsNormalPass())
@@ -373,7 +385,7 @@ Shader "Nucleo/Toon"
                 o.pos = cs; o.uv = v.uv;
                 return o;
             }
-            half4 frag(V2F i) : SV_Target { ClipLeaf(i.uv); return 0; }
+            half4 frag(V2F i) : SV_Target { ClipLeaf(i.uv); ClipCoverage(i.pos.xy); return 0; }
             ENDHLSL
         }
 
@@ -388,7 +400,7 @@ Shader "Nucleo/Toon"
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct V2F { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
             V2F vert(Attributes v) { V2F o; o.pos = TransformWorldToHClip(ApplySway(TransformObjectToWorld(v.positionOS.xyz))); o.uv = v.uv; return o; }
-            half4 frag(V2F i) : SV_Target { ClipLeaf(i.uv); return 0; }
+            half4 frag(V2F i) : SV_Target { ClipLeaf(i.uv); ClipCoverage(i.pos.xy); return 0; }
             ENDHLSL
         }
     }

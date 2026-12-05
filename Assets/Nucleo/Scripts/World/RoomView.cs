@@ -499,6 +499,21 @@ namespace Nucleo.World
                 e.Init(this, kit, $"{Def.id}:pk:{p.key}", '\0', cell, state);
                 Entities.Add(e);
             }
+            // traces of history (mundo-vivo.md part B): data cells too; what each one is comes from rastros.json
+            var trails = ZoneGame.Current != null ? ZoneGame.Current.TrailsCfg : null;
+            foreach (var p in Def.rastros ?? System.Array.Empty<TrailPlaceDef>())
+            {
+                var td = trails?.Find(p.id);
+                if (td == null) { Debug.LogWarning($"[Room] {Def.id}: trace {p.id} not in rastros.json"); continue; }
+                var cell = new Rect(p.x, g.H - 1 - p.row, 1f, 1f);
+                var go = new GameObject("rastro_" + p.id);
+                go.transform.SetParent(transform, false);
+                go.transform.localPosition = new Vector3(cell.center.x, cell.center.y, 0f);
+                var e = go.AddComponent<TrailEntity>();
+                e.Def = td; e.Cfg = trails;
+                e.Init(this, kit, $"{Def.id}:rastro:{p.id}", '\0', cell, state);
+                Entities.Add(e);
+            }
             BuildVines(state.Has("LIANAS"));
         }
 

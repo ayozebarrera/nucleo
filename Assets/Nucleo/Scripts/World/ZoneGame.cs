@@ -479,6 +479,7 @@ namespace Nucleo.World
             foreach (var v in ArgValue("-nucleoVisited", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Visit(v.Trim());
             LivingLoaded();
             LivingArgs(System.Linq.Enumerable.Select(ArgValue("-nucleoPurified", "").Split(',', StringSplitOptions.RemoveEmptyEntries), x => x.Trim()));
+            TrailArgs(); // mundo-vivo.md B: -nucleoRastro, -nucleoRastros
             AchievementsInit(); // design/sistemas/logros.md: QA arguments of the profile and the notice
             if (int.TryParse(ArgValue("-nucleoMap", ""), out int page)) { showMap = true; mapScreen.Page = page; }
             // -nucleoInvSel <id|kind>: the inventory tile chosen (PURIFICAR, talon_de_roca, Shards, Amber...); -nucleoShards <n>:
@@ -2530,6 +2531,7 @@ namespace Nucleo.World
             }
             AchievementsFrame(); // the achievements' check and notice run in play, the told scenes and the credits
             LivingTick(); // mundo-vivo.md A.2: the live bloom of a room, the cure of a zone
+            TrailsTick(); // mundo-vivo.md B: the slab's box, the QA touch of a trace
             if (ending != null && ending.Phase == EndingPhase.Credits)
             {
                 Time.timeScale = 1f;
@@ -2953,6 +2955,7 @@ namespace Nucleo.World
                 PixelUi.TextOutlinedCentered(W / 2f, 24, Loc.RoomName(room.Def), PixelUi.Bone, 2, Mathf.Clamp01(roomTitleT));
             }
             if (messageT > 0f && !string.IsNullOrEmpty(message)) DrawMessage(W, H);
+            if (!showMap && !paused) DrawInscription(W, H); // mundo-vivo.md B.1: the slab's glyphs, and its line with LEER
             promptT -= Time.deltaTime;
             bool free = talking == null && !vetaScreen.Open && !rootScreen.Open && !rootsTravelling && !shopScreen.Open && !showMap && !paused && !abilityPanel.Open && InteractReady;
             if (promptT > 0f && free && (!giant.Resting || promptKey != null))
