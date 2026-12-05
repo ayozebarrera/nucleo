@@ -460,7 +460,7 @@ vistas `CaveBlockView.cs` y `SetaView.cs`. Todo daño nuevo, 1 corazón.
   gólem.
 - **B10, setas.** Desde la fase 2 (`setaFromPhase` 1, ≤ 66 %) brotan setas vivas en `setaSpots` 19,5 · 29,5 · 39,5 (aviso
   `setaWarn` 1,2 s: bulto de tierra y esporas; `setaStagger` 0,35 s entre ellas; crecen en `setaGrow` 0,35 s). Si el gólem
-  o la cierva ocupan el sitio (ancho `setaWidth` 2,2 + `setaClear` 0,4 m), esperan. Lanzan al gólem como la seta `m`
+  o la cierva ocupan el sitio (ancho `setaWidth` 3 + `setaClear` 0,4 m), esperan. Lanzan al gólem como la seta `m`
   (aunque aún no tenga SETAS), no son sólidas y se marchitan al vencerla. **Desde arriba**: tras un rebote, caerle sobre el
   lomo (`landBand` 0,9 m; cuenta como puñetazo y el gólem sale despedido a `landHopSpeed` 9 m/s) o pegarle con los pies a
   menos de `staggerAboveMargin` 1,2 m bajo su centro la hace **tropezar** `staggerTime` 1 s (cancela el ataque que

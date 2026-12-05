@@ -31,7 +31,11 @@ namespace Nucleo.World
             look = new GameObject("Rubble").transform;
             look.SetParent(transform, false);
             float w = b.halfWidth * 2f, h = b.height;
-            Part(look, ProcMesh.Rock(seed, new Vector3(w * 1.05f, h * 1.1f, 2.0f), 1, 0.2f, 0.9f), stone, new Vector3(0f, h * 0.5f, 0.2f), Quaternion.Euler(0f, 0f, ProcMesh.Hash(seed, 0, 0, 5) * 6f));
+            Part(look, ProcMesh.Rock(seed, new Vector3(w * 1.05f, h * 1.05f, 2.0f), 1, 0.16f, 0.9f), stone, new Vector3(0f, h * 0.5f, 0.2f), Quaternion.Euler(0f, 0f, ProcMesh.Hash(seed, 0, 0, 5) * 4f));
+            // a flat, wider top slab: the standable face reads at a glance (mossy top and rim from the material)
+            Part(look, ProcMesh.Rock(seed + 40, new Vector3(w * 1.15f, 0.42f, 2.1f), 1, 0.1f, 0.9f), stone, new Vector3(0f, h - 0.2f, 0.2f), Quaternion.identity);
+            // a faint magenta vein of the guardian's corruption, always lit (the cracks of the warning grow from it)
+            Part(look, ProcMesh.Spike(seed + 41, h * 0.75f, 0.07f), crack, new Vector3(w * 0.12f, h * 0.1f, -1.08f), Quaternion.Euler(0f, 0f, -8f));
             for (int i = 0; i < 3; i++) // loose stones on the top and at the foot
             {
                 float sx = (i - 1) * w * 0.32f + ProcMesh.Hash(seed, i, 1, 5) * 0.1f;

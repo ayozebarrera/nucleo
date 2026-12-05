@@ -23,7 +23,7 @@
   "leapWindup": 1.2, "leapTime": 0.9, "leapArc": 3.5,
   "fanBursts": 2, "fanWindup": 1.2, "fanSpacing": 3, "eruptLife": 0.6, "fanGap": 0.8,
 
-  "setaFromPhase": 1, "setaSpots": [19.5, 29.5, 39.5], "setaWidth": 2.2, "setaHeight": 1.3,
+  "setaFromPhase": 1, "setaSpots": [19.5, 29.5, 39.5], "setaWidth": 3.0, "setaHeight": 1.7,
   "setaWarn": 1.2, "setaStagger": 0.35, "setaGrow": 0.35, "setaWilt": 0.8, "setaClear": 0.4,
   "staggerTime": 1.0, "staggerCooldown": 5, "staggerAboveMargin": 1.2, "landBand": 0.9, "landHopSpeed": 9,
 

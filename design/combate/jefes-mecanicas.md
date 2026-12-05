@@ -82,8 +82,8 @@ raíces y se le cae encima.
 3. **Nunca debajo del gólem ni dentro de ella.** Si al terminar el aviso el gólem o la cierva ocupan el sitio (ancho de
    la seta + `setaClear` 0,4 m a cada lado), la seta espera abombada hasta que el sitio esté libre.
 4. **Funcionan aunque aún no tenga SETAS.** Son las setas vivas de la Guardiana: lanzan al gólem como una seta normal
-   (`bounceHeight` de `giant-motor.json`, 5,75 m) cuando sus pies tocan el sombrero (de `setaHeight` 1,3 m, ancho
-   `setaWidth` 2,2 m), con el mismo enfriamiento. No son sólidas (como las setas `m`): ella pasa por detrás.
+   (`bounceHeight` de `giant-motor.json`, 5,75 m) cuando sus pies tocan el sombrero (de `setaHeight` 1,7 m, ancho
+   `setaWidth` 3 m, más grandes que la seta `m`; brillo turquesa propio que no tiñe la luz de la zona), con el mismo enfriamiento. No son sólidas (como las setas `m`): ella pasa por detrás.
 5. **Sirven para esquivar.** El rebote libra la raíz que corre por el suelo (`root*`), las erupciones del abanico
    (`fan*`, fase 3) y la embestida.
 6. **Golpe desde arriba: tropiezo.** Tras rebotar en una seta y mientras sigue en el aire, **caerle encima** (los pies
@@ -100,7 +100,7 @@ raíces y se le cae encima.
 |---|---|---|
 | `setaFromPhase` | 1 | la fase 1 enseña sus ataques; la mecánica llega a mitad |
 | `setaSpots` | 19,5 · 29,5 · 39,5 | huecos entre tocones; separadas 10 m, siempre hay una a ≤ 5 m |
-| `setaWidth` / `setaHeight` | 2,2 / 1,3 m | como la seta `m` |
+| `setaWidth` / `setaHeight` | 3 / 1,7 m | más grande que la seta `m` (2,5 m de sombrero): se reconoce de lejos |
 | `setaWarn` / `setaStagger` / `setaGrow` | 1,2 / 0,35 / 0,35 s | aviso igual que sus ataques |
 | `setaClear` | 0,4 m | margen del sitio libre |
 | `staggerTime` / `staggerCooldown` | 1,0 / 5 s | premio claro sin bloqueo continuo |

@@ -24,13 +24,13 @@ namespace Nucleo.World
             bulge = Part(transform, ProcMesh.Rock(seed, new Vector3(width * 1.1f, 0.95f, 1.8f), 1, 0.25f, 0.9f), soilMat, Vector3.zero, Quaternion.identity).transform;
             plant = new GameObject("Seta").transform;
             plant.SetParent(transform, false);
-            Part(plant, ProcMesh.Rock(seed + 1, new Vector3(0.55f, capTop - 0.2f, 0.55f), 1, 0.1f), stemMat, new Vector3(0f, (capTop - 0.2f) * 0.5f, 0.1f), Quaternion.identity);
-            cap = Part(plant, ProcMesh.Rock(seed + 2, new Vector3(width, 0.8f, 1.8f), 1, 0.1f, 0.85f), capMat, new Vector3(0f, capTop - 0.4f, 0.1f), Quaternion.identity).transform;
+            Part(plant, ProcMesh.Rock(seed + 1, new Vector3(0.7f, capTop - 0.3f, 0.7f), 1, 0.1f), stemMat, new Vector3(0f, (capTop - 0.3f) * 0.5f, 0.1f), Quaternion.identity);
+            cap = Part(plant, ProcMesh.Rock(seed + 2, new Vector3(width, 1.0f, 2.0f), 1, 0.1f, 0.85f), capMat, new Vector3(0f, capTop - 0.5f, 0.1f), Quaternion.identity).transform;
             for (int i = 0; i < 4; i++)
-                Part(cap, ProcMesh.Rock(seed + 5 + i, new Vector3(0.2f, 0.09f, 0.2f), 0, 0.05f), spotMat,
-                    new Vector3((i - 1.5f) * width * 0.22f, 0.3f, i % 2 == 0 ? -0.45f : 0.35f), Quaternion.identity);
+                Part(cap, ProcMesh.Rock(seed + 5 + i, new Vector3(0.28f, 0.12f, 0.28f), 0, 0.05f), spotMat,
+                    new Vector3((i - 1.5f) * width * 0.22f, 0.4f, i % 2 == 0 ? -0.5f : 0.4f), Quaternion.identity);
             for (int i = 0; i < motes.Length; i++)
-                motes[i] = Part(transform, ProcMesh.Rock(seed + 20 + i, Vector3.one * 0.2f, 0, 0.2f), stemMat, Vector3.zero, Quaternion.identity).transform;
+                motes[i] = Part(transform, ProcMesh.Rock(seed + 20 + i, Vector3.one * 0.24f, 0, 0.2f), capMat, Vector3.zero, Quaternion.identity).transform;
             Show(SetaPhase.Hidden, 0f, 0f, 0f);
         }
 

@@ -62,7 +62,7 @@ namespace Nucleo.Gameplay
         /// <summary>Room x of each mushroom (fixed spots on the arena floor, between the stumps).</summary>
         public float[] setaSpots = { 19.5f, 29.5f, 39.5f };
         /// <summary>Cap width and cap-top height above the floor (m), like the 'm' mushrooms.</summary>
-        public float setaWidth = 2.2f, setaHeight = 1.3f;
+        public float setaWidth = 3.0f, setaHeight = 1.7f;
         /// <summary>Telegraph (ground bulge, spores), delay between spots, growth time, wilting at the end (s).</summary>
         public float setaWarn = 1.2f, setaStagger = 0.35f, setaGrow = 0.35f, setaWilt = 0.8f;
         /// <summary>Extra margin each side: a spot is free when neither the hero nor the doe is within it (m).</summary>

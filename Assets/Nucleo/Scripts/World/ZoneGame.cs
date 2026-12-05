@@ -1157,7 +1157,7 @@ namespace Nucleo.World
                         doe.transform.position = new Vector3(spawn[0].x + 0.5f, spawn[0].y, 0f);
                         doe.Build(this, gs, gd, kit.crust, warn, Toon("2a2418", "4a3d26", "6e5c3a", "8f7a4e", 0.6f),
                             spawn[0].y, 1f, g.W - 1f, ledges.ToArray(), Toon("8a4a2a", "d08a4a", "f5b45c", "ffe0a0"), forestGuardianTuning,
-                            Immune(kit.mushroomCap), Immune(kit.glowMushroom), kit.altar, kit.soil ?? kit.rock);
+                            SetaGlow("0b2e30", "14504c", "1b7d76", "249088", 0.5f), SetaGlow("0b2e30", "123f3d", "1a6e68", "3fa89e", 0.35f), Glowing(kit.altar, "a6eedf", 0.5f), SetaSoil());
                         guardian = doe;
                     }
                     else if (zone.biome == "lagos" && SpawnSerpent(spawn[0]) is CrystalSerpent serpent)
@@ -1343,6 +1343,40 @@ namespace Nucleo.World
             return d;
         }
 
+        // G11's rubble blocks (design/combate/jefes-mecanicas.md): lighter stone than the walls, mossy top, rim light, so
+        // they read as ground to stand on against the dark arena.
+        Material RubbleStone()
+        {
+            var m = Toon("2c2934", "524c5c", "7d7684", "aca394", 0.6f);
+            m.SetFloat("_Rim", 0.8f); m.SetFloat("_CorruptImmune", 1);
+            return m;
+        }
+
+        // B10's arena mushrooms: the living 'm' mushroom's teal, with a strong own glow so the forest's warm light and
+        // the palette snap keep it turquoise.
+        Material SetaGlow(string shadow, string mid, string light, string high, float glow)
+        {
+            var m = Toon(shadow, mid, light, high);
+            m.SetFloat("_CorruptImmune", 1); m.SetColor("_Emission", Hex("23b3a6") * glow);
+            return m;
+        }
+
+        // B10's sprouting bulge: dark soil lit by the teal glow of the mushroom coming up.
+        Material SetaSoil()
+        {
+            var m = Toon("1b2a26", "2c4a40", "3f6e5e", "6fb3a0", 0.3f);
+            m.SetFloat("_CorruptImmune", 1); m.SetColor("_Emission", Hex("2fc4b8") * 0.8f);
+            return m;
+        }
+
+        // A copy that keeps its own glow whatever the zone light and corruption do (B10's arena mushrooms).
+        static Material Glowing(Material m, string glow, float k)
+        {
+            var c = Immune(m); if (c == null) return null;
+            c.SetColor("_Emission", NucleoPalette.Hex(glow) * k);
+            return c;
+        }
+
         // A copy of a material the room's corruption does not tint (the living things of a boss's own mechanic).
         static Material Immune(Material m)
         {
@@ -1353,7 +1387,7 @@ namespace Nucleo.World
         Guardian SpawnGolemGuardian(Vector2Int spawn, Material stone, Material stoneDark, Material warn)
         {
             var golem = new GameObject("Guardian").AddComponent<Guardian>();
-            golem.transform.position = new Vector3(spawn.x + 0.5f, spawn.y, 1.7f); // a step back: bent over (slam, core) his torso must not hide the hero in front
+            golem.transform.position = new Vector3(spawn.x + 0.5f, spawn.y, 1.4f); // a step back: bent over (slam, core) his torso must not hide the hero in front
             // floor = the spawn cell's bottom (the feet); hazards land on the first solid cell under them
             // The doors' barrier areas: no cave-in block forms near them (design/combate/jefes-mecanicas.md, G11 rule 4).
             var doors = new List<(float, float)>();
@@ -1367,7 +1401,7 @@ namespace Nucleo.World
             var crack = Toon("9c3c9e", "d055c9", "f29be6", "ffd6f7"); crack.SetFloat("_CorruptImmune", 1); crack.SetColor("_Emission", Hex("d055c9") * 1.1f);
             var coreGlow = Toon("6b2d78", "9c3c9e", "d055c9", "f29be6"); coreGlow.SetFloat("_CorruptImmune", 1); coreGlow.SetColor("_Emission", Hex("d055c9") * 1.0f);
             golem.Build(this, guardianTuning, golemModel, stone, stoneDark, kit.crust, warn ?? crack, spawn.y, 1f, room.Grid.W - 1f,
-                SurfaceBelow, CeilingAbove, Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.4f), doors, crack, coreGlow, kit.cracked);
+                SurfaceBelow, CeilingAbove, Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.4f), doors, crack, coreGlow, RubbleStone());
             return golem;
         }
 
