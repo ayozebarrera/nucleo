@@ -48,13 +48,26 @@ namespace Nucleo.World
         int punchFrame = -1;
         bool punchResult, engaged, hitThisAttack, corpse, shoveDone;
         ForemanState lastState = ForemanState.Dormant;
-        // The crucibles of F6 (salas-repetitivas.md P10): the basins in the floor, their molten slag and the fight clock
-        // that drives their fixed rhythm (ForemanRules.Crucible).
+        // The crucibles of F6 (jefes-mecanicas.md F6): the basins in the floor and their molten slag; the fill lives in
+        // the brain (ForemanCrucibles), the look here.
         readonly List<(float x0, float x1)> crucibles = new();
-        readonly List<(Transform molten, Material mat)> crucibleLook = new();
+        readonly List<CrucibleLook> crucibleLook = new();
         CrucibleState[] crucibleState = Array.Empty<CrucibleState>();
         GameObject crucibleRoot;
-        float fightT = -1f, crucibleHurtCd, crucibleFxT, cruFill;
+        float crucibleHurtCd, crucibleFxT, feetY, smokeT;
+        /// <summary>Depth of F6's basins below the floor (one cell); width of the basin's floor as a share of its mouth (the
+        /// room draws the pit as a dip); height of the molten surface seen from the side (m).</summary>
+        const float BasinDepth = 1f, BasinFloorK = 0.55f, SurfaceH = 0.32f;
+        /// <summary>The molten surface's lens (RoomView.Forge's shape: flat, slightly ragged), unit half-width and height.</summary>
+        static readonly Vector2[] SurfaceLens = { new(-1f, 0f), new(-0.7f, -0.42f), new(0.62f, -0.4f), new(1f, 0f), new(0.68f, 0.5f), new(-0.6f, 0.45f) };
+
+        // One crucible's molten slag, seen from the side: the body of slag (surface colour) from the basin's bottom to its
+        // level, a hot skin along the top, its light grown from that shape behind it, and the heat shimmering above.
+        sealed class CrucibleLook
+        {
+            public Transform body, skin, glow, heat; public Material bodyMat, skinMat, glowMat, heatMat; public float shown, halfW;
+            public Mesh bodyMesh; public Vector3[] bodyV;
+        }
         ZoneLightDef coolLight;
 
         /// <inheritdoc/>
@@ -97,6 +110,8 @@ namespace Nucleo.World
             brain = new ForemanBrain(cfg, arenaMin, arenaMax, feet.x);
             brain.Slammed += OnSlammed;
             brain.SlagMarked += OnSlagMarked;
+            brain.Burned += OnBurned;
+            feetY = feet.y;
             crowd = new CrowdGuardDriver(g, cfg.crowd, cfg.bodyWidth * 0.5f, "Foreman");
             crowd.Guard.Forced = ZoneGame.QaArg("-nucleoBossAttack", "") == "crowd";
             if (Enum.TryParse(ZoneGame.QaArg("-nucleoBossAttack", ""), true, out ForemanAttack fa)) brain.Forced = fa;
@@ -311,7 +326,7 @@ namespace Nucleo.World
 
         void Place()
         {
-            transform.position = new Vector3(brain.X, floorY, Z);
+            transform.position = new Vector3(brain.X, feetY, Z);
             pose.localRotation = Quaternion.Euler(0f, 0f, -lean * brain.Facing);
             PlacePins();
         }
@@ -338,13 +353,16 @@ namespace Nucleo.World
             if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
             var zg = ZoneGame.Current;
             float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
+            float mult = brain.DamageMult;
             bool beaten = brain.Hit(dmg);
+            if (mult > 1f) dmg *= mult;
             crowd?.NoteHit();
             zg?.NotePunchLanded();
             flash = 0.12f;
             var at = new Vector3(brain.X - punchFacing * cfg.bodyWidth * 0.4f, floorY + cfg.height * 0.45f, 0f);
-            game.Fx.Play("punch-hit", at, 1.1f, punchFacing < 0, -1.3f);
-            Debug.Log($"[Foreman] punched -{dmg:F2} health={brain.Health:F2} state={brain.State}");
+            game.Fx.Play("punch-hit", at, brain.IsBurning ? 1.5f : 1.1f, punchFacing < 0, -1.3f);
+            if (brain.IsBurning) game.Fx.Play("hit-spark", at, 1.2f, punchFacing > 0, -1.3f); // the crust cracks: double damage
+            Debug.Log($"[Foreman] punched -{dmg:F2} x{mult:F0} health={brain.Health:F2} state={brain.State}");
             if (beaten) BeginDefeat();
             return true;
         }
@@ -427,7 +445,7 @@ namespace Nucleo.World
             if (killAt > 0f && engaged && life >= killAt) { brain.Hit(1000f); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
 
             var hero = game.PlayerPosition;
-            if (!crowd.Tick(dt, brain.X, floorY, (brain.State == ForemanState.Walk || brain.IsRecovering)) || brain.IsRecovering) brain.Tick(dt, hero.x); // his answer eats into a punish window, never into a walk
+            if (!crowd.Tick(dt, brain.X, floorY, (brain.State == ForemanState.Walk || brain.IsRecovering) && !brain.IsBurning && brain.State != ForemanState.BurnClimb) || brain.IsRecovering) brain.Tick(dt, hero.x); // his answer eats into a punish window, never into a walk
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
@@ -472,17 +490,74 @@ namespace Nucleo.World
                     if (brain.StateTime < 0.08f && ForemanRules.Touches(brain.ImpactX, floorY, cfg.slamWidth, cfg.slamHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.slamHearts, cfg.damage));
                     break;
                 case ForemanState.ChargeTelegraph:
-                    // scrapes his feet like a bull: the walk in place, fast, crouched back; embers and dust kicked behind
-                    anim.Play("Walk", true); anim.Speed = 2.6f;
-                    targetLean = Mathf.Lerp(-6f, 14f, k); glow = 0.3f + 0.7f * k;
-                    Embers(0.16f - 0.08f * k, -1);
+                    // drops low like a bull (clip Lower: legs splayed, torso flat, head thrust forward, about 1.55 m tall)
+                    // and paws the floor in that pose (PawLow), the cracks heating; embers and dust kicked behind. The
+                    // chained second charge drops and paws faster.
+                    if (anim.ClipName == "Lower" && anim.Finished) anim.Play("PawLow", true);
+                    if (anim.ClipName == "PawLow") anim.Speed = brain.Chained ? 1.6f : 1.15f;
+                    glow = 0.3f + 0.7f * k;
+                    Embers(0.12f - 0.06f * k, -1);
                     break;
                 case ForemanState.Charge:
-                    anim.Play("Run", true); anim.Speed = 1.5f;
-                    targetLean = 34f; glow = 1f;
-                    fxT -= dt;
-                    if (fxT <= 0f) { fxT = 0.16f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * 0.8f, floorY, 0f), 0.8f, brain.Facing > 0, -1.1f); }
-                    if (ForemanRules.Touches(brain.X + brain.Facing * 0.3f, floorY, cfg.bodyWidth, cfg.chargeHurtHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.chargeHearts, cfg.damage));
+                {
+                    float v = brain.ChargeSpeedNow / Mathf.Max(0.1f, cfg.chargeSpeed);
+                    if (brain.Skidding)
+                    {
+                        // brakes: leans back on braced heels (clip Skid), sparks and dust off his feet
+                        if (anim.ClipName != "Skid") { anim.Play("Skid", false, true); anim.Speed = 1f; Sfx("land_heavy", 0.45f); }
+                        targetLean = -4f; glow = 0.8f;
+                        fxT -= dt;
+                        if (fxT <= 0f)
+                        {
+                            fxT = 0.1f;
+                            game.Fx.Play("dust-poof", new Vector3(brain.X + brain.Facing * 1.2f, floorY, 0f), 0.6f, brain.Facing < 0, -1.1f);
+                            game.Fx.Play("hit-spark", new Vector3(brain.X + brain.Facing * 0.7f, floorY + 0.15f, 0f), 0.6f, brain.Facing < 0, -1.3f);
+                        }
+                    }
+                    else
+                    {
+                        // runs bent low (clip Charge), the gallop quickening with his speed; no lean: the pose is the lean
+                        anim.Play("Charge", true); anim.Speed = 0.8f + 0.9f * v;
+                        targetLean = 1.5f * v; glow = 1f;
+                        fxT -= dt;
+                        if (fxT <= 0f) { fxT = 0.3f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * 1.6f, floorY, 0f), 0.55f, brain.Facing > 0, -1.1f); }
+                    }
+                    var box = ForemanRules.ChargeBox(cfg, brain.X, brain.Facing, feetY);
+                    if (!hitThisAttack && ForemanRules.LandsOnBack(box, HeroRect(), game.PlayerVelocity.y, cfg.chargeBackBand))
+                    {
+                        // came down on his back: the golem is thrown off with a hop, no harm either way (the run is spent)
+                        hitThisAttack = true;
+                        Debug.Log($"[Foreman] landed on his back t={Time.time:F2} x={game.PlayerPosition.x:F1}");
+                        game.StompBounce(cfg.chargeBackHop);
+                        game.Fx.Play("dust-poof", new Vector3(game.PlayerPosition.x, box.yMax, 0f), 0.7f);
+                        Sfx("land_heavy", 0.5f);
+                    }
+                    else if (box.Overlaps(HeroRect())) Hurt(BossDamage.Hearts(cfg.chargeHearts, cfg.damage));
+                    break;
+                }
+                case ForemanState.Burn:
+                {
+                    // the slag splashed up him: recoils, hunches, slaps at his legs, stamping (clip Burn, stretched over
+                    // the stun); white-hot cracks, smoke and embers rising off him
+                    float bk = Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, cfg.burnStun));
+                    anim.Play("Burn", false); anim.Speed = 1.5f / Mathf.Max(0.3f, cfg.burnStun);
+                    targetLean = Mathf.Sin(life * 9f) * 3f * (1f - bk); glow = 0.7f - 0.3f * bk;
+                    smokeT -= dt;
+                    if (smokeT <= 0f)
+                    {
+                        smokeT = 0.3f;
+                        float sx = brain.X + Mathf.Sin(life * 13f) * cfg.bodyWidth * 0.35f;
+                        game.Fx.Play("dust-poof", new Vector3(sx, feetY + cfg.height * (0.85f + 0.15f * Mathf.Abs(Mathf.Sin(life * 7f))), 0f), 0.4f, Mathf.Sin(life * 5f) > 0f, -1.1f);
+                        if (Mathf.Sin(life * 23f) > 0f) game.Fx.Play("hit-spark", new Vector3(brain.X - Mathf.Sin(life * 11f) * cfg.bodyWidth * 0.45f, feetY + 0.4f + 0.9f * Mathf.Abs(Mathf.Sin(life * 17f)), 0f), 0.7f, Mathf.Cos(life * 9f) > 0f, -1.3f);
+                    }
+                    break;
+                }
+                case ForemanState.BurnClimb:
+                    // hauls himself back up onto his floor (the walk, fast), still smoking
+                    anim.Play("Walk", true); anim.Speed = 1.8f;
+                    targetLean = 10f; glow = 0.4f;
+                    smokeT -= dt;
+                    if (smokeT <= 0f) { smokeT = 0.4f; game.Fx.Play("dust-poof", new Vector3(brain.X, feetY + cfg.height * 0.9f, 0f), 0.35f, false, -1.1f); }
                     break;
                 case ForemanState.ShoveTelegraph:
                     // digs his feet in, shoulder down, rearing back (salas-repetitivas.md P10)
@@ -507,9 +582,10 @@ namespace Nucleo.World
                     else targetLean = 14f * (1f - rec);
                     break;
                 case ForemanState.ChargeRecover:
-                    // dazed: rocks back and sways; a crash into the wall stuns him longer
-                    anim.Play("Idle", true); anim.Speed = 0.5f;
-                    targetLean = (brain.ChargeCrash ? -10f : -5f) * (1f - rec) + Mathf.Sin(life * 7f) * 3f * (1f - rec);
+                    // the skid settles (clip Skid to its end), then dazed: rocks back and sways; at a crucible's lip he
+                    // teeters over the edge; a crash into the wall stuns him longer
+                    if (anim.ClipName != "Skid" || anim.Finished) { anim.Play("Idle", true); anim.Speed = 0.5f; }
+                    targetLean = (brain.ChargeCrash ? -10f : brain.ChargeAtLip ? 6f * Mathf.Sin(life * 10f) : -5f) * (1f - rec) + Mathf.Sin(life * 7f) * 3f * (1f - rec);
                     fxT -= dt; // dazed: sparks circle over his head
                     if (fxT <= 0f && rec < 0.8f) { fxT = 0.25f; game.Fx.Play("hit-spark", transform.position + new Vector3(Mathf.Sin(life * 9f) * 0.7f, cfg.height + 0.2f, 0f), 0.6f, Mathf.Cos(life * 9f) > 0f, -1.3f); }
                     break;
@@ -527,9 +603,10 @@ namespace Nucleo.World
             }
             if (!brain.IsActive && !brain.IsTelegraph && st != ForemanState.SlamRecover) hitThisAttack = false;
             if (brain.IsTelegraph) hitThisAttack = false;
-            lean = Mathf.MoveTowards(lean, targetLean, dt * (st == ForemanState.SlamFall ? 240f : 90f));
+            feetY = FeetY(st);
+            lean = Mathf.MoveTowards(lean, targetLean, dt * (st is ForemanState.SlamFall or ForemanState.Burn ? 240f : 90f));
             Face(brain.Facing);
-            SetCollider(st == ForemanState.Charge ? cfg.chargeHurtHeight + 0.6f : cfg.height);
+            SetCollider(st == ForemanState.Charge || st == ForemanState.ChargeTelegraph && anim.ClipName == "PawLow" ? cfg.chargeHurtHeight : cfg.height);
             anim.Tick(dt);
             Place();
             Glow(glow);
@@ -537,6 +614,27 @@ namespace Nucleo.World
         }
 
         CrowdGuardDriver crowd;
+
+        // His feet: on the floor, down in the basin while he burns, sinking as the charge carries him over a full
+        // crucible's lip, and back up with a heave as he climbs out.
+        float FeetY(ForemanState st)
+        {
+            float half = cfg.bodyWidth * 0.5f;
+            if (st == ForemanState.Burn) return floorY - BasinDepth;
+            if (st == ForemanState.BurnClimb)
+            {
+                float k = Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, cfg.burnClimb));
+                return floorY - BasinDepth * (1f - k * k * (3f - 2f * k)) + Mathf.Sin(Mathf.PI * k) * 0.45f;
+            }
+            if (st == ForemanState.Charge && brain.PlungeIndex >= 0 && brain.PlungeIndex < crucibles.Count)
+            {
+                var (x0, x1) = crucibles[brain.PlungeIndex];
+                float lip = brain.Facing > 0 ? x0 : x1;
+                float over = Mathf.Clamp01(((brain.X - lip) * brain.Facing + half) / Mathf.Max(0.1f, half + cfg.burnInset));
+                return floorY - BasinDepth * over * over;
+            }
+            return floorY;
+        }
 
         void Embers(float every, int where)
         {
@@ -565,7 +663,8 @@ namespace Nucleo.World
             ember.SetColor("_Emission", NucleoPalette.Hex("ffb060") * (1.2f + 1.5f * g * flick));
             crystal.SetColor("_Emission", Color.Lerp(NucleoPalette.Hex("9c3c9e") * 0.45f, NucleoPalette.Hex("d055c9") * 1.3f * flick, g));
             basalt.SetFloat("_CrackGlow", 0.45f + 0.3f * g); arms.SetFloat("_CrackGlow", 0.55f + 0.4f * g); head.SetFloat("_CrackGlow", 0.6f + 0.3f * g);
-            var fl = flash > 0f ? Color.white * (flash / 0.12f) * 0.6f : Color.black;
+            // a punch lands: an ember flash, not a white wash (the basalt keeps its colour)
+            var fl = flash > 0f ? NucleoPalette.Hex("ff8a3a") * (flash / 0.12f) * 0.35f : Color.black;
             foreach (var m in new[] { basalt, head, arms, legs }) m.SetColor("_Emission", fl);
         }
 
@@ -579,7 +678,8 @@ namespace Nucleo.World
                     Sfx(cfg.raiseSound, cfg.raiseVolume);
                     break;
                 case ForemanState.ChargeTelegraph:
-                    Debug.Log($"[Foreman] telegraph charge t={Time.time:F2} tel={brain.TelegraphTime:F2} end={brain.ChargeEndX:F1} crash={brain.ChargeCrash}");
+                    Debug.Log($"[Foreman] telegraph charge t={Time.time:F2} tel={brain.TelegraphTime:F2} end={brain.ChargeEndX:F1} crash={brain.ChargeCrash} plunge={brain.PlungeIndex} lip={brain.ChargeAtLip} chained={brain.Chained}");
+                    anim.Play("Lower", false, true); anim.Speed = brain.Chained ? 1.6f : 1f;
                     Sfx(cfg.scrapeSound, cfg.scrapeVolume);
                     break;
                 case ForemanState.Charge:
@@ -587,7 +687,7 @@ namespace Nucleo.World
                     Sfx(cfg.chargeSound, cfg.chargeVolume); game.Shake(0.08f);
                     break;
                 case ForemanState.ChargeRecover:
-                    Debug.Log($"[Foreman] dazed t={Time.time:F2} crash={brain.ChargeCrash}");
+                    Debug.Log($"[Foreman] dazed t={Time.time:F2} x={brain.X:F1} crash={brain.ChargeCrash} lip={brain.ChargeAtLip}");
                     if (brain.ChargeCrash)
                     {
                         game.Shake(0.3f); Sfx("land_heavy", 1f);
@@ -596,6 +696,10 @@ namespace Nucleo.World
                     break;
                 case ForemanState.SlamRecover:
                     Debug.Log($"[Foreman] recover (punish) t={Time.time:F2}");
+                    break;
+                case ForemanState.BurnClimb:
+                    Debug.Log($"[Foreman] climbs out t={Time.time:F2} health={brain.Health:F1}");
+                    Sfx("land_heavy", 0.6f);
                     break;
                 case ForemanState.ShoveTelegraph:
                     shoveDone = false;
@@ -637,21 +741,29 @@ namespace Nucleo.World
             game.Fx.Play("dust-poof", at, 1.1f, brain.Facing > 0, -1.1f);
         }
 
-        // ------------------------------------------------------------------ crucibles (salas-repetitivas.md P10)
-        /// <summary>The two basins sunk in F6's floor (world x of their edges, read from the room: Gameplay/ArenaFloor.cs).
-        /// They fill with molten slag and empty at a fixed rhythm while the fight lasts; cold before and after.</summary>
-        public void SetCrucibles(IList<(float x0, float x1)> basins)
+        // ------------------------------------------------------------------ crucibles (jefes-mecanicas.md F6)
+        /// <summary>The two basins sunk in F6's floor (world x of their edges, read from the room: Gameplay/ArenaFloor.cs)
+        /// and the room's inner walls (<paramref name="roomMin"/>, <paramref name="roomMax"/>). They fill with molten slag
+        /// while the fight lasts; a full one stays full until his charge runs into it (the brain's ForemanCrucibles).</summary>
+        public void SetCrucibles(IList<(float x0, float x1)> basins, float roomMin, float roomMax)
         {
             crucibles.Clear(); crucibleLook.Clear();
             if (crucibleRoot != null) Destroy(crucibleRoot);
             if (basins == null || basins.Count == 0) return;
+            var sorted = new List<(float x0, float x1)>(basins);
+            sorted.Sort((a, b) => a.x0.CompareTo(b.x0));
+            brain?.SetCrucibles(sorted, roomMin, roomMax);
+            if (ZoneGame.QaArg("-nucleoCruciblesFull", "") == "1") brain?.Crucibles?.Tick(1000f, false); // captures: the bait from the first charge
             crucibleRoot = new GameObject("Crisoles");
-            foreach (var b in basins)
+            var lightSh = Shader.Find("Nucleo/Light");
+            string[] col = EmitterLight.Def("molten").colors;
+            if (col == null || col.Length < 3) col = new[] { "ffd08a", "f0963a", "7a3814" };
+            foreach (var b in sorted)
             {
                 crucibles.Add(b);
                 float w = b.x1 - b.x0, cx = (b.x0 + b.x1) * 0.5f;
                 var root = new GameObject("Crisol").transform; root.SetParent(crucibleRoot.transform, false);
-                root.position = new Vector3(cx, floorY - 1f, 0f);
+                root.position = new Vector3(cx, floorY - BasinDepth, 0f);
                 // the cold crust at the bottom: dark slag lumps the width of the basin
                 int n = Mathf.Max(2, Mathf.RoundToInt(w / 1.4f));
                 for (int i = 0; i < n; i++)
@@ -660,55 +772,136 @@ namespace Nucleo.World
                     Put(root, i % 2 == 0 ? "rock_smallA" : "rock_largeA", new Vector3(w / n * 1.25f, 0.32f + 0.08f * (i % 3), 1.6f),
                         new Vector3(u * w, 0f, 0.2f * (i % 2)), Quaternion.Euler(0f, 31f * i, 0f), cleanSlag, true);
                 }
-                // the molten slag: a flat glowing pool that rises with the fill
-                var mat = Mat("3a1408", "c84a14", "ff8a2a", "ffd08a");
-                mat.SetColor("_Emission", NucleoPalette.Hex("ff7a24") * 0.2f);
-                var pool = new GameObject("Molten").transform; pool.SetParent(root, false);
-                pool.gameObject.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(cx.GetHashCode(), new Vector3(w - 0.1f, 0.5f, 2.2f), 1, 0.06f);
-                pool.gameObject.AddComponent<MeshRenderer>().sharedMaterial = mat;
-                pool.gameObject.SetActive(false);
-                crucibleLook.Add((pool, mat));
+                var look = new CrucibleLook();
+                if (lightSh != null)
+                {
+                    var lightBase = new Material(lightSh);
+                    float half = w * 0.5f - 0.05f;
+                    var at = new Vector3(cx, floorY - BasinDepth, -0.3f);
+                    var mdef = EmitterLight.Def("molten");
+                    var rhythm = EmitterLight.Rhythm(at, mdef);
+                    // the slag below its surface, seen through the basin's mouth: the crust colour, a trapezoid from the
+                    // basin's narrower floor up to the level (vertices moved every frame as it rises)
+                    look.halfW = half;
+                    var body = new[] { new Vector2(-half * BasinFloorK, 0f), new Vector2(half * BasinFloorK, 0f), new Vector2(half, 1f), new Vector2(-half, 1f) };
+                    look.bodyMat = EmitterLight.Material(lightBase, col[2], mdef, true);
+                    look.bodyMesh = EmitterLight.Flat(body, new Vector2(0f, 0.5f), rhythm);
+                    look.bodyMesh.MarkDynamic();
+                    look.bodyV = look.bodyMesh.vertices;
+                    look.body = Shape(root, "Molten", look.bodyMesh, look.bodyMat, new Vector3(0f, 0f, -0.25f));
+                    // its surface: the forge's molten lens (RoomView.Molten: crust round it, the surface, a hot streak in
+                    // its heart), the basin's width at that level
+                    look.skin = new GameObject("MoltenSurface").transform; look.skin.SetParent(root, false);
+                    var lens = new Vector2[SurfaceLens.Length];
+                    for (int i = 0; i < lens.Length; i++) lens[i] = new Vector2(SurfaceLens[i].x * half, SurfaceLens[i].y * SurfaceH);
+                    var crust = Nucleo.VisualTest.ProcMesh.Dilate(lens, 0.07f);
+                    look.skinMat = EmitterLight.Material(lightBase, col[0], mdef, true);
+                    Shape(look.skin, "Crust", EmitterLight.Flat(crust, Vector2.zero, rhythm), EmitterLight.Material(lightBase, col[2], mdef, true), new Vector3(0f, 0f, 0.02f));
+                    Shape(look.skin, "Surface", EmitterLight.Flat(lens, Vector2.zero, rhythm), EmitterLight.Material(lightBase, col[1], mdef, true), Vector3.zero);
+                    var hot = new Vector2[lens.Length];
+                    for (int i = 0; i < hot.Length; i++) hot[i] = new Vector2(lens[i].x * 0.55f + half * 0.1f, lens[i].y * 0.5f);
+                    Shape(look.skin, "Hot", EmitterLight.Flat(hot, new Vector2(half * 0.1f, 0f), rhythm), look.skinMat, new Vector3(0f, 0f, -0.02f));
+                    // its light: the surface's own outline grown in the "crucible" steps, behind it, so the basin's walls
+                    // and the lip glow (no round halo)
+                    var cdef = EmitterLight.Def("crucible");
+                    look.glowMat = EmitterLight.Material(lightBase, "ff7a24", cdef);
+                    look.glow = Shape(look.skin, "MoltenGlow", EmitterLight.Glow(lens, Vector2.zero, cdef, EmitterLight.Rhythm(at, cdef), 1.6f), look.glowMat, new Vector3(0f, 0f, 0.4f));
+                    // and the heat shimmering up off it when it is near full
+                    var hdef = EmitterLight.Def("heat");
+                    look.heatMat = EmitterLight.Material(lightBase, "ff7a24", hdef);
+                    look.heat = Shape(root, "MoltenHeat", EmitterLight.Shimmer(half * 0.8f, 2.4f, 4, 0.1f, EmitterLight.Rhythm(at, hdef), 1f, Mathf.RoundToInt(cx * 13f)), look.heatMat, new Vector3(0f, 1f, -0.1f));
+                }
+                crucibleLook.Add(look);
             }
             crucibleState = new CrucibleState[crucibles.Count];
-            Debug.Log($"[Foreman] crucibles {string.Join(" ", crucibles.ConvertAll(c => $"{c.x0:F0}..{c.x1:F0}"))}");
+            Show(0f);
+            Debug.Log($"[Foreman] crucibles {string.Join(" ", crucibles.ConvertAll(c => $"{c.x0:F0}..{c.x1:F0}"))} room {roomMin:F0}..{roomMax:F0}");
+        }
+
+        static Transform Shape(Transform parent, string name, Mesh mesh, Material mat, Vector3 at)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = at;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go.transform;
+        }
+
+        void Show(float dt)
+        {
+            for (int i = 0; i < crucibleLook.Count; i++) ShowCrucible(i, 0f, CrucibleState.Cold, dt);
+        }
+
+        // The look of crucible i at fill f: the slag rises (a quick drain when it empties), dull and crusted while it
+        // fills, bright at the brim when full; its light and the shimmer grow with the level.
+        void ShowCrucible(int i, float fill, CrucibleState st, float dt)
+        {
+            var l = crucibleLook[i];
+            l.shown = fill < l.shown ? Mathf.MoveTowards(l.shown, fill, dt * 2.5f) : fill;
+            float f = l.shown, lvl = 0.04f + (BasinDepth - 0.08f) * f;
+            bool on = f > 0.01f;
+            if (l.body == null) return;
+            l.body.gameObject.SetActive(on); l.skin.gameObject.SetActive(on); l.glow.gameObject.SetActive(on); l.heat.gameObject.SetActive(f > 0.45f);
+            // the body: from the basin's floor to the level, as wide as the dip at that height
+            float wAt = l.halfW * Mathf.Lerp(BasinFloorK, 1f, lvl / BasinDepth);
+            l.bodyV[1] = new Vector3(-l.halfW * BasinFloorK, 0f, 0f); l.bodyV[2] = new Vector3(l.halfW * BasinFloorK, 0f, 0f);
+            l.bodyV[3] = new Vector3(wAt, lvl, 0f); l.bodyV[4] = new Vector3(-wAt, lvl, 0f); l.bodyV[0] = new Vector3(0f, lvl * 0.5f, 0f);
+            l.bodyMesh.vertices = l.bodyV; l.bodyMesh.RecalculateBounds();
+            l.body.localScale = Vector3.one;
+            l.skin.localPosition = new Vector3(0f, lvl, -0.32f);
+            l.skin.localScale = new Vector3(wAt / Mathf.Max(0.01f, l.halfW), 1f, 1f);
+            l.heat.localPosition = new Vector3(0f, lvl + 0.05f, -0.1f);
+            bool full = st == CrucibleState.Full;
+            float pulse = full ? 0.85f + 0.15f * Mathf.Sin(life * 6f + i) : 1f;
+            // filling: the slag dull and dark at first (crust colour mixed in), hot at the brim
+            l.bodyMat.SetFloat("_Intensity", Mathf.Lerp(0.6f, 1f, f));
+            l.skinMat.SetFloat("_Intensity", (full ? 1f : 0.4f + 0.5f * f) * pulse);
+            l.glowMat.SetFloat("_Intensity", (full ? 0.9f : 0.1f + 0.4f * f * f) * pulse);
+            l.heatMat.SetFloat("_Intensity", Mathf.Clamp01((f - 0.45f) / 0.55f) * (full ? 0.45f : 0.25f));
         }
 
         void TickCrucibles(float dt)
         {
-            if (crucibles.Count == 0) return;
+            if (crucibles.Count == 0 || brain == null) return;
             bool live = engaged && defeatT < 0f && !corpse;
-            if (live) fightT = fightT < 0f ? 0f : fightT + dt;
+            var set = brain.Crucibles;
             crucibleHurtCd -= dt; crucibleFxT -= dt;
             var hero = HeroRect();
             float mid = (minX + maxX) * 0.5f;
             int f = Time.frameCount;
-            for (int i = 0; i < crucibles.Count; i++)
+            for (int i = 0; i < crucibles.Count && i < set.Count; i++)
             {
                 var (x0, x1) = crucibles[i];
-                var st = live ? ForemanRules.Crucible(fightT, i, cfg) : CrucibleState.Cold;
-                float fill = live ? ForemanRules.CrucibleFill(fightT, i, cfg) : 0f;
-                var (pool, mat) = crucibleLook[i];
-                if (!live) fill = Mathf.MoveTowards(pool.gameObject.activeSelf ? Mathf.Clamp01((pool.localPosition.y - 0.05f) / 0.6f) : 0f, 0f, dt * 0.5f);
-                pool.gameObject.SetActive(fill > 0.01f);
-                pool.localPosition = new Vector3(0f, 0.05f + 0.6f * fill, 0f);
-                float flick = 0.85f + 0.15f * Mathf.Sin(life * 23f + i);
-                mat.SetColor("_Emission", NucleoPalette.Hex("ff7a24") * ((st == CrucibleState.Burning ? 2.2f : 0.3f + 1.2f * fill) * flick));
+                var st = live ? set.State(i) : CrucibleState.Cold;
+                float fill = live ? set.Fill(i) : 0f;
+                ShowCrucible(i, fill, st, dt);
+                var at = new Vector3((x0 + x1) * 0.5f, floorY, 0f);
                 if (st != crucibleState[i])
                 {
-                    if (st == CrucibleState.Warn) Nucleo.Audio.NucleoAudio.Current?.Play(cfg.crucibleWarnSound, new Vector3((x0 + x1) * 0.5f, floorY, 0f), cfg.crucibleWarnVolume);
-                    if (st == CrucibleState.Burning) Nucleo.Audio.NucleoAudio.Current?.Play(cfg.crucibleBurnSound, new Vector3((x0 + x1) * 0.5f, floorY, 0f), cfg.crucibleBurnVolume);
+                    if (st == CrucibleState.Filling) Nucleo.Audio.NucleoAudio.Current?.Play(cfg.crucibleWarnSound, at, cfg.crucibleWarnVolume);
+                    if (st == CrucibleState.Full)
+                    {
+                        Nucleo.Audio.NucleoAudio.Current?.Play(cfg.crucibleBurnSound, at, cfg.crucibleBurnVolume);
+                        game.Fx.Play("hit-spark", new Vector3(at.x, floorY + 0.1f, 0f), 1.2f, false, -1.3f);
+                    }
                     Debug.Log($"[Foreman] crucible {i} {st} t={Time.time:F2}");
                     crucibleState[i] = st;
                 }
+                // bubbles: sparks popping off the surface, more and higher as it fills; at the brim, over the lip
                 if (st != CrucibleState.Cold && crucibleFxT <= 0f)
-                    game.Fx.Play("hit-spark", new Vector3(Mathf.Lerp(x0 + 0.5f, x1 - 0.5f, 0.5f + 0.5f * Mathf.Sin(life * 3.7f + i * 2f)), floorY - 0.3f + 0.4f * fill, 0f), 0.5f + 0.4f * fill, Mathf.Sin(life * 11f) > 0f, -1.3f);
-                var burn = new Rect(x0, floorY - 1f, x1 - x0, cfg.crucibleHeat);
+                {
+                    float lvl = floorY - BasinDepth + 0.04f + (BasinDepth - 0.08f) * fill;
+                    game.Fx.Play("hit-spark", new Vector3(Mathf.Lerp(x0 + 0.5f, x1 - 0.5f, 0.5f + 0.5f * Mathf.Sin(life * 3.7f + i * 2f)), lvl + 0.1f, 0f), 0.45f + 0.45f * fill, Mathf.Sin(life * 11f) > 0f, -1.3f);
+                }
+                var burn = new Rect(x0, floorY - BasinDepth, x1 - x0, cfg.crucibleHeat);
                 if (live && BossHazards.Active)
                 {
-                    float until = st == CrucibleState.Burning ? 0f : st == CrucibleState.Warn ? cfg.crucibleWarn * (1f - fill) : 99f;
-                    if (until < 5f) BossHazards.Report(f, 20 + i, burn, until, cfg.crucibleBurn);
+                    float until = st == CrucibleState.Full ? 0f : set.UntilFull(i, brain.Phase2);
+                    if (until < 5f) BossHazards.Report(f, 20 + i, burn, until, 99f);
                 }
-                if (st == CrucibleState.Burning && crucibleHurtCd <= 0f && burn.Overlaps(hero))
+                if (st == CrucibleState.Full && crucibleHurtCd <= 0f && burn.Overlaps(hero))
                 {
                     crucibleHurtCd = 0.5f;
                     float heroX = game.PlayerPosition.x;
@@ -717,7 +910,34 @@ namespace Nucleo.World
                     game.Fx.Play("hit-spark", new Vector3(heroX, floorY, 0f), 1f, false, -1.3f);
                 }
             }
-            if (crucibleFxT <= 0f) crucibleFxT = 0.18f;
+            if (crucibleFxT <= 0f) crucibleFxT = 0.14f;
+        }
+
+        // His charge ran into full crucible i: the slag surges up and splashes over him (burning droplets thrown up and
+        // out), the basin drains; he roars, smoking (the Burn state is the stun).
+        void OnBurned(int i)
+        {
+            if (i < 0 || i >= crucibles.Count) return;
+            var (x0, x1) = crucibles[i];
+            Debug.Log($"[Foreman] burned in crucible {i} t={Time.time:F2} x={brain.X:F1} health={brain.Health:F1}");
+            game.Shake(0.35f);
+            Sfx(cfg.burnSound, cfg.burnVolume);
+            Nucleo.Audio.NucleoAudio.Current?.PlayAfter(0.12f, cfg.burnRoarSound, transform.position, cfg.burnRoarVolume);
+            anim.Play("Burn", false, true);
+            var at = new Vector3(brain.X, floorY, 0f);
+            // kept small so the moment reads (him in the slag), not the effects over him
+            game.Fx.Play("heavy-landing", at, 0.8f, false, -1.1f);
+            for (int k = 0; k < 2; k++)
+                game.Fx.Play("hit-spark", at + new Vector3((k - 0.5f) * 1.2f, 0.5f, 0f), 0.8f, k % 2 == 0, -1.3f);
+            // the splash: a few molten droplets thrown up around him and out over the lip
+            for (int k = 0; k < 7; k++)
+            {
+                float u = (k + 0.5f) / 7f, sx = Mathf.Sin(k * 2.399f);
+                var d = Put(null, k % 2 == 0 ? "Pebble_Round_2" : "Pebble_Round_1", Vector3.one * (0.09f + 0.06f * Mathf.Abs(sx)), Vector3.zero, Quaternion.identity, ember);
+                d.position = new Vector3(Mathf.Lerp(Mathf.Max(x0, brain.X - 1.4f), Mathf.Min(x1, brain.X + 1.4f), u), floorY - 0.2f, -0.2f);
+                d.gameObject.AddComponent<ForemanDebris>().Init(new Vector3(sx * 4.5f - brain.Facing * 1.5f, 7f + 5f * Mathf.Abs(Mathf.Cos(k * 1.7f)), 0f), floorY - BasinDepth);
+                live.Add(d.gameObject);
+            }
         }
 
         // What the QA fight pilot reads (Gameplay/BossPilot.cs): where he takes a punch and what is about to hurt.
@@ -737,8 +957,8 @@ namespace Nucleo.World
                         wave, 0.1f, dir * cfg.shockSpeed, float.NaN, true);
             }
             if (st is ForemanState.ChargeTelegraph or ForemanState.Charge)
-                BossHazards.Report(f, 4, new Rect(brain.X + brain.Facing * 0.3f - cfg.bodyWidth * 0.5f, floorY, cfg.bodyWidth, cfg.chargeHurtHeight),
-                    left, 0.1f, brain.Facing * cfg.chargeSpeed, brain.ChargeEndX + brain.Facing * (0.3f + cfg.bodyWidth * 0.5f));
+                BossHazards.Report(f, 4, ForemanRules.ChargeBox(cfg, brain.X, brain.Facing, floorY),
+                    left, 0.1f, brain.Facing * cfg.chargeSpeed, brain.ChargeEndX + brain.Facing * (cfg.chargeHurtAhead + cfg.chargeHurtWidth * 0.5f));
         }
 
         // ------------------------------------------------------------------ slam: impact and shockwaves
@@ -797,7 +1017,7 @@ namespace Nucleo.World
             anim.Tick(dt);
             lean = Mathf.MoveTowards(lean, 0f, dt * 60f);
             float tremble = defeatT < fallAt ? Mathf.Sin(defeatT * 90f) * 0.06f : 0f;
-            transform.position = new Vector3(brain.X + tremble, floorY, Z);
+            transform.position = new Vector3(brain.X + tremble, feetY, Z);
             pose.localRotation = Quaternion.identity;
             PlacePins();
             // he cools: the ember cracks fade to dark fissures over ~1.6 s

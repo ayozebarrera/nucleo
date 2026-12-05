@@ -21,7 +21,7 @@
    - **B10:** en fase 2 brotan setas en la arena para esquivar el abanico y caerle encima. **Hecho** y fusionado (caerle encima tras rebotar la hace tropezar); falta probarlo a mano.
    - **L8:** en fase 2 se rompe un islote; pegarle en la cabeza en el aire la derriba. **Hecho** en la rama `l8-mecanica` (design/combate/jefes-mecanicas.md; pruebas en production/qa/evidence/l8-mecanica/); falta probarlo a mano.
    - **M3:** en fase 2 sube el agua y parte del combate es nadando.
-   - **F6:** si su embestida pasa por un crisol lleno, se quema y queda aturdido.
+   - **F6:** si su embestida pasa por un crisol lleno, se quema y queda aturdido. **Hecho** en la rama `f6-mecanica` (crisoles que se llenan y se quedan llenos, embestida con escarbado, arranque y derrape, quemadura 1,5 s con daño ×2, embestida encadenada en fase 2; clips Paw/Skid/Burn de Blender; pruebas en production/qa/evidence/f6-mecanica/); falta probarlo a mano.
    - **R9:** los pilares de la fase 2 sirven de plataformas para atacarle desde arriba.
    - **N2:** en la fase 3, un momento en que copia la última habilidad que usó el jugador.
 2c. **Arte del final** **[HECHO 2026-12-05, fusionado]**:
