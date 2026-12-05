@@ -296,6 +296,7 @@ namespace Nucleo.World
                 // keep the opening clear: the masses frame it from the sides
                 if (Mathf.Abs(x - openingX) < openingW * 0.45f) x = openingX + Mathf.Sign(x - openingX + 0.01f) * openingW * 0.5f;
                 if (InVista(x)) continue; // the lookout's view stays open
+                if (BeforeHeart(x)) continue; // N3: the giant's heart stays in view (RoomDressing.Heart.cs)
                 float z = BandDepth(1, H01(k, 2, 70));
                 float h = Size(bw, H01(k, 3, 70)), w = h * (1.1f + 0.6f * H01(k, 4, 70));
                 // a few big chiseled planes over a smooth body: reads as rock (not a balloon) without the mosaic of
@@ -379,7 +380,7 @@ namespace Nucleo.World
             {
                 float x = Grid.W * (k + H01(k, 1, 12)) / Mathf.Max(1, n);
                 float z = BandDepth(0, H01(k, 2, 12)), h = Size(mb, H01(k, 3, 12));
-                if (!InSpan(mb, x)) continue;
+                if (!InSpan(mb, x) || BeforeHeart(x)) continue;
                 string model = Pick(mb, k);
                 if (model == "lantern")
                 {
@@ -437,6 +438,7 @@ namespace Nucleo.World
             }
             BuildMist(); // air.mist: layered mist between the planes (Aguas muertas, RoomDressing.Drowned.cs)
             BuildJellies(); // mid.jellies: glowing drifters in the mid band (Aguas muertas)
+            BuildHeart(); // far.heart, back.veins, air.underglow: the giant's heart (N3) and its veins (RoomDressing.Heart.cs)
         }
 
         /// <summary>mid.falls ribbon: length of a segment (m), width at the crack as a factor of the full width, width

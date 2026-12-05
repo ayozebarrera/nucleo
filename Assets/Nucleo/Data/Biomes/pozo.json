@@ -1,0 +1,908 @@
+{
+ "_note": "arte-final (2026-12-05): El Pozo (zone H) gets its own biome: brown-grey ash with small embers, so arriving at the Núcleo's intense red is a leap. Was the nucleo biome. design/arte/luz-zonas.md",
+ "id": "pozo",
+ "name": "El Pozo",
+ "fog": "1c1814",
+ "opening": "b07040",
+ "openingIntensity": 0.12,
+ "backPalette": [
+  "070605",
+  "0e0c0a",
+  "171411",
+  "211d19",
+  "2c2621",
+  "3a322b",
+  "4a4037",
+  "5c5046",
+  "716356",
+  "8a7a68",
+  "c8582a",
+  "ff9a48"
+ ],
+ "water": "8a5030",
+ "leaf": "3a322b",
+ "materials": [
+  {
+   "name": "heartRock",
+   "colors": [
+    "1a1714",
+    "2c2621",
+    "40372f",
+    "5a4e43"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "back",
+   "note": "N2 (salas-flojas-6): red rock of the heart's hall with a lit side, so the masses read with volume and not as dark blots"
+  },
+  {
+   "name": "treeSil",
+   "colors": [
+    "211d19",
+    "26211c",
+    "2b2520",
+    "312a24"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.15,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.5,
+   "band": "back"
+  },
+  {
+   "name": "midBark",
+   "colors": [
+    "141210",
+    "1a1714",
+    "211d19",
+    "2c2621"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.4,
+   "noOutline": true,
+   "rim": 0.5,
+   "band": "mid"
+  },
+  {
+   "name": "midLeaves",
+   "colors": [
+    "1a1714",
+    "211d19",
+    "2c2621",
+    "3a322b"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.1,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.7,
+   "band": "mid"
+  },
+  {
+   "name": "boulder",
+   "colors": [
+    "1a1714",
+    "211d19",
+    "2c2621",
+    "3a322b"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "mid"
+  },
+  {
+   "name": "stalactite",
+   "colors": [
+    "141210",
+    "231f1a",
+    "3a322b",
+    "5c5046"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.5,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "fern",
+   "colors": [
+    "121010",
+    "1a1714",
+    "231f1a",
+    "2c2621"
+   ],
+   "mask": "leaf",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.5,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "bush",
+   "colors": [
+    "471914",
+    "471914",
+    "66241c",
+    "863025"
+   ],
+   "mask": "bush",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.3,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "hangGrass",
+   "colors": [
+    "121010",
+    "1a1714",
+    "231f1a",
+    "2c2621"
+   ],
+   "mask": "grass",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.4,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "flowers",
+   "colors": [
+    "121010",
+    "1a1714",
+    "231f1a",
+    "2c2621"
+   ],
+   "mask": "flower",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.4,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "glow",
+   "colors": [
+    "2a0804",
+    "8a2a0c",
+    "e0501a",
+    "ff8a30"
+   ],
+   "mask": "",
+   "emission": "ff5a10",
+   "emissionK": 0.9,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "glowWarm",
+   "colors": [
+    "1e1a16",
+    "2c2621",
+    "40372f",
+    "5a4e43"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0,
+   "note": "arte-final: ash pebbles (the name stays for the slot)"
+  },
+  {
+   "name": "stone",
+   "colors": [
+    "26211c",
+    "3d352d",
+    "5a4e43",
+    "7a6b5c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.6,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "nearDark",
+   "colors": [
+    "0a0908",
+    "12100e",
+    "1a1714",
+    "2a2520"
+   ],
+   "mask": "leaf",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.3,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0
+  },
+  {
+   "name": "nearStone",
+   "colors": [
+    "0a0908",
+    "12100e",
+    "1a1714",
+    "2a2520"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "nearCap",
+   "colors": [
+    "12100e",
+    "2a2520",
+    "463d34",
+    "6e6152"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.3,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "root",
+   "colors": [
+    "141210",
+    "1f1b17",
+    "2c2621",
+    "40372f"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0.5,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "soil",
+   "colors": [
+    "141210",
+    "2c2621",
+    "40372f",
+    "5a4e43"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.0,
+   "moss": 0.0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "backFloor",
+   "colors": [
+    "1a1714",
+    "231f1a",
+    "302a24",
+    "40372f"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.0,
+   "moss": 0.6,
+   "noOutline": true,
+   "rim": 0,
+   "band": "mid"
+  },
+  {
+   "name": "backWall",
+   "colors": [
+    "26211c",
+    "2b2520",
+    "312a24",
+    "383029"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "back"
+  },
+  {
+   "name": "farLeaves",
+   "colors": [
+    "2b2520",
+    "312a24",
+    "383029",
+    "383029"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.06,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.8,
+   "band": "back"
+  },
+  {
+   "name": "farWall",
+   "colors": [
+    "4a4037",
+    "524840",
+    "5a4e46",
+    "62564c"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "band": "far"
+  },
+  {
+   "name": "heartCrystal",
+   "colors": [
+    "2a1408",
+    "6a3010",
+    "c05a20",
+    "ff9a48"
+   ],
+   "mask": "",
+   "emission": "ff7a30",
+   "emissionK": 0.35,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.2,
+   "band": "mid"
+  },
+  {
+   "name": "coreCrystal",
+   "colors": [
+    "2a1408",
+    "6a3010",
+    "c05a20",
+    "ff9a48"
+   ],
+   "mask": "",
+   "emission": "ff7a30",
+   "emissionK": 0.35,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": false,
+   "rim": 0
+  },
+  {
+   "name": "shaftRock",
+   "colors": [
+    "181614",
+    "26221e",
+    "3a342e",
+    "524a42"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0.0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "back"
+  },
+  {
+   "name": "amberVein",
+   "colors": [
+    "2a1408",
+    "6a3010",
+    "c05a20",
+    "ff9a48"
+   ],
+   "mask": "",
+   "emission": "ff7a30",
+   "emissionK": 0.35,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.2,
+   "band": "mid"
+  }
+ ],
+ "slots": [
+  {
+   "slot": "far.trees",
+   "models": [
+    "proc:lean"
+   ],
+   "material": "treeSil",
+   "leaves": "farLeaves",
+   "density": 0.0,
+   "minH": 9,
+   "maxH": 15,
+   "note": "soft procedural trees: rounded blob canopy (farLeaves, light, low contrast) over a dark trunk"
+  },
+  {
+   "slot": "far.opening",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": ""
+  },
+  {
+   "slot": "far.rays",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "solo en salas con luz"
+  },
+  {
+   "slot": "back.wall",
+   "models": [],
+   "material": "backWall",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 4,
+   "maxH": 8.5,
+   "note": "tall mossy rock masses between the far wall and the mid layer, framing the opening"
+  },
+  {
+   "slot": "back.floor",
+   "models": [],
+   "material": "backFloor",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "ground behind the room up to the far wall; what is behind stands on it"
+  },
+  {
+   "slot": "mid.trees",
+   "models": [
+    "proc:spire",
+    "proc:spire",
+    "proc:spire"
+   ],
+   "material": "midBark",
+   "leaves": "heartCrystal",
+   "density": 1.0,
+   "minH": 3,
+   "maxH": 6.5,
+   "note": "arte-final: the Pozo is ash, not the heart: bare ash-grey rock spires (the glowing crystals are the Núcleo's)",
+   "keepHeight": true
+  },
+  {
+   "slot": "mid.bushes",
+   "models": [
+    "proc:bush"
+   ],
+   "material": "midLeaves",
+   "leaves": "midLeaves",
+   "density": 0.0,
+   "minH": 1.6,
+   "maxH": 3.2,
+   "note": "soft blob clumps on the back floor, around tree bases"
+  },
+  {
+   "slot": "mid.boulders",
+   "models": [
+    "proc:boulder"
+   ],
+   "material": "boulder",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1.2,
+   "maxH": 2.6,
+   "note": "smooth mossy boulders (faceted models read as noise behind the play plane)"
+  },
+  {
+   "slot": "mid.falls",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.6,
+   "minH": 1,
+   "maxH": 2,
+   "note": "hilos de agua desde grietas del techo"
+  },
+  {
+   "slot": "ceil.stalactites",
+   "models": [],
+   "material": "stalactite",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.6,
+   "maxH": 2.0,
+   "note": ""
+  },
+  {
+   "slot": "ceil.lianas",
+   "models": [
+    "Plant_7",
+    "Clover_1"
+   ],
+   "material": "midBark",
+   "leaves": "fern",
+   "density": 0.0,
+   "minH": 2,
+   "maxH": 5,
+   "note": ""
+  },
+  {
+   "slot": "ceil.grass",
+   "models": [
+    "Grass_Wispy_Tall",
+    "Grass_Common_Tall"
+   ],
+   "material": "hangGrass",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 3,
+   "note": ""
+  },
+  {
+   "slot": "ceil.roots",
+   "models": [
+    "DeadTree_1",
+    "DeadTree_2",
+    "DeadTree_3"
+   ],
+   "material": "root",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 5,
+   "maxH": 8,
+   "note": "salas-flojas-3: no dead trees hanging from the ceiling: one upside down read as a mistake (N3); the Pozo and the Núcleo have no vegetation"
+  },
+  {
+   "slot": "ceil.moss",
+   "models": [],
+   "material": "hangGrass",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 0.1,
+   "maxH": 0.7,
+   "note": "ragged moss fringe painted on the underside of every ceiling (maxH = longest strand)"
+  },
+  {
+   "slot": "ground.soil",
+   "models": [],
+   "material": "soil",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.8,
+   "maxH": 1.35,
+   "note": "earth band under every walkable top; minH..maxH = band depth range (m)"
+  },
+  {
+   "slot": "ground.stones",
+   "models": [],
+   "material": "stone",
+   "leaves": "",
+   "density": 0.55,
+   "minH": 1,
+   "maxH": 2,
+   "note": "pebbles embedded in the soil band (density = share of cells)"
+  },
+  {
+   "slot": "ground.roots",
+   "models": [],
+   "material": "root",
+   "leaves": "",
+   "density": 0.35,
+   "minH": 1,
+   "maxH": 2,
+   "note": "roots hanging through the soil band from the grass"
+  },
+  {
+   "slot": "play.plants",
+   "models": [
+    "Fern_1",
+    "Plant_7_Big",
+    "Plant_1_Big",
+    "Fern_1",
+    "Plant_7"
+   ],
+   "material": "fern",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 0.55,
+   "maxH": 1.15,
+   "note": ""
+  },
+  {
+   "slot": "play.back",
+   "models": [
+    "Bush_Common"
+   ],
+   "material": "fern",
+   "leaves": "bush",
+   "density": 0.0,
+   "minH": 1.0,
+   "maxH": 1.9,
+   "note": "repaso-arte 2026-12-03: solo matorral. Fern_1 y las hierbas altas a 2,4 m se rompian en hojas sueltas flotando y columnas de puntos; menos y mas agrupado"
+  },
+  {
+   "slot": "play.accents",
+   "models": [
+    "Pebble_Round_1",
+    "Pebble_Round_2"
+   ],
+   "material": "glowWarm",
+   "leaves": "",
+   "density": 0.8,
+   "minH": 0.18,
+   "maxH": 0.3,
+   "note": "arte-final: ash pebbles"
+  },
+  {
+   "slot": "play.glow",
+   "models": [
+    "Pebble_Round_2"
+   ],
+   "material": "glow",
+   "leaves": "",
+   "density": 3.0,
+   "minH": 0.2,
+   "maxH": 0.35,
+   "note": "arte-final: small embers on the ash floor"
+  },
+  {
+   "slot": "play.stones",
+   "models": [
+    "Rock_Medium_1",
+    "Rock_Medium_2",
+    "Rock_Medium_3"
+   ],
+   "material": "stone",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.5,
+   "maxH": 0.8,
+   "note": ""
+  },
+  {
+   "slot": "near.big",
+   "models": [
+    "rock_tallB",
+    "rock_tallC"
+   ],
+   "material": "nearStone",
+   "leaves": "",
+   "density": 0.7,
+   "minH": 2.5,
+   "maxH": 4.0,
+   "note": "salas-flojas-3: dark rock teeth in front, no mushrooms (they belonged to the Sima and the Grieta)"
+  },
+  {
+   "slot": "near.plants",
+   "models": [
+    "Plant_1_Big",
+    "Fern_1"
+   ],
+   "material": "nearDark",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 2.0,
+   "maxH": 4.0,
+   "note": ""
+  },
+  {
+   "slot": "near.stones",
+   "models": [
+    "rock_largeA",
+    "rock_largeC",
+    "stone_largeA"
+   ],
+   "material": "nearStone",
+   "leaves": "",
+   "density": 0.5,
+   "minH": 1.5,
+   "maxH": 3.0,
+   "note": "0.5 (was 0.8): the near rocks ate the lower third of the screen (auditoria-salas.md C10)"
+  },
+  {
+   "slot": "air.fireflies",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 3.2,
+   "minH": 1,
+   "maxH": 2,
+   "note": "arte-final: a few small embers drifting up (motes ff8a3a)"
+  },
+  {
+   "slot": "air.leaves",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": ""
+  },
+  {
+   "slot": "air.drips",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": ""
+  },
+  {
+   "slot": "air.fog",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": ""
+  },
+  {
+   "slot": "ceil.crystals",
+   "models": [],
+   "material": "coreCrystal",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1.6,
+   "maxH": 3.2,
+   "note": "arte-final: no heart crystals in the Pozo"
+  },
+  {
+   "slot": "back.wall@pozo",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "salas-flojas-3: the Well (H2) is a 150 m shaft; what stands on the back band's ground floated beside the broken landings"
+  },
+  {
+   "slot": "mid.trees@pozo",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "salas-flojas-3: the Well (H2) is a 150 m shaft; what stands on the back band's ground floated beside the broken landings"
+  },
+  {
+   "slot": "mid.boulders@pozo",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "salas-flojas-3: the Well (H2) is a 150 m shaft; what stands on the back band's ground floated beside the broken landings"
+  },
+  {
+   "slot": "back.shaft@pozo",
+   "models": [],
+   "material": "shaftRock",
+   "leaves": "amberVein",
+   "density": 1.0,
+   "minH": 3.5,
+   "maxH": 6.0,
+   "note": "H2 (salas-flojas-4): the well's own walls behind the play plane, top to bottom (RoomDressing.BuildShaftWalls) salas-flojas-7: the Pozo is colder and earthier than the Nucleo: umber rock masses with amber veins of crystal; the vivid red stays in the Nucleo arte-final: ash-grey walls, the veins only a dim ember"
+  },
+  {
+   "slot": "air.underglow",
+   "models": [],
+   "material": "c8582a",
+   "leaves": "",
+   "density": 0.6,
+   "minH": 1.4,
+   "maxH": 1.4,
+   "note": "arte-final 2nd pass: H1 a warm low glow of embers from below at a couple of spots (material = colour)",
+   "lift": 1.6
+  },
+  {
+   "slot": "air.underglow@pozo",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 1,
+   "note": "H2 keeps its look"
+  }
+ ],
+ "grassDensity": 0.0,
+ "rockMoss": 0.0,
+ "moss": [
+  "2c2621",
+  "4a4037",
+  "6e6152"
+ ],
+ "rays": "c8a888",
+ "raysIntensity": 0.04,
+ "rock": [
+  "1a1714",
+  "302a24",
+  "4a4037",
+  "665a4c"
+ ],
+ "rockFront": [
+  "1a1714",
+  "302a24",
+  "4a4037",
+  "665a4c"
+ ],
+ "rockBack": [
+  "121010",
+  "1e1a16",
+  "2a2520",
+  "383029"
+ ],
+ "rockDark": [
+  "100e0c",
+  "1e1a16",
+  "2c2621",
+  "3e362e"
+ ],
+ "grass": [
+  "121010",
+  "1e1a16",
+  "2c2621",
+  "3a322b",
+  "4a4037"
+ ],
+ "motes": "ff8a3a"
+}

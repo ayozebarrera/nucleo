@@ -220,7 +220,7 @@ sonido: sintetizados por código · Letra e interfaz: dibujadas en código · Mo
 
 ## Pendiente / provisional
 
-- **N3** es una sala de bloques con un altar genérico: no hay "corazón del mundo" modelado. El gólem se encaja sobre el
+- **N3** es una sala de bloques con un altar genérico (arte-final, 2026-12-05: ya tiene el corazón del gigante al fondo, detrás del altar, latiendo; `design/arte/luz-zonas.md`). El gólem se encaja sobre el
   altar en vez de fundirse con un núcleo. La luz cálida de la puerta de N2 y el latido del altar son lo mínimo para que
   la elección se lea; si N3 se rehace, la elección debe seguir siendo "delante el altar, detrás la luz del amigo".
 - **Créditos con nombres propios:** solo "Capua Studios". Los nombres de personas los decide el desarrollador

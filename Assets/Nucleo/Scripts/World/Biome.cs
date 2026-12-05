@@ -60,6 +60,9 @@ namespace Nucleo.World
         /// <summary>Part of the room's width the slot may use (0-1 of the width, from the left): the village is on the
         /// left of P3 only. Default: all of it.</summary>
         public float xFrom = 0f, xTo = 1f;
+        /// <summary>Raise (m) of the slot's pieces over where they would stand (air.underglow: the Pozo's ember glows show
+        /// over the mid band's hill, arte-final). Default 0.</summary>
+        public float lift;
     }
 
     /// <summary>A single building set by hand in a background band (the village's bell tower and the laboratory's tower):
@@ -111,6 +114,14 @@ namespace Nucleo.World
         public float x, width = 12f, height = 3f;
     }
 
+    /// <summary>Colours a room scene adds to the biome's background palette (arte-final, 2026-12-05: N3's heart keeps its
+    /// white-yellow to crimson ramp in the far band instead of snapping to the zone's muted reds).</summary>
+    [Serializable]
+    public sealed class BiomeScenePalette
+    {
+        /// <summary>Room scene and the colours (hex) it adds.</summary>
+        public string scene = ""; public string[] add = Array.Empty<string>();
+    }
     /// <summary>A biome file (Assets/Nucleo/Data/Biomes/*.json): atmosphere, materials and every slot of the contract.</summary>
     [Serializable]
     public sealed class BiomeDef
@@ -122,6 +133,21 @@ namespace Nucleo.World
         /// <summary>Background palette (hex): everything behind the play plane snaps to it, one hue family for every
         /// depth band (design/arte/capas-de-vida.md). Empty = the full palette.</summary>
         public string[] backPalette = Array.Empty<string>();
+        /// <summary>Colours some room scenes add to <see cref="backPalette"/> (empty: none).</summary>
+        public BiomeScenePalette[] scenePalettes = Array.Empty<BiomeScenePalette>();
+        /// <summary>The background palette of a room of <paramref name="scene"/>: the biome's plus that scene's additions.</summary>
+        public string[] BackPaletteFor(string scene)
+        {
+            if (string.IsNullOrEmpty(scene) || scenePalettes == null) return backPalette;
+            foreach (var sp in scenePalettes)
+                if (sp != null && sp.scene == scene && sp.add != null && sp.add.Length > 0)
+                {
+                    var all = new string[backPalette.Length + sp.add.Length];
+                    backPalette.CopyTo(all, 0); sp.add.CopyTo(all, backPalette.Length);
+                    return all;
+                }
+            return backPalette;
+        }
         /// <summary>Colour (hex) and strength of the light shafts (far.rays, and the rays under ceil.crystals); empty
         /// keeps the cave's warm green shafts (the Lagos by day: the crystals' pale turquoise, lagos-dia).</summary>
         public string rays = ""; public float raysIntensity = 0.07f;

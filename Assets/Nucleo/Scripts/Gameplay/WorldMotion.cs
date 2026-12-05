@@ -140,6 +140,16 @@ namespace Nucleo.Gameplay
         public float shakeFrom = 0.5f;
         /// <summary>Volume at the faintest (the sound goes from this to <c>volume</c>).</summary>
         public float minVolume = 0.25f;
+        /// <summary>Rooms where the heart itself is (arte-final 2026-12-05: N3): the beat is at its strongest there,
+        /// more often (<c>peakEvery</c>, s; empty keeps <c>every</c>), with more glow (x <c>peakGlow</c>) and more red
+        /// light on the room (x <c>peakRoomGlow</c>).</summary>
+        public string[] peakRooms = Array.Empty<string>();
+        /// <summary>Seconds between beats in a peak room (min, max).</summary>
+        public float[] peakEvery = Array.Empty<float>();
+        /// <summary>Glow and room-light factors in a peak room.</summary>
+        public float peakGlow = 1f, peakRoomGlow = 1f;
+        /// <summary>True if <paramref name="room"/> is a peak room.</summary>
+        public bool IsPeak(string room) => !string.IsNullOrEmpty(room) && Array.IndexOf(peakRooms ?? Array.Empty<string>(), room) >= 0;
     }
 
     /// <summary>mundo.json.</summary>

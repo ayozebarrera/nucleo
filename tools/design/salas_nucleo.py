@@ -24,6 +24,7 @@ r.fill(4, 10, 10, 10)                                    # the landing under the
 r.put(20, 17, "S")
 r.door_side("R", 15, 17, "2")
 r.save({"1": "H2.2", "2": "N2.1"}, rastros=[dict(id="18", x=30, row=17)], light=True, mapxy=(26, 9),
+       scene="antecamara",  # arte-final: veins of the heart's light from the door of N2 ("@antecamara" slots)
        note="Al pie del Pozo: un último descanso antes del corazón del mundo.")
 
 # ---------------------------------------------------------------- N2: the Shadow of the Core (final boss)
@@ -47,7 +48,7 @@ cave(r, 1, 3, 28, 15, top=3, bottom=0, seed=63)
 r.carve(1, 13, 28, 15)
 r.put(20, 15, "K")
 r.door_side("L", 13, 15, "1")
-r.save({"1": "N2.2"}, gives=["FINAL"], light=True, mapxy=(29, 9),
+r.save({"1": "N2.2"}, gives=["FINAL"], light=True, mapxy=(29, 9), scene="latido",  # arte-final: the giant's heart ("@latido" slots)
        note="El núcleo del mundo. El gigante lo purifica: final (la escena aún no existe).")
 
 

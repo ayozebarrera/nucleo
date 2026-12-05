@@ -171,6 +171,8 @@ namespace Nucleo.World
         const float PlaneDistance = 30f, GiantHeight = 2.4f;
         /// <summary>Metres behind the play plane from which pixels snap to the biome's background palette.</summary>
         const float BackPaletteFrom = 2.6f;
+        /// <summary>Linear luminance above which a pixel of the giant's heart is its own light (spared the zone grading).</summary>
+        const float HeroGlowLum = 0.12f;
         /// <summary>Metres of world the camera shows vertically (15). <c>-nucleoViewHeight 5</c> zooms in, for close
         /// captures of animation (captures only; the game always uses 15).</summary>
         static float ViewHeight
@@ -1064,10 +1066,15 @@ namespace Nucleo.World
             guardian = null;
             ZoneLight.SetOverride(null, 0f); // a boss room's own light (El Capataz's cooled forge) goes with the room
             ApplyBiome(zone.biome);
+            // a room scene may add colours to the background palette (N3's heart, arte-final); every room pushes its own
+            if (kit.biome != null) Nucleo.Rendering.NucleoPalette.PushBackPalette(kit.biome.BackPaletteFor(def.scene), PlaneDistance + BackPaletteFrom, 0.004f, kit.biome.backVignetteCut);
             room = new GameObject("Room_" + def.id).AddComponent<RoomView>();
             camp.OnRoom(); // a new visit: the count of camp conversations starts again
             LivingBeforeBuild(def, storySet); // mundo-vivo.md A: corrupt / clean stage / alive, before it is marked visited
             room.Build(def, kit, state);
+            // the giant's heart (N3, arte-final): its bright pixels keep their own colours, spared the zone light's grading
+            var hd = room.HeartDepth;
+            Shader.SetGlobalVector("_NucleoHeroGlow", hd.y > 0f ? new Vector4(PlaneDistance + hd.x, PlaneDistance + hd.y, 1f, HeroGlowLum) : Vector4.zero);
             LivingAfterBuild();
             camp.RefreshCarried(state, kit, giantVisual != null ? giantVisual.transform : null);
             if (!storySet) state.Visit(def.id);
@@ -2708,6 +2715,7 @@ namespace Nucleo.World
             TitleLook(true);
             room = new GameObject("Room_" + def.id).AddComponent<RoomView>();
             room.Build(def, kit, new GameState());
+            Shader.SetGlobalVector("_NucleoHeroGlow", Vector4.zero);
             foreach (var e in room.Entities) if (e is Nucleo.World.Enemies.Enemy || e is Nucleo.World.Enemies.EnjambreEnemy || e is BossSpawnEntity) e.gameObject.SetActive(false); // a still set
             RoomAudio(def);
             var ta = Nucleo.Audio.NucleoAudio.Current;

@@ -108,6 +108,10 @@ Shader "Nucleo/Composite"
             // radius that fades (the inside is flat full light), E.y: warm light added to the darks (firelight fills the shadows),
             // E.z: rim strength at full pool, E.w: depth step (m) that makes a rim inside the pool.
             float4 _NucleoLightPool, _NucleoLightPoolP, _NucleoLightPoolC, _NucleoLightPoolE;
+            // The giant's heart (arte-final, N3): bright pixels between x and y view metres keep their palette colour, spared
+            // the zone light's grading (its warm highlight tint turned the heart salmon); z 1 on, w linear luminance above
+            // which a pixel is the heart's light. Zero in every other room.
+            float4 _NucleoHeroGlow;
             float LightHash(float n) { return frac(sin(n * 12.9898) * 43758.5453); }
             float LightNoise(float x) { float i = floor(x), f = frac(x); f = f * f * (3 - 2 * f); return lerp(LightHash(i), LightHash(i + 1), f); }
             float LightLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
@@ -261,8 +265,11 @@ Shader "Nucleo/Composite"
                 bool heroV = _NucleoTitle.x > 0 && dMe * NUCLEO_FAR < _NucleoTitle.x;
                 col *= 1.0 - _Vignette * vig * (back ? 1.0 - _NucleoBackParams.z : 1.0) * (heroV ? 0.0 : 1.0);
                 if (_PaletteOn > 0.5) col = SnapToPalette(col, back);
+                float3 heroCol = col;
                 bool hero = _NucleoTitle.x > 0 && dMe * NUCLEO_FAR < _NucleoTitle.x; // lit by its own key, not the zone's
                 if (_NucleoLight.x > 0.5 && !hero) col = ZoneLight(col, p, dMe * NUCLEO_FAR, dMe >= 0.999, blurR > 0);
+                if (_NucleoHeroGlow.z > 0.5 && dMe < 0.999 && dMe * NUCLEO_FAR > _NucleoHeroGlow.x && dMe * NUCLEO_FAR < _NucleoHeroGlow.y
+                    && LightLum(heroCol) > _NucleoHeroGlow.w) col = heroCol;
                 // a vignette drains the whole frame to the corruption's grey, sky included (ending B, the village)
                 if (_NucleoStoryDrain > 0.001)
                 {
