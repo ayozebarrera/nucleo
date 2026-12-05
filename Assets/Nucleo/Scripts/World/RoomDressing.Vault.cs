@@ -125,12 +125,12 @@ namespace Nucleo.World
             int sd = seed * 7 + k;
             float vaultY = Grid.H + 1.5f, size = height * VaultCrystalShare * (0.8f + 0.3f * H01(k, 20, 170));
             float drop = 0f;
-            // in a tall room the vault is out of sight from the floor: every group comes down on a long stalk to within
-            // VaultReach of its band's ground, so the ceiling of light is in view wherever the camera is (L2, L4, L8)
+            // in a tall room the vault is out of sight from the floor. Groups hung on long stalks from it read as floating
+            // (the stalk's thick end is off screen, its needle tip sinks into the haze: L8, developer 2026-12-05), so in
+            // the far band they grow instead on rock spires that rise from the band's ground, whole and anchored in view
             float reach = local.y + VaultReach * (0.75f + 0.25f * H01(k, 25, 170));
-            // (the far band only: the mid band's bigger, brighter clusters brought that low crowded the play plane, L8)
-            if (s.slot.StartsWith("far.") && vaultY - reach > 2f) drop = vaultY - reach;
-            else if (H01(k, 21, 170) < VaultStalkShare) drop = Grid.H * Mathf.Lerp(VaultDrop0, VaultDrop1, H01(k, 22, 170));
+            if (s.slot.StartsWith("far.") && vaultY - reach > 2f) return PutCrystalSpire(s, local, size, k, turn, leaves, sd);
+            if (H01(k, 21, 170) < VaultStalkShare) drop = Grid.H * Mathf.Lerp(VaultDrop0, VaultDrop1, H01(k, 22, 170));
             // never down to the band's ground: the cluster and its shaft need room
             drop = Mathf.Min(drop, vaultY - (local.y + size + 3f));
             if (drop < 1.5f) drop = 0f;
@@ -171,6 +171,35 @@ namespace Nucleo.World
             {
                 float from = tipY - size * 0.7f, to = local.y;
                 if (from - to > 3f) CrystalRay(new Vector3(local.x, from, local.z + 0.5f), from - to, size, k + 300);
+            }
+            return root;
+        }
+
+        /// <summary>proc:crystal in a tall room's far band: a dark wet rock spire from the band's ground, crowned by the
+        /// group's glowing clusters pointing up (one halo, no shaft: its light is its own glow).</summary>
+        GameObject PutCrystalSpire(BiomeSlot s, Vector3 local, float size, int k, float turn, Material leaves, int sd)
+        {
+            var stalkMat = kit.mats != null && kit.mats.TryGetValue(VaultStalkMaterial, out var vs) ? vs : M(s.material);
+            float h = VaultReach * (0.45f + 0.3f * H01(k, 60, 170));
+            float r = Mathf.Clamp(h * VaultStalkR * 1.4f, 1.2f, 2.4f);
+            var root = Put("CrystalSpire", ProcMesh.Spire(sd, h, r), stalkMat, new Vector3(local.x, local.y, local.z), false);
+            root.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
+            // the crown sits a little below the needle, so the crystals grow out of the rock and hide its tip
+            float topY = local.y + h * 0.86f;
+            var main = Put("VaultCrystals", ProcMesh.CrystalCluster(sd, size, Stubs), leaves, new Vector3(local.x, topY, local.z), false);
+            main.transform.localRotation = Quaternion.Euler(0f, turn, (H01(k, 61, 170) - 0.5f) * 14f);
+            Halo(new Vector3(local.x, topY + size * 0.45f, local.z + 0.4f), size * VaultHaloSpan, VaultHaloK);
+            int n = 3 + Mathf.FloorToInt(H01(k, 23, 170) * 2.99f);
+            for (int i = 0; i < n; i++)
+            {
+                float side = i % 2 == 0 ? -1f : 1f;
+                float sl = size * Mathf.Lerp(CrystalSatSize0, CrystalSatSize1, H01(k, 24 + i, 170));
+                // round the crown and a little down the spire's flanks, leaning outwards
+                float dx = side * size * (0.12f + 0.14f * H01(k, 30 + i, 170));
+                float y = topY - size * (0.05f + 0.35f * H01(k, 36 + i, 170)) * (1 + i / 2);
+                var p = new Vector3(local.x + dx, y, local.z + (H01(k, 40 + i, 170) - 0.5f) * 1.2f);
+                var sat = Put("VaultCrystals", ProcMesh.CrystalCluster(sd * 3 + i + 1, sl, Stubs), leaves, p, false);
+                sat.transform.localRotation = Quaternion.Euler(0f, turn + i * 40f, -side * (20f + 25f * H01(k, 44 + i, 170)));
             }
             return root;
         }
