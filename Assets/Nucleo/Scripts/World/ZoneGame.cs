@@ -893,6 +893,7 @@ namespace Nucleo.World
             kit.leafFall.renderQueue = 3000;
             kit.waterfall = new Material(lightShader);
             kit.waterfall.SetFloat("_Intensity", 0.22f);
+            kit.waterfall.SetFloat("_ShaftStill", 1f); // a waterfall in shaft mode: no sway, dust or parallax (ShaftLife)
         }
 
         // The look of a zone: its biome's materials (built once), haze, opening and falling leaves.

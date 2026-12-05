@@ -405,7 +405,7 @@ namespace Nucleo.World
         // mid layer cuts them; rooms with the light flag get four brighter ones, the rest two faint ones.
         /// <summary>Extra width (m) of a shaft quad's bounds: its foot slides and sways in the shader (ShaftLife), so
         /// it is not culled at the screen's edge while part of it still shows.</summary>
-        public const float ShaftSwayRoom = 8f;
+        public const float ShaftSwayRoom = 12f;
 
         void BuildLight(bool lit)
         {

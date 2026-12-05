@@ -131,5 +131,11 @@ Los haces ya no están pegados a la pantalla: se mueven un poco con la cámara y
 - **Menos movimiento** (`reducedMotion`): con la opción de temblor de cámara apagada, paralaje y balanceo se multiplican
   por este factor (0 = quietos); la respiración y las motas siguen (son luz, no movimiento). No hay una opción propia de
   "reducir movimiento": se usa la de temblor de cámara.
-- Ajuste por bioma: Grieta más quieta (sway 0.6, periodos 8–12), Bosque más vivo (sway 1.0, breath 0.18), Lagos
-  respiración más marcada (0.2, 7–11 s).
+- **Polvo delante de la fuente** (`streak`, `streakSpeed`, `streakLength`, `drift`): franjas suaves de sombra (y alguna
+  de más luz) que bajan despacio por cada haz, y líneas finas a lo largo que derivan de lado. Se ven con la cámara quieta.
+  Con menos movimiento se paran (queda la sombra).
+- Segunda pasada (2026-12-05, el desarrollador: "sutil, pero que se note un poquito más, sin pasarse"): global parallax
+  0.28, parallaxMax 4.5 m, sway 1.8°, breath ±20 %, moteGlow 2.5, streak 0.3 (0.8 m/s, 2.5 m), drift 0.04.
+- Ajuste por bioma: Grieta más quieta (sway 1.4, breath 0.18, periodos 8–12), Bosque más vivo (sway 2.0, breath 0.22),
+  Lagos respiración algo más marcada (0.22, 7–11 s).
+- Las cascadas que usan el mismo shader en modo 0 llevan `_ShaftStill` = 1 y no se mueven.

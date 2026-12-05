@@ -19,6 +19,7 @@ Shader "Nucleo/Light"
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 1
         _MoteSize ("Mote size (m)", Float) = 0.05
+        _ShaftStill ("Mode 0 drawn still (1: a waterfall, not a light shaft; no ShaftLife motion)", Float) = 0
         [Header(Moon (mode 6))] _HaloInner ("Moon halo, inner step", Color) = (0.25,0.35,0.55,1)
         _HaloOuter ("Moon halo, outer step", Color) = (0.18,0.26,0.44,1)
         _Drift ("Mote drift (m)", Float) = 0.6
@@ -53,7 +54,7 @@ Shader "Nucleo/Light"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Color, _HaloInner, _HaloOuter, _SkyTop, _SkyHigh, _SkyLow, _SkyHorizon, _SkySteps;
                 float4 _WaterWave, _WaterLife, _WaterCaustic, _WaterRing, _WaterFoam;
-                float _Intensity, _Mote, _MoteSize, _Drift, _Pull;
+                float _Intensity, _Mote, _MoteSize, _Drift, _Pull, _ShaftStill;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 center : TEXCOORD1; };
@@ -119,11 +120,12 @@ Shader "Nucleo/Light"
                 {
                     p = TransformObjectToWorld(v.positionOS.xyz);
                     o.seed = 0;
-                    if (_Mote < 0.5 && ShaftAlive())
+                    if (_Mote < 0.5 && _ShaftStill < 0.5 && ShaftAlive())
                     {
                         // a shaft (mode 0): sways about its top and its foot slides a little against the camera
                         float3 top = TransformObjectToWorld(float3(0, 0, 0));
                         o.seed = top.x * 1.37 + top.y * 0.71 + top.z * 2.3;
+                        o.extra = float2(length(p - top), 0); // metres from the source (the dust bands run along it)
                         p = ShaftQuadVertex(p, top, v.uv.y, o.seed);
                     }
                 }
@@ -337,7 +339,9 @@ Shader "Nucleo/Light"
                     float across = sin(i.uv.x * PI);
                     float along = (1.0 - i.uv.y) * saturate(i.uv.y * 6.0);
                     // alive (ShaftLife): its own slow breath; still: the old ripple along x
-                    float breathe = ShaftAlive() ? 0.925 * ShaftBreath(i.seed) : 0.85 + 0.15 * sin(_Time.y * 0.6 + i.positionWS.x);
+                    float breathe = ShaftAlive() && _ShaftStill < 0.5 ? 0.925 * ShaftBreath(i.seed) : 0.85 + 0.15 * sin(_Time.y * 0.6 + i.positionWS.x);
+                    bool living = ShaftAlive() && _ShaftStill < 0.5;
+                    if (living) breathe *= ShaftStreak(i.extra.x, i.uv.x, i.seed);
                     a = across * across * along * breathe;
                 }
                 // Light is drained where the world is corrupted.

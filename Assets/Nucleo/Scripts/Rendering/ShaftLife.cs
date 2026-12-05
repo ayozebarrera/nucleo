@@ -25,15 +25,22 @@ namespace Nucleo.Rendering
         public float breath = -1f;
         /// <summary>Extra brightness of the air's motes (fireflies, spores) while they cross a shaft (1.5 = 2.5 times).</summary>
         public float moteGlow = -1f;
+        /// <summary>Dust or leaves passing in front of the source: soft bands of shade running slowly down each shaft
+        /// (0 = none, 1 = the bands go dark), seen even with the camera still.</summary>
+        public float streak = -1f;
+        /// <summary>How fast the bands run down a shaft (m/s) and how long one is (m).</summary>
+        public float streakSpeed = -1f, streakLength = -1f;
+        /// <summary>Sideways drift of the shaft's inner texture (thin lines along it), in shaft widths per second.</summary>
+        public float drift = -1f;
         /// <summary>Factor on parallax and sway when the player asks for less motion (the camera shake option off); the
-        /// breath and the motes' glow are light, not motion, and stay.</summary>
+        /// breath and the motes' glow are light, not motion, and stay; the dust bands stop running (they stay as shade).</summary>
         public float reducedMotion = -1f;
 
         /// <summary>The values used when neither the biome nor the global block sets them.</summary>
         public static ShaftLifeDef Defaults => new()
         {
-            parallax = 0.12f, parallaxMax = 3f, sway = 0.8f, periodMin = 6f, periodMax = 12f, breath = 0.15f,
-            moteGlow = 1.5f, reducedMotion = 0f,
+            parallax = 0.28f, parallaxMax = 4.5f, sway = 1.8f, periodMin = 6f, periodMax = 12f, breath = 0.2f,
+            moteGlow = 2.5f, reducedMotion = 0f, streak = 0.3f, streakSpeed = 0.8f, streakLength = 2.5f, drift = 0.04f,
         };
 
         /// <summary>Each value of <paramref name="over"/> that is set (not negative) replaces <paramref name="baseDef"/>'s;
@@ -52,6 +59,10 @@ namespace Nucleo.Rendering
                 breath = Pick(over?.breath ?? -1f, baseDef?.breath ?? -1f, d.breath),
                 moteGlow = Pick(over?.moteGlow ?? -1f, baseDef?.moteGlow ?? -1f, d.moteGlow),
                 reducedMotion = Pick(over?.reducedMotion ?? -1f, baseDef?.reducedMotion ?? -1f, d.reducedMotion),
+                streak = Pick(over?.streak ?? -1f, baseDef?.streak ?? -1f, d.streak),
+                streakSpeed = Pick(over?.streakSpeed ?? -1f, baseDef?.streakSpeed ?? -1f, d.streakSpeed),
+                streakLength = Pick(over?.streakLength ?? -1f, baseDef?.streakLength ?? -1f, d.streakLength),
+                drift = Pick(over?.drift ?? -1f, baseDef?.drift ?? -1f, d.drift),
             };
         }
     }
@@ -79,6 +90,8 @@ namespace Nucleo.Rendering
             var o = JsonUtility.FromJson<ShaftLifeDef>(JsonUtility.ToJson(d));
             o.parallax = d.parallax * Mathf.Clamp01(d.reducedMotion);
             o.sway = d.sway * Mathf.Clamp01(d.reducedMotion);
+            o.streakSpeed = d.streakSpeed * Mathf.Clamp01(d.reducedMotion);
+            o.drift = d.drift * Mathf.Clamp01(d.reducedMotion);
             return o;
         }
 
@@ -92,6 +105,7 @@ namespace Nucleo.Rendering
             Shader.SetGlobalVector("_NucleoShaftMove", new Vector4(camOffset.x, camOffset.y, d.parallax, d.parallaxMax));
             Shader.SetGlobalVector("_NucleoShaftLife", new Vector4(d.sway * Mathf.Deg2Rad, Mathf.Max(0.5f, Mathf.Min(d.periodMin, d.periodMax)),
                 Mathf.Max(0.5f, Mathf.Max(d.periodMin, d.periodMax)), Mathf.Clamp01(d.breath)));
+            Shader.SetGlobalVector("_NucleoShaftStreak", new Vector4(Mathf.Clamp01(d.streak), d.streakSpeed, Mathf.Max(0.2f, d.streakLength), d.drift));
             Shader.SetGlobalVector("_NucleoShaftView", new Vector4(moteGlow ? d.moteGlow : 0f, Mathf.Max(1f, view.x), Mathf.Max(1f, view.y), 1f));
         }
     }

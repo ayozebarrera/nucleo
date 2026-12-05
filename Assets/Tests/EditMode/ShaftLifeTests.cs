@@ -55,6 +55,8 @@ namespace Nucleo.Tests
             Assert.That(e.sway, Is.EqualTo(0f));
             Assert.That(e.breath, Is.EqualTo(d.breath));
             Assert.That(e.moteGlow, Is.EqualTo(d.moteGlow));
+            Assert.That(e.streakSpeed, Is.EqualTo(0f), "the dust bands stop running");
+            Assert.That(e.streak, Is.EqualTo(d.streak), "but the shade stays");
             Assert.That(ShaftLife.Effective(d, false), Is.SameAs(d));
         }
 
@@ -68,13 +70,17 @@ namespace Nucleo.Tests
                 var s = f.ShaftLifeFor(l.biome);
                 string at = $"biome '{l.biome}'";
                 Assert.That(s.parallax, Is.InRange(0f, 0.5f), $"{at}: parallax (more reads as the light swimming)");
-                Assert.That(s.parallaxMax, Is.InRange(0f, 5f), $"{at}: parallaxMax");
+                Assert.That(s.parallaxMax, Is.InRange(0f, 8f), $"{at}: parallaxMax");
                 Assert.That(s.sway, Is.InRange(0f, 4f), $"{at}: sway (degrees; subtle, not seasick)");
                 Assert.That(s.periodMin, Is.InRange(3f, 20f), $"{at}: periodMin");
                 Assert.That(s.periodMax, Is.InRange(s.periodMin, 20f), $"{at}: periodMax");
                 Assert.That(s.breath, Is.InRange(0f, 0.3f), $"{at}: breath");
                 Assert.That(s.moteGlow, Is.InRange(0f, 4f), $"{at}: moteGlow");
                 Assert.That(s.reducedMotion, Is.InRange(0f, 1f), $"{at}: reducedMotion");
+                Assert.That(s.streak, Is.InRange(0f, 0.6f), $"{at}: streak (soft dust bands, not flicker)");
+                Assert.That(s.streakSpeed, Is.InRange(0f, 3f), $"{at}: streakSpeed (slow)");
+                Assert.That(s.streakLength, Is.InRange(0.5f, 10f), $"{at}: streakLength");
+                Assert.That(s.drift, Is.InRange(0f, 0.3f), $"{at}: drift");
             }
         }
     }

@@ -3,7 +3,7 @@
 // Parallax: the fan's key slides against the camera by a share of its offset from the room's centre, a quad's foot slides
 // against the camera by a share of its distance to the quad's top; both clamped. Sway: slow, out of step (periods drawn
 // per shaft between two bounds). Breath: intensity +- a share, also per shaft. All off (_NucleoShaftView.w 0): the
-// shafts are drawn exactly as before. Cost: a few ALU per vertex (quads, motes) and per composite pixel. No keywords.
+// shafts are drawn exactly as before. Dust bands run down every shaft even with the camera still. Cost: a few ALU per vertex (quads, motes) and per composite pixel. No keywords.
 #ifndef NUCLEO_SHAFT_INCLUDED
 #define NUCLEO_SHAFT_INCLUDED
 
@@ -12,6 +12,7 @@ float4 _NucleoLightShaft; // ZoneLight: x strength, y count, z width (0-1), w fa
 float4 _NucleoShaftMove;  // xy camera offset from the room's centre on the play plane (m), z parallax, w max slide (m)
 float4 _NucleoShaftLife;  // x sway (rad, peak), y shortest period (s), z longest period (s), w breath (+- share)
 float4 _NucleoShaftView;  // x motes' extra glow in a shaft, yz view size at the play plane (m), w 1 = alive (0 = still)
+float4 _NucleoShaftStreak; // x dust bands' strength, y their speed down the shaft (m/s), z their length (m), w sideways drift of the inner lines (widths/s)
 
 #define NUCLEO_TAU 6.2831853
 
@@ -28,6 +29,21 @@ float ShaftWave(float seed)
 
 // The breath factor (1 +- breath) of the shaft with this seed.
 float ShaftBreath(float seed) { return 1.0 + _NucleoShaftLife.w * ShaftWave(seed + 41.0); }
+
+// Dust or leaves passing in front of the source: soft bands running slowly down the shaft (flat steps: mostly a little
+// shade, now and then a little more light where the dust catches it) and thin lines along it drifting sideways.
+// along: metres from the source; across: 0-1 over the shaft's width. 1 = untouched.
+float ShaftStreak(float along, float across, float seed)
+{
+    if (!ShaftAlive() || _NucleoShaftStreak.x <= 0.0) return 1.0;
+    float t = _Time.y, len = max(0.2, _NucleoShaftStreak.z);
+    float n = ShaftNoise((along - t * _NucleoShaftStreak.y) / len + seed * 7.3);
+    float shade = n > 0.6 ? 1.0 : (n > 0.47 ? 0.5 : 0.0);
+    float lit = n < 0.22 ? 0.6 : 0.0;
+    float l = ShaftNoise(across * 5.0 + t * _NucleoShaftStreak.w * 5.0 + seed * 3.1 + 20.0);
+    float lines = l > 0.64 ? 0.6 : 0.0;
+    return 1.0 + _NucleoShaftStreak.x * (lit - saturate(shade + lines));
+}
 
 // How far (m) the foot of a shaft whose top is at world x topX slides (ShaftLife.Lean in C#).
 float ShaftLean(float topX) { return clamp(-_NucleoShaftMove.z * (_WorldSpaceCameraPos.x - topX), -_NucleoShaftMove.w, _NucleoShaftMove.w); }
@@ -54,7 +70,7 @@ float2 ShaftKey()
 }
 
 // The fan from the key at screen uv u (aspect = width / height of the target): x 1 inside a stripe, y its fade along
-// (three steps), z its breath (1 when still). The stripes sway about the key: their feet move, the top barely.
+// (three steps), z its breath and dust bands (1 when still). The stripes sway about the key: their feet move, the top barely.
 float3 ShaftFan(float2 u, float aspect)
 {
     float2 key = ShaftKey();
@@ -72,6 +88,7 @@ float3 ShaftFan(float2 u, float aspect)
     float s = a / 3.14159 * n + ShaftNoise(a * 5.0) * 0.6;
     if (ShaftAlive()) breath = ShaftBreath(floor(s) * 3.7 + 11.0);
     float stripe = frac(s);
+    if (ShaftAlive()) breath *= ShaftStreak(dist * _NucleoShaftView.z, stripe / max(0.01, _NucleoLightShaft.z), floor(s));
     float along = floor(saturate(1.2 - dist / 1.35) * 3.0 + 0.5) / 3.0;
     return float3(stripe < _NucleoLightShaft.z ? 1.0 : 0.0, along, breath);
 }
