@@ -116,7 +116,7 @@
 ## 3. Builds y entrega
 
 - **App del desarrollador rehecha** el 2026-12-05 con main 4070657 (`Builds/macOS`), abierta oculta y comprobada con capturas.
-- **Borrar `Builds/macOS-recorrido` y `Builds/macOS-revision`**, copias temporales de unos 180 MB cada una **[decide el desarrollador]**: el borrado fue denegado una vez.
+- Las copias temporales `Builds/macOS-recorrido` y `Builds/macOS-revision` ya no existen.
 
 - Disco: se borraron el DerivedData de Xcode y las copias viejas de Builds; quedan 25 GB libres. El swap ocupa 8 GB y se libera al reiniciar el Mac. Trabajar con un solo agente a la vez.
 
