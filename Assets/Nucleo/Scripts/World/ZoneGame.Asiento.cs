@@ -50,7 +50,7 @@ namespace Nucleo.World
                 if (near && free)
                 {
                     interactNearFrame = Time.frameCount; // interact is for the seat here, not for Recogerse
-                    Prompt(new Vector3(spot.x, spot.y + 2.8f, 0f), Loc.T("hud.verb." + (string.IsNullOrEmpty(s.verb) ? "sit" : s.verb)));
+                    Prompt(new Vector3(spot.x, spot.y + 2.8f, 0f), (s.verb == "lie" ? Loc.T("hud.verb.lie") : Loc.T("hud.verb.sit")));
                 }
                 bool qa = float.TryParse(ArgValue("-nucleoSit", "-1"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float at)
                           && at >= 0f && ShotClock >= at && seatT == 0f;
