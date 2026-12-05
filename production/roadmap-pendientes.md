@@ -7,12 +7,12 @@
 ## 0. Cola actual (2026-12-05, tarde)
 
 1. **Rayos de luz que se mueven** **[HECHO 2026-12-05, fusionado; aprobado por el desarrollador]**: sutiles pero visibles. Paralaje con la cámara, balanceo, respiración y polvo que cruza el haz.
-1b. **Arte por zonas** **[en marcha, rama arte-zonas, aprobado 2026-12-05]**: la regla es que a más profundidad, más oscuridad, con dos bolsas de luz como respiro (Bosque y Lagos).
+1b. **Arte por zonas** **[HECHO 2026-12-05, fusionado; falta que el desarrollador confirme el zumbido de los cristales y L8]**: la regla es que a más profundidad, más oscuridad, con dos bolsas de luz como respiro (Bosque y Lagos).
    - **Grieta:** exposición de 0,32 a unos 0,55, con algo más de fuerza en los rayos.
    - **Bosque:** no se toca.
    - **Lagos:** bóveda de muchos cristales acumulados en el techo, cada uno con su luz, y de ellos salen los rayos.
    - **Aguas muertas:** rework completo (salas del gigante hundidas, niebla por capas, algas que brillan, brillo lejano de la superficie).
-2. **Jefes con inicio y fin** **[siguiente]**:
+2. **Jefes con inicio y fin** **[en marcha, rama jefes-intro]**:
    - **Entrada:** la cámara se centra en el jefe y entran las franjas de cine. Ruge con sacudida y aparece su nombre grande con un subtítulo. Son 2–3 s sin control y la música arranca con el rugido. La revancha tiene una entrada corta.
    - **Muerte:** congelado breve, cámara lenta, destello, sacudida y silencio de la música. El jefe revienta en fragmentos y luz, y luego vienen su derrota y la purificación.
    - **Barreras:** el combate cierra la sala con algo de la zona (raíces, rejas o rocas). Solo está cerrada con el jefe vivo y el combate en marcha. Al vencerlo se abre para siempre. Si el gólem muere o se recarga la partida, se reinicia abierta y se vuelve a cerrar al empezar el combate.
