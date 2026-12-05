@@ -61,5 +61,21 @@
   "rhythm": { "windowHits": 2, "shiftBraced": true, "guardWhenSpent": true },
   "seed": 20261205,
   "_p10": "salas-repetitivas.md P10: the three slabs over N2's pit break on the shift into floorBreakPhase; the open pit burns",
-  "floorBreakPhase": 3, "pitLeapApex": 2.6, "pitHearts": 1, "pitHeat": 1.2, "slabsSound": "hatch_break", "slabsVolume": 1
+  "floorBreakPhase": 3, "pitLeapApex": 2.6, "pitHearts": 1, "pitHeat": 1.2, "slabsSound": "hatch_break", "slabsVolume": 1,
+
+  "stage": {
+    "title": "boss.N2.name", "subtitle": "boss.N2.sub",
+    "roarSound": "boss_roar_shadow", "roarVolume": 1,
+    "introSeconds": 2.8, "roarAt": 0.7, "roarEnd": 2.2, "roarShake": 0.45,
+    "cameraIn": 0.6, "cameraOut": 0.5, "cameraBias": 0.75,
+    "titleAt": 0.85, "titleHold": 1.25, "titleFade": 0.3,
+    "barsPx": 34, "barsIn": 0.35, "barsOut": 0.45,
+    "shortSeconds": 0.8, "shortRoarAt": 0.1, "shortShake": 0.3,
+    "hitstop": 0.15, "slowSeconds": 0.6, "slowScale": 0.3, "slowEase": 0.15,
+    "flashPeak": 0.5, "flashSeconds": 0.4, "flashSteps": 3,
+    "deathShake": 0.6, "deathBoom": "boss_death_boom",
+    "burstAt": 0.78, "burstShards": 22, "burstMotes": 80, "burstSpread": 2.7,
+    "palette": ["0d0612", "2e1636", "9c3c9e", "d055c9", "fff1d6"],
+    "barriersOpenAt": 0.9, "barrierRise": 0.28, "barrierSink": 0.7
+  }
 }

@@ -52,6 +52,9 @@ namespace Nucleo.World
         Func<float, float, float> surfaceBelow, ceilingAbove;
         float floorY, leftX, rightX, minX, maxX;
         float stateT, nextAttack, flash, tel, walkPhase, stepAcc, chargeEndX, leapFromX, leapToX, roarGrow;
+        // QA (captures): -nucleoBossKillAt <s> fells him s seconds after he wakes; -nucleoBossHealth <h> wakes him at h.
+        float killAt = -1f, awakeT;
+        bool qaHealthSet;
         int facing = -1, chargeDir;
         bool phase2, phase2Pending, colliderWanted = true, isCombo, hitThisAttack, crystalsGrown;
         State st = State.Idle, lastAttack = State.Idle;
@@ -62,6 +65,12 @@ namespace Nucleo.World
         public bool Defeated => st == State.Defeated;
         /// <inheritdoc/>
         public bool Engaged { get; set; }
+        /// <inheritdoc/>
+        public BossStageDef Stage => cfg?.stage ?? new BossStageDef();
+        /// <inheritdoc/>
+        public float IntroRoar { get; set; } = -1f;
+        /// <inheritdoc/>
+        public Vector3 Focus => BodyBounds.center + Vector3.up * 0.6f;
         /// <summary>True in the second phase (faster, combined attacks).</summary>
         public bool Phase2 => phase2;
         /// <summary>Name of the current state (logs and captures).</summary>
@@ -287,6 +296,7 @@ namespace Nucleo.World
             if (game == null || cfg == null) return;
             float dt = Time.deltaTime;
             stateT += dt; flash -= dt;
+            if (Engaged && st != State.Defeated && Health > 0f) QaTick(dt);
             var player = game.PlayerPosition;
             var pos = transform.position;
             var p = StoneGiant.GiantPose.Idle;
@@ -298,7 +308,21 @@ namespace Nucleo.World
             {
                 case State.Idle:
                 {
-                    if (!Engaged) break; // dormant: breathes in place until the hero comes close
+                    if (!Engaged)
+                    {
+                        // dormant: breathes in place until the hero comes close; the intro's roar rears him up, fists
+                        // high (the phase-2 roar's pose), turned to the hero
+                        if (IntroRoar > 0f)
+                        {
+                            float rk = IntroRoar;
+                            Face(player.x >= pos.x ? 1 : -1);
+                            p.lean = 16f * rk + Mathf.Sin(stateT * 30f) * 2f * rk;
+                            p.frontHand = Vector2.Lerp(p.frontHand, StoneGiant.RaisedHand, rk);
+                            p.backHand = Vector2.Lerp(p.backHand, StoneGiant.RaisedHand + new Vector2(-0.4f, -0.1f), rk);
+                            p.crouch -= 0.06f * rk;
+                        }
+                        break;
+                    }
                     if (phase2Pending) { phase2Pending = false; phase2 = true; Enter(State.Roar); game.Shake(0.3f); Sfx("boss_slam", 1f); Sfx("boss_shockwave", 0.55f); break; }
                     int side = player.x >= pos.x ? 1 : -1;
                     float want = Mathf.Clamp(player.x - side * cfg.keepDistance, minX, maxX), d = want - pos.x;
@@ -462,6 +486,20 @@ namespace Nucleo.World
         }
 
         bool Crossed(float t, float dt) => stateT >= t && stateT - dt < t;
+
+        // -nucleoBossHealth / -nucleoBossKillAt (captures; the other bosses read them in Build, he counts from his wake).
+        void QaTick(float dt)
+        {
+            if (!qaHealthSet)
+            {
+                qaHealthSet = true;
+                if (float.TryParse(ZoneGame.QaArg("-nucleoBossHealth", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var h) && h > 0f)
+                    Health = Mathf.Min(Health, h);
+                float.TryParse(ZoneGame.QaArg("-nucleoBossKillAt", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out killAt);
+            }
+            awakeT += dt;
+            if (killAt > 0f && awakeT >= killAt) { Health = 0f; Fall(); }
+        }
 
         void Sfx(string name, float volume) => Nucleo.Audio.NucleoAudio.Current?.Play(name, transform.position, volume);
 

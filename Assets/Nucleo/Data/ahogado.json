@@ -50,5 +50,21 @@
   "phaseShiftTime": 1.4,
   "_rhythm": "jefes-ritmo: windowHits useful punches per punish window, then he pulls himself together; phase shifts clang off",
   "rhythm": { "windowHits": 2, "shiftBraced": true, "guardWhenSpent": true },
-  "seed": 20261205
+  "seed": 20261205,
+
+  "stage": {
+    "title": "boss.M3.name", "subtitle": "boss.M3.sub",
+    "roarSound": "boss_roar_beast", "roarVolume": 1,
+    "introSeconds": 2.8, "roarAt": 0.7, "roarEnd": 2.2, "roarShake": 0.45,
+    "cameraIn": 0.6, "cameraOut": 0.5, "cameraBias": 0.75,
+    "titleAt": 0.85, "titleHold": 1.25, "titleFade": 0.3,
+    "barsPx": 34, "barsIn": 0.35, "barsOut": 0.45,
+    "shortSeconds": 0.8, "shortRoarAt": 0.1, "shortShake": 0.3,
+    "hitstop": 0.15, "slowSeconds": 0.6, "slowScale": 0.3, "slowEase": 0.15,
+    "flashPeak": 0.5, "flashSeconds": 0.4, "flashSteps": 3,
+    "deathShake": 0.6, "deathBoom": "boss_death_boom",
+    "burstAt": 0.78, "burstShards": 16, "burstMotes": 80, "burstSpread": 1.62,
+    "palette": ["1a2622", "3d5a4e", "7fa898", "c8f0dc", "b8ffe8"],
+    "barriersOpenAt": 0.9, "barrierRise": 0.28, "barrierSink": 0.7
+  }
 }

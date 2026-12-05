@@ -573,5 +573,19 @@
   "press.trailer.habilidades": "Master 10 abilities",
   "press.trailer.rastros": "Find 18 traces\nof a story without words",
   "press.trailer.jefes": "Face 7 bosses",
-  "press.trailer.mundo": "Purify a world that wakes"
+  "press.trailer.mundo": "Purify a world that wakes",
+  "boss.G11.name": "RIFT GUARDIAN",
+  "boss.G11.sub": "An ancient golem, taken by the corruption",
+  "boss.B10.name": "FOREST GUARDIAN",
+  "boss.B10.sub": "Doe of roots of the sunken forest",
+  "boss.L8.name": "CRYSTAL SERPENT",
+  "boss.L8.sub": "Queen of the turquoise lake",
+  "boss.M3.name": "THE DROWNED ONE",
+  "boss.M3.sub": "What sank long ago",
+  "boss.R9.name": "THE LAST SENTINEL",
+  "boss.R9.sub": "Warden of the giant's temple",
+  "boss.F6.name": "THE FOREMAN",
+  "boss.F6.sub": "Corrupted by the forge",
+  "boss.N2.name": "SHADOW OF THE CORE",
+  "boss.N2.sub": "Your own reflection, made of corruption"
 }

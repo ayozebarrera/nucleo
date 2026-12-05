@@ -22,5 +22,21 @@
   "tellSound": "tell_serpiente", "diveSound": "serpiente_dive", "sweepSound": "serpiente_sweep", "spitSound": "serpiente_spit",
   "tellVolume": 0.7, "diveVolume": 0.9, "splashVolume": 0.5, "sweepVolume": 0.9, "spitVolume": 0.5,
 
-  "seed": 20261203
+  "seed": 20261203,
+
+  "stage": {
+    "title": "boss.L8.name", "subtitle": "boss.L8.sub",
+    "roarSound": "boss_roar_beast", "roarVolume": 1,
+    "introSeconds": 2.8, "roarAt": 0.7, "roarEnd": 2.2, "roarShake": 0.45,
+    "cameraIn": 0.6, "cameraOut": 0.5, "cameraBias": 0.75,
+    "titleAt": 0.85, "titleHold": 1.25, "titleFade": 0.3,
+    "barsPx": 34, "barsIn": 0.35, "barsOut": 0.45,
+    "shortSeconds": 0.8, "shortRoarAt": 0.1, "shortShake": 0.3,
+    "hitstop": 0.15, "slowSeconds": 0.6, "slowScale": 0.3, "slowEase": 0.15,
+    "flashPeak": 0.5, "flashSeconds": 0.4, "flashSteps": 3,
+    "deathShake": 0.6, "deathBoom": "boss_death_boom",
+    "burstAt": 0.78, "burstShards": 16, "burstMotes": 80, "burstSpread": 1.6,
+    "palette": ["0e2a2e", "1f6f73", "4fd0c4", "b8fff4", "d6fff8"],
+    "barriersOpenAt": 0.9, "barrierRise": 0.28, "barrierSink": 0.7
+  }
 }

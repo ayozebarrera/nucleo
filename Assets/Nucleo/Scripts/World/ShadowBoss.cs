@@ -50,6 +50,12 @@ namespace Nucleo.World
         /// <inheritdoc/>
         public bool Defeated => corpse || (brain != null && brain.State == ShadowState.Defeated);
         /// <inheritdoc/>
+        public BossStageDef Stage => cfg?.stage ?? new BossStageDef();
+        /// <inheritdoc/>
+        public float IntroRoar { get; set; } = -1f;
+        /// <inheritdoc/>
+        public Vector3 Focus => transform.position + Vector3.up * ((cfg?.height ?? 6f) * 0.55f);
+        /// <inheritdoc/>
         public bool Engaged
         {
             get => engaged;
@@ -468,6 +474,17 @@ namespace Nucleo.World
             bool snappy = false;
             switch (st)
             {
+                case ShadowState.Dormant when IntroRoar > 0f:
+                {
+                    // the intro: it uncurls from the hunch and roars, arms flung up and wide (the phase roar's pose)
+                    float a = Mathf.SmoothStep(0f, 1f, IntroRoar);
+                    p.lean = Mathf.Lerp(-18f, 12f, a); p.crouch = Mathf.Lerp(-0.12f, 0f, a);
+                    p.frontHand = Vector2.Lerp(new Vector2(0.55f, -1.15f), new Vector2(0.9f, 1.6f), a);
+                    p.backHand = Vector2.Lerp(new Vector2(0.3f, -1.2f), new Vector2(-0.4f, 1.5f), a);
+                    p.squash = -0.04f * a + Mathf.Sin(life * 40f) * 0.01f * a;
+                    g = a;
+                    break;
+                }
                 case ShadowState.Dormant:
                     // waiting, hunched, the head down: the player's rest curl, half way
                     p.lean = -18f; p.crouch = -0.12f + breathe * 0.02f;
