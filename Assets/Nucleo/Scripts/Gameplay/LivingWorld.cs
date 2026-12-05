@@ -121,6 +121,29 @@ namespace Nucleo.Gameplay
         public float swing = 6f, period = 3.2f;
     }
 
+    /// <summary>The deer of the cured Bosque (mundo-vivo.md A.3, fauna): flat, still silhouettes in the Lejos band that
+    /// lift their heads (an echo of the Guardian doe). One in every <see cref="everyNth"/> alive rooms of the zone.
+    /// The two frames are pixel art in the data ('#' filled, '.' empty), drawn as one alpha-clipped quad.</summary>
+    [Serializable]
+    public sealed class LivingDeerDef
+    {
+        /// <summary>Zone whose alive rooms get them.</summary>
+        public string zone = "B";
+        /// <summary>One deer in every n alive rooms of the zone (by the room's place in the zone's list).</summary>
+        public int everyNth = 2;
+        /// <summary>Height of the silhouette, m, and its colour (hex; the composite snaps it to the band's family).</summary>
+        public float height = 2.4f;
+        /// <summary>Its colour.</summary>
+        public string color = "16241f";
+        /// <summary>The head lifts when the golem is this close in x (m), and on its own every few seconds.</summary>
+        public float liftRange = 10f, liftEvery = 7f, liftHold = 2.5f;
+        /// <summary>Frames: grazing (head down) and head up, rows top to bottom, all the same width.</summary>
+        public string[] grazing = Array.Empty<string>(), headUp = Array.Empty<string>();
+
+        /// <summary>True if the room at <paramref name="index"/> in zone <paramref name="zone"/>'s list gets a deer.</summary>
+        public bool InRoom(string zone, int index) => zone == this.zone && index >= 0 && everyNth > 0 && index % everyNth == 0;
+    }
+
     /// <summary>Flowers that stay in a clean room and grow with it (mundo-vivo-2: the change has to read at the game's
     /// zoom, not only during the live bloom). Count per 10 m of room width by level (corrupt, stage 0, 1, 2, alive).</summary>
     [Serializable]
@@ -266,6 +289,8 @@ namespace Nucleo.Gameplay
         public LivingFlowersDef flowers = new();
         /// <summary>The water that clears.</summary>
         public LivingWaterDef water = new();
+        /// <summary>The deer of the cured Bosque.</summary>
+        public LivingDeerDef deer = new();
         /// <summary>The camp's room, where the cured zones echo (A.5).</summary>
         public string echoRoom = "G1";
         /// <summary>The light by room state.</summary>
@@ -288,7 +313,7 @@ namespace Nucleo.Gameplay
             c.corrupt ??= Array.Empty<LivingSlotScale>(); c.stages ??= Array.Empty<LivingStageDef>();
             c.alive ??= Array.Empty<LivingSlotScale>(); c.zones ??= Array.Empty<LivingZoneDef>();
             c.bloom ??= new LivingBloomDef(); c.zoneWave ??= new LivingZoneWaveDef();
-            c.flowers ??= new LivingFlowersDef(); c.stateLight ??= new LivingStateLightDef(); c.water ??= new LivingWaterDef();
+            c.flowers ??= new LivingFlowersDef(); c.stateLight ??= new LivingStateLightDef(); c.water ??= new LivingWaterDef(); c.deer ??= new LivingDeerDef();
             return c;
         }
 
@@ -305,6 +330,8 @@ namespace Nucleo.Gameplay
             if (flowers.per10m == null || flowers.per10m.Length != 5) e.Add("flowers.per10m: five values (corrupt, stage 0, 1, 2, alive)");
             if (flowers.ramp == null || flowers.ramp.Length != 4) e.Add("flowers.ramp: four colours");
             foreach (var z in zones) if (z.flowerRamp != null && z.flowerRamp.Length != 0 && z.flowerRamp.Length != 4) e.Add($"zone {z.zone}: flowerRamp needs four colours");
+            if (deer.grazing.Length > 0 && (deer.headUp.Length != deer.grazing.Length || Array.Exists(deer.headUp, r => r.Length != deer.grazing[0].Length) || Array.Exists(deer.grazing, r => r.Length != deer.grazing[0].Length)))
+                e.Add("deer: both frames need the same rows and width");
             if (aliveRespawn != "always" && aliveRespawn != "half") e.Add($"aliveRespawn: unknown '{aliveRespawn}' (always, half)");
             return e;
         }

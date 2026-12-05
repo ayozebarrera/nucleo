@@ -452,3 +452,31 @@ Capataz es el gólem a escala 1,25, no el modelo del jefe. Sin hacer: el sonido 
 poses nuevas «mano tendida» y «tallar» como animación (son poses quietas del gólem en datos), el agua negra de M1 y el
 farol apagado junto al niño como objeto aparte. Lo que se mueve (destello, latido, motas, respiración) no se ve en una
 captura; el audio no se ha escuchado.
+
+## Hecho: parte A completada (mundo-vivo-2), 2026-12-05
+
+Rama `mundo-vivo-2`. Capturas en `production/qa/evidence/mundo-vivo-2/` (manifiesto `tools/qa/galeria-mundo-vivo-2.txt`).
+
+- **Enemigos en salas vivas (decisión 3):** `aliveRespawn: "half"` en `mundo-vivo.json`: vuelven los de índice par en
+  el orden de construcción de la sala (la mitad, redondeando hacia arriba; siempre los mismos). `aliveRespawnKeep: "d"`:
+  los centinelas (puertas del pueblo R1/R6) vuelven siempre. Los jefes siguen con sus banderas. Corruptas y limpias, todos.
+- **Que se note más:** flores que se quedan en las salas limpias y crecen con la etapa (`flowers`: 0 / 1,2 / 2 / 3 / 4,2
+  por 10 m; tarjetas de flor con rampa por zona y brillo, delante del plano de juego: detrás, la paleta las volvía
+  verde azulado); luciérnagas x1,4 crecida y x1,6 viva; brotes 4 a x1,7; haces y borde por estado de sala
+  (`stateLight`, limpia x1,2 / viva x1,45; la exposición no se toca). Subir `colorK` grisaba las flores: descartado.
+- **Agua que se aclara (A.2/A.3):** `water` en `mundo-vivo.json` (Lagos entera y R5): turbia en sala corrupta (sombra x1,8,
+  tinte barro, cáusticas x0,3), clara en limpia (cáusticas x1,5); en vivo se aclara en 4 s tras la ola.
+- **Ola de zona (A.2):** anillo fino (2 px) del color de la zona (`chalk`, o `waveColor`) desde el jefe a 12 m/s que se
+  apaga en el borde; la música ya cruzaba a la viva. QA `-nucleoZoneCureAt <s>`.
+- **Ecos en G1 (A.5):** `g1Echo` por zona: B hojas doradas cayendo, L gotas turquesa, M rumor de agua (bucle
+  `water_flow` muy bajo), F chispas sobre la hoguera, S esporas subiendo, K los farolillos se mecen. G, R: ninguno; N: el
+  mapa de tiza (C.2). **Desviación:** en la Cornisa se mecen los farolillos, no el toldo (es de tablones).
+- **Ciervos del Bosque (A.3):** silueta plana de pixel art (dos fotogramas en `deer`, pastando / cabeza alta) en la banda
+  Lejos de una de cada dos salas vivas del Bosque; levanta la cabeza si el gólem pasa a menos de 10 m y de vez en cuando.
+  Sin colisión. Si arte prefiere un modelo CC0 animado, se cambia.
+- **Arreglo:** las zonas sin jefe (`allRooms`) se curaban al empezar si no tenían corrupción (la Sima entera): ahora hace
+  falta además haber estado en todas sus salas.
+- Pruebas EditMode nuevas en `LivingWorldTests.cs` (mitad de enemigos, agua, flores, luz por estado, zonas sin jefe).
+
+**Pendiente:** sonidos nuevos no hechos (el rumor usa `water_flow`); nada de esto se ha escuchado; el movimiento no se ve
+en capturas; las flores de la Grieta salen claras más que cálidas (la paleta y la luz de la zona las apagan).

@@ -18,3 +18,5 @@ z02-L2-ola-de-zona|L2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SET
 # Ecos en G1 (A.5): el campamento sin zonas curadas y con Bosque, Lagos, Aguas, Hornos, Sima y Cornisa curados
 e01-G1-sin-ecos|G1|PURIFICAR||-nucleoAt 19,3
 e02-G1-ecos|G1|PURIFICAR||-nucleoAt 19,3 -nucleoFlags B10:boss;L8:boss;M3:boss;F6:boss;zona:S:curada;zona:K:curada
+# Ciervos del Bosque curado (A.3): siluetas en la banda Lejos de B2 (una de cada dos salas vivas), con B10 vencido
+c01-B2-ciervos|B2|PURIFICAR,LIANAS||-nucleoPurified B2 -nucleoFlags B10:boss

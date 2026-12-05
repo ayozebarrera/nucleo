@@ -105,6 +105,13 @@ namespace Nucleo.World
             return Put("Motes", mesh, m, default, false);
         }
 
+        /// <summary>Where a thing of the Lejos band stands at room-space x: the top of the band's hill (y) and a depth
+        /// inside the band (z) for <paramref name="r"/> 0..1.</summary>
+        public Vector2 FarSpot(float x, float r) => new Vector2(BandTop(1, x), BandDepth(1, r));
+
+        /// <summary>The material masked flower cards use (alpha-clipped toon), to copy.</summary>
+        public Material MaskedMaterial => kit.flowers;
+
         /// <summary>The room's falling-leaf and mote materials (copies are made from them).</summary>
         public Material LeafFallMaterial => kit.leafFall;
         /// <summary>The room's light-shader material (motes, glows).</summary>

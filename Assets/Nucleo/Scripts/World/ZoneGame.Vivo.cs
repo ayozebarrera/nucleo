@@ -71,6 +71,9 @@ namespace Nucleo.World
         /// <summary>After the build: sprouts, the reveal.</summary>
         void LivingAfterBuild()
         {
+            // A.3: the deer of the cured Bosque, one in every other alive room of the zone
+            if (roomLook.State == RoomLifeState.Alive && zone.rooms != null && LivingCfg.deer.InRoom(zone.zone, System.Array.FindIndex(zone.rooms, r => r.id == room.Def.id)))
+                ForestDeer.Spawn(room, LivingCfg.deer, room.Def.id.GetHashCode() & 0x7fff);
             if (room.Def.id == LivingCfg.echoRoom && state != null && (title == null || !title.Open))
                 room.gameObject.AddComponent<CampEchoes>().Init(room, state, LivingCfg); // A.5: the camp notices the cured zones
             kit.look = null; // the title's and the told scenes' sets are built without it
