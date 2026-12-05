@@ -63,7 +63,8 @@ namespace Nucleo.World
         // ------------------------------------------------------------------ tuning: Assets/Nucleo/Data/guardian-bosque.json
         ForestGuardianConfig cfg = new();
         const float StepProbe = 2.6f;               // she steps up onto obstacles lower than this (stumps): body geometry
-        const float StepRiseSpeed = 5f;
+        const float StepRiseSpeed = 5f, StepDropSpeed = 9f;
+        const float HopMinRise = 0.35f, HopTime = 0.45f, HopArc = 0.6f;   // stepping onto a stump: a hop, not a lift
 
         // look
         const float BodyHeight = 2.15f;             // hind-hip pivot height (legs are 1.8 m)
@@ -95,6 +96,7 @@ namespace Nucleo.World
 
         State st = State.Idle, leapNext;
         float stateT, nextAttack, flash, groundOffset, gaitPhase, dustT, fanClock, leapExtra;
+        float hopT = -1f, hopFrom, hopTo;               // a hop up onto a stump (instead of rising like a lift)
         // QA (captures): -nucleoBossKillAt <s> fells her s seconds after she wakes; -nucleoBossHealth <h> wakes her at h.
         float killAt = -1f, awakeT;
         bool qaHealthSet;
@@ -352,6 +354,8 @@ namespace Nucleo.World
         void Land()
         {
             colliderOn = true;
+            // land with weight: she sinks on all four and springs back (the pose eases out of this)
+            pose.rise = -0.45f; pose.frontFold = Mathf.Max(pose.frontFold, 0.45f); pose.backFold = Mathf.Max(pose.backFold, 0.55f); pose.pitch = -6f; pose.neck = -18f;
             game.Shake(0.18f);
             game.Fx.Play("heavy-landing", new Vector3(transform.position.x, transform.position.y, 0f));
             Nucleo.Audio.NucleoAudio.Current?.Play("boss_slam", transform.position, 0.9f);
@@ -440,8 +444,15 @@ namespace Nucleo.World
                 case State.LeapWindup:
                     onFloor = pos.y <= floorY + 0.5f;
                     facing = leapTo.x >= pos.x ? 1 : -1;
-                    target.rise = -0.35f; target.pitch = 6f; target.frontFold = 0.25f; target.backFold = 0.35f; target.neck = -10f;
+                {
+                    // anticipation: she sinks onto her haunches more and more, chest up, head low and eyes on the target,
+                    // with a last quick dip just before the spring (a deer gathering itself, not a statue lifting)
+                    float w = Mathf.Clamp01(stateT / Mathf.Max(0.01f, cfg.leapWindup));
+                    float dip = Mathf.Clamp01((w - 0.8f) / 0.2f);
+                    target.rise = -0.2f - 0.3f * w - 0.15f * dip; target.pitch = 4f + 10f * w; target.frontFold = 0.2f + 0.15f * w;
+                    target.backFold = 0.35f + 0.45f * w + 0.2f * dip; target.neck = -6f - 14f * w; target.head = -6f * w; target.scrape = w < 0.6f ? Mathf.Abs(Mathf.Sin(stateT * 9f)) * 0.5f : 0f;
                     if (stateT >= cfg.leapWindup) StartLeap(leapTo, leapNext, 0f);
+                }
                     break;
                 case State.Leaping:
                 {
@@ -451,7 +462,23 @@ namespace Nucleo.World
                     if (Mathf.Abs(leapTo.y - leapFrom.y) < 0.5f && leapExtra <= 0f) arc *= 0.6f;
                     var p = Vector3.Lerp(leapFrom, leapTo, k); p.y += arc;
                     pos = p;
-                    target.pitch = k < 0.5f ? 15f : -10f; target.frontFold = 0.5f; target.backFold = 0.5f; target.neck = -5f;
+                    // the body follows the flight: nose up on the way up, down on the way down (from the arc's slope), so
+                    // even a near-vertical leap to a ledge reads as a spring and not as a statue lifted straight up
+                    float archH = (cfg.leapArc + leapExtra) * (Mathf.Abs(leapTo.y - leapFrom.y) < 0.5f && leapExtra <= 0f ? 0.6f : 1f);
+                    float dy = (leapTo.y - leapFrom.y) + archH * 4f * (1f - 2f * k), dx = Mathf.Max(1.5f, Mathf.Abs(leapTo.x - leapFrom.x));
+                    target.pitch = Mathf.Clamp(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg * 0.7f, -30f, 38f);
+                    if (k < 0.18f)
+                    {   // push-off: hind legs straighten behind her, front legs snap up under the chest, neck reaches
+                        target.backFold = 0f; target.frontFold = 0.85f; target.neck = 12f; target.head = -8f; target.rise = 0.15f;
+                    }
+                    else if (k < 0.68f)
+                    {   // flight: legs gathered, a slight stretch of the neck towards where she lands
+                        target.backFold = 0.65f; target.frontFold = 0.75f; target.neck = 6f - 12f * (k - 0.18f) * 2f; target.head = -4f;
+                    }
+                    else
+                    {   // descent: front legs reach for the ground, hind legs still tucked, head comes up to look ahead
+                        target.frontFold = 0.05f; target.backFold = 0.55f; target.neck = -2f; target.head = 6f;
+                    }
                     if (k >= 1f)
                     {
                         pos = leapTo; transform.position = pos;
@@ -508,17 +535,40 @@ namespace Nucleo.World
             }
             if (onFloor)
             {
-                float want = probe ? GroundOffset(pos.x) : 0f;
-                groundOffset = Mathf.MoveTowards(groundOffset, want, StepRiseSpeed * dt);
+                float hind = 0f, front = 0f;
+                if (probe) GroundHeights(pos.x, out hind, out front);
+                float want = Mathf.Max(hind, front);
+                if (hopT < 0f && want - groundOffset > HopMinRise)
+                {   // a real step up: she hops onto it (gather, spring, tuck, land), never a straight lift
+                    hopT = 0f; hopFrom = groundOffset; hopTo = want;
+                }
+                if (hopT >= 0f)
+                {
+                    hopT += dt;
+                    float k = Mathf.Clamp01(hopT / HopTime);
+                    float lift = HopArc + (hopTo - hopFrom) * 0.35f;
+                    groundOffset = Mathf.Lerp(hopFrom, hopTo, Mathf.SmoothStep(0f, 1f, k)) + lift * 4f * k * (1f - k);
+                    if (k < 0.2f) { target.backFold = 0.75f; target.frontFold = 0.3f; target.rise = -0.25f; target.pitch += 8f; }
+                    else if (k < 0.75f) { target.backFold = 0.55f; target.frontFold = 0.8f; target.pitch += 16f * (1f - (k - 0.2f) / 0.55f) - 4f; target.neck = 8f; target.gait = 0f; }
+                    else { target.frontFold = 0.1f; target.backFold = 0.45f; target.pitch -= 6f; target.gait = 0f; }
+                    if (k >= 1f) { hopT = -1f; groundOffset = hopTo; pose.rise = -0.22f; game.Fx.Play("dust-poof", new Vector3(pos.x, floorY + hopTo, 0f), 0.6f, facing < 0); }
+                }
+                else
+                {
+                    // down a step: quick, like a drop; small bumps: follow them
+                    groundOffset = Mathf.MoveTowards(groundOffset, want, (want < groundOffset ? StepDropSpeed : StepRiseSpeed) * dt);
+                    // on uneven ground the body tilts with it: front hooves higher, chest up
+                    if (probe) target.pitch += Mathf.Clamp(Mathf.Atan2(front - hind, ProbeOffsets[1] - ProbeOffsets[0]) * Mathf.Rad2Deg, -22f, 22f);
+                }
                 pos.y = floorY + groundOffset;
             }
-            else groundOffset = 0f;
+            else { groundOffset = 0f; hopT = -1f; }
             pos.z = 0f;
             transform.position = pos;
 
             // pose
             if (flash > 0f) target.pitch += 5f;
-            pose = DoePose.Lerp(pose, target, 1f - Mathf.Exp(-PoseSharpness * dt));
+            pose = DoePose.Lerp(pose, target, 1f - Mathf.Exp(-(st == State.Leaping ? PoseSharpness * 2f : PoseSharpness) * dt));
             gaitPhase += Mathf.Abs(vx) * GaitRate * dt;
             Apply(pose);
 
@@ -550,16 +600,20 @@ namespace Nucleo.World
             game.Shake(0.04f);
         }
 
-        // Height (above the floor) of whatever she would stand on at x: lets her step onto stumps while trotting.
-        float GroundOffset(float x)
+        // Height (above the floor) of whatever she would stand on: lets her hop onto stumps while trotting.
+        // ground under the hind and the front hooves (relative to the floor), in world x order: hind is behind her
+        void GroundHeights(float x, out float hind, out float front)
+        {
+            float a = ProbeAt(x + ProbeOffsets[0]), b = ProbeAt(x + ProbeOffsets[1]);
+            if (facing >= 0) { hind = a; front = b; } else { hind = b; front = a; }
+        }
+
+        float ProbeAt(float x)
         {
             float best = 0f;
-            foreach (float off in ProbeOffsets)
-            {
-                var origin = new Vector3(x + off, floorY + StepProbe, 0f);
-                foreach (var h in Physics.RaycastAll(origin, Vector3.down, StepProbe + 0.1f, 1, QueryTriggerInteraction.Ignore))
-                    if (h.collider != solid && !h.collider.transform.IsChildOf(transform)) best = Mathf.Max(best, h.point.y - floorY);
-            }
+            var origin = new Vector3(x, floorY + StepProbe, 0f);
+            foreach (var h in Physics.RaycastAll(origin, Vector3.down, StepProbe + 0.1f, 1, QueryTriggerInteraction.Ignore))
+                if (h.collider != solid && !h.collider.transform.IsChildOf(transform)) best = Mathf.Max(best, h.point.y - floorY);
             return Mathf.Clamp(best, 0f, StepProbe);
         }
 
