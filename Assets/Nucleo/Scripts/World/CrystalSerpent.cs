@@ -41,7 +41,12 @@ namespace Nucleo.World
         readonly List<BoxCollider> segCols = new();
         readonly List<Transform> burstOnDefeat = new();
         readonly List<GameObject> live = new();
-        Material stone, plate, crown, eye, cleanStone, cleanPlate;
+        Material stone, plate, crown, eye, cleanStone, cleanPlate, crackGlow;
+        // L8's own mechanic (design/combate/jefes-mecanicas.md, L8): the islet that breaks in phase 2, and the knock-down
+        SerpentIsletBreak isletBreak;
+        IsletBreakView isletView;
+        float sagV, squashT = -1f;
+        int stunFacing = 1;
         Vector2 home, headPos, headVel, deathHead;
         Vector3[] deathPos;
         Quaternion headRot = Quaternion.identity;
@@ -85,6 +90,10 @@ namespace Nucleo.World
             headPos = home;
             brain = new SerpentBrain(cfg, arena, headPos);
             brain.Spit += SpitShard;
+            isletBreak = new SerpentIsletBreak(cfg, arena);
+            // -nucleoBossHealth <h>: the fight starts at that health (captures of phase 2)
+            if (float.TryParse(ZoneGame.QaArg("-nucleoBossHealth", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var qaHealth) && qaHealth > 0f)
+                brain.StartAt(qaHealth);
             string forced = ZoneGame.QaArg("-nucleoBossAttack", "");
             if (Enum.TryParse(forced, true, out SerpentAttack fa)) brain.Forced = fa;
             float.TryParse(ZoneGame.QaArg("-nucleoBossKillAt", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out killAt);
@@ -97,6 +106,8 @@ namespace Nucleo.World
             eye = Mat("9c3c9e", "d055c9", "f29be6", "ffd6f7", "d055c9", 1.1f);
             cleanStone = Mat("26232c", "3f3b45", "5f5a5c", "837b75", "000000", 0f);
             cleanPlate = Mat("17434a", "2f7f7a", "5fb3a3", "9fe0cf", "000000", 0f);
+            // the cracks of the breaking islet: the lake's crystal light seen through the rock (palette of the stage)
+            crackGlow = Mat("4fd0c4", "b8fff4", "d6fff8", "d6fff8", "4fd0c4", 2.4f);
 
             BuildHead();
             BuildBody();
@@ -264,13 +275,24 @@ namespace Nucleo.World
             {
                 var zg = ZoneGame.Current;
                 float dmg = cfg.punchDamage * (zg != null ? zg.PunchDamageMult * zg.PunchFinisherMult : 1f);
-                bool beaten = brain.Hit(dmg);
+                bool down = brain.Vulnerable;
+                float before = brain.Health;
+                bool beaten = brain.Hit(dmg); // x stunMult while she is down
                 zg?.NotePunchLanded();
                 flash = 0.12f;
                 headVel += new Vector2(punchFacing * 3f, 0.5f);
                 game.Fx.Play("punch-hit", HeadBounds.center, 1f, punchFacing < 0, -1.3f);
-                Debug.Log($"[Serpent] punched -{dmg:F2} health={brain.Health:F2} state={brain.State}");
+                if (down)
+                {
+                    // the punish on a downed head: crystal chips fly, a heavier thud
+                    flash = 0.18f;
+                    game.Fx.Play("hit-spark", HeadBounds.center + Vector3.up * 0.3f, 1.4f, punchFacing > 0, -1.4f);
+                    game.Shake(0.08f);
+                    Sfx("crystal_fall", 0.45f);
+                }
+                Debug.Log($"[Serpent] punched -{before - brain.Health:F2} health={brain.Health:F2} state={brain.State}{(down ? " (down x" + cfg.stunMult + ")" : "")}");
                 if (beaten) BeginDefeat();
+                else if (brain.TryKnockDown(headPos)) KnockedDown(punchFacing);
                 return true;
             }
             // the crystal armour of the body: the punch glances off with a spark, no damage
@@ -288,6 +310,42 @@ namespace Nucleo.World
             return true;
         }
 
+        // A punch on the head in the air: she is knocked out of her leap (the brain plans the fall, the view sells it).
+        void KnockedDown(int punchFacing)
+        {
+            flash = 0.3f;
+            game.Shake(0.22f);
+            game.Fx.Play("hit-spark", HeadBounds.center, 1.6f, punchFacing < 0, -1.4f);
+            Sfx("crystal_fall", 0.8f);
+            Sfx("deep_reject", 0.5f);
+            sagV = 0f;
+            Debug.Log($"[Serpent] knocked down at ({headPos.x:F1},{headPos.y:F1}) -> ({brain.KnockTo.x:F1},{brain.KnockTo.y:F1}) in {brain.KnockTime:F2}s{(brain.KnockAfloat ? " afloat" : " on a ledge")}");
+        }
+
+        // The islet chosen to break starts its warning: the room gives it up as loose pieces (nothing moves yet).
+        void BeginIsletBreak()
+        {
+            var l = isletBreak.Islets[isletBreak.Target];
+            int h = 0;
+            while (h < 6 && solidAt(new Vector2(l.X0 + 0.5f, l.Top - 0.5f - h))) h++;
+            var cells = new RectInt(Mathf.RoundToInt(l.X0), Mathf.RoundToInt(l.Top) - Mathf.Max(1, h), Mathf.RoundToInt(l.Width), Mathf.Max(1, h));
+            var room = game.Room;
+            if (room == null) return;
+            var li = room.DetachIslet(cells, cfg.isletPieces, arena.Surface + 0.15f);
+            var root = li.Pieces.Count > 0 ? li.Pieces[0].parent : room.transform;
+            isletView = root.gameObject.AddComponent<IsletBreakView>();
+            isletView.Build(game, li, arena.Surface, crackGlow, room.Kit.rock, cfg.diveSound, 900 + cells.x);
+            Debug.Log($"[Serpent] islet {cells} cracks t={Time.time:F2} health={brain.Health:F1}");
+        }
+
+        void TickIslet(float dt, Vector2 feet, bool defeated)
+        {
+            if (isletBreak == null) return;
+            bool under = brain.State == SerpentState.Swim && headPos.y < arena.Surface - 0.2f;
+            if (isletBreak.Tick(dt, brain.Phase2, under, feet, defeated)) BeginIsletBreak();
+            isletView?.Show(isletBreak.Phase, isletBreak.T, isletBreak.CrackK, dt);
+        }
+
         Bounds HeadBounds => new(new Vector3(head.position.x, head.position.y, 0f), new Vector3(1.1f * H, 0.7f * H, 4f));
 
         // What the QA fight pilot reads (Gameplay/BossPilot.cs): the head resting within reach, and what is about to
@@ -301,7 +359,7 @@ namespace Nucleo.World
                 if (feet.x >= l.X0 - 0.3f && feet.x <= l.X1 + 0.3f && l.Top <= feet.y + 0.6f && (!found || l.Top > lg.Top)) { lg = l; found = true; }
             if (!found) return;
             float lo = lg.X0 + (arena.EdgeFacesWater(lg, -1) ? 0.2f : 0f), hi = lg.X1 - (arena.EdgeFacesWater(lg, 1) ? 0.2f : 0f);
-            BossHazards.Target(f, headPos, 0.55f * H, st == SerpentState.Rest, false, 0, lo, hi, lg.Top, st.ToString(), brain.Phase2 ? 2 : 1);
+            BossHazards.Target(f, headPos, 0.55f * H, st is SerpentState.Rest or SerpentState.Stunned, false, 0, lo, hi, lg.Top, st.ToString(), brain.Phase2 ? 2 : 1);
             float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
             if (st is SerpentState.DiveTelegraph or SerpentState.DiveLeap)
             {
@@ -385,6 +443,7 @@ namespace Nucleo.World
             var st = brain.State;
             if (st != lastState) OnEnter(st);
             lastState = st;
+            TickIslet(dt, feet, false);
             if (BossHazards.Active) PilotReport(st);
 
             // head
@@ -403,6 +462,14 @@ namespace Nucleo.World
             else if (brain.HeadExact) { var prev = headPos; headPos = brain.HeadTarget; headVel = (headPos - prev) / Mathf.Max(dt, 1e-4f); }
             else headPos = Vector2.SmoothDamp(headPos, brain.HeadTarget, ref headVel, 0.14f, Mathf.Max(0.5f, brain.HeadSpeed), dt);
             chain.MoveHead(headPos);
+            if (st == SerpentState.Stunned)
+            {
+                // knocked down, nothing holds the body up: it flops onto the lip and hangs over the edge into the water
+                // (or floats just under the surface), fast at first and settling
+                sagV += dt;
+                chain.Drape(brain.DrapePath(stunFacing), 1f - Mathf.Exp(-dt * Mathf.Lerp(16f, 6f, Mathf.Clamp01(sagV / 0.4f))));
+            }
+            else sagV = 0f;
 
             // where the head looks
             chain.At(0.35f, out var along);
@@ -421,6 +488,25 @@ namespace Nucleo.World
                     look = toHero; jawOpen = 40f; break;
                 case SerpentState.Rest:
                     look = new Vector2(headFacing, -0.35f); jawOpen = 12f; break; // dazed, chin on the ledge
+                case SerpentState.Knocked:
+                {
+                    // tumbling: the snout follows the fall and tips down as it comes
+                    float kk = Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, brain.KnockTime));
+                    var fallDir = brain.KnockVelocity + Vector2.down * cfg.knockGravity * brain.StateTime;
+                    // the snout follows the fall, tips straight down, then swings round to how it will lie (on a lip:
+                    // pointing inward, the neck over the edge)
+                    int lie = brain.KnockSide != 0 ? -brain.KnockSide : headFacing;
+                    var down = new Vector2(lie * 0.15f, -1f);
+                    look = kk < 0.5f ? Vector2.Lerp(fallDir.normalized, down, kk * 2f) : Vector2.Lerp(down, new Vector2(lie * 0.9f, -0.45f), (kk - 0.5f) * 2f);
+                    jawOpen = Mathf.Lerp(38f, 24f, kk); break;
+                }
+                case SerpentState.Stunned:
+                {
+                    // head down, jaw slack; at the end she gathers herself: the head lifts and shakes before going under
+                    float r = brain.RecoverProgress;
+                    look = Vector2.Lerp(new Vector2(stunFacing * 0.9f, -0.45f), new Vector2(stunFacing * 0.8f, 0.45f + Mathf.Sin(life * 38f) * 0.25f), r);
+                    jawOpen = Mathf.Lerp(18f + Mathf.Sin(life * 3f) * 2f, 8f, r); break;
+                }
                 case SerpentState.Dormant when IntroRoar > 0f:
                     // the intro's roar: rears back, the jaw wide, shaking
                     look = Vector2.Lerp(look, new Vector2(Mathf.Sign(pp.x - headPos.x) * 0.45f, 0.9f), IntroRoar);
@@ -428,7 +514,21 @@ namespace Nucleo.World
             }
             headRot = Quaternion.Slerp(headRot == Quaternion.identity ? Orient(look, ref headFacing) : headRot, Orient(look, ref headFacing), 1f - Mathf.Exp(-dt * 14f));
             head.position = new Vector3(headPos.x, headPos.y, Z);
+            if (st == SerpentState.Stunned)
+            {
+                // a dazed tremble that dies out, then the shake of the gathering
+                float tr = Mathf.Exp(-brain.StateTime * 4f) * 0.06f + brain.RecoverProgress * 0.05f;
+                head.position += new Vector3(Mathf.Sin(life * 47f) * tr, Mathf.Sin(life * 29f) * tr * 0.5f, 0f);
+            }
             head.rotation = headRot;
+            if (squashT >= 0f)
+            {
+                // the landing squashes the skull for a moment
+                squashT += dt;
+                float e = Mathf.Exp(-squashT * 14f) * Mathf.Cos(squashT * 30f);
+                head.localScale = new Vector3(1f + 0.1f * e, 1f - 0.14f * e, 1f + 0.06f * e);
+                if (squashT > 0.4f) { squashT = -1f; head.localScale = Vector3.one; }
+            }
             jaw.localRotation = Quaternion.Euler(jawOpen, 0f, 0f);
             Pose(dt);
 
@@ -443,7 +543,7 @@ namespace Nucleo.World
                     game.Fx.Play("drip-splash", new Vector3(brain.DiveFrom.x + jitter, arena.Surface, 0f), 1.1f + k, jitter < 0f, -1.1f);
                 }
             }
-            Glow(brain.IsTelegraph ? 0.35f + 0.65f * k : brain.IsActive ? 1f : st == SerpentState.Dormant ? Mathf.Max(0f, IntroRoar) : 0f);
+            Glow(brain.IsTelegraph ? 0.35f + 0.65f * k : brain.IsActive ? 1f : st == SerpentState.Dormant ? Mathf.Max(0f, IntroRoar) : 0f, brain.Vulnerable);
 
             // contact: the head while it is up; the whole body during an attack
             if (!brain.IsActive && !brain.IsTelegraph) hitThisAttack = false;
@@ -485,6 +585,21 @@ namespace Nucleo.World
                 case SerpentState.Retreat:
                     Splash(headPos.x, 1.4f);
                     break;
+                case SerpentState.Stunned:
+                    // the heavy landing: on a ledge's lip a crash of stone, on the water a great splash
+                    squashT = 0f;
+                    stunFacing = brain.KnockSide != 0 ? -brain.KnockSide : headFacing; // on a lip the snout lies inward
+                    if (brain.KnockAfloat) { Splash(headPos.x, 2.6f, cfg.diveVolume); game.Shake(0.22f); }
+                    else
+                    {
+                        game.Shake(0.32f);
+                        Sfx("land_heavy", 1f); Sfx("boss_slam", 0.45f);
+                        var lip = new Vector3(headPos.x, headPos.y - 0.35f * H, 0f);
+                        game.Fx.Play("heavy-landing", lip, 1f, headFacing < 0, -1.6f);
+                        game.Fx.Play("hit-spark", lip + Vector3.up * 0.2f, 1.1f, false, -1.4f);
+                    }
+                    Debug.Log($"[Serpent] stunned t={Time.time:F2} for {cfg.stunTime:F2}s (x{cfg.stunMult} damage)");
+                    break;
             }
         }
 
@@ -495,13 +610,14 @@ namespace Nucleo.World
             Sfx(cfg.diveSound, volume >= 0f ? volume : cfg.splashVolume);
         }
 
-        void Glow(float g)
+        void Glow(float g, bool dazed = false)
         {
             float flick = 0.75f + 0.25f * Mathf.Sin(life * 40f);
             var corrupt = NucleoPalette.Hex("d055c9");
             plate.SetColor("_Emission", Color.Lerp(NucleoPalette.Hex("5fb3a3") * 0.15f, corrupt * 0.9f * flick, g * 0.8f));
             crown.SetColor("_Emission", Color.Lerp(NucleoPalette.Hex("5fb3a3") * 0.2f, corrupt * 1.3f * flick, g));
-            eye.SetColor("_Emission", corrupt * (1.1f + 1.2f * g * flick));
+            // knocked down: the eyes go dim and flicker (out cold), so the opening reads at a glance
+            eye.SetColor("_Emission", dazed ? corrupt * (Mathf.Sin(life * 9f) > 0.3f ? 0.15f : 0.55f) : corrupt * (1.1f + 1.2f * g * flick));
             stone.SetColor("_Emission", flash > 0f ? Color.white * (flash / 0.12f) * 0.8f : Color.black);
             if (flash > 0f) crown.SetColor("_Emission", Color.white * (flash / 0.12f));
         }
@@ -525,6 +641,8 @@ namespace Nucleo.World
         {
             float t0 = defeatT; defeatT += dt;
             Glow(0f);
+            var pf = game.PlayerPosition;
+            TickIslet(dt, new Vector2(pf.x, pf.y), true);
             const float burstAt = 0.3f;
             if (t0 < burstAt && defeatT >= burstAt)
             {

@@ -19,7 +19,7 @@
 2b. **Mecánica propia de cada jefe** **[G11 y B10 HECHOS y fusionados 2026-12-05; quedan L8, M3, F6, R9, N2, uno por tanda, tras el corazón de N3]**: primero la revisa game-designer, para los números y para no romper lo que ya funciona.
    - **G11:** los bloques del derrumbe sirven de plataformas temporales; el núcleo queda expuesto tras el martillazo y un golpe ahí hace daño doble. **Hecho** y fusionado (design/combate/jefes-mecanicas.md; pruebas en production/qa/evidence/jefes-mecanicas/); falta probarlo a mano.
    - **B10:** en fase 2 brotan setas en la arena para esquivar el abanico y caerle encima. **Hecho** y fusionado (caerle encima tras rebotar la hace tropezar); falta probarlo a mano.
-   - **L8:** en fase 2 se rompe un islote; pegarle en la cabeza en el aire la derriba.
+   - **L8:** en fase 2 se rompe un islote; pegarle en la cabeza en el aire la derriba. **Hecho** en la rama `l8-mecanica` (design/combate/jefes-mecanicas.md; pruebas en production/qa/evidence/l8-mecanica/); falta probarlo a mano.
    - **M3:** en fase 2 sube el agua y parte del combate es nadando.
    - **F6:** si su embestida pasa por un crisol lleno, se quema y queda aturdido.
    - **R9:** los pilares de la fase 2 sirven de plataformas para atacarle desde arriba.
