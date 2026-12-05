@@ -35,23 +35,34 @@ from salas_lib import Room, analyse, report  # noqa: E402  (shared DSL and valid
 # 4 rows taller than the first cut: above the deep roots of the ceiling sits the hideout where the explorer found the
 # giant (la-grieta.md GD6, puzzle-del-mundo.md D9): dry vines climb from the floor into the roots; with CARGA the roots
 # give way, and from the top of the vines a jump lands in the hollow (a mural and a veta for later).
-r = Room("G1", "Entrada bloqueada", 44, 19)
-r.carve(1, 6, 42, 15)
-r.fill(1, 6, 6, 8).fill(15, 6, 22, 6).fill(34, 6, 42, 7)
-r.fill(26, 6, 28, 7)                            # the ceiling dips left of the roots (they span rock to rock)
-r.fill(29, 6, 33, 7, "D")                       # deep corruption on the ceiling: seen now, cleaned much later (CARGA)
-r.fill(30, 8, 31, 15, "v")                      # dry vines from the floor up into the deep roots
-r.carve(29, 2, 33, 5).carve(34, 2, 39, 6)       # the hideout behind the roots (floor row 7 on the right)
-r.put(37, 6, "K")                               # the hideout's veta (placeholder id, D9: systems-designer)
-r.fill(24, 14, 28, 15)                          # a 2 m block: first jump
-r.put(2, 15, "P").put(14, 15, "K").put(6, 15, "A").put(9, 15, "S")   # the friend's camp: he waits here
-r.fill(40, 11, 43, 12)                          # top of the exit corridor
-r.fill(37, 8, 39, 15, "c")                      # the crust that blocks the way, floor to ceiling
-r.carve(40, 13, 43, 15).door_side("R", 13, 15, "1")
-r.save({"1": "G2.1"}, gives=["PURIFICAR"], gifts={(14, 15): ["PURIFICAR"], (37, 6): ["VETA:aliento"]}, light=True,
-       mapxy=(-1, 3), decor=[dict(kind="mural", x=32, row=3)],
-       pickups=[dict(key="BRUJULA", x=35, row=6, needKeys=["flag:L8:boss"])],   # the friend's compass (campamento 4.4)
-       note="Tutorial: el altar enseña a purificar; la costra tapa la salida. Tras las raíces profundas del techo, el escondite donde el explorador encontró al gigante.")
+# Widened 2026-12-05 (campamento-grande): the camp grew (mundo-vivo.md part C: table, back awning, bedroll, chime, the
+# golem's seat, bowl, ember, pot, feather, chalk map), so the room is 14 m wider on the left and everything from the
+# purify altar rightwards moved 14 m (DX) unchanged. The camp (Assets/Nucleo/Data/campamento.json, local to the friend
+# 'A') reads left to right: a raised stone corner against the west wall where the chalk map stands on its slab (seen
+# from the whole camp), the awning with the jars and drawings, the ember in the middle with the friend beside it, the
+# golem's seat across the fire, the table and the planted bush; then the rest stone and the altar. 58 wide keeps G1 on
+# one cell of the world map (mapa_mundo.py: round(58 / 40) = 1). The ending's G1 vignettes (final-escena.json,
+# final-b-escena.json) moved with it: camp shots +7 (the friend went from x 6 to 13), altar shots +14.
+DX = 14
+r = Room("G1", "Entrada bloqueada", 44 + DX, 19)
+r.carve(1, 6, 42 + DX, 15)
+r.fill(1, 6, 5, 7)                              # the low ceiling over the stone corner
+r.fill(1, 14, 5, 15)                            # the raised corner (2 m, one jump): the chalk map's slab stands on it
+r.fill(15 + DX, 6, 22 + DX, 6).fill(34 + DX, 6, 42 + DX, 7)
+r.fill(26 + DX, 6, 28 + DX, 7)                  # the ceiling dips left of the roots (they span rock to rock)
+r.fill(29 + DX, 6, 33 + DX, 7, "D")             # deep corruption on the ceiling: seen now, cleaned much later (CARGA)
+r.fill(30 + DX, 8, 31 + DX, 15, "v")            # dry vines from the floor up into the deep roots
+r.carve(29 + DX, 2, 33 + DX, 5).carve(34 + DX, 2, 39 + DX, 6)   # the hideout behind the roots (floor row 7 on the right)
+r.put(37 + DX, 6, "K")                          # the hideout's veta (placeholder id, D9: systems-designer)
+r.fill(24 + DX, 14, 28 + DX, 15)                # a 2 m block: first jump
+r.put(7, 15, "P").put(13, 15, "A").put(25, 15, "S").put(14 + DX, 15, "K")   # the friend's camp: he waits by the ember
+r.fill(40 + DX, 11, 43 + DX, 12)                # top of the exit corridor
+r.fill(37 + DX, 8, 39 + DX, 15, "c")            # the crust that blocks the way, floor to ceiling
+r.carve(40 + DX, 13, 43 + DX, 15).door_side("R", 13, 15, "1")
+r.save({"1": "G2.1"}, gives=["PURIFICAR"], gifts={(14 + DX, 15): ["PURIFICAR"], (37 + DX, 6): ["VETA:aliento"]}, light=True,
+       mapxy=(-1, 3), decor=[dict(kind="mural", x=32 + DX, row=3)],
+       pickups=[dict(key="BRUJULA", x=35 + DX, row=6, needKeys=["flag:L8:boss"])],   # the friend's compass (campamento 4.4)
+       note="Tutorial: el altar enseña a purificar; la costra tapa la salida. Tras las raíces profundas del techo, el escondite donde el explorador encontró al gigante. A la izquierda, el campamento del amigo, con un rincón alto de piedra para el mapa de tiza.")
 
 # ---------------------------------------------------------------- G2: hub
 r = Room("G2", "Sala del musgo", 42, 18)
@@ -294,7 +305,7 @@ def gates():
         cx, cy = cell
         return any(x - 1 <= cx <= x + 2 and y - 3 <= cy <= y + 1 for (x, y) in seen.get(entry, ()))
 
-    hideout, niche = (37, 6), (33, 8)
+    hideout, niche = (37 + DX, 6), (33, 8)   # G1 widened by DX on the left (campamento-grande)
     if touches("G1", base | {"LEER"}, "1", hideout):
         out.append(("G1", "llave", "el escondite del techo se alcanza sin CARGA"))
     if not touches("G1", base | {"LEER", "CARGA"}, "1", hideout):
