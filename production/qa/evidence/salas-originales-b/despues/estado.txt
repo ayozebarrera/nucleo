@@ -1,4 +1,4 @@
-Galería 2026-12-05 03:47 (worktree 452baaf)
+Galería 2026-12-05 04:04 (worktree 0412828)
 App: /Users/abarrera/Developer/projects/personal/nucleo-wt-origB/Builds/macOS-test/Nucleo.app
 Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-origB/tools/qa/galeria-salas-originales-b.txt
-Lanzamientos: 19; capturas correctas: 19; fallidas: 0; tiempo: 143 s
+Lanzamientos: 4; capturas correctas: 4; fallidas: 0; tiempo: 31 s
