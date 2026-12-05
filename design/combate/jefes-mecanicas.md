@@ -384,6 +384,7 @@ la copia del pisotón como segundo ataque), `copia-fotogramas.png` (arriba el pi
 
 - Sensación a mano (solo pruebas, pilotos y grabaciones). Sonido nuevo `tell_sombra_copia` sintetizado y medido, sin
   escuchar; los ecos usan los sonidos del gólem.
-- El cristal devuelto a quemarropa se ve muy cargado (destello, chispas y el cuerpo a la vez). El rugido de cambio de
-  fase sigue usando el destello `node-break`, que se ve como un anillo: no es parte de la copia, se dejó como estaba.
+- Cristal devuelto a quemarropa aligerado (destello 0,08 s, una sola rotura pequeña, chispas espaciadas en el
+  aturdimiento) y rugido de cambio de fase sin anillo: esquirlas de cristal violeta saltan de su lomo y caen
+  (`devolucion-limpia-fotogramas.png`, `rugido-fase-fotogramas.png`). La nube de polvo del rugido es grande: mirar en juego.
 - La copia de la embestida desde lejos deja al gólem a varios metros: hay que perseguirla para castigar.

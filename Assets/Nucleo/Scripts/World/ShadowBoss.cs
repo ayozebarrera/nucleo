@@ -865,7 +865,7 @@ namespace Nucleo.World
                     p = Blend(q, p, back);
                     g = 0.2f * (1f - back);
                     fxT -= dt;
-                    if (fxT <= 0f && back < 0.5f) { fxT = 0.18f; game.Fx.Play("hit-spark", transform.position + new Vector3(Mathf.Sin(life * 11f) * 0.7f, cfg.height * 0.55f, 0f), 0.8f, Mathf.Cos(life * 7f) > 0f, -1.3f); }
+                    if (fxT <= 0f && back < 0.5f && t > 0.35f) { fxT = 0.4f; game.Fx.Play("hit-spark", transform.position + new Vector3(Mathf.Sin(life * 11f) * 0.7f, cfg.height * 0.55f, 0f), 0.55f, Mathf.Cos(life * 7f) > 0f, -1.3f); }
                     break;
                 }
             }
@@ -996,9 +996,10 @@ namespace Nucleo.World
         public void StoneReturned(Vector3 at)
         {
             if (Defeated || brain == null) return;
-            game.Fx.Play("punch-hit", at, 1.6f, brain.Facing > 0, -1.3f);
-            game.Fx.Play("wall-break", at, 1.1f, brain.Facing < 0, -1.2f); // crystal shards, no ring
-            flash = 0.2f;
+            // one clean beat: the crystal breaks on his chest in a few shards and his body flashes briefly (kept small:
+            // at point-blank the punch's own spark is still on screen)
+            game.Fx.Play("wall-break", at, 0.75f, brain.Facing < 0, -1.2f);
+            flash = 0.08f;
             bool beaten = brain.ReflectHit();
             Debug.Log($"[Shadow] crystal returned health={brain.Health:F2} state={brain.State} t={Time.time:F2}");
             if (beaten) BeginDefeat();
@@ -1308,7 +1309,20 @@ namespace Nucleo.World
             Debug.Log($"[Shadow] phase {phase} t={Time.time:F2}");
             game.Shake(0.35f);
             Sfx(cfg.phaseSound, cfg.phaseVolume);
-            game.Fx.Play("node-break", transform.position + Vector3.up * cfg.height * 0.75f, 1.6f, false, -1.2f);
+            // the corruption grows out of him: violet crystal shards burst off his back and shoulders in an irregular
+            // spray and fall (no ring), with a puff of rock dust
+            var top = transform.position + Vector3.up * cfg.height * 0.7f;
+            top.z = -0.3f;
+            for (int i = 0; i < 9; i++)
+            {
+                float a = 0.35f + 2.45f * ((i * 0.618f) % 1f), sp = 4.5f + 3.5f * Mathf.Abs(Mathf.Sin(i * 2.7f));
+                var at = top + new Vector3(Mathf.Cos(a) * 0.6f, Mathf.Sin(a) * 0.5f, 0f);
+                var shard = Put(null, i % 3 == 0 ? "rock_tallA" : i % 3 == 1 ? "rock_tallC" : "rock_tallB",
+                    new Vector3(0.22f, 0.55f + 0.25f * (i % 2), 0.22f) * (0.8f + 0.1f * phase), at, Quaternion.Euler(0f, 37f * i, a * Mathf.Rad2Deg - 90f), crystal, true);
+                shard.gameObject.AddComponent<ForemanDebris>().Init(new Vector3(Mathf.Cos(a) * sp, Mathf.Sin(a) * sp + 2f, 0f), floorY);
+                live.Add(shard.gameObject);
+            }
+            game.Fx.Play("wall-break", top, 1.1f, false, -1.2f);
         }
 
         // ------------------------------------------------------------------ defeat: it dissolves into light
@@ -1557,7 +1571,7 @@ namespace Nucleo.World
             back = true;
             // the golem's punch fills it with his light: it turns amber and goes straight back
             foreach (var r in look.GetComponentsInChildren<MeshRenderer>()) { var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = light; r.sharedMaterials = ms; }
-            game.Fx.Play("hit-spark", transform.position, 1.3f, facing < 0, -1.3f);
+            game.Fx.Play("hit-spark", transform.position, 0.8f, facing < 0, -1.3f);
             game.Shake(0.12f);
             Debug.Log($"[Shadow] crystal punched back t={Time.time:F2}");
             return true;
