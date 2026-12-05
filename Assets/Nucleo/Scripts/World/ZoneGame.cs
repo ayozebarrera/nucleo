@@ -418,7 +418,7 @@ namespace Nucleo.World
         {
             // Unattended runs (pilots, captures) use a fixed seed so the bosses' random choices repeat: the route check must
             // give the same verdict every time for the same build.
-            if (Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour")) UnityEngine.Random.InitState(20261202);
+            if (Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour") || Recording) UnityEngine.Random.InitState(20261202);
             string scene = ArgValue("-nucleoScene", "");
             if (scene == "movimiento") { SceneManager.LoadScene("MovementPrototype"); return; }
             if (scene == "visual") { SceneManager.LoadScene("VisualTest"); return; }
@@ -427,7 +427,7 @@ namespace Nucleo.World
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 1;
             // Fixed 1/60 s steps for captures and the route run: the same frames every run, whatever the machine's load.
-            if (Arg("-nucleoShots") || Arg("-nucleoTour") || ArgValue("-nucleoPilot", "") is "recorrido" or "prologo" or "combate" or "mundo") Time.captureDeltaTime = 1f / 60f;
+            if (Arg("-nucleoShots") || Arg("-nucleoTour") || Recording || ArgValue("-nucleoPilot", "") is "recorrido" or "prologo" or "combate" or "mundo") Time.captureDeltaTime = 1f / 60f;
 
             zone = JsonUtility.FromJson<ZoneDef>(zoneFile.text);
             zones.Add(zone);
@@ -450,7 +450,7 @@ namespace Nucleo.World
             // -nucleoCore <0..1>: start with this much light in the core (captures)
             if (float.TryParse(ArgValue("-nucleoCore", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float coreArg)) core.Set(coreArg);
             // Unattended runs (pilots, captures) cannot press a button: the panel closes by itself.
-            if (Arg("-nucleoPilot") || Arg("-nucleoShots"))
+            if (Arg("-nucleoPilot") || Arg("-nucleoShots") || Recording)
                 abilityPanel.AutoClose = float.Parse(ArgValue("-nucleoPanelSeconds", "3"), CultureInfo.InvariantCulture);
             guardianTuning = GuardianConfig.FromJson(guardianConfig != null ? guardianConfig.text : null);
             forestGuardianTuning = ForestGuardianConfig.FromJson(forestGuardianConfig != null ? forestGuardianConfig.text : null);
@@ -462,7 +462,7 @@ namespace Nucleo.World
             Loc.MigrateSaveFolder();
             TitleScreen.MigrateLegacy();
             savePath = TitleScreen.SlotPath(0);
-            bool unattended = Arg("-nucleoNewGame") || Arg("-nucleoRoom") || Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour");
+            bool unattended = Arg("-nucleoNewGame") || Arg("-nucleoRoom") || Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour") || Recording;
             title.Open = !unattended || Arg("-nucleoTitle");
             state = !title.Open && !Arg("-nucleoNewGame") && File.Exists(savePath) ? GameState.FromJson(File.ReadAllText(savePath)) : new GameState();
             Nucleo.Gameplay.Camp.Migrate(state);
@@ -628,6 +628,14 @@ namespace Nucleo.World
                     S(PilotGiantInput.Kind.ClimbTo, 14.6f), S(PilotGiantInput.Kind.ClimbDown, 4f), S(PilotGiantInput.Kind.Wait, 0.8f), S(PilotGiantInput.Kind.Stomp, 0.4f), S(PilotGiantInput.Kind.Wait, 5f) },
                     () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel));
             }
+            else if (pilotName == "guion" && Arg("-nucleoPelea"))
+            {
+                // Trailer shots (tools/press/trailer.sh) with -nucleoPelea: the script's steps, fighting whatever small
+                // enemy comes within a punch on the way (RouteThreat), like a player would.
+                src = new RoutePilot(new Dictionary<string, List<PilotGiantInput.Step>> { [ArgValue("-nucleoRoom", "")] = ParseGuion(ArgValue("-nucleoGuion", "")) },
+                    () => room != null ? room.Def.id : null, () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel))
+                    { Threat = RouteThreat, Facing = () => giant.Motor.Facing };
+            }
             else if (pilotName != "" && !pilotName.StartsWith("-")) src = new PilotGiantInput(PilotScript(pilotName), () => giant.transform.position, config.maxSpeed * config.maxSpeed / (2f * config.decel),
                 () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
             else if (Arg("-nucleoPilot"))
@@ -736,6 +744,7 @@ namespace Nucleo.World
                 StartEnding(c == EndingChoice.None ? EndingChoice.Sacrifice : c, rollOnly ? EndingPhase.Credits : EndingPhase.Scene);
             }
             if (tour.Count > 0) StartCoroutine(Tour());
+            StartRecordingIfAsked(); // -nucleoRecord (ZoneGame.Grabacion.cs)
             SettingsStore.ApplyDisplayAtStart();
             // Evidence of the Options screen: -nucleoOptions <row 0-6> opens it (over the title with -nucleoTitle, over
             // the running game with -nucleoPause) with that row chosen.
@@ -1742,6 +1751,15 @@ namespace Nucleo.World
             if (giant != null && giant.Motor.StompGrace > 0f) // pisoton.md § 3.6 stompGrace
             { if (Unattended) Debug.Log($"[Zone] hit ignored (stompGrace {giant.Motor.StompGrace:F2}) y={giant.transform.position.y:F2} hp={state.health}"); return; }
             // -nucleoInvulnerable (unattended checks only): the hit is logged, not taken
+            // -nucleoTanque (trailer boss shots): with -nucleoInvulnerable the hit IS taken (knockback, flash, a heart
+            // lost on the HUD), but a hit that would kill refills the hearts first, so the shot never ends in a death.
+            if (Arg("-nucleoInvulnerable") && Arg("-nucleoTanque"))
+            {
+                if (state.health <= amount) state.health = loadout.MaxHealth;
+                giant.TakeHit(fromX, amount); lastHurt = Time.time;
+                Debug.Log($"[Zone] hurt (tanque) from x={fromX:F1} at x={giant.transform.position.x:F1} hp={state.health} clock={ShotClock:F2}");
+                return;
+            }
             if (Arg("-nucleoInvulnerable")) { if (Time.time - lastHurt > 1f) { lastHurt = Time.time; NavHit(); Debug.Log($"[Zone] hit (invulnerable) room={room.Def.id} from x={fromX:F1} at x={giant.transform.position.x:F1} y={giant.transform.position.y:F1}"); } return; }
             giant.TakeHit(fromX, amount); lastHurt = Time.time;
             if (Unattended) Debug.Log($"[Zone] hurt from x={fromX:F1} at x={giant.transform.position.x:F1} y={giant.transform.position.y:F2} {giant.Motor.Action} hp={state.health}");
@@ -2057,7 +2075,7 @@ namespace Nucleo.World
 
         void Save()
         {
-            if (Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour") || Arg("-nucleoStoryShots")) return; // unattended runs never touch the player's save
+            if (Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour") || Arg("-nucleoStoryShots") || Recording) return; // unattended runs never touch the player's save
             try { File.WriteAllText(savePath, state.ToJson()); }
             catch (Exception e) { Debug.LogWarning("[Zone] save failed: " + e.Message); }
         }
@@ -2175,7 +2193,7 @@ namespace Nucleo.World
         /// <summary>The saved progress.</summary>
         public GameState State => state;
         /// <summary>True for unattended runs (pilots, captures): scripted lines advance by themselves.</summary>
-        public static bool Unattended => Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour") || Arg("-nucleoStoryShots");
+        public static bool Unattended => Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour") || Arg("-nucleoStoryShots") || Recording;
         // A scene holding the giant (chained in the cell, a cut): kept across the pause.
         bool sceneLock;
         /// <summary>Locks or frees the giant for a scripted moment.</summary>
@@ -2892,6 +2910,7 @@ namespace Nucleo.World
         void DrawGui()
         {
             if (room == null) return;
+            if (DrawCaptionCard()) return; // -nucleoCaption (ZoneGame.Grabacion.cs)
             if (title.Open) { title.Draw(!options.Open && !achievementsScreen.Open); options.Draw(); achievementsScreen.Draw(); return; }
             if (ending != null && ending.Phase == EndingPhase.Credits && credits != null)
             {
@@ -2914,7 +2933,7 @@ namespace Nucleo.World
                 return;
             }
             // under the cinema bars there is no HUD; it fades in after they slide out (prologo-escena.md, "Franjas")
-            if (Cinema.Hud > 0f)
+            if (Cinema.Hud > 0f && !NoHud) // -nucleoNoHud: press captures and the trailer
             {
                 PixelUi.Fade = Cinema.Hud;
                 PixelUi.Begin();
@@ -2923,9 +2942,17 @@ namespace Nucleo.World
                 PixelUi.End();
                 PixelUi.Fade = 1f;
             }
+            else if (NoHud && Arg("-nucleoBossHud") && Cinema.Hud > 0f) // trailer: the boss bar alone, no life or prompts
+            {
+                PixelUi.Begin();
+                DrawBossBarHud(PixelUi.Width, PixelUi.Height);
+                if (Arg("-nucleoLifeHud")) DrawLifeHud(state.health, false);
+                PixelUi.End();
+            }
             if (vetaScreen.Open) vetaScreen.Draw(loadout, vetaCatalog, state, Loc.RoomName(room.Def));
             if (rootScreen.Open) rootScreen.Draw(state, zones, room.Def.id, mapScreen);
             if (shopScreen.Open) shopScreen.Draw(shop, vetaCatalog, state);
+            if (showMap) InvTour();
             if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets, vetaCatalog, zones, abilityCatalog);
             if (talking != null) { PixelUi.Begin(); DrawDialogue(PixelUi.Width, PixelUi.Height); PixelUi.End(); }
             if (abilityPanel.Open) abilityPanel.Draw();
@@ -2939,6 +2966,35 @@ namespace Nucleo.World
                 edge?.DrawGui(PixelUi.Width, PixelUi.Height, Cinema.Bar);
                 PixelUi.End();
             }
+            DrawCaptionOver(); // -nucleoCaptionOver (ZoneGame.Grabacion.cs)
+        }
+
+        // The boss bar (BossBar): -nucleoBossBar <health>[,<ghost>] shows it at that health in any room (captures).
+        // With -nucleoNoHud it is drawn only if -nucleoBossHud is given too (the trailer's boss shots).
+        // The hearts, the chest core and the amber (top left); the HUD and the trailer's boss shots (-nucleoLifeHud).
+        void DrawLifeHud(int shownHealth, bool coreFull)
+        {
+            hudLife.Draw(4, 4, new HudLife.View
+            {
+                health = Mathf.Max(0, shownHealth), maxHealth = loadout.MaxHealth,
+                looseStones = HeartStones.Loose(state.heartStones, heartCfg), stonesPerHeart = heartCfg.fragmentsPerHeart,
+                hasCore = core != null, core = core != null ? core.Fill : 0f, coreFull = coreFull,
+                coreBeat = coreFull && Mathf.Repeat(Time.unscaledTime / Mathf.Max(0.1f, recCfg.coreFullPulse), 1f) < 0.5f,
+                coreDenied = Time.unscaledTime - gemDeniedAt < 0.25f,
+                amber = amberShown, amberFlash = amberFlashT > 0f,
+            });
+        }
+
+        void DrawBossBarHud(float W, float H)
+        {
+            // -nucleoBossBarBreak <s>: with -nucleoBossBar, the bar breaks at s (captures of the defeat).
+            if (bossBarArg != null && float.TryParse(ArgValue("-nucleoBossBarBreak", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float breakAt) && ShotClock >= breakAt)
+            {
+                float bk = (ShotClock - breakAt) / Mathf.Max(0.1f, bossBarCfg.breakSeconds);
+                if (bk < 1f) BossBar.DrawBreak(W, H, Loc.RoomName(room.Def), bk, bossBarCfg);
+            }
+            else if (bossBarArg != null) BossBar.DrawBar(W, H, Loc.RoomName(room.Def), bossBarArg[0], bossBarArg[1], bossBarArg[2] > 0f, bossBarCfg.Marks(ArgValue("-nucleoBossBarRoom", room.Def.id)), bossBarCfg);
+            else bossBar.Draw(W, H, guardian, Loc.RoomName(room.Def), room.Def.id);
         }
 
         void DrawHud(float W, float H)
@@ -2951,24 +3007,8 @@ namespace Nucleo.World
             int shownHealth = state.health;
             if (hudHitAt >= 0f && ShotClock >= hudHitAt) shownHealth--;
             if (hudHealAt >= 0f && ShotClock < hudHealAt) shownHealth--;
-            if (!showMap) hudLife.Draw(4, 4, new HudLife.View
-            {
-                health = Mathf.Max(0, shownHealth), maxHealth = loadout.MaxHealth,
-                looseStones = HeartStones.Loose(state.heartStones, heartCfg), stonesPerHeart = heartCfg.fragmentsPerHeart,
-                hasCore = core != null, core = core != null ? core.Fill : 0f, coreFull = coreFull,
-                coreBeat = coreFull && Mathf.Repeat(Time.unscaledTime / Mathf.Max(0.1f, recCfg.coreFullPulse), 1f) < 0.5f,
-                coreDenied = Time.unscaledTime - gemDeniedAt < 0.25f,
-                amber = amberShown, amberFlash = amberFlashT > 0f,
-            });
-            // The boss bar (BossBar): -nucleoBossBar <health>[,<ghost>] shows it at that health in any room (captures).
-            // -nucleoBossBarBreak <s>: with -nucleoBossBar, the bar breaks at s (captures of the defeat).
-            if (bossBarArg != null && float.TryParse(ArgValue("-nucleoBossBarBreak", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out float breakAt) && ShotClock >= breakAt)
-            {
-                float bk = (ShotClock - breakAt) / Mathf.Max(0.1f, bossBarCfg.breakSeconds);
-                if (bk < 1f) BossBar.DrawBreak(W, H, Loc.RoomName(room.Def), bk, bossBarCfg);
-            }
-            else if (bossBarArg != null) BossBar.DrawBar(W, H, Loc.RoomName(room.Def), bossBarArg[0], bossBarArg[1], bossBarArg[2] > 0f, bossBarCfg.Marks(ArgValue("-nucleoBossBarRoom", room.Def.id)), bossBarCfg);
-            else bossBar.Draw(W, H, guardian, Loc.RoomName(room.Def), room.Def.id);
+            if (!showMap) DrawLifeHud(shownHealth, coreFull);
+            DrawBossBarHud(W, H);
             if (roomTitleT > 0f)
             {
                 // The room's name, no box: the kit's ink rim and pixel drop shadow (PixelUi.TextOutlined,
@@ -3210,6 +3250,8 @@ namespace Nucleo.World
                 "costra" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 22.6f), S(PilotGiantInput.Kind.WalkTo, 35.2f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 4f) },
                 // G1: purify under the deep roots of the ceiling (they twitch and tighten without CARGA, contract with it).
                 "techo" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 22.6f), S(PilotGiantInput.Kind.WalkTo, 31f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 4f) },
+                // Trailer shots (tools/press/trailer.sh): any steps from the command line, -nucleoGuion "Wait:0.5,WalkTo:30,Stomp:0.4".
+                "guion" => ParseGuion(ArgValue("-nucleoGuion", "")),
                 _ => new(),
             };
         }

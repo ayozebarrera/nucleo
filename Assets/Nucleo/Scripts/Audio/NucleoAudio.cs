@@ -147,12 +147,17 @@ namespace Nucleo.Audio
             Current = this;
         }
 
+        /// <summary>Raised for every world one-shot with the clip, its mix volume (without the player's own setting, so
+        /// a muted run reports it too) and where it plays. The press recording (-nucleoRecord) writes them down.</summary>
+        public static event System.Action<string, float, Vector3> Played;
+
         /// <summary>Plays a one-shot. <paramref name="name"/> is a clip name or a variant prefix (a random variant is
         /// picked, never the same one twice in a row). Pitch varies by up to ±<paramref name="pitchJitter"/>.</summary>
         public void Play(string name, Vector3 at, float volume = 1f, float pitchJitter = 0.05f)
         {
             var clip = Pick(name);
             if (clip == null) return;
+            Played?.Invoke(clip.name, volume * sfxVolume, at);
             PlayClip(name, clip, at, volume * sfxVolume * UserSfx, pitchJitter, spatialBlend);
         }
 

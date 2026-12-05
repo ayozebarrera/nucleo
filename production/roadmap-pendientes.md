@@ -120,6 +120,10 @@
 
 - Disco: se borraron el DerivedData de Xcode y las copias viejas de Builds; quedan 25 GB libres. El swap ocupa 8 GB y se libera al reiniciar el Mac. Trabajar con un solo agente a la vez.
 
+- **Material de prensa** (rama `trailer`, 2026-12-05): 33 capturas sin HUD en `production/press/capturas` (manifiesto
+  `tools/qa/galeria-prensa.txt`) y el tráiler `production/press/trailer.mp4` (73 s; `tools/press/trailer.sh`, planos en
+  `tools/press/trailer-planos.txt`). Versiones inglesa y vertical en la misma carpeta, fuera de git por tamaño.
+
 ## 4. Que juegue o escuche el desarrollador
 
 - **[jugar/escuchar]** Dificultad de los jefes y el tope de 2 golpes útiles por hueco.
@@ -131,6 +135,7 @@
 - **[jugar/escuchar]** Salpicadura del agua, ya rebajada: probada con test, no vista en el juego.
 - **[jugar/escuchar]** Escalada nueva del gólem (aprobada en capturas) y las lianas que ya no acaban en el aire.
 - **[jugar/escuchar]** El campamento: el amigo de pie o sentado.
+- **[jugar/escuchar]** Tráiler: la mezcla de música (tema de la Grieta → jefe Sombra → tema del final) no está escuchada; ritmo y planos, a su gusto.
 
 - **[jugar/escuchar]** Lo nuevo de la noche del 2026-12-05:
   - Salas nuevas de las tandas A–C: F2, F8, K6, K8, K3, S5, F4, M2, S3, H2, R6, L11 y L12.

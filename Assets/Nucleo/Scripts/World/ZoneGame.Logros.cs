@@ -145,7 +145,7 @@ namespace Nucleo.World
 
         void DrawAchievementToast()
         {
-            if (title.Open) return;
+            if (title.Open || NoHud) return;
             achToast.Draw();
         }
     }

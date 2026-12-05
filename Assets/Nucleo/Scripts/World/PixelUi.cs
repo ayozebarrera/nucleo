@@ -927,12 +927,15 @@ namespace Nucleo.World
         /// Draws a big title: the letters at scale 1 with an amber gradient, a stone-dark outline and a crack of light,
         /// baked once into a texture and drawn at <paramref name="scale"/>, centred on <paramref name="cx"/>.
         /// </summary>
-        public static void Title(float cx, float y, string s, int scale, float brightness = 1f)
+        public static void Title(float cx, float y, string s, int scale, float brightness = 1f, float alpha = 1f)
         {
             if (!titles.TryGetValue(s, out var tex) || tex == null) titles[s] = tex = BakeTitle(s);
             float w = tex.W * scale, h = tex.H * scale;
-            tex.Draw(new Rect(Mathf.Round(cx - w / 2f), Mathf.Round(y), w, h), 1f, brightness);
+            tex.Draw(new Rect(Mathf.Round(cx - w / 2f), Mathf.Round(y), w, h), alpha, brightness);
         }
+
+        /// <summary>Size in game pixels of <see cref="Title"/> for <paramref name="s"/> at <paramref name="scale"/>.</summary>
+        public static Vector2Int TitleSize(string s, int scale) => new((Measure(s) + 4) * scale, (LineHeight + 3) * scale);
 
         static readonly Dictionary<string, (Art stone, Art core)> carved = new();
         const int CarveRes = 5; // the carved title is baked at 5 texels per font pixel: a bevel, the stone face and a 1-texel core seam
