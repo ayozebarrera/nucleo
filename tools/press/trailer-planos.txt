@@ -22,10 +22,10 @@ plano|03-campamento|G1|@G|0.8|4b|i0.15o0.15|-nucleoFeet 7,15 -nucleoFlags campam
 plano|04-grieta|G2|@G|0.8|3b|i0.15o0.15|-nucleoFeet 2,13 -nucleoPilot guion -nucleoGuion JumpAt:7,WalkTo:25
 plano|05-raiz-madre|G6|@B|0.3|5b|i0.15o1.2|-nucleoPurified G6 -nucleoLifeAge 3 -nucleoFlags G11:boss -nucleoLifeNear -nucleoFeet 33,11 -nucleoPilot guion -nucleoGuion WalkLeftTo:2
 negro|n1|0.333
-# --- Acto 2: pista B compuesta para el tráiler (tools/audio/synth/gen_trailer_b.py, 150 BPM, compases de 1,6 s): zonas y mapa
+# --- Acto 2: pista C compuesta para el tráiler (tools/audio/synth/gen_trailer_c.py, 1800/13 BPM, un pulso = 13 fotogramas, compases de 1,73 s): zonas y mapa
 # 1-10, habilidades e inventario 11-18, rastros 19-20 (respiro, riser y un pulso de silencio), jefes 21-30, el mundo 31-34;
 # el golpe final cae en el compás 35 con el título, la música cae en unos 2 s y queda el zumbido grave del núcleo
-musica|b|@trailer_b|0|0|0.02|150
+musica|b|@trailer_c|0|0|0.02|138.4615384615
 plano|10-z-bosque|B7|@B|0.6|5b|-|-nucleoPurified B7 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags B10:boss -nucleoFeet 8,18 -nucleoPilot guion -nucleoGuion WalkTo:50 -nucleoCaptionOver press.trailer.zonas -nucleoCaptionFor 2.0 -nucleoLabel @zone
 plano|11-z-lagos|L1|@L|0.6|5b|-|-nucleoFeet 19,14 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:24,WalkTo:44 -nucleoLabel @zone
 plano|12-z-aguas|M6|@M|0.4|5b|-|-nucleoPurified M6 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags M3:boss -nucleoFeet 26,10 -nucleoPilot guion -nucleoGuion WalkTo:42 -nucleoLabel @zone

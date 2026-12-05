@@ -102,6 +102,9 @@ namespace Nucleo.World
         {
             var ta = Resources.Load<TextAsset>(Resource);
             Def = TitleLookDef.FromJson(ta != null ? ta.text : null);
+            // -nucleoTitleCentered (the trailer's closing logo, tools/press/trailer.sh): the letters in the middle of the
+            // grid, both ways, since there is no menu under them.
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nucleoTitleCentered") >= 0) Def.pivotPx = new[] { 320f, 180f };
             var model = !string.IsNullOrEmpty(Def.model) ? Resources.Load<TextAsset>(Def.model) : null;
             gameObject.SetActive(false);
             if (model == null) { Debug.LogWarning($"[Title] no model {Def.model}"); return; }

@@ -18,15 +18,14 @@
 set -euo pipefail
 export LC_ALL=C # decimal points for bc, printf and ffmpeg
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APP="$ROOT/Builds/macOS-test/Nucleo.app"; LANG_ARG=es; ONLY=""; SKIP=0; KEEP=0; VERT=0
+APP="$ROOT/Builds/macOS-test/Nucleo.app"; PLAN="$ROOT/tools/press/trailer-planos.txt"; LANG_ARG=es; ONLY=""; SKIP=0; KEEP=0; VERT=0
 OUT="$ROOT/production/press/trailer.mp4"
 FF=/opt/homebrew/bin/ffmpeg; FP=/opt/homebrew/bin/ffprobe
 while [[ $# -gt 0 ]]; do case "$1" in
-  --app) APP="$2"; shift;; --lang) LANG_ARG="$2"; shift;; --only) ONLY="$2"; shift;; --out) OUT="$2"; shift;;
+  --app) APP="$2"; shift;; --lang) LANG_ARG="$2"; shift;; --only) ONLY="$2"; shift;; --out) OUT="$2"; shift;; --plan) PLAN="$2"; shift;;
   --skip-record) SKIP=1;; --keep) KEEP=1;; --vertical) VERT=1;;
   *) echo "unknown argument $1" >&2; exit 1;;
 esac; shift; done
-PLAN="$ROOT/tools/press/trailer-planos.txt"
 WORK="$ROOT/Builds/press-tmp"; FRAMES="$WORK/frames"; SEG="$WORK/seg-$LANG_ARG"
 # shots that carry text are recorded per language
 fdir() { if [[ "$2" == *-nucleoCaptionOver* || "$2" == *-nucleoLabel* || "$2" == *-nucleoBossHud* || "$2" == *-nucleoMap* ]]; then echo "$FRAMES/$1-$LANG_ARG"; else echo "$FRAMES/$1"; fi; }
@@ -73,7 +72,7 @@ if [[ $SKIP -eq 0 ]]; then
           -nucleoRecord "$dir" "$rs" -nucleoRecordFrom "$from" ;;
       titulo)
         echo "titulo $name"
-        launch "$dir.log" -nucleoTitle -nucleoTitleNoMenu -nucleoNoHud -nucleoRecord "$dir" "$rs" -nucleoRecordFrom "$from" ;;
+        launch "$dir.log" -nucleoTitle -nucleoTitleNoMenu -nucleoTitleCentered -nucleoNoHud -nucleoRecord "$dir" "$rs" -nucleoRecordFrom "$from" ;;
     esac
     n=$(find "$dir" -name '*.jpg' | wc -l | tr -d ' ')
     echo "  $n frames"
@@ -176,7 +175,7 @@ ln=$("$FF" -nostdin -hide_banner -i "$SEG/mix.wav" -af loudnorm=I=-16:TP=-1.5:LR
 mi=$(sed -n 's/^input_i://p' <<< "$ln"); mtp=$(sed -n 's/^input_tp://p' <<< "$ln"); mlra=$(sed -n 's/^input_lra://p' <<< "$ln")
 mth=$(sed -n 's/^input_thresh://p' <<< "$ln"); moff=$(sed -n 's/^target_offset://p' <<< "$ln")
 "$FF" -nostdin -loglevel error -y -i "$SEG/mix.wav" -af \
-  "loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=$mi:measured_TP=$mtp:measured_LRA=$mlra:measured_thresh=$mth:offset=$moff:linear=true,aresample=48000" \
+  "loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=$mi:measured_TP=$mtp:measured_LRA=$mlra:measured_thresh=$mth:offset=$moff:linear=true,alimiter=limit=0.75:level=false:attack=2:release=60,aresample=48000" \
   -c:a aac -b:a 192k "$SEG/music.m4a"
 "$FF" -nostdin -loglevel error -y -i "$SEG/video.mp4" -i "$SEG/music.m4a" -map 0:v -map 1:a -c:v copy -c:a copy \
   -shortest -movflags +faststart "$OUT"
