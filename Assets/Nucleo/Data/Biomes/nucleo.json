@@ -448,6 +448,58 @@
    "noOutline": true,
    "rim": 0.2,
    "band": "mid"
+  },
+  {
+   "name": "heartShell",
+   "colors": [
+    "4b1b15",
+    "722920",
+    "9b382b",
+    "c04a30"
+   ],
+   "mask": "",
+   "emission": "ff4a1c",
+   "emissionK": 0.18,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.8,
+   "band": "far",
+   "note": "arte-final: the cracked stone shell and arteries of the giant's heart (N3, RoomDressing.Heart.cs); a faint emission: the stone lit red by the core, and it beats"
+  },
+  {
+   "name": "heartCore",
+   "colors": [
+    "5a1006",
+    "c83a14",
+    "ff7a2a",
+    "ffd08a"
+   ],
+   "mask": "",
+   "emission": "ff6a24",
+   "emissionK": 0.9,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "note": "arte-final: the heart's core and the crystals bursting out of it; emissive, so it beats with _NucleoBeat"
+  },
+  {
+   "name": "heartVein",
+   "colors": [
+    "6a1a08",
+    "d04a18",
+    "ff8a3a",
+    "ffd090"
+   ],
+   "mask": "",
+   "emission": "ff6a2a",
+   "emissionK": 1.2,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "note": "arte-final: veins of light from the heart over the rock (N3) and from the door of N2 (N1); they beat"
   }
  ],
  "slots": [
@@ -907,6 +959,80 @@
    "minH": 1,
    "maxH": 2,
    "note": "N2 (salas-flojas-6): more embers in the air"
+  },
+  {
+   "slot": "far.heart@latido",
+   "models": [],
+   "material": "heartShell",
+   "leaves": "heartCore",
+   "density": 1.0,
+   "minH": 3.8,
+   "maxH": 3.8,
+   "xFrom": 0.55,
+   "xTo": 0.75,
+   "note": "arte-final: N3's heart of the giant, far behind the altar (minH = radius); RoomDressing.Heart.cs"
+  },
+  {
+   "slot": "back.veins@latido",
+   "models": [],
+   "material": "heartVein",
+   "leaves": "",
+   "density": 1.25,
+   "minH": 7,
+   "maxH": 14,
+   "note": "arte-final: veins of light running from the heart over the rock"
+  },
+  {
+   "slot": "air.underglow@latido",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 1.0,
+   "maxH": 1.0,
+   "note": "arte-final: the heart's light rising from below the floor"
+  },
+  {
+   "slot": "air.fireflies@latido",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 3.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "arte-final: embers rising round the heart"
+  },
+  {
+   "slot": "back.veins@antecamara",
+   "models": [],
+   "material": "heartVein",
+   "leaves": "",
+   "density": 0.9,
+   "minH": 20,
+   "maxH": 34,
+   "xFrom": 0.0,
+   "xTo": 1.0,
+   "note": "arte-final: N1 almost black: veins of the heart's light come from the door of N2 (right) and lead toward it"
+  },
+  {
+   "slot": "air.underglow@antecamara",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.5,
+   "minH": 0.6,
+   "maxH": 0.6,
+   "note": "arte-final: a faint glow from below in N1, fainter than N3"
+  },
+  {
+   "slot": "air.fog@latido",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 0.0,
+   "minH": 1,
+   "maxH": 2,
+   "note": "arte-final: no pale fog banks on N3's floor: the heart's light rises from below there (air.underglow)"
   }
  ],
  "grassDensity": 0.0,

@@ -144,6 +144,31 @@
     "colorK": 0.75,
     "far": 0.6
    }
+  },
+  {
+   "room": "N1",
+   "follow": false,
+   "note": "arte-final (2026-12-05): N1 was almost black; a wide red pool toward the door of N2 (right), dimmer than N2's and N3's heart",
+   "light": {
+    "at": [
+     28.0,
+     8.0,
+     0.0
+    ],
+    "radius": [
+     30.0,
+     14.0
+    ],
+    "edge": 0.6,
+    "exposure": 1.15,
+    "lift": 0.015,
+    "rim": 0.6,
+    "rimGap": 0.8,
+    "steps": 3,
+    "color": "ff6a34",
+    "colorK": 0.35,
+    "far": 0.8
+   }
   }
  ]
 }

@@ -198,6 +198,8 @@
     { "biome": "hornos", "cured": [{"species": "salamandra-pared", "per30m": 2.5}], "debris": { "kind": "grit", "colors": ["b8813f", "f5b45c", "ffd89a", "fff1c4"], "pebbleColors": ["5f5a5c", "837b75"] },
       "life": [ { "species": "salamandra", "per30m": 1.5 }, { "species": "salamandra-pared", "per30m": 1.5 },
                 { "species": "escarabajo-brasa", "per30m": 1.0 }, { "species": "murcielago", "per30m": 0.6, "where": "interior" } ] },
+    { "biome": "pozo", "debris": { "kind": "dust", "colors": ["5a4e43", "7a6b5c", "a99f8f"], "pebbleColors": ["5f5a5c", "837b75"] },
+      "life": [ { "species": "salamandra-pared", "per30m": 1.0 }, { "species": "escarabajo-brasa", "per30m": 1.0 } ] },
     { "biome": "nucleo", "debris": { "kind": "grit", "colors": ["b8813f", "f5b45c", "ffd89a"], "pebbleColors": ["5f5a5c", "837b75"] },
       "life": [ { "species": "salamandra-pared", "per30m": 1.0 }, { "species": "escarabajo-brasa", "per30m": 1.0 } ] },
     { "biome": "ruinas", "cured": [{"species": "vencejo-ruinas", "per30m": 3.0}], "debris": { "kind": "dust", "colors": ["837b75", "a99f8f", "c9c0b0"], "pebbleColors": ["5f5a5c", "837b75"] },

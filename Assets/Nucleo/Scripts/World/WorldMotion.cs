@@ -35,6 +35,7 @@ namespace Nucleo.World
         string biome = "";
         bool sky;
         float depth, heart, clock;
+        bool peak;
         MotionRng rng;
         EventClock windClock, eruptClock, bubbleClock, rockClock, beatClock;
         MotionBits bits;
@@ -156,7 +157,14 @@ namespace Nucleo.World
                 foreach (var tr in room.GetComponentsInChildren<Transform>(true))
                     if (tr.name == "Lily" || tr.name == "Glint") floaters.Add((tr, tr.localPosition));
             if (cfg.rockfall.In(biome, sky)) rockClock = Clock(cfg.rockfall, "rockfall");
-            if (heart > 0f && cfg.heartbeat.In(biome, sky)) beatClock = Clock(cfg.heartbeat, "heartbeat");
+            peak = cfg.heartbeat.IsPeak(room.Def.id);
+            if (heart > 0f && cfg.heartbeat.In(biome, sky))
+            {
+                var hb = cfg.heartbeat;
+                // the heart's own room (arte-final): it beats more often there
+                beatClock = Clock(peak && hb.peakEvery != null && hb.peakEvery.Length >= 2
+                    ? new MotionEventDef { biomes = hb.biomes, cavesOnly = hb.cavesOnly, every = hb.peakEvery, first = hb.first } : hb, "heartbeat");
+            }
             Debug.Log($"[Mundo] room {room.Def.id} biome={biome} depth={depth:F2} heart={heart:F2} wind={windClock != null} eruption={eruptClock != null} sites={sites.Count} halos={halos.Count} breath={cfg.breath.In(biome, sky)} rockfall={rockClock != null} beat={beatClock != null}");
         }
 
@@ -418,7 +426,7 @@ namespace Nucleo.World
             float before = beatT;
             beatT += dt;
             if (before < h.second && beatT >= h.second && h.shake > 0f && heart >= h.shakeFrom) game.Shake(h.shake * heart * h.secondK);
-            float b = MotionCurves.Beat(beatT, h.second, h.secondK, h.decay) * heart * h.glow;
+            float b = MotionCurves.Beat(beatT, h.second, h.secondK, h.decay) * heart * h.glow * (peak ? h.peakGlow : 1f);
             var c = NucleoPalette.Hex(h.color).linear;
             Shader.SetGlobalVector(BeatId, new Vector4(c.r, c.g, c.b, b));
             // the room takes a little red light with each beat (behind the play plane, round the golem)
@@ -426,7 +434,7 @@ namespace Nucleo.World
             if (beatGlow != null)
             {
                 beatGlow.transform.position = game.Giant.transform.position + new Vector3(0f, 2f, 1.6f);
-                beatGlowMat.SetFloat(IntensityId, h.roomGlow * MotionCurves.Beat(beatT, h.second, h.secondK, h.decay) * heart);
+                beatGlowMat.SetFloat(IntensityId, h.roomGlow * (peak ? h.peakRoomGlow : 1f) * MotionCurves.Beat(beatT, h.second, h.secondK, h.decay) * heart);
             }
             if (beatT > h.second + 2f) { beatT = -1f; Shader.SetGlobalVector(BeatId, Vector4.zero); if (beatGlowMat != null) beatGlowMat.SetFloat(IntensityId, 0f); }
         }

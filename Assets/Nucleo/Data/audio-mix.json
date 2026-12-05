@@ -6,7 +6,7 @@
   "campBed": "camp_fire", "campBedVolume": 0.6,
   "titleMusic": "prologue_theme", "titleBed": "title_night", "titleBedVolume": 0.8,
   "regenSound": "regen_tick", "regenVolume": 0.6,
-  "_music": "zone -> theme, room overrides (empty music = silence), boss room -> phase 1 / phase 2 (from boss phase phase2At); mezcla.md does not ask for silence in rest or altar rooms, so roomMusic is empty; the zone key is the zone's biome (El Pozo uses the nucleo biome, so it plays theme_nucleo)",
+  "_music": "zone -> theme, room overrides (empty music = silence), boss room -> phase 1 / phase 2 (from boss phase phase2At); mezcla.md does not ask for silence in rest or altar rooms, so roomMusic is empty; the zone key is the zone's biome (El Pozo has its own biome since arte-final, 2026-12-05, and keeps theme_nucleo)",
   "defaultZoneMusic": "theme_grieta",
   "zoneMusic": [
     { "zone": "pueblo", "music": "prologue_theme" },
@@ -18,6 +18,7 @@
     { "zone": "aguas", "music": "theme_aguas" },
     { "zone": "sima", "music": "theme_sima" },
     { "zone": "cornisa", "music": "theme_cornisa" },
+    { "zone": "pozo", "music": "theme_nucleo" },
     { "zone": "nucleo", "music": "theme_nucleo" }
   ],
   "_zoneMusicCured": "design/narrativa/mundo-vivo.md A.3: the living variant of each theme once its zone is cured (same tempo and key, one layer more; tools/audio/synth/gen_mundo_vivo.py). El Pozo and El Nucleo have none (the ending has its own music). A missing clip keeps the zone's theme.",
