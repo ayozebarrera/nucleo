@@ -39,15 +39,28 @@ namespace Nucleo.World
             var holder = new GameObject("CorruptVeins").transform;
             holder.SetParent(transform, false);
             var lip = VeinMat(cfg.lip, Vector2.zero, cfg);
-            var glows = new Material[origins.Count];
-            for (int o = 0; o < origins.Count; o++) glows[o] = VeinMat(cfg.glow, CorruptVeinGrowth.Pulse(seed, o, cfg), cfg);
-            // every lip behind every glow: where a branch leaves its trunk the light runs on unbroken
+            var still = VeinMat(cfg.body, Vector2.zero, cfg); // twigs: dark cracks, no pulse
+            var core = VeinMat(cfg.core, Vector2.zero, cfg);
+            var bodies = new Material[origins.Count];
+            for (int o = 0; o < origins.Count; o++) bodies[o] = VeinMat(cfg.body, CorruptVeinGrowth.Pulse(seed, o, cfg), cfg);
+            // layers from the back: every lip, then every body, then the trunks' cores, so where a branch leaves its
+            // trunk the crack runs on unbroken
             foreach (var v in veins)
             {
                 var lipW = new List<float>(v.widths.Count);
                 foreach (var w in v.widths) lipW.Add(w * cfg.lipK);
                 AddVein(holder, "CorruptVeinLip", ProcMesh.VeinStrip(v.points, lipW, v.dist, cfg.z), lip);
-                AddVein(holder, "CorruptVein", ProcMesh.VeinStrip(v.points, v.widths, v.dist, cfg.z - 0.01f), glows[v.origin]);
+                AddVein(holder, "CorruptVein", ProcMesh.VeinStrip(v.points, v.widths, v.dist, cfg.z - 0.01f), v.level < cfg.pulseLevels ? bodies[v.origin] : still);
+                if (v.level != 0) continue;
+                // the glowing core: thin, and only near the origin, thinning out to nothing
+                var cp = new List<Vector2>(); var cw = new List<float>(); var cd = new List<float>();
+                for (int i = 0; i < v.points.Count; i++)
+                {
+                    float t = (v.dist[i] - v.dist[0]) / Mathf.Max(0.1f, cfg.coreLength);
+                    if (t >= 1f) break;
+                    cp.Add(v.points[i]); cw.Add(v.widths[i] * cfg.coreK * (1f - t)); cd.Add(v.dist[i]);
+                }
+                if (cp.Count >= 2) AddVein(holder, "CorruptVeinCore", ProcMesh.VeinStrip(cp, cw, cd, cfg.z - 0.02f), core);
             }
         }
 

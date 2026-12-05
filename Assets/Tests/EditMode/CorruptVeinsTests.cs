@@ -99,6 +99,21 @@ namespace Nucleo.Tests
                             Assert.That(Cross(v[i].points[a], v[i].points[a + 1], v[j].points[b], v[j].points[b + 1]), Is.False, $"vein {i} crosses vein {j}");
         }
 
+        [Test] public void Grow_ThinSlab_ShortForkedCrack_NotABar()
+        {
+            // M3: a one-metre slab over water (air above and below)
+            static bool Slab(int x, int y) => x < 0 || x >= W || y == 5;
+            var cfg = Cfg();
+            var v = CorruptVeinGrowth.Grow(Slab, W, H, new[] { new VeinOrigin(new Vector2(15.5f, 6f), 3) }, Radius, Seed, cfg);
+            Assert.That(v.FindAll(x => x.level == 0).Count, Is.GreaterThan(0), "a crack under the boss");
+            foreach (var x in v)
+            {
+                if (x.level == 0) Assert.That(x.Length, Is.LessThanOrEqualTo(cfg.shallowRun + cfg.step * 2f), "short, never a bar along the slab");
+                else Assert.That(x.Length, Is.LessThanOrEqualTo(cfg.forkLength + 1e-3f), "forks are short");
+            }
+            Assert.That(v.FindAll(x => x.level == 1).Count, Is.GreaterThan(0), "and forked");
+        }
+
         [Test] public void Grow_PulseDistance_GrowsOutFromTheOrigin()
         {
             foreach (var x in GrowFrom(new VeinOrigin(Crust, 1)))
@@ -144,9 +159,12 @@ namespace Nucleo.Tests
             var ta = Resources.Load<TextAsset>("venas-corrupcion");
             Assert.That(ta, Is.Not.Null);
             var cfg = JsonUtility.FromJson<CorruptVeinConfig>(ta.text);
-            foreach (var hex in new[] { cfg.lip, cfg.glow, cfg.warm, cfg.hot })
+            foreach (var hex in new[] { cfg.lip, cfg.body, cfg.warm, cfg.hot, cfg.core })
                 Assert.That(Array.IndexOf(NucleoPalette.Corrupt, hex), Is.GreaterThanOrEqualTo(0), hex + " is not a corruption palette step");
             Assert.That(cfg.trunkWidth * cfg.branchWidth, Is.LessThan(cfg.trunkWidth));
+            // calm at rest: nothing near white (the zone grading washes the top steps to lavender)
+            foreach (var hex in new[] { cfg.lip, cfg.body, cfg.warm, cfg.hot, cfg.core })
+                Assert.That(Array.IndexOf(NucleoPalette.Corrupt, hex), Is.LessThan(Array.IndexOf(NucleoPalette.Corrupt, "f29be6")), hex);
             Assert.That(cfg.minDepth, Is.LessThan(cfg.trunkDepth));
             Assert.That(cfg.pulseEveryMin, Is.LessThanOrEqualTo(cfg.pulseEveryMax));
         }

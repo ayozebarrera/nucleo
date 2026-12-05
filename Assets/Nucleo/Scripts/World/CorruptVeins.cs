@@ -17,14 +17,12 @@ namespace Nucleo.World
         public int maxOrigins = 3;
         /// <summary>Origins closer than this to one already taken share its veins.</summary>
         public float mergeDistance = 7f;
-        /// <summary>A feature at least this tall (m) grows veins from its head as well as its foot.</summary>
-        public float tallFeature = 5f;
         /// <summary>Trunks per origin (one along the rock each way).</summary>
         public int trunksPerOrigin = 2;
         /// <summary>How far from an origin (m) its trunk may start: farther and the origin grows nothing.</summary>
         public float anchorSearch = 6f;
         /// <summary>A trunk's length: this share of the corruption's radius, kept between min and max.</summary>
-        public float trunkPerRadius = 0.85f, trunkMin = 6f, trunkMax = 13f;
+        public float trunkPerRadius = 0.6f, trunkMin = 5f, trunkMax = 9f;
         /// <summary>Where along its trunk each of the two branches leaves (share of the trunk's length) and their length
         /// against the trunk; where a branch's twig leaves and its length against the branch.</summary>
         public float branchAt0 = 0.3f, branchAt1 = 0.62f, branchShare = 0.38f, twigAt = 0.5f, twigShare = 0.45f;
@@ -32,23 +30,31 @@ namespace Nucleo.World
         public float branchTurn = 42f, twigTurn = 35f;
         /// <summary>Walk: step (m), largest turn per step (degrees), how deep under the rock's surface (m) a trunk, a
         /// branch and a twig keep, and the least depth anything may come to the air (so no vein crosses a silhouette).</summary>
-        public float step = 0.45f, maxTurn = 24f, trunkDepth = 0.8f, branchDepth = 1.5f, twigDepth = 2.0f, minDepth = 0.35f;
-        /// <summary>A crack is never a ruled line: the depth it keeps swells and shrinks by this share along a wave this
-        /// long (m), each vein on its own phase.</summary>
-        public float wobble = 0.45f, wobbleLength = 4.5f;
+        public float step = 0.45f, maxTurn = 24f, trunkDepth = 0.5f, branchDepth = 1.0f, twigDepth = 1.4f, minDepth = 0.3f;
+        /// <summary>A crack is never a ruled line nor a wave: it goes in runs of jogRunMin to jogRunMax steps, each with
+        /// its own lean (jogWeight) and a depth off the one it wants by up to this share, picked at random (seeded).</summary>
+        public float wobble = 0.45f;
+        public int jogRunMin = 2, jogRunMax = 5;
         /// <summary>A vein squeezed in thin rock (no way on deeper than this share of the depth it wants) goes on for at most this
         /// many metres: a thin slab over water carries a short crack, never a tube along its length.</summary>
-        public float shallowK = 0.75f, shallowRun = 2.5f;
+        public float shallowK = 1.4f, shallowRun = 1.8f;
+        /// <summary>Length (m) of a branch or twig forking off in thin rock.</summary>
+        public float forkLength = 0.9f;
         /// <summary>No vein comes nearer than this (m) to another, except where it leaves its parent: they never cross.</summary>
         public float clearance = 0.7f;
         /// <summary>Walk weights: holding the depth, keeping straight, going away from the origin, and the crack's jog.</summary>
-        public float depthWeight = 1.6f, turnWeight = 0.35f, awayWeight = 0.8f, jogWeight = 0.6f;
+        public float depthWeight = 1.6f, turnWeight = 0.35f, awayWeight = 0.8f, jogWeight = 0.5f;
         /// <summary>Half-width (m) of the glow at a trunk's root; a branch's and a twig's root against the parent's width
         /// where they leave; how much every vein thins to its tip; the dark lip's half-width against the glow's.</summary>
-        public float trunkWidth = 0.15f, branchWidth = 0.7f, twigWidth = 0.7f, taper = 0.4f, lipK = 1.9f;
-        /// <summary>The colours (exact palette steps, NucleoPalette.Corrupt): the dark lip, the glow at rest, and the two
-        /// steps the pulse lifts it to (behind the front, at the front).</summary>
-        public string lip = "1a0d1f", glow = "d055c9", warm = "f29be6", hot = "ffd6f7";
+        public float trunkWidth = 0.16f, branchWidth = 0.7f, twigWidth = 0.7f, taper = 0.22f, lipK = 1.7f;
+        /// <summary>The colours (exact palette steps, NucleoPalette.Corrupt). A vein is mostly a dark crack: the lip, then
+        /// its body; the pulse lifts the body two steps (behind the front, at the front) as it passes. Only the trunk has
+        /// a thin glowing core, and only near its origin.</summary>
+        public string lip = "1a0d1f", body = "4a2156", warm = "9c3c9e", hot = "d055c9", core = "d055c9";
+        /// <summary>The core: its half-width against the body's, and how far (m) from the origin it reaches, thinning out.</summary>
+        public float coreK = 0.45f, coreLength = 5f;
+        /// <summary>Twigs are dark cracks only (lip and body, no pulse beyond this level).</summary>
+        public int pulseLevels = 2;
         /// <summary>The pulse: speed (m/s) out from the origin, the band's length (m), and the time between pulses (s),
         /// each origin its own between min and max and its own phase, so a room's veins never beat together.</summary>
         public float pulseSpeed = 5f, pulseBand = 2.4f, pulseEveryMin = 3.4f, pulseEveryMax = 4.6f;
@@ -268,6 +274,7 @@ namespace Nucleo.World
             float depth, float widthK, int level, Vector2 origin, int seed, CorruptVeinConfig cfg)
         {
             var pv = veins[parent];
+            if (pv.points.Count < 3) return -1; // a spur has no room for a twig
             int i = Mathf.Clamp(Mathf.RoundToInt((pv.points.Count - 1) * at), 1, pv.points.Count - 2);
             var p = pv.points[i];
             var heading = (pv.points[i + 1] - pv.points[i - 1]).normalized;
@@ -276,11 +283,25 @@ namespace Nucleo.World
             Vector2 l = Rot(turn), r = Rot(-turn);
             var dir = Depth(solid, p + l * 1.2f) >= Depth(solid, p + r * 1.2f) ? l : r;
             var v = new VeinBranch { level = level, origin = pv.origin, parent = parent };
-            Walk(solid, w, h, veins, v, p, dir, pv.dist[i], len, depth, pv.widths[i] * widthK, origin, seed, cfg);
-            if (v.points.Count < 3) return -1;
-            // squeezed in thin rock all along (a slab over water): no branch there, it would only thicken the trunk into a smear
+            // never shorter than a few steps: a twig off a branch cut short by its neighbours still shows
+            Walk(solid, w, h, veins, v, p, dir, pv.dist[i], Mathf.Max(len, cfg.step * 2.5f), depth, pv.widths[i] * widthK, origin, seed, cfg);
+            // in thin rock (a slab over water) a single step is enough: a short spur off the crack
+            float roomHere = 0f;
+            for (int ri = 0; ri < 8; ri++) { float ra = ri * Mathf.PI / 4f; roomHere = Mathf.Max(roomHere, Depth(solid, p + new Vector2(Mathf.Cos(ra), Mathf.Sin(ra)))); }
+            bool thin = roomHere < depth * cfg.shallowK;
+            if (v.points.Count < (thin ? 2 : 3)) return -1;
+            // squeezed in thin rock all along (a slab over water): only a short fork, never a second line along the trunk
             float deepest = 0f; foreach (var q in v.points) deepest = Mathf.Max(deepest, Depth(solid, q));
-            if (deepest < depth * cfg.shallowK) return -1;
+            if (deepest < depth * cfg.shallowK)
+            {
+                int keep = Mathf.Max(3, Mathf.RoundToInt(cfg.forkLength / cfg.step) + 1);
+                if (v.points.Count > keep)
+                {
+                    v.points.RemoveRange(keep, v.points.Count - keep); v.dist.RemoveRange(keep, v.dist.Count - keep);
+                    v.widths.Clear();
+                    for (int k = 0; k < keep; k++) v.widths.Add(pv.widths[i] * widthK * Mathf.Lerp(1f, cfg.taper, k / (keep - 1f)));
+                }
+            }
             veins.Add(v);
             return veins.Count - 1;
         }
@@ -288,12 +309,14 @@ namespace Nucleo.World
         /// <summary>
         /// Walks a vein from <paramref name="from"/> along <paramref name="dir"/> for up to <paramref name="len"/> m:
         /// each step picks, among headings within <see cref="CorruptVeinConfig.maxTurn"/>, the one that best keeps
-        /// <paramref name="depth"/> under the surface, goes on straight and away from the origin, with a small jog.
+        /// <paramref name="depth"/> under the surface, goes on straight and away from where it leaves, with an irregular jog.
         /// </summary>
         static void Walk(Func<int, int, bool> solid, int w, int h, List<VeinBranch> others, VeinBranch v, Vector2 from, Vector2 dir, float dist0, float len,
             float depth, float width0, Vector2 origin, int seed, CorruptVeinConfig cfg)
         {
-            float wobblePhase = Hash01(seed, 3) * Mathf.PI * 2f;
+            // the crack's character: runs of a few steps, each with its own lean to one side and its own depth, picked
+            // at random (seeded) so the jogs are irregular, never a wave
+            int runLeft = 0; float jog = 0f, wantK = 1f;
             float shallow = 0f;
             var p = from; var heading = dir.normalized; float run = 0f;
             v.points.Add(p); v.dist.Add(dist0);
@@ -301,31 +324,40 @@ namespace Nucleo.World
             int steps = Mathf.Max(1, Mathf.RoundToInt(len / cfg.step));
             for (int s = 0; s < steps; s++)
             {
-                // the crack's jog: a slow, seeded lean to one side that turns over every few steps
-                float jog = Mathf.Sin((s + Hash01(seed, 1) * 6f) * (0.7f + 0.5f * Hash01(seed, 2)));
-                float bestScore = float.MinValue, room = 0f; Vector2 best = default, bestDir = default;
-                // the first step may turn up to three times as far: a trunk leaving the edge of a pit finds its way along
-                float turnMax = s == 0 ? cfg.maxTurn * 3f : cfg.maxTurn;
-                for (int k = -Choices; k <= Choices; k++)
+                if (--runLeft <= 0)
                 {
-                    float a = k * turnMax / Choices * Mathf.Deg2Rad;
-                    var d = new Vector2(heading.x * Mathf.Cos(a) - heading.y * Mathf.Sin(a), heading.x * Mathf.Sin(a) + heading.y * Mathf.Cos(a));
-                    var q = p + d * cfg.step;
-                    if (!Inside(q, w, h)) continue;
-                    float dq = Depth(solid, q);
-                    room = Mathf.Max(room, dq);
-                    if (dq < cfg.minDepth) continue;
-                    if (s >= 4 && Crowded(others, q, cfg.clearance)) continue; // the first steps leave the parent
-                    if (Crosses(others, p, q, from)) continue; // and never across another vein, even there
-                    float want = depth * (1f + cfg.wobble * Mathf.Sin((run + cfg.step) / Mathf.Max(0.5f, cfg.wobbleLength) * Mathf.PI * 2f + wobblePhase));
-                    float score = -Mathf.Abs(Mathf.Min(dq, DepthWindow) - Mathf.Max(want, cfg.minDepth)) * cfg.depthWeight
-                                  - Mathf.Abs(k) / (float)Choices * cfg.turnWeight
-                                  + (Vector2.Distance(q, origin) - Vector2.Distance(p, origin)) / cfg.step * cfg.awayWeight
-                                  + k / (float)Choices * jog * cfg.jogWeight;
-                    if (score > bestScore) { bestScore = score; best = q; bestDir = d; }
+                    runLeft = cfg.jogRunMin + Mathf.FloorToInt(Hash01(seed, 100 + s) * (cfg.jogRunMax - cfg.jogRunMin + 1));
+                    jog = Hash01(seed, 200 + s) * 2f - 1f;
+                    wantK = 1f + cfg.wobble * (Hash01(seed, 300 + s) * 2f - 1f);
+                }
+                float bestScore = float.MinValue; Vector2 best = default, bestDir = default;
+                // the first step may turn up to three times as far, only when it must: a trunk leaving the edge of a pit
+                for (int pass = 0; pass < (s == 0 ? 2 : 1) && bestScore == float.MinValue; pass++)
+                {
+                    float turnMax = pass == 0 ? cfg.maxTurn : cfg.maxTurn * 3f;
+                    for (int k = -Choices; k <= Choices; k++)
+                    {
+                        float a = k * turnMax / Choices * Mathf.Deg2Rad;
+                        var d = new Vector2(heading.x * Mathf.Cos(a) - heading.y * Mathf.Sin(a), heading.x * Mathf.Sin(a) + heading.y * Mathf.Cos(a));
+                        var q = p + d * cfg.step;
+                        if (!Inside(q, w, h)) continue;
+                        float dq = Depth(solid, q);
+                        if (dq < cfg.minDepth) continue;
+                        if (s >= 4 && Crowded(others, q, cfg.clearance)) continue; // the first steps leave the parent
+                        if (Crosses(others, p, q, from)) continue; // and never across another vein, even there
+                        float want = depth * wantK;
+                        float score = -Mathf.Abs(Mathf.Min(dq, DepthWindow) - Mathf.Max(want, cfg.minDepth)) * cfg.depthWeight
+                                      - Mathf.Abs(k) / (float)Choices * cfg.turnWeight
+                                      + (Vector2.Distance(q, from) - Vector2.Distance(p, from)) / cfg.step * cfg.awayWeight // away from where it leaves
+                                      + (s < 2 ? 0f : k / (float)Choices * jog * cfg.jogWeight); // it leaves straight, then jogs
+                        if (score > bestScore) { bestScore = score; best = q; bestDir = d; }
+                    }
                 }
                 if (bestScore == float.MinValue) break;
-                if (room < depth * cfg.shallowK && (shallow += cfg.step) > cfg.shallowRun) break; // no deeper way on: squeezed
+                // squeezed: the rock round here (a metre any way) is thin, a slab over water
+                float room = 0f;
+                for (int r = 0; r < 8; r++) { float ra = r * Mathf.PI / 4f; room = Mathf.Max(room, Depth(solid, p + new Vector2(Mathf.Cos(ra), Mathf.Sin(ra)))); }
+                if (room < depth * cfg.shallowK && (shallow += cfg.step) > cfg.shallowRun) break;
                 run += cfg.step;
                 p = best; heading = bestDir;
                 v.points.Add(p); v.dist.Add(dist0 + run);
