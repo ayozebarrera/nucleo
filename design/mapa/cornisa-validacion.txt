@@ -36,4 +36,5 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
 Escrito Assets/Nucleo/Data/Zones/cornisa.json: 8 salas
 
 Revisión de nivel (observaciones; tools/design/check_rooms.sh falla si hay PROBLEMAS)
+  aceptado    K3   seta-sin-uso: seta cols 51-52 filas 13-13: rebotar en ella no lleva a ningún sitio nuevo (pasarla al fondo o darle un uso)  -- la seta del primer hueco es la salida del camino bajo (se entra pisoteando la raíz seca): sin ella se llega a las mismas celdas, pero no se vuelve
   Sin PROBLEMAS (lianas al aire, bloqueos sin anclar, daño forzado, repisas en lianas).

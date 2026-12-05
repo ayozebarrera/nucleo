@@ -79,14 +79,33 @@ r.door_side("L", 5, 7, "1").door_side("R", 26, 28, "2").door_side("B", 40, 43, "
 r.save({"1": "F2.2", "2": "F4.1", "3": "F7.1"}, scene="fragua", light=True, mapxy=(13, 5),
        note="Taller del pueblo de piedra: yunques, crisoles, gólems a medio hacer. Dos escorias enfriándose sobre los yunques.")
 
-# ---------------------------------------------------------------- F4: the stone belt
-r = Room("F4", "Cinta de piedra", 120, 8)
-cave(r, 1, 1, 118, 6, top=1, bottom=0, seed=4)
-r.fill(1, 6, 118, 6).carve(1, 3, 118, 5)
-r.put(40, 5, "x").put(85, 5, "x")                       # escorias on the stone belt
-r.door_side("L", 3, 5, "1").door_side("R", 3, 5, "2")
+# ---------------------------------------------------------------- F4: the belt and the moulds (salas-repetitivas.md P6)
+# The corridor is the belt that carried blocks to the Fragua, in two lanes: the belt on top and, under it, the dark
+# service pit. A mould press has come down onto the belt and shuts it, so the golem changes lane: down a service chain
+# (or, with the Pisotón, through the dry-root stretch at the press's foot: the shortcut), under the press along the pit,
+# and up the chain on the other side. Further on the belt is broken over the pit (jump it, or drop and come up the third
+# chain) and, by the Foreman's door, it passes under the great mould with the golem's shape. Escorias on the belt and in the pit. No moving belt (R1).
+r = Room("F4", "La cinta y los moldes", 120, 18)
+BE, FO = 9, 16                                           # the belt's surface row, the service pit's floor row
+r.carve(1, 3, 118, BE - 1)                               # the belt's corridor under the vault
+r.carve(20, BE + 2, 108, FO - 1)                         # the service pit, under the belt from the press to the end
+r.carve(82, BE, 84, BE + 1)                              # the belt broken over the pit (a jump across, or a drop)
+r.carve(104, BE, 105, BE + 1).fill(104, 3, 105, FO - 1, "v")   # service chain 3, the way up at the far end
+r.fill(41, 3, 46, BE - 1)                                # the mould press, down on the belt
+r.fill(40, 3, 47, 4).fill(39, 3, 48, 3)                  # (its head, wider, against the vault)
+r.carve(30, BE, 31, BE + 1).fill(30, 3, 31, FO - 1, "v")  # service chain 1: from the vault through a hatch in the belt
+r.carve(56, BE, 57, BE + 1).fill(56, 3, 57, FO - 1, "v")  # service chain 2, on the other side of the press
+r.fill(37, BE, 39, BE + 1, "p").fill(48, BE, 50, BE + 1, "p")   # dry root at the press's foot: the stomp's shortcut
+r.fill(92, 3, 101, 3).fill(93, 4, 100, 4).fill(95, 5, 98, 5)   # the great mould hanging low by the Foreman's door
+for x0, x1 in ((12, 14), (66, 68), (110, 113)):
+    r.fill(x0, 3, x1, 3)                                 # beams in the vault
+r.put(20, BE - 1, "x").put(48, FO - 1, "x").put(92, FO - 1, "x")   # escorias: on the belt, two in the pit
+r.door_side("L", BE - 3, BE - 1, "1").door_side("R", BE - 3, BE - 1, "2")
 r.save({"1": "F3.2", "2": "F6.1"}, mapxy=(15, 5),
-       note="Pasillo largo y bajo: una cinta que movía bloques. Dos escorias.")
+       note="La cinta y los moldes: la cinta que llevaba bloques a la Fragua, en dos carriles. Una prensa de moldes ha "
+            "bajado sobre la cinta y la cierra: se baja al foso de servicio por una cadena (o, con el pisotón, por la "
+            "raíz seca al pie de la prensa), se pasa por debajo y se sube por la otra cadena. Más allá, la cinta rota "
+            "sobre el foso (se salta, o se baja y se sube por la tercera cadena) y, junto a la puerta del Capataz, el gran molde con la forma del gólem.")
 
 # ---------------------------------------------------------------- F6: the Foreman (boss, CARGA)
 r = Room("F6", "El Capataz", 60, 28)

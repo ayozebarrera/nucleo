@@ -8,7 +8,8 @@
 > (la revisión de arte ya hecha; esta es la de **forma y juego**). Capturas vistas a zoom real: B4
 > (`Builds/galeria-rev/salas/s16-B4.png`), F2, F4, K3, K8, H2, R8, M6 (`Builds/galeria-salas/mundo/`).
 > **No comprobado:** ninguna propuesta se ha pasado por el validador (`mundo_recorrido.py`) ni se ha jugado.
-> **Tanda A hecha (2026-12-05, rama `salas-originales-a`):** F2, F8, K6 y K8, ver § 5. Las demás siguen como propuesta.
+> **Tanda A hecha (2026-12-05, rama `salas-originales-a`):** F2, F8, K6 y K8, ver § 5.
+> **Tanda B hecha (2026-12-05, rama `salas-originales-b`):** K3, S5, F4 y M2, ver § 5.1. Las demás siguen como propuesta.
 
 ## Decisiones pendientes (con la opción recomendada)
 
@@ -141,7 +142,7 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
 - **Lo propio:** es la única caída larga con historia: el jugador ve el mundo que ha recorrido mientras cae.
 - **Momento:** las ventanas del piso 3 con la calle de las Ruinas al otro lado; la luz va de ámbar a rojo al bajar.
 
-### P5. K3 Cornisa alta → "La cornisa que se desmorona" (alta · coste bajo; versión con viento: alto)
+### P5. K3 Cornisa alta → "La cornisa que se desmorona" (alta · coste bajo; versión con viento: alto) — HECHO (§ 5.1)
 
 - **Idea:** la cornisa más larga deja de ser un llano: es un **acantilado roto en dos alturas** y el gólem decide
   por dónde ir; su peso rompe los tramos de raíz seca.
@@ -164,7 +165,7 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
 - **Versión alta (R1):** ráfagas de viento de izquierda a derecha que empujan al gólem en el aire y no en el suelo
   (el gólem pesa: solo le mueve el viento cuando salta). Daría identidad a toda La Cornisa; necesita game-designer.
 
-### P6. F4 Cinta de piedra → "La cinta y los moldes" (alta · coste bajo; cinta móvil: alto)
+### P6. F4 Cinta de piedra → "La cinta y los moldes" (alta · coste bajo; cinta móvil: alto) — HECHO (§ 5.1)
 
 - **Idea:** el pasillo es la cinta que llevaba bloques a la Fragua: hay que **ir por debajo de la cinta** en tramos.
 - **Conexiones:** 1 → F3.2, 2 → F6.1 (jefe). Antes de CARGA (la da F6): unas raíces profundas `D` en la cinta son la
@@ -177,7 +178,7 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
   gólem.
 - **Versión alta:** cinta que mueve al gólem hacia la izquierda; el peso le deja frenar plantado.
 
-### P7. S5 Puente de raíz → "El puente que no aguanta" (alta · coste bajo)
+### P7. S5 Puente de raíz → "El puente que no aguanta" (alta · coste bajo) — HECHO (§ 5.1)
 
 - **Idea:** la raíz-puente cede bajo el gólem: hay tramos podridos que se rompen y abajo están las espinas.
 - **Conexiones:** 1 → S3.2 (izquierda), 2 → S6.1 (derecha).
@@ -189,7 +190,7 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
 - **Momento:** la raíz cruza un vacío ancho iluminado desde abajo por las setas verdes de la Sima; al romperse un
   tramo, caen trozos a la luz.
 
-### P8. M2 Galería larga → "El sifón" (alta · coste bajo)
+### P8. M2 Galería larga → "El sifón" (alta · coste bajo) — HECHO (§ 5.1)
 
 - **Idea:** la galería inundada se convierte en un **sifón en U repetido de forma distinta**: bolsas de aire a alturas
   distintas, una corriente que empuja hacia atrás y un tramo donde hay que bajar al fondo.
@@ -276,7 +277,7 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
 
 1. **Tanda A (pozos, coste bajo) — HECHA (§ 5):** F2 → "El tiro de la fragua", K8 → "El ascensor de contrapeso", F8 en tramos,
    K6 → "La torre sin escalera". Validar con `mundo_recorrido.py` y el lint; pase en juego de Hornos y Cornisa.
-2. **Tanda B (pasillos, coste bajo):** K3 → "La cornisa que se desmorona", S5 → "El puente que no aguanta" (tras
+2. **Tanda B (pasillos, coste bajo) — HECHA (§ 5.1):** K3 → "La cornisa que se desmorona", S5 → "El puente que no aguanta" (tras
    resolver R4), F4 → "La cinta y los moldes", M2 → "El sifón".
 3. **Tanda C:** S3, H2, R6 y los descansos L11/L12.
 4. **Tanda D:** arenas de F6 y N2 con su programador; salas nuevas N1–N5; mecánicas nuevas si se aprueban.
@@ -321,3 +322,48 @@ K8 por el canal desde R9 y la subida de F8 desde L3 (el validador las da por bue
   llega a la reliquia y que desde R9 se sube por el canal del contrapeso.
 - Nombres nuevos de sala en el mapa: "El tiro de la fragua", "Embudo de escoria", "La torre sin escalera", "El ascensor
   de contrapeso".
+
+## 5.1 Tanda B hecha (2026-12-05)
+
+Rama `salas-originales-b`. Solo letras del DSL que ya existen (R1): sin viento ni cinta móvil. Mismos id, destino y lado
+de cada puerta (R2), mismo `mapxy`, mismo ancho, mismo `gives`; las cuatro salas son **más altas** (18–20 filas en vez de
+8–10: siguen ocupando una celda de alto en el mapa del mundo, `CELL_H` = 22) y sus puertas bajan unas filas dentro de su
+lado para dejar sitio a la segunda altura. Generadores: `salas_cornisa.py` (K3), `salas_sima.py` (S5),
+`salas_hornos.py` (F4), `salas_aguas.py` (M2). Lint de salas en verde, `grafo.py` sin trampas, `mundo_recorrido.py`
+llega a las 83 salas y al final. Capturas antes | después en `production/qa/evidence/salas-originales-b/`
+(manifiesto `tools/qa/galeria-salas-originales-b.txt`).
+
+| Sala | Ahora | Qué cambia en el juego |
+|---|---|---|
+| **K3 La cornisa que se desmorona** | Dos alturas. Arriba, el borde roto al aire: losas de cornisa sobre huecos cortos, un risco (cortado hacia K2, en pedrera hacia K4) que se sube con una seta y sobre el que caza el draco, un mojón del pueblo de piedra y **la ventana**: 14 m donde se cayó la cornisa y se ve el valle. Debajo, pegado a la pared, un camino bajo al abrigo (3 m de alto) con un contrafuerte que lo corta; un escarabajo en el fondo de la ventana. | Elegir altura: arriba se va rápido pero al descubierto (draco, seta del risco); abajo, al abrigo. Se baja pisoteando uno de los tres tramos de raíz seca del borde (3 de ancho: rotos, se saltan) o cayendo por la ventana; se vuelve arriba por la seta del primer hueco y por una seta a cada lado de la ventana. De K4 a K2 hace falta el Pisotón o la pedrera del risco (se tiene siempre al llegar). Se distingue de K1/K5: ya no hay suelo ondulado plano ni bloques cada 30 columnas. |
+| **S5 El puente que no aguanta** | La raíz-puente con tres tramos podridos (raíz seca `p`, 3 de ancho) y un tramo roto de verdad de 8 m, que se cruza saltando entre dos raíces que cuelgan de la bóveda hasta el foso (cada una a una celda de su borde del puente). Debajo, el foso de espinas con cuatro nudos de raíz sin espinas: uno bajo cada tramo podrido y otro al pie de las dos raíces. Un murciélago de raíz en la bóveda, una larva en el puente. | Lo seguro es arriba (puente + dos raíces, sin pisotón). Pisotear un tramo podrido baja al foso: con el Pisotón se rebota sobre las espinas (pogo, `pisoton.md` 3.4) de nudo en nudo hasta las raíces, que suben al puente. **R4 comprobado:** sin el Pisotón no se llega a La Sima (el recorrido del mundo sin PISOTON no alcanza ni B4 ni B13), y aun así el pogo es solo un camino opcional; sin él, el foso se cruza pisando espinas (daño, nunca encierro). |
+| **F4 La cinta y los moldes** | Dos carriles: la cinta arriba y el foso de servicio debajo, oscuro, de la prensa al final. Una prensa de moldes ha bajado sobre la cinta y la cierra. Tres cadenas de servicio cuelgan de la bóveda por trampillas de la cinta hasta el foso. Raíz seca al pie de la prensa, a cada lado. Más allá, la cinta rota sobre el foso y, junto a la puerta del Capataz, el gran molde colgado bajo. Escorias en la cinta y dos en el foso. | La prensa obliga a cambiar de carril: bajar por la cadena 1 (o, con el Pisotón, por la raíz seca al pie de la prensa: el atajo), pasar por debajo y subir por la cadena 2; a la vuelta, al revés. El hueco de la cinta rota se salta o se baja al foso y se sube por la cadena 3. Sin las raíces profundas `D` de la propuesta (no había nada que abrir detrás sin añadir coleccionables). |
+| **M2 El sifón** | Galería en U repetida: (1) bolsa de aire alta junto a la charca de M1; (2) el techo baja bajo el agua y la galería cae a una cámara honda con una corriente `<` en el fondo que empuja hacia la charca (agua quieta encima, LD4) y una bolsa pequeña en el techo con una medusa; (3) túnel bajo con dos anguilas en sus agujeros (techo y suelo) y un estrechamiento; (4) subida en escalones a la última bolsa y al reborde junto a la reja del Ahogado. | Ritmo de bolsa / inmersión en vez de nado plano: la corriente del fondo empuja hacia atrás y hay que nadar por arriba; el túnel obliga a pasar entre las dos anguilas. Se sigue entrando con AGUA (como antes). |
+
+**Desviaciones respecto a la propuesta (anotadas, decididas por recomendación):**
+
+- **Sin coleccionables nuevos** (como en la tanda A): ni la esquirla del nicho de S5 ni la veta tras las `D` de F4. La
+  ruta de pogo de S5 lleva de vuelta al puente, no a un nicho.
+- **Sin huecos "de vacío"** en K3: no existe una caída que devuelva al último suelo (solo el agua sin AGUA); los huecos
+  caen al camino bajo, que es la segunda altura.
+- **Sin la cometa de K3** (mundo-vivo nº 13): los rastros de la parte B aún no tienen objeto en el juego
+  (`CampGrowth.cs`), solo su línea de diálogo.
+- **F4 sin setas**: el foso se sube por cadenas de servicio (una seta en el fondo de un hueco de la cinta relanzaría
+  al que cae por él, y F2 ya es la sala de las setas de los Hornos).
+- **Lint aceptado en K3** (`seta-sin-uso`, seta del primer hueco): es la salida del camino bajo; sin ella se llega a
+  las mismas celdas pero no se vuelve, y el lint solo mira las celdas.
+- Nombres nuevos en el mapa (`grafo.json`) y en `loc/en.json`: "La cornisa que se desmorona" / The Crumbling Ledge,
+  "El puente que no aguanta" / The Bridge That Gives Way, "La cinta y los moldes" / The Belt and the Moulds, "El
+  sifón" / The Siphon. (Los nombres en inglés de la tanda A siguen sin cambiar en `loc/en.json`.)
+
+**Comprobado en el juego** (`tools/qa/recorrido-mundo.sh aguas hornos sima cornisa`, piloto en juego, oculto y sin
+sonido, invulnerable): M2 se cruza en los dos sentidos (M1 → M3 en 29 s, M3 → M1 en 30 s), F4 en los dos (26 s cada
+uno; hacia el Capataz pisoteando la raíz seca al pie de la prensa y subiendo por la cadena 2, de vuelta por
+las cadenas), S5 en los dos (24 s) y K3 de K2 a K4 (42 s; el piloto solo la recorre en ese sentido).
+Ajuste salido del piloto: en S5 el piloto caía al foso al saltar del puente a la raíz (de S6 hacia S3) y se quedaba
+rebotando en las espinas; el tramo roto se acortó (8 m en vez de 11), cada raíz quedó a una celda de su borde y las dos
+bajan hasta un nudo sin espinas en el foso. Con eso el piloto, si falla el salto, cae al nudo, sube por la primera raíz
+y sigue (S5 OK en los dos sentidos). La parada del piloto en B1 (Bosque, tramo de vuelta de La Sima) es de una sala que
+esta tanda no toca. **No comprobado en el juego:** K3 de K4 a K2 (con el pisotón o la pedrera del risco), la ruta baja
+de K3, la ruta de pogo de S5 y la raíz seca del lado derecho de la prensa de F4 (el validador los da por buenos; el piloto no los recorre);
+el salto de la cinta rota de F4 se ha visto solo en el modelo.

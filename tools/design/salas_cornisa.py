@@ -47,15 +47,40 @@ r.door_side("L", 11, 13, "1").door_side("R", 11, 13, "2")
 r.save({"1": "K1.2", "2": "K3.1"}, light=True, mapxy=(16, 0), scene="ermita", decor=[dict(kind="ventanas", x=14, row=7)],
        note="Ermita del pueblo de piedra excavada en el acantilado: descanso. Por la ventana se ve el Pozo a lo lejos.")
 
-# ---------------------------------------------------------------- K3: the high ledge
-r = Room("K3", "Cornisa alta", 180, 8)
-ledge(r, 1, 178, 6, 33)
-for x in (40, 95, 140):
-    r.carve(x, 7, x + 4, 7, "X").fill(x, 7, x + 4, 7)
-r.put(70, 5, "q").put(120, 5, "o").put(95, 1, "W")
-r.door_side("L", 4, 6, "1").door_side("R", 4, 6, "2")
+# ---------------------------------------------------------------- K3: the crumbling ledge (salas-repetitivas.md P5)
+# Not one more flat ledge (K1 and K5 are): the cliff path is broken in two heights and the golem picks one. Above, the
+# crumbling lip open to the sky: pieces of ledge over short gaps, a crag climbed with a mushroom (the wyvern hunts over
+# it; sheer towards door 1, a scree slope on the other side) and the window, a wide break where the ledge fell and the
+# valley shows below. Under the lip, hugging the cliff, a low path out of the wind (a beetle in the window). Down: the
+# dry-root stretches of the lip give way to a stomp, or the window drops. Back up: a mushroom at the foot of the first
+# gap and one at each side of the window. Both doors are on the lip. From door 1 the crag is climbed only with its
+# mushroom; from door 2 its scree slope walks up. K3 is the only Cornisa room with two heights (K1, K5: one ledge).
+r = Room("K3", "La cornisa que se desmorona", 180, 18)
+U, LO = 9, 14                                            # the lip's surface row and the low path's floor row
+r.carve(1, 1, 178, LO - 1)                               # sky over the lip, the low path under it
+r.fill(1, U, 13, LO - 1)                                 # the cliff by door 1
+r.fill(14, U, 49, U + 1).fill(53, U, 86, U + 1)          # the lip: a slab with the low path under it
+r.fill(84, U, 86, LO - 1)                                # a buttress where the lip breaks: the low path ends here
+r.fill(101, U, 178, U + 1).fill(131, U, 178, LO - 1)     # past the window the lip again, solid cliff to door 2
+r.fill(22, U - 1, 24, U - 1)                             # a fallen stone on the lip
+for y, x1 in ((4, 66), (5, 68), (6, 70), (7, 72), (8, 74)):
+    r.fill(63, y, x1, y)                                 # the crag: sheer towards door 1, a scree slope down the other side
+r.fill(146, U - 2, 148, U - 1).fill(145, U - 1, 149, U - 1)               # a cairn of the stone people
+for x0 in (30, 78, 117):
+    r.fill(x0, U, x0 + 2, U + 1, "p")                    # dry root in the lip: a stomp breaks it, down to the low path
+r.put(51, LO - 1, "m").put(52, LO - 1, "m")              # the low path's way back up, at the foot of the first gap
+r.put(87, LO - 1, "m").put(88, LO - 1, "m")              # the window: a mushroom up to each side
+r.put(99, LO - 1, "m").put(100, LO - 1, "m")
+r.put(60, U - 1, "m").put(61, U - 1, "m")                # the mushroom up the crag
+r.put(36, 3, "o").put(80, 1, "W").put(93, LO - 1, "q")
+r.door_side("L", U - 3, U - 1, "1").door_side("R", U - 3, U - 1, "2")
 r.save({"1": "K2.2", "2": "K4.1"}, sky=True, mapxy=(17, 0), scene="llano",
-       note="Larga y fina, al borde del vacío. Un escarabajo y una polilla.")
+       accept={"seta-sin-uso": "la seta del primer hueco es la salida del camino bajo (se entra pisoteando la raíz "
+                               "seca): sin ella se llega a las mismas celdas, pero no se vuelve"},
+       note="La cornisa que se desmorona: arriba, el borde roto al aire (huecos cortos, un risco que se sube con una "
+            "seta y donde caza el draco, y la ventana donde se cayó la cornisa y se ve el valle); debajo, pegado a la "
+            "pared, un camino bajo al abrigo (un escarabajo). El pisotón rompe los tramos de raíz seca del borde y baja; "
+            "una seta al pie de cada hueco devuelve arriba.")
 
 # ---------------------------------------------------------------- K4: the broken bridge (and the drop into the Hornos)
 r = Room("K4", "Puente roto", 60, 18)
