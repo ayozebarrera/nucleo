@@ -63,6 +63,8 @@ namespace Nucleo.World
         public bool Engaged { get => engaged; set { engaged = value; if (value) brain?.Engage(); } }
         /// <inheritdoc/>
         public BossStageDef Stage => cfg?.stage ?? new BossStageDef();
+        /// <summary>World y of the lake's surface (its death's fragments plunge into it).</summary>
+        public float WaterSurface => arena != null ? arena.Surface : transform.position.y;
         /// <inheritdoc/>
         public float IntroRoar { get; set; } = -1f;
         /// <inheritdoc/>
@@ -540,7 +542,7 @@ namespace Nucleo.World
                 {
                     rippleT = Mathf.Lerp(0.22f, 0.1f, k);
                     float jitter = Mathf.Sin(life * 37f) * 0.7f;
-                    game.Fx.Play("drip-splash", new Vector3(brain.DiveFrom.x + jitter, arena.Surface, 0f), 1.1f + k, jitter < 0f, -1.1f);
+                    game.Fx.Splash(new Vector3(brain.DiveFrom.x + jitter, arena.Surface, 0f), 1.1f + k);
                 }
             }
             Glow(brain.IsTelegraph ? 0.35f + 0.65f * k : brain.IsActive ? 1f : st == SerpentState.Dormant ? Mathf.Max(0f, IntroRoar) : 0f, brain.Vulnerable);
@@ -605,8 +607,9 @@ namespace Nucleo.World
 
         void Splash(float x, float scale, float volume = -1f)
         {
-            game.Fx.Play("drip-splash", new Vector3(x, arena.Surface, 0f), scale, false, -1.1f);
-            game.Fx.Play("drip-splash", new Vector3(x + 0.8f, arena.Surface, 0f), scale * 0.7f, true, -1.1f);
+            // a ragged crown of drops and foam, never concentric ellipses (audit row 6)
+            game.Fx.Splash(new Vector3(x, arena.Surface, 0f), scale);
+            game.Fx.Splash(new Vector3(x + 0.8f, arena.Surface, 0f), scale * 0.6f);
             Sfx(cfg.diveSound, volume >= 0f ? volume : cfg.splashVolume);
         }
 
@@ -655,8 +658,9 @@ namespace Nucleo.World
                     b.gameObject.AddComponent<SerpentDebris>().Init(new Vector3(dir.x * 0.6f + Mathf.Sin(b.position.x * 7f) * 2f, 5f + Mathf.Abs(Mathf.Cos(b.position.x * 5f)) * 4f, 0f), arena.Surface);
                     live.Add(b.gameObject);
                 }
-                for (int i = 0; i < segs.Length; i += 3) game.Fx.Play("node-break", segs[i].position, 0.8f, i % 2 == 0, -1.2f);
-                game.Fx.Play("node-break", head.position, 1.3f, false, -1.2f);
+                // crystal shards and drops into the lake, not rings (audit row 6)
+                for (int i = 2; i < segs.Length; i += 5) game.Fx.Burst(Stage.deathMaterial, new Vector3(segs[i].position.x, segs[i].position.y, -1.2f), 0.6f, float.NaN, arena.Surface);
+                game.Fx.Burst(Stage.deathMaterial, new Vector3(head.position.x, head.position.y, -1.2f), 1.3f, float.NaN, arena.Surface);
                 game.Shake(0.3f);
                 Sfx("crystal_fall", 0.8f);
             }
@@ -727,7 +731,7 @@ namespace Nucleo.World
             }
             if (game.PlayerBounds.Intersects(new Bounds(new Vector3(p.x, p.y, 0f), new Vector3(radius * 2f, radius * 2f, 4f))))
             { game.HurtPlayer(p.x, damage); Break(true); return; }
-            if (p.y < surface) { game.Fx.Play("drip-splash", new Vector3(p.x, surface, 0f), 0.9f, false, -1.1f); Destroy(gameObject); return; }
+            if (p.y < surface) { game.Fx.Splash(new Vector3(p.x, surface, 0f), 0.9f); Destroy(gameObject); return; }
             if ((solid != null && solid(new Vector2(p.x, p.y))) || life <= 0f) Break(false);
         }
 
@@ -759,7 +763,7 @@ namespace Nucleo.World
             transform.Rotate(spin * dt, Space.World);
             if (life <= 0f || (transform.position.y < surface - 0.5f && v.y < 0f))
             {
-                ZoneGame.Current?.Fx.Play("drip-splash", new Vector3(transform.position.x, surface, 0f), 0.8f, false, -1.1f);
+                ZoneGame.Current?.Fx.Splash(new Vector3(transform.position.x, surface, 0f), 0.8f);
                 Destroy(gameObject);
             }
         }

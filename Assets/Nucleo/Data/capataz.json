@@ -67,6 +67,7 @@
     "flashPeak": 0.5, "flashSeconds": 0.4, "flashSteps": 3,
     "deathShake": 0.6, "deathBoom": "boss_death_boom",
     "burstAt": 0.78, "burstShards": 16, "burstMotes": 80, "burstSpread": 1.98,
+    "deathMaterial": "escoria",
     "palette": ["141010", "3a2a24", "ff6a1a", "ffb060", "ffd27a"],
     "barriersOpenAt": 0.9, "barrierRise": 0.35, "barrierSink": 0.35
   }

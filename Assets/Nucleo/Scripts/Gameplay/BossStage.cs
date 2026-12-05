@@ -59,6 +59,9 @@ namespace Nucleo.Gameplay
         public float burstSpread = 2.2f;
         /// <summary>The boss's palette for the burst: shard shadow, mid, light, high, then the light colour (hex).</summary>
         public string[] palette = { "1a0d1f", "4a2156", "9c3c9e", "d055c9", "ffd6f7" };
+        /// <summary>The material the body comes apart in (fx-materiales.json materials with a <c>death</c>, audit row 6):
+        /// derrumbe (G11), corteza (B10), cristal-agua (L8), lodo (M3), escoria (F6), centinela (R9), nucleo-roto (N2).</summary>
+        public string deathMaterial = "derrumbe";
         /// <summary>When the barriers retract (real s after the blow): the arena opens with the burst.</summary>
         public float barriersOpenAt = 0.9f;
 

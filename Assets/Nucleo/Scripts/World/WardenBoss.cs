@@ -864,7 +864,7 @@ namespace Nucleo.World
                     b.gameObject.AddComponent<ForemanDebris>().Init(new Vector3(sx * 3f, 5f + Mathf.Abs(sx) * 3f, 0f), floorY);
                     live.Add(b.gameObject);
                 }
-                game.Fx.Play("node-break", transform.position + Vector3.up * cfg.height * 0.75f, 1.3f, false, -1.2f);
+                game.Fx.Burst(Stage.deathMaterial, new Vector3(transform.position.x, transform.position.y + cfg.height * 0.75f, -1.2f), 1.3f, floorY); // its stone, not a ring (audit row 6)
                 Sfx("crystal_fall", 0.8f);
             }
             // he kneels: slow, heavy, bowing
