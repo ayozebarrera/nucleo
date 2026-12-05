@@ -2,9 +2,13 @@
  "id": "aguas",
  "name": "Aguas muertas",
  "music": "theme_aguas",
- "fog": "1b2430",
- "opening": "8fa6b8",
- "openingIntensity": 0.06,
+ "fog": "34506a",
+ "opening": "a8c8e0",
+ "openingIntensity": 0.35,
+ "openingHeight": 0.55,
+ "halo": "a0f0d8",
+ "haloK": 0.25,
+ "motes": "b8dcf0",
  "backPalette": [
   "05080c",
   "080d13",
@@ -16,7 +20,15 @@
   "34485a",
   "4a6072",
   "6f8696",
-  "a6bccb"
+  "a6bccb",
+  "4a6a84",
+  "6f8ea8",
+  "8aaac4",
+  "a8c8e0",
+  "3fa898",
+  "6fd8c0",
+  "a0f0d8",
+  "c0fff0"
  ],
  "water": "3d5a70",
  "waterLook": {
@@ -27,10 +39,10 @@
   "foamShare": 0.06,
   "foamSpeed": 0.12,
   "shoreFoam": 0.25,
-  "causticGlow": 0.04,
+  "causticGlow": 0.12,
   "causticScale": 0.9,
   "causticSpeed": 0.12,
-  "causticDepth": 2,
+  "causticDepth": 4,
   "shade": 0.65,
   "rippleGlow": 0.7,
   "rippleSpeed": 0.9,
@@ -394,10 +406,10 @@
   {
    "name": "farWall",
    "colors": [
-    "16222e",
-    "1a2834",
-    "1e2e3a",
-    "223440"
+    "4a6a84",
+    "6f8ea8",
+    "8aaac4",
+    "a8c8e0"
    ],
    "mask": "",
    "emission": "",
@@ -526,21 +538,73 @@
    "noOutline": true,
    "rim": 0,
    "band": ""
+  },
+  {
+   "name": "drownedStone",
+   "colors": [
+    "0a1118",
+    "0f1820",
+    "16222e",
+    "263848"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.7,
+   "band": "back"
+  },
+  {
+   "name": "drownedMid",
+   "colors": [
+    "080d13",
+    "0c131b",
+    "111a24",
+    "1d2c3a"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.6,
+   "band": "mid"
+  },
+  {
+   "name": "algae",
+   "colors": [
+    "0f3a34",
+    "2a7a6a",
+    "6fd8c0",
+    "c0fff0"
+   ],
+   "mask": "",
+   "emission": "a0f0d8",
+   "emissionK": 0.6,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0,
+   "band": ""
   }
  ],
  "slots": [
   {
    "slot": "far.trees",
    "models": [
-    "proc:lean",
-    "proc:tall"
+    "proc:hall",
+    "proc:column",
+    "proc:hall"
    ],
-   "material": "treeSil",
+   "material": "drownedStone",
    "leaves": "",
-   "density": 0.5,
+   "density": 1.0,
    "minH": 10,
-   "maxH": 18,
-   "note": "drowned dead trunks in the far dark",
+   "maxH": 16,
+   "note": "arte-zonas 2026-12-05: the drowned halls of the giant in the far dark, bays of columns and arches of the stone people sunk in the black water, in rhythm (proc:hall); the dead trunks stay in the mid band",
    "yawJitter": 8,
    "keepHeight": true
   },
@@ -552,7 +616,7 @@
    "density": 1.0,
    "minH": 1,
    "maxH": 2,
-   "note": ""
+   "note": "arte-zonas 2nd pass: a pale cold mist backlight behind the halls (opening a8c8e0 at 0.55 of the height, far wall in the pale ramp), so the drowned arches read as dark silhouettes against it"
   },
   {
    "slot": "far.rays",
@@ -595,10 +659,10 @@
    ],
    "material": "midBark",
    "leaves": "",
-   "density": 0.7,
+   "density": 0.5,
    "minH": 6,
    "maxH": 10,
-   "note": "dead trees standing in the black water",
+   "note": "dead trees standing in the black water, some with glowing algae (mid.algae)",
    "yawJitter": 10,
    "keepHeight": true
   },
@@ -620,15 +684,15 @@
   {
    "slot": "mid.boulders",
    "models": [
-    "gate-rock"
+    "proc:hall"
    ],
-   "material": "ruinMid",
+   "material": "drownedMid",
    "leaves": "",
-   "density": 0.4,
-   "minH": 3,
-   "maxH": 5,
-   "note": "",
-   "yawJitter": 8,
+   "density": 0.7,
+   "minH": 7,
+   "maxH": 11,
+   "note": "arte-zonas 2026-12-05: closer bays of the drowned halls, half sunk, darker; algae hang from their arches",
+   "yawJitter": -1,
    "keepHeight": false
   },
   {
@@ -865,10 +929,10 @@
    "models": [],
    "material": "",
    "leaves": "",
-   "density": 0.15,
+   "density": 0.7,
    "minH": 1,
    "maxH": 2,
-   "note": "",
+   "note": "arte-zonas 2026-12-05: slow pale motes drifting over the dead water (BiomeDef.motes)",
    "yawJitter": -1,
    "keepHeight": false
   },
@@ -905,6 +969,42 @@
    "minH": 1,
    "maxH": 2,
    "note": "",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "mid.algae",
+   "models": [],
+   "material": "algae",
+   "leaves": "",
+   "density": 0.7,
+   "minH": 1.2,
+   "maxH": 3.0,
+   "note": "arte-zonas 2026-12-05: pale-blue glowing algae hanging from the halls' arches and the drowned trunks (RoomView.AlgaeTuft), each tuft with a stepped halo (halo, haloK); density = share of trunks that carry some; 2nd pass: cyan-green, with glowing pods on the trunks (RoomView.Pods)",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "mid.jellies",
+   "models": [],
+   "material": "algae",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 0.6,
+   "maxH": 1.1,
+   "note": "arte-zonas 2nd pass: a few big glowing jellyfish-like drifters in the mid band (RoomView.BuildJellies, JellyDrift): stepped halo and core, three glowing strands; minH-maxH the bell's width",
+   "yawJitter": -1,
+   "keepHeight": false
+  },
+  {
+   "slot": "air.mist",
+   "models": [],
+   "material": "",
+   "leaves": "",
+   "density": 1.0,
+   "minH": 2.2,
+   "maxH": 4.0,
+   "note": "arte-zonas 2026-12-05: mist in three layers between the planes (RoomView.BuildMist), so each plane of the halls stands out of the one behind",
    "yawJitter": -1,
    "keepHeight": false
   },
@@ -981,15 +1081,15 @@
   {
    "slot": "far.trees@arboleda",
    "models": [
-    "proc:lean",
-    "proc:tall"
+    "proc:hall",
+    "proc:column"
    ],
-   "material": "treeSil",
+   "material": "drownedStone",
    "leaves": "",
    "density": 0.9,
    "minH": 10,
    "maxH": 18,
-   "note": "M1: more dead silhouettes behind the grove",
+   "note": "M1: the grove stands in front of the drowned halls (arte-zonas 2026-12-05)",
    "yawJitter": -1.0,
    "skyOnly": false,
    "keepHeight": false,
@@ -1048,15 +1148,16 @@
   {
    "slot": "far.trees@galeria",
    "models": [
+    "proc:hall",
     "proc:hang",
-    "proc:spire"
+    "proc:hall"
    ],
-   "material": "treeSil",
+   "material": "drownedStone",
    "leaves": "",
    "density": 0.9,
    "minH": 6,
    "maxH": 10,
-   "note": "M2: stalactites and spires in the haze",
+   "note": "M2: halls and stalactites in the haze (arte-zonas 2026-12-05)",
    "yawJitter": -1.0,
    "skyOnly": false,
    "keepHeight": false,
@@ -1154,14 +1255,15 @@
   {
    "slot": "mid.boulders@lago",
    "models": [
+    "proc:hall",
     "proc:spire"
    ],
-   "material": "ruinMid",
+   "material": "drownedMid",
    "leaves": "",
    "density": 0.8,
    "minH": 4,
    "maxH": 7,
-   "note": "M6: rock needles standing out of the lake",
+   "note": "M6: rock needles and a bay of the halls standing out of the lake (arte-zonas 2026-12-05)",
    "yawJitter": -1.0,
    "skyOnly": false,
    "keepHeight": false,
@@ -1186,14 +1288,15 @@
   {
    "slot": "far.trees@lago",
    "models": [
-    "proc:lean"
+    "proc:hall",
+    "proc:column"
    ],
-   "material": "treeSil",
+   "material": "drownedStone",
    "leaves": "",
-   "density": 0.3,
+   "density": 0.6,
    "minH": 10,
    "maxH": 16,
-   "note": "M6: the lake opens: few far trees",
+   "note": "M6: the lake opens on the far halls (arte-zonas 2026-12-05)",
    "yawJitter": -1.0,
    "skyOnly": false,
    "keepHeight": false,
@@ -1248,8 +1351,9 @@
   {
    "slot": "back.shaft@pozo",
    "models": [
+    "proc:column",
     "DeadTree_2",
-    "DeadTree_3",
+    "proc:column",
     "DeadTree_1"
    ],
    "material": "wetRock",
@@ -1257,7 +1361,7 @@
    "density": 1.0,
    "minH": 3.0,
    "maxH": 5.5,
-   "note": "salas-flojas-6: the flooded shafts (M0 M5) get the Pozo's walls (RoomDressing.BuildShaftWalls): wet rock masses out of both sides at a few depths and drowned dead trees jutting out of some of them toward the middle"
+   "note": "salas-flojas-6: the flooded shafts (M0 M5) get the Pozo's walls (RoomDressing.BuildShaftWalls): wet rock masses out of both sides at a few depths and drowned dead trees jutting out of some of them toward the middle arte-zonas 2nd pass: drowned columns of the halls stand on the wall masses between the trees, with glowing algae and pods (mid.algae)"
   },
   {
    "slot": "far.rays@pozo",

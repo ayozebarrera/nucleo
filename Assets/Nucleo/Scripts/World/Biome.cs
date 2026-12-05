@@ -27,6 +27,10 @@ namespace Nucleo.World
         /// <summary>Depth band ("", "mid", "back", "far"; design/arte/capas-de-vida.md): a band material takes its moss
         /// from its own ramp (a lighter top in the same hue), so no band shows another band's green.</summary>
         public string band = "";
+        /// <summary>Iridescent edge light along the facets (NucleoToon _Iris; meshes from ProcMesh.FlatEdges, the Lagos'
+        /// crystals, arte-zonas 2026-12-05): strength (0 off) and the three hues (facets turned left, toward the camera,
+        /// turned right); empty keeps the shader's pink, cyan and mint.</summary>
+        public float iris; public string[] irisColors = Array.Empty<string>();
     }
 
     /// <summary>One slot of the layer contract (design/arte/capas-de-vida.md): which models, which material, how many.</summary>
@@ -123,6 +127,18 @@ namespace Nucleo.World
         public string rays = ""; public float raysIntensity = 0.07f;
         /// <summary>Opening glow strength.</summary>
         public float openingIntensity = 0.32f;
+        /// <summary>Height of the far.opening glow in caves, as a share of the room's height (arte-zonas 2026-12-05: the
+        /// Aguas' surface far above sits at the top). Default 0.55, slightly above the middle.</summary>
+        public float openingHeight = 0.55f;
+        /// <summary>Colour (hex) and strength of the stepped halo round each glowing piece of the biome (arte-zonas
+        /// 2026-12-05: the Lagos' ceiling and vault crystals, the Aguas' algae); empty or 0 = no halos.</summary>
+        public string halo = ""; public float haloK = 0f;
+        /// <summary>Colour (hex) of the air's motes (air.fireflies); empty keeps the cave's green-yellow fireflies
+        /// (arte-zonas 2026-12-05: the Aguas' slow pale motes).</summary>
+        public string motes = "";
+        /// <summary>How the biome's iridescent crystals live (arte-zonas 2026-12-05, the Lagos "vibrate"): pulse, shimmer,
+        /// glint and hum, all stepped (Nucleo.Rendering.CrystalLifeDef). Absent or all zero: the crystals are still.</summary>
+        public Nucleo.Rendering.CrystalLifeDef crystalLife = new();
         /// <summary>Molten falls (salas-flojas-4, F3 the forge): colour (hex) and strength of the stepped additive glow
         /// round a room scene's own falls (mid.falls density 2 or more) and over its braziers; empty = none. Point light
         /// on screen instead of raising the room's exposure (capped at 1.4 by RoomArtDayTests).</summary>

@@ -5,8 +5,27 @@
  "fog": "2a6a76",
  "opening": "8fe0d8",
  "openingIntensity": 0.18,
- "rays": "c8fff4",
- "raysIntensity": 0.09,
+ "rays": "c4f2ff",
+ "raysIntensity": 0.12,
+ "crystalLife": {
+  "pulse": 0.2,
+  "periodMin": 3.0,
+  "periodMax": 6.0,
+  "pulseLevels": 2,
+  "shimmerStep": 1.6,
+  "shimmerSteps": 1,
+  "glint": 1.0,
+  "glintEveryMin": 4.0,
+  "glintEveryMax": 8.0,
+  "glintSpeed": 5.0,
+  "glintBand": 0.08,
+  "glintTravel": 3.0,
+  "hum": 0.06,
+  "humRate": 9.0,
+  "rayFollow": 0.5
+ },
+ "halo": "b8f4ff",
+ "haloK": 0.22,
  "backPalette": [
   "040812",
   "060f1c",
@@ -21,7 +40,18 @@
   "4c9ea2",
   "7cc4bc",
   "a4e0d8",
-  "d4f8f2"
+  "d4f8f2",
+  "3a3a9a",
+  "4a5fd0",
+  "6f86e8",
+  "a8c0ff",
+  "ff7ad9",
+  "6fe8ff",
+  "7affc0",
+  "2c2c80",
+  "3a46b0",
+  "5468d8",
+  "8aa0f0"
  ],
  "litByKey": "CORAZON",
  "water": "3fe0d4",
@@ -49,53 +79,71 @@
   {
    "name": "crystal",
    "colors": [
-    "0f4650",
-    "2a8c90",
-    "7fe0d8",
-    "d8fff8"
+    "2c2c80",
+    "3a46b0",
+    "5468d8",
+    "8aa0f0"
    ],
    "mask": "",
-   "emission": "5ff0e0",
-   "emissionK": 0.18,
+   "emission": "6fe8ff",
+   "emissionK": 0.08,
    "sway": 0,
    "moss": 0,
-   "noOutline": false,
+   "noOutline": true,
    "rim": 0,
-   "band": ""
+   "band": "",
+   "iris": 1.0,
+   "irisColors": [
+    "ff7ad9",
+    "6fe8ff",
+    "7affc0"
+   ]
   },
   {
    "name": "farCrystal",
    "colors": [
-    "1f5466",
-    "34808c",
-    "7cc4bc",
-    "d4f8f2"
+    "2e3a8a",
+    "4256c0",
+    "6a80e0",
+    "a0b8f8"
    ],
    "mask": "",
-   "emission": "5ff0e0",
+   "emission": "6fe8ff",
    "emissionK": 0.3,
    "sway": 0,
    "moss": 0,
    "noOutline": true,
    "rim": 0.6,
-   "band": "far"
+   "band": "far",
+   "iris": 0.8,
+   "irisColors": [
+    "ff7ad9",
+    "6fe8ff",
+    "7affc0"
+   ]
   },
   {
    "name": "midCrystal",
    "colors": [
-    "102a3e",
-    "27687a",
-    "7cc4bc",
-    "a4e0d8"
+    "32388e",
+    "4a5cc8",
+    "6f86e8",
+    "a8c0ff"
    ],
    "mask": "",
-   "emission": "5ff0e0",
-   "emissionK": 0.25,
+   "emission": "6fe8ff",
+   "emissionK": 0.15,
    "sway": 0,
    "moss": 0,
    "noOutline": true,
    "rim": 0.6,
-   "band": "mid"
+   "band": "mid",
+   "iris": 0.9,
+   "irisColors": [
+    "ff7ad9",
+    "6fe8ff",
+    "7affc0"
+   ]
   },
   {
    "name": "farSpire",
@@ -402,23 +450,40 @@
    "noOutline": true,
    "rim": 0,
    "band": ""
+  },
+  {
+   "name": "vaultStalk",
+   "colors": [
+    "060f1c",
+    "0c2032",
+    "14364a",
+    "1f5466"
+   ],
+   "mask": "",
+   "emission": "",
+   "emissionK": 0,
+   "sway": 0,
+   "moss": 0,
+   "noOutline": true,
+   "rim": 0.45,
+   "band": "far"
   }
  ],
  "slots": [
   {
    "slot": "far.trees",
    "models": [
+    "proc:crystal",
     "proc:spire",
     "proc:crystal",
-    "proc:hang",
-    "proc:crystal"
+    "proc:hang"
    ],
    "material": "farSpire",
    "leaves": "farCrystal",
-   "density": 1.4,
+   "density": 1.3,
    "minH": 10,
    "maxH": 18,
-   "note": "the lake cavern in the mist: stalagmites rising from the far shore, wet stalactites and glowing crystal clusters (proc:crystal, in the leaves material) hanging from the vault (lagos-dia: underground by day)",
+   "note": "the lake cavern in the mist: stalagmites rising from the far shore, wet stalactites and, most of all, the vault of light: groups of glowing crystal clusters (proc:crystal, in the leaves material) hanging from the vault, some on a long rock stalk, each with its halo and most with a shaft below (lagos-dia; arte-zonas 2026-12-05: a ceiling of light)",
    "yawJitter": -1,
    "keepHeight": false
   },
@@ -473,16 +538,16 @@
   {
    "slot": "mid.trees",
    "models": [
-    "proc:spire",
     "proc:crystal",
-    "proc:spire"
+    "proc:spire",
+    "proc:crystal"
    ],
    "material": "midSpire",
    "leaves": "midCrystal",
    "density": 1.0,
    "minH": 6,
    "maxH": 11,
-   "note": "closer spires and crystal clusters of the vault, darker",
+   "note": "closer spires and crystal groups of the vault, darker (arte-zonas 2026-12-05: two crystal groups for each spire)",
    "yawJitter": -1,
    "keepHeight": false
   },
@@ -532,10 +597,10 @@
    "models": [],
    "material": "stalactite",
    "leaves": "",
-   "density": 0.55,
+   "density": 0.25,
    "minH": 0.8,
    "maxH": 2.6,
-   "note": "wet stalactites: a bright glint on the high band",
+   "note": "wet stalactites: a bright glint on the high band (arte-zonas 2026-12-05: fewer, the roof is the crystals')",
    "yawJitter": -1,
    "keepHeight": false
   },
@@ -545,9 +610,9 @@
    "material": "crystal",
    "leaves": "",
    "density": 1.0,
-   "minH": 2.6,
+   "minH": 2.2,
    "maxH": 4.8,
-   "note": "the crystal vault (lagos-dia, 2026-12-04, developer's idea): big glowing clusters hanging from the room's roof, each with a shaft of its light below (rays)",
+   "note": "the crystal vault (lagos-dia 2026-12-04; arte-zonas 2026-12-05, developer: many crystals accumulated on the roof, each with its light, and the shafts coming out of them): groups of a big glowing cluster and 2-4 smaller ones on the room's roof, each with a stepped halo (halo, haloK), the big one with its shaft of light below (rays)",
    "yawJitter": -1,
    "keepHeight": false
   },
@@ -571,7 +636,7 @@
    ],
    "material": "algae",
    "leaves": "",
-   "density": 0.7,
+   "density": 0.45,
    "minH": 1,
    "maxH": 3,
    "note": "salas-flojas-3: hanging strands of algae (the hanging_moss model read as dark rectangles under every Lagos ceiling and platform, L1 L2 L4 L11 L12)",

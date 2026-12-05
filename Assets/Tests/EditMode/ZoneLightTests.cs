@@ -52,6 +52,10 @@ namespace Nucleo.Tests
         {
             var f = File();
             Assert.That(f.LightFor("grieta").exposure, Is.LessThan(f.LightFor("bosque").exposure), "the grieta is penumbra");
+            // arte-zonas (2026-12-05): the deeper, the darker (except the Bosque and the Lagos): the 2nd shallowest zone
+            // is never darker than the deep dark ones
+            foreach (var deep in new[] { "sima", "nucleo" })
+                Assert.That(f.LightFor("grieta").exposure, Is.GreaterThanOrEqualTo(f.LightFor(deep).exposure), $"grieta: not darker than {deep}");
             Assert.That(f.LightFor("pueblo").shaftStrength, Is.EqualTo(0f), "pueblo: soft moonlight, no shaft fan");
             var lagos = f.LightFor("lagos");
             Assert.That(lagos, Is.Not.Null, "lagos: the lake cavern");

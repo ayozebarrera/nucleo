@@ -239,4 +239,62 @@ float3 NucleoAtmosphere(float3 c, float3 positionWS)
 
 float3 NucleoSRGBToLinear(float3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 
+// ---- Crystal life (the Lagos crystals "vibrate", arte-zonas; CrystalLife.cs, biome json "crystalLife") ----
+// One set of globals for the zone, a per-cluster phase from the object's world x (a cluster, its halo and its shaft are
+// placed on the same x, so they pulse together). Everything is stepped: the pulse snaps to a few levels, the hue slides
+// whole steps, the glint is a hard 1-2 px band. _NucleoCrystalLife.w 0 (no block, or the player asked for less motion):
+// every function returns the still value.
+float4 _NucleoCrystalLife;  // x pulse (+- share), y shortest period (s), z longest period (s), w 1 = alive
+float4 _NucleoCrystalGlint; // x glint strength (0 off), y shortest wait between glints (s), z longest, w glint speed up the crystal (m/s)
+float4 _NucleoCrystalHue;   // x seconds per hue step of the edge shimmer (0 off), y most steps it slides, z pulse levels, w share of the pulse the shafts follow
+float4 _NucleoCrystalHum;   // x hum flicker (+- share), y its rate (Hz), z glint band (m), w glint travel (m, from the tip up)
+
+bool CrystalAlive() { return _NucleoCrystalLife.w > 0.5; }
+float CrystalHash(float x) { return frac(sin(x * 12.9898 + 78.233) * 43758.5453); }
+// the cluster's seed: its origin's world x, rounded so the cluster, its halo and its shaft agree
+float CrystalSeed(float3 originWS) { return CrystalHash(round(originWS.x * 4.0) * 0.25); }
+
+// Pulse of a cluster's glow: 1 +- pulse, in a few flat levels, on its own slow period.
+float CrystalPulse(float seed)
+{
+    if (!CrystalAlive() || _NucleoCrystalLife.x <= 0.0) return 1.0;
+    float period = lerp(_NucleoCrystalLife.y, _NucleoCrystalLife.z, CrystalHash(seed * 7.1 + 1.3));
+    float w = sin(_Time.y * 6.2831853 / max(0.5, period) + seed * 40.0);
+    float lv = max(1.0, _NucleoCrystalHue.z);
+    return 1.0 + _NucleoCrystalLife.x * round(w * lv) / lv;
+}
+
+// Whole hue steps the edge ramp is slid by now (a slow back-and-forth, as if light ran along the facets).
+float CrystalShimmer(float seed)
+{
+    if (!CrystalAlive() || _NucleoCrystalHue.x <= 0.0 || _NucleoCrystalHue.y < 1.0) return 0.0;
+    float n = 2.0 * _NucleoCrystalHue.y;
+    float k = fmod(floor(_Time.y / _NucleoCrystalHue.x + seed * 17.0), n);
+    return k <= _NucleoCrystalHue.y ? k : n - k; // 0,1,..,max,..,1
+}
+
+// A glint now at <below> metres under the cluster's origin (it hangs from it)? 1 on the band, 0 elsewhere.
+float CrystalGlint(float seed, float below)
+{
+    if (!CrystalAlive() || _NucleoCrystalGlint.x <= 0.0) return 0.0;
+    float wait = lerp(_NucleoCrystalGlint.y, _NucleoCrystalGlint.z, CrystalHash(seed * 3.7 + 9.1));
+    float travel = max(0.3, _NucleoCrystalHum.w);
+    float lt = frac(_Time.y / max(0.5, wait) + seed) * max(0.5, wait);
+    float run = travel / max(0.5, _NucleoCrystalGlint.w);
+    if (lt > run) return 0.0;
+    float at = travel * (1.0 - lt / run); // from the tip up to the vault
+    return step(abs(below - at), _NucleoCrystalHum.z) * _NucleoCrystalGlint.x;
+}
+
+// The hum: a tiny flicker in flat steps, faster than the pulse (the brightest light only).
+float CrystalHum(float seed)
+{
+    if (!CrystalAlive() || _NucleoCrystalHum.x <= 0.0) return 1.0;
+    float f = CrystalHash(floor(_Time.y * max(1.0, _NucleoCrystalHum.y)) + seed * 31.0);
+    return 1.0 + _NucleoCrystalHum.x * (f < 0.5 ? -1.0 : 1.0);
+}
+
+// How much of its cluster's pulse a crystal's shaft follows.
+float CrystalRayPulse(float seed) { return lerp(1.0, CrystalPulse(seed), saturate(_NucleoCrystalHue.w)); }
+
 #endif

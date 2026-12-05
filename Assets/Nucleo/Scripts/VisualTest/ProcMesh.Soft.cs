@@ -410,9 +410,9 @@ namespace Nucleo.VisualTest
         /// growing up (+y) to about <paramref name="height"/>; turned upside down it hangs from a ceiling. Kept shallow
         /// in z (like <see cref="Spire"/>) so it keeps its silhouette in the side view. Deterministic for a seed.
         /// </summary>
-        public static Mesh CrystalCluster(int seed, float height)
+        public static Mesh CrystalCluster(int seed, float height, int stubs = 0)
         {
-            var v = new List<Vector3>(); var t = new List<int>();
+            var v = new List<Vector3>(); var t = new List<int>(); var skips = new List<int>();
             void Prism(Vector3 foot, Vector3 dir, float len, float r, int sd)
             {
                 dir.Normalize();
@@ -434,17 +434,19 @@ namespace Nucleo.VisualTest
                 }
                 int tip = v.Count;
                 v.Add(foot + dir * len);
-                void Tri(int x, int y, int z)
+                // skip: the vertex facing the quad's diagonal (that edge is not a facet edge: no edge light along it)
+                void Tri(int x, int y, int z, int skip)
                 {
                     // outward winding, whatever way the basis turned: the face looks away from the prism's axis
                     Vector3 c = (v[x] + v[y] + v[z]) / 3f, axis = foot + dir * Vector3.Dot(c - foot, dir);
                     if (Vector3.Dot(Vector3.Cross(v[y] - v[x], v[z] - v[x]), c - axis) < 0f) t.AddRange(new[] { x, z, y });
                     else t.AddRange(new[] { x, y, z });
+                    skips.Add(skip);
                 }
                 for (int i = 0; i < sides; i++)
                 {
                     int lo = b + i * 2, hi = lo + 1, lo2 = b + (i + 1) % sides * 2, hi2 = lo2 + 1;
-                    Tri(lo, hi, lo2); Tri(hi, hi2, lo2); Tri(hi, tip, hi2);
+                    Tri(lo, hi, lo2, lo); Tri(hi, hi2, lo2, hi2); Tri(hi, tip, hi2, -1);
                 }
             }
             // the big one, leaning a little
@@ -461,7 +463,42 @@ namespace Nucleo.VisualTest
                 var dir = new Vector3(Mathf.Cos(a) * spread, 1f, Mathf.Sin(a) * spread * 0.4f);
                 Prism(foot, dir, len, len * (0.16f + 0.05f * Mathf.Abs(Hash(seed, k, 99, 2))), seed * 31 + k);
             }
-            return Flat(v, t, "Crystals" + seed);
+            // stubs (the Lagos' clusters, arte-zonas): short thick crystals at the foot, lying out almost sideways
+            for (int k = 0; k < stubs; k++)
+            {
+                float a = (k + 0.5f + 0.4f * Hash(seed, k, 100, 2)) / Mathf.Max(1, stubs) * Mathf.PI * 2f;
+                float len = height * (0.14f + 0.12f * Mathf.Abs(Hash(seed, k, 101, 2)));
+                var foot = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a) * 0.5f) * height * 0.16f;
+                var dir = new Vector3(Mathf.Cos(a) * 1.6f, 0.7f, Mathf.Sin(a) * 0.5f);
+                Prism(foot, dir, len, len * (0.34f + 0.08f * Mathf.Abs(Hash(seed, k, 102, 2))), seed * 47 + k);
+            }
+            return FlatEdges(v, t, skips, "Crystals" + seed);
+        }
+
+        /// <summary>
+        /// As <see cref="Flat(List{Vector3}, List{int}, string)"/>, plus each corner's barycentric coordinate in the vertex
+        /// colour (rgb), so a shader can draw the facets' edges one low-res pixel wide (NucleoToon _Iris, the Lagos'
+        /// crystals, arte-zonas 2026-12-05). <paramref name="skips"/> holds, per triangle, the vertex facing an edge that
+        /// is not a facet edge (a quad's diagonal; -1 none): its channel is 1 at all three corners, so that edge never
+        /// draws.
+        /// </summary>
+        public static Mesh FlatEdges(List<Vector3> verts, List<int> tris, List<int> skips, string name)
+        {
+            var m = Flat(verts, tris, name);
+            var col = new Color[tris.Count];
+            for (int i = 0, f = 0; i < tris.Count; i += 3, f++)
+            {
+                int skip = f < skips.Count ? skips[f] : -1;
+                for (int j = 0; j < 3; j++)
+                {
+                    var c = new Color(j == 0 ? 1f : 0f, j == 1 ? 1f : 0f, j == 2 ? 1f : 0f, 1f);
+                    for (int q = 0; q < 3; q++)
+                        if (tris[i + q] == skip) c[q] = 1f;
+                    col[i + j] = c;
+                }
+            }
+            m.colors = col;
+            return m;
         }
 
         /// <summary>How much of its modelled depth (z) a crystal cluster keeps (see <see cref="CrownDepthKept"/>).</summary>

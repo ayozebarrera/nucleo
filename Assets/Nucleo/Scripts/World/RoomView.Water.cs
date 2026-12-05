@@ -471,6 +471,7 @@ namespace Nucleo.World
                         go.transform.SetParent(waterGo.transform, true);
                         float w = Mathf.Clamp(ModelHalfExtents(model, h, 0f).x * 1.2f, 0.35f, 1.6f);
                         Reflection(x, rest, w, show, reflect, rippling, k);
+                        TrunkAlgae(new Vector3(x, rest + show - h, z), h, z, k + 1300, waterGo.transform); // glowing algae (mid.algae)
                     }
                 }
                 // banks: a low mound of mud breaking the line further back, one or two per wide run

@@ -59,6 +59,7 @@ namespace Nucleo.World
                 // standing on the mass's top, toward the shaft
                 var foot = new Vector3(x + dir * w * (0.1f + 0.15f * H01(k, 9, 162)), y + h * 0.36f, z - w * 0.2f);
                 PutSlot(sh, model, foot, h * (ShaftPieceShare + 0.25f * H01(k, 10, 162)), 0f, k * 13 + 700);
+                ShaftAlgae(k, foot.x, foot.y + h * 0.5f, foot.z - 0.4f);
                 return;
             }
             // a drowned tree out of the wall: its trunk (the model's up) turned toward the shaft, drooping a little
@@ -66,6 +67,16 @@ namespace Nucleo.World
             var root = PutModelMapped(model, new Vector3(x + dir * w * 0.3f, y + h * (0.05f + 0.25f * H01(k, 12, 162)), z - w * 0.15f),
                 size, 0f, _ => glow);
             if (root != null) root.transform.localRotation = Quaternion.Euler(0f, H01(k, 13, 162) * 50f - 25f, -dir * (62f + 30f * H01(k, 14, 162)));
+            ShaftAlgae(k, x + dir * w * 0.45f, y + h * 0.1f, z - w * 0.3f);
+        }
+
+        /// <summary>Glowing algae and pods on a wall mass of a flooded well (mid.algae; Aguas M0, M5, arte-zonas 2nd pass).</summary>
+        void ShaftAlgae(int k, float x, float y, float z)
+        {
+            var al = Slot("mid.algae");
+            if (al.density <= 0f || H01(k, 15, 162) > al.density) return;
+            AlgaeTuft(al, new Vector3(x, y, z), k + 1700, null);
+            if (H01(k, 16, 162) < 0.5f) Pods(al, new Vector3(x, y + 0.8f, z - 0.1f), k + 1800, null);
         }
 
         /// <summary>back.shaft pieces: height of a standing piece and of a drowned tree against its wall mass's.</summary>

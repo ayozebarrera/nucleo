@@ -919,6 +919,11 @@ namespace Nucleo.World
                     if (bm.sway > 0f) m.SetFloat("_Sway", bm.sway);
                     if (bm.noOutline) m.SetFloat("_NoOutline", 1f);
                     if (bm.rim > 0f) m.SetFloat("_Rim", bm.rim);
+                    if (bm.iris > 0f)
+                    {
+                        m.SetFloat("_Iris", bm.iris);
+                        if (bm.irisColors.Length >= 3) { m.SetColor("_IrisA", Hex(bm.irisColors[0])); m.SetColor("_IrisB", Hex(bm.irisColors[1])); m.SetColor("_IrisC", Hex(bm.irisColors[2])); }
+                    }
                     // depth bands keep one hue family: moss is the ramp's own lighter steps, not the global green
                     if (!string.IsNullOrEmpty(bm.band))
                     { m.SetColor("_MossShadow", Hex(c[1])); m.SetColor("_MossMid", Hex(c[2])); m.SetColor("_MossLight", Hex(c[3])); }
@@ -948,6 +953,7 @@ namespace Nucleo.World
             kit.opening.SetColor("_Color", Hex(b.def.opening).linear); kit.opening.SetFloat("_Intensity", b.def.openingIntensity);
             Shader.SetGlobalVector("_NucleoOpeningColor", Hex(b.def.opening).linear); // haze and rim light toward the opening
             kit.leafFall.SetColor("_Color", Hex(b.def.leaf).linear);
+            kit.mote.SetColor("_Color", Hex(string.IsNullOrEmpty(bd.motes) ? DefaultMotes : bd.motes).linear); // BiomeDef.motes
             // each zone's own fog banks and vines (salas-flojas): the cave's teal and green only where they belong
             kit.fog.SetColor("_Color", Hex(string.IsNullOrEmpty(bd.fogBank) ? DefaultFogBank : bd.fogBank).linear);
             Ramp(kit.plants, bd.vine, CaveVine, 0f);
@@ -959,6 +965,8 @@ namespace Nucleo.World
             if (kit.shaftDim != null) { kit.shaftDim.SetColor("_Color", Hex(rays).linear); kit.shaftDim.SetFloat("_Intensity", raysK * 0.5f); }
         }
 
+        /// <summary>The cave's fireflies (biomes without their own <c>motes</c>).</summary>
+        const string DefaultMotes = "c8f07a";
         /// <summary>The cave's fog banks and vine strands (biomes without their own <c>fogBank</c>, <c>vine</c>).</summary>
         const string DefaultFogBank = "9fd8c8";
         static readonly string[] CaveVine = { "1d4a2c", "2b6b35", "3e8c3a", "8ac74b" };
@@ -2553,6 +2561,8 @@ namespace Nucleo.World
         void Update()
         {
             frames++;
+            // the crystals' light (biome json "crystalLife"), still when the player asks for less motion
+            Nucleo.Rendering.CrystalLife.Push(kit?.biome?.crystalLife, !SettingsStore.Current.cameraShake);
             if (frames == 30) t0 = Time.time;
             exitCooldown -= Time.deltaTime; messageT -= Time.deltaTime; roomTitleT -= Time.deltaTime; toastT -= Time.deltaTime;
             var kb = Keyboard.current; var pad = Gamepad.current;

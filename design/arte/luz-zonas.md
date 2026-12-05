@@ -12,7 +12,7 @@ arriba a la luz que sube desde abajo, cada vez más fuerte, hasta el propio núc
   teñidas, luces teñidas, oscurecer la corrupción, borde de luz (rim) en el plano de juego y exposición de zona.
 - Un bioma **sin bloque** se dibuja sin el pase de luz.
 - Test: `Assets/Tests/EditMode/ZoneLightTests.cs` (los biomas construidos tienen luz, rangos sanos, la Grieta más oscura
-  que el Bosque, el Pueblo sin haces, los Lagos tan claros como el Bosque y el Núcleo oscuro).
+  que el Bosque pero no más que la Sima ni el Núcleo, el Pueblo sin haces, los Lagos tan claros como el Bosque y el Núcleo oscuro).
 - Capturas de referencia: `production/qa/evidence/luz-zonas/` (P2, G1, G2, G7, B1, B3, B10, título, mapa).
 
 ## Zonas construidas
@@ -20,15 +20,15 @@ arriba a la luz que sube desde abajo, cada vez más fuerte, hasta el propio núc
 | Zona | Fuente | Carácter | Valores clave |
 |---|---|---|---|
 | **Pueblo** | Luna | Plata suave y fría, sin abanico de haces; sombras azul noche, borde plateado | `exposure 0.95`, `shaftStrength 0`, `rimK 0.6` |
-| **Grieta** | Grietas del techo | Penumbra, la zona más oscura de las tres; el gólem y las plataformas se siguen leyendo por el borde de luz | `exposure 0.32`, `colorK 0.18`, haces finos `0.25` |
+| **Grieta** | Grietas del techo | Penumbra fría de cueva; el gólem y las plataformas se leen por el borde de luz. arte-zonas (2026-12-05): era la zona más oscura del juego siendo la 2.ª menos honda; sube a 0,6 (igual que el Núcleo, por encima de la Sima) y los haces de las grietas del techo ganan fuerza (está cerca de la superficie) | `exposure 0.6` (antes 0.32), `colorK 0.18`, haces `0.38` (antes 0.25), `shaftWidth 0.15`, curada `0.5` |
 | **Bosque** | Último sol | Cálido, haces de luz dorada, borde ámbar | `exposure 1.0`, `shaftStrength 0.55`, `rimK 0.85` |
 | **Sima** | Setas que brillan desde abajo | Verde oscuro; luz clave bajo la pantalla (`keyY -0.25`), sin haces; raíces muertas colgando y esporas que suben. Decidido por mí siguiendo la línea elegida (2026-12-03, noche) | `exposure 0.55`, `colorK 0.55`, `shaftStrength 0` |
 | **El Pozo y El Núcleo** | Rojo desde el fondo: el corazón del gigante | Roca rojiza sin vegetación, vetas de ámbar, brasas que suben; el musgo de las caras de arriba es rojo oscuro (`moss`), no el verde de cueva por defecto. Salas flojas 3 (2026-12-04): la roca y la hierba tienen rampas rojas propias (`rock`, `rockFront`, `rockBack`, `rockDark`, `grass`; antes heredaban las de la Grieta), sin setas, flores ni árboles colgando; brasas en el suelo (`play.glow`, `play.accents`), cúmulos de cristal rojo que brillan de pie en la banda media (`proc:heart`, material `heartCrystal`) y colgando del techo (`ceil.crystals`, `coreCrystal`, con su luz roja debajo, `rays ff8a4a`). El Pozo (H2, escena `pozo`) deja vacía la banda de fondo | `exposure 0.6`, `keyY -0.35` |
 | **La Cornisa** | Atardecer frío y luna, al aire libre | Acantilado ventoso: cielo violeta a naranja, crestas con nieve, árboles sueltos doblados, viento que arrastra hojas. Sin casas del pueblo. Dentro de la piedra (K2 ermita, K6 torre, K8 ascensor): sillería oscura, columnas enteras rotas a distinta altura y luz por saeteras | `exposure 0.85`, luz cálida rasante `keyX 0.85` |
 | **Las Ruinas** | Haces fríos entre columnas | Ciudad del pueblo de piedra: columnas y muros rotos de piedra clara, runas turquesa en piedras caídas | `exposure 0.68`, `shaftStrength 0.5`, borde lateral en banda (`rimSideWidth 5`) |
 | **Los Hornos** | Brasas que suben desde abajo | Forja del pueblo de piedra: humo marrón, pilares perdidos en la oscuridad, escoria que brilla en el suelo, chispas que suben. Sombra cálida (no morada). Decidido por mí siguiendo la línea elegida (2026-12-03, noche) | `exposure 0.85`, `colorK 0.85`, `keyY -0.15`, `shadow 2a0e06` |
-| **Aguas muertas** | Casi ninguna: el núcleo del gigante | Agua negra azulada, árboles muertos ahogados, niebla espesa; pocos destellos de alga azul pálido. Decidido por mí siguiendo la línea elegida (2026-12-03, noche). Tanda 2 de salas flojas (2026-12-04): se distinguen los planos (antes casi negro), troncos ahogados que rompen la superficie con su reflejo roto | `exposure 0.68` (antes 0.36), `keySteps 8`, `keyFalloff 0.3`, `colorK 0.35`, `shaftStrength 0`, `rimSideWidth 6` |
-| **Lagos** | **De día bajo tierra** (2026-12-04, idea del desarrollador): una bóveda de cristales con luz propia | Como en los animes de mazmorras hondas con cristales en el techo: se viene de zonas oscuras (Aguas muertas, la Grieta) y de pronto hay mucha luz. Luz clave arriba (`keyY 1.2`) en blanco turquesa (`bff5ec`), haces que bajan de la bóveda (`shaftStrength 0.45`, 7), borde de luz claro; las sombras índigo de la dirección C se quedan (`shadow 142a5c`). Cúmulos de cristal compuestos (un cristal grande y 4–6 menores de un mismo pie, `ProcMesh.CrystalCluster`) colgando del techo de cada sala (`ceil.crystals`, emisivos, cada uno con su haz de luz debajo) y en la bóveda del fondo (`proc:crystal` en `far.trees` y `mid.trees`, material en `leaves`). Fondo un par de escalones más claro en la misma paleta turquesa (dos tonos claros nuevos en `backPalette`), haces del color del cristal (`rays c8fff4`), agua con más cáusticas (`causticGlow 0.16`). Siguen las estalagmitas, arcos, juncos, setas y nenúfares de arte-lagos. Capturas: `production/qa/evidence/lagos-dia/` | `exposure 1.0`, `keyY 1.2`, `shaftStrength 0.45`, `colorK 0.45` |
+| **Aguas muertas** | Casi ninguna: el núcleo del gigante | Agua negra azulada, árboles muertos ahogados, niebla espesa; pocos destellos de alga azul pálido. Decidido por mí siguiendo la línea elegida (2026-12-03, noche). Tanda 2 de salas flojas (2026-12-04): se distinguen los planos (antes casi negro), troncos ahogados que rompen la superficie con su reflejo roto Rehecha en arte-zonas (2026-12-05), ver abajo | `exposure 0.72` (antes 0.36, 0.68), `keySteps 8`, `keyFalloff 0.3`, `colorK 0.35`, `shaftStrength 0.2` (3 haces desde la superficie), `rimSideWidth 6` |
+| **Lagos** | **De día bajo tierra** (2026-12-04, idea del desarrollador): una bóveda de cristales con luz propia | Como en los animes de mazmorras hondas con cristales en el techo: se viene de zonas oscuras (Aguas muertas, la Grieta) y de pronto hay mucha luz. Luz clave arriba (`keyY 1.2`) en blanco turquesa (`bff5ec`), haces que bajan de la bóveda (`shaftStrength 0.45`, 7), borde de luz claro; las sombras índigo de la dirección C se quedan (`shadow 142a5c`). Cúmulos de cristal compuestos (un cristal grande y 4–6 menores de un mismo pie, `ProcMesh.CrystalCluster`) colgando del techo de cada sala (`ceil.crystals`, emisivos, cada uno con su haz de luz debajo) y en la bóveda del fondo (`proc:crystal` en `far.trees` y `mid.trees`, material en `leaves`). Fondo un par de escalones más claro en la misma paleta turquesa (dos tonos claros nuevos en `backPalette`), haces del color del cristal (`rays c8fff4`), agua con más cáusticas (`causticGlow 0.16`). Siguen las estalagmitas, arcos, juncos, setas y nenúfares de arte-lagos. Capturas: `production/qa/evidence/lagos-dia/`. arte-zonas (2026-12-05): bóveda densa de cristales iridiscentes, ver abajo | `exposure 1.08` (antes 1.0), `keyY 1.2`, `shaftStrength 0.5` (antes 0.45), `colorK 0.45` |
 
 ### Borde lateral en banda (salas-flojas-2, 2026-12-04)
 
@@ -50,7 +50,7 @@ exposición solo alrededor del campamento, para que se lea lo pequeño (tarros, 
 - Datos: `Assets/Nucleo/Data/campamento.json`, bloque `light` (lo crea `CampSet`, en el set del campamento de G1: no sale en
   el título; desde 2026-12-04 el amigo está siempre en G1, también en E0, con el farol que tiró por la grieta). Sin bloque, no hay charco.
 - Aspecto: una elipse en anillos escalonados (`steps` 3, no un degradado: pixel art), plana por dentro y con borde
-  (`edge` 0,35); dentro, exposición `1.0` (la Grieta está a `0.32`), tinte ámbar `f5b45c` (`colorK 0.3`) y el borde de
+  (`edge` 0,35); dentro, exposición `1.15` (la Grieta está a `0.6`; antes 1,0 sobre 0,32), tinte ámbar `f5b45c` (`colorK 0.34`) y el borde de
   luz del plano de juego pasa a ámbar y más fuerte (`rim 0.65`) y salta con escalones más pequeños (`rimGap 0.4` m): los
   objetos pequeños ganan un contorno de luz de fuego. Detrás del plano de juego el charco casi no llega (`far 0.15`): el
   fondo de la cueva sigue oscuro. Centro `x 0.6`, semiejes `6.6 x 2.8` m: del palo de la brújula a la mata.
@@ -139,3 +139,102 @@ Los haces ya no están pegados a la pantalla: se mueven un poco con la cámara y
 - Ajuste por bioma: Grieta más quieta (sway 1.4, breath 0.18, periodos 8–12), Bosque más vivo (sway 2.0, breath 0.22),
   Lagos respiración algo más marcada (0.22, 7–11 s).
 - Las cascadas que usan el mismo shader en modo 0 llevan `_ShaftStill` = 1 y no se mueven.
+
+## Más hondo, más oscuro (arte-zonas, 2026-12-05, aprobado por el desarrollador)
+
+Regla: cuanto más hondo, más oscuro, salvo dos respiros de luz a propósito: el **Bosque** (el último sol; no se toca) y los
+**Lagos** (de día bajo tierra). Profundidades de `mundo.json`: P 0, K 0,05, G 0,2, B 0,3, L 0,4, M 0,5, R 0,55, S 0,68,
+F 0,76, H 0,9, N 1. Hoja de una captura por zona en ese orden: `production/qa/evidence/arte-zonas/profundidad.png`.
+
+### Grieta
+`exposure` 0,32 → 0,6; haces de las grietas 0,25 → 0,38 (`shaftWidth` 0,15; curada 0,5). Sigue siendo penumbra fría y
+claramente más oscura que el Bosque. El charco de luz del campamento de G1 se reajustó al nuevo fondo (`exposure` 1,15,
+`colorK` 0,34) para seguir leyéndose como un charco cálido. Tests: `ZoneLightTests` (Grieta ≥ Sima y Núcleo, < Bosque),
+`LivingWorldTests` (la cura solo hace crecer los haces: 0,38 → 0,5).
+
+### Lagos: una bóveda de luz
+El desarrollador: "muchos cristales acumulados en el techo y cada uno con sus luces, y que salgan rayos de luz de ahí mismo";
+un respiro de luz distinta tras ir oscureciendo. Referencia visual que dio (solo referencia, licencia desconocida, no entra en
+el juego): `production/qa/evidence/arte-zonas/referencia-cristal.jpg`. La versión del juego es procedural.
+
+- **Techo** (`ceil.crystals`, `RoomDressing.Vault.cs`): grupos con ritmo, no una fila: un cúmulo grande y 2–4 menores en las
+  celdas de techo de al lado, a su propia profundidad, cada ~7 celdas. Cada cúmulo con su halo escalonado (`halo b8f4ff`,
+  `haloK 0.22`; modo 7 de NucleoLight, tres anillos planos) y el grande de cada grupo con su haz cayendo al suelo (mismo
+  sistema de haces vivos de luz-rayos). Menos estalactitas (0,25) y algas colgantes (0,45): el techo es de los cristales.
+- **Bóveda del fondo** (`proc:crystal` en `far.trees`, `mid.trees`): grupos de 4–6 cúmulos colgando de la bóveda; en salas
+  altas los del fondo bajan por una estalactita hasta ~15 m sobre su suelo, para que la bóveda de luz se vea desde abajo
+  (L4, L8). Los de la banda media se quedan arriba (bajarlos tapaba el plano de juego). Halos más suaves (0,4) y la mitad
+  con haz.
+- **Cristal iridiscente** (como la referencia): `ProcMesh.CrystalCluster` con 3 cristales cortos al pie (solo Lagos) y las
+  coordenadas baricéntricas de cada faceta en el color de vértice (`ProcMesh.FlatEdges`; la diagonal de cada cara no cuenta
+  como arista). `NucleoToon` `_Iris`: arista de un píxel cuyo tono va, en 5 escalones, de rosa (`ff7ad9`, caras giradas a la
+  izquierda) a cian (`6fe8ff`) y menta (`7affc0`, a la derecha), con una línea fina dentro de cada faceta; las caras de canto
+  cogen un poco del tono. Cuerpo azul lavanda con facetas índigo (`2c2c80`…`8aa0f0`). Datos: `iris`, `irisColors` en el
+  material del bioma. El rosa es acento de los cristales, no de la zona; la paleta de fondo de los Lagos ganó esos tonos
+  para que los cristales del fondo no se pierdan al ajustarse a ella.
+- Los haces y halos toman el blanco cian del cristal (`rays c4f2ff`, `raysIntensity` 0,12). `exposure` 1,08.
+- Los biomas sin `halo` (el Núcleo, con sus cristales rojos en el techo) siguen como antes: un cúmulo cada 9 celdas.
+- **Segunda pasada (L8)**: los cúmulos del fondo flotaban (la estalactita, del color pálido del cristal, se perdía en la
+  bruma) y sus halos eran discos grandes. Ahora la estalactita es de roca oscura mojada (material `vaultStalk`,
+  `060f1c`…`1f5466`, más gruesa: `VaultStalkR 0.12`, 1,1–2,2 m) y entra en el cúmulo; los cúmulos menores se agarran a su
+  punta; un solo halo por grupo, más pequeño (`VaultHaloK 0.26`, `VaultHaloSpan 0.85`).
+
+#### Cristales que vibran (petición del desarrollador, 2026-12-05)
+"Que el ambiente se sienta vivo, como que vibran". Todo en el shader y en escalones (nunca un fundido suave), con la fase de
+cada cúmulo sacada de su `x` (el cúmulo, su halo y su haz están en la misma `x` y laten juntos). Datos: bloque
+`crystalLife` del bioma (`lagos.json`; `Nucleo.Rendering.CrystalLifeDef`); funciones en `NucleoCommon.hlsl` (`Crystal*`),
+usadas por `NucleoToon` (`_Iris`) y por `NucleoLight` (halos modo 7 y haces de cristal, `_CrystalPulse 1`).
+
+| Parámetro | Valor | Qué hace |
+|---|---|---|
+| `pulse`, `pulseLevels` | 0,2, 2 | El brillo (emisión, aristas, halo) late ±20 % en 2 niveles planos por lado |
+| `periodMin`, `periodMax` | 3, 6 s | Periodo del latido, uno por cúmulo, desfasados |
+| `shimmerStep`, `shimmerSteps` | 1,6 s, 1 | La rampa rosa → cian → menta de las aristas se corre un escalón entero y vuelve, como luz que corre por las facetas |
+| `glint`, `glintEveryMin/Max` | 1, 4–8 s | Un destello: banda dura de 1–2 píxeles que sube por una familia de aristas de cada cúmulo |
+| `glintSpeed`, `glintBand`, `glintTravel` | 5 m/s, 0,08 m, 3 m | Velocidad, grosor y recorrido del destello (de la punta a la bóveda) |
+| `hum`, `humRate` | 0,06, 9 Hz | Zumbido: parpadeo de ±6 % en escalones en las aristas (la luz más viva) |
+| `rayFollow` | 0,5 | Parte del latido de su cúmulo que sigue cada haz de cristal (encima de su respiración de luz-rayos) |
+
+La malla no se mueve. Con menos movimiento (opción de vibración de cámara apagada, como `ShaftLife`) la luz queda quieta.
+Sin bloque o todo a 0: cristales quietos (el Núcleo). Tests: `CrystalLifeTests`. Pruebas: clip
+`production/qa/evidence/arte-zonas/cristales-vivos-L1.mp4` (techo de L1, 10 s) y tira de fotogramas
+`cristales-vivos-tira.png` (latido y deslizamiento del tono cada 0,4 s; ampliado 2x, un destello subiendo por una arista).
+
+### Aguas muertas: los salones ahogados del gigante
+El desarrollador: "no encaja con el resto del juego" (se leía como azul plano con cuatro árboles muertos). Se conserva su
+identidad (agua negra azulada, poca luz, niebla) y se le da un motivo y profundidad como al resto (`RoomDressing.Drowned.cs`):
+
+- **Salones ahogados** (`proc:hall`): tramos de un salón del pueblo de piedra, dos columnas (`ProcMesh.RuinColumn`, las de
+  las Ruinas) y el arco entre ellas (`ProcMesh.ArchRib`, sección redondeada, nunca una barra cuadrada), hundidos en el agua
+  (12–30 %); el 40 % rotos (una columna partida y el arco a medias). En el fondo (`far.trees`, piedra clara `drownedStone`)
+  con ritmo de columnata, y más cerca y más oscuros en la banda media (`mid.boulders`, `drownedMid`). Cada sala con escena
+  sigue teniendo su ancla (M1 arboleda, M2 galería, M4 raíces, M6 lago) con los salones detrás.
+- **Niebla en capas** (`air.mist`): tres capas de bancos anchos entre los planos (3,4, 8,3 y 13,8 m), que se deslizan
+  despacio; el pie de cada plano se hunde en ella.
+- **Algas que brillan** (`mid.algae`): mechones azul pálido colgando de los hombros de los arcos, de los troncos ahogados de
+  la banda media y de los que rompen el agua; con halo escalonado (`halo 9fd6ee`, `haloK 0.12`) salvo en el fondo (allí un
+  halo bajo un arco se leía como un ojo).
+- **Motas** pálidas a la deriva (`air.fireflies` 0,7, color `motes b8dcf0`: campo nuevo del bioma, sin él las luciérnagas
+  verdes de siempre).
+- **La superficie, muy arriba**: el resplandor del fondo (`far.opening`) sube a `openingHeight 0.8` y algo más fuerte
+  (0,14) y recorta las siluetas desde arriba.
+- Exposición sin cambios (0,68): entre los Lagos (1,08) y las Ruinas (0,68), como pide su profundidad.
+
+**Segunda pasada (2026-12-05)**: seguía plana y turbia. Con la idea de Fog Canyon / Royal Waterways de Hollow Knight:
+
+- **Contraluz de bruma fría**: el resplandor del fondo pasa a `a8c8e0` (`openingIntensity` 0,35, `openingHeight` 0,55) y el
+  muro del fondo a la rampa pálida (`farWall 4a6a84`…`a8c8e0`); los salones ahora son oscuros (`drownedStone 0a1118`…`263848`,
+  `drownedMid 080d13`…`1d2c3a`) y se leen como siluetas contra la bruma. Niebla `34506a`. `backPalette` + 8 tonos (rampa
+  pálida y verde cian de las algas).
+- **Bioluminiscencia verde cian pálida** (`algae 0f3a34`…`c0fff0`, emisión `a0f0d8` 0,6; `halo a0f0d8`, `haloK` 0,25):
+  mechones en los arcos y troncos; **vainas que brillan** como farolillos en los troncos (60 %, 2–3 bolas blandas y un halo,
+  `RoomView.Pods`); **medusas** grandes y lentas en la banda media (`mid.jellies`: halo y núcleo escalonados, tres hebras;
+  ~1 cada 11 m, suben y bajan y derivan despacio, `JellyDrift`).
+- **Luz bajo el agua**: cáusticas más vivas (`causticGlow` 0,04 → 0,12, `causticDepth` 4) y tres haces pálidos desde las
+  aberturas de la superficie (`shaftStrength` 0,2, `shaftCount` 3, `shaftWidth` 0,14; el sistema de haces vivos).
+- **Pozos M0 y M5**: columnas de los salones sobre las masas de las paredes entre los árboles (`back.shaft@pozo`
+  `proc:column`) y algas con vainas en ellas (`RoomView.ShaftAlgae`).
+- `exposure` 0,68 → 0,72 (curada 0,8): sigue más oscura que los Lagos (1,08) y negro azulada.
+
+Capturas antes | después a zoom real (1920x1080, galería `tools/qa/arte-zonas-manifiesto.txt`):
+`production/qa/evidence/arte-zonas/` (`antes-despues-*.png`, `profundidad.png`, `cristal-detalle.png`).

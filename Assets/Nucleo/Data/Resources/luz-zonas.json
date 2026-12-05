@@ -1,5 +1,5 @@
 {
- "note": "Light per zone (developer chose round-3 B, 2026-12-03): the game's normal look. One block per biome id; a biome without a block is drawn without the light pass (ruinas, nucleo come later, plan in design/arte/luz-zonas.md). Colours hex, depths in metres from the camera (play plane = 30). Pueblo: soft silver moonlight, no shafts. Grieta: cracks in the ceiling, penumbra, the darkest. Bosque: the last sunlight. Lagos: underground by day (lagos-dia, 2026-12-04, developer's idea): a vault of glowing crystals lights the lake cavern from above as brightly as the Bosque, pale turquoise shafts falling from it, indigo shadows kept from look C (developer chose C 2026-12-03).",
+ "note": "Light per zone (developer chose round-3 B, 2026-12-03): the game's normal look. One block per biome id; a biome without a block is drawn without the light pass (ruinas, nucleo come later, plan in design/arte/luz-zonas.md). Colours hex, depths in metres from the camera (play plane = 30). Pueblo: soft silver moonlight, no shafts. Grieta: cracks in the ceiling, cold penumbra (arte-zonas 2026-12-05: raised from 0.32 to 0.6, it was darker than deeper zones; the deeper, the darker, except Bosque and Lagos). Bosque: the last sunlight. Lagos: underground by day (lagos-dia, 2026-12-04, developer's idea): a vault of glowing crystals lights the lake cavern from above as brightly as the Bosque, pale turquoise shafts falling from it, indigo shadows kept from look C (developer chose C 2026-12-03).",
  "noteShaftLife": "Living shafts (luz-rayos, 2026-12-05, design/arte/luz-zonas.md 'Haces vivos'): the shafts move a little with the camera and on their own. parallax: share of the camera's offset (m) the light's foot slides by, against the camera (0 = still on screen); parallaxMax: most it slides (m); sway: peak sway about the top (degrees); periodMin/periodMax: range of each shaft's sway and breath periods (s), out of step; breath: intensity +- share; moteGlow: extra brightness of the motes crossing a shaft; streak: strength of the soft dust bands running down each shaft (streakSpeed m/s, streakLength m), drift: sideways drift of the shaft's inner lines (widths/s), both seen with the camera still; 2nd pass 2026-12-05 (developer: subtle, but a little more noticeable); reducedMotion: factor on parallax and sway with the camera shake option off. A biome's own shaftLife block replaces only the values it sets.",
  "shaftLife": {
   "parallax": 0.28,
@@ -52,10 +52,10 @@
    "keyY": 1.15,
    "keyFalloff": 0.65,
    "keySteps": 3,
-   "exposure": 0.32,
-   "shaftStrength": 0.25,
+   "exposure": 0.6,
+   "shaftStrength": 0.38,
    "shaftCount": 4,
-   "shaftWidth": 0.12,
+   "shaftWidth": 0.15,
    "shaftNoOpening": 0.4,
    "shaftOnPlane": 0.25,
    "shaftFar": 0.6,
@@ -72,7 +72,7 @@
    "rimMaxDepth": 33.5,
    "rimMinDepth": 28.4,
    "cured": {
-    "shaftStrength": 0.4
+    "shaftStrength": 0.5
    },
    "shaftLife": {
     "sway": 1.4,
@@ -130,13 +130,13 @@
    "rimGap": 1.2,
    "rimMaxDepth": 32.2,
    "rimMinDepth": 28.4,
-   "shaftStrength": 0.45,
+   "shaftStrength": 0.5,
    "color": "bff5ec",
    "colorK": 0.45,
    "keyX": 0.5,
    "keyY": 1.2,
    "keyFalloff": 0.35,
-   "exposure": 1.0,
+   "exposure": 1.08,
    "shadow": "142a5c",
    "shadowK": 0.55,
    "contrast": 1.3,
@@ -151,8 +151,8 @@
   {
    "biome": "aguas",
    "keySteps": 8,
-   "shaftCount": 0,
-   "shaftWidth": 0.12,
+   "shaftCount": 3,
+   "shaftWidth": 0.14,
    "shaftNoOpening": 0.4,
    "shaftOnPlane": 0.25,
    "shaftFar": 0.6,
@@ -163,13 +163,13 @@
    "rimGap": 1.2,
    "rimMaxDepth": 33.5,
    "rimMinDepth": 28.4,
-   "shaftStrength": 0,
+   "shaftStrength": 0.2,
    "color": "a8c0d8",
    "colorK": 0.35,
    "keyX": 0.5,
    "keyY": 1.3,
    "keyFalloff": 0.3,
-   "exposure": 0.68,
+   "exposure": 0.72,
    "shadow": "0b1632",
    "shadowK": 0.7,
    "contrast": 1.25,
@@ -178,7 +178,7 @@
    "rimSide": 0.55,
    "rimSideWidth": 6,
    "cured": {
-    "exposure": 0.78
+    "exposure": 0.8
    }
   },
   {
@@ -344,5 +344,5 @@
    }
   }
  ],
- "noteCured": "cured: the zone once its boss is cured (design/narrativa/mundo-vivo.md A.3), only the values that change (exposure, shaftStrength, colorK, rimK, color). Grieta keeps exposure 0.32 (developer: it stays dark): only its thin shafts grow. Lagos changes no zone light (its crystals' glow is the biome's). Hornos: warmer braziers read as more warm light. Ruinas: cold shafts warmed ~15% toward amber. Nucleo applies to N1/N2 only (N3 never changes; El Pozo, same biome, is never cured)."
+ "noteCured": "cured: the zone once its boss is cured (design/narrativa/mundo-vivo.md A.3), only the values that change (exposure, shaftStrength, colorK, rimK, color). Grieta keeps exposure 0.6 (arte-zonas 2026-12-05: a cold cave penumbra, darker than the Bosque, not darker than deeper zones): only its thin shafts grow. Lagos changes no zone light (its crystals' glow is the biome's). Hornos: warmer braziers read as more warm light. Ruinas: cold shafts warmed ~15% toward amber. Nucleo applies to N1/N2 only (N3 never changes; El Pozo, same biome, is never cured)."
 }
