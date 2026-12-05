@@ -75,7 +75,7 @@ namespace Nucleo.World
         static readonly float[] ProbeOffsets = { -1.4f, 1.4f };              // hind and front hooves
 
         // ------------------------------------------------------------------ state
-        enum State { Idle, ChargeWindup, Charging, ChargeRecover, RootWindup, SporeWindup, SporeRecover, LeapWindup, Leaping, Perched, Lying, Defeated }
+        enum State { Idle, ChargeWindup, Charging, ChargeRecover, RootWindup, SporeWindup, SporeRecover, LeapWindup, Leaping, Perched, Lying, Defeated, Staggered }
 
         struct DoePose
         {
@@ -114,6 +114,12 @@ namespace Nucleo.World
         readonly List<Transform> flowers = new();
         readonly List<GameObject> live = new();
         readonly List<(float at, float x, int dir)> pendingRoots = new();
+        // Arena mushrooms (design/combate/jefes-mecanicas.md, B10): rules in ForestArena, one SetaView per spot.
+        ForestArena arena;
+        readonly List<SetaView> setaViews = new();
+        readonly List<GameObject> windupMarks = new();
+        float setaCooldown;
+        State qaForced = State.Idle;
 
         // ------------------------------------------------------------------ public API
         /// <summary>Health in [0, 100].</summary>
@@ -147,9 +153,22 @@ namespace Nucleo.World
         /// <param name="bloomMat">Warm flowers that open on the antlers when she is purified (may be null).</param>
         /// <param name="config">Fight tuning (null: the defaults).</param>
         public void Build(ZoneGame g, Material barkMat, Material barkDarkMat, Material corruptMat, Material warnMat, Material cleanMat,
-            float floor, float roomLeft, float roomRight, Rect[] ledges = null, Material bloomMat = null, ForestGuardianConfig config = null)
+            float floor, float roomLeft, float roomRight, Rect[] ledges = null, Material bloomMat = null, ForestGuardianConfig config = null,
+            Material setaCap = null, Material setaStem = null, Material setaSpot = null, Material soil = null)
         {
             cfg = config ?? new ForestGuardianConfig();
+            arena = new ForestArena(cfg);
+            qaForced = ZoneGame.QaArg("-nucleoBossAttack", "") switch
+            {
+                "charge" => State.ChargeWindup, "root" => State.RootWindup, "spore" => State.SporeWindup, "leap" => State.LeapWindup, _ => State.Idle,
+            };
+            if (setaCap != null)
+                for (int i = 0; i < arena.Spots.Count; i++)
+                {
+                    var v = new GameObject("ArenaSeta").AddComponent<SetaView>();
+                    v.Build(arena.Spots[i].x, floor, cfg.setaWidth, cfg.setaHeight, setaCap, setaStem ?? setaCap, setaSpot ?? setaCap, soil ?? barkDarkMat, 1300 + i * 31);
+                    setaViews.Add(v);
+                }
             nextAttack = cfg.firstAttackDelay;
             game = g; bark = barkMat; barkDark = barkDarkMat; corrupt = corruptMat; warn = warnMat; clean = cleanMat; bloom = bloomMat;
             floorY = floor; leftX = roomLeft; rightX = roomRight;
@@ -178,6 +197,9 @@ namespace Nucleo.World
             Debug.Log($"[ForestGuardian] punched -{dmg:F2} health={Health:F2}");
             flash = 0.12f;
             if (Health <= 0f) { Fall(); return true; }
+            // From above after a mushroom bounce (jefes-mecanicas.md, B10 rule 6): she stumbles, the attack she was
+            // preparing is lost.
+            if (arena != null && arena.TryStagger(game.PlayerPosition.y, BodyBounds.center.y, Interruptible)) Stagger();
             int next = cfg.PhaseFor(Health);
             if (next > phase)
             {
@@ -218,6 +240,60 @@ namespace Nucleo.World
 
         void Enter(State s) { st = s; stateT = 0f; sporesOut = false; }
 
+        bool Interruptible => st is State.Idle or State.ChargeWindup or State.Charging or State.ChargeRecover or State.RootWindup or State.SporeWindup or State.SporeRecover;
+
+        void Stagger()
+        {
+            if (st is State.ChargeWindup or State.Charging or State.RootWindup)
+            {
+                foreach (var m in windupMarks) if (m != null) Destroy(m);
+                pendingRoots.Clear();
+            }
+            windupMarks.Clear();
+            colliderOn = true;
+            Enter(State.Staggered);
+            game.Shake(0.22f);
+            game.Fx.Play("hit-spark", BodyBounds.center + Vector3.up * 0.6f, 1.6f, false, -1.3f);
+            game.Fx.Play("dust-poof", new Vector3(transform.position.x, floorY, 0f), 1.2f);
+            Nucleo.Audio.NucleoAudio.Current?.Play("boss_slam", transform.position, 0.55f);
+            Debug.Log("[ForestGuardian] staggered from above");
+        }
+
+        /// <summary>Name of the current state (logs and captures).</summary>
+        public string StateName => st.ToString();
+
+        // The arena mushrooms: sprouting (never under the hero or inside her), the bounce, the flight that may stagger.
+        void TickSetas(float dt)
+        {
+            if (arena == null) return;
+            var pb = game.PlayerBounds; var bb = BodyBounds;
+            arena.Tick(dt, phase, (x0, x1) => (pb.max.x > x0 && pb.min.x < x1) || (bb.max.x > x0 && bb.min.x < x1), st == State.Lying || st == State.Defeated);
+            setaCooldown -= dt;
+            if (game.PlayerGrounded && setaCooldown < 0.15f) arena.NoteGrounded(); // not on the bounce's own frames
+            var feet = game.PlayerPosition;
+            // Coming down on her back after a bounce: a hit from above (it may stagger her) and a hop off, like the beetle.
+            if (st != State.Lying && st != State.Defeated && arena.LandsOnHer(feet.x, pb.extents.x, feet.y, game.PlayerVelocity.y, bb.min.x, bb.max.x, bb.max.y))
+            {
+                Debug.Log($"[ForestGuardian] landed on from above x={feet.x:F1} y={feet.y:F2}");
+                OnPunched(feet, facing);
+                game.StompBounce(cfg.landHopSpeed);
+                game.Fx.Play("dust-poof", new Vector3(feet.x, bb.max.y, 0f), 0.8f);
+                Nucleo.Audio.NucleoAudio.Current?.Play("punch_hit", feet, 0.8f);
+            }
+            for (int i = 0; i < arena.Spots.Count; i++)
+            {
+                var s = arena.Spots[i];
+                if (i < setaViews.Count && setaViews[i] != null) setaViews[i].Show(s.phase, arena.BulgeK(s), arena.GrowK(s), s.t);
+                if (setaCooldown > 0f || !arena.Launches(s, feet.x, pb.extents.x, feet.y, floorY)) continue;
+                if (!game.TryBounce()) continue;
+                setaCooldown = Mathf.Max(0.3f, game.BounceCooldown);
+                arena.NoteBounce();
+                if (i < setaViews.Count && setaViews[i] != null) setaViews[i].Squash();
+                game.Fx.Play("dust-poof", new Vector3(s.x, floorY + cfg.setaHeight, 0f), 0.5f);
+                Nucleo.Audio.NucleoAudio.Current?.Play("land", new Vector3(s.x, floorY, 0f), 0.8f, 0.2f);
+            }
+        }
+
         void ChooseAttack(Vector3 player)
         {
             float x = transform.position.x;
@@ -228,8 +304,10 @@ namespace Nucleo.World
             options.Add(State.RootWindup);
             if (phase >= 1) options.Add(State.SporeWindup);
             if (phase >= 2 && perches.Length > 0) options.Add(State.LeapWindup);
+            bool forced = options.Contains(qaForced);
             if (options.Count > 1) options.Remove(lastAttack);
-            var pick = options[Random.Range(0, options.Count)];
+            var pick = forced ? qaForced : options[Random.Range(0, options.Count)];
+            windupMarks.Clear();
             lastAttack = pick;
             facing = dir;
             switch (pick)
@@ -293,6 +371,7 @@ namespace Nucleo.World
             float vx = 0f;
             bool onFloor = true, probe = false;
             ReleasePendingRoots();
+            TickSetas(dt);
 
             switch (st)
             {
@@ -400,6 +479,14 @@ namespace Nucleo.World
                         }
                     }
                     break;
+                case State.Staggered:
+                {
+                    // the front legs buckle, the head drops, the antlers shake: the punish window the bounce earned
+                    float sk = Mathf.Clamp01(stateT / 0.15f) * (1f - Mathf.Clamp01((stateT - cfg.staggerTime + 0.3f) / 0.3f));
+                    target.rise = -0.45f * sk; target.frontFold = 0.7f * sk; target.pitch = -14f * sk; target.neck = -35f * sk; target.head = 15f * sk; target.shake = 0.6f * sk;
+                    if (stateT >= cfg.staggerTime) { Enter(State.Idle); nextAttack = cfg.attackGap; }
+                    break;
+                }
                 case State.Lying:
                     if (stateT >= cfg.defeatPurifyDelay) Purify();
                     goto case State.Defeated;
@@ -447,7 +534,7 @@ namespace Nucleo.World
             {
                 qaHealthSet = true;
                 if (float.TryParse(ZoneGame.QaArg("-nucleoBossHealth", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var h) && h > 0f)
-                    Health = Mathf.Min(Health, h);
+                    { Health = Mathf.Min(Health, h); phase = Mathf.Max(phase, cfg.PhaseFor(Health)); }
                 float.TryParse(ZoneGame.QaArg("-nucleoBossKillAt", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out killAt);
             }
             awakeT += dt;
@@ -482,7 +569,7 @@ namespace Nucleo.World
 
         // ------------------------------------------------------------------ attacks
         // Hazards live at the scene root: when the room unloads (death, door) they must go with the boss.
-        void OnDestroy() => ClearAttacks();
+        void OnDestroy() { ClearAttacks(); foreach (var v in setaViews) if (v != null) Destroy(v.gameObject); setaViews.Clear(); }
 
         void ClearAttacks()
         {
@@ -501,6 +588,7 @@ namespace Nucleo.World
             mark.transform.localScale = new Vector3(Mathf.Max(0.5f, width), 0.06f, 2.5f);
             Destroy(mark, seconds);
             live.Add(mark);
+            windupMarks.Add(mark);
         }
 
         // Telegraphs a root wave from x toward dir; it is released cfg.rootWindup later.

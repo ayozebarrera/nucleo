@@ -17,8 +17,8 @@
    - **Muerte:** congelado breve, cámara lenta, destello, sacudida y silencio de la música. El jefe revienta en fragmentos y luz, y luego vienen su derrota y la purificación.
    - **Barreras:** el combate cierra la sala con algo de la zona (raíces, rejas o rocas). Solo está cerrada con el jefe vivo y el combate en marcha. Al vencerlo se abre para siempre. Si el gólem muere o se recarga la partida, se reinicia abierta y se vuelve a cerrar al empezar el combate.
 2b. **Mecánica propia de cada jefe** **[en marcha, rama jefes-mecanicas]**: primero la revisa game-designer, para los números y para no romper lo que ya funciona.
-   - **G11:** los bloques del derrumbe sirven de plataformas temporales; el núcleo queda expuesto tras el martillazo y un golpe ahí hace daño doble.
-   - **B10:** en fase 2 brotan setas en la arena para esquivar el abanico y caerle encima.
+   - **G11:** los bloques del derrumbe sirven de plataformas temporales; el núcleo queda expuesto tras el martillazo y un golpe ahí hace daño doble. **Hecho** en la rama (design/combate/jefes-mecanicas.md; pruebas en production/qa/evidence/jefes-mecanicas/); falta probarlo a mano.
+   - **B10:** en fase 2 brotan setas en la arena para esquivar el abanico y caerle encima. **Hecho** en la rama (caerle encima tras rebotar la hace tropezar); falta probarlo a mano.
    - **L8:** en fase 2 se rompe un islote; pegarle en la cabeza en el aire la derriba.
    - **M3:** en fase 2 sube el agua y parte del combate es nadando.
    - **F6:** si su embestida pasa por un crisol lleno, se quema y queda aturdido.

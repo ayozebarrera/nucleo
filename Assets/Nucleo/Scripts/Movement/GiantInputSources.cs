@@ -153,7 +153,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp, JumpTo }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -173,6 +173,7 @@ namespace Nucleo.Movement
         int index;
         float stepStart = -1f;
         bool prevJump, prevPunch, prevInteract, prevThrow;
+        float followX, followStuck;
 
         /// <summary>The step being executed, for logs.</summary>
         public string Current => index < steps.Count ? $"{steps[index].kind} {steps[index].value:F1}" : "done";
@@ -203,6 +204,12 @@ namespace Nucleo.Movement
                     break;
                 case Kind.Punch:
                     i.punchPressed = el < 0.05f; done = el > 0.3f;
+                    break;
+                case Kind.JumpTo:
+                    // jump now and steer to land at x = value (onto a block or a ledge either side); done after the landing time
+                    i.jumpHeld = el < 0.4f;
+                    if (Mathf.Abs(s.value - x) > 0.25f) i.move = Mathf.Sign(s.value - x);
+                    done = el > 0.9f;
                     break;
                 case Kind.Stomp:
                     // Pisotón (pisoton.md 3.2): after value seconds, down + punch (the giant must be in the air by then)
@@ -273,7 +280,13 @@ namespace Nucleo.Movement
                 {
                     // walk toward the moving target until within value m, then turn to face it (4 s cap)
                     float tx = targetX != null ? targetX() : x, d = tx - x;
-                    if (Mathf.Abs(d) > s.value + brakeDistance && el < 4f) i.move = Mathf.Sign(d);
+                    if (Mathf.Abs(d) > s.value + brakeDistance && el < 4f)
+                    {
+                        i.move = Mathf.Sign(d);
+                        // something low in the way (G11's cave-in blocks): no progress for 0.3 s, jump over it
+                        if (Mathf.Abs(x - followX) > 0.15f || el < 0.05f) { followX = x; followStuck = time; }
+                        i.jumpHeld = time - followStuck > 0.3f && (time - followStuck) % 0.9f >= 0.3f && (time - followStuck) % 0.9f < 0.6f;
+                    }
                     else { i.move = Mathf.Sign(d) * 0.3f; done = true; }
                     break;
                 }
