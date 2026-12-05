@@ -7,7 +7,7 @@ p02-L4-peces-luz|L4|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS
 # Bosque: ranitas
 r01-B2-ranitas|B2|PURIFICAR,LIANAS|12|-nucleoLifeNear -nucleoInvulnerable
 # Ruinas vivas (jefe R9 vencido): vencejos que cruzan la sala
-v01-R3-vencejos|R3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|9,12|-nucleoLifeNear -nucleoInvulnerable -nucleoPurified R3 -nucleoLifeAge 3 -nucleoFlags R9:boss
+v01-R3-vencejos|R3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|5.3,5.6|-nucleoLifeNear -nucleoInvulnerable -nucleoPurified R3 -nucleoLifeAge 3 -nucleoFlags R9:boss
 # Sima: murciélagos colgados delante de las raíces, escarabajos en lo oscuro; Pisotón con restos
 o01-S2-murcielagos|S2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS|12|-nucleoLifeNear -nucleoInvulnerable
 o02-S3-oscuro|S3|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS|12|-nucleoLifeNear -nucleoInvulnerable

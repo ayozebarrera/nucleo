@@ -70,6 +70,7 @@ namespace Nucleo.World
         void GatherNear(Vector2 g)
         {
             gathered = true;
+            Debug.Log($"[Life] gathered round the golem x={g.x:F1} y={g.y:F1}");
             var floors = allFloors.FindAll(f => Mathf.Abs(f.y - g.y) < 0.6f && f.maxX > g.x - 6f && f.minX < g.x + 14f);
             for (int i = 0; i < floors.Count; i++) { var f = floors[i]; f.minX = Mathf.Max(f.minX, g.x - 6f); f.maxX = Mathf.Min(f.maxX, g.x + 14f); floors[i] = f; }
             var spots = ceilings.FindAll(c => c.x > g.x + 3.5f && c.x < g.x + 14f && c.y < g.y + 10.5f); // perches out of fright range

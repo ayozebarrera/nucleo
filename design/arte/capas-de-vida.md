@@ -173,8 +173,8 @@ Tests: `Assets/Tests/EditMode/FaunaZonasTests.cs`. Tope: 8 criaturas por sala en
 | Aguas muertas | `garza` | `garza` (propio) | **Quieta** (`perch: stand`) en la orilla; si no hay orilla seca, vadea en el agua junto a una roca. Mira al agua de vez en cuando. A 4,5 m del gólem **levanta el vuelo** (lenta, hacia arriba y lejos) y al rato vuelve a posarse en su sitio |
 | Pueblo, salas abiertas | `pajaro` | `pajaro` (propio) | Pájaro pardo de pico ámbar que da vueltas alto y se espanta |
 | Cornisa | `chova` | `pajaro` | El mismo pájaro, negro con pico y patas ámbar |
-| Bosque | `ranita` | `ranita` (Quaternius Frog, CC0) | Ranita de ámbar con lomo oscuro que **salta** (`hop`: 0,22 m) al moverse y huye saltando |
-| Ruinas | `lagartija` | `lagarto` | Lagartija verde piedra en las paredes de roca (no en muros rompibles ni puertas) |
+| Bosque | `ranita` | `ranita` (Quaternius Frog, CC0; 471 triángulos) | Ranita de ámbar con lomo oscuro que **salta** (`hop`: 0,22 m) al moverse y huye saltando |
+| Ruinas | `lagartija`; curadas: `vencejo-ruinas` | `lagarto`; `vencejo` (propio) | Lagartija verde piedra en las paredes de roca (no en muros rompibles ni puertas); con la zona curada, vencejos negros que cruzan la sala a 3–5 m |
 
 - **Modelos propios.** No hay pájaro, garza ni lagarto CC0 animado en Quaternius ni Kenney (los de Poly Pizza son de
   Google Poly, CC-BY y sin esqueleto). `tools/art/fauna_proc.py` los construye por código (elipsoides facetados, conos y
@@ -183,6 +183,12 @@ Tests: `Assets/Tests/EditMode/FaunaZonasTests.cs`. Tope: 8 criaturas por sala en
 - **Legibilidad en salas oscuras.** Escarabajos más grandes (0,8 m), caparazón más claro con algo de brillo propio y
   manchas ámbar a plena luz; los bichos de suelo van delante de la hierba del labio (z -1,3). Lo que cae del techo usa
   tonos más claros en Sima, Ruinas, Cornisa, Lagos y Aguas.
+- **Pulido fauna-2 (2026-12-05).** Borde de luz por especie (`edge`, `edgeWidth`, `edgeGlow`: una carcasa de caras
+  traseras empujada hacia fuera, como el casco de los enemigos, siempre encendida) en escarabajos, murciélagos,
+  salamandras y lagartijas, en la familia ámbar del gólem; los peces llevan el borde oscuro (contra el agua clara). Peces
+  de lomo oscuro y vientre ámbar; vencejos de las Ruinas con modelo propio (`vencejo`, alas en hoz, cruzan la sala:
+  `perch: cross`); ranita reducida a 471 triángulos; salamandras de pared delante de las lianas (z -1,3). En el Núcleo
+  el latido sube la emisión de todo: la fauna de allí brilla poco de base. Galería: `tools/qa/galeria-fauna-2.txt`.
 - **Datos nuevos de especie:** `swim` en `motion`; `perch` `stand` y `cross`; `surface` (`floor`/`wall`), `hop`,
   `cluster`, `fearInWater`, `sway`, `blinkEvery`/`blinkTime`/`blinkGlow`; `where: water` en la vida del bioma. Las
   pozas, las orillas y las caras de pared las calcula `RoomView.Life.cs` a partir de la rejilla.

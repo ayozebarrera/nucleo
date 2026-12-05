@@ -135,8 +135,8 @@ namespace Nucleo.Gameplay
         /// = none), <see cref="edgeWidth"/> m wide and glowing at <see cref="edgeGlow"/> times its colour, so a small
         /// creature keeps its outline against dark rock, roots or water.</summary>
         public string edge = "";
-        /// <summary>Width (m, world) of the <see cref="edge"/> shell, and its own light.</summary>
-        public float edgeWidth = 0.025f, edgeGlow = 0.6f;
+        /// <summary>Width (m, world) of the <see cref="edge"/> shell (at least ~0.045: one low-res game pixel is 0.042 m, thinner vanishes in the pixelation), and its own light.</summary>
+        public float edgeWidth = 0.05f, edgeGlow = 0.6f;
         /// <summary>Colours per source material (same ramps as enemigos.json; living colours only).</summary>
         public EnemyPaint[] paint = Array.Empty<EnemyPaint>();
 
