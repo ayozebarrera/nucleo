@@ -66,6 +66,48 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void Charge_IsLowEnough_ThatAJumpClearsHisWholeLength()
+        {
+            // The real jump (giant-motor.json): time the golem's feet spend above the charge's hurt box against the time
+            // his box takes to pass under a golem 1.2 m wide, at full speed (coming down on him is a bounce, not a hit).
+            var c = Shipped();
+            var m = JsonUtility.FromJson<GiantMotorConfig>(File.ReadAllText("Assets/Nucleo/Data/giant-motor.json"));
+            float g = m.Gravity, v = m.JumpSpeed, top = c.chargeHurtHeight;
+            Assert.Less(top, m.jumpHeight, "the box is under the jump's apex");
+            float up = (v - Mathf.Sqrt(v * v - 2f * g * top)) / g;                               // rising through the top
+            float down = m.timeToApex + Mathf.Sqrt(2f * (m.jumpHeight - top) / (g * m.fallGravityMult)); // falling back past it
+            float pass = (c.chargeHurtWidth + 1.2f) / c.chargeSpeed;
+            Assert.Greater(down - up, pass * 1.2f, "the airtime above him beats the time he takes to pass, with room to spare");
+            Assert.LessOrEqual(c.chargeHurtHeight, 1.6f, "he runs bent low (developer feedback 2026-12-05)");
+        }
+
+        [Test]
+        public void ChargeBox_SitsAheadOfHisFeet_OnTheSideHeFaces()
+        {
+            var c = Shipped();
+            var r = ForemanRules.ChargeBox(c, 20f, 1, 3f);
+            Assert.AreEqual(20f + c.chargeHurtAhead, r.center.x, 1e-4f);
+            Assert.AreEqual(3f, r.yMin, 1e-4f);
+            Assert.AreEqual(c.chargeHurtHeight, r.height, 1e-4f);
+            var l = ForemanRules.ChargeBox(c, 20f, -1, 3f);
+            Assert.AreEqual(20f - c.chargeHurtAhead, l.center.x, 1e-4f);
+        }
+
+        [Test]
+        public void LandingOnHisBack_OnlyWhenFallingOntoTheTop()
+        {
+            var c = Shipped();
+            var box = ForemanRules.ChargeBox(c, 20f, 1, 0f);
+            var onTop = new Rect(20f, box.yMax - 0.2f, 1f, 1.7f);
+            Assert.IsTrue(ForemanRules.LandsOnBack(box, onTop, -3f, c.chargeBackBand), "falling onto his back");
+            Assert.IsFalse(ForemanRules.LandsOnBack(box, onTop, 2f, c.chargeBackBand), "still rising: no");
+            Assert.IsFalse(ForemanRules.LandsOnBack(box, new Rect(20f, 0f, 1f, 1.7f), -3f, c.chargeBackBand), "on the floor in front of him: hit, not a landing");
+            Assert.IsFalse(ForemanRules.LandsOnBack(box, new Rect(20f, box.yMax + 0.5f, 1f, 1.7f), -3f, c.chargeBackBand), "still above him");
+            Assert.IsFalse(ForemanRules.LandsOnBack(box, new Rect(box.xMax + 0.1f, box.yMax - 0.2f, 1f, 1.7f), -3f, c.chargeBackBand), "beside him");
+            Assert.Greater(c.chargeBackHop, 0f);
+        }
+
+        [Test]
         public void SlagSpots_AreEvenlySpacedAroundTheHero_WithGapsToStandIn()
         {
             var c = Shipped();
@@ -306,29 +348,199 @@ namespace Nucleo.Tests
             Assert.IsFalse(b.ShoveBlocked, "a new shove starts unblocked");
         }
 
+        // ---------------------------------------------------------------- F6: the charge through a full crucible
+        // F6's basins (tools/design/salas_hornos.py): x 5..11 and 49..55; his floor between them, 11..49.
+        static readonly (float, float)[] Basins = { (5f, 11f), (49f, 55f) };
+        const float FloorMin = 11f, FloorMax = 49f;
+
+        static ForemanBrain ForgeBrain(ForemanConfig c, float x = 30f)
+        {
+            var b = new ForemanBrain(c, FloorMin, FloorMax, x);
+            b.SetCrucibles(Basins, ArenaMin, ArenaMax);
+            return b;
+        }
+
+        static void FillAll(ForemanBrain b) => b.Crucibles.Tick(60f, false);
+
         [Test]
-        public void Crucibles_BurnAtAFixedRhythm_AndAlternate()
+        public void Crucibles_FillOverTime_InTurn_AndStayFull()
         {
             var c = Shipped();
-            float cyc = c.crucibleCycle, burnFrom = cyc - c.crucibleBurn, warnFrom = burnFrom - c.crucibleWarn;
-            Assert.AreEqual(CrucibleState.Cold, ForemanRules.Crucible(-1f, 0, c), "cold before the fight");
-            Assert.AreEqual(CrucibleState.Cold, ForemanRules.Crucible(0f, 0, c));
-            Assert.AreEqual(CrucibleState.Cold, ForemanRules.Crucible(warnFrom - 0.01f, 0, c));
-            Assert.AreEqual(CrucibleState.Warn, ForemanRules.Crucible(warnFrom + 0.01f, 0, c));
-            Assert.AreEqual(CrucibleState.Burning, ForemanRules.Crucible(burnFrom + 0.01f, 0, c));
-            Assert.AreEqual(CrucibleState.Burning, ForemanRules.Crucible(cyc - 0.01f, 0, c));
-            Assert.AreEqual(CrucibleState.Cold, ForemanRules.Crucible(cyc + 0.01f, 0, c), "the rhythm repeats");
-            Assert.AreEqual(ForemanRules.Crucible(burnFrom + 0.3f, 0, c), ForemanRules.Crucible(burnFrom + 0.3f + 3f * cyc, 0, c));
-            // the second crucible runs crucibleOffset of a cycle later: with 0.5 they never burn together
-            Assert.AreEqual(0.5f, c.crucibleOffset, 1e-4f);
-            Assert.AreEqual(CrucibleState.Cold, ForemanRules.Crucible(0.2f, 1, c), "the second starts cold, half a cycle later");
-            Assert.AreEqual(CrucibleState.Burning, ForemanRules.Crucible(0.5f * cyc + burnFrom + 0.1f, 1, c));
-            for (float t = 0f; t < 2f * cyc; t += 0.05f)
-                Assert.IsFalse(ForemanRules.Crucible(t, 0, c) == CrucibleState.Burning && ForemanRules.Crucible(t, 1, c) == CrucibleState.Burning, $"both burning at t={t:F2}");
-            Assert.AreEqual(1f, ForemanRules.CrucibleFill(burnFrom + 0.1f, 0, c), 1e-4f);
-            Assert.AreEqual(0f, ForemanRules.CrucibleFill(0.1f, 0, c), 1e-4f);
-            Assert.AreEqual(0.5f, ForemanRules.CrucibleFill(warnFrom + c.crucibleWarn * 0.5f, 0, c), 1e-3f);
-            Assert.GreaterOrEqual(c.crucibleWarn, EnemyCatalog.MinTelegraph, "the burn is announced");
+            var set = new ForemanCrucibles(c, Basins);
+            Assert.AreEqual(2, set.Count);
+            Assert.AreEqual(CrucibleState.Cold, set.State(0), "cold before the fight");
+            set.Tick(c.crucibleStart - 0.05f, false);
+            Assert.AreEqual(0f, set.Fill(0), 1e-5f, "waits crucibleStart");
+            set.Tick(0.05f + c.crucibleFill * 0.5f, false);
+            Assert.AreEqual(CrucibleState.Filling, set.State(0));
+            Assert.AreEqual(0.5f, set.Fill(0), 1e-3f, "fills at 1/crucibleFill per second");
+            Assert.AreEqual(0f, set.Fill(1), 1e-5f, "the second starts crucibleOffset s later");
+            set.Tick(c.crucibleFill * 0.5f + 0.01f, false);
+            Assert.IsTrue(set.Full(0));
+            Assert.AreEqual(CrucibleState.Full, set.State(0));
+            set.Tick(60f, false);
+            Assert.IsTrue(set.Full(0) && set.Full(1), "a full crucible stays full until spent");
+            Assert.AreEqual(0f, set.UntilFull(0, false), 1e-5f);
         }
-}
+
+        [Test]
+        public void Crucible_Spent_StaysEmpty_ThenRefills_FasterInPhase2()
+        {
+            var c = Shipped();
+            Assert.Less(c.crucibleFillPhase2, c.crucibleFill);
+            Assert.Less(c.crucibleRefillPhase2, c.crucibleRefill);
+            var set = new ForemanCrucibles(c, Basins);
+            set.Tick(60f, false);
+            set.Spend(0, false);
+            Assert.AreEqual(CrucibleState.Cold, set.State(0));
+            Assert.AreEqual(c.crucibleRefill + c.crucibleFill, set.UntilFull(0, false), 1e-3f);
+            set.Tick(c.crucibleRefill - 0.05f, false);
+            Assert.AreEqual(0f, set.Fill(0), 1e-5f, "empty for the refill delay");
+            set.Tick(0.05f + c.crucibleFill - 0.02f, false);
+            Assert.IsFalse(set.Full(0));
+            set.Tick(0.03f, false);
+            Assert.IsTrue(set.Full(0), "full again after refill + fill");
+            Assert.IsTrue(set.Full(1), "the other one was not touched");
+            set.Spend(1, true);
+            Assert.AreEqual(c.crucibleRefillPhase2 + c.crucibleFillPhase2, set.UntilFull(1, true), 1e-3f, "phase 2: faster");
+            set.Tick(c.crucibleRefillPhase2 + c.crucibleFillPhase2 + 0.01f, true);
+            Assert.IsTrue(set.Full(1));
+            set.Reset();
+            Assert.IsFalse(set.Full(0) || set.Full(1), "a rematch starts cold");
+        }
+
+        [Test]
+        public void FirstAlong_FindsTheCrucibleTheRunMeets()
+        {
+            var set = new ForemanCrucibles(Shipped(), Basins);
+            Assert.AreEqual(0, set.FirstAlong(30f, 6f, 1.1f, out float lip)); Assert.AreEqual(11f, lip, 1e-5f);
+            Assert.AreEqual(1, set.FirstAlong(30f, 50f, 1.1f, out lip)); Assert.AreEqual(49f, lip, 1e-5f);
+            Assert.AreEqual(-1, set.FirstAlong(30f, 20f, 1.1f, out _), "a run that stops on his floor meets none");
+            Assert.AreEqual(0, set.FirstAlong(30f, 10.5f, 1.1f, out _), "his front reaches the lip before his feet");
+            Assert.AreEqual(-1, set.FirstAlong(30f, 13f, 1.1f, out _));
+        }
+
+        [Test]
+        public void Charge_IntoAFullCrucible_Burns_StunsWithDoubleDamage_ThenClimbsOut()
+        {
+            var c = Shipped();
+            var b = ForgeBrain(c, 30f);
+            int burned = -1; b.Burned += i => burned = i;
+            b.Forced = ForemanAttack.Charge; b.Engage();
+            FillAll(b);
+            // the golem baits him from beside the left crucible: the overshoot carries him over its lip
+            const float hero = 13.5f;
+            RunUntil(b, ForemanState.ChargeTelegraph, hero);
+            Assert.AreEqual(0, b.PlungeIndex, "the run is planned into the full crucible");
+            RunUntil(b, ForemanState.Burn, hero);
+            Assert.AreEqual(ForemanState.Burn, b.State);
+            Assert.AreEqual(0, burned);
+            Assert.IsTrue(b.X > 5f && b.X < 11f, $"his feet in the basin (x={b.X:F2})");
+            Assert.AreEqual(11f - c.bodyWidth * 0.5f - c.burnInset, b.X, 1e-3f);
+            Assert.IsFalse(b.Crucibles.Full(0), "the crucible splashed out");
+            Assert.IsTrue(b.IsBurning && b.IsRecovering, "a punish window");
+            Assert.AreEqual(c.burnDamageMult, b.DamageMult, 1e-5f);
+            float h = b.Health;
+            b.Hit(2f);
+            Assert.AreEqual(h - 2f * c.burnDamageMult, b.Health, 1e-4f, "punches take double");
+            float stun = RunUntil(b, ForemanState.BurnClimb, hero);
+            Assert.AreEqual(c.burnStun, stun, 0.03f, "stunned burnStun s");
+            Assert.AreEqual(1f, b.DamageMult, 1e-5f, "climbing out: normal damage");
+            RunUntil(b, ForemanState.Walk, hero);
+            Assert.GreaterOrEqual(b.X, FloorMin + c.bodyWidth * 0.5f - 1e-4f, "back on his floor");
+            Assert.AreEqual(-1, b.PlungeIndex);
+        }
+
+        [Test]
+        public void Charge_AtACrucibleNotFull_StopsAtTheLip()
+        {
+            var c = Shipped();
+            var b = ForgeBrain(c, 30f);
+            b.Forced = ForemanAttack.Charge; b.Engage();
+            RunUntil(b, ForemanState.ChargeRecover, 13.5f);
+            Assert.AreEqual(ForemanState.ChargeRecover, b.State);
+            Assert.IsTrue(b.ChargeAtLip);
+            Assert.IsFalse(b.ChargeCrash);
+            Assert.GreaterOrEqual(b.X, FloorMin + c.bodyWidth * 0.5f - 1e-4f, "he does not wade into it");
+            Assert.AreEqual(c.chargeRecover, b.RecoverTime, 1e-4f);
+        }
+
+        [Test]
+        public void Charge_AtACrucibleThatFillsOnTheWay_StillBurns()
+        {
+            var c = Shipped();
+            var b = ForgeBrain(c, 30f);
+            b.Forced = ForemanAttack.Charge; b.Engage();
+            // left crucible full 0.3 s from now: after the paw starts, before he reaches it
+            b.Crucibles.Tick(b.Crucibles.UntilFull(0, false) - 0.3f - c.firstAttackDelay, false);
+            RunUntil(b, ForemanState.ChargeTelegraph, 13.5f);
+            Assert.IsFalse(b.Crucibles.Full(0));
+            RunUntil(b, ForemanState.Burn, 13.5f, 6f);
+            Assert.AreEqual(ForemanState.Burn, b.State, "the stop is re-planned while he runs");
+        }
+
+        [Test]
+        public void Charge_Accelerates_ThenSkidsToAStop()
+        {
+            var c = Shipped();
+            var b = Brain(c, 45f); b.Forced = ForemanAttack.Charge; b.Engage();
+            RunUntil(b, ForemanState.Charge, 20f);
+            b.Tick(1f / 60f, 20f);
+            float first = b.ChargeSpeedNow;
+            Assert.Less(first, c.chargeSpeed * 0.6f, "starts slow");
+            float top = 0f, last = 0f; bool skid = false, slowedInSkid = true;
+            while (b.State == ForemanState.Charge)
+            {
+                b.Tick(1f / 60f, 20f);
+                if (b.State != ForemanState.Charge) break;
+                top = Mathf.Max(top, b.ChargeSpeedNow);
+                if (b.Skidding) { if (skid && b.ChargeSpeedNow > last + 1e-4f) slowedInSkid = false; skid = true; }
+                last = b.ChargeSpeedNow;
+            }
+            Assert.AreEqual(c.chargeSpeed, top, 1e-3f, "reaches top speed");
+            Assert.IsTrue(skid, "brakes at the end");
+            Assert.IsTrue(slowedInSkid, "the skid only slows him");
+            Assert.Less(last, c.chargeSpeed * 0.5f);
+        }
+
+        [Test]
+        public void Phase2_ChainsASecondCharge_WithAShortPaw()
+        {
+            var c = Shipped(); c.chargeChainChance = 1f;
+            var b = Brain(c, 45f); b.Forced = ForemanAttack.Charge; b.Engage(); b.SetHealth(30f);
+            RunUntil(b, ForemanState.Charge, 30f);
+            int dir = b.Facing;
+            RunUntil(b, ForemanState.ChargeTelegraph, 30f);
+            Assert.IsTrue(b.Chained);
+            Assert.AreEqual(-dir, b.Facing, "straight back at the hero");
+            Assert.AreEqual(Mathf.Max(EnemyCatalog.MinTelegraph, c.chargeChainTelegraph * c.phase2TelegraphMult), b.TelegraphTime, 1e-4f);
+            RunUntil(b, ForemanState.Charge, 30f);
+            RunUntil(b, ForemanState.ChargeRecover, 30f);
+            Assert.AreEqual(ForemanState.ChargeRecover, b.State, "only one chained charge");
+
+            var p1 = Brain(c, 45f); p1.Forced = ForemanAttack.Charge; p1.Engage();
+            RunUntil(p1, ForemanState.Charge, 30f);
+            RunUntil(p1, ForemanState.ChargeRecover, 30f);
+            Assert.IsFalse(p1.Chained, "phase 1 never chains");
+        }
+
+        [Test]
+        public void Phase2_CruciblesFillFaster_InTheFight()
+        {
+            var c = Shipped();
+            float Until(bool phase2)
+            {
+                var b = ForgeBrain(c, 30f); b.Forced = ForemanAttack.Slam; b.Engage();
+                if (phase2) b.SetHealth(30f);
+                float t = 0f;
+                while (!b.Crucibles.Full(0) && t < 30f) { b.Tick(1f / 60f, 30f); t += 1f / 60f; }
+                return t;
+            }
+            Assert.AreEqual(c.crucibleStart + c.crucibleFill, Until(false), 0.05f);
+            Assert.AreEqual(c.crucibleStart + c.crucibleFillPhase2, Until(true), 0.05f);
+            var d = ForgeBrain(c, 30f);
+            d.Tick(10f, 30f);
+            Assert.AreEqual(0f, d.Crucibles.Fill(0), 1e-5f, "dormant: the forge waits for the fight");
+        }
+    }
 }

@@ -277,3 +277,107 @@ original con `tools/art/blender/frog_clips.py` (ver `Assets/Art/CREDITS.md`).
 
 - Sensación a mano (solo pruebas, pilotos y capturas). Sonidos nuevos (`ahogado_hop`, `ahogado_land`,
   `tell_ahogado_stomp`, `ahogado_stomp`, `ahogado_slip`) sintetizados y medidos, sin escuchar.
+
+## F6, El Capataz: la embestida y el crisol lleno
+
+Mecánica aprobada (roadmap 2b): si su embestida pasa por un crisol lleno, se quema y queda aturdido. Regla de "Ritmo del
+juego": avisos cortos, carrera que acelera y derrapa, ventana de castigo generosa.
+
+**Fantasía.** Un bruto de la fragua que embiste como un toro. El jugador que mira los crisoles lo **ceba**: se pone junto a
+un crisol lleno (o al otro lado, en la repisa junto a la pared) para que la embestida y su inercia lo metan dentro. La
+escoria le salta por las piernas, se quema, humea y se queda pataleando: es el momento de pegarle.
+
+Adaptación a la sala: los crisoles de F6 son las dos cubetas hundidas en el suelo (x 5–11 y 49–55, una celda de hondo; ver
+P10 de `salas-repetitivas.md`), no ollas de pie: por eso no "vuelca" un crisol, sino que mete los pies en la cubeta llena
+y la escoria salpica hacia arriba y se derrama (la cubeta queda vacía).
+
+Lógica pura: `Assets/Nucleo/Scripts/Gameplay/ForemanLogic.cs` (`ForemanCrucibles` y `ForemanBrain`; pruebas en
+`Assets/Tests/EditMode/ForemanLogicTests.cs`); vista en `Assets/Nucleo/Scripts/World/ForemanBoss.cs`; números en
+`Assets/Nucleo/Data/capataz.json`. Clips nuevos del modelo (Lower, PawLow, Charge, Skid, Burn) sobre el esqueleto original del "Giant" con
+`tools/art/blender/giant_clips.py` (ver `Assets/Art/CREDITS.md`).
+
+### Reglas
+
+1. **Los crisoles se llenan solos.** El primero empieza a llenarse `crucibleStart` 1 s después de empezar el combate, el
+   segundo `crucibleOffset` 3,5 s más tarde; tardan `crucibleFill` 6 s (fase 2: `crucibleFillPhase2` 4 s). Se ve subir la
+   escoria (cuerpo oscuro y superficie fundida con borde de costra y veta caliente, del mismo estilo que el crisol del
+   fondo de la fragua), chispas que saltan de la superficie, la luz de la superficie que crece con el nivel (su propia
+   silueta, sin halos redondos) y el aire que tiembla encima cuando pasa de la mitad. Lleno: borde brillante que late y
+   un chasquido.
+2. **Lleno se queda lleno** hasta que él cae dentro. Lleno quema al gólem que se meta (1 corazón y lo saca hacia el
+   centro); mientras se llena, la cubeta se pisa sin daño.
+3. **Embestida baja (2 corazones), que se salta.** Aviso `chargeTelegraph` 0,6 s: se agacha como un toro (clip Lower:
+   piernas abiertas adelante y atrás, torso plano, cabeza adelantada, brazos pegados a los costados como un ariete) y
+   escarba así (PawLow). Corre igual de bajo (clip Charge): su silueta mide unos 1,55 m en vez de 4,4 m, y su caja de daño
+   es esa cuña: `chargeHurtHeight` 1,55 m de alto, `chargeHurtWidth` 3 m de largo, centrada `chargeHurtAhead` 0,6 m por
+   delante de sus pies. El salto del gólem llega a 2,3 m: un salto a tiempo le pasa por encima con holgura. Arranca a
+   `chargeStartSpeed` 30 % de `chargeSpeed` 13 m/s y alcanza la punta en `chargeAccel` 0,3 s (la zancada se acelera con la
+   velocidad). Corre hasta `chargeOvershoot` 5 m más allá del gólem y frena los últimos `chargeSkid` 2,6 m derrapando sin
+   levantarse (clip Skid: el pie de delante clavado, chispas y polvo); solo cuando para se yergue.
+   **Caer sobre su lomo** (decisión 2026-12-05): si el gólem baja de un salto sobre la cuña mientras corre (cayendo, con
+   los pies en la franja `chargeBackBand` 0,55 m bajo el borde de arriba), rebota con un saltito `chargeBackHop` 9 m/s y no
+   recibe daño; la embestida queda gastada. Así un salto algo temprano o tardío no se castiga: la ventana real es más
+   ancha que la de pasar limpio.
+4. **Dónde para.** Si su recorrido llega al borde de un crisol que **no** está lleno, frena en el borde y se tambalea
+   asomado (castigo normal, `chargeRecover` 1,2 s). Si el crisol **está lleno**, no frena: mete los pies en él. El final se
+   recalcula en cada fotograma hasta que empieza a frenar, así que un crisol que se llena mientras corre también lo atrapa.
+5. **Se quema.** La escoria le salta encima (pocas gotas fundidas, dos chispas, sacudida, su rugido; efectos pequeños
+   a propósito para que se lea él dentro del crisol), el crisol se vacía
+   y él queda dentro, más bajo, `burnStun` 1,5 s: retrocede con los brazos arriba, se encorva dándose manotazos en las
+   piernas, pisotea, echa humo (clip Burn estirado a la duración del aturdimiento). Los puñetazos hacen `burnDamageMult`
+   ×2 y no hay respuesta de "pegado a él" mientras dura. Después sale trepando `burnClimb` 0,5 s (daño normal) y vuelve a
+   su suelo.
+6. **Rellenado.** El crisol gastado espera `crucibleRefill` 3 s (fase 2: 1,5 s) y se vuelve a llenar.
+7. **Fase 2 (≤ 50 %).** Rellenos más rápidos (arriba) y, si una embestida termina en su suelo, `chargeChainChance` 60 %
+   de que encadene otra de vuelta hacia el gólem con un escarbado corto (`chargeChainTelegraph` 0,4 s). Solo una
+   encadenada seguida; avisos ×0,85, nunca por debajo de 0,4 s.
+8. **Ritmo general** (regla del proyecto): `firstAttackDelay` 0,9 s, `attackGap` 0,7 s, `walkSpeed` 2,4 m/s, aviso del
+   mazazo 0,75 s y del empujón 0,6 s (antes 1,4 / 1,0 / 1,8 / 0,9 / 0,8).
+
+### Números de referencia
+
+| Campo | Valor | Por qué |
+|---|---|---|
+| `chargeTelegraph` / `chargeChainTelegraph` | 0,6 / 0,4 s | corto y legible; la encadenada es un escarbado |
+| `chargeSpeed` / `chargeAccel` / `chargeStartSpeed` | 13 m/s / 0,3 s / 30 % | se ve arrancar; nada de velocidad lineal |
+| `chargeHurtHeight` / `chargeHurtWidth` / `chargeHurtAhead` | 1,55 / 3 / 0,6 m | la silueta agachada; el salto (2,3 m) pasa encima: ~0,46 s por encima de 1,55 m contra ~0,32 s que tarda en pasar (prueba `Charge_IsLowEnough_ThatAJumpClearsHisWholeLength`) |
+| `chargeBackBand` / `chargeBackHop` | 0,55 m / 9 m/s | caer sobre su lomo rebota sin daño |
+| `chargeSkid` | 2,6 m | el derrape se lee y deja ver la inercia que lo mete en el crisol |
+| `chargeMinRun` | 2 m | no embiste por menos (salvo hacia un crisol lleno) |
+| `crucibleFill` / `crucibleFillPhase2` | 6 / 4 s | uno lleno cada pocos ataques: da tiempo a cebar |
+| `crucibleRefill` / `crucibleRefillPhase2` | 3 / 1,5 s | |
+| `crucibleStart` / `crucibleOffset` | 1 / 3,5 s | nunca se llenan a la vez |
+| `burnStun` / `burnDamageMult` / `burnClimb` | 1,5 s / ×2 / 0,5 s | el premio grande: 3–4 puñetazos dobles |
+| `burnInset` | 0,25 m | sus pies caen dentro de la cubeta, pasado el borde |
+
+### Casos límite
+
+- **El gólem junto al crisol** (en su suelo, al lado del borde): la inercia de la embestida lo lleva más allá del gólem y
+  dentro del crisol lleno; el gólem tiene que saltarla (altura de golpe 1,55 m) o recibir los 2 corazones. Si cae sobre
+  su lomo, rebota y sigue a salvo.
+- **El gólem en la repisa del otro lado** (entre el crisol y la pared): con el crisol lleno lo ceba sin riesgo; sin
+  llenar, el Capataz frena en el borde y no le alcanza (esa repisa ya era un sitio seguro antes de este cambio).
+- **El gólem dentro de un crisol que se llena**: le quema (1 corazón) y lo saca; el llenado se ve venir 4–6 s.
+- **Muerte, recarga y revancha**: los crisoles viven en el cerebro de cada combate; una sala nueva empieza fría
+  (`ForemanCrucibles.Reset`). Derrotado, la escoria se enfría y baja.
+- **Derrota mientras se quema**: cae dentro de la cubeta, donde está.
+- `-nucleoBossAttack charge` fuerza la embestida; con `-nucleoAt 3,3` el gólem espera en la repisa izquierda y la
+  tercera embestida cae en el crisol lleno; `-nucleoBossHealth 45` empieza en la fase 2; `-nucleoCruciblesFull 1` empieza
+  con los crisoles llenos (capturas del cebo).
+
+### Pruebas
+
+`production/qa/evidence/f6-mecanica/` (sin invulnerabilidad, con HUD): `embestida.mp4` (1: el gólem se queda quieto, la
+embestida le da: destello, retroceso, de 5 a 3 corazones; 2: la salta limpia; 3: cae sobre su lomo y rebota sin daño),
+`crisol.mp4` (cebo: el gólem junto al crisol lleno salta la embestida, el Capataz cae dentro, se quema y tres puñetazos
+×2 bajan su barra; luego sale trepando), `fase2.mp4` (fase 2: escarbado más corto y embestida encadenada de vuelta, las dos
+saltadas), `crisol-fotogramas.png` y `embestida-fotogramas.png` (a tamaño real).
+
+### Pendiente de comprobar (F6)
+
+- Sensación a mano (solo pruebas, pilotos y grabaciones). Sonidos: se reutilizan clips existentes (`lava_bubble_*`,
+  `capataz_raise`, `land_heavy`), sin escuchar.
+- Saltarla a mano: el piloto la salta con un guion cronometrado; la holgura medida es de unos 7 fotogramas para pasar
+  limpio (más el rebote en el lomo). Falta probarlo con mando.
+- La cuña agachada pide piernas muy abiertas (el modelo tiene piernas de una pieza, sin rodilla): mirarlo con el
+  desarrollador.
