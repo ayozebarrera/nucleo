@@ -72,8 +72,13 @@ r.put(51, LO - 1, "m").put(52, LO - 1, "m")              # the low path's way ba
 r.put(87, LO - 1, "m").put(88, LO - 1, "m")              # the window: a mushroom up to each side
 r.put(99, LO - 1, "m").put(100, LO - 1, "m")
 r.put(60, U - 1, "m").put(61, U - 1, "m")                # the mushroom up the crag
-r.put(63, 3, "m").put(64, 3, "m")                        # salas-repetitivas.md § 3 (N1): a mushroom on top of the crag
-r.door_side("T", 65, 68, "3")                            # launches up past the lip of the vault to the giant's seat (K9)
+# salas-repetitivas.md § 3 (N1): the way up to the giant's seat (K9) is a choice, not the path. A shelf of rock juts
+# out of the sky left of the crag, one row lower than its top and clear of the crag mushroom's column, so the walk from
+# door 1 to door 2 never touches it: the golem reaches it on purpose, drifting left off the crag mushroom's bounce or
+# dropping off the crag top. Its mushroom sits at the far end (landing on the shelf does not launch), under door 3.
+r.fill(51, U - 4, 57, U - 4)                             # the shelf (row 5: the lip's walk, rows 6-8, passes under it)
+r.put(51, U - 5, "m").put(52, U - 5, "m")                # its mushroom, at the far end from the crag
+r.door_side("T", 50, 53, "3")                            # launches up past the lip of the vault to the giant's seat (K9)
 r.put(36, 3, "o").put(80, 1, "W").put(93, LO - 1, "q")
 r.door_side("L", U - 3, U - 1, "1").door_side("R", U - 3, U - 1, "2")
 r.save({"1": "K2.2", "2": "K4.1", "3": "K9.1"}, rastros=[dict(id="13", x=160, row=8)], sky=True, mapxy=(17, 0), scene="llano",
