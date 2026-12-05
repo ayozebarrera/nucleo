@@ -4,6 +4,16 @@
 > Última actualización: 2026-12-05.
 > Estados: **[en marcha]**, **[siguiente]**, **[cola]**, **[decide el desarrollador]**, **[jugar/escuchar]**.
 
+## 0. Cola actual (2026-12-05, tarde)
+
+1. **Rayos de luz que se mueven** **[en marcha]** (rama `luz-rayos`): sutiles pero visibles. Paralaje con la cámara, balanceo, respiración y polvo que cruza el haz.
+2. **Jefes con inicio y fin** **[siguiente]**:
+   - **Entrada:** la cámara se centra en el jefe y entran las franjas de cine. Ruge con sacudida y aparece su nombre grande con un subtítulo. Son 2–3 s sin control y la música arranca con el rugido. La revancha tiene una entrada corta.
+   - **Muerte:** congelado breve, cámara lenta, destello, sacudida y silencio de la música. El jefe revienta en fragmentos y luz, y luego vienen su derrota y la purificación.
+   - **Barreras:** el combate cierra la sala con algo de la zona (raíces, rejas o rocas). Solo está cerrada con el jefe vivo y el combate en marcha. Al vencerlo se abre para siempre. Si el gólem muere o se recarga la partida, se reinicia abierta y se vuelve a cerrar al empezar el combate.
+3. **Hoja de biomas** **[cola]**: una imagen vertical con todas las zonas y biomas (no todas las salas). De cada una, una toma de arriba y otra de abajo, para revisar la luz y retocar zonas. Se manda al móvil.
+4. **Rehacer el tráiler** **[cola]** con la luz y los jefes nuevos: el mismo guion y la música C. `trailer.mp4` queda fuera de git (ya hay 4 versiones en el historial).
+
 ## 1. Más vida en el mundo (aprobado por el desarrollador el 2026-12-04, los 6 puntos)
 
 1. **El mundo reacciona al gólem**: **HECHO** y fusionado. Lo flojo:
