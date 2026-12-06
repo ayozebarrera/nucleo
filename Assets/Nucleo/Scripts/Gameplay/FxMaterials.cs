@@ -49,8 +49,6 @@ namespace Nucleo.Gameplay
         public bool sinks;
         /// <summary>Use the boss's own toon materials for the fragments (its stone, bark...) when it has them.</summary>
         public bool ownMaterials = true;
-        /// <summary>The death flare's colours (palette hex): outer, mid, core (the burst's light; BossFlare).</summary>
-        public string[] flare = { "9c3c9e", "f29be6", "fffbe3" };
         /// <summary>The bits thrown with the fragments (dust of the material, leaves, silt, embers...).</summary>
         public FxBitsDef[] bits = Array.Empty<FxBitsDef>();
     }
@@ -135,67 +133,18 @@ namespace Nucleo.Gameplay
         public float sprouts = 1.2f;
     }
 
-    /// <summary>The boss's death flare (audit row 6, developer feedback 2026-12-05: the old explosion's punch with the new
-    /// material debris): a jagged star of light in the material's flare colours that bursts out of the body in
-    /// <see cref="grow"/> s, holds, then breaks apart piece by piece (never a ring, never a smooth disc), with rays flung
-    /// out and beams of light breaking through the body. Counts and times here; geometry in <see cref="BossFlareShape"/>.</summary>
+    /// <summary>The boss's death (developer feedback 2026-12-06: "me gustaba más antes, con la explosión lila"): the
+    /// original lilac explosion (node-break sheet, shards in the boss's palette, light motes; BossBurst) is the main
+    /// event; the material fragments and bits of fx-zonas stay as a subtle layer under it, scaled down here.</summary>
     [Serializable]
-    public sealed class FxBossFlareDef
+    public sealed class FxBossDeathDef
     {
-        /// <summary>Star radius (m) for a burstSpread of 2.2; spikes (tips), tip jitter (0-1) and valley depth (fraction).</summary>
-        public float radius = 2.4f; public int spikes = 13; public float jitter = 0.5f, valley = 0.42f;
-        /// <summary>Burst out in grow s, hold, break apart over breakUp s (growing on to 1 + drift of its size).</summary>
-        public float grow = 0.08f, hold = 0.07f, breakUp = 0.28f, drift = 0.15f;
-        /// <summary>Rays: how many, length (m), speed (m/s), life (s) and width (game pixels).</summary>
-        public int rays = 18; public float rayLength = 0.9f, raySpeed = 22f, rayLife = 0.4f; public int rayWidth = 2;
-        /// <summary>Beams of light out through the body: how many, length (x radius), half-width (rad), life (s).</summary>
-        public int beams = 6; public float beamLength = 2.2f, beamWidth = 0.09f, beamLife = 0.34f;
-        /// <summary>Fragment speed multiplier, extra light motes, camera shake and the hero's hit-stop on the burst.</summary>
-        public float debrisPower = 1.7f, motes = 1.6f, shake = 0.45f, hitStop = 0.05f;
-    }
-
-    /// <summary>Pure geometry and timing of the boss death flare (<see cref="FxBossFlareDef"/>), testable.</summary>
-    public static class BossFlareShape
-    {
-        /// <summary>Deterministic hash in [0, 1).</summary>
-        public static float H(int i, int k, int seed)
-        {
-            float x = Mathf.Sin(i * 127.1f + k * 311.7f + seed * 74.7f) * 43758.5453f;
-            return x - Mathf.Floor(x);
-        }
-
-        /// <summary>The star's outline: 2 x spikes vertices (tip, valley, ...), each with its own angle and radius
-        /// (fraction of the full radius). Tips vary by jitter and angles are uneven: never a circle.</summary>
-        public static void Star(FxBossFlareDef d, int seed, float[] radii, float[] angles)
-        {
-            int n = Mathf.Max(3, d.spikes) * 2;
-            float step = Mathf.PI * 2f / n;
-            for (int i = 0; i < n; i++)
-            {
-                bool tip = i % 2 == 0;
-                angles[i] = i * step + (H(i, 1, seed) - 0.5f) * step * 0.8f;
-                radii[i] = tip ? 1f - d.jitter * H(i, 2, seed) : d.valley * (0.7f + 0.6f * H(i, 3, seed));
-            }
-        }
-
-        /// <summary>The star's size (fraction of radius) at <paramref name="t"/>: bursts out (ease-out), then drifts on.</summary>
-        public static float Size(FxBossFlareDef d, float t)
-        {
-            if (t < d.grow) { float k = t / Mathf.Max(0.001f, d.grow); return 1f - (1f - k) * (1f - k); }
-            return 1f + d.drift * Mathf.Clamp01((t - d.grow) / Mathf.Max(0.001f, d.hold + d.breakUp));
-        }
-
-        /// <summary>When triangle <paramref name="j"/> of layer <paramref name="layer"/> (0 outer, 1 mid, 2 core) goes
-        /// out: the core first, then the mid, the outer last, each piece at its own moment.</summary>
-        public static float PieceOff(FxBossFlareDef d, int layer, int j, int seed)
-        {
-            float start = d.grow + d.hold * (layer == 2 ? 0.3f : 1f);
-            float span = d.breakUp * (layer == 0 ? 1f : layer == 1 ? 0.6f : 0.25f);
-            return start + span * H(j, 10 + layer, seed);
-        }
-
-        /// <summary>Seconds until nothing of the flare is left.</summary>
-        public static float Total(FxBossFlareDef d) => Mathf.Max(d.grow + d.hold + d.breakUp, Mathf.Max(d.rayLife, d.beamLife));
+        /// <summary>Fraction of the material's fragment count and bits thrown under the explosion (0-1).</summary>
+        public float debris = 0.35f, bits = 0.5f;
+        /// <summary>Speed and size multipliers of those fragments (under 1: small and close to the body; the lilac shards fly).</summary>
+        public float debrisSpeed = 0.8f, debrisSize = 0.7f;
+        /// <summary>Camera shake and the hero's hit-stop on the burst.</summary>
+        public float shake = 0.45f, hitStop = 0.05f;
     }
 
     /// <summary>The arena barrier opening (audit row 6): it slides into the rock (never squashed by scale) throwing grit
@@ -225,7 +174,7 @@ namespace Nucleo.Gameplay
         public FxSplashDef splash = new();
         public FxHealWaveDef healWave = new();
         public FxBarrierDef barrier = new();
-        public FxBossFlareDef bossFlare = new();
+        public FxBossDeathDef bossDeath = new();
 
         /// <summary>Parses the JSON (null or empty: defaults with no materials).</summary>
         public static FxMaterialsConfig FromJson(string json)
@@ -283,7 +232,6 @@ namespace Nucleo.Gameplay
                 foreach (var a in new[] { m.death.toon, m.death.hot }) if (a != null) foreach (var h in a) yield return h;
                 if (!string.IsNullOrEmpty(m.death.hotEmission)) yield return m.death.hotEmission;
                 foreach (var b in Bits(m.death.bits)) yield return b;
-                if (m.death.flare != null) foreach (var h in m.death.flare) yield return h;
             }
             foreach (var b in Bits(new[] { splash.drops, splash.foam })) yield return b;
         }
@@ -308,14 +256,11 @@ namespace Nucleo.Gameplay
                 if (m.heal == null || m.heal.Length < 3) e.Add($"{m.id}: heal needs crest, paint, deep");
                 foreach (var b in AllBits(m)) if (b.count > 24) e.Add($"{m.id}: {b.kind} count {b.count} over 24 (modest particle counts)");
                 if (m.death != null && m.death.count > 18) e.Add($"{m.id}: {m.death.count} death fragments (max 18)");
-                if (m.death != null && (m.death.flare == null || m.death.flare.Length < 3)) e.Add($"{m.id}: death flare needs outer, mid, core");
             }
             var d = enemyDeath;
             if (EnemyDeathBeat.Total(d, 0f) > d.maxSeconds) e.Add($"enemy death {EnemyDeathBeat.Total(d, 0f):F2} s over {d.maxSeconds} s");
-            var f = bossFlare;
-            if (f.rays > 32 || f.beams > 10 || f.spikes > 24) e.Add("boss flare: too many rays, beams or spikes");
-            if (BossFlareShape.Total(f) > 0.6f) e.Add($"boss flare lasts {BossFlareShape.Total(f):F2} s (max 0.6: a flash, not a glow)");
-            if (f.jitter < 0.2f) e.Add("boss flare jitter under 0.2 reads as a round disc");
+            var bd = bossDeath;
+            if (bd.debris < 0f || bd.debris > 1f || bd.bits < 0f || bd.bits > 1f) e.Add("boss death: debris and bits are fractions (0-1), the lilac explosion leads");
             return e;
         }
 

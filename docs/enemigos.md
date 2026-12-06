@@ -489,14 +489,14 @@ JSON (`BossStageDef`); los valores por defecto están en esa clase.
   reintentar tras morir): un rugido de 0,8 s sin rótulo ni barras de cine.
 - **Muerte** (golpe final). Parón de 0,15 s, cámara lenta de 0,6 s a 0,3x, destello blanco escalonado (más suave sin
   temblor de cámara) y temblor fuerte. La música se corta sobre `boss_death_boom` y, en `burstAt`, el cuerpo
-  estalla (`boss_burst`, `BossBurst`): una muerte por jefe y material (`deathMaterial` del bloque `stage`, definido
-  en `fx-materiales.json`): G11 piedra que se agrieta, B10 corteza y hojas, L8 cristal que cae al agua, M3 lodo y
-  burbujas, F6 escoria que se enfría y se agrieta, R9 piedra tallada, N2 roca y núcleo. Los fragmentos usan los
-  materiales del propio jefe (o la rampa del material), caen con peso, rebotan en el suelo, se asientan y se
-  deshacen en bits de píxel; ningún anillo, nada se encoge. Con ellos, el golpe de luz (`BossFlare`, `bossFlare`
-  en `fx-materiales.json`): haces de luz que salen del cuerpo, una estrella dentada en tres tonos del material
-  (`flare`) que estalla en 0,08 s y se rompe a trozos, rayos que salen disparados, esquirlas brillantes, temblor y
-  parón cortos. Motas de luz en el color del jefe. Después siguen la
+  estalla (`boss_burst`, `BossBurst`) en la explosión lila original (vuelve el 2026-12-06 a petición del
+  desarrollador): la hoja `node-break` con sus propios colores y su centro brillante, esquirlas de piedra y cristal
+  en la paleta del jefe (`palette`, `burstShards`, `burstSpread`), la chispa de golpe, temblor y parón cortos
+  (`bossDeath` en `fx-materiales.json`). Debajo, como capa sutil (`bossDeath.debris`, `bits`, `debrisSpeed`), unos
+  pocos fragmentos del material del jefe (`deathMaterial` del bloque `stage`): G11 piedra, B10 corteza, L8 cristal
+  que cae al agua, M3 lodo, F6 escoria que se enfría, R9 piedra tallada, N2 roca y núcleo; caen, rebotan, se
+  asientan y se deshacen en bits de píxel. La estrella dentada de colores por jefe (`BossFlare`) se quitó.
+  Motas de luz en el color del jefe. Después siguen la
   animación de derrota de cada jefe y `OnBossDefeated`; la purificación final ya no pinta la cúpula ni el anillo de
   `purify-slam`, solo motas y un estallido del material de la zona.
 - **Barreras** (`ArenaBarrierRules`). Cada salida de la sala del jefe (`exits`, incluidos los pozos de G11 y R9)

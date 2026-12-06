@@ -90,8 +90,10 @@ namespace Nucleo.World
         /// <summary>Plays an effect anchored at <paramref name="at"/> (world). <paramref name="scale"/> multiplies the
         /// pixel size (1 = pixel exact; keep 0.5/1/2 to stay on the grid); <paramref name="flip"/> mirrors it.
         /// <paramref name="speed"/> multiplies the sheet's frame rate; <paramref name="frames"/> &gt; 0 plays only the first
-        /// frames of the sheet, fading the last few out (keeps just the punchy start of a long sheet).</summary>
-        public void Play(string name, Vector3 at, float scale = 1f, bool flip = false, float z = -1.0f, float speed = 1f, int frames = -1)
+        /// frames of the sheet, fading the last few out (keeps just the punchy start of a long sheet).
+        /// <paramref name="ownColours"/> keeps the sheet's own colours and skips the zone material (the boss's lilac
+        /// explosion).</summary>
+        public void Play(string name, Vector3 at, float scale = 1f, bool flip = false, float z = -1.0f, float speed = 1f, int frames = -1, bool ownColours = false)
         {
             // under the water the dust becomes bubbles and silt (bajo-agua), for every caller
             if (Under != null && Under.Replace(name, at, scale)) return;
@@ -99,6 +101,7 @@ namespace Nucleo.World
             var go = new GameObject("Fx_" + name);
             var p = go.AddComponent<FxPlayback>();
             p.Begin(s.tex, s.meta, shader, quad, new Vector3(at.x, at.y, z), texel * scale, flip, speed, frames);
+            if (ownColours) return;
             var sheet = Materials.Sheet(name);
             var ramp = FxMaterialsConfig.RampFor(Zone, sheet);
             if (ramp != null) p.Ramp(ramp, sheet.lo, sheet.hi);
@@ -119,21 +122,21 @@ namespace Nucleo.World
             float floor = float.NaN, float water = float.NaN, float pixel = -1f) =>
             FxBits.Spawn(defs, at, extents, amount, power, away, floor, water, pixel > 0f ? pixel : texel, shader, 977 + 31 * (salt++));
 
-        /// <summary>The material burst that stands in for the old ring sheet (node-break, retired by audit row 6): the
+        /// <summary>The material burst that stands in for the old ring sheet (node-break, kept only for the boss death): the
         /// death bits of material <paramref name="material"/> (a boss's, from its stage) or the zone's dust and spark bits
         /// when it has no death, out of <paramref name="at"/> over <paramref name="size"/> metres, settling on
-        /// <paramref name="floor"/>.</summary>
-        public void Burst(string material, Vector3 at, float size, float floor = float.NaN, float water = float.NaN)
+        /// <paramref name="floor"/>. <paramref name="amount"/> scales how many (the boss death keeps them a subtle layer).</summary>
+        public void Burst(string material, Vector3 at, float size, float floor = float.NaN, float water = float.NaN, float amount = 1f)
         {
             var m = Materials.Material(material) ?? Zone;
             if (m == null) return;
             var ext = new Vector2(0.35f, 0.3f) * size;
             if (m.death?.bits != null && m.death.bits.Length > 0)
-                Bits(m.death.bits, new Vector3(at.x, at.y, at.z), ext, Mathf.Clamp(size * 0.6f, 0.3f, 1f), Mathf.Clamp(size * 0.8f, 0.6f, 1.3f), 0f, floor, water);
+                Bits(m.death.bits, new Vector3(at.x, at.y, at.z), ext, Mathf.Clamp(size * 0.6f, 0.3f, 1f) * amount, Mathf.Clamp(size * 0.8f, 0.6f, 1.3f), 0f, floor, water);
             else
             {
-                Bits(m.dustBits, at, ext, size, 1f, 0f, floor, water);
-                Bits(m.sparkBits, at, ext, size, 1.2f, 0f, floor, water);
+                Bits(m.dustBits, at, ext, size * amount, 1f, 0f, floor, water);
+                Bits(m.sparkBits, at, ext, size * amount, 1.2f, 0f, floor, water);
             }
         }
 
