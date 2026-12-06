@@ -312,35 +312,69 @@ namespace Nucleo.World
             var forge = Slot("mid.forge");
             if (forge.density > 0f) BuildForge(forge); // F3's kilns, anvils and crucibles, their fire and smoke (RoomView.Forge.cs)
 
-            // far.trees: silhouettes in the haze.
+            // far.trees: silhouettes in the haze. Auditoría 2026-12-05 row 14: evenly spread, all from a short list of
+            // round crowns, they piled into flat blobs. Now they stand in clumps with clear haze between
+            // (Variety.Pendants), each clump a tall one and a smaller one, and no two neighbours share a silhouette.
             var ft = Slot("far.trees");
-            int n = Mathf.RoundToInt(ft.density * Mathf.Max(3, Grid.W / 7));
-            for (int k = 0; k < n; k++)
+            bool farTrees = IsTreeSlot(ft);
+            var farSpots = farTrees ? Variety.Pendants(-2f, Grid.W + 2f, ft.density, FarTreeStyle, seed * 11 + 9)
+                                    : EvenSpots(Mathf.RoundToInt(ft.density * Mathf.Max(3, Grid.W / 7)), k => Grid.W * (k + 0.5f) / Mathf.Max(1, Mathf.RoundToInt(ft.density * Mathf.Max(3, Grid.W / 7))) + ProcMesh.Hash(k, 1, 9, seed) * 2.5f, 9);
+            var farKinds = TreeKinds(ft, farSpots.Count, false, seed * 11 + 10);
+            for (int k = 0; k < farSpots.Count; k++)
             {
-                float x = Grid.W * (k + 0.5f) / n + ProcMesh.Hash(k, 1, 9, seed) * 2.5f;
+                var p = farSpots[k];
+                float x = p.X;
                 if (InVista(x) || !InSpan(ft, x) || NearLandmark(x)) continue;
                 float z = BandDepth(1, H01(k, 2, 9));
-                float baseY = BandTop(1, x) - 0.6f, h = Size(ft, H01(k, 3, 9));
-                var (th, crown) = TallInTallRoom(h, baseY, 0.95f, k % 2 == 0 && !ft.keepHeight);
-                string fm = Pick(ft, k);
+                float baseY = BandTop(1, x) - 0.6f, h = Size(ft, farTrees ? Mathf.Clamp01(TreeSizeFloor + (1f - TreeSizeFloor) * p.Scale + 0.1f * (H01(k, 3, 9) - 0.5f)) : p.Scale);
+                var (th, crown) = TallInTallRoom(h, baseY, 0.95f, p.Lead && !ft.keepHeight);
+                string fm = farKinds[k] ?? Pick(ft, k);
                 if (fm == "proc:column") farColumns.Add(new Vector2(x, ColumnReach(th)));
                 else if (fm == "proc:hang" || fm == "proc:spire") farColumns.Add(new Vector2(x, th * SpireReachK));
                 PutSlot(ft, fm, new Vector3(x, baseY, z), th, k * 61f, k * 31 + 900, crown);
             }
 
-            // mid.trees: closer, with real colour, standing on the lowest ground of their column.
-            var mt = Slot("mid.trees");
+            // mid.hero (optional slot; the Grieta and the Bosque): one big old tree per room, the hero mass of the middle
+            // ground, standing at the edge of the opening's glow so it frames the light instead of covering it
+            var hs = Slot("mid.hero");
             var treeXs = new List<Vector2>();
-            n = Mathf.RoundToInt(mt.density * Mathf.Max(2, Grid.W / 11));
-            for (int k = 0; k < n; k++)
+            float heroX = -1000f;
+            if (hs.density > 0f && hs.models.Length > 0)
             {
-                float x = Grid.W * (k + 0.3f + 0.4f * H01(k, 1, 11)) / Mathf.Max(1, n);
-                if (InVista(x) || !InSpan(mt, x)) continue;
+                float side = H01(1, 1, 171) < 0.5f ? -1f : 1f;
+                float x = openingW > 0f ? openingX + side * openingW * HeroBesideOpening : Grid.W * (0.25f + 0.5f * H01(1, 2, 171));
+                if (x < 4f || x > Grid.W - 4f) x = openingW > 0f ? openingX - side * openingW * HeroBesideOpening : Grid.W * 0.5f;
+                x = Mathf.Clamp(x, 4f, Grid.W - 4f);
+                if (!InVista(x) && !BeforeHeart(x) && InSpan(hs, x))
+                {
+                    float z = BandDepth(0, HeroDepth), baseY = BandTop(0, x) - 0.6f;
+                    float th = Size(hs, H01(1, 3, 171)), crown = 0f; // never stretched: its crown stays in view
+                    var hero = PutSlot(hs, hs.models[0], new Vector3(x, baseY, z), th, 0f, 977, crown);
+                    if (hero != null) hero.name = "HeroTree"; // -nucleoHideParts HeroTree finds it in a capture
+                    Debug.Log($"[Room] {Def.id} hero tree at x {x:0.0}, {th:0.0} m");
+                    heroX = x;
+                    treeXs.Add(new Vector2(x, z));
+                }
+            }
+
+            // mid.trees: closer, with real colour, standing on the lowest ground of their column; in clumps too, never
+            // the same silhouette twice running, and kept off the hero
+            var mt = Slot("mid.trees");
+            bool midTrees = IsTreeSlot(mt);
+            int midN = Mathf.RoundToInt(mt.density * Mathf.Max(2, Grid.W / 11));
+            var midSpots = midTrees ? Variety.Pendants(-1f, Grid.W + 1f, mt.density, MidTreeStyle, seed * 11 + 11)
+                                    : EvenSpots(midN, k => Grid.W * (k + 0.3f + 0.4f * H01(k, 1, 11)) / Mathf.Max(1, midN), 11, 1);
+            var midKinds = TreeKinds(mt, midSpots.Count, true, seed * 11 + 12);
+            for (int k = 0; k < midSpots.Count; k++)
+            {
+                var p = midSpots[k];
+                float x = p.X;
+                if (InVista(x) || !InSpan(mt, x) || Mathf.Abs(x - heroX) < HeroClear) continue;
                 float z = BandDepth(0, 0.15f + 0.6f * H01(k, 2, 11));
                 // trunk base buried in the band's own hill, never standing on air
                 float baseY = BandTop(0, x) - 0.6f;
-                var (th, crown) = TallInTallRoom(Size(mt, H01(k, 3, 11)), baseY, 0.88f, k % 2 == 1 && !mt.keepHeight);
-                string mm = Pick(mt, k + 3);
+                var (th, crown) = TallInTallRoom(Size(mt, midTrees ? Mathf.Clamp01(TreeSizeFloor + (1f - TreeSizeFloor) * p.Scale + 0.1f * (H01(k, 3, 11) - 0.5f)) : p.Scale), baseY, 0.88f, p.Lead && !mt.keepHeight);
+                string mm = midKinds[k] ?? Pick(mt, k + 3);
                 // a column never stands just in front of a far one: their outlines merged into one column with a step
                 // in its side (F5, salas-flojas-4); it moves aside along the floor instead
                 if (mm == "proc:column")
@@ -358,7 +392,7 @@ namespace Nucleo.World
             // mid.bushes: undergrowth masses on the back floor, around tree bases and scattered between
             var mbu = Slot("mid.bushes");
             // fewer, larger masses: a crowd of small clumps read as noise behind the play plane
-            n = Mathf.RoundToInt(mbu.density * Mathf.Max(3, Grid.W / 6));
+            int n = Mathf.RoundToInt(mbu.density * Mathf.Max(3, Grid.W / 6));
             for (int k = 0; k < n; k++)
             {
                 float x, z;
@@ -445,6 +479,54 @@ namespace Nucleo.World
             BuildMist(); // air.mist: layered mist between the planes (Aguas muertas, RoomDressing.Drowned.cs)
             BuildJellies(); // mid.jellies: glowing drifters in the mid band (Aguas muertas)
             BuildHeart(); // far.heart, back.veins, air.underglow: the giant's heart (N3) and its veins (RoomDressing.Heart.cs)
+        }
+
+        /// <summary>far.trees and mid.trees clumps (cells at density 1): short and long gaps, one smaller tree beside a
+        /// clump's lead at most, how far from it; the smallest share of the slot's size range a tree takes.</summary>
+        static readonly Variety.PendantStyle FarTreeStyle = new() { GapShort = 4.5f, GapLong = 10f, SatMax = 1, SatReach = 2.6f, HeroEvery = 1000f };
+        static readonly Variety.PendantStyle MidTreeStyle = new() { GapShort = 6f, GapLong = 13f, SatMax = 1, SatReach = 3f, HeroEvery = 1000f };
+        const float TreeSizeFloor = 0.3f;
+        /// <summary>mid.hero: how far from the opening's centre it stands (share of the opening's width), its depth in
+        /// the mid band (0 front, 1 back) and the cells around it kept free of other mid trees.</summary>
+        const float HeroBesideOpening = 0.45f, HeroDepth = 0.6f, HeroClear = 6f;
+        /// <summary>The soft procedural tree kinds a slot may list (the rest are models or other shapes).</summary>
+        static readonly string[] BaseTreeKinds = { "round", "tall", "lean" };
+
+        /// <summary>
+        /// The silhouette of each of <paramref name="count"/> trees of a slot that lists soft procedural trees: its own
+        /// kinds plus the wild ones (ProcMesh.Trees.cs; "fallen" only in the far band, where the haze keeps it calm; "ancient" is the hero's), in an
+        /// order where every kind comes round before one repeats and two neighbours never match. Null entries: the
+        /// slot lists no procedural tree, its own pick stands.
+        /// </summary>
+        string[] TreeKinds(BiomeSlot s, int count, bool mid, int salt)
+        {
+            var result = new string[count];
+            if (!IsTreeSlot(s)) return result;
+            var pool = new List<string>();
+            foreach (var m in s.models) if (!pool.Contains(m.Substring(5))) pool.Add(m.Substring(5));
+            pool.AddRange(mid ? new[] { "tiers", "broken", "fork", "sparse" } : new[] { "tiers", "broken", "fork", "sparse", "fallen" });
+            var seq = Variety.Sequence(count, pool.Count, salt);
+            for (int i = 0; i < count; i++) result[i] = "proc:" + pool[seq[i]];
+            return result;
+        }
+
+        /// <summary>A slot whose every model is a soft procedural tree (proc:round, tall, lean): its trees are composed in
+        /// clumps and varied. Any other slot (houses, columns, halls, crystals, models) keeps its even spread.</summary>
+        static bool IsTreeSlot(BiomeSlot s)
+        {
+            if (s.models == null || s.models.Length == 0) return false;
+            foreach (var m in s.models)
+                if (m == null || !m.StartsWith("proc:") || System.Array.IndexOf(BaseTreeKinds, m.Substring(5)) < 0) return false;
+            return true;
+        }
+
+        /// <summary>The even spread every background slot had before (n places at <paramref name="xAt"/>), as spots: the
+        /// size share is the old roll H01(k, 3, salt) and every other one may take a long trunk (parity 0 or 1).</summary>
+        List<Variety.Pendant> EvenSpots(int n, System.Func<int, float> xAt, int salt, int parity = 0)
+        {
+            var list = new List<Variety.Pendant>(Mathf.Max(0, n));
+            for (int k = 0; k < n; k++) list.Add(new Variety.Pendant { X = xAt(k), Scale = H01(k, 3, salt), Lead = k % 2 == parity });
+            return list;
         }
 
         /// <summary>mid.falls ribbon: length of a segment (m), width at the crack as a factor of the full width, width
@@ -562,39 +644,70 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ ceiling
+        /// <summary>Straight runs of ceiling (contiguous ceiling cells on one row): row, first cell, one past the last.</summary>
+        List<(int y, int x0, int x1)> CeilingRuns()
+        {
+            var set = new HashSet<Vector2Int>(ceilings);
+            var runs = new List<(int, int, int)>();
+            foreach (var c in ceilings)
+            {
+                if (set.Contains(new Vector2Int(c.x - 1, c.y))) continue; // not the start of its run
+                int x1 = c.x + 1;
+                while (set.Contains(new Vector2Int(x1, c.y))) x1++;
+                runs.Add((c.y, c.x, x1));
+            }
+            return runs;
+        }
+
+        /// <summary>Longest a stalactite may hang, as a share of the free height under its ceiling.</summary>
+        const float StalactiteClearShare = 0.4f;
+
         void BuildCeiling()
         {
             var st = Slot("ceil.stalactites");
             var gr = Slot("ceil.grass");
             var li = Slot("ceil.lianas");
+            bool soft = kit.biome != null && kit.biome.softStalactites;
+            // Auditoría 2026-12-05 row 13 ("peine de colgantes"): stalactites and hanging grass rolled once per ceiling
+            // cell, so they hung the same size at near-regular steps along a straight slab. Now each straight run of
+            // ceiling is composed (Variety.Pendants): groups of one lead and a few small ones, bare rock between, gaps
+            // that change, one hero (the longest) per screen at most.
+            foreach (var (y, x0, x1) in CeilingRuns())
+            {
+                if (y < 2) continue;
+                int rs = seed * 5 + y * 131 + x0 * 17;
+                foreach (var p in Variety.Pendants(x0, x1, st.density, Variety.PendantStyle.Spikes, rs))
+                {
+                    int x = Mathf.Clamp(Mathf.FloorToInt(p.X), x0, x1 - 1);
+                    float clear = y - GroundBelow(x, y);
+                    float len = Mathf.Min(Size(st, p.Scale), Mathf.Max(0.35f, clear * StalactiteClearShare));
+                    // a biome may ask for round tapering stalactites (BiomeDef.softStalactites): the faceted spikes read
+                    // as rectangular bars hanging from the roof in the Aguas (M4, salas-flojas-6)
+                    int sd = seed + Mathf.RoundToInt(p.X * 31f) + y;
+                    float z = p.Lead ? (H01(x, y, 36) - 0.5f) * 0.8f : (H01(x * 3 + 1, y, 36) - 0.3f) * 1.6f;
+                    var go = Put("Stalactite", soft ? ProcMesh.Spire(sd, len * 1.15f, (0.16f + 0.08f * len))
+                            : ProcMesh.Spike(sd, len, 0.18f + 0.1f * len), M(st.material),
+                        new Vector3(p.X, y + (soft ? 0.25f : 0.1f) + UndersideLift(p.X, y), z), true);
+                    go.transform.localRotation = Quaternion.Euler(180f, p.X * 40f, (H01(x, y, 37) - 0.5f) * (p.Lead ? 6f : 18f));
+                }
+                // hanging grass (and the root fringes of the Grieta's ceilings): tufts in clumps, the lead longest
+                foreach (var p in Variety.Pendants(x0, x1, gr.density, Variety.PendantStyle.Tufts, rs + 7))
+                {
+                    int x = Mathf.Clamp(Mathf.FloorToInt(p.X), x0, x1 - 1);
+                    bool front = p.Lead ? H01(x, y, 33) < 0.45f : H01(x, y, 33) < 0.3f;
+                    var g = PutModelMapped(Pick(gr, x + y), new Vector3(p.X, y + 0.05f + UndersideLift(p.X, y), front ? -1.45f : 1.3f), Size(gr, p.Scale), p.X * 23f, MapFor(gr));
+                    if (g != null) g.transform.localRotation = Quaternion.Euler(180f, p.X * 23f, 0f);
+                }
+            }
             foreach (var c in ceilings)
             {
                 int x = c.x, y = c.y;
                 if (y < 2) continue;
-                float r = H01(x, y, 33);
-                // stalactites: spikes with a mossy root
-                if (H01(x, y, 34) < 0.22f * st.density)
-                {
-                    float len = Size(st, H01(x, y, 35));
-                    // a biome may ask for round tapering stalactites (BiomeDef.softStalactites): the faceted spikes read
-                    // as rectangular bars hanging from the roof in the Aguas (M4, salas-flojas-6)
-                    bool soft = kit.biome != null && kit.biome.softStalactites;
-                    var go = Put("Stalactite", soft ? ProcMesh.Spire(seed + x * 31 + y, len * 1.15f, (0.16f + 0.08f * len))
-                            : ProcMesh.Spike(seed + x * 31 + y, len, 0.18f + 0.1f * len), M(st.material),
-                        new Vector3(x + 0.5f, y + (soft ? 0.25f : 0.1f), ProcMesh.Hash(x, y, 36, seed) * 1.3f), true);
-                    go.transform.localRotation = Quaternion.Euler(180f, x * 40f, 0f);
-                }
-                // hanging grass
-                if (r < 0.45f * gr.density)
-                {
-                    var g = PutModelMapped(Pick(gr, x + y), new Vector3(x + 0.5f, y + 0.05f, r < 0.2f ? -1.45f : 1.3f), Size(gr, r / 0.45f), x * 23f, MapFor(gr));
-                    if (g != null) g.transform.localRotation = Quaternion.Euler(180f, x * 23f, 0f);
-                }
                 // lianas: long strands with leaves, mostly behind the play plane
                 if (H01(x, y, 37) < 0.07f * li.density)
                 {
                     float len = Mathf.Min(Size(li, H01(x, y, 38)), y - GroundBelow(x, y) - 2.5f);
-                    if (len > 1f) Liana(new Vector3(x + 0.5f, y + 0.1f, H01(x, y, 39) < 0.7f ? 1.25f : -1.5f), len, li, x * 13 + y);
+                    if (len > 1f) Liana(new Vector3(x + 0.5f, y + 0.1f + UndersideLift(x + 0.5f, y), H01(x, y, 39) < 0.7f ? 1.25f : -1.5f), len, li, x * 13 + y);
                 }
             }
             CeilingCrystals();

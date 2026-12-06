@@ -294,8 +294,11 @@ Shader "Nucleo/Toon"
         float wob2 = NucleoValueNoise(float3(q.x * 4.7, 1.5, 3.0)) - 0.5;
 
         // --- moss fringe hanging under ceilings: ragged, some strands longer
+        // in clumps along the ceiling with thin bare stretches between (auditoria 2026-12-05 row 13: an even fringe
+        // read as a comb along a straight slab)
         float strand = DetailHash2(float2(floor(q.x * 9.0), 3.0)).x;
-        float fringeLen = _FringeAmount * (0.12 + _FringeLength * strand * strand * (0.4 + 0.6 * NucleoValueNoise(float3(q.x * 0.8, 9.0, 1.0))));
+        float clump = saturate(NucleoValueNoise(float3(q.x * 0.31, 4.0, 2.0)) * 2.2 - 0.55);
+        float fringeLen = _FringeAmount * (0.05 + (0.07 + _FringeLength * strand * strand * (0.4 + 0.6 * NucleoValueNoise(float3(q.x * 0.8, 9.0, 1.0)))) * clump * 1.35);
         if (under < fringeLen)
             return under < fringeLen * 0.45 ? _MossMid.rgb : (under < fringeLen - 0.04 ? _MossShadow.rgb : _ColShadow.rgb);
 

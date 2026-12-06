@@ -92,6 +92,7 @@ namespace Nucleo.World
         {
             Def = def; kit = k; Grid = new RoomGrid(def.grid);
             seed = def.id.GetHashCode() & 0x7fff;
+            slabShape = null; isletRound = null;
             BuildRock();
             BuildSupports();
             if (IsLab) BuildLab(); // the prologue's laboratory: an interior, not the cave's layers (PrologueSets.cs)
@@ -154,7 +155,8 @@ namespace Nucleo.World
             float ny = ProcMesh.Hash(cx, cy, layer + 7, seed) * 0.12f;
             float nz = ProcMesh.Hash(cx, cy, layer + 13, seed) * 0.35f;
             var round = CornerRounding(cx, cy) + SideBulge(cx, cy) + IsletRounding(cx, cy);
-            return new Vector3(cx + nx + round.x, cy + ny + round.y, z + nz);
+            var slab = SlabShape(cx, cy, layer); // a floating slab's own outline (RoomSupports.cs): never its walkable top
+            return new Vector3(cx + nx + round.x + slab.x, cy + ny + round.y + slab.y, z + nz + slab.z);
         }
 
         Dictionary<Vector2Int, Vector2> isletRound;
@@ -221,6 +223,8 @@ namespace Nucleo.World
 
         /// <summary>How far (m) a straight rock side swells and sinks along its length, and an underside along its own.</summary>
         const float WallBulge = 0.3f, UndersideBulge = 0.14f;
+        /// <summary>How far (m) a roof's underside rises into its rock in the hollows between its hanging groups.</summary>
+        const float RoofHollow = 0.55f;
 
         // A wall or an underside running straight for several cells wanders in and out slowly (smooth noise along it), so
         // a block or a shaft's side reads as worn rock, not a ruled edge (L7's blocks, M0's walls; salas-flojas). Walkable
@@ -231,8 +235,25 @@ namespace Nucleo.World
             if (a == c && b == d && a != b) // a vertical side: rock on one side, air on the other, above and below
                 return new Vector2(WallBulge * ProcMesh.Noise3(new Vector3(cx * 0.21f, cy * 0.33f, 17f), seed), 0f);
             if (a == b && c == d && c && !a) // an underside: rock above, air below
-                return new Vector2(0f, UndersideBulge * ProcMesh.Noise3(new Vector3(cx * 0.37f, cy * 0.21f, 23f), seed));
+            {
+                float bulge = UndersideBulge * ProcMesh.Noise3(new Vector3(cx * 0.37f, cy * 0.21f, 23f), seed);
+                // a roof (thick rock above) is not one straight slab (auditoría 2026-12-05, row 13): it rises in slow
+                // hollows between its hanging groups. Only upwards, into the rock: nothing comes down into the play space.
+                if (RockAt(cx - 1, cy + 1) && RockAt(cx, cy + 1) && RockAt(cx - 1, cy + 2) && RockAt(cx, cy + 2))
+                    bulge += RoofHollow * Mathf.Max(0f, ProcMesh.Noise3(new Vector3(cx * 0.16f, cy * 0.1f, 29f), seed));
+                return new Vector2(0f, bulge);
+            }
             return Vector2.zero;
+        }
+
+        /// <summary>How far the drawn underside of the ceiling cell row <paramref name="y"/> sits above its grid line at
+        /// room x <paramref name="x"/> (the bulge and the roof's hollows, never the colliders): hanging things root there.</summary>
+        float UndersideLift(float x, int y)
+        {
+            int ix = Mathf.FloorToInt(x);
+            float t = x - ix;
+            float Lift(int cx) => Mathf.Max(0f, SideBulge(cx, y).y) + SlabShape(cx, y, 0).y; // a slab's lopsided underside too
+            return Mathf.Lerp(Lift(ix), Lift(ix + 1), t);
         }
 
         // Rounded silhouettes where the rock meets the air: an outer corner (one rock cell of the four around it) is
@@ -334,7 +355,14 @@ namespace Nucleo.World
             ApplyRockFaceDetail();
             Put("RockFront", ProcMesh.Flat(fverts, ftris, "RockFront_" + Def.id, fuv), kit.rockFront);
 
-            // Colliders: one box per horizontal run of rock (good enough; rows merge vertically when identical).
+            // Walls beyond the room edges (outside doors the zone handles exits before anything is hit).
+            foreach (var r in SolidRuns(g)) AddBox(transform, new Vector2(r.x, r.y), new Vector2(r.xMax, r.yMax));
+        }
+
+        /// <summary>The room's rock colliders, from its grid alone: one box per horizontal run of rock, rows merged
+        /// vertically when identical. Nothing drawn (rounding, bulges, slab outlines, pillars) changes them.</summary>
+        public static List<RectInt> SolidRuns(RoomGrid g)
+        {
             var runs = new List<RectInt>();
             for (int y = 0; y < g.H; y++)
             {
@@ -348,8 +376,7 @@ namespace Nucleo.World
                     if (prev >= 0) { var p = runs[prev]; p.height += 1; runs[prev] = p; } else runs.Add(r);
                 }
             }
-            // Walls beyond the room edges (outside doors the zone handles exits before anything is hit).
-            foreach (var r in runs) AddBox(transform, new Vector2(r.x, r.y), new Vector2(r.xMax, r.yMax));
+            return runs;
         }
 
         static void AddBox(Transform parent, Vector2 min, Vector2 max)
