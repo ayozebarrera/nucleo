@@ -197,6 +197,8 @@
 
 - **[EN COLA 2026-12-06]** Tráiler: el logo final HEART OF TELLUR resalta poco. Hacer pruebas A/B/C de contraste (tras la build de Windows + rendimiento, un agente a la vez) y regenerar el tráiler con la elegida.
 
+- **[EN COLA 2026-12-06, decidido]** Mapa e inventario PAUSAN el juego (como la pausa). Y optimizar su dibujo: hoy cuestan más que el juego (IMGUI una llamada por letra, 1900–2400 draw calls, 21–37 KB de basura por fotograma; ver production/qa/rendimiento/informe.md). Objetivo: más baratos que una sala normal, mismo aspecto.
+
 ## 5. Decisiones abiertas
 
 - **[DECIDIDO 2026-12-07]** Lanzamiento: empezar en **itch.io**, **Windows y Mac**, a **5 $**. Steam más adelante (100 $). NO hacer la build de Windows hasta que el desarrollador avise (al final, con el juego terminado, junto con esas pruebas). Entonces: build de Windows (el módulo WindowsStandaloneSupport ya está instalado; Mono desde Mac), probarla en un Windows real, y actualizar production/press/itch/itch-*.md (hoy dicen solo macOS, sin precio). Game Jolt e IndieDB como escaparates extra, opcionales.
