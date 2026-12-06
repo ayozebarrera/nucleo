@@ -9,7 +9,8 @@ namespace Nucleo.World
 {
     /// <summary>
     /// The inventory page of the map screen (design/arte/ui-estilo.md § Inventario): things are shown, not listed.
-    /// Left: the golem with the vetas set in its cracks on an arch round it, the nudillos and the coraza with their
+    /// Left: the golem (the picture baked from the playable golem's model, GolemPortraitBake) with the vetas set in
+    /// its cracks on an arch round it, each slot joined to its own crack on the body (the golem_cracks map), the nudillos and the coraza with their
     /// levels as pips, the amber and the guardians' cores. Middle: one icon tile per power (not found: a dark carved
     /// silhouette), the key items, the memory tablet that the esquirlas assemble piece by piece, the memories and the
     /// heart the heart stones are forming. Right: the chosen tile's picture, name and one or two lines; the completion
@@ -111,6 +112,17 @@ namespace Nucleo.World
             var gc = Inventory.GolemCentre(panel);
             PixelUi.CarvedLine(gc.x - 50, Mathf.Round(gc.y + Inventory.GolemH / 2f), 100);
             PixelUi.IconCentered("golem", gc.x, gc.y);
+            // Its cracks: each slot of the arch has its crack on the body (baked with the picture); a veta set there
+            // glows in it, an open crack waits dark with an ember, a closed one is sealed. The chosen slot's crack is
+            // joined to it by a dotted thread of light.
+            var cracks = Inventory.CrackPoints(panel, CrackAnchors());
+            int ck = 0;
+            foreach (var t in tiles)
+            {
+                if (t.kind is not (InvKind.Veta or InvKind.FreeSlot or InvKind.LockedSlot)) continue;
+                if (ck < cracks.Count) DrawCrack(cracks[ck], t, sel >= 0 && sel < tiles.Count && tiles[sel] == t);
+                ck++;
+            }
             // The arch its cracks sit on: a dotted groove from one to the next.
             for (float a = 205f; a >= -25f; a -= 3.5f)
             {
@@ -138,6 +150,53 @@ namespace Nucleo.World
 
             string done = Loc.T("inv.completion", Completion.Percent(state, world ?? new List<ZoneDef>(), catalog?.vetas.Length ?? 0));
             PixelUi.TextRight(panel.xMax - 16, panel.yMax - 22, done, PixelUi.Dim);
+        }
+
+        List<Vector2Int> crackAnchors;
+        List<Vector2Int> CrackAnchors()
+        {
+            if (crackAnchors != null) return crackAnchors;
+            var map = PixelUi.Sheet.PieceMap("golem_cracks", out int w, out int h);
+            return crackAnchors = GolemPortrait.Anchors(map, w, h);
+        }
+
+        static readonly Color CrackWhite = PixelUi.Hex("fffbe3"), CrackEmber = PixelUi.Hex("8a4a26");
+
+        // A crack on the golem's body at p: the veta set in it (a small lit gem), an open one (dark, an ember at its
+        // heart) or a closed one (sealed in ink); the chosen slot's thread of light runs to it from the slot.
+        void DrawCrack(Vector2 p, InvTile t, bool chosen)
+        {
+            float x = p.x, y = p.y;
+            void Px(float dx, float dy, Color c) => PixelUi.Fill(new Rect(x + dx, y + dy, 1, 1), c);
+            if (chosen)
+            {
+                var from = t.rect.center; var d = p - from; float len = d.magnitude;
+                var grow = new Rect(t.rect.x - 2, t.rect.y - 2, t.rect.width + 4, t.rect.height + 4);
+                for (float s = 0f; s < len - 3f; s += 3f)
+                {
+                    var q = from + d * (s / len);
+                    q = new Vector2(Mathf.Round(q.x), Mathf.Round(q.y));
+                    if (grow.Contains(q)) continue;
+                    PixelUi.Fill(new Rect(q.x, q.y, 1, 1), PixelUi.AmberLight);
+                }
+            }
+            if (t.kind == InvKind.LockedSlot)
+            {
+                foreach (var (dx, dy) in new[] { (0, 0), (-1, 0), (1, 0), (0, -1), (0, 1) }) Px(dx, dy, PixelUi.Ink);
+                return;
+            }
+            // the socket: a 5 px ink diamond
+            foreach (var (dx, dy) in new[] { (0, -2), (-1, -1), (1, -1), (-2, 0), (2, 0), (-1, 1), (1, 1), (0, 2) }) Px(dx, dy, PixelUi.Ink);
+            if (t.kind == InvKind.Veta)
+            {
+                foreach (var (dx, dy) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1) }) Px(dx, dy, chosen ? PixelUi.AmberLight : PixelUi.Amber);
+                Px(0, 0, CrackWhite);
+            }
+            else
+            {
+                foreach (var (dx, dy) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1) }) Px(dx, dy, PixelUi.Ink);
+                Px(0, 0, chosen ? PixelUi.Amber : CrackEmber);
+            }
         }
 
         void DrawTile(InvTile t, bool chosen, int seed)
