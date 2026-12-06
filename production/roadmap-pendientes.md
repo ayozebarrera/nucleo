@@ -190,6 +190,10 @@
   - El agua que se aclara, la ola de zona, los ecos en el campamento y los ciervos del Bosque.
   - Vencejos de las Ruinas: no se vieron en las capturas.
 
+## 4b. Animaciones del gólem (feedback externo 2026-12-07, MUY importante)
+
+"Los jefes están súper currados, pero el gólem no: pocas animaciones, muy estático, parece un asset para ver el mundo." Plan: mantener el modelo y su aspecto, darle una capa de animación de verdad (poses por datos + movimiento secundario), sin escalar ni girar. Tanda 1 en marcha (rama golem-anim): auditoría, reposo vivo, ciclos de andar/correr sin patinar, arrancar/frenar/girar, salto y aterrizaje, musgo con inercia. Siguientes: combate, cada poder, vida en contexto (mirar cosas, Orin, descanso). Cuidado: el mismo cuerpo lo usan G11, N2 y el retrato.
+
 ## 5. Decisiones abiertas
 
 - **[DECIDIDO 2026-12-06]** El juego se llama **Heart of Tellur**, también por dentro: productName, la app (`Heart of Tellur.app`) y los scripts que la lanzan. Las partidas guardadas no hace falta migrarlas (el desarrollador solo jugó las primeras salas). El código sigue en el namespace `Nucleo` y el repo no cambia. Se hace al terminar la tanda actual; antes, comprobar que el nombre está libre (Steam, itch.io, marcas).
