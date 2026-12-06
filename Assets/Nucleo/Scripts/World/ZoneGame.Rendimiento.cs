@@ -70,8 +70,8 @@ namespace Nucleo.World
             {
                 case "pausa": SetPaused(true); break;
                 case "opciones": SetPaused(true); options.Show(); break;
-                case "mapa": showMap = true; mapScreen.Page = 0; break;
-                case "inventario": showMap = true; mapScreen.Page = MapScreen.Pages - 1; break;
+                case "mapa": modal.OpenMap(); mapScreen.Page = 0; break;
+                case "inventario": modal.OpenMap(); mapScreen.Page = MapScreen.Pages - 1; break;
             }
             Debug.Log("[Perf] modal open " + (perfModal == "" ? "-" : perfModal) + " " + WorldSnapshot());
         }

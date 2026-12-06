@@ -385,7 +385,7 @@ y revisado en el código:
 
 ### Recomendaciones (no hechas)
 
-1. **Mapa e inventario sin IMGUI por letra:** pintar el mapa en una textura o malla que solo se rehaga cuando cambia
+1. *(Hecho: dibujo en caché, sección de abajo.)* **Mapa e inventario sin IMGUI por letra:** pintar el mapa en una textura o malla que solo se rehaga cuando cambia
    (sala, cursor, página), y quitar la basura por frame de su dibujo. Es lo más caro del juego ahora.
 2. **Texto de PixelUi agrupado:** cada letra (y su sombra) es un draw call; agrupar el HUD en una malla por frame
    bajaría ~500 draw calls en pausa y menús.
@@ -394,7 +394,7 @@ y revisado en el código:
 4. **Calentar shaders** al arrancar (colección de variantes) para evitar tirones la primera vez que sale un efecto, sobre
    todo en D3D11/D3D12.
 5. **Cachés de jefes y zonas:** revisar qué se queda en memoria al salir (heap 42 → 166 MB en el recorrido).
-6. **Decidir** si mapa e inventario pausan el mundo (ver arriba).
+6. **Decidir** si mapa e inventario pausan el mundo (ver arriba). *Hecho: pausan (sección «Mapa e inventario: pausan…» abajo).*
 7. **Windows:** icono de la aplicación (no hay ninguno: Windows mostrará el de Unity), y el exe sin firmar hará que
    SmartScreen avise al abrirlo la primera vez.
 
@@ -405,3 +405,63 @@ y revisado en el código:
 - La medida con vsync y ventana visible, la entrada con teclas reales durante los menús, el sonido (va silenciado) y el
   rendimiento real en un portátil con gráfica integrada (todo lo de arriba sobre portátiles es estimación).
 
+
+## Mapa e inventario: pausan y se dibujan en caché (2026-12-06, rama `menus-pausa`)
+
+**Decisión del desarrollador aplicada:** el mapa (páginas Zona y Mundo) y el inventario paran el mundo igual que la pausa.
+
+### Qué para cada pantalla
+
+| Pantalla | Mundo debajo | Notas |
+|---|---|---|
+| Pausa, Opciones (y Controles/Logros desde ella) | parado (ya lo estaba) | sin cambios de lógica; la pausa ahora se dibuja en caché |
+| Mapa (Zona, Mundo) e inventario | **parado (nuevo)** | `ModalPause`: `timeScale` 0 como la pausa; música y animaciones del menú siguen en tiempo real; ningún golpe entra; el gólem sigue retenido el frame después de cerrar (B del mando también es Carga); el reloj de capturas sigue corriendo |
+| Mapa abierto con `-nucleoMap` (capturas, galerías, tráiler) | sigue andando, como antes | es una «foto» de QA: así las capturas salen iguales |
+| Panel de poder nuevo | parado (ya lo estaba) | sin cambios |
+| Altar (vetas), red de raíces, taller del amigo | sigue andando (sin cambios) | solo se abren descansando en un altar o junto al amigo; en los datos ninguna sala con altar tiene enemigos ni jefe y el gólem está bloqueado; el fuego y el agua siguen, como los bancos de Hollow Knight. **Pregunta abierta:** ¿también deben parar? |
+| Diálogo e inscripciones | sigue andando (sin cambios) | son texto dentro del mundo, como en Hollow Knight; el diálogo bloquea al gólem |
+| Mapa desde la pausa | no existe | con el mapa abierto Esc lo cierra sin abrir la pausa |
+
+También quedan parados bajo el mapa el golpe final de un jefe (cámara lenta, antes solo miraba la pausa) y las reliquias (no se recogen con el mapa abierto).
+
+Comprobado con `-nucleoPerfModals` (`menus-despues/*.log`): al abrir el mapa o el inventario el reloj del juego avanza solo el frame de apertura y luego `scale=0.00`; jefe, enemigos, vida y contador de golpes iguales al abrir y al cerrar (antes, en G11 el jefe se movía y le daba un golpe al gólem con el inventario abierto).
+
+### Dibujo en caché (mismo aspecto)
+
+Cada letra, cada capa de color de un icono y cada capa de los marcos de piedra de PixelUi era una llamada de IMGUI por frame. Ahora el mapa, el inventario y la pausa **graban** sus llamadas: las fijas se pintan una vez en una textura sRGB del tamaño de la pantalla y solo se repintan si alguna cambia (otra página, otra selección, el coloreado de una sala); las que se mueven solas (cursores, el parpadeo del gólem) se pintan encima cada frame, en su orden (`PixelUi.Cache.cs`, `UiLayerPlan`). La piedra del panel es opaca, así que se copia sin mezclar (shader `NucleoUiLayer`; el camino de texturas de IMGUI añadía una codificación sRGB de más) y la textura se pinta en la misma orientación que la pantalla para que el rasterizador redondee igual. Además, el mapa ya no recalcula en cada evento lo que no cambia (posiciones de las salas, grupos de casillas, enlaces del mundo) y el inventario solo rehace sus casillas y textos si cambia algo del estado que lee. `-nucleoUiDirect` dibuja como antes (comparaciones A/B).
+
+**Capturas:** `tools/qa/menus-cache-manifiesto.txt` (14: mapa de zona con pocas y muchas salas, purificadas, Bosque, inglés; mundo parcial y completo; inventario inicial, con rastros, a medias y completo con distintos objetos elegidos; pausa; opciones), build de main frente a esta rama, píxel a píxel a 1920x1080: fuera de los elementos que se animan con el reloj real (cursor de pestaña, cursor del mapa, parpadeo del gólem, cursor de casilla, cursor de la pausa) **0 píxeles distintos**. Dentro de esos elementos cambian 243–1 305 píxeles, igual que entre dos corridas de la misma build de main (la animación depende del momento real de la captura).
+
+### Antes | después (Apple M4, ventana oculta, sin límite de fps)
+
+Corridas `menus-antes` (app de main) y `menus-despues` (esta rama) con `tools/qa/rendimiento.sh --only pantallas` (ahora también F6). La app de main no tiene los contadores de hilo principal separados: su «CPU main» es el frame entero.
+
+| Sección | fps | ms medio | CPU main ms | GC B/frame | draw calls |
+|---|---|---|---|---|---|
+| G3 (sala normal) | 664 → 636 | 1.51 → 1.57 | 1.50 → 0.95 | 1815 → 1859 | 589 → 590 |
+| G3+mapa | 206 → 601 | 4.83 → 1.66 | 4.83 → 1.24 | 23407 → 11541 | 1072 → 589 |
+| G3+inventario | 249 → 599 | 4.00 → 1.67 | 4.00 → 1.28 | 36554 → 5731 | 1628 → 500 |
+| G3+pausa | 467 → 594 | 2.14 → 1.68 | 2.14 → 1.14 | 7187 → 7258 | 1105 → 750 |
+| jefe-L8 | 696 → 663 | 1.44 → 1.51 | 1.44 → 1.07 | 2550 → 2590 | 1264 → 1269 |
+| jefe-L8+mapa | 209 → 573 | 4.78 → 1.75 | 4.78 → 1.74 | 20830 → 8811 | 1872 → 1361 |
+| jefe-L8+inventario | 255 → 580 | 3.91 → 1.72 | 3.91 → 1.72 | 35916 → 6268 | 2418 → 1261 |
+| jefe-L8+pausa | 481 → 621 | 2.08 → 1.61 | 2.07 → 1.45 | 7845 → 8080 | 1858 → 1529 |
+| jefe-G11 | 575 → 548 | 1.74 → 1.82 | 1.74 → 1.09 | 2553 → 2799 | 1215 → 1207 |
+| jefe-G11+mapa | 198 → 517 | 5.05 → 1.93 | 5.05 → 1.72 | 22090 → 8969 | 1802 → 1280 |
+| jefe-G11+inventario | 230 → 508 | 4.33 → 1.97 | 4.33 → 1.72 | 36364 → 6156 | 2343 → 1208 |
+| jefe-G11+pausa | 425 → 528 | 2.35 → 1.89 | 2.35 → 1.45 | 7582 → 7800 | 1712 → 1356 |
+| jefe-F6 | 661 → 627 | 1.51 → 1.59 | 1.51 → 1.01 | 2917 → 2731 | 906 → 907 |
+| jefe-F6+mapa | 203 → 591 | 4.92 → 1.69 | 4.92 → 1.52 | 18476 → 9224 | 1445 → 947 |
+| jefe-F6+inventario | 244 → 594 | 4.09 → 1.68 | 4.09 → 1.59 | 36594 → 6171 | 2001 → 864 |
+| jefe-F6+pausa | 461 → 588 | 2.17 → 1.70 | 2.17 → 1.27 | 7835 → 8063 | 1494 → 1139 |
+
+- Mapa e inventario: de 4–5 ms a 1,7–2,0 ms por frame (×2,5–3), draw calls a la mitad o menos, basura de 21–37 KB a 6–11 KB por frame. Ahora cuestan **lo mismo que la sala de debajo** (+0,1–0,2 ms); no bajan de ella porque el mundo, aunque parado, se sigue dibujando detrás.
+- Pausa: 2,1–2,4 → 1,6–1,9 ms. Opciones no ha cambiado (2,5–3 ms, ~2 000 draw calls): es la siguiente candidata a la misma caché.
+- Las salas sin pantalla no cambian (las diferencias de ±0,1 ms son ruido entre corridas).
+- El primer frame que se abre el mapa en una partida tarda ~60 ms antes y después (se crean las texturas de las salas); la pausa 17–21 → 21–25 ms la primera vez (crea su textura). No es de esta rama arreglarlo.
+
+### Qué NO se ha verificado
+
+- Teclado y mando reales al abrir y cerrar el mapa (la retención de un frame del gólem está probada en tests, no a mano).
+- El sonido (va silenciado): la música debería seguir bajo el mapa como bajo la pausa.
+- La medida en Windows / gráfica integrada.

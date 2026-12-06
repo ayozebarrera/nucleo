@@ -40,6 +40,7 @@ namespace Nucleo.World
         const int ItemW = 168, ItemH = 18, ItemGap = 4;
 
         int sel;
+        readonly PixelUi.Layer layer = new();
         Choice clicked = Choice.None;
         Vector2 lastMouse = new(-1f, -1f);
 
@@ -74,6 +75,7 @@ namespace Nucleo.World
             var items = Items;
             int pw = ItemW + 40, ph = 44 + items.Length * (ItemH + ItemGap) + 10;
             float px = Mathf.Round((W - pw) / 2f), py = Mathf.Round((H - ph) / 2f) - 10;
+            PixelUi.BeginLayer(layer); // drawn once into a texture while nothing in it changes (PixelUi.Cache.cs)
             PixelUi.DrawFrame(new Rect(px, py, pw, ph), PixelUi.Frame.Panel, 3);
             PixelUi.TextCentered(px + pw / 2f, py + 10, Loc.T("ui.pause.title"), PixelUi.Amber, 2);
             // A carved line under the heading.
@@ -98,6 +100,7 @@ namespace Nucleo.World
                 if (on) PixelUi.Cursor(r.x - 3, r.center.y);
             }
             if (e.type == EventType.Repaint) lastMouse = e.mousePosition;
+            PixelUi.EndLayer(layer, new Rect(px, py, pw, ph));
             PixelUi.TextCentered(W / 2f, py + ph + 10, ControlKeys.T("ui.pause.controls"), PixelUi.Dim);
             PixelUi.End();
         }
