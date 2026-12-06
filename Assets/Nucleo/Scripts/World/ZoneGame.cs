@@ -2919,6 +2919,7 @@ namespace Nucleo.World
             if (rig == null || room == null) return;
             if (StoryActive) { var st = story.CameraTarget(out bool smooth); camPos = smooth ? Vector3.SmoothDamp(camPos, st, ref camVel, 0.22f) : st; if (!smooth) camVel = Vector3.zero; }
             else camPos = title.Open && titleLook ? TitleCamera() : Vector3.SmoothDamp(camPos, CameraTarget(), ref camVel, 0.22f);
+            camPos = Paseo(camPos); // -nucleoPaseo: the press pan across the room (ZoneGame.Paseo.cs)
             // the haze and the near darkening are measured from the play plane: a story camera pushed in (or pulled
             // back) carries them with it, or a close-up would sink the whole set into the near silhouette colour
             float fwdZ = (rig.Rotation * Vector3.forward).z;

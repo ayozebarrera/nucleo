@@ -1,0 +1,4 @@
+# Clip social: El Ahogado (M3), la rana: saltos, panzazo, escupitajo; el gólem esquiva y castiga.
+musica|a|boss_ahogado|0|0.3|1.6|60
+plano|rs-ahogado|M3|@M|4.2|14|-|-nucleoPilot combate -nucleoBossAttack stomp -nucleoBossHealth 70 -nucleoTanque -nucleoPilotTerco
+titulo|rs-fin|||1.0|3.2|i0.3o0.8|

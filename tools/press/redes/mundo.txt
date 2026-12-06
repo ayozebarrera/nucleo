@@ -1,0 +1,13 @@
+# Clip social: el mundo, de arriba abajo: el pueblo, el campamento con Orin, bosque, lagos, aguas, hornos, cornisa,
+# ruinas y el corazón de N3 (sin N2 ni el final).
+musica|a|@trailer_c|0|0|1.6|138.4615384615
+plano|rs-m-pueblo|P2||0.8|5b|-|-nucleoFeet 3,13 -nucleoPilot guion -nucleoGuion JumpAt:29.5,WalkTo:52
+plano|rs-m-campamento|G1|@G|0.8|5b|-|-nucleoFeet 7,15 -nucleoFlags campamento:montado;G11:boss -nucleoRastros 4,11,12,13 -nucleoPilot guion -nucleoGuion WalkTo:37
+plano|rs-m-bosque|B7|@B|0.6|5b|-|-nucleoPurified B7 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags B10:boss -nucleoFeet 8,18 -nucleoPilot guion -nucleoGuion WalkTo:50
+plano|rs-m-lagos|L1|@L|0.6|5b|-|-nucleoFeet 19,14 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:24,WalkTo:44
+plano|rs-m-aguas|M6|@M|0.3|5b|-|-nucleoPurified M6 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags M3:boss -nucleoFeet 28,10 -nucleoPilot guion -nucleoGuion JumpAt:40.6,WalkTo:58
+plano|rs-m-hornos|F1|@F|0.6|5b|-|-nucleoFeet 24,12 -nucleoPelea -nucleoPilot guion -nucleoGuion WalkTo:39
+plano|rs-m-cornisa|K1|@K|0.6|5b|-|-nucleoLifeNear -nucleoFeet 36,8 -nucleoPilot guion -nucleoGuion JumpAt:47.5,WalkTo:80
+plano|rs-m-ruinas|R2|@R|0.6|5b|-|-nucleoFeet 33,12 -nucleoPilot guion -nucleoGuion WalkTo:62
+plano|rs-m-corazon|N3|@H|0.2|6b|-|-nucleoFeet 2,15 -nucleoPilot guion -nucleoGuion WalkTo:18 -nucleoWorldEvent heartbeat -nucleoWorldEventAt 1.0 -nucleoWorldEventEvery 2.5
+titulo|rs-fin|||1.0|7b|i0.3o0.8|

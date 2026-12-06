@@ -1,0 +1,59 @@
+# Imágenes para redes (tools/press/imagenes.py): carruseles, posts y stories del calendario (production/press/redes/
+# calendario-30-dias.md). Formato y tipos en la cabecera de imagenes.py:
+#   salida|tipo|fuente|x|y|texto es|texto en|sub es|sub en
+# Las fuentes son fotogramas que grabaron redes.sh y mundo-vivo.sh (--keep) o las capturas de itch.
+# --- d04 carrusel: las regiones
+carruseles/d04-regiones-01|gancho|mv-p2/f00400.jpg|420|0|Un mundo\nque espera sanar|A world\nwaiting to heal|Desliza: 8 lugares de Tellur|Swipe: 8 places of Tellur
+carruseles/d04-regiones-02|slide|rs-m-bosque/f00040.jpg|420|0|El Bosque Hundido|The Sunken Forest|Luz entre los troncos|Light between the trunks
+carruseles/d04-regiones-03|slide|rs-m-lagos/f00040.jpg|420|0|Los Lagos Turquesa|The Turquoise Lakes|Cristal y agua clara|Crystal and clear water
+carruseles/d04-regiones-04|slide|rs-m-aguas/f00040.jpg|420|0|Las Aguas muertas|The Dead Waters|La piedra no flota|Stone doesn't float
+carruseles/d04-regiones-05|slide|rs-m-hornos/f00040.jpg|420|0|Los Hornos del Gigante|The Giant's Furnaces|Brasas bajo la roca|Embers under the rock
+carruseles/d04-regiones-06|slide|rs-m-cornisa/f00040.jpg|420|0|La Cornisa|The Ledge|Noche en lo alto|Night up high
+carruseles/d04-regiones-07|slide|rs-m-ruinas/f00040.jpg|420|0|Las Ruinas del Gigante|The Giant's Ruins|Lo que quedó de los tuyos|What is left of your kind
+carruseles/d04-regiones-08|slide|rs-m-corazon/f00050.jpg|420|0|Y más abajo...|And further down...|Heart of Tellur, en desarrollo|Heart of Tellur, in development
+# --- d11 carrusel: los jefes (sin N2)
+carruseles/d11-jefes-01|gancho|rs-capataz/f00150.jpg|420|0|6 jefes.\nNinguno a golpes.|6 bosses.\nNone by brute force.|Desliza|Swipe
+carruseles/d11-jefes-02|slide|rs-j-guardian3/f00120.jpg|420|0|Guardián de la Grieta|Rift Guardian|Lee sus golpes|Read his blows
+carruseles/d11-jefes-03|slide|rs-j-guardiana3/f00120.jpg|420|0|Guardiana del Bosque|Forest Guardian|Esquiva su carga|Dodge her charge
+carruseles/d11-jefes-04|slide|rs-ahogado/f00200.jpg|420|0|El Ahogado|The Drowned One|Nunca se está quieto|Never sits still
+carruseles/d11-jefes-05|slide|rs-capataz/f00150.jpg|420|0|El Capataz|The Foreman|Que embista contra el fuego|Bait him into the fire
+carruseles/d11-jefes-06|slide|rs-j-serpiente/f00110.jpg|420|0|Serpiente de Cristal|Crystal Serpent|Un cuerpo entre islotes|A body between the islets
+carruseles/d11-jefes-07|slide|rs-centinela/f00250.jpg|420|0|El Último Centinela|The Last Sentinel|Sube a los pilares|Climb the pillars
+# --- d17 carrusel: los poderes del gólem
+carruseles/d17-poderes-01|gancho|rs-p-setas/f00080.jpg|420|0|Cada poder\nabre un camino|Every power\nopens a path|Desliza|Swipe
+carruseles/d17-poderes-02|slide|rs-cura-grieta/f00080.jpg|420|0|Purificar|Purify|Cura lo que está podrido|Heal what is rotten
+carruseles/d17-poderes-03|slide|rs-p-lianas/f00090.jpg|420|0|Lianas|Vines|Trepa por lo que vuelve a crecer|Climb what grows back
+carruseles/d17-poderes-04|slide|rs-p-pisoton/f00060.jpg|420|0|Pisotón|Stomp|Cae a plomo|Drop like a stone
+carruseles/d17-poderes-05|slide|rs-p-setas/f00080.jpg|420|0|Setas|Mushrooms|Te lanzan muy alto|They launch you high
+carruseles/d17-poderes-06|slide|rs-p-embestida/f00030.jpg|300|0|Embestida|Ram|Rompe muros reforzados|Break reinforced walls
+carruseles/d17-poderes-07|slide|rs-p-trepar/f00040.jpg|420|0|Trepar|Climb|Ningún muro es alto|No wall is too tall
+# --- d22 carrusel: antes y después
+carruseles/d22-antes-despues-01|gancho|rs-cura-lagos/f00195.jpg|420|0|Antes y después\nde curar|Before and after\nhealing|Desliza|Swipe
+carruseles/d22-antes-despues-02|slide|rs-cura-lagos/f00005.jpg|420|0|Antes|Before|Lagos Turquesa|Turquoise Lakes
+carruseles/d22-antes-despues-03|slide|rs-cura-lagos/f00195.jpg|420|0|Después|After|Lagos Turquesa|Turquoise Lakes
+carruseles/d22-antes-despues-04|slide|rs-cura-bosque/f00005.jpg|420|0|Antes|Before|Bosque Hundido|Sunken Forest
+carruseles/d22-antes-despues-05|slide|rs-cura-bosque/f00125.jpg|420|0|Después|After|Bosque Hundido|Sunken Forest
+carruseles/d22-antes-despues-06|slide|rs-cura-grieta/f00005.jpg|420|0|Antes|Before|La Grieta|The Rift
+carruseles/d22-antes-despues-07|slide|rs-cura-grieta/f00155.jpg|420|0|Después|After|La Grieta|The Rift
+# --- d27 carrusel: la vida que vuelve
+carruseles/d27-vida-01|gancho|mv-l1/f00500.jpg|420|0|Cuando curas,\nvuelve la vida|When you heal,\nlife comes back|Desliza|Swipe
+carruseles/d27-vida-02|slide|mv-b7/f00250.jpg|200|0|Luciérnagas|Fireflies|Bosque Hundido|Sunken Forest
+carruseles/d27-vida-03|slide|mv-l1/f00300.jpg|420|0|Peces|Fish|Lagos Turquesa|Turquoise Lakes
+carruseles/d27-vida-04|slide|mv-k1/f00400.jpg|420|0|Pájaros|Birds|La Cornisa|The Ledge
+carruseles/d27-vida-05|slide|mv-p2/f00250.jpg|0|0|Farolas encendidas|Lamps lit again|El Pueblo|The Village
+carruseles/d27-vida-06|slide|mv-b7/f00550.jpg|840|0|Plantas|Plants|Bosque Hundido|Sunken Forest
+# --- posts de arte (sin texto)
+posts/d02-arte-bosque|arte|mv-b7/f00250.jpg|860|150||||
+posts/d09-arte-pueblo|arte|mv-p2/f00250.jpg|1240|250||||
+posts/d19-arte-lagos|arte|mv-l1/f00500.jpg|690|300||||
+# --- posts del desarrollo (hechos de tools/audio/README.md, NucleoToon.shader, creditos.json)
+posts/d07-musica-codigo|nota|mv-k1/f00400.jpg|420|135|Música hecha\ncon código|Music made\nwith code|Toda la música y los efectos salen\nde Python y numpy: sin muestras\ngrabadas, sin IA generativa.\nCada pista es un bucle de 60 s.|All the music and sound effects come\nfrom Python and numpy: no recorded\nsamples, no generative AI.\nEach track is a 60 s seamless loop.
+posts/d14-sin-ia|nota|mv-b7/f00550.jpg|420|135|Sin IA generativa|No generative AI|Modelos CC0 y CC-BY adaptados a mano,\ncon sus créditos. El sonido, sintetizado\npor código. Ni una imagen generada.|CC0 and CC-BY models adapted by hand,\nwith credits. The sound, synthesized\nby code. Not one generated image.
+posts/d21-musgo-golem|nota|rs-p-lianas/f00090.jpg|420|135|El musgo del gólem|The golem's moss|Un shader toon: las caras que miran\narriba se pintan de musgo, y un ruido\nen el espacio del mundo rompe el borde\npara que no sea una línea recta.|A toon shader: the faces that look\nup are painted as moss, and a noise\nin world space breaks the edge\nso it is never a straight line.
+# --- stories (1080x1920; la encuesta o la pregunta la pone el desarrollador)
+stories/d03-vivirias-aqui|story|mv-p2/f00400.jpg|690|60|¿Vivirías aquí?|Would you live here?||
+stories/d08-que-poder|story|rs-p-lianas/f00090.jpg|690|60|¿Qué poder\nquieres primero?|Which power\nwould you pick first?||
+stories/d13-bosque-o-lagos|story|mv-b7/f00500.jpg|690|60|¿Bosque\no lagos?|Forest\nor lakes?||
+stories/d18-a-la-primera|story|rs-ahogado/f00200.jpg|690|60|¿Le ganarías\na la primera?|Would you beat him\nfirst try?||
+stories/d23-que-zona|story|mv-l1/f00300.jpg|690|60|¿Qué zona\nquieres ver?|Which zone\ndo you want to see?||
+stories/d28-antes-o-despues|story|rs-cura-lagos/f00195.jpg|690|60|¿Antes\no después?|Before\nor after?||

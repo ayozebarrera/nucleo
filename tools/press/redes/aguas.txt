@@ -1,0 +1,6 @@
+# Clip social: bajo el agua en las Aguas muertas (pozo, lago curado con medusas, zambullida).
+musica|a|theme_aguas_viva|0|0.3|1.6|60
+plano|rs-aguas-pozo|M5|@M|0.3|2.2|-|-nucleoFeet 3,25 -nucleoPilot guion -nucleoGuion WalkTo:40
+plano|rs-aguas-lago|M6|@M|0.3|6.5|-|-nucleoPurified M6 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags M3:boss -nucleoFeet 20,10 -nucleoPilot guion -nucleoGuion JumpAt:40.6,WalkTo:58
+plano|rs-aguas-charca|M1|@M|0.3|5.0|-|-nucleoPelea -nucleoPilot guion -nucleoGuion WalkTo:60
+titulo|rs-fin|||1.0|3.2|i0.3o0.8|

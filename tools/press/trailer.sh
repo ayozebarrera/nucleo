@@ -72,7 +72,8 @@ if [[ $SKIP -eq 0 ]]; then
           -nucleoRecord "$dir" "$rs" -nucleoRecordFrom "$from" ;;
       titulo)
         echo "titulo $name"
-        launch "$dir.log" -nucleoTitle -nucleoTitleNoMenu -nucleoTitleCentered -nucleoNoHud -nucleoRecord "$dir" "$rs" -nucleoRecordFrom "$from" ;;
+        tc=(-nucleoTitleCentered); [[ ${#ex[@]} -gt 0 ]] && tc=("${ex[@]}") # extra args replace the centring (e.g. "-": the title as players see it)
+        launch "$dir.log" -nucleoTitle -nucleoTitleNoMenu "${tc[@]}" -nucleoNoHud -nucleoRecord "$dir" "$rs" -nucleoRecordFrom "$from" ;;
     esac
     n=$(find "$dir" -name '*.jpg' | wc -l | tr -d ' ')
     echo "  $n frames"
@@ -171,11 +172,11 @@ if [[ -s "$SEG/sfx-inputs.txt" ]]; then
 [md][s2]amix=inputs=2:normalize=0:duration=first[o]" -map "[o]" -ar 48000 "$SEG/mix2.wav"
   mv "$SEG/mix2.wav" "$SEG/mix.wav"
 fi
-ln=$("$FF" -nostdin -hide_banner -i "$SEG/mix.wav" -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | tr -d ' "\t,')
+ln=$("$FF" -nostdin -hide_banner -i "$SEG/mix.wav" -af loudnorm=I=${TRAILER_LUFS:--16}:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | tr -d ' "\t,')
 mi=$(sed -n 's/^input_i://p' <<< "$ln"); mtp=$(sed -n 's/^input_tp://p' <<< "$ln"); mlra=$(sed -n 's/^input_lra://p' <<< "$ln")
 mth=$(sed -n 's/^input_thresh://p' <<< "$ln"); moff=$(sed -n 's/^target_offset://p' <<< "$ln")
 "$FF" -nostdin -loglevel error -y -i "$SEG/mix.wav" -af \
-  "loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=$mi:measured_TP=$mtp:measured_LRA=$mlra:measured_thresh=$mth:offset=$moff:linear=true,alimiter=limit=0.75:level=false:attack=2:release=60,aresample=48000" \
+  "loudnorm=I=${TRAILER_LUFS:--16}:TP=-1.5:LRA=11:measured_I=$mi:measured_TP=$mtp:measured_LRA=$mlra:measured_thresh=$mth:offset=$moff:linear=true,alimiter=limit=0.75:level=false:attack=2:release=60,aresample=48000" \
   -c:a aac -b:a 192k "$SEG/music.m4a"
 "$FF" -nostdin -loglevel error -y -i "$SEG/video.mp4" -i "$SEG/music.m4a" -map 0:v -map 1:a -c:v copy -c:a copy \
   -shortest -movflags +faststart "$OUT"

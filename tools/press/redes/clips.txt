@@ -1,0 +1,22 @@
+# Reels verticales (tools/press/redes.sh). Una línea por reel, con el día del calendario (calendario-30-dias.md):
+#   día|clip|encuadre|gancho es|gancho en|subtítulo es|subtítulo en
+# clip: tools/press/redes/<clip>.txt (planos en el formato de tools/press/trailer-planos.txt; el último, el título).
+# encuadre: x (px de la imagen 1920x1080) del borde izquierdo del recorte cuadrado de 1080, o claves "x@s" separadas por
+#   comas (s del montaje horizontal) entre las que el recorte se desliza; 420 = centrado.
+# gancho: arriba desde el primer fotograma ("\n" parte la línea); subtítulo: debajo de la raya, más pequeño.
+# Sale production/press/redes/reels/d<día>-<clip>-<es|en>.mp4.
+13|mundo|420|Baja al corazón\nde un planeta|Descend to the heart\nof a dying planet|10 zonas conectadas|10 connected zones
+05|embestida|420|Rompe muros\na cabezazos|Break walls\nhead first|Poder: embestida|Power: ram
+06|capataz|420|Haz que embista\ncontra el fuego|Bait him\ninto the fire|Jefe: El Capataz|Boss: The Foreman
+08|trepar|420|Ningún muro\nes demasiado alto|No wall\nis too tall|Poder: trepar|Power: climb
+10|aguas|420|La piedra\nno flota|Stone\ndoesn't float|Aguas muertas|Dead Waters
+12|serpiente|420|Una serpiente\nde cristal|A serpent\nmade of crystal|Jefe: La Serpiente de Cristal|Boss: The Crystal Serpent
+15|curacion|420|Cada zona que curas\nvuelve a la vida|Every zone you heal\ncomes back to life|Purifica el mundo|Purify the world
+16|setas|420|Las setas vivas\nte lanzan|Living mushrooms\nlaunch you|Poder: setas|Power: mushrooms
+18|ahogado|420|Una rana gigante\nque no para quieta|A giant frog\nthat never sits still|Jefe: El Ahogado|Boss: The Drowned One
+20|lianas|420|Las lianas\nhan vuelto|The vines\nare back|Poder: lianas|Power: vines
+23|guardian|420|El primer jefe\nno perdona|The first boss\ndoesn't forgive|Jefe: Guardián de la Grieta|Boss: Rift Guardian
+25|pisoton|420|Cae a plomo|Drop like\na stone|Poder: pisotón|Power: stomp
+26|centinela|420|Sube a los pilares.\nCáele en la cabeza.|Climb the pillars.\nLand on his head.|Jefe: El Último Centinela|Boss: The Last Sentinel
+28|antesdespues|420|Antes. Después.|Before. After.|Lagos Turquesa|Turquoise Lakes
+30|guardiana|420|Lee su carga.\nEsquívala.|Read her charge.\nDodge it.|Jefe: Guardiana del Bosque|Boss: Forest Guardian

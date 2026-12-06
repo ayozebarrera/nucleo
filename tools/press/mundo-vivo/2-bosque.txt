@@ -1,0 +1,7 @@
+# Vídeo "vida del mundo" (tools/press/mundo-vivo.sh): la sala viva, sin el gólem ni HUD, con la cámara cruzándola de
+# izquierda a derecha a velocidad constante (-nucleoPaseo <s>, ZoneGame.Paseo.cs) un poco más cerca (-nucleoViewHeight 12).
+# Formato de tools/press/trailer-planos.txt; música de la zona, viva.
+musica|a|theme_bosque_viva|0|0.3|2.0|60
+plano|mv-b7|B7|@B|1.0|26|i1.0o1.5|-nucleoPaseo 26 -nucleoViewHeight 12 -nucleoPurified B7 -nucleoLifeAge 3 -nucleoFlags B10:boss -nucleoFeet 8,18
+#dia 01
+#ambiente cave_drone 0.8
