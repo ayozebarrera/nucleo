@@ -75,7 +75,12 @@ Todo lo que sigue se dibuja con el kit; ninguna pantalla define marcos, colores 
     - Los niveles se cuentan con puntos (`PixelUi.Pip`) bajo la loseta; el precio va debajo, con la gota de ámbar o el
       cristal de núcleo. Escala 2 solo para enseñar un único objeto (el elegido, el taller).
 14. **Inventario** (`InventoryPage`, tercera pestaña del mapa): a la izquierda el gólem con sus grietas en arco, los
-    nudillos, la coraza, el ámbar y los núcleos; en el centro los poderes, los objetos, la losa de la memoria (se
+    nudillos, la coraza, el ámbar y los núcleos. El gólem es el mismo que se juega: su dibujo (`golem`) se hornea del
+    modelo real con `tools/art/golem-retrato.sh` (de pie en tres cuartos, musgo en la cabeza y los hombros, la piedra
+    con la paleta del juego, la luz ámbar en sus grietas, contorno `Ink`), y se vuelve a hornear si cambia el modelo.
+    El mapa `golem_cracks` marca en su cuerpo la grieta de cada ranura del arco: una veta puesta brilla en ella, una
+    grieta abierta espera oscura con una brasa, una cerrada está sellada; la ranura elegida se une a su grieta con un
+    hilo de puntos de luz; en el centro los poderes, los objetos, la losa de la memoria (se
     recompone trozo a trozo con las esquirlas), los recuerdos, el corazón en formación y los guardianes; a la derecha
     la descripción. El porcentaje va pequeño, abajo a la derecha.
 15. **Mapa** (Zona y Mundo): el mapa va tallado en un lecho de piedra oscura hundido (`PixelUi.Well`), no sobre negro

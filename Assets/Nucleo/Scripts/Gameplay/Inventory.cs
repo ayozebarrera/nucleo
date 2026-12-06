@@ -94,8 +94,9 @@ namespace Nucleo.Gameplay
         public const string ShardKey = "FRAGMENTO";
         /// <summary>Tile sizes (game px): the grid's tiles and the smaller ones round the golem.</summary>
         public const int TileSize = 26, SlotTile = 22, Gap = 5;
-        /// <summary>Size of the golem's picture and of the memory tablet (game px), as drawn in ui-sprites.txt.</summary>
-        public const int GolemW = 89, GolemH = 94, TabletSize = 43;
+        /// <summary>Size of the golem's picture (baked from the golem's model by tools/art/golem-retrato.sh, outline
+        /// included) and of the memory tablet (game px), as in ui-sprites.txt.</summary>
+        public const int GolemW = 99, GolemH = 89, TabletSize = 43;
         /// <summary>Radii of the arch the cracks sit on, round the golem.</summary>
         public const float ArcRx = 80f, ArcRy = 70f;
 
@@ -174,6 +175,24 @@ namespace Nucleo.Gameplay
 
         /// <summary>Centre of the golem's picture inside <paramref name="panel"/>.</summary>
         public static Vector2 GolemCentre(Rect panel) => new(panel.x + 106, panel.y + 143);
+
+        /// <summary>Top-left of the golem's picture inside <paramref name="panel"/> (where PixelUi.IconCentered puts it).</summary>
+        public static Vector2 GolemTopLeft(Rect panel)
+        {
+            var c = GolemCentre(panel);
+            return new Vector2(Mathf.Round(c.x - GolemW / 2f), Mathf.Round(c.y - GolemH / 2f));
+        }
+
+        /// <summary>Screen points of the golem's cracks inside <paramref name="panel"/>: the picture's crack
+        /// <paramref name="anchors"/> (drawing pixels of the <c>golem_cracks</c> map, before the 1 px outline), in the
+        /// order of the arch's slots, so crack k is where the veta of slot k sits.</summary>
+        public static List<Vector2> CrackPoints(Rect panel, IReadOnlyList<Vector2Int> anchors)
+        {
+            var o = GolemTopLeft(panel);
+            var list = new List<Vector2>();
+            if (anchors != null) foreach (var a in anchors) list.Add(new Vector2(o.x + a.x + 1, o.y + a.y + 1));
+            return list;
+        }
 
         /// <summary>The x of the two carved lines that part the three columns of <paramref name="panel"/>.</summary>
         public static (float left, float right) Dividers(Rect panel) => (panel.x + 204, panel.x + 444);
