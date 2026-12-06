@@ -9,8 +9,8 @@ using UnityEngine.InputSystem;
 namespace Nucleo.World
 {
     /// <summary>
-    /// The title (design/arte/titulo.md): the game's carved name over a blurred room of the game and a main menu of four
-    /// slabs (start, options, achievements, quit). "Start" opens the three save slots, each with its own progress (zone,
+    /// The title (design/arte/titulo.md): the game's logo (TitleLogo) over a blurred room of the game and a main menu of
+    /// four entries (start, options, achievements, quit). "Start" opens the three save slots, each with its own progress (zone,
     /// completion %, time, fragments, the endings seen). W/S choose, J/Enter/Space accept, Esc goes back to the menu,
     /// Backspace twice erases a slot.
     /// </summary>
@@ -30,10 +30,19 @@ namespace Nucleo.World
 
         /// <summary>True while the title is shown.</summary>
         public bool Open;
-        /// <summary>The title's look (Resources/titulo.json): where the menu goes under the carved letters.</summary>
+        /// <summary>The title's look (Resources/titulo.json): the logo's size and place, where the menu goes under it.</summary>
         public TitleLookDef Look;
-        /// <summary>Grid y (px) of the carved letters' bottom (TitleProps): the menu goes under it.</summary>
-        public float LogoBottom = 70f;
+        /// <summary>The trailer's closing hit (<c>-nucleoTitleLogoHit</c>, tools/press/trailer.sh): no fade from black, and the
+        /// logo lights up at <see cref="LogoClock"/> 0 (the recording's first frame) instead of as the title shows.</summary>
+        public static bool LogoHit => logoHit ??= System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoTitleLogoHit") >= 0;
+        static bool? logoHit;
+        /// <summary>QA and the trailer (<c>-nucleoTitleCentered</c>): the logo alone in the middle of the frame, bigger.</summary>
+        public static bool Centred => centred ??= System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoTitleCentered") >= 0;
+        static bool? centred;
+        /// <summary>With <see cref="LogoHit"/>: seconds since the hit, set by the game each frame.</summary>
+        public float LogoClock;
+        /// <summary>Seconds after the title shows that the logo starts to light up (while the black lifts).</summary>
+        public const float LogoLightDelay = 0.45f;
         /// <summary>QA (<c>-nucleoTitleNoMenu</c>): the composition alone, without the menu or the controls line.</summary>
         public static bool NoMenu => noMenu ??= System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoTitleNoMenu") >= 0;
         static bool? noMenu; // the command line is read once (it allocates a copy on every call)
@@ -90,7 +99,30 @@ namespace Nucleo.World
         static float Smooth(float k) { k = Mathf.Clamp01(k); return k * k * (3f - 2f * k); }
 
         /// <summary>Black over the whole title (0..1): the fade in, then the fade out once a slot is chosen.</summary>
-        public float Black => Mathf.Max(1f - Smooth(shownT / FadeInSeconds), leaving >= 0 ? Smooth(leaveT / FadeOutSeconds) : 0f);
+        public float Black => Mathf.Max(LogoHit ? 0f : 1f - Smooth(shownT / FadeInSeconds), leaving >= 0 ? Smooth(leaveT / FadeOutSeconds) : 0f);
+
+        /// <summary>The logo's ink box on the grid (<paramref name="W"/> x <paramref name="H"/> game px): its width and centre.
+        /// On the title it sits at the look's logoTop (a grid taller than 360 moves it down by half the extra); centred
+        /// (the trailer's card) it is bigger and a little below the middle.</summary>
+        public static Vector3 LogoPlace(TitleLookDef look, float W, float H, bool centred)
+        {
+            look ??= new TitleLookDef();
+            if (centred) return new Vector3(look.centredWidth, Mathf.Round(W / 2f), Mathf.Round(H / 2f + look.centredDrop));
+            float h = TitleLogo.InkHeight(look.logoWidth);
+            return new Vector3(look.logoWidth, Mathf.Round(W / 2f), Mathf.Round(look.logoTop + ExtraTop(H) + h / 2f));
+        }
+
+        /// <summary>Half the grid's height beyond 360 (16:10 and taller screens): logo and menu move down by it.</summary>
+        public static float ExtraTop(float H) => Mathf.Round(Mathf.Max(0f, H - PixelUi.LowHeight) / 2f);
+
+        /// <summary>The menu's top (grid px): at least menuGap under the logo's ink, never above the look's menuTop.</summary>
+        public static float MenuTopFor(TitleLookDef look, float W, float H)
+        {
+            look ??= new TitleLookDef();
+            var p = LogoPlace(look, W, H, false);
+            float bottom = p.z + TitleLogo.InkHeight(p.x) / 2f;
+            return Mathf.Round(Mathf.Max(bottom + look.menuGap, look.menuTop + ExtraTop(H)));
+        }
 
         /// <summary>File of slot <paramref name="i"/> (0-based).</summary>
         public static string SlotPath(int i) => Path.Combine(Application.persistentDataPath, $"nucleo-save-{i + 1}.json");
@@ -235,10 +267,12 @@ namespace Nucleo.World
         {
             PixelUi.Begin();
             float W = PixelUi.Width, H = PixelUi.Height;
-            // The name is the carved logo in the scene (TitleProps); under it only the menu (developer decision 2026-12-04:
-            // no subtitle) and, at the foot, the keys in Dim.
+            // The name is the logo (TitleLogo, drawn at the screen's resolution over the pixel composite); under it only the
+            // menu (developer decision 2026-12-04: no subtitle) and, at the foot, the keys in Dim.
+            var lp = LogoPlace(Look, W, H, Centred);
+            TitleLogo.Draw(lp.y, lp.z, lp.x, LogoHit ? LogoClock : shownT - LogoLightDelay, LogoHit);
             if (NoMenu || !interactive) { PixelUi.End(); FadeOver(); return; }
-            float top = Mathf.Round(Mathf.Max(LogoBottom + (Look?.menuGap ?? 16f), Look?.menuTop ?? 0f));
+            float top = MenuTopFor(Look, W, H);
             var e = Event.current;
             bool moved = interactive && lastMouse.x >= 0f && e.mousePosition != lastMouse;
             string hint;

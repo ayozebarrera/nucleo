@@ -252,7 +252,7 @@ namespace Nucleo.Gameplay
         }
     }
 
-    /// <summary>One line of the credits: <c>kind</c> title (the carved logo), heading (amber), name (bone), small
+    /// <summary>One line of the credits: <c>kind</c> title (the game's logo), heading (amber), name (bone), small
     /// (dim) or gap (empty space); <c>text</c> may be a localisation key written <c>loc:key</c>.</summary>
     [Serializable]
     public sealed class CreditLine

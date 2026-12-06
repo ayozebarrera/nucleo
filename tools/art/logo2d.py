@@ -1,21 +1,27 @@
-"""Heart of Tellur: 2D logo studies for the trailer's closing card (the developer chooses before anything is integrated).
+"""Heart of Tellur: the game's logo, "Ámbar vivo" (design/arte/titulo.md; chosen by the developer 2026-12-06).
 
-"HEART OF" small on top, tracked out so its ink spans exactly TELLUR's ink width (with a per-variant optical inset),
-"TELLUR" large below. Typefaces are open-licence (SIL OFL) files in Assets/Art/Fonts/<family>/ (OFL.txt next to each).
-Everything is drawn in vector with Skia at 2x (3840x2160) and reduced to 1920x1080; light is painted with shaped
-passes (gradients, rim light from below, anisotropic haze), no image or generative AI.
+"HEART OF" small on top, tracked out so its ink spans TELLUR's ink width (with an optical inset), "TELLUR" large
+below, both in Cinzel SemiBold with Cinzel Decorative's swash T and R. The letters hold the heart's light (warm white
+to amber, warmer at their edges, lit from below), a long warm haze lies along the line, and under the name the core:
+a small amber lozenge between two tapering hairlines. A few sparks drift around it. Typefaces are SIL OFL files in
+Assets/Art/Fonts/<family>/ (OFL.txt next to each). Everything is drawn in vector with Skia on a 2x canvas
+(3840x2160); light is painted with shaped passes (gradients, rim light from below, anisotropic haze), no image or
+generative AI.
 
 Needs skia-python, numpy, Pillow and fontTools (the repo's other art tools are stdlib-only):
-  python3 -m venv /tmp/logo-venv && /tmp/logo-venv/bin/pip install skia-python numpy pillow fonttools
-  /tmp/logo-venv/bin/python tools/art/logo2d.py [--only 1,3] [--plate production/press/logo-pruebas/fondo-C.png]
-      [--out production/press/logo-pruebas] [--pixel N]
-  --pixel N  also writes ori-N-pixel.png: variant N snapped to the game's 640x360 grid on the palette (to compare)
-
-The plate is a clean frame of the option-C title view with no letters (the game with -nucleoTitle -nucleoTitleNoMenu
--nucleoTitleCentered -nucleoTitleLogoStyle C -nucleoTitleRoom N3:10.5,16 -nucleoTitleNoLetters, heartbeat world event).
-Writes ori-N.png (over the plate), ori-N-transparente.png and ori-variantes.png. Emits files; it never judges them.
+  python3 -m venv <venv> && <venv>/bin/pip install skia-python numpy pillow fonttools
+  <venv>/bin/python tools/art/logo2d.py --game
+      the game's layers: Assets/Art/Logo/Resources/logo-letras.bytes, logo-luz.bytes, logo-destello.bytes,
+      logo-sombra.bytes, logo-chispa.bytes (PNG data, loaded by TitleLogo.cs) and logo.json (their layout)
+  <venv>/bin/python tools/art/logo2d.py --press <dir>
+      transparent PNGs for press: logo.png (1200 wide), logo-630.png (630 wide), logo-x3.png (1920 wide)
+  <venv>/bin/python tools/art/logo2d.py --over <plate.png> <out.png> [--width W] [--cx X] [--cy Y] [--glow K]
+      the full logo (with its sparks) laid over an image: W = TELLUR's ink width (px), centred on X,Y (the ink box's
+      centre; default the image's centre); --glow scales the haze (for bright plates)
+Emits files; it never judges them.
 """
-import math
+import io
+import json
 import os
 import random
 import sys
@@ -23,10 +29,11 @@ import tempfile
 
 import numpy as np
 import skia
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FONTS = os.path.join(ROOT, "Assets", "Art", "Fonts")
+GAME_OUT = os.path.join(ROOT, "Assets", "Art", "Logo", "Resources")
 S = 2  # working scale over 1920x1080
 W, H = 1920 * S, 1080 * S
 
@@ -37,9 +44,7 @@ def hexc(h, a=255):
 
 
 # The game's palette (PixelUi, design/arte/ui-estilo.md)
-BONE, DIM, AMBER, AMBER_L, AMBER_D, INK, WHITE = "ece3cc", "8f8a78", "f5b45c", "f2d27a", "d97a3e", "0b0e0d", "fffbe3"
-STONE_HI, STONE_L, STONE_M, STONE_D = "c8bfa8", "a39d88", "6e6a5a", "3d3a33"
-EMBER = "8a4a26"
+AMBER, AMBER_L, AMBER_D, WHITE, INK = "f5b45c", "f2d27a", "d97a3e", "fffbe3", "0b0e0d"
 
 _tf_cache = {}
 
@@ -65,8 +70,8 @@ def typeface(rel, wght=None):
 
 def set_line(tf, text, size, kern=None, track=0.0, word=1.6, swap=None):
     """Glyph outlines of one line, left ink edge at x=0, baseline y=0. kern: {"AB": em}; track: em between letters;
-    word: the space as a multiple of the tracking (plus a little), so the words stay apart at any tracking. swap: {index: (typeface, char)} to take one letter from
-    another face (e.g. a swash). Returns (path, [per-letter paths])."""
+    word: the space as a multiple of the tracking (plus a little), so the words stay apart at any tracking. swap:
+    {index: (typeface, char)} takes one letter from another face (the swashes). Returns (path, [per-letter paths])."""
     kern = kern or {}
     swap = swap or {}
     font = skia.Font(tf, size)
@@ -122,7 +127,7 @@ def fit_track(tf, text, size, width, kern=None, word=1.6):
 
 
 class Lockup:
-    """The two lines placed on the 2x canvas: top (HEART OF), bottom (TELLUR), ornaments added by the variant."""
+    """The two lines placed on the 2x canvas: top (HEART OF), bottom (TELLUR)."""
 
     def __init__(self, big_tf, small_tf, big_size, small_size, big_kern, small_kern, gap, cx, big_base, word=1.6,
                  inset=(0.0, 0.0), swap=None, big_track=0.0):
@@ -150,8 +155,10 @@ class Lockup:
 
 # ---------------------------------------------------------------- drawing helpers
 
-def surface():
-    s = skia.Surface(W, H)
+def surface(w=W, h=H):
+    """A float canvas: the soft light and shade keep their smooth falloff until the dithered 8-bit output (an 8-bit
+    canvas leaves contour rings in the faint glow)."""
+    s = skia.Surface.MakeRaster(skia.ImageInfo.Make(w, h, skia.ColorType.kRGBA_F32_ColorType, skia.AlphaType.kPremul_AlphaType))
     s.getCanvas().clear(skia.ColorTRANSPARENT)
     return s
 
@@ -234,24 +241,9 @@ def tapered_line(x0, x1, y, t0, t1):
     return p
 
 
-# ---------------------------------------------------------------- output
-
-def to_pil(s, size=(1920, 1080)):
-    """The 2x surface reduced to `size` in premultiplied space (mipmapped), as an unpremultiplied RGBA image."""
-    img = s.makeImageSnapshot()
-    if size:
-        small = skia.Surface(size[0], size[1])
-        cv = small.getCanvas()
-        cv.clear(skia.ColorTRANSPARENT)
-        cv.drawImageRect(img, skia.Rect(0, 0, size[0], size[1]),
-                         skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear))
-        img = small.makeImageSnapshot()
-    arr = img.toarray(colorType=skia.kRGBA_8888_ColorType, alphaType=skia.kUnpremul_AlphaType)
-    return Image.fromarray(arr, "RGBA")
-
-
-# ---------------------------------------------------------------- the variants
-CX, BASE = W / 2, 1390  # the lockup's centre x and TELLUR's baseline (2x): the block sits above the heart
+# ---------------------------------------------------------------- the logo
+CX, BASE = W / 2, 1390  # the lockup's centre x and TELLUR's baseline (2x)
+K_CINZEL = {"TE": -0.015, "LL": -0.07, "LU": -0.06, "UR": -0.01}
 
 
 def cinzel(w=600):
@@ -262,17 +254,13 @@ def cinzel_deco():
     return typeface("CinzelDecorative/CinzelDecorative-Regular.ttf")
 
 
-def cormorant():
-    return typeface("CormorantSC/CormorantSC-SemiBold.ttf")
+def lockup():
+    return Lockup(cinzel(600), cinzel(600), 490, 146, K_CINZEL, {}, 72, CX, BASE, inset=(22, 52),
+                  swap={0: (cinzel_deco(), "T"), 5: (cinzel_deco(), "R")})
 
 
-def marcellus():
-    return typeface("MarcellusSC/MarcellusSC-Regular.ttf")
-
-
-K_CINZEL = {"TE": -0.015, "LL": -0.07, "LU": -0.06, "UR": -0.01}
-K_CORM = {"TE": -0.02, "LL": -0.08, "LU": -0.07, "UR": -0.01}
-K_MARC = {"TE": -0.01, "LL": -0.06, "LU": -0.05}
+def mark_y(lk):
+    return lk.big_base + 100
 
 
 def motes(c, lk, n, seed, color=AMBER_L, rmax=4.5):
@@ -313,240 +301,211 @@ def lit_letters(c, path, top, bottom, stops, shade=AMBER_D, shade_w=12, shade_a=
         rim_from_below(c, path, rim, rim_dy, 1.2, rim_a)
 
 
-def v_ambar(c, lk):
-    """1: Cinzel with Cinzel Decorative's swash T and R; letters filled with the heart's light, a breath of warm haze
-    along the line, the core as a lozenge under the name."""
+def draw_haze(c, lk, k=1.0):
+    """The warm light along the line (the layer the game breathes with the heart)."""
     both = skia.Path(lk.big)
     both.addPath(lk.small)
-    haze(c, both, AMBER_D, 70, 16, 0.30)
-    haze(c, both, AMBER, 9, 9, 0.40)
+    haze(c, both, AMBER_D, 70, 16, 0.30 * k)
+    haze(c, both, AMBER, 9, 9, 0.40 * k)
+
+
+def draw_letters(c, lk):
+    """The letters filled with the heart's light and the core's mark under the name."""
     t, b = lk.big_base - lk.cap_big, lk.big_base
     lit_letters(c, lk.big, t, b + 40, [(0, WHITE, 255), (0.5, AMBER_L, 255), (1, AMBER, 255)])
     st = lk.box[1]
     lit_letters(c, lk.small, st, lk.small_base, [(0, WHITE, 255), (1, AMBER_L, 255)], shade_w=5, shade_a=0.3,
                 rim_a=0.0)
-    heart_mark(c, lk, lk.big_base + 100)
-    motes(c, lk, 16, 7)
+    heart_mark(c, lk, mark_y(lk))
 
 
-def lock_ambar():
-    return Lockup(cinzel(600), cinzel(600), 490, 146, K_CINZEL, {}, 72, CX, BASE, inset=(22, 52),
-                  swap={0: (cinzel_deco(), "T"), 5: (cinzel_deco(), "R")})
+def draw_flash(c, lk):
+    """The light-up: the letters and the core white-hot, a little bloom (laid over the letters, then fading)."""
+    both = skia.Path(lk.big)
+    both.addPath(lk.small)
+    both.addPath(diamond(CX, mark_y(lk), 15, 25))
+    haze(c, both, AMBER_L, 14, 10, 0.55)
+    c.drawPath(both, paint(color=hexc(WHITE)))
 
 
-def rays(c, ox, oy, n, spread, length, seed, color=AMBER, alpha=0.16):
-    """Thin shafts of the heart's light rising from below the logo (tapered wedges fading out, softly blurred)."""
-    rnd = random.Random(seed)
-    for k in range(n):
-        a = -math.pi / 2 + spread * ((k + 0.5) / n - 0.5) * 2 + rnd.uniform(-0.04, 0.04)
-        half = rnd.uniform(0.008, 0.02)
-        ln = length * rnd.uniform(0.7, 1.0)
-        p = skia.Path()
-        p.moveTo(ox, oy)
-        p.lineTo(ox + math.cos(a - half) * ln, oy + math.sin(a - half) * ln)
-        p.lineTo(ox + math.cos(a + half) * ln, oy + math.sin(a + half) * ln)
-        p.close()
-        ex, ey = ox + math.cos(a) * ln, oy + math.sin(a) * ln
-        sh = skia.GradientShader.MakeLinear([(ox, oy), (ex, ey)],
-                                            [hexc(color, 0), hexc(color, 0), hexc(color, 255), hexc(color, 0)], [0.0, 0.3, 0.5, 1.0])
-        c.drawPath(p, paint(shader=sh, blur=9, alpha=alpha * rnd.uniform(0.5, 1.0)))
+def draw_shade(c, lk, k=1.0):
+    """A soft dark bed under the letters (the cave's ink), so the light reads on a bright set too (the forest's beam):
+    the letters' shapes thickened and blurred, plus a long low band along the line."""
+    both = skia.Path(lk.big)
+    both.addPath(lk.small)
+    both.addPath(diamond(CX, mark_y(lk), 15, 25))
+    p = paint(color=hexc(INK), imgf=skia.ImageFilters.Blur(110, 34, skia.TileMode.kDecal), alpha=0.42 * k)
+    c.saveLayer(None, p)
+    c.drawPath(both, paint(color=hexc(INK), style="stroke", width=60))
+    c.drawPath(both, paint(color=hexc(INK)))
+    c.restore()
+    p = paint(color=hexc(INK), imgf=skia.ImageFilters.Blur(16, 14, skia.TileMode.kDecal), alpha=0.55 * k)
+    c.saveLayer(None, p)
+    c.drawPath(both, paint(color=hexc(INK), style="stroke", width=16))
+    c.drawPath(both, paint(color=hexc(INK)))
+    c.restore()
 
 
-def v_rayos(c, lk):
-    """2: Cormorant SC, pale stone letters lit from underneath by the heart, thin shafts of its light rising behind."""
+def draw_all(c, lk, glow=1.0, sparks=True, shade=1.0):
+    if shade:
+        draw_shade(c, lk, shade)
+    draw_haze(c, lk, glow)
+    draw_letters(c, lk)
+    if sparks:
+        motes(c, lk, 16, 7)
+
+
+# ---------------------------------------------------------------- output
+
+def snapshot(s, crop, size):
+    """The 2x surface's `crop` (l, t, r, b) reduced to `size` in premultiplied space (mipmapped): float RGBA 0-1,
+    unpremultiplied."""
+    img = s.makeImageSnapshot()
+    small = surface(size[0], size[1])
+    cv = small.getCanvas()
+    cv.drawImageRect(img, skia.Rect(*crop), skia.Rect(0, 0, size[0], size[1]),
+                     skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear))
+    a = small.makeImageSnapshot().toarray(colorType=skia.ColorType.kRGBA_F32_ColorType, alphaType=skia.AlphaType.kPremul_AlphaType)
+    a = np.clip(np.asarray(a, np.float32), 0, 1)
+    al = a[..., 3:4]
+    rgb = np.where(al > 1e-6, a[..., :3] / np.maximum(al, 1e-6), 0)
+    return np.dstack([np.clip(rgb, 0, 1), al])
+
+
+def to_image(a, seed=1):
+    """Float RGBA (0-1) to 8 bits with a little noise (triangular, one step), so faint gradients never band."""
+    rnd = np.random.default_rng(seed)
+    n = (rnd.random(a.shape, np.float32) - rnd.random(a.shape, np.float32))
+    q = np.clip(np.round(a * 255 + n), 0, 255)
+    q[..., 3] = np.where(a[..., 3] <= 0, 0, np.where(a[..., 3] >= 1, 255, q[..., 3]))  # empty stays empty, solid solid
+    return Image.fromarray(q.astype(np.uint8), "RGBA")
+
+
+def bleed(a):
+    """Fills the colour of (nearly) transparent pixels with the nearby ink's colour, so a mipmapped, filtered draw
+    never pulls a dark fringe in from the empty canvas (the alpha is untouched). Float RGBA in, 8-bit image out."""
+    al = a[..., 3:4]
+    pre = a[..., :3] * al
+    acc_c, acc_a = np.zeros_like(pre), np.zeros_like(al)
+    for r in (2, 8, 32):
+        pc = np.asarray(Image.fromarray((pre * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)), np.float32) / 255
+        pa = np.asarray(Image.fromarray((al[..., 0] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)),
+                        np.float32)[..., None] / 255
+        need = acc_a < 1e-3
+        acc_c = np.where(need, pc, acc_c)
+        acc_a = np.where(need, pa, acc_a)
+    fill = np.where(acc_a > 1e-4, acc_c / np.maximum(acc_a, 1e-4), np.array([0xf5, 0xb4, 0x5c], np.float32) / 255)
+    rgb = np.where(al > 0.02, a[..., :3], np.clip(fill, 0, 1))
+    return to_image(np.dstack([rgb, a[..., 3]]))
+
+
+def png_bytes(im):
+    b = io.BytesIO()
+    im.save(b, "PNG", optimize=True)
+    return b.getvalue()
+
+
+def ink_box(lk):
+    """The logo's ink: HEART OF's cap top to the core's mark bottom, TELLUR's width."""
     x0, y0, x1, y1 = lk.box
-    rays(c, CX, lk.big_base + 620, 7, 0.5, 1500, 3, alpha=0.16)
-    both = skia.Path(lk.big)
-    both.addPath(lk.small)
-    haze(c, both, AMBER_D, 60, 14, 0.22)
-    t, b = lk.big_base - lk.cap_big, lk.big_base
-    lit_letters(c, lk.big, t, b, [(0, BONE, 255), (0.5, BONE, 255), (1, AMBER_L, 255)], shade=STONE_L,
-                shade_w=8, shade_a=0.35, rim=AMBER, rim_a=1.0, rim_dy=7)
-    rim_from_below(c, lk.big, WHITE, 2.5, 0.8, 0.8)
-    lit_letters(c, lk.small, y0, lk.small_base, [(0, STONE_HI, 255), (1, BONE, 255)], shade_a=0, rim=AMBER,
-                rim_a=0.9, rim_dy=3)
-    motes(c, lk, 18, 11)
+    return x0, y0, x1, max(y1, mark_y(lk) + 25)
 
 
-def lock_rayos():
-    return Lockup(cormorant(), cormorant(), 530, 170, K_CORM, {}, 78, CX, BASE, inset=(0, 10))
+def game():
+    """The game's layers (TitleLogo.cs): one crop for all, letters at full size, light and flash at half."""
+    lk = lockup()
+    x0, y0, x1, y1 = ink_box(lk)
+    crop = (x0 - 380, y0 - 150, x1 + 380, y1 + 130)  # room for the shade's and the haze's tails
+    cw, ch = crop[2] - crop[0], crop[3] - crop[1]
+    k = 1600 / (x1 - x0)  # TELLUR's ink 1600 px wide: sharp up to 1440p, mipmapped below
+    full = (round(cw * k), round(ch * k))
+    half = (full[0] // 2, full[1] // 2)
+    os.makedirs(GAME_OUT, exist_ok=True)
+    # The game blends in linear light, these were drawn for sRGB blending (as the press images are composited): the
+    # light's alpha goes to a^2.2 and the shade's to 1-(1-a)^2.2, so over the set they weigh as drawn (and a faint tail
+    # of light over the dark does not step up in visible rings).
+    light = lambda a: a ** 2.2
+    shade = lambda a: 1 - (1 - a) ** 2.2
+    layers = {"logo-letras": (draw_letters, full, None), "logo-luz": (draw_haze, half, light),
+              "logo-destello": (draw_flash, half, light), "logo-sombra": (draw_shade, half, shade)}
+    for name, (fn, size, curve) in layers.items():
+        s = surface()
+        fn(s.getCanvas(), lk)
+        a = snapshot(s, crop, size)
+        if curve:
+            a[..., 3] = curve(a[..., 3])
+        with open(os.path.join(GAME_OUT, name + ".bytes"), "wb") as f:
+            f.write(png_bytes(bleed(a)))
+        print(name, size)
+    # a spark: a sharp warm core in a breath of amber (drawn by the game drifting around the logo)
+    s = surface(64, 64)
+    c = s.getCanvas()
+    c.drawCircle(32, 32, 20, paint(color=hexc(AMBER), blur=9, alpha=0.45))
+    c.drawCircle(32, 32, 6.5, paint(color=hexc(AMBER_L)))
+    c.drawCircle(32, 32, 3, paint(color=hexc(WHITE)))
+    with open(os.path.join(GAME_OUT, "logo-chispa.bytes"), "wb") as f:
+        f.write(png_bytes(bleed(snapshot(s, (0, 0, 64, 64), (64, 64)))))
+    # where the ink sits in the layers (fractions of the texture), so the game lays it out by the ink, not the canvas
+    layout = {
+        "note": "Written by tools/art/logo2d.py --game. The layers share one crop; ink = HEART OF's top to the core's "
+                "mark, TELLUR's width, as fractions of the texture (x0, y0, x1, y1 from the top left); aspect = the "
+                "texture's width / height; mark = the core's centre y (fraction).",
+        "ink": [round((x0 - crop[0]) / cw, 5), round((y0 - crop[1]) / ch, 5), round((x1 - crop[0]) / cw, 5),
+                round((y1 - crop[1]) / ch, 5)],
+        "aspect": round(cw / ch, 5),
+        "mark": round((mark_y(lk) - crop[1]) / ch, 5),
+    }
+    with open(os.path.join(GAME_OUT, "logo.json"), "w") as f:
+        json.dump(layout, f, indent=2)
+        f.write("\n")
+    print("logo.json", layout)
 
 
-def chisel(c, path, light, ramp, soft=1.2):
-    """Letters cut as a V-section in stone: each stroke rises to a ridge along its middle (height = distance to the
-    edge), so every stroke shows two flat facets, one turned to the light and one away. Shaded per pixel from the
-    distance field, through a colour ramp [(dot, hex)]."""
-    from scipy import ndimage
-    b = path.computeTightBounds()
-    x0, y0 = int(b.left()) - 4, int(b.top()) - 4
-    w, h = int(b.width()) + 9, int(b.height()) + 9
-    k = 3  # the distance field is taken at 3x and reduced, so curves keep smooth facets (no stepped streaks)
-    m = skia.Surface(w * k, h * k)
-    mc = m.getCanvas()
-    mc.clear(skia.ColorTRANSPARENT)
-    mc.scale(k, k)
-    mc.translate(-x0, -y0)
-    mc.drawPath(path, paint(color=skia.ColorWHITE))
-    big = m.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType)[..., 3].astype(np.float32) / 255
-    d = ndimage.distance_transform_edt(big > 0.5).astype(np.float32)
-    gy, gx = np.gradient(ndimage.gaussian_filter(d, soft * k))
-    gx = ndimage.gaussian_filter(gx, 1.5 * k)
-    gy = ndimage.gaussian_filter(gy, 1.5 * k)
-
-    def down(a):
-        return a.reshape(h, k, w, k).mean(axis=(1, 3))
-    gx, gy, alpha = down(gx), down(gy), down(big)
-    n = np.dstack([-gx, -gy, np.full_like(gx, 0.55)])
-    n /= np.linalg.norm(n, axis=2, keepdims=True)
-    lv = np.array(light, np.float32)
-    lv /= np.linalg.norm(lv)
-    dot = n @ lv
-    xs = np.array([k for k, _ in ramp], np.float32)
-    cols = np.array([[int(hx[i:i + 2], 16) for i in (0, 2, 4)] for _, hx in ramp], np.float32)
-    rgb = np.dstack([np.interp(dot, xs, cols[:, i]) for i in range(3)])
-    rgba = np.dstack([rgb * alpha[..., None], alpha * 255]).clip(0, 255).astype(np.uint8)  # premultiplied
-    img = skia.Image.fromarray(rgba, colorType=skia.kRGBA_8888_ColorType, alphaType=skia.kPremul_AlphaType)
-    c.drawImage(img, x0, y0)
-
-
-def v_cincel(c, lk):
-    """3: Cinzel Bold cut in V-section like an inscription in the giants' stone; the facets turned down to the heart
-    take its amber, the ones turned up stay cool stone."""
-    both = skia.Path(lk.big)
-    both.addPath(lk.small)
-    haze(c, both, AMBER_D, 64, 14, 0.30)
-    ramp = [(-1.0, STONE_M), (-0.5, STONE_L), (0.0, STONE_HI), (0.3, BONE), (0.5, AMBER_L), (0.75, WHITE),
-            (1.0, WHITE)]
-    chisel(c, lk.big, (0.25, 0.9, 0.55), ramp)
-    chisel(c, lk.small, (0.25, 0.9, 0.55), ramp, soft=0.8)
-
-
-def lock_cincel():
-    return Lockup(cinzel(800), cinzel(700), 485, 150, K_CINZEL, {}, 74, CX, BASE, inset=(0, 30))
-
-
-def v_cartela(c, lk):
-    """4: a second composition: HEART OF small and centred between two tapering hairlines that span TELLUR's width;
-    Marcellus SC, warm bone letters, the heart's light rising from under them."""
-    x0, y0, x1, y1 = lk.box
-    sl, st, sr, sb = ink(lk.small)
-    my = (st + sb) / 2
-    gap = 34
-    c.drawPath(tapered_line(sl - gap, x0, my, 3.6, 0.3), paint(color=hexc(AMBER), alpha=0.9))
-    c.drawPath(tapered_line(sr + gap, x1, my, 3.6, 0.3), paint(color=hexc(AMBER), alpha=0.9))
-    for xx in (x0, x1):  # a dot of light where each line ends
-        c.drawCircle(xx, my, 4, paint(color=hexc(AMBER_L)))
-        c.drawCircle(xx, my, 12, paint(color=hexc(AMBER), blur=8, alpha=0.5))
-    both = skia.Path(lk.big)
-    both.addPath(lk.small)
-    haze(c, both, AMBER_D, 64, 16, 0.26)
-    haze(c, lk.big, AMBER, 8, 8, 0.30)
-    t, b = lk.big_base - lk.cap_big, lk.big_base
-    lit_letters(c, lk.big, t, b, [(0, WHITE, 255), (0.45, BONE, 255), (1, AMBER_L, 255)], shade=AMBER,
-                shade_w=9, shade_a=0.35, rim=AMBER, rim_a=0.9, rim_dy=6)
-    lit_letters(c, lk.small, st, sb, [(0, BONE, 255), (1, AMBER_L, 255)], shade_a=0, rim_a=0)
-    motes(c, lk, 14, 5)
-
-
-class CentredLockup(Lockup):
-    """HEART OF set at a fixed tracking and centred over TELLUR (the lines carry the width)."""
-
-    def __init__(self, big_tf, small_tf, big_size, small_size, big_kern, small_kern, gap, cx, big_base, track):
-        super().__init__(big_tf, small_tf, big_size, small_size, big_kern, small_kern, gap, cx, big_base)
-        self.small, self.small_letters = set_line(small_tf, "HEART OF", small_size, small_kern, track)
-        l, t, r, b = ink(self.small)
-        self.small.offset(cx - (r - l) / 2, self.small_base)
-        for p in self.small_letters:
-            p.offset(cx - (r - l) / 2, self.small_base)
-
-
-def lock_cartela():
-    return CentredLockup(marcellus(), marcellus(), 495, 134, K_MARC, {}, 80, CX, BASE, 0.32)
-
-
-PIXEL_PALETTE = [WHITE, AMBER_L, AMBER, AMBER_D, EMBER, BONE, STONE_HI, STONE_L, STONE_M, STONE_D]
-BAYER4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], np.float32) / 16 + 1 / 32
-
-
-def pixelize(logo, grid=(640, 360)):
-    """Snaps a 1920x1080 logo layer to the game's pixel grid: letters opaque on the palette, light as ordered-dither
-    step where it is strongest, then 3x nearest."""
-    a = np.asarray(logo.resize(grid, Image.BOX), np.float32) / 255  # PIL box-resizes RGBA premultiplied
-    al = a[..., 3]
-    rgb = a[..., :3]
-    pal = np.array([[int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)] for h in PIXEL_PALETTE], np.float32)
-    idx = ((rgb[..., None, :] - pal[None, None]) ** 2).sum(-1).argmin(-1)
-    snapped = pal[idx]
-    by = np.tile(BAYER4, (grid[1] // 4 + 1, grid[0] // 4 + 1))[:grid[1], :grid[0]]
-    solid = al >= 0.45
-    # the light outside the letters: one solid step of ember where it is strongest (no screen-door dither)
-    halo = (~solid) & (al >= 0.16)
-    glow = np.where(solid, 1.0, np.where(halo, 0.5, 0.0))
-    glow_col = np.where(solid[..., None], snapped, pal[PIXEL_PALETTE.index(EMBER)])
-    out = np.dstack([glow_col, glow])
-    im = Image.fromarray((out * 255).round().astype(np.uint8), "RGBA")
-    return im.resize((grid[0] * 3, grid[1] * 3), Image.NEAREST)
-
-
-VARIANTS = {
-    1: (lock_ambar, v_ambar),
-    2: (lock_rayos, v_rayos),
-    3: (lock_cincel, v_cincel),
-    4: (lock_cartela, v_cartela),
-}
-
-
-def render(n, plate, out, pixel=False):
-    lockf, drawf = VARIANTS[n]
-    lk = lockf()
+def press(out):
+    """Transparent PNGs of the whole logo (haze and sparks included) at the widths itch and the press kit use."""
+    lk = lockup()
     s = surface()
-    drawf(s.getCanvas(), lk)
-    logo = to_pil(s)
-    name = f"ori-{n}"
-    if pixel:  # the same logo snapped to the game's grid, to compare (ori-N-pixel.png)
-        logo = pixelize(logo)
-        name += "-pixel"
-    else:
-        logo.save(os.path.join(out, f"{name}-transparente.png"))
-    comp = plate.copy()
-    comp.alpha_composite(logo)
-    comp.convert("RGB").save(os.path.join(out, f"{name}.png"))
-    return comp
+    draw_all(s.getCanvas(), lk)
+    x0, y0, x1, y1 = ink_box(lk)
+    pad_x, pad_t, pad_b = 260, 150, 300  # room for the haze and the sparks (which drift below)
+    crop = (x0 - pad_x, y0 - pad_t, x1 + pad_x, y1 + pad_b)
+    cw, ch = crop[2] - crop[0], crop[3] - crop[1]
+    os.makedirs(out, exist_ok=True)
+    for name, w in (("logo.png", 1200), ("logo-630.png", 630), ("logo-x3.png", 1920)):
+        size = (w, round(w * ch / cw))
+        to_image(snapshot(s, crop, size)).save(os.path.join(out, name), optimize=True)
+        print(name, size)
 
 
-def contact(out, ns):
-    tiles = [Image.open(os.path.join(out, f"ori-{n}.png")).convert("RGB").resize((960, 540), Image.LANCZOS) for n in ns]
-    cols = 2
-    rows = (len(tiles) + 1) // 2
-    sh = Image.new("RGB", (cols * 960 + (cols + 1) * 12, rows * 540 + (rows + 1) * 12), (11, 14, 13))
-    d = ImageDraw.Draw(sh)
-    try:
-        f = ImageFont.truetype(os.path.join(FONTS, "Cinzel", "Cinzel[wght].ttf"), 26)
-    except OSError:
-        f = ImageFont.load_default()
-    for i, (n, t) in enumerate(zip(ns, tiles)):
-        x, y = 12 + (i % cols) * 972, 12 + (i // cols) * 552
-        sh.paste(t, (x, y))
-        d.text((x + 14, y + 8), str(n), fill=(242, 210, 122), font=f)
-    sh.save(os.path.join(out, "ori-variantes.png"))
+def over(plate_path, out_path, width=None, cx=None, cy=None, glow=1.0):
+    """The full logo laid over an image: TELLUR's ink `width` px wide, its ink box centred on (cx, cy)."""
+    plate = Image.open(plate_path).convert("RGBA")
+    pw, ph = plate.size
+    lk = lockup()
+    s = surface()
+    draw_all(s.getCanvas(), lk, glow)
+    x0, y0, x1, y1 = ink_box(lk)
+    width = width or pw * 0.55
+    k = width / (x1 - x0)  # plate px per 2x-canvas px
+    cx = pw / 2 if cx is None else cx
+    cy = ph / 2 if cy is None else cy
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2  # the canvas region that lands on the plate
+    crop = (mx - cx / k, my - cy / k, mx + (pw - cx) / k, my + (ph - cy) / k)
+    plate.alpha_composite(to_image(snapshot(s, crop, (pw, ph))))
+    plate.convert("RGB").save(out_path, optimize=True)
+    print(out_path, plate.size)
 
 
-def arg(name, default):
-    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+def arg(name, default=None, cast=str):
+    return cast(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else default
 
 
 if __name__ == "__main__":
-    out = os.path.abspath(arg("--out", os.path.join(ROOT, "production", "press", "logo-pruebas")))
-    plate = Image.open(arg("--plate", os.path.join(out, "fondo-C.png"))).convert("RGBA").resize((1920, 1080))
-    ns = [int(x) for x in arg("--only", ",".join(str(k) for k in VARIANTS)).split(",")]
-    os.makedirs(out, exist_ok=True)
-    for n in ns:
-        render(n, plate, out)
-        print(f"ori-{n}.png")
-    if "--pixel" in sys.argv:
-        n = int(arg("--pixel", "1"))
-        render(n, plate, out, pixel=True)
-        print(f"ori-{n}-pixel.png")
-    if "--only" not in sys.argv:
-        contact(out, sorted(VARIANTS))
-        print("ori-variantes.png")
+    if "--game" in sys.argv:
+        game()
+    if "--press" in sys.argv:
+        press(os.path.abspath(arg("--press")))
+    if "--over" in sys.argv:
+        i = sys.argv.index("--over")
+        over(sys.argv[i + 1], sys.argv[i + 2], arg("--width", None, float), arg("--cx", None, float),
+             arg("--cy", None, float), arg("--glow", 1.0, float))

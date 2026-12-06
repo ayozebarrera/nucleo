@@ -4,7 +4,10 @@
 #   plano|nombre|sala|llaves|desde|duración|fx|argumentos extra
 #   negro|nombre|segundos                           negro y silencio (cierra la sección de música anterior)
 #   sfx|nombre|efecto|dB                            un efecto del juego (Assets/Audio/Sfx, sin .wav) en este punto
-#   titulo|nombre|||desde|duración|fx               pantalla de título sin menú (-nucleoTitle -nucleoTitleNoMenu)
+#   titulo|nombre|||desde|duración|fx|argumentos    pantalla de título sin menú (-nucleoTitle -nucleoTitleNoMenu); sin
+#                                                  argumentos, el logo centrado (-nucleoTitleCentered). El cierre: la sala
+#                                                  del corazón (N3) latiendo bajo el logo, que se enciende en el golpe
+#                                                  (-nucleoTitleLogoHit: en el primer fotograma grabado)
 # duración: segundos, o "<n>b" = n pulsos del bpm de la sección (los cortes caen en el compás).
 # fx: fundidos a negro del plano, "i<s>" de entrada, "o<s>" de salida (p. ej. i0.8o0.15); "-" = corte seco.
 # llaves: @G @B @S @M @F @L @K @R @H (los poderes con los que se llega a cada zona, ver trailer.sh).
@@ -52,4 +55,4 @@ plano|53-j-capataz|F6|@F|3.6|13b|-|-nucleoAt 22,3 -nucleoBossWake 30 -nucleoCruc
 plano|60-florece|B6|@B|0.6|6b|-|-nucleoBloomAt 0.9 -nucleoFeet 2,19 -nucleoPilot guion -nucleoGuion WalkTo:36 -nucleoCaptionDelay 0.25 -nucleoCaptionIn 0.35 -nucleoCaptionOver press.trailer.mundo -nucleoCaptionFor 2.2
 plano|61-ola|G4|@G|1.4|5b|-|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 4,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:6.2,WalkTo:19.5
 plano|63-corazon|N3|@H|0.2|5b|-|-nucleoFeet 2,15 -nucleoPilot guion -nucleoGuion WalkTo:18 -nucleoWorldEvent heartbeat -nucleoWorldEventAt 1.0 -nucleoWorldEventEvery 2.5
-titulo|70-titulo|||1.0|20b|o3.0|
+titulo|70-titulo|||1.0|20b|o3.0|-nucleoTitleCentered -nucleoTitleLogoHit -nucleoTitleRoom N3:10.5,16 -nucleoWorldEvent heartbeat -nucleoWorldEventAt 1.0 -nucleoWorldEventEvery 2.5

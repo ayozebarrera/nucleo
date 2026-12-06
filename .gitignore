@@ -188,7 +188,7 @@ production/press/trailer-v2.mp4
 production/press/trailer-movil.mp4
 production/press/trailer-musica-b-movil.mp4
 production/press/trailer.mp4
-# The closing-logo A/B/C trials (-nucleoTitleLogoStyle): clips, stills and the comparison, rebuilt on demand
+# The closing-logo trials (the chosen scene C and logo 2D "Ambar vivo", ori-1): stills and clips, not in git
 production/press/logo-pruebas/
 # Press for itch and social media: videos, GIFs and the social images are rebuilt with tools/press/redes.sh,
 # tools/press/mundo-vivo.sh and tools/press/calendario.sh (too big for git); the itch cover, banner and screenshots stay

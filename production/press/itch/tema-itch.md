@@ -23,23 +23,24 @@ botón `#d97a3e` lleva el texto en el color que itch le ponga (si itch lo pone o
 
 ## Fuentes
 
-La fuente del juego (la Tallada) es un mapa de bits propio y no está en itch, y el logo ya lleva la marca, así que la
-fuente de la página solo tiene que no estorbar. Propuesta, sin comprobar contra la lista actual del desplegable de itch:
+La fuente del juego (la Tallada) es un mapa de bits propio y no está en itch. El logo está compuesto en **Cinzel**
+(con la T y la R de Cinzel Decorative), así que los títulos de la página la llevan para que casen con él.
+Propuesta, sin comprobar contra la lista actual del desplegable de itch:
 
-- Títulos: una de píxel si la lista la ofrece (VT323 o Press Start 2P, la primera más legible en titulares largos);
-  si no, una mayúscula tallada (Cinzel) o estrecha (Fjalla One).
+- Títulos: **Cinzel** (la del logo). Si la lista no la ofrece, una mayúscula con serifa clásica parecida (Cormorant,
+  Marcellus o Trajan si aparecen); no una de píxel, que ya no casa con el logo.
 - Texto: la que viene por defecto (Lato u otra sans legible) en tamaño normal o grande.
 
 ## Imágenes del tema
 
-- **Cabecera (Header image / banner):** `banner-bosque.png` (960x400): el Bosque purificado a pantalla con el logo a
-  escala de píxel 2. Es distinta de la portada (el pueblo). Con la cabecera puesta, marcar en itch que no se muestre el
-  título de texto encima (la cabecera ya lo dice). `banner.png` (los Lagos) se queda como estaba.
+- **Cabecera (Header image / banner):** `banner-bosque.png` (960x400): el Bosque purificado (la captura 10, las setas
+  gigantes) con el logo arriba a la derecha, fuera del gólem (`tools/art/logo2d.py --over`). Es distinta de la portada
+  (el pueblo). Con la cabecera puesta, marcar en itch que no se muestre el título de texto encima (la cabecera ya lo
+  dice). `banner.png` (los Lagos) es la otra cabecera, con el mismo logo.
 - **Fondo (Background image):** `fondo.png` (1920x1080), el Bosque de `capturas/10` oscurecido y desaturado que se
   funde con el color de fondo `#121a17` por abajo y por los lados. Ajustes: **no repetir** (no-repeat), posición
   **arriba y centrado** (top center), y que no se fije al hacer scroll si itch da esa opción. Solo se ven las franjas a
   los lados de la columna; si en pantallas estrechas distrae, quitarlo: el color de fondo solo ya funciona.
-- **Logo transparente:** `logo.png` (1200x700, letras a escala de píxel 4), `logo-630.png` (630x360, escala 2) y
-  `logo-x3.png` (849x507, escala 3). Las letras salen del propio título del juego (la escena de título renderizada
-  sobre tres salas distintas y recortada por diferencia; sin redibujar), a escalas enteras para que el píxel no se
-  emborrone. El lienzo de 1200 y 630 lleva margen transparente alrededor.
+- **Logo transparente:** `logo.png` (1200 de ancho), `logo-630.png` (630) y `logo-x3.png` (1920): el logo del juego
+  "Ámbar vivo" con su bruma, su cama oscura suave y unas chispas, sobre transparente (`tools/art/logo2d.py --press`;
+  es liso, no pixel art, así que vale a cualquier tamaño). El lienzo lleva margen transparente para la bruma.

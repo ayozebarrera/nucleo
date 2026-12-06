@@ -2871,7 +2871,7 @@ namespace Nucleo.World
         // ------------------------------------------------------------------ title set
         Light sunLight;
         bool titleLook; float titleSetAt, titleAutoStart = -1f; Vector2 titleFrame;
-        TitleProps titleProps; // the carved letters and the golem's head (design/arte/titulo.md)
+        TitleProps titleProps; // the title's look and the composite's blur (design/arte/titulo.md)
 
         // The game comes out of the black the title faded into (no hard cut between the two).
         IEnumerator FadeFromBlack(float seconds)
@@ -2885,7 +2885,7 @@ namespace Nucleo.World
         public bool TitleOpen => title.Open;
 
         // The set behind the title (design/arte/titulo.md): a room of the game as the player first finds it, in its zone's
-        // biome and light, blurred by the composite behind the carved letters; no golem and no enemies in it.
+        // biome and light, blurred by the composite behind the logo; no golem and no enemies in it.
         void LoadTitleSet()
         {
             if (room != null) { room.gameObject.SetActive(false); Destroy(room.gameObject); }
@@ -2948,7 +2948,7 @@ namespace Nucleo.World
             return at.y;
         }
 
-        // The title's look on or off: the letters and the composite's blur; the golem hidden while it shows.
+        // The title's look on or off: the composite's blur; the golem hidden while it shows.
         void TitleLook(bool on)
         {
             if (on == titleLook) return;
@@ -2959,15 +2959,13 @@ namespace Nucleo.World
             if (!on) kit.biome = null; // the next ApplyBiome restores the zone's haze, opening and leaves
         }
 
-        // The title's letters (TitleProps, design/arte/titulo.md), built once.
+        // The title's look (TitleProps, design/arte/titulo.md), read once.
         void EnsureTitleProps()
         {
             if (titleProps != null) return;
             titleProps = new GameObject("TitleProps").AddComponent<TitleProps>();
-            titleProps.Rig = rig;
-            titleProps.Build(toonShader);
+            titleProps.Build();
             title.Look = titleProps.Def;
-            title.LogoBottom = titleProps.LogoBottomPx;
         }
 
         Vector3 TitleCamera()
@@ -3021,9 +3019,9 @@ namespace Nucleo.World
             if (StoryActive) { var st = story.CameraTarget(out bool smooth); camPos = smooth ? Vector3.SmoothDamp(camPos, st, ref camVel, 0.22f) : st; if (!smooth) camVel = Vector3.zero; }
             else camPos = title.Open && titleLook ? TitleCamera() : Vector3.SmoothDamp(camPos, CameraTarget(), ref camVel, 0.22f);
             camPos = Paseo(camPos); // -nucleoPaseo: the press pan across the room (ZoneGame.Paseo.cs)
-            // the trailer's closing logo (-nucleoTitleLogoStyle): its clock starts on the recording's first frame (the hit)
-            if (titleProps != null && titleProps.LogoStyle > 0)
-                titleProps.LogoClock = ShotClock - float.Parse(ArgValue("-nucleoRecordFrom", "0"), System.Globalization.CultureInfo.InvariantCulture);
+            // the trailer's closing logo (-nucleoTitleLogoHit): it lights up on the recording's first frame (the hit)
+            if (TitleScreen.LogoHit)
+                title.LogoClock = ShotClock - float.Parse(ArgValue("-nucleoRecordFrom", "0"), System.Globalization.CultureInfo.InvariantCulture);
             // the haze and the near darkening are measured from the play plane: a story camera pushed in (or pulled
             // back) carries them with it, or a close-up would sink the whole set into the near silhouette colour
             float fwdZ = (rig.Rotation * Vector3.forward).z;
