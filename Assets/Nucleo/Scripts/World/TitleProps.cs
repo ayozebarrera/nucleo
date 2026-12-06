@@ -94,8 +94,40 @@ namespace Nucleo.World
         /// <summary>The pixel rig whose camera the scene rides (set by the game).</summary>
         public PixelCameraRig Rig;
 
+        /// <summary>The trailer's closing logo treatment (<c>-nucleoTitleLogoStyle A|B|C</c>, tools/press/trailer.sh; 0 = none,
+        /// the title as players see it): 1 A the set behind sinks into a dark band, 2 B a dark outline and drop shadow with
+        /// the core's amber light under the letters, 3 C the letters flare amber on the closing hit (over a darker set).
+        /// Drawn by the composite (NucleoComposite.shader, _NucleoTitleLogo); every pixel stays on the palette.</summary>
+        public int LogoStyle { get; private set; }
+        /// <summary>Seconds since the closing hit (the recording's first frame), set by the game each frame.</summary>
+        public float LogoClock;
+
+        static readonly int LogoId = Shader.PropertyToID("_NucleoTitleLogo"), LogoRectId = Shader.PropertyToID("_NucleoTitleLogoRect"),
+            LogoParamsId = Shader.PropertyToID("_NucleoTitleLogoP");
+        Vector4 logoParams;
         Transform root;
         readonly List<Material> mats = new();
+
+        /// <summary>"A", "B" or "C" (any case) to 1, 2 or 3; anything else 0 (no treatment).</summary>
+        public static int ParseLogoStyle(string s) => (s ?? "").Trim().ToUpperInvariant() switch { "A" => 1, "B" => 2, "C" => 3, _ => 0 };
+
+        /// <summary>The style's shader parameters (see NucleoComposite.shader), or <paramref name="over"/> ("a,b,c,d", QA tuning)
+        /// where it gives them.</summary>
+        public static Vector4 LogoParams(int style, string over)
+        {
+            var v = style switch
+            {
+                1 => new Vector4(0.05f, 0.35f, 0.8f, 1.15f),  // A: band brightness, outside brightness (linear), toward the deep teal, band half-height (x logo's)
+                2 => new Vector4(3f, 6f, 0.3f, 2f),           // B: outline px, shadow drop px, shadow brightness, rim rows
+                3 => new Vector4(0.75f, 0.35f, 1.6f, 0.95f),  // C: flare at the hit, settled glow, decay /s, set brightness
+                _ => Vector4.zero,
+            };
+            if (string.IsNullOrEmpty(over)) return v;
+            var parts = over.Split(',');
+            for (int i = 0; i < 4 && i < parts.Length; i++)
+                if (float.TryParse(parts[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float f)) v[i] = f;
+            return v;
+        }
 
         /// <summary>Builds the letters with <paramref name="toon"/> (Nucleo/Toon); a missing model leaves the title bare.</summary>
         public void Build(Shader toon)
@@ -104,7 +136,12 @@ namespace Nucleo.World
             Def = TitleLookDef.FromJson(ta != null ? ta.text : null);
             // -nucleoTitleCentered (the trailer's closing logo, tools/press/trailer.sh): the letters in the middle of the
             // grid, both ways, since there is no menu under them.
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nucleoTitleCentered") >= 0) Def.pivotPx = new[] { 320f, 180f };
+            var args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "-nucleoTitleCentered") >= 0) Def.pivotPx = new[] { 320f, 180f };
+            int si = Array.IndexOf(args, "-nucleoTitleLogoStyle");
+            LogoStyle = si >= 0 && si + 1 < args.Length ? ParseLogoStyle(args[si + 1]) : 0;
+            int pi = Array.IndexOf(args, "-nucleoTitleLogoP");
+            logoParams = LogoParams(LogoStyle, pi >= 0 && pi + 1 < args.Length ? args[pi + 1] : null);
             var model = !string.IsNullOrEmpty(Def.model) ? Resources.Load<TextAsset>(Def.model) : null;
             gameObject.SetActive(false);
             if (model == null) { Debug.LogWarning($"[Title] no model {Def.model}"); return; }
@@ -135,11 +172,24 @@ namespace Nucleo.World
         {
             gameObject.SetActive(on);
             Shader.SetGlobalVector("_NucleoTitle", on && Def != null ? new Vector4(Def.heroDepth, Def.blurFrom, Def.blurRadius, Def.backBrightness) : Vector4.zero);
+            PushLogo(on);
+        }
+
+        // The trailer's logo treatment to the composite: style, clock, the letters' block on the grid (uv: centre, half size).
+        void PushLogo(bool on)
+        {
+            if (!on || Def == null || LogoStyle == 0) { Shader.SetGlobalVector(LogoId, Vector4.zero); return; }
+            float hw = Def.sizePx / 2f, hh = Def.sizePx * Def.unitsTall / Mathf.Max(0.001f, Def.unitsWide) / 2f;
+            float gw = PixelUi.Width, gh = PixelUi.Height;
+            Shader.SetGlobalVector(LogoId, new Vector4(LogoStyle, LogoClock, 0f, 0f));
+            Shader.SetGlobalVector(LogoRectId, new Vector4(Get(Def.pivotPx, 0) / gw, 1f - Get(Def.pivotPx, 1) / gh, hw / gw, hh / gh));
+            Shader.SetGlobalVector(LogoParamsId, logoParams);
         }
 
         void OnDestroy()
         {
             Shader.SetGlobalVector("_NucleoTitle", Vector4.zero);
+            Shader.SetGlobalVector(LogoId, Vector4.zero);
             foreach (var m in mats) if (m != null) Destroy(m);
         }
 
@@ -165,7 +215,7 @@ namespace Nucleo.World
             return m;
         }
 
-        void LateUpdate() => Place();
+        void LateUpdate() { Place(); if (LogoStyle > 0) PushLogo(true); }
 
         /// <summary>Holds the letters on the grid for the frame the rig has just snapped (runs after the rig's LateUpdate): it
         /// rides the camera, so the room behind slides past it.</summary>

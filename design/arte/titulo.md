@@ -90,3 +90,10 @@ y el perfil están en `design/sistemas/logros.md`. Al principio solo había LIBR
 - Sin IA generativa y sin fuente tipográfica: las letras se modelan en el script.
 - Retirado con esta versión (sin estilos paralelos): la ladera, las matas, las flores, el cielo, el bioma `titulo` y
   su bloque de luz, el gólem del título y el sitio fijo `TITULO`.
+- Logo del cierre del tráiler (2026-12-06, rama `trailer-logo`): el logo se leía poco sobre el haz claro del bosque.
+  Tres tratamientos solo para el tráiler, con `-nucleoTitleLogoStyle A|B|C` (la pantalla de título del juego no cambia
+  sin el flag): A el bosque se hunde en una banda oscura de teal profundo a la altura de las letras; B contorno grueso
+  en el negro de cueva, sombra dura abajo a la derecha y el ámbar del núcleo en los bordes de abajo; C sobre la sala
+  del corazón (N3, el corazón bajo el logo, `-nucleoTitleRoom N3:10.5,16` y su latido), las letras se encienden de
+  ámbar en el golpe final y se quedan templadas. Todo pasa por la paleta (NucleoComposite.shader, `TitleLogo`);
+  `-nucleoTitleLogoP a,b,c,d` ajusta los parámetros (TitleProps.LogoParams). Pruebas en production/press/logo-pruebas/.

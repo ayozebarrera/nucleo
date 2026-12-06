@@ -59,6 +59,10 @@ Shader "Nucleo/Composite"
             // own key (no zone light), 0 = off; y view depth (m) from which the set behind is blurred; z blur radius (low px); w the
             // blurred set's brightness (0 = 1, unchanged).
             float4 _NucleoTitle;
+            // The trailer's closing logo (TitleProps.LogoStyle, -nucleoTitleLogoStyle): x style (0 off, 1 A dark band behind, 2 B
+            // outline + drop shadow + the core's amber under the letters, 3 C amber flare on the hit), y seconds since the hit;
+            // Rect: the letters' block in uv (centre xy, half size zw); P: the style's parameters (TitleProps.LogoParams).
+            float4 _NucleoTitleLogo, _NucleoTitleLogoRect, _NucleoTitleLogoP;
 
             CBUFFER_START(UnityPerMaterial)
                 float _DepthEdge, _NormalEdge, _OutlineDark, _CreaseLight, _PaletteOn, _Vignette, _UpscalePass;
@@ -219,6 +223,72 @@ Shader "Nucleo/Composite"
                 return c;
             }
 
+            float3 HexLin(float r, float g, float b) { return pow(float3(r, g, b) / 255.0, 2.2); }
+            bool TitleHero(int2 q) { float d = abs(LoadN(q).a); return d < 0.999 && d * NUCLEO_FAR < _NucleoTitle.x; }
+
+            // The trailer's closing logo treatments (only with -nucleoTitleLogoStyle; the title players see is untouched).
+            // Every result goes back through the palette snap, so the frame stays palette-exact.
+            float3 TitleLogo(float3 col, int2 p, bool hero)
+            {
+                int style = (int)round(_NucleoTitleLogo.x);
+                float4 P = _NucleoTitleLogoP;
+                float2 u = (float2(p) + 0.5) / _NucleoLowSize.xy;
+                float l = LightLum(col);
+                if (style == 1)
+                {
+                    // A: the set sinks into a dark, cooled band the height of the letters (stepped, ordered-dither edges)
+                    if (hero) return col;
+                    float dy = abs(u.y - _NucleoTitleLogoRect.y) / max(_NucleoTitleLogoRect.w, 1e-3);
+                    float band = LightSteps(1.0 - saturate((dy - P.w) / 0.45), 2.0, p);
+                    float3 deep = LightHue(HexLin(0x17, 0x43, 0x4a)) * l; // the teal haze's deep tone
+                    float3 c = lerp(col, deep, P.z) * lerp(P.y, P.x, band);
+                    return SnapToPalette(c, false);
+                }
+                if (style == 2)
+                {
+                    // B: a chunky outline in the cave's black, a hard drop shadow down-right, and the core's amber catching
+                    // the letters' undersides (as if it glowed below them)
+                    int R = (int)P.x;
+                    if (!hero)
+                    {
+                        [loop] for (int oy = -3; oy <= 3; oy++)
+                        [loop] for (int ox = -3; ox <= 3; ox++)
+                        {
+                            if (abs(ox) > R || abs(oy) > R || abs(ox) + abs(oy) > R + 1) continue;
+                            if (TitleHero(p + int2(ox, oy))) return HexLin(0x11, 0x0e, 0x17);
+                        }
+                        int dropN = (int)P.y;
+                        [loop] for (int k = 1; k <= 8; k++)
+                        {
+                            if (k > dropN) break;
+                            if (TitleHero(p + int2(-k, k))) return SnapToPalette(col * P.z, false);
+                        }
+                        return col;
+                    }
+                    int rows = (int)P.w;
+                    [loop] for (int r = 1; r <= 4; r++)
+                    {
+                        if (r > rows) break;
+                        if (!TitleHero(p + int2(0, -r))) return r == 1 ? HexLin(0xf2, 0xd2, 0x7a) : HexLin(0xf5, 0xb4, 0x5c);
+                    }
+                    if (!TitleHero(p + int2(1, 0)) || !TitleHero(p + int2(-1, 0)))
+                        return SnapToPalette(lerp(col, LightHue(HexLin(0xd9, 0x7a, 0x3e)) * l * 1.6, 0.6), false);
+                    return col;
+                }
+                if (style == 3)
+                {
+                    // C: the core's amber floods the stone on the closing hit and settles to a warm glow that breathes
+                    // with the core (3.6 s); the set behind a little darker
+                    if (!hero) return SnapToPalette(col * P.w, false);
+                    float t = max(_NucleoTitleLogo.y, 0.0);
+                    float breath = 0.5 - 0.5 * cos(t * 6.2831853 / 3.6);
+                    float k = saturate(P.y + (P.x - P.y) * exp(-t * P.z) + 0.12 * breath);
+                    float3 warm = LightHue(HexLin(0xf5, 0xb4, 0x5c)) * l * (1.0 + 0.6 * k);
+                    return SnapToPalette(lerp(col, warm, k), false);
+                }
+                return col;
+            }
+
             float4 frag(Varyings i) : SV_Target
             {
                 if (_UpscalePass > 0.5)
@@ -294,6 +364,7 @@ Shader "Nucleo/Composite"
                 if (_NucleoLight.x > 0.5 && !hero) col = ZoneLight(col, p, dMe * NUCLEO_FAR, dMe >= 0.999, blurR > 0);
                 if (_NucleoHeroGlow.z > 0.5 && dMe < 0.999 && dMe * NUCLEO_FAR > _NucleoHeroGlow.x && dMe * NUCLEO_FAR < _NucleoHeroGlow.y
                     && LightLum(heroCol) > _NucleoHeroGlow.w) col = heroCol;
+                if (_NucleoTitleLogo.x > 0.5 && _NucleoTitle.x > 0) col = TitleLogo(col, p, hero);
                 // a vignette drains the whole frame to the corruption's grey, sky included (ending B, the village)
                 if (_NucleoStoryDrain > 0.001)
                 {
