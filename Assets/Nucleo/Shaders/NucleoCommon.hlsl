@@ -195,10 +195,14 @@ float NucleoOpeningLight(float3 positionWS, float reach)
 // The haze colour at a point: full toward the opening and dimmer away from it, so the depth layers dissolve into a
 // bright centre and darker sides (the reference's value structure) instead of one flat haze everywhere. The centre is
 // not tinted further: the opening quad already lights it, and a second lift there snapped into a cyan ring.
-float3 NucleoHazeColor(float3 positionWS)
+// The falloff goes in NUCLEO_HAZE_STEPS levels with an ordered dither between them (anillos-fondo, audit row 9): smooth,
+// the composite's palette snap cut it into one huge hard-edged disc round the moon on K1's far hills and haze.
+#define NUCLEO_HAZE_STEPS 3.0
+float3 NucleoHazeColor(float3 positionWS, float2 pixel)
 {
-    float wide = NucleoOpeningLight(positionWS, 2.4);
-    return _NucleoFogColor.rgb * lerp(0.7, 1.0, saturate(wide + 1.0 - _NucleoOpening.w));
+    float t = saturate(NucleoOpeningLight(positionWS, 2.4) + 1.0 - _NucleoOpening.w) * NUCLEO_HAZE_STEPS, tb = floor(t);
+    t = (tb + step(Bayer4(pixel), t - tb)) / NUCLEO_HAZE_STEPS;
+    return _NucleoFogColor.rgb * lerp(0.7, 1.0, t);
 }
 
 // Rim light toward the opening on background shapes: silhouette edges whose normal faces the opening take a light,
@@ -216,13 +220,13 @@ float NucleoOpeningRim(float3 n, float3 positionWS, float k)
 // Far things fade into the haze, near things (in front of the play plane) sink into dark silhouettes.
 // Layered depth: the haze curve is an S (smoothstep blended with linear), so the mid layer stays fairly clear while
 // far trees and the far wall jump to separate, lighter and bluer value steps.
-float3 NucleoAtmosphere(float3 c, float3 positionWS)
+float3 NucleoAtmosphere(float3 c, float3 positionWS, float2 pixel)
 {
     float d = -TransformWorldToView(positionWS).z;
     float far = saturate((d - _NucleoFogParams.x) / max(0.001, _NucleoFogParams.y - _NucleoFogParams.x));
     far = smoothstep(0.0, 1.0, far) * 0.6 + far * 0.4;
     far = saturate(far * (1.0 + _NucleoFogParams.w * saturate(positionWS.y / 12.0))) * _NucleoFogParams.z;
-    c = lerp(c, NucleoHazeColor(positionWS), far);
+    c = lerp(c, NucleoHazeColor(positionWS, pixel), far);
     float nearK = saturate((_NucleoNearParams.x - d) / max(0.001, _NucleoNearParams.x - _NucleoNearParams.y)) * _NucleoNearParams.z;
     return lerp(c, _NucleoNearColor.rgb, nearK);
 }
