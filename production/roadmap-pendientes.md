@@ -192,7 +192,7 @@
 
 ## 4b. Animaciones del gólem (feedback externo 2026-12-07, MUY importante)
 
-"Los jefes están súper currados, pero el gólem no: pocas animaciones, muy estático, parece un asset para ver el mundo." Plan: mantener el modelo y su aspecto, darle una capa de animación de verdad (poses por datos + movimiento secundario), sin escalar ni girar. Tanda 1 en marcha (rama golem-anim): auditoría, reposo vivo, ciclos de andar/correr sin patinar, arrancar/frenar/girar, salto y aterrizaje, musgo con inercia. Siguientes: combate, cada poder, vida en contexto (mirar cosas, Orin, descanso). Cuidado: el mismo cuerpo lo usan G11, N2 y el retrato.
+"Los jefes están súper currados, pero el gólem no: pocas animaciones, muy estático, parece un asset para ver el mundo." Plan: mantener el modelo y su aspecto, darle una capa de animación de verdad (poses por datos + movimiento secundario), sin escalar ni girar. Tanda 1 en marcha (rama golem-anim): auditoría, reposo vivo, ciclos de andar/correr sin patinar, arrancar/frenar/girar, salto y aterrizaje, musgo con inercia. Tanda 1 FUSIONADA (le gusta). Tanda 2 (combate) en marcha. Siguientes: cada poder — con revisión expresa (pedida 2026-12-07) de la escalada por lianas y los saltos de pared (agarre, impulso, cambio de mano, cómo se lee el empuje), por si se pueden mejorar en animación y en sensación — y el DESCANSO (se hace bola para guardar partida; no se revisa desde casi el principio: entrada en la bola, reposo, salida, encaje con el sitio de descanso), vida en contexto (mirar cosas, Orin, descanso). Cuidado: el mismo cuerpo lo usan G11, N2 y el retrato.
 
 ## 5. Decisiones abiertas
 
