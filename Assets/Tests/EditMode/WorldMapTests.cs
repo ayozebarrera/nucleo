@@ -164,7 +164,7 @@ namespace Nucleo.Tests
             var page = MapProgressDef.FromJson(File.ReadAllText("Assets/Nucleo/Data/Resources/mapa-progreso.json"));
             Assert.That(page.Missing(catalog), Is.Empty);
             var rows = page.Rows(catalog);
-            Assert.That(rows.Exists(r => r.key == "AGUA" && r.name == "Agua"), "AGUA has no relic: its name comes from the page");
+            Assert.That(rows.Exists(r => r.key == "AGUA" && r.name == "loc:inv.power.AGUA.name"), "AGUA has no relic: its name comes from the page (a loc key)");
             Assert.That(rows.Find(r => r.key == "FUERZA").name, Is.EqualTo("Embestida"), "names from the catalog");
             foreach (var r in rows) Assert.That(r.how, Is.Not.Empty, r.key);
             // Every power a room gives is on the page (keys of the catalog, and AGUA).

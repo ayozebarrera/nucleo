@@ -1,22 +1,22 @@
 {
-  "_doc": "Inventory page of the map (MapScreen, InventoryPage; texts shown come from the loc tables, inv.power.* / inv.item.* / inv.memory.*): the powers in the order the player meets them (design/mapa/puzzle-del-mundo.md § 13), each with a short line of how it is used; the name comes from abilities.json when the key is there, else from 'name' here (AGUA is given directly, without a relic). Memories open the seal of the Pozo (K5: LEER and the four).",
+  "_doc": "Inventory page of the map (MapScreen, InventoryPage; texts shown come from the loc tables, inv.power.* / inv.item.* / inv.memory.*): the powers in the order the player meets them (design/mapa/puzzle-del-mundo.md § 13), each with a short line of how it is used (a loc: key; the page itself draws inv.power.* / inv.memory.*); the name comes from abilities.json when the key is there, else from 'name' here (AGUA is given directly, without a relic). Memories open the seal of the Pozo (K5: LEER and the four).",
   "abilities": [
-    { "key": "PURIFICAR", "how": "Mantén K y suelta: la onda devuelve la vida." },
-    { "key": "LIANAS", "how": "W/S: trepas por las lianas que han vuelto." },
-    { "key": "LEER", "how": "Lees los glifos; las puertas antiguas se abren." },
-    { "key": "PISOTON", "how": "S + J en el aire: caes a plomo y rompes la raíz seca." },
-    { "key": "SETAS", "how": "Cae sobre una seta viva: te lanza muy alto." },
-    { "key": "AGUA", "name": "Agua", "how": "Entras en el agua honda: buceas y sigues corrientes." },
-    { "key": "LANZAR", "how": "I: lanzas una piedra de luz a los nodos altos." },
-    { "key": "CARGA", "how": "Carga completa: deshace la corrupción profunda." },
-    { "key": "FUERZA", "how": "L o Mayús: embistes y rompes los muros reforzados." },
-    { "key": "TREPAR", "how": "Contra la pared + Espacio: subes por cualquier muro." }
+    { "key": "PURIFICAR", "how": "loc:inv.power.PURIFICAR.desc" },
+    { "key": "LIANAS", "how": "loc:inv.power.LIANAS.desc" },
+    { "key": "LEER", "how": "loc:inv.power.LEER.desc" },
+    { "key": "PISOTON", "how": "loc:inv.power.PISOTON.desc" },
+    { "key": "SETAS", "how": "loc:inv.power.SETAS.desc" },
+    { "key": "AGUA", "name": "loc:inv.power.AGUA.name", "how": "loc:inv.power.AGUA.desc" },
+    { "key": "LANZAR", "how": "loc:inv.power.LANZAR.desc" },
+    { "key": "CARGA", "how": "loc:inv.power.CARGA.desc" },
+    { "key": "FUERZA", "how": "loc:inv.power.FUERZA.desc" },
+    { "key": "TREPAR", "how": "loc:inv.power.TREPAR.desc" }
   ],
   "keyItems": ["INSCRIPCION", "PIEDRA_LUZ", "SEMILLA", "BRUJULA"],
   "memories": [
-    { "key": "MEMORIA_1", "text": "Una ciudad de piedra, muy abajo…" },
-    { "key": "MEMORIA_2", "text": "El amigo, pequeño, dormido sobre tu brazo." },
-    { "key": "MEMORIA_3", "text": "Los tuyos, bebiendo del manantial." },
-    { "key": "MEMORIA_4", "text": "El último centinela, de guardia todavía." }
+    { "key": "MEMORIA_1", "text": "loc:inv.memory.MEMORIA_1.desc" },
+    { "key": "MEMORIA_2", "text": "loc:inv.memory.MEMORIA_2.desc" },
+    { "key": "MEMORIA_3", "text": "loc:inv.memory.MEMORIA_3.desc" },
+    { "key": "MEMORIA_4", "text": "loc:inv.memory.MEMORIA_4.desc" }
   ]
 }

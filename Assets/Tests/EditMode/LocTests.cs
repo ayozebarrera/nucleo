@@ -120,6 +120,144 @@ namespace Nucleo.Tests
             foreach (var k in keys) { Assert.IsTrue(es.ContainsKey(k), "es: " + k); Assert.IsTrue(en.ContainsKey(k), "en: " + k); }
         }
 
+        // ---- guard: no player-visible text in the data files bypasses Loc (docs/idiomas.md, "Comprobaciones")
+
+        // Spanish prose: an accent, ñ, ¿ ¡, or a common Spanish function word.
+        static readonly Regex SpanishText = new(@"[áéíóúñÁÉÍÓÚÑ¿¡]|\b(el|la|los|las|de|del|que|y|en|un|una|con|por|para|se|tu|te|al|lo|su|sus|es|no)\b",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        // Fields that hold text the player reads, whatever the language.
+        static readonly HashSet<string> TextFields = new() { "name", "desc", "description", "text", "lines", "title", "subtitle", "speaker", "how", "caption", "label", "control", "controlPad", "action" };
+        // Text a person would read (spaces, or a capitalised word), not an id or a camelCase material name.
+        static readonly Regex Readable = new(@"\s|^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+$");
+        // Data text the player never sees, with the reason (file relative to Assets/Nucleo/Data, field path).
+        static readonly Dictionary<string, string> NotShown = new()
+        {
+            ["Biomes/*.json .name"] = "the biome's label for designers; the player sees the zone's name (Zones/*.json, zone.<id>)",
+        };
+        // Text the same in both languages: the game title and the credits' names and licences (checked for Spanish only).
+        static readonly HashSet<string> SameInBoth = new() { "creditos.json .lines[].text" };
+
+        /// <summary>Calls <paramref name="visit"/>(path, last field, value) for every string of a JSON document.</summary>
+        static void WalkJson(string json, System.Action<string, string, string> visit)
+        {
+            int i = 0;
+            void Ws() { while (i < json.Length && char.IsWhiteSpace(json[i])) i++; }
+            string Str()
+            {
+                var sb = new System.Text.StringBuilder(); i++; // opening quote
+                while (json[i] != '"')
+                {
+                    if (json[i] == '\\')
+                    {
+                        char e = json[++i];
+                        if (e == 'u') { sb.Append((char)System.Convert.ToInt32(json.Substring(i + 1, 4), 16)); i += 4; }
+                        else sb.Append(e switch { 'n' => '\n', 't' => '\t', 'r' => '\r', _ => e });
+                        i++; continue;
+                    }
+                    sb.Append(json[i++]);
+                }
+                i++;
+                return sb.ToString();
+            }
+            void Value(string path, string field)
+            {
+                Ws();
+                char c = json[i];
+                if (c == '{')
+                {
+                    i++; Ws();
+                    if (json[i] == '}') { i++; return; }
+                    while (true)
+                    {
+                        Ws(); string k = Str(); Ws(); i++; // ':'
+                        Value(path + "." + k, k); Ws();
+                        if (json[i++] == '}') return;
+                    }
+                }
+                if (c == '[')
+                {
+                    i++; Ws();
+                    if (json[i] == ']') { i++; return; }
+                    while (true) { Value(path + "[]", field); Ws(); if (json[i++] == ']') return; }
+                }
+                if (c == '"') { visit(path, field, Str()); return; }
+                while (i < json.Length && ",}] \t\r\n".IndexOf(json[i]) < 0) i++; // number, true, false, null
+            }
+            Value("", "");
+        }
+
+        [Test]
+        public void DataFiles_NoPlayerTextBypassesLoc()
+        {
+            var es = Load("es"); var en = Load("en");
+            // Spanish that already has its English: data text with its key in en.json, or the source of a table key.
+            var covered = new HashSet<string>();
+            foreach (var (k, t) in ShippedDataTexts()) if (en.ContainsKey(k)) covered.Add(t);
+            foreach (var kv in es) if (en.ContainsKey(kv.Key)) covered.Add(kv.Value);
+            string dataDir = Path.Combine(Application.dataPath, "Nucleo/Data");
+            var bad = new List<string>(); int seen = 0;
+            foreach (var f in Directory.GetFiles(dataDir, "*.json", SearchOption.AllDirectories))
+            {
+                string rel = f.Substring(dataDir.Length + 1).Replace('\\', '/');
+                if (rel.StartsWith("Resources/loc/")) continue;
+                string dir = rel.Contains("/") ? rel.Substring(0, rel.IndexOf('/')) + "/*.json" : null;
+                WalkJson(File.ReadAllText(f), (path, field, v) =>
+                {
+                    seen++;
+                    // designers' notes ("_doc", "note", "_spec"...), ids and references
+                    if (field.StartsWith("_") || field.StartsWith("note") || field is "doc" or "source" or "comment" or "id") return;
+                    if (v.StartsWith("loc:") || es.ContainsKey(v) || covered.Contains(v)) return;
+                    if (NotShown.ContainsKey(rel + " " + path) || (dir != null && NotShown.ContainsKey(dir + " " + path))) return;
+                    bool spanish = SpanishText.IsMatch(v) && Regex.IsMatch(v, "[A-Za-z]{2}");
+                    bool text = TextFields.Contains(field) && Readable.IsMatch(v) && !SameInBoth.Contains(rel + " " + path);
+                    if (spanish || text) bad.Add($"{rel} {path}: \"{v}\"");
+                });
+            }
+            Assert.Greater(seen, 1000, "the scan found almost no data strings");
+            Assert.IsEmpty(bad, "player text without a loc key (use \"loc:<key>\" or a DataText key; notes go in a \"_\" or \"note\" field):\n" + string.Join("\n", bad));
+        }
+
+        [Test]
+        public void Code_PixelUiTextCalls_HaveNoLiteralWords()
+        {
+            // A word in a string literal handed straight to the kit's text calls bypasses Loc. Interpolations are
+            // checked outside their {holes}; the title is TitleScreen.GameTitle, not a literal here.
+            var call = new Regex(@"PixelUi\.(Text\w*|Title|CarvedTitle|Measure|Wrap\w*)\((.*)$");
+            var lit = new Regex(@"(\$?)""((?:[^""\\]|\\.)*)""");
+            var bad = new List<string>(); int seen = 0;
+            foreach (var f in Directory.GetFiles(Path.Combine(Application.dataPath, "Nucleo/Scripts"), "*.cs", SearchOption.AllDirectories))
+            {
+                if (f.Contains("VisualTest") || f.Contains("MovementPrototype")) continue; // developer test scenes
+                var lines = File.ReadAllLines(f);
+                for (int n = 0; n < lines.Length; n++)
+                {
+                    var m = call.Match(lines[n]);
+                    if (!m.Success || lines[n].TrimStart().StartsWith("//")) continue;
+                    seen++;
+                    foreach (Match s in lit.Matches(m.Groups[2].Value))
+                    {
+                        string body = s.Groups[1].Value == "$" ? Regex.Replace(s.Groups[2].Value, @"\{[^}]*\}", "") : s.Groups[2].Value;
+                        // keys ("ui.ability.continue"), ids and hex colours are not words
+                        if (Regex.IsMatch(body, @"[A-Za-zÁÉÍÓÚÑáéíóúñ]{2}") && !Regex.IsMatch(body, @"^[a-z0-9_.\-]+$")) bad.Add($"{Path.GetFileName(f)}:{n + 1}: {s.Value}");
+                    }
+                }
+            }
+            Assert.Greater(seen, 30, "the scan found almost no PixelUi text calls");
+            Assert.IsEmpty(bad, "literal words drawn without Loc.T:\n" + string.Join("\n", bad));
+        }
+
+        [Test]
+        public void English_HasNoSpanishLeft()
+        {
+            // Values that are Spanish on purpose: the language's own name.
+            var same = new HashSet<string> { "lang.name.es" };
+            var bad = new List<string>();
+            foreach (var kv in Load("en"))
+                if (!same.Contains(kv.Key) && Regex.IsMatch(kv.Value, @"[áéíóúñÁÉÍÓÚÑ¿¡]|\b(vetas?|esquirlas?|grietas?|núcleo|gólem|pulsa|mantén|para|con|del|los|las)\b", RegexOptions.IgnoreCase))
+                    bad.Add(kv.Key + ": " + kv.Value);
+            Assert.IsEmpty(bad, "Spanish in en.json:\n" + string.Join("\n", bad));
+        }
+
         [Test]
         public void DataText_LocalizeDialogue_UsesKeysAndFallsBack()
         {
