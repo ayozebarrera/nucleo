@@ -143,6 +143,8 @@ namespace Nucleo.World.Enemies
         public int Frame { get; private set; }
         /// <summary>Playback speed multiplier.</summary>
         public float Speed = 1f;
+        /// <summary>Where the current clip is, 0..1 of its length (wrapped when it loops).</summary>
+        public float Phase => clip == null ? 0f : loop ? Mathf.Repeat(t / clip.Length, 1f) : Mathf.Clamp01(t / clip.Length);
 
         /// <summary>Plays on <paramref name="target"/>.</summary>
         public BakedPlayer(BakedModel m, MeshFilter target) { model = m; filter = target; }

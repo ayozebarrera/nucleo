@@ -10,8 +10,10 @@ namespace Nucleo.World.Enemies
     /// and five of Quaternius' "Tentacle" trailing under it, animated in code there (the bell beats, a wave runs down
     /// each arm) and baked to the "swim" clip; painted pale crystal turquoise with violet frills in enemigos.json. The
     /// pose root is the bell's rim: the bell above it, the arms below. It drifts up and down slowly over its home
-    /// (<see cref="MedusaTuning.bobPeriod"/>) and hurts on touch. Every <see cref="MedusaTuning.interval"/> it glows
-    /// brighter (telegraph, ≥ 0.4 s) and releases a light pulse of <see cref="MedusaTuning.pulseRadius"/> that hurts.
+    /// (<see cref="MedusaTuning.bobPeriod"/>) and hurts on touch. Every <see cref="MedusaTuning.interval"/> it draws its
+    /// bell in (its own "swim" clip run to the contracted frame and held: the bell's shape changes, its size never does,
+    /// developer rule 2026-12-06), rises a little on the stroke and the light at its core brightens (telegraph, audit
+    /// row 15); then the bell snaps open and releases a light pulse of <see cref="MedusaTuning.pulseRadius"/> that hurts.
     /// 1 hit. Its clock is <see cref="JellyRules"/> (a per-instance offset, so two jellies never pulse together).
     /// </summary>
     public sealed class MedusaEnemy : Enemy
@@ -21,7 +23,7 @@ namespace Nucleo.World.Enemies
 
         MedusaTuning M;
         Vector3 home;
-        float clock, bobPhase;
+        float clock, bobPhase, from, pulseT, lift;
         // under water (bajo-agua): the highest its home may be so the bell only grazes the surface; +inf in the air
         float ceiling = float.PositiveInfinity;
         JellyPhase last;
@@ -71,7 +73,7 @@ namespace Nucleo.World.Enemies
             clock += dt;
             var phase = JellyRules.PhaseAt(M, clock);
             anim.Play("swim", true);
-            float scale = 1f;
+            float liftTo = 0f;
             switch (phase)
             {
                 case JellyPhase.Calm:
@@ -79,10 +81,19 @@ namespace Nucleo.World.Enemies
                     anim.Speed = 0.6f;
                     break;
                 case JellyPhase.Glow:
-                    if (last != JellyPhase.Glow) { Sound(T.telegraphSound, T.telegraphVolume); Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}"); }
-                    float k = JellyRules.GlowProgress(M, clock);
-                    glow = k; scale = 1f - 0.12f * k; anim.Speed = 1.6f;
+                {
+                    // the bell draws in: the swim clip runs on to its most contracted frame and holds there
+                    if (last != JellyPhase.Glow)
+                    {
+                        Sound(T.telegraphSound, T.telegraphVolume); Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}");
+                        from = anim.Phase;
+                    }
+                    float k = JellyRules.GlowProgress(M, clock), w = EnemyTells.WindUp(k);
+                    float to = Contracted < from ? Contracted + 1f : Contracted;
+                    glow = k; anim.Speed = 0f; anim.Seek(Mathf.Repeat(Mathf.Lerp(from, to, w), 1f));
+                    liftTo = 0.12f * w;
                     break;
+                }
                 case JellyPhase.Pulse:
                     if (last != JellyPhase.Pulse)
                     {
@@ -92,16 +103,27 @@ namespace Nucleo.World.Enemies
                         game.Fx.Motes(new Bounds(c, new Vector3(r * 2f, r * 2f, 0.2f)), 36, PulseMotes, -1.3f, seed + (int)(clock * 10f), 0.3f, 0.5f);
                         game.Fx.Play("hit-spark", c, r * 0.9f, false, -1.3f);
                         Debug.Log($"[Enemy] {name} pulse t={Time.time:F2}");
+                        pulseT = 0f;
                     }
-                    glow = 1f; scale = 1.18f; anim.Speed = 2f;
+                    // the bell snaps open (the rest of the swim stroke) as the light leaves it
+                    pulseT += dt;
+                    glow = 1f; anim.Speed = 0f;
+                    anim.Seek(Contracted + (1f - Contracted) * Mathf.Clamp01(pulseT / Mathf.Max(0.05f, M.pulse)));
+                    liftTo = 0.3f;
                     if (JellyRules.PulseReaches(HurtBounds.center, game.PlayerBounds, M.pulseRadius)) game.HurtPlayer(HurtBounds.center.x, T.damage);
                     break;
             }
             last = phase;
             if (knockT > 0f) home += (Vector3)(knock * dt);
             home.y = Mathf.Min(home.y, ceiling); // a knock never lifts it out of the water
-            pose.position = home + new Vector3(0f, JellyRules.Bob(M, clock + bobPhase), 0f);
-            pose.localScale = Vector3.one * scale;
+            lift = Mathf.MoveTowards(lift, liftTo, dt * (liftTo > lift ? 1.2f : 0.4f));
+            // the stroke's lift never takes the bell above its water line (the ceiling leaves room for the bob only)
+            float y = home.y + JellyRules.Bob(M, clock + bobPhase) + lift;
+            y = Mathf.Min(y, ceiling + Mathf.Abs(M.bobY));
+            pose.position = new Vector3(home.x, y, home.z);
         }
+
+        /// <summary>Phase of the "swim" clip with the bell most drawn in (frame 5 of 24, tools/art/compose_medusa.py).</summary>
+        const float Contracted = 5f / 24f;
     }
 }

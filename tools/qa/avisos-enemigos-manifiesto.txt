@@ -1,0 +1,14 @@
+# Avisos de los enemigos pequeños (auditoría fila 15, production/qa/evidence/avisos-enemigos): el gólem quieto junto a
+# cada especie, invulnerable, para ver su pose de anticipación y su luz de aviso al zoom real.
+# Uso: MAN=tools/qa/avisos-enemigos-manifiesto.txt OUT=Builds/avisos tools/qa/auditoria-grabar.sh
+# nombre|sala|llaves|desde(s)|segundos|argumentos extra
+escarabajo|B2|@B|0.6|6|-nucleoFeet 29,22
+brote|G8|@B|0.6|5|-nucleoFeet 8,9
+polilla|G4|@B|0.6|5|-nucleoFeet 23,11
+enjambre|B5|@B|0.6|6|-nucleoFeet 27,11
+murcielago|S4|@S|0.6|6|-nucleoFeet 19,17
+medusa|L3|@L|0.4|6|-nucleoFeet 39,14
+cangrejo|L1|@L|0.6|5|-nucleoFeet 38,15
+escoria|F1|@F|0.6|5|-nucleoFeet 34,12
+centinela|R2|@R|0.6|5|-nucleoFeet 33,12
+draco|K1|@K|0.6|6|-nucleoFeet 58,7
