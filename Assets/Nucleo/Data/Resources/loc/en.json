@@ -171,7 +171,7 @@
   "inv.power.PURIFICAR.name": "Purify",
   "inv.power.PURIFICAR.desc": "Hold {charge} and release: the wave brings life back.",
   "inv.power.LIANAS.name": "Vines",
-  "inv.power.LIANAS.desc": "{up} / {down}: climb the vines that have grown back.",
+  "inv.power.LIANAS.desc": "{up} / {down}: climb the vines that have grown back. {down} + {jump}: let go.",
   "inv.power.LEER.name": "Glyphs",
   "inv.power.LEER.desc": "You read the glyphs; the old doors open.",
   "inv.power.PISOTON.name": "Stomp",

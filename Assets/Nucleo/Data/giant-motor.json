@@ -28,6 +28,7 @@
   "waveTau": 0.15,
   "climbSpeed": 3.4,
   "climbTopHop": 6.5,
+  "vineDropRegrab": 0.35,
   "ramSpeed": 13,
   "ramTime": 0.3,
   "ramCooldown": 0.45,
