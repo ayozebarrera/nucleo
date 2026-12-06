@@ -1,0 +1,13 @@
+# Pulsos propios (pulsos-propios, 2026-12-06; auditoría fila 16): cada material con su ritmo. Tomas fijas antes | después.
+# Uso: MAN=tools/qa/pulsos-propios-manifiesto.txt OUT=Builds/pulsos-<antes|despues> tools/qa/auditoria-grabar.sh [--only <subcadena>]
+# nombre|sala|llaves|desde(s)|segundos|argumentos extra   (llaves @G @B @S @M @F @L @K @R @H como tools/press/trailer.sh)
+p-faroles|P2||0.8|6|-nucleoFeet 6,13
+p-fragua|F1|@F|0.8|6|-nucleoFeet 24,12
+p-algas|M6|@M|0.8|6|-nucleoFeet 26,10
+p-cristales|L1|@L|0.8|6|-nucleoFeet 19,14
+p-descanso|G13|@G|1.0|6|-nucleoFeet 6,8 -nucleoRoots 0.3 -nucleoRootsOpen 99
+p-reliquia|G1||0.8|6|-nucleoFeet 22,15
+p-orbe|G3|@G|0.8|5|-nucleoFeet 4,27
+p-barrera|G11|@F|5.4|4|-nucleoAt 36,3 -nucleoBossIntroAt 1 -nucleoBossWake 40
+p-altar-final|N3|@H|2.0|6|-nucleoFeet 18,15
+p-nucleo|N1|@H|0.8|6|-nucleoFeet 12,17

@@ -107,7 +107,7 @@ namespace Nucleo.World
         /// <summary>True if the friend would say something never said before (he waves).</summary>
         public bool FriendHasNews => dialogue != null && dialogue.HasNews(state, camp.Paced);
         /// <summary>The slow beat of the golem's core, 0..1 (the clock its chest pulses on when full).</summary>
-        public float CoreBeat => 0.5f + 0.5f * Mathf.Sin(Time.time * 2f * Mathf.PI / Mathf.Max(0.1f, recCfg.coreFullPulse));
+        public float CoreBeat => Pulses.Heart(Time.timeSinceLevelLoad, new Vector2(Mathf.Max(0.1f, recCfg.coreFullPulse), 0f), Pulses.Def("core"));
         /// <summary>The core flares for an instant (the friend's hand on the chest).</summary>
         public void ChestPulse() => chestPulse = 1f;
         /// <summary>The golem took a small pickup (PickupEntity): it rides on the shoulder; no text, no panel.</summary>
@@ -1806,7 +1806,7 @@ namespace Nucleo.World
             // The chest is the bar: brightness = lerp(coreGlowMin, 1, E), a slow beat when full, a pulse when light lands.
             if (core == null || coreMat == null) return;
             float b = Mathf.Lerp(recCfg.coreGlowMin, 1f, core.Fill);
-            if (core.IsFull && !core.Gathering) b *= 0.8f + 0.2f * (0.5f + 0.5f * Mathf.Sin(Time.time * 2f * Mathf.PI / Mathf.Max(0.1f, recCfg.coreFullPulse)));
+            if (core.IsFull && !core.Gathering) b *= 0.8f + 0.2f * CoreBeat;
             chestPulse = Mathf.MoveTowards(chestPulse, 0f, dt * 4f);
             coreMat.SetColor("_Emission", CoreGlowColor * (0.9f * b + 0.5f * chestPulse));
             giant.Gathering = core.Gathering;

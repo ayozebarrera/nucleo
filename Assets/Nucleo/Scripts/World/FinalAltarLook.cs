@@ -19,6 +19,12 @@ namespace Nucleo.World
         [System.Serializable]
         sealed class Look { public LightPoolDef doorLight; }
 
+        /// <summary>The halo sizes (m) of final-eleccion.json that the emitter steps ("finalAltar", "door") are written for:
+        /// a larger halo there grows the steps in proportion.</summary>
+        const float AltarHaloRef = 4.2f, DoorHaloRef = 7f;
+        /// <summary>Depth (m) of the door's light, just behind the play plane.</summary>
+        const float DoorGlowZ = 0.6f;
+
         FinalChoiceConfig cfg;
         Material altarGlow, doorGlow, orbMat;
         LightPool pool;
@@ -29,7 +35,7 @@ namespace Nucleo.World
         /// <summary>0 asleep .. 1 awake (rises over <see cref="FinalChoiceConfig.wakeSeconds"/>).</summary>
         public float Wake => wake;
         /// <summary>The shared beat of the altar and the core now (0..1).</summary>
-        public float Beat => 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 2f / Mathf.Max(0.1f, cfg.beatSeconds));
+        public float Beat => Pulses.Heart(Time.timeSinceLevelLoad, new Vector2(Mathf.Max(0.1f, cfg.beatSeconds), 0f), Pulses.Def("core"));
         /// <summary>Room x of the door's warm light (the room's left edge when there is no door).</summary>
         public float DoorX { get; private set; }
         /// <summary>The altar's own light left (1 awake .. 0 gone out, ending B).</summary>
@@ -51,12 +57,19 @@ namespace Nucleo.World
             var g = room.Grid;
             var at = room.transform.InverseTransformPoint(altar.WorldBounds.center);
             float floor = altar.Cells.yMin;
-            // the altar's glow, in front of the pedestal
-            altarGlow = PrologueProps.Glow(room, cfg.altarColor, 0f, 2f);
+            // the altar's glow: the pedestal's and orb's own outline grown in flat steps just behind them (luces-emisor;
+            // luz-zonas.json "finalAltar"), never a disc; the beat drives its strength
+            var altarDef = EmitterLight.Def("finalAltar");
+            altarGlow = PrologueProps.Emitter(room, "finalAltar", cfg.altarColor, 0f);
             var halo = new GameObject("AltarGlow").transform;
             halo.SetParent(transform, false);
-            halo.localPosition = at + new Vector3(0f, 0.5f, -0.3f);
-            PrologueProps.Part(halo, PrologueProps.Halo(cfg.altarHalo), altarGlow, Vector3.zero);
+            var altarPts = EmitterLight.FrontPoints(altar.gameObject, transform);
+            if (altarPts.Count >= 3)
+            {
+                var outline = EmitterLight.Silhouette(altarPts, out var ac);
+                halo.localPosition = new Vector3(ac.x, ac.y, at.z + 1.1f);
+                PrologueProps.Part(halo, EmitterLight.Glow(EmitterLight.Around(outline, ac), Vector2.zero, altarDef, Vector2.zero, cfg.altarHalo / AltarHaloRef), altarGlow, Vector3.zero);
+            }
             // the door it came in by (the room's first exit): the lantern's warm light on it
             Rect door = default; bool hasDoor = false;
             foreach (var e in room.Def.exits ?? System.Array.Empty<ExitDef>())
@@ -71,11 +84,20 @@ namespace Nucleo.World
                 var dp = new Vector3(left ? door.xMax + 0.6f : door.xMin - 0.6f, door.yMin + door.height * 0.55f, -0.4f);
                 toDoor = (dp - at).x < 0f ? Vector3.left : Vector3.right;
                 DoorX = door.center.x;
-                doorGlow = PrologueProps.Glow(room, cfg.doorColor, 0f);
+                // the door's warm light (the friend's lantern beyond it): the doorway's own outline grown in flat steps,
+                // flickering like the flame it comes from (luz-zonas.json "door"), never a disc
+                var doorDef = EmitterLight.Def("door");
+                doorGlow = PrologueProps.Emitter(room, "door", cfg.doorColor, 0f);
                 var dh = new GameObject("DoorGlow").transform;
                 dh.SetParent(transform, false);
-                dh.localPosition = dp;
-                PrologueProps.Part(dh, PrologueProps.Halo(cfg.doorHalo), doorGlow, Vector3.zero);
+                // at the doorway's inner edge, just behind the play plane: the wall hides the part over the rock and the
+                // light fills the opening and spills on the cave behind it
+                var dc = new Vector3(left ? door.xMax : door.xMin, door.center.y, DoorGlowZ);
+                dh.localPosition = dc;
+                float hw = door.width * 0.5f, hh = door.height * 0.5f;
+                var doorway = new List<Vector2> { new(-hw, -hh), new(hw, -hh), new(hw, hh * 0.7f), new(hw * 0.55f, hh), new(-hw * 0.55f, hh), new(-hw, hh * 0.7f) };
+                var dOut = EmitterLight.Silhouette(doorway, out var dcc);
+                PrologueProps.Part(dh, EmitterLight.Glow(EmitterLight.Around(dOut, dcc), Vector2.zero, doorDef, EmitterLight.Rhythm(dc, doorDef), cfg.doorHalo / DoorHaloRef), doorGlow, Vector3.zero);
                 var lookJson = Resources.Load<TextAsset>("final-eleccion");
                 var lk = lookJson != null ? JsonUtility.FromJson<Look>(lookJson.text) : null;
                 if (lk?.doorLight != null && lk.doorLight.Valid)
@@ -143,9 +165,10 @@ namespace Nucleo.World
             if (fadeSpeed > 0f) fade = Mathf.MoveTowards(fade, 0f, dt * fadeSpeed);
             creep = Mathf.MoveTowards(creep, creepWant, dt * Mathf.Max(0.2f, fadeSpeed));
             float beat = Beat, w = Mathf.SmoothStep(0f, 1f, wake);
-            altarGlow.SetFloat("_Intensity", cfg.altarIntensity * w * fade * (0.35f + 0.65f * beat));
-            if (orbMat != null) orbMat.SetColor("_Emission", NucleoPalette.Hex(cfg.altarColor) * (1.6f * w * fade * (0.3f + 0.7f * beat)));
-            if (doorGlow != null) doorGlow.SetFloat("_Intensity", cfg.doorIntensity * w * (0.9f + 0.1f * Mathf.Sin(Time.time * 7f)));
+            // a double beat (lub-dub) then quiet: the quiet keeps more of the light than a sine's trough did
+            altarGlow.SetFloat("_Intensity", cfg.altarIntensity * w * fade * (0.55f + 0.45f * beat));
+            if (orbMat != null) orbMat.SetColor("_Emission", NucleoPalette.Hex(cfg.altarColor) * (1.6f * w * fade * (0.5f + 0.5f * beat)));
+            if (doorGlow != null) doorGlow.SetFloat("_Intensity", cfg.doorIntensity * w); // its flicker is the emitter's flame rhythm
             if (pool != null) pool.Strength = w;
             // the pull: a slow tug on the beat toward the altar (dying, they creep toward the door instead)
             float tug = cfg.rootPull * w * fade * Mathf.SmoothStep(0f, 1f, beat);

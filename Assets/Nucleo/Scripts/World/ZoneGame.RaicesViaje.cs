@@ -44,7 +44,8 @@ namespace Nucleo.World
             float bw = 10 + 9 + 4 + PixelUi.Measure(key) + 9, bh = prompt.height;
             var r = new Rect(prompt.xMax + 4, prompt.y, bw, bh);
             PixelUi.DrawFrame(r, PixelUi.Frame.Plaque, 43, a);
-            float breath = 1f + 0.25f * Mathf.Sin(Time.time * 3f);
+            var rd = Nucleo.Rendering.Pulses.Def("rest"); // it breathes with the resting golem: in, out, a pause (pulsos-propios)
+            float breath = 0.9f + 0.35f * Nucleo.Rendering.Pulses.Rest(Time.unscaledTime, new Vector2(rd.period, 0f), rd);
             PixelUi.IconCentered("map_root", r.x + 14, r.center.y, false, a, breath);
             var c = PixelUi.AmberLight; c.a = a;
             PixelUi.Text(r.x + 23, r.y + 3, key, c);

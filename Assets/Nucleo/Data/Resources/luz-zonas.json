@@ -416,7 +416,13 @@
    "period": 1.1,
    "periodSpread": 0.35,
    "depth": 0.18,
-   "dipSteps": 2
+   "dipSteps": 2,
+   "shape": [
+    0.1,
+    0.22,
+    0.08,
+    0.1
+   ]
   },
   {
    "kind": "fire",
@@ -445,7 +451,13 @@
    "period": 0.7,
    "periodSpread": 0.3,
    "depth": 0.25,
-   "dipSteps": 3
+   "dipSteps": 3,
+   "shape": [
+    0.14,
+    0.3,
+    0.12,
+    0.14
+   ]
   },
   {
    "kind": "flame",
@@ -462,7 +474,13 @@
    "period": 0.8,
    "periodSpread": 0.4,
    "depth": 0.2,
-   "dipSteps": 2
+   "dipSteps": 2,
+   "shape": [
+    0.12,
+    0.25,
+    0.1,
+    0.12
+   ]
   },
   {
    "kind": "brazier",
@@ -491,7 +509,13 @@
    "period": 0.9,
    "periodSpread": 0.35,
    "depth": 0.2,
-   "dipSteps": 2
+   "dipSteps": 2,
+   "shape": [
+    0.12,
+    0.26,
+    0.1,
+    0.12
+   ]
   },
   {
    "kind": "crystal",
@@ -505,7 +529,16 @@
    ],
    "intensity": 1,
    "rhythm": "crystal",
-   "depth": 0.35
+   "depth": 0.35,
+   "period": 0.9,
+   "periodSpread": 0.4,
+   "dipSteps": 2,
+   "shape": [
+    7,
+    0.45,
+    0.05,
+    0.45
+   ]
   },
   {
    "kind": "window",
@@ -550,11 +583,16 @@
     0.2
    ],
    "intensity": 1,
-   "rhythm": "breath",
-   "period": 2.6,
-   "periodSpread": 0.4,
-   "depth": 0.15,
-   "dipSteps": 2
+   "rhythm": "rest",
+   "period": 4.2,
+   "periodSpread": 0.3,
+   "depth": 0.3,
+   "dipSteps": 2,
+   "shape": [
+    0.3,
+    0.38,
+    0.3
+   ]
   },
   {
    "kind": "relic",
@@ -569,11 +607,16 @@
     0.09
    ],
    "intensity": 1,
-   "rhythm": "breath",
-   "period": 3.4,
-   "periodSpread": 0.3,
-   "depth": 0.2,
-   "dipSteps": 2
+   "rhythm": "hover",
+   "period": 3.2,
+   "periodSpread": 0.25,
+   "depth": 0.22,
+   "dipSteps": 2,
+   "shape": [
+    0.62,
+    0.12,
+    2
+   ]
   },
   {
    "kind": "barrier",
@@ -596,7 +639,17 @@
     0.3,
     0.2
    ],
-   "rhythm": "steady"
+   "rhythm": "crawl",
+   "period": 1.3,
+   "periodSpread": 0.3,
+   "depth": 0.12,
+   "dipSteps": 2,
+   "shape": [
+    1,
+    0.55,
+    0.16,
+    0.35
+   ]
   },
   {
    "kind": "kiln",
@@ -623,7 +676,13 @@
    "period": 1.4,
    "periodSpread": 0.35,
    "depth": 0.2,
-   "dipSteps": 2
+   "dipSteps": 2,
+   "shape": [
+    0.08,
+    0.18,
+    0.08,
+    0.1
+   ]
   },
   {
    "kind": "molten",
@@ -762,11 +821,14 @@
     0.7,
     0.45
    ],
-   "rhythm": "breath",
+   "rhythm": "current",
    "period": 4.4,
    "periodSpread": 0.35,
    "depth": 0.35,
-   "dipSteps": 2
+   "dipSteps": 2,
+   "shape": [
+    0.45
+   ]
   },
   {
    "kind": "pod",
@@ -812,11 +874,218 @@
    "coreWidth": 0.018,
    "coreGain": 0.7,
    "ripple": 0.12,
-   "rhythm": "breath",
+   "rhythm": "current",
    "period": 3.6,
    "periodSpread": 0.45,
    "depth": 0.45,
+   "dipSteps": 2,
+   "shape": [
+    0.6
+   ]
+  },
+  {
+   "kind": "door",
+   "steps": [
+    0.3,
+    0.8,
+    1.5
+   ],
+   "gains": [
+    0.24,
+    0.15,
+    0.08
+   ],
+   "intensity": 1,
+   "rhythm": "flame",
+   "period": 1.6,
+   "periodSpread": 0.3,
+   "depth": 0.12,
+   "dipSteps": 2,
+   "shape": [
+    0.08,
+    0.12,
+    0.06,
+    0.06
+   ]
+  },
+  {
+   "kind": "finalAltar",
+   "steps": [
+    0.1,
+    0.28,
+    0.55
+   ],
+   "gains": [
+    0.3,
+    0.18,
+    0.1
+   ],
+   "intensity": 1,
+   "rhythm": "steady"
+  },
+  {
+   "kind": "underglow",
+   "steps": [
+    0.5,
+    1.0
+   ],
+   "gains": [
+    0.3,
+    0.2
+   ],
+   "intensity": 1,
+   "poolSteps": [
+    0.45,
+    0.75,
+    1.0
+   ],
+   "poolGains": [
+    0.4,
+    0.32,
+    0.28
+   ],
+   "rhythm": "beat",
+   "period": 3.5,
+   "periodSpread": 0.4,
+   "depth": 0.12,
+   "dipSteps": 2,
+   "shape": [
+    0.6,
+    3
+   ]
+  },
+  {
+   "kind": "embers",
+   "steps": [
+    0.5,
+    1.0
+   ],
+   "gains": [
+    0.3,
+    0.2
+   ],
+   "intensity": 1,
+   "poolSteps": [
+    0.45,
+    0.75,
+    1.0
+   ],
+   "poolGains": [
+    0.4,
+    0.32,
+    0.28
+   ],
+   "rhythm": "molten",
+   "period": 3.8,
+   "periodSpread": 0.4,
+   "depth": 0.2,
    "dipSteps": 2
+  }
+ ],
+ "notePulses": "Each thing's own rhythm (pulsos-propios, audit row 16; Rendering.Pulses documents every family and its 'shape'): no flame formula on algae or crystals, no pure sine on what breathes. Families: flame (layered noise flicker, gusts that gutter it, short bursts; lamps, braziers, fires, kilns, the N3 door), crystal (slow stepped pulse and, every shape[0] periods, a glint running along its edge for one period), current (algae and jellies: light rides the water current the strand sways in, with its own surges), hover (relic, orb: slow rise, weighted drop, damped settle; depth in metres for a bob), rest (camp and rest altar: in, out, a pause; each breath its own depth), crawl (barriers: bands of energy crawling up), beat (the Nucleo's underglow: ember swell plus the giant's beat in flat steps), heart (the golem's core: double beat), throb (a corruption node: uneven stepped swells and spikes), breath (windows, pods), molten, gust (a sprout in the wind). Every instance draws its own period within period +- periodSpread and its own phase from where it stands, so no two of a kind move together.",
+ "pulses": [
+  {
+   "kind": "relicBob",
+   "rhythm": "hover",
+   "period": 3.2,
+   "periodSpread": 0.25,
+   "depth": 0.09,
+   "shape": [
+    0.62,
+    0.12,
+    2
+   ]
+  },
+  {
+   "kind": "orb",
+   "rhythm": "hover",
+   "period": 2.4,
+   "periodSpread": 0.3,
+   "depth": 0.06,
+   "shape": [
+    0.55,
+    0.2,
+    3
+   ]
+  },
+  {
+   "kind": "rest",
+   "rhythm": "rest",
+   "period": 4.6,
+   "periodSpread": 0.2,
+   "depth": 0.22,
+   "dipSteps": 3,
+   "shape": [
+    0.3,
+    0.4,
+    0.3
+   ]
+  },
+  {
+   "kind": "node",
+   "rhythm": "throb",
+   "period": 1.9,
+   "periodSpread": 0.35,
+   "depth": 1,
+   "dipSteps": 3,
+   "shape": [
+    0.14
+   ]
+  },
+  {
+   "kind": "core",
+   "rhythm": "heart",
+   "period": 1.6,
+   "periodSpread": 0,
+   "depth": 1,
+   "shape": [
+    0.2,
+    0.6,
+    4
+   ]
+  },
+  {
+   "kind": "campGlow",
+   "rhythm": "breath",
+   "period": 3.0,
+   "periodSpread": 0.4,
+   "depth": 1,
+   "dipSteps": 3
+  },
+  {
+   "kind": "sprout",
+   "rhythm": "gust",
+   "period": 2.2,
+   "periodSpread": 0.4,
+   "depth": 1,
+   "shape": [
+    0.25
+   ]
+  },
+  {
+   "kind": "crack",
+   "rhythm": "flame",
+   "period": 1.2,
+   "periodSpread": 0,
+   "depth": 0.08,
+   "dipSteps": 2,
+   "shape": [
+    0.1,
+    0.1,
+    0.08,
+    0.05
+   ]
+  },
+  {
+   "kind": "barrierCore",
+   "rhythm": "throb",
+   "period": 1.6,
+   "periodSpread": 0.3,
+   "depth": 1,
+   "dipSteps": 2,
+   "shape": [
+    0.1
+   ]
   }
  ]
 }

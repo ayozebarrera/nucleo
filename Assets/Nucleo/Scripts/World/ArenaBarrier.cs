@@ -392,8 +392,9 @@ namespace Nucleo.World
             UpdateClip();
         }
 
-        // the core's pulse in three flat steps (0, 0.5, 1), about once every 1.6 s
-        float Pulse => Mathf.Floor((0.5f + 0.5f * Mathf.Sin(clock * 3.9f)) * 2.99f) * 0.5f;
+        // the core's pulse (pulsos-propios, luz-zonas.json "barrierCore"): an uneven throb in flat steps with a spike now
+        // and then, at this barrier's own rate
+        float Pulse { get { var d = Nucleo.Rendering.Pulses.Def("barrierCore"); return Nucleo.Rendering.Pulses.Throb(clock, Nucleo.Rendering.Pulses.Instance(transform.position, d), d); } }
 
         void Apply()
         {
