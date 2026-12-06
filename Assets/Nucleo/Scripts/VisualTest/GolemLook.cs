@@ -34,6 +34,14 @@ namespace Nucleo.VisualTest
             return m;
         }
 
+        /// <summary>The hanging moss strands' material (the moss ramp, its lightest tone as the highlight).</summary>
+        public static Material MossMaterial(Shader toon)
+        {
+            var m = Toon(toon, new[] { Moss[0], Moss[1], Moss[2], Moss[2] });
+            m.SetFloat("_CorruptImmune", 1);
+            return m;
+        }
+
         /// <summary>The golem's three materials (near stone, far stone, core), immune to the corruption.</summary>
         public static (Material stone, Material stoneDark, Material core) Make(Shader toon)
         {

@@ -120,9 +120,9 @@ namespace Nucleo.Movement
         float visualScale;
         GiantMotorConfig config;
         StoneGiant.GiantPose shown; bool hasPose;
-        // Animation state: jump anticipation/stretch, landing squash, climb cycle, walk follow-through.
-        float jumpT = -1f, launchY; bool anticipate;
-        float landT = -1f, landSquash, landRecover, landHeavy;
+        // Animation state: the locomotion layers (GolemAnimator), takeoff bookkeeping, climb cycle.
+        GolemAnimator anim;
+        float launchY; bool anticipate, animJumped, animLanded;
         float climbMove, climbW, climbSag;
         // Hand-over-hand grips (index 0 = front/near hand, 1 = back/far hand): a holding hand keeps a world height on the
         // vine; a reaching hand travels in body space from where it let go (model y) to its next grip.
@@ -131,7 +131,6 @@ namespace Nucleo.Movement
         bool climbInit;
         float wallW; // TREPAR: how far the visible body has stepped off the wall it slides down (0..1)
         Vector2 climbShift; // visible body moved towards the vine while climbing (model units: lateral, depth)
-        float prevVx, accelLean;
         float throwT = -1f; Vector2 throwAim;
         Vector3 visualBase;
 
@@ -178,6 +177,7 @@ namespace Nucleo.Movement
         {
             transform.position = position;
             Motor.Velocity = Vector2.zero;
+            anim?.Reset(Motor.Facing);
         }
 
         /// <summary>Swaps the motor tuning (vetas), keeping abilities; the giant is at rest when this is called.</summary>
@@ -194,7 +194,18 @@ namespace Nucleo.Movement
             Motor = new GiantMotor(config);
             this.config = config;
             input = source; giant = giantVisual; solid = solidMask; visualScale = scale;
+            anim = new GolemAnimator(AnimConfig);
+            anim.Reset(Motor.Facing);
         }
+
+        static GolemAnimConfig animConfig;
+        /// <summary>The golem's animation data (Resources/golem-anim.json), loaded once.</summary>
+        public static GolemAnimConfig AnimConfig => animConfig ??= GolemAnimConfig.FromJson(Resources.Load<TextAsset>("golem-anim")?.text);
+        /// <summary>The animation layer (for QA and tests).</summary>
+        public GolemAnimator Animator => anim;
+        /// <summary>Raised when the animation asks for a puff of dust at the feet (a landing, a braking plant): world
+        /// point and strength 0..1. The world plays it in the zone's material.</summary>
+        public event Action<Vector3, float> Dust;
 
         void Update()
         {
@@ -227,19 +238,11 @@ namespace Nucleo.Movement
             var ev = Motor.Step(inp, IsGrounded(), dt);
             if (ev.HasFlag(GiantEvents.Jumped))
             {
-                // A standing takeoff gets the crouch; coyote jumps and jumps off a vine only get the stretch.
-                jumpT = 0f; launchY = transform.position.y; landT = -1f;
+                // A standing takeoff gets the crouch; coyote jumps and jumps off a vine only get the launch.
+                animJumped = true; launchY = transform.position.y;
                 anticipate = groundedBefore && actionBefore != GiantAction.Climbing;
             }
-            if (ev.HasFlag(GiantEvents.Landed) && actionBefore != GiantAction.Climbing)
-            {
-                var A = config.anim ?? new GiantAnimConfig();
-                landHeavy = Mathf.Clamp01(Motor.LastLandingSpeed / Mathf.Max(0.1f, A.heavyLookSpeed));
-                landHeavy *= landHeavy;
-                landSquash = Mathf.Lerp(A.landSquashSoft, A.landSquashHeavy, landHeavy);
-                landRecover = Mathf.Lerp(A.landRecoverSoft, A.landRecoverHeavy, landHeavy);
-                landT = Motor.LastLandingSpeed > 1f ? 0f : -1f; jumpT = -1f;
-            }
+            if (ev.HasFlag(GiantEvents.Landed) && actionBefore != GiantAction.Climbing) animLanded = true;
             Vector2 push = Vector2.zero;
             if (Sinking)
             {
@@ -258,7 +261,6 @@ namespace Nucleo.Movement
             else if (swimmer != null && swimmer.Launch > 0f && Motor.Velocity.y > 0f && WaterQuery != null && WaterQuery(transform.position + new Vector3(0f, 0.05f, 0f)).HasValue)
                 Motor.Velocity = new Vector2(Motor.Velocity.x, swimmer.Launch);
             else swimmer?.Reset();
-            DimCore(sink != null ? sink.Glow : 1f);
             if (!wasInHitstop || Motor.Hitstop <= 0f) { MoveBody(Motor.Velocity * dt); if (push != Vector2.zero) MoveBody(push * dt); }
 
             // Safe ground: grounded with both sides of the body over ground (not hanging off an edge), out of water.
@@ -301,7 +303,7 @@ namespace Nucleo.Movement
         {
             if (CoreMaterial == null || !CoreMaterial.HasProperty("_Emission")) return;
             if (!coreBaseSet) { coreBase = CoreMaterial.GetColor("_Emission"); coreBaseSet = true; }
-            var c = coreBase * k; c.a = coreBase.a;
+            var c = coreBase * k * (anim != null ? anim.CoreGlow : 1f); c.a = coreBase.a; // breath and effort pulse the core
             CoreMaterial.SetColor("_Emission", c);
         }
 
@@ -382,97 +384,25 @@ namespace Nucleo.Movement
         // ---------- procedural animation ----------
         void Animate(float dt)
         {
-            // Facing: mirror the whole visual in x (the near arm stays on the camera side).
-            giant.transform.localScale = new Vector3(Motor.Facing * visualScale, visualScale, visualScale);
-
             var A = config.anim ?? new GiantAnimConfig();
-            var p = StoneGiant.GiantPose.Idle;
-            float speed01 = Mathf.Clamp01(Mathf.Abs(Motor.Velocity.x) / config.maxSpeed);
-            // Lean into acceleration and settle back on stopping (follow-through of a heavy body).
-            float ax = (Motor.Velocity.x - prevVx) / Mathf.Max(dt, 1e-4f); prevVx = Motor.Velocity.x;
-            float wantAccelLean = Motor.Grounded && Motor.Action == GiantAction.Free ? Mathf.Clamp(-ax * Motor.Facing * 0.35f, -7f, 7f) : 0f;
-            accelLean = Mathf.Lerp(accelLean, wantAccelLean, 1f - Mathf.Exp(-dt * 8f));
-            if (Motor.Grounded)
+            // The locomotion layers (GolemAnimator, Resources/golem-anim.json): idle, walk/run over planted feet, start,
+            // stop and turn, takeoff, air, landing and follow-through. Actions, climbing and rests are layered on top.
+            bool free = Motor.Action == GiantAction.Free && !Resting && glow < 0.01f && SceneCurl < 0f && GatherCurl <= 0f && !Motor.Stomping;
+            var ai = new GolemAnimInput
             {
-                walkPhase += dt * (2.2f + 8.5f * speed01); // cadence follows speed so the feet do not skate
-                float sw = Mathf.Sin(walkPhase);
-                float arm = Mathf.Sin(walkPhase - A.armLag); // the arms trail the legs: swing follows through
-                float breath = Mathf.Sin(clock * 1.6f) * 0.012f * (1f - speed01);
-                p.legSwing = sw * 24f * speed01 + Mathf.Sin(clock * 0.7f) * 1.5f * (1f - speed01); // idle: slow weight shift
-                p.crouch = -Mathf.Abs(Mathf.Cos(walkPhase)) * A.walkBob * speed01 + breath;
-                p.lean = -8f - 6f * speed01 + Mathf.Sin(2f * walkPhase) * 1.5f * speed01 + accelLean + breath * 40f;
-                p.frontHand += new Vector2(-arm * 0.38f * speed01, Mathf.Max(0, arm) * 0.16f * speed01 + breath * 0.6f);
-                p.backHand += new Vector2(arm * 0.38f * speed01, Mathf.Max(0, -arm) * 0.16f * speed01 + breath * 0.6f);
-            }
-            else
-            {
-                // Airborne, three keys blended by vertical speed: rising (arms thrust up, knees tucked), apex (arms out,
-                // tucked) and falling (arms up and out for balance, legs reaching down for the ground).
-                float vyN = Motor.Velocity.y / Mathf.Max(0.1f, config.JumpSpeed);
-                var rise = new StoneGiant.GiantPose { lean = -2f, frontHand = new Vector2(0.55f, 1.05f), backHand = new Vector2(0.25f, 1.15f), legTuck = 22f, legSwing = 6f };
-                var apex = new StoneGiant.GiantPose { lean = -6f, frontHand = new Vector2(1.05f, 0.15f), backHand = new Vector2(-0.1f, 0.25f), legTuck = 26f };
-                var fall = new StoneGiant.GiantPose { lean = 3f, frontHand = new Vector2(0.95f, 0.55f), backHand = new Vector2(0.0f, 0.7f), legTuck = -2f, legSwing = 6f, crouch = 0.03f };
-                p = vyN >= 0f ? Blend(apex, rise, Mathf.SmoothStep(0f, 1f, vyN / 0.6f))
-                              : Blend(apex, fall, Mathf.SmoothStep(0f, 1f, -vyN / 0.7f));
-            }
-
-            // Jump anticipation. The takeoff is physical on the press frame (no input latency); the model is held on
-            // the launch ground and crouches for jumpCrouchTime, then springs up to the body, stretched.
-            float holdY = 0f; bool snappy = false;
-            if (jumpT >= 0f)
-            {
-                jumpT += dt;
-                float tc = anticipate ? A.jumpCrouchTime : 0f, tr = anticipate ? A.jumpReleaseTime : 0f;
-                float rose = Mathf.Max(0f, transform.position.y - launchY);
-                if (jumpT < tc)
-                {
-                    float u = jumpT / tc, e = 1f - (1f - u) * (1f - u);
-                    holdY = -rose; snappy = true;
-                    p = StoneGiant.GiantPose.Idle;
-                    p.squash = A.jumpCrouchSquash * e; p.crouch = -A.jumpCrouchDrop * e; p.lean = -8f - 9f * e;
-                    p.frontHand = Vector2.Lerp(StoneGiant.IdleFrontHand, new Vector2(0.1f, -0.95f), e); // arms swing back
-                    p.backHand = Vector2.Lerp(StoneGiant.IdleBackHand, new Vector2(-0.2f, -0.85f), e);
-                    p.legSwing = 6f * e; p.legTuck = 8f * e;
-                }
-                else if (jumpT < tc + tr)
-                {
-                    float u = (jumpT - tc) / tr, s = Mathf.SmoothStep(0f, 1f, u);
-                    holdY = -rose * (1f - u * u); snappy = true; // accelerates up to the body
-                    var crouched = StoneGiant.GiantPose.Idle;
-                    crouched.squash = A.jumpCrouchSquash; crouched.crouch = -A.jumpCrouchDrop; crouched.lean = -17f;
-                    crouched.frontHand = new Vector2(0.1f, -0.95f); crouched.backHand = new Vector2(-0.2f, -0.85f); crouched.legTuck = 8f;
-                    var launch = p; launch.squash = -A.jumpStretch; launch.legTuck = 0f; launch.legSwing = -6f;
-                    p = Blend(crouched, launch, s);
-                }
-                else
-                {
-                    float k = 1f - Mathf.Clamp01((jumpT - tc - tr) / Mathf.Max(0.01f, A.jumpStretchTime));
-                    p.squash -= A.jumpStretch * k * k;
-                    if (jumpT > 2f || Motor.Grounded || Motor.Action == GiantAction.Climbing) jumpT = -1f;
-                }
-            }
-
-            // Landing: an instant squash on contact, the knuckles drop towards the ground, then a slow heavy rise with
-            // a slight overshoot. Added on top of whatever the giant does next (walking out of a landing keeps it).
-            if (landT >= 0f && Motor.Grounded)
-            {
-                landT += dt;
-                float u = landT / Mathf.Max(0.05f, landRecover);
-                if (u >= 1f) landT = -1f;
-                else
-                {
-                    float k = u < 0.12f ? u / 0.12f : 1f - Mathf.SmoothStep(0f, 1f, (u - 0.12f) / 0.88f);
-                    float over = Mathf.Sin(Mathf.PI * Mathf.Clamp01((u - 0.55f) / 0.45f)) * 0.25f;
-                    p.squash += landSquash * (k - over);
-                    p.crouch -= landSquash * 1.3f * k;
-                    p.lean -= (6f + 12f * landHeavy) * k;
-                    p.legTuck += 4f * k;
-                    p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(0.95f, -1.35f), k * (0.4f + 0.6f * landHeavy));
-                    p.backHand = Vector2.Lerp(p.backHand, new Vector2(0.55f, -1.3f), k * (0.3f + 0.5f * landHeavy));
-                    snappy |= u < 0.12f;
-                }
-            }
-            else if (!Motor.Grounded) landT = -1f;
+                dt = dt, vx = Motor.Velocity.x, vy = Motor.Velocity.y, maxSpeed = config.maxSpeed, jumpSpeed = config.JumpSpeed,
+                scale = Mathf.Max(0.1f, visualScale), facing = Motor.Facing, grounded = Motor.Grounded, free = free,
+                jumped = animJumped, anticipate = anticipate, landed = animLanded, landSpeed = Motor.LastLandingSpeed,
+                heavyLookSpeed = A.heavyLookSpeed, rise = Mathf.Max(0f, transform.position.y - launchY),
+                crouchTime = A.jumpCrouchTime, releaseTime = A.jumpReleaseTime,
+            };
+            animJumped = animLanded = false;
+            var p = anim.Step(ai);
+            float holdY = anim.HoldY; bool snappy = anim.Snappy;
+            if (anim.Dust > 0f) Dust?.Invoke(transform.position, anim.Dust);
+            // Facing: mirror the whole visual in x (the near arm stays on the camera side). The picture's facing lags the
+            // motor's for the first half of a turnaround (the swing round); the hitboxes use the motor's at once.
+            giant.transform.localScale = new Vector3(anim.VisualFacing * visualScale, visualScale, visualScale);
 
             // TREPAR: sliding down a wall, back to it: the back hand claws the rock behind at the wall's face (the body
             // box edge: touching, never sunk in), its elbow bent forward and down, away from the rock; the front hand
@@ -483,6 +413,7 @@ namespace Nucleo.Movement
                 p.backHand = new Vector2(wall + 0.04f, 0.85f); p.frontHand = new Vector2(0.65f, 0.25f);
                 p.elbowPole = new Vector3(0.3f, -1f, -0.4f); p.backElbowPole = new Vector3(0.7f, -1f, 0.35f);
                 p.lean = 2f; p.legTuck = 20f; p.legSwing = -10f;
+                p.nearFoot = p.farFoot = Vector2.zero; p.nearToe = p.farToe = 0f;
             }
             wallW = Mathf.MoveTowards(wallW, Motor.WallSliding && Motor.Action == GiantAction.Free ? 1f : 0f, dt * 10f);
             // LANZAR: the front arm snaps out along the aim for a moment.
@@ -554,7 +485,7 @@ namespace Nucleo.Movement
                     p.lean = -32f; p.crouch = -0.12f; p.legSwing = Mathf.Sin(clock * 30f) * 20f;
                     p.frontHand = new Vector2(1.4f, 0.2f); p.backHand = new Vector2(1.2f, 0.0f);
                     break;
-                // HeavyLanding: drawn by the landing squash above (it outlasts the control lock).
+                // HeavyLanding: drawn by the animator's landing (it outlasts the control lock).
             }
             if (Motor.Action != GiantAction.Climbing) { climbMove = 0f; climbInit = false; }
             climbW = Mathf.MoveTowards(climbW, Motor.Action == GiantAction.Climbing ? 1f : 0f, dt * 8f);
@@ -565,7 +496,8 @@ namespace Nucleo.Movement
                 // lowered onto them, and he stretches a little along the fall. Amounts: the anim block of giant-motor.json.
                 float crouch = p.crouch;
                 CurlInto(ref p, Mathf.Clamp01(A.stompCurl));
-                p.crouch = crouch; p.legTuck = A.stompLegTuck; p.legSwing = 0f; p.squash -= A.stompStretch;
+                p.crouch = crouch; p.legTuck = A.stompLegTuck; p.legSwing = 0f; p.squash -= A.stompStretch; // legs extend, toes down
+                p.nearFoot = p.farFoot = Vector2.zero; p.nearToe = p.farToe = 0f;
                 snappy = true; // the whole fall lasts a few frames
             }
             if (Resting || glow > 0.01f || SceneCurl >= 0f || GatherCurl > 0f)
@@ -590,7 +522,20 @@ namespace Nucleo.Movement
             shown.backElbowPole = Vector3.Lerp(shown.backElbowPole, p.backElbowPole, b);
             shown.shrug = Mathf.Lerp(shown.shrug, p.shrug, b);
             shown.turn = Mathf.Lerp(shown.turn, p.turn, 1f - Mathf.Exp(-dt * TurnSharpness)); // the heavy body turns a bit slower
-            shown.squash = p.squash; // squash curves are already continuous; smoothing would eat the fast crouch
+            shown.squash = p.squash; // weight curves are already continuous; smoothing would eat the fast crouch
+            shown.hipX = Mathf.Lerp(shown.hipX, p.hipX, b);
+            shown.twist = Mathf.Lerp(shown.twist, p.twist, b);
+            shown.headPitch = Mathf.Lerp(shown.headPitch, p.headPitch, b);
+            shown.headYaw = Mathf.Lerp(shown.headYaw, p.headYaw, b);
+            shown.frontShoulder = Vector2.Lerp(shown.frontShoulder, p.frontShoulder, b);
+            shown.backShoulder = Vector2.Lerp(shown.backShoulder, p.backShoulder, b);
+            // Planted feet come straight from the planter: smoothing them would drag them along the ground.
+            bool feetDirect = anim.FeetPlanted && free && !Motor.WallSliding;
+            float fb = feetDirect ? 1f : b;
+            shown.nearFoot = Vector2.Lerp(shown.nearFoot, p.nearFoot, fb);
+            shown.farFoot = Vector2.Lerp(shown.farFoot, p.farFoot, fb);
+            shown.nearToe = Mathf.Lerp(shown.nearToe, p.nearToe, fb);
+            shown.farToe = Mathf.Lerp(shown.farToe, p.farToe, fb);
             float ls = Mathf.Max(1e-4f, transform.lossyScale.y), fs = Motor.Facing == 0 ? 1f : Motor.Facing;
             float vs = Mathf.Max(0.1f, visualScale) / ls;
             // On a vine the visible body steps in towards the vine plane (and centres its shoulders on it); collisions stay.
@@ -598,7 +543,11 @@ namespace Nucleo.Movement
             // Sliding down a wall the hunched back would sink into the rock: the visible body stands off it a little.
             float wallOff = A.wallSlideOffset * fs * Mathf.SmoothStep(0f, 1f, wallW) / ls;
             giant.transform.localPosition = visualBase + new Vector3(climbShift.x * vs * fs * tw + wallOff, (holdY - SinkDepth) / ls, climbShift.y * vs * tw);
-            giant.Apply(shown);
+            var drawn = shown;
+            drawn.turn -= anim.TurnYaw; // the turnaround swing (already eased, not smoothed again)
+            giant.Apply(drawn);
+            giant.StepMoss(dt);
+            DimCore(sink != null ? sink.Glow : 1f);
             // Invulnerable after a hit: the body blinks (hard on/off, reads at the pixel scale).
             bool visible = Invulnerable <= 0f || Mathf.Repeat(Invulnerable * A.hurtBlinkRate, 1f) < 0.5f;
             if (visible != shownVisible)
@@ -618,16 +567,7 @@ namespace Nucleo.Movement
             p.backHand = Vector2.Lerp(p.backHand, new Vector2(0.35f, -0.95f), k);
         }
 
-        static StoneGiant.GiantPose Blend(StoneGiant.GiantPose a, StoneGiant.GiantPose b, float t) => new()
-        {
-            lean = Mathf.Lerp(a.lean, b.lean, t), crouch = Mathf.Lerp(a.crouch, b.crouch, t),
-            frontHand = Vector2.Lerp(a.frontHand, b.frontHand, t), backHand = Vector2.Lerp(a.backHand, b.backHand, t),
-            legSwing = Mathf.Lerp(a.legSwing, b.legSwing, t), legTuck = Mathf.Lerp(a.legTuck, b.legTuck, t),
-            squash = Mathf.Lerp(a.squash, b.squash, t), turn = Mathf.Lerp(a.turn, b.turn, t),
-            frontHandZ = Mathf.Lerp(a.frontHandZ, b.frontHandZ, t), backHandZ = Mathf.Lerp(a.backHandZ, b.backHandZ, t),
-            elbowPole = Vector3.Lerp(a.elbowPole, b.elbowPole, t), backElbowPole = Vector3.Lerp(a.backElbowPole, b.backElbowPole, t),
-            shrug = Mathf.Lerp(a.shrug, b.shrug, t),
-        };
+        static StoneGiant.GiantPose Blend(StoneGiant.GiantPose a, StoneGiant.GiantPose b, float t) => StoneGiant.GiantPose.Lerp(a, b, t);
 
         /// <summary>
         /// Hand-over-hand climb, hugging the vine (design/arte/golem-escalada.md): the body turns its back to the camera

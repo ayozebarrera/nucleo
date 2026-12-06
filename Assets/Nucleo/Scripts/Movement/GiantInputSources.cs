@@ -153,7 +153,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp, JumpTo, JumpPunch, PounceBoss }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp, JumpTo, JumpPunch, PounceBoss, StrollTo }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -295,6 +295,10 @@ namespace Nucleo.Movement
                 case Kind.Hop:
                     // jump in place, holding the button for value seconds (0 = a tap); done after landing time
                     i.jumpHeld = el < Mathf.Max(0.05f, s.value); done = el > Mathf.Max(1.4f, s.value + 1f);
+                    break;
+                case Kind.StrollTo:
+                    // a slow walk (half stick) to x = value either side: the golem animation's walk cycle (golem-anim.sh)
+                    if (Mathf.Abs(s.value - x) > brakeDistance) i.move = 0.4f * Mathf.Sign(s.value - x); else done = true;
                     break;
                 case Kind.WalkLeftTo:
                     if (x > s.value + brakeDistance) i.move = -1f; else done = true;
