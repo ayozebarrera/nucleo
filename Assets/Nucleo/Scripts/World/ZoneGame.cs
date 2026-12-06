@@ -225,7 +225,11 @@ namespace Nucleo.World
         Vector3 camPos, camVel;
         float shake, shakeT, exitCooldown, fade, roomTitleT;
         string message; float messageT;
-        bool showMap, paused, finished;
+        bool finished;
+        // The pause menu and the map stop the world alike (ModalPause; the map from -nucleoMap is a QA still).
+        readonly ModalPause modal = new();
+        bool showMap => modal.MapOpen;
+        bool paused { get => modal.Paused; set => modal.Paused = value; }
         readonly MapScreen mapScreen = new();
         readonly TitleScreen title = new();
         readonly PauseMenu pauseMenu = new();
@@ -511,7 +515,8 @@ namespace Nucleo.World
             LivingArgs(System.Linq.Enumerable.Select(ArgValue("-nucleoPurified", "").Split(',', StringSplitOptions.RemoveEmptyEntries), x => x.Trim()));
             TrailArgs(); // mundo-vivo.md B: -nucleoRastro, -nucleoRastros
             AchievementsInit(); // design/sistemas/logros.md: QA arguments of the profile and the notice
-            if (int.TryParse(ArgValue("-nucleoMap", ""), out int page)) { showMap = true; mapScreen.Page = page; }
+            // -nucleoMap <page>: a still of the map for captures; the world keeps running under it as it always did.
+            if (int.TryParse(ArgValue("-nucleoMap", ""), out int page)) { modal.OpenMap(still: true); mapScreen.Page = page; }
             // -nucleoInvSel <id|kind>: the inventory tile chosen (PURIFICAR, talon_de_roca, Shards, Amber...); -nucleoShards <n>:
             // n esquirlas de memoria; -nucleoInv half|full: a save half way / with everything, for captures of the page.
             if (Arg("-nucleoInvSel")) mapScreen.Inventory.Select(ArgValue("-nucleoInvSel", ""));
@@ -2458,7 +2463,7 @@ namespace Nucleo.World
             EndingRules.Choose(state, choice);
             state.SetFlag(Nucleo.Gameplay.Camp.SetUpFlag); // his camp stands at the entrance of G1
             Save();
-            talking = null; showMap = false; restingAt = null; paused = false;
+            talking = null; modal.Reset(); restingAt = null;
             ending = new EndingFlow(phase);
             Debug.Log($"[Final] start {choice} at {phase} t={ShotClock:F2}");
             if (phase == EndingPhase.Credits) { BeginCredits(); return; }
@@ -2643,7 +2648,7 @@ namespace Nucleo.World
             {
                 const int InvPage = MapScreen.Pages - 1;
                 bool wantInv = invDown && !mapDown;
-                if (!showMap) { showMap = true; mapScreen.Page = wantInv ? InvPage : 0; mapOpenedAt = Time.unscaledTime; mapFromHold = mapDown; Nucleo.Audio.NucleoAudio.Ui("ui_open"); }
+                if (!showMap) { modal.OpenMap(); mapScreen.Page = wantInv ? InvPage : 0; mapOpenedAt = Time.unscaledTime; mapFromHold = mapDown; Nucleo.Audio.NucleoAudio.Ui("ui_open"); }
                 else if (wantInv && mapScreen.Page != InvPage) { mapScreen.Page = InvPage; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
                 else CloseMap();
                 return;
@@ -2664,7 +2669,7 @@ namespace Nucleo.World
             }
         }
 
-        void CloseMap() { showMap = false; mapFromHold = false; mapClosedFrame = frames; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
+        void CloseMap() { modal.CloseMap(frames); mapFromHold = false; mapClosedFrame = frames; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
 
         // Up interacts (Hollow Knight): only on the frame up goes down, with something interactable in reach last frame,
         // standing on the ground and not walking, so looking up, aiming a throw and climbing a vine keep working.
@@ -2757,8 +2762,11 @@ namespace Nucleo.World
             // The button that closed the panel never leaks into the game: the golem is freed a frame later.
             if (panelUnlockFrame >= 0 && frames >= panelUnlockFrame) { giant.InputLocked = false; panelUnlockFrame = -1; interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown; }
             MapKeys(kb, pad);
-            // With the map open the golem stands still: the move keys drive the marker cursor.
-            if (giant != null) giant.MapHeld = showMap;
+            // With the map open the golem stands still: the move keys drive the marker cursor. He stays held the frame
+            // after it closes, so the key that closed it (pad B is also Charge) never reaches him.
+            if (giant != null) giant.MapHeld = modal.HoldsGolem(frames);
+            // The map stops the world like the pause; the capture timeline keeps running (as under the ability panel).
+            modalClock += modal.ModalStep(Time.captureDeltaTime, Time.unscaledDeltaTime);
             if (showMap) mapScreen.HandleInput(Time.unscaledDeltaTime);
             // After the pause the golem is locked only if something that locks it is still open (Esc used to close the
             // vetas screen AND open the pause in the same frame; the pause then restored a stale lock: stuck golem).
@@ -2767,7 +2775,7 @@ namespace Nucleo.World
             if (options.Open) options.HandleInput(); // the Options screen over the pause takes the input (Esc closes it, not the pause)
             else if (!escUsedByScreen && ControlKeys.Pressed(GameAction.Pause)) SetPaused(!paused);
             else if (paused) PauseChoose(pauseMenu.HandleInput());
-            Time.timeScale = paused ? 0f : BossTimeScale; // a boss's killing blow: hitstop and slow motion (ZoneGame.Jefes.cs)
+            Time.timeScale = modal.TimeScale(BossTimeScale); // pause or map: 0; a boss's killing blow: hitstop and slow motion (ZoneGame.Jefes.cs)
             if (room == null) return;
             if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (nav != null ? $" vy={giant.Motor.Velocity.y:F1}{(giant.Motor.Grounded ? " g" : "")}{(giant.InWater ? " w" : "")} piloto={nav.Status}" : "") + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : guardian is ForemanBoss gf ? " " + gf.StateName + (gf.Phase2 ? " F2" : "") : guardian is WardenBoss gw ? " " + gw.StateName + (gw.Phase2 ? " F2" : "") : guardian is ShadowBoss gsh ? " " + gsh.StateName + " F" + gsh.Phase : guardian is DrownedBoss gd ? " " + gd.StateName + (gd.Phase2 ? " F2" : "") : guardian is ForestGuardian gfo ? " " + gfo.StateName + " F" + gfo.Phase : "")}" : ""));
 
@@ -2801,7 +2809,7 @@ namespace Nucleo.World
             {
                 var r = relics[i];
                 if (r == null) { relics.RemoveAt(i); continue; }
-                if (r.Ready && talking == null && !paused && r.Bounds.Intersects(pb)) { TakeRelic(r); break; }
+                if (r.Ready && talking == null && !modal.Frozen && r.Bounds.Intersects(pb)) { TakeRelic(r); break; }
             }
             OrbTick();
             AmberTick();
@@ -3308,7 +3316,7 @@ namespace Nucleo.World
                 case PauseMenu.Choice.Title:
                     SetPaused(false); pauseUnlockFrame = -1; // the title keeps the giant locked until a slot starts
                     Save(); title.Refresh(zones, vetaCatalog.vetas.Length); title.Open = true; giant.InputLocked = true;
-                    talking = null; showMap = false; restingAt = null;
+                    talking = null; modal.CloseMap(frames); restingAt = null;
                     LoadTitleSet();
                     break;
                 case PauseMenu.Choice.Options: options.Show(); break;

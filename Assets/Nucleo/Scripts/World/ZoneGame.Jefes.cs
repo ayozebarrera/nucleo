@@ -121,7 +121,7 @@ namespace Nucleo.World
             }
             // the killing blow: health at 0 while the fight runs (a corpse loaded beaten is never engaged)
             if (guardian != null && guardian.Engaged && !bossDeathSeen && guardian.Health <= 0f) BeginBossDeath();
-            if (bossDeath != null && !paused)
+            if (bossDeath != null && !modal.Frozen)
             {
                 bossDeath.Tick(RealDt);
                 if (bossDeath.BurstFrame && guardian != null)

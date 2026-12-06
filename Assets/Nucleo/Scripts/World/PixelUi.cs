@@ -88,7 +88,7 @@ namespace Nucleo.World
         public static void Fill(Rect r, Color c)
         {
             Tint(c);
-            GUI.DrawTexture(Snap(r), Texture2D.whiteTexture);
+            Emit(Snap(r), Texture2D.whiteTexture);
             GUI.color = Color.white;
         }
 
@@ -156,7 +156,7 @@ namespace Nucleo.World
                 foreach (var (mask, c) in Layers)
                 {
                     Tint(new Color(c.r * brightness, c.g * brightness, c.b * brightness, c.a * alpha));
-                    GUI.DrawTexture(r, mask);
+                    Emit(r, mask);
                 }
                 GUI.color = Color.white;
             }
@@ -171,7 +171,7 @@ namespace Nucleo.World
                 foreach (var (mask, c) in Layers)
                 {
                     Tint(new Color(c.r * brightness, c.g * brightness, c.b * brightness, c.a * alpha));
-                    GUI.DrawTextureWithTexCoords(r, mask, uv);
+                    Emit(r, mask, uv);
                 }
                 GUI.color = Color.white;
             }
@@ -601,6 +601,7 @@ namespace Nucleo.World
         /// <paramref name="cy"/>), 13 px across, breathing one pixel.</summary>
         public static void MapCursor(float cx, float cy)
         {
+            LiveBegin(); // it breathes on the real clock: drawn every frame over a cached layer
             float mx = Mathf.Round(cx), my = Mathf.Round(cy);
             int o = 6 + (Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.4f ? 1 : 0);
             foreach (var (sx, sy) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
@@ -613,6 +614,7 @@ namespace Nucleo.World
                 Fill(new Rect(v.x - 1, v.y - 1, v.width + 2, v.height + 2), Ink);
                 Fill(h, AmberLight); Fill(v, AmberLight);
             }
+            LiveEnd();
         }
 
         /// <summary>Balanced wrap: the same number of lines as <see cref="Wrap"/> at <paramref name="maxWidth"/>, but
@@ -642,7 +644,9 @@ namespace Nucleo.World
         public static void Cursor(float x, float centerY)
         {
             float bob = Mathf.Round(Mathf.Sin(Time.unscaledTime * 6f) * 0.9f);
+            LiveBegin(); // it bobs on the real clock: drawn every frame over a cached layer
             Crystal(x - CrystalSize + bob, Mathf.Round(centerY - CrystalSize / 2f));
+            LiveEnd();
         }
 
         /// <summary>A small down arrow (the dialogue's "continue").</summary>
@@ -754,7 +758,7 @@ namespace Nucleo.World
         public static void Mask(Rect r, Texture2D mask, Color c)
         {
             Tint(c);
-            GUI.DrawTexture(Snap(r), mask);
+            Emit(Snap(r), mask);
             GUI.color = Color.white;
         }
 
@@ -863,7 +867,7 @@ namespace Nucleo.World
             {
                 if (n++ >= maxChars) break;
                 var g = G(ch);
-                if (ch != ' ') GUI.DrawTextureWithTexCoords(new Rect(x, y, g.W * scale, LineHeight * scale), atlas, g.Uv);
+                if (ch != ' ') Emit(new Rect(x, y, g.W * scale, LineHeight * scale), atlas, g.Uv);
                 x += (g.W + 1) * scale;
             }
             GUI.color = Color.white;

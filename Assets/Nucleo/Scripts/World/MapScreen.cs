@@ -29,6 +29,10 @@ namespace Nucleo.World
         public readonly InventoryPage Inventory = new();
 
         readonly Dictionary<string, (Texture2D fill, Texture2D light, Texture2D shade)> shapes = new();
+        readonly PixelUi.Layer layer = new();
+
+        /// <summary>The screen's cached drawing (QA, perf: how often it was redrawn).</summary>
+        public PixelUi.Layer Layer => layer;
 
         /// <summary>Map colours and the colouring effect (Assets/Nucleo/Data/mapa-color.json).</summary>
         public MapColorsDef Colors = new();
@@ -142,8 +146,10 @@ namespace Nucleo.World
                 PixelUi.MarkerGlyph(m.glyph, Mathf.Clamp(p.x, well.x + 5, well.xMax - 5), Mathf.Clamp(p.y, well.y + 5, well.yMax - 5));
             }
             // The cursor: brackets; the glyph it would place, faint, unless it is over a marker (then the press removes).
+            PixelUi.LiveBegin(); // the cursor moves and breathes: never in the cached layer
             if (under < 0) PixelUi.MarkerGlyph(Glyph, cursor.x, cursor.y, 0.45f);
             PixelUi.MapCursor(cursor.x, cursor.y);
+            PixelUi.LiveEnd();
             // Glyph picker, left of the title line: the chosen one lit in a slab, the rest faint.
             float gx = well.x + 2, gy = panel.y + 40;
             for (int g = 0; g < MapMarkers.Glyphs; g++)
@@ -165,6 +171,7 @@ namespace Nucleo.World
             PixelUi.Begin();
             float W = PixelUi.Width, H = PixelUi.Height;
             var panel = new Rect(16, 8, Mathf.Round(W - 32), Mathf.Round(H - 32));
+            PixelUi.BeginLayer(layer); // drawn once into a texture while nothing in it changes (PixelUi.Cache.cs)
             PixelUi.DrawFrame(panel, PixelUi.Frame.Panel, 11);
             PixelUi.PanelHeading(panel, null);
             // Page tabs: stone slabs, the open page lit with the crystal cursor.
@@ -181,6 +188,7 @@ namespace Nucleo.World
             if (Page == 0) DrawMap(panel, zone, state, currentRoom, giantLocal, secrets);
             else if (Page == 1) DrawWorld(panel, zone, world, state, currentRoom, giantLocal);
             else Inventory.Draw(panel, state, catalog, world != null && world.Count > 0 ? world : new[] { zone });
+            PixelUi.EndLayer(layer, panel);
             PixelUi.TextCentered(panel.center.x, panel.yMax + 6, Controls, PixelUi.Dim);
             PixelUi.End();
         }
@@ -314,7 +322,7 @@ namespace Nucleo.World
                 if (here && Mathf.Repeat(Time.unscaledTime, 1f) < 0.7f)
                 {
                     float gx = rect.x + giantLocal.x * s, gy = rect.y + (grid.H - giantLocal.y - 1.5f) * s;
-                    PixelUi.IconCentered("map_golem", gx, gy);
+                    PixelUi.LiveBegin(); PixelUi.IconCentered("map_golem", gx, gy); PixelUi.LiveEnd();
                 }
             }
             // Passages (design/progresion-y-mapa.md): a door pair the layout could not draw joined (a shortcut closing a
@@ -519,7 +527,7 @@ namespace Nucleo.World
                 float gx = box.x + Mathf.Clamp01(giantLocal.x / here.grid[0].Length) * box.width;
                 float gy = box.y + Mathf.Clamp01(1f - (giantLocal.y + 1.5f) / here.grid.Length) * box.height;
                 gx = Mathf.Clamp(Mathf.Round(gx), box.x + 2, box.xMax - 3); gy = Mathf.Clamp(Mathf.Round(gy), box.y + 2, box.yMax - 3);
-                PixelUi.IconCentered("map_golem", gx, gy);
+                PixelUi.LiveBegin(); PixelUi.IconCentered("map_golem", gx, gy); PixelUi.LiveEnd();
             }
             // Zone names of the zones already entered, in their colour on an ink plaque, right beside one of their own
             // rooms, covering no room and no other name, nearer their zone than any other (MapLabels).

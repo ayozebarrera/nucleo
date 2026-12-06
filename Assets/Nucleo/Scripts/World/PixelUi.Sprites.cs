@@ -205,6 +205,7 @@ namespace Nucleo.World
         public static void TileCursor(Rect r)
         {
             int o = Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.4f ? 2 : 3;
+            LiveBegin(); // it breathes on the real clock: drawn every frame over a cached layer
             float x0 = Mathf.Round(r.x) - o, y0 = Mathf.Round(r.y) - o, x1 = Mathf.Round(r.xMax) + o - 1, y1 = Mathf.Round(r.yMax) + o - 1;
             foreach (var (px, py, sx, sy) in new[] { (x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1) })
             {
@@ -214,6 +215,7 @@ namespace Nucleo.World
                 Fill(new Rect(v.x - 1, v.y - 1, v.width + 2, v.height + 2), Ink);
                 Fill(h, AmberLight); Fill(v, AmberLight);
             }
+            LiveEnd();
         }
 
         /// <summary>A stone tile for one item of a grid (inventory, workshop): a carved recess with a bevelled rim,
