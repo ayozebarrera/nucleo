@@ -175,13 +175,14 @@ namespace Nucleo.World
             PixelUi.DrawFrame(panel, PixelUi.Frame.Panel, 11);
             PixelUi.PanelHeading(panel, null);
             // Page tabs: stone slabs, the open page lit with the crystal cursor.
-            float tx = Mathf.Round(panel.center.x - (Tabs.Length * TabW + (Tabs.Length - 1) * TabGap) / 2f);
-            for (int i = 0; i < Tabs.Length; i++)
+            var tabs = Tabs;
+            float tx = Mathf.Round(panel.center.x - (tabs.Length * TabW + (tabs.Length - 1) * TabGap) / 2f);
+            for (int i = 0; i < tabs.Length; i++)
             {
                 var r = new Rect(tx + i * (TabW + TabGap), panel.y + 12, TabW, TabH);
                 bool on = i == Page;
                 PixelUi.DrawFrame(r, on ? PixelUi.Frame.SlabLit : PixelUi.Frame.Slab, 30 + i);
-                PixelUi.TextCentered(r.center.x, r.y + 4, Tabs[i], on ? PixelUi.AmberLight : PixelUi.Dim);
+                PixelUi.TextCentered(r.center.x, r.y + 4, tabs[i], on ? PixelUi.AmberLight : PixelUi.Dim);
                 if (on) PixelUi.Cursor(r.x - 3, r.center.y);
             }
             Page = ((Page % Pages) + Pages) % Pages;
@@ -200,8 +201,8 @@ namespace Nucleo.World
             var well = new Rect(panel.x + 16, panel.y + 58, panel.width - 32, panel.height - 58 - 26);
             PixelUi.Well(well, 1);
 
-            var byId = new Dictionary<string, RoomDef>();
-            foreach (var r in zone.rooms) byId[r.id] = r;
+            var zd = ZoneData(zone);
+            var byId = zd.byId;
             // Seen: any room behind a door of a visited room. Purity: design/progresion-y-mapa.md § El mapa cuenta lo purificado.
             var seen = MapRooms.SeenRooms(zone, state);
             var zc = Colors.Find(zone.zone);
@@ -214,7 +215,7 @@ namespace Nucleo.World
 
             // Positions from the real geometry (MapLayout): each room sits right past the door that leads to it, as in
             // Hollow Knight; no connecting lines, the doors show as short tabs across the one-tile gap.
-            var pos = MapLayout.Positions(zone);
+            var pos = zd.pos;
             float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
             foreach (var r in zone.rooms)
             {
@@ -288,34 +289,34 @@ namespace Nucleo.World
                 }
                 if (here) hereName = Loc.RoomName(r);
 
-                var grid = new RoomGrid(r.grid);
+                var rd = RoomData(r);
+                var grid = rd.grid;
                 Rect Cell(Rect cells) => new(rect.x + cells.xMin * s, rect.y + (grid.H - cells.yMax) * s, Mathf.Max(1f, cells.width * s), Mathf.Max(1f, cells.height * s));
-                foreach (var b in Blockers)
-                    foreach (var cells in grid.Groups(b.ch))
+                for (int bi = 0; bi < Blockers.Length; bi++)
+                    foreach (var g in rd.Groups(Blockers[bi].ch))
                     {
-                        string id = b.ch == 'M' ? "mech:G2-G8" : $"{r.id}:{b.ch}:{cells[0].x},{cells[0].y}";
-                        if (state.Flag(id)) continue;
-                        PixelUi.Fill(Cell(RoomGrid.Bounds(cells)), PixelUi.Hex(b.color)); // the colour of the thing in the world
+                        if (state.Flag(g.flag)) continue;
+                        PixelUi.Fill(Cell(g.bounds), PixelUi.Hex(Blockers[bi].color)); // the colour of the thing in the world
                     }
                 // Rest altars: a flame of core light on its stone.
-                foreach (var cells in grid.Groups('S'))
+                foreach (var g in rd.Groups('S'))
                 {
-                    var c = Cell(RoomGrid.Bounds(cells)).center;
+                    var c = Cell(g.bounds).center;
                     PixelUi.IconCentered(RestIcon(r.id), c.x, c.y);
                 }
                 // Veta Eco hondo: altars not yet taken show as small amber pips.
                 if (secrets)
-                    foreach (var cells in grid.Groups('K'))
-                        if (!state.Flag($"{r.id}:K:{cells[0].x},{cells[0].y}"))
+                    foreach (var g in rd.Groups('K'))
+                        if (!state.Flag(g.flag))
                         {
-                            var c = Cell(RoomGrid.Bounds(cells)).center;
+                            var c = Cell(g.bounds).center;
                             PixelUi.Pip(c.x - 2, c.y - 2, true);
                         }
                 // Boss still there: a shard of corruption.
-                if (r.boss && !state.Flag(r.id + ":boss"))
-                    foreach (var cells in grid.Groups('B'))
+                if (r.boss && !state.Flag(rd.bossFlag))
+                    foreach (var g in rd.Groups('B'))
                     {
-                        var c = Cell(RoomGrid.Bounds(cells)).center;
+                        var c = Cell(g.bounds).center;
                         PixelUi.IconCentered("map_guardian", c.x, c.y);
                     }
                 // The giant: his mossy head, blinking.
@@ -328,7 +329,7 @@ namespace Nucleo.World
             // Passages (design/progresion-y-mapa.md): a door pair the layout could not draw joined (a shortcut closing a
             // loop) gets the same small mark at both ends, each once its room is visited, so the link is readable.
             bool passages = false;
-            foreach (var m in MapLayout.Misaligned(zone, pos))
+            foreach (var m in zd.misaligned)
                 foreach (var (roomId, door) in new[] { (m.a, m.doorA), (m.b, m.doorB) })
                 {
                     if (!state.visited.Contains(roomId)) continue;
@@ -352,7 +353,7 @@ namespace Nucleo.World
             foreach (var b in Blockers)
             {
                 bool met = false;
-                foreach (var r in zone.rooms) if (state.visited.Contains(r.id) && System.Array.Exists(r.grid, row => row.IndexOf(b.ch) >= 0)) { met = true; break; }
+                foreach (var r in zone.rooms) if (state.visited.Contains(r.id) && RoomData(r).chars.IndexOf(b.ch) >= 0) { met = true; break; }
                 if (!met) continue;
                 PixelUi.Fill(new Rect(lx, ly + 3, 8, 8), PixelUi.Ink);
                 PixelUi.Fill(new Rect(lx + 1, ly + 4, 6, 6), PixelUi.Hex(b.color));
@@ -399,7 +400,8 @@ namespace Nucleo.World
         public WorldBlocks DrawWorldRooms(Rect well, IReadOnlyList<ZoneDef> world, GameState state, string currentRoom, bool marks)
         {
             var w = new WorldBlocks();
-            var byId = w.byId = WorldMap.Index(world);
+            var wd = WorldData(world);
+            var byId = w.byId = wd.byId;
             var zoneOf = w.zoneOf;
             foreach (var z in world) if (z?.rooms != null) foreach (var r in z.rooms) zoneOf[r.id] = z;
             var seen = new HashSet<string>();
@@ -409,7 +411,7 @@ namespace Nucleo.World
 
             // The whole world sets the scale (as in Hollow Knight: the map does not zoom as it fills in). A cell keeps the
             // as tall as fits, never taller than wide, at whole game pixels.
-            var b = WorldMap.Bounds(world);
+            var b = wd.bounds;
             if (b.width <= 0 || b.height <= 0) return null;
             var (cw, ch, ox, oy) = WorldMap.Layout(b, well);
             Rect Cells(RectInt r) => new(ox + (r.x - b.x) * cw, oy + (r.y - b.y) * ch, r.width * cw, r.height * ch);
@@ -419,13 +421,11 @@ namespace Nucleo.World
             w.Box = Box; w.ZoneColor = ZoneColor;
 
             // Doors: a bar across the gutter (or the whole gap, for a door in line further away) once either end is visited.
-            foreach (var l in WorldMap.Links(world))
+            foreach (var (l, fit, inside, insideB) in wd.links)
             {
                 bool va = state.visited.Contains(l.a), vb = state.visited.Contains(l.b);
                 if (!va && !vb) continue;
                 RoomDef ra = byId[l.a], rb = byId[l.b];
-                var (fit, _) = WorldMap.Classify(ra, rb, l);
-                var (inside, _) = WorldMap.DoorCells(ra, l.doorA, l.edge);
                 var dc = Cells(new RectInt(inside, Vector2Int.one));
                 if (fit == WorldMap.Fit.Meets || fit == WorldMap.Fit.Far)
                 {
@@ -442,10 +442,11 @@ namespace Nucleo.World
                 }
                 // A door the grid cannot join (a shortcut, a fall): the passage mark on the edge of each visited end.
                 if (!marks) continue;
-                foreach (var (room, door, edge, visited) in new[] { (ra, l.doorA, l.edge, va), (rb, l.doorB, Flip(l.edge), vb) })
+                for (int end = 0; end < 2; end++)
                 {
+                    var (room, cell, edge, visited) = end == 0 ? (ra, inside, l.edge, va) : (rb, insideB, Flip(l.edge), vb);
                     if (!visited) continue;
-                    var c = Cells(new RectInt(WorldMap.DoorCells(room, door, edge).inside, Vector2Int.one));
+                    var c = Cells(new RectInt(cell, Vector2Int.one));
                     var bx = Box(room);
                     var at = edge switch
                     {
@@ -493,7 +494,7 @@ namespace Nucleo.World
                     PixelUi.Fill(new Rect(box.xMax - 5, box.y + 1, 4, 4), PixelUi.Ink);
                     PixelUi.Fill(new Rect(box.xMax - 4, box.y + 2, 2, 2), corrupt);
                 }
-                if (marks && WorldMap.HasRest(r)) { string ic = RestIcon(r.id); PixelUi.IconCentered(ic, box.center.x, box.center.y); if (ic == "map_root") w.rootsShown = true; else w.rests = true; }
+                if (marks && RoomData(r).chars.IndexOf('S') >= 0) /* WorldMap.HasRest */ { string ic = RestIcon(r.id); PixelUi.IconCentered(ic, box.center.x, box.center.y); if (ic == "map_root") w.rootsShown = true; else w.rests = true; }
                 if (r.id == currentRoom)
                 {
                     w.hereName = Loc.RoomName(r);
@@ -571,6 +572,77 @@ namespace Nucleo.World
             MapLayout.Edge.Left => MapLayout.Edge.Right, MapLayout.Edge.Right => MapLayout.Edge.Left,
             MapLayout.Edge.Top => MapLayout.Edge.Bottom, MapLayout.Edge.Bottom => MapLayout.Edge.Top, _ => e,
         };
+
+        // Static data the zone page used to work out again on every GUI event (the rooms' layout, their marks): kept per
+        // zone and per room, which never change while the game runs (the state's flags are still read every time).
+        sealed class ZoneCache
+        {
+            public Dictionary<string, RoomDef> byId; public Dictionary<string, Vector2Int> pos;
+            public List<(string a, string doorA, string b, string doorB)> misaligned;
+        }
+
+        sealed class RoomCache
+        {
+            public RoomGrid grid; public string chars, bossFlag, id;
+            readonly Dictionary<char, List<(Rect bounds, string flag)>> groups = new();
+
+            // The 4-connected groups of ch, their cell bounds and their state flag (ids as the world writes them).
+            public List<(Rect bounds, string flag)> Groups(char ch)
+            {
+                if (groups.TryGetValue(ch, out var list)) return list;
+                list = new List<(Rect, string)>();
+                if (chars.IndexOf(ch) >= 0)
+                    foreach (var cells in grid.Groups(ch))
+                        list.Add((RoomGrid.Bounds(cells), ch == 'M' ? "mech:G2-G8" : $"{id}:{ch}:{cells[0].x},{cells[0].y}"));
+                groups[ch] = list;
+                return list;
+            }
+        }
+
+        readonly Dictionary<ZoneDef, ZoneCache> zoneData = new();
+
+        // The world page's static part: every room by id, the world's bounds and its door pairs (how each meets, the
+        // door cell inside each end), worked out once per world list.
+        sealed class WorldCache
+        {
+            public IReadOnlyList<ZoneDef> world; public int count; public Dictionary<string, RoomDef> byId; public RectInt bounds;
+            public List<(WorldMap.Link l, WorldMap.Fit fit, Vector2Int insideA, Vector2Int insideB)> links;
+        }
+
+        WorldCache worldData;
+
+        WorldCache WorldData(IReadOnlyList<ZoneDef> world)
+        {
+            if (worldData != null && ReferenceEquals(worldData.world, world) && worldData.count == world.Count) return worldData;
+            var c = new WorldCache { world = world, count = world.Count, byId = WorldMap.Index(world), bounds = WorldMap.Bounds(world), links = new() };
+            foreach (var l in WorldMap.Links(world))
+            {
+                RoomDef ra = c.byId[l.a], rb = c.byId[l.b];
+                c.links.Add((l, WorldMap.Classify(ra, rb, l).fit, WorldMap.DoorCells(ra, l.doorA, l.edge).inside, WorldMap.DoorCells(rb, l.doorB, Flip(l.edge)).inside));
+            }
+            return worldData = c;
+        }
+        readonly Dictionary<RoomDef, RoomCache> roomData = new();
+
+        ZoneCache ZoneData(ZoneDef zone)
+        {
+            if (zoneData.TryGetValue(zone, out var z)) return z;
+            z = new ZoneCache { byId = new Dictionary<string, RoomDef>(), pos = MapLayout.Positions(zone) };
+            foreach (var r in zone.rooms) z.byId[r.id] = r;
+            z.misaligned = MapLayout.Misaligned(zone, z.pos);
+            zoneData[zone] = z;
+            return z;
+        }
+
+        RoomCache RoomData(RoomDef r)
+        {
+            if (roomData.TryGetValue(r, out var c)) return c;
+            var set = new HashSet<char>();
+            foreach (var row in r.grid) foreach (char ch in row) set.Add(ch);
+            c = new RoomCache { grid = new RoomGrid(r.grid), chars = new string(System.Linq.Enumerable.ToArray(set)), bossFlag = r.id + ":boss", id = r.id };
+            roomData[r] = c;
+            return c;
+        }
 
         // The room's walkable space as white masks (rock transparent): the fill (a solid rim, a fainter inside, so the
         // shape reads), the rim cells that face up or left (lit) and the ones that face down or right (shaded).

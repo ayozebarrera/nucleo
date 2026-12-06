@@ -70,7 +70,7 @@ tour = rows(os.path.join(RUN, "recorrido.rooms.csv"))
 bosses = [r for b in ["G11", "B10", "M3", "F6", "L8", "R9", "N2"] for r in rows(os.path.join(RUN, f"jefe-{b}.rooms.csv"))]
 bosses += [r for b in ["G11", "B10", "F6"] for r in rows(os.path.join(RUN, f"activo-{b}.rooms.csv"))]
 vs = rows(os.path.join(RUN, "vsync-salas.rooms.csv")) + rows(os.path.join(RUN, "vsync-jefe.rooms.csv"))
-modals = rows(os.path.join(RUN, "pantallas-jefe.rooms.csv")) + rows(os.path.join(RUN, "pantallas-guardian.rooms.csv")) + rows(os.path.join(RUN, "pantallas-sala.rooms.csv"))
+modals = rows(os.path.join(RUN, "pantallas-jefe.rooms.csv")) + rows(os.path.join(RUN, "pantallas-guardian.rooms.csv")) + rows(os.path.join(RUN, "pantallas-forja.rooms.csv")) + rows(os.path.join(RUN, "pantallas-sala.rooms.csv"))
 title_rows = rows(os.path.join(RUN, "titulo.rooms.csv"))
 
 out.append("# Rendimiento: medidas (Apple M4, 16 GB)\n")
@@ -144,7 +144,7 @@ if modals:
     out.append("## Pantallas abiertas (pausa, mapa, inventario, opciones)\n")
     out.append("Cada pantalla se abre 4 s (la sección «+pantalla»), en las peleas con L8 y con G11 (esta solo desde la corrida `despues`) y en la sala G3.\n")
     out.append(table(modals) + "\n")
-    for name in ["pantallas-jefe", "pantallas-guardian", "pantallas-sala"]:
+    for name in ["pantallas-jefe", "pantallas-guardian", "pantallas-forja", "pantallas-sala"]:
         lp = os.path.join(RUN, name + ".log")
         if not os.path.exists(lp): continue
         snaps = [l.strip()[len("[Perf] modal "):] for l in open(lp, errors="replace") if l.startswith("[Perf] modal ")]

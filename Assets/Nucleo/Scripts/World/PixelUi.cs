@@ -905,8 +905,12 @@ namespace Nucleo.World
         /// wrap is computed on the whole text so words never jump lines while they appear. Returns the height used.
         /// </summary>
         public static float TextWrapped(Rect r, string s, Color c, int scale = 1, int maxChars = int.MaxValue, bool center = false, int lineGap = 1)
+            => TextLines(r, Wrap(s, (int)r.width, scale), c, scale, maxChars, center, lineGap);
+
+        /// <summary><see cref="TextWrapped"/> with the lines already wrapped (<see cref="Wrap"/> at r's width), for text
+        /// drawn every frame that seldom changes. Returns the height used.</summary>
+        public static float TextLines(Rect r, List<string> lines, Color c, int scale = 1, int maxChars = int.MaxValue, bool center = false, int lineGap = 1)
         {
-            var lines = Wrap(s, (int)r.width, scale);
             float y = r.y;
             int left = maxChars;
             foreach (var line in lines)

@@ -9,7 +9,7 @@
 #   activos    G11, B10 and F6 again with -nucleoBossWake 60: the pilot does not reach those three (they stay idle in "jefes"),
 #              so here the boss wakes at once and comes to the golem
 #   vsync      a few rooms and one boss at the real settings (vsync 1, 60 fps cap): is it locked at 60?
-#   pantallas  two boss fights (L8, G11) and a normal room (G3) with the pause, map, inventory and options opened and closed on a script
+#   pantallas  three boss fights (L8, G11, F6) and a normal room (G3) with the pause, map, inventory and options opened and closed on a script
 #              (-nucleoPerfModals): frame cost with each screen open, and whether the world advanced under it
 #   --perfil   instead of the above: a DEVELOPMENT build (tools/build/build-macos.sh --dev) records 120 frames of the deep profiler (every C# call)
 #              in a room (G3), a boss fight (L8) and the title, and the Editor (batch) lists who allocates and the costliest
@@ -107,9 +107,10 @@ if want vsync; then
 fi
 if want pantallas; then
   MODALS="6:pausa,10:-,14:mapa,18:-,22:inventario,26:-,30:opciones,34:-"
-  echo "pantallas (jefes L8 y G11, sala G3)"
+  echo "pantallas (jefes L8, G11 y F6, sala G3)"
   run pantallas-jefe 90 "${FIGHT[@]}" -nucleoRoom L8 -nucleoKeys "$(boss_keys L8)" -nucleoPerfLabel jefe- -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 38
   run pantallas-guardian 90 "${FIGHT[@]}" -nucleoRoom G11 -nucleoKeys "$(boss_keys G11)" -nucleoBossWake 60 -nucleoPerfLabel jefe- -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 38
+  run pantallas-forja 90 "${FIGHT[@]}" -nucleoRoom F6 -nucleoKeys "$(boss_keys F6)" -nucleoBossWake 60 -nucleoPerfLabel jefe- -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 38
   run pantallas-sala 90 -nucleoNewGame -nucleoInvulnerable -nucleoRoom G3 -nucleoKeys PURIFICAR -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 38
 fi
 python3 "$ROOT/tools/qa/rendimiento_informe.py" "$ROOT/production/qa/rendimiento" "$TAG"

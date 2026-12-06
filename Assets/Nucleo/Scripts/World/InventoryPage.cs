@@ -76,8 +76,37 @@ namespace Nucleo.World
         public void Draw(Rect panel, GameState state, VetaCatalog catalog, IReadOnlyList<ZoneDef> world)
         {
             if (shardTotal < 0) { shardTotal = Inventory.ShardTotal(world); bosses = Inventory.BossRooms(world); }
+            // The tiles and the completion are worked out again only when something they read changed (or the page was
+            // not drawn last frame): the world is stopped under the map, so most frames they are the same.
+            int frame = Time.frameCount;
+            bool reopened = frame - lastDrawFrame > 1;
+            lastDrawFrame = frame;
+            if (reopened || input == null || !sig.Matches(state, catalog, world, panel, Loc.Language))
+            {
+                sig.Take(state, catalog, world, panel, Loc.Language);
+                BuildTiles(panel, state, catalog, world);
+                chosenFor = -1;
+            }
+            if (wanted != null)
+            {
+                for (int k = 0; k < tiles.Count; k++)
+                    if (string.Equals(tiles[k].id, wanted, System.StringComparison.OrdinalIgnoreCase) || string.Equals(tiles[k].kind.ToString(), wanted, System.StringComparison.OrdinalIgnoreCase)) { sel = k; break; }
+                wanted = null;
+            }
+            if (sel < 0 || sel >= tiles.Count) sel = Mathf.Max(0, Inventory.Find(tiles, InvKind.Ability));
+            DrawPage(panel);
+        }
+
+        // What the page shows, from the state (Draw keeps it while nothing it reads changes).
+        InventoryInput input;
+        string done;
+        int lastDrawFrame = -10;
+        readonly StateSignature sig = new();
+
+        void BuildTiles(Rect panel, GameState state, VetaCatalog catalog, IReadOnlyList<ZoneDef> world)
+        {
             var loadout = catalog != null ? new VetaLoadout(state, catalog) : null;
-            var input = new InventoryInput
+            input = new InventoryInput
             {
                 state = state, progress = Progress,
                 slots = loadout?.Slots ?? 3, usedSlots = loadout?.UsedSlots ?? 0, maxSlots = catalog?.rules.maxSlots ?? 7,
@@ -91,19 +120,18 @@ namespace Nucleo.World
             (input.echoesSeen, input.echoTotal) = Nucleo.Gameplay.Trails.Count(state, world, Trails, TrailKind.Echo);
             tiles = Inventory.Build(input);
             Inventory.Layout(tiles, panel);
-            if (wanted != null)
-            {
-                for (int k = 0; k < tiles.Count; k++)
-                    if (string.Equals(tiles[k].id, wanted, System.StringComparison.OrdinalIgnoreCase) || string.Equals(tiles[k].kind.ToString(), wanted, System.StringComparison.OrdinalIgnoreCase)) { sel = k; break; }
-                wanted = null;
-            }
-            if (sel < 0 || sel >= tiles.Count) sel = Mathf.Max(0, Inventory.Find(tiles, InvKind.Ability));
+            done = Loc.T("inv.completion", Completion.Percent(state, world ?? new List<ZoneDef>(), catalog?.vetas.Length ?? 0));
+        }
+
+        void DrawPage(Rect panel)
+        {
 
             // The three columns, parted by carved lines.
             var (divL, divR) = Inventory.Dividers(panel);
             float top = panel.y + 48, bottom = panel.yMax - 14;
-            foreach (float dx in new[] { divL, divR })
+            for (int d = 0; d < 2; d++)
             {
+                float dx = d == 0 ? divL : divR;
                 PixelUi.Fill(new Rect(dx, top, 1, bottom - top), PixelUi.Ink);
                 PixelUi.Fill(new Rect(dx + 1, top, 1, bottom - top), PixelUi.Hex("3d3a33"));
             }
@@ -138,8 +166,9 @@ namespace Nucleo.World
             int powerRows = 0; foreach (var t in tiles) if (t.kind == InvKind.Ability) powerRows++;
             powerRows = (powerRows + 4) / 5;
             float bandY = Inventory.BandY(panel, powerRows), mid = Mathf.Round((divL + divR) / 2f);
-            foreach (float ly in new[] { bandY - 13, bandY + 2 * (Inventory.TileSize + Inventory.Gap) + 16 })
+            for (int li = 0; li < 2; li++)
             {
+                float ly = li == 0 ? bandY - 13 : bandY + 2 * (Inventory.TileSize + Inventory.Gap) + 16;
                 PixelUi.CarvedLine(divL + 24, ly, divR - divL - 48);
                 PixelUi.Crystal(mid - 3, ly - 3, true);
             }
@@ -148,7 +177,6 @@ namespace Nucleo.World
             PixelUi.TileCursor(tiles[sel].rect);
             DrawChosen(panel, divR, tiles[sel], input);
 
-            string done = Loc.T("inv.completion", Completion.Percent(state, world ?? new List<ZoneDef>(), catalog?.vetas.Length ?? 0));
             PixelUi.TextRight(panel.xMax - 16, panel.yMax - 22, done, PixelUi.Dim);
         }
 
@@ -161,6 +189,9 @@ namespace Nucleo.World
         }
 
         static readonly Color CrackWhite = PixelUi.Hex("fffbe3"), CrackEmber = PixelUi.Hex("8a4a26");
+        static readonly (int, int)[] Sealed = { (0, 0), (-1, 0), (1, 0), (0, -1), (0, 1) };
+        static readonly (int, int)[] Socket = { (0, -2), (-1, -1), (1, -1), (-2, 0), (2, 0), (-1, 1), (1, 1), (0, 2) };
+        static readonly (int, int)[] Cross = { (-1, 0), (1, 0), (0, -1), (0, 1) };
 
         // A crack on the golem's body at p: the veta set in it (a small lit gem), an open one (dark, an ember at its
         // heart) or a closed one (sealed in ink); the chosen slot's thread of light runs to it from the slot.
@@ -182,19 +213,19 @@ namespace Nucleo.World
             }
             if (t.kind == InvKind.LockedSlot)
             {
-                foreach (var (dx, dy) in new[] { (0, 0), (-1, 0), (1, 0), (0, -1), (0, 1) }) Px(dx, dy, PixelUi.Ink);
+                foreach (var (dx, dy) in Sealed) Px(dx, dy, PixelUi.Ink);
                 return;
             }
             // the socket: a 5 px ink diamond
-            foreach (var (dx, dy) in new[] { (0, -2), (-1, -1), (1, -1), (-2, 0), (2, 0), (-1, 1), (1, 1), (0, 2) }) Px(dx, dy, PixelUi.Ink);
+            foreach (var (dx, dy) in Socket) Px(dx, dy, PixelUi.Ink);
             if (t.kind == InvKind.Veta)
             {
-                foreach (var (dx, dy) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1) }) Px(dx, dy, chosen ? PixelUi.AmberLight : PixelUi.Amber);
+                foreach (var (dx, dy) in Cross) Px(dx, dy, chosen ? PixelUi.AmberLight : PixelUi.Amber);
                 Px(0, 0, CrackWhite);
             }
             else
             {
-                foreach (var (dx, dy) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1) }) Px(dx, dy, PixelUi.Ink);
+                foreach (var (dx, dy) in Cross) Px(dx, dy, PixelUi.Ink);
                 Px(0, 0, chosen ? PixelUi.Amber : CrackEmber);
             }
         }
@@ -252,6 +283,28 @@ namespace Nucleo.World
             else PixelUi.IconScaled(t.icon, box.center.x, box.center.y, 2, !t.owned);
             y = box.yMax + 8;
 
+            // The texts of the chosen tile, worked out once per choice (Loc, the key names, the wrapping).
+            if (chosenFor != sel || !ReferenceEquals(chosenTile, t) || chosenW != (int)w || chosenPad != DeviceGiantInput.UsingGamepad) Choose(t, (int)w);
+            bool hidden = chosenHidden;
+            foreach (var line in chosenName)
+            {
+                PixelUi.TextCentered(cx, y, line, hidden ? PixelUi.Dim : PixelUi.Amber);
+                y += PixelUi.LineHeight + 1;
+            }
+            y += 3;
+            PixelUi.CarvedLine(x0 + 10, y, w - 20);
+            PixelUi.Crystal(cx - 3, y - 3, hidden);
+            y += 9;
+            y += PixelUi.TextLines(new Rect(x0, y, w, 120), chosenDesc, hidden ? PixelUi.Dim : PixelUi.Bone, 1, int.MaxValue, true, 2);
+            if (chosenExtra != null) PixelUi.TextCentered(cx, y + 5, chosenExtra, PixelUi.AmberLight);
+        }
+
+        int chosenFor = -1, chosenW; InvTile chosenTile; bool chosenHidden, chosenPad; // chosenPad: the key names follow the device
+        List<string> chosenName, chosenDesc; string chosenExtra;
+
+        void Choose(InvTile t, int w)
+        {
+            chosenFor = sel; chosenTile = t; chosenW = w; chosenPad = DeviceGiantInput.UsingGamepad;
             bool hidden = !t.owned && (t.kind is InvKind.Ability or InvKind.KeyItem or InvKind.Memory or InvKind.Guardian || t.kind == InvKind.Trace && t.of == 0);
             string name = hidden ? Loc.T("inv.unknown.name") : t.kind == InvKind.Guardian && t.label != null ? Loc.Or(DataText.RoomKey(t.id), t.label) : t.label ?? Loc.T(t.textKey + ".name"), desc, extra = null;
             if (hidden) desc = Loc.T(t.kind == InvKind.Guardian ? "inv.guardian.none" : "inv.unknown.desc");
@@ -277,17 +330,10 @@ namespace Nucleo.World
                 default: desc = Loc.T(t.textKey + ".desc"); break;
             }
             desc = ControlKeys.Text(desc); // power texts name their keys as "{charge}", "{down} + {punch}"
-            foreach (var line in PixelUi.WrapBalanced(name, (int)w))
-            {
-                PixelUi.TextCentered(cx, y, line, hidden ? PixelUi.Dim : PixelUi.Amber);
-                y += PixelUi.LineHeight + 1;
-            }
-            y += 3;
-            PixelUi.CarvedLine(x0 + 10, y, w - 20);
-            PixelUi.Crystal(cx - 3, y - 3, hidden);
-            y += 9;
-            y += PixelUi.TextWrapped(new Rect(x0, y, w, 120), desc, hidden ? PixelUi.Dim : PixelUi.Bone, 1, int.MaxValue, true, 2);
-            if (extra != null) PixelUi.TextCentered(cx, y + 5, extra, PixelUi.AmberLight);
+            chosenHidden = hidden;
+            chosenName = PixelUi.WrapBalanced(name, w);
+            chosenDesc = PixelUi.Wrap(desc, w, 1);
+            chosenExtra = extra;
         }
     }
 }
