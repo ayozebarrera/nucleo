@@ -402,6 +402,480 @@
     "y": 0.25
    },
    "headPitch": -14
+  },
+  {
+   "name": "hookWind",
+   "frontHand": {
+    "x": -1.05,
+    "y": 1.65
+   },
+   "backHand": {
+    "x": 0.3,
+    "y": 0.45
+   },
+   "lean": 14,
+   "twist": -20,
+   "headPitch": 4,
+   "hipX": -0.06,
+   "crouch": -0.03,
+   "frontShoulder": {
+    "x": -0.08,
+    "y": 0.06
+   }
+  },
+  {
+   "name": "hookHit",
+   "frontHand": {
+    "x": 1.25,
+    "y": 1.15
+   },
+   "backHand": {
+    "x": -0.35,
+    "y": 0.3
+   },
+   "lean": -12,
+   "twist": 22,
+   "crouch": -0.08,
+   "hipX": 0.1,
+   "nearFoot": {
+    "x": 0.12,
+    "y": 0
+   },
+   "farToe": 18,
+   "frontShoulder": {
+    "x": 0.14,
+    "y": 0.02
+   },
+   "headPitch": -2
+  },
+  {
+   "name": "hookFollow",
+   "frontHand": {
+    "x": 1.0,
+    "y": 0.85
+   },
+   "backHand": {
+    "x": -0.4,
+    "y": 0.2
+   },
+   "lean": -15,
+   "twist": 26,
+   "crouch": -0.11,
+   "hipX": 0.12,
+   "nearFoot": {
+    "x": 0.12,
+    "y": 0
+   },
+   "farToe": 22,
+   "frontShoulder": {
+    "x": 0.12,
+    "y": -0.02
+   },
+   "headPitch": 2
+  },
+  {
+   "name": "backWind",
+   "backHand": {
+    "x": -0.85,
+    "y": 1.45
+   },
+   "frontHand": {
+    "x": 0.55,
+    "y": 0.75
+   },
+   "lean": 9,
+   "twist": 24,
+   "headPitch": 2,
+   "hipX": -0.04,
+   "backShoulder": {
+    "x": -0.08,
+    "y": 0.08
+   }
+  },
+  {
+   "name": "backHit",
+   "backHand": {
+    "x": 1.6,
+    "y": 1.25
+   },
+   "frontHand": {
+    "x": -0.4,
+    "y": 0.35
+   },
+   "lean": -13,
+   "twist": -26,
+   "crouch": -0.08,
+   "hipX": 0.1,
+   "nearFoot": {
+    "x": 0.08,
+    "y": 0
+   },
+   "nearToe": 16,
+   "backShoulder": {
+    "x": 0.16,
+    "y": 0.02
+   },
+   "headPitch": -2
+  },
+  {
+   "name": "backFollow",
+   "backHand": {
+    "x": 1.35,
+    "y": 0.95
+   },
+   "frontHand": {
+    "x": -0.5,
+    "y": 0.25
+   },
+   "lean": -16,
+   "twist": -30,
+   "crouch": -0.1,
+   "hipX": 0.12,
+   "nearFoot": {
+    "x": 0.08,
+    "y": 0
+   },
+   "nearToe": 20,
+   "backShoulder": {
+    "x": 0.12,
+    "y": 0
+   },
+   "headPitch": 2
+  },
+  {
+   "name": "smashWind",
+   "frontHand": {
+    "x": -0.35,
+    "y": 2.75
+   },
+   "backHand": {
+    "x": -0.45,
+    "y": 2.85
+   },
+   "lean": 15,
+   "crouch": 0.04,
+   "headPitch": -10,
+   "frontShoulder": {
+    "x": 0,
+    "y": 0.14
+   },
+   "backShoulder": {
+    "x": 0,
+    "y": 0.14
+   },
+   "hipX": -0.05,
+   "nearToe": 10,
+   "farToe": 10
+  },
+  {
+   "name": "smashHit",
+   "frontHand": {
+    "x": 1.2,
+    "y": 0.25
+   },
+   "backHand": {
+    "x": 1.3,
+    "y": 0.35
+   },
+   "frontHandZ": 0.25,
+   "backHandZ": -0.2,
+   "lean": -28,
+   "crouch": -0.26,
+   "headPitch": 10,
+   "hipX": 0.12,
+   "nearFoot": {
+    "x": 0.2,
+    "y": 0
+   },
+   "farToe": 20,
+   "frontShoulder": {
+    "x": 0.08,
+    "y": -0.06
+   },
+   "backShoulder": {
+    "x": 0.08,
+    "y": -0.06
+   }
+  },
+  {
+   "name": "smashFollow",
+   "frontHand": {
+    "x": 1.1,
+    "y": -0.05
+   },
+   "backHand": {
+    "x": 1.2,
+    "y": 0.05
+   },
+   "frontHandZ": 0.25,
+   "backHandZ": -0.2,
+   "lean": -32,
+   "crouch": -0.32,
+   "headPitch": 14,
+   "hipX": 0.12,
+   "nearFoot": {
+    "x": 0.2,
+    "y": 0
+   },
+   "farToe": 24,
+   "frontShoulder": {
+    "x": 0.08,
+    "y": -0.08
+   },
+   "backShoulder": {
+    "x": 0.08,
+    "y": -0.08
+   }
+  },
+  {
+   "name": "airWind",
+   "frontHand": {
+    "x": -0.95,
+    "y": 1.75
+   },
+   "backHand": {
+    "x": 0.2,
+    "y": 0.9
+   },
+   "lean": 12,
+   "twist": -16,
+   "legTuck": 14,
+   "headPitch": -2
+  },
+  {
+   "name": "airHit",
+   "frontHand": {
+    "x": 1.3,
+    "y": 0.95
+   },
+   "backHand": {
+    "x": -0.45,
+    "y": 0.7
+   },
+   "lean": -16,
+   "twist": 22,
+   "legTuck": 26,
+   "nearFoot": {
+    "x": 0.15,
+    "y": 0.1
+   },
+   "farFoot": {
+    "x": -0.1,
+    "y": 0.15
+   },
+   "frontShoulder": {
+    "x": 0.14,
+    "y": 0
+   }
+  },
+  {
+   "name": "airFollow",
+   "frontHand": {
+    "x": 1.05,
+    "y": 0.6
+   },
+   "backHand": {
+    "x": -0.5,
+    "y": 0.6
+   },
+   "lean": -18,
+   "twist": 24,
+   "legTuck": 24,
+   "nearFoot": {
+    "x": 0.15,
+    "y": 0.1
+   },
+   "farFoot": {
+    "x": -0.1,
+    "y": 0.15
+   }
+  },
+  {
+   "name": "hurtFront",
+   "lean": 24,
+   "crouch": -0.07,
+   "headPitch": -18,
+   "headYaw": 12,
+   "frontHand": {
+    "x": -0.25,
+    "y": 0.95
+   },
+   "backHand": {
+    "x": -0.35,
+    "y": 0.8
+   },
+   "hipX": -0.1,
+   "nearFoot": {
+    "x": -0.18,
+    "y": 0.04
+   },
+   "twist": -10,
+   "frontShoulder": {
+    "x": -0.04,
+    "y": 0.1
+   },
+   "backShoulder": {
+    "x": -0.04,
+    "y": 0.1
+   }
+  },
+  {
+   "name": "hurtBack",
+   "lean": -24,
+   "crouch": -0.1,
+   "headPitch": 18,
+   "headYaw": 10,
+   "frontHand": {
+    "x": 0.45,
+    "y": 0.45
+   },
+   "backHand": {
+    "x": 0.5,
+    "y": 0.35
+   },
+   "hipX": 0.12,
+   "farFoot": {
+    "x": 0.18,
+    "y": 0.04
+   },
+   "twist": 10,
+   "frontShoulder": {
+    "x": 0.05,
+    "y": 0.08
+   },
+   "backShoulder": {
+    "x": 0.05,
+    "y": 0.08
+   }
+  },
+  {
+   "name": "deathHit",
+   "lean": 22,
+   "crouch": -0.05,
+   "headPitch": -20,
+   "headYaw": 14,
+   "frontHand": {
+    "x": -0.25,
+    "y": 1.05
+   },
+   "backHand": {
+    "x": -0.35,
+    "y": 0.95
+   },
+   "hipX": -0.08,
+   "twist": -8
+  },
+  {
+   "name": "deathBuckle",
+   "lean": 6,
+   "crouch": -0.42,
+   "headPitch": 10,
+   "headYaw": 6,
+   "frontHand": {
+    "x": 0.15,
+    "y": -0.05
+   },
+   "backHand": {
+    "x": 0.05,
+    "y": -0.05
+   },
+   "hipX": -0.04,
+   "nearFoot": {
+    "x": 0.08,
+    "y": 0
+   },
+   "farToe": 12
+  },
+  {
+   "name": "deathHand",
+   "lean": -26,
+   "crouch": -0.52,
+   "headPitch": 22,
+   "frontHand": {
+    "x": 0.55,
+    "y": -0.45
+   },
+   "backHand": {
+    "x": 0.1,
+    "y": -0.15
+   },
+   "hipX": 0.04,
+   "nearFoot": {
+    "x": 0.08,
+    "y": 0
+   },
+   "farToe": 16,
+   "frontShoulder": {
+    "x": 0.06,
+    "y": -0.08
+   }
+  },
+  {
+   "name": "riseKneel",
+   "lean": -20,
+   "crouch": -0.34,
+   "headPitch": 12,
+   "frontHand": {
+    "x": 0.4,
+    "y": -0.35
+   },
+   "backHand": {
+    "x": 0.1,
+    "y": -0.05
+   },
+   "farToe": 14
+  },
+  {
+   "name": "riseUp",
+   "lean": 6,
+   "crouch": 0.03,
+   "headPitch": -12,
+   "frontShoulder": {
+    "x": 0,
+    "y": 0.12
+   },
+   "backShoulder": {
+    "x": 0,
+    "y": 0.12
+   },
+   "frontHand": {
+    "x": -0.1,
+    "y": 0.15
+   },
+   "backHand": {
+    "x": -0.1,
+    "y": 0.15
+   }
+  },
+  {
+   "name": "shakeA",
+   "twist": 12,
+   "headYaw": 14,
+   "headPitch": 2,
+   "frontHand": {
+    "x": 0.15,
+    "y": 0.1
+   },
+   "backHand": {
+    "x": -0.15,
+    "y": 0.05
+   },
+   "hipX": 0.03
+  },
+  {
+   "name": "shakeB",
+   "twist": -10,
+   "headYaw": -12,
+   "headPitch": 4,
+   "frontHand": {
+    "x": -0.15,
+    "y": 0.05
+   },
+   "backHand": {
+    "x": 0.15,
+    "y": 0.1
+   },
+   "hipX": -0.03
   }
  ],
  "clips": [
@@ -564,6 +1038,149 @@
      "ease": "inOut"
     }
    ]
+  },
+  {
+   "name": "death",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.06,
+     "pose": "deathHit",
+     "ease": "out"
+    },
+    {
+     "t": 0.24,
+     "pose": "deathBuckle",
+     "ease": "in"
+    },
+    {
+     "t": 0.42,
+     "pose": "deathHand",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.7,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "uncurl",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.22,
+     "pose": "riseKneel",
+     "ease": "out"
+    },
+    {
+     "t": 0.46,
+     "pose": "riseUp",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.6,
+     "pose": "shakeA",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.72,
+     "pose": "shakeB",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.84,
+     "pose": "shakeA",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.0,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
   }
- ]
+ ],
+ "combat": {
+  "combo": [
+   {
+    "name": "hook",
+    "wind": "hookWind",
+    "hit": "hookHit",
+    "follow": "hookFollow",
+    "windShare": 0.55,
+    "followIn": 0.06,
+    "settle": 0.22,
+    "heavy": false
+   },
+   {
+    "name": "backhand",
+    "wind": "backWind",
+    "hit": "backHit",
+    "follow": "backFollow",
+    "windShare": 0.55,
+    "followIn": 0.06,
+    "settle": 0.22,
+    "heavy": false
+   },
+   {
+    "name": "smash",
+    "wind": "smashWind",
+    "hit": "smashHit",
+    "follow": "smashFollow",
+    "windShare": 0.55,
+    "followIn": 0.08,
+    "settle": 0.32,
+    "heavy": true
+   }
+  ],
+  "air": {
+   "name": "air",
+   "wind": "airWind",
+   "hit": "airHit",
+   "follow": "airFollow",
+   "windShare": 0.55,
+   "followIn": 0.06,
+   "settle": 0.2,
+   "heavy": false
+  },
+  "chainWindow": 0.4,
+  "heavyHitstop": 0.07,
+  "hitShake": 0.03,
+  "heavyShake": 0.06,
+  "hurtFront": "hurtFront",
+  "hurtBack": "hurtBack",
+  "hurtIn": 0.04,
+  "hurtTime": 0.3,
+  "death": "death",
+  "deathCurlFrom": 0.32,
+  "deathCurled": 0.62,
+  "deathThud": 0.5,
+  "deathHold": 0.3
+ },
+ "curl": {
+  "lean": -48,
+  "crouch": -0.55,
+  "headPitch": 16,
+  "frontHand": {
+   "x": 0.55,
+   "y": -0.95
+  },
+  "backHand": {
+   "x": 0.35,
+   "y": -0.95
+  },
+  "uncurl": "uncurl",
+  "open": 0.42,
+  "fast": 3
+ }
 }
