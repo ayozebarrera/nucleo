@@ -42,11 +42,15 @@ namespace Nucleo.Tests
         {
             var c = Shipped();
             Assert.Less(c.stepHeight, HeroJump - 0.5f, "floor → drum in one jump, with room");
-            Assert.Less(c.pillarHeight - c.stepHeight, HeroJump - 0.5f, "drum → column top in one jump");
-            Assert.Greater(c.pillarHeight, HeroJump, "not from the floor: the drum is the step");
-            Assert.Greater(c.pillarHeight + HeroJump, c.height + 0.5f, "from the top a jump clears his head");
+            Assert.Less(c.ledgeHeight - c.stepHeight, HeroJump - 0.5f, "drum → stump in one jump");
+            Assert.Less(c.pillarHeight - c.ledgeHeight, HeroJump - 0.5f, "stump → column top in one jump");
+            Assert.Greater(c.ledgeHeight, HeroJump, "not from the floor: the drum is the first step");
+            Assert.Greater(c.pillarHeight - c.stepHeight, HeroJump, "nor from the drum: the stump is the second");
+            Assert.Greater(c.pillarHeight, c.height, "the top is over his head: the hero drops onto it");
+            Assert.Greater(c.ledgeHeight + HeroJump, c.height + 0.5f, "a jump off the stump clears it too");
             Assert.Greater(c.pillarWidth, HeroW, "the top holds the golem");
-            Assert.Greater(c.stepWidth, HeroW, "and so does the drum");
+            Assert.Greater(c.ledgeWidth, HeroW, "so does the stump");
+            Assert.Greater(c.stepWidth, HeroW, "and the drum");
             Assert.GreaterOrEqual(c.stunTime, 1.2f); Assert.LessOrEqual(c.stunTime, 1.5f);
             Assert.AreEqual(2f, c.stunMult, 1e-4f);
         }
@@ -126,7 +130,7 @@ namespace Nucleo.Tests
 
         // ------------------------------------------------------------------ standing support
         [Test]
-        public void Hero_StandsOnTheColumnTop_NotOnTheFloorOrTheDrum()
+        public void Hero_StandsOnTheColumnTop_NotOnTheFloorOrTheSteps()
         {
             var c = Shipped();
             var b = Phase2Up(c);
@@ -135,12 +139,19 @@ namespace Nucleo.Tests
             Assert.IsTrue(set.OnTop(0, x, c.pillarHeight, HeroHalf));
             Assert.IsTrue(set.OnTop(0, x + c.pillarWidth * 0.5f + HeroHalf * 0.4f, c.pillarHeight + 0.1f, HeroHalf), "on the edge");
             Assert.IsFalse(set.OnTop(0, x, 0f, HeroHalf), "at its foot");
-            Assert.IsFalse(set.OnTop(0, x + c.pillarWidth * 0.5f + c.stepWidth * 0.5f, c.stepHeight, HeroHalf), "on the drum");
+            Assert.IsFalse(set.OnTop(0, x + c.pillarWidth * 0.5f + c.ledgeWidth * 0.5f, c.ledgeHeight, HeroHalf), "on the stump");
+            Assert.IsFalse(set.OnTop(0, x + c.pillarWidth * 0.5f + c.ledgeWidth + c.stepWidth * 0.5f, c.stepHeight, HeroHalf), "on the drum");
             Assert.AreEqual(0, set.HeroOnTop(x, c.pillarHeight, HeroHalf));
-            var col = set.Column(0); var step = set.Step(0);
+            var col = set.Column(0); var ledge = set.Ledge(0); var step = set.Step(0);
             Assert.AreEqual(c.pillarHeight, col.yMax, 1e-4f);
+            Assert.AreEqual(c.ledgeHeight, ledge.yMax, 1e-4f);
             Assert.AreEqual(c.stepHeight, step.yMax, 1e-4f);
-            Assert.AreEqual(col.xMax, step.xMin, 1e-4f, "the drum leans on the column");
+            Assert.AreEqual(col.xMax, ledge.xMin, 1e-4f, "the stump leans on the column");
+            Assert.AreEqual(ledge.xMax, step.xMin, 1e-4f, "the drum lies against the stump");
+            var (fa, fb) = set.Footprint(0);
+            Assert.AreEqual(col.xMin, fa, 1e-4f); Assert.AreEqual(step.xMax, fb, 1e-4f);
+            var right = set.Step(1);
+            Assert.AreEqual(set.Ledge(1).xMin, right.xMax, 1e-4f, "the right pillar's steps face left, toward the middle");
         }
 
         [Test]
@@ -152,7 +163,8 @@ namespace Nucleo.Tests
             for (int i = 0; i < 60 * 4; i++)
             {
                 b.Tick(Dt, 57f);
-                if (b.State is WardenState.Walk or WardenState.CrackApproach) Assert.LessOrEqual(b.X, a - c.bodyWidth * 0.5f + 1e-3f);
+                // a wall while it stands (hiding behind it makes him crack it; once it is down he walks on)
+                if (b.Pillars.Pillars[1].Solid && b.State is WardenState.Walk or WardenState.CrackApproach) Assert.LessOrEqual(b.X, a - c.bodyWidth * 0.5f + 1e-3f);
             }
             var b2 = Phase2Up(c, 45f); b2.Forced = WardenAttack.BeamLow;
             Until(() => b2.State == WardenState.Beam, () => b2.Tick(Dt, 38f));
@@ -290,7 +302,7 @@ namespace Nucleo.Tests
         public void TheHeroJumpsDown_TheCrackIsCalledOff()
         {
             var c = Shipped();
-            var b = Phase2Up(c, 36f);
+            var b = Phase2Up(c, 38f);
             float x = c.pillarSpots[1];
             Until(() => b.State == WardenState.CrackApproach, () => b.Tick(Dt, x, c.pillarHeight, HeroHalf));
             b.Tick(Dt, 44f, 0f, HeroHalf);

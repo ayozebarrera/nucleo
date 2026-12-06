@@ -39,7 +39,12 @@ namespace Nucleo.World
         WardenBrain brain;
         BakedModel model;
         BakedPlayer anim;
-        Transform pose, yaw, modelT, beamT, lineT, circleT, shieldPin, shieldT;
+        Transform pose, yaw, modelT, beamT, lineT, circleT, shieldPin, shieldT, eyeT;
+        // the beam's charge (BuildCharge): the eye's light, the gathering star at the muzzle, the aiming line, the motes
+        Transform eyeGlow, starGlow, aimCore, aimOuter;
+        Material eyeLight, starLight, aimLight, moteLight;
+        readonly List<(Transform t, Vector3 from, float t0, float dur)> motes = new();
+        float moteT, aimFlick = 1f, aimFlickT;
         BoxCollider col;
         IReadOnlyDictionary<string, TextAsset> models;
         static readonly Dictionary<string, List<ObjLoader.Part>> meshCache = new();
@@ -59,7 +64,9 @@ namespace Nucleo.World
         sealed class Pillar
         {
             public Transform t, body, floorMark, crack; public Material m; public float x, warnT = -1f, pulseT = -1f, fxT, debrisT;
-            public Transform burst; public bool hit; public BoxCollider colCol, stepCol; public int side, index;
+            public Transform burst; public bool hit; public BoxCollider colCol, ledgeCol, stepCol; public int side, index;
+            /// <summary>The three pieces (column, stump, drum), each risen by its own height (its top meets its solid).</summary>
+            public readonly List<(Transform t, float h)> pieces = new();
             public WardenPillarPhase last = WardenPillarPhase.Down;
             public readonly List<Transform> seams = new(), floorSeams = new();
         }
@@ -277,6 +284,7 @@ namespace Nucleo.World
                 if (eyeV >= 0)
                 {
                     var eye = Pin(eyeV, -1, Quaternion.identity);
+                    eyeT = eye;
                     Put(eye, "Pebble_Round_1", new Vector3(0.64f, 0.2f, 0.42f), new Vector3(0f, 0.06f, 0f), Quaternion.identity, lens);
                     Put(eye, "rock_tallC", new Vector3(0.09f, 0.1f, 0.36f), new Vector3(0f, 0.14f, 0f), Quaternion.identity, joints);
                 }
@@ -330,13 +338,7 @@ namespace Nucleo.World
             go.AddComponent<MeshFilter>().sharedMesh = BeamMesh(4301, 1f, 0.5f);
             go.AddComponent<MeshRenderer>().sharedMaterial = rune;
             go.SetActive(false);
-            lineT = new GameObject("RuneLine").transform;
-            // the warning: a row of standing magenta rune shards as tall as the beam, at its height, lit one after another from the lens to the
-            // wall (as the Sombra's and the Capataz's marks: glowing stones that pulse), never a thin turquoise line
-            for (int i = 0; i < WarnStones; i++)
-                Put(lineT, "rock_tallC", new Vector3(0.3f, cfg.beamThickness * 0.9f, 0.3f), new Vector3((i + 0.5f) * WarnStep, 0f, 0f),
-                    Quaternion.Euler(0f, 47f * i, i % 2 == 0 ? 12f : -12f), warn);
-            lineT.gameObject.SetActive(false);
+            BuildCharge();
             // the landing circle: a ring of rune stones on the floor
             circleT = new GameObject("RuneCircle").transform;
             for (int i = 0; i < 8; i++)
@@ -349,7 +351,7 @@ namespace Nucleo.World
             foreach (float sx in new[] { -0.5f, 0f, 0.5f })
                 Put(circleT, "rock_tallC", new Vector3(0.22f, sx == 0f ? 0.5f : 0.8f, 0.22f), new Vector3(sx * cfg.leapLandWidth, 0f, -0.9f), Quaternion.Euler(0f, 0f, -sx * 30f), rune, true);
             circleT.gameObject.SetActive(false);
-            live.Add(beamT.gameObject); live.Add(lineT.gameObject); live.Add(circleT.gameObject);
+            live.Add(beamT.gameObject); live.Add(circleT.gameObject);
         }
 
         /// <summary>A rune beam along +x, length 1 (scaled), radius r, its section wavering along the length.</summary>
@@ -377,27 +379,150 @@ namespace Nucleo.World
             return ProcMesh.Flat(verts, tris, "RuneBeam");
         }
 
-        const int WarnStones = 40;
-        const float WarnStep = 1.1f;
+        // ------------------------------------------------------------------ the beam's charge-up (its tell)
+        // Short and readable at the game's zoom (Ritmo del juego): the eye's own light swells (grown from the eye's almond
+        // shape in flat steps, luces-emisor; never a disc), rune motes stream in to the muzzle where a ragged star of light
+        // gathers, and a thin aiming line runs the beam's path to the wall, flickering; in the last quarter it steadies and
+        // thickens toward the beam's own height. Then the beam.
+        static readonly EmitterLightDef ChargeDef = new()
+        {
+            kind = "warden-charge", steps = new[] { 0.05f, 0.14f, 0.3f }, gains = new[] { 0.55f, 0.3f, 0.15f }, intensity = 1f, rhythm = "steady",
+        };
+        static readonly EmitterLightDef EyeDef = new()
+        {
+            kind = "warden-eye", steps = new[] { 0.03f, 0.07f, 0.13f }, gains = new[] { 0.6f, 0.3f, 0.15f }, intensity = 1f, rhythm = "steady",
+        };
+        const int Motes = 16;
+        const float AimThin = 0.06f;
 
-        // The warning row: placed as the beam, its stones lit outward over the first third of the telegraph, then pulsing
-        // faster as it comes (the same beat as the Sombra's marks).
-        void PlaceWarn(float k)
+        void BuildCharge()
+        {
+            var sh = Shader.Find("Nucleo/Light");
+            if (sh == null) { Debug.LogWarning("[Warden] no Nucleo/Light shader: no beam charge"); return; }
+            var baseM = new Material(sh);
+            eyeLight = EmitterLight.Material(baseM, "7fe8da", ChargeDef);
+            starLight = EmitterLight.Material(baseM, "a6eedf", ChargeDef);
+            moteLight = EmitterLight.Material(baseM, "c0f8f0", ChargeDef);
+            aimLight = EmitterLight.Material(baseM, "f070e8", ChargeDef);
+            lineT = new GameObject("BeamCharge").transform;
+            live.Add(lineT.gameObject);
+            // the eye: an almond with long horizontal tips (the carved eye's slit, blazing)
+            var eye = new Vector2[20];
+            for (int i = 0; i < eye.Length; i++)
+            {
+                float a = i / (float)eye.Length * Mathf.PI * 2f, c = Mathf.Abs(Mathf.Cos(a)), sn = Mathf.Abs(Mathf.Sin(a));
+                // a slit with long thin flares to the sides and two short ones up and down (a glint, not a disc)
+                float r = 0.06f + 0.5f * Mathf.Pow(c, 14f) + 0.16f * Mathf.Pow(sn, 30f);
+                eye[i] = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+            }
+            eyeGlow = LightPart("EyeCharge", EmitterLight.Glow(eye, Vector2.zero, EyeDef, Vector2.zero), eyeLight);
+            // the muzzle: a ragged star, long along the beam's axis, uneven arms (no ring, no disc)
+            float[] arm = { 0.95f, 0.22f, 0.5f, 0.16f, 0.62f, 0.2f, 0.42f, 0.25f, 0.8f, 0.18f, 0.55f, 0.15f, 0.38f, 0.24f, 0.6f, 0.17f };
+            var star = new Vector2[arm.Length];
+            for (int i = 0; i < arm.Length; i++)
+            {
+                float a = i / (float)arm.Length * Mathf.PI * 2f;
+                star[i] = new Vector2(Mathf.Cos(a) * 1.25f, Mathf.Sin(a) * 0.8f) * arm[i];
+            }
+            starGlow = LightPart("MuzzleCharge", EmitterLight.Glow(star, Vector2.zero, ChargeDef, Vector2.zero), starLight);
+            // the aiming line: a flat strip along +x (length 1, height 1, scaled), a brighter core over a dimmer band
+            var strip = new[] { new Vector2(0f, -0.5f), new Vector2(0.5f, -0.5f), new Vector2(1f, -0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f) };
+            aimOuter = LightPart("AimBand", EmitterLight.Flat(strip, new Vector2(0.5f, 0f), Vector2.zero, 0.3f), aimLight);
+            aimCore = LightPart("AimLine", EmitterLight.Flat(strip, new Vector2(0.5f, 0f), Vector2.zero, 1f), aimLight);
+            // the motes: thin needles of light, pointed along their flight
+            var needle = new[] { new Vector2(0.5f, 0f), new Vector2(-0.1f, 0.09f), new Vector2(-0.5f, 0f), new Vector2(-0.1f, -0.09f) };
+            var nm = EmitterLight.Flat(needle, Vector2.zero, Vector2.zero, 1f);
+            for (int i = 0; i < Motes; i++) motes.Add((LightPart("Mote", nm, moteLight), Vector3.zero, -1f, 0f));
+            lineT.gameObject.SetActive(false);
+        }
+
+        Transform LightPart(string name, Mesh mesh, Material mat)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(lineT, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go.transform;
+        }
+
+        Vector3 Muzzle()
         {
             var r = brain.BeamRect(floorY);
-            float x0 = brain.Facing > 0 ? r.xMin : r.xMax;
-            lineT.position = new Vector3(x0, r.center.y, -1.2f);
-            lineT.rotation = Quaternion.Euler(0f, brain.Facing > 0 ? 0f : 180f, 0f);
-            lineT.localScale = Vector3.one;
-            float shown = r.width * Mathf.Clamp01(k * 3f);
-            for (int i = 0; i < lineT.childCount && i < WarnStones; i++)
+            return new Vector3(brain.Facing > 0 ? r.xMin : r.xMax, r.center.y, -1.3f);
+        }
+
+        // k: the tell's progress (0-1); fire: the first instant of the beam (the star flashes and goes).
+        void PlaceCharge(float k, bool fire)
+        {
+            float dt = Time.deltaTime;
+            var r = brain.BeamRect(floorY);
+            var o = Muzzle();
+            int f = brain.Facing;
+            // the eye
+            var ep = eyeT != null ? eyeT.position : LensPos();
+            eyeGlow.position = new Vector3(ep.x, ep.y, ep.z - 0.45f);
+            eyeGlow.rotation = Quaternion.identity;
+            float ek = fire ? 1f : k;
+            eyeGlow.localScale = new Vector3(0.5f + 0.9f * ek, 0.6f + 0.5f * ek, 1f);
+            eyeLight.SetFloat("_Intensity", fire ? 1.6f : 0.35f + 1.25f * k);
+            // the star at the muzzle: grows with the charge, its arms twitching in steps
+            float step = Mathf.Floor(life * 22f);
+            starGlow.position = o + new Vector3(0f, 0f, -0.05f);
+            starGlow.rotation = Quaternion.Euler(0f, 0f, (ProcMesh.Hash((int)step, 3, 5, 9) * 10f) + (f > 0 ? 0f : 180f));
+            float sk = fire ? 1.6f : 0.3f + 1.1f * k * k;
+            starGlow.localScale = new Vector3(sk, sk * (0.9f + 0.1f * ProcMesh.Hash((int)step, 4, 5, 9)), 1f);
+            starLight.SetFloat("_Intensity", fire ? 2.2f : 0.6f + 1.4f * k);
+            // the aiming line: runs out to the wall in the first fifth, flickers, then steadies and thickens before the shot
+            float len = r.width * Mathf.Clamp01(k / 0.2f);
+            float thick = AimThin;
+            const float Steady = 0.72f;
+            aimFlickT -= dt;
+            if (aimFlickT <= 0f) { aimFlickT = 0.045f; aimFlick = 0.25f + 0.75f * Mathf.Abs(ProcMesh.Hash((int)(life * 100f), 7, 1, 9)); }
+            float inten = k < Steady ? aimFlick : 1.3f;
+            if (k >= Steady) { float u = (k - Steady) / (1f - Steady); thick = Mathf.Lerp(AimThin, cfg.beamThickness * 0.38f, u * u); }
+            bool aim = !fire && len > 0.05f;
+            aimCore.gameObject.SetActive(aim); aimOuter.gameObject.SetActive(aim);
+            if (aim)
             {
-                var s = lineT.GetChild(i);
-                float x = (i + 0.5f) * WarnStep;
-                bool on = x <= shown;
-                s.gameObject.SetActive(on);
-                if (on) s.localScale = Vector3.one * (0.75f + 0.25f * k + 0.2f * Mathf.Sin(life * (10f + 18f * k) - i * 0.7f));
+                aimCore.position = o; aimOuter.position = o + new Vector3(0f, 0f, 0.02f);
+                aimCore.rotation = aimOuter.rotation = Quaternion.Euler(0f, 0f, f > 0 ? 0f : 180f);
+                aimCore.localScale = new Vector3(len, thick, 1f);
+                aimOuter.localScale = new Vector3(len, thick * 3.2f + 0.08f, 1f);
+                aimLight.SetFloat("_Intensity", inten);
             }
+            // the motes stream in to the muzzle, faster as it comes
+            moteT -= dt;
+            if (!fire && k < 0.92f && moteT <= 0f)
+            {
+                moteT = Mathf.Lerp(0.07f, 0.025f, k);
+                for (int i = 0; i < motes.Count; i++)
+                {
+                    if (motes[i].t0 >= 0f) continue;
+                    int h = (int)(life * 997f) + i;
+                    // from behind and above the muzzle (never out of the floor), at 1.3-2.4 m
+                    float a = Mathf.Lerp(-0.35f, Mathf.PI + 0.35f, Mathf.Abs(ProcMesh.Hash(h, 1, 2, 9)));
+                    float d = 1.3f + 1.1f * Mathf.Abs(ProcMesh.Hash(h, 2, 2, 9));
+                    var from = o + new Vector3(Mathf.Cos(a) * d - f * 0.4f, Mathf.Sin(a) * d * 0.8f, 0f);
+                    motes[i] = (motes[i].t, from, life, 0.2f + 0.08f * Mathf.Abs(ProcMesh.Hash(h, 3, 2, 9)));
+                    break;
+                }
+            }
+            for (int i = 0; i < motes.Count; i++)
+            {
+                var (t, from, t0, dur) = motes[i];
+                if (t0 < 0f) { t.gameObject.SetActive(false); continue; }
+                float u = (life - t0) / dur;
+                if (u >= 1f || fire) { motes[i] = (t, from, -1f, 0f); t.gameObject.SetActive(false); continue; }
+                float e = u * u; // accelerating in
+                var at = Vector3.Lerp(from, o, e);
+                var dir = o - from;
+                t.gameObject.SetActive(true);
+                t.position = at;
+                t.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+                t.localScale = new Vector3(0.5f + 0.9f * u * (1f - 0.6f * u), 1f, 1f);
+            }
+            moteLight.SetFloat("_Intensity", 1.2f + 0.8f * k);
         }
 
         void PlaceBeam(Transform t, float thickness, float k)
@@ -579,6 +704,7 @@ namespace Nucleo.World
             live.Clear();
             pillars.Clear();
             beamT = lineT = circleT = null;
+            motes.Clear();
         }
 
         void Sfx(string name, float volume) => Nucleo.Audio.NucleoAudio.Current?.Play(name, transform.position, volume);
@@ -747,7 +873,6 @@ namespace Nucleo.World
                     anim.Play("Idle", true); anim.Speed = 0.3f;
                     lensGlow = 0.3f + 0.7f * k; glow = 0.4f * k; targetLean = brain.BeamHigh ? -4f * k : 8f * k;
                     showLine = true;
-                    Sparks(0.2f - 0.12f * k, LensPos());
                     break;
                 case WardenState.Beam:
                     lensGlow = 1.3f; glow = 0.8f; targetLean = brain.BeamHigh ? -4f : 8f;
@@ -831,8 +956,9 @@ namespace Nucleo.World
         {
             if (lineT != null)
             {
-                lineT.gameObject.SetActive(line);
-                if (line) PlaceWarn(k);
+                bool fire = lastState == WardenState.Beam && brain.StateTime < 0.1f;
+                lineT.gameObject.SetActive(line || fire);
+                if (line || fire) PlaceCharge(fire ? 1f : k, fire);
             }
             if (beamT != null)
             {
@@ -921,54 +1047,70 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ phase 2: rune pillars (platforms)
-        // Each pillar: a carved column with a capital slab on top (the standable top) and a fallen drum at its foot toward
-        // the middle of the arena (the step up), built once; it lives under the floor while down and grinds up out of it.
-        // Its two solid boxes follow the brain's rects (WardenPillarSet). Tells: the floor cracks with rune light and spurts
-        // dust before a rise; cracks race up the column before it crumbles.
+        // Each pillar: a tall fluted ruin column of the stone people (the Ruinas background's own: worn plinth, entasis,
+        // flutes) with its capital's square slab as the standable top, over his head; against it the broken stump of a
+        // second column and beyond that a loose drum: the stair toward the middle of the arena, its two treads lit by a
+        // rune groove under the rim so the climb reads at a glance. Built once; it lives under the floor while down and
+        // grinds up out of it. Its solid boxes follow the brain's rects (WardenPillarSet). Tells: the floor cracks with rune
+        // light and spurts dust before a rise; cracks race up the column before it crumbles.
         void OnPillarsRise(float[] xs)
         {
             Debug.Log($"[Warden] pillars rise {string.Join(",", Array.ConvertAll(xs, v => v.ToString("F1")))}");
             var set = brain.Pillars;
             for (int i = 0; i < xs.Length; i++)
             {
-                var m = Carved("4f4b52", "77716a", "9d9581", "c4baa0", 0.7f);
+                // the stone people's worn stone, its rune lines faint at rest (they light for the pulse and the crack): busy
+                // turquoise lines all over read as noise at the game's zoom
+                var m = Carved("4f4b52", "77716a", "9d9581", "c4baa0", 0.2f);
                 var root = new GameObject("RunePillar").transform;
                 root.position = new Vector3(xs[i], floorY, Z);
                 var p = new Pillar { t = root, m = m, x = xs[i], index = i, side = set != null && i < set.Count ? set.Pillars[i].StepSide : 1 };
                 p.body = new GameObject("Body").transform; p.body.SetParent(root, false);
-                float w = cfg.pillarWidth, h = cfg.pillarHeight, cap = 0.32f;
-                // the column (Kenney's carved pillar: plinth, shaft, mouldings) and its capital slab: the top he stands on
-                Put(p.body, "pillar-stone", new Vector3(w * 0.82f, h - cap + 0.05f, w * 0.82f), Vector3.zero, Quaternion.Euler(0f, 15f + 20f * i, 0f), m, true);
-                Put(p.body, "stone_largeA", new Vector3(w * 1.06f, cap, w * 1.0f), new Vector3(0f, h - cap * 0.5f, 0f), Quaternion.Euler(0f, 6f * (i % 2 == 0 ? 1 : -1), 0f), m);
-                // a rune carved down the column's face: it is what lights for the warning and the pulse
-                Put(p.body, "rock_tallC", new Vector3(0.22f, h * 0.55f, 0.16f), new Vector3(0f, h * 0.22f, -w * 0.42f), Quaternion.identity, rune, true);
-                // the drum: a broken piece of an older column lying at its foot, a flat top to step on
-                float dx = p.side * (w * 0.5f + cfg.stepWidth * 0.5f);
+                float w = cfg.pillarWidth, h = cfg.pillarHeight, lw = cfg.ledgeWidth, sw = cfg.stepWidth;
+                float colR = w * 0.5f / 1.36f; // the slab's half width is the column's (WardenPillarSet.Column)
+                // the column: fluted shaft, capital, the slab's corner broken off
+                var colT = new GameObject("Column").transform; colT.SetParent(p.body, false);
+                colT.localRotation = Quaternion.Euler(0f, i % 2 == 0 ? 4f : -4f, 0f);
+                PartMesh(colT, ProcMesh.FlutedColumn(4600 + i, h, colR, true, true, 0.35f), m, Vector3.zero, Quaternion.identity);
+                // a rune carved down the shaft's face: it is what lights for the warning and the pulse
+                Put(colT, "rock_tallC", new Vector3(0.16f, h * 0.42f, 0.1f), new Vector3(0f, h * 0.24f, -colR * 0.98f), Quaternion.identity, rune, true);
+                p.pieces.Add((colT, h));
+                // the stump: a second column broken off at the middle step's height, leaning on the first
+                float lx = p.side * (w * 0.5f + lw * 0.5f);
+                var stumpT = new GameObject("Stump").transform; stumpT.SetParent(p.body, false);
+                stumpT.localPosition = new Vector3(lx, 0f, 0.05f);
+                stumpT.localRotation = Quaternion.Euler(0f, 23f * (i + 1), 0f);
+                float lr = lw * 0.5f / 1.1f;
+                PartMesh(stumpT, ProcMesh.FlutedColumn(4605 + i, cfg.ledgeHeight, lr, true, false, 0.22f), m, Vector3.zero, Quaternion.identity);
+                Tread(stumpT, cfg.ledgeHeight, lr, i);
+                p.pieces.Add((stumpT, cfg.ledgeHeight));
+                // the drum: a loose drum of the same column, standing on its end a little askew (the first step)
+                float dx = p.side * (w * 0.5f + lw + sw * 0.5f);
                 var drum = new GameObject("Drum").transform; drum.SetParent(p.body, false);
                 drum.localPosition = new Vector3(dx, 0f, 0f);
-                // a drum of the same column, fallen on its side (it reads as a piece of the pillar, not a rock)
-                Put(drum, "pillar-stone", new Vector3(cfg.stepHeight * 1.05f, cfg.stepWidth * 1.02f, w * 0.85f), new Vector3(0f, cfg.stepHeight * 0.5f, 0.05f),
-                    Quaternion.Euler(8f * i, 0f, 90f), m);
-                PartMesh(drum, ProcMesh.Rock(4610 + i, new Vector3(0.6f, 0.45f, 0.7f), 1, 0.2f, 0.6f), m,
-                    new Vector3(-p.side * cfg.stepWidth * 0.1f, 0.2f, -0.75f), Quaternion.Euler(0f, 0f, 15f));
-                for (int k = 0; k < 2; k++) // loose stones at the foot
-                    PartMesh(p.body, ProcMesh.Rock(4620 + i * 3 + k, Vector3.one * (0.4f + 0.1f * k), 1, 0.25f), m,
-                        new Vector3(-p.side * (w * 0.55f + 0.2f * k), 0.18f, -0.75f + 0.5f * k), Quaternion.Euler(0f, 0f, 30f * k));
+                drum.localRotation = Quaternion.Euler(0f, 31f * (i + 2), 0f);
+                float dr = sw * 0.5f / 1.02f;
+                PartMesh(drum, ProcMesh.FlutedColumn(4610 + i, cfg.stepHeight, dr, false, false, 0.1f), m, Vector3.zero, Quaternion.Euler(0f, 0f, p.side * 2f));
+                Tread(drum, cfg.stepHeight, dr, i + 7);
+                p.pieces.Add((drum, cfg.stepHeight));
+                for (int k = 0; k < 2; k++) // loose chips at the foot, in front
+                    PartMesh(p.body, ProcMesh.Rock(4620 + i * 3 + k, Vector3.one * (0.35f + 0.1f * k), 1, 0.25f), m,
+                        new Vector3(p.side * (w * 0.5f + lw + sw * (0.2f + 0.7f * k)), 0.15f, -0.95f + 0.25f * k), Quaternion.Euler(0f, 0f, 30f * k));
                 // cracks of his strike: rune light breaking out of the column's face, three steps up
-                p.crack = new GameObject("Cracks").transform; p.crack.SetParent(p.body, false);
+                p.crack = new GameObject("Cracks").transform; p.crack.SetParent(colT, false);
                 for (int k = 0; k < 3; k++)
                 {
                     var r = PartMesh(p.crack, ProcMesh.Spike(4630 + i * 5 + k, h * (0.38f + 0.08f * k), 0.08f), rune,
-                        new Vector3((k - 1) * w * 0.22f, h * (0.08f + 0.27f * k), -w * 0.47f), Quaternion.Euler(0f, 0f, (k % 2 == 0 ? 1 : -1) * (10f + 9f * k)));
+                        new Vector3((k - 1) * colR * 0.5f, h * (0.08f + 0.27f * k), -colR * 1.02f), Quaternion.Euler(0f, 0f, (k % 2 == 0 ? 1 : -1) * (10f + 9f * k)));
                     r.transform.localScale = new Vector3(1f, 0f, 1f);
                     p.seams.Add(r.transform);
                 }
                 // the floor's tell: rune seams breaking the floor across the spot (lying flat, in front, three steps)
                 p.floorMark = new GameObject("FloorCracks").transform; p.floorMark.SetParent(root, false);
-                p.floorMark.localPosition = new Vector3(p.side * cfg.stepWidth * 0.5f, 0.03f, 0f);
+                p.floorMark.localPosition = new Vector3(p.side * (cfg.ledgeWidth + cfg.stepWidth) * 0.5f, 0.03f, 0f);
                 for (int k = 0; k < 4; k++)
                 {
-                    var r = PartMesh(p.floorMark, ProcMesh.Spike(4650 + i * 7 + k, (w + cfg.stepWidth) * (0.28f + 0.06f * k), 0.07f), rune,
+                    var r = PartMesh(p.floorMark, ProcMesh.Spike(4650 + i * 7 + k, (w + lw + sw) * (0.24f + 0.05f * k), 0.07f), rune,
                         new Vector3((k - 1.5f) * 0.5f, 0f, -0.9f + 0.3f * (k % 2)), Quaternion.Euler(0f, 0f, 90f + (k % 2 == 0 ? 1 : -1) * (12f + 14f * k)));
                     r.transform.localScale = new Vector3(1f, 0f, 1f);
                     p.floorSeams.Add(r.transform);
@@ -983,12 +1125,20 @@ namespace Nucleo.World
                 p.burst = burst;
                 // the solids (Default layer: the hero's ground), sized every frame from the brain's rects
                 p.colCol = new GameObject("ColumnSolid").AddComponent<BoxCollider>(); p.colCol.transform.SetParent(root, false);
+                p.ledgeCol = new GameObject("StumpSolid").AddComponent<BoxCollider>(); p.ledgeCol.transform.SetParent(root, false);
                 p.stepCol = new GameObject("DrumSolid").AddComponent<BoxCollider>(); p.stepCol.transform.SetParent(root, false);
-                p.colCol.enabled = p.stepCol.enabled = false;
+                p.colCol.enabled = p.ledgeCol.enabled = p.stepCol.enabled = false;
                 p.body.gameObject.SetActive(false);
                 pillars.Add(p);
                 live.Add(root.gameObject);
             }
+        }
+
+        // A step's tread: a groove of rune light cut round the front of its rim, so the top reads as a place to stand.
+        void Tread(Transform piece, float h, float r, int salt)
+        {
+            var g = PartMesh(piece, ProcMesh.Spike(4660 + salt, r * 1.5f, 0.05f), rune, new Vector3(0f, h - 0.2f, -r * 0.97f), Quaternion.Euler(0f, 0f, 90f));
+            g.transform.localScale = new Vector3(1f, 1f, 0.6f);
         }
 
         static MeshRenderer PartMesh(Transform parent, Mesh mesh, Material mat, Vector3 at, Quaternion rot)
@@ -1018,7 +1168,8 @@ namespace Nucleo.World
             Sfx(cfg.bashSound, cfg.bashVolume * 0.8f);
             Sfx(cfg.pillarCrackSound, cfg.pillarCrackVolume);
             game.Shake(0.18f);
-            float face = brain.X < p.x ? p.x - cfg.pillarWidth * 0.5f - (p.side < 0 ? cfg.stepWidth : 0f) : p.x + cfg.pillarWidth * 0.5f + (p.side > 0 ? cfg.stepWidth : 0f);
+            var (fa0, fb0) = brain.Pillars.Footprint(i);
+            float face = brain.X < p.x ? fa0 : fb0;
             game.Fx.Play("hit-spark", new Vector3(face, floorY + 1.6f, -0.4f), 1.4f, brain.X > p.x, -1.3f);
             game.Fx.Play("dust-poof", new Vector3(face, floorY + 1.2f, -0.4f), 1.1f, brain.X > p.x, -1.2f);
         }
@@ -1050,10 +1201,12 @@ namespace Nucleo.World
                 // the body rides up out of the floor (never scaled): grinding judder sideways while it rises
                 float judder = ph == WardenPillarPhase.Rising ? Mathf.Sin(life * 61f) * 0.035f * (1f - k01) : 0f;
                 float crackShake = ph == WardenPillarPhase.Cracking ? Mathf.Sin(life * 47f) * 0.05f * Mathf.Clamp01(bp.T / Mathf.Max(0.05f, cfg.pillarCrackWarn)) : 0f;
-                p.body.localPosition = new Vector3(judder + crackShake, -(1f - k01) * (H + 0.15f), 0f);
+                p.body.localPosition = new Vector3(judder + crackShake, 0f, 0f);
+                foreach (var (pt, ph0) in p.pieces) { var lp = pt.localPosition; pt.localPosition = new Vector3(lp.x, -(1f - k01) * (ph0 + 0.15f), lp.z); }
                 // solids
-                var col = set.Column(i); var stp = set.Step(i);
+                var col = set.Column(i); var ldg = set.Ledge(i); var stp = set.Step(i);
                 SetSolid(p.colCol, p.t, col, bp.Solid && col.height > 0.05f);
+                SetSolid(p.ledgeCol, p.t, ldg, bp.Solid && ldg.height > 0.05f);
                 SetSolid(p.stepCol, p.t, stp, bp.Solid && stp.height > 0.05f);
                 // the floor's tell before a rise: seams in three steps, dust spurts and pebbles hopping
                 bool warnFloor = ph == WardenPillarPhase.Warn;
@@ -1083,7 +1236,7 @@ namespace Nucleo.World
                 float cstep = Mathf.Ceil(ck * 3f) / 3f;
                 for (int k = 0; k < p.seams.Count; k++) p.seams[k].localScale = new Vector3(1f, ck > 0f && cstep >= (k + 1) / 3f - 0.01f ? 1f : 0f, 1f);
                 // the rune pulse (only a standing pillar pulses)
-                float glow = 0.7f;
+                float glow = 0.2f;
                 if (p.warnT >= 0f)
                 {
                     p.warnT += dt;
@@ -1154,7 +1307,10 @@ namespace Nucleo.World
                         Debris(p, new Vector3(p.x + sx * cfg.pillarWidth * 0.4f, floorY + H * u, -0.2f), new Vector3(sx * (0.8f + 1.5f * u), 0.5f + 1.5f * u, 0f),
                             0.55f + 0.25f * ((k + 1) % 2), 4800 + p.index * 11 + k);
                     }
-                    float dxs = p.x + p.side * (cfg.pillarWidth * 0.5f + cfg.stepWidth * 0.5f);
+                    float lxs = p.x + p.side * (cfg.pillarWidth * 0.5f + cfg.ledgeWidth * 0.5f);
+                    for (int k = 0; k < 3; k++)
+                        Debris(p, new Vector3(lxs, floorY + cfg.ledgeHeight * (0.25f + 0.3f * k), -0.2f), new Vector3(p.side * (0.6f + 0.5f * k), 0.8f + 0.4f * k, 0f), 0.5f, 4880 + p.index * 5 + k);
+                    float dxs = p.x + p.side * (cfg.pillarWidth * 0.5f + cfg.ledgeWidth + cfg.stepWidth * 0.5f);
                     Debris(p, new Vector3(dxs, floorY + cfg.stepHeight * 0.6f, -0.2f), new Vector3(p.side * 1.2f, 1.4f, 0f), 0.7f, 4870 + p.index);
                     for (int k = 0; k < 4; k++)
                         game.Fx.Play("dust-poof", new Vector3(Mathf.Lerp(fa, fb, k / 3f), floorY + (k % 2) * 1.2f, -0.6f), 1.3f, k % 2 == 0, -1.1f);

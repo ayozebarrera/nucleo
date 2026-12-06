@@ -60,13 +60,17 @@ def ultimo_shield():
 
 
 def _beam_tell(seed, base, top, hi_shimmer):
+    """The charge-up (R9 beam tell, 0.55-0.65 s in game): the hum climbs to its peak right at the shot, with an
+    inhaling hiss rising under it (the motes drawn in) that cuts off at the peak."""
     r = rng(seed)
-    dur = 0.95
+    dur = 0.68
     n = samples(dur)
-    grow = env_points(n, [(0, 0), (0.75, 1), (0.85, 1), (dur, 0)])
-    x = _rune_hum(n, r, [(0, base), (0.8, top), (dur, top)], grow, bright=hi_shimmer)
-    x += _grind(n, r, 150, 900, 30) * env_points(n, [(0, 0), (0.15, 0.4), (0.5, 0.1), (dur, 0)]) * 0.25
-    return _soft(_finish(x, r, 0.16), 5500)
+    grow = env_points(n, [(0, 0.1), (0.55, 1), (0.6, 1), (dur, 0)])
+    x = _rune_hum(n, r, [(0, base), (0.56, top), (dur, top)], grow, bright=hi_shimmer)
+    x += _grind(n, r, 150, 900, 30) * env_points(n, [(0, 0), (0.1, 0.4), (0.35, 0.1), (dur, 0)]) * 0.25
+    x += sweep_bp(shaped_noise(n, r, -2), [(0, 900), (0.56, 3200), (dur, 3200)], [(0, 2000), (0.56, 7000), (dur, 7000)]) \
+        * env_points(n, [(0, 0), (0.5, 0.5), (0.57, 0.6), (0.6, 0), (dur, 0)]) * 0.3
+    return _soft(_finish(x, r, 0.08), 5500)
 
 
 def tell_ultimo_beam_low():

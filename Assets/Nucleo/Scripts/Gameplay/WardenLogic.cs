@@ -75,10 +75,13 @@ namespace Nucleo.Gameplay
         [Header("Phase 2 pillars as platforms (design/combate/jefes-mecanicas.md, R9)")]
         /// <summary>Room x of each pillar's column (empty: <see cref="pillarCount"/> spread with <see cref="pillarMargin"/>).</summary>
         public float[] pillarSpots = Array.Empty<float>();
-        /// <summary>The column: width (its capital is the top the hero stands on) and height. The hero's jump (2.3 m) does
-        /// not reach it from the floor: he climbs the drum first.</summary>
-        public float pillarWidth = 1.8f, pillarHeight = 3.0f;
-        /// <summary>The fallen drum at the column's foot, toward the middle of the arena: width and height.</summary>
+        /// <summary>The column: width (its capital is the top the hero stands on) and height, above his head. The hero's
+        /// jump (2.3 m) does not reach it from the floor: he climbs the drum and the broken stump first.</summary>
+        public float pillarWidth = 1.8f, pillarHeight = 4.7f;
+        /// <summary>The broken stump of a second column against it, toward the middle of the arena: width and height (the
+        /// middle step).</summary>
+        public float ledgeWidth = 1.4f, ledgeHeight = 3.0f;
+        /// <summary>The drum lying beyond the stump (the first step, off the floor): width and height.</summary>
         public float stepWidth = 1.6f, stepHeight = 1.3f;
         /// <summary>The rise: the floor cracks and spurts dust this long (the tell), then it grinds up in pillarRise; one
         /// pillar after the other pillarRiseStagger apart. pillarRiseJolts catches on the way up, each slowing it to

@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // R9's own mechanic (design/combate/jefes-mecanicas.md, "R9, El Último Centinela"): in phase 2 the rune pillars grind up
-// out of the floor and are platforms. Each one is a column with a fallen drum at its foot (the step, toward the middle of
-// the arena): floor → drum → column top, two ordinary jumps; from the top a jump clears the Centinela's head, and landing on
-// it (falling or with the Pisotón) stuns him. He answers a hero who camps on a column, or hides behind one, by cracking it
+// out of the floor and are platforms. Each one is a tall column (its top above the Centinela's head) with the broken stump
+// of a second column against it and a drum beyond (the steps, toward the middle of the arena): floor → drum → stump →
+// column top, three ordinary jumps; from the top the hero drops onto his head, and landing on it (falling or with the
+// Pisotón) stuns him. He answers a hero who camps on a column, or hides behind one, by cracking it
 // with his shield: it crumbles and grinds up again later. Pure data and rules, no scene access (WardenPillarTests).
 
 namespace Nucleo.Gameplay
@@ -29,13 +30,14 @@ namespace Nucleo.Gameplay
         Crumbling,
     }
 
-    /// <summary>One phase-2 pillar: a column of <c>pillarWidth</c> × <c>pillarHeight</c> at <see cref="X"/> and a drum of
-    /// <c>stepWidth</c> × <c>stepHeight</c> beside it on <see cref="StepSide"/>.</summary>
+    /// <summary>One phase-2 pillar: a column of <c>pillarWidth</c> × <c>pillarHeight</c> at <see cref="X"/>, a stump of
+    /// <c>ledgeWidth</c> × <c>ledgeHeight</c> against it on <see cref="StepSide"/> and a drum of <c>stepWidth</c> ×
+    /// <c>stepHeight</c> beyond the stump.</summary>
     public sealed class WardenPillar
     {
         /// <summary>Centre of the column (m).</summary>
         public float X { get; }
-        /// <summary>+1: the drum stands right of the column; -1: left.</summary>
+        /// <summary>+1: the stump and the drum stand right of the column; -1: left.</summary>
         public int StepSide { get; }
         /// <summary>Current phase.</summary>
         public WardenPillarPhase Phase { get; private set; } = WardenPillarPhase.Down;
@@ -123,21 +125,31 @@ namespace Nucleo.Gameplay
             return new Rect(p.X - c.pillarWidth * 0.5f, FloorY, c.pillarWidth, h);
         }
 
-        /// <summary>The drum's box (room metres) at its current height.</summary>
+        /// <summary>The stump's box (room metres) at its current height: against the column on its step side.</summary>
+        public Rect Ledge(int i)
+        {
+            var p = pillars[i];
+            float h = c.ledgeHeight * Rise01(i);
+            float x0 = p.StepSide > 0 ? p.X + c.pillarWidth * 0.5f : p.X - c.pillarWidth * 0.5f - c.ledgeWidth;
+            return new Rect(x0, FloorY, c.ledgeWidth, h);
+        }
+
+        /// <summary>The drum's box (room metres) at its current height: beyond the stump.</summary>
         public Rect Step(int i)
         {
             var p = pillars[i];
             float h = c.stepHeight * Rise01(i);
-            float x0 = p.StepSide > 0 ? p.X + c.pillarWidth * 0.5f : p.X - c.pillarWidth * 0.5f - c.stepWidth;
+            float inner = c.pillarWidth * 0.5f + c.ledgeWidth;
+            float x0 = p.StepSide > 0 ? p.X + inner : p.X - inner - c.stepWidth;
             return new Rect(x0, FloorY, c.stepWidth, h);
         }
 
-        /// <summary>Left and right edge of the whole pillar (column and drum).</summary>
+        /// <summary>Left and right edge of the whole pillar (column, stump and drum).</summary>
         public (float min, float max) Footprint(int i)
         {
             var p = pillars[i];
             float a = p.X - c.pillarWidth * 0.5f, b = p.X + c.pillarWidth * 0.5f;
-            if (p.StepSide > 0) b += c.stepWidth; else a -= c.stepWidth;
+            if (p.StepSide > 0) b += c.ledgeWidth + c.stepWidth; else a -= c.ledgeWidth + c.stepWidth;
             return (a, b);
         }
 

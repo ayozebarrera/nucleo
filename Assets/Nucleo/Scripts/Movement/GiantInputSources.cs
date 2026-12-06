@@ -351,7 +351,7 @@ namespace Nucleo.Movement
         float jumpTime = -1f, lastX = -1e9f, pounceAt = -1f;
         bool pounceStomped;
         /// <summary>PounceBoss: the boss is close enough to jump at (m), and how long the step lasts after the jump (s).</summary>
-        public float PounceReach = 5.6f, PounceTime = 0.9f, PounceDelay = 0.25f;
+        public float PounceReach = 6.4f, PounceTime = 1.0f, PounceDelay = 0.15f;
         float pounceSeen = -1f;
         /// <summary>StompOver: how far before the target x the pilot hops (m).</summary>
         public float StompLead = 1.5f;

@@ -15,7 +15,7 @@
   "firstAttackDelay": 0.9, "attackGap": 0.75,
   "turnDelay": 0.6, "aboveMargin": 0.4,
 
-  "beamTelegraph": 0.75, "beamTime": 0.45, "beamRecover": 1.05,
+  "beamTelegraph": 0.65, "beamTime": 0.45, "beamRecover": 1.05,
   "beamLowBottom": 0.15, "beamHighBottom": 2.55, "beamThickness": 0.85, "beamStart": 0.9, "beamMinDistance": 3,
 
   "bashTelegraph": 0.6, "bashTime": 0.22, "bashRecover": 1.0,
@@ -24,10 +24,10 @@
   "leapTelegraph": 0.75, "leapTime": 0.7, "leapHeight": 4, "leapRecover": 1.05,
   "leapMinDistance": 6, "leapLandWidth": 3, "leapLandHeight": 1.6, "leapWallMargin": 1.5,
 
-  "_pillars": "jefes-mecanicas.md R9: two pillars with a drum at their foot are platforms; his head is the weak spot from above",
+  "_pillars": "jefes-mecanicas.md R9: two tall ruin columns (top above his head) with a broken stump and a drum as steps are platforms; his head is the weak spot from above",
   "pillarCount": 2, "awakenTime": 1.4, "pillarMargin": 7,
   "pillarSpots": [31, 52],
-  "pillarWidth": 1.8, "pillarHeight": 3.0, "stepWidth": 1.6, "stepHeight": 1.3,
+  "pillarWidth": 1.8, "pillarHeight": 4.7, "ledgeWidth": 1.4, "ledgeHeight": 3.0, "stepWidth": 1.6, "stepHeight": 1.3,
   "pillarRiseWarn": 0.45, "pillarRise": 0.9, "pillarRiseStagger": 0.3, "pillarRiseJolts": 4, "pillarRiseCatch": 0.25,
   "pillarClear": 0.3, "standTolerance": 0.2,
   "pillarCrackWarn": 0.35, "pillarCrumble": 0.5, "pillarReform": 5,

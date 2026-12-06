@@ -284,12 +284,14 @@ Mecánica aprobada (roadmap 2b): los pilares de la fase 2 sirven de plataformas 
 "Ritmo del juego": avisos cortos, ataques encadenados; la ventana de castigo puede ser generosa.
 
 **Fantasía.** El guardián del templo despierta los pilares de runas; el gólem listo los usa contra él: sube por el tambor
-caído al capitel, salta y le cae encima (o con el Pisotón): el casco resuena, se tambalea aturdido y cada golpe vale doble.
+y el fuste roto hasta el capitel, salta y le cae encima (o con el Pisotón): el casco resuena, se tambalea aturdido y cada golpe vale doble.
 Si el gólem se queda arriba o se esconde detrás, el Centinela va a por el pilar y lo parte con el escudo.
 
 Adaptación: el gólem salta 2,3 m y el Centinela mide 4,4 m, así que un pilar alcanzable desde el suelo nunca dejaría
-pasar por encima de su cabeza. Cada pilar es una columna con un **tambor caído** a su pie (hacia el centro): suelo →
-tambor → capitel, dos saltos normales; desde el capitel el salto llega a 5,3 m. El gólem tiene Pisotón desde B10.
+pasar por encima de su cabeza. Cada pilar es una **columna en ruinas alta** (su capitel por encima de su cabeza) con el
+**fuste roto** de otra columna apoyado en ella y un **tambor** suelto más allá (hacia el centro): suelo → tambor →
+fuste → capitel, tres saltos normales; desde el capitel se le cae encima, y desde el fuste el salto llega a 5,3 m. El
+gólem tiene Pisotón desde B10.
 
 Lógica pura: `Assets/Nucleo/Scripts/Gameplay/WardenPillars.cs` (`WardenPillarSet`) y `WardenLogic.cs` (`WardenBrain`,
 `WardenRules.GrindRise`, `WardenRules.LandsOnHead`); pruebas en `Assets/Tests/EditMode/WardenPillarTests.cs`. Vista en
@@ -299,18 +301,22 @@ sintetizados (`ultimo_pillar_crack`, `ultimo_pillar_crumble`, `ultimo_stun`, `to
 ### Reglas
 
 1. **Dos pilares** (`pillarSpots` x 31 y 52, antes cuatro que solo daban pulsos): columna `pillarWidth` 1,8 ×
-   `pillarHeight` 3 m con capitel plano, y tambor `stepWidth` 1,6 × `stepHeight` 1,3 m mirando al centro. Entre los dos
-   tambores quedan 16 m de suelo para él.
+   `pillarHeight` 4,7 m, fuste roto `ledgeWidth` 1,4 × `ledgeHeight` 3 m contra ella y tambor `stepWidth` 1,6 ×
+   `stepHeight` 1,3 m más allá, mirando al centro. Entre los dos tambores quedan 13 m de suelo para él. Aspecto: las
+   columnas de las Ruinas del fondo (basa redonda gastada, éntasis, bandas del toon) con estrías, y capitel con equino y
+   ábaco cuadrado (la superficie donde se pisa) con una esquina rota; el fuste y el tambor tienen el borde mordido y una
+   ranura de runa bajo el borde, para que la escalera se lea de un vistazo. Las líneas de runa de la piedra van tenues
+   en reposo y se encienden con el pulso y al partirse. Cada pieza sube su propia altura: su borde coincide con su sólido.
 2. **Suben moliendo piedra.** Al empezar la fase 2, uno tras otro (`pillarRiseStagger` 0,3 s): aviso `pillarRiseWarn`
    0,45 s (el suelo se agrieta con luz de runa en tres pasos, polvo y piedrecitas que saltan; aún no es sólido) y suben
    en `pillarRise` 0,9 s desde debajo del suelo (nunca se escalan): entrada y salida suaves y `pillarRiseJolts` 4 tirones
    en los que la piedra se frena a `pillarRiseCatch` 25 % de su velocidad y vuelve a arrancar; tiembla de lado, suelta
    polvo por la base y piedras desde el borde de arriba; al llegar, golpe seco y polvo. Sólido a su altura de cada momento.
 3. **Nunca encima de nadie.** Si el gólem o él pisan el sitio (más `pillarClear` 0,3 m), el pilar espera.
-4. **Plataformas y muros.** El gólem se sube a tambor y capitel. Para él son muros: no los atraviesa andando ni con la
+4. **Plataformas y muros.** El gólem se sube a tambor, fuste y capitel. Para él son muros: no los atraviesa andando ni con la
    embestida, su rayo se rompe en la cara del pilar (un escondite) y su salto nunca cae encima de uno (cae al lado).
 5. **Pulso.** Siguen pulsando por turnos (`pillarWarn` 0,7 s, `pillarCycle` 6 s), pero el pulso llega a `pillarPulseHeight`
-   2,2 m: el capitel es seguro, el tambor no. Un pilar caído no pulsa.
+   2,2 m: el fuste y el capitel son seguros, el tambor no. Un pilar caído no pulsa.
 6. **Desde arriba: aturdido.** Si los pies del gólem bajan sobre su cabeza (venían por encima de su parte de arriba menos
    `headFrom` 0,1 m y cruzan esa línea cayendo, sobre su cuerpo), cayendo sin más o con el Pisotón, el gólem rebota
    (`headHopSpeed` 9 m/s; con Pisotón, su propio rebote) y él queda **aturdido** `stunTime` 1,5 s: echa atrás el cuerpo
@@ -332,15 +338,24 @@ sintetizados (`ultimo_pillar_crack`, `ultimo_pillar_crumble`, `ultimo_stun`, `to
    sólido, tiembla, suelta gravilla), luego se rompe en `pillarCrumble` 0,5 s en trozos que caen con gravedad (deja de
    ser sólido: el gólem cae). `pillarReform` 5 s después vuelve a subir con el mismo aviso, si el sitio está libre.
 10. **Ritmo general** (regla del proyecto): `walkSpeed` 2,4 m/s, `firstAttackDelay` 0,9 s, `attackGap` 0,75 s, avisos del
-    rayo 0,75 s, del empujón 0,6 s y del salto 0,75 s, despertar 1,4 s (antes 1,5 / 1,5 / 1,1 / 1,0 / 0,8 / 1,0 / 1,6).
+    rayo 0,65 s (0,55 en fase 2), del empujón 0,6 s y del salto 0,75 s, despertar 1,4 s (antes 1,5 / 1,5 / 1,1 / 1,0 /
+    0,8 / 1,0 / 1,6).
+12. **Aviso del rayo (carga).** Corto y legible al zoom del juego, sin anillos ni discos: el ojo se enciende con su propia
+    luz (un destello en forma de ranura con destellos largos a los lados, NucleoLight modo 13 en escalones planos);
+    motas de runa entran disparadas hacia la boca del rayo, donde se forma una estrella de luz irregular que crece; una
+    línea fina magenta recorre el camino del rayo hasta la pared (o el pilar) en el primer quinto del aviso y parpadea;
+    en el último 28 % deja de parpadear y engorda hacia la altura del rayo; entonces dispara (la estrella da un destello y
+    se apaga). El zumbido de carga (`tell_ultimo_beam_low/high`) sube hasta el disparo (pico a 0,55 s) con un siseo de
+    aspiración debajo.
 11. **Cámara.** Durante el combate la cámara no sube más de lo que deja su suelo (y a él) en cuadro al rebotar encima.
 
 ### Números de referencia
 
 | Campo | Valor | Por qué |
 |---|---|---|
-| `pillarHeight` / `stepHeight` | 3 / 1,3 m | 1,3 y 1,7 m por salto (< 2,3); desde arriba 5,3 m > 4,4 de él |
-| `pillarWidth` / `stepWidth` | 1,8 / 1,6 m | caben el gólem (1,3 m) |
+| `pillarHeight` / `ledgeHeight` / `stepHeight` | 4,7 / 3 / 1,3 m | 1,3, 1,7 y 1,7 m por salto (< 2,3); el capitel por encima de su cabeza (4,4) |
+| `pillarWidth` / `ledgeWidth` / `stepWidth` | 1,8 / 1,4 / 1,6 m | caben el gólem (1,3 m) |
+| `beamTelegraph` | 0,65 s (0,55 en fase 2) | aviso del rayo corto pero claro |
 | `pillarRiseWarn` / `pillarRise` / `pillarRiseJolts` | 0,45 / 0,9 s / 4 | aviso corto; subida que se lee como piedra |
 | `pillarPulseHeight` | 2,2 m | el capitel libra el pulso, el tambor no |
 | `stunTime` / `stunMult` / `stunHits` / `stunCooldown` | 1,5 s / ×2 / 4 / 3 s | premio grande (generoso a propósito) |
@@ -352,7 +367,7 @@ sintetizados (`ultimo_pillar_crack`, `ultimo_pillar_crumble`, `ultimo_stun`, `to
 
 - El gólem en el sitio de un pilar que va a subir: espera; él tampoco (si se queda encima del sitio, el pilar no vuelve
   hasta que se aparte).
-- El gólem en el capitel cuando se parte: cae al suelo (3 m, sin daño).
+- El gólem en el capitel cuando se parte: cae al suelo (4,7 m, sin daño), o sobre su cabeza si está debajo (aturde).
 - Derrota: los pilares en pie se derrumban y no vuelven. Sala vencida: sin pilares.
 - Caerle encima en pleno salto o mientras despierta: rebota, sin aturdir (en el despertar, golpes que rebotan).
 - `-nucleoBossHealth 45` empieza en la fase 2; `-nucleoBossAttack beamlow|beamhigh|bash|leap` fuerza su ataque normal
@@ -361,10 +376,11 @@ sintetizados (`ultimo_pillar_crack`, `ultimo_pillar_crumble`, `ultimo_stun`, `to
 
 ### Pruebas
 
-`production/qa/evidence/r9-mecanica/`: `pilares.mp4` (suben los dos, el gólem sube al de la derecha, él lo parte, se
-desmorona y vuelve a subir), `desde-arriba.mp4` (va a partir el pilar, el gólem le cae con Pisotón durante el aviso:
-aturdido, rebote doble y puñetazo ×2; el pilar se salva), `fase2.mp4` (el piloto de combate cruza el 50 %: despertar,
-pilares, ritmo nuevo), `r9-fotogramas.png`.
+`production/qa/evidence/r9-mecanica/`: `pilares.mp4` (suben los dos, el gólem sube tambor → fuste → capitel del de la
+izquierda; él salta al otro lado y el gólem se deja caer del capitel sobre su cabeza: aturdido), `desde-arriba.mp4` (sube
+al de la derecha, él va a partirlo, el gólem salta del capitel y le cae encima con Pisotón: aturdido, rebotes ×2; el
+pilar, ya golpeado, se desmorona), `fase2.mp4` (el piloto de combate cruza el 50 %: despertar, pilares, ritmo nuevo),
+`rayo.mp4` (carga y disparo del rayo bajo y del alto), `r9-fotogramas.png`.
 
 ### Pendiente de comprobar (R9)
 
@@ -372,4 +388,4 @@ pilares, ritmo nuevo), `r9-fotogramas.png`.
 - El modelo no tiene esqueleto disponible (vértices horneados, el GLB original no está en disco): no se hicieron clips
   nuevos en Blender; el aturdimiento usa los clips que trae (Death parcial, No). La pose de "partir el pilar" es la
   del empujón (clip Punch).
-- El tambor caído se lee como trozo de columna en las grabaciones; falta verlo a mano junto a la liana de la derecha.
+- La columna de la derecha queda junto a la liana; en las grabaciones se lee, falta verlo a mano.
