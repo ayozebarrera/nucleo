@@ -10,7 +10,8 @@
 // cover whatever stands in the water without moving on screen.
 // Emitter mode (luces-emisor): 13 a flat light grown from its emitter's own shape (a lantern's head, a crystal cluster,
 // a kiln's mouth) in flat steps baked into the mesh (EmitterLight.cs): uv x the emitter's period (s), y its phase (0-1),
-// uv1.x the step's gain. The material's _Rhythm picks the rhythm of its material (flame, crystal, breath, molten). No
+// uv1.x the step's gain. The material's _Rhythm picks the rhythm of its material (flame, crystal, breath, molten, current,
+// hover, rest, crawl, beat; pulsos-propios, Rendering.Pulses) and _RhythmShape its own numbers. No
 // discs, no rings: the shape comes from the mesh.
 // Target: URP 17 (Unity 6.6), transparent queue, desktop. No keywords.
 Shader "Nucleo/Light"
@@ -24,7 +25,8 @@ Shader "Nucleo/Light"
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 1
         _MoteSize ("Mote size (m)", Float) = 0.05
         _CrystalPulse ("Modes 0 and 7: follows its crystal cluster's pulse (CrystalLife; 1 on the crystals' halos and shafts)", Float) = 0
-        _Rhythm ("Mode 13: x rhythm (0 steady, 1 flame, 2 crystal, 3 breath, 4 molten), y depth of the dip (share), z steps of the dip, w heat sway (m)", Vector) = (0,0.25,3,0)
+        _Rhythm ("Mode 13: x rhythm (0 steady, 1 flame, 2 crystal, 3 breath, 4 molten, 5 current, 6 hover, 7 rest, 8 crawl, 9 beat), y depth of the dip (share), z steps of the dip, w heat sway (m)", Vector) = (0,0.25,3,0)
+        _RhythmShape ("Mode 13: the rhythm's own shape numbers (luz-zonas.json shape; Rendering.Pulses)", Vector) = (0,0,0,0)
         _Current ("Mode 13: the water current a glowing strand sways in (NucleoToon _Current, same wave; 0 off)", Float) = 0
         _CrystalRayTop ("Mode 0 crystal rays: shown only while their crystal (the quad's top) is this far inside the view's top (clip y)", Float) = 1.02
         _ShaftStill ("Mode 0 drawn still (1: a waterfall, not a light shaft; no ShaftLife motion)", Float) = 0
@@ -66,7 +68,7 @@ Shader "Nucleo/Light"
                 float4 _Color, _HaloInner, _HaloOuter, _SkyTop, _SkyHigh, _SkyLow, _SkyHorizon, _SkySteps;
                 float4 _WaterWave, _WaterLife, _WaterCaustic, _WaterRing, _WaterFoam, _WaterSheet;
                 float _Intensity, _Mote, _MoteSize, _Drift, _Pull, _ShaftStill, _CrystalPulse;
-                float _BeatSteps; float4 _BeatSwell; float4 _Rhythm; float _CrystalRayTop; float _Current;
+                float _BeatSteps; float4 _BeatSwell; float4 _Rhythm; float4 _RhythmShape; float _CrystalRayTop; float _Current;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 center : TEXCOORD1; };
@@ -229,19 +231,88 @@ Shader "Nucleo/Light"
                 return _WaterSheet.x * top * (n > 0.6 ? 1.0 : (n > 0.5 ? 0.45 : 0.0));
             }
 
-            // The rhythm of an emitter's light (mode 13): 1 at rest, dipping by up to _Rhythm.y in _Rhythm.z flat steps.
-            // period (s) and phase (0-1) are the emitter's own (baked by EmitterLight.Rhythm), so no two lamps beat together.
-            float EmitterRhythm(float period, float phase, float3 originWS)
+            // A value cut into `steps` flat levels.
+            float RhythmSteps(float x, float steps) { return floor(saturate(x) * steps + 0.5) / steps; }
+
+            // The rhythm of an emitter's light (mode 13; pulsos-propios): each family its own function, rooted in what it
+            // is (Rendering.Pulses draws the same on the CPU and documents _RhythmShape per family). period (s) and phase
+            // (0-1) are the emitter's own (baked by EmitterLight.Rhythm): its own rate, not just an offset.
+            float EmitterRhythm(float period, float phase, float3 org, float3 pos)
             {
                 float kind = _Rhythm.x, depth = _Rhythm.y, steps = max(1.0, _Rhythm.z);
                 if (kind < 0.5 || period <= 0.0) return 1.0;
                 float t = _Time.y / period + phase;
-                float dip;
-                if (kind < 1.5) dip = ShaftNoise(t * 5.0 + phase * 31.0) * 0.7 + ShaftNoise(t * 13.0 + phase * 17.0) * 0.3; // a flame: quick, irregular
-                else if (kind < 2.5) return lerp(1.0 - depth, 1.0, CrystalPulse(CrystalSeed(originWS)));                   // a crystal breathes with its cluster
-                else if (kind < 3.5) dip = 0.5 - 0.5 * cos(NUCLEO_TAU * (t + 0.35 * ShaftNoise(t * 0.7 + phase * 9.0)));    // a slow, uneven breath
-                else dip = ShaftNoise(t * 2.0 + phase * 23.0);                                                            // molten metal: slow swells
-                return 1.0 - depth * floor(saturate(dip) * steps + 0.5) / steps;
+                float4 s = _RhythmShape;
+                if (kind < 1.5)
+                {
+                    // a flame: a quick flicker of layered noise; a gust now and then gutters it, a burst flares it
+                    float n = ShaftNoise(t * 5.0 + phase * 31.0) * 0.6 + ShaftNoise(t * 13.0 + phase * 17.0) * 0.4;
+                    float gutter = step(1.0 - s.x, ShaftNoise(t * 0.9 + phase * 7.0));
+                    float burst = step(1.0 - s.z, ShaftNoise(t * 2.3 + phase * 11.0 + 5.0));
+                    return 1.0 - depth * RhythmSteps(n, steps) - s.y * gutter + s.w * burst;
+                }
+                if (kind < 2.5)
+                {
+                    // a crystal: its cluster's slow stepped pulse, and once every s.x periods a glint that runs along its
+                    // edge for one period (a band s.z m wide sweeping across s.y m each way)
+                    float base = lerp(1.0 - depth, 1.0, saturate(CrystalPulse(CrystalSeed(org))));
+                    float every = max(1.0, s.x), c = fmod(t, every), glint = 0.0;
+                    if (c < 1.0)
+                    {
+                        float along = dot(pos.xy - org.xy, float2(0.8, 0.6)) / max(0.01, s.y);
+                        glint = step(abs(along - (-1.0 + 2.0 * c)) * max(0.01, s.y), s.z);
+                    }
+                    return base + s.w * glint;
+                }
+                if (kind < 3.5)
+                {
+                    float dip = 0.5 - 0.5 * cos(NUCLEO_TAU * (t + 0.35 * ShaftNoise(t * 0.7 + phase * 9.0)));        // a slow, uneven breath
+                    return 1.0 - depth * RhythmSteps(dip, steps);
+                }
+                if (kind < 4.5) return 1.0 - depth * RhythmSteps(ShaftNoise(t * 2.0 + phase * 23.0), steps);         // molten: slow swells
+                if (kind < 5.5)
+                {
+                    // a glowing strand: brightest as the current pushes it (the wave it sways in, NucleoToon ApplySway),
+                    // with its own slow surges
+                    float h = max(0.0, org.y - pos.y);
+                    float ph = _Time.y * 0.8 + org.x * 0.37 + org.z * 0.53 - h * 1.4;
+                    float w = 0.7 * sin(ph) + 0.3 * sin(ph * 1.9 + 1.7);
+                    float surge = ShaftNoise(t * 0.6 + phase * 13.0);
+                    return 1.0 - depth * RhythmSteps((0.5 - 0.5 * w) * lerp(1.0 - s.x, 1.0, surge), steps);
+                }
+                if (kind < 6.5)
+                {
+                    // a hover: slow rise, weighted drop, a damped settle at the bottom; dimmer at the top of its float
+                    float u = frac(t), r = clamp(s.x, 0.2, 0.85), lift;
+                    if (u < r) lift = smoothstep(0.0, 1.0, u / r);
+                    else
+                    {
+                        float v = (u - r) / (1.0 - r);
+                        if (v < 0.42) { float q = smoothstep(0.0, 1.0, v / 0.42); lift = 1.0 - q * q; }
+                        else { float w = (v - 0.42) / 0.58; lift = -s.y * sin(w * PI * s.z) * (1.0 - w) * (1.0 - w); }
+                    }
+                    return 1.0 - depth * RhythmSteps(lift, steps);
+                }
+                if (kind < 7.5)
+                {
+                    // resting breath: in, out, then a pause; each breath its own depth
+                    float u = frac(t), a = max(0.05, s.x), b = max(0.05, s.y);
+                    float k = u < a ? smoothstep(0.0, 1.0, u / a) : (u < a + b ? 1.0 - smoothstep(0.0, 1.0, (u - a) / b) : 0.0);
+                    k *= 1.0 - s.z * ShaftHash(floor(t) * 7.13 + phase * 3.0);
+                    return 1.0 - depth + depth * RhythmSteps(k, steps);
+                }
+                if (kind < 8.5)
+                {
+                    // a barrier: a low flicker and bands of energy crawling up it, ragged across
+                    float sp = max(0.05, s.y);
+                    float y = pos.y - org.y + (ShaftNoise(pos.x * 2.1 + phase * 9.0) - 0.5) * sp * 0.5;
+                    float band = step(frac(y / sp - t * s.x), s.z);
+                    return 1.0 - depth * RhythmSteps(ShaftNoise(t * 4.0 + phase * 19.0), steps) + s.w * band;
+                }
+                // the heart's light from below (beat): a slow ember swell, and the giant's beat in s.y flat steps
+                float bw = _NucleoBeat.w, bs = max(1.0, s.y);
+                bw = floor(saturate(bw) * bs + 0.5) / bs;
+                return (1.0 - depth * RhythmSteps(ShaftNoise(t * 2.0 + phase * 23.0), steps)) * (1.0 + s.x * bw);
             }
 
             float4 frag(Varyings i) : SV_Target
@@ -251,7 +322,7 @@ Shader "Nucleo/Light"
                 if (_Mote > 12.5)
                 {
                     // an emitter's light, flat: the step's gain times its rhythm (luces-emisor)
-                    float k = EmitterRhythm(i.uv.x, i.uv.y, TransformObjectToWorld(float3(0, 0, 0)));
+                    float k = EmitterRhythm(i.uv.x, i.uv.y, TransformObjectToWorld(float3(0, 0, 0)), i.positionWS);
                     return float4(_Color.rgb * _Intensity * i.extra.x * k, 1);
                 }
                 if (_Mote > 8.5)

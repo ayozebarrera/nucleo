@@ -93,7 +93,8 @@ namespace Nucleo.World
             if (lightK >= 0f)
             {
                 lightK = Mathf.Min(1f, lightK + dt / 1.5f);
-                float f = 0.92f + 0.08f * Mathf.Sin(Time.time * 7f) * Mathf.Sin(Time.time * 3.1f);
+                var fd = Pulses.Def("crack"); // the fire beyond the crack: a flame's own flicker (pulsos-propios)
+                float f = Pulses.Flame(Time.timeSinceLevelLoad, new Vector2(fd.period, 0.37f), fd);
                 crackGlow.SetFloat("_Intensity", 0.15f * Mathf.SmoothStep(0f, 1f, lightK) * f);
                 crackMist.SetFloat("_Intensity", 0.06f * Mathf.SmoothStep(0f, 1f, lightK) * f);
             }
@@ -313,10 +314,10 @@ namespace Nucleo.World
         }
 
         /// <summary>The additive light material of the room's shafts, tinted; <paramref name="mode"/> is the shader's _Mote.</summary>
-        public static Material Glow(RoomView room, string hex, float intensity, float mode = 7f)
+        public static Material Glow(RoomView room, string hex, float intensity, float mode)
         {
-            // mode 7: the shader's stepped lamp glow (three flat steps, dithered edge); a smooth falloff (mode 2) snaps
-            // to the palette in coloured rings at low resolution
+            // no default: the round stepped lamp glow (mode 7) is gone (pulsos-propios); an emitter's light is
+            // Emitter(), grown from its shape
             var m = new Material(room.Kit.shaft);
             m.SetColor("_Color", NucleoPalette.Hex(hex).linear); m.SetFloat("_Intensity", intensity); m.SetFloat("_Mote", mode);
             return m;

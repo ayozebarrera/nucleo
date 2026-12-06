@@ -10,7 +10,7 @@ namespace Nucleo.World
     /// three rings (NucleoLight mode 7). Following the N3 heart, a glow here is the emitter's own silhouette grown outward in
     /// two or three flat steps (never a circle, never stacked rings), and the light falls on what is near it: a pool on the
     /// ground at a lamp's foot, a lit band on the floor in front of a fire. Each emitter gets its own period and phase of
-    /// its material's rhythm (flame, crystal, breath, molten), baked into the mesh, so no two lamps flicker together.
+    /// its material's rhythm (Rendering.Pulses: flame, crystal, current, hover, rest, crawl...), baked into the mesh, so no two lamps flicker together.
     /// Shapes and rhythms are pure functions (tested in EmitterLightTests); every number is data
     /// (Resources/luz-zonas.json, "emitters").
     /// </summary>
@@ -115,18 +115,7 @@ namespace Nucleo.World
 
         /// <summary>The emitter's own period (s) and phase (0-1) of its material's rhythm, drawn from where it stands: the
         /// period within <c>period ± periodSpread</c>, the phase anywhere. Two lamps never pulse in step.</summary>
-        public static Vector2 Rhythm(Vector3 at, EmitterLightDef def)
-        {
-            float h1 = Hash01(at, 17.31f), h2 = Hash01(at, 91.7f);
-            float period = Mathf.Max(0.05f, def.period * (1f + def.periodSpread * (2f * h1 - 1f)));
-            return new Vector2(period, h2);
-        }
-
-        static float Hash01(Vector3 p, float salt)
-        {
-            float x = Mathf.Sin(p.x * 12.9898f + p.y * 78.233f + p.z * 37.719f + salt) * 43758.5453f;
-            return x - Mathf.Floor(x);
-        }
+        public static Vector2 Rhythm(Vector3 at, EmitterLightDef def) => Pulses.Instance(at, def);
 
         /// <summary>
         /// The glow mesh: the outline grown by each of <c>def.steps</c> (m, inner first), outer drawn first, each a fan from
@@ -402,17 +391,16 @@ namespace Nucleo.World
             m.SetFloat("_Intensity", def.intensity);
             m.SetFloat("_Mote", 13f);
             m.SetVector("_Rhythm", new Vector4(RhythmKind(def.rhythm), def.depth, Mathf.Max(1f, def.dipSteps), Mathf.Max(0f, def.sway)));
+            m.SetVector("_RhythmShape", new Vector4(Pulses.S(def, 0, 0f), Pulses.S(def, 1, 0f), Pulses.S(def, 2, 0f), Pulses.S(def, 3, 0f)));
             m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.One);
             m.SetFloat("_DstBlend", (float)(opaque ? UnityEngine.Rendering.BlendMode.Zero : UnityEngine.Rendering.BlendMode.One));
             if (opaque) m.SetFloat("_Intensity", 1f);
             return m;
         }
 
-        /// <summary>The shader's rhythm index of a rhythm name (luz-zonas.json): steady 0, flame 1, crystal 2, breath 3, molten 4.</summary>
-        public static float RhythmKind(string rhythm) => rhythm switch
-        {
-            "flame" => 1f, "crystal" => 2f, "breath" => 3f, "molten" => 4f, _ => 0f,
-        };
+        /// <summary>The shader's rhythm index of a rhythm name (luz-zonas.json; <see cref="Pulses.Families"/>): steady 0,
+        /// flame 1, crystal 2, breath 3, molten 4, current 5, hover 6, rest 7, crawl 8, beat 9.</summary>
+        public static float RhythmKind(string rhythm) => Pulses.Kind(rhythm);
 
         /// <summary>
         /// The front silhouette of every mesh under <paramref name="root"/> (its renderers' vertices, in the space of

@@ -87,7 +87,7 @@ namespace Nucleo.Tests
                 for (int i = 1; i < e.steps.Length; i++) Assert.That(e.steps[i], Is.GreaterThan(e.steps[i - 1]), e.kind + ": inner first");
                 Assert.That(e.gains.Length, Is.EqualTo(e.steps.Length), e.kind);
                 foreach (var gn in e.gains) Assert.That(gn, Is.GreaterThan(0f), e.kind);
-                Assert.That(new[] { "steady", "flame", "crystal", "breath", "molten" }, Does.Contain(e.rhythm), e.kind);
+                Assert.That(Nucleo.Rendering.Pulses.Families, Does.Contain(e.rhythm), e.kind);
             }
             foreach (var k in new[] { "lamp", "fire", "crystal", "relic", "barrier", "kiln", "crucible", "pour", "brazier", "forge" })
                 Assert.That(f.EmitterFor(k), Is.Not.Null, k);
@@ -115,9 +115,9 @@ namespace Nucleo.Tests
             var f = File();
             Assert.That(f.EmitterFor("lamp").rhythm, Is.EqualTo("flame"));
             Assert.That(f.EmitterFor("crystal").rhythm, Is.EqualTo("crystal"));
-            Assert.That(f.EmitterFor("relic").rhythm, Is.EqualTo("breath"));
+            Assert.That(f.EmitterFor("relic").rhythm, Is.EqualTo("hover"));
             Assert.That(f.EmitterFor("pour").rhythm, Is.EqualTo("molten"));
-            Assert.That(f.EmitterFor("relic").period, Is.GreaterThan(f.EmitterFor("lamp").period * 2f), "a relic breathes, a flame flickers");
+            Assert.That(f.EmitterFor("relic").period, Is.GreaterThan(f.EmitterFor("lamp").period * 2f), "a relic hovers, a flame flickers");
         }
 
         [Test]

@@ -83,7 +83,8 @@ namespace Nucleo.World
         {
             float k = Mathf.Clamp01((Time.time - bornAt) / RiseSeconds);
             float e = 1f - (1f - k) * (1f - k) * (1f - k); // ease out: it slows as it settles
-            float bob = Mathf.Sin(Time.time * 2f) * 0.08f * k;
+            // a hover (pulsos-propios): slow rise, weighted drop, a small settle; in time with its light (same instance)
+            float bob = Pulses.Hover(Time.timeSinceLevelLoad, Pulses.Instance(rest, EmitterLight.Def("relic")), Pulses.Def("relicBob")) * k;
             transform.position = Vector3.Lerp(from, rest, e) + new Vector3(0f, bob, 0f);
             transform.localScale = Vector3.one * Mathf.Lerp(0.35f, 1f, e);
             if (crystal != null) crystal.localRotation = Quaternion.Euler(0f, Time.time * 50f, 0f);

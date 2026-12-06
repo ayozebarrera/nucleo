@@ -42,7 +42,7 @@
    - Después: venas de corrupción (4), muertes de jefe y efectos por zona (6 y 7), mesas clonadas y fondos (8, 14), serpiente rígida y cabeza que atraviesa islotes (12).
    - Regla del proyecto: la velocidad (docs/preferencias-desarrollador.md).
 3. **Hoja de biomas** **[cola]**: una imagen vertical con todas las zonas y biomas (no todas las salas). Una captura por zona, apiladas de arriba abajo en orden de profundidad, para revisar la luz y retocar zonas. Se manda al móvil.
-4. **Rehacer el tráiler** **[espera: después de todo lo anterior y de que el desarrollador vea la hoja de biomas]**, con la luz y los jefes nuevos: el mismo guion y la música C. `trailer.mp4` queda fuera de git (ya hay 4 versiones en el historial).
+4. **Rehacer el tráiler** **[decidido 2026-12-06: tras las dos tandas que quedan de la auditoría (L8 cuerpo + pulsos; cielo + anillos). Solo los jefes más impactantes, no todos: Capataz (cebo del crisol), Centinela (pilares y caída en la cabeza), Ahogado (saltos y pisotón) y una muerte con la explosión lila; añadir un plano bajo el agua y el corazón de N3; quitar planos de habilidades o zonas que se parecen. El tráiler se graba del juego: lo visual nuevo entra solo]**, con la luz y los jefes nuevos: el mismo guion y la música C. `trailer.mp4` queda fuera de git (ya hay 4 versiones en el historial).
 
 ## 1. Más vida en el mundo (aprobado por el desarrollador el 2026-12-04, los 6 puntos)
 
@@ -191,7 +191,8 @@
 
 ## 5. Decisiones abiertas
 
-- **[decide el desarrollador]** Nombre del ejecutable y del producto: sigue siendo "Nucleo" y el título es "Heart of Tellur". Renombrar movería las partidas guardadas, así que habría que migrarlas antes.
+- **[DECIDIDO 2026-12-06]** El juego se llama **Heart of Tellur**, también por dentro: productName, la app (`Heart of Tellur.app`) y los scripts que la lanzan. Las partidas guardadas no hace falta migrarlas (el desarrollador solo jugó las primeras salas). El código sigue en el namespace `Nucleo` y el repo no cambia. Se hace al terminar la tanda actual; antes, comprobar que el nombre está libre (Steam, itch.io, marcas).
+- **[DECIDIDO 2026-12-06]** El amigo se llama **Orin**. Hasta que se presenta, sus diálogos van sin etiqueta. Se presenta en G1 en una de sus primeras vueltas ("Ah, por cierto… nunca te lo dije. Me llamo Orin."), una sola vez; desde entonces su nombre aparece en diálogos, final y logros (ES/EN). Va en la próxima tanda de agentes. Al presentarse le pone nombre al gólem: **Musgo** (por el musgo de su cabeza; en inglés **Moss**, para que el juego de palabras funcione): "Me llamo Orin. ¿Y tú? … Ya, no hablas. Con ese musgo en la cabeza… te llamaré Musgo." Orin lo usa de vez en cuando en sus frases; no sale en la interfaz.
 - **[decide el desarrollador]** Logros: cerrada la lista de 29 (una sola rejilla, sin categorías). Falta decidir si hay más.
 
 - Mundo vivo, preguntas decididas el 2026-12-05 (en `mundo-vivo.md`):

@@ -332,24 +332,6 @@ namespace Nucleo.World
             return (go, m);
         }
 
-        (GameObject, Material) GlowQuad(string name, float w, float h)
-        {
-            var sh = Shader.Find("Nucleo/Light");
-            if (sh == null) { Debug.LogWarning("[Mundo] no Nucleo/Light shader"); return (null, null); }
-            var m = new Material(sh);
-            m.SetFloat("_Mote", 7f); m.SetFloat("_Intensity", 0f);
-            var go = new GameObject(name);
-            go.transform.SetParent(bits.transform, false);
-            var mesh = new Mesh { name = name };
-            mesh.vertices = new[] { new Vector3(-w / 2, -h / 2, 0), new Vector3(w / 2, -h / 2, 0), new Vector3(-w / 2, h / 2, 0), new Vector3(w / 2, h / 2, 0) };
-            mesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
-            mesh.triangles = new[] { 0, 2, 1, 1, 2, 3 };
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            return (go, m);
-        }
-
         void TickEruption(float dt)
         {
             if (eruptT < 0f) return;
@@ -465,10 +447,11 @@ namespace Nucleo.World
             // the beat as a clock: the giant's heart sends a wave of light out along its veins (NucleoToon _BeatWave)
             Shader.SetGlobalVector(BeatClockId, new Vector4(beatT, h.second, h.secondK, heart * h.glow * (peak ? h.peakGlow : 1f)));
             // the room takes a little red light with each beat (behind the play plane, round the golem)
-            if (beatGlow == null && h.roomGlow > 0f) { (beatGlow, beatGlowMat) = GlowQuad("Heartbeat_glow", 36f, 22f); if (beatGlowMat != null) beatGlowMat.SetColor("_Color", NucleoPalette.Hex(h.color)); }
+            // (a low ragged band of emitter light on the floor round him, never the old round glow; pulsos-propios)
+            if (beatGlow == null && h.roomGlow > 0f) { (beatGlow, beatGlowMat) = GlowShape("Heartbeat_glow", EmitterLight.Pool(EruptionRoomHalfW, EruptionRoomH, EmitterLight.Def("eruption"), Vector2.zero, 9)); if (beatGlowMat != null) beatGlowMat.SetColor("_Color", NucleoPalette.Hex(h.color).linear); }
             if (beatGlow != null)
             {
-                beatGlow.transform.position = game.Giant.transform.position + new Vector3(0f, 2f, 1.6f);
+                beatGlow.transform.position = game.Giant.transform.position + new Vector3(0f, -0.3f, 1.6f);
                 beatGlowMat.SetFloat(IntensityId, h.roomGlow * (peak ? h.peakRoomGlow : 1f) * MotionCurves.Beat(beatT, h.second, h.secondK, h.decay) * heart);
             }
             if (beatT > h.second + 2f) { beatT = -1f; Shader.SetGlobalVector(BeatId, Vector4.zero); Shader.SetGlobalVector(BeatClockId, new Vector4(-1f, 0f, 0f, 0f)); if (beatGlowMat != null) beatGlowMat.SetFloat(IntensityId, 0f); }

@@ -478,7 +478,7 @@ namespace Nucleo.World
             moonBeam = new GameObject("StoryMoonBeam");
             moonBeam.transform.SetParent(room.transform, false);
             moonBeam.transform.localPosition = new Vector3(src.x, src.y, -0.35f);
-            var shaftMat = PrologueProps.Glow(room, "9fb4e8", 0.13f); shaftMat.SetFloat("_Mote", 0f);
+            var shaftMat = PrologueProps.Glow(room, "9fb4e8", 0.13f, 0f);
             var sm = new Mesh { name = "MoonBeam" };
             sm.vertices = new[] { new Vector3(-W / 2, 0, 0), new Vector3(W / 2, 0, 0), new Vector3(-W * 0.85f, -Len, 0), new Vector3(W * 0.85f, -Len, 0) };
             sm.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
@@ -502,7 +502,7 @@ namespace Nucleo.World
             var dm = new Mesh { name = "MoonDust" };
             dm.vertices = v; dm.uv = uv; dm.SetUVs(1, cen); dm.triangles = tri;
             dm.bounds = new Bounds(new Vector3(-dx / 2f, -dy / 2f, 0f), new Vector3(Mathf.Abs(dx) + 4f, dy + 4f, 4f));
-            var dustMat = PrologueProps.Glow(room, "c8d6f0", 0.9f);
+            var dustMat = PrologueProps.Glow(room, "c8d6f0", 0.9f, 1f);
             dustMat.SetFloat("_Mote", 1f); dustMat.SetFloat("_MoteSize", 0.05f); dustMat.SetFloat("_Drift", 0.35f);
             PrologueProps.Part(moonBeam.transform, dm, dustMat, Vector3.zero);
         }
@@ -668,7 +668,7 @@ namespace Nucleo.World
             }
             // the core: a slow beat in every vignette (dimmer when he has given up), beating with the stone when it is there
             glow = Mathf.MoveTowards(glow, glowWant, dt * (glowWant > glow ? 4f : 1.2f));
-            float beat = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 2f / corePeriod);
+            float beat = Pulses.Heart(Time.timeSinceLevelLoad, new Vector2(Mathf.Max(0.1f, corePeriod), 0f), Pulses.Def("core")); // the core's double beat (pulsos-propios)
             foreach (var (m, at, from) in lampsOut)
             {
                 // a lamp gutters (two flickers) and goes out in about a second
