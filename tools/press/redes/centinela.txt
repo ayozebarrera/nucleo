@@ -1,4 +1,4 @@
 # Clip social: El Último Centinela (R9): los pilares de la fase 2 sirven de plataforma y caerle en la cabeza lo aturde.
-musica|a|boss_centinela|0|0.2|1.6|60
+musica|a|boss_centinela|0|0.3|1.6|60
 plano|rs-centinela|R9|@R|2.7|12.3|-|-nucleoAt 46,3 -nucleoBossHealth 45 -nucleoTanque -nucleoPilot guion -nucleoGuion Wait:4.6,GoTo:36.2,JumpTo:34.1,JumpTo:32.6,JumpTo:31,PounceBoss:5,Punch,Punch,Punch,Punch,Wait:3
 titulo|rs-fin|||1.0|3.2|i0.3o0.8|

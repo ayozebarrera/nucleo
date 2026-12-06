@@ -1,0 +1,4 @@
+# Reel corto: la Guardiana del Bosque (B10) y sus setas de la fase 2.
+musica|a|boss_guardiana_2|0|0.3|1.2|60
+plano|rs-j-guardiana3|B10|PURIFICAR,LIANAS|13.5|8|-|-nucleoPilot jefe-ataques
+titulo|rs-fin-corto|||1.0|1.8|i0.2o0.6|

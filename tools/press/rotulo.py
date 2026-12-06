@@ -112,10 +112,10 @@ def save(path, img):
                     "-s", f"{w}x{h}", "-i", "-", "-frames:v", "1", "-pix_fmt", "rgba", path], input=img.tobytes(), check=True)
 
 
-def main(argv):
-    out, width = argv[0], int(argv[1])
+def compose(width, items):
+    """The items (see the module doc) stacked and centred on a transparent RGBA canvas <width> px wide."""
     rows, widest = [], 0
-    for item in argv[2:]:
+    for item in items:
         kind, _, rest = item.partition(":")
         if kind == "gap":
             rows.append(np.zeros((int(rest), 1, 4), np.uint8)); continue
@@ -132,12 +132,21 @@ def main(argv):
     y = 0
     for r in rows:
         h, w = r.shape[:2]
-        if w > width: sys.exit(f"rotulo: a line is {w} px, wider than {width}")
+        if w > width: raise ValueError(f"rotulo: a line is {w} px, wider than {width}")
         x = (width - w) // 2
         canvas[y:y + h, x:x + w] = r
         y += h
+    return canvas
+
+
+def main(argv):
+    out, width = argv[0], int(argv[1])
+    try:
+        canvas = compose(width, argv[2:])
+    except ValueError as e:
+        sys.exit(str(e))
     save(out, canvas)
-    print(f"{out} {width}x{H}")
+    print(f"{out} {width}x{canvas.shape[0]}")
 
 
 if __name__ == "__main__":

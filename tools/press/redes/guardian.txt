@@ -1,0 +1,4 @@
+# Reel corto: el Guardián de la Grieta (G11), primer jefe.
+musica|a|boss_guardian|0|0.3|1.2|60
+plano|rs-j-guardian3|G11|@B|13.5|8|-|-nucleoPilot jefe-ataques
+titulo|rs-fin-corto|||1.0|1.8|i0.2o0.6|

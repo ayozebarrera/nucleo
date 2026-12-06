@@ -1,5 +1,5 @@
 # Clip social: El Capataz (F6) cae en su propio cebo: embiste a través de un crisol lleno, se quema y muere en lila.
 # Formato de tools/press/trailer-planos.txt; tools/press/redes.sh lo monta en vertical.
-musica|a|boss_capataz|0|0.2|1.6|60
+musica|a|boss_capataz|0|0.3|1.6|60
 plano|rs-capataz|F6|@F|2.4|9.0|-|-nucleoAt 22,3 -nucleoBossWake 30 -nucleoCruciblesFull 1 -nucleoBossAttack charge -nucleoBossHealth 16 -nucleoTanque -nucleoPilot guion -nucleoGuion WalkLeftTo:13,Face:1,Wait:0.6,Hop:0.4,WalkLeftTo:11.8,Punch,Punch,Punch,Wait:0.4,WalkTo:19
 titulo|rs-fin|||1.0|3.2|i0.3o0.8|

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vertical clips for social media (production/press/redes/<clip>-<lang>.mp4, 1080x1920, 30 fps, H.264 + AAC).
+# Vertical reels for social media (production/press/redes/reels/d<day>-<clip>-<lang>.mp4, 1080x1920, 30 fps, H.264 + AAC).
 # Each clip of tools/press/redes/clips.txt is a shot list in the trailer's format (tools/press/redes/<clip>.txt): the
 # trailer's tool records it (hidden, muted, no HUD) and edits it at 1920x1080 with the game's music and sounds; this
 # script then lays it out for a phone: a 1080x1080 window of the frame at 1:1 (the game's pixels untouched; it can slide,
@@ -12,6 +12,7 @@
 #   --keep      keep the frames afterwards (default: deleted at the end, ~0.45 MB each)
 # Work files go to Builds/press-tmp (ignored by git). Emits files only; it never judges them.
 set -euo pipefail
+export TRAILER_LUFS="${TRAILER_LUFS:--14}" # social media: Instagram plays around -14 LUFS
 export LC_ALL=C
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APP="$ROOT/Builds/macOS-test/Nucleo.app"; ONLY=""; LANGS="es,en"; REREC=0; KEEP=0
@@ -22,7 +23,7 @@ while [[ $# -gt 0 ]]; do case "$1" in
   --rerecord) REREC=1;; --keep) KEEP=1;;
   *) echo "unknown argument $1" >&2; exit 1;;
 esac; shift; done
-WORK="$ROOT/Builds/press-tmp"; FRAMES="$WORK/frames"; RW="$WORK/redes"; OUTD="$ROOT/production/press/redes"
+WORK="$ROOT/Builds/press-tmp"; FRAMES="$WORK/frames"; RW="$WORK/redes"; OUTD="$ROOT/production/press/redes/reels"
 mkdir -p "$RW" "$OUTD"
 [[ -x "$PYA" ]] || { echo "no numpy python at $PYA (set NUCLEO_AUDIO_PY)"; exit 1; }
 
@@ -51,8 +52,8 @@ letter() { # <out.png> <width> <kind> <scales...> -- <text> [extra items...]
 }
 pngh() { "$FP" -v error -select_streams v -show_entries stream=height -of csv=p=0 "$1"; }
 
-while IFS='|' read -r clip crop hook_es hook_en sub_es sub_en; do
-  [[ -z "$clip" || "$clip" == \#* ]] && continue
+while IFS='|' read -r day clip crop hook_es hook_en sub_es sub_en; do
+  [[ -z "$day" || "$day" == \#* ]] && continue
   if [[ -n "$ONLY" ]]; then hit=0; IFS=, read -r -a wants <<< "$ONLY"; for w in "${wants[@]}"; do [[ "$clip" == "$w" ]] && hit=1; done
     [[ $hit -eq 1 ]] || continue; fi
   PLAN="$ROOT/tools/press/redes/$clip.txt"
@@ -84,7 +85,7 @@ while IFS='|' read -r clip crop hook_es hook_en sub_es sub_en; do
     letter "$RW/$clip-$L-name.png" 1040 title 5 4 -- "HEART OF TELLUR"
     letter "$RW/$clip-$L-dev.png" 1040 title 6 5 -- "$dev"
     hh=$(pngh "$RW/$clip-$L-hook.png"); hy=$(( 400 - hh )); [[ $hy -lt 110 ]] && hy=110
-    O="$OUTD/$clip-$L.mp4"
+    O="$OUTD/d$day-$clip-$L.mp4"
     # bg: the frame blown up to fill the phone, blurred and dimmed; fg: the square window at 1:1 at y 420;
     # hook above until the end card, the name under it, then "en desarrollo" under the title screen.
     "$FF" -nostdin -loglevel error -y -i "$H" \

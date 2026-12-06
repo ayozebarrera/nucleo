@@ -1,0 +1,4 @@
+# Reel corto: antes y después, el lago turbio de L3 se aclara.
+musica|a|theme_lagos|0|0.3|1.2|60
+plano|rs-cura-lagos|L3|@L|0.3|6.5|-|-nucleoBloomAt 1.0 -nucleoFeet 30,21 -nucleoPilot guion -nucleoGuion WalkTo:60
+titulo|rs-fin-corto|||1.0|1.8|i0.2o0.6|

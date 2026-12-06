@@ -1,26 +1,28 @@
 # Heart of Tellur: social media (English)
 
-> Vertical 1080x1920 clips in this folder (`<clip>-en.mp4`), made with `tools/press/redes.sh` (kept out of git for
-> size; the script rebuilds them). Each has a single hook, written at the top from the first frame, and ends on the
-> title screen with "In development". No spoilers: neither the final boss nor the ending appear.
-> Music: the game's own (synthesized in code). No generative AI.
+> Vertical 1080x1920 reels in `reels/` (`dNN-<clip>-en.mp4`, the number is the calendar day), made with
+> `tools/press/redes.sh` (kept out of git for size; the script rebuilds them). Each has a single hook, written at the
+> top from the first frame, and ends on the title screen with "In development". No spoilers: neither the final boss
+> nor the ending appear. Music: the game's own (synthesized in code), at -14 LUFS. No generative AI.
 
-## Suggested posting order
+## Posting order
 
-Alternate bosses and world, from the most striking to the most general, one every 2–3 days:
+The 30-day calendar, `calendario-30-dias.md`, sets it: one post a day, with the file, text, hashtags, time and music of
+each day. This file keeps the long captions of the six main reels and of the "life of the world" pans.
+The six main reels are (calendar day and length):
 
-1. `capataz-en.mp4`: the fire bait (12.2 s)
-2. `aguas-en.mp4`: underwater (16.9 s)
-3. `ahogado-en.mp4`: the giant frog (17.2 s)
-4. `curacion-en.mp4`: a zone coming back to life (18.7 s)
-5. `centinela-en.mp4`: pillars and a head drop (15.5 s)
-6. `mundo-en.mp4`: the world from top to bottom (23.0 s)
+- d06 `reels/d06-capataz-en.mp4`: the fire bait (12.2 s)
+- d10 `reels/d10-aguas-en.mp4`: underwater (16.9 s)
+- d13 `reels/d13-mundo-en.mp4`: the world from top to bottom (23.0 s)
+- d15 `reels/d15-curacion-en.mp4`: a zone coming back to life (18.7 s)
+- d18 `reels/d18-ahogado-en.mp4`: the giant frog (17.2 s)
+- d26 `reels/d26-centinela-en.mp4`: pillars and a head drop (15.5 s)
 
-Pin number 6 to the profile once it is up (it sums the game up).
+Pin the day 13 reel (it sums the game up) and the day 1 reel (the living forest) to the profile.
 
 ---
 
-## 1. Bait him into the fire (`capataz-en.mp4`)
+## 1. Bait him into the fire (`reels/d06-capataz-en.mp4`)
 
 **Title:** The boss who burns in his own trap
 
@@ -36,7 +38,7 @@ full crucible and let him burn. A 2.5D pixel art metroidvania, in development.
 
 ---
 
-## 2. Stone doesn't float (`aguas-en.mp4`)
+## 2. Stone doesn't float (`reels/d10-aguas-en.mp4`)
 
 **Title:** A stone golem underwater
 
@@ -51,7 +53,7 @@ their own beat. This is Heart of Tellur, a 2.5D pixel art metroidvania we're mak
 
 ---
 
-## 3. A giant frog that never sits still (`ahogado-en.mp4`)
+## 3. A giant frog that never sits still (`reels/d18-ahogado-en.mp4`)
 
 **Title:** The Drowned One: it leaps, spits and slips
 
@@ -66,7 +68,7 @@ rhythm and generous windows to punish. Heart of Tellur, a metroidvania in develo
 
 ---
 
-## 4. Every zone you heal comes back to life (`curacion-en.mp4`)
+## 4. Every zone you heal comes back to life (`reels/d15-curacion-en.mp4`)
 
 **Title:** Heal the world and watch it wake up
 
@@ -81,7 +83,7 @@ back: the murky lake turns turquoise, the crystals grow back and a wave of life 
 
 ---
 
-## 5. Climb the pillars. Land on his head. (`centinela-en.mp4`)
+## 5. Climb the pillars. Land on his head. (`reels/d26-centinela-en.mp4`)
 
 **Title:** The Last Sentinel: turn his pillars against him
 
@@ -96,7 +98,7 @@ drop on his head to stun him. Every boss in Heart of Tellur has its own mechanic
 
 ---
 
-## 6. Descend to the heart of a dying planet (`mundo-en.mp4`)
+## 6. Descend to the heart of a dying planet (`reels/d13-mundo-en.mp4`)
 
 **Title:** Heart of Tellur: 10 zones, top to bottom
 
@@ -110,6 +112,35 @@ something beating at the bottom. Heart of Tellur is a 2.5D pixel art metroidvani
 **Hashtags:** #indiegame #metroidvania #pixelart #gamedev #indiedev #screenshotsaturday #pixelartgame #indiegamedev #gameart #madewithunity
 
 ---
+
+## Life of the world: art pans (`production/press/mundo-vivo/`)
+
+Angle: a moment of calm. Healed, living rooms with no golem, no enemies and no interface; the camera crosses them
+slowly from left to right, with no cuts. Each carries its zone's music with the game's ambience underneath. There is a
+horizontal 1920x1080 version (`<n>-<zone>.mp4`, for YouTube or itch) and a vertical 1080x1920 one
+(`<n>-<zone>-vertical.mp4`, the same as `reels/dNN-vida-<zone>.mp4`) that ends on the game's name. No text, so they
+serve both languages.
+
+### Sunken Forest (day 1, `reels/d01-vida-bosque.mp4`, 26 s, theme_bosque_viva)
+- **Title:** A forest that breathes
+- **Caption:** A forest that breathes. Light between the trunks, fireflies and swaying plants. This is what a zone of
+  Tellur looks like once you heal it. Heart of Tellur, in development. In-game music, made with code.
+- **Hashtags:** #cozygames #pixelart #pixelartanimation #indiegame #metroidvania #relaxing #gamedev
+
+### The village at night (day 3, `reels/d03-vida-pueblo.mp4`, 26 s, prologue_theme)
+- **Title:** The village at night
+- **Caption:** Lamps lit, washing on the line and a quiet night. A slow walk through the village of Heart of Tellur.
+- **Hashtags:** #cozygames #pixelart #pixelartanimation #indiegame #relaxing #nightvibes
+
+### Turquoise Lakes (day 24, `reels/d24-vida-lagos.mp4`, 26 s, theme_lagos_viva)
+- **Title:** Crystal and clear water
+- **Caption:** Fish under the water, crystals and shafts of light. Thirty seconds of calm in the Turquoise Lakes.
+- **Hashtags:** #cozygames #pixelart #pixelartanimation #indiegame #relaxing #underwater
+
+### The Ledge at night (day 29, `reels/d29-vida-cornisa.mp4`, 26 s, theme_cornisa_viva)
+- **Title:** Night on the Ledge
+- **Caption:** The moon, birds flying past and leaves in the wind. The heights of Tellur, at night and at rest.
+- **Hashtags:** #cozygames #pixelart #pixelartanimation #indiegame #relaxing #nightsky
 
 ## Text-only posts (X / Bluesky)
 
