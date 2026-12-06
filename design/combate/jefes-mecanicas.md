@@ -497,3 +497,115 @@ la copia del pisotón como segundo ataque), `copia-fotogramas.png` (arriba el pi
   (`devolucion-limpia-fotogramas.png`, `rugido-fase-fotogramas.png`). La nube de polvo del rugido es grande: mirar en juego.
 - La bola es una escala del cuerpo (0,6): mirar con el desarrollador si se lee como "la Sombra hecha bola". El rebote sobre
   la bola está en código y es el mismo de F6, pero no se ha grabado.
+
+## R9, El Último Centinela: los pilares y la cabeza
+
+Mecánica aprobada (roadmap 2b): los pilares de la fase 2 sirven de plataformas para atacarle desde arriba. Regla de
+"Ritmo del juego": avisos cortos, ataques encadenados; la ventana de castigo puede ser generosa.
+
+**Fantasía.** El guardián del templo despierta los pilares de runas; el gólem listo los usa contra él: sube por el tambor
+y el fuste roto hasta el capitel, salta y le cae encima (o con el Pisotón): el casco resuena, se tambalea aturdido y cada golpe vale doble.
+Si el gólem se queda arriba o se esconde detrás, el Centinela va a por el pilar y lo parte con el escudo.
+
+Adaptación: el gólem salta 2,3 m y el Centinela mide 4,4 m, así que un pilar alcanzable desde el suelo nunca dejaría
+pasar por encima de su cabeza. Cada pilar es una **columna en ruinas alta** (su capitel por encima de su cabeza) con el
+**fuste roto** de otra columna apoyado en ella y un **tambor** suelto más allá (hacia el centro): suelo → tambor →
+fuste → capitel, tres saltos normales; desde el capitel se le cae encima, y desde el fuste el salto llega a 5,3 m. El
+gólem tiene Pisotón desde B10.
+
+Lógica pura: `Assets/Nucleo/Scripts/Gameplay/WardenPillars.cs` (`WardenPillarSet`) y `WardenLogic.cs` (`WardenBrain`,
+`WardenRules.GrindRise`, `WardenRules.LandsOnHead`); pruebas en `Assets/Tests/EditMode/WardenPillarTests.cs`. Vista en
+`Assets/Nucleo/Scripts/World/WardenBoss.cs`; números en `Assets/Nucleo/Data/centinela-jefe.json`. Sonidos nuevos
+sintetizados (`ultimo_pillar_crack`, `ultimo_pillar_crumble`, `ultimo_stun`, `tools/audio/synth/gen_jefes_sfx.py`).
+
+### Reglas
+
+1. **Dos pilares** (`pillarSpots` x 31 y 52, antes cuatro que solo daban pulsos): columna `pillarWidth` 1,8 ×
+   `pillarHeight` 4,7 m, fuste roto `ledgeWidth` 1,4 × `ledgeHeight` 3 m contra ella y tambor `stepWidth` 1,6 ×
+   `stepHeight` 1,3 m más allá, mirando al centro. Entre los dos tambores quedan 13 m de suelo para él. Aspecto: las
+   columnas de las Ruinas del fondo (basa redonda gastada, éntasis, bandas del toon) con estrías, y capitel con equino y
+   ábaco cuadrado (la superficie donde se pisa) con una esquina rota; el fuste y el tambor tienen el borde mordido y una
+   ranura de runa bajo el borde, para que la escalera se lea de un vistazo. Las líneas de runa de la piedra van tenues
+   en reposo y se encienden con el pulso y al partirse. Cada pieza sube su propia altura: su borde coincide con su sólido.
+2. **Suben moliendo piedra.** Al empezar la fase 2, uno tras otro (`pillarRiseStagger` 0,3 s): aviso `pillarRiseWarn`
+   0,45 s (el suelo se agrieta con luz de runa en tres pasos, polvo y piedrecitas que saltan; aún no es sólido) y suben
+   en `pillarRise` 0,9 s desde debajo del suelo (nunca se escalan): entrada y salida suaves y `pillarRiseJolts` 4 tirones
+   en los que la piedra se frena a `pillarRiseCatch` 25 % de su velocidad y vuelve a arrancar; tiembla de lado, suelta
+   polvo por la base y piedras desde el borde de arriba; al llegar, golpe seco y polvo. Sólido a su altura de cada momento.
+3. **Nunca encima de nadie.** Si el gólem o él pisan el sitio (más `pillarClear` 0,3 m), el pilar espera.
+4. **Plataformas y muros.** El gólem se sube a tambor, fuste y capitel. Para él son muros: no los atraviesa andando ni con la
+   embestida, su rayo se rompe en la cara del pilar (un escondite) y su salto nunca cae encima de uno (cae al lado).
+5. **Pulso.** Siguen pulsando por turnos (`pillarWarn` 0,7 s, `pillarCycle` 6 s), pero el pulso llega a `pillarPulseHeight`
+   2,2 m: el fuste y el capitel son seguros, el tambor no. Un pilar caído no pulsa.
+6. **Desde arriba: aturdido.** Si los pies del gólem bajan sobre su cabeza (venían por encima de su parte de arriba menos
+   `headFrom` 0,1 m y cruzan esa línea cayendo, sobre su cuerpo), cayendo sin más o con el Pisotón, el gólem rebota
+   (`headHopSpeed` 9 m/s; con Pisotón, su propio rebote) y él queda **aturdido** `stunTime` 1,5 s: echa atrás el cuerpo
+   (el principio del clip Death del modelo: se le doblan las rodillas), se balancea con el ojo parpadeando y chispas de
+   runa sobre el casco, y en los últimos `stunRecover` 0,35 s se endereza; al volver a andar sacude la cabeza (clip No).
+   La caída cuenta como golpe y todos los golpes del aturdimiento hacen **×`stunMult` 2** y entran por delante (el
+   escudo cae); caerle otra vez encima mientras dura es otro golpe doble (rebote tipo Hollow Knight). Con
+   `stunHits` 4 golpes se recompone antes. Al terminar queda compuesto hasta su siguiente aviso (el aturdimiento era la
+   ventana). No en pleno salto, ni mientras despierta los pilares.
+7. **Enfriamiento.** Durante `stunCooldown` 3 s después, caerle encima no aturde: el casco suena y lo aparta de lado
+   (`shrugPush` 5 m/s, sin daño). Nadie se queda a vivir en su cabeza.
+8. **No se puede acampar.** Si el gólem está en un capitel o detrás de un pilar (el pilar entre los dos) `campTime`
+   0,4 s, su siguiente ataque es **partir el pilar**: va hacia él a zancadas (`crackApproachSpeed` 3,6 m/s), se para a
+   `crackReach` 0,35 m del tambor o la columna, aviso `crackTelegraph` 0,7 s (0,6 en fase 2: el guantelete atrás, runas
+   encendidas, chispas), golpe con el escudo `crackTime` 0,18 s (1 corazón a quien esté delante, el tambor incluido) y
+   castigo `crackRecover` 0,9 s. Si el gólem vuelve al suelo durante la marcha, desiste; si salta hacia él, sigue.
+   Caerle en la cabeza durante el aviso lo aturde y salva el pilar.
+9. **Se parte y vuelve.** Golpeado: grietas de luz suben por la columna en tres pasos `pillarCrackWarn` 0,35 s (sigue
+   sólido, tiembla, suelta gravilla), luego se rompe en `pillarCrumble` 0,5 s en trozos que caen con gravedad (deja de
+   ser sólido: el gólem cae). `pillarReform` 5 s después vuelve a subir con el mismo aviso, si el sitio está libre.
+10. **Ritmo general** (regla del proyecto): `walkSpeed` 2,4 m/s, `firstAttackDelay` 0,9 s, `attackGap` 0,75 s, avisos del
+    rayo 0,65 s (0,55 en fase 2), del empujón 0,6 s y del salto 0,75 s, despertar 1,4 s (antes 1,5 / 1,5 / 1,1 / 1,0 /
+    0,8 / 1,0 / 1,6).
+12. **Aviso del rayo (carga).** Corto y legible al zoom del juego, sin anillos ni discos: el ojo se enciende con su propia
+    luz (un destello en forma de ranura con destellos largos a los lados, NucleoLight modo 13 en escalones planos);
+    motas de runa entran disparadas hacia la boca del rayo, donde se forma una estrella de luz irregular que crece; una
+    línea fina magenta recorre el camino del rayo hasta la pared (o el pilar) en el primer quinto del aviso y parpadea;
+    en el último 28 % deja de parpadear y engorda hacia la altura del rayo; entonces dispara (la estrella da un destello y
+    se apaga). El zumbido de carga (`tell_ultimo_beam_low/high`) sube hasta el disparo (pico a 0,55 s) con un siseo de
+    aspiración debajo.
+11. **Cámara.** Durante el combate la cámara no sube más de lo que deja su suelo (y a él) en cuadro al rebotar encima.
+
+### Números de referencia
+
+| Campo | Valor | Por qué |
+|---|---|---|
+| `pillarHeight` / `ledgeHeight` / `stepHeight` | 4,7 / 3 / 1,3 m | 1,3, 1,7 y 1,7 m por salto (< 2,3); el capitel por encima de su cabeza (4,4) |
+| `pillarWidth` / `ledgeWidth` / `stepWidth` | 1,8 / 1,4 / 1,6 m | caben el gólem (1,3 m) |
+| `beamTelegraph` | 0,65 s (0,55 en fase 2) | aviso del rayo corto pero claro |
+| `pillarRiseWarn` / `pillarRise` / `pillarRiseJolts` | 0,45 / 0,9 s / 4 | aviso corto; subida que se lee como piedra |
+| `pillarPulseHeight` | 2,2 m | el capitel libra el pulso, el tambor no |
+| `stunTime` / `stunMult` / `stunHits` / `stunCooldown` | 1,5 s / ×2 / 4 / 3 s | premio grande (generoso a propósito) |
+| `headFrom` / `headHopSpeed` / `shrugPush` | 0,1 m / 9 m/s / 5 m/s | "desde arriba" de verdad; rebote como el escarabajo |
+| `campTime` / `crackTelegraph` / `crackRecover` | 0,4 / 0,7 / 0,9 s | no se acampa; el aviso deja saltarle encima |
+| `pillarCrackWarn` / `pillarCrumble` / `pillarReform` | 0,35 / 0,5 / 5 s | da tiempo a bajar; vuelve pronto |
+
+### Casos límite
+
+- El gólem en el sitio de un pilar que va a subir: espera; él tampoco (si se queda encima del sitio, el pilar no vuelve
+  hasta que se aparte).
+- El gólem en el capitel cuando se parte: cae al suelo (4,7 m, sin daño), o sobre su cabeza si está debajo (aturde).
+- Derrota: los pilares en pie se derrumban y no vuelven. Sala vencida: sin pilares.
+- Caerle encima en pleno salto o mientras despierta: rebota, sin aturdir (en el despertar, golpes que rebotan).
+- `-nucleoBossHealth 45` empieza en la fase 2; `-nucleoBossAttack beamlow|beamhigh|bash|leap` fuerza su ataque normal
+  (el de partir el pilar sale siempre que haya acampada). Paso nuevo del piloto `guion`: `PounceBoss:<s>` (desde un
+  capitel espera hasta s segundos a que se acerque, salta hacia él y hace el Pisotón encima; negativo: solo cae).
+
+### Pruebas
+
+`production/qa/evidence/r9-mecanica/`: `pilares.mp4` (suben los dos, el gólem sube tambor → fuste → capitel del de la
+izquierda; él salta al otro lado y el gólem se deja caer del capitel sobre su cabeza: aturdido), `desde-arriba.mp4` (sube
+al de la derecha, él va a partirlo, el gólem salta del capitel y le cae encima con Pisotón: aturdido, rebotes ×2; el
+pilar, ya golpeado, se desmorona), `fase2.mp4` (el piloto de combate cruza el 50 %: despertar, pilares, ritmo nuevo),
+`rayo.mp4` (carga y disparo del rayo bajo y del alto), `r9-fotogramas.png`.
+
+### Pendiente de comprobar (R9)
+
+- Sensación a mano (solo pruebas, pilotos y grabaciones). Sonidos nuevos sintetizados y medidos, sin escuchar.
+- El modelo no tiene esqueleto disponible (vértices horneados, el GLB original no está en disco): no se hicieron clips
+  nuevos en Blender; el aturdimiento usa los clips que trae (Death parcial, No). La pose de "partir el pilar" es la
+  del empujón (clip Punch).
+- La columna de la derecha queda junto a la liana; en las grabaciones se lee, falta verlo a mano.

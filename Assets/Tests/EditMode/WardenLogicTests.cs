@@ -35,7 +35,7 @@ namespace Nucleo.Tests
             Assert.AreEqual(3f, c.punchDamage, 1e-4f);
             Assert.AreEqual(1, c.damage, "1 heart per hit");
             Assert.AreEqual(50f, c.phase2Health, 1e-4f);
-            Assert.AreEqual(4, c.pillarCount);
+            Assert.AreEqual(2, c.pillarSpots.Length, "two pillars, one each side (jefes-mecanicas.md R9)");
         }
 
         [Test]
@@ -91,8 +91,9 @@ namespace Nucleo.Tests
         public void PillarPulse_LeavesRoomToStandBetween()
         {
             var c = Shipped();
-            var xs = WardenRules.PillarXs(ArenaMin, ArenaMax, c.pillarCount, c.pillarMargin);
+            var xs = c.pillarSpots;
             Assert.Greater(xs[1] - xs[0] - c.pillarPulseWidth, HeroW * 2f);
+            Assert.Less(c.pillarPulseHeight, c.pillarHeight, "a hero on a column top is over the pulse");
         }
 
         [Test]
@@ -208,13 +209,13 @@ namespace Nucleo.Tests
             b.PillarPulse += i => pulses.Add(i);
             b.Tick(1f / 60f, 40f);
             Assert.AreEqual(WardenState.Awaken, b.State);
-            Assert.IsNotNull(rose); Assert.AreEqual(c.pillarCount, rose.Length);
-            for (int i = 0; i < 60 * 9; i++) b.Tick(1f / 60f, 40f);
-            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, warns.GetRange(0, 4), "first sequence left to right");
-            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, pulses.GetRange(0, 4));
+            Assert.IsNotNull(rose); Assert.AreEqual(c.pillarSpots.Length, rose.Length);
+            for (int i = 0; i < 60 * 6; i++) b.Tick(1f / 60f, 40f);
+            CollectionAssert.AreEqual(new[] { 0, 1 }, warns.GetRange(0, 2), "first sequence left to right");
+            CollectionAssert.AreEqual(new[] { 0, 1 }, pulses.GetRange(0, 2));
             for (int i = 0; i < 60 * 7; i++) b.Tick(1f / 60f, 40f);
-            Assert.GreaterOrEqual(warns.Count, 8);
-            CollectionAssert.AreEqual(new[] { 3, 2, 1, 0 }, warns.GetRange(4, 4), "the next one alternates");
+            Assert.GreaterOrEqual(warns.Count, 4);
+            CollectionAssert.AreEqual(new[] { 1, 0 }, warns.GetRange(2, 2), "the next one alternates");
         }
 
         [Test]

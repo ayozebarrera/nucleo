@@ -50,6 +50,9 @@ namespace Nucleo.Gameplay
         /// as La Sombra exposed after a copy).</summary>
         public void Open(int hits) { Hits = 0; max = Math.Max(0, hits); }
 
+        /// <summary>Ends the window at once, as if its last punch had landed (a stun that was its own window).</summary>
+        public void Spend() => Hits = Math.Max(Hits, Math.Max(1, c.windowHits));
+
         /// <summary>A punch landed in the window; returns true if that punch spent it (the boss pulls himself together).</summary>
         public bool Note()
         {
