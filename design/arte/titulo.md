@@ -127,3 +127,8 @@ y el perfil están en `design/sistemas/logros.md`. Al principio solo había LIBR
   abría los créditos (`PixelUi.CarvedTitle`).
 - Retirado antes (versión de piedra, sin estilos paralelos): la ladera, las matas, las flores, el cielo, el bioma
   `titulo` y su bloque de luz, el gólem del título y el sitio fijo `TITULO`.
+
+## Fondo (2026-12-06)
+Con el logo 2D "Ámbar vivo" el haz claro de B1 se comía el contraste. El desarrollador eligió la **sala del corazón (N3)**,
+encuadrada en 10,5 / 16 (`titulo.json`: `room` N3, `frame` [10.5, 16]), igual que el cierre del tráiler: el corazón late
+bajo el menú y el ámbar del logo resalta sobre el fondo oscuro. Lo anterior sobre B1 queda como historia.
