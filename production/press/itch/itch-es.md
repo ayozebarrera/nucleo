@@ -115,3 +115,8 @@ Sin imágenes ni sonidos de IA generativa.
   10 setas gigantes, 11 salto de una seta, 12 la polilla, 13 trepando una liana, 14 salto en el campamento,
   15 con Orin junto al fuego, 16 junto al mapa de tiza.
 - `gifs/*.gif`: GIF cortos de juego (3 a 5 s, menos de 8 MB).
+- `descripcion-es.html`: la descripción en HTML para el campo de itch (las imágenes se marcan con comentarios).
+- `tema-itch.md`: colores del tema, fuentes y cómo poner cabecera y fondo.
+- `logo.png`, `logo-630.png`, `logo-x3.png`: el logo del título con fondo transparente (escala de píxel 4, 2 y 3).
+- `banner-bosque.png`: cabecera nueva 960x400 (Bosque purificado con el logo).
+- `fondo.png`: imagen de fondo de la página (Bosque oscurecido, sin repetir, arriba y centrada).
