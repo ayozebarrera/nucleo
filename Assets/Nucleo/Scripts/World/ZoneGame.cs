@@ -590,11 +590,7 @@ namespace Nucleo.World
             giantVisual.transform.SetParent(body.transform, false);
             float scale = GiantHeight / 2.7f;
             giantVisual.transform.localScale = Vector3.one * scale;
-            stoneMat = Toon("3f3b45", "5f5a5c", "837b75", "a99f8f", 0.3f);
-            stoneDarkMat = Toon("26232c", "3f3b45", "5f5a5c", "837b75", 0.25f);
-            coreMat = Toon("d97a3e", "f5b45c", "f2d27a", "fffbe3");
-            coreMat.SetColor("_Emission", Hex("f5b45c") * 0.9f);
-            foreach (var m in new[] { stoneMat, stoneDarkMat, coreMat }) m.SetFloat("_CorruptImmune", 1);
+            (stoneMat, stoneDarkMat, coreMat) = GolemLook.Make(toonShader); // the inventory portrait is baked from the same
             // Amber (economia-y-mejoras.md § 2): the core's own amber ramp, glowing a little less than the chest.
             amberMat = Toon("8a4a26", "b8612f", "d97a3e", "f5b45c");
             amberMat.SetColor("_Emission", Hex("d97a3e") * 0.45f);
@@ -606,6 +602,9 @@ namespace Nucleo.World
             amberDrops.Init(amberMat);
             amberDrops.trail = p => Fx.Motes(new Bounds(p, Vector3.one * 0.15f), 2, AmberMotes, -1.3f, frames, 0.05f, 0.3f);
             giantVisual.Build(golemModel, stoneMat, stoneDarkMat, coreMat);
+            // tools/art/golem-retrato.sh: bake the inventory's golem portrait from this same golem into ui-sprites.txt, then quit
+            if (Arg("-nucleoGolemPortrait")) GolemPortraitBake.Tune(ArgValue("-nucleoPortraitTune", ""));
+            if (Arg("-nucleoGolemPortrait")) StartCoroutine(GolemPortraitBake.Run(toonShader, golemModel, ArgValue("-nucleoGolemPortrait", "")));
             device = new DeviceGiantInput();
             giant = body.AddComponent<GiantController>();
             IGiantInputSource src = device;
@@ -741,7 +740,6 @@ namespace Nucleo.World
             giant.WallJumped += () => { NoteAbility(HeroAbility.WallJump); Sfx("jump", giant.transform.position, 0.7f); Fx.Play("dust-poof", giant.transform.position + Vector3.up * 1.2f, 0.4f, giant.Motor.Facing < 0); };
             giant.Purified += OnPurified;
             giant.GlowMaterials = new[] { stoneMat, stoneDarkMat };
-            stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
             giant.SteadyHit = () => core != null && core.Gathering && GolemUpgrades.SteadyGather(CarapaceLevel, gatherHitSpent, shopCfg.carapace);
             giant.Struck += hurts => { if (hurts || recCfg.interruptWhileInvulnerable) struck = true; };
             giant.Hurt += amount => { UnderwaterKick(Nucleo.Gameplay.WaterKick.Hurt, giant.transform.position + Vector3.up * 1.4f, 1f); achFight.Hit(); combo.Reset(); lastHurt = Time.time; Shake(0.15f); Sfx("hurt", giant.transform.position); HurtFlash(); if (state.Damage(GolemUpgrades.DamageTaken(loadout.Modifiers().ScaleDamage(amount), CarapaceLevel, shopCfg.carapace))) StartCoroutine(Die()); }; // Coraza de basalto (§ 11.3)
