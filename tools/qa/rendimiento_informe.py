@@ -68,8 +68,9 @@ info_r = kv(os.path.join(RUN, "recorrido.info.txt"))
 build = kv(os.path.join(RUN, "build.txt"))
 tour = rows(os.path.join(RUN, "recorrido.rooms.csv"))
 bosses = [r for b in ["G11", "B10", "M3", "F6", "L8", "R9", "N2"] for r in rows(os.path.join(RUN, f"jefe-{b}.rooms.csv"))]
+bosses += [r for b in ["G11", "B10", "F6"] for r in rows(os.path.join(RUN, f"activo-{b}.rooms.csv"))]
 vs = rows(os.path.join(RUN, "vsync-salas.rooms.csv")) + rows(os.path.join(RUN, "vsync-jefe.rooms.csv"))
-modals = rows(os.path.join(RUN, "pantallas-jefe.rooms.csv")) + rows(os.path.join(RUN, "pantallas-sala.rooms.csv"))
+modals = rows(os.path.join(RUN, "pantallas-jefe.rooms.csv")) + rows(os.path.join(RUN, "pantallas-guardian.rooms.csv")) + rows(os.path.join(RUN, "pantallas-sala.rooms.csv"))
 title_rows = rows(os.path.join(RUN, "titulo.rooms.csv"))
 
 out.append("# Rendimiento: medidas (Apple M4, 16 GB)\n")
@@ -128,6 +129,9 @@ if tour:
     out.append("</details>\n")
 if bosses:
     out.append("## Jefes (~30 s de pelea con el piloto de combate, invulnerable, sin límite)\n")
+    out.append("El piloto de combate no llega a pelear con G11, B10 ni F6 (se queda a la entrada y el jefe sigue quieto): sus filas "
+               "`jefe-…` miden la sala del jefe en reposo. Las filas `jefe-activo-…` repiten esas tres con `-nucleoBossWake 60` "
+               "(el jefe despierta al momento y va a por el gólem).\n")
     out.append(table(bosses) + "\n")
 if vs:
     out.append("## Ajustes reales (vsync 1, tope de 60 fps)\n")
@@ -138,9 +142,9 @@ if vs:
     out.append(table(vs) + "\n")
 if modals:
     out.append("## Pantallas abiertas (pausa, mapa, inventario, opciones)\n")
-    out.append("Cada pantalla se abre 4 s (la sección «+pantalla»), primero en la pelea con L8 y después en la sala G3.\n")
+    out.append("Cada pantalla se abre 4 s (la sección «+pantalla»), en las peleas con L8 y con G11 (esta solo desde la corrida `despues`) y en la sala G3.\n")
     out.append(table(modals) + "\n")
-    for name in ["pantallas-jefe", "pantallas-sala"]:
+    for name in ["pantallas-jefe", "pantallas-guardian", "pantallas-sala"]:
         lp = os.path.join(RUN, name + ".log")
         if not os.path.exists(lp): continue
         snaps = [l.strip()[len("[Perf] modal "):] for l in open(lp, errors="replace") if l.startswith("[Perf] modal ")]
@@ -151,8 +155,8 @@ if modals:
 # before / after
 if TAG != "antes" and os.path.isdir(os.path.join(D, "antes")):
     out.append("## Antes | después\n")
-    out.append("| Sección | fps antes | fps después | 1% low antes | 1% low después | CPU main antes | después | draw calls antes | después |\n|---|---|---|---|---|---|---|---|---|")
-    for f in ["recorrido", "jefe-G11", "jefe-B10", "jefe-M3", "jefe-F6", "jefe-L8", "jefe-R9", "jefe-N2", "titulo", "pantallas-jefe", "pantallas-sala"]:
+    out.append("| Sección | fps antes | fps después | 1% low antes | 1% low después | ms máx antes | después | CPU main antes | después | GPU antes | después | GC B/frame antes | después |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for f in ["recorrido", "jefe-G11", "jefe-B10", "jefe-M3", "jefe-F6", "jefe-L8", "jefe-R9", "jefe-N2", "titulo", "pantallas-jefe", "pantallas-sala", "vsync-salas", "vsync-jefe"]:
         a = {r["label"]: r for r in rows(os.path.join(D, "antes", f + ".rooms.csv"))}
         b = {r["label"]: r for r in rows(os.path.join(RUN, f + ".rooms.csv"))}
         keys = list(a)
@@ -161,12 +165,18 @@ if TAG != "antes" and os.path.isdir(os.path.join(D, "antes")):
         for k in keys:
             if k not in b: continue
             x, y = a[k], b[k]
-            out.append(f"| {k} | {fmt(num(x,'avg_fps'))} | {fmt(num(y,'avg_fps'))} | {fmt(num(x,'low1_fps'))} | {fmt(num(y,'low1_fps'))} | "
-                       f"{fmt(num(x,'main_ms'),2)} | {fmt(num(y,'main_ms'),2)} | {fmt(num(x,'draw_calls'))} | {fmt(num(y,'draw_calls'))} |")
+            out.append(f"| {f + ': ' if f.startswith('vsync') else ''}{k} | {fmt(num(x,'avg_fps'))} | {fmt(num(y,'avg_fps'))} | {fmt(num(x,'low1_fps'))} | {fmt(num(y,'low1_fps'))} | "
+                       f"{fmt(num(x,'max_ms'),1)} | {fmt(num(y,'max_ms'),1)} | {fmt(num(x,'main_ms'),2)} | {fmt(num(y,'main_ms'),2)} | "
+                       f"{fmt(num(x,'gpu_ms'),2)} | {fmt(num(y,'gpu_ms'),2)} | {fmt(num(x,'gc_bytes_per_frame'))} | {fmt(num(y,'gc_bytes_per_frame'))} |")
         if f == "recorrido" and a and b:
             def mean(d): return sum(num(r, "avg_fps") for r in d.values()) / len(d)
-            out.append(f"| (media de las {len(a)} salas) | {mean(a):.0f} | {mean(b):.0f} | | | | | | |")
+            out.append(f"| (media de las {len(a)} salas) | {mean(a):.0f} | {mean(b):.0f} | | | | | | | | | | |")
+            def m0(d): return next((num(r, "mem_start_mb") for r in d.values() if num(r, "mem_start_mb") > 0), -1)
+            ma = (m0(a), num(list(a.values())[-1], "mem_end_mb"))
+            mb = (m0(b), num(list(b.values())[-1], "mem_end_mb"))
+            mem_note = f"Memoria del recorrido: antes {ma[0]:.0f} → {ma[1]:.0f} MB; después {mb[0]:.0f} → {mb[1]:.0f} MB."
     out.append("")
+    if "mem_note" in dir(): out.append(mem_note + "\n")
 
 an = os.path.join(D, "analisis.md")
 if os.path.exists(an):

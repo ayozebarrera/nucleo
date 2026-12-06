@@ -1,0 +1,2 @@
+label,frames,avg_fps,low1_fps,avg_ms,max_ms,spikes_over_16_7ms,warmup_max_ms,main_ms,render_ms,gpu_ms,present_wait_ms,gc_bytes_per_frame,gc_frame_share,draw_calls,batches,setpass,triangles,max_draw_calls,max_setpass,mem_start_mb,mem_end_mb
+jefe-activo-F6,18954,606.5,294.3,1.65,11.19,0,2561.3,1.10,0.43,2.90,0.54,2800,0.49,919,-1,386,110017,1970,802,392.4,402.9

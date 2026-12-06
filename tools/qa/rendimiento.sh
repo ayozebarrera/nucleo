@@ -6,8 +6,10 @@
 #   recorrido  every room of every zone (-nucleoTour, -nucleoTourSettle s each, invulnerable), uncapped: fps, 1% low, spikes,
 #              room load ms, memory at start vs end of the tour (leak check)
 #   jefes      each boss fight for ~30 s played by the fight pilot (-nucleoPilot combate, invulnerable), uncapped
+#   activos    G11, B10 and F6 again with -nucleoBossWake 60: the pilot does not reach those three (they stay idle in "jefes"),
+#              so here the boss wakes at once and comes to the golem
 #   vsync      a few rooms and one boss at the real settings (vsync 1, 60 fps cap): is it locked at 60?
-#   pantallas  a boss fight and a normal room with the pause, map, inventory and options opened and closed on a script
+#   pantallas  two boss fights (L8, G11) and a normal room (G3) with the pause, map, inventory and options opened and closed on a script
 #              (-nucleoPerfModals): frame cost with each screen open, and whether the world advanced under it
 #   --perfil   instead of the above: a DEVELOPMENT build (tools/build/build-macos.sh --dev) records 120 frames of the deep profiler (every C# call)
 #              in a room (G3), a boss fight (L8) and the title, and the Editor (batch) lists who allocates and the costliest
@@ -16,7 +18,7 @@
 #   NUCLEO_APP=<Nucleo.app> uses that build (default Builds/macOS-test/Nucleo.app of this worktree; built unless --no-build).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-TAG=actual; BUILD=1; SETTLE=4; ONLY="titulo,recorrido,jefes,vsync,pantallas"; PERFIL=0
+TAG=actual; BUILD=1; SETTLE=4; ONLY="titulo,recorrido,jefes,activos,vsync,pantallas"; PERFIL=0
 while [[ $# -gt 0 ]]; do case "$1" in --tag) TAG="$2"; shift;; --no-build) BUILD=0;; --settle) SETTLE="$2"; shift;; --only) ONLY="$2"; shift;; --perfil) PERFIL=1;; *) echo "unknown arg $1"; exit 2;; esac; shift; done
 if [[ $PERFIL -eq 1 ]]; then
   APP="${NUCLEO_APP:-$ROOT/Builds/macOS-perfdev/Nucleo.app}"
@@ -93,6 +95,11 @@ if want jefes; then
     echo "jefe $b"; run "jefe-$b" 90 "${FIGHT[@]}" -nucleoRoom "$b" -nucleoKeys "$(boss_keys "$b")" -nucleoPerfLabel jefe- -nucleoPerfSeconds 32
   done
 fi
+if want activos; then
+  for b in G11 B10 F6; do
+    echo "jefe $b (despierto)"; run "activo-$b" 90 "${FIGHT[@]}" -nucleoRoom "$b" -nucleoKeys "$(boss_keys "$b")" -nucleoBossWake 60 -nucleoPerfLabel jefe-activo- -nucleoPerfSeconds 32
+  done
+fi
 if want vsync; then
   echo "vsync (ajustes reales)"
   run vsync-salas 120 -nucleoPerfVsync -nucleoNewGame -nucleoInvulnerable -nucleoKeys "$K_H" -nucleoTour "G1,B3,L5,F2,R4,N1" -nucleoTourSettle 5
@@ -100,8 +107,9 @@ if want vsync; then
 fi
 if want pantallas; then
   MODALS="6:pausa,10:-,14:mapa,18:-,22:inventario,26:-,30:opciones,34:-"
-  echo "pantallas (jefe L8, sala G3)"
+  echo "pantallas (jefes L8 y G11, sala G3)"
   run pantallas-jefe 90 "${FIGHT[@]}" -nucleoRoom L8 -nucleoKeys "$(boss_keys L8)" -nucleoPerfLabel jefe- -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 38
+  run pantallas-guardian 90 "${FIGHT[@]}" -nucleoRoom G11 -nucleoKeys "$(boss_keys G11)" -nucleoBossWake 60 -nucleoPerfLabel jefe- -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 38
   run pantallas-sala 90 -nucleoNewGame -nucleoInvulnerable -nucleoRoom G3 -nucleoKeys PURIFICAR -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 38
 fi
 python3 "$ROOT/tools/qa/rendimiento_informe.py" "$ROOT/production/qa/rendimiento" "$TAG"

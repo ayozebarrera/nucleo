@@ -120,7 +120,7 @@ namespace Nucleo.Gameplay
             int nMain = 0, nGc = 0, gcFrames = 0, nDc = 0, nGpu = 0, nRt = 0, nPw = 0;
             foreach (var f in all)
             {
-                if (f.usedBytes >= 0) { if (s.memStart < 0) s.memStart = f.usedBytes; s.memEnd = f.usedBytes; }
+                if (f.usedBytes > 0) { if (s.memStart < 0) s.memStart = f.usedBytes; s.memEnd = f.usedBytes; }
                 if (f.sinceStart < warmup) { s.warmupMaxMs = Math.Max(s.warmupMaxMs, f.ms); continue; }
                 ms.Add(f.ms);
                 s.maxMs = Math.Max(s.maxMs, f.ms);

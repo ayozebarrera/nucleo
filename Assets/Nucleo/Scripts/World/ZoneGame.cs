@@ -1939,6 +1939,7 @@ namespace Nucleo.World
             // -nucleoInvulnerable (unattended checks only): the hit is logged, not taken
             // -nucleoTanque (trailer boss shots): with -nucleoInvulnerable the hit IS taken (knockback, flash, a heart
             // lost on the HUD), but a hit that would kill refills the hearts first, so the shot never ends in a death.
+            perfHits++; // hits that land (taken or logged), for the performance mode's screen check (ZoneGame.Rendimiento.cs)
             if (Arg("-nucleoInvulnerable") && Arg("-nucleoTanque"))
             {
                 if (state.health <= amount) state.health = loadout.MaxHealth;

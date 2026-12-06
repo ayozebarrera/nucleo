@@ -1,0 +1,2 @@
+label,frames,avg_fps,low1_fps,avg_ms,max_ms,spikes_over_16_7ms,warmup_max_ms,main_ms,render_ms,gpu_ms,present_wait_ms,gc_bytes_per_frame,gc_frame_share,draw_calls,batches,setpass,triangles,max_draw_calls,max_setpass,mem_start_mb,mem_end_mb
+jefe-R9,21465,686.8,429.6,1.46,6.66,0,2541.0,0.91,0.47,2.72,0.54,2633,0.47,962,-1,420,95848,2392,874,412.8,424.2

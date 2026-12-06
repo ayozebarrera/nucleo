@@ -1,0 +1,2 @@
+label,frames,avg_fps,low1_fps,avg_ms,max_ms,spikes_over_16_7ms,warmup_max_ms,main_ms,render_ms,gpu_ms,present_wait_ms,gc_bytes_per_frame,gc_frame_share,draw_calls,batches,setpass,triangles,max_draw_calls,max_setpass,mem_start_mb,mem_end_mb
+jefe-F6,18267,703.9,453.3,1.42,7.61,0,2546.1,0.91,0.33,2.65,0.51,2343,0.45,602,-1,233,94581,1490,674,390.5,399.1

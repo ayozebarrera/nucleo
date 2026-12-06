@@ -16,6 +16,7 @@ namespace Nucleo.World
         readonly List<(float t, string what)> perfModals = new();
         string perfModal = "", perfLabelRoom, perfLabel = "";
         float perfModalClock = -1f;
+        int perfHits;
 
         // ---- Room memory (tools/qa/rendimiento.sh found it): a room builds its meshes and materials at run time and nothing
         // destroyed them with the room (Destroy of a GameObject leaves its run-time Mesh and Material assets alive): about
@@ -91,7 +92,7 @@ namespace Nucleo.World
                     if (e != null && e.gameObject.activeInHierarchy && (e is Nucleo.World.Enemies.Enemy || e is Nucleo.World.Enemies.EnjambreEnemy))
                     { var p = e.transform.position; sum += p.x * 1.3f + p.y; n++; }
             var g = giant != null ? giant.transform.position : Vector3.zero;
-            return $"time={Time.time.ToString("F3", c)} scale={Time.timeScale.ToString("F2", c)} boss[{boss}] golem[x={g.x.ToString("F3", c)} y={g.y.ToString("F3", c)} hp={(state != null ? state.health : -1)}] enemies[n={n} sum={sum.ToString("F3", c)}]";
+            return $"time={Time.time.ToString("F3", c)} scale={Time.timeScale.ToString("F2", c)} boss[{boss}] golem[x={g.x.ToString("F3", c)} y={g.y.ToString("F3", c)} hp={(state != null ? state.health : -1)} hits={perfHits}] enemies[n={n} sum={sum.ToString("F3", c)}]";
         }
     }
 }
