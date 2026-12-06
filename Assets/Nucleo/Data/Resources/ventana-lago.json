@@ -1,0 +1,11 @@
+{
+  "_note": "The lake window (L14, design/mapa/salas-repetitivas.md, section 3, N4; Gameplay/LakeWindow.cs). Before L8:boss the Crystal Serpent passes behind the glass at her real size; after, clean water and fish (vida.json species).",
+  "bossFlag": "L8:boss",
+  "firstPass": 2.5, "gapMin": 8, "gapMax": 13,
+  "passSpeed": 3.6, "passDepth": 4.8, "lead": 2.5,
+  "meander": 0.7, "meanderLength": 13, "passDrop": 0.9, "heightJitter": 0.35, "bodyWave": 0.6,
+  "fishCount": 14, "fishSpecies": ["pez", "pez-luz"],
+  "fishDepthMin": 3.2, "fishDepthMax": 6.5,
+  "fishSpeedMin": 0.7, "fishSpeedMax": 1.4,
+  "fishMargin": 3, "fishBob": 0.18, "fishInset": 0.5
+}

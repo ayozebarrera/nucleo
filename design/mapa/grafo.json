@@ -519,6 +519,11 @@
    "name": "El molde vacío",
    "zone": "F",
    "proposal": true
+  },
+  "L14": {
+   "name": "La ventana del lago",
+   "zone": "L",
+   "proposal": true
   }
  },
  "edges": [
@@ -1282,6 +1287,14 @@
     "CARGA"
    ],
    "salas-originales-d: sala opcional sin premio, tras las raíces profundas (salas-repetitivas.md § 3, N3)"
+  ],
+  [
+   "L5",
+   "L14",
+   [
+    "AGUA"
+   ],
+   "n4-ventana: sala opcional de descanso, la ventana al lago (salas-repetitivas.md § 3, N4)"
   ]
  ]
 }

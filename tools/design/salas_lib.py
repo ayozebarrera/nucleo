@@ -133,7 +133,8 @@ class Room:
                 assert self.g[y][x] == "K", f"{self.rid}: gift at {x},{y} is not an altar"
             room["gifts"] = [dict(x=x, row=y, gives=list(k)) for (x, y), k in sorted(gifts.items())]
         if decor:
-            room["decor"] = [dict(kind=d["kind"], x=d["x"], row=d["row"]) for d in decor]
+            # optional size in cells (w, h): the lake window (L14) says how big its opening is
+            room["decor"] = [dict(kind=d["kind"], x=d["x"], row=d["row"], **{k: d[k] for k in ("w", "h") if k in d}) for d in decor]
         if pickups:
             for p in pickups:
                 x, y = p["x"], p["row"]

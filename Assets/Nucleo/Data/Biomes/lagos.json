@@ -900,6 +900,55 @@
    "note": "pads floating on the deep water (RoomView.Water, outside the layer contract)",
    "yawJitter": -1,
    "keepHeight": false
+  },
+  {
+   "slot": "far.trees@ventana",
+   "models": [],
+   "material": "",
+   "density": 0,
+   "note": "L14 the lake window (salas-repetitivas.md, section 3, N4): a built chamber; behind its back wall only the lake seen through the glass (RoomView.Window.cs)"
+  },
+  {
+   "slot": "mid.trees@ventana",
+   "models": [],
+   "material": "",
+   "density": 0,
+   "note": "L14 the lake window (salas-repetitivas.md, section 3, N4): a built chamber; behind its back wall only the lake seen through the glass (RoomView.Window.cs)"
+  },
+  {
+   "slot": "mid.bushes@ventana",
+   "models": [],
+   "material": "",
+   "density": 0,
+   "note": "L14 the lake window (salas-repetitivas.md, section 3, N4): a built chamber; behind its back wall only the lake seen through the glass (RoomView.Window.cs)"
+  },
+  {
+   "slot": "mid.boulders@ventana",
+   "models": [],
+   "material": "",
+   "density": 0,
+   "note": "L14 the lake window (salas-repetitivas.md, section 3, N4): a built chamber; behind its back wall only the lake seen through the glass (RoomView.Window.cs)"
+  },
+  {
+   "slot": "mid.falls@ventana",
+   "models": [],
+   "material": "",
+   "density": 0,
+   "note": "L14 the lake window (salas-repetitivas.md, section 3, N4): a built chamber; behind its back wall only the lake seen through the glass (RoomView.Window.cs)"
+  },
+  {
+   "slot": "back.wall@ventana",
+   "models": [],
+   "material": "",
+   "density": 0,
+   "note": "L14 the lake window (salas-repetitivas.md, section 3, N4): a built chamber; behind its back wall only the lake seen through the glass (RoomView.Window.cs)"
+  },
+  {
+   "slot": "far.rays@ventana",
+   "models": [],
+   "material": "",
+   "density": 0,
+   "note": "L14 the lake window (salas-repetitivas.md, section 3, N4): a built chamber; behind its back wall only the lake seen through the glass (RoomView.Window.cs)"
   }
  ],
  "grassDensity": 0.35,
@@ -933,6 +982,17 @@
   "1f5a58",
   "2f7a70",
   "5fb0a0"
+ ],
+ "scenePalettes": [
+  {
+   "scene": "ventana",
+   "add": [
+    "b8813f",
+    "d97a3e",
+    "f5b45c",
+    "ffd89a"
+   ]
+  }
  ],
  "rockDark": [
   "10263a",

@@ -31,6 +31,8 @@ namespace Nucleo.World
         GuardianConfig guardianTuning;
         ForestGuardianConfig forestGuardianTuning;
         SerpentConfig serpentTuning;
+        /// <summary>The Crystal Serpent's numbers (serpiente.json): her size for the lake window too (L14).</summary>
+        public SerpentConfig SerpentTuning => serpentTuning;
         ForemanConfig foremanTuning;
         WardenConfig wardenTuning;
         ShadowConfig shadowTuning;
@@ -1668,7 +1670,13 @@ namespace Nucleo.World
                 int n = 0;
                 foreach (var c in life.Critters) list.Add(new Nucleo.Movement.Interest(c.Pos, Nucleo.Movement.InterestKind.Critter, 1_000_000 + n++));
             }
+            // L14: what passes behind the lake window (RoomView.Window.cs); the Serpent counts as an enemy he notices
+            windowLooks.Clear();
+            room.WindowInterests(windowLooks);
+            for (int i = 0; i < windowLooks.Count; i++)
+                list.Add(new Nucleo.Movement.Interest(windowLooks[i].at, windowLooks[i].serpent ? Nucleo.Movement.InterestKind.Enemy : Nucleo.Movement.InterestKind.Critter, 2_000_000 + (windowLooks[i].serpent ? 0 : 1 + i)));
         }
+        readonly List<(Vector2 at, bool serpent)> windowLooks = new();
 
         FriendEntity TalkFriend()
         {
