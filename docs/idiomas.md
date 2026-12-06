@@ -132,7 +132,7 @@ Grabados con la build de prueba, ocultos y sin sonido, `-nucleoLang en|es` y `-n
 ## Nombre de la app y carpeta de guardado
 
 `productName` es ahora "Heart of Tellur" en ProjectSettings y en `NucleoBuild.ApplyPlayerSettings` (que antes lo
-forzaba a "Nucleo" en cada build). La build sigue saliendo como `Builds/macOS/Nucleo.app` (ejecutable
+forzaba a "Nucleo" en cada build). La build sigue saliendo como `Builds/macOS/Heart of Tellur.app` (ejecutable
 `Contents/MacOS/Nucleo`), así que build-macos.sh y tools/qa no cambian; `CFBundleName` pasa a "Heart of Tellur".
 `persistentDataPath` pasa de `~/Library/Application Support/Capua Studios/Nucleo` a `.../Heart of Tellur`.
 `Loc.MigrateSaveFolder` (al arrancar, antes de `TitleScreen.MigrateLegacy`) copia, nunca borra, las

@@ -6,7 +6,7 @@ zoom del juego), comparada **antes | después**, y además el juego se juega sol
 ## El pase completo (una orden)
 
 ```
-tools/qa/pase.sh                       # antes = la build principal (nucleo/Builds/macOS/Nucleo.app)
+tools/qa/pase.sh                       # antes = la build principal (nucleo/Builds/macOS/Heart of Tellur.app)
 tools/qa/pase.sh --antes <carpeta>     # antes = una galería ya capturada
 ```
 
