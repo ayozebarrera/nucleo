@@ -49,3 +49,10 @@ pulsos con `Mathf.Sin(Time.time…)`.
   salas y su origen está en dos sitios del código. El **nº 4 (venas de ruido)** es el que más se parece al problema que
   ya se arregló en N3.
 - Los clips 01, 02, 04, 05, 06, 07, 08 y 10 son los más claros para verlos en el móvil.
+
+## Arreglos
+
+- **Nº 8, 13 y 14** (2026-12-06, rama `plataformas-clon`): pilares con cinco siluetas y losas asimétricas, colgantes del
+  techo en grupos con huecos, árboles de fondo con copas irregulares y un árbol protagonista por sala. Detalle en
+  `design/arte/capas-de-vida.md` ("Variedad por colocación"); vídeos antes | después en
+  `production/qa/evidence/plataformas-clon/`.

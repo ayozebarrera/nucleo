@@ -456,6 +456,18 @@
    "note": "soft procedural trees, trunk + 2 branches, rounded canopy; base buried 0.7 m in the back floor"
   },
   {
+   "slot": "mid.hero",
+   "models": [
+    "proc:ancient"
+   ],
+   "material": "midBark",
+   "leaves": "midLeaves",
+   "density": 1.0,
+   "minH": 11,
+   "maxH": 14,
+   "note": "auditoría 2026-12-05 row 14: one old tree per room, the hero mass of the mid band, at the edge of the opening's glow (RoomDressing.BuildBackdrop)"
+  },
+  {
    "slot": "mid.bushes",
    "models": [
     "proc:bush"
@@ -770,6 +782,13 @@
    "maxH": 2,
    "note": "",
    "yawJitter": -1
+  },
+  {
+   "slot": "mid.hero@descanso",
+   "models": [],
+   "material": "",
+   "density": 0,
+   "note": "rest rooms keep their own scene: no hero tree"
   },
   {
    "slot": "mid.bushes@descanso",

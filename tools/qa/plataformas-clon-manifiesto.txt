@@ -1,0 +1,11 @@
+# Mesas clonadas, peine de colgantes y fondos (auditoría 8, 13 y 14; 2026-12-06): tomas cortas antes | después.
+# Uso: MAN=tools/qa/plataformas-clon-manifiesto.txt tools/qa/auditoria-grabar.sh [--only <subcadena>]
+# nombre|sala|llaves|desde(s)|segundos|argumentos extra
+pc-b2|B2|@S|0.6|7|-nucleoPurified B2 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags B10:boss -nucleoFeet 8,22 -nucleoPilot guion -nucleoGuion WalkTo:46
+pc-b7|B7|@B|0.6|7|-nucleoPurified B7 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags B10:boss -nucleoFeet 8,18 -nucleoPilot guion -nucleoGuion WalkTo:50
+pc-l1|L1|@L|0.6|7|-nucleoFeet 19,14 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:24,WalkTo:44
+pc-g6|G6|@B|0.5|7|-nucleoFeet 33,11 -nucleoPilot guion -nucleoGuion WalkLeftTo:2
+pc-s2|S2|@S|0.6|7|-nucleoFeet 24,16 -nucleoPelea -nucleoPilot guion -nucleoGuion WalkTo:54
+pc-g2|G2|@G|0.8|7|-nucleoFeet 2,13 -nucleoPilot guion -nucleoGuion JumpAt:7,WalkTo:25
+pc-b10|B10|@B|0.6|7|-nucleoFlags B10:boss -nucleoFeet 3,21 -nucleoPilot guion -nucleoGuion WalkTo:50
+pc-g11|G11|@B|0.6|6|-nucleoFlags G11:boss -nucleoFeet 8,13 -nucleoPilot guion -nucleoGuion WalkTo:40

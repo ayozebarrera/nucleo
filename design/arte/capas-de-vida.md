@@ -119,6 +119,23 @@ shader (`NucleoToon`, `_Detail`): masas de roca tranquilas (bloques grandes redo
 - Los colores salen de la paleta global (`NucleoPalette`); un bioma nuevo añade su grupo de colores ahí.
 - Comprobar cada bioma con capturas a tamaño real en `production/qa/evidence/` frente a la imagen de referencia.
 
+- **Variedad por colocación (2026-12-06, auditoría del 2026-12-05, filas 8, 13 y 14).** Nada sale de una sola
+  forma repetida ni de un reparto a paso fijo. Todo se decide con la semilla de la sala y el índice de cada pieza
+  (`World/Variety.cs`): la misma sala se ve siempre igual y dos vecinas nunca comparten silueta.
+  - *Pilares bajo las losas* (`RoomSupports.cs`): cinco siluetas (inclinado, de dos troncos, retorcido, con raíces que
+    agarran la roca de abajo, partido), cada lado con su propia curva. Las losas flotantes son asimétricas: un extremo
+    cuelga más, el otro se adelgaza y se socava, una o dos mellas abajo y el borde de atrás irregular. La parte de
+    arriba (donde pisa el gólem) y los colisionadores no se mueven (test `PlataformasClonTests`). Los arcos de roca
+    (`proc:arch`) tienen una pata más alta y la clave descentrada.
+  - *Colgantes del techo* (`BuildCeiling`, `CeilingCrystals`, fleco del shader): en grupos (uno grande con uno o dos
+    pequeños), con tramos de roca desnuda y huecos que cambian; como mucho un protagonista por pantalla. El techo
+    grueso sube en huecos suaves entre grupos (solo hacia dentro de la roca).
+  - *Árboles de fondo* (`ProcMesh.Trees.cs`): además de `round`, `tall` y `lean`, copas en pisos planos (`tiers`),
+    tronco partido con una copa ladeada (`broken`), dos guías (`fork`), árbol pelado con pocos mechones (`sparse`) y
+    caído (`fallen`, solo en Lejos). Lejos y Medio van en grupos con huecos de niebla. La Grieta y el Bosque tienen un
+    árbol viejo por sala (`mid.hero`, `proc:ancient`), la masa protagonista de Medio, al borde del brillo de la abertura.
+  Evidencia: `production/qa/evidence/plataformas-clon/` (vídeos antes | después).
+
 ## El mundo reacciona al gólem (2026-12-04)
 
 Ambiente, sin combate ni daño: el peso del gigante (pilar "el peso", `design/concepto.md`) se nota en lo que le rodea.

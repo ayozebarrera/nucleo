@@ -113,6 +113,7 @@ namespace Nucleo.VisualTest
         /// is placed and scaled on its own.</param>
         public static SoftTree Tree(int seed, float height, string kind, float crownSize = 0f, float yawDeg = 0f, bool branches = true)
         {
+            if (IsWildKind(kind)) return WildTree(seed, height, kind, crownSize, yawDeg); // ProcMesh.Trees.cs
             Vector3 viewAxis = Quaternion.Euler(0f, -yawDeg, 0f) * Vector3.forward; // world z, in the tree's space
             float H(int a) => Hash(a, seed, 71, 5);                  // [-1, 1]
             float full = height;
@@ -374,17 +375,27 @@ namespace Nucleo.VisualTest
         {
             const int sides = 8;
             float rt = height * 0.11f, rr = height * (0.3f + 0.06f * Hash(seed, 1, 93, 1)), leg = height - rr - rt;
+            // never a mirror image (auditoría 2026-12-05, row 8): one leg stands higher, the span reaches further to one
+            // side, the crown peaks off centre and one leg is thicker
+            float flip = Hash(seed, 2, 93, 1) >= 0f ? 1f : -1f;
+            float rrL = rr * (flip > 0 ? 1.18f : 0.82f), rrR = rr * (flip > 0 ? 0.82f : 1.18f);
+            float legL = leg * (flip > 0 ? 1f : 0.78f), legR = leg * (flip > 0 ? 0.78f : 1f);
+            float rise = rr * (0.85f + 0.2f * Mathf.Abs(Hash(seed, 3, 93, 1)));
             var path = new List<Vector3>();
-            for (int j = 0; j <= 4; j++) path.Add(new Vector3(-rr, -height * 0.08f + (leg + height * 0.08f) * j / 4f, 0f));
-            for (int j = 1; j < 12; j++) { float a = Mathf.PI * (1f - j / 12f); path.Add(new Vector3(Mathf.Cos(a) * rr, leg + Mathf.Sin(a) * rr, 0f)); }
-            for (int j = 4; j >= 0; j--) path.Add(new Vector3(rr, -height * 0.08f + (leg + height * 0.08f) * j / 4f, 0f));
+            for (int j = 0; j <= 4; j++) path.Add(new Vector3(-rrL, -height * 0.08f + (legL + height * 0.08f) * j / 4f, 0f));
+            for (int j = 1; j < 12; j++)
+            {
+                float a = Mathf.PI * (1f - j / 12f), c = Mathf.Cos(a);
+                path.Add(new Vector3(c * (c < 0f ? rrL : rrR), Mathf.Lerp(legL, legR, j / 12f) + Mathf.Sin(a) * rise * (1f + 0.18f * flip * c), 0f));
+            }
+            for (int j = 4; j >= 0; j--) path.Add(new Vector3(rrR, -height * 0.08f + (legR + height * 0.08f) * j / 4f, 0f));
             var v = new List<Vector3>(); var t = new List<int>();
             for (int j = 0; j < path.Count; j++)
             {
                 var tan = (path[Mathf.Min(j + 1, path.Count - 1)] - path[Mathf.Max(j - 1, 0)]).normalized;
                 var nrm = new Vector3(-tan.y, tan.x, 0f);
                 float u = j / (path.Count - 1f), foot = Mathf.Pow(Mathf.Abs(u - 0.5f) * 2f, 4f);
-                float r = rt * (0.85f + 0.55f * foot);
+                float r = rt * (0.85f + 0.55f * foot) * (1f + 0.22f * flip * (0.5f - u) * 2f);
                 for (int i = 0; i < sides; i++)
                 {
                     float a = i / (float)sides * Mathf.PI * 2f;

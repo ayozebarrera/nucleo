@@ -17,11 +17,9 @@ namespace Nucleo.World
     {
         /// <summary>ceil.crystals: cells between groups (at density 1), share of the free height a cluster may take, depth
         /// range (m behind the play plane) and how far behind its cluster the shaft of light falls.</summary>
-        const float CrystalSpacing = 7f, CrystalSpacingPlain = 9f, CrystalClearShare = 0.42f, CrystalZ0 = 0.9f, CrystalZ1 = 2.2f, CrystalRayBehind = 0.4f;
-        /// <summary>ceil.crystals groups: smaller clusters round the big one (min, extra), their size against it, how far
-        /// to the side they hang (cells per metre of the big one).</summary>
-        const int CrystalSatMin = 2, CrystalSatExtra = 3;
-        const float CrystalSatSize0 = 0.35f, CrystalSatSize1 = 0.7f, CrystalSatReach = 0.55f;
+        const float CrystalSpacingPlain = 9f, CrystalClearShare = 0.42f, CrystalZ0 = 0.9f, CrystalZ1 = 2.2f, CrystalRayBehind = 0.4f;
+        /// <summary>proc:crystal groups: the smaller clusters' size against the big one.</summary>
+        const float CrystalSatSize0 = 0.35f, CrystalSatSize1 = 0.7f;
         /// <summary>Glow strength of a vault group in the far bands, against the roof's (BiomeDef.haloK).</summary>
         const float VaultHaloK = 0.26f;
         /// <summary>proc:crystal (the far and mid vault): cluster size against the slot's height, share of the groups on a
@@ -72,35 +70,38 @@ namespace Nucleo.World
             roof.Sort((a, b) => a.x.CompareTo(b.x));
             var mat = M(cs.material);
             bool vault = HasHalo;
-            float gap = (vault ? CrystalSpacing : CrystalSpacingPlain) / cs.density, next = 1f + gap * 0.4f * H01(1, 2, 150);
-            int k = 0;
-            foreach (var c in roof)
+            // Auditoría 2026-12-05 row 13: groups every few cells with their small ones spread round them made one long
+            // comb of crystals along the straight roof (L1). Now the roof is composed (Variety.Pendants): a hero group
+            // per screen at most, middle groups and lone small ones, bare roof between, gaps that change.
+            var style = vault ? CrystalStyle : new Variety.PendantStyle { GapShort = CrystalSpacingPlain * 0.6f, GapLong = CrystalSpacingPlain * 1.3f, SatMax = 0, SatReach = 1f, HeroEvery = 30f };
+            int k = 0, start = 0;
+            for (int i = 1; i <= roof.Count; i++)
             {
-                if (c.x < next) continue;
-                float clear = c.y - GroundBelow(c.x, c.y);
-                float len = Mathf.Min(Size(cs, H01(c.x, c.y, 151)), clear * CrystalClearShare);
-                if (len < cs.minH * 0.6f) continue;
-                float z = CrystalZ0 + (CrystalZ1 - CrystalZ0) * H01(c.x, c.y, 152);
-                var top = new Vector3(c.x + 0.5f, c.y + 0.35f, z);
-                RoofCluster(mat, top, len, seed * 13 + c.x * 7 + c.y, c.x, c.y, true);
-                if (kit.shaft != null && clear > len + 1.5f) CrystalRay(top + new Vector3(0f, -len * 0.7f, CrystalRayBehind), clear - len * 0.7f, len, k);
-                // the smaller ones round it, on the roof cells beside it, at their own depth
-                int n = vault ? CrystalSatMin + Mathf.FloorToInt(H01(c.x, c.y, 157) * (CrystalSatExtra + 0.99f)) : 0;
-                for (int i = 0; i < n; i++)
+                if (i < roof.Count && roof[i].x == roof[i - 1].x + 1) continue;
+                int x0 = roof[start].x, x1 = roof[i - 1].x + 1;
+                start = i;
+                foreach (var p in Variety.Pendants(x0, x1, cs.density, style, seed * 13 + x0 * 7))
                 {
-                    float side = i % 2 == 0 ? -1f : 1f;
-                    int sx = Mathf.RoundToInt(c.x + side * (1 + i / 2) * Mathf.Max(1f, len * CrystalSatReach) * (0.7f + 0.5f * H01(c.x, i, 158)));
-                    if (!roofAt.TryGetValue(sx, out int sy)) continue;
-                    float sclear = sy - GroundBelow(sx, sy);
-                    float sl = Mathf.Min(len * Mathf.Lerp(CrystalSatSize0, CrystalSatSize1, H01(sx, i, 159)), sclear * CrystalClearShare);
-                    if (sl < 0.5f) continue;
-                    float sz = Mathf.Clamp(z + (H01(sx, i, 160) - 0.5f) * 1.2f, CrystalZ0 * 0.8f, CrystalZ1 + 0.4f);
-                    RoofCluster(mat, new Vector3(sx + 0.5f + (H01(sx, i, 161) - 0.5f) * 0.6f, sy + 0.35f, sz), sl, seed * 13 + sx * 7 + sy + i * 101, sx, sy + i, false);
+                    int cx = Mathf.Clamp(Mathf.FloorToInt(p.X), x0, x1 - 1);
+                    if (!roofAt.TryGetValue(cx, out int cy)) continue;
+                    float clear = cy - GroundBelow(cx, cy);
+                    float len = Mathf.Min(Size(cs, p.Scale), clear * CrystalClearShare);
+                    if (len < cs.minH * (p.Lead ? 0.6f : 0.3f)) continue;
+                    float z = p.Lead ? CrystalZ0 + (CrystalZ1 - CrystalZ0) * H01(cx, cy, 152)
+                                     : Mathf.Clamp(CrystalZ0 + (CrystalZ1 - CrystalZ0) * H01(cx, cy, 160) + 0.3f, CrystalZ0 * 0.8f, CrystalZ1 + 0.4f);
+                    var top = new Vector3(p.X, cy + 0.35f + UndersideLift(p.X, cy), z);
+                    // the lead of a group glows (its light is the group's one); the hero also drops a shaft
+                    RoofCluster(mat, top, len, seed * 13 + Mathf.RoundToInt(p.X * 7f) + cy, cx, cy, p.Lead);
+                    if (p.Lead && (p.Hero || H01(cx, cy, 156) < 0.35f) && kit.shaft != null && clear > len + 1.5f)
+                        CrystalRay(top + new Vector3(0f, -len * 0.7f, CrystalRayBehind), clear - len * 0.7f, len, k);
+                    if (p.Lead) k++;
                 }
-                next = c.x + gap * (0.8f + 0.5f * H01(c.x, c.y, 155));
-                k++;
             }
         }
+
+        /// <summary>ceil.crystals in the glowing vault: gaps between groups (cells at density 1), small ones per group
+        /// and how far they hang from their lead (cells), cells of roof between two hero groups.</summary>
+        static readonly Variety.PendantStyle CrystalStyle = new() { GapShort = 4f, GapLong = 11f, SatMax = 2, SatReach = 2.2f, HeroEvery = 24f };
 
         void RoofCluster(Material mat, Vector3 top, float len, int sd, int hx, int hy, bool glow)
         {
