@@ -21,9 +21,9 @@
    - **B10:** en fase 2 brotan setas en la arena para esquivar el abanico y caerle encima. **Hecho** y fusionado (caerle encima tras rebotar la hace tropezar); falta probarlo a mano.
    - **L8:** en fase 2 se rompe un islote; pegarle en la cabeza en el aire la derriba. **Hecho** en la rama `l8-mecanica` (design/combate/jefes-mecanicas.md; pruebas en production/qa/evidence/l8-mecanica/); falta probarlo a mano.
    - **M3:** en fase 2 sube el agua y parte del combate es nadando.
-   - **F6:** si su embestida pasa por un crisol lleno, se quema y queda aturdido.
+   - **F6:** si su embestida pasa por un crisol lleno, se quema y queda aturdido. **Hecho** en la rama `f6-mecanica` (crisoles que se llenan y se quedan llenos, embestida con escarbado, arranque y derrape, quemadura 1,5 s con daño ×2, embestida encadenada en fase 2; clips Paw/Skid/Burn de Blender; pruebas en production/qa/evidence/f6-mecanica/); falta probarlo a mano.
    - **R9:** los pilares de la fase 2 sirven de plataformas para atacarle desde arriba. **Hecho** en la rama `r9-mecanica` (columna con tambor caído; caerle en la cabeza lo aturde 1,5 s con ×2; parte el pilar donde se acampa y vuelve a subir; pruebas en production/qa/evidence/r9-mecanica/); falta probarlo a mano.
-   - **N2:** en la fase 3, un momento en que copia la última habilidad que usó el jugador.
+   - **N2:** en la fase 3, un momento en que copia la última habilidad que usó el jugador. **Hecho** en la rama `n2-mecanica` (2026-12-05): copia pisotón, embestida, lanzar (se devuelve de un puñetazo) y purificar; ritmo más rápido en todo el combate (design/combate/jefes-mecanicas.md; pruebas en production/qa/evidence/n2-mecanica/); falta probarlo a mano.
 2c. **Arte del final** **[HECHO 2026-12-05, fusionado]**:
    - **N3:** el corazón del gigante, enorme en el fondo, latiendo en rojo y ámbar, con venas de luz por las paredes y luz que sube desde abajo. El latido del núcleo, en su punto más fuerte.
    - **N1:** que se lea; ahora está casi negra.
@@ -37,6 +37,7 @@
 2e. **Auditoría de lo que se ve «programado»** **[HECHA 2026-12-05: production/qa/evidence/auditoria/auditoria.md, 16 hallazgos]**. Arreglos por tandas:
    - Salto de G11 como ascensor: **HECHO** y fusionado.
    - Halos redondos, Fragua en diana y rayos cruzados: **[en marcha, rama luces-emisor]**. Los rayos se conservan: solo una dirección por sala y sin tapar la tierra.
+   - Halos de Aguas muertas (algas con luz en el tallo y brillo en la línea del agua, vainas y medusas con luz de su silueta, cada una con su ritmo): **[hecho en la rama halos-agua, sin fusionar]**.
    - Ambiente bajo el agua (burbujas, lodo, cáusticas, superficie desde abajo, medusas dentro del agua y prueba de distorsión del gólem): **[en marcha, rama bajo-agua]**.
    - Después: venas de corrupción (4), muertes de jefe y efectos por zona (6 y 7), mesas clonadas y fondos (8, 14), serpiente rígida y cabeza que atraviesa islotes (12).
    - Regla del proyecto: la velocidad (docs/preferencias-desarrollador.md).

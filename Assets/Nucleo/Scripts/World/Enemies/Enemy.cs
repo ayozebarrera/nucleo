@@ -17,8 +17,10 @@ namespace Nucleo.World.Enemies
     /// <item>Punches (<see cref="IPunchable"/>, GiantController.DoPunch) and purifying slams that reach it take hits; each
     /// hit flashes it and knocks it back.</item>
     /// <item>Attacks are telegraphed (≥ 0.4 s, <see cref="AttackCycle"/>).</item>
-    /// <item>Defeat: a short hit-stop (the golem freezes, the body holds as a white flash), then a burst of corruption
-    /// motes, crystal shards and body chunks and a few motes of light; the body shrinks into them and is gone.
+    /// <item>Defeat (audit row 7, fx-materiales.json "enemyDeath", ≤ 0.5 s): a short hit-stop (the golem freezes, the
+    /// body holds as a white flash), a stagger away from the blow with a puff of corruption motes, a collapse with weight
+    /// toward the floor, then the body breaks into a few pieces of itself and its zone's material (grit, ash, leaves,
+    /// shards) and is gone. Never shrunk: its size does not change.
     /// Not persistent: the room builds it again the next time it is entered.</item>
     /// </list>
     /// Readability (production/qa/evidence/enemigos-legibles): the living creature keeps its own colour, the corruption is
@@ -71,8 +73,11 @@ namespace Nucleo.World.Enemies
         readonly List<(Material m, Color e)> glowMats = new();
         readonly List<(Transform t, int v, Quaternion twist)> growths = new();
         float flashT, defeatT = -1f, holdT, pulsePhase;
-        bool burst;
-        Vector3 defeatScale;
+        bool burst, broken;
+        Vector3 defeatScale, defeatPos, defeatWorld;
+        Quaternion defeatRot;
+        float hitAway = 1f;
+        Renderer[] bodyRenderers;
 
         /// <summary>True until defeated.</summary>
         public bool Alive => defeatT < 0f && health != null && !health.Defeated;
@@ -433,6 +438,7 @@ namespace Nucleo.World.Enemies
             if (!Alive || !health.Hit(amount, ignoreCooldown)) return false;
             flashT = T.hitFlash;
             float dir = Mathf.Sign(HurtBounds.center.x - from.x); if (dir == 0f) dir = 1f;
+            hitAway = dir;
             float speed = T.knockbackSpeed > 0f ? T.knockbackSpeed + extraKnock : 0f;
             knock = new Vector2(dir * speed, 0f); knockT = T.knockbackTime;
             Debug.Log($"[Enemy] {name} hit, {health.Hits} left");
@@ -442,9 +448,11 @@ namespace Nucleo.World.Enemies
 
         void Defeat()
         {
-            defeatT = 0f; holdT = DefeatHold; burst = false;
+            defeatT = 0f; holdT = DefeatHold; burst = false; broken = false;
             hurt.enabled = false;
             defeatScale = modelT.localScale;
+            defeatPos = pose.localPosition; defeatRot = pose.localRotation; defeatWorld = pose.position;
+            bodyRenderers = GetComponentsInChildren<Renderer>();
             game.HitStop(DefeatHold);
             game.OnEnemyDefeated(T.coreGain, HurtBounds.center); // purified: its light flies to the chest (recogerse.md § 3.1)
             game.Shake(0.16f);
@@ -452,20 +460,37 @@ namespace Nucleo.World.Enemies
             Debug.Log($"[Enemy] {name} defeated");
         }
 
-        // After the hit-stop: motes, a big spark, crystal shards and chunks of the living body fly out.
+        EnemyDeathDef DeathDef => game.Fx.Materials.enemyDeath;
+
+        // After the hit-stop, the stagger starts: the corruption leaves it in motes, a spark of the zone's material.
         void Burst()
         {
             burst = true;
             var b = HurtBounds;
-            var wide = new Bounds(b.center, b.size * 1.3f);
             int s = seed + (int)(Time.time * 10f);
-            game.Fx.Motes(wide, 42, CorruptMotes, -1.3f, s, 0.9f, 1.2f);
-            game.Fx.Motes(b, 14, CrustEntity.CleanseMotes, -1.25f, seed + 7, 1.2f, 1.5f);
-            game.Fx.Play("hit-spark", b.center, 1.5f, false, -1.3f);
-            game.Fx.Play("dust-poof", new Vector3(b.center.x, b.min.y + 0.2f, 0f), 0.8f, false, -1.2f);
-            EnemyShards.Spawn(room.transform, b, crystalMat, livingMat, s, Mathf.Max(b.size.x, b.size.y));
+            game.Fx.Motes(new Bounds(b.center, b.size * 1.2f), 24, CorruptMotes, -1.3f, s, 0.9f, 0.9f);
+            game.Fx.Motes(b, 10, CrustEntity.CleanseMotes, -1.25f, seed + 7, 1.2f, 1.2f);
+            game.Fx.Play("hit-spark", b.center, 1.5f, hitAway < 0f, -1.3f);
             Sound(T.defeatSound, T.defeatVolume);
             if (anim != null && anim.Has("death")) anim.Play("death", false, true);
+        }
+
+        // End of the collapse: the body breaks into a few pieces of itself and of the zone's material, and is hidden.
+        void Break()
+        {
+            broken = true;
+            var b = HurtBounds;
+            b.center += pose.position - defeatWorld; // where the collapsed body lies now
+            int s = seed + (int)(Time.time * 10f);
+            float floor = Physics.Raycast(b.center, Vector3.down, out var hit, 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? hit.point.y : b.min.y;
+            var d = DeathDef;
+            float size = Mathf.Max(b.size.x, b.size.y);
+            int pieces = Mathf.Clamp(Mathf.RoundToInt(d.piecesMin + (d.piecesMax - d.piecesMin) * Mathf.Clamp01((size - 0.5f) / 1.5f)), d.piecesMin, d.piecesMax);
+            EnemyShards.Spawn(room.transform, b, crystalMat, livingMat, s, size, pieces, floor, d.pieces, hitAway);
+            var zone = game.Fx.Zone;
+            if (zone != null) game.Fx.Bits(zone.dustBits, new Vector3(b.center.x, b.min.y + 0.15f, -1.25f), new Vector2(b.extents.x * 0.6f, 0.1f), 1.3f, 1f, hitAway, floor);
+            game.Fx.Play("dust-poof", new Vector3(b.center.x, Mathf.Max(floor, b.min.y - 0.3f), 0f), 0.7f, hitAway < 0f, -1.2f, 1.6f);
+            if (bodyRenderers != null) foreach (var r in bodyRenderers) if (r != null) r.enabled = false;
         }
 
         void DefeatTick(float dt)
@@ -475,12 +500,19 @@ namespace Nucleo.World.Enemies
             defeatT += dt;
             anim?.Tick(dt);
             PlaceGrowths();
-            float k = Mathf.Clamp01(defeatT / Mathf.Max(0.05f, T.defeatSeconds));
-            // it hardens dark, then shrinks into the motes
+            var d = DeathDef;
+            // stagger back, collapse with weight, break: offset and tilt only, the size never changes
+            var (x, drop, tilt, body) = EnemyDeathBeat.Pose(d, 0f, defeatT, hitAway, HurtBounds.size.y);
+            pose.localPosition = defeatPos + new Vector3(x, -drop, 0f);
+            pose.localRotation = Quaternion.Euler(0f, 0f, -tilt) * defeatRot;
+            modelT.localScale = defeatScale;
+            float k = Mathf.Clamp01(defeatT / Mathf.Max(0.05f, d.stagger + d.collapse));
+            // it hardens dark as the corruption leaves it
             foreach (var m in mats) m.SetColor("_Emission", NucleoPalette.Hex("d055c9") * (0.6f * (1f - k)));
             SetHull(look.outlineRest); hullMat.SetColor("_Emission", Color.black);
-            modelT.localScale = defeatScale * (1f - k * k);
-            if (k >= 1f) gameObject.SetActive(false); // stays in the room's list; the room is rebuilt on re-entry
+            if (!body && !broken) Break();
+            if (EnemyDeathBeat.Phase(d, 0f, defeatT) == EnemyDeathPhase.Gone)
+                gameObject.SetActive(false); // stays in the room's list; the room is rebuilt on re-entry
         }
 
         // ------------------------------------------------------------------ helpers

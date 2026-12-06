@@ -83,6 +83,90 @@ namespace Nucleo.Gameplay
         /// <summary>Section width (safe sections between are as wide) and the spikes' height.</summary>
         public float sectionWidth = 4f, spikeHeight = 1.2f;
 
+        [Header("La copia (phase 3: he copies the golem's last ability; jefes-mecanicas.md, N2)")]
+        /// <summary>Phase from which he copies (0 = never).</summary>
+        public int mimicPhase = 3;
+        /// <summary>Attack of that phase that is the first copy (1 = the phase's intro, the corrupted floor), then one
+        /// every <see cref="mimicEvery"/> attacks.</summary>
+        public int mimicFirst = 2, mimicEvery = 3;
+        /// <summary>The move he copies before the golem has used any combat ability (a <see cref="MimicMove"/> name).</summary>
+        public string mimicDefault = "Stomp";
+        /// <summary>The read that opens every copy: he straightens and the golem's amber light runs through his veins and
+        /// is swallowed by the violet (s). The move's own wind-up follows.</summary>
+        public float mimicRead = 0.3f;
+        /// <summary>Useful punches of the opening after a copy (the usual window gives rhythm.windowHits).</summary>
+        public int mimicWindowHits = 3;
+
+        /// <summary>Copied pisotón: tuck, rise over the golem, a short hang at the top and a plumb drop; the landing spot
+        /// is fixed at take-off.</summary>
+        public float mimicStompTelegraph = 0.35f, mimicStompRise = 0.42f, mimicStompHang = 0.14f, mimicStompDrop = 0.16f, mimicStompApex = 6f;
+        /// <summary>The tall wave each way from its landing (jumped: the golem's jump is 2.3 m).</summary>
+        public float mimicWaveSpeed = 10f, mimicWaveHeight = 1.1f, mimicWaveWidth = 1.1f, mimicWaveRange = 30f;
+        /// <summary>Legs sunk in the floor after the copied pisotón (the punish window, s).</summary>
+        public float mimicStompExposed = 1.6f;
+
+        /// <summary>Copied embestida: scrape, then a run that starts at <see cref="mimicChargeStart"/> of its speed and
+        /// reaches it in <see cref="mimicChargeAccel"/>. Like the golem's ram it does not brake: it runs
+        /// <see cref="mimicChargeOvershoot"/> past the golem and stumbles (close enough to punish without a chase), or into
+        /// the wall if that comes first.</summary>
+        public float mimicChargeTelegraph = 0.45f, mimicChargeSpeed = 14f, mimicChargeAccel = 0.3f, mimicChargeStart = 0.3f, mimicChargeOvershoot = 3.5f;
+        /// <summary>His hurt box as he rolls (jumped): he curls into a ball <see cref="mimicChargeBallHeight"/> tall, so the
+        /// box matches what the player sees.</summary>
+        public float mimicChargeHurtHeight = 1.7f, mimicChargeHurtWidth = 2.0f, mimicChargeBallHeight = 1.6f;
+        /// <summary>Scale of his balled body that makes it <see cref="mimicChargeBallHeight"/> tall on screen.</summary>
+        public float mimicChargeBallScale = 0.6f;
+        /// <summary>Coming down on the rolling ball: the feet within this band under its top bounce the golem off with
+        /// this hop speed, no damage (as on F6's charge).</summary>
+        public float mimicChargeBackBand = 0.55f, mimicChargeBackHop = 9f;
+        /// <summary>Stumbled at the end of the run, and stuck in the wall, dazed (the punish windows, s).</summary>
+        public float mimicChargeExposed = 1.8f, mimicChargeCrashExposed = 2.2f;
+
+        /// <summary>Copied lanzar: he tears a crystal from his back and throws it straight at the golem's chest.</summary>
+        /// <summary>A golem closer than <see cref="mimicThrowRoom"/> (feet to feet) makes him hop back up to
+        /// <see cref="mimicThrowBackstep"/> during the tell, so the crystal always has a run to be met by a punch.</summary>
+        public float mimicThrowRoom = 6.5f, mimicThrowBackstep = 3.5f;
+        public float mimicThrowTelegraph = 0.5f, mimicThrowFollow = 0.15f, mimicStoneSpeed = 11f, mimicStoneRadius = 0.55f, mimicStoneLife = 3f;
+        /// <summary>Punched back: it flies to his chest this fast and takes this much health (a punch is punchDamage).</summary>
+        public float mimicReflectSpeed = 20f, mimicReflectDamage = 4f;
+        /// <summary>The returned crystal staggers him this long (the big punish window, s).</summary>
+        public float mimicStaggerTime = 2.0f;
+        /// <summary>The opening after a throw that was not punched back (s).</summary>
+        public float mimicThrowExposed = 1.1f;
+
+        /// <summary>Copied purificar: fists raised, then into the floor; the corruption bursts along the floor out to
+        /// <see cref="mimicPurifyReach"/> past his body each way, at <see cref="mimicPurifySpeed"/>, as tall as
+        /// <see cref="mimicPurifyHeight"/>, for <see cref="mimicPurifyActive"/> once it reaches a spot.</summary>
+        public float mimicPurifyTelegraph = 0.6f, mimicPurifyReach = 5f, mimicPurifySpeed = 22f, mimicPurifyHeight = 1.4f, mimicPurifyActive = 0.3f;
+        /// <summary>Hearts the burst takes, and the fists stuck in the floor after it (the punish window, s).</summary>
+        public int mimicPurifyHearts = 2;
+        public float mimicPurifyExposed = 1.6f;
+
+        /// <summary>The read's own sound (the golem's echo coming back), the golem's sound of the copied ability played
+        /// at the read, so the ear also says which one (clip names), and the crystal punched back hitting him.</summary>
+        public string mimicTellSound = "tell_sombra_copia";
+        public float mimicTellVolume = 0.9f;
+        public string mimicEchoStomp = "stomp_windup", mimicEchoCharge = "ram", mimicEchoThrow = "punch_swing", mimicEchoPurify = "purify_slam";
+        public float mimicEchoVolume = 0.55f;
+        public string mimicStaggerSound = "sombra_crash";
+        public float mimicStaggerVolume = 1f;
+
+        /// <summary>The move he copies before any combat ability (parsed <see cref="mimicDefault"/>).</summary>
+        public MimicMove MimicFallback => MimicRules.Parse(mimicDefault);
+
+        /// <summary>The punish window after a copy of <paramref name="m"/> (s).</summary>
+        public float MimicExposed(MimicMove m) => m switch
+        {
+            MimicMove.Stomp => mimicStompExposed, MimicMove.Charge => mimicChargeExposed,
+            MimicMove.Throw => mimicThrowExposed, _ => mimicPurifyExposed,
+        };
+
+        /// <summary>The wind-up of a copy of <paramref name="m"/>, after the read (s, before the phase multiplier).</summary>
+        public float MimicTelegraph(MimicMove m) => m switch
+        {
+            MimicMove.Stomp => mimicStompTelegraph, MimicMove.Charge => mimicChargeTelegraph,
+            MimicMove.Throw => mimicThrowTelegraph, _ => mimicPurifyTelegraph,
+        };
+
         /// <summary>Seed of his choices (the same fight every run).</summary>
         public int seed = 20261205;
 
@@ -159,7 +243,8 @@ namespace Nucleo.Gameplay
         /// punches (Gameplay/BossRhythm.cs; Story: jefes-ritmo).</summary>
         public BossRhythmConfig rhythm = new();
 
-        public float[] Telegraphs => new[] { punchTelegraph, stompTelegraph, chargeTelegraph, throwTelegraph, floorTelegraph + floorWarn, crowd.telegraph };
+        public float[] Telegraphs => new[] { punchTelegraph, stompTelegraph, chargeTelegraph, throwTelegraph, floorTelegraph + floorWarn, crowd.telegraph,
+            mimicRead + mimicStompTelegraph, mimicRead + mimicChargeTelegraph, mimicRead + mimicThrowTelegraph, mimicRead + mimicPurifyTelegraph };
 
         /// <summary>Telegraph multiplier of a phase (1..3).</summary>
         public float TelegraphMult(int phase) => phase >= 3 ? phase3TelegraphMult : phase == 2 ? phase2TelegraphMult : 1f;
@@ -296,11 +381,14 @@ namespace Nucleo.Gameplay
         ChargeTelegraph, Charge, ChargeRecover,
         ThrowTelegraph, ThrowRecover,
         FloorTelegraph, FloorRecover,
+        /// <summary>La copia: the read, the copied move's wind-up, the move, the opening after it, and the stagger of
+        /// a crystal punched back into him.</summary>
+        MimicRead, MimicTelegraph, MimicActive, MimicExposed, MimicStagger,
         Defeated
     }
 
     /// <summary>His attacks.</summary>
-    public enum ShadowAttack { Punch, Stomp, Charge, Throw, Floor }
+    public enum ShadowAttack { Punch, Stomp, Charge, Throw, Floor, Mimic }
 
     /// <summary>
     /// La Sombra's mind (no scene access). Transitions (explicit):
@@ -316,6 +404,12 @@ namespace Nucleo.Gameplay
     /// ChargeTelegraph → Charge           → ChargeRecover  (reached ChargeEndX or 4 s)
     /// ThrowTelegraph  → ThrowRecover     (Thrown: the orbs leave)
     /// FloorTelegraph  → FloorRecover     (FloorMarked: sections pulse floorWarn, then spike floorActive)
+    /// MimicRead       → MimicTelegraph   (phase 3, a copy turn (MimicRules.IsTurn): the move is the golem's last combat
+    ///                                     ability (Track), or mimicDefault; Mimicked)
+    /// MimicTelegraph  → MimicActive      (stomp: rise, hang, plumb drop, MimicStomped; charge: run past the golem,
+    ///                                     MimicCrashed (into the wall or a stumble); throw: MimicThrown, the follow-through; purify: MimicPurified)
+    /// MimicActive     → MimicExposed     (the opening: mimicWindowHits punches)
+    /// any but Shift   → MimicStagger     (ReflectHit: his own crystal punched back into him; mimicStaggerTime)
     /// *Recover        → Shift            (the phase went up in the window: the window ends there)
     /// *Recover        → Walk             (the punch that spends the window: Recomposed; rhythm.windowHits; the window
     ///                                     runs from the recover through the walk, composed until the next telegraph)
@@ -357,12 +451,12 @@ namespace Nucleo.Gameplay
         public float TelegraphProgress => IsTelegraph ? Mathf.Clamp01(StateTime / Mathf.Max(0.01f, tel)) : 0f;
         /// <summary>True while an attack is being announced.</summary>
         public bool IsTelegraph => State is ShadowState.PunchTelegraph or ShadowState.StompTelegraph or ShadowState.ChargeTelegraph
-            or ShadowState.ThrowTelegraph or ShadowState.FloorTelegraph;
+            or ShadowState.ThrowTelegraph or ShadowState.FloorTelegraph or ShadowState.MimicRead or ShadowState.MimicTelegraph;
         /// <summary>True while his body hurts (the lunge, the landing, the run).</summary>
-        public bool IsActive => State is ShadowState.Punch or ShadowState.StompAir or ShadowState.Charge;
+        public bool IsActive => State is ShadowState.Punch or ShadowState.StompAir or ShadowState.Charge or ShadowState.MimicActive;
         /// <summary>True in the punish window after an attack.</summary>
         public bool IsRecovering => State is ShadowState.PunchRecover or ShadowState.StompRecover or ShadowState.ChargeRecover
-            or ShadowState.ThrowRecover or ShadowState.FloorRecover;
+            or ShadowState.ThrowRecover or ShadowState.FloorRecover or ShadowState.MimicExposed or ShadowState.MimicStagger;
         /// <summary>Length of the current recover (s).</summary>
         public float RecoverTime { get; private set; }
         /// <summary>True while he changes phase (the roar): punches clang off (rhythm.shiftBraced).</summary>
@@ -401,6 +495,38 @@ namespace Nucleo.Gameplay
         public event Action<int> PhaseShifted;
         /// <summary>The punch that spent a punish window: he pulls himself together and walks again.</summary>
         public event Action Recomposed;
+
+        /// <summary>What he remembers of the golem's abilities (ZoneGame notes them; la copia reads it). Never null.</summary>
+        public HeroAbilityTrack Track { get => track; set => track = value ?? new HeroAbilityTrack(); }
+        HeroAbilityTrack track = new();
+        /// <summary>The move of the copy under way (valid from MimicRead to MimicExposed).</summary>
+        public MimicMove Mimic { get; private set; }
+        /// <summary>The ability it copies (None when he copies his default because the golem used none).</summary>
+        public HeroAbility MimicSource { get; private set; }
+        /// <summary>Copies he made (logs, tests).</summary>
+        public int MimicCount { get; private set; }
+        /// <summary>Attacks begun since the phase was shown (the copy turns count them).</summary>
+        public int PhaseAttacks { get; private set; }
+        /// <summary>Total wind-up of the copy under way after the read (s).</summary>
+        public float MimicWindup { get; private set; }
+        /// <summary>Copied pisotón: where he drops (fixed at take-off; follows the golem until then).</summary>
+        public float MimicStompX { get; private set; }
+        /// <summary>Copied embestida: where the run ends (in the wall) and its current speed.</summary>
+        public float MimicChargeEndX { get; private set; }
+        /// <summary>See <see cref="MimicChargeEndX"/>.</summary>
+        public float MimicChargeSpeedNow { get; private set; }
+        /// <summary>A copy begins (the read): the move and the ability it copies.</summary>
+        public event Action<MimicMove, HeroAbility> Mimicked;
+        /// <summary>The copied pisotón landed at x: one tall wave each way.</summary>
+        public event Action<float> MimicStomped;
+        /// <summary>The copied embestida ended at x (in the wall when <see cref="MimicChargeCrash"/>, else a stumble).</summary>
+        public event Action<float> MimicCrashed;
+        /// <summary>The copied lanzar: the crystal leaves toward the golem's x.</summary>
+        public event Action<float> MimicThrown;
+        /// <summary>The copied purificar: the fists hit the floor at x.</summary>
+        public event Action<float> MimicPurified;
+        /// <summary>His crystal came back into him: the stagger starts.</summary>
+        public event Action Staggered;
 
         /// <summary>A brain at <paramref name="x"/> in the arena [<paramref name="arenaMin"/>, <paramref name="arenaMax"/>]
         /// (inner wall faces; his feet keep half his body inside).</summary>
@@ -558,11 +684,24 @@ namespace Nucleo.Gameplay
                         Recover(c.floorWarn + c.floorActive + c.floorRecover, ShadowState.FloorRecover);
                     }
                     break;
+                case ShadowState.MimicRead:
+                    AimMimic(heroX);
+                    if (StateTime >= c.mimicRead) { tel = MimicWindup; Enter(ShadowState.MimicTelegraph); }
+                    break;
+                case ShadowState.MimicTelegraph:
+                    AimMimic(heroX);
+                    if (StateTime >= MimicWindup) StartMimic(heroX);
+                    break;
+                case ShadowState.MimicActive:
+                    TickMimic(dt);
+                    break;
                 case ShadowState.PunchRecover:
                 case ShadowState.StompRecover:
                 case ShadowState.ChargeRecover:
                 case ShadowState.ThrowRecover:
                 case ShadowState.FloorRecover:
+                case ShadowState.MimicExposed:
+                case ShadowState.MimicStagger:
                     if (Phase > ShownPhase) Shift();
                     else if (StateTime >= RecoverTime) ToWalk();
                     break;
@@ -570,6 +709,149 @@ namespace Nucleo.Gameplay
         }
 
         void Recover(float t, ShadowState s) { RecoverTime = t; window.Open(); Enter(s); }
+
+        // ------------------------------------------------------------------ la copia
+        /// <summary>True when the copied embestida under way ends in the wall.</summary>
+        public bool MimicChargeCrash { get; private set; }
+
+        float MimicChargeEnd(float heroX)
+        {
+            int dir = Mathf.Abs(heroX - X) > 0.3f ? (heroX > X ? 1 : -1) : Facing;
+            float end = Mathf.Clamp(heroX + dir * c.mimicChargeOvershoot, minX + 0.2f, maxX - 0.2f);
+            MimicChargeCrash = end <= minX + 0.21f || end >= maxX - 0.21f;
+            return Bank(end); // he runs over the pit but never stops in it
+        }
+
+        // Until the move starts he keeps aiming: the pisotón's spot follows the golem, the run turns to the wall behind him.
+        float hopFrom, hopTo;
+
+        // Where he hops to before a copied throw (the golem too close): back by mimicThrowBackstep, stopping at the pit's
+        // edge, inside the arena. Returns x when there is room already.
+        float ThrowHop(float heroX)
+        {
+            if (Mathf.Abs(heroX - X) >= c.mimicThrowRoom) return X;
+            int away = heroX >= X ? -1 : 1;
+            float to = Mathf.Clamp(X + away * c.mimicThrowBackstep, minX, maxX);
+            if (FloorBroken)
+            {
+                float lo = pitMin - Half, hi = pitMax + Half;
+                if (to > lo && to < hi) to = away < 0 ? hi : lo; // the pit behind him: to its edge, never over it (the
+                                                                  // golem must reach him in the stagger)
+                to = Mathf.Clamp(to, minX, maxX);
+            }
+            return to;
+        }
+
+        void AimMimic(float heroX)
+        {
+            Face(heroX);
+            if (Mimic == MimicMove.Stomp) MimicStompX = Bank(Mathf.Clamp(heroX, minX, maxX));
+            else if (Mimic == MimicMove.Throw && State is ShadowState.MimicRead or ShadowState.MimicTelegraph && !Mathf.Approximately(hopFrom, hopTo))
+            {
+                // too close to throw: he hops back from the golem in the first part of the tell (over the pit if it is
+                // behind him: a giant's hop), and lands before he throws
+                float total = c.mimicRead + MimicWindup;
+                float el = State == ShadowState.MimicRead ? StateTime : c.mimicRead + StateTime;
+                float k = Mathf.Clamp01(el / Mathf.Max(0.1f, total * 0.7f));
+                X = Mathf.Lerp(hopFrom, hopTo, Mathf.SmoothStep(0f, 1f, k));
+                Lift = ShadowRules.LeapLift(k, 0.5f);
+                if (k >= 1f) { X = hopTo; Lift = 0f; hopFrom = hopTo; }
+            }
+            else if (Mimic == MimicMove.Charge) { MimicChargeEndX = MimicChargeEnd(heroX); if (Mathf.Abs(MimicChargeEndX - X) > 0.1f) Facing = MimicChargeEndX > X ? 1 : -1; }
+        }
+
+        void StartMimic(float heroX)
+        {
+            airFrom = X;
+            Enter(ShadowState.MimicActive);
+            switch (Mimic)
+            {
+                case MimicMove.Charge: MimicChargeSpeedNow = c.mimicChargeSpeed * c.mimicChargeStart; break;
+                case MimicMove.Throw: MimicThrown?.Invoke(heroX); break;
+                case MimicMove.Purify: MimicPurified?.Invoke(X); break;
+            }
+        }
+
+        /// <summary>Seconds the copied pisotón spends in the air (rise, hang, drop).</summary>
+        public float MimicStompAir => c.mimicStompRise + c.mimicStompHang + c.mimicStompDrop;
+
+        /// <summary>Seconds the copied purificar's burst lasts, out to its reach and the active time at the far end.</summary>
+        public float MimicPurifyTime => c.mimicPurifyReach / Mathf.Max(0.1f, c.mimicPurifySpeed) + c.mimicPurifyActive;
+
+        void TickMimic(float dt)
+        {
+            float t = StateTime;
+            switch (Mimic)
+            {
+                case MimicMove.Stomp:
+                {
+                    // straight up over the golem (the golem's pisotón is a plumb fall), a beat at the top, then down
+                    float rise = Mathf.Max(0.05f, c.mimicStompRise), hang = c.mimicStompHang, drop = Mathf.Max(0.05f, c.mimicStompDrop);
+                    if (t < rise)
+                    {
+                        float k = t / rise;
+                        X = Mathf.Lerp(airFrom, MimicStompX, Mathf.SmoothStep(0f, 1f, k));
+                        Lift = c.mimicStompApex * (1f - (1f - k) * (1f - k));
+                    }
+                    else if (t < rise + hang) { X = MimicStompX; Lift = c.mimicStompApex + 0.15f * Mathf.Sin((t - rise) / Mathf.Max(0.01f, hang) * Mathf.PI); }
+                    else
+                    {
+                        float f = Mathf.Clamp01((t - rise - hang) / drop);
+                        X = MimicStompX; Lift = c.mimicStompApex * (1f - f * f);
+                    }
+                    if (t >= rise + hang + drop)
+                    {
+                        Lift = 0f;
+                        MimicStomped?.Invoke(X);
+                        Expose();
+                    }
+                    break;
+                }
+                case MimicMove.Charge:
+                {
+                    // a bull's start: it builds up to full speed, then nothing stops it short of the wall
+                    float a = Mathf.Clamp01(t / Mathf.Max(0.01f, c.mimicChargeAccel));
+                    MimicChargeSpeedNow = Mathf.Lerp(c.mimicChargeSpeed * c.mimicChargeStart, c.mimicChargeSpeed, a * (2f - a));
+                    float step = MimicChargeSpeedNow * dt;
+                    X = Mathf.Abs(MimicChargeEndX - X) <= step ? MimicChargeEndX : X + Facing * step;
+                    if (Mathf.Approximately(X, MimicChargeEndX) || t > 5f)
+                    {
+                        MimicCrashed?.Invoke(X);
+                        Expose();
+                    }
+                    break;
+                }
+                case MimicMove.Throw:
+                    if (t >= c.mimicThrowFollow) Expose();
+                    break;
+                default:
+                    if (t >= MimicPurifyTime) Expose();
+                    break;
+            }
+        }
+
+        void Expose()
+        {
+            RecoverTime = Mimic == MimicMove.Charge && MimicChargeCrash ? c.mimicChargeCrashExposed : c.MimicExposed(Mimic);
+            window.Open(c.mimicWindowHits);
+            Enter(ShadowState.MimicExposed);
+        }
+
+        /// <summary>His copied crystal, punched back by the golem, hits him: <see cref="ShadowConfig.mimicReflectDamage"/>
+        /// and a stagger (<see cref="ShadowConfig.mimicStaggerTime"/>, a window of mimicWindowHits punches) that cancels
+        /// whatever he was doing on the floor. Not during a phase shift or in the air. Returns true if it beat him.</summary>
+        public bool ReflectHit()
+        {
+            if (State is ShadowState.Defeated or ShadowState.Shift or ShadowState.Dormant || Lift > 0.01f) return false;
+            Health = Mathf.Max(0f, Health - Mathf.Max(0f, c.mimicReflectDamage));
+            if (Health <= 0f) { Enter(ShadowState.Defeated); return true; }
+            if (Phase > ShownPhase) { Shift(); return false; }
+            RecoverTime = c.mimicStaggerTime;
+            window.Open(c.mimicWindowHits);
+            Enter(ShadowState.MimicStagger);
+            Staggered?.Invoke();
+            return false;
+        }
 
         void ToWalk()
         {
@@ -579,7 +861,7 @@ namespace Nucleo.Gameplay
 
         void Shift()
         {
-            ShownPhase = Phase; firstOfPhase = true;
+            ShownPhase = Phase; firstOfPhase = true; PhaseAttacks = 0;
             window.Open();
             Enter(ShadowState.Shift);
             leapFrom = leapTo = X;
@@ -593,6 +875,7 @@ namespace Nucleo.Gameplay
         ShadowAttack Choose(float heroX)
         {
             if (Forced is ShadowAttack f) return f;
+            PhaseAttacks++;
             var o = Options(heroX);
             if (firstOfPhase)
             {
@@ -602,6 +885,8 @@ namespace Nucleo.Gameplay
                 if (intro != ShadowAttack.Charge || Mathf.Abs(heroX - X) >= c.chargeMinDistance) return intro;
                 return ShadowAttack.Throw;
             }
+            // la copia: his turns in the copying phase
+            if (c.mimicPhase > 0 && ShownPhase >= c.mimicPhase && MimicRules.IsTurn(PhaseAttacks, c.mimicFirst, c.mimicEvery)) return ShadowAttack.Mimic;
             return o[rng.Next(o.Count)];
         }
 
@@ -632,6 +917,21 @@ namespace Nucleo.Gameplay
                     floorParity = ShadowRules.ParityUnder(heroX, wallMin, wallMax, c.sectionWidth);
                     Tel(c.floorTelegraph); Enter(ShadowState.FloorTelegraph);
                     break;
+                case ShadowAttack.Mimic:
+                {
+                    Mimic = MimicRules.Choose(track, c.MimicFallback);
+                    MimicSource = MimicRules.MoveFor(track.LastCombat).HasValue ? track.LastCombat : HeroAbility.None;
+                    MimicCount++;
+                    hopFrom = X; hopTo = Mimic == MimicMove.Throw ? ThrowHop(heroX) : X;
+                    // the read is fixed; the move's wind-up is shortened by the phase like every telegraph, never below the floor
+                    float total = c.Telegraph(c.mimicRead + c.MimicTelegraph(Mimic), Phase);
+                    MimicWindup = Mathf.Max(0.1f, total - c.mimicRead);
+                    tel = c.mimicRead;
+                    AimMimic(heroX);
+                    Enter(ShadowState.MimicRead);
+                    Mimicked?.Invoke(Mimic, MimicSource);
+                    break;
+                }
             }
         }
     }

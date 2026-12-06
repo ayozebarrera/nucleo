@@ -36,23 +36,35 @@ namespace Nucleo.Gameplay
         public float height = 4.4f, bodyWidth = 2.2f;
 
         [Header("Walk (between attacks he closes in, heavy)")]
-        public float walkSpeed = 1.8f, keepDistance = 4.5f;
+        public float walkSpeed = 2.4f, keepDistance = 4.5f;
         /// <summary>Wait before the first attack and between attacks (after the punish window).</summary>
-        public float firstAttackDelay = 1.4f, attackGap = 1.0f;
+        public float firstAttackDelay = 0.9f, attackGap = 0.7f;
         /// <summary>The slam is open within this distance of the hero; the charge from this distance on.</summary>
         public float slamRange = 6.5f, chargeMinDistance = 5f;
 
         [Header("Slam (both fists overhead, the slag hammer glowing; down onto the floor; shockwaves both ways)")]
-        public float slamTelegraph = 0.9f, slamFall = 0.18f, slamRecover = 1.4f;
+        public float slamTelegraph = 0.75f, slamFall = 0.18f, slamRecover = 1.4f;
         /// <summary>Where the hammer lands, ahead of his feet, and the box it hurts there (width, height).</summary>
         public float slamReach = 2.4f, slamWidth = 2.6f, slamHeight = 2.4f;
         /// <summary>Shockwaves along the floor from the impact: speed, height (jump it), width, how far they run.</summary>
         public float shockSpeed = 9f, shockHeight = 0.7f, shockWidth = 0.9f, shockRange = 16f;
 
         [Header("Charge (scrapes his feet, embers; runs shoulder-down across the room)")]
-        public float chargeTelegraph = 1.0f, chargeSpeed = 11f, chargeOvershoot = 5f, chargeWallMargin = 1.6f;
-        /// <summary>Height of his hurt box while he runs shoulder-down (the hero jumps over it; jump ≈ 2.3 m).</summary>
-        public float chargeHurtHeight = 1.7f;
+        public float chargeTelegraph = 0.6f, chargeSpeed = 13f, chargeOvershoot = 5f, chargeWallMargin = 1.6f;
+        /// <summary>Seconds from the first step to top speed (he starts at <see cref="chargeStartSpeed"/> of it), and the
+        /// last metres of the run he spends skidding to a stop (speed falls as a constant braking would).</summary>
+        public float chargeAccel = 0.3f, chargeStartSpeed = 0.3f, chargeSkid = 2.6f;
+        /// <summary>Phase 2: chance that a charge ends in a second one straight back (a short paw: <see cref="chargeChainTelegraph"/>).</summary>
+        public float chargeChainChance = 0.6f, chargeChainTelegraph = 0.4f;
+        /// <summary>Shortest run worth a charge (m); shorter, he slams or shoves instead.</summary>
+        public float chargeMinRun = 2f;
+        /// <summary>His hurt box while he runs bent low like a bull (clip Charge: a flat wedge about 1.55 m tall and 3.4 m
+        /// long, the head and arms leading): height (m; the hero's jump is 2.3 m), length (m) and how far its centre sits
+        /// ahead of his feet (m).</summary>
+        public float chargeHurtHeight = 1.55f, chargeHurtWidth = 3f, chargeHurtAhead = 0.6f;
+        /// <summary>Landing on his back during the run: the band under the top of the hurt box where falling feet count as
+        /// landing on him (m), and the hop he throws the golem off with (m/s). No damage either way.</summary>
+        public float chargeBackBand = 0.55f, chargeBackHop = 9f;
         /// <summary>Dazed after the run (longer when he hits the wall): the punish window.</summary>
         public float chargeRecover = 1.2f, chargeCrashRecover = 1.8f;
 
@@ -71,7 +83,7 @@ namespace Nucleo.Gameplay
         public float shoveRange = 3.6f;
         /// <summary>Telegraph (he rears back, shoulder low), the shoulder's push, the recover after a push and the longer
         /// stagger after bouncing off a planted golem (the punish window the weight earns).</summary>
-        public float shoveTelegraph = 0.8f, shoveActive = 0.22f, shoveRecover = 0.8f, shoveBlockedRecover = 1.9f;
+        public float shoveTelegraph = 0.6f, shoveActive = 0.22f, shoveRecover = 0.8f, shoveBlockedRecover = 1.9f;
         /// <summary>How far he lunges with the shoulder, the push box ahead of his body (width, height) and the throw it gives
         /// a golem that is not planted (m/s across, m/s up). No hearts: the crucible does the harm.</summary>
         public float shoveLunge = 1.2f, shoveReach = 2.0f, shoveHeight = 2.4f, shoveSpeed = 12f, shoveLift = 3.5f;
@@ -82,17 +94,31 @@ namespace Nucleo.Gameplay
         /// <summary>Volumes of the shove sounds, in the same order.</summary>
         public float shoveTellVolume = 0.7f, shoveVolume = 0.8f, shoveBlockedVolume = 0.7f;
 
-        [Header("Crucibles (salas-repetitivas.md P10: two basins in F6's floor fill with molten slag and empty at a fixed rhythm)")]
-        /// <summary>Length of one cycle (s); of it, the last <see cref="crucibleWarn"/> + <see cref="crucibleBurn"/> s are the
-        /// warning (bubbling, rising glow) and the burn. The second crucible runs <see cref="crucibleOffset"/> of a cycle
-        /// later (0.5: they alternate).</summary>
-        public float crucibleCycle = 7f, crucibleWarn = 1.2f, crucibleBurn = 2.6f, crucibleOffset = 0.5f;
-        /// <summary>Hearts the molten slag takes, and how high over the basin's floor it burns (m).</summary>
+        [Header("Crucibles (jefes-mecanicas.md F6): two basins in F6's floor fill with molten slag; a full one stays full until his charge runs into it")]
+        /// <summary>Seconds a crucible takes to fill from empty (phase 2: <see cref="crucibleFillPhase2"/>).</summary>
+        public float crucibleFill = 6f, crucibleFillPhase2 = 4f;
+        /// <summary>Seconds a spent crucible stays empty before it starts to fill again (phase 2: the second value).</summary>
+        public float crucibleRefill = 3f, crucibleRefillPhase2 = 1.5f;
+        /// <summary>When the fight starts: crucible i starts filling <see cref="crucibleStart"/> + i × <see cref="crucibleOffset"/>
+        /// s in (they never fill in step).</summary>
+        public float crucibleStart = 1f, crucibleOffset = 3.5f;
+        /// <summary>Hearts a FULL crucible takes from a golem inside it, and how high over the basin's floor it burns (m).</summary>
         public int crucibleHearts = 1;
         public float crucibleHeat = 1.4f;
-        /// <summary>Sounds: the bubbling (warning) and the slag pouring in (burn).</summary>
+        /// <summary>Sounds: a crucible starts to fill (bubbling); a crucible is full (the slag at the brim).</summary>
         public string crucibleWarnSound = "lava_bubble_1", crucibleBurnSound = "lava_bubble_3";
         public float crucibleWarnVolume = 0.5f, crucibleBurnVolume = 0.6f;
+
+        [Header("Burn (jefes-mecanicas.md F6): his charge runs into a full crucible; the slag splashes up him")]
+        /// <summary>Stunned in the slag this long (the big punish window), punches take <see cref="burnDamageMult"/>.</summary>
+        public float burnStun = 1.5f, burnDamageMult = 2f;
+        /// <summary>Climbing back out of the basin onto his floor (still open to punches, normal damage).</summary>
+        public float burnClimb = 0.5f;
+        /// <summary>How far past the lip his feet land in the basin (m, beyond half his body).</summary>
+        public float burnInset = 0.25f;
+        /// <summary>Sounds of the burn: the splash, his roar of pain.</summary>
+        public string burnSound = "lava_bubble_3", burnRoarSound = "capataz_raise";
+        public float burnVolume = 1f, burnRoarVolume = 0.9f;
 
         /// <summary>Seed of his choices (the same fight every run).</summary>
         public int seed = 20261204;
@@ -125,7 +151,7 @@ namespace Nucleo.Gameplay
         public CrowdGuardConfig crowd = new();
 
         /// <summary>Every base telegraph, for checks.</summary>
-        public float[] Telegraphs => new[] { slamTelegraph, chargeTelegraph, slagWarn, shoveTelegraph, crucibleWarn, crowd.telegraph };
+        public float[] Telegraphs => new[] { slamTelegraph, chargeTelegraph, chargeChainTelegraph, slagWarn, shoveTelegraph, crowd.telegraph };
 
         /// <summary>The telegraph actually used: phase 2 shortens it, never below <see cref="EnemyCatalog.MinTelegraph"/>.</summary>
         public float Telegraph(float baseSeconds, bool phase2) =>
@@ -178,6 +204,16 @@ namespace Nucleo.Gameplay
         /// <paramref name="dir"/>.</summary>
         public static float WaveX(float startX, int dir, float speed, float t) => startX + dir * speed * Mathf.Max(0f, t);
 
+        /// <summary>His hurt box while he charges, his feet at (<paramref name="x"/>, <paramref name="bottom"/>) facing
+        /// <paramref name="facing"/>.</summary>
+        public static Rect ChargeBox(ForemanConfig c, float x, int facing, float bottom) =>
+            new(x + facing * c.chargeHurtAhead - c.chargeHurtWidth * 0.5f, bottom, c.chargeHurtWidth, c.chargeHurtHeight);
+
+        /// <summary>The golem comes down on his back during the run: falling, over the box, the feet in the band just under
+        /// its top (or a hair above). Checked before the hurt, so a jump that comes down on him bounces off instead.</summary>
+        public static bool LandsOnBack(Rect box, Rect hero, float heroVy, float band) =>
+            heroVy < 0f && hero.xMax > box.xMin && hero.xMin < box.xMax && hero.yMin <= box.yMax + 0.1f && hero.yMin >= box.yMax - band;
+
         /// <summary>True if the box centred on x (bottom at <paramref name="bottom"/>, size w × h) touches the hero's box.</summary>
         public static bool Touches(float x, float bottom, float w, float h, Rect hero) =>
             new Rect(x - w * 0.5f, bottom, w, h).Overlaps(hero);
@@ -185,46 +221,93 @@ namespace Nucleo.Gameplay
         /// <summary>A golem standing his ground: on the floor and not walking (the stick under the dead zone). The shove
         /// does not move him (salas-repetitivas.md P10: "the golem's weight is the answer").</summary>
         public static bool Planted(bool grounded, float move, float deadZone) => grounded && Mathf.Abs(move) < deadZone;
+    }
 
-        /// <summary>State of crucible <paramref name="index"/> (0, 1) <paramref name="t"/> s into the fight: each cycle is
-        /// cold, then <c>crucibleWarn</c> s of warning, then <c>crucibleBurn</c> s burning; crucible 1 starts
-        /// <c>crucibleOffset</c> of a cycle later (cold until then). Before the fight (t &lt; 0) they are cold.</summary>
-        public static CrucibleState Crucible(float t, int index, ForemanConfig c)
+    /// <summary>A crucible of F6: cold (empty, walkable), filling (the slag rising; still walkable) or full (molten slag at
+    /// the brim: it burns a golem inside, and burns him if his charge runs into it).</summary>
+    public enum CrucibleState { Cold, Filling, Full }
+
+    /// <summary>
+    /// The crucibles of F6 (pure): each fills over <c>crucibleFill</c> s, stays full until spent (his charge ran into it),
+    /// then stays empty <c>crucibleRefill</c> s and fills again. Phase 2 fills and refills faster.
+    /// </summary>
+    public sealed class ForemanCrucibles
+    {
+        readonly ForemanConfig c;
+        readonly List<(float x0, float x1)> basins = new();
+        float[] fill = Array.Empty<float>(), wait = Array.Empty<float>();
+
+        /// <summary>The basins (world x of their edges, left to right) and their timers, all cold.</summary>
+        public ForemanCrucibles(ForemanConfig config, IList<(float x0, float x1)> list)
         {
-            if (t < 0f || c.crucibleCycle <= 0f) return CrucibleState.Cold;
-            float local = CycleTime(t, index, c);
-            float burnFrom = c.crucibleCycle - Mathf.Max(0f, c.crucibleBurn);
-            float warnFrom = burnFrom - Mathf.Max(0f, c.crucibleWarn);
-            return local >= burnFrom ? CrucibleState.Burning : local >= warnFrom ? CrucibleState.Warn : CrucibleState.Cold;
+            c = config ?? new ForemanConfig();
+            if (list != null) basins.AddRange(list);
+            basins.Sort((a, b) => a.x0.CompareTo(b.x0));
+            Reset();
         }
 
-        /// <summary>How full of molten slag crucible <paramref name="index"/> is, in [0, 1]: rises through the warning, full
-        /// while it burns, empty while cold (for its look).</summary>
-        public static float CrucibleFill(float t, int index, ForemanConfig c)
+        /// <summary>Number of crucibles.</summary>
+        public int Count => basins.Count;
+        /// <summary>Edges of crucible i.</summary>
+        public (float x0, float x1) this[int i] => basins[i];
+        /// <summary>How full crucible i is, in [0, 1].</summary>
+        public float Fill(int i) => fill[i];
+        /// <summary>True when crucible i is full to the brim.</summary>
+        public bool Full(int i) => fill[i] >= 1f;
+        /// <summary>State of crucible i.</summary>
+        public CrucibleState State(int i) => fill[i] >= 1f ? CrucibleState.Full : fill[i] > 0f ? CrucibleState.Filling : CrucibleState.Cold;
+        /// <summary>Seconds until crucible i is full at the current rate (0 when full).</summary>
+        public float UntilFull(int i, bool phase2) =>
+            Mathf.Max(0f, wait[i]) + (1f - fill[i]) * Mathf.Max(0.01f, phase2 ? c.crucibleFillPhase2 : c.crucibleFill);
+
+        /// <summary>All empty, timers back to the start of the fight (a new fight, a rematch).</summary>
+        public void Reset()
         {
-            if (t < 0f || c.crucibleCycle <= 0f) return 0f;
-            float local = CycleTime(t, index, c);
-            float burnFrom = c.crucibleCycle - Mathf.Max(0f, c.crucibleBurn), warnFrom = burnFrom - Mathf.Max(0f, c.crucibleWarn);
-            if (local >= burnFrom) return 1f;
-            if (local >= warnFrom) return Mathf.Clamp01((local - warnFrom) / Mathf.Max(0.01f, c.crucibleWarn));
-            return 0f;
+            fill = new float[basins.Count]; wait = new float[basins.Count];
+            for (int i = 0; i < wait.Length; i++) wait[i] = c.crucibleStart + i * c.crucibleOffset;
         }
 
-        // Seconds into crucible index's own cycle; it starts index × crucibleOffset of a cycle after the fight (cold until
-        // then, so neither is burning when the fight begins).
-        static float CycleTime(float t, int index, ForemanConfig c)
+        /// <summary>Advances the timers by <paramref name="dt"/> (only while the fight lasts).</summary>
+        public void Tick(float dt, bool phase2)
         {
-            float k = t / c.crucibleCycle - index * c.crucibleOffset;
-            if (k < 0f) return 0f;
-            return (k - Mathf.Floor(k)) * c.crucibleCycle;
+            float rate = 1f / Mathf.Max(0.01f, phase2 ? c.crucibleFillPhase2 : c.crucibleFill);
+            for (int i = 0; i < fill.Length; i++)
+            {
+                if (fill[i] >= 1f) continue;
+                float left = dt;
+                if (wait[i] > 0f) { float w = Mathf.Min(wait[i], left); wait[i] -= w; left -= w; }
+                if (left > 0f) fill[i] = Mathf.Min(1f, fill[i] + left * rate);
+            }
+        }
+
+        /// <summary>Crucible i splashed out: empty, it waits the refill delay before filling again.</summary>
+        public void Spend(int i, bool phase2)
+        {
+            fill[i] = 0f;
+            wait[i] = phase2 ? c.crucibleRefillPhase2 : c.crucibleRefill;
+        }
+
+        /// <summary>The first crucible whose near lip a body moving from <paramref name="fromX"/> toward
+        /// <paramref name="toX"/> (feet x) meets with its front (<paramref name="halfBody"/> ahead of the feet), or -1.
+        /// <paramref name="lip"/> is that edge's x.</summary>
+        public int FirstAlong(float fromX, float toX, float halfBody, out float lip)
+        {
+            lip = 0f;
+            int dir = toX >= fromX ? 1 : -1, best = -1;
+            float front0 = fromX + dir * halfBody, front1 = toX + dir * halfBody, bestD = float.MaxValue;
+            for (int i = 0; i < basins.Count; i++)
+            {
+                float near = dir > 0 ? basins[i].x0 : basins[i].x1;
+                float d = (near - front0) * dir;
+                if (d < -0.01f || (front1 - near) * dir < 0f || d >= bestD) continue;
+                bestD = d; best = i; lip = near;
+            }
+            return best;
         }
     }
 
-    /// <summary>A crucible of F6: cold (walkable), warning (bubbling, it fills) or burning (molten slag: it hurts).</summary>
-    public enum CrucibleState { Cold, Warn, Burning }
-
     /// <summary>His states.</summary>
-    public enum ForemanState { Dormant, Walk, SlamTelegraph, SlamFall, SlamRecover, ChargeTelegraph, Charge, ChargeRecover, ShoveTelegraph, Shove, ShoveRecover, Defeated }
+    public enum ForemanState { Dormant, Walk, SlamTelegraph, SlamFall, SlamRecover, ChargeTelegraph, Charge, ChargeRecover, ShoveTelegraph, Shove, ShoveRecover, Burn, BurnClimb, Defeated }
 
     /// <summary>His attacks.</summary>
     public enum ForemanAttack { Slam, Charge, Shove }
@@ -234,23 +317,29 @@ namespace Nucleo.Gameplay
     /// <code>
     /// Dormant         → Walk            (Engage)
     /// Walk            → SlamTelegraph   (timer out, hero within slamRange)   | ChargeTelegraph (timer out, hero ≥ chargeMinDistance)
-    ///                                     (both open: random, never the same twice in a row)
-    /// SlamTelegraph   → SlamFall        (telegraph over)   SlamFall  → SlamRecover   (fall over: Slammed, phase 2 also SlagMarked)
-    /// ChargeTelegraph → Charge          (telegraph over)   Charge    → ChargeRecover (reached ChargeEndX or chargeMaxTime)
     ///                                     | ShoveTelegraph (timer out, hero within shoveRange)
+    ///                                     (several open: random, never the same twice in a row)
+    /// SlamTelegraph   → SlamFall        (telegraph over)   SlamFall  → SlamRecover   (fall over: Slammed, phase 2 also SlagMarked)
+    /// ChargeTelegraph → Charge          (telegraph over: accelerates, runs, skids the last chargeSkid m)
+    /// Charge          → Burn            (his front reached the lip of a FULL crucible: he runs in; Burned, the crucible is spent)
+    ///                 | ChargeTelegraph (phase 2, stopped on his floor, chargeChainChance: a second charge straight back)
+    ///                 | ChargeRecover   (stopped: past the hero, at a crucible's lip or at the wall)
+    /// Burn            → BurnClimb       (burnStun over; punches ×burnDamageMult)   BurnClimb → Walk (burnClimb over: back on his floor)
     /// ShoveTelegraph  → Shove           (telegraph over)   Shove     → ShoveRecover  (shoveActive over; longer if BlockShove)
     /// SlamRecover / ChargeRecover / ShoveRecover → Walk (recover over; the punish window)
     /// any             → Defeated        (health 0; final)
     /// </code>
+    /// The crucibles (<see cref="Crucibles"/>) fill while the fight lasts; a charge plans its stop each frame, so a
+    /// crucible that fills to the brim while he runs at it still catches him.
     /// </summary>
     public sealed class ForemanBrain
     {
         readonly ForemanConfig c;
         readonly float minX, maxX;
         readonly System.Random rng;
-        float nextAttack, tel, shoveFrom;
+        float nextAttack, tel, shoveFrom, wallMin, wallMax, rawEnd, climbFrom, climbTo;
         ForemanAttack lastAttack;
-        bool hasLast;
+        bool hasLast, chained;
 
         /// <summary>Feet x.</summary>
         public float X { get; private set; }
@@ -272,8 +361,13 @@ namespace Nucleo.Gameplay
         public bool IsTelegraph => State is ForemanState.SlamTelegraph or ForemanState.ChargeTelegraph or ForemanState.ShoveTelegraph;
         /// <summary>True while an attack hurts or pushes (the falling hammer, the run, the shoulder).</summary>
         public bool IsActive => State is ForemanState.SlamFall or ForemanState.Charge or ForemanState.Shove;
-        /// <summary>True in the punish window after an attack.</summary>
-        public bool IsRecovering => State is ForemanState.SlamRecover or ForemanState.ChargeRecover or ForemanState.ShoveRecover;
+        /// <summary>True in a punish window: after an attack, and burning in a crucible (and climbing out of it).</summary>
+        public bool IsRecovering => State is ForemanState.SlamRecover or ForemanState.ChargeRecover or ForemanState.ShoveRecover
+            or ForemanState.Burn or ForemanState.BurnClimb;
+        /// <summary>True while he burns in a crucible (stunned; punches take <see cref="ForemanConfig.burnDamageMult"/>).</summary>
+        public bool IsBurning => State == ForemanState.Burn;
+        /// <summary>Multiplier of a punch's damage right now.</summary>
+        public float DamageMult => IsBurning ? Mathf.Max(1f, c.burnDamageMult) : 1f;
         /// <summary>True if the current shove bounced off a planted golem (set by <see cref="BlockShove"/>).</summary>
         public bool ShoveBlocked { get; private set; }
         /// <summary>Centre x of the shoulder's push box (valid during the shove).</summary>
@@ -286,6 +380,19 @@ namespace Nucleo.Gameplay
         public float ChargeEndX { get; private set; }
         /// <summary>See <see cref="ChargeEndX"/>.</summary>
         public bool ChargeCrash { get; private set; }
+        /// <summary>The charge stops at the lip of a crucible that is not full (he teeters on the edge).</summary>
+        public bool ChargeAtLip { get; private set; }
+        /// <summary>The crucible the current charge runs into (full), or -1; during <see cref="ForemanState.Burn"/>, the one he
+        /// burns in.</summary>
+        public int PlungeIndex { get; private set; } = -1;
+        /// <summary>Speed of the run right now (m/s; 0 outside the charge).</summary>
+        public float ChargeSpeedNow { get; private set; }
+        /// <summary>True in the last <see cref="ForemanConfig.chargeSkid"/> m of a run that stops on his floor (braking).</summary>
+        public bool Skidding { get; private set; }
+        /// <summary>True if the current charge telegraph is the second of a phase-2 chain.</summary>
+        public bool Chained => chained;
+        /// <summary>The crucibles (empty when the arena has none).</summary>
+        public ForemanCrucibles Crucibles { get; private set; }
         /// <summary>Forces every attack to be this one (captures).</summary>
         public ForemanAttack? Forced;
 
@@ -293,15 +400,27 @@ namespace Nucleo.Gameplay
         public event Action<float> Slammed;
         /// <summary>Phase 2: slag will fall on these spots (marked now, falling after the warning).</summary>
         public event Action<float[]> SlagMarked;
+        /// <summary>His charge ran into full crucible i: it splashes over him and empties.</summary>
+        public event Action<int> Burned;
 
         /// <summary>A brain standing at <paramref name="x"/> in the arena [<paramref name="arenaMin"/>, <paramref name="arenaMax"/>]
-        /// (wall faces; his feet keep half his body width inside).</summary>
+        /// (his floor; his feet keep half his body width inside). No crucibles until <see cref="SetCrucibles"/>.</summary>
         public ForemanBrain(ForemanConfig config, float arenaMin, float arenaMax, float x)
         {
             c = config ?? new ForemanConfig(); rng = new System.Random(c.seed);
             float half = c.bodyWidth * 0.5f;
             minX = arenaMin + half; maxX = Mathf.Max(minX, arenaMax - half);
+            wallMin = arenaMin; wallMax = arenaMax;
             X = Mathf.Clamp(x, minX, maxX); nextAttack = c.firstAttackDelay;
+            Crucibles = new ForemanCrucibles(c, null);
+        }
+
+        /// <summary>The crucibles sunk in the floor beyond his floor (world x of their edges) and the room's inner walls
+        /// beyond them (his charge would run on to them).</summary>
+        public void SetCrucibles(IList<(float x0, float x1)> basins, float roomMin, float roomMax)
+        {
+            Crucibles = new ForemanCrucibles(c, basins);
+            wallMin = Mathf.Min(roomMin, wallMin); wallMax = Mathf.Max(roomMax, wallMax);
         }
 
         /// <summary>The hero came close: the fight starts.</summary>
@@ -310,11 +429,12 @@ namespace Nucleo.Gameplay
         /// <summary>Starts the fight at <paramref name="health"/> (captures of phase 2).</summary>
         public void SetHealth(float health) { if (State != ForemanState.Defeated) Health = Mathf.Clamp(health, 0.01f, 100f); }
 
-        /// <summary>A punch: health goes down by <paramref name="amount"/>; returns true if that beat him.</summary>
+        /// <summary>A punch: health goes down by <paramref name="amount"/> × <see cref="DamageMult"/>; returns true if that
+        /// beat him.</summary>
         public bool Hit(float amount)
         {
             if (State == ForemanState.Defeated) return false;
-            Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount));
+            Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount) * DamageMult);
             if (Health > 0f) return false;
             Enter(ForemanState.Defeated);
             return true;
@@ -336,13 +456,18 @@ namespace Nucleo.Gameplay
         float Tel(float b) => tel = c.Telegraph(b, Phase2);
 
         /// <summary>The attacks open with the hero's feet at <paramref name="heroX"/>; never the same twice in a row when
-        /// both are open.</summary>
+        /// several are open. The charge needs a run of at least <see cref="ForemanConfig.chargeMinRun"/> (or a full
+        /// crucible on the way).</summary>
         public List<ForemanAttack> Options(float heroX)
         {
             float d = Mathf.Abs(heroX - X);
             var o = new List<ForemanAttack>();
             if (d <= c.slamRange) o.Add(ForemanAttack.Slam);
-            if (d >= c.chargeMinDistance) o.Add(ForemanAttack.Charge);
+            if (d >= c.chargeMinDistance)
+            {
+                Plan(X, ForemanRules.ChargeEnd(X, heroX, c.chargeOvershoot, wallMin, wallMax, c.chargeWallMargin), out float end, out int plunge, out _, out _);
+                if (plunge >= 0 || Mathf.Abs(end - X) >= c.chargeMinRun) o.Add(ForemanAttack.Charge);
+            }
             if (d <= c.shoveRange) o.Add(ForemanAttack.Shove);
             if (o.Count == 0) o.Add(ForemanAttack.Slam);
             if (hasLast && o.Count > 1) o.Remove(lastAttack);
@@ -353,6 +478,7 @@ namespace Nucleo.Gameplay
         public void Tick(float dt, float heroX)
         {
             StateTime += dt;
+            if (State != ForemanState.Dormant && State != ForemanState.Defeated) Crucibles.Tick(dt, Phase2);
             switch (State)
             {
                 case ForemanState.Walk:
@@ -377,16 +503,28 @@ namespace Nucleo.Gameplay
                     }
                     break;
                 case ForemanState.ChargeTelegraph:
-                    if (StateTime >= tel) Enter(ForemanState.Charge);
+                    if (StateTime >= tel) { ChargeSpeedNow = 0f; Enter(ForemanState.Charge); }
                     break;
                 case ForemanState.Charge:
-                {
-                    float step = c.chargeSpeed * dt;
-                    X = Mathf.Abs(ChargeEndX - X) <= step ? ChargeEndX : X + Facing * step;
-                    if (Mathf.Approximately(X, ChargeEndX) || StateTime > 4f)
+                    TickCharge(dt, heroX);
+                    break;
+                case ForemanState.Burn:
+                    if (StateTime >= c.burnStun)
                     {
-                        RecoverTime = ChargeCrash ? c.chargeCrashRecover : c.chargeRecover;
-                        Enter(ForemanState.ChargeRecover);
+                        climbFrom = X; climbTo = Mathf.Clamp(X, minX, maxX);
+                        Facing = climbTo >= climbFrom ? 1 : -1;
+                        Enter(ForemanState.BurnClimb);
+                    }
+                    break;
+                case ForemanState.BurnClimb:
+                {
+                    float k = Mathf.Clamp01(StateTime / Mathf.Max(0.01f, c.burnClimb));
+                    X = Mathf.Lerp(climbFrom, climbTo, k * k * (3f - 2f * k));
+                    if (StateTime >= c.burnClimb)
+                    {
+                        X = climbTo; PlungeIndex = -1;
+                        Enter(ForemanState.Walk);
+                        nextAttack = c.attackGap * (Phase2 ? c.phase2GapMult : 1f);
                     }
                     break;
                 }
@@ -410,6 +548,75 @@ namespace Nucleo.Gameplay
                     }
                     break;
             }
+        }
+
+        // The run: accelerates from chargeStartSpeed of top speed over chargeAccel s; brakes over the last chargeSkid m
+        // (speed ∝ √distance left, as a constant braking) unless it ends in a crucible (he runs straight in). The stop is
+        // re-planned every frame until he brakes, so a crucible that fills on the way still catches him.
+        void TickCharge(float dt, float heroX)
+        {
+            if (!Skidding) ReplanCharge();
+            float top = c.chargeSpeed;
+            float v = top * Mathf.Lerp(Mathf.Clamp01(c.chargeStartSpeed), 1f, Mathf.Clamp01(StateTime / Mathf.Max(0.01f, c.chargeAccel)));
+            float left = Mathf.Abs(ChargeEndX - X);
+            if (PlungeIndex < 0 && left <= c.chargeSkid)
+            {
+                Skidding = true;
+                v = Mathf.Min(v, Mathf.Max(1.2f, top * Mathf.Sqrt(left / Mathf.Max(0.01f, c.chargeSkid))));
+            }
+            ChargeSpeedNow = v;
+            float step = v * dt;
+            X = Mathf.MoveTowards(X, ChargeEndX, step);
+            if (!Mathf.Approximately(X, ChargeEndX) && StateTime <= 4f) return;
+            ChargeSpeedNow = 0f; Skidding = false;
+            if (PlungeIndex >= 0)
+            {
+                Crucibles.Spend(PlungeIndex, Phase2);
+                RecoverTime = c.burnStun;
+                Enter(ForemanState.Burn);
+                Burned?.Invoke(PlungeIndex);
+                return;
+            }
+            if (Phase2 && !chained && !ChargeCrash && rng.NextDouble() < c.chargeChainChance)
+            {
+                chained = true;
+                BeginCharge(heroX, c.chargeChainTelegraph);
+                if (Mathf.Abs(ChargeEndX - X) >= c.chargeMinRun || PlungeIndex >= 0) return;
+            }
+            RecoverTime = ChargeCrash ? c.chargeCrashRecover : c.chargeRecover;
+            Enter(ForemanState.ChargeRecover);
+        }
+
+        // Where a run from `from` toward `wanted` stops: at `wanted` (on his floor), at the lip of the first crucible on
+        // the way (not full: he stops short), or in it (full: his feet land burnInset past the lip). Pure.
+        void Plan(float from, float wanted, out float end, out int plunge, out bool atLip, out bool crash)
+        {
+            float half = c.bodyWidth * 0.5f;
+            int dir = wanted >= from ? 1 : -1;
+            plunge = -1; atLip = false;
+            int i = Crucibles.FirstAlong(from, wanted, half, out float lip);
+            if (i >= 0 && Crucibles.Full(i)) { plunge = i; end = lip + dir * (half + c.burnInset); crash = false; return; }
+            if (i >= 0) { end = lip - dir * (half + 0.1f); atLip = true; }
+            else end = wanted;
+            end = Mathf.Clamp(end, minX, maxX);
+            crash = !atLip && ForemanRules.ChargeCrashes(wanted, wallMin, wallMax, c.chargeWallMargin) && Mathf.Abs(end - wanted) < 0.05f;
+        }
+
+        void ReplanCharge()
+        {
+            if (State == ForemanState.Charge && PlungeIndex >= 0) return; // committed: a full crucible stays full until he is in it
+            Plan(X, rawEnd, out float end, out int plunge, out bool lip, out bool crash);
+            ChargeEndX = end; PlungeIndex = plunge; ChargeAtLip = lip; ChargeCrash = crash;
+        }
+
+        void BeginCharge(float heroX, float telegraph)
+        {
+            Skidding = false; ChargeSpeedNow = 0f;
+            rawEnd = ForemanRules.ChargeEnd(X, heroX, c.chargeOvershoot, wallMin, wallMax, c.chargeWallMargin);
+            ReplanCharge();
+            if (Mathf.Abs(ChargeEndX - X) > 0.01f) Facing = ChargeEndX > X ? 1 : -1;
+            Tel(telegraph);
+            Enter(ForemanState.ChargeTelegraph);
         }
 
         void Face(float heroX) { if (Mathf.Abs(heroX - X) > 0.3f) Facing = heroX >= X ? 1 : -1; }
@@ -439,12 +646,8 @@ namespace Nucleo.Gameplay
             }
             else
             {
-                float wallMin = minX - c.bodyWidth * 0.5f, wallMax = maxX + c.bodyWidth * 0.5f;
-                ChargeEndX = ForemanRules.ChargeEnd(X, heroX, c.chargeOvershoot, wallMin, wallMax, c.chargeWallMargin);
-                ChargeCrash = ForemanRules.ChargeCrashes(ChargeEndX, wallMin, wallMax, c.chargeWallMargin);
-                if (Mathf.Abs(ChargeEndX - X) > 0.1f) Facing = ChargeEndX > X ? 1 : -1;
-                Tel(c.chargeTelegraph);
-                Enter(ForemanState.ChargeTelegraph);
+                chained = false;
+                BeginCharge(heroX, c.chargeTelegraph);
             }
         }
     }

@@ -215,6 +215,7 @@ JEFES = {
     "sombra_stomp": T_BIG, "tell_sombra_charge": T_TELL, "sombra_charge": T_ACT, "sombra_crash": T_BIG,
     "tell_sombra_throw": T_TELL, "sombra_throw": T_TELL, "sombra_orb": T_STEP, "tell_sombra_floor": T_TELL,
     "sombra_floor": T_ACT, "sombra_spikes": T_STEP, "sombra_phase": T_ACT, "sombra_defeat": T_BIG, "sombra_shatter": T_ACT,
+    "tell_sombra_copia": T_TELL,
     "tell_anguila": T_TELL, "anguila_dart": T_TELL, "tell_draco": T_TELL, "draco_stoop": T_TELL,
 }
 for nm, tgt in JEFES.items():

@@ -1,0 +1,220 @@
+{
+  "_doc": "Effects per zone material (audit rows 6 and 7, 2026-12-05). biomes: biome id -> material. sheets: which shared pixelfx sheets are recoloured with which ramp of the material (lo/hi: the sheet's own brightness window spread over the ramp) and which bits come with them. materials: palette ramps (hex, all in NucleoPalette), the bits thrown with dust and sparks, the heal wave's colours (crest, paint, deep) and, for a boss, its death. Read by Fx (Nucleo.World) through FxMaterialsConfig.",
+  "fallback": "piedra",
+  "biomes": [
+    { "biome": "grieta", "material": "musgo" },
+    { "biome": "bosque", "material": "hojas" },
+    { "biome": "lagos", "material": "cristal" },
+    { "biome": "aguas", "material": "gotas" },
+    { "biome": "hornos", "material": "ceniza" },
+    { "biome": "ruinas", "material": "piedra" },
+    { "biome": "cornisa", "material": "piedra" },
+    { "biome": "sima", "material": "musgo" },
+    { "biome": "pozo", "material": "piedra" },
+    { "biome": "pueblo", "material": "tierra" },
+    { "biome": "nucleo", "material": "nucleo" }
+  ],
+  "sheets": [
+    { "name": "dust-poof", "ramp": "dust", "lo": 0.22, "hi": 0.95, "bits": "dust" },
+    { "name": "heavy-landing", "ramp": "dust", "lo": 0.22, "hi": 0.95, "bits": "dust" },
+    { "name": "hit-spark", "ramp": "spark", "lo": 0.35, "hi": 1.0, "bits": "spark" }
+  ],
+  "materials": [
+    {
+      "id": "piedra",
+      "dust": ["3f3b45", "5f5a5c", "837b75", "a99f8f"],
+      "spark": ["837b75", "cfc5ae", "fffbe3"],
+      "dustBits": [ { "kind": "grit", "colors": ["3f3b45", "5f5a5c", "837b75"], "count": 5, "w": 1, "h": 1, "sizeJitter": 1, "speed": 3.0, "up": 0.7, "gravity": 18, "drag": 1.0, "bounce": 0.3, "life": 0.55 } ],
+      "sparkBits": [ { "kind": "chip", "colors": ["837b75", "a99f8f", "cfc5ae"], "count": 3, "w": 1, "h": 1, "sizeJitter": 1, "speed": 4.0, "up": 0.6, "gravity": 20, "drag": 1.0, "bounce": 0.2, "life": 0.4 } ],
+      "heal": ["b7df72", "5ea83f", "2b6b35"]
+    },
+    {
+      "id": "musgo",
+      "dust": ["1b2a24", "2f4438", "4f6b52", "7d9a6e"],
+      "spark": ["7d9a6e", "a9c47a", "d4e3a0"],
+      "dustBits": [
+        { "kind": "grit", "colors": ["3f3b45", "5f5a5c", "837b75"], "count": 4, "w": 1, "h": 1, "sizeJitter": 1, "speed": 3.0, "up": 0.7, "gravity": 18, "drag": 1.0, "bounce": 0.3, "life": 0.55 },
+        { "kind": "moss", "colors": ["4f6b52", "7d9a6e", "a9c47a"], "count": 2, "w": 1, "h": 1, "sizeJitter": 1, "speed": 1.8, "up": 0.8, "gravity": 5, "drag": 2.5, "bounce": 0, "life": 0.8, "flutter": 0.5 }
+      ],
+      "sparkBits": [ { "kind": "chip", "colors": ["5f5a5c", "a9c47a", "d4e3a0"], "count": 3, "w": 1, "h": 1, "sizeJitter": 1, "speed": 4.0, "up": 0.6, "gravity": 20, "drag": 1.0, "bounce": 0.2, "life": 0.4 } ],
+      "heal": ["c8f07a", "8ac74b", "3e8c3a"]
+    },
+    {
+      "id": "hojas",
+      "dust": ["3a2921", "5a3d2b", "7f5738", "a6784b"],
+      "spark": ["8ac74b", "b7df72", "f4faf4"],
+      "dustBits": [
+        { "kind": "leaf", "colors": ["2b6b35", "3e8c3a", "5ea83f", "8ac74b"], "count": 4, "w": 2, "h": 1, "sizeJitter": 1, "speed": 2.4, "up": 0.85, "gravity": 4, "drag": 2.5, "bounce": 0, "life": 1.0, "flutter": 0.9 },
+        { "kind": "soil", "colors": ["3a2921", "5a3d2b", "7f5738"], "count": 3, "w": 1, "h": 1, "sizeJitter": 1, "speed": 2.6, "up": 0.7, "gravity": 18, "drag": 1.0, "bounce": 0.2, "life": 0.5 }
+      ],
+      "sparkBits": [ { "kind": "spore", "colors": ["b7df72", "d4e3a0"], "count": 3, "w": 1, "h": 1, "sizeJitter": 0, "speed": 2.0, "up": 0.6, "gravity": -1.5, "drag": 2.0, "bounce": 0, "life": 0.7, "flutter": 0.4 } ],
+      "heal": ["b7df72", "5ea83f", "2b6b35"]
+    },
+    {
+      "id": "cristal",
+      "dust": ["17434a", "1f5f63", "2f7f7a", "5fb3a3"],
+      "spark": ["4fd0c4", "a6eedf", "e8fff8"],
+      "dustBits": [ { "kind": "shard", "colors": ["4fd0c4", "a6eedf", "e8fff8"], "count": 4, "w": 1, "h": 2, "sizeJitter": 1, "speed": 3.2, "up": 0.7, "gravity": 18, "drag": 1.0, "bounce": 0.4, "life": 0.55 } ],
+      "sparkBits": [ { "kind": "glint", "colors": ["a6eedf", "e8fff8"], "count": 3, "w": 1, "h": 2, "sizeJitter": 0, "speed": 4.5, "up": 0.6, "gravity": 18, "drag": 1.0, "bounce": 0.3, "life": 0.4 } ],
+      "heal": ["a6eedf", "4fd0c4", "168089"]
+    },
+    {
+      "id": "gotas",
+      "dust": ["0e4f5c", "168089", "22a6a6", "4fd0c4"],
+      "spark": ["22a6a6", "a6eedf", "e8fff8"],
+      "dustBits": [ { "kind": "drop", "colors": ["4fd0c4", "a6eedf", "e8fff8"], "count": 5, "w": 1, "h": 1, "sizeJitter": 1, "speed": 3.0, "up": 0.85, "gravity": 18, "drag": 0.8, "bounce": 0, "life": 0.5 } ],
+      "sparkBits": [ { "kind": "drop", "colors": ["a6eedf", "e8fff8"], "count": 3, "w": 1, "h": 1, "sizeJitter": 0, "speed": 4.0, "up": 0.7, "gravity": 18, "drag": 1.0, "bounce": 0, "life": 0.4 } ],
+      "heal": ["a6eedf", "4fd0c4", "168089"]
+    },
+    {
+      "id": "ceniza",
+      "dust": ["3f3b45", "5f5a5c", "837b75", "a99f8f"],
+      "spark": ["d97a3e", "f5b45c", "f2d27a"],
+      "dustBits": [
+        { "kind": "ember", "colors": ["d97a3e", "f5b45c", "f2d27a"], "count": 4, "w": 1, "h": 1, "sizeJitter": 0, "speed": 1.8, "up": 0.9, "gravity": -2.5, "drag": 1.5, "bounce": 0, "life": 0.9, "flutter": 0.5 },
+        { "kind": "ash", "colors": ["5f5a5c", "837b75"], "count": 3, "w": 1, "h": 1, "sizeJitter": 1, "speed": 1.4, "up": 0.6, "gravity": 2, "drag": 2.5, "bounce": 0, "life": 1.0, "flutter": 0.6 }
+      ],
+      "sparkBits": [ { "kind": "ember", "colors": ["d97a3e", "f5b45c", "f2d27a"], "count": 4, "w": 1, "h": 1, "sizeJitter": 0, "speed": 4.0, "up": 0.6, "gravity": 6, "drag": 1.2, "bounce": 0, "life": 0.6 } ],
+      "heal": ["f2d27a", "f5b45c", "d97a3e"]
+    },
+    {
+      "id": "tierra",
+      "dust": ["3a2921", "5a3d2b", "7f5738", "a6784b"],
+      "spark": ["a99f8f", "cfc5ae", "fffbe3"],
+      "dustBits": [
+        { "kind": "soil", "colors": ["3a2921", "5a3d2b", "7f5738"], "count": 4, "w": 1, "h": 1, "sizeJitter": 1, "speed": 2.6, "up": 0.7, "gravity": 18, "drag": 1.0, "bounce": 0.2, "life": 0.5 },
+        { "kind": "blade", "colors": ["2b6b35", "3e8c3a", "5ea83f"], "count": 2, "w": 1, "h": 2, "sizeJitter": 0, "speed": 2.0, "up": 0.8, "gravity": 6, "drag": 2.0, "bounce": 0, "life": 0.7, "flutter": 0.6 }
+      ],
+      "sparkBits": [ { "kind": "chip", "colors": ["7f5738", "a6784b", "c99e68"], "count": 3, "w": 1, "h": 1, "sizeJitter": 1, "speed": 4.0, "up": 0.6, "gravity": 20, "drag": 1.0, "bounce": 0.2, "life": 0.4 } ],
+      "heal": ["b7df72", "5ea83f", "2b6b35"]
+    },
+    {
+      "id": "nucleo",
+      "dust": ["2a0d12", "4a1219", "5f5a5c", "837b75"],
+      "spark": ["a8262c", "f5b45c", "fffbe3"],
+      "dustBits": [
+        { "kind": "grit", "colors": ["26232c", "3f3b45", "5f5a5c"], "count": 4, "w": 1, "h": 1, "sizeJitter": 1, "speed": 3.0, "up": 0.7, "gravity": 18, "drag": 1.0, "bounce": 0.3, "life": 0.55 },
+        { "kind": "ember", "colors": ["7a1a22", "a8262c", "f5b45c"], "count": 2, "w": 1, "h": 1, "sizeJitter": 0, "speed": 1.6, "up": 0.9, "gravity": -2.0, "drag": 1.5, "bounce": 0, "life": 0.8, "flutter": 0.4 }
+      ],
+      "sparkBits": [ { "kind": "ember", "colors": ["a8262c", "f5b45c"], "count": 3, "w": 1, "h": 1, "sizeJitter": 0, "speed": 4.0, "up": 0.6, "gravity": 8, "drag": 1.2, "bounce": 0, "life": 0.5 } ],
+      "heal": ["f2d27a", "f5b45c", "d97a3e"]
+    },
+
+    {
+      "id": "derrumbe",
+      "dust": ["3f3b45", "5f5a5c", "837b75", "a99f8f"],
+      "spark": ["837b75", "cfc5ae", "fffbe3"],
+      "heal": ["b7df72", "5ea83f", "2b6b35"],
+      "death": {
+        "flare": ["9c3c9e", "f29be6", "fffbe3"],
+        "shape": "rock", "count": 12, "size": 0.5, "speed": 4.5, "gravity": 18, "bounce": 0.3, "life": 2.0, "blink": 0.3,
+        "toon": ["26232c", "3f3b45", "5f5a5c", "837b75"], "ownMaterials": true,
+        "bits": [
+          { "kind": "grit", "colors": ["3f3b45", "5f5a5c", "837b75", "a99f8f"], "count": 18, "w": 1, "h": 1, "sizeJitter": 2, "speed": 5.0, "up": 0.7, "gravity": 18, "drag": 0.8, "bounce": 0.3, "life": 1.0 },
+          { "kind": "dust", "colors": ["5f5a5c", "837b75"], "count": 10, "w": 2, "h": 2, "sizeJitter": 2, "speed": 1.4, "up": 0.3, "gravity": -0.6, "drag": 2.0, "bounce": 0, "life": 1.3, "flutter": 0.3 }
+        ]
+      }
+    },
+    {
+      "id": "corteza",
+      "dust": ["3a2921", "5a3d2b", "7f5738", "a6784b"],
+      "spark": ["8ac74b", "b7df72", "f4faf4"],
+      "heal": ["b7df72", "5ea83f", "2b6b35"],
+      "death": {
+        "flare": ["8ac74b", "f2d27a", "fffbe3"],
+        "shape": "slab", "count": 10, "size": 0.55, "speed": 4.0, "gravity": 15, "bounce": 0.2, "life": 2.0, "blink": 0.3,
+        "toon": ["3a2921", "5a3d2b", "7f5738", "a6784b"], "ownMaterials": true,
+        "bits": [
+          { "kind": "leaf", "colors": ["2b6b35", "3e8c3a", "5ea83f", "8ac74b", "f2d27a"], "count": 22, "w": 2, "h": 1, "sizeJitter": 1, "speed": 4.0, "up": 0.85, "gravity": 3, "drag": 1.8, "bounce": 0, "life": 2.2, "flutter": 1.1 },
+          { "kind": "soil", "colors": ["3a2921", "5a3d2b", "7f5738"], "count": 10, "w": 1, "h": 1, "sizeJitter": 1, "speed": 3.5, "up": 0.7, "gravity": 18, "drag": 1.0, "bounce": 0.2, "life": 0.9 }
+        ]
+      }
+    },
+    {
+      "id": "cristal-agua",
+      "dust": ["17434a", "1f5f63", "2f7f7a", "5fb3a3"],
+      "spark": ["4fd0c4", "a6eedf", "e8fff8"],
+      "heal": ["a6eedf", "4fd0c4", "168089"],
+      "death": {
+        "flare": ["22a6a6", "a6eedf", "e8fff8"],
+        "shape": "spike", "count": 12, "size": 0.45, "speed": 5.0, "gravity": 18, "bounce": 0, "life": 1.8, "blink": 0.25, "sinks": true,
+        "toon": ["0e4f5c", "168089", "4fd0c4", "a6eedf"], "ownMaterials": true,
+        "bits": [
+          { "kind": "shard", "colors": ["4fd0c4", "a6eedf", "e8fff8"], "count": 16, "w": 1, "h": 2, "sizeJitter": 1, "speed": 5.5, "up": 0.75, "gravity": 18, "drag": 0.8, "bounce": 0, "life": 0.9 },
+          { "kind": "drop", "colors": ["a6eedf", "e8fff8", "22a6a6"], "count": 12, "w": 1, "h": 1, "sizeJitter": 1, "speed": 4.0, "up": 0.9, "gravity": 18, "drag": 0.6, "bounce": 0, "life": 0.8 }
+        ]
+      }
+    },
+    {
+      "id": "lodo",
+      "dust": ["1b2a24", "2f4438", "4f6b52", "7d9a6e"],
+      "spark": ["22a6a6", "a6eedf", "e8fff8"],
+      "heal": ["a6eedf", "4fd0c4", "168089"],
+      "death": {
+        "flare": ["5fb3a3", "9fe0cf", "c9fff0"],
+        "shape": "blob", "count": 6, "size": 0.45, "speed": 3.0, "gravity": 12, "bounce": 0.05, "life": 1.6, "blink": 0.4,
+        "toon": ["1b2a24", "2f4438", "4f6b52", "7d9a6e"], "ownMaterials": true,
+        "bits": [
+          { "kind": "silt", "colors": ["2f4438", "4f6b52", "5f5a5c"], "count": 20, "w": 2, "h": 1, "sizeJitter": 2, "speed": 1.6, "up": 0.3, "gravity": 0.4, "drag": 1.6, "bounce": 0, "life": 2.2, "flutter": 0.25 },
+          { "kind": "bubble", "colors": ["a6eedf", "4fd0c4", "e8fff8"], "count": 16, "w": 1, "h": 1, "sizeJitter": 1, "speed": 0.8, "up": 1.0, "gravity": -3.5, "drag": 0.8, "bounce": 0, "life": 1.6, "flutter": 0.35 }
+        ]
+      }
+    },
+    {
+      "id": "escoria",
+      "dust": ["26232c", "3f3b45", "5f5a5c", "837b75"],
+      "spark": ["d97a3e", "f5b45c", "f2d27a"],
+      "heal": ["f2d27a", "f5b45c", "d97a3e"],
+      "death": {
+        "flare": ["d97a3e", "f5b45c", "fffbe3"],
+        "shape": "rock", "count": 12, "size": 0.45, "speed": 4.5, "gravity": 18, "bounce": 0.25, "life": 2.2, "blink": 0.3,
+        "toon": ["26232c", "3f3b45", "5f5a5c", "837b75"], "hot": ["a8262c", "d97a3e", "f5b45c", "f2d27a"], "hotEmission": "d97a3e", "coolAt": 0.7,
+        "ownMaterials": false,
+        "bits": [
+          { "kind": "ember", "colors": ["d97a3e", "f5b45c", "f2d27a"], "count": 18, "w": 1, "h": 1, "sizeJitter": 0, "speed": 3.0, "up": 0.9, "gravity": -2.0, "drag": 1.2, "bounce": 0, "life": 1.6, "flutter": 0.5 },
+          { "kind": "ash", "colors": ["3f3b45", "5f5a5c", "837b75"], "count": 12, "w": 1, "h": 1, "sizeJitter": 1, "speed": 2.0, "up": 0.6, "gravity": 1.5, "drag": 2.0, "bounce": 0, "life": 1.6, "flutter": 0.5 }
+        ]
+      }
+    },
+    {
+      "id": "centinela",
+      "dust": ["3f3b45", "5f5a5c", "837b75", "a99f8f"],
+      "spark": ["837b75", "cfc5ae", "fffbe3"],
+      "heal": ["b7df72", "5ea83f", "2b6b35"],
+      "death": {
+        "flare": ["a99f8f", "f2d27a", "fffbe3"],
+        "shape": "rock", "count": 12, "size": 0.5, "speed": 4.2, "gravity": 18, "bounce": 0.3, "life": 2.0, "blink": 0.3,
+        "toon": ["5f5a5c", "837b75", "a99f8f", "cfc5ae"], "ownMaterials": true,
+        "bits": [
+          { "kind": "grit", "colors": ["837b75", "a99f8f", "cfc5ae"], "count": 18, "w": 1, "h": 1, "sizeJitter": 2, "speed": 5.0, "up": 0.7, "gravity": 18, "drag": 0.8, "bounce": 0.3, "life": 1.0 },
+          { "kind": "dust", "colors": ["837b75", "a99f8f"], "count": 10, "w": 2, "h": 2, "sizeJitter": 2, "speed": 1.4, "up": 0.3, "gravity": -0.6, "drag": 2.0, "bounce": 0, "life": 1.3, "flutter": 0.3 }
+        ]
+      }
+    },
+    {
+      "id": "nucleo-roto",
+      "dust": ["140a0e", "2a0d12", "4a1219", "5f5a5c"],
+      "spark": ["a8262c", "f5b45c", "fffbe3"],
+      "heal": ["f2d27a", "f5b45c", "d97a3e"],
+      "death": {
+        "flare": ["a8262c", "f29be6", "ffd6f7"],
+        "shape": "rock", "count": 14, "size": 0.5, "speed": 5.0, "gravity": 18, "bounce": 0.3, "life": 2.2, "blink": 0.3,
+        "toon": ["140a0e", "2a0d12", "4a1219", "7a1a22"], "ownMaterials": true,
+        "bits": [
+          { "kind": "grit", "colors": ["26232c", "3f3b45", "5f5a5c"], "count": 16, "w": 1, "h": 1, "sizeJitter": 2, "speed": 5.0, "up": 0.7, "gravity": 18, "drag": 0.8, "bounce": 0.3, "life": 1.0 },
+          { "kind": "ember", "colors": ["7a1a22", "a8262c", "f5b45c"], "count": 14, "w": 1, "h": 1, "sizeJitter": 0, "speed": 3.0, "up": 0.9, "gravity": -2.0, "drag": 1.2, "bounce": 0, "life": 1.5, "flutter": 0.5 }
+        ]
+      }
+    }
+  ],
+  "enemyDeath": { "stagger": 0.08, "collapse": 0.11, "pieces": 0.22, "maxSeconds": 0.5, "recoil": 0.18, "recoilTilt": 14, "collapseTilt": 62, "drop": 0.45, "piecesMin": 3, "piecesMax": 6 },
+  "splash": {
+    "drops": { "kind": "drop", "colors": ["4fd0c4", "a6eedf", "e8fff8"], "count": 14, "w": 1, "h": 1, "sizeJitter": 1, "speed": 5.0, "up": 0.85, "gravity": 18, "drag": 0.5, "bounce": 0, "life": 0.7 },
+    "foam": { "kind": "foam", "colors": ["a6eedf", "e8fff8"], "count": 8, "w": 2, "h": 1, "sizeJitter": 2, "speed": 1.8, "up": 0.0, "gravity": 0, "drag": 3.0, "bounce": 0, "life": 0.6 }
+  },
+  "healWave": { "column": 2, "crestMin": 2, "crestMax": 6, "depth": 3, "jitter": 0.12, "crest": 0.18, "hold": 0.9, "fade": 0.6, "climb": 3, "sprouts": 1.2 },
+  "bossFlare": { "radius": 3.2, "spikes": 13, "jitter": 0.5, "valley": 0.42, "grow": 0.08, "hold": 0.12, "breakUp": 0.3, "drift": 0.15,
+    "rays": 22, "rayLength": 1.1, "raySpeed": 24, "rayLife": 0.45, "rayWidth": 2, "beams": 7, "beamLength": 2.2, "beamWidth": 0.09, "beamLife": 0.34,
+    "debrisPower": 1.7, "motes": 1.6, "shake": 0.45, "hitStop": 0.05 },
+  "barrier": { "debrisEvery": 0.06, "material": "piedra", "overTravel": 0.3 }
+}

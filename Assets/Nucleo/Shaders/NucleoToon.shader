@@ -38,6 +38,8 @@ Shader "Nucleo/Toon"
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         [Header(Inner light)]
         _CrackGlow ("Light through the cracks (0 off)", Range(0,1)) = 0
+        [Header(Clip plane)]
+        _ClipPlane ("World clip plane: keep dot(xyz, p) + w >= 0 (the arena barrier sliding into the rock)", Vector) = (0,0,0,1)
         _CrackColor ("Crack light colour", Color) = (1,0.75,0.35,1)
         _CrackPulse ("Crack pulse (x speed rad/s, y depth 0-1, z sharpness)", Vector) = (2.4,0.5,1,0)
         _CrackDarken ("How much the stone darkens around the crack light (at full glow)", Range(0,1)) = 0.45
@@ -110,9 +112,12 @@ Shader "Nucleo/Toon"
         float4 _BeatWave, _BeatOrigin;
         float4 _CorruptVein, _VeinWarm, _VeinHot;
         float _VeinPhase;
+        float4 _ClipPlane;
     CBUFFER_END
     TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
     // Leaf cards: the texture is only a silhouette; colour comes from the ramp (palette).
+    // A part sliding into the rock (ArenaBarrier, audit row 6) is cut where it enters it, in every pass.
+    void ClipPlane(float3 ws) { if (dot(_ClipPlane.xyz, ws) + _ClipPlane.w < 0.0) discard; }
     void ClipLeaf(float2 uv) { if (_AlphaClip > 0.5 && SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).a < 0.5) discard; }
     // Pixel-art transparency (the echoes of mundo-vivo.md B.2): a 4x4 ordered dither on the render target's pixels, so
     // half coverage is an exact checker and the way in and out fills and empties it, never a soft alpha.
@@ -342,6 +347,7 @@ Shader "Nucleo/Toon"
             {
                 ClipLeaf(i.uv);
                 ClipCoverage(i.positionCS.xy);
+                ClipPlane(i.positionWS);
                 // a corruption vein exists only where the room is still corrupt: the purification wave sweeps it away
                 // with the drain; it reaches a little past the drain into the zone's ragged border, thinning out there in
                 // a dither (both passes, so no ghost outline)
@@ -465,11 +471,12 @@ Shader "Nucleo/Toon"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
-            struct V2F { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
+            struct V2F { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 ws : TEXCOORD1; };
             V2F vert(Attributes v)
             {
                 V2F o;
                 float3 p = ApplySway(TransformObjectToWorld(v.positionOS.xyz));
+                o.ws = p;
                 float3 n = TransformObjectToWorldNormal(v.normalOS);
                 float4 cs = TransformWorldToHClip(ApplyShadowBias(p, n, _LightDirection));
                 #if UNITY_REVERSED_Z
@@ -480,7 +487,7 @@ Shader "Nucleo/Toon"
                 o.pos = cs; o.uv = v.uv;
                 return o;
             }
-            half4 frag(V2F i) : SV_Target { ClipLeaf(i.uv); ClipCoverage(i.pos.xy); return 0; }
+            half4 frag(V2F i) : SV_Target { ClipLeaf(i.uv); ClipCoverage(i.pos.xy); ClipPlane(i.ws); return 0; }
             ENDHLSL
         }
 
@@ -493,9 +500,9 @@ Shader "Nucleo/Toon"
             #pragma vertex vert
             #pragma fragment frag
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
-            struct V2F { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
-            V2F vert(Attributes v) { V2F o; o.pos = TransformWorldToHClip(ApplySway(TransformObjectToWorld(v.positionOS.xyz))); o.uv = v.uv; return o; }
-            half4 frag(V2F i) : SV_Target { ClipLeaf(i.uv); ClipCoverage(i.pos.xy); return 0; }
+            struct V2F { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 ws : TEXCOORD1; };
+            V2F vert(Attributes v) { V2F o; o.ws = ApplySway(TransformObjectToWorld(v.positionOS.xyz)); o.pos = TransformWorldToHClip(o.ws); o.uv = v.uv; return o; }
+            half4 frag(V2F i) : SV_Target { ClipLeaf(i.uv); ClipCoverage(i.pos.xy); ClipPlane(i.ws); return 0; }
             ENDHLSL
         }
     }

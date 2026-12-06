@@ -11,28 +11,44 @@
 
   "height": 6.0, "bodyWidth": 2.8,
 
-  "walkSpeed": 2.2, "keepDistance": 6.0,
-  "firstAttackDelay": 1.5, "attackGap": 1.1,
+  "_ritmo": "Ritmo del juego (preferencias-desarrollador.md, 2026-12-05): short tells, chained attacks; before 2.2 / 1.5 / 1.1 and tells 0.8 / 0.9 / 1.0 / 0.9 / 0.7+1.2",
+  "walkSpeed": 2.8, "keepDistance": 6.0,
+  "firstAttackDelay": 1.0, "attackGap": 0.75,
 
   "punchRange": 7.5,
-  "punchTelegraph": 0.8, "punchActive": 0.22, "punchRecover": 1.0,
+  "punchTelegraph": 0.6, "punchActive": 0.22, "punchRecover": 1.0,
   "punchLunge": 2.4, "punchReach": 2.6, "punchWidth": 2.4, "punchHeight": 2.6,
 
-  "stompTelegraph": 0.9, "stompAir": 0.75, "stompRecover": 1.05, "stompApex": 3.6,
+  "stompTelegraph": 0.65, "stompAir": 0.65, "stompRecover": 1.05, "stompApex": 3.6,
   "stompWidth": 3.2, "stompHeight": 2.0,
   "shockSpeed": 8.5, "shockHeight": 0.7, "shockWidth": 0.9, "shockRange": 14,
 
   "chargeMinDistance": 5,
-  "chargeTelegraph": 1.0, "chargeSpeed": 12, "chargeOvershoot": 5, "chargeWallMargin": 1.6,
+  "chargeTelegraph": 0.7, "chargeSpeed": 13, "chargeOvershoot": 5, "chargeWallMargin": 1.6,
   "chargeHurtHeight": 1.8, "chargeRecover": 1.0, "chargeCrashRecover": 1.45,
 
   "throwMinDistance": 3,
-  "throwTelegraph": 0.9, "throwRecover": 1.0,
+  "throwTelegraph": 0.65, "throwRecover": 1.0,
   "throwCount": 3, "throwCountPhase3": 4,
   "throwSpacing": 3.2, "throwFlight": 1.1, "throwStagger": 0.12, "orbRadius": 0.6,
 
-  "floorTelegraph": 0.7, "floorWarn": 1.2, "floorActive": 0.6, "floorRecover": 1.45,
+  "floorTelegraph": 0.55, "floorWarn": 1.0, "floorActive": 0.6, "floorRecover": 1.45,
   "sectionWidth": 4, "spikeHeight": 1.2,
+
+  "_mimic": "jefes-mecanicas.md N2, la copia: in phase 3 the 2nd attack and every 3rd after it copies the golem's last combat ability (Glifos, Lianas, Trepar, Setas fall back to the one before; none yet: mimicDefault)",
+  "mimicPhase": 3, "mimicFirst": 2, "mimicEvery": 3, "mimicDefault": "Stomp",
+  "mimicRead": 0.3, "mimicWindowHits": 3,
+  "mimicStompTelegraph": 0.35, "mimicStompRise": 0.42, "mimicStompHang": 0.14, "mimicStompDrop": 0.16, "mimicStompApex": 6.0,
+  "mimicWaveSpeed": 10, "mimicWaveHeight": 1.1, "mimicWaveWidth": 1.1, "mimicWaveRange": 30, "mimicStompExposed": 1.6,
+  "mimicChargeTelegraph": 0.45, "mimicChargeSpeed": 14, "mimicChargeAccel": 0.3, "mimicChargeStart": 0.3, "mimicChargeOvershoot": 3.5,
+  "mimicChargeHurtHeight": 1.7, "mimicChargeHurtWidth": 2.0, "mimicChargeBallHeight": 1.6, "mimicChargeBallScale": 0.6, "mimicChargeBackBand": 0.55, "mimicChargeBackHop": 9, "mimicChargeExposed": 1.8, "mimicChargeCrashExposed": 2.2,
+  "mimicThrowRoom": 6.5, "mimicThrowBackstep": 3.5, "mimicThrowTelegraph": 0.5, "mimicThrowFollow": 0.15, "mimicStoneSpeed": 11, "mimicStoneRadius": 0.55, "mimicStoneLife": 3,
+  "mimicReflectSpeed": 20, "mimicReflectDamage": 4, "mimicStaggerTime": 2.0, "mimicThrowExposed": 1.1,
+  "mimicPurifyTelegraph": 0.6, "mimicPurifyReach": 5, "mimicPurifySpeed": 22, "mimicPurifyHeight": 1.4, "mimicPurifyActive": 0.3,
+  "mimicPurifyHearts": 2, "mimicPurifyExposed": 1.6,
+  "mimicTellSound": "tell_sombra_copia", "mimicTellVolume": 0.9,
+  "mimicEchoStomp": "stomp_windup", "mimicEchoCharge": "ram", "mimicEchoThrow": "punch_swing", "mimicEchoPurify": "purify_slam", "mimicEchoVolume": 0.55,
+  "mimicStaggerSound": "sombra_crash", "mimicStaggerVolume": 1.0,
 
   "_sounds": "gen_jefes_sfx.py clip names and volumes",
   "punchTellSound": "tell_sombra_punch", "punchTellVolume": 0.8,
@@ -75,6 +91,7 @@
     "flashPeak": 0.5, "flashSeconds": 0.4, "flashSteps": 3,
     "deathShake": 0.6, "deathBoom": "boss_death_boom",
     "burstAt": 0.78, "burstShards": 22, "burstMotes": 80, "burstSpread": 2.7,
+    "deathMaterial": "nucleo-roto",
     "palette": ["0d0612", "2e1636", "9c3c9e", "d055c9", "fff1d6"],
     "barriersOpenAt": 0.9, "barrierRise": 0.35, "barrierSink": 0.35
   }

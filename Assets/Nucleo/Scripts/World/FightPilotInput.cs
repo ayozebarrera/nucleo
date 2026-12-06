@@ -12,7 +12,9 @@ namespace Nucleo.World
     {
         readonly BossPilotBrain brain;
         readonly Func<Vector3> feet; readonly Func<bool> grounded; readonly Func<int> facing; readonly Func<float> bossX;
-        bool jumpWas;
+        bool jumpWas, parryWas;
+        /// <summary>How far ahead (m, feet to the crystal) the pilot punches a crystal back.</summary>
+        public float parryReach = 2.4f;
 
         /// <summary>The mind (punch and jump counts for the log).</summary>
         public BossPilotBrain Brain => brain;
@@ -47,7 +49,42 @@ namespace Nucleo.World
             var o = brain.Decide(s, BossHazards.Current(f));
             i.move = o.move; i.jumpHeld = o.jump; i.jumpPressed = o.jump && !jumpWas; i.punchPressed = o.punch;
             jumpWas = o.jump;
+            if (BossHazards.ParryFrame >= f - 1)
+            {
+                // a crystal flying at him (La Sombra's copied lanzar): face it and punch it back as it arrives
+                float dx = BossHazards.ParryAt.x - p.x;
+                if (Mathf.Abs(dx) < 4.5f && Mathf.Abs(BossHazards.ParryAt.y - (p.y + 1.2f)) < 1.6f)
+                {
+                    i.move = Mathf.Sign(dx) * (Mathf.Sign(dx) == facing() ? 0f : 0.3f); i.jumpHeld = false; i.jumpPressed = false;
+                    i.punchPressed = Mathf.Abs(dx) < parryReach && !parryWas;
+                    parryWas = i.punchPressed || (parryWas && Mathf.Abs(dx) < parryReach);
+                }
+            }
+            else parryWas = false;
             return i;
+        }
+    }
+
+    /// <summary>QA (-nucleoPilot combate -nucleoGuion "..."): plays the guion's steps, then hands over to the fight pilot.
+    /// The steps make the golem use an ability first, so La Sombra has something to copy (jefes-mecanicas.md, N2).</summary>
+    public sealed class GuionThenInput : IGiantInputSource
+    {
+        readonly PilotGiantInput guion;
+        readonly IGiantInputSource then;
+
+        /// <summary>Plays <paramref name="first"/> until it is done, then <paramref name="after"/>.</summary>
+        public GuionThenInput(PilotGiantInput first, IGiantInputSource after) { guion = first; then = after; }
+
+        /// <inheritdoc/>
+        public GiantInput Read(float time)
+        {
+            if (guion.Current != "done")
+            {
+                var i = guion.Read(time);
+                then.Read(time); // keeps the fight pilot's edges and reaction clock current
+                return i;
+            }
+            return then.Read(time);
         }
     }
 }

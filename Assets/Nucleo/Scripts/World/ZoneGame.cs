@@ -575,6 +575,7 @@ namespace Nucleo.World
             if (audioClips != null && audioClips.Length > 0) Nucleo.Audio.NucleoAudio.Create(audioClips, transform, AudioMix.FromJson(audioMixData != null ? audioMixData.text : null));
             Fx = gameObject.AddComponent<Fx>();
             Fx.Init(spriteShader, fxSheets ?? new Texture2D[0], fxMeta ?? new TextAsset[0], ViewHeight / 360f);
+            Fx.LoadMaterials(Resources.Load<TextAsset>("fx-materiales")?.text); // audit rows 6-7: dust and sparks per zone material
             InitUnderwater(); // bajo-agua: bubbles and silt instead of dust in flooded rooms
             Drips.Landed += p => { if (this != null) { Fx.Play("drip-splash", p, 0.5f, false, p.z); if (UnityEngine.Random.value < 0.35f) Sfx("drip", p, 0.7f); } }; // mezcla.md 5.2: 0.35 -> 0.7 (-33 LUFS)
             field = gameObject.AddComponent<CorruptionField>();
@@ -623,6 +624,11 @@ namespace Nucleo.World
                 if (float.TryParse(ArgValue("-nucleoPilotReaction", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float react)) pc.reaction = Mathf.Max(0f, react);
                 src = fightPilot = new FightPilotInput(pc, () => giant.transform.position, () => giant.Motor.Grounded, () => giant.Motor.Facing,
                     () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
+                // -nucleoGuion "Stomp:0.4,...": those steps first (use an ability, so La Sombra has something to copy), then
+                // the fight pilot (jefes-mecanicas.md N2 captures)
+                if (ArgValue("-nucleoGuion", "") != "")
+                    src = new GuionThenInput(new PilotGiantInput(ParseGuion(ArgValue("-nucleoGuion", "")), () => giant.transform.position,
+                        config.maxSpeed * config.maxSpeed / (2f * config.decel), () => guardian != null ? guardian.transform.position.x : giant.transform.position.x), fightPilot);
             }
             else if (pilotName == "mundo") src = (IGiantInputSource)(nav = MakeNavPilot()) ?? device; // tools/qa/recorrido-mundo.sh
             else if (pilotName == "prologo") { } // the told prologue plays by itself (PrologueStory); the device stays as skip input
@@ -709,12 +715,13 @@ namespace Nucleo.World
                 }
             };
             giant.PunchConnected += p => { Shake(0.1f); Sfx("punch_hit", p); Fx.Play("punch-hit", p, 1f, giant.Motor.Facing < 0, -1.2f); Fx.Play("hit-spark", p, 1f, false, -1.25f); };
-            giant.RamStarted += () => { Shake(0.05f); Sfx("ram", giant.transform.position); Fx.Play("dust-poof", giant.transform.position, 0.5f, giant.Motor.Facing > 0); };
+            giant.RamStarted += () => { NoteAbility(HeroAbility.Ram); Shake(0.05f); Sfx("ram", giant.transform.position); Fx.Play("dust-poof", giant.transform.position, 0.5f, giant.Motor.Facing > 0); };
             giant.RamBroke += () => Shake(0.2f);
-            giant.ClimbGrip += () => Sfx("climb", giant.transform.position, 0.6f); // one grip sound per hand
+            giant.ClimbGrip += () => { NoteAbility(HeroAbility.Vine); Sfx("climb", giant.transform.position, 0.6f); }; // one grip sound per hand
             giant.Stepped += ev =>
             {
                 if (ev.HasFlag(GiantEvents.Jumped)) Sfx("jump", giant.transform.position, 0.8f);
+                if (ev.HasFlag(GiantEvents.StompStarted)) NoteAbility(HeroAbility.Stomp);
                 if (ev.HasFlag(GiantEvents.StompStarted)) Sfx(stompCfg.sounds.windup, giant.transform.position, stompCfg.sounds.windupVolume);
                 if (ev.HasFlag(GiantEvents.StompFell)) { Sfx(stompCfg.sounds.drop, giant.transform.position, stompCfg.sounds.dropVolume); Fx.Play("dust-poof", giant.transform.position + Vector3.up * 2f, 0.4f); }
                 if (ev.HasFlag(GiantEvents.StompLanded)) OnStompLanded();
@@ -729,7 +736,7 @@ namespace Nucleo.World
             foreach (var err in lanzar.Validate()) Debug.LogWarning("[Zone] lanzar.json: " + err);
             thrower = new StoneThrower(lanzar);
             giant.ThrowPressed += aim => throwQueued = aim;
-            giant.WallJumped += () => { Sfx("jump", giant.transform.position, 0.7f); Fx.Play("dust-poof", giant.transform.position + Vector3.up * 1.2f, 0.4f, giant.Motor.Facing < 0); };
+            giant.WallJumped += () => { NoteAbility(HeroAbility.WallJump); Sfx("jump", giant.transform.position, 0.7f); Fx.Play("dust-poof", giant.transform.position + Vector3.up * 1.2f, 0.4f, giant.Motor.Facing < 0); };
             giant.Purified += OnPurified;
             giant.GlowMaterials = new[] { stoneMat, stoneDarkMat };
             stoneMat.SetColor("_CrackColor", Hex("f5b45c")); stoneDarkMat.SetColor("_CrackColor", Hex("f5b45c"));
@@ -924,6 +931,7 @@ namespace Nucleo.World
         void ApplyBiome(string id)
         {
             if (string.IsNullOrEmpty(id)) id = "grieta";
+            if (Fx != null && Fx.Materials.MaterialIdFor(id) != Fx.ZoneMaterial) Fx.SetBiome(id);
             if (kit.biome != null && kit.biome.id == id) return;
             if (!biomes.TryGetValue(id, out var b))
             {
@@ -1273,8 +1281,9 @@ namespace Nucleo.World
             while (lo > 0f && !SolidCell(g.At(Mathf.FloorToInt(lo) - 1, spawn.y))) lo -= 1f;
             while (hi < g.W && !SolidCell(g.At(Mathf.FloorToInt(hi) + 1, spawn.y))) hi += 1f;
             float aMin = Mathf.Max(1f, Mathf.Floor(lo)), aMax = Mathf.Min(g.W - 1f, Mathf.Floor(hi) + 1f);
-            // The crucibles (salas-repetitivas.md P10): the basins sunk in the floor at each side. He keeps to the floor
-            // between them (he does not wade into molten slag); the golem can be pushed in.
+            // The crucibles (salas-repetitivas.md P10, jefes-mecanicas.md F6): the basins sunk in the floor at each side. He
+            // keeps to the floor between them, unless his charge runs him into a full one (he burns); the golem can be
+            // pushed in.
             var basins = new List<(float x0, float x1)>();
             foreach (var gap in ArenaFloor.Gaps(cx => SolidCell(g.At(cx, spawn.y - 1)), (int)aMin, (int)aMax - 1))
                 basins.Add((gap.x0, gap.x1));
@@ -1283,7 +1292,7 @@ namespace Nucleo.World
             var f = new GameObject("Capataz").AddComponent<ForemanBoss>();
             f.Build(this, foremanTuning, capatazModel, kit.models, new Vector2(x, y), fMin, fMax, CeilingAbove,
                 ZoneLight.Load()?.LightFor(zone.biome));
-            f.SetCrucibles(basins);
+            f.SetCrucibles(basins, aMin, aMax);
             return f;
         }
 
@@ -1325,6 +1334,7 @@ namespace Nucleo.World
             var s = new GameObject("Sombra").AddComponent<ShadowBoss>();
             float aMin = Mathf.Max(1f, Mathf.Floor(lo)), aMax = Mathf.Min(g.W - 1f, Mathf.Floor(hi) + 1f);
             s.Build(this, shadowTuning, golemModel, kit.models, new Vector2(x, y), aMin, aMax, door);
+            s.Track = heroAbilities; // la copia (jefes-mecanicas.md N2): what the golem used, kept across retries
             // The core's slabs (salas-repetitivas.md P10): the pit in the arena's floor under the three slabs the Shadow
             // breaks (tools/design/salas_nucleo.py N2). The run of air nearest the spawn.
             var pits = ArenaFloor.Gaps(cx => SolidCell(g.At(cx, spawn.y - 1)), (int)aMin, (int)aMax - 1);
@@ -1962,7 +1972,11 @@ namespace Nucleo.World
             // The closing purification (design/concepto.md, "Decisión de combate"): a cleansing wave from the boss's body
             // clears the room's corruption; nothing is asked of the player.
             var bossAt = guardian.transform.position + Vector3.up * 2f;
-            Fx.Play("purify-slam", bossAt, 1f, false, -1.0f, 2f, 10);
+            // light rising out of the body and a puff of the zone's material; the shader's wave does the clearing (audit
+            // row 6: the slam sheet's dome and ring are not played over a boss's death)
+            var gb = guardian.transform.position;
+            Fx.Motes(new Bounds(bossAt, new Vector3(3.2f, 3.2f, 0.6f)), 40, CrustEntity.CleanseMotes, -1.25f, 77, 1.3f, 1.3f);
+            Fx.Burst(Fx.ZoneMaterial, new Vector3(gb.x, gb.y + 0.3f, -1.2f), 1.6f, gb.y);
             // mezcla.md 3.2.1: lower and later than boss_defeat, so the two D-major sweeps do not mask each other's motif.
             Nucleo.Audio.NucleoAudio.Current?.PlayAfter(0.8f, "purify_slam", bossAt, 0.6f);
             field.Strike(bossAt, Time.time, 14f);
@@ -1989,6 +2003,7 @@ namespace Nucleo.World
 
         void OnPurified(Vector3 at, float radius, float charge)
         {
+            NoteAbility(HeroAbility.Purify);
             // Only the sheet's flash and sparks, played fast: the wave itself is the shader's thin ring.
             Fx.Play("purify-slam", at, charge > 0.6f ? 1f : 0.5f, false, -1.0f, 2f, 10);
             // The purify sound only when the wave reaches something corrupted (crust, node, thorns, deep corruption, murky
@@ -2017,6 +2032,7 @@ namespace Nucleo.World
                 var aim = throwQueued.Value;
                 var from = giant.transform.position + new Vector3(giant.Motor.Facing * lanzar.originForward, lanzar.originUp, 0f);
                 StoneShot.Throw(room.transform, lanzar, from, aim, coreMat, Fx, OnStoneStruck);
+                NoteAbility(HeroAbility.Throw);
                 Sfx("punch_swing", from, 0.6f);
                 if (Arg("-nucleoPilot")) Debug.Log($"[Zone] stone thrown aim={aim} from={from}");
             }
