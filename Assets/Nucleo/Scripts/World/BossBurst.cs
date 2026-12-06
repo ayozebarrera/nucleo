@@ -7,19 +7,19 @@ using UnityEngine;
 namespace Nucleo.World
 {
     /// <summary>
-    /// The boss's body coming apart on the killing blow (docs/enemigos.md, "Entrada, muerte y barreras de los jefes";
-    /// audit row 6): a death per boss and material (its stage's <c>deathMaterial</c>, fx-materiales.json). Heavy fragments
-    /// in the boss's own materials (or the material's ramp) are thrown up and out, fall, bounce on the arena floor and
-    /// settle, then crumble into the material's bits and blink out: the Guardián's stone cracks and crumbles, the
-    /// Guardiana's bark and leaves, the serpent's crystal plunges into the lake, El Ahogado's mud, the Capataz's slag
-    /// that cools and cracks, the Centinela's carved stone, the Sombra's core rock. No rings, nothing shrunk. Same beat
-    /// as before (spawned at the stage's burst frame); light motes in the boss's light colour come with it.
-    /// Budget: ≤ 18 fragments (one draw call each) and two bit bursts.
+    /// The boss's body bursting on the killing blow (docs/enemigos.md, "Entrada, muerte y barreras de los jefes").
+    /// The main event is the original lilac explosion (developer feedback 2026-12-06, "me gustaba más antes, con la
+    /// explosión lila"): the node-break sheet in its own colours with its bright centre, shards of the boss's stone and
+    /// crystal (ProcMesh rocks and spikes in its palette, <c>stage.palette</c>) flying out of its centre, the hit spark
+    /// and a cloud of light motes in its light colour, with a short shake and hit-stop. Under it, as a subtle layer, a few
+    /// heavy fragments in the boss's own material (its stage's <c>deathMaterial</c>, fx-materiales.json, scaled by
+    /// <c>bossDeath</c>) fall, bounce on the arena floor, settle and crumble into the material's bits; the serpent's
+    /// crystal plunges into the lake, the Capataz's slag cools. The boss's own defeat animation carries on under it.
     /// </summary>
     public sealed class BossBurst : MonoBehaviour
     {
         Vector3 v; Vector3 spin; float life, end, g, floorY = float.NaN, waterY = float.NaN, bounce, blink, coolAt = -1f;
-        bool resting, plunged, crumbles;
+        bool resting, plunged, crumbles, shard;
         Material cold;
         Renderer rend;
         Mesh mesh;
@@ -60,26 +60,51 @@ namespace Nucleo.World
                 hot.SetFloat("_CorruptImmune", 1f);
             }
 
-            var fl = cfg.bossFlare ?? new FxBossFlareDef();
-            var fc = d.flare != null && d.flare.Length >= 3 ? d.flare : new FxDeathDef().flare;
-            // the energy of the old burst: glowing shards in the flare's light, flung harder than the heavy pieces
-            Material glow = null;
-            if (hot == null)
-            {
-                glow = game.NewToon(fc[0], fc[0], fc[1], fc[2]);
-                glow.SetColor("_Emission", NucleoPalette.Hex(fc[1]) * 0.9f);
-                glow.SetFloat("_CorruptImmune", 1f);
-            }
+            var bd = cfg.bossDeath ?? new FxBossDeathDef();
 
+            // the lilac explosion (the original burst): shards of the boss's stone and glowing crystal out of its centre
+            var stone = game.NewToon(p[0], p[1], p[2], p[3]);
+            var glow = game.NewToon(p[1], p[2], p[3], p[4]);
+            glow.SetColor("_Emission", NucleoPalette.Hex(p[4]) * 0.9f);
+            stone.SetColor("_Emission", NucleoPalette.Hex(p[2]) * 0.35f);
+            // the room's corruption grade would grey them out: they are the boss's own colours
+            glow.SetFloat("_CorruptImmune", 1f); stone.SetFloat("_CorruptImmune", 1f);
+            int ns = Mathf.Max(0, s.burstShards);
+            for (int i = 0; i < ns; i++)
+            {
+                float a = (i + 0.5f) / Mathf.Max(1, ns) * Mathf.PI * 2f + ProcMesh.Hash(i, 3, 0, 91) * 0.4f;
+                var dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a) * 0.85f + 0.35f, 0f);
+                var go = new GameObject("BossShard");
+                go.transform.position = center + dir * s.burstSpread * 0.25f + new Vector3(0f, 0f, -0.4f + 0.3f * ProcMesh.Hash(i, 5, 0, 13));
+                bool crystal = i % 3 != 0;
+                float size = 0.32f + 0.3f * Mathf.Abs(ProcMesh.Hash(i, 7, 0, 17));
+                var b = go.AddComponent<BossBurst>();
+                b.mesh = crystal ? ProcMesh.Spike(400 + i, size * 2.2f, size * 0.45f) : ProcMesh.Rock(500 + i, Vector3.one * size * 1.6f, 1, 0.25f);
+                go.AddComponent<MeshFilter>().sharedMesh = b.mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = crystal ? glow : stone;
+                go.transform.rotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg - 90f);
+                float speed = s.burstSpread * (3.2f + 1.6f * Mathf.Abs(ProcMesh.Hash(i, 9, 0, 23)));
+                b.v = dir * speed;
+                b.spin = new Vector3(ProcMesh.Hash(i, 1, 0, 3), ProcMesh.Hash(i, 2, 0, 3), ProcMesh.Hash(i, 4, 0, 3)) * 540f;
+                b.g = 14f;
+                b.end = 1.2f + 0.5f * Mathf.Abs(ProcMesh.Hash(i, 6, 0, 29));
+                b.shard = true;
+            }
+            game.Fx.Play("node-break", center, 2f, false, -1.3f, ownColours: true);
+            game.Fx.Play("hit-spark", center, 2f, true, -1.35f, ownColours: true);
+            game.Shake(bd.shake);
+            if (bd.hitStop > 0f) game.HitStop(bd.hitStop);
+
+            // under it, subtle: a few heavy fragments of the boss's material that fall, bounce and crumble
             float spread = s.burstSpread;
-            int n = Mathf.Clamp(d.count, 0, 18);
+            int n = Mathf.Clamp(Mathf.RoundToInt(d.count * Mathf.Clamp01(bd.debris)), 0, 18);
             for (int i = 0; i < n; i++)
             {
                 float h1 = ProcMesh.Hash(i, 3, 0, 91), h2 = Mathf.Abs(ProcMesh.Hash(i, 5, 0, 13)), h3 = Mathf.Abs(ProcMesh.Hash(i, 7, 0, 17)), h4 = ProcMesh.Hash(i, 9, 0, 23);
                 // out of the body, each its own way: mostly up and to the sides, the heavy ones lower (no even ring)
                 float a = Mathf.Lerp(0.25f, 2.9f, (h1 + 1f) * 0.5f);
                 var dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a) * 0.8f + 0.25f, 0f).normalized;
-                float size = d.size * (0.6f + 0.8f * h3);
+                float size = d.size * bd.debrisSize * (0.6f + 0.8f * h3);
                 var go = new GameObject("BossFragment");
                 go.transform.position = center + new Vector3(h4 * spread * 0.35f, (h2 - 0.4f) * spread * 0.4f, -0.4f + 0.3f * h2);
                 var b = go.AddComponent<BossBurst>();
@@ -93,14 +118,13 @@ namespace Nucleo.World
                 go.AddComponent<MeshFilter>().sharedMesh = b.mesh;
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                bool glowing = glow != null && i % 3 == 1;
-                mr.sharedMaterial = hot != null ? hot : glowing ? glow : own.Count > 0 && i % 4 != 3 ? own[i % own.Count] : ramp;
+                mr.sharedMaterial = hot != null ? hot : own.Count > 0 && i % 4 != 3 ? own[i % own.Count] : ramp;
                 b.rend = mr;
                 b.cold = hot != null ? (own.Count > 0 ? own[i % own.Count] : ramp) : null;
                 b.coolAt = hot != null ? d.coolAt * (0.8f + 0.6f * h3) : -1f;
                 go.transform.rotation = Quaternion.Euler(30f * h4, 40f * h1, a * Mathf.Rad2Deg - 90f);
                 // heavier pieces fly slower
-                float speed = d.speed * fl.debrisPower * (spread / 2.2f) * (0.55f + 0.7f * (1f - h3 * 0.6f)) * (0.8f + 0.4f * h2) * (glowing ? 1.35f : 1f);
+                float speed = d.speed * bd.debrisSpeed * (spread / 2.2f) * (0.55f + 0.7f * (1f - h3 * 0.6f)) * (0.8f + 0.4f * h2);
                 b.v = dir * speed;
                 b.spin = new Vector3(h1, ProcMesh.Hash(i, 2, 0, 3), h4) * (d.shape == "spike" ? 520f : 300f);
                 b.g = d.gravity;
@@ -110,21 +134,28 @@ namespace Nucleo.World
                 b.floorY = floor; b.waterY = d.sinks ? water : float.NaN;
                 b.game = game; b.def = d; b.material = matId; b.crumbles = i % 3 == 0;
             }
-            // the punch: light bursting out of the body (jagged star, beams, rays), a short shake and hit-stop
-            BossFlare.Spawn(fl, fc, new Vector3(center.x, center.y, -1.5f), spread / 2.2f, game.Fx.Texel, game.Fx.SpriteShader, 61 + matId.Length);
-            game.Shake(fl.shake);
-            if (fl.hitStop > 0f) game.HitStop(fl.hitStop);
-            game.Fx.Burst(matId, new Vector3(center.x, center.y, -1.3f), spread, floor, d.sinks ? water : float.NaN);
-            game.Fx.Play("hit-spark", center, 2f, true, -1.35f);
+            game.Fx.Burst(matId, new Vector3(center.x, center.y, -1.3f), spread, floor, d.sinks ? water : float.NaN, Mathf.Clamp01(bd.bits));
             var light = new[] { NucleoPalette.Hex(p[4]), NucleoPalette.Hex(p[3]), Color.white };
-            game.Fx.Motes(new Bounds(center, new Vector3(spread * 2.2f, spread * 2f, 0.6f)), Mathf.RoundToInt(s.burstMotes * fl.motes), light, -1.25f, 41, 1.6f, 1.2f);
-            Debug.Log($"[BossBurst] {matId}: {n} fragments ({(own.Count > 0 ? own.Count + " own materials" : "ramp")}) floor {floor:F2} water {water:F2}");
+            game.Fx.Motes(new Bounds(center, new Vector3(spread * 2.2f, spread * 2f, 0.6f)), s.burstMotes, light, -1.25f, 41, 1.6f, 1.2f);
+            Debug.Log($"[BossBurst] lilac burst, {ns} shards; {matId}: {n} fragments ({(own.Count > 0 ? own.Count + " own materials" : "ramp")}) floor {floor:F2} water {water:F2}");
         }
 
         void Update()
         {
             float dt = Time.deltaTime;
             life += dt;
+            if (shard)
+            {
+                // a shard of the lilac explosion: flung out, slowing, falling, then gone (the original burst)
+                v.y -= g * dt;
+                v *= 1f - Mathf.Min(1f, 1.2f * dt);
+                transform.position += v * dt;
+                transform.Rotate(spin * dt, Space.Self);
+                float k = life / end;
+                if (k > 0.55f) transform.localScale = Vector3.one * Mathf.Max(0f, 1f - (k - 0.55f) / 0.45f);
+                if (life >= end) Destroy(gameObject);
+                return;
+            }
             if (coolAt > 0f && life >= coolAt && cold != null)
             {
                 // the slag cools: hot to dark in one step, cracking with a puff of embers and ash

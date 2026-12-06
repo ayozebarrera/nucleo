@@ -115,10 +115,31 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void RingSheet_IsRetired_FromTheBosses()
+        public void LilacExplosion_IsTheBossDeath_AndOnlyThere()
         {
+            // developer feedback 2026-12-06: the original lilac explosion (node-break sheet, its own colours) is back as
+            // the boss death; nothing else plays the ring sheet
             foreach (var f in Directory.GetFiles("Assets/Nucleo/Scripts/World", "*.cs", SearchOption.AllDirectories))
-                Assert.That(File.ReadAllText(f), Does.Not.Contain("Play(\"node-break\""), f + " still plays the concentric-ring sheet");
+            {
+                var src = File.ReadAllText(f);
+                if (Path.GetFileName(f) == "BossBurst.cs")
+                    Assert.That(src, Does.Contain("Play(\"node-break\", center, 2f, false, -1.3f, ownColours: true)"), "the boss death plays the lilac explosion in its own colours");
+                else
+                    Assert.That(src, Does.Not.Contain("Play(\"node-break\""), f + " plays the ring sheet outside the boss death");
+            }
+            Assert.That(File.Exists("Assets/Nucleo/Scripts/World/BossFlare.cs"), Is.False, "no parallel star-flare style");
+        }
+
+        [Test]
+        public void BossDeath_MaterialDebris_StaysASubtleLayer()
+        {
+            var d = Shipped().bossDeath;
+            Assert.That(d.debris, Is.InRange(0.1f, 0.6f), "a few material fragments, not the main event");
+            Assert.That(d.bits, Is.InRange(0f, 0.6f));
+            Assert.That(d.debrisSpeed, Is.LessThanOrEqualTo(1f), "the material pieces stay near the body; the lilac shards fly");
+            Assert.That(d.debrisSize, Is.InRange(0.3f, 1f), "smaller than the material's own death pieces");
+            Assert.That(d.shake, Is.InRange(0.1f, 0.6f), "a short shake");
+            Assert.That(d.hitStop, Is.InRange(0f, 0.1f), "a short hit-stop");
         }
 
         // ------------------------------------------------------------------ the enemy's death
@@ -224,62 +245,5 @@ namespace Nucleo.Tests
             Assert.That(w.jitter, Is.GreaterThan(0f), "a ragged front, not a compass circle");
             Assert.That(w.crestMax, Is.GreaterThan(w.crestMin));
         }
-    
-        // ------------------------------------------------------------------ boss death flare (feedback 2026-12-05)
-        [Test]
-        public void BossFlare_IsAShortFlash()
-        {
-            var f = Shipped().bossFlare;
-            Assert.That(BossFlareShape.Total(f), Is.LessThanOrEqualTo(0.6f));
-            Assert.That(f.grow, Is.LessThan(0.15f), "bursts out in a few frames");
-            Assert.That(f.debrisPower, Is.GreaterThan(1f), "debris flung harder than the plain material burst");
-        }
-
-        [Test]
-        public void BossFlare_StarIsJaggedNotACircle()
-        {
-            var f = Shipped().bossFlare;
-            int n = f.spikes * 2;
-            var r = new float[n]; var a = new float[n];
-            BossFlareShape.Star(f, 61, r, a);
-            float min = 1f, max = 0f, minTip = 1f, maxTip = 0f;
-            for (int i = 0; i < n; i++)
-            {
-                min = Mathf.Min(min, r[i]); max = Mathf.Max(max, r[i]);
-                if (i % 2 == 0) { minTip = Mathf.Min(minTip, r[i]); maxTip = Mathf.Max(maxTip, r[i]); }
-            }
-            Assert.That(max - min, Is.GreaterThan(0.4f), "spiky outline");
-            Assert.That(maxTip - minTip, Is.GreaterThan(0.15f), "tips of different lengths (no even star)");
-            float step0 = a[1] - a[0], uneven = 0f;
-            for (int i = 1; i < n - 1; i++) uneven = Mathf.Max(uneven, Mathf.Abs((a[i + 1] - a[i]) - step0));
-            Assert.That(uneven, Is.GreaterThan(0.01f), "angles not evenly spaced");
-        }
-
-        [Test]
-        public void BossFlare_BreaksApartCoreFirstAndEndsInBudget()
-        {
-            var f = Shipped().bossFlare;
-            float coreLast = 0f, outerFirst = 99f, outerLast = 0f;
-            for (int j = 0; j < f.spikes * 2; j++)
-            {
-                coreLast = Mathf.Max(coreLast, BossFlareShape.PieceOff(f, 2, j, 61));
-                outerFirst = Mathf.Min(outerFirst, BossFlareShape.PieceOff(f, 0, j, 61));
-                outerLast = Mathf.Max(outerLast, BossFlareShape.PieceOff(f, 0, j, 61));
-            }
-            Assert.That(coreLast, Is.LessThan(outerLast), "the white core goes before the outer star");
-            Assert.That(outerLast - outerFirst, Is.GreaterThan(0.05f), "pieces go out at different moments (no synced pulse)");
-            Assert.That(outerLast, Is.LessThanOrEqualTo(BossFlareShape.Total(f)));
-            Assert.That(BossFlareShape.Size(f, 0f), Is.EqualTo(0f).Within(1e-4));
-            Assert.That(BossFlareShape.Size(f, BossFlareShape.Total(f)), Is.GreaterThanOrEqualTo(1f), "never shrinks back");
-        }
-
-        [Test]
-        public void BossFlare_ColoursAreInThePalette()
-        {
-            var pal = new System.Collections.Generic.HashSet<string>(NucleoPalette.All());
-            foreach (var m in Shipped().materials)
-                if (m?.death != null)
-                    foreach (var h in m.death.flare) Assert.That(pal.Contains(h.ToLowerInvariant()), $"{m.id} flare {h}");
-        }
-}
+    }
 }
