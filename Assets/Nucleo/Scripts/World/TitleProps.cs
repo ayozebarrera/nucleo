@@ -178,9 +178,12 @@ namespace Nucleo.World
             LogoStyle = si >= 0 && si + 1 < args.Length ? ParseLogoStyle(args[si + 1]) : 0;
             int pi = Array.IndexOf(args, "-nucleoTitleLogoP");
             logoParams = LogoParams(LogoStyle, pi >= 0 && pi + 1 < args.Length ? args[pi + 1] : Def.logoP);
-            var model = !string.IsNullOrEmpty(Def.model) ? Resources.Load<TextAsset>(Def.model) : null;
+            // -nucleoTitleNoLetters: the title view (room, camera, blur, logo treatment) with no letters, a clean plate to
+            // lay 2D logo studies over (tools/art/logo2d.py).
+            bool noLetters = Array.IndexOf(args, "-nucleoTitleNoLetters") >= 0;
+            var model = !noLetters && !string.IsNullOrEmpty(Def.model) ? Resources.Load<TextAsset>(Def.model) : null;
             gameObject.SetActive(false);
-            if (model == null) { Debug.LogWarning($"[Title] no model {Def.model}"); return; }
+            if (model == null) { if (!noLetters) Debug.LogWarning($"[Title] no model {Def.model}"); return; }
             root = new GameObject("TitleScene").transform;
             root.SetParent(transform, false);
             var pivot = new GameObject("Model").transform;
