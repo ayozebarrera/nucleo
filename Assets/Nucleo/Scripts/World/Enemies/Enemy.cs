@@ -71,6 +71,7 @@ namespace Nucleo.World.Enemies
         Material hullMat, livingMat, crystalMat;
         readonly List<Material> mats = new();
         readonly List<(Material m, Color e)> glowMats = new();
+        readonly List<(Material m, Color peak, Color rest)> tellMats = new();
         readonly List<(Transform t, int v, Quaternion twist)> growths = new();
         float flashT, defeatT = -1f, holdT, pulsePhase;
         bool burst, broken;
@@ -95,18 +96,19 @@ namespace Nucleo.World.Enemies
         /// <summary>Extent of the rest pose that <see cref="Measure"/> picks, in metres (enemigos.json <c>size</c>).</summary>
         protected float Size => T.size;
         /// <summary>Palette (shadow, mid, light, high) and emission for a source material name, from enemigos.json
-        /// <c>paint</c> (the entry named like the material, else the one named "*"); <c>corrupt</c> parts glow in telegraphs.</summary>
-        protected (string s, string m, string l, string h, float emission, bool corrupt) Paint(string sourceMaterial)
+        /// <c>paint</c> (the entry named like the material, else the one named "*"); <c>corrupt</c> parts pulse slowly,
+        /// the <c>tell</c> part lights up when the species announces an attack.</summary>
+        protected (string s, string m, string l, string h, float emission, bool corrupt, bool tell) Paint(string sourceMaterial)
         {
             EnemyPaint any = null;
             foreach (var e in T.paint)
             {
-                if (e.material == sourceMaterial) return (e.shadow, e.mid, e.light, e.high, e.emission, e.corrupt);
+                if (e.material == sourceMaterial) return (e.shadow, e.mid, e.light, e.high, e.emission, e.corrupt, e.tell);
                 if (e.material == "*") any = e;
             }
-            if (any != null) return (any.shadow, any.mid, any.light, any.high, any.emission, any.corrupt);
+            if (any != null) return (any.shadow, any.mid, any.light, any.high, any.emission, any.corrupt, any.tell);
             Debug.LogWarning($"[Enemy] {name}: no paint for '{sourceMaterial}' in enemigos.json");
-            return ("1c1924", "2e1636", "4a2156", "6b2d78", 0f, false);
+            return ("1c1924", "2e1636", "4a2156", "6b2d78", 0f, false, false);
         }
         /// <summary>Corruption crystal growths on the back: how many and how long (m).</summary>
         protected virtual (int count, float length) Growths => (3, 0.28f);
@@ -176,7 +178,7 @@ namespace Nucleo.World.Enemies
                 for (int i = 0; i < shared.Length; i++)
                 {
                     var p = Paint(model.Materials[i]);
-                    shared[i] = BodyMaterial(p.s, p.m, p.l, p.h, p.emission, p.corrupt);
+                    shared[i] = BodyMaterial(p.s, p.m, p.l, p.h, p.emission, p.corrupt, p.tell);
                 }
                 anim = new BakedPlayer(model, mf);
             }
@@ -205,14 +207,18 @@ namespace Nucleo.World.Enemies
             UpdateHurtBox();
         }
 
-        /// <summary>A body material (ramp shadow, mid, light, high as hex): <paramref name="corrupt"/> parts pulse and
-        /// light up in telegraphs; the first living one colours the chunks of the defeat burst.</summary>
-        protected Material BodyMaterial(string s, string m, string l, string h, float emission, bool corrupt)
+        /// <summary>A body material (ramp shadow, mid, light, high as hex): <paramref name="corrupt"/> parts pulse slowly;
+        /// the <paramref name="tell"/> part (eyes, lens, lantern...) is the species' own tell light, brightening in its
+        /// <paramref name="h"/> colour while an attack is announced; the first living one colours the chunks of the
+        /// defeat burst.</summary>
+        protected Material BodyMaterial(string s, string m, string l, string h, float emission, bool corrupt, bool tell = false)
         {
             var mat = game.NewToon(s, m, l, h);
             mat.SetFloat("_CorruptImmune", 1f);
             mat.SetColor("_Emission", NucleoPalette.Hex(l) * emission);
-            if (corrupt) { glowMats.Add((mat, NucleoPalette.Hex(h))); if (crystalMat == null) crystalMat = mat; }
+            if (tell) tellMats.Add((mat, NucleoPalette.Hex(h), NucleoPalette.Hex(l) * emission));
+            else if (corrupt) glowMats.Add((mat, NucleoPalette.Hex(h)));
+            if (corrupt) { if (crystalMat == null) crystalMat = mat; }
             else if (livingMat == null) livingMat = mat;
             mats.Add(mat);
             return mat;
@@ -361,15 +367,18 @@ namespace Nucleo.World.Enemies
             return false;
         }
 
-        // Living parts unlit; corrupted spots pulse slowly; a telegraph lights them up and flickers the outline magenta.
+        // Living parts unlit; corrupted spots pulse slowly. A telegraph is the species' own tell light (audit row 15):
+        // its tell part (eyes, lens, lantern, claws...) brightens once in its own colour and holds through the attack;
+        // the corruption only warms a little. No blink, no shared strobe.
         void Recolour()
         {
             foreach (var m in mats) if (!IsGlow(m)) m.SetColor("_Emission", Color.black);
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * PulseSpeed + pulsePhase);
-            float flick = glow > 0.02f && Mathf.Repeat(Time.time * 10f, 1f) < 0.5f ? 1f : 0f; // 5 Hz blink
-            foreach (var (m, e) in glowMats) m.SetColor("_Emission", e * (0.2f + 0.5f * pulse * pulse + glow * (0.9f + 0.6f * flick)));
+            float light = EnemyTells.Light(glow);
+            foreach (var (m, e) in glowMats) m.SetColor("_Emission", e * (0.2f + 0.5f * pulse * pulse + 0.3f * light));
+            foreach (var (m, peak, rest) in tellMats) m.SetColor("_Emission", rest + peak * (look.tellEmission * light));
             SetHull(glow > 0.02f ? look.outlineTelegraph : look.outlineRest);
-            hullMat.SetColor("_Emission", NucleoPalette.Hex(look.outlineColor) * (glow * (0.35f + 0.65f * flick)));
+            hullMat.SetColor("_Emission", NucleoPalette.Hex(look.outlineColor) * (0.5f * light));
         }
 
         // A white flash of the whole body and its outline (hits, and the hit-stop before the defeat burst).
@@ -386,7 +395,12 @@ namespace Nucleo.World.Enemies
             hullMat.SetFloat("_HullWidth", width);
         }
 
-        bool IsGlow(Material m) { foreach (var g in glowMats) if (g.m == m) return true; return false; }
+        bool IsGlow(Material m)
+        {
+            foreach (var g in glowMats) if (g.m == m) return true;
+            foreach (var t in tellMats) if (t.m == m) return true;
+            return false;
+        }
 
         void UpdateHurtBox()
         {

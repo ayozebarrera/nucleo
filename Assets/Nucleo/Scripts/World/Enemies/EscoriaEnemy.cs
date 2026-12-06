@@ -9,17 +9,18 @@ namespace Nucleo.World.Enemies
     /// 'x' Escoria (Los Hornos; docs/enemigos.md, "Enemigos de Los Hornos y Las Ruinas"): a lump of forge slag with
     /// cooled shards on its back and a molten eye. Model: Quaternius "Green Spiky Blob" (Ultimate Monsters, CC0; see
     /// Assets/Art/CREDITS.md), recoloured dark slag with ember shards in enemigos.json. It creeps along its floor; when the
-    /// golem comes within <see cref="EscoriaTuning.triggerRange"/> it swells and its shards and eye heat up (telegraph,
-    /// ≥ 0.4 s), then hops at where he stood and leaves a patch of embers that burns for <see cref="EscoriaTuning.emberLife"/>.
+    /// golem comes within <see cref="EscoriaTuning.triggerRange"/> it rocks back on itself with its eye lifted toward
+    /// him (its own "attack" clip held on the drawn-back frame) and its eye and shards heat to ember (telegraph, audit
+    /// row 15), then hops at where he stood and leaves a patch of embers that burns for <see cref="EscoriaTuning.emberLife"/>.
     /// After landing it cools (dark, still): the punish window. 2 hits.
-    /// <para>Attack cycle (<see cref="SlagBrain"/>): Ready (creep) → Telegraph (swell) → Active (hop) → Recover (cooled)
+    /// <para>Attack cycle (<see cref="SlagBrain"/>): Ready (creep) → Telegraph (rock back) → Active (hop) → Recover (cooled)
     /// → Cooldown (creep) → Ready.</para>
     /// </summary>
     public sealed class EscoriaEnemy : Enemy
     {
         EscoriaTuning E;
         SlagBrain brain;
-        float floorY, squash;
+        float floorY, settle, lean;
         int floorRow;
 
         /// <inheritdoc/>
@@ -54,7 +55,7 @@ namespace Nucleo.World.Enemies
             var p = pose.position;
             var g = game.PlayerBounds;
             var entered = brain.Tick(dt, new Vector2(p.x, floorY), new Vector2(g.center.x, g.min.y));
-            float sx = 1f, sy = 1f, shake = 0f;
+            float leanTo = 0f;
             switch (brain.Cycle.Phase)
             {
                 case AttackPhase.Ready:
@@ -70,23 +71,23 @@ namespace Nucleo.World.Enemies
                     {
                         Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}");
                         Sound(T.telegraphSound, T.telegraphVolume);
-                        anim.Play("idle", true, true); anim.Speed = 2.5f;
+                        anim.Play("attack", false, true); anim.Speed = 0f;
                         brain.ClampHop(ClampHop(brain.HopFrom, brain.HopTo));
                     }
-                    // it swells and heats up: wider and taller, a tremble, the shards and the eye glow
-                    float k = brain.Cycle.TelegraphProgress;
-                    glow = k; sx = 1f + 0.22f * k; sy = 1f + 0.18f * k;
-                    shake = 0.035f * k * Mathf.Sin(Time.time * 70f);
+                    // it rocks back on itself, eye lifted toward the golem (attack frames 0-1, held), and heats up
+                    float k = brain.Cycle.TelegraphProgress, w = EnemyTells.WindUp(k);
+                    glow = k; anim.Seek(0.25f * w);
+                    leanTo = EnemyTells.Tilt(12f, w);
                     p.y = floorY;
                     break;
                 }
                 case AttackPhase.Active:
                 {
-                    if (entered == AttackPhase.Active) { Sound(T.attackSound, T.attackVolume); anim.Play("jump", false, true); }
+                    if (entered == AttackPhase.Active) { Sound(T.attackSound, T.attackVolume); anim.Play("jump", false, true); anim.Speed = 1f; }
                     float k = Mathf.Clamp01(brain.Cycle.Elapsed / Mathf.Max(0.05f, E.hopTime));
                     var at = SlagRules.HopAt(brain.HopFrom, brain.HopTo, floorY, E.hopHeight, k);
                     p.x = at.x; p.y = at.y;
-                    glow = 1f; sx = 0.9f; sy = 1.12f;
+                    glow = 1f; leanTo = EnemyTells.Tilt(-10f, 1f - k); // thrown forward off the floor, level by the landing
                     break;
                 }
                 case AttackPhase.Recover:
@@ -102,15 +103,17 @@ namespace Nucleo.World.Enemies
             }
             if (knockT > 0f && brain.Creeping) p.x = Creep(p.x, knock.x * dt, true);
             Face(brain.Facing);
-            squash = Mathf.MoveTowards(squash, 0f, dt * 4f);
+            settle = Mathf.MoveTowards(settle, 0f, dt * 4f);
+            lean = Mathf.MoveTowards(lean, leanTo, dt * 90f);
+            // its front up (rocked back) is a tilt toward its back; the landing sinks it a little into its embers
             pose.position = new Vector3(p.x, p.y, p.z);
-            pose.localScale = new Vector3(sx * (1f + squash), sy * (1f - squash * 0.8f), sx * (1f + squash));
-            yaw.localPosition = new Vector3(shake, 0f, 0f);
+            pose.localRotation = Quaternion.Euler(0f, 0f, lean * brain.Facing);
+            yaw.localPosition = new Vector3(0f, -0.12f * settle, 0f);
         }
 
         void Land()
         {
-            squash = 0.3f;
+            settle = 1f;
             game.Shake(0.05f);
             var at = new Vector3(brain.HopTo, floorY, 0f);
             game.Fx.Play("heavy-landing", at + new Vector3(0f, 0.2f, 0f), 0.8f);

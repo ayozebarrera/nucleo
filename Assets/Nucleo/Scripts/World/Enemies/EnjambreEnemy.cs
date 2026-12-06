@@ -85,8 +85,10 @@ namespace Nucleo.World.Enemies
     /// <summary>
     /// One corrupted firefly of an <see cref="EnjambreEnemy"/>: the moth model (Quaternius "Wasp", CC0) small, dark, with
     /// a sickly lantern under violet corruption. It circles the nest (each on its own phase and radius); asleep it hovers
-    /// close to the nest, barely moving. Its turn: telegraph (it stops, swells and its lantern flares, ≥ 0.4 s), dives
-    /// straight at the golem, rests where it ended (punishable) and flies back. 1 hit.
+    /// close to the nest, barely moving. Its turn (telegraph, audit row 15): it stops, pulls back away from the golem
+    /// with its wings folded up (the moth's "attack" clip held) and its body tipped toward him, and its lantern flares
+    /// once; then it dives straight at the golem, rests where it ended (punishable) and flies back. Its size never
+    /// changes. 1 hit.
     /// </summary>
     public sealed class FireflyEnemy : Enemy
     {
@@ -95,7 +97,7 @@ namespace Nucleo.World.Enemies
         AttackCycle cycle;
         int index, count;
         Vector3 pos, diveVel;
-        float phase, rx, ry;
+        float phase, rx, ry, tilt;
         bool flying;
 
         /// <summary>Sets the swarm and its place in it (before Init).</summary>
@@ -152,7 +154,7 @@ namespace Nucleo.World.Enemies
         {
             var entered = cycle.Tick(dt);
             var golem = Golem;
-            float scale = 1f;
+            float tiltTo = 0f;
             switch (cycle.Phase)
             {
                 case AttackPhase.Ready:
@@ -169,10 +171,15 @@ namespace Nucleo.World.Enemies
                 }
                 case AttackPhase.Telegraph:
                 {
-                    float k = cycle.TelegraphProgress;
-                    scale = 1f + 0.25f * k; glow = k;
+                    // it draws back from the golem, wings folded up, body tipped toward him: the lantern flares
+                    float k = cycle.TelegraphProgress, w = EnemyTells.WindUp(k);
+                    glow = k;
                     Face(golem.x >= pos.x ? 1 : -1);
-                    anim.Speed = 2f;
+                    if (anim.ClipName != "attack") anim.Play("attack", false, true);
+                    anim.Speed = 0f; anim.Seek(0.2f * w);
+                    var away = pos - golem; away.z = 0f;
+                    if (away.sqrMagnitude > 1e-4f) pos += away.normalized * (0.35f / Mathf.Max(0.2f, J.telegraph) * dt * (1f - w * 0.6f));
+                    tiltTo = EnemyTells.Tilt(25f, w);
                     break;
                 }
                 case AttackPhase.Active:
@@ -181,22 +188,24 @@ namespace Nucleo.World.Enemies
                     {
                         var d = golem - pos; d.z = 0f;
                         diveVel = d.normalized * J.diveSpeed; flying = true;
+                        anim.Speed = 1f;
                         Sound(T.attackSound, T.attackVolume);
                     }
                     var next = pos + diveVel * dt;
                     if (SolidPoint(next + diveVel.normalized * 0.25f)) cycle.EndActive();
                     else pos = next;
-                    glow = 1f;
+                    glow = 1f; tiltTo = EnemyTells.Tilt(25f, 1f);
                     break;
                 }
                 case AttackPhase.Recover:
-                    anim.Speed = 0.4f;
+                    anim.Play("fly", true); anim.Speed = 0.4f;
                     glow = Mathf.MoveTowards(glow, 0f, dt * 2f);
                     break;
             }
             if (knockT > 0f) pos += (Vector3)(knock * dt);
-            pose.position = cycle.Phase == AttackPhase.Telegraph ? pos + new Vector3(0.03f * Mathf.Sin(Time.time * 70f), 0f, 0f) : pos;
-            pose.localScale = Vector3.one * scale;
+            tilt = Mathf.MoveTowards(tilt, tiltTo, 150f * dt);
+            pose.position = pos;
+            pose.localRotation = Quaternion.Euler(0f, 0f, -facing * tilt);
         }
 
         /// <inheritdoc/>

@@ -6,15 +6,16 @@ namespace Nucleo.World.Enemies
     /// <summary>
     /// 'W' Draco de cornisa (docs/enemigos.md, "Enemigo de La Cornisa"). Model: Quaternius "Dragon" (CC0,
     /// Assets/Art/CREDITS.md), painted cliff stone with corrupt violet wings and eyes in enemigos.json. It rides the
-    /// wind at the height of its cell and follows the golem from above; once over it, it tips nose-down and lights up
-    /// (telegraph) and stoops straight down. It hits the ledge and lies there stunned (the punish window), then beats
+    /// wind at the height of its cell and follows the golem from above; once over it, it rears up in the air (its own
+    /// "attack2" clip held on the wings raised and swept back, the head pulled up, a short hitch upward) and its eyes
+    /// light up (telegraph, audit row 15), then strikes nose-down and stoops straight down. It hits the ledge and lies there stunned (the punish window), then beats
     /// its way back up. Decisions: <see cref="DracoBrain"/>. 2 hits.
     /// </summary>
     public sealed class DracoEnemy : Enemy
     {
         DracoTuning D;
         DracoBrain brain;
-        float angle, bobPhase;
+        float angle, bobPhase, lift;
 
         /// <inheritdoc/>
         protected override EnemyTuning Tuning(EnemyCatalog c) => c.draco;
@@ -37,7 +38,7 @@ namespace Nucleo.World.Enemies
             brain = new DracoBrain(D, home, (seed & 1) == 0 ? 1 : -1, 0.5f + 0.9f * h);
             bobPhase = h * D.bobPeriod;
             anim.Play("fly", true, true, h);
-            Place(0f, 0f);
+            Place(0f);
         }
 
         /// <inheritdoc/>
@@ -45,7 +46,7 @@ namespace Nucleo.World.Enemies
         {
             float half = D.bodyHeight * 0.5f;
             var entered = brain.Tick(dt, Golem, p => SolidPoint(p + new Vector2(0f, -half)));
-            float bob = 0f, shiver = 0f, want = 0f, turn = 360f;
+            float bob = 0f, want = 0f, turn = 360f;
             switch (brain.Cycle.Phase)
             {
                 case AttackPhase.Ready:
@@ -62,20 +63,24 @@ namespace Nucleo.World.Enemies
                         Sound(T.telegraphSound, T.telegraphVolume);
                         Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}");
                     }
-                    float k = brain.Cycle.TelegraphProgress;
-                    anim.Play("fly", true); anim.Speed = 1.8f - 1.4f * k; // the wings slow and fold
-                    glow = k; want = 55f * k; turn = 720f;
-                    shiver = 0.05f * Mathf.Sin(Time.time * 70f);
+                    // it rears: wings up and back, head up, a hitch upward before the stoop (attack2 frames 0-3)
+                    float k = brain.Cycle.TelegraphProgress, w = EnemyTells.WindUp(k);
+                    if (entered == AttackPhase.Telegraph) anim.Play("attack2", false, true);
+                    anim.Speed = 0f; anim.Seek(0.15f * w);
+                    glow = k; want = EnemyTells.Tilt(-18f, w); turn = 360f;
+                    bob = 0.3f * w;
                     break;
                 }
                 case AttackPhase.Active:
                     if (entered == AttackPhase.Active)
                     {
                         Sound(T.attackSound, T.attackVolume);
-                        anim.Play("attack", false, true);
                         Debug.Log($"[Enemy] {name} stoop t={Time.time:F2}");
                     }
-                    anim.Speed = 0.3f; glow = 1f; want = 85f; turn = 900f;
+                    // the strike: the same clip on to the head thrust down (frames 3-6), then held through the stoop
+                    if (anim.ClipName != "attack2") anim.Play("attack2", false, true);
+                    anim.Speed = 0f; anim.Seek(0.15f + 0.15f * Mathf.Clamp01(brain.Cycle.Elapsed / 0.2f));
+                    glow = 1f; want = 85f; turn = 900f;
                     break;
                 case AttackPhase.Recover:
                     if (entered == AttackPhase.Recover)
@@ -94,15 +99,16 @@ namespace Nucleo.World.Enemies
                     break;
             }
             angle = Mathf.MoveTowards(angle, want, turn * dt);
+            lift = Mathf.MoveTowards(lift, bob, 3f * dt); // the drift and the hitch blend, never a jump
             if (knockT > 0f) brain.Push(knock * dt);
-            Place(bob, shiver);
+            Place(lift);
         }
 
         // Pose root = its feet; the body centre is the brain's position. `angle` tips its nose down (toward where it looks).
-        void Place(float bob, float shiver)
+        void Place(float bob)
         {
             var rot = Quaternion.Euler(0f, 0f, -brain.Facing * angle);
-            var c = new Vector3(brain.Position.x + shiver, brain.Position.y + bob, transform.position.z);
+            var c = new Vector3(brain.Position.x, brain.Position.y + bob, transform.position.z);
             pose.SetPositionAndRotation(c - rot * new Vector3(0f, D.bodyY, 0f), rot);
             Face(brain.Facing);
         }

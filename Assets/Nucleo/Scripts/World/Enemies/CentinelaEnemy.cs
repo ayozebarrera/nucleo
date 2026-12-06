@@ -11,7 +11,8 @@ namespace Nucleo.World.Enemies
     /// enemigos.json. It walks its floor with its front toward its walk; once it sees the golem it keeps him in front,
     /// and turning round is slow (<see cref="CentinelaTuning.turnTime"/>: open from both sides). Punches from the front
     /// bounce off with a spark; from behind, from above (landing on it) or while it recovers from its kick they land.
-    /// Close and in front it raises a leg and the lens flares (telegraph, ≥ 0.4 s), then kicks forward. 3 hits.
+    /// Close and in front it leans back and draws a leg back (its own "attack" clip held) and its rune lens brightens
+    /// turquoise (telegraph, audit row 15), then kicks forward. Its slow turn is a heavy swing, without a tremble. 3 hits.
     /// <para>Kick cycle (<see cref="SentinelBrain"/>): Ready → Telegraph (leg up) → Active (kick) → Recover (open) →
     /// Cooldown → Ready.</para>
     /// </summary>
@@ -84,9 +85,9 @@ namespace Nucleo.World.Enemies
                         Sound(T.telegraphSound, T.telegraphVolume);
                         anim.Play("attack", false, true); anim.Speed = 0f; // held on the leg drawn back
                     }
-                    float k = brain.Cycle.TelegraphProgress;
-                    glow = k; targetLean = -10f * k;
-                    anim.Seek(0.35f * k);
+                    float k = brain.Cycle.TelegraphProgress, w = EnemyTells.WindUp(k);
+                    glow = k; targetLean = EnemyTells.Tilt(-12f, w);
+                    anim.Seek(0.35f * w);
                     break;
                 }
                 case AttackPhase.Active:
@@ -111,9 +112,10 @@ namespace Nucleo.World.Enemies
                 : brain.Facing * FacingYaw;
             yawDeg = Mathf.MoveTowards(yawDeg, wantYaw, dt * 600f);
             yaw.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
-            float shake = brain.State == GuardState.Turning ? 0.02f * Mathf.Sin(Time.time * 50f) : 0f;
+            // the slow turn: its weight dips once through the swing (stone grinding round), no tremble
+            float dip = brain.State == GuardState.Turning ? -0.06f * Mathf.Sin(Mathf.PI * brain.TurnProgress) : 0f;
             pose.position = new Vector3(p.x, floorY, p.z);
-            yaw.localPosition = new Vector3(brain.Facing * lunge + shake, 0f, 0f);
+            yaw.localPosition = new Vector3(brain.Facing * lunge, dip, 0f);
             pose.localRotation = Quaternion.Euler(0f, 0f, -lean * brain.Facing);
         }
 

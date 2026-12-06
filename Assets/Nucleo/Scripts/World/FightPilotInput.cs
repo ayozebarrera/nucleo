@@ -16,6 +16,12 @@ namespace Nucleo.World
         /// <summary>How far ahead (m, feet to the crystal) the pilot punches a crystal back.</summary>
         public float parryReach = 2.4f;
 
+        /// <summary>From this copy on (1 = the first; 0 = never) the pilot meets La Sombra's copied embestida head-on with
+        /// its own (the clash, jefes-mecanicas.md N2 rule 6) instead of leaving the line (-nucleoPilotChoque).</summary>
+        public int clashFrom;
+        /// <summary>Gap (m) between the golem and the lunge's front at which the pilot rams into it.</summary>
+        public float clashGap = 3f;
+
         /// <summary>The mind (punch and jump counts for the log).</summary>
         public BossPilotBrain Brain => brain;
 
@@ -61,6 +67,16 @@ namespace Nucleo.World
                 }
             }
             else parryWas = false;
+            if (clashFrom > 0 && BossHazards.ClashFrame >= f - 1 && BossHazards.ClashCopy >= clashFrom)
+            {
+                // the clash: stand in his line facing him, and ram into the lunge as it comes
+                int toward = -BossHazards.ClashDir;
+                float gap = (p.x - BossHazards.ClashFront) * BossHazards.ClashDir;
+                i.jumpHeld = false; i.jumpPressed = false; i.punchPressed = false;
+                i.move = facing() == toward ? 0f : toward * 0.3f;
+                // already under his front (at his feet): ram just before the lunge starts, so the rams meet as it does
+                if ((BossHazards.ClashLive && gap < clashGap) || (!BossHazards.ClashLive && gap < 0.5f && BossHazards.ClashEta < 0.15f)) { i.move = toward; i.ramPressed = true; }
+            }
             return i;
         }
     }

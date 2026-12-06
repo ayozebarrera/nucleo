@@ -9,8 +9,9 @@ namespace Nucleo.World.Enemies
     /// by region into shell, claws and legs (tools/art/reshape_creature.py --carve) so enemigos.json paints the dome as
     /// turquoise crystal, with violet corruption on its horns. It walks sideways between two edges, on shores, ledges
     /// and the lake bottom alike (face to the camera, legs stepping left and right). When the
-    /// golem comes within <see cref="CangrejoTuning.triggerRange"/> it turns toward it and raises its claws (telegraph,
-    /// ≥ 0.5 s), then pinches ahead. Its crystal shell is on top: landing on it (or a Pisotón) only bounces the golem off
+    /// golem comes within <see cref="CangrejoTuning.triggerRange"/> it turns toward it, rears its front and raises its
+    /// claws up and back (its own "attack" clip held on the raised claws), and the crystal claws light up (telegraph,
+    /// audit row 15), then pinches ahead with the rest of the same clip. Its crystal shell is on top: landing on it (or a Pisotón) only bounces the golem off
     /// with a spark, and punches bounce too, except from the front while it recovers from the pinch. 3 hits.
     /// <para>Attack cycle (<see cref="CrabBrain"/>): Ready (walk) → Telegraph (claws up) → Active (pinch) → Recover
     /// (open: the punish window) → Cooldown (walk) → Ready.</para>
@@ -77,16 +78,20 @@ namespace Nucleo.World.Enemies
                     {
                         Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}");
                         Sound(T.telegraphSound, T.telegraphVolume);
-                        anim.Play("idle", true, true); anim.Speed = 2f;
+                        anim.Play("attack", false, true); anim.Speed = 0f;
                     }
-                    // claws up: the front rises, a tremble, the corrupt spots and the outline light up
-                    float k = brain.Cycle.TelegraphProgress;
-                    glow = k; targetRear = 22f * k;
+                    // claws up: the front rises and the claws lift and draw back (attack frames 0-2, held); they light up
+                    float k = brain.Cycle.TelegraphProgress, w = EnemyTells.WindUp(k);
+                    glow = k; targetRear = EnemyTells.Tilt(22f, w);
+                    anim.Seek(0.4f * w);
                     break;
                 }
                 case AttackPhase.Active:
-                    if (entered == AttackPhase.Active) { Sound(T.attackSound, T.attackVolume); anim.Play("attack", false, true); game.Shake(0.04f); }
-                    anim.Speed = 2f; glow = 1f; targetRear = -8f; targetLunge = 0.35f;
+                    if (entered == AttackPhase.Active) { Sound(T.attackSound, T.attackVolume); game.Shake(0.04f); }
+                    // the pinch: the claws snap forward (attack frames 2-5)
+                    if (anim.ClipName != "attack") anim.Play("attack", false, true);
+                    anim.Speed = 0f; anim.Seek(0.4f + 0.6f * Mathf.Clamp01(brain.Cycle.Elapsed / Mathf.Max(0.05f, C.pinch)));
+                    glow = 1f; targetRear = -8f; targetLunge = 0.35f;
                     if (CrabRules.PinchReaches(HurtBounds, brain.Facing, g, C.pinchReach, C.pinchHeight)) game.HurtPlayer(HurtBounds.center.x, T.damage);
                     break;
                 case AttackPhase.Recover:
@@ -104,9 +109,8 @@ namespace Nucleo.World.Enemies
             float wantYaw = sideOn ? brain.Facing * FacingYaw : 180f - 14f * brain.Facing;
             yawDeg = Mathf.MoveTowardsAngle(yawDeg, wantYaw, dt * 900f);
             yaw.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
-            float shake = brain.Cycle.Phase == AttackPhase.Telegraph ? 0.03f * Mathf.Sin(Time.time * 60f) : 0f;
             pose.position = new Vector3(p.x, floorY, p.z);
-            yaw.localPosition = new Vector3(brain.Facing * lunge + shake, 0f, 0f);
+            yaw.localPosition = new Vector3(brain.Facing * lunge, 0f, 0f);
             pose.localRotation = Quaternion.Euler(0f, 0f, rear * brain.Facing);
         }
 

@@ -20,6 +20,9 @@ namespace Nucleo.Gameplay
         public float emission;
         /// <summary>True for corrupted parts.</summary>
         public bool corrupt;
+        /// <summary>True for the part that lights up when this species announces an attack (its eyes, its lens, its
+        /// lantern...; audit row 15): one brightening in its own <see cref="high"/> colour, never a blink.</summary>
+        public bool tell;
     }
 
     /// <summary>The look every small enemy shares (design/arte/auditoria-salas.md, "Enemigos"): the outline policy.
@@ -34,6 +37,9 @@ namespace Nucleo.Gameplay
         public float outlineTelegraph = 0.055f;
         /// <summary>Hull colours (hex): its lit colour (also the telegraph glow), its shadow, and the hit flash.</summary>
         public string outlineColor = "d055c9", outlineShadow = "6b2d78", hitColor = "ffd6f7";
+        /// <summary>Light of a species' tell part (<see cref="EnemyPaint.tell"/>) at the peak of its tell, as a multiple
+        /// of its <c>high</c> colour.</summary>
+        public float tellEmission = 1.4f;
     }
 
     /// <summary>What every small enemy shares. Times in seconds, speeds in m/s, distances in metres (1 cell = 1 m).</summary>

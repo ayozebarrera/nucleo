@@ -52,11 +52,20 @@ namespace Nucleo.Gameplay
         /// N2): where it is and the frame it was last reported in (-1 = none).</summary>
         public static Vector2 ParryAt; public static int ParryFrame = -1;
 
+        /// <summary>A lunge the golem can meet head-on with its own embestida (La Sombra's copied embestida, the clash):
+        /// the frame it was last reported in (-1 = none), which copy it is, the x of the lunge's front, the direction it
+        /// goes (+1 right), whether it is under way and, if not, the seconds until it starts.</summary>
+        public static int ClashFrame = -1, ClashCopy, ClashDir; public static float ClashFront, ClashEta; public static bool ClashLive;
+
+        /// <summary>Reports a lunge that can be met head-on this frame.</summary>
+        public static void Clash(int frame, int copy, float front, int dir, bool live, float eta)
+        { if (!Active) return; ClashFrame = frame; ClashCopy = copy; ClashFront = front; ClashDir = dir; ClashLive = live; ClashEta = live ? 0f : eta; }
+
         /// <summary>Reports a thing to punch back this frame.</summary>
         public static void Parry(int frame, Vector2 at) { if (!Active) return; ParryAt = at; ParryFrame = frame; }
 
         /// <summary>Forgets everything (a new room).</summary>
-        public static void Reset() { list.Clear(); TargetFrame = -1; ParryFrame = -1; State = ""; Phase = 1; }
+        public static void Reset() { list.Clear(); TargetFrame = -1; ParryFrame = -1; ClashFrame = -1; State = ""; Phase = 1; }
 
         /// <summary>Reports a danger for this frame (replaces the one with the same id).</summary>
         public static void Report(int frame, int id, Rect area, float eta, float lasts = 0.1f, float vx = 0f, float endX = float.NaN, bool known = false)

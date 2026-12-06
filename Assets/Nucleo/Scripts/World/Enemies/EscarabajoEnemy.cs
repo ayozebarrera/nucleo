@@ -9,8 +9,9 @@ namespace Nucleo.World.Enemies
     /// It patrols its floor and turns at walls, edges and near doors. Its head and thorax are a plate of hardened
     /// corruption: a punch from the side it faces bounces off with a spark (<see cref="BeetleRules.Deflects"/>). From
     /// behind, or landing on its back (the golem hops off), it takes the hit and turns round. When it sees the golem
-    /// ahead it rears and its plate glows (telegraph ≥ 0.4 s), then charges straight ahead; after the charge it is dazed a
-    /// moment: the window to get behind it. 2 hits.
+    /// ahead it rears like a bull (its own "attack" clip held with the head drawn back and the front lifted), scrapes
+    /// the ground back with its legs throwing up dust, and its eyes light up (telegraph, audit row 15), then charges
+    /// straight ahead; after the charge it is dazed a moment: the window to get behind it. 2 hits.
     /// <para>Attack cycle: Ready (patrol, look ahead) → Telegraph (rear) → Active (charge) → Recover (dazed) → Cooldown
     /// (patrol) → Ready.</para>
     /// </summary>
@@ -18,7 +19,7 @@ namespace Nucleo.World.Enemies
     {
         EscarabajoTuning E;
         AttackCycle cycle;
-        float floorY, rear, wobble;
+        float floorY, rear, wobble, scraped;
         int floorRow;
 
         /// <inheritdoc/>
@@ -69,15 +70,23 @@ namespace Nucleo.World.Enemies
                     {
                         cycle.Begin(); Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}");
                         Sound(T.telegraphSound, T.telegraphVolume);
-                        anim.Play("idle", true, true); anim.Speed = 2f;
+                        anim.Play("attack", false, true); anim.Speed = 0f; scraped = 0f;
                     }
                     break;
                 case AttackPhase.Telegraph:
                 {
-                    // it rears: front up, a tremble, the plate lights up and the outline flickers
-                    float k = cycle.TelegraphProgress;
-                    glow = k; targetRear = 14f * k;
-                    wobble = 0.03f * Mathf.Sin(Time.time * 60f) * k;
+                    // it rears like a bull: its attack clip held on the head drawn back and the front up (frames 0-5),
+                    // the body tipped back, and it scrapes the ground backwards twice, kicking dust behind it
+                    float k = cycle.TelegraphProgress, w = EnemyTells.WindUp(k);
+                    glow = k; targetRear = EnemyTells.Tilt(18f, w);
+                    anim.Seek(0.45f * w);
+                    if (knockT <= 0f) p.x = Walk(p.x, -facing * 0.5f * dt, false, true);
+                    if (k >= 0.15f + 0.4f * scraped && scraped < 2f)
+                    {
+                        scraped++;
+                        var b = HurtBounds;
+                        game.Fx.Play("dust-poof", new Vector3(b.center.x - facing * b.extents.x * 0.8f, floorY + 0.15f, 0f), 0.45f, facing > 0, -1.2f);
+                    }
                     break;
                 }
                 case AttackPhase.Active:
