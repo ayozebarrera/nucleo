@@ -1,9 +1,23 @@
 {
-  "speaker": "Tu amigo",
+  "speaker": "Orin",
   "voice": "friend",
   "replyVoice": "giant",
   "maxPacedPerVisit": 2,
   "entries": [
+    {
+      "id": "presentacion",
+      "once": true,
+      "paced": true,
+      "needKeys": [
+        "flag:orin:volvio"
+      ],
+      "setFlag": "orin:presentado",
+      "lines": [
+        "Ah, por cierto… nunca te lo dije. Me llamo Orin.",
+        "¿Y tú? … Ya, no hablas.",
+        "Con ese musgo en la cabeza… te llamaré Musgo."
+      ]
+    },
     {
       "id": "fin_cerca",
       "once": true,
@@ -130,7 +144,7 @@
         "MEMORIA_1"
       ],
       "lines": [
-        "Te brilla distinto el pecho. ¿Has recordado algo?"
+        "Te brilla distinto el pecho, Musgo. ¿Has recordado algo?"
       ]
     },
     {
@@ -229,7 +243,7 @@
         "flag:F6:boss"
       ],
       "lines": [
-        "Traes brasas encima. Mi fuego ya no se apaga."
+        "Traes brasas encima, Musgo. Mi fuego ya no se apaga."
       ]
     },
     {
@@ -320,7 +334,7 @@
         "flag:dlg:trae-brujula"
       ],
       "lines": [
-        "Ya no me falta nada. Solo que vuelvas."
+        "Ya no me falta nada, Musgo. Solo que vuelvas."
       ]
     },
     {
@@ -433,7 +447,7 @@
         "flag:G11:boss"
       ],
       "lines": [
-        "Ese guardián... era como tú, ¿verdad?",
+        "Ese guardián... era como tú, ¿verdad, Musgo?",
         "Ha dejado abierto el descenso. Quizá ahí abajo queden más de los tuyos. O lo que queda de ellos."
       ],
       "lackKeys": [

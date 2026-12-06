@@ -1,5 +1,5 @@
 {
- "speaker": "loc:prologue.speaker",
+ "speaker": "",
  "lineBase": 1.2,
  "linePerChar": 0.07,
  "skipHold": 1,
@@ -250,7 +250,7 @@
    "loc:prologue.edge.b",
    "loc:prologue.edge.c"
   ],
-  "speaker": "loc:prologue.speaker",
+  "speaker": "",
   "fadeIn": 0.6,
   "turnAt": 1.0,
   "lineMin": 1.2,

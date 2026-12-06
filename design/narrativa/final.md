@@ -17,7 +17,8 @@ Se aplican tal cual las "Reglas de la escena" de `prologo-escena.md`: viñetas q
 solo en respiración, núcleo latiendo, polvo, faroles, vaho y empuje lento de cámara (3–4 %, nunca paneo); fundido
 desde negro 0,6 s, a negro 0,5 s, 0,3 s de negro entre viñetas; **franjas de 40 px** arriba y abajo, sin HUD; una
 frase por viñeta como mucho, sobre la franja inferior, 0,8 s después del fundido; **avance con botón** tras la
-duración mínima; **saltar** manteniendo 1 s (`SkipHold`). Solo habla el amigo ("Tu amigo"); el gólem nunca.
+duración mínima; **saltar** manteniendo 1 s (`SkipHold`). Solo habla el amigo, con su nombre, "Orin" (`final.speaker`; se presenta en el campamento,
+`campamento-y-peticiones.md` § 6.4; una partida que no le oyó presentarse ve sus líneas sin nombre); el gólem nunca.
 
 Diferencias con el prólogo:
 - **Las franjas entran en el momento de decidir** (ver "Cómo elige el jugador") y ya no salen: tras la última viñeta
@@ -236,3 +237,4 @@ sonido: sintetizados por código · Letra e interfaz: dibujadas en código · Mo
 - 2026-12-04: final con elección (A/B) y los dos en viñetas.
 - 2026-12-04 (tarde): el amigo se queda en G1 en los dos finales y está feliz por el gólem; el pueblo se ve sin él;
   B empieza en la puerta de N3; el mundo jugable no cambia tras el final.
+- 2026-12-06: el amigo se llama Orin y el nombre sale sobre sus líneas en los dos finales; el gólem es Musgo (Moss).

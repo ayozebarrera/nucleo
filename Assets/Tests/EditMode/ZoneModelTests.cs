@@ -147,7 +147,7 @@ namespace Nucleo.Tests
     {
         static DialogueDef Def() => new DialogueDef
         {
-            speaker = "Tu amigo",
+            speaker = "Orin",
             entries = new[]
             {
                 new DialogueEntry { id = "hola", once = true, lines = new[] { "a" } },
