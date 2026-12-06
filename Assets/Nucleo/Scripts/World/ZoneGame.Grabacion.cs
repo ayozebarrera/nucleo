@@ -18,7 +18,7 @@ namespace Nucleo.World
     /// <c>-nucleoNoHud</c> hides the HUD (life, boss bar, room title, prompts, toasts); dialogue and cinema bars stay.
     /// <c>-nucleoCaption &lt;loc key&gt;</c> draws a trailer caption card instead of the game: the line in the kit's
     /// amber title letters on black with the carved line and the crystal under it (design/arte/ui-estilo.md);
-    /// <c>-nucleoCaptionOver &lt;key&gt;</c> (with <c>-nucleoCaptionIn</c>, <c>-nucleoCaptionFor</c>) draws a claim over the game,
+    /// <c>-nucleoCaptionOver &lt;key&gt;</c> (with <c>-nucleoCaptionDelay</c>, <c>-nucleoCaptionIn</c>, <c>-nucleoCaptionFor</c>) draws a claim over the game,
     /// <c>-nucleoLabel</c> a small corner label.
     /// <c>-nucleoBossHud</c> keeps the boss bar with <c>-nucleoNoHud</c>.
     /// <c>-nucleoPilot guion -nucleoGuion "Wait:0.5,WalkTo:30,Stomp:0.4"</c> plays any pilot steps.
@@ -124,7 +124,8 @@ namespace Nucleo.World
         // Trailer captions over the running game (press, tools/press/trailer.sh). -nucleoCaptionOver <loc key>: a short
         // claim in the kit's amber title letters (PixelUi.Title, scale 2; a line break gives two lines) centred on the screen, with a carved line
         // and the crystal under it on a soft dark band so it reads on bright rooms; -nucleoCaptionIn <s>
-        // fades it in from the recording's start, -nucleoCaptionFor <s> fades it out after s seconds (0.25 s).
+        // fades it in from the recording's start (after -nucleoCaptionDelay <s>: the cut lands first, then the claim),
+        // -nucleoCaptionFor <s> fades it out after s seconds (0.25 s).
         // -nucleoLabel <loc key | @zone | @room>: a small bone label in the bottom-left corner (the zone, power or boss).
         void DrawCaptionOver()
         {
@@ -143,7 +144,8 @@ namespace Nucleo.World
             {
                 float fadeIn = float.Parse(ArgValue("-nucleoCaptionIn", "0"), CultureInfo.InvariantCulture);
                 float hold = float.Parse(ArgValue("-nucleoCaptionFor", "0"), CultureInfo.InvariantCulture);
-                float a = fadeIn <= 0f ? 1f : Mathf.Clamp01(t / fadeIn);
+                float delay = float.Parse(ArgValue("-nucleoCaptionDelay", "0"), CultureInfo.InvariantCulture);
+                float a = t < delay ? 0f : fadeIn <= 0f ? 1f : Mathf.Clamp01((t - delay) / fadeIn);
                 if (hold > 0f) a *= Mathf.Clamp01((hold - t) / 0.25f);
                 if (a > 0f)
                 {
