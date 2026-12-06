@@ -106,7 +106,6 @@
       "spark": ["837b75", "cfc5ae", "fffbe3"],
       "heal": ["b7df72", "5ea83f", "2b6b35"],
       "death": {
-        "flare": ["9c3c9e", "f29be6", "fffbe3"],
         "shape": "rock", "count": 12, "size": 0.5, "speed": 4.5, "gravity": 18, "bounce": 0.3, "life": 2.0, "blink": 0.3,
         "toon": ["26232c", "3f3b45", "5f5a5c", "837b75"], "ownMaterials": true,
         "bits": [
@@ -121,7 +120,6 @@
       "spark": ["8ac74b", "b7df72", "f4faf4"],
       "heal": ["b7df72", "5ea83f", "2b6b35"],
       "death": {
-        "flare": ["8ac74b", "f2d27a", "fffbe3"],
         "shape": "slab", "count": 10, "size": 0.55, "speed": 4.0, "gravity": 15, "bounce": 0.2, "life": 2.0, "blink": 0.3,
         "toon": ["3a2921", "5a3d2b", "7f5738", "a6784b"], "ownMaterials": true,
         "bits": [
@@ -136,7 +134,6 @@
       "spark": ["4fd0c4", "a6eedf", "e8fff8"],
       "heal": ["a6eedf", "4fd0c4", "168089"],
       "death": {
-        "flare": ["22a6a6", "a6eedf", "e8fff8"],
         "shape": "spike", "count": 12, "size": 0.45, "speed": 5.0, "gravity": 18, "bounce": 0, "life": 1.8, "blink": 0.25, "sinks": true,
         "toon": ["0e4f5c", "168089", "4fd0c4", "a6eedf"], "ownMaterials": true,
         "bits": [
@@ -151,7 +148,6 @@
       "spark": ["22a6a6", "a6eedf", "e8fff8"],
       "heal": ["a6eedf", "4fd0c4", "168089"],
       "death": {
-        "flare": ["5fb3a3", "9fe0cf", "c9fff0"],
         "shape": "blob", "count": 6, "size": 0.45, "speed": 3.0, "gravity": 12, "bounce": 0.05, "life": 1.6, "blink": 0.4,
         "toon": ["1b2a24", "2f4438", "4f6b52", "7d9a6e"], "ownMaterials": true,
         "bits": [
@@ -166,7 +162,6 @@
       "spark": ["d97a3e", "f5b45c", "f2d27a"],
       "heal": ["f2d27a", "f5b45c", "d97a3e"],
       "death": {
-        "flare": ["d97a3e", "f5b45c", "fffbe3"],
         "shape": "rock", "count": 12, "size": 0.45, "speed": 4.5, "gravity": 18, "bounce": 0.25, "life": 2.2, "blink": 0.3,
         "toon": ["26232c", "3f3b45", "5f5a5c", "837b75"], "hot": ["a8262c", "d97a3e", "f5b45c", "f2d27a"], "hotEmission": "d97a3e", "coolAt": 0.7,
         "ownMaterials": false,
@@ -182,7 +177,6 @@
       "spark": ["837b75", "cfc5ae", "fffbe3"],
       "heal": ["b7df72", "5ea83f", "2b6b35"],
       "death": {
-        "flare": ["a99f8f", "f2d27a", "fffbe3"],
         "shape": "rock", "count": 12, "size": 0.5, "speed": 4.2, "gravity": 18, "bounce": 0.3, "life": 2.0, "blink": 0.3,
         "toon": ["5f5a5c", "837b75", "a99f8f", "cfc5ae"], "ownMaterials": true,
         "bits": [
@@ -197,7 +191,6 @@
       "spark": ["a8262c", "f5b45c", "fffbe3"],
       "heal": ["f2d27a", "f5b45c", "d97a3e"],
       "death": {
-        "flare": ["a8262c", "f29be6", "ffd6f7"],
         "shape": "rock", "count": 14, "size": 0.5, "speed": 5.0, "gravity": 18, "bounce": 0.3, "life": 2.2, "blink": 0.3,
         "toon": ["140a0e", "2a0d12", "4a1219", "7a1a22"], "ownMaterials": true,
         "bits": [
@@ -213,8 +206,6 @@
     "foam": { "kind": "foam", "colors": ["a6eedf", "e8fff8"], "count": 8, "w": 2, "h": 1, "sizeJitter": 2, "speed": 1.8, "up": 0.0, "gravity": 0, "drag": 3.0, "bounce": 0, "life": 0.6 }
   },
   "healWave": { "column": 2, "crestMin": 2, "crestMax": 6, "depth": 3, "jitter": 0.12, "crest": 0.18, "hold": 0.9, "fade": 0.6, "climb": 3, "sprouts": 1.2 },
-  "bossFlare": { "radius": 3.2, "spikes": 13, "jitter": 0.5, "valley": 0.42, "grow": 0.08, "hold": 0.12, "breakUp": 0.3, "drift": 0.15,
-    "rays": 22, "rayLength": 1.1, "raySpeed": 24, "rayLife": 0.45, "rayWidth": 2, "beams": 7, "beamLength": 2.2, "beamWidth": 0.09, "beamLife": 0.34,
-    "debrisPower": 1.7, "motes": 1.6, "shake": 0.45, "hitStop": 0.05 },
+  "bossDeath": { "debris": 0.35, "bits": 0.5, "debrisSpeed": 0.8, "debrisSize": 0.7, "shake": 0.45, "hitStop": 0.05 },
   "barrier": { "debrisEvery": 0.06, "material": "piedra", "overTravel": 0.3 }
 }

@@ -31,5 +31,7 @@ j-n2|N2|@H|2.5|8|-nucleoPilot combate -nucleoPilotReaction 0.9 -nucleoPilotTerco
 # --- momentos: entrada, muerte y barrera de jefe; purificar
 m-g11-entrada|G11|@F|0.8|4|-nucleoAt 28,3 -nucleoBossIntroAt 1 -nucleoBossIntro long
 m-f6-muerte|F6|@F|5.6|4|-nucleoAt 18,3 -nucleoBossIntroAt 1 -nucleoBossKillAt 6.5
+m-g11-muerte|G11|@F|5.6|4|-nucleoAt 28,3 -nucleoBossIntroAt 1 -nucleoBossKillAt 2.2
+m-l8-muerte|L8|@L|5.6|4|-nucleoAt 9,11 -nucleoBossIntroAt 1 -nucleoBossKillAt 6.5
 m-g11-barrera|G11|@F|5.4|4|-nucleoAt 36,3 -nucleoBossIntroAt 1 -nucleoBossWake 40 -nucleoBossKillAt 2.2
 m-costra|G1|@G|5.8|5|-nucleoPilot costra
