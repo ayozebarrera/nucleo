@@ -2189,7 +2189,7 @@ namespace Nucleo.World
 
         void Save()
         {
-            if (Arg("-nucleoShots") || Arg("-nucleoPilot") || Arg("-nucleoTour") || Arg("-nucleoStoryShots") || Recording) return; // unattended runs never touch the player's save
+            if (Arg("-nucleoShots") || Arg("-nucleoNoSave") || Arg("-nucleoPilot") || Arg("-nucleoTour") || Arg("-nucleoStoryShots") || Recording) return; // unattended runs never touch the player's save
             try { File.WriteAllText(savePath, state.ToJson()); }
             catch (Exception e) { Debug.LogWarning("[Zone] save failed: " + e.Message); }
         }
