@@ -198,7 +198,7 @@ Casos límite:
 ## 6. Líneas nuevas
 
 Voz: la de `amigo.json` (tuteo, frases llanas, alguna pregunta que el gigante no contesta), pero más cortas: como
-mucho 10 palabras. Nombre en la caja: "Tu amigo".
+mucho 10 palabras. Nombre en la caja: ninguno hasta que se presenta; desde entonces, "Orin" (§ 6.4).
 
 ### 6.1 Tabla
 
@@ -348,6 +348,25 @@ construir M4.
 7. **Gesto de la mano en el pecho** (`Reach`) durante las `recuerdo-*`.
 8. Colores de tarros, lona y flores: entrada para dirección de arte (`design/arte/`), que decide. Capturas a zoom real
    para comprobar que tarros y dibujos se leen a 24 px/m: **no lo he podido comprobar**, este pase es solo de diseño.
+
+### 6.4 Orin y Musgo (decisión del desarrollador, 2026-12-06)
+
+- **El amigo se llama Orin.** Hasta que se presenta, sus líneas no llevan nombre en la caja (ni "Tu amigo": nada).
+- **Se presenta en el campamento** la primera vez que el gólem vuelve a G1 *después* de una visita en la que ya dijo
+  `hola` (normalmente la segunda visita; la tercera si en la primera no se habló con él). Al entrar en G1 con
+  `dlg:hola` dicho se pone `orin:volvio`; la entrada `presentacion` de `amigo.json` (la primera de la lista, `once`,
+  `paced`) pide esa bandera y, al decirse, pone `orin:presentado` (campo `setFlag`). Las dos se guardan con la
+  partida. Código: `Orin` en `Assets/Nucleo/Scripts/Gameplay/Dialogue.cs`; pruebas: `OrinTests`.
+  - "Ah, por cierto… nunca te lo dije. Me llamo Orin." / "Oh, by the way… I never told you. I'm Orin."
+  - "¿Y tú? … Ya, no hablas." / "And you? … Right, you don't talk."
+  - "Con ese musgo en la cabeza… te llamaré Musgo." / "With that moss on your head… I'll call you Moss."
+- **Desde entonces la caja dice "Orin"** en el campamento y en los finales (`final.speaker`). El prólogo es anterior:
+  sin nombre. Si una partida llega al final sin haberle oído presentarse, el final tampoco lleva nombre.
+- **El gólem es Musgo (Moss en inglés)**, por el musgo de la cabeza. No sale en la interfaz; Orin lo usa a veces, solo
+  en líneas que suenan después de la presentación: `recuerdo-1`, `tras-guardian`, `brizna-hornos`, `peticiones-todas`.
+- Logros y textos del inventario que hablan del taller, los núcleos, el ámbar o la brújula usan "Orin"; los objetos que
+  se pueden coger antes de que se presente (`INSCRIPCION`, `PIEDRA_LUZ`) y los recuerdos siguen diciendo "tu amigo" /
+  "el amigo".
 
 ## 7. Presupuesto de palabras
 

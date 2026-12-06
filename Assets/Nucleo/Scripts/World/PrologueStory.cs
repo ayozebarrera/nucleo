@@ -775,9 +775,12 @@ namespace Nucleo.World
                 int shown = Mathf.Clamp((int)(el * ZoneGame.TalkCps), 0, line.Length);
                 float w = Mathf.Round(Mathf.Min(W - 40f, 440f)), h = 48f, x = Mathf.Round((W - w) / 2f), y = Mathf.Round(H - h - 10f);
                 PixelUi.DrawFrame(new Rect(x, y, w, h), PixelUi.Frame.Panel, 5);
-                int nw = PixelUi.Measure(speaker) + 16;
-                PixelUi.DrawFrame(new Rect(x + 14, y - 8, nw, 17), PixelUi.Frame.SlabLit, 9);
-                PixelUi.Text(x + 22, y - 5, speaker, PixelUi.AmberLight);
+                if (!string.IsNullOrEmpty(speaker))
+                {
+                    int nw = PixelUi.Measure(speaker) + 16;
+                    PixelUi.DrawFrame(new Rect(x + 14, y - 8, nw, 17), PixelUi.Frame.SlabLit, 9);
+                    PixelUi.Text(x + 22, y - 5, speaker, PixelUi.AmberLight);
+                }
                 PixelUi.TextWrapped(new Rect(x + 14, y + 14, w - 28, h - 22), line, PixelUi.Bone, 1, shown, lineGap: 2);
             }
             // the "!" over the friend: pops up with a 2 px hop and stays

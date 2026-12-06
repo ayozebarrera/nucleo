@@ -196,7 +196,7 @@ namespace Nucleo.Gameplay
             if (e == null || or == null) return e;
             var lines = new string[e.lines?.Length ?? 0];
             for (int i = 0; i < lines.Length; i++) lines[i] = string.IsNullOrEmpty(e.id) ? e.lines[i] : or(LineKey(file, e.id, i), e.lines[i]);
-            return new DialogueEntry { id = e.id, needKeys = e.needKeys, lackKeys = e.lackKeys, once = e.once, giveKey = e.giveKey, paced = e.paced, lines = lines };
+            return new DialogueEntry { id = e.id, needKeys = e.needKeys, lackKeys = e.lackKeys, once = e.once, giveKey = e.giveKey, setFlag = e.setFlag, paced = e.paced, lines = lines };
         }
 
         /// <summary>A copy of <paramref name="d"/> with every shown field looked up through <paramref name="or"/>.</summary>
