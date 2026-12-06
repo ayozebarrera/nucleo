@@ -57,11 +57,7 @@ namespace Nucleo.World
         static readonly Color Shadow = new(0.03f, 0.04f, 0.04f, 0.85f);
 
         /// <summary>Parses an "rrggbb" colour.</summary>
-        public static Color Hex(string h)
-        {
-            ColorUtility.TryParseHtmlString("#" + h, out var c);
-            return c;
-        }
+        public static Color Hex(string h) => Nucleo.Rendering.NucleoPalette.Hex(h); // cached there (drawn every frame)
 
         // ------------------------------------------------------------------ grid
         /// <summary>Integer upscale of the game grid on this screen (same rule as the pixel camera).</summary>

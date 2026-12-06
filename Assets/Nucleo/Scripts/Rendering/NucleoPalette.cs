@@ -77,9 +77,14 @@ namespace Nucleo.Rendering
         /// <summary>sRGB colour from a 6-digit hex string.</summary>
         public static Color Hex(string hex)
         {
+            // cached: some callers ask every frame (an enemy's recolour, a boss's glow), and "#" + hex was garbage each time
+            if (hex == null) { ColorUtility.TryParseHtmlString("#", out Color none); return none; }
+            if (HexCache.TryGetValue(hex, out var cached)) return cached;
             ColorUtility.TryParseHtmlString("#" + hex, out Color c);
+            if (HexCache.Count < 4096) HexCache[hex] = c;
             return c;
         }
+        static readonly System.Collections.Generic.Dictionary<string, Color> HexCache = new();
 
         /// <summary>OKLab of a linear-RGB colour (Björn Ottosson's matrices).</summary>
         public static Vector3 LinearToOklab(Color c)

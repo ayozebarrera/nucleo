@@ -1,0 +1,2 @@
+label,frames,avg_fps,low1_fps,avg_ms,max_ms,spikes_over_16_7ms,warmup_max_ms,main_ms,render_ms,gpu_ms,present_wait_ms,gc_bytes_per_frame,gc_frame_share,draw_calls,batches,setpass,triangles,max_draw_calls,max_setpass,mem_start_mb,mem_end_mb
+jefe-N2,8186,261.9,160.0,3.82,10.19,0,2492.8,2.16,1.04,7.44,1.66,34870,0.98,955,-1,407,104003,2172,856,0.0,381.5

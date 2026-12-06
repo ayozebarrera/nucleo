@@ -35,7 +35,8 @@ namespace Nucleo.World
         /// <summary>Grid y (px) of the carved letters' bottom (TitleProps): the menu goes under it.</summary>
         public float LogoBottom = 70f;
         /// <summary>QA (<c>-nucleoTitleNoMenu</c>): the composition alone, without the menu or the controls line.</summary>
-        public static bool NoMenu => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoTitleNoMenu") >= 0;
+        public static bool NoMenu => noMenu ??= System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoTitleNoMenu") >= 0;
+        static bool? noMenu; // the command line is read once (it allocates a copy on every call)
 
         readonly SlotInfo[] info = new SlotInfo[Slots];
         // Esquirlas de memoria in the world (Completion.Fragments over the zones), for each slot's "esquirlas n/total".

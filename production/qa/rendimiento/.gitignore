@@ -1,0 +1,6 @@
+# tools/qa/rendimiento.sh: per-frame CSVs, player logs and profiler logs stay local (large); the per-section
+# summaries (*.rooms.csv, *.info.txt) and informe.md are kept.
+*/*.csv
+!*/*.rooms.csv
+*/*.log
+*/*.raw
