@@ -133,8 +133,14 @@ namespace Nucleo.Gameplay
     {
         /// <summary>Left and right edges, and the standing height.</summary>
         public readonly float X0, X1, Top;
-        /// <summary>Makes a ledge.</summary>
-        public SerpentLedge(float x0, float x1, float top) { X0 = x0; X1 = x1; Top = top; }
+        /// <summary>Underside of its rock (the body never passes through [X0, X1] × [Bottom, Top]).</summary>
+        public readonly float Bottom;
+        /// <summary>Makes a ledge one metre thick.</summary>
+        public SerpentLedge(float x0, float x1, float top) : this(x0, x1, top, top - 1f) { }
+        /// <summary>Makes a ledge whose rock reaches down to <paramref name="bottom"/>.</summary>
+        public SerpentLedge(float x0, float x1, float top, float bottom) { X0 = x0; X1 = x1; Top = top; Bottom = Mathf.Min(bottom, top); }
+        /// <summary>Its rock, in room space.</summary>
+        public Rect Rock => Rect.MinMaxRect(X0, Bottom, X1, Top);
         /// <summary>Width (m).</summary>
         public float Width => X1 - X0;
         /// <inheritdoc/>
@@ -152,6 +158,122 @@ namespace Nucleo.Gameplay
         public float OpenMinX, OpenMaxX;
         /// <summary>Ledges (banks and islets) near the water, left to right.</summary>
         public readonly List<SerpentLedge> Ledges = new();
+        /// <summary>The rock of every ledge the body must go around (audit 2026-12-05 row 12: the head and the body never
+        /// pass through an islet or a bank). An islet that breaks leaves this list only when it falls, not at its warning.</summary>
+        public readonly List<Rect> Rocks = new();
+
+        /// <summary>True if a body part of radius <paramref name="r"/> centred at <paramref name="p"/> touches rock.</summary>
+        public bool Blocked(Vector2 p, float r)
+        {
+            foreach (var k in Rocks)
+                if (p.x > k.xMin - r && p.x < k.xMax + r && p.y > k.yMin - r && p.y < k.yMax + r) return true;
+            return false;
+        }
+
+        /// <summary>Moves a body part of radius <paramref name="r"/> at <paramref name="p"/> out of any rock it sinks into,
+        /// by the shortest way out (over the top, under the slab or past an edge).</summary>
+        public Vector2 PushOut(Vector2 p, float r)
+        {
+            for (int pass = 0; pass < 3; pass++)
+            {
+                bool moved = false;
+                foreach (var k in Rocks)
+                {
+                    float x0 = k.xMin - r, x1 = k.xMax + r, y0 = k.yMin - r, y1 = k.yMax + r;
+                    if (p.x <= x0 || p.x >= x1 || p.y <= y0 || p.y >= y1) continue;
+                    float up = y1 - p.y, down = p.y - y0, left = p.x - x0, right = x1 - p.x;
+                    // under water there is no "down" out of a bank that sits on the surface: never push into the floor
+                    float m = Mathf.Min(Mathf.Min(up, down), Mathf.Min(left, right));
+                    if (m == up) p.y = y1; else if (m == left) p.x = x0; else if (m == right) p.x = x1; else p.y = y0;
+                    moved = true;
+                }
+                if (!moved) break;
+            }
+            return p;
+        }
+
+        /// <summary>True if a body part of radius <paramref name="r"/> can go straight from <paramref name="a"/> to
+        /// <paramref name="b"/> without touching rock.</summary>
+        public bool SegmentClear(Vector2 a, Vector2 b, float r)
+        {
+            float d = Vector2.Distance(a, b);
+            int n = Mathf.Max(1, Mathf.CeilToInt(d / 0.2f));
+            for (int i = 0; i <= n; i++) if (Blocked(Vector2.Lerp(a, b, i / (float)n), r)) return false;
+            return true;
+        }
+
+        /// <summary>Where a head of radius <paramref name="r"/> at <paramref name="from"/> should head for to reach
+        /// <paramref name="to"/> without passing through rock: <paramref name="to"/> itself when the way is clear, else the
+        /// corner of the rock in the way that makes the shortest detour (over it or under it, past its edge).</summary>
+        public Vector2 Steer(Vector2 from, Vector2 to, float r)
+        {
+            if (Rocks.Count == 0) return to;
+            // a target that touches rock on purpose (the chin on a lip) is reached: only the way there must be clear
+            var end = Blocked(to, r) && Vector2.Distance(from, to) > 2f * r ? to + (from - to).normalized * 2f * r : to;
+            if (Vector2.Distance(from, to) <= 2f * r || SegmentClear(from, end, r)) return to;
+            // resting against rock (the chin on a lip): lift clear of it first
+            if (Blocked(from, r)) return PushOut(from, r + 0.3f);
+            to = end;
+            float m = r + 0.35f, best = float.MaxValue; Vector2 pick = to; bool found = false;
+            foreach (var k in Rocks)
+            {
+                if (!SegmentTouches(from, end, k, r)) continue;
+                foreach (var c in new[] { new Vector2(k.xMin - m, k.yMax + m), new Vector2(k.xMax + m, k.yMax + m), new Vector2(k.xMin - m, k.yMin - m), new Vector2(k.xMax + m, k.yMin - m) })
+                {
+                    if (Vector2.Distance(from, c) < 0.2f || Blocked(c, r) || c.y < Surface - 6f || !SegmentClear(from, c, r * 0.9f)) continue;
+                    // a corner from which the target is in sight beats one that needs another detour
+                    float d = Vector2.Distance(from, c) + Vector2.Distance(c, to) + (SegmentClear(c, end, r) ? 0f : 5f);
+                    if (d < best) { best = d; pick = c; found = true; }
+                }
+            }
+            return found ? pick : end;
+        }
+
+        static bool SegmentTouches(Vector2 a, Vector2 b, Rect k, float r)
+        {
+            float d = Vector2.Distance(a, b);
+            int n = Mathf.Max(1, Mathf.CeilToInt(d / 0.2f));
+            for (int i = 0; i <= n; i++)
+            {
+                var p = Vector2.Lerp(a, b, i / (float)n);
+                if (p.x > k.xMin - r && p.x < k.xMax + r && p.y > k.yMin - r && p.y < k.yMax + r) return true;
+            }
+            return false;
+        }
+
+        /// <summary>True if a body of radius <paramref name="r"/> can rise straight up out of the water at x (open
+        /// water, no rock over it).</summary>
+        public bool ColumnClear(float x, float r)
+        {
+            if (x < OpenMinX + r || x > OpenMaxX - r) return false;
+            foreach (var k in Rocks) if (x > k.xMin - r && x < k.xMax + r && k.yMax > Surface - 0.5f) return false;
+            return true;
+        }
+
+        /// <summary>The x nearest to <paramref name="x"/> where <see cref="ColumnClear"/> holds (ties go to
+        /// <paramref name="prefer"/>'s side), or <paramref name="x"/> clamped into open water if there is none.</summary>
+        public float ClearX(float x, float r, int prefer = 1)
+        {
+            int s = prefer >= 0 ? 1 : -1;
+            for (float d = 0f; d <= 40f; d += 0.25f)
+            {
+                if (ColumnClear(x + s * d, r)) return x + s * d;
+                if (ColumnClear(x - s * d, r)) return x - s * d;
+            }
+            return ClampOpen(x, r);
+        }
+
+        /// <summary>The ledge whose top a body lying at <paramref name="p"/> (centre <paramref name="r"/> above the top
+        /// or a little more) rests on, or -1.</summary>
+        public int LedgeBelow(Vector2 p, float r, float slack = 1.2f)
+        {
+            for (int i = 0; i < Ledges.Count; i++)
+            {
+                var l = Ledges[i];
+                if (p.x >= l.X0 && p.x <= l.X1 && p.y >= l.Top - 0.3f && p.y <= l.Top + r + slack) return i;
+            }
+            return -1;
+        }
 
         /// <summary>Reads the arena from a room grid. <paramref name="at"/>(x, y) is the cell (y up), <paramref name="solid"/>
         /// says if a cell is ground; water is '~'. Ledges: runs of ≥ 3 solid cells with air above, from the surface up to
@@ -174,10 +296,17 @@ namespace Nucleo.Gameplay
                 {
                     if (!Ledge(at, solid, x, y)) continue;
                     int e = x; while (e < w && Ledge(at, solid, e, y)) e++;
-                    if (e - x >= 3) a.Ledges.Add(new SerpentLedge(x, e, y + 1));
+                    if (e - x >= 3)
+                    {
+                        // the rock under its top: down the middle column while it stays rock (an islet is a thin slab)
+                        int mid = (x + e) / 2, yb = y;
+                        while (yb - 1 >= 0 && solid(at(mid, yb - 1)) && at(mid, yb - 1) != '~') yb--;
+                        a.Ledges.Add(new SerpentLedge(x, e, y + 1, yb));
+                    }
                     x = e;
                 }
             a.Ledges.Sort((p, q) => p.X0.CompareTo(q.X0));
+            foreach (var l in a.Ledges) a.Rocks.Add(l.Rock);
             return a;
         }
 
@@ -220,6 +349,9 @@ namespace Nucleo.Gameplay
             Ledges.RemoveAt(i);
             return true;
         }
+
+        /// <summary>Forgets a ledge's rock (an islet whose pieces are falling): the body may pass where it was.</summary>
+        public void RemoveRock(SerpentLedge l) => Rocks.RemoveAll(k => Mathf.Approximately(k.xMin, l.X0) && Mathf.Approximately(k.xMax, l.X1) && Mathf.Approximately(k.yMax, l.Top));
 
         /// <summary>Where a falling head comes to rest near <paramref name="head"/>: on the lip of the nearest ledge edge
         /// that faces the water within <paramref name="reach"/> m and is not above the head (centre <paramref name="above"/>
@@ -272,10 +404,29 @@ namespace Nucleo.Gameplay
     {
         /// <summary>Point of the arc from <paramref name="a"/> to <paramref name="b"/> at t in [0, 1], rising
         /// <paramref name="apex"/> m above the straight line at its middle (a parabola).</summary>
-        public static Vector2 Arc(Vector2 a, Vector2 b, float apex, float t)
+        public static Vector2 Arc(Vector2 a, Vector2 b, float apex, float t) => Arc(a, b, apex, t, 2f);
+
+        /// <summary>The arc with its sides as steep as <paramref name="sharp"/> says: 2 is the parabola, higher keeps it
+        /// near its top for longer (a leap that clears a high islet: up close to its edge, over it, down past it).</summary>
+        public static Vector2 Arc(Vector2 a, Vector2 b, float apex, float t, float sharp)
         {
             t = Mathf.Clamp01(t);
-            return Vector2.Lerp(a, b, t) + Vector2.up * (4f * apex * t * (1f - t));
+            return Vector2.Lerp(a, b, t) + Vector2.up * (apex * (1f - Mathf.Pow(Mathf.Abs(2f * t - 1f), Mathf.Max(1f, sharp))));
+        }
+
+        /// <summary>True if the arc keeps a body of radius <paramref name="r"/> clear of every rock of the arena.</summary>
+        public static bool ArcClear(SerpentArena arena, Vector2 a, Vector2 b, float apex, float sharp, float r)
+        {
+            for (int i = 0; i <= 80; i++) if (arena.Blocked(Arc(a, b, apex, i / 80f, sharp), r)) return false;
+            return true;
+        }
+
+        /// <summary>Point of the quadratic curve p0 → p2 pulled toward p1, at t in [0, 1].</summary>
+        public static Vector2 Bezier(Vector2 p0, Vector2 p1, Vector2 p2, float t)
+        {
+            t = Mathf.Clamp01(t);
+            float u = 1f - t;
+            return u * u * p0 + 2f * u * t * p1 + t * t * p2;
         }
 
         /// <summary>Launch velocity that brings a shard from <paramref name="from"/> to <paramref name="to"/> in
@@ -373,6 +524,84 @@ namespace Nucleo.Gameplay
         }
     }
 
+    /// <summary>
+    /// The posed body (audit 2026-12-05 row 12: no rigid comb, no straight column). On top of the head's trail
+    /// (<see cref="SerpentChain"/>) runs a wave across the body that travels from the head to the tail: it grows from
+    /// nothing at the neck, and while the head moves its phase advances with the distance travelled, so the S stays put in
+    /// the world and the body slides through it (each segment follows the one before); standing still, it keeps rippling
+    /// slowly (never a frozen pose). Its size springs toward what the state asks (coiled before an attack, stretched in
+    /// the strike) and overshoots on the way: the follow-through. A body lying on a ledge settles onto its top in loops
+    /// that weave in depth, its humps only upward; and no part ever sinks into rock (<see cref="SerpentArena.PushOut"/>).
+    /// Pure (SerpentLogicTests); the view, CrystalSerpent, puts the segments and their hit boxes where this says.
+    /// </summary>
+    public sealed class SerpentBody
+    {
+        /// <summary>Length of one full S along the body (m).</summary>
+        public float Wavelength = 6f;
+        /// <summary>The wave's size across the body (m) and its rate of change (the spring's state).</summary>
+        public float Amp, AmpVel;
+        /// <summary>The wave's phase (rad): the crests sit where 2π s / λ − phase = π/2.</summary>
+        public float Phase;
+        /// <summary>Spring stiffness and damping of <see cref="Amp"/> (under-damped: it overshoots, then settles).</summary>
+        public float Stiffness = 70f, Damping = 8f;
+        /// <summary>Depth of the loops a body lying on a ledge makes (m, along z).</summary>
+        public float LieDepth = 0.55f;
+
+        /// <summary>How much of the wave a point <paramref name="s"/> m behind the head carries: none at the neck (the
+        /// head leads), all of it from 3 m back.</summary>
+        public static float Envelope(float s) { float t = Mathf.Clamp01((s - 0.6f) / 2.4f); return t * t * (3f - 2f * t); }
+
+        /// <summary>The wave at <paramref name="s"/> m behind the head, in [-1, 1].</summary>
+        public float Wave(float s) => Envelope(s) * Mathf.Sin(2f * Mathf.PI * s / Wavelength - Phase);
+
+        /// <summary>Advances the body: the size springs toward <paramref name="ampTarget"/>; the phase advances with the
+        /// head's speed (so the S keeps its place in the world) plus <paramref name="idleRate"/> rad/s of its own.</summary>
+        public void Tick(float dt, float ampTarget, float headSpeed, float idleRate)
+        {
+            dt = Mathf.Min(dt, 0.05f);
+            AmpVel += (Stiffness * (ampTarget - Amp) - Damping * AmpVel) * dt;
+            Amp += AmpVel * dt;
+            Phase += dt * (2f * Mathf.PI * Mathf.Min(headSpeed, 30f) / Wavelength + idleRate);
+            if (Phase > 1000f) Phase -= 2f * Mathf.PI * 150f;
+        }
+
+        /// <summary>Where segment i sits: <paramref name="dist"/>[i] m behind the head along <paramref name="chain"/>,
+        /// with radius <paramref name="radius"/>[i]; x, y in room space and z as an offset in depth from the play plane.
+        /// The wave bends it across the trail; on a ledge it lies on the top; it is pushed out of any rock.</summary>
+        public void Pose(SerpentChain chain, IReadOnlyList<float> dist, IReadOnlyList<float> radius, SerpentArena arena, Vector3[] outPos)
+        {
+            for (int i = 0; i < dist.Count && i < outPos.Length; i++)
+            {
+                float d = dist[i], r = radius[i];
+                var b = chain.At(d, out var f);
+                var n = new Vector2(-f.y, f.x);
+                float w = Wave(d);
+                var p = b + n * (Amp * w);
+                float z = 0.18f * Envelope(d) * Mathf.Sin(2f * Mathf.PI * d / (Wavelength * 0.8f) - Phase * 0.9f + 1.3f);
+                if (arena != null)
+                {
+                    int li = arena.LedgeBelow(b, r, 1.6f);
+                    if (li >= 0)
+                    {
+                        // lying on the ledge: on its top, the humps only up, the loops in depth (eased in as it comes down)
+                        var l = arena.Ledges[li];
+                        float k = Mathf.Clamp01((l.Top + r + 1.6f - b.y) / 0.8f);
+                        float hump = Mathf.Max(0f, w); // arches up off the rock between where it touches
+                        var lie = new Vector2(p.x, l.Top + r + hump * Mathf.Sqrt(hump) * Mathf.Min(0.9f, Amp * 1.5f));
+                        p = Vector2.Lerp(p, lie, k);
+                        z = Mathf.Lerp(z, LieDepth * Envelope(d) * Mathf.Sin(2f * Mathf.PI * d / Wavelength - Phase + 0.8f), k);
+                    }
+                    p = arena.PushOut(p, r);
+                }
+                outPos[i] = new Vector3(p.x, p.y, z);
+            }
+        }
+
+        /// <summary>The contact box of a segment centred at <paramref name="at"/> with scale <paramref name="scale"/>
+        /// (the same box the view tests against the hero: it moves with the posed body).</summary>
+        public static Bounds HitBox(Vector3 at, float scale) => new(new Vector3(at.x, at.y, 0f), new Vector3(0.9f * scale, 0.8f * scale, 4f));
+    }
+
     /// <summary>The serpent's states.</summary>
     public enum SerpentState { Dormant, Swim, DiveTelegraph, DiveLeap, SweepTelegraph, SweepActive, SpitTelegraph, SpitActive, Rest, Retreat, Defeated, Knocked, Stunned }
 
@@ -402,6 +631,7 @@ namespace Nucleo.Gameplay
         int sweepSide, shardsOut;
         SerpentAttack lastAttack = SerpentAttack.Spit;
         bool hasLast, retreatFromLip;
+        Vector2 retreatFrom; int retreatOut; float retreatT0, retreatApex;
 
         /// <summary>Current state and the time spent in it.</summary>
         public SerpentState State { get; private set; } = SerpentState.Dormant;
@@ -431,6 +661,25 @@ namespace Nucleo.Gameplay
         public Vector2 DiveTo { get; private set; }
         /// <summary>See <see cref="DiveFrom"/>.</summary>
         public float DiveApex { get; private set; }
+        /// <summary>How steep the leap's sides are (<see cref="SerpentPaths.Arc(Vector2, Vector2, float, float, float)"/>):
+        /// 2, a parabola; more when it has to clear an islet close to where it bursts out.</summary>
+        public float DiveSharp { get; private set; } = 2f;
+        /// <summary>The leap's ends (under the surface) and the height its arc rises over them.</summary>
+        public Vector2 LeapFrom => DiveFrom + Vector2.down;
+        /// <summary>See <see cref="LeapFrom"/>.</summary>
+        public Vector2 LeapTo => DiveTo + Vector2.down * 1.2f;
+        /// <summary>See <see cref="LeapFrom"/>.</summary>
+        public float LeapApex => DiveApex + 1.1f;
+        /// <summary>Radius the head keeps from rock when it moves (the body follows its path, so the body does too).</summary>
+        public float HeadClearance => c.headSize * 0.42f;
+        /// <summary>The rise out of the water before the sweep and the spit (audit row 12: a curve, not a column): it
+        /// surfaces <see cref="RiseFrom"/>, bends through <see cref="RiseVia"/> and ends reared at <see cref="RiseTo"/>.</summary>
+        public Vector2 RiseFrom { get; private set; }
+        /// <summary>See <see cref="RiseFrom"/>.</summary>
+        public Vector2 RiseVia { get; private set; }
+        /// <summary>See <see cref="RiseFrom"/>.</summary>
+        public Vector2 RiseTo { get; private set; }
+        float riseStart, riseTime;
         /// <summary>The sweep: the ledge's top and the swing's start and end x.</summary>
         public float SweepTop { get; private set; }
         /// <summary>See <see cref="SweepTop"/>.</summary>
@@ -554,7 +803,9 @@ namespace Nucleo.Gameplay
                 {
                     int side = head.x >= feet.x ? 1 : -1;
                     float x = Mathf.Clamp(feet.x + side * c.keepDistance, arena.MinX + 1.5f, arena.MaxX - 1.5f);
-                    HeadTarget = new Vector2(x, arena.Surface - c.swimDepth + c.swimBob * Mathf.Sin(swimT * c.swimBobRate));
+                    // under a bank it swims deeper, so its crest never scrapes the rock overhead
+                    float depth = c.swimDepth + (x < arena.OpenMinX + 0.8f || x > arena.OpenMaxX - 0.8f ? 1.1f : 0f);
+                    HeadTarget = new Vector2(x, arena.Surface - depth + c.swimBob * Mathf.Sin(swimT * c.swimBobRate));
                     HeadSpeed = c.swimSpeed;
                     nextAttack -= dt;
                     if (nextAttack <= 0f) Begin(Choose(feet), head, feet);
@@ -568,13 +819,12 @@ namespace Nucleo.Gameplay
                 {
                     float t = StateTime / Mathf.Max(0.05f, c.diveTime);
                     HeadExact = true;
-                    HeadTarget = SerpentPaths.Arc(DiveFrom + Vector2.down, DiveTo + Vector2.down * 1.2f, DiveApex + 1.1f, t);
+                    HeadTarget = SerpentPaths.Arc(LeapFrom, LeapTo, LeapApex, t, DiveSharp);
                     if (t >= 1f) { RestAt = arena.RestPoint(DiveTo.x, c.restAbove, c.restOut); Enter(SerpentState.Rest); }
                     break;
                 }
                 case SerpentState.SweepTelegraph:
-                    HeadTarget = new Vector2(SweepFromX + sweepSide * 2.4f, SweepTop + c.sweepRear);
-                    HeadSpeed = c.rushSpeed * 1.3f;
+                    Rise();
                     if (StateTime >= tel) Enter(SerpentState.SweepActive);
                     break;
                 case SerpentState.SweepActive:
@@ -590,10 +840,12 @@ namespace Nucleo.Gameplay
                     break;
                 }
                 case SerpentState.SpitTelegraph:
-                    if (StateTime >= tel) { shardsOut = 0; Enter(SerpentState.SpitActive); }
+                    Rise();
+                    if (StateTime >= tel) { shardsOut = 0; HeadTarget = RiseTo; Enter(SerpentState.SpitActive); }
                     break;
                 case SerpentState.SpitActive:
                 {
+                    HeadTarget = RiseTo;
                     int n = Phase2 ? c.phase2SpitCount : c.spitCount;
                     while (shardsOut < n && StateTime >= shardsOut * c.spitInterval)
                     {
@@ -613,17 +865,43 @@ namespace Nucleo.Gameplay
                     if (StateTime >= c.restTime) Enter(SerpentState.Retreat);
                     break;
                 case SerpentState.Retreat:
+                {
                     // off a lip she fell on: first out over the edge (never down through the rock), then under
                     if (retreatFromLip && StateTime < c.retreatTime * 0.45f)
                         HeadTarget = new Vector2(KnockEdge.x + KnockSide * 1.4f, KnockEdge.y + 0.7f);
-                    else HeadTarget = new Vector2(arena.ClampOpen(head.x, 0.5f), arena.Surface - 1.6f);
+                    else
+                    {
+                        // back under in a short dive away from the ledge: a little up, over and down (an arc, never a
+                        // straight drop that leaves the body standing as a column)
+                        var down = new Vector2(arena.ClampOpen(retreatFrom.x + retreatOut * 2.6f, 0.5f), arena.Surface - 1.6f);
+                        if (retreatOut == 0)
+                        {
+                            retreatFrom = head; retreatOut = OutFromLedge(head, feet); retreatT0 = StateTime;
+                            down = new Vector2(arena.ClampOpen(retreatFrom.x + retreatOut * 2.6f, 0.5f), arena.Surface - 1.6f);
+                            // high enough to clear the ledge it lay on (from a bank's top: up and over its edge)
+                            for (retreatApex = 0.9f; retreatApex < 5f; retreatApex += 0.3f)
+                            {
+                                bool clear = true;
+                                for (int i = 1; i <= 40 && clear; i++)
+                                {
+                                    var q = SerpentPaths.Arc(retreatFrom, down, retreatApex, i / 40f);
+                                    if (Vector2.Distance(q, retreatFrom) > 0.5f && arena.Blocked(q, HeadClearance * 0.7f)) clear = false;
+                                }
+                                if (clear) break;
+                            }
+                        }
+                        float u = Mathf.Clamp01((StateTime - retreatT0) / Mathf.Max(0.05f, (c.retreatTime - retreatT0) * 0.85f));
+                        HeadTarget = SerpentPaths.Arc(retreatFrom, down, retreatApex, u * u * (3f - 2f * u) * 0.85f + 0.15f);
+                        HeadSpeed = c.rushSpeed * 1.5f;
+                    }
                     if (StateTime >= c.retreatTime)
                     {
-                        retreatFromLip = false;
+                        retreatFromLip = false; retreatOut = 0;
                         Enter(SerpentState.Swim);
                         nextAttack = c.attackGap * (Phase2 ? c.phase2GapMult : 1f);
                     }
                     break;
+                }
                 case SerpentState.Knocked:
                     HeadExact = true;
                     HeadTarget = KnockPoint(StateTime);
@@ -638,6 +916,102 @@ namespace Nucleo.Gameplay
                     HeadTarget = head; HeadSpeed = 0f;
                     break;
             }
+            // never straight through an islet or a bank: round the corner of the rock in the way
+            if (!HeadExact && State is not (SerpentState.Dormant or SerpentState.Defeated))
+                HeadTarget = arena.Steer(head, HeadTarget, HeadClearance);
+        }
+
+        // The leap must clear every rock between its ends in an arc, not a column: when a ledge stands in the way, its
+        // ends move out into clear water (behind the start, past the landing) and its sides steepen a little, the
+        // shortest such leap wins; only then does it rise higher.
+        void PlanLeap(float x0, float x1, int dir)
+        {
+            float r = HeadClearance * 0.9f, baseApex = DiveApex;
+            float bestCost = float.MaxValue; float bx0 = x0, bx1 = x1, bp = 2f, bApex = baseApex;
+            float[] sharps = { 2f, 3f, 4f, 6f };
+            for (float lift = 0f; lift <= 3f && bestCost == float.MaxValue; lift += 0.5f)
+                for (float e0 = 0f; e0 <= 4.01f; e0 += 0.25f)
+                    for (float e1 = 0f; e1 <= 4.01f; e1 += 0.25f)
+                    {
+                        float a = x0 - dir * e0, b = x1 + dir * e1, cost = e0 + e1 + lift * 2f;
+                        if (cost >= bestCost || !arena.ColumnClear(a, HeadClearance) || !arena.ColumnClear(b, HeadClearance)) continue;
+                        DiveFrom = new Vector2(a, arena.Surface); DiveTo = new Vector2(b, arena.Surface); DiveApex = baseApex + lift;
+                        for (int k = 0; k < sharps.Length; k++)
+                            if (SerpentPaths.ArcClear(arena, LeapFrom, LeapTo, LeapApex, sharps[k], r))
+                            {
+                                float cc = cost + k * 5f; // a longer leap beats a steeper one
+                                if (cc < bestCost) { bestCost = cc; bx0 = a; bx1 = b; bp = sharps[k]; bApex = DiveApex; }
+                                break;
+                            }
+                    }
+            DiveFrom = new Vector2(bx0, arena.Surface); DiveTo = new Vector2(bx1, arena.Surface);
+            DiveApex = bApex; DiveSharp = bestCost == float.MaxValue ? 6f : bp;
+        }
+
+        // Which way is open water from a head at rest: away from the ledge it lies on or beside, else away from the hero.
+        int OutFromLedge(Vector2 head, Vector2 feet)
+        {
+            foreach (var l in arena.Ledges)
+                if (head.x > l.X0 - 2.5f && head.x < l.X1 + 2.5f && Mathf.Abs(head.y - l.Top) < 2.5f)
+                {
+                    int o = head.x < (l.X0 + l.X1) * 0.5f ? -1 : 1;
+                    if (arena.EdgeFacesWater(l, o)) return o;
+                    if (arena.EdgeFacesWater(l, -o)) return -o;
+                }
+            return head.x >= feet.x ? 1 : -1;
+        }
+
+        /// <summary>Where the body lies while the head rests (from the head back): after the sweep, along the ledge it
+        /// swept, over the edge it came from and down into the water; after the dive or the spit, a hook from the head
+        /// resting beside the edge, out and down into the water away from the ledge. Never through rock.</summary>
+        public List<Vector2> RestPath()
+        {
+            float under = arena.Surface - 1.1f;
+            if (lastAttack == SerpentAttack.Sweep)
+            {
+                int o = sweepSide; float ex = SweepFromX, top = SweepTop;
+                return new List<Vector2>
+                {
+                    RestAt, new(ex - o * 0.6f, top + 0.5f), new(ex + o * 0.5f, top + 0.45f), new(ex + o * 1.2f, top - 0.9f),
+                    new(ex + o * 1.6f, Mathf.Min(top - 2f, arena.Surface + 0.2f)), new(ex + o * 2.6f, under), new(ex + o * 9f, under - 0.4f),
+                };
+            }
+            int s = OutFromLedge(RestAt, RestAt + Vector2.left);
+            return new List<Vector2>
+            {
+                RestAt, new(RestAt.x + s * 0.7f, RestAt.y - 0.9f), new(RestAt.x + s * 1.5f, arena.Surface + 0.1f),
+                new(RestAt.x + s * 2.8f, under), new(RestAt.x + s * 9f, under - 0.4f),
+            };
+        }
+
+        // The rise of the sweep and the spit: first under the water to where it will surface (away from the hero, in
+        // clear water), then up along the curve, fast, the head arriving reared with the body bent behind it.
+        void Rise()
+        {
+            float u = riseTime > 0f ? Mathf.Clamp01((StateTime - riseStart) / riseTime) : 1f;
+            HeadTarget = u <= 0f ? RiseFrom : SerpentPaths.Bezier(RiseFrom, RiseVia, RiseTo, u * (2f - u)); // bursts up, slows into the reared pose
+            HeadSpeed = u <= 0f ? c.rushSpeed * 1.4f : c.rushSpeed * 2.6f;
+        }
+
+        // Plans the rise to `to`, surfacing on `outSide` (away from the hero) in clear water.
+        void PlanRise(Vector2 head, Vector2 to, int outSide)
+        {
+            float r = HeadClearance;
+            float d = 3f, x = to.x + outSide * d;
+            // the column it rises through must be clear water: closer in, or the other side, if a ledge is there
+            while (d > 0.6f && !arena.ColumnClear(to.x + outSide * d, r)) d -= 0.2f;
+            if (!arena.ColumnClear(to.x + outSide * d, r))
+            {
+                for (d = 3f; d > 0.6f && !arena.ColumnClear(to.x - outSide * d, r); d -= 0.2f) { }
+                if (arena.ColumnClear(to.x - outSide * d, r)) outSide = -outSide; else d = 0f;
+            }
+            x = to.x + outSide * d;
+            RiseTo = to;
+            RiseFrom = new Vector2(x + outSide * 0.6f, arena.Surface - 1.6f);
+            RiseVia = new Vector2(x, to.y + 1.2f);
+            float approach = Vector2.Distance(head, RiseFrom) / Mathf.Max(1f, c.rushSpeed * 1.4f);
+            riseStart = Mathf.Min(approach, tel * 0.3f);
+            riseTime = tel * 0.45f;
         }
 
         /// <summary>The attacks open from here: the sweep only when the hero stands on a ledge whose edge faces open
@@ -673,12 +1047,16 @@ namespace Nucleo.Gameplay
                 case SerpentAttack.Dive:
                 {
                     // It bursts out just behind the hero (from the side the head is on) and arcs over and past them.
+                    // Never up through an islet: it bursts out of clear water (past the edge of the hero's islet) and
+                    // lands in clear water; the leap's sides steepen until it clears every rock in between.
                     int dir = feet.x >= head.x ? 1 : -1;
-                    float x0 = arena.ClampOpen(feet.x - dir * c.diveLead, 1.5f);
-                    float x1 = arena.ClampOpen(x0 + dir * c.diveSpan, 1.5f);
-                    if (Mathf.Abs(x1 - x0) < c.diveSpan * 0.5f) { dir = -dir; x1 = arena.ClampOpen(x0 + dir * c.diveSpan, 1.5f); }
+                    float r = HeadClearance;
+                    float x0 = arena.ClearX(arena.ClampOpen(feet.x - dir * c.diveLead, 1.5f), r, -dir);
+                    float x1 = arena.ClearX(arena.ClampOpen(x0 + dir * c.diveSpan, 1.5f), r, dir);
+                    if (Mathf.Abs(x1 - x0) < c.diveSpan * 0.5f) { dir = -dir; x1 = arena.ClearX(arena.ClampOpen(x0 + dir * c.diveSpan, 1.5f), r, dir); }
                     DiveFrom = new Vector2(x0, arena.Surface); DiveTo = new Vector2(x1, arena.Surface);
                     DiveApex = Mathf.Max(c.diveMinApex, feet.y + c.diveClear - arena.Surface);
+                    PlanLeap(x0, x1, dir);
                     Tel(c.diveTelegraph);
                     Enter(SerpentState.DiveTelegraph);
                     break;
@@ -694,6 +1072,7 @@ namespace Nucleo.Gameplay
                     SweepToX = SweepFromX - sweepSide * reach;
                     SweepTop = l.Top;
                     Tel(c.sweepTelegraph);
+                    PlanRise(head, new Vector2(SweepFromX + sweepSide * 2.4f, SweepTop + c.sweepRear), sweepSide);
                     Enter(SerpentState.SweepTelegraph);
                     break;
                 }
@@ -704,6 +1083,7 @@ namespace Nucleo.Gameplay
                     float x = SpitX(feet.x, side);
                     HeadTarget = new Vector2(x, Mathf.Max(arena.Surface + c.spitRise, feet.y + c.spitAboveHero)); // above the hero's ledge: a clear line to spit along
                     Tel(c.spitTelegraph);
+                    PlanRise(head, HeadTarget, side);
                     Enter(SerpentState.SpitTelegraph);
                     break;
                 }
@@ -791,7 +1171,7 @@ namespace Nucleo.Gameplay
                     return true;
                 case IsletPhase.Warning:
                     if (defeated) { Phase = IsletPhase.Whole; T = 0f; calledOff = true; break; } // called off for good (Target stays: the cracked islet)
-                    if (T >= c.isletWarn) { Phase = IsletPhase.Falling; T = 0f; }
+                    if (T >= c.isletWarn) { Phase = IsletPhase.Falling; T = 0f; arena?.RemoveRock(islets[Target]); }
                     break;
                 case IsletPhase.Falling:
                     if (T >= c.isletFall) { Phase = IsletPhase.Gone; T = 0f; }
