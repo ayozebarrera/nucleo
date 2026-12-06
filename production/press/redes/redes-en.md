@@ -2,7 +2,8 @@
 
 > Vertical 1080x1920 reels in `reels/` (`dNN-<clip>-en.mp4`, the number is the calendar day), made with
 > `tools/press/redes.sh` (kept out of git for size; the script rebuilds them). Each has a single hook, written at the
-> top from the first frame, and ends on the title screen with "In development". No spoilers: neither the final boss
+> top from the first frame with the game's logo under the picture, and ends on the title screen (the "Ámbar vivo"
+> logo) with "In development". No spoilers: neither the final boss
 > nor the ending appear. Music: the game's own (synthesized in code), at -14 LUFS. No generative AI.
 
 ## Posting order
@@ -118,7 +119,7 @@ something beating at the bottom. Heart of Tellur is a 2.5D pixel art metroidvani
 Angle: a moment of calm. Healed, living rooms with no golem, no enemies and no interface; the camera crosses them
 slowly from left to right, with no cuts. Each carries its zone's music with the game's ambience underneath. There is a
 horizontal 1920x1080 version (`<n>-<zone>.mp4`, for YouTube or itch) and a vertical 1080x1920 one
-(`<n>-<zone>-vertical.mp4`, the same as `reels/dNN-vida-<zone>.mp4`) that ends on the game's name. No text, so they
+(`<n>-<zone>-vertical.mp4`, the same as `reels/dNN-vida-<zone>.mp4`) that ends on the game's logo. No text, so they
 serve both languages.
 
 ### Sunken Forest (day 1, `reels/d01-vida-bosque.mp4`, 26 s, theme_bosque_viva)
