@@ -624,6 +624,8 @@ namespace Nucleo.World
                 if (float.TryParse(ArgValue("-nucleoPilotReaction", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float react)) pc.reaction = Mathf.Max(0f, react);
                 src = fightPilot = new FightPilotInput(pc, () => giant.transform.position, () => giant.Motor.Grounded, () => giant.Motor.Facing,
                     () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
+                // -nucleoPilotChoque <n>: from La Sombra's n-th copy on, meet her copied embestida with the golem's own
+                if (int.TryParse(ArgValue("-nucleoPilotChoque", ""), out int clash)) fightPilot.clashFrom = clash;
                 // -nucleoGuion "Stomp:0.4,...": those steps first (use an ability, so La Sombra has something to copy), then
                 // the fight pilot (jefes-mecanicas.md N2 captures)
                 if (ArgValue("-nucleoGuion", "") != "")

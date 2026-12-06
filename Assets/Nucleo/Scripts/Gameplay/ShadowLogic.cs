@@ -105,21 +105,28 @@ namespace Nucleo.Gameplay
         /// <summary>Legs sunk in the floor after the copied pisotón (the punish window, s).</summary>
         public float mimicStompExposed = 1.6f;
 
-        /// <summary>Copied embestida: scrape, then a run that starts at <see cref="mimicChargeStart"/> of its speed and
-        /// reaches it in <see cref="mimicChargeAccel"/>. Like the golem's ram it does not brake: it runs
-        /// <see cref="mimicChargeOvershoot"/> past the golem and stumbles (close enough to punish without a chase), or into
-        /// the wall if that comes first.</summary>
-        public float mimicChargeTelegraph = 0.45f, mimicChargeSpeed = 14f, mimicChargeAccel = 0.3f, mimicChargeStart = 0.3f, mimicChargeOvershoot = 3.5f;
-        /// <summary>His hurt box as he rolls (jumped): he curls into a ball <see cref="mimicChargeBallHeight"/> tall, so the
-        /// box matches what the player sees.</summary>
-        public float mimicChargeHurtHeight = 1.7f, mimicChargeHurtWidth = 2.0f, mimicChargeBallHeight = 1.6f;
-        /// <summary>Scale of his balled body that makes it <see cref="mimicChargeBallHeight"/> tall on screen.</summary>
-        public float mimicChargeBallScale = 0.6f;
-        /// <summary>Coming down on the rolling ball: the feet within this band under its top bounce the golem off with
-        /// this hop speed, no damage (as on F6's charge).</summary>
-        public float mimicChargeBackBand = 0.55f, mimicChargeBackHop = 9f;
-        /// <summary>Stumbled at the end of the run, and stuck in the wall, dazed (the punish windows, s).</summary>
+        /// <summary>Copied embestida (jefes-mecanicas.md N2 rule 6): a short, aimed shoulder lunge at full size. The aim
+        /// follows the golem through the read and locks when the wind-up starts; a crack in the floor marks the path. The
+        /// lunge's front stops <see cref="mimicChargePast"/> past where the golem stood (his feet travel between
+        /// <see cref="mimicChargeMinReach"/> and <see cref="mimicChargeReach"/>). He starts at
+        /// <see cref="mimicChargeStart"/> of <see cref="mimicChargeSpeed"/>, reaches it in <see cref="mimicChargeAccel"/>
+        /// and brakes over the last <see cref="mimicChargeSkid"/> down to <see cref="mimicChargeSkidSpeed"/> of the
+        /// speed, then stumbles; a wall within the reach stops him first (the crash).</summary>
+        public float mimicChargeTelegraph = 0.5f, mimicChargeSpeed = 16f, mimicChargeAccel = 0.1f, mimicChargeStart = 0.35f;
+        public float mimicChargePast = 1.1f, mimicChargeMinReach = 2f, mimicChargeReach = 6.5f, mimicChargeSkid = 1.5f, mimicChargeSkidSpeed = 0.35f;
+        /// <summary>His hurt box in the lunge: his leaning body, <see cref="mimicChargeHurtWidth"/> long, centred
+        /// <see cref="mimicChargeHurtAhead"/> ahead of his feet, <see cref="mimicChargeHurtHeight"/> tall (not jumped:
+        /// the dodge is out of the marked line, or the clash).</summary>
+        public float mimicChargeHurtHeight = 4.4f, mimicChargeHurtWidth = 3.0f, mimicChargeHurtAhead = 0.6f;
+        /// <summary>Stumbled at the end of the lunge, and stuck in the wall, dazed (the punish windows, s).</summary>
         public float mimicChargeExposed = 1.8f, mimicChargeCrashExposed = 2.2f;
+        /// <summary>The clash: the golem meeting the lunge head-on with its own embestida (its body within
+        /// <see cref="mimicClashReach"/> of his front). He takes <see cref="mimicClashDamage"/>, is pushed back
+        /// <see cref="mimicClashPush"/> and staggered <see cref="mimicClashStagger"/>; the golem takes no damage and is
+        /// knocked back at (<see cref="mimicClashKnockX"/>, <see cref="mimicClashKnockY"/>) m/s.</summary>
+        public float mimicClashReach = 0.8f, mimicClashDamage = 2f, mimicClashPush = 1.6f, mimicClashStagger = 2.0f, mimicClashKnockX = 9f, mimicClashKnockY = 5f;
+        public string mimicClashSound = "sombra_crash";
+        public float mimicClashVolume = 1f;
 
         /// <summary>Copied lanzar: he tears a crystal from his back and throws it straight at the golem's chest.</summary>
         /// <summary>A golem closer than <see cref="mimicThrowRoom"/> (feet to feet) makes him hop back up to
@@ -511,8 +518,11 @@ namespace Nucleo.Gameplay
         public float MimicWindup { get; private set; }
         /// <summary>Copied pisotón: where he drops (fixed at take-off; follows the golem until then).</summary>
         public float MimicStompX { get; private set; }
-        /// <summary>Copied embestida: where the run ends (in the wall) and its current speed.</summary>
+        /// <summary>Copied embestida: where his feet stop (a wall within the reach stops him there), where they start,
+        /// and his current speed. Locked when the wind-up starts.</summary>
         public float MimicChargeEndX { get; private set; }
+        /// <summary>See <see cref="MimicChargeEndX"/>.</summary>
+        public float MimicChargeFromX { get; private set; }
         /// <summary>See <see cref="MimicChargeEndX"/>.</summary>
         public float MimicChargeSpeedNow { get; private set; }
         /// <summary>A copy begins (the read): the move and the ability it copies.</summary>
@@ -525,8 +535,11 @@ namespace Nucleo.Gameplay
         public event Action<float> MimicThrown;
         /// <summary>The copied purificar: the fists hit the floor at x.</summary>
         public event Action<float> MimicPurified;
-        /// <summary>His crystal came back into him: the stagger starts.</summary>
+        /// <summary>His crystal came back into him, or the golem's embestida met his: the stagger starts.</summary>
         public event Action Staggered;
+        /// <summary>True when the stagger under way comes from the clash (he is pushed back as it starts).</summary>
+        public bool MimicClashed { get; private set; }
+        float clashFrom, clashTo;
 
         /// <summary>A brain at <paramref name="x"/> in the arena [<paramref name="arenaMin"/>, <paramref name="arenaMax"/>]
         /// (inner wall faces; his feet keep half his body inside).</summary>
@@ -689,7 +702,7 @@ namespace Nucleo.Gameplay
                     if (StateTime >= c.mimicRead) { tel = MimicWindup; Enter(ShadowState.MimicTelegraph); }
                     break;
                 case ShadowState.MimicTelegraph:
-                    AimMimic(heroX);
+                    if (Mimic != MimicMove.Charge) AimMimic(heroX); // the lunge's line is locked from the wind-up on
                     if (StateTime >= MimicWindup) StartMimic(heroX);
                     break;
                 case ShadowState.MimicActive:
@@ -702,6 +715,12 @@ namespace Nucleo.Gameplay
                 case ShadowState.FloorRecover:
                 case ShadowState.MimicExposed:
                 case ShadowState.MimicStagger:
+                    if (State == ShadowState.MimicStagger && MimicClashed)
+                    {
+                        // the clash throws him back along his own line, his feet ploughing the floor
+                        float k = Mathf.Clamp01(StateTime / 0.3f);
+                        X = Mathf.Lerp(clashFrom, clashTo, 1f - (1f - k) * (1f - k));
+                    }
                     if (Phase > ShownPhase) Shift();
                     else if (StateTime >= RecoverTime) ToWalk();
                     break;
@@ -714,12 +733,15 @@ namespace Nucleo.Gameplay
         /// <summary>True when the copied embestida under way ends in the wall.</summary>
         public bool MimicChargeCrash { get; private set; }
 
+        // Aimed at the golem: the lunge's front stops mimicChargePast beyond where it stands (the same short step out of
+        // the line at any range), his feet travelling between the min and max reach. A wall inside it is where he crashes.
         float MimicChargeEnd(float heroX)
         {
             int dir = Mathf.Abs(heroX - X) > 0.3f ? (heroX > X ? 1 : -1) : Facing;
-            float end = Mathf.Clamp(heroX + dir * c.mimicChargeOvershoot, minX + 0.2f, maxX - 0.2f);
+            float reach = Mathf.Clamp((heroX - X) * dir + c.mimicChargePast - c.mimicChargeHurtAhead - c.mimicChargeHurtWidth * 0.5f, c.mimicChargeMinReach, c.mimicChargeReach);
+            float end = Mathf.Clamp(X + dir * reach, minX + 0.2f, maxX - 0.2f);
             MimicChargeCrash = end <= minX + 0.21f || end >= maxX - 0.21f;
-            return Bank(end); // he runs over the pit but never stops in it
+            return Bank(end); // he lunges over the pit but never stops in it
         }
 
         // Until the move starts he keeps aiming: the pisotón's spot follows the golem, the run turns to the wall behind him.
@@ -757,7 +779,7 @@ namespace Nucleo.Gameplay
                 Lift = ShadowRules.LeapLift(k, 0.5f);
                 if (k >= 1f) { X = hopTo; Lift = 0f; hopFrom = hopTo; }
             }
-            else if (Mimic == MimicMove.Charge) { MimicChargeEndX = MimicChargeEnd(heroX); if (Mathf.Abs(MimicChargeEndX - X) > 0.1f) Facing = MimicChargeEndX > X ? 1 : -1; }
+            else if (Mimic == MimicMove.Charge) { MimicChargeFromX = X; MimicChargeEndX = MimicChargeEnd(heroX); if (Mathf.Abs(MimicChargeEndX - X) > 0.1f) Facing = MimicChargeEndX > X ? 1 : -1; }
         }
 
         void StartMimic(float heroX)
@@ -809,9 +831,13 @@ namespace Nucleo.Gameplay
                 }
                 case MimicMove.Charge:
                 {
-                    // a bull's start: it builds up to full speed, then nothing stops it short of the wall
+                    // the push off the back foot: full speed almost at once, then the last stretch braking, the feet
+                    // skidding under a body still thrown forward
                     float a = Mathf.Clamp01(t / Mathf.Max(0.01f, c.mimicChargeAccel));
                     MimicChargeSpeedNow = Mathf.Lerp(c.mimicChargeSpeed * c.mimicChargeStart, c.mimicChargeSpeed, a * (2f - a));
+                    float left = Mathf.Abs(MimicChargeEndX - X);
+                    if (!MimicChargeCrash && left < c.mimicChargeSkid)
+                        MimicChargeSpeedNow *= Mathf.Lerp(c.mimicChargeSkidSpeed, 1f, left / Mathf.Max(0.01f, c.mimicChargeSkid));
                     float step = MimicChargeSpeedNow * dt;
                     X = Mathf.Abs(MimicChargeEndX - X) <= step ? MimicChargeEndX : X + Facing * step;
                     if (Mathf.Approximately(X, MimicChargeEndX) || t > 5f)
@@ -843,10 +869,32 @@ namespace Nucleo.Gameplay
         public bool ReflectHit()
         {
             if (State is ShadowState.Defeated or ShadowState.Shift or ShadowState.Dormant || Lift > 0.01f) return false;
-            Health = Mathf.Max(0f, Health - Mathf.Max(0f, c.mimicReflectDamage));
+            MimicClashed = false;
+            return Stagger(c.mimicReflectDamage, c.mimicStaggerTime);
+        }
+
+        /// <summary>True while the copied embestida's lunge is under way (the clash can meet it).</summary>
+        public bool CanClash => State == ShadowState.MimicActive && Mimic == MimicMove.Charge;
+
+        /// <summary>The golem met his copied embestida head-on with its own: he takes
+        /// <see cref="ShadowConfig.mimicClashDamage"/>, is thrown back <see cref="ShadowConfig.mimicClashPush"/> along his
+        /// line and staggered <see cref="ShadowConfig.mimicClashStagger"/> (a window of mimicWindowHits punches). Only
+        /// during the lunge (<see cref="CanClash"/>). Returns true if it beat him.</summary>
+        public bool ClashHit()
+        {
+            if (!CanClash) return false;
+            MimicClashed = true;
+            clashFrom = X;
+            clashTo = Bank(Mathf.Clamp(X - Facing * c.mimicClashPush, minX, maxX));
+            return Stagger(c.mimicClashDamage, c.mimicClashStagger);
+        }
+
+        bool Stagger(float damage, float time)
+        {
+            Health = Mathf.Max(0f, Health - Mathf.Max(0f, damage));
             if (Health <= 0f) { Enter(ShadowState.Defeated); return true; }
             if (Phase > ShownPhase) { Shift(); return false; }
-            RecoverTime = c.mimicStaggerTime;
+            RecoverTime = time;
             window.Open(c.mimicWindowHits);
             Enter(ShadowState.MimicStagger);
             Staggered?.Invoke();

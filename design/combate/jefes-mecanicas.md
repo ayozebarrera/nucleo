@@ -421,14 +421,30 @@ habilidad (el ovillo del pisotón, la embestida, el golpe de purificar), con ant
    despegue). Al caer, **una ola alta** a cada lado (`mimicWaveHeight` 1,1 m, más que la de su pisotón normal, 0,7;
    `mimicWaveSpeed` 10 m/s, toda la sala): **se salta**. Luego se queda con las piernas hundidas y las manos en el suelo
    `mimicStompExposed` 1,6 s.
-6. **Embestida copiada** (2 corazones). Se enrosca y se aprieta en una **bola** tan baja como el gólem
-   (`mimicChargeBallHeight` 1,6 m en pantalla, escala `mimicChargeBallScale` 0,6) y gira sobre sí misma, cada vez más
-   rápido, levantando polvo (`mimicChargeTelegraph` 0,45 s); arranca rodando al 30 % de `mimicChargeSpeed` 14 m/s y
-   llega a la punta en 0,3 s; **no frena**: sigue `mimicChargeOvershoot` 3,5 m más allá del gólem (cerca: se castiga
-   sin perseguirla), y la bola se queda tirada, mareada, hasta que se desenrosca (`mimicChargeExposed` 1,8 s); si la
-   pared llega antes, choca y se queda aturdido (`mimicChargeCrashExposed` 2,2 s). Caja de golpe del tamaño de la bola
-   (`mimicChargeHurtHeight` 1,7 m × `mimicChargeHurtWidth` 2 m): **se salta**, y caer encima rebota sin daño
-   (`mimicChargeBackBand` 0,55 m, `mimicChargeBackHop` 9 m/s), como en F6. Cruza el foso pero nunca para dentro.
+6. **Embestida copiada** (2 corazones). Rehecha el 2026-12-06 (el desarrollador: nada de encoger al jefe ni hacerlo
+   girar; **nunca** se escala ni se hace girar a un jefe). Es la Embestida del gólem a tamaño completo y corrupta, con su
+   cuerpo y sus articulaciones, sin escalas ni giros: una **arremetida corta y apuntada**, de hombro.
+   - **Anticipación** (`mimicChargeTelegraph` 0,5 s; con la lectura, 0,68 s en la fase 3): se echa atrás, pecho arriba y
+     brazos recogidos, y luego **se clava**: baja el peso, hombro y cabeza abajo y adelante, el pie de atrás escarba el
+     suelo, tiembla. A la vez una **grieta de cristales violetas** corre por el suelo desde sus pies hasta donde parará su
+     frente, con una cresta de tres cristales al final: el camino exacto y su final. La puntería sigue al gólem durante
+     la lectura y **se fija** al empezar la anticipación.
+   - **Arremetida**: el frente para `mimicChargePast` 1,1 m más allá de donde estaba el gólem (sus pies recorren entre
+     `mimicChargeMinReach` 2 y `mimicChargeReach` 6,5 m), a `mimicChargeSpeed` 16 m/s casi de golpe (`mimicChargeAccel`
+     0,1 s); los últimos `mimicChargeSkid` 1,5 m frena hasta el 35 % con el pie de delante clavado y el cuerpo aún echado
+     adelante. Caja de daño = su cuerpo inclinado: `mimicChargeHurtWidth` 3 m, `mimicChargeHurtAhead` 0,6 m por delante de
+     sus pies, `mimicChargeHurtHeight` 4,4 m. **No se salta.**
+   - **Continuación**: tropieza y cae de bruces sobre manos y rodillas, resbala y se levanta (`mimicChargeExposed` 1,8 s,
+     cerca del gólem: se castiga sin perseguirle). Si la pared está dentro del recorrido, se estrella de hombro y queda
+     aturdido (`mimicChargeCrashExposed` 2,2 s).
+   - **Esquivar**: salir de la línea (retroceder más allá de su final: ~1,8 m desde donde se estaba).
+   - **El choque (el contraataque del espejo)**: si el gólem le sale al encuentro de frente con **su propia Embestida**
+     mientras arremete (`GiantAction.Ram`, mirando hacia él, a `mimicClashReach` 0,8 m o menos de su frente), chocan:
+     destello, polvo y esquirlas, parón de 0,12 s, el gólem sale despedido sin daño (`mimicClashKnockX` 9,
+     `mimicClashKnockY` 5 m/s) y la Sombra pierde `mimicClashDamage` 2, retrocede `mimicClashPush` 1,6 m por su línea y
+     queda tambaleándose `mimicClashStagger` 2 s (ventana de 3 puñetazos). Es la respuesta cuando el gólem está
+     arrinconado contra la pared: la copia solo existe si el gólem ha usado la Embestida, así que siempre la tiene.
+     Cruza el foso pero nunca para dentro.
 7. **Lanzamiento copiado** (1 corazón). Se lleva la mano a la espalda, **se arranca uno de sus cristales** y lo echa atrás
    (`mimicThrowTelegraph` 0,5 s); lo suelta bajo, de lado, y vuela recto al pecho del gólem a `mimicStoneSpeed` 11 m/s.
    **Un puñetazo lo devuelve**: se llena de la luz ámbar del gólem y vuelve recto a su pecho a `mimicReflectSpeed`
@@ -461,8 +477,9 @@ corrupto 0,55 + 1,0 s (0,7 + 1,2). Las ventanas de castigo no cambian.
 | `mimicRead` | 0,3 s | un pulso que se ve, distinto de todos sus avisos |
 | `mimicStompApex` / rise / hang / drop | 6 m / 0,42 / 0,14 / 0,16 s | 0,72 s desde que la mancha se fija: da para salir |
 | `mimicWaveHeight` / `mimicWaveSpeed` | 1,1 m / 10 m/s | salto del gólem 2,3 m; más alta que la normal: se lee como "la tuya" |
-| `mimicChargeSpeed` / `mimicChargeOvershoot` | 14 m/s / 3,5 m | rápida; la bola se para a un paso del gólem (prueba `CopiedCharge_StopsCloseEnough_ToPunishWithoutAChase`) |
-| `mimicChargeBallHeight` / `mimicChargeHurtHeight` | 1,6 / 1,7 m | la bola que se ve es la que golpea; el salto (2,3 m) la pasa (prueba `CopiedCharge_RollsLowEnough_ThatAJumpClearsTheBall`) |
+| `mimicChargeSpeed` / `mimicChargePast` | 16 m/s / 1,1 m | rápida; el frente para a un paso detrás del gólem: se sale de la línea retrocediendo ~1,8 m y queda a un paso y un puñetazo (prueba `CopiedCharge_TheLineIsLeftInTime_AndHeStopsAPunchAway`, también a quemarropa) |
+| `mimicChargeHurtHeight` | 4,4 m | su cuerpo inclinado a tamaño real, no se salta (la esquiva es salir de la línea o el choque) |
+| `mimicClashStagger` / `mimicClashDamage` | 2 s / 2 | chocar de frente vale más que esquivar (prueba `CopiedCharge_MetHeadOnByTheGolemsOwn_StaggersHim`) |
 | `mimicStoneSpeed` / `mimicReflectSpeed` | 11 / 20 m/s | se ve venir; vuelve rápido |
 | `mimicReflectDamage` / `mimicStaggerTime` | 4 / 2 s | el premio grande: devolverla vale más que esquivarla |
 | `mimicPurifyReach` / `mimicPurifyTelegraph` | 5 m / 0,6 s | desde sus pies se sale corriendo (6,5 m/s) en el aviso |
@@ -475,6 +492,10 @@ corrupto 0,55 + 1,0 s (0,7 + 1,2). Las ventanas de castigo no cambian.
   quita la última vida, muere ahí.
 - **Foso abierto** (fase 3): el pisotón copiado nunca cae en el foso; la embestida lo cruza; el salto atrás del
   lanzamiento se para en el borde.
+- **Gólem arrinconado** contra la pared en la embestida copiada: no hay sitio detrás del final de la línea; la salida es
+  el choque (su propia Embestida). Si le alcanza, la Sombra sigue y se estrella de hombro (aturdimiento largo).
+- **Gólem debajo de él** (pegado a sus pies): la arremetida mínima (2 m) le alcanza al salir; se sale igual de la línea en
+  la anticipación, o se choca.
 - **Derrota a mitad de una copia:** todo lo suyo (cristal, olas, púas) desaparece con él; la muerte es la de siempre.
 - QA: `-nucleoBossAttack mimic` fuerza copias; `-nucleoPilot combate -nucleoGuion "Wait:0.3,Stomp:0.35"` hace que el
   gólem use una habilidad y luego pelea el piloto (`GuionThenInput`); el piloto devuelve el cristal con un puñetazo
@@ -483,7 +504,9 @@ corrupto 0,55 + 1,0 s (0,7 + 1,2). Las ventanas de castigo no cambian.
 ### Pruebas
 
 `production/qa/evidence/n2-mecanica/` (todas sin `-nucleoInvulnerable`): `copia-pisoton.mp4` (lee, se hace bola, cae;
-el gólem salta la ola y castiga), `copia-embestida.mp4` (sin invulnerabilidad: primero un golpe, el gólem quieto; luego la bola rueda y el gólem la salta limpio y castiga; `embestida-bola-fotogramas.png`),
+el gólem salta la ola y castiga), `copia-embestida.mp4` (sin invulnerabilidad: primero le alcanza con el gólem quieto; luego el piloto sale de la línea
+y castiga el tropiezo; luego le choca de frente con su Embestida, tambaleo y castigo; `embestida-copia-fotogramas.png`,
+una fila por caso; `-nucleoPilotChoque 4` hace que el piloto choque desde la 4.ª copia),
 `copia-lanzar.mp4` (el piloto devuelve el cristal tres veces: tambaleo y castigo), `copia-purificar.mp4` (la primera
 la esquiva saliendo; la segunda le alcanza: 2 corazones), `fase3.mp4` (fase 3 sin forzar: rugido, suelo corrupto, y
 la copia del pisotón como segundo ataque), `copia-fotogramas.png` (arriba el pisotón, abajo el lanzamiento).
@@ -495,8 +518,10 @@ la copia del pisotón como segundo ataque), `copia-fotogramas.png` (arriba el pi
 - Cristal devuelto a quemarropa aligerado (destello 0,08 s, una sola rotura pequeña, chispas espaciadas en el
   aturdimiento) y rugido de cambio de fase sin anillo: esquirlas de cristal violeta saltan de su lomo y caen
   (`devolucion-limpia-fotogramas.png`, `rugido-fase-fotogramas.png`). La nube de polvo del rugido es grande: mirar en juego.
-- La bola es una escala del cuerpo (0,6): mirar con el desarrollador si se lee como "la Sombra hecha bola". El rebote sobre
-  la bola está en código y es el mismo de F6, pero no se ha grabado.
+- Embestida copiada rehecha sin bola ni giro (2026-12-06): mirar con el desarrollador la pose de la anticipación (las
+  piernas del rig no tienen rodillas: "clavarse" es inclinar y bajar el cuerpo) y si la grieta del suelo se lee bastante
+  (cristales bajos; con la luz cálida del Núcleo se ven rosados). El destello del choque deja un anillo de polvo
+  alrededor del gólem que parece venir de su propia Embestida, no de la Sombra: mirarlo.
 
 ## R9, El Último Centinela: los pilares y la cabeza
 

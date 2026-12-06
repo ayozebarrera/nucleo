@@ -220,23 +220,30 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void CopiedCharge_RunsPastTheGolem_Accelerating_OrIntoTheWall()
+        public void CopiedCharge_LungesAtTheGolem_AimLockedAtTheWindup_Braking_OrIntoTheWall()
         {
             var c = Shipped();
             var b = Phase3(c, Used(HeroAbility.Ram), 40f); b.Forced = ShadowAttack.Mimic;
             float? end = null; b.MimicCrashed += x => end = x;
-            RunUntil(b, ShadowState.MimicActive, 20f);
-            float s0 = b.MimicChargeSpeedNow;
-            for (int i = 0; i < 30 && b.State == ShadowState.MimicActive; i++) b.Tick(Dt, 20f);
-            Assert.Greater(b.MimicChargeSpeedNow, s0, "it builds up speed");
-            RunUntil(b, ShadowState.MimicExposed, 20f);
-            Assert.AreEqual(20f - c.mimicChargeOvershoot, end ?? -1f, 1e-3f, "it does not brake: past the golem");
+            RunUntil(b, ShadowState.MimicTelegraph, 35f);
+            float from = b.MimicChargeFromX;
+            Assert.AreEqual(b.X, from, 1e-3f, "the line starts at his feet");
+            float want = from - UnityEngine.Mathf.Clamp(from - (35f - c.mimicChargePast + c.mimicChargeHurtAhead + c.mimicChargeHurtWidth * 0.5f), c.mimicChargeMinReach, c.mimicChargeReach);
+            Assert.AreEqual(want, b.MimicChargeEndX, 1e-3f, "aimed at the golem: the front stops a short step past it");
+            Assert.AreEqual(35f - c.mimicChargePast, b.MimicChargeEndX - c.mimicChargeHurtAhead - c.mimicChargeHurtWidth * 0.5f, 0.05f);
+            RunUntil(b, ShadowState.MimicActive, 60f); // the golem jumped behind him in the wind-up: too late, the line is locked
+            Assert.AreEqual(want, b.MimicChargeEndX, 1e-3f, "locked from the wind-up on");
+            Assert.AreEqual(-1, b.Facing);
+            float top = 0f, last = 0f;
+            while (b.State == ShadowState.MimicActive) { b.Tick(Dt, 60f); if (b.State == ShadowState.MimicActive) { top = UnityEngine.Mathf.Max(top, b.MimicChargeSpeedNow); last = b.MimicChargeSpeedNow; } }
+            Assert.AreEqual(c.mimicChargeSpeed, top, 0.5f, "full speed almost at once");
+            Assert.Less(last, top * 0.6f, "he brakes over the last stretch (the skid)");
+            Assert.AreEqual(want, end ?? -1f, 1e-3f);
             Assert.IsFalse(b.MimicChargeCrash);
             Assert.AreEqual(c.mimicChargeExposed, b.RecoverTime, 1e-4f);
-            Assert.Less(c.mimicChargeHurtHeight, 2.3f, "jumped");
 
-            var w = Phase3(c, Used(HeroAbility.Ram), 40f); w.Forced = ShadowAttack.Mimic;
-            RunUntil(w, ShadowState.MimicExposed, 5f); // the golem by the left wall
+            var w = Phase3(c, Used(HeroAbility.Ram), 6f); w.Forced = ShadowAttack.Mimic;
+            RunUntil(w, ShadowState.MimicExposed, 1.5f); // the golem backed against the left wall: his shoulder goes into it (the golem's answer there is the clash)
             Assert.IsTrue(w.MimicChargeCrash);
             Assert.LessOrEqual(w.X, ArenaMin + c.bodyWidth * 0.5f + 0.5f);
             Assert.AreEqual(c.mimicChargeCrashExposed, w.RecoverTime, 1e-4f, "the wall dazes him longer");
@@ -244,31 +251,63 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void CopiedCharge_RollsLowEnough_ThatAJumpClearsTheBall()
+        public void CopiedCharge_TheLineIsLeftInTime_AndHeStopsAPunchAway()
         {
-            // the real jump (giant-motor.json) against the ball he curls into: the feet's time above its box beats the
-            // time the box takes to pass under a golem 1.2 m wide, at full speed (landing on it is a bounce, not a hit)
+            // a golem standing where he keeps it (keepDistance), or at his feet punching, leaves the marked line backwards,
+            // reacting late, before the lunge's front reaches it; he stops close enough to punish without a chase. Full
+            // size: not jumped.
             var c = Shipped();
-            var m = UnityEngine.JsonUtility.FromJson<GiantMotorConfig>(System.IO.File.ReadAllText("Assets/Nucleo/Data/giant-motor.json"));
-            float g = m.Gravity, v = m.JumpSpeed, top = c.mimicChargeHurtHeight;
-            Assert.Less(top, m.jumpHeight);
-            float up = (v - UnityEngine.Mathf.Sqrt(v * v - 2f * g * top)) / g;
-            float down = m.timeToApex + UnityEngine.Mathf.Sqrt(2f * (m.jumpHeight - top) / (g * m.fallGravityMult));
-            float pass = (c.mimicChargeHurtWidth + 1.2f) / c.mimicChargeSpeed;
-            Assert.Greater(down - up, pass * 1.2f, "the airtime above the ball beats the time it takes to pass");
-            Assert.LessOrEqual(c.mimicChargeBallHeight, c.mimicChargeHurtHeight, "what is seen is not shorter than what hurts");
-            Assert.LessOrEqual(c.mimicChargeHurtHeight - c.mimicChargeBallHeight, 0.15f, "and the box hugs the ball");
-            Assert.LessOrEqual(c.mimicChargeHurtHeight, 1.7f, "low, like F6's charge (developer feedback 2026-12-05)");
+            var m = UnityEngine.JsonUtility.FromJson<GiantMotorConfig>(File.ReadAllText("Assets/Nucleo/Data/giant-motor.json"));
+            const float heroHalf = 0.65f, reaction = 0.3f;
+            foreach (float range in new[] { c.keepDistance, c.bodyWidth * 0.5f + 1.5f })
+            {
+                var b = Phase3(c, Used(HeroAbility.Ram), 40f); b.Forced = ShadowAttack.Mimic;
+                RunUntil(b, ShadowState.MimicRead, 40f - range);
+                float heroX = b.X - range, t = 0f, contact = -1f;
+                while (b.State is ShadowState.MimicRead or ShadowState.MimicTelegraph or ShadowState.MimicActive && t < 5f)
+                {
+                    b.Tick(Dt, heroX); t += Dt;
+                    float front = b.X - c.mimicChargeHurtAhead - c.mimicChargeHurtWidth * 0.5f;
+                    if (contact < 0f && front <= heroX + heroHalf) contact = t;
+                }
+                float frontEnd = b.MimicChargeEndX - c.mimicChargeHurtAhead - c.mimicChargeHurtWidth * 0.5f;
+                Assert.Less(frontEnd, heroX - heroHalf, $"{range}: a golem that stands still is hit");
+                if (contact < c.mimicRead) contact = c.Telegraph(c.mimicRead + c.mimicChargeTelegraph, 3); // already under his front: the tell is the time
+                float escape = (heroX + heroHalf - frontEnd) / m.maxSpeed;
+                Assert.Greater(contact, reaction + escape + 0.05f, $"{range}: backing out of the line beats the lunge");
+                float body = b.X - c.bodyWidth * 0.5f, standing = frontEnd - heroHalf - 0.3f;
+                Assert.LessOrEqual(body - standing, 2.4f, $"{range}: out of the line, he is a step and a punch away");
+            }
+            Assert.Less(c.mimicChargeHurtHeight, c.height, "his body, not a shrunken ball");
+            Assert.Greater(c.mimicChargeHurtHeight, m.jumpHeight, "and not jumped: the dodge is out of the line");
         }
 
         [Test]
-        public void CopiedCharge_StopsCloseEnough_ToPunishWithoutAChase()
+        public void CopiedCharge_MetHeadOnByTheGolemsOwn_StaggersHim()
         {
-            // a golem that jumped where the run was aimed lands next to where it stops: the ball's near side within a
-            // couple of strides, not across the arena
             var c = Shipped();
-            Assert.LessOrEqual(c.mimicChargeOvershoot - c.mimicChargeHurtWidth * 0.5f - 0.3f, 2.4f, "a dash and a punch away");
-            Assert.Greater(c.mimicChargeOvershoot, c.mimicChargeHurtWidth * 0.5f + 0.6f, "but it does not stop on top of him");
+            var b = Phase3(c, Used(HeroAbility.Ram), 40f); b.Forced = ShadowAttack.Mimic;
+            int staggers = 0; b.Staggered += () => staggers++;
+            RunUntil(b, ShadowState.MimicTelegraph, 20f);
+            Assert.IsFalse(b.CanClash);
+            Assert.IsFalse(b.ClashHit(), "not in the wind-up");
+            Assert.AreEqual(ShadowState.MimicTelegraph, b.State);
+            RunUntil(b, ShadowState.MimicActive, 20f);
+            for (int i = 0; i < 6; i++) b.Tick(Dt, 20f);
+            Assert.IsTrue(b.CanClash);
+            float h0 = b.Health, x0 = b.X;
+            Assert.IsFalse(b.ClashHit());
+            Assert.AreEqual(ShadowState.MimicStagger, b.State);
+            Assert.IsTrue(b.MimicClashed);
+            Assert.AreEqual(1, staggers);
+            Assert.AreEqual(h0 - c.mimicClashDamage, b.Health, 1e-4f);
+            Assert.AreEqual(c.mimicClashStagger, b.RecoverTime, 1e-4f);
+            Assert.GreaterOrEqual(c.mimicClashStagger, c.mimicChargeExposed, "meeting it is worth at least dodging it");
+            for (int i = 0; i < 30; i++) b.Tick(Dt, 20f);
+            Assert.AreEqual(x0 + c.mimicClashPush, b.X, 0.05f, "thrown back along his own line");
+            for (int i = 0; i < c.mimicWindowHits - 1; i++) { b.Hit(0.1f); Assert.AreEqual(ShadowState.MimicStagger, b.State); }
+            RunUntil(b, ShadowState.Walk, 20f);
+            Assert.AreEqual(ShadowState.Walk, b.State);
         }
 
         [Test]
