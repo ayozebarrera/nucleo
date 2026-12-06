@@ -191,8 +191,8 @@
 
 ## 5. Decisiones abiertas
 
-- **[decide el desarrollador]** Nombre del ejecutable y del producto: sigue siendo "Nucleo" y el título es "Heart of Tellur". Renombrar movería las partidas guardadas, así que habría que migrarlas antes.
-- **[decide el desarrollador, 2026-12-06]** El amigo del gólem habla como "Tu amigo: texto" (`Dialogue/amigo.json` `speaker`, `StoryScene.speaker`, `final.speaker` en loc). O se le pone un nombre propio o se quita la etiqueta del que habla. Propuestas de nombre pendientes.
+- **[DECIDIDO 2026-12-06]** El juego se llama **Heart of Tellur**, también por dentro: productName, la app (`Heart of Tellur.app`) y los scripts que la lanzan. Las partidas guardadas no hace falta migrarlas (el desarrollador solo jugó las primeras salas). El código sigue en el namespace `Nucleo` y el repo no cambia. Se hace al terminar la tanda actual; antes, comprobar que el nombre está libre (Steam, itch.io, marcas).
+- **[DECIDIDO 2026-12-06]** El amigo se llama **Orin**. Hasta que se presenta, sus diálogos van sin etiqueta. Se presenta en G1 en una de sus primeras vueltas ("Ah, por cierto… nunca te lo dije. Me llamo Orin."), una sola vez; desde entonces su nombre aparece en diálogos, final y logros (ES/EN). Va en la próxima tanda de agentes.
 - **[decide el desarrollador]** Logros: cerrada la lista de 29 (una sola rejilla, sin categorías). Falta decidir si hay más.
 
 - Mundo vivo, preguntas decididas el 2026-12-05 (en `mundo-vivo.md`):
