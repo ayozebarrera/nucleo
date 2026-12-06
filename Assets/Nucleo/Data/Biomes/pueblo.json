@@ -48,10 +48,71 @@
   19.0,
   0.35
  ],
- "moonHalo": [
-  "5b9b85",
-  "3c7a6c"
- ],
+ "nightSky": {
+  "note": "cielo (audit row 10): pixel moon clear of the towers (right of the lab tower, left of the bell tower in P2), clouds as dark groups with a silver rim on the moon's side, against the lit low sky",
+  "moons": [
+   {
+    "scene": "calles",
+    "x": 26.0,
+    "y": 0.86
+   },
+   {
+    "scene": "borde",
+    "x": 30.0,
+    "y": 0.88
+   }
+  ],
+  "moonRadius": 0.75,
+  "glowReach": 2.4,
+  "moonLit": 0.8,
+  "wispSpeed": 0.05,
+  "moonColors": [
+   "e8f4e8",
+   "a8c4a4",
+   "4a8a88",
+   "2f6f7a"
+  ],
+  "cloudColors": [
+   "1f4f63",
+   "2f6f7a",
+   "a8c4a4"
+  ],
+  "clouds": [
+   {
+    "scene": "calles",
+    "count": 5,
+    "salt": 3,
+    "yFrom": 0.56,
+    "yTo": 0.66,
+    "widthMin": 7.0,
+    "widthMax": 12.0,
+    "heightMin": 1.8,
+    "heightMax": 2.8,
+    "speed": 0.07,
+    "speedSpread": 0.45
+   },
+   {
+    "scene": "borde",
+    "count": 3,
+    "salt": 7,
+    "yFrom": 0.58,
+    "yTo": 0.68,
+    "widthMin": 6.0,
+    "widthMax": 10.0,
+    "heightMin": 1.6,
+    "heightMax": 2.4,
+    "speed": 0.06,
+    "speedSpread": 0.4
+   }
+  ],
+  "starColors": [
+   "e8f4e8",
+   "8fb8a2"
+  ],
+  "starSize": 0.07,
+  "twinkleMin": 0.5,
+  "twinkleMax": 1.9
+ },
  "mist": "5fb3a3",
  "smoke": "8fb8a2",
  "moth": "f2d27a",

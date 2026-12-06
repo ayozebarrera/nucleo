@@ -48,10 +48,66 @@
   19.0,
   0.35
  ],
- "moonHalo": [
-  "5b9b85",
-  "3c7a6c"
- ],
+ "nightSky": {
+  "note": "cielo (audit row 10): a cold pixel moon just over the cliff's crests, long dark groups high above it lit on the moon's side; the sky pieces stand behind the ridges",
+  "moons": [
+   {
+    "scene": "risco",
+    "x": 58.0,
+    "y": 1.1
+   }
+  ],
+  "moonRadius": 0.7,
+  "glowReach": 2.4,
+  "moonLit": 0.85,
+  "wispSpeed": 0.06,
+  "moonColors": [
+   "e8f4e8",
+   "9fb4e8",
+   "6a84b8",
+   "5a5d70"
+  ],
+  "cloudColors": [
+   "1a2747",
+   "2c3348",
+   "9fb4e8"
+  ],
+  "clouds": [
+   {
+    "scene": "risco",
+    "count": 7,
+    "salt": 11,
+    "yFrom": 1.24,
+    "yTo": 1.42,
+    "widthMin": 7.0,
+    "widthMax": 13.0,
+    "heightMin": 1.6,
+    "heightMax": 2.6,
+    "speed": -0.09,
+    "speedSpread": 0.5
+   },
+   {
+    "scene": "",
+    "count": 5,
+    "salt": 13,
+    "yFrom": 0.66,
+    "yTo": 0.8,
+    "widthMin": 7.0,
+    "widthMax": 13.0,
+    "heightMin": 1.6,
+    "heightMax": 2.6,
+    "speed": -0.09,
+    "speedSpread": 0.5
+   }
+  ],
+  "starColors": [
+   "c9d8ff",
+   "6a84b8"
+  ],
+  "starSize": 0.07,
+  "twinkleMin": 0.6,
+  "twinkleMax": 2.1
+ },
  "mist": "8a9ac0",
  "smoke": "b0b8d0",
  "moth": "f2d27a",

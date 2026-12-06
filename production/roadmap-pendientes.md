@@ -39,6 +39,7 @@
    - Halos redondos, Fragua en diana y rayos cruzados: **[en marcha, rama luces-emisor]**. Los rayos se conservan: solo una dirección por sala y sin tapar la tierra.
    - Halos de Aguas muertas (algas con luz en el tallo y brillo en la línea del agua, vainas y medusas con luz de su silueta, cada una con su ritmo): **[hecho en la rama halos-agua, sin fusionar]**.
    - Ambiente bajo el agua (burbujas, lodo, cáusticas, superficie desde abajo, medusas dentro del agua y prueba de distorsión del gólem): **[en marcha, rama bajo-agua]**.
+   - Cielo nocturno (10): luna de píxel limpia sin aro, fuera de la torre; nubes en grupos de cúmulo que derivan, iluminadas del lado de la luna; estrellas que titilan cada una a su ritmo: **[hecho en la rama cielo, sin fusionar; vídeos en production/qa/evidence/cielo/]**.
    - Después: venas de corrupción (4), muertes de jefe y efectos por zona (6 y 7), mesas clonadas y fondos (8, 14), serpiente rígida y cabeza que atraviesa islotes (12).
    - Regla del proyecto: la velocidad (docs/preferencias-desarrollador.md).
 3. **Hoja de biomas** **[cola]**: una imagen vertical con todas las zonas y biomas (no todas las salas). Una captura por zona, apiladas de arriba abajo en orden de profundidad, para revisar la luz y retocar zonas. Se manda al móvil.
