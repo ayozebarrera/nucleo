@@ -192,6 +192,7 @@
 ## 5. Decisiones abiertas
 
 - **[decide el desarrollador]** Nombre del ejecutable y del producto: sigue siendo "Nucleo" y el título es "Heart of Tellur". Renombrar movería las partidas guardadas, así que habría que migrarlas antes.
+- **[decide el desarrollador, 2026-12-06]** El amigo del gólem habla como "Tu amigo: texto" (`Dialogue/amigo.json` `speaker`, `StoryScene.speaker`, `final.speaker` en loc). O se le pone un nombre propio o se quita la etiqueta del que habla. Propuestas de nombre pendientes.
 - **[decide el desarrollador]** Logros: cerrada la lista de 29 (una sola rejilla, sin categorías). Falta decidir si hay más.
 
 - Mundo vivo, preguntas decididas el 2026-12-05 (en `mundo-vivo.md`):
