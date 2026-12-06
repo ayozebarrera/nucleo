@@ -508,9 +508,14 @@ Shader "Nucleo/Light"
                 }
                 if (_Mote > 1.5)
                 {
-                    // soft fog bank: wide radial falloff
+                    // soft fog bank: wide radial falloff, in FOG_STEPS flat levels with an ordered dither between them
+                    // (anillos-fondo, audit row 9): smooth, the composite's palette snap cut it into concentric elliptical
+                    // bands round the bank (N1's pink banks behind the golem); dithered, the snap has no edge to follow
                     float2 d = (i.uv - 0.5) * 2.0;
                     a = saturate(1.0 - dot(d, d)); a *= a;
+                    const float FOG_STEPS = 4.0;
+                    float fa = a * FOG_STEPS, fb = floor(fa);
+                    a = (fb + step(Bayer4(i.positionCS.xy), fa - fb)) / FOG_STEPS;
                 }
                 else if (_Mote > 0.5)
                 {

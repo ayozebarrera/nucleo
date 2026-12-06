@@ -456,7 +456,7 @@ Shader "Nucleo/Toon"
                 // corruption first, then the haze over it: behind the play plane it is a quiet stain in the fog
                 float corrupt = NucleoCorruption(i.positionWS, i.positionCS.xy) * (1.0 - _CorruptImmune);
                 c = NucleoCorruptApplyDepth(c, i.positionWS, corrupt, i.positionCS.xy, NucleoBehindPlane(i.positionWS));
-                if (!own) c = NucleoAtmosphere(c, i.positionWS);
+                if (!own) c = NucleoAtmosphere(c, i.positionWS, i.positionCS.xy);
                 c += NucleoPurifyRim(i.positionWS, i.positionCS.xy) * float3(0.9, 1.0, 0.85) * (1.0 - _CorruptImmune);
                 return float4(c, 1);
             }

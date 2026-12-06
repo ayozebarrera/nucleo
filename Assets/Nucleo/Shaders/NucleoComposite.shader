@@ -116,6 +116,17 @@ Shader "Nucleo/Composite"
             float LightNoise(float x) { float i = floor(x), f = frac(x); f = f * f * (3 - 2 * f); return lerp(LightHash(i), LightHash(i + 1), f); }
             float LightLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
             float3 LightHue(float3 c) { return c / max(LightLum(c), 1e-3); }
+            // A radial light quantised for pixel art without rings (anillos-fondo, audit row 9). Snapping a falloff to a few
+            // flat values drew huge faint concentric bands across the Pozo's and the Nucleo's dark walls and K1's sky (the
+            // golem's carried pool, a room's pool, the zone's key). Now the value goes in LIGHT_DITHER_SUB times finer steps
+            // and each pixel picks the lower or upper one by the 4x4 Bayer threshold: few flat levels close up, an ordered
+            // dither between them, and no edge for the eye to follow round the centre.
+            #define LIGHT_DITHER_SUB 4.0
+            float LightSteps(float v, float steps, int2 p)
+            {
+                float n = max(steps, 1.0) * LIGHT_DITHER_SUB, f = saturate(v) * n, b = floor(f);
+                return min(n, b + step(Bayer4(float2(p)), f - b)) / n;
+            }
 
             // Per-zone light: stepped key light from above, shafts, contrast, cool shadows / warm lights, corruption darkened, warm rim.
             float3 ZoneLight(float3 col, int2 p, float dM, bool sky, bool soft)
@@ -123,7 +134,7 @@ Shader "Nucleo/Composite"
                 float2 u = (float2(p) + 0.5) / _NucleoLowSize.xy;
                 float2 d = float2((u.x - _NucleoLightKey.x) * _NucleoLowSize.x / _NucleoLowSize.y, u.y - _NucleoLightKey.y);
                 float dist = length(d), steps = _NucleoLightKey.w;
-                float keyB = floor(saturate(1.0 - dist / 1.7) * steps + 0.5) / steps;          // stepped: bands, not a gradient
+                float keyB = LightSteps(1.0 - dist / 1.7, steps, p);                           // stepped, dithered between steps
                 float lum0 = LightLum(col);
                 float corr = saturate((max(col.r, col.b) - col.g) * 6.0) * (1.0 - smoothstep(0.03, 0.2, lum0));
                 col *= lerp(1.0 - _NucleoLightKey.z, 1.0 + _NucleoLightKey.z * 0.5, keyB);
@@ -149,7 +160,7 @@ Shader "Nucleo/Composite"
                 {
                     float2 dp = (float2(p) + 0.5 - _NucleoLightPool.xy) / max(_NucleoLightPool.zw, 1.0);
                     float ps = _NucleoLightPoolP.y;
-                    pool = floor(saturate((1.0 - length(dp)) / max(_NucleoLightPoolE.x, 0.05)) * ps + 0.5) / ps;
+                    pool = LightSteps((1.0 - length(dp)) / max(_NucleoLightPoolE.x, 0.05), ps, p);
                     pool *= (dM > _NucleoLightRimP.y ? _NucleoLightPoolP.z : 1.0) * _NucleoLightPoolP.w; // behind the play plane: less
                     col = lerp(col, LightHue(_NucleoLightPoolC.rgb) * LightLum(col), pool * _NucleoLightPoolC.a);
                 }
