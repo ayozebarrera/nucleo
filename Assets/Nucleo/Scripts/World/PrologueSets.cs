@@ -88,7 +88,7 @@ namespace Nucleo.World
 
         // ------------------------------------------------------------------ the village at night (P2, P3)
 
-        static Material moonMat, smokeMat, nightFogMat, mothMat, skyMat;
+        static Material smokeMat, nightFogMat, mothMat, skyMat;
 
         static Color HexC(string hex) => Nucleo.Rendering.NucleoPalette.Hex(hex);
         string BiomeOr(string v, string fallback) => !string.IsNullOrEmpty(v) ? v : fallback;
@@ -157,26 +157,6 @@ namespace Nucleo.World
         /// lantern against a street lamp.</summary>
         const string LabGlowColor = "5fb3a3";
         const float LabStorey = 0.9f, BellLanternK = 0.75f;
-
-        /// <summary>The moon of open-sky rooms (NucleoLight mode 6): disc in the biome's opening colour, halo in two
-        /// flat steps.</summary>
-        Material MoonMaterial()
-        {
-            if (moonMat == null)
-            {
-                // drawn over the sky (alpha, not added): the sky's own toon steps used to show through the halo as a
-                // grey and teal band across the moon
-                moonMat = new Material(kit.opening); moonMat.SetFloat("_Mote", 6f);
-                moonMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                moonMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            }
-            var halo = kit.biome != null && kit.biome.moonHalo.Length >= 2 ? kit.biome.moonHalo : new[] { "3f5a8c", "2e4270" };
-            moonMat.SetColor("_HaloInner", HexC(halo[0])); // colour properties are converted to linear by Unity
-            moonMat.SetColor("_HaloOuter", HexC(halo[1]));
-            moonMat.SetColor("_Color", Nucleo.Rendering.NucleoPalette.Hex(kit.biome != null ? kit.biome.opening : "c9d8ff").linear);
-            moonMat.SetFloat("_Intensity", 1f);
-            return moonMat;
-        }
 
         /// <summary>Smoke wisps from the chimneys of the village's houses: each house model notes its chimney mouth
         /// ("# chimney x y z", tools/art/cc0_town.py); a few puffs rise from it, drifting and fading.</summary>

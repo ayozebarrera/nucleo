@@ -20,7 +20,7 @@ Shader "Nucleo/Light"
     {
         [HDR] _Color ("Colour", Color) = (1,0.95,0.7,1)
         _Intensity ("Intensity", Range(0,2)) = 0.35
-        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob, 3 falling leaves, 4 light opening, 5 chimney smoke, 6 moon, 7 stepped lamp glow, 8 sky gradient, 13 emitter light)", Float) = 0
+        _Mote ("Mode (0 shaft, 1 motes, 2 soft fog blob, 3 falling leaves, 4 light opening, 5 chimney smoke, 7 stepped lamp glow, 8 sky gradient, 13 emitter light, 14 moon, 15 cloud, 16 star)", Float) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 1
         _MoteSize ("Mote size (m)", Float) = 0.05
@@ -32,8 +32,17 @@ Shader "Nucleo/Light"
         _ShaftStill ("Mode 0 drawn still (1: a waterfall, not a light shaft; no ShaftLife motion)", Float) = 0
         _BeatSteps ("Mode 7: heartbeat in flat steps (0 = the smooth swell of every lamp; the giant's heart, arte-final)", Float) = 0
         _BeatSwell ("Mode 7: glow added at full beat (0 = 0.6) and growth of the quad at full beat (share)", Vector) = (0,0,0,0)
-        [Header(Moon (mode 6))] _HaloInner ("Moon halo, inner step", Color) = (0.25,0.35,0.55,1)
-        _HaloOuter ("Moon halo, outer step", Color) = (0.18,0.26,0.44,1)
+        [Header(Night sky (modes 14 to 16))] _MoonDisc ("Moon disc", Color) = (0.91,0.96,0.91,1)
+        _MoonShade ("Moon terminator and craters", Color) = (0.66,0.77,0.64,1)
+        _MoonGlow ("Moon glow, near step", Color) = (0.29,0.54,0.53,1)
+        _MoonGlowFar ("Moon glow, far step (the wisp)", Color) = (0.16,0.37,0.43,1)
+        _MoonShape ("Moon: disc share of the quad, light side (+1 right), wisp drift, lit share", Vector) = (0.38,1,0.05,0.8)
+        _CloudShade ("Cloud shade", Color) = (0.16,0.37,0.43,1)
+        _CloudBody ("Cloud body", Color) = (0.29,0.54,0.53,1)
+        _CloudLit ("Cloud lit rim", Color) = (0.56,0.72,0.64,1)
+        _StarBright ("Star, bright", Color) = (0.91,0.96,0.91,1)
+        _StarDim ("Star, dim", Color) = (0.56,0.72,0.64,1)
+        _StarTwinkle ("Star twinkle rate range (rad/s): x min, y max", Vector) = (0.5,1.9,0,0)
         _Drift ("Mote drift (m)", Float) = 0.6
         [Header(Sky (mode 8))] _SkyTop ("Sky, top", Color) = (0.12,0.31,0.39,1)
         _SkyHigh ("Sky, high", Color) = (0.18,0.44,0.48,1)
@@ -65,7 +74,7 @@ Shader "Nucleo/Light"
             #include "NucleoCommon.hlsl"
             #include "NucleoShaft.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _Color, _HaloInner, _HaloOuter, _SkyTop, _SkyHigh, _SkyLow, _SkyHorizon, _SkySteps;
+                float4 _Color, _MoonDisc, _MoonShade, _MoonGlow, _MoonGlowFar, _MoonShape, _CloudShade, _CloudBody, _CloudLit, _StarBright, _StarDim, _StarTwinkle, _SkyTop, _SkyHigh, _SkyLow, _SkyHorizon, _SkySteps;
                 float4 _WaterWave, _WaterLife, _WaterCaustic, _WaterRing, _WaterFoam, _WaterSheet;
                 float _Intensity, _Mote, _MoteSize, _Drift, _Pull, _ShaftStill, _CrystalPulse;
                 float _BeatSteps; float4 _BeatSwell; float4 _Rhythm; float4 _RhythmShape; float _CrystalRayTop; float _Current;
@@ -110,6 +119,14 @@ Shader "Nucleo/Light"
                     float3 right = UNITY_MATRIX_V[0].xyz, up = UNITY_MATRIX_V[1].xyz;
                     p = c + (right * (v.uv.x - 0.5) + up * (v.uv.y - 0.5) * 0.8) * size;
                     o.seed = life;
+                }
+                else if (_Mote > 15.5)
+                {
+                    // a star (mode 16): a still camera-facing square of _MoteSize; the seed sets its own twinkle
+                    float3 c = TransformObjectToWorld(v.center.xyz);
+                    float3 right = UNITY_MATRIX_V[0].xyz, up = UNITY_MATRIX_V[1].xyz;
+                    p = c + (right * (v.uv.x - 0.5) + up * (v.uv.y - 0.5)) * _MoteSize;
+                    o.seed = v.center.w;
                 }
                 else if (_Mote > 0.5 && _Mote < 1.5)
                 {
@@ -319,6 +336,49 @@ Shader "Nucleo/Light"
             {
                 if (NucleoIsNormalPass()) discard;
                 float a;
+                if (_Mote > 13.5)
+                {
+                    // the night sky (cielo): opaque palette colours only, no blend, no dither, no round halo
+                    if (_Mote > 15.5)
+                    {
+                        // a star: bright, dim or briefly out, on its own rate and phase (NightSky.TwinkleRate/Phase)
+                        float s = i.seed;
+                        float t = _Time.y * lerp(_StarTwinkle.x, _StarTwinkle.y, frac(s * 7.31)) + frac(s * 13.7) * 6.2831853;
+                        float n = sin(t) + 0.6 * sin(t * 2.37 + s * 31.0) + 0.4 * sin(t * 0.53 + s * 11.0);
+                        if (n < -1.25) discard;
+                        return float4(n > 0.55 ? _StarBright.rgb : _StarDim.rgb, 1);
+                    }
+                    if (_Mote > 14.5)
+                    {
+                        // a cloud cell run: its level (NightSky.CloudCells) picks shade, body or lit rim
+                        float l = i.extra.x;
+                        return float4(l > 2.5 ? _CloudLit.rgb : (l > 1.5 ? _CloudBody.rgb : _CloudShade.rgb), 1);
+                    }
+                    // the moon: a clean disc with a crescent of shade on the far side and a few craters. Its glow is a
+                    // thin cloud drifting across it that catches its light: a ragged horizontal streak in two flat steps
+                    // (nearer the disc the lighter one), gaps along it, thinning out toward its ends. Nothing round.
+                    float2 d = (i.uv - 0.5) * 2.0 / _MoonShape.x; // in disc radii
+                    float r = length(d);
+                    float tw = _Time.y * _MoonShape.z;
+                    float edge = 1.0 / max(_MoonShape.x, 0.05); // the quad's half size, in disc radii
+                    float yc = 0.3 * sin(tw * 2.0) - 0.15;
+                    float hh = 0.22 + 0.32 * NucleoValueNoise(float3(d.x * 0.9 - tw * 4.0, 1.0, 9.0));
+                    float body = NucleoValueNoise(float3(d.x * 0.6 - tw * 4.0, d.y * 2.8, 3.0));
+                    float fall = saturate(abs(d.x) / (edge * 0.92));
+                    bool streak = abs(d.y - yc) < hh * (1.0 - fall) && body > 0.3 + 0.45 * fall;
+                    if (r < 1.0)
+                    {
+                        float limb = sqrt(saturate(1.0 - d.y * d.y));
+                        bool shade = d.x * _MoonShape.y < limb * (1.0 - 2.0 * _MoonShape.w);
+                        float cr = NucleoValueNoise(float3(d * 2.3 + 7.0, 5.0));
+                        bool crater = cr > 0.66 && r < 0.82;
+                        bool veil = streak && body > 0.72; // where the cloud is thickest it veils the disc
+                        return float4(shade || crater || veil ? _MoonShade.rgb : _MoonDisc.rgb, 1);
+                    }
+                    if (streak) return float4(r < 1.7 + 0.6 * body ? _MoonGlow.rgb : _MoonGlowFar.rgb, 1);
+                    discard;
+                    return 0;
+                }
                 if (_Mote > 12.5)
                 {
                     // an emitter's light, flat: the step's gain times its rhythm (luces-emisor)
@@ -381,7 +441,7 @@ Shader "Nucleo/Light"
                 {
                     // dusk sky (uv carries room-space x, y): a continuous ramp horizon -> low -> high -> top that the
                     // background palette cuts into many small steps (tighter near the horizon, where the palette has more
-                    // warm-to-teal shades), edges barely wavy; and a few long soft clouds, lit from below by the horizon
+                    // warm-to-teal shades), edges barely wavy; the clouds are their own meshes (mode 15)
                     float x = i.uv.x, y = i.uv.y;
                     float rag = (NucleoValueNoise(float3(x * 0.08, 3.0, 7.0)) - 0.5) * _SkySteps.w;
                     float yy = y + rag;
@@ -394,17 +454,7 @@ Shader "Nucleo/Light"
                     if (yy < _SkySteps.x) c = lerp(_SkyHorizon.rgb, _SkyLow.rgb, saturate((yy - h0) / 2.0));
                     else if (yy < _SkySteps.y) c = lerp(_SkyLow.rgb, _SkyHigh.rgb, SkyStep(saturate((yy - _SkySteps.x) / (_SkySteps.y - _SkySteps.x)), 3.0, dz));
                     else c = lerp(_SkyHigh.rgb, _SkyTop.rgb, SkyStep(saturate((yy - _SkySteps.y) / (_SkySteps.z - _SkySteps.y)), 2.0, dz));
-                    // clouds: low-frequency noise stretched along x, kept to a band above the hills
-                    float2 q = float2(x * 0.045, y * 0.2);
-                    float n = NucleoValueNoise(float3(q, 11.0)) * 0.7 + NucleoValueNoise(float3(q * 2.7, 13.0)) * 0.3;
-                    float band = saturate(1.0 - abs(y - (_SkySteps.y + 1.0)) / 3.2);
-                    float cl = n * band;
-                    if (cl > 0.5)
-                    {
-                        float below = NucleoValueNoise(float3(x * 0.045, (y - 0.5) * 0.2, 11.0)) * 0.7 + NucleoValueNoise(float3(float2(x * 0.045, (y - 0.5) * 0.2) * 2.7, 13.0)) * 0.3;
-                        bool rim = below * saturate(1.0 - abs(y - 0.5 - (_SkySteps.y + 1.0)) / 3.2) <= 0.5;
-                        c = rim ? lerp(c, _SkyHorizon.rgb, 0.6) : lerp(c, _SkyLow.rgb, cl > 0.58 ? 0.75 : 0.45);
-                    }
+                    // (the clouds are their own groups now, NucleoLight mode 15: no lens band in the gradient)
                     return float4(c, 1);
                 }
                 if (_Mote > 6.5)
@@ -424,22 +474,6 @@ Shader "Nucleo/Light"
                     float bw = _NucleoBeat.w;
                     if (_BeatSteps > 0.5) { bw = floor(bw * _BeatSteps + 0.5) / _BeatSteps; flick = 1.0; } // the heart: a clear thump, no flicker
                     return float4(_Color.rgb * _Intensity * lit * flick * (1.0 + bw * (_BeatSwell.x > 0.0 ? _BeatSwell.x : 0.6)), 1); // heartbeat (WorldMotion)
-                }
-                if (_Mote > 5.5)
-                {
-                    // the moon: a full disc with two faint darker seas, then a soft halo in two flat steps that the
-                    // night palette keeps blue (no ragged rim, no rings of grey)
-                    float2 d = (i.uv - 0.5) * 2.0;
-                    float r = length(d);
-                    if (r < 0.2)
-                    {
-                        float sea = NucleoValueNoise(float3(d * 9.0, 4.0));
-                        float k = sea > 0.62 ? 0.82 : 1.0;
-                        return float4(_Color.rgb * k, 1);
-                    }
-                    // one small soft step of glow around the disc, thinning out in an ordered dither (no hard rings)
-                    float fade = step(Bayer4(i.positionCS.xy), saturate((0.42 - r) / 0.16));
-                    return float4(_HaloInner.rgb, r < 0.3 ? 1.0 : fade);
                 }
                 if (_Mote > 4.5)
                 {

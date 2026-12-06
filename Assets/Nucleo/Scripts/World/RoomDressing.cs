@@ -255,21 +255,7 @@ namespace Nucleo.World
             // the far wall: the night sky in rooms open to it, else the biome's Lejos band material when it has one (one hue with the haze)
             Put("FarWall", far, Def.sky && kit.sky != null ? kit.sky : kit.mats != null && kit.mats.ContainsKey("farWall") ? kit.mats["farWall"] : kit.rockBack, default, false);
             if (Def.sky && kit.biome != null && kit.biome.sky.Length >= 4 && kit.biome.skySteps.Length >= 4) BuildSkyGradient(x0, y0, x0 + W, y0 + H);
-            if (Def.sky && kit.biome != null && kit.biome.stars > 0)
-            {
-                // stars: tiny still motes high on the far sky
-                var stars = MoteMesh(kit.biome.stars, 57, Grid.H * 0.45f, Grid.H * 0.9f);
-                var sv = stars.vertices; var sc = new List<Vector4>(); stars.GetUVs(1, sc);
-                for (int i = 0; i < sv.Length; i++)
-                {
-                    int k = i / 4;
-                    var p = new Vector3(-12f + (Grid.W + 24f) * H01(k, 1, 58), Grid.H * 0.4f + Grid.H * 0.9f * H01(k, 2, 58), 15f);
-                    sv[i] = p; sc[i] = new Vector4(p.x, p.y, p.z, sc[i].w);
-                }
-                stars.vertices = sv; stars.SetUVs(1, sc);
-                stars.bounds = new Bounds(new Vector3(Grid.W / 2f, Grid.H, 15f), new Vector3(Grid.W + 40f, Grid.H * 3f, 4f));
-                Put("Stars", stars, kit.drip, default, false);
-            }
+            if (Def.sky && kit.biome != null && kit.biome.stars > 0) BuildStars(); // RoomDressing.Sky.cs
 
             // far.opening: a soft glow deep behind, slightly above the middle.
             if (Slot("far.opening").density > 0f)
@@ -278,14 +264,16 @@ namespace Nucleo.World
                 if (Def.sky) { gw = 11f; gh = 11f; }
                 openingX = Grid.W * (0.35f + 0.3f * H01(1, 2, 3)); openingW = gw;
                 float oy = Def.sky ? Grid.H * 0.92f : Grid.H * (kit.biome != null ? kit.biome.openingHeight : 0.55f); // in the open the glow is the moon, high in the sky; in a cave BiomeDef.openingHeight
-                // under the sky the opening is the moon: a full disc and a soft round halo (PrologueSets.MoonMaterial)
-                if (Def.sky) Put("Moon", Quad(gw, gw), MoonMaterial(), new Vector3(openingX, oy, 15f), false);
+                // under the sky the opening is the moon: a pixel moon set where it clears the silhouettes (cielo,
+                // RoomDressing.Sky.cs), its glow stepped and broken by a thin drifting cloud, no round halo
+                if (Def.sky) BuildMoon(ref openingX, ref oy);
                 else Put("Opening", Quad(gw, gh), kit.opening, new Vector3(openingX, oy, 15f), false);
                 // the haze brightens toward the opening and background silhouettes catch a rim from it (NucleoCommon)
                 var wp = transform.TransformPoint(new Vector3(openingX, oy, 15f));
                 Shader.SetGlobalVector("_NucleoOpening", new Vector4(wp.x, wp.y, Mathf.Max(gw, gh) * 0.5f, 1f));
             }
             else { openingX = -100f; openingW = 0f; Shader.SetGlobalVector("_NucleoOpening", Vector4.zero); }
+            if (Def.sky && kit.biome != null) BuildClouds(openingX); // drifting cloud groups lit from the moon (RoomDressing.Sky.cs)
 
             // back.wall: tall mossy rock masses between the far wall and the mid layer, framing the opening
             var bw = Slot("back.wall");

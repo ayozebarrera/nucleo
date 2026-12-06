@@ -201,9 +201,10 @@ namespace Nucleo.World
         /// <summary>Sky gradient (NucleoLight mode 8): room heights of the horizon|low, low|high and high|top band
         /// edges, then how ragged the edges are (m). Empty = no gradient (the far wall in the sky ramp).</summary>
         public float[] skySteps = Array.Empty<float>();
-        /// <summary>Moon halo colours (inner, outer step), the low mist, chimney smoke and moth colours of open-sky
-        /// rooms; empty keeps the night village's.</summary>
-        public string[] moonHalo = Array.Empty<string>(); public string mist = "", smoke = "", moth = "";
+        /// <summary>The low mist, chimney smoke and moth colours of open-sky rooms; empty keeps the night village's.</summary>
+        public string mist = "", smoke = "", moth = "";
+        /// <summary>The night sky of open-sky rooms: moon, cloud groups and stars (NightSky; cielo, audit row 10).</summary>
+        public NightSkyLook nightSky = new();
         /// <summary>How much of the screen-edge darkening the background is spared (0 = all of it, 1 = none): a wide
         /// flat sky snapped to the palette after the vignette shows its rings.</summary>
         public float backVignetteCut;
