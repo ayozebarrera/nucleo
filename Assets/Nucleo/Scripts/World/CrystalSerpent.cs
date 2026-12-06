@@ -35,7 +35,12 @@ namespace Nucleo.World
 
         Transform head, jaw;
         Transform[] segs;
-        float[] segDist, segScale;
+        float[] segDist, segScale, segRadius;
+        // the posed body (audit row 12): the travelling S over the trail, where every segment and its hit box sit
+        readonly SerpentBody body = new();
+        Vector3[] posed;
+        Vector2 headOff, headOffVel, introFrom;
+        float introT = -1f;
         int[] segFacing;
         BoxCollider headCol;
         readonly List<BoxCollider> segCols = new();
@@ -119,6 +124,7 @@ namespace Nucleo.World
             for (float t = 0f; t <= 1f; t += 0.01f)
                 chain.MoveHead(home + new Vector2(-len * 0.5f + len * t, Mathf.Sin(t * 9f) * 0.5f));
             headPos = chain.Head;
+            body.Amp = 0.5f;
             Pose(0f);
         }
 
@@ -202,27 +208,37 @@ namespace Nucleo.World
         void BuildBody()
         {
             int n = Mathf.Max(2, cfg.segments);
-            segs = new Transform[n]; segDist = new float[n]; segScale = new float[n]; segFacing = new int[n];
+            segs = new Transform[n]; segDist = new float[n]; segScale = new float[n]; segRadius = new float[n]; segFacing = new int[n];
+            posed = new Vector3[n];
             string[] spine = { "Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3" }, tall = { "rock_tallA", "rock_tallB", "rock_tallC" };
             float d = 0.55f * H;
             for (int i = 0; i < n; i++)
             {
                 float s = cfg.SegmentScale(i) * cfg.neckSize;
                 segScale[i] = s;
+                segRadius[i] = 0.4f * s;
                 d += cfg.segmentSpacing * Mathf.Lerp(1f, s / cfg.neckSize, 0.6f);
+                // no two vertebrae alike (audit row 12, "peine"): each one's own proportions, crest height and lean
+                float v1 = Hash01(i, 1), v2 = Hash01(i, 2), v3 = Hash01(i, 3), v4 = Hash01(i, 4);
                 segDist[i] = d;
                 var t = new GameObject("Segment" + i).transform;
                 t.SetParent(transform, false);
                 segs[i] = t;
-                Put(t, spine[i % 3], new Vector3(0.82f * s, 0.7f * s, 1.15f * s), Vector3.zero, Quaternion.Euler(0f, i * 47f % 30f - 15f, 0f), stone);
-                // dorsal crest: a crystal plate leaning back toward the tail
-                Put(t, tall[i % 3], new Vector3(0.34f * s, (i % 2 == 0 ? 1.0f : 0.78f) * s, 0.62f * s), new Vector3(0f, 0.22f * s, -0.05f * s),
-                    Quaternion.Euler(-38f, 0f, 0f), plate, true);
+                Put(t, spine[(i * 7 + (int)(v1 * 3f)) % 3], new Vector3((0.78f + 0.12f * v2) * s, (0.64f + 0.14f * v3) * s, (1.08f + 0.16f * v1) * s), Vector3.zero,
+                    Quaternion.Euler(-6f + 12f * v4, i * 47f % 30f - 15f, -8f + 16f * v2), stone);
+                // dorsal crest: crystal plates leaning back toward the tail, of different sizes (taller near the head,
+                // some doubled, a few short stubs), never a row of identical teeth
+                float crest = Mathf.Lerp(0.55f, 1.25f, v1) * Mathf.Lerp(1.1f, 0.75f, i / (float)(n - 1));
+                Put(t, tall[(i + (int)(v3 * 3f)) % 3], new Vector3((0.28f + 0.1f * v2) * s, crest * s, (0.5f + 0.2f * v4) * s), new Vector3((v3 - 0.5f) * 0.14f * s, 0.22f * s, (-0.15f + 0.2f * v2) * s),
+                    Quaternion.Euler(-26f - 26f * v4, (v1 - 0.5f) * 24f, (v2 - 0.5f) * 18f), plate, true);
+                if (v2 > 0.62f && i < n - 2) // a smaller second plate beside the first
+                    Put(t, tall[(i + 1) % 3], new Vector3(0.22f * s, crest * (0.45f + 0.2f * v3) * s, 0.36f * s), new Vector3((v4 > 0.5f ? 0.16f : -0.16f) * s, 0.18f * s, -0.32f * s),
+                        Quaternion.Euler(-48f, 0f, v4 > 0.5f ? -14f : 14f), plate, true);
                 // flank plates, alternating: armour the camera can see
-                if (i % 2 == 0 && i < n - 1)
+                if ((i % 2 == 0 || v3 > 0.7f) && i < n - 1)
                     foreach (int side in new[] { -1, 1 })
-                        burstOnDefeat.Add(Put(t, "rock_tallC", new Vector3(0.24f * s, 0.6f * s, 0.34f * s), new Vector3(side * 0.3f * s, 0.02f * s, 0f),
-                            Quaternion.Euler(-48f, 0f, -side * 62f), plate, true));
+                        burstOnDefeat.Add(Put(t, "rock_tallC", new Vector3(0.24f * s, (0.45f + 0.3f * Hash01(i, 5 + side)) * s, 0.34f * s), new Vector3(side * 0.3f * s, 0.02f * s, 0f),
+                            Quaternion.Euler(-40f - 16f * v1, 0f, -side * (54f + 16f * v4)), plate, true));
                 if (i == n - 1) // the tail ends in a long crystal fin
                     Put(t, "rock_tallB", new Vector3(0.3f * s * 1.6f, 2.2f * s, 0.6f * s), new Vector3(0f, 0f, -0.2f * s), Quaternion.Euler(-100f, 0f, 0f), crown, true);
                 var col = t.gameObject.AddComponent<BoxCollider>();
@@ -230,6 +246,13 @@ namespace Nucleo.World
                 col.size = new Vector3(1.2f, 0.85f * s, 1.1f * s);
                 segCols.Add(col);
             }
+        }
+
+        static float Hash01(int i, int salt)
+        {
+            uint h = (uint)(i * 73856093) ^ (uint)(salt * 19349663) ^ 0x9e3779b9u;
+            h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+            return (h & 0xffffu) / 65535f;
         }
 
         // ------------------------------------------------------------------ posing
@@ -245,19 +268,43 @@ namespace Nucleo.World
 
         void Pose(float dt)
         {
+            if (deathPos != null && defeatT >= 0f)
+            {
+                for (int i = 0; i < segs.Length; i++) segs[i].position = deathPos[i];
+                return;
+            }
+            body.Pose(chain, segDist, segRadius, corpse ? null : arena, posed);
+            var hp = head != null ? head.position : new Vector3(headPos.x, headPos.y, Z);
             for (int i = 0; i < segs.Length; i++)
             {
-                Vector3 p; Quaternion r;
-                if (deathPos != null && defeatT >= 0f) { p = deathPos[i]; r = segs[i].rotation; }
-                else
-                {
-                    var q = chain.At(segDist[i], out var f);
-                    p = new Vector3(q.x, q.y, Z);
-                    r = Orient(f, ref segFacing[i]);
-                }
+                var p = posed[i]; p.z += Z;
+                // each vertebra faces along the posed curve (the one ahead of it to the one behind), in depth too
+                var ahead = i == 0 ? hp : posed[i - 1] + Vector3.forward * Z;
+                var behind = i + 1 < segs.Length ? posed[i + 1] + Vector3.forward * Z : p + (p - ahead);
+                var fwd = ahead - behind;
+                var r = Orient(new Vector2(fwd.x, fwd.y), ref segFacing[i]);
+                if (fwd.sqrMagnitude > 1e-6f) r = Quaternion.LookRotation(fwd.normalized, r * Vector3.up);
                 segs[i].position = p; segs[i].rotation = r;
             }
         }
+
+        // How much the body bends for each state: coiled before an attack (the anticipation), stretched in the strike,
+        // loose at rest; the spring overshoots on every change (the follow-through).
+        float WaveTarget(SerpentState st, float k) => st switch
+        {
+            SerpentState.Dormant => 0.6f,
+            SerpentState.Swim => 0.6f,
+            SerpentState.DiveTelegraph => 0.6f + 0.35f * k,
+            SerpentState.SweepTelegraph or SerpentState.SpitTelegraph => 0.45f + 0.4f * k,
+            SerpentState.DiveLeap => 0.25f,
+            SerpentState.SweepActive => 0.2f,
+            SerpentState.SpitActive => 0.35f,
+            SerpentState.Rest => 0.5f,
+            SerpentState.Retreat => 0.55f,
+            SerpentState.Knocked => 0.35f,
+            SerpentState.Stunned => 0.15f,
+            _ => 0.4f,
+        };
 
         // ------------------------------------------------------------------ damage
         /// <inheritdoc/>
@@ -408,6 +455,7 @@ namespace Nucleo.World
             chain = new SerpentChain(home, len, 0.1f, Vector2.left);
             for (float t = 0f; t <= 1f; t += 0.01f) chain.MoveHead(home + new Vector2(-len * 0.55f + len * t, -0.5f + Mathf.Sin(t * 7f) * 0.25f));
             headPos = chain.Head;
+            body.Amp = 0.7f; body.Phase = 1.3f;
             head.position = new Vector3(headPos.x, headPos.y - 0.1f, Z);
             head.rotation = Quaternion.LookRotation(new Vector3(1f, -0.15f, 0f), Vector3.up);
             jaw.localRotation = Quaternion.Euler(14f, 0f, 0f);
@@ -451,9 +499,18 @@ namespace Nucleo.World
             // head
             if (st == SerpentState.Dormant && IntroRoar > 0f)
             {
-                // the intro: the head bursts out of the lake towards the hero's bank and rears back over the water
-                var up = new Vector2(Mathf.Lerp(home.x, pp.x, 0.3f), arena.Surface + 3.2f);
-                headPos = Vector2.SmoothDamp(headPos, up, ref headVel, 0.28f, 30f, dt);
+                // the intro: the head bursts out of the lake towards the hero's bank and rears back over the water, in a
+                // curve (up on the far side, bending over toward the hero), never a straight column
+                int o = home.x >= pp.x ? 1 : -1;
+                // in clear water, never under an islet
+                var up = new Vector2(arena.ClearX(Mathf.Lerp(home.x, pp.x, 0.3f), 1.2f, -o), arena.Surface + 3.2f);
+                var via = new Vector2(arena.ClearX(up.x + o * 2.6f, 0.8f, o), up.y + 1.0f);
+                if (introT < 0f) { introT = 0f; introFrom = new Vector2(via.x + o * 0.6f, arena.Surface - 1.6f); }
+                introT += dt;
+                // first a dash under the water to where it surfaces (clear of the islets), then up along the curve
+                float u = Mathf.Clamp01((introT - 0.15f) / 0.55f);
+                var on = introT < 0.15f ? introFrom : SerpentPaths.Bezier(introFrom, via, up, u * (2f - u));
+                headPos = Vector2.SmoothDamp(headPos, on, ref headVel, 0.06f, 40f, dt);
                 if (!introSplash && headPos.y > arena.Surface - 0.4f) { introSplash = true; Splash(headPos.x, 2.4f); }
             }
             else if (st == SerpentState.Dormant)
@@ -463,13 +520,26 @@ namespace Nucleo.World
             }
             else if (brain.HeadExact) { var prev = headPos; headPos = brain.HeadTarget; headVel = (headPos - prev) / Mathf.Max(dt, 1e-4f); }
             else headPos = Vector2.SmoothDamp(headPos, brain.HeadTarget, ref headVel, 0.14f, Mathf.Max(0.5f, brain.HeadSpeed), dt);
+            var before = chain.Head;
             chain.MoveHead(headPos);
+            // the body's S: its size springs toward the state's, its phase runs with the distance the head travels
+            body.Tick(dt, WaveTarget(st, brain.TelegraphProgress), dt > 0f ? Vector2.Distance(before, headPos) / dt : 0f, st == SerpentState.Stunned ? 0.8f : 2.2f);
+            // the head's follow-through: a spring that carries it past the end of a strike and settles
+            headOffVel += (-160f * headOff - 16f * headOffVel) * Mathf.Min(dt, 0.05f);
+            headOff += headOffVel * Mathf.Min(dt, 0.05f);
             if (st == SerpentState.Stunned)
             {
                 // knocked down, nothing holds the body up: it flops onto the lip and hangs over the edge into the water
                 // (or floats just under the surface), fast at first and settling
                 sagV += dt;
                 chain.Drape(brain.DrapePath(stunFacing), 1f - Mathf.Exp(-dt * Mathf.Lerp(16f, 6f, Mathf.Clamp01(sagV / 0.4f))));
+            }
+            else if (st == SerpentState.Rest && brain.StateTime > 0.1f)
+            {
+                // resting, the body gives in to its weight: along the ledge and over the edge into the water, or hooked
+                // down from the head beside the edge (never left standing in the air)
+                sagV += dt;
+                chain.Drape(brain.RestPath(), 1f - Mathf.Exp(-dt * Mathf.Lerp(3f, 6f, Mathf.Clamp01(sagV / 0.5f))));
             }
             else sagV = 0f;
 
@@ -515,7 +585,9 @@ namespace Nucleo.World
                     jawOpen = Mathf.Lerp(jawOpen, 40f + Mathf.Sin(life * 40f) * 3f, IntroRoar); break;
             }
             headRot = Quaternion.Slerp(headRot == Quaternion.identity ? Orient(look, ref headFacing) : headRot, Orient(look, ref headFacing), 1f - Mathf.Exp(-dt * 14f));
-            head.position = new Vector3(headPos.x, headPos.y, Z);
+            head.position = new Vector3(headPos.x + headOff.x, headPos.y + headOff.y, Z);
+            if (st == SerpentState.Rest)
+                head.position += new Vector3(0f, Mathf.Sin(life * 3.1f) * 0.06f, 0f); // dazed, breathing: never a frozen pose
             if (st == SerpentState.Stunned)
             {
                 // a dazed tremble that dies out, then the shake of the gathering
@@ -556,9 +628,9 @@ namespace Nucleo.World
                 if (!hit && brain.IsActive && st != SerpentState.SpitActive)
                     for (int i = 0; i < segs.Length && !hit; i++)
                     {
-                        var sp = segs[i].position;
+                        var sp = segs[i].position; // the posed body: the boxes follow the S
                         if (sp.y < arena.Surface - 0.3f) continue;
-                        hit = new Bounds(new Vector3(sp.x, sp.y, 0f), new Vector3(0.9f * segScale[i], 0.8f * segScale[i], 4f)).Intersects(pb);
+                        hit = SerpentBody.HitBox(sp, segScale[i]).Intersects(pb);
                     }
                 if (hit) { hitThisAttack = true; game.HurtPlayer(headPos.x, cfg.damage); }
             }
@@ -582,10 +654,16 @@ namespace Nucleo.World
                     break;
                 case SerpentState.Rest:
                     if (lastState == SerpentState.DiveLeap) Splash(brain.DiveTo.x, 2f);
-                    if (lastState == SerpentState.SweepActive) { game.Shake(0.1f); Sfx("land_heavy", 0.6f); }
+                    if (lastState == SerpentState.SweepActive)
+                    {
+                        game.Shake(0.1f); Sfx("land_heavy", 0.6f);
+                        headOffVel += new Vector2(Mathf.Sign(brain.SweepToX - brain.SweepFromX) * 4.5f, 0f); // carried past the swing
+                    }
+                    if (lastState == SerpentState.SpitActive) headOffVel += new Vector2(Mathf.Sign(headPos.x - game.PlayerPosition.x) * 3f, 2f); // the recoil
                     break;
                 case SerpentState.Retreat:
                     Splash(headPos.x, 1.4f);
+                    headOffVel += new Vector2(0f, 3f); // gathers itself up before going under
                     break;
                 case SerpentState.Stunned:
                     // the heavy landing: on a ledge's lip a crash of stone, on the water a great splash

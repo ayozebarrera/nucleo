@@ -183,6 +183,40 @@ Todo vive en `serpiente.json` (`SerpentConfig`); reglas puras en `SerpentLogic.c
   aire a los s segundos; signo = dirección).
 - Pruebas: `production/qa/evidence/l8-mecanica/` (`isla.mp4`, `cabeza.mp4` y capturas).
 
+### Cuerpo (auditoría 2026-12-05, fila 12)
+
+Antes, tendida sobre una plataforma era una barra recta de vértebras iguales (un peine), salía del agua como una columna
+recta y su cabeza atravesaba los islotes. Ahora (`SerpentBody`, `SerpentArena.Rocks/Steer`, `SerpentBrain.PlanLeap/PlanRise/RestPath`;
+pruebas en `SerpentLogicTests`):
+
+1. **El cuerpo sigue a la cabeza.** Cada segmento va por el rastro de la cabeza (`SerpentChain`) y encima corre una onda
+   en S que nace a 0,6 m del cuello y viaja de la cabeza a la cola (longitud de onda 6 m): mientras la cabeza avanza, la
+   fase avanza con la distancia recorrida (la S se queda quieta en el mundo y el cuerpo se desliza por ella); quieta,
+   sigue ondulando despacio (nunca una pose congelada).
+2. **Anticipación y continuación.** El tamaño de la onda es un muelle que tiende al de cada estado: se enrosca durante
+   el aviso (más onda), se estira en el golpe (menos) y se pasa de largo al cambiar (rebote). La cabeza también: tras el
+   barrido sigue un poco en su dirección, tras escupir retrocede, y antes de volver al agua se recoge hacia arriba.
+3. **Sale del agua en curva.** El barrido y el escupitajo suben por una curva (`PlanRise`): bajo el agua hasta un punto
+   apartado del gólem y en agua libre, arriba casi en vertical y la cabeza se dobla hacia él (un signo de interrogación).
+   La entrada de la pelea, igual. Vuelve al agua en un arco corto, alejándose del borde (nunca una caída en columna).
+4. **Tendida.** En reposo el cuerpo cede a su peso (`RestPath`): tras el barrido, a lo largo del islote, por encima del
+   borde del que vino y colgando hacia el agua; tras el salto o el escupitajo, en gancho desde la cabeza hacia fuera.
+   Sobre la roca se apoya en su cara de arriba con jorobas solo hacia arriba y bucles en profundidad.
+5. **Nunca atraviesa la roca.** La cabeza rodea la esquina de la roca que tenga delante (`Steer`) y cada segmento se
+   saca de la roca por el camino más corto (`PushOut`). El salto nace y cae en agua libre (fuera del islote del gólem) y
+   elige el arco más corto que pasa por encima de todo: primero aparta sus extremos, luego empina un poco los lados
+   (hasta `sharp` 4) y solo al final sube más. Con el gólem en un islote ya no sale a través de él: lo salta en arco.
+6. **Segmentos.** Se estrechan del cuello a la cola (`SegmentScale`, sin cambios) y cada vértebra tiene sus propias
+   proporciones, inclinación y cresta (alturas distintas, algunas dobles, algunas cortas). Nada se encoge ni gira.
+7. **Golpes.** Las cajas de contacto y de rebote siguen al cuerpo tal como se dibuja (`SerpentBody.HitBox` sobre la
+   posición de cada segmento). Tiempos, daño, derribo, aturdimiento, islote que se rompe y fase 2 no cambian; el islote
+   que cae deja de contar como roca al empezar a caer.
+
+Pruebas: `production/qa/evidence/l8-cuerpo/` (`subida`, `tendida`, `ciclo`; cada una sola y en
+`*-antes-izq-despues-der.mp4`, antes a la izquierda y después a la derecha; `derribo.mp4`: el piloto `guion` con
+`Wait:5.0,JumpPunch:0.2` en el islote sigue derribándola en pleno salto). Con el gólem en un islote el salto es más largo
+(hasta ~16 m en los mismos 1,25 s), así que la ventana del golpe en el aire es algo más corta (~0,4 s en el piloto).
+
 ## Pendiente de comprobar
 
 - Sensación a mano (solo pilotos y capturas). Audio de los efectos nuevos (clips existentes, sin escuchar).

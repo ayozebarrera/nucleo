@@ -176,7 +176,10 @@ namespace Nucleo.Tests
             Run(b, ref head, feet, 10f, x => x.State == SerpentState.DiveTelegraph);
             Assert.AreEqual(SerpentState.DiveTelegraph, b.State);
             Assert.GreaterOrEqual(b.TelegraphTime, EnemyCatalog.MinTelegraph);
-            Assert.Less(Mathf.Abs(b.DiveFrom.x - feet.x), c.diveLead + 0.01f, "it bursts out near the hero");
+            // near the hero: just behind him, or (on an islet) just past its edge, never up through the rock
+            float edge = Mathf.Min(Mathf.Abs(b.DiveFrom.x - 20f), Mathf.Abs(b.DiveFrom.x - 27f));
+            Assert.Less(edge, 4f, "it bursts out a little past the edge of the hero's islet");
+            Assert.IsTrue(Arena().ColumnClear(b.DiveFrom.x, b.HeadClearance), "in clear water");
             Assert.Greater(b.DiveFrom.y + b.DiveApex, feet.y, "the arc rises over the hero's feet");
             float telStart = 0f;
             Run(b, ref head, feet, 5f, x => { telStart += 1f / 60f; return x.State != SerpentState.DiveTelegraph; });
@@ -419,6 +422,189 @@ namespace Nucleo.Tests
             var p = ch.At(4f, out _);
             Assert.AreEqual(2f, p.x, 0.15f, "the body hangs over the edge");
             Assert.Less(p.y, 4f);
+        }
+    
+        // ------------------------------------------------------------------ the body (audit 2026-12-05 row 12)
+
+        [Test]
+        public void Arena_Rocks_AreTheLedgesSlabs()
+        {
+            var a = Arena();
+            Assert.AreEqual(4, a.Rocks.Count);
+            Assert.AreEqual(Rect.MinMaxRect(20, 14, 27, 15), a.Rocks[1]);
+            Assert.AreEqual(Rect.MinMaxRect(0, 10, 11, 11), a.Rocks[0], "the bank: a slab over the water");
+            Assert.IsTrue(a.Blocked(new Vector2(23f, 14.5f), 0.5f));
+            Assert.IsFalse(a.Blocked(new Vector2(23f, 12f), 0.5f), "under the islet is open");
+            Assert.AreEqual(new Vector2(23f, 15.5f), a.PushOut(new Vector2(23f, 14.9f), 0.5f), "out over the top");
+        }
+
+        [Test]
+        public void Steer_GoesRoundTheRock_NeverThroughIt()
+        {
+            var a = Arena();
+            const float r = 0.75f;
+            foreach (var (from, to) in new[] { (new Vector2(23f, 9f), new Vector2(23f, 18f)), (new Vector2(2f, 11.6f), new Vector2(11.5f, 8.4f)), (new Vector2(17f, 14.5f), new Vector2(30f, 14.5f)) })
+            {
+                var p = from;
+                for (int i = 0; i < 600 && Vector2.Distance(p, to) > 0.05f; i++)
+                {
+                    p = Vector2.MoveTowards(p, a.Steer(p, to, r), 10f / 60f);
+                    if (Vector2.Distance(p, from) > 0.5f) Assert.IsFalse(a.Blocked(p, r * 0.95f), $"{from}->{to}: through rock at {p}");
+                }
+                Assert.Less(Vector2.Distance(p, to), 0.06f, $"{from}->{to} arrives");
+            }
+        }
+
+        // Runs an attack with a body following the head and checks the head and every segment against the rock.
+        static List<Vector2> RunAttack(SerpentAttack attack, Vector2 feet, SerpentState until, out SerpentBrain b, out SerpentChain chain)
+        {
+            var c = Shipped();
+            var a = Arena();
+            b = new SerpentBrain(c, a, new Vector2(30f, 9f)) { Forced = attack };
+            var head = new Vector2(30f, 9f);
+            chain = new SerpentChain(head, 14f, 0.1f, Vector2.right);
+            var path = new List<Vector2>();
+            b.Engage();
+            const float dt = 1f / 60f;
+            bool started = false;
+            for (int i = 0; i < 60 * 12; i++)
+            {
+                b.Tick(dt, head, feet);
+                head = b.HeadExact ? b.HeadTarget : Vector2.MoveTowards(head, b.HeadTarget, b.HeadSpeed * dt);
+                chain.MoveHead(head);
+                if (b.IsTelegraph || b.IsActive) started = true;
+                if (started) path.Add(head);
+                if (started && b.State == until) break;
+            }
+            return path;
+        }
+
+        [Test]
+        public void Dive_FromEveryStandpoint_NeverBurstsThroughAnIslet()
+        {
+            foreach (var feet in new[] { new Vector2(23f, 15f), new Vector2(21f, 15f), new Vector2(35f, 15f), new Vector2(8f, 11f), new Vector2(30f, 8f), new Vector2(26f, 15f) })
+            {
+                var path = RunAttack(SerpentAttack.Dive, feet, SerpentState.Rest, out var b, out _);
+                Assert.AreEqual(SerpentState.Rest, b.State, $"hero at {feet}");
+                Assert.Greater(b.DiveApex + b.DiveFrom.y, feet.y, "still over the hero");
+                Assert.LessOrEqual(b.DiveApex, Mathf.Max(Shipped().diveMinApex, feet.y + Shipped().diveClear - 10f) + 1f, $"hero at {feet}: no towering column (apex {b.DiveApex})");
+                Assert.LessOrEqual(b.DiveSharp, 4f, $"hero at {feet}: an arc, not a column (sharp {b.DiveSharp})");
+                var a = Arena();
+                foreach (var p in path) Assert.IsFalse(a.Blocked(p, b.HeadClearance * 0.85f), $"hero at {feet}: the head in rock at {p} (sharp {b.DiveSharp})");
+            }
+        }
+
+        [Test]
+        public void Rise_OfTheSpit_IsACurve_NotAColumn()
+        {
+            var c = Shipped();
+            var path = RunAttack(SerpentAttack.Spit, new Vector2(23f, 15f), SerpentState.SpitActive, out var b, out var chain);
+            Assert.AreEqual(SerpentState.SpitActive, b.State);
+            var a = Arena();
+            foreach (var p in path) Assert.IsFalse(a.Blocked(p, b.HeadClearance * 0.85f), $"the head in rock at {p}");
+            // the body behind the reared head bends: the part above the water is far from a straight line
+            var h = chain.At(0f, out _);
+            Assert.AreEqual(b.RiseTo.x, h.x, 0.3f); Assert.AreEqual(b.RiseTo.y, h.y, 0.3f);
+            Vector2 low = default; float s = 0f;
+            for (; s < 14f; s += 0.1f) { low = chain.At(s, out _); if (low.y < a.Surface) break; }
+            Assert.Less(s, 14f, "the body goes back into the water");
+            float most = 0f;
+            for (float t = 0.5f; t < s; t += 0.25f)
+            {
+                var q = chain.At(t, out _);
+                var line = (low - h).normalized;
+                var off = (q - h) - line * Vector2.Dot(q - h, line);
+                most = Mathf.Max(most, off.magnitude);
+            }
+            Assert.Greater(most, 0.6f, "it rears in a curve");
+            Assert.Greater(Mathf.Abs(low.x - h.x), 1.2f, "it surfaced away from where the head ends");
+        }
+
+        [Test]
+        public void Sweep_RisesAndSwings_WithoutPassingThroughRock()
+        {
+            foreach (var feet in new[] { new Vector2(21.5f, 15f), new Vector2(8f, 11f), new Vector2(36f, 15f) })
+            {
+                var path = RunAttack(SerpentAttack.Sweep, feet, SerpentState.Rest, out var b, out _);
+                Assert.AreEqual(SerpentState.Rest, b.State, $"hero at {feet}");
+                var a = Arena();
+                foreach (var p in path) Assert.IsFalse(a.Blocked(p, b.HeadClearance * 0.6f), $"hero at {feet}: the head in rock at {p}");
+                // at rest the body lies along the ledge and over the edge into the water, never through the rock
+                var lie = b.RestPath();
+                for (float s = 0.3f; s < 20f; s += 0.2f)
+                    Assert.IsFalse(a.Blocked(SerpentChain.PathAt(lie, s), 0.3f), $"hero at {feet}: the resting body in rock at {SerpentChain.PathAt(lie, s)}");
+                Assert.Less(SerpentChain.PathAt(lie, 20f).y, a.Surface, "it hangs back down into the water");
+                // and it goes back under in an arc, round the rock
+                var head = path[path.Count - 1]; var from = head;
+                const float dt = 1f / 60f;
+                for (int i = 0; i < 300 && b.State != SerpentState.Swim; i++)
+                {
+                    b.Tick(dt, head, feet);
+                    head = b.HeadExact ? b.HeadTarget : Vector2.MoveTowards(head, b.HeadTarget, b.HeadSpeed * dt);
+                    if (Vector2.Distance(head, from) > 0.6f) Assert.IsFalse(a.Blocked(head, b.HeadClearance * 0.6f), $"hero at {feet}: back under through rock at {head}");
+                }
+                Assert.AreEqual(SerpentState.Swim, b.State);
+            }
+        }
+
+        [Test]
+        public void Body_WaveTravelsFromTheHeadToTheTail_AndTheHeadLeads()
+        {
+            var body = new SerpentBody { Amp = 1f };
+            float Crest(float phase)
+            {
+                body.Phase = phase;
+                float best = -2f, at = 0f;
+                for (float s = 3f; s < 3f + body.Wavelength; s += 0.01f) if (body.Wave(s) > best) { best = body.Wave(s); at = s; }
+                return at;
+            }
+            float a = Crest(1f), b2 = Crest(1.3f);
+            Assert.Greater(b2, a, "the crest moves toward the tail as the phase runs");
+            Assert.AreEqual(0f, SerpentBody.Envelope(0.3f), 1e-5f, "the neck carries none of it: the head leads");
+            Assert.AreEqual(1f, SerpentBody.Envelope(4f), 1e-5f);
+            body.Amp = 0f;
+            for (int i = 0; i < 30; i++) body.Tick(1f / 60f, 0.6f, 0f, 2f);
+            Assert.Greater(body.Amp, 0.6f, "the spring overshoots: follow-through");
+            for (int i = 0; i < 600; i++) body.Tick(1f / 60f, 0.6f, 0f, 2f);
+            Assert.AreEqual(0.6f, body.Amp, 0.01f, "and settles");
+            float ph = body.Phase; body.Tick(0.1f, 0.6f, 0f, 2f);
+            Assert.Greater(body.Phase, ph, "standing still it still ripples");
+        }
+
+        [Test]
+        public void Body_LyingOnTheIslet_CurvesOnItsTop_NeverInTheRock_AndTheBoxesFollow()
+        {
+            var c = Shipped();
+            var a = Arena();
+            // the trail of a sweep: from the right, across islet 1 at its sweep height, the head ending past its left edge
+            var chain = new SerpentChain(new Vector2(30f, 16f), 16f, 0.1f, Vector2.right);
+            for (float x = 30f; x >= 19.2f; x -= 0.1f) chain.MoveHead(new Vector2(x, 15f + c.sweepHeight));
+            int n = c.segments;
+            var dist = new float[n]; var rad = new float[n]; var scale = new float[n];
+            float d = 0.55f * c.headSize;
+            for (int i = 0; i < n; i++) { scale[i] = c.SegmentScale(i) * c.neckSize; rad[i] = 0.4f * scale[i]; d += c.segmentSpacing; dist[i] = d; }
+            var posed = new Vector3[n];
+            var body = new SerpentBody { Amp = 0.8f };
+            for (float ph = 0f; ph < 7f; ph += 0.35f)
+            {
+                body.Phase = ph;
+                body.Pose(chain, dist, rad, a, posed);
+                float minZ = 9f, maxZ = -9f;
+                for (int i = 0; i < n; i++)
+                {
+                    var p = (Vector2)posed[i];
+                    Assert.IsFalse(a.Blocked(p, rad[i] * 0.98f), $"segment {i} in rock at {p}");
+                    if (p.x > 20.5f && p.x < 26.5f)
+                    {
+                        Assert.GreaterOrEqual(p.y, 15f + rad[i] - 0.01f, $"segment {i} lies on the top");
+                        Assert.LessOrEqual(p.y, 15f + rad[i] + 0.95f, $"segment {i} lies on the top, not hovering");
+                        minZ = Mathf.Min(minZ, posed[i].z); maxZ = Mathf.Max(maxZ, posed[i].z);
+                    }
+                    var box = SerpentBody.HitBox(posed[i], scale[i]);
+                    Assert.AreEqual(p.x, box.center.x, 1e-5f); Assert.AreEqual(p.y, box.center.y, 1e-5f);
+                }
+                Assert.Greater(maxZ - minZ, 0.3f, "it lies in loops, not a straight bar");
+            }
         }
     }
 }
