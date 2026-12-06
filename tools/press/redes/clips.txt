@@ -1,0 +1,12 @@
+# Clips verticales para redes (tools/press/redes.sh). Una línea por clip, en el orden de publicación sugerido:
+#   clip|encuadre|gancho es|gancho en|subtítulo es|subtítulo en
+# clip: tools/press/redes/<clip>.txt (planos en el formato de tools/press/trailer-planos.txt; el último, el título).
+# encuadre: x (px de la imagen 1920x1080) del borde izquierdo del recorte cuadrado de 1080, o claves "x@s" separadas por
+#   comas (s del montaje horizontal) entre las que el recorte se desliza; 420 = centrado.
+# gancho: arriba desde el primer fotograma ("\n" parte la línea); subtítulo: debajo de la raya, más pequeño.
+capataz|420|Haz que embista\ncontra el fuego|Bait him\ninto the fire|Jefe: El Capataz|Boss: The Foreman
+aguas|420|La piedra\nno flota|Stone\ndoesn't float|Aguas muertas|Dead Waters
+ahogado|420|Una rana gigante\nque no para quieta|A giant frog\nthat never sits still|Jefe: El Ahogado|Boss: The Drowned One
+curacion|420|Cada zona que curas\nvuelve a la vida|Every zone you heal\ncomes back to life|Purifica el mundo|Purify the world
+centinela|420|Sube a los pilares.\nCáele en la cabeza.|Climb the pillars.\nLand on his head.|Jefe: El Último Centinela|Boss: The Last Sentinel
+mundo|420|Baja al corazón\nde un planeta|Descend to the heart\nof a dying planet|10 zonas conectadas|10 connected zones

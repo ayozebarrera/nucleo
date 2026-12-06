@@ -1,0 +1,6 @@
+# Clip social: curar una zona; el agua turbia de los Lagos se aclara y salen los cristales, la ola de vida de la Grieta.
+musica|a|theme_lagos_viva|0|0.3|1.6|60
+plano|rs-cura-lagos|L3|@L|0.3|6.5|-|-nucleoBloomAt 1.0 -nucleoFeet 30,21 -nucleoPilot guion -nucleoGuion WalkTo:60
+plano|rs-cura-bosque|B6|@B|0.6|4|-|-nucleoBloomAt 0.9 -nucleoFeet 2,19 -nucleoPilot guion -nucleoGuion WalkTo:36
+plano|rs-cura-grieta|G4|@G|1.4|5|-|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 4,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:6.2,WalkTo:19.5
+titulo|rs-fin|||1.0|3.2|i0.3o0.8|

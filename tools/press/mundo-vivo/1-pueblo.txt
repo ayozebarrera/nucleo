@@ -1,0 +1,5 @@
+# Vídeo "vida del mundo" (tools/press/mundo-vivo.sh): la sala viva, sin el gólem ni HUD, con la cámara cruzándola de
+# izquierda a derecha a velocidad constante (-nucleoPaseo <s>, ZoneGame.Paseo.cs) un poco más cerca (-nucleoViewHeight 12).
+# Formato de tools/press/trailer-planos.txt; música de la zona, viva.
+musica|a|theme_grieta_viva|0|1.5|2.0|60
+plano|mv-p2|P2||1.0|26|i1.0o1.5|-nucleoPaseo 26 -nucleoViewHeight 12 -nucleoFeet 3,13

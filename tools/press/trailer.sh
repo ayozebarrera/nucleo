@@ -72,7 +72,8 @@ if [[ $SKIP -eq 0 ]]; then
           -nucleoRecord "$dir" "$rs" -nucleoRecordFrom "$from" ;;
       titulo)
         echo "titulo $name"
-        launch "$dir.log" -nucleoTitle -nucleoTitleNoMenu -nucleoTitleCentered -nucleoNoHud -nucleoRecord "$dir" "$rs" -nucleoRecordFrom "$from" ;;
+        tc=(-nucleoTitleCentered); [[ ${#ex[@]} -gt 0 ]] && tc=("${ex[@]}") # extra args replace the centring (e.g. "-": the title as players see it)
+        launch "$dir.log" -nucleoTitle -nucleoTitleNoMenu "${tc[@]}" -nucleoNoHud -nucleoRecord "$dir" "$rs" -nucleoRecordFrom "$from" ;;
     esac
     n=$(find "$dir" -name '*.jpg' | wc -l | tr -d ' ')
     echo "  $n frames"
