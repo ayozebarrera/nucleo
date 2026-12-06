@@ -196,6 +196,9 @@ namespace Nucleo.Movement
         public int facing;
         /// <summary>Standing on the ground; free to move (no action, climb, rest or scene pose owns the body).</summary>
         public bool grounded, free;
+        /// <summary>An action owns the body on top of the locomotion (a strike): no fidgets, and a turn is instant (the
+        /// hitboxes and the picture face the same way on the strike's first frame).</summary>
+        public bool acting;
         /// <summary>A takeoff this frame; whether it gets the crouch (a standing takeoff).</summary>
         public bool jumped, anticipate;
         /// <summary>A landing this frame and its speed (m/s); speed at which a landing looks fully heavy.</summary>
@@ -313,7 +316,7 @@ namespace Nucleo.Movement
             if (turnT >= 0f)
             {
                 turnT += dt;
-                if (VisualFacing != targetFacing && (turnT >= c.turn.outTime || !i.free))
+                if (VisualFacing != targetFacing && (turnT >= c.turn.outTime || !i.free || i.acting))
                 {
                     VisualFacing = targetFacing; Feet.Mirror();
                     if (turnT < c.turn.outTime) turnT = c.turn.outTime;
@@ -395,7 +398,7 @@ namespace Nucleo.Movement
                 int backFoot = Feet.feet[0].x <= Feet.feet[1].x ? 0 : 1;
                 float heel = I.shiftHeel * Mathf.Max(0f, sh), toesUp = -I.shiftHeel * 0.6f * Mathf.Max(0f, -sh);
                 if (backFoot == 0) { p.nearToe += heel; p.farToe += toesUp; } else { p.farToe += heel; p.nearToe += toesUp; }
-                Fidgets(dt, i.free && !holding && moveW < 0.02f && speed01 < 0.02f, ref p);
+                Fidgets(dt, i.free && !i.acting && !holding && moveW < 0.02f && speed01 < 0.02f, ref p);
 
                 // ---- locomotion: cycle body over the planted feet
                 float r = Feet.RunBlend, ph = Feet.Phase, m = moveW;

@@ -122,6 +122,8 @@ namespace Nucleo.Movement
         StoneGiant.GiantPose shown; bool hasPose;
         // Animation state: the locomotion layers (GolemAnimator), takeoff bookkeeping, climb cycle.
         GolemAnimator anim;
+        GolemCombat combat;
+        Vector3 drawnAt; int shudder = 1;
         float launchY; bool anticipate, animJumped, animLanded;
         float climbMove, climbW, climbSag;
         // Hand-over-hand grips (index 0 = front/near hand, 1 = back/far hand): a holding hand keeps a world height on the
@@ -137,7 +139,6 @@ namespace Nucleo.Movement
         /// <summary>Raised when a hand takes a new grip on a vine while climbing (for sound).</summary>
         public event Action ClimbGrip;
         const float PoseSharpness = 25f, PunchSharpness = 90f, TurnSharpness = 14f;
-        static readonly Vector2 PunchBack = new(-0.35f, 0.7f);
         // Deep water (design/zonas/lagos-turquesa.md § "El poder del Agua"): last firm floor, sink without AGUA, swim with it.
         readonly FirmFloor floor = new();
         Vector3 arrival;
@@ -178,7 +179,19 @@ namespace Nucleo.Movement
             transform.position = position;
             Motor.Velocity = Vector2.zero;
             anim?.Reset(Motor.Facing);
+            combat?.Reset();
         }
+
+        /// <summary>The combat animation layer (for QA and tests).</summary>
+        public GolemCombat Combat => combat;
+        /// <summary>Dying: the body collapses into a stone and takes no input (ZoneGame's death, until the respawn).</summary>
+        public bool Dying => combat != null && combat.Dying;
+        /// <summary>Seconds the death collapse plays before the game fades out (golem-anim.json combat.deathHold).</summary>
+        public float DeathHold => AnimConfig.combat.deathHold;
+        /// <summary>Death: collapses with the weight of stone and curls into a rock; input is ignored until the respawn.</summary>
+        public void BeginDeath() { combat?.Die(); Motor.Velocity = new Vector2(0f, Mathf.Min(0f, Motor.Velocity.y)); }
+        /// <summary>Respawn: starts curled as a stone and unfolds (moving hurries it; it never holds control).</summary>
+        public void BeginRespawn() { combat?.Respawn(); Invulnerable = 0f; }
 
         /// <summary>Swaps the motor tuning (vetas), keeping abilities; the giant is at rest when this is called.</summary>
         public void Reconfigure(GiantMotorConfig c)
@@ -196,6 +209,7 @@ namespace Nucleo.Movement
             input = source; giant = giantVisual; solid = solidMask; visualScale = scale;
             anim = new GolemAnimator(AnimConfig);
             anim.Reset(Motor.Facing);
+            combat = new GolemCombat(AnimConfig);
         }
 
         static GolemAnimConfig animConfig;
@@ -229,7 +243,7 @@ namespace Nucleo.Movement
                 if (wake) Resting = false;
                 inp = default;
             }
-            if (Sinking) inp = default;
+            if (Sinking || Dying) inp = default;
             if (Gathering) { inp.move = 0f; inp.jumpPressed = inp.jumpHeld = inp.punchPressed = inp.ramPressed = inp.chargeHeld = inp.throwPressed = false; }
             glow = Mathf.MoveTowards(glow, Resting ? 1f : 0f, dt * (Resting ? 1.2f : 2.5f));
             if (GlowMaterials != null) foreach (var m in GlowMaterials) m.SetFloat("_CrackGlow", Mathf.Max(Mathf.Max(glow, SceneGlow), GatherGlow));
@@ -243,6 +257,9 @@ namespace Nucleo.Movement
                 anticipate = groundedBefore && actionBefore != GiantAction.Climbing;
             }
             if (ev.HasFlag(GiantEvents.Landed) && actionBefore != GiantAction.Climbing) animLanded = true;
+            // A punch starts: the combat layer picks the strike (combo, air) on the motor's own timing.
+            if (Motor.Action == GiantAction.PunchWindup && actionBefore != GiantAction.PunchWindup)
+                combat.StartStrike(Motor.Grounded, config.punchWindup, config.punchActive);
             Vector2 push = Vector2.zero;
             if (Sinking)
             {
@@ -265,7 +282,7 @@ namespace Nucleo.Movement
 
             // Safe ground: grounded with both sides of the body over ground (not hanging off an edge), out of water.
             floor.Observe(Motor.Grounded, OverGround(-BodySize.x * 0.5f) && OverGround(BodySize.x * 0.5f), InWater, transform.position);
-            if (transform.position.y < KillY && floor.Point.HasValue) { Teleport(floor.Point.Value + Vector3.up * 0.05f); Respawned?.Invoke(); }
+            if (transform.position.y < KillY && floor.Point.HasValue) { Teleport(floor.Point.Value + Vector3.up * 0.05f); combat.Respawn(); Respawned?.Invoke(); }
 
             if (Motor.Action == GiantAction.StompFall && StompFoot != null)
             {
@@ -281,14 +298,15 @@ namespace Nucleo.Movement
             }
             if (ev.HasFlag(GiantEvents.Landed)) Landed?.Invoke(Motor.LastLandingSpeed, ev.HasFlag(GiantEvents.HeavyLanded));
             if (ev != GiantEvents.None) Stepped?.Invoke(ev);
-            if (ev.HasFlag(GiantEvents.PunchHitFrame)) DoPunch();
+            if (ev.HasFlag(GiantEvents.PunchHitFrame)) { combat.HitFrame(); DoPunch(); }
             if (ev.HasFlag(GiantEvents.RamStarted)) RamStarted?.Invoke();
             if (ev.HasFlag(GiantEvents.Purify))
             {
                 lastCharge = Motor.Charge;
                 Purified?.Invoke(giant.ImpactPoint, Motor.PurifyRadius, Motor.Charge);
             }
-            Animate(dt);
+            // Hitstop freezes the picture too (the hit frame itself is drawn first), with a shudder of the body.
+            if (wasInHitstop && Motor.Hitstop > 0f) Shudder(); else Animate(dt);
             if (agua != null && WaterQuery != null)
             {
                 // the torso is at the surface when the water reaches the chest but not the top of the head
@@ -318,6 +336,7 @@ namespace Nucleo.Movement
             Invulnerable = config.hurtInvulnerable;
             float dir = Mathf.Sign(transform.position.x - fromX); if (dir == 0) dir = -Motor.Facing;
             if (!(Gathering && SteadyHit != null && SteadyHit())) Motor.Knockback(new Vector2(dir * config.hurtKnockbackX, config.hurtKnockbackY));
+            combat?.Hurt(dir == -Motor.Facing); // thrown back by a hit from the front, forward by one from behind
             Hurt?.Invoke(amount);
             return true;
         }
@@ -377,7 +396,7 @@ namespace Nucleo.Movement
             bool any = false;
             foreach (var h in hits)
                 if (h.GetComponentInParent<IPunchable>() is IPunchable target && target.OnPunched(p, Motor.Facing)) any = true;
-            if (any) { Motor.RegisterHit(); PunchConnected?.Invoke(p); }
+            if (any) { Motor.RegisterHit(combat != null && combat.Heavy ? AnimConfig.combat.heavyHitstop : 0f); PunchConnected?.Invoke(p); }
             PunchResolved?.Invoke(p, any);
         }
 
@@ -387,11 +406,12 @@ namespace Nucleo.Movement
             var A = config.anim ?? new GiantAnimConfig();
             // The locomotion layers (GolemAnimator, Resources/golem-anim.json): idle, walk/run over planted feet, start,
             // stop and turn, takeoff, air, landing and follow-through. Actions, climbing and rests are layered on top.
-            bool free = Motor.Action == GiantAction.Free && !Resting && glow < 0.01f && SceneCurl < 0f && GatherCurl <= 0f && !Motor.Stomping;
+            bool striking = Motor.Action is GiantAction.PunchWindup or GiantAction.PunchActive or GiantAction.PunchRecover;
+            bool free = (Motor.Action == GiantAction.Free || striking) && !Dying && !Resting && glow < 0.01f && SceneCurl < 0f && GatherCurl <= 0f && !Motor.Stomping;
             var ai = new GolemAnimInput
             {
                 dt = dt, vx = Motor.Velocity.x, vy = Motor.Velocity.y, maxSpeed = config.maxSpeed, jumpSpeed = config.JumpSpeed,
-                scale = Mathf.Max(0.1f, visualScale), facing = Motor.Facing, grounded = Motor.Grounded, free = free,
+                scale = Mathf.Max(0.1f, visualScale), facing = Motor.Facing, grounded = Motor.Grounded, free = free, acting = striking,
                 jumped = animJumped, anticipate = anticipate, landed = animLanded, landSpeed = Motor.LastLandingSpeed,
                 heavyLookSpeed = A.heavyLookSpeed, rise = Mathf.Max(0f, transform.position.y - launchY),
                 crouchTime = A.jumpCrouchTime, releaseTime = A.jumpReleaseTime,
@@ -399,7 +419,10 @@ namespace Nucleo.Movement
             animJumped = animLanded = false;
             var p = anim.Step(ai);
             float holdY = anim.HoldY; bool snappy = anim.Snappy;
-            if (anim.Dust > 0f) Dust?.Invoke(transform.position, anim.Dust);
+            // Combat on top: the strike (taking the arms off the locomotion swing), the hurt flinch, death and respawn.
+            combat.Step(dt, Mathf.Abs(LastInput.move) > 0.3f || LastInput.jumpPressed, ref p);
+            float dust = Mathf.Max(anim.Dust, combat.Dust);
+            if (dust > 0f) Dust?.Invoke(transform.position, dust);
             // Facing: mirror the whole visual in x (the near arm stays on the camera side). The picture's facing lags the
             // motor's for the first half of a turnaround (the swing round); the hitboxes use the motor's at once.
             giant.transform.localScale = new Vector3(anim.VisualFacing * visualScale, visualScale, visualScale);
@@ -428,36 +451,7 @@ namespace Nucleo.Movement
             float at = Motor.ActionTime;
             switch (Motor.Action)
             {
-                case GiantAction.PunchWindup:
-                {
-                    // First 65 %: pull the fist back and up, lean back. Last 35 %: throw it, accelerating, so the fist
-                    // arrives exactly on the hit frame (end of the windup).
-                    float k = Mathf.Clamp01(at / config.punchWindup);
-                    if (k < 0.65f)
-                    {
-                        float a = Mathf.SmoothStep(0f, 1f, k / 0.65f);
-                        p.frontHand = Vector2.Lerp(p.frontHand, PunchBack, a);
-                        p.lean = Mathf.Lerp(p.lean, 8f, a); p.legSwing = -10f * a;
-                    }
-                    else
-                    {
-                        float a = (k - 0.65f) / 0.35f; a *= a;
-                        p.frontHand = Vector2.Lerp(PunchBack, StoneGiant.PunchHand, a);
-                        p.lean = Mathf.Lerp(8f, -20f, a); p.legSwing = Mathf.Lerp(-10f, 16f, a); p.crouch = -0.06f * a;
-                    }
-                    break;
-                }
-                case GiantAction.PunchActive:
-                    // Fist out, body lunged: holds while the hit lands.
-                    p.frontHand = StoneGiant.PunchHand; p.lean = -20f; p.legSwing = 16f; p.crouch = -0.06f;
-                    break;
-                case GiantAction.PunchRecover:
-                {
-                    float k = Mathf.SmoothStep(0f, 1f, at / config.punchRecover);
-                    p.frontHand = Vector2.Lerp(StoneGiant.PunchHand, p.frontHand, k);
-                    p.lean = Mathf.Lerp(-20f, p.lean, k); p.legSwing = Mathf.Lerp(16f, p.legSwing, k); p.crouch = Mathf.Lerp(-0.06f, p.crouch, k);
-                    break;
-                }
+                // PunchWindup / PunchActive / PunchRecover: the combat layer (GolemCombat, golem-anim.json combat).
                 case GiantAction.Charging:
                 {
                     // Concentrating: arms rise over the head, the core brightens (shake grows with the charge).
@@ -506,6 +500,7 @@ namespace Nucleo.Movement
                 float k = SceneCurl >= 0f ? Mathf.SmoothStep(0f, 1f, SceneCurl) : GatherCurl > 0f && !Resting ? Mathf.SmoothStep(0f, 1f, GatherCurl) : Mathf.SmoothStep(0f, 1f, Resting ? Mathf.Min(1f, restT * 1.6f) : glow);
                 CurlInto(ref p, k);
             }
+            if (combat.Curl > 0f) { CurlInto(ref p, combat.Curl); snappy |= combat.Dying && combat.Curl < 1f; }
             // Critically damped blend towards the wanted pose: no snaps between states, still fast (~40 ms).
             bool punching = Motor.Action == GiantAction.PunchWindup || Motor.Action == GiantAction.PunchActive;
             float b = 1f - Mathf.Exp(-dt * (punching || snappy ? PunchSharpness : PoseSharpness));
@@ -530,7 +525,7 @@ namespace Nucleo.Movement
             shown.frontShoulder = Vector2.Lerp(shown.frontShoulder, p.frontShoulder, b);
             shown.backShoulder = Vector2.Lerp(shown.backShoulder, p.backShoulder, b);
             // Planted feet come straight from the planter: smoothing them would drag them along the ground.
-            bool feetDirect = anim.FeetPlanted && free && !Motor.WallSliding;
+            bool feetDirect = anim.FeetPlanted && free && !Motor.WallSliding && combat.Curl <= 0f;
             float fb = feetDirect ? 1f : b;
             shown.nearFoot = Vector2.Lerp(shown.nearFoot, p.nearFoot, fb);
             shown.farFoot = Vector2.Lerp(shown.farFoot, p.farFoot, fb);
@@ -542,14 +537,14 @@ namespace Nucleo.Movement
             float tw = Mathf.SmoothStep(0f, 1f, climbW);
             // Sliding down a wall the hunched back would sink into the rock: the visible body stands off it a little.
             float wallOff = A.wallSlideOffset * fs * Mathf.SmoothStep(0f, 1f, wallW) / ls;
-            giant.transform.localPosition = visualBase + new Vector3(climbShift.x * vs * fs * tw + wallOff, (holdY - SinkDepth) / ls, climbShift.y * vs * tw);
+            giant.transform.localPosition = drawnAt = visualBase + new Vector3(climbShift.x * vs * fs * tw + wallOff, (holdY - SinkDepth) / ls, climbShift.y * vs * tw);
             var drawn = shown;
             drawn.turn -= anim.TurnYaw; // the turnaround swing (already eased, not smoothed again)
             giant.Apply(drawn);
             giant.StepMoss(dt);
-            DimCore(sink != null ? sink.Glow : 1f);
+            DimCore((sink != null ? sink.Glow : 1f) * combat.Core);
             // Invulnerable after a hit: the body blinks (hard on/off, reads at the pixel scale).
-            bool visible = Invulnerable <= 0f || Mathf.Repeat(Invulnerable * A.hurtBlinkRate, 1f) < 0.5f;
+            bool visible = Invulnerable <= 0f || Dying || Mathf.Repeat(Invulnerable * A.hurtBlinkRate, 1f) < 0.5f;
             if (visible != shownVisible)
             {
                 shownVisible = visible;
@@ -559,13 +554,18 @@ namespace Nucleo.Movement
         }
         Renderer[] renderers; bool shownVisible = true;
 
-        // Curled into a stone by k (0 as given .. 1 fully curled): knees in, arms wrapped, head down.
-        static void CurlInto(ref StoneGiant.GiantPose p, float k)
+        // Frozen in hitstop: the pose holds and the body shudders in place (translation only), harder on a heavy strike.
+        void Shudder()
         {
-            p.lean = Mathf.Lerp(p.lean, -48f, k); p.crouch = Mathf.Lerp(p.crouch, -0.55f, k); p.legSwing = Mathf.Lerp(p.legSwing, 0f, k);
-            p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(0.55f, -0.95f), k);
-            p.backHand = Vector2.Lerp(p.backHand, new Vector2(0.35f, -0.95f), k);
+            if (giant == null || !hasPose) return;
+            var T = AnimConfig.combat;
+            float amp = (combat != null && combat.Heavy ? T.heavyShake : T.hitShake) / Mathf.Max(1e-4f, transform.lossyScale.x);
+            shudder = -shudder;
+            giant.transform.localPosition = drawnAt + new Vector3(amp * shudder, 0f, 0f);
         }
+
+        // Curled into a stone by k (0 as given .. 1 fully curled): the shared curl (GolemCurl, golem-anim.json curl).
+        static void CurlInto(ref StoneGiant.GiantPose p, float k) => GolemCurl.Apply(ref p, k, AnimConfig.curl);
 
         static StoneGiant.GiantPose Blend(StoneGiant.GiantPose a, StoneGiant.GiantPose b, float t) => StoneGiant.GiantPose.Lerp(a, b, t);
 

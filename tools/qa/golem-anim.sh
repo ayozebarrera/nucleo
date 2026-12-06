@@ -5,17 +5,17 @@
 # Batch 1 of the golem animation pass (production/qa/evidence/golem-anim/plan.md).
 #
 # Usage: tools/qa/golem-anim.sh --tag antes|despues [--app <Nucleo.app>] [--only a,b] [--plan <file>]
-#        tools/qa/golem-anim.sh --compare antes despues [--only a,b]
+#        tools/qa/golem-anim.sh --compare antes despues [--only a,b] [--cropx <left px of the 960 px window, default 480>]
 # Plan lines: name|room|keys|from (s)|seconds|extra args   (keys: comma list or @G/@B/... as in trailer.sh)
 # Videos go to production/qa/evidence/golem-anim/<tag>-<name>.mp4 and comparar-<name>.mp4; frames to Builds/golem-anim
 # (deleted after encoding). Emits files only; it never judges them.
 set -euo pipefail
 export LC_ALL=C
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APP="$ROOT/Builds/macOS-test/Nucleo.app"; PLAN="$ROOT/tools/qa/golem-anim-planos.txt"; TAG=""; ONLY=""; CMP=()
+APP="$ROOT/Builds/macOS-test/Nucleo.app"; PLAN="$ROOT/tools/qa/golem-anim-planos.txt"; TAG=""; ONLY=""; CMP=(); CX=480
 OUT="$ROOT/production/qa/evidence/golem-anim"; FF=/opt/homebrew/bin/ffmpeg
 while [[ $# -gt 0 ]]; do case "$1" in
-  --app) APP="$2"; shift;; --tag) TAG="$2"; shift;; --only) ONLY="$2"; shift;; --plan) PLAN="$2"; shift;;
+  --app) APP="$2"; shift;; --tag) TAG="$2"; shift;; --only) ONLY="$2"; shift;; --plan) PLAN="$2"; shift;; --cropx) CX="$2"; shift;;
   --compare) CMP=("$2" "$3"); shift 2;;
   *) echo "unknown argument $1" >&2; exit 1;;
 esac; shift; done
@@ -36,7 +36,7 @@ if [[ ${#CMP[@]} -eq 2 ]]; then
     [[ -z "$name" || "$name" == \#* ]] && continue; wanted "$name" || continue
     [[ -f "$OUT/$A-$name.mp4" && -f "$OUT/$B-$name.mp4" ]] || { echo "comparar $name: missing a side"; continue; }
     "$FF" -nostdin -loglevel error -y -i "$OUT/$A-$name.mp4" -i "$OUT/$B-$name.mp4" -i "$LBL/a.png" -i "$LBL/b.png" -filter_complex \
-      "[0:v]crop=960:1080:480:0[l];[1:v]crop=960:1080:480:0[r];[l][2:v]overlay=0:24[l2];[r][3:v]overlay=0:24[r2];[l2][r2]hstack=inputs=2,format=yuv420p[v]" \
+      "[0:v]crop=960:1080:$CX:0[l];[1:v]crop=960:1080:$CX:0[r];[l][2:v]overlay=0:24[l2];[r][3:v]overlay=0:24[r2];[l2][r2]hstack=inputs=2,format=yuv420p[v]" \
       -map "[v]" -c:v libx264 -preset slow -crf 20 -tune animation -r 30 -shortest "$OUT/comparar-$name.mp4"
     echo "comparar-$name.mp4"
   done < "$PLAN"

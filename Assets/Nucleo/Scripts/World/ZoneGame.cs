@@ -556,6 +556,10 @@ namespace Nucleo.World
             foreach (var t in ArgValue("-nucleoShopBuy", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) shopBuyAt.Add(float.Parse(t, CultureInfo.InvariantCulture));
             config = loadout.ApplyTo(baseConfig);
             if (int.TryParse(ArgValue("-nucleoHealth", ""), out int hp)) state.health = Mathf.Clamp(hp, 1, state.maxHealth);
+            // QA (tools/qa/golem-anim.sh): where a death wakes, "room,x,y" in world metres, so the respawn is on camera.
+            if (ArgValue("-nucleoSaveAt", "").Split(',') is { Length: 3 } sa && float.TryParse(sa[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float sx)
+                && float.TryParse(sa[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float sy))
+            { state.saveRoom = sa[0]; state.saveX = sx; state.saveY = sy; }
 
             sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional; sun.color = Hex("fff1d6"); sun.intensity = 1.2f;
@@ -2188,10 +2192,15 @@ namespace Nucleo.World
             Debug.Log("[Zone] died; back to " + state.saveRoom);
             if (route != null) RouteFail($"muerte en {room.Def.id}");
             if (nav != null) Debug.Log($"[Mundo] muerte en {room.Def.id}");
+            // The golem collapses with the weight of stone and curls into a rock before the fade (golem-anim.json
+            // combat.deathHold), then unfolds where he wakes.
+            giant.BeginDeath();
+            for (float t = 0; t < giant.DeathHold; t += Time.deltaTime) yield return null;
             for (float t = 0; t < 0.6f; t += Time.deltaTime) { fade = t / 0.6f; yield return null; }
             state.health = loadout.MaxHealth;
             core?.FillToMax();
             LoadRoom(state.saveRoom, null, new Vector2(state.saveX, state.saveY));
+            giant.BeginRespawn();
             for (float t = 0; t < 0.4f; t += Time.deltaTime) { fade = 1f - t / 0.4f; yield return null; }
             fade = 0f;
             dying = false;

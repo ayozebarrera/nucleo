@@ -181,6 +181,59 @@ namespace Nucleo.Movement
         public float effortCore = 0.35f, effortFade = 0.8f;
     }
 
+    /// <summary>One strike of the combo (or the air strike): three key poses on the motor's own punch timing. The
+    /// anticipation lives inside the windup (never added latency), the hit pose holds through the active frames, and the
+    /// follow-through and settle run on after the motor has handed control back (they overlap with moving, jumping or
+    /// the next strike).</summary>
+    [Serializable]
+    public sealed class StrikeData
+    {
+        /// <summary>Name (for QA logs) and its key poses: cocked, connecting, carried through.</summary>
+        public string name = "", wind = "", hit = "", follow = "";
+        /// <summary>Fraction of the windup spent cocking (the rest is the throw, accelerating into the hit frame).</summary>
+        public float windShare = 0.55f;
+        /// <summary>Seconds from the hit pose to the follow-through after the active frames, then back to rest.</summary>
+        public float followIn = 0.06f, settle = 0.22f;
+        /// <summary>A heavy strike: longer hitstop when it connects, a dust puff at the plant, more effort on the core.</summary>
+        public bool heavy;
+    }
+    /// <summary>Combat: the three-hit combo, the air strike, hitstop, hurt and death (the respawn is the shared
+    /// <see cref="CurlTuning"/> unfolding).</summary>
+    [Serializable]
+    public sealed class CombatTuning
+    {
+        /// <summary>The combo strikes in order (a press within <see cref="chainWindow"/> of the last hit frame goes on to
+        /// the next; after the last one it starts again) and the strike thrown in the air.</summary>
+        public StrikeData[] combo = Array.Empty<StrikeData>();
+        public StrikeData air = new();
+        /// <summary>Seconds after a hit frame in which the next press chains to the next strike.</summary>
+        public float chainWindow = 0.4f;
+        /// <summary>Hitstop (s) of a heavy strike that connects (the light ones keep the motor's), and the shudder of the
+        /// body while frozen (metres, alternating each frame; translation only).</summary>
+        public float heavyHitstop = 0.07f, hitShake = 0.03f, heavyShake = 0.06f;
+        /// <summary>Hurt: poses for a hit from the front (thrown back) and from behind (thrown forward), how fast the
+        /// flinch arrives (s) and how long it takes to fade (s). Only the picture: control is the motor's stun.</summary>
+        public string hurtFront = "hurtFront", hurtBack = "hurtBack";
+        public float hurtIn = 0.04f, hurtTime = 0.3f;
+        /// <summary>Death: the collapse clip, when the body starts curling into a stone and when it is curled (s), when it
+        /// hits the ground (dust), and how long the game waits before the fade (s).</summary>
+        public string death = "death";
+        public float deathCurlFrom = 0.32f, deathCurled = 0.62f, deathThud = 0.5f, deathHold = 0.3f;
+    }
+    /// <summary>The golem curled into a stone (<see cref="GolemCurl"/>): the one curled pose shared by the rest, the stomp
+    /// tuck, death and respawn, and the one unfolding out of it.</summary>
+    [Serializable]
+    public sealed class CurlTuning
+    {
+        /// <summary>The curled pose (absolute: lean in degrees, drop and hand targets in model units, head nod).</summary>
+        public float lean = -48f, crouch = -0.55f, headPitch = 16f;
+        public Vector2 frontHand = new(0.55f, -0.95f), backHand = new(0.35f, -0.95f);
+        /// <summary>The unfolding clip, when the stone has opened (s), and how much faster it plays when the player is
+        /// already moving.</summary>
+        public string uncurl = "uncurl";
+        public float open = 0.42f, fast = 3f;
+    }
+
     /// <summary>
     /// The playable golem's animation data (Resources/golem-anim.json): layered, keyed poses with easing, and the
     /// numbers of the procedural layers (stride, breath, landing...). Read by <see cref="GolemAnimator"/>; the batch plan
@@ -195,6 +248,8 @@ namespace Nucleo.Movement
         public LandTuning land = new();
         public TurnTuning turn = new();
         public SecondaryTuning secondary = new();
+        public CombatTuning combat = new();
+        public CurlTuning curl = new();
         public NamedPose[] poses = Array.Empty<NamedPose>();
         public AnimClip[] clips = Array.Empty<AnimClip>();
 
@@ -207,6 +262,7 @@ namespace Nucleo.Movement
             var c = string.IsNullOrEmpty(json) ? new GolemAnimConfig() : JsonUtility.FromJson<GolemAnimConfig>(json) ?? new GolemAnimConfig();
             c.idle ??= new IdleTuning(); c.loco ??= new LocoTuning(); c.air ??= new AirTuning(); c.land ??= new LandTuning();
             c.turn ??= new TurnTuning(); c.secondary ??= new SecondaryTuning();
+            c.combat ??= new CombatTuning(); c.curl ??= new CurlTuning(); c.combat.combo ??= Array.Empty<StrikeData>(); c.combat.air ??= new StrikeData();
             c.poses ??= Array.Empty<NamedPose>(); c.clips ??= Array.Empty<AnimClip>(); c.idle.fidgets ??= Array.Empty<string>();
             foreach (var k in c.clips) k.keys ??= Array.Empty<ClipKey>();
             return c;
@@ -226,6 +282,13 @@ namespace Nucleo.Movement
         {
             if (byName == null) { byName = new Dictionary<string, NamedPose>(); foreach (var p in poses) if (p != null) byName[p.name] = p; }
             return byName;
+        }
+
+        void StrikeErrors(StrikeData k, List<string> e)
+        {
+            foreach (var n in new[] { k.wind, k.hit, k.follow }) if (!HasPose(n)) e.Add($"strike {k.name}: missing pose '{n}'");
+            if (k.windShare <= 0f || k.windShare >= 1f) e.Add($"strike {k.name}: windShare must be inside 0..1");
+            if (k.settle <= 0f || k.followIn < 0f) e.Add($"strike {k.name}: followIn >= 0 and settle > 0");
         }
 
         /// <summary>The clip named <paramref name="name"/>, or null.</summary>
@@ -255,6 +318,15 @@ namespace Nucleo.Movement
             foreach (var n in GolemAnimator.RequiredPoses) if (!HasPose(n)) e.Add($"missing pose {n}");
             if (loco.dutyRun <= 0f || loco.dutyWalk >= 1f || loco.dutyRun > loco.dutyWalk) e.Add("loco: duties must be 0 < run <= walk < 1");
             if (loco.strideBase <= 0f || loco.strideMax < loco.strideBase) e.Add("loco: stride must be 0 < base <= max");
+            var C = combat;
+            foreach (var k in C.combo) StrikeErrors(k, e);
+            if (C.combo.Length > 0) StrikeErrors(C.air, e);
+            if (C.combo.Length > 0)
+            {
+                foreach (var n in new[] { C.hurtFront, C.hurtBack }) if (!HasPose(n)) e.Add($"combat: missing pose {n}");
+                foreach (var n in new[] { C.death, curl.uncurl }) if (Clip(n) == null) e.Add($"missing clip {n}");
+                if (C.deathCurled <= C.deathCurlFrom) e.Add("combat: deathCurled must come after deathCurlFrom");
+            }
             if (idle.shiftMax < idle.shiftMin || idle.fidgetMax < idle.fidgetMin) e.Add("idle: ranges must be min <= max");
             return e;
         }
