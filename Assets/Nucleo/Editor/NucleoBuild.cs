@@ -17,7 +17,7 @@ namespace Nucleo.EditorTools
     public static class NucleoBuild
     {
         /// <summary>Output bundle, relative to the project root.</summary>
-        public const string OutputPath = "Builds/macOS/Nucleo.app";
+        public const string OutputPath = "Builds/macOS/Heart of Tellur.app";
         /// <summary>The visual-test scene.</summary>
         public const string ScenePath = "Assets/Scenes/VisualTest.unity";
         /// <summary>The movement prototype scene (first in the build: what a double click opens).</summary>

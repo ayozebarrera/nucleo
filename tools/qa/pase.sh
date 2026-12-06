@@ -14,13 +14,13 @@
 #
 # Usage: tools/qa/pase.sh [--antes <dir>] [--app-antes <Nucleo.app>] [--out <dir>] [--sin-build] [--sin-tests]
 #   --antes      a gallery already captured as "before" (skips capturing it)
-#   --app-antes  the player for the "before" gallery (default: the main checkout's Builds/macOS/Nucleo.app)
+#   --app-antes  the player for the "before" gallery (default: the main checkout's Builds/macOS/Heart of Tellur.app)
 #   --out        default Builds/pase-<date-time>
 #   --sin-build / --sin-tests   skip steps 3 / 2 (to re-run only the captures)
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 MAIN="$(cd "$(git -C "$ROOT" rev-parse --git-common-dir)/.." && pwd)"   # the main checkout (worktrees share it)
-ANTES=""; APP_ANTES="$MAIN/Builds/macOS/Nucleo.app"; OUT="$ROOT/Builds/pase-$(date +%Y%m%d-%H%M)"; BUILD=1; TESTS=1
+ANTES=""; APP_ANTES="$MAIN/Builds/macOS/Heart of Tellur.app"; OUT="$ROOT/Builds/pase-$(date +%Y%m%d-%H%M)"; BUILD=1; TESTS=1
 while [[ $# -gt 0 ]]; do case "$1" in
   --antes) ANTES="$2"; shift;; --app-antes) APP_ANTES="$2"; shift;; --out) OUT="$2"; shift;;
   --sin-build) BUILD=0;; --sin-tests) TESTS=0;; *) echo "unknown arg $1"; exit 2;;
