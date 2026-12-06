@@ -1082,6 +1082,7 @@ namespace Nucleo.World
             var def = FindRoom(id) ?? zone.rooms[0];
             // the friend's camp is set up once the golem has left G1 the first time (prologo-escena.md, "Para programación")
             if (!storySet) Nucleo.Gameplay.Camp.OnRoomEntered(state, def.id);
+            if (!storySet) Orin.OnRoomEntered(state, def.id); // back at the camp after his first words: he can say his name
             enteredBy = door;
             groundTrail.Clear(); amberChunk = null; // the old chunk goes with the old room
             // Off at once (Destroy waits for the end of the frame): the old room's colliders must not catch anything of the new one.
@@ -2382,6 +2383,7 @@ namespace Nucleo.World
             giant.InputLocked = false; sceneLock = false;
             var data = choice == EndingChoice.Survive ? endingBData : endingData;
             var script = StoryText.Localize(StoryScript.FromJson(data != null ? data.text : null), Loc.T);
+            script.speaker = Orin.Label(state, script.speaker); // a run that never heard his name: no name in the ending either
             if (!Cinema.Shown) Cinema = new Letterbox(script.letterbox); // already in when the choice was made in play
             story.Init(this, script, false, EndingSceneEnded);
             giant.ScriptInput = story.GiantInput;
@@ -3164,10 +3166,14 @@ namespace Nucleo.World
             float w = Mathf.Round(Mathf.Min(W - 40f, 440f)), h = 64f, x = Mathf.Round((W - w) / 2f), y = Mathf.Round(H - h - 10f);
             PixelUi.DrawFrame(new Rect(x, y, w, h), PixelUi.Frame.Panel, 5);
             // The speaker's name on a lit slab over the top edge.
-            string speaker = Loc.Or(DataText.SpeakerKey(Loc.FriendDialogue), dialogue.speaker);
-            int nw = PixelUi.Measure(speaker) + 16;
-            PixelUi.DrawFrame(new Rect(x + 14, y - 8, nw, 17), PixelUi.Frame.SlabLit, 9);
-            PixelUi.Text(x + 22, y - 5, speaker, PixelUi.AmberLight);
+            // No name until he has introduced himself (Orin).
+            string speaker = Orin.Label(state, Loc.Or(DataText.SpeakerKey(Loc.FriendDialogue), dialogue.speaker));
+            if (speaker.Length > 0)
+            {
+                int nw = PixelUi.Measure(speaker) + 16;
+                PixelUi.DrawFrame(new Rect(x + 14, y - 8, nw, 17), PixelUi.Frame.SlabLit, 9);
+                PixelUi.Text(x + 22, y - 5, speaker, PixelUi.AmberLight);
+            }
             PixelUi.TextWrapped(new Rect(x + 14, y + 14, w - 28, h - 26), line, PixelUi.Bone, 1, shown, lineGap: 2);
             PixelUi.TextRight(x + w - 24, y + h - 17, Loc.T("hud.dialogue.next", ControlKeys.Label(GameAction.Interact)), PixelUi.Dim);
             // Continue: a blinking amber arrow once the line is fully written.

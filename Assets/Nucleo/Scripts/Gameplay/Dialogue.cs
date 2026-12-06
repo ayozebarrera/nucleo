@@ -17,6 +17,8 @@ namespace Nucleo.Gameplay
         public bool once;
         /// <summary>Key given when said (e.g. LEER after deciphering the inscription).</summary>
         public string giveKey;
+        /// <summary>World flag set when said (e.g. "orin:presentado" after the friend gives his name). Empty: none.</summary>
+        public string setFlag;
         /// <summary>A "camp" entry (memories, jars, new requests; campamento-y-peticiones.md § 5 rule 6): at most
         /// <see cref="DialogueDef.maxPacedPerVisit"/> of these are said per visit; the rest wait for the next one.</summary>
         public bool paced;
@@ -77,7 +79,39 @@ namespace Nucleo.Gameplay
         public static bool Said(DialogueEntry e, GameState state)
         {
             state.SetFlag("dlg:" + e.id);
+            if (!string.IsNullOrEmpty(e.setFlag)) state.SetFlag(e.setFlag);
             return !string.IsNullOrEmpty(e.giveKey) && state.Give(e.giveKey);
+        }
+    }
+
+    /// <summary>
+    /// The friend's name (design/narrativa/campamento-y-peticiones.md, "Orin y Musgo"): until he introduces himself at
+    /// the camp his lines carry no name; from then on, "Orin". He does it on a return to G1 after his first words
+    /// ("hola"): <see cref="OnRoomEntered"/> marks that return and the entry "presentacion" of amigo.json sets
+    /// <see cref="IntroducedFlag"/> when said. Both flags are saved with the rest of the world flags.
+    /// </summary>
+    public static class Orin
+    {
+        /// <summary>Set once the friend has given his name (the entry "presentacion" of amigo.json).</summary>
+        public const string IntroducedFlag = "orin:presentado";
+        /// <summary>Set when the golem comes back to G1 after the friend's first words: the introduction can come.</summary>
+        public const string BackFlag = "orin:volvio";
+        /// <summary>The camp room, where the friend stays.</summary>
+        public const string CampRoom = "G1";
+        /// <summary>Id of the introduction entry and of the friend's first words.</summary>
+        public const string IntroEntry = "presentacion", FirstEntry = "hola";
+
+        /// <summary>True once the friend has said his name.</summary>
+        public static bool Introduced(GameState state) => state != null && state.Flag(IntroducedFlag);
+
+        /// <summary>The name over the friend's lines: <paramref name="name"/> once introduced, else empty (no label).</summary>
+        public static string Label(GameState state, string name) => Introduced(state) ? name ?? "" : "";
+
+        /// <summary>The golem entered <paramref name="roomId"/> in play: entering G1 after a visit in which the friend
+        /// already said "hola" is a return.</summary>
+        public static void OnRoomEntered(GameState state, string roomId)
+        {
+            if (state != null && roomId == CampRoom && state.Flag("dlg:" + FirstEntry)) state.SetFlag(BackFlag);
         }
     }
 }

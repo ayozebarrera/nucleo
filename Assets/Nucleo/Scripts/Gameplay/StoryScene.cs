@@ -13,8 +13,9 @@ namespace Nucleo.Gameplay
     [Serializable]
     public sealed class StoryScript
     {
-        /// <summary>Name over the dialogue box (as in amigo.json).</summary>
-        public string speaker = "Tu amigo";
+        /// <summary>Name over the friend's lines (a loc key in the data). Empty: no name, as before he introduces himself
+        /// (the prologue); the ending uses "Orin" (<see cref="Orin"/>).</summary>
+        public string speaker = "";
         /// <summary>A line stays on screen <c>lineBase + linePerChar × characters</c> seconds (auto-advance).</summary>
         public float lineBase = 1.2f, linePerChar = 0.07f;
         /// <summary>Skip: seconds to hold, seconds at the start when it cannot be skipped, seconds the bar lingers after
@@ -134,8 +135,8 @@ namespace Nucleo.Gameplay
         public float giantX = 22f, friendX = 24.5f;
         /// <summary>The friend's three lines (loc keys) and the speaker's name.</summary>
         public string[] lines = Array.Empty<string>();
-        /// <summary>Speaker (loc key).</summary>
-        public string speaker = "loc:prologue.speaker";
+        /// <summary>Speaker (loc key). Empty: the friend has not said his name yet (<see cref="Orin"/>).</summary>
+        public string speaker = "";
         /// <summary>Fade from black, the friend turns round, the least a line stays before the button moves it on.</summary>
         public float fadeIn = 0.6f, turnAt = 1f, lineMin = 1.2f;
         /// <summary>The lantern: the throw's flight, the delay to the far landing and the light coming up, its x landing.</summary>

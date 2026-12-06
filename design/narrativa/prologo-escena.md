@@ -29,7 +29,8 @@
   Avance automático tras 8 s sin pulsar: **apagado por defecto** (perilla de ajuste) **(propuesta)**.
 - **Saltar:** mantener cualquier tecla o botón **1 s** (`SkipHold`, placa "Mantén para saltar", igual que hoy; no en
   el primer segundo). Lleva directamente al borde con control (ver "Saltar").
-- **Quién habla:** el gólem nunca. El amigo ("Tu amigo"). Por primera vez hablan **dos humanos del laboratorio**
+- **Quién habla:** el gólem nunca. El amigo, sin nombre en pantalla (aún no se ha presentado; se llama Orin y lo dice
+  en el campamento, `campamento-y-peticiones.md` § 6.4; las marcas "Tu amigo" de abajo son solo de guion). Por primera vez hablan **dos humanos del laboratorio**
   (nombre en la caja: "Científico" / "Científica"), solo en las viñetas 2 y 6.
 - **Luz:** se reutilizan las luces por sala ya decididas: P1 noche de luna, P1 de día (fría, la de los estudios), P1 al
   atardecer (ventana naranja), P2 atardecer verde, P3 final del atardecer / hora azul. Sin variantes nuevas.

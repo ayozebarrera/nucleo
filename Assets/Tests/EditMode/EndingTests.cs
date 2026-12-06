@@ -289,14 +289,14 @@ namespace Nucleo.Tests.EditMode
         [Test]
         public void Localize_ReplacesLocKeysOfLinesSpeakerAndCredits_AndLeavesPlainText()
         {
-            var lookup = new Dictionary<string, string> { ["a"] = "Hola", ["who"] = "Tu amigo", ["h"] = "Música" };
+            var lookup = new Dictionary<string, string> { ["a"] = "Hola", ["who"] = "Orin", ["h"] = "Música" };
             var s = new StoryScript
             {
                 speaker = "loc:who",
                 shots = new[] { new StoryShot { cues = new[] { new StoryCue { who = "line", text = "loc:a" }, new StoryCue { who = "sound", text = "loc:a" }, new StoryCue { who = "line", text = "Tal cual." } } } },
             };
             StoryText.Localize(s, k => lookup[k]);
-            Assert.AreEqual("Tu amigo", s.speaker);
+            Assert.AreEqual("Orin", s.speaker);
             Assert.AreEqual("Hola", s.shots[0].cues[0].text);
             Assert.AreEqual("loc:a", s.shots[0].cues[1].text); // clip names are never looked up
             Assert.AreEqual("Tal cual.", s.shots[0].cues[2].text);
