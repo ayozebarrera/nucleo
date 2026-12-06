@@ -192,7 +192,7 @@
 ## 5. Decisiones abiertas
 
 - **[DECIDIDO 2026-12-06]** El juego se llama **Heart of Tellur**, también por dentro: productName, la app (`Heart of Tellur.app`) y los scripts que la lanzan. Las partidas guardadas no hace falta migrarlas (el desarrollador solo jugó las primeras salas). El código sigue en el namespace `Nucleo` y el repo no cambia. Se hace al terminar la tanda actual; antes, comprobar que el nombre está libre (Steam, itch.io, marcas).
-- **[DECIDIDO 2026-12-06]** El amigo se llama **Orin**. Hasta que se presenta, sus diálogos van sin etiqueta. Se presenta en G1 en una de sus primeras vueltas ("Ah, por cierto… nunca te lo dije. Me llamo Orin."), una sola vez; desde entonces su nombre aparece en diálogos, final y logros (ES/EN). Va en la próxima tanda de agentes.
+- **[DECIDIDO 2026-12-06]** El amigo se llama **Orin**. Hasta que se presenta, sus diálogos van sin etiqueta. Se presenta en G1 en una de sus primeras vueltas ("Ah, por cierto… nunca te lo dije. Me llamo Orin."), una sola vez; desde entonces su nombre aparece en diálogos, final y logros (ES/EN). Va en la próxima tanda de agentes. Al presentarse le pone nombre al gólem: **Musgo** (por el musgo de su cabeza; en inglés **Moss**, para que el juego de palabras funcione): "Me llamo Orin. ¿Y tú? … Ya, no hablas. Con ese musgo en la cabeza… te llamaré Musgo." Orin lo usa de vez en cuando en sus frases; no sale en la interfaz.
 - **[decide el desarrollador]** Logros: cerrada la lista de 29 (una sola rejilla, sin categorías). Falta decidir si hay más.
 
 - Mundo vivo, preguntas decididas el 2026-12-05 (en `mundo-vivo.md`):
