@@ -3,8 +3,9 @@
 # Each clip of tools/press/redes/clips.txt is a shot list in the trailer's format (tools/press/redes/<clip>.txt): the
 # trailer's tool records it (hidden, muted, no HUD) and edits it at 1920x1080 with the game's music and sounds; this
 # script then lays it out for a phone: a 1080x1080 window of the frame at 1:1 (the game's pixels untouched; it can slide,
-# see clips.txt) over a blurred copy of itself, the hook line from the first frame above it and the game's name under
-# it, both in the game's own lettering (tools/press/rotulo.py), and the title screen at the end with "en desarrollo".
+# see clips.txt) over a blurred copy of itself, the hook line from the first frame above it in the game's own lettering
+# (tools/press/rotulo.py), the game's logo under it (production/press/itch/logo.png, the transparent "Ambar vivo" logo of
+# tools/art/logo2d.py --press), and at the end the title screen (the game draws the logo) with "en desarrollo".
 # The shots carry no text, so one recording serves both languages; only the lettering changes.
 #
 # Usage: tools/press/redes.sh [--app <Nucleo.app>] [--only <clip,clip>] [--lang es,en] [--rerecord] [--keep]
@@ -26,6 +27,9 @@ esac; shift; done
 WORK="$ROOT/Builds/press-tmp"; FRAMES="$WORK/frames"; RW="$WORK/redes"; OUTD="$ROOT/production/press/redes/reels"
 mkdir -p "$RW" "$OUTD"
 [[ -x "$PYA" ]] || { echo "no numpy python at $PYA (set NUCLEO_AUDIO_PY)"; exit 1; }
+LOGO="$ROOT/production/press/itch/logo.png"; LOGO_W=600; LOGO_Y=1488 # under the square (which ends at y 1500)
+[[ -f "$LOGO" ]] || { echo "no logo at $LOGO (tools/art/logo2d.py --press production/press/itch)"; exit 1; }
+"$FF" -nostdin -loglevel error -y -i "$LOGO" -vf "scale=$LOGO_W:-2:flags=lanczos,format=rgba" "$RW/logo.png"
 
 # x expression for ffmpeg's crop: "420" or "420@0,300@6.5,420@9" (linear between keys, held outside them)
 crop_expr() {
@@ -82,14 +86,13 @@ while IFS='|' read -r day clip crop hook_es hook_en sub_es sub_en; do
   for L in "${langs[@]}"; do
     if [[ "$L" == es ]]; then hook="$hook_es"; sub="$sub_es"; dev="En desarrollo"; else hook="$hook_en"; sub="$sub_en"; dev="In development"; fi
     letter "$RW/$clip-$L-hook.png" 1040 title 7 6 5 -- "$hook" "gap:18" "rule:6" "gap:18" "bone:4:$sub"
-    letter "$RW/$clip-$L-name.png" 1040 title 5 4 -- "HEART OF TELLUR"
     letter "$RW/$clip-$L-dev.png" 1040 title 6 5 -- "$dev"
     hh=$(pngh "$RW/$clip-$L-hook.png"); hy=$(( 400 - hh )); [[ $hy -lt 110 ]] && hy=110
     O="$OUTD/d$day-$clip-$L.mp4"
     # bg: the frame blown up to fill the phone, blurred and dimmed; fg: the square window at 1:1 at y 420;
-    # hook above until the end card, the name under it, then "en desarrollo" under the title screen.
+    # hook above and the logo under it until the end card, then "en desarrollo" under the title screen.
     "$FF" -nostdin -loglevel error -y -i "$H" \
-      -loop 1 -t "$D" -i "$RW/$clip-$L-hook.png" -loop 1 -t "$D" -i "$RW/$clip-$L-name.png" -loop 1 -t "$D" -i "$RW/$clip-$L-dev.png" \
+      -loop 1 -t "$D" -i "$RW/$clip-$L-hook.png" -loop 1 -t "$D" -i "$RW/logo.png" -loop 1 -t "$D" -i "$RW/$clip-$L-dev.png" \
       -filter_complex "\
 [0:v]split[a][b];\
 [a]scale=-2:1920:flags=bilinear,crop=1080:1920,boxblur=28:2,eq=brightness=-0.20:saturation=0.85[bg];\
@@ -98,7 +101,7 @@ while IFS='|' read -r day clip crop hook_es hook_en sub_es sub_en; do
 [1:v]format=rgba,fade=t=out:st=$(echo "$S - 0.3" | bc -l):d=0.3:alpha=1[hk];\
 [2:v]format=rgba,fade=t=out:st=$(echo "$S - 0.3" | bc -l):d=0.3:alpha=1[nm];\
 [3:v]format=rgba,fade=t=in:st=$(echo "$S + 0.4" | bc -l):d=0.4:alpha=1,fade=t=out:st=$(echo "$D - 0.8" | bc -l):d=0.8:alpha=1[dv];\
-[v0][hk]overlay=20:$hy[v1];[v1][nm]overlay=20:1560[v2];[v2][dv]overlay=20:1560,format=yuv420p[v]" \
+[v0][hk]overlay=20:$hy[v1];[v1][nm]overlay=(W-w)/2:$LOGO_Y[v2];[v2][dv]overlay=20:1560,format=yuv420p[v]" \
       -map "[v]" -map 0:a -c:v libx264 -preset slow -crf 19 -tune animation -r 30 -c:a copy -movflags +faststart "$O"
     printf -- "-> %s (%s, %.2f s)\n" "$O" "$(du -h "$O" | cut -f1)" "$("$FP" -v error -show_entries format=duration -of csv=p=0 "$O")"
   done

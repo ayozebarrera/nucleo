@@ -11,6 +11,8 @@ tools/press/redes/imagenes.txt, one image per line:
     out     path under production/press/redes/ without language or extension (e.g. carruseles/d04-regiones-01)
     kind    gancho  1080x1350: a 1080x1080 window of the frame at (x, y) at 1:1, the hook big in a 270 px band under it
             slide   the same with a smaller title and the subtitle
+            cierre  a slide that closes a carousel: the game's logo (production/press/itch/logo.png, the transparent
+                    "Ambar vivo" logo of tools/art/logo2d.py --press) laid over the picture's upper right
             nota    1080x1350: a 1080x810 window at (x, y) at 1:1 over a 540 px band of text (dev posts)
             arte    1080x1350: a 540x675 window at (x, y) blown up 2x, no text (one file, no language)
             story   1080x1920: a 540x960 window at (x, y) blown up 2x, the question at the top on a soft shade
@@ -30,6 +32,8 @@ FF = "/opt/homebrew/bin/ffmpeg"
 FRAMES = os.path.join(ROOT, "Builds/press-tmp/frames")
 OUT = os.path.join(ROOT, "production/press/redes")
 PANEL = np.array([0x17, 0x15, 0x1a], np.uint8)
+LOGO = os.path.join(ROOT, "production/press/itch/logo.png")
+LOGO_W, LOGO_CX, LOGO_TOP = 600, 770, 30  # the closing slide's logo: width, centre x and top in the 1080x1080 window
 
 
 def load(src):
@@ -38,6 +42,13 @@ def load(src):
     raw = subprocess.run([FF, "-nostdin", "-loglevel", "error", "-i", path, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                          capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.uint8).reshape(1080, 1920, 3)
+
+
+def logo(width):
+    """The transparent logo scaled to <width> px (lanczos), as RGBA."""
+    raw = subprocess.run([FF, "-nostdin", "-loglevel", "error", "-i", LOGO, "-vf", f"scale={width}:-2:flags=lanczos",
+                          "-f", "rawvideo", "-pix_fmt", "rgba", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.uint8).reshape(-1, width, 4)
 
 
 def window(img, x, y, w, h, k):
@@ -71,9 +82,11 @@ def band(img, y0, y1):
 
 def build(kind, src, x, y, text, sub):
     frame = load(src)
-    if kind in ("gancho", "slide"):
+    if kind in ("gancho", "slide", "cierre"):
         img = np.zeros((1350, 1080, 3), np.uint8)
         img[:1080] = window(frame, x, y, 1080, 1080, 1)
+        if kind == "cierre":
+            paste(img, logo(LOGO_W), LOGO_CX, LOGO_TOP)
         band(img, 1080, 1350)
         if text:
             if kind == "gancho":

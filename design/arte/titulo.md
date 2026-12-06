@@ -48,6 +48,10 @@ Es **el** logo del juego, el mismo en todas partes: pantalla de título, crédit
 - **Créditos** (`CreditsScreen`): el mismo logo, 260 px de rejilla, a la cabeza del rollo, sin cama.
 - **Tráiler** (`tools/press/trailer-planos.txt`, plano `70-titulo`): la sala del corazón (N3, `-nucleoTitleRoom
   N3:10.5,16`) latiendo bajo el logo centrado, que se enciende en el golpe final (`-nucleoTitleLogoHit`).
+- **Redes** (2026-12-06, rama `redes-logo`): los reels (`tools/press/redes.sh`) llevan `logo.png` de prensa bajo el
+  cuadro y acaban en la pantalla de título centrada (el juego dibuja el logo); los verticales de mundo vivo
+  (`tools/press/mundo-vivo.sh`) cierran con el mismo logo sobre el suelo, y el carrusel de regiones cierra con él sobre
+  la sala del corazón (`tools/press/imagenes.py`, tipo `cierre`). Ya no queda el nombre en letra de píxel como marca.
 - **Pruebas:** `TitleLogoTests` (capas en Resources, colocación por la tinta, encendido, respiración, chispas fuera de
   las letras, el menú siempre debajo del logo a 360, 400 y 450 de alto).
 

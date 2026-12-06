@@ -2,7 +2,8 @@
 
 > Reels verticales 1080x1920 en `reels/` (`dNN-<clip>-es.mp4`, el número es el día del calendario), hechos con
 > `tools/press/redes.sh` (fuera de git por tamaño; se regeneran con el script). Cada uno tiene un solo gancho, escrito
-> arriba desde el primer fotograma, y acaba en la pantalla de título con «En desarrollo». Sin spoilers: no sale el jefe
+> arriba desde el primer fotograma, con el logo del juego debajo, y acaba en la pantalla de título (el logo «Ámbar vivo»)
+> con «En desarrollo». Sin spoilers: no sale el jefe
 > final ni el final. Música: la del propio juego (sintetizada por código), a -14 LUFS. Sin IA generativa.
 
 ## Orden de publicación
@@ -118,7 +119,7 @@ ruinas… y algo que late al fondo. Heart of Tellur es un metroidvania 2.5D en p
 Ángulo: un rato de calma. Salas curadas, vivas, sin el gólem, sin enemigos y sin interfaz; la cámara las cruza
 despacio de izquierda a derecha, sin cortes. Cada una con la música de su zona y el ambiente del juego debajo. Hay
 versión horizontal 1920x1080 (`<n>-<zona>.mp4`, para YouTube o itch) y vertical 1080x1920 (`<n>-<zona>-vertical.mp4`,
-la misma que `reels/dNN-vida-<zona>.mp4`), que acaba con el nombre del juego. Sin texto: sirven para los dos idiomas.
+la misma que `reels/dNN-vida-<zona>.mp4`), que acaba con el logo del juego. Sin texto: sirven para los dos idiomas.
 
 ### Bosque Hundido (día 1, `reels/d01-vida-bosque.mp4`, 26 s, theme_bosque_viva)
 - **Título:** Un bosque que respira

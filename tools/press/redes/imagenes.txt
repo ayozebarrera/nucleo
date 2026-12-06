@@ -10,7 +10,7 @@ carruseles/d04-regiones-04|slide|rs-m-aguas/f00040.jpg|420|0|Las Aguas muertas|T
 carruseles/d04-regiones-05|slide|rs-m-hornos/f00040.jpg|420|0|Los Hornos del Gigante|The Giant's Furnaces|Brasas bajo la roca|Embers under the rock
 carruseles/d04-regiones-06|slide|rs-m-cornisa/f00040.jpg|420|0|La Cornisa|The Ledge|Noche en lo alto|Night up high
 carruseles/d04-regiones-07|slide|rs-m-ruinas/f00040.jpg|420|0|Las Ruinas del Gigante|The Giant's Ruins|Lo que quedó de los tuyos|What is left of your kind
-carruseles/d04-regiones-08|slide|rs-m-corazon/f00050.jpg|420|0|Y más abajo...|And further down...|Heart of Tellur, en desarrollo|Heart of Tellur, in development
+carruseles/d04-regiones-08|cierre|rs-m-corazon/f00050.jpg|420|0|Y más abajo...|And further down...|En desarrollo|In development
 # --- d11 carrusel: los jefes (sin N2)
 carruseles/d11-jefes-01|gancho|rs-capataz/f00150.jpg|420|0|6 jefes.\nNinguno a golpes.|6 bosses.\nNone by brute force.|Desliza|Swipe
 carruseles/d11-jefes-02|slide|rs-j-guardian3/f00120.jpg|420|0|Guardián de la Grieta|Rift Guardian|Lee sus golpes|Read his blows
