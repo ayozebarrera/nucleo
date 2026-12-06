@@ -723,6 +723,7 @@ namespace Nucleo.World
             };
             // The animation's dust at the feet (a landing, a braking plant), in the zone's material (FxMaterials). Heavy
             // landings and stomps have their own effects; under water the kick above stands for it.
+            giant.GatherInterests = GatherInterests;
             giant.Dust += (p, k) =>
             {
                 var act = giant.Motor.Action;
@@ -1632,7 +1633,49 @@ namespace Nucleo.World
         }
 
         // One spoken phrase of the speaker for the line that just started.
-        void SpeakLine() => Nucleo.Audio.NucleoAudio.Current?.Utter(dialogue.voice, talking.lines[talkLine]);
+        void SpeakLine()
+        {
+            Nucleo.Audio.NucleoAudio.Current?.Utter(dialogue.voice, talking.lines[talkLine]);
+            if (talkLine > 0) giant.Gesture(); // Musgo answers each line with a small gesture (the first: he turns to Orin)
+        }
+
+        // The golem's points of interest (GolemLife gaze): Orin, enemies, rest spots, collectables, doors, corruption and
+        // the room's critters.
+        void GatherInterests(Vector2 head, List<Nucleo.Movement.Interest> list)
+        {
+            if (room == null) return;
+            foreach (var e in room.Entities)
+            {
+                if (e == null || !e.isActiveAndEnabled) continue;
+                var b = e.WorldBounds;
+                Vector2 at = new(b.center.x, Mathf.Min(b.max.y, b.min.y + 1.2f));
+                Nucleo.Movement.InterestKind kind;
+                switch (e)
+                {
+                    case FriendEntity f: kind = Nucleo.Movement.InterestKind.Orin; at = f.HeadPoint; break;
+                    case Nucleo.World.Enemies.Enemy en when en.Alive: kind = Nucleo.Movement.InterestKind.Enemy; break;
+                    case SaveEntity: kind = Nucleo.Movement.InterestKind.Rest; break;
+                    case PickupEntity: kind = Nucleo.Movement.InterestKind.Collectable; break;
+                    case AncientDoorEntity: kind = Nucleo.Movement.InterestKind.Door; break;
+                    case CrustEntity or NodeEntity: kind = Nucleo.Movement.InterestKind.Corruption; break;
+                    default: continue;
+                }
+                list.Add(new Nucleo.Movement.Interest(at, kind, System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(e) & 0x7FFFFFF));
+            }
+            var life = room.Life;
+            if (life != null)
+            {
+                int n = 0;
+                foreach (var c in life.Critters) list.Add(new Nucleo.Movement.Interest(c.Pos, Nucleo.Movement.InterestKind.Critter, 1_000_000 + n++));
+            }
+        }
+
+        FriendEntity TalkFriend()
+        {
+            if (room == null) return null;
+            foreach (var e in room.Entities) if (e is FriendEntity f) return f;
+            return null;
+        }
 
         string VisibleLine()
         {
@@ -2626,6 +2669,13 @@ namespace Nucleo.World
         void Update()
         {
             frames++;
+            if (giant != null)
+            {
+                giant.Health01 = state != null && state.maxHealth > 0 ? state.health / (float)state.maxHealth : 1f;
+                giant.RoomId = room != null ? room.Def.id : "";
+                var talkTo = talking != null ? TalkFriend() : null;
+                giant.TalkTarget = talkTo != null ? (Vector2)talkTo.HeadPoint : null;
+            }
             // the crystals' light (biome json "crystalLife"), still when the player asks for less motion
             Nucleo.Rendering.CrystalLife.Push(kit?.biome?.crystalLife, !SettingsStore.Current.cameraShake);
             if (frames == 30) t0 = Time.time;

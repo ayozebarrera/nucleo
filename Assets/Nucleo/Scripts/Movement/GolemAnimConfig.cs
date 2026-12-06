@@ -253,6 +253,7 @@ namespace Nucleo.Movement
         public PowerTuning powers = new();
         public ClimbTuning climb = new();
         public RestTuning rest = new();
+        public LifeTuning life = new();
         public NamedPose[] poses = Array.Empty<NamedPose>();
         public AnimClip[] clips = Array.Empty<AnimClip>();
 
@@ -266,7 +267,8 @@ namespace Nucleo.Movement
             c.idle ??= new IdleTuning(); c.loco ??= new LocoTuning(); c.air ??= new AirTuning(); c.land ??= new LandTuning();
             c.turn ??= new TurnTuning(); c.secondary ??= new SecondaryTuning();
             c.combat ??= new CombatTuning(); c.curl ??= new CurlTuning();
-            c.powers ??= new PowerTuning(); c.climb ??= new ClimbTuning(); c.rest ??= new RestTuning(); c.combat.combo ??= Array.Empty<StrikeData>(); c.combat.air ??= new StrikeData();
+            c.powers ??= new PowerTuning(); c.climb ??= new ClimbTuning(); c.rest ??= new RestTuning();
+            c.life ??= new LifeTuning(); c.life.gaze ??= new GazeTuning(); c.combat.combo ??= Array.Empty<StrikeData>(); c.combat.air ??= new StrikeData();
             c.poses ??= Array.Empty<NamedPose>(); c.clips ??= Array.Empty<AnimClip>(); c.idle.fidgets ??= Array.Empty<string>();
             foreach (var k in c.clips) k.keys ??= Array.Empty<ClipKey>();
             return c;
@@ -338,6 +340,10 @@ namespace Nucleo.Movement
                 if (Clip(rest.settle) == null) e.Add($"rest: missing clip {rest.settle}");
                 if (rest.curlTo <= rest.curlFrom) e.Add("rest: curlTo must come after curlFrom");
                 if (climb.footHigh <= climb.footLow) e.Add("climb: footHigh must be above footLow");
+                foreach (var n in life.gestures ?? Array.Empty<string>()) if (Clip(n) == null) e.Add($"life: missing gesture clip {n}");
+                foreach (var n in new[] { life.flinch, life.shakeOff, life.catchBreath }) if (Clip(n) == null) e.Add($"life: missing clip {n}");
+                foreach (var n in new[] { life.tiredPose, life.waterPose, life.ledgePose }) if (!HasPose(n)) e.Add($"life: missing pose {n}");
+                if (life.gaze.priority == null || life.gaze.priority.Length != 7) e.Add("life.gaze: one priority per interest kind (7)");
             }
             if (idle.shiftMax < idle.shiftMin || idle.fidgetMax < idle.fidgetMin) e.Add("idle: ranges must be min <= max");
             return e;

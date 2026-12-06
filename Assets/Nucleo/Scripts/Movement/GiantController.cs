@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Nucleo.Gameplay;
 using Nucleo.VisualTest;
 using UnityEngine;
@@ -139,6 +140,21 @@ namespace Nucleo.Movement
         bool climbInit;
         float wallW; // TREPAR: how far the visible body has stepped off the wall it slides down (0..1)
         Vector2 climbShift; // visible body moved towards the vine while climbing (model units: lateral, depth)
+        GolemLife life; readonly List<Interest> interests = new();
+        /// <summary>Fills the points of interest near the golem (ZoneGame: critters, Orin, enemies, corruption,
+        /// collectables, rest spots, doors).</summary>
+        public Action<Vector2, List<Interest>> GatherInterests;
+        /// <summary>Where Orin's head is while a conversation with him is open (null = not talking).</summary>
+        public Vector2? TalkTarget;
+        /// <summary>Health share (0..1) for the tired look; the room id for the zone's idle glances.</summary>
+        public float Health01 = 1f;
+        public string RoomId = "";
+        /// <summary>Orin says a line: a small answering gesture (Musgo does not speak).</summary>
+        public void Gesture() => life?.Gesture();
+        /// <summary>A big boss roar nearby: a short flinch.</summary>
+        public void Flinch() => life?.Flinch();
+        /// <summary>The life layer (gaze, gestures, tiredness, water, ledges) for checks.</summary>
+        public GolemLife Life => life;
         MovePlayer moves; RestLayer rest; ClimbFeet climbFeet; readonly LagSpring sway = new();
         float wallDustT, lastVx, hangBeat, swayTarget, climbLook;
         const float HangSide = 1f; // which way a higher near hand pulls the body (screen-lateral sign)
@@ -187,7 +203,7 @@ namespace Nucleo.Movement
             transform.position = position;
             Motor.Velocity = Vector2.zero;
             anim?.Reset(Motor.Facing);
-            combat?.Reset(); moves?.Stop(); rest?.Stop();
+            combat?.Reset(); moves?.Stop(); rest?.Stop(); life?.Reset();
         }
 
         /// <summary>The combat animation layer (for QA and tests).</summary>
@@ -218,7 +234,7 @@ namespace Nucleo.Movement
             anim = new GolemAnimator(AnimConfig);
             anim.Reset(Motor.Facing);
             combat = new GolemCombat(AnimConfig);
-            moves = new MovePlayer(AnimConfig); rest = new RestLayer(AnimConfig); climbFeet = new ClimbFeet(AnimConfig.climb);
+            moves = new MovePlayer(AnimConfig); life = new GolemLife(AnimConfig); rest = new RestLayer(AnimConfig); climbFeet = new ClimbFeet(AnimConfig.climb);
         }
 
         static GolemAnimConfig animConfig;
@@ -269,7 +285,7 @@ namespace Nucleo.Movement
             if (ev.HasFlag(GiantEvents.Landed) && actionBefore != GiantAction.Climbing) animLanded = true;
             // A punch starts: the combat layer picks the strike (combo, air) on the motor's own timing.
             if (Motor.Action == GiantAction.PunchWindup && actionBefore != GiantAction.PunchWindup)
-                combat.StartStrike(Motor.Grounded, config.punchWindup, config.punchActive);
+                { combat.StartStrike(Motor.Grounded, config.punchWindup, config.punchActive); life.Strike(); }
             // The powers' moves (golem-anim.json powers), each on the motor's own event frame.
             var PW = AnimConfig.powers;
             if (Motor.Action == GiantAction.Charging && actionBefore != GiantAction.Charging) moves.Play(PW.charge, PW.chargeHold);
@@ -443,6 +459,26 @@ namespace Nucleo.Movement
             // Combat on top: the strike (taking the arms off the locomotion swing), the hurt flinch, death and respawn.
             combat.Step(dt, Mathf.Abs(LastInput.move) > 0.3f || LastInput.jumpPressed, ref p);
             moves.Step(dt, ref p);
+            // The golem living in the world (GolemLife, golem-anim.json life): gaze, gestures, tiredness, water, ledges.
+            {
+                bool still = Motor.Grounded && Mathf.Abs(Motor.Velocity.x) < 0.2f;
+                float fx = Motor.Facing * BodySize.x;
+                bool ledge = still && free && Motor.Action == GiantAction.Free && !OverGround(fx * 0.45f) && OverGround(-fx * 0.3f);
+                interests.Clear();
+                Vector2 head = transform.position + Vector3.up * (BodySize.y - 0.25f);
+                GatherInterests?.Invoke(head, interests);
+                var li = new LifeInput
+                {
+                    dt = dt, head = head, facing = Motor.Facing,
+                    speed01 = Mathf.Abs(Motor.Velocity.x) / Mathf.Max(0.1f, config.maxSpeed),
+                    grounded = Motor.Grounded, free = free && Motor.Action == GiantAction.Free && !rest.Waking,
+                    acting = striking || moves.Playing != null || combat.Curl > 0f,
+                    inWater = InWater, waterWalk = InWater && Motor.Grounded, health01 = Health01, ledge = ledge,
+                    talking = TalkTarget.HasValue, talkTo = TalkTarget ?? Vector2.zero,
+                    moving = Mathf.Abs(LastInput.move) > 0.3f || LastInput.jumpPressed || LastInput.punchPressed, room = RoomId,
+                };
+                life.Step(li, interests, ref p);
+            }
             if (Motor.Action == GiantAction.Charging)
             {
                 // concentrating: the stone trembles harder as the charge fills

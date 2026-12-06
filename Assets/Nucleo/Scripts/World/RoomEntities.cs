@@ -429,6 +429,8 @@ namespace Nucleo.World
     {
         Friend friend;
         Transform home;
+        /// <summary>Where Orin's head is (the golem looks there).</summary>
+        public Vector3 HeadPoint => friend != null ? friend.transform.position + Vector3.up * 0.9f : WorldBounds.center;
         FriendRide ride; bool rideChecked, walkingHome;
 
         /// <inheritdoc/>
