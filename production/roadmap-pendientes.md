@@ -42,7 +42,7 @@
    - Después: venas de corrupción (4), muertes de jefe y efectos por zona (6 y 7), mesas clonadas y fondos (8, 14), serpiente rígida y cabeza que atraviesa islotes (12).
    - Regla del proyecto: la velocidad (docs/preferencias-desarrollador.md).
 3. **Hoja de biomas** **[cola]**: una imagen vertical con todas las zonas y biomas (no todas las salas). Una captura por zona, apiladas de arriba abajo en orden de profundidad, para revisar la luz y retocar zonas. Se manda al móvil.
-4. **Rehacer el tráiler** **[espera: después de todo lo anterior y de que el desarrollador vea la hoja de biomas]**, con la luz y los jefes nuevos: el mismo guion y la música C. `trailer.mp4` queda fuera de git (ya hay 4 versiones en el historial).
+4. **Rehacer el tráiler** **[decidido 2026-12-06: tras las dos tandas que quedan de la auditoría (L8 cuerpo + pulsos; cielo + anillos). Solo los jefes más impactantes, no todos: Capataz (cebo del crisol), Centinela (pilares y caída en la cabeza), Ahogado (saltos y pisotón) y una muerte con la explosión lila; añadir un plano bajo el agua y el corazón de N3; quitar planos de habilidades o zonas que se parecen. El tráiler se graba del juego: lo visual nuevo entra solo]**, con la luz y los jefes nuevos: el mismo guion y la música C. `trailer.mp4` queda fuera de git (ya hay 4 versiones en el historial).
 
 ## 1. Más vida en el mundo (aprobado por el desarrollador el 2026-12-04, los 6 puntos)
 
