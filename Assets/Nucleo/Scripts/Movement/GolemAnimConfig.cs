@@ -250,6 +250,9 @@ namespace Nucleo.Movement
         public SecondaryTuning secondary = new();
         public CombatTuning combat = new();
         public CurlTuning curl = new();
+        public PowerTuning powers = new();
+        public ClimbTuning climb = new();
+        public RestTuning rest = new();
         public NamedPose[] poses = Array.Empty<NamedPose>();
         public AnimClip[] clips = Array.Empty<AnimClip>();
 
@@ -262,7 +265,8 @@ namespace Nucleo.Movement
             var c = string.IsNullOrEmpty(json) ? new GolemAnimConfig() : JsonUtility.FromJson<GolemAnimConfig>(json) ?? new GolemAnimConfig();
             c.idle ??= new IdleTuning(); c.loco ??= new LocoTuning(); c.air ??= new AirTuning(); c.land ??= new LandTuning();
             c.turn ??= new TurnTuning(); c.secondary ??= new SecondaryTuning();
-            c.combat ??= new CombatTuning(); c.curl ??= new CurlTuning(); c.combat.combo ??= Array.Empty<StrikeData>(); c.combat.air ??= new StrikeData();
+            c.combat ??= new CombatTuning(); c.curl ??= new CurlTuning();
+            c.powers ??= new PowerTuning(); c.climb ??= new ClimbTuning(); c.rest ??= new RestTuning(); c.combat.combo ??= Array.Empty<StrikeData>(); c.combat.air ??= new StrikeData();
             c.poses ??= Array.Empty<NamedPose>(); c.clips ??= Array.Empty<AnimClip>(); c.idle.fidgets ??= Array.Empty<string>();
             foreach (var k in c.clips) k.keys ??= Array.Empty<ClipKey>();
             return c;
@@ -307,11 +311,12 @@ namespace Nucleo.Movement
                 if (c.keys.Length < 2) e.Add($"clip {c.name}: needs two keys");
                 for (int i = 0; i < c.keys.Length; i++)
                 {
-                    if (!string.IsNullOrEmpty(c.keys[i].pose) && !HasPose(c.keys[i].pose)) e.Add($"clip {c.name}: unknown pose {c.keys[i].pose}");
+                    bool from = c.keys[i].pose == "@" && i == 0 && Array.IndexOf(powers.All(), c.name) >= 0;
+                    if (!from && !string.IsNullOrEmpty(c.keys[i].pose) && !HasPose(c.keys[i].pose)) e.Add($"clip {c.name}: unknown pose {c.keys[i].pose}");
                     if (i > 0 && c.keys[i].t <= c.keys[i - 1].t) e.Add($"clip {c.name}: key {i} not after the previous one");
                     if (!Ease.Known(c.keys[i].ease)) e.Add($"clip {c.name}: unknown ease {c.keys[i].ease}");
                 }
-                if (c.keys.Length > 0 && !string.IsNullOrEmpty(c.keys[0].pose)) e.Add($"clip {c.name}: must start at the rest pose");
+                if (c.keys.Length > 0 && !string.IsNullOrEmpty(c.keys[0].pose) && !(c.keys[0].pose == "@" && Array.IndexOf(powers.All(), c.name) >= 0)) e.Add($"clip {c.name}: must start at the rest pose (or '@', a move)");
                 if (c.keys.Length > 0 && !string.IsNullOrEmpty(c.keys[c.keys.Length - 1].pose)) e.Add($"clip {c.name}: must end at the rest pose");
             }
             foreach (var f in idle.fidgets) if (Clip(f) == null) e.Add($"idle.fidgets: unknown clip {f}");
@@ -320,12 +325,19 @@ namespace Nucleo.Movement
             if (loco.strideBase <= 0f || loco.strideMax < loco.strideBase) e.Add("loco: stride must be 0 < base <= max");
             var C = combat;
             foreach (var k in C.combo) StrikeErrors(k, e);
-            if (C.combo.Length > 0) StrikeErrors(C.air, e);
-            if (C.combo.Length > 0)
+            if (combat.combo.Length > 0) StrikeErrors(C.air, e);
+            if (combat.combo.Length > 0)
             {
                 foreach (var n in new[] { C.hurtFront, C.hurtBack }) if (!HasPose(n)) e.Add($"combat: missing pose {n}");
                 foreach (var n in new[] { C.death, curl.uncurl }) if (Clip(n) == null) e.Add($"missing clip {n}");
                 if (C.deathCurled <= C.deathCurlFrom) e.Add("combat: deathCurled must come after deathCurlFrom");
+            }
+            if (combat.combo.Length > 0)
+            {
+                foreach (var n in powers.All()) if (Clip(n) == null) e.Add($"powers: missing clip {n}");
+                if (Clip(rest.settle) == null) e.Add($"rest: missing clip {rest.settle}");
+                if (rest.curlTo <= rest.curlFrom) e.Add("rest: curlTo must come after curlFrom");
+                if (climb.footHigh <= climb.footLow) e.Add("climb: footHigh must be above footLow");
             }
             if (idle.shiftMax < idle.shiftMin || idle.fidgetMax < idle.fidgetMin) e.Add("idle: ranges must be min <= max");
             return e;

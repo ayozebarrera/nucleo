@@ -28,6 +28,7 @@
   "waveTau": 0.15,
   "climbSpeed": 3.4,
   "climbTopHop": 6.5,
+  "vineDropRegrab": 0.35,
   "ramSpeed": 13,
   "ramTime": 0.3,
   "ramCooldown": 0.45,
@@ -65,9 +66,6 @@
     "climbGripSag": 0.06,
     "wallSlideOffset": 0.25,
     "heavyLookSpeed": 12,
-    "hurtBlinkRate": 12,
-    "stompCurl": 0.55,
-    "stompLegTuck": 4,
-    "stompStretch": 0.08
+    "hurtBlinkRate": 12
   }
 }

@@ -54,20 +54,39 @@ Pendiente o sin comprobar: el combo con mando real, y si el golpe pesado convien
 solo es visual más el hitstop; el remate de la veta Eco del puño sigue aparte). El parpadeo de invulnerabilidad tapa
 la mitad de los fotogramas del gesto de daño.
 
-## Lote 3: cada poder (lo siguiente)
+## Lote 3: poderes, lianas, pared y descanso (hecho, 2026-12-06)
 
-Titular: **cada poder con anticipación, golpe y recuperación propios, como el combo**. Se pasan a clips de `golem-anim.json` las poses fijas y los `lerp` que quedan en `GiantController`, y el pisotón deja de estirarse por escala (`squash`).
+Cada poder es un clip de `golem-anim.json` (`powers`) que empieza en el fotograma del evento del motor (sin latencia
+añadida) desde la pose que se ve (clave `@`, sin saltos), con anticipación o golpe, y recuperación. Los que se
+mantienen (carga, embestida, caída del pisotón) esperan en su pose mientras el motor sigue en esa acción.
+Código: `Assets/Nucleo/Scripts/Movement/GolemPowers.cs` (`MovePlayer`, `ClimbFeet`, `RestLayer`). Tests:
+`Assets/Tests/EditMode/GolemPowersTests.cs`. Plan de grabación: `tools/qa/golem-anim-poderes.txt`.
 
+- **Purificar/CARGA**: recoge la luz en el pecho (rodillas que ceden), la sube sobre la cabeza y tiembla más cuanto más
+  carga; el núcleo brilla con la carga; golpe con los dos puños en el suelo con todo el peso y se levanta.
+- **Embestida**: hombro por delante, brazos recogidos, cabeza baja; los pies corren con el planificador de pasos
+  a la velocidad real (antes, piernas a `sin(t·30)`); frena echándose atrás.
+- **Lanzar** (delante y arriba): el brazo ya va latigueando al soltar la piedra (la piedra sale al pulsar), con cadera
+  y talón detrás; recoge el brazo.
+- **Pisotón**: rodillas arriba, cae con los pies por delante y los brazos arriba, impacto agachado con las manos al
+  suelo. Ya no se estira por escala (`stompStretch`, `stompCurl` y `stompLegTuck` fuera de `giant-motor.json`).
+- **Setas**: sale disparado con los brazos arriba y las piernas estiradas; luego encoge las rodillas.
+- **TREPAR en pared**: deslizando, la mano que agarra la roca tiembla al rascar (más cuanto más rápido baja), el pie de
+  atrás apoyado plano en la pared, la rodilla de delante arriba, mirada abajo, y polvo de la zona cada 0,14 s. Salto de
+  pared: patada de las dos piernas contra la roca y el cuerpo lanzado hacia delante con los brazos.
+- **Lianas**: los pies se agarran a la liana (no se mueven en el mundo mientras sujetan) y suben de uno en uno; colgado
+  quieto, un pie se suelta y cuelga; el cuerpo cuelga bajo la mano más alta y se balancea al cambiar de mano; la cabeza
+  mira la mano que busca el siguiente agarre.
+- **Descanso**: camina los últimos pasos al asiento (antes saltaba de golpe al centro del altar), se sienta, se inclina
+  y se enrosca en la piedra compartida (`GolemCurl`); en el bucle respira como piedra (sube y baja, y las grietas y el
+  núcleo laten con la respiración); al levantarse usa el mismo desenroscado que la reaparición.
 
-Por orden de uso: **purificar y carga** (concentración con respiración honda, núcleo que crece, golpe con todo el
-cuerpo y rodillas), **embestida** (agachado de salida, zancada larga a la velocidad real con pies que no patinan,
-frenada), **pisotón** (sin estirado por escala: piernas juntas, puños arriba), **lanzar** (cadera, hombro y muñeca en
-cadena), **TREPAR en pared** (piloto que se quede deslizando, garra que rasca, salto de pared con impulso), **lianas**
-(ya está bien; falta la entrada y la salida de la liana), **setas** (rebote con piernas que absorben y luego se lanzan),
-**nadar y andar bajo el agua** (brazadas y paso lento con flotación, cabeza arriba) y **recogerse y descansar** (ya
-enroscado; añadir respiración y brillo de las grietas).
+Sin comprobar a fondo: nadar y andar bajo el agua (no se tocó: pasa al lote 4).
 
 ## Lote 4: vida contextual
+
+Titular: **el gólem reacciona a lo que le rodea**: mirada a lo cercano, gestos con Orin, el agua (brazadas, paso lento
+con flotación, sacudirse al salir) y el cansancio.
 
 - Mira cosas cercanas: la cabeza sigue a Orin, a las criaturas, a los cristales y a los altares (la cabeza ya tiene
   articulación y solo falta el objetivo).

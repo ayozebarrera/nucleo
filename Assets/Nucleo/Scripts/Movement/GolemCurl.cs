@@ -44,7 +44,8 @@ namespace Nucleo.Movement
             /// <summary>Core light factor (cold stone 0.15, a flare, back to 1).</summary>
             public float Core { get; private set; } = 1f;
             /// <summary>Starts curled.</summary>
-            public void Start() { t = 0f; Curl = 1f; Core = 0.15f; }
+            public void Start(float coreFrom = 0.15f) { t = 0f; Curl = 1f; Core = core0 = coreFrom; }
+            float core0 = 0.15f;
             /// <summary>Stops at once (a teleport, a death).</summary>
             public void Stop() { t = -1f; Curl = 0f; Core = 1f; }
 
@@ -59,7 +60,7 @@ namespace Nucleo.Movement
                 if (clip != null) { GolemCombat.SampleClip(c, clip, Mathf.Min(t, len), clipPose); clipPose.AddTo(ref p, 1f); }
                 Curl = 1f - Mathf.SmoothStep(0f, 1f, t / T.open);
                 float u = Mathf.Clamp01(t / T.open);
-                Core = u < 0.7f ? Mathf.Lerp(0.15f, 1.5f, u / 0.7f) : Mathf.Lerp(1.5f, 1f, Mathf.Clamp01((t - 0.7f * T.open) / 0.3f));
+                Core = u < 0.7f ? Mathf.Lerp(core0, 1.5f, u / 0.7f) : Mathf.Lerp(1.5f, 1f, Mathf.Clamp01((t - 0.7f * T.open) / 0.3f));
                 if (t >= Mathf.Max(len, T.open + 0.3f)) Stop();
             }
         }

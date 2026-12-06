@@ -105,6 +105,12 @@ namespace Nucleo.Movement
 
         /// <summary>Curls up into a stone and rests until the player moves.</summary>
         public void Rest() { Resting = true; restT = 0f; Motor.Velocity = Vector2.zero; }
+        /// <summary>Rests at a seat the body was just moved onto from world x <paramref name="fromX"/>: the picture walks the
+        /// last steps onto it, sits down and curls (RestLayer).</summary>
+        public void Rest(float fromX) { restFrom = fromX - transform.position.x; Rest(); }
+        float restFrom;
+        /// <summary>Plays a power's move (golem-anim.json powers) that the world starts, e.g. a mushroom's launch.</summary>
+        public void PlayMove(string clip) => moves?.Play(clip);
         /// <summary>Ends a rest at once (the title's resting golem when a game starts).</summary>
         public void Wake() { Resting = false; restT = 0f; }
 
@@ -133,7 +139,9 @@ namespace Nucleo.Movement
         bool climbInit;
         float wallW; // TREPAR: how far the visible body has stepped off the wall it slides down (0..1)
         Vector2 climbShift; // visible body moved towards the vine while climbing (model units: lateral, depth)
-        float throwT = -1f; Vector2 throwAim;
+        MovePlayer moves; RestLayer rest; ClimbFeet climbFeet; readonly LagSpring sway = new();
+        float wallDustT, lastVx, hangBeat, swayTarget, climbLook;
+        const float HangSide = 1f; // which way a higher near hand pulls the body (screen-lateral sign)
         Vector3 visualBase;
 
         /// <summary>Raised when a hand takes a new grip on a vine while climbing (for sound).</summary>
@@ -179,7 +187,7 @@ namespace Nucleo.Movement
             transform.position = position;
             Motor.Velocity = Vector2.zero;
             anim?.Reset(Motor.Facing);
-            combat?.Reset();
+            combat?.Reset(); moves?.Stop(); rest?.Stop();
         }
 
         /// <summary>The combat animation layer (for QA and tests).</summary>
@@ -210,6 +218,7 @@ namespace Nucleo.Movement
             anim = new GolemAnimator(AnimConfig);
             anim.Reset(Motor.Facing);
             combat = new GolemCombat(AnimConfig);
+            moves = new MovePlayer(AnimConfig); rest = new RestLayer(AnimConfig); climbFeet = new ClimbFeet(AnimConfig.climb);
         }
 
         static GolemAnimConfig animConfig;
@@ -246,7 +255,8 @@ namespace Nucleo.Movement
             if (Sinking || Dying) inp = default;
             if (Gathering) { inp.move = 0f; inp.jumpPressed = inp.jumpHeld = inp.punchPressed = inp.ramPressed = inp.chargeHeld = inp.throwPressed = false; }
             glow = Mathf.MoveTowards(glow, Resting ? 1f : 0f, dt * (Resting ? 1.2f : 2.5f));
-            if (GlowMaterials != null) foreach (var m in GlowMaterials) m.SetFloat("_CrackGlow", Mathf.Max(Mathf.Max(glow, SceneGlow), GatherGlow));
+            // the cracks breathe with the stone while resting (RestLayer)
+            if (GlowMaterials != null) foreach (var m in GlowMaterials) m.SetFloat("_CrackGlow", Mathf.Max(Mathf.Max(glow * (rest != null ? rest.Glow : 1f), SceneGlow), GatherGlow));
             bool groundedBefore = Motor.Grounded; var actionBefore = Motor.Action;
             float vyBefore = Motor.Velocity.y; // the swimmer rises from it (Agua.cs Swimmer.Step)
             var ev = Motor.Step(inp, IsGrounded(), dt);
@@ -260,6 +270,15 @@ namespace Nucleo.Movement
             // A punch starts: the combat layer picks the strike (combo, air) on the motor's own timing.
             if (Motor.Action == GiantAction.PunchWindup && actionBefore != GiantAction.PunchWindup)
                 combat.StartStrike(Motor.Grounded, config.punchWindup, config.punchActive);
+            // The powers' moves (golem-anim.json powers), each on the motor's own event frame.
+            var PW = AnimConfig.powers;
+            if (Motor.Action == GiantAction.Charging && actionBefore != GiantAction.Charging) moves.Play(PW.charge, PW.chargeHold);
+            if (ev.HasFlag(GiantEvents.StompStarted)) moves.Play(PW.stomp, PW.stompHold);
+            if (ev.HasFlag(GiantEvents.StompLanded)) moves.Play(PW.stompLand);
+            if (ev.HasFlag(GiantEvents.RamStarted)) moves.Play(PW.ram, PW.ramHold);
+            if (ev.HasFlag(GiantEvents.Purify)) moves.Play(PW.slam);
+            if (ev.HasFlag(GiantEvents.WallJumped)) moves.Play(PW.wallPush); // the zone's dust: ZoneGame's WallJumped
+            moves.Hold = Motor.Action is GiantAction.Charging or GiantAction.Ram or GiantAction.StompWindup or GiantAction.StompFall;
             Vector2 push = Vector2.zero;
             if (Sinking)
             {
@@ -293,7 +312,7 @@ namespace Nucleo.Movement
             if (inp.throwPressed && !Sinking && !Resting)
             {
                 var aim = StoneThrower.Aim(inp.move, inp.vertical, Motor.Facing);
-                throwT = 0f; throwAim = aim;
+                moves.Play(aim.y > 0.5f ? AnimConfig.powers.throwUp : AnimConfig.powers.throwAhead); // the stone leaves now: the move starts on its release
                 ThrowPressed?.Invoke(aim);
             }
             if (ev.HasFlag(GiantEvents.Landed)) Landed?.Invoke(Motor.LastLandingSpeed, ev.HasFlag(GiantEvents.HeavyLanded));
@@ -407,7 +426,9 @@ namespace Nucleo.Movement
             // The locomotion layers (GolemAnimator, Resources/golem-anim.json): idle, walk/run over planted feet, start,
             // stop and turn, takeoff, air, landing and follow-through. Actions, climbing and rests are layered on top.
             bool striking = Motor.Action is GiantAction.PunchWindup or GiantAction.PunchActive or GiantAction.PunchRecover;
-            bool free = (Motor.Action == GiantAction.Free || striking) && !Dying && !Resting && glow < 0.01f && SceneCurl < 0f && GatherCurl <= 0f && !Motor.Stomping;
+            // free: the locomotion layers run (feet planted at the real speed): also under a strike, a ram and while
+            // getting up from a rest (moving hurries the uncurl; the legs walk at once).
+            bool free = (Motor.Action == GiantAction.Free || striking || Motor.Action == GiantAction.Ram) && !Dying && !Resting && SceneCurl < 0f && GatherCurl <= 0f && !Motor.Stomping;
             var ai = new GolemAnimInput
             {
                 dt = dt, vx = Motor.Velocity.x, vy = Motor.Velocity.y, maxSpeed = config.maxSpeed, jumpSpeed = config.JumpSpeed,
@@ -421,6 +442,14 @@ namespace Nucleo.Movement
             float holdY = anim.HoldY; bool snappy = anim.Snappy;
             // Combat on top: the strike (taking the arms off the locomotion swing), the hurt flinch, death and respawn.
             combat.Step(dt, Mathf.Abs(LastInput.move) > 0.3f || LastInput.jumpPressed, ref p);
+            moves.Step(dt, ref p);
+            if (Motor.Action == GiantAction.Charging)
+            {
+                // concentrating: the stone trembles harder as the charge fills
+                var PW = AnimConfig.powers;
+                float c = Motor.Charge, tr = Mathf.Sin(clock * PW.chargeTrembleRate * 2f * Mathf.PI) * PW.chargeTremble * c;
+                p.frontHand.x += tr; p.backHand.x -= tr; p.crouch += tr * 0.5f;
+            }
             float dust = Mathf.Max(anim.Dust, combat.Dust);
             if (dust > 0f) Dust?.Invoke(transform.position, dust);
             // Facing: mirror the whole visual in x (the near arm stays on the camera side). The picture's facing lags the
@@ -433,72 +462,47 @@ namespace Nucleo.Movement
             if (Motor.WallSliding && Motor.Action == GiantAction.Free)
             {
                 float wall = -(BodySize.x * 0.5f + A.wallSlideOffset) / Mathf.Max(0.1f, visualScale);
-                p.backHand = new Vector2(wall + 0.04f, 0.85f); p.frontHand = new Vector2(0.65f, 0.25f);
+                // the clawing hand judders as it scrapes down (faster slide, harder); the far foot braces flat on the rock,
+                // the near knee comes up ready to kick; the head looks down the drop.
+                float scrape = Mathf.Clamp01(-Motor.Velocity.y / Mathf.Max(0.1f, config.wallSlideSpeed));
+                float jud = (Mathf.PerlinNoise(clock * 18f, 3.1f) - 0.5f) * 0.12f * scrape;
+                p.backHand = new Vector2(wall + 0.04f, 0.85f + jud); p.frontHand = new Vector2(0.7f, 0.3f - jud * 0.5f);
                 p.elbowPole = new Vector3(0.3f, -1f, -0.4f); p.backElbowPole = new Vector3(0.7f, -1f, 0.35f);
-                p.lean = 2f; p.legTuck = 20f; p.legSwing = -10f;
-                p.nearFoot = p.farFoot = Vector2.zero; p.nearToe = p.farToe = 0f;
+                p.lean = 4f; p.legTuck = 14f; p.legSwing = 0f; p.headPitch += 8f; p.crouch = -0.06f;
+                p.farFoot = new Vector2(wall * 0.5f + 0.25f, 0.3f); p.farToe = -25f; // sole against the wall
+                p.nearFoot = new Vector2(0.12f, 0.42f); p.nearToe = 10f;
             }
             wallW = Mathf.MoveTowards(wallW, Motor.WallSliding && Motor.Action == GiantAction.Free ? 1f : 0f, dt * 10f);
-            // LANZAR: the front arm snaps out along the aim for a moment.
-            if (throwT >= 0f)
-            {
-                throwT += dt;
-                float k = 1f - Mathf.Clamp01(throwT / 0.22f);
-                var reach = new Vector2(Mathf.Abs(throwAim.x), throwAim.y) * 1.3f + new Vector2(0.1f, 0.6f);
-                p.frontHand = Vector2.Lerp(p.frontHand, reach, k);
-                if (throwT > 0.22f) throwT = -1f;
-            }
             float at = Motor.ActionTime;
             switch (Motor.Action)
             {
                 // PunchWindup / PunchActive / PunchRecover: the combat layer (GolemCombat, golem-anim.json combat).
-                case GiantAction.Charging:
-                {
-                    // Concentrating: arms rise over the head, the core brightens (shake grows with the charge).
-                    float c = Motor.Charge;
-                    float tremble = Mathf.Sin(clock * 50f) * 0.02f * c;
-                    p.frontHand = Vector2.Lerp(StoneGiant.IdleFrontHand, StoneGiant.RaisedHand, Mathf.SmoothStep(0, 1, Mathf.Min(1f, at * 4f))) + new Vector2(tremble, 0);
-                    p.backHand = p.frontHand + new Vector2(-0.35f, -0.1f);
-                    p.lean = 6f; p.crouch = -0.06f * c + tremble;
-                    break;
-                }
-                case GiantAction.Slam:
-                {
-                    float k = Mathf.Clamp01(at / 0.08f); k *= k;
-                    float rec = Mathf.Clamp01((at - 0.12f) / 0.23f);
-                    p.frontHand = Vector2.Lerp(Vector2.Lerp(StoneGiant.RaisedHand, StoneGiant.SlamHand, k), StoneGiant.IdleFrontHand, rec);
-                    p.backHand = p.frontHand + new Vector2(-0.3f, 0.05f);
-                    p.lean = Mathf.Lerp(Mathf.Lerp(6f, -30f, k), -8f, rec);
-                    p.crouch = Mathf.Lerp(-0.3f * k, 0f, rec);
-                    break;
-                }
+                // Charging, Slam, Ram: the powers' moves (MovePlayer, golem-anim.json powers).
                 case GiantAction.Climbing:
                     p = ClimbPose(A, dt);
-                    break;
-                case GiantAction.Ram:
-                    p.lean = -32f; p.crouch = -0.12f; p.legSwing = Mathf.Sin(clock * 30f) * 20f;
-                    p.frontHand = new Vector2(1.4f, 0.2f); p.backHand = new Vector2(1.2f, 0.0f);
                     break;
                 // HeavyLanding: drawn by the animator's landing (it outlasts the control lock).
             }
             if (Motor.Action != GiantAction.Climbing) { climbMove = 0f; climbInit = false; }
             climbW = Mathf.MoveTowards(climbW, Motor.Action == GiantAction.Climbing ? 1f : 0f, dt * 8f);
-            if (Motor.Stomping)
+            // Pisotón (pisoton.md § 3.9): the stomp move (tuck, dive feet first, impact) is a pose, never a scale.
+            if (Motor.Stomping) snappy = true; // the whole fall lasts a few frames
+            if (SceneCurl >= 0f || (GatherCurl > 0f && !Resting))
             {
-                // Pisotón (pisoton.md § 3.9): its own pose from the windup on. Tucked into the stone like the rest curl
-                // (arms wrapped, head down), but airborne and feet first: the legs stay under him, the body is not
-                // lowered onto them, and he stretches a little along the fall. Amounts: the anim block of giant-motor.json.
-                float crouch = p.crouch;
-                CurlInto(ref p, Mathf.Clamp01(A.stompCurl));
-                p.crouch = crouch; p.legTuck = A.stompLegTuck; p.legSwing = 0f; p.squash -= A.stompStretch; // legs extend, toes down
-                p.nearFoot = p.farFoot = Vector2.zero; p.nearToe = p.farToe = 0f;
-                snappy = true; // the whole fall lasts a few frames
-            }
-            if (Resting || glow > 0.01f || SceneCurl >= 0f || GatherCurl > 0f)
-            {
-                // Curled into a stone: knees in, arms wrapped, head down (a scene can hold it half way: sitting up).
-                float k = SceneCurl >= 0f ? Mathf.SmoothStep(0f, 1f, SceneCurl) : GatherCurl > 0f && !Resting ? Mathf.SmoothStep(0f, 1f, GatherCurl) : Mathf.SmoothStep(0f, 1f, Resting ? Mathf.Min(1f, restT * 1.6f) : glow);
+                // A scene holds the curl (a seat half way: sitting up), or the core gathering.
+                float k = SceneCurl >= 0f ? Mathf.SmoothStep(0f, 1f, SceneCurl) : Mathf.SmoothStep(0f, 1f, GatherCurl);
                 CurlInto(ref p, k);
+                rest.Stop();
+            }
+            else
+            {
+                // Resting at an altar: walk onto the seat, sit, curl into the shared stone, breathe; get up with the shared
+                // unfolding (RestLayer, golem-anim.json rest).
+                if (Resting && !rest.Resting) { rest.Begin(restFrom); restFrom = 0f; }
+                else if (!Resting && rest.Resting) rest.End();
+                rest.Step(dt, Mathf.Abs(LastInput.move) > 0.3f || LastInput.jumpPressed, ref p);
+                if (rest.Curl > 0f) { CurlInto(ref p, rest.Curl); rest.AfterCurl(ref p); }
+                snappy |= rest.Waking && Mathf.Abs(Motor.Velocity.x) > 0.5f;
             }
             if (combat.Curl > 0f) { CurlInto(ref p, combat.Curl); snappy |= combat.Dying && combat.Curl < 1f; }
             // Critically damped blend towards the wanted pose: no snaps between states, still fast (~40 ms).
@@ -537,12 +541,20 @@ namespace Nucleo.Movement
             float tw = Mathf.SmoothStep(0f, 1f, climbW);
             // Sliding down a wall the hunched back would sink into the rock: the visible body stands off it a little.
             float wallOff = A.wallSlideOffset * fs * Mathf.SmoothStep(0f, 1f, wallW) / ls;
-            giant.transform.localPosition = drawnAt = visualBase + new Vector3(climbShift.x * vs * fs * tw + wallOff, (holdY - SinkDepth) / ls, climbShift.y * vs * tw);
+            giant.transform.localPosition = drawnAt = visualBase + new Vector3(climbShift.x * vs * fs * tw + wallOff + rest.SlideOffset / ls, (holdY - SinkDepth) / ls, climbShift.y * vs * tw);
             var drawn = shown;
             drawn.turn -= anim.TurnYaw; // the turnaround swing (already eased, not smoothed again)
             giant.Apply(drawn);
             giant.StepMoss(dt);
-            DimCore((sink != null ? sink.Glow : 1f) * combat.Core);
+            float chargeGlow = Motor.Action == GiantAction.Charging ? 1f + AnimConfig.powers.chargeCore * Motor.Charge : 1f;
+            DimCore((sink != null ? sink.Glow : 1f) * combat.Core * rest.Glow * chargeGlow);
+            // Sliding down a wall: the clawing hand scrapes up the zone's dust.
+            if (Motor.WallSliding && -Motor.Velocity.y > AnimConfig.powers.wallDustSpeed)
+            {
+                wallDustT -= dt;
+                if (wallDustT <= 0f) { wallDustT = AnimConfig.powers.wallDustEvery; Dust?.Invoke(transform.position + new Vector3(Motor.WallDir * BodySize.x * 0.5f, BodySize.y * 0.6f, 0f), 0.05f); }
+            }
+            else wallDustT = 0f;
             // Invulnerable after a hit: the body blinks (hard on/off, reads at the pixel scale).
             bool visible = Invulnerable <= 0f || Dying || Mathf.Repeat(Invulnerable * A.hurtBlinkRate, 1f) < 0.5f;
             if (visible != shownVisible)
@@ -598,7 +610,17 @@ namespace Nucleo.Movement
             // Shoulders centred on the vine: their mid point is the shoulders' forward x (about 0.4 with the lean) turned
             // by the yaw.
             float mid = 0.4f * Mathf.Cos(tr);
-            climbShift.x = Mathf.Clamp(vine - mid, -0.35f, 0.35f);
+            // The weight swings sideways under the hands (a pendulum kicked by each grip and by sideways starts) and sways
+            // a little hanging still; the hands stay on the vine, so the body swings under them.
+            var CT = AnimConfig.climb;
+            float dvx = (v.x - lastVx) / s; lastVx = v.x;
+            sway.Kick(-dvx * CT.swayMove);
+            // the body hangs under the higher hand: a change of hand moves where it hangs and it swings over to it
+            float target = CT.swayGrip * hangBeat;
+            sway.x -= target - swayTarget; swayTarget = target;
+            sway.Step(dt, CT.swayFreq, CT.swayDamping, CT.swayMax);
+            float idleSway = Mathf.Sin(clock * 0.9f) * CT.swayIdle * (1f - climbMove);
+            climbShift.x = Mathf.Clamp(vine - mid, -0.35f, 0.35f) + swayTarget + sway.x + idleSway;
             // In depth the hunched body is deep once turned (head and chest about climbChestDepth ahead of the root): it
             // steps in only as far as keeps its chest in front of the strands, and the fists close on the strands' front
             // (no further than climbHandDepth, the arms' comfortable reach).
@@ -612,6 +634,7 @@ namespace Nucleo.Movement
             {
                 // Takes the vine: the near hand high, the far one lower, both already holding.
                 climbInit = true;
+                climbFeet.Reset(); sway.x = 0f; sway.v = 0f; sway.Kick(CT.swayMove * 2f * facing); hangBeat = swayTarget = 0f; climbSag = 1f; lastVx = v.x; // the grab: the weight drops and swings
                 gripWorldY[0] = ToWorldY(top - 0.1f); gripWorldY[1] = ToWorldY(top - 0.55f * range);
                 reaching[0] = reaching[1] = false;
             }
@@ -686,9 +709,18 @@ namespace Nucleo.Movement
             p.crouch = -0.04f - 0.06f * hang - A.climbGripSag * climbSag * climbSag + breath * A.hangBreath;
             p.lean = -7f - 3f * (1f - hang) + breath * 1.2f;
             // Knees a little bent towards the vine; the leg opposite the higher hand steps up (a ladder's contralateral beat).
-            float beat = Mathf.Clamp((y[1] - y[0]) / range, -1f, 1f);
-            p.legSwing = 12f * beat;
-            p.legTuck = 12f + 6f * Mathf.Abs(beat) * climbMove; // shallow: tucked deeper the feet sink into the vine's leaves
+            // Feet find holds on the vine (ClimbFeet): a holding foot stays put while the body climbs past it, the straight
+            // leg steps up, one foot at a time; hanging still, one foot lets go and dangles.
+            climbFeet.Step(dt, v.y * dt / s);
+            p.legSwing = 0f; p.legTuck = 4f;
+            p.nearFoot = climbFeet.Offset(0); p.farFoot = climbFeet.Offset(1);
+            p.nearToe = climbFeet.Stepping[0] ? 20f : -8f; p.farToe = climbFeet.Stepping[1] ? 20f : -8f;
+            p.crouch -= 0.6f * sway.x * sway.x; // the pendulum rises at the ends of its swing
+            hangBeat = Mathf.Clamp((y[0] - y[1]) / range, -1f, 1f) * HangSide;
+            // he looks up at the hand that is reaching for the next grip (the head leads the climb)
+            float look = reaching[0] ? 1f : reaching[1] ? -1f : 0f;
+            climbLook = Mathf.MoveTowards(climbLook, look, dt * 6f);
+            p.headYaw += 14f * climbLook * HangSide; p.headPitch -= 10f * Mathf.Abs(climbLook);
             return p;
         }
 

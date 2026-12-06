@@ -64,6 +64,9 @@ namespace Nucleo.Gameplay
         public float climbSpeed = 3.4f;
         /// <summary>Upward hop when climbing off the top of a vine (m/s).</summary>
         public float climbTopHop = 6.5f;
+        /// <summary>Down + jump on a vine lets go: the giant drops straight down and cannot grab a vine again for this
+        /// long (s), so the held down does not catch the same vine at once.</summary>
+        public float vineDropRegrab = 0.35f;
         /// <summary>Ram (embestida) speed (m/s), duration (s) and cooldown (s).</summary>
         public float ramSpeed = 13f, ramTime = 0.3f, ramCooldown = 0.45f;
         /// <summary>Pisotón (design/sistemas/pisoton.md § 4/§ 7): hang in the air (s), plumb drop speed (m/s), bounce
@@ -143,10 +146,6 @@ namespace Nucleo.Gameplay
         public float heavyLookSpeed = 12f;
         /// <summary>Blink rate while invulnerable after a hit (blinks per second).</summary>
         public float hurtBlinkRate = 12f;
-        /// <summary>Pisotón (pisoton.md § 3.9), while hanging and falling: how far into the curled-stone pose (0–1), the
-        /// knee tuck of the legs that lead the fall (deg, small = feet first) and the stretch along the fall (fraction
-        /// of height: the legs extend and the toes point, never a scale).</summary>
-        public float stompCurl = 0.55f, stompLegTuck = 4f, stompStretch = 0.08f;
     }
 
     /// <summary>One frame of player intent.</summary>
@@ -240,7 +239,7 @@ namespace Nucleo.Gameplay
         public float StompGrace { get; private set; }
         bool launched;
 
-        float coyote, buffer, punchBuf, ramCooldown, hurtT;
+        float coyote, buffer, punchBuf, ramCooldown, hurtT, vineDropT;
         bool jumpCut, rising;
 
         /// <summary>Creates a motor with the given tuning.</summary>
@@ -295,7 +294,7 @@ namespace Nucleo.Gameplay
             hurtT -= dt;
 
             ActionTime += dt;
-            ramCooldown -= dt;
+            ramCooldown -= dt; vineDropT -= dt;
             wallLockT -= dt;
             ev |= UpdateAction(input, dt);
 
@@ -364,7 +363,7 @@ namespace Nucleo.Gameplay
                     }
                     // down + punch in the air is the stomp even beside a vine (pisoton.md 3.2: only an actual climb blocks it)
                     else if ((input.punchPressed || punchBuf > 0f) && CanStomp(input)) ev |= StartStomp();
-                    else if (TouchingVine && Has(GiantAbilities.Climb) && (input.vertical > 0.5f || (!Grounded && input.vertical < -0.5f)))
+                    else if (TouchingVine && vineDropT <= 0f && Has(GiantAbilities.Climb) && (input.vertical > 0.5f || (!Grounded && input.vertical < -0.5f)))
                         SetAction(GiantAction.Climbing);
                     else if (input.punchPressed || punchBuf > 0f) StartPunch(input);
                     else if (input.chargeHeld && Grounded && Has(GiantAbilities.Purify)) { SetAction(GiantAction.Charging); Charge = 0f; }
@@ -480,6 +479,14 @@ namespace Nucleo.Gameplay
         GiantEvents StepClimb(GiantInput input)
         {
             var ev = GiantEvents.None;
+            // down held + jump: let go and drop straight down (no jump); down must already be held on the press
+            if (input.jumpPressed && input.vertical < -0.5f)
+            {
+                SetAction(GiantAction.Free);
+                Velocity = new Vector2(0f, Mathf.Min(0f, Velocity.y));
+                rising = false; jumpCut = false; buffer = 0f; coyote = 0f; vineDropT = c.vineDropRegrab;
+                return ev;
+            }
             if (input.jumpPressed)
             {
                 SetAction(GiantAction.Free);

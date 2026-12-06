@@ -200,6 +200,38 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void Climb_DownPlusJump_LetsGoAndDrops_WithoutRegrabbing()
+        {
+            var c = Config();
+            var m = new GiantMotor(c) { TouchingVine = true };
+            m.Step(new GiantInput { vertical = 1f }, true, Dt);
+            m.Step(new GiantInput { vertical = 1f }, false, Dt);
+            Assert.That(m.Action, Is.EqualTo(GiantAction.Climbing));
+            var ev = m.Step(new GiantInput { vertical = -1f, jumpPressed = true, jumpHeld = true }, false, Dt);
+            Assert.That(m.Action, Is.EqualTo(GiantAction.Free));
+            Assert.That(ev.HasFlag(GiantEvents.Jumped), Is.False, "a drop, not a jump");
+            Assert.That(m.Velocity.y, Is.LessThanOrEqualTo(0f));
+            Assert.That(m.Velocity.x, Is.EqualTo(0f));
+            // down still held beside the same vine: it does not catch it again at once
+            m.Step(new GiantInput { vertical = -1f }, false, Dt);
+            Assert.That(m.Action, Is.EqualTo(GiantAction.Free));
+            for (int i = 0; i < (int)System.Math.Ceiling(c.vineDropRegrab / Dt) + 1; i++) m.Step(new GiantInput { vertical = -1f }, false, Dt);
+            Assert.That(m.Action, Is.EqualTo(GiantAction.Climbing), "after the window a held down grabs a vine again");
+        }
+
+        [Test]
+        public void Climb_JumpWithoutDown_StillJumpsOff()
+        {
+            var c = Config();
+            var m = new GiantMotor(c) { TouchingVine = true };
+            m.Step(new GiantInput { vertical = 1f }, true, Dt);
+            m.Step(new GiantInput { vertical = 1f }, false, Dt);
+            var ev = m.Step(new GiantInput { move = 1f, jumpPressed = true, jumpHeld = true }, false, Dt);
+            Assert.That(ev.HasFlag(GiantEvents.Jumped));
+            Assert.That(m.Velocity.y, Is.GreaterThan(0f));
+        }
+
+        [Test]
         public void Climb_LeavingTheTop_HopsUp()
         {
             var c = Config();

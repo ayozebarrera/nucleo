@@ -1,0 +1,10 @@
+# Golem animation batch 3 (powers, vines, wall jump, rest): tools/qa/golem-anim.sh --tag antes|despues --plan tools/qa/golem-anim-poderes.txt
+# name|room|keys|from (s)|seconds|extra args
+lianas|B3|@B|0.5|14|-nucleoFeet 34,18 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion WalkTo:39,ClimbUp:10,Wait:2.5,ClimbDown:1.0,Wait:1.5,ClimbUp:14
+trepar|K6|@R|0.8|9|-nucleoFeet 15,64 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion WallClimb:5,Wait:2
+descanso|G13|@G|0.5|10|-nucleoFeet 5,8 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion WalkTo:10,Talk:0.1,Wait:4.5,WalkLeftTo:5,Wait:1.5
+purificar|P2||0.8|8|-nucleoKeys PURIFICAR -nucleoFeet 20,13 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion Wait:0.6,Charge:0.9,Wait:1.4,Charge:0.2,Wait:1.4
+embestida|R1|@R|0.6|7|-nucleoFeet 18,17 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion WalkTo:22,Wait:0.4,Ram:1,Wait:1,Ram:-1,Wait:1.5
+lanzar|P2|@F|0.8|7|-nucleoFeet 20,13 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion Wait:0.6,Throw:0,Wait:0.9,Throw:1,Wait:0.9,Throw:0,Wait:1.5
+pisoton|F7|@F|0.3|7|-nucleoFeet 25,12 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion JumpAt:33,Stomp:0.22,WalkTo:40,Wait:0.4,Stomp:0.4,Wait:1.5
+setas|B2|@S|0.6|8|-nucleoPurified B2 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags B10:boss -nucleoFeet 22,22 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion WalkTo:31,WalkTo:46,Wait:1.5
