@@ -326,8 +326,8 @@ namespace Nucleo.World
             }
         }
 
-        /// <summary>air.underglow: the light of the heart rising from below the floor, wide flat stepped glows (mode 7, in
-        /// the beat) lying along the back floor at a few depths. The slot's density scales how many, minH their strength
+        /// <summary>air.underglow: the light of the heart rising from below the floor, wide low ragged bands of emitter light
+        /// (mode 13, "underglow" in the beat, or "embers") lying along the back floor at a few depths. The slot's density scales how many, minH their strength
         /// against <see cref="UnderglowK"/>; its material, if set, is the glow's colour (hex).</summary>
         void PutUnderglow(BiomeSlot ug)
         {
@@ -342,7 +342,14 @@ namespace Nucleo.World
                 float k = UnderglowK * Mathf.Max(0.1f, ug.minH) * (0.8f + 0.4f * H01(i, 3, 152));
                 // the slot's material, when set, is the glow's colour (hex; the Pozo's embers), else the heart's reds
                 string col = !string.IsNullOrEmpty(ug.material) ? ug.material : i % 2 == 0 ? UnderglowWarm : UnderglowHot;
-                Put("Underglow", Quad(UnderglowW * (0.8f + 0.4f * H01(i, 4, 152)), UnderglowH), StepGlow(k, col), new Vector3(x, y, z), false);
+                // a low ragged band of light hugging the hill from below (emitter light, pulsos-propios), never the old
+                // round stepped glow: the heart's reds swell with the giant's beat ("underglow"), the Pozo's embers smoulder
+                // ("embers")
+                string kind = !string.IsNullOrEmpty(ug.material) ? "embers" : "underglow";
+                var def = EmitterLight.Def(kind);
+                var at = new Vector3(x, y - UnderglowH * 0.25f, z);
+                var mesh = EmitterLight.Pool(UnderglowW * 0.5f * (0.8f + 0.4f * H01(i, 4, 152)), UnderglowH * 0.5f, def, EmitterLight.Rhythm(at, def), 152 + i);
+                Put("Underglow", mesh, EmitterMat(kind, col, k), at, false);
             }
         }
     }

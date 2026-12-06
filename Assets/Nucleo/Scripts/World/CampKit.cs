@@ -165,6 +165,8 @@ namespace Nucleo.World
     /// <summary>Glow that beats: with the golem's core (<see cref="core"/>) or on its own slow clock.</summary>
     public sealed class CampPulse : MonoBehaviour
     {
+        static Nucleo.Rendering.PulseDef OwnDef => Nucleo.Rendering.Pulses.Def("campGlow");
+
         /// <summary>Material to drive (an instance of its own), its property and the full value.</summary>
         public Material mat; public string prop = "_Emission"; public Color full; public float fullF;
         /// <summary>Lowest share of the full glow; true: follows the golem's core.</summary>
@@ -174,7 +176,8 @@ namespace Nucleo.World
         {
             if (mat == null) return;
             var g = ZoneGame.Current;
-            float beat = core && g != null ? g.CoreBeat : 0.5f + 0.5f * Mathf.Sin(Time.time * 2.2f);
+            // with the core: its double beat; on its own: a slow uneven breath at its own rate (pulsos-propios)
+            float beat = core && g != null ? g.CoreBeat : 1f - Nucleo.Rendering.Pulses.Breath(Time.timeSinceLevelLoad, Nucleo.Rendering.Pulses.Instance(transform.position, OwnDef), OwnDef);
             float k = Mathf.Lerp(floor, 1f, beat);
             if (prop == "_Emission") mat.SetColor(prop, full * k); else mat.SetFloat(prop, fullF * k);
         }
@@ -187,7 +190,12 @@ namespace Nucleo.World
         public float degrees = 5f;
         Quaternion rest; float seed;
         void Start() { rest = transform.localRotation; seed = transform.position.x * 1.7f; }
-        void Update() => transform.localRotation = rest * Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 1.6f + seed) * degrees + Mathf.Sin(Time.time * 2.9f + seed) * degrees * 0.3f);
+        // wind in gusts (pulsos-propios): a lull, a lean, a shiver while the gust lasts; each sprout at its own rate
+        void Update()
+        {
+            var d = Nucleo.Rendering.Pulses.Def("sprout");
+            transform.localRotation = rest * Quaternion.Euler(0f, 0f, Nucleo.Rendering.Pulses.Gust(Time.timeSinceLevelLoad, Nucleo.Rendering.Pulses.Instance(transform.position + Vector3.right * seed, d), d) * degrees);
+        }
     }
 
     /// <summary>Turns a piece in the picture plane so its +y points at the golem: the compass needle that "always points

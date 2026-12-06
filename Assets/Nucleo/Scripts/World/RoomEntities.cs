@@ -563,7 +563,13 @@ namespace Nucleo.World
             if (room.Def.boss && !state.Flag(room.Def.id + ":boss")) gameObject.SetActive(false);
         }
 
-        void Update() { if (orb != null) orb.transform.localPosition = new Vector3(0, 0.8f + Mathf.Sin(Time.time * 2f) * 0.08f, 0.4f); }
+        // the orb hovers (pulsos-propios): slow rise, weighted drop, a small settle; its own rate from where it stands
+        void Update()
+        {
+            if (orb == null) return;
+            var def = Pulses.Def("orb");
+            orb.transform.localPosition = new Vector3(0, 0.8f + Pulses.Hover(Time.timeSinceLevelLoad, Pulses.Instance(transform.position, def), def), 0.4f);
+        }
 
         /// <inheritdoc/>
         public override void OnPlayerOverlap(ZoneGame game)
@@ -871,7 +877,8 @@ namespace Nucleo.World
         {
             if (coreMat != null && crust != null)
             {
-                float p = 0.5f + 0.5f * Mathf.Sin(Time.time * 2.6f);
+                var def = Pulses.Def("node"); // a sick, uneven throb (pulsos-propios), not a breath
+                float p = Pulses.Throb(Time.timeSinceLevelLoad, Pulses.Instance(transform.position, def), def);
                 coreMat.SetColor("_Emission", NucleoPalette.Hex("d055c9") * (0.35f + 0.65f * p));
                 crustMat.SetFloat("_CrackGlow", 0.35f + 0.4f * p);
             }
@@ -1006,7 +1013,9 @@ namespace Nucleo.World
         void Update()
         {
             float g = Mathf.MoveTowards(glow, glowTarget, Time.deltaTime * (glowTarget > glow ? 0.8f : 1.5f));
-            float pulse = glowTarget > 0.5f ? 0.85f + 0.15f * Mathf.Sin(Time.time * 2.4f) : 1f;
+            // resting, the altar breathes with the golem: in, out, then a pause (pulsos-propios)
+            var def = Pulses.Def("rest");
+            float pulse = glowTarget > 0.5f ? 1f - def.depth + def.depth * Pulses.Rest(Time.timeSinceLevelLoad, Pulses.Instance(transform.position, def), def) : 1f;
             SetGlow(g * pulse);
         }
 

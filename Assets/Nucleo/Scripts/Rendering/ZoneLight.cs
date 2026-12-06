@@ -59,14 +59,35 @@ namespace Nucleo.Rendering
         public ShaftLifeDef shaftLife = new();
     }
 
+    /// <summary>One thing's own rhythm (luz-zonas.json "pulses", and the rhythm part of every emitter; Rendering.Pulses):
+    /// its family, its period and how far each instance's own period strays from it, how deep it goes and in how many flat
+    /// steps, and the family's own shape numbers (pulsos-propios).</summary>
+    [Serializable]
+    public class PulseDef
+    {
+        /// <summary>Kind: lamp, fire, crystal, relic, barrier, kiln, crucible, pour, brazier, forge, window, algae, pod, jelly,
+        /// door, underglow; pulses: orb, relicBob, rest, node, core, campGlow, sprout.</summary>
+        public string kind;
+        /// <summary>Family (Rendering.Pulses.Families): steady, flame, crystal, breath, molten, current, hover, rest, crawl,
+        /// beat, heart, throb, gust.</summary>
+        public string rhythm = "steady";
+        /// <summary>Period (s), the share each instance's own period may stray from it, the dip's depth (share of the light,
+        /// or metres for a hover's bob) and its flat steps.</summary>
+        public float period = 1f, periodSpread = 0.3f, depth = 0.2f, dipSteps = 3f;
+        /// <summary>The family's own numbers (Rendering.Pulses documents each): flame (gutter how often, how deep, burst how
+        /// often, how bright); crystal (glint every n periods, edge reach m, band width m, glint gain); current (surge share);
+        /// hover (rise share, settle depth, settle wiggles); rest (in share, out share, depth spread); crawl (spacings per
+        /// period, spacing m, band share, band gain); beat (swell, steps); heart (second beat share, its strength, decay);
+        /// throb (spike how often); gust (shiver share).</summary>
+        public float[] shape = Array.Empty<float>();
+    }
+
     /// <summary>One kind of emitter's light (luz-zonas.json "emitters"; World.EmitterLight): its silhouette grown in flat
     /// steps, what each step adds, the light it throws on the ground, and its material's rhythm. Each emitter draws its own
     /// period within <c>period ± periodSpread</c> and its own phase.</summary>
     [Serializable]
-    public sealed class EmitterLightDef
+    public sealed class EmitterLightDef : PulseDef
     {
-        /// <summary>Kind: lamp, fire, crystal, relic, barrier, kiln, crucible, pour, brazier, forge, window, algae, pod, jelly.</summary>
-        public string kind;
         /// <summary>How far (m) the silhouette grows at each step, inner first (two or three steps).</summary>
         public float[] steps = { 0.08f, 0.2f };
         /// <summary>Light each step adds (stacked: the inner step is the sum of all).</summary>
@@ -77,12 +98,6 @@ namespace Nucleo.Rendering
         /// of the width, inner first) and what each adds. No steps: none.</summary>
         public float poolHalfWidth = 1.2f, poolHeight = 0.18f;
         public float[] poolSteps = Array.Empty<float>(), poolGains = Array.Empty<float>();
-        /// <summary>Rhythm of its material: steady, flame (quick, irregular), crystal (its cluster's pulse), breath (slow,
-        /// uneven), molten (slow swells).</summary>
-        public string rhythm = "steady";
-        /// <summary>Period (s), the share each emitter's own period may stray from it, the dip's depth (share of the light)
-        /// and its flat steps.</summary>
-        public float period = 1f, periodSpread = 0.3f, depth = 0.2f, dipSteps = 3f;
         /// <summary>Heat over it: how far (m) the shimmer's strands sway (0 = none).</summary>
         public float sway;
         /// <summary>Its own opaque surface colours, hottest first (a kiln's mouth, molten metal and its crust): exact
@@ -130,6 +145,17 @@ namespace Nucleo.Rendering
         /// <summary>The emitters' light (luces-emisor): how a lamp, a fire, a crystal, a relic, a barrier, the forge's
         /// molten metal grow their glow from their own shape and the rhythm of their material.</summary>
         public EmitterLightDef[] emitters = Array.Empty<EmitterLightDef>();
+        /// <summary>The rhythms of things that are not emitters' light (pulsos-propios): a relic's hover, the rest altar's
+        /// breath, the golem's core, a node's throb.</summary>
+        public PulseDef[] pulses = Array.Empty<PulseDef>();
+
+        /// <summary>The pulse block of that kind, or null.</summary>
+        public PulseDef PulseFor(string kind)
+        {
+            if (pulses == null) return null;
+            foreach (var p in pulses) if (p != null && p.kind == kind) return p;
+            return null;
+        }
 
         /// <summary>The emitter block of that kind, or null.</summary>
         public EmitterLightDef EmitterFor(string kind)
