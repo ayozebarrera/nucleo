@@ -112,4 +112,7 @@ No generative AI images or sounds.
 - `portada.png`: cover, 630x500.
 - `banner.png`: header banner, 960x400.
 - `capturas/01-*.png` … `capturas/08-*.png`: 1920x1080 screenshots of the current build, no HUD.
+- `capturas/10-*.png` … `capturas/16-*.png`: the purified Forest and the camp (2026-12-06), 1920x1080, no HUD:
+  10 giant mushrooms, 11 a mushroom bounce, 12 the moth, 13 climbing a vine, 14 a jump at the camp,
+  15 with Orin by the fire, 16 by the chalk map.
 - `gifs/*.gif`: short gameplay GIFs (3 to 5 s, under 8 MB).
