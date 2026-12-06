@@ -1,6 +1,6 @@
 # Idiomas (ES / EN)
 
-Estado tras la parte 1 (2026-12-03, rama `idiomas`). El título "HEART OF TELLUR" no se traduce nunca.
+Parte 1 (2026-12-03, rama `idiomas`); parte 2 (2026-12-06, rama `idiomas-2`). El título "HEART OF TELLUR" no se traduce nunca.
 
 ## Sistema
 
@@ -32,61 +32,102 @@ Título (subtítulo, ranuras, "Nueva partida", borrar, ayuda), pausa (opciones, 
 ("Pulsa E para ...", verbos hablar/descansar/leer/ver las vetas, avisos "Guardado" y "Libre", "E: seguir" del
 diálogo), mapa (pestañas, leyenda, controles, encabezados del progreso, "Ninguna...").
 
-## Pendiente (parte 2)
+## Dos tipos de texto
 
-Diálogos, frases de aldeanos y PNJ, nombres de salas y zonas (salen en el título y el mapa en español), descripciones
-de poderes y objetos (lista del progreso del mapa, `MapScreen.Abilities` y `Memories`, `AbilityPanel`,
-`HeartStoneToast`, `VetaScreen`), cinemáticas (prólogo) y el cartel de cambio de zona.
+- **Texto de interfaz y de juego** (`ui.*`, `hud.*`, `map.*`, `inv.*`, `veta.*`, `shop.*`, `ach.*`, `boss.*`, `say.*`,
+  `prologue.*`, `final.*`, `rastro.*`, `press.*`...): en `es.json` y `en.json`, siempre por `Loc.T` / `Loc.Or`. Los JSON
+  de datos que lo muestran guardan la clave con el prefijo `loc:` (`"text": "loc:prologue.v2"`) o la construyen con
+  su id (`veta.<id>.name`, `shop.item.<id>.desc`, `say.key.<KEY>`, `hud.verb.<verbo>`).
+- **Texto de datos** (`DataText`, `Assets/Nucleo/Scripts/Gameplay/LocTable.cs`): nombres de salas y zonas
+  (`room.<id>`, `zone.<id>`), líneas de Orin (`dlg.amigo.<entrada>.<n>`, `dlg.amigo.speaker`) y el panel de poder
+  nuevo (`ability.<KEY>.<campo>`). El español es el propio fichero de datos (`Zones/*.json`, `Dialogue/amigo.json`,
+  `abilities.json`, que escriben los scripts de `tools/design`); `en.json` lleva la traducción. Estas claves son las
+  únicas que pueden estar solo en `en.json`.
 
-Recuento aproximado de literales con texto (heurística: cadenas con palabras y espacios, sin comentarios ni logs;
-incluye algunas que no ve el jugador, como mensajes de error o nombres internos):
+## Estado (parte 2, 2026-12-06, rama `idiomas-2`)
 
-    C#:
-      Assets/Nucleo/Scripts/Audio/NucleoAudio.cs: ~16
-      Assets/Nucleo/Scripts/Gameplay/AudioMix.cs: ~5
-      Assets/Nucleo/Scripts/Gameplay/Camp.cs: ~7
-      Assets/Nucleo/Scripts/Gameplay/EnemyLogic.cs: ~7
-      Assets/Nucleo/Scripts/Gameplay/ForestGuardianConfig.cs: ~4
-      Assets/Nucleo/Scripts/Gameplay/GuardianConfig.cs: ~7
-      Assets/Nucleo/Scripts/Gameplay/HeartStones.cs: ~6
-      Assets/Nucleo/Scripts/Gameplay/HumanProfile.cs: ~20
-      Assets/Nucleo/Scripts/Gameplay/LocTable.cs: ~4
-      Assets/Nucleo/Scripts/Gameplay/StompLogic.cs: ~11
-      Assets/Nucleo/Scripts/Gameplay/StoryScene.cs: ~3
-      Assets/Nucleo/Scripts/Gameplay/Vetas.cs: ~30
-      Assets/Nucleo/Scripts/Gameplay/VillagerLogic.cs: ~7
-      Assets/Nucleo/Scripts/Gameplay/ZoneModel.cs: ~3
-      Assets/Nucleo/Scripts/Movement/MovementPrototypeScene.cs: ~5
-      Assets/Nucleo/Scripts/VisualTest/VisualTestScene.cs: ~6
-      Assets/Nucleo/Scripts/World/Biome.cs: ~8
-      Assets/Nucleo/Scripts/World/CampSet.cs: ~5
-      Assets/Nucleo/Scripts/World/GlyphArt.cs: ~3
-      Assets/Nucleo/Scripts/World/HeartStoneToast.cs: ~3
-      Assets/Nucleo/Scripts/World/MapScreen.cs: ~10
-      Assets/Nucleo/Scripts/World/PixelUi.cs: ~15
-      Assets/Nucleo/Scripts/World/Prologue.cs: ~6
-      Assets/Nucleo/Scripts/World/PrologueSets.cs: ~26
-      Assets/Nucleo/Scripts/World/PrologueStory.cs: ~11
-      Assets/Nucleo/Scripts/World/RoomDecor.cs: ~5
-      Assets/Nucleo/Scripts/World/RoomDressing.cs: ~15
-      Assets/Nucleo/Scripts/World/RoomEntities.cs: ~6
-      Assets/Nucleo/Scripts/World/RoomView.cs: ~3
-      Assets/Nucleo/Scripts/World/TitleScreen.cs: ~3
-      Assets/Nucleo/Scripts/World/TownLife.cs: ~6
-      Assets/Nucleo/Scripts/World/Villager.cs: ~4
-      Assets/Nucleo/Scripts/World/ZoneGame.cs: ~56
-    JSON:
-      Assets/Nucleo/Data/Biomes/bosque.json: ~22
-      Assets/Nucleo/Data/Biomes/grieta.json: ~22
-      Assets/Nucleo/Data/Biomes/pueblo.json: ~100
-      Assets/Nucleo/Data/Dialogue/amigo.json: ~35
-      Assets/Nucleo/Data/Zones/bosque.json: ~14
-      Assets/Nucleo/Data/Zones/grieta.json: ~13
-      Assets/Nucleo/Data/Zones/pueblo.json: ~4
-      Assets/Nucleo/Data/abilities.json: ~14
-      Assets/Nucleo/Data/campamento.json: ~29
-      Assets/Nucleo/Data/prologo-escena.json: ~29
-      Assets/Nucleo/Data/vetas.json: ~38
+Todo el texto que ve el jugador sale en inglés con el idioma en inglés: título, ranuras, opciones, controles, pausa,
+logros, prólogo y finales, créditos, diálogos de Orin (presentación y "Musgo" / "Moss"), carteles de sala al cambiar
+de sala y de zona, nombres y subtítulos de jefes y su barra, mapa (zona, mundo, leyenda, nombres de zonas), inventario
+(poderes, objetos, recuerdos, esquirlas, núcleos, ámbar, mejoras), panel de poder nuevo, aviso de piedra de corazón,
+vetas, taller, red de raíces, rastros e inscripciones, avisos ("Guardado", "Libre", mensajes de jefe vencido),
+rótulos del tráiler. La parte 1 (pausa, título, HUD, mapa) y el trabajo de `textos-arreglos` y `orin-musgo` ya
+habían migrado casi todo; esta pasada auditó código y datos y arregló lo que quedaba:
+
+- `mapa-progreso.json`: `how`, el nombre de AGUA y el texto de los recuerdos eran español viejo (con teclas fijas
+  "Mantén K", "L o Mayús"); ahora apuntan a `loc:inv.power.*` / `loc:inv.memory.*`. La página de inventario ya
+  dibujaba esas claves, así que no se veía, pero quedaba como trampa.
+- `en.json`: "Q vetas" en los controles de la red de raíces; el control de Lanzar decía "to throw up"
+  ({up} + {throw} *aims up*); "any more" con la ortografía británica del resto; la grieta de G1 es "the rift".
+- Auditoría del código: ningún literal visible sin `Loc` (los que salían en el escáner eran comentarios, logs y
+  nombres internos). Los `Biomes/*.json` tienen un `name` en español que el jugador no ve (el nombre que sale es el
+  de `Zones/*.json`).
+
+Sin pendientes conocidos. Lo que no se traduce a propósito: "HEART OF TELLUR", los créditos de terceros (nombres
+y licencias, ya en inglés) y "Español" / "English" en el selector.
+
+## Comprobaciones (LocTests)
+
+- Mismas claves en las dos tablas (salvo las de datos), mismos marcadores `{0}` `{charge}`..., ningún valor vacío.
+- Cada `Loc.T("...")` literal del código existe; cada `loc:` de los datos existe en las dos tablas; cada texto de
+  datos (sala, zona, línea, poder) tiene inglés y ninguna clave sobra.
+- `DataFiles_NoPlayerTextBypassesLoc`: recorre todos los JSON de `Assets/Nucleo/Data` y falla si un campo de texto
+  (`name`, `desc`, `text`, `lines`, `title`, `how`...) o cualquier cadena con pinta de español no es `loc:`, una clave,
+  un texto de datos con su inglés o el original de una clave traducida. Las notas van en campos `_...` o `note`;
+  lo que no se ve se declara en `NotShown` con el motivo.
+- `Code_PixelUiTextCalls_HaveNoLiteralWords`: ninguna llamada de texto de `PixelUi` recibe un literal con palabras.
+- `English_HasNoSpanishLeft`: ni tildes, ni ñ, ni ¿¡, ni palabras como "vetas" o "grieta" en `en.json`.
+- Fuente: `BitmapFontTests.Font_CoversEveryCharacterOfTheLocTablesAndGameTexts` comprueba que "Tallada" tiene cada
+  carácter de las dos tablas y de los textos de datos (á é í ó ú ñ ü ¿ ¡ … — · ← → y la puntuación inglesa). La fuente
+  no tiene comillas tipográficas: en inglés, apóstrofo recto `'`.
+
+## Glosario ES → EN
+
+Tono: Orin habla llano y cálido, frases cortas; el inglés sigue la ortografía británica (colour, mould, recognise,
+any more). Los nombres de lugar son descriptivos y se traducen; "Tellur" y "Orin" no.
+
+| Español | English | Nota |
+|---|---|---|
+| Heart of Tellur | Heart of Tellur | título, igual en los dos |
+| Orin | Orin | el amigo; sin nombre sobre sus líneas hasta que se presenta |
+| Musgo | Moss | Orin le pone el nombre por el musgo de la cabeza ("I'll call you Moss") |
+| gólem / el gigante | golem / the giant | |
+| Núcleo (zona, el corazón del mundo) | The Core | "núcleo del pecho" = chest core; "núcleo de guardián" = guardian core |
+| veta | vein | grieta del cuerpo = crack; "Grieta nueva" = New crack |
+| esquirla de memoria / losa | memory shard / tablet | |
+| piedra de corazón | heart stone | |
+| ámbar | amber | |
+| costra / corrupción profunda | crust / deep corruption | |
+| purificar / recogerse | purify / gather (yourself) | |
+| Purificación profunda, Lianas, Glifos, Pisotón, Setas, Agua, Lanzar, Embestida, Trepar | Deep purification, Vines, Glyphs, Stomp, Mushrooms, Water, Throw, Ram, Climb | poderes |
+| rastros / ecos / losas | traces / echoes / slabs | |
+| altar de descanso / red de raíces / el taller | rest altar / root network / the workshop | |
+| La Grieta | The Rift | |
+| Bosque Hundido | Sunken Forest | |
+| Lagos Turquesa | Turquoise Lakes | |
+| Aguas muertas | Dead Waters | |
+| Los Hornos del gigante | The Giant's Furnaces | |
+| La Sima | The Chasm | |
+| La Cornisa | The Ledge | |
+| Ruinas del gigante | The Giant's Ruins | |
+| El Pozo del gigante | The Giant's Well | |
+| El Núcleo | The Core | |
+| El Pueblo | The Village | |
+| Guardián de la grieta | Rift Guardian | jefe G11 |
+| Guardiana del bosque | Forest Guardian | jefe B10 |
+| Serpiente de cristal | Crystal Serpent | jefe L8 |
+| El Ahogado | The Drowned One | jefe M3 |
+| El Capataz | The Foreman | jefe F6 |
+| El Último Centinela | The Last Sentinel | jefe R9 |
+| La Sombra del núcleo | Shadow of the Core | jefe N2 |
+| Científico / Científica | Scientist | prólogo |
+
+## Vídeos de comprobación
+
+`production/qa/evidence/idiomas/ingles.mp4` y `espanol.mp4`: el mismo recorrido en los dos idiomas (título, inicio
+del prólogo, Orin en el campamento con su presentación y el taller, mapa de zona y del mundo, inventario con
+descripciones, panel de poder nuevo, cartel al pasar de La Cornisa a La Grieta, presentación y barra del jefe R9).
+Grabados con la build de prueba, ocultos y sin sonido, `-nucleoLang en|es` y `-nucleoRecord`.
 
 ## Nombre de la app y carpeta de guardado
 
