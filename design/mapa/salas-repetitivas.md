@@ -257,7 +257,7 @@ croquis son esquemáticos, no a escala. Leyenda como en `salas_lib.py`; `p` = su
 | N1 | **El asiento del gigante** (vista) | Arriba de K3, por una repisa alta con seta | SETAS | Una roca con forma de asiento al borde del acantilado; el gólem se sienta (pulsar abajo) y la cámara se abre y enseña el mundo entero: Grieta, Bosque, Lagos, el humo de los Hornos, el Pozo. Sin enemigos ni premio. | Una pausa de contemplación en la zona más abierta; refuerza el mundo continuo. |
 | N2 | **Nido de espinas** (secreto) | Bajo S5, por el nicho de P7 | PISOTON | Cámara de espinas donde se cruza solo rebotando con el pisotón, cada rebote más alto; al final, una veta. | El primer "reto de habilidad" del pisotón, opcional y después de tenerlo. |
 | N3 | **El molde vacío** (historia) | Detrás de las raíces `D` de F5 (ya está la nota: "el molde de donde salió está tapado") | CARGA | Una sala pequeña con el molde exacto del gólem en el suelo; al tumbarse en él, se oye el latido del prólogo. Una esquirla de memoria. | Un momento narrativo sin texto, con el latido como eco del prólogo. |
-| N4 | **La ventana del lago** (vista) | Bolsa de aire bajo L5 Fondo del lago | AGUA | Una cámara de aire con una ventana de cristal grueso: se ve, por fuera, a la serpiente pasar (antes de vencerla) y después el agua limpia con peces. | Una sala que cambia con el estado del mundo; descanso bajo el agua. |
+| N4 | **La ventana del lago** (vista) — HECHA como L14 (§ 5.4) | Bolsa de aire bajo L5 Fondo del lago | AGUA | Una cámara de aire con una ventana de cristal grueso: se ve, por fuera, a la serpiente pasar (antes de vencerla) y después el agua limpia con peces. | Una sala que cambia con el estado del mundo; descanso bajo el agua. |
 | N5 | **Campanario de las Ruinas** (secreto) | Arriba de R7 Torre, por el techo | TREPAR + LANZAR | La campana del pueblo, corrupta: con una piedra lanzada desde abajo suena y abre el nodo `n`; desde arriba se ve el pozo H2 de lado. | Usa LANZAR fuera del camino y da un objetivo a la torre lisa. |
 
 ## 4. Prioridad (impacto/coste)
@@ -447,6 +447,24 @@ código y datos, leído de la geometría de la sala. Conexiones y `gives` de F6 
   zonas concretas (Grieta, Bosque, Lagos, humo de los Hornos) pedirían arte nuevo de fondo.
 - **F10: el latido es `core_heartbeat`** (el del Núcleo, el que suena en las zonas hondas); el prólogo no tiene un
   clip de latido propio (su núcleo late en luz). **No comprobado de oído.**
-- **N4 "La ventana del lago" no se hizo** (demasiado cara para esta tanda): la ventana de cristal con la serpiente
-  pasando fuera antes de vencerla y los peces después pide un fondo nuevo animado ligado al estado del mundo. Queda
-  como propuesta.
+- **N4 "La ventana del lago" no se hizo en esta tanda** (demasiado cara): se hizo después, en la rama `n4-ventana`
+  (§ 5.4).
+
+## 5.4 N4 hecha: L14 La ventana del lago (2026-12-06, rama `n4-ventana`)
+
+Sala opcional nueva de § 3 (N4), con id **L14** (como K9/F10: N1–N3 son del Núcleo). Puerta nueva **L5.4** (derecha,
+abajo, un túnel inundado por la antigua pared de cristal), mapa (18, 11) al lado de L5. Grafo y lint en verde.
+
+| Qué | Cómo |
+|---|---|
+| **La sala** | Una cámara seca de 28 × 17: del túnel de L5 se sube buceando por una poza del suelo (AGUA). Altar de descanso al fondo: es sala de descanso, sin enemigos ni espinas (lint `descanso-con-peligro`). Escena `ventana` (Biomes/lagos.json: sin bandas de fondo, y los ámbar de los peces en la paleta del fondo). |
+| **La ventana** | Decor `ventana` (x 14, fila 7, 14 × 6 celdas; `RoomView.Window.cs`): la pared del fondo es sillería en hiladas (`Masonry`, tres rampas de roca de los Lagos) y el marco son sillares grandes: alféizar y dintel de tres piezas, jambas en adarajas, dos parteluces de piedra con basa y capitel, una barra de hierro por vidriera a distinta altura. Cristal grueso tintado (capa multiplicativa), un brillo apagado en dos vidrieras y una grieta en estrella en la tercera. Fuera, el lecho del lago, una roca grande con algas al pie, un cúmulo de cristal y luz que baja de la superficie a la inclinación de la zona. La luz del agua entra: cáusticas en el suelo, las paredes y el gólem delante de la ventana. |
+| **Antes de vencer a L8** | El agua oscura y el cristal más tintado. La Serpiente de cristal pasa por fuera cada 8–13 s (la primera a los 2,5 s): el mismo modelo a su tamaño de jefe (`CrystalSerpent.BuildPasser`), sin cerebro ni colisión; el cuerpo sigue a la cabeza por su rastro con su S de siempre (`SerpentBody`), el lomo arriba vaya hacia donde vaya; pasadas alternas izquierda/derecha. El gólem la mira al pasar (interés de enemigo). |
+| **Después** (`L8:boss`) | Agua más clara, más luz y cristal menos tintado; nueve peces de vida.json (`pez`, `pez-luz`) nadan a varias profundidades y giran fuera de la vista. El gólem los mira (interés de bicho). |
+| **Datos y tests** | `Resources/ventana-lago.json`; reglas en `Gameplay/LakeWindow.cs`; `LakeWindowTests` (cambio de estado por la bandera, pasadas, peces, conexión L5 ↔ L14, sala de descanso sin peligros). |
+
+Vídeos (color, zoom real, Musgo delante de la ventana): `production/qa/evidence/n4-ventana/antes-serpiente.mp4` y
+`despues-peces.mp4`.
+
+**Desviaciones:** el "descanso bajo el agua" es el altar de la cámara seca (como L6); la ventana está en la pared del
+fondo (se mira hacia dentro de la pantalla), no en la pared lateral donde estaba la antigua pared de cristal de L5.

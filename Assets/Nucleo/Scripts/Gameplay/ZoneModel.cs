@@ -120,6 +120,8 @@ namespace Nucleo.Gameplay
         public int x;
         /// <summary>Row of the centre cell, from the top.</summary>
         public int row;
+        /// <summary>Size in cells, for the decor that has one (0 = its own default): the lake window's opening (L14).</summary>
+        public int w, h;
     }
 
     /// <summary>A zone file (Assets/Nucleo/Data/Zones/*.json).</summary>

@@ -152,10 +152,42 @@ r.put(23, 24, "y")                                      # eel 1: a hole at the f
 r.put(44, 1, "y")                                       # eel 2: in the corridor roof
 r.put(46, 24, "z")                                      # a crab walking the bottom
 r.fill(55, 1, 57, 24)                                   # world C: the glass wall is gone (the Serpent lives past L12)
+r.carve(55, 21, 58, 23, "~").door_side("R", 21, 23, "4")  # 4: a low flooded tunnel to the lake window (L14, optional)
 r.door_side("L", 9, 11, "3").door_side("B", 4, 7, "2")  # 3: the current down from the forest (L9); 2: down to L6
-r.save({"1": "L3.5", "2": "L6.1", "3": "L13.2"}, mapxy=(16, 11),
+r.save({"1": "L3.5", "2": "L6.1", "3": "L13.2", "4": "L14.1"}, mapxy=(16, 11),
        note="Primera sala entera bajo el agua. Cámara alta con una anguila a ras del fondo (se pasa por encima o "
             "mientras se recoge); pasillo con otra en el techo y un cangrejo en el fondo.")
+
+# ---------------------------------------------------------------- L14: the lake window (optional, rest; salas-repetitivas.md § 3, N4)
+# An air pocket off the bottom of the lake: a low flooded tunnel from L5 comes up through a pool in the floor of a small
+# dry chamber the giant people cut beside the lake. Its back wall holds a window of thick glass in a frame of dressed
+# stone: through it, the lake outside. Before the Serpent (L8) is beaten she passes behind the glass now and then; after,
+# the water is clean and fish swim there (RoomView.Window.cs, Gameplay/LakeWindow.cs). A rest altar at the far end, so
+# it is a rest room too: no enemies, no thorns (lint descanso-con-peligro).
+r = Room("L14", "La ventana del lago", 28, 17)
+sketch(r, [
+    "############################",   # 0
+    "############################",
+    "########............########",   # 2  the vault
+    "#####..................#####",
+    "###......................###",
+    "##........................##",   # 5
+    "##........................##",
+    "##........................##",   # 7  the window's middle row (decor)
+    "##........................##",
+    "##........................##",
+    "##........................##",   # 10
+    "##.....................S..##",   # 11 the altar at the far end
+    "##~~~~~#####################",   # 12 the pool you come up through
+    "1~~~~~~~####################",   # 13 the flooded tunnel from L5
+    "1~~~~~~~####################",
+    "1~~~~~~~####################",   # 15
+    "############################",
+])
+r.save({"1": "L5.4"}, light=True, mapxy=(18, 11), decor=[dict(kind="ventana", x=14, row=7, w=14, h=6)], scene="ventana",
+       note="La ventana del lago (la N4 de las salas nuevas): una bolsa de aire junto al fondo del lago, con una ventana de cristal grueso "
+            "en un marco de piedra labrada. Antes de vencer a la Serpiente (L8) se la ve pasar por fuera de vez en "
+            "cuando; vencida, el agua está limpia y hay peces. Descanso al fondo. Sin enemigos.")
 
 # ---------------------------------------------------------------- L6: the lake shrine (air pocket, MEMORIA_3, rest)
 r = Room("L6", "Santuario del lago", 40, 27)
@@ -311,6 +343,8 @@ def zone_checks():
     wrooms, wdoors = walk(WATER)
     for d, what in (("4", "la puerta de glifos a L10"), ("5", "la bajada a L5"), ("6", "el túnel del Manantial")):
         expect(("L3", d) in wdoors, "L3", f"{what} no se alcanza con AGUA")
+    expect("L14" in walk(WATER, ("L5", "1"))[0], "L14", "la ventana del lago no se alcanza desde L5 con AGUA")
+    expect(("L14", "1") in walk(WATER, ("L14", "1"))[1], "L14", "desde la ventana del lago no se vuelve a L5")
     back, bdoors2 = walk(WATER, ("L4", "1"))
     expect(("L4", "2") in bdoors2, "L4", "con AGUA el túnel del fondo de L4 no se alcanza")
     deep, ddoors = walk(WATER, ("L5", "1"))
@@ -339,7 +373,7 @@ def zone_checks():
 def main():
     plan = [("L11", ARRIVE), ("L1", ARRIVE), ("L1", WATER), ("L2", ARRIVE), ("L2", ARRIVE - {"PURIFICAR"}),
             ("L3", ARRIVE), ("L3", WATER), ("L4", ARRIVE), ("L4", ARRIVE, "N"), ("L4", WATER),
-            ("L5", WATER), ("L6", WATER), ("L6", WATER | {"CARGA"}), ("L7", WATER), ("L12", WATER), ("L13", WATER), ("L10", WATER),
+            ("L5", WATER), ("L14", WATER), ("L6", WATER), ("L6", WATER | {"CARGA"}), ("L7", WATER), ("L12", WATER), ("L13", WATER), ("L10", WATER),
             ("L10", WATER - {"SETAS"}), ("L8", WATER | {"CARGA"}), ("L8", WATER | {"CARGA", "FUERZA"})]
     extra, lines = zone_checks()
     print("Llaves de zona (desde B11)")

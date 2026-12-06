@@ -19,10 +19,11 @@ namespace Nucleo.World
     /// crab's shell). After every attack the head lies dazed on a ledge edge: the punish window. At 0 health the crystal
     /// armour shatters, the spine sinks to the lake bottom and, a moment later, the purification closes the fight.</para>
     /// </summary>
-    public sealed class CrystalSerpent : MonoBehaviour, IPunchable, IZoneBoss
+    public sealed partial class CrystalSerpent : MonoBehaviour, IPunchable, IZoneBoss
     {
-        /// <summary>Depth of the body behind the hero's plane (the golem guardian stands at the same depth).</summary>
-        const float Z = 0.35f;
+        /// <summary>Depth of the body behind the hero's plane (the golem guardian stands at the same depth); behind the
+        /// lake window's glass she swims deeper (<see cref="BuildPasser"/>).</summary>
+        float Z = 0.35f;
 
         ZoneGame game;
         SerpentConfig cfg;
@@ -106,15 +107,7 @@ namespace Nucleo.World
             float.TryParse(ZoneGame.QaArg("-nucleoBossKillAt", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out killAt);
             if (killAt <= 0f) killAt = -1f;
 
-            // Palette: the crab's crystal shell and dark plate (enemigos.json "cangrejo"), corruption magenta for the eyes.
-            stone = Mat("110e17", "1c1924", "2f6f7a", "3c7a6c", "000000", 0f);
-            plate = Mat("2f6f7a", "5fb3a3", "9fc0a8", "c9fff0", "5fb3a3", 0.15f);
-            crown = Mat("2f6f7a", "5fb3a3", "9fc0a8", "c9fff0", "5fb3a3", 0.2f);
-            eye = Mat("9c3c9e", "d055c9", "f29be6", "ffd6f7", "d055c9", 1.1f);
-            cleanStone = Mat("26232c", "3f3b45", "5f5a5c", "837b75", "000000", 0f);
-            cleanPlate = Mat("17434a", "2f7f7a", "5fb3a3", "9fe0cf", "000000", 0f);
-            // the cracks of the breaking islet: the lake's crystal light seen through the rock (palette of the stage)
-            crackGlow = Mat("4fd0c4", "b8fff4", "d6fff8", "d6fff8", "4fd0c4", 2.4f);
+            MakeMaterials();
 
             BuildHead();
             BuildBody();
@@ -126,6 +119,19 @@ namespace Nucleo.World
             headPos = chain.Head;
             body.Amp = 0.5f;
             Pose(0f);
+        }
+
+        void MakeMaterials()
+        {
+            // Palette: the crab's crystal shell and dark plate (enemigos.json "cangrejo"), corruption magenta for the eyes.
+            stone = Mat("110e17", "1c1924", "2f6f7a", "3c7a6c", "000000", 0f);
+            plate = Mat("2f6f7a", "5fb3a3", "9fc0a8", "c9fff0", "5fb3a3", 0.15f);
+            crown = Mat("2f6f7a", "5fb3a3", "9fc0a8", "c9fff0", "5fb3a3", 0.2f);
+            eye = Mat("9c3c9e", "d055c9", "f29be6", "ffd6f7", "d055c9", 1.1f);
+            cleanStone = Mat("26232c", "3f3b45", "5f5a5c", "837b75", "000000", 0f);
+            cleanPlate = Mat("17434a", "2f7f7a", "5fb3a3", "9fe0cf", "000000", 0f);
+            // the cracks of the breaking islet: the lake's crystal light seen through the rock (palette of the stage)
+            crackGlow = Mat("4fd0c4", "b8fff4", "d6fff8", "d6fff8", "4fd0c4", 2.4f);
         }
 
         Material Mat(string sh, string mid, string li, string hi, string em, float k)
@@ -481,6 +487,7 @@ namespace Nucleo.World
         // ------------------------------------------------------------------ frame
         void Update()
         {
+            if (passes != null) { UpdatePasser(Time.deltaTime); return; } // behind the lake window's glass (CrystalSerpent.Passer.cs)
             if (game == null || brain == null || corpse) return;
             float dt = Time.deltaTime;
             life += dt; flash -= dt;

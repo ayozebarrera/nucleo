@@ -134,7 +134,8 @@
   - Tanda D **HECHA** y fusionada: P10 hecho (F6 con crisoles a ritmo, pasarela y empujón que se
     para plantado; N2 con tres losas que la Sombra rompe en la fase 3 y foso con el resplandor del núcleo) y dos salas
     opcionales sin premio: K9 «El asiento del gigante» (arriba de K3) y F10 «El molde vacío» (tras las raíces de F5).
-    **Pendiente:** N4 «La ventana del lago» (cara: fondo animado con la serpiente/peces); que el desarrollador juegue
+    N4 «La ventana del lago» **HECHA en la rama `n4-ventana`** (sin fusionar): sala L14 junto a L5, con la serpiente
+    pasando tras el cristal antes de L8 y peces después (§ 5.4). **Pendiente:** que el desarrollador juegue
     el empujón y los crisoles (tuning) y escuche el latido de F10. Ver § 5.3 de salas-repetitivas.md.
   - Tanda C: **HECHA** y fusionada:
     - S3, «La grieta que canta»;

@@ -46,6 +46,9 @@ namespace Nucleo.World
                     case "ventanas":
                         BuildWindows(at);
                         break;
+                    case "ventana":
+                        BuildLakeWindow(state); // L14, the lake window (RoomView.Window.cs)
+                        break;
                     default:
                         Debug.LogWarning($"[Room] {Def.id}: unknown decor '{d.kind}'");
                         break;

@@ -78,6 +78,7 @@ namespace Nucleo.World
                         v = IsSolidish(Grid.At(x, top + 1)) ? top + 1f + ClosedDepth : top + SurfaceRest;
                         any = true;
                     }
+                    else v = WindowLightSurface(x, y); // L14: the lake's light through the window (RoomView.Window.cs)
                     px[y * Grid.W + x] = new Color(v, 0f, 0f, 0f);
                 }
             }
