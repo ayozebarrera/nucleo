@@ -524,4 +524,5 @@ def main():
         preview(letters, "letras", Vector((3.2, -16, -2.4)), Vector((0, 0, 0)), 70)
 
 
-main()
+if __name__ == "__main__":  # imported by tools/art/titulo_logos.py for its helpers
+    main()

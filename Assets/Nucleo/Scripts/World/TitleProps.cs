@@ -67,6 +67,10 @@ namespace Nucleo.World
         /// <summary>The menu's top (grid px, at least menuGap under the letters) and the slots' spacing (px between slabs).</summary>
         public float menuTop = 200f, slotGap = 5f;
 
+        /// <summary>The trailer logo style's parameters for this look ("a,b,c,d", see TitleProps.LogoParams; empty = the
+        /// style's own); <c>-nucleoTitleLogoP</c> still wins.</summary>
+        public string logoP;
+
         /// <summary>Parses the json, or the defaults when it is missing or broken.</summary>
         public static TitleLookDef FromJson(string json)
         {
@@ -99,6 +103,28 @@ namespace Nucleo.World
         /// the core's amber light under the letters, 3 C the letters flare amber on the closing hit (over a darker set).
         /// Drawn by the composite (NucleoComposite.shader, _NucleoTitleLogo); every pixel stays on the palette.</summary>
         public int LogoStyle { get; private set; }
+        /// <summary>The alternative logo build in use (<c>-nucleoTitleLogo 1..5</c>, tools/art/titulo_logos.py; 0 = the title's
+        /// own letters).</summary>
+        public int LogoVariant { get; private set; }
+
+        /// <summary>How many alternative logo builds there are.</summary>
+        public const int LogoVariants = 5;
+
+        /// <summary>"1".."5" to the variant; anything else 0 (the title's own letters).</summary>
+        public static int ParseLogoVariant(string s) => int.TryParse((s ?? "").Trim(), out int v) && v >= 1 && v <= LogoVariants ? v : 0;
+
+        /// <summary>Resources name of variant <paramref name="v"/>'s overrides (its model, ramps, size and turn).</summary>
+        public static string VariantResource(int v) => "titulo-logo-" + v;
+
+        /// <summary>Lays a variant's json over <paramref name="def"/>: only the fields it names change (the room, blur and
+        /// menu stay the title's).</summary>
+        public static void ApplyVariant(TitleLookDef def, string json)
+        {
+            if (def == null || string.IsNullOrEmpty(json)) return;
+            try { JsonUtility.FromJsonOverwrite(json, def); }
+            catch (ArgumentException e) { Debug.LogWarning("[Title] logo variant: " + e.Message); }
+        }
+
         /// <summary>Seconds since the closing hit (the recording's first frame), set by the game each frame.</summary>
         public float LogoClock;
 
@@ -138,10 +164,20 @@ namespace Nucleo.World
             // grid, both ways, since there is no menu under them.
             var args = Environment.GetCommandLineArgs();
             if (Array.IndexOf(args, "-nucleoTitleCentered") >= 0) Def.pivotPx = new[] { 320f, 180f };
+            // -nucleoTitleLogo N (1-5): one of the alternative logo builds (tools/art/titulo_logos.py) with its own ramps, size
+            // and turn from Resources/titulo-logo-N.json laid over the look; anything else keeps the title's letters.
+            int vi = Array.IndexOf(args, "-nucleoTitleLogo");
+            LogoVariant = vi >= 0 && vi + 1 < args.Length ? ParseLogoVariant(args[vi + 1]) : 0;
+            if (LogoVariant > 0)
+            {
+                var over = Resources.Load<TextAsset>(VariantResource(LogoVariant));
+                if (over != null) ApplyVariant(Def, over.text);
+                else Debug.LogWarning($"[Title] no {VariantResource(LogoVariant)}");
+            }
             int si = Array.IndexOf(args, "-nucleoTitleLogoStyle");
             LogoStyle = si >= 0 && si + 1 < args.Length ? ParseLogoStyle(args[si + 1]) : 0;
             int pi = Array.IndexOf(args, "-nucleoTitleLogoP");
-            logoParams = LogoParams(LogoStyle, pi >= 0 && pi + 1 < args.Length ? args[pi + 1] : null);
+            logoParams = LogoParams(LogoStyle, pi >= 0 && pi + 1 < args.Length ? args[pi + 1] : Def.logoP);
             var model = !string.IsNullOrEmpty(Def.model) ? Resources.Load<TextAsset>(Def.model) : null;
             gameObject.SetActive(false);
             if (model == null) { Debug.LogWarning($"[Title] no model {Def.model}"); return; }

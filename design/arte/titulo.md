@@ -97,3 +97,13 @@ y el perfil están en `design/sistemas/logros.md`. Al principio solo había LIBR
   del corazón (N3, el corazón bajo el logo, `-nucleoTitleRoom N3:10.5,16` y su latido), las letras se encienden de
   ámbar en el golpe final y se quedan templadas. Todo pasa por la paleta (NucleoComposite.shader, `TitleLogo`);
   `-nucleoTitleLogoP a,b,c,d` ajusta los parámetros (TitleProps.LogoParams). Pruebas en production/press/logo-pruebas/.
+- Letras alternativas del logo (2026-12-06, rama `trailer-logo`): el desarrollador eligió C (sala del corazón, N3) pero
+  no le convencían las letras. Cinco construcciones nuevas, solo con `-nucleoTitleLogo 1..5` (sin el flag el título no
+  cambia), hechas por `tools/art/titulo_logos.py` (Blender sin ventana, `--variant N`) en
+  `Resources/titulo-logo-N.obj.txt`, con sus rampas, tamaño, giro y parámetros del estilo C (`logoP`) en
+  `Resources/titulo-logo-N.json`, que se pone encima de `titulo.json` (solo cambian los campos que nombra):
+  1 dos capas: HEART sobre TELLUR sin hueco y delante, sobre la junta, un rombo de basalto con "of" en ámbar;
+  2 basalto corrompido partido por grietas que dejan ver un núcleo ámbar; 3 mampostería de gólem: bloques separados
+  por luz ámbar y el travesaño de la A es la gema del corazón; 4 la escritura de los glifos tallada en ámbar en un
+  monolito con musgo (la O de OF es el glifo "núcleo"); 5 cristal tallado: trazos con arista, HEART ámbar, TELLUR
+  pizarra. Capturas en production/press/logo-pruebas/ (`logo-v1..5`, `logo-variantes`).
