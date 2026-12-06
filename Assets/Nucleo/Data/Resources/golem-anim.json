@@ -2274,11 +2274,12 @@
    "holdMax": 2.4,
    "cooldown": 7,
    "gap": 1,
-   "maxPitch": 22,
-   "behindYaw": 26,
-   "behindTwist": 6,
+   "maxPitch": 30,
+   "behindYaw": 34,
+   "behindTwist": 10,
    "speedFade": 0.55,
-   "turnRate": 7
+   "turnRate": 7,
+   "bodyShare": 0.25
   },
   "gestures": [
    "nod",

@@ -30,7 +30,9 @@ namespace Nucleo.Movement
         /// two looks he looks ahead at least this long (s). A new enemy is looked at at once.</summary>
         public float holdMin = 1.2f, holdMax = 2.4f, cooldown = 7f, gap = 1f;
         /// <summary>Head limits (deg): up/down, and the turn over the shoulder for something behind; the torso's share.</summary>
-        public float maxPitch = 22f, behindYaw = 26f, behindTwist = 6f;
+        public float maxPitch = 30f, behindYaw = 34f, behindTwist = 10f;
+        /// <summary>How much the chest leans with a look up or down (share of the head's pitch).</summary>
+        public float bodyShare = 0.25f;
         /// <summary>Above this share of the run speed the gaze is gone (it never fights the movement).</summary>
         public float speedFade = 0.55f;
         /// <summary>How fast the head turns (1/s).</summary>
@@ -285,6 +287,7 @@ namespace Nucleo.Movement
         void ApplyGaze(ref StoneGiant.GiantPose p)
         {
             p.headPitch += gPitch * weight; p.headYaw += gYaw * weight; p.twist += twist * weight;
+            p.lean -= gPitch * c.life.gaze.bodyShare * weight; // the chest follows the look a little (up: weight back)
         }
 
         static float Hash01(int a, float b)

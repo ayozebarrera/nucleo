@@ -1,5 +1,5 @@
 mirada|B2|@S|0.6|10|-nucleoPurified B2 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags B10:boss -nucleoFeet 22,22 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion WalkTo:28,Wait:8
-orin|G1|@G|0.8|12|-nucleoFeet 7,15 -nucleoFlags campamento:montado;G11:boss -nucleoInvulnerable -nucleoPilot guion -nucleoGuion WalkTo:10.5,Wait:2.5,Talk:7,Wait:1
-agua|L1|@L|0.6|13|-nucleoFeet 22,15 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion WalkTo:30,Wait:2.5,WalkTo:32.5,WalkLeftTo:27.5,JumpAt:27,WalkLeftTo:22,Wait:2
-cansancio|G1|@G|0.6|14|-nucleoFeet 20,15 -nucleoHealth 1 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion Wait:3,WalkTo:40,WalkLeftTo:8,WalkTo:30,Wait:5
+orin|G1|@G|0.8|12|-nucleoFeet 7,15 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion WalkTo:11.8,Wait:2.5,Talk:7,Wait:1
+agua|L1|@L|0.6|11|-nucleoFeet 27,15 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion Wait:3,WalkTo:31,WalkLeftTo:28,WalkTo:32,Wait:2.5
+cansancio|G1|@G|0.6|17|-nucleoFeet 20,15 -nucleoHealth 1 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion Wait:3,WalkTo:36,WalkLeftTo:8,WalkTo:30,Wait:5
 borde|G13|@G|0.5|8|-nucleoFeet 10,8 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion WalkLeftTo:6.5,Wait:5

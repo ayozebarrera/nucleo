@@ -83,15 +83,27 @@ Código: `Assets/Nucleo/Scripts/Movement/GolemPowers.cs` (`MovePlayer`, `ClimbFe
 
 Sin comprobar a fondo: nadar y andar bajo el agua (no se tocó: pasa al lote 4).
 
-## Lote 4: vida contextual
+## Lote 4: vida contextual (hecho, 2026-12-06)
 
-Titular: **el gólem reacciona a lo que le rodea**: mirada a lo cercano, gestos con Orin, el agua (brazadas, paso lento
-con flotación, sacudirse al salir) y el cansancio.
+Capa `GolemLife` (`Assets/Nucleo/Scripts/Movement/GolemLife.cs`, datos en `golem-anim.json` `life`, tests en
+`Assets/Tests/EditMode/GolemLifeTests.cs`, plan de grabación `tools/qa/golem-anim-vida.txt`). Solo visual: no toca el
+motor ni añade latencia; los gestos se cancelan en cuanto hay una orden de movimiento.
 
-- Mira cosas cercanas: la cabeza sigue a Orin, a las criaturas, a los cristales y a los altares (la cabeza ya tiene
-  articulación y solo falta el objetivo).
-- Reacciona a Orin: saludo con la mano y mirada cuando habla. En el diálogo, gestos según la línea.
-- Se sienta en los descansos (pose de transición antes de enroscarse) y se levanta sacudiéndose.
-- Reacciones al entorno: se cubre la cabeza con un derrumbe, se tambalea en el borde de un precipicio, se sacude el
-  agua al salir.
-- Respiración agitada tras un combate y cansancio con poca vida.
+- **Mirada**: la cabeza (y un poco el torso si es por detrás) se gira a lo cercano por prioridad: Orin, un enemigo
+  (uno nuevo se mira al instante), corrupción y coleccionables, criaturas y altares, puertas. Cada mirada dura 1,2–2,4 s,
+  luego esa cosa queda 7 s sin mirarse y hay 1 s de mirar al frente entre dos. Se apaga al correr y durante acciones.
+- **Orin**: mientras habla, le mira; a cada frase responde con un gesto (asiente, ladea la cabeza, levanta la mano).
+- **Agua**: bajo el agua, brazos abiertos para equilibrarse con un vaivén lento, cabeza alta. Al salir del agua y
+  pararse, se sacude (cubierto por test; en la grabación no se pudo sacar al piloto del pozo de L1).
+- **Cansancio**: con 1/3 de vida o menos, encorvado y respiración honda. Tras ~6 s de carrera o varios golpes, al
+  pararse recupera el aliento con las manos en las rodillas (una vez).
+- **Borde**: con las puntas sobre un precipicio, se echa atrás y tambalea los brazos.
+- **Rugido de jefe**: se cubre la cabeza un momento.
+- **Por zona**: en el bosque (B) mira arriba a las copas de vez en cuando; en el pueblo (P) mira alrededor a las casas.
+- Sin zonas de viento, lluvia, frío o calor en el juego: no hay reacción de clima.
+
+## Lote 5: ideas pendientes
+
+- Moss que flota bajo el agua y burbujas (no hay efecto de burbujas todavía).
+- Nadar en superficie con brazadas propias (ahora usa la pose de equilibrio a media fuerza).
+- Cubrirse con un derrumbe; reacciones de clima si se añaden zonas con viento o lluvia.
