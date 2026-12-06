@@ -107,18 +107,11 @@ namespace Nucleo.Gameplay
     public sealed class GiantAnimConfig
     {
         /// <summary>Visual crouch before a jump (s). The physical takeoff stays on the press frame; the model is held on
-        /// the ground and squashed for this long, so the press is answered on the same frame with no added latency.</summary>
+        /// the ground and crouches on bent knees for this long, so the press is answered on the same frame with no added
+        /// latency. The poses are in Resources/golem-anim.json (jumpCrouch, jumpLaunch).</summary>
         public float jumpCrouchTime = 0.05f;
-        /// <summary>Time for the held-back model to catch up with the body after the crouch, stretched (s).</summary>
+        /// <summary>Time for the held-back model to catch up with the body after the crouch, extending (s).</summary>
         public float jumpReleaseTime = 0.07f;
-        /// <summary>Squash at the bottom of the crouch (fraction of height) and body drop (model units).</summary>
-        public float jumpCrouchSquash = 0.16f, jumpCrouchDrop = 0.12f;
-        /// <summary>Stretch at takeoff (fraction of height); it fades over <see cref="jumpStretchTime"/> (s).</summary>
-        public float jumpStretch = 0.12f, jumpStretchTime = 0.16f;
-        /// <summary>Landing squash for a soft and for a heavy landing (fraction of height).</summary>
-        public float landSquashSoft = 0.07f, landSquashHeavy = 0.2f;
-        /// <summary>Landing recovery (s) for a soft and for a heavy landing.</summary>
-        public float landRecoverSoft = 0.2f, landRecoverHeavy = 0.38f;
         /// <summary>Breathing rate while hanging still (rad/s) and its depth (model units).</summary>
         public float hangBreathRate = 1.6f, hangBreath = 0.025f;
         /// <summary>On a vine: body yaw towards the vine plane (deg, 90 = back to the camera), the hands' distance
@@ -145,16 +138,14 @@ namespace Nucleo.Gameplay
         /// <summary>TREPAR: how far the visible body stands off the wall it slides down (m), so its hunched back and the
         /// hand that claws the rock stay at the wall's face instead of sinking into it.</summary>
         public float wallSlideOffset = 0.25f;
-        /// <summary>Walk: torso bob depth (model units) and how far the arms trail the legs (rad).</summary>
-        public float walkBob = 0.07f, armLag = 0.55f;
-        /// <summary>Landing speed (m/s) at which the landing squash looks fully heavy. Visual only: the control lock uses
+        /// <summary>Landing speed (m/s) at which the landing looks fully heavy (the knees take it all). Visual only: the control lock uses
         /// <see cref="GiantMotorConfig.heavyLandingSpeed"/>, so normal jumps look heavy without locking control.</summary>
         public float heavyLookSpeed = 12f;
         /// <summary>Blink rate while invulnerable after a hit (blinks per second).</summary>
         public float hurtBlinkRate = 12f;
         /// <summary>Pisotón (pisoton.md § 3.9), while hanging and falling: how far into the curled-stone pose (0–1), the
         /// knee tuck of the legs that lead the fall (deg, small = feet first) and the stretch along the fall (fraction
-        /// of height).</summary>
+        /// of height: the legs extend and the toes point, never a scale).</summary>
         public float stompCurl = 0.55f, stompLegTuck = 4f, stompStretch = 0.08f;
     }
 

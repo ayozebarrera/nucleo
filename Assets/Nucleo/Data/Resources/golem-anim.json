@@ -1,0 +1,569 @@
+{
+ "idle": {
+  "breathPeriod": 3.4,
+  "breathJitter": 0.22,
+  "breathIn": 0.4,
+  "breathShoulders": 0.1,
+  "breathHands": 0.07,
+  "breathCrouch": 0.035,
+  "breathLean": 3.0,
+  "breathHead": -3.0,
+  "breathCore": 0.25,
+  "effortBreathRate": 1.8,
+  "effortBreathDepth": 1.6,
+  "shiftMin": 5,
+  "shiftMax": 9,
+  "shiftHip": 0.06,
+  "shiftLean": 1.5,
+  "shiftHeel": 9,
+  "fidgetDelay": 1.2,
+  "fidgetMin": 2.4,
+  "fidgetMax": 5.0,
+  "fidgets": [
+   "lookHand",
+   "brushMoss",
+   "rollShoulder",
+   "lookAround",
+   "stretchBack"
+  ]
+ },
+ "loco": {
+  "strideBase": 0.2,
+  "strideGain": 0.06,
+  "strideMax": 0.5,
+  "dutyWalk": 0.62,
+  "dutyRun": 0.3,
+  "runFrom": 2.5,
+  "runTo": 6.5,
+  "liftWalk": 0.14,
+  "liftRun": 0.32,
+  "bobWalk": 0.035,
+  "bobRun": 0.09,
+  "crouchRun": -0.08,
+  "leanRun": -13,
+  "armWalk": 0.3,
+  "armRun": 0.55,
+  "armRaise": 0.35,
+  "armLag": 0.06,
+  "twist": 7,
+  "headUp": 0.45,
+  "headBob": 25,
+  "moveThreshold": 0.35,
+  "settleTime": 0.2,
+  "settleTolerance": 0.07,
+  "settleDelay": 0.12,
+  "pushToe": 22,
+  "strikeToe": -12,
+  "startLean": -9,
+  "startCrouch": -0.07,
+  "startTime": 0.22,
+  "brakeLean": 9,
+  "brakeCrouch": -0.12,
+  "brakeTime": 0.3,
+  "brakeArms": 0.35
+ },
+ "air": {
+  "riseFull": 0.6,
+  "fallFull": 0.7,
+  "launchTime": 0.14
+ },
+ "land": {
+  "recoverSoft": 0.2,
+  "recoverHeavy": 0.4,
+  "attack": 0.12,
+  "overshoot": 0.22,
+  "minSpeed": 1,
+  "dustSpeed": 3.5
+ },
+ "turn": {
+  "peak": 70,
+  "outTime": 0.05,
+  "backTime": 0.11
+ },
+ "secondary": {
+  "frequency": 3.2,
+  "damping": 0.45,
+  "handX": 0.05,
+  "handY": 0.1,
+  "handMax": 0.3,
+  "head": 12,
+  "headMax": 14,
+  "effortCore": 0.35,
+  "effortFade": 0.8
+ },
+ "poses": [
+  {
+   "name": "jumpCrouch",
+   "crouch": -0.24,
+   "lean": -12,
+   "hipX": -0.04,
+   "frontHand": {
+    "x": -0.65,
+    "y": 0.05
+   },
+   "backHand": {
+    "x": -0.65,
+    "y": 0.2
+   },
+   "headPitch": -6,
+   "frontShoulder": {
+    "x": 0.03,
+    "y": -0.05
+   },
+   "backShoulder": {
+    "x": 0.03,
+    "y": -0.05
+   }
+  },
+  {
+   "name": "jumpLaunch",
+   "crouch": 0.06,
+   "lean": 4,
+   "frontHand": {
+    "x": -0.15,
+    "y": 2.0
+   },
+   "backHand": {
+    "x": -0.15,
+    "y": 2.15
+   },
+   "nearToe": 30,
+   "farToe": 30,
+   "farFoot": {
+    "x": -0.1,
+    "y": 0.05
+   },
+   "headPitch": -8,
+   "frontShoulder": {
+    "x": 0,
+    "y": 0.08
+   },
+   "backShoulder": {
+    "x": 0,
+    "y": 0.08
+   }
+  },
+  {
+   "name": "airRise",
+   "lean": 6,
+   "frontHand": {
+    "x": -0.2,
+    "y": 2.05
+   },
+   "backHand": {
+    "x": -0.2,
+    "y": 2.2
+   },
+   "nearFoot": {
+    "x": 0.2,
+    "y": 0.35
+   },
+   "farFoot": {
+    "x": 0.05,
+    "y": 0.2
+   },
+   "nearToe": 15,
+   "farToe": 20,
+   "headPitch": -6
+  },
+  {
+   "name": "airApex",
+   "lean": 2,
+   "frontHand": {
+    "x": 0.3,
+    "y": 1.15
+   },
+   "backHand": {
+    "x": -0.55,
+    "y": 1.3
+   },
+   "nearFoot": {
+    "x": 0.38,
+    "y": 0.55
+   },
+   "farFoot": {
+    "x": 0.15,
+    "y": 0.45
+   },
+   "nearToe": 10,
+   "farToe": 10,
+   "headPitch": 4,
+   "twist": 4
+  },
+  {
+   "name": "airFall",
+   "lean": 11,
+   "frontHand": {
+    "x": 0.2,
+    "y": 1.55
+   },
+   "backHand": {
+    "x": -0.45,
+    "y": 1.75
+   },
+   "nearFoot": {
+    "x": 0.22,
+    "y": 0.04
+   },
+   "farFoot": {
+    "x": -0.12,
+    "y": 0.12
+   },
+   "nearToe": -6,
+   "farToe": -4,
+   "headPitch": 6,
+   "frontShoulder": {
+    "x": 0,
+    "y": 0.06
+   },
+   "backShoulder": {
+    "x": 0,
+    "y": 0.06
+   }
+  },
+  {
+   "name": "landSoft",
+   "crouch": -0.16,
+   "lean": -8,
+   "hipX": -0.03,
+   "frontHand": {
+    "x": 0.15,
+    "y": -0.22
+   },
+   "backHand": {
+    "x": 0.08,
+    "y": -0.2
+   },
+   "headPitch": 8
+  },
+  {
+   "name": "landHeavy",
+   "crouch": -0.42,
+   "lean": -18,
+   "hipX": -0.05,
+   "frontHand": {
+    "x": 0.2,
+    "y": -0.35
+   },
+   "backHand": {
+    "x": 0.1,
+    "y": -0.25
+   },
+   "headPitch": 14,
+   "frontShoulder": {
+    "x": 0.05,
+    "y": -0.06
+   },
+   "backShoulder": {
+    "x": 0.05,
+    "y": -0.06
+   }
+  },
+  {
+   "name": "handUp",
+   "frontHand": {
+    "x": 0.2,
+    "y": 1.3
+   },
+   "frontHandZ": 0.3,
+   "headPitch": 14,
+   "headYaw": 18,
+   "twist": 6,
+   "lean": 3
+  },
+  {
+   "name": "handTurn",
+   "frontHand": {
+    "x": 0.28,
+    "y": 1.2
+   },
+   "frontHandZ": 0.32,
+   "headPitch": 16,
+   "headYaw": 22,
+   "twist": 7,
+   "lean": 3
+  },
+  {
+   "name": "mossReach",
+   "frontHand": {
+    "x": -0.7,
+    "y": 1.85
+   },
+   "frontHandZ": 0.25,
+   "twist": -8,
+   "headYaw": 10,
+   "headPitch": -4,
+   "lean": 2
+  },
+  {
+   "name": "mossBrush",
+   "frontHand": {
+    "x": -1.1,
+    "y": 1.6
+   },
+   "frontHandZ": 0.25,
+   "twist": -10,
+   "headYaw": 12,
+   "headPitch": -2,
+   "lean": 2
+  },
+  {
+   "name": "shoulderUp",
+   "frontShoulder": {
+    "x": 0.0,
+    "y": 0.14
+   },
+   "frontHand": {
+    "x": 0.0,
+    "y": 0.1
+   },
+   "headYaw": -8,
+   "headPitch": 4
+  },
+  {
+   "name": "shoulderBack",
+   "frontShoulder": {
+    "x": -0.1,
+    "y": 0.08
+   },
+   "frontHand": {
+    "x": -0.14,
+    "y": 0.06
+   },
+   "twist": -5,
+   "headPitch": 2
+  },
+  {
+   "name": "shoulderDown",
+   "frontShoulder": {
+    "x": 0.03,
+    "y": -0.05
+   },
+   "frontHand": {
+    "x": 0.04,
+    "y": -0.03
+   },
+   "twist": 3
+  },
+  {
+   "name": "lookCam",
+   "headYaw": 28,
+   "headPitch": -4,
+   "twist": 5,
+   "lean": 2
+  },
+  {
+   "name": "lookUp",
+   "headYaw": -6,
+   "headPitch": -14,
+   "lean": 5,
+   "crouch": 0.02
+  },
+  {
+   "name": "stretch",
+   "lean": 10,
+   "crouch": 0.03,
+   "frontShoulder": {
+    "x": -0.08,
+    "y": 0.1
+   },
+   "backShoulder": {
+    "x": -0.08,
+    "y": 0.1
+   },
+   "frontHand": {
+    "x": -0.35,
+    "y": 0.2
+   },
+   "backHand": {
+    "x": -0.3,
+    "y": 0.2
+   },
+   "headPitch": -12
+  },
+  {
+   "name": "stretchHold",
+   "lean": 12,
+   "crouch": 0.035,
+   "frontShoulder": {
+    "x": -0.1,
+    "y": 0.12
+   },
+   "backShoulder": {
+    "x": -0.1,
+    "y": 0.12
+   },
+   "frontHand": {
+    "x": -0.4,
+    "y": 0.25
+   },
+   "backHand": {
+    "x": -0.35,
+    "y": 0.25
+   },
+   "headPitch": -14
+  }
+ ],
+ "clips": [
+  {
+   "name": "lookHand",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.4,
+     "pose": "handUp",
+     "ease": "out"
+    },
+    {
+     "t": 0.8,
+     "pose": "handTurn",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.4,
+     "pose": "handTurn",
+     "ease": "linear"
+    },
+    {
+     "t": 1.9,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "brushMoss",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.4,
+     "pose": "mossReach",
+     "ease": "out"
+    },
+    {
+     "t": 0.6,
+     "pose": "mossBrush",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.8,
+     "pose": "mossReach",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.0,
+     "pose": "mossBrush",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.2,
+     "pose": "mossReach",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.7,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "rollShoulder",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.25,
+     "pose": "shoulderUp",
+     "ease": "out"
+    },
+    {
+     "t": 0.5,
+     "pose": "shoulderBack",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.75,
+     "pose": "shoulderDown",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.1,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "lookAround",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.45,
+     "pose": "lookCam",
+     "ease": "out"
+    },
+    {
+     "t": 1.2,
+     "pose": "lookCam",
+     "ease": "linear"
+    },
+    {
+     "t": 1.6,
+     "pose": "lookUp",
+     "ease": "inOut"
+    },
+    {
+     "t": 2.1,
+     "pose": "lookUp",
+     "ease": "linear"
+    },
+    {
+     "t": 2.6,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "stretchBack",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.5,
+     "pose": "stretch",
+     "ease": "out"
+    },
+    {
+     "t": 1.2,
+     "pose": "stretchHold",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.8,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  }
+ ]
+}

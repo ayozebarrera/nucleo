@@ -1,0 +1,4 @@
+# Golem animation extra shots (tools/qa/golem-anim.sh --plan tools/qa/golem-anim-extra.txt). name|room|keys|from|seconds|extra
+reel|B7|@B|0.6|16|-nucleoPurified B7 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags B10:boss -nucleoFeet 8,18 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion Wait:2.5,WalkTo:20,Wait:1.4,Hop:0.4,StrollTo:27,Wait:1.0,WalkLeftTo:21,Wait:1.2,WalkTo:50
+jefe-g11|G11|@G|0.5|14|-nucleoAt 32,3 -nucleoInvulnerable -nucleoBossHud -nucleoPilot combate
+jefe-n2|N2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,SELLO,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4|0.5|14|-nucleoInvulnerable -nucleoBossHud -nucleoPilot combate

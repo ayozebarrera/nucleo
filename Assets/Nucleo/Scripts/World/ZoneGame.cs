@@ -602,6 +602,7 @@ namespace Nucleo.World
             amberDrops.Init(amberMat);
             amberDrops.trail = p => Fx.Motes(new Bounds(p, Vector3.one * 0.15f), 2, AmberMotes, -1.3f, frames, 0.05f, 0.3f);
             giantVisual.Build(golemModel, stoneMat, stoneDarkMat, coreMat);
+            if (!Arg("-nucleoGolemPortrait")) giantVisual.AddMoss(GolemLook.MossMaterial(toonShader)); // hanging moss with follow-through
             // tools/art/golem-retrato.sh: bake the inventory's golem portrait from this same golem into ui-sprites.txt, then quit
             if (Arg("-nucleoGolemPortrait")) GolemPortraitBake.Tune(ArgValue("-nucleoPortraitTune", ""));
             if (Arg("-nucleoGolemPortrait")) StartCoroutine(GolemPortraitBake.Run(toonShader, golemModel, ArgValue("-nucleoGolemPortrait", "")));
@@ -711,9 +712,18 @@ namespace Nucleo.World
                 }
                 else
                 {
-                    if (!UnderwaterKick(Nucleo.Gameplay.WaterKick.Land, giant.transform.position, speed) && speed > 7f) Fx.Play("dust-poof", giant.transform.position, 0.5f);
+                    UnderwaterKick(Nucleo.Gameplay.WaterKick.Land, giant.transform.position, speed); // the dust: giant.Dust below
                     Sfx("land", giant.transform.position, Mathf.Clamp01(0.4f + speed / 14f));
                 }
+            };
+            // The animation's dust at the feet (a landing, a braking plant), in the zone's material (FxMaterials). Heavy
+            // landings and stomps have their own effects; under water the kick above stands for it.
+            giant.Dust += (p, k) =>
+            {
+                var act = giant.Motor.Action;
+                if (act == GiantAction.HeavyLanding || act == GiantAction.StompLand || giant.InWater) return;
+                if (underFx != null && underFx.Look != null && underFx.Underwater(p + Vector3.up * 0.1f)) return;
+                Fx.Play("dust-poof", p, 0.25f + 0.35f * k, giant.Motor.Facing < 0);
             };
             giant.PunchConnected += p => { Shake(0.1f); Sfx("punch_hit", p); Fx.Play("punch-hit", p, 1f, giant.Motor.Facing < 0, -1.2f); Fx.Play("hit-spark", p, 1f, false, -1.25f); };
             giant.RamStarted += () => { NoteAbility(HeroAbility.Ram); Shake(0.05f); Sfx("ram", giant.transform.position); Fx.Play("dust-poof", giant.transform.position, 0.5f, giant.Motor.Facing > 0); };

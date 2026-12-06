@@ -1,0 +1,11 @@
+# Golem animation shots (tools/qa/golem-anim.sh). name|room|keys|from (s)|seconds|extra args
+# Idle: stands still (breathing, weight shifts, fidgets).
+idle|P2||0.8|12|-nucleoFeet 20,13 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion Wait:20
+# Locomotion: run, stop, run, stop, turn back, run again.
+locomocion|P2||0.8|10|-nucleoFeet 11,13 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion Wait:0.8,WalkTo:18,Wait:1.0,WalkTo:25,Wait:0.9,WalkLeftTo:16,Wait:0.6,WalkTo:24,Wait:3
+# Jump and landing: hop in place, a short hop, a running jump.
+salto|P2||0.8|11|-nucleoFeet 14,13 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion Wait:0.6,Hop:0.4,Wait:0.4,Hop:0,Wait:0.3,JumpAt:29,WalkTo:36,Wait:0.5,WalkLeftTo:24,Wait:3
+# Combat and powers (audit; batches 2-3).
+combate|P2|@R|0.8|9|-nucleoFeet 20,13 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion Wait:0.5,Punch,Punch,Punch,Wait:0.6,Charge:0.8,Wait:0.8,Ram:1,Wait:0.6,Throw:0,Wait:0.6,Stomp:0.35,Wait:2
+# After only (the stroll step is new): a slow walk out and back.
+paso|P2||0.8|9|-nucleoFeet 12,13 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion Wait:0.6,StrollTo:20,Wait:1.2,StrollTo:14,Wait:3

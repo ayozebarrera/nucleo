@@ -19,10 +19,22 @@ namespace Nucleo.VisualTest
         static readonly HashSet<string> UpperArm = new() { "part02", "part08", "part15", "part17" };
         static readonly HashSet<string> Forearm = new() { "part01", "part09", "part31", "part10", "part24", "part25", "part26", "part27" };
         static readonly HashSet<string> Body = new() { "part07", "part11", "part28", "part30", "part32", "part33" };
-        // Legs: the near one (camera side, z < 0 after import) and the far one. Everything else (pelvis) stays put.
-        static readonly HashSet<string> NearLeg = new() { "part00", "part03", "part16", "part12", "part13", "part14", "part36", "part37" };
-        static readonly HashSet<string> FarLeg = new() { "part04", "part05", "part06", "part34", "part35", "part38" };
+        // Legs: the near one (camera side, z < 0 after import) and the far one, each split at the knee and the ankle
+        // (thigh with its pads, shin, foot) so the legs bend: the hips drop onto bent knees instead of sinking into rigid
+        // legs. Joint centres measured on the mesh (thigh bottom / shin top, shin bottom / foot top).
+        static readonly HashSet<string> NearThigh = new() { "part03", "part12", "part13", "part14", "part36", "part37" };
+        static readonly HashSet<string> FarThigh = new() { "part04", "part34", "part35", "part38" };
+        static readonly HashSet<string> HeadPart = new() { "part11" };
         static readonly Vector3 NearHip = new(-0.06f, -0.15f, -0.28f), FarHip = new(0.06f, -0.15f, 0.28f);
+        static readonly Vector3 NearKnee = new(-0.17f, -0.71f, -0.28f), FarKnee = new(0.02f, -0.71f, 0.28f);
+        static readonly Vector3 NearAnkle = new(-0.03f, -1.25f, -0.28f), FarAnkle = new(0.33f, -1.24f, 0.28f);
+        // The head juts forward from the chest; it nods and turns about the back of the skull.
+        static readonly Vector3 Neck = new(-0.74f, 0.74f, 0f);
+        /// <summary>Deepest the hips can drop onto the bent legs (model units); the torso may still go lower.</summary>
+        public const float MaxHipDrop = 0.62f;
+        /// <summary>How a <see cref="GiantPose.squash"/> turns into weight on the legs (no scaling): hip drop per unit of
+        /// squash, and hip rise per unit of stretch.</summary>
+        public const float SquashDrop = 1.1f, StretchRise = 0.5f;
 
         const float FeetY = -1.5f;
         const float ArmScale = 1.3f;
@@ -35,7 +47,8 @@ namespace Nucleo.VisualTest
         static readonly float UpperRest = AngleFromDown(new Vector2(Elbow.x - Shoulder.x, Elbow.y - Shoulder.y));
         static readonly float ForeRest = AngleFromDown(Hand - new Vector2(Elbow.x, Elbow.y));
 
-        Transform model, body, nearLeg, farLeg;
+        Transform model, body, head;
+        Leg near, far;
         Arm front, back;
         static readonly Vector2 IdleFront = new(0.75f, -1.0f), IdleBack = new(0.45f, -1.05f);
         static readonly Vector2 Raised = new(0.2f, 2.0f), ImpactLocal = new(1.75f, -1.34f);
@@ -53,9 +66,22 @@ namespace Nucleo.VisualTest
             public float legSwing;
             /// <summary>Both legs raised forward together, knees up (degrees): a tuck in the air, a push on a vine.</summary>
             public float legTuck;
-            /// <summary>Squash about the feet (fraction of height): positive squashes (wider, shorter), negative
-            /// stretches. Volume is roughly kept.</summary>
+            /// <summary>Weight on the legs (fraction of height), kept for the bosses' poses: positive drops the hips onto
+            /// bent knees, negative extends the legs (heels up). It is a pose, never a scale: nothing is squashed.</summary>
             public float squash;
+            /// <summary>Hips shifted forward (model units, facing space): the weight over the front or the back foot.</summary>
+            public float hipX;
+            /// <summary>Torso twist about the vertical (degrees; positive brings the near shoulder forward).</summary>
+            public float twist;
+            /// <summary>Head nod (degrees, positive = chin down) and turn (degrees, positive = towards the camera).</summary>
+            public float headPitch, headYaw;
+            /// <summary>Shoulder offsets (facing space, model units): a breath raises both, a roll circles one.</summary>
+            public Vector2 frontShoulder, backShoulder;
+            /// <summary>Ankle offsets from the rest stance (facing space: x forward, y up from the ground), added to where
+            /// <see cref="legSwing"/>/<see cref="legTuck"/> put the foot; the legs reach them with two-bone IK.</summary>
+            public Vector2 nearFoot, farFoot;
+            /// <summary>Foot pitch (degrees; positive lifts the heel, toes down; negative lifts the toes).</summary>
+            public float nearToe, farToe;
             /// <summary>Body yaw towards the wall/vine plane in degrees (0 = side view, 90 = back to the camera).</summary>
             public float turn;
             /// <summary>Hand offsets across the body (facing-space z) from each arm's own shoulder plane: lets the
@@ -73,7 +99,50 @@ namespace Nucleo.VisualTest
 
             /// <summary>Standing pose.</summary>
             public static GiantPose Idle => new() { lean = -8f, frontHand = IdleFront, backHand = IdleBack };
+
+            /// <summary>Every field blended from <paramref name="a"/> to <paramref name="b"/> by <paramref name="t"/>.</summary>
+            public static GiantPose Lerp(GiantPose a, GiantPose b, float t) => new()
+            {
+                lean = Mathf.Lerp(a.lean, b.lean, t), crouch = Mathf.Lerp(a.crouch, b.crouch, t),
+                frontHand = Vector2.Lerp(a.frontHand, b.frontHand, t), backHand = Vector2.Lerp(a.backHand, b.backHand, t),
+                legSwing = Mathf.Lerp(a.legSwing, b.legSwing, t), legTuck = Mathf.Lerp(a.legTuck, b.legTuck, t),
+                squash = Mathf.Lerp(a.squash, b.squash, t), turn = Mathf.Lerp(a.turn, b.turn, t),
+                frontHandZ = Mathf.Lerp(a.frontHandZ, b.frontHandZ, t), backHandZ = Mathf.Lerp(a.backHandZ, b.backHandZ, t),
+                elbowPole = Vector3.Lerp(a.elbowPole, b.elbowPole, t), backElbowPole = Vector3.Lerp(a.backElbowPole, b.backElbowPole, t),
+                shrug = Mathf.Lerp(a.shrug, b.shrug, t), hipX = Mathf.Lerp(a.hipX, b.hipX, t), twist = Mathf.Lerp(a.twist, b.twist, t),
+                headPitch = Mathf.Lerp(a.headPitch, b.headPitch, t), headYaw = Mathf.Lerp(a.headYaw, b.headYaw, t),
+                frontShoulder = Vector2.Lerp(a.frontShoulder, b.frontShoulder, t), backShoulder = Vector2.Lerp(a.backShoulder, b.backShoulder, t),
+                nearFoot = Vector2.Lerp(a.nearFoot, b.nearFoot, t), farFoot = Vector2.Lerp(a.farFoot, b.farFoot, t),
+                nearToe = Mathf.Lerp(a.nearToe, b.nearToe, t), farToe = Mathf.Lerp(a.farToe, b.farToe, t),
+            };
         }
+
+        /// <summary>Rest ankle of the near (camera-side) foot in facing space (x forward, y up; feet at y = -1.5).</summary>
+        public static Vector2 NearAnkleRest => new(-NearAnkle.x, NearAnkle.y);
+        /// <summary>Rest ankle of the far foot in facing space.</summary>
+        public static Vector2 FarAnkleRest => new(-FarAnkle.x, FarAnkle.y);
+        /// <summary>Hip joints in facing space at rest (near, far).</summary>
+        public static Vector2 NearHipRest => new(-NearHip.x, NearHip.y);
+        /// <summary>Far hip joint in facing space at rest.</summary>
+        public static Vector2 FarHipRest => new(-FarHip.x, FarHip.y);
+        /// <summary>Thigh + shin length of the near and far leg (model units): the farthest an ankle reaches from its hip.</summary>
+        public static float NearLegReach => (new Vector2(NearKnee.x - NearHip.x, NearKnee.y - NearHip.y)).magnitude + (new Vector2(NearAnkle.x - NearKnee.x, NearAnkle.y - NearKnee.y)).magnitude;
+        /// <summary>Far leg reach (model units).</summary>
+        public static float FarLegReach => (new Vector2(FarKnee.x - FarHip.x, FarKnee.y - FarHip.y)).magnitude + (new Vector2(FarAnkle.x - FarKnee.x, FarAnkle.y - FarKnee.y)).magnitude;
+
+        sealed class Leg
+        {
+            public Transform thigh, shin, foot;
+            public Vector3 hip, knee, ankle;
+            public float upper, lower, thighRest, shinRest;
+            /// <summary>Where the ankle ended up after the last <see cref="Apply"/> (model space).</summary>
+            public Vector2 reached;
+        }
+
+        /// <summary>Facing-space ankle the near leg reached in the last <see cref="Apply"/> (for tests and foot checks).</summary>
+        public Vector2 NearAnkleNow => new(-near.reached.x, near.reached.y);
+        /// <summary>Facing-space ankle the far leg reached in the last <see cref="Apply"/>.</summary>
+        public Vector2 FarAnkleNow => new(-far.reached.x, far.reached.y);
 
         /// <summary>Front-hand target of the punch (facing space).</summary>
         public static Vector2 PunchHand => new(2.0f, 0.15f);
@@ -100,11 +169,12 @@ namespace Nucleo.VisualTest
             return new Vector3(lateral * c + depth * s, y, -lateral * s + depth * c);
         }
 
-        /// <summary>World point where the front fist meets the ground on impact.</summary>
-        public Vector3 ImpactPoint => model.TransformPoint(new Vector3(-ImpactLocal.x, FeetY, Shoulder.z));
+        /// <summary>World point where the front fist meets the ground on impact (the facing of the giant's root; a
+        /// body yaw such as a turnaround does not move it).</summary>
+        public Vector3 ImpactPoint => transform.TransformPoint(new Vector3(ImpactLocal.x, 0f, Shoulder.z));
 
-        /// <summary>World point of the front fist reaching forward at the punch.</summary>
-        public Vector3 PunchPoint => model.TransformPoint(new Vector3(-PunchHand.x, PunchHand.y, Shoulder.z));
+        /// <summary>World point of the front fist reaching forward at the punch (facing of the root, yaw ignored).</summary>
+        public Vector3 PunchPoint => transform.TransformPoint(new Vector3(PunchHand.x, PunchHand.y - FeetY, Shoulder.z));
 
         /// <summary>World height of the giant (for framing).</summary>
         public float Height => 2.7f * transform.lossyScale.y;
@@ -120,8 +190,9 @@ namespace Nucleo.VisualTest
             model.localPosition = new Vector3(0, -FeetY, 0);
             model.localScale = new Vector3(-1, 1, 1); // the golem faces -x in its file
             body = Pivot("Body", model, Hip);
-            nearLeg = Pivot("NearLeg", model, NearHip);
-            farLeg = Pivot("FarLeg", model, FarHip);
+            head = Pivot("Head", body, Neck - Hip);
+            near = MakeLeg("Near", NearHip, NearKnee, NearAnkle);
+            far = MakeLeg("Far", FarHip, FarKnee, FarAnkle);
             front = new Arm { z = Shoulder.z, upper = Pivot("FrontUpper", model, Shoulder), fore = Pivot("FrontFore", model, Elbow) };
             back = new Arm { z = -Shoulder.z, upper = Pivot("BackUpper", model, Shoulder), fore = Pivot("BackFore", model, Elbow) };
             // The far arm is the near one mirrored in z about its own pivot.
@@ -133,10 +204,15 @@ namespace Nucleo.VisualTest
                 if (Dropped.Contains(p.Name)) continue;
                 if (UpperArm.Contains(p.Name)) { Add(p, front.upper, Shoulder, stone); Add(p, backUpperM, Shoulder, stoneDark); }
                 else if (Forearm.Contains(p.Name)) { Add(p, front.fore, Elbow, stone); Add(p, backForeM, Elbow, stoneDark); }
+                else if (HeadPart.Contains(p.Name)) Add(p, head, Neck, stone);
                 else if (Body.Contains(p.Name)) Add(p, body, Hip, stone);
-                else if (NearLeg.Contains(p.Name)) Add(p, nearLeg, NearHip, stone);
-                else if (FarLeg.Contains(p.Name)) Add(p, farLeg, FarHip, stoneDark);
-                else Add(p, model, Vector3.zero, stone); // legs and hips stay planted
+                else if (NearThigh.Contains(p.Name)) Add(p, near.thigh, NearHip, stone);
+                else if (p.Name == "part16") Add(p, near.shin, NearKnee, stone);
+                else if (p.Name == "part00") Add(p, near.foot, NearAnkle, stone);
+                else if (FarThigh.Contains(p.Name)) Add(p, far.thigh, FarHip, stoneDark);
+                else if (p.Name == "part05") Add(p, far.shin, FarKnee, stoneDark);
+                else if (p.Name == "part06") Add(p, far.foot, FarAnkle, stoneDark);
+                else Add(p, model, Vector3.zero, stone);
             }
             // The core: the giant's accent colour, a warm stone glowing on the chest (visible flank).
             var gem = new GameObject("Core");
@@ -146,6 +222,62 @@ namespace Nucleo.VisualTest
             gem.AddComponent<MeshRenderer>().sharedMaterial = core;
             Core = gem.transform;
             Apply(GiantPose.Idle);
+        }
+
+        Leg MakeLeg(string side, Vector3 hip, Vector3 knee, Vector3 ankle)
+        {
+            Vector2 h = hip, k = knee, a = ankle;
+            return new Leg
+            {
+                thigh = Pivot(side + "Thigh", model, hip), shin = Pivot(side + "Shin", model, knee), foot = Pivot(side + "Foot", model, ankle),
+                hip = hip, knee = knee, ankle = ankle, upper = (k - h).magnitude, lower = (a - k).magnitude,
+                thighRest = AngleFromDown(k - h), shinRest = AngleFromDown(a - k), reached = a,
+            };
+        }
+
+        // Hanging moss (secondary motion): short strands under the chin, off the back of the hump and at the hip. They
+        // hang by gravity whatever the body does and swing on a spring with the body's accelerations (follow-through).
+        sealed class MossBit { public Transform pivot; public float angle, rate, len; public Vector3 last, lastVel; public bool primed; }
+        readonly List<MossBit> moss = new();
+
+        /// <summary>Adds the hanging moss strands (the playable golem; the bosses and the portrait keep the bare body).</summary>
+        public void AddMoss(Material mossMaterial)
+        {
+            if (moss.Count > 0 || body == null) return;
+            void Bit(Transform parent, Vector3 modelAt, Vector3 parentAt, float len, float radius, int seed)
+            {
+                var piv = new GameObject("Moss").transform;
+                piv.SetParent(parent, false);
+                piv.localPosition = modelAt - parentAt;
+                var m = new GameObject("Strand");
+                m.transform.SetParent(piv, false);
+                m.transform.localRotation = Quaternion.Euler(180f, 0f, 0f); // the strand mesh grows up: hang it
+                m.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Strand(seed, len, radius, 0.05f, len * 0.4f);
+                m.AddComponent<MeshRenderer>().sharedMaterial = mossMaterial;
+                moss.Add(new MossBit { pivot = piv, len = len });
+            }
+            Bit(head, new Vector3(-0.98f, 0.5f, -0.18f), Neck, 0.3f, 0.05f, 11);
+            Bit(body, new Vector3(0.28f, 0.62f, -0.42f), Hip, 0.45f, 0.055f, 12);
+            Bit(body, new Vector3(0.05f, -0.05f, -0.45f), Hip, 0.34f, 0.05f, 13);
+        }
+
+        /// <summary>Swings the moss: call once a frame after <see cref="Apply"/>.</summary>
+        public void StepMoss(float dt)
+        {
+            if (dt <= 0f) return;
+            foreach (var b in moss)
+            {
+                if (b.pivot == null) continue;
+                Vector3 pos = b.pivot.position, vel = b.primed ? (pos - b.last) / dt : Vector3.zero;
+                Vector3 acc = b.primed ? (vel - b.lastVel) / dt : Vector3.zero;
+                b.last = pos; b.lastVel = vel; b.primed = true;
+                // A pendulum: it leans against the anchor's acceleration, on a soft spring.
+                float target = Mathf.Clamp(Mathf.Atan2(acc.x, 9.8f + acc.y) * Mathf.Rad2Deg, -55f, 55f);
+                float w = 2f * Mathf.PI * 2.2f;
+                b.rate += (w * w * (target - b.angle) - 2f * 0.3f * w * b.rate) * dt;
+                b.angle = Mathf.Clamp(b.angle + b.rate * dt, -70f, 70f);
+                b.pivot.rotation = Quaternion.Euler(0f, 0f, b.angle);
+            }
         }
 
         static Transform Pivot(string name, Transform parent, Vector3 at)
@@ -214,27 +346,87 @@ namespace Nucleo.VisualTest
         /// <summary>Applies a full-body pose.</summary>
         public void Apply(GiantPose p)
         {
-            // Squash/stretch about the feet: scale y, widen x/z to keep the volume, and keep the soles on y = 0.
-            float sy = Mathf.Clamp(1f - p.squash, 0.6f, 1.4f), sxz = 1f / Mathf.Sqrt(sy);
-            model.localScale = new Vector3(-sxz, sy, sxz);
-            model.localPosition = new Vector3(0, -FeetY * sy, 0);
+            // Never a scale: the model keeps its import mirror and unit size whatever the pose (project rule: weight
+            // comes from real poses: bent knees, hip drop, shoulder lead).
+            model.localScale = new Vector3(-1f, 1f, 1f);
+            model.localPosition = new Vector3(0, -FeetY, 0);
             // Turn towards the wall: forward (+x) yaws into the screen (+z). Inside a mirrored (facing -x) parent the
             // same local yaw also turns into the screen, so facing needs no special case.
             model.localRotation = Quaternion.Euler(0, -p.turn, 0);
-            body.localPosition = Hip + new Vector3(0, p.crouch, 0);
-            // Inside the mirrored model, forward is -x: flip lean, leg swing and target x.
-            body.localRotation = Quaternion.Euler(0, 0, -p.lean);
-            nearLeg.localRotation = Quaternion.Euler(0, 0, -(p.legSwing + p.legTuck));
-            farLeg.localRotation = Quaternion.Euler(0, 0, p.legSwing - p.legTuck);
+            // The old squash is weight on the legs: the hips drop (knees bend) or rise (legs extend, heels up).
+            float weight = p.squash >= 0f ? -p.squash * SquashDrop : -p.squash * StretchRise;
+            float crouch = p.crouch + weight;
+            body.localPosition = Hip + new Vector3(-p.hipX, crouch, 0);
+            // Inside the mirrored model, forward is -x: flip lean, leg swing and target x. Twist yaws the torso (the near
+            // shoulder comes forward for a positive twist).
+            body.localRotation = Quaternion.Euler(0, p.twist, -p.lean);
+            head.localRotation = Quaternion.Euler(0, -p.headYaw, p.headPitch);
+            // Legs: the pelvis carries the hips with the body's drop (never deeper than the legs fold); each ankle goes
+            // where the leg swing/tuck would swing the rest leg, plus its offset, and the knee bends forward to reach it.
+            Vector2 pelvis = new(-p.hipX, Mathf.Max(crouch, -MaxHipDrop));
+            float stretch = Mathf.Max(0f, -p.squash) * 60f;
+            SolveLeg(near, pelvis, -(p.legSwing + p.legTuck), p.legTuck, new Vector2(-p.nearFoot.x, p.nearFoot.y), p.nearToe + stretch);
+            SolveLeg(far, pelvis, p.legSwing - p.legTuck, p.legTuck, new Vector2(-p.farFoot.x, p.farFoot.y), p.farToe + stretch);
             Vector3 backPole = p.backElbowPole != Vector3.zero ? p.backElbowPole : new Vector3(p.elbowPole.x, p.elbowPole.y, -p.elbowPole.z);
-            Solve(front, new Vector2(-p.frontHand.x, p.frontHand.y), p.frontHandZ, p.elbowPole, p.shrug);
-            Solve(back, new Vector2(-p.backHand.x, p.backHand.y), p.backHandZ, backPole, p.shrug);
+            Solve(front, new Vector2(-p.frontHand.x, p.frontHand.y), p.frontHandZ, p.elbowPole, p.shrug, new Vector2(-p.frontShoulder.x, p.frontShoulder.y));
+            Solve(back, new Vector2(-p.backHand.x, p.backHand.y), p.backHandZ, backPole, p.shrug, new Vector2(-p.backShoulder.x, p.backShoulder.y));
         }
 
-        void Solve(Arm arm, Vector2 target, float dz, Vector3 pole, float shrug)
+        /// <summary>
+        /// Where a leg's ankle goes (model space) for a hip-joint swing of <paramref name="swingDeg"/> (the rigid rest leg
+        /// rotated about its rest hip, as the old one-piece legs did) with a knee tuck of <paramref name="tuckDeg"/>
+        /// (the ankle drawn in towards the hip, knee up), plus <paramref name="offset"/>.
+        /// </summary>
+        static Vector2 AnkleTarget(Vector2 hip, Vector2 ankle, float swingDeg, float tuckDeg, Vector2 offset)
         {
-            Vector3 s3 = body.localPosition + body.localRotation * (new Vector3(Shoulder.x, Shoulder.y, 0) - new Vector3(Hip.x, Hip.y, 0));
-            Vector2 s = new(s3.x, s3.y);
+            Vector2 v = ankle - hip;
+            float a = swingDeg * Mathf.Deg2Rad;
+            v = new Vector2(v.x * Mathf.Cos(a) - v.y * Mathf.Sin(a), v.x * Mathf.Sin(a) + v.y * Mathf.Cos(a));
+            float fold = 1f - 0.45f * Mathf.Clamp01(Mathf.Sin(Mathf.Max(0f, tuckDeg) * Mathf.Deg2Rad));
+            return hip + v * fold + offset;
+        }
+
+        void SolveLeg(Leg leg, Vector2 pelvis, float swingDeg, float tuckDeg, Vector2 offset, float toe)
+        {
+            Vector2 hip0 = leg.hip, hip = hip0 + pelvis;
+            Vector2 target = AnkleTarget(hip0, leg.ankle, swingDeg, tuckDeg, offset);
+            target.y += ToeLift(toe); // a pitched foot turns about its ball (heel up) or its heel (toes up), not the ankle
+            Vector2 d = target - hip;
+            float reach = leg.upper + leg.lower;
+            float c = Mathf.Clamp(d.magnitude, Mathf.Abs(leg.upper - leg.lower) + 0.25f, reach - 0.002f);
+            Vector2 dir = d.sqrMagnitude > 1e-8f ? d.normalized : Vector2.down;
+            float cosA = Mathf.Clamp((leg.upper * leg.upper + c * c - leg.lower * leg.lower) / (2f * leg.upper * c), -1f, 1f);
+            float alpha = Mathf.Acos(cosA);
+            // Two knee solutions; the knee bends forward (-x in model space: the golem faces -x in its file).
+            Vector2 k1 = hip + Rotate(dir, alpha) * leg.upper, k2 = hip + Rotate(dir, -alpha) * leg.upper;
+            Vector2 knee = k1.x < k2.x ? k1 : k2;
+            Vector2 ankle = hip + dir * c;
+            leg.reached = ankle;
+            leg.thigh.localPosition = new Vector3(hip.x, hip.y, leg.hip.z);
+            leg.thigh.localRotation = Quaternion.Euler(0, 0, AngleFromDown(knee - hip) - leg.thighRest);
+            leg.shin.localPosition = new Vector3(knee.x, knee.y, leg.knee.z);
+            leg.shin.localRotation = Quaternion.Euler(0, 0, AngleFromDown(ankle - knee) - leg.shinRest);
+            // Foot: flat on the ground unless pitched; a heel lift (toes down) turns it about the ankle.
+            leg.foot.localPosition = new Vector3(ankle.x, ankle.y, leg.ankle.z);
+            leg.foot.localRotation = Quaternion.Euler(0, 0, toe);
+        }
+
+        // Foot shape about the ankle (model units): the ball is this far ahead and the heel this far behind, both this
+        // far below it.
+        const float BallAhead = 0.29f, HeelBehind = 0.23f, SoleBelow = 0.25f;
+
+        /// <summary>How far the ankle rises (model units) when the foot pitches by <paramref name="toe"/> degrees about
+        /// its ball (positive, heel up) or its heel (negative, toes up), so the sole keeps touching the ground.</summary>
+        public static float ToeLift(float toe)
+        {
+            float a = Mathf.Abs(toe) * Mathf.Deg2Rad;
+            return Mathf.Max(0f, (toe >= 0f ? BallAhead : HeelBehind) * Mathf.Sin(a) - SoleBelow * (1f - Mathf.Cos(a)));
+        }
+
+        void Solve(Arm arm, Vector2 target, float dz, Vector3 pole, float shrug, Vector2 shoulderOffset)
+        {
+            Vector3 s3 = body.localPosition + body.localRotation * new Vector3(Shoulder.x - Hip.x, Shoulder.y - Hip.y, arm.z);
+            Vector2 s = new Vector2(s3.x, s3.y) + shoulderOffset;
             float sz = arm.z;
             if (shrug > 0f)
             {
