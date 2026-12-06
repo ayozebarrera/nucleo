@@ -65,9 +65,6 @@
     "climbGripSag": 0.06,
     "wallSlideOffset": 0.25,
     "heavyLookSpeed": 12,
-    "hurtBlinkRate": 12,
-    "stompCurl": 0.55,
-    "stompLegTuck": 4,
-    "stompStretch": 0.08
+    "hurtBlinkRate": 12
   }
 }

@@ -300,6 +300,7 @@ namespace Nucleo.World
             if (m.Velocity.y > 0.5f || giant.Resting || m.Action == GiantAction.Climbing) return false;
             if (!m.Grounded && m.Velocity.y > -0.5f) return false;
             m.Bounce();
+            giant.PlayMove(GiantController.AnimConfig.powers.bounce); // arms flung up, legs straight off the cap, then a tuck
             return true;
         }
 
@@ -1724,8 +1725,9 @@ namespace Nucleo.World
             if (giant.Resting) return true;
             if (!InteractPressed()) return false;
             // Settle into the cradle.
+            float fromX = giant.transform.position.x; // the picture walks the last steps onto the seat
             giant.transform.position = new Vector3(altar.SeatX, giant.transform.position.y, giant.transform.position.z);
-            giant.Rest();
+            giant.Rest(fromX);
             restingAt = altar; altar.SetResting(true); restStartedAt = Time.time; core?.FillToMax();
             Sfx("rest", giant.transform.position);
             Fx.Play("rest-glow", new Vector3(altar.SeatX, giant.transform.position.y, 0f), 1f, false, -0.9f);

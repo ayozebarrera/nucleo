@@ -876,6 +876,461 @@
     "y": 0.1
    },
    "hipX": -0.03
+  },
+  {
+   "name": "chargeGather",
+   "frontHand": {
+    "x": -0.15,
+    "y": 1.25
+   },
+   "backHand": {
+    "x": -0.05,
+    "y": 1.2
+   },
+   "frontHandZ": 0.15,
+   "backHandZ": -0.15,
+   "lean": -6,
+   "crouch": -0.14,
+   "headPitch": 12,
+   "frontShoulder": {
+    "x": 0,
+    "y": -0.04
+   },
+   "backShoulder": {
+    "x": 0,
+    "y": -0.04
+   }
+  },
+  {
+   "name": "chargeHold",
+   "frontHand": {
+    "x": -0.55,
+    "y": 3.05
+   },
+   "backHand": {
+    "x": -0.6,
+    "y": 2.95
+   },
+   "lean": 9,
+   "crouch": -0.03,
+   "headPitch": -14,
+   "frontShoulder": {
+    "x": 0,
+    "y": 0.14
+   },
+   "backShoulder": {
+    "x": 0,
+    "y": 0.14
+   },
+   "nearToe": 6,
+   "farToe": 6
+  },
+  {
+   "name": "slamHit",
+   "frontHand": {
+    "x": 1.0,
+    "y": -0.3
+   },
+   "backHand": {
+    "x": 1.05,
+    "y": -0.2
+   },
+   "frontHandZ": 0.2,
+   "backHandZ": -0.2,
+   "lean": -34,
+   "crouch": -0.34,
+   "headPitch": 14,
+   "hipX": 0.1,
+   "nearFoot": {
+    "x": 0.22,
+    "y": 0
+   },
+   "farToe": 22,
+   "frontShoulder": {
+    "x": 0.08,
+    "y": -0.08
+   },
+   "backShoulder": {
+    "x": 0.08,
+    "y": -0.08
+   }
+  },
+  {
+   "name": "slamRise",
+   "frontHand": {
+    "x": 0.4,
+    "y": 0.15
+   },
+   "backHand": {
+    "x": 0.45,
+    "y": 0.2
+   },
+   "lean": -12,
+   "crouch": -0.12,
+   "headPitch": 6,
+   "nearFoot": {
+    "x": 0.1,
+    "y": 0
+   },
+   "farToe": 8
+  },
+  {
+   "name": "ramDrive",
+   "frontHand": {
+    "x": 0.35,
+    "y": 1.0
+   },
+   "backHand": {
+    "x": 0.25,
+    "y": 0.85
+   },
+   "frontHandZ": 0.1,
+   "backHandZ": -0.1,
+   "lean": -34,
+   "crouch": -0.14,
+   "twist": 16,
+   "headPitch": 10,
+   "frontShoulder": {
+    "x": 0.16,
+    "y": -0.04
+   }
+  },
+  {
+   "name": "ramStop",
+   "frontHand": {
+    "x": 0.1,
+    "y": 0.55
+   },
+   "backHand": {
+    "x": 0.1,
+    "y": 0.5
+   },
+   "lean": 12,
+   "crouch": -0.1,
+   "twist": -4,
+   "headPitch": -4,
+   "nearFoot": {
+    "x": 0.16,
+    "y": 0
+   },
+   "nearToe": -10
+  },
+  {
+   "name": "throwRelease",
+   "frontHand": {
+    "x": 0.8,
+    "y": 1.65
+   },
+   "backHand": {
+    "x": -0.45,
+    "y": 0.35
+   },
+   "lean": -10,
+   "twist": 22,
+   "crouch": -0.04,
+   "nearFoot": {
+    "x": 0.14,
+    "y": 0
+   },
+   "farToe": 16,
+   "frontShoulder": {
+    "x": 0.14,
+    "y": 0.04
+   },
+   "headPitch": -2
+  },
+  {
+   "name": "throwFollow",
+   "frontHand": {
+    "x": 0.7,
+    "y": 0.75
+   },
+   "backHand": {
+    "x": -0.35,
+    "y": 0.25
+   },
+   "lean": -16,
+   "twist": 26,
+   "crouch": -0.08,
+   "nearFoot": {
+    "x": 0.14,
+    "y": 0
+   },
+   "farToe": 20,
+   "frontShoulder": {
+    "x": 0.1,
+    "y": -0.02
+   },
+   "headPitch": 4
+  },
+  {
+   "name": "throwUpRelease",
+   "frontHand": {
+    "x": 0.1,
+    "y": 2.85
+   },
+   "backHand": {
+    "x": -0.3,
+    "y": 0.4
+   },
+   "lean": 8,
+   "crouch": 0.02,
+   "headPitch": -16,
+   "frontShoulder": {
+    "x": 0.02,
+    "y": 0.16
+   },
+   "nearToe": 10,
+   "farToe": 10
+  },
+  {
+   "name": "throwUpFollow",
+   "frontHand": {
+    "x": 0.3,
+    "y": 2.25
+   },
+   "backHand": {
+    "x": -0.25,
+    "y": 0.3
+   },
+   "lean": 2,
+   "crouch": -0.05,
+   "headPitch": -8,
+   "frontShoulder": {
+    "x": 0.02,
+    "y": 0.1
+   }
+  },
+  {
+   "name": "stompTuck",
+   "frontHand": {
+    "x": -0.05,
+    "y": 0.95
+   },
+   "backHand": {
+    "x": 0.05,
+    "y": 0.95
+   },
+   "frontHandZ": 0.15,
+   "backHandZ": -0.15,
+   "lean": -8,
+   "headPitch": 16,
+   "legTuck": 42,
+   "nearFoot": {
+    "x": 0.05,
+    "y": 0.3
+   },
+   "farFoot": {
+    "x": -0.05,
+    "y": 0.3
+   },
+   "frontShoulder": {
+    "x": 0.04,
+    "y": 0.06
+   },
+   "backShoulder": {
+    "x": 0.04,
+    "y": 0.06
+   }
+  },
+  {
+   "name": "stompDive",
+   "frontHand": {
+    "x": -0.25,
+    "y": 2.3
+   },
+   "backHand": {
+    "x": -0.35,
+    "y": 2.25
+   },
+   "lean": 2,
+   "headPitch": 14,
+   "legTuck": 0,
+   "nearToe": 28,
+   "farToe": 28,
+   "frontShoulder": {
+    "x": 0,
+    "y": 0.14
+   },
+   "backShoulder": {
+    "x": 0,
+    "y": 0.14
+   }
+  },
+  {
+   "name": "stompImpact",
+   "frontHand": {
+    "x": 0.55,
+    "y": -0.2
+   },
+   "backHand": {
+    "x": -0.35,
+    "y": -0.15
+   },
+   "lean": -18,
+   "crouch": -0.38,
+   "headPitch": 12,
+   "nearFoot": {
+    "x": 0.16,
+    "y": 0
+   },
+   "farFoot": {
+    "x": -0.16,
+    "y": 0
+   },
+   "farToe": 14,
+   "frontShoulder": {
+    "x": 0.06,
+    "y": -0.08
+   },
+   "backShoulder": {
+    "x": 0.06,
+    "y": -0.08
+   }
+  },
+  {
+   "name": "stompRise",
+   "frontHand": {
+    "x": 0.2,
+    "y": 0.05
+   },
+   "backHand": {
+    "x": -0.1,
+    "y": 0.05
+   },
+   "lean": -6,
+   "crouch": -0.1,
+   "headPitch": 4
+  },
+  {
+   "name": "bounceLaunch",
+   "frontHand": {
+    "x": 0.15,
+    "y": 2.4
+   },
+   "backHand": {
+    "x": -0.25,
+    "y": 2.3
+   },
+   "lean": 4,
+   "headPitch": -12,
+   "nearToe": 26,
+   "farToe": 26,
+   "frontShoulder": {
+    "x": 0,
+    "y": 0.14
+   },
+   "backShoulder": {
+    "x": 0,
+    "y": 0.14
+   }
+  },
+  {
+   "name": "bounceTuck",
+   "frontHand": {
+    "x": 0.3,
+    "y": 1.0
+   },
+   "backHand": {
+    "x": -0.1,
+    "y": 0.9
+   },
+   "lean": -6,
+   "headPitch": 4,
+   "legTuck": 24
+  },
+  {
+   "name": "wallKick",
+   "frontHand": {
+    "x": 0.75,
+    "y": 1.7
+   },
+   "backHand": {
+    "x": 0.5,
+    "y": 1.35
+   },
+   "lean": -24,
+   "headPitch": -6,
+   "nearFoot": {
+    "x": -0.45,
+    "y": 0.12
+   },
+   "farFoot": {
+    "x": -0.35,
+    "y": 0.02
+   },
+   "nearToe": 30,
+   "farToe": 30,
+   "frontShoulder": {
+    "x": 0.1,
+    "y": 0.08
+   }
+  },
+  {
+   "name": "wallKickFollow",
+   "frontHand": {
+    "x": 0.5,
+    "y": 1.05
+   },
+   "backHand": {
+    "x": 0.3,
+    "y": 0.9
+   },
+   "lean": -10,
+   "headPitch": 0,
+   "legTuck": 18
+  },
+  {
+   "name": "restSit",
+   "frontHand": {
+    "x": 0.15,
+    "y": 0.4
+   },
+   "backHand": {
+    "x": 0.05,
+    "y": 0.4
+   },
+   "lean": 6,
+   "crouch": -0.34,
+   "headPitch": 4,
+   "nearFoot": {
+    "x": 0.14,
+    "y": 0
+   },
+   "farFoot": {
+    "x": 0.06,
+    "y": 0
+   },
+   "frontShoulder": {
+    "x": 0,
+    "y": -0.06
+   },
+   "backShoulder": {
+    "x": 0,
+    "y": -0.06
+   }
+  },
+  {
+   "name": "restBow",
+   "frontHand": {
+    "x": 0.3,
+    "y": -0.05
+   },
+   "backHand": {
+    "x": 0.2,
+    "y": -0.05
+   },
+   "lean": -22,
+   "crouch": -0.46,
+   "headPitch": 18,
+   "nearFoot": {
+    "x": 0.14,
+    "y": 0
+   },
+   "farFoot": {
+    "x": 0.06,
+    "y": 0
+   }
   }
  ],
  "clips": [
@@ -1108,6 +1563,271 @@
      "ease": "inOut"
     }
    ]
+  },
+  {
+   "name": "charge",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.1,
+     "pose": "chargeGather",
+     "ease": "out"
+    },
+    {
+     "t": 0.3,
+     "pose": "chargeHold",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.52,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "slam",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "in"
+    },
+    {
+     "t": 0.06,
+     "pose": "slamHit",
+     "ease": "in"
+    },
+    {
+     "t": 0.16,
+     "pose": "slamHit",
+     "ease": "linear"
+    },
+    {
+     "t": 0.36,
+     "pose": "slamRise",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.56,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "ram",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "out"
+    },
+    {
+     "t": 0.05,
+     "pose": "ramDrive",
+     "ease": "out"
+    },
+    {
+     "t": 0.12,
+     "pose": "ramDrive",
+     "ease": "linear"
+    },
+    {
+     "t": 0.26,
+     "pose": "ramStop",
+     "ease": "out"
+    },
+    {
+     "t": 0.46,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "throwAhead",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "out"
+    },
+    {
+     "t": 0.05,
+     "pose": "throwRelease",
+     "ease": "out"
+    },
+    {
+     "t": 0.16,
+     "pose": "throwFollow",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.36,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "throwUp",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "out"
+    },
+    {
+     "t": 0.05,
+     "pose": "throwUpRelease",
+     "ease": "out"
+    },
+    {
+     "t": 0.16,
+     "pose": "throwUpFollow",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.36,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "stomp",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "out"
+    },
+    {
+     "t": 0.06,
+     "pose": "stompTuck",
+     "ease": "out"
+    },
+    {
+     "t": 0.12,
+     "pose": "stompDive",
+     "ease": "in"
+    },
+    {
+     "t": 0.3,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "stompLand",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "in"
+    },
+    {
+     "t": 0.04,
+     "pose": "stompImpact",
+     "ease": "out"
+    },
+    {
+     "t": 0.14,
+     "pose": "stompImpact",
+     "ease": "linear"
+    },
+    {
+     "t": 0.32,
+     "pose": "stompRise",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.5,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "bounce",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "out"
+    },
+    {
+     "t": 0.06,
+     "pose": "bounceLaunch",
+     "ease": "out"
+    },
+    {
+     "t": 0.3,
+     "pose": "bounceTuck",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.6,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "wallPush",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "out"
+    },
+    {
+     "t": 0.05,
+     "pose": "wallKick",
+     "ease": "out"
+    },
+    {
+     "t": 0.22,
+     "pose": "wallKickFollow",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.42,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "restSettle",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.25,
+     "pose": "restSit",
+     "ease": "out"
+    },
+    {
+     "t": 0.55,
+     "pose": "restBow",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.95,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
   }
  ],
  "combat": {
@@ -1182,5 +1902,48 @@
   "uncurl": "uncurl",
   "open": 0.42,
   "fast": 3
+ },
+ "powers": {
+  "charge": "charge",
+  "chargeHold": 0.3,
+  "chargeTremble": 0.025,
+  "chargeTrembleRate": 22,
+  "chargeCore": 0.8,
+  "slam": "slam",
+  "ram": "ram",
+  "ramHold": 0.12,
+  "throwAhead": "throwAhead",
+  "throwUp": "throwUp",
+  "stomp": "stomp",
+  "stompLand": "stompLand",
+  "stompHold": 0.12,
+  "bounce": "bounce",
+  "wallPush": "wallPush",
+  "wallDustEvery": 0.14,
+  "wallDustSpeed": 1.0
+ },
+ "climb": {
+  "footLow": 0.02,
+  "footHigh": 0.65,
+  "footStep": 0.2,
+  "footArc": 0.14,
+  "footIn": 0.12,
+  "dangleAfter": 1.2,
+  "swayFreq": 1.4,
+  "swayDamping": 0.22,
+  "swayMax": 0.3,
+  "swayGrip": 0.3,
+  "swayMove": 0.6,
+  "swayIdle": 0.03
+ },
+ "rest": {
+  "settle": "restSettle",
+  "curlFrom": 0.3,
+  "curlTo": 0.85,
+  "slideTime": 0.3,
+  "breathPeriod": 4.2,
+  "breathRise": 0.04,
+  "breathGlow": 0.35,
+  "seatHipX": -0.18
  }
 }

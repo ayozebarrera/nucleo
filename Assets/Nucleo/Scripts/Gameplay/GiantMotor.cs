@@ -143,10 +143,6 @@ namespace Nucleo.Gameplay
         public float heavyLookSpeed = 12f;
         /// <summary>Blink rate while invulnerable after a hit (blinks per second).</summary>
         public float hurtBlinkRate = 12f;
-        /// <summary>Pisotón (pisoton.md § 3.9), while hanging and falling: how far into the curled-stone pose (0–1), the
-        /// knee tuck of the legs that lead the fall (deg, small = feet first) and the stretch along the fall (fraction
-        /// of height: the legs extend and the toes point, never a scale).</summary>
-        public float stompCurl = 0.55f, stompLegTuck = 4f, stompStretch = 0.08f;
     }
 
     /// <summary>One frame of player intent.</summary>
