@@ -117,6 +117,7 @@ Sin imágenes ni sonidos de IA generativa.
 - `gifs/*.gif`: GIF cortos de juego (3 a 5 s, menos de 8 MB).
 - `descripcion-es.html`: la descripción en HTML para el campo de itch (las imágenes se marcan con comentarios).
 - `tema-itch.md`: colores del tema, fuentes y cómo poner cabecera y fondo.
-- `logo.png`, `logo-630.png`, `logo-x3.png`: el logo del título con fondo transparente (escala de píxel 4, 2 y 3).
+- `logo.png`, `logo-630.png`, `logo-x3.png`: el logo del juego con fondo transparente, 1200, 630 y 1920 px de ancho
+  (dibujado con `tools/art/logo2d.py --press`, el mismo logo que la pantalla de título).
 - `banner-bosque.png`: cabecera nueva 960x400 (Bosque purificado con el logo).
 - `fondo.png`: imagen de fondo de la página (Bosque oscurecido, sin repetir, arriba y centrada).

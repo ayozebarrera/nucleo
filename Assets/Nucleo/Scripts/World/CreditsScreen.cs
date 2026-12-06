@@ -5,14 +5,16 @@ using UnityEngine;
 namespace Nucleo.World
 {
     /// <summary>
-    /// The credits roll of the ending (design/narrativa/final.md), drawn with the PixelUi kit on black: the carved logo
-    /// of the title, amber headings with a carved line, names in bone, the small print in dim. Lines wider than the
+    /// The credits roll of the ending (design/narrativa/final.md), drawn with the PixelUi kit on black: the game's logo
+    /// (TitleLogo, as on the title), amber headings with a carved line, names in bone, the small print in dim. Lines wider than the
     /// column are wrapped first (balanced: no lone word on a last line), so the roll's timing (<see cref="CreditsRoll"/>) sees the lines as drawn.
     /// </summary>
     public sealed class CreditsScreen
     {
         /// <summary>Widest text line (game pixels).</summary>
         public const int Column = 400;
+        /// <summary>The logo's ink width at the head of the roll (game pixels).</summary>
+        public const float LogoWidth = 260f;
 
         readonly CreditsData data;
         readonly CreditsRoll roll;
@@ -34,7 +36,7 @@ namespace Nucleo.World
                 foreach (var w in PixelUi.WrapBalanced(l.text, Column)) lines.Add(new CreditLine { kind = l.kind, text = w });
             }
             data = new CreditsData { speed = source.speed, startDelay = source.startDelay, endHold = source.endHold, fadeOut = source.fadeOut, music = source.music, lines = lines.ToArray() };
-            titleH = PixelUi.CarvedTitleSize(TitleScreen.GameTitle, 1).y;
+            titleH = Mathf.Ceil(TitleLogo.InkHeight(LogoWidth));
             roll = new CreditsRoll(data, screenH, titleH);
         }
 
@@ -51,7 +53,7 @@ namespace Nucleo.World
                 switch (l.kind)
                 {
                     case "title":
-                        PixelUi.CarvedTitle(W / 2f, y, l.text, 1, 0.75f + 0.25f * Mathf.Sin(t * Mathf.PI * 2f / TitleScreen.CorePulsePeriod));
+                        TitleLogo.Draw(W / 2f, y + h / 2f - 5f, LogoWidth, t, false, 1f, bed: false); // h: the logo plus the line's 10 px
                         break;
                     case "heading":
                         PixelUi.TextCentered(W / 2f, y, l.text, PixelUi.Amber);

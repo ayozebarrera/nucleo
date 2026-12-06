@@ -118,6 +118,7 @@ No generative AI images or sounds.
 - `gifs/*.gif`: short gameplay GIFs (3 to 5 s, under 8 MB).
 - `descripcion-en.html`: the description as HTML for itch's field (images marked with comments).
 - `tema-itch.md`: theme colours, fonts and how to set the header and background (in Spanish).
-- `logo.png`, `logo-630.png`, `logo-x3.png`: the title logo on a transparent background (pixel scale 4, 2 and 3).
+- `logo.png`, `logo-630.png`, `logo-x3.png`: the game's logo on a transparent background, 1200, 630 and 1920 px wide
+  (drawn with `tools/art/logo2d.py --press`, the same logo as the title screen).
 - `banner-bosque.png`: new 960x400 header (the purified Forest with the logo).
 - `fondo.png`: page background image (darkened Forest, no-repeat, top centre).

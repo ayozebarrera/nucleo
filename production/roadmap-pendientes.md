@@ -195,7 +195,7 @@
 
 "Los jefes están súper currados, pero el gólem no: pocas animaciones, muy estático, parece un asset para ver el mundo." Plan: mantener el modelo y su aspecto, darle una capa de animación de verdad (poses por datos + movimiento secundario), sin escalar ni girar. Tanda 1 en marcha (rama golem-anim): auditoría, reposo vivo, ciclos de andar/correr sin patinar, arrancar/frenar/girar, salto y aterrizaje, musgo con inercia. Tandas 1–4 FUSIONADAS (2026-12-07; le gustan todas; pase.sh OK tras la 3): locomoción, combate, poderes+lianas+pared+descanso (y abajo+salto suelta la liana), vida en contexto. Posible tanda 5: musgo flotando y burbujas bajo el agua, nado en superficie, grabar la sacudida al salir del agua. Plan detallado en production/qa/evidence/golem-anim/plan.md. Siguientes: cada poder — con revisión expresa (pedida 2026-12-07) de la escalada por lianas y los saltos de pared (agarre, impulso, cambio de mano, cómo se lee el empuje), por si se pueden mejorar en animación y en sensación — y el DESCANSO (se hace bola para guardar partida; no se revisa desde casi el principio: entrada en la bola, reposo, salida, encaje con el sitio de descanso), vida en contexto (mirar cosas, Orin, descanso). Cuidado: el mismo cuerpo lo usan G11, N2 y el retrato.
 
-- **[EN COLA 2026-12-06]** Tráiler: el logo final HEART OF TELLUR resalta poco. Hacer pruebas A/B/C de contraste (tras la build de Windows + rendimiento, un agente a la vez) y regenerar el tráiler con la elegida.
+- **[HECHO 2026-12-06, rama `trailer-logo`]** Logo del juego: el desarrollador eligió el 2D "Ámbar vivo" (Cinzel, luz ámbar) y para el cierre del tráiler la escena C (la sala del corazón, N3, latiendo bajo el logo). Ya es el logo en el título, los créditos, el tráiler (todas las versiones) y el kit de itch; variantes borradas (`design/arte/titulo.md`). Falta: mirarlo jugando y escuchar el cierre del tráiler.
 
 - **[EN COLA 2026-12-06, decidido]** Mapa e inventario PAUSAN el juego (como la pausa). Y optimizar su dibujo: hoy cuestan más que el juego (IMGUI una llamada por letra, 1900–2400 draw calls, 21–37 KB de basura por fotograma; ver production/qa/rendimiento/informe.md). Objetivo: más baratos que una sala normal, mismo aspecto.
 
@@ -215,7 +215,7 @@
 
 ## 6. Hecho el 2026-12-04 (referencia)
 
-- Título: logo de piedra con las venas doradas y menú solo de texto.
+- Título: logo 2D "Ámbar vivo" (antes, de piedra con venas doradas) y menú solo de texto.
 - Logros (29) y su aviso durante la partida.
 - Tipografía propia, la Tallada.
 - Lianas que ya no se cortan en el aire.

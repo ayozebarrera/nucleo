@@ -222,7 +222,7 @@ namespace Nucleo.Tests
         {
             // A word in a string literal handed straight to the kit's text calls bypasses Loc. Interpolations are
             // checked outside their {holes}; the title is TitleScreen.GameTitle, not a literal here.
-            var call = new Regex(@"PixelUi\.(Text\w*|Title|CarvedTitle|Measure|Wrap\w*)\((.*)$");
+            var call = new Regex(@"PixelUi\.(Text\w*|Title|Measure|Wrap\w*)\((.*)$");
             var lit = new Regex(@"(\$?)""((?:[^""\\]|\\.)*)""");
             var bad = new List<string>(); int seen = 0;
             foreach (var f in Directory.GetFiles(Path.Combine(Application.dataPath, "Nucleo/Scripts"), "*.cs", SearchOption.AllDirectories))
