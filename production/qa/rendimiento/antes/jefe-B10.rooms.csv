@@ -1,0 +1,2 @@
+label,frames,avg_fps,low1_fps,avg_ms,max_ms,spikes_over_16_7ms,warmup_max_ms,main_ms,render_ms,gpu_ms,present_wait_ms,gc_bytes_per_frame,gc_frame_share,draw_calls,batches,setpass,triangles,max_draw_calls,max_setpass,mem_start_mb,mem_end_mb
+jefe-B10,6756,259.6,161.5,3.85,10.53,0,2503.2,2.33,0.71,7.47,1.52,32565,0.99,691,-1,212,273025,1806,824,0.0,366.4

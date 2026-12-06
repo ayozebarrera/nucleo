@@ -1,0 +1,2 @@
+label,frames,avg_fps,low1_fps,avg_ms,max_ms,spikes_over_16_7ms,warmup_max_ms,main_ms,render_ms,gpu_ms,present_wait_ms,gc_bytes_per_frame,gc_frame_share,draw_calls,batches,setpass,triangles,max_draw_calls,max_setpass,mem_start_mb,mem_end_mb
+jefe-G11,15564,599.3,385.7,1.67,8.15,0,2580.6,1.04,0.35,3.12,0.63,2098,0.42,851,-1,226,290914,2100,850,381.9,394.5

@@ -6,7 +6,11 @@
 // palette instead (one hue family for every depth band, design/arte/capas-de-vida.md) unless the full palette is clearly
 // closer (fireflies, rays, warm accents keep their colour).
 // The zone light's shafts move with the camera and on their own (NucleoShaft.hlsl, ShaftLife).
-// Target: URP 17 (Unity 6.6), any. Cost: one quad, 5 point loads + a palette loop per screen pixel. No variants.
+// Two materials of this shader (PixelCameraRig): the composite proper runs once per LOW-RES texel into a low-res target
+// (_UpscalePass 0), and the upscale (_UpscalePass 1) draws that target to the screen with the integer scale and the
+// sub-texel shift. Everything the composite computes depends only on the texel, so the picture is the same as running
+// it per screen pixel, at 1/scale² of the cost.
+// Target: URP 17 (Unity 6.6), any. Cost: 5 point loads + a palette loop per low-res texel, one load per screen pixel. No variants.
 Shader "Nucleo/Composite"
 {
     Properties
@@ -17,6 +21,7 @@ Shader "Nucleo/Composite"
         _CreaseLight ("Crease lightening", Range(1,2)) = 1.3
         _PaletteOn ("Palette snap", Float) = 1
         _Vignette ("Edge darkening", Range(0,1)) = 0.5
+        _UpscalePass ("Upscale pass (screen quad)", Float) = 0
     }
     SubShader
     {
@@ -36,6 +41,7 @@ Shader "Nucleo/Composite"
             #define MAX_PALETTE 96
             TEXTURE2D(_NucleoColorTex);
             TEXTURE2D(_NucleoNormalTex);
+            TEXTURE2D(_NucleoCompositeTex); // the composite's low-res result, read by the upscale pass
             float _NucleoStoryDrain;    // 0..1: the frame drained to the corruption's grey (PrologueStory cue room grey)
             float4 _NucleoLowSize;      // xy low-res target size (incl. 1px margin), zw 1/size
             float4 _NucleoScreenMap;    // x scale (screen px per low px), y unused, zw origin in screen px
@@ -55,7 +61,7 @@ Shader "Nucleo/Composite"
             float4 _NucleoTitle;
 
             CBUFFER_START(UnityPerMaterial)
-                float _DepthEdge, _NormalEdge, _OutlineDark, _CreaseLight, _PaletteOn, _Vignette;
+                float _DepthEdge, _NormalEdge, _OutlineDark, _CreaseLight, _PaletteOn, _Vignette, _UpscalePass;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
@@ -215,10 +221,17 @@ Shader "Nucleo/Composite"
 
             float4 frag(Varyings i) : SV_Target
             {
-                float2 screenPx = i.uv * _ScreenParams.xy;
-                float2 lowF = (screenPx - _NucleoScreenMap.zw) / _NucleoScreenMap.x + 1.0 + _NucleoSubOffset.xy;
-                int2 p = int2(floor(lowF));
-                if (any(p < 0) || any(p >= int2(_NucleoLowSize.xy))) return float4(0,0,0,1);
+                if (_UpscalePass > 0.5)
+                {
+                    // screen pixel -> low-res texel (integer scale, sub-texel camera shift), outside the target black
+                    float2 screenPx = i.uv * _ScreenParams.xy;
+                    float2 lowF = (screenPx - _NucleoScreenMap.zw) / _NucleoScreenMap.x + 1.0 + _NucleoSubOffset.xy;
+                    int2 q = int2(floor(lowF));
+                    if (any(q < 0) || any(q >= int2(_NucleoLowSize.xy))) return float4(0,0,0,1);
+                    return float4(LOAD_TEXTURE2D(_NucleoCompositeTex, q).rgb, 1);
+                }
+                // the composite proper: one fragment per low-res texel of the target
+                int2 p = clamp(int2(floor(i.uv * _NucleoLowSize.xy)), int2(0, 0), int2(_NucleoLowSize.xy) - 1);
 
                 float3 col = LOAD_TEXTURE2D(_NucleoColorTex, p).rgb;
                 float4 nd = LoadN(p);

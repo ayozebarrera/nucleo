@@ -262,11 +262,7 @@ namespace Nucleo.Rendering
         }
 
         /// <summary>Hex colour to linear.</summary>
-        public static Vector4 Lin(string hex)
-        {
-            ColorUtility.TryParseHtmlString("#" + hex, out var c);
-            return c.linear;
-        }
+        public static Vector4 Lin(string hex) => NucleoPalette.Hex(hex).linear; // the cached parse (pushed every frame)
 
         /// <summary>Pushes the light to the shader globals (null = no light for this zone).</summary>
         public static void Push(ZoneLightDef l)

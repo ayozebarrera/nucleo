@@ -1,0 +1,2 @@
+label,frames,avg_fps,low1_fps,avg_ms,max_ms,spikes_over_16_7ms,warmup_max_ms,main_ms,render_ms,gpu_ms,present_wait_ms,gc_bytes_per_frame,gc_frame_share,draw_calls,batches,setpass,triangles,max_draw_calls,max_setpass,mem_start_mb,mem_end_mb
+jefe-activo-B10,18243,583.7,279.9,1.71,16.91,1,2530.5,1.12,0.56,3.02,0.59,2696,0.48,1026,-1,466,275328,2136,948,350.0,358.3

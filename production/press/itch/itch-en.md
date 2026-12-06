@@ -1,7 +1,7 @@
 # Heart of Tellur: itch.io page (English)
 
-> Ready to paste. The images are in this folder (see "Images" at the end). No invented dates, prices or platforms:
-> the game is in development and the only build so far is for macOS.
+> Ready to paste. The images are in this folder (see "Images" at the end). No invented dates: the game is in
+> development; there are Windows and macOS builds, at 5 USD.
 
 ## Title
 
@@ -70,7 +70,7 @@ Some actions unlock as you recover each ability.
 
 ## Status
 
-In development. This page shows the game as it is now; the available build is for macOS.
+In development. This page shows the game as it is now; there are builds for Windows and macOS.
 
 ## Credits
 
@@ -101,11 +101,11 @@ No generative AI images or sounds.
 | Genre | Platformer |
 | Tags (10) | metroidvania, pixel-art, 2.5d, platformer, exploration, boss-battle, atmospheric, singleplayer, action-adventure, golem |
 | AI generation disclosure | No: the project uses no generative AI |
-| Platforms | macOS |
+| Platforms | Windows, macOS |
 | Inputs | Keyboard, Gamepad (any) |
 | Accessibility | Configurable controls |
 | Languages | English, Spanish |
-| Pricing | Not decided (leave until the developer decides) |
+| Pricing | 5 USD (decided 2026-12-07, `production/roadmap-pendientes.md` § 5) |
 
 ## Images (in this folder)
 

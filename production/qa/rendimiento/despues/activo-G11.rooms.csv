@@ -1,0 +1,2 @@
+label,frames,avg_fps,low1_fps,avg_ms,max_ms,spikes_over_16_7ms,warmup_max_ms,main_ms,render_ms,gpu_ms,present_wait_ms,gc_bytes_per_frame,gc_frame_share,draw_calls,batches,setpass,triangles,max_draw_calls,max_setpass,mem_start_mb,mem_end_mb
+jefe-activo-G11,17129,548.1,212.5,1.82,196.99,2,2586.8,1.11,0.55,3.34,0.71,2581,0.45,1237,-1,475,299710,2686,1002,383.9,396.8

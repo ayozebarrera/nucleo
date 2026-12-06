@@ -285,12 +285,17 @@ namespace Nucleo.World
         string outDir; float t0 = -1f; int frames;
 
         static Color Hex(string h) => NucleoPalette.Hex(h);
-        static bool Arg(string a) => Array.IndexOf(Environment.GetCommandLineArgs(), a) >= 0;
+        // The command line never changes while the game runs: read once. Environment.GetCommandLineArgs() copies the whole
+        // array (and its strings) on every call, and Arg/ArgValue are asked many times per frame (~18 KB/frame of garbage
+        // on a QA command line, measured by tools/qa/rendimiento.sh --perfil).
+        static string[] cmdArgs;
+        static string[] CmdArgs => cmdArgs ??= Environment.GetCommandLineArgs();
+        static bool Arg(string a) => Array.IndexOf(CmdArgs, a) >= 0;
         /// <summary>A command-line value for unattended checks (captures), or <paramref name="fallback"/>.</summary>
         public static string QaArg(string a, string fallback) => ArgValue(a, fallback);
         static string ArgValue(string a, string fallback)
         {
-            string[] v = Environment.GetCommandLineArgs();
+            string[] v = CmdArgs;
             int i = Array.IndexOf(v, a);
             return i >= 0 && i + 1 < v.Length ? v[i + 1] : fallback;
         }
@@ -442,11 +447,17 @@ namespace Nucleo.World
             if (scene == "movimiento") { SceneManager.LoadScene("MovementPrototype"); return; }
             if (scene == "visual") { SceneManager.LoadScene("VisualTest"); return; }
             Current = this;
+            // All the GUI is drawn by hand (PixelUi), never with GUILayout: without the Layout event OnGUI runs once per
+            // frame (Repaint) plus real input events, instead of drawing the whole HUD/menus twice for nothing.
+            useGUILayout = false;
             ParseShots();
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 1;
             // Fixed 1/60 s steps for captures and the route run: the same frames every run, whatever the machine's load.
-            if (Arg("-nucleoShots") || Arg("-nucleoTour") || Recording || ArgValue("-nucleoPilot", "") is "recorrido" or "prologo" or "combate" or "mundo") Time.captureDeltaTime = 1f / 60f;
+            // ...except in the performance mode (-nucleoPerf, tools/qa/rendimiento.sh), which measures real frame times.
+            if (!Arg("-nucleoPerf") && (Arg("-nucleoShots") || Arg("-nucleoTour") || Recording || ArgValue("-nucleoPilot", "") is "recorrido" or "prologo" or "combate" or "mundo")) Time.captureDeltaTime = 1f / 60f;
+            PerfProbe.Install(gameObject, PerfSection);
+            ParsePerfModals();
 
             zone = JsonUtility.FromJson<ZoneDef>(zoneFile.text);
             zones.Add(zone);
@@ -1104,7 +1115,7 @@ namespace Nucleo.World
             enteredBy = door;
             groundTrail.Clear(); amberChunk = null; // the old chunk goes with the old room
             // Off at once (Destroy waits for the end of the frame): the old room's colliders must not catch anything of the new one.
-            if (room != null) { room.gameObject.SetActive(false); Destroy(room.gameObject); }
+            if (room != null) { room.gameObject.SetActive(false); Destroy(room.gameObject); unloadAfterFrame = frames + 1; }
             BossStageReset(); // docs/enemigos.md "Entrada, muerte y barreras": no intro, no death beat, no barriers carried over
             combo.Reset();
             relics.Clear(); // children of the old room
@@ -1928,6 +1939,7 @@ namespace Nucleo.World
             // -nucleoInvulnerable (unattended checks only): the hit is logged, not taken
             // -nucleoTanque (trailer boss shots): with -nucleoInvulnerable the hit IS taken (knockback, flash, a heart
             // lost on the HUD), but a hit that would kill refills the hearts first, so the shot never ends in a death.
+            perfHits++; // hits that land (taken or logged), for the performance mode's screen check (ZoneGame.Rendimiento.cs)
             if (Arg("-nucleoInvulnerable") && Arg("-nucleoTanque"))
             {
                 if (state.health <= amount) state.health = loadout.MaxHealth;
@@ -2677,6 +2689,7 @@ namespace Nucleo.World
         void Update()
         {
             frames++;
+            UnloadTick(); // the old room's meshes and materials (ZoneGame.Rendimiento.cs)
             if (giant != null)
             {
                 giant.Health01 = state != null && state.maxHealth > 0 ? state.health / (float)state.maxHealth : 1f;
@@ -2995,6 +3008,7 @@ namespace Nucleo.World
 
         void LateUpdate()
         {
+            PerfModalsTick(); // -nucleoPerfModals (ZoneGame.Rendimiento.cs)
             if (rig == null || room == null) return;
             if (StoryActive) { var st = story.CameraTarget(out bool smooth); camPos = smooth ? Vector3.SmoothDamp(camPos, st, ref camVel, 0.22f) : st; if (!smooth) camVel = Vector3.zero; }
             else camPos = title.Open && titleLook ? TitleCamera() : Vector3.SmoothDamp(camPos, CameraTarget(), ref camVel, 0.22f);
@@ -3627,10 +3641,13 @@ namespace Nucleo.World
                 if (i > 0)
                 {
                     if (FindRoom(tour[i].room, false) == null) { Debug.LogWarning($"[Zone] tour: no room {tour[i].room}"); continue; }
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
                     LoadRoom(tour[i].room, null, null);
+                    PerfProbe.NoteLoad(tour[i].room, sw.Elapsed.TotalMilliseconds);
                 }
-                for (float t = 0f; t < settle; t += Time.deltaTime) yield return null;
-                yield return Capture(Path.Combine(outDir, tour[i].name + ".png"), false);
+                // the performance mode settles in real seconds and takes no shot (a read-back would be a measured spike)
+                for (float t = 0f; t < settle; t += PerfProbe.Active ? Time.unscaledDeltaTime : Time.deltaTime) yield return null;
+                if (!PerfProbe.Active) yield return Capture(Path.Combine(outDir, tour[i].name + ".png"), false);
             }
             Application.Quit();
         }

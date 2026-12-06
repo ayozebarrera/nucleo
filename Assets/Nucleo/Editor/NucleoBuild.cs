@@ -11,7 +11,7 @@ namespace Nucleo.EditorTools
 {
     /// <summary>
     /// Batch entry points: regenerates the VisualTest scene (one object, everything else is built at runtime) and
-    /// builds the macOS player. Adapted from The Pilgrim's Penance BuildMacOS.
+    /// builds the macOS (and Windows) player. Adapted from The Pilgrim's Penance BuildMacOS.
     /// </summary>
     /// <example><code>Unity -batchmode -nographics -projectPath . -executeMethod Nucleo.EditorTools.NucleoBuild.BuildMacOS -quit -logFile build.log</code></example>
     public static class NucleoBuild
@@ -184,6 +184,8 @@ namespace Nucleo.EditorTools
                 MakeGrietaScene();
                 EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GrietaScenePath, true), new EditorBuildSettingsScene(MovementScenePath, true), new EditorBuildSettingsScene(ScenePath, true) };
                 ApplyPlayerSettings();
+                // Frame timing stats (CPU/GPU ms for tools/qa/rendimiento.sh) only in the QA builds, never in the shipped app.
+                PlayerSettings.enableFrameTimingStats = Out() != OutputPath;
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);
                 var opts = new BuildPlayerOptions
                 {
@@ -191,23 +193,66 @@ namespace Nucleo.EditorTools
                     locationPathName = Out(),
                     target = BuildTarget.StandaloneOSX,
                     targetGroup = BuildTargetGroup.Standalone,
-                    options = BuildOptions.StrictMode,
+                    // -nucleoBuildDev: a development player (profiler markers, GC counter) for tools/qa/rendimiento.sh --perfil
+                    options = BuildOptions.StrictMode | (Array.IndexOf(Environment.GetCommandLineArgs(), "-nucleoBuildDev") >= 0 ? BuildOptions.Development | BuildOptions.EnableDeepProfilingSupport : BuildOptions.None),
                 };
                 BuildReport report = BuildPipeline.BuildPlayer(opts);
                 var sum = report.summary;
                 Debug.Log($"[NucleoBuild] result {sum.result}, errors {sum.totalErrors}, warnings {sum.totalWarnings}, time {sum.totalTime.TotalSeconds:F0} s -> {Out()}");
+                PlayerSettings.enableFrameTimingStats = false; // the project setting stays off
+                AssetDatabase.SaveAssets();
                 if (sum.result != BuildResult.Succeeded) { Fail("build " + sum.result); return; }
                 if (Application.isBatchMode) EditorApplication.Exit(0);
             }
             catch (Exception e) { Fail(e.ToString()); }
         }
 
+        /// <summary>Output folder of the Windows build, relative to the project root.</summary>
+        public const string WindowsOutputPath = "Builds/Windows/HeartOfTellur/Heart of Tellur.exe";
+
+        /// <summary>
+        /// Entry point for <c>-executeMethod</c>: same scenes and settings as <see cref="BuildMacOS"/>, for 64-bit Windows.
+        /// Mono backend: IL2CPP for Windows needs a Windows host, and this is cross-built from a Mac.
+        /// Exits 0 on success, 1 on failure.
+        /// </summary>
+        public static void BuildWindows()
+        {
+            try
+            {
+                MakeScene();
+                MakeMovementScene();
+                MakeGrietaScene();
+                EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GrietaScenePath, true), new EditorBuildSettingsScene(MovementScenePath, true), new EditorBuildSettingsScene(ScenePath, true) };
+                ApplyPlayerSettings();
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
+                PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+                PlayerSettings.enableFrameTimingStats = false;
+                var output = Out(WindowsOutputPath);
+                var opts = new BuildPlayerOptions
+                {
+                    scenes = new[] { GrietaScenePath, MovementScenePath, ScenePath },
+                    locationPathName = output,
+                    target = BuildTarget.StandaloneWindows64,
+                    targetGroup = BuildTargetGroup.Standalone,
+                    options = BuildOptions.StrictMode,
+                };
+                BuildReport report = BuildPipeline.BuildPlayer(opts);
+                var sum = report.summary;
+                Debug.Log($"[NucleoBuild] result {sum.result}, errors {sum.totalErrors}, warnings {sum.totalWarnings}, time {sum.totalTime.TotalSeconds:F0} s -> {output}");
+                if (sum.result != BuildResult.Succeeded) { Fail("build " + sum.result); return; }
+                // Leave the editor on macOS so the next macOS build/test run does not pay a platform switch.
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);
+                if (Application.isBatchMode) EditorApplication.Exit(0);
+            }
+            catch (Exception e) { Fail(e.ToString()); }
+        }
+
         // -nucleoBuildOut <path> builds elsewhere (tests never overwrite the app the developer is playing).
-        static string Out()
+        static string Out(string fallback = OutputPath)
         {
             var a = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(a, "-nucleoBuildOut");
-            return i >= 0 && i + 1 < a.Length ? a[i + 1] : OutputPath;
+            return i >= 0 && i + 1 < a.Length ? a[i + 1] : fallback;
         }
 
         static void Fail(string why)

@@ -62,11 +62,13 @@ namespace Nucleo.World
         {
             look = u != null && u.on ? u : null;
             ceiling = waterCeiling;
+            // the silt clumps die with the room in both cases: a clump left alive in a dry room read look.siltDrag (null)
+            // and threw a NullReferenceException every frame until it aged out (tools/qa/rendimiento.sh, L8 -> F2)
+            for (int i = 0; i < clumps.Length; i++) clumps[i].live = false;
             if (look == null) { bubbles = new Bubble[0]; Rebuild(); return; }
             bubbleCols = Colours(look.bubbleColors, Color.white);
             siltCols = Colours(look.siltColors, Color.gray);
             bubbles = new Bubble[Mathf.Clamp(look.bubbleMax, 8, 200)];
-            for (int i = 0; i < clumps.Length; i++) clumps[i].live = false;
             nextB = nextC = 0;
             Rebuild();
         }
@@ -187,7 +189,7 @@ namespace Nucleo.World
 
         void Update()
         {
-            if (mesh == null || verts == null) return;
+            if (mesh == null || verts == null || look == null) return;
             float dt = Time.deltaTime, px = texel;
             q = 0;
             for (int i = 0; i < bubbles.Length; i++)

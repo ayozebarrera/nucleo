@@ -51,7 +51,8 @@ namespace Nucleo.World
         /// an unattended run do not decide it).</summary>
         public static void ApplyDisplayAtStart()
         {
-            if (ZoneGame.Unattended || DisplayFromCommandLine || string.IsNullOrEmpty(Current.display)) return;
+            if (ZoneGame.Unattended || DisplayFromCommandLine) return;
+            if (string.IsNullOrEmpty(Current.display)) { FitFirstWindow(); return; }
             ApplyDisplay(Current.display == GameSettings.Fullscreen);
         }
 
@@ -65,6 +66,20 @@ namespace Nucleo.World
             Current.display = on ? GameSettings.Fullscreen : GameSettings.Windowed;
             Save();
             if (!ZoneGame.Unattended) ApplyDisplay(on);
+        }
+
+        // Windows, first launch (no display mode chosen yet): the player's default 1920x1080 window does not fit a
+        // 1920x1080 laptop screen once the title bar and the taskbar are counted, so it starts as the same pixel-grid
+        // window the Options screen would pick (GameSettings.WindowSize). Nothing is saved. macOS keeps its behaviour.
+        static void FitFirstWindow()
+        {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (Screen.fullScreenMode != FullScreenMode.Windowed) return;
+            int dw = Display.main.systemWidth, dh = Display.main.systemHeight;
+            if (Screen.width < dw && Screen.height <= dh * 0.9f) return;
+            var w = GameSettings.WindowSize(dw, dh);
+            Screen.SetResolution(w.x, w.y, FullScreenMode.Windowed);
+#endif
         }
 
         static void ApplyDisplay(bool on)
