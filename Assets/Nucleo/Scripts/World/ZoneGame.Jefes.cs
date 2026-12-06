@@ -142,6 +142,7 @@ namespace Nucleo.World
             var at = guardian.Focus;
             Sfx(st.roarSound, at, st.roarVolume);
             Shake(bossIntro.Shake);
+            giant.Flinch(); // the roar makes the golem flinch
             Fx.Play("boss-quake", new Vector3(guardian.transform.position.x, guardian.transform.position.y, 0f), 1.2f);
             // the boss music starts ON the roar (audio-mix.json bossMusic)
             var am = Nucleo.Audio.NucleoAudio.Current;

@@ -153,7 +153,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp, JumpTo, JumpPunch, PounceBoss, StrollTo }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp, JumpTo, JumpPunch, PounceBoss, StrollTo, Swim }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -291,6 +291,10 @@ namespace Nucleo.Movement
                     break;
                 case Kind.JumpLeft:
                     i.move = -1f; i.jumpHeld = el < 0.4f; done = el > Mathf.Max(0.9f, s.value);
+                    break;
+                case Kind.Swim:
+                    // hold jump for value seconds (swim up to the surface), done when it is let go
+                    i.jumpHeld = true; done = el > s.value;
                     break;
                 case Kind.Hop:
                     // jump in place, holding the button for value seconds (0 = a tap); done after landing time

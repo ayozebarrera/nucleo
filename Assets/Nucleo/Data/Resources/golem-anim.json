@@ -1331,6 +1331,143 @@
     "x": 0.06,
     "y": 0
    }
+  },
+  {
+   "name": "nodDown",
+   "headPitch": 16,
+   "lean": -3
+  },
+  {
+   "name": "nodSmall",
+   "headPitch": 8,
+   "lean": -1
+  },
+  {
+   "name": "tiltHead",
+   "headYaw": 14,
+   "headPitch": 8,
+   "twist": 3,
+   "frontShoulder": {
+    "x": 0,
+    "y": 0.05
+   }
+  },
+  {
+   "name": "handRaise",
+   "frontHand": {
+    "x": 0.1,
+    "y": 1.55
+   },
+   "frontHandZ": 0.3,
+   "headPitch": -4,
+   "headYaw": 6,
+   "lean": 2
+  },
+  {
+   "name": "flinchCover",
+   "frontHand": {
+    "x": -0.05,
+    "y": 2.0
+   },
+   "backHand": {
+    "x": -0.15,
+    "y": 1.9
+   },
+   "frontHandZ": 0.15,
+   "backHandZ": -0.15,
+   "lean": 10,
+   "crouch": -0.12,
+   "headPitch": 14,
+   "twist": -6
+  },
+  {
+   "name": "kneesHands",
+   "frontHand": {
+    "x": -0.1,
+    "y": 0.25
+   },
+   "backHand": {
+    "x": -0.05,
+    "y": 0.25
+   },
+   "lean": -26,
+   "crouch": -0.22,
+   "headPitch": 10
+  },
+  {
+   "name": "breathUp",
+   "frontHand": {
+    "x": -0.1,
+    "y": 0.3
+   },
+   "backHand": {
+    "x": -0.05,
+    "y": 0.3
+   },
+   "lean": -18,
+   "crouch": -0.17,
+   "headPitch": 4,
+   "frontShoulder": {
+    "x": 0,
+    "y": 0.07
+   },
+   "backShoulder": {
+    "x": 0,
+    "y": 0.07
+   }
+  },
+  {
+   "name": "tired",
+   "lean": -6,
+   "crouch": -0.05,
+   "headPitch": 8,
+   "frontShoulder": {
+    "x": 0.04,
+    "y": -0.05
+   },
+   "backShoulder": {
+    "x": 0.04,
+    "y": -0.05
+   },
+   "frontHand": {
+    "x": 0,
+    "y": -0.05
+   },
+   "backHand": {
+    "x": 0,
+    "y": -0.05
+   }
+  },
+  {
+   "name": "waterBalance",
+   "frontHand": {
+    "x": 0.15,
+    "y": 0.6
+   },
+   "backHand": {
+    "x": -0.45,
+    "y": 0.55
+   },
+   "frontHandZ": 0.2,
+   "backHandZ": -0.2,
+   "lean": 4,
+   "crouch": -0.04,
+   "headPitch": -4
+  },
+  {
+   "name": "ledgeLean",
+   "lean": 8,
+   "frontHand": {
+    "x": 0.25,
+    "y": 0.7
+   },
+   "backHand": {
+    "x": -0.4,
+    "y": 0.65
+   },
+   "headPitch": 10,
+   "hipX": -0.05,
+   "nearToe": 8
   }
  ],
  "clips": [
@@ -1828,6 +1965,181 @@
      "ease": "inOut"
     }
    ]
+  },
+  {
+   "name": "nod",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.12,
+     "pose": "nodDown",
+     "ease": "out"
+    },
+    {
+     "t": 0.26,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.38,
+     "pose": "nodSmall",
+     "ease": "out"
+    },
+    {
+     "t": 0.55,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "tilt",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.18,
+     "pose": "tiltHead",
+     "ease": "out"
+    },
+    {
+     "t": 0.75,
+     "pose": "tiltHead",
+     "ease": "linear"
+    },
+    {
+     "t": 1.0,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "raiseHand",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.2,
+     "pose": "handRaise",
+     "ease": "out"
+    },
+    {
+     "t": 0.6,
+     "pose": "handRaise",
+     "ease": "linear"
+    },
+    {
+     "t": 0.9,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "flinch",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "out"
+    },
+    {
+     "t": 0.06,
+     "pose": "flinchCover",
+     "ease": "out"
+    },
+    {
+     "t": 0.35,
+     "pose": "flinchCover",
+     "ease": "linear"
+    },
+    {
+     "t": 0.6,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "shakeOff",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.1,
+     "pose": "shakeA",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.2,
+     "pose": "shakeB",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.3,
+     "pose": "shakeA",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.4,
+     "pose": "shakeB",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.55,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "catchBreath",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.25,
+     "pose": "kneesHands",
+     "ease": "out"
+    },
+    {
+     "t": 0.6,
+     "pose": "breathUp",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.95,
+     "pose": "kneesHands",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.3,
+     "pose": "breathUp",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.7,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
   }
  ],
  "combat": {
@@ -1945,5 +2257,62 @@
   "breathRise": 0.04,
   "breathGlow": 0.35,
   "seatHipX": -0.18
+ },
+ "life": {
+  "gaze": {
+   "radius": 7,
+   "priority": [
+    2,
+    5,
+    4,
+    3,
+    3,
+    2,
+    1
+   ],
+   "holdMin": 1.2,
+   "holdMax": 2.4,
+   "cooldown": 7,
+   "gap": 1,
+   "maxPitch": 30,
+   "behindYaw": 34,
+   "behindTwist": 10,
+   "speedFade": 0.55,
+   "turnRate": 7,
+   "bodyShare": 0.25
+  },
+  "gestures": [
+   "nod",
+   "tilt",
+   "raiseHand"
+  ],
+  "flinch": "flinch",
+  "shakeOff": "shakeOff",
+  "catchBreath": "catchBreath",
+  "tiredBelow": 0.34,
+  "tiredPose": "tired",
+  "tiredBreathRate": 0.9,
+  "tiredBreathDepth": 0.035,
+  "effortPerStrike": 0.8,
+  "effortNeeded": 6,
+  "effortFade": 0.3,
+  "catchAfter": 0.35,
+  "waterPose": "waterBalance",
+  "waterSwayRate": 0.7,
+  "waterSway": 0.12,
+  "shakeWindow": 0.8,
+  "ledgePose": "ledgeLean",
+  "ledgeAfter": 0.35,
+  "ledgeRate": 1.7,
+  "ledgeWobble": 0.16,
+  "ledgeLeanWobble": 3,
+  "canopyZones": "B",
+  "villageZones": "P",
+  "glanceMin": 5,
+  "glanceMax": 8,
+  "glanceTime": 1.6,
+  "canopyPitch": -20,
+  "villageYaw": 22,
+  "villagePitch": -8
  }
 }
