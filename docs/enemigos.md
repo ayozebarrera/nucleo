@@ -110,8 +110,10 @@ Lógica pura en `Assets/Nucleo/Scripts/Gameplay/SimaEnemyLogic.cs` (`BatBrain`, 
 `Assets/Tests/EditMode/SimaEnemyLogicTests.cs`); en juego `MurcielagoEnemy`.
 
 `murcielago` (`MurcielagoTuning`, letra `s`): cuelga boca abajo del techo (se pone en la celda de aire justo bajo el
-techo; se agarra al primer techo sobre ella). Ciclo: colgado → despierta (aviso: tiembla, abre y bate las alas, ojos y
-membranas se encienden, ≥ 0,4 s) → se suelta y se da la vuelta en un picado en U que pasa por la altura del gólem →
+techo; se agarra al primer techo sobre ella). Ciclo: colgado → despierta (aviso: abre las alas y las pliega hacia atrás
+contra el cuerpo, se recoge hacia la percha con la cabeza vuelta al gólem y los ojos se encienden, ≥ 0,4 s) → se suelta
+y cae de cabeza con las alas plegadas; el cuerpo sigue la U del picado (giro limitado, nunca una voltereta en el sitio)
+y abre las alas para remontar desde el fondo →
 aletea despacio donde acabó (la ventana para castigarlo) → vuelve volando y se cuelga otra vez. Solo despierta estando
 colgado; un picado que toca roca acaba antes; un golpe que no lo derriba corta el aviso o el picado y vuelve a su sitio.
 Campos: `hangDrop` (cuelga de su propia raíz muerta, esto por debajo del techo: pegado al techo quedaba en el borde de arriba del encuadre); `triggerRange` (despierta si el cuerpo del gólem está a menos de esto en x de su percha...), `triggerDepth`
@@ -401,8 +403,8 @@ acantilado al aire libre, y tiene su enemigo propio: el draco de cornisa `W` (K1
 
 `escoria` (`EscoriaTuning`, letra `x`, `EscoriaEnemy`; Los Hornos): un terrón de escoria de la forja con esquirlas
 enfriadas en el lomo y un ojo fundido. Repta por su suelo (`speed`); si los pies del gólem están a menos de
-`triggerRange` en x y `triggerHeight` en y se **hincha y se calienta** (`telegraph`, ≥ 0,4 s: más ancho y alto, tiembla,
-las esquirlas y el ojo se encienden), y **salta** hacia donde estaba el gólem (`hopTime`, `hopHeight`, como mucho
+`triggerRange` en x y `triggerHeight` en y se **echa atrás y se calienta** (`telegraph`, ≥ 0,4 s: se mece hacia atrás con
+el ojo alzado hacia él, su clip «attack» sostenido; las esquirlas y el ojo se encienden a brasa; su tamaño no cambia), y **salta** hacia donde estaba el gólem (`hopTime`, `hopHeight`, como mucho
 `hopMax`; se acorta ante un muro o el borde de su suelo). Donde cae deja **brasas** (`emberWidth` × `emberHeight`) que
 queman 1 corazón al tocarlas durante `emberLife` y se apagan en su último tercio. Tras caer rueda hacia atrás `recoil` (1,2 m) para dejar ver sus brasas y queda **enfriada** (`recover`,
 oscura y quieta: la ventana para pegarle), luego `cooldown`. Un golpe durante la hinchazón la cancela. 2 golpes.
@@ -528,3 +530,28 @@ JSON (`BossStageDef`); los valores por defecto están en esa clase.
   - `-nucleoBossKillAt` y `-nucleoBossHealth` ya valen para los siete jefes.
   - Manifiesto: `tools/qa/jefes-intro-manifiesto.txt`.
   - Pruebas: `production/qa/evidence/jefes-intro/`.
+
+## Avisos de ataque (auditoría fila 15, 2026-12-06)
+
+Cada especie anuncia su ataque con **su propia pose de anticipación**, tomada de los clips de su modelo (`anim.Seek`
+sobre el fotograma de preparación, sostenido), y con **su propia luz de aviso**: la parte marcada `"tell": true` en su
+`paint` (ojos, lente, linterna, pinzas, núcleo) se aviva una sola vez en su color `high` (`look.tellEmission`), sin
+parpadeo. Ya no hay temblor senoidal común ni parpadeo de 5 Hz. Ritmo compartido en `EnemyTells` (Gameplay): pose
+completa al 60 % del aviso y sostenida, avisos entre 0,4 y 0,6 s, inclinaciones de 30° como mucho.
+
+| Especie | Pose | Luz |
+|---|---|---|
+| Escarabajo | se encabrita (cabeza atrás, frente arriba), escarba hacia atrás levantando polvo dos veces | ojos magenta |
+| Draco | se encabrita en el aire: alas arriba y atrás, cabeza alta, un tirón hacia arriba; luego picado | ojos |
+| Murciélago | abre las alas y las pliega hacia atrás, se recoge hacia la percha mirando al gólem | ojos |
+| Polilla | pliega las alas sobre el lomo, se eleva y se inclina hacia el gólem | manchas de esporas verdes |
+| Luciérnaga (enjambre) | se aparta del gólem con las alas plegadas y el cuerpo inclinado hacia él | linterna |
+| Escoria | se mece hacia atrás con el ojo alzado | ojo y esquirlas a brasa |
+| Cangrejo | alza el frente y las pinzas hacia arriba y atrás; el pellizco sigue el mismo clip | pinzas de cristal |
+| Centinela | se echa atrás y recoge la pierna; el giro lento es un balanceo con peso, sin temblor | lente turquesa |
+| Brote | toma aire: cabeza atrás y arriba, se inclina lejos del gólem; escupe al soltarla | ojo violeta, como la semilla |
+| Medusa | contrae la campana con su propio clip (forma, no tamaño) y sube un poco; se abre de golpe al soltar el pulso | núcleo |
+
+Regla del desarrollador (2026-12-06): **nunca encoger, hinchar ni girar** a un enemigo o jefe como pose de ataque
+(`EnemyTellTests`).
+

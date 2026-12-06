@@ -7,9 +7,12 @@ namespace Nucleo.World.Enemies
     /// 's' Murciélago de raíz, La Sima's own enemy (docs/enemigos.md, "Enemigo de La Sima"). Model: Quaternius "Bat"
     /// (CC0, Assets/Art/CREDITS.md), recoloured in enemigos.json: bark body, corrupted membranes. It hangs upside down
     /// from the ceiling among the dead roots (the "hang" pose: a wings-down flight frame, turned over). When the golem
-    /// passes below it wakes (telegraph ≥ 0.4 s: it shivers, opens its wings, eyes and membranes light up), drops and
-    /// turns upright into a U-shaped swoop through where the golem was (<see cref="Swoop"/>), flutters a moment where the
-    /// arc ended (the punish window) and flies back to hang. 1 hit, 1 heart on contact.
+    /// passes below it wakes (telegraph, audit row 15): its wings open and sweep back against its body (its own "fly"
+    /// clip held on the swept-back frame), it draws up toward its perch with its head turned to the golem and its eyes
+    /// light up. Then it lets go and dives head first with its wings tucked, its body following the U of its swoop
+    /// (<see cref="Swoop"/>) at a limited turn rate, never flipped over in place (developer rule, 2026-12-06); the wings
+    /// open to beat out of the bottom of the arc. It flutters a moment where the arc ended (the punish window) and flies
+    /// back to hang. 1 hit, 1 heart on contact.
     /// <para>Decisions and timing: <see cref="BatBrain"/> (Gameplay/SimaEnemyLogic.cs, unit-tested).</para>
     /// </summary>
     public sealed class MurcielagoEnemy : Enemy
@@ -17,7 +20,7 @@ namespace Nucleo.World.Enemies
         MurcielagoTuning M;
         BatBrain brain;
         float angle = 180f; // pose roll: 180 = hanging upside down, 0 = upright in flight
-        float sway;
+        float sway, yawDeg = 999f, draw;
 
         /// <inheritdoc/>
         protected override EnemyTuning Tuning(EnemyCatalog c) => c.murcielago;
@@ -59,7 +62,7 @@ namespace Nucleo.World.Enemies
         {
             Vector3 golem = Golem;
             var entered = brain.Tick(dt, golem, p => SolidPoint(p) || SolidPoint(p + new Vector2(0f, -0.45f)));
-            float scale = 1f, shiver = 0f;
+            float drawTo = 0f;
             switch (brain.Cycle.Phase)
             {
                 case AttackPhase.Ready:
@@ -80,17 +83,19 @@ namespace Nucleo.World.Enemies
                     break;
                 case AttackPhase.Telegraph:
                 {
-                    // it wakes: a shiver, the wings open and beat, eyes and membranes light up, it swells a little
+                    // it wakes: the wings open and sweep back against the body (fly frames 4-7, held), it draws up toward
+                    // the perch and turns its head to the golem; the eyes light up
                     if (entered == AttackPhase.Telegraph)
                     {
                         Sound(T.telegraphSound, T.telegraphVolume);
                         Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}");
                     }
-                    float k = brain.Cycle.TelegraphProgress;
-                    anim.Play("fly", true); anim.Speed = 0.4f + 1.4f * k;
-                    glow = k; scale = 1f + 0.1f * k;
-                    shiver = 0.05f * Mathf.Sin(Time.time * 70f);
-                    angle = 180f;
+                    float k = brain.Cycle.TelegraphProgress, w = EnemyTells.WindUp(k);
+                    anim.Play("fly", true); anim.Speed = 0f; anim.Seek(SpreadPhase + (TuckPhase - SpreadPhase) * w);
+                    glow = k; drawTo = 0.18f * w;
+                    // hanging, its head is down: a lean of the head toward the golem
+                    float side = Mathf.Sign(golem.x - brain.Position.x);
+                    angle = 180f + EnemyTells.Tilt(20f, w) * side;
                     break;
                 }
                 case AttackPhase.Active:
@@ -100,24 +105,32 @@ namespace Nucleo.World.Enemies
                         Sound(T.attackSound, T.attackVolume);
                         Debug.Log($"[Enemy] {name} swoop t={Time.time:F2}");
                     }
-                    // drops and turns upright in the first third of the arc
+                    // tuck and dive: head first, the body following the arc (never turned over in place); wings tucked
+                    // down the first half, then they open and beat up out of the bottom
                     float p = brain.SwoopProgress;
-                    angle = 180f * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(p / 0.3f)));
-                    anim.Play("fly", true); anim.Speed = 2f;
+                    var path = brain.Path;
+                    var heading = path.At(Mathf.Min(1f, p + 0.04f)) - path.At(Mathf.Max(0f, p - 0.04f));
+                    angle = EnemyTells.Turn(angle, EnemyTells.HeadingRoll(heading, angle), dt);
+                    anim.Play("fly", true);
+                    if (p < 0.45f) { anim.Speed = 0f; anim.Seek(TuckPhase); }
+                    else anim.Speed = 2f;
                     glow = 1f;
                     break;
                 }
                 case AttackPhase.Recover:
                     // spent: slow wingbeats where the swoop ended, open to a punch
                     anim.Play("fly", true); anim.Speed = 0.55f;
-                    angle = Mathf.MoveTowards(angle, 0f, 540f * dt);
+                    angle = EnemyTells.Turn(angle, 0f, dt);
                     glow = Mathf.MoveTowards(glow, 0f, dt * 2f);
                     break;
             }
             if (knockT > 0f) brain.Push(knock * dt);
-            Place(shiver);
-            pose.localScale = Vector3.one * scale;
+            draw = Mathf.MoveTowards(draw, drawTo, dt * 1.5f);
+            Place(dt);
         }
+
+        /// <summary>"fly" clip phases: wings spread wide (frame 4 of 15) and swept back against the body (frame 7).</summary>
+        const float SpreadPhase = 4f / 15f, TuckPhase = 7.2f / 15f;
 
         // Its dead root: a thin dark strand from the ceiling down to where its feet grip (stays when it flies off; part
         // of the room, so it is rebuilt with it).
@@ -135,14 +148,19 @@ namespace Nucleo.World.Enemies
         }
 
         // Pose root = its feet: hanging, the body is below them; upright, above. The body centre is the brain's position.
-        void Place(float shiver)
+        void Place(float dt)
         {
             float roll = angle + (brain.Hanging && brain.Cycle.Phase != AttackPhase.Telegraph ? 4f * Mathf.Sin(Time.time * 1.3f + sway) : 0f);
             var rot = Quaternion.Euler(0f, 0f, roll);
-            var c = new Vector3(brain.Position.x + shiver, brain.Position.y, transform.position.z);
+            var c = new Vector3(brain.Position.x, brain.Position.y + draw, transform.position.z);
             pose.SetPositionAndRotation(c - rot * new Vector3(0f, M.bodyY, 0f), rot);
-            // upside down the screen's left and right swap: it still looks toward the golem
-            Face(angle > 90f ? -brain.Facing : brain.Facing);
+            // upside down the screen's left and right swap: it still looks toward the golem. The model is nearly head-on,
+            // so the swap is a small turn, eased (never a snap)
+            int look = Mathf.Cos(angle * Mathf.Deg2Rad) < 0f ? -brain.Facing : brain.Facing;
+            Face(look);
+            float want = look > 0 ? FacingYaw : -FacingYaw;
+            yawDeg = yawDeg > 900f || dt <= 0f ? want : Mathf.MoveTowardsAngle(yawDeg, want, 240f * dt);
+            yaw.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
         }
 
         /// <inheritdoc/>

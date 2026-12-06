@@ -7,15 +7,17 @@ namespace Nucleo.World.Enemies
 {
     /// <summary>
     /// 'b' Brote espinoso (design/mapa/plan-v2.md): a rooted, corrupted cactus-sprout (Quaternius "Cactoro", CC0). While
-    /// the golem is in range it telegraphs (the pod swells and its thorns glow, ≥ 0.4 s) and spits a seed in an arc at
-    /// where the golem stands, every few seconds. 3 hits, or walk between shots. Rooted: a punch only bends it back.
+    /// the golem is in range it telegraphs (audit row 15): it draws its head back and up like a breath in (its own
+    /// "attack" clip held), leans away from the golem on its root, and its eye lights up violet like the seed it is
+    /// about to spit; then it snaps forward and spits a seed in an arc at where the golem stands, every few seconds.
+    /// Its size never changes. 3 hits, or walk between shots. Rooted: a punch only bends it back.
     /// <para>Attack cycle: Ready → Telegraph → Active (spit) → Recover → Cooldown (interval) → Ready.</para>
     /// </summary>
     public sealed class BroteEnemy : Enemy
     {
         BroteTuning B;
         AttackCycle cycle;
-        float lean;
+        float lean, tellLean;
 
         /// <inheritdoc/>
         protected override EnemyTuning Tuning(EnemyCatalog c) => c.brote;
@@ -49,20 +51,27 @@ namespace Nucleo.World.Enemies
             var entered = cycle.Tick(dt);
             var golem = game.PlayerPosition;
             bool inRange = Mathf.Abs(golem.x - pose.position.x) < B.range && Mathf.Abs(golem.y - pose.position.y) < 6f;
-            float swell = 1f;
+            float tellTo = 0f;
             switch (cycle.Phase)
             {
                 case AttackPhase.Ready:
                     Face(golem.x >= pose.position.x ? 1 : -1);
-                    if (inRange) { cycle.Begin(); Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}"); Sound(T.telegraphSound, T.telegraphVolume); }
+                    if (inRange)
+                    {
+                        cycle.Begin(); Debug.Log($"[Enemy] {name} telegraph t={Time.time:F2}"); Sound(T.telegraphSound, T.telegraphVolume);
+                        anim.Play("attack", false, true); anim.Speed = 0f;
+                    }
                     glow = Mathf.MoveTowards(glow, 0f, dt * 3f);
                     break;
                 case AttackPhase.Telegraph:
                 {
-                    float k = cycle.TelegraphProgress;
-                    swell = 1f + 0.16f * k + 0.03f * Mathf.Sin(Time.time * 50f) * k;
+                    // the breath in: head back and up (attack frames 0-2, held), leaning away from the golem
+                    float k = cycle.TelegraphProgress, w = EnemyTells.WindUp(k);
                     glow = k;
                     Face(golem.x >= pose.position.x ? 1 : -1);
+                    if (anim.ClipName != "attack") anim.Play("attack", false, true);
+                    anim.Speed = 0f; anim.Seek(0.4f * w);
+                    tellTo = EnemyTells.Tilt(10f, w);
                     break;
                 }
                 case AttackPhase.Active:
@@ -75,15 +84,16 @@ namespace Nucleo.World.Enemies
                     break;
             }
             if (cycle.Phase != AttackPhase.Telegraph && anim.Finished) anim.Play("idle", true);
-            // a punch bends it back; it springs up again
+            // a punch bends it back; it springs up again. The tell leans its top away from the golem; the spit snaps it back
             lean = Mathf.MoveTowards(lean, 0f, dt * 90f);
-            pose.localRotation = Quaternion.Euler(0f, 0f, lean);
-            pose.localScale = new Vector3(1f / Mathf.Sqrt(swell), swell, 1f / Mathf.Sqrt(swell));
+            tellLean = Mathf.MoveTowards(tellLean, tellTo, dt * (tellTo > tellLean ? 60f : 240f));
+            pose.localRotation = Quaternion.Euler(0f, 0f, lean + facing * tellLean);
         }
 
         void Spit(Vector3 golem)
         {
-            anim.Play("attack", false, true);
+            if (anim.ClipName != "attack") anim.Play("attack", false, true);
+            anim.Speed = 1f; // on from the breath in: the head snaps forward
             Sound(T.attackSound, T.attackVolume);
             var mouth = pose.position + new Vector3(facing * 0.45f, 1.2f, 0f);
             var target = golem + new Vector3(0f, 0.9f, 0f);

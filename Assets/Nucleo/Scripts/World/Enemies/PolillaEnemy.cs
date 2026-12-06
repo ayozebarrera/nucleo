@@ -5,8 +5,10 @@ namespace Nucleo.World.Enemies
 {
     /// <summary>
     /// 'o' Polilla de esporas (design/mapa/plan-v2.md): a corrupted spore moth (Quaternius "Wasp", CC0). It drifts in a
-    /// figure around its home; when the golem comes near it telegraphs (shrinks and its spots glow, ≥ 0.4 s), then dives
-    /// in a straight line at where the golem was. After the dive it rests a moment where it stopped (the punish window)
+    /// figure around its home; when the golem comes near it telegraphs (audit row 15): it folds its wings up over its
+    /// back (its own "attack" clip held), lifts a little and tilts its body toward the golem, and its spore spots light
+    /// up green; then it dives in a straight line at where the golem was. Its size never changes (developer rule,
+    /// 2026-12-06). After the dive it rests a moment where it stopped (the punish window)
     /// and flies back. 1 hit.
     /// <para>Attack cycle (<see cref="AttackCycle"/>): Ready (drift, watch) → Telegraph → Active (dive) → Recover (rest)
     /// → Cooldown (fly back while drifting) → Ready.</para>
@@ -16,7 +18,7 @@ namespace Nucleo.World.Enemies
         PolillaTuning P;
         AttackCycle cycle;
         Vector3 home, pos, diveVel;
-        float phase;
+        float phase, tilt;
 
         /// <inheritdoc/>
         protected override EnemyTuning Tuning(EnemyCatalog c) => c.polilla;
@@ -56,7 +58,7 @@ namespace Nucleo.World.Enemies
         {
             var entered = cycle.Tick(dt);
             Vector3 golem = Golem;
-            float scale = 1f;
+            float tiltTo = 0f;
             switch (cycle.Phase)
             {
                 case AttackPhase.Ready:
@@ -76,13 +78,15 @@ namespace Nucleo.World.Enemies
                 }
                 case AttackPhase.Telegraph:
                 {
-                    // it gathers itself: shrinks, hovers in place (a small tremble) and its spore spots light up
-                    float k = cycle.TelegraphProgress;
-                    scale = 1f - 0.22f * k;
+                    // it gathers itself: the wings fold up over its back (attack frames 0-2, held), it lifts and its body
+                    // tilts toward the golem; its spore spots light up
+                    float k = cycle.TelegraphProgress, w = EnemyTells.WindUp(k);
                     glow = k;
                     Face(golem.x >= pos.x ? 1 : -1);
-                    anim.Speed = 1.8f;
-                    pose.position = pos + new Vector3(0.04f * Mathf.Sin(Time.time * 70f), 0f, 0f);
+                    if (anim.ClipName != "attack") anim.Play("attack", false, true);
+                    anim.Speed = 0f; anim.Seek(0.2f * w);
+                    pos.y += 0.5f / Mathf.Max(0.2f, P.telegraph) * dt * (1f - w * 0.5f);
+                    tiltTo = EnemyTells.Tilt(25f, w);
                     break;
                 }
                 case AttackPhase.Active:
@@ -91,13 +95,14 @@ namespace Nucleo.World.Enemies
                     {
                         var d = golem - pos; d.z = 0f;
                         diveVel = d.normalized * P.diveSpeed;
-                        anim.Play("attack", false, true);
+                        if (anim.ClipName != "attack") anim.Play("attack", false, true);
+                        anim.Speed = 1f; // on from the folded wings: the strike
                         Sound(T.attackSound, T.attackVolume);
                     }
                     var next = pos + diveVel * dt;
                     if (SolidPoint(next + new Vector3(0f, 0.15f, 0f)) || SolidPoint(next + diveVel.normalized * 0.4f)) cycle.EndActive();
                     else pos = next;
-                    glow = 1f;
+                    glow = 1f; tiltTo = EnemyTells.Tilt(25f, 1f);
                     break;
                 }
                 case AttackPhase.Recover:
@@ -107,8 +112,10 @@ namespace Nucleo.World.Enemies
                     break;
             }
             if (knockT > 0f) pos += (Vector3)(knock * dt);
-            if (cycle.Phase != AttackPhase.Telegraph) pose.position = pos;
-            pose.localScale = Vector3.one * scale;
+            // the tilt tips its front (the side it faces) down toward the golem; eased, a lean, never a turn
+            tilt = Mathf.MoveTowards(tilt, tiltTo, 150f * dt);
+            pose.position = pos;
+            pose.localRotation = Quaternion.Euler(0f, 0f, -facing * tilt);
         }
 
         /// <inheritdoc/>
