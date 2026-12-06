@@ -38,7 +38,7 @@ namespace Nucleo.World
         static readonly Dictionary<string, List<ObjLoader.Part>> meshCache = new();
         readonly List<Transform> crystals = new(), burstOnDefeat = new();
         readonly List<GameObject> live = new();
-        Material shade, shadeDark, crystal, eye, eyeHalo, heart, orb, mark, glow;
+        Material shade, shadeDark, crystal, eye, eyeHalo, heart, orb, mark, glow, crack, seam;
         static readonly Color EyeCol = new(0.82f, 0.19f, 1f); // d030ff, the corruption's magenta
         const float EyeGlow = 0.6f;
         Transform heldOrb, stompMark, heldStone;
@@ -133,6 +133,12 @@ namespace Nucleo.World
             heart = Mat("3a0430", "a0147e", "ff3cc0", "ffb0f0"); heart.SetColor("_Emission", NucleoPalette.Hex("e02cb0") * 1.2f);
             orb = Mat("0a0412", "1e0c2e", "4a1a60", "c040b0"); orb.SetColor("_Emission", NucleoPalette.Hex("8a1c80") * 0.8f);
             mark = Mat("3a0c6a", "8a2cd0", "c060ff", "f0c0ff"); mark.SetColor("_Emission", NucleoPalette.Hex("a040ff") * 1.4f);
+            // the lunge's crack: a saturated violet ramp (a pale or over-bright one turns pink under the Núcleo's warm
+            // light, like the eyes) and the seam of light inside it, the corruption's own glow, deeper and stronger
+            // (the corruption's violet pushed toward blue, so that after the warm grade it lands on violet, not pink)
+            // and kept deep: a bright one is washed warm too
+            crack = Mat("0c0630", "24127a", "3a20b8", "5236e0"); crack.SetColor("_Emission", NucleoPalette.Hex("3a1cff") * 0.8f);
+            seam = Mat("1a0c60", "3a20c0", "5a3cf0", "7458ff"); seam.SetColor("_Emission", NucleoPalette.Hex("5030ff") * 1.3f);
             glow = Mat("f5b45c", "f2d27a", "fffbe3", "ffffff"); glow.SetColor("_Emission", NucleoPalette.Hex("ffe0a0") * 3f);
 
             flip = new GameObject("Flip").transform; flip.SetParent(transform, false);
@@ -704,20 +710,24 @@ namespace Nucleo.World
                 for (int j = 0; j < n; j++)
                 {
                     float d = (j + 0.5f) * len / n;
-                    // slivers of violet crystal breaking up through the floor, low and jagged
-                    var t = Put(chargeLine, j % 3 == 0 ? "rock_tallA" : j % 3 == 1 ? "rock_tallC" : "rock_tallB", new Vector3(0.3f, 0.16f + 0.08f * Mathf.Abs(Mathf.Sin(j * 1.9f)), 0.3f),
-                        new Vector3(brain.Facing * d, 0f, -0.35f + 0.12f * Mathf.Sin(j * 2.3f)), Quaternion.Euler(0f, 37f * j, brain.Facing * (6f + 8f * Mathf.Sin(j * 1.3f))), crystal, true);
+                    // slivers of violet crystal breaking up through the floor on both lips of the crack, jagged
+                    var t = Put(chargeLine, j % 3 == 0 ? "rock_tallA" : j % 3 == 1 ? "rock_tallC" : "rock_tallB", new Vector3(0.42f, 0.3f + 0.14f * Mathf.Abs(Mathf.Sin(j * 1.9f)), 0.42f),
+                        new Vector3(brain.Facing * d, 0f, (j % 2 == 0 ? -0.55f : -0.1f) + 0.08f * Mathf.Sin(j * 2.3f)), Quaternion.Euler(0f, 37f * j, brain.Facing * (6f + 8f * Mathf.Sin(j * 1.3f))), crack, true);
+                    linePieces.Add((t, d));
+                    // the seam: the crack's own light, a thin glowing split in the floor between the lips
+                    t = Put(chargeLine, "Pebble_Round_2", new Vector3(len / n + 0.1f, 0.1f, 0.12f),
+                        new Vector3(brain.Facing * d, 0f, -0.7f), Quaternion.Euler(0f, 4f * Mathf.Sin(j * 2.9f), 0f), seam, true);
                     linePieces.Add((t, d));
                 }
                 for (int j = 0; j < 3; j++)
                 {
                     // the end: three short crystals across the line, leaning back toward him
-                    var t = Put(chargeLine, j == 1 ? "rock_tallA" : "rock_tallC", new Vector3(0.32f, j == 1 ? 0.85f : 0.6f, 0.32f),
-                        new Vector3(brain.Facing * len, 0f, -0.55f + 0.3f * j), Quaternion.Euler(0f, 37f * j, brain.Facing * 16f), crystal, true);
+                    var t = Put(chargeLine, j == 1 ? "rock_tallA" : "rock_tallC", new Vector3(0.42f, j == 1 ? 1.1f : 0.8f, 0.42f),
+                        new Vector3(brain.Facing * len, 0f, -0.6f + 0.28f * j), Quaternion.Euler(0f, 37f * j, brain.Facing * 16f), crack, true);
                     linePieces.Add((t, len));
                 }
             }
-            float run = Mathf.Clamp01(k / 0.4f) * len;
+            float run = Mathf.Clamp01(k / 0.22f) * len; // it splits open fast, in the first beat of the wind-up
             float pulse = 0.75f + 0.25f * Mathf.Sin(life * 22f);
             float passed = (brain.X - brain.MimicChargeFromX) * brain.Facing + 1.0f; // under him already
             foreach (var (t, d) in linePieces)

@@ -426,8 +426,10 @@ habilidad (el ovillo del pisotón, la embestida, el golpe de purificar), con ant
    cuerpo y sus articulaciones, sin escalas ni giros: una **arremetida corta y apuntada**, de hombro.
    - **Anticipación** (`mimicChargeTelegraph` 0,5 s; con la lectura, 0,68 s en la fase 3): se echa atrás, pecho arriba y
      brazos recogidos, y luego **se clava**: baja el peso, hombro y cabeza abajo y adelante, el pie de atrás escarba el
-     suelo, tiembla. A la vez una **grieta de cristales violetas** corre por el suelo desde sus pies hasta donde parará su
-     frente, con una cresta de tres cristales al final: el camino exacto y su final. La puntería sigue al gólem durante
+     suelo, tiembla. A la vez se abre una **grieta de cristales violetas** por el suelo, rápida (en el primer 22 % del
+     aviso), desde sus pies hasta donde parará su frente: cristales a los dos labios (0,3–0,45 m), una veta de luz
+     propia a ras de suelo entre ellos (sin halo) y una cresta de tres cristales (hasta 1,1 m) al final: el camino exacto
+     y su final. La puntería sigue al gólem durante
      la lectura y **se fija** al empezar la anticipación.
    - **Arremetida**: el frente para `mimicChargePast` 1,1 m más allá de donde estaba el gólem (sus pies recorren entre
      `mimicChargeMinReach` 2 y `mimicChargeReach` 6,5 m), a `mimicChargeSpeed` 16 m/s casi de golpe (`mimicChargeAccel`
@@ -518,9 +520,9 @@ la copia del pisotón como segundo ataque), `copia-fotogramas.png` (arriba el pi
 - Cristal devuelto a quemarropa aligerado (destello 0,08 s, una sola rotura pequeña, chispas espaciadas en el
   aturdimiento) y rugido de cambio de fase sin anillo: esquirlas de cristal violeta saltan de su lomo y caen
   (`devolucion-limpia-fotogramas.png`, `rugido-fase-fotogramas.png`). La nube de polvo del rugido es grande: mirar en juego.
-- Embestida copiada rehecha sin bola ni giro (2026-12-06): mirar con el desarrollador la pose de la anticipación (las
-  piernas del rig no tienen rodillas: "clavarse" es inclinar y bajar el cuerpo) y si la grieta del suelo se lee bastante
-  (cristales bajos; con la luz cálida del Núcleo se ven rosados). El destello del choque deja un anillo de polvo
+- Embestida copiada aprobada (2026-12-06). La grieta se ve bien al zoom real, pero aunque el material va empujado al
+  azul y oscuro, la luz cálida del Núcleo la deja magenta (el mismo tono que las vetas y cristales de la Sombra), no
+  violeta azulado. El destello del choque deja un anillo de polvo
   alrededor del gólem que parece venir de su propia Embestida, no de la Sombra: mirarlo.
 
 ## R9, El Último Centinela: los pilares y la cabeza
