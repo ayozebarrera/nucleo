@@ -112,4 +112,12 @@ No generative AI images or sounds.
 - `portada.png`: cover, 630x500.
 - `banner.png`: header banner, 960x400.
 - `capturas/01-*.png` … `capturas/08-*.png`: 1920x1080 screenshots of the current build, no HUD.
+- `capturas/10-*.png` … `capturas/16-*.png`: the purified Forest and the camp (2026-12-06), 1920x1080, no HUD:
+  10 giant mushrooms, 11 a mushroom bounce, 12 the moth, 13 climbing a vine, 14 a jump at the camp,
+  15 with Orin by the fire, 16 by the chalk map.
 - `gifs/*.gif`: short gameplay GIFs (3 to 5 s, under 8 MB).
+- `descripcion-en.html`: the description as HTML for itch's field (images marked with comments).
+- `tema-itch.md`: theme colours, fonts and how to set the header and background (in Spanish).
+- `logo.png`, `logo-630.png`, `logo-x3.png`: the title logo on a transparent background (pixel scale 4, 2 and 3).
+- `banner-bosque.png`: new 960x400 header (the purified Forest with the logo).
+- `fondo.png`: page background image (darkened Forest, no-repeat, top centre).
