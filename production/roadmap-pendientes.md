@@ -34,7 +34,7 @@
    2. Luz que sale de las grietas y del contorno, escalonada, sin halos circulares.
    3. Pocas venas gruesas con jerarquía, por las grietas de la roca, que laten en onda desde el centro.
    4. Menos piezas, con el mismo lenguaje que la Sombra y los cristales del Núcleo.
-2e. **Auditoría de lo que se ve «programado»** **[HECHA 2026-12-05: production/qa/evidence/auditoria/auditoria.md, 16 hallazgos]**. Arreglos por tandas:
+2e. **Auditoría de lo que se ve «programado»** **[HECHA 2026-12-05; ARREGLADAS todas las filas el 2026-12-06 (6–16 incluidas: muertes lila, efectos por zona, plataformas, colgantes, fondos, cielo, anillos, L8 en S, avisos de enemigos, pulsos propios)]**. Arreglos por tandas:
    - Salto de G11 como ascensor: **HECHO** y fusionado.
    - Halos redondos, Fragua en diana y rayos cruzados: **[en marcha, rama luces-emisor]**. Los rayos se conservan: solo una dirección por sala y sin tapar la tierra.
    - Halos de Aguas muertas (algas con luz en el tallo y brillo en la línea del agua, vainas y medusas con luz de su silueta, cada una con su ritmo): **[hecho en la rama halos-agua, sin fusionar]**.
@@ -43,7 +43,7 @@
    - Después: venas de corrupción (4), muertes de jefe y efectos por zona (6 y 7), mesas clonadas y fondos (8, 14), serpiente rígida y cabeza que atraviesa islotes (12).
    - Regla del proyecto: la velocidad (docs/preferencias-desarrollador.md).
 3. **Hoja de biomas** **[cola]**: una imagen vertical con todas las zonas y biomas (no todas las salas). Una captura por zona, apiladas de arriba abajo en orden de profundidad, para revisar la luz y retocar zonas. Se manda al móvil.
-4. **Rehacer el tráiler** **[decidido 2026-12-06: tras las dos tandas que quedan de la auditoría (L8 cuerpo + pulsos; cielo + anillos). Solo los jefes más impactantes, no todos: Capataz (cebo del crisol), Centinela (pilares y caída en la cabeza), Ahogado (saltos y pisotón) y una muerte con la explosión lila; añadir un plano bajo el agua y el corazón de N3; quitar planos de habilidades o zonas que se parecen. El tráiler se graba del juego: lo visual nuevo entra solo]**, con la luz y los jefes nuevos: el mismo guion y la música C. `trailer.mp4` queda fuera de git (ya hay 4 versiones en el historial).
+4. **Rehacer el tráiler** **[HECHO 2026-12-07: v7 ES/EN y verticales en production/press (fuera de git); jefes R9, M3, L8, F6 con crisol y muerte lila; bajo el agua; corazón de N3; sin N2. Falta escuchar la mezcla. Pendiente menor: 0,9 s del gólem mirando la explosión en F6]**
 
 ## 1. Más vida en el mundo (aprobado por el desarrollador el 2026-12-04, los 6 puntos)
 
