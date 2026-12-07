@@ -306,9 +306,13 @@ r.carve(1, 1, 94, 8, "~").door_side("L", 5, 7, "1").door_side("R", 4, 6, "2")
 r.fill(20, 1, 23, 4).fill(44, 5, 47, 8).fill(68, 1, 71, 4)   # crystal teeth: swim over, under, over
 r.fill(30, 1, 40, 2, "<")                               # a gentle current toward the forest (going home is easier)
 r.put(56, 8, "y").put(82, 8, "z")                       # an eel in the floor (1 m strip), a crab further on
+# roadmap 0z: a crystal pillar broken off the vault, lying mid-water: swim over it or under it (3 rows each way);
+# under it the eel's hole, over it the quiet water. A second crab near the way in, on its own stretch of floor.
+r.fill(57, 4, 59, 4).fill(56, 5, 60, 5).put(61, 5, "#")
+r.put(12, 8, "z")
 r.save({"1": "M6.2", "2": "L5.3"}, mapxy=(14, 11),
        note="Galería larga y tranquila bajo la orilla: dientes de cristal por encima y por debajo, una anguila en el "
-            "suelo y un cangrejo. Une Aguas muertas (M6) con el fondo del lago (L5).")
+            "suelo bajo un pilar de cristal caído que se rodea, y dos cangrejos. Une Aguas muertas (M6) con el fondo del lago (L5).")
 
 # ---------------------------------------------------------------- L10: the echo cave (secret: LEER + AGUA, fragment 6)
 r = Room("L10", "Cueva de ecos", 40, 20)
