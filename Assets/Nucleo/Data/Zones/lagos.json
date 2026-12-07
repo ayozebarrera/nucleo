@@ -624,12 +624,12 @@
     "#..............................................#########",
     "#.........................#####................#########",
     "#..............................................#########",
-    "#..................####...........####.........#########",
+    "#....................####.......####...........#########",
     "1..................................................FFF.2",
-    "1............####.......................####.......FFF.2",
+    "1.............####.....................####........FFF.2",
     "1...............................................K..FFF.2",
-    "###########......##...................##......##########",
-    "#~~~~~~~~~~##~~~~~~##~~~~~~~~~~~~~~~##~~~~~~##~~~~~~~~~#",
+    "###########.......#...................#.......##########",
+    "#~~~~~~~~~~#~~~~~~~#~~~~~~~~~~~~~~~~~#~~~~~~~#~~~~~~~~~#",
     "#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#",
     "#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#",
     "#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#",
@@ -659,7 +659,7 @@
    "boss": true,
    "mapX": 20,
    "mapY": 12,
-   "note": "Jefe de los Lagos: la Serpiente de cristal (cuerpo por segmentos; docs/enemigos.md). Da Fuerza (embestida): la compuerta reforzada de la derecha lleva a las Ruinas. Arena de islotes en escalera (3, 5 y 7 m sobre el agua, a distancia de salto) entre dos orillas bajas; el agua es de la serpiente (sin setas). Salidas del agua: un escalón a ras del agua al pie de cada orilla y, junto a cada primer islote, otro escalón y una roca de 1 m (roadmap 0af)."
+   "note": "Jefe de los Lagos: la Serpiente de cristal (cuerpo por segmentos; docs/enemigos.md). Da Fuerza (embestida): la compuerta reforzada de la derecha lleva a las Ruinas. Arena de islotes en escalera (3, 5 y 7 m sobre el agua, a distancia de salto) entre dos orillas bajas; el agua es de la serpiente (sin setas). Salidas del agua: un escalón a ras del agua al pie de cada orilla y, junto a cada primer islote, otro escalón y una roca de 1 m, todos a cielo abierto (roadmap 0af)."
   },
   {
    "id": "L13",
