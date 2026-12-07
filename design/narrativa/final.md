@@ -32,7 +32,103 @@ Diferencias con el prólogo:
 
 ---
 
-## Final con elección (2026-12-04)
+## Final rehecho (2026-12-07) — manda sobre lo de 2026-12-04
+
+> Del guion aprobado el 2026-12-07 (storyboard "El final, rehecho"), tras las notas del desarrollador: la escena era
+> cutre, había raíces flotando, la elección no se veía ("no hay decisión salvo apretar la E") y las viñetas estaban
+> quietas. Lo de abajo de esta sección (2026-12-04) queda como historia donde no coincida.
+
+### La elección se ve (N3)
+
+- **Cuándo:** el altar despierta a 3 m (igual que antes). Al llegar a él, despierto, se abre la **pantalla de
+  elección** (`FinalChoiceMenu`, `ZoneGame.Final.cs`). Se dibuja con `PixelUi` (reglas de `design/arte/ui-estilo.md`):
+  la sala se oscurece al 45 % y **sigue viéndose**; arriba, pequeña, "Delante, el núcleo. Detrás, el farol."; en
+  grande, dos losas (`Slab` / `SlabLit`) con su título a escala 2 y su línea debajo; la elegida lleva el cristal del
+  cursor y un surco que se llena; abajo, en `Dim`, los controles.
+- **Orden de las opciones:** **VOLVER a la izquierda y SACRIFICIO a la derecha**, como están en la sala (la puerta de
+  N2 queda a la izquierda y el altar a la derecha). El storyboard las dibujaba al revés; se cambió para que izquierda
+  sea "hacia la puerta" y derecha "hacia el altar". Al abrirse, marcada SACRIFICIO (el gólem acaba de llegar al altar).
+- **Colores:** SACRIFICIO en lila (`PixelUi.Lilac` f29be6 / `LilacLight` ffd6f7, rampa `Corrupt` de la paleta: el
+  núcleo); VOLVER en ámbar (`Amber` / `AmberLight`, el farol de Orin).
+- **Controles:** izquierda / derecha (teclado y mando) cambian la marcada; **mantener interactuar 1 s** confirma
+  (al soltar antes, el surco se vacía en 0,25 s; la pulsación que la reabre no cuenta). **Esc / B del mando** la
+  cierra; **mantener una dirección 0,7 s** más allá del toque, o alejarse del altar, también (el gólem echa a andar).
+  Cerrada, el aviso "Pulsa E para elegir" la reabre, o volver a acercarse tras alejarse. En el esquema clásico,
+  arriba vale como interactuar (roadmap 0ai).
+- **La sala responde:** la opción marcada hace crecer su luz: el altar (lila, late con el núcleo del gólem) o la
+  puerta (ámbar); al llenar el surco crece más.
+- **Salir por la puerta ya no elige nada** (antes era el final B).
+- **El gesto (1,5 s, jugable, sin corte):** SACRIFICIO → el gólem se arrodilla y se encaja en el altar, su núcleo pasa
+  de ámbar a blanco; VOLVER → da la espalda al altar y echa a andar hacia la luz ámbar de la puerta. Después entran
+  las franjas (0,5 s) y empiezan las viñetas.
+- **La partida:** igual que antes: `fin:sacrificio` / `fin:sobrevive`, `fin:completado` y la llave `FINAL`, guardados
+  **antes** de la primera viñeta. Los dos finales se pueden elegir siempre (B ya no es "solo la primera vez": lo era
+  porque salir de N3 es frecuente).
+- **Ajustes:** `Resources/final-eleccion.json` (`confirmSeconds`, `walkAwaySeconds`, `drainSeconds`,
+  `gestureSeconds`, `dim`, `highlightBoost`, colores de altar y puerta). QA: `-nucleoChoicePick b@6.5,a@8` (marca esas
+  opciones a esos segundos) y `-nucleoAltarHold <s>` (mantiene interactuar desde ese segundo).
+
+Las olas del final (A2, A3, A5) no usan el golpe de purificar (anillo y polvo blanco): sueltan motas de la paleta (`f2d27a`, `ffd6f7`, `fffbe3`).
+
+### Nada flota
+
+Las raíces grises de N3 (`FinalAltarLook`) **nacen de la roca**: la mitad tumbadas por el suelo con la base hundida
+en él, la otra mitad saliendo de la pared del fondo; todas acaban en el altar. Las que colgaban del techo y
+terminaban en el aire se han quitado. Al latir se **estiran** hacia el altar (la base no se despega); en A2 se
+deshacen en motas **desde la punta hacia la roca**; en B1 las del suelo avanzan un palmo hacia la puerta. El brillo
+del altar de G1 (A4, A8) era un halo redondo: ahora es el contorno del propio altar crecido en escalones (luces-emisor).
+
+### Viñetas vivas
+
+Las mismas reglas del prólogo (fundidos, franjas, una frase, avance con botón, saltar manteniendo 1 s), con encuadres
+más cerrados para que se lean las poses (los personajes nunca se encogen ni giran: se acerca la cámara). Lo que se
+mueve en cada una:
+
+- **Orin** anima con poses clave (`Resources/orin-anim.json`, `OrinAnim`, mismo formato de clips que
+  `golem-anim.json`): de espaldas, girarse, mirar abajo, arrodillarse y acercar la mano sin tocar, secarse la cara
+  con la manga, pasar los dedos por los dibujos, apoyarse y cerrar los ojos, levantarse de un salto y pararse a medio
+  paso, soltar el aire, la mano en el pecho, dar palmadas en el suelo. Camina con su paso cuando el guion lo pide.
+- **Musgo** con su propio sistema: arrodillado en el altar (curl), andar, sentarse, y poses mantenidas de
+  `golem-anim.json` (`sceneBow`: la cabeza baja; `sceneLookHand`: mira la mano en su pecho). Su núcleo cambia de
+  color y de ritmo dentro del plano.
+- **Las dos luces:** el núcleo (lila y blanco) y el farol (ámbar). En A el núcleo blanquea y el color vuelve; en B el
+  campamento se apaga (preset de luz `apagado`, fundido dentro del plano) hasta que quedan el farol y el núcleo.
+
+| # | Sala | Dura | Qué se mueve | Frase |
+|---|---|---|---|---|
+| A1 · Se encaja | N3 | 5 s | Musgo de rodillas, el pecho contra el altar; las raíces (suelo y pared) se tensan hacia él a cada latido; su núcleo pasa de ámbar a blanco. | — |
+| A2 · La ola | N3 | 6 s | La ola sale del altar; las raíces se deshacen en motas desde la punta; vuelve la luz; el núcleo se apaga: piedra con su musgo. | — |
+| A3 · Arriba | G1 | 5 s | Orin de espaldas junto al farol; el color baja; se gira despacio y mira abajo. | final.line.1 |
+| A4 · El altar late | G1 | 5 s | El altar late con la luz de Musgo; Orin arrodillado acerca la mano y se para sin tocarlo. | final.line.2 |
+| A5 · El pueblo | P2 | 6 s | Amanece: el cielo pasa de la noche a azul claro con horizonte dorado y nubes rosas (cue `room sky`), la luna y las estrellas se ponen (`moon-set`), luz y bruma cálidas (`amanecer`); las raíces de las fachadas se deshacen en motas; los faroles y ventanas se encienden uno a uno. | — |
+| A6 · Su sitio | G1 | 5 s | Orin sentado junto al sitio de Musgo, vacío y con hierba; se seca la cara con la manga. | final.a.free |
+| A7 · Los dibujos | G1 | 5 s | Orin pasa los dedos por los dibujos de la cuerda, andando despacio a lo largo. | final.chose |
+| A8 · Compañía | G1 | 6 s | Orin sentado, la espalda en el altar que late; se recuesta y cierra los ojos. | final.a.end |
+| B1 · La espalda | N3 | 5 s | Musgo anda hacia la luz ámbar de la puerta; detrás, el altar se apaga y las raíces del suelo avanzan. | — |
+| B2 · Llega | G1 | 6 s | Musgo entra en el campamento; Orin se levanta de un salto, se acerca y se para a medio paso. | final.b.back |
+| B3 · Lo mira | G1 | 5 s | Musgo baja la cabeza, el núcleo late despacio; Orin suelta el aire y sonríe a medias. | final.b.see |
+| B4 · El pueblo | P2 | 6 s | No amanece: gris casi total, el cielo va a piedra gris y la luz se apaga con los faroles (`apagado`); la luna sigue; raíces grises suben por las fachadas; los faroles se apagan uno a uno. A5 y B4 deben leerse opuestos de un vistazo. | — |
+| B5 · Tu pecho | G1 | 5 s | La mano de Orin en el pecho de Musgo, que la mira; el núcleo late bajo ella. | final.b.respect |
+| B6 · Dos luces | G1 | 7 s | Orin, sentado, da palmadas en el suelo; Musgo se acerca y se sienta; el campamento se apaga y quedan el farol y el núcleo. | final.b.place |
+
+Los datos los escribe `tools/design/final_escenas.py` (A ~48 s, B ~38,5 s sin contar las esperas del botón).
+
+### Sin presentación de Orin
+
+Si se llega a N3 sin `orin:presentado`, las frases que dicen "Musgo" usan su variante sin nombre (`<clave>.anon`,
+`StoryText.Anonymous`): `final.a.free.anon` "No te merecíamos. Ninguno." / "We didn't deserve you. None of us.",
+`final.b.back.anon` "¿Qué ha pasado?" / "What happened?", y en la pantalla `final.choice.b.sub.anon` "Volver al
+campamento…" / "Go back to the camp…" (sin "Orin"). El nombre del que habla ya se ocultaba (`Orin.Label`).
+
+### Música
+
+Se mantienen `ending_theme` y `ending_theme_gris` (60 s, en bucle, siguen en los créditos). Las escenas nuevas duran
+casi lo mismo que las anteriores (~48 s y ~38,5 s más las esperas), así que no se han recortado: la resolución del
+tema A cae al final de la escena o entrando en los créditos. Sin escuchar (ver "Pendiente").
+
+---
+
+## Final con elección (2026-12-04, sustituido en la elección y las viñetas por el de 2026-12-07)
 
 ### 1. Cómo elige el jugador (sin menú, por acción)
 

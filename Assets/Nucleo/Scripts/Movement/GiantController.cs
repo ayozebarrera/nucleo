@@ -127,6 +127,14 @@ namespace Nucleo.Movement
         float restFrom;
         /// <summary>Plays a power's move (golem-anim.json powers) that the world starts, e.g. a mushroom's launch.</summary>
         public void PlayMove(string clip) => moves?.Play(clip);
+
+        /// <summary>A vignette's pose (the ending, final.md 2026-12-07): plays the golem-anim.json clip <paramref name="clip"/>
+        /// and holds it at <paramref name="holdAt"/> s until <see cref="ScenePoseEnd"/> (e.g. "sceneBow": the head bowed).</summary>
+        public void ScenePose(string clip, float holdAt) { sceneHold = true; moves?.Play(clip, holdAt); }
+
+        /// <summary>Lets a held vignette pose play out to its end.</summary>
+        public void ScenePoseEnd() { sceneHold = false; }
+        bool sceneHold;
         /// <summary>Ends a rest at once (the title's resting golem when a game starts).</summary>
         public void Wake() { Resting = false; restT = 0f; }
 
@@ -350,7 +358,7 @@ namespace Nucleo.Movement
             if (ev.HasFlag(GiantEvents.RamStarted)) moves.Play(PW.ram, PW.ramHold);
             if (ev.HasFlag(GiantEvents.Purify)) moves.Play(PW.slam);
             if (ev.HasFlag(GiantEvents.WallJumped)) moves.Play(PW.wallPush); // the zone's dust: ZoneGame's WallJumped
-            moves.Hold = Motor.Action is GiantAction.Charging or GiantAction.Ram or GiantAction.StompWindup or GiantAction.StompFall;
+            moves.Hold = sceneHold || Motor.Action is GiantAction.Charging or GiantAction.Ram or GiantAction.StompWindup or GiantAction.StompFall;
             Vector2 push = Vector2.zero;
             if (Sinking)
             {

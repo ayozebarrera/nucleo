@@ -106,18 +106,6 @@ namespace Nucleo.Tests.EditMode
         }
 
         [Test]
-        public void SurviveStarts_OnlyWithTheAltarAwake_AndOnlyTheFirstTime()
-        {
-            var s = new GameState();
-            Assert.IsFalse(EndingRules.SurviveStarts(s, false), "an ordinary exit");
-            Assert.IsTrue(EndingRules.SurviveStarts(s, true));
-            EndingRules.Choose(s, EndingChoice.Sacrifice);
-            Assert.IsTrue(EndingRules.SurviveStarts(s, true), "A seen: B is still there to see");
-            EndingRules.Choose(s, EndingChoice.Survive);
-            Assert.IsFalse(EndingRules.SurviveStarts(s, true), "B seen: the door is a door again");
-        }
-
-        [Test]
         public void Parse_ReadsTheQaChoice()
         {
             Assert.AreEqual(EndingChoice.Sacrifice, EndingRules.Parse("a"));
@@ -127,18 +115,29 @@ namespace Nucleo.Tests.EditMode
             Assert.AreEqual(EndingChoice.None, EndingRules.Parse(null));
         }
 
-        // ------------------------------------------------------------------ the altar: wake and the 2 s hold
-        static FinalChoiceConfig Cfg() => new() { wakeRadius = 3f, holdSeconds = 2f };
+        // ------------------------------------------------------------------ the altar wakes; the choice screen
+        static FinalChoiceConfig Cfg() => new() { wakeRadius = 3f, confirmSeconds = 1f, walkAwaySeconds = 0.7f, drainSeconds = 0.25f };
 
-        static AltarHoldEvent Hold(FinalAltar a, float seconds, bool held = true, bool can = true, float dt = 0.1f)
+        static FinalChoiceInput At(float move = 0f, bool held = false, bool pressed = false, bool cancel = false, bool atAltar = true, float dt = 0.05f)
+            => new() { dt = dt, atAltar = atAltar, move = move, interactHeld = held, interactPressed = pressed, cancel = cancel };
+
+        /// <summary>Ticks <paramref name="seconds"/> with the same input; the last event that was not None.</summary>
+        static FinalChoiceEvent Run(FinalChoiceMenu m, float seconds, FinalChoiceInput i)
         {
-            var last = AltarHoldEvent.None;
-            for (float t = 0f; t < seconds - 1e-4f; t += dt)
+            var last = FinalChoiceEvent.None;
+            for (float t = 0f; t < seconds - 1e-4f; t += i.dt)
             {
-                var e = a.Tick(held, can, dt);
-                if (e != AltarHoldEvent.None) last = e;
+                var e = m.Tick(i);
+                if (e != FinalChoiceEvent.None) last = e;
             }
             return last;
+        }
+
+        static FinalChoiceMenu Opened()
+        {
+            var m = new FinalChoiceMenu(Cfg());
+            Assert.AreEqual(FinalChoiceEvent.Opened, m.Tick(At()));
+            return m;
         }
 
         [Test]
@@ -154,49 +153,106 @@ namespace Nucleo.Tests.EditMode
         }
 
         [Test]
-        public void Altar_HeldTwoSeconds_CompletesA()
+        public void Choice_OpensAtTheAltar_WithSacrificeHighlighted()
         {
-            var a = new FinalAltar(Cfg());
-            Assert.AreEqual(AltarHoldEvent.Started, a.Tick(true, true, 0.1f));
-            Assert.AreEqual(AltarHoldEvent.None, Hold(a, 1.8f));
-            Assert.IsFalse(a.Done);
-            Assert.AreEqual(0.9f, a.Progress, 0.06f);
-            Assert.AreEqual(AltarHoldEvent.Completed, Hold(a, 0.3f));
-            Assert.IsTrue(a.Done);
-            Assert.AreEqual(AltarHoldEvent.None, a.Tick(true, true, 0.1f), "nothing after the choice");
+            var m = new FinalChoiceMenu(Cfg());
+            Assert.AreEqual(FinalChoiceEvent.None, m.Tick(At(atAltar: false)), "away from the altar nothing shows");
+            Assert.IsFalse(m.Open);
+            Assert.AreEqual(FinalChoiceEvent.None, m.Tick(At(1f)), "still walking at the altar: it waits");
+            Assert.AreEqual(FinalChoiceEvent.Opened, m.Tick(At()), "he stops there: it opens");
+            Assert.IsTrue(m.Open);
+            Assert.AreEqual(EndingChoice.Sacrifice, m.Selected);
+            Assert.AreEqual(EndingChoice.None, m.Chosen);
         }
 
         [Test]
-        public void Altar_LettingGoBefore_Cancels_AndTheNextHoldStartsAgain()
+        public void Choice_LeftIsReturn_RightIsSacrifice_AsTheRoomLaysThemOut()
         {
-            var a = new FinalAltar(Cfg());
-            a.Tick(true, true, 0.1f);
-            Hold(a, 1.5f);
-            Assert.AreEqual(AltarHoldEvent.Cancelled, a.Tick(false, true, 0.1f));
-            Assert.IsFalse(a.Holding);
-            Assert.AreEqual(0f, a.Progress);
-            Assert.AreEqual(AltarHoldEvent.Started, a.Tick(true, true, 0.1f));
-            Assert.AreEqual(AltarHoldEvent.None, Hold(a, 1.5f), "the 1.5 s before do not count");
-            Assert.IsFalse(a.Done);
+            var m = Opened();
+            Assert.AreEqual(FinalChoiceEvent.Moved, m.Tick(At(-1f)), "tap left: VOLVER (the door's side)");
+            Assert.AreEqual(EndingChoice.Survive, m.Selected);
+            Assert.AreEqual(FinalChoiceEvent.None, m.Tick(At()), "let go");
+            Assert.AreEqual(FinalChoiceEvent.None, m.Tick(At(-1f)), "already there");
+            m.Tick(At());
+            Assert.AreEqual(FinalChoiceEvent.Moved, m.Tick(At(1f)), "tap right: SACRIFICIO (the altar's side)");
+            Assert.AreEqual(EndingChoice.Sacrifice, m.Selected);
+            Assert.AreEqual(-1, FinalChoiceMenu.Side(EndingChoice.Survive));
+            Assert.AreEqual(1, FinalChoiceMenu.Side(EndingChoice.Sacrifice));
         }
 
         [Test]
-        public void Altar_CannotBeHeldAwayFromIt_AndLeavingIt_Cancels()
+        public void Choice_ConfirmsOnlyAfterHoldingInteractTheWholeSecond()
         {
-            var a = new FinalAltar(Cfg());
-            Assert.AreEqual(AltarHoldEvent.None, Hold(a, 3f, true, false), "held, but not at the altar");
-            Assert.IsFalse(a.Done);
-            a.Tick(true, true, 0.1f);
-            Assert.AreEqual(AltarHoldEvent.Cancelled, a.Tick(true, false, 0.1f), "walked away (or got up) while holding");
+            var m = Opened();
+            m.Tick(At(-1f)); m.Tick(At());
+            Assert.AreEqual(FinalChoiceEvent.None, Run(m, 0.9f, At(held: true)));
+            Assert.AreEqual(EndingChoice.None, m.Chosen, "0.9 s is not enough");
+            Assert.AreEqual(0.9f, m.Progress, 0.06f);
+            Assert.AreEqual(FinalChoiceEvent.Confirmed, Run(m, 0.15f, At(held: true)));
+            Assert.AreEqual(EndingChoice.Survive, m.Chosen, "the option highlighted is the one chosen");
+            Assert.IsFalse(m.Open);
+            Assert.AreEqual(FinalChoiceEvent.None, m.Tick(At(held: true)), "spent once chosen");
         }
 
         [Test]
-        public void Altar_ProgressIsFrameRateIndependent()
+        public void Choice_LettingGoDrainsTheFill_AndMovingResetsIt()
         {
-            var slow = new FinalAltar(Cfg()); var fast = new FinalAltar(Cfg());
-            slow.Tick(true, true, 0f); fast.Tick(true, true, 0f);
-            Hold(slow, 1f, dt: 0.1f); Hold(fast, 1f, dt: 1f / 120f);
-            Assert.AreEqual(slow.Progress, fast.Progress, 0.02f);
+            var m = Opened();
+            Run(m, 0.6f, At(held: true));
+            Assert.Greater(m.Progress, 0.5f);
+            Run(m, 0.3f, At());
+            Assert.AreEqual(0f, m.Progress, 1e-4f, "let go: the fill drains in 0.25 s");
+            Run(m, 0.6f, At(held: true));
+            m.Tick(At(-1f, held: true));
+            Assert.AreEqual(0f, m.Progress, 0.06f, "a new option starts empty");
+            Assert.AreEqual(EndingChoice.None, m.Chosen);
+        }
+
+        [Test]
+        public void Choice_TheTapThatOpensItAgain_DoesNotStartTheFill()
+        {
+            var m = Opened();
+            Assert.AreEqual(FinalChoiceEvent.Closed, m.Tick(At(cancel: true)));
+            Assert.AreEqual(FinalChoiceEvent.None, Run(m, 0.5f, At()), "closed, it stays closed while he stands there");
+            Assert.AreEqual(FinalChoiceEvent.Opened, m.Tick(At(held: true, pressed: true)), "interact at the altar opens it again");
+            Assert.AreEqual(FinalChoiceEvent.None, Run(m, 2f, At(held: true)), "the same press, kept down, confirms nothing");
+            Assert.AreEqual(EndingChoice.None, m.Chosen);
+            m.Tick(At());
+            Assert.AreEqual(FinalChoiceEvent.Confirmed, Run(m, 1.1f, At(held: true)));
+        }
+
+        [Test]
+        public void Choice_BackOrWalkingAway_Closes_WithoutChoosing()
+        {
+            var m = Opened();
+            Assert.AreEqual(FinalChoiceEvent.Closed, m.Tick(At(cancel: true)), "Esc / pad B");
+            Assert.IsFalse(m.Open);
+            m.Tick(At(atAltar: false));
+            Assert.AreEqual(FinalChoiceEvent.Opened, m.Tick(At()), "coming back opens it");
+            Assert.AreEqual(FinalChoiceEvent.Closed, Run(m, 1f, At(-1f)), "a direction held past the tap walks away");
+            Assert.AreEqual(EndingChoice.None, m.Chosen);
+            m.Tick(At(atAltar: false));
+            m.Tick(At());
+            Assert.AreEqual(FinalChoiceEvent.Closed, m.Tick(At(atAltar: false)), "leaving the altar closes it");
+            Assert.AreEqual(EndingChoice.None, m.Chosen);
+        }
+
+        [Test]
+        public void Choice_TheDoorChoosesNothing_OnlyTheScreenDoes()
+        {
+            // walking out of N3 (away from the altar, toward the door) with the altar awake never picks an ending
+            var m = new FinalChoiceMenu(Cfg());
+            Assert.AreEqual(FinalChoiceEvent.None, Run(m, 3f, At(-1f, held: true, pressed: true, atAltar: false)));
+            Assert.AreEqual(EndingChoice.None, m.Chosen);
+            Assert.IsFalse(m.Open);
+        }
+
+        [Test]
+        public void Choice_HoldIsFrameRateIndependent()
+        {
+            var slow = Opened(); var fast = Opened();
+            Run(slow, 0.5f, At(held: true, dt: 0.1f)); Run(fast, 0.5f, At(held: true, dt: 1f / 120f));
+            Assert.AreEqual(slow.Progress, fast.Progress, 0.03f);
         }
 
         [Test]
@@ -205,8 +261,45 @@ namespace Nucleo.Tests.EditMode
             var c = FinalChoiceConfig.FromJson(File.ReadAllText(ChoicePath));
             CollectionAssert.IsEmpty(c.Validate());
             Assert.AreEqual(3f, c.wakeRadius, "the altar wakes at 3 m");
-            Assert.AreEqual(2f, c.holdSeconds, "hold interact 2 s");
+            Assert.AreEqual(1f, c.confirmSeconds, "hold interact 1 s to confirm");
+            Assert.AreEqual(1.5f, c.gestureSeconds, "the playable gesture lasts 1.5 s");
             Assert.AreEqual(0.5f, c.barsSeconds, "the bars come in in 0.5 s");
+            Assert.That(c.dim, Is.InRange(0.2f, 0.7f), "the room still seen behind the choice");
+        }
+
+        [Test]
+        public void ChoosingAnEnding_SavesItsFlags_BeforeTheFirstVignette()
+        {
+            var m = Opened();
+            Run(m, 1.1f, At(held: true));
+            var s = new GameState();
+            EndingRules.Choose(s, m.Chosen);
+            Assert.IsTrue(s.Flag(EndingRules.SacrificeFlag));
+            Assert.IsFalse(s.Flag(EndingRules.SurviveFlag));
+            Assert.IsTrue(s.Has(EndingRules.FinalKey));
+            var back = GameState.FromJson(s.ToJson());
+            Assert.IsTrue(EndingRules.Seen(back, EndingChoice.Sacrifice), "survives the save");
+        }
+
+        [Test]
+        public void NamelessRun_LinesWithTheGolemsName_UseTheirNamelessVariant()
+        {
+            foreach (var lang in new[] { "es", "en" })
+            {
+                var t = Table(lang);
+                foreach (var path in new[] { ScenePath, SceneBPath })
+                {
+                    var sc = StoryText.Localize(StoryText.Anonymous(Script(path), t.ContainsKey), k => t[k]);
+                    foreach (var c in sc.shots.SelectMany(x => x.cues).Where(c => c.who == "line"))
+                        StringAssert.DoesNotContain(lang == "es" ? "Musgo" : "Moss", c.text, $"{lang} {path}");
+                }
+                foreach (var k in new[] { "final.a.free", "final.b.back", "final.choice.b.sub" })
+                    Assert.IsTrue(t.ContainsKey(k + StoryText.AnonSuffix), $"{lang}: {k}.anon");
+                StringAssert.DoesNotContain("Orin", t["final.choice.b.sub.anon"], lang);
+            }
+            // introduced: the lines keep the name
+            var named = StoryText.Localize(Script(SceneBPath), k => Table("es")[k]);
+            Assert.IsTrue(named.shots.SelectMany(x => x.cues).Any(c => c.who == "line" && c.text.Contains("Musgo")));
         }
 
         // ------------------------------------------------------------------ flow
@@ -338,7 +431,8 @@ namespace Nucleo.Tests.EditMode
             CollectionAssert.AreEqual(Enumerable.Range(0, 10).Select(i => "A" + i).ToArray(), ids, "A0..A9 in order");
             CollectionAssert.AreEqual(new[] { "N3", "N3", "G1", "G1", "P2", "G1", "G1", "G1" }, Vignettes(s).Select(v => v.room).ToArray());
             var n3 = s.shots.Where(x => x.room == "N3").ToList();
-            Assert.IsTrue(n3[0].actors.Any(a => a.who == "giant" && a.pose == "rest"), "A1: the golem curled on the altar");
+            Assert.IsTrue(n3[0].actors.Any(a => a.who == "giant" && a.pose == "kneel"), "A1: the golem kneeling, his chest to the altar");
+            Assert.IsTrue(n3[0].cues.Any(c => c.who == "giant" && c.what == "core" && c.text == "fffbe3"), "A1: his core goes from amber to white");
             Assert.IsTrue(n3.SelectMany(x => x.cues).Any(c => c.who == "room" && c.what == "wave"), "A2: the purification wave");
             CollectionAssert.AreEqual(new[] { "final.line.1", "final.line.2", "final.a.free", "final.chose", "final.a.end" }, LineKeys(s));
         }
@@ -367,7 +461,7 @@ namespace Nucleo.Tests.EditMode
         static string[] LineKeys(StoryScript s) => s.shots.SelectMany(x => x.cues).Where(c => c.who == "line").Select(c => c.text.Substring(StoryText.Prefix.Length)).ToArray();
 
         [Test]
-        public void Endings_KeepTheFriendInG1_TheVillageWithoutHim_AndNoScriptedWalk()
+        public void Endings_KeepTheFriendInG1_TheVillageWithoutHim_AndTheVignettesAreAlive()
         {
             foreach (var path in new[] { ScenePath, SceneBPath })
             {
@@ -380,8 +474,14 @@ namespace Nucleo.Tests.EditMode
                     if (v.actors.Any(a => a.who == "friend")) Assert.AreEqual("G1", v.room, $"{path} {v.id}: the friend stays in G1");
                     if (v.room == "P2") Assert.IsEmpty(v.actors, $"{path} {v.id}: the village without him");
                     if (v.cues.Any(c => c.who == "line")) Assert.AreEqual("G1", v.room, $"{path} {v.id}: he speaks only where he is");
-                    Assert.IsFalse(v.cues.Any(c => c.who == "giant" && (c.what == "walk" || c.what == "hide" || c.what == "show")), $"{path} {v.id}: no scripted walk");
+                    Assert.IsFalse(v.cues.Any(c => c.who == "giant" && (c.what == "hide" || c.what == "show")), $"{path} {v.id}: nobody pops in or out");
                     if (!string.IsNullOrEmpty(v.room)) Assert.IsTrue(v.hold, $"{path} {v.id}: a held vignette");
+                    // alive (final.md 2026-12-07): every vignette with Orin gives him a gesture or a walk, every one with
+                    // Musgo but no Orin moves him, his pose or his core
+                    if (v.actors.Any(a => a.who == "friend"))
+                        Assert.IsTrue(v.cues.Any(c => c.who == "friend" && (c.what == "play" || c.what == "walk" || c.what == "reach")), $"{path} {v.id}: Orin moves");
+                    else if (v.actors.Any(a => a.who == "giant"))
+                        Assert.IsTrue(v.cues.Any(c => c.who == "giant" || c.who == "altar"), $"{path} {v.id}: Musgo or the altar moves");
                 }
             }
         }
@@ -409,7 +509,7 @@ namespace Nucleo.Tests.EditMode
         {
             var used = new HashSet<string>(LineKeys(Script(ScenePath)).Concat(LineKeys(Script(SceneBPath))));
             foreach (var lang in new[] { "es", "en" })
-                foreach (var k in Table(lang).Keys.Where(k => k.StartsWith("final.") && !k.StartsWith("final.credits.") && !k.StartsWith("final.choice.") && k != "final.speaker"))
+                foreach (var k in Table(lang).Keys.Where(k => k.StartsWith("final.") && !k.StartsWith("final.credits.") && !k.StartsWith("final.choice.") && k != "final.speaker" && !k.EndsWith(StoryText.AnonSuffix)))
                     Assert.IsTrue(used.Contains(k), $"{lang}: {k} is not used by either ending");
             foreach (int i in new[] { 3, 4, 5, 6 }) Assert.IsFalse(Table("es").ContainsKey("final.line." + i));
         }

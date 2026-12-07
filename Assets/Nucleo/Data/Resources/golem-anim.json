@@ -1487,6 +1487,40 @@
    "headPitch": 10,
    "hipX": -0.05,
    "nearToe": 8
+  },
+  {
+   "name": "bowLow",
+   "headPitch": 26,
+   "lean": -7,
+   "crouch": -0.04,
+   "frontShoulder": {
+    "x": 0.02,
+    "y": -0.07
+   },
+   "backShoulder": {
+    "x": 0.02,
+    "y": -0.07
+   },
+   "frontHand": {
+    "x": 0.05,
+    "y": -0.06
+   },
+   "backHand": {
+    "x": 0.03,
+    "y": -0.06
+   }
+  },
+  {
+   "name": "lookHandDown",
+   "headPitch": 20,
+   "lean": -4,
+   "headYaw": 6
+  },
+  {
+   "name": "lookBack",
+   "headPitch": -4,
+   "headYaw": -26,
+   "twist": -6
   }
  ],
  "clips": [
@@ -2155,6 +2189,66 @@
     },
     {
      "t": 1.7,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "sceneBow",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.1,
+     "pose": "bowLow",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.8,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "sceneLookHand",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.9,
+     "pose": "lookHandDown",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.6,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "sceneLookBack",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.8,
+     "pose": "lookBack",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.5,
      "pose": "",
      "ease": "inOut"
     }
