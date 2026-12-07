@@ -650,10 +650,16 @@ habilidad (el ovillo del pisotón, la embestida, el golpe de purificar), con ant
   suelo firme. Las menciones al foso de abajo (pisotón, embestida, salto atrás) quedan como regla dormida en el código
   (solo se activa con un foso en la sala y `floorBreakPhase` > 0; las pruebas la ejercitan con 3 a mano).
 - **Columnas de lava** (`ShadowAttack.Lava`, desde la fase 2, `lavaPhase` 2; entra en el sorteo normal): levanta los
-  dos brazos hacia la bóveda (`lavaTelegraph` 0,45 s) y aguanta la pose mientras **franjas verticales de luz** se
-  encienden en el suelo y en la bóveda sobre cada columna (`lavaWarn` 1,3 s): el mismo lenguaje que el aviso del cruce
-  de la serpiente, en pasos de paleta duros (brasa `c84a14` → naranja `ff7a24` → oro pálido `ffd08a` que parpadea a
-  fotogramas enteros al final), sin halos. Suena `tell_sombra_lava` (sintetizado en `gen_jefes_sfx.py`: retumbo de
+  dos brazos hacia la bóveda (`lavaTelegraph` 0,45 s) y aguanta la pose mientras sobre cada columna cae **una línea
+  fina, como el residuo de un rayo** (`lavaWarn` 1,3 s; roadmap 0ak): 1-2 píxeles de ancho, del suelo hasta lo alto de
+  lo que ve la cámara (la bóveda suele quedar fuera), rota en trozos con quiebros de un píxel y uno o dos hilos más
+  tenues al lado, y un pelo de brasa en el suelo con el ancho de la columna. Golpea unos fotogramas en oro pálido, se
+  queda en brasa y chisporrotea cada vez más rápido y más caliente hasta la caída. El mismo lenguaje que el cruce de la
+  serpiente, en pasos de paleta duros (brasa `c84a14` → naranja `ff7a24` → oro pálido `ffd08a` que parpadea a
+  fotogramas enteros al final), sin halos. Las líneas aguantan hasta que la lava entra en pantalla. La columna es
+  lava, no un bloque: tiras de ancho desigual que caen cada una con su retraso y una gota delante, bandas de los tres
+  pasos que bajan (el flujo), borde exterior mordido, salpicaduras y un charco al pie, y al acabar se adelgaza en hilos
+  y deja una línea de brasa en el suelo que se apaga. Todo ajustado a la rejilla de píxeles. Suena `tell_sombra_lava` (sintetizado en `gen_jefes_sfx.py`: retumbo de
   magma que sube, chisporroteo, tres toques magenta que bajan y un crujido al final). Luego cada columna cae de la
   bóveda al suelo en `lavaFall` 0,2 s, quema `lavaActive` 0,45 s (`lavaHearts` 1, a cualquier altura) y se adelgaza.
 - **Huecos:** columnas de `lavaColumnWidth` 3 m con huecos sorteados en cada uso entre `lavaGapMin` 2,8 m y

@@ -1433,8 +1433,8 @@ namespace Nucleo.World
             }
         }
 
-        // Roadmap 0ai: lava columns from the vault. The warning is the serpent crossing's language: vertical bands of light
-        // on the floor and on the vault over each column, palette steps only (ember, orange, pale gold), no halos.
+        // Roadmap 0ai/0ak: lava columns from the vault. The warning is the serpent crossing's language turned upright: one thin
+        // broken line per column, a lightning strike's afterimage, palette steps only (ember, orange, pale gold), no halos.
         void OnLavaMarked(List<Vector2> cols)
         {
             Debug.Log($"[Shadow] lava {cols.Count} columns {string.Join(" ", cols.ConvertAll(c => $"{c.x:F1}-{c.y:F1}"))} t={Time.time:F2}");
@@ -1446,7 +1446,8 @@ namespace Nucleo.World
                 {
                     var m = game.NewToon(LavaSteps[i], LavaSteps[i], LavaSteps[Mathf.Min(LavaSteps.Length - 1, i + 1)], "ffe6b0");
                     m.SetFloat("_CorruptImmune", 1f);
-                    m.SetColor("_Emission", NucleoPalette.Hex(LavaSteps[i]) * (0.8f + 0.4f * i));
+                    // roadmap 0ak: lower than before so the three steps stay apart in the pour (it washed out to one pale gold)
+                    m.SetColor("_Emission", NucleoPalette.Hex(LavaSteps[i]) * (0.5f + 0.3f * i));
                     lavaMats[i] = m;
                 }
             }
@@ -1665,49 +1666,76 @@ namespace Nucleo.World
         Rect Hero() { var b = game.PlayerBounds; return new Rect(b.min.x, b.min.y, b.size.x, b.size.y); }
     }
 
-    /// <summary>A lava column of N2 (roadmap 0ai): vertical bands of light on the floor and on the vault warn for
-    /// warnTime (palette steps: ember, orange while it builds, pale gold flickering at the end), then the column drops
-    /// from the vault to the floor in fallTime, burns for activeTime (hurts once, any height) and thins out.</summary>
+    /// <summary>A lava column of N2 (roadmap 0ai; look reworked in 0ak). The warning is the afterimage of a lightning
+    /// strike over each column: one thin broken line from the floor to the top of the view (the vault is often above the
+    /// camera), 1-2 low-res pixels wide, with faint hairlines beside it; it strikes bright for a few frames, settles to
+    /// ember, then crackles faster and hotter (orange, then pale gold flickering in whole frames) until the drop. The
+    /// column then pours from the vault: ragged strips of uneven width, each falling with its own lag and a drip ahead of
+    /// it, banded in the three palette steps and scrolling downward (the flow); it splashes and spatters at the floor,
+    /// pools there while it burns, then the pour's tail falls, the strips break up and an ember line lingers on the floor.
+    /// Everything is texel-snapped, palette steps only (c84a14, ff7a24, ffd08a), hard changes, no halos. One mesh per
+    /// column, one submesh per palette step (three draws). Gameplay (hazard report, hit, timing) is unchanged.</summary>
     public sealed class ShadowLava : MonoBehaviour
     {
-        ZoneGame game; Material[] mats; float w, floor, top, warnT, fallT, activeT, t; int damage, seed; bool hit, landed;
-        Transform[] bands; MeshRenderer[] bandR; Transform[] strips; float[] stripX, stripW, stripLag;
+        ZoneGame game; Material[] mats; float w, floor, top, warnT, fallT, activeT, t, tx; int damage, seed; bool hit, landed;
+        Mesh mesh;
+        readonly List<Vector3> vs = new List<Vector3>(256), ns = new List<Vector3>(256);
+        readonly List<int>[] tris = { new List<int>(256), new List<int>(256), new List<int>(256) };
+        float[] stripX; // strip edges, left to right (local x)
+        const float Thin = 0.25f, Glow = 0.45f, ZLine = -0.35f, ZCol = -0.3f, ZDrop = -0.4f;
+        const int MaxDrops = 40;
+        readonly Vector2[] dp = new Vector2[MaxDrops], dv = new Vector2[MaxDrops];
+        readonly float[] dl = new float[MaxDrops], dl0 = new float[MaxDrops];
+        int dropN, dropSeq; float spatT;
         /// <summary>Clip and volume of the column landing.</summary>
         public string landSound = "sombra_floor"; public float landVolume = 0.8f;
 
         static float H(int i, int k) => Mathf.Repeat(Mathf.Sin(i * 12.9898f + k * 78.233f) * 43758.5453f, 1f);
 
-        Transform Quad(string name, Material m)
-        {
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Destroy(q.GetComponent<Collider>());
-            q.name = name; q.transform.SetParent(transform, false);
-            q.GetComponent<MeshRenderer>().sharedMaterial = m;
-            return q.transform;
-        }
-
         /// <summary>Starts the column.</summary>
         public void Init(ZoneGame zg, Material[] steps, float width, float floorY, float vaultY, float warnTime, float fallTime, float activeTime, int hearts, int seedN)
         {
             game = zg; mats = steps; w = width; floor = floorY; top = vaultY; warnT = warnTime; fallT = fallTime; activeT = activeTime; damage = hearts; seed = seedN;
-            // the bands: broken vertical streaks, each its own height and a hair off the grid (half on the floor, half hanging)
-            int n = Mathf.Max(4, Mathf.RoundToInt(w / 0.5f)) * 2;
-            bands = new Transform[n]; bandR = new MeshRenderer[n];
-            for (int i = 0; i < n; i++) { bands[i] = Quad("Band" + i, mats[0]); bandR[i] = bands[i].GetComponent<MeshRenderer>(); }
-            // the column: ragged vertical strips (outer ember/orange, inner pale gold), each a hair off the others and
-            // falling with its own small lag, so the front is jagged, not a ruler-cut block
-            int m = 7;
-            strips = new Transform[m]; stripX = new float[m]; stripW = new float[m]; stripLag = new float[m];
-            for (int i = 0; i < m; i++)
-            {
-                float u = (i + 0.5f) / m - 0.5f, e = Mathf.Abs(u) * 2f;
-                int step = e > 0.75f ? 0 : e > 0.35f ? 1 : 2;
-                strips[i] = Quad("Strip" + i, mats[step]);
-                stripX[i] = u * w * 0.95f + (H(seed + i, 7) - 0.5f) * 0.15f;
-                stripW[i] = w / m * (0.9f + 0.6f * H(seed + i, 8));
-                stripLag[i] = 0.25f * H(seed + i, 9);
-                strips[i].gameObject.SetActive(false);
-            }
+            tx = zg.Fx != null && zg.Fx.Texel > 0.001f ? zg.Fx.Texel : 0.042f;
+            mesh = new Mesh { name = "ShadowLava" };
+            mesh.MarkDynamic();
+            gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = gameObject.AddComponent<MeshRenderer>();
+            r.sharedMaterials = mats;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+            // the strips of the pour: uneven widths (2 to 5 low-res pixels), so it never reads as a ruled block
+            var xs = new List<float> { -w * 0.5f };
+            for (int i = 0; xs[xs.Count - 1] < w * 0.5f - tx * 1.5f && i < 64; i++) xs.Add(Mathf.Min(w * 0.5f, xs[xs.Count - 1] + (2 + Mathf.Floor(H(seed + i, 8) * 4f)) * tx));
+            xs[xs.Count - 1] = w * 0.5f;
+            stripX = xs.ToArray();
+        }
+
+        float SnapX(float lx) { float cx = transform.position.x; return Mathf.Round((cx + lx) / tx) * tx - cx; }
+        float SnapY(float ly) => Mathf.Round((floor + ly) / tx) * tx - floor;
+
+        // A texel-snapped rectangle in the column's local space (x from its centre, y from the floor), in palette step s.
+        void Q(float x0, float y0, float x1, float y1, float z, int s)
+        {
+            // both edges snap on their own (neighbouring strips share an edge: no one-pixel slits, which outline black)
+            float a = SnapX(x0), b = Mathf.Max(a + tx, SnapX(x1));
+            float c = SnapY(y0), d = SnapY(y1);
+            if (d - c < tx * 0.5f) return;
+            int v = vs.Count;
+            vs.Add(new Vector3(a, c, z)); vs.Add(new Vector3(b, c, z)); vs.Add(new Vector3(b, d, z)); vs.Add(new Vector3(a, d, z));
+            for (int i = 0; i < 4; i++) ns.Add(Vector3.back);
+            var l = tris[Mathf.Clamp(s, 0, 2)];
+            l.Add(v); l.Add(v + 2); l.Add(v + 1); l.Add(v); l.Add(v + 3); l.Add(v + 2); // both faces
+            l.Add(v); l.Add(v + 1); l.Add(v + 2); l.Add(v); l.Add(v + 2); l.Add(v + 3);
+        }
+
+        // Top of what the camera sees at the play plane, from the floor (the vault is often above the screen).
+        float ViewTop(float h)
+        {
+            var cam = game != null ? game.WorldCamera : null;
+            if (cam == null) return Mathf.Min(h, 10.5f);
+            var ray = cam.ViewportPointToRay(new Vector3(0.5f, 1f, 0f));
+            float y = Mathf.Abs(ray.direction.z) > 1e-4f ? ray.GetPoint(-ray.origin.z / ray.direction.z).y : ray.origin.y;
+            return Mathf.Clamp(y - floor + tx * 2f, 1f, h);
         }
 
         void Update()
@@ -1715,61 +1743,206 @@ namespace Nucleo.World
             float dt = Time.deltaTime; t += dt;
             float h = top - floor;
             if (t < warnT + fallT + activeT) BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(transform.position.x - w * 0.5f, floor, w, h), Mathf.Max(0f, warnT + fallT - t), activeT);
-            if (t < warnT)
+            vs.Clear(); ns.Clear(); foreach (var l in tris) l.Clear();
+            bool done = false;
+            if (t < warnT) Warn(t / Mathf.Max(0.01f, warnT), h);
+            else
             {
-                float k = t / Mathf.Max(0.01f, warnT);
-                int step = k < 0.45f ? 0 : k < 0.8f ? 1 : 2;
-                int n = bands.Length / 2;
-                for (int i = 0; i < bands.Length; i++)
+                float a = t - warnT;
+                float fall = Mathf.Clamp01(a / Mathf.Max(0.01f, fallT));
+                float thin = Mathf.Clamp01((a - fallT - activeT) / Thin);
+                float len2 = h * fall;
+                if (!landed && fall >= 1f)
                 {
-                    bool ceil = i >= n; int j = i % n;
-                    float h1 = H(seed + j, ceil ? 3 : 1), h2 = H(seed + j, ceil ? 4 : 2);
-                    // they light up one by one in the first part, then all; the white step flickers in whole frames
-                    bool lit = h1 < Mathf.Clamp01(k / 0.45f) + 0.15f;
-                    if (lit && step == 2) lit = ((int)(t * 24f) + i) % 3 != 0;
-                    bands[i].gameObject.SetActive(lit);
-                    if (!lit) continue;
-                    bandR[i].sharedMaterial = mats[step];
-                    float len = (1.2f + 3.2f * h2 * h2) * (0.5f + 0.5f * k);
-                    float bw = 0.12f + 0.16f * h1 + 0.05f * step;
-                    float x = ((j + 0.5f) / n - 0.5f) * w * 0.92f + (h2 - 0.5f) * 0.15f;
-                    // the hanging half starts where the camera still sees it (the vault is often above the screen)
-                    float vis = Mathf.Min(h, 10.5f);
-                    float y = ceil ? vis - len * 0.5f : len * 0.5f;
-                    bands[i].localPosition = new Vector3(x, y, -0.35f - 0.05f * (j % 3));
-                    bands[i].localScale = new Vector3(bw, len, 1f);
+                    landed = true;
+                    game.Shake(0.15f);
+                    game.Fx.Play("heavy-landing", new Vector3(transform.position.x, floor, 0f), 0.9f, false, -1.1f);
+                    Nucleo.Audio.NucleoAudio.Current?.Play(landSound, transform.position, landVolume);
+                    Spatter(14, 1f);
                 }
-                return;
+                if (!hit && a < fallT + activeT && thin <= 0f)
+                {
+                    var b = game.PlayerBounds;
+                    float x0 = transform.position.x - w * 0.5f, x1 = transform.position.x + w * 0.5f;
+                    if (b.max.x > x0 + 0.1f && b.min.x < x1 - 0.1f && b.max.y > top - len2) { hit = true; game.HurtPlayer(transform.position.x, damage); }
+                }
+                if (landed && thin < 0.6f) { spatT -= dt; if (spatT <= 0f) { spatT = 0.06f; Spatter(2, 0.6f); } }
+                // the pour starts above the screen when the vault is high: the lines hold, hottest, until it shows
+                if (fall < 1f && h * (1f - fall) > ViewTop(h) - tx) Warn(1f, h);
+                Column(a, fall, thin, h);
+                done = thin >= 1f && a >= fallT + activeT + Thin + Glow && dropN == 0;
             }
-            foreach (var b in bands) if (b.gameObject.activeSelf) b.gameObject.SetActive(false);
-            float a = t - warnT;
-            float fall = Mathf.Clamp01(a / Mathf.Max(0.01f, fallT));
-            float thin = Mathf.Clamp01((a - fallT - activeT) / 0.25f);
-            float len2 = h * fall;
-            for (int i = 0; i < strips.Length; i++)
+            Drops(dt);
+            mesh.Clear();
+            mesh.SetVertices(vs); mesh.SetNormals(ns);
+            mesh.subMeshCount = 3;
+            for (int i = 0; i < 3; i++) mesh.SetTriangles(tris[i], i, false);
+            mesh.bounds = new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w + 6f, h + 2f, 2f));
+            if (done) Destroy(gameObject);
+        }
+
+        void OnDestroy() { if (mesh != null) Destroy(mesh); }
+
+        // The warning: a lightning strike's afterimage per column, floor to the top of the view.
+        void Warn(float k, float h)
+        {
+            float vis = ViewTop(h);
+            int step = k < 0.45f ? 0 : k < 0.8f ? 1 : 2;
+            float strike = 0.08f + 0.12f * H(seed, 22); // when this column's line strikes (they do not all strike at once)
+            float age = k * warnT - strike * warnT;
+            if (age < 0f) return;
+            bool flash = age < 0.07f; // the strike itself: a few frames of the brightest step, whole line
+            // the crackle quickens toward the drop: the broken pieces re-roll 9 times a second at first, 28 at the end
+            int ep = (int)(t * Mathf.Lerp(9f, 28f, k * k));
+            int s = flash ? 2 : step;
+            if (s == 2 && !flash && ((int)(t * 24f) + seed) % 3 == 0) s = 1; // the hot end flickers in whole frames
+            float cx = (H(seed, 23) - 0.5f) * w * 0.2f;
+            int core = s >= 1 || flash ? 2 : 1;
+            float lit = flash ? 1f : 0.5f + 0.45f * k;
+            Bolt(cx, core, s, lit, ep, vis, 0, k > 0.6f ? 2 : 1);
+            // the hairlines: one texel, the dimmest step, sparse, a little apart on either side
+            if (!flash && k > 0.15f)
             {
-                float f = Mathf.Clamp01(fall * (1f + stripLag[i]) - stripLag[i]) ; // each strip a touch behind the first
-                float li = h * Mathf.Max(f, fall >= 1f ? 1f : 0f), sw = stripW[i] * (1f - thin) * (1f - 0.35f * thin * H(seed + i, 10));
-                bool on = li > 0.05f && sw > 0.02f;
-                strips[i].gameObject.SetActive(on);
-                if (!on) continue;
-                strips[i].localPosition = new Vector3(stripX[i], h - li * 0.5f, -0.3f - 0.02f * (i % 3));
-                strips[i].localScale = new Vector3(sw, li, 1f);
+                int side = H(seed, 24) < 0.5f ? -1 : 1;
+                Bolt(cx + side * (core + 2) * tx, 1, 0, 0.25f + 0.3f * k, ep, vis * (0.55f + 0.4f * k), 1, 1);
+                if (k > 0.5f) Bolt(cx - side * (core + 3) * tx, 1, Mathf.Max(0, s - 1), 0.2f + 0.25f * k, ep + 7, vis * 0.8f, 2, 1);
             }
-            if (!landed && fall >= 1f)
+            // a hair of ember on the floor where the column will land: its width, broken
+            if (k > 0.25f)
             {
-                landed = true;
-                game.Shake(0.15f);
-                game.Fx.Play("heavy-landing", new Vector3(transform.position.x, floor, 0f), 0.9f, false, -1.1f);
-                Nucleo.Audio.NucleoAudio.Current?.Play(landSound, transform.position, landVolume);
+                int n = Mathf.Max(3, Mathf.RoundToInt(w / 0.45f));
+                for (int i = 0; i < n; i++)
+                {
+                    if (H(seed * 3 + i, ep % 61) < 0.35f) continue;
+                    float u0 = i / (float)n - 0.5f, u1 = (i + 0.6f + 0.4f * H(seed + i, 25)) / n - 0.5f;
+                    Q(u0 * w, 0f, u1 * w, tx, ZLine, Mathf.Max(0, s - 1));
+                }
             }
-            if (!hit && a < fallT + activeT && thin <= 0f)
+        }
+
+        // One broken vertical line of pieces with small kinks (whole texels), joined by one-texel steps at the kinks.
+        void Bolt(float x, int width, int s, float lit, int ep, float vis, int line, int kinkMax)
+        {
+            float y = 0f; int prevKink = 0; bool prevOn = false;
+            for (int j = 0; j < 80 && y < vis; j++)
             {
-                var b = game.PlayerBounds;
-                float x0 = transform.position.x - w * 0.5f, x1 = transform.position.x + w * 0.5f;
-                if (b.max.x > x0 + 0.1f && b.min.x < x1 - 0.1f && b.max.y > top - len2) { hit = true; game.HurtPlayer(transform.position.x, damage); }
+                int id = seed * 97 + line * 1009 + j;
+                float len = 0.25f + 1.0f * H(id, 31) * H(id, 32);
+                float y1 = Mathf.Min(vis, y + len);
+                // the shape stays (it is the afterimage), the light in it crackles
+                int kink = Mathf.RoundToInt((H(id, 33) - 0.5f) * 2f * kinkMax);
+                if (kinkMax > 1 && H(id, ep % 89 + 40) < 0.2f) kink += H(id, 34) < 0.5f ? -1 : 1;
+                bool on = H(id, 35) < lit + 0.15f && H(id, ep % 97 + 140) > 0.12f + 0.1f * (1f - lit);
+                if (on)
+                {
+                    float gap = H(id, 36) < 0.3f ? tx : 0f; // a pixel of dark between some pieces
+                    Q(x + kink * tx, y + gap, x + (kink + width) * tx, y1, ZLine - 0.01f * line, s);
+                    if (prevOn && kink != prevKink && gap == 0f) Q(x + Mathf.Min(kink, prevKink) * tx, y, x + (Mathf.Max(kink, prevKink) + width) * tx, y + tx, ZLine - 0.01f * line, s);
+                }
+                prevOn = on; prevKink = kink; y = y1;
             }
-            if (thin >= 1f) Destroy(gameObject);
+        }
+
+        // The pour: banded strips scrolling down, ragged at the sides and at the front, a pool, then the break-up.
+        void Column(float a, float fall, float thin, float h)
+        {
+            float vis = ViewTop(h) + 0.3f;
+            float cut = h * (1f - thin * thin); // the pour's tail falls when it ends
+            float topDraw = Mathf.Min(cut, vis);
+            float scroll = a * 9f;
+            int n = stripX.Length - 1;
+            if (thin < 1f)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    if (thin > 0f && H(seed * 5 + i, 11) < thin * 1.3f - 0.15f) continue; // the strips drop out as it thins
+                    float x0 = stripX[i], x1 = stripX[i + 1], uc = (x0 + x1) * 0.5f / (w * 0.5f), e = Mathf.Abs(uc);
+                    // thinning: each strip narrows to a one-pixel thread (no holes inside a strip: small holes outline black)
+                    if (thin > 0f) { float sh = Mathf.Floor(((x1 - x0) / tx - 1f) * thin) * tx; x0 += Mathf.Floor(sh / tx * 0.5f) * tx; x1 = Mathf.Max(x0 + tx, x1 - sh * 0.5f); }
+                    float lag = 0.3f * H(seed * 5 + i, 9);
+                    float f = fall >= 1f ? 1f : Mathf.Clamp01(fall * (1f + lag) - lag);
+                    float front = h - h * f;
+                    if (front >= topDraw) continue;
+                    // a drop ahead of the falling front
+                    if (f < 1f && f > 0f && H(seed * 5 + i, 12) < 0.5f)
+                    {
+                        float dl = (2f + Mathf.Floor(H(seed * 5 + i, 13) * 4f)) * tx, gap = (1f + Mathf.Floor(H(seed * 5 + i, 14) * 3f)) * tx;
+                        float dx = Mathf.Floor((x1 - x0) / tx * 0.5f) * tx;
+                        Q(x0 + dx, front - gap - dl, x0 + dx + tx, front - gap, ZCol, 1);
+                    }
+                    float lc = 0.35f + 0.8f * H(seed * 5 + i, 15); // band length of this strip
+                    int j0 = Mathf.FloorToInt((front + scroll) / lc), j1 = Mathf.FloorToInt((topDraw + scroll) / lc);
+                    for (int j = j0; j <= j1; j++)
+                    {
+                        float y0 = Mathf.Max(front, j * lc - scroll), y1 = Mathf.Min(topDraw, (j + 1) * lc - scroll);
+                        if (y1 <= y0) continue;
+                        int id = seed * 131 + i * 37 + j;
+                        float hc = H(id, 17);
+                        // ember at the sides, orange through the body, pale gold only in a few hot threads down the middle
+                        int s = e > 0.6f ? (hc < 0.8f ? 0 : 1) : e > 0.22f ? (hc < 0.25f ? 0 : hc < 0.9f ? 1 : 2) : (hc < 0.5f ? 1 : 2);
+                        if (thin > 0.5f) s = Mathf.Max(0, s - 1);
+                        float a0 = x0, a1 = x1;
+                        // the outer strips are ragged: each band eaten in by 0-2 pixels on the outside
+                        if (i == 0) a0 += Mathf.Floor(H(id, 18) * 4f) * tx;
+                        if (i == n - 1) a1 -= Mathf.Floor(H(id, 18) * 4f) * tx;
+                        Q(a0, y0, a1, y1, ZCol, s);
+                    }
+                }
+            }
+            if (!landed) return;
+            // the pool at its foot while it burns: low, uneven, bubbling (heights re-rolled 14 times a second)
+            float p = a - fallT, end = activeT + Thin;
+            int ep = (int)(t * 14f);
+            if (p < end)
+            {
+                float spread = Mathf.Min(1f, p / 0.1f) * 0.25f * (1f - thin);
+                int m = Mathf.Max(4, Mathf.RoundToInt((w + 2f * spread) / 0.3f));
+                for (int i = 0; i < m; i++)
+                {
+                    float u0 = -w * 0.5f - spread + (w + 2f * spread) * i / m, u1 = -w * 0.5f - spread + (w + 2f * spread) * (i + 1) / m;
+                    float e = Mathf.Abs((u0 + u1) * 0.5f) / (w * 0.5f + spread);
+                    float hh = (1f + Mathf.Floor(H(seed * 7 + i, ep % 53) * 3f) + (e < 0.6f ? 1f : 0f)) * tx * (1f - 0.6f * thin);
+                    Q(u0, 0f, u1, Mathf.Max(tx, hh), ZCol - 0.02f, e > 0.85f ? 0 : e > 0.5f ? 1 : (H(seed + i, ep % 41) < 0.5f ? 2 : 1));
+                }
+            }
+            else
+            {
+                // the afterglow: an ember line on the floor that breaks up and goes out
+                float gk = Mathf.Clamp01((p - end) / Glow);
+                int m = Mathf.Max(4, Mathf.RoundToInt(w / 0.3f));
+                for (int i = 0; i < m; i++)
+                {
+                    if (H(seed * 11 + i, 26) < gk * 1.1f || H(seed * 11 + i, ep % 47) < 0.15f) continue;
+                    float u0 = -w * 0.5f + w * i / m, u1 = u0 + w / m * (0.5f + 0.5f * H(seed + i, 27));
+                    Q(u0, 0f, u1, gk < 0.3f && H(seed + i, 28) < 0.5f ? 2f * tx : tx, ZCol - 0.02f, gk < 0.35f ? 1 : 0);
+                }
+            }
+        }
+
+        // Spatter thrown off the foot of the column: small ballistic drops, out to both sides.
+        void Spatter(int count, float power)
+        {
+            for (int c = 0; c < count && dropN < MaxDrops; c++, dropSeq++)
+            {
+                int id = seed * 211 + dropSeq;
+                int side = H(id, 41) < 0.5f ? -1 : 1;
+                dp[dropN] = new Vector2(side * w * (0.2f + 0.3f * H(id, 42)), tx);
+                dv[dropN] = new Vector2(side * (1.2f + 3.6f * H(id, 43)) * power, (3f + 5f * H(id, 44)) * power);
+                dl[dropN] = dl0[dropN] = 0.3f + 0.3f * H(id, 45);
+                dropN++;
+            }
+        }
+
+        void Drops(float dt)
+        {
+            for (int i = dropN - 1; i >= 0; i--)
+            {
+                dl[i] -= dt; dv[i].y -= 26f * dt; dp[i] += dv[i] * dt;
+                if (dl[i] <= 0f || dp[i].y < 0f) { dropN--; dp[i] = dp[dropN]; dv[i] = dv[dropN]; dl[i] = dl[dropN]; dl0[i] = dl0[dropN]; continue; }
+                float k = dl[i] / dl0[i];
+                bool tall = Mathf.Abs(dv[i].y) > Mathf.Abs(dv[i].x);
+                Q(dp[i].x, dp[i].y, dp[i].x + (tall ? 1 : 2) * tx, dp[i].y + (tall ? 2 : 1) * tx, ZDrop, k > 0.6f ? 2 : k > 0.3f ? 1 : 0);
+            }
         }
     }
 
