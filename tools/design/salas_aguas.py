@@ -103,12 +103,13 @@ r = Room("M5", "Chimenea", 14, 46)
 r.carve(1, 1, 12, 44, "~").door_side("T", 4, 7, "1")
 r.fill(7, 1, 12, 39, "^")                                            # strong current up; the left half is calm (LD4)
 # roadmap 0z: rock ledges alternating up the shaft, each a different size (the calm side keeps 4 m of open water, the
-# current side 5 m), and a jellyfish drifting in the calm half, the way down: it has to be swum round.
+# current side 5 m), and a jellyfish in the calm half, the way down, under the vault by the top door (a jelly keeps to
+# the top water row, BajoAguaTests): coming in from B9 it is the first thing to swim round.
 r.fill(1, 33, 2, 33).fill(1, 34, 1, 34)
 r.fill(12, 25, 12, 27).put(11, 26, "#")
 r.fill(1, 16, 2, 17).put(1, 18, "#")
 r.fill(12, 8, 12, 9)
-r.put(4, 21, "u")
+r.put(2, 1, "u")
 r.door_side("L", 41, 43, "2").door_side("R", 41, 43, "3")
 r.save({"1": "B9.3", "2": "M4.2", "3": "M6.1"}, mapxy=(9, 10), scene="pozo",  # salas-flojas-6: back.shaft@pozo
        note="La antigua L9: ascensor de agua bajo la poza turbia de B9. La corriente sube; la mitad izquierda está "
