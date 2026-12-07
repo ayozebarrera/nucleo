@@ -185,15 +185,18 @@ namespace Nucleo.Gameplay
         /// <paramref name="atSurface"/>: the head is out of the water; <paramref name="groundJump"/>: the motor just
         /// jumped off the bottom (not at the surface), which is capped to the rising speed; <paramref name="vyBefore"/>: the
         /// vertical speed before the land motor's step (its gravity is not the swimmer's: holding jump rises from it, see
-        /// below).</summary>
+        /// below). <paramref name="mushroom"/>: a living mushroom launched the body this frame (roadmap 0af: only then
+        /// does a fast rise under water become a launch; any other upward kick under water is capped to the rising speed,
+        /// so no launch is left where L8's submerged mushrooms used to be).</summary>
         public Vector2 Step(Vector2 v, float move, bool jumpHeld, bool jumpPressed, bool atSurface, bool groundJump,
-            float maxSpeed, float gravity, float jumpSpeed, float dt, float vyBefore = float.NegativeInfinity)
+            float maxSpeed, float gravity, float jumpSpeed, float dt, float vyBefore = float.NegativeInfinity, bool mushroom = true)
         {
             v.x = Mathf.MoveTowards(v.x, Mathf.Clamp(move, -1f, 1f) * maxSpeed * a.speedMult, a.accel * dt);
             if (jumpPressed && atSurface) { JumpingOut = true; v.y = jumpSpeed; return v; }
             if (groundJump && !atSurface) v.y = Mathf.Min(v.y, a.riseSpeed);
             // A submerged mushroom (LD5): the launch keeps its full speed to the surface; rock overhead ends it.
             if (Launch > 0f) { if (v.y <= 0f) Launch = 0f; else { v.y = Launch; return v; } }
+            if (v.y > a.riseSpeed && !JumpingOut && !atSurface && !mushroom) v.y = a.riseSpeed;
             if (v.y > a.riseSpeed && !JumpingOut && !atSurface) { JumpingOut = true; Launch = v.y + gravity * dt; v.y = Launch; return v; } // + the land motor's step
             // A jump out keeps its speed and only feels the lightened gravity.
             if (v.y > a.riseSpeed) { JumpingOut = true; v.y -= gravity * a.gravityMult * dt; return v; }

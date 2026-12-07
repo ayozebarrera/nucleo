@@ -271,6 +271,16 @@ recompensa de L8. La separación la hace otra tarea; `jefe.sh` L8 aún no lleva 
    `Telegraphs_EachHasItsOwnShape`; el gólem quieto en 19 puntos de la sala nueva es atacado en < 6 s); capturas en
    `production/qa/evidence/l8-rediseno/`. **Sin comprobar a mano:** cómo suenan los cuatro avisos y la sensación.
 
+### Salidas del agua (roadmap 0af, 2026-12-07)
+
+Un salto desde el agua (flotando, el centro del cuerpo en la superficie) sube ~1,15 m por encima de la superficie: las
+orillas de 1 m quedaban justo al límite y el gólem no salía. Ahora hay salidas visibles: un **escalón a ras del agua**
+al pie de cada orilla (agua → escalón → orilla 1 m → primer islote 3 m) y, junto a cada primer islote por el lado de
+dentro, otro escalón a ras del agua y una **roca de 1 m** (agua → escalón → roca → primer islote). Desde cualquier
+punto del agua abierta hay una salida a ≤ 8 m (< 2 s nadando). Se quitó también el lanzamiento invisible: bajo el agua
+solo una seta viva lanza al gólem; cualquier otro impulso hacia arriba se queda en la velocidad de subida. Prueba:
+`AguaTests.L8_FromAnywhereInTheLake_AnExitIsAFewSecondsAway_AndLeadsBackToTheCrown`.
+
 ### El cruce (roadmap 0ac, 2026-12-07): sustituye al salto en arco
 
 Diseño del desarrollador. El salto en arco (`DiveLeap`, `ClearGround`, sus avisos y pruebas) se quita; en su lugar:

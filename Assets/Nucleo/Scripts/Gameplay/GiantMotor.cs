@@ -622,9 +622,15 @@ namespace Nucleo.Gameplay
         /// <summary>A living mushroom launches the giant: rises to <see cref="GiantMotorConfig.bounceHeight"/>, no jump cut.</summary>
         public void Bounce()
         {
+            bouncePending = true;
             Velocity.y = Mathf.Sqrt(2f * c.Gravity * c.bounceHeight);
             Grounded = false; rising = false; jumpCut = false; coyote = 0f; buffer = 0f; AirRamUsed = false;
         }
+
+        bool bouncePending;
+        /// <summary>True once after <see cref="Bounce"/> (a living mushroom's launch), then false until the next one: the
+        /// swimmer only turns a fast rise under water into a launch on that frame (roadmap 0af).</summary>
+        public bool ConsumeBounce() { bool b = bouncePending; bouncePending = false; return b; }
 
         /// <summary>A small hop off an enemy it landed on (the beetle): up at <paramref name="speed"/> m/s, no jump cut.</summary>
         public void Hop(float speed)

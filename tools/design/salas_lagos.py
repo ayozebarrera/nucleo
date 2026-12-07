@@ -277,6 +277,13 @@ r.fill(1, 19, 10, 19).fill(46, 19, 54, 19)              # the two banks (the doo
 r.fill(13, 17, 16, 17).fill(40, 17, 43, 17)             # first step, 3 m over the water
 r.fill(19, 15, 22, 15).fill(34, 15, 37, 15)             # second step, 5 m
 r.fill(26, 13, 30, 13)                                  # the crown, 7 m: the middle of the fight
+# roadmap 0af (2026-12-07): real ways out of the water. A jump out of the lake tops out ~1 m over the surface, so the 1 m
+# banks were out of reach. Now a step AT the water's surface (row 20) at the foot of each bank (water level -> bank 1 m
+# -> first islet 3 m), and beside each first islet, on the inner side, a step at the surface and a rock 1 m over it (the
+# bank's height): water -> step -> rock -> first islet. From anywhere in the lake an exit is <= 8 m away (< 2 s swimming).
+r.fill(11, 20, 12, 20).fill(44, 20, 45, 20)             # the bank steps, at the surface
+r.fill(17, 19, 18, 19).fill(19, 20, 20, 20)             # left islet: rock (1 m) and its step (surface)
+r.fill(38, 19, 39, 19).fill(36, 20, 37, 20)             # right islet: rock (1 m) and its step (surface)
 r.put(28, 26, "B")
 r.put(48, 18, "K")                                      # the altar (0k): on the right bank, by the gate FUERZA opens
 r.door_side("L", 16, 18, "1").door_side("R", 16, 18, "2")
@@ -284,7 +291,9 @@ r.fill(47, 4, 54, 15).fill(51, 16, 53, 18, "F")         # the reinforced gate of
 r.save({"1": "L12.2", "2": "R1.1"}, gives=["FUERZA"], boss=True, mapxy=(20, 12),
        note="Jefe de los Lagos: la Serpiente de cristal (cuerpo por segmentos; docs/enemigos.md). Da Fuerza "
             "(embestida): la compuerta reforzada de la derecha lleva a las Ruinas. Arena de islotes en escalera (3, 5 y "
-            "7 m sobre el agua, a distancia de salto) entre dos orillas bajas; el agua es de la serpiente (sin setas).")
+            "7 m sobre el agua, a distancia de salto) entre dos orillas bajas; el agua es de la serpiente (sin setas). "
+            "Salidas del agua: un escalón a ras del agua al pie de cada orilla y, junto a cada primer islote, otro "
+            "escalón y una roca de 1 m (roadmap 0af).")
 
 # ---------------------------------------------------------------- L13: the drowned gallery (L9 <-> L5, under L1 and L2)
 r = Room("L13", "Galería ahogada", 96, 10)
