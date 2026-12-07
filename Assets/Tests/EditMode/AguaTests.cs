@@ -222,6 +222,40 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void Swim_APressWhileBobbing_WithTheCentreJustOutOfTheWater_JumpsOut()
+        {
+            // roadmap 0af: bobbing at the surface the centre leaves the water between strokes; a press then was lost
+            var a = Cfg(); var s = new Swimmer(a);
+            s.Step(new Vector2(0f, 1f), 0f, true, false, true, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            Assert.IsFalse(s.JumpFromSurface(false, true, 1f, Dt));
+            Assert.IsTrue(s.JumpFromSurface(true, true, 0.5f, Dt));
+            Assert.IsTrue(s.JumpingOut);
+        }
+
+        [Test]
+        public void Swim_AfterAJumpOut_OrLongOutOfTheWater_TheSurfaceIsNoFloor()
+        {
+            var a = Cfg(); var s = new Swimmer(a);
+            var v = s.Step(Vector2.zero, 0f, true, true, true, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            Assert.AreEqual(JumpSpeed, v.y, 1e-4f);
+            s.Reset(); // out of the water: falling back, the feet touch it again with the centre still out
+            Assert.IsFalse(s.JumpFromSurface(true, true, -2f, Dt), "no second jump off the surface (no running on water)");
+            var s2 = new Swimmer(a);
+            s2.Step(Vector2.zero, 0f, true, false, true, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            s2.JumpFromSurface(false, false, 0f, a.surfaceGrace + 0.1f); // a while on land
+            Assert.IsFalse(s2.JumpFromSurface(true, true, -2f, Dt), "falling into the water long after swimming");
+        }
+
+        [Test]
+        public void Swim_APressJustBeforeTheHeadIsOut_IsBufferedAndJumpsOut()
+        {
+            var a = Cfg(); var s = new Swimmer(a);
+            s.Step(Vector2.zero, 0f, true, true, false, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            var v = s.Step(new Vector2(0f, a.riseSpeed), 0f, true, false, true, false, MaxSpeed, Gravity, JumpSpeed, Dt);
+            Assert.AreEqual(JumpSpeed, v.y, 1e-4f);
+        }
+
+        [Test]
         public void L8_FromAnywhereInTheLake_AnExitIsAFewSecondsAway_AndLeadsBackToTheCrown()
         {
             var z = JsonUtility.FromJson<ZoneDef>(File.ReadAllText(DataPath("Zones/lagos.json")));

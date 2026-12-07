@@ -274,16 +274,21 @@ r.fill(1, 19, 10, 19).fill(46, 19, 54, 19)              # the two banks (the doo
 # distance (2-3 m gaps, 2 m steps): bank (1 m over the water) -> 3 m -> 5 m -> the 7 m crown in the middle and down the
 # other side, so the golem always has somewhere to go above the water. A golem in the lake swims to a bank (1 m, one
 # jump out) and climbs back. Between the islets the open water where she surfaces.
-r.fill(13, 17, 16, 17).fill(40, 17, 43, 17)             # first step, 3 m over the water
-r.fill(19, 15, 22, 15).fill(34, 15, 37, 15)             # second step, 5 m
+# roadmap 0af, second pass (2026-12-07): the first ways out (a step at the foot of each bank and a step + rock beside each
+# first islet) sat under the islets: pressed against the bank step the golem's body (1.3 x 2.3 m) was under the first
+# islet (2 m of air over the water) and hit it jumping out; the islet step was under the second islet (4 m over it, a
+# jump from it needs 4.6). Now every exit stands in open sky (tests/L8ExitTests walks the real body up each one):
+#   bank exit: a 1-cell step at the surface at the bank's foot; the first islet moved 1 m inward, so 2 m of open water
+#     lie beside the step (the golem pressed against it has nothing over it) and the bank -> islet hop is 3 m;
+#   islet exit: beside each first islet on the lake side, a 1-m rock (1 cell) and a 1-cell step at the surface; the
+#     second islet moved 2 m inward (1 m from the crown) so nothing hangs over either: water -> step -> rock -> islet.
+# Each side of the lake is an exit within 8 m (the islet's step blocks the surface between the two halves).
+r.fill(14, 17, 17, 17).fill(39, 17, 42, 17)             # first step, 3 m over the water
+r.fill(21, 15, 24, 15).fill(32, 15, 35, 15)             # second step, 5 m
 r.fill(26, 13, 30, 13)                                  # the crown, 7 m: the middle of the fight
-# roadmap 0af (2026-12-07): real ways out of the water. A jump out of the lake tops out ~1 m over the surface, so the 1 m
-# banks were out of reach. Now a step AT the water's surface (row 20) at the foot of each bank (water level -> bank 1 m
-# -> first islet 3 m), and beside each first islet, on the inner side, a step at the surface and a rock 1 m over it (the
-# bank's height): water -> step -> rock -> first islet. From anywhere in the lake an exit is <= 8 m away (< 2 s swimming).
-r.fill(11, 20, 12, 20).fill(44, 20, 45, 20)             # the bank steps, at the surface
-r.fill(17, 19, 18, 19).fill(19, 20, 20, 20)             # left islet: rock (1 m) and its step (surface)
-r.fill(38, 19, 39, 19).fill(36, 20, 37, 20)             # right islet: rock (1 m) and its step (surface)
+r.put(11, 20, "#").put(45, 20, "#")                     # the bank steps, at the surface
+r.put(18, 19, "#").put(19, 20, "#")                     # left islet: rock (1 m) and its step (surface)
+r.put(38, 19, "#").put(37, 20, "#")                     # right islet: rock (1 m) and its step (surface)
 r.put(28, 26, "B")
 r.put(48, 18, "K")                                      # the altar (0k): on the right bank, by the gate FUERZA opens
 r.door_side("L", 16, 18, "1").door_side("R", 16, 18, "2")
@@ -293,7 +298,7 @@ r.save({"1": "L12.2", "2": "R1.1"}, gives=["FUERZA"], boss=True, mapxy=(20, 12),
             "(embestida): la compuerta reforzada de la derecha lleva a las Ruinas. Arena de islotes en escalera (3, 5 y "
             "7 m sobre el agua, a distancia de salto) entre dos orillas bajas; el agua es de la serpiente (sin setas). "
             "Salidas del agua: un escalón a ras del agua al pie de cada orilla y, junto a cada primer islote, otro "
-            "escalón y una roca de 1 m (roadmap 0af).")
+            "escalón y una roca de 1 m, todos a cielo abierto (roadmap 0af).")
 
 # ---------------------------------------------------------------- L13: the drowned gallery (L9 <-> L5, under L1 and L2)
 r = Room("L13", "Galería ahogada", 96, 10)

@@ -8,6 +8,8 @@
  "maxSinkSpeed": 3.0,
  "riseSpeed": 3.5,
  "riseTime": 0.1,
+ "jumpOutBuffer": 0.15,
+ "surfaceGrace": 0.4,
  "gentleCurrent": 2.0,
  "strongCurrent": 6.0,
  "bodyGlow": 0.2,
