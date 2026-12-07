@@ -98,7 +98,7 @@ namespace Nucleo.Gameplay
         public float knockReach = 5f;
         /// <summary>Stunned: how long she lies there and the damage multiplier of punches on the head meanwhile (the
         /// fall included).</summary>
-        public float stunTime = 1.2f, stunMult = 2f;
+        public float stunTime = 1.2f, stunMult = 1.5f;
         /// <summary>Where the head lies: on a ledge's lip (centre this far above its top and in from its edge, the
         /// neck draped over the edge into the water), or afloat (centre this far above the surface).</summary>
         public float stunAbove = 0.55f, stunIn = 0.6f, stunFloat = 0.35f;

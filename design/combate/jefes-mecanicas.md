@@ -180,7 +180,7 @@ Todo vive en `serpiente.json` (`SerpentConfig`); reglas puras en `SerpentLogic.c
    hay ninguno, cae **de panza al agua** (`stunFloat` 0,35 m sobre la superficie, el cuerpo flotando detrás). Al llegar:
    golpe de piedra (sacudida, `land_heavy`, polvo de aterrizaje) o gran salpicadura, y el cráneo se aplasta un instante.
 7. **Aturdida.** `stunTime` 1,2 s en el suelo: la cabeza abajo, la mandíbula floja, los ojos apagados que parpadean, un
-   temblor que se va apagando. No hace daño por contacto. Los puñetazos en la cabeza hacen **×`stunMult` 2** (también
+   temblor que se va apagando. No hace daño por contacto. Los puñetazos en la cabeza hacen **×`stunMult` 1,5** (también
    durante la caída). Los últimos `stunRecover` 0,3 s se recompone (levanta la cabeza y la sacude: la anticipación) y
    vuelve al agua; si estaba sobre un borde, sale primero por fuera del borde (nunca atraviesa la roca).
 
@@ -192,7 +192,7 @@ Todo vive en `serpiente.json` (`SerpentConfig`); reglas puras en `SerpentLogic.c
 | `isletHeroMargin` / `isletHeroAbove` | 1 m / 4,5 m | "sobre el islote" incluye el salto (2,3 m) y el rebote de seta |
 | `knockPop` / `knockGravity` | 0,7 m / 30 m/s² | respingo y caída pesada (~0,5 s desde un islote) |
 | `knockReach` | 5 m | de un islote o una orilla casi siempre cae en un borde, a mano del gólem |
-| `stunTime` / `stunMult` / `stunRecover` | 1,2 s / ×2 / 0,3 s | como el tropiezo de B10; da para 2–3 puñetazos dobles |
+| `stunTime` / `stunMult` / `stunRecover` | 1,2 s / ×1,5 / 0,3 s | premio del cruce, no la única forma de ganar (roadmap 0ag: era ×2) |
 | `stunAbove` / `stunIn` / `stunFloat` | 0,55 / 0,6 / 0,35 m | la barbilla en la roca, alcanzable con un puñetazo normal |
 
 ### Casos límite
@@ -248,14 +248,14 @@ recompensa de L8. La separación la hace otra tarea; `jefe.sh` L8 aún no lleva 
      placas. Se esquiva saltando la cabeza o pasando a otro islote.
    - ~~**Salto en arco:**~~ (sustituido por el cruce, 0ac) se hunde del todo (`diveSink` 3 m) y una estela de espuma corre hasta el punto por donde
      saldrá, que hierve cada vez más; burbujeo grave. Se esquiva quedándose quieto o apartándose; en el aire es el
-     derribo (golpe en la cabeza → cae aturdida ×2).
+     derribo (golpe en la cabeza → cae aturdida ×1,5).
    - **Embestida bajo el agua** (solo si el gólem está en el agua): una V de espuma sobre su cabeza apunta al gólem y
      avanza (`lungeCreep` 1,2 m); rumor de agua que se acerca. Se esquiva saliendo del agua o subiendo.
 3. ~~Sustituido por el cruce (0ac).~~ **El salto en arco nunca da a un gólem quieto** (informe del desarrollador: "siempre me da"): sobre todo el islote u
    orilla del gólem, y a menos de `diveGroundMargin` 2,2 m de él, el centro del arco va al menos `diveGroundClear` 3,3 m por
    encima (gólem 2,3 m + media cabeza); si no, el salto sube, se empina o sale/entra más lejos (`ClearGround`). Nunca sale
    ni entra junto al gólem. Solo hace daño a quien salta contra ella. **Cualquier golpe en la cabeza durante el salto la
-   derriba** (decisión del desarrollador: sin esperar al destello, que queda como pista al salir del agua) → aturdida ×2.
+   derriba** (decisión del desarrollador: sin esperar al destello, que queda como pista al salir del agua) → aturdida ×1,5.
    Prueba `Dive_NeverHurtsAGroundedGolem` (15 puntos de pie en todos los islotes y orillas, tres puntos de partida).
 4. **Escupitajo, una ráfaga fija:** los pinchos caen alrededor de donde estaba el gólem al escupir (`spitSpread` 2,4 m):
    se esquiva con un paso de ~1,2 m entre dos pinchos o saliendo del islote (`Spit_IsAFixedVolley_StepBetweenTheShards`).
@@ -290,7 +290,7 @@ Diseño del desarrollador. El salto en arco (`DiveLeap`, `ClearGround`, sus avis
    borde** (la ventana de siempre, `restTime` 2 s).
 4. **El jugador decide:** saltar por encima (con buen tiempo: ventana de salto de ≥ 0,1 s quieto, más corriendo hacia
    ella), dejarse caer de la plataforma, atravesarla con el esquive (invulnerable), o **esperarla y pegarle en la cabeza**
-   al pasar → derribo → aturdida ×2 (cae al borde más cercano o al agua, como siempre). La cabeza destella y suena
+   al pasar → derribo → aturdida ×1,5 (cae al borde más cercano o al agua, como siempre). La cabeza destella y suena
    `serpiente_head_cue` cuando está a `crossCueReach` 7 m del gólem. Para pegarle de frente a esa velocidad la cabeza
    recibe el golpe `crossHeadReach` 1,2 m por delante de su caja.
 5. **Daño:** el cuerpo hace el daño de siempre (`damage` 1 corazón). Durante el cruce sus cajas de contacto miden
