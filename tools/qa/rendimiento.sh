@@ -64,7 +64,7 @@ PY
 )
 NROOMS=$(echo "$ROOMS" | tr ',' '\n' | wc -l | tr -d ' ')
 # Powers on reaching each boss (tools/qa/jefe.sh)
-K_S=PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS; K_M=$K_S,AGUA; K_F=$K_M,LANZAR; K_L=$K_F,CARGA; K_K=$K_L,FUERZA; K_R=$K_K,TREPAR
+K_S=PURIFICAR,LIANAS,LEER,ESQUIVE,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS; K_M=$K_S,AGUA; K_F=$K_M,LANZAR; K_L=$K_F,CARGA; K_K=$K_L,FUERZA; K_R=$K_K,TREPAR
 K_H=$K_R,SELLO,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4
 boss_keys() { case "$1" in G11) echo PURIFICAR,LIANAS,LOSA,INSCRIPCION,LEER;; B10) echo PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON;; M3) echo "$K_M";; F6) echo "$K_F";; L8) echo "$K_L";; R9) echo "$K_R";; N2) echo "$K_H";; esac; }
 FIGHT=(-nucleoNewGame -nucleoPilot combate -nucleoInvulnerable)

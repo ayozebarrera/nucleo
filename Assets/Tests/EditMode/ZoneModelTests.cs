@@ -103,7 +103,7 @@ namespace Nucleo.Tests
             var s = new GameState();
             Assert.That(s.Abilities, Is.EqualTo(GiantAbilities.None));
             s.Give("PURIFICAR"); s.Give("FUERZA");
-            Assert.That(s.Abilities, Is.EqualTo(GiantAbilities.Purify | GiantAbilities.Ram));
+            Assert.That(s.Abilities, Is.EqualTo(GiantAbilities.Purify | GiantAbilities.Ram | GiantAbilities.Break));
         }
 
         [Test]

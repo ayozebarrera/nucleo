@@ -71,7 +71,7 @@ Dos tipos, y una veta puede tener varios efectos:
 |---|---|---|---|---|---|---|
 | `latido_breve` | Latido breve | purificación | 1 | Carga en el 60 % del tiempo; se levanta del golpe en el 60 % | — | **G5** Repisa alta (LIANAS; D8) |
 | `enjambre` | Enjambre | exploración | 1 | Las luciérnagas se juntan a menos de 8 m de lo escondido | — | **G8** Grieta estrecha, junto a la losa (GD5) |
-| `corteza` | Corteza | defensa | 2 | +1 corazón máximo | — | **G11** Guardián de la grieta (recompensa, junto a FUERZA) |
+| `corteza` | Corteza | defensa | 2 | +1 corazón máximo | — | **G12** Mirador, altar al fondo (era la recompensa de G11; movida el 2026-12-07, roadmap 0ab: G11 da el ESQUIVE) |
 | `manos_de_musgo` | Manos de musgo | movimiento | 1 | Trepar ×1,5; salto al final de la liana ×1,15 | — | B3 Bóveda de raíces |
 | `quietud` | Quietud | defensa | 2 | Recogerse dura ×0,6 (1,0 → 0,6 s; `recogerseTime` mul 0,6) | Reubicada por Recogerse (`recogerse.md` § 3.7): ahora sirve en combate | B1 (bajo el suelo de raíz seca; vuelta con el pisotón) |
 | `peso_de_piedra` | Peso de piedra | combate | 2 | Más caídas cuentan como pesadas (umbral ×0,7) y sueltan una onda de 2,5 m que daña | Bloqueo al caer ×1,5 | B5 Nido corrompido |
@@ -236,6 +236,8 @@ Variables: `F` = fragmentos (`GameState.fragments`), `E` = grietas extra (`GameS
 
 ### 4.1 Fórmulas de las vetas de vuelta (D9)
 
+> **2026-12-07 (roadmap 0ab):** el *dash* se llama ahora **esquive** (llave ESQUIVE, G11) y solo rompe con FUERZA (L8). *Alud* y *Raíz tensa* modifican el esquive, tengan o no FUERZA.
+>
 > **2026-12-07 (roadmap 0o): la embestida es ahora un *dash*** de 26 m/s × 0,26 s con 0,06 s de frenada final
 > (`ramTail`, hasta `ramEndSpeed` 8 m/s): ~6,2 m sin vetas. Con la fórmula nueva
 > `D = v·(T − tail) + ½(v + ramEndSpeed)·tail` (v = ramSpeed·k_speed, T = ramTime·k_time) Alud da ~9,6 m y Alud + Raíz
@@ -341,7 +343,7 @@ Rango sano de cada efecto (lo comprueba `VetaCatalog.Validate` y las pruebas):
 - **Ninguna veta abre camino:** ninguna sustituye a una llave. Piel de roca deja cruzar espinas, pero las espinas solo
   protegen recompensas opcionales o repasos, nunca una llave (revisar al diseñar salas nuevas); Peso de piedra y
   Brasa no rompen lo que pide FUERZA, CARGA o un golpe purificador.
-- **Vetas sin habilidad:** Raíz tensa sin FUERZA o Manos de musgo sin LIANAS se pueden poner, pero no hacen nada visible;
+- **Vetas sin habilidad:** Raíz tensa sin ESQUIVE o Manos de musgo sin LIANAS se pueden poner, pero no hacen nada visible;
   se encuentran después de su habilidad (B3 y B10 están tras LIANAS y FUERZA), así que no debería pasar.
 - **Enjambre en una sala sin secretos o ya vaciada:** las luciérnagas vuelan como siempre.
 - **Vetas de alcance (Aliento, Alud) y caminos:** llegan en las esferas 7–8 (`puzzle-del-mundo.md` § 5); después solo

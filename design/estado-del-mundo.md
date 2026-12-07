@@ -11,7 +11,7 @@ fuentes `tools/design/salas_<zona>.py`, `Assets/Nucleo/Data/audio-mix.json` (`zo
 | Zona | Salas | Jefe | Da (poderes y lo principal) | Música de zona / de jefe | Recorrido en juego |
 |---|---|---|---|---|---|
 | **Pueblo** (P) | P1–P3 (3) | — | prólogo | `prologue_theme` | sí: prólogo en el pase (`pase.sh`) |
-| **La Grieta** (G) | G1–G13 (13; G13 descanso) | G11 Guardián de la grieta (gólem guardián) | PURIFICAR (G1), LIANAS (G6), INSCRIPCION → LEER (G9 y el amigo), MEMORIA_1 (G9); G11 da la veta *Corteza* | `theme_grieta` / `boss_guardian` | sí: recorrido G1 → B1 del pase; G3, G4, G6, G7 cruzadas en el tramo de Sima |
+| **La Grieta** (G) | G1–G13 (13; G13 descanso) | G11 Guardián de la grieta (gólem guardián) | PURIFICAR (G1), LIANAS (G6), INSCRIPCION → LEER (G9 y el amigo), MEMORIA_1 (G9); G11 da el ESQUIVE (roadmap 0ab); la veta *Corteza* está en el altar del fondo de G12 | `theme_grieta` / `boss_guardian` | sí: recorrido G1 → B1 del pase; G3, G4, G6, G7 cruzadas en el tramo de Sima |
 | **Bosque Hundido** (B) | B1–B13 (13; B13 descanso) | B10 Guardiana del bosque (`ForestGuardian`) | PISOTON y MEMORIA_2 (B8), CORAZON (B6, estado de zona), SETAS (B10) | `theme_bosque` / `boss_guardiana` | sí: G1 → B1 del pase; B1–B4, B12, B13 cruzadas en el tramo de Sima (B12 con un atasco del piloto, corregido sin re-ejecutar) |
 | **Lagos Turquesa** (L) | L1–L8, L10–L13 (12; L11 y L12 descanso; L9 no existe) | L8 Serpiente de cristal | AGUA (L4), MEMORIA_3 (L6), FUERZA (L8) | `theme_lagos` / `boss_serpiente` | sí, las 12 |
 | **Aguas muertas** (M) | M0–M6 (7) | M3 El Ahogado | LANZAR (M3) | `theme_aguas` / `boss_ahogado` | sí salvo M2 de izquierda a derecha (cuerpo atascado a medio salir del agua: en estudio, rama agua-borde) |

@@ -53,9 +53,10 @@ jugador sabe desde el principio que ahí hay algo y que volverá.
 | PISOTON | B8 Santuario del bosque (altar) | Suelo de raíz seca (B3 → B4; galería baja de G4), rebote sobre espinas | Suelo de raíz seca |
 | CORAZON | B6 Corazón del bosque (curarlo, tras sus tres alimentadoras) | Raíces dormidas (B4 → B9); el nido de B5 se apaga | Raíces grises con vetas ámbar apagadas |
 | SETAS | B10 Guardiana del bosque (jefa) | Setas que rebotan muy alto (B10 → B11 → Lagos, B2 → B7, B1 → B12 por arriba, fragmento de G4) | Setas mustias y grises |
+| ESQUIVE | G11 el Guardián de la grieta (roadmap 0ab, 2026-12-07; hacia el 15–20 % del juego, como en HK) | El *dash*: invulnerable, una vez en el aire, atraviesa cuerpos. No abre ninguna puerta del mundo ni rompe nada | — |
 | AGUA | L4 Manantial (propuesta) | Bucear, corrientes (G2 → G10, B9 → L9) | Agua turbia magenta, quieta |
 | LANZAR | R9 el Último Centinela, jefe de las Ruinas (propuesta; LD7: los Lagos no lo dan) | Nodos lejanos o altos (nodo alto de B6) | Nodos de corrupción fuera de alcance |
-| FUERZA | L8 la Serpiente de cristal (propuesta; ninguna sala construida la da) | Paredes reforzadas (nichos de G12 y B3), compuertas de las Ruinas, cristal L5 ↔ L8 | Paredes agrietadas con refuerzo |
+| FUERZA | L8 la Serpiente de cristal: "Embestida de piedra", desde entonces el esquive rompe | Paredes reforzadas (nichos de G12 y B3), compuertas de las Ruinas, cristal L5 ↔ L8 | Paredes agrietadas con refuerzo |
 | CARGA | R4 Templo (propuesta; ninguna sala construida la da) | Raíces profundas (escondite de G1, nicho de B5) | Raíces gruesas desde la Grieta |
 | 4 recuerdos | G9, B8, L6 y R9 (estos dos, propuesta) | El descenso final | — |
 
@@ -313,7 +314,7 @@ los momentos de castigarlo.
 
 **Al vencerlo:** se arrodilla, la purificación sale de su cuerpo (onda limpiadora), y el cuerpo se queda arrodillado y
 limpio como parte del escenario, sin colisión. Se abren las puertas, y
-el altar da la veta *corteza* (ningún poder: la Embestida, FUERZA, ya no es de este jefe). Si se vuelve a cargar la sala con el jefe ya vencido, el cuerpo aparece en el
+el altar da el **ESQUIVE** (roadmap 0ab, 2026-12-07; romper paredes sigue siendo FUERZA, de L8). Su veta de antes, *Corteza*, está en un altar al fondo del mirador (G12), junto a la pared reforzada. Si se vuelve a cargar la sala con el jefe ya vencido, el cuerpo aparece en el
 punto de aparición del jefe, también sin colisión.
 
 ## Poderes: reliquia y explicación

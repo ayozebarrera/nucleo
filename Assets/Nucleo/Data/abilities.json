@@ -25,12 +25,20 @@
       "action": "junto a una puerta antigua"
     },
     {
-      "key": "FUERZA",
-      "name": "Embestida",
-      "description": "La guardiana del bosque te deja su fuerza. Embistes como un rayo hacia donde miras, también en el aire: atraviesas enemigos y ataques sin daño y rompes las paredes reforzadas con grietas ámbar.",
+      "key": "ESQUIVE",
+      "name": "Esquive",
+      "description": "El guardián de la grieta te deja su paso ligero. Te lanzas como un rayo hacia donde miras, también una vez en el aire: atraviesas enemigos y ataques sin daño.",
       "control": "{ram}",
       "controlPad": "{ram}",
-      "action": "embestir"
+      "action": "esquivar"
+    },
+    {
+      "key": "FUERZA",
+      "name": "Embestida de piedra",
+      "description": "La serpiente de cristal te deja su fuerza. Tu esquive se vuelve embestida: rompe las paredes reforzadas con grietas ámbar, las compuertas antiguas y el cristal.",
+      "control": "{ram}",
+      "controlPad": "{ram}",
+      "action": "esquiva contra la pared"
     },
     {
       "key": "SETAS",

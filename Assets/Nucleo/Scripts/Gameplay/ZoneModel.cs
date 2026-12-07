@@ -324,9 +324,14 @@ namespace Nucleo.Gameplay
 
         /// <summary>Abilities implied by the keys held.</summary>
         public GiantAbilities Abilities =>
-            (Has("PURIFICAR") ? GiantAbilities.Purify : 0) | (Has("LIANAS") ? GiantAbilities.Climb : 0) | (Has("FUERZA") ? GiantAbilities.Ram : 0)
+            (Has("PURIFICAR") ? GiantAbilities.Purify : 0) | (Has("LIANAS") ? GiantAbilities.Climb : 0) | (Has("ESQUIVE") || Has("FUERZA") ? GiantAbilities.Ram : 0)
+            | (Has("FUERZA") ? GiantAbilities.Break : 0) // roadmap 0ab: ESQUIVE (G11) dashes, FUERZA (L8) also breaks
             | (Has("PISOTON") ? GiantAbilities.Stomp : 0) // pisoton.md: obtained in B8
             | (Has("TREPAR") ? GiantAbilities.WallJump : 0); // wall jump: mundo C, Torre del viento (K6)
+
+        /// <summary>Roadmap 0ab (2026-12-07): the dash split from the wall-breaking. A save from before holds FUERZA (the old
+        /// embestida) or beat G11 (whose altar now gives ESQUIVE): it also gets ESQUIVE. Returns true if it changed.</summary>
+        public bool MigrateDash() => !Has("ESQUIVE") && (Has("FUERZA") || Flag("G11:boss")) && Give("ESQUIVE");
 
         /// <summary>Applies damage; returns true if this killed.</summary>
         public bool Damage(int amount) { health = Math.Max(0, health - amount); return health == 0; }
@@ -343,6 +348,7 @@ namespace Nucleo.Gameplay
             s.roomLife ??= new List<LivingRoomMark>();
             // A save written before part A has no "lifeVersion": whatever the initialiser left, it needs the migration.
             if (!string.IsNullOrEmpty(json) && !json.Contains("\"lifeVersion\"")) s.lifeVersion = 0;
+            if (!string.IsNullOrEmpty(json)) s.MigrateDash();
             return s;
         }
     }

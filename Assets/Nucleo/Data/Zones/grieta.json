@@ -631,13 +631,13 @@
     }
    ],
    "gives": [
-    "VETA:corteza"
+    "ESQUIVE"
    ],
    "light": false,
    "boss": true,
    "mapX": 4,
    "mapY": 0,
-   "note": "Jefe. Al vencerlo aparece el altar con su veta; la pared agrietada de la salida se rompe a golpes y da al descenso."
+   "note": "Jefe. Al vencerlo aparece el altar con el ESQUIVE; la pared agrietada de la salida se rompe a golpes y da al descenso."
   },
   {
    "id": "G12",
@@ -651,7 +651,7 @@
     "#.............vv.............FF.......",
     "1.............vv.............FF......2",
     "1.............vv.............FF......2",
-    "1.............vv.............FF..K...2",
+    "1.............vv..........K..FF..K...2",
     "#############.vv.#####################",
     "#############.vv.#####################",
     "#############9vv9#####################"
@@ -680,7 +680,16 @@
    "boss": false,
    "mapX": 5,
    "mapY": 0,
-   "note": "Mirador tras el jefe: abajo se ve el bosque gris. Una pared reforzada guarda un nicho (Embestida). Las lianas del pozo suben de vuelta.",
+   "note": "Mirador tras el jefe: abajo se ve el bosque gris. Al fondo del mirador, un altar con la veta Corteza; una pared reforzada guarda un nicho (Embestida de piedra). Las lianas del pozo suben de vuelta.",
+   "gifts": [
+    {
+     "x": 26,
+     "row": 8,
+     "gives": [
+      "VETA:corteza"
+     ]
+    }
+   ],
    "decor": [
     {
      "kind": "vista",

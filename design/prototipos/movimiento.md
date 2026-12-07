@@ -19,7 +19,7 @@ Las teclas de cada acción están en la sección **Controles** (más abajo); est
 | Saltar | Salto alto de lo que mide el gigante; soltar antes corta el salto; tiempo de coyote y búfer |
 | Golpe | Puñetazo al frente: rompe bloques agrietados, parada breve al acertar. Abajo + golpe en el aire es el **pisotón** (poder PISOTON) |
 | Concentrar y purificar | Mantener y soltar (el *Focus* de Hollow Knight): mientras se mantiene no se anda y la carga sube; al soltar golpea el suelo y una onda purifica con radio según la carga |
-| Embestida | El *dash* de Hollow Knight (poder FUERZA): sale a toda velocidad en el mismo fotograma hacia donde mira (o hacia donde se pulse), ~6,2 m en 0,26 s, horizontal y sin gravedad. Invulnerable todo el *dash* y 0,08 s más; atraviesa enemigos y jefes (nunca termina dentro de uno) y sigue rompiendo paredes reforzadas, compuertas y cristal. En el aire, una vez por salto (la devuelven el suelo, una pared, una liana, una seta o un rebote). Cancela la recuperación del golpe y de los aterrizajes |
+| Esquive | El *dash* de Hollow Knight (poder ESQUIVE, G11; roadmap 0ab): sale a toda velocidad en el mismo fotograma hacia donde mira (o hacia donde se pulse), ~6,2 m en 0,26 s, horizontal y sin gravedad. Invulnerable todo el *dash* y 0,08 s más; atraviesa enemigos y jefes (nunca termina dentro de uno). Solo rompe paredes reforzadas, compuertas y cristal con FUERZA ("embestida de piedra", L8); sin ella se para contra ellas con un golpe sordo y una chispa pequeña. En el aire, una vez por salto (la devuelven el suelo, una pared, una liana, una seta o un rebote). Cancela la recuperación del golpe y de los aterrizajes |
 | Lanzar | Lanza una piedra de luz; arriba + lanzar, hacia arriba (poder LANZAR) |
 | Interactuar | Hablar con el amigo, descansar en un altar (y, ya descansando, abrir las vetas), leer puertas antiguas. Aparece "Pulsa ↑ para …" (clásico) o "Pulsa E para …" (alternativo) abajo en el centro cuando se puede. En un diálogo, interactuar, saltar, golpe o Intro avanzan; al cerrar hay 0,4 s antes de poder volver a hablar. Mantener interactuar es Recogerse (recogerse.md) |
 | Mapa | Tocar: abre el mapa y se queda abierto (mapa completo) hasta volver a pulsar, Esc o B. Mantener más de 0,35 s: vistazo rápido que se cierra al soltar |
@@ -39,7 +39,7 @@ y nombres en pantalla); las asignaciones se guardan en `settings.json` (`GameSet
 | Saltar | Z | Espacio | A |
 | Golpe | X | J | X |
 | Concentrar y purificar (mantener) | A (el *Focus* de HK) | K | B |
-| Embestida (el *dash*) | C | L (y Mayús) | RT |
+| Esquive (el *dash*) | C | L (y Mayús) | RT |
 | Lanzar | S (el *Super Dash* de HK) | U | LT |
 | Interactuar | E, y ↑ cuando hay algo con lo que interactuar | E, y W cuando hay algo | Y, y stick arriba |
 | Mapa (mantener = vistazo, tocar = completo) | Tab | Tab (y M) | LB |

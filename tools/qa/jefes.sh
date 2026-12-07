@@ -31,6 +31,8 @@ for room in "${ROOMS[@]}"; do
   for r in $REACTIONS; do
     LOG="$OUT/$room-$r.log"; rm -f "$LOG"
     KEYS="PURIFICAR,LIANAS,LEER,SETAS,AGUA"; [[ "$room" == F6 ]] || KEYS="$KEYS,CARGA"
+    # roadmap 0ab: the ESQUIVE is G11's reward, so every boss after it has it (G11 itself must hand it over)
+    if [[ "$room" == G11 ]]; then KEYS="PURIFICAR,LIANAS,LEER"; else KEYS="$KEYS,ESQUIVE"; fi
     # L8 (roadmap 0w): the fight is played from the islets, so the pilot starts on the crown (it never leaves its ledge)
     AT=(); [[ "$room" == L8 ]] && AT=(-nucleoAt 28.5,17)
     open -g -j -n "$APP" --args -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -popupwindow -nucleoMute \
