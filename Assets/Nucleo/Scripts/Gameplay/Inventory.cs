@@ -211,6 +211,10 @@ namespace Nucleo.Gameplay
             return pts;
         }
 
+        /// <summary>Powers per row in the middle column: 6, so the 11 powers (ESQUIVE split from FUERZA, roadmap 0ab) keep
+        /// to two rows and the bands under them stay inside the panel.</summary>
+        public const int PowersPerRow = 6;
+
         /// <summary>Top of the middle band (key items, tablet, memories) for <paramref name="powerRows"/> rows of powers.</summary>
         public static float BandY(Rect panel, int powerRows) => panel.y + 58 + Math.Max(2, powerRows) * (TileSize + Gap) + 22;
 
@@ -218,7 +222,7 @@ namespace Nucleo.Gameplay
 
         /// <summary>Gives every tile its place inside <paramref name="panel"/> (the map screen's panel, 608x328 on the
         /// game grid): the cracks on an arch round the golem, the nudillos and the coraza under its fists, the amber
-        /// and the cores at the foot of the left column; in the middle the powers in rows of five, then the key items
+        /// and the cores at the foot of the left column; in the middle the powers in rows of <see cref="PowersPerRow"/>, then the key items
         /// (2x2), the tablet and the memories (2x2) side by side, and under them the heart being formed and the guardians.</summary>
         public static void Layout(List<InvTile> tiles, Rect panel)
         {
@@ -234,7 +238,7 @@ namespace Nucleo.Gameplay
                 else if (t.kind == InvKind.Trace) traces++;
             }
             var arc = Arc(cracks, golem, ArcRx, ArcRy);
-            int perRow = 5, rows = (powers + perRow - 1) / perRow, step = TileSize + Gap;
+            int perRow = PowersPerRow, rows = (powers + perRow - 1) / perRow, step = TileSize + Gap;
             float powersY = panel.y + 58, bandY = BandY(panel, rows);
             int ci = 0, pi = 0, gi = 0, ti = 0;
             // the traces' row (mundo-vivo.md B.4): under the heart and the guardians, centred in the middle column

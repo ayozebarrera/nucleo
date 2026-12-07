@@ -164,7 +164,7 @@ namespace Nucleo.World
             }
             // The carved lines between the middle column's bands.
             int powerRows = 0; foreach (var t in tiles) if (t.kind == InvKind.Ability) powerRows++;
-            powerRows = (powerRows + 4) / 5;
+            powerRows = (powerRows + Inventory.PowersPerRow - 1) / Inventory.PowersPerRow;
             float bandY = Inventory.BandY(panel, powerRows), mid = Mathf.Round((divL + divR) / 2f);
             for (int li = 0; li < 2; li++)
             {
