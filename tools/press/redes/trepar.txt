@@ -1,4 +1,4 @@
 # Reel corto: trepar por cualquier muro (K6).
 musica|a|theme_cornisa_viva|12|0.3|1.2|60
 plano|rs-p-trepar|K6|@R|0.5|5.5|-|-nucleoFeet 15,64 -nucleoPilot guion -nucleoGuion WallClimb:5
-titulo|rs-fin-corto|||1.0|1.8|i0.2o0.6|
+titulo|rs-fin-corto|||1.0|1.8|i0.2o0.6|-nucleoTitleCentered -nucleoTitleRoom N3:10.5,16 -nucleoWorldEvent heartbeat -nucleoWorldEventAt 1.3 -nucleoWorldEventEvery 2.5
