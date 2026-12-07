@@ -9,7 +9,7 @@ namespace Nucleo.World
     public static partial class PixelUi
     {
         static SpriteSheet sheet;
-        static readonly Dictionary<string, Art> icons = new();
+        static readonly Dictionary<string, Art> icons = new(), lockedIcons = new();
 
         /// <summary>The sprite data (loaded once from Resources).</summary>
         public static SpriteSheet Sheet => sheet ??= SpriteSheet.Parse(Resources.Load<TextAsset>("ui-sprites")?.text);
@@ -28,11 +28,11 @@ namespace Nucleo.World
 
         static Art IconArt(string name, bool locked)
         {
-            string key = locked ? name + "|locked" : name;
-            if (icons.TryGetValue(key, out var art)) return art;
+            var cache = locked ? lockedIcons : icons; // two tables: no "name|locked" key built on every draw
+            if (cache.TryGetValue(name, out var art)) return art;
             var p = Sheet.Pixels(name);
             if (p != null && locked) p = SpriteSheet.Locked(p);
-            return icons[key] = p == null ? null : FromPixels(p);
+            return cache[name] = p == null ? null : FromPixels(p);
         }
 
         /// <summary>True if the sprite data has a picture called <paramref name="name"/>.</summary>
@@ -207,8 +207,10 @@ namespace Nucleo.World
             int o = Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.4f ? 2 : 3;
             LiveBegin(); // it breathes on the real clock: drawn every frame over a cached layer
             float x0 = Mathf.Round(r.x) - o, y0 = Mathf.Round(r.y) - o, x1 = Mathf.Round(r.xMax) + o - 1, y1 = Mathf.Round(r.yMax) + o - 1;
-            foreach (var (px, py, sx, sy) in new[] { (x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1) })
+            for (int ci = 0; ci < 4; ci++)
             {
+                int sx = (ci & 1) == 0 ? 1 : -1, sy = ci < 2 ? 1 : -1; // corners: top-left, top-right, bottom-left, bottom-right
+                float px = sx > 0 ? x0 : x1, py = sy > 0 ? y0 : y1;
                 var h = new Rect(sx > 0 ? px : px - 4, py, 5, 1);
                 var v = new Rect(px, sy > 0 ? py : py - 4, 1, 5);
                 Fill(new Rect(h.x - 1, h.y - 1, h.width + 2, h.height + 2), Ink);

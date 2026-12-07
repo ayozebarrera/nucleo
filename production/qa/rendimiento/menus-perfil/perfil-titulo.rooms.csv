@@ -1,0 +1,2 @@
+label,frames,avg_fps,low1_fps,avg_ms,max_ms,spikes_over_16_7ms,warmup_max_ms,main_ms,render_ms,gpu_ms,present_wait_ms,gc_bytes_per_frame,gc_frame_share,draw_calls,batches,setpass,triangles,max_draw_calls,max_setpass,mem_start_mb,mem_end_mb
+titulo,4689,416.7,207.9,2.40,10.11,0,3618.8,2.40,1.11,1.75,0.00,1010,1.00,1046,0,871,26565,2100,1746,716.7,517.1

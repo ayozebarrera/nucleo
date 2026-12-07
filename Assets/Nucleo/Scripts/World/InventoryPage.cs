@@ -103,6 +103,22 @@ namespace Nucleo.World
         int lastDrawFrame = -10;
         readonly StateSignature sig = new();
 
+        // The crack points round the golem (they depend on the panel only).
+        List<Vector2> cracks; Rect cracksPanel;
+
+        // "3 / 7", "3/7", "× 3": the tile counts, made once per value (the page is drawn every frame).
+        readonly Dictionary<(int, int, string), string> countTexts = new();
+
+        string CountText(int count, int of, string sep)
+        {
+            var key = (count, of, sep);
+            if (countTexts.TryGetValue(key, out var t)) return t;
+            t = of < 0 ? sep + count.ToString(CultureInfo.InvariantCulture)
+                : count.ToString(CultureInfo.InvariantCulture) + sep + of.ToString(CultureInfo.InvariantCulture);
+            if (countTexts.Count > 256) countTexts.Clear();
+            return countTexts[key] = t;
+        }
+
         void BuildTiles(Rect panel, GameState state, VetaCatalog catalog, IReadOnlyList<ZoneDef> world)
         {
             var loadout = catalog != null ? new VetaLoadout(state, catalog) : null;
@@ -143,7 +159,7 @@ namespace Nucleo.World
             // Its cracks: each slot of the arch has its crack on the body (baked with the picture); a veta set there
             // glows in it, an open crack waits dark with an ember, a closed one is sealed. The chosen slot's crack is
             // joined to it by a dotted thread of light.
-            var cracks = Inventory.CrackPoints(panel, CrackAnchors());
+            if (cracks == null || !cracksPanel.Equals(panel)) { cracks = Inventory.CrackPoints(panel, CrackAnchors()); cracksPanel = panel; }
             int ck = 0;
             foreach (var t in tiles)
             {
@@ -241,7 +257,7 @@ namespace Nucleo.World
             {
                 case InvKind.Shards:
                     PixelUi.Tablet(Mathf.Round(cx - PixelUi.TabletSize.x / 2f), Mathf.Round(cy - PixelUi.TabletSize.y / 2f), SpriteSheet.PiecesShown(t.count, t.of, PixelUi.TabletPieces));
-                    PixelUi.TextCentered(cx, r.yMax + 2, t.count.ToString(CultureInfo.InvariantCulture) + " / " + t.of.ToString(CultureInfo.InvariantCulture), t.count > 0 ? PixelUi.AmberLight : PixelUi.Dim);
+                    PixelUi.TextCentered(cx, r.yMax + 2, CountText(t.count, t.of, " / "), t.count > 0 ? PixelUi.AmberLight : PixelUi.Dim);
                     break;
                 case InvKind.HeartStones:
                 {
@@ -257,9 +273,9 @@ namespace Nucleo.World
             {
                 case InvKind.Knuckles: case InvKind.Carapace: Pips(cx, r.yMax + 3, t.count, t.of); break;
                 case InvKind.Amber: PixelUi.Text(r.xMax + 5, r.y + 8, t.count.ToString(CultureInfo.InvariantCulture), PixelUi.AmberLight); break;
-                case InvKind.Cores: PixelUi.Text(r.xMax + 5, r.y + 8, "× " + t.count.ToString(CultureInfo.InvariantCulture), t.count > 0 ? PixelUi.Bone : PixelUi.Dim); break;
+                case InvKind.Cores: PixelUi.Text(r.xMax + 5, r.y + 8, CountText(t.count, -1, "× "), t.count > 0 ? PixelUi.Bone : PixelUi.Dim); break;
                 case InvKind.Trace when t.of > 0:
-                    PixelUi.TextCentered(cx, r.yMax + 2, t.count.ToString(CultureInfo.InvariantCulture) + "/" + t.of.ToString(CultureInfo.InvariantCulture), t.count > 0 ? PixelUi.AmberLight : PixelUi.Dim);
+                    PixelUi.TextCentered(cx, r.yMax + 2, CountText(t.count, t.of, "/"), t.count > 0 ? PixelUi.AmberLight : PixelUi.Dim);
                     break;
             }
         }

@@ -1,0 +1,6 @@
+mp01-zona-es                       diferencia 0.00% · 0.0% píxeles
+mp02-zona-en                       diferencia 0.00% · 0.0% píxeles
+mp03-mundo-es                      diferencia 0.00% · 0.0% píxeles
+mp04-mundo-en                      diferencia 0.00% · 0.0% píxeles
+mp05-inv-es                        diferencia 0.01% · 0.0% píxeles
+mp06-inv-en                        diferencia 0.01% · 0.0% píxeles

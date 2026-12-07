@@ -22,15 +22,29 @@ namespace Nucleo.Gameplay
             moved.Clear();
             var tail = Tail; tail.Clear();
             bool fits = true;
+            // The box round every moved draw: a draw outside it cannot touch any of them (most of the panel's draws), so
+            // the pairwise check only runs near the moved ones (it was O(n²) on the map's ~500 draws every frame).
+            float ux0 = float.MaxValue, uy0 = float.MaxValue, ux1 = float.MinValue, uy1 = float.MinValue;
             for (int i = 0; i < bounds.Count; i++)
             {
                 var b = bounds[i];
                 bool m = live[i];
-                if (!m)
-                    foreach (var t in tail)
-                        if (Overlaps(b, t)) { m = true; break; }
+                if (!m && tail.Count > 0)
+                {
+                    float bx0 = b.xMin, by0 = b.yMin, bx1 = b.xMax, by1 = b.yMax;
+                    if (bx0 < ux1 && ux0 < bx1 && by0 < uy1 && uy0 < by1)
+                        for (int j = 0; j < tail.Count; j++)
+                        {
+                            var t = tail[j];
+                            if (bx0 < t.xMax && t.xMin < bx1 && by0 < t.yMax && t.yMin < by1) { m = true; break; }
+                        }
+                }
                 moved.Add(m);
-                if (m) tail.Add(b);
+                if (m)
+                {
+                    tail.Add(b);
+                    ux0 = Mathf.Min(ux0, b.xMin); uy0 = Mathf.Min(uy0, b.yMin); ux1 = Mathf.Max(ux1, b.xMax); uy1 = Mathf.Max(uy1, b.yMax);
+                }
                 else if (!Inside(Rect.MinMaxRect(b.xMin + 1f, b.yMin + 1f, b.xMax - 1f, b.yMax - 1f), region)) fits = false; // the pixels it touches, without the rounding margin
             }
             return fits;

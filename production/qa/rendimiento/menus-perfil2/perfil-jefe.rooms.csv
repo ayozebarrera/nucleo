@@ -1,0 +1,2 @@
+label,frames,avg_fps,low1_fps,avg_ms,max_ms,spikes_over_16_7ms,warmup_max_ms,main_ms,render_ms,gpu_ms,present_wait_ms,gc_bytes_per_frame,gc_frame_share,draw_calls,batches,setpass,triangles,max_draw_calls,max_setpass,mem_start_mb,mem_end_mb
+jefe-L8,4599,408.7,187.2,2.45,10.60,0,3718.1,2.44,0.59,1.76,0.00,1660,1.00,1204,0,422,155200,2831,1020,679.9,506.7

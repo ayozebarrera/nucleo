@@ -39,7 +39,7 @@ namespace Nucleo.World
         // The state as last shown: a room purified since then colours in once (grey to its zone's colour) when the map opens.
         GameState shownState;
         // The world page's zone names, kept until the names or the rooms drawn change (DrawWorld).
-        string labelKey; Rect[] labelPicks;
+        string labelKey; Rect[] labelPicks; WorldBlocks labelBlocks;
         readonly MapColouring colouring = new();
         // The map's own clock (s): one step per drawn frame, the capture step in unattended captures (MapColouring.Step),
         // so the colouring is the same at a capture's "2.5 s" as after 2.5 s of play. OnGUI runs several times a frame.
@@ -50,6 +50,7 @@ namespace Nucleo.World
         public void Remember(GameState state)
         {
             shownState = state == null ? null : GameState.FromJson(state.ToJson());
+            shownLooks.Clear();
             colouring.Reset();
         }
 
@@ -57,8 +58,12 @@ namespace Nucleo.World
         // map mid-fade restarts it on the next open, so the change is always seen once whole.
         float Colouring(ZoneDef zone, RoomDef r, MapZoneColors zc, bool reopened)
         {
-            bool already = shownState != null && shownState.visited.Contains(r.id)
-                && MapRooms.State(r, shownState, false, MapRooms.ZoneCured(zc, shownState)) == MapRoomState.Purified;
+            bool already = false;
+            if (shownState != null && shownState.visited.Contains(r.id))
+            {
+                if (!shownLooks.TryGetValue(r.id, out var was)) shownLooks[r.id] = was = MapRooms.State(r, shownState, false, MapRooms.ZoneCured(zc, shownState));
+                already = was == MapRoomState.Purified;
+            }
             return colouring.Value(r.id, already, clock, reopened, Colors.fadeDelay, Colors.fadeSeconds);
         }
 
@@ -68,7 +73,22 @@ namespace Nucleo.World
             ('k', "d97a3e", "map.legend.cracked_wall"), ('w', "4a2156", "map.legend.murky_water"), ('M', "f2d27a", "map.legend.trapdoor"),
         };
 
-        string Controls => ControlKeys.T(Page < 2 ? "map.controls_mark" : "map.controls_inventory");
+        // The controls line: its keys are filled once per open (the bindings cannot change with the map open), again if
+        // the page group, the device or the language changes.
+        string Controls
+        {
+            get
+            {
+                bool marks = Page < 2, pad = Nucleo.Movement.DeviceGiantInput.UsingGamepad;
+                if (controlsText == null || controlsMarks != marks || controlsPad != pad)
+                {
+                    controlsText = ControlKeys.T(marks ? "map.controls_mark" : "map.controls_inventory");
+                    controlsMarks = marks; controlsPad = pad;
+                }
+                return controlsText;
+            }
+        }
+        string controlsText; bool controlsMarks, controlsPad;
 
         /// <summary>True if a room holds an altar joined to the root network (red de raíces sanas): its rest mark
         /// becomes the rooted flame. Set by the game; null: none.</summary>
@@ -82,6 +102,7 @@ namespace Nucleo.World
         Vector2 cursor; bool cursorSet; int cursorFrame = -10, cursorPage = -1;
         Rect cursorBounds; bool hasBounds;
         bool togglePending; float held;
+        Keyboard digitsKb; UnityEngine.InputSystem.Controls.KeyControl[] digits; // the glyph keys 1–6, looked up once per keyboard
         const float MarkerRadius = 6f;
 
         /// <summary>Reads the marker controls (inside Update, map open): moves the cursor, picks the glyph, asks for a
@@ -110,7 +131,7 @@ namespace Nucleo.World
             int pick = -1;
             if (kb != null)
             {
-                var digits = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key };
+                if (digitsKb != kb) { digitsKb = kb; digits = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key }; }
                 for (int i = 0; i < digits.Length; i++) if (digits[i].wasPressedThisFrame) pick = i;
                 if (ControlKeys.KeyPressed(GameAction.Charge)) pick = MapMarkers.Cycle(Glyph);
             }
@@ -159,7 +180,48 @@ namespace Nucleo.World
                 PixelUi.MarkerGlyph(g, box.center.x, box.center.y, g == Glyph ? 1f : 0.4f);
             }
         }
-        static string[] Tabs => new[] { Loc.T("map.tab.map"), Loc.T("map.tab.world"), Loc.T("map.tab.inventory") };
+        string[] Tabs => tabs ??= new[] { Loc.T("map.tab.map"), Loc.T("map.tab.world"), Loc.T("map.tab.inventory") };
+        string[] tabs; // the page names, made again with the language (MemoCheck)
+
+        // ---- What the pages read from the state, kept while it does not change (production/qa/rendimiento/analisis.md
+        // «Mapa e inventario: basura por frame»): the world is stopped under the map, so most frames read the very same
+        // state; working the rooms' purity, the rooms seen and the names out again on every GUI event made 6–10 KB of
+        // garbage a frame. Dropped whenever the map is opened anew or anything StateSignature watches changes.
+        readonly StateSignature memoSig = new();
+        readonly Dictionary<string, MapRoomState> looks = new(), shownLooks = new();
+        readonly Dictionary<ZoneDef, HashSet<string>> seenOf = new();
+        readonly Dictionary<string, string> roomNames = new();
+        readonly Dictionary<string, Rect> zoneDrawn = new();
+        int memoFrame = -10;
+
+        void MemoCheck(GameState state)
+        {
+            int f = Time.frameCount;
+            bool reopened = f - memoFrame > 1;
+            memoFrame = f;
+            if (!reopened && memoSig.Matches(state, null, null, default, Loc.Language)) return;
+            memoSig.Take(state, null, null, default, Loc.Language);
+            looks.Clear(); seenOf.Clear(); roomNames.Clear();
+            worldMemo.Valid = false; worldBlocks = null; controlsText = null; tabs = null;
+        }
+
+        MapRoomState Look(RoomDef r, GameState state, bool zoneCured)
+        {
+            if (!looks.TryGetValue(r.id, out var v)) looks[r.id] = v = MapRooms.State(r, state, true, zoneCured);
+            return v;
+        }
+
+        HashSet<string> Seen(ZoneDef zone, GameState state)
+        {
+            if (!seenOf.TryGetValue(zone, out var v)) seenOf[zone] = v = MapRooms.SeenRooms(zone, state);
+            return v;
+        }
+
+        string RoomName(RoomDef r)
+        {
+            if (!roomNames.TryGetValue(r.id, out var v)) roomNames[r.id] = v = Loc.RoomName(r);
+            return v;
+        }
         const int TabW = 84, TabH = 18, TabGap = 10;
         static readonly Color StoneLight = PixelUi.Hex("a39d88");
 
@@ -167,6 +229,7 @@ namespace Nucleo.World
         public void Draw(ZoneDef zone, GameState state, string currentRoom, Vector2 giantLocal, bool secrets = false, VetaCatalog catalog = null,
             IReadOnlyList<ZoneDef> world = null, AbilityCatalog abilities = null)
         {
+            MemoCheck(state);
             PixelUi.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.01f, 0.02f, 0.02f, 0.7f));
             PixelUi.Begin();
             float W = PixelUi.Width, H = PixelUi.Height;
@@ -188,10 +251,17 @@ namespace Nucleo.World
             Page = ((Page % Pages) + Pages) % Pages;
             if (Page == 0) DrawMap(panel, zone, state, currentRoom, giantLocal, secrets);
             else if (Page == 1) DrawWorld(panel, zone, world, state, currentRoom, giantLocal);
-            else Inventory.Draw(panel, state, catalog, world != null && world.Count > 0 ? world : new[] { zone });
+            else Inventory.Draw(panel, state, catalog, world != null && world.Count > 0 ? world : OneZone(zone));
             PixelUi.EndLayer(layer, panel);
             PixelUi.TextCentered(panel.center.x, panel.yMax + 6, Controls, PixelUi.Dim);
             PixelUi.End();
+        }
+
+        ZoneDef[] oneZone;
+        IReadOnlyList<ZoneDef> OneZone(ZoneDef zone)
+        {
+            if (oneZone == null || oneZone[0] != zone) oneZone = new[] { zone };
+            return oneZone;
         }
 
         void DrawMap(Rect panel, ZoneDef zone, GameState state, string currentRoom, Vector2 giantLocal, bool secrets)
@@ -204,7 +274,7 @@ namespace Nucleo.World
             var zd = ZoneData(zone);
             var byId = zd.byId;
             // Seen: any room behind a door of a visited room. Purity: design/progresion-y-mapa.md § El mapa cuenta lo purificado.
-            var seen = MapRooms.SeenRooms(zone, state);
+            var seen = Seen(zone, state);
             var zc = Colors.Find(zone.zone);
             bool zoneCured = MapRooms.ZoneCured(zc, state);
             Color muted = PixelUi.Hex(Colors.muted), corrupt = PixelUi.Hex(Colors.corrupt), pure = zc != null ? PixelUi.Hex(zc.purified) : StoneLight;
@@ -255,7 +325,7 @@ namespace Nucleo.World
                     }
 
             string hereName = null;
-            var drawn = new Dictionary<string, Rect>();
+            var drawn = zoneDrawn; drawn.Clear();
             foreach (var r in zone.rooms)
             {
                 bool visited = state.visited.Contains(r.id);
@@ -269,7 +339,7 @@ namespace Nucleo.World
                     continue;
                 }
                 bool here = r.id == currentRoom;
-                var look = MapRooms.State(r, state, true, zoneCured);
+                var look = Look(r, state, zoneCured);
                 // Muted stone when visited; the zone's colour once cured (colouring in once); the giant's blinking point
                 // and the teal name say where he is.
                 var tone = look == MapRoomState.Purified ? Color.Lerp(muted, pure, Colouring(zone, r, zc, reopened)) : muted;
@@ -287,7 +357,7 @@ namespace Nucleo.World
                     PixelUi.Fill(new Rect(rect.xMax - 7, rect.y + 1, 6, 6), PixelUi.Ink);
                     PixelUi.Fill(new Rect(rect.xMax - 6, rect.y + 2, 4, 4), corrupt);
                 }
-                if (here) hereName = Loc.RoomName(r);
+                if (here) hereName = RoomName(r);
 
                 var rd = RoomData(r);
                 var grid = rd.grid;
@@ -330,8 +400,9 @@ namespace Nucleo.World
             // loop) gets the same small mark at both ends, each once its room is visited, so the link is readable.
             bool passages = false;
             foreach (var m in zd.misaligned)
-                foreach (var (roomId, door) in new[] { (m.a, m.doorA), (m.b, m.doorB) })
+                for (int end = 0; end < 2; end++)
                 {
+                    string roomId = end == 0 ? m.a : m.b, door = end == 0 ? m.doorA : m.doorB;
                     if (!state.visited.Contains(roomId)) continue;
                     var r = byId[roomId];
                     var d = MapLayout.DoorSpan(r, door);
@@ -398,6 +469,31 @@ namespace Nucleo.World
         /// <paramref name="marks"/> it also draws the passage, guardian, corruption and rest marks. Shared with the root
         /// network screen (<see cref="RootScreen"/>, marks off). Null if the world is empty.</summary>
         public WorldBlocks DrawWorldRooms(Rect well, IReadOnlyList<ZoneDef> world, GameState state, string currentRoom, bool marks)
+        {
+            // Nothing it reads changed since the last time: the same blocks, the same draws (PixelUi.Memo).
+            MemoCheck(state);
+            if (worldBlocks != null && worldMemo.Valid && ReferenceEquals(worldKeyWorld, world) && worldKeyCount == world.Count && worldKeyWell.Equals(well)
+                && worldKeyRoom == currentRoom && worldKeyMarks == marks && worldKeyScreen == new Vector2Int(Screen.width, Screen.height)
+                && PixelUi.MemoReplay(worldMemo))
+                return worldBlocks;
+            if (Event.current == null || Event.current.type == EventType.Repaint)
+            {
+                worldKeyWorld = world; worldKeyCount = world.Count; worldKeyWell = well; worldKeyRoom = currentRoom; worldKeyMarks = marks;
+                worldKeyScreen = new Vector2Int(Screen.width, Screen.height);
+            }
+            PixelUi.MemoBegin(worldMemo);
+            var w = DrawWorldRoomsNow(well, world, state, currentRoom, marks);
+            PixelUi.MemoEnd(worldMemo);
+            if (Event.current == null || Event.current.type == EventType.Repaint) worldBlocks = w;
+            if (w == null) worldMemo.Valid = false;
+            return w;
+        }
+
+        readonly PixelUi.Memo worldMemo = new();
+        WorldBlocks worldBlocks;
+        IReadOnlyList<ZoneDef> worldKeyWorld; int worldKeyCount; Rect worldKeyWell; string worldKeyRoom; bool worldKeyMarks; Vector2Int worldKeyScreen;
+
+        WorldBlocks DrawWorldRoomsNow(Rect well, IReadOnlyList<ZoneDef> world, GameState state, string currentRoom, bool marks)
         {
             var w = new WorldBlocks();
             var wd = WorldData(world);
@@ -470,7 +566,7 @@ namespace Nucleo.World
                 var z = zoneOf[r.id];
                 if (!anchors.TryGetValue(z, out var al)) { anchors[z] = al = new List<Rect>(); named.Add(z); }
                 al.Add(box);
-                var look = MapRooms.State(r, state, true, MapRooms.ZoneCured(Colors.Find(z.zone), state));
+                var look = Look(r, state, MapRooms.ZoneCured(Colors.Find(z.zone), state));
                 var tone = look == MapRoomState.Purified ? ZoneColor(z) : muted;
                 // A carved stone block: its shadow on the bed, a lit top and left edge, a shaded bottom and right one.
                 PixelUi.Fill(new Rect(box.x + 1, box.y + 1, box.width, box.height), new Color(PixelUi.Ink.r, PixelUi.Ink.g, PixelUi.Ink.b, 0.8f));
@@ -497,7 +593,7 @@ namespace Nucleo.World
                 if (marks && RoomData(r).chars.IndexOf('S') >= 0) /* WorldMap.HasRest */ { string ic = RestIcon(r.id); PixelUi.IconCentered(ic, box.center.x, box.center.y); if (ic == "map_root") w.rootsShown = true; else w.rests = true; }
                 if (r.id == currentRoom)
                 {
-                    w.hereName = Loc.RoomName(r);
+                    w.hereName = RoomName(r);
                     PixelUi.Outline(new Rect(box.x - 1, box.y - 1, box.width + 2, box.height + 2), PixelUi.Teal);
                 }
             }
@@ -512,7 +608,7 @@ namespace Nucleo.World
             PixelUi.TextCentered(panel.center.x, panel.y + 43, Loc.T("map.world.title"), PixelUi.Amber);
             var well = new Rect(panel.x + 16, panel.y + 58, panel.width - 32, panel.height - 58 - 26);
             PixelUi.Well(well, 1);
-            if (world == null || world.Count == 0) world = new[] { zone };
+            if (world == null || world.Count == 0) world = OneZone(zone);
             var w = DrawWorldRooms(well, world, state, currentRoom, true);
             if (w == null) return;
             var byId = w.byId; var zoneOf = w.zoneOf; var drawn = w.drawn; var named = w.named; var anchors = w.anchors;
@@ -524,7 +620,7 @@ namespace Nucleo.World
             // The giant: the same blinking pale-amber point as on the zone page, where he is in his room.
             if (currentRoom != null && byId.TryGetValue(currentRoom, out var here) && Mathf.Repeat(Time.unscaledTime, 1f) < 0.7f)
             {
-                var box = Box(here);
+                if (!drawn.TryGetValue(currentRoom, out var box)) box = Box(here); // the box already drawn (no recount of its cells each frame)
                 float gx = box.x + Mathf.Clamp01(giantLocal.x / here.grid[0].Length) * box.width;
                 float gy = box.y + Mathf.Clamp01(1f - (giantLocal.y + 1.5f) / here.grid.Length) * box.height;
                 gx = Mathf.Clamp(Mathf.Round(gx), box.x + 2, box.xMax - 3); gy = Mathf.Clamp(Mathf.Round(gy), box.y + 2, box.yMax - 3);
@@ -532,17 +628,22 @@ namespace Nucleo.World
             }
             // Zone names of the zones already entered, in their colour on an ink plaque, right beside one of their own
             // rooms, covering no room and no other name, nearer their zone than any other (MapLabels).
-            var lz = new List<MapLabels.Zone>();
-            foreach (var z in named) lz.Add(new MapLabels.Zone { size = new Vector2(PixelUi.Measure(Loc.ZoneName(z)) + 4, 11), anchors = anchors[z] });
-            var lr = new List<(int, Rect)>();
-            foreach (var kv in drawn) lr.Add((zoneOf.TryGetValue(kv.Key, out var oz) ? named.IndexOf(oz) : -1, kv.Value));
-            // Placing the names tries every spot around every room: with the whole world drawn that is far too slow to
-            // redo on every GUI event, so it is kept until what it depends on changes (the names, the rooms drawn).
-            var sb = new System.Text.StringBuilder().Append(well).Append('|');
-            foreach (var z in lz) sb.Append(z.size.x).Append(',').Append(z.anchors.Count).Append(';');
-            foreach (var (zi, r) in lr) sb.Append(zi).Append(r.x).Append(',').Append(r.y).Append(';');
-            string key = sb.ToString();
-            if (key != labelKey) { labelPicks = MapLabels.Place(lz, lr, new Rect(well.x + 2, well.y + 2, well.width - 4, well.height - 4)); labelKey = key; }
+            // the names' places are worked out only when the blocks were (the same blocks: the same places)
+            if (!ReferenceEquals(w, labelBlocks))
+            {
+                labelBlocks = w;
+                var lz = new List<MapLabels.Zone>();
+                foreach (var z in named) lz.Add(new MapLabels.Zone { size = new Vector2(PixelUi.Measure(Loc.ZoneName(z)) + 4, 11), anchors = anchors[z] });
+                var lr = new List<(int, Rect)>();
+                foreach (var kv in drawn) lr.Add((zoneOf.TryGetValue(kv.Key, out var oz) ? named.IndexOf(oz) : -1, kv.Value));
+                // Placing the names tries every spot around every room: with the whole world drawn that is far too slow to
+                // redo on every GUI event, so it is kept until what it depends on changes (the names, the rooms drawn).
+                var sb = new System.Text.StringBuilder().Append(well).Append('|');
+                foreach (var z in lz) sb.Append(z.size.x).Append(',').Append(z.anchors.Count).Append(';');
+                foreach (var (zi, r) in lr) sb.Append(zi).Append(r.x).Append(',').Append(r.y).Append(';');
+                string key = sb.ToString();
+                if (key != labelKey) { labelPicks = MapLabels.Place(lz, lr, new Rect(well.x + 2, well.y + 2, well.width - 4, well.height - 4)); labelKey = key; }
+            }
             var picks = labelPicks;
             for (int i = 0; i < named.Count; i++)
             {

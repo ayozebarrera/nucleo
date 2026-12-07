@@ -180,9 +180,20 @@ namespace Nucleo.Gameplay
         }
 
         /// <summary>Key of a room's name (also the boss bar's name in a boss room).</summary>
-        public static string RoomKey(string id) => Room + id;
+        public static string RoomKey(string id) => Keyed(roomKeys, Room, id);
         /// <summary>Key of a zone's name.</summary>
-        public static string ZoneKey(string zone) => Zone + zone;
+        public static string ZoneKey(string zone) => Keyed(zoneKeys, Zone, zone);
+
+        // The keys are built once per id (the map and the HUD ask for names every frame; a concatenation each time was
+        // garbage). Main thread only, like the rest of the UI.
+        static readonly System.Collections.Generic.Dictionary<string, string> roomKeys = new(), zoneKeys = new();
+
+        static string Keyed(System.Collections.Generic.Dictionary<string, string> cache, string prefix, string id)
+        {
+            if (id == null) return prefix;
+            if (!cache.TryGetValue(id, out var k)) cache[id] = k = prefix + id;
+            return k;
+        }
         /// <summary>Key of line <paramref name="i"/> of entry <paramref name="entry"/> of dialogue file <paramref name="file"/>.</summary>
         public static string LineKey(string file, string entry, int i) => Dialogue + file + "." + entry + "." + i.ToString(CultureInfo.InvariantCulture);
         /// <summary>Key of the speaker's name of dialogue file <paramref name="file"/>.</summary>

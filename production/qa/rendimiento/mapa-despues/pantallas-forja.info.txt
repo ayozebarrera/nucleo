@@ -1,0 +1,8 @@
+first_frame_s=2.58
+vsync=0 targetFrameRate=-1 keepVsync=False
+screen=1920x1080 Windowed gpu=Apple M4 api=Metal
+development_build=False
+frame_timing_stats=gpu+render
+valid gc_in_frame=False main_thread=True draw_calls=True batches=False setpass=True triangles=True total_used=True
+gc_collections_gen0=11
+frames=31814

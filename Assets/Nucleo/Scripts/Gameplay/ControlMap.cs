@@ -119,12 +119,12 @@ namespace Nucleo.Gameplay
         };
 
         /// <summary>Keys that confirm in every menu of <paramref name="layout"/> (the arrows always choose).</summary>
-        public static string[] MenuConfirm(ControlLayout layout) =>
-            layout == ControlLayout.Classic ? new[] { "z", "enter", "numpadEnter" } : new[] { "j", "enter", "numpadEnter" };
+        public static string[] MenuConfirm(ControlLayout layout) => layout == ControlLayout.Classic ? ConfirmClassic : ConfirmAlternative;
+        static readonly string[] ConfirmClassic = { "z", "enter", "numpadEnter" }, ConfirmAlternative = { "j", "enter", "numpadEnter" };
 
         /// <summary>Keys that go back / close in every menu of <paramref name="layout"/>.</summary>
-        public static string[] MenuBack(ControlLayout layout) =>
-            layout == ControlLayout.Classic ? new[] { "x", "escape" } : new[] { "escape" };
+        public static string[] MenuBack(ControlLayout layout) => layout == ControlLayout.Classic ? BackClassic : BackAlternative;
+        static readonly string[] BackClassic = { "x", "escape" }, BackAlternative = { "escape" };
 
         /// <summary>Keyboard keys that can never be bound (they drive the menus whatever the layout).</summary>
         public static bool Reserved(string control) => control is "escape" or "enter" or "numpadEnter";
@@ -147,7 +147,8 @@ namespace Nucleo.Gameplay
         static BindingOverride Find(GameSettings s, ControlLayout layout, GameAction a, bool pad)
         {
             if (s?.bindings == null) return null;
-            string ln = pad ? "" : layout.ToString(), an = a.ToString();
+            // the names are cached: Enum.ToString allocates, and this runs for every key read every frame
+            string ln = pad ? "" : layout == ControlLayout.Classic ? ClassicName : AlternativeName, an = ActionName(a);
             foreach (var o in s.bindings)
                 if (o != null && o.pad == pad && o.action == an && (pad || o.layout == ln)) return o;
             return null;
@@ -167,18 +168,44 @@ namespace Nucleo.Gameplay
         /// the player gave to another action is dropped, so it never fires two actions).</summary>
         public static List<string> Keys(GameSettings s, GameAction a)
         {
-            var layout = Layout(s);
             var list = new List<string>();
+            KeysInto(s, a, list);
+            return list;
+        }
+
+        /// <summary><see cref="Keys"/> into <paramref name="list"/> (cleared first), without allocating: for the
+        /// per-frame key reads.</summary>
+        public static void KeysInto(GameSettings s, GameAction a, List<string> list)
+        {
+            var layout = Layout(s);
+            list.Clear();
             string k = Key(s, layout, a);
             if (!string.IsNullOrEmpty(k)) list.Add(k);
             foreach (var e in Extras(layout, a))
             {
                 if (list.Contains(e)) continue;
                 bool taken = false;
-                foreach (GameAction b in Enum.GetValues(typeof(GameAction))) if (b != a && Key(s, layout, b) == e) taken = true;
+                foreach (var b in Actions) if (b != a && Key(s, layout, b) == e) taken = true;
                 if (!taken) list.Add(e);
             }
-            return list;
+        }
+
+        static readonly string ClassicName = ControlLayout.Classic.ToString(), AlternativeName = ControlLayout.Alternative.ToString();
+        static readonly GameAction[] Actions = (GameAction[])Enum.GetValues(typeof(GameAction));
+        static string[] actionNames;
+
+        static string ActionName(GameAction a)
+        {
+            if (actionNames == null)
+            {
+                int max = 0;
+                foreach (var b in Actions) max = Math.Max(max, (int)b);
+                var names = new string[max + 1];
+                foreach (var b in Actions) names[(int)b] = b.ToString();
+                actionNames = names;
+            }
+            int i = (int)a;
+            return i >= 0 && i < actionNames.Length && actionNames[i] != null ? actionNames[i] : a.ToString();
         }
 
         /// <summary>The gamepad button of <paramref name="a"/> (the player's choice, else the default).</summary>

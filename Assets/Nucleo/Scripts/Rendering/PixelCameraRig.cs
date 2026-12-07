@@ -54,6 +54,20 @@ namespace Nucleo.Rendering
         Transform quad, lowQuad;
         int lastW, lastH;
 
+        /// <summary>
+        /// The world is stopped under a screen that covers it (the map and the inventory, ModalPause.MapFreezes): the
+        /// low-res world is drawn once more and then kept, and only the screen camera upscales it every frame. Same
+        /// pixels (nothing in the world moves at time scale 0) for a fraction of the cost: no world draw calls while
+        /// the screen is open. Off: everything renders every frame again from that very frame.
+        /// </summary>
+        public bool Hold { get; set; }
+
+        /// <summary>True while the world cameras are off and the last world frame is shown (QA, tests).</summary>
+        public bool Held { get; private set; }
+
+        readonly Nucleo.Gameplay.WorldHold hold = new();
+        bool targetsNew;
+
         /// <summary>Builds the cameras and the composite quad.</summary>
         /// <param name="viewHeight">World height shown on screen (at the play plane in perspective).</param>
         /// <param name="lowHeight">Low-res height; 0 renders at full screen resolution (no pixelation).</param>
@@ -143,6 +157,7 @@ namespace Nucleo.Rendering
             int w = Screen.width, h = Screen.height;
             if (w == lastW && h == lastH && colorRT != null) return;
             lastW = w; lastH = h;
+            targetsNew = true; // new targets are empty: the world is drawn into them once before it can be held
             Scale = Mathf.Max(1, Mathf.RoundToInt(h / (float)targetLowHeight));
             int lowW = Mathf.CeilToInt(w / (float)Scale), lowH = Mathf.CeilToInt(h / (float)Scale);
             int rw = lowW + 2, rh = lowH + 2; // one texel of margin on each side for the sub-texel shift
@@ -182,6 +197,10 @@ namespace Nucleo.Rendering
         {
             if (colorCam == null) return;
             EnsureTargets();
+            // Held: the world cameras rest and the composite texture keeps the last world frame (see Hold).
+            bool keep = hold.Step(Hold, targetsNew);
+            targetsNew = false;
+            if (keep != Held) { Held = keep; colorCam.enabled = normalCam.enabled = compositeCam.enabled = !keep; }
             // Snap in camera space: x/y to whole texels, depth untouched.
             Vector3 local = Quaternion.Inverse(Rotation) * Position;
             float sx = Mathf.Round(local.x / texelWorld), sy = Mathf.Round(local.y / texelWorld);
