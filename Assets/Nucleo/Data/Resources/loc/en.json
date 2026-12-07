@@ -543,7 +543,7 @@
   "key.leftAlt": "Alt",
   "key.rightAlt": "Right Alt",
   "ui.options.controls_row": "Controls · {0}",
-  "ui.options.layout.classic": "Classic (Hollow Knight)",
+  "ui.options.layout.classic": "Classic",
   "ui.options.layout.alternative": "Alternative (WASD)",
   "ui.controls.title": "CONTROLS",
   "ui.controls.keyboard": "Keyboard",
