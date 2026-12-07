@@ -838,5 +838,16 @@ namespace Nucleo.Tests
             foreach (var t in targets)
                 Assert.Greater(Mathf.Abs(t.x - moved.x), c.shardRadius + 0.65f, $"a shard at {t.x} lands on a golem that stepped between them");
         }
+
+        // Developer (2026-12-07): a fast fight with frequent, generous windows: short gaps, rests long enough for 3-4 punches.
+        [Test]
+        public void Rhythm_ShortGaps_GenerousRests()
+        {
+            var c = Shipped();
+            Assert.LessOrEqual(c.attackGap, 0.8f, "no long idle swimming between attacks");
+            Assert.GreaterOrEqual(c.restTime, 2f, "a rest fits 3-4 punches");
+            Assert.LessOrEqual(c.restOut, 1.2f, "the resting head is within punch reach of the ledge edge");
+            Assert.LessOrEqual(c.retreatTime, 0.5f);
+        }
     }
 }

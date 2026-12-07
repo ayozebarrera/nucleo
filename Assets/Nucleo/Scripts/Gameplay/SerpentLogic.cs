@@ -103,6 +103,8 @@ namespace Nucleo.Gameplay
         public float tailCoilOut = 1.8f, tailCoilHeight = 2.8f;
         /// <summary>See <see cref="tailCoilOut"/>.</summary>
         public int tailCoilSegments = 5;
+        /// <summary>The shards fly to this height (m) over their spot and drop straight (roadmap 0w).</summary>
+        public float spitDropHeight = 3.2f;
         /// <summary>Spit: once reared high, the head draws back this far (m) from the hero while the throat swells.</summary>
         public float spitRear = 1.3f;
 

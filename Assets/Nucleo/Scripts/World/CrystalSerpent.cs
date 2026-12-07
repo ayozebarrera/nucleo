@@ -776,11 +776,12 @@ namespace Nucleo.World
         void SpitShard(Vector2 target)
         {
             var mouth = (Vector2)(head.position + head.forward * 0.75f * H);
-            var v = SerpentPaths.Launch(mouth, target + Vector2.up * 0.4f, cfg.spitFlight, cfg.spitGravity);
+            // over the spot first, then straight down (roadmap 0w): a golem between two shards is never clipped in flight
+            var v = SerpentPaths.Launch(mouth, target + Vector2.up * cfg.spitDropHeight, cfg.spitFlight * 0.6f, cfg.spitGravity);
             var go = new GameObject("SerpentShard");
             go.transform.position = new Vector3(mouth.x, mouth.y, 0f);
             Put(go.transform, "rock_tallC", new Vector3(0.32f, 0.85f, 0.32f), new Vector3(0f, -0.4f, 0f), Quaternion.identity, crown, true);
-            go.AddComponent<SerpentShard>().Init(game, v, cfg.spitGravity, cfg.shardRadius, cfg.damage, arena.Surface, solidAt);
+            go.AddComponent<SerpentShard>().Init(game, v, cfg.spitGravity, cfg.shardRadius, cfg.damage, arena.Surface, solidAt, target.x);
             live.Add(go);
             Sfx(cfg.spitSound, cfg.spitVolume);
             game.Fx.Play("hit-spark", new Vector3(mouth.x, mouth.y, 0f), 0.7f, false, -1.3f);
@@ -854,11 +855,11 @@ namespace Nucleo.World
     /// or water.</summary>
     public sealed class SerpentShard : MonoBehaviour
     {
-        ZoneGame game; Vector2 v; float g, radius, surface, life = 3f; int damage; Func<Vector2, bool> solid;
+        ZoneGame game; Vector2 v; float g, radius, surface, life = 3f, dropX = float.NaN; int damage; Func<Vector2, bool> solid;
 
-        /// <summary>Launches the shard.</summary>
-        public void Init(ZoneGame zg, Vector2 velocity, float gravity, float r, int hearts, float waterSurface, Func<Vector2, bool> solidAt)
-        { game = zg; v = velocity; g = gravity; radius = r; damage = hearts; surface = waterSurface; solid = solidAt; Face(); }
+        /// <summary>Launches the shard; once over <paramref name="dropAt"/> (if given) it stops drifting and falls straight.</summary>
+        public void Init(ZoneGame zg, Vector2 velocity, float gravity, float r, int hearts, float waterSurface, Func<Vector2, bool> solidAt, float dropAt = float.NaN)
+        { game = zg; v = velocity; g = gravity; radius = r; damage = hearts; surface = waterSurface; solid = solidAt; dropX = dropAt; Face(); }
 
         void Face() => transform.rotation = Quaternion.FromToRotation(Vector3.down, new Vector3(v.x, v.y, 0f).normalized);
 
@@ -868,6 +869,7 @@ namespace Nucleo.World
             life -= dt;
             v.y -= g * dt;
             var p = transform.position + new Vector3(v.x, v.y, 0f) * dt;
+            if (!float.IsNaN(dropX) && v.x != 0f && (p.x - dropX) * Mathf.Sign(v.x) >= 0f) { p.x = dropX; v.x = 0f; }
             transform.position = p; Face();
             if (BossHazards.Active)
             {
