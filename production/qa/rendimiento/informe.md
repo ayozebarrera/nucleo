@@ -465,3 +465,52 @@ Corridas `menus-antes` (app de main) y `menus-despues` (esta rama) con `tools/qa
 - Teclado y mando reales al abrir y cerrar el mapa (la retención de un frame del gólem está probada en tests, no a mano).
 - El sonido (va silenciado): la música debería seguir bajo el mapa como bajo la pausa.
 - La medida en Windows / gráfica integrada.
+
+## Mapa e inventario más baratos que una sala (2026-12-07, rama `mapa-pausa`)
+
+El mapa y el inventario ya paraban el mundo (sección de arriba, `ModalPause`), pero seguían costando lo mismo que la sala de debajo: el mundo, aunque quieto, se volvía a pintar entero cada frame (500–1 300 draw calls), y las páginas generaban 6–11 KB de basura por frame. Objetivo del roadmap: más baratos que un frame de juego, sin basura propia, mismo aspecto.
+
+### Qué se ha hecho
+
+1. **El mundo parado se pinta una vez** (`PixelCameraRig.Hold`, regla en `WorldHold`, con tests): con el mapa o el inventario abiertos (y el mundo parado) las cámaras del mundo pintan un frame más y luego descansan; la textura de baja resolución se queda con esa imagen y solo la cámara de pantalla la amplía. Mismos píxeles (a escala de tiempo 0 nada se mueve). Si la ventana cambia de tamaño, se vuelve a pintar una vez. No se aplica a la pausa (Opciones puede cambiar el aspecto del mundo) ni al mapa de QA `-nucleoMap` (ahí el mundo sigue). `-nucleoWorldLive` lo desactiva (comparaciones A/B).
+2. **Sin basura de las páginas** (perfil profundo `rendimiento.sh --perfil`, ahora con `perfil-mapa`, `perfil-mundo` y `perfil-inventario`): el estado de cada sala (purificada, corrupta), las salas vistas y los nombres se guardan mientras no cambie nada de lo que vigila `StateSignature` (y se rehacen al volver a abrir el mapa); la página Mundo repite sus dibujos de una lista (`PixelUi.Memo`) en vez de recalcular bloques, enlaces y cajas cada frame; la línea de controles, las pestañas, los textos «3 / 7» del inventario y los puntos de las grietas se calculan una vez; fuera los arrays de tuplas por frame, la clave «nombre|locked» de los iconos y la lambda de `MapColorsDef.Find`.
+3. **Lectura de teclas sin basura** (toda la partida): `ControlMap` ya no hace `Enum.ToString` ni crea listas por cada tecla leída (`KeysInto`, nombres en caché, arrays de menú estáticos), los botones del mando se buscan una vez, las claves de nombres de sala y zona se construyen una vez, y `VetaLoadout.Modifiers`, `VetaCatalog.Find` y el ámbar del HUD dejan de crear iteradores, lambdas y cierres cada frame.
+4. **`UiLayerPlan.Split`**: comprobación previa con la caja que envuelve a los dibujos que se mueven (el bucle por pares era O(n²) con ~500 dibujos); mismo resultado (test contra la regla por pares).
+
+### Antes | después (Apple M4, ventana oculta, sin límite de fps)
+
+`tools/qa/rendimiento.sh --only pantallas`, corridas `mapa-antes` (app de main) y `mapa-despues` (esta rama). Cada pantalla 4 s; `+mundo` es la página Mundo del mapa (nueva en la corrida; main no la sabe abrir, por eso sin «antes»; antes costaba como `+mapa`).
+
+| Sección | fps | ms medio | CPU main ms | GPU ms | GC B/frame | draw calls | SetPass |
+|---|---|---|---|---|---|---|---|
+| G3 | 632 → 631 | 1.58 → 1.58 | 0.96 → 0.96 | 2.96 → 2.97 | 1918 → 469 | 592 → 593 | 216 → 216 |
+| G3+mapa | 600 → 1632 | 1.67 → 0.61 | 1.22 → 0.60 | 3.12 → 0.36 | 11271 → 447 | 591 → 188 | 213 → 188 |
+| G3+mundo | – → 1633 | – → 0.61 | – → 0.60 | – → 0.37 | – → 478 | – → 188 | – → 188 |
+| G3+inventario | 596 → 1195 | 1.68 → 0.84 | 1.34 → 0.83 | 3.13 → 0.51 | 5721 → 443 | 502 → 101 | 126 → 101 |
+| G3+pausa | 590 → 591 | 1.70 → 1.69 | 1.13 → 1.11 | 3.25 → 3.26 | 7158 → 5263 | 748 → 748 | 372 → 372 |
+| jefe-L8 | 641 → 645 | 1.56 → 1.55 | 1.08 → 1.07 | 2.82 → 2.81 | 2570 → 1251 | 1251 → 1249 | 444 → 444 |
+| jefe-L8+mapa | 588 → 1112 | 1.70 → 0.90 | 1.70 → 0.89 | 2.02 → 0.57 | 8923 → 1245 | 1362 → 455 | 478 → 455 |
+| jefe-L8+mundo | – → 1106 | – → 0.90 | – → 0.90 | – → 0.57 | – → 976 | – → 455 | – → 455 |
+| jefe-L8+inventario | 555 → 894 | 1.80 → 1.12 | 1.80 → 1.12 | 1.82 → 0.61 | 6309 → 1258 | 1297 → 368 | 391 → 368 |
+| jefe-L8+pausa | 605 → 607 | 1.65 → 1.65 | 1.35 → 1.32 | 2.97 → 2.98 | 7946 → 5922 | 1527 → 1518 | 637 → 637 |
+| jefe-G11 | 535 → 555 | 1.87 → 1.80 | 1.11 → 1.09 | 3.49 → 3.37 | 2837 → 1423 | 1191 → 1171 | 457 → 457 |
+| jefe-G11+mapa | 504 → 1216 | 1.98 → 0.82 | 1.69 → 0.82 | 3.62 → 0.51 | 8681 → 1192 | 1281 → 455 | 486 → 455 |
+| jefe-G11+mundo | – → 1220 | – → 0.82 | – → 0.82 | – → 0.50 | – → 1036 | – → 455 | – → 455 |
+| jefe-G11+inventario | 467 → 950 | 2.14 → 1.05 | 2.09 → 1.05 | 2.71 → 0.62 | 6271 → 1419 | 1191 → 368 | 397 → 368 |
+| jefe-G11+pausa | 517 → 526 | 1.93 → 1.90 | 1.42 → 1.35 | 3.64 → 3.60 | 7644 → 6461 | 1353 → 1365 | 645 → 645 |
+| jefe-F6 | 651 → 655 | 1.54 → 1.53 | 0.98 → 0.95 | 2.83 → 2.83 | 2927 → 1582 | 861 → 857 | 379 → 379 |
+| jefe-F6+mapa | 616 → 1234 | 1.62 → 0.81 | 1.52 → 0.80 | 2.74 → 0.49 | 9257 → 1178 | 989 → 351 | 400 → 351 |
+| jefe-F6+mundo | – → 1293 | – → 0.77 | – → 0.77 | – → 0.46 | – → 1337 | – → 351 | – → 351 |
+| jefe-F6+inventario | 576 → 971 | 1.74 → 1.03 | 1.74 → 1.03 | 1.77 → 0.61 | 6305 → 1219 | 858 → 264 | 313 → 264 |
+| jefe-F6+pausa | 613 → 613 | 1.63 → 1.63 | 1.17 → 1.15 | 3.07 → 3.05 | 8074 → 6067 | 1015 → 1015 | 551 → 551 |
+
+- **Mapa y Mundo:** 1,6–2,0 → 0,6–0,9 ms por frame; ahora cuestan **la mitad que la sala de debajo** (1,5–1,8 ms). GPU 2–3,6 → 0,4–0,6 ms. Draw calls de 590–1 360 a 188–455 (lo que queda es el HUD y la propia interfaz).
+- **Inventario:** 1,7–2,1 → 0,8–1,1 ms, también por debajo de la sala.
+- **Basura:** mapa 8,7–11,3 KB → 0,4–1,3 KB por frame, inventario 5,7–6,3 KB → 0,4–1,4 KB: lo mismo que la sala parada debajo. Lo que queda **no es del mapa**: son los ticks del juego que siguen corriendo con el mundo parado (perfil: `GiantController.Update`, `RoomLife.Critters`, `GolemLife.Gaze`, `TickBarriers`, `ThrowTick`, ~0,5 KB). No es cero; la parte del mapa sí (en el perfil solo quedan ~40 B de `EndLayer`).
+- **Salas y jefes sin pantalla:** la basura baja también (G3 1,9 → 0,5 KB, jefes 2,6–2,9 → 1,3–1,6 KB por frame) por la lectura de teclas; el tiempo de frame no cambia.
+- **Pausa:** igual (no se toca su dibujo; basura 7–8 → 5–6 KB por la lectura de teclas). Opciones y pausa siguen siendo candidatas a lo mismo.
+- **El mundo parado:** al abrir el mapa o el inventario el reloj del juego avanza solo el frame de apertura y después `scale=0.00` (logs `mapa-despues/*.log`, no se suben).
+
+**Mismo aspecto.** `tools/qa/mapa-pausa-manifiesto.txt`, capturas a 1920x1080 en `production/qa/evidence/mapa-pausa/` (`comparacion/`: main | rama; `comparacion-mundo-guardado/`: «antes» = mundo guardado, «después» = `-nucleoWorldLive`; `n2/`: la Sombra, roadmap 0o): mapa de zona, página Mundo e inventario, en español e inglés. (a) Main frente a la rama con el mapa de QA: 0 píxeles distintos en zona ES y Mundo EN; en las otras cambian 243–1 836 píxeles, todos dentro del cursor de pestaña y del cursor de casilla, que respiran con el reloj real (recortes comparados a ojo: es el cursor en su otra fase). (b) La rama con el mapa abierto como el jugador (`-nucleoMapPlay`, mundo guardado) frente a lo mismo con `-nucleoWorldLive` (mundo pintado cada frame): 0 píxeles distintos en 4 de 6; en las otras dos, 243–252 píxeles en el cursor de pestaña.
+
+**No verificado:** teclado y mando reales abriendo y cerrando el mapa (probado en tests y con los pilotos), el sonido (todo silenciado), Windows y gráficas integradas, y un cambio de tamaño de ventana con el mapa abierto (el código vuelve a pintar el mundo una vez; sin probar a mano).

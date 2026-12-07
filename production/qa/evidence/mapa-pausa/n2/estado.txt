@@ -1,0 +1,4 @@
+Galería 2026-12-07 20:49 (worktree c76fed39)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-mapa-antes/Builds/macOS-test/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-mapa/tools/qa/mapa-pausa-manifiesto.txt
+Lanzamientos: 2; capturas correctas: 3; fallidas: 0; tiempo: 6 s

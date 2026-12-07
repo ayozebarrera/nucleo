@@ -1,0 +1,6 @@
+mq01-zona-es                       diferencia 0.00% · 0.0% píxeles
+mq02-zona-en                       diferencia 0.00% · 0.0% píxeles
+mq03-mundo-es                      diferencia 0.00% · 0.0% píxeles
+mq04-mundo-en                      diferencia 0.00% · 0.0% píxeles
+mq05-inv-es                        diferencia 0.00% · 0.0% píxeles
+mq06-inv-en                        diferencia 0.00% · 0.0% píxeles
