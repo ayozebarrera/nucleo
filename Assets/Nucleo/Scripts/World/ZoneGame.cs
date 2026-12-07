@@ -1578,6 +1578,7 @@ namespace Nucleo.World
             }
             if (best == null) return;
             var exit = Array.Find(room.Def.exits, x => x.door == best);
+            if (exit.to != "FIN" && DemoEndAtExit(exit.to)) return; // the demo: a room it does not ship ends it (ZoneGame.Demo.cs)
             if (exit.to == "FIN" || FindRoom(exit.to, false) == null) { if (!finished) { finished = true; Say(Loc.T("say.to_be_continued"), 99f, true); Save(); } return; }
             if (edge != null) { if (exit.to == "G1") StartCoroutine(EdgeFall()); return; } // the prologue's edge: only down
             if (FinalExit()) return; // N3 with the altar awake: ending B instead of the next room
@@ -2869,6 +2870,7 @@ namespace Nucleo.World
                 // the guided part of the edge: no pause, no map, no play
                 if (edge.Guided) { Time.timeScale = 1f; CaptureIfDue(); return; }
             }
+            if (DemoTick()) { CaptureIfDue(); return; } // the demo's closing screen (ZoneGame.Demo.cs; never in the full game)
             if (!paused && state != null) state.playTime += Time.unscaledDeltaTime;
             heartToast.Tick(Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime);
             if (heartStonePickupAt >= 0f && ShotClock >= heartStonePickupAt && giant != null) { heartStonePickupAt = -1f; CollectHeartStone(giant.transform.position); }
@@ -3022,7 +3024,7 @@ namespace Nucleo.World
             EnsureTitleProps();
             var look = titleProps.Def;
             // QA (-nucleoTitleRoom ID[:x,y]): another room, and its framing centre, behind the title
-            string pick = ArgValue("-nucleoTitleRoom", look.room ?? "B1");
+            string pick = ArgValue("-nucleoTitleRoom", DemoTitleRoom ?? look.room ?? "B1");
             string[] parts = pick.Split(':');
             ZoneDef setZone = null; RoomDef def = null;
             foreach (var z in zones) if ((def = z.Find(parts[0])) != null) { setZone = z; break; }
@@ -3238,6 +3240,7 @@ namespace Nucleo.World
                 PixelUi.End();
                 return;
             }
+            if (DrawDemoEnd()) return; // the demo's closing screen over the room (ZoneGame.Demo.cs)
             // under the cinema bars there is no HUD; it fades in after they slide out (prologo-escena.md, "Franjas")
             if (Cinema.Hud > 0f && !NoHud) // -nucleoNoHud: press captures and the trailer
             {

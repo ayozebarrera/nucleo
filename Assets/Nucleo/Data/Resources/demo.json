@@ -1,0 +1,13 @@
+{
+  "_spec": "design/lanzamiento/demo.md. The free itch.io demo: built with tools/build/build-macos.sh --demo (or build-windows.sh --demo), which compiles with NUCLEO_DEMO. keepZones ship whole; keepRooms are the only rooms shipped of any other zone (the cut room). In cutRoom the closing screen fades in after endAfterSeconds in the room, or sooner when the feet come within endEdgeMargin metres of the room's left or right wall (before any door out). music: the only clips of Assets/Audio/Music in the demo. achievements: the only ones the demo awards or shows. titleRoom: the room (and 'x,y' framing centre, room metres) behind the title, since the full game's (N3) is not shipped.",
+  "cutRoom": "B1",
+  "endAfterSeconds": 5.0,
+  "endEdgeMargin": 11.0,
+  "fadeSeconds": 1.4,
+  "dim": 0.74,
+  "keepZones": ["P", "G"],
+  "keepRooms": ["B1"],
+  "titleRoom": "G12:16,6",
+  "music": ["prologue_theme", "theme_grieta", "theme_grieta_viva", "boss_guardian", "boss_guardian_2", "theme_bosque"],
+  "achievements": ["LIBRE", "PURIFICADOR", "MORIR_1", "JEFE_G11", "JEFE_INTACTO", "MORIR_20", "AIRE_100", "ROMPER_50", "QUIETO", "PESADO"]
+}

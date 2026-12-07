@@ -197,3 +197,7 @@ production/press/redes/**/*.mp4
 production/press/redes/**/*.png
 production/press/mundo-vivo/*.mp4
 production/press/trailer-en-movil.mp4
+
+# Demo build: cut-down zone files, written and deleted by NucleoBuild (design/lanzamiento/demo.md)
+/Assets/Nucleo/DemoGen/
+/Assets/Nucleo/DemoGen.meta
