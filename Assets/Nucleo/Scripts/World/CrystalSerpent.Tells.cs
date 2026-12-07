@@ -8,8 +8,8 @@ namespace Nucleo.World
     /// The four telegraphs of the Serpent, each its own shape and sound so the attack is told from afar (roadmap 0t,
     /// design/combate/jefes-mecanicas.md § L8): the <b>spit</b> rears high, draws back and her throat swells with the
     /// lake's turquoise in three hard steps; the <b>sweep</b> hugs the far edge of the golem's ledge, low, while her tail
-    /// rises out of the water on the other side and coils; the <b>dive</b> sinks out of sight and a trail of foam runs to
-    /// where she will burst out, then boils there; the <b>lunge</b> pushes a V of foam over the water toward the golem.
+    /// rises out of the water on the other side and coils; for the <b>crossing</b> (roadmap 0ac) she leaves the screen and a
+    /// flash runs across it, side to side, at the height of the golem's platform (a thin broken streak, not a halo); the <b>lunge</b> pushes a V of foam over the water toward the golem.
     /// Palette steps only (4fd0c4, a6eedf, e8fff8), no round halos; nothing is scaled but the throat's own crystal.
     /// </summary>
     public sealed partial class CrystalSerpent
@@ -22,7 +22,12 @@ namespace Nucleo.World
         Transform[] flecks;
         Vector2[] fleckJitter;
         float[] coilW;
-        float coilK, trailT, boilT, wakeT;
+        float coilK, wakeT;
+        // the crossing's flash: broken streaks along the line and the bright front that runs across
+        Transform crossBand;
+        Transform[] streaks, comet;
+        MeshRenderer[] streakR;
+        const int StreakCount = 30;
 
         // Built only for the arena's serpent (the one behind the lake window never attacks).
         void BuildTells()
@@ -51,6 +56,29 @@ namespace Nucleo.World
             }
             wake.gameObject.SetActive(false);
             coilW = new float[segs.Length];
+            // the crossing's flash (roadmap 0ac)
+            crossBand = new GameObject("CrossFlash").transform;
+            crossBand.SetParent(transform, false);
+            streaks = new Transform[StreakCount]; streakR = new MeshRenderer[StreakCount];
+            for (int i = 0; i < StreakCount; i++)
+            {
+                var go = new GameObject("Streak" + i);
+                go.transform.SetParent(crossBand, false);
+                go.AddComponent<MeshFilter>().sharedMesh = quad;
+                streakR[i] = go.AddComponent<MeshRenderer>();
+                streakR[i].sharedMaterial = foamMats[0];
+                streaks[i] = go.transform;
+            }
+            comet = new Transform[3];
+            for (int i = 0; i < comet.Length; i++)
+            {
+                var go = new GameObject("Front" + i);
+                go.transform.SetParent(crossBand, false);
+                go.AddComponent<MeshFilter>().sharedMesh = quad;
+                go.AddComponent<MeshRenderer>().sharedMaterial = foamMats[2 - Mathf.Min(2, i)];
+                comet[i] = go.transform;
+            }
+            crossBand.gameObject.SetActive(false);
         }
 
         static Mesh QuadMesh()
@@ -62,7 +90,7 @@ namespace Nucleo.World
             return m;
         }
 
-        /// <summary>Per frame, after the head is placed: the throat, the dive's trail, the V-wake, the coil's weight.</summary>
+        /// <summary>Per frame, after the head is placed: the throat, the crossing's flash, the V-wake, the coil's weight.</summary>
         void Tells(SerpentState st, float k, float dt)
         {
             if (throat == null) return;
@@ -84,24 +112,7 @@ namespace Nucleo.World
             coilK = target > coilK ? target : Mathf.Max(target, coilK - dt / 0.25f);
 
             float s = arena.Surface;
-            // dive: a trail of foam runs over her to the spot (she is out of sight), then the spot boils harder and harder
-            if (st == SerpentState.DiveTelegraph)
-            {
-                trailT -= dt;
-                if (trailT <= 0f && Mathf.Abs(headPos.x - brain.DiveFrom.x) > 0.8f)
-                {
-                    trailT = 0.06f;
-                    game.Fx.Splash(new Vector3(headPos.x, s, 0f), 0.55f);
-                    game.WaterRipple(new Vector3(headPos.x, s, 0f), 0.5f);
-                }
-                boilT -= dt;
-                if (boilT <= 0f)
-                {
-                    boilT = Mathf.Lerp(0.16f, 0.05f, k);
-                    float j = (Hash01((int)(life * 60f), 7) - 0.5f) * 1.2f;
-                    game.WaterRipple(new Vector3(brain.DiveFrom.x + j, s, 0f), 0.4f + 0.6f * k);
-                }
-            }
+            CrossFlash(st, k);
 
             // lunge: the V of foam over her head, pointing at the golem, longer as she creeps closer; it rides the dart
             bool lunge = st is SerpentState.LungeTelegraph or SerpentState.LungeActive;
@@ -176,12 +187,55 @@ namespace Nucleo.World
         /// <summary>True for a segment held up by the coil (it is a telegraph: it never hurts).</summary>
         bool Coiled(int i) => coilW != null && i < coilW.Length && coilW[i] > 0.01f;
 
+        /// <summary>The crossing's telegraph (roadmap 0ac): a flash runs across the whole screen, from the side she left by
+        /// to the other, at the height she will cross at: broken streaks of light on one line, each its own length and a
+        /// hair off the line (light on a blade, not a ruler), lit as the bright front passes. Palette steps only, hard
+        /// changes: the lake's turquoise while the front runs, the paler step held, the white step flickering at the end.</summary>
+        void CrossFlash(SerpentState st, float k)
+        {
+            bool on = st == SerpentState.CrossTelegraph;
+            crossBand.gameObject.SetActive(on);
+            if (!on) return;
+            float y = brain.CrossTop + cfg.crossAbove, z = cfg.crossZ - 0.4f;
+            float x0 = brain.CrossFrom.x, x1 = brain.CrossTo.x, span = Mathf.Abs(x1 - x0);
+            int dir = brain.CrossDir;
+            float run = Mathf.Clamp01(k / 0.45f), front = run * run * (3f - 2f * run); // the flash runs across in the first half
+            int step = k < 0.45f ? 0 : k < 0.82f ? 1 : 2;
+            float drift = life * 1.6f; // the light slides along the line the way she will come
+            for (int i = 0; i < StreakCount; i++)
+            {
+                float h1 = Hash01(i, 51), h2 = Hash01(i, 52), h3 = Hash01(i, 53);
+                float u = Mathf.Repeat((i + 0.5f * h1) / StreakCount + drift / Mathf.Max(1f, span), 1f);
+                bool lit = u <= front;
+                // at the end the line flickers in the white step (whole frames on and off, no fade)
+                if (lit && step == 2) lit = ((int)(life * 24f) + i) % 3 != 0;
+                streaks[i].gameObject.SetActive(lit);
+                if (!lit) continue;
+                float len = 0.3f + 2.6f * h1 * h1;
+                float hgt = 0.04f + 0.07f * h2 * h2 + 0.025f * step;
+                streaks[i].position = new Vector3(x0 + dir * u * span, y + (h3 - 0.5f) * 0.36f, z);
+                streaks[i].localScale = new Vector3(len, hgt, 1f);
+                bool nearFront = front < 1f && front - u < 0.06f;
+                streakR[i].sharedMaterial = foamMats[nearFront ? 2 : step];
+            }
+            // the bright front itself: a long streak with two shorter, dimmer ones trailing it
+            bool running = front < 1f;
+            for (int i = 0; i < comet.Length; i++)
+            {
+                comet[i].gameObject.SetActive(running);
+                if (!running) continue;
+                float len = 3.2f - i * 0.9f;
+                comet[i].position = new Vector3(x0 + dir * (front * span - (0.9f + 1.4f * i)), y + (i == 1 ? 0.07f : i == 2 ? -0.06f : 0f), z - 0.02f);
+                comet[i].localScale = new Vector3(len, 0.16f - 0.04f * i, 1f);
+            }
+        }
+
         /// <summary>The own telegraph sound of the attack being announced.</summary>
         string TellSound(SerpentState s)
         {
             string n = s switch
             {
-                SerpentState.DiveTelegraph => cfg.diveTellSound,
+                SerpentState.CrossTelegraph => cfg.crossTellSound,
                 SerpentState.SweepTelegraph => cfg.sweepTellSound,
                 SerpentState.SpitTelegraph => cfg.spitTellSound,
                 SerpentState.LungeTelegraph => cfg.lungeTellSound,

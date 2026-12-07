@@ -41,11 +41,28 @@ namespace Nucleo.Gameplay
         /// <summary>Wait before the first attack and between attacks.</summary>
         public float firstAttackDelay = 1.8f, attackGap = 1.5f;
 
-        [Header("Dive (ripples where it bursts out, then an arc across the arena)")]
-        public float diveTelegraph = 1.5f, diveTime = 1.25f, diveLead = 1.6f, diveSpan = 9f, diveClear = 2.2f, diveMinApex = 3f;
-        /// <summary>The dive never hurts a grounded golem (roadmap 0w): over any ledge, and within this far (m) of the
-        /// golem, the arc's centre stays this high (m) over its top / feet (golem 2.3 m + the head's half height).</summary>
-        public float diveGroundClear = 3.3f, diveGroundMargin = 2.2f;
+        [Header("Crossing (roadmap 0ac, 2026-12-07): she leaves the screen and crosses it straight at the golem's platform")]
+        /// <summary>The telegraph (a flash runs across the screen at the line's height), the speed of the crossing (m/s)
+        /// and the height of the line's centre over the top of the golem's platform (m). With the shipped body
+        /// (contact boxes x <see cref="crossHitScale"/>) a grounded golem on that platform is hit, a timed jump (2.3 m)
+        /// clears it, and a golem on the next ledge down (2 m lower, 2.3 m tall) is under it.</summary>
+        public float crossTelegraph = 1.5f, crossSpeed = 28f, crossAbove = 0.5f;
+        /// <summary>Half the width of the screen (m) and how far past its edge (m) the line starts and ends: she comes in
+        /// from off-screen and leaves it. The screen is centred on the golem, held inside the arena.</summary>
+        public float crossScreenHalf = 13.5f, crossOffscreen = 3f;
+        /// <summary>The height of her contact boxes during the crossing, relative to the usual ones (a thin, fast body).</summary>
+        public float crossHitScale = 0.8f;
+        /// <summary>A golem whose feet are this far (m) under the platform's top (dropped off it, or on a lower ledge)
+        /// is never touched by the crossing.</summary>
+        public float crossSafeBelow = 1f;
+        /// <summary>Her head can be punched this far (m) in front of its box while she crosses (meeting her head-on at
+        /// 28 m/s needs a little lead): the punish of the brave.</summary>
+        public float crossHeadReach = 1.2f;
+        /// <summary>The "hit me" flash of the head lights when it comes within this (m, horizontal) of the golem.</summary>
+        public float crossCueReach = 7f;
+        /// <summary>Depth of her body while she crosses (in front of the islets, so the line never reads as passing
+        /// through the rock of the other steps).</summary>
+        public float crossZ = -1.6f;
 
         [Header("Sweep (rises beside the hero's ledge, rears back glowing, sweeps its head low across it)")]
         public float sweepTelegraph = 1.5f, sweepTime = 0.45f, sweepReach = 9f, sweepHeight = 1.0f, sweepRear = 3.2f;
@@ -68,13 +85,11 @@ namespace Nucleo.Gameplay
 
         [Header("Rest (after every attack the head lies on a ledge, dazed: the punish window)")]
         public float restTime = 1.5f, restAbove = 0.9f, restOut = 1.4f, retreatTime = 0.6f;
-        /// <summary>Roadmap 0w: after the dive and the spit she rests at the edge of the golem's own ledge when one of its
+        /// <summary>Roadmap 0w: after the crossing and the spit she rests at the edge of the golem's own ledge when one of its
         /// water edges is within this (m) of where the attack ends (the punish window is where the golem stands).</summary>
         public float restHeroLedgeReach = 9f;
 
-        [Header("Knock-down (design/combate/jefes-mecanicas.md, L8): a punch on the head while she is in the air")]
-        /// <summary>The head counts as in the air during the dive's leap with its centre at least this high over the water.</summary>
-        public float knockMinAbove = 0.6f;
+        [Header("Knock-down (design/combate/jefes-mecanicas.md, L8): a punch on the head while she crosses")]
         /// <summary>The fall: the head pops up this much (m) and comes down under this gravity (m/s², heavier than the
         /// shards' so it drops like stone).</summary>
         public float knockPop = 0.7f, knockGravity = 30f;
@@ -92,9 +107,6 @@ namespace Nucleo.Gameplay
         public float stunRecover = 0.3f;
 
         [Header("Telegraphs that read apart from afar (roadmap 0t, 2026-12-07)")]
-        /// <summary>Dive: she sinks this deep (m) under the spot she will burst out of, the whole body under the water,
-        /// while a trail of bubbles runs there and boils (CrystalSerpent).</summary>
-        public float diveSink = 2.4f;
         /// <summary>Sweep: the head hugs the edge of the ledge farther from the hero, this high (m) over its top and this
         /// far (m) out from its edge, facing across it.</summary>
         public float sweepHug = 0.5f, sweepHugOut = 1.0f;
@@ -130,25 +142,30 @@ namespace Nucleo.Gameplay
         [Header("Sounds (Assets/Audio/Sfx clip names and volumes; tools/audio/synth/gen_criaturas.py)")]
         /// <summary>Telegraph of every attack (crystal plates rattling).</summary>
         public string tellSound = "tell_serpiente";
-        /// <summary>Breaking the water when it leaps out to dive.</summary>
+        /// <summary>Breaking the water (splashes: back in, the retreat, a fall afloat).</summary>
         public string diveSound = "serpiente_dive";
+        /// <summary>Her rush across the screen as the crossing starts.</summary>
+        public string crossSound = "serpiente_sweep";
         /// <summary>The crystal sweep.</summary>
         public string sweepSound = "serpiente_sweep";
         /// <summary>Each shard spat.</summary>
         public string spitSound = "serpiente_spit";
-        /// <summary>Own telegraph sound of each attack (roadmap 0t): bubbles boiling (dive), the tail's plates rattling
-        /// (sweep), the throat swelling (spit), a wake rushing (lunge). Empty: <see cref="tellSound"/>.</summary>
-        public string diveTellSound = "tell_serpiente_dive", sweepTellSound = "tell_serpiente_sweep", spitTellSound = "tell_serpiente_spit", lungeTellSound = "tell_serpiente_lunge";
-        /// <summary>Volumes of <see cref="tellSound"/>, <see cref="diveSound"/> (the leap), the smaller splashes (back in,
+        /// <summary>Own telegraph sound of each attack (roadmap 0t): a glassy streak running side to side (crossing),
+        /// the tail's plates rattling (sweep), the throat swelling (spit), a wake rushing (lunge). Empty: <see cref="tellSound"/>.</summary>
+        public string crossTellSound = "tell_serpiente_cross", sweepTellSound = "tell_serpiente_sweep", spitTellSound = "tell_serpiente_spit", lungeTellSound = "tell_serpiente_lunge";
+        /// <summary>Volumes of <see cref="tellSound"/>, <see cref="diveSound"/> (big splashes), the smaller splashes (back in,
         /// retreat; also <see cref="diveSound"/>), <see cref="sweepSound"/> and <see cref="spitSound"/>.</summary>
-        public float tellVolume = 0.7f, diveVolume = 0.9f, splashVolume = 0.5f, sweepVolume = 0.9f, spitVolume = 0.5f;
+        public float crossVolume = 0.9f, tellVolume = 0.7f, diveVolume = 0.9f, splashVolume = 0.5f, sweepVolume = 0.9f, spitVolume = 0.5f;
 
         /// <summary>Every base telegraph, for checks.</summary>
-        public float[] Telegraphs => new[] { diveTelegraph, sweepTelegraph, spitTelegraph, lungeTelegraph };
+        public float[] Telegraphs => new[] { crossTelegraph, sweepTelegraph, spitTelegraph, lungeTelegraph };
 
         /// <summary>The telegraph actually used: phase 2 shortens it, never below <see cref="EnemyCatalog.MinTelegraph"/>.</summary>
         public float Telegraph(float baseSeconds, bool phase2) =>
             Mathf.Max(EnemyCatalog.MinTelegraph, baseSeconds * (phase2 ? phase2TelegraphMult : 1f));
+
+        /// <summary>Length of the body from the snout to the tail (m, an upper bound of CrystalSerpent's chain).</summary>
+        public float BodyLength => 0.55f * headSize + segments * segmentSpacing;
 
         /// <summary>Scale of segment <paramref name="i"/> of <see cref="segments"/>: 1 at the neck, <see cref="tailScale"/> at the tail.</summary>
         public float SegmentScale(int i)
@@ -454,7 +471,7 @@ namespace Nucleo.Gameplay
         }
     }
 
-    /// <summary>Path math: the dive's arc, the shards' launch.</summary>
+    /// <summary>Path math: arcs (the retreat), curves (the rise), the shards' launch.</summary>
     public static class SerpentPaths
     {
         /// <summary>Point of the arc from <paramref name="a"/> to <paramref name="b"/> at t in [0, 1], rising
@@ -658,21 +675,23 @@ namespace Nucleo.Gameplay
     }
 
     /// <summary>The serpent's states.</summary>
-    public enum SerpentState { Dormant, Swim, DiveTelegraph, DiveLeap, SweepTelegraph, SweepActive, SpitTelegraph, SpitActive, Rest, Retreat, Defeated, Knocked, Stunned, LungeTelegraph, LungeActive }
+    public enum SerpentState { Dormant, Swim, CrossTelegraph, CrossActive, SweepTelegraph, SweepActive, SpitTelegraph, SpitActive, Rest, Retreat, Defeated, Knocked, Stunned, LungeTelegraph, LungeActive }
 
     /// <summary>The serpent's attacks.</summary>
-    public enum SerpentAttack { Dive, Sweep, Spit, Lunge }
+    public enum SerpentAttack { Cross, Sweep, Spit, Lunge }
 
     /// <summary>
     /// The serpent's mind (no scene access): what its head wants to do each frame. Transitions (explicit):
     /// <code>
     /// Dormant        → Swim            (Engage)
-    /// Swim           → *Telegraph      (attack timer runs out; Dive | Sweep [hero on a ledge] | Spit, never the same twice)
-    /// DiveTelegraph  → DiveLeap        (telegraph over)        DiveLeap    → Rest   (arc over)
+    /// Swim           → *Telegraph      (attack timer runs out; only attacks that reach the golem, never the same twice)
+    /// CrossTelegraph → CrossActive     (telegraph over)        CrossActive → Rest   (off the other side of the screen; she
+    ///                                                           comes back up under the golem's ledge to rest there)
+    /// LungeTelegraph → LungeActive     (telegraph over)        LungeActive → Rest   (dart over)
     /// SweepTelegraph → SweepActive     (telegraph over)        SweepActive → Rest   (swing over)
     /// SpitTelegraph  → SpitActive      (telegraph over)        SpitActive  → Rest   (all shards out)
     /// Rest           → Retreat         (rest over)             Retreat     → Swim   (back under)
-    /// DiveLeap       → Knocked         (a punch on the head in the air, <see cref="TryKnockDown"/>)
+    /// CrossActive    → Knocked         (a punch on the head as she crosses, <see cref="TryKnockDown"/>)
     /// Knocked        → Stunned         (the fall is over)      Stunned     → Retreat (stun over)
     /// any            → Defeated        (health 0; final)
     /// </code>
@@ -685,6 +704,7 @@ namespace Nucleo.Gameplay
         float nextAttack, tel, swimT;
         int sweepSide, shardsOut;
         SerpentAttack lastAttack = SerpentAttack.Spit;
+        int crossSide;
         bool hasLast, retreatFromLip;
         Vector2 retreatFrom; int retreatOut; float retreatT0, retreatApex;
 
@@ -701,9 +721,9 @@ namespace Nucleo.Gameplay
         /// <summary>Progress of the current telegraph in [0, 1] (0 outside one).</summary>
         public float TelegraphProgress => IsTelegraph ? Mathf.Clamp01(StateTime / Mathf.Max(0.01f, tel)) : 0f;
         /// <summary>True while an attack is being announced.</summary>
-        public bool IsTelegraph => State is SerpentState.DiveTelegraph or SerpentState.SweepTelegraph or SerpentState.SpitTelegraph or SerpentState.LungeTelegraph;
+        public bool IsTelegraph => State is SerpentState.CrossTelegraph or SerpentState.SweepTelegraph or SerpentState.SpitTelegraph or SerpentState.LungeTelegraph;
         /// <summary>True while the attack itself runs (the body hurts on contact).</summary>
-        public bool IsActive => State is SerpentState.DiveLeap or SerpentState.SweepActive or SerpentState.SpitActive or SerpentState.LungeActive;
+        public bool IsActive => State is SerpentState.CrossActive or SerpentState.SweepActive or SerpentState.SpitActive or SerpentState.LungeActive;
         /// <summary>The lunge under the water: where the head lines up and where it darts to.</summary>
         public Vector2 LungeFrom { get; private set; }
         /// <summary>See <see cref="LungeFrom"/>.</summary>
@@ -718,21 +738,25 @@ namespace Nucleo.Gameplay
         public bool HeadExact { get; private set; }
         /// <summary>Speed the head swims at toward <see cref="HeadTarget"/> when not exact.</summary>
         public float HeadSpeed { get; private set; }
-        /// <summary>The dive: where it bursts out, where it goes back in, and how high the arc rises above them.</summary>
-        public Vector2 DiveFrom { get; private set; }
-        /// <summary>See <see cref="DiveFrom"/>.</summary>
-        public Vector2 DiveTo { get; private set; }
-        /// <summary>See <see cref="DiveFrom"/>.</summary>
-        public float DiveApex { get; private set; }
-        /// <summary>How steep the leap's sides are (<see cref="SerpentPaths.Arc(Vector2, Vector2, float, float, float)"/>):
-        /// 2, a parabola; more when it has to clear an islet close to where it bursts out.</summary>
-        public float DiveSharp { get; private set; } = 2f;
-        /// <summary>The leap's ends (under the surface) and the height its arc rises over them.</summary>
-        public Vector2 LeapFrom => DiveFrom + Vector2.down;
-        /// <summary>See <see cref="LeapFrom"/>.</summary>
-        public Vector2 LeapTo => DiveTo + Vector2.down * 1.2f;
-        /// <summary>See <see cref="LeapFrom"/>.</summary>
-        public float LeapApex => DiveApex + 1.1f;
+        /// <summary>The crossing (roadmap 0ac): the straight line her head runs along, from off-screen on one side to
+        /// off-screen on the other, at <see cref="SerpentConfig.crossAbove"/> over the top of the golem's platform.</summary>
+        public Vector2 CrossFrom { get; private set; }
+        /// <summary>See <see cref="CrossFrom"/>.</summary>
+        public Vector2 CrossTo { get; private set; }
+        /// <summary>The top of the platform the crossing is aimed at.</summary>
+        public float CrossTop { get; private set; }
+        /// <summary>The way she crosses (+1 left to right, -1 right to left).</summary>
+        public int CrossDir => CrossTo.x >= CrossFrom.x ? 1 : -1;
+        /// <summary>Where, under the water, she comes back after the crossing to rest at the golem's ledge (the view puts
+        /// the head and the body there at once: both ends of the line are off-screen).</summary>
+        public Vector2 CrossResume { get; private set; }
+        /// <summary>Seconds the crossing takes, end to end.</summary>
+        public float CrossTime => Mathf.Abs(CrossTo.x - CrossFrom.x) / Mathf.Max(1f, c.crossSpeed);
+        /// <summary>True if a golem whose feet are at <paramref name="feet"/> can be touched by the crossing now: not when
+        /// it has dropped <see cref="SerpentConfig.crossSafeBelow"/> under the platform's top (or stands on a lower ledge).</summary>
+        public bool CrossCanTouch(Vector2 feet) => State == SerpentState.CrossActive && CrossReaches(feet);
+        /// <summary>See <see cref="CrossCanTouch"/>, whatever the state: the feet are not under the platform.</summary>
+        public bool CrossReaches(Vector2 feet) => feet.y >= CrossTop - c.crossSafeBelow;
         /// <summary>Radius the head keeps from rock when it moves (the body follows its path, so the body does too).</summary>
         public float HeadClearance => c.headSize * 0.42f;
         /// <summary>The rise out of the water before the sweep and the spit (audit row 12: a curve, not a column): it
@@ -833,13 +857,14 @@ namespace Nucleo.Gameplay
         /// <summary>QA (captures): the fight starts at this health (phase 2 below <see cref="SerpentConfig.phase2Health"/>).</summary>
         public void StartAt(float health) { if (State != SerpentState.Defeated) Health = Mathf.Clamp(health, 1f, 100f); }
 
-        /// <summary>True while the head can be knocked down: the whole dive's leap.
-        /// Developer decision (2026-12-07): any blow on her head at any point of the leap knocks her down, no waiting for
-        /// a window; <see cref="SerpentConfig.knockMinAbove"/> now only times the "hit me" flash at the start of the arc.</summary>
-        public bool Airborne(Vector2 head) => State == SerpentState.DiveLeap;
+        /// <summary>True while the head can be knocked down: the whole crossing (developer 2026-12-07: wait for her and
+        /// punch her head as it passes).</summary>
+        public bool Airborne(Vector2 head) => State == SerpentState.CrossActive;
 
-        /// <summary>True once the leaping head is clear of the water (the "hit me" flash, CrystalSerpent).</summary>
-        public bool HeadOutOfWater(Vector2 head) => State == SerpentState.DiveLeap && head.y >= arena.Surface + c.knockMinAbove;
+        /// <summary>True once the crossing head comes within <see cref="SerpentConfig.crossCueReach"/> of the golem (the
+        /// "hit me" flash, CrystalSerpent).</summary>
+        public bool HeadCue(Vector2 head, Vector2 feet) => State == SerpentState.CrossActive && Mathf.Abs(head.x - feet.x) <= c.crossCueReach
+            && (head.x - feet.x) * CrossDir <= 0.5f;
 
         /// <summary>A punch landed on the head at <paramref name="head"/> (call after <see cref="Hit"/>): if she is in the air
         /// she is knocked down and true is returned. The head pops up <see cref="SerpentConfig.knockPop"/> and falls under
@@ -898,16 +923,32 @@ namespace Nucleo.Gameplay
                     }
                     break;
                 }
-                case SerpentState.DiveTelegraph:
-                    HeadTarget = DiveFrom + Vector2.down * c.diveSink; // she sinks out of sight under where she will burst out
-                    if (StateTime >= tel) Enter(SerpentState.DiveLeap);
-                    break;
-                case SerpentState.DiveLeap:
+                case SerpentState.CrossTelegraph:
                 {
-                    float t = StateTime / Mathf.Max(0.05f, c.diveTime);
+                    // she leaves the screen (roadmap 0ac): under the water to the side she will come from, out of sight,
+                    // then up to the start of the line; the flash runs across meanwhile (CrystalSerpent)
+                    float hx = Mathf.Clamp(CrossFrom.x, arena.MinX + 1f, arena.MaxX - 1f);
+                    var hide = new Vector2(hx, arena.Surface - 2.2f);
+                    HeadTarget = Mathf.Abs(head.x - hx) > 1.2f || head.y > arena.Surface - 1.5f ? hide : new Vector2(hx, arena.Surface - 2.4f);
+                    HeadSpeed = c.rushSpeed * 1.8f;
+                    if (StateTime >= tel) { Enter(SerpentState.CrossActive); HeadTarget = CrossFrom; HeadExact = true; }
+                    break;
+                }
+                case SerpentState.CrossActive:
+                {
+                    // straight across at the platform's height, head first, the body following along the same line
+                    float t = StateTime / Mathf.Max(0.05f, CrossTime);
                     HeadExact = true;
-                    HeadTarget = SerpentPaths.Arc(LeapFrom, LeapTo, LeapApex, t, DiveSharp);
-                    if (t >= 1f) { RestAt = RestNear(DiveTo.x, feet); Enter(SerpentState.Rest); }
+                    HeadTarget = Vector2.Lerp(CrossFrom, CrossTo, Mathf.Min(1f, t));
+                    if (t >= 1f)
+                    {
+                        // off the far side: she comes back under the golem's ledge and rests at its edge
+                        RestAt = RestNear(feet.x + CrossDir * 2f, feet);
+                        int o = RestAt.x >= feet.x ? 1 : -1;
+                        CrossResume = new Vector2(arena.ClampOpen(RestAt.x + o * 2.5f, 0.6f), arena.Surface - 2.2f);
+                        HeadTarget = CrossResume;
+                        Enter(SerpentState.Rest);
+                    }
                     break;
                 }
                 case SerpentState.SweepTelegraph:
@@ -1025,89 +1066,6 @@ namespace Nucleo.Gameplay
                 HeadTarget = arena.Steer(head, HeadTarget, HeadClearance);
         }
 
-        // The leap must clear every rock between its ends in an arc, not a column: when a ledge stands in the way, its
-        // ends move out into clear water (behind the start, past the landing) and its sides steepen a little, the
-        // shortest such leap wins; only then does it rise higher.
-        void PlanLeap(float x0, float x1, int dir)
-        {
-            float r = HeadClearance * 0.9f, baseApex = DiveApex;
-            float bestCost = float.MaxValue; float bx0 = x0, bx1 = x1, bp = 2f, bApex = baseApex;
-            float[] sharps = { 2f, 3f, 4f, 6f };
-            for (float lift = 0f; lift <= 3f && bestCost == float.MaxValue; lift += 0.5f)
-                for (float e0 = 0f; e0 <= 4.01f; e0 += 0.25f)
-                    for (float e1 = 0f; e1 <= 4.01f; e1 += 0.25f)
-                    {
-                        float a = x0 - dir * e0, b = x1 + dir * e1, cost = e0 + e1 + lift * 2f;
-                        if (cost >= bestCost || !arena.ColumnClear(a, HeadClearance) || !arena.ColumnClear(b, HeadClearance)) continue;
-                        DiveFrom = new Vector2(a, arena.Surface); DiveTo = new Vector2(b, arena.Surface); DiveApex = baseApex + lift;
-                        for (int k = 0; k < sharps.Length; k++)
-                            if (SerpentPaths.ArcClear(arena, LeapFrom, LeapTo, LeapApex, sharps[k], r))
-                            {
-                                float cc = cost + k * 5f; // a longer leap beats a steeper one
-                                if (cc < bestCost) { bestCost = cc; bx0 = a; bx1 = b; bp = sharps[k]; bApex = DiveApex; }
-                                break;
-                            }
-                    }
-            DiveFrom = new Vector2(bx0, arena.Surface); DiveTo = new Vector2(bx1, arena.Surface);
-            DiveApex = bApex; DiveSharp = bestCost == float.MaxValue ? 6f : bp;
-        }
-
-        /// <summary>True if the planned leap passes clear of a golem standing anywhere on any ledge under it (roadmap 0w,
-        /// developer 2026-12-07: the dive never hurts a grounded golem; only one that jumps into her gets hurt): over every
-        /// ledge (and <see cref="SerpentConfig.diveGroundMargin"/> m past its edges) the head's and the body's centre stays
-        /// <see cref="SerpentConfig.diveGroundClear"/> m over its top, and she never bursts out or goes back in beside one.</summary>
-        public bool DiveClearsGround() => DiveClearsGround(diveFeet);
-
-        /// <summary>See <see cref="DiveClearsGround()"/>: for a golem whose feet are at <paramref name="feet"/>: within
-        /// <see cref="SerpentConfig.diveGroundMargin"/> of it and over the whole ledge it stands on (it may walk during the
-        /// tell). Other ledges only keep clear of the rock (<see cref="PlanLeap"/>): standing there is not being aimed at.</summary>
-        public bool DiveClearsGround(Vector2 feet)
-        {
-            int own = arena.LedgeUnder(feet);
-            for (int i = 0; i <= 120; i++)
-            {
-                var p = SerpentPaths.Arc(LeapFrom, LeapTo, LeapApex, i / 120f, DiveSharp);
-                if (own >= 0)
-                {
-                    var l = arena.Ledges[own];
-                    if (p.x > l.X0 && p.x < l.X1 && p.y < l.Top + c.diveGroundClear) return false;
-                }
-                // never bursting out or going back in on the golem's spot (the boil marks where, away from it)
-                if (Mathf.Abs(p.x - feet.x) < c.diveGroundMargin && p.y < feet.y + c.diveGroundClear) return false;
-            }
-            return true;
-        }
-        Vector2 diveFeet;
-
-        // Moves the burst and the entry off the golem's spot, then lifts (and if needed steepens, then widens) the planned
-        // leap until it clears every grounded golem.
-        void ClearGround(int dir)
-        {
-            if (DiveClearsGround()) return;
-            Vector2 f0 = DiveFrom, t0 = DiveTo; float a0 = DiveApex, s0 = DiveSharp;
-            float r = HeadClearance, away = c.diveGroundMargin + 0.6f;
-            // the nearest clear water to x on the golem's <side>, at least `away` from it
-            float Off(float x, int side)
-            {
-                float start = side < 0 ? Mathf.Min(x, diveFeet.x - away) : Mathf.Max(x, diveFeet.x + away);
-                for (float d = 0f; d <= 40f; d += 0.25f)
-                    if (arena.ColumnClear(start + side * d, r)) return start + side * d;
-                return arena.ClearX(x, r, side);
-            }
-            for (float widen = 0f; widen <= 4.01f; widen += 0.5f)
-            {
-                float xa = Off(f0.x - dir * widen, -dir), xb = Off(t0.x + dir * widen, dir);
-                if (Mathf.Abs(xb - xa) < 3f) continue;
-                foreach (float sh in new[] { Mathf.Max(2f, s0), 3f, 4f, 6f })
-                    for (float lift = 0f; lift <= 8.01f; lift += 0.25f)
-                    {
-                        DiveFrom = new Vector2(xa, arena.Surface); DiveTo = new Vector2(xb, arena.Surface); DiveApex = a0 + lift; DiveSharp = sh;
-                        if (DiveClearsGround()) return;
-                    }
-            }
-            DiveFrom = f0; DiveTo = t0; DiveApex = a0 + 4f; DiveSharp = 6f; // never reached in L8 (SerpentLogicTests)
-        }
-
         // Which way is open water from a head at rest: away from the ledge it lies on or beside, else away from the hero.
         int OutFromLedge(Vector2 head, Vector2 feet)
         {
@@ -1122,7 +1080,7 @@ namespace Nucleo.Gameplay
         }
 
         /// <summary>Where the body lies while the head rests (from the head back): after the sweep, along the ledge it
-        /// swept, over the edge it came from and down into the water; after the dive or the spit, a hook from the head
+        /// swept, over the edge it came from and down into the water; after the crossing or the spit, a hook from the head
         /// resting beside the edge, out and down into the water away from the ledge. Never through rock.</summary>
         public List<Vector2> RestPath()
         {
@@ -1186,8 +1144,8 @@ namespace Nucleo.Gameplay
             && feet.x > arena.MinX - 0.5f && feet.x < arena.MaxX + 0.5f;
 
         /// <summary>True if attack <paramref name="a"/> made now would reach a golem standing at <paramref name="feet"/>
-        /// (roadmap 0m, 2026-12-07: she chooses by where the golem is, and never strikes an empty spot). The dive's arc
-        /// spans the golem's x over open water; the spit needs sky over it; the sweep, a ledge edge facing the water within
+        /// (roadmap 0m, 2026-12-07: she chooses by where the golem is, and never strikes an empty spot). The crossing needs
+        /// the golem standing on a ledge (out of the water); the spit needs sky over it; the sweep, a ledge edge facing the water within
         /// its reach; the lunge, the golem under the water.</summary>
         public bool Reaches(SerpentAttack a, Vector2 feet, Vector2 head)
         {
@@ -1204,12 +1162,8 @@ namespace Nucleo.Gameplay
                     PlanSweep(arena.Ledges[i], feet, out _, out float from, out float to, out _);
                     return feet.x >= Mathf.Min(from, to) - 0.6f && feet.x <= Mathf.Max(from, to) + 0.6f;
                 }
-                case SerpentAttack.Dive:
-                {
-                    if (under || !arena.SkyOver(feet) || !WaterBothSides(feet)) return false;
-                    DiveEnds(feet, head, out float x0, out float x1);
-                    return feet.x > Mathf.Min(x0, x1) + 0.3f && feet.x < Mathf.Max(x0, x1) - 0.3f;
-                }
+                case SerpentAttack.Cross:
+                    return !HeroInWater(feet) && arena.LedgeUnder(feet) >= 0;
             }
             return false;
         }
@@ -1222,7 +1176,7 @@ namespace Nucleo.Gameplay
         public List<SerpentAttack> Options(Vector2 feet, Vector2 head)
         {
             var o = new List<SerpentAttack>();
-            foreach (SerpentAttack a in new[] { SerpentAttack.Dive, SerpentAttack.Spit, SerpentAttack.Sweep, SerpentAttack.Lunge })
+            foreach (SerpentAttack a in new[] { SerpentAttack.Cross, SerpentAttack.Spit, SerpentAttack.Sweep, SerpentAttack.Lunge })
                 if (Reaches(a, feet, head)) o.Add(a);
             if (hasLast && o.Count > 1) o.Remove(lastAttack);
             return o;
@@ -1235,37 +1189,19 @@ namespace Nucleo.Gameplay
             return o.Count == 0 ? null : o[rng.Next(o.Count)];
         }
 
-        // The dive's ends before PlanLeap moves them out to clear rock (it only ever widens the span).
-        // From the side the head is on first; if that leap would not pass over the golem (it bursts out past the far edge
-        // of the golem's islet), from the other side (roadmap 0m: never a leap over an empty spot).
-        // The dive's arc must burst out and go back in at least diveGroundMargin (+ the head) from the golem, one on each
-        // side of it (roadmap 0w): there must be open water for that on both sides.
-        bool WaterBothSides(Vector2 feet)
+        /// <summary>The crossing's line for a golem whose feet are at <paramref name="feet"/>, coming from side
+        /// <paramref name="from"/> (-1 left, +1 right): across the whole screen (centred on the golem, held inside the
+        /// arena), from <see cref="SerpentConfig.crossOffscreen"/> past one edge to as far past the other, at
+        /// <see cref="SerpentConfig.crossAbove"/> over the top of the platform the golem stands on.</summary>
+        public void PlanCross(Vector2 feet, int from, out Vector2 start, out Vector2 end, out float top)
         {
-            float r = HeadClearance, away = c.diveGroundMargin + 0.6f; bool lo = false, hi = false;
-            for (float d = away; d <= 20f && !(lo && hi); d += 0.25f)
-            {
-                lo |= arena.ColumnClear(feet.x - d, r);
-                hi |= arena.ColumnClear(feet.x + d, r);
-            }
-            return lo && hi;
-        }
-
-        void DiveEnds(Vector2 feet, Vector2 head, out float x0, out float x1)
-        {
-            int dir = feet.x >= head.x ? 1 : -1;
-            DiveEndsFrom(feet, dir, out x0, out x1);
-            if (feet.x > Mathf.Min(x0, x1) + 0.3f && feet.x < Mathf.Max(x0, x1) - 0.3f) return;
-            DiveEndsFrom(feet, -dir, out float y0, out float y1);
-            if (feet.x > Mathf.Min(y0, y1) + 0.3f && feet.x < Mathf.Max(y0, y1) - 0.3f) { x0 = y0; x1 = y1; }
-        }
-
-        void DiveEndsFrom(Vector2 feet, int dir, out float x0, out float x1)
-        {
-            float r = HeadClearance;
-            x0 = arena.ClearX(arena.ClampOpen(feet.x - dir * c.diveLead, 1.5f), r, -dir);
-            x1 = arena.ClearX(arena.ClampOpen(x0 + dir * c.diveSpan, 1.5f), r, dir);
-            if (Mathf.Abs(x1 - x0) < c.diveSpan * 0.5f) { dir = -dir; x1 = arena.ClearX(arena.ClampOpen(x0 + dir * c.diveSpan, 1.5f), r, dir); }
+            int i = arena.LedgeUnder(feet);
+            top = i >= 0 ? arena.Ledges[i].Top : feet.y;
+            float half = c.crossScreenHalf, lo = arena.MinX - 1f + half, hi = arena.MaxX + 1f - half;
+            float cam = lo <= hi ? Mathf.Clamp(feet.x, lo, hi) : (arena.MinX + arena.MaxX) * 0.5f;
+            float y = top + c.crossAbove, reach = half + c.crossOffscreen;
+            start = new Vector2(cam + from * reach, y);
+            end = new Vector2(cam - from * (reach + c.BodyLength), y); // the tail too leaves the screen before she is gone
         }
 
         // The sweep over ledge l: from the water-facing edge farther from the hero (room to read it), across the ledge.
@@ -1292,20 +1228,16 @@ namespace Nucleo.Gameplay
             lastAttack = a; hasLast = true;
             switch (a)
             {
-                case SerpentAttack.Dive:
+                case SerpentAttack.Cross:
                 {
-                    // It bursts out just behind the hero (from the side the head is on) and arcs over and past them.
-                    // Never up through an islet: it bursts out of clear water (past the edge of the hero's islet) and
-                    // lands in clear water; the leap's sides steepen until it clears every rock in between.
-                    DiveEnds(feet, head, out float x0, out float x1);
-                    int dir = x1 >= x0 ? 1 : -1;
-                    DiveFrom = new Vector2(x0, arena.Surface); DiveTo = new Vector2(x1, arena.Surface);
-                    DiveApex = Mathf.Max(c.diveMinApex, feet.y + c.diveClear - arena.Surface);
-                    PlanLeap(x0, x1, dir);
-                    diveFeet = feet;
-                    ClearGround(dir);
-                    Tel(c.diveTelegraph);
-                    Enter(SerpentState.DiveTelegraph);
+                    // she leaves the screen to one side (alternating; the first time, the side her head is on) and
+                    // crosses it straight at the height of the golem's platform, fixed now (roadmap 0ac)
+                    if (crossSide == 0) crossSide = head.x >= feet.x ? 1 : -1;
+                    PlanCross(feet, crossSide, out var s0, out var s1, out float top);
+                    CrossFrom = s0; CrossTo = s1; CrossTop = top;
+                    crossSide = -crossSide;
+                    Tel(c.crossTelegraph);
+                    Enter(SerpentState.CrossTelegraph);
                     break;
                 }
                 case SerpentAttack.Sweep:

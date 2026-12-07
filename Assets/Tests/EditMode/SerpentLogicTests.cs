@@ -175,26 +175,29 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void Brain_Dive_TelegraphsThenArcsThenRestsThenGoesBackUnder()
+        public void Brain_Cross_TelegraphsThenCrossesThenRestsThenGoesBackUnder()
         {
             var c = Shipped();
-            var b = new SerpentBrain(c, Arena(), new Vector2(30f, 9f)) { Forced = SerpentAttack.Dive };
+            var b = new SerpentBrain(c, Arena(), new Vector2(30f, 9f)) { Forced = SerpentAttack.Cross };
             var head = new Vector2(30f, 9f); var feet = new Vector2(23f, 15f);
             b.Engage();
-            Run(b, ref head, feet, 10f, x => x.State == SerpentState.DiveTelegraph);
-            Assert.AreEqual(SerpentState.DiveTelegraph, b.State);
+            Run(b, ref head, feet, 10f, x => x.State == SerpentState.CrossTelegraph);
+            Assert.AreEqual(SerpentState.CrossTelegraph, b.State);
             Assert.GreaterOrEqual(b.TelegraphTime, EnemyCatalog.MinTelegraph);
-            // near the hero: just behind him, or (on an islet) just past its edge, never up through the rock
-            float edge = Mathf.Min(Mathf.Abs(b.DiveFrom.x - 20f), Mathf.Abs(b.DiveFrom.x - 27f));
-            Assert.Less(edge, 4f, "it bursts out a little past the edge of the hero's islet");
-            Assert.IsTrue(Arena().ColumnClear(b.DiveFrom.x, b.HeadClearance), "in clear water");
-            Assert.Greater(b.DiveFrom.y + b.DiveApex, feet.y, "the arc rises over the hero's feet");
-            float telStart = 0f;
-            Run(b, ref head, feet, 5f, x => { telStart += 1f / 60f; return x.State != SerpentState.DiveTelegraph; });
-            Assert.AreEqual(SerpentState.DiveLeap, b.State);
-            Assert.GreaterOrEqual(telStart, EnemyCatalog.MinTelegraph);
-            Run(b, ref head, feet, 5f, x => x.State != SerpentState.DiveLeap);
+            Assert.AreEqual(15f, b.CrossTop, 1e-4f, "aimed at the golem's platform");
+            Assert.AreEqual(15f + c.crossAbove, b.CrossFrom.y, 1e-4f);
+            Assert.AreEqual(b.CrossFrom.y, b.CrossTo.y, 1e-4f, "a straight, level line");
+            Assert.AreEqual(1, -b.CrossDir, "from the side her head was on (the right), across to the left");
+            float tel = 0f;
+            Run(b, ref head, feet, 5f, x => { tel += 1f / 60f; return x.State != SerpentState.CrossTelegraph; });
+            Assert.AreEqual(SerpentState.CrossActive, b.State);
+            Assert.GreaterOrEqual(tel, EnemyCatalog.MinTelegraph);
+            Assert.AreEqual(b.CrossFrom.x, head.x, 1e-3f, "she starts at the line's start");
+            float cross = 0f; float minY = float.MaxValue, maxY = float.MinValue;
+            Run(b, ref head, feet, 5f, x => { cross += 1f / 60f; if (x.State == SerpentState.CrossActive) { minY = Mathf.Min(minY, head.y); maxY = Mathf.Max(maxY, head.y); } return x.State != SerpentState.CrossActive; });
             Assert.AreEqual(SerpentState.Rest, b.State);
+            Assert.AreEqual(b.CrossTime, cross, 0.04f, "at crossSpeed");
+            Assert.AreEqual(0f, maxY - minY, 1e-3f, "straight across");
             Run(b, ref head, feet, 5f, x => x.State == SerpentState.Swim);
             Assert.AreEqual(SerpentState.Swim, b.State);
         }
@@ -330,38 +333,40 @@ namespace Nucleo.Tests
             Assert.IsTrue(br.Solid);
         }
 
-        // Runs a forced dive until the head is in the air (the hero on the left islet, near its right edge).
-        static SerpentBrain DiveInTheAir(SerpentConfig c, out Vector2 head, Vector2 feet)
+        // Runs a forced crossing until the head is within 2 m of the golem (the hero on the left islet, near its right
+        // edge; she comes from the right, where her head was).
+        static SerpentBrain CrossingAtTheGolem(SerpentConfig c, out Vector2 head, Vector2 feet)
         {
-            var b = new SerpentBrain(c, Arena(), new Vector2(33f, 9f)) { Forced = SerpentAttack.Dive };
+            var b = new SerpentBrain(c, Arena(), new Vector2(33f, 9f)) { Forced = SerpentAttack.Cross };
             var h = new Vector2(33f, 9f);
             b.Engage();
-            Run(b, ref h, feet, 10f, x => x.State == SerpentState.DiveLeap && x.HeadOutOfWater(x.HeadTarget));
+            Run(b, ref h, feet, 10f, x => x.State == SerpentState.CrossActive && h.x <= feet.x + 2f);
             head = h;
             return b;
         }
 
         [Test]
-        public void KnockDown_OnlyInTheAir()
+        public void KnockDown_OnlyWhileSheCrosses()
         {
             var c = Shipped();
             var b = new SerpentBrain(c, Arena(), new Vector2(33f, 9f));
             Assert.IsFalse(b.TryKnockDown(new Vector2(30f, 14f)), "not while swimming");
-            b = DiveInTheAir(c, out var head, new Vector2(26f, 15f));
-            Assert.AreEqual(SerpentState.DiveLeap, b.State);
-            Assert.IsTrue(b.Airborne(new Vector2(head.x, 10f + c.knockMinAbove - 0.1f)), "any point of the leap (developer 2026-12-07)");
-            Assert.IsFalse(b.HeadOutOfWater(new Vector2(head.x, 10f + c.knockMinAbove - 0.1f)), "the flash waits for the head to clear the water");
+            var feet = new Vector2(26f, 15f);
+            b = CrossingAtTheGolem(c, out var head, feet);
+            Assert.AreEqual(SerpentState.CrossActive, b.State);
+            Assert.IsTrue(b.Airborne(head), "any point of the crossing");
+            Assert.IsTrue(b.HeadCue(head, feet), "the head flashes as it nears the golem");
+            Assert.IsFalse(b.HeadCue(head + Vector2.right * (c.crossCueReach + 1f), feet), "not while still far");
             Assert.IsTrue(b.TryKnockDown(head));
             Assert.AreEqual(SerpentState.Knocked, b.State);
-            Assert.IsFalse(b.TryKnockDown(head), "once per leap");
+            Assert.IsFalse(b.TryKnockDown(head), "once per crossing");
         }
 
         [Test]
         public void KnockDown_FallsUnderGravity_OntoTheNearestLip_ThenStunned()
         {
             var c = Shipped(); var feet = new Vector2(26f, 15f);
-            var b = DiveInTheAir(c, out var head, feet);
-            Run(b, ref head, feet, 0.25f); // higher in the arc
+            var b = CrossingAtTheGolem(c, out var head, feet);
             Assert.IsTrue(b.TryKnockDown(head));
             Assert.IsFalse(b.KnockAfloat);
             Assert.AreEqual(1, b.KnockSide, "the left islet's right edge is the nearest");
@@ -399,7 +404,7 @@ namespace Nucleo.Tests
         public void Stunned_PunchesOnTheHeadDoMore_OnlyWhileDown()
         {
             var c = Shipped(); var feet = new Vector2(26f, 15f);
-            var b = DiveInTheAir(c, out var head, feet);
+            var b = CrossingAtTheGolem(c, out var head, feet);
             float h0 = b.Health;
             b.Hit(c.punchDamage);
             Assert.AreEqual(h0 - c.punchDamage, b.Health, 1e-3f, "the knocking punch is a normal one");
@@ -486,22 +491,6 @@ namespace Nucleo.Tests
                 if (started && b.State == until) break;
             }
             return path;
-        }
-
-        [Test]
-        public void Dive_FromEveryStandpoint_NeverBurstsThroughAnIslet()
-        {
-            foreach (var feet in new[] { new Vector2(23f, 15f), new Vector2(21f, 15f), new Vector2(35f, 15f), new Vector2(26f, 15f) }) // a bank or the lake floor never gets a dive now (Reaches, roadmap 0m)
-            {
-                var path = RunAttack(SerpentAttack.Dive, feet, SerpentState.Rest, out var b, out _);
-                Assert.AreEqual(SerpentState.Rest, b.State, $"hero at {feet}");
-                Assert.Greater(b.DiveApex + b.DiveFrom.y, feet.y, "still over the hero");
-                Assert.LessOrEqual(b.DiveApex, Mathf.Max(Shipped().diveMinApex, feet.y + Shipped().diveClear - 10f) + 6f, // + the lift that clears a grounded golem (roadmap 0w)
-                     $"hero at {feet}: no towering column (apex {b.DiveApex})");
-                Assert.LessOrEqual(b.DiveSharp, 4f, $"hero at {feet}: an arc, not a column (sharp {b.DiveSharp})");
-                var a = Arena();
-                foreach (var p in path) Assert.IsFalse(a.Blocked(p, b.HeadClearance * 0.85f), $"hero at {feet}: the head in rock at {p} (sharp {b.DiveSharp})");
-            }
         }
 
         [Test]
@@ -658,9 +647,7 @@ namespace Nucleo.Tests
             {
                 b.Tick(dt, head, feet);
                 head = b.HeadExact ? b.HeadTarget : Vector2.MoveTowards(head, b.HeadTarget, b.HeadSpeed * dt);
-                // the dive passes over the golem (it is aimed at it: jump and punch the head) but never hurts it grounded
-                if (b.State == SerpentState.DiveLeap && x > Mathf.Min(b.DiveFrom.x, b.DiveTo.x) && x < Mathf.Max(b.DiveFrom.x, b.DiveTo.x)) hit = true;
-                if (b.IsActive && b.State != SerpentState.SpitActive && b.State != SerpentState.DiveLeap)
+                if (b.IsActive && b.State != SerpentState.SpitActive && (b.State != SerpentState.CrossActive || b.CrossReaches(feet)))
                 {
                     var q = new Vector2(Mathf.Clamp(head.x, body.xMin, body.xMax), Mathf.Clamp(head.y, body.yMin, body.yMax));
                     if (Vector2.Distance(q, head) < b.HeadClearance) hit = true;
@@ -702,7 +689,7 @@ namespace Nucleo.Tests
         public void ShippedTelegraphs_AreOneAndAHalfSeconds_AndPhase2StaysAboveTheMinimum()
         {
             var c = Shipped();
-            foreach (float t in new[] { c.diveTelegraph, c.sweepTelegraph, c.spitTelegraph, c.lungeTelegraph })
+            foreach (float t in new[] { c.crossTelegraph, c.sweepTelegraph, c.spitTelegraph, c.lungeTelegraph })
             {
                 Assert.AreEqual(1.5f, t, 1e-4f);
                 Assert.Greater(c.Telegraph(t, true), EnemyCatalog.MinTelegraph);
@@ -748,11 +735,13 @@ namespace Nucleo.Tests
         {
             var c = Shipped(); var a = NewArena();
             var feet = new Vector2(21f, 15f); // on the second step, left
-            // dive: she sinks out of sight under the spot
-            var b = new SerpentBrain(c, a, new Vector2(30f, 8f)) { Forced = SerpentAttack.Dive };
+            // crossing: she leaves the screen, under the water, to the side she will come from
+            var b = new SerpentBrain(c, a, new Vector2(30f, 8f)) { Forced = SerpentAttack.Cross };
             var head = new Vector2(30f, 8f); b.Engage();
-            Run(b, ref head, feet, 10f, x => x.State == SerpentState.DiveTelegraph && x.StateTime > 0.5f);
-            Assert.AreEqual(b.DiveFrom.y - c.diveSink, b.HeadTarget.y, 1e-3f, "the dive sinks fully");
+            Run(b, ref head, feet, 10f, x => x.State == SerpentState.CrossTelegraph && x.TelegraphProgress > 0.9f);
+            Assert.Less(head.y, a.Surface - 1.5f, "out of sight under the water");
+            Assert.Greater(Mathf.Abs(head.x - feet.x), c.crossScreenHalf, "off the screen");
+            Assert.AreEqual(Mathf.Sign(b.CrossFrom.x - feet.x), Mathf.Sign(head.x - feet.x), "on the side she will come from");
             // sweep: the head hugs the far edge, low; the tail coils up past the ledge's other edge, in open water
             b = new SerpentBrain(c, a, new Vector2(30f, 8f)) { Forced = SerpentAttack.Sweep };
             head = new Vector2(30f, 8f); b.Engage();
@@ -776,51 +765,174 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void AfterTheDive_SheRestsAtTheGolemsOwnLedge()
+        public void AfterTheCrossing_SheRestsAtTheGolemsOwnLedge()
         {
             var c = Shipped(); var a = NewArena();
             var feet = new Vector2(21f, 15f); // second step, left (x 19-23)
-            var b = new SerpentBrain(c, a, new Vector2(30f, 8f)) { Forced = SerpentAttack.Dive };
+            var b = new SerpentBrain(c, a, new Vector2(30f, 8f)) { Forced = SerpentAttack.Cross };
             var head = new Vector2(30f, 8f); b.Engage();
             Run(b, ref head, feet, 10f, x => x.State == SerpentState.Rest);
             Assert.AreEqual(SerpentState.Rest, b.State);
             bool atEdge = Mathf.Abs(b.RestAt.x - (19f - c.restOut)) < 1e-3f || Mathf.Abs(b.RestAt.x - (23f + c.restOut)) < 1e-3f;
             Assert.IsTrue(atEdge, $"rests beside the golem's ledge, at punch reach from its edge (at {b.RestAt})");
             Assert.AreEqual(15f + c.restAbove, b.RestAt.y, 1e-3f);
+            Assert.Less(b.CrossResume.y, a.Surface - 1f, "she comes back under the water");
+            Assert.Less(Mathf.Abs(b.CrossResume.x - b.RestAt.x), 4f, "beside the ledge");
+            Assert.IsFalse(a.Blocked(b.CrossResume, b.HeadClearance), "in open water");
+            Run(b, ref head, feet, 1.2f);
+            Assert.AreEqual(b.RestAt.x, head.x, 0.05f, "and reaches the edge early in the rest");
         }
 
-        // Developer report (2026-12-07): the dive seemed to always hit the golem even when it did not jump. A grounded
-        // golem anywhere on any ledge of L8 is never touched by her head or neck during the whole dive (burst, arc, entry).
-        [TestCase(10.3f, 11f)] [TestCase(13.6f, 13f)] [TestCase(15f, 13f)] [TestCase(16.4f, 13f)]
-        [TestCase(19.6f, 15f)] [TestCase(21f, 15f)] [TestCase(22.4f, 15f)]
-        [TestCase(26.6f, 17f)] [TestCase(28.5f, 17f)] [TestCase(30.4f, 17f)]
-        [TestCase(34.6f, 15f)] [TestCase(37.4f, 15f)] [TestCase(40.6f, 13f)] [TestCase(43.4f, 13f)] [TestCase(46.6f, 11f)]
-        public void Dive_NeverHurtsAGroundedGolem(float x, float y)
+        // ------------------------------------------------------------------ roadmap 0ac (2026-12-07): the crossing
+        // The body as CrystalSerpent poses it during the crossing: the head and every segment along the line, their
+        // contact boxes crossHitScale as tall. The golem: GiantController.BodySize (1.3 x 2.3 m) over its feet.
+        const float GolemW = 1.3f, GolemH = 2.3f;
+
+        static List<(float dist, float halfW, float halfH)> CrossBody(SerpentConfig c)
+        {
+            var parts = new List<(float, float, float)> { (0f, 0.55f * c.headSize, 0.35f * c.headSize * c.crossHitScale) };
+            float d = 0.55f * c.headSize;
+            for (int i = 0; i < c.segments; i++)
+            {
+                float s = c.SegmentScale(i) * c.neckSize;
+                d += c.segmentSpacing * Mathf.Lerp(1f, s / c.neckSize, 0.6f);
+                parts.Add((d, 0.45f * s, 0.4f * s * c.crossHitScale));
+            }
+            return parts;
+        }
+
+        // True if the crossing planned in b touches a golem whose feet are at feet(t), t seconds into it.
+        static bool CrossTouches(SerpentConfig c, SerpentBrain b, System.Func<float, Vector2> feet)
+        {
+            var parts = CrossBody(c);
+            for (float t = 0f; t <= b.CrossTime; t += 1f / 480f) // at its end, the tail too is off-screen and she is gone
+            {
+                var f = feet(t);
+                if (!b.CrossReaches(f)) continue;
+                float hx = b.CrossFrom.x + b.CrossDir * c.crossSpeed * Mathf.Min(t, b.CrossTime);
+                foreach (var (dist, hw, hh) in parts)
+                {
+                    float x = hx - b.CrossDir * dist, y = b.CrossFrom.y;
+                    if (Mathf.Abs(x - f.x) < hw + GolemW * 0.5f && y + hh > f.y && y - hh < f.y + GolemH) return true;
+                }
+            }
+            return false;
+        }
+
+        static SerpentBrain PlannedCross(SerpentConfig c, SerpentArena a, Vector2 feet, float headX)
+        {
+            var b = new SerpentBrain(c, a, new Vector2(headX, 8f)) { Forced = SerpentAttack.Cross };
+            var head = new Vector2(headX, 8f); b.Engage();
+            Run(b, ref head, feet, 10f, x => x.State == SerpentState.CrossTelegraph);
+            Assert.AreEqual(SerpentState.CrossTelegraph, b.State, $"a crossing at a golem at {feet}");
+            return b;
+        }
+
+        static readonly Vector2[] Standpoints =
+        {
+            new(5f, 11f), new(10.3f, 11f), new(13.6f, 13f), new(16.4f, 13f), new(21f, 15f), new(26.6f, 17f), new(28.5f, 17f),
+            new(30.4f, 17f), new(35f, 15f), new(41f, 13f), new(43.4f, 13f), new(46.6f, 11f), new(50.3f, 11f),
+        };
+
+        [Test]
+        public void Cross_AimsAtTheGolemsPlatform_AcrossTheWholeScreen()
         {
             var c = Shipped(); var a = NewArena();
-            foreach (float startX in new[] { 12f, 28.5f, 45f })
-            {
-                var b = new SerpentBrain(c, a, new Vector2(startX, 8f)) { Forced = SerpentAttack.Dive };
-                var head = new Vector2(startX, 8f); var feet = new Vector2(x, y);
-                b.Engage();
-                bool dove = false;
-                // the golem's body against the head's box (1.1 x 0.7 of headSize) and the neck's (0.9 x 0.8 of 1.5)
-                var body = new Rect(x - 0.65f, y, 1.3f, 2.3f);
-                float hw = Mathf.Max(0.55f * c.headSize, 0.45f * c.neckSize), hh = Mathf.Max(0.35f * c.headSize, 0.4f * c.neckSize);
-                for (float t = 0f; t < 12f; t += 1f / 60f)
+            foreach (var feet in Standpoints)
+                foreach (float hx in new[] { 3f, 53f })
                 {
-                    b.Tick(1f / 60f, head, feet);
-                    head = b.HeadExact ? b.HeadTarget : Vector2.MoveTowards(head, b.HeadTarget, b.HeadSpeed / 60f);
-                    if (b.State == SerpentState.DiveLeap)
-                    {
-                        dove = true;
-                        bool touch = head.x + hw > body.xMin && head.x - hw < body.xMax && head.y + hh > body.yMin && head.y - hh < body.yMax;
-                        Assert.IsFalse(touch, $"golem at ({x}, {y}), head at {head} (from {b.DiveFrom.x:F1} to {b.DiveTo.x:F1}, apex {b.DiveApex:F1})");
-                    }
-                    if (dove && b.State != SerpentState.DiveLeap) break;
+                    var b = PlannedCross(c, a, feet, hx);
+                    Assert.AreEqual(feet.y, b.CrossTop, 1e-4f, $"golem at {feet}");
+                    Assert.AreEqual(feet.y + c.crossAbove, b.CrossFrom.y, 1e-4f);
+                    Assert.AreEqual(b.CrossFrom.y, b.CrossTo.y, 1e-4f);
+                    float cam = Mathf.Clamp(feet.x, a.MinX - 1f + c.crossScreenHalf, a.MaxX + 1f - c.crossScreenHalf);
+                    Assert.GreaterOrEqual(Mathf.Abs(b.CrossFrom.x - cam), c.crossScreenHalf + 1f, $"golem at {feet}: she comes in from off-screen");
+                    Assert.GreaterOrEqual(Mathf.Abs(b.CrossTo.x - cam), c.crossScreenHalf + 1f + c.BodyLength, $"golem at {feet}: and leaves it, tail and all");
+                    Assert.Less(Mathf.Min(b.CrossFrom.x, b.CrossTo.x), feet.x); Assert.Greater(Mathf.Max(b.CrossFrom.x, b.CrossTo.x), feet.x);
+                    Assert.AreEqual(Mathf.Sign(hx - feet.x), Mathf.Sign(b.CrossFrom.x - feet.x), "the first one from the side her head is on");
                 }
-                if (b.Options(feet).Contains(SerpentAttack.Dive) || dove) Assert.IsTrue(dove || !b.Reaches(SerpentAttack.Dive, feet, head), "a dive aimed here was made");
+        }
+
+        [Test]
+        public void Cross_AlternatesTheSideSheComesFrom()
+        {
+            var c = Shipped(); var a = NewArena(); var feet = new Vector2(28.5f, 17f);
+            var b = new SerpentBrain(c, a, new Vector2(40f, 8f)) { Forced = SerpentAttack.Cross };
+            var head = new Vector2(40f, 8f); b.Engage();
+            var dirs = new List<int>();
+            for (int i = 0; i < 60 * 30 && dirs.Count < 3; i++)
+            {
+                var prev = b.State;
+                Run(b, ref head, feet, 1f / 60f);
+                if (b.State == SerpentState.CrossTelegraph && prev != SerpentState.CrossTelegraph) dirs.Add(b.CrossDir);
             }
+            Assert.AreEqual(3, dirs.Count, "she keeps crossing (forced)");
+            Assert.AreNotEqual(dirs[0], dirs[1]); Assert.AreNotEqual(dirs[1], dirs[2]);
+        }
+
+        [Test]
+        public void Cross_HitsAGroundedGolemOnThatPlatform()
+        {
+            var c = Shipped(); var a = NewArena();
+            foreach (var feet in Standpoints)
+            {
+                var b = PlannedCross(c, a, feet, 3f);
+                Assert.IsTrue(CrossTouches(c, b, _ => feet), $"a golem standing at {feet} is hit");
+            }
+        }
+
+        [Test]
+        public void Cross_ATimedJumpClearsIt()
+        {
+            var c = Shipped(); var a = NewArena();
+            var m = JsonUtility.FromJson<GiantMotorConfig>(File.ReadAllText("Assets/Nucleo/Data/giant-motor.json"));
+            float g = 2f * m.jumpHeight / (m.timeToApex * m.timeToApex), v0 = g * m.timeToApex, gf = g * m.fallGravityMult;
+            float Rise(float u) => u <= 0f ? 0f : u < m.timeToApex ? v0 * u - 0.5f * g * u * u
+                : Mathf.Max(0f, m.jumpHeight - 0.5f * gf * (u - m.timeToApex) * (u - m.timeToApex));
+            foreach (var feet in Standpoints)
+            {
+                var b = PlannedCross(c, a, feet, 3f);
+                // the jump straight up, started t0 s into the crossing: some t0 clears it, and not by a single frame
+                int clear = 0;
+                for (float t0 = 0f; t0 < b.CrossTime; t0 += 1f / 120f)
+                    if (!CrossTouches(c, b, t => new Vector2(feet.x, feet.y + Rise(t - t0)))) clear++;
+                Assert.GreaterOrEqual(clear / 120f, 0.1f, $"golem at {feet}: a timed jump clears the crossing (window {clear / 120f:F3} s)");
+            }
+        }
+
+        [Test]
+        public void Cross_NeverTouchesAGolemOnAnotherPlatform_OrOneThatDroppedOff()
+        {
+            var c = Shipped(); var a = NewArena();
+            foreach (var aim in Standpoints)
+            {
+                var b = PlannedCross(c, a, aim, 3f);
+                foreach (var other in Standpoints)
+                {
+                    if (Mathf.Abs(other.y - aim.y) < 0.1f) continue; // the same height: that one is aimed at
+                    Assert.IsFalse(CrossTouches(c, b, _ => other), $"aimed at {aim}: a golem standing at {other} is touched");
+                }
+                Assert.IsFalse(CrossTouches(c, b, _ => aim + Vector2.down * (c.crossSafeBelow + 0.05f)), $"aimed at {aim}: a golem that dropped off");
+            }
+        }
+
+        [Test]
+        public void Cross_APunchOnHerHeadAsSheComes_KnocksHerDown_StunnedTwice()
+        {
+            var c = Shipped(); var a = NewArena(); var feet = new Vector2(28.5f, 17f);
+            var b = new SerpentBrain(c, a, new Vector2(40f, 8f)) { Forced = SerpentAttack.Cross };
+            var head = new Vector2(40f, 8f); b.Engage();
+            Run(b, ref head, feet, 10f, x => x.State == SerpentState.CrossActive && Mathf.Abs(head.x - feet.x) < 2.2f);
+            Assert.AreEqual(SerpentState.CrossActive, b.State);
+            float h0 = b.Health;
+            b.Hit(c.punchDamage);
+            Assert.IsTrue(b.TryKnockDown(head), "the head is the weak point: knocked out of the crossing");
+            Run(b, ref head, feet, 3f, x => x.State == SerpentState.Stunned);
+            Assert.AreEqual(SerpentState.Stunned, b.State);
+            Assert.IsTrue(!b.KnockAfloat ? Mathf.Abs(b.KnockTo.y - (17f + c.stunAbove)) < 1e-3f : b.KnockTo.y < a.Surface + 1f, "on the crown's lip, or afloat");
+            float h1 = b.Health; b.Hit(c.punchDamage);
+            Assert.AreEqual(h1 - c.punchDamage * c.stunMult, b.Health, 1e-3f, "x2 while stunned");
+            Assert.Less(b.Health, h0);
         }
 
         [Test]

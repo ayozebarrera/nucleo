@@ -224,22 +224,28 @@ def tell_serpiente():
     return _soft(_finish(x, r, 0.15), 5500)
 
 
-def tell_serpiente_dive():
-    """Dive tell (roadmap 0t): she sinks out of sight; a run of bubbles under the lake that gathers into a boil, low
-    and wet, rising in rate to the burst. No crystal: it is all water."""
-    r = rng(24010)
-    dur = 1.2
+def tell_serpiente_cross():
+    """Crossing tell (roadmap 0ac): she has left the screen and a flash runs across it at the golem's height. A thin
+    glassy streak that runs from one side to the other (a band of air rising and passing), studded with quick crystal
+    ticks that come closer together as the light runs, then a held, trembling lithophone note until she comes."""
+    r = rng(24015)
+    dur = 1.3
     n = samples(dur)
     t = np.arange(n) / SR
-    x = np.zeros(n)
-    at = 0.0
-    while at < dur - 0.1:  # bubbles, ever closer together and higher as the boil gathers
-        k = at / dur
-        mix_at(x, _gloop(r, r.uniform(140, 220) + 260 * k, r.uniform(300, 460) + 500 * k, r.uniform(0.04, 0.08)) * r.uniform(0.25, 0.5), at)
-        at += max(0.022, r.uniform(0.07, 0.12) * (1 - 0.75 * k))
-    rumble = lp(shaped_noise(n, r, -6), 180) * env_points(n, [(0, 0), (0.3, 0.6), (dur, 1)])
-    x += rumble * 0.35 * (1 + 0.4 * np.sin(2 * np.pi * 7 * t))
-    return _soft(_finish(x, r, 0.12), 4500)
+    x = _whoosh(dur, r, [(0, 900), (0.55, 2200), (dur, 1700)], [(0, 1800), (0.55, 4200), (dur, 3200)],
+                [(0, 0), (0.12, 0.7), (0.55, 1), (0.7, 0.45), (dur, 0.6)]) * 0.45
+    at, k = 0.02, 0
+    while at < 0.6:  # the running light: ticks ever closer and brighter
+        c = modal(samples(0.06), [(r.uniform(1700, 2100) + 900 * at, 1.0, 0.012), (r.uniform(3100, 3500), 0.35, 0.008)], r,
+                  strike_noise=0.25, strike_lp=5000)
+        mix_at(x, c, at, 0.18 + 0.35 * at / 0.6)
+        at += max(0.03, 0.09 - 0.008 * k)
+        k += 1
+    held = _litho(mf(86), 0.75, r, decay=0.8, strike=0.1)  # the held glint, trembling
+    m = len(held)
+    held = held * (1 + 0.35 * np.sin(2 * np.pi * 13 * np.arange(m) / SR))
+    mix_at(x, held * 0.35, 0.55)
+    return _soft(_finish(x, r, 0.12), 5000)
 
 
 def tell_serpiente_sweep():
