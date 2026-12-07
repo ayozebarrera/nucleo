@@ -1543,7 +1543,8 @@ namespace Nucleo.World
             float k = Mathf.Clamp01(defeatT / 0.6f);
             shade.SetColor("_CrackColor", Color.Lerp(NucleoPalette.Hex("e03cb4"), warm, k));
             shade.SetFloat("_CrackGlow", 1f); shadeDark.SetColor("_CrackColor", Color.Lerp(NucleoPalette.Hex("e03cb4"), warm, k)); shadeDark.SetFloat("_CrackGlow", 1f);
-            shade.SetColor("_Emission", warm * (0.5f * k * k)); shadeDark.SetColor("_Emission", warm * (0.35f * k * k));
+            // the body stays its own dark stone: only the veins and cracks turn to warm light (no tint of the whole body)
+            shade.SetColor("_Emission", Color.black); shadeDark.SetColor("_Emission", Color.black);
             heart.SetColor("_Emission", Color.Lerp(NucleoPalette.Hex("e02cb0"), warm, k) * (1.5f + 2f * k));
             eye.SetColor("_Emission", warm * 2.5f); eyeHalo.SetColor("_Emission", warm * 1.2f);
             if (burstT < 0f)
