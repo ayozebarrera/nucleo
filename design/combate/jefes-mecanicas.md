@@ -228,8 +228,11 @@ Todo vive en `serpiente.json` (`SerpentConfig`); reglas puras en `SerpentLogic.c
 ### Rediseño: plataformeo desde arriba y un aviso por ataque (roadmap 0w y 0t, 2026-12-07)
 
 Decisión del desarrollador: el agua es de la serpiente, el gólem pelea desde arriba reaccionando a lo que ella hace, y
-cada ataque se reconoce de lejos. En L8 el gólem aún no tiene la embestida (es la recompensa): todo se esquiva con salto
-y movimiento.
+cada ataque se reconoce de lejos. Todo se esquiva con salto y movimiento solos (justo sin más); **actualización del
+desarrollador (2026-12-07):** el esquive (dash con invulnerabilidad, también en el aire) se separará de romper muros y
+llegará en G11, así que en L8 el gólem lo tendrá: cada ataque se puede esquivar también con él (atravesar la cabeza del
+barrido, salir de la lluvia de pinchos, cruzar el hueco del salto en arco). Romper muros (FUERZA) sigue siendo la
+recompensa de L8. La separación la hace otra tarea; `jefe.sh` L8 aún no lleva el esquive.
 
 1. **Sala.** Sin setas en el agua. Escalera de islotes a distancia de salto (salto 2,3 m de alto, ~5 m de largo):
    orilla (1 m) → primer escalón 3 m (x 13–16 / 40–43) → segundo 5 m (x 19–22 / 34–37) → **corona 7 m** (x 26–30);
