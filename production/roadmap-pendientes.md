@@ -6,6 +6,8 @@
 
 ## 0. Cola actual (2026-12-05, tarde)
 
+**Orden acordado (2026-12-07):** (1) dash/esquive 0o; (2) bloqueantes: 0k altares, 0n quitar crowd, 0d pisotón a jefes, 0o N2 flotando, 0j vida, 0m avisos de la serpiente a 1,5 s; (3) legibilidad: 0m cabeza y rebote, 0n pulso de pilares, 0l carga. Luego el desarrollador hace otra pasada de jefes. **Limpieza para itch (0a, 0b, 0c, 0e, 0g, 0h): NO hacer hasta que el desarrollador confirme que los jefes están bien.**
+
 0a. **Prueba de jefes del desarrollador (2026-12-07), PENDIENTE, no hacer hasta que lo pida:** LANZAR sin el poder no debe hacer nada. Ahora `GiantController.cs:330` reproduce el gesto de lanzar (la mano se mueve) aunque no se tenga LANZAR; solo la piedra comprueba el poder. Arreglo: un `Func<bool> HasLanzar` como `HasAgua`, y sin poder no hay ni gesto ni evento.
 0b. **Versión definitiva para itch (2026-12-07), PENDIENTE:** quitar del juego todo lo que sea de prototipo o desarrollo. Hay que quitar la entrada "Prototipo de movimiento" del menú de pausa (`ui.pause.prototype`, `PauseMenu.Choice.Prototype` en `ZoneGame.cs:3324`, `scene == "movimiento"` en `ZoneGame.cs:451`) y sacar la escena MovementPrototype de la build. Hay que revisar también otros textos o pantallas de desarrollo que vea el jugador: etiquetas de prueba, menús de depuración y escenas de prueba en la build.
 0c. **Opciones de control (2026-12-07), PENDIENTE:** "Clásico (Hollow Knight)" pasa a "Clásico" (`ui.options.layout.classic` en es/en). Hay que revisar que no se nombre ningún otro juego en los textos del jugador.
