@@ -572,7 +572,7 @@ namespace Nucleo.World
             foreach (var id in ArgValue("-nucleoPurified", "").Split(',', StringSplitOptions.RemoveEmptyEntries))
                 foreach (var z in zones) { var rd = z.Find(id.Trim()); if (rd != null) foreach (var f in MapRooms.CureFlags(rd)) state.SetFlag(f); }
             foreach (var f in ArgValue("-nucleoFlags", "").Split(";", StringSplitOptions.RemoveEmptyEntries)) state.SetFlag(f.Trim()); // ids contain commas
-            state.MigrateDash(); // roadmap 0ab: key sets with FUERZA or G11 beaten also hold ESQUIVE
+            if (state.Has("FUERZA")) state.Give("ESQUIVE"); // roadmap 0ab: a key set with FUERZA also dashes (ESQUIVE)
             foreach (var v in ArgValue("-nucleoVisited", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Visit(v.Trim());
             LivingLoaded();
             LivingArgs(System.Linq.Enumerable.Select(ArgValue("-nucleoPurified", "").Split(',', StringSplitOptions.RemoveEmptyEntries), x => x.Trim()));
