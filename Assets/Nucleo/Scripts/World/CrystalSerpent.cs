@@ -502,8 +502,13 @@ namespace Nucleo.World
             if (passes != null) { UpdatePasser(Time.deltaTime); return; } // behind the lake window's glass (CrystalSerpent.Passer.cs)
             if (game == null || brain == null || corpse) return;
             float dt = Time.deltaTime;
-            life += dt; flash -= dt;
+            life += dt; flash -= dt; cueT -= dt;
             if (defeatT >= 0f) { UpdateDefeat(dt); return; }
+            // "hit me now" (roadmap 0m): when the leaping head rises high enough to be knocked down, it flashes the three
+            // turquoise steps of the crystal and chimes, once per leap
+            bool air = brain.Airborne(headPos);
+            if (air && !wasAirborne) { cueT = CueTime; Sfx("serpiente_head_cue", 0.85f); Debug.Log($"[Serpent] head cue t={Time.time:F2}"); }
+            wasAirborne = air;
             if (killAt > 0f && engaged && life >= killAt) { brain.Hit(1000f); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
 
             var pp = game.PlayerPosition;
@@ -726,7 +731,20 @@ namespace Nucleo.World
             eye.SetColor("_Emission", dazed ? corrupt * (Mathf.Sin(life * 9f) > 0.3f ? 0.15f : 0.55f) : corrupt * (1.1f + 1.2f * g * flick));
             stone.SetColor("_Emission", flash > 0f ? Color.white * (flash / 0.12f) * 0.8f : Color.black);
             if (flash > 0f) crown.SetColor("_Emission", Color.white * (flash / 0.12f));
+            if (cueT > 0f)
+            {
+                // three hard steps, dark to bright (no fade, no halo): 4fd0c4, a6eedf, e8fff8
+                int i = Mathf.Clamp((int)((CueTime - cueT) / (CueTime / 3f)), 0, 2);
+                var c = NucleoPalette.Hex(CueSteps[i]);
+                crown.SetColor("_Emission", c * 1.8f);
+                eye.SetColor("_Emission", c * 1.4f);
+                stone.SetColor("_Emission", c * 0.35f);
+            }
         }
+
+        float cueT; bool wasAirborne;
+        const float CueTime = 0.36f;
+        static readonly string[] CueSteps = { "4fd0c4", "a6eedf", "e8fff8" };
 
         // ------------------------------------------------------------------ shards
         void SpitShard(Vector2 target)
