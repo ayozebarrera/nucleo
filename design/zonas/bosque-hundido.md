@@ -53,7 +53,7 @@ Al caer se tiene PURIFICAR, LIANAS y FUERZA (LEER solo si se habló con el amigo
 | **B7** Copas | 54×22 | (6,7) | Saltos de copa en copa sobre el suelo del bosque; el hueco grande solo se cruza **rebotando** en la seta de la segunda copa. Caer no mata: se vuelve a trepar por las lianas del principio. | SETAS |
 | **B8** Santuario del bosque | 40×27 | (7,7) | **Calma.** Altar: segundo recuerdo y **carga profunda**. **Descanso 2/2.** | — |
 | **B9** Raíces profundas | 50×26 | (7,10) | Se entra cayendo por el agujero de venas de B4 (se vuelve por lianas). Un **muro de venas profundas** para usar la carga otra vez justo antes de la jefa. Poza de agua turbia que baja a la Corriente (L9). | CARGA (→B10), AGUA (→L9) |
-| **B10** Guardiana del bosque | 60×24 | (8,10) | **Jefa.** Arena ancha y plana: dos tocones de 2 m y dos repisas a 5 m a las que se sube rebotando. La sala se cierra hasta vencerla. | SETAS (repisas) |
+| **B10** Guardiana del bosque | 60×24 | (8,10) | **Jefa.** Arena ancha y llana (sin tocones desde 0ad, 2026-12-07) y dos repisas a 4 m con una raíz de 2 m al lado. La sala se cierra hasta vencerla. | SETAS (repisas) |
 
 Solo hay **2 descansos** (B4 y B8). B4 está a una sala de la jefa (B4 → B9 → B10).
 
@@ -173,10 +173,11 @@ contrario que el guardián de la Grieta (enraizado, lento, en el sitio), **ella 
   **66 %** entra la fase 2 (esporas) y al **33 %** la fase 3 (salto a la repisa), sin pausa en el combate: solo un
   temblor y un bramido. Al **0 %** se tumba y, 1,2 s después, la purificación llega sola: onda limpiadora, la corteza
   queda limpia y la cornamenta florece; se abre la sala.
-- **Ataques** (telegrafiados ≥ 1,2 s, con 1,8 s de pausa entre ataques para castigarla; nunca encadena dos):
-  1. **Embestida** de lado a lado con la cornamenta baja (anticipo: rasca el suelo dos veces). Se esquiva saltando a un
-     **tocón** (2 m) o subiendo a una **repisa** rebotando.
-  2. **Raíces del suelo:** una línea de raíces brota bajo el gigante y avanza a 5,5 m/s, más despacio que la carrera del
+- **Ataques** (desde 0ad, 2026-12-07: avisos cortos de 0,6–0,75 s, pausa de 0,6–0,95 s entre ataques; desde la fase 2
+  la embestida encadena unas raíces; números en `design/combate/jefes-mecanicas.md` § B10, «Ritmo»):
+  1. **Embestida** de lado a lado con la cornamenta baja (anticipo: rasca el suelo dos veces). Se esquiva con el
+     **esquive** a través de su cuerpo o, desde la fase 2, rebotando en una seta.
+  2. **Raíces del suelo:** una línea de raíces brota bajo el gigante y avanza a 6 m/s, más despacio que la carrera del
      héroe (anticipo: el musgo se enciende magenta por donde van a salir). Se salta por encima.
   3. **Esporas:** sacude la cornamenta y suelta nubes de esporas magenta que bajan despacio y quedan un rato en el aire
      (zonas que dañan). Desde la fase 2.

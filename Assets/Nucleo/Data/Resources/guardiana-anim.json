@@ -1,0 +1,669 @@
+{
+ "_doc": "La Guardiana (B10) key poses and clips (roadmap 0ad), read by DoeAnim. A pose is offsets on her rest stance: rise/bodyX (m), pitch/neck/head/antler (degrees, positive = up/back), shake 0..1, and the four hoof targets f0..f3 (0 front-near, 1 front-far, 2 back-near, 3 back-far; x forward, y lift, m) reached by leg IK, so a hoof on the ground stays planted. Clips run 0..1 over the state they belong to (ForestGuardian picks the clock); dDeath runs in seconds. dBreath, dFlinch and dLandImpact are additive layers.",
+ "poses": [
+  {
+   "name": "dStand",
+   "pose": {}
+  },
+  {
+   "name": "dGraze",
+   "pose": {
+    "rise": -0.05,
+    "pitch": -3,
+    "neck": -52,
+    "head": 22,
+    "antler": -4,
+    "f0x": 0.1,
+    "f2x": -0.05
+   }
+  },
+  {
+   "name": "dTrot",
+   "pose": {
+    "pitch": -1,
+    "neck": -6,
+    "head": 4,
+    "antler": 4
+   }
+  },
+  {
+   "name": "dBreath",
+   "pose": {
+    "rise": 0.025,
+    "neck": 2,
+    "head": -2,
+    "antler": 1
+   }
+  },
+  {
+   "name": "dGallop",
+   "pose": {
+    "rise": -0.15,
+    "pitch": -6,
+    "bodyX": 0.15,
+    "neck": -45,
+    "head": -25,
+    "antler": -12
+   }
+  },
+  {
+   "name": "dPawUp",
+   "pose": {
+    "rise": -0.03,
+    "pitch": 3,
+    "neck": -12,
+    "head": -8,
+    "antler": -6,
+    "f0x": 0.35,
+    "f0y": 0.5
+   }
+  },
+  {
+   "name": "dPawScrape",
+   "pose": {
+    "rise": -0.06,
+    "pitch": -2,
+    "neck": -16,
+    "head": -10,
+    "antler": -8,
+    "f0x": -0.5,
+    "f0y": 0.03
+   }
+  },
+  {
+   "name": "dChargeCrouch",
+   "pose": {
+    "rise": -0.28,
+    "pitch": -8,
+    "bodyX": -0.25,
+    "neck": -48,
+    "head": -28,
+    "antler": -14,
+    "f0x": 0.15,
+    "f1x": 0.15,
+    "f2x": 0.3,
+    "f3x": 0.3
+   }
+  },
+  {
+   "name": "dSkid",
+   "pose": {
+    "rise": -0.25,
+    "pitch": 7,
+    "bodyX": 0.1,
+    "neck": -10,
+    "head": 8,
+    "antler": 8,
+    "f0x": 0.75,
+    "f1x": 0.6,
+    "f2x": 0.2,
+    "f3x": 0.1
+   }
+  },
+  {
+   "name": "dHeadShake",
+   "pose": {
+    "neck": -8,
+    "head": 12,
+    "antler": 6,
+    "shake": 1
+   }
+  },
+  {
+   "name": "dRootCoil",
+   "pose": {
+    "rise": -0.25,
+    "pitch": -4,
+    "bodyX": -0.15,
+    "neck": -20,
+    "head": -10,
+    "antler": -6,
+    "f2x": 0.25,
+    "f3x": 0.25
+   }
+  },
+  {
+   "name": "dRootRear",
+   "pose": {
+    "rise": 0.1,
+    "pitch": 30,
+    "bodyX": -0.35,
+    "neck": 18,
+    "head": -18,
+    "antler": 10,
+    "shake": 0.4,
+    "f0x": 0.6,
+    "f0y": 1.2,
+    "f1x": 0.4,
+    "f1y": 1.0,
+    "f2x": 0.35,
+    "f3x": 0.3
+   }
+  },
+  {
+   "name": "dRootStomp",
+   "pose": {
+    "rise": -0.22,
+    "pitch": -7,
+    "bodyX": 0.15,
+    "neck": -24,
+    "head": -12,
+    "antler": -8,
+    "f0x": 0.45,
+    "f1x": 0.35
+   }
+  },
+  {
+   "name": "dIntroRoar",
+   "pose": {
+    "rise": 0.1,
+    "pitch": 28,
+    "bodyX": -0.35,
+    "neck": 24,
+    "head": -26,
+    "antler": 12,
+    "shake": 1,
+    "f0x": 0.6,
+    "f0y": 1.1,
+    "f1x": 0.45,
+    "f1y": 0.9,
+    "f2x": 0.35,
+    "f3x": 0.3
+   }
+  },
+  {
+   "name": "dSporeLow",
+   "pose": {
+    "rise": -0.12,
+    "pitch": -3,
+    "neck": -28,
+    "head": -22,
+    "antler": -18,
+    "shake": 1
+   }
+  },
+  {
+   "name": "dSporeToss",
+   "pose": {
+    "rise": 0.05,
+    "pitch": 6,
+    "neck": 16,
+    "head": -24,
+    "antler": 14,
+    "shake": 0.3
+   }
+  },
+  {
+   "name": "dLeapGather",
+   "pose": {
+    "rise": -0.45,
+    "pitch": 8,
+    "bodyX": -0.3,
+    "neck": -16,
+    "head": -6,
+    "f0x": -0.1,
+    "f1x": -0.1,
+    "f2x": 0.45,
+    "f3x": 0.4
+   }
+  },
+  {
+   "name": "dLeapDip",
+   "pose": {
+    "rise": -0.62,
+    "pitch": 12,
+    "bodyX": -0.35,
+    "neck": -20,
+    "head": -4,
+    "f0x": -0.1,
+    "f1x": -0.1,
+    "f2x": 0.5,
+    "f3x": 0.45
+   }
+  },
+  {
+   "name": "dLeapPush",
+   "pose": {
+    "rise": 0.15,
+    "neck": 12,
+    "head": -8,
+    "f0x": 0.35,
+    "f0y": 0.9,
+    "f1x": 0.25,
+    "f1y": 0.8,
+    "f2x": -0.7,
+    "f2y": 0.15,
+    "f3x": -0.6,
+    "f3y": 0.1
+   }
+  },
+  {
+   "name": "dLeapTuck",
+   "pose": {
+    "neck": 4,
+    "head": -4,
+    "f0x": 0.1,
+    "f0y": 1.0,
+    "f1y": 0.9,
+    "f2x": 0.3,
+    "f2y": 0.8,
+    "f3x": 0.25,
+    "f3y": 0.7
+   }
+  },
+  {
+   "name": "dLeapReach",
+   "pose": {
+    "neck": -4,
+    "head": 6,
+    "f0x": 0.55,
+    "f0y": 0.15,
+    "f1x": 0.45,
+    "f1y": 0.3,
+    "f2x": 0.2,
+    "f2y": 0.6,
+    "f3x": 0.15,
+    "f3y": 0.5
+   }
+  },
+  {
+   "name": "dLandImpact",
+   "pose": {
+    "rise": -0.4,
+    "pitch": -6,
+    "neck": -16,
+    "head": 8,
+    "antler": 8
+   }
+  },
+  {
+   "name": "dFlinch",
+   "pose": {
+    "rise": -0.08,
+    "pitch": 5,
+    "bodyX": -0.15,
+    "neck": 12,
+    "head": 14,
+    "antler": 10
+   }
+  },
+  {
+   "name": "dStaggerBuckle",
+   "pose": {
+    "rise": -0.65,
+    "pitch": -16,
+    "bodyX": -0.1,
+    "neck": -34,
+    "head": 16,
+    "antler": 10,
+    "shake": 0.6,
+    "f0x": -0.35,
+    "f1x": -0.3
+   }
+  },
+  {
+   "name": "dStaggerRise",
+   "pose": {
+    "rise": -0.3,
+    "pitch": -6,
+    "neck": -18,
+    "head": 6,
+    "f0x": 0.1
+   }
+  },
+  {
+   "name": "dDeathRecoil",
+   "pose": {
+    "rise": 0.05,
+    "pitch": 10,
+    "bodyX": -0.2,
+    "neck": 20,
+    "head": 22,
+    "antler": 12,
+    "shake": 0.5,
+    "f0x": 0.2,
+    "f0y": 0.3
+   }
+  },
+  {
+   "name": "dDeathKnees",
+   "pose": {
+    "rise": -0.7,
+    "pitch": -18,
+    "neck": -10,
+    "head": 10,
+    "antler": 6,
+    "f0x": -0.5,
+    "f1x": -0.45
+   }
+  },
+  {
+   "name": "dDeathDown",
+   "pose": {
+    "rise": -1.2,
+    "pitch": -2,
+    "neck": -28,
+    "head": 10,
+    "f0x": -0.75,
+    "f1x": -0.7,
+    "f2x": 0.65,
+    "f3x": 0.6
+   }
+  },
+  {
+   "name": "dDeathRest",
+   "pose": {
+    "rise": -1.25,
+    "neck": -40,
+    "head": 20,
+    "antler": -4,
+    "f0x": -0.75,
+    "f1x": -0.7,
+    "f2x": 0.65,
+    "f3x": 0.6
+   }
+  }
+ ],
+ "clips": [
+  {
+   "name": "dIntro",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "dGraze",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.25,
+     "pose": "dRootCoil",
+     "ease": "out"
+    },
+    {
+     "t": 0.55,
+     "pose": "dIntroRoar",
+     "ease": "back"
+    },
+    {
+     "t": 1,
+     "pose": "dIntroRoar",
+     "ease": "linear"
+    }
+   ]
+  },
+  {
+   "name": "dChargeTell",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "dStand",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.12,
+     "pose": "dPawUp",
+     "ease": "out"
+    },
+    {
+     "t": 0.28,
+     "pose": "dPawScrape",
+     "ease": "in"
+    },
+    {
+     "t": 0.42,
+     "pose": "dPawUp",
+     "ease": "out"
+    },
+    {
+     "t": 0.56,
+     "pose": "dPawScrape",
+     "ease": "in"
+    },
+    {
+     "t": 0.78,
+     "pose": "dChargeCrouch",
+     "ease": "out"
+    },
+    {
+     "t": 1,
+     "pose": "dChargeCrouch",
+     "ease": "linear"
+    }
+   ]
+  },
+  {
+   "name": "dChargeSkid",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "dSkid",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.35,
+     "pose": "dSkid",
+     "ease": "linear"
+    },
+    {
+     "t": 0.6,
+     "pose": "dHeadShake",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.85,
+     "pose": "dHeadShake",
+     "ease": "linear"
+    },
+    {
+     "t": 1,
+     "pose": "dStand",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "dRootTell",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "dStand",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.2,
+     "pose": "dRootCoil",
+     "ease": "out"
+    },
+    {
+     "t": 0.62,
+     "pose": "dRootRear",
+     "ease": "back"
+    },
+    {
+     "t": 0.85,
+     "pose": "dRootRear",
+     "ease": "linear"
+    },
+    {
+     "t": 1,
+     "pose": "dRootStomp",
+     "ease": "in"
+    }
+   ]
+  },
+  {
+   "name": "dRootSlam",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "dRootStomp",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.35,
+     "pose": "dRootStomp",
+     "ease": "linear"
+    },
+    {
+     "t": 1,
+     "pose": "dStand",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "dSporeTell",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "dStand",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.2,
+     "pose": "dSporeLow",
+     "ease": "out"
+    },
+    {
+     "t": 0.82,
+     "pose": "dSporeLow",
+     "ease": "linear"
+    },
+    {
+     "t": 1,
+     "pose": "dSporeToss",
+     "ease": "out"
+    }
+   ]
+  },
+  {
+   "name": "dSporeBack",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "dSporeToss",
+     "ease": "inOut"
+    },
+    {
+     "t": 1,
+     "pose": "dStand",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "dLeapTell",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "dStand",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.55,
+     "pose": "dLeapGather",
+     "ease": "out"
+    },
+    {
+     "t": 0.85,
+     "pose": "dLeapDip",
+     "ease": "inOut"
+    },
+    {
+     "t": 1,
+     "pose": "dLeapDip",
+     "ease": "linear"
+    }
+   ]
+  },
+  {
+   "name": "dLeap",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "dLeapPush",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.18,
+     "pose": "dLeapPush",
+     "ease": "linear"
+    },
+    {
+     "t": 0.5,
+     "pose": "dLeapTuck",
+     "ease": "out"
+    },
+    {
+     "t": 0.78,
+     "pose": "dLeapReach",
+     "ease": "inOut"
+    },
+    {
+     "t": 1,
+     "pose": "dLeapReach",
+     "ease": "linear"
+    }
+   ]
+  },
+  {
+   "name": "dStagger",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "dStand",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.12,
+     "pose": "dStaggerBuckle",
+     "ease": "out"
+    },
+    {
+     "t": 0.7,
+     "pose": "dStaggerBuckle",
+     "ease": "linear"
+    },
+    {
+     "t": 0.88,
+     "pose": "dStaggerRise",
+     "ease": "inOut"
+    },
+    {
+     "t": 1,
+     "pose": "dStand",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "dDeath",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "dStand",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.12,
+     "pose": "dDeathRecoil",
+     "ease": "out"
+    },
+    {
+     "t": 0.45,
+     "pose": "dDeathKnees",
+     "ease": "in"
+    },
+    {
+     "t": 0.8,
+     "pose": "dDeathDown",
+     "ease": "in"
+    },
+    {
+     "t": 1.3,
+     "pose": "dDeathRest",
+     "ease": "inOut"
+    }
+   ]
+  }
+ ]
+}

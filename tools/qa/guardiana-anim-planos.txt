@@ -1,0 +1,8 @@
+# B10 Guardiana del bosque animation and pace pass (roadmap 0ad): one shot per state family, hero parked mid-arena
+# (invulnerable, no pilot), the doe forced to one attack. Hero at x 30: full-width frames (stacked ANTES over DESPUÉS) keep the whole doe
+# in view across most of the arena. tools/qa/golem-anim.sh --plan tools/qa/guardiana-anim-planos.txt --tag b10antes|b10despues
+g1-trote-embestida|B10|@S|0.3|8|-nucleoInvulnerable -nucleoBossIntro short -nucleoAt 30,3 -nucleoBossAttack charge
+g2-raices|B10|@S|0.3|7|-nucleoInvulnerable -nucleoBossIntro short -nucleoAt 30,3 -nucleoBossAttack root
+g3-fase2-esporas|B10|@S|0.3|8|-nucleoInvulnerable -nucleoBossIntro short -nucleoAt 30,3 -nucleoBossAttack spore -nucleoBossHealth 60
+g4-salto-repisa|B10|@S|0.3|11|-nucleoInvulnerable -nucleoBossIntro short -nucleoAt 30,3 -nucleoBossAttack leap -nucleoBossHealth 30
+g5-muerte|B10|@S|0.3|7|-nucleoInvulnerable -nucleoBossIntro short -nucleoAt 30,3 -nucleoBossAttack root -nucleoBossKillAt 2.2

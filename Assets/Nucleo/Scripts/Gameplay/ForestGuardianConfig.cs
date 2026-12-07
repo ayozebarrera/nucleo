@@ -29,32 +29,36 @@ namespace Nucleo.Gameplay
 
         [Header("Movement")]
         /// <summary>Trot speed (the hero runs at 6.5).</summary>
-        public float trotSpeed = 3.2f;
+        public float trotSpeed = 5f;
         /// <summary>She likes to stand this far from the hero, give or take the tolerance.</summary>
         public float keepDistance = 6f, keepTolerance = 1.5f;
-        /// <summary>Trot range: [left + margin, right - margin] (clear of ledges and mushrooms).</summary>
-        public float arenaMargin = 14f;
+        /// <summary>Trot range: [left + margin, right - margin] (clear of the 2 m root steps under the ledges).</summary>
+        public float arenaMargin = 19f;
 
         [Header("Rhythm")]
         /// <summary>Wait before the first attack and between attacks (the punish window after each recovery).</summary>
-        public float firstAttackDelay = 2.5f, attackGap = 1.8f;
+        public float firstAttackDelay = 1f, attackGap = 0.6f;
+        /// <summary>Each gap adds a random 0..jitter (s): a variable rhythm, never a metronome.</summary>
+        public float attackGapJitter = 0.35f;
+        /// <summary>From this phase on (0-based) the charge runs straight into a root wave toward the hero (a chain).</summary>
+        public int chainFromPhase = 1;
 
-        [Header("Charge (low run across the arena; stand on a stump or jump it)")]
-        public float chargeWindup = 1.4f, chargeSpeed = 11f, chargeEndMargin = 16.5f, chargeHurtHeight = 1.8f, chargeRecover = 1.3f;
+        [Header("Charge (low gallop across the arena; dash through her or bounce over on a mushroom)")]
+        public float chargeWindup = 0.75f, chargeSpeed = 14f, chargeEndMargin = 18.5f, chargeHurtHeight = 1.8f, chargeRecover = 0.9f;
         public float chargeMaxRange = 16f, chargeMinRun = 4f;
 
         [Header("Roots (a root wave along the floor; jump it)")]
-        public float rootWindup = 1.2f, rootSpeed = 5.5f, rootRecover = 1.0f;
+        public float rootWindup = 0.7f, rootSpeed = 6f, rootRecover = 0.55f;
 
         [Header("Spores (phase 1+: clouds sink and linger on marked spots; walk out)")]
         public int sporeCount = 3;
-        public float sporeWindup = 1.2f, sporeSpacing = 4f, sporeStartHeight = 5.5f, sporeFallSpeed = 1.4f, sporeHoverHeight = 1.2f;
-        public float sporeLinger = 2.5f, sporeRadius = 0.8f, sporeArm = 0.5f, sporeRecover = 0.8f;
+        public float sporeWindup = 0.7f, sporeSpacing = 4f, sporeStartHeight = 5.5f, sporeFallSpeed = 2.2f, sporeHoverHeight = 1.2f;
+        public float sporeLinger = 2.5f, sporeRadius = 0.8f, sporeArm = 0.5f, sporeRecover = 0.35f;
 
         [Header("Ledge leap and root fan (phase 2)")]
-        public float leapWindup = 1.2f, leapTime = 0.9f, leapArc = 3.5f;
+        public float leapWindup = 0.6f, leapTime = 0.7f, leapArc = 3.5f;
         public int fanBursts = 2;
-        public float fanWindup = 1.2f, fanSpacing = 3f, eruptLife = 0.6f, fanGap = 0.8f;
+        public float fanWindup = 0.75f, fanSpacing = 3f, eruptLife = 0.6f, fanGap = 0.35f;
 
         [Header("Arena mushrooms (design/combate/jefes-mecanicas.md, B10: setas sprout from phase 1 on)")]
         /// <summary>First phase (0-based: 1 = below the first threshold) in which the mushrooms sprout.</summary>

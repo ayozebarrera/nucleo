@@ -41,10 +41,11 @@ namespace Nucleo.World
     /// "Decisión de combate (2026-12-02, tarde)"): no nodes, no stuns, no purifying mid-fight. Health thresholds only
     /// unlock attacks (66 %: spores, 33 %: ledge leap). At 0 % she lies down and, after <c>defeatPurifyDelay</c>, the
     /// purification plays by itself as the closing moment (clean bark, flowers on the antlers, altar).
-    /// <para>Attacks (each telegraphed ≥ 1.1 s, each with a clear answer):</para>
+    /// <para>Attacks (short, distinct tells of 0.6-0.75 s since roadmap 0ad, each with a clear answer); key-posed animation
+    /// in <see cref="DoeAnim"/> (Resources/guardiana-anim.json): legs by IK with planted hooves, springs for follow-through.</para>
     /// <list type="bullet">
-    /// <item>Charge: paws the floor twice, a warning strip shows the run, then she runs low across the arena.
-    /// Answer: stand on a stump (her hurtbox stays below 1.8 m) or jump it.</item>
+    /// <item>Charge: paws the floor twice, a warning strip shows the run, then she gallops low across the arena.
+    /// Answer: dash through her (the dodge's i-frames), or bounce over her on a mushroom from phase 1.</item>
     /// <item>Roots: rears up, the floor glows magenta along the line, then a root wave runs along the floor (slower than
     /// the hero's run). Answer: jump.</item>
     /// <item>Spores (from 66 %): shakes the antlers; slow magenta clouds sink and linger over marked spots. Answer: walk out.</item>
@@ -62,32 +63,25 @@ namespace Nucleo.World
     {
         // ------------------------------------------------------------------ tuning: Assets/Nucleo/Data/guardian-bosque.json
         ForestGuardianConfig cfg = new();
-        const float StepProbe = 2.6f;               // she steps up onto obstacles lower than this (stumps): body geometry
+        const float StepProbe = 2.6f;               // ground probe under the hooves (the arena floor is flat since 0ad)
         const float StepRiseSpeed = 5f, StepDropSpeed = 9f;
-        const float HopMinRise = 0.35f, HopTime = 0.45f, HopArc = 0.6f;   // stepping onto a stump: a hop, not a lift
 
         // look
         const float BodyHeight = 2.15f;             // hind-hip pivot height (legs are 1.8 m)
         const float NeckBase = -30f, HeadBase = 15f;
         const float VisualZ = 0.3f;
-        const float PoseSharpness = 8f;
-        const float GaitRate = 2.2f;                // leg cycle radians per metre
-        static readonly float[] GaitOffsets = { 0f, Mathf.PI, Mathf.PI, 0f }; // trot: diagonal pairs together
+        const float BodyPivotX = -1.3f;             // the body pivots at the hind hips
+        const float HoofSole = 0.11f;               // hoof bone above the sole
+        const float TrotStride = 2.6f, GallopStride = 4.4f;   // metres per gait cycle
+        static readonly float[] TrotOffsets = { 0f, 0.5f, 0.5f, 0f };         // trot: diagonal pairs together
+        static readonly float[] GallopOffsets = { 0.55f, 0.63f, 0f, 0.08f };  // gallop: hinds push, then the fronts reach
+        // legs: 0 front-near, 1 front-far, 2 back-near, 3 back-far (near = -z, camera side); hips on the body, rest hooves
+        static readonly Vector3[] HipAt = { new(2.5f, -0.35f, -0.35f), new(2.5f, -0.35f, 0.35f), new(0.15f, -0.35f, -0.35f), new(0.15f, -0.35f, 0.35f) };
+        static readonly float[] RestFootX = { 1.28f, 1.1f, -1.08f, -1.26f };
         static readonly float[] ProbeOffsets = { -1.4f, 1.4f };              // hind and front hooves
 
         // ------------------------------------------------------------------ state
         enum State { Idle, ChargeWindup, Charging, ChargeRecover, RootWindup, SporeWindup, SporeRecover, LeapWindup, Leaping, Perched, Lying, Defeated, Staggered }
-
-        struct DoePose
-        {
-            public float rise, pitch, neck, head, gait, frontFold, backFold, shake, scrape;
-            public static DoePose Lerp(DoePose a, DoePose b, float k) => new DoePose
-            {
-                rise = Mathf.Lerp(a.rise, b.rise, k), pitch = Mathf.Lerp(a.pitch, b.pitch, k), neck = Mathf.Lerp(a.neck, b.neck, k),
-                head = Mathf.Lerp(a.head, b.head, k), gait = Mathf.Lerp(a.gait, b.gait, k), frontFold = Mathf.Lerp(a.frontFold, b.frontFold, k),
-                backFold = Mathf.Lerp(a.backFold, b.backFold, k), shake = Mathf.Lerp(a.shake, b.shake, k), scrape = Mathf.Lerp(a.scrape, b.scrape, k),
-            };
-        }
 
         ZoneGame game;
         Material bark, barkDark, corrupt, warn, clean, bloom;
@@ -95,8 +89,9 @@ namespace Nucleo.World
         Rect[] perches = new Rect[0];
 
         State st = State.Idle, leapNext;
-        float stateT, nextAttack, flash, groundOffset, gaitPhase, dustT, fanClock, leapExtra;
-        float hopT = -1f, hopFrom, hopTo;               // a hop up onto a stump (instead of rising like a lift)
+        float stateT, nextAttack, flash, groundOffset, gaitPhase, gaitW, dustT, fanClock, leapExtra, deathT;
+        float hitT = 9f, landT = 9f;                     // since the last punch / landing (flinch and impact layers)
+        bool galloping;
         // QA (captures): -nucleoBossKillAt <s> fells her s seconds after she wakes; -nucleoBossHealth <h> wakes her at h.
         float killAt = -1f, awakeT;
         bool qaHealthSet;
@@ -107,7 +102,10 @@ namespace Nucleo.World
         float chargeEndX;
         Vector3 leapFrom, leapTo;
         State lastAttack = State.Idle;
-        DoePose pose;
+        // key-posed animation (Resources/guardiana-anim.json) and its secondary motion
+        DoeAnim anim;
+        Spring1 sRise, sPitch, sBodyX, sNeck, sHead, sAntler;
+        readonly Vector2[] footS = new Vector2[4];
 
         Transform rig, body, neck, head, antlers;
         readonly Transform[] hips = new Transform[4], knees = new Transform[4], hooves = new Transform[4];
@@ -179,12 +177,13 @@ namespace Nucleo.World
             if (maxX < minX) minX = maxX = (leftX + rightX) * 0.5f;
             transform.position = new Vector3(transform.position.x, floor, 0f);
             homeX = Mathf.Clamp(transform.position.x, minX, maxX);
+            anim = DoeAnim.Load();
             BuildRig();
             var col = new GameObject("Solid");
             col.transform.SetParent(transform, false);
             solid = col.AddComponent<BoxCollider>();
             solid.isTrigger = true; // punches land, the player passes through
-            Apply(pose);
+            Apply(anim.Pose("dGraze"));
             UpdateCollider();
         }
 
@@ -201,7 +200,7 @@ namespace Nucleo.World
             Health = Mathf.Max(0f, Health - dmg);
             zg?.NotePunchLanded();
             Debug.Log($"[ForestGuardian] punched -{dmg:F2} health={Health:F2}");
-            flash = 0.12f;
+            flash = 0.12f; hitT = 0f;
             if (Health <= 0f) { Fall(); return true; }
             // From above after a mushroom bounce (jefes-mecanicas.md, B10 rule 6): she stumbles, the attack she was
             // preparing is lost.
@@ -224,7 +223,7 @@ namespace Nucleo.World
             ClearAttacks();
             game.Shake(0.25f);
             if (transform.position.y > floorY + 0.5f) StartLeap(new Vector3(Mathf.Clamp(transform.position.x, minX, maxX), floorY, 0f), State.Lying, 0f);
-            else Enter(State.Lying);
+            else { Enter(State.Lying); deathT = 0f; }
             colliderOn = false; // the body lies as scenery: it must not wall off the arena after the fight
         }
 
@@ -359,7 +358,7 @@ namespace Nucleo.World
         {
             colliderOn = true;
             // land with weight: she sinks on all four and springs back (the pose eases out of this)
-            pose.rise = -0.45f; pose.frontFold = Mathf.Max(pose.frontFold, 0.45f); pose.backFold = Mathf.Max(pose.backFold, 0.55f); pose.pitch = -6f; pose.neck = -18f;
+            landT = 0f;
             game.Shake(0.18f);
             game.Fx.Play("heavy-landing", new Vector3(transform.position.x, transform.position.y, 0f));
             Nucleo.Audio.NucleoAudio.Current?.Play("boss_slam", transform.position, 0.9f);
@@ -371,13 +370,14 @@ namespace Nucleo.World
         {
             if (game == null) return;
             float dt = Time.deltaTime;
-            stateT += dt; flash -= dt;
+            stateT += dt; flash -= dt; hitT += dt; landT += dt;
             if (Engaged && st != State.Lying && st != State.Defeated && Health > 0f) QaTick(dt);
             Vector3 player = game.PlayerPosition;
             Vector3 pos = transform.position;
-            var target = new DoePose { head = Mathf.Sin(Time.time * 1.1f) * 3f };
-            float vx = 0f;
-            bool onFloor = true, probe = false;
+            // the pose of the state: key poses on the brain's own clocks (Resources/guardiana-anim.json, roadmap 0ad)
+            DoePose target = anim.Pose("dStand");
+            float vx = 0f, extraPitch = 0f;
+            bool onFloor = true, probe = false, gallop = false, gaitOn = false;
             ReleasePendingRoots();
             TickSetas(dt);
 
@@ -387,22 +387,18 @@ namespace Nucleo.World
                 {
                     if (!Engaged)
                     {
-                        // dormant: grazes in place until the hero comes close; the intro's bellow rears her up on the
-                        // hind legs (the root attack's rise) with the antlers shaking, turned to the hero
-                        if (IntroRoar > 0f)
-                        {
-                            float rk = IntroRoar;
-                            facing = player.x >= pos.x ? 1 : -1;
-                            target.pitch = 22f * rk; target.frontFold = 0.5f * rk; target.neck = 14f * rk; target.backFold = 0.15f * rk;
-                            target.head = -12f * rk; target.shake = rk;
-                        }
+                        // dormant: grazes until the hero comes close; the intro lifts her head, gathers her and rears her
+                        // up in a bellow, turned to the hero
+                        target = IntroRoar > 0f ? anim.Sample("dIntro", IntroRoar) : anim.Pose("dGraze");
+                        if (IntroRoar > 0f) facing = player.x >= pos.x ? 1 : -1;
                         break;
                     }
                     int side = player.x >= pos.x ? 1 : -1;
                     float want = Mathf.Clamp(player.x - side * cfg.keepDistance, minX, maxX);
                     float d = want - pos.x;
-                    if (Mathf.Abs(d) > cfg.keepTolerance) { vx = Mathf.Sign(d) * cfg.trotSpeed; facing = (int)Mathf.Sign(d); target.gait = 1f; }
+                    if (Mathf.Abs(d) > cfg.keepTolerance) { vx = Mathf.Sign(d) * cfg.trotSpeed; facing = (int)Mathf.Sign(d); gaitOn = true; }
                     else facing = side;
+                    target = DoePose.Lerp(anim.Pose("dStand"), anim.Pose("dTrot"), gaitW);
                     probe = true;
                     nextAttack -= dt;
                     if (nextAttack <= 0f) ChooseAttack(player);
@@ -411,97 +407,94 @@ namespace Nucleo.World
                 case State.ChargeWindup:
                 {
                     facing = chargeDir;
-                    // two scrapes of the front hoof, then the antlers go down
-                    float s1 = Pulse(stateT, 0.1f, 0.5f), s2 = Pulse(stateT, 0.55f, 0.95f);
-                    target.scrape = Mathf.Max(s1, s2);
-                    if (Crossed(0.3f, dt) || Crossed(0.75f, dt)) Scrape();
-                    if (stateT > 0.95f) { target.neck = -45f; target.head = -25f; target.pitch = -6f; target.rise = -0.15f; }
+                    // paws the floor twice (lift, drag back), then the antlers go down and the weight goes back
+                    float u = stateT / Mathf.Max(0.01f, cfg.chargeWindup);
+                    target = anim.Sample("dChargeTell", u);
+                    if (Crossed(cfg.chargeWindup * 0.28f, dt) || Crossed(cfg.chargeWindup * 0.56f, dt)) Scrape();
                     if (stateT >= cfg.chargeWindup) { colliderOn = false; Enter(State.Charging); }
                     break;
                 }
                 case State.Charging:
                     facing = chargeDir;
                     vx = chargeDir * cfg.chargeSpeed;
-                    target.gait = 1.5f; target.neck = -45f; target.head = -25f; target.pitch = -6f; target.rise = -0.15f;
-                    if ((dustT -= dt) <= 0f) { dustT = 0.2f; game.Fx.Play("dust-poof", new Vector3(pos.x - chargeDir * 1.5f, floorY, 0f), 0.5f, chargeDir > 0); }
+                    target = anim.Pose("dGallop"); gaitOn = gallop = true;
+                    if ((dustT -= dt) <= 0f) { dustT = 0.12f; game.Fx.Play("dust-poof", new Vector3(pos.x - chargeDir * 1.5f, floorY, 0f), 0.5f, chargeDir > 0); }
                     if (game.PlayerBounds.Intersects(HurtBounds(cfg.chargeHurtHeight))) game.HurtPlayer(pos.x - chargeDir, cfg.damage);
                     break;
                 case State.ChargeRecover:
-                    target.pitch = stateT < 0.5f ? -10f : 0f; target.neck = -20f; target.head = -10f;
-                    vx = chargeDir * Mathf.Max(0f, cfg.chargeSpeed * 0.3f * (1f - stateT / 0.4f));
-                    if (stateT > 0.6f) facing = player.x >= pos.x ? 1 : -1;
-                    if (stateT >= cfg.chargeRecover) { Enter(State.Idle); nextAttack = cfg.attackGap; }
+                {
+                    // skids on braced front legs, then shakes the antlers and turns: the punish window
+                    float u = stateT / Mathf.Max(0.01f, cfg.chargeRecover);
+                    target = anim.Sample("dChargeSkid", u);
+                    vx = chargeDir * Mathf.Max(0f, cfg.chargeSpeed * 0.35f * (1f - stateT / 0.3f));
+                    if ((dustT -= dt) <= 0f && stateT < 0.3f) { dustT = 0.08f; game.Fx.Play("dust-poof", new Vector3(pos.x + chargeDir * 1.2f, floorY, 0f), 0.45f, chargeDir < 0); }
+                    if (u > 0.6f) facing = player.x >= pos.x ? 1 : -1;
+                    if (stateT >= cfg.chargeRecover)
+                    {
+                        // from the chain phase on, the charge runs straight into a root wave toward the hero
+                        if (phase >= cfg.chainFromPhase) { facing = player.x >= pos.x ? 1 : -1; windupMarks.Clear(); AddRoots(pos.x, facing); lastAttack = State.RootWindup; Enter(State.RootWindup); }
+                        else { Enter(State.Idle); nextAttack = Gap(); }
+                    }
                     break;
+                }
                 case State.RootWindup:
-                    if (stateT < cfg.rootWindup - 0.1f) { target.pitch = 22f; target.frontFold = 0.5f; target.neck = 10f; target.backFold = 0.15f; }
-                    else { target.pitch = -4f; target.neck = -15f; }
-                    if (stateT >= cfg.rootWindup + cfg.rootRecover) { Enter(State.Idle); nextAttack = cfg.attackGap; }
+                    // gathers, rears up on the hind legs, and slams both front hooves down as the wave leaves
+                    target = stateT < cfg.rootWindup
+                        ? anim.Sample("dRootTell", stateT / Mathf.Max(0.01f, cfg.rootWindup))
+                        : anim.Sample("dRootSlam", (stateT - cfg.rootWindup) / Mathf.Max(0.01f, cfg.rootRecover));
+                    if (stateT >= cfg.rootWindup + cfg.rootRecover) { Enter(State.Idle); nextAttack = Gap(); }
                     break;
                 case State.SporeWindup:
-                    target.shake = 1f; target.neck = -10f; target.head = -15f;
+                    target = anim.Sample("dSporeTell", stateT / Mathf.Max(0.01f, cfg.sporeWindup));
                     if (stateT >= cfg.sporeWindup && !sporesOut) { sporesOut = true; SpawnSpores(player.x); Enter(State.SporeRecover); }
                     break;
                 case State.SporeRecover:
-                    target.shake = Mathf.Max(0f, 1f - stateT * 2f);
-                    if (stateT >= cfg.sporeRecover) { Enter(State.Idle); nextAttack = cfg.attackGap; }
+                    target = anim.Sample("dSporeBack", stateT / Mathf.Max(0.01f, cfg.sporeRecover));
+                    if (stateT >= cfg.sporeRecover) { Enter(State.Idle); nextAttack = Gap(); }
                     break;
                 case State.LeapWindup:
                     onFloor = pos.y <= floorY + 0.5f;
                     facing = leapTo.x >= pos.x ? 1 : -1;
-                {
-                    // anticipation: she sinks onto her haunches more and more, chest up, head low and eyes on the target,
-                    // with a last quick dip just before the spring (a deer gathering itself, not a statue lifting)
-                    float w = Mathf.Clamp01(stateT / Mathf.Max(0.01f, cfg.leapWindup));
-                    float dip = Mathf.Clamp01((w - 0.8f) / 0.2f);
-                    target.rise = -0.2f - 0.3f * w - 0.15f * dip; target.pitch = 4f + 10f * w; target.frontFold = 0.2f + 0.15f * w;
-                    target.backFold = 0.35f + 0.45f * w + 0.2f * dip; target.neck = -6f - 14f * w; target.head = -6f * w; target.scrape = w < 0.6f ? Mathf.Abs(Mathf.Sin(stateT * 9f)) * 0.5f : 0f;
+                    // she sinks on her haunches with the hind hooves under her, a last dip, then springs
+                    target = anim.Sample("dLeapTell", stateT / Mathf.Max(0.01f, cfg.leapWindup));
                     if (stateT >= cfg.leapWindup) StartLeap(leapTo, leapNext, 0f);
-                }
                     break;
                 case State.Leaping:
                 {
                     onFloor = false;
                     float k = Mathf.Clamp01(stateT / cfg.leapTime);
-                    float arc = (cfg.leapArc + leapExtra) * 4f * k * (1f - k);
-                    if (Mathf.Abs(leapTo.y - leapFrom.y) < 0.5f && leapExtra <= 0f) arc *= 0.6f;
-                    var p = Vector3.Lerp(leapFrom, leapTo, k); p.y += arc;
-                    pos = p;
-                    // the body follows the flight: nose up on the way up, down on the way down (from the arc's slope), so
-                    // even a near-vertical leap to a ledge reads as a spring and not as a statue lifted straight up
                     float archH = (cfg.leapArc + leapExtra) * (Mathf.Abs(leapTo.y - leapFrom.y) < 0.5f && leapExtra <= 0f ? 0.6f : 1f);
+                    var p = Vector3.Lerp(leapFrom, leapTo, k); p.y += archH * 4f * k * (1f - k);
+                    pos = p;
+                    // push-off, tuck, reach for the ground; the body follows the arc's slope (nose up, then down)
+                    target = anim.Sample("dLeap", k);
                     float dy = (leapTo.y - leapFrom.y) + archH * 4f * (1f - 2f * k), dx = Mathf.Max(1.5f, Mathf.Abs(leapTo.x - leapFrom.x));
-                    target.pitch = Mathf.Clamp(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg * 0.7f, -30f, 38f);
-                    if (k < 0.18f)
-                    {   // push-off: hind legs straighten behind her, front legs snap up under the chest, neck reaches
-                        target.backFold = 0f; target.frontFold = 0.85f; target.neck = 12f; target.head = -8f; target.rise = 0.15f;
-                    }
-                    else if (k < 0.68f)
-                    {   // flight: legs gathered, a slight stretch of the neck towards where she lands
-                        target.backFold = 0.65f; target.frontFold = 0.75f; target.neck = 6f - 12f * (k - 0.18f) * 2f; target.head = -4f;
-                    }
-                    else
-                    {   // descent: front legs reach for the ground, hind legs still tucked, head comes up to look ahead
-                        target.frontFold = 0.05f; target.backFold = 0.55f; target.neck = -2f; target.head = 6f;
-                    }
+                    extraPitch = Mathf.Clamp(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg * 0.7f, -30f, 38f);
                     if (k >= 1f)
                     {
                         pos = leapTo; transform.position = pos;
                         Land();
                         var next = leapNext;
                         Enter(next);
-                        if (next == State.Perched) { fans = 0; fanClock = 0.4f; }
-                        if (next == State.Idle) nextAttack = cfg.attackGap;
+                        if (next == State.Lying) deathT = 0f;
+                        if (next == State.Perched) { fans = 0; fanClock = 0.25f; }
+                        if (next == State.Idle) nextAttack = Gap();
                     }
                     break;
                 }
                 case State.Perched:
+                {
                     onFloor = false;
                     facing = player.x >= pos.x ? 1 : -1;
                     fanClock -= dt;
-                    if (fanClock > cfg.eruptLife + cfg.fanGap) { target.pitch = 18f; target.frontFold = 0.4f; target.neck = 8f; }
+                    // each burst: she rears on the ledge and stamps as the roots erupt under the hero
+                    float cycle = cfg.fanWindup + cfg.eruptLife + cfg.fanGap;
+                    float since = fans > 0 ? cycle - fanClock : -1f;
+                    if (since >= 0f && since < cfg.fanWindup) target = anim.Sample("dRootTell", since / Mathf.Max(0.01f, cfg.fanWindup));
+                    else if (since >= cfg.fanWindup) target = anim.Sample("dRootSlam", (since - cfg.fanWindup) / Mathf.Max(0.01f, cfg.eruptLife + cfg.fanGap));
                     if (fanClock <= 0f)
                     {
-                        if (fans < cfg.fanBursts) { SpawnFan(player.x); fans++; fanClock = cfg.fanWindup + cfg.eruptLife + cfg.fanGap; }
+                        if (fans < cfg.fanBursts) { SpawnFan(player.x); fans++; fanClock = cycle; }
                         else
                         {
                             var to = new Vector3(Mathf.Clamp(player.x, minX, maxX), floorY, 0f);
@@ -510,20 +503,19 @@ namespace Nucleo.World
                         }
                     }
                     break;
-                case State.Staggered:
-                {
-                    // the front legs buckle, the head drops, the antlers shake: the punish window the bounce earned
-                    float sk = Mathf.Clamp01(stateT / 0.15f) * (1f - Mathf.Clamp01((stateT - cfg.staggerTime + 0.3f) / 0.3f));
-                    target.rise = -0.45f * sk; target.frontFold = 0.7f * sk; target.pitch = -14f * sk; target.neck = -35f * sk; target.head = 15f * sk; target.shake = 0.6f * sk;
-                    if (stateT >= cfg.staggerTime) { Enter(State.Idle); nextAttack = cfg.attackGap; }
-                    break;
                 }
+                case State.Staggered:
+                    // the front legs buckle, the head drops, the antlers shake: the punish window the bounce earned
+                    target = anim.Sample("dStagger", stateT / Mathf.Max(0.01f, cfg.staggerTime));
+                    if (stateT >= cfg.staggerTime) { Enter(State.Idle); nextAttack = Gap(); }
+                    break;
                 case State.Lying:
                     if (stateT >= cfg.defeatPurifyDelay) Purify();
                     goto case State.Defeated;
                 case State.Defeated:
-                    target.rise = -1.25f; target.frontFold = 1f; target.backFold = 1f; target.neck = -30f; target.head = 10f;
-                    if (st == State.Defeated || stateT > 0.6f) { target.neck = -40f; target.head = 20f; }
+                    // recoils, the front knees give, she sinks onto her side with the legs folded under her (full size)
+                    deathT += dt;
+                    target = anim.Sample("dDeath", deathT);
                     break;
             }
 
@@ -542,42 +534,25 @@ namespace Nucleo.World
                 float hind = 0f, front = 0f;
                 if (probe) GroundHeights(pos.x, out hind, out front);
                 float want = Mathf.Max(hind, front);
-                if (hopT < 0f && want - groundOffset > HopMinRise)
-                {   // a real step up: she hops onto it (gather, spring, tuck, land), never a straight lift
-                    hopT = 0f; hopFrom = groundOffset; hopTo = want;
-                }
-                if (hopT >= 0f)
-                {
-                    hopT += dt;
-                    float k = Mathf.Clamp01(hopT / HopTime);
-                    float lift = HopArc + (hopTo - hopFrom) * 0.35f;
-                    groundOffset = Mathf.Lerp(hopFrom, hopTo, Mathf.SmoothStep(0f, 1f, k)) + lift * 4f * k * (1f - k);
-                    if (k < 0.2f) { target.backFold = 0.75f; target.frontFold = 0.3f; target.rise = -0.25f; target.pitch += 8f; }
-                    else if (k < 0.75f) { target.backFold = 0.55f; target.frontFold = 0.8f; target.pitch += 16f * (1f - (k - 0.2f) / 0.55f) - 4f; target.neck = 8f; target.gait = 0f; }
-                    else { target.frontFold = 0.1f; target.backFold = 0.45f; target.pitch -= 6f; target.gait = 0f; }
-                    if (k >= 1f) { hopT = -1f; groundOffset = hopTo; pose.rise = -0.22f; game.Fx.Play("dust-poof", new Vector3(pos.x, floorY + hopTo, 0f), 0.6f, facing < 0); }
-                }
-                else
-                {
-                    // down a step: quick, like a drop; small bumps: follow them
-                    groundOffset = Mathf.MoveTowards(groundOffset, want, (want < groundOffset ? StepDropSpeed : StepRiseSpeed) * dt);
-                    // on uneven ground the body tilts with it: front hooves higher, chest up
-                    if (probe) target.pitch += Mathf.Clamp(Mathf.Atan2(front - hind, ProbeOffsets[1] - ProbeOffsets[0]) * Mathf.Rad2Deg, -22f, 22f);
-                }
+                groundOffset = Mathf.MoveTowards(groundOffset, want, (want < groundOffset ? StepDropSpeed : StepRiseSpeed) * dt);
+                if (probe) extraPitch += Mathf.Clamp(Mathf.Atan2(front - hind, ProbeOffsets[1] - ProbeOffsets[0]) * Mathf.Rad2Deg, -22f, 22f);
                 pos.y = floorY + groundOffset;
             }
-            else { groundOffset = 0f; hopT = -1f; }
+            else groundOffset = 0f;
             pos.z = 0f;
+            float moved = Mathf.Abs(pos.x - transform.position.x);
             transform.position = pos;
 
-            // pose
-            if (flash > 0f) target.pitch += 5f;
-            pose = DoePose.Lerp(pose, target, 1f - Mathf.Exp(-(st == State.Leaping ? PoseSharpness * 2f : PoseSharpness) * dt));
-            gaitPhase += Mathf.Abs(vx) * GaitRate * dt;
-            Apply(pose);
-
+            // gait: trot or gallop, hooves planted (the cycle advances by the distance covered)
+            gaitW = Mathf.MoveTowards(gaitW, gaitOn ? 1f : 0f, dt / 0.12f);
+            galloping = gallop || (galloping && gaitOn);
+            gaitPhase += moved / (galloping ? GallopStride : TrotStride);
+            target.pitch += extraPitch;
+            Pose(target, dt);
             UpdateCollider();
         }
+
+        float Gap() => cfg.attackGap + Random.Range(0f, Mathf.Max(0f, cfg.attackGapJitter));
 
         bool Crossed(float mark, float dt) => stateT >= mark && stateT - dt < mark;
 
@@ -594,7 +569,6 @@ namespace Nucleo.World
             awakeT += dt;
             if (killAt > 0f && awakeT >= killAt) { Health = 0f; Fall(); }
         }
-        static float Pulse(float t, float a, float b) => t < a || t > b ? 0f : Mathf.Sin((t - a) / (b - a) * Mathf.PI);
 
         void Scrape()
         {
@@ -604,7 +578,7 @@ namespace Nucleo.World
             game.Shake(0.04f);
         }
 
-        // Height (above the floor) of whatever she would stand on: lets her hop onto stumps while trotting.
+        // Height (above the floor) of whatever she would stand on: follows any step under her hooves (the arena floor is flat).
         // ground under the hind and the front hooves (relative to the floor), in world x order: hind is behind her
         void GroundHeights(float x, out float hind, out float front)
         {
@@ -749,7 +723,7 @@ namespace Nucleo.World
             return b;
         }
 
-        // Body + head, cut to `height` above her feet (the charge passes under a hero on a stump).
+        // Body + head, cut to `height` above her feet (the charge passes under a hero above it).
         Bounds HurtBounds(float height)
         {
             var b = RawBodyBounds();
@@ -769,28 +743,72 @@ namespace Nucleo.World
             solid.size = new Vector3(b.size.x * 0.9f, b.size.y * 0.9f, 3f);
         }
 
+        // Springs (secondary motion: quick, with a little follow-through), the gait, the hit and landing layers, then the
+        // bones. Body springs settle in about 0.1 s: no snaps, no floaty easing.
+        void Pose(DoePose target, float dt)
+        {
+            var p = target;
+            if (Engaged && st == State.Idle)
+            {   // breathing and a gaze that follows the hero's height
+                float b = Mathf.Sin(Time.time * 2.4f);
+                p = DoePose.Add(p, anim.Pose("dBreath"), b * (1f - gaitW));
+                float look = Mathf.Clamp((game.PlayerPosition.y - transform.position.y - 1f) * 4f, -12f, 16f);
+                p.head -= look * 0.5f; p.neck += look * 0.5f;
+            }
+            p.rise = sRise.Step(p.rise, 7f, 0.55f, dt);
+            p.pitch = sPitch.Step(p.pitch, 6f, 0.6f, dt);
+            p.bodyX = sBodyX.Step(p.bodyX, 6f, 0.7f, dt);
+            p.neck = sNeck.Step(p.neck, 5f, 0.55f, dt);
+            p.head = sHead.Step(p.head, 6f, 0.4f, dt) - Mathf.Clamp(sNeck.v * 0.04f, -14f, 14f);   // the head lags the neck
+            p.antler = sAntler.Step(p.antler, 4.5f, 0.35f, dt) - Mathf.Clamp((sNeck.v + sHead.v) * 0.05f, -18f, 18f);
+            for (int i = 0; i < 4; i++)
+            {
+                var f = target.Foot(i);
+                footS[i] += (f - footS[i]) * (1f - Mathf.Exp(-22f * dt));
+                p.SetFoot(i, footS[i]);
+            }
+
+            // gait layer
+            if (gaitW > 0f)
+            {
+                float stride = galloping ? GallopStride : TrotStride, duty = galloping ? 0.38f : 0.55f, lift = galloping ? 0.6f : 0.38f;
+                var offs = galloping ? GallopOffsets : TrotOffsets;
+                for (int i = 0; i < 4; i++) p.SetFoot(i, p.Foot(i) + gaitW * DoeAnim.GaitFoot(gaitPhase + offs[i], duty, stride, lift));
+                float c = gaitPhase * Mathf.PI * 2f;
+                if (galloping) { p.rise += gaitW * 0.12f * Mathf.Sin(c); p.pitch += gaitW * 6f * Mathf.Sin(c + 1f); p.neck -= gaitW * 8f * Mathf.Sin(c + 1f); }
+                else { p.rise -= gaitW * 0.05f * Mathf.Cos(2f * c); p.pitch += gaitW * 1.5f * Mathf.Sin(2f * c); p.neck += gaitW * 3f * Mathf.Cos(2f * c); }
+            }
+
+            // a punch lands: she flinches back from it; a landing: she sinks on all four and springs back
+            p = DoePose.Add(p, anim.Pose("dFlinch"), DoeAnim.Pulse(hitT, 0.05f, 0.28f));
+            p = DoePose.Add(p, anim.Pose("dLandImpact"), DoeAnim.Pulse(landT, 0.05f, 0.4f));
+            if (flash > 0f) p.shake = Mathf.Max(p.shake, 0.5f);
+            Apply(p);
+        }
+
         void Apply(DoePose p)
         {
             rig.localScale = new Vector3(facing, 1f, 1f);
-            float bob = Mathf.Abs(Mathf.Sin(gaitPhase * 2f)) * 0.08f * Mathf.Clamp01(p.gait);
-            rig.localPosition = new Vector3(0f, p.rise + bob, VisualZ);
+            rig.localPosition = new Vector3(0f, p.rise, VisualZ);
+            body.localPosition = new Vector3(BodyPivotX + p.bodyX, BodyHeight, 0f);
             body.localRotation = Quaternion.Euler(0f, 0f, p.pitch);
             neck.localRotation = Quaternion.Euler(0f, 0f, NeckBase + p.neck);
             head.localRotation = Quaternion.Euler(0f, 0f, HeadBase + p.head);
-            antlers.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 30f) * p.shake * 8f, 0f, Mathf.Sin(Time.time * 23f) * p.shake * 10f);
+            antlers.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 30f) * p.shake * 6f, 0f, p.antler + Mathf.Sin(Time.time * 23f) * p.shake * 8f);
+            // legs by IK in rig space: hooves on their targets (on the ground they stay put), knees forward in front,
+            // hocks back behind; hooves level on the ground, toes down when lifted
+            var pivot = new Vector2(BodyPivotX + p.bodyX, BodyHeight);
+            var rot = Quaternion.Euler(0f, 0f, p.pitch);
             for (int i = 0; i < 4; i++)
             {
-                bool front = i < 2;
-                float ph = gaitPhase + GaitOffsets[i];
-                float swing = Mathf.Sin(ph) * 30f * p.gait;
-                float bend = Mathf.Max(0f, Mathf.Sin(ph + 1f)) * 40f * p.gait;
-                float fold = front ? p.frontFold : p.backFold;
-                float hip = swing + fold * (front ? 10f : 70f);
-                float knee = (front ? -bend : bend) + fold * (front ? -95f : -150f);
-                if (!front) hip -= p.pitch * 0.8f;          // hind legs stay under her when she rears
-                if (i == 0) { hip -= p.scrape * 35f; knee -= p.scrape * 30f; }
-                hips[i].localRotation = Quaternion.Euler(0f, 0f, hip);
+                var hip = pivot + (Vector2)(rot * HipAt[i]);
+                var f = p.Foot(i);
+                var foot = new Vector2(RestFootX[i] + f.x, HoofSole + Mathf.Max(0f, f.y) - p.rise);
+                DoeAnim.LegIK(hip, foot, i < 2, out float thigh, out float knee);
+                hips[i].localRotation = Quaternion.Euler(0f, 0f, thigh - p.pitch);
                 knees[i].localRotation = Quaternion.Euler(0f, 0f, knee);
+                float curl = -Mathf.Clamp01(f.y / 0.4f) * 35f;
+                hooves[i].localRotation = Quaternion.Euler(0f, 0f, -(thigh + knee) + curl);
             }
         }
 
@@ -819,7 +837,7 @@ namespace Nucleo.World
         void BuildRig()
         {
             rig = Bone("DoeRig", transform, new Vector3(0f, 0f, VisualZ));
-            body = Bone("Body", rig, new Vector3(-1.3f, BodyHeight, 0f));                 // pivot at the hind hips
+            body = Bone("Body", rig, new Vector3(BodyPivotX, BodyHeight, 0f));                 // pivot at the hind hips
             torso = Part(body, ProcMesh.Rock(901, new Vector3(3.4f, 1.35f, 1.3f), 1, 0.2f), bark, new Vector3(1.3f, 0.1f, 0f));
             haunch = Part(body, ProcMesh.Rock(902, new Vector3(1.5f, 1.5f, 1.4f), 1, 0.22f), bark, new Vector3(0.2f, 0.15f, 0f));
             chest = Part(body, ProcMesh.Rock(903, new Vector3(1.6f, 1.7f, 1.4f), 1, 0.22f), bark, new Vector3(2.5f, 0.05f, 0f));
@@ -855,10 +873,9 @@ namespace Nucleo.World
             }
 
             // legs: hip → thigh → knee → shin → hoof. 0 front-near, 1 front-far, 2 back-near, 3 back-far (near = -z, camera side)
-            Vector3[] hipAt = { new(2.5f, -0.35f, -0.35f), new(2.5f, -0.35f, 0.35f), new(0.15f, -0.35f, -0.35f), new(0.15f, -0.35f, 0.35f) };
             for (int i = 0; i < 4; i++)
             {
-                hips[i] = Bone("Hip" + i, body, hipAt[i]);
+                hips[i] = Bone("Hip" + i, body, HipAt[i]);
                 Part(hips[i], ProcMesh.Rock(960 + i, new Vector3(0.45f, 1.0f, 0.45f), 1, 0.18f), i < 2 ? bark : barkDark, new Vector3(0f, -0.45f, 0f));
                 knees[i] = Bone("Knee" + i, hips[i], new Vector3(0f, -0.9f, 0f));
                 Part(knees[i], ProcMesh.Rock(970 + i, new Vector3(0.28f, 0.95f, 0.28f), 1, 0.15f), barkDark, new Vector3(0f, -0.42f, 0f));
