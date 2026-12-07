@@ -316,7 +316,7 @@ original con `tools/art/blender/frog_clips.py` (ver `Assets/Art/CREDITS.md`).
    no está derecha, y se lee como un resbalón, no como un giro) y patalea
    panza arriba `slipTime` 1,6 s. Ese charco se gasta. El pisotón que resbala no levanta olas (el charco se come el
    golpe), aunque el golpe sigue doliendo si el gólem está debajo. Tumbada, los puñetazos hacen
-   `slipDamageMult` ×2 y caben `slipHits` 4 (más que los 2 de la ventana normal); con el cuarto se levanta.
+   `slipDamageMult` ×2 y `slipHits` 0: sin tope de golpes, se levanta al acabar `slipTime` (roadmap 0aa: pegar rápido nunca se castiga).
 8. **Fase 2 (≤ 50 % de vida).** Croa hinchando el buche `phaseShiftTime` 1,4 s (los puñetazos rebotan); después avisos
    ×0,85 (nunca por debajo de 0,4 s) y agachadas, caídas y pausas ×0,7; cadenas más largas; tres bolas.
 
@@ -334,7 +334,7 @@ original con `tools/art/blender/frog_clips.py` (ver `Assets/Art/CREDITS.md`).
 | `waveHeight` | 0,6 m | el salto del gólem (2,3 m) la libra de sobra |
 | `spitTelegraph` / `spitFlight` | 0,5 / 0,7 s | la bola en el aire es su propio aviso |
 | `puddleTime` / `puddleTimePhase2` | 7 / 9 s | da tiempo a cebar uno o dos pisotones |
-| `slipTime` / `slipDamageMult` / `slipHits` | 1,6 s / ×2 / 4 | el premio grande: generoso a propósito |
+| `slipTime` / `slipDamageMult` / `slipHits` | 1,6 s / ×2 / 0 (sin tope) | el premio grande: generoso a propósito |
 
 ### Casos límite
 
@@ -449,6 +449,21 @@ embestida le da: destello, retroceso, de 5 a 3 corazones; 2: la salta limpia; 3:
 ×2 bajan su barra; luego sale trepando), `fase2.mp4` (fase 2: escarbado más corto y embestida encadenada de vuelta, las dos
 saltadas), `crisol-fotogramas.png` y `embestida-fotogramas.png` (a tamaño real).
 
+### Arriba no hay sitio seguro, y el crisol colgado (roadmap 0r, opción B, 2026-12-07)
+
+- **Fuera de su suelo** (pies del gólem más de `highAbove` 2,5 m sobre su suelo durante 0,35 s: pasarela o lianas; o
+  dentro de un crisol hundido) su único ataque es la **lluvia de escoria**: un mazazo que suelta `rainCount` 3 terrones
+  (`rainSpacing` 2,4 m) centrados en el gólem, con el aviso de siempre (`slagWarn` 1 s). Caen sobre lo que haya bajo el
+  gólem (pasarela, crisol o suelo). Nunca repite un ataque de suelo que no llega.
+- **El crisol colgado:** cuelga del techo a la derecha de la pasarela (`hangX` 40, vierte en 38–42). Una cadena tensa
+  va de su borde a una argolla al final de la pasarela (`hangChainX/Y` 36,3 / 10,4), que brilla cuando se puede soltar.
+  Un puñetazo a la argolla lo vuelca: `hangTip` 0,45 s después la escoria llega al suelo. Si el Capataz está debajo se
+  quema donde está, igual que en un crisol del suelo (`burnStun` 1,5 s, golpes ×2). Si no, queda un charco que quema
+  `hangPuddle` 5 s (1 corazón) y el crisol tarda `hangRefill` 14 s (fase 2: 10) en volver a llenarse. Aviso de la zona:
+  su sombra en el suelo y goteo de escoria mientras está lleno; chorro al volcar. Se le atrae: andando hacia el gólem se
+  para a `keepDistance` 4,5 m, así que con el gólem al final de la pasarela y el Capataz llegando por la derecha queda
+  bajo el crisol. Pruebas: `ForemanLogicTests` (lluvia, sitios quietos, crisol colgado).
+
 ### Pendiente de comprobar (F6)
 
 - Sensación a mano (solo pruebas, pilotos y grabaciones). Sonidos: se reutilizan clips existentes (`lava_bubble_*`,
@@ -536,8 +551,8 @@ habilidad (el ovillo del pisotón, la embestida, el golpe de purificar), con ant
    fuera, a los dos lados, hasta `mimicPurifyReach` 5 m de su cuerpo (`mimicPurifySpeed` 22 m/s, `mimicPurifyHeight`
    1,4 m, `mimicPurifyActive` 0,3 s cada uno). **Se sale** corriendo en el aviso (o se salta). Luego se queda con los
    puños clavados `mimicPurifyExposed` 1,6 s.
-9. **Castigo.** Tras cada copia la ventana da `mimicWindowHits` 3 puñetazos útiles (la normal da 2) y su respuesta de
-   "pegado a él" (CrowdGuard) no salta en ella. Al tercero se recompone, como siempre.
+9. **Castigo.** Tras cada copia la ventana no tiene tope de golpes (`mimicWindowHits` 0, roadmap 0aa: la Sombra no bloquea nunca) y su respuesta de
+   "pegado a él" (CrowdGuard) no salta en ella. Dura su tiempo de exposición.
 10. **Sin halos ni anillos.** Todo lo copiado es violeta de la corrupción (cristales, mancha, olas, polvo); el único
     ámbar es la luz robada en la lectura y el cristal devuelto. Las chispas del cristal devuelto son trozos, no anillos.
 

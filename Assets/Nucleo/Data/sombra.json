@@ -37,7 +37,7 @@
 
   "_mimic": "jefes-mecanicas.md N2, la copia: in phase 3 the 2nd attack and every 3rd after it copies the golem's last combat ability (Glifos, Lianas, Trepar, Setas fall back to the one before; none yet: mimicDefault)",
   "mimicPhase": 3, "mimicFirst": 2, "mimicEvery": 3, "mimicDefault": "Stomp",
-  "mimicRead": 0.3, "mimicWindowHits": 3,
+  "mimicRead": 0.3, "mimicWindowHits": 0,
   "mimicStompTelegraph": 0.35, "mimicStompRise": 0.42, "mimicStompHang": 0.14, "mimicStompDrop": 0.16, "mimicStompApex": 6.0,
   "mimicWaveSpeed": 10, "mimicWaveHeight": 1.1, "mimicWaveWidth": 1.1, "mimicWaveRange": 30, "mimicStompExposed": 1.6,
   "_mimicCharge": "rule 6: a short aimed shoulder lunge at full size along a crack in the floor; leave the line, or meet it with your own embestida (the clash)",
@@ -78,8 +78,8 @@
              "warnSound": "tell_sombra_stomp", "burstSound": "sombra_stomp", "warnVolume": 0.7, "burstVolume": 0.7,
              "braced": true, "deflectSound": "ultimo_shield", "deflectVolume": 0.5 },
 
-  "_rhythm": "jefes-ritmo: windowHits useful punches per punish window, then he pulls himself together; phase shifts clang off",
-  "rhythm": { "windowHits": 2, "shiftBraced": true, "guardWhenSpent": true },
+  "_rhythm": "roadmap 0aa (developer, 2026-12-07): this boss never blocks; no cap on punches per window (0), nothing clangs when you hit fast, phase shifts take damage too. Only the Centinela (shield) caps its window",
+  "rhythm": { "windowHits": 0, "shiftBraced": false, "guardWhenSpent": false },
   "seed": 20261205,
   "_p10": "salas-repetitivas.md P10: the three slabs over N2's pit break on the shift into floorBreakPhase; the open pit burns",
   "floorBreakPhase": 3, "pitLeapApex": 2.6, "pitHearts": 1, "pitHeat": 1.2, "slabsSound": "hatch_break", "slabsVolume": 1,

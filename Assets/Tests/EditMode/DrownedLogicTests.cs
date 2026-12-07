@@ -63,7 +63,7 @@ namespace Nucleo.Tests
             var c = Shipped();
             Assert.GreaterOrEqual(c.stompRecover, 1f);
             Assert.GreaterOrEqual(c.slipTime, 1.5f, "the slip is the big opening");
-            Assert.GreaterOrEqual(c.slipHits, c.rhythm.windowHits * 2);
+            Assert.AreEqual(0, c.slipHits, "roadmap 0aa: no punch cap, the slip lasts its whole time");
             Assert.Less(c.waveHeight, new GiantMotorConfig().jumpHeight * 0.6f, "the hero clears the waves with a jump");
             Assert.LessOrEqual(c.poiseMax, 0.5f, "SPEED: little idle between moves");
             Assert.LessOrEqual(c.hopCrouchMax + DrownedRules.AirTime(c.hopHeightMax, c.gravity) + c.hopLandMax, 1f, "a hop is quick");
@@ -241,9 +241,9 @@ namespace Nucleo.Tests
             float h = b.Health;
             Assert.IsTrue(b.Hit(1f, out _));
             Assert.AreEqual(h - c.slipDamageMult, b.Health, 1e-4f, "punches do double damage on her back");
-            for (int i = 1; i < c.slipHits; i++) Assert.IsTrue(b.Hit(1f, out _));
-            Assert.AreEqual(1, recomposed, "the last punch of the slip: she scrambles up");
-            Assert.AreEqual(DrownedState.Wade, b.State);
+            for (int i = 1; i < 8; i++) Assert.IsTrue(b.Hit(1f, out _));
+            Assert.AreEqual(0, recomposed, "roadmap 0aa: hitting fast never ends the slip");
+            Assert.AreEqual(DrownedState.Slipped, b.State);
         }
 
         [Test]
@@ -291,11 +291,31 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void Options_NeverRepeat_AndTheSpitNeedsDistance()
+        public void HeroStuckToHer_SheStillSpitsOften_FromAHopBack()
+        {
+            // roadmap 0q: she spat only 1–2 times a fight because the spit needed the golem 4 m away
+            var c = Shipped();
+            var b = Brain(c, 22f); b.Engage();
+            int spits = 0, attacks = 0;
+            DrownedState prev = b.State;
+            for (float t = 0f; t < 60f; t += Dt)
+            {
+                float hero = Mathf.Clamp(b.X + 1.5f, ArenaMin + 1f, ArenaMax - 1f); // glued to her
+                b.Tick(Dt, hero);
+                if (b.State != prev && b.State is DrownedState.StompTelegraph or DrownedState.SpitTelegraph) attacks++;
+                if (b.State != prev && b.State == DrownedState.SpitTelegraph) spits++;
+                prev = b.State;
+            }
+            Assert.GreaterOrEqual(attacks, 10);
+            Assert.GreaterOrEqual(spits, attacks / 3, $"she spits often ({spits} of {attacks})");
+        }
+
+        [Test]
+        public void Options_NeverRepeat_AndTheSpitIsAlwaysOpen()
         {
             var c = Shipped();
             var b = Brain(c, 20f); b.Engage();
-            CollectionAssert.AreEquivalent(new[] { DrownedAttack.Stomp }, b.Options(21f), "close: no spit");
+            CollectionAssert.AreEquivalent(new[] { DrownedAttack.Stomp, DrownedAttack.Spit }, b.Options(21f), "close: she hops back to spit (roadmap 0q)");
             CollectionAssert.AreEquivalent(new[] { DrownedAttack.Stomp, DrownedAttack.Spit }, b.Options(30f));
             var seen = new List<DrownedAttack>();
             DrownedState prev = b.State;

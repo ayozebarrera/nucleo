@@ -57,11 +57,15 @@ namespace Nucleo.Tests
         [Test]
         public void ShippedConfigs_CapTheirWindows_AndBraceTheirShifts()
         {
-            foreach (var r in new[] { Warden().rhythm, Drowned().rhythm, Shadow().rhythm })
+            var w = Warden().rhythm; // roadmap 0x: only the Centinela blocks (he has a shield), after 4 punches
+            Assert.AreEqual(4, w.windowHits);
+            Assert.IsTrue(w.shiftBraced);
+            Assert.IsTrue(w.guardWhenSpent);
+            foreach (var r in new[] { Drowned().rhythm, Shadow().rhythm }) // roadmap 0aa: they never block hitting fast
             {
-                Assert.AreEqual(2, r.windowHits);
-                Assert.IsTrue(r.shiftBraced);
-                Assert.IsTrue(r.guardWhenSpent);
+                Assert.AreEqual(0, r.windowHits);
+                Assert.IsFalse(r.shiftBraced);
+                Assert.IsFalse(r.guardWhenSpent);
             }
             Assert.AreEqual(1.4f, Drowned().phaseShiftTime, 1e-4f);
         }
@@ -71,7 +75,7 @@ namespace Nucleo.Tests
         public void Warden_WindowEndsOnTheThirdPunch()
         {
             var c = Warden();
-            c.rhythm.windowHits = 3; // the rule, not the shipped number (checked above)
+            c.rhythm.windowHits = 3; c.rhythm.guardWhenSpent = true; // the rule, not the shipped numbers (checked above)
             var b = WardenBrain(c); b.Forced = WardenAttack.BeamLow; b.Engage();
             int recomposed = 0; b.Recomposed += () => recomposed++;
             Run(() => b.State == WardenState.BeamRecover, () => b.Tick(Dt, 35f));
@@ -87,7 +91,7 @@ namespace Nucleo.Tests
         public void Warden_TheWalkAfterAWindow_IsTheSameWindow_ThenHeIsComposedUntilHisNextTelegraph()
         {
             var c = Warden();
-            c.rhythm.windowHits = 3; // the rule, not the shipped number (checked above)
+            c.rhythm.windowHits = 3; c.rhythm.guardWhenSpent = true; // the rule, not the shipped numbers (checked above)
             var b = WardenBrain(c); b.Forced = WardenAttack.BeamLow; b.Engage();
             Run(() => b.State == WardenState.BeamRecover, () => b.Tick(Dt, 35f));
             b.Hit(1f);
@@ -140,7 +144,7 @@ namespace Nucleo.Tests
         public void Drowned_WindowEndsOnTheThirdPunch()
         {
             var c = Drowned();
-            c.rhythm.windowHits = 3; // the rule, not the shipped number (checked above)
+            c.rhythm.windowHits = 3; c.rhythm.guardWhenSpent = true; // the rule, not the shipped numbers (checked above)
             var b = DrownedBrain(c); b.Forced = DrownedAttack.Spit; b.Engage();
             int recomposed = 0; b.Recomposed += () => recomposed++;
             Run(() => b.State == DrownedState.SpitRecover, () => b.Tick(Dt, 32f));
@@ -155,6 +159,7 @@ namespace Nucleo.Tests
         public void Drowned_Phase2_OverflowsOnce_AndTheOverflowClangs()
         {
             var c = Drowned();
+            c.rhythm.shiftBraced = true; // the rule, not the shipped setting (she no longer braces: roadmap 0aa)
             var b = DrownedBrain(c); b.Forced = DrownedAttack.Spit; b.Engage();
             int shifts = 0; b.PhaseShifted += () => shifts++;
             b.SetHealth(c.phase2Health + 1f);
@@ -181,12 +186,25 @@ namespace Nucleo.Tests
             Assert.AreEqual(DrownedState.Overflow, b.State);
         }
 
+        [Test]
+        public void ShippedDrownedAndShadow_NeverClang_HoweverFastYouHit()
+        {
+            var d = DrownedBrain(Drowned()); d.Forced = DrownedAttack.Spit; d.Engage();
+            Run(() => d.State == DrownedState.SpitRecover, () => d.Tick(Dt, 32f));
+            for (int i = 0; i < 10; i++) { Assert.IsFalse(d.Deflects, $"Drowned punch {i + 1}"); d.Hit(0.1f, out _); }
+            Assert.AreEqual(DrownedState.SpitRecover, d.State, "no punch cap: the window lasts its time");
+            var s = ShadowBrain(Shadow()); s.Forced = ShadowAttack.Stomp; s.Engage();
+            Run(() => s.State == ShadowState.StompRecover, () => s.Tick(Dt, 33f));
+            for (int i = 0; i < 10; i++) { Assert.IsFalse(s.Deflects, $"Shadow punch {i + 1}"); s.Hit(0.1f); }
+            Assert.AreEqual(ShadowState.StompRecover, s.State, "no punch cap: the window lasts its time");
+        }
+
         // ------------------------------------------------------------------ La Sombra
         [Test]
         public void Shadow_WindowEndsOnTheThirdPunch()
         {
             var c = Shadow();
-            c.rhythm.windowHits = 3; // the rule, not the shipped number (checked above)
+            c.rhythm.windowHits = 3; c.rhythm.guardWhenSpent = true; // the rule, not the shipped numbers (checked above)
             var b = ShadowBrain(c); b.Forced = ShadowAttack.Stomp; b.Engage();
             int recomposed = 0; b.Recomposed += () => recomposed++;
             Run(() => b.State == ShadowState.StompRecover, () => b.Tick(Dt, 33f));
@@ -201,6 +219,7 @@ namespace Nucleo.Tests
         public void Shadow_ReachingANewPhaseInAWindow_ShiftsAtOnce_AndTheShiftClangs()
         {
             var c = Shadow();
+            c.rhythm.shiftBraced = true; // the rule, not the shipped setting (he no longer braces: roadmap 0aa)
             var b = ShadowBrain(c); b.Forced = ShadowAttack.Stomp; b.Engage();
             b.SetHealth(c.phase2Health + 1f);
             Run(() => b.State == ShadowState.StompRecover, () => b.Tick(Dt, 33f));

@@ -32,7 +32,7 @@
 
   "puddleWidth": 2.4, "puddleTime": 7, "puddleTimePhase2": 9, "puddleSlow": 0.6,
 
-  "slipTime": 1.6, "slipDamageMult": 2, "slipHits": 4, "slipReach": 0.5,
+  "slipTime": 1.6, "slipDamageMult": 2, "slipHits": 0, "slipReach": 0.5,
 
   "calmColor": "cfe8e0", "calmColorK": 0.5, "calmShadow": "16262a", "calmShadowK": 0.4,
   "calmRim": "d8f0e8", "calmRimK": 0.4, "calmExposure": 1.05, "calmContrast": 1.08, "calmFade": 3,
@@ -57,8 +57,8 @@
              "braced": true, "deflectSound": "ultimo_shield", "deflectVolume": 0.5 },
 
   "phaseShiftTime": 1.4,
-  "_rhythm": "jefes-ritmo: windowHits useful punches per punish window, then he pulls himself together; phase shifts clang off",
-  "rhythm": { "windowHits": 2, "shiftBraced": true, "guardWhenSpent": true },
+  "_rhythm": "roadmap 0aa (developer, 2026-12-07): this boss never blocks; no cap on punches per window (0), nothing clangs when you hit fast, phase shifts take damage too. Only the Centinela (shield) caps its window",
+  "rhythm": { "windowHits": 0, "shiftBraced": false, "guardWhenSpent": false },
   "seed": 20261205,
 
   "stage": {

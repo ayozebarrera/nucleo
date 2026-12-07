@@ -510,7 +510,7 @@ namespace Nucleo.Movement
                     break;
                 }
                 default: // c D N a f M w: the purifying charge (a slam on a hatch; with AGUA it clears murky water, LD3)
-                    float hold = actChar == 'D' ? 1.6f : 0.8f;
+                    float hold = actChar == 'D' ? 2.3f : 0.8f; // D: past chargeDeepTime 2 s (roadmap 0s)
                     i.chargeHeld = el < hold;
                     if (el > hold + 1.2f) actStart = -1f;
                     break;

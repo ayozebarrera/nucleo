@@ -51,6 +51,34 @@ namespace Nucleo.Tests
             Assert.That(c.stompSpeed, Is.EqualTo(24f));
         }
 
+        [Test] public void IntoDeepWater_TheStompEndsAtOnce_AndControlComesBack()
+        {
+            // roadmap 0u (GRAVE): a stomp into a lake locked the golem until it reached the bottom.
+            foreach (bool inWindup in new[] { false, true })
+            {
+                var m = Motor(true);
+                m.Step(DownPunch, false, Dt);
+                if (!inWindup) while (m.Action == GiantAction.StompWindup) m.Step(default, false, Dt);
+                Assert.That(m.Stomping, Is.True);
+                m.InDeepWater = true;
+                var swim = new GiantInput { move = 1f };
+                m.Step(swim, false, Dt);
+                Assert.That(m.Action, Is.EqualTo(GiantAction.Free), inWindup ? "windup" : "fall");
+                Assert.That(m.Stomping, Is.False);
+                for (int i = 0; i < 6; i++) m.Step(swim, false, Dt);
+                Assert.That(m.Velocity.x, Is.GreaterThan(0f), "the stick moves him again");
+                Assert.That(m.Action, Is.EqualTo(GiantAction.Free));
+            }
+        }
+
+        [Test] public void OverDeepWater_TheStompCannotStart()
+        {
+            var m = Motor(true);
+            m.InDeepWater = true;
+            m.Step(DownPunch, false, Dt);
+            Assert.That(m.Stomping, Is.False);
+        }
+
         [Test] public void OnGround_DownPunch_IsThePunch_AndClimbingDownPunch_DoesNotStomp()
         {
             var m = new GiantMotor(new GiantMotorConfig()) { Abilities = GiantAbilities.All | GiantAbilities.Stomp };

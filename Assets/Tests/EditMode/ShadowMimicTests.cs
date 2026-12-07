@@ -185,7 +185,7 @@ namespace Nucleo.Tests
         public void EveryCopy_EndsInAnOpening_LongerAndRicherThanTheUsualWindow()
         {
             var c = Shipped();
-            Assert.Greater(c.mimicWindowHits, c.rhythm.windowHits, "more punches than a normal window");
+            Assert.AreEqual(0, c.mimicWindowHits, "roadmap 0aa: no punch cap in the opening");
             foreach (var (ability, move) in new[] { (HeroAbility.Stomp, MimicMove.Stomp), (HeroAbility.Ram, MimicMove.Charge), (HeroAbility.Throw, MimicMove.Throw), (HeroAbility.Purify, MimicMove.Purify) })
             {
                 var b = Phase3(c, Used(ability), 40f); b.Forced = ShadowAttack.Mimic;
@@ -196,9 +196,8 @@ namespace Nucleo.Tests
                 Assert.GreaterOrEqual(b.RecoverTime, c.MimicExposed(move) - 1e-4f);
                 Assert.GreaterOrEqual(b.RecoverTime, 1f, "a generous punish window");
                 Assert.AreEqual(0f, b.Lift, 1e-4f);
-                for (int i = 0; i < c.mimicWindowHits - 1; i++) { b.Hit(0.1f); Assert.IsFalse(b.Deflects, $"{move}: punch {i + 1} counts"); }
-                b.Hit(0.1f);
-                Assert.AreEqual(ShadowState.Walk, b.State, "the last punch of the window: he pulls himself together");
+                for (int i = 0; i < 8; i++) { b.Hit(0.1f); Assert.IsFalse(b.Deflects, $"{move}: punch {i + 1} counts"); }
+                Assert.AreEqual(ShadowState.MimicExposed, b.State, "hitting fast never ends the opening (roadmap 0aa)");
             }
         }
 
@@ -305,7 +304,7 @@ namespace Nucleo.Tests
             Assert.GreaterOrEqual(c.mimicClashStagger, c.mimicChargeExposed, "meeting it is worth at least dodging it");
             for (int i = 0; i < 30; i++) b.Tick(Dt, 20f);
             Assert.AreEqual(x0 + c.mimicClashPush, b.X, 0.05f, "thrown back along his own line");
-            for (int i = 0; i < c.mimicWindowHits - 1; i++) { b.Hit(0.1f); Assert.AreEqual(ShadowState.MimicStagger, b.State); }
+            for (int i = 0; i < 6; i++) { b.Hit(0.1f); Assert.AreEqual(ShadowState.MimicStagger, b.State); }
             RunUntil(b, ShadowState.Walk, 20f);
             Assert.AreEqual(ShadowState.Walk, b.State);
         }
@@ -327,7 +326,7 @@ namespace Nucleo.Tests
             Assert.AreEqual(c.mimicStaggerTime, b.RecoverTime, 1e-4f);
             Assert.Greater(c.mimicStaggerTime, c.mimicThrowExposed, "punching it back is worth more than dodging it");
             Assert.Greater(c.mimicReflectDamage, c.punchDamage);
-            for (int i = 0; i < c.mimicWindowHits - 1; i++) { b.Hit(0.1f); Assert.AreEqual(ShadowState.MimicStagger, b.State); }
+            for (int i = 0; i < 6; i++) { b.Hit(0.1f); Assert.AreEqual(ShadowState.MimicStagger, b.State); }
             RunUntil(b, ShadowState.Walk, 20f);
             Assert.AreEqual(ShadowState.Walk, b.State, "he straightens up");
         }

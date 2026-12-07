@@ -54,8 +54,11 @@ namespace Nucleo.Gameplay
         public float hurtStun = 0.12f;
         /// <summary>Time to a full charge (s).</summary>
         public float chargeTime = 0.6f;
-        /// <summary>Charge levels (roadmap 0l, PurifyCharge): "ready" (the big node) and "deep" (with CARGA, the deep roots).</summary>
-        public float chargeReady = 0.4f, chargeDeep = 1f;
+        /// <summary>Charge level "ready" (roadmap 0l, PurifyCharge): the fraction of a charge that undoes the big node.</summary>
+        public float chargeReady = 0.4f;
+        /// <summary>Roadmap 0s (developer, 2026-12-07): with CARGA, holding the charge this long (s) reaches the deep level
+        /// (the deep roots); the golem only trembles from then on, so the two levels are well apart in time.</summary>
+        public float chargeDeepTime = 2f;
         /// <summary>Purification radius at zero and at full charge (m).</summary>
         public float purifyRadiusMin = 2.5f, purifyRadiusMax = 8f;
         /// <summary>Recovery after the purifying slam (s).</summary>
@@ -263,6 +266,8 @@ namespace Nucleo.Gameplay
         public float ActionTime { get; private set; }
         /// <summary>Charge in [0, 1] while charging; kept at the release value during the slam.</summary>
         public float Charge { get; private set; }
+        /// <summary>Seconds the charge has been held (roadmap 0s: the deep level); kept at the release value during the slam.</summary>
+        public float ChargeHeld { get; private set; }
         /// <summary>Radius of the purification released this step (valid with <see cref="GiantEvents.Purify"/>).</summary>
         public float PurifyRadius { get; private set; }
         /// <summary>Remaining hitstop (s); the caller freezes presentation and world while it is positive.</summary>
@@ -363,6 +368,9 @@ namespace Nucleo.Gameplay
             ramCooldown -= dt; vineDropT -= dt; dodgeT -= dt;
             wallLockT -= dt;
             ev |= UpdateAction(input, dt);
+            // roadmap 0u: a stomp that reaches deep water ends at once (pisoton.md § 3.4, DeepWater → EndInWater): the
+            // golem swims (or sinks, without AGUA) from here. Before, the plumb fall went on to the bottom with no control.
+            if (InDeepWater && Stomping) { SetAction(GiantAction.Free); Velocity.x = 0f; }
 
             if (Action == GiantAction.StompWindup) { Velocity = Vector2.zero; return ev; }
             if (Action == GiantAction.StompFall)
@@ -429,7 +437,7 @@ namespace Nucleo.Gameplay
                     else if (TouchingVine && vineDropT <= 0f && Has(GiantAbilities.Climb) && (input.vertical > 0.5f || (!Grounded && input.vertical < -0.5f)))
                         SetAction(GiantAction.Climbing);
                     else if (input.punchPressed || punchBuf > 0f) StartPunch(input);
-                    else if (input.chargeHeld && Grounded && Has(GiantAbilities.Purify)) { SetAction(GiantAction.Charging); Charge = 0f; }
+                    else if (input.chargeHeld && Grounded && Has(GiantAbilities.Purify)) { SetAction(GiantAction.Charging); Charge = 0f; ChargeHeld = 0f; }
                     break;
                 case GiantAction.Ram:
                     // never ends inside a body (carried on, capped), unless a wall holds it there
@@ -458,6 +466,7 @@ namespace Nucleo.Gameplay
                     break;
                 case GiantAction.Charging:
                     Charge = Mathf.Clamp01(Charge + dt / c.chargeTime);
+                    ChargeHeld += dt;
                     if (!input.chargeHeld)
                     {
                         PurifyRadius = Mathf.Lerp(c.purifyRadiusMin, c.purifyRadiusMax, Charge);
@@ -466,7 +475,7 @@ namespace Nucleo.Gameplay
                     }
                     break;
                 case GiantAction.Slam:
-                    if (ActionTime >= c.slamRecover) { SetAction(GiantAction.Free); Charge = 0f; }
+                    if (ActionTime >= c.slamRecover) { SetAction(GiantAction.Free); Charge = 0f; ChargeHeld = 0f; }
                     break;
                 case GiantAction.StompWindup:
                     if (ActionTime >= c.stompWindup - 1e-5f) { SetAction(GiantAction.StompFall); ev |= GiantEvents.StompFell; }
@@ -611,7 +620,7 @@ namespace Nucleo.Gameplay
         public void Knockback(Vector2 velocity)
         {
             SetAction(GiantAction.Free);
-            Velocity = velocity; Grounded = false; rising = false; jumpCut = true; Charge = 0f;
+            Velocity = velocity; Grounded = false; rising = false; jumpCut = true; Charge = 0f; ChargeHeld = 0f;
             hurtT = c.hurtStun; punchBuf = 0f;
         }
 

@@ -78,7 +78,8 @@ namespace Nucleo.Gameplay
         [Header("Spit (the throat swells; globs arc onto the hero and leave puddles)")]
         public float spitTelegraph = 0.5f, spitTime = 0.25f, spitRecover = 0.8f;
         public int spitCount = 2, spitCountPhase2 = 3;
-        /// <summary>The spit opens from this distance to the hero (the stomp is always open).</summary>
+        /// <summary>The spit wants this much room to the hero. Roadmap 0q (2026-12-07): it no longer gates the choice (she
+        /// spat only 1–2 times a fight); with the hero closer, the chain ends in a quick hop back away from him first.</summary>
         public float spitMinDistance = 4f;
         /// <summary>Distance between glob landing spots, flight time, arc height over the higher end, glob radius.</summary>
         public float spitSpacing = 3.2f, spitFlight = 0.7f, spitArc = 2.2f, globRadius = 0.45f;
@@ -436,7 +437,7 @@ namespace Nucleo.Gameplay
         {
             float d = Mathf.Abs(heroX - X);
             var o = new List<DrownedAttack> { DrownedAttack.Stomp };
-            if (d >= c.spitMinDistance) o.Add(DrownedAttack.Spit);
+            o.Add(DrownedAttack.Spit); // roadmap 0q: always open; close in, she hops back first (NextHop)
             if (hasLast && o.Count > 1) o.Remove(lastAttack);
             return o;
         }
@@ -569,7 +570,9 @@ namespace Nucleo.Gameplay
             cycle++;
             float d = Mathf.Abs(heroX - X);
             if (d >= c.leapMinDistance) { StartLeap(heroX); return; }
-            if (Chance(c.skipMoveChance) && d >= c.preferMin * 0.75f) { Attack(heroX); return; }
+            bool spitBack = pending == DrownedAttack.Spit && d < c.spitMinDistance;
+            if (Chance(c.skipMoveChance) && d >= c.preferMin * 0.75f && !spitBack) { Attack(heroX); return; }
+            if (spitBack && Chance(c.skipMoveChance)) { ChainLength = 1; HopIndex = 0; NextHop(heroX); return; } // straight into the hop back
             ChainLength = rng.Next(c.hopCountMin, (Phase2 ? Mathf.Max(c.hopCountMax, c.hopCountMaxPhase2) : c.hopCountMax) + 1);
             HopIndex = 0;
             NextHop(heroX);
@@ -599,6 +602,14 @@ namespace Nucleo.Gameplay
                 else to = X - toward * dist;                                   // back off
             }
             else to = X + (Chance(0.5f) ? 1 : -1) * dist * 0.6f;               // strafe in her band
+            // roadmap 0q: the last hop before a spit takes her back out to spitting room (over him if a wall is behind her)
+            if (HopIndex >= ChainLength && pending == DrownedAttack.Spit && d < c.spitMinDistance + 1f)
+            {
+                float back = X - toward * Mathf.Max(dist, c.spitMinDistance + 1f - d);
+                float over = heroX + toward * (c.spitMinDistance + Range(0.5f, 1.5f));
+                if (back > minX && back < maxX) { to = back; apex = Mathf.Min(apex, c.hopHeightMin + 0.4f); }
+                else if (over > minX && over < maxX) { to = over; apex = c.hopOverHeight; }
+            }
             to = Mathf.Clamp(to, minX, maxX);
             if (Mathf.Abs(to - X) < 0.8f) to = Mathf.Clamp(X + (X - to >= 0f ? 1 : -1) * dist, minX, maxX); // a wall: the other way
             // never onto the hero (unless hopping right over him)
