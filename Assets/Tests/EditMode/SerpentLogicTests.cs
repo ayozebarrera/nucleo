@@ -13,9 +13,13 @@ namespace Nucleo.Tests
         const string ConfigPath = "Assets/Nucleo/Data/serpiente.json";
         static SerpentConfig Shipped() => SerpentConfig.FromJson(File.ReadAllText(ConfigPath));
 
-        // L8 as built by tools/design/salas_lagos.py (rows top first): banks at row 19, islets at row 15, water rows 20-27.
+        // L8 before roadmap 0w (rows top first): banks at row 19, two islets at row 15, water rows 20-27. Kept as the
+        // fixture of the mechanics (rest, sweep, knock-down, islet break), which do not depend on the layout.
         static readonly string[] L8 = BuildL8();
-        static string[] BuildL8()
+        // L8 as built by tools/design/salas_lagos.py since roadmap 0w (2026-12-07): no mushrooms; a staircase of islets
+        // at jump distance, 3, 5 and 7 m over the water (rows 17, 15, 13), symmetric about the crown in the middle.
+        static readonly string[] L8New = BuildL8(true);
+        static string[] BuildL8(bool staircase = false)
         {
             var rows = new List<string>();
             for (int r = 0; r < 30; r++)
@@ -26,7 +30,8 @@ namespace Nucleo.Tests
                     bool inside = x >= 1 && x <= 54 && r >= 4 && r <= 27;
                     char ch = inside ? (r >= 20 ? '~' : '.') : '#';
                     if (r == 19 && (x <= 10 || x >= 46)) ch = '#';
-                    if (r == 15 && ((x >= 20 && x <= 26) || (x >= 32 && x <= 38))) ch = '#';
+                    if (!staircase && r == 15 && ((x >= 20 && x <= 26) || (x >= 32 && x <= 38))) ch = '#';
+                    if (staircase && ((r == 17 && ((x >= 13 && x <= 16) || (x >= 40 && x <= 43))) || (r == 15 && ((x >= 19 && x <= 22) || (x >= 34 && x <= 37))) || (r == 13 && x >= 26 && x <= 30))) ch = '#';
                     if (r >= 4 && r <= 15 && x >= 47) ch = '#';
                     if (r >= 16 && r <= 18 && x >= 51 && x <= 53) ch = 'F';
                     if (r >= 16 && r <= 18 && (x == 0 || x == 55)) ch = x == 0 ? '1' : '2';
@@ -39,6 +44,9 @@ namespace Nucleo.Tests
         static char At(int x, int y) => x < 0 || y < 0 || x >= 56 || y >= 30 ? '#' : L8[29 - y][x];
         static bool Solid(char c) => c == '#' || c == 'F';
         static SerpentArena Arena() => SerpentArena.FromGrid(At, 56, 30, Solid);
+        static char AtNew(int x, int y) => x < 0 || y < 0 || x >= 56 || y >= 30 ? '#' : L8New[29 - y][x];
+        static SerpentArena NewArena() => SerpentArena.FromGrid(AtNew, 56, 30, Solid);
+        static SerpentConfig IsletOn() { var c = Shipped(); c.isletBreak = true; return c; }
 
         [Test]
         public void ShippedConfig_EveryTelegraph_IsAtLeastTheMinimum_InBothPhases()
@@ -256,7 +264,7 @@ namespace Nucleo.Tests
         public void ShippedConfig_L8Mechanic_NumbersFromTheDesign()
         {
             var c = Shipped();
-            Assert.IsTrue(c.isletBreak);
+            Assert.IsFalse(c.isletBreak, "off since roadmap 0w: a broken step would cut the way back up from the water");
             Assert.AreEqual(1.0f, c.isletWarn, 1e-4f, "about 1 s of cracks before it breaks");
             Assert.GreaterOrEqual(c.isletWarn, EnemyCatalog.MinTelegraph);
             Assert.AreEqual(1.2f, c.stunTime, 1e-4f);
@@ -267,7 +275,7 @@ namespace Nucleo.Tests
         [Test]
         public void IsletBreak_WaitsForPhase2AndTheSerpentUnderWater()
         {
-            var c = Shipped(); var a = Arena(); var br = new SerpentIsletBreak(c, a);
+            var c = IsletOn(); var a = Arena(); var br = new SerpentIsletBreak(c, a);
             Assert.AreEqual(2, br.Islets.Count, "L8 has two islets");
             var feet = new Vector2(5f, 11f); // on the left bank
             for (int i = 0; i < 120; i++) br.Tick(1f / 60f, false, true, feet);
@@ -281,7 +289,7 @@ namespace Nucleo.Tests
         [Test]
         public void IsletBreak_SparesTheHerosIslet_BreaksTheNearestOther()
         {
-            var c = Shipped();
+            var c = IsletOn();
             var br = new SerpentIsletBreak(c, Arena());
             Assert.AreEqual(0, br.Choose(new Vector2(5f, 11f)), "from the left bank: the left islet");
             Assert.AreEqual(1, br.Choose(new Vector2(23f, 15f)), "standing on the left islet: the other one");
@@ -293,7 +301,7 @@ namespace Nucleo.Tests
         [Test]
         public void IsletBreak_TelegraphsThenFalls_AndLeavesTheArena()
         {
-            var c = Shipped(); var a = Arena(); var br = new SerpentIsletBreak(c, a);
+            var c = IsletOn(); var a = Arena(); var br = new SerpentIsletBreak(c, a);
             int before = a.Ledges.Count;
             br.Tick(1f / 60f, true, true, new Vector2(5f, 11f));
             Assert.AreEqual(before - 1, a.Ledges.Count, "no attack or rest aims at the cracking islet");
@@ -313,7 +321,7 @@ namespace Nucleo.Tests
         [Test]
         public void IsletBreak_CalledOffIfShesBeatenWhileItCracks()
         {
-            var c = Shipped(); var br = new SerpentIsletBreak(c, Arena());
+            var c = IsletOn(); var br = new SerpentIsletBreak(c, Arena());
             br.Tick(1f / 60f, true, true, new Vector2(5f, 11f));
             br.Tick(1f / 60f, true, true, new Vector2(5f, 11f), defeated: true);
             Assert.AreEqual(IsletPhase.Whole, br.Phase);
@@ -328,7 +336,7 @@ namespace Nucleo.Tests
             var b = new SerpentBrain(c, Arena(), new Vector2(33f, 9f)) { Forced = SerpentAttack.Dive };
             var h = new Vector2(33f, 9f);
             b.Engage();
-            Run(b, ref h, feet, 10f, x => x.State == SerpentState.DiveLeap && x.Airborne(x.HeadTarget));
+            Run(b, ref h, feet, 10f, x => x.State == SerpentState.DiveLeap && x.HeadOutOfWater(x.HeadTarget));
             head = h;
             return b;
         }
@@ -341,7 +349,8 @@ namespace Nucleo.Tests
             Assert.IsFalse(b.TryKnockDown(new Vector2(30f, 14f)), "not while swimming");
             b = DiveInTheAir(c, out var head, new Vector2(26f, 15f));
             Assert.AreEqual(SerpentState.DiveLeap, b.State);
-            Assert.IsFalse(b.Airborne(new Vector2(head.x, 10f + c.knockMinAbove - 0.1f)), "head still at the water");
+            Assert.IsTrue(b.Airborne(new Vector2(head.x, 10f + c.knockMinAbove - 0.1f)), "any point of the leap (developer 2026-12-07)");
+            Assert.IsFalse(b.HeadOutOfWater(new Vector2(head.x, 10f + c.knockMinAbove - 0.1f)), "the flash waits for the head to clear the water");
             Assert.IsTrue(b.TryKnockDown(head));
             Assert.AreEqual(SerpentState.Knocked, b.State);
             Assert.IsFalse(b.TryKnockDown(head), "once per leap");
@@ -487,7 +496,8 @@ namespace Nucleo.Tests
                 var path = RunAttack(SerpentAttack.Dive, feet, SerpentState.Rest, out var b, out _);
                 Assert.AreEqual(SerpentState.Rest, b.State, $"hero at {feet}");
                 Assert.Greater(b.DiveApex + b.DiveFrom.y, feet.y, "still over the hero");
-                Assert.LessOrEqual(b.DiveApex, Mathf.Max(Shipped().diveMinApex, feet.y + Shipped().diveClear - 10f) + 1f, $"hero at {feet}: no towering column (apex {b.DiveApex})");
+                Assert.LessOrEqual(b.DiveApex, Mathf.Max(Shipped().diveMinApex, feet.y + Shipped().diveClear - 10f) + 6f, // + the lift that clears a grounded golem (roadmap 0w)
+                     $"hero at {feet}: no towering column (apex {b.DiveApex})");
                 Assert.LessOrEqual(b.DiveSharp, 4f, $"hero at {feet}: an arc, not a column (sharp {b.DiveSharp})");
                 var a = Arena();
                 foreach (var p in path) Assert.IsFalse(a.Blocked(p, b.HeadClearance * 0.85f), $"hero at {feet}: the head in rock at {p} (sharp {b.DiveSharp})");
@@ -504,7 +514,9 @@ namespace Nucleo.Tests
             foreach (var p in path) Assert.IsFalse(a.Blocked(p, b.HeadClearance * 0.85f), $"the head in rock at {p}");
             // the body behind the reared head bends: the part above the water is far from a straight line
             var h = chain.At(0f, out _);
-            Assert.AreEqual(b.RiseTo.x, h.x, 0.3f); Assert.AreEqual(b.RiseTo.y, h.y, 0.3f);
+            // the reared pose (drawn back from the hero, roadmap 0t) is where the rise ends; the spit then snaps to SpitAt
+            // (one frame into the snap forward: up to ~0.6 m toward SpitAt)
+            Assert.AreEqual(b.RiseTo.x, h.x, 0.65f); Assert.AreEqual(b.RiseTo.y, h.y, 0.65f);
             Vector2 low = default; float s = 0f;
             for (; s < 14f; s += 0.1f) { low = chain.At(s, out _); if (low.y < a.Surface) break; }
             Assert.Less(s, 14f, "the body goes back into the water");
@@ -613,18 +625,26 @@ namespace Nucleo.Tests
         // few seconds, and she never strikes a spot where the golem is not.
         [TestCase(1.7f, 11f, TestName = "Corner_LeftBank_FarCorner")]
         [TestCase(10.3f, 11f, TestName = "Corner_LeftBank_Edge")]
-        [TestCase(20.6f, 15f, TestName = "Corner_IsletA_Left")]
-        [TestCase(26.4f, 15f, TestName = "Corner_IsletA_Right")]
-        [TestCase(32.6f, 15f, TestName = "Corner_IsletB_Left")]
-        [TestCase(38.4f, 15f, TestName = "Corner_IsletB_Right")]
+        [TestCase(13.6f, 13f, TestName = "Corner_StepA_Left")]
+        [TestCase(16.4f, 13f, TestName = "Corner_StepA_Right")]
+        [TestCase(19.6f, 15f, TestName = "Corner_StepB_Left")]
+        [TestCase(22.4f, 15f, TestName = "Corner_StepB_Right")]
+        [TestCase(26.6f, 17f, TestName = "Corner_Crown_Left")]
+        [TestCase(28.5f, 17f, TestName = "Corner_Crown_Middle")]
+        [TestCase(30.4f, 17f, TestName = "Corner_Crown_Right")]
+        [TestCase(34.6f, 15f, TestName = "Corner_StepD_Left")]
+        [TestCase(37.4f, 15f, TestName = "Corner_StepD_Right")]
+        [TestCase(40.6f, 13f, TestName = "Corner_StepE_Left")]
+        [TestCase(43.4f, 13f, TestName = "Corner_StepE_Right")]
         [TestCase(46.6f, 11f, TestName = "Corner_RightBank_Edge")]
         [TestCase(50.3f, 11f, TestName = "Corner_RightBank_UnderTheRock")]
+        [TestCase(24.5f, 8.2f, TestName = "Corner_Swimming_BetweenSteps")]
         [TestCase(1.7f, 2f, TestName = "Corner_LakeFloor_BottomLeft")]
         [TestCase(53.3f, 2f, TestName = "Corner_LakeFloor_BottomRight")]
-        [TestCase(23f, 2f, TestName = "Corner_LakeFloor_UnderAnIslet")]
+        [TestCase(28.5f, 2f, TestName = "Corner_LakeFloor_UnderTheCrown")]
         public void IdleGolem_AnywhereInL8_IsAttackedWithinAFewSeconds(float x, float y)
         {
-            var c = Shipped(); var a = Arena();
+            var c = Shipped(); var a = NewArena();
             var feet = new Vector2(x, y);
             var body = new Rect(x - 0.65f, y, 1.3f, 2.3f);
             var head = new Vector2(28.5f, 7f);
@@ -638,7 +658,9 @@ namespace Nucleo.Tests
             {
                 b.Tick(dt, head, feet);
                 head = b.HeadExact ? b.HeadTarget : Vector2.MoveTowards(head, b.HeadTarget, b.HeadSpeed * dt);
-                if (b.IsActive && b.State != SerpentState.SpitActive)
+                // the dive passes over the golem (it is aimed at it: jump and punch the head) but never hurts it grounded
+                if (b.State == SerpentState.DiveLeap && x > Mathf.Min(b.DiveFrom.x, b.DiveTo.x) && x < Mathf.Max(b.DiveFrom.x, b.DiveTo.x)) hit = true;
+                if (b.IsActive && b.State != SerpentState.SpitActive && b.State != SerpentState.DiveLeap)
                 {
                     var q = new Vector2(Mathf.Clamp(head.x, body.xMin, body.xMax), Mathf.Clamp(head.y, body.yMin, body.yMax));
                     if (Vector2.Distance(q, head) < b.HeadClearance) hit = true;
@@ -685,6 +707,147 @@ namespace Nucleo.Tests
                 Assert.AreEqual(1.5f, t, 1e-4f);
                 Assert.Greater(c.Telegraph(t, true), EnemyCatalog.MinTelegraph);
             }
+        }
+
+        // ------------------------------------------------------------------ roadmap 0w / 0t (2026-12-07): the redesign
+
+        [Test]
+        public void NewL8_StaircaseOfIslets_AtJumpDistance()
+        {
+            var a = NewArena();
+            Assert.AreEqual(7, a.Ledges.Count, string.Join(" ", a.Ledges));
+            float[] tops = { 11, 13, 15, 17, 15, 13, 11 };
+            for (int i = 0; i < 7; i++) Assert.AreEqual(tops[i], a.Ledges[i].Top, $"ledge {i}: {a.Ledges[i]}");
+            for (int i = 1; i < 7; i++)
+            {
+                // jump 2.3 m high, ~5 m across at the same height: gaps of 2-3 m, steps of 2 m
+                Assert.LessOrEqual(a.Ledges[i].X0 - a.Ledges[i - 1].X1, 3f, $"gap before ledge {i}");
+                Assert.LessOrEqual(Mathf.Abs(a.Ledges[i].Top - a.Ledges[i - 1].Top), 2f, $"step before ledge {i}");
+                // between them, open water where she can surface
+                float mid = (a.Ledges[i].X0 + a.Ledges[i - 1].X1) * 0.5f;
+                Assert.IsTrue(a.ColumnClear(a.ClearX(mid, 0.7f), 0.7f), $"open water between ledges {i - 1} and {i}");
+            }
+            Assert.AreEqual(1f, a.Ledges[0].Top - a.Surface, 1e-4f, "the banks are one jump out of the water");
+            Assert.AreEqual(1f, a.Ledges[6].Top - a.Surface, 1e-4f);
+        }
+
+        [Test]
+        public void FromTheWater_BlowsOnHerHeadAreWeaker()
+        {
+            var c = Shipped(); var a = NewArena();
+            var b = new SerpentBrain(c, a, new Vector2(28.5f, 7f));
+            Assert.AreEqual(1f, b.PunchMult(new Vector2(28.5f, 17f)), 1e-4f, "on the crown");
+            Assert.AreEqual(1f, b.PunchMult(new Vector2(5f, 11f)), 1e-4f, "on a bank");
+            Assert.AreEqual(c.waterPunchMult, b.PunchMult(new Vector2(24.5f, 8.2f)), 1e-4f, "swimming");
+            Assert.AreEqual(c.waterPunchMult, b.PunchMult(new Vector2(24.5f, 2f)), 1e-4f, "on the lake floor");
+            Assert.Less(c.waterPunchMult, 1f);
+        }
+
+        [Test]
+        public void Telegraphs_EachHasItsOwnShape()
+        {
+            var c = Shipped(); var a = NewArena();
+            var feet = new Vector2(21f, 15f); // on the second step, left
+            // dive: she sinks out of sight under the spot
+            var b = new SerpentBrain(c, a, new Vector2(30f, 8f)) { Forced = SerpentAttack.Dive };
+            var head = new Vector2(30f, 8f); b.Engage();
+            Run(b, ref head, feet, 10f, x => x.State == SerpentState.DiveTelegraph && x.StateTime > 0.5f);
+            Assert.AreEqual(b.DiveFrom.y - c.diveSink, b.HeadTarget.y, 1e-3f, "the dive sinks fully");
+            // sweep: the head hugs the far edge, low; the tail coils up past the ledge's other edge, in open water
+            b = new SerpentBrain(c, a, new Vector2(30f, 8f)) { Forced = SerpentAttack.Sweep };
+            head = new Vector2(30f, 8f); b.Engage();
+            Run(b, ref head, feet, 10f, x => x.State == SerpentState.SweepTelegraph);
+            Assert.AreEqual(23f, b.SweepFromX, "from the edge farther from the golem");
+            Assert.AreEqual(15f + c.sweepHug, b.SweepHug.y, 1e-4f, "low over the edge");
+            Assert.Greater(b.SweepHug.x, 23f, "outside the edge, over the water");
+            Assert.Less(b.TailCoilAt.x, 19f, "the tail on the other side of the ledge");
+            Assert.IsTrue(a.ColumnClear(b.TailCoilAt.x, 0.4f), "out of open water");
+            // spit: once reared, the head draws back from the golem
+            b = new SerpentBrain(c, a, new Vector2(30f, 8f)) { Forced = SerpentAttack.Spit };
+            head = new Vector2(30f, 8f); b.Engage();
+            Run(b, ref head, feet, 10f, x => x.State == SerpentState.SpitTelegraph && x.TelegraphProgress > 0.97f);
+            Assert.Greater(Mathf.Abs(b.HeadTarget.x - feet.x), Mathf.Abs(b.SpitAt.x - feet.x) + c.spitRear * 0.8f, "drawn back before the spit");
+            // lunge: she creeps toward the golem under the water
+            var under = new Vector2(24.5f, 3f);
+            b = new SerpentBrain(c, a, new Vector2(30f, 8f)) { Forced = SerpentAttack.Lunge };
+            head = new Vector2(30f, 8f); b.Engage();
+            Run(b, ref head, under, 10f, x => x.State == SerpentState.LungeTelegraph && x.TelegraphProgress > 0.97f);
+            Assert.Less(Mathf.Abs(b.HeadTarget.x - under.x), Mathf.Abs(b.LungeFrom.x - under.x) - c.lungeCreep * 0.8f, "the wake advances");
+        }
+
+        [Test]
+        public void AfterTheDive_SheRestsAtTheGolemsOwnLedge()
+        {
+            var c = Shipped(); var a = NewArena();
+            var feet = new Vector2(21f, 15f); // second step, left (x 19-23)
+            var b = new SerpentBrain(c, a, new Vector2(30f, 8f)) { Forced = SerpentAttack.Dive };
+            var head = new Vector2(30f, 8f); b.Engage();
+            Run(b, ref head, feet, 10f, x => x.State == SerpentState.Rest);
+            Assert.AreEqual(SerpentState.Rest, b.State);
+            bool atEdge = Mathf.Abs(b.RestAt.x - (19f - c.restOut)) < 1e-3f || Mathf.Abs(b.RestAt.x - (23f + c.restOut)) < 1e-3f;
+            Assert.IsTrue(atEdge, $"rests beside the golem's ledge, at punch reach from its edge (at {b.RestAt})");
+            Assert.AreEqual(15f + c.restAbove, b.RestAt.y, 1e-3f);
+        }
+
+        // Developer report (2026-12-07): the dive seemed to always hit the golem even when it did not jump. A grounded
+        // golem anywhere on any ledge of L8 is never touched by her head or neck during the whole dive (burst, arc, entry).
+        [TestCase(10.3f, 11f)] [TestCase(13.6f, 13f)] [TestCase(15f, 13f)] [TestCase(16.4f, 13f)]
+        [TestCase(19.6f, 15f)] [TestCase(21f, 15f)] [TestCase(22.4f, 15f)]
+        [TestCase(26.6f, 17f)] [TestCase(28.5f, 17f)] [TestCase(30.4f, 17f)]
+        [TestCase(34.6f, 15f)] [TestCase(37.4f, 15f)] [TestCase(40.6f, 13f)] [TestCase(43.4f, 13f)] [TestCase(46.6f, 11f)]
+        public void Dive_NeverHurtsAGroundedGolem(float x, float y)
+        {
+            var c = Shipped(); var a = NewArena();
+            foreach (float startX in new[] { 12f, 28.5f, 45f })
+            {
+                var b = new SerpentBrain(c, a, new Vector2(startX, 8f)) { Forced = SerpentAttack.Dive };
+                var head = new Vector2(startX, 8f); var feet = new Vector2(x, y);
+                b.Engage();
+                bool dove = false;
+                // the golem's body against the head's box (1.1 x 0.7 of headSize) and the neck's (0.9 x 0.8 of 1.5)
+                var body = new Rect(x - 0.65f, y, 1.3f, 2.3f);
+                float hw = Mathf.Max(0.55f * c.headSize, 0.45f * c.neckSize), hh = Mathf.Max(0.35f * c.headSize, 0.4f * c.neckSize);
+                for (float t = 0f; t < 12f; t += 1f / 60f)
+                {
+                    b.Tick(1f / 60f, head, feet);
+                    head = b.HeadExact ? b.HeadTarget : Vector2.MoveTowards(head, b.HeadTarget, b.HeadSpeed / 60f);
+                    if (b.State == SerpentState.DiveLeap)
+                    {
+                        dove = true;
+                        bool touch = head.x + hw > body.xMin && head.x - hw < body.xMax && head.y + hh > body.yMin && head.y - hh < body.yMax;
+                        Assert.IsFalse(touch, $"golem at ({x}, {y}), head at {head} (from {b.DiveFrom.x:F1} to {b.DiveTo.x:F1}, apex {b.DiveApex:F1})");
+                    }
+                    if (dove && b.State != SerpentState.DiveLeap) break;
+                }
+                if (b.Options(feet).Contains(SerpentAttack.Dive) || dove) Assert.IsTrue(dove || !b.Reaches(SerpentAttack.Dive, feet, head), "a dive aimed here was made");
+            }
+        }
+
+        [Test]
+        public void Spit_IsAFixedVolley_StepBetweenTheShards()
+        {
+            var c = Shipped(); var a = NewArena();
+            var b = new SerpentBrain(c, a, new Vector2(40f, 8f)) { Forced = SerpentAttack.Spit };
+            var targets = new List<Vector2>(); b.Spit += targets.Add;
+            var head = new Vector2(40f, 8f); var feet = new Vector2(28.5f, 17f);
+            b.Engage();
+            Run(b, ref head, feet, 10f, x => x.State == SerpentState.SpitActive);
+            var moved = new Vector2(29.7f, 17f); // the golem steps 1.2 m aside as the volley leaves
+            Run(b, ref head, moved, 3f, x => x.State == SerpentState.Rest);
+            Assert.AreEqual(c.spitCount, targets.Count);
+            foreach (var t in targets)
+                Assert.Greater(Mathf.Abs(t.x - moved.x), c.shardRadius + 0.65f, $"a shard at {t.x} lands on a golem that stepped between them");
+        }
+
+        // Developer (2026-12-07): a fast fight with frequent, generous windows: short gaps, rests long enough for 3-4 punches.
+        [Test]
+        public void Rhythm_ShortGaps_GenerousRests()
+        {
+            var c = Shipped();
+            Assert.LessOrEqual(c.attackGap, 0.8f, "no long idle swimming between attacks");
+            Assert.GreaterOrEqual(c.restTime, 2f, "a rest fits 3-4 punches");
+            Assert.LessOrEqual(c.restOut, 1.2f, "the resting head is within punch reach of the ledge edge");
+            Assert.LessOrEqual(c.retreatTime, 0.5f);
         }
     }
 }

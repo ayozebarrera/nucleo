@@ -21,7 +21,7 @@ que crece con el juego. Antes los de mitad y final pedían menos golpes que los 
 | B10 Guardiana del bosque | `guardian-bosque.json` | 1,6 → 1,67 | 63 → 60 | 35 |
 | M3 El Ahogado | `ahogado.json` | 2,6 → 1,67 | 39 → 60 | 31 |
 | F6 El Capataz | `capataz.json` | 2,8 → 1,54 | 36 → 65 | 30 |
-| L8 Serpiente de cristal | `serpiente.json` | 2,4 → 1,43 | 42 → 70 | 30 |
+| L8 Serpiente de cristal | `serpiente.json` | 2,4 → 1,43 → **1,66** (0w) | 42 → 70 → **61** | 25 |
 | R9 Último Centinela | `centinela-jefe.json` | 3,0 → 1,33 | 34 → 76 | 32 |
 | N2 Sombra del núcleo | `sombra.json` | 2,2 → 1,18 | 46 → 85 | 36 |
 
@@ -204,7 +204,7 @@ Todo vive en `serpiente.json` (`SerpentConfig`); reglas puras en `SerpentLogic.c
   termina de caer.
 - Muerte del gólem o recarga: la sala se reconstruye entera, con los dos islotes. La sala vencida también los tiene.
 - Golpe en el aire lejos de todo borde: cae al agua, flotando; un gólem que nada a su lado puede pegarle.
-- Golpe con la cabeza aún al ras del agua (por debajo de `knockMinAbove`): daño normal, sin derribo.
+- ~~Golpe con la cabeza aún al ras del agua: sin derribo.~~ Desde 2026-12-07 (decisión del desarrollador) cualquier golpe en la cabeza durante el salto la derriba; `knockMinAbove` solo marca cuándo destella.
 - QA: `-nucleoBossHealth <h>` (ahora también en L8) empieza con esa vida (45: fase 2, el islote se agrieta enseguida);
   `-nucleoBossAttack dive|sweep|spit`; el piloto `guion` tiene el paso nuevo `JumpPunch:<s>` (saltar y pegar en el
   aire a los s segundos; signo = dirección).
@@ -224,6 +224,53 @@ Todo vive en `serpiente.json` (`SerpentConfig`); reglas puras en `SerpentLogic.c
 - **Las placas son un fallo**, no un golpe: sin hitstop, el gólem retrocede, chispa fría, `armor_clang` y las placas
   destellan `c9d8ff`. Un golpe en la cabeza suelta astillas de cristal y suena seco (`crystal_head_hit`). El mismo
   rebote (`ZoneGame.BlowDeflected`) en todos los jefes con armadura o guardia.
+
+### Rediseño: plataformeo desde arriba y un aviso por ataque (roadmap 0w y 0t, 2026-12-07)
+
+Decisión del desarrollador: el agua es de la serpiente, el gólem pelea desde arriba reaccionando a lo que ella hace, y
+cada ataque se reconoce de lejos. Todo se esquiva con salto y movimiento solos (justo sin más); **actualización del
+desarrollador (2026-12-07):** el esquive (dash con invulnerabilidad, también en el aire) se separará de romper muros y
+llegará en G11, así que en L8 el gólem lo tendrá: cada ataque se puede esquivar también con él (atravesar la cabeza del
+barrido, salir de la lluvia de pinchos, cruzar el hueco del salto en arco). Romper muros (FUERZA) sigue siendo la
+recompensa de L8. La separación la hace otra tarea; `jefe.sh` L8 aún no lleva el esquive.
+
+1. **Sala.** Sin setas en el agua. Escalera de islotes a distancia de salto (salto 2,3 m de alto, ~5 m de largo):
+   orilla (1 m) → primer escalón 3 m (x 13–16 / 40–43) → segundo 5 m (x 19–22 / 34–37) → **corona 7 m** (x 26–30);
+   huecos de 2–3 m, escalones de 2 m, agua abierta en cada hueco (por ahí sale ella). Al caer al agua: nadar a una orilla,
+   salir de un salto (1 m) y subir. `tools/design/salas_lagos.py` lo comprueba (cada islote sin setas, ninguna seta en
+   el agua).
+2. **Avisos distintos (1,5 s; fase 2 ×0,85), cada uno con su sonido** (`tell_serpiente_*`, `gen_criaturas.py`):
+   - **Escupitajo:** sube alta, se echa atrás `spitRear` 1,3 m y se le hincha la garganta (un cristal bajo la mandíbula)
+     con luz turquesa en tres pasos (`4fd0c4`, `a6eedf`, `e8fff8`); suena un zumbido vidrioso que sube. Al escupir la
+     cabeza vuelve adelante. Se esquiva corriendo y saltando a otro islote.
+   - **Barrido:** la cabeza se pega baja al borde lejano del islote del gólem (`sweepHug` 0,5 m sobre él,
+     `sweepHugOut` 1 m fuera), mirando a través de él, y la cola sale del agua al otro lado del islote y se enrosca
+     (`tailCoilHeight` 2,6 m, últimos `tailCoilSegments` 8 segmentos; la cola enroscada no hace daño); traqueteo de
+     placas. Se esquiva saltando la cabeza o pasando a otro islote.
+   - **Salto en arco:** se hunde del todo (`diveSink` 3 m) y una estela de espuma corre hasta el punto por donde
+     saldrá, que hierve cada vez más; burbujeo grave. Se esquiva quedándose quieto o apartándose; en el aire es el
+     derribo (golpe en la cabeza → cae aturdida ×2).
+   - **Embestida bajo el agua** (solo si el gólem está en el agua): una V de espuma sobre su cabeza apunta al gólem y
+     avanza (`lungeCreep` 1,2 m); rumor de agua que se acerca. Se esquiva saliendo del agua o subiendo.
+3. **El salto en arco nunca da a un gólem quieto** (informe del desarrollador: "siempre me da"): sobre todo el islote u
+   orilla del gólem, y a menos de `diveGroundMargin` 2,2 m de él, el centro del arco va al menos `diveGroundClear` 3,3 m por
+   encima (gólem 2,3 m + media cabeza); si no, el salto sube, se empina o sale/entra más lejos (`ClearGround`). Nunca sale
+   ni entra junto al gólem. Solo hace daño a quien salta contra ella. **Cualquier golpe en la cabeza durante el salto la
+   derriba** (decisión del desarrollador: sin esperar al destello, que queda como pista al salir del agua) → aturdida ×2.
+   Prueba `Dive_NeverHurtsAGroundedGolem` (15 puntos de pie en todos los islotes y orillas, tres puntos de partida).
+4. **Escupitajo, una ráfaga fija:** los pinchos caen alrededor de donde estaba el gólem al escupir (`spitSpread` 2,4 m):
+   se esquiva con un paso de ~1,2 m entre dos pinchos o saliendo del islote (`Spit_IsAFixedVolley_StepBetweenTheShards`).
+5. **Ritmo:** `attackGap` 1,5 → 0,6 s (fase 2 ×0,7), `retreatTime` 0,45 s, `firstAttackDelay` 1,2 s; descanso
+   `restTime` 2 s a `restOut` 1,1 m del borde (3–4 puñetazos).
+6. **Ventana de castigo donde está el gólem:** tras el salto en arco y el escupitajo descansa junto a un borde del islote del gólem si hay uno a `restHeroLedgeReach` 9 m (antes, junto al borde más cercano al final del ataque, que con tantos islotes solía ser otro). **Pegar desde el agua vale la mitad** (`waterPunchMult` 0,5): se puede, pero lo bueno es pegar desde los islotes
+   (descanso en el borde, derribo en el aire).
+7. **Vida:** `punchDamage` 1,43 → 1,66: 61 puñetazos sin mejoras (antes 70). Es la única excepción a la curva creciente
+   (F6 pide 65).
+8. **El islote que se rompe, apagado** (`isletBreak` false): con la escalera, un escalón roto cortaría la vuelta desde el
+   agua. El código y sus pruebas siguen (se enciende desde el JSON).
+9. Pruebas: `SerpentLogicTests` (`NewL8_StaircaseOfIslets_AtJumpDistance`, `FromTheWater_BlowsOnHerHeadAreWeaker`,
+   `Telegraphs_EachHasItsOwnShape`; el gólem quieto en 19 puntos de la sala nueva es atacado en < 6 s); capturas en
+   `production/qa/evidence/l8-rediseno/`. **Sin comprobar a mano:** cómo suenan los cuatro avisos y la sensación.
 
 ### Cuerpo (auditoría 2026-12-05, fila 12)
 

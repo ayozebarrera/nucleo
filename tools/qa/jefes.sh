@@ -31,9 +31,11 @@ for room in "${ROOMS[@]}"; do
   for r in $REACTIONS; do
     LOG="$OUT/$room-$r.log"; rm -f "$LOG"
     KEYS="PURIFICAR,LIANAS,LEER,SETAS,AGUA"; [[ "$room" == F6 ]] || KEYS="$KEYS,CARGA"
+    # L8 (roadmap 0w): the fight is played from the islets, so the pilot starts on the crown (it never leaves its ledge)
+    AT=(); [[ "$room" == L8 ]] && AT=(-nucleoAt 28.5,17)
     open -g -j -n "$APP" --args -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -popupwindow -nucleoMute \
       -nucleoNewGame -nucleoRoom "$room" -nucleoKeys "$KEYS" -nucleoPilot combate -nucleoPilotReaction "$r" \
-      -nucleoNoSave -nucleoOut "$OUT" ${EXTRA[@]+"${EXTRA[@]}"} -logFile "$LOG"
+      -nucleoNoSave -nucleoOut "$OUT" ${AT[@]+"${AT[@]}"} ${EXTRA[@]+"${EXTRA[@]}"} -logFile "$LOG"
     sleep 2
     for _ in $(seq 1 330); do pgrep -f "$PAT" >/dev/null || break; sleep 1; done
     pgrep -f "$PAT" >/dev/null && { pkill -f "$PAT"; sleep 1; echo "[Combate] sala=$room resultado=colgado reaccion=$r" >> "$OUT/combates.txt"; continue; }

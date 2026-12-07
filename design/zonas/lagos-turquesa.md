@@ -57,9 +57,12 @@ zona (ninguna anguila en la vertical de una seta sumergida). Sin comprobar jugan
 tope quedaba unos 5 m sobre el fondo, sin salir). Comprobado en juego en L7 y L8 (pies en y=15). **Decisión del
 desarrollador (2026-12-04, mañana): se queda así.** Es la única subida a la repisa del jefe en L7.
 
-**L8, arena:** 56×30; orillas hasta x 10 y desde x 46; dos islotes de 7 m (x 20–26 y 32–38) a **5 m** sobre el agua
-(el diseño pedía peñascos a 2 m; se dejó a 5 m porque la pelea y sus capturas están hechas a esa altura). A cada islote
-se sube con una **seta sumergida** en su pie exterior (cols. 18 y 40); el lint lo exige. **`wakeDistance` 20**
+**L8, arena (rediseño 2026-12-07, roadmap 0w):** 56×30; orillas bajas (1 m sobre el agua) hasta x 10 y desde x 46;
+**sin setas en el agua** (el agua es de la serpiente). Una escalera de islotes a distancia de salto, simétrica: primer
+escalón a 3 m (x 13–16 y 40–43), segundo a 5 m (x 19–22 y 34–37) y la corona a 7 m en el centro (x 26–30); huecos de
+2–3 m con agua abierta entre ellos. Quien cae al agua nada a una orilla, sale de un salto y vuelve a subir. El lint
+exige que cada islote se alcance sin setas y que no quede ninguna en el agua. (Antes: dos islotes a 5 m, x 20–26 y
+32–38, con una seta sumergida al pie de cada uno.) **`wakeDistance` 20**
 (`serpiente.json`), solo en horizontal: despierta al acercarse al borde de la orilla (antes 13 m, y no despertaba).
 
 **La Serpiente implementada** no es la del boceto de "Movimientos": salto, barrido y escupitajo, descanso aturdido de
@@ -586,7 +589,7 @@ de la Carga). La vuelta desde las Ruinas: L8 → (cristal) L5 → L3 → G10 →
   L4 → L8 pide AGUA (de L4) y SETAS; L8 → R1 pide EMBESTIDA (de L8). Promesas: puerta de glifos sumergida (LEER ya se
   tiene; AGUA en L4), pared de cristal de L5 (EMBESTIDA en L8), boca de G10 (AGUA en L4).
 - **Setas usadas mucho antes del Agua:** obligatorias 1 (L1) + 3 (L2) + 4 islotes y 2 de pared (L3) + 1 (L4) = **11
-  rebotes** en cuatro salas, más los 4 de B11. Después siguen vivas: seta sumergida en L7, L8 y L10.
+  rebotes** en cuatro salas, más los 4 de B11. Después siguen vivas: seta sumergida en L7 y L10 (la de L8 se quitó en el rediseño 0w).
 - **Agua usada mucho en su zona:** obligatoria en L4, L5, L6, L7, L8; opcional en L9, L10, G10, B9.
 - **Ninguna corrupción sin propósito:** costra solo en la presa de L2; estera turbia solo en L4 (enseñar), G2 y B9
   (vueltas); el nodo del manantial da el poder. Sin raíces profundas ni nodos altos (LD7).

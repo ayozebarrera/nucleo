@@ -1,5 +1,5 @@
 {
-  "punchDamage": 1.43,
+  "punchDamage": 1.66,
   "damage": 1,
   "phase2Health": 50,
   "phase2TelegraphMult": 0.85,
@@ -9,25 +9,32 @@
   "segments": 14, "segmentSpacing": 0.95, "tailScale": 0.3, "headSize": 1.75, "neckSize": 1.5,
 
   "swimSpeed": 4.5, "swimDepth": 0.75, "swimBob": 0.35, "swimBobRate": 2.2, "keepDistance": 7, "wakeDistance": 20, "rushSpeed": 13,
-  "firstAttackDelay": 1.8, "attackGap": 1.5,
+  "firstAttackDelay": 1.2, "attackGap": 0.6,
 
-  "diveTelegraph": 1.5, "diveTime": 1.25, "diveLead": 1.6, "diveSpan": 9, "diveClear": 2.2, "diveMinApex": 3,
+  "diveTelegraph": 1.5, "diveTime": 1.25, "diveLead": 1.6, "diveSpan": 9, "diveClear": 2.2, "diveMinApex": 3, "diveGroundClear": 3.3, "diveGroundMargin": 2.2,
 
   "sweepTelegraph": 1.5, "sweepTime": 0.45, "sweepReach": 9, "sweepHeight": 1.0, "sweepRear": 3.2,
 
   "spitTelegraph": 1.5, "spitRise": 3.4, "spitAboveHero": 2.4, "spitMinDistance": 5, "spitMaxDistance": 9,
-  "spitCount": 3, "phase2SpitCount": 5, "spitInterval": 0.16, "spitSpread": 1.7, "spitFlight": 0.85, "spitGravity": 22, "shardRadius": 0.35,
+  "spitCount": 3, "phase2SpitCount": 5, "spitInterval": 0.16, "spitSpread": 2.4, "spitFlight": 0.85, "spitGravity": 22, "shardRadius": 0.35,
 
   "_telegraphs": "roadmap 0m (developer decision 2026-12-07): dive, sweep and spit tells 1.0/1.0/0.9 -> 1.5 s, an exception to the speed rule asked by hand; phase 2 x0.85 = 1.275 s",
-  "lungeTelegraph": 1.5, "lungeTime": 0.5, "lungeSpan": 6, "lungeThrough": 3, "underwaterBelow": 0.6,
+  "lungeTelegraph": 1.5, "lungeTime": 0.5, "lungeSpan": 6, "lungeThrough": 3, "lungeCreep": 1.2, "underwaterBelow": 0.6,
 
-  "restTime": 1.5, "restAbove": 0.9, "restOut": 1.4, "retreatTime": 0.6,
+  "_tells": "roadmap 0t (2026-12-07): one shape and one sound per attack. Dive sinks diveSink m (trail and boil of foam); sweep hugs the far edge (sweepHug over the top, sweepHugOut out) while the tail coils past the other edge; spit draws back spitRear m while the throat swells; lunge creeps lungeCreep m under a V of foam",
+  "diveSink": 3.0, "sweepHug": 0.5, "sweepHugOut": 1.0, "tailCoilOut": 1.8, "tailCoilHeight": 2.6, "tailCoilSegments": 8, "spitRear": 1.3, "spitDropHeight": 3.2,
+  "_rhythm": "roadmap 0w pass 2 (2026-12-07, developer: only 2 punches a window and a long fight): short gaps (attackGap 0.6, x0.7 in phase 2), longer rests at the golem's ledge (restTime 2.0, restOut 1.1, 3-4 punches), quicker retreat",
+  "_water": "roadmap 0w: the water is hers; a blow on her head from the lake does waterPunchMult",
+  "waterPunchMult": 0.5,
+
+  "restTime": 2.0, "restAbove": 0.9, "restOut": 1.1, "retreatTime": 0.45, "restHeroLedgeReach": 9,
 
   "knockMinAbove": 0.6, "knockPop": 0.7, "knockGravity": 30, "knockReach": 5,
   "stunTime": 1.2, "stunMult": 2, "stunAbove": 0.55, "stunIn": 0.6, "stunFloat": 0.35, "stunRecover": 0.3,
 
-  "isletBreak": true, "isletWarn": 1.0, "isletFall": 2.2, "isletPieces": 3, "isletHeroMargin": 1.0, "isletHeroAbove": 4.5,
-  "tellSound": "tell_serpiente", "diveSound": "serpiente_dive", "sweepSound": "serpiente_sweep", "spitSound": "serpiente_spit",
+  "_isletBreak": "off since roadmap 0w (2026-12-07): with the staircase of islets a broken one cuts the way back up from the water",
+  "isletBreak": false, "isletWarn": 1.0, "isletFall": 2.2, "isletPieces": 3, "isletHeroMargin": 1.0, "isletHeroAbove": 4.5,
+  "tellSound": "tell_serpiente", "diveTellSound": "tell_serpiente_dive", "sweepTellSound": "tell_serpiente_sweep", "spitTellSound": "tell_serpiente_spit", "lungeTellSound": "tell_serpiente_lunge", "diveSound": "serpiente_dive", "sweepSound": "serpiente_sweep", "spitSound": "serpiente_spit",
   "tellVolume": 0.7, "diveVolume": 0.9, "splashVolume": 0.5, "sweepVolume": 0.9, "spitVolume": 0.5,
 
   "seed": 20261203,

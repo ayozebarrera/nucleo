@@ -270,18 +270,21 @@ r = Room("L8", "Serpiente de cristal", 56, 30)
 r.carve(1, 4, 54, 27)
 r.carve(1, 20, 54, 27, "~")                             # a drowned arena: the serpent swims, the giant on the ledges
 r.fill(1, 19, 10, 19).fill(46, 19, 54, 19)              # the two banks (the doors' floors)
-r.fill(20, 15, 26, 15).fill(32, 15, 38, 15)             # two islets to fight from
-r.put(18, 27, "m").put(40, 27, "m")                     # a submerged mushroom at the outer foot of each islet (LD5): the way up
+# roadmap 0w (2026-12-07): no mushrooms in the water (the water is the serpent's); a staircase of islets at jump
+# distance (2-3 m gaps, 2 m steps): bank (1 m over the water) -> 3 m -> 5 m -> the 7 m crown in the middle and down the
+# other side, so the golem always has somewhere to go above the water. A golem in the lake swims to a bank (1 m, one
+# jump out) and climbs back. Between the islets the open water where she surfaces.
+r.fill(13, 17, 16, 17).fill(40, 17, 43, 17)             # first step, 3 m over the water
+r.fill(19, 15, 22, 15).fill(34, 15, 37, 15)             # second step, 5 m
+r.fill(26, 13, 30, 13)                                  # the crown, 7 m: the middle of the fight
 r.put(28, 26, "B")
 r.put(48, 18, "K")                                      # the altar (0k): on the right bank, by the gate FUERZA opens
 r.door_side("L", 16, 18, "1").door_side("R", 16, 18, "2")
 r.fill(47, 4, 54, 15).fill(51, 16, 53, 18, "F")         # the reinforced gate of the Ruinas (rammed with FUERZA)
 r.save({"1": "L12.2", "2": "R1.1"}, gives=["FUERZA"], boss=True, mapxy=(20, 12),
-       accept={"seta-sin-uso": "una seta sumergida por islote: en la pelea se sube por el lado en que se ha caído; "
-                               "cada una sola ya da los dos islotes (se salta de uno a otro)"},
        note="Jefe de los Lagos: la Serpiente de cristal (cuerpo por segmentos; docs/enemigos.md). Da Fuerza "
-            "(embestida): la compuerta reforzada de la derecha lleva a las Ruinas. A los dos islotes (5 m sobre el "
-            "agua) se sube con la seta sumergida de su pie (LD5).")
+            "(embestida): la compuerta reforzada de la derecha lleva a las Ruinas. Arena de islotes en escalera (3, 5 y "
+            "7 m sobre el agua, a distancia de salto) entre dos orillas bajas; el agua es de la serpiente (sin setas).")
 
 # ---------------------------------------------------------------- L13: the drowned gallery (L9 <-> L5, under L1 and L2)
 r = Room("L13", "Galería ahogada", 96, 10)
@@ -355,14 +358,16 @@ def zone_checks():
     expect(("L8", "2") not in ddoors, "L8", "la compuerta de las Ruinas se cruza sin FUERZA")
     deep, ddoors = walk(WATER | {"CARGA", "FUERZA"}, ("L5", "1"))
     expect(("L8", "2") in ddoors, "L8", "con FUERZA la compuerta de las Ruinas no se abre")
-    # the two islets of the arena (stand at row 14) are reached with the keys of arrival, and only by their mushrooms
-    for col, name in ((22, "izquierdo"), (34, "derecho")):
-        def top(keys, col=col):
+    # the arena's islets (roadmap 0w): every one reached from the bank with the keys of arrival and without any mushroom,
+    # and from the water (a golem that falls in swims to a bank and climbs back to the crown)
+    for x0, row, name in ((13, 17, "primer escalón izquierdo"), (19, 15, "segundo escalón izquierdo"), (26, 13, "la corona"),
+                          (34, 15, "segundo escalón derecho"), (40, 17, "primer escalón derecho")):
+        def on(keys, start=None, x0=x0, row=row):
             seen = set()
             _a("L8", keys, seen_out=seen)
-            return any(col <= x <= col + 2 and 12 <= y <= 14 for x, y in seen)
-        expect(top(WATER | {"CARGA"}), "L8", f"el islote {name} de la arena no se alcanza desde la orilla")
-        expect(not top((WATER | {"CARGA"}) - {"SETAS"}), "L8", f"el islote {name} se alcanza sin su seta sumergida")
+            return any(x0 - 1 <= x <= x0 + 3 and y == row - 1 for x, y in seen)
+        expect(on((WATER | {"CARGA"}) - {"SETAS"}), "L8", f"{name} de la arena no se alcanza sin setas")
+    expect(not any(ch == "m" for row in ROOMS["L8"]["grid"] for ch in row), "L8", "queda una seta en el agua de la arena")
     expect("2" not in _a("L7", WATER - {"SETAS"})["1"][0], "L7", "la repisa del jefe se alcanza sin la seta sumergida")
     noset, ndoors = walk(ARRIVE - {"SETAS"})
     expect(("L2", "2") not in ndoors, "L2", "el cauce se alcanza sin SETAS")

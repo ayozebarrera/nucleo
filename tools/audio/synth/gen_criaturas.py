@@ -224,6 +224,73 @@ def tell_serpiente():
     return _soft(_finish(x, r, 0.15), 5500)
 
 
+def tell_serpiente_dive():
+    """Dive tell (roadmap 0t): she sinks out of sight; a run of bubbles under the lake that gathers into a boil, low
+    and wet, rising in rate to the burst. No crystal: it is all water."""
+    r = rng(24010)
+    dur = 1.2
+    n = samples(dur)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    at = 0.0
+    while at < dur - 0.1:  # bubbles, ever closer together and higher as the boil gathers
+        k = at / dur
+        mix_at(x, _gloop(r, r.uniform(140, 220) + 260 * k, r.uniform(300, 460) + 500 * k, r.uniform(0.04, 0.08)) * r.uniform(0.25, 0.5), at)
+        at += max(0.022, r.uniform(0.07, 0.12) * (1 - 0.75 * k))
+    rumble = lp(shaped_noise(n, r, -6), 180) * env_points(n, [(0, 0), (0.3, 0.6), (dur, 1)])
+    x += rumble * 0.35 * (1 + 0.4 * np.sin(2 * np.pi * 7 * t))
+    return _soft(_finish(x, r, 0.12), 4500)
+
+
+def tell_serpiente_sweep():
+    """Sweep tell (roadmap 0t): the tail coils out of the water and its crystal plates rattle, quickening (the old shared
+    tell's rattle, alone and drier), over a drip of water running off the tail."""
+    r = rng(24020)
+    dur = 1.1
+    n = samples(dur)
+    x = np.zeros(n)
+    k, at = 0, 0.0
+    while at < dur - 0.1:
+        c = modal(samples(0.08), [(r.uniform(1100, 1500), 1.0, 0.015), (r.uniform(2300, 2900), 0.45, 0.01)], r,
+                  strike_noise=0.35, strike_lp=4500)
+        mix_at(x, c, at, 0.3 + 0.5 * at / dur)
+        at += max(0.03, 0.1 - 0.01 * k)
+        k += 1
+    for _ in range(7):  # water running off the rising tail
+        mix_at(x, _gloop(r, r.uniform(600, 900), r.uniform(1100, 1500), 0.04) * 0.12, r.uniform(0.05, 0.5))
+    return _soft(_finish(x, r, 0.12), 6000)
+
+
+def tell_serpiente_spit():
+    """Spit tell (roadmap 0t): the throat swells: a rising glassy hum (two crystal partials sliding up a fourth) over
+    a deep wet intake of breath, ending in a held, bright note just before the spit."""
+    r = rng(24030)
+    dur = 1.2
+    n = samples(dur)
+    t = np.arange(n) / SR
+    f = mf(62) * (1 + (2 ** (5 / 12) - 1) * np.clip(t / (dur * 0.8), 0, 1) ** 1.5)
+    hum = (np.sin(phase_from_freq(f)) * 0.6 + np.sin(phase_from_freq(f * 2.01)) * 0.3 + np.sin(phase_from_freq(f * 3.03)) * 0.12)
+    hum *= env_points(n, [(0, 0), (0.6, 0.6), (1.05, 1), (dur, 0.2)])
+    breath = bp(white(n, r), 250, 1200) * env_points(n, [(0, 0), (0.5, 1), (1.0, 0.3), (dur, 0)])
+    x = hum * 0.5 + breath * 0.25
+    mix_at(x, _gloop(r, 120, 260, 0.12) * 0.35, 0.05)
+    mix_at(x, _litho(mf(86), 0.3, r, decay=0.25, strike=0.04), 1.02, 0.2)
+    return _soft(_finish(x, r, 0.12), 6000)
+
+
+def tell_serpiente_lunge():
+    """Lunge tell (roadmap 0t): a wake pushed through the water toward the golem: a low rushing swell that grows and
+    nears (rising band), with the slap of the bow wave."""
+    r = rng(24040)
+    dur = 1.2
+    n = samples(dur)
+    x = _whoosh(dur, r, [(0, 120), (0.9, 260), (dur, 200)], [(0, 500), (0.9, 1400), (dur, 900)],
+                [(0, 0), (0.95, 1), (dur, 0.2)]) * 0.8
+    for i in range(6):  # the bow wave slapping, ever closer
+        mix_at(x, _gloop(r, 200 + 30 * i, 420 + 50 * i, 0.06) * (0.15 + 0.05 * i), 0.15 + 0.17 * i)
+    return _soft(_finish(x, r, 0.14), 4500)
+
+
 def serpiente_dive():
     """The serpent breaks the water (dive in or out): a deep plunge, a spray of drops, and a rumble under the lake."""
     r = rng(24100)

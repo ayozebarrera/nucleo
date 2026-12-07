@@ -7,6 +7,9 @@ namespace Nucleo.World
     /// sheet, sized by how hard the body hit.</summary>
     public sealed partial class ZoneGame
     {
+        /// <summary>Rings on the room's water surface at <paramref name="at"/> (bosses' tells: the serpent's trail).</summary>
+        public void WaterRipple(Vector3 at, float strength) => room?.Ripple(at, strength);
+
         void OnWaterDisturbed(Vector3 at, bool splash, float strength)
         {
             if (room == null || !(room.SurfaceAt(at) is float surface)) return;
