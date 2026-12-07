@@ -52,6 +52,7 @@
   "awakenSound": "ultimo_awaken", "awakenVolume": 0.9,
   "pillarsRiseSound": "ultimo_pillars_rise", "pillarsRiseVolume": 0.8,
   "pillarWarnSound": "ultimo_pillar_warn", "pillarWarnVolume": 0.6,
+  "pillarPulseWarnSound": "ultimo_pillar_warn_floor", "pillarPulseWarnVolume": 0.85,
   "pillarPulseSound": "ultimo_pillar_pulse", "pillarPulseVolume": 0.6,
   "defeatSound": "ultimo_defeat", "defeatVolume": 0.8,
   "runeOutSound": "ultimo_rune_out", "runeOutVolume": 0.5,
