@@ -120,7 +120,7 @@ Sin imágenes ni sonidos de IA generativa.
 | Accessibility | Configurable controls |
 | Languages | English, Spanish |
 | Average session | About half an hour (la demo, unos 45 minutos) |
-| Tráiler (campo de vídeo) | Enlace de YouTube o Vimeo a `production/press/trailer-v8-es.mp4` cuando esté subido |
+| Tráiler (campo de vídeo) | Enlace de YouTube o Vimeo a `production/press/trailer-es.mp4` cuando esté subido |
 
 Otras etiquetas si se quita alguna: `action-adventure`, `2d-platformer`, `fantasy`, `moody`, `short`.
 

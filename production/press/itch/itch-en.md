@@ -119,7 +119,7 @@ No generative AI images or sounds.
 | Accessibility | Configurable controls |
 | Languages | English, Spanish |
 | Average session | About half an hour (the demo: about 45 minutes) |
-| Trailer (video field) | YouTube or Vimeo link to `production/press/trailer-v8-en.mp4` once uploaded |
+| Trailer (video field) | YouTube or Vimeo link to `production/press/trailer-en.mp4` once uploaded |
 
 Other tag options if one of these is dropped: `action-adventure`, `2d-platformer`, `fantasy`, `exploration`,
 `moody`, `short`.

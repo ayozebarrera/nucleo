@@ -202,3 +202,5 @@ production/press/trailer-v8-*.mp4
 # Demo build: cut-down zone files, written and deleted by NucleoBuild (design/lanzamiento/demo.md)
 /Assets/Nucleo/DemoGen/
 /Assets/Nucleo/DemoGen.meta
+production/press/trailer-es.mp4
+production/press/trailer-es-vertical.mp4
