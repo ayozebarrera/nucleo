@@ -1,0 +1,9 @@
+# Tomas de los GIF de la página de itch (tools/press/itch.sh --gifs; formato de tools/press/trailer-planos.txt). Sin HUD,
+# sin rótulos ni barra de jefe: solo el juego. La música de la línea "musica" no se usa (los GIF no llevan sonido).
+musica|a|theme_grieta|0|0.3|0.3|60
+# salto y golpes por los Lagos, el piloto pega a lo que se cruza (-nucleoPelea)
+plano|g-golpes|L1|@L|1.4|4.5|-|-nucleoFeet 19,14 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:24,WalkTo:44
+# el aviso de un jefe y el esquive: las líneas de la Serpiente de cristal (L8), su barrido y el salto
+plano|g-jefe|L8|@L|5.8|4.5|-|-nucleoTanque -nucleoPilot guion -nucleoGuion WalkTo:10.3,GoTo:7,GoTo:10.3,Hop:0.3,GoTo:7,GoTo:10.3,GoTo:7,Hop:0.3,GoTo:10.3,GoTo:7,GoTo:10.3
+# subida encadenando saltos de pared (TREPAR)
+plano|g-trepar|K6|@R|0.8|5|-|-nucleoFeet 15,64 -nucleoPilot guion -nucleoGuion WallClimb:5
