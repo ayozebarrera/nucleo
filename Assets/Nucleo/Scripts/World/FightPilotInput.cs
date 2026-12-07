@@ -13,6 +13,9 @@ namespace Nucleo.World
         readonly BossPilotBrain brain;
         readonly Func<Vector3> feet; readonly Func<bool> grounded; readonly Func<int> facing; readonly Func<float> bossX;
         bool jumpWas, parryWas;
+        // A step it walks into (F6's basins are 1 m deep: the pilot walked into one and pushed against its wall for the
+        // whole fight, never jumping): pushing on the ground without moving for a moment, it jumps, held, out of it.
+        float stuckT, stepJumpT, stepDir, lastX = float.NaN;
         /// <summary>How far ahead (m, feet to the crystal) the pilot punches a crystal back.</summary>
         public float parryReach = 2.4f;
 
@@ -42,7 +45,7 @@ namespace Nucleo.World
                 // no boss talking yet: walk toward where it waits
                 float d = bossX() - p.x;
                 if (Mathf.Abs(d) > 3f) i.move = Mathf.Sign(d);
-                jumpWas = false;
+                jumpWas = Unstick(ref i, p, i.jumpHeld);
                 return i;
             }
             var s = new PilotSense
@@ -54,7 +57,9 @@ namespace Nucleo.World
             };
             var o = brain.Decide(s, BossHazards.Current(f));
             i.move = o.move; i.jumpHeld = o.jump; i.jumpPressed = o.jump && !jumpWas; i.punchPressed = o.punch;
-            jumpWas = o.jump;
+            // walking up to him (F6: dormant, he is reported already) a step may stop it; otherwise the brain decides every jump
+            if (o.why == "approach" || BossHazards.State == "Dormant") jumpWas = Unstick(ref i, p, o.jump);
+            else { jumpWas = o.jump; stuckT = 0f; stepJumpT = 0f; }
             if (BossHazards.ParryFrame >= f - 1)
             {
                 // a crystal flying at him (La Sombra's copied lanzar): face it and punch it back as it arrives
@@ -78,6 +83,22 @@ namespace Nucleo.World
                 if ((BossHazards.ClashLive && gap < clashGap) || (!BossHazards.ClashLive && gap < 0.5f && BossHazards.ClashEta < 0.15f)) { i.move = toward; i.ramPressed = true; }
             }
             return i;
+        }
+
+        // Pushing against a step on the ground (no progress for 0.3 s): a short step back, then a running jump, held, at it
+        // (as a player would). Returns the jump held.
+        bool Unstick(ref GiantInput i, Vector3 p, bool held)
+        {
+            float dt = Time.deltaTime;
+            bool pushing = Mathf.Abs(i.move) > 0.5f && grounded() && !float.IsNaN(lastX) && Mathf.Abs(p.x - lastX) < 0.4f * dt;
+            lastX = p.x;
+            stuckT = pushing ? stuckT + dt : 0f;
+            if (stuckT > 0.3f && stepJumpT <= 0f) { stepJumpT = 0.75f; stepDir = Mathf.Sign(i.move); stuckT = 0f; Debug.Log($"[Piloto] step jump x={p.x:F1} y={p.y:F1}"); }
+            if (stepJumpT <= 0f) return held;
+            stepJumpT -= dt;
+            if (stepJumpT > 0.5f) { i.move = -stepDir; i.jumpHeld = false; i.jumpPressed = false; return false; } // back off
+            i.move = stepDir; i.jumpPressed = !jumpWas; i.jumpHeld = true;
+            return true;
         }
     }
 
