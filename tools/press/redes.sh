@@ -5,7 +5,8 @@
 # script then lays it out for a phone: a 1080x1080 window of the frame at 1:1 (the game's pixels untouched; it can slide,
 # see clips.txt) over a blurred copy of itself, the hook line from the first frame above it in the game's own lettering
 # (tools/press/rotulo.py), the game's logo under it (production/press/itch/logo.png, the transparent "Ambar vivo" logo of
-# tools/art/logo2d.py --press), and at the end the title screen (the game draws the logo) with "en desarrollo".
+# tools/art/logo2d.py --press), and at the end the title screen (the game draws the logo) with "en desarrollo": the
+# centred title over the heart room N3 beating, as the trailer ends (each clip's "titulo" line names the room and the beat).
 # The shots carry no text, so one recording serves both languages; only the lettering changes.
 #
 # Usage: tools/press/redes.sh [--app <Nucleo.app>] [--only <clip,clip>] [--lang es,en] [--rerecord] [--keep]

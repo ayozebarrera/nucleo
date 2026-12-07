@@ -1,4 +1,4 @@
 # Reel corto: la Serpiente de Cristal (L8), cuerpo en S entre los islotes.
 musica|a|boss_serpiente|0|0.3|1.2|60
 plano|rs-j-serpiente|L8|@L|4.5|8|-|-nucleoTanque -nucleoPilot guion -nucleoGuion WalkTo:10.3,GoTo:7,GoTo:10.3,Hop:0.3,GoTo:7,GoTo:10.3,GoTo:7,Hop:0.3,GoTo:10.3,GoTo:7,GoTo:10.3,GoTo:7,GoTo:10.3,GoTo:7,GoTo:10.3,Hop:0.3,GoTo:7,GoTo:10.3
-titulo|rs-fin-corto|||1.0|1.8|i0.2o0.6|
+titulo|rs-fin-corto|||1.0|1.8|i0.2o0.6|-nucleoTitleCentered -nucleoTitleRoom N3:10.5,16 -nucleoWorldEvent heartbeat -nucleoWorldEventAt 1.3 -nucleoWorldEventEvery 2.5
