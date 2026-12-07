@@ -9,7 +9,6 @@ using Nucleo.Rendering;
 using Nucleo.VisualTest;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 namespace Nucleo.World
 {
@@ -18,8 +17,7 @@ namespace Nucleo.World
     /// <see cref="GameState"/> (keys, world changes, health, save point) on disk, and draws the HUD, the map and the
     /// pause menu. Implements the playable slice of design/progresion-y-mapa.md.
     /// Command line: <c>-nucleoNewGame</c> ignores the save; <c>-nucleoRoom G4</c> starts in a room (left door);
-    /// <c>-nucleoKeys PURIFICAR,LIANAS</c> grants keys; <c>-nucleoAt x,y</c> starts with the feet there; <c>-nucleoShots</c>/<c>-nucleoOut</c> capture and quit;
-    /// <c>-nucleoScene movimiento|visual</c> opens the prototypes.
+    /// <c>-nucleoKeys PURIFICAR,LIANAS</c> grants keys; <c>-nucleoAt x,y</c> starts with the feet there; <c>-nucleoShots</c>/<c>-nucleoOut</c> capture and quit.
     /// </summary>
     public sealed partial class ZoneGame : MonoBehaviour
     {
@@ -509,9 +507,6 @@ namespace Nucleo.World
             // Unattended runs (pilots, captures) use a fixed seed so the bosses' random choices repeat: the route check must
             // give the same verdict every time for the same build.
             if (Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour") || Recording) UnityEngine.Random.InitState(20261202);
-            string scene = ArgValue("-nucleoScene", "");
-            if (scene == "movimiento") { SceneManager.LoadScene("MovementPrototype"); return; }
-            if (scene == "visual") { SceneManager.LoadScene("VisualTest"); return; }
             Current = this;
             // All the GUI is drawn by hand (PixelUi), never with GUILayout: without the Layout event OnGUI runs once per
             // frame (Repaint) plus real input events, instead of drawing the whole HUD/menus twice for nothing.
@@ -3431,7 +3426,6 @@ namespace Nucleo.World
                     LoadTitleSet();
                     break;
                 case PauseMenu.Choice.Options: options.Show(); break;
-                case PauseMenu.Choice.Prototype: SetPaused(false); SceneManager.LoadScene("MovementPrototype"); break;
                 case PauseMenu.Choice.Quit: Application.Quit(); break;
             }
         }

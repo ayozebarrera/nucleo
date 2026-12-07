@@ -24,8 +24,6 @@ namespace Nucleo.World
             Title,
             /// <summary>Open the Options screen (<see cref="OptionsScreen"/>: volumes, display, language, shake).</summary>
             Options,
-            /// <summary>Open the movement prototype scene.</summary>
-            Prototype,
             /// <summary>Quit the game.</summary>
             Quit,
         }
@@ -34,9 +32,9 @@ namespace Nucleo.World
         public static string[] Items => new[]
         {
             Loc.T("ui.pause.resume"), Loc.T("ui.pause.last_save"), Loc.T("ui.pause.title_screen"),
-            Loc.T("ui.pause.options"), Loc.T("ui.pause.prototype"), Loc.T("ui.pause.quit"),
+            Loc.T("ui.pause.options"), Loc.T("ui.pause.quit"),
         };
-        const int ItemCount = 6;
+        const int ItemCount = 5;
         const int ItemW = 168, ItemH = 18, ItemGap = 4;
 
         int sel;
