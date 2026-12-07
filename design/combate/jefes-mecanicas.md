@@ -527,20 +527,20 @@ embestida le da: destello, retroceso, de 5 a 3 corazones; 2: la salta limpia; 3:
 ×2 bajan su barra; luego sale trepando), `fase2.mp4` (fase 2: escarbado más corto y embestida encadenada de vuelta, las dos
 saltadas), `crisol-fotogramas.png` y `embestida-fotogramas.png` (a tamaño real).
 
-### Arriba no hay sitio seguro, y el crisol colgado (roadmap 0r, opción B, 2026-12-07)
+### Arena en el suelo: sin pasarela, lianas ni crisol colgado (roadmap 0ae, 2026-12-07)
 
-- **Fuera de su suelo** (pies del gólem más de `highAbove` 2,5 m sobre su suelo durante 0,35 s: pasarela o lianas; o
-  dentro de un crisol hundido) su único ataque es la **lluvia de escoria**: un mazazo que suelta `rainCount` 3 terrones
-  (`rainSpacing` 2,4 m) centrados en el gólem, con el aviso de siempre (`slagWarn` 1 s). Caen sobre lo que haya bajo el
-  gólem (pasarela, crisol o suelo). Nunca repite un ataque de suelo que no llega.
-- **El crisol colgado:** cuelga del techo a la derecha de la pasarela (`hangX` 40, vierte en 38–42). Una cadena tensa
-  va de su borde a una argolla al final de la pasarela (`hangChainX/Y` 36,3 / 10,4), que brilla cuando se puede soltar.
-  Un puñetazo a la argolla lo vuelca: `hangTip` 0,45 s después la escoria llega al suelo. Si el Capataz está debajo se
-  quema donde está, igual que en un crisol del suelo (`burnStun` 1,5 s, golpes ×2). Si no, queda un charco que quema
-  `hangPuddle` 5 s (1 corazón) y el crisol tarda `hangRefill` 14 s (fase 2: 10) en volver a llenarse. Aviso de la zona:
-  su sombra en el suelo y goteo de escoria mientras está lleno; chorro al volcar. Se le atrae: andando hacia el gólem se
-  para a `keepDistance` 4,5 m, así que con el gólem al final de la pasarela y el Capataz llegando por la derecha queda
-  bajo el crisol. Pruebas: `ForemanLogicTests` (lluvia, sitios quietos, crisol colgado).
+Sustituye a la opción B de 0r. El crisol colgado obligaba a que el Capataz estuviera en ese lado (y desde la pasarela
+el gólem no llegaba al otro), así que se quitan **el crisol colgado** (cadena, argolla, chorro, charco y su bloque de
+ajustes), **la pasarela alta y sus dos lianas**. Toda la pelea es en el suelo, centrada entre los **dos crisoles
+hundidos**: la embestida se salta, el esquive atraviesa al jefe y los crisoles llenos son el cebo. El crisol del fondo
+(decoración del taller) vuelve a verse.
+
+- **Dentro de un crisol hundido** (pies del gólem por debajo de su suelo durante 0,35 s; o más de `highAbove` 2,5 m
+  por encima, que ya solo pasa a mitad de un salto largo y no llega a contar) su único ataque es la **lluvia de
+  escoria** (`rainCount` 3 terrones, `rainSpacing` 2,4 m, aviso `slagWarn` 1 s) centrada en el gólem: nunca repite un
+  ataque de suelo que no llega. Ya no hay regla de "lluvia para la pasarela".
+- Prueba `ForemanLogicTests.IdleHeroAtEveryStandableSpot_IsAttackedWithinAFewSeconds`: gólem quieto en cada punto del
+  suelo y en los dos crisoles → atacado en ≤ 6 s.
 
 ### Pendiente de comprobar (F6)
 

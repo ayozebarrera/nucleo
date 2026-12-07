@@ -543,7 +543,7 @@ namespace Nucleo.Tests
             Assert.AreEqual(0f, d.Crucibles.Fill(0), 1e-5f, "dormant: the forge waits for the fight");
         }
     
-        // ---------------------------------------------------------------- roadmap 0r: no safe spot; the hanging crucible
+        // ---------------------------------------------------------------- roadmap 0r: no safe spot (0ae: no walkway, vines or hanging crucible)
         const float HeroHalf = 0.8f, Dt = 1f / 60f;
 
         [Test]
@@ -569,8 +569,6 @@ namespace Nucleo.Tests
             var c = Shipped();
             var spots = new System.Collections.Generic.List<(float x, bool high, string where)>();
             for (float x = 12.5f; x <= 47.5f; x += 2.5f) spots.Add((x, false, "floor"));
-            for (float x = 25.5f; x <= 34.5f; x += 1.5f) spots.Add((x, true, "walkway"));
-            spots.Add((23.5f, true, "left vines")); spots.Add((35.5f, true, "right vines"));
             spots.Add((7f, true, "left basin")); spots.Add((52f, true, "right basin"));
             foreach (var (hx, high, where) in spots)
             {
@@ -589,64 +587,5 @@ namespace Nucleo.Tests
                 Assert.LessOrEqual(hitAt, 6f, $"{where} x={hx}: attacked only after {hitAt:F1} s");
             }
         }
-
-        [Test]
-        public void HangingCrucible_OnHim_BurnsHimInPlace_LikeABasin()
-        {
-            var c = Shipped();
-            var b = ForgeBrain(c, c.hangX); b.Engage();
-            bool? poured = null; b.HangPoured += on => poured = on;
-            b.Tick(Dt, c.hangX, true);
-            Assert.IsTrue(b.Hanging.Tip());
-            Assert.IsFalse(b.Hanging.Tip(), "once");
-            float t = 0f;
-            while (poured == null && t < 2f) { b.Tick(Dt, c.hangX, true); t += Dt; }
-            Assert.AreEqual(true, poured);
-            Assert.AreEqual(c.hangTip, t, 2f * Dt);
-            Assert.AreEqual(ForemanState.Burn, b.State);
-            Assert.IsTrue(b.BurnInPlace);
-            Assert.AreEqual(c.burnStun, b.RecoverTime, 1e-4f);
-            float h = b.Health; b.Hit(1f);
-            Assert.AreEqual(h - c.burnDamageMult, b.Health, 1e-4f, "punches ×2, as in a basin");
-            Assert.AreEqual(0f, b.Hanging.PuddleLeft, "all of it went on him");
-            float x0 = b.X;
-            RunUntil(b, ForemanState.Walk, c.hangX, 5f);
-            Assert.AreEqual(x0, b.X, 1e-3f, "he climbs out where he stands");
-            Assert.IsFalse(b.BurnInPlace);
-        }
-
-        [Test]
-        public void HangingCrucible_Missed_SpillsABurningPuddle_AndTakesLongToRefill()
-        {
-            var c = Shipped();
-            var b = ForgeBrain(c, 15f); b.Engage();
-            bool? poured = null; b.HangPoured += on => poured = on;
-            Assert.IsTrue(b.Hanging.Tip());
-            for (float t = 0f; t < c.hangTip + 0.1f; t += Dt) b.Tick(Dt, 15f, true);
-            Assert.AreEqual(false, poured);
-            Assert.AreNotEqual(ForemanState.Burn, b.State);
-            Assert.Greater(b.Hanging.PuddleLeft, c.hangPuddle - 0.2f);
-            Assert.AreEqual(HangState.Refilling, b.Hanging.State);
-            Assert.GreaterOrEqual(c.hangRefill, 10f, "a long refill: one good try, then the floor again");
-            for (float t = 0f; t < c.hangRefill - 0.5f; t += Dt) b.Hanging.Tick(Dt, false);
-            Assert.IsFalse(b.Hanging.Tip(), "still refilling");
-            for (float t = 0f; t < 1f; t += Dt) b.Hanging.Tick(Dt, false);
-            Assert.AreEqual(HangState.Full, b.Hanging.State);
-            Assert.IsTrue(b.Hanging.Tip());
-        }
-
-        [Test]
-        public void HangingCrucible_PoursOnHisFloor_BesideTheWalkway_ItsChainReachedFromIt()
-        {
-            // F6: the walkway is the cells x 25..34 of row 8 (top y = 9), between the vines at 23-24 and 35-36
-            var c = Shipped();
-            Assert.IsTrue(c.hangEnabled);
-            Assert.GreaterOrEqual(c.hangX - c.hangHalf, 37f, "it pours beside the walkway, not onto it or the vines");
-            Assert.LessOrEqual(c.hangX + c.hangHalf, FloorMax - 1f, "on his floor");
-            Assert.LessOrEqual(c.hangChainX - c.hangChainW * 0.5f, 35.8f, "a punch from the walkway's end reaches the chain");
-            Assert.LessOrEqual(c.hangChainY - c.hangChainH * 0.5f, 9.6f);
-            Assert.Greater(c.hangChainY - c.hangChainH * 0.5f, 3f + 4.5f, "out of reach from the floor");
-            Assert.GreaterOrEqual(c.hangRefill, c.crucibleFill, "refills slower than a floor crucible");
-        }
-}
+    }
 }

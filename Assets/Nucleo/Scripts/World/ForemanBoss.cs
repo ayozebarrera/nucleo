@@ -111,7 +111,6 @@ namespace Nucleo.World
             brain.Slammed += OnSlammed;
             brain.SlagMarked += OnSlagMarked;
             brain.Burned += OnBurned;
-            brain.HangPoured += OnHangPoured;
             feetY = feet.y;
             crowd = new CrowdGuardDriver(g, cfg.crowd, cfg.bodyWidth * 0.5f, "Foreman");
             crowd.Guard.Forced = ZoneGame.QaArg("-nucleoBossAttack", "") == "crowd";
@@ -425,7 +424,7 @@ namespace Nucleo.World
             ember.SetColor("_Emission", NucleoPalette.Hex("ff7a24") * 1.2f * (1f - k));
         }
 
-        void OnDestroy() { if (crucibleRoot != null) Destroy(crucibleRoot); if (hangRoot != null) Destroy(hangRoot); ClearAttacks(); if (!corpse && defeatT < 0f) ZoneLight.SetOverride(null, 0f); }
+        void OnDestroy() { if (crucibleRoot != null) Destroy(crucibleRoot); ClearAttacks(); if (!corpse && defeatT < 0f) ZoneLight.SetOverride(null, 0f); }
 
         void ClearAttacks() { foreach (var g in live) if (g != null) Destroy(g); live.Clear(); }
 
@@ -452,13 +451,12 @@ namespace Nucleo.World
             float dt = Time.deltaTime;
             life += dt; flash -= dt; hurtCd -= dt;
             TickCrucibles(dt);
-            TickHanging(dt);
             if (defeatT >= 0f) { UpdateDefeat(dt); return; }
             if (killAt > 0f && engaged && life >= killAt) { brain.Hit(1000f); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
 
             var hero = game.PlayerPosition;
-            // roadmap 0r: the golem up on the walkway or the vines, or down in a basin, for a moment: only the slag rain
-            // reaches him there (a jump on the floor does not count)
+            // roadmap 0r: the golem down in a basin (or high above his floor), for a moment: only the slag rain reaches him
+            // there (a jump on the floor does not count; the walkway and the vines are gone, roadmap 0ae)
             outT = hero.y > floorY + cfg.highAbove || hero.y < floorY - 0.4f ? outT + dt : 0f;
             bool heroOut = outT >= 0.35f;
             if (!crowd.Tick(dt, brain.X, floorY, (brain.State == ForemanState.Walk || brain.IsRecovering) && !brain.IsBurning && brain.State != ForemanState.BurnClimb) || brain.IsRecovering) brain.Tick(dt, hero.x, heroOut); // his answer eats into a punish window, never into a walk
@@ -636,7 +634,6 @@ namespace Nucleo.World
         float FeetY(ForemanState st)
         {
             float half = cfg.bodyWidth * 0.5f;
-            if (brain.BurnInPlace && st is ForemanState.Burn or ForemanState.BurnClimb) return floorY; // the hanging crucible: burns where he stands
             if (st == ForemanState.Burn) return floorY - BasinDepth;
             if (st == ForemanState.BurnClimb)
             {
@@ -979,221 +976,13 @@ namespace Nucleo.World
                     left, 0.1f, brain.Facing * cfg.chargeSpeed, brain.ChargeEndX + brain.Facing * (cfg.chargeHurtAhead + cfg.chargeHurtWidth * 0.5f));
         }
 
-        // ------------------------------------------------------------------ the hanging crucible (roadmap 0r, option B)
+        // ------------------------------------------------------------------ the room
         Func<float, float, float> surfaceBelow;
-        GameObject hangRoot;
-        Transform hangCup, hangMolten, hangStream, hangPuddle, hangShadow, hangClasp;
-        Material hangMoltenMat, hangStreamMat, hangPuddleMat, hangClaspMat;
-        float hangDripT, hangStreamT, hangHurtCd, outT;
+        float outT;
 
-        /// <summary>The room's floor finder (top of the first solid cell at or below (x, y)): where the slag lands. Builds
-        /// the big crucible hanging over the floor, its chain tied to the walkway (roadmap 0r).</summary>
-        public void SetRoom(Func<float, float, float> surface)
-        {
-            surfaceBelow = surface;
-            if (hangRoot != null) Destroy(hangRoot);
-            if (!cfg.hangEnabled || model == null) return;
-            hangRoot = new GameObject("CrisolColgado");
-            float r = cfg.hangRadius, h = cfg.hangHeight, top = cfg.hangBottom + h;
-            float ceil = ceilingAbove != null ? ceilingAbove(cfg.hangX, top + 0.5f) : top + 6f;
-            var iron = Basalt("100a0a", "221816", "3a2a24", "56402f", 0.35f);
-            var links = Mat("120c0c", "261a18", "3e2c26", "5e463a");
-            var lightSh = Shader.Find("Nucleo/Light");
-            string[] col = EmitterLight.Def("molten").colors;
-            if (col == null || col.Length < 3) col = new[] { "ffd08a", "f0963a", "7a3814" };
-            var mdef = EmitterLight.Def("molten");
-            var lightBase = lightSh != null ? new Material(lightSh) : null;
-            // the trunnions at two thirds of its height: it hangs from them and tips over them
-            var pivot = new GameObject("Trunnion").transform; pivot.SetParent(hangRoot.transform, false);
-            pivot.position = new Vector3(cfg.hangX, cfg.hangBottom + h * 0.62f, 0.4f);
-            hangCup = new GameObject("Cup").transform; hangCup.SetParent(pivot, false);
-            var cup = new GameObject("Body"); cup.transform.SetParent(hangCup, false);
-            cup.transform.localPosition = new Vector3(0f, -h * 0.62f, 0f);
-            cup.AddComponent<MeshFilter>().sharedMesh = HumanKit.Loft(9, 10f,
-                new Vector4(0f, r * 0.55f, r * 0.55f, 0f), new Vector4(h * 0.15f, r * 0.8f, r * 0.8f, 0f),
-                new Vector4(h * 0.85f, r * 1f, r * 1f, 0f), new Vector4(h, r * 1.1f, r * 1.1f, 0f), new Vector4(h * 1.04f, r * 1.02f, r * 1.02f, 0f));
-            cup.AddComponent<MeshRenderer>().sharedMaterial = iron;
-            // the molten slag at its lip (the forge's molten lens, as the basins)
-            if (lightBase != null)
-            {
-                var lens = new Vector2[SurfaceLens.Length];
-                for (int i = 0; i < lens.Length; i++) lens[i] = new Vector2(SurfaceLens[i].x * r, SurfaceLens[i].y * SurfaceH);
-                var at = new Vector3(cfg.hangX, top, 0f);
-                var rh = EmitterLight.Rhythm(at, mdef);
-                hangMolten = new GameObject("Molten").transform; hangMolten.SetParent(hangCup, false);
-                hangMolten.localPosition = new Vector3(0f, h * 0.4f, -0.2f);
-                hangMoltenMat = EmitterLight.Material(lightBase, col[1], mdef, true);
-                Shape(hangMolten, "Crust", EmitterLight.Flat(Nucleo.VisualTest.ProcMesh.Dilate(lens, 0.07f), Vector2.zero, rh), EmitterLight.Material(lightBase, col[2], mdef, true), new Vector3(0f, 0f, 0.02f));
-                Shape(hangMolten, "Surface", EmitterLight.Flat(lens, Vector2.zero, rh), hangMoltenMat, Vector3.zero);
-                // the pour: a molten tongue from its lip to the floor (shown while it pours)
-                hangStream = new GameObject("Pour").transform; hangStream.SetParent(hangRoot.transform, false);
-                float sx = cfg.hangX + r * 0.6f, sy = top - 0.3f;
-                var tongue = new[] { new Vector2(-0.35f, 0f), new Vector2(0.4f, 0f), new Vector2(cfg.hangHalf * 0.55f, -(sy - floorY)), new Vector2(-cfg.hangHalf * 0.75f, -(sy - floorY)) };
-                hangStreamMat = EmitterLight.Material(lightBase, col[0], mdef, true);
-                Shape(hangStream, "Tongue", EmitterLight.Flat(tongue, new Vector2(0f, -(sy - floorY) * 0.5f), rh), hangStreamMat, Vector3.zero);
-                hangStream.position = new Vector3(sx - r * 0.6f, sy, -0.5f);
-                hangStream.gameObject.SetActive(false);
-                // the burning puddle it leaves when it misses him
-                var pl = new Vector2[SurfaceLens.Length];
-                for (int i = 0; i < pl.Length; i++) pl[i] = new Vector2(SurfaceLens[i].x * cfg.hangHalf, SurfaceLens[i].y * 0.5f + 0.12f);
-                hangPuddle = new GameObject("Puddle").transform; hangPuddle.SetParent(hangRoot.transform, false);
-                hangPuddle.position = new Vector3(cfg.hangX, floorY + 0.06f, -0.6f);
-                hangPuddleMat = EmitterLight.Material(lightBase, col[0], mdef, true);
-                Shape(hangPuddle, "Crust", EmitterLight.Flat(Nucleo.VisualTest.ProcMesh.Dilate(pl, 0.08f), Vector2.zero, rh), EmitterLight.Material(lightBase, col[2], mdef, true), new Vector3(0f, 0f, 0.02f));
-                Shape(hangPuddle, "Surface", EmitterLight.Flat(pl, Vector2.zero, rh), hangPuddleMat, Vector3.zero);
-                hangPuddle.gameObject.SetActive(false);
-            }
-            // its shadow on the floor: where the slag will fall (a dark ragged lens, not a halo)
-            var sh = new Vector2[SurfaceLens.Length];
-            for (int i = 0; i < sh.Length; i++) sh[i] = new Vector2(SurfaceLens[i].x * cfg.hangHalf, SurfaceLens[i].y * 0.34f);
-            hangShadow = Shape(hangRoot.transform, "DropShadow", EmitterLight.Flat(sh, Vector2.zero, Vector2.zero), Mat("0a0606", "120c0c", "120c0c", "1a1210"), Vector3.zero);
-            hangShadow.position = new Vector3(cfg.hangX, floorY + 0.05f, -0.55f);
-            // the chains: from the vault to a yoke, the yoke to both trunnions; the tie from its lip down to the clasp on
-            // the walkway's end (the one to punch)
-            float yokeY = top + 1.1f;
-            Chain(new Vector3(cfg.hangX, ceil, 0.4f), new Vector3(cfg.hangX, yokeY, 0.4f), links, 1);
-            var yoke = Put(hangRoot.transform, "rock_smallA", new Vector3(r * 2.5f, 0.22f, 0.3f), new Vector3(cfg.hangX, yokeY, 0.4f), Quaternion.identity, iron);
-            foreach (int sd in new[] { -1, 1 })
-                Chain(new Vector3(cfg.hangX + sd * r * 1.15f, yokeY, 0.4f), new Vector3(cfg.hangX + sd * r * 1.15f, pivot.position.y, 0.4f), links, 2 + sd);
-            var clasp = new Vector3(cfg.hangChainX, cfg.hangChainY, 0f);
-            Chain(new Vector3(cfg.hangX - r * 1.05f, top - 0.1f, 0.1f), clasp, links, 7);
-            hangClaspMat = Mat("3a1408", "c84a14", "ff8a2a", "ffd08a");
-            hangClasp = Put(hangRoot.transform, "Rock_Medium_2", new Vector3(0.5f, 0.6f, 0.4f), clasp, Quaternion.Euler(0f, 20f, 0f), hangClaspMat);
-            // what the golem's punch finds
-            var hit = new GameObject("HangChain");
-            hit.transform.SetParent(hangRoot.transform, false);
-            hit.transform.position = new Vector3(cfg.hangChainX, cfg.hangChainY, 0f);
-            var box = hit.AddComponent<BoxCollider>();
-            box.isTrigger = true; box.size = new Vector3(cfg.hangChainW, cfg.hangChainH, 3f);
-            hit.AddComponent<ForemanChain>().boss = this;
-            Debug.Log($"[Foreman] hanging crucible x={cfg.hangX:F1} pour {cfg.hangX - cfg.hangHalf:F1}..{cfg.hangX + cfg.hangHalf:F1} chain ({cfg.hangChainX:F1},{cfg.hangChainY:F1}) ceiling={ceil:F1}");
-        }
-
-        // A hanging chain of dark iron links from a to b (each link a quarter turn from the last).
-        void Chain(Vector3 a, Vector3 b, Material mat, int seed)
-        {
-            float len = Vector3.Distance(a, b), step = 0.3f;
-            int n = Mathf.Max(1, Mathf.RoundToInt(len / step));
-            var dir = (b - a).normalized;
-            var rot = Quaternion.FromToRotation(Vector3.up, dir);
-            for (int i = 0; i < n; i++)
-            {
-                var go = new GameObject("Link");
-                go.transform.SetParent(hangRoot.transform, false);
-                go.transform.position = Vector3.Lerp(a, b, (i + 0.5f) / n);
-                go.transform.rotation = rot * Quaternion.Euler(0f, i % 2 == 0 ? 0f : 90f, 0f);
-                go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(9100 + seed * 31 + i % 3, new Vector3(0.2f, 0.36f, 0.08f));
-                go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-            }
-        }
-
-        /// <summary>The golem's punch found the hanging crucible's chain: it tips if it is full (true: the punch landed).</summary>
-        public bool ChainPunched()
-        {
-            if (!engaged || Defeated || brain == null || hangRoot == null) return false;
-            var at = new Vector3(cfg.hangChainX, cfg.hangChainY, 0f);
-            if (!brain.Hanging.Tip())
-            {
-                game.Fx.Play("hit-spark", at, 0.6f, false, -1.3f);
-                return false;
-            }
-            Debug.Log($"[Foreman] hanging crucible tipped t={Time.time:F2} foreman x={brain.X:F1} under={brain.Hanging.Under(brain.X - cfg.bodyWidth * 0.5f, brain.X + cfg.bodyWidth * 0.5f)}");
-            Nucleo.Audio.NucleoAudio.Current?.Play(cfg.hangChainSound, at, cfg.hangChainVolume);
-            Nucleo.Audio.NucleoAudio.Current?.PlayAfter(0.08f, cfg.hangTipSound, new Vector3(cfg.hangX, cfg.hangBottom, 0f), cfg.hangTipVolume);
-            game.Fx.Play("hit-spark", at, 1.2f, false, -1.3f);
-            game.Shake(0.1f);
-            return true;
-        }
-
-        void TickHanging(float dt)
-        {
-            if (hangRoot == null || brain == null) return;
-            var hg = brain.Hanging;
-            bool live = engaged && defeatT < 0f && !corpse;
-            float fill = live ? hg.Fill : 1f;
-            // it tips over its trunnions toward the pour, then swings back slowly as it refills
-            float angle = 0f;
-            if (hg.State == HangState.Tipping) { float k = Mathf.Clamp01(hg.TipTime / Mathf.Max(0.01f, cfg.hangTip)); angle = -95f * k * k * (3f - 2f * k); }
-            else if (hg.State == HangState.Refilling) angle = -95f * (1f - Mathf.Clamp01(fill / 0.15f));
-            hangCup.localRotation = Quaternion.Euler(0f, 0f, angle);
-            float lvl = Mathf.Clamp01((fill - 0.2f) / 0.8f);
-            if (hangMolten != null)
-            {
-                hangMolten.gameObject.SetActive(lvl > 0.02f && hg.State != HangState.Tipping);
-                hangMolten.localScale = new Vector3(Mathf.Lerp(0.7f, 1f, lvl), 1f, 1f);
-                hangMoltenMat.SetFloat("_Intensity", (0.5f + 0.5f * lvl) * (0.85f + 0.15f * Mathf.Sin(life * 6f)));
-            }
-            // the clasp glows hot while it can be tipped (punch here), dull while it refills
-            bool ready = live && hg.State == HangState.Full;
-            hangClaspMat.SetColor("_Emission", NucleoPalette.Hex("ff7a24") * (ready ? 0.7f + 0.4f * Mathf.Sin(life * 5f) : 0.08f));
-            // the warning: its shadow on the floor darkens and the slag drips onto it while full, a stream when it pours
-            hangShadow.gameObject.SetActive(fill > 0.5f || hg.State == HangState.Tipping);
-            hangStreamT -= dt;
-            if (hangStream != null) hangStream.gameObject.SetActive(hangStreamT > 0f || (hg.State == HangState.Tipping && hg.TipTime > cfg.hangTip * 0.6f));
-            hangDripT -= dt;
-            if (live && (ready || hg.State == HangState.Tipping) && hangDripT <= 0f)
-            {
-                hangDripT = hg.State == HangState.Tipping ? 0.06f : 0.5f;
-                float dx = cfg.hangX + Mathf.Sin(life * 7.3f) * cfg.hangHalf * 0.6f;
-                var d = Put(null, "Pebble_Round_1", Vector3.one * 0.14f, Vector3.zero, Quaternion.identity, ember);
-                d.position = new Vector3(dx, cfg.hangBottom, -0.3f);
-                d.gameObject.AddComponent<ForemanDebris>().Init(new Vector3(0f, -3f, 0f), floorY);
-                live2.Add(d.gameObject);
-            }
-            live2.RemoveAll(g => g == null);
-            // the puddle burns the golem's feet
-            bool puddle = live && hg.PuddleLeft > 0f;
-            if (hangPuddle != null)
-            {
-                hangPuddle.gameObject.SetActive(puddle);
-                if (puddle)
-                {
-                    hangPuddleMat.SetFloat("_Intensity", Mathf.Clamp01(hg.PuddleLeft) * (0.85f + 0.15f * Mathf.Sin(life * 9f)));
-                    if (hangDripT <= 0f) // it bubbles: sparks popping off it the whole time it burns
-                    {
-                        hangDripT = 0.12f;
-                        game.Fx.Play("hit-spark", new Vector3(cfg.hangX + Mathf.Sin(life * 5.1f) * cfg.hangHalf * 0.8f, floorY + 0.35f, 0f), 0.7f, Mathf.Sin(life * 13f) > 0f, -1.3f);
-                    }
-                }
-            }
-            hangHurtCd -= dt;
-            var rect = new Rect(hg.X0, floorY - 0.1f, hg.X1 - hg.X0, 0.7f);
-            if (puddle && BossHazards.Active) BossHazards.Report(Time.frameCount, 30, rect, 0f, 99f);
-            if (live && hg.State == HangState.Tipping && BossHazards.Active)
-                BossHazards.Report(Time.frameCount, 31, new Rect(hg.X0, floorY, hg.X1 - hg.X0, 3f), Mathf.Max(0f, cfg.hangTip - hg.TipTime), 0.3f);
-            if (puddle && hangHurtCd <= 0f && rect.Overlaps(HeroRect()))
-            {
-                hangHurtCd = 0.5f;
-                float hx = game.PlayerPosition.x;
-                game.HurtPlayer(hx < cfg.hangX ? hx + 1f : hx - 1f, cfg.hangPuddleHearts);
-            }
-        }
-        readonly List<GameObject> live2 = new();
-
-        // The hanging crucible's slag reached the floor: on him he burns where he stands (the basin's burn: the splash, his
-        // roar, the stun, ×2 punches); otherwise it splashes and lies burning on the floor.
-        void OnHangPoured(bool onHim)
-        {
-            hangStreamT = 0.35f;
-            var at = new Vector3(cfg.hangX, floorY, 0f);
-            Nucleo.Audio.NucleoAudio.Current?.Play(cfg.hangPourSound, at, cfg.hangPourVolume);
-            game.Shake(onHim ? 0.35f : 0.2f);
-            game.Fx.Play("heavy-landing", at, 1f, false, -1.1f);
-            for (int k = 0; k < 3; k++) game.Fx.Play("hit-spark", at + new Vector3((k - 1) * cfg.hangHalf * 0.6f, 0.3f, 0f), 0.9f, k % 2 == 0, -1.3f);
-            Debug.Log($"[Foreman] hanging crucible poured onHim={onHim} x={brain.X:F1} t={Time.time:F2} health={brain.Health:F1}");
-            if (!onHim) return;
-            Sfx(cfg.burnSound, cfg.burnVolume);
-            Nucleo.Audio.NucleoAudio.Current?.PlayAfter(0.12f, cfg.burnRoarSound, transform.position, cfg.burnRoarVolume);
-            anim.Play("Burn", false, true);
-            for (int k = 0; k < 7; k++)
-            {
-                float u = (k + 0.5f) / 7f, sx = Mathf.Sin(k * 2.399f);
-                var d = Put(null, k % 2 == 0 ? "Pebble_Round_2" : "Pebble_Round_1", Vector3.one * (0.09f + 0.06f * Mathf.Abs(sx)), Vector3.zero, Quaternion.identity, ember);
-                d.position = new Vector3(Mathf.Lerp(brain.X - 1.4f, brain.X + 1.4f, u), floorY + cfg.height * 0.9f, -0.2f);
-                d.gameObject.AddComponent<ForemanDebris>().Init(new Vector3(sx * 4.5f, 3f + 3f * Mathf.Abs(Mathf.Cos(k * 1.7f)), 0f), floorY);
-                live.Add(d.gameObject);
-            }
-        }
+        /// <summary>The room's floor finder (top of the first solid cell at or below (x, y)): where the slag lands. (The
+        /// hanging crucible, its walkway and vines left F6 in roadmap 0ae.)</summary>
+        public void SetRoom(Func<float, float, float> surface) => surfaceBelow = surface;
 
         // ------------------------------------------------------------------ slam: impact and shockwaves
         void OnSlammed(float x)
@@ -1290,16 +1079,6 @@ namespace Nucleo.World
                 game.OnBossDefeated();
             }
         }
-    }
-
-    /// <summary>The chain of F6's hanging crucible (roadmap 0r): a punch on it tips the crucible.</summary>
-    public sealed class ForemanChain : MonoBehaviour, IPunchable
-    {
-        /// <summary>The Foreman whose crucible it holds.</summary>
-        public ForemanBoss boss;
-
-        /// <inheritdoc/>
-        public bool OnPunched(Vector3 from, int facing) => boss != null && boss.ChainPunched();
     }
 
     /// <summary>A slag shockwave from the Foreman's slam: runs low along the floor and hurts once on touching the hero
