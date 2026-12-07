@@ -512,8 +512,9 @@ namespace Nucleo.Tests
             foreach (var p in path) Assert.IsFalse(a.Blocked(p, b.HeadClearance * 0.85f), $"the head in rock at {p}");
             // the body behind the reared head bends: the part above the water is far from a straight line
             var h = chain.At(0f, out _);
-            // drawn back at the end of the tell (roadmap 0t): up to spitRear behind, a little higher; the spit snaps forward
-            Assert.AreEqual(b.RiseTo.x, h.x, c.spitRear + 0.3f); Assert.AreEqual(b.RiseTo.y + 0.2f, h.y, 0.5f);
+            // the reared pose (drawn back from the hero, roadmap 0t) is where the rise ends; the spit then snaps to SpitAt
+            // (one frame into the snap forward: up to ~0.6 m toward SpitAt)
+            Assert.AreEqual(b.RiseTo.x, h.x, 0.65f); Assert.AreEqual(b.RiseTo.y, h.y, 0.65f);
             Vector2 low = default; float s = 0f;
             for (; s < 14f; s += 0.1f) { low = chain.At(s, out _); if (low.y < a.Surface) break; }
             Assert.Less(s, 14f, "the body goes back into the water");
@@ -761,7 +762,7 @@ namespace Nucleo.Tests
             b = new SerpentBrain(c, a, new Vector2(30f, 8f)) { Forced = SerpentAttack.Spit };
             head = new Vector2(30f, 8f); b.Engage();
             Run(b, ref head, feet, 10f, x => x.State == SerpentState.SpitTelegraph && x.TelegraphProgress > 0.97f);
-            Assert.Greater(Mathf.Abs(b.HeadTarget.x - feet.x), Mathf.Abs(b.RiseTo.x - feet.x) + c.spitRear * 0.8f, "drawn back before the spit");
+            Assert.Greater(Mathf.Abs(b.HeadTarget.x - feet.x), Mathf.Abs(b.SpitAt.x - feet.x) + c.spitRear * 0.8f, "drawn back before the spit");
             // lunge: she creeps toward the golem under the water
             var under = new Vector2(24.5f, 3f);
             b = new SerpentBrain(c, a, new Vector2(30f, 8f)) { Forced = SerpentAttack.Lunge };

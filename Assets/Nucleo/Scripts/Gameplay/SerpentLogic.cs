@@ -734,6 +734,8 @@ namespace Nucleo.Gameplay
         public Vector2 RiseVia { get; private set; }
         /// <summary>See <see cref="RiseFrom"/>.</summary>
         public Vector2 RiseTo { get; private set; }
+        /// <summary>The spit: where the head snaps forward to when it spits (the tell holds it drawn back at <see cref="RiseTo"/>).</summary>
+        public Vector2 SpitAt { get; private set; }
         float riseStart, riseTime;
         /// <summary>The sweep: the ledge's top and the swing's start and end x.</summary>
         public float SweepTop { get; private set; }
@@ -908,17 +910,15 @@ namespace Nucleo.Gameplay
                 }
                 case SerpentState.SpitTelegraph:
                 {
+                    // she rises into a pose drawn back from the hero (RiseTo; the throat swells meanwhile, CrystalSerpent);
+                    // the spit then snaps forward to SpitAt
                     Rise();
-                    // reared high, she draws back from the hero (the throat swells meanwhile, CrystalSerpent): the spit
-                    // then snaps forward to RiseTo
-                    float done = riseStart + riseTime, kk = SerpentPaths.Ease((StateTime - done) / Mathf.Max(0.05f, tel - done));
-                    if (StateTime > done) { HeadTarget += new Vector2((RiseTo.x >= feet.x ? 1f : -1f) * c.spitRear * kk, 0.4f * kk); HeadSpeed = c.rushSpeed * 0.5f; }
-                    if (StateTime >= tel) { shardsOut = 0; HeadTarget = RiseTo; Enter(SerpentState.SpitActive); }
+                    if (StateTime >= tel) { shardsOut = 0; HeadTarget = SpitAt; Enter(SerpentState.SpitActive); }
                     break;
                 }
                 case SerpentState.SpitActive:
                 {
-                    HeadTarget = RiseTo;
+                    HeadTarget = SpitAt;
                     int n = Phase2 ? c.phase2SpitCount : c.spitCount;
                     while (shardsOut < n && StateTime >= shardsOut * c.spitInterval)
                     {
@@ -1248,9 +1248,12 @@ namespace Nucleo.Gameplay
                     // rears up out of open water at a distance, on the side the head is on if there is room
                     int side = head.x >= feet.x ? 1 : -1;
                     float x = SpitX(feet.x, side);
-                    HeadTarget = new Vector2(x, Mathf.Max(arena.Surface + c.spitRise, feet.y + c.spitAboveHero)); // above the hero's ledge: a clear line to spit along
+                    SpitAt = new Vector2(x, Mathf.Max(arena.Surface + c.spitRise, feet.y + c.spitAboveHero)); // above the hero's ledge: a clear line to spit along
+                    HeadTarget = SpitAt;
                     Tel(c.spitTelegraph);
-                    PlanRise(head, HeadTarget, side);
+                    // the tell (roadmap 0t): reared high and drawn back from the hero; the curve of the rise is planned to it
+                    float away = x >= feet.x ? 1f : -1f;
+                    PlanRise(head, SpitAt + new Vector2(away * c.spitRear, 0.4f), side);
                     Enter(SerpentState.SpitTelegraph);
                     break;
                 }
