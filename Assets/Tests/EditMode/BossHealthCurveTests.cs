@@ -19,7 +19,7 @@ namespace Nucleo.Tests
 
         static readonly (string file, int target, int coresByThen)[] Curve =
         {
-            ("guardian-grieta.json", 55, 0), ("guardian-bosque.json", 60, 1), ("ahogado.json", 60, 2), ("capataz.json", 65, 3),
+            ("guardian-grieta.json", 55, 0), ("guardian-bosque.json", 60, 1), ("ahogado.json", 70, 2), ("capataz.json", 65, 3),
             ("serpiente.json", 60, 4), ("centinela-jefe.json", 75, 4), ("sombra.json", 85, 4),
         };
 
@@ -31,8 +31,9 @@ namespace Nucleo.Tests
             {
                 int n = Punches(Punch(file));
                 Assert.That(n, Is.InRange(target - 2, target + 2), file);
-                // the one exception: the developer lowered L8 below F6 (roadmap 0w, 2026-12-07), so it is not counted
-                if (file == "serpiente.json") continue;
+                // the exceptions, tuned by hand by the developer (2026-12-07): L8 lowered below F6 (roadmap 0w) and M3
+                // raised above F6 (+10 punches, "fue muy fácil"); they are not counted in the rising order
+                if (file == "serpiente.json" || file == "ahogado.json") continue;
                 Assert.That(n, Is.GreaterThanOrEqualTo(prev), file + ": never fewer punches than the boss before");
                 prev = n;
             }
