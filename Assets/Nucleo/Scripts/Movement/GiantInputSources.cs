@@ -153,7 +153,7 @@ namespace Nucleo.Movement
     public sealed class PilotGiantInput : IGiantInputSource
     {
         /// <summary>Kinds of step.</summary>
-        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp, JumpTo, JumpPunch, PounceBoss, StrollTo, Swim }
+        public enum Kind { WalkTo, JumpAt, Punch, Charge, Wait, ClimbTo, Ram, WalkLeftTo, JumpLeft, ExitRight, Talk, GoTo, Follow, ClimbDown, Hop, Stomp, StompOver, WallClimb, Throw, WaitAbove, Face, ClimbUp, JumpTo, JumpPunch, PounceBoss, StrollTo, Swim, JumpRam, RamBoss }
 
         /// <summary>One step: <c>x</c> is a position for WalkTo/JumpAt, seconds for Charge/Wait.</summary>
         public readonly struct Step
@@ -279,6 +279,25 @@ namespace Nucleo.Movement
                 case Kind.Ram:
                     i.ramPressed = el < 0.05f; i.move = s.value; done = el > 0.6f;
                     break;
+                case Kind.JumpRam:
+                    // air dash: jump (held), and |value| s after the takeoff press the embestida toward sign(value)
+                    i.jumpHeld = el < 0.4f; i.move = Mathf.Sign(s.value);
+                    i.ramPressed = el >= Mathf.Abs(s.value) && el < Mathf.Abs(s.value) + 0.05f;
+                    done = el > Mathf.Abs(s.value) + 1.0f;
+                    break;
+                case Kind.RamBoss:
+                {
+                    // walk toward the boss (target) until within value m (or 4 s), then dash at and through him
+                    float tx = targetX != null ? targetX() : x, d = tx - x;
+                    if (ramAt < 0f)
+                    {
+                        if (Mathf.Abs(d) > s.value && el < 4f) i.move = Mathf.Sign(d);
+                        else { ramAt = time; ramDir = d >= 0f ? 1f : -1f; }
+                    }
+                    if (ramAt >= 0f) { i.move = ramDir; i.ramPressed = time - ramAt < 0.05f; done = time - ramAt > 0.8f; }
+                    if (done) ramAt = -1f;
+                    break;
+                }
                 case Kind.Talk:
                     // interact (E) to start, then another interact press every 0.8 s to advance; value = how long
                     i.interactPressed = el < 0.1f || (el > 0.5f && (el % 0.8f) < 0.1f);
@@ -356,7 +375,7 @@ namespace Nucleo.Movement
             return Edges(i);
         }
 
-        float jumpTime = -1f, lastX = -1e9f, pounceAt = -1f;
+        float jumpTime = -1f, lastX = -1e9f, pounceAt = -1f, ramAt = -1f, ramDir = 1f;
         bool pounceStomped;
         /// <summary>PounceBoss: the boss is close enough to jump at (m), and how long the step lasts after the jump (s).</summary>
         public float PounceReach = 6.4f, PounceTime = 1.0f, PounceDelay = 0.15f;

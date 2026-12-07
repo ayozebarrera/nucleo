@@ -1,0 +1,5 @@
+# Dash (embestida) shots: tools/qa/golem-anim.sh --plan tools/qa/dash-planos.txt --tag antes|despues
+# name|room|keys|from (s)|seconds|extra args
+suelo|P2|@R|0.8|7|-nucleoFeet 14,13 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion Wait:0.6,Ram:1,Wait:0.7,Ram:1,Wait:0.8,Ram:-1,Wait:0.6,Ram:-1,Wait:2
+aire|P2|@R|0.8|7|-nucleoFeet 14,13 -nucleoInvulnerable -nucleoPilot guion -nucleoGuion Wait:0.6,JumpRam:0.22,Wait:0.4,JumpRam:-0.22,Wait:0.4,JumpRam:0.3,Wait:2
+jefe|R9|@R|1.5|12|-nucleoPilot guion -nucleoGuion Wait:2.5,RamBoss:3,Wait:0.6,RamBoss:3,Wait:0.6,RamBoss:3,Wait:0.6,RamBoss:3,Wait:0.6,RamBoss:3,Wait:3
