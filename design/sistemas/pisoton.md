@@ -231,7 +231,7 @@ Variables (en `giant-motor.json` salvo donde se indica):
 | `g` | `Gravity` (derivada) | 21,7 m/s² | — | gravedad de subida: `2 × jumpHeight / timeToApex²` |
 | `t_l` | `stompLandRecover` | 0,10 s | 0,05 – 0,2 | recuperación al tocar suelo (cancelable) |
 | `h_min` | `stompShockMinDrop` | 1,5 m | 1 – 3 | caída mínima para la onda de *Peso de piedra* |
-| `k_d` | `pisoton.json → stompDamageMult` | 1,0 | 0,5 – 2 | daño a jefes, en puñetazos |
+| `k_d` | `pisoton.json → stompDamageMult` | 0,6 (era 1,0; 2026-12-07, el pogo de las setas en B10) | 0,5 – 2 | daño a jefes, en puñetazos |
 
 **Altura del rebote:** `h = v² / (2g)`. Sin salto: 81 / 43,4 = **1,86 m**; con salto: 100 / 43,4 = **2,30 m**; con
 *Talón de roca*: (9 × 0,85)² / 43,4 = **1,35 m**.

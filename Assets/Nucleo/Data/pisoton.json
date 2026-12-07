@@ -1,7 +1,7 @@
 {
   "_spec": "design/sistemas/pisoton.md section 7; fields: Assets/Nucleo/Scripts/Gameplay/StompLogic.cs (StompConfig). Motion values are the stomp* fields of giant-motor.json",
   "stompHits": 1,
-  "stompDamageMult": 1.0,
+  "stompDamageMult": 0.6,
   "stompHitstop": 0.04,
   "enemySquash": 0.6,
   "enemySquashTime": 0.13,

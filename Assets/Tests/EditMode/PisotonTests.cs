@@ -184,9 +184,10 @@ namespace Nucleo.Tests
             Assert.That(v.vetas.Any(x => x.id == "talon_de_roca" && x.where == "G3"), Is.True);
         }
 
-        // Roadmap 0d: the stomp on a boss does a punch's damage (§ 3.5), never the finisher's, and the vetas that raise the
+        // Roadmap 0d/0p: the stomp on a boss does 0.6 of a punch's damage (§ 3.5; lowered from 1.0 on 2026-12-07 so the
+        // mushroom pogo in B10 stays a skill reward, not the only way), never the finisher's, and the vetas that raise the
         // stomp (Talón de roca) and the punch (Nudo, Vidrio) both apply.
-        [Test] public void BossDamage_IsAPunch_WithTheShippedData()
+        [Test] public void BossDamage_IsPartOfAPunch_WithTheShippedData()
         {
             string dir = Path.Combine(Application.dataPath, "Nucleo/Data");
             var p = StompConfig.FromJson(File.ReadAllText(Path.Combine(dir, "pisoton.json")));
@@ -196,7 +197,7 @@ namespace Nucleo.Tests
                 Assert.That(pd, Is.GreaterThan(0f), boss);
                 Assert.That(StompRules.BossDamage(p, pd, 1f, 1f), Is.EqualTo(pd * p.stompDamageMult).Within(1e-4f), boss);
             }
-            Assert.That(p.stompDamageMult, Is.EqualTo(1f).Within(1e-4f), "§ 3.5: the same as a punch");
+            Assert.That(p.stompDamageMult, Is.EqualTo(0.6f).Within(1e-4f), "0p: 0.6 of a punch");
             Assert.That(StompRules.BossDamage(p, 2f, 1.25f, 2f), Is.EqualTo(2f * 1.25f * p.stompDamageMult * 2f).Within(1e-4f));
         }
 
