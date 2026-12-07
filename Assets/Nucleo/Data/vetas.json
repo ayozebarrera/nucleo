@@ -227,7 +227,7 @@
       "cost": 1,
       "where": "B3",
       "effects": [
-        { "stat": "ramTime", "op": "mul", "value": 1.5 }
+        { "stat": "ramTime", "op": "mul", "value": 1.25 }
       ]
     },
     {
