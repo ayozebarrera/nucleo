@@ -191,6 +191,57 @@ namespace Nucleo.Tests
             Assert.That(ev.HasFlag(GiantEvents.WallJumped), Is.True, "the chain keeps working while rising");
         }
 
+        /// <summary>Height climbed per second by a wall-to-wall chain in a narrow shaft (roadmap 0y): a point body with
+        /// <paramref name="gap"/> m of free travel between two walls, the player pushing towards the wall ahead and
+        /// pressing jump as soon as it is touched.</summary>
+        static float ShaftClimbRate(GiantMotorConfig c, float gap, float seconds = 3f)
+        {
+            var m = new GiantMotor(c) { Abilities = GiantAbilities.Purify | GiantAbilities.WallJump };
+            float x = 0f, y = 0f, maxY = 0f; int dir = 1; bool chained = false;
+            for (float t = 0f; t < seconds; t += Dt)
+            {
+                bool touching = dir > 0 ? x >= -1e-4f : x <= -gap + 1e-4f;
+                m.WallDir = touching ? dir : 0;
+                // a jump from the floor beside the wall, then a wall jump each time the golem is on a wall it grips
+                bool press = t < Dt * 0.5f || (touching && y > 0.01f && (chained || m.WallSliding));
+                var ev = m.Step(new GiantInput { move = dir, jumpPressed = press, jumpHeld = true }, y <= 0f && m.Velocity.y <= 0.01f, Dt);
+                if (ev.HasFlag(GiantEvents.WallJumped)) { dir = -dir; chained = true; }
+                x += m.Velocity.x * Dt; y += m.Velocity.y * Dt;
+                bool bx = false, by = false;
+                if (x > 0f) { x = 0f; bx = true; }
+                if (x < -gap) { x = -gap; bx = true; }
+                if (y < 0f) { y = 0f; by = true; }
+                if (bx || by) m.Block(bx, by);
+                maxY = Mathf.Max(maxY, y);
+            }
+            return maxY / seconds;
+        }
+
+        [Test]
+        public void WallJump_SnapsToItsApex_InItsOwnTime()
+        {
+            // roadmap 0y: the wall jump's rise has its own, shorter time to apex (a snap off the wall, not a float)
+            var c = Cfg();
+            var w = FallingAgainstTheWall();
+            float y0 = w.y, t = 0f;
+            Assert.That(w.Step(new GiantInput { move = 1f, jumpPressed = true, jumpHeld = true }).HasFlag(GiantEvents.WallJumped), Is.True);
+            while (w.m.Velocity.y > 0f && t < 2f) { w.Step(new GiantInput { jumpHeld = true }); t += Dt; }
+            Assert.That(t, Is.EqualTo(c.wallJumpTimeToApex).Within(2f * Dt));
+            Assert.That(t, Is.LessThan(c.timeToApex), "quicker than a floor jump");
+            Assert.That(w.y - y0, Is.EqualTo(c.wallJumpHeight).Within(0.15f));
+        }
+
+        [Test]
+        public void ShaftChain_ClimbsFasterThanTheOldTuning([Values(1.5f, 2f)] float gap)
+        {
+            // roadmap 0y (2026-12-07, "el salto por la pared es un poco lento"): the old numbers, for the comparison
+            var old = Cfg(); old.wallJumpSpeedX = 7f; old.wallJumpHeight = 2.3f; old.wallJumpLock = 0.14f; old.wallJumpTimeToApex = 0f;
+            float before = ShaftClimbRate(old, gap), after = ShaftClimbRate(Cfg(), gap);
+            TestContext.WriteLine($"shaft gap {gap} m: {before:F2} m/s before, {after:F2} m/s after");
+            Assert.That(before, Is.GreaterThan(1f), "the old tuning also climbs (the model works)");
+            Assert.That(after, Is.GreaterThan(before * 1.15f), "the chain climbs clearly faster");
+        }
+
         [Test]
         public void Abilities_TreparKey_GivesTheWallJump()
         {
