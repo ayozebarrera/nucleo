@@ -2382,7 +2382,10 @@ namespace Nucleo.World
         /// Marks something the giant can interact with: a small crystal over it and, at the bottom centre, "Pulsa E para
         /// <paramref name="verb"/>" (the pad button when the pad was used last). Call every frame while it applies.
         /// </summary>
-        public void Prompt(Vector3 world, string verb) { promptAt = world; promptT = 0.15f; promptVerb = verb; promptKey = null; }
+        public void Prompt(Vector3 world, string verb) { promptAt = world; promptT = 0.15f; promptVerb = verb; promptKey = null; promptHead = null; }
+        /// <summary>A prompt for a HOLD gesture ("Mantén E para …", roadmap 0ai): same plaque, the head says hold.</summary>
+        public void PromptHold(Vector3 world, string verb) { Prompt(world, verb); promptHead = Loc.T("hud.prompt.hold"); }
+        string promptHead;
 
         /// <summary>Sends a purification wave through the room's corruption from <paramref name="point"/> (a healed root,
         /// a broken node), reaching <paramref name="radius"/> metres.</summary>
@@ -3312,7 +3315,7 @@ namespace Nucleo.World
         // "Pulsa E para hablar": a small stone plaque at the bottom centre, the button in amber. Returns where it went.
         Rect DrawPrompt(float W, float H, string verb)
         {
-            string head = Loc.T("hud.prompt.press"), key = promptKey ?? InteractKey, tail = Loc.T("hud.prompt.to", verb);
+            string head = promptHead ?? Loc.T("hud.prompt.press"), key = promptKey ?? InteractKey, tail = Loc.T("hud.prompt.to", verb);
             int sp = PixelUi.Measure("a a") - PixelUi.Measure("aa"); // the width of a space in the bitmap font
             int wHead = PixelUi.Measure(head) + sp, wKey = PixelUi.Measure(key) + sp, wTail = PixelUi.Measure(tail);
             float bw = wHead + wKey + wTail + 20, bh = 17;

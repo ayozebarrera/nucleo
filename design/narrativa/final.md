@@ -60,8 +60,8 @@ basta (siguiente punto); la frase es refuerzo, no requisito.
 **A · Fundirse (sacrificio).** El gesto es el de los descansos ("se encaja en un altar, se colapsa y se ilumina"),
 pero **mantenido**: con el botón de interactuar **mantenido 2 s** el gólem se arrodilla, se encaja poco a poco y el
 núcleo sube de brillo; **soltar antes cancela** y el gólem se levanta. Así nadie se sacrifica por costumbre de
-descansar. Al completarse los 2 s entran las franjas (0,5 s) y empieza el final A. Mismo aviso de botón que los demás
-altares, sin texto añadido.
+descansar. Al completarse los 2 s entran las franjas (0,5 s) y empieza el final A. Aviso propio de mantener
+("Mantén E para fundirte con el corazón", con la tecla en uso; en el esquema clásico vale mantener arriba, roadmap 0ai).
 
 **B · Darse la vuelta (sobrevivir).** Con el altar despierto en esta visita, **salir por la puerta de N2**
 (**decidido por el desarrollador, 2026-12-04**). Al cruzar la puerta, en lugar de cargar N2, entran las franjas y
