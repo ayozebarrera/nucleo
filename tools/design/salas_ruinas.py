@@ -148,6 +148,8 @@ r.fill(1, 31, 24, 32).fill(19, 33, 24, 33).fill(20, 34, 24, 34).fill(21, 35, 24,
                                                          # the three climbs are 4 m wide, wall jump to wall jump)
 r.fill(16, 30, 19, 30).fill(17, 29, 18, 29)                      # a workbench on the mezzanine, stepped
 r.carve(24, 0, 27, 3).fill(28, 1, 28, 3)                         # the hatch over the landing, its jamb to climb
+r.carve(20, 4, 21, 4)       # a notch in the landing's lip (roadmap 0y): under the 3-row vault the feet had a 0.7 m window
+                            # to clear the lip off a wall jump; now 1.7 m, and the landing steps up one row from the notch
 r.door_side("L", 36, 38, "1").door_side("T", 24, 27, "2")
 r.put(8, 38, "d")                                                # ground floor: a centinela patrols the forge floor
 r.put(17, 38, "x")                                               # an escoria in the middle of the forge floor
