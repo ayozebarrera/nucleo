@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Nucleo.Gameplay;
+using Nucleo.Rendering;
 using Nucleo.VisualTest;
 using UnityEngine;
 
@@ -183,6 +184,43 @@ namespace Nucleo.Movement
         public Func<Vector3, Vector2?> WaterQuery;
         /// <summary>True when the giant has AGUA (swims instead of sinking).</summary>
         public Func<bool> HasAgua;
+        /// <summary>CARGA owned: a full charge reaches the deep level (roadmap 0l).</summary>
+        public Func<bool> HasCarga;
+        /// <summary>The purify charge's level this frame (None unless charging).</summary>
+        public ChargeLevel ChargeLevelNow { get; private set; }
+        /// <summary>A charge just reached a level (the caller plays its tone).</summary>
+        public event Action<ChargeLevel> ChargeLevelReached;
+        /// <summary>Multiplier on the core's light while charging (the zone's chest-bar writer applies it too).</summary>
+        public float CoreBoost { get; private set; } = 1f;
+        float chargeCueT, chargePauseT, veinGlow; ChargeLevel cueLevel; Color? veinColor;
+
+        // Roadmap 0l: the charge's levels. On reaching one: the veins (the stone's crack light) flash in three hard steps,
+        // the core flashes and the tremble holds still for a beat; ready keeps a low glow, deep a heavy double beat in the
+        // core's deepest amber until the release.
+        void ChargeCues(float dt)
+        {
+            var PW = AnimConfig.powers;
+            bool charging = Motor.Action == GiantAction.Charging;
+            var lvl = charging ? PurifyCharge.Level(Motor.Charge, HasCarga != null && HasCarga(), config.chargeReady, config.chargeDeep) : ChargeLevel.None;
+            if (charging && lvl > ChargeLevelNow)
+            {
+                cueLevel = lvl; chargeCueT = PW.chargeCueTime; chargePauseT = PW.chargePause;
+                ChargeLevelReached?.Invoke(lvl);
+            }
+            ChargeLevelNow = lvl;
+            chargeCueT -= dt; chargePauseT -= dt;
+            float cue = chargeCueT > 0f ? Mathf.Ceil(chargeCueT / Mathf.Max(1e-3f, PW.chargeCueTime) * 3f) / 3f : 0f; // 1, 2/3, 1/3
+            float beat = Mathf.Repeat(clock * PW.chargeDeepBeat, 1f), dbl = beat < 0.12f || (beat > 0.24f && beat < 0.36f) ? 1f : 0.55f;
+            float hold = lvl == ChargeLevel.Deep ? PW.chargeVeinDeep * dbl : lvl == ChargeLevel.Ready ? PW.chargeVeinReady : 0f;
+            veinGlow = Mathf.Max(hold, cue * PW.chargeVeinFlash);
+            Color? col = lvl == ChargeLevel.Deep ? NucleoPalette.Hex(PW.chargeDeepColor) : cue > 0f && cueLevel == ChargeLevel.Ready ? NucleoPalette.Hex(PW.chargeReadyColor) : null;
+            if (col != veinColor && GlowMaterials != null)
+            {
+                veinColor = col;
+                foreach (var m in GlowMaterials) m.SetColor("_CrackColor", col ?? NucleoPalette.Hex(GolemLook.CrackLight));
+            }
+            CoreBoost = charging ? 1f + PW.chargeCore * Motor.Charge + PW.chargeCoreFlash * cue + (lvl == ChargeLevel.Deep ? 0.4f * (dbl - 0.55f) : 0f) : 1f;
+        }
         /// <summary>The core's material, dimmed while the cold water sinks the giant (LD1).</summary>
         public Material CoreMaterial;
         /// <summary>True while the body's centre is in deep water or a current.</summary>
@@ -283,7 +321,8 @@ namespace Nucleo.Movement
             if (Gathering) { inp.move = 0f; inp.jumpPressed = inp.jumpHeld = inp.punchPressed = inp.ramPressed = inp.chargeHeld = inp.throwPressed = false; }
             glow = Mathf.MoveTowards(glow, Resting ? 1f : 0f, dt * (Resting ? 1.2f : 2.5f));
             // the cracks breathe with the stone while resting (RestLayer)
-            if (GlowMaterials != null) foreach (var m in GlowMaterials) m.SetFloat("_CrackGlow", Mathf.Max(Mathf.Max(glow * (rest != null ? rest.Glow : 1f), SceneGlow), GatherGlow));
+            ChargeCues(dt);
+            if (GlowMaterials != null) foreach (var m in GlowMaterials) m.SetFloat("_CrackGlow", Mathf.Max(Mathf.Max(Mathf.Max(glow * (rest != null ? rest.Glow : 1f), SceneGlow), GatherGlow), veinGlow));
             bool groundedBefore = Motor.Grounded; var actionBefore = Motor.Action;
             float vyBefore = Motor.Velocity.y; // the swimmer rises from it (Agua.cs Swimmer.Step)
             var ev = Motor.Step(inp, IsGrounded(), dt);
@@ -505,13 +544,6 @@ namespace Nucleo.Movement
                 };
                 life.Step(li, interests, ref p);
             }
-            if (Motor.Action == GiantAction.Charging)
-            {
-                // concentrating: the stone trembles harder as the charge fills
-                var PW = AnimConfig.powers;
-                float c = Motor.Charge, tr = Mathf.Sin(clock * PW.chargeTrembleRate * 2f * Mathf.PI) * PW.chargeTremble * c;
-                p.frontHand.x += tr; p.backHand.x -= tr; p.crouch += tr * 0.5f;
-            }
             float dust = Mathf.Max(anim.Dust, combat.Dust);
             if (dust > 0f) Dust?.Invoke(transform.position, dust);
             // Facing: mirror the whole visual in x (the near arm stays on the camera side). The picture's facing lags the
@@ -604,12 +636,20 @@ namespace Nucleo.Movement
             // Sliding down a wall the hunched back would sink into the rock: the visible body stands off it a little.
             float wallOff = A.wallSlideOffset * fs * Mathf.SmoothStep(0f, 1f, wallW) / ls;
             giant.transform.localPosition = drawnAt = visualBase + new Vector3(climbShift.x * vs * fs * tw + wallOff + rest.SlideOffset / ls, (holdY - SinkDepth) / ls, climbShift.y * vs * tw);
+            // Concentrating: the whole stone trembles harder as the charge fills, hard left/right (reads at the pixel scale;
+            // it used to be on the hands before the pose blend, which smoothed a 22 Hz shake away), and holds still for a
+            // beat when a level is reached (roadmap 0l).
+            if (Motor.Action == GiantAction.Charging && chargePauseT <= 0f)
+            {
+                var PW = AnimConfig.powers;
+                float tr = (Mathf.Repeat(clock * PW.chargeTrembleRate, 1f) < 0.5f ? 1f : -1f) * PW.chargeTremble * Motor.Charge / ls;
+                giant.transform.localPosition = drawnAt + new Vector3(tr, 0f, 0f);
+            }
             var drawn = shown;
             drawn.turn -= anim.TurnYaw; // the turnaround swing (already eased, not smoothed again)
             giant.Apply(drawn); DrawnPose = drawn;
             giant.StepMoss(dt);
-            float chargeGlow = Motor.Action == GiantAction.Charging ? 1f + AnimConfig.powers.chargeCore * Motor.Charge : 1f;
-            DimCore((sink != null ? sink.Glow : 1f) * combat.Core * rest.Glow * chargeGlow);
+            DimCore((sink != null ? sink.Glow : 1f) * combat.Core * rest.Glow * CoreBoost);
             // Sliding down a wall: the clawing hand scrapes up the zone's dust.
             if (Motor.WallSliding && -Motor.Velocity.y > AnimConfig.powers.wallDustSpeed)
             {

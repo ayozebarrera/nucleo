@@ -778,6 +778,8 @@ namespace Nucleo.World
             giant.SetAgua(agua);
             giant.WaterQuery = p => room != null ? room.WaterAt(p) : null;
             giant.HasAgua = () => state.Has("AGUA");
+            giant.HasCarga = () => state.Has("CARGA");
+            giant.ChargeLevelReached += l => { Sfx(l == ChargeLevel.Deep ? "charge_deep" : "charge_ready", giant.transform.position + Vector3.up * 1.5f, 0.7f); if (Arg("-nucleoPilot")) Debug.Log($"[Zone] charge level {l} t={Time.time:F2}"); };
             giant.WaterDisturbed += OnWaterDisturbed;
             giant.CoreMaterial = coreMat;
             giant.VineCenterQuery = b => room != null ? room.VineCenterX(b) : null;
@@ -1955,7 +1957,7 @@ namespace Nucleo.World
             float b = Mathf.Lerp(recCfg.coreGlowMin, 1f, core.Fill);
             if (core.IsFull && !core.Gathering) b *= 0.8f + 0.2f * CoreBeat;
             chestPulse = Mathf.MoveTowards(chestPulse, 0f, dt * 4f);
-            coreMat.SetColor("_Emission", CoreGlowColor * (0.9f * b + 0.5f * chestPulse));
+            coreMat.SetColor("_Emission", CoreGlowColor * (0.9f * b + 0.5f * chestPulse) * giant.CoreBoost); // the charge's light (0l)
             giant.Gathering = core.Gathering;
             giant.GatherCurl = core.Phase == RecogersePhase.Idle ? -1f : core.CurlAmount;
             giant.GatherGlow = core.DrainProgress;
@@ -2209,16 +2211,12 @@ namespace Nucleo.World
                 }
         }
 
-        // What this slam can actually clean (mirrors the entities' own rules: deep roots need CARGA, far ones LANZAR,
-        // murky water AGUA, the big node a 0.4 charge); the purify sound plays only then, resisting things stay dull.
-        bool CanCleanse(char kind, float charge) => kind switch
-        {
-            'D' => state.Has("CARGA"),
-            'n' => false, // high nodes: only the thrown stone (OnStoneStruck)
-            'w' => state.Has("AGUA"),
-            'N' => charge >= 0.4f,
-            _ => true,
-        };
+        // What this slam can actually clean (PurifyCharge, the entities' own rules: deep roots the deep level, far ones
+        // LANZAR, murky water AGUA, the big node the ready level); the purify sound plays only then.
+        bool CanCleanse(char kind, float charge) => PurifyCharge.Cleanses(kind, ChargeLevelOf(charge), state.Has("AGUA"));
+
+        /// <summary>The level a slam of <paramref name="charge"/> reached (roadmap 0l: deep roots need a full charge with CARGA).</summary>
+        public ChargeLevel ChargeLevelOf(float charge) => PurifyCharge.Level(charge, state.Has("CARGA"), config.chargeReady, config.chargeDeep);
 
         // ------------------------------------------------------------------ Amber (design/sistemas/economia-y-mejoras.md § 2, § 11.1)
 
