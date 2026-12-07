@@ -16,7 +16,7 @@ namespace Nucleo.Gameplay
     {
         [Header("Health")]
         /// <summary>Health lost per punch on the head (of 100).</summary>
-        public float punchDamage = 1.43f;
+        public float punchDamage = 1.66f;
         /// <summary>Hearts every hit takes.</summary>
         public int damage = 1;
         /// <summary>Health at or below which phase 2 starts (shorter telegraphs and gaps, more shards).</summary>
@@ -57,6 +57,9 @@ namespace Nucleo.Gameplay
         /// head straight through where it stands: <see cref="lungeSpan"/> m back, <see cref="lungeThrough"/> m past it,
         /// in <see cref="lungeTime"/> s. She rests there after, under the water (the punish window).</summary>
         public float lungeTelegraph = 1.5f, lungeTime = 0.5f, lungeSpan = 6f, lungeThrough = 3f;
+        /// <summary>During the lunge's telegraph she creeps this far (m) toward the golem once lined up: the V-wake over
+        /// her head advances (roadmap 0t).</summary>
+        public float lungeCreep = 1.2f;
         /// <summary>The golem counts as under the water when its feet are this far (m) under the surface.</summary>
         public float underwaterBelow = 0.6f;
 
@@ -82,6 +85,26 @@ namespace Nucleo.Gameplay
         /// retreat.</summary>
         public float stunRecover = 0.3f;
 
+        [Header("Telegraphs that read apart from afar (roadmap 0t, 2026-12-07)")]
+        /// <summary>Dive: she sinks this deep (m) under the spot she will burst out of, the whole body under the water,
+        /// while a trail of bubbles runs there and boils (CrystalSerpent).</summary>
+        public float diveSink = 2.4f;
+        /// <summary>Sweep: the head hugs the edge of the ledge farther from the hero, this high (m) over its top and this
+        /// far (m) out from its edge, facing across it.</summary>
+        public float sweepHug = 0.5f, sweepHugOut = 1.0f;
+        /// <summary>Sweep: the tail rises out of the water on the other side of the ledge (this far out from its other
+        /// edge, m) and coils up this tall (m), its last <see cref="tailCoilSegments"/> segments.</summary>
+        public float tailCoilOut = 1.8f, tailCoilHeight = 2.8f;
+        /// <summary>See <see cref="tailCoilOut"/>.</summary>
+        public int tailCoilSegments = 5;
+        /// <summary>Spit: once reared high, the head draws back this far (m) from the hero while the throat swells.</summary>
+        public float spitRear = 1.3f;
+
+        [Header("From the water (roadmap 0w, 2026-12-07: the water is hers)")]
+        /// <summary>Damage multiplier of a blow on her head by a golem in the lake (swimming): it can be done, but the
+        /// platforms are the place to fight from.</summary>
+        public float waterPunchMult = 0.5f;
+
         [Header("Islet break (phase 2; design/combate/jefes-mecanicas.md, L8)")]
         /// <summary>True: in phase 2 one islet cracks and breaks.</summary>
         public bool isletBreak = true;
@@ -105,6 +128,9 @@ namespace Nucleo.Gameplay
         public string sweepSound = "serpiente_sweep";
         /// <summary>Each shard spat.</summary>
         public string spitSound = "serpiente_spit";
+        /// <summary>Own telegraph sound of each attack (roadmap 0t): bubbles boiling (dive), the tail's plates rattling
+        /// (sweep), the throat swelling (spit), a wake rushing (lunge). Empty: <see cref="tellSound"/>.</summary>
+        public string diveTellSound = "tell_serpiente_dive", sweepTellSound = "tell_serpiente_sweep", spitTellSound = "tell_serpiente_spit", lungeTellSound = "tell_serpiente_lunge";
         /// <summary>Volumes of <see cref="tellSound"/>, <see cref="diveSound"/> (the leap), the smaller splashes (back in,
         /// retreat; also <see cref="diveSound"/>), <see cref="sweepSound"/> and <see cref="spitSound"/>.</summary>
         public float tellVolume = 0.7f, diveVolume = 0.9f, splashVolume = 0.5f, sweepVolume = 0.9f, spitVolume = 0.5f;
@@ -397,10 +423,10 @@ namespace Nucleo.Gameplay
         public float ClampOpen(float x, float margin = 1f) => Mathf.Clamp(x, OpenMinX + margin, OpenMaxX - margin);
 
         /// <summary>True if x is over open water and not under an islet.</summary>
-        public bool ClearAbove(float x)
+        public bool ClearAbove(float x, float margin = 1.2f)
         {
             if (x <= OpenMinX || x >= OpenMaxX) return false;
-            foreach (var l in Ledges) if (x > l.X0 - 1.2f && x < l.X1 + 1.2f) return false;
+            foreach (var l in Ledges) if (x > l.X0 - margin && x < l.X1 + margin) return false;
             return true;
         }
 
@@ -674,6 +700,8 @@ namespace Nucleo.Gameplay
         public Vector2 LungeFrom { get; private set; }
         /// <summary>See <see cref="LungeFrom"/>.</summary>
         public Vector2 LungeTo { get; private set; }
+        /// <summary>The way the lunge darts (unit, along x).</summary>
+        public Vector2 LungeDir => new(LungeTo.x >= LungeFrom.x ? 1f : -1f, 0f);
         /// <summary>The attack being made (or the last one).</summary>
         public SerpentAttack LastAttack => lastAttack;
         /// <summary>Where the head wants to be.</summary>
@@ -713,6 +741,13 @@ namespace Nucleo.Gameplay
         public float SweepFromX { get; private set; }
         /// <summary>See <see cref="SweepTop"/>.</summary>
         public float SweepToX { get; private set; }
+        /// <summary>The sweep's telegraph (roadmap 0t): where the head hugs the far edge of the ledge, low, facing across it.</summary>
+        public Vector2 SweepHug => new(SweepFromX + sweepSide * c.sweepHugOut, SweepTop + c.sweepHug);
+        /// <summary>The sweep's telegraph: where the tail comes out of the water (on the surface) to coil up, on the other
+        /// side of the ledge from the head (behind the head, farther out, when that side is a bank).</summary>
+        public Vector2 TailCoilAt { get; private set; }
+        /// <summary>The way the coiled tail curls (toward the ledge).</summary>
+        public int TailCoilSide { get; private set; }
         /// <summary>Where the head rests after the current attack.</summary>
         public Vector2 RestAt { get; private set; }
         /// <summary>Forces every attack to be this one (captures).</summary>
@@ -844,7 +879,7 @@ namespace Nucleo.Gameplay
                     break;
                 }
                 case SerpentState.DiveTelegraph:
-                    HeadTarget = DiveFrom + Vector2.down * 1.4f; // the dark shape rushes under the ripples
+                    HeadTarget = DiveFrom + Vector2.down * c.diveSink; // she sinks out of sight under where she will burst out
                     if (StateTime >= tel) Enter(SerpentState.DiveLeap);
                     break;
                 case SerpentState.DiveLeap:
@@ -863,7 +898,7 @@ namespace Nucleo.Gameplay
                 {
                     float t = StateTime / Mathf.Max(0.05f, c.sweepTime);
                     HeadExact = true;
-                    var from = new Vector2(SweepFromX + sweepSide * 2.4f, SweepTop + c.sweepRear);
+                    var from = SweepHug; // from hugging the edge (roadmap 0t): a short lift, then the low swing across
                     var low = new Vector2(SweepFromX + sweepSide * 0.4f, SweepTop + c.sweepHeight);
                     var end = new Vector2(SweepToX, SweepTop + c.sweepHeight);
                     // a short drop from the reared pose onto the ledge (first fifth), then the low swing across it
@@ -872,9 +907,15 @@ namespace Nucleo.Gameplay
                     break;
                 }
                 case SerpentState.SpitTelegraph:
+                {
                     Rise();
+                    // reared high, she draws back from the hero (the throat swells meanwhile, CrystalSerpent): the spit
+                    // then snaps forward to RiseTo
+                    float done = riseStart + riseTime, kk = SerpentPaths.Ease((StateTime - done) / Mathf.Max(0.05f, tel - done));
+                    if (StateTime > done) { HeadTarget += new Vector2((RiseTo.x >= feet.x ? 1f : -1f) * c.spitRear * kk, 0.4f * kk); HeadSpeed = c.rushSpeed * 0.5f; }
                     if (StateTime >= tel) { shardsOut = 0; HeadTarget = RiseTo; Enter(SerpentState.SpitActive); }
                     break;
+                }
                 case SerpentState.SpitActive:
                 {
                     HeadTarget = RiseTo;
@@ -893,14 +934,15 @@ namespace Nucleo.Gameplay
                     break;
                 }
                 case SerpentState.LungeTelegraph:
-                    HeadTarget = LungeFrom; HeadSpeed = c.rushSpeed * 1.4f; // lines up beside the golem, eyes lit
+                    // lines up beside the golem, eyes lit, and creeps toward it (the V-wake advances over her)
+                    HeadTarget = LungeFrom + LungeDir * (c.lungeCreep * SerpentPaths.Ease(TelegraphProgress)); HeadSpeed = c.rushSpeed * 1.4f;
                     if (StateTime >= tel) Enter(SerpentState.LungeActive);
                     break;
                 case SerpentState.LungeActive:
                 {
                     float t = StateTime / Mathf.Max(0.05f, c.lungeTime);
                     HeadExact = true;
-                    HeadTarget = Vector2.Lerp(LungeFrom, LungeTo, SerpentPaths.Ease(t));
+                    HeadTarget = Vector2.Lerp(LungeFrom + LungeDir * c.lungeCreep, LungeTo, SerpentPaths.Ease(t));
                     if (t >= 1f) { RestAt = LungeTo; Enter(SerpentState.Rest); }
                     break;
                 }
@@ -1182,7 +1224,8 @@ namespace Nucleo.Gameplay
                     PlanSweep(arena.Ledges[SweepLedge(feet)], feet, out sweepSide, out float sf, out float stx, out float stop);
                     SweepFromX = sf; SweepToX = stx; SweepTop = stop;
                     Tel(c.sweepTelegraph);
-                    PlanRise(head, new Vector2(SweepFromX + sweepSide * 2.4f, SweepTop + c.sweepRear), sweepSide);
+                    PlanRise(head, SweepHug, sweepSide);
+                    PlanTail(arena.Ledges[SweepLedge(feet)]);
                     Enter(SerpentState.SweepTelegraph);
                     break;
                 }
@@ -1214,11 +1257,39 @@ namespace Nucleo.Gameplay
             }
         }
 
+        // The coiled tail of the sweep's telegraph: out of the water past the ledge's other edge (it reads as her body
+        // passing under the ledge), or, at a bank, behind the head and farther out.
+        void PlanTail(SerpentLedge l)
+        {
+            int other = -sweepSide;
+            float r = HeadClearance * 0.6f;
+            if (arena.EdgeFacesWater(l, other))
+            {
+                float edge = other < 0 ? l.X0 : l.X1;
+                TailCoilAt = new Vector2(arena.ClearX(edge + other * c.tailCoilOut, r, other), arena.Surface);
+                TailCoilSide = sweepSide;
+            }
+            else
+            {
+                TailCoilAt = new Vector2(arena.ClearX(SweepFromX + sweepSide * (c.sweepHugOut + 3.2f), r, sweepSide), arena.Surface);
+                TailCoilSide = -sweepSide;
+            }
+        }
+
+        /// <summary>Multiplier of a blow on her head by a golem whose feet are at <paramref name="feet"/>: from the lake
+        /// (swimming) <see cref="SerpentConfig.waterPunchMult"/>, else 1 (roadmap 0w: the water is hers).</summary>
+        public float PunchMult(Vector2 feet) => HeroInWater(feet) ? c.waterPunchMult : 1f;
+
+        /// <summary>True when the golem is in the lake (swimming at the surface or under it).</summary>
+        public bool HeroInWater(Vector2 feet) => feet.y < arena.Surface - 0.4f && feet.x > arena.MinX - 0.5f && feet.x < arena.MaxX + 0.5f;
+
         float SpitX(float px, int side)
         {
-            foreach (int s in new[] { side, -side })
-                for (float d = c.spitMinDistance; d <= c.spitMaxDistance; d += 0.5f)
-                    if (arena.ClearAbove(px + s * d)) return px + s * d;
+            // roadmap 0w: between the steps the open water is 2-3 m wide, so a tighter margin is tried after the wide one
+            foreach (float m in new[] { 1.2f, 0.6f })
+                foreach (int s in new[] { side, -side })
+                    for (float d = c.spitMinDistance; d <= c.spitMaxDistance; d += 0.25f)
+                        if (arena.ClearAbove(px + s * d, m)) return px + s * d;
             return arena.ClampOpen(px + side * c.spitMinDistance, 1.5f);
         }
     }

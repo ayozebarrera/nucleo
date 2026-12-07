@@ -111,6 +111,7 @@ namespace Nucleo.World
 
             BuildHead();
             BuildBody();
+            BuildTells();
             float len = segDist[segDist.Length - 1] + 1f;
             chain = new SerpentChain(headPos, len, 0.1f, Vector2.left);
             // coiled at rest: lay the trail along a lazy S on the bottom so it does not start as a stiff rod
@@ -280,6 +281,7 @@ namespace Nucleo.World
                 return;
             }
             body.Pose(chain, segDist, segRadius, corpse ? null : arena, posed);
+            if (!corpse) ApplyTailCoil(posed); // the sweep's telegraph (roadmap 0t)
             var hp = head != null ? head.position : new Vector3(headPos.x, headPos.y, Z);
             for (int i = 0; i < segs.Length; i++)
             {
@@ -342,6 +344,9 @@ namespace Nucleo.World
             {
                 var zg = ZoneGame.Current;
                 float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage) : cfg.punchDamage;
+                // from the lake the blow is weaker (roadmap 0w: the water is hers, the islets are the place to fight from)
+                float wm = brain.PunchMult((Vector2)game.PlayerPosition);
+                dmg *= wm;
                 bool down = brain.Vulnerable;
                 float before = brain.Health;
                 bool beaten = brain.Hit(dmg); // x stunMult while she is down
@@ -360,7 +365,7 @@ namespace Nucleo.World
                     game.Shake(0.08f);
                     Sfx("crystal_fall", 0.45f);
                 }
-                Debug.Log($"[Serpent] punched -{before - brain.Health:F2} health={brain.Health:F2} state={brain.State}{(down ? " (down x" + cfg.stunMult + ")" : "")}");
+                Debug.Log($"[Serpent] punched -{before - brain.Health:F2} health={brain.Health:F2} state={brain.State}{(down ? " (down x" + cfg.stunMult + ")" : "")}{(wm < 1f ? " (from the water x" + wm + ")" : "")}");
                 if (beaten) BeginDefeat();
                 else if (brain.TryKnockDown(headPos)) KnockedDown(punchFacing);
                 return BossBlow.Hit;
@@ -578,7 +583,8 @@ namespace Nucleo.World
             switch (st)
             {
                 case SerpentState.SweepTelegraph:
-                    look = new Vector2(Mathf.Sign(brain.SweepToX - brain.SweepFromX) * 0.45f, 0.9f); jawOpen = 10f + 25f * k; break; // rears back
+                    // hugging the edge, low, the snout across the ledge toward the golem (roadmap 0t), jaw opening
+                    look = new Vector2(Mathf.Sign(brain.SweepToX - brain.SweepFromX), -0.12f + 0.05f * Mathf.Sin(life * 5f)); jawOpen = 8f + 22f * k; break;
                 case SerpentState.SweepActive:
                     look = new Vector2(Mathf.Sign(brain.SweepToX - brain.SweepFromX), -0.15f); jawOpen = 32f; break;
                 case SerpentState.SpitTelegraph:
@@ -636,6 +642,7 @@ namespace Nucleo.World
             }
             jaw.localRotation = Quaternion.Euler(jawOpen, 0f, 0f);
             Pose(dt);
+            Tells(st, k, dt);
 
             // telegraph signs: ripples where it will burst out; the crystal and the eyes light up
             if (st == SerpentState.DiveTelegraph)
@@ -660,7 +667,7 @@ namespace Nucleo.World
                     for (int i = 0; i < segs.Length && !hit; i++)
                     {
                         var sp = segs[i].position; // the posed body: the boxes follow the S
-                        if (sp.y < arena.Surface - 0.3f) continue;
+                        if (sp.y < arena.Surface - 0.3f || Coiled(i)) continue;
                         hit = SerpentBody.HitBox(sp, segScale[i]).Intersects(pb);
                     }
                 if (hit) { hitThisAttack = true; game.HurtPlayer(headPos.x, cfg.damage); }
@@ -676,7 +683,7 @@ namespace Nucleo.World
                 case SerpentState.SpitTelegraph:
                 case SerpentState.LungeTelegraph:
                     Debug.Log($"[Serpent] telegraph {s} t={Time.time:F2} tel={brain.TelegraphTime:F2}");
-                    Sfx(cfg.tellSound, cfg.tellVolume);
+                    Sfx(TellSound(s), cfg.tellVolume);
                     break;
                 case SerpentState.DiveLeap:
                     Splash(brain.DiveFrom.x, 2.2f, cfg.diveVolume); game.Shake(0.12f);
