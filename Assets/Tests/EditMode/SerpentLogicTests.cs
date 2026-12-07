@@ -770,5 +770,19 @@ namespace Nucleo.Tests
             Run(b, ref head, under, 10f, x => x.State == SerpentState.LungeTelegraph && x.TelegraphProgress > 0.97f);
             Assert.Less(Mathf.Abs(b.HeadTarget.x - under.x), Mathf.Abs(b.LungeFrom.x - under.x) - c.lungeCreep * 0.8f, "the wake advances");
         }
+
+        [Test]
+        public void AfterTheDive_SheRestsAtTheGolemsOwnLedge()
+        {
+            var c = Shipped(); var a = NewArena();
+            var feet = new Vector2(21f, 15f); // second step, left (x 19-23)
+            var b = new SerpentBrain(c, a, new Vector2(30f, 8f)) { Forced = SerpentAttack.Dive };
+            var head = new Vector2(30f, 8f); b.Engage();
+            Run(b, ref head, feet, 10f, x => x.State == SerpentState.Rest);
+            Assert.AreEqual(SerpentState.Rest, b.State);
+            bool atEdge = Mathf.Abs(b.RestAt.x - (19f - c.restOut)) < 1e-3f || Mathf.Abs(b.RestAt.x - (23f + c.restOut)) < 1e-3f;
+            Assert.IsTrue(atEdge, $"rests beside the golem's ledge, at punch reach from its edge (at {b.RestAt})");
+            Assert.AreEqual(15f + c.restAbove, b.RestAt.y, 1e-3f);
+        }
     }
 }

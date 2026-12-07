@@ -252,7 +252,7 @@ recompensa de L8. La separación la hace otra tarea; `jefe.sh` L8 aún no lleva 
      derribo (golpe en la cabeza → cae aturdida ×2).
    - **Embestida bajo el agua** (solo si el gólem está en el agua): una V de espuma sobre su cabeza apunta al gólem y
      avanza (`lungeCreep` 1,2 m); rumor de agua que se acerca. Se esquiva saliendo del agua o subiendo.
-3. **Pegar desde el agua vale la mitad** (`waterPunchMult` 0,5): se puede, pero lo bueno es pegar desde los islotes
+3. **Ventana de castigo donde está el gólem:** tras el salto en arco y el escupitajo descansa junto a un borde del islote del gólem si hay uno a `restHeroLedgeReach` 9 m (antes, junto al borde más cercano al final del ataque, que con tantos islotes solía ser otro). **Pegar desde el agua vale la mitad** (`waterPunchMult` 0,5): se puede, pero lo bueno es pegar desde los islotes
    (descanso en el borde, derribo en el aire).
 4. **Vida:** `punchDamage` 1,43 → 1,66: 61 puñetazos sin mejoras (antes 70). Es la única excepción a la curva creciente
    (F6 pide 65).

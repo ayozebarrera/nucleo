@@ -65,6 +65,9 @@ namespace Nucleo.Gameplay
 
         [Header("Rest (after every attack the head lies on a ledge, dazed: the punish window)")]
         public float restTime = 1.5f, restAbove = 0.9f, restOut = 1.4f, retreatTime = 0.6f;
+        /// <summary>Roadmap 0w: after the dive and the spit she rests at the edge of the golem's own ledge when one of its
+        /// water edges is within this (m) of where the attack ends (the punish window is where the golem stands).</summary>
+        public float restHeroLedgeReach = 9f;
 
         [Header("Knock-down (design/combate/jefes-mecanicas.md, L8): a punch on the head while she is in the air")]
         /// <summary>The head counts as in the air during the dive's leap with its centre at least this high over the water.</summary>
@@ -889,7 +892,7 @@ namespace Nucleo.Gameplay
                     float t = StateTime / Mathf.Max(0.05f, c.diveTime);
                     HeadExact = true;
                     HeadTarget = SerpentPaths.Arc(LeapFrom, LeapTo, LeapApex, t, DiveSharp);
-                    if (t >= 1f) { RestAt = arena.RestPoint(DiveTo.x, c.restAbove, c.restOut); Enter(SerpentState.Rest); }
+                    if (t >= 1f) { RestAt = RestNear(DiveTo.x, feet); Enter(SerpentState.Rest); }
                     break;
                 }
                 case SerpentState.SweepTelegraph:
@@ -928,7 +931,7 @@ namespace Nucleo.Gameplay
                     }
                     if (shardsOut >= n && StateTime >= n * c.spitInterval + 0.15f)
                     {
-                        RestAt = arena.RestPoint(HeadTarget.x, c.restAbove, c.restOut);
+                        RestAt = RestNear(HeadTarget.x, feet);
                         Enter(SerpentState.Rest);
                     }
                     break;
@@ -1277,6 +1280,25 @@ namespace Nucleo.Gameplay
                 TailCoilAt = new Vector2(arena.ClearX(SweepFromX + sweepSide * (c.sweepHugOut + 3.2f), r, sweepSide), arena.Surface);
                 TailCoilSide = -sweepSide;
             }
+        }
+
+        /// <summary>Where the head rests after an attack ending near <paramref name="x"/>: just outside a water edge of
+        /// the golem's ledge when one is within <see cref="SerpentConfig.restHeroLedgeReach"/>, else the nearest edge.</summary>
+        public Vector2 RestNear(float x, Vector2 feet)
+        {
+            int i = arena.LedgeUnder(feet);
+            if (i >= 0)
+            {
+                var l = arena.Ledges[i]; float best = float.MaxValue; Vector2 at = default;
+                foreach (int side in new[] { -1, 1 })
+                {
+                    if (!arena.EdgeFacesWater(l, side)) continue;
+                    float ex = side < 0 ? l.X0 : l.X1, d = Mathf.Abs(ex - x);
+                    if (d <= c.restHeroLedgeReach && d < best) { best = d; at = new Vector2(ex + side * c.restOut, l.Top + c.restAbove); }
+                }
+                if (best < float.MaxValue) return at;
+            }
+            return arena.RestPoint(x, c.restAbove, c.restOut);
         }
 
         /// <summary>Multiplier of a blow on her head by a golem whose feet are at <paramref name="feet"/>: from the lake

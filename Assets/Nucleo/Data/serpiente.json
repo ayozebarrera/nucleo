@@ -26,7 +26,7 @@
   "_water": "roadmap 0w: the water is hers; a blow on her head from the lake does waterPunchMult",
   "waterPunchMult": 0.5,
 
-  "restTime": 1.5, "restAbove": 0.9, "restOut": 1.4, "retreatTime": 0.6,
+  "restTime": 1.5, "restAbove": 0.9, "restOut": 1.4, "retreatTime": 0.6, "restHeroLedgeReach": 9,
 
   "knockMinAbove": 0.6, "knockPop": 0.7, "knockGravity": 30, "knockReach": 5,
   "stunTime": 1.2, "stunMult": 2, "stunAbove": 0.55, "stunIn": 0.6, "stunFloat": 0.35, "stunRecover": 0.3,
