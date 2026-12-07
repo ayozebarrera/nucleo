@@ -31,10 +31,14 @@ ledge(r, 1, 118, 8, 31)
 r.carve(1, 6, 4, 8).door_side("L", 6, 8, "1")
 r.carve(60, 9, 64, 9, "X").fill(60, 9, 64, 9)
 r.put(80, 7, "o")
-r.put(58, 2, "W")                                        # the first cliff wyvern, alone over a wide ledge
+r.put(58, 2, "W")                                        # the first cliff wyvern, high over the sunken stretch
+# A rock outcrop the path climbs over (roadmap 0z): a ragged crag, not a step block; each side rises a row at a time
+# (a 2-row jump), its crown leaning east. From its top the wyvern's sky opens; walking round it is not possible.
+r.fill(26, 7, 37, 7).fill(28, 6, 36, 6).fill(30, 5, 35, 5).fill(32, 4, 34, 4)
 r.door_side("R", 5, 7, "2")
 r.save({"1": "G12.2", "2": "K2.1"}, sky=True, mapxy=(13, 0), scene="risco",
-       note="Desde el Mirador (G12), una cornisa al aire libre: el primer cielo desde el Pueblo. Una polilla.")
+       note="Desde el Mirador (G12), una cornisa al aire libre: el primer cielo desde el Pueblo. Un afloramiento de "
+            "roca que se sube, un draco alto sobre el tramo hundido y una polilla.")
 
 # ---------------------------------------------------------------- K2: the hermitage (rest)
 r = Room("K2", "Ermita del ascensor", 30, 16)
@@ -114,8 +118,14 @@ r.fill(32, 10, 34, 16)                                   # (a shallow dip, not a
 r.fill(35, 5, 58, 16)                                    # the far end, higher: only the mushroom reaches it
 r.carve(21, 9, 24, 17).door_side("B", 21, 24, "3")       # the gap falls into the Hornos (F9)
 r.door_side("L", 6, 8, "1").door_side("R", 2, 4, "2")
+# roadmap 0z: a rock outcrop on the near end (climbed a row at a time, its crown off-centre) to look over the gap, a
+# wyvern high over the gap (it stoops while the golem lines up the mushroom jump) and a thorn sprout on the far end,
+# back from the landing, spitting at whoever comes over the bridge.
+r.fill(8, 8, 15, 8).fill(10, 7, 14, 7).fill(11, 6, 12, 6)
+r.put(22, 2, "W").put(50, 4, "b")
 r.save({"1": "K3.2", "2": "K5.1", "3": "F9.2"}, sky=True, mapxy=(21, 0),
-       note="El puente se rompió: se salta con la seta del borde. Caer por el hueco lleva a los Hornos (F9).")
+       note="El puente se rompió: se salta con la seta del borde, con un draco alto sobre el hueco y un brote "
+            "espinoso al otro lado. Un afloramiento de roca en el lado cercano. Caer por el hueco lleva a los Hornos (F9).")
 
 # ---------------------------------------------------------------- K5: the ledge over the Well (the seal)
 r = Room("K5", "Cornisa del pozo", 140, 12)
