@@ -49,7 +49,7 @@ namespace Nucleo.World
 
         readonly Drive drive = new();
         Action<bool> finish;
-        Material altarGlow;
+        Material altarGlow, altarStone; Color altarTint;
 
         // the current room and the still of the vignette on screen
         RoomView room; CellBarsEntity bars;
@@ -210,7 +210,7 @@ namespace Nucleo.World
             room = game.Room;
             Debug.Log($"[Recorrido] sala {id} t={t:F2}");
             friend = null; friendT = null; friendLantern = null; still = null; composed = -1; moonBeam = null;
-            altarGlow = null; links.Clear(); humans.Clear(); stoneMats.Clear(); swaying.Clear(); lampsOut.Clear();
+            altarGlow = null; altarStone = null; links.Clear(); humans.Clear(); stoneMats.Clear(); swaying.Clear(); lampsOut.Clear();
             windowsOut.Clear(); climbing.Clear(); lampsOn.Clear(); windowsOn.Clear(); rootsClear.Clear(); drain = drainWant = 0f; Shader.SetGlobalFloat("_NucleoStoryDrain", 0f);
             bars = null;
             foreach (var e in room.Entities) if (e is CellBarsEntity b) bars = b;
@@ -294,7 +294,7 @@ namespace Nucleo.World
             switch (a.pose)
             {
                 case "rest": giant.Rest(); giant.SceneCurl = 1f; coreBase = 0.3f; break;
-                case "kneel": giant.Rest(); giant.SceneCurl = game.FinalConfig.kneelTo; coreBase = 0.6f; break; // ending A: his chest to the altar
+                case "kneel": giant.Rest(); giant.SceneCurl = game.FinalConfig.kneelTo; giant.ScenePose("sceneBow", 1.1f); coreBase = 0.6f; break; // ending A: kneeling, head bowed, his chest to the altar
                 case "sit": giant.Rest(); giant.SceneCurl = 0.5f; coreBase = 0.35f; break;
                 case "rising": giant.Rest(); giant.SceneCurl = 0.25f; coreBase = 0.45f; break;
                 default: giant.Wake(); giant.SceneCurl = -1f; coreBase = 0.3f; break;
@@ -651,6 +651,10 @@ namespace Nucleo.World
             if (altar == null) return;
             var at = room.transform.InverseTransformPoint(altar.WorldBounds.center);
             altarGlow = PrologueProps.Emitter(room, "finalAltar", hex, 0f);
+            // the stone itself takes the light on each beat (its own material copy: only this altar)
+            altarTint = NucleoPalette.Hex(hex);
+            var ped = altar.transform.Find("Pedestal");
+            altarStone = ped != null && ped.GetComponent<Renderer>() is { } pr ? pr.material : null;
             var go = new GameObject("EndingAltarGlow");
             go.transform.SetParent(still != null ? still : room.transform, false);
             var pts = EmitterLight.FrontPoints(altar.gameObject, go.transform);
@@ -659,8 +663,9 @@ namespace Nucleo.World
             go.transform.localPosition = new Vector3(0f, 0f, 0f);
             var halo = new GameObject("Steps").transform;
             halo.SetParent(go.transform, false);
-            halo.localPosition = new Vector3(ac.x, ac.y, at.z + 1.1f);
-            PrologueProps.Part(halo, EmitterLight.Glow(EmitterLight.Around(outline, ac), Vector2.zero, EmitterLight.Def("finalAltar"), Vector2.zero, 1f), altarGlow, Vector3.zero);
+            halo.localPosition = new Vector3(ac.x, ac.y, at.z + 0.6f);
+            PrologueProps.Part(halo, EmitterLight.Glow(EmitterLight.Around(outline, ac), Vector2.zero, EmitterLight.Def("finalAltar"), Vector2.zero, 1.3f), altarGlow, Vector3.zero);
+            Debug.Log($"[Story] altar glow {altar.Id} at x={at.x:F1} ({pts.Count} points)");
             game.Fx.Play("rest-glow", room.transform.TransformPoint(at), 1f, false, -1.3f);
         }
 
@@ -778,6 +783,7 @@ namespace Nucleo.World
                 Shader.SetGlobalFloat("_NucleoStoryDrain", drain);
             }
             if (altarGlow != null) altarGlow.SetFloat("_Intensity", 0.4f + 0.45f * beat);
+            if (altarStone != null) altarStone.SetColor("_Emission", altarTint * (0.18f + 0.4f * beat));
             float core = composed >= 0 ? coreBase * (0.55f + 0.45f * beat) : 0f;
             game.CoreGlow(Mathf.Max(glow, Mathf.Max(core, stonesSync ? beat * 0.6f : 0f)));
             for (int i = 0; i + 1 < stoneMats.Count; i += 2)

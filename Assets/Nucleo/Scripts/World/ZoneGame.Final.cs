@@ -167,7 +167,7 @@ namespace Nucleo.World
             sceneLock = true; giant.InputLocked = true;
             if (choice == EndingChoice.Sacrifice)
             {
-                giant.Rest(); giant.SceneCurl = c.kneelFrom;
+                giant.Rest(); giant.SceneCurl = c.kneelFrom; giant.ScenePose("sceneBow", 1.1f);
                 Sfx("rest", ac, 0.7f);
                 for (float t = 0f; t < secs; t += Time.deltaTime)
                 {

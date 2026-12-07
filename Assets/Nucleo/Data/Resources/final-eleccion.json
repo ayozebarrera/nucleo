@@ -12,7 +12,7 @@
  "roots": 6,
  "rootPull": 0.35,
  "kneelFrom": 0.25,
- "kneelTo": 0.85,
+ "kneelTo": 0.6,
  "barsSeconds": 0.5,
  "confirmSeconds": 1.0,
  "walkAwaySeconds": 0.7,

@@ -47,7 +47,7 @@ A = dict(HEAD, music="ending_theme", shots=[
     black("A0-negro", 1.5, [cue(0, "music", "set", value=2, text="ending_theme")]),
     # A1 N3: kneeling, chest to the altar; the roots (from the floor and the far wall) tense toward him on each beat;
     # his core goes from amber to white
-    shot("A1-encajado", "N3", 5, cam(19.6, 3.7, 17, 0.8),
+    shot("A1-encajado", "N3", 5, cam(19.4, 4.3, 16, 0.8),
          [actor("giant", 19.55, 1, "kneel")],
          cues=[cue(0, "room", "corrupt"), cue(0, "altar", "wake"), cue(0, "altar", "lean", value=1.5),
                cue(0.6, "sound", "play", 20.5, 0.8, "altar_pickup"),
@@ -65,7 +65,7 @@ A = dict(HEAD, music="ending_theme", shots=[
     gap("A2b"),
     # A3 G1: the camp; Orin with his back to us by the lantern; the colour comes down the walls; he turns slowly and
     # looks down
-    shot("A3-color", "G1", 5, cam(16.6, 4.7, 16, 0.6),
+    shot("A3-color", "G1", 5, cam(16.7, 4.5, 20, 0.6),
          [actor("friend", 16.4, 1, "stand", "lantern-ground")],
          cues=[cue(0, "room", "corrupt"), cue(0, "friend", "play", value=1, text="backTurned"),
                cue(0.3, "room", "wave", 28, 40), cue(0.3, "sound", "play", 28, 0.4, "purify_slam"),
@@ -84,7 +84,7 @@ A = dict(HEAD, music="ending_theme", shots=[
                cue(1.0, "light", "alba", value=2.0)]),
     gap("A5b"),
     # A6 G1: Orin seated beside Musgo's place, empty and grown with grass; he wipes his face with his sleeve
-    shot("A6-libre", "G1", 5, cam(15.3, 4.45, 18, 0.5),
+    shot("A6-libre", "G1", 5, cam(15.3, 4.3, 20, 0.5),
          [actor("friend", 14.5, 1, "sit")], [prop("grass", 16.1, 1.5)],
          cues=[cue(1.0, "friend", "play", value=1, text="wipeFace"), line("final.a.free")], light="alba"),
     gap("A6b"),
@@ -95,7 +95,7 @@ A = dict(HEAD, music="ending_theme", shots=[
                line("final.chose")], light="alba"),
     gap("A7b"),
     # A8 G1: Orin sits with his back against the altar beating beside him; he closes his eyes. The picture stays.
-    shot("A8-compania", "G1", 6, cam(27.9, 4.3, 18, 0.6),
+    shot("A8-compania", "G1", 6, cam(27.9, 4.2, 20, 0.6),
          [actor("friend", 27.55, -1, "sit")],
          cues=[cue(0, "altar", "glow", text="f2d27a"), cue(0.6, "friend", "play", value=1, text="leanBack"),
                line("final.a.end", 0.3)], light="alba"),
@@ -114,7 +114,7 @@ B = dict(HEAD, music="ending_theme_gris", shots=[
                cue(0.8, "sound", "play", 20.5, 0.8, "altar_fade")]),
     gap("B1b"),
     # B2 G1: Musgo comes into the camp; Orin jumps up, comes over and stops half a step away
-    shot("B2-llega", "G1", 6, cam(16.8, 4.6, 15, 0.6),
+    shot("B2-llega", "G1", 6, cam(17.2, 4.6, 16, 0.6),
          [actor("giant", 21.5, -1, "stand"), actor("friend", 14.4, 1, "sit", "lantern-ground")],
          cues=[cue(0, "room", "corrupt"), cue(0.1, "giant", "walk", 17.4, 0.3),
                cue(1.2, "friend", "stand"), cue(1.2, "friend", "play", text="startle"),
@@ -123,7 +123,7 @@ B = dict(HEAD, music="ending_theme_gris", shots=[
     gap("B2b"),
     # B3 G1, close: Musgo bows his head, his core beating slowly (the pose that is his look); Orin understands, lets
     # out his breath and half smiles
-    shot("B3-mira", "G1", 5, cam(16.45, 4.85, 19, 0.5),
+    shot("B3-mira", "G1", 5, cam(16.45, 4.8, 20, 0.5),
          [actor("giant", 17.3, -1, "stand"), actor("friend", 15.55, 1, "stand")],
          cues=[cue(0, "room", "corrupt"), cue(0, "giant", "period", value=2.6),
                cue(0.3, "giant", "pose", value=1.1, text="sceneBow"),
@@ -136,14 +136,14 @@ B = dict(HEAD, music="ending_theme_gris", shots=[
     gap("B4b"),
     # B5 G1, close: Orin's hand on Musgo's chest; the core beats under it
     shot("B5-pecho", "G1", 5, cam(16.3, 4.7, 21, 0.5),
-         [actor("giant", 16.95, -1, "stand"), actor("friend", 15.75, 1, "stand")],
+         [actor("giant", 17.0, -1, "stand"), actor("friend", 16.05, 1, "stand", z=-0.9)],
          cues=[cue(0, "room", "corrupt"), cue(0, "giant", "period", value=1.9),
                cue(0.3, "friend", "reach", value=1.0), cue(0.6, "friend", "play", value=1, text="chestPress"),
                cue(0.7, "giant", "pose", value=0.9, text="sceneLookHand"), line("final.b.respect", 0.8)]),
     gap("B5b"),
     # B6 G1: Orin sits and pats the ground beside him; Musgo sits with him; the camp goes dark round them until two
     # lights are left, the lantern and the core. The picture stays.
-    shot("B6-dos-luces", "G1", 7, cam(15.9, 4.55, 15, 0.6),
+    shot("B6-dos-luces", "G1", 7, cam(15.9, 4.45, 17, 0.6),
          [actor("giant", 17.4, -1, "stand"), actor("friend", 15.0, 1, "sit")], [prop("lantern", 14.35, z=-0.3)],
          cues=[cue(0, "room", "corrupt"), cue(0.6, "friend", "play", text="pat"),
                cue(1.9, "giant", "walk", 16.55, 0.25), cue(2.9, "giant", "situp", value=0.5),
