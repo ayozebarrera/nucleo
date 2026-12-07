@@ -72,6 +72,11 @@ namespace Nucleo.Movement
         public Func<bool> Gripping;
         /// <summary>Optional: the body's vertical speed (m/s), for the status line.</summary>
         public Func<float> VelocityY;
+        /// <summary>Optional: a jump press now would be a wall jump (GiantMotor.WallJumpReady). Since roadmap 0ah the
+        /// first grip only starts pushing in after 0.1 s of falling, and a chain re-grips at once: with this the pilot
+        /// presses exactly when the grip is on instead of on a timer (a press while still rising was wasted, and the next
+        /// one came too late: the pilot hopped at the foot of R8's and R2's shafts, roadmap 0y). Null = the timer.</summary>
+        public Func<bool> WallReady;
 
         // The wall climb is on: the game reports walls and the giant has TREPAR.
         bool Walls => WallDir != null && (CanWallClimb == null || CanWallClimb());
@@ -110,6 +115,10 @@ namespace Nucleo.Movement
         // on a wall climb: it goes on, airborne, until the body lands, grabs a vine or swims (the field's cells under a
         // shaft's foot are not wall cells, and dropping back to them mid-climb would cut the jump)
         bool wallMode; int wallBest;
+        // roadmap 0y: the column the field jumps to from an airborne wall cell (-1 none). In the game that jump is a wall
+        // jump: the climb goes on and steers there after the push-off, instead of a field jump pressed in mid-air (which
+        // did nothing, cut the wall jump's rise and dropped the golem back to R8's shaft foot)
+        int wallAim = -1, wallAimRow;
         bool prevJump, prevPunch, prevInteract, prevThrow, prevRam;
         // when the giant last caught a vine (−1 while not holding one)
         float holdSince = -1f;
@@ -190,7 +199,7 @@ namespace Nucleo.Movement
             bool onGround = grounded(), onVine = climbing(), inWater = swimming();
             bool settled = onGround || onVine || inWater;
             if (Holding) { if (holdSince < 0f) holdSince = time; } else holdSince = -1f;
-            if (settled) wallMode = false;
+            if (settled) { wallMode = false; wallAim = -1; }
 
             // the last room of the tramo: nothing more to do
             if (string.IsNullOrEmpty(l.exit)) { Status = $"fin ({bx},{by})"; return i; }
@@ -247,6 +256,13 @@ namespace Nucleo.Movement
                 if (ws == null || ws.Value.tag == Climb || ws.Value.dist >= wallBest)
                 {
                     if (ws != null) wallBest = Mathf.Min(wallBest, ws.Value.dist);
+                    return WallClimb(time, i, l, p, false);
+                }
+                // a jump from a cell the body only holds as a wall (airborne, no vine, no water): a wall jump towards it
+                if (WallReady != null && !settled && (ws.Value.tag >= JumpBase || ws.Value.tag == Hop))
+                {
+                    wallBest = Mathf.Min(wallBest, ws.Value.dist);
+                    wallAim = ws.Value.nx; wallAimRow = ws.Value.ny;
                     return WallClimb(time, i, l, p, false);
                 }
                 wallMode = false;
@@ -574,7 +590,7 @@ namespace Nucleo.Movement
         // presses back into it once the push-away lock is over (it re-grips higher). From the floor: a jump first.
         GiantInput WallClimb(float time, GiantInput i, Leg l, Vector3 p, bool onGround)
         {
-            if (!wallMode && !onGround) wallBest = int.MaxValue;
+            if (!wallMode && !onGround) { wallBest = int.MaxValue; wallAim = -1; }
             wallMode = !onGround;
             int touch = WallDir();
             float since = time - wallPress;
@@ -586,7 +602,20 @@ namespace Nucleo.Movement
                 Status = $"trepa suelo ({p.x:F1},{p.y:F1})";
                 return i;
             }
-            if (touch != 0)
+            if (touch != 0 && WallReady != null)
+            {
+                // roadmap 0ah/0y: push into the wall (the grip needs stick > 0.5) and press the moment the grip is on.
+                // A first grip comes after falling 0.1 s; in a chain it is on as soon as the body meets the next wall.
+                // Hold the jump through the rise until then (a release cuts it); let go for one frame to press afresh.
+                i.move = touch;
+                if (WallReady() && since > 0.12f)
+                {
+                    if (prevJump) i.jumpHeld = false;
+                    else { wallPress = time; i.jumpHeld = true; wallLeft = touch; }
+                }
+                else i.jumpHeld = prevJump;
+            }
+            else if (touch != 0)
             {
                 i.move = touch;
                 // a fresh press: still holding the floor jump that brought it here, let go for a frame first
@@ -599,8 +628,19 @@ namespace Nucleo.Movement
             else if (wallLeft != 0)
             {
                 // pushed off a wall: the far wall if it is close (a shaft), else back into the same one
-                bool shaft = WallWithin(l, p, -wallLeft, 4);
-                i.move = shaft || since < 0.16f ? -wallLeft : wallLeft;
+                // (a far wall only at head height is a lip overhead, not a shaft: R8's chimney mouth, roadmap 0y; the
+                // climb stays on this wall until the far one is beside the body)
+                bool shaft = false;
+                for (int d = 0; d <= 4 && !shaft; d++) shaft = FaceAt(l, p, -wallLeft, d);
+                i.move = shaft || since < (WallReady != null ? 0.1f : 0.16f) ? -wallLeft : wallLeft;
+                // the field's jump target, once the push-off lock is over and no wall stands between (in a shaft the
+                // zigzag goes on until the feet clear the wall on the target's side; then over its top)
+                // and the feet are up at the target's row (below it, leaving the wall only drops the golem)
+                float aimDx = wallAim + 1f - p.x;
+                bool up = l.h - 1 - Mathf.FloorToInt(p.y + 0.1f) <= wallAimRow;
+                if (wallAim >= 0 && up && since >= 0.16f && Mathf.Abs(aimDx) > 0.2f && !WallWithin(l, p, aimDx > 0f ? 1 : -1, 4))
+                    i.move = Mathf.Sign(aimDx);
+                if (WallReady != null) i.jumpHeld = prevJump;   // held through the whole rise, to the next wall
             }
             else
             {
@@ -639,9 +679,23 @@ namespace Nucleo.Movement
             return true;
         }
 
-        static bool WallWithin(Leg l, Vector3 p, int side, int cells)
+        // A solid column d cells beyond the body's side at both its shin and its knee (0.3 and 1.1 m over the feet): a
+        // face beside the lower body, not a lip overhead or a step underfoot.
+        static bool FaceAt(Leg l, Vector3 p, int side, int d)
         {
-            for (int d = 0; d <= cells; d++) if (WallAt(l, p, side, d)) return true;
+            int x = side < 0 ? Mathf.FloorToInt(p.x - 0.65f - 0.05f) - d : Mathf.FloorToInt(p.x + 0.65f + 0.05f) + d;
+            if (x < 0 || x >= l.w) return false;
+            foreach (float up in new[] { 0.3f, 1.1f })
+            {
+                int row = l.h - 1 - Mathf.FloorToInt(p.y + up);
+                if (row < 0 || row >= l.h || l.grid[row][x] != '#') return false;
+            }
+            return true;
+        }
+
+        static bool WallWithin(Leg l, Vector3 p, int side, int cells, float top = 2f)
+        {
+            for (int d = 0; d <= cells; d++) if (WallAt(l, p, side, d, top)) return true;
             return false;
         }
 

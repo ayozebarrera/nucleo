@@ -311,6 +311,10 @@ namespace Nucleo.Gameplay
         /// <see cref="GiantMotorConfig.wallSlideSpeed"/>. The giant faces away from the wall.</summary>
         public bool WallSliding { get; private set; }
         float wallLockT, wallCoyoteT; int wallCoyoteDir;
+        /// <summary>True while a jump press would be a wall jump (TREPAR): the grip is on, or was within
+        /// <see cref="GiantMotorConfig.wallCoyote"/>. Read by the QA pilot (NavPilot) to time chained wall jumps under the
+        /// roadmap 0ah grip rule (a first grip only after falling, a chain re-grips at once); no gameplay reads it.</summary>
+        public bool WallJumpReady => wallCoyoteT > 0f && Has(GiantAbilities.WallJump);
         // roadmap 0ah: falling time (for the grip delay) and whether the golem is in a wall-jump chain (since the last
         // wall jump, until it lands or jumps off anything else)
         float wallFallT; bool wallChain;
