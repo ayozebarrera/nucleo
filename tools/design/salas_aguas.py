@@ -24,9 +24,16 @@ AFTER = WATER | {"LANZAR"}
 # ---------------------------------------------------------------- M0: the black canal down from G10
 r = Room("M0", "Canal negro", 14, 50)
 r.carve(1, 1, 12, 48, "~").door_side("T", 5, 8, "1").door_side("B", 5, 8, "2")
-r.fill(1, 12, 6, 14).fill(7, 24, 12, 26).fill(1, 36, 6, 38)        # rock teeth: swim round them
+# Rock teeth, alternating sides (roadmap 0z): swim round them. Each its own shape, a broad root in the wall tapering
+# to a point (no two alike), and two small knuckles on the opposite walls so the black shaft never reads as a box.
+r.fill(1, 12, 5, 12).fill(1, 13, 6, 13).fill(1, 14, 4, 14)
+r.fill(9, 23, 12, 23).fill(7, 24, 12, 25).fill(10, 26, 12, 26)
+r.fill(1, 35, 3, 35).fill(1, 36, 6, 37).fill(1, 38, 5, 38)
+r.fill(11, 17, 12, 18).put(12, 19, "#").fill(1, 29, 2, 30)
+r.put(10, 48, "z")                                                  # a crab on the bottom, by the way out to M1
 r.save({"1": "G10.2", "2": "M1.1"}, mapxy=(0, 9), scene="pozo",  # salas-flojas-6: the shaft's walls (back.shaft@pozo)
-       note="Pozo inundado y negro que sigue al lago oscuro de G10 hacia abajo. Solo alumbra el núcleo del gigante.")
+       note="Pozo inundado y negro que sigue al lago oscuro de G10 hacia abajo, con dientes de roca alternos. Solo "
+            "alumbra el núcleo del gigante. Un cangrejo en el fondo.")
 
 # ---------------------------------------------------------------- M1: the black pond (where the canal comes out)
 r = Room("M1", "Charca negra", 60, 22)
@@ -95,10 +102,17 @@ r.save({"1": "M3.2", "2": "M5.2"}, mapxy=(7, 11), scene="raices",
 r = Room("M5", "Chimenea", 14, 46)
 r.carve(1, 1, 12, 44, "~").door_side("T", 4, 7, "1")
 r.fill(7, 1, 12, 39, "^")                                            # strong current up; the left half is calm (LD4)
+# roadmap 0z: rock ledges alternating up the shaft, each a different size (the calm side keeps 4 m of open water, the
+# current side 5 m), and a jellyfish drifting in the calm half, the way down: it has to be swum round.
+r.fill(1, 33, 2, 33).fill(1, 34, 1, 34)
+r.fill(12, 25, 12, 27).put(11, 26, "#")
+r.fill(1, 16, 2, 17).put(1, 18, "#")
+r.fill(12, 8, 12, 9)
+r.put(4, 21, "u")
 r.door_side("L", 41, 43, "2").door_side("R", 41, 43, "3")
 r.save({"1": "B9.3", "2": "M4.2", "3": "M6.1"}, mapxy=(9, 10), scene="pozo",  # salas-flojas-6: back.shaft@pozo
        note="La antigua L9: ascensor de agua bajo la poza turbia de B9. La corriente sube; la mitad izquierda está "
-            "tranquila para bajar.")
+            "tranquila para bajar, con una medusa a la deriva. Repisas de roca alternas.")
 
 # ---------------------------------------------------------------- M6: the dead lake (out to the Lagos)
 r = Room("M6", "Lago muerto", 148, 12)
