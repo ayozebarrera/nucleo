@@ -19,7 +19,7 @@ Las teclas de cada acción están en la sección **Controles** (más abajo); est
 | Saltar | Salto alto de lo que mide el gigante; soltar antes corta el salto; tiempo de coyote y búfer |
 | Golpe | Puñetazo al frente: rompe bloques agrietados, parada breve al acertar. Abajo + golpe en el aire es el **pisotón** (poder PISOTON) |
 | Concentrar y purificar | Mantener y soltar (el *Focus* de Hollow Knight): mientras se mantiene no se anda y la carga sube; al soltar golpea el suelo y una onda purifica con radio según la carga |
-| Embestida | El *dash*: embiste hacia donde mira (poder FUERZA) |
+| Embestida | El *dash* de Hollow Knight (poder FUERZA): sale a toda velocidad en el mismo fotograma hacia donde mira (o hacia donde se pulse), ~6,2 m en 0,26 s, horizontal y sin gravedad. Invulnerable todo el *dash* y 0,08 s más; atraviesa enemigos y jefes (nunca termina dentro de uno) y sigue rompiendo paredes reforzadas, compuertas y cristal. En el aire, una vez por salto (la devuelven el suelo, una pared, una liana, una seta o un rebote). Cancela la recuperación del golpe y de los aterrizajes |
 | Lanzar | Lanza una piedra de luz; arriba + lanzar, hacia arriba (poder LANZAR) |
 | Interactuar | Hablar con el amigo, descansar en un altar (y, ya descansando, abrir las vetas), leer puertas antiguas. Aparece "Pulsa ↑ para …" (clásico) o "Pulsa E para …" (alternativo) abajo en el centro cuando se puede. En un diálogo, interactuar, saltar, golpe o Intro avanzan; al cerrar hay 0,4 s antes de poder volver a hablar. Mantener interactuar es Recogerse (recogerse.md) |
 | Mapa | Tocar: abre el mapa y se queda abierto (mapa completo) hasta volver a pulsar, Esc o B. Mantener más de 0,35 s: vistazo rápido que se cierra al soltar |
@@ -95,11 +95,17 @@ y nombres en pantalla); las asignaciones se guardan en `settings.json` (`GameSet
 | `purifyRadiusMin` / `Max` | 2.5 / 8 m | Radio de la onda según la carga |
 | `slamRecover` | 0.25 s | Recuperación tras el golpe purificador (era 0,35 s) |
 | `waveTau` | 1.1 s | Rapidez de la onda: radio `R·(1 − e^(−t/τ))`; era 2,8 s (lenta) |
+| `ramSpeed` / `ramTime` / `ramCooldown` | 26 m/s / 0.26 s / 0.2 s | Embestida como *dash* (2026-12-07, roadmap 0o): era 13 m/s × 0,3 s (3,9 m) y se sentía lenta. Ahora ~6,2 m, de sobra para cruzar el jefe más ancho (3 m + 2,2 m del gólem) |
+| `ramTail` / `ramEndSpeed` | 0.06 s / 8 m/s | Los últimos 0,06 s frenan de 26 a 8 m/s: final corto y nítido, sale andando algo por encima de `maxSpeed` |
+| `ramGrace` | 0.08 s | Invulnerabilidad extra tras el *dash* |
+| `ramThroughMax` | 0.2 s | Si acabaría dentro de un enemigo o jefe, sigue a toda velocidad hasta salir (como mucho esto); contra una pared se para |
+| `anim.dash.*` | | Solo aspecto (DashTrail): copias del gólem en ámbar que se quedan en el camino (cada 1,6 m, 2 pasos de 0,06 s: ámbar, ámbar oscuro), estelas de 1–2 píxeles, polvo al salir y al frenar, empujón de cámara de 0,35 m. Pose `ramDrive`/`ramStop` en golem-anim.json |
 
 ## Fórmulas
 
 - Gravedad de subida `g = 2·jumpHeight / timeToApex²`; velocidad inicial `v0 = g·timeToApex`.
 - Bajando (o tras cortar el salto) la gravedad es `g·fallGravityMult`, limitada por `maxFallSpeed`.
+- Embestida: velocidad `v(t) = ramSpeed` hasta `ramTime − ramTail`, luego lineal hasta `ramEndSpeed`; distancia `D = ramSpeed·(ramTime − ramTail) + ½(ramSpeed + ramEndSpeed)·ramTail` (≈ 6,2 m).
 - Radio de purificación `r = purifyRadiusMin + (purifyRadiusMax − purifyRadiusMin)·carga`, con carga ∈ [0,1].
 
 ## Caídas

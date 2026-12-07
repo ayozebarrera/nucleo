@@ -236,6 +236,12 @@ Variables: `F` = fragmentos (`GameState.fragments`), `E` = grietas extra (`GameS
 
 ### 4.1 Fórmulas de las vetas de vuelta (D9)
 
+> **2026-12-07 (roadmap 0o): la embestida es ahora un *dash*** de 26 m/s × 0,26 s con 0,06 s de frenada final
+> (`ramTail`, hasta `ramEndSpeed` 8 m/s): ~6,2 m sin vetas. Con la fórmula nueva
+> `D = v·(T − tail) + ½(v + ramEndSpeed)·tail` (v = ramSpeed·k_speed, T = ramTime·k_time) Alud da ~9,6 m y Alud + Raíz
+> tensa ~10,5 m. **Pendiente de revisar** si Alud (×1,5) sigue teniendo sentido con el *dash* nuevo o baja a ×1,25;
+> la tabla de abajo es la del valor anterior.
+
 **Distancia de embestida** `D = ramSpeed × k_speed × ramTime × k_time` (la embestida va a velocidad fija, sin gravedad).
 
 | Símbolo | Tipo | Rango | Descripción |

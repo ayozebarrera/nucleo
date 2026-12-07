@@ -224,6 +224,7 @@ namespace Nucleo.World
         DeviceGiantInput device;
         Vector3 camPos, camVel;
         float shake, shakeT, exitCooldown, fade, roomTitleT;
+        DashTrail dashTrail;
         string message; float messageT;
         bool finished;
         // The pause menu and the map stop the world alike (ModalPause; the map from -nucleoMap is a QA still).
@@ -750,7 +751,10 @@ namespace Nucleo.World
                 Fx.Play("dust-poof", p, 0.25f + 0.35f * k, giant.Motor.Facing < 0);
             };
             giant.PunchConnected += p => { Shake(0.1f); Sfx("punch_hit", p); Fx.Play("punch-hit", p, 1f, giant.Motor.Facing < 0, -1.2f); Fx.Play("hit-spark", p, 1f, false, -1.25f); };
-            giant.RamStarted += () => { NoteAbility(HeroAbility.Ram); Shake(0.05f); Sfx("ram", giant.transform.position); Fx.Play("dust-poof", giant.transform.position, 0.5f, giant.Motor.Facing > 0); };
+            // the embestida's look (dust, shake, after-images, streaks, camera nudge): DashTrail, giant-motor.json anim.dash
+            giant.RamStarted += () => { NoteAbility(HeroAbility.Ram); Sfx("ram", giant.transform.position); };
+            dashTrail = new GameObject("DashTrail").AddComponent<DashTrail>();
+            dashTrail.Init(this, giant, config.anim?.dash, golemModel);
             giant.RamBroke += () => Shake(0.2f);
             giant.ClimbGrip += () => { NoteAbility(HeroAbility.Vine); Sfx("climb", giant.transform.position, 0.6f); }; // one grip sound per hand
             giant.Stepped += ev =>
@@ -1939,6 +1943,9 @@ namespace Nucleo.World
         {
             // resting at an altar nothing hurts the giant (docs/enemigos.md; rest altars sit in rooms of their own anyway)
             if (giant != null && giant.Resting) { if (Unattended) Debug.Log($"[Zone] hit ignored (resting at an altar) hp={state.health}"); return; }
+            // the embestida is a dash with i-frames (roadmap 0o): the whole dash plus its grace ignores every hit
+            if (giant != null && giant.Dodging)
+            { if (Unattended) Debug.Log($"[Zone] hit dodged (embestida) from x={fromX:F1} at x={giant.transform.position.x:F1} hp={state.health}"); return; }
             if (giant != null && giant.Motor.StompGrace > 0f) // pisoton.md § 3.6 stompGrace
             { if (Unattended) Debug.Log($"[Zone] hit ignored (stompGrace {giant.Motor.StompGrace:F2}) y={giant.transform.position.y:F2} hp={state.health}"); return; }
             // -nucleoInvulnerable (unattended checks only): the hit is logged, not taken
@@ -3028,7 +3035,7 @@ namespace Nucleo.World
             DepthPlane(StoryActive && fwdZ > 0.01f ? -camPos.z / fwdZ : PlaneDistance);
             shakeT += Time.deltaTime;
             float a = SettingsStore.Current.cameraShake ? shake * Mathf.Exp(-shakeT * 9f) : 0f; // Options: camera shake off
-            rig.Position = camPos + rig.Rotation * new Vector3(Mathf.Sin(shakeT * 71f), Mathf.Sin(shakeT * 53f + 1f), 0f) * a;
+            rig.Position = camPos + (dashTrail != null ? dashTrail.CameraNudge : Vector3.zero) + rig.Rotation * new Vector3(Mathf.Sin(shakeT * 71f), Mathf.Sin(shakeT * 53f + 1f), 0f) * a;
             field.Apply(Time.time);
         }
 

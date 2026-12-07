@@ -11,7 +11,7 @@ namespace Nucleo.World
     /// <see cref="ForestGuardian"/>; <see cref="Guardian"/> can implement it with a one-word change so ZoneGame keeps a
     /// single boss field. <c>gameObject</c> and <c>transform</c> come from <see cref="MonoBehaviour"/>.
     /// </summary>
-    public interface IZoneBoss
+    public interface IZoneBoss : Nucleo.Movement.IDashBody
     {
         /// <summary>Health in [0, 100].</summary>
         float Health { get; }

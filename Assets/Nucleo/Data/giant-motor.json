@@ -29,9 +29,13 @@
   "climbSpeed": 3.4,
   "climbTopHop": 6.5,
   "vineDropRegrab": 0.35,
-  "ramSpeed": 13,
-  "ramTime": 0.3,
-  "ramCooldown": 0.45,
+  "ramSpeed": 26,
+  "ramTime": 0.26,
+  "ramCooldown": 0.2,
+  "ramTail": 0.06,
+  "ramEndSpeed": 8,
+  "ramGrace": 0.08,
+  "ramThroughMax": 0.2,
   "stompWindup": 0.06,
   "stompSpeed": 24,
   "stompBounceSpeed": 9,
@@ -66,6 +70,25 @@
     "climbGripSag": 0.06,
     "wallSlideOffset": 0.25,
     "heavyLookSpeed": 12,
-    "hurtBlinkRate": 12
+    "hurtBlinkRate": 12,
+    "dash": {
+      "ghostSpacing": 1.6,
+      "ghostMax": 6,
+      "ghostStep": 0.06,
+      "ghostRamps": ["8a4a2a,d97a3e,f5b45c,f5b45c", "5a2e22,8a4a2a,d97a3e,d97a3e"],
+      "ghostCoverage": [1.0, 1.0],
+      "ghostDepth": 0.6,
+      "streaksAtStart": 5,
+      "streakEvery": 0.03,
+      "streakMin": 0.6,
+      "streakMax": 1.8,
+      "streakLife": 0.16,
+      "streakColors": ["fffbe3", "f2d27a", "a99f8f"],
+      "nudge": 0.35,
+      "nudgeTime": 0.22,
+      "shake": 0.06,
+      "startDust": 0.45,
+      "endDust": 0.5
+    }
   }
 }
