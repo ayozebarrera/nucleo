@@ -23,7 +23,7 @@ namespace Nucleo.World
     {
         /// <summary>Depth of the body behind the hero's plane (the golem guardian stands at the same depth); behind the
         /// lake window's glass she swims deeper (<see cref="BuildPasser"/>).</summary>
-        float Z = 0.35f;
+        float Z = 0.35f, zBase = 0.35f;
 
         ZoneGame game;
         SerpentConfig cfg;
@@ -302,11 +302,11 @@ namespace Nucleo.World
         {
             SerpentState.Dormant => 0.6f,
             SerpentState.Swim => 0.6f,
-            SerpentState.DiveTelegraph => 0.6f + 0.35f * k,
+            SerpentState.CrossTelegraph => 0.6f + 0.35f * k, // under the water, out of sight
+            SerpentState.CrossActive => 0.04f, // straight as a spear across the screen
             SerpentState.SweepTelegraph or SerpentState.SpitTelegraph => 0.45f + 0.4f * k,
             SerpentState.LungeTelegraph => 0.6f + 0.35f * k, // coils back, under the water
             SerpentState.LungeActive => 0.15f,
-            SerpentState.DiveLeap => 0.25f,
             SerpentState.SweepActive => 0.2f,
             SerpentState.SpitActive => 0.35f,
             SerpentState.Rest => 0.5f,
@@ -340,7 +340,7 @@ namespace Nucleo.World
         BossBlow ResolvePunch(Bounds box, int punchFacing)
         {
             if (Defeated || brain == null) return BossBlow.None;
-            if (HeadBounds.Intersects(box))
+            if (PunchHeadBounds.Intersects(box))
             {
                 var zg = ZoneGame.Current;
                 float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage) : cfg.punchDamage;
@@ -423,6 +423,28 @@ namespace Nucleo.World
 
         Bounds HeadBounds => new(new Vector3(head.position.x, head.position.y, 0f), new Vector3(1.1f * H, 0.7f * H, 4f));
 
+        // The head a punch can land on: while she crosses, it reaches crossHeadReach m further ahead (meeting her head-on
+        // at full speed needs a little lead; roadmap 0ac).
+        Bounds PunchHeadBounds
+        {
+            get
+            {
+                var b = HeadBounds;
+                if (brain == null || brain.State != SerpentState.CrossActive || cfg.crossHeadReach <= 0f) return b;
+                b.Encapsulate(b.center + new Vector3(brain.CrossDir * (b.extents.x + cfg.crossHeadReach), 0f, 0f));
+                return b;
+            }
+        }
+
+        // The contact box of the head: during the crossing it is crossHitScale as tall (a thin, fast body; the jump over
+        // it is tuned against these, SerpentLogicTests).
+        Bounds ContactHead(SerpentState st)
+        {
+            var b = HeadBounds;
+            if (st == SerpentState.CrossActive) b.size = new Vector3(b.size.x, b.size.y * cfg.crossHitScale, b.size.z);
+            return b;
+        }
+
         // What the QA fight pilot reads (Gameplay/BossPilot.cs): the head resting within reach, and what is about to
         // hurt on the ledge the hero stands on (the pilot never leaves that ledge).
         void PilotReport(SerpentState st)
@@ -436,12 +458,13 @@ namespace Nucleo.World
             float lo = lg.X0 + (arena.EdgeFacesWater(lg, -1) ? 0.2f : 0f), hi = lg.X1 - (arena.EdgeFacesWater(lg, 1) ? 0.2f : 0f);
             BossHazards.Target(f, headPos, 0.55f * H, st is SerpentState.Rest or SerpentState.Stunned, false, 0, lo, hi, lg.Top, st.ToString(), brain.Phase2 ? 2 : 1);
             float left = brain.IsTelegraph ? Mathf.Max(0f, brain.TelegraphTime - brain.StateTime) : 0f;
-            if (st is SerpentState.DiveTelegraph or SerpentState.DiveLeap)
+            if (st is SerpentState.CrossTelegraph or SerpentState.CrossActive)
             {
-                float a = Mathf.Min(brain.DiveFrom.x, brain.DiveTo.x) - 1.3f, b = Mathf.Max(brain.DiveFrom.x, brain.DiveTo.x) + 1.3f;
-                // the arc never comes down on a grounded golem (roadmap 0w): it is above the head, only a jump meets it
-                float low = lg.Top + cfg.diveGroundClear - 0.65f;
-                BossHazards.Report(f, 1, new Rect(a, low, b - a, arena.Surface + brain.DiveApex + 3f - low), left, cfg.diveTime);
+                // the line across the screen at the platform's height: jump it, drop off, dash through, or punch the head
+                float y = brain.CrossTop + cfg.crossAbove, hh = 0.4f * H * cfg.crossHitScale;
+                float a = Mathf.Min(brain.CrossFrom.x, brain.CrossTo.x), b = Mathf.Max(brain.CrossFrom.x, brain.CrossTo.x);
+                float eta = Mathf.Abs(feet.x - brain.CrossFrom.x) / Mathf.Max(1f, cfg.crossSpeed) - (st == SerpentState.CrossActive ? brain.StateTime : 0f);
+                BossHazards.Report(f, 1, new Rect(a, y - hh, b - a, 2f * hh), left + Mathf.Max(0f, eta), (segDist[segDist.Length - 1] + H) / Mathf.Max(1f, cfg.crossSpeed));
             }
             if (st is SerpentState.SweepTelegraph or SerpentState.SweepActive)
             {
@@ -519,15 +542,15 @@ namespace Nucleo.World
             float dt = Time.deltaTime;
             life += dt; flash -= dt; plateFlash -= dt; cueT -= dt;
             if (defeatT >= 0f) { UpdateDefeat(dt); return; }
-            // "hit me now" (roadmap 0m): when the leaping head rises high enough to be knocked down, it flashes the three
-            // turquoise steps of the crystal and chimes, once per leap
-            bool air = brain.HeadOutOfWater(headPos);
-            if (air && !wasAirborne) { cueT = CueTime; Sfx("serpiente_head_cue", 0.85f); Debug.Log($"[Serpent] head cue t={Time.time:F2}"); }
-            wasAirborne = air;
             if (killAt > 0f && engaged && life >= killAt) { brain.Hit(1000f); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
 
             var pp = game.PlayerPosition;
             var feet = new Vector2(pp.x, pp.y);
+            // "hit me now" (roadmap 0m, 0ac): as the crossing head nears the golem it flashes the three turquoise steps of
+            // the crystal and chimes, once per crossing
+            bool air = brain.HeadCue(headPos, feet);
+            if (air && !wasAirborne) { cueT = CueTime; Sfx("serpiente_head_cue", 0.85f); Debug.Log($"[Serpent] head cue t={Time.time:F2}"); }
+            wasAirborne = air;
             brain.Tick(dt, headPos, feet);
             var st = brain.State;
             if (st != lastState) OnEnter(st);
@@ -579,14 +602,6 @@ namespace Nucleo.World
                 // down from the head beside the edge (never left standing in the air)
                 sagV += dt;
                 chain.Drape(brain.RestPath(), 1f - Mathf.Exp(-dt * Mathf.Lerp(3f, 6f, Mathf.Clamp01(sagV / 0.5f))));
-            }
-            else if (st == SerpentState.DiveTelegraph)
-            {
-                // the dive's tell (roadmap 0t): the whole body goes down after the head, out of sight under the water
-                float back = brain.DiveFrom.x >= brain.DiveTo.x ? 1f : -1f, deep = arena.Surface - cfg.diveSink;
-                var under = new List<Vector2> { headPos, new(headPos.x + back * 2.5f, deep + 0.2f), new(headPos.x + back * 7f, deep - 0.2f), new(headPos.x + back * 16f, deep - 0.4f) };
-                chain.Drape(under, 1f - Mathf.Exp(-dt * 6f));
-                sagV = 0f;
             }
             else sagV = 0f;
 
@@ -659,17 +674,8 @@ namespace Nucleo.World
             Pose(dt);
             Tells(st, k, dt);
 
-            // telegraph signs: ripples where it will burst out; the crystal and the eyes light up
-            if (st == SerpentState.DiveTelegraph)
-            {
-                rippleT -= dt;
-                if (rippleT <= 0f)
-                {
-                    rippleT = Mathf.Lerp(0.22f, 0.1f, k);
-                    float jitter = Mathf.Sin(life * 37f) * 0.7f;
-                    game.Fx.Splash(new Vector3(brain.DiveFrom.x + jitter, arena.Surface, 0f), 1.1f + k);
-                }
-            }
+            // telegraph signs: the crystal and the eyes light up; back to her own depth once the crossing is over
+            if (st != SerpentState.CrossActive && Z != zBase) Z = Mathf.MoveTowards(Z, zBase, dt * 6f);
             Glow(brain.IsTelegraph ? 0.35f + 0.65f * k : brain.IsActive ? 1f : st == SerpentState.Dormant ? Mathf.Max(0f, IntroRoar) : 0f, brain.Vulnerable);
 
             // contact: the head while it is up; the whole body during an attack
@@ -677,13 +683,18 @@ namespace Nucleo.World
             if (!hitThisAttack && (brain.IsActive || brain.IsTelegraph))
             {
                 var pb = game.PlayerBounds;
-                bool hit = HeadBounds.Intersects(pb);
-                if (!hit && brain.IsActive && st != SerpentState.SpitActive)
+                // the crossing (roadmap 0ac): never a golem that dropped off the platform or stands on a lower ledge
+                bool canTouch = st != SerpentState.CrossActive || brain.CrossCanTouch(feet);
+                float hs = st == SerpentState.CrossActive ? cfg.crossHitScale : 1f;
+                bool hit = canTouch && ContactHead(st).Intersects(pb);
+                if (!hit && canTouch && brain.IsActive && st != SerpentState.SpitActive)
                     for (int i = 0; i < segs.Length && !hit; i++)
                     {
                         var sp = segs[i].position; // the posed body: the boxes follow the S
                         if (sp.y < arena.Surface - 0.3f || Coiled(i)) continue;
-                        hit = SerpentBody.HitBox(sp, segScale[i]).Intersects(pb);
+                        var hb = SerpentBody.HitBox(sp, segScale[i]);
+                        hb.size = new Vector3(hb.size.x, hb.size.y * hs, hb.size.z);
+                        hit = hb.Intersects(pb);
                     }
                 if (hit) { hitThisAttack = true; game.HurtPlayer(headPos.x, cfg.damage); }
             }
@@ -693,22 +704,40 @@ namespace Nucleo.World
         {
             switch (s)
             {
-                case SerpentState.DiveTelegraph:
+                case SerpentState.CrossTelegraph:
                 case SerpentState.SweepTelegraph:
                 case SerpentState.SpitTelegraph:
                 case SerpentState.LungeTelegraph:
                     Debug.Log($"[Serpent] telegraph {s} t={Time.time:F2} tel={brain.TelegraphTime:F2}");
                     Sfx(TellSound(s), cfg.tellVolume);
                     break;
-                case SerpentState.DiveLeap:
-                    Splash(brain.DiveFrom.x, 2.2f, cfg.diveVolume); game.Shake(0.12f);
+                case SerpentState.CrossActive:
+                {
+                    // off-screen she comes in already laid along the line: head at its start, the body straight behind
+                    Z = cfg.crossZ;
+                    headPos = brain.CrossFrom; headVel = Vector2.zero; headOff = headOffVel = Vector2.zero;
+                    float len = segDist[segDist.Length - 1] + 1f;
+                    chain = new SerpentChain(headPos, len, 0.1f, new Vector2(-brain.CrossDir, 0f));
+                    body.Amp = 0.05f;
+                    Sfx(cfg.crossSound, cfg.crossVolume);
+                    Debug.Log($"[Serpent] cross from ({brain.CrossFrom.x:F1},{brain.CrossFrom.y:F1}) to ({brain.CrossTo.x:F1}) top={brain.CrossTop:F1} in {brain.CrossTime:F2}s t={Time.time:F2}");
                     break;
+                }
                 case SerpentState.SweepActive:
                 case SerpentState.LungeActive:
                     Sfx(cfg.sweepSound, cfg.sweepVolume);
                     break;
                 case SerpentState.Rest:
-                    if (lastState == SerpentState.DiveLeap) Splash(brain.DiveTo.x, 2f);
+                    if (lastState == SerpentState.CrossActive)
+                    {
+                        // gone off the far side: she comes back under the water, beside the golem's ledge, to rest at its edge
+                        Z = zBase;
+                        headPos = brain.CrossResume; headVel = Vector2.zero;
+                        float len = segDist[segDist.Length - 1] + 1f;
+                        int o = brain.CrossResume.x >= brain.RestAt.x ? 1 : -1;
+                        chain = new SerpentChain(headPos, len, 0.1f, new Vector2(o, -0.08f).normalized);
+                        Splash(brain.RestAt.x + o * 0.8f, 1.4f);
+                    }
                     if (lastState == SerpentState.SweepActive)
                     {
                         game.Shake(0.1f); Sfx("land_heavy", 0.6f);

@@ -32,7 +32,7 @@ namespace Nucleo.Tests
                 ["centinela.telegraph"] = cat.centinela.telegraphSound, ["centinela.attack"] = cat.centinela.attackSound,
                 ["centinela.deflect"] = cat.centinela.deflectSound, ["centinela.turn"] = cat.centinela.turnSound,
                 ["serpiente.tell"] = s.tellSound, ["serpiente.dive"] = s.diveSound, ["serpiente.sweep"] = s.sweepSound,
-                ["serpiente.spit"] = s.spitSound,
+                ["serpiente.spit"] = s.spitSound, ["serpiente.crossTell"] = s.crossTellSound, ["serpiente.cross"] = s.crossSound,
                 ["capataz.raise"] = f.raiseSound, ["capataz.scrape"] = f.scrapeSound, ["capataz.slam"] = f.slamSound,
                 ["capataz.shock"] = f.shockSound, ["capataz.slagWarn"] = f.slagWarnSound, ["capataz.slagLand"] = f.slagLandSound,
                 ["capataz.cool"] = f.coolSound,
