@@ -395,9 +395,9 @@ namespace Nucleo.Tests.EditMode
                 var t = Table(lang);
                 foreach (var k in keys)
                 {
-                    // Documented exception: B6 is the developer's own line, kept literal (11 words es, 15 en;
+                    // Documented exception: B6 is the developer's own line, kept literal (11 words es, 16 en;
                     // propuesta de textos 2026-12-07, "Elección final" § 4). Every other vignette line stays <= 10.
-                    int limit = k == LongLineKey ? 15 : 10;
+                    int limit = k == LongLineKey ? (lang == "es" ? 11 : 16) : 10;
                     Assert.LessOrEqual(t[k].Split(' ').Length, limit, $"{lang} {k}");
                 }
             }

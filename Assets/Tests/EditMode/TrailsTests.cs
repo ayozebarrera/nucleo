@@ -170,7 +170,7 @@ namespace Nucleo.Tests
             StringAssert.Contains("Cuerda del pueblo. Conozco este nudo.", amigo);
             StringAssert.DoesNotContain("bajaban a los niños", amigo);
             string es = File.ReadAllText("Assets/Nucleo/Data/Resources/loc/es.json");
-            StringAssert.Contains("El núcleo nos hizo. Lo cuidamos.", es);
+            StringAssert.Contains("El núcleo nos hizo. Lo velábamos.", es);
             StringAssert.DoesNotContain("Uno bajó", es);
             var h1 = TrailConfig.FromJson(File.ReadAllText(DataPath)).Find("17");
             Assert.That(h1.actors.Length, Is.EqualTo(1), "H1: one giant looking down the well");
