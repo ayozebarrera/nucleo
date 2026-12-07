@@ -36,7 +36,8 @@
   "raiseVolume": 0.8, "scrapeVolume": 0.8, "chargeVolume": 1, "slamVolume": 0.9, "shockVolume": 0.6,
   "slagWarnVolume": 0.6, "slagLandVolume": 0.6, "coolVolume": 0.8, "shockSoundDelay": 0.12, "coolSoundDelay": 0.4,
 
-  "crowd": { "hits": 2, "chainGap": 1.0, "closeRange": 2.2, "closeTime": 1.5, "telegraph": 0.5, "active": 0.15, "recover": 1.0,
+  "_crowdOff": "roadmap 0n, decided 2026-12-07: the anti-crowd burst is off in every boss (it punished the one thing the player can do); only real attacks hurt",
+  "crowd": { "enabled": false, "hits": 2, "chainGap": 1.0, "closeRange": 2.2, "closeTime": 1.5, "telegraph": 0.5, "active": 0.15, "recover": 1.0,
              "minFree": 0.6, "cooldown": 0.8, "reach": 2.4, "height": 1.4, "damage": 1,
              "warnSound": "capataz_scrape", "burstSound": "capataz_slam", "warnVolume": 0.7, "burstVolume": 0.7,
              "braced": true, "deflectSound": "ultimo_shield", "deflectVolume": 0.5 },
