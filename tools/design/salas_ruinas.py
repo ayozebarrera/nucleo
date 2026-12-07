@@ -124,31 +124,34 @@ r.save({"1": "R4.3", "2": "R8.1"}, mapxy=(27, 13), decor=[dict(kind="mural", x=2
 
 # ---------------------------------------------------------------- R8: the workshop (the climb to the Sentinel)
 # Roadmap 0y (2026-12-07, "súper vacía, rehazla"): the small golems' workshop, three storeys climbed with TREPAR, each
-# with its own climb and its own guard. Ground floor (the forge): a centinela patrols the floor and an escoria sits by
-# the foot of the first shaft, on the right between the outer wall and the mezzanine's hanging lintel (walk under it).
+# with its own climb and its own guard. Ground floor (the forge): a centinela patrols the floor and an escoria sits in
+# its middle; the first shaft rises on the right, between the outer wall and the mezzanine's lintel (walk under it).
 # Mezzanine: the first floor, a centinela on its walkway; the second shaft goes up on the left, between the outer wall
 # and the upper floor's hanging end. Upper floor: a low gallery under the masonry of the roof, an escoria on its floor,
 # and on the right, raised one step under the hatch's buttress, an empty alcove with a glyph panel: the breather. Last,
-# the chimney between the roof masonry and the buttress, wall to wall up to the landing under the hatch.
+# the chimney between the roof masonry and the buttress, wall to wall up to the landing under the hatch. The three
+# climbs are 4 m wide (like K6 and R2's tower foot), so they chain wall jump to wall jump.
 # Without TREPAR nothing above the ground floor is reached (zone_checks): the hatch stays the wall jump's.
 r = Room("R8", "Taller", 30, 40)
 r.carve(1, 1, 28, 38)
-r.fill(1, 1, 14, 10).fill(1, 11, 12, 12).fill(13, 11, 14, 16).put(14, 17, "#")   # the roof masonry and its pier
+r.fill(1, 1, 15, 10).fill(1, 11, 12, 12).fill(13, 11, 15, 16).put(15, 17, "#")   # the roof masonry and its pier
 r.fill(20, 4, 28, 7).fill(21, 8, 28, 8).fill(22, 9, 28, 9)       # the hatch's buttress (its top is the landing)
 r.fill(23, 20, 28, 20)                                           # the alcove's step under the buttress: the breather
-r.fill(6, 21, 28, 22).fill(6, 23, 7, 25).put(6, 26, "#")         # the upper floor and its hanging end
-r.fill(1, 31, 22, 32).fill(19, 33, 22, 33).fill(20, 34, 22, 34).put(21, 35, "#")   # the mezzanine floor, its lintel
-r.fill(17, 30, 20, 30).fill(18, 29, 19, 29)                      # a workbench on the mezzanine, stepped
+r.fill(5, 21, 28, 22).fill(5, 23, 7, 25).fill(5, 26, 6, 26)       # the upper floor and its hanging end
+r.fill(1, 31, 24, 32).fill(19, 33, 24, 33).fill(20, 34, 24, 34).fill(21, 35, 24, 35)   # the mezzanine floor, its lintel
+                                                         # (a straight face on the shaft side: the wall jump grips it;
+                                                         # the three climbs are 4 m wide, wall jump to wall jump)
+r.fill(16, 30, 19, 30).fill(17, 29, 18, 29)                      # a workbench on the mezzanine, stepped
 r.carve(24, 0, 27, 3).fill(28, 1, 28, 3)                         # the hatch over the landing, its jamb to climb
 r.door_side("L", 36, 38, "1").door_side("T", 24, 27, "2")
 r.put(8, 38, "d")                                                # ground floor: a centinela patrols the forge floor
-r.put(25, 38, "x")                                               # an escoria by the foot of the first shaft
+r.put(17, 38, "x")                                               # an escoria in the middle of the forge floor
 r.put(14, 30, "d")                                               # mezzanine: a centinela on the walkway
 r.put(11, 20, "x")                                               # upper gallery: an escoria on its floor
 r.save({"1": "R6.2", "2": "R9.1"}, mapxy=(29, 12), light=True,
        decor=[dict(kind="torre", x=14, row=30), dict(kind="mural", x=26, row=19), dict(kind="mural", x=4, row=30)],
        note="Taller de los gólems pequeños, tres pisos que se suben trepando. Abajo, la forja: un centinela y una "
-            "escoria al pie del primer pozo (a la derecha, bajo el dintel del entresuelo). En el entresuelo, otro "
+            "escoria; el primer pozo sube a la derecha, tras el dintel del entresuelo. En el entresuelo, otro "
             "centinela; el segundo pozo sube a la izquierda. Arriba, una galería baja con una escoria y, bajo el "
             "contrafuerte, un nicho con un panel de glifos para respirar. Al final, la chimenea entre la mampostería "
             "del techo y el contrafuerte, de pared a pared, hasta el rellano de la trampilla.")

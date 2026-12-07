@@ -1,0 +1,4 @@
+Galería 2026-12-07 19:13 (worktree 8b8081cb)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-salas/Builds/macOS-test/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-salas/tools/qa/salas-r8-r5-manifiesto.txt
+Lanzamientos: 4; capturas correctas: 4; fallidas: 0; tiempo: 12 s
