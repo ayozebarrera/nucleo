@@ -98,7 +98,8 @@
     "hitstop": 0.15, "slowSeconds": 0.6, "slowScale": 0.3, "slowEase": 0.15,
     "flashPeak": 0.5, "flashSeconds": 0.4, "flashSteps": 3,
     "deathShake": 0.6, "deathBoom": "boss_death_boom",
-    "burstAt": 0.78, "burstShards": 22, "burstMotes": 80, "burstSpread": 2.7,
+    "_burstAt": "roadmap 0ai: later than the other bosses (0.78) so the last roar at full height reads before the body bursts",
+    "burstAt": 1.3, "burstShards": 22, "burstMotes": 80, "burstSpread": 2.7,
     "deathMaterial": "nucleo-roto",
     "palette": ["0d0612", "2e1636", "9c3c9e", "d055c9", "fff1d6"],
     "barriersOpenAt": 0.9, "barrierRise": 0.35, "barrierSink": 0.35
