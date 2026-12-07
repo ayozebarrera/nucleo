@@ -12,7 +12,7 @@
   "firstAttackDelay": 1.2, "attackGap": 0.6,
 
   "_cross": "roadmap 0ac (developer 2026-12-07): the crossing replaces the dive's arc. She leaves the screen, a flash runs across it at the golem's platform (crossTelegraph), then she crosses it straight at crossAbove m over the platform's top at crossSpeed m/s. Grounded on that platform: hit; a timed jump (2.3 m) clears it (contact boxes x crossHitScale); a golem crossSafeBelow m under the top (dropped, or on the next ledge down) is never touched; a punch on her head as she passes (crossHeadReach m of lead) knocks her down (stunned x2)",
-  "crossTelegraph": 1.5, "crossSpeed": 28, "crossAbove": 0.7, "crossScreenHalf": 12, "crossOffscreen": 2.5,
+  "crossTelegraph": 1.5, "crossSpeed": 28, "crossAbove": 0.7, "crossScreenHalf": 13.5, "crossOffscreen": 3,
   "crossHitScale": 0.8, "crossSafeBelow": 1.0, "crossHeadReach": 1.2, "crossCueReach": 7, "crossZ": -1.6,
 
   "sweepTelegraph": 1.5, "sweepTime": 0.45, "sweepReach": 9, "sweepHeight": 1.0, "sweepRear": 3.2,

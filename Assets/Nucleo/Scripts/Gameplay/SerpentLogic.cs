@@ -49,7 +49,7 @@ namespace Nucleo.Gameplay
         public float crossTelegraph = 1.5f, crossSpeed = 28f, crossAbove = 0.7f;
         /// <summary>Half the width of the screen (m) and how far past its edge (m) the line starts and ends: she comes in
         /// from off-screen and leaves it. The screen is centred on the golem, held inside the arena.</summary>
-        public float crossScreenHalf = 12f, crossOffscreen = 2.5f;
+        public float crossScreenHalf = 13.5f, crossOffscreen = 3f;
         /// <summary>The height of her contact boxes during the crossing, relative to the usual ones (a thin, fast body).</summary>
         public float crossHitScale = 0.8f;
         /// <summary>A golem whose feet are this far (m) under the platform's top (dropped off it, or on a lower ledge)

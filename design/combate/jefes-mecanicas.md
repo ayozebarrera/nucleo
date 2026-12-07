@@ -144,7 +144,7 @@ raíces y se le cae encima.
 - Muerte del gólem: la sala se recarga y las setas se van con la jefa.
 - `-nucleoBossAttack charge|root|spore|leap` fuerza un ataque (capturas); `-nucleoBossHealth 60` empieza en la fase 2.
 
-## L8, Serpiente de cristal: el islote que se rompe y el golpe en el aire
+## L8, Serpiente de cristal: el islote que se rompe y el golpe en el cruce
 
 **Fantasía.** Herida, la serpiente arrastra el lago consigo: uno de los islotes se agrieta y se hunde. Pero cuando salta
 fuera del agua queda expuesta: el gólem que la espera en un islote y le acierta en la cabeza en pleno salto la tumba
@@ -171,8 +171,8 @@ Todo vive en `serpiente.json` (`SerpentConfig`); reglas puras en `SerpentLogic.c
 4. **Arena transitable.** En L8 el gólem tiene AGUA (nada) y SETAS: si estaba encima cuando cae (porque saltó durante el
    aviso), cae 5 m al agua sin daño y nada. Las dos orillas, el otro islote (con su seta sumergida) y las dos puertas
    siguen igual; la seta sumergida del islote roto lanza hacia arriba como siempre y se vuelve a caer al agua.
-5. **Golpe en el aire: la derriba.** Mientras salta (el arco del salto, `DiveLeap`) con el centro de la cabeza a
-   `knockMinAbove` 0,6 m o más sobre el agua, un puñetazo en la cabeza la derriba (una vez por salto). El puñetazo que la
+5. **Golpe en el cruce: la derriba.** Desde 0ac (2026-12-07) el salto en arco ya no existe: mientras **cruza la
+   pantalla** (`CrossActive`, ver «El cruce» más abajo) un puñetazo en la cabeza la derriba (una vez por cruce). El puñetazo que la
    derriba hace daño normal; destello, chispas, sacudida.
 6. **Caída con peso.** La cabeza da un respingo de `knockPop` 0,7 m y cae en parábola con `knockGravity` 30 m/s², el
    hocico hacia abajo, hasta el **borde** con agua más cercano a `knockReach` 5 m (la cabeza queda **sobre la roca**,
@@ -190,7 +190,6 @@ Todo vive en `serpiente.json` (`SerpentConfig`); reglas puras en `SerpentLogic.c
 |---|---|---|
 | `isletBreak` / `isletWarn` / `isletFall` / `isletPieces` | true / 1,0 s / 2,2 s / 3 | aviso de ~1 s pedido; trozos que se leen |
 | `isletHeroMargin` / `isletHeroAbove` | 1 m / 4,5 m | "sobre el islote" incluye el salto (2,3 m) y el rebote de seta |
-| `knockMinAbove` | 0,6 m | "en el aire": la cabeza fuera del agua, no al asomar |
 | `knockPop` / `knockGravity` | 0,7 m / 30 m/s² | respingo y caída pesada (~0,5 s desde un islote) |
 | `knockReach` | 5 m | de un islote o una orilla casi siempre cae en un borde, a mano del gólem |
 | `stunTime` / `stunMult` / `stunRecover` | 1,2 s / ×2 / 0,3 s | como el tropiezo de B10; da para 2–3 puñetazos dobles |
@@ -247,12 +246,12 @@ recompensa de L8. La separación la hace otra tarea; `jefe.sh` L8 aún no lleva 
      `sweepHugOut` 1 m fuera), mirando a través de él, y la cola sale del agua al otro lado del islote y se enrosca
      (`tailCoilHeight` 2,6 m, últimos `tailCoilSegments` 8 segmentos; la cola enroscada no hace daño); traqueteo de
      placas. Se esquiva saltando la cabeza o pasando a otro islote.
-   - **Salto en arco:** se hunde del todo (`diveSink` 3 m) y una estela de espuma corre hasta el punto por donde
+   - ~~**Salto en arco:**~~ (sustituido por el cruce, 0ac) se hunde del todo (`diveSink` 3 m) y una estela de espuma corre hasta el punto por donde
      saldrá, que hierve cada vez más; burbujeo grave. Se esquiva quedándose quieto o apartándose; en el aire es el
      derribo (golpe en la cabeza → cae aturdida ×2).
    - **Embestida bajo el agua** (solo si el gólem está en el agua): una V de espuma sobre su cabeza apunta al gólem y
      avanza (`lungeCreep` 1,2 m); rumor de agua que se acerca. Se esquiva saliendo del agua o subiendo.
-3. **El salto en arco nunca da a un gólem quieto** (informe del desarrollador: "siempre me da"): sobre todo el islote u
+3. ~~Sustituido por el cruce (0ac).~~ **El salto en arco nunca da a un gólem quieto** (informe del desarrollador: "siempre me da"): sobre todo el islote u
    orilla del gólem, y a menos de `diveGroundMargin` 2,2 m de él, el centro del arco va al menos `diveGroundClear` 3,3 m por
    encima (gólem 2,3 m + media cabeza); si no, el salto sube, se empina o sale/entra más lejos (`ClearGround`). Nunca sale
    ni entra junto al gólem. Solo hace daño a quien salta contra ella. **Cualquier golpe en la cabeza durante el salto la
@@ -271,6 +270,38 @@ recompensa de L8. La separación la hace otra tarea; `jefe.sh` L8 aún no lleva 
 9. Pruebas: `SerpentLogicTests` (`NewL8_StaircaseOfIslets_AtJumpDistance`, `FromTheWater_BlowsOnHerHeadAreWeaker`,
    `Telegraphs_EachHasItsOwnShape`; el gólem quieto en 19 puntos de la sala nueva es atacado en < 6 s); capturas en
    `production/qa/evidence/l8-rediseno/`. **Sin comprobar a mano:** cómo suenan los cuatro avisos y la sensación.
+
+### El cruce (roadmap 0ac, 2026-12-07): sustituye al salto en arco
+
+Diseño del desarrollador. El salto en arco (`DiveLeap`, `ClearGround`, sus avisos y pruebas) se quita; en su lugar:
+
+1. **Sale de la pantalla** por un lado (alternando; el primero, por el lado donde tiene la cabeza): bajo el agua hasta
+   `crossScreenHalf` 13,5 + `crossOffscreen` 3 m del centro de la pantalla (centrada en el gólem y dentro de la sala).
+2. **Aviso (`crossTelegraph` 1,5 s; fase 2 ×0,85):** un destello corre por toda la pantalla, de lado a lado (desde el
+   lado por el que saldrá), a la altura a la que cruzará: trazos de luz finos y rotos en una línea, cada uno de su
+   largo y un pelo fuera de la línea, con un frente brillante que corre en la primera mitad. Solo pasos de la paleta
+   (`4fd0c4` mientras corre, `a6eedf` sostenido, `e8fff8` parpadeando al final), sin halos redondos ni fundidos. Sonido
+   propio `tell_serpiente_cross` (un trazo vidrioso que corre con tics de cristal cada vez más juntos y una nota de
+   litófono que tiembla hasta que llega; `gen_criaturas.py`).
+3. **Cruza en línea recta** a `crossSpeed` 28 m/s, la cabeza delante y el cuerpo detrás por la misma línea, a
+   `crossAbove` 0,7 m sobre el techo de la plataforma del gólem (fijada al empezar el aviso), de fuera de la pantalla a
+   fuera de la pantalla (cola incluida). Pasa por delante de las rocas (`crossZ` −1,6) para que la línea nunca parezca
+   atravesar los otros escalones. Al salir vuelve bajo el agua junto a la plataforma del gólem y **descansa en su
+   borde** (la ventana de siempre, `restTime` 2 s).
+4. **El jugador decide:** saltar por encima (con buen tiempo: ventana de salto de ≥ 0,075 s quieto, más corriendo hacia
+   ella), dejarse caer de la plataforma, atravesarla con el esquive (invulnerable), o **esperarla y pegarle en la cabeza**
+   al pasar → derribo → aturdida ×2 (cae al borde más cercano o al agua, como siempre). La cabeza destella y suena
+   `serpiente_head_cue` cuando está a `crossCueReach` 7 m del gólem. Para pegarle de frente a esa velocidad la cabeza
+   recibe el golpe `crossHeadReach` 1,2 m por delante de su caja.
+5. **Daño:** el cuerpo hace el daño de siempre (`damage` 1 corazón). Durante el cruce sus cajas de contacto miden
+   `crossHitScale` ×0,8 de alto. Un gólem quieto en esa plataforma recibe el golpe; nunca un gólem en otra plataforma
+   (más alta: pasa por debajo; más baja o que se dejó caer: `crossSafeBelow` 1 m bajo el techo, nunca le toca).
+6. **QA:** `-nucleoBossAttack cross`. Pruebas (`SerpentLogicTests`): `Brain_Cross_*`, `Cross_AimsAtTheGolemsPlatform_*`,
+   `Cross_AlternatesTheSideSheComesFrom`, `Cross_HitsAGroundedGolemOnThatPlatform`, `Cross_ATimedJumpClearsIt` (salto
+   real de `giant-motor.json`), `Cross_NeverTouchesAGolemOnAnotherPlatform_OrOneThatDroppedOff`,
+   `Cross_APunchOnHerHeadAsSheComes_KnocksHerDown_StunnedTwice`, `AfterTheCrossing_SheRestsAtTheGolemsOwnLedge`, el gólem
+   quieto en 19 puntos atacado en < 6 s. Capturas: `production/qa/evidence/l8-cruce/`. **Sin comprobar a mano:** el
+   sonido del aviso y la sensación (si la ventana de salto es justa o demasiado estrecha a 28 m/s).
 
 ### Cuerpo (auditoría 2026-12-05, fila 12)
 

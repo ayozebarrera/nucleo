@@ -211,9 +211,9 @@ namespace Nucleo.World
                 if (lit && step == 2) lit = ((int)(life * 24f) + i) % 3 != 0;
                 streaks[i].gameObject.SetActive(lit);
                 if (!lit) continue;
-                float len = 0.5f + 1.9f * h1 * h1;
-                float hgt = 0.05f + 0.05f * h2 + 0.025f * step;
-                streaks[i].position = new Vector3(x0 + dir * u * span, y + (h3 - 0.5f) * 0.24f, z);
+                float len = 0.3f + 2.6f * h1 * h1;
+                float hgt = 0.04f + 0.07f * h2 * h2 + 0.025f * step;
+                streaks[i].position = new Vector3(x0 + dir * u * span, y + (h3 - 0.5f) * 0.36f, z);
                 streaks[i].localScale = new Vector3(len, hgt, 1f);
                 bool nearFront = front < 1f && front - u < 0.06f;
                 streakR[i].sharedMaterial = foamMats[nearFront ? 2 : step];
