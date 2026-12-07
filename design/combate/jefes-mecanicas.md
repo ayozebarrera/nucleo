@@ -210,6 +210,21 @@ Todo vive en `serpiente.json` (`SerpentConfig`); reglas puras en `SerpentLogic.c
   aire a los s segundos; signo = dirección).
 - Pruebas: `production/qa/evidence/l8-mecanica/` (`isla.mp4`, `cabeza.mp4` y capturas).
 
+### Pasada de jefes (roadmap 0m, 2026-12-07)
+
+- **Avisos a 1,5 s** (zambullida, barrido, escupitajo y el lance nuevo; en fase 2 ×0,85 = 1,275 s). Decisión del
+  desarrollador: se leían tarde.
+- **Sin rincón seguro.** Solo elige un ataque que alcance al gólem donde está (`SerpentBrain.Reaches`: el arco de la
+  zambullida lo cruza, desde el otro lado si hace falta; el escupitajo necesita cielo encima; el barrido, que esté a su
+  alcance); si ninguno llega, espera 0,25 s y vuelve a mirar. Con el gólem **bajo el agua** usa el **lance** (aviso
+  1,5 s alineándose a su pecho, 0,5 s de embestida de 6 m que lo atraviesa, y queda quieta bajo el agua: la ventana).
+  Prueba: gólem quieto en 11 puntos de L8 (orillas, esquinas, puntas del islote, orilla techada, fondo) atacado en < 6 s.
+- **"Pégame ahora":** cuando la cabeza en el salto sube lo bastante para tumbarla, destella en tres pasos turquesa
+  (`4fd0c4`, `a6eedf`, `e8fff8`) y suena `serpiente_head_cue`, una vez por salto.
+- **Las placas son un fallo**, no un golpe: sin hitstop, el gólem retrocede, chispa fría, `armor_clang` y las placas
+  destellan `c9d8ff`. Un golpe en la cabeza suelta astillas de cristal y suena seco (`crystal_head_hit`). El mismo
+  rebote (`ZoneGame.BlowDeflected`) en todos los jefes con armadura o guardia.
+
 ### Cuerpo (auditoría 2026-12-05, fila 12)
 
 Antes, tendida sobre una plataforma era una barra recta de vértebras iguales (un peine), salía del agua como una columna

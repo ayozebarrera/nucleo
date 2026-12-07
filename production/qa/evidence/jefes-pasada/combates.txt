@@ -1,0 +1,5 @@
+[Combate] sala=M3 resultado=derrota t=20.6 vida_jefe=52 corazones=0/5 golpes_recibidos=5 puñetazos=30 saltos=2 reaccion=0.30 modo=atrevido fase=1 estado=StompRecover recompensa=n/a
+[Combate] sala=F6 resultado=no-despierta t=0.0 vida_jefe=100 corazones=5/0 golpes_recibidos=0 puñetazos=0 saltos=0 reaccion=0.30 modo=atrevido fase=1 estado=Dormant recompensa=n/a
+[Combate] sala=L8 resultado=victoria t=157.0 vida_jefe=0 corazones=1/5 golpes_recibidos=4 puñetazos=70 saltos=14 reaccion=0.30 modo=atrevido fase=2 estado=Rest recompensa=OK
+[Combate] sala=R9 resultado=derrota t=36.7 vida_jefe=39 corazones=0/5 golpes_recibidos=5 puñetazos=47 saltos=2 reaccion=0.30 modo=atrevido fase=2 estado=Bash recompensa=n/a
+[Combate] sala=N2 resultado=derrota t=11.9 vida_jefe=82 corazones=0/5 golpes_recibidos=5 puñetazos=17 saltos=2 reaccion=0.30 modo=atrevido fase=1 estado=Punch recompensa=n/a
