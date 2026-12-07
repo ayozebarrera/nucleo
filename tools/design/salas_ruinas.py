@@ -58,8 +58,13 @@ r.save({"1": "R2.2"}, gives=["VETA:brasa"], mapxy=(24, 11),
 r = Room("R7", "Torre", 14, 60)
 r.carve(1, 1, 12, 58).door_side("B", 4, 7, "1")
 r.fill(1, 6, 5, 6).put(3, 5, "K")
-r.save({"1": "R2.3"}, gives=["FRAGMENTO"], mapxy=(23, 9),
-       note="Torre hueca y lisa: sin asideros, solo se sube saltando de pared en pared. Arriba, un fragmento.")
+# roadmap 0z: a perch at mid-height, a broken floor beam left in the left wall, its stub thicker at the wall (a breather
+# on the way up; 26 rows from the floor and 26 from the top landing, so the tower is still climbed only wall to wall:
+# TREPAR). On the left, not the right: the validator's climb goes up the right wall, and a beam there capped it.
+r.fill(1, 32, 4, 32).fill(1, 33, 2, 33)
+r.save({"1": "R2.3"}, gives=["FRAGMENTO"], mapxy=(23, 9), decor=[dict(kind="torre", x=6, row=30)],
+       note="Torre hueca: sin asideros, solo se sube saltando de pared en pared; a media altura, un posadero (una "
+            "viga rota del suelo de un piso) para respirar. Arriba, un fragmento.")
 
 # ---------------------------------------------------------------- R4: the temple (glyph door)
 r = Room("R4", "Templo", 50, 30)
