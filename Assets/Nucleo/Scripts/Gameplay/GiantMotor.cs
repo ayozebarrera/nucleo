@@ -363,6 +363,9 @@ namespace Nucleo.Gameplay
             ramCooldown -= dt; vineDropT -= dt; dodgeT -= dt;
             wallLockT -= dt;
             ev |= UpdateAction(input, dt);
+            // roadmap 0u: a stomp that reaches deep water ends at once (pisoton.md § 3.4, DeepWater → EndInWater): the
+            // golem swims (or sinks, without AGUA) from here. Before, the plumb fall went on to the bottom with no control.
+            if (InDeepWater && Stomping) { SetAction(GiantAction.Free); Velocity.x = 0f; }
 
             if (Action == GiantAction.StompWindup) { Velocity = Vector2.zero; return ev; }
             if (Action == GiantAction.StompFall)
