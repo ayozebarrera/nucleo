@@ -576,7 +576,7 @@ Lógica pura: `Assets/Nucleo/Scripts/Gameplay/ShadowMimic.cs` (`HeroAbility`, `H
 pruebas en `Assets/Tests/EditMode/ShadowMimicTests.cs`. Vista en `Assets/Nucleo/Scripts/World/ShadowBoss.cs`
 (`MimicPose`, `ShadowMimicStone`, `ShadowPurifyBurst`). El registro de habilidades vive en `ZoneGame` (`NoteAbility`,
 en `ZoneGame.Jefes.cs`) y se le pasa a la Sombra al nacer. Números en `Assets/Nucleo/Data/sombra.json` (`mimic*`).
-Su cuerpo es el gólem del jugador con poses procedurales (no tiene clips): cada copia usa la pose del gólem para esa
+Su cuerpo es el gólem del jugador animado con poses clave (roadmap 0ai, `Resources/sombra-anim.json`, el mismo formato que `golem-anim.json`: torso, hombros, cabeza, pies; `ShadowAnim`), con anticipación, golpe y continuación en cada ataque sobre los relojes del cerebro (los tiempos no cambian), pasos reales (el `FootPlanner` del gólem), respiración, mirada al gólem, un respingo al recibir un golpe y un temblor (solo traslación) en el último tiempo de cada aviso. **Muerte:** el golpe lo echa atrás, se yergue a su altura completa en un último rugido (brazos arriba, cabeza atrás) mientras las venas pasan a luz cálida, y a los 1,3 s reales (`stage.burstAt`) el cuerpo estalla en la explosión lila compartida (`BossBurst`); su luz va a la puerta del núcleo. Nunca encoge ni gira. Antes: cada copia usa la pose del gólem para esa
 habilidad (el ovillo del pisotón, la embestida, el golpe de purificar), con anticipación y continuación propias.
 
 ### Reglas
@@ -702,7 +702,7 @@ corrupto 0,55 + 1,0 s (0,7 + 1,2). Las ventanas de castigo no cambian.
   el choque (su propia Embestida). Si le alcanza, la Sombra sigue y se estrella de hombro (aturdimiento largo).
 - **Gólem debajo de él** (pegado a sus pies): la arremetida mínima (2 m) le alcanza al salir; se sale igual de la línea en
   la anticipación, o se choca.
-- **Derrota a mitad de una copia:** todo lo suyo (cristal, olas, púas) desaparece con él; la muerte es la de siempre.
+- **Derrota a mitad de una copia:** todo lo suyo (cristal, olas, púas) desaparece con él; la muerte es la de siempre (último rugido y estallido lila).
 - QA: `-nucleoBossAttack mimic` fuerza copias; `-nucleoPilot combate -nucleoGuion "Wait:0.3,Stomp:0.35"` hace que el
   gólem use una habilidad y luego pelea el piloto (`GuionThenInput`); el piloto devuelve el cristal con un puñetazo
   (`BossHazards.Parry`). `-nucleoBossHealth 32` empieza en la fase 3 (con rugido).

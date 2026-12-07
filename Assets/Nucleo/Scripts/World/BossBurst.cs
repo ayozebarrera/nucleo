@@ -6,6 +6,14 @@ using UnityEngine;
 
 namespace Nucleo.World
 {
+    /// <summary>A boss whose body goes in the burst itself (La Sombra): told on the death beat's burst frame, after the
+    /// burst has taken its materials.</summary>
+    public interface IBossBurstBody
+    {
+        /// <summary>The burst frame: the body comes apart now.</summary>
+        void OnBodyBurst();
+    }
+
     /// <summary>
     /// The boss's body bursting on the killing blow (docs/enemigos.md, "Entrada, muerte y barreras de los jefes").
     /// The main event is the original lilac explosion (developer feedback 2026-12-06, "me gustaba más antes, con la

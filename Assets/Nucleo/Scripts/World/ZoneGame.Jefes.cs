@@ -130,6 +130,7 @@ namespace Nucleo.World
                     float water = guardian is CrystalSerpent cs ? cs.WaterSurface : float.NaN;
                     BossBurst.Spawn(this, guardian.Focus, guardian.Stage, guardian.gameObject, guardian.transform.position.y, water);
                     Sfx("boss_burst", guardian.Focus, 1f);
+                    (guardian as IBossBurstBody)?.OnBodyBurst();
                 }
                 if (bossDeath.Done) { bossDeath = null; Debug.Log($"[Jefe] death beat over t={ShotClock:F2}"); }
             }

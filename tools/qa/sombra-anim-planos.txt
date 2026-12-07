@@ -1,0 +1,9 @@
+# N2 La Sombra animation pass (roadmap 0ai): one shot per state family, hero parked at x 21 (invulnerable, no pilot),
+# the Sombra forced to one attack. tools/qa/golem-anim.sh --plan tools/qa/sombra-anim-planos.txt --tag antes|despues
+s1-andar-punetazo|N2|@R|0.5|6|-nucleoInvulnerable -nucleoBossIntro short -nucleoAt 21,3 -nucleoBossAttack Punch
+s2-pisoton|N2|@R|0.5|5.5|-nucleoInvulnerable -nucleoBossIntro short -nucleoAt 21,3 -nucleoBossAttack Stomp
+s3-embestida|N2|@R|0.5|5.5|-nucleoInvulnerable -nucleoBossIntro short -nucleoAt 21,3 -nucleoBossAttack Charge
+s4-lanzar|N2|@R|0.5|5|-nucleoInvulnerable -nucleoBossIntro short -nucleoAt 21,3 -nucleoBossAttack Throw
+s5-fase-lava|N2|@R|0.5|7|-nucleoInvulnerable -nucleoBossIntro short -nucleoAt 21,3 -nucleoBossAttack Lava -nucleoBossHealth 60
+s6-copia|N2|@R|0.5|7|-nucleoInvulnerable -nucleoBossIntro short -nucleoAt 21,3 -nucleoBossAttack Mimic -nucleoBossHealth 30
+s7-muerte|N2|@R|0.5|6.5|-nucleoInvulnerable -nucleoBossIntro short -nucleoAt 21,3 -nucleoBossAttack Punch -nucleoBossKillAt 2.6

@@ -18,9 +18,10 @@ namespace Nucleo.World
     /// <para>It echoes the player's moves: the punch (fist pulled back, then a lunge), the pisotón (crouch, leap onto the
     /// hero's marked spot, shockwaves), the embestida (phase 2) and lanzar (phase 2: dark orbs instead of light). Phase 3:
     /// it kneels with its fists in the floor and the floor corrupts in sections that pulse before they spike; it breaks
-    /// apart as it fights. Defeat: it dissolves into light that flows to the core's door.</para>
+    /// apart as it fights. Defeat: a last roar at full height, then the body bursts in the shared lilac explosion and its light flows to
+    /// the core's door (never a scale). Poses: <see cref="ShadowAnim"/>, Resources/sombra-anim.json.</para>
     /// </summary>
-    public sealed class ShadowBoss : MonoBehaviour, IPunchable, IZoneBoss, IStompableBoss
+    public sealed class ShadowBoss : MonoBehaviour, IPunchable, IZoneBoss, IStompableBoss, IBossBurstBody
     {
         /// <summary>Depth of its feet behind the hero's plane: deep enough that its near arm passes behind the hero.</summary>
         const float Z = 2.6f;
@@ -153,6 +154,8 @@ namespace Nucleo.World
             giantModel = body.transform.Find("Model");
             bodyPivot = giantModel != null ? giantModel.Find("Body") : null;
             Dress();
+            anim = ShadowAnim.Load();
+            prevX = brain.X; prevFacing = brain.Facing;
             shown = StoneGiant.GiantPose.Idle;
             body.Apply(shown);
 
@@ -305,6 +308,7 @@ namespace Nucleo.World
             crowd?.NoteHit();
             zg?.NotePunchLanded();
             flash = 0.12f;
+            flinchAt = life; flinchSide = punchFacing == -brain.Facing ? 1 : -1; // from the front he is knocked back
             var at = new Vector3(brain.X - punchFacing * cfg.bodyWidth * 0.4f, floorY + brain.Lift + Mathf.Min(1.6f, cfg.height * 0.3f), 0f);
             game.Fx.Play("punch-hit", at, 1.1f, punchFacing < 0, -1.3f);
             Debug.Log($"[Shadow] {(zg != null && zg.StompHitResolving ? "stomped" : "punched")} -{dmg:F2} health={brain.Health:F2} state={brain.State}");
@@ -507,176 +511,143 @@ namespace Nucleo.World
 
             float k = brain.TelegraphProgress, g = 0f;
             float rec = brain.IsRecovering ? Mathf.Clamp01(brain.StateTime / Mathf.Max(0.05f, brain.RecoverTime)) : 0f;
+            // roadmap 0ai: key poses (Resources/sombra-anim.json, the golem's own format) on the brain's clocks: every move
+            // is anticipation, action and follow-through; the idle life, the feet and the tremble go on top
             var p = StoneGiant.GiantPose.Idle;
-            float breathe = Mathf.Sin(life * 1.7f);
-            p.crouch = breathe * 0.02f;
-            p.frontHand += new Vector2(0f, breathe * 0.03f);
-            bool snappy = false;
+            float calm = 0f, shake = 0f;
+            bool snappy = false, stepFeet = false;
             switch (st)
             {
                 case ShadowState.Dormant when IntroRoar > 0f:
-                {
-                    // the intro: it uncurls from the hunch and roars, arms flung up and wide (the phase roar's pose)
-                    float a = Mathf.SmoothStep(0f, 1f, IntroRoar);
-                    p.lean = Mathf.Lerp(-18f, 12f, a); p.crouch = Mathf.Lerp(-0.12f, 0f, a);
-                    p.frontHand = Vector2.Lerp(new Vector2(0.55f, -1.15f), new Vector2(0.9f, 1.6f), a);
-                    p.backHand = Vector2.Lerp(new Vector2(0.3f, -1.2f), new Vector2(-0.4f, 1.5f), a);
-                    p.squash = -0.04f * a + Mathf.Sin(life * 40f) * 0.01f * a;
-                    g = a;
+                    // the intro: it coils down, then uncurls into the roar, arms flung up and wide, head back
+                    anim.Play(ref p, "sIntro", IntroRoar);
+                    g = Mathf.SmoothStep(0f, 1f, IntroRoar);
+                    if (IntroRoar > 0.42f) shake = 0.03f * (1f - IntroRoar);
                     break;
-                }
                 case ShadowState.Dormant:
                     // waiting, hunched, the head down: the player's rest curl, half way
-                    p.lean = -18f; p.crouch = -0.12f + breathe * 0.02f;
-                    p.frontHand = new Vector2(0.55f, -1.15f); p.backHand = new Vector2(0.3f, -1.2f);
+                    anim.Add(ref p, "sHunch"); calm = 1f;
                     break;
                 case ShadowState.Walk:
-                {
-                    bool moving = Mathf.Abs(hero.x - brain.X) > cfg.keepDistance + 0.3f;
-                    if (moving)
-                    {
-                        float w = Mathf.Sin(life * 5.5f);
-                        p.legSwing = w * 18f; p.lean = -12f; p.crouch = -Mathf.Abs(w) * 0.04f;
-                        p.frontHand = new Vector2(0.75f - w * 0.25f, -1.0f); p.backHand = new Vector2(0.45f + w * 0.25f, -1.05f);
-                    }
+                    // stalking: shoulders forward, head low; real steps (the golem's foot planner) carry him
+                    anim.Add(ref p, "sStalk"); calm = 1f; stepFeet = true;
                     break;
-                }
                 case ShadowState.Shift:
                 {
-                    // the roar: arms flung up and wide, the corruption grows out of it
-                    float a = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, brain.StateTime / 0.35f));
-                    p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(0.9f, 1.6f), a);
-                    p.backHand = Vector2.Lerp(p.backHand, new Vector2(-0.4f, 1.5f), a);
-                    p.lean = 12f * a; p.squash = -0.04f * a + Mathf.Sin(life * 40f) * 0.01f;
-                    g = 1f;
+                    // the roar: a coil, then arms flung up and wide while the corruption grows out of him
+                    float u = brain.StateTime / Mathf.Max(0.1f, cfg.phaseShiftTime);
+                    anim.Play(ref p, "sShift", u);
+                    g = 1f; if (u > 0.2f && u < 0.8f) shake = 0.035f;
                     break;
                 }
                 case ShadowState.PunchTelegraph:
-                {
-                    // the player's punch windup, held: the fist pulled back and up, leaning back
-                    float a = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, k / 0.6f));
-                    p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(-0.45f, 0.75f), a);
-                    p.lean = Mathf.Lerp(-8f, 10f, a); p.legSwing = -12f * a;
-                    p.frontHand += new Vector2(Mathf.Sin(life * 50f) * 0.02f * k, 0f);
-                    g = 0.3f + 0.7f * k;
+                    // coil, then the fist cocked back high, the weight on the back foot; it shudders on the last beat
+                    anim.Play(ref p, "sPunchTell", k);
+                    g = 0.3f + 0.7f * k; shake = Tremble(k, 0.75f, 0.025f);
                     Sparks(0.2f - 0.1f * k, HandWorld(p.frontHand));
                     break;
-                }
                 case ShadowState.Punch:
-                    // a low hook: the fist comes down and forward at the hero's height
-                    p.frontHand = new Vector2(2.05f, -0.75f); p.lean = -30f; p.legSwing = 18f; p.crouch = -0.12f;
+                    // the hook at the hero's height: hips and shoulder through, a step in
+                    anim.Play(ref p, "sPunchHit", brain.StateTime / Mathf.Max(0.05f, cfg.punchActive));
                     snappy = true; g = 1f;
                     if (ShadowRules.Touches(brain.PunchX, floorY, cfg.punchWidth, cfg.punchHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.punchHearts, cfg.damage));
                     break;
                 case ShadowState.PunchRecover:
-                    // over-extended, the fist on the floor: the punish window
-                    p.frontHand = Vector2.Lerp(new Vector2(2.0f, -1.3f), p.frontHand, rec * rec);
-                    p.lean = Mathf.Lerp(-32f, -8f, rec * rec); p.legSwing = Mathf.Lerp(18f, 0f, rec); p.crouch = Mathf.Lerp(-0.16f, 0f, rec);
+                    // carried through into the floor (the punish window), then pulled back
+                    anim.Play(ref p, "sPunchRecover", rec);
+                    if (rec > 0.1f && rec < 0.55f) p.crouch += Mathf.Sin(life * 9f) * 0.012f; // heaving
                     if (brain.StateTime < 0.06f && ShadowRules.Touches(brain.PunchX, floorY, cfg.punchWidth, cfg.punchHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.punchHearts, cfg.damage));
                     break;
                 case ShadowState.StompTelegraph:
-                    // the pisotón's windup: crouched deep, arms wrapped, the core flaring
-                    p.lean = Mathf.Lerp(-8f, -25f, k); p.crouch = -0.28f * Mathf.Sqrt(k); p.squash = 0.12f * k;
-                    p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(0.15f, -0.65f), k); p.backHand = Vector2.Lerp(p.backHand, new Vector2(-0.15f, -0.7f), k);
-                    p.legTuck = 10f * k;
-                    g = 0.3f + 0.7f * k;
+                    // the jump's load: dip, arms swung back, eyes on the marked spot
+                    anim.Play(ref p, "sStompTell", k);
+                    g = 0.3f + 0.7f * k; shake = Tremble(k, 0.7f, 0.025f);
                     break;
                 case ShadowState.StompAir:
                 {
+                    // launch (arms thrown up), knees tucked at the top, then plumb, feet first
                     float a = brain.StateTime / Mathf.Max(0.05f, cfg.stompAir);
-                    p.legTuck = a < 0.6f ? 30f : 8f; p.legSwing = 0f; p.lean = -10f;
-                    p.frontHand = new Vector2(0.35f, 0.3f); p.backHand = new Vector2(0.1f, 0.25f); p.squash = a < 0.6f ? 0f : -0.1f;
+                    anim.Play(ref p, "sStompAir", a);
                     snappy = true; g = 1f;
                     if (a > 0.8f && ShadowRules.Touches(brain.X, floorY + brain.Lift, cfg.stompWidth, cfg.stompHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.stompHearts, cfg.damage));
                     break;
                 }
                 case ShadowState.StompRecover:
-                    // the heavy landing: squashed, hands on the floor
-                    p.squash = Mathf.Lerp(0.18f, 0f, rec); p.crouch = Mathf.Lerp(-0.3f, 0f, rec);
-                    p.frontHand = Vector2.Lerp(new Vector2(1.2f, -1.4f), p.frontHand, rec); p.backHand = Vector2.Lerp(new Vector2(0.8f, -1.4f), p.backHand, rec);
-                    p.lean = Mathf.Lerp(-28f, -8f, rec);
+                    // the heavy landing: hips dropped onto bent knees, hands to the floor, then the push up
+                    anim.Play(ref p, "sStompRecover", rec);
                     if (brain.StateTime < 0.06f && ShadowRules.Touches(brain.X, floorY, cfg.stompWidth, cfg.stompHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.stompHearts, cfg.damage));
                     break;
                 case ShadowState.ChargeTelegraph:
-                    // the embestida's windup: rears back, shoulder down, feet scraping
-                    p.lean = Mathf.Lerp(8f, -20f, k); p.crouch = -0.15f * k; p.legSwing = Mathf.Sin(life * 26f) * 14f * k;
-                    p.frontHand = new Vector2(1.1f, 0.05f); p.backHand = new Vector2(0.9f, -0.1f);
-                    g = 0.3f + 0.7f * k;
+                {
+                    // rears up, then digs in: shoulder down, head forward, the back foot pawing the floor
+                    anim.Play(ref p, "sChargeTell", k);
+                    float dig = Mathf.Clamp01((k - 0.45f) / 0.3f), paw = Mathf.Sin(life * 22f);
+                    p.nearFoot += new Vector2(paw * 0.14f * dig, Mathf.Max(0f, paw) * 0.1f * dig);
+                    g = 0.3f + 0.7f * k; shake = Tremble(k, 0.7f, 0.02f);
                     Scrape(0.16f - 0.08f * k);
                     break;
+                }
                 case ShadowState.Charge:
-                    // the player's ram pose
-                    p.lean = -32f; p.crouch = -0.12f; p.legSwing = Mathf.Sin(life * 30f) * 20f;
-                    p.frontHand = new Vector2(1.4f, 0.2f); p.backHand = new Vector2(1.2f, 0.0f);
+                    // the golem's ram, at a run: strides from the foot planner under a driving shoulder
+                    anim.Add(ref p, "sChargeRun"); stepFeet = true;
                     snappy = true; g = 1f;
                     fxT -= dt;
                     if (fxT <= 0f) { fxT = 0.14f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * 1f, floorY, 0f), 1f, brain.Facing > 0, -1.1f); }
                     if (ShadowRules.Touches(brain.X + brain.Facing * 0.3f, floorY, cfg.bodyWidth, cfg.chargeHurtHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.chargeHearts, cfg.damage));
                     break;
                 case ShadowState.ChargeRecover:
-                    p.lean = (brain.ChargeCrash ? 10f : 5f) * (1f - rec) + Mathf.Sin(life * 7f) * 4f * (1f - rec) - 8f * rec;
-                    p.frontHand = new Vector2(0.6f, -1.1f); p.backHand = new Vector2(0.3f, -1.15f);
+                    // a skid on a planted front foot, or the wall: thrown back off it, slumped and swaying
+                    anim.Play(ref p, brain.ChargeCrash ? "sChargeCrash" : "sChargeSkid", rec);
+                    if (brain.ChargeCrash) { float sw = Mathf.Sin(life * 5f) * (1f - rec); p.lean += 4f * sw; p.headYaw += 8f * sw; }
                     fxT -= dt;
-                    if (fxT <= 0f && rec < 0.8f) { fxT = 0.25f; game.Fx.Play("hit-spark", transform.position + new Vector3(Mathf.Sin(life * 9f) * 0.9f, cfg.height + 0.2f, 0f), 0.7f, Mathf.Cos(life * 9f) > 0f, -1.3f); }
+                    if (brain.ChargeCrash && fxT <= 0f && rec < 0.8f) { fxT = 0.25f; game.Fx.Play("hit-spark", transform.position + new Vector3(Mathf.Sin(life * 9f) * 0.9f, cfg.height + 0.2f, 0f), 0.7f, Mathf.Cos(life * 9f) > 0f, -1.3f); }
                     break;
                 case ShadowState.ThrowTelegraph:
-                {
-                    // lanzar: the front hand up and back, a dark orb growing in it
-                    float a = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, k / 0.4f));
-                    p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(-0.3f, 1.55f), a); p.lean = 10f * a;
-                    p.backHand = Vector2.Lerp(p.backHand, new Vector2(1.0f, 0.2f), a);
-                    g = 0.3f + 0.7f * k;
+                    // lanzar: the arm reaches overhead and cocks back, the other aims; a dark orb grows in the hand
+                    anim.Play(ref p, "sThrowTell", k);
+                    g = 0.3f + 0.7f * k; shake = Tremble(k, 0.8f, 0.02f);
                     HoldOrb(HandWorld(p.frontHand) + Vector3.up * 0.4f, 0.3f + 0.9f * k);
                     break;
-                }
                 case ShadowState.ThrowRecover:
                 {
-                    float a = Mathf.Clamp01(brain.StateTime / 0.15f);
-                    p.frontHand = Vector2.Lerp(new Vector2(1.9f, 0.4f), p.frontHand, rec * rec); p.lean = Mathf.Lerp(-22f, -8f, rec);
-                    p.legSwing = 14f * (1f - rec);
-                    if (a >= 1f && heldOrb != null) { Destroy(heldOrb.gameObject); heldOrb = null; }
+                    // the release: hips and shoulder through, a step in, the arm whipping down across
+                    anim.Play(ref p, "sThrowRecover", rec);
+                    if (brain.StateTime >= 0.15f && heldOrb != null) { Destroy(heldOrb.gameObject); heldOrb = null; }
                     break;
                 }
                 case ShadowState.LavaTelegraph:
-                    // roadmap 0ai: rears back and throws both arms up at the vault (it answers with lava)
-                    p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(0.7f, 3.1f), k * k * (3f - 2f * k));
-                    p.backHand = Vector2.Lerp(p.backHand, new Vector2(-0.4f, 3.0f), k * k * (3f - 2f * k));
-                    p.lean = Mathf.Lerp(0f, 14f, k); p.crouch = -0.15f * k;
+                    // roadmap 0ai: coils over his fists, then throws both arms up at the vault, head back (it answers with lava)
+                    anim.Play(ref p, "sLavaTell", k);
                     g = 0.3f + 0.7f * k;
                     break;
                 case ShadowState.LavaRecover:
                 {
-                    // arms held up while the columns warn and fall, then down
+                    // arms held up while the columns warn and fall (straining, shaking), then swung down
                     float end = cfg.lavaWarn + cfg.lavaFall + cfg.lavaActive;
                     float back = Mathf.Clamp01((brain.StateTime - end) / Mathf.Max(0.1f, brain.RecoverTime - end));
-                    p.frontHand = Vector2.Lerp(new Vector2(0.7f, 3.1f), p.frontHand, back * back);
-                    p.backHand = Vector2.Lerp(new Vector2(-0.4f, 3.0f), p.backHand, back * back);
-                    p.lean = Mathf.Lerp(14f, 0f, back);
+                    anim.Play(ref p, "sLavaBack", back);
+                    if (back <= 0f) { float q = Mathf.Sin(life * 31f) * 0.02f; p.frontShoulder.y += q; p.backShoulder.y -= q; shake = 0.012f; }
                     g = 1f - back;
                     break;
                 }
                 case ShadowState.FloorTelegraph:
-                    // kneels and drives both fists into the floor (the player's purify slam, turned to corruption)
-                    p.frontHand = Vector2.Lerp(new Vector2(0.2f, 1.9f), StoneGiant.SlamHand, k * k);
-                    p.backHand = p.frontHand + new Vector2(-0.35f, 0f);
-                    p.lean = Mathf.Lerp(6f, -30f, k * k); p.crouch = -0.3f * k * k; p.legTuck = 12f * k;
-                    g = 0.3f + 0.7f * k;
+                    // both fists up over his head, on his toes, then down into the floor on the last beat
+                    anim.Play(ref p, "sFloorTell", k);
+                    g = 0.3f + 0.7f * k; if (k > 0.45f && k < 0.8f) shake = 0.02f;
                     break;
                 case ShadowState.FloorRecover:
                 {
-                    // fists in the floor while the corruption runs out through it; then it pulls them out slowly
+                    // fists in the floor while the corruption runs out through it, heaving; then it pulls them out
                     float end = cfg.floorWarn + cfg.floorActive;
                     float back = Mathf.Clamp01((brain.StateTime - end) / Mathf.Max(0.1f, brain.RecoverTime - end));
-                    p.frontHand = Vector2.Lerp(StoneGiant.SlamHand, p.frontHand, back * back);
-                    p.backHand = Vector2.Lerp(StoneGiant.SlamHand + new Vector2(-0.35f, 0f), p.backHand, back * back);
-                    p.lean = Mathf.Lerp(-30f, -8f, back * back); p.crouch = Mathf.Lerp(-0.3f, 0f, back); p.legTuck = 12f * (1f - back);
-                    p.squash = Mathf.Sin(life * 30f) * 0.008f * (1f - back);
+                    anim.Play(ref p, "sFloorBack", back);
+                    if (back <= 0f) p.crouch += Mathf.Sin(life * 14f) * 0.015f;
                     g = brain.StateTime < end ? 0.7f + 0.3f * Mathf.Sin(life * 12f) : 0f;
                     break;
                 }
             }
             if (st is ShadowState.MimicRead or ShadowState.MimicTelegraph or ShadowState.MimicActive or ShadowState.MimicExposed or ShadowState.MimicStagger)
-                MimicPose(st, ref p, ref g, ref snappy, dt, rec);
+                MimicPose(st, ref p, ref g, ref snappy, ref shake, ref stepFeet, dt, rec);
             else mimicAmber = Mathf.MoveTowards(mimicAmber, 0f, dt * 4f);
             if (crowd.Busy)
             {
@@ -707,19 +678,110 @@ namespace Nucleo.World
             if (stompMark != null) PulseMark(stompMark, k);
             if (chargeLine != null && !(brain.Mimic == MimicMove.Charge && st is ShadowState.MimicTelegraph or ShadowState.MimicActive)) ClearChargeLine();
 
-            float b = 1f - Mathf.Exp(-dt * (snappy ? 30f : 12f));
-            shown = Blend(shown, p, b);
+            Layers(ref p, st, hero, calm, stepFeet, dt);
+            // clean transitions: each new state crossfades from the pose on screen (short for the tells and the hits, so
+            // nothing is late), then a light spring takes the last edge off
+            if (st != xState) { xState = st; xFrom = shown; xT = 0f; xDur = XFade(st); }
+            if (xT < xDur) { p = StoneGiant.GiantPose.Lerp(xFrom, p, Ease.Apply("out", xT / xDur)); xT += dt; }
+            float b = 1f - Mathf.Exp(-dt * (snappy ? 70f : 32f));
+            shown = StoneGiant.GiantPose.Lerp(shown, p, b);
             body.Apply(shown);
             Face(brain.Facing);
             bool low = st == ShadowState.StompTelegraph || st == ShadowState.FloorRecover
                 || (st is ShadowState.MimicTelegraph or ShadowState.MimicExposed && brain.Mimic is MimicMove.Stomp or MimicMove.Purify);
             SetCollider(st == ShadowState.Charge ? cfg.chargeHurtHeight + 0.6f : st == ShadowState.MimicActive && brain.Mimic == MimicMove.Charge ? cfg.mimicChargeHurtHeight : low ? cfg.height * 0.75f : cfg.height);
-            transform.position = new Vector3(brain.X, floorY + brain.Lift, Z);
+            // a shudder on the last beat of a tell is the whole body moving (translation only, never a scale)
+            transform.position = new Vector3(brain.X + Mathf.Sin(life * 83f) * shake, floorY + brain.Lift, Z);
             crystalGrow = Mathf.MoveTowards(crystalGrow, CrystalSize(brain.ShownPhase), dt * 0.6f);
             foreach (var t in crystals) if (t != null) t.localScale = Vector3.one * crystalGrow;
             Glow(g);
             Drip(dt);
             if (brain.ShownPhase >= 3) Fragment(dt);
+        }
+
+        // ------------------------------------------------------------------ animation layers (roadmap 0ai)
+        ShadowAnim anim;
+        readonly FootPlanner feet = new();
+        StoneGiant.GiantPose xFrom;
+        ShadowState xState = ShadowState.Dormant;
+        float xT, xDur, prevX, moveW, turnT = -1f, flinchAt = -10f, burstT = -1f;
+        int prevFacing, flinchSide = 1;
+
+        /// <summary>Crossfade into a state (s): quick into the tells and the blows, slower back into the walk.</summary>
+        static float XFade(ShadowState s) => s switch
+        {
+            ShadowState.Punch or ShadowState.StompAir or ShadowState.Charge or ShadowState.MimicActive => 0.04f,
+            ShadowState.PunchRecover or ShadowState.StompRecover or ShadowState.ChargeRecover or ShadowState.ThrowRecover
+                or ShadowState.FloorRecover or ShadowState.LavaRecover or ShadowState.MimicExposed or ShadowState.MimicStagger => 0.06f,
+            ShadowState.Walk or ShadowState.Dormant => 0.2f,
+            _ => 0.09f,
+        };
+
+        /// <summary>The shudder of a tell's last beat: 0 until <paramref name="from"/>, growing to <paramref name="amp"/>
+        /// metres at its end.</summary>
+        static float Tremble(float k, float from, float amp) => k <= from ? 0f : amp * (k - from) / Mathf.Max(0.01f, 1f - from);
+
+        // On top of the key pose: real steps (the golem's foot planner: planted feet, no sliding), the stride's bob,
+        // arm swing and hip twist, breath and gaze when calm, a flinch when a blow lands, and the turnaround.
+        void Layers(ref StoneGiant.GiantPose p, ShadowState st, Vector3 hero, float calm, bool stepFeet, float dt)
+        {
+            var L = GiantController.AnimConfig.loco;
+            float s = Mathf.Max(0.1f, cfg.height / 2.7f);
+            float vx = dt > 0f ? (brain.X - prevX) / dt : 0f; prevX = brain.X;
+            if (brain.Facing != prevFacing)
+            {
+                if (prevFacing != 0) { feet.Mirror(); turnT = 0f; }
+                prevFacing = brain.Facing;
+            }
+            bool grounded = brain.Lift < 0.02f;
+            float vf = stepFeet ? vx * brain.Facing / s : 0f;
+            if (grounded)
+            {
+                feet.Step(dt, vf, L);
+                moveW = Mathf.MoveTowards(moveW, stepFeet && Mathf.Abs(vf) > L.moveThreshold ? 1f : 0f, dt * 6f);
+                float r = feet.RunBlend, ph = feet.Phase, m = moveW;
+                float bob = Mathf.Lerp(L.bobWalk, L.bobRun, r) * m * (0.5f + 0.5f * Mathf.Cos(4f * Mathf.PI * (ph - 0.08f)));
+                p.crouch -= bob * 1.4f; // heavier than the golem: the hips sink on every plant
+                p.headPitch += bob * L.headBob;
+                float arm = Mathf.Lerp(L.armWalk, L.armRun, r) * m * (st == ShadowState.Walk ? 1f : 0.35f), a = Mathf.Cos(2f * Mathf.PI * (ph - L.armLag));
+                p.frontHand += new Vector2(-arm * a, 0.3f * arm * Mathf.Max(0f, -a));
+                p.backHand += new Vector2(arm * a, 0.3f * arm * Mathf.Max(0f, a));
+                p.twist += L.twist * 1.3f * m * -a;
+                p.nearFoot += feet.Offset2(0); p.farFoot += feet.Offset2(1);
+                p.nearToe += feet.feet[0].toe; p.farToe += feet.feet[1].toe;
+                if (feet.TouchedDown != 0 && m > 0.3f)
+                {
+                    // each footfall kicks up dust under the foot that landed
+                    int i = (feet.TouchedDown & 1) != 0 ? 0 : 1;
+                    float fx = brain.X + brain.Facing * feet.feet[i].x * s;
+                    game.Fx.Play("dust-poof", new Vector3(fx, floorY, 0f), st == ShadowState.Walk ? 0.7f : 1f, brain.Facing < 0, -1.1f);
+                }
+            }
+            else feet.Land(feet.restX[0], feet.restX[1]);
+            // breath (shoulders, hips and head) and the gaze on the golem, when nothing else is going on
+            if (calm > 0f)
+            {
+                float br = Mathf.Sin(life * 1.6f);
+                p.frontShoulder.y += 0.035f * br * calm; p.backShoulder.y += 0.035f * br * calm;
+                p.crouch += 0.018f * br * calm; p.headPitch -= 2.5f * br * calm;
+                p.frontHand.y += 0.03f * br * calm; p.backHand.y += 0.03f * br * calm;
+            }
+            if (calm > 0f || brain.IsTelegraph)
+            {
+                float dy = hero.y + 1f - (floorY + cfg.height * 0.8f), dx = Mathf.Max(1f, Mathf.Abs(hero.x - brain.X));
+                float look = Mathf.Clamp(-Mathf.Atan2(dy, dx) * Mathf.Rad2Deg * 0.45f, -8f, 14f);
+                p.headPitch += look * (calm > 0f ? calm : 0.5f);
+            }
+            // a blow that lands: a short flinch on top of what he is doing (never during a tell: the tell stays readable)
+            float fl = ShadowAnim.Pulse(life - flinchAt, 0.05f, 0.32f);
+            if (fl > 0f && !brain.IsTelegraph && !brain.IsActive) anim.Add(ref p, "sFlinch", fl * 0.9f * flinchSide);
+            // the turnaround: the mirror flips at once, the chest swings in from the camera side
+            if (turnT >= 0f)
+            {
+                turnT += dt;
+                float u = turnT / 0.16f;
+                if (u >= 1f) turnT = -1f; else p.turn -= 55f * (1f - Ease.Apply("out", u));
+            }
         }
 
         /// <summary>The copied embestida's hurt box: his leaning body, ahead of his feet.</summary>
@@ -811,7 +873,7 @@ namespace Nucleo.World
         // His body copies the golem's own poses for the copied move (GiantController: the pisotón's curl, the ram, the
         // purifying slam), bigger and heavier: anticipation before each move, follow-through after it, never a held
         // frozen pose (every pose keeps moving with its own clock).
-        void MimicPose(ShadowState st, ref StoneGiant.GiantPose p, ref float g, ref bool snappy, float dt, float rec)
+        void MimicPose(ShadowState st, ref StoneGiant.GiantPose p, ref float g, ref bool snappy, ref float shake, ref bool stepFeet, float dt, float rec)
         {
             float t = brain.StateTime;
             var m = brain.Mimic;
@@ -819,6 +881,7 @@ namespace Nucleo.World
 
             float target = st == ShadowState.MimicRead ? 1f : st == ShadowState.MimicTelegraph ? 1f - Mathf.SmoothStep(0f, 1f, t / Mathf.Max(0.05f, brain.MimicWindup)) : 0f;
             mimicAmber = Mathf.MoveTowards(mimicAmber, target, dt * (target > mimicAmber ? 12f : 4f));
+            var rest = StoneGiant.GiantPose.Idle;
             switch (st)
             {
                 case ShadowState.MimicRead:
@@ -826,10 +889,8 @@ namespace Nucleo.World
                     // the read: he straightens up to his full height, head up, arms opening, and the golem's light runs
                     // through his veins; a shiver as it goes in
                     float a = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / Mathf.Max(0.05f, cfg.mimicRead)));
-                    p.lean = Mathf.Lerp(-6f, 12f, a); p.squash = -0.06f * a + Mathf.Sin(life * 46f) * 0.01f;
-                    p.crouch = 0.03f * a;
-                    p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(0.95f, 0.15f), a);
-                    p.backHand = Vector2.Lerp(p.backHand, new Vector2(-0.25f, 0.1f), a);
+                    p = rest; anim.Add(ref p, "sMimicRead", a);
+                    shake = 0.015f * a;
                     g = 0.5f + 0.5f * a;
                     break;
                 }
@@ -837,27 +898,22 @@ namespace Nucleo.World
                 {
                     float k = Mathf.Clamp01(t / Mathf.Max(0.05f, brain.MimicWindup)), e = Mathf.SmoothStep(0f, 1f, k);
                     g = 0.4f + 0.6f * k;
+                    p = rest;
                     switch (m)
                     {
                         case MimicMove.Stomp:
                             // the golem's pisotón wind-up: curling into the stone, arms wrapped, sinking on his knees
-                            p.lean = Mathf.Lerp(8f, -40f, e); p.crouch = -0.38f * e; p.squash = 0.12f * e + Mathf.Sin(life * 40f) * 0.008f * k;
-                            p.frontHand = Vector2.Lerp(new Vector2(0.9f, 0.1f), new Vector2(0.55f, -0.95f), e);
-                            p.backHand = Vector2.Lerp(new Vector2(-0.2f, 0.1f), new Vector2(0.35f, -0.95f), e);
-                            p.legTuck = 12f * e;
+                            anim.Add(ref p, "sMimicRead", 1f - e); anim.Add(ref p, "sCurl", e);
+                            shake = Tremble(k, 0.6f, 0.02f);
                             break;
                         case MimicMove.Charge:
                         {
-                            // the golem's embestida, his way. Anticipation: he rears back (chest up, arms drawn back),
-                            // then digs in: drops his weight, the shoulder and head go down and forward, the back foot
-                            // paws the floor, the whole body coiled and shaking. The crack runs out along his line.
-                            float rear = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 0.3f)), dig = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((k - 0.3f) / 0.5f));
-                            float paw = Mathf.Sin(life * 24f);
-                            p.lean = Mathf.Lerp(Mathf.Lerp(0f, 16f, rear), -44f, dig) + Mathf.Sin(life * 47f) * 1.2f * dig;
-                            p.crouch = Mathf.Lerp(0.02f * rear, -0.34f, dig);
-                            p.legSwing = Mathf.Lerp(-8f * rear, -26f + paw * 9f, dig);
-                            p.frontHand = Vector2.Lerp(Vector2.Lerp(new Vector2(0.9f, 0.1f), new Vector2(-0.2f, 0.35f), rear), new Vector2(1.05f, 0.25f), dig);
-                            p.backHand = Vector2.Lerp(Vector2.Lerp(new Vector2(-0.2f, 0.1f), new Vector2(-0.6f, 0.1f), rear), new Vector2(0.75f, 0.05f), dig);
+                            // the golem's embestida, his way: rears back, then digs in, the back foot pawing the floor,
+                            // the whole body coiled and shaking. The crack runs out along his line.
+                            anim.Play(ref p, "sChargeTell", Mathf.Max(k, 0.05f));
+                            float dig = Mathf.Clamp01((k - 0.45f) / 0.3f), paw = Mathf.Sin(life * 24f);
+                            p.nearFoot += new Vector2(paw * 0.14f * dig, Mathf.Max(0f, paw) * 0.1f * dig);
+                            shake = Tremble(k, 0.6f, 0.025f);
                             Scrape(dig > 0.2f ? 0.11f : 0.3f);
                             ChargeLine(k);
                             break;
@@ -865,26 +921,22 @@ namespace Nucleo.World
                         case MimicMove.Throw:
                         {
                             // he reaches over his shoulder, tears a crystal off his back and draws it back to throw
-                            float reach = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 0.4f)), draw = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((k - 0.4f) / 0.6f));
-                            p.frontHand = Vector2.Lerp(Vector2.Lerp(new Vector2(0.9f, 0.1f), new Vector2(-0.1f, 1.35f), reach), new Vector2(-0.6f, 1.45f), draw);
-                            p.backHand = Vector2.Lerp(new Vector2(-0.2f, 0.1f), new Vector2(1.0f, 0.35f), draw);
-                            p.lean = Mathf.Lerp(4f, 16f, draw) - 6f * reach * (1f - draw); p.legSwing = -12f * draw;
-                            if (reach > 0.6f) HoldStone(HandWorld(p.frontHand) + Vector3.up * 0.3f, 0.4f + 0.6f * draw);
+                            anim.Play(ref p, "sThrowTell", k);
+                            if (k > 0.25f) HoldStone(HandWorld(p.frontHand) + Vector3.up * 0.3f, 0.4f + 0.6f * Mathf.Clamp01((k - 0.25f) / 0.75f));
                             break;
                         }
                         default:
                             // the golem's purifying slam, raised: both fists up, the light in his cracks gathering, rising
                             // on his toes at the end (the last beat before the fall)
-                            p.frontHand = Vector2.Lerp(new Vector2(0.9f, 0.1f), StoneGiant.RaisedHand, e);
-                            p.backHand = p.frontHand + new Vector2(-0.35f, -0.05f);
-                            p.lean = Mathf.Lerp(0f, 8f, e); p.crouch = Mathf.Lerp(-0.08f, 0.02f, k * k);
-                            p.squash = -0.05f * k * k + Mathf.Sin(life * 50f) * 0.01f * k;
+                            anim.Add(ref p, "sMimicRead", 1f - e); anim.Add(ref p, "sSlamRaise", e);
+                            shake = Tremble(k, 0.6f, 0.025f);
                             break;
                     }
                     break;
                 }
                 case ShadowState.MimicActive:
                     snappy = true; g = 1f;
+                    p = rest;
                     switch (m)
                     {
                         case MimicMove.Stomp:
@@ -892,38 +944,29 @@ namespace Nucleo.World
                             float rise = cfg.mimicStompRise, hang = cfg.mimicStompHang;
                             if (t < rise)
                             {
-                                // the push off the floor stretches him, then the knees come up
+                                // the push off the floor stretches him (arms thrown up), then the knees come up
                                 float a = t / Mathf.Max(0.05f, rise);
-                                p.lean = Mathf.Lerp(-10f, -36f, a); p.legTuck = Mathf.Lerp(0f, 38f, a); p.squash = Mathf.Lerp(-0.12f, 0f, a);
-                                p.frontHand = new Vector2(0.55f, -0.6f); p.backHand = new Vector2(0.35f, -0.65f);
+                                anim.Add(ref p, "sStompLaunch", 1f - Mathf.SmoothStep(0f, 1f, a)); anim.Add(ref p, "sCurlBall", Mathf.SmoothStep(0f, 1f, a));
                             }
                             else if (t < rise + hang)
-                            {
-                                // balled up at the top, the stone the golem curls into
-                                p.lean = -46f; p.legTuck = 44f; p.crouch = -0.1f;
-                                p.frontHand = new Vector2(0.55f, -0.9f); p.backHand = new Vector2(0.35f, -0.9f);
-                            }
+                                anim.Add(ref p, "sCurlBall"); // balled up at the top, the stone the golem curls into
                             else
                             {
                                 // plumb, feet first: the legs shoot down, the arms fly up behind the fall
-                                p.lean = -12f; p.legTuck = 0f; p.squash = -0.12f;
-                                p.frontHand = new Vector2(0.4f, 1.1f); p.backHand = new Vector2(-0.1f, 1.0f);
+                                anim.Add(ref p, "sStompDrop");
                                 if (ShadowRules.Touches(brain.X, floorY + brain.Lift, cfg.stompWidth, cfg.stompHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.stompHearts, cfg.damage));
                             }
                             break;
                         }
                         case MimicMove.Charge:
                         {
-                            // the golem's ram pose, bigger and deeper: shoulder and head low and forward, arms driving
-                            // ahead, huge strides; over the last stretch the front foot plants and skids while the body
-                            // is still thrown forward
+                            // the golem's ram pose, bigger and deeper, real strides; over the last stretch the front foot
+                            // plants and skids while the body is still thrown forward
                             float skid = Mathf.Clamp01(1f - Mathf.Abs(brain.MimicChargeEndX - brain.X) / Mathf.Max(0.1f, cfg.mimicChargeSkid));
                             if (brain.MimicChargeCrash) skid = 0f;
-                            float stride = Mathf.Sin(t * 26f);
-                            p.lean = -42f - 6f * skid + Mathf.Sin(t * 52f) * 2f; p.crouch = -0.2f;
-                            p.legSwing = Mathf.Lerp(stride * 30f, 30f, skid);
-                            p.frontHand = new Vector2(1.45f + 0.15f * stride * (1f - skid), 0.15f); p.backHand = new Vector2(1.2f - 0.15f * stride * (1f - skid), -0.05f);
-                            p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(1.7f, -0.5f), skid); p.backHand = Vector2.Lerp(p.backHand, new Vector2(1.3f, -0.7f), skid);
+                            anim.Add(ref p, "sChargeRun", 1f - skid); anim.Add(ref p, "sChargeSkid", skid);
+                            p.lean -= 8f * (1f - skid);
+                            stepFeet = skid < 0.5f;
                             fxT -= dt;
                             if (fxT <= 0f) { fxT = skid > 0f ? 0.05f : 0.09f; game.Fx.Play("dust-poof", new Vector3(brain.X - brain.Facing * (skid > 0f ? -0.6f : 1.0f), floorY, 0f), skid > 0f ? 1.1f : 0.8f, brain.Facing > 0, -1.1f); }
                             ChargeLine(1f);
@@ -933,12 +976,11 @@ namespace Nucleo.World
                         }
                         case MimicMove.Throw:
                             // the whip: arm forward and down to a low release, the body following it
-                            p.frontHand = new Vector2(2.0f, -0.55f); p.backHand = new Vector2(-0.3f, 0.2f); p.lean = -24f; p.legSwing = 18f;
+                            anim.Add(ref p, "sThrowRelease"); p.frontHand += new Vector2(0.3f, -1.2f);
                             break;
                         default:
                             // fists into the floor
-                            p.frontHand = StoneGiant.SlamHand; p.backHand = StoneGiant.SlamHand + new Vector2(-0.35f, 0f);
-                            p.lean = -32f; p.crouch = -0.32f; p.legTuck = 12f; p.squash = 0.06f;
+                            anim.Add(ref p, "sSlamHit");
                             break;
                     }
                     break;
@@ -946,16 +988,14 @@ namespace Nucleo.World
                 {
                     // the opening: stuck in what he copied, then pulling himself out (the follow-through, eased)
                     float back = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((rec - 0.6f) / 0.4f));
-                    float shake = Mathf.Sin(life * 34f) * 0.01f * (1f - back);
-                    var q = p;
+                    float heave = Mathf.Sin(life * 3f);
+                    var q = rest;
                     switch (m)
                     {
                         case MimicMove.Stomp:
                         {
-                            // legs sunk in the floor: squashed from the landing, hands on the floor, heaving
-                            float land = Mathf.Clamp01(t / 0.15f);
-                            q.squash = Mathf.Lerp(0.24f, 0.12f, land) + shake; q.crouch = -0.36f; q.lean = -30f + Mathf.Sin(life * 3f) * 3f;
-                            q.frontHand = new Vector2(1.25f, -1.4f); q.backHand = new Vector2(0.85f, -1.4f); q.legTuck = 14f;
+                            // legs sunk in the floor: the landing's full weight, hands on the floor, heaving
+                            anim.Add(ref q, "sStompImpact"); q.crouch += 0.02f * heave; q.lean += 3f * heave;
                             if (t < 0.06f && ShadowRules.Touches(brain.X, floorY, cfg.stompWidth, cfg.stompHeight, HeroRect())) Hurt(BossDamage.Hearts(cfg.stompHearts, cfg.damage));
                             break;
                         }
@@ -963,64 +1003,48 @@ namespace Nucleo.World
                         {
                             // the run carries him on: he pitches forward onto his hands and knees and slides, then pushes up
                             float fall = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.25f));
-                            q.lean = Mathf.Lerp(-34f, -42f, fall) + Mathf.Sin(life * 3.5f) * 2f; q.crouch = -0.38f * fall; q.squash = 0.08f * fall + shake;
-                            q.frontHand = Vector2.Lerp(new Vector2(1.5f, 0.1f), new Vector2(1.55f, -1.4f), fall);
-                            q.backHand = Vector2.Lerp(new Vector2(1.2f, 0f), new Vector2(1.15f, -1.4f), fall);
-                            q.legSwing = Mathf.Lerp(20f, -14f, fall); q.legTuck = 10f * fall;
+                            anim.Add(ref q, "sChargeRun", 1f - fall); anim.Add(ref q, "sSprawl", fall); q.lean += 2f * heave;
                             break;
                         }
                         case MimicMove.Charge:
                         {
                             // shoulder first into the wall: thrown back off it, then slumped and swaying, dazed
-                            float hitBack = Mathf.Clamp01(1f - t / 0.3f);
-                            q.lean = Mathf.Lerp(-6f + Mathf.Sin(life * 5f) * 7f, 20f, hitBack); q.squash = 0.12f * hitBack + shake;
-                            q.crouch = -0.14f; q.frontHand = new Vector2(0.5f, -1.2f + Mathf.Sin(life * 5f) * 0.08f); q.backHand = new Vector2(0.25f, -1.25f);
+                            anim.Play(ref q, "sChargeCrash", Mathf.Min(0.8f, t / Mathf.Max(0.3f, brain.RecoverTime)));
+                            float sw = Mathf.Sin(life * 5f) * (1f - back); q.lean += 5f * sw; q.headYaw += 10f * sw;
                             fxT -= dt;
                             if (fxT <= 0f && back < 0.5f) { fxT = 0.22f; game.Fx.Play("hit-spark", transform.position + new Vector3(Mathf.Sin(life * 9f) * 0.9f, cfg.height + 0.2f, 0f), 0.7f, Mathf.Cos(life * 9f) > 0f, -1.3f); }
                             break;
                         }
                         case MimicMove.Throw:
-                        {
                             // the throw carries him forward onto his front foot; he rocks back
-                            float a = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.5f));
-                            q.frontHand = Vector2.Lerp(new Vector2(1.9f, -0.4f), new Vector2(0.9f, -0.9f), a); q.backHand = new Vector2(0.1f, -0.6f);
-                            q.lean = Mathf.Lerp(-28f, -14f, a) + Mathf.Sin(life * 4f) * 2f; q.legSwing = Mathf.Lerp(18f, 8f, a); q.crouch = -0.1f;
+                            anim.Play(ref q, "sThrowRecover", Mathf.Lerp(0.1f, 0.6f, Mathf.Clamp01(t / 0.5f))); q.lean += 2f * Mathf.Sin(life * 4f);
                             break;
-                        }
                         default:
                             // fists stuck in the floor while the corruption runs out of them; they come out with a heave
-                            q.frontHand = StoneGiant.SlamHand; q.backHand = StoneGiant.SlamHand + new Vector2(-0.35f, 0f);
-                            q.lean = -30f + Mathf.Sin(life * 3f) * 2f; q.crouch = -0.3f; q.legTuck = 12f; q.squash = shake;
+                            anim.Add(ref q, "sSlamHit"); q.crouch += 0.015f * heave;
                             break;
                     }
-                    p = Blend(q, p, back);
+                    var up = rest; anim.Add(ref up, "sStalk");
+                    p = StoneGiant.GiantPose.Lerp(q, up, back);
                     g = 0.25f * (1f - back);
                     break;
                 }
                 case ShadowState.MimicStagger:
                 {
                     // his own crystal back into his chest: knocked back, then folded over it, trembling; he straightens
-                    float hit = Mathf.Clamp01(t / 0.12f), fold = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.2f) / 0.3f));
                     float back = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((rec - 0.75f) / 0.25f));
-                    var q = p;
-                    q.lean = Mathf.Lerp(Mathf.Lerp(0f, 24f, hit), -30f + Mathf.Sin(life * 6f) * 3f, fold);
-                    q.squash = Mathf.Lerp(-0.05f, 0.08f, fold) + Mathf.Sin(life * 38f) * 0.012f;
-                    q.crouch = -0.2f * fold; q.legSwing = -14f * hit * (1f - fold);
-                    q.frontHand = Vector2.Lerp(new Vector2(-0.3f, 1.0f), new Vector2(0.5f, 0.15f), fold);
-                    q.backHand = Vector2.Lerp(new Vector2(-0.7f, 0.8f), new Vector2(0.3f, 0.0f), fold);
-                    p = Blend(q, p, back);
+                    var q = rest;
+                    anim.Play(ref q, "sStagger", Mathf.Clamp01(t / 0.9f));
+                    var up = rest; anim.Add(ref up, "sStalk");
+                    p = StoneGiant.GiantPose.Lerp(q, up, back);
+                    shake = t > 0.3f ? 0.015f * (1f - back) : 0f;
                     g = 0.2f * (1f - back);
                     fxT -= dt;
                     if (fxT <= 0f && back < 0.5f && t > 0.35f) { fxT = 0.4f; game.Fx.Play("hit-spark", transform.position + new Vector3(Mathf.Sin(life * 11f) * 0.7f, cfg.height * 0.55f, 0f), 0.55f, Mathf.Cos(life * 7f) > 0f, -1.3f); }
                     break;
                 }
             }
-            if (st is ShadowState.MimicRead or ShadowState.MimicTelegraph && Mathf.Abs(vx) > 1f)
-            {
-                // hopping back from the golem to make room for the throw: quick backward steps, the body bobbing
-                float hop = Mathf.Abs(Mathf.Sin(life * 16f));
-                p.legSwing = -Mathf.Sin(life * 16f) * 22f; p.crouch -= 0.08f * hop; p.lean += 6f;
-            }
+            if (st is ShadowState.MimicRead or ShadowState.MimicTelegraph && Mathf.Abs(vx) > 1f) stepFeet = true; // hopping back to make room: real steps
         }
 
         // The crystal torn off his back, held up in his hand during the copied lanzar's wind-up.
@@ -1195,14 +1219,6 @@ namespace Nucleo.World
             Sfx(cfg.mimicStaggerSound, cfg.mimicStaggerVolume);
             crowd?.Cancel();
         }
-
-        static StoneGiant.GiantPose Blend(StoneGiant.GiantPose a, StoneGiant.GiantPose b, float t) => new()
-        {
-            lean = Mathf.Lerp(a.lean, b.lean, t), crouch = Mathf.Lerp(a.crouch, b.crouch, t),
-            frontHand = Vector2.Lerp(a.frontHand, b.frontHand, t), backHand = Vector2.Lerp(a.backHand, b.backHand, t),
-            legSwing = Mathf.Lerp(a.legSwing, b.legSwing, t), legTuck = Mathf.Lerp(a.legTuck, b.legTuck, t),
-            squash = Mathf.Lerp(a.squash, b.squash, t),
-        };
 
         void Glow(float g)
         {
@@ -1515,61 +1531,85 @@ namespace Nucleo.World
             game.Fx.Play("wall-break", top, 1.1f, false, -1.2f);
         }
 
-        // ------------------------------------------------------------------ defeat: it dissolves into light
+        // ------------------------------------------------------------------ defeat: the last roar, then it bursts
+        // Roadmap 0ai (developer: "cuando muere... se encoge, por dios"): never a scale. Knocked back by the blow, it rears
+        // to its full height in a last roar (arms flung wide, head back, on its toes) while the corruption in its veins
+        // burns to warm light and it shudders; then the body bursts in the shared lilac explosion (BossBurst, on the
+        // death beat's burst frame: ZoneGame calls OnBodyBurst) and its light flows to the core's door.
         void UpdateDefeat(float dt)
         {
             float t0 = defeatT; defeatT += dt;
-            float k = Mathf.Clamp01(defeatT / 2.4f);
-            // the corruption burns off: the veins go from magenta to warm light, the body from violet to glowing
             var warm = NucleoPalette.Hex("ffd890");
-            shade.SetColor("_CrackColor", Color.Lerp(NucleoPalette.Hex("e03cb4"), warm, Mathf.Clamp01(defeatT / 0.8f)));
-            shade.SetFloat("_CrackGlow", 1f);
-            shade.SetColor("_Emission", warm * (1.4f * k * k));
-            shadeDark.SetColor("_Emission", warm * (1.0f * k * k));
+            float k = Mathf.Clamp01(defeatT / 0.6f);
+            shade.SetColor("_CrackColor", Color.Lerp(NucleoPalette.Hex("e03cb4"), warm, k));
+            shade.SetFloat("_CrackGlow", 1f); shadeDark.SetColor("_CrackColor", Color.Lerp(NucleoPalette.Hex("e03cb4"), warm, k)); shadeDark.SetFloat("_CrackGlow", 1f);
+            // the body stays its own dark stone: only the veins and cracks turn to warm light (no tint of the whole body)
+            shade.SetColor("_Emission", Color.black); shadeDark.SetColor("_Emission", Color.black);
             heart.SetColor("_Emission", Color.Lerp(NucleoPalette.Hex("e02cb0"), warm, k) * (1.5f + 2f * k));
             eye.SetColor("_Emission", warm * 2.5f); eyeHalo.SetColor("_Emission", warm * 1.2f);
-            var p = shown;
-            // it rears up and opens, like the roar, then sinks into itself
-            float up = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, defeatT / 0.5f));
-            p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(0.8f, 1.5f), up); p.backHand = Vector2.Lerp(p.backHand, new Vector2(-0.3f, 1.4f), up);
-            p.lean = 12f * up; p.legTuck = 0f; p.legSwing = 0f;
-            body.Apply(p);
-            float tremble = Mathf.Sin(defeatT * 80f) * 0.05f * (1f - k);
-            // it shrinks from the feet up into a column of light
-            float sink = Mathf.Clamp01((defeatT - 0.8f) / 1.8f);
-            flip.localScale = new Vector3((brain.Facing < 0 ? 1f : -1f) * (1f - 0.6f * sink), Mathf.Max(0.02f, 1f - sink), 1f - 0.6f * sink);
-            transform.position = new Vector3(brain.X + tremble, floorY, Z);
-            if (t0 < 0.3f && defeatT >= 0.3f)
+            if (burstT < 0f)
             {
-                foreach (var b in burstOnDefeat)
+                var p = StoneGiant.GiantPose.Idle;
+                anim.Play(ref p, "sDeath", defeatT);
+                shown = StoneGiant.GiantPose.Lerp(shown, p, 1f - Mathf.Exp(-dt * 40f));
+                body.Apply(shown);
+                Face(brain.Facing);
+                // the shudder grows until it bursts (translation only)
+                float shudder = 0.02f + 0.05f * Mathf.Clamp01(defeatT / 0.6f);
+                transform.position = new Vector3(brain.X + Mathf.Sin(defeatT * 83f) * shudder, floorY, Z);
+                // light leaking out of the cracks as it strains
+                fxT -= dt;
+                if (defeatT > 0.15f && fxT <= 0f)
                 {
-                    if (b == null) continue;
-                    b.SetParent(null, true);
-                    float sx = Mathf.Sin(b.position.x * 7f + b.position.y);
-                    b.gameObject.AddComponent<ForemanDebris>().Init(new Vector3(sx * 3.5f, 6f + Mathf.Abs(sx) * 3f, 0f), floorY);
-                    live.Add(b.gameObject);
+                    fxT = 0.07f;
+                    game.Fx.Play("hit-spark", transform.position + new Vector3(Mathf.Sin(defeatT * 23f) * cfg.bodyWidth * 0.4f, cfg.height * (0.4f + 0.45f * Mathf.Abs(Mathf.Sin(defeatT * 13f))), 0f), 0.6f, Mathf.Sin(defeatT * 7f) > 0f, -1.3f);
                 }
-                crystals.Clear();
-                game.Fx.Burst(Stage.deathMaterial, new Vector3(transform.position.x, transform.position.y + cfg.height * 0.7f, -1.2f), 1.8f, floorY); // core rock and embers, not a ring (audit row 6)
-                Sfx(cfg.shatterSound, cfg.shatterVolume);
+                if (defeatT > 1.2f) BodyBurst(true); // no death beat reached us (a QA kill): burst on our own
             }
-            // motes of light leave the body and flow to the core's door
-            fxT -= dt;
-            if (defeatT > 0.5f && defeatT < 3.0f && fxT <= 0f)
+            else
             {
-                fxT = 0.03f;
-                float h = cfg.height * (1f - sink) * (0.15f + 0.8f * Mathf.Abs(Mathf.Sin(defeatT * 11.3f)));
-                var at = transform.position + new Vector3(Mathf.Sin(defeatT * 17.1f) * cfg.bodyWidth * 0.5f, h, -0.3f);
-                var mote = Put(null, "Pebble_Round_1", Vector3.one * (0.3f + 0.18f * Mathf.Abs(Mathf.Sin(defeatT * 5f))), at, Quaternion.identity, glow).gameObject;
-                mote.AddComponent<ShadowMote>().Init(game, new Vector3(doorX, floorY + 1.6f, -0.3f), 1.6f + 0.5f * Mathf.Abs(Mathf.Sin(defeatT * 3.7f)), 2f + 3f * Mathf.Abs(Mathf.Cos(defeatT * 2.3f)));
-                live.Add(mote);
+                // motes of light leave where the body was and flow to the core's door
+                fxT -= dt;
+                float since = defeatT - burstT;
+                if (since < 1.8f && fxT <= 0f)
+                {
+                    fxT = 0.035f;
+                    float h = cfg.height * (0.15f + 0.8f * Mathf.Abs(Mathf.Sin(defeatT * 11.3f)));
+                    var at = transform.position + new Vector3(Mathf.Sin(defeatT * 17.1f) * cfg.bodyWidth * 0.5f, h, -0.3f);
+                    var mote = Put(null, "Pebble_Round_1", Vector3.one * (0.3f + 0.18f * Mathf.Abs(Mathf.Sin(defeatT * 5f))), at, Quaternion.identity, glow).gameObject;
+                    mote.AddComponent<ShadowMote>().Init(game, new Vector3(doorX, floorY + 1.6f, -0.3f), 1.6f + 0.5f * Mathf.Abs(Mathf.Sin(defeatT * 3.7f)), 2f + 3f * Mathf.Abs(Mathf.Cos(defeatT * 2.3f)));
+                    live.Add(mote);
+                }
             }
-            if (defeatT > 2.6f && flip.gameObject.activeSelf) flip.gameObject.SetActive(false);
             if (t0 < cfg.defeatPurifyDelay && defeatT >= cfg.defeatPurifyDelay)
             {
                 Debug.Log($"[Shadow] dissolved into light t={Time.time:F2}");
                 game.OnBossDefeated();
             }
+        }
+
+        /// <inheritdoc/>
+        public void OnBodyBurst() => BodyBurst(false);
+
+        // The body comes apart at full size: its crystals fly off as debris, the rest is gone in the lilac burst.
+        void BodyBurst(bool spawnBurst)
+        {
+            if (burstT >= 0f || defeatT < 0f) return;
+            burstT = defeatT;
+            if (spawnBurst) BossBurst.Spawn(game, Focus, Stage, gameObject, floorY);
+            foreach (var b in burstOnDefeat)
+            {
+                if (b == null) continue;
+                b.SetParent(null, true);
+                float sx = Mathf.Sin(b.position.x * 7f + b.position.y);
+                b.gameObject.AddComponent<ForemanDebris>().Init(new Vector3(sx * 4f, 6f + Mathf.Abs(sx) * 3.5f, 0f), floorY);
+                live.Add(b.gameObject);
+            }
+            crystals.Clear();
+            flip.gameObject.SetActive(false);
+            game.Shake(0.3f);
+            Sfx(cfg.shatterSound, cfg.shatterVolume);
+            Debug.Log($"[Shadow] body burst t={Time.time:F2} defeatT={defeatT:F2}");
         }
     }
 
@@ -1807,14 +1847,27 @@ namespace Nucleo.World
                 Bolt(cx + side * (core + 2) * tx, 1, 0, 0.25f + 0.3f * k, ep, vis * (0.55f + 0.4f * k), 1, 1);
                 if (k > 0.5f) Bolt(cx - side * (core + 3) * tx, 1, Mathf.Max(0, s - 1), 0.2f + 0.25f * k, ep + 7, vis * 0.8f, 2, 1);
             }
-            // a hair of ember on the floor where the column will land: its width, broken
+            // roadmap 0ak (developer, 2026-12-07: "que ocupe el mismo ancho, pero no ensanches el rayo"): the column's two
+            // edges, each its own thin broken line (one texel, a step fainter than the core), set just inside the
+            // footprint so that, with their kinks, they never stray past the hitbox's width; they strike a beat after
+            // the core, so the core still reads first
+            if (age > 0.05f)
+            {
+                int es = flash ? 1 : Mathf.Max(0, s - 1);
+                float elit = 0.35f + 0.4f * k, evis = vis * Mathf.Clamp01(0.35f + (age - 0.05f) * 4f);
+                Bolt(-w * 0.5f + tx, 1, es, elit, ep + 3, evis, 3, 1);
+                Bolt(w * 0.5f - 2f * tx, 1, es, elit, ep + 5, evis, 4, 1);
+            }
+            // a hair of ember on the floor where the column will land: its exact width, broken in the middle but always
+            // closed at both ends (the edges meet the floor)
             if (k > 0.25f)
             {
                 int n = Mathf.Max(3, Mathf.RoundToInt(w / 0.45f));
                 for (int i = 0; i < n; i++)
                 {
-                    if (H(seed * 3 + i, ep % 61) < 0.35f) continue;
+                    if (i > 0 && i < n - 1 && H(seed * 3 + i, ep % 61) < 0.35f) continue;
                     float u0 = i / (float)n - 0.5f, u1 = (i + 0.6f + 0.4f * H(seed + i, 25)) / n - 0.5f;
+                    if (i == n - 1) u1 = 0.5f;
                     Q(u0 * w, 0f, u1 * w, tx, ZLine, Mathf.Max(0, s - 1));
                 }
             }
