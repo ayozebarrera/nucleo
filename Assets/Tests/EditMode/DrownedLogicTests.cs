@@ -291,11 +291,31 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void Options_NeverRepeat_AndTheSpitNeedsDistance()
+        public void HeroStuckToHer_SheStillSpitsOften_FromAHopBack()
+        {
+            // roadmap 0q: she spat only 1–2 times a fight because the spit needed the golem 4 m away
+            var c = Shipped();
+            var b = Brain(c, 22f); b.Engage();
+            int spits = 0, attacks = 0;
+            DrownedState prev = b.State;
+            for (float t = 0f; t < 60f; t += Dt)
+            {
+                float hero = Mathf.Clamp(b.X + 1.5f, ArenaMin + 1f, ArenaMax - 1f); // glued to her
+                b.Tick(Dt, hero);
+                if (b.State != prev && b.State is DrownedState.StompTelegraph or DrownedState.SpitTelegraph) attacks++;
+                if (b.State != prev && b.State == DrownedState.SpitTelegraph) spits++;
+                prev = b.State;
+            }
+            Assert.GreaterOrEqual(attacks, 10);
+            Assert.GreaterOrEqual(spits, attacks / 3, $"she spits often ({spits} of {attacks})");
+        }
+
+        [Test]
+        public void Options_NeverRepeat_AndTheSpitIsAlwaysOpen()
         {
             var c = Shipped();
             var b = Brain(c, 20f); b.Engage();
-            CollectionAssert.AreEquivalent(new[] { DrownedAttack.Stomp }, b.Options(21f), "close: no spit");
+            CollectionAssert.AreEquivalent(new[] { DrownedAttack.Stomp, DrownedAttack.Spit }, b.Options(21f), "close: she hops back to spit (roadmap 0q)");
             CollectionAssert.AreEquivalent(new[] { DrownedAttack.Stomp, DrownedAttack.Spit }, b.Options(30f));
             var seen = new List<DrownedAttack>();
             DrownedState prev = b.State;
