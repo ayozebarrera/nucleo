@@ -2297,16 +2297,21 @@ namespace Nucleo.World
             return groundTrail.Count > 0 ? groundTrail[0].p : giant.transform.position;
         }
 
+        System.Action<int, Vector3> amberPicked;
+
+        // A drop of amber reached the golem's chest: the HUD count, its flash, the sound and the motes.
+        void AmberPicked(int v, Vector3 p)
+        {
+            amberShown = Mathf.Min(state.amber, amberShown + v);
+            amberFlashT = amberCfg.hudFlash;
+            Sfx(amberCfg.sounds.pick, p, amberCfg.sounds.pickVolume);
+            Fx.Motes(new Bounds(p, Vector3.one * 0.3f), 4, AmberMotes, -1.3f, frames, 0.4f, 0.4f);
+        }
+
         void AmberTick()
         {
             float dt = Time.deltaTime;
-            amberDrops.Tick(dt, Chest, amberCfg, (v, p) =>
-            {
-                amberShown = Mathf.Min(state.amber, amberShown + v);
-                amberFlashT = amberCfg.hudFlash;
-                Sfx(amberCfg.sounds.pick, p, amberCfg.sounds.pickVolume);
-                Fx.Motes(new Bounds(p, Vector3.one * 0.3f), 4, AmberMotes, -1.3f, frames, 0.4f, 0.4f);
-            });
+            amberDrops.Tick(dt, Chest, amberCfg, amberPicked ??= AmberPicked); // one delegate kept: no closure every frame
             if (amberDrops.InFlight == 0) amberShown = state.amber; // spending or loading: the count just follows
             amberFlashT -= dt;
             if (giant.Motor.Grounded && !giant.Sinking && !dying && Time.time - lastHurt > 0.6f && (groundSampleT -= dt) <= 0f)
@@ -2818,6 +2823,7 @@ namespace Nucleo.World
         void Update()
         {
             frames++;
+            if (rig != null) rig.Hold = false; // set again below only while the map holds the world (early returns never keep it)
             UnloadTick(); // the old room's meshes and materials (ZoneGame.Rendimiento.cs)
             if (giant != null)
             {
@@ -2902,6 +2908,9 @@ namespace Nucleo.World
             else if (!escUsedByScreen && ControlKeys.Pressed(GameAction.Pause)) SetPaused(!paused);
             else if (paused) PauseChoose(pauseMenu.HandleInput());
             Time.timeScale = modal.TimeScale(BossTimeScale); // pause or map: 0; a boss's killing blow: hitstop and slow motion (ZoneGame.Jefes.cs)
+            // Under the map and the inventory the stopped world is drawn once and kept (PixelCameraRig.Hold): the screens
+            // then cost less than a game frame. Not under the pause: Options can change how the world looks.
+            if (rig != null) rig.Hold = modal.MapFreezes && !paused && !WorldLive;
             if (room == null) return;
             if (Arg("-nucleoPilot") && frames % 20 == 0) Debug.Log($"[Zone] t={Time.time - t0:F2} {room.Def.id} x={giant.transform.position.x:F1} y={giant.transform.position.y:F1} {giant.Motor.Action} hp={state.health}" + (nav != null ? $" vy={giant.Motor.Velocity.y:F1}{(giant.Motor.Grounded ? " g" : "")}{(giant.InWater ? " w" : "")} piloto={nav.Status}" : $" vy={giant.Motor.Velocity.y:F1}{(giant.Motor.Grounded ? " g" : "")}{(giant.InWater ? " w" : "")}") + (guardian != null ? $" boss={guardian.Health:F0} bx={guardian.transform.position.x:F1}{(guardian is Guardian gg ? " " + gg.StateName + (gg.Phase2 ? " F2" : "") : guardian is CrystalSerpent gs ? " " + gs.StateName + (gs.Phase2 ? " F2" : "") : guardian is ForemanBoss gf ? " " + gf.StateName + (gf.Phase2 ? " F2" : "") : guardian is WardenBoss gw ? " " + gw.StateName + (gw.Phase2 ? " F2" : "") : guardian is ShadowBoss gsh ? " " + gsh.StateName + " F" + gsh.Phase : guardian is DrownedBoss gd ? " " + gd.StateName + (gd.Phase2 ? " F2" : "") : guardian is ForestGuardian gfo ? " " + gfo.StateName + " F" + gfo.Phase : "")}" : ""));
 
@@ -3141,6 +3150,7 @@ namespace Nucleo.World
         void LateUpdate()
         {
             PerfModalsTick(); // -nucleoPerfModals (ZoneGame.Rendimiento.cs)
+            MapPlayTick(); // -nucleoMapPlay (ZoneGame.Rendimiento.cs)
             if (rig == null || room == null) return;
             if (StoryActive) { var st = story.CameraTarget(out bool smooth); camPos = smooth ? Vector3.SmoothDamp(camPos, st, ref camVel, 0.22f) : st; if (!smooth) camVel = Vector3.zero; }
             else camPos = title.Open && titleLook ? TitleCamera() : Vector3.SmoothDamp(camPos, CameraTarget(), ref camVel, 0.22f);

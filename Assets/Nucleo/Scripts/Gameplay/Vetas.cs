@@ -96,7 +96,12 @@ namespace Nucleo.Gameplay
         }
 
         /// <summary>Finds a veta by id, or null.</summary>
-        public VetaDef Find(string id) => string.IsNullOrEmpty(id) ? null : Array.Find(vetas, v => v != null && v.id == id);
+        public VetaDef Find(string id)
+        {
+            if (string.IsNullOrEmpty(id) || vetas == null) return null;
+            foreach (var v in vetas) if (v != null && v.id == id) return v; // no lambda: asked every frame
+            return null;
+        }
 
         /// <summary>Checks the catalogue: unique non-empty ids, texts present, cost in bounds, known stats, legal ops and
         /// values within <see cref="VetaStats"/> bounds. Returns one message per problem (empty = valid).</summary>
@@ -439,9 +444,16 @@ namespace Nucleo.Gameplay
         /// <summary>Game modifiers of the equipped vetas (motor stats are ignored here; see <see cref="ApplyTo"/>).</summary>
         public VetaModifiers Modifiers()
         {
+            // read every frame (HUD, veta ticks): plain loops, no iterator object
             var m = VetaModifiers.None;
-            foreach (var e in EquippedEffects())
-                if (VetaStats.TryGetSpec(e.stat, out var spec) && !spec.motor) m.Apply(e);
+            if (state.equippedVetas == null) return m;
+            foreach (var id in state.equippedVetas)
+            {
+                var def = catalog.Find(id);
+                if (def?.effects == null) continue;
+                foreach (var e in def.effects)
+                    if (e != null && VetaStats.TryGetSpec(e.stat, out var spec) && !spec.motor) m.Apply(e);
+            }
             return m;
         }
 

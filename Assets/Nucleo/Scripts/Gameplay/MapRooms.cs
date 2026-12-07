@@ -43,7 +43,12 @@ namespace Nucleo.Gameplay
         public MapZoneColors[] zones = Array.Empty<MapZoneColors>();
 
         /// <summary>The entry of <paramref name="zone"/>, or null.</summary>
-        public MapZoneColors Find(string zone) => Array.Find(zones ?? Array.Empty<MapZoneColors>(), z => z.zone == zone);
+        public MapZoneColors Find(string zone)
+        {
+            if (zones == null) return null;
+            foreach (var z in zones) if (z != null && z.zone == zone) return z; // no lambda: read every frame by the map
+            return null;
+        }
         /// <summary>Parses JSON text (defaults on null/empty).</summary>
         public static MapColorsDef FromJson(string json) => string.IsNullOrEmpty(json) ? new MapColorsDef() : JsonUtility.FromJson<MapColorsDef>(json);
     }

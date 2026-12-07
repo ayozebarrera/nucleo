@@ -74,30 +74,41 @@ namespace Nucleo.Movement
             return k;
         }
 
+        static Gamepad cachedPad;
+        static readonly System.Collections.Generic.Dictionary<string, ButtonControl> padCache = new();
+
         static ButtonControl PadButton(string name)
         {
             var pad = Gamepad.current;
-            return pad == null || string.IsNullOrEmpty(name) ? null : pad.TryGetChildControl<ButtonControl>(name);
+            if (pad == null || string.IsNullOrEmpty(name)) return null;
+            if (pad != cachedPad) { padCache.Clear(); cachedPad = pad; } // looked up once per pad (the lookup parses a path)
+            if (!padCache.TryGetValue(name, out var b)) padCache[name] = b = pad.TryGetChildControl<ButtonControl>(name);
+            return b;
         }
+
+        static readonly System.Collections.Generic.List<string> Scratch = new(); // per-frame key reads (main thread)
 
         /// <summary>True on the frame any key of <paramref name="a"/> (or its pad button) went down.</summary>
         public static bool Pressed(GameAction a)
         {
-            foreach (var k in ControlMap.Keys(Settings, a)) if (Key(k) is { wasPressedThisFrame: true }) return true;
+            ControlMap.KeysInto(Settings, a, Scratch);
+            foreach (var k in Scratch) if (Key(k) is { wasPressedThisFrame: true }) return true;
             return PadButton(ControlMap.Pad(Settings, a)) is { wasPressedThisFrame: true };
         }
 
         /// <summary>True on the frame a keyboard key of <paramref name="a"/> went down (the pad is not read).</summary>
         public static bool KeyPressed(GameAction a)
         {
-            foreach (var k in ControlMap.Keys(Settings, a)) if (Key(k) is { wasPressedThisFrame: true }) return true;
+            ControlMap.KeysInto(Settings, a, Scratch);
+            foreach (var k in Scratch) if (Key(k) is { wasPressedThisFrame: true }) return true;
             return false;
         }
 
         /// <summary>True while any key of <paramref name="a"/> (or its pad button) is down.</summary>
         public static bool Held(GameAction a)
         {
-            foreach (var k in ControlMap.Keys(Settings, a)) if (Key(k) is { isPressed: true }) return true;
+            ControlMap.KeysInto(Settings, a, Scratch);
+            foreach (var k in Scratch) if (Key(k) is { isPressed: true }) return true;
             return PadButton(ControlMap.Pad(Settings, a)) is { isPressed: true };
         }
 

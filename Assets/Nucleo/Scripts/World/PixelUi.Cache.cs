@@ -77,14 +77,68 @@ namespace Nucleo.World
         // Every draw of the kit goes through these two.
         static void Emit(Rect r, Texture tex)
         {
+            if (memo != null) memo.cmds.Add(new Cmd { tex = tex, r = r, color = GUI.color, m = GUI.matrix });
             if (recording != null) { rec.Add(new Cmd { tex = tex, r = r, color = GUI.color, m = GUI.matrix, live = liveDepth > 0 }); return; }
             GUI.DrawTexture(r, tex);
         }
 
         static void Emit(Rect r, Texture tex, Rect uv)
         {
+            if (memo != null) memo.cmds.Add(new Cmd { tex = tex, r = r, uv = uv, coords = true, color = GUI.color, m = GUI.matrix });
             if (recording != null) { rec.Add(new Cmd { tex = tex, r = r, uv = uv, coords = true, color = GUI.color, m = GUI.matrix, live = liveDepth > 0 }); return; }
             GUI.DrawTextureWithTexCoords(r, tex, uv);
+        }
+
+        /// <summary>
+        /// The draws of a block of code that worked them out from data that has not changed (the world page's rooms,
+        /// production/qa/rendimiento/analisis.md «basura por frame»): kept from the last repaint they were made in and
+        /// made again from the list, without running the code (and its allocations) again. The owner decides when the
+        /// data changed (<see cref="Valid"/> false). Draws only: what the block computed is the owner's to keep.
+        /// </summary>
+        public sealed class Memo
+        {
+            internal readonly List<Cmd> cmds = new();
+            /// <summary>True once a block was recorded; set false when what it drew from changed.</summary>
+            public bool Valid { get; set; }
+        }
+
+        static Memo memo;
+
+        static bool Repainting => Event.current != null && Event.current.type == EventType.Repaint;
+
+        /// <summary>Starts recording the draws of a block into <paramref name="m"/> (on repaint only; elsewhere the
+        /// block just runs). Pair with <see cref="MemoEnd"/>.</summary>
+        public static void MemoBegin(Memo m)
+        {
+            if (m == null || memo != null || !Repainting) return;
+            memo = m; m.cmds.Clear(); m.Valid = false;
+        }
+
+        /// <summary>Ends <see cref="MemoBegin"/>: the block can be replayed from now on.</summary>
+        public static void MemoEnd(Memo m)
+        {
+            if (memo != m || m == null) return;
+            memo = null; m.Valid = true;
+        }
+
+        /// <summary>Makes the recorded draws of <paramref name="m"/> again, in order and with their colour and GUI
+        /// matrix (into the layer being recorded, if any). Outside a repaint there is nothing to draw: true as well.
+        /// False if it holds nothing valid (then run the block).</summary>
+        public static bool MemoReplay(Memo m)
+        {
+            if (m == null || !m.Valid) return false;
+            if (!Repainting) return true;
+            if (memo != null) { foreach (var c in m.cmds) memo.cmds.Add(c); } // a block inside a block being recorded
+            if (recording != null)
+            {
+                bool live = liveDepth > 0;
+                foreach (var c in m.cmds) { var k = c; k.live = live; rec.Add(k); }
+                return true;
+            }
+            var m0 = GUI.matrix; var c0 = GUI.color;
+            foreach (var c in m.cmds) Replay(c);
+            Restore(m0, c0);
+            return true;
         }
 
         /// <summary>
@@ -158,8 +212,12 @@ namespace Nucleo.World
             Blit(layer.rt, Rect.MinMaxRect(region.xMin, region.yMin + cs, region.xMin + cs, region.yMax - cs), false);
             Blit(layer.rt, Rect.MinMaxRect(region.xMax - cs, region.yMin + cs, region.xMax, region.yMax - cs), false);
             if (cs > 0f)
-                foreach (var (cx, cy) in new[] { (region.xMin, region.yMin), (region.xMax - cs, region.yMin), (region.xMin, region.yMax - cs), (region.xMax - cs, region.yMax - cs) })
-                    Blit(layer.rt, new Rect(cx, cy, cs, cs), true);
+            {
+                Blit(layer.rt, new Rect(region.xMin, region.yMin, cs, cs), true);
+                Blit(layer.rt, new Rect(region.xMax - cs, region.yMin, cs, cs), true);
+                Blit(layer.rt, new Rect(region.xMin, region.yMax - cs, cs, cs), true);
+                Blit(layer.rt, new Rect(region.xMax - cs, region.yMax - cs, cs, cs), true);
+            }
             int direct = 0;
             for (int i = 0; i < rec.Count; i++) if (recMoved[i]) { Replay(rec[i]); direct++; }
             layer.Cached = true; layer.DirectDraws = direct;

@@ -606,8 +606,9 @@ namespace Nucleo.World
             LiveBegin(); // it breathes on the real clock: drawn every frame over a cached layer
             float mx = Mathf.Round(cx), my = Mathf.Round(cy);
             int o = 6 + (Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.4f ? 1 : 0);
-            foreach (var (sx, sy) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
+            for (int ci = 0; ci < 4; ci++)
             {
+                int sx = (ci & 1) == 0 ? -1 : 1, sy = ci < 2 ? -1 : 1; // corners in the same order as before
                 float px = mx + sx * o, py = my + sy * o;
                 // An L of 3 px each way pointing inwards, ink behind.
                 var h = new Rect(sx < 0 ? px : px - 2, py, 3, 1);

@@ -1,0 +1,11 @@
+# Mapa e inventario: pausan y cuestan menos (rama mapa-pausa). Formato: galeria-todas.txt.
+# El mismo mapa abierto como el jugador pero con -nucleoWorldLive (el mundo se pinta cada frame): para comparar con los "mq" del otro.
+# "mq": el mapa abierto como lo abre el jugador (-nucleoMapPlay: el mundo se para y su imagen se guarda, PixelCameraRig.Hold);
+#       con --live (manifiesto mapa-pausa-vivo) el mismo con -nucleoWorldLive, el mundo pintado cada frame: deben ser iguales.
+# Uso: tools/qa/galeria.sh --manifest tools/qa/mapa-pausa-manifiesto.txt --app <app> --dest <dir>
+mq01-zona-es|G7|PURIFICAR,LIANAS|3|-nucleoMapPlay 0 -nucleoMapPlayAt 1.5 -nucleoVisited G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12 -nucleoPurified G1,G3,G4 -nucleoWorldLive
+mq02-zona-en|G7|PURIFICAR,LIANAS|3|-nucleoMapPlay 0 -nucleoMapPlayAt 1.5 -nucleoVisited G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12 -nucleoPurified G1,G3,G4 -nucleoLang en -nucleoWorldLive
+mq03-mundo-es|B12|PURIFICAR,LIANAS|3|-nucleoMapPlay 1 -nucleoMapPlayAt 1.5 -nucleoVisited G1,G2,G3,G4,G13,G5,G6,G7,G8,G9,G10,G11,G12,B1,B12,B2,B3,B8,B4,B13,B5,B6,B9,B10,B11,B7 -nucleoWorldLive
+mq04-mundo-en|B12|PURIFICAR,LIANAS|3|-nucleoMapPlay 1 -nucleoMapPlayAt 1.5 -nucleoVisited G1,G2,G3,G4,G13,G5,G6,G7,G8,G9,G10,G11,G12,B1,B12,B2,B3,B8,B4,B13,B5,B6,B9,B10,B11,B7 -nucleoLang en -nucleoWorldLive
+mq05-inv-es|G1|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|3|-nucleoMapPlay 2 -nucleoMapPlayAt 1.5 -nucleoInv full -nucleoInvSel AGUA -nucleoWorldLive
+mq06-inv-en|G1|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|3|-nucleoMapPlay 2 -nucleoMapPlayAt 1.5 -nucleoInv full -nucleoInvSel AGUA -nucleoLang en -nucleoWorldLive

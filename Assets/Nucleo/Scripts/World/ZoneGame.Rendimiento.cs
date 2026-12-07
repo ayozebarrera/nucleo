@@ -8,11 +8,14 @@ namespace Nucleo.World
     /// <summary>
     /// Performance mode helpers (tools/qa/rendimiento.sh, <see cref="PerfProbe"/>): the section label of each frame and
     /// <c>-nucleoPerfModals "5:pausa,9:-,13:mapa,17:-"</c>, which opens a screen at that many real seconds after the first
-    /// frame ("-" closes it; pausa, mapa, inventario, opciones). Each switch logs a "[Perf] modal" line with the state of
+    /// frame ("-" closes it; pausa, mapa, mundo, inventario, opciones). Each switch logs a "[Perf] modal" line with the state of
     /// the world (boss, golem, enemies, game clock) so a run can show whether anything advanced while the screen was open.
     /// </summary>
     public sealed partial class ZoneGame
     {
+        /// <summary>-nucleoWorldLive: the world keeps rendering every frame under the map (A/B of PixelCameraRig.Hold).</summary>
+        static bool WorldLive => worldLive ??= Arg("-nucleoWorldLive");
+        static bool? worldLive;
         readonly List<(float t, string what)> perfModals = new();
         string perfModal = "", perfLabelRoom, perfLabel = "";
         float perfModalClock = -1f;
@@ -54,6 +57,24 @@ namespace Nucleo.World
         }
 
         // Called from LateUpdate: the next scripted screen when its time has come.
+        // -nucleoMapPlay <page> [-nucleoMapPlayAt <s>]: opens the map at capture time s (default 1) as the player does,
+        // stopping the world and holding its picture (PixelCameraRig.Hold), unlike -nucleoMap, a still over a running
+        // world. For captures of the map as it is played (production/qa/evidence/mapa-pausa).
+        float mapPlayAt = -2f; int mapPlayPage;
+
+        void MapPlayTick()
+        {
+            if (mapPlayAt == -2f)
+            {
+                mapPlayAt = int.TryParse(ArgValue("-nucleoMapPlay", ""), out mapPlayPage)
+                    ? (float.TryParse(ArgValue("-nucleoMapPlayAt", "1"), NumberStyles.Float, CultureInfo.InvariantCulture, out float at) ? at : 1f) : -1f;
+            }
+            if (mapPlayAt < 0f || title.Open || room == null || ShotClock < mapPlayAt) return;
+            mapPlayAt = -1f;
+            modal.OpenMap(); mapScreen.Page = mapPlayPage;
+            Debug.Log($"[Zone] map opened as in play (page {mapPlayPage}) t={ShotClock:F2}");
+        }
+
         void PerfModalsTick()
         {
             if (perfModals.Count == 0 || title.Open || room == null) return;
@@ -63,7 +84,7 @@ namespace Nucleo.World
             // close whatever is open first, then open the next one
             if (perfModal == "opciones") options.Close();
             if (perfModal is "pausa" or "opciones") SetPaused(false);
-            if (perfModal is "mapa" or "inventario") CloseMap();
+            if (perfModal is "mapa" or "mundo" or "inventario") CloseMap();
             Debug.Log("[Perf] modal close " + (perfModal == "" ? "-" : perfModal) + " " + WorldSnapshot());
             perfModal = what == "-" ? "" : what;
             switch (perfModal)
@@ -71,6 +92,7 @@ namespace Nucleo.World
                 case "pausa": SetPaused(true); break;
                 case "opciones": SetPaused(true); options.Show(); break;
                 case "mapa": modal.OpenMap(); mapScreen.Page = 0; break;
+                case "mundo": modal.OpenMap(); mapScreen.Page = 1; break; // the World page of the map
                 case "inventario": modal.OpenMap(); mapScreen.Page = MapScreen.Pages - 1; break;
             }
             Debug.Log("[Perf] modal open " + (perfModal == "" ? "-" : perfModal) + " " + WorldSnapshot());

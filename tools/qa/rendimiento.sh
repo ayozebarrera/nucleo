@@ -12,7 +12,7 @@
 #   pantallas  three boss fights (L8, G11, F6) and a normal room (G3) with the pause, map, inventory and options opened and closed on a script
 #              (-nucleoPerfModals): frame cost with each screen open, and whether the world advanced under it
 #   --perfil   instead of the above: a DEVELOPMENT build (tools/build/build-macos.sh --dev) records 120 frames of the deep profiler (every C# call)
-#              in a room (G3), a boss fight (L8) and the title, and the Editor (batch) lists who allocates and the costliest
+#              in a room (G3), a boss fight (L8), the title and the map / inventory open over G3, and the Editor (batch) lists who allocates and the costliest
 #              samples per frame: production/qa/rendimiento/<tag>/perfil-*.txt (development builds are slower: only for "where")
 # Usage: tools/qa/rendimiento.sh [--tag antes|despues|...] [--no-build] [--settle 4] [--only titulo,recorrido,jefes,vsync,pantallas] [--perfil]
 #   NUCLEO_APP=<Nucleo.app> uses that build (default Builds/macOS-test/Nucleo.app of this worktree; built unless --no-build).
@@ -75,7 +75,11 @@ if [[ $PERFIL -eq 1 ]]; then
   run perfil-sala 40 -nucleoNewGame -nucleoInvulnerable -nucleoRoom G3 -nucleoKeys PURIFICAR -deepprofiling -nucleoPerfProfile "$OUT/perfil-sala.raw" -nucleoPerfSeconds 12
   run perfil-jefe 40 "${FIGHT[@]}" -nucleoRoom L8 -nucleoKeys "$(boss_keys L8)" -nucleoPerfLabel jefe- -deepprofiling -nucleoPerfProfile "$OUT/perfil-jefe.raw" -nucleoPerfSeconds 12
   run perfil-titulo 40 -nucleoTitle -deepprofiling -nucleoPerfProfile "$OUT/perfil-titulo.raw" -nucleoPerfSeconds 12
-  for n in sala jefe titulo; do
+  # the map and the inventory open over G3 the whole time (the profile window is 6 s in)
+  run perfil-mapa 40 -nucleoNewGame -nucleoInvulnerable -nucleoRoom G3 -nucleoKeys PURIFICAR -nucleoPerfModals "1:mapa" -deepprofiling -nucleoPerfProfile "$OUT/perfil-mapa.raw" -nucleoPerfSeconds 12
+  run perfil-inventario 40 -nucleoNewGame -nucleoInvulnerable -nucleoRoom G3 -nucleoKeys PURIFICAR -nucleoPerfModals "1:inventario" -deepprofiling -nucleoPerfProfile "$OUT/perfil-inventario.raw" -nucleoPerfSeconds 12
+  run perfil-mundo 40 -nucleoNewGame -nucleoInvulnerable -nucleoRoom G3 -nucleoKeys PURIFICAR -nucleoPerfModals "1:mundo" -deepprofiling -nucleoPerfProfile "$OUT/perfil-mundo.raw" -nucleoPerfSeconds 12
+  for n in sala jefe titulo mapa mundo inventario; do
     "$UNITY" -batchmode -nographics -projectPath "$ROOT" -executeMethod Nucleo.EditorTools.PerfProfileReport.Run \
       -nucleoProfileIn "$OUT/perfil-$n.raw" -nucleoProfileOut "$OUT/perfil-$n.txt" -logFile "$OUT/perfil-$n-editor.log" || echo "  perfil-$n: the Editor could not read the log"
     rm -f "$OUT/perfil-$n.raw"
@@ -106,11 +110,11 @@ if want vsync; then
   run vsync-jefe 90 -nucleoPerfVsync "${FIGHT[@]}" -nucleoRoom L8 -nucleoKeys "$(boss_keys L8)" -nucleoPerfLabel jefe- -nucleoPerfSeconds 25
 fi
 if want pantallas; then
-  MODALS="6:pausa,10:-,14:mapa,18:-,22:inventario,26:-,30:opciones,34:-"
+  MODALS="6:pausa,10:-,14:mapa,18:-,22:inventario,26:-,30:opciones,34:-,36:mundo,40:-"
   echo "pantallas (jefes L8, G11 y F6, sala G3)"
-  run pantallas-jefe 90 "${FIGHT[@]}" -nucleoRoom L8 -nucleoKeys "$(boss_keys L8)" -nucleoPerfLabel jefe- -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 38
-  run pantallas-guardian 90 "${FIGHT[@]}" -nucleoRoom G11 -nucleoKeys "$(boss_keys G11)" -nucleoBossWake 60 -nucleoPerfLabel jefe- -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 38
-  run pantallas-forja 90 "${FIGHT[@]}" -nucleoRoom F6 -nucleoKeys "$(boss_keys F6)" -nucleoBossWake 60 -nucleoPerfLabel jefe- -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 38
-  run pantallas-sala 90 -nucleoNewGame -nucleoInvulnerable -nucleoRoom G3 -nucleoKeys PURIFICAR -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 38
+  run pantallas-jefe 90 "${FIGHT[@]}" -nucleoRoom L8 -nucleoKeys "$(boss_keys L8)" -nucleoPerfLabel jefe- -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 42
+  run pantallas-guardian 90 "${FIGHT[@]}" -nucleoRoom G11 -nucleoKeys "$(boss_keys G11)" -nucleoBossWake 60 -nucleoPerfLabel jefe- -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 42
+  run pantallas-forja 90 "${FIGHT[@]}" -nucleoRoom F6 -nucleoKeys "$(boss_keys F6)" -nucleoBossWake 60 -nucleoPerfLabel jefe- -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 42
+  run pantallas-sala 90 -nucleoNewGame -nucleoInvulnerable -nucleoRoom G3 -nucleoKeys PURIFICAR -nucleoPerfModals "$MODALS" -nucleoPerfSeconds 42
 fi
 python3 "$ROOT/tools/qa/rendimiento_informe.py" "$ROOT/production/qa/rendimiento" "$TAG"

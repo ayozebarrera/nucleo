@@ -1,0 +1,20 @@
+# Mapa e inventario: pausan y cuestan menos (rama mapa-pausa). Formato: galeria-todas.txt.
+# "mp": el mapa como foto de QA (-nucleoMap, el mundo sigue): main frente a la rama, mismo dibujo de la interfaz.
+# "mq": el mapa abierto como lo abre el jugador (-nucleoMapPlay: el mundo se para y su imagen se guarda, PixelCameraRig.Hold);
+#       con --live (manifiesto mapa-pausa-vivo) el mismo con -nucleoWorldLive, el mundo pintado cada frame: deben ser iguales.
+# Uso: tools/qa/galeria.sh --manifest tools/qa/mapa-pausa-manifiesto.txt --app <app> --dest <dir>
+mp01-zona-es|G7|PURIFICAR,LIANAS|2.5|-nucleoMap 0 -nucleoVisited G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12 -nucleoPurified G1,G3,G4
+mp02-zona-en|G7|PURIFICAR,LIANAS|2.5|-nucleoMap 0 -nucleoVisited G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12 -nucleoPurified G1,G3,G4 -nucleoLang en
+mp03-mundo-es|B12|PURIFICAR,LIANAS|2.5|-nucleoMap 1 -nucleoVisited G1,G2,G3,G4,G13,G5,G6,G7,G8,G9,G10,G11,G12,B1,B12,B2,B3,B8,B4,B13,B5,B6,B9,B10,B11,B7
+mp04-mundo-en|B12|PURIFICAR,LIANAS|2.5|-nucleoMap 1 -nucleoVisited G1,G2,G3,G4,G13,G5,G6,G7,G8,G9,G10,G11,G12,B1,B12,B2,B3,B8,B4,B13,B5,B6,B9,B10,B11,B7 -nucleoLang en
+mp05-inv-es|G1|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|1.5|-nucleoMap 2 -nucleoInv full -nucleoInvSel AGUA
+mp06-inv-en|G1|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|1.5|-nucleoMap 2 -nucleoInv full -nucleoInvSel AGUA -nucleoLang en
+mq01-zona-es|G7|PURIFICAR,LIANAS|3|-nucleoMapPlay 0 -nucleoMapPlayAt 1.5 -nucleoVisited G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12 -nucleoPurified G1,G3,G4
+mq02-zona-en|G7|PURIFICAR,LIANAS|3|-nucleoMapPlay 0 -nucleoMapPlayAt 1.5 -nucleoVisited G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12 -nucleoPurified G1,G3,G4 -nucleoLang en
+mq03-mundo-es|B12|PURIFICAR,LIANAS|3|-nucleoMapPlay 1 -nucleoMapPlayAt 1.5 -nucleoVisited G1,G2,G3,G4,G13,G5,G6,G7,G8,G9,G10,G11,G12,B1,B12,B2,B3,B8,B4,B13,B5,B6,B9,B10,B11,B7
+mq04-mundo-en|B12|PURIFICAR,LIANAS|3|-nucleoMapPlay 1 -nucleoMapPlayAt 1.5 -nucleoVisited G1,G2,G3,G4,G13,G5,G6,G7,G8,G9,G10,G11,G12,B1,B12,B2,B3,B8,B4,B13,B5,B6,B9,B10,B11,B7 -nucleoLang en
+mq05-inv-es|G1|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|3|-nucleoMapPlay 2 -nucleoMapPlayAt 1.5 -nucleoInv full -nucleoInvSel AGUA
+mq06-inv-en|G1|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|3|-nucleoMapPlay 2 -nucleoMapPlayAt 1.5 -nucleoInv full -nucleoInvSel AGUA -nucleoLang en
+# --- roadmap 0o(1): la Sombra (N2) al empezar, ¿apoya en el suelo? Dormida (sin despertar) y al inicio de la presentación.
+n2-dormida|N2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|2.5|-nucleoAt 18,3 -nucleoBossIntroAt 99 -nucleoInvulnerable -nucleoNoHud
+n2-presentacion|N2|PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR|1.75,2.3|-nucleoAt 18,3 -nucleoBossIntroAt 1 -nucleoBossIntro long -nucleoInvulnerable -nucleoNoHud
