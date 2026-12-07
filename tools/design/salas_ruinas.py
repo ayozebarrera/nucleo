@@ -81,8 +81,19 @@ r.fill(18, 5, 28, 5)
 r.carve(1, 26, 28, 38, "~")
 r.fill(10, 1, 11, 25, "v")
 r.put(14, 38, "K")
+# Roadmap 0z (2026-12-07, "añadir enemigos"): two of the cistern's old service galleries, each with its guard, placed
+# on the way down. The right one lies under the door's ledge: the golem drops onto it, behind or onto its centinela
+# (the way to beat one). The left one stands beside the chain halfway down: its centinela walks to the end and kicks
+# at the golem on the chain, so the descent asks to time it or drop past. In the flooded bottom an eel lives in a hole
+# by the fragment's altar (a cistern is still water; docs/enemigos.md: other zones' enemies only where they fit).
+r.fill(19, 14, 28, 14)                                   # the right gallery, under the door's ledge
+r.fill(1, 19, 7, 19)                                     # the left gallery, by the chain
+r.put(23, 13, "d").put(3, 18, "d")                       # a centinela on each
+r.put(20, 38, "y")                                       # an eel in its hole on the floor, by the altar
 r.save({"1": "R4.2"}, gives=["FRAGMENTO"], mapxy=(22, 13), scene="pozo",  # salas-flojas-6: back.shaft@pozo
-       note="Cisterna del pueblo, inundada; en el fondo, un fragmento.")
+       note="Cisterna del pueblo, inundada; en el fondo, un fragmento. Dos galerías de servicio con un centinela "
+            "cada una (a la derecha bajo la repisa de la puerta; a la izquierda junto a la cadena) y una anguila en "
+            "un agujero junto al altar.")
 
 # ---------------------------------------------------------------- R6: the plaza of the balconies (salas-repetitivas.md P9)
 # Not R1 again (open nave, reinforced wall floor to ceiling, sentinels on the floor): a square with heights. In the
@@ -112,13 +123,35 @@ r.save({"1": "R4.3", "2": "R8.1"}, mapxy=(27, 13), decor=[dict(kind="mural", x=2
             "pórtico alto al final del balcón derecho. Un centinela bajo cada balcón: se les cae por detrás desde arriba.")
 
 # ---------------------------------------------------------------- R8: the workshop (the climb to the Sentinel)
+# Roadmap 0y (2026-12-07, "súper vacía, rehazla"): the small golems' workshop, three storeys climbed with TREPAR, each
+# with its own climb and its own guard. Ground floor (the forge): a centinela patrols the floor and an escoria sits by
+# the foot of the first shaft, on the right between the outer wall and the mezzanine's hanging lintel (walk under it).
+# Mezzanine: the first floor, a centinela on its walkway; the second shaft goes up on the left, between the outer wall
+# and the upper floor's hanging end. Upper floor: a low gallery under the masonry of the roof, an escoria on its floor,
+# and on the right, raised one step under the hatch's buttress, an empty alcove with a glyph panel: the breather. Last,
+# the chimney between the roof masonry and the buttress, wall to wall up to the landing under the hatch.
+# Without TREPAR nothing above the ground floor is reached (zone_checks): the hatch stays the wall jump's.
 r = Room("R8", "Taller", 30, 40)
 r.carve(1, 1, 28, 38)
-r.carve(1, 36, 28, 38).door_side("L", 36, 38, "1")
-r.fill(10, 30, 18, 30).fill(4, 22, 10, 22)
-r.carve(24, 0, 27, 1).door_side("T", 24, 27, "2")        # the hatch to the Sentinel's hall, high over the floor
-r.save({"1": "R6.2", "2": "R9.1"}, mapxy=(29, 12),
-       note="Taller de los gólems pequeños. La trampilla del techo solo se alcanza trepando por las paredes.")
+r.fill(1, 1, 14, 10).fill(1, 11, 12, 12).fill(13, 11, 14, 16).put(14, 17, "#")   # the roof masonry and its pier
+r.fill(20, 4, 28, 7).fill(21, 8, 28, 8).fill(22, 9, 28, 9)       # the hatch's buttress (its top is the landing)
+r.fill(23, 20, 28, 20)                                           # the alcove's step under the buttress: the breather
+r.fill(6, 21, 28, 22).fill(6, 23, 7, 25).put(6, 26, "#")         # the upper floor and its hanging end
+r.fill(1, 31, 22, 32).fill(19, 33, 22, 33).fill(20, 34, 22, 34).put(21, 35, "#")   # the mezzanine floor, its lintel
+r.fill(17, 30, 20, 30).fill(18, 29, 19, 29)                      # a workbench on the mezzanine, stepped
+r.carve(24, 0, 27, 3).fill(28, 1, 28, 3)                         # the hatch over the landing, its jamb to climb
+r.door_side("L", 36, 38, "1").door_side("T", 24, 27, "2")
+r.put(8, 38, "d")                                                # ground floor: a centinela patrols the forge floor
+r.put(25, 38, "x")                                               # an escoria by the foot of the first shaft
+r.put(14, 30, "d")                                               # mezzanine: a centinela on the walkway
+r.put(11, 20, "x")                                               # upper gallery: an escoria on its floor
+r.save({"1": "R6.2", "2": "R9.1"}, mapxy=(29, 12), light=True,
+       decor=[dict(kind="torre", x=14, row=30), dict(kind="mural", x=26, row=19), dict(kind="mural", x=4, row=30)],
+       note="Taller de los gólems pequeños, tres pisos que se suben trepando. Abajo, la forja: un centinela y una "
+            "escoria al pie del primer pozo (a la derecha, bajo el dintel del entresuelo). En el entresuelo, otro "
+            "centinela; el segundo pozo sube a la izquierda. Arriba, una galería baja con una escoria y, bajo el "
+            "contrafuerte, un nicho con un panel de glifos para respirar. Al final, la chimenea entre la mampostería "
+            "del techo y el contrafuerte, de pared a pared, hasta el rellano de la trampilla.")
 
 # ---------------------------------------------------------------- R9: the Last Sentinel (boss, MEMORIA_4)
 r = Room("R9", "Último Centinela", 60, 34)
