@@ -205,6 +205,7 @@ namespace Nucleo.World
         RoomKit kit;
         RoomView room;
         LanzarConfig lanzar; StoneThrower thrower; Vector2? throwQueued;
+
         GiantController giant;
         StoneGiant giantVisual;
         DialogueDef dialogue;
@@ -774,6 +775,7 @@ namespace Nucleo.World
             giant.SetAgua(agua);
             giant.WaterQuery = p => room != null ? room.WaterAt(p) : null;
             giant.HasAgua = () => state.Has("AGUA");
+            giant.HasLanzar = () => state.Has("LANZAR");
             giant.HasCarga = () => state.Has("CARGA");
             giant.ChargeLevelReached += l => { /* roadmap 0s: no "ready" tone */ if (l == ChargeLevel.Deep) Sfx("charge_deep", giant.transform.position + Vector3.up * 1.5f, 0.7f); if (Arg("-nucleoPilot")) Debug.Log($"[Zone] charge level {l} t={Time.time:F2}"); };
             giant.WaterDisturbed += OnWaterDisturbed;
@@ -2190,14 +2192,28 @@ namespace Nucleo.World
             bool go = thrower.Step(throwQueued.HasValue, can, Time.deltaTime);
             if (go)
             {
+                // The gesture starts now (no added wait before it): the golem tears the stone off his chest, it rides the
+                // fist through the short wind-up and leaves from the fist's bone at the release (roadmap 0g).
                 var aim = throwQueued.Value;
-                var from = giant.transform.position + new Vector3(giant.Motor.Facing * lanzar.originForward, lanzar.originUp, 0f);
-                StoneShot.Throw(room.transform, lanzar, from, aim, coreMat, Fx, OnStoneStruck);
+                giant.PlayThrow(aim);
+                float z = giant.transform.position.z;
+                Vector3 Hand() { var h = giant.ThrowHand; return new Vector3(h.x, h.y, Mathf.Min(h.z, z) - 0.1f); } // in the fist, never behind it
+                StoneShot.Hold(room.transform, lanzar, Hand, z, coreMat, Fx).LaunchIn(lanzar.release, aim, OnStoneStruck, at => OnStoneLaunched(at, aim));
+                var chest = giant.ThrowChest;
+                Fx.Motes(new Bounds(new Vector3(chest.x, chest.y, z), Vector3.one * 0.35f), 6, StoneDust, -1.2f, Time.frameCount, 0.3f, 0.4f);
                 NoteAbility(HeroAbility.Throw);
-                Sfx("punch_swing", from, 0.6f);
-                if (Arg("-nucleoPilot")) Debug.Log($"[Zone] stone thrown aim={aim} from={from}");
             }
             throwQueued = null;
+        }
+
+        static readonly Color[] StoneDust = { NucleoPalette.Hex("8a8170"), NucleoPalette.Hex("b0a58c"), NucleoPalette.Hex("f2d27a") };
+
+        // The release: the stone leaves the fist, with a small flash there and the whoosh.
+        void OnStoneLaunched(Vector3 from, Vector2 aim)
+        {
+            Fx.Play("hit-spark", from, 0.45f, giant.Motor.Facing < 0, -1.25f, 1.4f);
+            Sfx("punch_swing", from, 0.6f);
+            if (Arg("-nucleoPilot")) Debug.Log($"[Zone] stone thrown aim={aim} from={from} hand={giant.ThrowHand}");
         }
 
         // The stone struck something solid: a kind it cleanses ('n', lanzar.json "cleanses") purifies at once; anything

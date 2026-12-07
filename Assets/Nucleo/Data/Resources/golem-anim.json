@@ -1035,52 +1035,95 @@
    "farToe": 12
   },
   {
-   "name": "throwRelease",
+   "name": "throwWind",
    "frontHand": {
-    "x": 0.8,
-    "y": 1.65
+    "x": -1.15,
+    "y": 1.75
    },
    "backHand": {
-    "x": -0.45,
+    "x": -0.4,
     "y": 0.35
    },
-   "lean": -10,
-   "twist": 22,
-   "crouch": -0.04,
+   "lean": 10,
+   "twist": -8,
+   "crouch": -0.07,
+   "hipX": -0.06,
+   "headPitch": 2,
+   "frontShoulder": {
+    "x": -0.1,
+    "y": 0.06
+   },
+   "nearToe": 8
+  },
+  {
+   "name": "throwRelease",
+   "frontHand": {
+    "x": 1.05,
+    "y": 1.6
+   },
+   "backHand": {
+    "x": -0.5,
+    "y": 0.35
+   },
+   "lean": -13,
+   "twist": 26,
+   "crouch": -0.05,
+   "hipX": 0.08,
    "nearFoot": {
-    "x": 0.14,
+    "x": 0.16,
     "y": 0
    },
-   "farToe": 16,
+   "farToe": 18,
    "frontShoulder": {
-    "x": 0.14,
+    "x": 0.17,
     "y": 0.04
    },
-   "headPitch": -2
+   "headPitch": -3
   },
   {
    "name": "throwFollow",
    "frontHand": {
-    "x": 0.7,
-    "y": 0.75
+    "x": 0.85,
+    "y": 0.55
+   },
+   "backHand": {
+    "x": -0.4,
+    "y": 0.25
+   },
+   "lean": -19,
+   "twist": 30,
+   "crouch": -0.11,
+   "hipX": 0.1,
+   "nearFoot": {
+    "x": 0.16,
+    "y": 0
+   },
+   "farToe": 22,
+   "frontShoulder": {
+    "x": 0.12,
+    "y": -0.03
+   },
+   "headPitch": 5
+  },
+  {
+   "name": "throwUpWind",
+   "frontHand": {
+    "x": -0.85,
+    "y": 0.45
    },
    "backHand": {
     "x": -0.35,
     "y": 0.25
    },
-   "lean": -16,
-   "twist": 26,
-   "crouch": -0.08,
-   "nearFoot": {
-    "x": 0.14,
-    "y": 0
-   },
-   "farToe": 20,
+   "lean": 6,
+   "twist": -4,
+   "crouch": -0.15,
+   "hipX": -0.04,
+   "headPitch": -6,
    "frontShoulder": {
-    "x": 0.1,
-    "y": -0.02
-   },
-   "headPitch": 4
+    "x": -0.06,
+    "y": -0.04
+   }
   },
   {
    "name": "throwUpRelease",
@@ -1848,17 +1891,22 @@
      "ease": "out"
     },
     {
-     "t": 0.05,
-     "pose": "throwRelease",
+     "t": 0.035,
+     "pose": "throwWind",
      "ease": "out"
     },
     {
-     "t": 0.16,
-     "pose": "throwFollow",
-     "ease": "inOut"
+     "t": 0.06,
+     "pose": "throwRelease",
+     "ease": "in"
     },
     {
-     "t": 0.36,
+     "t": 0.17,
+     "pose": "throwFollow",
+     "ease": "out"
+    },
+    {
+     "t": 0.38,
      "pose": "",
      "ease": "inOut"
     }
@@ -1873,17 +1921,22 @@
      "ease": "out"
     },
     {
-     "t": 0.05,
-     "pose": "throwUpRelease",
+     "t": 0.035,
+     "pose": "throwUpWind",
      "ease": "out"
     },
     {
-     "t": 0.16,
-     "pose": "throwUpFollow",
-     "ease": "inOut"
+     "t": 0.06,
+     "pose": "throwUpRelease",
+     "ease": "in"
     },
     {
-     "t": 0.36,
+     "t": 0.17,
+     "pose": "throwUpFollow",
+     "ease": "out"
+    },
+    {
+     "t": 0.38,
      "pose": "",
      "ease": "inOut"
     }

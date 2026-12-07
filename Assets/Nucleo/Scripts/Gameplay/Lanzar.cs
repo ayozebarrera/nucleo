@@ -23,8 +23,10 @@ namespace Nucleo.Gameplay
         public float radius = 0.15f;
         /// <summary>Longest stretch of flight between two collision samples (m); keeps fast stones from tunnelling.</summary>
         public float step = 0.1f;
-        /// <summary>Where the stone leaves the hand: height above the feet and distance in front (m).</summary>
-        public float originUp = 1.9f, originForward = 0.4f;
+        /// <summary>Seconds from the press to the stone leaving the fist (roadmap 0g): the throw move's short wind-up, in
+        /// which the golem tears the stone off his body. The stone leaves from the front fist's bone at this moment, which
+        /// must match the release key of the golem-anim.json throw clips. Kept tiny (the response speed is the rule).</summary>
+        public float release = 0.06f;
         /// <summary>Kinds of grid cell the stone purifies when it strikes them ("n" = high node).</summary>
         public string cleanses = "n";
         /// <summary>Look: visual size of the stone (m) and how many glowing motes it sheds per second of flight.</summary>
@@ -47,6 +49,8 @@ namespace Nucleo.Gameplay
             if (cooldown < 0f) e.Add("cooldown must be >= 0");
             if (radius <= 0f) e.Add("radius must be > 0");
             if (step <= 0f) e.Add("step must be > 0");
+            if (release < 0f || release > 0.1f) e.Add("release must be within 0..0.1 s (no slow throws)");
+            if (release > cooldown) e.Add("release must not exceed the cooldown");
             return e;
         }
     }

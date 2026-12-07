@@ -176,6 +176,15 @@ namespace Nucleo.VisualTest
         /// <summary>World point of the front fist reaching forward at the punch (facing of the root, yaw ignored).</summary>
         public Vector3 PunchPoint => transform.TransformPoint(new Vector3(PunchHand.x, PunchHand.y - FeetY, Shoulder.z));
 
+        /// <summary>World point of the near (front) fist as the arm is drawn now: where a thrown stone leaves the hand
+        /// (roadmap 0g). Before the giant is built it falls back to <see cref="PunchPoint"/>.</summary>
+        public Vector3 FrontHandPoint => front?.fore != null
+            ? front.fore.TransformPoint(new Vector3(Hand.x - Elbow.x, Hand.y - Elbow.y, 0f))
+            : PunchPoint;
+
+        /// <summary>World point on the chest where the golem tears off the stone he throws (the core's side).</summary>
+        public Vector3 ChestPoint => body != null ? body.TransformPoint(new Vector3(-0.1f, 0.35f, Shoulder.z * 0.5f)) : transform.position + Vector3.up * 1.6f;
+
         /// <summary>World height of the giant (for framing).</summary>
         public float Height => 2.7f * transform.lossyScale.y;
 
