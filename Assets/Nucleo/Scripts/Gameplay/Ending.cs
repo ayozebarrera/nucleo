@@ -10,9 +10,9 @@ namespace Nucleo.Gameplay
     {
         /// <summary>No ending chosen.</summary>
         None,
-        /// <summary>A: held interact 2 s at the altar of N3.</summary>
+        /// <summary>A: SACRIFICIO confirmed at the altar of N3 (the choice screen, held 1 s).</summary>
         Sacrifice,
-        /// <summary>B: left N3 through the door of N2 with the altar awake (only the first time).</summary>
+        /// <summary>B: VOLVER confirmed at the altar of N3 (the choice screen, held 1 s). The door chooses nothing.</summary>
         Survive,
     }
 
@@ -80,10 +80,6 @@ namespace Nucleo.Gameplay
             return true;
         }
 
-        /// <summary>Crossing the door of N3 starts ending B only with the altar awake in this visit and the first time
-        /// (B already seen: the door is a door again).</summary>
-        public static bool SurviveStarts(GameState s, bool altarAwake) => altarAwake && !Seen(s, EndingChoice.Survive);
-
         /// <summary>Parses the QA choice of <c>-nucleoEnding a|b</c> ("a"/"sacrificio" A, "b"/"sobrevive" B).</summary>
         public static EndingChoice Parse(string v) => (v ?? "").Trim().ToLowerInvariant() switch
         {
@@ -100,14 +96,12 @@ namespace Nucleo.Gameplay
     {
         /// <summary>The altar wakes when the golem comes this close (m, centre to feet).</summary>
         public float wakeRadius = 3f;
-        /// <summary>Seconds interact must be held at the altar for A; letting go before cancels.</summary>
-        public float holdSeconds = 2f;
         /// <summary>Seconds of one beat of the altar and the golem's core together.</summary>
         public float beatSeconds = 1.6f;
         /// <summary>Seconds the awakening takes to come up (glow, roots, the door's light).</summary>
         public float wakeSeconds = 1.2f;
         /// <summary>The altar's glow: colour, size (m) and intensity at the top of the beat.</summary>
-        public string altarColor = "f5b45c";
+        public string altarColor = "f29be6";
         /// <summary>The altar's halo size (m) and its intensity at the top of the beat.</summary>
         public float altarHalo = 4.2f, altarIntensity = 0.45f;
         /// <summary>The door of N2 tinted with the lantern's warm light: colour, halo size (m), intensity.</summary>
@@ -122,6 +116,19 @@ namespace Nucleo.Gameplay
         public float kneelFrom = 0.25f, kneelTo = 1f;
         /// <summary>Seconds the cinema bars take to slide in once the choice is made.</summary>
         public float barsSeconds = 0.5f;
+        /// <summary>The choice screen (final.md § 1, 2026-12-07): seconds interact is held to confirm the option shown.</summary>
+        public float confirmSeconds = 1f;
+        /// <summary>Seconds a direction held past the tap that picks an option walks the golem away (closes the screen).</summary>
+        public float walkAwaySeconds = 0.7f;
+        /// <summary>Seconds the fill drains back when interact is let go before the end (per full fill).</summary>
+        public float drainSeconds = 0.25f;
+        /// <summary>Seconds of the playable gesture after confirming (kneeling into the altar / turning to the door), before
+        /// the bars.</summary>
+        public float gestureSeconds = 1.5f;
+        /// <summary>How dark the room goes behind the choice (0 none .. 1 black): the room must still be seen.</summary>
+        public float dim = 0.45f;
+        /// <summary>How much the highlighted option's light grows in the room (x its awake strength).</summary>
+        public float highlightBoost = 1.8f;
 
         /// <summary>Parses the JSON text (defaults on null/empty).</summary>
         public static FinalChoiceConfig FromJson(string json) => string.IsNullOrEmpty(json) ? new FinalChoiceConfig() : JsonUtility.FromJson<FinalChoiceConfig>(json);
@@ -131,46 +138,27 @@ namespace Nucleo.Gameplay
         {
             var bad = new List<string>();
             if (wakeRadius <= 0f) bad.Add("wakeRadius must be > 0");
-            if (holdSeconds <= 0f) bad.Add("holdSeconds must be > 0");
             if (beatSeconds <= 0f) bad.Add("beatSeconds must be > 0");
             if (kneelTo < kneelFrom) bad.Add("kneelTo must be >= kneelFrom");
+            if (confirmSeconds <= 0f) bad.Add("confirmSeconds must be > 0");
+            if (walkAwaySeconds <= 0f) bad.Add("walkAwaySeconds must be > 0");
+            if (gestureSeconds < 0f) bad.Add("gestureSeconds must be >= 0");
+            if (dim < 0f || dim >= 1f) bad.Add("dim must be in [0, 1)");
             return bad;
         }
     }
 
-    /// <summary>What happened to the hold at the altar this frame.</summary>
-    public enum AltarHoldEvent
-    {
-        /// <summary>Nothing new.</summary>
-        None,
-        /// <summary>The player started holding (the golem kneels).</summary>
-        Started,
-        /// <summary>Let go (or could no longer hold) before the end: the golem stands up.</summary>
-        Cancelled,
-        /// <summary>Held the whole time: ending A.</summary>
-        Completed,
-    }
-
     /// <summary>
     /// The altar of N3 in one visit (design/narrativa/final.md § 1): it wakes once when the golem comes within
-    /// <see cref="FinalChoiceConfig.wakeRadius"/> (not saved: a new visit is a new instance), and holding interact
-    /// <see cref="FinalChoiceConfig.holdSeconds"/> at it completes the choice A; letting go before cancels.
+    /// <see cref="FinalChoiceConfig.wakeRadius"/> (not saved: a new visit is a new instance). Awake, reaching it opens the
+    /// choice (<see cref="FinalChoiceMenu"/>).
     /// </summary>
     public sealed class FinalAltar
     {
         readonly FinalChoiceConfig cfg;
-        bool holding;
 
         /// <summary>True once awake in this visit.</summary>
         public bool Awake { get; private set; }
-        /// <summary>Seconds held so far (0 when not holding).</summary>
-        public float Held { get; private set; }
-        /// <summary>The hold, 0..1.</summary>
-        public float Progress => Mathf.Clamp01(Held / Mathf.Max(0.01f, cfg.holdSeconds));
-        /// <summary>True while interact is being held at the altar.</summary>
-        public bool Holding => holding;
-        /// <summary>True once the hold completed (A chosen).</summary>
-        public bool Done { get; private set; }
 
         /// <summary>A new visit.</summary>
         public FinalAltar(FinalChoiceConfig c) { cfg = c ?? new FinalChoiceConfig(); }
@@ -182,24 +170,107 @@ namespace Nucleo.Gameplay
             Awake = true;
             return true;
         }
+    }
 
-        /// <summary>Advances the hold <paramref name="dt"/> s. <paramref name="held"/>: interact is down;
-        /// <paramref name="canHold"/>: the golem is at the altar, on the ground and free to kneel.</summary>
-        public AltarHoldEvent Tick(bool held, bool canHold, float dt)
+    /// <summary>What the choice screen did this frame.</summary>
+    public enum FinalChoiceEvent
+    {
+        /// <summary>Nothing new.</summary>
+        None,
+        /// <summary>It opened (the golem reached the awake altar, or pressed interact there after closing it).</summary>
+        Opened,
+        /// <summary>The highlighted option changed.</summary>
+        Moved,
+        /// <summary>Closed without choosing (Esc / pad B, walking away, leaving the altar).</summary>
+        Closed,
+        /// <summary>Interact held the whole time: <see cref="FinalChoiceMenu.Chosen"/> is the ending.</summary>
+        Confirmed,
+    }
+
+    /// <summary>One frame of input for the choice screen.</summary>
+    public struct FinalChoiceInput
+    {
+        /// <summary>Seconds since the last frame.</summary>
+        public float dt;
+        /// <summary>The golem stands at the awake altar, free (on the ground, no other screen open).</summary>
+        public bool atAltar;
+        /// <summary>Horizontal input (-1 left .. 1 right).</summary>
+        public float move;
+        /// <summary>Interact is down / went down this frame.</summary>
+        public bool interactHeld, interactPressed;
+        /// <summary>Back (Esc, pad east) went down this frame.</summary>
+        public bool cancel;
+    }
+
+    /// <summary>
+    /// The choice in N3 (design/narrativa/final.md § 1, rehecho 2026-12-07): at the awake altar the room dims and two
+    /// options show, laid out as the room is (the door of N2 on the left, the altar on the right): VOLVER (B) and SACRIFICIO
+    /// (A). A tap left or right highlights one; holding interact <see cref="FinalChoiceConfig.confirmSeconds"/> confirms it
+    /// (letting go drains the fill). Back, a direction held on past the tap, or leaving the altar closes it without choosing;
+    /// it opens again by pressing interact there, or by coming back after leaving. Walking out of the door chooses nothing.
+    /// Pure rules: ZoneGame.Final.cs feeds it and draws it.
+    /// </summary>
+    public sealed class FinalChoiceMenu
+    {
+        readonly FinalChoiceConfig cfg;
+        bool armed = true, needRelease;
+        int lastDir;
+        float walk;
+
+        /// <summary>A screen tuned by <paramref name="c"/>.</summary>
+        public FinalChoiceMenu(FinalChoiceConfig c) { cfg = c ?? new FinalChoiceConfig(); }
+
+        /// <summary>True while it shows.</summary>
+        public bool Open { get; private set; }
+        /// <summary>The highlighted option (A at first: the altar is what the golem walked up to).</summary>
+        public EndingChoice Selected { get; private set; } = EndingChoice.Sacrifice;
+        /// <summary>Seconds of the confirm fill.</summary>
+        public float Held { get; private set; }
+        /// <summary>The confirm fill, 0..1.</summary>
+        public float Progress => Mathf.Clamp01(Held / Mathf.Max(0.01f, cfg.confirmSeconds));
+        /// <summary>The ending confirmed (None until then; once set the screen is spent).</summary>
+        public EndingChoice Chosen { get; private set; } = EndingChoice.None;
+
+        /// <summary>The side of an option on screen and in the room: -1 left (VOLVER, the door), +1 right (SACRIFICIO, the
+        /// altar).</summary>
+        public static int Side(EndingChoice c) => c == EndingChoice.Survive ? -1 : 1;
+
+        /// <summary>Advances one frame.</summary>
+        public FinalChoiceEvent Tick(in FinalChoiceInput i)
         {
-            if (Done) return AltarHoldEvent.None;
-            if (!holding)
+            if (Chosen != EndingChoice.None) return FinalChoiceEvent.None;
+            int dir = i.move < -0.5f ? -1 : i.move > 0.5f ? 1 : 0;
+            if (!Open)
             {
-                if (!held || !canHold) return AltarHoldEvent.None;
-                holding = true; Held = 0f;
-                Awake = true; // holding at the altar means standing at it
-                return AltarHoldEvent.Started;
+                lastDir = dir;
+                if (!i.atAltar) { armed = true; return FinalChoiceEvent.None; }
+                if (!armed && !i.interactPressed) return FinalChoiceEvent.None;
+                Open = true; armed = false; Held = 0f; walk = 0f; Selected = EndingChoice.Sacrifice;
+                needRelease = i.interactHeld; // the press that opened it does not start the fill
+                return FinalChoiceEvent.Opened;
             }
-            if (!held || !canHold) { holding = false; Held = 0f; return AltarHoldEvent.Cancelled; }
-            Held += Mathf.Max(0f, dt);
-            if (Held >= cfg.holdSeconds - 1e-5f) { holding = false; Done = true; return AltarHoldEvent.Completed; }
-            return AltarHoldEvent.None;
+            if (i.cancel || !i.atAltar) return Close();
+            var ev = FinalChoiceEvent.None;
+            if (dir != 0 && dir != lastDir)
+            {
+                var want = dir < 0 ? EndingChoice.Survive : EndingChoice.Sacrifice;
+                walk = 0f;
+                if (want != Selected) { Selected = want; Held = 0f; ev = FinalChoiceEvent.Moved; }
+            }
+            else if (dir != 0) { walk += Mathf.Max(0f, i.dt); if (walk >= cfg.walkAwaySeconds) { lastDir = dir; return Close(); } }
+            else walk = 0f;
+            lastDir = dir;
+            if (needRelease) { if (!i.interactHeld) needRelease = false; return ev; }
+            if (i.interactHeld)
+            {
+                Held += Mathf.Max(0f, i.dt);
+                if (Held >= cfg.confirmSeconds - 1e-5f) { Chosen = Selected; Open = false; return FinalChoiceEvent.Confirmed; }
+            }
+            else Held = Mathf.Max(0f, Held - Mathf.Max(0f, i.dt) * cfg.confirmSeconds / Mathf.Max(0.01f, cfg.drainSeconds));
+            return ev;
         }
+
+        FinalChoiceEvent Close() { Open = false; Held = 0f; walk = 0f; needRelease = false; return FinalChoiceEvent.Closed; }
     }
 
     /// <summary>The parts of the ending, in order.</summary>
@@ -392,6 +463,22 @@ namespace Nucleo.Gameplay
                 s.edge.speaker = Resolve(s.edge.speaker, lookup);
                 for (int i = 0; i < (s.edge.lines?.Length ?? 0); i++) s.edge.lines[i] = Resolve(s.edge.lines[i], lookup);
             }
+            return s;
+        }
+
+        /// <summary>Suffix of a line's nameless variant (a run that never heard Orin say the golem's name, orin:presentado).</summary>
+        public const string AnonSuffix = ".anon";
+
+        /// <summary>A run without Orin's introduction: every line cue <c>loc:key</c> whose <c>key.anon</c> exists
+        /// (<paramref name="has"/>) is pointed at it, so no line says a name the player never heard. Call before
+        /// <see cref="Localize(StoryScript, Func{string, string})"/>. Returns <paramref name="s"/>.</summary>
+        public static StoryScript Anonymous(StoryScript s, Func<string, bool> has)
+        {
+            if (s == null || has == null) return s;
+            foreach (var shot in s.shots ?? Array.Empty<StoryShot>())
+                foreach (var c in shot?.cues ?? Array.Empty<StoryCue>())
+                    if (c != null && c.who == "line" && c.text != null && c.text.StartsWith(Prefix, StringComparison.Ordinal) && has(c.text.Substring(Prefix.Length) + AnonSuffix))
+                        c.text += AnonSuffix;
             return s;
         }
 

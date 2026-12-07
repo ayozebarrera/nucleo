@@ -54,6 +54,15 @@ namespace Nucleo.World
         public bool Seated;
         /// <summary>How he walks and stands (the defaults are his; shared with the villagers through HumanKit).</summary>
         public HumanGait Gait = HumanGait.Friend;
+        /// <summary>The ending's key-posed gestures (Resources/orin-anim.json), added over his posture; null: none.</summary>
+        public OrinAnim Anim;
+        /// <summary>He looks at the giant (false: his head is the clips' alone, e.g. when the giant is not in the vignette).</summary>
+        public bool Gaze = true;
+        static readonly OrinPose NoPose = new();
+
+        /// <summary>A vignette: he gets up (from his seat or a crouch) and stays standing whatever the giant does.</summary>
+        public void StandUp() { Seated = false; Crouch = false; waits = false; }
+        OrinPose P => Anim != null ? Anim.Current : NoPose;
 
         Transform body, hips, spine, neck, head, eyes, scarfTail, flameA, flameB;
         Limb armA, armB, legA, legB; // A: the -z side (camera side when facing +x), B: the +z side
@@ -320,6 +329,7 @@ namespace Nucleo.World
             float dt = Time.deltaTime;
             t += dt;
             if (body == null) return;
+            Anim?.Step(dt);
             Vector3 me = transform.position;
             float dx = LookAt.x - me.x, dist = Mathf.Abs(dx);
 
@@ -343,7 +353,7 @@ namespace Nucleo.World
             else if (!sitting && sitK < 0.5f) { if (Mathf.Abs(dx) > 0.35f) facing = Mathf.Sign(dx); }
             else if (sitK > 0.5f) facing = -1f;
             if (FaceOverride != 0f && WalkSpeed < 0.05f) facing = Mathf.Sign(FaceOverride);
-            yaw = Mathf.MoveTowardsAngle(yaw, YawFor(facing), dt * 240f);
+            yaw = Mathf.MoveTowardsAngle(yaw, YawFor(facing) + facing * P.yaw, dt * 240f);
 
             // Head: towards the giant's eyes, within what a neck can do (the rest of a sideways look turns the face to us).
             float dy = (LookAt.y + GiantEyeHeight) - (me.y + (sitK > 0.5f ? 1.15f : 1.6f));
@@ -351,6 +361,7 @@ namespace Nucleo.World
             float wantPitch = Mathf.Clamp(Mathf.Atan2(dy, Mathf.Max(0.6f, dist)) * Mathf.Rad2Deg, -20f, 40f);
             float wantYaw = giantInFront ? 0f : 55f; // behind him: glance back over the camera-side shoulder
             if (dist > 9f) { wantPitch = sitK > 0.5f ? -18f : -5f; wantYaw = sitK > 0.5f ? 0f : 15f; } // far: watch the fire
+            if (!Gaze) { wantPitch = 0f; wantYaw = 0f; }
             headPitch = Mathf.Lerp(headPitch, wantPitch, 1f - Mathf.Exp(-dt * 5f));
             headYaw = Mathf.Lerp(headYaw, wantYaw, 1f - Mathf.Exp(-dt * 4f));
 
@@ -361,7 +372,7 @@ namespace Nucleo.World
 
             // Blink every few seconds.
             if (t > blinkAt) blinkAt = t + 2.2f + Mathf.Abs(Mathf.Sin(t * 12.9898f)) * 3f;
-            float blink = t > blinkAt - 0.12f ? 0.1f : 1f;
+            float blink = Mathf.Min(t > blinkAt - 0.12f ? 0.1f : 1f, 1f - 0.9f * Mathf.Clamp01(P.eyes));
             eyes.localScale = new Vector3(1f, blink, 1f);
 
             if (flameA != null)
@@ -397,8 +408,8 @@ namespace Nucleo.World
 
             float hipY = Mathf.Lerp(sHipY, cHipY, k);
             float hipX = Mathf.Lerp(StandForward, 0f, k);
-            float lean = Mathf.Lerp(sLean, cLean, k) - 22f * rise;
-            hips.localPosition = new Vector3(hipX, hipY, 0f);
+            float lean = Mathf.Lerp(sLean, cLean, k) - 22f * rise + P.lean;
+            hips.localPosition = new Vector3(hipX, hipY + P.hip, 0f);
             hips.localRotation = Quaternion.Euler(Mathf.Lerp(hipRoll, 0f, k), 0, 0);
             spine.localRotation = Quaternion.Euler(Mathf.Lerp(-hipRoll * 0.6f, 0f, k), 0, lean);
             spine.localScale = new Vector3(1f, 1f + 0.012f * breath, 1f + 0.015f * breath);
@@ -432,16 +443,19 @@ namespace Nucleo.World
                 if (aNear) { upA = Mathf.Lerp(upA, 84f, r); elA = Mathf.Lerp(elA, 10f, r); }
                 else { upB = Mathf.Lerp(upB, 84f, r); elB = Mathf.Lerp(elB, 10f, r); }
             }
+            if (aNear) { upA += P.nearUp; elA += P.nearElbow; upB += P.farUp; elB += P.farElbow; }
+            else { upB += P.nearUp; elB += P.nearElbow; upA += P.farUp; elA += P.farElbow; }
             SetLimb(armA, upA, elA, 7f);
             SetLimb(armB, upB, elB, 7f);
 
             // Nods while talking (two dips at the start of each line), plus the gaze.
             float nod = Talking ? -9f * Mathf.Max(0f, Mathf.Sin(Mathf.Clamp(gestureT, 0f, 1.4f) * Mathf.PI * 2f / 0.7f)) : 0f;
-            float pitch = headPitch + nod;
+            float pitch = headPitch + nod + P.headPitch;
             // The look is shared by neck and head; a lean of the spine is compensated so the gaze holds.
             float comp = -lean;
-            neck.localRotation = Quaternion.Euler(0, headYaw * 0.4f, (pitch + comp) * 0.4f);
-            head.localRotation = Quaternion.Euler(0, headYaw * 0.6f, (pitch + comp) * 0.6f);
+            float hy = headYaw + P.headYaw;
+            neck.localRotation = Quaternion.Euler(0, hy * 0.4f, (pitch + comp) * 0.4f);
+            head.localRotation = Quaternion.Euler(0, hy * 0.6f, (pitch + comp) * 0.6f);
 
             // Scarf tail lags and sways.
             if (scarfTail != null)

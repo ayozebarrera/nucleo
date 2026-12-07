@@ -1,0 +1,484 @@
+{
+ "_doc": "Orin's key poses and clips for the ending's vignettes (design/narrativa/final.md, 2026-12-07). A pose is added over his posture (standing / seated / crouched): lean (deg, + back), hip (m), near/far arm swing and elbow (deg; the near arm is the camera side), head pitch (+ up) and yaw, yaw (deg turned away from his facing: -122 shows his back) and eyes (0 open .. 1 closed). Clips: keys t / pose / ease as golem-anim.json; '@' is the pose showing when the clip starts, '' his own posture.",
+ "poses": [
+  {
+   "name": "backTurned",
+   "pose": {
+    "yaw": -122,
+    "headPitch": 4
+   }
+  },
+  {
+   "name": "turnHalf",
+   "pose": {
+    "yaw": -58,
+    "headPitch": -6,
+    "headYaw": -10
+   }
+  },
+  {
+   "name": "lookDown",
+   "pose": {
+    "headPitch": -24,
+    "lean": 4,
+    "nearUp": 4,
+    "farUp": 4
+   }
+  },
+  {
+   "name": "reachShy",
+   "pose": {
+    "nearUp": 50,
+    "nearElbow": -46,
+    "lean": -10,
+    "headPitch": -6
+   }
+  },
+  {
+   "name": "reachShyStop",
+   "pose": {
+    "nearUp": 42,
+    "nearElbow": -40,
+    "lean": -8,
+    "headPitch": -10
+   }
+  },
+  {
+   "name": "reachShyStill",
+   "pose": {
+    "nearUp": 44,
+    "nearElbow": -38,
+    "lean": -9,
+    "headPitch": -12,
+    "eyes": 0.3
+   }
+  },
+  {
+   "name": "wipe1",
+   "pose": {
+    "nearUp": 58,
+    "nearElbow": 72,
+    "headPitch": -16,
+    "lean": -6,
+    "headYaw": -6
+   }
+  },
+  {
+   "name": "wipe2",
+   "pose": {
+    "nearUp": 52,
+    "nearElbow": 84,
+    "headPitch": -12,
+    "lean": -5,
+    "headYaw": 6
+   }
+  },
+  {
+   "name": "slump",
+   "pose": {
+    "lean": -10,
+    "headPitch": -14,
+    "nearUp": -6,
+    "farUp": -6
+   }
+  },
+  {
+   "name": "touchCord",
+   "pose": {
+    "nearUp": 98,
+    "nearElbow": -6,
+    "headPitch": 14,
+    "lean": 3
+   }
+  },
+  {
+   "name": "touchCord2",
+   "pose": {
+    "nearUp": 92,
+    "nearElbow": 6,
+    "headPitch": 10,
+    "lean": 2,
+    "headYaw": -8
+   }
+  },
+  {
+   "name": "leanBackOpen",
+   "pose": {
+    "lean": 14,
+    "headPitch": 10,
+    "nearUp": -14,
+    "farUp": -14,
+    "nearElbow": -20,
+    "farElbow": -20
+   }
+  },
+  {
+   "name": "leanBack",
+   "pose": {
+    "lean": 16,
+    "headPitch": 16,
+    "nearUp": -16,
+    "farUp": -16,
+    "nearElbow": -24,
+    "farElbow": -24,
+    "eyes": 1
+   }
+  },
+  {
+   "name": "startle",
+   "pose": {
+    "lean": 8,
+    "headPitch": 10
+   }
+  },
+  {
+   "name": "halt",
+   "pose": {
+    "lean": 5,
+    "nearUp": 26,
+    "nearElbow": 34,
+    "headPitch": 6
+   }
+  },
+  {
+   "name": "haltSettle",
+   "pose": {
+    "lean": 2,
+    "nearUp": 12,
+    "nearElbow": 18,
+    "headPitch": 4
+   }
+  },
+  {
+   "name": "exhale1",
+   "pose": {
+    "lean": -8,
+    "hip": -0.03,
+    "headPitch": -12,
+    "nearUp": -6,
+    "farUp": -6
+   }
+  },
+  {
+   "name": "exhale2",
+   "pose": {
+    "lean": 1,
+    "headPitch": 4,
+    "headYaw": 4
+   }
+  },
+  {
+   "name": "chestPress",
+   "pose": {
+    "lean": -5,
+    "headPitch": -4,
+    "eyes": 0.5
+   }
+  },
+  {
+   "name": "pat1",
+   "pose": {
+    "lean": -20,
+    "nearUp": 10,
+    "nearElbow": -52,
+    "headPitch": -6,
+    "headYaw": 10
+   }
+  },
+  {
+   "name": "pat2",
+   "pose": {
+    "lean": -17,
+    "nearUp": 24,
+    "nearElbow": -44,
+    "headPitch": -4,
+    "headYaw": 10
+   }
+  },
+  {
+   "name": "sitClose",
+   "pose": {
+    "lean": 4,
+    "headPitch": 6,
+    "headYaw": 8
+   }
+  }
+ ],
+ "clips": [
+  {
+   "name": "backTurned",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.05,
+     "pose": "backTurned",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.1,
+     "pose": "backTurned",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "turnLookDown",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.0,
+     "pose": "turnHalf",
+     "ease": "inOut"
+    },
+    {
+     "t": 2.0,
+     "pose": "lookDown",
+     "ease": "out"
+    }
+   ]
+  },
+  {
+   "name": "reachShy",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.3,
+     "pose": "reachShy",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.9,
+     "pose": "reachShyStop",
+     "ease": "out"
+    },
+    {
+     "t": 3.2,
+     "pose": "reachShyStill",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "wipeFace",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.6,
+     "pose": "wipe1",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.95,
+     "pose": "wipe2",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.3,
+     "pose": "wipe1",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.65,
+     "pose": "wipe2",
+     "ease": "inOut"
+    },
+    {
+     "t": 2.6,
+     "pose": "slump",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "touchCord",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.9,
+     "pose": "touchCord",
+     "ease": "inOut"
+    },
+    {
+     "t": 2.6,
+     "pose": "touchCord2",
+     "ease": "inOut"
+    },
+    {
+     "t": 4.2,
+     "pose": "touchCord",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "leanBack",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.4,
+     "pose": "leanBackOpen",
+     "ease": "inOut"
+    },
+    {
+     "t": 2.8,
+     "pose": "leanBack",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "halt",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.22,
+     "pose": "halt",
+     "ease": "out"
+    },
+    {
+     "t": 1.0,
+     "pose": "haltSettle",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "startle",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.18,
+     "pose": "startle",
+     "ease": "out"
+    },
+    {
+     "t": 0.6,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "exhale",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.8,
+     "pose": "exhale1",
+     "ease": "inOut"
+    },
+    {
+     "t": 2.0,
+     "pose": "exhale2",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "chestPress",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.0,
+     "pose": "chestPress",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "pat",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.45,
+     "pose": "pat1",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.65,
+     "pose": "pat2",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.85,
+     "pose": "pat1",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.05,
+     "pose": "pat2",
+     "ease": "inOut"
+    },
+    {
+     "t": 1.25,
+     "pose": "pat1",
+     "ease": "inOut"
+    },
+    {
+     "t": 2.0,
+     "pose": "sitClose",
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "rest",
+   "keys": [
+    {
+     "t": 0,
+     "pose": "@",
+     "ease": "inOut"
+    },
+    {
+     "t": 0.6,
+     "pose": "",
+     "ease": "inOut"
+    }
+   ]
+  }
+ ]
+}

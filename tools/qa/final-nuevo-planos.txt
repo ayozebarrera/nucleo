@@ -1,0 +1,7 @@
+# The ending remade (design/narrativa/final.md, 2026-12-07): the choice in N3 and both endings whole, hero hidden and muted.
+# tools/qa/golem-anim.sh --plan tools/qa/final-nuevo-planos.txt --tag antes|despues --out Builds/final-nuevo
+# eleccion: walk to the awake altar; the choice opens; at 6.5 s VOLVER is picked, at 8 s SACRIFICIO, held from 9 s (A).
+eleccion|N3|@R|0.5|17|-nucleoAt 9,2 -nucleoPilot fin-a -nucleoChoicePick b@6.5,a@8 -nucleoAltarHold 9
+eleccion-b|N3|@R|0.5|12|-nucleoAt 9,2 -nucleoPilot fin-a -nucleoChoicePick b@6.5 -nucleoAltarHold 7.5
+final-a|N3|@R|0.2|62|-nucleoEnding a
+final-b|N3|@R|0.2|52|-nucleoEnding b

@@ -51,6 +51,8 @@ namespace Nucleo.World
         public static readonly Color Danger = Hex("e86f7c");
         /// <summary>Teal used for "on" states.</summary>
         public static readonly Color Teal = Hex("4fd0c4");
+        /// <summary>The core's lilac (NucleoPalette.Corrupt) and its white-lilac light: only the ending's SACRIFICIO.</summary>
+        public static readonly Color Lilac = Hex("f29be6"), LilacLight = Hex("ffd6f7");
         /// <summary>Near-black outline.</summary>
         public static readonly Color Ink = Hex("0b0e0d");
 

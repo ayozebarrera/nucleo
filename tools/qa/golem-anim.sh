@@ -6,6 +6,7 @@
 #
 # Usage: tools/qa/golem-anim.sh --tag antes|despues [--app <Nucleo.app>] [--only a,b] [--plan <file>]
 #        tools/qa/golem-anim.sh --compare antes despues [--only a,b] [--cropx <left px of the 960 px window, default 480>]
+# --out <repo-relative dir> writes the videos there instead (e.g. production/qa/evidence/final-nuevo).
 # Plan lines: name|room|keys|from (s)|seconds|extra args   (keys: comma list or @G/@B/... as in trailer.sh)
 # Videos go to production/qa/evidence/golem-anim/<tag>-<name>.mp4 and comparar-<name>.mp4; frames to Builds/golem-anim
 # (deleted after encoding). Emits files only; it never judges them.
@@ -15,7 +16,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APP="$ROOT/Builds/macOS-test/Nucleo.app"; PLAN="$ROOT/tools/qa/golem-anim-planos.txt"; TAG=""; ONLY=""; CMP=(); CX=480
 OUT="$ROOT/production/qa/evidence/golem-anim"; FF=/opt/homebrew/bin/ffmpeg
 while [[ $# -gt 0 ]]; do case "$1" in
-  --app) APP="$2"; shift;; --tag) TAG="$2"; shift;; --only) ONLY="$2"; shift;; --plan) PLAN="$2"; shift;; --cropx) CX="$2"; shift;;
+  --app) APP="$2"; shift;; --tag) TAG="$2"; shift;; --only) ONLY="$2"; shift;; --plan) PLAN="$2"; shift;; --cropx) CX="$2"; shift;; --out) OUT="$ROOT/$2"; shift;;
   --compare) CMP=("$2" "$3"); shift 2;;
   *) echo "unknown argument $1" >&2; exit 1;;
 esac; shift; done

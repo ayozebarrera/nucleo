@@ -2493,24 +2493,46 @@ namespace Nucleo.World
         /// room's own: the green dusk of the village).</summary>
         public void StoryLight(string preset)
         {
+            StoryLightOf(preset, out var sun, out float si, out var fog);
+            sunLight.color = sun; sunLight.intensity = si;
+            Shader.SetGlobalVector("_NucleoFogColor", fog.linear);
+        }
+
+        /// <summary>The light of a story shot part way (<paramref name="k"/> 0..1) from preset <paramref name="from"/> to
+        /// <paramref name="to"/>: the light changing within a vignette (final.md, B6).</summary>
+        public void StoryLightBlend(string from, string to, float k)
+        {
+            StoryLightOf(from, out var s0, out float i0, out var f0);
+            StoryLightOf(to, out var s1, out float i1, out var f1);
+            sunLight.color = Color.Lerp(s0, s1, k); sunLight.intensity = Mathf.Lerp(i0, i1, k);
+            Shader.SetGlobalVector("_NucleoFogColor", Color.Lerp(f0, f1, k).linear);
+        }
+
+        void StoryLightOf(string preset, out Color sunC, out float si, out Color fogC)
+        {
             var bd = kit.biome;
             string sun = bd != null ? bd.sun : "fff1d6", fog = bd != null ? bd.fog : "5fb3a3";
-            float si = bd != null ? bd.sunIntensity : 1.2f;
+            si = bd != null ? bd.sunIntensity : 1.2f;
             switch (preset)
             {
                 case "noche": sun = "9fb4e8"; si = 0.55f; fog = "17434a"; break;
                 case "atardecer": sun = "f2a05c"; si = 1.0f; break;
                 case "hora-azul": sun = "7dc0e8"; si = 0.62f; fog = "17434a"; break;
                 case "alba": sun = "ffcf8a"; si = 1.5f; break; // the ending: warm first light, the room's own haze
+                case "apagado": sun = "3f5a8c"; si = 0.3f; fog = "0f2b2e"; break; // ending B: the camp goes dark round two lights
             }
-            sunLight.color = Hex(sun); sunLight.intensity = si;
-            Shader.SetGlobalVector("_NucleoFogColor", Hex(fog).linear);
+            sunC = Hex(sun); fogC = Hex(fog);
         }
+
+        /// <summary>The golem's own amber (f5b45c), the colour of his core outside the ending.</summary>
+        public static readonly Color CoreAmber = new(0.961f, 0.706f, 0.361f);
+        /// <summary>The core's colour in the vignettes (A1 eases it from amber to white).</summary>
+        public Color StoryCoreTint = CoreAmber;
 
         /// <summary>The golem's core and cracks a step brighter (0 normal .. 1 bright), for the scene.</summary>
         public void CoreGlow(float k)
         {
-            coreMat.SetColor("_Emission", Hex("f5b45c") * (0.9f + 1.6f * Mathf.Clamp01(k)));
+            coreMat.SetColor("_Emission", StoryCoreTint * (0.9f + 1.6f * Mathf.Clamp01(k)));
             giant.SceneGlow = Mathf.Clamp01(k) * 0.8f;
         }
 
@@ -2547,7 +2569,10 @@ namespace Nucleo.World
             story = gameObject.AddComponent<PrologueStory>();
             giant.InputLocked = false; sceneLock = false;
             var data = choice == EndingChoice.Survive ? endingBData : endingData;
-            var script = StoryText.Localize(StoryScript.FromJson(data != null ? data.text : null), Loc.T);
+            var raw = StoryScript.FromJson(data != null ? data.text : null);
+            // a run that reached N3 without Orin's introduction: the lines that name the golem have nameless variants
+            if (!Orin.Introduced(state)) StoryText.Anonymous(raw, k => Loc.Or(k, null) != null);
+            var script = StoryText.Localize(raw, Loc.T);
             script.speaker = Orin.Label(state, script.speaker); // a run that never heard his name: no name in the ending either
             if (!Cinema.Shown) Cinema = new Letterbox(script.letterbox); // already in when the choice was made in play
             story.Init(this, script, false, EndingSceneEnded);
@@ -2557,7 +2582,8 @@ namespace Nucleo.World
         void EndingSceneEnded(bool skipped)
         {
             Debug.Log($"[Final] scene {(skipped ? "skipped" : "watched")} t={ShotClock:F2}");
-            giant.ScriptInput = null; giant.SceneCurl = -1f; giant.SceneGlow = 0f;
+            giant.ScriptInput = null; giant.SceneCurl = -1f; giant.SceneGlow = 0f; giant.ScenePoseEnd();
+            StoryCoreTint = CoreAmber;
             CoreGlow(0f);
             if (story != null) { Destroy(story); story = null; }
             if (ending != null && ending.Fire(EndingEvent.SceneEnded)) BeginCredits();
@@ -2848,7 +2874,7 @@ namespace Nucleo.World
             // After the pause the golem is locked only if something that locks it is still open (Esc used to close the
             // vetas screen AND open the pause in the same frame; the pause then restored a stale lock: stuck golem).
             if (pauseUnlockFrame >= 0 && frames >= pauseUnlockFrame) { giant.InputLocked = lockBeforePause && (vetaScreen.Open || rootScreen.Open || shopScreen.Open || talking != null || abilityPanel.Open || title.Open || sceneLock); pauseUnlockFrame = -1; }
-            bool escUsedByScreen = (vetaScreen.Open || rootScreen.Open || shopScreen.Open || mapClosedFrame == frames) && !paused; // Esc closes the vetas screen (or the map); it does not also open the pause
+            bool escUsedByScreen = (vetaScreen.Open || rootScreen.Open || shopScreen.Open || FinalChoiceOpen || mapClosedFrame == frames) && !paused; // Esc closes the vetas screen (or the map); it does not also open the pause
             if (options.Open) options.HandleInput(); // the Options screen over the pause takes the input (Esc closes it, not the pause)
             else if (!escUsedByScreen && ControlKeys.Pressed(GameAction.Pause)) SetPaused(!paused);
             else if (paused) PauseChoose(pauseMenu.HandleInput());
@@ -3213,6 +3239,7 @@ namespace Nucleo.World
             if (shopScreen.Open) shopScreen.Draw(shop, vetaCatalog, state);
             if (showMap) InvTour();
             if (showMap) mapScreen.Draw(zone, state, room.Def.id, room.transform.InverseTransformPoint(giant.transform.position), loadout != null && loadout.Modifiers().mapSecrets, vetaCatalog, zones, abilityCatalog);
+            DrawFinalChoice(); // N3: the choice over the dimmed room (ZoneGame.Final.cs)
             if (talking != null) { PixelUi.Begin(); DrawDialogue(PixelUi.Width, PixelUi.Height); PixelUi.End(); }
             if (abilityPanel.Open) abilityPanel.Draw();
             if (options.Open) options.Draw();
