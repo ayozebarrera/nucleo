@@ -79,6 +79,9 @@ namespace Nucleo.World
         readonly List<(Material m, float at, float to)> lampsOn = new();
         readonly List<(Material m, float at, Color emis, Color[] ramp)> windowsOn = new();
         readonly List<(Transform t, float at, bool motes)> rootsClear = new();
+        /// <summary>The sky's colours easing within a shot (A5: night to dawn; B4: to grey stone).</summary>
+        readonly List<(Material m, string prop, Color from, Color to)> skyMats = new();
+        float skyT = 1f, skySecs = 3f;
         static OrinAnimConfig orinCfg;
         static OrinAnimConfig OrinCfg => orinCfg ??= OrinAnimConfig.FromJson(Resources.Load<TextAsset>("orin-anim")?.text);
 
@@ -211,7 +214,7 @@ namespace Nucleo.World
             Debug.Log($"[Recorrido] sala {id} t={t:F2}");
             friend = null; friendT = null; friendLantern = null; still = null; composed = -1; moonBeam = null;
             altarGlow = null; altarStone = null; links.Clear(); humans.Clear(); stoneMats.Clear(); swaying.Clear(); lampsOut.Clear();
-            windowsOut.Clear(); climbing.Clear(); lampsOn.Clear(); windowsOn.Clear(); rootsClear.Clear(); drain = drainWant = 0f; Shader.SetGlobalFloat("_NucleoStoryDrain", 0f);
+            windowsOut.Clear(); climbing.Clear(); lampsOn.Clear(); windowsOn.Clear(); rootsClear.Clear(); skyMats.Clear(); skyT = 1f; drain = drainWant = 0f; Shader.SetGlobalFloat("_NucleoStoryDrain", 0f);
             bars = null;
             foreach (var e in room.Entities) if (e is CellBarsEntity b) bars = b;
             // the camp's own friend steps out of the vignettes: the friend of each one is placed in its pose
@@ -459,7 +462,9 @@ namespace Nucleo.World
                     break;
                 case "room":
                     if (c.what == "corrupt") game.EndingCorrupt();
-                    else if (c.what == "wave") game.EndingWave(c.x, c.value > 0f ? c.value : 30f);
+                    else if (c.what == "wave") game.EndingWave(c.x, c.value > 0f ? c.value : 30f, c.text == "motes");
+                    else if (c.what == "sky") SkyTo(c.text, c.x > 0f ? c.x : 3f); // text: top,high,low,horizon[,shade,body,lit]
+                    else if (c.what == "moon-set") SkyNight(false);
                     else if (c.what == "lamps-out") LampsOut(timeline.Start(shot) + c.at, c.value > 0f ? c.value : 4f);
                     else if (c.what == "grey") drainWant = Mathf.Clamp01(c.value);
                     else if (c.what == "roots-climb") RootsClimb(timeline.Start(shot) + c.at, c.value > 0f ? c.value : 4f);
@@ -687,6 +692,40 @@ namespace Nucleo.World
             lampsOut.Clear(); windowsOut.Clear();
         }
 
+        /// <summary>Eases the room's sky gradient (and its clouds, given three more) to the palette colours in
+        /// <paramref name="hexes"/> ("top,high,low,horizon[,cloudShade,cloudBody,cloudLit]") over
+        /// <paramref name="seconds"/>: the morning coming up over the healed village (A5), the grey over the lost one (B4).
+        /// Each renderer gets its own material copy, so the room's shared sky is untouched for play.</summary>
+        void SkyTo(string hexes, float seconds)
+        {
+            skyMats.Clear();
+            var h = (hexes ?? "").Split(',');
+            void Ease(Transform tr, string[] props, int from)
+            {
+                if (tr == null) return;
+                foreach (var r in tr.GetComponentsInChildren<Renderer>(true))
+                {
+                    var m = r.material;
+                    for (int i = 0; i < props.Length && from + i < h.Length; i++)
+                        if (m.HasProperty(props[i])) skyMats.Add((m, props[i], m.GetColor(props[i]), NucleoPalette.Hex(h[from + i].Trim())));
+                }
+            }
+            Ease(FindDeep(room.transform, "SkyGradient"), new[] { "_SkyTop", "_SkyHigh", "_SkyLow", "_SkyHorizon" }, 0);
+            if (h.Length >= 7)
+                foreach (var r in room.GetComponentsInChildren<SkyDrift>(true)) Ease(r.transform, new[] { "_CloudShade", "_CloudBody", "_CloudLit" }, 4);
+            skyT = 0f; skySecs = Mathf.Max(0.05f, seconds);
+        }
+
+        /// <summary>Shows or hides the night's moon and stars (the dawn has set them).</summary>
+        void SkyNight(bool on)
+        {
+            foreach (var n in new[] { "Moon", "Stars", "MoonGlow" })
+            {
+                var t = FindDeep(room.transform, n);
+                if (t != null) t.gameObject.SetActive(on);
+            }
+        }
+
         /// <summary>Ending A in the village (A5): the grey roots on the houses come apart into motes, left to right, over
         /// <paramref name="seconds"/> from scene time <paramref name="from"/>.</summary>
         void RootsClear(float from, float seconds)
@@ -813,6 +852,16 @@ namespace Nucleo.World
             if (coreT < 1f) { coreT = Mathf.Min(1f, coreT + dt / coreSecs); game.StoryCoreTint = Color.Lerp(coreFrom, coreTo, Mathf.SmoothStep(0f, 1f, coreT)); }
             if (coreBaseWant >= 0f) coreBase = Mathf.MoveTowards(coreBase, coreBaseWant, dt / Mathf.Max(0.05f, coreSecs));
             // the room's light easing to another preset (B6: the camp goes dark round the two lights)
+            if (skyT < 1f && skyMats.Count > 0)
+            {
+                skyT = Mathf.Min(1f, skyT + dt / skySecs);
+                float k = Mathf.SmoothStep(0f, 1f, skyT);
+                for (int i = 0; i < skyMats.Count; i++)
+                {
+                    var (m, prop, from, to) = skyMats[i];
+                    if (m != null) m.SetColor(prop, Color.Lerp(from, to, k));
+                }
+            }
             if (lightT < 1f) { lightT = Mathf.Min(1f, lightT + dt / Mathf.Max(0.05f, lightSecs)); game.StoryLightBlend(lightFrom, lightTo, Mathf.SmoothStep(0f, 1f, lightT)); }
             foreach (var (m, at, to) in lampsOn)
             {

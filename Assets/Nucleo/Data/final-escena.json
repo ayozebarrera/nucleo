@@ -206,7 +206,7 @@
      "what": "wave",
      "x": 20.5,
      "value": 40,
-     "text": ""
+     "text": "motes"
     },
     {
      "at": 0.5,
@@ -315,7 +315,7 @@
      "what": "wave",
      "x": 28,
      "value": 40,
-     "text": ""
+     "text": "motes"
     },
     {
      "at": 0.3,
@@ -486,9 +486,9 @@
      "who": "room",
      "id": "",
      "what": "wave",
-     "x": 78,
+     "x": 40,
      "value": 95,
-     "text": ""
+     "text": "motes"
     },
     {
      "at": 0.9,
@@ -500,12 +500,30 @@
      "text": ""
     },
     {
-     "at": 1.0,
+     "at": 0.8,
+     "who": "room",
+     "id": "",
+     "what": "sky",
+     "x": 3.2,
+     "value": 0,
+     "text": "5aa9de,a2d4ef,f2d27a,f5b45c,a6784b,e89ab0,f2d27a"
+    },
+    {
+     "at": 2.2,
+     "who": "room",
+     "id": "",
+     "what": "moon-set",
+     "x": 0.0,
+     "value": 0.0,
+     "text": ""
+    },
+    {
+     "at": 0.8,
      "who": "light",
      "id": "",
-     "what": "alba",
+     "what": "amanecer",
      "x": 0.0,
-     "value": 2.0,
+     "value": 3.0,
      "text": ""
     }
    ]

@@ -68,6 +68,8 @@ Diferencias con el prólogo:
   `gestureSeconds`, `dim`, `highlightBoost`, colores de altar y puerta). QA: `-nucleoChoicePick b@6.5,a@8` (marca esas
   opciones a esos segundos) y `-nucleoAltarHold <s>` (mantiene interactuar desde ese segundo).
 
+Las olas del final (A2, A3, A5) no usan el golpe de purificar (anillo y polvo blanco): sueltan motas de la paleta (`f2d27a`, `ffd6f7`, `fffbe3`).
+
 ### Nada flota
 
 Las raíces grises de N3 (`FinalAltarLook`) **nacen de la roca**: la mitad tumbadas por el suelo con la base hundida
@@ -98,14 +100,14 @@ mueve en cada una:
 | A2 · La ola | N3 | 6 s | La ola sale del altar; las raíces se deshacen en motas desde la punta; vuelve la luz; el núcleo se apaga: piedra con su musgo. | — |
 | A3 · Arriba | G1 | 5 s | Orin de espaldas junto al farol; el color baja; se gira despacio y mira abajo. | final.line.1 |
 | A4 · El altar late | G1 | 5 s | El altar late con la luz de Musgo; Orin arrodillado acerca la mano y se para sin tocarlo. | final.line.2 |
-| A5 · El pueblo | P2 | 6 s | La luz llega; las raíces de las fachadas se deshacen; los faroles y ventanas se encienden uno a uno. | — |
+| A5 · El pueblo | P2 | 6 s | Amanece: el cielo pasa de la noche a azul claro con horizonte dorado y nubes rosas (cue `room sky`), la luna y las estrellas se ponen (`moon-set`), luz y bruma cálidas (`amanecer`); las raíces de las fachadas se deshacen en motas; los faroles y ventanas se encienden uno a uno. | — |
 | A6 · Su sitio | G1 | 5 s | Orin sentado junto al sitio de Musgo, vacío y con hierba; se seca la cara con la manga. | final.a.free |
 | A7 · Los dibujos | G1 | 5 s | Orin pasa los dedos por los dibujos de la cuerda, andando despacio a lo largo. | final.chose |
 | A8 · Compañía | G1 | 6 s | Orin sentado, la espalda en el altar que late; se recuesta y cierra los ojos. | final.a.end |
 | B1 · La espalda | N3 | 5 s | Musgo anda hacia la luz ámbar de la puerta; detrás, el altar se apaga y las raíces del suelo avanzan. | — |
 | B2 · Llega | G1 | 6 s | Musgo entra en el campamento; Orin se levanta de un salto, se acerca y se para a medio paso. | final.b.back |
 | B3 · Lo mira | G1 | 5 s | Musgo baja la cabeza, el núcleo late despacio; Orin suelta el aire y sonríe a medias. | final.b.see |
-| B4 · El pueblo | P2 | 6 s | Raíces grises suben por las fachadas; los faroles se apagan uno a uno. | — |
+| B4 · El pueblo | P2 | 6 s | No amanece: gris casi total, el cielo va a piedra gris y la luz se apaga con los faroles (`apagado`); la luna sigue; raíces grises suben por las fachadas; los faroles se apagan uno a uno. A5 y B4 deben leerse opuestos de un vistazo. | — |
 | B5 · Tu pecho | G1 | 5 s | La mano de Orin en el pecho de Musgo, que la mira; el núcleo late bajo ella. | final.b.respect |
 | B6 · Dos luces | G1 | 7 s | Orin, sentado, da palmadas en el suelo; Musgo se acerca y se sienta; el campamento se apaga y quedan el farol y el núcleo. | final.b.place |
 

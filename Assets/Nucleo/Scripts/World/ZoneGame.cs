@@ -2519,6 +2519,7 @@ namespace Nucleo.World
                 case "atardecer": sun = "f2a05c"; si = 1.0f; break;
                 case "hora-azul": sun = "7dc0e8"; si = 0.62f; fog = "17434a"; break;
                 case "alba": sun = "ffcf8a"; si = 1.5f; break; // the ending: warm first light, the room's own haze
+                case "amanecer": sun = "f2d27a"; si = 1.7f; fog = "c99e68"; break; // ending A in the village: the morning, warm haze
                 case "apagado": sun = "3f5a8c"; si = 0.3f; fog = "0f2b2e"; break; // ending B: the camp goes dark round two lights
             }
             sunC = Hex(sun); fogC = Hex(fog);
@@ -2638,13 +2639,18 @@ namespace Nucleo.World
 
         /// <summary>The ending: a purification wave from room x <paramref name="x"/> (at the floor) reaching
         /// <paramref name="radius"/> metres, with the flash of the slam.</summary>
-        public void EndingWave(float x, float radius)
+        static readonly Color[] EndingMotes = { Nucleo.Rendering.NucleoPalette.Hex("f2d27a"), Nucleo.Rendering.NucleoPalette.Hex("ffd6f7"), Nucleo.Rendering.NucleoPalette.Hex("fffbe3") };
+
+        /// <param name="motesOnly">The ending's waves: palette motes rising from the ground instead of the purify slam's
+        /// ring and dust (final.md, "Viñetas vivas").</param>
+        public void EndingWave(float x, float radius, bool motesOnly = false)
         {
             var g = room.Grid; int cx = Mathf.Clamp(Mathf.FloorToInt(x), 0, g.W - 1);
             float y = 1f;
             for (int cy = g.H - 1; cy >= 0; cy--) if (SolidCell(g.At(cx, cy)) && cy + 1 < g.H && !SolidCell(g.At(cx, cy + 1))) { y = cy + 1.5f; break; }
             var p = room.transform.TransformPoint(new Vector3(x, y, 0f));
             field.Strike(p, Time.time, radius);
+            if (motesOnly) { Fx.Motes(new Bounds(p + Vector3.up * 0.8f, new Vector3(5f, 1.6f, 0.4f)), 26, EndingMotes, -1.2f, 77, 1.4f, 1.8f); return; }
             Fx.Play("purify-slam", p, 1f, false, -1.0f, 2f, 10);
             Shake(0.2f);
         }

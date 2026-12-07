@@ -59,7 +59,7 @@ A = dict(HEAD, music="ending_theme", shots=[
          [actor("giant", 19.55, 1, "kneel")],
          cues=[cue(0, "room", "corrupt"), cue(0, "altar", "wake"), cue(0, "altar", "lean", value=2.5),
                cue(0, "giant", "core", 0.05, 1.0, "fffbe3"),
-               cue(0.5, "room", "wave", 20.5, 40), cue(0.5, "sound", "play", 20.5, 0.9, "purify_slam"),
+               cue(0.5, "room", "wave", 20.5, 40, "motes"), cue(0.5, "sound", "play", 20.5, 0.9, "purify_slam"),
                cue(0.9, "altar", "clear"), cue(1.0, "light", "alba", value=1.8),
                cue(2.2, "giant", "core", 2.6, 0.0, "f5b45c")]),
     gap("A2b"),
@@ -68,7 +68,7 @@ A = dict(HEAD, music="ending_theme", shots=[
     shot("A3-color", "G1", 5, cam(16.7, 4.5, 20, 0.6),
          [actor("friend", 16.4, 1, "stand", "lantern-ground")],
          cues=[cue(0, "room", "corrupt"), cue(0, "friend", "play", value=1, text="backTurned"),
-               cue(0.3, "room", "wave", 28, 40), cue(0.3, "sound", "play", 28, 0.4, "purify_slam"),
+               cue(0.3, "room", "wave", 28, 40, "motes"), cue(0.3, "sound", "play", 28, 0.4, "purify_slam"),
                cue(1.7, "friend", "play", value=1, text="turnLookDown"), line("final.line.1", 0.4)], light="alba"),
     gap("A3b"),
     # A4 G1, close: the camp's altar beats with Musgo's light; Orin kneels and brings his hand near, never touching
@@ -80,8 +80,10 @@ A = dict(HEAD, music="ending_theme", shots=[
     # A5 P2, from the road: the light arrives, the roots on the house fronts come apart, the lanterns light one by one
     shot("A5-pueblo", "P2", 6, cam(40, 7, -8, 1.0),
          cues=[cue(0, "room", "corrupt"), cue(0, "room", "roots-grown"), cue(0, "room", "lamps-on", 1.6, 4.0),
-               cue(0.6, "room", "wave", 78, 95), cue(0.9, "room", "roots-clear", 0.0, 3.5),
-               cue(1.0, "light", "alba", value=2.0)]),
+               cue(0.6, "room", "wave", 40, 95, "motes"), cue(0.9, "room", "roots-clear", 0.0, 3.5),
+               # the night lifts: the sky warms to the morning, the moon and stars set, the haze goes gold
+               cue(0.8, "room", "sky", 3.2, 0, "5aa9de,a2d4ef,f2d27a,f5b45c,a6784b,e89ab0,f2d27a"),
+               cue(2.2, "room", "moon-set"), cue(0.8, "light", "amanecer", value=3.0)]),
     gap("A5b"),
     # A6 G1: Orin seated beside Musgo's place, empty and grown with grass; he wipes his face with his sleeve
     shot("A6-libre", "G1", 5, cam(15.3, 4.3, 20, 0.5),
@@ -132,11 +134,14 @@ B = dict(HEAD, music="ending_theme_gris", shots=[
     # B4 P2, from the road: grey roots climb the house fronts, the lanterns go out one by one
     shot("B4-pueblo", "P2", 6, cam(40, 7, -8, 1.0),
          cues=[cue(0, "room", "corrupt"), cue(0, "room", "grey", value=0.9), cue(0.3, "room", "roots-climb", value=3.8),
-               cue(0.8, "room", "lamps-out", value=4.4)]),
+               cue(0.8, "room", "lamps-out", value=4.4),
+               # the night does not lift: the sky goes to grey stone and the light dies with the lamps
+               cue(0.5, "room", "sky", 4.0, 0, "26232c,3f3b45,5f5a5c,837b75,26232c,3f3b45,5f5a5c"),
+               cue(0.5, "light", "apagado", value=4.5)]),
     gap("B4b"),
     # B5 G1, close: Orin's hand on Musgo's chest; the core beats under it
-    shot("B5-pecho", "G1", 5, cam(16.3, 4.7, 21, 0.5),
-         [actor("giant", 17.2, -1, "stand"), actor("friend", 15.95, 1, "stand", z=-0.5)],
+    shot("B5-pecho", "G1", 5, cam(16.75, 4.6, 20, 0.5),
+         [actor("giant", 17.75, -1, "stand"), actor("friend", 15.9, 1, "stand")],
          cues=[cue(0, "room", "corrupt"), cue(0, "giant", "period", value=1.9),
                cue(0.3, "friend", "reach", value=1.0), cue(0.6, "friend", "play", value=1, text="chestPress"),
                cue(0.7, "giant", "pose", value=0.9, text="sceneLookHand"), line("final.b.respect", 0.8)]),

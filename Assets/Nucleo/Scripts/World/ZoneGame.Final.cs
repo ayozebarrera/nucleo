@@ -255,7 +255,7 @@ namespace Nucleo.World
             PixelUi.TextCentered(Mathf.Round(W / 2f), top - 22f, Loc.T("final.choice.frame"), PixelUi.Bone);
             DrawChoiceOption(EndingChoice.Survive, new Rect(Mathf.Round(W / 2f - gap / 2f - sw), top, sw, sh));
             DrawChoiceOption(EndingChoice.Sacrifice, new Rect(Mathf.Round(W / 2f + gap / 2f), top, sw, sh));
-            PixelUi.TextCentered(Mathf.Round(W / 2f), top + sh + 16f, Loc.T("final.choice.help", InteractKey, ControlKeys.BackLabel), PixelUi.Dim);
+            PixelUi.TextCentered(Mathf.Round(W / 2f), top + sh + 22f, Loc.T("final.choice.help", InteractKey, ControlKeys.BackLabel), PixelUi.Dim);
             PixelUi.End();
         }
 
@@ -265,17 +265,21 @@ namespace Nucleo.World
             string title = Loc.T(b ? "final.choice.b.title" : "final.choice.a.title");
             string subKey = b ? "final.choice.b.sub" : "final.choice.a.sub";
             if (b && !Orin.Introduced(state)) subKey += StoryText.AnonSuffix; // a run that never heard his name
+            // each option in its own light: VOLVER amber (the lantern), SACRIFICIO lilac (the core); the other one a step deeper
             Color hue = b ? PixelUi.Amber : PixelUi.Lilac, hueLight = b ? PixelUi.AmberLight : PixelUi.LilacLight;
+            Color deep = b ? PixelUi.AmberDeep : PixelUi.LilacDeep;
             PixelUi.DrawFrame(r, on ? PixelUi.Frame.SlabLit : PixelUi.Frame.Slab, b ? 41 : 42);
-            PixelUi.TextCentered(Mathf.Round(r.center.x), r.y + 14f, title, on ? hueLight : hue, 2);
+            PixelUi.TextCentered(Mathf.Round(r.center.x), r.y + 14f, title, on ? hue : deep, 2);
             PixelUi.TextWrapped(new Rect(r.x + 14f, r.y + 46f, r.width - 28f, r.height - 50f), Loc.T(subKey), on ? PixelUi.Bone : PixelUi.Dim, 1, int.MaxValue, true);
             if (!on) return;
             PixelUi.Cursor(r.x - 3f, r.center.y);
             // the confirm fill: a carved groove under the slab that fills in the option's colour while interact is held
-            float fw = r.width - 28f, fy = r.yMax + 5f;
-            PixelUi.Fill(new Rect(r.x + 14f, fy, fw, 3f), PixelUi.Ink);
+            // (a rim in the option's deep colour so the empty track reads on the dimmed room, ink inside, the light fills it)
+            float fw = r.width - 28f, fy = r.yMax + 6f;
+            PixelUi.Fill(new Rect(r.x + 13f, fy - 1f, fw + 2f, 7f), deep);
+            PixelUi.Fill(new Rect(r.x + 14f, fy, fw, 5f), PixelUi.Ink);
             PixelUi.LiveBegin();
-            if (finalFill > 0f) PixelUi.Fill(new Rect(r.x + 14f, fy, Mathf.Max(1f, Mathf.Round(fw * finalFill)), 3f), hue);
+            if (finalFill > 0f) PixelUi.Fill(new Rect(r.x + 14f, fy, Mathf.Max(1f, Mathf.Round(fw * finalFill)), 5f), hueLight);
             PixelUi.LiveEnd();
         }
     }
