@@ -33,7 +33,7 @@ namespace Nucleo.World
     /// <para>Transitions: Idle → {attack windup} → {active} → {recover} → Idle (or → the next windup, combo);
     /// Idle → Roar → Idle (once, phase 2); any → Defeated (health 0). Defeated is final.</para>
     /// </summary>
-    public sealed class Guardian : MonoBehaviour, IPunchable, IZoneBoss
+    public sealed class Guardian : MonoBehaviour, IPunchable, IZoneBoss, IStompableBoss
     {
         enum State { Idle, SlamWindup, SlamRecover, RainWindup, SweepWindup, SweepActive, SweepRecover, ChargeWindup, Charging, ChargeRecover,
                      LeapWindup, Leaping, LeapRecover, CaveWindup, CaveRecover, Roar, Defeated }
@@ -195,12 +195,15 @@ namespace Nucleo.World
         }
 
         // ------------------------------------------------------------------ damage
+        /// <summary>The Pisotón came down on him (pisoton.md § 3.5): a punch's rules (the open core too) with the stomp's damage.</summary>
+        public BossBlow OnStomped(Bounds foot, int facing) => OnPunched(foot.center, facing) ? BossBlow.Hit : BossBlow.None;
+
         /// <inheritdoc/>
         public bool OnPunched(Vector3 from, int punchFacing)
         {
             if (Defeated) return false;
             var zg = ZoneGame.Current;
-            float dmg = (zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage); // Nudillos de magma; vetas: Nudo, Vidrio, Eco del puño
+            float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage) : cfg.punchDamage; // Nudillos de magma; vetas: Nudo, Vidrio, Eco del puño (or the Pisotón's)
             // The open core (jefes-mecanicas.md, G11 rule 9): a fist that reaches it after the slam does coreMult.
             bool open = CoreOpen, atCore = arena.ReachesCore(from, CorePosition);
             dmg = arena.PunchDamage(dmg, open, atCore);

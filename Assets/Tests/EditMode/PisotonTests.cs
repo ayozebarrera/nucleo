@@ -184,6 +184,24 @@ namespace Nucleo.Tests
             Assert.That(v.vetas.Any(x => x.id == "talon_de_roca" && x.where == "G3"), Is.True);
         }
 
+        // Roadmap 0d: the stomp on a boss does a punch's damage (§ 3.5), never the finisher's, and the vetas that raise the
+        // stomp (Talón de roca) and the punch (Nudo, Vidrio) both apply.
+        [Test] public void BossDamage_IsAPunch_WithTheShippedData()
+        {
+            string dir = Path.Combine(Application.dataPath, "Nucleo/Data");
+            var p = StompConfig.FromJson(File.ReadAllText(Path.Combine(dir, "pisoton.json")));
+            foreach (var boss in new[] { "capataz.json", "ahogado.json", "sombra.json", "serpiente.json", "guardian-grieta.json", "guardian-bosque.json" })
+            {
+                var pd = JsonUtility.FromJson<PunchOnly>(File.ReadAllText(Path.Combine(dir, boss))).punchDamage;
+                Assert.That(pd, Is.GreaterThan(0f), boss);
+                Assert.That(StompRules.BossDamage(p, pd, 1f, 1f), Is.EqualTo(pd * p.stompDamageMult).Within(1e-4f), boss);
+            }
+            Assert.That(p.stompDamageMult, Is.EqualTo(1f).Within(1e-4f), "§ 3.5: the same as a punch");
+            Assert.That(StompRules.BossDamage(p, 2f, 1.25f, 2f), Is.EqualTo(2f * 1.25f * p.stompDamageMult * 2f).Within(1e-4f));
+        }
+
+        [System.Serializable] sealed class PunchOnly { public float punchDamage; }
+
         [Test] public void MagentaDryRoot_IsRejected()
         {
             var p = new StompConfig { dryRootColor = "c040c0" };

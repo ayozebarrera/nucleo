@@ -363,6 +363,51 @@ namespace Nucleo.World
             if (Mathf.Abs(pushX) > 0.01f) m.Velocity.x = pushX;
             if (hitstop > 0f) m.RegisterHit(hitstop);
         }
+        /// <summary>True while a Pisotón is being resolved on a boss: <see cref="BossBlowDamage"/> gives the stomp's damage
+        /// and <see cref="NotePunchLanded"/> leaves the punch chain alone (pisoton.md § 3.5: it neither counts for nor
+        /// breaks Eco del puño).</summary>
+        public bool StompHitResolving { get; private set; }
+
+        /// <summary>Damage of the blow being resolved on a boss whose punch does <paramref name="punchDamage"/>: a punch
+        /// (Nudillos, Nudo/Vidrio, Eco del puño's finisher) or, while <see cref="StompHitResolving"/>, the Pisotón
+        /// (pisoton.md § 3.5: punchDamage × punchDamageMult × stompDamageMult; Nudillos too, as on small enemies).
+        /// <paramref name="knuckles"/> false: the boss does not take the Nudillos upgrade (the serpent's head).</summary>
+        public float BossBlowDamage(float punchDamage, bool knuckles = true)
+        {
+            float b = knuckles ? KnucklePunch(punchDamage) : punchDamage;
+            if (StompHitResolving) return StompRules.BossDamage(stompCfg, b, PunchDamageMult, loadout?.Modifiers().stompDamageMult ?? 1f);
+            return b * PunchDamageMult * PunchFinisherMult;
+        }
+
+        // The stomp's foot came down on the boss (roadmap 0d): the boss resolves it with its own rules; a hit has the
+        // stomp-on-an-enemy response (hitstop, shake, spark, bounce), a deflect bounces with no hitstop (a miss).
+        bool StompOnBoss(Bounds foot)
+        {
+            if (guardian is not IStompableBoss sb || guardian.Defeated || !guardian.Engaged) return false;
+            bool touches = false;
+            foreach (var h in Physics.OverlapBox(foot.center, new Vector3(foot.extents.x, foot.extents.y, 1.5f), Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Collide))
+                if (h.GetComponentInParent<IZoneBoss>() is IZoneBoss b && ReferenceEquals(b, guardian)) { touches = true; break; }
+            if (!touches) return false;
+            BossBlow r;
+            StompHitResolving = true;
+            try { r = sb.OnStomped(foot, giant.Motor.Facing); }
+            finally { StompHitResolving = false; }
+            if (r == BossBlow.None) return false;
+            var at = giant.transform.position;
+            var snd = stompCfg.sounds;
+            if (r == BossBlow.Hit)
+            {
+                giant.Motor.RegisterHit(stompCfg.stompHitstop);
+                Shake(stompCfg.shakeEnemy);
+                Sfx("punch_hit", at);
+                Fx.Play("hit-spark", at, 1f, false, -1.25f);
+            }
+            Sfx(snd.bounce, at, snd.bounceVolume);
+            giant.Motor.StompBounce(giant.LastInput.jumpHeld);
+            Debug.Log($"[Zone] stomp on boss {r} x={at.x:F1} y={at.y:F2} boss={guardian.Health:F1}");
+            return true;
+        }
+
         /// <summary>True during the Pisotón's hang and plumb drop (the passive beetle bounce steps aside).</summary>
         public bool Stomping => giant != null && giant.Motor.Stomping;
         /// <summary>pisoton.json (design/sistemas/pisoton.md § 7).</summary>
@@ -374,6 +419,7 @@ namespace Nucleo.World
         void OnStompFoot(Bounds foot)
         {
             if (room == null) return;
+            if (StompOnBoss(foot)) return;
             stompTouched.Clear();
             Nucleo.World.Enemies.Enemy hitEnemy = null; DryRootEntity dry = null; RoomEntity breakable = null;
             var mods = loadout?.Modifiers() ?? VetaModifiers.None;
@@ -1991,7 +2037,7 @@ namespace Nucleo.World
         /// <summary>Vetas (Eco del puño): extra knockback (m/s) of the punch being resolved on a small enemy (0 if not a finisher).</summary>
         public float FinisherKnockback => punchFinisher ? vetaCatalog?.rules.comboKnockback ?? 0f : 0f;
         /// <summary>An enemy or a boss took damage from the punch being resolved (counts for the chain).</summary>
-        public void NotePunchLanded() { punchLanded = true; KnuckleCoreGain(); }
+        public void NotePunchLanded() { if (!StompHitResolving) punchLanded = true; KnuckleCoreGain(); }
 
         // Nudillos de magma: every landed hit (punch, stomp) feeds the chest core a little ("pegar más es curarse antes").
         void KnuckleCoreGain()

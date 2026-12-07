@@ -20,7 +20,7 @@ namespace Nucleo.World
     /// it kneels with its fists in the floor and the floor corrupts in sections that pulse before they spike; it breaks
     /// apart as it fights. Defeat: it dissolves into light that flows to the core's door.</para>
     /// </summary>
-    public sealed class ShadowBoss : MonoBehaviour, IPunchable, IZoneBoss
+    public sealed class ShadowBoss : MonoBehaviour, IPunchable, IZoneBoss, IStompableBoss
     {
         /// <summary>Depth of its feet behind the hero's plane: deep enough that its near arm passes behind the hero.</summary>
         const float Z = 2.6f;
@@ -277,26 +277,36 @@ namespace Nucleo.World
         {
             if (Time.frameCount == punchFrame) return punchResult;
             punchFrame = Time.frameCount;
-            punchResult = ResolvePunch(punchFacing);
+            punchResult = ResolvePunch(punchFacing) != BossBlow.None;
             return punchResult;
         }
 
-        bool ResolvePunch(int punchFacing)
+        /// <summary>The Pisotón came down on him (pisoton.md § 3.5): the same rules as a punch, the stomp's damage.</summary>
+        public BossBlow OnStomped(Bounds foot, int facing)
         {
-            if (Defeated || brain == null) return false;
-            if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
-            if (brain.Deflects) { crowd?.Clang(brain.X, floorY + cfg.height * 0.45f, punchFacing, brain.IsShifting ? "phase shift" : "composed"); return true; }
+            if (Time.frameCount == punchFrame) return punchResult ? BossBlow.Hit : BossBlow.None;
+            punchFrame = Time.frameCount;
+            var r = ResolvePunch(facing);
+            punchResult = r != BossBlow.None;
+            return r;
+        }
+
+        BossBlow ResolvePunch(int punchFacing)
+        {
+            if (Defeated || brain == null) return BossBlow.None;
+            if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return BossBlow.Deflected;
+            if (brain.Deflects) { crowd?.Clang(brain.X, floorY + cfg.height * 0.45f, punchFacing, brain.IsShifting ? "phase shift" : "composed"); return BossBlow.Deflected; }
             var zg = ZoneGame.Current;
-            float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
+            float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage) : cfg.punchDamage;
             bool beaten = brain.Hit(dmg);
             crowd?.NoteHit();
             zg?.NotePunchLanded();
             flash = 0.12f;
             var at = new Vector3(brain.X - punchFacing * cfg.bodyWidth * 0.4f, floorY + brain.Lift + Mathf.Min(1.6f, cfg.height * 0.3f), 0f);
             game.Fx.Play("punch-hit", at, 1.1f, punchFacing < 0, -1.3f);
-            Debug.Log($"[Shadow] punched -{dmg:F2} health={brain.Health:F2} state={brain.State}");
+            Debug.Log($"[Shadow] {(zg != null && zg.StompHitResolving ? "stomped" : "punched")} -{dmg:F2} health={brain.Health:F2} state={brain.State}");
             if (beaten) BeginDefeat();
-            return true;
+            return BossBlow.Hit;
         }
 
         /// <summary>The room is loaded after it was beaten: nothing is left of the shadow (its light went into the core).</summary>

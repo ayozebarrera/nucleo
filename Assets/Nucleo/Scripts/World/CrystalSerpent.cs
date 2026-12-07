@@ -19,7 +19,7 @@ namespace Nucleo.World
     /// crab's shell). After every attack the head lies dazed on a ledge edge: the punish window. At 0 health the crystal
     /// armour shatters, the spine sinks to the lake bottom and, a moment later, the purification closes the fight.</para>
     /// </summary>
-    public sealed partial class CrystalSerpent : MonoBehaviour, IPunchable, IZoneBoss
+    public sealed partial class CrystalSerpent : MonoBehaviour, IPunchable, IZoneBoss, IStompableBoss
     {
         /// <summary>Depth of the body behind the hero's plane (the golem guardian stands at the same depth); behind the
         /// lake window's glass she swims deeper (<see cref="BuildPasser"/>).</summary>
@@ -318,18 +318,28 @@ namespace Nucleo.World
         {
             if (Time.frameCount == punchFrame) return punchResult; // a punch overlapping several pieces counts once
             punchFrame = Time.frameCount;
-            punchResult = ResolvePunch(from, punchFacing);
+            punchResult = ResolvePunch(new Bounds(new Vector3(from.x, from.y, 0f), new Vector3(1.4f, 1.8f, 4f)), punchFacing) != BossBlow.None;
             return punchResult;
         }
 
-        bool ResolvePunch(Vector3 from, int punchFacing)
+        /// <summary>The Pisotón came down on her (pisoton.md § 3.5): only the head takes it (a head in the air is knocked
+        /// down, as by a punch); the crystal plates of the body deflect it.</summary>
+        public BossBlow OnStomped(Bounds foot, int facing)
         {
-            if (Defeated || brain == null) return false;
-            var box = new Bounds(new Vector3(from.x, from.y, 0f), new Vector3(1.4f, 1.8f, 4f));
+            if (Time.frameCount == punchFrame) return punchResult ? BossBlow.Hit : BossBlow.None;
+            punchFrame = Time.frameCount;
+            var r = ResolvePunch(new Bounds(new Vector3(foot.center.x, foot.center.y, 0f), new Vector3(foot.size.x, foot.size.y, 4f)), facing);
+            punchResult = r != BossBlow.None;
+            return r;
+        }
+
+        BossBlow ResolvePunch(Bounds box, int punchFacing)
+        {
+            if (Defeated || brain == null) return BossBlow.None;
             if (HeadBounds.Intersects(box))
             {
                 var zg = ZoneGame.Current;
-                float dmg = cfg.punchDamage * (zg != null ? zg.PunchDamageMult * zg.PunchFinisherMult : 1f);
+                float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage, knuckles: false) : cfg.punchDamage;
                 bool down = brain.Vulnerable;
                 float before = brain.Health;
                 bool beaten = brain.Hit(dmg); // x stunMult while she is down
@@ -348,7 +358,7 @@ namespace Nucleo.World
                 Debug.Log($"[Serpent] punched -{before - brain.Health:F2} health={brain.Health:F2} state={brain.State}{(down ? " (down x" + cfg.stunMult + ")" : "")}");
                 if (beaten) BeginDefeat();
                 else if (brain.TryKnockDown(headPos)) KnockedDown(punchFacing);
-                return true;
+                return BossBlow.Hit;
             }
             // the crystal armour of the body: the punch glances off with a spark, no damage
             Vector3 at = box.center; float best = float.MaxValue;
@@ -362,7 +372,7 @@ namespace Nucleo.World
             Sfx("deep_reject", 0.35f);
             game.Shake(0.05f);
             Debug.Log($"[Serpent] deflect (crystal plates) t={Time.time:F2}");
-            return true;
+            return BossBlow.Deflected;
         }
 
         // A punch on the head in the air: she is knocked out of her leap (the brain plans the fall, the view sells it).

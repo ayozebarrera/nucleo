@@ -22,7 +22,7 @@ namespace Nucleo.World
     /// every slam shakes slag loose: glowing marks and falling dust over spots around the hero, then the lumps fall.
     /// Defeat: he cools (the cracks go dark) and cracks, the crystals burst, the forge light dims to a warm glow.</para>
     /// </summary>
-    public sealed class ForemanBoss : MonoBehaviour, IPunchable, IZoneBoss
+    public sealed class ForemanBoss : MonoBehaviour, IPunchable, IZoneBoss, IStompableBoss
     {
         /// <summary>Depth of the body behind the hero's plane (as the golem guardian).</summary>
         const float Z = 0.3f;
@@ -343,16 +343,26 @@ namespace Nucleo.World
         {
             if (Time.frameCount == punchFrame) return punchResult;
             punchFrame = Time.frameCount;
-            punchResult = ResolvePunch(punchFacing);
+            punchResult = ResolvePunch(punchFacing) != BossBlow.None;
             return punchResult;
         }
 
-        bool ResolvePunch(int punchFacing)
+        /// <summary>The Pisotón came down on him (pisoton.md § 3.5): the same rules as a punch, the stomp's damage.</summary>
+        public BossBlow OnStomped(Bounds foot, int facing)
         {
-            if (Defeated || brain == null) return false;
-            if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
+            if (Time.frameCount == punchFrame) return punchResult ? BossBlow.Hit : BossBlow.None;
+            punchFrame = Time.frameCount;
+            var r = ResolvePunch(facing);
+            punchResult = r != BossBlow.None;
+            return r;
+        }
+
+        BossBlow ResolvePunch(int punchFacing)
+        {
+            if (Defeated || brain == null) return BossBlow.None;
+            if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return BossBlow.Deflected;
             var zg = ZoneGame.Current;
-            float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
+            float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage) : cfg.punchDamage;
             float mult = brain.DamageMult;
             bool beaten = brain.Hit(dmg);
             if (mult > 1f) dmg *= mult;
@@ -362,9 +372,9 @@ namespace Nucleo.World
             var at = new Vector3(brain.X - punchFacing * cfg.bodyWidth * 0.4f, floorY + cfg.height * 0.45f, 0f);
             game.Fx.Play("punch-hit", at, brain.IsBurning ? 1.5f : 1.1f, punchFacing < 0, -1.3f);
             if (brain.IsBurning) game.Fx.Play("hit-spark", at, 1.2f, punchFacing > 0, -1.3f); // the crust cracks: double damage
-            Debug.Log($"[Foreman] punched -{dmg:F2} x{mult:F0} health={brain.Health:F2} state={brain.State}");
+            Debug.Log($"[Foreman] {(zg != null && zg.StompHitResolving ? "stomped" : "punched")} -{dmg:F2} x{mult:F0} health={brain.Health:F2} state={brain.State}");
             if (beaten) BeginDefeat();
-            return true;
+            return BossBlow.Hit;
         }
 
         /// <summary>The room is loaded after he was beaten: he lies where he fell, cold and purified, no collision; the

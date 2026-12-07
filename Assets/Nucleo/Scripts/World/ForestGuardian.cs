@@ -58,7 +58,7 @@ namespace Nucleo.World
     /// any → (health 0) Lying [via Leaping if perched] → (defeatPurifyDelay) Defeated (final).</para>
     /// Movement is by code (no physics body); a BoxCollider that follows the body makes her punchable and solid.
     /// </summary>
-    public sealed class ForestGuardian : MonoBehaviour, IPunchable, IZoneBoss
+    public sealed class ForestGuardian : MonoBehaviour, IPunchable, IZoneBoss, IStompableBoss
     {
         // ------------------------------------------------------------------ tuning: Assets/Nucleo/Data/guardian-bosque.json
         ForestGuardianConfig cfg = new();
@@ -188,12 +188,16 @@ namespace Nucleo.World
             UpdateCollider();
         }
 
+        /// <summary>The Pisotón came down on her (pisoton.md § 3.5): a punch's rules (from above she stumbles, B10 rule 6)
+        /// with the stomp's damage.</summary>
+        public BossBlow OnStomped(Bounds foot, int facing) => OnPunched(foot.center, facing) ? BossBlow.Hit : BossBlow.None;
+
         /// <inheritdoc/>
         public bool OnPunched(Vector3 from, int facingOfPuncher)
         {
             if (Defeated || st == State.Lying || game == null) return false;
             var zg = ZoneGame.Current;
-            float dmg = (zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage); // Nudillos de magma; vetas: Nudo, Vidrio, Eco del puño
+            float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage) : cfg.punchDamage; // Nudillos de magma; vetas: Nudo, Vidrio, Eco del puño (or the Pisotón's)
             Health = Mathf.Max(0f, Health - dmg);
             zg?.NotePunchLanded();
             Debug.Log($"[ForestGuardian] punched -{dmg:F2} health={Health:F2}");
