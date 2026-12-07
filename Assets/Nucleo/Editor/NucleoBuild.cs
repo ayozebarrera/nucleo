@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Nucleo.Gameplay;
 using Nucleo.VisualTest;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -27,7 +28,16 @@ namespace Nucleo.EditorTools
 
         /// <summary>Creates (or overwrites) the La Grieta zone scene.</summary>
         [MenuItem("Nucleo/Rebuild Grieta scene")]
-        public static void MakeGrietaScene()
+        public static void MakeGrietaScene() => MakeGrietaScene(null);
+
+        /// <summary>The demo's data (Resources/demo.json; design/lanzamiento/demo.md).</summary>
+        public const string DemoConfigPath = "Assets/Nucleo/Data/Resources/demo.json";
+        /// <summary>Where the demo's cut-down zone files are written for its build (deleted after it; never committed).</summary>
+        public const string DemoGenFolder = "Assets/Nucleo/DemoGen";
+
+        /// <summary>The scene. With <paramref name="demo"/> (the demo build) only the demo's zones and rooms
+        /// (<see cref="DemoZoneFiles"/>) and music clips go in; null is the full game, unchanged.</summary>
+        public static void MakeGrietaScene(DemoConfig demo)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var go = new GameObject("ZoneGame");
@@ -41,7 +51,8 @@ namespace Nucleo.EditorTools
             so.FindProperty("golemModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Art/Models/Golem/Golem.obj.txt");
             so.FindProperty("motorConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/giant-motor.json");
             so.FindProperty("friendDialogue").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/Dialogue/amigo.json");
-            var wavs = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Audio" }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p).ToArray();
+            var wavs = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Audio" }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p)
+                .Where(p => demo == null || !p.StartsWith("Assets/Audio/Music/") || Demo.KeepsMusic(demo, Path.GetFileNameWithoutExtension(p))).ToArray();
             var ap = so.FindProperty("audioClips"); ap.arraySize = wavs.Length;
             for (int i = 0; i < wavs.Length; i++) ap.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(wavs[i]);
             Debug.Log($"[NucleoBuild] audio clips {wavs.Length}");
@@ -52,6 +63,7 @@ namespace Nucleo.EditorTools
             // Every zone file but La Grieta (the main zone): the Bosque Hundido, the prologue (El Pueblo)...
             var zoneFiles = AssetDatabase.FindAssets("t:TextAsset", new[] { "Assets/Nucleo/Data/Zones" }).Select(AssetDatabase.GUIDToAssetPath)
                 .Where(p => p.EndsWith(".json") && !p.EndsWith("/grieta.json")).OrderBy(p => p).ToArray();
+            if (demo != null) zoneFiles = DemoZoneFiles(demo, zoneFiles);
             var ez = so.FindProperty("extraZones"); ez.arraySize = zoneFiles.Length;
             for (int i = 0; i < zoneFiles.Length; i++) ez.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(zoneFiles[i]);
             Debug.Log($"[NucleoBuild] extra zones {zoneFiles.Length}");
@@ -107,7 +119,51 @@ namespace Nucleo.EditorTools
             foreach (var n in new[] { "toonShader", "grassShader", "compositeShader", "lightShader", "zoneFile", "golemModel", "motorConfig" })
                 if (so.FindProperty(n).objectReferenceValue == null) throw new Exception("[NucleoBuild] grieta scene missing " + n);
             EditorSceneManager.SaveScene(scene, GrietaScenePath);
-            Debug.Log("[NucleoBuild] scene written " + GrietaScenePath);
+            Debug.Log("[NucleoBuild] scene written " + GrietaScenePath + (demo != null ? " (demo)" : ""));
+        }
+
+        /// <summary>
+        /// The demo's zone files: a zone in <c>keepZones</c> as it is; any other cut down to its <c>keepRooms</c>
+        /// (<see cref="Demo.StripZone"/>, written under <see cref="DemoGenFolder"/>), or left out when none is kept.
+        /// </summary>
+        static string[] DemoZoneFiles(DemoConfig demo, string[] files)
+        {
+            var keep = new System.Collections.Generic.List<string>();
+            Directory.CreateDirectory(DemoGenFolder);
+            foreach (var p in files)
+            {
+                string text = File.ReadAllText(p);
+                var z = JsonUtility.FromJson<ZoneDef>(text);
+                if (Demo.KeepsZone(demo, z.zone)) { keep.Add(p); Debug.Log($"[NucleoBuild] demo zone {z.zone} whole"); continue; }
+                string cut = Demo.StripZone(text, demo.keepRooms);
+                if (cut == null) { Debug.Log($"[NucleoBuild] demo zone {z.zone} left out"); continue; }
+                string gen = DemoGenFolder + "/" + Path.GetFileName(p);
+                File.WriteAllText(gen, cut);
+                AssetDatabase.ImportAsset(gen, ImportAssetOptions.ForceSynchronousImport);
+                keep.Add(gen);
+                Debug.Log($"[NucleoBuild] demo zone {z.zone} cut to {string.Join(",", JsonUtility.FromJson<ZoneDef>(cut).rooms.Select(r => r.id))}");
+            }
+            return keep.ToArray();
+        }
+
+        static bool DemoArg => Array.IndexOf(Environment.GetCommandLineArgs(), "-nucleoDemo") >= 0;
+
+        /// <summary>The demo's data, or null for the full game (no <c>-nucleoDemo</c>).</summary>
+        static DemoConfig DemoFromArgs() => DemoArg ? DemoConfig.FromJson(File.ReadAllText(DemoConfigPath)) : null;
+
+        /// <summary>The demo's identity (its own data folder beside the full game's) on top of <see cref="ApplyPlayerSettings"/>.</summary>
+        static void ApplyDemoSettings()
+        {
+            PlayerSettings.productName = Demo.ProductName;
+            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.capuastudios.nucleo.demo");
+        }
+
+        /// <summary>After a demo build: the project's settings back to the full game, the cut zone files gone.</summary>
+        static void EndDemo()
+        {
+            ApplyPlayerSettings();
+            if (AssetDatabase.IsValidFolder(DemoGenFolder)) AssetDatabase.DeleteAsset(DemoGenFolder);
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>Creates (or overwrites) the visual-test scene with its single bootstrap object.</summary>
@@ -157,19 +213,22 @@ namespace Nucleo.EditorTools
         /// <summary>Entry point for <c>-executeMethod</c>: scene, settings, build. Exits 0 on success, 1 on failure.</summary>
         public static void BuildMacOS()
         {
+            var demo = DemoFromArgs();
             try
             {
-                MakeGrietaScene();
+                MakeGrietaScene(demo);
                 // The shipped game is the one scene: the developer test scenes stay out of the player (roadmap 0b).
                 EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GrietaScenePath, true) };
                 ApplyPlayerSettings();
                 // Frame timing stats (CPU/GPU ms for tools/qa/rendimiento.sh) only in the QA builds, never in the shipped app.
-                PlayerSettings.enableFrameTimingStats = Out() != OutputPath;
+                PlayerSettings.enableFrameTimingStats = Out() != OutputPath && demo == null;
+                if (demo != null) ApplyDemoSettings();
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);
                 var opts = new BuildPlayerOptions
                 {
                     scenes = new[] { GrietaScenePath },
-                    locationPathName = Out(),
+                    locationPathName = demo != null ? Out(DemoOutputPath) : Out(),
+                    extraScriptingDefines = demo != null ? new[] { Demo.Define } : null,
                     target = BuildTarget.StandaloneOSX,
                     targetGroup = BuildTargetGroup.Standalone,
                     // -nucleoBuildDev: a development player (profiler markers, GC counter) for tools/qa/rendimiento.sh --perfil
@@ -177,14 +236,20 @@ namespace Nucleo.EditorTools
                 };
                 BuildReport report = BuildPipeline.BuildPlayer(opts);
                 var sum = report.summary;
-                Debug.Log($"[NucleoBuild] result {sum.result}, errors {sum.totalErrors}, warnings {sum.totalWarnings}, time {sum.totalTime.TotalSeconds:F0} s -> {Out()}");
+                Debug.Log($"[NucleoBuild] result {sum.result}, errors {sum.totalErrors}, warnings {sum.totalWarnings}, time {sum.totalTime.TotalSeconds:F0} s -> {opts.locationPathName}{(demo != null ? " (demo)" : "")}");
                 PlayerSettings.enableFrameTimingStats = false; // the project setting stays off
+                if (demo != null) EndDemo();
                 AssetDatabase.SaveAssets();
                 if (sum.result != BuildResult.Succeeded) { Fail("build " + sum.result); return; }
                 if (Application.isBatchMode) EditorApplication.Exit(0);
             }
-            catch (Exception e) { Fail(e.ToString()); }
+            catch (Exception e) { if (demo != null) EndDemo(); Fail(e.ToString()); }
         }
+
+        /// <summary>The demo's macOS bundle, relative to the project root.</summary>
+        public const string DemoOutputPath = "Builds/macOS-demo/Heart of Tellur Demo.app";
+        /// <summary>The demo's Windows player, relative to the project root.</summary>
+        public const string DemoWindowsOutputPath = "Builds/Windows-demo/HeartOfTellurDemo/Heart of Tellur Demo.exe";
 
         /// <summary>Output folder of the Windows build, relative to the project root.</summary>
         public const string WindowsOutputPath = "Builds/Windows/HeartOfTellur/Heart of Tellur.exe";
@@ -196,16 +261,18 @@ namespace Nucleo.EditorTools
         /// </summary>
         public static void BuildWindows()
         {
+            var demo = DemoFromArgs();
             try
             {
-                MakeGrietaScene();
+                MakeGrietaScene(demo);
                 // The shipped game is the one scene: the developer test scenes stay out of the player (roadmap 0b).
                 EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GrietaScenePath, true) };
                 ApplyPlayerSettings();
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
                 PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
                 PlayerSettings.enableFrameTimingStats = false;
-                var output = Out(WindowsOutputPath);
+                if (demo != null) ApplyDemoSettings();
+                var output = Out(demo != null ? DemoWindowsOutputPath : WindowsOutputPath);
                 var opts = new BuildPlayerOptions
                 {
                     scenes = new[] { GrietaScenePath },
@@ -213,16 +280,18 @@ namespace Nucleo.EditorTools
                     target = BuildTarget.StandaloneWindows64,
                     targetGroup = BuildTargetGroup.Standalone,
                     options = BuildOptions.StrictMode,
+                    extraScriptingDefines = demo != null ? new[] { Demo.Define } : null,
                 };
                 BuildReport report = BuildPipeline.BuildPlayer(opts);
                 var sum = report.summary;
-                Debug.Log($"[NucleoBuild] result {sum.result}, errors {sum.totalErrors}, warnings {sum.totalWarnings}, time {sum.totalTime.TotalSeconds:F0} s -> {output}");
+                Debug.Log($"[NucleoBuild] result {sum.result}, errors {sum.totalErrors}, warnings {sum.totalWarnings}, time {sum.totalTime.TotalSeconds:F0} s -> {output}{(demo != null ? " (demo)" : "")}");
+                if (demo != null) EndDemo();
                 if (sum.result != BuildResult.Succeeded) { Fail("build " + sum.result); return; }
                 // Leave the editor on macOS so the next macOS build/test run does not pay a platform switch.
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);
                 if (Application.isBatchMode) EditorApplication.Exit(0);
             }
-            catch (Exception e) { Fail(e.ToString()); }
+            catch (Exception e) { if (demo != null) EndDemo(); Fail(e.ToString()); }
         }
 
         // -nucleoBuildOut <path> builds elsewhere (tests never overwrite the app the developer is playing).

@@ -271,6 +271,7 @@ namespace Nucleo.World
             // menu (developer decision 2026-12-04: no subtitle) and, at the foot, the keys in Dim.
             var lp = LogoPlace(Look, W, H, Centred);
             TitleLogo.Draw(lp.y, lp.z, lp.x, LogoHit ? LogoClock : shownT - LogoLightDelay, LogoHit);
+            if (Nucleo.Gameplay.Demo.Active && !Centred) DrawDemoMark(lp);
             if (NoMenu || !interactive) { PixelUi.End(); FadeOver(); return; }
             float top = MenuTopFor(Look, W, H);
             var e = Event.current;
@@ -282,6 +283,14 @@ namespace Nucleo.World
             PixelUi.TextOutlinedCentered(W / 2f, H - 14, hint, PixelUi.Dim);
             PixelUi.End();
             FadeOver();
+        }
+
+        // The demo's mark (design/lanzamiento/demo.md): a small amber "DEMO" tucked under the right end of the logo's ink.
+        static void DrawDemoMark(Vector3 lp)
+        {
+            string mark = Loc.T("ui.demo.mark");
+            float right = lp.y + lp.x / 2f, bottom = lp.z + TitleLogo.InkHeight(lp.x) / 2f;
+            PixelUi.TextOutlinedCentered(Mathf.Round(right - PixelUi.Measure(mark) / 2f - 6f), Mathf.Round(bottom + 1f), mark, PixelUi.Amber);
         }
 
         /// <summary>Main menu: width of an entry's hit area and the spacing between entries (grid px).</summary>

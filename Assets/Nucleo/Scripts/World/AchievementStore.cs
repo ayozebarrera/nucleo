@@ -21,7 +21,9 @@ namespace Nucleo.World
         public static AchievementProfile Current => current ??= Load();
 
         /// <summary>The achievements' data (Resources/logros.json).</summary>
-        public static AchievementList List => list ??= AchievementList.FromJson(Resources.Load<TextAsset>("logros")?.text);
+        public static AchievementList List => list ??= Demo.Achievements(AchievementList.FromJson(Resources.Load<TextAsset>("logros")?.text),
+            DemoConfig.FromJson(Resources.Load<TextAsset>("demo")?.text), Demo.Active); // the demo: only the ones it can award
+
 
         /// <summary>The profile's file.</summary>
         public static string FilePath => Path.Combine(Application.persistentDataPath, "logros-perfil.json");

@@ -2,7 +2,8 @@
     "name": "Nucleo.Editor",
     "rootNamespace": "Nucleo.EditorTools",
     "references": [
-        "Nucleo.Runtime"
+        "Nucleo.Runtime",
+        "Nucleo.Gameplay"
     ],
     "includePlatforms": [
         "Editor"
