@@ -271,7 +271,7 @@ namespace Nucleo.Tests
             Assert.AreEqual(1.0f, c.isletWarn, 1e-4f, "about 1 s of cracks before it breaks");
             Assert.GreaterOrEqual(c.isletWarn, EnemyCatalog.MinTelegraph);
             Assert.AreEqual(1.2f, c.stunTime, 1e-4f);
-            Assert.AreEqual(2f, c.stunMult, 1e-4f);
+            Assert.AreEqual(1.5f, c.stunMult, 1e-4f, "roadmap 0ag: the crossing knock-down is a reward, not the only way to win");
             Assert.Less(c.stunRecover, c.stunTime);
         }
 
@@ -931,7 +931,7 @@ namespace Nucleo.Tests
             Assert.AreEqual(SerpentState.Stunned, b.State);
             Assert.IsTrue(!b.KnockAfloat ? Mathf.Abs(b.KnockTo.y - (17f + c.stunAbove)) < 1e-3f : b.KnockTo.y < a.Surface + 1f, "on the crown's lip, or afloat");
             float h1 = b.Health; b.Hit(c.punchDamage);
-            Assert.AreEqual(h1 - c.punchDamage * c.stunMult, b.Health, 1e-3f, "x2 while stunned");
+            Assert.AreEqual(h1 - c.punchDamage * c.stunMult, b.Health, 1e-3f, "x stunMult while stunned");
             Assert.Less(b.Health, h0);
         }
 

@@ -11,7 +11,7 @@
   "swimSpeed": 4.5, "swimDepth": 0.75, "swimBob": 0.35, "swimBobRate": 2.2, "keepDistance": 7, "wakeDistance": 20, "rushSpeed": 13,
   "firstAttackDelay": 1.2, "attackGap": 0.6,
 
-  "_cross": "roadmap 0ac (developer 2026-12-07): the crossing replaces the dive's arc. She leaves the screen, a flash runs across it at the golem's platform (crossTelegraph), then she crosses it straight at crossAbove m over the platform's top at crossSpeed m/s. Grounded on that platform: hit; a timed jump (2.3 m) clears it (contact boxes x crossHitScale); a golem crossSafeBelow m under the top (dropped, or on the next ledge down) is never touched; a punch on her head as she passes (crossHeadReach m of lead) knocks her down (stunned x2)",
+  "_cross": "roadmap 0ac (developer 2026-12-07): the crossing replaces the dive's arc. She leaves the screen, a flash runs across it at the golem's platform (crossTelegraph), then she crosses it straight at crossAbove m over the platform's top at crossSpeed m/s. Grounded on that platform: hit; a timed jump (2.3 m) clears it (contact boxes x crossHitScale); a golem crossSafeBelow m under the top (dropped, or on the next ledge down) is never touched; a punch on her head as she passes (crossHeadReach m of lead) knocks her down (stunned x1.5, roadmap 0ag)",
   "crossTelegraph": 1.5, "crossSpeed": 28, "crossAbove": 0.5, "crossScreenHalf": 13.5, "crossOffscreen": 3,
   "crossHitScale": 0.8, "crossSafeBelow": 1.0, "crossHeadReach": 1.2, "crossCueReach": 7, "crossZ": -1.6,
 
@@ -32,7 +32,7 @@
   "restTime": 2.0, "restAbove": 0.9, "restOut": 1.1, "retreatTime": 0.45, "restHeroLedgeReach": 9,
 
   "knockPop": 0.7, "knockGravity": 30, "knockReach": 5,
-  "stunTime": 1.2, "stunMult": 2, "stunAbove": 0.55, "stunIn": 0.6, "stunFloat": 0.35, "stunRecover": 0.3,
+  "stunTime": 1.2, "stunMult": 1.5, "stunAbove": 0.55, "stunIn": 0.6, "stunFloat": 0.35, "stunRecover": 0.3,
 
   "_isletBreak": "off since roadmap 0w (2026-12-07): with the staircase of islets a broken one cuts the way back up from the water",
   "isletBreak": false, "isletWarn": 1.0, "isletFall": 2.2, "isletPieces": 3, "isletHeroMargin": 1.0, "isletHeroAbove": 4.5,

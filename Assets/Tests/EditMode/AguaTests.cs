@@ -208,5 +208,76 @@ namespace Nucleo.Tests
                 Assert.That(new RoomGrid(room.grid).Cells(c => c == f.door[0]).Count, Is.GreaterThan(0), f.room + " door " + f.door);
             }
         }
+
+        // ---------------------------------------------------------------- roadmap 0af: L8's ways out of the water
+
+        [Test]
+        public void Swim_AFastKickUnderWater_WithoutAMushroom_IsNoLaunch()
+        {
+            // a hop off something under water (no living mushroom): capped to the rising speed, no invisible launch
+            var a = Cfg(); var s = new Swimmer(a);
+            var v = s.Step(new Vector2(0f, 12f), 0f, false, false, false, false, MaxSpeed, Gravity, JumpSpeed, Dt, float.NegativeInfinity, false);
+            Assert.AreEqual(0f, s.Launch);
+            Assert.That(v.y, Is.LessThanOrEqualTo(a.riseSpeed + 1e-3f));
+        }
+
+        [Test]
+        public void L8_FromAnywhereInTheLake_AnExitIsAFewSecondsAway_AndLeadsBackToTheCrown()
+        {
+            var z = JsonUtility.FromJson<ZoneDef>(File.ReadAllText(DataPath("Zones/lagos.json")));
+            var g = Array.Find(z.rooms, r => r.id == "L8").grid;
+            var m = new GiantMotorConfig(); var a = AguaConfig.FromJson(File.ReadAllText(DataPath("agua.json")));
+            int H = g.Length, W = g[0].Length;
+            bool Solid(int x, int r) => r < 0 || r >= H || x < 0 || x >= W || "#F".IndexOf(g[r][x]) >= 0;
+            bool Water(int x, int r) => r >= 0 && r < H && WaterCells.IsWater(g[r][x]);
+            int surfRow = Enumerable.Range(0, H).First(r => Water(W / 2, r));
+            float surface = H - surfRow;                          // room metres, y up: top of the first water row
+            const float BodyH = 2.3f, CentreUp = 1.15f, Margin = 0.2f;
+            float jumpOutApex = surface - CentreUp + m.jumpHeight; // bobbing (centre at the surface), a plain jump: no lift
+            float swim = m.maxSpeed * a.speedMult;
+            // platforms: runs of rock with air over them for the body (dry: their top at or over the surface)
+            var tops = new System.Collections.Generic.List<(int x0, int x1, float top)>();
+            for (int r = 1; r <= surfRow; r++)
+                for (int x = 1; x < W - 1; x++)
+                {
+                    if (!Solid(x, r) || Solid(x, r - 1) || Water(x, r - 1)) continue;
+                    bool clear = true; for (int k = 1; k <= 3; k++) clear &= !Solid(x, r - k);
+                    if (!clear) continue;
+                    int x1 = x; while (x1 + 1 < W - 1 && Solid(x1 + 1, r) && !Solid(x1 + 1, r - 1) && !Solid(x1 + 1, r - 2) && !Solid(x1 + 1, r - 3)) x1++;
+                    tops.Add((x, x1, H - r)); x = x1;
+                }
+            // from each platform, a jump goes up at most jumpHeight (minus a margin) across a gap of at most 4 m
+            bool Link(int i, int j)
+            {
+                var (a0, a1, ta) = tops[i]; var (b0, b1, tb) = tops[j];
+                float gap = Mathf.Max(0, Mathf.Max(b0 - a1 - 1, a0 - b1 - 1));
+                return gap <= 4f && tb - ta <= m.jumpHeight - Margin;
+            }
+            int crown = tops.FindIndex(t => t.top == tops.Max(u => u.top));
+            var back = new System.Collections.Generic.HashSet<int> { crown };
+            for (bool grew = true; grew;)
+            {
+                grew = false;
+                for (int i = 0; i < tops.Count; i++)
+                    if (!back.Contains(i) && back.Any(j => Link(i, j))) { back.Add(i); grew = true; }
+            }
+            int samples = 0;
+            for (int x = 1; x < W - 1; x++)
+            {
+                if (!Water(x, surfRow) || Solid(x, surfRow - 1)) continue; // open water only (not under a bank)
+                samples++;
+                float best = float.MaxValue;
+                for (int i = 0; i < tops.Count; i++)
+                {
+                    var (x0, x1, top) = tops[i];
+                    if (top < surface || top > jumpOutApex - Margin || !back.Contains(i)) continue; // a jump out of the water reaches it
+                    float dx = Mathf.Max(0, Mathf.Max(x0 - x - 1, x - x1 - 1));
+                    best = Mathf.Min(best, dx / swim + 0.6f);    // swim there, then the jump out
+                }
+                Assert.That(best, Is.LessThanOrEqualTo(3f), $"x={x}: no way out of the water within 3 s");
+            }
+            Assert.That(samples, Is.GreaterThan(15));
+            Assert.That(surface - CentreUp + m.jumpHeight - Margin, Is.LessThan(surface + 1f), "the 1 m banks alone are out of reach of a jump out (why the steps exist)");
+        }
     }
 }

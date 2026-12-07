@@ -1,5 +1,6 @@
 using System.Collections;
 using Nucleo.Gameplay;
+using Nucleo.Movement;
 using UnityEngine;
 
 namespace Nucleo.World
@@ -56,12 +57,12 @@ namespace Nucleo.World
         }
 
         /// <summary>The golem overlaps the final altar this frame: interact is for it (not for Recogerse) and its prompt
-        /// shows, the same as the other altars' (no added text).</summary>
+        /// shows: "Mantén E para fundirte con el corazón" (roadmap 0ai: the rest prompt read as a tap that did nothing).</summary>
         public void FinalAltarReach(AltarEntity a)
         {
             interactNearFrame = Time.frameCount;
             finalReachFrame = Time.frameCount;
-            if (finalAltar != null && !finalAltar.Holding) Prompt(a.WorldBounds.center + Vector3.up * 2.6f, Loc.T("hud.verb.rest"));
+            if (finalAltar != null && !finalAltar.Holding) PromptHold(a.WorldBounds.center + Vector3.up * 2.6f, Loc.T("hud.verb.fundirse"));
         }
 
         // Every play frame in the final room: wake, beat with the core, the hold.
@@ -81,7 +82,11 @@ namespace Nucleo.World
             // the hold: interact held at the altar (QA: -nucleoAltarHold <s> holds it from that capture time on)
             bool reach = Time.frameCount - finalReachFrame <= 1;
             bool qaHold = float.TryParse(ArgValue("-nucleoAltarHold", "-1"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float qa) && qa >= 0f && ShotClock >= qa;
-            bool held = qaHold || (giant.LastInput.interactHeld && giant.ScriptInput == null);
+            // held: the interact key, or up in the classic layout (the prompt shows up there, InteractKey; roadmap 0ai: holding
+            // up did nothing, only E counted)
+            var li = giant.LastInput;
+            bool upHeld = !DeviceGiantInput.UsingGamepad && ControlKeys.Layout == ControlLayout.Classic && li.vertical > 0.5f && Mathf.Abs(li.move) < 0.1f;
+            bool held = qaHold || ((li.interactHeld || upHeld) && giant.ScriptInput == null);
             var m = giant.Motor;
             bool can = reach && m.Grounded && (m.Action == GiantAction.Free || giant.Resting) && talking == null && !paused && !showMap
                        && !vetaScreen.Open && !rootScreen.Open && !shopScreen.Open && !abilityPanel.Open;

@@ -113,19 +113,16 @@ cave(r, 1, 6, 58, 24, top=3, bottom=0, seed=6)
 r.carve(1, 20, 58, 24)
 # salas-repetitivas.md P10: an arena with a shape. Two crucibles sunk in the floor at the sides (1 m deep; ForemanBoss
 # reads them from this floor row: they fill with molten slag and empty at a fixed rhythm, he keeps to the floor between
-# them and shoves the golem toward them) and a high walkway in the middle, hung on two chains, 5 m over the floor (he
-# walks under it; out of reach of the charge and the slag waves, not of the slag from the vault).
+# them and shoves the golem toward them). Roadmap 0ae (2026-12-07): the high walkway, its two chains (vines) and the
+# hanging crucible are gone; the fight is on the floor, centred on the two crucibles.
 r.carve(5, 25, 10, 25).carve(49, 25, 54, 25)            # the crucibles
-r.fill(25, 19, 34, 19)                                  # the walkway
-r.fill(21, 7, 24, 7).fill(35, 7, 38, 7)                 # the chains' brackets in the vault
-r.fill(23, 8, 24, 24, "v").fill(35, 8, 36, 24, "v")     # the chains, from the vault to the floor, beside the walkway
 r.put(30, 24, "B")
 r.put(42, 24, "K")                                      # the altar (0k): between the right chain and crucible
 r.door_side("L", 22, 24, "1").door_side("R", 22, 24, "2")
 r.save({"1": "F4.2", "2": "F5.1"}, gives=["CARGA"], boss=True, mapxy=(18, 5), scene="taller",
        note="Jefe de los Hornos: El Capataz (docs/enemigos.md). Da Carga profunda: limpia las raíces profundas. "
             "La fragua: dos crisoles hundidos en el suelo que se llenan de escoria fundida y se vacían a ritmo fijo, "
-            "y una pasarela alta en medio, colgada de dos cadenas. El Capataz empuja hacia los crisoles; plantado, el "
+            "en los dos lados de la arena. El Capataz empuja hacia los crisoles; plantado, el "
             "gólem no se deja empujar.")
 
 # ---------------------------------------------------------------- F5: the moulds of the golems

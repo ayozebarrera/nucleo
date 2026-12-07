@@ -180,7 +180,7 @@ Todo vive en `serpiente.json` (`SerpentConfig`); reglas puras en `SerpentLogic.c
    hay ninguno, cae **de panza al agua** (`stunFloat` 0,35 m sobre la superficie, el cuerpo flotando detrás). Al llegar:
    golpe de piedra (sacudida, `land_heavy`, polvo de aterrizaje) o gran salpicadura, y el cráneo se aplasta un instante.
 7. **Aturdida.** `stunTime` 1,2 s en el suelo: la cabeza abajo, la mandíbula floja, los ojos apagados que parpadean, un
-   temblor que se va apagando. No hace daño por contacto. Los puñetazos en la cabeza hacen **×`stunMult` 2** (también
+   temblor que se va apagando. No hace daño por contacto. Los puñetazos en la cabeza hacen **×`stunMult` 1,5** (también
    durante la caída). Los últimos `stunRecover` 0,3 s se recompone (levanta la cabeza y la sacude: la anticipación) y
    vuelve al agua; si estaba sobre un borde, sale primero por fuera del borde (nunca atraviesa la roca).
 
@@ -192,7 +192,7 @@ Todo vive en `serpiente.json` (`SerpentConfig`); reglas puras en `SerpentLogic.c
 | `isletHeroMargin` / `isletHeroAbove` | 1 m / 4,5 m | "sobre el islote" incluye el salto (2,3 m) y el rebote de seta |
 | `knockPop` / `knockGravity` | 0,7 m / 30 m/s² | respingo y caída pesada (~0,5 s desde un islote) |
 | `knockReach` | 5 m | de un islote o una orilla casi siempre cae en un borde, a mano del gólem |
-| `stunTime` / `stunMult` / `stunRecover` | 1,2 s / ×2 / 0,3 s | como el tropiezo de B10; da para 2–3 puñetazos dobles |
+| `stunTime` / `stunMult` / `stunRecover` | 1,2 s / ×1,5 / 0,3 s | premio del cruce, no la única forma de ganar (roadmap 0ag: era ×2) |
 | `stunAbove` / `stunIn` / `stunFloat` | 0,55 / 0,6 / 0,35 m | la barbilla en la roca, alcanzable con un puñetazo normal |
 
 ### Casos límite
@@ -248,14 +248,14 @@ recompensa de L8. La separación la hace otra tarea; `jefe.sh` L8 aún no lleva 
      placas. Se esquiva saltando la cabeza o pasando a otro islote.
    - ~~**Salto en arco:**~~ (sustituido por el cruce, 0ac) se hunde del todo (`diveSink` 3 m) y una estela de espuma corre hasta el punto por donde
      saldrá, que hierve cada vez más; burbujeo grave. Se esquiva quedándose quieto o apartándose; en el aire es el
-     derribo (golpe en la cabeza → cae aturdida ×2).
+     derribo (golpe en la cabeza → cae aturdida ×1,5).
    - **Embestida bajo el agua** (solo si el gólem está en el agua): una V de espuma sobre su cabeza apunta al gólem y
      avanza (`lungeCreep` 1,2 m); rumor de agua que se acerca. Se esquiva saliendo del agua o subiendo.
 3. ~~Sustituido por el cruce (0ac).~~ **El salto en arco nunca da a un gólem quieto** (informe del desarrollador: "siempre me da"): sobre todo el islote u
    orilla del gólem, y a menos de `diveGroundMargin` 2,2 m de él, el centro del arco va al menos `diveGroundClear` 3,3 m por
    encima (gólem 2,3 m + media cabeza); si no, el salto sube, se empina o sale/entra más lejos (`ClearGround`). Nunca sale
    ni entra junto al gólem. Solo hace daño a quien salta contra ella. **Cualquier golpe en la cabeza durante el salto la
-   derriba** (decisión del desarrollador: sin esperar al destello, que queda como pista al salir del agua) → aturdida ×2.
+   derriba** (decisión del desarrollador: sin esperar al destello, que queda como pista al salir del agua) → aturdida ×1,5.
    Prueba `Dive_NeverHurtsAGroundedGolem` (15 puntos de pie en todos los islotes y orillas, tres puntos de partida).
 4. **Escupitajo, una ráfaga fija:** los pinchos caen alrededor de donde estaba el gólem al escupir (`spitSpread` 2,4 m):
    se esquiva con un paso de ~1,2 m entre dos pinchos o saliendo del islote (`Spit_IsAFixedVolley_StepBetweenTheShards`).
@@ -270,6 +270,16 @@ recompensa de L8. La separación la hace otra tarea; `jefe.sh` L8 aún no lleva 
 9. Pruebas: `SerpentLogicTests` (`NewL8_StaircaseOfIslets_AtJumpDistance`, `FromTheWater_BlowsOnHerHeadAreWeaker`,
    `Telegraphs_EachHasItsOwnShape`; el gólem quieto en 19 puntos de la sala nueva es atacado en < 6 s); capturas en
    `production/qa/evidence/l8-rediseno/`. **Sin comprobar a mano:** cómo suenan los cuatro avisos y la sensación.
+
+### Salidas del agua (roadmap 0af, 2026-12-07)
+
+Un salto desde el agua (flotando, el centro del cuerpo en la superficie) sube ~1,15 m por encima de la superficie: las
+orillas de 1 m quedaban justo al límite y el gólem no salía. Ahora hay salidas visibles: un **escalón a ras del agua**
+al pie de cada orilla (agua → escalón → orilla 1 m → primer islote 3 m) y, junto a cada primer islote por el lado de
+dentro, otro escalón a ras del agua y una **roca de 1 m** (agua → escalón → roca → primer islote). Desde cualquier
+punto del agua abierta hay una salida a ≤ 8 m (< 2 s nadando). Se quitó también el lanzamiento invisible: bajo el agua
+solo una seta viva lanza al gólem; cualquier otro impulso hacia arriba se queda en la velocidad de subida. Prueba:
+`AguaTests.L8_FromAnywhereInTheLake_AnExitIsAFewSecondsAway_AndLeadsBackToTheCrown`.
 
 ### El cruce (roadmap 0ac, 2026-12-07): sustituye al salto en arco
 
@@ -290,7 +300,7 @@ Diseño del desarrollador. El salto en arco (`DiveLeap`, `ClearGround`, sus avis
    borde** (la ventana de siempre, `restTime` 2 s).
 4. **El jugador decide:** saltar por encima (con buen tiempo: ventana de salto de ≥ 0,1 s quieto, más corriendo hacia
    ella), dejarse caer de la plataforma, atravesarla con el esquive (invulnerable), o **esperarla y pegarle en la cabeza**
-   al pasar → derribo → aturdida ×2 (cae al borde más cercano o al agua, como siempre). La cabeza destella y suena
+   al pasar → derribo → aturdida ×1,5 (cae al borde más cercano o al agua, como siempre). La cabeza destella y suena
    `serpiente_head_cue` cuando está a `crossCueReach` 7 m del gólem. Para pegarle de frente a esa velocidad la cabeza
    recibe el golpe `crossHeadReach` 1,2 m por delante de su caja.
 5. **Daño:** el cuerpo hace el daño de siempre (`damage` 1 corazón). Durante el cruce sus cajas de contacto miden
@@ -527,20 +537,20 @@ embestida le da: destello, retroceso, de 5 a 3 corazones; 2: la salta limpia; 3:
 ×2 bajan su barra; luego sale trepando), `fase2.mp4` (fase 2: escarbado más corto y embestida encadenada de vuelta, las dos
 saltadas), `crisol-fotogramas.png` y `embestida-fotogramas.png` (a tamaño real).
 
-### Arriba no hay sitio seguro, y el crisol colgado (roadmap 0r, opción B, 2026-12-07)
+### Arena en el suelo: sin pasarela, lianas ni crisol colgado (roadmap 0ae, 2026-12-07)
 
-- **Fuera de su suelo** (pies del gólem más de `highAbove` 2,5 m sobre su suelo durante 0,35 s: pasarela o lianas; o
-  dentro de un crisol hundido) su único ataque es la **lluvia de escoria**: un mazazo que suelta `rainCount` 3 terrones
-  (`rainSpacing` 2,4 m) centrados en el gólem, con el aviso de siempre (`slagWarn` 1 s). Caen sobre lo que haya bajo el
-  gólem (pasarela, crisol o suelo). Nunca repite un ataque de suelo que no llega.
-- **El crisol colgado:** cuelga del techo a la derecha de la pasarela (`hangX` 40, vierte en 38–42). Una cadena tensa
-  va de su borde a una argolla al final de la pasarela (`hangChainX/Y` 36,3 / 10,4), que brilla cuando se puede soltar.
-  Un puñetazo a la argolla lo vuelca: `hangTip` 0,45 s después la escoria llega al suelo. Si el Capataz está debajo se
-  quema donde está, igual que en un crisol del suelo (`burnStun` 1,5 s, golpes ×2). Si no, queda un charco que quema
-  `hangPuddle` 5 s (1 corazón) y el crisol tarda `hangRefill` 14 s (fase 2: 10) en volver a llenarse. Aviso de la zona:
-  su sombra en el suelo y goteo de escoria mientras está lleno; chorro al volcar. Se le atrae: andando hacia el gólem se
-  para a `keepDistance` 4,5 m, así que con el gólem al final de la pasarela y el Capataz llegando por la derecha queda
-  bajo el crisol. Pruebas: `ForemanLogicTests` (lluvia, sitios quietos, crisol colgado).
+Sustituye a la opción B de 0r. El crisol colgado obligaba a que el Capataz estuviera en ese lado (y desde la pasarela
+el gólem no llegaba al otro), así que se quitan **el crisol colgado** (cadena, argolla, chorro, charco y su bloque de
+ajustes), **la pasarela alta y sus dos lianas**. Toda la pelea es en el suelo, centrada entre los **dos crisoles
+hundidos**: la embestida se salta, el esquive atraviesa al jefe y los crisoles llenos son el cebo. El crisol del fondo
+(decoración del taller) vuelve a verse.
+
+- **Dentro de un crisol hundido** (pies del gólem por debajo de su suelo durante 0,35 s; o más de `highAbove` 2,5 m
+  por encima, que ya solo pasa a mitad de un salto largo y no llega a contar) su único ataque es la **lluvia de
+  escoria** (`rainCount` 3 terrones, `rainSpacing` 2,4 m, aviso `slagWarn` 1 s) centrada en el gólem: nunca repite un
+  ataque de suelo que no llega. Ya no hay regla de "lluvia para la pasarela".
+- Prueba `ForemanLogicTests.IdleHeroAtEveryStandableSpot_IsAttackedWithinAFewSeconds`: gólem quieto en cada punto del
+  suelo y en los dos crisoles → atacado en ≤ 6 s.
 
 ### Pendiente de comprobar (F6)
 
@@ -633,6 +643,25 @@ habilidad (el ovillo del pisotón, la embestida, el golpe de purificar), con ant
    "pegado a él" (CrowdGuard) no salta en ella. Dura su tiempo de exposición.
 10. **Sin halos ni anillos.** Todo lo copiado es violeta de la corrupción (cristales, mancha, olas, polvo); el único
     ámbar es la luz robada en la lectura y el cristal devuelto. Las chispas del cristal devuelto son trozos, no anillos.
+
+### Suelo firme y columnas de lava (roadmap 0ai, 2026-12-07)
+
+- **Sin rotura de losas:** `floorBreakPhase` 0 y la sala N2 ya no tiene foso (`salas_nucleo.py`); todo el combate es en
+  suelo firme. Las menciones al foso de abajo (pisotón, embestida, salto atrás) quedan como regla dormida en el código
+  (solo se activa con un foso en la sala y `floorBreakPhase` > 0; las pruebas la ejercitan con 3 a mano).
+- **Columnas de lava** (`ShadowAttack.Lava`, desde la fase 2, `lavaPhase` 2; entra en el sorteo normal): levanta los
+  dos brazos hacia la bóveda (`lavaTelegraph` 0,45 s) y aguanta la pose mientras **franjas verticales de luz** se
+  encienden en el suelo y en la bóveda sobre cada columna (`lavaWarn` 1,3 s): el mismo lenguaje que el aviso del cruce
+  de la serpiente, en pasos de paleta duros (brasa `c84a14` → naranja `ff7a24` → oro pálido `ffd08a` que parpadea a
+  fotogramas enteros al final), sin halos. Suena `tell_sombra_lava` (sintetizado en `gen_jefes_sfx.py`: retumbo de
+  magma que sube, chisporroteo, tres toques magenta que bajan y un crujido al final). Luego cada columna cae de la
+  bóveda al suelo en `lavaFall` 0,2 s, quema `lavaActive` 0,45 s (`lavaHearts` 1, a cualquier altura) y se adelgaza.
+- **Huecos:** columnas de `lavaColumnWidth` 3 m con huecos sorteados en cada uso entre `lavaGapMin` 2,8 m y
+  `lavaGapMax` 4,8 m (el gólem mide 1,3 m). Junto a una pared, o la columna toca la pared o el hueco mide al menos
+  2,8 m (nunca una rendija). Nunca todo cubierto; con 1,3 s de aviso un hueco está siempre a menos de ~3,5 m.
+- Pruebas: `ShadowLogicTests.LavaColumns_AlwaysLeaveGapsTheGolemFitsIn_NeverCoverEverything_AndChange` (200 usos:
+  huecos ≥ 2,8 m o nulos, al menos dos huecos seguros, nunca todo cubierto, el patrón cambia) y
+  `LavaColumns_WarnLongEnough_AndHeHoldsTheCastUntilTheyBurnOut`.
 
 ### Ritmo (fases 1–3, regla de velocidad)
 

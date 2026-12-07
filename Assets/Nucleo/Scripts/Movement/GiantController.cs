@@ -330,6 +330,7 @@ namespace Nucleo.Movement
             if (GlowMaterials != null) foreach (var m in GlowMaterials) m.SetFloat("_CrackGlow", Mathf.Max(Mathf.Max(Mathf.Max(glow * (rest != null ? rest.Glow : 1f), SceneGlow), GatherGlow), veinGlow));
             bool groundedBefore = Motor.Grounded; var actionBefore = Motor.Action;
             float vyBefore = Motor.Velocity.y; // the swimmer rises from it (Agua.cs Swimmer.Step)
+            bool mushroomLaunch = Motor.ConsumeBounce(); // only a real mushroom launches under water (roadmap 0af)
             var ev = Motor.Step(inp, IsGrounded(), dt);
             if (ev.HasFlag(GiantEvents.Jumped))
             {
@@ -360,7 +361,7 @@ namespace Nucleo.Movement
             {
                 bool atSurface = WaterQuery(transform.position + new Vector3(0f, BodySize.y - 0.2f, 0f)) == null;
                 Motor.Velocity = swimmer.Step(Motor.Velocity, inp.move, inp.jumpHeld, inp.jumpPressed, atSurface,
-                    ev.HasFlag(GiantEvents.Jumped), config.maxSpeed, config.Gravity, config.JumpSpeed, dt, vyBefore);
+                    ev.HasFlag(GiantEvents.Jumped), config.maxSpeed, config.Gravity, config.JumpSpeed, dt, vyBefore, mushroomLaunch);
                 push = water.Value;
             }
             else if (InWater) { sink.Begin(); Motor.Velocity = sink.Velocity; }

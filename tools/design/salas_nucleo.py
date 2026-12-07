@@ -31,16 +31,13 @@ r.save({"1": "H2.2", "2": "N2.1"}, rastros=[dict(id="18", x=30, row=17)], light=
 r = Room("N2", "Sombra del núcleo", 60, 30)
 cave(r, 1, 5, 58, 26, top=5, bottom=0, seed=62)
 r.carve(1, 23, 58, 26)
-# salas-repetitivas.md P10: the floor is the core itself. A pit 6 m wide and 2 deep in the middle, under three slabs that
-# ShadowBoss builds over it and breaks when the Shadow shows phase 3 (the losa 'M' shares one flag with every hatch,
-# "mech:G2-G8", so the break is in code); the core's red glow shows at its bottom and the last phase is on two banks.
-# The validator sees the pit open (the worst case): it is jumped across, or climbed out of.
-r.carve(27, 27, 32, 28)
+# Roadmap 0ai (2026-12-07): the whole fight on solid floor. The pit under three breakable slabs (salas-repetitivas.md
+# P10) is gone (floorBreakPhase 0); the area attack is the Shadow's lava columns from the vault (jefes-mecanicas.md N2).
 r.put(30, 26, "B")
 r.door_side("L", 24, 26, "1").door_side("R", 24, 26, "2")
 r.save({"1": "N1.2", "2": "N3.1"}, boss=True, mapxy=(27, 9), scene="corazon",  # salas-flojas-6: the heart's hall ("@corazon" slots)
        note="Jefe final: La Sombra del núcleo (docs/enemigos.md), el propio gólem del jugador hecho de corrupción. Al caer se deshace en luz hacia la puerta del núcleo. "
-            "El suelo es el núcleo: tres losas en el centro que la Sombra rompe al pasar a la fase 3; debajo, el resplandor rojo del núcleo, y la última fase se pelea en dos orillas.")
+            "Todo el combate en suelo firme; desde la fase 2 hace caer columnas de lava de la bóveda con huecos seguros entre ellas.")
 
 # ---------------------------------------------------------------- N3: the core
 r = Room("N3", "El núcleo", 30, 18)

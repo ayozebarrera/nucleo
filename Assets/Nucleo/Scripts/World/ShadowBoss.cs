@@ -102,6 +102,7 @@ namespace Nucleo.World
             brain.Stomped += OnStomped;
             brain.Thrown += OnThrown;
             brain.FloorMarked += OnFloorMarked;
+            brain.LavaMarked += OnLavaMarked;
             brain.PhaseShifted += OnPhaseShifted;
             brain.Mimicked += OnMimicked;
             brain.MimicStomped += OnMimicStomped;
@@ -634,6 +635,24 @@ namespace Nucleo.World
                     p.frontHand = Vector2.Lerp(new Vector2(1.9f, 0.4f), p.frontHand, rec * rec); p.lean = Mathf.Lerp(-22f, -8f, rec);
                     p.legSwing = 14f * (1f - rec);
                     if (a >= 1f && heldOrb != null) { Destroy(heldOrb.gameObject); heldOrb = null; }
+                    break;
+                }
+                case ShadowState.LavaTelegraph:
+                    // roadmap 0ai: rears back and throws both arms up at the vault (it answers with lava)
+                    p.frontHand = Vector2.Lerp(p.frontHand, new Vector2(0.7f, 3.1f), k * k * (3f - 2f * k));
+                    p.backHand = Vector2.Lerp(p.backHand, new Vector2(-0.4f, 3.0f), k * k * (3f - 2f * k));
+                    p.lean = Mathf.Lerp(0f, 14f, k); p.crouch = -0.15f * k;
+                    g = 0.3f + 0.7f * k;
+                    break;
+                case ShadowState.LavaRecover:
+                {
+                    // arms held up while the columns warn and fall, then down
+                    float end = cfg.lavaWarn + cfg.lavaFall + cfg.lavaActive;
+                    float back = Mathf.Clamp01((brain.StateTime - end) / Mathf.Max(0.1f, brain.RecoverTime - end));
+                    p.frontHand = Vector2.Lerp(new Vector2(0.7f, 3.1f), p.frontHand, back * back);
+                    p.backHand = Vector2.Lerp(new Vector2(-0.4f, 3.0f), p.backHand, back * back);
+                    p.lean = Mathf.Lerp(14f, 0f, back);
+                    g = 1f - back;
                     break;
                 }
                 case ShadowState.FloorTelegraph:
@@ -1329,6 +1348,9 @@ namespace Nucleo.World
                     Debug.Log($"[Shadow] telegraph throw t={Time.time:F2} tel={brain.TelegraphTime:F2}");
                     Sfx(cfg.throwTellSound, cfg.throwTellVolume);
                     break;
+                case ShadowState.LavaTelegraph:
+                    Debug.Log($"[Shadow] telegraph lava t={Time.time:F2} tel={brain.TelegraphTime:F2}");
+                    break;
                 case ShadowState.FloorTelegraph:
                     Debug.Log($"[Shadow] telegraph floor t={Time.time:F2} tel={brain.TelegraphTime:F2}");
                     Sfx(cfg.floorTellSound, cfg.floorTellVolume);
@@ -1410,6 +1432,40 @@ namespace Nucleo.World
                 live.Add(go);
             }
         }
+
+        // Roadmap 0ai: lava columns from the vault. The warning is the serpent crossing's language: vertical bands of light
+        // on the floor and on the vault over each column, palette steps only (ember, orange, pale gold), no halos.
+        void OnLavaMarked(List<Vector2> cols)
+        {
+            Debug.Log($"[Shadow] lava {cols.Count} columns {string.Join(" ", cols.ConvertAll(c => $"{c.x:F1}-{c.y:F1}"))} t={Time.time:F2}");
+            Sfx(cfg.lavaTellSound, cfg.lavaTellVolume);
+            if (lavaMats == null)
+            {
+                lavaMats = new Material[LavaSteps.Length];
+                for (int i = 0; i < LavaSteps.Length; i++)
+                {
+                    var m = game.NewToon(LavaSteps[i], LavaSteps[i], LavaSteps[Mathf.Min(LavaSteps.Length - 1, i + 1)], "ffe6b0");
+                    m.SetFloat("_CorruptImmune", 1f);
+                    m.SetColor("_Emission", NucleoPalette.Hex(LavaSteps[i]) * (0.8f + 0.4f * i));
+                    lavaMats[i] = m;
+                }
+            }
+            for (int i = 0; i < cols.Count; i++)
+            {
+                var c = cols[i];
+                float cx = (c.x + c.y) * 0.5f;
+                float top = floorY + 14f;
+                if (Physics.Raycast(new Vector3(cx, floorY + cfg.height + 1f, 0f), Vector3.up, out var hit, 30f)) top = hit.point.y; // from over his head: the vault, not him
+                var go = new GameObject("ShadowLava");
+                go.transform.position = new Vector3(cx, floorY, 0f);
+                var lava = go.AddComponent<ShadowLava>();
+                lava.landSound = cfg.lavaSound; lava.landVolume = cfg.lavaVolume * (i == 0 ? 1f : 0.35f);
+                lava.Init(game, lavaMats, c.y - c.x, floorY, top, cfg.lavaWarn, cfg.lavaFall, cfg.lavaActive, cfg.lavaHearts, i * 7 + (int)(Time.time * 10f));
+                live.Add(go);
+            }
+        }
+        static readonly string[] LavaSteps = { "c84a14", "ff7a24", "ffd08a" };
+        Material[] lavaMats;
 
         void OnFloorMarked(List<Vector2> sections)
         {
@@ -1607,6 +1663,114 @@ namespace Nucleo.World
         }
 
         Rect Hero() { var b = game.PlayerBounds; return new Rect(b.min.x, b.min.y, b.size.x, b.size.y); }
+    }
+
+    /// <summary>A lava column of N2 (roadmap 0ai): vertical bands of light on the floor and on the vault warn for
+    /// warnTime (palette steps: ember, orange while it builds, pale gold flickering at the end), then the column drops
+    /// from the vault to the floor in fallTime, burns for activeTime (hurts once, any height) and thins out.</summary>
+    public sealed class ShadowLava : MonoBehaviour
+    {
+        ZoneGame game; Material[] mats; float w, floor, top, warnT, fallT, activeT, t; int damage, seed; bool hit, landed;
+        Transform[] bands; MeshRenderer[] bandR; Transform[] strips; float[] stripX, stripW, stripLag;
+        /// <summary>Clip and volume of the column landing.</summary>
+        public string landSound = "sombra_floor"; public float landVolume = 0.8f;
+
+        static float H(int i, int k) => Mathf.Repeat(Mathf.Sin(i * 12.9898f + k * 78.233f) * 43758.5453f, 1f);
+
+        Transform Quad(string name, Material m)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(q.GetComponent<Collider>());
+            q.name = name; q.transform.SetParent(transform, false);
+            q.GetComponent<MeshRenderer>().sharedMaterial = m;
+            return q.transform;
+        }
+
+        /// <summary>Starts the column.</summary>
+        public void Init(ZoneGame zg, Material[] steps, float width, float floorY, float vaultY, float warnTime, float fallTime, float activeTime, int hearts, int seedN)
+        {
+            game = zg; mats = steps; w = width; floor = floorY; top = vaultY; warnT = warnTime; fallT = fallTime; activeT = activeTime; damage = hearts; seed = seedN;
+            // the bands: broken vertical streaks, each its own height and a hair off the grid (half on the floor, half hanging)
+            int n = Mathf.Max(4, Mathf.RoundToInt(w / 0.5f)) * 2;
+            bands = new Transform[n]; bandR = new MeshRenderer[n];
+            for (int i = 0; i < n; i++) { bands[i] = Quad("Band" + i, mats[0]); bandR[i] = bands[i].GetComponent<MeshRenderer>(); }
+            // the column: ragged vertical strips (outer ember/orange, inner pale gold), each a hair off the others and
+            // falling with its own small lag, so the front is jagged, not a ruler-cut block
+            int m = 7;
+            strips = new Transform[m]; stripX = new float[m]; stripW = new float[m]; stripLag = new float[m];
+            for (int i = 0; i < m; i++)
+            {
+                float u = (i + 0.5f) / m - 0.5f, e = Mathf.Abs(u) * 2f;
+                int step = e > 0.75f ? 0 : e > 0.35f ? 1 : 2;
+                strips[i] = Quad("Strip" + i, mats[step]);
+                stripX[i] = u * w * 0.95f + (H(seed + i, 7) - 0.5f) * 0.15f;
+                stripW[i] = w / m * (0.9f + 0.6f * H(seed + i, 8));
+                stripLag[i] = 0.25f * H(seed + i, 9);
+                strips[i].gameObject.SetActive(false);
+            }
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime; t += dt;
+            float h = top - floor;
+            if (t < warnT + fallT + activeT) BossHazards.Report(Time.frameCount, GetHashCode(), new Rect(transform.position.x - w * 0.5f, floor, w, h), Mathf.Max(0f, warnT + fallT - t), activeT);
+            if (t < warnT)
+            {
+                float k = t / Mathf.Max(0.01f, warnT);
+                int step = k < 0.45f ? 0 : k < 0.8f ? 1 : 2;
+                int n = bands.Length / 2;
+                for (int i = 0; i < bands.Length; i++)
+                {
+                    bool ceil = i >= n; int j = i % n;
+                    float h1 = H(seed + j, ceil ? 3 : 1), h2 = H(seed + j, ceil ? 4 : 2);
+                    // they light up one by one in the first part, then all; the white step flickers in whole frames
+                    bool lit = h1 < Mathf.Clamp01(k / 0.45f) + 0.15f;
+                    if (lit && step == 2) lit = ((int)(t * 24f) + i) % 3 != 0;
+                    bands[i].gameObject.SetActive(lit);
+                    if (!lit) continue;
+                    bandR[i].sharedMaterial = mats[step];
+                    float len = (1.2f + 3.2f * h2 * h2) * (0.5f + 0.5f * k);
+                    float bw = 0.12f + 0.16f * h1 + 0.05f * step;
+                    float x = ((j + 0.5f) / n - 0.5f) * w * 0.92f + (h2 - 0.5f) * 0.15f;
+                    // the hanging half starts where the camera still sees it (the vault is often above the screen)
+                    float vis = Mathf.Min(h, 10.5f);
+                    float y = ceil ? vis - len * 0.5f : len * 0.5f;
+                    bands[i].localPosition = new Vector3(x, y, -0.35f - 0.05f * (j % 3));
+                    bands[i].localScale = new Vector3(bw, len, 1f);
+                }
+                return;
+            }
+            foreach (var b in bands) if (b.gameObject.activeSelf) b.gameObject.SetActive(false);
+            float a = t - warnT;
+            float fall = Mathf.Clamp01(a / Mathf.Max(0.01f, fallT));
+            float thin = Mathf.Clamp01((a - fallT - activeT) / 0.25f);
+            float len2 = h * fall;
+            for (int i = 0; i < strips.Length; i++)
+            {
+                float f = Mathf.Clamp01(fall * (1f + stripLag[i]) - stripLag[i]) ; // each strip a touch behind the first
+                float li = h * Mathf.Max(f, fall >= 1f ? 1f : 0f), sw = stripW[i] * (1f - thin) * (1f - 0.35f * thin * H(seed + i, 10));
+                bool on = li > 0.05f && sw > 0.02f;
+                strips[i].gameObject.SetActive(on);
+                if (!on) continue;
+                strips[i].localPosition = new Vector3(stripX[i], h - li * 0.5f, -0.3f - 0.02f * (i % 3));
+                strips[i].localScale = new Vector3(sw, li, 1f);
+            }
+            if (!landed && fall >= 1f)
+            {
+                landed = true;
+                game.Shake(0.15f);
+                game.Fx.Play("heavy-landing", new Vector3(transform.position.x, floor, 0f), 0.9f, false, -1.1f);
+                Nucleo.Audio.NucleoAudio.Current?.Play(landSound, transform.position, landVolume);
+            }
+            if (!hit && a < fallT + activeT && thin <= 0f)
+            {
+                var b = game.PlayerBounds;
+                float x0 = transform.position.x - w * 0.5f, x1 = transform.position.x + w * 0.5f;
+                if (b.max.x > x0 + 0.1f && b.min.x < x1 - 0.1f && b.max.y > top - len2) { hit = true; game.HurtPlayer(transform.position.x, damage); }
+            }
+            if (thin >= 1f) Destroy(gameObject);
+        }
     }
 
     /// <summary>A drop of corruption falling off La Sombra: falls and splashes.</summary>
