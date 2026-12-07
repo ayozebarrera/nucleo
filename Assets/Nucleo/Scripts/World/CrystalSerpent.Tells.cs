@@ -28,9 +28,9 @@ namespace Nucleo.World
         void BuildTells()
         {
             float h = H;
-            throatMat = Mat("17434a", "2f7f7a", "5fb3a3", "9fe0cf", "000000", 0f);
+            throatMat = Mat("0e2a2e", "1f6f73", "1f6f73", "4fd0c4", "000000", 0f); // dark lake crystal until it swells
             // the throat: a crystal gland under the jaw, dark until she means to spit
-            throat = Put(head, "rock_tallC", new Vector3(0.36f * h, 0.34f * h, 0.5f * h), new Vector3(0f, -0.3f * h, 0.12f * h), Quaternion.Euler(180f, 0f, 0f), throatMat, true);
+            throat = Put(head, "rock_tallC", new Vector3(0.5f * h, 0.46f * h, 0.62f * h), new Vector3(0f, -0.36f * h, 0.1f * h), Quaternion.Euler(180f, 0f, 0f), throatMat, true);
             foamMats = new Material[TellSteps.Length];
             for (int i = 0; i < TellSteps.Length; i++)
                 foamMats[i] = Mat(TellSteps[i], TellSteps[i], TellSteps[Mathf.Min(2, i + 1)], "e8fff8", TellSteps[i], 1.2f);
@@ -72,9 +72,10 @@ namespace Nucleo.World
             throat.localScale = Vector3.one * (1f + 0.6f * sw);
             if (sw > 0f)
             {
-                int step = Mathf.Clamp((int)(k * 3f), 0, 2);
+                // most of the tell in the saturated turquoise (it must not read as the white crown), the brightest only at the end
+                int step = k < 0.5f ? 0 : k < 0.85f ? 1 : 2;
                 if (st == SerpentState.SpitActive) step = 2;
-                throatMat.SetColor("_Emission", NucleoPalette.Hex(TellSteps[step]) * (1.2f + 0.8f * step));
+                throatMat.SetColor("_Emission", NucleoPalette.Hex(TellSteps[step]) * (0.55f + 0.15f * step));
             }
             else throatMat.SetColor("_Emission", Color.black);
 
@@ -108,21 +109,23 @@ namespace Nucleo.World
             if (lunge)
             {
                 float dir = brain.LungeDir.x, len = st == SerpentState.LungeActive ? 3.4f : 0.8f + 2.2f * k;
-                var apex = new Vector3(headPos.x + dir * 0.9f, s + 0.08f, -0.9f);
+                // at the surface over her head when she is shallow; deep, the V of churned water rides in front of her snout
+                bool deep = headPos.y < s - 1.2f;
+                var apex = deep ? new Vector3(headPos.x + dir * 1.3f, headPos.y, -2.4f) : new Vector3(headPos.x + dir * 0.9f, s + 0.08f, -2.4f); // in front of the water's layers
                 for (int i = 0; i < flecks.Length; i++)
                 {
                     int arm = i % 2, j = i / 2;
                     float t = (j + 0.35f + 0.3f * fleckJitter[i].y) / (flecks.Length / 2);
                     // the upper arm is the spray thrown up, the lower one the trough (seen through the water)
-                    float rise = arm == 0 ? 0.32f : -0.2f;
+                    float rise = arm == 0 ? (deep ? 0.38f : 0.32f) : (deep ? -0.38f : -0.2f);
                     var p = apex + new Vector3(-dir * len * t, len * rise * t + Mathf.Sin(life * 23f + i * 1.7f) * 0.04f, 0.15f * fleckJitter[i].x);
                     flecks[i].position = p;
-                    float w = Mathf.Lerp(0.42f, 0.16f, t) * (0.8f + 0.4f * fleckJitter[i].y);
-                    flecks[i].localScale = new Vector3(w, Mathf.Lerp(0.13f, 0.06f, t), 1f);
+                    float w = Mathf.Lerp(0.6f, 0.22f, t) * (0.8f + 0.4f * fleckJitter[i].y);
+                    flecks[i].localScale = new Vector3(w, Mathf.Lerp(0.16f, 0.08f, t), 1f);
                     flecks[i].rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(rise, -dir) * Mathf.Rad2Deg + (dir < 0f ? 180f : 0f));
                 }
                 wakeT -= dt;
-                if (wakeT <= 0f)
+                if (wakeT <= 0f && !deep)
                 {
                     wakeT = st == SerpentState.LungeActive ? 0.05f : 0.12f;
                     game.Fx.Splash(new Vector3(apex.x, s, 0f), 0.5f + 0.4f * k);
@@ -154,11 +157,12 @@ namespace Nucleo.World
                 }
                 else
                 {
+                    // up out of the water, then a hook that curls over toward the ledge and down (a "?")
                     float u = m > 1 ? j / (float)(m - 1) : 1f;
-                    float up = Mathf.Min(1f, u / 0.7f), v = Mathf.Clamp01((u - 0.7f) / 0.3f);
-                    float y = s - 0.6f + hgt * coilK * (0.85f * up + 0.15f * Mathf.Sin(v * Mathf.PI * 0.5f));
-                    float x = b.x + side * (0.12f * up + 0.6f * Mathf.Sin(v * Mathf.PI));
-                    y -= 0.35f * v * v; // the tip curls over and down
+                    float up = Mathf.Min(1f, u / 0.5f), v = Mathf.Clamp01((u - 0.5f) / 0.5f), th = v * Mathf.PI * 1.25f, R = 0.6f;
+                    float topY = s - 0.6f + hgt * coilK * up;
+                    float x = b.x + side * (-0.15f * up + R * (1f - Mathf.Cos(th)));
+                    float y = topY + R * Mathf.Sin(th) * coilK;
                     float rattle = Mathf.Sin(life * 41f + j * 2.1f) * 0.05f * coilK * (0.4f + u);
                     to = new Vector3(x + rattle, y, pos[i].z);
                     w = 1f;

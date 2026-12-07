@@ -242,9 +242,9 @@ y movimiento.
      cabeza vuelve adelante. Se esquiva corriendo y saltando a otro islote.
    - **Barrido:** la cabeza se pega baja al borde lejano del islote del gólem (`sweepHug` 0,5 m sobre él,
      `sweepHugOut` 1 m fuera), mirando a través de él, y la cola sale del agua al otro lado del islote y se enrosca
-     (`tailCoilHeight` 2,8 m, últimos `tailCoilSegments` 5 segmentos; la cola enroscada no hace daño); traqueteo de
+     (`tailCoilHeight` 2,6 m, últimos `tailCoilSegments` 8 segmentos; la cola enroscada no hace daño); traqueteo de
      placas. Se esquiva saltando la cabeza o pasando a otro islote.
-   - **Salto en arco:** se hunde del todo (`diveSink` 2,4 m) y una estela de espuma corre hasta el punto por donde
+   - **Salto en arco:** se hunde del todo (`diveSink` 3 m) y una estela de espuma corre hasta el punto por donde
      saldrá, que hierve cada vez más; burbujeo grave. Se esquiva quedándose quieto o apartándose; en el aire es el
      derribo (golpe en la cabeza → cae aturdida ×2).
    - **Embestida bajo el agua** (solo si el gólem está en el agua): una V de espuma sobre su cabeza apunta al gólem y

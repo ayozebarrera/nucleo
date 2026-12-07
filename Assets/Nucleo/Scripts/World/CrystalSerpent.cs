@@ -573,6 +573,14 @@ namespace Nucleo.World
                 sagV += dt;
                 chain.Drape(brain.RestPath(), 1f - Mathf.Exp(-dt * Mathf.Lerp(3f, 6f, Mathf.Clamp01(sagV / 0.5f))));
             }
+            else if (st == SerpentState.DiveTelegraph)
+            {
+                // the dive's tell (roadmap 0t): the whole body goes down after the head, out of sight under the water
+                float back = brain.DiveFrom.x >= brain.DiveTo.x ? 1f : -1f, deep = arena.Surface - cfg.diveSink;
+                var under = new List<Vector2> { headPos, new(headPos.x + back * 2.5f, deep + 0.2f), new(headPos.x + back * 7f, deep - 0.2f), new(headPos.x + back * 16f, deep - 0.4f) };
+                chain.Drape(under, 1f - Mathf.Exp(-dt * 6f));
+                sagV = 0f;
+            }
             else sagV = 0f;
 
             // where the head looks
