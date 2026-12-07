@@ -92,10 +92,11 @@ for v in range(3):
 add("Sfx", "ui_open", S.ui_open, T_UI)
 add("Sfx", "ui_move", S.ui_move, T_UI - 2)
 add("Sfx", "ui_confirm", S.ui_confirm, T_UI)
+# Orin's heartbeat murmur: 4 LU under the old spoken phrases, a subtle mark at the start of each line.
 for v in range(len(V.FRIEND_STATEMENTS)):
-    add("Voice", f"voice_friend_{v+1:02d}", lambda v=v: V.voice_friend(v), T_PHRASE)
+    add("Voice", f"voice_friend_{v+1:02d}", lambda v=v: V.voice_friend(v), T_PHRASE - 4)
 for v in range(len(V.FRIEND_QUESTIONS)):
-    add("Voice", f"voice_friend_q_{v+1:02d}", lambda v=v: V.voice_friend_question(v), T_PHRASE)
+    add("Voice", f"voice_friend_q_{v+1:02d}", lambda v=v: V.voice_friend_question(v), T_PHRASE - 4)
 for v in range(3):
     add("Voice", f"voice_giant_{v+1:02d}", lambda v=v: V.voice_giant(v), T_VOICE)
 add("Ambience", "cave_drone", M.cave_drone, T_AMB, "integrated", True)

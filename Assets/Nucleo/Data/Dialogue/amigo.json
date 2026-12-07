@@ -14,30 +14,31 @@
       "setFlag": "orin:presentado",
       "lines": [
         "Ah, por cierto… nunca te lo dije. Me llamo Orin.",
-        "¿Y tú? … Ya, no hablas.",
-        "Con ese musgo en la cabeza… te llamaré Musgo."
+        "¿Y tú? … Ah, claro, no hablas.",
+        "¿Te parece bien que te llame Musgo? ¡Por el musgo de tu cabeza!"
       ]
     },
     {
       "id": "fin_cerca",
       "once": true,
       "needKeys": [
-        "flag:N2:boss"
+        "flag:N2:boss",
+        "flag:orin:presentado"
       ],
       "lackKeys": [
         "flag:fin:completado"
       ],
       "lines": [
-        "Hagas lo que hagas abajo, aquí tienes sitio."
+        "Ya te quitamos bastante. Lo de abajo es tu elección. Tú decides."
       ]
     },
     {
       "id": "hola",
       "once": true,
       "lines": [
-        "El farol ha aguantado la caída. Nosotros también.",
-        "Cuando te encontré no estaba así: esa costra morada lo tapa todo.",
-        "Yo me quedo aquí, junto a la luz. Si necesitas descansar, ya sabes dónde estoy."
+        "El farol ha aguantado la caída. Nosotros también, mira tú.",
+        "Cuando te encontré aquí no había nada de esto… Estas raíces. Este color. Como si algo subiera desde abajo.",
+        "Yo me quedo aquí, junto a la luz. Arriba ya no me espera nadie… Bueno. Ya sabes dónde encontrarme."
       ]
     },
     {
@@ -50,10 +51,10 @@
       ],
       "giveKey": "LEER",
       "lines": [
-        "¿Eso viene del santuario? Déjame ver...",
-        "Son las marcas que llevo días copiando.",
-        "Esta es 'abrir'. Esta, 'raíz'. Y esta... 'núcleo'.",
-        "Ahora tú también las lees. Las puertas con estas marcas ya no te cierran el paso."
+        "¿Eso es del santuario? Trae, trae… con cuidado.",
+        "Son mis marcas. Las que llevo días copiando sin entender ni una.",
+        "Mira. Esta es «abrir». Esta, «raíz». Y esta… «núcleo».",
+        "Ahora tú también las sabes. Las puertas con estas marcas… creo que ya no te dirán que no."
       ]
     },
     {
@@ -63,7 +64,7 @@
         "PIEDRA_LUZ"
       ],
       "lines": [
-        "Esta vez me la traes tú."
+        "Anda… Esta vez eres tú quien me la trae."
       ]
     },
     {
@@ -73,7 +74,7 @@
         "SEMILLA"
       ],
       "lines": [
-        "La planto aquí, junto a tu luz."
+        "La planto aquí, junto a tu luz. A ver si…"
       ]
     },
     {
@@ -83,7 +84,7 @@
         "AGUA_LIMPIA"
       ],
       "lines": [
-        "Mira qué rápido. Le gusta tu agua."
+        "¿Has visto? Ha bebido como si te conociera."
       ]
     },
     {
@@ -93,7 +94,7 @@
         "BRUJULA"
       ],
       "lines": [
-        "La cuelgo aquí. Para que sepas volver."
+        "Mi brújula… La cuelgo aquí. Ya no señala el norte."
       ]
     },
     {
@@ -103,7 +104,7 @@
         "RASTRO_FAROL"
       ],
       "lines": [
-        "Es de la primera bajada. Yo llevaba uno igual."
+        "De la primera bajada… Yo llevaba uno igual. Exactamente igual."
       ]
     },
     {
@@ -113,7 +114,7 @@
         "RASTRO_MUNECO"
       ],
       "lines": [
-        "Esto lo tallé yo. Lo perdí aquí abajo, de pequeño."
+        "¿Dónde has…? Lo tallé yo. Creía que lo había soñado."
       ]
     },
     {
@@ -133,7 +134,7 @@
         "RASTRO_COMETA"
       ],
       "lines": [
-        "Las veíamos caer al vacío. Nunca volvía ninguna."
+        "De niños las veíamos caer al vacío. Nunca volvía ninguna."
       ]
     },
     {
@@ -144,7 +145,7 @@
         "MEMORIA_1"
       ],
       "lines": [
-        "Te brilla distinto el pecho, Musgo. ¿Has recordado algo?"
+        "Te late distinto el pecho… ¿Qué has visto ahí abajo?"
       ]
     },
     {
@@ -155,7 +156,7 @@
         "MEMORIA_2"
       ],
       "lines": [
-        "Otro. Déjame verlo... Lo cuelgo con el primero."
+        "Ese niño… Yo tenía una bufanda así. Qué raro."
       ]
     },
     {
@@ -166,7 +167,7 @@
         "MEMORIA_3"
       ],
       "lines": [
-        "Cada vez te pareces más a ti."
+        "Eran tantos, como tú… ¿Adónde se fueron todos?"
       ]
     },
     {
@@ -177,7 +178,7 @@
         "MEMORIA_4"
       ],
       "lines": [
-        "Ya está entero. Ya sabes quién eres."
+        "Cuatro… Si recuerdas tu nombre, no me lo digas, ¿vale?"
       ]
     },
     {
@@ -188,7 +189,7 @@
         "LIANAS"
       ],
       "lines": [
-        "Traes musgo en el hombro. Me lo quedo."
+        "Traes musgo vivo en el hombro. Me lo quedo, ¿eh?"
       ]
     },
     {
@@ -210,7 +211,7 @@
         "AGUA"
       ],
       "lines": [
-        "Llevas cristal entre las grietas. Qué azul."
+        "Cristal en tus grietas. Qué azul… Arriba no lo creerían."
       ]
     },
     {
@@ -254,7 +255,7 @@
         "flag:zona:S:curada"
       ],
       "lines": [
-        "Tienes esporas en los hombros. Brillan como setas."
+        "Esporas en los hombros… Espera, que apago el farol. ¿Ves?"
       ]
     },
     {
@@ -265,7 +266,7 @@
         "flag:zona:K:curada"
       ],
       "lines": [
-        "¿Has visto el cielo? Traes una pluma."
+        "Una pluma… ¿Estuviste cerca del cielo? Lo echo de menos."
       ]
     },
     {
@@ -287,7 +288,7 @@
         "flag:campamento:etapa:1"
       ],
       "lines": [
-        "He montado una mesa. Por si traes más cosas."
+        "He montado una mesa. Por si traes más cosas, digo."
       ]
     },
     {
@@ -298,7 +299,7 @@
         "flag:campamento:etapa:2"
       ],
       "lines": [
-        "Esto ya parece una casa. ¿A que sí?"
+        "Esto ya parece una casa, ¿no? Ya ni digo «campamento»."
       ]
     },
     {
@@ -309,7 +310,7 @@
         "flag:campamento:etapa:3"
       ],
       "lines": [
-        "Ya casi no me acuerdo de arriba."
+        "Ya casi no me acuerdo de arriba. Casi."
       ]
     },
     {
@@ -362,7 +363,7 @@
         "SEMILLA"
       ],
       "lines": [
-        "Arriba ya no crece nada. Tráeme una semilla."
+        "Arriba ya no crece nada… ¿Me traerías una semilla?"
       ]
     },
     {
@@ -375,7 +376,7 @@
       ],
       "giveKey": "CANTIMPLORA",
       "lines": [
-        "No crece. Toma mi cantimplora: agua limpia, si hay."
+        "No crece… Toma, mi cantimplora. Agua limpia, si queda."
       ]
     },
     {
@@ -398,8 +399,8 @@
         "PURIFICAR"
       ],
       "lines": [
-        "¿Ves ese altar? Brilla igual que tu pecho.",
-        "Quizá tenga algo que ver contigo."
+        "¿Ves ese altar? Late a la vez que tu pecho. Llevo un rato mirándolo.",
+        "A mí no me hace ningún caso. A ti… quizá sí."
       ]
     },
     {
@@ -411,8 +412,8 @@
         "LIANAS"
       ],
       "lines": [
-        "Más adentro hay raíces enormes, todas secas.",
-        "Si limpias su corazón, a lo mejor la cueva entera revive."
+        "Más adentro hay una raíz enorme, más vieja que el pueblo. Seca, como todo.",
+        "Si volviera a beber… no sé. A lo mejor la cueva entera despertaría con ella."
       ]
     },
     {
@@ -425,7 +426,7 @@
       ],
       "lines": [
         "Las lianas han vuelto. Hasta la entrada huele distinto.",
-        "Yo sigo con mis marcas. Las copio y las copio, y no entiendo ni una."
+        "Yo sigo con mis marcas. Las copio y las copio, y nada. Me falta la piedra de donde salieron."
       ]
     },
     {
@@ -437,8 +438,8 @@
         "flag:G11:boss"
       ],
       "lines": [
-        "He oído algo enorme moverse por encima de la Cámara del eco.",
-        "Ten cuidado. Golpéalo hasta que flaquee y purifica lo que esté podrido."
+        "He oído algo enorme moverse sobre la Cámara del eco. Pisaba como tú.",
+        "Ten cuidado, ¿eh? Si es de los tuyos… puede que ya no te reconozca."
       ]
     },
     {
@@ -448,7 +449,7 @@
       ],
       "lines": [
         "Ese guardián... era como tú, ¿verdad, Musgo?",
-        "Ha dejado abierto el descenso. Quizá ahí abajo queden más de los tuyos. O lo que queda de ellos."
+        "Ha dejado abierto el camino de abajo. Puede que queden más de los tuyos… o lo que quede de ellos. Perdona."
       ],
       "lackKeys": [
         "FUERZA"
@@ -460,14 +461,14 @@
         "FUERZA"
       ],
       "lines": [
-        "Gotea agua clara del techo. Antes goteaba negra."
+        "¿Lo oyes? Gotea agua clara del techo. Antes goteaba negra."
       ],
       "once": true
     },
     {
       "id": "defecto",
       "lines": [
-        "Aquí estaré. Vuelve cuando necesites descansar."
+        "Aquí estaré, con el farol. Tú vuelve, ¿vale? Aunque sea para descansar."
       ]
     }
   ]

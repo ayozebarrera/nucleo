@@ -1,34 +1,17 @@
 using System;
-using System.Collections.Generic;
 
 namespace Nucleo.Gameplay
 {
     /// <summary>
-    /// Pure rules for the dialogue voice (Hollow Knight style): each line gets ONE short spoken phrase when it starts,
-    /// then silence while the text types. The phrase length follows the line length (capped), and a line ending in '?'
-    /// uses the speaker's question phrases (rising pitch) when it has any.
+    /// Pure rules for the dialogue voice: each line opens with ONE short non-verbal sound of the speaker (Orin: a soft
+    /// heartbeat double tap, tools/audio/synth/gen_voice.py), then silence while the text types. A line ending in '?'
+    /// uses the speaker's question sounds when it has any. The pitch is shifted per line, from the line's text, so
+    /// consecutive lines never sound mechanically the same (developer, 2026-12-07: no invented-language babble).
     /// </summary>
     public static class DialogueVoice
     {
-        /// <summary>Shortest phrase wanted, seconds.</summary>
-        public const float MinSeconds = 0.4f;
-        /// <summary>Longest phrase wanted, seconds.</summary>
-        public const float MaxSeconds = 1.2f;
-        /// <summary>Phrase seconds at zero characters (before clamping).</summary>
-        public const float BaseSeconds = 0.3f;
-        /// <summary>Extra phrase seconds per character of the line.</summary>
-        public const float SecondsPerChar = 0.009f;
-        /// <summary>Phrases this close (seconds) to the best length are all candidates, so lines of similar length vary.</summary>
-        public const float Tolerance = 0.15f;
-
-        /// <summary>The phrase length wanted for <paramref name="line"/>: grows with its length, clamped to
-        /// [<see cref="MinSeconds"/>, <see cref="MaxSeconds"/>].</summary>
-        public static float TargetSeconds(string line)
-        {
-            int n = string.IsNullOrEmpty(line) ? 0 : line.Trim().Length;
-            float s = BaseSeconds + SecondsPerChar * n;
-            return s < MinSeconds ? MinSeconds : (s > MaxSeconds ? MaxSeconds : s);
-        }
+        /// <summary>Default largest pitch shift of a line, as a fraction (0.07 is a little over a semitone).</summary>
+        public const float DefaultPitchRange = 0.07f;
 
         /// <summary>True when the line ends in a question mark (ignoring trailing spaces, quotes and closing marks).</summary>
         public static bool IsQuestion(string line)
@@ -43,28 +26,32 @@ namespace Nucleo.Gameplay
             return false;
         }
 
-        /// <summary>Clip-name prefix of the speaker's phrases: "voice_{voice}_q" for questions, else "voice_{voice}".
+        /// <summary>Clip-name prefix of the speaker's sounds: "voice_{voice}_q" for questions, else "voice_{voice}".
         /// Null when the speaker has no voice.</summary>
         public static string GroupFor(string voice, bool question) =>
             string.IsNullOrEmpty(voice) ? null : (question ? $"voice_{voice}_q" : $"voice_{voice}");
 
-        /// <summary>Index of the phrase to play among clips of <paramref name="lengths"/> seconds: the candidates are
-        /// those within <see cref="Tolerance"/> of the closest length to <paramref name="target"/>; one is picked with
-        /// <paramref name="random01"/> in [0,1), avoiding <paramref name="last"/> when another candidate exists.
-        /// Returns -1 for an empty list.</summary>
-        public static int Pick(IReadOnlyList<float> lengths, float target, int last, float random01)
+        /// <summary>Index of the sound to play among <paramref name="count"/> variants, picked with
+        /// <paramref name="random01"/> in [0,1) and never <paramref name="last"/> when another exists. -1 when empty.</summary>
+        public static int Pick(int count, int last, float random01)
         {
-            if (lengths == null || lengths.Count == 0) return -1;
-            float best = float.MaxValue;
-            for (int i = 0; i < lengths.Count; i++) best = Math.Min(best, Math.Abs(lengths[i] - target));
-            var cand = new List<int>();
-            for (int i = 0; i < lengths.Count; i++)
-                if (Math.Abs(lengths[i] - target) <= best + Tolerance && i != last) cand.Add(i);
-            if (cand.Count == 0)
-                for (int i = 0; i < lengths.Count; i++)
-                    if (Math.Abs(lengths[i] - target) <= best + Tolerance) cand.Add(i);
-            int k = (int)(Math.Clamp(random01, 0f, 0.9999f) * cand.Count);
-            return cand[k];
+            if (count <= 0) return -1;
+            if (count == 1) return 0;
+            bool skip = last >= 0 && last < count;
+            int n = skip ? count - 1 : count;
+            int k = (int)(Math.Clamp(random01, 0f, 0.9999f) * n);
+            return skip && k >= last ? k + 1 : k;
+        }
+
+        /// <summary>Pitch of the sound for <paramref name="line"/>: 1 ± <paramref name="range"/>, fixed for a given text
+        /// (a stable hash, so the same line always sounds the same and different lines differ).</summary>
+        public static float PitchFor(string line, float range = DefaultPitchRange)
+        {
+            if (string.IsNullOrEmpty(line) || range <= 0f) return 1f;
+            uint h = 2166136261u;                                   // FNV-1a: stable across runs and platforms
+            foreach (char c in line) { h ^= c; h *= 16777619u; }
+            float u = (h % 10007u) / 10006f;                        // 0..1
+            return 1f + (u * 2f - 1f) * range;
         }
     }
 }

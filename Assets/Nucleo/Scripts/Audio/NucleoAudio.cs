@@ -43,8 +43,8 @@ namespace Nucleo.Audio
         [Tooltip("Gain applied to both ambience layers.")] public float ambienceVolume = 0.8f;
         [Tooltip("Gain applied to dialogue phrases.")] public float voiceVolume = 1f;
         [Tooltip("Spatial blend of one-shots (0 = pure 2D).")] [Range(0f, 1f)] public float spatialBlend = 0.1f;
-        [Tooltip("Random pitch variation of a dialogue phrase (± fraction); small, so the voice keeps its formants.")]
-        public float voicePitchJitter = 0.03f;
+        [Tooltip("Pitch shift of a dialogue sound per line (± fraction), fixed by the line's text.")]
+        public float voicePitchRange = Nucleo.Gameplay.DialogueVoice.DefaultPitchRange;
 
         const int PoolSize = 16;
         static readonly Regex VariantSuffix = new(@"^(.*)_(\d+)$");
@@ -67,7 +67,6 @@ namespace Nucleo.Audio
         FadingSource[] voice;
         int voiceNext;
         readonly Dictionary<string, int> lastPhrase = new(StringComparer.Ordinal);
-        readonly List<float> phraseLengths = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -254,11 +253,11 @@ namespace Nucleo.Audio
             if (loops.TryGetValue(name, out var l)) l.FadeTo(0f, 0.12f, stopAtZero: true);
         }
 
-        /// <summary>Says ONE short phrase of the speaker <paramref name="voiceId"/> for a dialogue line that just started
-        /// (Hollow Knight style; the text then types in silence). The phrase comes from voice_&lt;id&gt;_NN, or
-        /// voice_&lt;id&gt;_q_NN when the line is a question and such clips exist, picked by length to roughly match the
-        /// line (<see cref="Nucleo.Gameplay.DialogueVoice"/>). A phrase still sounding is faded out quickly.
-        /// Empty <paramref name="voiceId"/>: silent.</summary>
+        /// <summary>Plays ONE short non-verbal sound of the speaker <paramref name="voiceId"/> for a dialogue line that
+        /// just started (Orin: a soft heartbeat double tap; the text then types in silence). The sound comes from
+        /// voice_&lt;id&gt;_NN, or voice_&lt;id&gt;_q_NN when the line is a question and such clips exist, never the same
+        /// variant twice in a row, pitched per line (<see cref="Nucleo.Gameplay.DialogueVoice.PitchFor"/>). A sound
+        /// still ringing is faded out quickly. Empty <paramref name="voiceId"/>: silent.</summary>
         public void Utter(string voiceId, string line)
         {
             bool q = Nucleo.Gameplay.DialogueVoice.IsQuestion(line);
@@ -266,19 +265,17 @@ namespace Nucleo.Audio
             if (group != null && q && !variants.ContainsKey(group)) group = Nucleo.Gameplay.DialogueVoice.GroupFor(voiceId, false);
             if (group == null || !variants.TryGetValue(group, out var list) || list.Count == 0) return;
             duckLogged = false;
-            phraseLengths.Clear();
-            foreach (var c in list) phraseLengths.Add(c.length);
             int last = lastPhrase.TryGetValue(group, out var l) ? l : -1;
-            int i = Nucleo.Gameplay.DialogueVoice.Pick(phraseLengths, Nucleo.Gameplay.DialogueVoice.TargetSeconds(line), last,
-                UnityEngine.Random.value);
+            int i = Nucleo.Gameplay.DialogueVoice.Pick(list.Count, last, UnityEngine.Random.value);
             if (i < 0) return;
             lastPhrase[group] = i;
-            Debug.Log($"[NucleoAudio] utter {list[i].name} ({list[i].length:F2}s) for a line of {line?.Length ?? 0} chars");
+            float pitch = Nucleo.Gameplay.DialogueVoice.PitchFor(line, voicePitchRange);
+            Debug.Log($"[NucleoAudio] utter {list[i].name} pitch {pitch:F3} for a line of {line?.Length ?? 0} chars");
             EnsureSources();
             voice[voiceNext].FadeTo(0f, 0.06f, stopAtZero: true);
             voiceNext = 1 - voiceNext;
             var s = voice[voiceNext];
-            s.Source.pitch = 1f + UnityEngine.Random.Range(-voicePitchJitter, voicePitchJitter);
+            s.Source.pitch = pitch;
             s.Start(list[i], voiceVolume);
             s.FadeTo(voiceVolume, 0f);
         }

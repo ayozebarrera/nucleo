@@ -9,8 +9,8 @@
     { "id": "veta-brote", "kind": "veta", "veta": "brote", "prices": [160], "need": ["flag:dlg:trae-semilla"] },
     { "id": "veta-agua-del-manantial", "kind": "veta", "veta": "agua_del_manantial", "prices": [180], "need": ["flag:dlg:trae-agua"] },
     { "id": "veta-rumbo", "kind": "veta", "veta": "rumbo", "prices": [200], "need": ["flag:dlg:trae-brujula"] },
-    { "id": "grieta", "kind": "grieta", "name": "Grieta nueva", "desc": "Abre una grieta más en tu cuerpo: un hueco más para llevar vetas.", "prices": [150, 300, 500] },
-    { "id": "piedra-corazon", "kind": "corazon", "name": "Piedra de corazón", "desc": "Un trozo de corazón que encontró río arriba. Con varios, un corazón más.", "prices": [200, 350] },
+    { "id": "grieta", "kind": "grieta", "name": "Grieta nueva", "desc": "Orin te abre una grieta más, con cuidado: más sitio para tus vetas.", "prices": [150, 300, 500] },
+    { "id": "piedra-corazon", "kind": "corazon", "name": "Piedra de corazón", "desc": "La talló del ámbar que le traes. Con varias, un corazón más.", "prices": [200, 350] },
     { "id": "nudillos", "kind": "nudillos", "name": "Nudillos de magma", "desc": "Cada nivel: el puñetazo y el pisotón pegan uno más, y cada golpe que acierta llena más el núcleo del pecho." },
     { "id": "coraza", "kind": "coraza", "name": "Coraza de basalto", "desc": "Cada nivel: los golpes fuertes quitan uno menos (nunca nada). Al recogerte, el primer golpe no te interrumpe." }
   ],

@@ -21,7 +21,7 @@
     {
       "id": "talon_de_roca",
       "name": "Talón de roca",
-      "desc": "Tu pisotón pesa el doble, pero rebotas menos.",
+      "desc": "El talón baja como el mazo de un cantero. Pisotón: el doble de daño, pero rebotas menos.",
       "style": "combate",
       "cost": 1,
       "where": "G3",
@@ -33,7 +33,7 @@
     {
       "id": "latido_breve",
       "name": "Latido breve",
-      "desc": "El núcleo late más deprisa: la carga se llena antes y te levantas antes del golpe.",
+      "desc": "El núcleo late deprisa, como antes de una pelea. La carga se llena antes y te recuperas antes del golpe de purificar.",
       "style": "purificacion",
       "cost": 1,
       "where": "G5",
@@ -56,7 +56,7 @@
     {
       "id": "corteza",
       "name": "Corteza",
-      "desc": "Una capa de roca nueva cubre el pecho: un corazón más.",
+      "desc": "Roca nueva sobre el pecho, como la corteza cierra un corte. Un corazón más.",
       "style": "defensa",
       "cost": 2,
       "where": "G11",
@@ -67,7 +67,7 @@
     {
       "id": "manos_de_musgo",
       "name": "Manos de musgo",
-      "desc": "El musgo agarra por ti: trepas más rápido y saltas más alto al final de la liana.",
+      "desc": "El musgo se agarra por ti. Trepas más rápido por las lianas y saltas más alto al llegar arriba.",
       "style": "movimiento",
       "cost": 1,
       "where": "B3",
@@ -79,7 +79,7 @@
     {
       "id": "quietud",
       "name": "Quietud",
-      "desc": "Quieto como una piedra: al recogerte, el cuerpo se cierra antes.",
+      "desc": "Quieto como una piedra que nadie mira. Recogerte para sanar dura menos.",
       "style": "defensa",
       "cost": 2,
       "where": "B1",
@@ -90,7 +90,7 @@
     {
       "id": "peso_de_piedra",
       "name": "Peso de piedra",
-      "desc": "Caes como una montaña: la tierra tiembla y daña alrededor, pero tardas más en levantarte.",
+      "desc": "Caes como cae una ladera entera. Al caer de alto, la tierra tiembla y daña alrededor, pero tardas más en levantarte.",
       "style": "combate",
       "cost": 2,
       "where": "B5",
@@ -103,7 +103,7 @@
     {
       "id": "savia",
       "name": "Savia",
-      "desc": "Lo que limpias te devuelve luz: una purificación a carga completa llena medio núcleo.",
+      "desc": "Lo que limpias te devuelve la luz. Purificar a carga completa llena medio núcleo.",
       "style": "purificacion",
       "cost": 1,
       "where": "B6",
@@ -114,7 +114,7 @@
     {
       "id": "raiz_tensa",
       "name": "Raíz tensa",
-      "desc": "Las piernas se recogen como raíces: esquivas antes y un poco más rápido.",
+      "desc": "Las piernas se recogen como raíces tensas. Vuelves a esquivar antes, y algo más rápido.",
       "style": "movimiento",
       "cost": 2,
       "where": "tienda",
@@ -126,7 +126,7 @@
     {
       "id": "zancada",
       "name": "Zancada",
-      "desc": "Pasos largos: corres más y arrancas antes, pero te cuesta frenar.",
+      "desc": "El paso largo de quien sabe adónde va. Corres más y arrancas antes, pero te cuesta frenar.",
       "style": "movimiento",
       "cost": 1,
       "where": "B10",
@@ -139,7 +139,7 @@
     {
       "id": "onda_ancha",
       "name": "Onda ancha",
-      "desc": "La luz llega más lejos, pero se extiende más despacio.",
+      "desc": "Tu luz se abre como el agua en un charco. La onda llega más lejos, pero se extiende más despacio.",
       "style": "purificacion",
       "cost": 2,
       "where": "L3",
@@ -151,7 +151,7 @@
     {
       "id": "piel_de_roca",
       "name": "Piel de roca",
-      "desc": "Las espinas no atraviesan la piedra, pero la piedra pesa: andas más despacio.",
+      "desc": "La piedra no sangra, pero pesa. Las espinas no te hieren; andas más despacio.",
       "style": "defensa",
       "cost": 2,
       "where": "L7",
@@ -163,7 +163,7 @@
     {
       "id": "eco_del_puno",
       "name": "Eco del puño",
-      "desc": "El puño recuerda: el tercer golpe seguido que acierta es un remate que pega el doble y empuja.",
+      "desc": "El puño recuerda los golpes de antes. El tercer golpe seguido que acierta es un remate: pega el doble y empuja.",
       "style": "combate",
       "cost": 1,
       "where": "G12",
@@ -174,7 +174,7 @@
     {
       "id": "eco_hondo",
       "name": "Eco hondo",
-      "desc": "El mapa recuerda lo que dejaste atrás: marca las salas donde aún queda algo.",
+      "desc": "El mapa recuerda lo que dejaste atrás. Marca las salas donde aún queda algo.",
       "style": "exploracion",
       "cost": 1,
       "where": "tienda",
@@ -185,7 +185,7 @@
     {
       "id": "brasa",
       "name": "Brasa",
-      "desc": "El núcleo arde fuera del pecho: la corrupción pequeña se deshace a tu alrededor, pero pierdes un corazón.",
+      "desc": "El núcleo arde por fuera del pecho. La corrupción pequeña se deshace a tu alrededor, pero pierdes un corazón.",
       "style": "purificacion",
       "cost": 2,
       "where": "R3",
@@ -197,7 +197,7 @@
     {
       "id": "corazon_de_vidrio",
       "name": "Corazón de vidrio",
-      "desc": "Golpeas el doble de fuerte. Cada golpe que recibes te quita el doble.",
+      "desc": "Un corazón que corta y se rompe. Golpeas el doble de fuerte; cada golpe que recibes te quita el doble.",
       "style": "combate",
       "cost": 1,
       "where": "tienda",
@@ -209,7 +209,7 @@
     {
       "id": "aliento",
       "name": "Aliento de la grieta",
-      "desc": "El aire que sube de la grieta te sostiene: saltas más alto, te gobiernas mejor en el aire y el borde te espera un poco más.",
+      "desc": "El aire que sube de la grieta te sostiene. Saltas más alto, te gobiernas mejor en el aire y el borde te espera un poco más.",
       "style": "movimiento",
       "cost": 2,
       "where": "G1",
@@ -222,7 +222,7 @@
     {
       "id": "alud",
       "name": "Alud",
-      "desc": "Te lanzas como una ladera que se viene abajo: el esquive llega mucho más lejos, pero no paras hasta el final.",
+      "desc": "Te lanzas como una ladera que se viene abajo. El esquive llega más lejos, pero no puedes cortarlo.",
       "style": "movimiento",
       "cost": 1,
       "where": "B3",
@@ -233,7 +233,7 @@
     {
       "id": "nudo_de_raiz",
       "name": "Nudo de raíz",
-      "desc": "Las raíces viejas que arrancaste se anudan en tus nudillos: cada golpe pesa la mitad más.",
+      "desc": "Las raíces que arrancaste se anudan en tus nudillos. Cada golpe pega la mitad más.",
       "style": "combate",
       "cost": 2,
       "where": "B5",
@@ -244,7 +244,7 @@
     {
       "id": "luz_de_piedra",
       "name": "Luz de la piedra",
-      "desc": "La piedra del farolillo late contigo: la luz llega un poco más lejos y el núcleo carga antes.",
+      "desc": "La piedra del farolillo de Orin late contigo. La onda llega un poco más lejos y la carga se llena antes.",
       "style": "purificacion",
       "cost": 1,
       "where": "tienda",
@@ -256,7 +256,7 @@
     {
       "id": "brote",
       "name": "Brote",
-      "desc": "Algo verde crece en las grietas: al recogerte el cuerpo se cierra antes, y purificar a carga completa llena un poco el núcleo.",
+      "desc": "Algo verde crece en tus grietas. Recogerte para sanar dura menos, y purificar a carga completa llena un poco el núcleo.",
       "style": "defensa",
       "cost": 1,
       "where": "tienda",
@@ -268,7 +268,7 @@
     {
       "id": "agua_del_manantial",
       "name": "Agua del manantial",
-      "desc": "El agua limpia corre por tus grietas: la onda llega un poco más lejos y purificar a carga completa llena un poco el núcleo.",
+      "desc": "El agua limpia corre por tus grietas. La onda llega un poco más lejos, y purificar a carga completa llena un poco el núcleo.",
       "style": "purificacion",
       "cost": 1,
       "where": "tienda",
@@ -280,7 +280,7 @@
     {
       "id": "rumbo",
       "name": "Rumbo",
-      "desc": "Sabes por dónde volver: andas un poco más deprisa y el borde te espera un poco más.",
+      "desc": "Sabes el camino de vuelta. Andas un poco más deprisa y el borde te espera un poco más.",
       "style": "movimiento",
       "cost": 1,
       "where": "tienda",

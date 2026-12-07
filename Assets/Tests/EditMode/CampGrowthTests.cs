@@ -142,7 +142,7 @@ namespace Nucleo.Tests
         {
             var e = Array.Find(Friend().entries, x => x.id == "tras-bosque");
             Assert.That(e.needKeys, Is.EqualTo(new[] { "FUERZA" }), "same id and condition");
-            Assert.That(e.lines, Is.EqualTo(new[] { "Gotea agua clara del techo. Antes goteaba negra." }));
+            Assert.That(e.lines, Is.EqualTo(new[] { "¿Lo oyes? Gotea agua clara del techo. Antes goteaba negra." }));
         }
 
         [Test]

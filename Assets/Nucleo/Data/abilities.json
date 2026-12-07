@@ -3,7 +3,7 @@
     {
       "key": "PURIFICAR",
       "name": "Purificar",
-      "description": "Golpeas el suelo y una onda de luz deshace la costra morada y devuelve la vida a lo que toca.",
+      "description": "Lo que arde en tu pecho sabe curar. Golpeas el suelo y una onda de luz hace retroceder las raíces y devuelve el color a lo que toca.",
       "control": "{charge}",
       "controlPad": "{charge}",
       "action": "mantén y suelta"
@@ -11,7 +11,7 @@
     {
       "key": "LIANAS",
       "name": "Lianas",
-      "description": "Las lianas vuelven a crecer. Trepa por ellas para llegar a los pasos altos de la grieta.",
+      "description": "La raíz madre bebe otra vez, y las lianas con ella. Trepa por ellas hasta los pasos altos.",
       "control": "{up}/{down}",
       "controlPad": "Stick {up}/{down}",
       "action": "trepar"
@@ -19,7 +19,7 @@
     {
       "key": "LEER",
       "name": "Glifos",
-      "description": "Reconoces los glifos antiguos. Las puertas con estas marcas se abren para ti.",
+      "description": "Orin te enseña lo que llevaba días copiando: «abrir», «raíz», «núcleo». Las puertas antiguas con estas marcas se abren para ti.",
       "control": "{interact}",
       "controlPad": "{interact}",
       "action": "junto a una puerta antigua"
@@ -27,7 +27,7 @@
     {
       "key": "ESQUIVE",
       "name": "Esquive",
-      "description": "El guardián de la grieta te deja su paso ligero. Te lanzas como un rayo hacia donde miras, también una vez en el aire: atraviesas enemigos y ataques sin daño.",
+      "description": "El guardián de la grieta te deja su paso ligero. Te lanzas hacia donde miras, también una vez en el aire, y atraviesas enemigos y ataques sin daño.",
       "control": "{ram}",
       "controlPad": "{ram}",
       "action": "esquivar"
@@ -35,7 +35,7 @@
     {
       "key": "FUERZA",
       "name": "Embestida de piedra",
-      "description": "La serpiente de cristal te deja su fuerza. Tu esquive se vuelve embestida: rompe las paredes reforzadas con grietas ámbar, las compuertas antiguas y el cristal.",
+      "description": "La serpiente te deja lo que guardaba. Tu esquive se vuelve embestida: rompe los muros reforzados con grietas ámbar, las compuertas antiguas y el cristal.",
       "control": "{ram}",
       "controlPad": "{ram}",
       "action": "esquiva contra la pared"
@@ -43,7 +43,7 @@
     {
       "key": "SETAS",
       "name": "Setas",
-      "description": "Las setas mustias respiran otra vez. Pisarlas te lanza muy alto.",
+      "description": "Las setas mustias se llenan otra vez de aire. Caer sobre ellas te lanza muy alto.",
       "control": "",
       "controlPad": "",
       "action": "cae sobre una seta viva"
@@ -51,7 +51,7 @@
     {
       "key": "CARGA",
       "name": "Purificación profunda",
-      "description": "El corazón del bosque late otra vez y tu núcleo aprende su latido: mantén la carga unos dos segundos y tu cuerpo empieza a temblar mientras el núcleo late hondo. Suelta entonces y deshaces las raíces viejas y oscuras que antes solo se encogían.",
+      "description": "El fuego de la fragua le enseña a tu núcleo a latir hondo. Mantén la carga unos dos segundos, hasta que tiemble el cuerpo entero, y suelta: las raíces viejas y oscuras, que antes solo se encogían, se deshacen.",
       "control": "{charge}",
       "controlPad": "{charge}",
       "action": "mantén hasta que tiembles y suelta"
@@ -59,7 +59,7 @@
     {
       "key": "PISOTON",
       "name": "Pisotón",
-      "description": "Caes a plomo con todo tu peso. Rebotas en enemigos y raíces corruptas, y rompes los suelos de raíz seca.",
+      "description": "Recuerdas cuánto pesas. Caes a plomo con todo el cuerpo: rebotas en enemigos y raíces corruptas, y rompes los suelos de raíz seca.",
       "control": "{down} + {punch}",
       "controlPad": "{down} + {punch}",
       "action": "en el aire"
@@ -67,7 +67,7 @@
     {
       "key": "TREPAR",
       "name": "Trepar",
-      "description": "Tus dedos de piedra muerden la roca. Contra una pared resbalas despacio, y saltas de ella hacia arriba; salto a salto subes por cualquier muro.",
+      "description": "Tus dedos de piedra muerden la roca. Contra una pared resbalas despacio y saltas de ella hacia arriba: salto a salto, no queda muro que no subas.",
       "control": "{left}/{right} contra la pared + {jump}",
       "controlPad": "Stick contra la pared + {jump}",
       "action": "en el aire, junto a una pared"
@@ -75,7 +75,7 @@
     {
       "key": "LANZAR",
       "name": "Lanzar",
-      "description": "Arrancas una piedra de tu cuerpo y la cargas de luz. Lánzala: donde golpea un nodo alto, lo purifica aunque esté fuera de tu alcance.",
+      "description": "Arrancas una piedra de tu propio cuerpo y le das tu luz. Lánzala: si golpea un nodo alto, lo purifica aunque esté fuera de tu alcance.",
       "control": "{throw} ({up} + {throw} hacia arriba)",
       "controlPad": "{throw} ({up} + {throw} hacia arriba)",
       "action": "lanzar la piedra"

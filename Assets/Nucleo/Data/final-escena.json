@@ -517,7 +517,7 @@
      "what": "",
      "x": 0.0,
      "value": 0.0,
-     "text": "loc:final.learned"
+     "text": "loc:final.chose"
     }
    ]
   },
@@ -581,7 +581,7 @@
      "what": "",
      "x": 0.0,
      "value": 0.0,
-     "text": "loc:final.chose"
+     "text": "loc:final.a.end"
     }
    ]
   },
