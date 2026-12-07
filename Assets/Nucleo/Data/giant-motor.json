@@ -46,6 +46,8 @@
   "stompFootDepth": 0.4,
   "stompGrace": 0.15,
   "stompShockMinDrop": 1.5,
+  "edgeSlipInset": 0.3,
+  "edgeSlipSpeed": 5,
   "bounceHeight": 5.75,
   "bounceCooldown": 0.25,
   "wallSlideSpeed": 2.6,

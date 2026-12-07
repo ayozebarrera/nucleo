@@ -89,6 +89,10 @@ namespace Nucleo.Gameplay
         /// wave (m).</summary>
         public float stompWindup = 0.06f, stompSpeed = 24f, stompBounceSpeed = 9f, stompLandRecover = 0.10f,
             stompFootWidth = 1.1f, stompFootDepth = 0.4f, stompGrace = 0.15f, stompShockMinDrop = 1.5f;
+        /// <summary>Ledges (roadmap 0h): a grounded giant whose centre is within <see cref="edgeSlipInset"/> m of a drop
+        /// (the drawn lip is rounded about that far in) slides off it at <see cref="edgeSlipSpeed"/> m/s instead of hanging
+        /// in the air on the corner of his body box (<see cref="EdgeSlip"/>).</summary>
+        public float edgeSlipInset = 0.3f, edgeSlipSpeed = 5f;
         /// <summary>Multiplier of both stomp bounces (with and without jump held); vetas scale it (Talón de roca 0.85).
         /// Not in giant-motor.json: it is 1 unless a veta changes it.</summary>
         public float stompBounceMult = 1f;

@@ -382,6 +382,13 @@ namespace Nucleo.Movement
                 Motor.Velocity = new Vector2(Motor.Velocity.x, swimmer.Launch);
             else swimmer?.Reset();
             if (!wasInHitstop || Motor.Hitstop <= 0f) { MoveBody(Motor.Velocity * dt); if (push != Vector2.zero) MoveBody(push * dt); }
+            // Roadmap 0h: no standing in the air on the corner of the body box past a ledge's drawn (rounded) lip.
+            if (Motor.Grounded && !InWater && !Sinking && !Resting && !Dying && Motor.Action != GiantAction.Climbing && Motor.Hitstop <= 0f)
+            {
+                float slip = EdgeSlip.Step(EdgeSlip.Side(FeetOnGround, transform.position.x, config.edgeSlipInset, BodySize.x * 0.5f - Skin),
+                    inp.move, config.edgeSlipSpeed, dt);
+                if (slip != 0f) MoveBody(new Vector2(slip, 0f));
+            }
 
             // Safe ground: grounded with both sides of the body over ground (not hanging off an edge), out of water.
             floor.Observe(Motor.Grounded, OverGround(-BodySize.x * 0.5f) && OverGround(BodySize.x * 0.5f), InWater, transform.position);
@@ -472,6 +479,14 @@ namespace Nucleo.Movement
             for (int k = 0; k < n; k++)
                 if (bodyHits[k] != null && bodyHits[k].isTrigger && bodyHits[k].GetComponentInParent<IDashBody>() != null) return true;
             return false;
+        }
+
+        // Ground (or a step's rock) under world x at the feet, for EdgeSlip: a probe that starts inside rock counts.
+        bool FeetOnGround(float x)
+        {
+            var at = new Vector3(x, transform.position.y, transform.position.z);
+            return Physics.Raycast(at + new Vector3(0f, 0.3f, 0f), Vector3.down, 0.5f, solid, Ig) ||
+                   Physics.CheckSphere(at + new Vector3(0f, 0.15f, 0f), 0.05f, solid, Ig);
         }
 
         bool OverGround(float dx) =>
