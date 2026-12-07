@@ -49,7 +49,8 @@ del gigante** ("te abres paso con tu tamaño y tu fuerza: saltos, golpes, romper
   en raíz, pisando fuerte**: el poder se **recupera con la memoria** (`concepto.md`, "poderes recuperados con la
   memoria"). Texto e imagen del recuerdo: narrative-director; esto es solo la intención.
 - B8 ya está preparado para una reliquia sobre el altar (`progresion-y-mapa.md`, "Poderes: reliquia y explicación":
-  "Altar (G1, B8)"). Panel "NUEVO PODER" con el kit PixelUi; control "S + J" en teclado, "Abajo + X" en mando.
+  "Altar (G1, B8)"). Panel "NUEVO PODER" con el kit PixelUi; el control se escribe `{down} + {punch}` y el panel pone las teclas del
+  teclado o mando que use el jugador: ↓ + X en el clásico, S + J en el alternativo, ↓ + X en mando (roadmap 0e).
 - **Ritmo:** B8 llega a unos 15–20 min de entrar en el bosque y a unos 35–40 min de las Setas (B10): un poder a mitad
   de zona y otro al final, como los Lagos y las Ruinas.
 - **Consecuencia:** B8 pasa a ser **obligatorio** (hoy MEMORIA_2 está fuera del camino más corto,
@@ -70,7 +71,8 @@ Es **la pregunta abierta 1**.
 
 ### 3.2 Control
 
-- **Abajo + golpe en el aire [D]:** teclado `S` (o flecha abajo) + `J`; mando stick o cruceta abajo + `X` (botón oeste).
+- **Abajo + golpe en el aire [D]:** teclado clásico `↓` + `X`, alternativo `S` (o flecha abajo) + `J`; mando stick o
+  cruceta abajo + `X` (botón oeste). Los avisos siempre usan la asignación actual (`{down} + {punch}`).
 - Se activa en el fotograma en que se pulsa golpe si en ese momento `vertical ≤ −0,5`, el gólem **no está en el suelo**
   y tiene la llave `PISOTON`. Un golpe guardado por el búfer (`punchBuffer` 0,15 s) también vale si al salir se
   cumplen las condiciones.
@@ -302,7 +304,7 @@ sin nada.
 | `ZoneGame` | juego | Llave `PISOTON` en `GameState`; rotura de `p` guardada como estado de sala (como la losa); daño a jefes; *Peso de piedra* con `stompShockMinDrop`. |
 | Enemigos (`Enemy.cs`, `BeetleRules`) | enemigo ↔ juego | Generalizar `IsStomp` a todos los enemigos cuando el gólem está en pisotón; mantener el rebote pasivo del escarabajo sin pisotón (3.6). |
 | Vetas (`vetas.json`, `Vetas.cs`) | vetas → pisotón | *Peso de piedra* (3.7); *Talón de roca* nueva (`stompDamage` mul, `stompBounceSpeed` mul). |
-| `abilities.json` | — | Entrada `PISOTON`: nombre "Pisotón", control "S + J", mando "Abajo + X", acción "en el aire". |
+| `abilities.json` | — | Entrada `PISOTON`: nombre "Pisotón", control y mando `{down} + {punch}` (la tecla real), acción "en el aire". |
 | Salas (`tools/design/salas_lib.py`, `salas_grieta.py`, `salas_bosque.py`, `grafo.py`) | — | Letra `p`, `NEEDS["p"] = "PISOTON"` desde arriba; rebote sobre `c D t X w` con `PISOTON`; lints de 3.8; cambios de B3, B6, G3, G4, B1. |
 | `puzzle-del-mundo.md` | — | Llave, cerrojo, esfera, promesas (3.8). |
 | `recogerse.md` | ↔ | Derrota por pisotón da `coreGain`; *Quietud* va a B1 tras el `p`. No se puede pisotear recogiéndose ni recogerse en el aire. |

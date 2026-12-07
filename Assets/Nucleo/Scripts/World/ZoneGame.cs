@@ -883,6 +883,10 @@ namespace Nucleo.World
             // the running game with -nucleoPause) with that row chosen.
             if (Arg("-nucleoOptions") && int.TryParse(ArgValue("-nucleoOptions", "0"), out int optRow))
                 options.Show((OptionsScreen.Row)Mathf.Clamp(optRow, 0, 6));
+            // Evidence of a power's panel (roadmap 0e): -nucleoAbilityPanel PISOTON opens its "NUEVO PODER" panel;
+            // -nucleoPadPrompts names the pad's buttons in the prompts.
+            if (Arg("-nucleoPadPrompts")) DeviceGiantInput.ShowPadPrompts();
+            if (Arg("-nucleoAbilityPanel")) OpenAbilityPanel(ArgValue("-nucleoAbilityPanel", "PISOTON"), null);
             // -nucleoControlsScreen [pad|wait]: Options › Controls (keyboard tab; the pad tab; waiting for a new key).
             if (Arg("-nucleoControlsScreen"))
             {

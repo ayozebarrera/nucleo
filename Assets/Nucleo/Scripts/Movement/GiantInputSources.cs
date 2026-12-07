@@ -24,6 +24,9 @@ namespace Nucleo.Movement
         /// <summary>True when the last button or stick the player touched was on a gamepad (prompts show pad glyphs).</summary>
         public static bool UsingGamepad { get; private set; }
 
+        /// <summary>Captures only (<c>-nucleoPadPrompts</c>): prompts name the pad's buttons until a device is used.</summary>
+        public static void ShowPadPrompts() => UsingGamepad = true;
+
         /// <summary>Creates and enables the actions.</summary>
         public DeviceGiantInput() { Build(); }
 

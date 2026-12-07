@@ -186,6 +186,25 @@ namespace Nucleo.Tests
             Assert.That(ControlMap.Expand("{charge}", a => ControlMap.Label(s, a, true)), Is.EqualTo("B"));
         }
 
+        // Roadmap 0e: the "NUEVO PODER" panel of the stomp names the keys of the layout and device in use (es and en),
+        // never a fixed "S + J".
+        [Test]
+        public void StompPanel_NamesTheKeysOfTheLayoutAndDeviceInUse()
+        {
+            string Data(string f) => System.IO.File.ReadAllText(System.IO.Path.Combine(UnityEngine.Application.dataPath, "Nucleo/Data/" + f));
+            var es = AbilityCatalog.FromJson(Data("abilities.json")).Find("PISOTON");
+            string enLoc = Data("Resources/loc/en.json");
+            Assert.That(enLoc, Does.Contain("\"ability.PISOTON.control\": \"{down} + {punch}\""));
+            Assert.That(enLoc, Does.Contain("\"ability.PISOTON.controlPad\": \"{down} + {punch}\""));
+            var s = Classic();
+            Assert.That(ControlMap.Expand(es.control, a => ControlMap.Label(s, a, false)), Is.EqualTo("↓ + X"));
+            Assert.That(ControlMap.Expand(es.controlPad, a => ControlMap.Label(s, a, true)), Is.EqualTo("↓ + " + ControlMap.Label(s, GameAction.Punch, true)));
+            s.controls = GameSettings.ControlsAlternative;
+            Assert.That(ControlMap.Expand(es.control, a => ControlMap.Label(s, a, false)), Is.EqualTo("S + J"));
+            ControlMap.Bind(s, GameAction.Punch, "h", false);
+            Assert.That(ControlMap.Expand(es.control, a => ControlMap.Label(s, a, false)), Is.EqualTo("S + H"), "a rebound punch shows its new key");
+        }
+
         [Test]
         public void Expand_LeavesFormatPlaceholdersAndUnknownTokens()
             => Assert.That(ControlMap.Expand("{0} {jump} {nada}", a => "Z"), Is.EqualTo("{0} Z {nada}"));
