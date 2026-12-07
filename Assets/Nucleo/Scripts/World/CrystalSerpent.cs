@@ -439,7 +439,9 @@ namespace Nucleo.World
             if (st is SerpentState.DiveTelegraph or SerpentState.DiveLeap)
             {
                 float a = Mathf.Min(brain.DiveFrom.x, brain.DiveTo.x) - 1.3f, b = Mathf.Max(brain.DiveFrom.x, brain.DiveTo.x) + 1.3f;
-                BossHazards.Report(f, 1, new Rect(a, arena.Surface - 1f, b - a, brain.DiveApex + 3f), left, cfg.diveTime);
+                // the arc never comes down on a grounded golem (roadmap 0w): it is above the head, only a jump meets it
+                float low = lg.Top + cfg.diveGroundClear - 0.65f;
+                BossHazards.Report(f, 1, new Rect(a, low, b - a, arena.Surface + brain.DiveApex + 3f - low), left, cfg.diveTime);
             }
             if (st is SerpentState.SweepTelegraph or SerpentState.SweepActive)
             {
@@ -448,12 +450,17 @@ namespace Nucleo.World
                 BossHazards.Report(f, 2, new Rect(a, brain.SweepTop + cfg.sweepHeight - 0.35f * H, b - a, 0.7f * H),
                     tel ? left + cfg.sweepTime * 0.2f : Mathf.Max(0f, cfg.sweepTime * 0.2f - brain.StateTime), cfg.sweepTime * 0.8f);
             }
-            if (st == SerpentState.SpitActive)
+            if (st is SerpentState.SpitTelegraph or SerpentState.SpitActive)
             {
-                // each shard is aimed at where the hero is when it leaves the mouth: the answer is to keep running, toward
-                // the side of the ledge with more room
-                bool goLeft = feet.x - lo > hi - feet.x;
-                BossHazards.Report(f, 3, goLeft ? new Rect(feet.x - 0.3f, lg.Top, hi + 2f - feet.x, 2.6f) : new Rect(lo - 2f, lg.Top, feet.x + 0.3f - lo + 2f, 2.6f), 0f, 0.2f, 0f, float.NaN, true);
+                // a fixed volley around where the golem stands when she spits (roadmap 0w): each shard's landing spot
+                int n = brain.SpitCount;
+                bool tel = st == SerpentState.SpitTelegraph;
+                for (int i = 0; i < n; i++)
+                {
+                    var t = tel ? new Vector2(feet.x + (i - (n - 1) * 0.5f) * cfg.spitSpread, lg.Top) : brain.SpitTarget(i, n);
+                    float eta = (tel ? left : 0f) + Mathf.Max(0f, i * cfg.spitInterval - (tel ? 0f : brain.StateTime)) + cfg.spitFlight;
+                    BossHazards.Report(f, 30 + i, new Rect(t.x - cfg.shardRadius - 0.3f, lg.Top, 2f * cfg.shardRadius + 0.6f, 2.6f), eta, 0.25f);
+                }
             }
         }
 
@@ -514,7 +521,7 @@ namespace Nucleo.World
             if (defeatT >= 0f) { UpdateDefeat(dt); return; }
             // "hit me now" (roadmap 0m): when the leaping head rises high enough to be knocked down, it flashes the three
             // turquoise steps of the crystal and chimes, once per leap
-            bool air = brain.Airborne(headPos);
+            bool air = brain.HeadOutOfWater(headPos);
             if (air && !wasAirborne) { cueT = CueTime; Sfx("serpiente_head_cue", 0.85f); Debug.Log($"[Serpent] head cue t={Time.time:F2}"); }
             wasAirborne = air;
             if (killAt > 0f && engaged && life >= killAt) { brain.Hit(1000f); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
