@@ -24,6 +24,8 @@ namespace Nucleo.World
     {
         /// <summary>Depth of its feet behind the hero's plane: deep enough that its near arm passes behind the hero.</summary>
         const float Z = 2.6f;
+        /// <summary>Depth of the core's slabs (from 1.4 m in front of the hero's plane): past <see cref="Z"/> plus a foot.</summary>
+        const float SlabDepth = Z + 1.4f + 0.9f;
 
         ZoneGame game;
         ShadowConfig cfg;
@@ -375,7 +377,10 @@ namespace Nucleo.World
                 var t = new GameObject("Losa").transform; t.SetParent(pitRoot.transform, false);
                 t.position = new Vector3((s0 + s1) * 0.5f, floorY - 0.5f, 0f);
                 var m = new GameObject("Mesh"); m.transform.SetParent(t, false);
-                m.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(9100 + k, new Vector3(s1 - s0 + 0.08f, 1.05f, 2.8f), 1, 0.05f);
+                // deep enough to reach under the Shadow's feet (Z, behind the hero's plane): with the old 2.8 m it stood
+                // on nothing over the pit and looked afloat from the start (roadmap 0o.1)
+                m.transform.localPosition = new Vector3(0f, 0f, SlabDepth * 0.5f - 1.4f);
+                m.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Rock(9100 + k, new Vector3(s1 - s0 + 0.08f, 1.05f, SlabDepth), 1, 0.05f);
                 m.AddComponent<MeshRenderer>().sharedMaterial = slabRock;
                 var solid = new GameObject("Solid"); solid.transform.SetParent(t, false);
                 solid.transform.localPosition = new Vector3(0f, 0f, 0.5f);
