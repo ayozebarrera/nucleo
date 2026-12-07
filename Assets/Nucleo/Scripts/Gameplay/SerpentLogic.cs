@@ -16,7 +16,7 @@ namespace Nucleo.Gameplay
     {
         [Header("Health")]
         /// <summary>Health lost per punch on the head (of 100).</summary>
-        public float punchDamage = 2.4f;
+        public float punchDamage = 1.43f;
         /// <summary>Hearts every hit takes.</summary>
         public int damage = 1;
         /// <summary>Health at or below which phase 2 starts (shorter telegraphs and gaps, more shards).</summary>

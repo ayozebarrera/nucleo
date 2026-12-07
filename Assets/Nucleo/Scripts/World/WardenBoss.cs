@@ -577,7 +577,7 @@ namespace Nucleo.World
                 return true;
             }
             var zg = ZoneGame.Current;
-            float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
+            float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage) : cfg.punchDamage;
             float mult = brain.DamageMult;
             bool beaten = brain.Hit(dmg);
             crowd?.NoteHit();
@@ -629,7 +629,7 @@ namespace Nucleo.World
         void LandOnHead(Vector3 at, bool stomp, string why)
         {
             var zg = ZoneGame.Current;
-            float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult : cfg.punchDamage;
+            float dmg = zg != null ? zg.KnuckleBossPunch(cfg.punchDamage) * zg.PunchDamageMult : cfg.punchDamage;
             if (stomp && zg != null) dmg *= zg.StompCfg.stompDamageMult;
             float mult = brain.DamageMult;
             bool beaten = brain.Hit(dmg);

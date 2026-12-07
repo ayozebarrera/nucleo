@@ -371,10 +371,10 @@ namespace Nucleo.World
         /// <summary>Damage of the blow being resolved on a boss whose punch does <paramref name="punchDamage"/>: a punch
         /// (Nudillos, Nudo/Vidrio, Eco del puño's finisher) or, while <see cref="StompHitResolving"/>, the Pisotón
         /// (pisoton.md § 3.5: punchDamage × punchDamageMult × stompDamageMult; Nudillos too, as on small enemies).
-        /// <paramref name="knuckles"/> false: the boss does not take the Nudillos upgrade (the serpent's head).</summary>
-        public float BossBlowDamage(float punchDamage, bool knuckles = true)
+        /// Nudillos on a boss multiply (<see cref="GolemUpgrades.BossDamage"/>, roadmap 0j).</summary>
+        public float BossBlowDamage(float punchDamage)
         {
-            float b = knuckles ? KnucklePunch(punchDamage) : punchDamage;
+            float b = KnuckleBossPunch(punchDamage);
             if (StompHitResolving) return StompRules.BossDamage(stompCfg, b, PunchDamageMult, loadout?.Modifiers().stompDamageMult ?? 1f);
             return b * PunchDamageMult * PunchFinisherMult;
         }
@@ -2032,6 +2032,9 @@ namespace Nucleo.World
         /// <summary>Nudillos de magma (economia-y-mejoras.md § 11.3): a punch of base damage <paramref name="baseDamage"/>
         /// (the target's units: 1 hit on a small enemy, punchDamage on a guardian) with the levels bought.</summary>
         public float KnucklePunch(float baseDamage) => GolemUpgrades.Damage(baseDamage, KnuckleLevel, shopCfg.knuckles);
+        /// <summary>Nudillos de magma on a boss whose bare punch does <paramref name="punchDamage"/>: a multiplier per level
+        /// (<see cref="GolemUpgrades.BossDamage"/>, roadmap 0j).</summary>
+        public float KnuckleBossPunch(float punchDamage) => GolemUpgrades.BossDamage(punchDamage, KnuckleLevel, shopCfg.knuckles);
         /// <summary>Vetas (Eco del puño): whole hits a small enemy loses to the punch being resolved.</summary>
         public int PunchEnemyHits => PunchCombo.EnemyHits(punchFinisher, vetaCatalog?.rules.comboFinisherDamage ?? 1f);
         /// <summary>Vetas (Eco del puño): extra knockback (m/s) of the punch being resolved on a small enemy (0 if not a finisher).</summary>

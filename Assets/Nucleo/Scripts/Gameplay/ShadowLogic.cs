@@ -18,7 +18,7 @@ namespace Nucleo.Gameplay
     {
         [Header("Health and phases")]
         /// <summary>Health lost per punch (of 100).</summary>
-        public float punchDamage = 2.2f;
+        public float punchDamage = 1.18f;
         /// <summary>Hearts every hit takes (the small hazards; the big attacks have their own below).</summary>
         public int damage = 1;
         /// <summary>Hearts the lunging punch takes (economia-y-mejoras.md § 13.3: big attacks of the deep bosses take 2; 0 = <see cref="damage"/>).</summary>
@@ -124,7 +124,7 @@ namespace Nucleo.Gameplay
         /// <see cref="mimicClashReach"/> of his front). He takes <see cref="mimicClashDamage"/>, is pushed back
         /// <see cref="mimicClashPush"/> and staggered <see cref="mimicClashStagger"/>; the golem takes no damage and is
         /// knocked back at (<see cref="mimicClashKnockX"/>, <see cref="mimicClashKnockY"/>) m/s.</summary>
-        public float mimicClashReach = 0.8f, mimicClashDamage = 2f, mimicClashPush = 1.6f, mimicClashStagger = 2.0f, mimicClashKnockX = 9f, mimicClashKnockY = 5f;
+        public float mimicClashReach = 0.8f, mimicClashDamage = 1.2f, mimicClashPush = 1.6f, mimicClashStagger = 2.0f, mimicClashKnockX = 9f, mimicClashKnockY = 5f;
         public string mimicClashSound = "sombra_crash";
         public float mimicClashVolume = 1f;
 
@@ -134,7 +134,7 @@ namespace Nucleo.Gameplay
         public float mimicThrowRoom = 6.5f, mimicThrowBackstep = 3.5f;
         public float mimicThrowTelegraph = 0.5f, mimicThrowFollow = 0.15f, mimicStoneSpeed = 11f, mimicStoneRadius = 0.55f, mimicStoneLife = 3f;
         /// <summary>Punched back: it flies to his chest this fast and takes this much health (a punch is punchDamage).</summary>
-        public float mimicReflectSpeed = 20f, mimicReflectDamage = 4f;
+        public float mimicReflectSpeed = 20f, mimicReflectDamage = 2.2f;
         /// <summary>The returned crystal staggers him this long (the big punish window, s).</summary>
         public float mimicStaggerTime = 2.0f;
         /// <summary>The opening after a throw that was not punched back (s).</summary>

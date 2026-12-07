@@ -19,7 +19,7 @@ namespace Nucleo.Gameplay
 
         [Header("Health")]
         /// <summary>Health lost per punch (of 100).</summary>
-        public float punchDamage = 1.6f;
+        public float punchDamage = 1.67f;
         /// <summary>Health at or below which each new phase starts (descending): phase 1 adds spores, phase 2 the ledge leap.</summary>
         public float[] phaseThresholds = { 66f, 33f };
         /// <summary>Hearts every hit takes.</summary>

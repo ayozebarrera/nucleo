@@ -1,5 +1,5 @@
 {
-  "punchDamage": 2.8,
+  "punchDamage": 1.54,
   "damage": 1,
   "_hearts": "economia-y-mejoras.md § 13.3: the big attacks take 2 hearts, the rest of the hazards take damage (1)",
   "slamHearts": 2, "chargeHearts": 2,

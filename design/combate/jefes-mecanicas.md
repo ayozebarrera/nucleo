@@ -10,6 +10,33 @@ pura: `Assets/Nucleo/Scripts/Gameplay/GuardianArena.cs` y `ForestArena.cs` (prue
 vista en `Guardian.cs` y `ForestGuardian.cs`. Daño de todo lo nuevo: 1 corazón (estos jefes siguen fuera de la lista
 de "pega 2" de `economia-y-mejoras.md` § 13.3).
 
+## Vida de los jefes (roadmap 0j, 2026-12-07)
+
+Todos tienen 100 de vida; la duración se ajusta con `punchDamage` (lo que quita un puñetazo sin mejoras), con una curva
+que crece con el juego. Antes los de mitad y final pedían menos golpes que los primeros (M3 38, F6 36, R9 33).
+
+| Jefe | JSON | `punchDamage` antes → ahora | Puñetazos sin mejoras | Con las mejoras posibles a esas alturas* |
+|---|---|---|---|---|
+| G11 Guardián de la grieta | `guardian-grieta.json` | 1,6 → 1,82 | 63 → 55 | 55 (sin núcleos ni Nudo) |
+| B10 Guardiana del bosque | `guardian-bosque.json` | 1,6 → 1,67 | 63 → 60 | 35 |
+| M3 El Ahogado | `ahogado.json` | 2,6 → 1,67 | 39 → 60 | 31 |
+| F6 El Capataz | `capataz.json` | 2,8 → 1,54 | 36 → 65 | 30 |
+| L8 Serpiente de cristal | `serpiente.json` | 2,4 → 1,43 | 42 → 70 | 30 |
+| R9 Último Centinela | `centinela-jefe.json` | 3,0 → 1,33 | 34 → 76 | 32 |
+| N2 Sombra del núcleo | `sombra.json` | 2,2 → 1,18 | 46 → 85 | 36 |
+
+\* Todos los núcleos de guardián gastados en Nudillos de magma (uno por jefe vencido, tope 4) y la veta Nudo de raíz
+(×1,5, B5). Corazón de vidrio (×2) lo parte por la mitad, a cambio de recibir el doble.
+
+- **Nudillos en los jefes, ahora multiplican** (`tienda.json` `knuckles.bossMultPerLevel` 0,15): cada nivel da ×1,15 al
+  puñetazo y al pisotón sobre un jefe (4 niveles, ×1,6). El "+1 literal" (§ 13.4 de `economia-y-mejoras.md`) sobre un
+  `punchDamage` de 1,2–1,8 dejaba la pelea en un tercio con 4 niveles (L8 en 18 golpes); en los enemigos pequeños sigue
+  siendo +1 golpe. La Serpiente ahora también toma los Nudillos (antes no los sumaba).
+- Las ventanas de castigo (×2 del crisol, del resbalón, del aturdimiento, núcleo de G11) siguen igual: son el premio.
+- La copia de N2 se escala con el puñetazo: `mimicClashDamage` 2 → 1,2 y `mimicReflectDamage` 4 → 2,2 (siguen siendo
+  "un puñetazo" y "casi dos").
+- Pruebas: `Assets/Tests/EditMode/BossHealthCurveTests.cs`. **Sin probar a mano:** cómo se siente cada pelea más larga.
+
 ## G11, Guardián de la grieta: escombros que se quedan y núcleo al descubierto
 
 **Fantasía.** El gigante golpea el techo y la grieta se le cae encima a los dos; el gólem listo usa los escombros para

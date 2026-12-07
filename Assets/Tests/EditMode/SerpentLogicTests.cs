@@ -58,7 +58,7 @@ namespace Nucleo.Tests
             var c = Shipped();
             Assert.AreEqual(1, c.damage);
             int punches = Mathf.CeilToInt(100f / c.punchDamage);
-            Assert.That(punches, Is.InRange(30, 70));
+            Assert.That(punches, Is.InRange(50, 90));
             Assert.That(c.phase2Health, Is.InRange(1f, 99f));
             Assert.Greater(c.restTime, 1f, "every attack leaves a punish window");
         }

@@ -339,7 +339,7 @@ namespace Nucleo.World
             if (HeadBounds.Intersects(box))
             {
                 var zg = ZoneGame.Current;
-                float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage, knuckles: false) : cfg.punchDamage;
+                float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage) : cfg.punchDamage;
                 bool down = brain.Vulnerable;
                 float before = brain.Health;
                 bool beaten = brain.Hit(dmg); // x stunMult while she is down

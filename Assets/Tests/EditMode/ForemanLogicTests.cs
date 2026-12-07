@@ -29,7 +29,7 @@ namespace Nucleo.Tests
         public void ShippedConfig_ParsesWithDesignedValues()
         {
             var c = Shipped();
-            Assert.AreEqual(2.8f, c.punchDamage, 1e-4f);
+            Assert.AreEqual(1.54f, c.punchDamage, 1e-4f);
             Assert.AreEqual(1, c.damage, "1 heart per hit");
             Assert.AreEqual(50f, c.phase2Health, 1e-4f);
             Assert.AreEqual(3, c.slagCount);
