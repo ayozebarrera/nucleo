@@ -1671,7 +1671,7 @@ namespace Nucleo.World
     public sealed class ShadowLava : MonoBehaviour
     {
         ZoneGame game; Material[] mats; float w, floor, top, warnT, fallT, activeT, t; int damage, seed; bool hit, landed;
-        Transform[] bands; MeshRenderer[] bandR; Transform core, rim;
+        Transform[] bands; MeshRenderer[] bandR; Transform[] strips; float[] stripX, stripW, stripLag;
         /// <summary>Clip and volume of the column landing.</summary>
         public string landSound = "sombra_floor"; public float landVolume = 0.8f;
 
@@ -1694,8 +1694,20 @@ namespace Nucleo.World
             int n = Mathf.Max(4, Mathf.RoundToInt(w / 0.5f)) * 2;
             bands = new Transform[n]; bandR = new MeshRenderer[n];
             for (int i = 0; i < n; i++) { bands[i] = Quad("Band" + i, mats[0]); bandR[i] = bands[i].GetComponent<MeshRenderer>(); }
-            rim = Quad("Rim", mats[1]); core = Quad("Core", mats[2]);
-            rim.gameObject.SetActive(false); core.gameObject.SetActive(false);
+            // the column: ragged vertical strips (outer ember/orange, inner pale gold), each a hair off the others and
+            // falling with its own small lag, so the front is jagged, not a ruler-cut block
+            int m = 7;
+            strips = new Transform[m]; stripX = new float[m]; stripW = new float[m]; stripLag = new float[m];
+            for (int i = 0; i < m; i++)
+            {
+                float u = (i + 0.5f) / m - 0.5f, e = Mathf.Abs(u) * 2f;
+                int step = e > 0.75f ? 0 : e > 0.35f ? 1 : 2;
+                strips[i] = Quad("Strip" + i, mats[step]);
+                stripX[i] = u * w * 0.95f + (H(seed + i, 7) - 0.5f) * 0.15f;
+                stripW[i] = w / m * (0.9f + 0.6f * H(seed + i, 8));
+                stripLag[i] = 0.25f * H(seed + i, 9);
+                strips[i].gameObject.SetActive(false);
+            }
         }
 
         void Update()
@@ -1718,10 +1730,12 @@ namespace Nucleo.World
                     bands[i].gameObject.SetActive(lit);
                     if (!lit) continue;
                     bandR[i].sharedMaterial = mats[step];
-                    float len = (0.35f + 1.4f * h2 * h2) * (0.6f + 0.4f * k) * (ceil ? 1.3f : 1f);
-                    float bw = 0.07f + 0.06f * h1 + 0.03f * step;
-                    float x = ((j + 0.5f) / n - 0.5f) * w * 0.92f + (h2 - 0.5f) * 0.12f;
-                    float y = ceil ? h - len * 0.5f : len * 0.5f;
+                    float len = (1.2f + 3.2f * h2 * h2) * (0.5f + 0.5f * k);
+                    float bw = 0.12f + 0.16f * h1 + 0.05f * step;
+                    float x = ((j + 0.5f) / n - 0.5f) * w * 0.92f + (h2 - 0.5f) * 0.15f;
+                    // the hanging half starts where the camera still sees it (the vault is often above the screen)
+                    float vis = Mathf.Min(h, 10.5f);
+                    float y = ceil ? vis - len * 0.5f : len * 0.5f;
                     bands[i].localPosition = new Vector3(x, y, -0.35f - 0.05f * (j % 3));
                     bands[i].localScale = new Vector3(bw, len, 1f);
                 }
@@ -1731,10 +1745,17 @@ namespace Nucleo.World
             float a = t - warnT;
             float fall = Mathf.Clamp01(a / Mathf.Max(0.01f, fallT));
             float thin = Mathf.Clamp01((a - fallT - activeT) / 0.25f);
-            float len2 = h * fall, cw = w * (1f - thin);
-            rim.gameObject.SetActive(cw > 0.05f); core.gameObject.SetActive(cw > 0.05f);
-            rim.localPosition = new Vector3(0f, h - len2 * 0.5f, -0.3f); rim.localScale = new Vector3(cw, len2, 1f);
-            core.localPosition = new Vector3(0f, h - len2 * 0.5f, -0.32f); core.localScale = new Vector3(cw * 0.55f, len2, 1f);
+            float len2 = h * fall;
+            for (int i = 0; i < strips.Length; i++)
+            {
+                float f = Mathf.Clamp01(fall * (1f + stripLag[i]) - stripLag[i]) ; // each strip a touch behind the first
+                float li = h * Mathf.Max(f, fall >= 1f ? 1f : 0f), sw = stripW[i] * (1f - thin) * (1f - 0.35f * thin * H(seed + i, 10));
+                bool on = li > 0.05f && sw > 0.02f;
+                strips[i].gameObject.SetActive(on);
+                if (!on) continue;
+                strips[i].localPosition = new Vector3(stripX[i], h - li * 0.5f, -0.3f - 0.02f * (i % 3));
+                strips[i].localScale = new Vector3(sw, li, 1f);
+            }
             if (!landed && fall >= 1f)
             {
                 landed = true;
