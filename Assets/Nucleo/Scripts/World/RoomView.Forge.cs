@@ -78,6 +78,8 @@ namespace Nucleo.World
                         Put("ForgeAnvil", Anvil(sd, h * AnvilK), stone, new Vector3(x, baseY + 0.3f, z), false)
                             .transform.localRotation = Quaternion.Euler(0f, H01(k, 4, 170) < 0.5f ? 0f : 180f, 0f);
                         break;
+                    case "proc:crucible" when Def != null && Def.boss && Def.id == "F6":
+                        break; // roadmap 0r: F6's big crucible hangs in front, over the floor, and can be tipped (ForemanBoss)
                     case "proc:crucible":
                     {
                         float ch = h * CrucibleK, cr = ch * 0.62f;

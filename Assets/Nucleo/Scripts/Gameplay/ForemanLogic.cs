@@ -120,6 +120,34 @@ namespace Nucleo.Gameplay
         public string burnSound = "lava_bubble_3", burnRoarSound = "capataz_raise";
         public float burnVolume = 1f, burnRoarVolume = 0.9f;
 
+        [Header("Up high or out of his floor (roadmap 0r): the walkway, the vines, the basins")]
+        /// <summary>Hero feet this far above his floor (m) are out of reach of his floor attacks (the caller decides).</summary>
+        public float highAbove = 2.5f;
+        /// <summary>With the hero out of reach his only attack is the slag rain (a slam that shakes slag loose, aimed at
+        /// the hero's spot; the usual slagWarn): this many lumps, this far apart.</summary>
+        public int rainCount = 3;
+        public float rainSpacing = 2.4f;
+
+        [Header("The hanging crucible (roadmap 0r, option B): punch its chain from the walkway and it tips over")]
+        /// <summary>Off in rooms without it.</summary>
+        public bool hangEnabled = true;
+        /// <summary>Its pour on the floor: centre and half width (room metres).</summary>
+        public float hangX = 40f, hangHalf = 2f;
+        /// <summary>The chain the golem punches: centre and size of its box (room metres; reached from the walkway).</summary>
+        public float hangChainX = 36.3f, hangChainY = 10.4f, hangChainW = 1.4f, hangChainH = 2.4f;
+        /// <summary>The crucible: its bottom (room metres) and its size (m).</summary>
+        public float hangBottom = 11.4f, hangRadius = 1.5f, hangHeight = 2.1f;
+        /// <summary>Seconds from the punch to the slag reaching the floor (it tips, then pours).</summary>
+        public float hangTip = 0.45f;
+        /// <summary>Missed him: the slag lies burning on the floor this long; hearts it takes from the golem.</summary>
+        public float hangPuddle = 5f;
+        public int hangPuddleHearts = 1;
+        /// <summary>Seconds it takes to swing back and fill again (phase 2: the second value). Long on purpose.</summary>
+        public float hangRefill = 14f, hangRefillPhase2 = 10f;
+        /// <summary>Sounds: the chain snapping loose, the crucible tipping (creak), the slag hitting the floor.</summary>
+        public string hangChainSound = "chain_drop", hangTipSound = "chain_rattle", hangPourSound = "lava_bubble_3";
+        public float hangChainVolume = 0.9f, hangTipVolume = 0.8f, hangPourVolume = 1f;
+
         /// <summary>Seed of his choices (the same fight every run).</summary>
         public int seed = 20261204;
 
@@ -223,6 +251,72 @@ namespace Nucleo.Gameplay
         public static bool Planted(bool grounded, float move, float deadZone) => grounded && Mathf.Abs(move) < deadZone;
     }
 
+    /// <summary>The hanging crucible of F6 (roadmap 0r): full (it drips over its pour), tipping (punched loose), or
+    /// swinging back and refilling.</summary>
+    public enum HangState { Full, Tipping, Refilling }
+
+    /// <summary>The big crucible hanging over F6's floor (roadmap 0r, option B; pure). A punch on its chain from the
+    /// walkway tips it: <see cref="ForemanConfig.hangTip"/> s later the slag reaches the floor over
+    /// [<see cref="X0"/>, <see cref="X1"/>]. Then it refills for <see cref="ForemanConfig.hangRefill"/> s.</summary>
+    public sealed class ForemanHanging
+    {
+        readonly ForemanConfig c;
+        float refillTotal = 1f;
+
+        /// <summary>Current state.</summary>
+        public HangState State { get; private set; } = HangState.Full;
+        /// <summary>Seconds in the tip.</summary>
+        public float TipTime { get; private set; }
+        /// <summary>Seconds left of the burning puddle on the floor (0: none).</summary>
+        public float PuddleLeft { get; private set; }
+        /// <summary>Seconds left until it can be tipped again.</summary>
+        public float RefillLeft { get; private set; }
+        /// <summary>Edges of its pour on the floor.</summary>
+        public float X0 => c.hangX - c.hangHalf;
+        /// <summary>See <see cref="X0"/>.</summary>
+        public float X1 => c.hangX + c.hangHalf;
+        /// <summary>How full it is, in [0, 1] (for its look).</summary>
+        public float Fill => State == HangState.Full ? 1f : State == HangState.Tipping ? 1f - Mathf.Clamp01(TipTime / Mathf.Max(0.01f, c.hangTip)) : 1f - Mathf.Clamp01(RefillLeft / refillTotal);
+
+        /// <summary>A hanging crucible with this tuning.</summary>
+        public ForemanHanging(ForemanConfig config) { c = config ?? new ForemanConfig(); }
+
+        /// <summary>The chain was punched: true if it tips (only when full).</summary>
+        public bool Tip()
+        {
+            if (!c.hangEnabled || State != HangState.Full) return false;
+            State = HangState.Tipping; TipTime = 0f;
+            return true;
+        }
+
+        /// <summary>Advances it; true on the frame the slag reaches the floor.</summary>
+        public bool Tick(float dt, bool phase2)
+        {
+            PuddleLeft = Mathf.Max(0f, PuddleLeft - dt);
+            switch (State)
+            {
+                case HangState.Tipping:
+                    TipTime += dt;
+                    if (TipTime < c.hangTip) return false;
+                    refillTotal = Mathf.Max(0.01f, phase2 ? c.hangRefillPhase2 : c.hangRefill);
+                    RefillLeft = refillTotal;
+                    State = HangState.Refilling;
+                    return true;
+                case HangState.Refilling:
+                    RefillLeft -= dt;
+                    if (RefillLeft <= 0f) { RefillLeft = 0f; State = HangState.Full; }
+                    return false;
+            }
+            return false;
+        }
+
+        /// <summary>It missed him: the slag lies burning on the floor.</summary>
+        public void Spill() => PuddleLeft = c.hangPuddle;
+
+        /// <summary>True if a body [x0, x1] is under its pour.</summary>
+        public bool Under(float x0, float x1) => x1 > X0 && x0 < X1;
+    }
+
     /// <summary>A crucible of F6: cold (empty, walkable), filling (the slag rising; still walkable) or full (molten slag at
     /// the brim: it burns a golem inside, and burns him if his charge runs into it).</summary>
     public enum CrucibleState { Cold, Filling, Full }
@@ -310,7 +404,7 @@ namespace Nucleo.Gameplay
     public enum ForemanState { Dormant, Walk, SlamTelegraph, SlamFall, SlamRecover, ChargeTelegraph, Charge, ChargeRecover, ShoveTelegraph, Shove, ShoveRecover, Burn, BurnClimb, Defeated }
 
     /// <summary>His attacks.</summary>
-    public enum ForemanAttack { Slam, Charge, Shove }
+    public enum ForemanAttack { Slam, Charge, Shove, Rain }
 
     /// <summary>
     /// El Capataz's mind (no scene access): where he stands and what he does. Transitions (explicit):
@@ -339,7 +433,7 @@ namespace Nucleo.Gameplay
         readonly System.Random rng;
         float nextAttack, tel, shoveFrom, wallMin, wallMax, rawEnd, climbFrom, climbTo;
         ForemanAttack lastAttack;
-        bool hasLast, chained;
+        bool hasLast, chained, rain;
 
         /// <summary>Feet x.</summary>
         public float X { get; private set; }
@@ -395,6 +489,14 @@ namespace Nucleo.Gameplay
         public ForemanCrucibles Crucibles { get; private set; }
         /// <summary>Forces every attack to be this one (captures).</summary>
         public ForemanAttack? Forced;
+        /// <summary>The big crucible hanging over the floor (roadmap 0r).</summary>
+        public ForemanHanging Hanging { get; }
+        /// <summary>True while he burns where he stands (the hanging crucible poured on him), not down in a basin.</summary>
+        public bool BurnInPlace { get; private set; }
+        /// <summary>True if the current slam is the slag rain (the hero out of his floor's reach).</summary>
+        public bool Raining => rain;
+        /// <summary>The hanging crucible's slag reached the floor: true if it poured on him (he burns).</summary>
+        public event Action<bool> HangPoured;
 
         /// <summary>The hammer hit the floor at x, facing (shockwaves leave both ways).</summary>
         public event Action<float> Slammed;
@@ -413,6 +515,7 @@ namespace Nucleo.Gameplay
             wallMin = arenaMin; wallMax = arenaMax;
             X = Mathf.Clamp(x, minX, maxX); nextAttack = c.firstAttackDelay;
             Crucibles = new ForemanCrucibles(c, null);
+            Hanging = new ForemanHanging(c);
         }
 
         /// <summary>The crucibles sunk in the floor beyond his floor (world x of their edges) and the room's inner walls
@@ -458,8 +561,14 @@ namespace Nucleo.Gameplay
         /// <summary>The attacks open with the hero's feet at <paramref name="heroX"/>; never the same twice in a row when
         /// several are open. The charge needs a run of at least <see cref="ForemanConfig.chargeMinRun"/> (or a full
         /// crucible on the way).</summary>
-        public List<ForemanAttack> Options(float heroX)
+        public List<ForemanAttack> Options(float heroX) => Options(heroX, false);
+
+        /// <summary>As <see cref="Options(float)"/>; with the hero <paramref name="heroOut"/> of his floor's reach (up on
+        /// the walkway or the vines, down in a basin) only the slag rain reaches him (roadmap 0r: he never loops a floor
+        /// attack that cannot).</summary>
+        public List<ForemanAttack> Options(float heroX, bool heroOut)
         {
+            if (heroOut) return new List<ForemanAttack> { ForemanAttack.Rain };
             float d = Mathf.Abs(heroX - X);
             var o = new List<ForemanAttack>();
             if (d <= c.slamRange) o.Add(ForemanAttack.Slam);
@@ -475,10 +584,17 @@ namespace Nucleo.Gameplay
         }
 
         /// <summary>Advances the mind by <paramref name="dt"/>; <paramref name="heroX"/> is the hero's feet x.</summary>
-        public void Tick(float dt, float heroX)
+        public void Tick(float dt, float heroX) => Tick(dt, heroX, false);
+
+        /// <summary>As <see cref="Tick(float, float)"/>; <paramref name="heroOut"/>: the hero is out of his floor's reach.</summary>
+        public void Tick(float dt, float heroX, bool heroOut)
         {
             StateTime += dt;
-            if (State != ForemanState.Dormant && State != ForemanState.Defeated) Crucibles.Tick(dt, Phase2);
+            if (State != ForemanState.Dormant && State != ForemanState.Defeated)
+            {
+                Crucibles.Tick(dt, Phase2);
+                if (Hanging.Tick(dt, Phase2)) Pour();
+            }
             switch (State)
             {
                 case ForemanState.Walk:
@@ -487,7 +603,7 @@ namespace Nucleo.Gameplay
                     float d = Mathf.Abs(heroX - X);
                     if (d > c.keepDistance + 0.3f) X = Mathf.Clamp(X + Facing * c.walkSpeed * dt, minX, maxX);
                     nextAttack -= dt;
-                    if (nextAttack <= 0f) Begin(Choose(heroX), heroX);
+                    if (nextAttack <= 0f) Begin(Choose(heroX, heroOut), heroX);
                     break;
                 }
                 case ForemanState.SlamTelegraph:
@@ -497,7 +613,8 @@ namespace Nucleo.Gameplay
                     if (StateTime >= c.slamFall)
                     {
                         Slammed?.Invoke(ImpactX);
-                        if (Phase2) SlagMarked?.Invoke(ForemanRules.SlagSpots(heroX, c.slagCount, c.slagSpacing, c.slagWidth, minX - c.bodyWidth * 0.5f, maxX + c.bodyWidth * 0.5f));
+                        if (rain) SlagMarked?.Invoke(ForemanRules.SlagSpots(heroX, c.rainCount, c.rainSpacing, c.slagWidth, wallMin, wallMax));
+                        else if (Phase2) SlagMarked?.Invoke(ForemanRules.SlagSpots(heroX, c.slagCount, c.slagSpacing, c.slagWidth, minX - c.bodyWidth * 0.5f, maxX + c.bodyWidth * 0.5f));
                         RecoverTime = c.slamRecover;
                         Enter(ForemanState.SlamRecover);
                     }
@@ -522,7 +639,7 @@ namespace Nucleo.Gameplay
                     X = Mathf.Lerp(climbFrom, climbTo, k * k * (3f - 2f * k));
                     if (StateTime >= c.burnClimb)
                     {
-                        X = climbTo; PlungeIndex = -1;
+                        X = climbTo; PlungeIndex = -1; BurnInPlace = false;
                         Enter(ForemanState.Walk);
                         nextAttack = c.attackGap * (Phase2 ? c.phase2GapMult : 1f);
                     }
@@ -621,10 +738,28 @@ namespace Nucleo.Gameplay
 
         void Face(float heroX) { if (Mathf.Abs(heroX - X) > 0.3f) Facing = heroX >= X ? 1 : -1; }
 
-        ForemanAttack Choose(float heroX)
+        // The hanging crucible's slag reached the floor: on him (his body under the pour) he burns where he stands, as in a
+        // basin (burnStun, punches ×burnDamageMult); otherwise it lies burning on the floor.
+        void Pour()
+        {
+            float half = c.bodyWidth * 0.5f;
+            bool onHim = State is not (ForemanState.Burn or ForemanState.BurnClimb or ForemanState.Defeated or ForemanState.Dormant)
+                && Hanging.Under(X - half, X + half);
+            if (onHim)
+            {
+                Skidding = false; ChargeSpeedNow = 0f; PlungeIndex = -1; rain = false;
+                BurnInPlace = true;
+                RecoverTime = c.burnStun;
+                Enter(ForemanState.Burn);
+            }
+            else Hanging.Spill();
+            HangPoured?.Invoke(onHim);
+        }
+
+        ForemanAttack Choose(float heroX, bool heroOut = false)
         {
             if (Forced is ForemanAttack f) return f;
-            var o = Options(heroX);
+            var o = Options(heroX, heroOut);
             return o[rng.Next(o.Count)];
         }
 
@@ -632,13 +767,14 @@ namespace Nucleo.Gameplay
         {
             lastAttack = a; hasLast = true;
             Face(heroX);
+            rain = a == ForemanAttack.Rain;
             if (a == ForemanAttack.Shove)
             {
                 ShoveBlocked = false;
                 Tel(c.shoveTelegraph);
                 Enter(ForemanState.ShoveTelegraph);
             }
-            else if (a == ForemanAttack.Slam)
+            else if (a == ForemanAttack.Slam || a == ForemanAttack.Rain)
             {
                 ImpactX = X + Facing * c.slamReach;
                 Tel(c.slamTelegraph);

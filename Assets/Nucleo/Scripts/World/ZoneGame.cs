@@ -1395,6 +1395,7 @@ namespace Nucleo.World
             f.Build(this, foremanTuning, capatazModel, kit.models, new Vector2(x, y), fMin, fMax, CeilingAbove,
                 ZoneLight.Load()?.LightFor(zone.biome));
             f.SetCrucibles(basins, aMin, aMax);
+            f.SetRoom(SurfaceBelow);
             return f;
         }
 
