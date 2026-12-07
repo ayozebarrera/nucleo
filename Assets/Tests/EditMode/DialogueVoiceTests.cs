@@ -3,20 +3,10 @@ using NUnit.Framework;
 
 namespace Nucleo.Tests
 {
-    /// <summary>One spoken phrase per dialogue line (developer feedback 2026-12-02: a short voice at the start, Hollow
-    /// Knight style, instead of a blip every few characters).</summary>
+    /// <summary>One short non-verbal sound per dialogue line (developer 2026-12-07: Orin's invented-language babble is
+    /// gone; a soft heartbeat double tap instead, its pitch varied per line).</summary>
     public sealed class DialogueVoiceTests
     {
-        static readonly float[] Lengths = { 0.49f, 0.45f, 0.63f, 0.61f, 0.77f, 0.84f, 0.86f, 0.82f, 1.10f, 1.08f };
-
-        [Test]
-        public void TargetSeconds_GrowsWithTheLine_AndIsClamped()
-        {
-            Assert.That(DialogueVoice.TargetSeconds("Sí."), Is.EqualTo(DialogueVoice.MinSeconds));
-            Assert.That(DialogueVoice.TargetSeconds(new string('a', 500)), Is.EqualTo(DialogueVoice.MaxSeconds));
-            Assert.That(DialogueVoice.TargetSeconds(new string('a', 60)), Is.GreaterThan(DialogueVoice.TargetSeconds(new string('a', 20))));
-        }
-
         [Test]
         public void IsQuestion_LooksAtTheLastMark()
         {
@@ -35,21 +25,31 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void Pick_ShortLine_GetsAShortPhrase_LongLine_GetsALongOne()
+        public void Pick_AvoidsTheLastSound_AndCoversTheRest()
         {
-            int s = DialogueVoice.Pick(Lengths, DialogueVoice.MinSeconds, -1, 0.5f);
-            int l = DialogueVoice.Pick(Lengths, DialogueVoice.MaxSeconds, -1, 0.5f);
-            Assert.That(Lengths[s], Is.LessThan(0.65f));
-            Assert.That(Lengths[l], Is.GreaterThan(0.95f));
+            var seen = new System.Collections.Generic.HashSet<int>();
+            for (int k = 0; k < 70; k++)
+            {
+                int i = DialogueVoice.Pick(8, 3, k / 70f);
+                Assert.That(i, Is.Not.EqualTo(3));
+                Assert.That(i, Is.InRange(0, 7));
+                seen.Add(i);
+            }
+            Assert.That(seen.Count, Is.EqualTo(7));
+            Assert.That(DialogueVoice.Pick(1, 0, 0.3f), Is.EqualTo(0));
+            Assert.That(DialogueVoice.Pick(0, -1, 0f), Is.EqualTo(-1));
+            Assert.That(DialogueVoice.Pick(4, -1, 0.99f), Is.EqualTo(3));
         }
 
         [Test]
-        public void Pick_AvoidsTheLastPhrase_WhenAnotherFits()
+        public void PitchFor_IsStablePerLine_VariesAcrossLines_AndStaysInRange()
         {
-            for (int k = 0; k < 10; k++)
-                Assert.That(DialogueVoice.Pick(Lengths, 1.1f, 8, k / 10f), Is.Not.EqualTo(8));
-            Assert.That(DialogueVoice.Pick(new[] { 0.5f }, 1.1f, 0, 0.3f), Is.EqualTo(0));
-            Assert.That(DialogueVoice.Pick(new float[0], 1f, -1, 0f), Is.EqualTo(-1));
+            string a = "Ah, por cierto… nunca te lo dije. Me llamo Orin.", b = "¿Y tú? … Ah, claro, no hablas.";
+            Assert.That(DialogueVoice.PitchFor(a), Is.EqualTo(DialogueVoice.PitchFor(a)));
+            Assert.That(DialogueVoice.PitchFor(a), Is.Not.EqualTo(DialogueVoice.PitchFor(b)));
+            for (int i = 0; i < 50; i++)
+                Assert.That(DialogueVoice.PitchFor("línea " + i), Is.InRange(1f - DialogueVoice.DefaultPitchRange, 1f + DialogueVoice.DefaultPitchRange));
+            Assert.That(DialogueVoice.PitchFor(""), Is.EqualTo(1f));
         }
     }
 }
