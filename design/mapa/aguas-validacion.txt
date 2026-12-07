@@ -11,8 +11,8 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   M1   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3']  especiales []
   M2   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
   M2   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
-  M3   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['B']
-  M3   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['B']
+  M3   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['B', 'K']
+  M3   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['B', 'K']
   M4   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
   M4   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
   M5   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2', '3']  especiales []
@@ -20,8 +20,8 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   M5   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 3: puertas ['1', '2', '3']  especiales []
   M6   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales []
   M6   [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
-  M3   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['B']
-  M3   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['B']
+  M3   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['B', 'K']
+  M3   [AGUA,CORAZON,INSCRIPCION,LANZAR,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['B', 'K']
 
 Escrito Assets/Nucleo/Data/Zones/aguas.json: 7 salas
 

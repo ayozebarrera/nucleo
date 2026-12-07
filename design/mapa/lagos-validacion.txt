@@ -47,10 +47,10 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   L13  [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales []
   L10  [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales ['K']
   L10  [AGUA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR] desde 1: puertas ['1']  especiales []
-  L8   [AGUA,CARGA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales ['B']
+  L8   [AGUA,CARGA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1']  especiales ['B', 'K']
   L8   [AGUA,CARGA,CORAZON,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['2']  especiales []
-  L8   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['B']
-  L8   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['B']
+  L8   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 1: puertas ['1', '2']  especiales ['B', 'K']
+  L8   [AGUA,CARGA,CORAZON,FUERZA,INSCRIPCION,LEER,LIANAS,LOSA,PISOTON,PURIFICAR,SETAS] desde 2: puertas ['1', '2']  especiales ['B', 'K']
 
 Escrito Assets/Nucleo/Data/Zones/lagos.json: 13 salas
 

@@ -2763,6 +2763,7 @@ namespace Nucleo.World
                 modalClock += dt;
                 Time.timeScale = 0f;
                 if (abilityPanel.Tick(dt)) { Time.timeScale = 1f; panelUnlockFrame = frames + 1; Debug.Log($"[Zone] ability panel closed t={ShotClock:F2}"); }
+                if (fightPilot != null && fightWonAt >= 0f) FightRewardWatch(); // the pilot's reward check sees the NEW POWER panel
                 CaptureIfDue();
                 return;
             }
@@ -3497,6 +3498,11 @@ namespace Nucleo.World
         FightPilotInput fightPilot;
         const float FightLimitSeconds = 240f, FightIdleSeconds = 25f;
         float fightStart = -1f, fightIdleFrom; int fightHp, fightHits, fightHp0; bool fightOver;
+        // After a win the pilot checks the reward (roadmap 0k): it waits for the altar to wake, stands on it, and the
+        // [Combate] line says whether every key of the room's `gives` arrived (recompensa=OK | falta:<keys> | sin-altar:<keys> | -).
+        float fightWonAt = -1f, fightWonSecs, fightGotAt = -1f; string fightReward = "";
+        const float RewardWaitSeconds = 25f, RewardAltarDelay = 2.5f, RewardShowSeconds = 1.0f;
+        float fightAltarSeenAt = -1f;
 
         void FightWatch()
         {
@@ -3511,19 +3517,45 @@ namespace Nucleo.World
             }
             if (state.health < fightHp) fightHits += fightHp - state.health;
             fightHp = state.health;
-            if (guardian.Defeated) FightEnd("victoria");
+            if (guardian.Defeated) { if (fightWonAt < 0f) { fightWonAt = Time.unscaledTime; fightWonSecs = now - fightStart; } FightRewardWatch(); }
             else if (dying || state.health <= 0) FightEnd("derrota");
             else if (now - fightStart > FightLimitSeconds) FightEnd("tiempo");
+        }
+
+        // The fight is won: walk onto the woken altar, then report what the room gave (called under the ability panel too).
+        void FightRewardWatch()
+        {
+            if (fightOver) return;
+            float now = Time.unscaledTime;
+            var gives = room.Def.gives ?? new string[0];
+            var missing = new List<string>();
+            foreach (var k in gives) if (!state.Has(k)) missing.Add(k);
+            AltarEntity altar = null;
+            foreach (var e in room.Entities) if (e is AltarEntity a && !IsFinalAltar(a)) { altar = a; break; }
+            if (missing.Count == 0)
+            {
+                if (fightGotAt < 0f) { fightGotAt = now; fightReward = gives.Length == 0 ? "-" : "OK"; }
+                if (now - fightGotAt < (gives.Length == 0 ? 0f : RewardShowSeconds)) return;
+                if (gives.Length > 0 && Arg("-nucleoOut")) CaptureNamed("recompensa-" + room.Def.id);
+                FightEnd("victoria");
+                return;
+            }
+            if (now - fightWonAt > RewardWaitSeconds) { fightReward = (altar == null ? "sin-altar:" : "falta:") + string.Join(",", missing); FightEnd("victoria"); return; }
+            if (altar == null || !altar.gameObject.activeInHierarchy) return;
+            if (fightAltarSeenAt < 0f) fightAltarSeenAt = now;
+            if (now - fightAltarSeenAt < RewardAltarDelay) return; // the reward comes down the shaft first
+            var ab = altar.WorldBounds;
+            giant.transform.position = new Vector3(ab.center.x, ab.min.y + 0.05f, giant.transform.position.z);
         }
 
         void FightEnd(string result)
         {
             fightOver = true;
-            float secs = fightStart < 0f ? 0f : Time.time - fightStart;
+            float secs = fightWonAt >= 0f ? fightWonSecs : fightStart < 0f ? 0f : Time.time - fightStart;
             Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "[Combate] sala={0} resultado={1} t={2:F1} vida_jefe={3:F0} corazones={4}/{5} golpes_recibidos={6} puñetazos={7} saltos={8} reaccion={9:F2} modo={10} fase={11} estado={12}",
+                "[Combate] sala={0} resultado={1} t={2:F1} vida_jefe={3:F0} corazones={4}/{5} golpes_recibidos={6} puñetazos={7} saltos={8} reaccion={9:F2} modo={10} fase={11} estado={12} recompensa={13}",
                 room.Def.id, result, secs, guardian != null ? guardian.Health : -1f, Mathf.Max(0, state.health), fightHp0, fightHits,
-                fightPilot.Brain.Punches, fightPilot.Brain.Jumps, fightPilot.Config.reaction, fightPilot.Config.aggressive ? "atrevido" : "cauto", BossHazards.Phase, BossHazards.State));
+                fightPilot.Brain.Punches, fightPilot.Brain.Jumps, fightPilot.Config.reaction, fightPilot.Config.aggressive ? "atrevido" : "cauto", BossHazards.Phase, BossHazards.State, fightReward == "" ? "n/a" : fightReward));
             StartCoroutine(QuitSoon(1.5f));
         }
         string routeGoal = "B1", routeLabel = "RECORRIDO";
@@ -3631,7 +3663,7 @@ namespace Nucleo.World
             }
         }
 
-        IEnumerator QuitSoon(float seconds) { yield return new WaitForSeconds(seconds); Application.Quit(0); }
+        IEnumerator QuitSoon(float seconds) { yield return new WaitForSecondsRealtime(seconds); Application.Quit(0); } // realtime: the ability panel freezes the world
 
         // ------------------------------------------------------------------ tour (tools/qa/galeria.sh)
         // -nucleoTour "G1,G2=nombre,...": several rooms in one launch. Each room is loaded (default entrance), the camera

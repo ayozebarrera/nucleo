@@ -127,6 +127,7 @@ r.carve(1, 26, 58, 30)
 r.carve(20, 31, 23, 33).door_side("B", 20, 23, "1")
 r.fill(18, 31, 25, 31).carve(20, 31, 23, 31)
 r.put(40, 30, "B")
+r.put(43, 30, "K")                                      # the altar (0k): on the floor between the two pillar spots
 r.carve(52, 0, 55, 6).fill(53, 1, 54, 30, "v").door_side("T", 52, 55, "2")
 r.save({"1": "R8.2", "2": "K8.2"}, gives=["MEMORIA_4"], boss=True, mapxy=(29, 10),
        note="Jefe de las Ruinas (provisional: el gólem guardián). Da el cuarto recuerdo. Por la pared del fondo, "

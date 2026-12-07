@@ -23,14 +23,17 @@ APP="$(cd "$APP" && pwd)"; PAT="$APP/Contents/MacOS"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 pgrep -f "$PAT" >/dev/null && { echo "a test player is already running"; exit 1; }
 "$(dirname "$0")/identidad-unica.sh" "$APP"
-KEYS="PURIFICAR,LIANAS,LEER,SETAS,AGUA,CARGA"
+# After a win the pilot stands on the woken altar and the line ends in recompensa=OK | falta:<keys> | sin-altar:<keys> | -
+# (roadmap 0k); with -nucleoOut it also keeps a capture recompensa-<room>.png of the NEW POWER panel. The keys never
+# include what the room gives (F6 gives CARGA), so the reward is really handed over.
 : > "$OUT/combates.txt"
 for room in "${ROOMS[@]}"; do
   for r in $REACTIONS; do
     LOG="$OUT/$room-$r.log"; rm -f "$LOG"
+    KEYS="PURIFICAR,LIANAS,LEER,SETAS,AGUA"; [[ "$room" == F6 ]] || KEYS="$KEYS,CARGA"
     open -g -j -n "$APP" --args -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -popupwindow -nucleoMute \
       -nucleoNewGame -nucleoRoom "$room" -nucleoKeys "$KEYS" -nucleoPilot combate -nucleoPilotReaction "$r" \
-      ${EXTRA[@]+"${EXTRA[@]}"} -logFile "$LOG"
+      -nucleoNoSave -nucleoOut "$OUT" ${EXTRA[@]+"${EXTRA[@]}"} -logFile "$LOG"
     sleep 2
     for _ in $(seq 1 330); do pgrep -f "$PAT" >/dev/null || break; sleep 1; done
     pgrep -f "$PAT" >/dev/null && { pkill -f "$PAT"; sleep 1; echo "[Combate] sala=$room resultado=colgado reaccion=$r" >> "$OUT/combates.txt"; continue; }

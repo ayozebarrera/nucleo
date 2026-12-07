@@ -74,6 +74,7 @@ r.carve(1, 27, 42, 30)                                               # a flat ar
 r.carve(10, 31, 33, 37, "~")                                         # a drowned pit under the floor, seen through a grate
 r.fill(10, 31, 33, 31)
 r.put(22, 30, "B")
+r.put(37, 30, "K")                                                   # the altar (0k): off the grate, by the way on to M4
 r.door_side("L", 28, 30, "1").door_side("R", 28, 30, "2")
 r.save({"1": "M2.2", "2": "M4.1"}, gives=["LANZAR"], boss=True, mapxy=(6, 10),
        note="Jefe de Aguas muertas: El Ahogado (docs/enemigos.md). Sube del pozo bajo la rejilla. Da Lanzar: purificar a distancia los nodos altos.")
