@@ -1,7 +1,8 @@
 # Heart of Tellur: itch.io page (English)
 
-> Ready to paste. The images are in this folder (see "Images" at the end). No invented dates: the game is in
-> development; there are Windows and macOS builds, at 5 USD.
+> Ready to paste (2026-12-07). The page opens with the **free demo**; the full game comes later on this same page at
+> 4.99 USD. No invented dates. The images are in this folder (see "Images" at the end); `descripcion.html` is the same
+> text as HTML for itch's description field (English first, then Spanish). Theme colours: `tema-itch.md`.
 
 ## Title
 
@@ -9,43 +10,52 @@ Heart of Tellur
 
 ## Short description or tagline
 
-A moss-headed stone golem descends to the heart of a dying planet to bring it back to life.
+A stone golem descends to the heart of a dying planet to bring it back to life. Free demo out now.
 
 ## Description
 
-For years, the village on the surface kept a stone giant chained in its laboratory. They feared him, they studied
-him, and he never fought back. Only one of them, Orin, treated him kindly. The night they decide to cut him open in
-search of a cure for the corruption that is draining the world, Orin sets him free.
+**Free demo: the prologue and the whole of La Grieta, about 45 minutes, up to its guardian.**
+
+For years, the village kept a stone giant chained in its laboratory. They feared him, they studied him, and he never
+fought back. Only Orin treated him kindly. The night they decide to cut him open in search of a cure for the
+corruption that is draining the world, Orin sets him free.
 
 Together they climb down the rift where he was found. Below, the planet Tellur is still beautiful: underground
-forests, turquoise lakes, moss-covered ruins. But the corruption is stealing its colour and its motion, and your
-light is the only thing that brings them back.
+forests, turquoise lakes, moss-covered ruins. But the corruption is stealing its colour and its motion, and your light
+is the only thing that brings them back.
 
 **Heart of Tellur** is a 2.5D side-on metroidvania: a 3D world drawn as pixel art in real time. You are Moss, a huge
-golem who looks heavy but answers instantly. Every punch lands, every jump has weight, and the combat is still fast
-and asks you to dodge.
+golem who looks heavy but answers instantly. Every punch lands, every jump has weight, and the fights are fast: clear,
+short tells, chained attacks, and you have to dodge.
 
 ### What makes it special
 
-- **A world you heal, and you see it healed.** Purifying is not just a weapon: free a room and the murky water
-  clears, the crystals, flowers and animals come back. Heal a whole zone and a wave of life runs through it.
-- **Bosses with their own mechanic.** None of them falls to punches alone: bait one into charging through a crucible
-  of molten iron, drop on another's head from its own pillars, outlast a giant frog that leaps, spits and slips in its
-  own puddles. Clear, short tells and generous windows to punish.
-- **Going down is discovering.** Each zone deeper and stranger than the last. On the way you find traces of your own
-  kind: a story told without words.
-- **Music synthesized in code.** All the music and every sound effect are generated note by note in code; the
-  lettering and the interface are drawn pixel by pixel. No generative AI images or audio.
+- **A world you heal, and you see it healed.** Free a room and the murky water clears, the crystals, flowers and
+  animals come back. Heal a whole zone and a wave of life runs through it.
+- **Fast bosses with their own mechanic.** Read a doe's antlers before she charges, find the gaps between a shadow's
+  columns of lava, drop on a sentinel from his own pillars, bait a foreman into charging through molten iron. Short
+  tells, generous windows to punish.
+- **A golem that moves like one.** He tears a stone off his own chest to throw it, chains wall jumps up a shaft,
+  dashes through attacks and stamps hard enough to break the ground.
+- **Going down is discovering.** Each zone deeper and stranger than the last, and on the way, traces of your own kind:
+  a story told without words.
+- **Made by hand, in code.** All the music and every sound effect are synthesised note by note; the lettering and the
+  interface are drawn pixel by pixel. No generative AI images or audio.
 
-### Features
+### The demo
 
-- **10 abilities** that open new paths in old zones: purify, vines, glyphs, stomp, mushrooms, diving, throwing stones
-  of light, deep purification, ram and climbing any wall.
+- The prologue in the village and the whole of **La Grieta**, with Orin's camp: about **45 minutes**.
+- The rift's guardian as the demo's boss, and the ability he leaves you: the **dash**.
+- 10 of the game's achievements.
+- Your save carries over to the full game: it picks up where the demo ends.
+
+### The full game (coming soon, 4.99 USD, on this page)
+
+- **11 abilities** that open new paths in old zones: purify, vines, glyphs, stomp, mushrooms, diving, throwing stones
+  of light, deep purification, dash, stone ram and climbing any wall.
 - **7 bosses**, each with its own mechanic.
-- **10 connected zones** in one continuous world: the Rift, the Sunken Forest, the Turquoise Lakes, the Dead Waters,
-  the Giant's Furnaces, the Chasm, the Ledge, the Giant's Ruins and further down.
-- **18 traces** of a story without words.
-- **29 achievements**.
+- **10 connected zones** in one continuous world.
+- **18 traces** of a story without words, and **29 achievements**.
 - Map with markers, remappable controls (keyboard and gamepad), in English and Spanish.
 
 ## Controls
@@ -58,19 +68,21 @@ Keyboard, two layouts to choose from (every key can be changed in Options → Co
 | Jump | Z | Space |
 | Punch | X | J |
 | Purify (hold and release) | A | K |
-| Ram | C | L or Left Shift |
+| Dash | C | L or Left Shift |
 | Throw | S | U |
+| Stomp (in the air) | Down + X | S + J |
 | Interact | E | E |
 | Map | Tab | Tab or M |
 | Inventory | I | I |
 | Pause | Esc | Esc |
 
-Gamepad: A jump · X punch · B purify · RT ram · LT throw · Y interact · LB map · View inventory · Menu pause.
+Gamepad: A jump · X punch · B purify · RT dash · LT throw · Y interact · LB map · View inventory · Menu pause.
 Some actions unlock as you recover each ability.
 
-## Status
+## Price and status
 
-In development. This page shows the game as it is now; there are builds for Windows and macOS.
+The demo is free. The full game will cost **4.99 USD** and will be sold on this same page; no date yet. Windows and
+macOS.
 
 ## Credits
 
@@ -78,16 +90,16 @@ A game by Capua Studios.
 
 - Music and sound: synthesised in code, note by note.
 - Lettering and interface: drawn in code, pixel by pixel.
-- Third-party models and effects (adapted):
+- Third-party models and effects, adapted and recoloured (the full list is in the game's credits and in
+  `Assets/Art/CREDITS.md`):
   - "Golem" by Darwin Yamamoto (CC-BY 3.0), via Poly Pizza.
-  - Nature Kit and Modular Cave Kit and Fantasy Town Kit, Graveyard Kit and Furniture Pack by Kenney (CC0).
-  - Knight Character by Quaternius (CC0).
-  - Stylized Nature MegaKit and Medieval Village MegaKit by Quaternius (CC0).
+  - Nature Kit, Modular Cave Kit, Fantasy Town Kit, Graveyard Kit, Furniture Pack and Castle Kit by Kenney (CC0).
+  - Knight Character, Stylized Nature MegaKit and Medieval Village MegaKit by Quaternius (CC0).
   - KayKit Medieval Hexagon Pack by Kay Lousberg (CC0).
-  - Castle Kit by Kenney (CC0).
   - Snake, Wasp, Spider, Cactoro, Bat, Green Spiky Blob, Mech, Giant, Animated Robot, Frog, Tentacle, Crab Enemy,
     Mushroom, Piranha, Dragon, Fish and Frog creatures by Quaternius (CC0).
   - Pixel effects from pixelfx by patch-gg (MIT).
+  - Logo set in Cinzel and Cinzel Decorative by Natanael Gama (SIL Open Font License 1.1).
 
 No generative AI images or sounds.
 
@@ -98,27 +110,27 @@ No generative AI images or sounds.
 | Kind of project | Downloadable |
 | Classification | Games |
 | Release status | In development |
+| Pricing | The demo files as free downloads (tick "demo" on each); the full game at 4.99 USD when it is out |
 | Genre | Platformer |
-| Tags (10) | metroidvania, pixel-art, 2.5d, platformer, exploration, boss-battle, atmospheric, singleplayer, action-adventure, golem |
+| Tags (10) | metroidvania, pixel-art, 2.5d, platformer, exploration, boss-battle, atmospheric, singleplayer, demo, golem |
 | AI generation disclosure | No: the project uses no generative AI |
 | Platforms | Windows, macOS |
 | Inputs | Keyboard, Gamepad (any) |
 | Accessibility | Configurable controls |
 | Languages | English, Spanish |
-| Pricing | 5 USD (decided 2026-12-07, `production/roadmap-pendientes.md` § 5) |
+| Average session | About half an hour (the demo: about 45 minutes) |
+| Trailer (video field) | YouTube or Vimeo link to `production/press/trailer-v8-en.mp4` once uploaded |
+
+Other tag options if one of these is dropped: `action-adventure`, `2d-platformer`, `fantasy`, `exploration`,
+`moody`, `short`.
 
 ## Images (in this folder)
 
-- `portada.png`: cover, 630x500.
-- `banner.png`: header banner, 960x400.
-- `capturas/01-*.png` … `capturas/08-*.png`: 1920x1080 screenshots of the current build, no HUD.
-- `capturas/10-*.png` … `capturas/16-*.png`: the purified Forest and the camp (2026-12-06), 1920x1080, no HUD:
-  10 giant mushrooms, 11 a mushroom bounce, 12 the moth, 13 climbing a vine, 14 a jump at the camp,
-  15 with Orin by the fire, 16 by the chalk map.
-- `gifs/*.gif`: short gameplay GIFs (3 to 5 s, under 8 MB).
-- `descripcion-en.html`: the description as HTML for itch's field (images marked with comments).
-- `tema-itch.md`: theme colours, fonts and how to set the header and background (in Spanish).
-- `logo.png`, `logo-630.png`, `logo-x3.png`: the game's logo on a transparent background, 1200, 630 and 1920 px wide
-  (drawn with `tools/art/logo2d.py --press`, the same logo as the title screen).
-- `banner-bosque.png`: new 960x400 header (the purified Forest with the logo).
-- `fondo.png`: page background image (darkened Forest, no-repeat, top centre).
+- `portada.png`: cover, 630x500 (the golem with the logo; reads at the small size of itch's grid).
+- `banner.png`: header banner, 960x300 (the logo over the rift).
+- `fondo.png`: page background, 1920x1080 (see `tema-itch.md`).
+- `capturas/*.png`: 8 screenshots, 1920x1080, no HUD, at the game's real zoom.
+- `gifs/*.gif`: 3 short loops (3 to 5 s, under 3 MB): a jump-and-punch run through the Lakes, a boss tell and the dodge, a wall-jump climb.
+- `logo.png`, `logo-630.png`, `logo-x3.png`: the in-game logo on a transparent background (`tools/art/logo2d.py --press`).
+
+Everything here is rebuilt with `tools/press/itch.sh` (screenshots, cover, banner, background, GIFs).

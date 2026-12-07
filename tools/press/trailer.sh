@@ -8,21 +8,26 @@
 # "sfx" lines lay one of the game's sound effects at that point (the title's hit).
 #
 # Usage: tools/press/trailer.sh [--app <Nucleo.app>] [--lang es|en] [--only <substring>] [--skip-record] [--keep]
-#                               [--out <file.mp4>] [--vertical]
+#                               [--out <file.mp4>] [--vertical] [--plan <file>] [--endline <text>]
 #   --only         record only the shots whose name contains one of these (comma-separated) (the others reuse their earlier frames)
 #   --skip-record  edit from the frames already recorded
 #   --keep         keep the frames (default: deleted after the edit; they weigh ~0.45 MB each)
 #   --vertical     also write <out>-vertical.mp4 (1080x1920: the frame centred on a blurred copy of itself)
+#   --endline      a line in the game's title lettering (tools/press/rotulo.py) under the logo of the last "titulo" shot,
+#                  fading in after the logo's hit (e.g. "Demo gratis en itch.io"); the vertical cut gets it bigger, under the frame
+# fx may also carry "s<s>": skip the first s seconds of the recorded frames (recorded that much longer), so a long take
+# can be trimmed to its best window in the edit without recording it again.
 # Shots with a claim, a label or the boss bar (-nucleoCaptionOver, -nucleoLabel, -nucleoBossHud) are recorded per language; the rest are shared.
 # Work files go to Builds/press-tmp (ignored by git). Emits files only; it never judges them.
 set -euo pipefail
 export LC_ALL=C # decimal points for bc, printf and ffmpeg
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APP="$ROOT/Builds/macOS-test/Nucleo.app"; PLAN="$ROOT/tools/press/trailer-planos.txt"; LANG_ARG=es; ONLY=""; SKIP=0; KEEP=0; VERT=0
+APP="$ROOT/Builds/macOS-test/Nucleo.app"; PLAN="$ROOT/tools/press/trailer-planos.txt"; LANG_ARG=es; ONLY=""; SKIP=0; KEEP=0; VERT=0; ENDLINE=
 OUT="$ROOT/production/press/trailer.mp4"
 FF=/opt/homebrew/bin/ffmpeg; FP=/opt/homebrew/bin/ffprobe
 while [[ $# -gt 0 ]]; do case "$1" in
   --app) APP="$2"; shift;; --lang) LANG_ARG="$2"; shift;; --only) ONLY="$2"; shift;; --out) OUT="$2"; shift;; --plan) PLAN="$2"; shift;;
+  --endline) ENDLINE="$2"; shift;;
   --skip-record) SKIP=1;; --keep) KEEP=1;; --vertical) VERT=1;;
   *) echo "unknown argument $1" >&2; exit 1;;
 esac; shift; done
@@ -63,7 +68,8 @@ if [[ $SKIP -eq 0 ]]; then
       [[ $hit -eq 1 ]] || continue; fi
     dir="$(fdir "$name" "${extra:-}")"; rm -rf "${dir:?}"; mkdir -p "$dir"
     read -r -a ex <<< "${extra:-}"
-    rs=$(printf '%.3f' "$(echo "$(dur "$secs") + 0.2" | bc -l)")
+    sk=0; [[ "$fx" =~ s([0-9.]+) ]] && sk="${BASH_REMATCH[1]}"
+    rs=$(printf '%.3f' "$(echo "$(dur "$secs") + $sk + 0.2" | bc -l)")
     case "$kind" in
       plano)
         echo "plano $name ($a, ${rs}s from ${from}s)"
@@ -83,7 +89,7 @@ fi
 # ------------------------------------------------------------------ edit
 # Each shot becomes a segment of an exact number of frames (its fades from fx); "negro" lines are black, silent gaps.
 # Music sections: <name> <track> <offset> <fade in> <fade out> <start frame> <end frame>.
-: > "$SEG/lista.txt"; : > "$SEG/musica.txt"; : > "$SEG/sfx.txt"; : > "$SEG/montaje.txt"; frames=0; BPM=60; cur=""
+: > "$SEG/lista.txt"; : > "$SEG/musica.txt"; : > "$SEG/sfx.txt"; : > "$SEG/montaje.txt"; frames=0; BPM=60; cur=""; last_title=""
 close_section() { [[ -n "$cur" ]] && echo "$cur $1" >> "$SEG/musica.txt"; cur=""; }
 while IFS='|' read -r kind name a b from secs fx extra; do
   [[ -z "$kind" || "$kind" == \#* ]] && continue
@@ -110,9 +116,13 @@ while IFS='|' read -r kind name a b from secs fx extra; do
       vf="scale=1920:1080:flags=neighbor,tpad=stop_mode=clone:stop=$n"
       [[ "$fi_" != 0 ]] && vf="$vf,fade=t=in:st=0:d=$fi_"
       [[ "$fo" != 0 ]] && vf="$vf,fade=t=out:st=$(echo "$d - $fo" | bc -l):d=$fo"
-      "$FF" -nostdin -loglevel error -y -framerate 30 -i "$dir/f%05d.jpg" -vf "$vf,format=yuv420p" \
+      sk=0; [[ "$fx" =~ s([0-9.]+) ]] && sk="${BASH_REMATCH[1]}"
+      sn=$(printf '%.0f' "$(echo "1 + $sk * 30" | bc -l)")
+      [[ $((have - sn + 1)) -lt "$n" ]] && echo "  $name: only $((have - sn + 1)) of $n frames after the skip, last one held"
+      [[ "$kind" == titulo ]] && last_title="$frames $n"
+      "$FF" -nostdin -loglevel error -y -framerate 30 -start_number "$sn" -i "$dir/f%05d.jpg" -vf "$vf,format=yuv420p" \
         -frames:v "$n" -c:v libx264 -preset slow -crf 24 -tune animation -r 30 -an "$seg"
-      echo "$dir $frames $n" >> "$SEG/montaje.txt" ;;
+      echo "$dir $frames $n $sn" >> "$SEG/montaje.txt" ;;
     *) continue ;;
   esac
   echo "file '$seg'" >> "$SEG/lista.txt"
@@ -178,16 +188,36 @@ mth=$(sed -n 's/^input_thresh://p' <<< "$ln"); moff=$(sed -n 's/^target_offset:/
 "$FF" -nostdin -loglevel error -y -i "$SEG/mix.wav" -af \
   "loudnorm=I=${TRAILER_LUFS:--16}:TP=-1.5:LRA=11:measured_I=$mi:measured_TP=$mtp:measured_LRA=$mlra:measured_thresh=$mth:offset=$moff:linear=true,alimiter=limit=0.75:level=false:attack=2:release=60,aresample=48000" \
   -c:a aac -b:a 192k "$SEG/music.m4a"
+PLAIN="$SEG/plain.mp4" # the cut without the end line (the vertical one draws its own, bigger)
 "$FF" -nostdin -loglevel error -y -i "$SEG/video.mp4" -i "$SEG/music.m4a" -map 0:v -map 1:a -c:v copy -c:a copy \
-  -shortest -movflags +faststart "$OUT"
+  -shortest -movflags +faststart "$PLAIN"
+# the end line: in after the logo's hit (ENDLINE_AT s into the last title shot), out with the title's own fade
+EL_AT="${ENDLINE_AT:-1.6}"; EL_OUT="${ENDLINE_OUT:-3.0}"
+if [[ -n "$ENDLINE" && -n "$last_title" ]]; then
+  PYA="${NUCLEO_AUDIO_PY:-$ROOT/tools/audio/.venv/bin/python}"
+  read -r tf0 tn <<< "$last_title"
+  e0=$(echo "$tf0 / 30 + $EL_AT" | bc -l); e1=$(echo "($tf0 + $tn) / 30 - $EL_OUT" | bc -l)
+  "$PYA" "$ROOT/tools/press/rotulo.py" "$SEG/endline.png" 1800 "title:${ENDLINE_SCALE:-6}:$ENDLINE" >/dev/null
+  "$FF" -nostdin -loglevel error -y -i "$PLAIN" -loop 1 -i "$SEG/endline.png" -filter_complex \
+    "[1:v]format=rgba,fade=t=in:st=$e0:d=0.5:alpha=1,fade=t=out:st=$e1:d=$EL_OUT:alpha=1[t];[0:v][t]overlay=(W-w)/2:${ENDLINE_Y:-790}:shortest=1,format=yuv420p" \
+    -c:v libx264 -preset slow -crf 24 -tune animation -r 30 -c:a copy -movflags +faststart "$OUT"
+else
+  cp "$PLAIN" "$OUT"
+fi
 echo "-> $OUT ($(du -h "$OUT" | cut -f1), $($FP -v error -show_entries format=duration -of csv=p=0 "$OUT") s)"
 
 if [[ $VERT -eq 1 ]]; then
   V="${OUT%.mp4}-vertical.mp4"
-  "$FF" -nostdin -loglevel error -y -i "$OUT" -filter_complex \
-    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=20:2,eq=brightness=-0.15[bg];\
-[0:v]scale=1080:-2:flags=neighbor[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,format=yuv420p" \
-    -c:v libx264 -preset slow -crf 19 -c:a copy -movflags +faststart "$V"
+  vin=(-i "$PLAIN"); vtx=""; vmap="[v]"
+  if [[ -n "$ENDLINE" && -n "$last_title" ]]; then
+    "$PYA" "$ROOT/tools/press/rotulo.py" "$SEG/endline-v.png" 1040 "title:${ENDLINE_VSCALE:-5}:$ENDLINE" >/dev/null
+    vin+=(-loop 1 -i "$SEG/endline-v.png"); vmap="[v2]"
+    vtx=";[1:v]format=rgba,fade=t=in:st=$e0:d=0.5:alpha=1,fade=t=out:st=$e1:d=$EL_OUT:alpha=1[t];[v][t]overlay=(W-w)/2:${ENDLINE_VY:-1340}:shortest=1,format=yuv420p[v2]"
+  fi
+  "$FF" -nostdin -loglevel error -y "${vin[@]}" -filter_complex \
+    "[0:v]split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=20:2,eq=brightness=-0.15[bg];\
+[b]scale=1080:-2:flags=neighbor[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,format=yuv420p[v]$vtx" \
+    -map "$vmap" -map 0:a -c:v libx264 -preset slow -crf 19 -c:a copy -movflags +faststart "$V"
   echo "-> $V"
 fi
 

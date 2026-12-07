@@ -1,5 +1,7 @@
 # Tema de la página de itch.io (Heart of Tellur)
 
+Actualizado el 2026-12-07 para la demo gratis (misma paleta; cabecera, fondo y portada nuevos).
+
 Colores sacados de la marca del juego: la paleta de `PixelUi` (`Assets/Nucleo/Scripts/World/PixelUi.cs`) y el
 relleno de los paneles de piedra (`Frame.Panel`), las reglas de `design/arte/ui-estilo.md`. Así la página se ve como
 el menú de pausa: piedra oscura verdosa, texto hueso, ámbar de las grietas del gólem.
@@ -33,14 +35,17 @@ Propuesta, sin comprobar contra la lista actual del desplegable de itch:
 
 ## Imágenes del tema
 
-- **Cabecera (Header image / banner):** `banner-bosque.png` (960x400): el Bosque purificado (la captura 10, las setas
-  gigantes) con el logo arriba a la derecha, fuera del gólem (`tools/art/logo2d.py --over`). Es distinta de la portada
-  (el pueblo). Con la cabecera puesta, marcar en itch que no se muestre el título de texto encima (la cabecera ya lo
-  dice). `banner.png` (los Lagos) es la otra cabecera, con el mismo logo.
-- **Fondo (Background image):** `fondo.png` (1920x1080), el Bosque de `capturas/10` oscurecido y desaturado que se
-  funde con el color de fondo `#121a17` por abajo y por los lados. Ajustes: **no repetir** (no-repeat), posición
-  **arriba y centrado** (top center), y que no se fije al hacer scroll si itch da esa opción. Solo se ven las franjas a
-  los lados de la columna; si en pantallas estrechas distrae, quitarlo: el color de fondo solo ya funciona.
+- **Cabecera (Header image / banner):** `banner.png` (960x300): La Grieta (la zona de la demo) con el logo del juego
+  encima, sobre una sombra de tinta suave (`tools/press/itch.py banner`). Con la cabecera puesta, marcar en itch que no
+  se muestre el título de texto encima (la cabecera ya lo dice).
+- **Fondo (Background image):** `fondo.png` (1920x1080), una captura de La Grieta oscurecida y desaturada que se funde
+  con el color de fondo `#121a17` por abajo y por los lados (`tools/press/itch.py fondo`). Ajustes: **no repetir**
+  (no-repeat), posición **arriba y centrado** (top center), y que no se fije al hacer scroll si itch da esa opción.
+  Solo se ven las franjas a los lados de la columna; si en pantallas estrechas distrae, quitarlo: el color solo ya
+  funciona.
+- **Portada (Cover image):** `portada.png` (630x500): el gólem a tamaño grande (píxeles del juego ampliados por un
+  número entero, sin reescalar) con el logo arriba; se lee en la rejilla pequeña de itch.
 - **Logo transparente:** `logo.png` (1200 de ancho), `logo-630.png` (630) y `logo-x3.png` (1920): el logo del juego
-  "Ámbar vivo" con su bruma, su cama oscura suave y unas chispas, sobre transparente (`tools/art/logo2d.py --press`;
-  es liso, no pixel art, así que vale a cualquier tamaño). El lienzo lleva margen transparente para la bruma.
+  "Ámbar vivo", el mismo del título (`tools/art/logo2d.py --press`). No se redibuja: todas las piezas lo pegan tal cual.
+
+Todo se rehace con `tools/press/itch.sh`.

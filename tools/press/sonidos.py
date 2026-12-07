@@ -2,7 +2,8 @@
 """Builds the trailer's sound-effects stem from the sounds the game played while each shot was recorded.
 
 tools/press/trailer.sh records every shot with -nucleoRecord, which writes <shot>/sonidos.tsv (frame, clip, mix volume,
-pan). This reads the edit list (one line per shot: frames dir, first frame in the trailer, frames used) and writes an
+pan). This reads the edit list (one line per shot: frames dir, first frame in the trailer, frames used and, optionally,
+the first recorded frame used, 1-based, when the edit skips the start of a take) and writes an
 ffmpeg input list and filter script that lay each clip (Assets/Audio/Sfx/<clip>.wav, the game's synthesized sounds) at
 its frame. Ambience, footsteps and UI sounds are left out; a clip repeated within 80 ms is dropped; at most 3 sounds play
 at once (each counted for its first 0.5 s; a newcomer over the limit is dropped). Emits files only; it never judges them.
@@ -31,9 +32,10 @@ def main():
     events = []
     for line in open(edit, encoding="utf-8"):
         parts = line.split()
-        if len(parts) != 3:
+        if len(parts) not in (3, 4):
             continue
         shot, first, used = parts[0], int(parts[1]), int(parts[2])
+        skip = int(parts[3]) - 1 if len(parts) == 4 else 0
         tsv = os.path.join(shot, "sonidos.tsv")
         if not os.path.exists(tsv):
             continue
@@ -41,7 +43,7 @@ def main():
             cols = row.rstrip("\n").split("\t")
             if len(cols) != 4:
                 continue
-            frame, clip, vol, pan = int(cols[0]), cols[1], float(cols[2]), float(cols[3])
+            frame, clip, vol, pan = int(cols[0]) - skip, cols[1], float(cols[2]), float(cols[3])
             if frame < 0 or frame >= used or vol <= 0.001:
                 continue
             if clip.startswith(SKIP_PREFIXES):
