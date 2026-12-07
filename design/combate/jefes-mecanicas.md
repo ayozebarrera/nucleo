@@ -103,7 +103,7 @@ raíces y se le cae encima.
 
 1. **Brotan en la fase 2 y siguen en la 3.** Al bajar del primer umbral (`phaseThresholds` 66 %, `setaFromPhase` 1)
    brotan setas en **puntos fijos** del suelo de la arena (`setaSpots`, x de sala: 19,5, 29,5 y 39,5, en los huecos
-   entre tocones). Se quedan hasta el final del combate; al vencerla se marchitan (`setaWilt` 0,8 s).
+   repartidos por el suelo llano). Se quedan hasta el final del combate; al vencerla se marchitan (`setaWilt` 0,8 s).
 2. **Aviso del brote.** `setaWarn` 1,2 s antes: el suelo se abomba (un bulto de tierra que crece) y salen esporas
    turquesa del bulto. Una tras otra, `setaStagger` 0,35 s entre puntos. Crece en `setaGrow` 0,35 s con un rebote.
 3. **Nunca debajo del gólem ni dentro de ella.** Si al terminar el aviso el gólem o la cierva ocupan el sitio (ancho de
@@ -126,12 +126,45 @@ raíces y se le cae encima.
 | Campo | Valor | Por qué |
 |---|---|---|
 | `setaFromPhase` | 1 | la fase 1 enseña sus ataques; la mecánica llega a mitad |
-| `setaSpots` | 19,5 · 29,5 · 39,5 | huecos entre tocones; separadas 10 m, siempre hay una a ≤ 5 m |
+| `setaSpots` | 19,5 · 29,5 · 39,5 | separadas 10 m por el suelo llano, siempre hay una a ≤ 5 m |
 | `setaWidth` / `setaHeight` | 3 / 1,7 m | más grande que la seta `m` (2,5 m de sombrero): se reconoce de lejos |
 | `setaWarn` / `setaStagger` / `setaGrow` | 1,2 / 0,35 / 0,35 s | aviso igual que sus ataques |
 | `setaClear` | 0,4 m | margen del sitio libre |
 | `staggerTime` / `staggerCooldown` | 1,0 / 5 s | premio claro sin bloqueo continuo |
 | `staggerAboveMargin` / `landBand` / `landHopSpeed` | 1,2 m / 0,9 m / 9 m/s | "desde arriba" generoso: el puñetazo del gólem es horizontal |
+
+### Ritmo, animación y suelo (roadmap 0ad, 2026-12-07)
+
+Prueba del desarrollador: «se ve muy ortopédico… noto a ese jefe un poco lento, y el suelo no es llano». Regla del
+proyecto: velocidad, avisos claros pero cortos, movimientos encadenados, ritmo variable; las ventanas de castigo pueden
+ser generosas.
+
+| Campo | Antes | Ahora | Por qué |
+|---|---|---|---|
+| `trotSpeed` | 3,2 | 5 m/s | se recoloca rápido; sigue por debajo de la carrera del gólem (6,5) |
+| `firstAttackDelay` / `attackGap` | 2,5 / 1,8 s | 1,0 / 0,6 s + `attackGapJitter` 0–0,35 s | sin esperas; ritmo variable |
+| `chainFromPhase` | — | 1 | desde la fase 2 la embestida sigue sin pausa con unas raíces hacia el gólem |
+| `chargeWindup` / `chargeSpeed` / `chargeRecover` | 1,4 s / 11 / 1,3 s | 0,75 s / 14 m/s / 0,9 s | aviso corto (dos raspados y la cornamenta baja); derrape y sacudida = castigo |
+| `chargeEndMargin` / `arenaMargin` | 16,5 / 14 | 18,5 / 19 | nunca pisa las raíces de 2 m bajo las repisas |
+| `rootWindup` / `rootSpeed` / `rootRecover` | 1,2 s / 5,5 / 1,0 s | 0,7 s / 6 m/s / 0,55 s | se encabrita y pisa al salir la ola; sigue más lenta que el gólem |
+| `sporeWindup` / `sporeFallSpeed` / `sporeRecover` | 1,2 s / 1,4 / 0,8 s | 0,7 s / 2,2 m/s / 0,35 s | las nubes bajan antes; la marca del suelo sigue avisando |
+| `leapWindup` / `leapTime` | 1,2 / 0,9 s | 0,6 / 0,7 s | se agacha y salta, sin colgar en el aire |
+| `fanWindup` / `fanGap` | 1,2 / 0,8 s | 0,75 / 0,35 s | las marcas avisan 0,75 s antes de brotar |
+
+**Animación** (`DoeAnim`, `Resources/guardiana-anim.json`, pruebas en `DoeAnimTests`): poses clave por estado con
+anticipación, acción y continuación sobre los relojes del cerebro (los tiempos de juego no cambian por la animación).
+Las patas van por IK de dos huesos hacia pezuñas objetivo: al trote y al galope cada pezuña apoyada se queda clavada en
+el suelo mientras el cuerpo pasa por encima (rodillas delanteras hacia delante, corvejones hacia atrás, pezuña plana en
+el suelo y punta abajo al levantarla). Cuerpo, cuello, cabeza y cornamenta van con muelles rápidos (se asientan en
+~0,1 s, con un poco de rebote: la cabeza va detrás del cuello y la cornamenta detrás de la cabeza). Capas: respiración y
+mirada al gólem, retroceso al recibir un puñetazo, hundimiento al aterrizar. Pastando hasta que llega el gólem; la
+intro levanta la cabeza, se recoge y se encabrita. Muerte: retrocede, se le doblan las rodillas delanteras y se tumba con
+las patas recogidas, a tamaño completo (sin escalar); el estallido lila compartido sale de su cuerpo como antes.
+
+**Suelo.** Fuera los dos tocones del centro (x 23–25 y 34–36): obligaban a la cierva a saltar a ellos al trotar (el
+movimiento «ortopédico») y la embestida los atravesaba. La respuesta a la embestida es ahora el esquive a través de su
+cuerpo (invulnerable, atraviesa cuerpos) o, desde la fase 2, rebotar en una seta. Se quedan las dos raíces de 2 m junto
+a las repisas (x 15–16 y 42–43): son la forma de subir a la repisa a castigarla cuando salta allí en la fase 3.
 
 ### Casos límite
 

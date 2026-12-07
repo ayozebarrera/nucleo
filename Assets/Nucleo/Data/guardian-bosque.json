@@ -4,24 +4,24 @@
   "damage": 1,
   "defeatPurifyDelay": 1.2,
 
-  "trotSpeed": 3.2,
+  "trotSpeed": 5,
   "keepDistance": 6,
   "keepTolerance": 1.5,
-  "arenaMargin": 14,
+  "arenaMargin": 19,
 
-  "firstAttackDelay": 2.5,
-  "attackGap": 1.8,
+  "firstAttackDelay": 1.0,
+  "attackGap": 0.6, "attackGapJitter": 0.35, "chainFromPhase": 1,
 
-  "chargeWindup": 1.4, "chargeSpeed": 11, "chargeEndMargin": 16.5, "chargeHurtHeight": 1.8, "chargeRecover": 1.3,
+  "chargeWindup": 0.75, "chargeSpeed": 14, "chargeEndMargin": 18.5, "chargeHurtHeight": 1.8, "chargeRecover": 0.9,
   "chargeMaxRange": 16, "chargeMinRun": 4,
 
-  "rootWindup": 1.2, "rootSpeed": 5.5, "rootRecover": 1.0,
+  "rootWindup": 0.7, "rootSpeed": 6, "rootRecover": 0.55,
 
-  "sporeCount": 3, "sporeWindup": 1.2, "sporeSpacing": 4, "sporeStartHeight": 5.5, "sporeFallSpeed": 1.4,
-  "sporeHoverHeight": 1.2, "sporeLinger": 2.5, "sporeRadius": 0.8, "sporeArm": 0.5, "sporeRecover": 0.8,
+  "sporeCount": 3, "sporeWindup": 0.7, "sporeSpacing": 4, "sporeStartHeight": 5.5, "sporeFallSpeed": 2.2,
+  "sporeHoverHeight": 1.2, "sporeLinger": 2.5, "sporeRadius": 0.8, "sporeArm": 0.5, "sporeRecover": 0.35,
 
-  "leapWindup": 1.2, "leapTime": 0.9, "leapArc": 3.5,
-  "fanBursts": 2, "fanWindup": 1.2, "fanSpacing": 3, "eruptLife": 0.6, "fanGap": 0.8,
+  "leapWindup": 0.6, "leapTime": 0.7, "leapArc": 3.5,
+  "fanBursts": 2, "fanWindup": 0.75, "fanSpacing": 3, "eruptLife": 0.6, "fanGap": 0.35,
 
   "setaFromPhase": 1, "setaSpots": [19.5, 29.5, 39.5], "setaWidth": 3.0, "setaHeight": 1.7,
   "setaWarn": 1.2, "setaStagger": 0.35, "setaGrow": 0.35, "setaWilt": 0.8, "setaClear": 0.4,

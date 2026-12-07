@@ -24,7 +24,7 @@ namespace Nucleo.Tests
         {
             var c = Shipped();
             Assert.AreEqual(3, c.setaSpots.Length);
-            // B10 floor (Zones/bosque.json): stumps at x 15-16, 23-25, 34-36, 42-43
+            // B10 floor (Zones/bosque.json): root steps at x 15-16 and 42-43 (no stumps in the middle since 0ad)
             foreach (float x in c.setaSpots)
                 foreach (var (s0, s1) in new[] { (15f, 17f), (23f, 26f), (34f, 37f), (42f, 44f) })
                     Assert.IsFalse(x + c.setaWidth / 2f > s0 && x - c.setaWidth / 2f < s1, $"seta at {x} on a stump");

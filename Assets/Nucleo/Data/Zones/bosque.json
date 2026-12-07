@@ -665,8 +665,8 @@
     "#.................................................mm...#####",
     "#.....#######.................................#######..#####",
     "1......................................................#####",
-    "1..............##......###........###.....##...........#####",
-    "1..............##......###....B...###...K.##...........#####",
+    "1..............##.........................##...........#####",
+    "1..............##.............B.........K.##...........#####",
     "############################################################",
     "############################################################"
    ],
@@ -690,7 +690,7 @@
    "boss": true,
    "mapX": 10,
    "mapY": 9,
-   "note": "Jefa. Repisas a 4 m con una raíz de 2 m al lado. Al vencerla baja el altar (SETAS, veta Zancada); la seta de la repisa derecha despierta y es la única forma de llegar a la salida alta (B11)."
+   "note": "Jefa. Suelo llano; repisas a 4 m con una raíz de 2 m al lado. Al vencerla baja el altar (SETAS, veta Zancada); la seta de la repisa derecha despierta y es la única forma de llegar a la salida alta (B11)."
   },
   {
    "id": "B11",

@@ -231,10 +231,11 @@ r.fill(6, 18, 12, 18).fill(46, 18, 52, 18)              # side ledges, 4 m up (B
 r.fill(15, 20, 16, 21).fill(42, 20, 43, 21)             # ...each with a 2 m root beside it: no mushrooms needed
 r.fill(55, 14, 58, 21).carve(57, 11, 58, 13).door_side("R", 11, 13, "2")   # the high exit, 9 m up the right wall
 r.put(50, 17, "m").put(51, 17, "m")                     # the mushroom on the right ledge: the only way to the exit
-r.fill(23, 20, 25, 21).fill(34, 20, 36, 21)             # two stumps to hop over her charge
+# roadmap 0ad: no stumps in the middle any more; the arena floor is flat between the two root steps (her charge is
+# dodged with the dash through her body, or by bouncing over it on the arena mushrooms from phase 2)
 r.put(30, 21, "B").put(40, 21, "K")                    # the altar comes down on defeat: SETAS and Zancada
 r.save({"1": "B9.2", "2": "B11.1"}, gives=["SETAS", "VETA:zancada"], boss=True, mapxy=(10, 9),
-       note="Jefa. Repisas a 4 m con una raíz de 2 m al lado. Al vencerla baja el altar (SETAS, veta Zancada); la "
+       note="Jefa. Suelo llano; repisas a 4 m con una raíz de 2 m al lado. Al vencerla baja el altar (SETAS, veta Zancada); la "
             "seta de la repisa derecha despierta y es la única forma de llegar a la salida alta (B11).")
 
 # ---------------------------------------------------------------- B11: the mushroom chasm (exam of SETAS, exit)
