@@ -340,7 +340,7 @@ namespace Nucleo.Tests.EditMode
             var n3 = s.shots.Where(x => x.room == "N3").ToList();
             Assert.IsTrue(n3[0].actors.Any(a => a.who == "giant" && a.pose == "rest"), "A1: the golem curled on the altar");
             Assert.IsTrue(n3.SelectMany(x => x.cues).Any(c => c.who == "room" && c.what == "wave"), "A2: the purification wave");
-            CollectionAssert.AreEqual(new[] { "final.line.1", "final.line.2", "final.a.free", "final.learned", "final.chose" }, LineKeys(s));
+            CollectionAssert.AreEqual(new[] { "final.line.1", "final.line.2", "final.a.free", "final.chose", "final.a.end" }, LineKeys(s));
         }
 
         [Test]
@@ -358,8 +358,11 @@ namespace Nucleo.Tests.EditMode
             var b4 = s.shots.Where(x => x.room == "P2").SelectMany(x => x.cues).ToList();
             Assert.IsTrue(b4.Any(c => c.who == "room" && c.what == "grey" && c.value >= 0.8f), "B4: the village drained to grey");
             Assert.IsTrue(b4.Any(c => c.who == "room" && c.what == "roots-climb"), "B4: grey roots up the houses");
-            CollectionAssert.AreEqual(new[] { "final.b.back", "final.learned", "final.chose", "final.b.place" }, LineKeys(s));
+            CollectionAssert.AreEqual(new[] { "final.b.back", "final.b.see", "final.b.respect", "final.b.place" }, LineKeys(s));
         }
+
+        /// <summary>The one vignette line allowed past 10 words (B6, the developer's words).</summary>
+        const string LongLineKey = "final.b.place";
 
         static string[] LineKeys(StoryScript s) => s.shots.SelectMany(x => x.cues).Where(c => c.who == "line").Select(c => c.text.Substring(StoryText.Prefix.Length)).ToArray();
 
@@ -390,12 +393,15 @@ namespace Nucleo.Tests.EditMode
             foreach (var lang in new[] { "es", "en" })
             {
                 var t = Table(lang);
-                foreach (var k in keys) Assert.LessOrEqual(t[k].Split(' ').Length, 10, $"{lang} {k}");
+                foreach (var k in keys)
+                {
+                    // Documented exception: B6 is the developer's own line, kept literal (11 words es, 15 en;
+                    // propuesta de textos 2026-12-07, "Elección final" § 4). Every other vignette line stays <= 10.
+                    int limit = k == LongLineKey ? 15 : 10;
+                    Assert.LessOrEqual(t[k].Split(' ').Length, limit, $"{lang} {k}");
+                }
             }
-            var friend = UnityEngine.JsonUtility.FromJson<DialogueDef>(File.ReadAllText(FriendPath));
-            var last = friend.entries.Single(e => e.id == "fin_cerca");
-            Assert.LessOrEqual(last.lines[0].Split(' ').Length, 10, "es fin_cerca");
-            Assert.LessOrEqual(Table("en")[DataText.LineKey("amigo", "fin_cerca", 0)].Split(' ').Length, 10, "en fin_cerca");
+            // fin_cerca is camp dialogue, not a vignette line: no word limit (the developer's literal line, 12 words).
         }
 
         [Test]
@@ -403,7 +409,7 @@ namespace Nucleo.Tests.EditMode
         {
             var used = new HashSet<string>(LineKeys(Script(ScenePath)).Concat(LineKeys(Script(SceneBPath))));
             foreach (var lang in new[] { "es", "en" })
-                foreach (var k in Table(lang).Keys.Where(k => k.StartsWith("final.") && !k.StartsWith("final.credits.") && k != "final.speaker"))
+                foreach (var k in Table(lang).Keys.Where(k => k.StartsWith("final.") && !k.StartsWith("final.credits.") && !k.StartsWith("final.choice.") && k != "final.speaker"))
                     Assert.IsTrue(used.Contains(k), $"{lang}: {k} is not used by either ending");
             foreach (int i in new[] { 3, 4, 5, 6 }) Assert.IsFalse(Table("es").ContainsKey("final.line." + i));
         }
@@ -415,14 +421,35 @@ namespace Nucleo.Tests.EditMode
             var s = new GameState();
             s.SetFlag("dlg:hola");
             Assert.AreNotEqual("fin_cerca", d.Pick(s)?.id, "not before N2's boss falls");
-            s.SetFlag("N2:boss");
+            s.SetFlag("N2:boss"); s.SetFlag(Orin.IntroducedFlag);
             Assert.AreEqual("fin_cerca", d.Pick(s).id);
-            Assert.AreEqual("Hagas lo que hagas abajo, aquí tienes sitio.", d.Pick(s).lines[0]);
-            var after = new GameState(); after.SetFlag("dlg:hola"); after.SetFlag("N2:boss");
+            Assert.AreEqual("Ya te quitamos bastante. Lo de abajo es tu elección. Tú decides.", d.Pick(s).lines[0]);
+            var after = new GameState(); after.SetFlag("dlg:hola"); after.SetFlag("N2:boss"); after.SetFlag(Orin.IntroducedFlag);
             EndingRules.Choose(after, EndingChoice.Survive);
             Assert.AreNotEqual("fin_cerca", d.Pick(after)?.id, "never after an ending");
             DialogueDef.Said(d.Pick(s), s);
             Assert.AreNotEqual("fin_cerca", d.Pick(s)?.id, "said once");
+        }
+
+        [Test]
+        public void FriendIntroduces_BeforeHisLastLine_EvenIfNeverBackBefore()
+        {
+            // Decision F4a: the endings call the golem "Musgo", so "presentacion" always comes before "fin_cerca".
+            var d = UnityEngine.JsonUtility.FromJson<DialogueDef>(File.ReadAllText(FriendPath));
+            var s = new GameState();
+            s.SetFlag("dlg:hola"); s.SetFlag("N2:boss");
+            Assert.AreNotEqual("fin_cerca", d.Pick(s)?.id, "not before the introduction");
+            Orin.OnRoomEntered(s, Orin.CampRoom);
+            var first = d.Pick(s);
+            Assert.AreEqual(Orin.IntroEntry, first.id, "the camp plays the introduction first");
+            DialogueDef.Said(first, s);
+            Assert.IsTrue(Orin.Introduced(s));
+            Assert.AreEqual("fin_cerca", d.Pick(s, 1).id, "then the last words, in the same visit");
+
+            var fresh = new GameState(); fresh.SetFlag("N2:boss");
+            Orin.OnRoomEntered(fresh, Orin.CampRoom);
+            Assert.IsTrue(fresh.Flag(Orin.BackFlag), "after N2 any entry to G1 opens the introduction");
+            Assert.AreNotEqual("fin_cerca", d.Pick(fresh)?.id);
         }
 
         [Test]

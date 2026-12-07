@@ -107,11 +107,17 @@ namespace Nucleo.Gameplay
         /// <summary>The name over the friend's lines: <paramref name="name"/> once introduced, else empty (no label).</summary>
         public static string Label(GameState state, string name) => Introduced(state) ? name ?? "" : "";
 
+        /// <summary>World flag of the last guardian (N2) beaten: the ending is near.</summary>
+        public const string EndNearFlag = "N2:boss";
+
         /// <summary>The golem entered <paramref name="roomId"/> in play: entering G1 after a visit in which the friend
-        /// already said "hola" is a return.</summary>
+        /// already said "hola" is a return. Once N2's guardian has fallen any entry to G1 counts as a return, so the
+        /// introduction is always available before the last words ("fin_cerca" needs <see cref="IntroducedFlag"/>):
+        /// the endings call the golem "Musgo" (propuesta de textos 2026-12-07, decision F4a).</summary>
         public static void OnRoomEntered(GameState state, string roomId)
         {
-            if (state != null && roomId == CampRoom && state.Flag("dlg:" + FirstEntry)) state.SetFlag(BackFlag);
+            if (state != null && roomId == CampRoom && (state.Flag("dlg:" + FirstEntry) || state.Flag(EndNearFlag)))
+                state.SetFlag(BackFlag);
         }
     }
 }
