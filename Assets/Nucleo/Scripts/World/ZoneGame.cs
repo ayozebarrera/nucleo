@@ -9,7 +9,6 @@ using Nucleo.Rendering;
 using Nucleo.VisualTest;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 namespace Nucleo.World
 {
@@ -18,8 +17,7 @@ namespace Nucleo.World
     /// <see cref="GameState"/> (keys, world changes, health, save point) on disk, and draws the HUD, the map and the
     /// pause menu. Implements the playable slice of design/progresion-y-mapa.md.
     /// Command line: <c>-nucleoNewGame</c> ignores the save; <c>-nucleoRoom G4</c> starts in a room (left door);
-    /// <c>-nucleoKeys PURIFICAR,LIANAS</c> grants keys; <c>-nucleoAt x,y</c> starts with the feet there; <c>-nucleoShots</c>/<c>-nucleoOut</c> capture and quit;
-    /// <c>-nucleoScene movimiento|visual</c> opens the prototypes.
+    /// <c>-nucleoKeys PURIFICAR,LIANAS</c> grants keys; <c>-nucleoAt x,y</c> starts with the feet there; <c>-nucleoShots</c>/<c>-nucleoOut</c> capture and quit.
     /// </summary>
     public sealed partial class ZoneGame : MonoBehaviour
     {
@@ -207,6 +205,7 @@ namespace Nucleo.World
         RoomKit kit;
         RoomView room;
         LanzarConfig lanzar; StoneThrower thrower; Vector2? throwQueued;
+
         GiantController giant;
         StoneGiant giantVisual;
         DialogueDef dialogue;
@@ -509,9 +508,6 @@ namespace Nucleo.World
             // Unattended runs (pilots, captures) use a fixed seed so the bosses' random choices repeat: the route check must
             // give the same verdict every time for the same build.
             if (Arg("-nucleoPilot") || Arg("-nucleoShots") || Arg("-nucleoTour") || Recording) UnityEngine.Random.InitState(20261202);
-            string scene = ArgValue("-nucleoScene", "");
-            if (scene == "movimiento") { SceneManager.LoadScene("MovementPrototype"); return; }
-            if (scene == "visual") { SceneManager.LoadScene("VisualTest"); return; }
             Current = this;
             // All the GUI is drawn by hand (PixelUi), never with GUILayout: without the Layout event OnGUI runs once per
             // frame (Repaint) plus real input events, instead of drawing the whole HUD/menus twice for nothing.
@@ -779,6 +775,7 @@ namespace Nucleo.World
             giant.SetAgua(agua);
             giant.WaterQuery = p => room != null ? room.WaterAt(p) : null;
             giant.HasAgua = () => state.Has("AGUA");
+            giant.HasLanzar = () => state.Has("LANZAR");
             giant.HasCarga = () => state.Has("CARGA");
             giant.ChargeLevelReached += l => { /* roadmap 0s: no "ready" tone */ if (l == ChargeLevel.Deep) Sfx("charge_deep", giant.transform.position + Vector3.up * 1.5f, 0.7f); if (Arg("-nucleoPilot")) Debug.Log($"[Zone] charge level {l} t={Time.time:F2}"); };
             giant.WaterDisturbed += OnWaterDisturbed;
@@ -888,6 +885,10 @@ namespace Nucleo.World
             // the running game with -nucleoPause) with that row chosen.
             if (Arg("-nucleoOptions") && int.TryParse(ArgValue("-nucleoOptions", "0"), out int optRow))
                 options.Show((OptionsScreen.Row)Mathf.Clamp(optRow, 0, 6));
+            // Evidence of a power's panel (roadmap 0e): -nucleoAbilityPanel PISOTON opens its "NUEVO PODER" panel;
+            // -nucleoPadPrompts names the pad's buttons in the prompts.
+            if (Arg("-nucleoPadPrompts")) DeviceGiantInput.ShowPadPrompts();
+            if (Arg("-nucleoAbilityPanel")) OpenAbilityPanel(ArgValue("-nucleoAbilityPanel", "PISOTON"), null);
             // -nucleoControlsScreen [pad|wait]: Options › Controls (keyboard tab; the pad tab; waiting for a new key).
             if (Arg("-nucleoControlsScreen"))
             {
@@ -2191,14 +2192,28 @@ namespace Nucleo.World
             bool go = thrower.Step(throwQueued.HasValue, can, Time.deltaTime);
             if (go)
             {
+                // The gesture starts now (no added wait before it): the golem tears the stone off his chest, it rides the
+                // fist through the short wind-up and leaves from the fist's bone at the release (roadmap 0g).
                 var aim = throwQueued.Value;
-                var from = giant.transform.position + new Vector3(giant.Motor.Facing * lanzar.originForward, lanzar.originUp, 0f);
-                StoneShot.Throw(room.transform, lanzar, from, aim, coreMat, Fx, OnStoneStruck);
+                giant.PlayThrow(aim);
+                float z = giant.transform.position.z;
+                Vector3 Hand() { var h = giant.ThrowHand; return new Vector3(h.x, h.y, Mathf.Min(h.z, z) - 0.1f); } // in the fist, never behind it
+                StoneShot.Hold(room.transform, lanzar, Hand, z, coreMat, Fx).LaunchIn(lanzar.release, aim, OnStoneStruck, at => OnStoneLaunched(at, aim));
+                var chest = giant.ThrowChest;
+                Fx.Motes(new Bounds(new Vector3(chest.x, chest.y, z), Vector3.one * 0.35f), 6, StoneDust, -1.2f, Time.frameCount, 0.3f, 0.4f);
                 NoteAbility(HeroAbility.Throw);
-                Sfx("punch_swing", from, 0.6f);
-                if (Arg("-nucleoPilot")) Debug.Log($"[Zone] stone thrown aim={aim} from={from}");
             }
             throwQueued = null;
+        }
+
+        static readonly Color[] StoneDust = { NucleoPalette.Hex("8a8170"), NucleoPalette.Hex("b0a58c"), NucleoPalette.Hex("f2d27a") };
+
+        // The release: the stone leaves the fist, with a small flash there and the whoosh.
+        void OnStoneLaunched(Vector3 from, Vector2 aim)
+        {
+            Fx.Play("hit-spark", from, 0.45f, giant.Motor.Facing < 0, -1.25f, 1.4f);
+            Sfx("punch_swing", from, 0.6f);
+            if (Arg("-nucleoPilot")) Debug.Log($"[Zone] stone thrown aim={aim} from={from} hand={giant.ThrowHand}");
         }
 
         // The stone struck something solid: a kind it cleanses ('n', lanzar.json "cleanses") purifies at once; anything
@@ -3431,7 +3446,6 @@ namespace Nucleo.World
                     LoadTitleSet();
                     break;
                 case PauseMenu.Choice.Options: options.Show(); break;
-                case PauseMenu.Choice.Prototype: SetPaused(false); SceneManager.LoadScene("MovementPrototype"); break;
                 case PauseMenu.Choice.Quit: Application.Quit(); break;
             }
         }

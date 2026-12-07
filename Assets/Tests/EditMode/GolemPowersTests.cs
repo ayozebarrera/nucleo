@@ -59,6 +59,24 @@ namespace Nucleo.Tests
             Assert.That(after.lean, Is.EqualTo(StoneGiant.GiantPose.Idle.lean).Within(1e-4f));
         }
 
+        // Roadmap 0g: the stone leaves the fist at lanzar.json "release"; the throw clips must reach their release pose
+        // then, after a wind-up (the hand back at the chest first), and the release stays tiny (the speed rule).
+        [Test] public void ThrowClips_ReleaseOnTheLanzarReleaseTime_AfterAWindUp()
+        {
+            var c = Load();
+            var lz = Nucleo.Gameplay.LanzarConfig.FromJson(File.ReadAllText(Path.Combine(Application.dataPath, "Nucleo/Data/Resources/lanzar.json")));
+            Assert.That(lz.release, Is.InRange(0.02f, 0.1f));
+            foreach (var (clip, release) in new[] { (c.powers.throwAhead, "throwRelease"), (c.powers.throwUp, "throwUpRelease") })
+            {
+                var k = c.Clip(clip);
+                Assert.That(k, Is.Not.Null, clip);
+                int i = System.Array.FindIndex(k.keys, x => x.pose == release);
+                Assert.That(i, Is.GreaterThan(1), $"{clip}: a wind-up key before the release");
+                Assert.That(k.keys[i].t, Is.EqualTo(lz.release).Within(1e-4f), $"{clip}: the release key matches lanzar.json");
+                Assert.That(c.Pose(k.keys[i - 1].pose).frontHand.x, Is.LessThan(0f), $"{clip}: the wind-up draws the fist back");
+            }
+        }
+
         [Test] public void HeldMove_WaitsAtItsHoldWhileTheMotorHolds()
         {
             var c = Load();

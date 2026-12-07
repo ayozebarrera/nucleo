@@ -227,7 +227,7 @@ namespace Nucleo.Tests
             var bad = new List<string>(); int seen = 0;
             foreach (var f in Directory.GetFiles(Path.Combine(Application.dataPath, "Nucleo/Scripts"), "*.cs", SearchOption.AllDirectories))
             {
-                if (f.Contains("VisualTest") || f.Contains("MovementPrototype")) continue; // developer test scenes
+                if (f.Contains("VisualTest")) continue; // developer test scenes
                 var lines = File.ReadAllLines(f);
                 for (int n = 0; n < lines.Length; n++)
                 {

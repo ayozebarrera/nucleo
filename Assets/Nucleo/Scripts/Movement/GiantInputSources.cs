@@ -24,6 +24,9 @@ namespace Nucleo.Movement
         /// <summary>True when the last button or stick the player touched was on a gamepad (prompts show pad glyphs).</summary>
         public static bool UsingGamepad { get; private set; }
 
+        /// <summary>Captures only (<c>-nucleoPadPrompts</c>): prompts name the pad's buttons until a device is used.</summary>
+        public static void ShowPadPrompts() => UsingGamepad = true;
+
         /// <summary>Creates and enables the actions.</summary>
         public DeviceGiantInput() { Build(); }
 
@@ -100,47 +103,6 @@ namespace Nucleo.Movement
 
         /// <summary>Disables and frees the actions.</summary>
         public void Dispose() { foreach (var a in All) a.Dispose(); }
-    }
-
-    /// <summary>A timed script of inputs, for the unattended demo that produces evidence captures.</summary>
-    public sealed class ScriptedGiantInput : IGiantInputSource
-    {
-        /// <summary>One segment: from <c>t0</c> to <c>t1</c> hold these.</summary>
-        public readonly struct Segment
-        {
-            /// <summary>Start and end (s).</summary>
-            public readonly float t0, t1;
-            /// <summary>Horizontal intent.</summary>
-            public readonly float move;
-            /// <summary>Buttons held.</summary>
-            public readonly bool jump, punch, charge;
-            /// <summary>Creates a segment.</summary>
-            public Segment(float t0, float t1, float move = 0f, bool jump = false, bool punch = false, bool charge = false)
-            { this.t0 = t0; this.t1 = t1; this.move = move; this.jump = jump; this.punch = punch; this.charge = charge; }
-        }
-
-        readonly List<Segment> segments;
-        bool prevJump, prevPunch;
-
-        /// <summary>Creates a script from its segments.</summary>
-        public ScriptedGiantInput(List<Segment> segments) { this.segments = segments; }
-
-        /// <inheritdoc/>
-        public GiantInput Read(float time)
-        {
-            var i = new GiantInput();
-            foreach (var s in segments)
-            {
-                if (time < s.t0 || time >= s.t1) continue;
-                if (Mathf.Abs(s.move) > 0f) i.move = s.move;
-                i.jumpHeld |= s.jump; i.punchPressed |= s.punch; i.chargeHeld |= s.charge;
-            }
-            bool punchHeld = i.punchPressed;
-            i.jumpPressed = i.jumpHeld && !prevJump;
-            i.punchPressed = punchHeld && !prevPunch;
-            prevJump = i.jumpHeld; prevPunch = punchHeld;
-            return i;
-        }
     }
 }
 

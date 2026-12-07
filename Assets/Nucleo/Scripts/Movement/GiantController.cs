@@ -128,6 +128,14 @@ namespace Nucleo.Movement
         /// <summary>Plays a power's move (golem-anim.json powers) that the world starts, e.g. a mushroom's launch.</summary>
         public void PlayMove(string clip) => moves?.Play(clip);
 
+        /// <summary>Plays the throw move for <paramref name="aim"/> (golem-anim.json powers.throwAhead/throwUp): a short
+        /// wind-up tearing the stone off the body, the release at lanzar.json "release", and the follow-through.</summary>
+        public void PlayThrow(Vector2 aim) => moves?.Play(aim.y > 0.5f ? AnimConfig.powers.throwUp : AnimConfig.powers.throwAhead);
+        /// <summary>World point of the throwing fist this frame (the stone rides it until the release).</summary>
+        public Vector3 ThrowHand => giant != null ? giant.FrontHandPoint : transform.position + Vector3.up * 1.9f;
+        /// <summary>World point on the chest the stone is torn from.</summary>
+        public Vector3 ThrowChest => giant != null ? giant.ChestPoint : transform.position + Vector3.up * 1.6f;
+
         /// <summary>A vignette's pose (the ending, final.md 2026-12-07): plays the golem-anim.json clip <paramref name="clip"/>
         /// and holds it at <paramref name="holdAt"/> s until <see cref="ScenePoseEnd"/> (e.g. "sceneBow": the head bowed).</summary>
         public void ScenePose(string clip, float holdAt) { sceneHold = true; moves?.Play(clip, holdAt); }
@@ -196,6 +204,8 @@ namespace Nucleo.Movement
         public Func<Vector3, Vector2?> WaterQuery;
         /// <summary>True when the giant has AGUA (swims instead of sinking).</summary>
         public Func<bool> HasAgua;
+        /// <summary>True when the giant has LANZAR: without it the throw button does nothing at all (roadmap 0a).</summary>
+        public Func<bool> HasLanzar;
         /// <summary>CARGA owned: a full charge reaches the deep level (roadmap 0l).</summary>
         public Func<bool> HasCarga;
         /// <summary>The purify charge's level this frame (None unless charging).</summary>
@@ -382,6 +392,13 @@ namespace Nucleo.Movement
                 Motor.Velocity = new Vector2(Motor.Velocity.x, swimmer.Launch);
             else swimmer?.Reset();
             if (!wasInHitstop || Motor.Hitstop <= 0f) { MoveBody(Motor.Velocity * dt); if (push != Vector2.zero) MoveBody(push * dt); }
+            // Roadmap 0h: no standing in the air on the corner of the body box past a ledge's drawn (rounded) lip.
+            if (Motor.Grounded && !InWater && !Sinking && !Resting && !Dying && Motor.Action != GiantAction.Climbing && Motor.Hitstop <= 0f)
+            {
+                float slip = EdgeSlip.Step(EdgeSlip.Side(FeetOnGround, transform.position.x, config.edgeSlipInset, BodySize.x * 0.5f - Skin),
+                    inp.move, config.edgeSlipSpeed, dt);
+                if (slip != 0f) MoveBody(new Vector2(slip, 0f));
+            }
 
             // Safe ground: grounded with both sides of the body over ground (not hanging off an edge), out of water.
             floor.Observe(Motor.Grounded, OverGround(-BodySize.x * 0.5f) && OverGround(BodySize.x * 0.5f), InWater, transform.position);
@@ -393,12 +410,10 @@ namespace Nucleo.Movement
                 StompFoot(new Bounds(transform.position + new Vector3(0f, -d * 0.5f + 0.05f, 0f), new Vector3(config.stompFootWidth, d, 1f)));
             }
             if (ev.HasFlag(GiantEvents.WallJumped)) WallJumped?.Invoke();
-            if (inp.throwPressed && !Sinking && !Resting)
-            {
-                var aim = StoneThrower.Aim(inp.move, inp.vertical, Motor.Facing);
-                moves.Play(aim.y > 0.5f ? AnimConfig.powers.throwUp : AnimConfig.powers.throwAhead); // the stone leaves now: the move starts on its release
-                ThrowPressed?.Invoke(aim);
-            }
+            // LANZAR: only with the power; the world decides whether the throw happens (cooldown, action) and then calls
+            // PlayThrow, so a refused press shows no gesture either (roadmap 0a).
+            if (inp.throwPressed && HasLanzar != null && HasLanzar() && !Sinking && !Resting)
+                ThrowPressed?.Invoke(StoneThrower.Aim(inp.move, inp.vertical, Motor.Facing));
             if (ev.HasFlag(GiantEvents.Landed)) Landed?.Invoke(Motor.LastLandingSpeed, ev.HasFlag(GiantEvents.HeavyLanded));
             if (ev != GiantEvents.None) Stepped?.Invoke(ev);
             if (ev.HasFlag(GiantEvents.PunchHitFrame)) { combat.HitFrame(); DoPunch(); }
@@ -472,6 +487,14 @@ namespace Nucleo.Movement
             for (int k = 0; k < n; k++)
                 if (bodyHits[k] != null && bodyHits[k].isTrigger && bodyHits[k].GetComponentInParent<IDashBody>() != null) return true;
             return false;
+        }
+
+        // Ground (or a step's rock) under world x at the feet, for EdgeSlip: a probe that starts inside rock counts.
+        bool FeetOnGround(float x)
+        {
+            var at = new Vector3(x, transform.position.y, transform.position.z);
+            return Physics.Raycast(at + new Vector3(0f, 0.3f, 0f), Vector3.down, 0.5f, solid, Ig) ||
+                   Physics.CheckSphere(at + new Vector3(0f, 0.15f, 0f), 0.05f, solid, Ig);
         }
 
         bool OverGround(float dx) =>
@@ -602,6 +625,8 @@ namespace Nucleo.Movement
             climbW = Mathf.MoveTowards(climbW, Motor.Action == GiantAction.Climbing ? 1f : 0f, dt * 8f);
             // Pisotón (pisoton.md § 3.9): the stomp move (tuck, dive feet first, impact) is a pose, never a scale.
             if (Motor.Stomping || dashing) snappy = true; // the whole fall (and the whole dash) lasts a few frames
+            // The throw's wind-up and release last 60 ms (roadmap 0g): the usual blend would smooth them away.
+            if (moves.Playing != null && (moves.Playing == AnimConfig.powers.throwAhead || moves.Playing == AnimConfig.powers.throwUp)) snappy = true;
             if (SceneCurl >= 0f || (GatherCurl > 0f && !Resting))
             {
                 // A scene holds the curl (a seat half way: sitting up), or the core gathering.

@@ -21,7 +21,6 @@ namespace Nucleo.EditorTools
         /// <summary>The visual-test scene.</summary>
         public const string ScenePath = "Assets/Scenes/VisualTest.unity";
         /// <summary>The movement prototype scene (first in the build: what a double click opens).</summary>
-        public const string MovementScenePath = "Assets/Scenes/MovementPrototype.unity";
 
         /// <summary>The first zone (what a double click opens).</summary>
         public const string GrietaScenePath = "Assets/Scenes/Grieta.unity";
@@ -111,25 +110,6 @@ namespace Nucleo.EditorTools
             Debug.Log("[NucleoBuild] scene written " + GrietaScenePath);
         }
 
-        /// <summary>Creates (or overwrites) the movement prototype scene.</summary>
-        [MenuItem("Nucleo/Rebuild MovementPrototype scene")]
-        public static void MakeMovementScene()
-        {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var go = new GameObject("MovementPrototype");
-            var comp = go.AddComponent<Nucleo.Movement.MovementPrototypeScene>();
-            var so = new SerializedObject(comp);
-            so.FindProperty("toonShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoToon.shader");
-            so.FindProperty("compositeShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nucleo/Shaders/NucleoComposite.shader");
-            so.FindProperty("golemModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Art/Models/Golem/Golem.obj.txt");
-            so.FindProperty("motorConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Nucleo/Data/giant-motor.json");
-            so.ApplyModifiedPropertiesWithoutUndo();
-            foreach (var n in new[] { "toonShader", "compositeShader", "golemModel", "motorConfig" })
-                if (so.FindProperty(n).objectReferenceValue == null) throw new Exception("[NucleoBuild] movement scene missing " + n);
-            EditorSceneManager.SaveScene(scene, MovementScenePath);
-            Debug.Log("[NucleoBuild] scene written " + MovementScenePath);
-        }
-
         /// <summary>Creates (or overwrites) the visual-test scene with its single bootstrap object.</summary>
         [MenuItem("Nucleo/Rebuild VisualTest scene")]
         public static void MakeScene()
@@ -179,17 +159,16 @@ namespace Nucleo.EditorTools
         {
             try
             {
-                MakeScene();
-                MakeMovementScene();
                 MakeGrietaScene();
-                EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GrietaScenePath, true), new EditorBuildSettingsScene(MovementScenePath, true), new EditorBuildSettingsScene(ScenePath, true) };
+                // The shipped game is the one scene: the developer test scenes stay out of the player (roadmap 0b).
+                EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GrietaScenePath, true) };
                 ApplyPlayerSettings();
                 // Frame timing stats (CPU/GPU ms for tools/qa/rendimiento.sh) only in the QA builds, never in the shipped app.
                 PlayerSettings.enableFrameTimingStats = Out() != OutputPath;
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);
                 var opts = new BuildPlayerOptions
                 {
-                    scenes = new[] { GrietaScenePath, MovementScenePath, ScenePath },
+                    scenes = new[] { GrietaScenePath },
                     locationPathName = Out(),
                     target = BuildTarget.StandaloneOSX,
                     targetGroup = BuildTargetGroup.Standalone,
@@ -219,10 +198,9 @@ namespace Nucleo.EditorTools
         {
             try
             {
-                MakeScene();
-                MakeMovementScene();
                 MakeGrietaScene();
-                EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GrietaScenePath, true), new EditorBuildSettingsScene(MovementScenePath, true), new EditorBuildSettingsScene(ScenePath, true) };
+                // The shipped game is the one scene: the developer test scenes stay out of the player (roadmap 0b).
+                EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GrietaScenePath, true) };
                 ApplyPlayerSettings();
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
                 PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
@@ -230,7 +208,7 @@ namespace Nucleo.EditorTools
                 var output = Out(WindowsOutputPath);
                 var opts = new BuildPlayerOptions
                 {
-                    scenes = new[] { GrietaScenePath, MovementScenePath, ScenePath },
+                    scenes = new[] { GrietaScenePath },
                     locationPathName = output,
                     target = BuildTarget.StandaloneWindows64,
                     targetGroup = BuildTargetGroup.Standalone,

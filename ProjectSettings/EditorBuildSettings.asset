@@ -8,11 +8,5 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Grieta.unity
     guid: 3487b7294a99743e7afb093d42efa262
-  - enabled: 1
-    path: Assets/Scenes/MovementPrototype.unity
-    guid: f85ca2c1b8fd5492295b22b067dc4848
-  - enabled: 1
-    path: Assets/Scenes/VisualTest.unity
-    guid: d766b704aa62a4ffaa11e4d6d740ec1e
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
