@@ -35,6 +35,9 @@ cave(r, 1, 2, 88, 12, top=2, bottom=0, seed=42)
 r.carve(1, 10, 88, 12)
 r.put(30, 12, "d").put(62, 12, "d")                     # two centinelas patrolling the street, apart
 r.fill(40, 1, 43, 8).fill(48, 1, 51, 8).carve(44, 0, 47, 9).door_side("T", 44, 47, "3")       # up into the tower: a sheer shaft (R7)
+# roadmap 0y: the tower's walls come one row lower (3 rows of street under them, the body is 2.3 m). With the 0ah grip
+# (only after falling 0.1 s) a floor jump left the body's top 0.2 m into the old walls: no grip to start the climb from.
+r.fill(40, 9, 43, 9).fill(48, 9, 51, 9)
 r.door_side("L", 10, 12, "1").door_side("R", 10, 12, "2")
 r.door_side("B", 76, 79, "4")                            # down the old steps to the temple
 r.save({"1": "R1.2", "2": "R3.1", "3": "R7.1", "4": "R4.1"}, rastros=[dict(id="15", x=84, row=12)], mapxy=(22, 12),
