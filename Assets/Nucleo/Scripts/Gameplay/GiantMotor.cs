@@ -100,12 +100,16 @@ namespace Nucleo.Gameplay
         /// fall speed cap while sliding down a wall pressed into (m/s, positive).</summary>
         public float wallSlideSpeed = 2.6f;
         /// <summary>TREPAR: horizontal speed away from the wall on a wall jump (m/s).</summary>
-        public float wallJumpSpeedX = 7f;
+        public float wallJumpSpeedX = 8.5f;
         /// <summary>TREPAR: apex height of a wall jump (m); the jump button cuts it like a normal jump.</summary>
-        public float wallJumpHeight = 2.3f;
+        public float wallJumpHeight = 2.8f;
+        /// <summary>TREPAR (roadmap 0y, "el salto por la pared es un poco lento"): time to the wall jump's apex (s). Shorter
+        /// than a floor jump's <see cref="timeToApex"/>, so the push off a wall is a snap, not a float: the rise uses its
+        /// own gravity, 2h/t². 0 = the floor jump's gravity.</summary>
+        public float wallJumpTimeToApex = 0.36f;
         /// <summary>TREPAR: horizontal input is ignored this long after a wall jump (s), so the push away reads; after
         /// it, pressing back into the wall re-grips higher up (climbing a single wall).</summary>
-        public float wallJumpLock = 0.14f;
+        public float wallJumpLock = 0.1f;
         /// <summary>TREPAR: grace after leaving a wall in which a wall jump still works (s).</summary>
         public float wallCoyote = 0.08f;
         /// <summary>TREPAR (roadmap 0ah, R9's pillars): how hard the stick must push into the wall to grip it (0..1), so
@@ -120,8 +124,11 @@ namespace Nucleo.Gameplay
         public float Gravity => 2f * jumpHeight / (timeToApex * timeToApex);
         /// <summary>Initial jump speed (m/s): g·t.</summary>
         public float JumpSpeed => Gravity * timeToApex;
-        /// <summary>Initial vertical speed of a wall jump (m/s): √(2·g·h).</summary>
-        public float WallJumpSpeed => Mathf.Sqrt(2f * Gravity * Mathf.Max(0f, wallJumpHeight));
+        /// <summary>Gravity while a wall jump rises (m/s²): 2h/t² with <see cref="wallJumpTimeToApex"/>, else
+        /// <see cref="Gravity"/>.</summary>
+        public float WallJumpGravity => wallJumpTimeToApex > 0f ? 2f * Mathf.Max(0f, wallJumpHeight) / (wallJumpTimeToApex * wallJumpTimeToApex) : Gravity;
+        /// <summary>Initial vertical speed of a wall jump (m/s): √(2·g·h) with the wall jump's gravity.</summary>
+        public float WallJumpSpeed => Mathf.Sqrt(2f * WallJumpGravity * Mathf.Max(0f, wallJumpHeight));
         /// <summary>Embestida speed (m/s) at <paramref name="t"/> s into the dash: ramSpeed, then a linear ease to
         /// ramEndSpeed over the last ramTail s.</summary>
         public float RamSpeedAt(float t)
@@ -327,7 +334,7 @@ namespace Nucleo.Gameplay
         float dodgeT; bool ramBlocked;
 
         float coyote, buffer, punchBuf, ramCooldown, hurtT, vineDropT;
-        bool jumpCut, rising;
+        bool jumpCut, rising, wallRise; // wallRise: this rise is a wall jump's (its own gravity)
 
         /// <summary>Creates a motor with the given tuning.</summary>
         public GiantMotor(GiantMotorConfig config) { c = config ?? throw new ArgumentNullException(nameof(config)); }
@@ -421,7 +428,7 @@ namespace Nucleo.Gameplay
             if (Action == GiantAction.Free && buffer > 0f && coyote > 0f)
             {
                 Velocity.y = c.JumpSpeed;
-                buffer = 0f; coyote = 0f; rising = true; jumpCut = false; Grounded = false;
+                buffer = 0f; coyote = 0f; rising = true; jumpCut = false; wallRise = false; Grounded = false;
                 ev |= GiantEvents.Jumped;
             }
             if (rising && !input.jumpHeld && Velocity.y > 0f && !jumpCut)
@@ -434,10 +441,11 @@ namespace Nucleo.Gameplay
             if (!Grounded)
             {
                 bool falling = Velocity.y <= 0f || jumpCut;
-                float g = c.Gravity * (falling ? c.fallGravityMult : 1f);
+                float g = falling ? c.Gravity * c.fallGravityMult : wallRise ? c.WallJumpGravity : c.Gravity;
                 Velocity.y = Mathf.Max(Velocity.y - g * dt, -(WallSliding ? Mathf.Min(c.wallSlideSpeed, c.maxFallSpeed) : c.maxFallSpeed));
-                if (Velocity.y <= 0f) rising = false;
+                if (Velocity.y <= 0f) { rising = false; wallRise = false; }
             }
+            if (!rising) wallRise = false;
             return ev;
         }
 
@@ -532,7 +540,7 @@ namespace Nucleo.Gameplay
                 Velocity = new Vector2(-wallCoyoteDir * c.wallJumpSpeedX, c.WallJumpSpeed);
                 Facing = -wallCoyoteDir;
                 wallLockT = c.wallJumpLock; wallCoyoteT = 0f; WallSliding = false; wallChain = true;
-                buffer = 0f; rising = true; jumpCut = false;
+                buffer = 0f; rising = true; jumpCut = false; wallRise = true;
                 return GiantEvents.Jumped | GiantEvents.WallJumped;
             }
             return GiantEvents.None;
@@ -605,7 +613,7 @@ namespace Nucleo.Gameplay
             {
                 SetAction(GiantAction.Free);
                 Velocity = new Vector2(Mathf.Clamp(input.move, -1f, 1f) * c.maxSpeed, c.JumpSpeed * 0.85f);
-                rising = true; jumpCut = false; buffer = 0f; wallChain = false;
+                rising = true; jumpCut = false; wallRise = false; buffer = 0f; wallChain = false;
                 return GiantEvents.Jumped;
             }
             if (!TouchingVine)
@@ -627,7 +635,7 @@ namespace Nucleo.Gameplay
         public void Bounce()
         {
             bouncePending = true;
-            Velocity.y = Mathf.Sqrt(2f * c.Gravity * c.bounceHeight);
+            Velocity.y = Mathf.Sqrt(2f * c.Gravity * c.bounceHeight); wallRise = false;
             Grounded = false; rising = false; jumpCut = false; coyote = 0f; buffer = 0f; AirRamUsed = false;
         }
 
@@ -639,7 +647,7 @@ namespace Nucleo.Gameplay
         /// <summary>A small hop off an enemy it landed on (the beetle): up at <paramref name="speed"/> m/s, no jump cut.</summary>
         public void Hop(float speed)
         {
-            Velocity.y = Mathf.Max(Velocity.y, speed);
+            Velocity.y = Mathf.Max(Velocity.y, speed); wallRise = false;
             Grounded = false; rising = false; jumpCut = false; coyote = 0f;
         }
 
