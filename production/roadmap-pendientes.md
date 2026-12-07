@@ -6,6 +6,7 @@
 
 ## 0. Cola actual (2026-12-05, tarde)
 
+0a. **Prueba de jefes del desarrollador (2026-12-07), PENDIENTE, no hacer hasta que lo pida:** LANZAR sin el poder no debe hacer nada. Ahora `GiantController.cs:330` reproduce el gesto de lanzar (la mano se mueve) aunque no se tenga LANZAR; solo la piedra comprueba el poder. Arreglo: un `Func<bool> HasLanzar` como `HasAgua`, y sin poder no hay ni gesto ni evento.
 1. **Rayos de luz que se mueven** **[HECHO 2026-12-05, fusionado; aprobado por el desarrollador]**: sutiles pero visibles. Paralaje con la cámara, balanceo, respiración y polvo que cruza el haz.
 1b. **Arte por zonas** **[HECHO 2026-12-05, fusionado; falta que el desarrollador confirme el zumbido de los cristales y L8]**: la regla es que a más profundidad, más oscuridad, con dos bolsas de luz como respiro (Bosque y Lagos).
    - **Grieta:** exposición de 0,32 a unos 0,55, con algo más de fuerza en los rayos.
