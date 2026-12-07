@@ -302,6 +302,8 @@ namespace Nucleo.World
             SerpentState.Swim => 0.6f,
             SerpentState.DiveTelegraph => 0.6f + 0.35f * k,
             SerpentState.SweepTelegraph or SerpentState.SpitTelegraph => 0.45f + 0.4f * k,
+            SerpentState.LungeTelegraph => 0.6f + 0.35f * k, // coils back, under the water
+            SerpentState.LungeActive => 0.15f,
             SerpentState.DiveLeap => 0.25f,
             SerpentState.SweepActive => 0.2f,
             SerpentState.SpitActive => 0.35f,
@@ -575,6 +577,10 @@ namespace Nucleo.World
                     look = Vector2.Lerp(toHero, new Vector2(toHero.x * 0.3f, 1f), 0.6f * k); jawOpen = 8f + 30f * k; break;
                 case SerpentState.SpitActive:
                     look = toHero; jawOpen = 40f; break;
+                case SerpentState.LungeTelegraph:
+                    look = new Vector2(Mathf.Sign(brain.LungeTo.x - brain.LungeFrom.x), 0.1f); jawOpen = 8f + 26f * k; break; // eyes on the golem, jaw opening
+                case SerpentState.LungeActive:
+                    look = new Vector2(Mathf.Sign(brain.LungeTo.x - brain.LungeFrom.x), 0f); jawOpen = 38f; break;
                 case SerpentState.Rest:
                     look = new Vector2(headFacing, -0.35f); jawOpen = 12f; break; // dazed, chin on the ledge
                 case SerpentState.Knocked:
@@ -660,6 +666,7 @@ namespace Nucleo.World
                 case SerpentState.DiveTelegraph:
                 case SerpentState.SweepTelegraph:
                 case SerpentState.SpitTelegraph:
+                case SerpentState.LungeTelegraph:
                     Debug.Log($"[Serpent] telegraph {s} t={Time.time:F2} tel={brain.TelegraphTime:F2}");
                     Sfx(cfg.tellSound, cfg.tellVolume);
                     break;
@@ -667,6 +674,7 @@ namespace Nucleo.World
                     Splash(brain.DiveFrom.x, 2.2f, cfg.diveVolume); game.Shake(0.12f);
                     break;
                 case SerpentState.SweepActive:
+                case SerpentState.LungeActive:
                     Sfx(cfg.sweepSound, cfg.sweepVolume);
                     break;
                 case SerpentState.Rest:

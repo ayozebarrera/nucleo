@@ -482,7 +482,7 @@ namespace Nucleo.Tests
         [Test]
         public void Dive_FromEveryStandpoint_NeverBurstsThroughAnIslet()
         {
-            foreach (var feet in new[] { new Vector2(23f, 15f), new Vector2(21f, 15f), new Vector2(35f, 15f), new Vector2(8f, 11f), new Vector2(30f, 8f), new Vector2(26f, 15f) })
+            foreach (var feet in new[] { new Vector2(23f, 15f), new Vector2(21f, 15f), new Vector2(35f, 15f), new Vector2(26f, 15f) }) // a bank or the lake floor never gets a dive now (Reaches, roadmap 0m)
             {
                 var path = RunAttack(SerpentAttack.Dive, feet, SerpentState.Rest, out var b, out _);
                 Assert.AreEqual(SerpentState.Rest, b.State, $"hero at {feet}");
@@ -604,6 +604,86 @@ namespace Nucleo.Tests
                     Assert.AreEqual(p.x, box.center.x, 1e-5f); Assert.AreEqual(p.y, box.center.y, 1e-5f);
                 }
                 Assert.Greater(maxZ - minZ, 0.3f, "it lies in loops, not a straight bar");
+            }
+        }
+
+        // ------------------------------------------------------------------ roadmap 0m: no safe corner (2026-12-07)
+        // The developer found that the golem in L8's bottom-left corner was never attacked while she struck empty islets.
+        // Every place the golem can stand (banks, their far corners, the islets' ends, the lake floor) is attacked within a
+        // few seconds, and she never strikes a spot where the golem is not.
+        [TestCase(1.7f, 11f, TestName = "Corner_LeftBank_FarCorner")]
+        [TestCase(10.3f, 11f, TestName = "Corner_LeftBank_Edge")]
+        [TestCase(20.6f, 15f, TestName = "Corner_IsletA_Left")]
+        [TestCase(26.4f, 15f, TestName = "Corner_IsletA_Right")]
+        [TestCase(32.6f, 15f, TestName = "Corner_IsletB_Left")]
+        [TestCase(38.4f, 15f, TestName = "Corner_IsletB_Right")]
+        [TestCase(46.6f, 11f, TestName = "Corner_RightBank_Edge")]
+        [TestCase(50.3f, 11f, TestName = "Corner_RightBank_UnderTheRock")]
+        [TestCase(1.7f, 2f, TestName = "Corner_LakeFloor_BottomLeft")]
+        [TestCase(53.3f, 2f, TestName = "Corner_LakeFloor_BottomRight")]
+        [TestCase(23f, 2f, TestName = "Corner_LakeFloor_UnderAnIslet")]
+        public void IdleGolem_AnywhereInL8_IsAttackedWithinAFewSeconds(float x, float y)
+        {
+            var c = Shipped(); var a = Arena();
+            var feet = new Vector2(x, y);
+            var body = new Rect(x - 0.65f, y, 1.3f, 2.3f);
+            var head = new Vector2(28.5f, 7f);
+            var b = new SerpentBrain(c, a, head);
+            bool hit = false; int attacks = 0, misses = 0; SerpentState prev = b.State;
+            b.Spit += t => { if (Mathf.Abs(t.x - x) < 0.2f) hit = true; };
+            b.Engage();
+            const float dt = 1f / 60f;
+            float hitAt = -1f;
+            for (float t = 0f; t < 20f; t += dt)
+            {
+                b.Tick(dt, head, feet);
+                head = b.HeadExact ? b.HeadTarget : Vector2.MoveTowards(head, b.HeadTarget, b.HeadSpeed * dt);
+                if (b.IsActive && b.State != SerpentState.SpitActive)
+                {
+                    var q = new Vector2(Mathf.Clamp(head.x, body.xMin, body.xMax), Mathf.Clamp(head.y, body.yMin, body.yMax));
+                    if (Vector2.Distance(q, head) < b.HeadClearance) hit = true;
+                }
+                if (b.State == SerpentState.Rest && prev != SerpentState.Rest)
+                {
+                    attacks++;
+                    if (!hit) misses++;
+                    if (hit && hitAt < 0f) hitAt = t;
+                    hit = false;
+                }
+                prev = b.State;
+            }
+            Assert.Greater(attacks, 2, "she keeps attacking");
+            Assert.That(hitAt, Is.InRange(0f, 6f), $"the first attack reaches the golem at ({x}, {y}) within a few seconds");
+            Assert.AreEqual(0, misses, $"every attack reaches the golem at ({x}, {y}): never one at an empty spot");
+        }
+
+        [Test]
+        public void Lunge_OnlyForAGolemUnderTheWater_AndThroughWhereItStands()
+        {
+            var c = Shipped(); var a = Arena();
+            var b = new SerpentBrain(c, a, new Vector2(30f, 7f));
+            Assert.IsTrue(b.Options(new Vector2(30f, 2f)).Contains(SerpentAttack.Lunge));
+            Assert.IsFalse(b.Options(new Vector2(23f, 15f)).Contains(SerpentAttack.Lunge), "on an islet: no lunge");
+            CollectionAssert.DoesNotContain(b.Options(new Vector2(30f, 2f)), SerpentAttack.Spit, "no shards at a golem under the water");
+            b.Forced = SerpentAttack.Lunge;
+            var head = new Vector2(30f, 7f); var feet = new Vector2(1.7f, 2f);
+            b.Engage();
+            Run(b, ref head, feet, 10f, x => x.State == SerpentState.LungeActive);
+            Assert.AreEqual(SerpentState.LungeActive, b.State);
+            Assert.GreaterOrEqual(b.TelegraphTime, 1.5f - 1e-4f, "a 1.5 s tell, like her other attacks");
+            Assert.Less(Mathf.Min(b.LungeFrom.x, b.LungeTo.x), feet.x + 0.3f);
+            Assert.Greater(Mathf.Max(b.LungeFrom.x, b.LungeTo.x), feet.x - 0.3f, "the dart crosses the golem's x");
+            Assert.Less(b.LungeFrom.y, a.Surface, "under the water");
+        }
+
+        [Test]
+        public void ShippedTelegraphs_AreOneAndAHalfSeconds_AndPhase2StaysAboveTheMinimum()
+        {
+            var c = Shipped();
+            foreach (float t in new[] { c.diveTelegraph, c.sweepTelegraph, c.spitTelegraph, c.lungeTelegraph })
+            {
+                Assert.AreEqual(1.5f, t, 1e-4f);
+                Assert.Greater(c.Telegraph(t, true), EnemyCatalog.MinTelegraph);
             }
         }
     }
