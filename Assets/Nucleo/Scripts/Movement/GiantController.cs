@@ -365,6 +365,10 @@ namespace Nucleo.Movement
                 push = water.Value;
             }
             else if (InWater) { sink.Begin(); Motor.Velocity = sink.Velocity; }
+            // roadmap 0af: bobbing at the surface the centre leaves the water between strokes; a jump then still jumps out
+            else if (swimmer != null && swimmer.JumpFromSurface(inp.jumpPressed, HasAgua != null && HasAgua() && WaterQuery != null &&
+                     WaterQuery(transform.position + new Vector3(0f, 0.05f, 0f)).HasValue, Motor.Velocity.y, dt))
+                Motor.Velocity = new Vector2(Motor.Velocity.x, config.JumpSpeed);
             // LD5: a submerged mushroom's launch lasts until the feet leave the water (the body's centre is already out)
             else if (swimmer != null && swimmer.Launch > 0f && Motor.Velocity.y > 0f && WaterQuery != null && WaterQuery(transform.position + new Vector3(0f, 0.05f, 0f)).HasValue)
                 Motor.Velocity = new Vector2(Motor.Velocity.x, swimmer.Launch);

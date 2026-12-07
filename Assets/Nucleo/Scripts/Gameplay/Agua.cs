@@ -27,6 +27,12 @@ namespace Nucleo.Gameplay
         public float riseSpeed = 3.5f;
         /// <summary>With AGUA: seconds to reach <see cref="riseSpeed"/>.</summary>
         public float riseTime = 0.1f;
+        /// <summary>With AGUA: a jump press this many seconds before the body can jump out still jumps out (roadmap
+        /// 0af: bobbing at the surface, the body's centre goes in and out of the water, and half the presses were lost).</summary>
+        public float jumpOutBuffer = 0.15f;
+        /// <summary>With AGUA: for this many seconds after swimming, a body whose feet are still in the water (its centre
+        /// just out, bobbing) can jump out as from the water. Never after a jump out (no running on the water).</summary>
+        public float surfaceGrace = 0.4f;
         /// <summary>Gentle current '{' push (m/s): one can swim against it slowly.</summary>
         public float gentleCurrent = 2f;
         /// <summary>Strong current '^' '&lt;' '&gt;' push (m/s): stronger than swimming.</summary>
@@ -180,6 +186,22 @@ namespace Nucleo.Gameplay
         /// <summary>Forgets the jump out and the launch (on leaving the water or a respawn).</summary>
         public void Reset() { JumpingOut = false; Launch = 0f; }
 
+        float pressAge = float.MaxValue, sinceSwim = float.MaxValue;
+
+        /// <summary>Out of the water by the body's centre (the caller's water test): true if the body jumps out now, at
+        /// <see cref="AguaConfig"/>.jumpSpeed (the caller sets it). That is a jump press (or one up to jumpOutBuffer
+        /// earlier) while the feet are still in the water within surfaceGrace of swimming, and not after a jump out:
+        /// bobbing at the surface the centre rises out of the water between strokes, and a press then was lost (roadmap
+        /// 0af, L8). Call it every frame the body is not in the water, before <see cref="Reset"/>.</summary>
+        public bool JumpFromSurface(bool jumpPressed, bool feetInWater, float vy, float dt)
+        {
+            sinceSwim += dt;
+            pressAge = jumpPressed ? 0f : pressAge + dt;
+            if (!feetInWater || JumpingOut || vy > a.riseSpeed || sinceSwim > a.surfaceGrace || pressAge > a.jumpOutBuffer) return false;
+            JumpingOut = true; pressAge = sinceSwim = float.MaxValue;
+            return true;
+        }
+
         /// <summary>New body velocity in water. <paramref name="v"/>: velocity after the land motor's step;
         /// <paramref name="maxSpeed"/>, <paramref name="gravity"/>, <paramref name="jumpSpeed"/>: land tuning;
         /// <paramref name="atSurface"/>: the head is out of the water; <paramref name="groundJump"/>: the motor just
@@ -192,7 +214,9 @@ namespace Nucleo.Gameplay
             float maxSpeed, float gravity, float jumpSpeed, float dt, float vyBefore = float.NegativeInfinity, bool mushroom = true)
         {
             v.x = Mathf.MoveTowards(v.x, Mathf.Clamp(move, -1f, 1f) * maxSpeed * a.speedMult, a.accel * dt);
-            if (jumpPressed && atSurface) { JumpingOut = true; v.y = jumpSpeed; return v; }
+            pressAge = jumpPressed ? 0f : pressAge + dt;
+            if (!JumpingOut) sinceSwim = 0f;
+            if (pressAge <= a.jumpOutBuffer && atSurface) { JumpingOut = true; pressAge = sinceSwim = float.MaxValue; v.y = jumpSpeed; return v; }
             if (groundJump && !atSurface) v.y = Mathf.Min(v.y, a.riseSpeed);
             // A submerged mushroom (LD5): the launch keeps its full speed to the surface; rock overhead ends it.
             if (Launch > 0f) { if (v.y <= 0f) Launch = 0f; else { v.y = Launch; return v; } }
