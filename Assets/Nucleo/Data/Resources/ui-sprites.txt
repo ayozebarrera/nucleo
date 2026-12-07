@@ -605,6 +605,22 @@ h..a..rr..a..h
 ..hh......hh..
 ....hhhhhh....
 
+@ ESQUIVE outline lock
+..............
+..........ss..
+.........stts.
+...D...d.sttts
+..DD..dd.stttd
+..DD..dd.swttd
+h.DD.hdd.sttdd
+.aDD.add.sttd.
+..DD..dd.sttd.
+..DD..dd.stdd.
+...D...d.sdd..
+..........dd..
+..............
+..............
+
 @ FUERZA outline lock
 ..............
 .......ss.....
@@ -1430,7 +1446,7 @@ bbbbbbbbbbb
 bbbb...bbbb
 .BB.....BB.
 
-# One icon per action (charge, ram and throw reuse the power icons PURIFICAR, FUERZA and LANZAR).
+# One icon per action (charge, ram and throw reuse the power icons PURIFICAR, ESQUIVE and LANZAR).
 @ ctl_jump outline
 .....h.....
 ....hah....

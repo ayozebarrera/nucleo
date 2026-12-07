@@ -50,6 +50,10 @@ namespace Nucleo.Movement
         public event Action<Vector3, bool> PunchResolved;
         /// <summary>Raised when a ram (the embestida dash) starts, when it breaks something and when it ends.</summary>
         public event Action RamStarted, RamBroke, RamEnded;
+        /// <summary>Raised once per dash when it meets something breakable without FUERZA (only the ESQUIVE): the contact
+        /// point, for a dull thud and a small spark that tell the player it needs more strength (roadmap 0ab).</summary>
+        public event Action<Vector3> RamBumped;
+        bool bumpedThisDash;
         /// <summary>The embestida's invulnerability (the dash plus its grace, <see cref="GiantMotor.Dodging"/>): hits,
         /// shoves and contact are ignored (ZoneGame.HurtPlayer).</summary>
         public bool Dodging => Motor != null && Motor.Dodging;
@@ -385,7 +389,7 @@ namespace Nucleo.Movement
             if (ev.HasFlag(GiantEvents.Landed)) Landed?.Invoke(Motor.LastLandingSpeed, ev.HasFlag(GiantEvents.HeavyLanded));
             if (ev != GiantEvents.None) Stepped?.Invoke(ev);
             if (ev.HasFlag(GiantEvents.PunchHitFrame)) { combat.HitFrame(); DoPunch(); }
-            if (ev.HasFlag(GiantEvents.RamStarted)) RamStarted?.Invoke();
+            if (ev.HasFlag(GiantEvents.RamStarted)) { bumpedThisDash = false; RamStarted?.Invoke(); }
             if (ev.HasFlag(GiantEvents.RamEnded)) RamEnded?.Invoke();
             if (ev.HasFlag(GiantEvents.Purify))
             {
@@ -467,10 +471,13 @@ namespace Nucleo.Movement
             if (Mathf.Abs(d.x) > 1e-6f)
             {
                 var dir = new Vector3(Mathf.Sign(d.x), 0, 0);
-                if (Motor.Action == GiantAction.Ram &&
-                    Physics.BoxCast(Center, Half, dir, out RaycastHit rh, Quaternion.identity, Mathf.Abs(d.x) + Skin + 0.1f, solid, Ig) &&
-                    rh.collider.GetComponentInParent<IRammable>() is IRammable r && r.OnRammed(Motor.Facing))
-                { RamBroke?.Invoke(); Physics.SyncTransforms(); }
+                if (Motor.Action == GiantAction.Ram && Physics.BoxCast(Center, Half, dir, out RaycastHit rh, Quaternion.identity, Mathf.Abs(d.x) + Skin + 0.1f, solid, Ig) &&
+                    rh.collider.GetComponentInParent<IRammable>() is IRammable r)
+                {
+                    // ESQUIVE alone dashes but never breaks (roadmap 0ab): it stops at the wall with a thud; FUERZA breaks it.
+                    if (Motor.CanBreak) { if (r.OnRammed(Motor.Facing)) { RamBroke?.Invoke(); Physics.SyncTransforms(); } }
+                    else if (!bumpedThisDash) { bumpedThisDash = true; RamBumped?.Invoke(rh.point); }
+                }
                 if (Physics.BoxCast(Center, Half, dir, out RaycastHit hit, Quaternion.identity, Mathf.Abs(d.x) + Skin, solid, Ig))
                 { d.x = Mathf.Sign(d.x) * Mathf.Max(0f, hit.distance - Skin); blockedX = true; }
                 pos.x += d.x;

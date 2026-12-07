@@ -239,8 +239,10 @@ r.fill(46, 6, 47, 13, "k")                      # cracked wall floor to ceiling:
 r.carve(48, 11, 49, 13).door_side("R", 11, 13, "2")
 r.fill(48, 10, 49, 10)
 r.put(40, 13, "B").put(31, 13, "K")
-r.save({"1": "G7.4", "2": "G12.1"}, gives=["VETA:corteza"], boss=True, mapxy=(4, 0),
-       note="Jefe. Al vencerlo aparece el altar con su veta; la pared agrietada de la salida se rompe a golpes y da al descenso.")
+# Roadmap 0ab (2026-12-07): the guardian gives the ESQUIVE (the dash, without breaking anything), ~15-20 % into the
+# game like Hollow Knight's; his old veta, Corteza, waits on an altar at the end of the lookout (G12).
+r.save({"1": "G7.4", "2": "G12.1"}, gives=["ESQUIVE"], boss=True, mapxy=(4, 0),
+       note="Jefe. Al vencerlo aparece el altar con el ESQUIVE; la pared agrietada de la salida se rompe a golpes y da al descenso.")
 
 # ---------------------------------------------------------------- G12: the lookout
 # la-grieta.md GD4: a breather after the boss, no enemies. The drop opens onto the forest far below (grey mushrooms,
@@ -251,10 +253,13 @@ r.carve(1, 2, 30, 8).fill(1, 2, 5, 3).fill(25, 2, 30, 4)
 r.door_side("L", 6, 8, "1")
 r.carve(13, 9, 16, 11).door_side("B", 13, 16, "9").fill(14, 2, 15, 11, "v")   # vines hang from the ceiling down into the shaft (LIANAS): climbable all the way, no vine top to stand on mid-room
 r.fill(29, 5, 30, 8, "F")                       # the reinforced wall, floor to the ledge above
+r.put(26, 8, "K")                               # Corteza (G11's old veta, roadmap 0ab): past the drop, at the lookout's
+                                                # dead end before the reinforced wall: a short optional walk, no key
 r.carve(31, 5, 37, 8).put(33, 8, "K")           # the niche...
 r.door_side("R", 6, 8, "2")                     # ...and past it, world C: out onto La Cornisa (K1)
-r.save({"1": "G11.2", "2": "K1.1", "9": "B1.9"}, gives=["VETA:eco_del_puno"], mapxy=(5, 0), decor=[dict(kind="vista", x=18, row=8)],
-       note="Mirador tras el jefe: abajo se ve el bosque gris. Una pared reforzada guarda un nicho (Embestida). Las lianas del pozo suben de vuelta.")
+r.save({"1": "G11.2", "2": "K1.1", "9": "B1.9"}, gives=["VETA:eco_del_puno"], gifts={(26, 8): ["VETA:corteza"]}, mapxy=(5, 0),
+       decor=[dict(kind="vista", x=18, row=8)],
+       note="Mirador tras el jefe: abajo se ve el bosque gris. Al fondo del mirador, un altar con la veta Corteza; una pared reforzada guarda un nicho (Embestida de piedra). Las lianas del pozo suben de vuelta.")
 
 
 def main():
@@ -275,8 +280,8 @@ def main():
             # Main path to the forest (design/concepto.md, "Ritmo de poderes"): no FUERZA; G11's exit wall is cracked.
             ("G11", {"PURIFICAR", "LIANAS"}), ("G11", {"PURIFICAR", "LIANAS", "LEER"}),
             ("G12", {"PURIFICAR", "LIANAS", "LEER"}),
-            # Back up from the Bosque Hundido without LEER (B1 -> G12 -> G11 -> G7), before and after FUERZA (B10).
-            ("G12", {"PURIFICAR", "LIANAS"}), ("G11", {"PURIFICAR", "LIANAS", "FUERZA"})]
+            # Back up from the Bosque Hundido without LEER (B1 -> G12 -> G11 -> G7), before and after FUERZA (L8).
+            ("G12", {"PURIFICAR", "LIANAS"}), ("G11", {"PURIFICAR", "LIANAS", "ESQUIVE", "FUERZA"})]
     sys.exit(1 if report(plan, "G", "La Grieta", "Assets/Nucleo/Data/Zones/grieta.json", extra=gates()) else 0)
 
 
@@ -305,7 +310,7 @@ def gates():
         cx, cy = cell
         return any(x - 1 <= cx <= x + 2 and y - 3 <= cy <= y + 1 for (x, y) in seen.get(entry, ()))
 
-    hideout, niche = (37 + DX, 6), (33, 8)   # G1 widened by DX on the left (campamento-grande)
+    hideout, niche, corteza = (37 + DX, 6), (33, 8), (26, 8)   # G1 widened by DX on the left (campamento-grande)
     if touches("G1", base | {"LEER"}, "1", hideout):
         out.append(("G1", "llave", "el escondite del techo se alcanza sin CARGA"))
     if not touches("G1", base | {"LEER", "CARGA"}, "1", hideout):
@@ -314,6 +319,8 @@ def gates():
         out.append(("G12", "llave", "el nicho se alcanza sin FUERZA"))
     if not touches("G12", base | {"LEER", "FUERZA"}, "1", niche):
         out.append(("G12", "llave", "con FUERZA no se llega al nicho"))
+    if not touches("G12", base, "1", corteza):   # roadmap 0ab: Corteza needs no key past the guardian
+        out.append(("G12", "llave", "sin llaves no se llega al altar de Corteza"))
 
     # G4's low gallery (pisoton.md 3.8): in through the dry-root patch only with PISOTON; its thorn bed only by bouncing.
     def clean(keys, cell):

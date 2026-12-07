@@ -26,7 +26,8 @@
   "SETAS": "Vencer a la Guardiana del bosque (B10): las setas grises rebotan muy alto (estado del mundo)",
   "AGUA": "PROPUESTA: purificar el Manantial (L4) limpia el agua: bucear, corrientes (estado del mundo)",
   "LANZAR": "mundo C: el Ahogado, jefe de Aguas muertas (M3): purificar a distancia nodos altos (entradas de los Hornos, nicho de B6, N1)",
-  "FUERZA": "PROPUESTA (mundo C: abre La Cornisa en G12 y las Ruinas): Embestida, la Serpiente de cristal (L8, lagos-turquesa.md): rompe paredes reforzadas (nichos de G12 y B3, compuertas de las Ruinas). Ninguna sala construida la da todavía",
+  "ESQUIVE": "Esquive, el Guardián de la grieta (G11; roadmap 0ab, 2026-12-07): el dash (invulnerable, una vez en el aire, atraviesa cuerpos) sin romper nada. No abre ninguna puerta del mundo",
+  "FUERZA": "Embestida de piedra, la Serpiente de cristal (L8, lagos-turquesa.md): desde entonces el esquive rompe paredes reforzadas (nichos de G12 y B3, compuertas de las Ruinas, cristal). Abre La Cornisa en G12 y las Ruinas",
   "CARGA": "mundo C: Carga profunda, el Capataz de los Hornos (F6): limpia raíces profundas (paso a la Serpiente L6->L7, escondite de G1, nicho de B5, Ruinas R5-R8)",
   "MEMORIA_1": "Recuerdo 1 (G9)",
   "MEMORIA_2": "Recuerdo 2 (B8)",
@@ -125,7 +126,10 @@
   },
   "G11": {
    "name": "Guardián de la grieta (jefe)",
-   "zone": "G"
+   "zone": "G",
+   "gives": [
+    "ESQUIVE"
+   ]
   },
   "G12": {
    "name": "Mirador",

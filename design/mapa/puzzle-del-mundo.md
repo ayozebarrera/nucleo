@@ -122,7 +122,7 @@ Orden mínimo para terminar el juego (≈ 4–6 h). Entre corchetes, la llave qu
 3. **G9** Santuario [MEMORIA_1, INSCRIPCIÓN] (descanso). Los glifos del mural son los de la puerta de G7.
 4. **G8** (brote espinoso) → la losa del suelo cede con un golpe purificador → **G2** → **G1**: el amigo descifra la
    inscripción [LEER]. Vuelta corta: G2 → lianas → G8 → G7.
-5. **G7** puerta de glifos → **G11** Guardián [veta Corteza] → pared agrietada → **G12** Descenso → caída a **B1**.
+5. **G7** puerta de glifos → **G11** Guardián [ESQUIVE] → pared agrietada → **G12** Descenso [veta Corteza al fondo] → caída a **B1**.
 6. B1 → B2 (escarabajo) → B3 → B4 Árbol hueco (raíz acechante, descanso; el suelo, raíces dormidas) → costra → B5 Nido
    (enjambre) → **B6** Corazón: tres alimentadoras y el corazón [CORAZÓN, veta Savia].
 7. Vuelta B6 → B5 (el nido, ya en calma) → **B4**: el suelo se ha abierto → **B9** Raíces profundas (examen de los
@@ -230,7 +230,7 @@ Al salir del bosque con todo lo opcional: fragmentos 1, 2, 3, 4 → **5 grietas*
 |---|---|---|---|
 | Grieta | *Latido breve* | G5 | LIANAS |
 | Grieta | *Enjambre* | G8, junto a la losa | — |
-| Grieta | *Corteza* | G11, jefe | — |
+| Grieta | *Corteza* | G12, altar al fondo del mirador (era G11; roadmap 0ab) | — |
 | Bosque | *Manos de musgo* | B3, arriba de la trepada a la puerta de glifos | LIANAS |
 | Bosque | *Quietud* | B4, junto al descanso | — |
 | Bosque | *Peso de piedra* | B5, en lo alto del nido tras limpiar el enjambre | — |
@@ -482,7 +482,7 @@ CARGA hacia la plaza, TREPAR en la torre y la trampilla del Centinela), y N1 -> 
 - **Jefes propios en todas las salas de jefe** (ya no usan el gólem guardián salvo G11): Serpiente de cristal (L8),
   El Capataz (F6), Último Centinela (R9), El Ahogado (M3), Sombra del núcleo (N2); en el bosque, la Guardiana
   (`ForestGuardian`, B10). Detalle en `docs/enemigos.md`. Índice por zona: `design/estado-del-mundo.md`.
-- **Poderes del juego** (`Completion.Abilities`, 10): PURIFICAR, LIANAS, LEER, FUERZA, SETAS, CARGA, PISOTON, TREPAR,
+- **Poderes del juego** (`Completion.Abilities`, 11): PURIFICAR, LIANAS, LEER, ESQUIVE (G11, roadmap 0ab), FUERZA, SETAS, CARGA, PISOTON, TREPAR,
   LANZAR, AGUA. CORAZON es estado de zona e INSCRIPCION un objeto: no cuentan como poder.
 - **% de completado** (`production/qa/revision.md`): cada cosa pesa lo mismo; hoy **130 cosas** = 83 salas (sin el
   Pueblo) + 7 jefes + 10 poderes + 11 esquirlas de memoria + 19 vetas (16 en altares y 3 en el taller del amigo).

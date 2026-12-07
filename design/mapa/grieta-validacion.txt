@@ -72,14 +72,14 @@ Alcance por sala (desde cada entrada: puertas y puntos especiales que se tocan)
   G11  [LIANAS,PURIFICAR                      ] desde 2: puertas ['1', '2']  especiales ['B', 'K']
   G11  [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '2']  especiales ['B', 'K']
   G11  [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas ['1', '2']  especiales ['B', 'K']
-  G12  [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '9']  especiales []
+  G12  [LEER,LIANAS,PURIFICAR                 ] desde 1: puertas ['1', '9']  especiales ['K']
   G12  [LEER,LIANAS,PURIFICAR                 ] desde 2: puertas ['2']  especiales ['K']
-  G12  [LEER,LIANAS,PURIFICAR                 ] desde 9: puertas ['1', '9']  especiales []
-  G12  [LIANAS,PURIFICAR                      ] desde 1: puertas ['1', '9']  especiales []
+  G12  [LEER,LIANAS,PURIFICAR                 ] desde 9: puertas ['1', '9']  especiales ['K']
+  G12  [LIANAS,PURIFICAR                      ] desde 1: puertas ['1', '9']  especiales ['K']
   G12  [LIANAS,PURIFICAR                      ] desde 2: puertas ['2']  especiales ['K']
-  G12  [LIANAS,PURIFICAR                      ] desde 9: puertas ['1', '9']  especiales []
-  G11  [FUERZA,LIANAS,PURIFICAR               ] desde 1: puertas ['1', '2']  especiales ['B', 'K']
-  G11  [FUERZA,LIANAS,PURIFICAR               ] desde 2: puertas ['1', '2']  especiales ['B', 'K']
+  G12  [LIANAS,PURIFICAR                      ] desde 9: puertas ['1', '9']  especiales ['K']
+  G11  [ESQUIVE,FUERZA,LIANAS,PURIFICAR       ] desde 1: puertas ['1', '2']  especiales ['B', 'K']
+  G11  [ESQUIVE,FUERZA,LIANAS,PURIFICAR       ] desde 2: puertas ['1', '2']  especiales ['B', 'K']
 
 Escrito Assets/Nucleo/Data/Zones/grieta.json: 13 salas
 

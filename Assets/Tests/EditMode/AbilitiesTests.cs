@@ -13,7 +13,7 @@ namespace Nucleo.Tests
         public void ShippedCatalog_CoversEveryAbilityTheZonesGive()
         {
             var c = Shipped();
-            foreach (var k in new[] { "PURIFICAR", "LIANAS", "LEER", "FUERZA", "SETAS", "CARGA", "TREPAR", "LANZAR" })
+            foreach (var k in new[] { "PURIFICAR", "LIANAS", "LEER", "ESQUIVE", "FUERZA", "SETAS", "CARGA", "TREPAR", "LANZAR" })
             {
                 var d = c.Find(k);
                 Assert.That(d, Is.Not.Null, k);

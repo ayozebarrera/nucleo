@@ -102,12 +102,12 @@ namespace Nucleo.Tests
         [Test]
         public void Completion_CountsTraces_SameWeightAsTheRest()
         {
-            // 2 rooms + 10 abilities + 3 traces = 15 things; every one done but the traces: 12/15 = 80 %
+            // 2 rooms + 11 abilities + 3 traces = 16 things; every one done but the traces: 13/16 = 81.25 %
             var z = new[] { Zone() };
             var s = new GameState();
             s.Visit("T1"); s.Visit("T2");
             foreach (var a in Completion.Abilities) s.Give(a);
-            Assert.That(Completion.Percent(s, z, 0), Is.EqualTo(80));
+            Assert.That(Completion.Percent(s, z, 0), Is.EqualTo(81));
             var c = Cfg(); s.Give("LEER");
             foreach (var t in c.trails) Trails.Record(s, t, c);
             Assert.That(Completion.Percent(s, z, 0), Is.EqualTo(100));

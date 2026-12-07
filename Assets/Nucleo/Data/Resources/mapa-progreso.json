@@ -4,6 +4,7 @@
     { "key": "PURIFICAR", "how": "loc:inv.power.PURIFICAR.desc" },
     { "key": "LIANAS", "how": "loc:inv.power.LIANAS.desc" },
     { "key": "LEER", "how": "loc:inv.power.LEER.desc" },
+    { "key": "ESQUIVE", "how": "loc:inv.power.ESQUIVE.desc" },
     { "key": "PISOTON", "how": "loc:inv.power.PISOTON.desc" },
     { "key": "SETAS", "how": "loc:inv.power.SETAS.desc" },
     { "key": "AGUA", "name": "loc:inv.power.AGUA.name", "how": "loc:inv.power.AGUA.desc" },

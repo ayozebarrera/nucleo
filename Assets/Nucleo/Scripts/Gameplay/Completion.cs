@@ -12,7 +12,7 @@ namespace Nucleo.Gameplay
     public static class Completion
     {
         /// <summary>The abilities that count (keys that change how the giant moves or purifies).</summary>
-        public static readonly string[] Abilities = { "PURIFICAR", "LIANAS", "LEER", "FUERZA", "SETAS", "CARGA", "PISOTON", "TREPAR", "LANZAR", "AGUA" };
+        public static readonly string[] Abilities = { "PURIFICAR", "LIANAS", "LEER", "ESQUIVE", "FUERZA", "SETAS", "CARGA", "PISOTON", "TREPAR", "LANZAR", "AGUA" };
 
         /// <summary>The prologue (El Pueblo) is played once on the way in: it does not count towards completion.</summary>
         public const string PrologueZone = "P";

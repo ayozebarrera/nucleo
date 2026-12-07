@@ -233,9 +233,11 @@ namespace Nucleo.Gameplay
         public bool throwPressed;
     }
 
-    /// <summary>Abilities the giant has unlocked (keys of design/progresion-y-mapa.md that change how it moves).</summary>
+    /// <summary>Abilities the giant has unlocked (keys of design/progresion-y-mapa.md that change how it moves).
+    /// <see cref="Ram"/> is the dash itself (ESQUIVE, G11: i-frames, air dash, through bodies); <see cref="Break"/> is the
+    /// "embestida de piedra" (FUERZA, L8): with it the dash also breaks what is <c>IRammable</c> (roadmap 0ab).</summary>
     [Flags]
-    public enum GiantAbilities { None = 0, Purify = 1, Climb = 2, Ram = 4, All = Purify | Climb | Ram, Stomp = 8, WallJump = 16 }
+    public enum GiantAbilities { None = 0, Purify = 1, Climb = 2, Ram = 4, Break = 32, All = Purify | Climb | Ram | Break, Stomp = 8, WallJump = 16 }
 
     /// <summary>What the giant is doing (drives presentation).</summary>
     public enum GiantAction { Free, PunchWindup, PunchActive, PunchRecover, Charging, Slam, HeavyLanding, Climbing, Ram, StompWindup, StompFall, StompLand }
@@ -527,7 +529,11 @@ namespace Nucleo.Gameplay
 
         bool Has(GiantAbilities a) => (Abilities & a) == a;
 
-        // Embestida (the dash): with the key, off cooldown, not reeling from a hit; in the air once per airtime.
+        /// <summary>True when the dash breaks reinforced walls, gates and crystal (FUERZA, "embestida de piedra"); without
+        /// it the dash (ESQUIVE) just stops against them (roadmap 0ab).</summary>
+        public bool CanBreak => Has(GiantAbilities.Break);
+
+        // The dash (ESQUIVE; with FUERZA it also breaks): with the key, off cooldown, not reeling from a hit; in the air once per airtime.
         bool CanRam(GiantInput input) => input.ramPressed && Has(GiantAbilities.Ram) && ramCooldown <= 0f && hurtT <= 0f && (Grounded || !AirRamUsed);
 
         GiantEvents StartRam(GiantInput input)

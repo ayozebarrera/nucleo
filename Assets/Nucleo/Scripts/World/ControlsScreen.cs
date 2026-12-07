@@ -135,7 +135,7 @@ namespace Nucleo.World
             GameAction.Jump => "ctl_jump",
             GameAction.Punch => "ctl_punch",
             GameAction.Charge => "PURIFICAR",
-            GameAction.Ram => "FUERZA",
+            GameAction.Ram => "ESQUIVE",
             GameAction.Throw => "LANZAR",
             GameAction.Interact => "ctl_interact",
             GameAction.Map => "ctl_map",

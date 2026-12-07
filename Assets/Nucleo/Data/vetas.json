@@ -114,7 +114,7 @@
     {
       "id": "raiz_tensa",
       "name": "Raíz tensa",
-      "desc": "Las piernas se recogen como raíces: embistes antes y un poco más rápido.",
+      "desc": "Las piernas se recogen como raíces: esquivas antes y un poco más rápido.",
       "style": "movimiento",
       "cost": 2,
       "where": "tienda",
@@ -222,7 +222,7 @@
     {
       "id": "alud",
       "name": "Alud",
-      "desc": "Embistes como una ladera que se viene abajo: llegas mucho más lejos, pero no paras hasta el final.",
+      "desc": "Te lanzas como una ladera que se viene abajo: el esquive llega mucho más lejos, pero no paras hasta el final.",
       "style": "movimiento",
       "cost": 1,
       "where": "B3",

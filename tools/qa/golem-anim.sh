@@ -20,7 +20,7 @@ while [[ $# -gt 0 ]]; do case "$1" in
   *) echo "unknown argument $1" >&2; exit 1;;
 esac; shift; done
 mkdir -p "$OUT"
-K_G=PURIFICAR; K_B=PURIFICAR,LIANAS; K_S=PURIFICAR,LIANAS,LEER,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS
+K_G=PURIFICAR; K_B=PURIFICAR,LIANAS,ESQUIVE; K_S=PURIFICAR,LIANAS,LEER,ESQUIVE,INSCRIPCION,LOSA,PISOTON,CORAZON,SETAS
 K_M=$K_S,AGUA; K_F=$K_M,LANZAR; K_L=$K_F,CARGA; K_K=$K_L,FUERZA; K_R=$K_K,TREPAR
 keys() { case "$1" in @G) echo $K_G;; @B) echo $K_B;; @S) echo $K_S;; @M) echo $K_M;; @F) echo $K_F;; @L) echo $K_L;;
   @K) echo $K_K;; @R) echo $K_R;; *) echo "$1";; esac; }

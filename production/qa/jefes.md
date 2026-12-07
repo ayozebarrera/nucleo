@@ -153,3 +153,11 @@ defecto): `tools/qa/jefes.sh --out Builds/jefes-hk --reactions 0.3 R9`, build de
 
 El piloto mete sus acciones por `FightPilotInput`, no por teclas, así que el cambio de esquema no le afecta; no hizo
 falta tocar nada. Solo se probó el Centinela.
+
+## G11 da el ESQUIVE (rama esquive-g11, 2026-12-07; roadmap 0ab)
+
+El piloto no pelea a G11 (no declara sus ataques), así que solo se comprueba la recompensa:
+`tools/qa/jefes.sh --reactions 0.3 --kill 4 G11` (el jefe cae a los 4 s, el héroe es invulnerable; empieza en el suelo
+de la arena con `-nucleoAt 25,3`). Resultado: `resultado=victoria ... recompensa=OK` con ESQUIVE (llaves de partida
+PURIFICAR, LIANAS, LEER). Los demás jefes llevan ESQUIVE en sus llaves. Captura del panel de NUEVO PODER:
+`production/qa/evidence/esquive-g11/nuevo-poder-esquive.png`.

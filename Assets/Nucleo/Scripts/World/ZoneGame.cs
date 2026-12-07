@@ -572,6 +572,7 @@ namespace Nucleo.World
             foreach (var id in ArgValue("-nucleoPurified", "").Split(',', StringSplitOptions.RemoveEmptyEntries))
                 foreach (var z in zones) { var rd = z.Find(id.Trim()); if (rd != null) foreach (var f in MapRooms.CureFlags(rd)) state.SetFlag(f); }
             foreach (var f in ArgValue("-nucleoFlags", "").Split(";", StringSplitOptions.RemoveEmptyEntries)) state.SetFlag(f.Trim()); // ids contain commas
+            if (state.Has("FUERZA")) state.Give("ESQUIVE"); // roadmap 0ab: a key set with FUERZA also dashes (ESQUIVE)
             foreach (var v in ArgValue("-nucleoVisited", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) state.Visit(v.Trim());
             LivingLoaded();
             LivingArgs(System.Linq.Enumerable.Select(ArgValue("-nucleoPurified", "").Split(',', StringSplitOptions.RemoveEmptyEntries), x => x.Trim()));
@@ -587,7 +588,7 @@ namespace Nucleo.World
             if (invArg is "half" or "full")
             {
                 bool all = invArg == "full";
-                foreach (var k in (all ? "PURIFICAR,LIANAS,LEER,PISOTON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,INSCRIPCION,PIEDRA_LUZ,SEMILLA,BRUJULA,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4" : "PURIFICAR,LIANAS,LEER,PISOTON,SETAS,INSCRIPCION,PIEDRA_LUZ,MEMORIA_1,MEMORIA_2").Split(',')) state.Give(k);
+                foreach (var k in (all ? "PURIFICAR,LIANAS,LEER,ESQUIVE,PISOTON,SETAS,AGUA,LANZAR,CARGA,FUERZA,TREPAR,INSCRIPCION,PIEDRA_LUZ,SEMILLA,BRUJULA,MEMORIA_1,MEMORIA_2,MEMORIA_3,MEMORIA_4" : "PURIFICAR,LIANAS,LEER,ESQUIVE,PISOTON,SETAS,INSCRIPCION,PIEDRA_LUZ,MEMORIA_1,MEMORIA_2").Split(',')) state.Give(k);
                 state.fragments = all ? Inventory.ShardTotal(zones) : 5;
                 state.heartStones = all ? 5 : 2; state.amber = all ? 2480 : 312;
                 state.guardianCores = all ? 3 : 1; state.knuckleLevel = all ? 3 : 1; state.carapaceLevel = all ? 2 : 0; state.extraSlots = all ? 2 : 0;
@@ -819,6 +820,8 @@ namespace Nucleo.World
             dashTrail = new GameObject("DashTrail").AddComponent<DashTrail>();
             dashTrail.Init(this, giant, config.anim?.dash, golemModel);
             giant.RamBroke += () => Shake(0.2f);
+            // the dash without FUERZA against a reinforced wall: a dull thud and a small spark (roadmap 0ab)
+            giant.RamBumped += p => { Shake(0.06f); Sfx("land_heavy", p, 0.45f); Fx.Play("hit-spark", p, 0.6f, false, -1.25f); };
             giant.ClimbGrip += () => { NoteAbility(HeroAbility.Vine); Sfx("climb", giant.transform.position, 0.6f); }; // one grip sound per hand
             giant.Stepped += ev =>
             {
@@ -3458,7 +3461,7 @@ namespace Nucleo.World
                                           S(PilotGiantInput.Kind.GoTo, 29f), S(PilotGiantInput.Kind.Wait, 60f) },
                 // N2 (with -nucleoInvulnerable): close in on La Sombra and keep punching it until it dissolves (the fight by punches).
                 "sombra" => SombraScript(),
-                // G11 after the guardian, with FUERZA (from B10; the ram also breaks the cracked exit wall): ram it, cross G12 and drop.
+                // G11 after the guardian, with FUERZA (L8; the ram also breaks the cracked exit wall; ESQUIVE alone stops at it): ram it, cross G12 and drop.
                 "embestida" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.WalkTo, 31f), S(PilotGiantInput.Kind.Ram, 1f), S(PilotGiantInput.Kind.WalkTo, 50f),
                                        S(PilotGiantInput.Kind.WalkTo, 14.5f), S(PilotGiantInput.Kind.Wait, 3f) },
                 // G8: the friend opens the shortcut; climb up to G2.

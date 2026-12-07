@@ -33,12 +33,12 @@ namespace Nucleo.Tests
         }
 
         [Test]
-        public void Percent_OneRoomOfSixteenItems_IsSix()
+        public void Percent_OneRoomOfSeventeenItems_IsFive()
         {
-            // items: 2 rooms + 1 boss + 10 abilities + 1 esquirla + 2 vetas = 16; 1/16 = 6.25 %
+            // items: 2 rooms + 1 boss + 11 abilities (ESQUIVE, roadmap 0ab) + 1 esquirla + 2 vetas = 17; 1/17 = 5.9 %
             var s = new GameState();
             s.Visit("T1");
-            Assert.That(Completion.Percent(s, new[] { Zone() }, 2), Is.EqualTo(6));
+            Assert.That(Completion.Percent(s, new[] { Zone() }, 2), Is.EqualTo(5));
         }
 
         [Test]
