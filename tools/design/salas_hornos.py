@@ -148,19 +148,29 @@ r.carve(1, 14, 38, 18)
 r.carve(15, 19, 21, 19)                                # the mould: the golem's length sunk in the floor
 r.fill(13, 17, 14, 18).fill(22, 17, 23, 18)            # the mould's lips, cast in the same stone
 r.door_side("L", 16, 18, "1")
+r.put(32, 18, "x")                                       # an escoria by the furnace, past the mould (roadmap 0z)
 r.save({"1": "F5.3"}, mapxy=(22, 5), scene="taller",
        seat=dict(x=18, row=19, curl=1.0, sound="core_heartbeat", beat=1.6, viewX=0.0, viewY=0.0, verb="lie"),
        note="El molde vacío: la casa de fundición del molde del gigante, su forma hundida en el suelo. Tumbándose en "
-            "él (abajo) se oye el latido. Sin texto ni premio.")
+            "él (abajo) se oye el latido. Una escoria junto al horno. Sin texto ni premio.")
 
 # ---------------------------------------------------------------- F9: the vent (towards La Cornisa)
 r = Room("F9", "Respiradero", 16, 70)
 r.carve(1, 0, 14, 68).door_side("B", 5, 8, "1").door_side("T", 6, 9, "2")   # 2: the drop from La Cornisa's broken bridge (K4)
 for i, y in enumerate(range(62, 4, -7)):
     r.fill(1, y, 4, y) if i % 2 == 0 else r.fill(11, y, 14, y)
+# Second ledges, offset towards the middle between the wall ledges (roadmap 0z): fallen flue stones, each its own shape
+# (a wide top, a narrower underside shifted to one side), 3-4 rows from any other ledge, so the climb still needs the
+# wall jump (a 2-row jump never links them) and the way down has somewhere to land.
+r.fill(6, 59, 8, 59).fill(7, 60, 8, 60)                  # under the first right ledge, leaning right
+r.fill(8, 45, 10, 45).fill(8, 46, 9, 46)                 # mid-shaft, leaning left
+r.fill(5, 31, 8, 31).fill(6, 32, 7, 32)                  # a wider slab, its keel in the middle
+r.fill(7, 17, 9, 17).fill(8, 18, 9, 18)                  # high up, under the top right ledge
+r.put(2, 47, "x")                                        # an escoria on a landing (the left ledge at row 48)
 r.save({"1": "F5.2", "2": "K4.3"}, mapxy=(21, 1),
        note="Respiradero alto hacia La Cornisa (la puerta de arriba se abre al construir La Cornisa: se baja "
-            "desde ella; subir pide el salto por paredes). Se asoma al Pozo.")
+            "desde ella; subir pide el salto por paredes). Repisas alternas en las paredes y piedras caídas del tiro "
+            "entre ellas; una escoria en un rellano. Se asoma al Pozo.")
 
 # ---------------------------------------------------------------- F7: the slag
 r = Room("F7", "Escoria", 60, 14)

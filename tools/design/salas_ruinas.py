@@ -35,6 +35,9 @@ cave(r, 1, 2, 88, 12, top=2, bottom=0, seed=42)
 r.carve(1, 10, 88, 12)
 r.put(30, 12, "d").put(62, 12, "d")                     # two centinelas patrolling the street, apart
 r.fill(40, 1, 43, 8).fill(48, 1, 51, 8).carve(44, 0, 47, 9).door_side("T", 44, 47, "3")       # up into the tower: a sheer shaft (R7)
+# roadmap 0y: the tower's walls come one row lower (3 rows of street under them, the body is 2.3 m). With the 0ah grip
+# (only after falling 0.1 s) a floor jump left the body's top 0.2 m into the old walls: no grip to start the climb from.
+r.fill(40, 9, 43, 9).fill(48, 9, 51, 9)
 r.door_side("L", 10, 12, "1").door_side("R", 10, 12, "2")
 r.door_side("B", 76, 79, "4")                            # down the old steps to the temple
 r.save({"1": "R1.2", "2": "R3.1", "3": "R7.1", "4": "R4.1"}, rastros=[dict(id="15", x=84, row=12)], mapxy=(22, 12),
@@ -58,8 +61,13 @@ r.save({"1": "R2.2"}, gives=["VETA:brasa"], mapxy=(24, 11),
 r = Room("R7", "Torre", 14, 60)
 r.carve(1, 1, 12, 58).door_side("B", 4, 7, "1")
 r.fill(1, 6, 5, 6).put(3, 5, "K")
-r.save({"1": "R2.3"}, gives=["FRAGMENTO"], mapxy=(23, 9),
-       note="Torre hueca y lisa: sin asideros, solo se sube saltando de pared en pared. Arriba, un fragmento.")
+# roadmap 0z: a perch at mid-height, a broken floor beam left in the left wall, its stub thicker at the wall (a breather
+# on the way up; 26 rows from the floor and 26 from the top landing, so the tower is still climbed only wall to wall:
+# TREPAR). On the left, not the right: the validator's climb goes up the right wall, and a beam there capped it.
+r.fill(1, 32, 4, 32).fill(1, 33, 2, 33)
+r.save({"1": "R2.3"}, gives=["FRAGMENTO"], mapxy=(23, 9), decor=[dict(kind="torre", x=6, row=30)],
+       note="Torre hueca: sin asideros, solo se sube saltando de pared en pared; a media altura, un posadero (una "
+            "viga rota del suelo de un piso) para respirar. Arriba, un fragmento.")
 
 # ---------------------------------------------------------------- R4: the temple (glyph door)
 r = Room("R4", "Templo", 50, 30)
@@ -143,6 +151,8 @@ r.fill(1, 31, 24, 32).fill(19, 33, 24, 33).fill(20, 34, 24, 34).fill(21, 35, 24,
                                                          # the three climbs are 4 m wide, wall jump to wall jump)
 r.fill(16, 30, 19, 30).fill(17, 29, 18, 29)                      # a workbench on the mezzanine, stepped
 r.carve(24, 0, 27, 3).fill(28, 1, 28, 3)                         # the hatch over the landing, its jamb to climb
+r.carve(20, 4, 21, 4)       # a notch in the landing's lip (roadmap 0y): under the 3-row vault the feet had a 0.7 m window
+                            # to clear the lip off a wall jump; now 1.7 m, and the landing steps up one row from the notch
 r.door_side("L", 36, 38, "1").door_side("T", 24, 27, "2")
 r.put(8, 38, "d")                                                # ground floor: a centinela patrols the forge floor
 r.put(17, 38, "x")                                               # an escoria in the middle of the forge floor

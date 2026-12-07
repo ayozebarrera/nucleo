@@ -1,0 +1,4 @@
+Galería 2026-12-07 21:42 (worktree 8742af66)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-finas/Builds/macOS-test/Nucleo.app
+Manifiesto: /Users/abarrera/Developer/projects/personal/nucleo-wt-finas/tools/qa/salas-finas-manifiesto.txt
+Lanzamientos: 19; capturas correctas: 19; fallidas: 0; tiempo: 45 s

@@ -26,8 +26,10 @@ r.fill(9, 5, 12, 5)                                      # the sill in front of 
 r.fill(3, 1, 4, 37, "v")                                 # roots the whole height
 for y in (12, 20, 28):
     r.fill(8, y, 12, y)                                  # ledges off the roots
+r.put(11, 21, "s")                                       # roadmap 0z: a root bat under the middle ledge, out by the wall
 r.save({"1": "G3.4", "2": "S2.1"}, rastros=[dict(id="11", x=11, row=11)], gives=["MURO:S1"], mapxy=(-2, 4), scene="pozo",  # salas-flojas-6: back.shaft@pozo
-       note="Pozo bajo G3. Arriba, una pared agrietada que solo se ve desde aquí: atajo Bosque → Grieta.")
+       note="Pozo bajo G3. Arriba, una pared agrietada que solo se ve desde aquí: atajo Bosque → Grieta. Un "
+            "murciélago bajo la repisa del medio.")
 
 # ---------------------------------------------------------------- S2: hanging roots over a void
 r = Room("S2", "Raíces colgantes", 60, 18)
@@ -167,10 +169,11 @@ r = Room("S7", "Fondo de la sima", 24, 32)
 r.carve(1, 1, 22, 30).door_side("T", 6, 9, "1")
 r.fill(1, 6, 7, 6).fill(14, 14, 22, 14).fill(1, 22, 7, 22)    # ledges down
 r.fill(8, 1, 9, 25, "v")              # roots back up to the door, right under it (the climb centres the body on them)
+r.put(5, 7, "s").put(19, 15, "s")     # roadmap 0z: root bats under two ledges, one each side, at different depths
 r.carve(1, 26, 22, 26, "w").carve(1, 27, 22, 30, "~")
 r.door_side("B", 10, 13, "2")
 r.save({"1": "S4.2", "2": "M1.3"}, mapxy=(1, 9), scene="pozo",  # salas-flojas-6: back.shaft@pozo
-       note="Poza de agua turbia que baja a Aguas muertas (AGUA).")
+       note="Poza de agua turbia que baja a Aguas muertas (AGUA). Murciélagos bajo dos repisas.")
 
 
 def zone_checks():
