@@ -363,6 +363,66 @@ namespace Nucleo.World
             if (Mathf.Abs(pushX) > 0.01f) m.Velocity.x = pushX;
             if (hitstop > 0f) m.RegisterHit(hitstop);
         }
+        /// <summary>True while a Pisotón is being resolved on a boss: <see cref="BossBlowDamage"/> gives the stomp's damage
+        /// and <see cref="NotePunchLanded"/> leaves the punch chain alone (pisoton.md § 3.5: it neither counts for nor
+        /// breaks Eco del puño).</summary>
+        public bool StompHitResolving { get; private set; }
+
+        /// <summary>Damage of the blow being resolved on a boss whose punch does <paramref name="punchDamage"/>: a punch
+        /// (Nudillos, Nudo/Vidrio, Eco del puño's finisher) or, while <see cref="StompHitResolving"/>, the Pisotón
+        /// (pisoton.md § 3.5: punchDamage × punchDamageMult × stompDamageMult; Nudillos too, as on small enemies).
+        /// Nudillos on a boss multiply (<see cref="GolemUpgrades.BossDamage"/>, roadmap 0j).</summary>
+        public float BossBlowDamage(float punchDamage)
+        {
+            float b = KnuckleBossPunch(punchDamage);
+            if (StompHitResolving) return StompRules.BossDamage(stompCfg, b, PunchDamageMult, loadout?.Modifiers().stompDamageMult ?? 1f);
+            return b * PunchDamageMult * PunchFinisherMult;
+        }
+
+        // The stomp's foot came down on the boss (roadmap 0d): the boss resolves it with its own rules; a hit has the
+        // stomp-on-an-enemy response (hitstop, shake, spark, bounce), a deflect bounces with no hitstop (a miss).
+        bool StompOnBoss(Bounds foot)
+        {
+            if (guardian is not IStompableBoss sb || guardian.Defeated || !guardian.Engaged) return false;
+            bool touches = false;
+            foreach (var h in Physics.OverlapBox(foot.center, new Vector3(foot.extents.x, foot.extents.y, 1.5f), Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Collide))
+                if (h.GetComponentInParent<IZoneBoss>() is IZoneBoss b && ReferenceEquals(b, guardian)) { touches = true; break; }
+            if (!touches) return false;
+            BossBlow r;
+            StompHitResolving = true;
+            try { r = sb.OnStomped(foot, giant.Motor.Facing); }
+            finally { StompHitResolving = false; }
+            if (r == BossBlow.None) return false;
+            var at = giant.transform.position;
+            var snd = stompCfg.sounds;
+            if (r == BossBlow.Hit)
+            {
+                giant.Motor.RegisterHit(stompCfg.stompHitstop);
+                Shake(stompCfg.shakeEnemy);
+                Sfx("punch_hit", at);
+                Fx.Play("hit-spark", at, 1f, false, -1.25f);
+            }
+            Sfx(snd.bounce, at, snd.bounceVolume);
+            giant.Motor.StompBounce(giant.LastInput.jumpHeld);
+            Debug.Log($"[Zone] stomp on boss {r} x={at.x:F1} y={at.y:F2} boss={guardian.Health:F1}");
+            return true;
+        }
+
+        /// <summary>A blow (punch or stomp) glanced off a boss's armour (roadmap 0m: it must feel like a MISS, not a hit): no
+        /// impact hitstop, a cold white spark, a metallic clang, and a punch throws the golem back a step. The boss flashes
+        /// its own plates. The punch then counts as no hit (no hitstop, no impact sound, no shake).</summary>
+        public void BlowDeflected(Vector3 at, int facing, bool stomp = false)
+        {
+            deflectFrame = Time.frameCount;
+            Fx.PlayIn("rebote", "hit-spark", new Vector3(at.x, at.y, -1.3f), 1.2f, facing < 0, -1.3f);
+            Sfx("armor_clang", at, 0.85f);
+            Shake(0.03f);
+            if (!stomp && giant != null) { giant.Motor.Velocity.x = -facing * DeflectRecoil; if (giant.Motor.Grounded) giant.Motor.Hop(DeflectHop); }
+            Debug.Log($"[Zone] blow deflected x={at.x:F1} y={at.y:F1}{(stomp ? " (stomp)" : "")}");
+        }
+        int deflectFrame = -10;
+        const float DeflectRecoil = 7f, DeflectHop = 2.2f;
+
         /// <summary>True during the Pisotón's hang and plumb drop (the passive beetle bounce steps aside).</summary>
         public bool Stomping => giant != null && giant.Motor.Stomping;
         /// <summary>pisoton.json (design/sistemas/pisoton.md § 7).</summary>
@@ -374,6 +434,7 @@ namespace Nucleo.World
         void OnStompFoot(Bounds foot)
         {
             if (room == null) return;
+            if (StompOnBoss(foot)) return;
             stompTouched.Clear();
             Nucleo.World.Enemies.Enemy hitEnemy = null; DryRootEntity dry = null; RoomEntity breakable = null;
             var mods = loadout?.Modifiers() ?? VetaModifiers.None;
@@ -717,6 +778,8 @@ namespace Nucleo.World
             giant.SetAgua(agua);
             giant.WaterQuery = p => room != null ? room.WaterAt(p) : null;
             giant.HasAgua = () => state.Has("AGUA");
+            giant.HasCarga = () => state.Has("CARGA");
+            giant.ChargeLevelReached += l => { Sfx(l == ChargeLevel.Deep ? "charge_deep" : "charge_ready", giant.transform.position + Vector3.up * 1.5f, 0.7f); if (Arg("-nucleoPilot")) Debug.Log($"[Zone] charge level {l} t={Time.time:F2}"); };
             giant.WaterDisturbed += OnWaterDisturbed;
             giant.CoreMaterial = coreMat;
             giant.VineCenterQuery = b => room != null ? room.VineCenterX(b) : null;
@@ -766,7 +829,7 @@ namespace Nucleo.World
                 if (ev.HasFlag(GiantEvents.StompLanded)) OnStompLanded();
                 if (ev.HasFlag(GiantEvents.PunchHitFrame)) { Sfx("punch_swing", giant.transform.position, 0.8f); BeginPunch(); }
             };
-            giant.PunchResolved += (p, any) => { if (!any) CountAchievement("puno_aire"); EndPunch(p); }; // logros.md: a punch at nothing
+            giant.PunchResolved += (p, any) => { if (!any && deflectFrame != Time.frameCount) CountAchievement("puno_aire"); EndPunch(p); }; // logros.md: a punch at nothing
             // LANZAR (the thrown stone) and TREPAR (wall jump): tuning in Resources/lanzar.json and giant-motor.json.
             // The world reacts to the golem (design/arte/capas-de-vida.md, "El mundo reacciona al gólem"): Resources/vida.json.
             LifeCfg = LifeConfig.FromJson(Resources.Load<TextAsset>("vida")?.text);
@@ -1894,7 +1957,7 @@ namespace Nucleo.World
             float b = Mathf.Lerp(recCfg.coreGlowMin, 1f, core.Fill);
             if (core.IsFull && !core.Gathering) b *= 0.8f + 0.2f * CoreBeat;
             chestPulse = Mathf.MoveTowards(chestPulse, 0f, dt * 4f);
-            coreMat.SetColor("_Emission", CoreGlowColor * (0.9f * b + 0.5f * chestPulse));
+            coreMat.SetColor("_Emission", CoreGlowColor * (0.9f * b + 0.5f * chestPulse) * giant.CoreBoost); // the charge's light (0l)
             giant.Gathering = core.Gathering;
             giant.GatherCurl = core.Phase == RecogersePhase.Idle ? -1f : core.CurlAmount;
             giant.GatherGlow = core.DrainProgress;
@@ -1986,12 +2049,15 @@ namespace Nucleo.World
         /// <summary>Nudillos de magma (economia-y-mejoras.md § 11.3): a punch of base damage <paramref name="baseDamage"/>
         /// (the target's units: 1 hit on a small enemy, punchDamage on a guardian) with the levels bought.</summary>
         public float KnucklePunch(float baseDamage) => GolemUpgrades.Damage(baseDamage, KnuckleLevel, shopCfg.knuckles);
+        /// <summary>Nudillos de magma on a boss whose bare punch does <paramref name="punchDamage"/>: a multiplier per level
+        /// (<see cref="GolemUpgrades.BossDamage"/>, roadmap 0j).</summary>
+        public float KnuckleBossPunch(float punchDamage) => GolemUpgrades.BossDamage(punchDamage, KnuckleLevel, shopCfg.knuckles);
         /// <summary>Vetas (Eco del puño): whole hits a small enemy loses to the punch being resolved.</summary>
         public int PunchEnemyHits => PunchCombo.EnemyHits(punchFinisher, vetaCatalog?.rules.comboFinisherDamage ?? 1f);
         /// <summary>Vetas (Eco del puño): extra knockback (m/s) of the punch being resolved on a small enemy (0 if not a finisher).</summary>
         public float FinisherKnockback => punchFinisher ? vetaCatalog?.rules.comboKnockback ?? 0f : 0f;
         /// <summary>An enemy or a boss took damage from the punch being resolved (counts for the chain).</summary>
-        public void NotePunchLanded() { punchLanded = true; KnuckleCoreGain(); }
+        public void NotePunchLanded() { if (!StompHitResolving) punchLanded = true; KnuckleCoreGain(); }
 
         // Nudillos de magma: every landed hit (punch, stomp) feeds the chest core a little ("pegar más es curarse antes").
         void KnuckleCoreGain()
@@ -2145,16 +2211,12 @@ namespace Nucleo.World
                 }
         }
 
-        // What this slam can actually clean (mirrors the entities' own rules: deep roots need CARGA, far ones LANZAR,
-        // murky water AGUA, the big node a 0.4 charge); the purify sound plays only then, resisting things stay dull.
-        bool CanCleanse(char kind, float charge) => kind switch
-        {
-            'D' => state.Has("CARGA"),
-            'n' => false, // high nodes: only the thrown stone (OnStoneStruck)
-            'w' => state.Has("AGUA"),
-            'N' => charge >= 0.4f,
-            _ => true,
-        };
+        // What this slam can actually clean (PurifyCharge, the entities' own rules: deep roots the deep level, far ones
+        // LANZAR, murky water AGUA, the big node the ready level); the purify sound plays only then.
+        bool CanCleanse(char kind, float charge) => PurifyCharge.Cleanses(kind, ChargeLevelOf(charge), state.Has("AGUA"));
+
+        /// <summary>The level a slam of <paramref name="charge"/> reached (roadmap 0l: deep roots need a full charge with CARGA).</summary>
+        public ChargeLevel ChargeLevelOf(float charge) => PurifyCharge.Level(charge, state.Has("CARGA"), config.chargeReady, config.chargeDeep);
 
         // ------------------------------------------------------------------ Amber (design/sistemas/economia-y-mejoras.md § 2, § 11.1)
 
@@ -2763,6 +2825,7 @@ namespace Nucleo.World
                 modalClock += dt;
                 Time.timeScale = 0f;
                 if (abilityPanel.Tick(dt)) { Time.timeScale = 1f; panelUnlockFrame = frames + 1; Debug.Log($"[Zone] ability panel closed t={ShotClock:F2}"); }
+                if (fightPilot != null && fightWonAt >= 0f) FightRewardWatch(); // the pilot's reward check sees the NEW POWER panel
                 CaptureIfDue();
                 return;
             }
@@ -3497,6 +3560,11 @@ namespace Nucleo.World
         FightPilotInput fightPilot;
         const float FightLimitSeconds = 240f, FightIdleSeconds = 25f;
         float fightStart = -1f, fightIdleFrom; int fightHp, fightHits, fightHp0; bool fightOver;
+        // After a win the pilot checks the reward (roadmap 0k): it waits for the altar to wake, stands on it, and the
+        // [Combate] line says whether every key of the room's `gives` arrived (recompensa=OK | falta:<keys> | sin-altar:<keys> | -).
+        float fightWonAt = -1f, fightWonSecs, fightGotAt = -1f; string fightReward = "";
+        const float RewardWaitSeconds = 25f, RewardAltarDelay = 2.5f, RewardShowSeconds = 1.0f;
+        float fightAltarSeenAt = -1f;
 
         void FightWatch()
         {
@@ -3511,19 +3579,45 @@ namespace Nucleo.World
             }
             if (state.health < fightHp) fightHits += fightHp - state.health;
             fightHp = state.health;
-            if (guardian.Defeated) FightEnd("victoria");
+            if (guardian.Defeated) { if (fightWonAt < 0f) { fightWonAt = Time.unscaledTime; fightWonSecs = now - fightStart; } FightRewardWatch(); }
             else if (dying || state.health <= 0) FightEnd("derrota");
             else if (now - fightStart > FightLimitSeconds) FightEnd("tiempo");
+        }
+
+        // The fight is won: walk onto the woken altar, then report what the room gave (called under the ability panel too).
+        void FightRewardWatch()
+        {
+            if (fightOver) return;
+            float now = Time.unscaledTime;
+            var gives = room.Def.gives ?? new string[0];
+            var missing = new List<string>();
+            foreach (var k in gives) if (!state.Has(k)) missing.Add(k);
+            AltarEntity altar = null;
+            foreach (var e in room.Entities) if (e is AltarEntity a && !IsFinalAltar(a)) { altar = a; break; }
+            if (missing.Count == 0)
+            {
+                if (fightGotAt < 0f) { fightGotAt = now; fightReward = gives.Length == 0 ? "-" : "OK"; }
+                if (now - fightGotAt < (gives.Length == 0 ? 0f : RewardShowSeconds)) return;
+                if (gives.Length > 0 && Arg("-nucleoOut")) CaptureNamed("recompensa-" + room.Def.id);
+                FightEnd("victoria");
+                return;
+            }
+            if (now - fightWonAt > RewardWaitSeconds) { fightReward = (altar == null ? "sin-altar:" : "falta:") + string.Join(",", missing); FightEnd("victoria"); return; }
+            if (altar == null || !altar.gameObject.activeInHierarchy) return;
+            if (fightAltarSeenAt < 0f) fightAltarSeenAt = now;
+            if (now - fightAltarSeenAt < RewardAltarDelay) return; // the reward comes down the shaft first
+            var ab = altar.WorldBounds;
+            giant.transform.position = new Vector3(ab.center.x, ab.min.y + 0.05f, giant.transform.position.z);
         }
 
         void FightEnd(string result)
         {
             fightOver = true;
-            float secs = fightStart < 0f ? 0f : Time.time - fightStart;
+            float secs = fightWonAt >= 0f ? fightWonSecs : fightStart < 0f ? 0f : Time.time - fightStart;
             Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "[Combate] sala={0} resultado={1} t={2:F1} vida_jefe={3:F0} corazones={4}/{5} golpes_recibidos={6} puñetazos={7} saltos={8} reaccion={9:F2} modo={10} fase={11} estado={12}",
+                "[Combate] sala={0} resultado={1} t={2:F1} vida_jefe={3:F0} corazones={4}/{5} golpes_recibidos={6} puñetazos={7} saltos={8} reaccion={9:F2} modo={10} fase={11} estado={12} recompensa={13}",
                 room.Def.id, result, secs, guardian != null ? guardian.Health : -1f, Mathf.Max(0, state.health), fightHp0, fightHits,
-                fightPilot.Brain.Punches, fightPilot.Brain.Jumps, fightPilot.Config.reaction, fightPilot.Config.aggressive ? "atrevido" : "cauto", BossHazards.Phase, BossHazards.State));
+                fightPilot.Brain.Punches, fightPilot.Brain.Jumps, fightPilot.Config.reaction, fightPilot.Config.aggressive ? "atrevido" : "cauto", BossHazards.Phase, BossHazards.State, fightReward == "" ? "n/a" : fightReward));
             StartCoroutine(QuitSoon(1.5f));
         }
         string routeGoal = "B1", routeLabel = "RECORRIDO";
@@ -3631,7 +3725,7 @@ namespace Nucleo.World
             }
         }
 
-        IEnumerator QuitSoon(float seconds) { yield return new WaitForSeconds(seconds); Application.Quit(0); }
+        IEnumerator QuitSoon(float seconds) { yield return new WaitForSecondsRealtime(seconds); Application.Quit(0); } // realtime: the ability panel freezes the world
 
         // ------------------------------------------------------------------ tour (tools/qa/galeria.sh)
         // -nucleoTour "G1,G2=nombre,...": several rooms in one launch. Each room is loaded (default entrance), the camera

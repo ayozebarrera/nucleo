@@ -68,7 +68,7 @@ namespace Nucleo.World
             /// <summary>The three pieces (column, stump, drum), each risen by its own height (its top meets its solid).</summary>
             public readonly List<(Transform t, float h)> pieces = new();
             public WardenPillarPhase last = WardenPillarPhase.Down;
-            public readonly List<Transform> seams = new(), floorSeams = new();
+            public readonly List<Transform> seams = new(), floorSeams = new(), pulseRunes = new();
         }
 
         /// <inheritdoc/>
@@ -114,7 +114,7 @@ namespace Nucleo.World
             crowd.Guard.Forced = ZoneGame.QaArg("-nucleoBossAttack", "") == "crowd";
             brain.SetBeamWalls(wallMin, wallMax);
             brain.PillarsRise += OnPillarsRise;
-            brain.PillarWarn += i => { if (i < pillars.Count) { pillars[i].warnT = 0f; Sfx(cfg.pillarWarnSound, cfg.pillarWarnVolume); } };
+            brain.PillarWarn += i => { if (i < pillars.Count) { pillars[i].warnT = 0f; Sfx(cfg.pillarPulseWarnSound, cfg.pillarPulseWarnVolume); } };
             brain.PillarPulse += OnPillarPulse;
             brain.Landed += OnLanded;
             brain.PillarStruck += OnPillarStruck;
@@ -562,22 +562,20 @@ namespace Nucleo.World
         bool ResolvePunch(Vector3 from, int punchFacing)
         {
             if (Defeated || brain == null) return false;
-            if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
-            if (brain.Deflects) { crowd?.Clang(brain.X, floorY + cfg.height * 0.45f, punchFacing, brain.IsShifting ? "phase shift" : "composed"); shieldFlash = 0.15f; return true; }
+            if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return false;
+            if (brain.Deflects) { crowd?.Clang(brain.X, floorY + cfg.height * 0.45f, punchFacing, brain.IsShifting ? "phase shift" : "composed"); shieldFlash = 0.15f; return false; }
             bool above = game.PlayerBounds.min.y > floorY + brain.Y + cfg.height - cfg.aboveMargin;
             if (!brain.Takes(punchFacing, above))
             {
                 // the rune shield: a spark and a deep reject (like the 'd')
                 var at = new Vector3(brain.X + brain.Facing * cfg.bodyWidth * 0.55f, Mathf.Clamp(from.y, floorY + 0.6f, floorY + 2.4f), 0f);
-                game.Fx.Play("hit-spark", at, 1.1f, punchFacing < 0, -1.3f);
-                Sfx(cfg.shieldSound, cfg.shieldVolume);
-                game.Shake(0.05f);
+                game.BlowDeflected(at, punchFacing); // a miss (roadmap 0m): cold spark, clang, the golem thrown back
                 shieldFlash = 0.15f;
                 Debug.Log($"[Warden] deflect (front) state={brain.State}");
-                return true;
+                return false;
             }
             var zg = ZoneGame.Current;
-            float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
+            float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage) : cfg.punchDamage;
             float mult = brain.DamageMult;
             bool beaten = brain.Hit(dmg);
             crowd?.NoteHit();
@@ -629,7 +627,7 @@ namespace Nucleo.World
         void LandOnHead(Vector3 at, bool stomp, string why)
         {
             var zg = ZoneGame.Current;
-            float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult : cfg.punchDamage;
+            float dmg = zg != null ? zg.KnuckleBossPunch(cfg.punchDamage) * zg.PunchDamageMult : cfg.punchDamage;
             if (stomp && zg != null) dmg *= zg.StompCfg.stompDamageMult;
             float mult = brain.DamageMult;
             bool beaten = brain.Hit(dmg);
@@ -1123,6 +1121,18 @@ namespace Nucleo.World
                 burst.localRotation = Quaternion.Euler(0f, 0f, 90f);
                 burst.gameObject.SetActive(false);
                 p.burst = burst;
+                // the pulse's floor tell (roadmap 0n(b)): rune cracks lying on the floor across the whole pulse width, lit in
+                // three hard steps from the pillar outwards, so the danger reads on the ground where the golem stands
+                for (int k = 0; k < 6; k++)
+                {
+                    int ring = k / 2, sgn = k % 2 == 0 ? 1 : -1;
+                    float half = cfg.pillarPulseWidth * 0.5f;
+                    var r = PartMesh(root, ProcMesh.Spike(4680 + i * 11 + k, half * (0.36f + 0.06f * ring), 0.06f), rune,
+                        new Vector3(sgn * half * (0.2f + 0.32f * ring), 0.03f, -1.0f + 0.25f * ((k + ring) % 2)),
+                        Quaternion.Euler(0f, 0f, 90f + sgn * (8f + 11f * ring)));
+                    r.transform.localScale = new Vector3(1f, 0f, 1f);
+                    p.pulseRunes.Add(r.transform);
+                }
                 // the solids (Default layer: the hero's ground), sized every frame from the brain's rects
                 p.colCol = new GameObject("ColumnSolid").AddComponent<BoxCollider>(); p.colCol.transform.SetParent(root, false);
                 p.ledgeCol = new GameObject("StumpSolid").AddComponent<BoxCollider>(); p.ledgeCol.transform.SetParent(root, false);
@@ -1242,6 +1252,8 @@ namespace Nucleo.World
                     p.warnT += dt;
                     float k = Mathf.Clamp01(p.warnT / Mathf.Max(0.1f, cfg.Telegraph(cfg.pillarWarn, true)));
                     glow = 0.8f + 1.2f * k;
+                    float rstep = Mathf.Ceil(k * 3f) / 3f;
+                    for (int q = 0; q < p.pulseRunes.Count; q++) p.pulseRunes[q].localScale = new Vector3(1f, rstep >= (q / 2 + 1) / 3f - 0.01f ? 1f : 0f, 1f);
                     p.m.SetColor("_Emission", RuneCol * (0.15f + 0.5f * k) * (0.8f + 0.2f * Mathf.Sin(life * 40f)));
                     if (Mathf.Repeat(p.warnT, 0.18f) < dt) game.Fx.Play("hit-spark", new Vector3(p.x + Mathf.Sin(life * 21f) * 0.4f, floorY + cfg.pillarPulseHeight * k, 0f), 0.6f, false, -1.3f);
                 }
@@ -1253,7 +1265,7 @@ namespace Nucleo.World
                     p.burst.localScale = new Vector3(cfg.pillarPulseHeight, cfg.pillarPulseWidth * (1f - 0.6f * k), cfg.pillarPulseWidth * 0.5f * (1f - 0.6f * k));
                     glow = 2f * (1f - k);
                     if (k < 1f && !p.hit && WardenRules.Touches(p.x, floorY, cfg.pillarPulseWidth, cfg.pillarPulseHeight, HeroRect())) { p.hit = true; game.HurtPlayer(p.x, cfg.damage); }
-                    if (k >= 1f) { p.pulseT = -1f; p.m.SetColor("_Emission", Color.black); }
+                    if (k >= 1f) { p.pulseT = -1f; p.m.SetColor("_Emission", Color.black); foreach (var pr in p.pulseRunes) pr.localScale = new Vector3(1f, 0f, 1f); }
                 }
                 if (ph == WardenPillarPhase.Cracking) glow = 1.2f + 0.8f * ck;
                 p.m.SetFloat("_CrackGlow", glow);

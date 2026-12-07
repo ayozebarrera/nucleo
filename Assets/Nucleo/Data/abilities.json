@@ -43,10 +43,10 @@
     {
       "key": "CARGA",
       "name": "Purificación profunda",
-      "description": "El corazón del bosque late otra vez y tu núcleo aprende su latido: aguantas la carga más tiempo y llegas a lo profundo. Una carga completa deshace las raíces viejas y oscuras que antes solo se encogían.",
+      "description": "El corazón del bosque late otra vez y tu núcleo aprende su latido: aguantas la carga más tiempo y llegas a lo profundo. Una carga completa, cuando tu núcleo late hondo, deshace las raíces viejas y oscuras que antes solo se encogían.",
       "control": "{charge}",
       "controlPad": "{charge}",
-      "action": "mantén hasta el final y suelta"
+      "action": "mantén hasta que el núcleo lata hondo y suelta"
     },
     {
       "key": "PISOTON",

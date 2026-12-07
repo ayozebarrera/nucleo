@@ -133,23 +133,20 @@ namespace Nucleo.Tests
             Assert.GreaterOrEqual(new CrowdGuard(c).TelegraphTime, EnemyCatalog.MinTelegraph);
         }
 
+        // Roadmap 0n (decided 2026-12-07): the anti-crowd burst is off in every boss: it punished the one thing the player
+        // can do (punch him); only real attacks hurt. A disabled guard never arms, never braces, never hurts.
         [TestCase("Assets/Nucleo/Data/capataz.json")]
         [TestCase("Assets/Nucleo/Data/centinela-jefe.json")]
         [TestCase("Assets/Nucleo/Data/ahogado.json")]
         [TestCase("Assets/Nucleo/Data/sombra.json")]
-        public void ShippedBosses_HaveAReadableCrowdAnswer(string path)
+        public void ShippedBosses_CrowdAnswerIsOff(string path)
         {
             var holder = new Holder();
             JsonUtility.FromJsonOverwrite(File.ReadAllText(path), holder);
-            var c = holder.crowd;
-            Assert.IsTrue(c.enabled);
-            Assert.GreaterOrEqual(c.telegraph, EnemyCatalog.MinTelegraph);
-            Assert.That(c.telegraph, Is.InRange(0.4f, 0.7f), "a short, readable warning (~0.5 s)");
-            Assert.GreaterOrEqual(c.hits, 2);
-            Assert.IsTrue(c.braced, "punches clang off while he answers");
-            Assert.Greater(c.closeTime, 1f);
-            Assert.AreEqual(1, c.damage);
-            Assert.IsNotEmpty(c.warnSound);
+            Assert.IsFalse(holder.crowd.enabled);
+            var g = new CrowdGuard(holder.crowd);
+            for (int i = 0; i < 40; i++) { g.NoteHit(); Assert.IsFalse(g.Tick(0.1f, 0f, true)); }
+            Assert.IsFalse(g.Busy); Assert.IsFalse(g.Braced); Assert.IsFalse(g.Hurts);
         }
 
         [System.Serializable]

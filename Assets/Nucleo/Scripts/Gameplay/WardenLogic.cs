@@ -18,7 +18,7 @@ namespace Nucleo.Gameplay
     {
         [Header("Health")]
         /// <summary>Health lost per punch that lands (of 100).</summary>
-        public float punchDamage = 3f;
+        public float punchDamage = 1.33f;
         /// <summary>Hearts every hit takes (the small hazards; the big attacks have their own below).</summary>
         public int damage = 1;
         /// <summary>Hearts the shield bash takes (economia-y-mejoras.md § 13.3: big attacks of the deep bosses take 2; 0 = <see cref="damage"/>).</summary>
@@ -157,6 +157,9 @@ namespace Nucleo.Gameplay
         /// <summary>One pillar warning.</summary>
         public string pillarWarnSound = "ultimo_pillar_warn";
         public float pillarWarnVolume = 0.6f;
+        /// <summary>A standing pillar's rune pulse warning (roadmap 0n(b): a clearer, louder warning than the rise hum).</summary>
+        public string pillarPulseWarnSound = "ultimo_pillar_warn_floor";
+        public float pillarPulseWarnVolume = 0.85f;
         /// <summary>One pillar pulsing.</summary>
         public string pillarPulseSound = "ultimo_pillar_pulse";
         public float pillarPulseVolume = 0.6f;

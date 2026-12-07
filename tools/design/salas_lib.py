@@ -687,6 +687,11 @@ def lint_static(rid):
         if bad:
             found.append(("descanso-con-peligro", f"sala con descanso 'S' y peligros {''.join(bad)} "
                                                    f"(los descansos van en su propia sala, sin enemigos ni espinas)"))
+    # A boss room that gives something needs an altar 'K' (roadmap 0k, 2026-12-07): ZoneGame.OnBossDefeated wakes the
+    # room's altar and the reward comes down onto it; with no altar the room's `gives` is never handed over.
+    if ROOMS[rid].get("boss") and ROOMS[rid].get("gives") and not any("K" in row for row in g):
+        found.append(("jefe-sin-altar", f"sala de jefe que da {','.join(ROOMS[rid]['gives'])} sin altar 'K' "
+                                        f"(la recompensa baja al altar al vencerlo; sin él nunca se entrega)"))
     # Traces of history (mundo-vivo.md B.1): never within 3 m of a danger (an enemy, thorns, a boss).
     for t in ROOMS[rid].get("rastros", ()):
         near = sorted({at(xx, yy) for yy in range(t["row"] - 3, t["row"] + 4) for xx in range(t["x"] - 3, t["x"] + 4)

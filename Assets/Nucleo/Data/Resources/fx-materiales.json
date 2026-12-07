@@ -20,6 +20,7 @@
     { "name": "hit-spark", "ramp": "spark", "lo": 0.35, "hi": 1.0, "bits": "spark" }
   ],
   "materials": [
+    {"id": "rebote", "dust": ["3f5a8c", "6a84b8", "9fb4e8", "c9d8ff"], "spark": ["6a84b8", "c9d8ff", "f4faf4"], "dustBits": [], "sparkBits": [{"kind": "glint", "colors": ["9fb4e8", "c9d8ff", "f4faf4"], "count": 4, "w": 1, "h": 1, "sizeJitter": 0, "speed": 5.5, "up": 0.5, "gravity": 10, "drag": 2.0, "bounce": 0.2, "life": 0.3}], "heal": ["c9d8ff", "9fb4e8", "6a84b8"]},
     {
       "id": "piedra",
       "dust": ["3f3b45", "5f5a5c", "837b75", "a99f8f"],

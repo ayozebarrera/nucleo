@@ -12,6 +12,12 @@ namespace Nucleo.Movement
         /// (model units at a full charge) and its rate (Hz), and the core light added at a full charge.</summary>
         public string charge = "charge";
         public float chargeHold = 0.3f, chargeTremble = 0.025f, chargeTrembleRate = 22f, chargeCore = 0.8f;
+        /// <summary>Charge level cues (roadmap 0l): the vein flash's length (s, three hard steps), the tremble's pause at a
+        /// level (s), the veins' flash, the glow they keep while ready / deep, the deep beat (Hz), the core's flash.</summary>
+        public float chargeCueTime = 0.24f, chargePause = 0.1f, chargeVeinFlash = 1.6f, chargeVeinReady = 0.35f, chargeVeinDeep = 0.8f,
+            chargeDeepBeat = 1.6f, chargeCoreFlash = 1.4f;
+        /// <summary>Vein colours: the ready flash (white-hot) and the deep level (the core's deepest amber).</summary>
+        public string chargeReadyColor = "fffbe3", chargeDeepColor = "d97a3e";
         /// <summary>The purifying slam, played from the release (the purify frame is its first frame: no latency).</summary>
         public string slam = "slam";
         /// <summary>The ram: the clip, the time it holds at while the ram lasts.</summary>

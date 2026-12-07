@@ -273,6 +273,7 @@ r.fill(1, 19, 10, 19).fill(46, 19, 54, 19)              # the two banks (the doo
 r.fill(20, 15, 26, 15).fill(32, 15, 38, 15)             # two islets to fight from
 r.put(18, 27, "m").put(40, 27, "m")                     # a submerged mushroom at the outer foot of each islet (LD5): the way up
 r.put(28, 26, "B")
+r.put(48, 18, "K")                                      # the altar (0k): on the right bank, by the gate FUERZA opens
 r.door_side("L", 16, 18, "1").door_side("R", 16, 18, "2")
 r.fill(47, 4, 54, 15).fill(51, 16, 53, 18, "F")         # the reinforced gate of the Ruinas (rammed with FUERZA)
 r.save({"1": "L12.2", "2": "R1.1"}, gives=["FUERZA"], boss=True, mapxy=(20, 12),

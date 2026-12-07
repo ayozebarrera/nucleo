@@ -18,7 +18,7 @@ namespace Nucleo.Gameplay
     {
         [Header("Health")]
         /// <summary>Health lost per punch (of 100).</summary>
-        public float punchDamage = 2.6f;
+        public float punchDamage = 1.67f;
         /// <summary>Hearts every hit takes (a glob, a stomp shockwave, her landing on the hero); the stomp has its own below.</summary>
         public int damage = 1;
         /// <summary>Hearts the stomp's body takes (economia-y-mejoras.md § 13.3: big attacks of the deep bosses take 2;

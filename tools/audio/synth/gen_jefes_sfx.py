@@ -764,3 +764,67 @@ def draco_stoop():
 
 ALL = [n for n in dir() if (n.startswith(("ultimo_", "tell_", "ahogado_", "sombra_", "anguila_", "draco_")))
        and callable(globals()[n])]
+
+
+# ================================================================== jefes-pasada (roadmap 0m, 0n, 0l; 2026-12-07)
+def armor_clang():
+    """A blow glancing off armour (any boss's deflect): a bright, inharmonic metallic clang with a short ring, no thud
+    under it, so it reads as a miss, not a hit."""
+    r = rng(43000)
+    n = samples(0.55)
+    ring = modal(n, [(1180, 1.0, 0.16), (1730, 0.7, 0.11), (2610, 0.55, 0.07), (3390, 0.3, 0.05), (4420, 0.18, 0.03)], r,
+                 strike_noise=0.45, strike_lp=9000)
+    x = ring * 0.8 + hp(white(n, r), 3000, 2) * env_exp(n, 0.012) * 0.25
+    return _soft(_finish(x, r, 0.1, 0.8), 9000)
+
+
+def crystal_head_hit():
+    """A punch that lands on the serpent's head: a dry, short stone-on-crystal thud with a few chips ringing off it."""
+    r = rng(43100)
+    n = samples(0.45)
+    x = _thump(n, r, 150, 70, 0.05, 900, 0.8)
+    chips = modal(n, [(mf(88), 0.35, 0.05), (mf(93) * 1.01, 0.25, 0.035), (mf(97), 0.15, 0.025)], r, strike_noise=0.2, strike_lp=8000)
+    mix_at(x, chips, 0.01)
+    return _soft(_finish(x, r, 0.08, 0.7), 8000)
+
+
+def serpiente_head_cue():
+    """"Hit me now": at the top of her leap the head flashes; a short rising three-step crystal chime (the turquoise
+    steps), high and clear over the fight."""
+    r = rng(43200)
+    n = samples(0.42)
+    x = np.zeros(n)
+    for i, m in enumerate((84, 88, 91)):
+        mix_at(x, modal(samples(0.3), [(mf(m), 1.0, 0.09), (mf(m) * 2.01, 0.3, 0.04)], r, strike_noise=0.15, strike_lp=9000) * (0.7 + 0.15 * i), 0.055 * i)
+    return _soft(_finish(x, r, 0.12, 0.9), 9000)
+
+
+def ultimo_pillar_warn_floor():
+    """A pillar's runes waking on the floor before the pulse (R9): a grinding crack under a rising two-step rune hum, then
+    a hard tick at the top, clearly a warning (louder and longer-lived than the old hum)."""
+    r = rng(43300)
+    dur = 0.75
+    n = samples(dur)
+    x = _grind(n, r, 120, 700, 24) * env_points(n, [(0, 0), (0.08, 0.7), (0.55, 0.9), (dur, 0)]) * 0.45
+    hum = np.sin(phase_from_freq(np.where(np.arange(n) / SR < 0.35, mf(52), mf(59)))) * env_points(n, [(0, 0), (0.1, 0.6), (0.6, 1), (dur, 0)])
+    x += hum * 0.5
+    mix_at(x, modal(samples(0.2), [(mf(71), 1.0, 0.05), (mf(78), 0.5, 0.03)], r, strike_noise=0.3), 0.6, 0.6)
+    return _soft(_finish(x, r, 0.12), 6500)
+
+
+def charge_ready():
+    """Purify charged enough for the big node (0l): a dry, bright stone tick with a short fifth over it."""
+    r = rng(43400)
+    n = samples(0.4)
+    x = _thump(n, r, 260, 160, 0.025, 2500, 0.5) * 0.6
+    mix_at(x, modal(samples(0.35), [(mf(81), 1.0, 0.08), (mf(88), 0.5, 0.06)], r, strike_noise=0.2), 0.005, 0.7)
+    return _soft(_finish(x, r, 0.08, 0.6), 8000)
+
+
+def charge_deep():
+    """Deep charge (CARGA, full): the same tick an octave and a fifth lower, with a low swell that blooms under it."""
+    r = rng(43500)
+    n = samples(0.7)
+    x = _thump(n, r, 120, 60, 0.06, 900, 0.6) * 0.8
+    mix_at(x, modal(samples(0.6), [(mf(62), 1.0, 0.22), (mf(69), 0.5, 0.15), (mf(50), 0.6, 0.3)], r, strike_noise=0.15), 0.01, 0.7)
+    return _soft(_finish(x, r, 0.15, 1.0), 5000)

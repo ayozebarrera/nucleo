@@ -337,6 +337,20 @@ Decisión del desarrollador (2026-12-02): un poder no se gana solo; se recoge, y
   llave no ve ninguna reliquia.
 - Ejecuciones desatendidas (`-nucleoPilot`, `-nucleoShots`): el panel se cierra solo a los 3 s (`-nucleoPanelSeconds`).
 
+## CARGA: los niveles de la carga (roadmap 0l, 2026-12-07)
+
+La carga de purificar no se alarga (`chargeTime` 0,6 s en `giant-motor.json`; las vetas la acortan). Tiene niveles, cada
+uno con su aviso en el propio gólem, para que se sepa cuándo soltar sin mirar ninguna barra:
+
+| Nivel | Umbral (`giant-motor.json`) | Qué deshace | Aviso |
+|---|---|---|---|
+| Listo | `chargeReady` 0,4 | el nodo grande `N` | las grietas del cuerpo destellan blanco (`fffbe3`) en tres pasos, el núcleo destella, un tono seco (`charge_ready`) y el temblor se para un instante (0,1 s); después las grietas quedan algo encendidas |
+| Hondo (solo con CARGA) | `chargeDeep` 1 (carga completa) | las raíces profundas `D` | las grietas pasan al ámbar hondo del núcleo (`d97a3e`) con un latido doble y lento, el núcleo destella, un tono más grave (`charge_deep`) y el temblor se para |
+
+Con CARGA, soltar antes del nivel hondo no basta para `D`: las raíces se tensan como sin el poder. El temblor del gólem
+al cargar ahora mueve todo el cuerpo, a golpes duros izquierda/derecha (`golem-anim.json` `chargeTremble` 0,05), porque en
+las manos lo borraba el suavizado de la pose. Reglas puras en `PurifyCharge.cs`; pruebas en `PurifyChargeTests`.
+
 ## Preguntas abiertas para el desarrollador
 
 1. ¿Las cinco zonas y su orden?

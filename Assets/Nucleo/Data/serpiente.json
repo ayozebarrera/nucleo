@@ -1,5 +1,5 @@
 {
-  "punchDamage": 2.4,
+  "punchDamage": 1.43,
   "damage": 1,
   "phase2Health": 50,
   "phase2TelegraphMult": 0.85,
@@ -11,12 +11,15 @@
   "swimSpeed": 4.5, "swimDepth": 0.75, "swimBob": 0.35, "swimBobRate": 2.2, "keepDistance": 7, "wakeDistance": 20, "rushSpeed": 13,
   "firstAttackDelay": 1.8, "attackGap": 1.5,
 
-  "diveTelegraph": 1.0, "diveTime": 1.25, "diveLead": 1.6, "diveSpan": 9, "diveClear": 2.2, "diveMinApex": 3,
+  "diveTelegraph": 1.5, "diveTime": 1.25, "diveLead": 1.6, "diveSpan": 9, "diveClear": 2.2, "diveMinApex": 3,
 
-  "sweepTelegraph": 1.0, "sweepTime": 0.45, "sweepReach": 9, "sweepHeight": 1.0, "sweepRear": 3.2,
+  "sweepTelegraph": 1.5, "sweepTime": 0.45, "sweepReach": 9, "sweepHeight": 1.0, "sweepRear": 3.2,
 
-  "spitTelegraph": 0.9, "spitRise": 3.4, "spitAboveHero": 2.4, "spitMinDistance": 5, "spitMaxDistance": 9,
+  "spitTelegraph": 1.5, "spitRise": 3.4, "spitAboveHero": 2.4, "spitMinDistance": 5, "spitMaxDistance": 9,
   "spitCount": 3, "phase2SpitCount": 5, "spitInterval": 0.16, "spitSpread": 1.7, "spitFlight": 0.85, "spitGravity": 22, "shardRadius": 0.35,
+
+  "_telegraphs": "roadmap 0m (developer decision 2026-12-07): dive, sweep and spit tells 1.0/1.0/0.9 -> 1.5 s, an exception to the speed rule asked by hand; phase 2 x0.85 = 1.275 s",
+  "lungeTelegraph": 1.5, "lungeTime": 0.5, "lungeSpan": 6, "lungeThrough": 3, "underwaterBelow": 0.6,
 
   "restTime": 1.5, "restAbove": 0.9, "restOut": 1.4, "retreatTime": 0.6,
 

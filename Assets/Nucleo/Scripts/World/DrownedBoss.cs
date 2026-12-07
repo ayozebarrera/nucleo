@@ -24,7 +24,7 @@ namespace Nucleo.World
     /// her back kicking, exposed, punches doing double damage. Phase 2: faster, longer chains, a fan of three globs.
     /// Defeat: she falls, the crystals burst, the drowned green light clears to calm water.</para>
     /// </summary>
-    public sealed class DrownedBoss : MonoBehaviour, IPunchable, IZoneBoss
+    public sealed class DrownedBoss : MonoBehaviour, IPunchable, IZoneBoss, IStompableBoss
     {
         /// <summary>Depth of the body behind the hero's plane (as the golem guardian).</summary>
         const float Z = 0.3f;
@@ -391,20 +391,30 @@ namespace Nucleo.World
         {
             if (Time.frameCount == punchFrame) return punchResult;
             punchFrame = Time.frameCount;
-            punchResult = ResolvePunch(punchFacing);
+            punchResult = ResolvePunch(punchFacing) == BossBlow.Hit; // a deflect is a miss: no hitstop (roadmap 0m)
             return punchResult;
         }
 
-        bool ResolvePunch(int punchFacing)
+        /// <summary>The Pisotón came down on him (pisoton.md § 3.5): the same rules as a punch, the stomp's damage.</summary>
+        public BossBlow OnStomped(Bounds foot, int facing)
         {
-            if (Defeated || brain == null) return false;
+            if (Time.frameCount == punchFrame) return punchResult ? BossBlow.Hit : BossBlow.None;
+            punchFrame = Time.frameCount;
+            var r = ResolvePunch(facing);
+            punchResult = r == BossBlow.Hit;
+            return r;
+        }
+
+        BossBlow ResolvePunch(int punchFacing)
+        {
+            if (Defeated || brain == null) return BossBlow.None;
             float hitY = floorY + brain.Height + cfg.height * (brain.IsSlipped ? 0.25f : 0.45f);
-            if (crowd != null && crowd.Deflect(brain.X, hitY, punchFacing)) return true;
-            if (brain.Deflects) { crowd?.Clang(brain.X, hitY, punchFacing, brain.IsShifting ? "phase shift" : "composed"); return true; }
+            if (crowd != null && crowd.Deflect(brain.X, hitY, punchFacing)) return BossBlow.Deflected;
+            if (brain.Deflects) { crowd?.Clang(brain.X, hitY, punchFacing, brain.IsShifting ? "phase shift" : "composed"); return BossBlow.Deflected; }
             var zg = ZoneGame.Current;
-            float dmg = zg != null ? zg.KnucklePunch(cfg.punchDamage) * zg.PunchDamageMult * zg.PunchFinisherMult : cfg.punchDamage;
+            float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage) : cfg.punchDamage;
             bool doubled = brain.IsSlipped;
-            if (!brain.Hit(dmg, out bool beaten)) return false;
+            if (!brain.Hit(dmg, out bool beaten)) return BossBlow.None;
             crowd?.NoteHit();
             zg?.NotePunchLanded();
             flash = 0.12f;
@@ -412,9 +422,9 @@ namespace Nucleo.World
             var at = new Vector3(brain.X + skid - punchFacing * cfg.bodyWidth * 0.4f, hitY, 0f);
             game.Fx.Play("punch-hit", at, doubled ? 1.5f : 1.1f, punchFacing < 0, -1.3f);
             if (doubled) game.Fx.Play("hit-spark", at + Vector3.up * 0.3f, 1.2f, punchFacing > 0, -1.3f);
-            Debug.Log($"[Drowned] punched -{dmg * (doubled ? cfg.slipDamageMult : 1f):F2}{(doubled ? " (x2 slipped)" : "")} health={brain.Health:F2} state={brain.State}");
+            Debug.Log($"[Drowned] {(zg != null && zg.StompHitResolving ? "stomped" : "punched")} -{dmg * (doubled ? cfg.slipDamageMult : 1f):F2}{(doubled ? " (x2 slipped)" : "")} health={brain.Health:F2} state={brain.State}");
             if (beaten) BeginDefeat();
-            return true;
+            return BossBlow.Hit;
         }
 
         /// <summary>The room is loaded after she was beaten: she rests in the grate, purified, no collision; the water

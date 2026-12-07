@@ -54,6 +54,8 @@ namespace Nucleo.Gameplay
         public float hurtStun = 0.12f;
         /// <summary>Time to a full charge (s).</summary>
         public float chargeTime = 0.6f;
+        /// <summary>Charge levels (roadmap 0l, PurifyCharge): "ready" (the big node) and "deep" (with CARGA, the deep roots).</summary>
+        public float chargeReady = 0.4f, chargeDeep = 1f;
         /// <summary>Purification radius at zero and at full charge (m).</summary>
         public float purifyRadiusMin = 2.5f, purifyRadiusMax = 8f;
         /// <summary>Recovery after the purifying slam (s).</summary>

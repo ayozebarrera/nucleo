@@ -160,7 +160,7 @@ namespace Nucleo.World
             float d = Vector3.Distance(b.ClosestPoint(at), at);
             if (d > radius) return;
             if (Kind == 'n') { Resist(); return; } // only the thrown stone reaches it (OnStone)
-            if (Kind == 'D' && !state.Has("CARGA")) { Resist(); return; } // no words: it just tightens
+            if (Kind == 'D' && game.ChargeLevelOf(charge) != ChargeLevel.Deep) { Resist(); return; } // no words: it just tightens (a full charge with CARGA, roadmap 0l)
             dissolveAt = Time.time - game.WaveTau * Mathf.Log(Mathf.Max(0.001f, 1f - d / radius));
             fxDone = false;
         }
@@ -923,7 +923,7 @@ namespace Nucleo.World
             var feeders = new System.Collections.Generic.List<string>();
             foreach (var e in room.Entities) if (e.Kind == 'a') feeders.Add(e.Id);
             if (!WorldLocks.HeartExposed(feeders, state)) { Resist(); return; }
-            if (charge < 0.4f) { Resist(); return; }
+            if (game.ChargeLevelOf(charge) == ChargeLevel.None) { Resist(); return; }
             game.OnCorruptionCleansed(this); // the first purification pays amber (economia-y-mejoras.md § 2); before the flag
             state.SetFlag(Id);
             // The crust lets go: motes of light out of it, the root (or heart) comes back to life, the pulse runs up it.

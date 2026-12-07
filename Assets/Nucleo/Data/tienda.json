@@ -14,7 +14,7 @@
     { "id": "nudillos", "kind": "nudillos", "name": "Nudillos de magma", "desc": "Cada nivel: el puñetazo y el pisotón pegan uno más, y cada golpe que acierta llena más el núcleo del pecho." },
     { "id": "coraza", "kind": "coraza", "name": "Coraza de basalto", "desc": "Cada nivel: los golpes fuertes quitan uno menos (nunca nada). Al recogerte, el primer golpe no te interrumpe." }
   ],
-  "knuckles": { "maxLevel": 4, "damagePerLevel": 1.0, "coreGainPerHit": 0.04 },
+  "knuckles": { "maxLevel": 4, "damagePerLevel": 1.0, "bossMultPerLevel": 0.15, "coreGainPerHit": 0.04 },
   "carapace": { "maxLevel": 4, "strongHit": 2, "reductionPerLevel": 1, "minDamage": 1, "steadyFromLevel": 1 },
   "buySound": "amber_recover",
   "refuseSound": "resist"

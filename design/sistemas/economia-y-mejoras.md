@@ -199,7 +199,9 @@ para que la revise; cambiar cualquiera es barato (todo está en datos o sin cons
    quitan 2. Las zonas hondas se endurecen con más golpes por enemigo y mejores combinaciones, no con más daño de
    contacto. Por qué: así la Coraza tiene uso real y encaja con la decisión de jefes que castigan quedarse pegado.
    *Decidido por recomendación 2026-12-04.* **Construido** (rama `economia-13`): ver «Construido» al final de esta sección.
-4. **"+1 de daño" literal de los Nudillos** (§ 12.3): se queda; se mira en el equilibrio por zonas. Por qué: quien pelea
+4. **"+1 de daño" literal de los Nudillos** (§ 12.3): se queda **en los enemigos pequeños**; **en los jefes pasa a
+   multiplicar** (×1,15 por nivel, `knuckles.bossMultPerLevel`) desde la curva de vida de los jefes (roadmap 0j,
+   2026-12-07; ver `design/combate/jefes-mecanicas.md`, "Vida de los jefes"). Antes: se miraba en el equilibrio por zonas. Por qué: quien pelea
    a los jefes debe notar la ventaja (§ 4). *Decidido por recomendación 2026-12-04.*
 5. **Embestida sin daño** (§ 12.4): sigue rompiendo muros y no hace daño; si algún día lo hace, usa
    `ZoneGame.KnucklePunch`. Por qué: el combate ligero se apoya en puñetazo y pisotón; no hace falta un tercer golpe.

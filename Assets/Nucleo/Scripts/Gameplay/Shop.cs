@@ -35,6 +35,9 @@ namespace Nucleo.Gameplay
         /// <summary>Damage added per level to the punch and the stomp, in the target's punch units (a small enemy: hits;
         /// a guardian: its health points, where a bare punch is its punchDamage).</summary>
         public float damagePerLevel = 1f;
+        /// <summary>On a boss each level multiplies the punch (and the stomp) by 1 + this instead (roadmap 0j, 2026-12-07):
+        /// a flat +1 on the new, lower boss punchDamage (1.2-1.8) would let 4 levels cut a fight to a third.</summary>
+        public float bossMultPerLevel = 0.15f;
         /// <summary>Chest-core light (0-1 of a full core) each landed hit gives per level ("pegar más es curarse antes").</summary>
         public float coreGainPerHit = 0.04f;
     }
@@ -289,6 +292,9 @@ namespace Nucleo.Gameplay
         /// <summary>Nudillos: a punch or stomp of base damage <paramref name="baseDamage"/> (the target's units) with
         /// <paramref name="level"/> levels: base + level × damagePerLevel (multipliers of vetas and the finisher go on top).</summary>
         public static float Damage(float baseDamage, int level, KnuckleConfig k) => baseDamage + Math.Max(0, level) * k.damagePerLevel;
+
+        /// <summary>Nudillos on a boss: its <paramref name="punchDamage"/> × (1 + level × bossMultPerLevel) (roadmap 0j).</summary>
+        public static float BossDamage(float punchDamage, int level, KnuckleConfig k) => punchDamage * (1f + Math.Max(0, level) * Math.Max(0f, k.bossMultPerLevel));
 
         /// <summary>Nudillos: whole hits a stomp deals to a small enemy: round((stompHits + bonus) × the stomp vetas), at least 1.</summary>
         public static int StompEnemyHits(float stompHits, float stompDamageMul, int level, KnuckleConfig k)

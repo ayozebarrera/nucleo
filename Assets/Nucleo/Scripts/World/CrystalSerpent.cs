@@ -19,7 +19,7 @@ namespace Nucleo.World
     /// crab's shell). After every attack the head lies dazed on a ledge edge: the punish window. At 0 health the crystal
     /// armour shatters, the spine sinks to the lake bottom and, a moment later, the purification closes the fight.</para>
     /// </summary>
-    public sealed partial class CrystalSerpent : MonoBehaviour, IPunchable, IZoneBoss
+    public sealed partial class CrystalSerpent : MonoBehaviour, IPunchable, IZoneBoss, IStompableBoss
     {
         /// <summary>Depth of the body behind the hero's plane (the golem guardian stands at the same depth); behind the
         /// lake window's glass she swims deeper (<see cref="BuildPasser"/>).</summary>
@@ -302,6 +302,8 @@ namespace Nucleo.World
             SerpentState.Swim => 0.6f,
             SerpentState.DiveTelegraph => 0.6f + 0.35f * k,
             SerpentState.SweepTelegraph or SerpentState.SpitTelegraph => 0.45f + 0.4f * k,
+            SerpentState.LungeTelegraph => 0.6f + 0.35f * k, // coils back, under the water
+            SerpentState.LungeActive => 0.15f,
             SerpentState.DiveLeap => 0.25f,
             SerpentState.SweepActive => 0.2f,
             SerpentState.SpitActive => 0.35f,
@@ -318,18 +320,28 @@ namespace Nucleo.World
         {
             if (Time.frameCount == punchFrame) return punchResult; // a punch overlapping several pieces counts once
             punchFrame = Time.frameCount;
-            punchResult = ResolvePunch(from, punchFacing);
+            punchResult = ResolvePunch(new Bounds(new Vector3(from.x, from.y, 0f), new Vector3(1.4f, 1.8f, 4f)), punchFacing) == BossBlow.Hit; // plates: a miss
             return punchResult;
         }
 
-        bool ResolvePunch(Vector3 from, int punchFacing)
+        /// <summary>The Pisotón came down on her (pisoton.md § 3.5): only the head takes it (a head in the air is knocked
+        /// down, as by a punch); the crystal plates of the body deflect it.</summary>
+        public BossBlow OnStomped(Bounds foot, int facing)
         {
-            if (Defeated || brain == null) return false;
-            var box = new Bounds(new Vector3(from.x, from.y, 0f), new Vector3(1.4f, 1.8f, 4f));
+            if (Time.frameCount == punchFrame) return punchResult ? BossBlow.Hit : BossBlow.None;
+            punchFrame = Time.frameCount;
+            var r = ResolvePunch(new Bounds(new Vector3(foot.center.x, foot.center.y, 0f), new Vector3(foot.size.x, foot.size.y, 4f)), facing);
+            punchResult = r == BossBlow.Hit;
+            return r;
+        }
+
+        BossBlow ResolvePunch(Bounds box, int punchFacing)
+        {
+            if (Defeated || brain == null) return BossBlow.None;
             if (HeadBounds.Intersects(box))
             {
                 var zg = ZoneGame.Current;
-                float dmg = cfg.punchDamage * (zg != null ? zg.PunchDamageMult * zg.PunchFinisherMult : 1f);
+                float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage) : cfg.punchDamage;
                 bool down = brain.Vulnerable;
                 float before = brain.Health;
                 bool beaten = brain.Hit(dmg); // x stunMult while she is down
@@ -337,6 +349,9 @@ namespace Nucleo.World
                 flash = 0.12f;
                 headVel += new Vector2(punchFacing * 3f, 0.5f);
                 game.Fx.Play("punch-hit", HeadBounds.center, 1f, punchFacing < 0, -1.3f);
+                // the weak point answers (roadmap 0m): crystal chips off the skull and a dry crack, unlike the plates' clang
+                game.Fx.PlayIn("cristal", "hit-spark", HeadBounds.center + Vector3.up * 0.2f, 1.3f, punchFacing > 0, -1.35f);
+                Sfx("crystal_head_hit", 0.8f);
                 if (down)
                 {
                     // the punish on a downed head: crystal chips fly, a heavier thud
@@ -348,7 +363,7 @@ namespace Nucleo.World
                 Debug.Log($"[Serpent] punched -{before - brain.Health:F2} health={brain.Health:F2} state={brain.State}{(down ? " (down x" + cfg.stunMult + ")" : "")}");
                 if (beaten) BeginDefeat();
                 else if (brain.TryKnockDown(headPos)) KnockedDown(punchFacing);
-                return true;
+                return BossBlow.Hit;
             }
             // the crystal armour of the body: the punch glances off with a spark, no damage
             Vector3 at = box.center; float best = float.MaxValue;
@@ -358,11 +373,11 @@ namespace Nucleo.World
                 float dd = (cp - box.center).sqrMagnitude;
                 if (dd < best) { best = dd; at = cp; }
             }
-            game.Fx.Play("hit-spark", new Vector3(at.x, at.y, 0f), 0.9f, false, -1.3f);
-            Sfx("deep_reject", 0.35f);
-            game.Shake(0.05f);
+            // the crystal armour: a miss (roadmap 0m), the plates flash cold
+            plateFlash = PlateFlashTime;
+            game.BlowDeflected(new Vector3(at.x, at.y, 0f), punchFacing, ZoneGame.Current != null && ZoneGame.Current.StompHitResolving);
             Debug.Log($"[Serpent] deflect (crystal plates) t={Time.time:F2}");
-            return true;
+            return BossBlow.Deflected;
         }
 
         // A punch on the head in the air: she is knocked out of her leap (the brain plans the fall, the view sells it).
@@ -490,8 +505,13 @@ namespace Nucleo.World
             if (passes != null) { UpdatePasser(Time.deltaTime); return; } // behind the lake window's glass (CrystalSerpent.Passer.cs)
             if (game == null || brain == null || corpse) return;
             float dt = Time.deltaTime;
-            life += dt; flash -= dt;
+            life += dt; flash -= dt; plateFlash -= dt; cueT -= dt;
             if (defeatT >= 0f) { UpdateDefeat(dt); return; }
+            // "hit me now" (roadmap 0m): when the leaping head rises high enough to be knocked down, it flashes the three
+            // turquoise steps of the crystal and chimes, once per leap
+            bool air = brain.Airborne(headPos);
+            if (air && !wasAirborne) { cueT = CueTime; Sfx("serpiente_head_cue", 0.85f); Debug.Log($"[Serpent] head cue t={Time.time:F2}"); }
+            wasAirborne = air;
             if (killAt > 0f && engaged && life >= killAt) { brain.Hit(1000f); BeginDefeat(); return; } // -nucleoBossKillAt (captures)
 
             var pp = game.PlayerPosition;
@@ -565,6 +585,10 @@ namespace Nucleo.World
                     look = Vector2.Lerp(toHero, new Vector2(toHero.x * 0.3f, 1f), 0.6f * k); jawOpen = 8f + 30f * k; break;
                 case SerpentState.SpitActive:
                     look = toHero; jawOpen = 40f; break;
+                case SerpentState.LungeTelegraph:
+                    look = new Vector2(Mathf.Sign(brain.LungeTo.x - brain.LungeFrom.x), 0.1f); jawOpen = 8f + 26f * k; break; // eyes on the golem, jaw opening
+                case SerpentState.LungeActive:
+                    look = new Vector2(Mathf.Sign(brain.LungeTo.x - brain.LungeFrom.x), 0f); jawOpen = 38f; break;
                 case SerpentState.Rest:
                     look = new Vector2(headFacing, -0.35f); jawOpen = 12f; break; // dazed, chin on the ledge
                 case SerpentState.Knocked:
@@ -650,6 +674,7 @@ namespace Nucleo.World
                 case SerpentState.DiveTelegraph:
                 case SerpentState.SweepTelegraph:
                 case SerpentState.SpitTelegraph:
+                case SerpentState.LungeTelegraph:
                     Debug.Log($"[Serpent] telegraph {s} t={Time.time:F2} tel={brain.TelegraphTime:F2}");
                     Sfx(cfg.tellSound, cfg.tellVolume);
                     break;
@@ -657,6 +682,7 @@ namespace Nucleo.World
                     Splash(brain.DiveFrom.x, 2.2f, cfg.diveVolume); game.Shake(0.12f);
                     break;
                 case SerpentState.SweepActive:
+                case SerpentState.LungeActive:
                     Sfx(cfg.sweepSound, cfg.sweepVolume);
                     break;
                 case SerpentState.Rest:
@@ -708,7 +734,21 @@ namespace Nucleo.World
             eye.SetColor("_Emission", dazed ? corrupt * (Mathf.Sin(life * 9f) > 0.3f ? 0.15f : 0.55f) : corrupt * (1.1f + 1.2f * g * flick));
             stone.SetColor("_Emission", flash > 0f ? Color.white * (flash / 0.12f) * 0.8f : Color.black);
             if (flash > 0f) crown.SetColor("_Emission", Color.white * (flash / 0.12f));
+            if (cueT > 0f)
+            {
+                // three hard steps, dark to bright (no fade, no halo): 4fd0c4, a6eedf, e8fff8
+                int i = Mathf.Clamp((int)((CueTime - cueT) / (CueTime / 3f)), 0, 2);
+                var c = NucleoPalette.Hex(CueSteps[i]);
+                crown.SetColor("_Emission", c * 1.8f);
+                eye.SetColor("_Emission", c * 1.4f);
+                stone.SetColor("_Emission", c * 0.35f);
+            }
+            if (plateFlash > 0f) plate.SetColor("_Emission", NucleoPalette.Hex("c9d8ff") * (plateFlash / PlateFlashTime) * 1.1f);
         }
+
+        float plateFlash, cueT; bool wasAirborne;
+        const float PlateFlashTime = 0.15f, CueTime = 0.36f;
+        static readonly string[] CueSteps = { "4fd0c4", "a6eedf", "e8fff8" };
 
         // ------------------------------------------------------------------ shards
         void SpitShard(Vector2 target)

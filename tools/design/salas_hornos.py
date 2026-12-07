@@ -120,6 +120,7 @@ r.fill(25, 19, 34, 19)                                  # the walkway
 r.fill(21, 7, 24, 7).fill(35, 7, 38, 7)                 # the chains' brackets in the vault
 r.fill(23, 8, 24, 24, "v").fill(35, 8, 36, 24, "v")     # the chains, from the vault to the floor, beside the walkway
 r.put(30, 24, "B")
+r.put(42, 24, "K")                                      # the altar (0k): between the right chain and crucible
 r.door_side("L", 22, 24, "1").door_side("R", 22, 24, "2")
 r.save({"1": "F4.2", "2": "F5.1"}, gives=["CARGA"], boss=True, mapxy=(18, 5), scene="taller",
        note="Jefe de los Hornos: El Capataz (docs/enemigos.md). Da Carga profunda: limpia las raíces profundas. "

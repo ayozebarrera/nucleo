@@ -102,6 +102,20 @@ class LintTest(unittest.TestCase):
         q.save({})
         self.assertNotIn("descanso-con-peligro", checks("Q"))
 
+    def test_boss_room_that_gives_needs_an_altar(self):     # roadmap 0k: M3, F6, L8, R9 never gave their power
+        r = room("J")
+        r.put(15, 12, "B")
+        r.save({}, gives=["CARGA"], boss=True)
+        self.assertIn("jefe-sin-altar", checks("J"))
+        k = room("H")
+        k.put(15, 12, "B").put(20, 12, "K")
+        k.save({}, gives=["CARGA"], boss=True)
+        self.assertNotIn("jefe-sin-altar", checks("H"))
+        n = room("Z")
+        n.put(15, 12, "B")
+        n.save({}, boss=True)                                # N2 gives nothing: no altar needed
+        self.assertNotIn("jefe-sin-altar", checks("Z"))
+
     def test_accept_silences_a_check(self):
         r = room("A")
         r.fill(14, 6, 16, 10, "c")
