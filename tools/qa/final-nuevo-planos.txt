@@ -1,8 +1,9 @@
 # The ending remade (design/narrativa/final.md, 2026-12-07): the choice in N3 and both endings whole, hidden and muted.
 # tools/qa/golem-anim.sh --plan tools/qa/final-nuevo-planos.txt --tag antes|despues --out Builds/final-nuevo
 # Flags: Orin introduced and the four memories said (the drawings on the camp's rope), as in a finished run.
-# eleccion: walk to the awake altar (the choice opens at ~9 s); VOLVER at 10.5 s, SACRIFICIO at 12 s, held from 13 s (A).
-eleccion|N3|@R|0.5|21|-nucleoAt 9,2 -nucleoPilot fin-a -nucleoChoicePick b@10.5,a@12 -nucleoAltarHold 13 -nucleoFlags orin:presentado;dlg:recuerdo-1;dlg:recuerdo-2;dlg:recuerdo-3;dlg:recuerdo-4
-eleccion-b|N3|@R|0.5|19|-nucleoAt 9,2 -nucleoPilot fin-a -nucleoChoicePick b@10.5 -nucleoAltarHold 11.5 -nucleoFlags orin:presentado;dlg:recuerdo-1;dlg:recuerdo-2;dlg:recuerdo-3;dlg:recuerdo-4
+# eleccion: walk to the awake altar (the choice opens when he stops, ~3.5 s); VOLVER at 5 s, SACRIFICIO at 6.5 s, held
+# from 8 s (A: confirmed at 9 s, the gesture, the bars, A1). eleccion-b: VOLVER at 5 s, held from 6.5 s.
+eleccion|N3|@R|0.5|17|-nucleoAt 9,2 -nucleoPilot fin-a -nucleoChoicePick b@5,a@6.5 -nucleoAltarHold 8 -nucleoFlags orin:presentado;dlg:recuerdo-1;dlg:recuerdo-2;dlg:recuerdo-3;dlg:recuerdo-4
+eleccion-b|N3|@R|0.5|16|-nucleoAt 9,2 -nucleoPilot fin-a -nucleoChoicePick b@5 -nucleoAltarHold 6.5 -nucleoFlags orin:presentado;dlg:recuerdo-1;dlg:recuerdo-2;dlg:recuerdo-3;dlg:recuerdo-4
 final-a|N3|@R|0.2|58|-nucleoEnding a -nucleoFlags orin:presentado;dlg:recuerdo-1;dlg:recuerdo-2;dlg:recuerdo-3;dlg:recuerdo-4
 final-b|N3|@R|0.2|46|-nucleoEnding b -nucleoFlags orin:presentado;dlg:recuerdo-1;dlg:recuerdo-2;dlg:recuerdo-3;dlg:recuerdo-4

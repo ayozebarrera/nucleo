@@ -136,7 +136,7 @@ B = dict(HEAD, music="ending_theme_gris", shots=[
     gap("B4b"),
     # B5 G1, close: Orin's hand on Musgo's chest; the core beats under it
     shot("B5-pecho", "G1", 5, cam(16.3, 4.7, 21, 0.5),
-         [actor("giant", 17.0, -1, "stand"), actor("friend", 16.05, 1, "stand", z=-0.9)],
+         [actor("giant", 17.2, -1, "stand"), actor("friend", 15.95, 1, "stand", z=-0.5)],
          cues=[cue(0, "room", "corrupt"), cue(0, "giant", "period", value=1.9),
                cue(0.3, "friend", "reach", value=1.0), cue(0.6, "friend", "play", value=1, text="chestPress"),
                cue(0.7, "giant", "pose", value=0.9, text="sceneLookHand"), line("final.b.respect", 0.8)]),

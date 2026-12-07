@@ -12,8 +12,8 @@ mkdir -p "$OUT" "$IN/labels"
 "$PY" "$ROOT/tools/press/rotulo.py" "$IN/labels/despues.png" 1920 "bone:3:DESPUÉS" >/dev/null
 stack() { # antes.mp4 despues.mp4 out.mp4
   local da db d
-  da=$("$FF" -i "$1" 2>&1 | sed -n 's/.*Duration: \([0-9:.]*\).*/\1/p' | awk -F: '{print $1*3600+$2*60+$3}')
-  db=$("$FF" -i "$2" 2>&1 | sed -n 's/.*Duration: \([0-9:.]*\).*/\1/p' | awk -F: '{print $1*3600+$2*60+$3}')
+  da=$({ "$FF" -i "$1" 2>&1 || true; } | sed -n 's/.*Duration: \([0-9:.]*\).*/\1/p' | awk -F: '{print $1*3600+$2*60+$3}')
+  db=$({ "$FF" -i "$2" 2>&1 || true; } | sed -n 's/.*Duration: \([0-9:.]*\).*/\1/p' | awk -F: '{print $1*3600+$2*60+$3}')
   d=$(awk -v a="$da" -v b="$db" 'BEGIN{print (a>b)?a:b}')
   "$FF" -nostdin -loglevel error -y -i "$1" -i "$2" -i "$IN/labels/antes.png" -i "$IN/labels/despues.png" -filter_complex \
     "[0:v]tpad=stop_mode=clone:stop_duration=60[a];[1:v]tpad=stop_mode=clone:stop_duration=60[b];[a][2:v]overlay=0:6[a2];[b][3:v]overlay=0:6[b2];[a2][b2]vstack=inputs=2,format=yuv420p[v]" \

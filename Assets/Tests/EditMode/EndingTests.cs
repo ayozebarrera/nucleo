@@ -158,7 +158,8 @@ namespace Nucleo.Tests.EditMode
             var m = new FinalChoiceMenu(Cfg());
             Assert.AreEqual(FinalChoiceEvent.None, m.Tick(At(atAltar: false)), "away from the altar nothing shows");
             Assert.IsFalse(m.Open);
-            Assert.AreEqual(FinalChoiceEvent.Opened, m.Tick(At()));
+            Assert.AreEqual(FinalChoiceEvent.None, m.Tick(At(1f)), "still walking at the altar: it waits");
+            Assert.AreEqual(FinalChoiceEvent.Opened, m.Tick(At()), "he stops there: it opens");
             Assert.IsTrue(m.Open);
             Assert.AreEqual(EndingChoice.Sacrifice, m.Selected);
             Assert.AreEqual(EndingChoice.None, m.Chosen);

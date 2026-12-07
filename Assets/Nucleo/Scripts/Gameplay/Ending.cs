@@ -177,7 +177,7 @@ namespace Nucleo.Gameplay
     {
         /// <summary>Nothing new.</summary>
         None,
-        /// <summary>It opened (the golem reached the awake altar, or pressed interact there after closing it).</summary>
+        /// <summary>It opened (the golem stopped at the awake altar, or pressed interact there after closing it).</summary>
         Opened,
         /// <summary>The highlighted option changed.</summary>
         Moved,
@@ -244,7 +244,8 @@ namespace Nucleo.Gameplay
             {
                 lastDir = dir;
                 if (!i.atAltar) { armed = true; return FinalChoiceEvent.None; }
-                if (!armed && !i.interactPressed) return FinalChoiceEvent.None;
+                // it opens by itself once he stands at the altar (still walking past it, it waits), or on interact there
+                if (!(armed && dir == 0) && !i.interactPressed) return FinalChoiceEvent.None;
                 Open = true; armed = false; Held = 0f; walk = 0f; Selected = EndingChoice.Sacrifice;
                 needRelease = i.interactHeld; // the press that opened it does not start the fill
                 return FinalChoiceEvent.Opened;
