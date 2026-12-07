@@ -316,7 +316,7 @@ original con `tools/art/blender/frog_clips.py` (ver `Assets/Art/CREDITS.md`).
    no está derecha, y se lee como un resbalón, no como un giro) y patalea
    panza arriba `slipTime` 1,6 s. Ese charco se gasta. El pisotón que resbala no levanta olas (el charco se come el
    golpe), aunque el golpe sigue doliendo si el gólem está debajo. Tumbada, los puñetazos hacen
-   `slipDamageMult` ×2 y caben `slipHits` 4 (más que los 2 de la ventana normal); con el cuarto se levanta.
+   `slipDamageMult` ×2 y `slipHits` 0: sin tope de golpes, se levanta al acabar `slipTime` (roadmap 0aa: pegar rápido nunca se castiga).
 8. **Fase 2 (≤ 50 % de vida).** Croa hinchando el buche `phaseShiftTime` 1,4 s (los puñetazos rebotan); después avisos
    ×0,85 (nunca por debajo de 0,4 s) y agachadas, caídas y pausas ×0,7; cadenas más largas; tres bolas.
 
@@ -334,7 +334,7 @@ original con `tools/art/blender/frog_clips.py` (ver `Assets/Art/CREDITS.md`).
 | `waveHeight` | 0,6 m | el salto del gólem (2,3 m) la libra de sobra |
 | `spitTelegraph` / `spitFlight` | 0,5 / 0,7 s | la bola en el aire es su propio aviso |
 | `puddleTime` / `puddleTimePhase2` | 7 / 9 s | da tiempo a cebar uno o dos pisotones |
-| `slipTime` / `slipDamageMult` / `slipHits` | 1,6 s / ×2 / 4 | el premio grande: generoso a propósito |
+| `slipTime` / `slipDamageMult` / `slipHits` | 1,6 s / ×2 / 0 (sin tope) | el premio grande: generoso a propósito |
 
 ### Casos límite
 
@@ -536,8 +536,8 @@ habilidad (el ovillo del pisotón, la embestida, el golpe de purificar), con ant
    fuera, a los dos lados, hasta `mimicPurifyReach` 5 m de su cuerpo (`mimicPurifySpeed` 22 m/s, `mimicPurifyHeight`
    1,4 m, `mimicPurifyActive` 0,3 s cada uno). **Se sale** corriendo en el aviso (o se salta). Luego se queda con los
    puños clavados `mimicPurifyExposed` 1,6 s.
-9. **Castigo.** Tras cada copia la ventana da `mimicWindowHits` 3 puñetazos útiles (la normal da 2) y su respuesta de
-   "pegado a él" (CrowdGuard) no salta en ella. Al tercero se recompone, como siempre.
+9. **Castigo.** Tras cada copia la ventana no tiene tope de golpes (`mimicWindowHits` 0, roadmap 0aa: la Sombra no bloquea nunca) y su respuesta de
+   "pegado a él" (CrowdGuard) no salta en ella. Dura su tiempo de exposición.
 10. **Sin halos ni anillos.** Todo lo copiado es violeta de la corrupción (cristales, mancha, olas, polvo); el único
     ámbar es la luz robada en la lectura y el cristal devuelto. Las chispas del cristal devuelto son trozos, no anillos.
 

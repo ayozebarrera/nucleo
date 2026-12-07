@@ -63,7 +63,7 @@ namespace Nucleo.Tests
             var c = Shipped();
             Assert.GreaterOrEqual(c.stompRecover, 1f);
             Assert.GreaterOrEqual(c.slipTime, 1.5f, "the slip is the big opening");
-            Assert.GreaterOrEqual(c.slipHits, c.rhythm.windowHits * 2);
+            Assert.AreEqual(0, c.slipHits, "roadmap 0aa: no punch cap, the slip lasts its whole time");
             Assert.Less(c.waveHeight, new GiantMotorConfig().jumpHeight * 0.6f, "the hero clears the waves with a jump");
             Assert.LessOrEqual(c.poiseMax, 0.5f, "SPEED: little idle between moves");
             Assert.LessOrEqual(c.hopCrouchMax + DrownedRules.AirTime(c.hopHeightMax, c.gravity) + c.hopLandMax, 1f, "a hop is quick");
@@ -241,9 +241,9 @@ namespace Nucleo.Tests
             float h = b.Health;
             Assert.IsTrue(b.Hit(1f, out _));
             Assert.AreEqual(h - c.slipDamageMult, b.Health, 1e-4f, "punches do double damage on her back");
-            for (int i = 1; i < c.slipHits; i++) Assert.IsTrue(b.Hit(1f, out _));
-            Assert.AreEqual(1, recomposed, "the last punch of the slip: she scrambles up");
-            Assert.AreEqual(DrownedState.Wade, b.State);
+            for (int i = 1; i < 8; i++) Assert.IsTrue(b.Hit(1f, out _));
+            Assert.AreEqual(0, recomposed, "roadmap 0aa: hitting fast never ends the slip");
+            Assert.AreEqual(DrownedState.Slipped, b.State);
         }
 
         [Test]

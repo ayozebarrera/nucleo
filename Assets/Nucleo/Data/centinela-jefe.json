@@ -66,8 +66,8 @@
              "warnSound": "tell_ultimo_bash", "burstSound": "ultimo_land", "warnVolume": 0.7, "burstVolume": 0.7,
              "braced": true, "deflectSound": "ultimo_shield", "deflectVolume": 0.5 },
 
-  "_rhythm": "jefes-ritmo: windowHits useful punches per punish window, then he pulls himself together; phase shifts clang off",
-  "rhythm": { "windowHits": 2, "shiftBraced": true, "guardWhenSpent": true },
+  "_rhythm": "jefes-ritmo + roadmap 0x: 4 useful punches per punish window, then he raises the shield; phase shifts clang off. The only boss that blocks (he has a shield)",
+  "rhythm": { "windowHits": 4, "shiftBraced": true, "guardWhenSpent": true },
   "seed": 20261205,
 
   "stage": {

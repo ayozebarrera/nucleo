@@ -110,6 +110,8 @@ Centinela (R9), el Ahogado (M3) y la Sombra (N2) (`Gameplay/BossRhythm.cs`, bloq
    salpicadura a sus pies) y vuelve a andar. La primera tanda mostró tantos puñetazos al jefe **andando** justo después
    de la ventana como dentro de ella, así que la ventana es todo el hueco entre dos ataques (recuperación + paseo):
    agotada, el jefe queda en guardia y los golpes rebotan (`guardWhenSpent`) **hasta su siguiente aviso**.
+   **Cambiado (roadmap 0x/0aa, 2026-12-07):** solo el Centinela bloquea (tiene escudo): `windowHits` 4. El Ahogado y la
+   Sombra no bloquean nunca: `windowHits` 0 (sin tope), `guardWhenSpent` y `shiftBraced` apagados. El castigo es no esquivar.
 3. **Pegar durante los avisos sigue contando** (decisión del desarrollador): no se ha tocado; los avisos no gastan la
    ventana ni rebotan.
 
