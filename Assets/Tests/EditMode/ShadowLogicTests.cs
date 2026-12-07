@@ -90,6 +90,58 @@ namespace Nucleo.Tests
             CollectionAssert.DoesNotContain(p2, ShadowAttack.Floor);
             b.SetHealth(20f);
             CollectionAssert.Contains(b.Options(40f), ShadowAttack.Floor);
+            CollectionAssert.Contains(p2, ShadowAttack.Lava, "roadmap 0ai: the lava columns from phase 2");
+            CollectionAssert.DoesNotContain(p1, ShadowAttack.Lava);
+        }
+
+        // ---------------------------------------------------------------- roadmap 0ai: lava columns
+        const float GolemWidth = 1.3f; // GiantController.BodySize.x
+
+        [Test]
+        public void LavaColumns_AlwaysLeaveGapsTheGolemFitsIn_NeverCoverEverything_AndChange()
+        {
+            var c = Shipped();
+            Assert.GreaterOrEqual(c.lavaGapMin, GolemWidth + 1f, "a gap fits the golem's body with room to spare");
+            var rng = new System.Random(7);
+            string last = null; int changed = 0;
+            for (int use = 0; use < 200; use++)
+            {
+                var cols = ShadowRules.LavaColumns(ArenaMin, ArenaMax, c.lavaColumnWidth, c.lavaGapMin, c.lavaGapMax, rng);
+                Assert.GreaterOrEqual(cols.Count, 3, "several columns across the floor");
+                float covered = 0f, prev = ArenaMin; int fits = 0;
+                foreach (var col in cols)
+                {
+                    Assert.GreaterOrEqual(col.x, ArenaMin - 1e-4f); Assert.LessOrEqual(col.y, ArenaMax + 1e-4f);
+                    float gap = col.x - prev;
+                    Assert.IsTrue(gap < 1e-4f || gap >= c.lavaGapMin - 1e-4f, $"use {use}: a gap of {gap:F2} m (a sliver the golem cannot stand in)");
+                    if (gap >= c.lavaGapMin - 1e-4f) fits++;
+                    covered += col.y - col.x; prev = col.y;
+                }
+                float end = ArenaMax - prev;
+                Assert.IsTrue(end < 1e-4f || end >= c.lavaGapMin - 1e-4f, $"use {use}: a sliver at the far wall");
+                if (end >= c.lavaGapMin - 1e-4f) fits++;
+                Assert.GreaterOrEqual(fits, 2, "more than one safe gap");
+                Assert.Less(covered, ArenaMax - ArenaMin, "never all covered");
+                string key = string.Join(",", cols.ConvertAll(v => v.x.ToString("F1")));
+                if (last != null && key != last) changed++;
+                last = key;
+            }
+            Assert.Greater(changed, 190, "the gaps change between uses");
+        }
+
+        [Test]
+        public void LavaColumns_WarnLongEnough_AndHeHoldsTheCastUntilTheyBurnOut()
+        {
+            var c = Shipped();
+            Assert.That(c.lavaWarn, Is.InRange(1.2f, 1.5f), "the warning asked for (~1.2-1.5 s)");
+            Assert.AreEqual(1, c.lavaHearts);
+            var b = Brain(c); b.SetHealth(50f); b.Forced = ShadowAttack.Lava; b.Engage();
+            System.Collections.Generic.List<Vector2> marked = null; b.LavaMarked += l => marked = l;
+            float t = 0f;
+            while (marked == null && t < 10f) { b.Tick(1f / 60f, 20f); t += 1f / 60f; }
+            Assert.IsNotNull(marked, "the columns fall");
+            Assert.AreEqual(ShadowState.LavaRecover, b.State);
+            Assert.GreaterOrEqual(b.RecoverTime, c.lavaWarn + c.lavaFall + c.lavaActive);
         }
 
         [Test]
@@ -230,7 +282,7 @@ namespace Nucleo.Tests
             Assert.IsFalse(ShadowRules.FloorBreaks(2, 3));
             Assert.IsTrue(ShadowRules.FloorBreaks(3, 3));
             Assert.IsFalse(ShadowRules.FloorBreaks(3, 0), "0 = never");
-            Assert.AreEqual(3, Shipped().floorBreakPhase);
+            Assert.AreEqual(0, Shipped().floorBreakPhase, "roadmap 0ai: N2 on solid floor, the slabs never break");
         }
 
         [Test]
@@ -248,7 +300,7 @@ namespace Nucleo.Tests
         [Test]
         public void Slabs_BreakOnTheShiftIntoPhase3_Once_AndHeLeapsToABank()
         {
-            var c = Shipped();
+            var c = Shipped(); c.floorBreakPhase = 3; // the dormant pit rule (N2 has no pit since roadmap 0ai)
             var b = Brain(c, 30.5f);
             b.SetPit(PitMin, PitMax);
             int broke = 0;
@@ -278,7 +330,7 @@ namespace Nucleo.Tests
         [Test]
         public void Slabs_StayWhole_WithoutAPit_OrWhenStartedInPhase3()
         {
-            var c = Shipped();
+            var c = Shipped(); c.floorBreakPhase = 3; // the dormant pit rule (N2 has no pit since roadmap 0ai)
             var b = Brain(c, 30.5f);
             b.Engage();
             b.SetHealth(c.phase3Health - 1f, false);
@@ -294,7 +346,7 @@ namespace Nucleo.Tests
         [Test]
         public void Stomp_AfterTheBreak_NeverLandsInThePit()
         {
-            var c = Shipped();
+            var c = Shipped(); c.floorBreakPhase = 3; // the dormant pit rule (N2 has no pit since roadmap 0ai)
             var b = Brain(c, 20f);
             b.SetPit(PitMin, PitMax);
             b.SetHealth(c.phase3Health - 1f);

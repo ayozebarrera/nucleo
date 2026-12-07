@@ -87,8 +87,8 @@
     "1..........................................................2",
     "1..........................................................2",
     "1.............................B............................2",
-    "###########################......###########################",
-    "###########################......###########################",
+    "############################################################",
+    "############################################################",
     "############################################################"
    ],
    "exits": [
@@ -108,7 +108,7 @@
    "boss": true,
    "mapX": 27,
    "mapY": 9,
-   "note": "Jefe final: La Sombra del núcleo (docs/enemigos.md), el propio gólem del jugador hecho de corrupción. Al caer se deshace en luz hacia la puerta del núcleo. El suelo es el núcleo: tres losas en el centro que la Sombra rompe al pasar a la fase 3; debajo, el resplandor rojo del núcleo, y la última fase se pelea en dos orillas.",
+   "note": "Jefe final: La Sombra del núcleo (docs/enemigos.md), el propio gólem del jugador hecho de corrupción. Al caer se deshace en luz hacia la puerta del núcleo. Todo el combate en suelo firme; desde la fase 2 hace caer columnas de lava de la bóveda con huecos seguros entre ellas.",
    "sky": false,
    "scene": "corazon"
   },

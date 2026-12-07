@@ -78,6 +78,21 @@ namespace Nucleo.Gameplay
         public int throwCount = 3, throwCountPhase3 = 4;
         public float throwSpacing = 3.2f, throwFlight = 1.1f, throwStagger = 0.12f, orbRadius = 0.6f;
 
+        [Header("Lava columns (roadmap 0ai, jefes-mecanicas.md N2): he raises both arms, the vault glows in bands, columns drop")]
+        /// <summary>First phase that uses it (0 = never).</summary>
+        public int lavaPhase = 2;
+        /// <summary>His pose (arms up), the warning (bands of light on the floor and the vault over each column), the
+        /// fall from the vault to the floor, the columns burning, and his recovery after (s).</summary>
+        public float lavaTelegraph = 0.45f, lavaWarn = 1.3f, lavaFall = 0.2f, lavaActive = 0.45f, lavaRecover = 0.9f;
+        /// <summary>Width of a column (m) and of the safe gaps between them (each use draws them anew in [min, max]; the
+        /// minimum fits the golem's body, 1.3 m, with room to spare).</summary>
+        public float lavaColumnWidth = 3f, lavaGapMin = 2.8f, lavaGapMax = 4.8f;
+        /// <summary>Hearts a column takes (the Shadow's standard hazard).</summary>
+        public int lavaHearts = 1;
+        /// <summary>Sounds: the warning (tools/audio/synth gen_jefes_sfx.py tell_sombra_lava) and the columns landing.</summary>
+        public string lavaTellSound = "tell_sombra_lava", lavaSound = "sombra_floor";
+        public float lavaTellVolume = 0.9f, lavaVolume = 0.8f;
+
         [Header("Corrupted floor (phase 3: kneels, fists in the floor; floor sections pulse, then spike)")]
         public float floorTelegraph = 0.7f, floorWarn = 1.2f, floorActive = 0.6f, floorRecover = 1.45f;
         /// <summary>Section width (safe sections between are as wide) and the spikes' height.</summary>
@@ -179,7 +194,7 @@ namespace Nucleo.Gameplay
 
         [Header("The core's floor (salas-repetitivas.md P10: N2's three slabs over the pit break when he shows this phase)")]
         /// <summary>Phase whose shift breaks the slabs (0 = never). The fight after it is on two banks.</summary>
-        public int floorBreakPhase = 3;
+        public int floorBreakPhase = 0;
         /// <summary>Height (m) of his leap off the breaking slabs to the nearer bank during the shift.</summary>
         public float pitLeapApex = 2.6f;
         /// <summary>Hearts the core's heat takes in the open pit, and how high over the pit's bottom it burns (m).</summary>
@@ -250,7 +265,7 @@ namespace Nucleo.Gameplay
         /// punches (Gameplay/BossRhythm.cs; Story: jefes-ritmo).</summary>
         public BossRhythmConfig rhythm = new();
 
-        public float[] Telegraphs => new[] { punchTelegraph, stompTelegraph, chargeTelegraph, throwTelegraph, floorTelegraph + floorWarn, crowd.telegraph,
+        public float[] Telegraphs => new[] { punchTelegraph, stompTelegraph, chargeTelegraph, throwTelegraph, floorTelegraph + floorWarn, lavaTelegraph + lavaWarn, crowd.telegraph,
             mimicRead + mimicStompTelegraph, mimicRead + mimicChargeTelegraph, mimicRead + mimicThrowTelegraph, mimicRead + mimicPurifyTelegraph };
 
         /// <summary>Telegraph multiplier of a phase (1..3).</summary>
@@ -329,6 +344,32 @@ namespace Nucleo.Gameplay
             return xs;
         }
 
+        /// <summary>The lava columns [x0, x1] over the arena [<paramref name="minX"/>, <paramref name="maxX"/>] (roadmap
+        /// 0ai): columns <paramref name="colW"/> wide with gaps drawn in [<paramref name="gapMin"/>, <paramref name="gapMax"/>]
+        /// between them. A gap at a wall is either none (the column touches the wall) or at least gapMin; the arena is
+        /// never all covered (it needs room for one column and one gap).</summary>
+        public static List<Vector2> LavaColumns(float minX, float maxX, float colW, float gapMin, float gapMax, System.Random rng)
+        {
+            var list = new List<Vector2>();
+            colW = Mathf.Max(0.5f, colW); gapMin = Mathf.Max(0.5f, gapMin); gapMax = Mathf.Max(gapMin, gapMax);
+            if (maxX - minX < colW + gapMin) return list;
+            float Gap() => gapMin + (float)rng.NextDouble() * (gapMax - gapMin);
+            float x = minX + (float)rng.NextDouble() * gapMax; // the first column: flush with the wall, or a real gap before it
+            if (x - minX < gapMin) x = minX;
+            while (x < maxX)
+            {
+                float end = Mathf.Min(maxX, x + colW);
+                if (maxX - end < gapMin) end = maxX; // no sliver of a gap at the far wall
+                list.Add(new Vector2(x, end));
+                x = end + Gap();
+                if (maxX - x < 0.5f * colW) break;   // too little room for another column
+            }
+            // never all covered: if the draw left no gap at all (a tiny arena), drop the last column
+            float covered = 0f; foreach (var c in list) covered += c.y - c.x;
+            if (covered >= maxX - minX - gapMin * 0.5f && list.Count > 0) list.RemoveAt(list.Count - 1);
+            return list;
+        }
+
         /// <summary>The corrupted floor sections [x0, x1] for a pattern: the arena split in sections of
         /// <paramref name="width"/>, every other one (starting with <paramref name="parity"/>) corrupts, so the safe ones are
         /// just as wide.</summary>
@@ -388,6 +429,8 @@ namespace Nucleo.Gameplay
         ChargeTelegraph, Charge, ChargeRecover,
         ThrowTelegraph, ThrowRecover,
         FloorTelegraph, FloorRecover,
+        /// <summary>Lava columns (roadmap 0ai): arms raised, then held while the columns warn, fall and burn.</summary>
+        LavaTelegraph, LavaRecover,
         /// <summary>La copia: the read, the copied move's wind-up, the move, the opening after it, and the stagger of
         /// a crystal punched back into him.</summary>
         MimicRead, MimicTelegraph, MimicActive, MimicExposed, MimicStagger,
@@ -395,7 +438,7 @@ namespace Nucleo.Gameplay
     }
 
     /// <summary>His attacks.</summary>
-    public enum ShadowAttack { Punch, Stomp, Charge, Throw, Floor, Mimic }
+    public enum ShadowAttack { Punch, Stomp, Charge, Throw, Floor, Mimic, Lava }
 
     /// <summary>
     /// La Sombra's mind (no scene access). Transitions (explicit):
@@ -458,12 +501,12 @@ namespace Nucleo.Gameplay
         public float TelegraphProgress => IsTelegraph ? Mathf.Clamp01(StateTime / Mathf.Max(0.01f, tel)) : 0f;
         /// <summary>True while an attack is being announced.</summary>
         public bool IsTelegraph => State is ShadowState.PunchTelegraph or ShadowState.StompTelegraph or ShadowState.ChargeTelegraph
-            or ShadowState.ThrowTelegraph or ShadowState.FloorTelegraph or ShadowState.MimicRead or ShadowState.MimicTelegraph;
+            or ShadowState.ThrowTelegraph or ShadowState.FloorTelegraph or ShadowState.LavaTelegraph or ShadowState.MimicRead or ShadowState.MimicTelegraph;
         /// <summary>True while his body hurts (the lunge, the landing, the run).</summary>
         public bool IsActive => State is ShadowState.Punch or ShadowState.StompAir or ShadowState.Charge or ShadowState.MimicActive;
         /// <summary>True in the punish window after an attack.</summary>
         public bool IsRecovering => State is ShadowState.PunchRecover or ShadowState.StompRecover or ShadowState.ChargeRecover
-            or ShadowState.ThrowRecover or ShadowState.FloorRecover or ShadowState.MimicExposed or ShadowState.MimicStagger;
+            or ShadowState.ThrowRecover or ShadowState.FloorRecover or ShadowState.LavaRecover or ShadowState.MimicExposed or ShadowState.MimicStagger;
         /// <summary>Length of the current recover (s).</summary>
         public float RecoverTime { get; private set; }
         /// <summary>True while he changes phase (the roar): punches clang off (rhythm.shiftBraced).</summary>
@@ -498,6 +541,8 @@ namespace Nucleo.Gameplay
         public event Action<float[]> Thrown;
         /// <summary>The floor corrupts in these sections (x0, x1): they pulse for floorWarn, then spike for floorActive.</summary>
         public event Action<List<Vector2>> FloorMarked;
+        /// <summary>Lava columns (x0, x1): they warn for lavaWarn, fall for lavaFall and burn for lavaActive.</summary>
+        public event Action<List<Vector2>> LavaMarked;
         /// <summary>The phase went up (2 or 3): the roar.</summary>
         public event Action<int> PhaseShifted;
         /// <summary>The punch that spent a punish window: he pulls himself together and walks again.</summary>
@@ -614,6 +659,7 @@ namespace Nucleo.Gameplay
             if (ph >= 2 && d >= c.chargeMinDistance) o.Add(ShadowAttack.Charge);
             if (ph >= 2 && d >= c.throwMinDistance) o.Add(ShadowAttack.Throw);
             if (ph >= 3) o.Add(ShadowAttack.Floor);
+            if (c.lavaPhase > 0 && ph >= c.lavaPhase) o.Add(ShadowAttack.Lava);
             if (hasLast && o.Count > 1) o.Remove(lastAttack);
             return o;
         }
@@ -697,6 +743,13 @@ namespace Nucleo.Gameplay
                         Recover(c.floorWarn + c.floorActive + c.floorRecover, ShadowState.FloorRecover);
                     }
                     break;
+                case ShadowState.LavaTelegraph:
+                    if (StateTime >= tel)
+                    {
+                        LavaMarked?.Invoke(ShadowRules.LavaColumns(wallMin, wallMax, c.lavaColumnWidth, c.lavaGapMin, c.lavaGapMax, rng));
+                        Recover(c.lavaWarn + c.lavaFall + c.lavaActive + c.lavaRecover, ShadowState.LavaRecover);
+                    }
+                    break;
                 case ShadowState.MimicRead:
                     AimMimic(heroX);
                     if (StateTime >= c.mimicRead) { tel = MimicWindup; Enter(ShadowState.MimicTelegraph); }
@@ -713,6 +766,7 @@ namespace Nucleo.Gameplay
                 case ShadowState.ChargeRecover:
                 case ShadowState.ThrowRecover:
                 case ShadowState.FloorRecover:
+                case ShadowState.LavaRecover:
                 case ShadowState.MimicExposed:
                 case ShadowState.MimicStagger:
                     if (State == ShadowState.MimicStagger && MimicClashed)
@@ -964,6 +1018,9 @@ namespace Nucleo.Gameplay
                 case ShadowAttack.Floor:
                     floorParity = ShadowRules.ParityUnder(heroX, wallMin, wallMax, c.sectionWidth);
                     Tel(c.floorTelegraph); Enter(ShadowState.FloorTelegraph);
+                    break;
+                case ShadowAttack.Lava:
+                    Tel(c.lavaTelegraph); Enter(ShadowState.LavaTelegraph);
                     break;
                 case ShadowAttack.Mimic:
                 {

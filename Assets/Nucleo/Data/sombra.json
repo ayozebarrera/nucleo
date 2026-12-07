@@ -82,7 +82,10 @@
   "rhythm": { "windowHits": 0, "shiftBraced": false, "guardWhenSpent": false },
   "seed": 20261205,
   "_p10": "salas-repetitivas.md P10: the three slabs over N2's pit break on the shift into floorBreakPhase; the open pit burns",
-  "floorBreakPhase": 3, "pitLeapApex": 2.6, "pitHearts": 1, "pitHeat": 1.2, "slabsSound": "hatch_break", "slabsVolume": 1,
+  "lavaPhase": 2, "lavaTelegraph": 0.45, "lavaWarn": 1.3, "lavaFall": 0.2, "lavaActive": 0.45, "lavaRecover": 0.9,
+  "lavaColumnWidth": 3, "lavaGapMin": 2.8, "lavaGapMax": 4.8, "lavaHearts": 1,
+  "lavaTellSound": "tell_sombra_lava", "lavaTellVolume": 0.9, "lavaSound": "sombra_floor", "lavaVolume": 0.8,
+  "floorBreakPhase": 0, "pitLeapApex": 2.6, "pitHearts": 1, "pitHeat": 1.2, "slabsSound": "hatch_break", "slabsVolume": 1,
 
   "stage": {
     "title": "boss.N2.name", "subtitle": "boss.N2.sub",

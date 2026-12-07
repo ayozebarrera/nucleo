@@ -644,6 +644,25 @@ habilidad (el ovillo del pisotón, la embestida, el golpe de purificar), con ant
 10. **Sin halos ni anillos.** Todo lo copiado es violeta de la corrupción (cristales, mancha, olas, polvo); el único
     ámbar es la luz robada en la lectura y el cristal devuelto. Las chispas del cristal devuelto son trozos, no anillos.
 
+### Suelo firme y columnas de lava (roadmap 0ai, 2026-12-07)
+
+- **Sin rotura de losas:** `floorBreakPhase` 0 y la sala N2 ya no tiene foso (`salas_nucleo.py`); todo el combate es en
+  suelo firme. Las menciones al foso de abajo (pisotón, embestida, salto atrás) quedan como regla dormida en el código
+  (solo se activa con un foso en la sala y `floorBreakPhase` > 0; las pruebas la ejercitan con 3 a mano).
+- **Columnas de lava** (`ShadowAttack.Lava`, desde la fase 2, `lavaPhase` 2; entra en el sorteo normal): levanta los
+  dos brazos hacia la bóveda (`lavaTelegraph` 0,45 s) y aguanta la pose mientras **franjas verticales de luz** se
+  encienden en el suelo y en la bóveda sobre cada columna (`lavaWarn` 1,3 s): el mismo lenguaje que el aviso del cruce
+  de la serpiente, en pasos de paleta duros (brasa `c84a14` → naranja `ff7a24` → oro pálido `ffd08a` que parpadea a
+  fotogramas enteros al final), sin halos. Suena `tell_sombra_lava` (sintetizado en `gen_jefes_sfx.py`: retumbo de
+  magma que sube, chisporroteo, tres toques magenta que bajan y un crujido al final). Luego cada columna cae de la
+  bóveda al suelo en `lavaFall` 0,2 s, quema `lavaActive` 0,45 s (`lavaHearts` 1, a cualquier altura) y se adelgaza.
+- **Huecos:** columnas de `lavaColumnWidth` 3 m con huecos sorteados en cada uso entre `lavaGapMin` 2,8 m y
+  `lavaGapMax` 4,8 m (el gólem mide 1,3 m). Junto a una pared, o la columna toca la pared o el hueco mide al menos
+  2,8 m (nunca una rendija). Nunca todo cubierto; con 1,3 s de aviso un hueco está siempre a menos de ~3,5 m.
+- Pruebas: `ShadowLogicTests.LavaColumns_AlwaysLeaveGapsTheGolemFitsIn_NeverCoverEverything_AndChange` (200 usos:
+  huecos ≥ 2,8 m o nulos, al menos dos huecos seguros, nunca todo cubierto, el patrón cambia) y
+  `LavaColumns_WarnLongEnough_AndHeHoldsTheCastUntilTheyBurnOut`.
+
 ### Ritmo (fases 1–3, regla de velocidad)
 
 `firstAttackDelay` 1,0 s (antes 1,5), `attackGap` 0,75 s (1,1), `walkSpeed` 2,8 m/s (2,2); avisos: puñetazo 0,6 s (0,8),

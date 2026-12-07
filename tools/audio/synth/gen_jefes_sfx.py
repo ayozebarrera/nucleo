@@ -828,3 +828,22 @@ def charge_deep():
     x = _thump(n, r, 120, 60, 0.06, 900, 0.6) * 0.8
     mix_at(x, modal(samples(0.6), [(mf(62), 1.0, 0.22), (mf(69), 0.5, 0.15), (mf(50), 0.6, 0.3)], r, strike_noise=0.15), 0.01, 0.7)
     return _soft(_finish(x, r, 0.15, 1.0), 5000)
+
+
+def tell_sombra_lava():
+    """N2's lava columns (roadmap 0ai): the vault above the core starts to give. A low, rising magma rumble with a
+    sizzle that thickens, three falling magenta ticks (the Shadow's voice) and a dry crack at the end, when the columns
+    drop. ~1.3 s, the length of the warning."""
+    r = rng(43600)
+    dur = 1.35
+    n = samples(dur)
+    t = np.arange(n) / SR
+    x = _grind(n, r, 60, 380, 14) * env_points(n, [(0, 0), (0.2, 0.4), (1.1, 1.0), (dur, 0)]) * 0.5
+    f = mf(38) * (1 + 0.35 * np.clip(t / 1.2, 0, 1))
+    x += additive(f, 7, lambda k: 1 / k, r, detune_cents=9) * env_points(n, [(0, 0), (0.3, 0.5), (1.15, 1), (dur, 0)]) * 0.3
+    sz = _sizzle(dur, r, tau=2.0)[:n]
+    x[:len(sz)] += sz * env_points(len(sz), [(0, 0), (0.4, 0.2), (1.2, 0.7), (dur, 0)]) * 0.25
+    for i, m in enumerate((79, 75, 71)):
+        mix_at(x, modal(samples(0.18), [(mf(m), 1.0, 0.05), (mf(m) * 1.47, 0.4, 0.03)], r, strike_noise=0.2) * 0.35, 0.25 + 0.3 * i)
+    mix_at(x, _crack(r, 0.25) * 0.6, 1.12)
+    return _soft(_finish(x, r, 0.14), 6000)
