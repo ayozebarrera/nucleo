@@ -20,6 +20,9 @@ namespace Nucleo.Movement
         bool OnRammed(int facing);
     }
 
+    /// <summary>A body the embestida dashes through (an enemy, a boss): the dash never ends inside one.</summary>
+    public interface IDashBody { }
+
     /// <summary>
     /// Runs the <see cref="GiantMotor"/> against the level (box sweeps in the x/y play plane), poses the
     /// <see cref="StoneGiant"/> procedurally from the motor state (walk cycle, jump, punch, charge, slam, landing) and
@@ -44,8 +47,15 @@ namespace Nucleo.Movement
         public event Action<Vector3> PunchConnected;
         /// <summary>Raised after every punch's hit frame, once all targets reacted: world point and whether anything did.</summary>
         public event Action<Vector3, bool> PunchResolved;
-        /// <summary>Raised when a ram starts, and when it breaks something.</summary>
-        public event Action RamStarted, RamBroke;
+        /// <summary>Raised when a ram (the embestida dash) starts, when it breaks something and when it ends.</summary>
+        public event Action RamStarted, RamBroke, RamEnded;
+        /// <summary>The embestida's invulnerability (the dash plus its grace, <see cref="GiantMotor.Dodging"/>): hits,
+        /// shoves and contact are ignored (ZoneGame.HurtPlayer).</summary>
+        public bool Dodging => Motor != null && Motor.Dodging;
+        /// <summary>The pose last drawn and the visible body's transform (the dash's after-images copy them).</summary>
+        public StoneGiant.GiantPose DrawnPose { get; private set; }
+        /// <summary>The visible body (StoneGiant), null before <see cref="Init"/>.</summary>
+        public Transform Visual => giant != null ? giant.transform : null;
         /// <summary>Raw motor events of each step (jump, landing, punch frame...), for sound.</summary>
         public event Action<GiantEvents> Stepped;
         /// <summary>Pisotón (pisoton.md § 3.4): called every frame of the plumb fall with the foot box under the body; the
@@ -258,6 +268,7 @@ namespace Nucleo.Movement
             InWater = water.HasValue;
             Motor.InDeepWater = InWater;
             Motor.WallDir = WallTouch();
+            Motor.InsideBody = Motor.Action == GiantAction.Ram && InsideBody();
             var inp = (ScriptInput ?? input).Read(Clock != null ? Clock() : clock);
             LastInput = inp;
             if ((InputLocked || MapHeld) && ScriptInput == null) inp = default;
@@ -335,6 +346,7 @@ namespace Nucleo.Movement
             if (ev != GiantEvents.None) Stepped?.Invoke(ev);
             if (ev.HasFlag(GiantEvents.PunchHitFrame)) { combat.HitFrame(); DoPunch(); }
             if (ev.HasFlag(GiantEvents.RamStarted)) RamStarted?.Invoke();
+            if (ev.HasFlag(GiantEvents.RamEnded)) RamEnded?.Invoke();
             if (ev.HasFlag(GiantEvents.Purify))
             {
                 lastCharge = Motor.Charge;
@@ -394,6 +406,17 @@ namespace Nucleo.Movement
             return 0;
         }
 
+        readonly Collider[] bodyHits = new Collider[16];
+        // The embestida passes through enemies and bosses (their bodies are triggers the movement ignores, the punch
+        // finds); this tells the motor the body overlaps one, so the dash does not end inside it.
+        bool InsideBody()
+        {
+            int n = Physics.OverlapBoxNonAlloc(Center, Half, bodyHits, Quaternion.identity, solid, QueryTriggerInteraction.Collide);
+            for (int k = 0; k < n; k++)
+                if (bodyHits[k] != null && bodyHits[k].isTrigger && bodyHits[k].GetComponentInParent<IDashBody>() != null) return true;
+            return false;
+        }
+
         bool OverGround(float dx) =>
             Physics.Raycast(transform.position + new Vector3(dx, 0.3f, 0f), Vector3.down, 0.5f, solid, Ig);
 
@@ -445,10 +468,13 @@ namespace Nucleo.Movement
             // free: the locomotion layers run (feet planted at the real speed): also under a strike, a ram and while
             // getting up from a rest (moving hurries the uncurl; the legs walk at once).
             bool free = (Motor.Action == GiantAction.Free || striking || Motor.Action == GiantAction.Ram) && !Dying && !Resting && SceneCurl < 0f && GatherCurl <= 0f && !Motor.Stomping;
+            // The dash is one held pose (the ram move, golem-anim.json powers): the locomotion sees no run (its cycle at
+            // dash speed would whirl the legs), so the feet stay under the body where the move puts them.
+            bool dashing = Motor.Action == GiantAction.Ram;
             var ai = new GolemAnimInput
             {
-                dt = dt, vx = Motor.Velocity.x, vy = Motor.Velocity.y, maxSpeed = config.maxSpeed, jumpSpeed = config.JumpSpeed,
-                scale = Mathf.Max(0.1f, visualScale), facing = Motor.Facing, grounded = Motor.Grounded, free = free, acting = striking,
+                dt = dt, vx = dashing ? 0f : Motor.Velocity.x, vy = dashing ? 0f : Motor.Velocity.y, maxSpeed = config.maxSpeed, jumpSpeed = config.JumpSpeed,
+                scale = Mathf.Max(0.1f, visualScale), facing = Motor.Facing, grounded = Motor.Grounded, free = free, acting = striking || dashing,
                 jumped = animJumped, anticipate = anticipate, landed = animLanded, landSpeed = Motor.LastLandingSpeed,
                 heavyLookSpeed = A.heavyLookSpeed, rise = Mathf.Max(0f, transform.position.y - launchY),
                 crouchTime = A.jumpCrouchTime, releaseTime = A.jumpReleaseTime,
@@ -522,7 +548,7 @@ namespace Nucleo.Movement
             if (Motor.Action != GiantAction.Climbing) { climbMove = 0f; climbInit = false; }
             climbW = Mathf.MoveTowards(climbW, Motor.Action == GiantAction.Climbing ? 1f : 0f, dt * 8f);
             // Pisotón (pisoton.md § 3.9): the stomp move (tuck, dive feet first, impact) is a pose, never a scale.
-            if (Motor.Stomping) snappy = true; // the whole fall lasts a few frames
+            if (Motor.Stomping || dashing) snappy = true; // the whole fall (and the whole dash) lasts a few frames
             if (SceneCurl >= 0f || (GatherCurl > 0f && !Resting))
             {
                 // A scene holds the curl (a seat half way: sitting up), or the core gathering.
@@ -580,7 +606,7 @@ namespace Nucleo.Movement
             giant.transform.localPosition = drawnAt = visualBase + new Vector3(climbShift.x * vs * fs * tw + wallOff + rest.SlideOffset / ls, (holdY - SinkDepth) / ls, climbShift.y * vs * tw);
             var drawn = shown;
             drawn.turn -= anim.TurnYaw; // the turnaround swing (already eased, not smoothed again)
-            giant.Apply(drawn);
+            giant.Apply(drawn); DrawnPose = drawn;
             giant.StepMoss(dt);
             float chargeGlow = Motor.Action == GiantAction.Charging ? 1f + AnimConfig.powers.chargeCore * Motor.Charge : 1f;
             DimCore((sink != null ? sink.Glow : 1f) * combat.Core * rest.Glow * chargeGlow);

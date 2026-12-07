@@ -67,8 +67,17 @@ namespace Nucleo.Gameplay
         /// <summary>Down + jump on a vine lets go: the giant drops straight down and cannot grab a vine again for this
         /// long (s), so the held down does not catch the same vine at once.</summary>
         public float vineDropRegrab = 0.35f;
-        /// <summary>Ram (embestida) speed (m/s), duration (s) and cooldown (s).</summary>
-        public float ramSpeed = 13f, ramTime = 0.3f, ramCooldown = 0.45f;
+        /// <summary>Embestida, the dash (Hollow Knight's model; roadmap 0o, design/prototipos/movimiento.md): top speed
+        /// (m/s) from the press frame, total duration (s, the tail included) and cooldown after it ends (s).</summary>
+        public float ramSpeed = 26f, ramTime = 0.26f, ramCooldown = 0.2f;
+        /// <summary>Embestida: the last <see cref="ramTail"/> s ease the speed down from ramSpeed to
+        /// <see cref="ramEndSpeed"/> (m/s), the speed it leaves the dash with.</summary>
+        public float ramTail = 0.06f, ramEndSpeed = 8f;
+        /// <summary>Embestida: invulnerable for the whole dash plus this grace after it (s).</summary>
+        public float ramGrace = 0.08f;
+        /// <summary>Embestida: if the dash would end inside an enemy's or a boss's body it carries on at full speed for at
+        /// most this long (s) to come out on the far side.</summary>
+        public float ramThroughMax = 0.2f;
         /// <summary>Pisotón (design/sistemas/pisoton.md § 4/§ 7): hang in the air (s), plumb drop speed (m/s), bounce
         /// speed without jump held (m/s), stomp-landing recovery (s, also scaled by heavyLandingLock vetas: Peso de
         /// piedra 0.10 → 0.15), foot box (m), contact grace after a bounce (s) and the minimum drop for the Peso de piedra
@@ -97,6 +106,19 @@ namespace Nucleo.Gameplay
         public float JumpSpeed => Gravity * timeToApex;
         /// <summary>Initial vertical speed of a wall jump (m/s): √(2·g·h).</summary>
         public float WallJumpSpeed => Mathf.Sqrt(2f * Gravity * Mathf.Max(0f, wallJumpHeight));
+        /// <summary>Embestida speed (m/s) at <paramref name="t"/> s into the dash: ramSpeed, then a linear ease to
+        /// ramEndSpeed over the last ramTail s.</summary>
+        public float RamSpeedAt(float t)
+        {
+            float tail = Mathf.Clamp(ramTail, 0f, ramTime), from = ramTime - tail;
+            if (t <= from || tail <= 0f) return ramSpeed;
+            return Mathf.Lerp(ramSpeed, Mathf.Min(ramEndSpeed, ramSpeed), Mathf.Clamp01((t - from) / tail));
+        }
+        /// <summary>Distance of a dash on open ground (m): ramSpeed·(ramTime − tail) + the tail's mean speed·tail.</summary>
+        public float RamDistance
+        {
+            get { float tail = Mathf.Clamp(ramTail, 0f, ramTime); return ramSpeed * (ramTime - tail) + 0.5f * (ramSpeed + Mathf.Min(ramEndSpeed, ramSpeed)) * tail; }
+        }
 
         /// <summary>Presentation timings of the procedural animation (the motor never reads them).</summary>
         public GiantAnimConfig anim = new();
@@ -146,6 +168,39 @@ namespace Nucleo.Gameplay
         public float heavyLookSpeed = 12f;
         /// <summary>Blink rate while invulnerable after a hit (blinks per second).</summary>
         public float hurtBlinkRate = 12f;
+        /// <summary>The embestida's look (after-images, streaks, dust, camera nudge).</summary>
+        public DashLookConfig dash = new();
+    }
+
+    /// <summary>
+    /// The look of the embestida dash (roadmap 0o; the <c>anim.dash</c> block of giant-motor.json; World/DashTrail.cs).
+    /// Purely visual. After-images are copies of the golem's own body in its pose, left along the path and stepping
+    /// through flat colour ramps (amber, then stone) while the toon shader's ordered dither eats them: pixel art, never
+    /// a soft fade or a round halo.
+    /// </summary>
+    [Serializable]
+    public sealed class DashLookConfig
+    {
+        /// <summary>World distance between two after-images (m) and how many can be alive at once.</summary>
+        public float ghostSpacing = 1.6f; public int ghostMax = 6;
+        /// <summary>Seconds each after-image holds each step of <see cref="ghostRamps"/>/<see cref="ghostCoverage"/>.</summary>
+        public float ghostStep = 0.06f;
+        /// <summary>Per step: the toon ramp "shadow,mid,light,high" (hex) and the share of pixels drawn (the toon
+        /// dither; below 1 the composite edge-lights every kept pixel and the copy turns into a pale haze, so the
+        /// shipped steps are solid and fade by colour: amber, then deep amber, then gone).</summary>
+        public string[] ghostRamps = { "8a4a2a,d97a3e,f5b45c,f5b45c", "5a2e22,8a4a2a,d97a3e,d97a3e" };
+        public float[] ghostCoverage = { 1f, 1f };
+        /// <summary>Depth of the after-images behind the play plane (m): the golem always draws over them.</summary>
+        public float ghostDepth = 0.6f;
+        /// <summary>Speed streaks: how many at the start, one more every <see cref="streakEvery"/> s of the dash, their
+        /// length range (m), life (s) and colours (hex). Thickness is one or two low-res pixels.</summary>
+        public int streaksAtStart = 5; public float streakEvery = 0.03f;
+        public float streakMin = 0.6f, streakMax = 1.8f, streakLife = 0.16f;
+        public string[] streakColors = { "fffbe3", "f2d27a", "a99f8f" };
+        /// <summary>Camera nudge along the dash (m) and its length (s); a small shake on the start.</summary>
+        public float nudge = 0.35f, nudgeTime = 0.22f, shake = 0.06f;
+        /// <summary>Dust kicked back at the start (Fx scale) and the skid puff at the end on the ground.</summary>
+        public float startDust = 0.45f, endDust = 0.5f;
     }
 
     /// <summary>One frame of player intent.</summary>
@@ -182,7 +237,7 @@ namespace Nucleo.Gameplay
 
     /// <summary>Events of one step, for presentation and world effects.</summary>
     [Flags]
-    public enum GiantEvents { None = 0, Jumped = 1, Landed = 2, HeavyLanded = 4, PunchHitFrame = 8, Purify = 16, RamStarted = 32, StompStarted = 64, StompFell = 128, StompLanded = 256, WallJumped = 512 }
+    public enum GiantEvents { None = 0, Jumped = 1, Landed = 2, HeavyLanded = 4, PunchHitFrame = 8, Purify = 16, RamStarted = 32, StompStarted = 64, StompFell = 128, StompLanded = 256, WallJumped = 512, RamEnded = 1024 }
 
     /// <summary>
     /// Pure movement logic of the giant (no Unity scene access): velocity, jump with coyote/buffer/cut, punch and
@@ -238,6 +293,15 @@ namespace Nucleo.Gameplay
         /// <summary>Remaining contact grace after a stomp bounce (s): what was just stomped does not hurt.</summary>
         public float StompGrace { get; private set; }
         bool launched;
+        /// <summary>Set by the caller before each step: during a dash the body overlaps an enemy's or a boss's body, so
+        /// the dash does not end there (<see cref="GiantMotorConfig.ramThroughMax"/>).</summary>
+        public bool InsideBody;
+        /// <summary>True while the embestida makes the giant invulnerable: the whole dash plus
+        /// <see cref="GiantMotorConfig.ramGrace"/>. Damage, shoves and contact are ignored meanwhile.</summary>
+        public bool Dodging => Action == GiantAction.Ram || dodgeT > 0f;
+        /// <summary>True once a dash was started in the air; landing, a wall, a vine or a bounce give it back.</summary>
+        public bool AirRamUsed { get; private set; }
+        float dodgeT; bool ramBlocked;
 
         float coyote, buffer, punchBuf, ramCooldown, hurtT, vineDropT;
         bool jumpCut, rising;
@@ -254,7 +318,7 @@ namespace Nucleo.Gameplay
         /// <summary>Velocity was blocked by a wall or ceiling; the caller zeroes the blocked axis through this.</summary>
         public void Block(bool horizontal, bool vertical)
         {
-            if (horizontal) Velocity.x = 0f;
+            if (horizontal) { Velocity.x = 0f; if (Action == GiantAction.Ram) ramBlocked = true; }
             if (vertical && Velocity.y > 0f) Velocity.y = 0f;
         }
 
@@ -286,7 +350,7 @@ namespace Nucleo.Gameplay
                 }
             }
             Grounded = groundedNow;
-            if (Grounded) { coyote = c.coyoteTime; jumpCut = false; rising = false; if (Velocity.y < 0f) Velocity.y = 0f; }
+            if (Grounded) { coyote = c.coyoteTime; jumpCut = false; rising = false; if (Velocity.y < 0f) Velocity.y = 0f; AirRamUsed = false; }
             else coyote -= dt;
 
             if (input.jumpPressed) buffer = c.jumpBuffer; else buffer -= dt;
@@ -294,7 +358,7 @@ namespace Nucleo.Gameplay
             hurtT -= dt;
 
             ActionTime += dt;
-            ramCooldown -= dt; vineDropT -= dt;
+            ramCooldown -= dt; vineDropT -= dt; dodgeT -= dt;
             wallLockT -= dt;
             ev |= UpdateAction(input, dt);
 
@@ -305,10 +369,11 @@ namespace Nucleo.Gameplay
                 StompDrop += c.stompSpeed * dt;
                 return ev;
             }
-            if (Action == GiantAction.Climbing) return ev | StepClimb(input);
+            if (Action == GiantAction.Climbing) { AirRamUsed = false; return ev | StepClimb(input); }
             if (Action == GiantAction.Ram)
             {
-                Velocity = new Vector2(Facing * c.ramSpeed, 0f);
+                // horizontal, no gravity; inside a body past the nominal time it keeps full speed to come out
+                Velocity = new Vector2(Facing * (InsideBody ? c.ramSpeed : c.RamSpeedAt(ActionTime)), 0f);
                 return ev;
             }
 
@@ -324,7 +389,7 @@ namespace Nucleo.Gameplay
             bool pushedOff = wallLockT > 0f; // just wall-jumped: the push away carries, input waits
             if (hurtT <= 0f && !pushedOff) Velocity.x = Mathf.MoveTowards(Velocity.x, want, rate * dt); // knocked back: the throw carries
             if (!locked && !punching && hurtT <= 0f && !pushedOff && Mathf.Abs(input.move) > 0.2f) Facing = input.move > 0 ? 1 : -1;
-            if (WallSliding) Facing = -WallDir; // back to the wall, like a clinging climber
+            if (WallSliding) { Facing = -WallDir; AirRamUsed = false; } // back to the wall, like a clinging climber
 
             // Jump.
             if (Action == GiantAction.Free && buffer > 0f && coyote > 0f)
@@ -356,11 +421,7 @@ namespace Nucleo.Gameplay
             switch (Action)
             {
                 case GiantAction.Free:
-                    if (input.ramPressed && Has(GiantAbilities.Ram) && ramCooldown <= 0f)
-                    {
-                        if (Mathf.Abs(input.move) > 0.2f) Facing = input.move > 0 ? 1 : -1;
-                        SetAction(GiantAction.Ram); ev |= GiantEvents.RamStarted;
-                    }
+                    if (CanRam(input)) ev |= StartRam(input);
                     // down + punch in the air is the stomp even beside a vine (pisoton.md 3.2: only an actual climb blocks it)
                     else if ((input.punchPressed || punchBuf > 0f) && CanStomp(input)) ev |= StartStomp();
                     else if (TouchingVine && vineDropT <= 0f && Has(GiantAbilities.Climb) && (input.vertical > 0.5f || (!Grounded && input.vertical < -0.5f)))
@@ -369,11 +430,13 @@ namespace Nucleo.Gameplay
                     else if (input.chargeHeld && Grounded && Has(GiantAbilities.Purify)) { SetAction(GiantAction.Charging); Charge = 0f; }
                     break;
                 case GiantAction.Ram:
-                    if (ActionTime >= c.ramTime)
+                    // never ends inside a body (carried on, capped), unless a wall holds it there
+                    if (ActionTime >= c.ramTime && (!InsideBody || ramBlocked || ActionTime >= c.ramTime + c.ramThroughMax))
                     {
                         SetAction(GiantAction.Free);
-                        Velocity = new Vector2(Facing * c.maxSpeed, 0f);
-                        ramCooldown = c.ramCooldown;
+                        Velocity = new Vector2(Facing * Mathf.Min(c.ramEndSpeed, c.ramSpeed), 0f);
+                        ramCooldown = c.ramCooldown; dodgeT = c.ramGrace;
+                        ev |= GiantEvents.RamEnded;
                     }
                     break;
                 case GiantAction.Climbing:
@@ -385,8 +448,9 @@ namespace Nucleo.Gameplay
                     if (ActionTime >= c.punchActive) SetAction(GiantAction.PunchRecover);
                     break;
                 case GiantAction.PunchRecover:
-                    // Cancellable: the next punch chains at once, a jump leaves it (the jump itself runs below).
-                    if (punchBuf > 0f && CanStomp(input)) ev |= StartStomp();
+                    // Cancellable: the next punch chains at once, a jump leaves it (the jump itself runs below), a dash too.
+                    if (CanRam(input)) ev |= StartRam(input);
+                    else if (punchBuf > 0f && CanStomp(input)) ev |= StartStomp();
                     else if (punchBuf > 0f) StartPunch(input);
                     else if (buffer > 0f || ActionTime >= c.punchRecover) SetAction(GiantAction.Free);
                     break;
@@ -408,12 +472,14 @@ namespace Nucleo.Gameplay
                 case GiantAction.StompFall:
                     break; // ends on contact: the ground (above), StompBounce, or StompEnd
                 case GiantAction.StompLand:
-                    // Cancellable like the heavy landing: a punch chains, a jump leaves it.
-                    if (punchBuf > 0f) StartPunch(input);
+                    // Cancellable like the heavy landing: a punch chains, a jump or a dash leaves it.
+                    if (CanRam(input)) ev |= StartRam(input);
+                    else if (punchBuf > 0f) StartPunch(input);
                     else if (buffer > 0f || ActionTime >= c.stompLandRecover - 1e-5f) SetAction(GiantAction.Free);
                     break;
                 case GiantAction.HeavyLanding:
-                    if (punchBuf > 0f) StartPunch(input);
+                    if (CanRam(input)) ev |= StartRam(input);
+                    else if (punchBuf > 0f) StartPunch(input);
                     else if (buffer > 0f || ActionTime >= c.heavyLandingLock) SetAction(GiantAction.Free);
                     break;
             }
@@ -450,6 +516,19 @@ namespace Nucleo.Gameplay
 
         bool Has(GiantAbilities a) => (Abilities & a) == a;
 
+        // Embestida (the dash): with the key, off cooldown, not reeling from a hit; in the air once per airtime.
+        bool CanRam(GiantInput input) => input.ramPressed && Has(GiantAbilities.Ram) && ramCooldown <= 0f && hurtT <= 0f && (Grounded || !AirRamUsed);
+
+        GiantEvents StartRam(GiantInput input)
+        {
+            if (Mathf.Abs(input.move) > 0.2f) Facing = input.move > 0 ? 1 : -1;
+            if (!Grounded) AirRamUsed = true;
+            punchBuf = 0f; rising = false; jumpCut = false; ramBlocked = false; WallSliding = false;
+            SetAction(GiantAction.Ram);
+            Velocity = new Vector2(Facing * c.ramSpeed, 0f); // full speed on the press frame: no wind-up
+            return GiantEvents.RamStarted;
+        }
+
         // Pisotón (pisoton.md § 3.2): down + punch in the air with the key; never on a vine, ramming, charging, stunned or
         // in deep water (those states never reach the Free/PunchRecover branches that call this, except the stun).
         bool CanStomp(GiantInput input) => !Grounded && input.vertical <= -0.5f && Has(GiantAbilities.Stomp) && hurtT <= 0f && !InDeepWater;
@@ -469,7 +548,7 @@ namespace Nucleo.Gameplay
             SetAction(GiantAction.Free);
             Velocity = new Vector2(0f, (jumpHeld ? c.JumpSpeed : c.stompBounceSpeed) * c.stompBounceMult);
             Grounded = false; rising = false; jumpCut = false; coyote = 0f; buffer = 0f; punchBuf = 0f;
-            StompGrace = c.stompGrace; launched = true;
+            StompGrace = c.stompGrace; launched = true; AirRamUsed = false; // a pogo gives the air dash back (HK)
         }
 
         /// <summary>The stomp ends without a landing (a mushroom launch, deep water): back to free.</summary>
@@ -513,7 +592,7 @@ namespace Nucleo.Gameplay
         public void Bounce()
         {
             Velocity.y = Mathf.Sqrt(2f * c.Gravity * c.bounceHeight);
-            Grounded = false; rising = false; jumpCut = false; coyote = 0f; buffer = 0f;
+            Grounded = false; rising = false; jumpCut = false; coyote = 0f; buffer = 0f; AirRamUsed = false;
         }
 
         /// <summary>A small hop off an enemy it landed on (the beetle): up at <paramref name="speed"/> m/s, no jump cut.</summary>

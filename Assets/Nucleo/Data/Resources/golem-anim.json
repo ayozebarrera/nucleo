@@ -977,43 +977,62 @@
   {
    "name": "ramDrive",
    "frontHand": {
-    "x": 0.35,
-    "y": 1.0
+    "x": 0.15,
+    "y": 0.75
    },
    "backHand": {
-    "x": 0.25,
-    "y": 0.85
+    "x": -1.45,
+    "y": 0.7
    },
-   "frontHandZ": 0.1,
-   "backHandZ": -0.1,
-   "lean": -34,
-   "crouch": -0.14,
-   "twist": 16,
-   "headPitch": 10,
+   "frontHandZ": 0.15,
+   "backHandZ": -0.15,
+   "lean": -40,
+   "crouch": -0.2,
+   "twist": 10,
+   "headPitch": -12,
    "frontShoulder": {
-    "x": 0.16,
-    "y": -0.04
-   }
+    "x": 0.2,
+    "y": -0.06
+   },
+   "backShoulder": {
+    "x": -0.1,
+    "y": 0.04
+   },
+   "nearFoot": {
+    "x": -0.6,
+    "y": 0.3
+   },
+   "nearToe": 40,
+   "farFoot": {
+    "x": 0.35,
+    "y": 0.0
+   },
+   "farToe": -15
   },
   {
    "name": "ramStop",
    "frontHand": {
-    "x": 0.1,
-    "y": 0.55
+    "x": 0.45,
+    "y": 0.65
    },
    "backHand": {
-    "x": 0.1,
-    "y": 0.5
+    "x": 0.25,
+    "y": 0.9
    },
-   "lean": 12,
-   "crouch": -0.1,
-   "twist": -4,
-   "headPitch": -4,
+   "lean": 18,
+   "crouch": -0.25,
+   "twist": -6,
+   "headPitch": -2,
    "nearFoot": {
-    "x": 0.16,
-    "y": 0
+    "x": 0.45,
+    "y": 0.0
    },
-   "nearToe": -10
+   "nearToe": -20,
+   "farFoot": {
+    "x": -0.3,
+    "y": 0.05
+   },
+   "farToe": 12
   },
   {
    "name": "throwRelease",
@@ -1765,22 +1784,22 @@
      "ease": "out"
     },
     {
-     "t": 0.05,
+     "t": 0.03,
      "pose": "ramDrive",
      "ease": "out"
     },
     {
-     "t": 0.12,
+     "t": 0.05,
      "pose": "ramDrive",
      "ease": "linear"
     },
     {
-     "t": 0.26,
+     "t": 0.13,
      "pose": "ramStop",
      "ease": "out"
     },
     {
-     "t": 0.46,
+     "t": 0.32,
      "pose": "",
      "ease": "inOut"
     }
@@ -2223,7 +2242,7 @@
   "chargeCore": 0.8,
   "slam": "slam",
   "ram": "ram",
-  "ramHold": 0.12,
+  "ramHold": 0.05,
   "throwAhead": "throwAhead",
   "throwUp": "throwUp",
   "stomp": "stomp",

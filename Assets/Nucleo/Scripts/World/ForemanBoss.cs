@@ -721,6 +721,7 @@ namespace Nucleo.World
         void ShoveContact()
         {
             if (shoveDone || !ForemanRules.Touches(brain.ShoveX, floorY, cfg.shoveReach, cfg.shoveHeight, HeroRect())) return;
+            if (game.Giant != null && game.Giant.Dodging) return; // dashed through (embestida i-frames): not shoved
             shoveDone = true;
             var giant = game.Giant;
             if (giant == null) return;

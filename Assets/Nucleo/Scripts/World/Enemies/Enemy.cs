@@ -31,7 +31,7 @@ namespace Nucleo.World.Enemies
     /// Cost per enemy: 1 draw call per source material + 1 per growth (crystal/thorn); + 1 hull draw call per material
     /// only during a telegraph.
     /// </summary>
-    public abstract class Enemy : RoomEntity, IPunchable
+    public abstract class Enemy : RoomEntity, IPunchable, IDashBody
     {
         /// <summary>Corruption motes of the defeat burst.</summary>
         public static readonly Color[] CorruptMotes =

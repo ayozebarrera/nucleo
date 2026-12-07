@@ -27,7 +27,7 @@
     {
       "key": "FUERZA",
       "name": "Embestida",
-      "description": "La guardiana del bosque te deja su fuerza. Rompe las paredes reforzadas con grietas ámbar: embistes hacia donde miras.",
+      "description": "La guardiana del bosque te deja su fuerza. Embistes como un rayo hacia donde miras, también en el aire: atraviesas enemigos y ataques sin daño y rompes las paredes reforzadas con grietas ámbar.",
       "control": "{ram}",
       "controlPad": "{ram}",
       "action": "embestir"
