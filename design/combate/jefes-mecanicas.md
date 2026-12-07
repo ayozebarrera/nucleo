@@ -284,11 +284,11 @@ Diseño del desarrollador. El salto en arco (`DiveLeap`, `ClearGround`, sus avis
    propio `tell_serpiente_cross` (un trazo vidrioso que corre con tics de cristal cada vez más juntos y una nota de
    litófono que tiembla hasta que llega; `gen_criaturas.py`).
 3. **Cruza en línea recta** a `crossSpeed` 28 m/s, la cabeza delante y el cuerpo detrás por la misma línea, a
-   `crossAbove` 0,7 m sobre el techo de la plataforma del gólem (fijada al empezar el aviso), de fuera de la pantalla a
+   `crossAbove` 0,5 m sobre el techo de la plataforma del gólem (fijada al empezar el aviso), de fuera de la pantalla a
    fuera de la pantalla (cola incluida). Pasa por delante de las rocas (`crossZ` −1,6) para que la línea nunca parezca
    atravesar los otros escalones. Al salir vuelve bajo el agua junto a la plataforma del gólem y **descansa en su
    borde** (la ventana de siempre, `restTime` 2 s).
-4. **El jugador decide:** saltar por encima (con buen tiempo: ventana de salto de ≥ 0,075 s quieto, más corriendo hacia
+4. **El jugador decide:** saltar por encima (con buen tiempo: ventana de salto de ≥ 0,1 s quieto, más corriendo hacia
    ella), dejarse caer de la plataforma, atravesarla con el esquive (invulnerable), o **esperarla y pegarle en la cabeza**
    al pasar → derribo → aturdida ×2 (cae al borde más cercano o al agua, como siempre). La cabeza destella y suena
    `serpiente_head_cue` cuando está a `crossCueReach` 7 m del gólem. Para pegarle de frente a esa velocidad la cabeza

@@ -896,7 +896,7 @@ namespace Nucleo.Tests
                 int clear = 0;
                 for (float t0 = 0f; t0 < b.CrossTime; t0 += 1f / 120f)
                     if (!CrossTouches(c, b, t => new Vector2(feet.x, feet.y + Rise(t - t0)))) clear++;
-                Assert.GreaterOrEqual(clear / 120f, 0.075f, $"golem at {feet}: a timed jump clears the crossing (window {clear / 120f:F3} s)");
+                Assert.GreaterOrEqual(clear / 120f, 0.1f, $"golem at {feet}: a timed jump clears the crossing (window {clear / 120f:F3} s)");
             }
         }
 

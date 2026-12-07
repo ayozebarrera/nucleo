@@ -46,7 +46,7 @@ namespace Nucleo.Gameplay
         /// and the height of the line's centre over the top of the golem's platform (m). With the shipped body
         /// (contact boxes x <see cref="crossHitScale"/>) a grounded golem on that platform is hit, a timed jump (2.3 m)
         /// clears it, and a golem on the next ledge down (2 m lower, 2.3 m tall) is under it.</summary>
-        public float crossTelegraph = 1.5f, crossSpeed = 28f, crossAbove = 0.7f;
+        public float crossTelegraph = 1.5f, crossSpeed = 28f, crossAbove = 0.5f;
         /// <summary>Half the width of the screen (m) and how far past its edge (m) the line starts and ends: she comes in
         /// from off-screen and leaves it. The screen is centred on the golem, held inside the arena.</summary>
         public float crossScreenHalf = 13.5f, crossOffscreen = 3f;
