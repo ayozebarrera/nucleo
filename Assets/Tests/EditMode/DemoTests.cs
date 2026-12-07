@@ -122,6 +122,14 @@ namespace Nucleo.Tests
         }
 
         [Test]
+        public void Ships_OnlyPrologueGrietaAndBosque()
+        {
+            var c = Cfg;
+            var shipped = AllZones().Where(z => Demo.Ships(c, z.zone)).Select(z => z.zone.biome).OrderBy(b => b).ToArray();
+            CollectionAssert.AreEqual(new[] { "bosque", "grieta", "pueblo" }, shipped);
+        }
+
+        [Test]
         public void DemoSet_IsPrologueGrietaAndTheCutRoom()
         {
             var c = Cfg;
@@ -206,7 +214,11 @@ namespace Nucleo.Tests
         public void DemoFolder_IsBesideTheFullGames()
         {
             string full = "/Users/x/Library/Application Support/Capua Studios/Heart of Tellur";
-            Assert.AreEqual("/Users/x/Library/Application Support/Capua Studios/Heart of Tellur Demo", SaveFolderMigration.OldFolder(full, Demo.ProductName));
+            CollectionAssert.Contains(Demo.DemoFolders(full), "/Users/x/Library/Application Support/Capua Studios/Heart of Tellur Demo");
+            // macOS names the folder by bundle identifier
+            string mac = "/Users/x/Library/Application Support/com.capuastudios.nucleo";
+            CollectionAssert.Contains(Demo.DemoFolders(mac), "/Users/x/Library/Application Support/com.capuastudios.nucleo.demo");
+            CollectionAssert.DoesNotContain(Demo.DemoFolders(mac), mac);
         }
 
         // ------------------------------------------------------------------ achievements, music, text

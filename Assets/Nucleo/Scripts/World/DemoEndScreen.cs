@@ -72,7 +72,7 @@ namespace Nucleo.World
             float logoH = Mathf.Ceil(TitleLogo.InkHeight(LogoWidth));
             float block = logoH + 14 + 24 + 10 + 14 + 22 + ItemCount * (ItemH + ItemGap);
             float top = Mathf.Round((H - block) / 2f) - 6;
-            TitleLogo.Draw(Mathf.Round(W / 2f), top + logoH / 2f, LogoWidth, t, false, k, bed: false);
+            TitleLogo.Draw(Mathf.Round(W / 2f), top + logoH / 2f, LogoWidth, t, false, k); // with its dark bed: it reads over the lit forest
 
             float y = top + logoH + 14;
             string thanks = Loc.T("ui.demo.thanks");

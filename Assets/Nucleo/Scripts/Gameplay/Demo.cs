@@ -63,6 +63,9 @@ namespace Nucleo.Gameplay
         public const string Define = "NUCLEO_DEMO";
         /// <summary>The demo's product name: its data folder is "…/Capua Studios/Heart of Tellur Demo", beside the full game's.</summary>
         public const string ProductName = "Heart of Tellur Demo";
+        /// <summary>The demo's bundle identifier. On macOS the data folder is named by it
+        /// ("~/Library/Application Support/com.capuastudios.nucleo.demo"); on Windows by company and product.</summary>
+        public const string Identifier = "com.capuastudios.nucleo.demo";
         /// <summary>A flag set in the save when the closing screen was reached (harmless in the full game).</summary>
         public const string EndFlag = "demo:fin";
         /// <summary>Written in the full game's folder once the demo's files were looked at (import happens once).</summary>
@@ -86,6 +89,10 @@ namespace Nucleo.Gameplay
 
         /// <summary>True if room <paramref name="room"/> of zone <paramref name="zone"/> ships.</summary>
         public static bool KeepsRoom(DemoConfig c, string zone, string room) => KeepsZone(c, zone) || (c != null && Array.IndexOf(c.keepRooms, room) >= 0);
+
+        /// <summary>True if any room of <paramref name="z"/> ships (its biome file goes in).</summary>
+        public static bool Ships(DemoConfig c, ZoneDef z) =>
+            z != null && (KeepsZone(c, z.zone) || (z.rooms != null && Array.Exists(z.rooms, r => r != null && KeepsRoom(c, z.zone, r.id))));
 
         /// <summary>True if the music clip <paramref name="name"/> ships (only the music folder is filtered).</summary>
         public static bool KeepsMusic(DemoConfig c, string name) => c != null && Array.IndexOf(c.music, name) >= 0;
@@ -149,6 +156,19 @@ namespace Nucleo.Gameplay
                 else if (c == '}' && --depth == 0) return i;
             }
             return -1;
+        }
+
+        /// <summary>The demo's data folders that may sit beside the full game's <paramref name="current"/>: by product name
+        /// (Windows, "…/Capua Studios/Heart of Tellur Demo") and by bundle identifier (macOS). Never the folder itself.</summary>
+        public static List<string> DemoFolders(string current)
+        {
+            var list = new List<string>();
+            foreach (var name in new[] { ProductName, Identifier })
+            {
+                string f = SaveFolderMigration.OldFolder(current, name);
+                if (f != null && !list.Contains(f)) list.Add(f);
+            }
+            return list;
         }
 
         /// <summary>

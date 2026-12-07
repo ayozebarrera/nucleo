@@ -126,15 +126,15 @@ namespace Nucleo.World
 
         /// <summary>
         /// The full game only: once, copies the free demo's saves (when the full game has none), achievements profile and
-        /// settings (when absent) from "…/Heart of Tellur Demo" beside this folder (<see cref="Demo.ImportFiles"/>). The
+        /// settings (when absent) from the demo's folder beside this one (<see cref="Demo.DemoFolders"/>) (<see cref="Demo.ImportFiles"/>). The
         /// demo's files are never changed. Safe to call at every start.
         /// </summary>
         static void ImportDemoFolder()
         {
             try
             {
-                string cur = Application.persistentDataPath, demo = SaveFolderMigration.OldFolder(cur, Demo.ProductName);
-                if (demo == null || !Directory.Exists(demo)) return;
+                string cur = Application.persistentDataPath, demo = Demo.DemoFolders(cur).Find(Directory.Exists);
+                if (demo == null) return;
                 Directory.CreateDirectory(cur);
                 var names = new List<string>(); var demoNames = new List<string>();
                 foreach (var f in Directory.GetFiles(cur)) names.Add(Path.GetFileName(f));

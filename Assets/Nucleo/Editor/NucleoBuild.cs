@@ -57,6 +57,7 @@ namespace Nucleo.EditorTools
             for (int i = 0; i < wavs.Length; i++) ap.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(wavs[i]);
             Debug.Log($"[NucleoBuild] audio clips {wavs.Length}");
             var bios = AssetDatabase.FindAssets("t:TextAsset", new[] { "Assets/Nucleo/Data/Biomes" }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p).ToArray();
+            if (demo != null) bios = bios.Where(p => DemoBiomes(demo).Contains(Path.GetFileNameWithoutExtension(p))).ToArray(); // only the shipped zones' looks
             var bp = so.FindProperty("biomeFiles"); bp.arraySize = bios.Length;
             for (int i = 0; i < bios.Length; i++) bp.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(bios[i]);
             Debug.Log($"[NucleoBuild] biomes {bios.Length}");
@@ -146,6 +147,18 @@ namespace Nucleo.EditorTools
             return keep.ToArray();
         }
 
+        /// <summary>The biomes of the zones the demo ships (whole or cut down).</summary>
+        static System.Collections.Generic.HashSet<string> DemoBiomes(DemoConfig demo)
+        {
+            var set = new System.Collections.Generic.HashSet<string>();
+            foreach (var p in Directory.GetFiles("Assets/Nucleo/Data/Zones", "*.json"))
+            {
+                var z = JsonUtility.FromJson<ZoneDef>(File.ReadAllText(p));
+                if (Demo.Ships(demo, z)) set.Add(z.biome);
+            }
+            return set;
+        }
+
         static bool DemoArg => Array.IndexOf(Environment.GetCommandLineArgs(), "-nucleoDemo") >= 0;
 
         /// <summary>The demo's data, or null for the full game (no <c>-nucleoDemo</c>).</summary>
@@ -155,7 +168,7 @@ namespace Nucleo.EditorTools
         static void ApplyDemoSettings()
         {
             PlayerSettings.productName = Demo.ProductName;
-            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.capuastudios.nucleo.demo");
+            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, Demo.Identifier);
         }
 
         /// <summary>After a demo build: the project's settings back to the full game, the cut zone files gone.</summary>
