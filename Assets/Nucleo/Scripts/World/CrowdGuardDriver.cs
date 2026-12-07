@@ -45,9 +45,7 @@ namespace Nucleo.World
         /// the side it came from, the rebound sound (<c>crowd.deflectSound</c>) and a small shake; no damage.</summary>
         public void Clang(float bossX, float y, int punchFacing, string why)
         {
-            game.Fx.Play("hit-spark", new Vector3(bossX - punchFacing * bodyHalf * 1.1f, y, 0f), 1.2f, punchFacing < 0, -1.3f);
-            Sfx(Guard.Config.deflectSound, Guard.Config.deflectVolume, bossX, y);
-            game.Shake(0.04f);
+            game.BlowDeflected(new Vector3(bossX - punchFacing * bodyHalf * 1.1f, y, 0f), punchFacing, game.StompHitResolving); // roadmap 0m: a miss
             Debug.Log($"[{tag}] deflect ({why})");
         }
 

@@ -116,6 +116,16 @@ namespace Nucleo.World
             }
         }
 
+        /// <summary>Plays <paramref name="name"/> in material <paramref name="material"/>'s colours and bits instead of the
+        /// zone's (a boss deflect's cold spark: "rebote"; the serpent's crystal chips: "cristal").</summary>
+        public void PlayIn(string material, string name, Vector3 at, float scale = 1f, bool flip = false, float z = -1.0f)
+        {
+            var keep = Zone;
+            Zone = Materials.Material(material) ?? keep;
+            try { Play(name, at, scale, flip, z); }
+            finally { Zone = keep; }
+        }
+
         /// <summary>Throws bits of <paramref name="defs"/> at <paramref name="at"/> (world, its z kept): see
         /// <see cref="FxBits.Spawn"/>. Under the water nothing (the bubbles and silt stand in).</summary>
         public FxBits Bits(FxBitsDef[] defs, Vector3 at, Vector2 extents, float amount = 1f, float power = 1f, float away = 0f,

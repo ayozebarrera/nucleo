@@ -320,7 +320,7 @@ namespace Nucleo.World
         {
             if (Time.frameCount == punchFrame) return punchResult; // a punch overlapping several pieces counts once
             punchFrame = Time.frameCount;
-            punchResult = ResolvePunch(new Bounds(new Vector3(from.x, from.y, 0f), new Vector3(1.4f, 1.8f, 4f)), punchFacing) != BossBlow.None;
+            punchResult = ResolvePunch(new Bounds(new Vector3(from.x, from.y, 0f), new Vector3(1.4f, 1.8f, 4f)), punchFacing) == BossBlow.Hit; // plates: a miss
             return punchResult;
         }
 
@@ -331,7 +331,7 @@ namespace Nucleo.World
             if (Time.frameCount == punchFrame) return punchResult ? BossBlow.Hit : BossBlow.None;
             punchFrame = Time.frameCount;
             var r = ResolvePunch(new Bounds(new Vector3(foot.center.x, foot.center.y, 0f), new Vector3(foot.size.x, foot.size.y, 4f)), facing);
-            punchResult = r != BossBlow.None;
+            punchResult = r == BossBlow.Hit;
             return r;
         }
 
@@ -349,6 +349,9 @@ namespace Nucleo.World
                 flash = 0.12f;
                 headVel += new Vector2(punchFacing * 3f, 0.5f);
                 game.Fx.Play("punch-hit", HeadBounds.center, 1f, punchFacing < 0, -1.3f);
+                // the weak point answers (roadmap 0m): crystal chips off the skull and a dry crack, unlike the plates' clang
+                game.Fx.PlayIn("cristal", "hit-spark", HeadBounds.center + Vector3.up * 0.2f, 1.3f, punchFacing > 0, -1.35f);
+                Sfx("crystal_head_hit", 0.8f);
                 if (down)
                 {
                     // the punish on a downed head: crystal chips fly, a heavier thud
@@ -370,9 +373,9 @@ namespace Nucleo.World
                 float dd = (cp - box.center).sqrMagnitude;
                 if (dd < best) { best = dd; at = cp; }
             }
-            game.Fx.Play("hit-spark", new Vector3(at.x, at.y, 0f), 0.9f, false, -1.3f);
-            Sfx("deep_reject", 0.35f);
-            game.Shake(0.05f);
+            // the crystal armour: a miss (roadmap 0m), the plates flash cold
+            plateFlash = PlateFlashTime;
+            game.BlowDeflected(new Vector3(at.x, at.y, 0f), punchFacing, ZoneGame.Current != null && ZoneGame.Current.StompHitResolving);
             Debug.Log($"[Serpent] deflect (crystal plates) t={Time.time:F2}");
             return BossBlow.Deflected;
         }
@@ -502,7 +505,7 @@ namespace Nucleo.World
             if (passes != null) { UpdatePasser(Time.deltaTime); return; } // behind the lake window's glass (CrystalSerpent.Passer.cs)
             if (game == null || brain == null || corpse) return;
             float dt = Time.deltaTime;
-            life += dt; flash -= dt; cueT -= dt;
+            life += dt; flash -= dt; plateFlash -= dt; cueT -= dt;
             if (defeatT >= 0f) { UpdateDefeat(dt); return; }
             // "hit me now" (roadmap 0m): when the leaping head rises high enough to be knocked down, it flashes the three
             // turquoise steps of the crystal and chimes, once per leap
@@ -740,10 +743,11 @@ namespace Nucleo.World
                 eye.SetColor("_Emission", c * 1.4f);
                 stone.SetColor("_Emission", c * 0.35f);
             }
+            if (plateFlash > 0f) plate.SetColor("_Emission", NucleoPalette.Hex("c9d8ff") * (plateFlash / PlateFlashTime) * 1.1f);
         }
 
-        float cueT; bool wasAirborne;
-        const float CueTime = 0.36f;
+        float plateFlash, cueT; bool wasAirborne;
+        const float PlateFlashTime = 0.15f, CueTime = 0.36f;
         static readonly string[] CueSteps = { "4fd0c4", "a6eedf", "e8fff8" };
 
         // ------------------------------------------------------------------ shards

@@ -343,7 +343,7 @@ namespace Nucleo.World
         {
             if (Time.frameCount == punchFrame) return punchResult;
             punchFrame = Time.frameCount;
-            punchResult = ResolvePunch(punchFacing) != BossBlow.None;
+            punchResult = ResolvePunch(punchFacing) == BossBlow.Hit; // a deflect is a miss: no hitstop (roadmap 0m)
             return punchResult;
         }
 
@@ -353,7 +353,7 @@ namespace Nucleo.World
             if (Time.frameCount == punchFrame) return punchResult ? BossBlow.Hit : BossBlow.None;
             punchFrame = Time.frameCount;
             var r = ResolvePunch(facing);
-            punchResult = r != BossBlow.None;
+            punchResult = r == BossBlow.Hit;
             return r;
         }
 

@@ -562,19 +562,17 @@ namespace Nucleo.World
         bool ResolvePunch(Vector3 from, int punchFacing)
         {
             if (Defeated || brain == null) return false;
-            if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return true;
-            if (brain.Deflects) { crowd?.Clang(brain.X, floorY + cfg.height * 0.45f, punchFacing, brain.IsShifting ? "phase shift" : "composed"); shieldFlash = 0.15f; return true; }
+            if (crowd != null && crowd.Deflect(brain.X, floorY + cfg.height * 0.45f, punchFacing)) return false;
+            if (brain.Deflects) { crowd?.Clang(brain.X, floorY + cfg.height * 0.45f, punchFacing, brain.IsShifting ? "phase shift" : "composed"); shieldFlash = 0.15f; return false; }
             bool above = game.PlayerBounds.min.y > floorY + brain.Y + cfg.height - cfg.aboveMargin;
             if (!brain.Takes(punchFacing, above))
             {
                 // the rune shield: a spark and a deep reject (like the 'd')
                 var at = new Vector3(brain.X + brain.Facing * cfg.bodyWidth * 0.55f, Mathf.Clamp(from.y, floorY + 0.6f, floorY + 2.4f), 0f);
-                game.Fx.Play("hit-spark", at, 1.1f, punchFacing < 0, -1.3f);
-                Sfx(cfg.shieldSound, cfg.shieldVolume);
-                game.Shake(0.05f);
+                game.BlowDeflected(at, punchFacing); // a miss (roadmap 0m): cold spark, clang, the golem thrown back
                 shieldFlash = 0.15f;
                 Debug.Log($"[Warden] deflect (front) state={brain.State}");
-                return true;
+                return false;
             }
             var zg = ZoneGame.Current;
             float dmg = zg != null ? zg.BossBlowDamage(cfg.punchDamage) : cfg.punchDamage;

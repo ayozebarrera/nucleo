@@ -408,6 +408,21 @@ namespace Nucleo.World
             return true;
         }
 
+        /// <summary>A blow (punch or stomp) glanced off a boss's armour (roadmap 0m: it must feel like a MISS, not a hit): no
+        /// impact hitstop, a cold white spark, a metallic clang, and a punch throws the golem back a step. The boss flashes
+        /// its own plates. The punch then counts as no hit (no hitstop, no impact sound, no shake).</summary>
+        public void BlowDeflected(Vector3 at, int facing, bool stomp = false)
+        {
+            deflectFrame = Time.frameCount;
+            Fx.PlayIn("rebote", "hit-spark", new Vector3(at.x, at.y, -1.3f), 1.2f, facing < 0, -1.3f);
+            Sfx("armor_clang", at, 0.85f);
+            Shake(0.03f);
+            if (!stomp && giant != null) { giant.Motor.Velocity.x = -facing * DeflectRecoil; if (giant.Motor.Grounded) giant.Motor.Hop(DeflectHop); }
+            Debug.Log($"[Zone] blow deflected x={at.x:F1} y={at.y:F1}{(stomp ? " (stomp)" : "")}");
+        }
+        int deflectFrame = -10;
+        const float DeflectRecoil = 7f, DeflectHop = 2.2f;
+
         /// <summary>True during the Pisotón's hang and plumb drop (the passive beetle bounce steps aside).</summary>
         public bool Stomping => giant != null && giant.Motor.Stomping;
         /// <summary>pisoton.json (design/sistemas/pisoton.md § 7).</summary>
@@ -812,7 +827,7 @@ namespace Nucleo.World
                 if (ev.HasFlag(GiantEvents.StompLanded)) OnStompLanded();
                 if (ev.HasFlag(GiantEvents.PunchHitFrame)) { Sfx("punch_swing", giant.transform.position, 0.8f); BeginPunch(); }
             };
-            giant.PunchResolved += (p, any) => { if (!any) CountAchievement("puno_aire"); EndPunch(p); }; // logros.md: a punch at nothing
+            giant.PunchResolved += (p, any) => { if (!any && deflectFrame != Time.frameCount) CountAchievement("puno_aire"); EndPunch(p); }; // logros.md: a punch at nothing
             // LANZAR (the thrown stone) and TREPAR (wall jump): tuning in Resources/lanzar.json and giant-motor.json.
             // The world reacts to the golem (design/arte/capas-de-vida.md, "El mundo reacciona al gólem"): Resources/vida.json.
             LifeCfg = LifeConfig.FromJson(Resources.Load<TextAsset>("vida")?.text);
