@@ -779,7 +779,7 @@ namespace Nucleo.World
             giant.WaterQuery = p => room != null ? room.WaterAt(p) : null;
             giant.HasAgua = () => state.Has("AGUA");
             giant.HasCarga = () => state.Has("CARGA");
-            giant.ChargeLevelReached += l => { Sfx(l == ChargeLevel.Deep ? "charge_deep" : "charge_ready", giant.transform.position + Vector3.up * 1.5f, 0.7f); if (Arg("-nucleoPilot")) Debug.Log($"[Zone] charge level {l} t={Time.time:F2}"); };
+            giant.ChargeLevelReached += l => { /* roadmap 0s: no "ready" tone */ if (l == ChargeLevel.Deep) Sfx("charge_deep", giant.transform.position + Vector3.up * 1.5f, 0.7f); if (Arg("-nucleoPilot")) Debug.Log($"[Zone] charge level {l} t={Time.time:F2}"); };
             giant.WaterDisturbed += OnWaterDisturbed;
             giant.CoreMaterial = coreMat;
             giant.VineCenterQuery = b => room != null ? room.VineCenterX(b) : null;
@@ -2216,7 +2216,7 @@ namespace Nucleo.World
         bool CanCleanse(char kind, float charge) => PurifyCharge.Cleanses(kind, ChargeLevelOf(charge), state.Has("AGUA"));
 
         /// <summary>The level a slam of <paramref name="charge"/> reached (roadmap 0l: deep roots need a full charge with CARGA).</summary>
-        public ChargeLevel ChargeLevelOf(float charge) => PurifyCharge.Level(charge, state.Has("CARGA"), config.chargeReady, config.chargeDeep);
+        public ChargeLevel ChargeLevelOf(float charge) => PurifyCharge.Level(charge, giant != null ? giant.Motor.ChargeHeld : 0f, state.Has("CARGA"), config.chargeReady, config.chargeDeepTime);
 
         // ------------------------------------------------------------------ Amber (design/sistemas/economia-y-mejoras.md § 2, § 11.1)
 

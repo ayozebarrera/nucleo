@@ -183,7 +183,7 @@
   "inv.power.LANZAR.name": "Lanzar",
   "inv.power.LANZAR.desc": "{throw}: lanzas una piedra de luz a los nodos altos.",
   "inv.power.CARGA.name": "Purificación profunda",
-  "inv.power.CARGA.desc": "Mantén hasta que el núcleo lata hondo: deshace la corrupción profunda.",
+  "inv.power.CARGA.desc": "Mantén la carga unos 2 s, hasta que tiembles: deshace la corrupción profunda.",
   "inv.power.FUERZA.name": "Embestida",
   "inv.power.FUERZA.desc": "{ram}: embistes (también en el aire), atraviesas ataques y enemigos y rompes los muros reforzados.",
   "inv.power.TREPAR.name": "Trepar",

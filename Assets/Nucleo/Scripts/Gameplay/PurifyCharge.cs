@@ -10,10 +10,11 @@ namespace Nucleo.Gameplay
     {
         const float Eps = 1e-4f;
 
-        /// <summary>The level a charge in [0, 1] has reached. <paramref name="deep"/> needs CARGA.</summary>
-        public static ChargeLevel Level(float charge, bool carga, float ready, float deep)
+        /// <summary>The level a charge in [0, 1], held <paramref name="held"/> seconds, has reached. Deep needs CARGA and
+        /// <paramref name="deepTime"/> seconds of holding (roadmap 0s).</summary>
+        public static ChargeLevel Level(float charge, float held, bool carga, float ready, float deepTime)
         {
-            if (carga && charge >= deep - Eps) return ChargeLevel.Deep;
+            if (carga && held >= deepTime - Eps) return ChargeLevel.Deep;
             return charge >= ready - Eps ? ChargeLevel.Ready : ChargeLevel.None;
         }
 

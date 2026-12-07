@@ -23,7 +23,7 @@
   "hurtStun": 0.12,
   "chargeTime": 0.6,
   "chargeReady": 0.4,
-  "chargeDeep": 1,
+  "chargeDeepTime": 2,
   "purifyRadiusMin": 2.5,
   "purifyRadiusMax": 8,
   "slamRecover": 0.25,

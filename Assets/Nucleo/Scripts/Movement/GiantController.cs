@@ -194,32 +194,33 @@ namespace Nucleo.Movement
         public float CoreBoost { get; private set; } = 1f;
         float chargeCueT, chargePauseT, veinGlow; ChargeLevel cueLevel; Color? veinColor;
 
-        // Roadmap 0l: the charge's levels. On reaching one: the veins (the stone's crack light) flash in three hard steps,
-        // the core flashes and the tremble holds still for a beat; ready keeps a low glow, deep a heavy double beat in the
-        // core's deepest amber until the release.
+        // Roadmap 0l/0s: the charge's levels. The plain charge looks as it did before 0l (arms up and its sound: no "ready"
+        // flash, no tremble, no core ramp). With CARGA, after chargeDeepTime of holding, the deep level: the veins flash
+        // into the core's deepest amber with a heavy double beat, the core flashes, the low tone plays, and only from then
+        // on the whole stone trembles.
         void ChargeCues(float dt)
         {
             var PW = AnimConfig.powers;
             bool charging = Motor.Action == GiantAction.Charging;
-            var lvl = charging ? PurifyCharge.Level(Motor.Charge, HasCarga != null && HasCarga(), config.chargeReady, config.chargeDeep) : ChargeLevel.None;
+            var lvl = charging ? PurifyCharge.Level(Motor.Charge, Motor.ChargeHeld, HasCarga != null && HasCarga(), config.chargeReady, config.chargeDeepTime) : ChargeLevel.None;
             if (charging && lvl > ChargeLevelNow)
             {
-                cueLevel = lvl; chargeCueT = PW.chargeCueTime; chargePauseT = PW.chargePause;
+                if (lvl == ChargeLevel.Deep) { cueLevel = lvl; chargeCueT = PW.chargeCueTime; chargePauseT = 0f; } // the tremble starts here
                 ChargeLevelReached?.Invoke(lvl);
             }
             ChargeLevelNow = lvl;
             chargeCueT -= dt; chargePauseT -= dt;
             float cue = chargeCueT > 0f ? Mathf.Ceil(chargeCueT / Mathf.Max(1e-3f, PW.chargeCueTime) * 3f) / 3f : 0f; // 1, 2/3, 1/3
             float beat = Mathf.Repeat(clock * PW.chargeDeepBeat, 1f), dbl = beat < 0.12f || (beat > 0.24f && beat < 0.36f) ? 1f : 0.55f;
-            float hold = lvl == ChargeLevel.Deep ? PW.chargeVeinDeep * dbl : lvl == ChargeLevel.Ready ? PW.chargeVeinReady : 0f;
+            float hold = lvl == ChargeLevel.Deep ? PW.chargeVeinDeep * dbl : 0f;
             veinGlow = Mathf.Max(hold, cue * PW.chargeVeinFlash);
-            Color? col = lvl == ChargeLevel.Deep ? NucleoPalette.Hex(PW.chargeDeepColor) : cue > 0f && cueLevel == ChargeLevel.Ready ? NucleoPalette.Hex(PW.chargeReadyColor) : null;
+            Color? col = lvl == ChargeLevel.Deep ? NucleoPalette.Hex(PW.chargeDeepColor) : null;
             if (col != veinColor && GlowMaterials != null)
             {
                 veinColor = col;
                 foreach (var m in GlowMaterials) m.SetColor("_CrackColor", col ?? NucleoPalette.Hex(GolemLook.CrackLight));
             }
-            CoreBoost = charging ? 1f + PW.chargeCore * Motor.Charge + PW.chargeCoreFlash * cue + (lvl == ChargeLevel.Deep ? 0.4f * (dbl - 0.55f) : 0f) : 1f;
+            CoreBoost = charging && lvl == ChargeLevel.Deep ? 1f + PW.chargeCore + PW.chargeCoreFlash * cue + 0.4f * (dbl - 0.55f) : 1f;
         }
         /// <summary>The core's material, dimmed while the cold water sinks the giant (LD1).</summary>
         public Material CoreMaterial;
@@ -639,10 +640,10 @@ namespace Nucleo.Movement
             // Concentrating: the whole stone trembles harder as the charge fills, hard left/right (reads at the pixel scale;
             // it used to be on the hands before the pose blend, which smoothed a 22 Hz shake away), and holds still for a
             // beat when a level is reached (roadmap 0l).
-            if (Motor.Action == GiantAction.Charging && chargePauseT <= 0f)
+            if (Motor.Action == GiantAction.Charging && ChargeLevelNow == ChargeLevel.Deep && chargePauseT <= 0f) // roadmap 0s: only the deep level
             {
                 var PW = AnimConfig.powers;
-                float tr = (Mathf.Repeat(clock * PW.chargeTrembleRate, 1f) < 0.5f ? 1f : -1f) * PW.chargeTremble * Motor.Charge / ls;
+                float tr = (Mathf.Repeat(clock * PW.chargeTrembleRate, 1f) < 0.5f ? 1f : -1f) * PW.chargeTremble / ls;
                 giant.transform.localPosition = drawnAt + new Vector3(tr, 0f, 0f);
             }
             var drawn = shown;
