@@ -127,6 +127,70 @@ namespace Nucleo.Tests
             Assert.That(maxY, Is.GreaterThan(c.jumpHeight * 4f), "each wall jump gains height on the same wall");
         }
 
+        // roadmap 0ah (R9's pillars): the grip starts only pushing into the wall while airborne and falling.
+
+        [Test]
+        public void Grip_JumpingOffTheGroundBesideAWall_NeverGripsWhileRising()
+        {
+            var w = new WallWorld(Motor()) { x = 0f, y = 0f };
+            w.Step(new GiantInput { move = 1f });
+            w.Step(new GiantInput { move = 1f, jumpPressed = true, jumpHeld = true });
+            int frames = 0;
+            while (w.m.Velocity.y > 0f && frames++ < 400)
+            {
+                // a second jump press on the way up, brushing the wall: no wall jump, no slide
+                var ev = w.Step(new GiantInput { move = 1f, jumpHeld = true, jumpPressed = frames == 10 });
+                Assert.That(w.m.WallSliding, Is.False, "rising along a pillar never grips");
+                Assert.That(ev.HasFlag(GiantEvents.WallJumped), Is.False, "no wall jump from a brush on the way up");
+            }
+            Assert.That(frames, Is.GreaterThan(10));
+        }
+
+        [Test]
+        public void Grip_StartsOnlyAfterFallingTheGripDelay()
+        {
+            var c = Cfg();
+            var w = new WallWorld(Motor()) { x = 0f, y = 0f };
+            w.Step(new GiantInput { move = 1f });
+            w.Step(new GiantInput { move = 1f, jumpPressed = true, jumpHeld = true });
+            float fall = 0f; bool gripped = false;
+            for (int i = 0; i < 600 && !gripped && w.y > 0f; i++)
+            {
+                w.Step(new GiantInput { move = 1f, jumpHeld = true });
+                if (w.m.Velocity.y <= 0f) fall += Dt;
+                gripped = w.m.WallSliding;
+            }
+            Assert.That(gripped, Is.True, "falling while pushing in grips");
+            Assert.That(fall, Is.GreaterThanOrEqualTo(c.wallClingFall - Dt), "not at the apex of the hop");
+        }
+
+        [Test]
+        public void Grip_ALightPushIntoTheWall_FallsFreely()
+        {
+            var c = Cfg();
+            var w = new WallWorld(Motor()) { x = 0f, y = 200f };
+            for (int i = 0; i < 240; i++) w.Step(new GiantInput { move = c.wallClingPush * 0.8f });
+            Assert.That(w.m.WallSliding, Is.False, "brushing the wall with the stick half-tilted");
+            Assert.That(w.m.Velocity.y, Is.LessThan(-c.wallSlideSpeed * 2f));
+        }
+
+        [Test]
+        public void Grip_WallJumpChain_RegripsAtOnceEvenRising()
+        {
+            var c = Cfg();
+            var w = FallingAgainstTheWall();
+            Assert.That(w.m.Step(new GiantInput { move = 1f, jumpPressed = true, jumpHeld = true }, false, Dt).HasFlag(GiantEvents.WallJumped), Is.True);
+            // a narrow shaft: right after the lock the body is on a wall again, still rising; the chain grips there and a
+            // jump is a wall jump (a ground jump rising along the same wall would not, see above)
+            int lockFrames = Mathf.CeilToInt(c.wallJumpLock / Dt) + 1;
+            for (int i = 0; i < lockFrames; i++) w.m.Step(new GiantInput { jumpHeld = true }, false, Dt);
+            Assert.That(w.m.Velocity.y, Is.GreaterThan(0f), "still rising");
+            w.m.WallDir = -1;
+            w.m.Step(new GiantInput { move = -1f, jumpHeld = true }, false, Dt);
+            var ev = w.m.Step(new GiantInput { move = -1f, jumpHeld = true, jumpPressed = true }, false, Dt);
+            Assert.That(ev.HasFlag(GiantEvents.WallJumped), Is.True, "the chain keeps working while rising");
+        }
+
         [Test]
         public void Abilities_TreparKey_GivesTheWallJump()
         {

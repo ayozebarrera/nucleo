@@ -104,6 +104,13 @@ namespace Nucleo.Gameplay
         public float wallJumpLock = 0.14f;
         /// <summary>TREPAR: grace after leaving a wall in which a wall jump still works (s).</summary>
         public float wallCoyote = 0.08f;
+        /// <summary>TREPAR (roadmap 0ah, R9's pillars): how hard the stick must push into the wall to grip it (0..1), so
+        /// brushing a pillar on the way past never clings.</summary>
+        public float wallClingPush = 0.5f;
+        /// <summary>TREPAR (roadmap 0ah): a grip only starts after falling this long (s). Never while rising off the
+        /// ground, a step, a drum or a shaft, nor at the apex of a hop; the exception is a wall-jump chain (after a wall
+        /// jump the golem re-grips at once, rising or not, so K6/R7/R8 climbs stay snappy).</summary>
+        public float wallClingFall = 0.1f;
 
         /// <summary>Gravity while rising (m/s²): 2h/t².</summary>
         public float Gravity => 2f * jumpHeight / (timeToApex * timeToApex);
@@ -293,6 +300,9 @@ namespace Nucleo.Gameplay
         /// <see cref="GiantMotorConfig.wallSlideSpeed"/>. The giant faces away from the wall.</summary>
         public bool WallSliding { get; private set; }
         float wallLockT, wallCoyoteT; int wallCoyoteDir;
+        // roadmap 0ah: falling time (for the grip delay) and whether the golem is in a wall-jump chain (since the last
+        // wall jump, until it lands or jumps off anything else)
+        float wallFallT; bool wallChain;
         /// <summary>True during the stomp's hang and plumb drop.</summary>
         public bool Stomping => Action == GiantAction.StompWindup || Action == GiantAction.StompFall;
         /// <summary>Distance dropped in the current plumb fall (m), and that of the last stomp landing.</summary>
@@ -505,7 +515,11 @@ namespace Nucleo.Gameplay
         GiantEvents StepWall(GiantInput input, bool locked, float dt)
         {
             bool can = Has(GiantAbilities.WallJump) && !Grounded && !InDeepWater && !locked && hurtT <= 0f;
-            bool pressing = can && WallDir != 0 && input.move * WallDir > 0.2f && wallLockT <= 0f;
+            if (Grounded || Action == GiantAction.Climbing || InDeepWater) wallChain = false;
+            wallFallT = Velocity.y <= 0f && !Grounded ? wallFallT + dt : 0f;
+            bool pushing = can && WallDir != 0 && input.move * WallDir > c.wallClingPush && wallLockT <= 0f;
+            // the grip starts only pushing in while falling (or chaining wall jumps); once on, it holds while pushing
+            bool pressing = pushing && (WallSliding || wallChain || wallFallT >= c.wallClingFall);
             WallSliding = pressing && Velocity.y <= 0f;
             if (pressing) { wallCoyoteT = c.wallCoyote; wallCoyoteDir = WallDir; }
             else wallCoyoteT -= dt;
@@ -513,7 +527,7 @@ namespace Nucleo.Gameplay
             {
                 Velocity = new Vector2(-wallCoyoteDir * c.wallJumpSpeedX, c.WallJumpSpeed);
                 Facing = -wallCoyoteDir;
-                wallLockT = c.wallJumpLock; wallCoyoteT = 0f; WallSliding = false;
+                wallLockT = c.wallJumpLock; wallCoyoteT = 0f; WallSliding = false; wallChain = true;
                 buffer = 0f; rising = true; jumpCut = false;
                 return GiantEvents.Jumped | GiantEvents.WallJumped;
             }
@@ -587,7 +601,7 @@ namespace Nucleo.Gameplay
             {
                 SetAction(GiantAction.Free);
                 Velocity = new Vector2(Mathf.Clamp(input.move, -1f, 1f) * c.maxSpeed, c.JumpSpeed * 0.85f);
-                rising = true; jumpCut = false; buffer = 0f;
+                rising = true; jumpCut = false; buffer = 0f; wallChain = false;
                 return GiantEvents.Jumped;
             }
             if (!TouchingVine)

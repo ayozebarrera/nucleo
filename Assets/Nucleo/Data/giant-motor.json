@@ -53,6 +53,8 @@
   "wallJumpHeight": 2.3,
   "wallJumpLock": 0.14,
   "wallCoyote": 0.08,
+  "wallClingPush": 0.5,
+  "wallClingFall": 0.1,
   "anim": {
     "jumpCrouchTime": 0.05,
     "jumpReleaseTime": 0.07,
