@@ -85,6 +85,11 @@ pausa. Algunas acciones se desbloquean al recuperar cada habilidad.
 La demo es gratis. El juego completo costará **4,99 USD** y se venderá en esta misma página; aún sin fecha. Windows y
 macOS.
 
+## Mac
+
+La app no está firmada por Apple, así que la primera vez macOS la bloqueará. Haz clic derecho sobre la app y elige
+**Abrir**, o ve a *Ajustes del Sistema → Privacidad y seguridad* y pulsa **Abrir igualmente**. Solo hace falta una vez.
+
 ## Créditos
 
 Un juego de Capua Studios.

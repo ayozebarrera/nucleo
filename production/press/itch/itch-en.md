@@ -84,6 +84,11 @@ Some actions unlock as you recover each ability.
 The demo is free. The full game will cost **4.99 USD** and will be sold on this same page; no date yet. Windows and
 macOS.
 
+## Mac
+
+The app isn't signed by Apple, so macOS will block it the first time. Right-click the app and choose **Open**, or go
+to *System Settings → Privacy & Security* and click **Open Anyway**. You only need to do this once.
+
 ## Credits
 
 A game by Capua Studios.
