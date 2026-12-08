@@ -1,0 +1,4 @@
+Galería 2026-12-08 00:38 (worktree 1bb2e4be)
+App: /Users/abarrera/Developer/projects/personal/nucleo-wt-uigamma/Builds/macOS-test/Nucleo.app
+Manifiesto: /private/tmp/claude-501/s/967113873994/scratchpad/gamma-fix.txt
+Lanzamientos: 2; capturas correctas: 2; fallidas: 0; tiempo: 7 s
