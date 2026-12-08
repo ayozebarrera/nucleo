@@ -257,7 +257,7 @@ namespace Nucleo.Tests
             foreach (var lang in new[] { "es", "en" })
             {
                 string t = File.ReadAllText(DataPath($"Resources/loc/{lang}.json"));
-                foreach (var k in new[] { "ui.demo.mark", "ui.demo.thanks", "ui.demo.soon", "ui.demo.to_title", "ui.demo.quit" })
+                foreach (var k in new[] { "ui.demo.mark", "ui.demo.thanks", "ui.demo.out_now", "ui.demo.to_title", "ui.demo.quit" })
                     StringAssert.Contains($"\"{k}\"", t, lang);
             }
         }
