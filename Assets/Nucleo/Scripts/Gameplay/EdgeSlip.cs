@@ -31,8 +31,14 @@ namespace Nucleo.Gameplay
         }
 
         /// <summary>Horizontal slide this step: <paramref name="side"/> at <paramref name="speed"/>, none while the player
-        /// pushes back toward the ledge (<paramref name="move"/> against the side), so a step back onto it is never slowed.</summary>
+        /// pushes back toward the ledge (<paramref name="move"/> against the side), so a step back onto it is never slowed.
+        /// Any push back counts, however light: <paramref name="move"/> comes past the stick's dead zone
+        /// (<see cref="StickInput.Shape"/>), so a tilted stick holds the golem exactly like a held key (1.0.x patch: a
+        /// stick tilted less than 0.3 used to let him slide off while the motor walked him back at a crawl).</summary>
         public static float Step(int side, float move, float speed, float dt) =>
-            side == 0 || move * side < -0.3f ? 0f : side * speed * dt;
+            side == 0 || move * side < -HoldEpsilon ? 0f : side * speed * dt;
+
+        /// <summary>The smallest push back that holds (a float's rounding, not a dead zone: that is the stick's).</summary>
+        public const float HoldEpsilon = 1e-3f;
     }
 }

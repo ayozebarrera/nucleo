@@ -333,6 +333,8 @@ namespace Nucleo.Movement
             var inp = (ScriptInput ?? input).Read(Clock != null ? Clock() : clock);
             LastInput = inp;
             if ((InputLocked || MapHeld) && ScriptInput == null) inp = default;
+            // The pad's stick: drift is no input and a light tilt is a real one (StickInput; keys give -1/0/1 unchanged).
+            if (ScriptInput == null) inp.move = StickInput.Shape(inp.move, config.stickDeadzone);
             if (Resting)
             {
                 restT += dt;

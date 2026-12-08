@@ -93,6 +93,9 @@ namespace Nucleo.Gameplay
         /// (the drawn lip is rounded about that far in) slides off it at <see cref="edgeSlipSpeed"/> m/s instead of hanging
         /// in the air on the corner of his body box (<see cref="EdgeSlip"/>).</summary>
         public float edgeSlipInset = 0.3f, edgeSlipSpeed = 5f;
+        /// <summary>The pad stick's dead zone for walking (0..1, <see cref="StickInput.Shape"/>): below it the stick is no
+        /// input (drift never walks the golem off a ledge), past it the tilt is rescaled to 0..1. Keys are unaffected.</summary>
+        public float stickDeadzone = 0.2f;
         /// <summary>Multiplier of both stomp bounces (with and without jump held); vetas scale it (Talón de roca 0.85).
         /// Not in giant-motor.json: it is 1 unless a veta changes it.</summary>
         public float stompBounceMult = 1f;
