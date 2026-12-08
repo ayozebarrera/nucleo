@@ -192,6 +192,7 @@ namespace Nucleo.World
             var l = LightAt(t, hit);
             if (l.Letters <= 0f) return;
             var r = Layout.TextureRect(inkW, cx, cy);
+            PixelUi.ApplyEncode(mat); // a screen that does not encode on write (PixelUi.Gamma.cs)
             // drawn in screen pixels through the GUI's matrix (PixelUi.Begin's integer scale)
             var m0 = GUI.matrix;
             GUI.matrix = Matrix4x4.identity;
