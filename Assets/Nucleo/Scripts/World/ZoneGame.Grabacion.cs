@@ -13,6 +13,10 @@ namespace Nucleo.World
     /// <c>-nucleoRecord &lt;dir&gt; &lt;seconds&gt;</c> writes every second frame of the fixed 1/60 s capture clock as
     /// <c>dir/f00000.jpg</c>... (30 frames per game second, whatever the machine's speed) and quits after
     /// <c>seconds</c>; <c>-nucleoRecordFrom &lt;s&gt;</c> starts at that capture time (past the room's fade-in).
+    /// <c>-nucleoRecordFps 60</c> writes every frame of the clock instead (60 per game second; 30 is the default and
+    /// the only other value); <c>-nucleoRecordPng</c> writes lossless <c>f00000.png</c>... instead of JPEG (the
+    /// trailer's master: no chroma blur on the pixel art's colour edges). Frame numbers in sonidos.tsv and pos.tsv
+    /// count recorded frames, so they follow the chosen rate.
     /// The world sounds of the shot go to <c>dir/sonidos.tsv</c> (frame, clip, volume, pan) for the trailer's mix.
     /// The game keeps its 1/60 s step so the pilots play exactly as in their QA runs.
     /// <c>-nucleoNoHud</c> hides the HUD (life, boss bar, room title, prompts, toasts); dialogue and cinema bars stay.
@@ -31,6 +35,9 @@ namespace Nucleo.World
         /// <summary>True with <c>-nucleoRecord</c>: an unattended run that records frames.</summary>
         static bool Recording => Arg("-nucleoRecord");
 
+        /// <summary>Recorded frames per game second: 60 with <c>-nucleoRecordFps 60</c>, otherwise 30.</summary>
+        static int RecordFps => ArgValue("-nucleoRecordFps", "30").Trim() == "60" ? 60 : 30;
+
         void StartRecordingIfAsked()
         {
             var a = Environment.GetCommandLineArgs();
@@ -46,7 +53,9 @@ namespace Nucleo.World
         {
             Directory.CreateDirectory(dir);
             while (t0 < 0f || ShotClock < from) yield return null;
-            int total = Mathf.RoundToInt(seconds * 30f), n = 0;
+            int fps = RecordFps;
+            bool png = Arg("-nucleoRecordPng");
+            int total = Mathf.RoundToInt(seconds * fps), n = 0;
             bool odd = false;
             // The sounds the shot makes, frame by frame, for the trailer's mix (tools/press/trailer.sh): frame, clip,
             // mix volume and pan (-1 left .. 1 right, from where it plays on screen).
@@ -63,18 +72,18 @@ namespace Nucleo.World
             {
                 yield return new WaitForEndOfFrame();
                 odd = !odd;
-                if (!odd) continue; // 60 game frames per second, 30 recorded
+                if (fps == 30 && !odd) continue; // 60 game frames per second, 30 recorded (all 60 with -nucleoRecordFps 60)
                 if (giant != null) // the golem's feet per recorded frame (pos.tsv), so trailer.sh can flag a still golem
                     pos.Append(string.Format(CultureInfo.InvariantCulture, "{0}\t{1:F2}\t{2:F2}\n", n, giant.transform.position.x, giant.transform.position.y));
                 var tex = ScreenCapture.CaptureScreenshotAsTexture();
-                File.WriteAllBytes(Path.Combine(dir, $"f{n:00000}.jpg"), tex.EncodeToJPG(95));
+                File.WriteAllBytes(Path.Combine(dir, png ? $"f{n:00000}.png" : $"f{n:00000}.jpg"), png ? tex.EncodeToPNG() : tex.EncodeToJPG(95));
                 Destroy(tex);
                 n++;
             }
             Nucleo.Audio.NucleoAudio.Played -= OnPlayed;
             File.WriteAllText(Path.Combine(dir, "sonidos.tsv"), sounds.ToString());
             File.WriteAllText(Path.Combine(dir, "pos.tsv"), pos.ToString());
-            Debug.Log($"[Zone] recorded {n} frames into {dir} room={room?.Def.id}");
+            Debug.Log($"[Zone] recorded {n} frames ({fps} fps, {(png ? "png" : "jpg")}) into {dir} room={room?.Def.id}");
             Application.Quit(0);
         }
     

@@ -8,7 +8,8 @@ ffmpeg input list and filter script that lay each clip (Assets/Audio/Sfx/<clip>.
 its frame. Ambience, footsteps and UI sounds are left out; a clip repeated within 80 ms is dropped; at most 3 sounds play
 at once (each counted for its first 0.5 s; a newcomer over the limit is dropped). Emits files only; it never judges them.
 
-  python3 tools/press/sonidos.py <edit list> <Sfx dir> <out dir>
+  python3 tools/press/sonidos.py <edit list> <Sfx dir> <out dir> [fps]
+    fps: the recorded and edited frame rate (trailer.sh --fps; default 30)
     -> <out dir>/sfx-inputs.txt (one wav per line) and <out dir>/sfx-filter.txt (ends in [sfx]); prints a summary.
 """
 import math
@@ -29,6 +30,7 @@ def duration(path):
 
 def main():
     edit, sfx_dir, out = sys.argv[1], sys.argv[2], sys.argv[3]
+    fps = float(sys.argv[4]) if len(sys.argv) > 4 else FPS
     events = []
     for line in open(edit, encoding="utf-8"):
         parts = line.split()
@@ -51,7 +53,7 @@ def main():
             path = os.path.join(sfx_dir, clip + ".wav")
             if not os.path.exists(path):
                 continue
-            events.append(((first + frame) / FPS, clip, vol, pan, path))
+            events.append(((first + frame) / fps, clip, vol, pan, path))
     events.sort()
     kept, last, playing = [], {}, []
     durs = {}
