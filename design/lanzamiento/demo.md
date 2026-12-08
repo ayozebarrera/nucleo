@@ -10,7 +10,7 @@ itch donde después se venderá el juego completo (4,99 $). Se construye desde e
   los árboles y las setas. Es la primera vista del Bosque y la más bonita de la zona; se ve unos segundos.
 - **Pantalla de cierre:** a los 5 s en B1, o antes si el gólem se acerca a menos de 11 m de una pared lateral (todas
   las puertas laterales de B1 quedan dentro de ese margen), se funde sobre el bosque oscurecido: el logo, "Gracias por
-  jugar la demo de Heart of Tellur", "El juego completo, pronto en itch.io" y dos losas: **Volver al título** y
+  jugar la demo de Heart of Tellur", "El juego completo, ya en itch.io" (antes "pronto en itch.io", cambiado al publicar el juego completo el 2026-12-08) y dos losas: **Volver al título** y
   **Salir** (kit PixelUi; claves `ui.demo.*` en es/en). Si por cualquier camino se tomara una salida a una sala que la
   demo no trae, sale esta misma pantalla en vez de "Continuará…".
 - **Título:** una marca pequeña **DEMO** en ámbar bajo el final del logo. Detrás, el Mirador (G12), porque la sala del

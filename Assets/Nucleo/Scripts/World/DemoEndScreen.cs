@@ -7,7 +7,7 @@ namespace Nucleo.World
 {
     /// <summary>
     /// The demo's closing screen (design/lanzamiento/demo.md): over the first room of the Bosque, darkened, the game's logo,
-    /// "thanks for playing the demo" in amber with a carved line and a crystal, "the full game, soon on itch.io" in bone,
+    /// "thanks for playing the demo" in amber with a carved line and a crystal, "the full game is out now on itch.io" in bone,
     /// and two stone slabs as in the pause menu (back to the title, quit). It fades in over <c>fadeSeconds</c>; the options
     /// answer once it is fully in. Drawn with the PixelUi kit only (design/arte/ui-estilo.md).
     /// </summary>
@@ -83,7 +83,7 @@ namespace Nucleo.World
             PixelUi.CarvedLine(Mathf.Round(W / 2f - lw / 2f), y, Mathf.Round(lw));
             PixelUi.Crystal(Mathf.Round(W / 2f) - 3, y - 3);
             y += 10;
-            PixelUi.TextOutlinedCentered(W / 2f, y, Loc.T("ui.demo.soon"), PixelUi.Bone);
+            PixelUi.TextOutlinedCentered(W / 2f, y, Loc.T("ui.demo.out_now"), PixelUi.Bone);
             y += 14 + 22;
 
             var items = Items;
