@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template: tools/social/instalar.sh replaces __HOME__ and copies it to ~/Library/LaunchAgents. Runs every 30 min and
+     at login; the poster posts at most once a day, from 20:00 (Pilgrim's agent posts from 16:00 on the same account). -->
+<plist version="1.0"><dict>
+ <key>Label</key><string>com.capuastudios.tellur-bluesky</string>
+ <key>ProgramArguments</key><array>
+  <string>/opt/homebrew/bin/python3</string><string>__HOME__/Library/Application Support/TellurBluesky/bluesky_post.py</string>
+  <string>--schedule</string><string>__HOME__/Library/Application Support/TellurBluesky/calendario.json</string>
+  <string>--videos</string><string>__HOME__/Library/Application Support/TellurBluesky/videos</string>
+  <string>--handle</string><string>capuastudios.bsky.social</string>
+  <string>--keychain-service</string><string>pilgrim-bluesky</string>
+  <string>--hour</string><string>20</string>
+ </array>
+ <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
+ <key>StartInterval</key><integer>1800</integer>
+ <key>RunAtLoad</key><true/>
+ <key>StandardOutPath</key><string>__HOME__/Library/Application Support/TellurBluesky/log.txt</string>
+ <key>StandardErrorPath</key><string>__HOME__/Library/Application Support/TellurBluesky/log.txt</string>
+</dict></plist>
