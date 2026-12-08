@@ -62,6 +62,19 @@ namespace Nucleo.Rendering
         /// </summary>
         public bool Hold { get; set; }
 
+        /// <summary>
+        /// Whether <see cref="Hold"/> may actually rest the world cameras. Metal only for now: the hold was verified on
+        /// macOS only, and on a Windows PC (D3D11) the world under the map showed as a blurred grey-blue gradient, on
+        /// the same screens where the cached UI layers (PixelUi.Cache.cs) broke. Elsewhere the world keeps rendering
+        /// under the map as before the hold (same pixels, more cost). The setter overrides it (tests, QA).
+        /// </summary>
+        public static bool HoldVerified
+        {
+            get => holdVerified ??= SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Metal;
+            set => holdVerified = value;
+        }
+        static bool? holdVerified;
+
         /// <summary>True while the world cameras are off and the last world frame is shown (QA, tests).</summary>
         public bool Held { get; private set; }
 
@@ -198,7 +211,7 @@ namespace Nucleo.Rendering
             if (colorCam == null) return;
             EnsureTargets();
             // Held: the world cameras rest and the composite texture keeps the last world frame (see Hold).
-            bool keep = hold.Step(Hold, targetsNew);
+            bool keep = hold.Step(Hold && HoldVerified, targetsNew);
             targetsNew = false;
             if (keep != Held) { Held = keep; colorCam.enabled = normalCam.enabled = compositeCam.enabled = !keep; }
             // Snap in camera space: x/y to whole texels, depth untouched.
