@@ -52,10 +52,15 @@ namespace Nucleo.World
         static int liveDepth;
         static bool? direct;
 
-        /// <summary>True when layers are drawn directly, without the cache (-nucleoUiDirect).</summary>
+        /// <summary>True when layers are drawn directly, without the cache: -nucleoUiDirect, or any graphics API other
+        /// than Metal. The setter overrides both (tests, QA).</summary>
         public static bool CacheOff
         {
-            get => direct ??= System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoUiDirect") >= 0;
+            // Metal only: the texture copy pass (flipped draw into the sRGB texture, NucleoUiLayer back over the panel)
+            // is verified on macOS only. On a Windows PC (D3D11) the map lost its whole stone panel, rooms and legend and
+            // the pause panel came out a flat dark navy box; until it is checked on D3D/Vulkan, those draw directly.
+            get => direct ??= System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoUiDirect") >= 0
+                || SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Metal;
             set => direct = value;
         }
 
