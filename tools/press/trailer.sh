@@ -22,6 +22,8 @@
 #                  fading in after the logo's hit (e.g. "Demo gratis en itch.io"); the vertical cut gets it bigger, under the frame
 # fx may also carry "s<s>": skip the first s seconds of the recorded frames (recorded that much longer), so a long take
 # can be trimmed to its best window in the edit without recording it again.
+# "toma" lines record one long take that is never cut in itself; a plano whose room is "=<take name>" records nothing and
+# cuts its window from that take ("s<s>" picks the window), so several shots share one recording (less disk, same game).
 # Shots with a claim, a label or the boss bar (-nucleoCaptionOver, -nucleoLabel, -nucleoBossHud) are recorded per language; the rest are shared.
 # Work files go to Builds/press-tmp (ignored by git). Emits files only; it never judges them.
 set -euo pipefail
@@ -69,7 +71,8 @@ if [[ $SKIP -eq 0 ]]; then
   while IFS='|' read -r kind name a b from secs fx extra; do
     [[ -z "$kind" || "$kind" == \#* ]] && continue
     [[ "$kind" == musica ]] && { BPM="$fx"; continue; }
-    [[ "$kind" == plano || "$kind" == titulo ]] || continue
+    [[ "$kind" == plano || "$kind" == titulo || "$kind" == toma ]] || continue
+    [[ "$kind" == plano && "$a" == =* ]] && continue # cut from a take: nothing to record
     if [[ -n "$ONLY" ]]; then hit=0; IFS=, read -r -a wants <<< "$ONLY"; for w in "${wants[@]}"; do [[ "$name" == *"$w"* ]] && hit=1; done
       [[ $hit -eq 1 ]] || continue; fi
     dir="$(fdir "$name" "${extra:-}")"; rm -rf "${dir:?}"; mkdir -p "$dir"
@@ -77,8 +80,8 @@ if [[ $SKIP -eq 0 ]]; then
     sk=0; [[ "$fx" =~ s([0-9.]+) ]] && sk="${BASH_REMATCH[1]}"
     rs=$(printf '%.3f' "$(echo "$(dur "$secs") + $sk + 0.2" | bc -l)")
     case "$kind" in
-      plano)
-        echo "plano $name ($a, ${rs}s from ${from}s)"
+      plano|toma)
+        echo "$kind $name ($a, ${rs}s from ${from}s)"
         k="$(keys "$b")"; ka=(); [[ -n "$k" ]] && ka=(-nucleoKeys "$k")
         launch "$dir.log" -nucleoRoom "$a" ${ka[@]+"${ka[@]}"} -nucleoNoHud -nucleoInvulnerable ${ex[@]+"${ex[@]}"} \
           -nucleoRecord "$dir" "$rs" -nucleoRecordFrom "$from" -nucleoRecordFps "$FPS" -nucleoRecordPng ;;
@@ -112,8 +115,11 @@ while IFS='|' read -r kind name a b from secs fx extra; do
       n=$(printf '%.0f' "$(echo "$a * $FPS" | bc -l)")
       "$FF" -nostdin -loglevel error -y -f lavfi -i "color=c=black:s=1920x1080:r=$FPS" -frames:v "$n" \
         -vf format=rgb24 "${LOSSLESS[@]}" "$seg" ;;
+    toma)
+      fdir "$name" "${extra:-}" > "$SEG/toma-$name"; continue ;;
     plano|titulo)
       dir="$(fdir "$name" "${extra:-}")"
+      [[ "$kind" == plano && "$a" == =* ]] && dir="$(cat "$SEG/toma-${a#=}")"
       have=0; [[ -d "$dir" ]] && have=$(find "$dir" -name 'f*.png' | wc -l | tr -d ' ')
       [[ "$have" -gt 0 ]] || { echo "no frames for $name: skipped"; continue; }
       n=$(printf '%.0f' "$(echo "$(dur "$secs") * $FPS" | bc -l)")
