@@ -207,3 +207,5 @@ production/press/trailer-es-vertical.mp4
 production/press/trailer-es-1080.mp4
 production/press/trailer-en-1080.mp4
 production/press/trailer-1080.mp4
+# Bluesky shorts: rebuilt with tools/social/shorts.sh (too big for git); calendario.json is committed
+production/press/bluesky/*.mp4

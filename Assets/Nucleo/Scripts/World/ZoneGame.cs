@@ -3133,7 +3133,10 @@ namespace Nucleo.World
                 p = Vector3.Lerp(p, introFocus - Vector3.up * CameraFraming.Lift, introK);
                 look *= 1f - introK;
             }
-            float halfW = ViewHeight * 16f / 9f * 0.5f, halfH = ViewHeight * 0.5f;
+            // a recording in portrait (the Bluesky shorts, tools/social/shorts.sh) clamps to the width it really shows, so
+            // the golem stays in frame near a room's ends; play keeps the 16:9 framing it was tuned with
+            float aspect = Recording ? Mathf.Min(16f / 9f, Screen.width / (float)Mathf.Max(1, Screen.height)) : 16f / 9f;
+            float halfW = ViewHeight * aspect * 0.5f, halfH = ViewHeight * 0.5f;
             // the framing is shared with the near layer's placement rule (CameraFraming, NearPlacement)
             float x = g.W <= halfW * 2f ? g.W * 0.5f : Mathf.Clamp(p.x + look, halfW, g.W - halfW);
             x = FinalCameraX(x, p.x, halfW); // N3 with the altar awake: the altar ahead and the door behind, both in frame
