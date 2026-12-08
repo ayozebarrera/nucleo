@@ -82,7 +82,7 @@ plano|29-ahogado|=t-ahogado||0|4b|s8.2
 plano|30-centinela|=t-centinela||0|4b|s8.0
 plano|31-sombra|=t-sombra||0|4b|s9.0
 # cima (28-29): la Grieta se cura de golpe y el Bosque florece
-plano|32-ola|G4|@G|1.4|4b|-|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 4,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:6.2,WalkTo:19.5
+plano|32-ola|G4|@G|1.4|4b|-|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 1,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpTo:4.5,WalkTo:19.5
 plano|33-florece|B6|@B|0.6|4b|-|-nucleoBloomAt 0.9 -nucleoFeet 2,19 -nucleoPilot guion -nucleoGuion WalkTo:36
 # coda (30-34): el golpe y la calma; el Bosque vivo, sin el gólem, la cámara cruzando la sala
 plano|34-bosque|B7|@B|1.0|10b|s0.5|-nucleoPaseo 12 -nucleoViewHeight 12 -nucleoPurified B7 -nucleoLifeAge 3 -nucleoFlags B10:boss -nucleoFeet 8,18 -nucleoCaptionDelay 0.9 -nucleoCaptionIn 0.3 -nucleoCaptionOver press.trailer.mundo -nucleoCaptionFor 4.1

@@ -50,6 +50,61 @@ namespace Nucleo.Tests
             Assert.That(EdgeSlip.Step(0, 0f, 5f, 0.1f), Is.EqualTo(0f));
         }
 
+        // 1.0.x patch ("con mando se cae de las cornisas"): the stick against the keyboard at the lip of a ledge whose drop
+        // is to the right (side +1). Values as they reach EdgeSlip: past the stick's dead zone (StickInput.Shape).
+        [TestCase(0f)]
+        [TestCase(0.2f)]
+        [TestCase(0.5f)]
+        [TestCase(1f)]
+        public void Stick_TowardTheDrop_OrAtRest_SlidesExactlyLikeTheKeyboard(float raw)
+        {
+            float dz = Motor().stickDeadzone, key = EdgeSlip.Step(1, raw > 0.5f ? 1f : 0f, 5f, 0.1f);
+            Assert.That(EdgeSlip.Step(1, StickInput.Shape(raw, dz), 5f, 0.1f), Is.EqualTo(key).Within(1e-5f), $"stick {raw}");
+        }
+
+        [TestCase(-0.25f)]
+        [TestCase(-0.3f)]
+        [TestCase(-0.5f)]
+        [TestCase(-1f)]
+        public void Stick_TiltedBackOntoTheLedge_HoldsLikeAHeldKey(float raw)
+        {
+            float dz = Motor().stickDeadzone;
+            Assert.That(EdgeSlip.Step(1, -1f, 5f, 0.1f), Is.EqualTo(0f), "the key back holds");
+            Assert.That(EdgeSlip.Step(1, StickInput.Shape(raw, dz), 5f, 0.1f), Is.EqualTo(0f), $"stick {raw} holds too");
+            Assert.That(EdgeSlip.Step(-1, StickInput.Shape(-raw, dz), 5f, 0.1f), Is.EqualTo(0f), $"mirrored, stick {-raw}");
+        }
+
+        [Test]
+        public void Stick_DriftAndARelease_ThatIsNotZero_AreNoInput()
+        {
+            float dz = Motor().stickDeadzone;
+            Assert.That(dz, Is.InRange(0.1f, 0.3f), "a usual stick dead zone");
+            foreach (float v in new[] { 0.02f, -0.05f, 0.1f, -0.15f, dz, -dz })
+                Assert.That(StickInput.Shape(v, dz), Is.EqualTo(0f), $"drift {v} does not walk the golem");
+            // so at rest on a ledge the stick behaves like no key: the same slide (or none), never a creep toward the drop
+            Assert.That(EdgeSlip.Step(1, StickInput.Shape(-0.15f, dz), 5f, 0.1f), Is.EqualTo(EdgeSlip.Step(1, 0f, 5f, 0.1f)));
+            Assert.That(EdgeSlip.Step(0, StickInput.Shape(0.15f, dz), 5f, 0.1f), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void Stick_Shape_KeepsTheKeyboardAndTheFullRange()
+        {
+            float dz = Motor().stickDeadzone;
+            Assert.That(StickInput.Shape(1f, dz), Is.EqualTo(1f));
+            Assert.That(StickInput.Shape(-1f, dz), Is.EqualTo(-1f));
+            Assert.That(StickInput.Shape(0f, dz), Is.EqualTo(0f));
+            Assert.That(StickInput.Shape(1.2f, dz), Is.EqualTo(1f), "clamped");
+            float prev = 0f;
+            for (float v = dz; v <= 1f; v += 0.05f)
+            {
+                float s = StickInput.Shape(v, dz);
+                Assert.That(s, Is.GreaterThanOrEqualTo(prev), "monotonic: more tilt, more walk");
+                Assert.That(StickInput.Shape(-v, dz), Is.EqualTo(-s).Within(1e-6f), "symmetric");
+                prev = s;
+            }
+            Assert.That(StickInput.Shape(0.5f, 0f), Is.EqualTo(0.5f), "no dead zone: unchanged");
+        }
+
         // F6's left crucible, on the room's own colliders (RoomView.SolidRuns): walking slowly in, the golem leaves the
         // floor within a fifth of a second of his centre crossing the drawn lip, on both lips.
         [Test]

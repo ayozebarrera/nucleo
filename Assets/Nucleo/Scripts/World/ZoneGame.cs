@@ -147,6 +147,13 @@ namespace Nucleo.World
         Material relicHalo;
         // Seconds the world spent frozen under the ability panel (the capture timeline keeps running through it).
         float modalClock; int panelUnlockFrame = -1;
+        // The in-world screens (shop, altar, roots) free the golem a frame after they close, so the button that closed
+        // them (pad A/B, Space) never also jumps or charges: ZoneGame reads the screens before the golem reads its input.
+        int screenUnlockFrame = -1;
+
+        /// <summary>Keeps the golem locked this frame and frees it on the next one (unless something else still holds
+        /// it then): the press that closed a screen is spent on the screen.</summary>
+        void FreeGolemNextFrame() { giant.InputLocked = true; screenUnlockFrame = frames + 1; }
 
         /// <summary>The abilities earned as relics (Assets/Nucleo/Data/abilities.json).</summary>
         public AbilityCatalog Abilities => abilityCatalog;
@@ -2900,6 +2907,12 @@ namespace Nucleo.World
             }
             // The button that closed the panel never leaks into the game: the golem is freed a frame later.
             if (panelUnlockFrame >= 0 && frames >= panelUnlockFrame) { giant.InputLocked = false; panelUnlockFrame = -1; interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown; }
+            if (screenUnlockFrame >= 0 && frames >= screenUnlockFrame)
+            {
+                screenUnlockFrame = -1;
+                // Under the pause the pause's own restore decides (it saw the golem locked when it opened).
+                if (!paused) giant.InputLocked = sceneLock || talking != null || vetaScreen.Open || rootScreen.Open || shopScreen.Open || abilityPanel.Open || title.Open || rootsTravelling;
+            }
             MapKeys(kb, pad);
             // With the map open the golem stands still: the move keys drive the marker cursor. He stays held the frame
             // after it closes, so the key that closed it (pad B is also Charge) never reaches him.
@@ -2965,7 +2978,7 @@ namespace Nucleo.World
             { interactEdgeFrame = -10; vetaScreen.RootsOffered = RootsOffered; vetaScreen.Show(); giant.InputLocked = true; }
             if (!paused && vetaScreen.Open && vetaScreen.HandleInput(loadout, state))
             {
-                giant.InputLocked = vetaScreen.WantsRoots;
+                if (vetaScreen.WantsRoots) giant.InputLocked = true; else FreeGolemNextFrame();
                 interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
                 config = loadout.ApplyTo(baseConfig);
                 giant.Reconfigure(config);
@@ -2982,7 +2995,7 @@ namespace Nucleo.World
             if (shopAuto) { shopAutoCloseAt = -1f; shopScreen.Close(); }
             if (!paused && shopScreen.Open && shopScreen.HandleInput(shop, state) || shopAuto)
             {
-                giant.InputLocked = sceneLock;
+                FreeGolemNextFrame(); // the pad's B / the Space that closed the shop never reaches the golem
                 interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
                 Save();
             }
@@ -3549,7 +3562,7 @@ namespace Nucleo.World
                 // G3 ledges and crust -> G4: crust, cracked wall, thorn pit, save stone, out to G6.
                 "galeria" => new() { S(PilotGiantInput.Kind.Wait, 0.6f), S(PilotGiantInput.Kind.JumpAt, 12.6f), S(PilotGiantInput.Kind.JumpAt, 17.2f), S(PilotGiantInput.Kind.JumpAt, 20.2f),
                                      S(PilotGiantInput.Kind.WalkTo, 22.6f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.4f), S(PilotGiantInput.Kind.ExitRight),
-                                     S(PilotGiantInput.Kind.JumpAt, 4.6f), S(PilotGiantInput.Kind.WalkTo, 8.4f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.4f),
+                                     S(PilotGiantInput.Kind.JumpTo, 4.5f), S(PilotGiantInput.Kind.WalkTo, 12.4f), S(PilotGiantInput.Kind.Charge, 0.7f), S(PilotGiantInput.Kind.Wait, 1.4f),
                                      S(PilotGiantInput.Kind.WalkTo, 19.4f), S(PilotGiantInput.Kind.Punch), S(PilotGiantInput.Kind.JumpAt, 29.4f), S(PilotGiantInput.Kind.JumpAt, 36.0f),
                                      S(PilotGiantInput.Kind.ExitRight), S(PilotGiantInput.Kind.Wait, 2f) },
                 // G4 with one heart: touch the save stone, walk into the thorn pit, die, come back at the stone.
@@ -3719,8 +3732,8 @@ namespace Nucleo.World
                 ["G2?!INSCRIPCION"] = new() { S(J, 24f), S(Wk, 46f) },
                 // G3: up the ledges, purify the crust, out right to G4 (the "galeria" pilot, first half).
                 ["G3"] = new() { S(W, 0.6f), S(J, 12.6f), S(J, 17.2f), S(J, 20.2f), S(Wk, 22.6f), S(C, 0.7f), S(W, 1.4f), S(X) },
-                // G4: crust, cracked wall, thorn pit, save stone, out right to G6.
-                ["G4"] = new() { S(J, 5.6f), S(Wk, 8.4f), S(C, 0.7f), S(W, 1.4f), S(Wk, 19.4f), S(PilotGiantInput.Kind.Punch), S(J, 29.4f), S(J, 36.0f), S(X) },
+                // G4: over the floor step (cols 3-5), crust (cols 14-16), cracked wall, thorn pit, save stone, out right to G6.
+                ["G4"] = new() { S(PilotGiantInput.Kind.JumpTo, 4.5f), S(Wk, 12.4f), S(C, 0.7f), S(W, 1.4f), S(Wk, 19.4f), S(PilotGiantInput.Kind.Punch), S(J, 29.4f), S(J, 36.0f), S(X) },
                 // G6: purify the root mother (LIANAS), climb the vine up to G7.
                 ["G6"] = new() { S(W, 0.6f), S(Wk, 13f), S(C, 0.7f), S(W, 1.5f), S(Wk, 25.6f), S(Up, 30f) },
                 // G7, first time: the glyph door is shut; off the vine, over the plugged pit, out right to the shrine (G9).

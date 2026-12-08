@@ -76,7 +76,7 @@ namespace Nucleo.World
             switch (rootScreen.HandleInput())
             {
                 case RootScreen.Result.Close:
-                    giant.InputLocked = false;
+                    FreeGolemNextFrame();
                     interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
                     break;
                 case RootScreen.Result.Back:

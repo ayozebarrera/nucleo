@@ -194,7 +194,8 @@ r.put(20, 19, "a").put(21, 19, "a")                     # A1, on the floor: seen
 r.fill(14, 15, 19, 15).put(16, 14, "a").put(17, 14, "a")   # A2, on the ledge off the left vines
 r.fill(42, 15, 46, 15).fill(42, 15, 43, 15, "p")       # A3, in a hollow under dry root (pisoton.md 3.8)...
 r.fill(42, 19, 46, 19).put(44, 18, "a").put(45, 18, "a")   # ...on a raised floor...
-r.fill(41, 17, 41, 19).fill(37, 18, 38, 19)             # ...side exit over a sill (the p blocks the way in), steps up to the p
+r.fill(39, 17, 41, 19).fill(37, 18, 38, 19)             # ...side exit over a sill (the p blocks the way in), steps up to the p
+# (1.0.x patch: the sill was 1 m wide under the p's edge, a 0.1 m perch once EdgeSlip came in; 3 m now, a stair step)
 r.put(45, 14, "m").put(46, 14, "m")                     # ...-> the high ledge...
 r.fill(36, 10, 43, 10).put(37, 9, "m").put(38, 9, "m")  # ...-> under the node (with LANZAR, up into its niche)
 r.fill(22, 2, 35, 5).fill(40, 2, 46, 5)                 # the ceiling around the node

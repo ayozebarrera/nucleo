@@ -48,6 +48,7 @@
   "stompShockMinDrop": 1.5,
   "edgeSlipInset": 0.3,
   "edgeSlipSpeed": 5,
+  "stickDeadzone": 0.2,
   "bounceHeight": 5.75,
   "bounceCooldown": 0.25,
   "wallSlideSpeed": 2.6,

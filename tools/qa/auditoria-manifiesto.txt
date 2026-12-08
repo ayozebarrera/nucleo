@@ -18,7 +18,7 @@ z-cornisa|K1|@K|0.6|7|-nucleoLifeNear -nucleoFeet 36,8 -nucleoPilot guion -nucle
 z-ruinas|R2|@R|0.6|7|-nucleoFeet 33,12 -nucleoPilot guion -nucleoGuion WalkTo:62
 z-pozo|H1|@R|0.6|7|-nucleoPilot guion -nucleoGuion WalkTo:40
 z-nucleo|N1|@H|0.6|7|-nucleoPilot guion -nucleoGuion WalkTo:40
-z-ola|G4|@G|1.4|6|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 4,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:6.2,WalkTo:19.5
+z-ola|G4|@G|1.4|6|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 1,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpTo:4.5,WalkTo:19.5
 z-florece|B6|@B|0.6|6|-nucleoBloomAt 0.9 -nucleoFeet 2,19 -nucleoPilot guion -nucleoGuion WalkTo:36
 # --- jefes: el piloto de combate
 j-g11|G11|@B|10.0|8|-nucleoPilot jefe-ataques

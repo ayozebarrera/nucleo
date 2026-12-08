@@ -56,6 +56,6 @@ plano|53-j-ahogado|M3|@M|9.4|6b|s1|-nucleoPilot combate -nucleoBossAttack stomp 
 plano|54-j-serpiente|L8|@L|5.8|6b|s0.5|-nucleoBossHud -nucleoTanque -nucleoLifeHud -nucleoPilot guion -nucleoGuion WalkTo:10.3,GoTo:7,GoTo:10.3,Hop:0.3,GoTo:7,GoTo:10.3,GoTo:7,Hop:0.3,GoTo:10.3,GoTo:7,GoTo:10.3,GoTo:7,GoTo:10.3
 plano|55-j-capataz|F6|@F|3.6|7b|s1|-nucleoAt 22,3 -nucleoBossWake 30 -nucleoCruciblesFull 1 -nucleoBossAttack charge -nucleoBossHealth 16 -nucleoBossHud -nucleoTanque -nucleoLifeHud -nucleoPilot guion -nucleoGuion WalkLeftTo:13,Face:1,Wait:0.6,Hop:0.4,WalkLeftTo:11.8,Punch,Punch,Punch,Wait:0.4,WalkTo:19
 plano|60-florece|B6|@B|0.6|6b|-|-nucleoBloomAt 0.9 -nucleoFeet 2,19 -nucleoPilot guion -nucleoGuion WalkTo:36 -nucleoCaptionDelay 0.25 -nucleoCaptionIn 0.35 -nucleoCaptionOver press.trailer.mundo -nucleoCaptionFor 2.2
-plano|61-ola|G4|@G|1.4|5b|-|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 4,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:6.2,WalkTo:19.5
+plano|61-ola|G4|@G|1.4|5b|-|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 1,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpTo:4.5,WalkTo:19.5
 plano|63-corazon|N3|@H|0.2|5b|-|-nucleoFeet 2,15 -nucleoPilot guion -nucleoGuion WalkTo:18 -nucleoWorldEvent heartbeat -nucleoWorldEventAt 1.0 -nucleoWorldEventEvery 2.5
 titulo|70-titulo|||1.0|16b|o3.0|-nucleoTitleCentered -nucleoTitleLogoHit -nucleoTitleRoom N3:10.5,16 -nucleoWorldEvent heartbeat -nucleoWorldEventAt 1.0 -nucleoWorldEventEvery 2.5

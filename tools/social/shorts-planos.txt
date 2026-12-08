@@ -2,7 +2,7 @@
 #   name|room|keys|from s|seconds|music track (Assets/Audio/Music, no .wav)|music from s|extra game arguments
 # keys: @G @B @S @M @F @L @K @R (the powers each zone is reached with) or a list.
 01-guardian-de-la-grieta|G11|PURIFICAR,LIANAS,ESQUIVE|13.4|10|boss_guardian|0|-nucleoPilot jefe-ataques
-02-la-grieta-despierta|G4|@G|1.2|9|theme_grieta_viva|16|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 4,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:6.2,WalkTo:19.5,Wait:0.2,WalkTo:28,JumpAt:29.4,WalkTo:36,JumpAt:36.6,WalkTo:46.5,Wait:0.1,WalkLeftTo:45.8,JumpLeft:0.9,WalkLeftTo:39.5,Hop:0.3
+02-la-grieta-despierta|G4|@G|1.2|9|theme_grieta_viva|16|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 1,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpTo:4.5,WalkTo:19.5,Wait:0.2,WalkTo:28,JumpAt:29.4,WalkTo:36,JumpAt:36.6,WalkTo:46.5,Wait:0.1,WalkLeftTo:45.8,JumpLeft:0.9,WalkLeftTo:39.5,Hop:0.3
 03-el-pueblo|P2||0.8|9|prologue_theme|0|-nucleoFeet 3,13 -nucleoPilot guion -nucleoGuion JumpAt:29.5,WalkTo:52
 04-campamento-de-orin|G1|@G|0.8|9|theme_grieta|0|-nucleoFeet 34,15 -nucleoFlags campamento:montado;G11:boss -nucleoRastros 4,11,12,13 -nucleoPilot guion -nucleoGuion WalkLeftTo:17,Hop:0.3,WalkLeftTo:8.5,GoTo:11.5,Hop:0.3,GoTo:26
 05-el-mirador|G12|@G|0.8|9|theme_grieta|30|-nucleoFlags G11:boss -nucleoPilot guion -nucleoGuion JumpAt:11.8,WalkTo:24,WalkLeftTo:15,WalkTo:28,JumpAt:28.3,WalkTo:42
