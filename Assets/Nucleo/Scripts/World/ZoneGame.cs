@@ -223,6 +223,8 @@ namespace Nucleo.World
         DeviceGiantInput device;
         Vector3 camPos, camVel;
         float shake, shakeT, exitCooldown, fade, roomTitleT;
+        /// <summary>Global scale and cap of the camera shake (Resources/camara-sacudida.json).</summary>
+        CameraShakeConfig shakeCfg = new();
         DashTrail dashTrail;
         string message; float messageT;
         bool finished;
@@ -834,6 +836,8 @@ namespace Nucleo.World
             // The world reacts to the golem (design/arte/capas-de-vida.md, "El mundo reacciona al gólem"): Resources/vida.json.
             LifeCfg = LifeConfig.FromJson(Resources.Load<TextAsset>("vida")?.text);
             foreach (var err in LifeCfg.Validate()) Debug.LogWarning("[Zone] vida.json: " + err);
+            shakeCfg = CameraShakeConfig.FromJson(Resources.Load<TextAsset>("camara-sacudida")?.text);
+            foreach (var err in shakeCfg.Validate()) Debug.LogWarning("[Zone] camara-sacudida.json: " + err);
             lanzar = LanzarConfig.FromJson(Resources.Load<TextAsset>("lanzar")?.text);
             foreach (var err in lanzar.Validate()) Debug.LogWarning("[Zone] lanzar.json: " + err);
             thrower = new StoneThrower(lanzar);
@@ -2813,8 +2817,9 @@ namespace Nucleo.World
             return Time.frameCount - interactNearFrame <= 1 && m.Grounded && m.Action == GiantAction.Free && Mathf.Abs(i.move) < 0.1f;
         }
 
-        /// <summary>Camera shake.</summary>
-        public void Shake(float amount) { shake = Mathf.Max(shake, amount); shakeT = 0f; }
+        /// <summary>Camera shake of strength <paramref name="amount"/> (the stronger of it and what is left of the running one; scaled and capped
+        /// by camara-sacudida.json in LateUpdate).</summary>
+        public void Shake(float amount) { shake = CameraShake.Combine(shakeCfg, shake, shakeT, amount); shakeT = 0f; }
 
         /// <summary>Freezes the golem for <paramref name="seconds"/> (the beat when an enemy is defeated).</summary>
         public void HitStop(float seconds) => giant.Motor.RegisterHit(seconds);
@@ -3166,8 +3171,9 @@ namespace Nucleo.World
             float fwdZ = (rig.Rotation * Vector3.forward).z;
             DepthPlane(StoryActive && fwdZ > 0.01f ? -camPos.z / fwdZ : PlaneDistance);
             shakeT += Time.deltaTime;
-            float a = SettingsStore.Current.cameraShake ? shake * Mathf.Exp(-shakeT * 9f) : 0f; // Options: camera shake off
-            rig.Position = camPos + (dashTrail != null ? dashTrail.CameraNudge : Vector3.zero) + rig.Rotation * new Vector3(Mathf.Sin(shakeT * 71f), Mathf.Sin(shakeT * 53f + 1f), 0f) * a;
+            // every shake and the dash nudge reach the camera here, scaled and capped by Resources/camara-sacudida.json;
+            // Options: camera shake off gives no offset at all
+            rig.Position = camPos + CameraShake.Offset(shakeCfg, shake, shakeT, dashTrail != null ? dashTrail.CameraNudge : Vector3.zero, rig.Rotation, SettingsStore.Current.cameraShake);
             field.Apply(Time.time);
         }
 
