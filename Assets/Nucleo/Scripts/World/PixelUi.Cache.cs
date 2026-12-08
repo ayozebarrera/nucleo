@@ -52,15 +52,16 @@ namespace Nucleo.World
         static int liveDepth;
         static bool? direct;
 
-        /// <summary>True when layers are drawn directly, without the cache: -nucleoUiDirect, or any graphics API other
-        /// than Metal. The setter overrides both (tests, QA).</summary>
+        /// <summary>True when layers are drawn directly, without the cache: -nucleoUiDirect, any graphics API other
+        /// than Metal, or the gamma compensation on (PixelUi.Gamma: the check measured the direct draws only). The
+        /// setter overrides the first two (tests, QA).</summary>
         public static bool CacheOff
         {
             // Metal only: the texture copy pass (flipped draw into the sRGB texture, NucleoUiLayer back over the panel)
             // is verified on macOS only. On a Windows PC (D3D11) the map lost its whole stone panel, rooms and legend and
             // the pause panel came out a flat dark navy box; until it is checked on D3D/Vulkan, those draw directly.
-            get => direct ??= System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoUiDirect") >= 0
-                || SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Metal;
+            get => (direct ??= System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nucleoUiDirect") >= 0
+                || SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Metal) || TintRaw;
             set => direct = value;
         }
 
@@ -103,6 +104,7 @@ namespace Nucleo.World
         public sealed class Memo
         {
             internal readonly List<Cmd> cmds = new();
+            internal int gen; // GammaGeneration it was recorded in: its colours are stale after the compensation changes
             /// <summary>True once a block was recorded; set false when what it drew from changed.</summary>
             public bool Valid { get; set; }
         }
@@ -123,7 +125,7 @@ namespace Nucleo.World
         public static void MemoEnd(Memo m)
         {
             if (memo != m || m == null) return;
-            memo = null; m.Valid = true;
+            memo = null; m.Valid = true; m.gen = GammaGeneration;
         }
 
         /// <summary>Makes the recorded draws of <paramref name="m"/> again, in order and with their colour and GUI
@@ -131,7 +133,7 @@ namespace Nucleo.World
         /// False if it holds nothing valid (then run the block).</summary>
         public static bool MemoReplay(Memo m)
         {
-            if (m == null || !m.Valid) return false;
+            if (m == null || !m.Valid || m.gen != GammaGeneration) return false;
             if (!Repainting) return true;
             if (memo != null) { foreach (var c in m.cmds) memo.cmds.Add(c); } // a block inside a block being recorded
             if (recording != null)

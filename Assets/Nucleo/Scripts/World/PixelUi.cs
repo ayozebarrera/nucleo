@@ -127,8 +127,9 @@ namespace Nucleo.World
         }
 
         // Pixels are authored top-down; textures are bottom-up. Colours are authored in sRGB. Measured in the built player
-        // (2026-12-02): a GUI.color tint gets one extra linear->sRGB encode (#f5b45c came out #fbdba2), so tints go
-        // through Out() first (Tint).
+        // (2026-12-02, macOS/Metal): a GUI.color tint gets one extra linear->sRGB encode (#f5b45c came out #fbdba2), so
+        // tints go through Out() first (Tint). Where the output is not encoded (a Windows PC: everything one decode too
+        // dark) the gamma check (PixelUi.Gamma.cs) sets TintRaw and tints are handed as authored.
         static void Put(Color[] px, int w, int h, int x, int y, Color c)
         {
             if (x < 0 || y < 0 || x >= w || y >= h) return;
@@ -136,7 +137,11 @@ namespace Nucleo.World
         }
 
         /// <summary>The colour to hand IMGUI so that <paramref name="c"/> (sRGB) is what appears on screen.</summary>
-        public static Color Out(Color c) { var l = c.linear; l.a = c.a; return l; }
+        public static Color Out(Color c)
+        {
+            if (TintRaw) return c;
+            var l = c.linear; l.a = c.a; return l;
+        }
 
         /// <summary>Alpha every drawing is multiplied by (1: as drawn). The HUD fades in with it after the cinema bars.</summary>
         public static float Fade = 1f;
