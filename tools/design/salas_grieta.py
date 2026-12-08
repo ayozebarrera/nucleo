@@ -109,17 +109,26 @@ r.carve(1, 2, 48, 11)
 r.fill(14, 2, 19, 2).fill(30, 2, 36, 3)
 r.door_side("L", 9, 11, "1").door_side("R", 9, 11, "2")
 # Rest room (decision 2026-12-03, rest altars live in their own rooms): the altar moved out to G13, above the entrance.
-# A floor step and four ledges 2 m apart, zigzagging over the entrance (none above another's take-off), climb to a hole
-# in the ceiling (no keys); the floor between the door and the crust stays walkable (the step is one hop). The last
-# ledge sits under the hole: a ceiling door needs the feet in its row (ZoneGame.CheckExits). The old zigzag (step cols
-# 6-7, ledges rows 8/6/4 at cols 1-3, 8-9, 1-2) stopped 0.5 m short of the hole and its last crossing was 6 m
-# (lianas-validador, 2026-12-04).
-r.carve(1, 1, 9, 1)
-r.fill(7, 10, 8, 11).fill(3, 8, 4, 8).fill(8, 6, 9, 6).fill(2, 4, 3, 4).fill(1, 2, 2, 2)
-r.door_side("T", 1, 4, "3")
-r.fill(10, 2, 12, 11, "c")                        # crust column floor to ceiling: anchored, never a floating square
+# The climb to it (1.0.x patch, player report "Moss se da con el techo o resbala al caer en el borde"): a floor step and
+# four ledges, every one 3 m wide or more, climb to a hole in the ceiling with no keys. Out right from the step, back
+# left under the hole: no ledge is over the take-off of the one below it (a full 2.3 m jump never bumps a ceiling
+# there), each rise is 2 m but the last (1 m), and the last ledge (row 3) sits under the hole, so a jump from it leaves
+# the room with 0.5 m to spare. The first ledge starts 2 m past the step, so coming back to the door the golem has
+# room to jump onto the step without the ledge over his head. The hole is 8 m wide so the golem coming down from G13
+# (ArrivalPoint 'T': the hole's middle, feet 3.2 m under the top) falls clear of the last ledge onto the one before it;
+# G13's own hole is unchanged (the map lines rooms up by the doors' first column, 1 here and 2 there, as before). The
+# crust moved 4 m right to make the room (the larva's chamber behind it is 4 m wide now). Checked with a continuous
+# model of the jump (body 1.3 x 2.3 m, EdgeSlip): every take-off, and the hop back onto the step, is 1.25 m wide or
+# more where the old zigzag (2 m ledges stacked 4 rows apart) had 0 to 0.6 m.
+# Old zigzag (2026-12-04): step cols 7-8, ledges rows 8/6/4/2 at cols 3-4, 8-9, 2-3, 1-2, hole cols 1-4, crust 10-12.
+r.carve(1, 1, 13, 1)
+r.fill(3, 10, 5, 11)                              # the floor step (one hop on the way to the crust)
+r.fill(8, 8, 10, 8).fill(11, 6, 13, 6)            # out right, the second against the crust...
+r.fill(4, 4, 8, 4).fill(1, 3, 3, 3)               # ...and back left under the hole
+r.door_side("T", 1, 8, "3")
+r.fill(14, 2, 16, 11, "c")                        # crust column floor to ceiling: anchored, never a floating square
 r.fill(21, 2, 21, 11, "k")                        # cracked wall floor to ceiling (a punch breaks it all)
-r.put(16, 11, "e")                                # larva + moth: the larva crawls round the chamber between crust and cracked wall
+r.put(18, 11, "e")                                # larva + moth: the larva crawls round the chamber between crust and cracked wall
 r.put(25, 5, "o")
 r.carve(31, 12, 34, 12, "X")                    # thorn pit, 1 m deep
 r.fill(38, 10, 42, 11)
@@ -132,7 +141,7 @@ r.carve(29, 20, 35, 20, "X")                       # the long thorn bed, 7 m: mo
 r.put(41, 19, "K")                                 # the reward beyond the thorns: a heart stone
 r.save({"1": "G3.2", "2": "G6.1", "3": "G13.1"}, gives=["FRAGMENTO"], gifts={(41, 19): ["PIEDRA_CORAZON"]}, light=True, mapxy=(2, 4),
        pickups=[dict(key="PIEDRA_LUZ", x=36, row=11)], rest_room="G13",
-       note="Costra, pared agrietada (golpe) y espinas: repaso. Junto a la entrada, cuatro repisas suben a un hueco del techo: "
+       note="Costra, pared agrietada (golpe) y espinas: repaso. Junto a la entrada, un escalón y cuatro repisas anchas suben a un hueco del techo: "
             "la sala de descanso (G13). Secreto: con SETAS, la seta del bloque lleva a un fragmento. "
             "Tras la pared agrietada, un suelo de raíz seca (PISOTON) da a una galería baja con un lecho de espinas de 7 m que solo se cruza rebotando; "
             "al otro lado, una piedra de corazón. Pasadas las espinas, la piedra que brilla que pide el amigo.")
